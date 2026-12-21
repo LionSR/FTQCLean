@@ -86,6 +86,7 @@ import FTQCLean.FT.AharonovBenOr.ComputationExposureSynthesis
 import FTQCLean.FT.AharonovBenOr.ComputationDigitsHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationQuantumHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationReferenceHeadline
+import FTQCLean.FT.AharonovBenOr.ComputationCodingHeadline
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -3394,3 +3395,27 @@ run_cmd checkPhysicalAxioms #[
     ``LevelReduction.ComputationCode.Definition20.theorem12_13_channel,
     ``LevelReduction.ComputationCode.Definition20.theorem14_channel,
     ``LevelReduction.ComputationCode.Definition20.theorem14_closed]
+
+run_cmd checkPhysicalAxioms #[
+    ``LevelReduction.ComputationCode.Seam.read_bank,
+    ``LevelReduction.ComputationCode.Seam.read_product,
+    ``LevelReduction.ComputationCode.Seam.read_link,
+    ``LevelReduction.ComputationCode.Seam.unpack_link,
+    ``LevelReduction.ComputationCode.Seam.coding_pure,
+    ``LevelReduction.ComputationCode.Seam.coding_pull,
+    ``LevelReduction.ComputationCode.Seam.coding_agrees,
+    ``LevelReduction.ComputationCode.Seam.compiled_depth,
+    ``LevelReduction.ComputationCode.Seam.synthesized_volume,
+    ``LevelReduction.ComputationCode.Seam.translated_charge,
+    ``LevelReduction.ComputationCode.Seam.coding_cost,
+    ``LevelReduction.ComputationCode.Seam.open_registers,
+    ``LevelReduction.ComputationCode.Seam.synthesize,
+    ``LevelReduction.ComputationCode.Seam.report_bound,
+    ``LevelReduction.ComputationCode.Seam.combine_report,
+    ``LevelReduction.ComputationCode.Seam.averaged_report,
+    ``LevelReduction.ComputationCode.Seam.Channel.stochastic,
+    ``LevelReduction.ComputationCode.Seam.through_report,
+    ``LevelReduction.ComputationCode.Seam.Channel.local_report,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.channelRate_pos,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem14_open,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem14_open_measured]

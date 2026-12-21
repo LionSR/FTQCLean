@@ -3642,6 +3642,16 @@ import FTQCLean.FT.AharonovBenOr.ComputationReferenceUniversal
 import FTQCLean.FT.AharonovBenOr.ComputationReferenceHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationReferenceChannel
 import FTQCLean.FT.AharonovBenOr.ComputationReferenceComparison
+import FTQCLean.FT.AharonovBenOr.ComputationCodingLink
+import FTQCLean.FT.AharonovBenOr.ComputationCodingPull
+import FTQCLean.FT.AharonovBenOr.ComputationCodingChannel
+import FTQCLean.FT.AharonovBenOr.ComputationCodingDepth
+import FTQCLean.FT.AharonovBenOr.ComputationCodingResources
+import FTQCLean.FT.AharonovBenOr.ComputationCodingSynthesis
+import FTQCLean.FT.AharonovBenOr.ComputationCodingReport
+import FTQCLean.FT.AharonovBenOr.ComputationCodingOutputs
+import FTQCLean.FT.AharonovBenOr.ComputationCodingThirteen
+import FTQCLean.FT.AharonovBenOr.ComputationCodingHeadline
 import FTQCLean.FT.Tower.BaconShor5Compile
 import FTQCLean.FT.Tower.BaconShor5Inject
 import FTQCLean.FT.ExRec.HilbertMemorySim
