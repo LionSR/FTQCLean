@@ -31,21 +31,28 @@ variable [Nonempty A]
 
 variable {h : J × Fin m → Bool}
 
-theorem loaded_step (hl : Loads L c k radius) (u : Net G J A B) {M : Act Q (grid B S) start}
+theorem source_step (hl : SourceFit L c radius e h β) (u : Net G J A B) {M : Act Q (grid B S) start}
     (hm : M ∈ serial ((step P L e u).path h)
       (basis (duplicate x) (h ∘ L.below e))) :
     bundle M ∈ serial (grouping ((P.grow u).path h))
-      (accepted c radius x (Book.promote k h ∘ e)) := by
-  let W := serial (grouping ((P.grow u).path h)) (accepted c radius x (Book.promote k h ∘ e))
+      (accepted c radius x β) := by
+  let W := serial (grouping ((P.grow u).path h)) (accepted c radius x β)
   rw [step, Net.path] at hm
   refine Submodule.span_induction (p := fun T _ => bundle T ∈ W)
     ?_ ?_ ?_ ?_ (serial_reassociate _ _ _ hm)
   · rintro _ ⟨T, ht, N, hn, rfl⟩
     rw [bundle_mul]
-    exact serial_mem (blocks_mem ht) (loaded_input hl hn)
+    exact serial_mem (blocks_mem ht) (source_input hl hn)
   · exact W.zero_mem
   · exact fun _ _ _ _ ha hb => W.add_mem ha hb
   · exact fun a _ _ ha => W.smul_mem a ha
+
+theorem loaded_step (hl : Loads L c k radius) (u : Net G J A B) {M : Act Q (grid B S) start}
+    (hm : M ∈ serial ((step P L e u).path h)
+      (basis (duplicate x) (h ∘ L.below e))) :
+    bundle M ∈ serial (grouping ((P.grow u).path h))
+      (accepted c radius x (Book.promote k h ∘ e)) :=
+  source_step (hl.source e h) u hm
 
 theorem Corrects.loaded_reduce [Nonempty Q] (hc : Corrects c q v) (hk : radius ≤ q)
     (l : P.LocalRule (cut c radius) k) (hl : Loads L c k radius)

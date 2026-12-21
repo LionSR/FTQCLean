@@ -32,8 +32,8 @@ variable (h : Definition20 (alphabet W) W S q ℓ)
 
 local instance emptyLoaderDomain : IsEmpty start.Carrier := ⟨fun x => Empty.elim x⟩
 
-theorem loader_scaled (hd : D.Acts h.code W.blank) (hq : k ≤ q)
-    {s : Finset S} (hk : (s.card + n) * ℓ ≤ k)
+theorem loader_mixed (hd : D.Acts h.code W.blank) (hq : k ≤ q)
+    {s : Finset S} (hk : s.card + n * ℓ ≤ k)
     {M : Act Q S S} (hm : Branch (h.loader D) n M)
     {x : Wire S Q} {a : Q} (hx : ∀ i ∉ s, x i = a) :
     M * loadWord x ∈ blanks h.code a k := by
@@ -42,7 +42,6 @@ theorem loader_scaled (hd : D.Acts h.code W.blank) (hq : k ≤ q)
   obtain ⟨_, ⟨d, p, B, P, rfl, hB, hP, rfl⟩, rfl⟩ := hZ
   obtain ⟨_, ⟨e, f, E, F, rfl, _, hF, rfl⟩, rfl⟩ := hT
   simp only [Nat.add_mul] at hk
-  have hs := Nat.le_mul_of_pos_right s.card h.positive
   have h₁ := Nat.le_mul_of_pos_right d h.positive
   have h₂ := Nat.le_mul_of_pos_right f h.positive
   have h₃ := Nat.le_mul_of_pos_right r h.positive
@@ -54,6 +53,15 @@ theorem loader_scaled (hd : D.Acts h.code W.blank) (hq : k ≤ q)
   refine Submodule.sum_mem _ fun z _ => Submodule.smul_mem _ _ ?_
   exact Control.preserve_blank hf (hd.transferred hp hb hx hY
     (show _ ≤ k - f by omega) z) (by omega)
+
+theorem loader_scaled (hd : D.Acts h.code W.blank) (hq : k ≤ q)
+    {s : Finset S} (hk : (s.card + n) * ℓ ≤ k)
+    {M : Act Q S S} (hm : Branch (h.loader D) n M)
+    {x : Wire S Q} {a : Q} (hx : ∀ i ∉ s, x i = a) :
+    M * loadWord x ∈ blanks h.code a k := by
+  have hn := Nat.le_mul_of_pos_right s.card h.positive
+  rw [Nat.add_mul] at hk
+  exact h.loader_mixed D hd hq (by omega) hm hx
 
 end Definition20
 

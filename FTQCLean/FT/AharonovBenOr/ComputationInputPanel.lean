@@ -39,22 +39,31 @@ def accepted_fit (c : Code Q S) (k : ℕ) (x : Wire A Q) (β : A → Bool) :
 
 variable {h : J × Fin m → Bool} {z : Wire (grid A S) Q}
 
-theorem loaded_word (hl : Loads L c k radius) (hz : Off (h ∘ L.below e) z (duplicate x))
+def SourceFit (L : Reader G S m) (c : Code Q S) (radius : ℕ) (e : A ↪ J)
+    (h : J × Fin m → Bool) (β : A → Bool) :=
+  ∀ i, β i = false → ∀ T ∈ L.body.path (h ∘ Prod.mk (e i)), ∀ (x : Wire S Q) (a : Q),
+    Off ((h ∘ Prod.mk (e i)) ∘ L.last) x (fun _ => a) → T * loadWord x ∈ blanks c a radius
+
+theorem Loads.source (hl : Loads L c k radius) (e : A ↪ J) (h : J × Fin m → Bool) :
+    SourceFit L c radius e h (Book.promote k h ∘ e) := by
+  intro i hi
+  apply hl
+  simpa only [Function.comp_apply, Book.promote, decide_eq_false_iff_not, not_lt] using hi
+
+theorem source_word (hl : SourceFit L c radius e h β) (hz : Off (h ∘ L.below e) z (duplicate x))
     {M : Act (words S Q) A A}
     (hm : M ∈ bankSpan (fun i => L.body.path (h ∘ Prod.mk (e i)))) :
-    M * loadWord (collect A S Q z) ∈ accepted c radius x (Book.promote k h ∘ e) := by
-  let W := accepted c radius x (Book.promote k h ∘ e)
+    M * loadWord (collect A S Q z) ∈ accepted c radius x β := by
+  let W := accepted c radius x β
   let y := collect A S Q z
   refine Submodule.span_induction (p := fun T _ => T * loadWord y ∈ W) ?_ ?_ ?_ ?_ hm
   · rintro _ ⟨H, hh, rfl⟩
     have key (i : A) : ∃ E : Mat (words S Q) Q,
-        (Book.promote k h (e i) = false → (cut c radius).write E) ∧
+        (β i = false → (cut c radius).write E) ∧
         ∀ a, H i a (y i) = E a (x i) := by
-      by_cases hb : Book.promote k h (e i) = false
-      · have ht : tally (h ∘ Prod.mk (e i)) ≤ k := by
-          simpa only [Book.promote, decide_eq_false_iff_not, not_lt] using hb
-        obtain ⟨E, he, hj⟩ :=
-          blank_column (hl _ ht _ (hh i) (y i) (x i) (fun j hj => hz (i, j) hj))
+      by_cases hb : β i = false
+      · obtain ⟨E, he, hj⟩ :=
+          blank_column (hl i hb _ (hh i) (y i) (x i) (fun j hj => hz (i, j) hj))
         exact ⟨E, fun _ => he, hj⟩
       exact ⟨Matrix.of (fun a _ => H i a (y i)), fun hg => (hb hg).elim, fun _ => rfl⟩
     choose E he hj using key
@@ -68,20 +77,26 @@ theorem loaded_word (hl : Loads L c k radius) (hz : Off (h ∘ L.below e) z (dup
     rw [Matrix.smul_mul]
     exact W.smul_mem a ha
 
+theorem loaded_word (hl : Loads L c k radius) (hz : Off (h ∘ L.below e) z (duplicate x))
+    {M : Act (words S Q) A A}
+    (hm : M ∈ bankSpan (fun i => L.body.path (h ∘ Prod.mk (e i)))) :
+    M * loadWord (collect A S Q z) ∈ accepted c radius x (Book.promote k h ∘ e) :=
+  source_word (hl.source e h) hz hm
+
 variable [Nonempty A]
 
-theorem loaded_input (hl : Loads L c k radius) {M : Act Q (grid A S) start}
+theorem source_input (hl : SourceFit L c radius e h β) {M : Act Q (grid A S) start}
     (hm : M ∈ serial ((L.panel e).net.path h)
       (basis (duplicate x) (h ∘ L.below e))) :
-    bundle M ∈ accepted c radius x (Book.promote k h ∘ e) := by
-  let W := accepted c radius x (Book.promote k h ∘ e)
+    bundle M ∈ accepted c radius x β := by
+  let W := accepted c radius x β
   refine Submodule.span_induction (p := fun N _ => bundle N ∈ W) ?_ ?_ ?_ ?_ hm
   · rintro _ ⟨T, ht, N, hn, rfl⟩
     rw [bundle_mul]
     refine Submodule.span_induction (p := fun K _ => blocks T * bundle K ∈ W) ?_ ?_ ?_ ?_ hn
     · rintro _ ⟨y, hy, rfl⟩
       rw [bundle_word]
-      exact loaded_word hl (fun i hi => (hy i hi).symm)
+      exact source_word hl (fun i hi => (hy i hi).symm)
         ((L.panel e).span h (L.panel_once e) (blocks_mem ht))
     · rw [show bundle (0 : Act Q (grid A S) start) = 0 from rfl, Matrix.mul_zero]
       exact W.zero_mem
@@ -94,6 +109,12 @@ theorem loaded_input (hl : Loads L c k radius) {M : Act Q (grid A S) start}
   · exact W.zero_mem
   · exact fun _ _ _ _ ha hb => W.add_mem ha hb
   · exact fun a _ _ ha => W.smul_mem a ha
+
+theorem loaded_input (hl : Loads L c k radius) {M : Act Q (grid A S) start}
+    (hm : M ∈ serial ((L.panel e).net.path h)
+      (basis (duplicate x) (h ∘ L.below e))) :
+    bundle M ∈ accepted c radius x (Book.promote k h ∘ e) :=
+  source_input (hl.source e h) hm
 
 end
 
