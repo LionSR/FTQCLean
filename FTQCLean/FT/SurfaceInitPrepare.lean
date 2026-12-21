@@ -38,29 +38,43 @@ theorem displaced_mass : mass (B.displaced plus f) = 1 :=
 theorem total : ∑ r, mass (B.prepare plus f r) = 1 :=
   (mass_tp (B.complete plus f) _).trans (start plus P)
 
-theorem pure (r : Tape P X Z) :
-    ∃ c : ℂ, B.prepare plus f r = c • B.displaced plus f := by
-  obtain ⟨s, t, a, e, ok⟩ := B.branch plus f r
+/-- It suffices to check each open-boundary correction on precisely
+the compatible records. The zero-weight branches impose no condition. -/
+theorem pureWith (r : Tape P X Z) (u x : Mask P)
+    (cx : ∀ s, Detector.Matches B.x.H (!plus) (B.R.xHistory f) s (fun i => (r i).1) →
+      B.x.state (!plus) (u.1 + FrameDem.final (B.R.xHistory f) + B.x.gauge (!plus) s) =
+        B.x.state (!plus) x.1)
+    (cz : ∀ t, Detector.Matches B.z.H plus (B.R.zHistory f) t (fun i => (r i).2) →
+      B.z.state plus (u.2 + FrameDem.final (B.R.zHistory f) + B.z.gauge plus t) =
+        B.z.state plus x.2) :
+    ∃ c : ℂ, (pa (finalFault f) * (pa u * B.R.run f r (Fin.last _))) *ᵥ product plus P =
+      c • (pa x *ᵥ B.goal plus) := by
+  obtain ⟨s, t, a, e, ok⟩ := B.branchWith plus f r u
   rw [e]
   by_cases ha : a = 0
   · exact ⟨0, by simp [ha]⟩
   by_cases h : M B.G.HZ B.G.HX s t *ᵥ product plus P = 0
   · exact ⟨0, by simp [h]⟩
   obtain ⟨hs, ht⟩ := B.first plus h
-  have x := compatible B.x (!plus) (B.R.xHistory f) s (fun i => (r i).1) hs
+  have hx := compatible B.x (!plus) (B.R.xHistory f) s (fun i => (r i).1) hs
     (fun i => by rw [B.dataX]; exact (ok ha i).1)
-  have z := compatible B.z plus (B.R.zHistory f) t (fun i => (r i).2) ht
+  have hz := compatible B.z plus (B.R.zHistory f) t (fun i => (r i).2) ht
     (fun i => by rw [B.dataZ]; exact (ok ha i).2)
   let v : Mask P := (B.x.gauge (!plus) s, B.z.gauge plus t)
   obtain ⟨b, hb⟩ := B.projected plus
-  obtain ⟨d, hd⟩ := Bell.pa_mul (B.feed plus r + B.after f) v
-  obtain ⟨l, hl⟩ := B.equivalent plus (B.feed plus r + B.after f + v) (B.residual plus f)
-    (B.x.correct _ x) (B.z.correct _ z)
+  obtain ⟨d, hd⟩ := Bell.pa_mul (u + B.after f) v
+  obtain ⟨l, hl⟩ := B.equivalent plus (u + B.after f + v) x
+    (cx _ hx) (cz _ hz)
   refine ⟨a * (b * (d * l)), ?_⟩
   rw [B.gauge plus hs ht, hb, Matrix.mulVec_smul, Matrix.mulVec_smul, Matrix.mulVec_mulVec]
-  change a • b • ((pa (B.feed plus r + B.after f) * pa v) *ᵥ B.goal plus) = _
-  rw [hd, Matrix.smul_mulVec, hl, displaced, smul_smul, smul_smul, smul_smul]
+  change a • b • ((pa (u + B.after f) * pa v) *ᵥ B.goal plus) = _
+  rw [hd, Matrix.smul_mulVec, hl, smul_smul, smul_smul, smul_smul]
   simp only [mul_assoc]
+
+theorem pure (r : Tape P X Z) :
+    ∃ c : ℂ, B.prepare plus f r = c • B.displaced plus f :=
+  B.pureWith plus f r (B.feed plus r) (B.residual plus f)
+    (fun _ h => B.x.correct _ h) (fun _ h => B.z.correct _ h)
 
 theorem decomposition :
     ∃ c : Tape P X Z → ℂ, (∑ r, Complex.normSq (c r)) = 1 ∧

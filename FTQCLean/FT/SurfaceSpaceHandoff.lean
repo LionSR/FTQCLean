@@ -45,8 +45,9 @@ theorem Pipeline.merge_at {p w t d : ℕ} (F : Pipeline K r n k p w t d)
 
 namespace RunLog
 
+variable {A : ℕ → Type} [Supply A]
 variable {Ω Y : Type} (path : Ω → Finset (Space K r n k)) (L : Marks Ω K r n k)
-    (x : Logical.Bits n) (hk : 0 < k) (P : Logical.Circuit n Y k)
+    (x : A n) (hk : 0 < k) (P : Logical.Circuit n Y k)
     (ω : Ω) (v : Tape path L x hk P ω)
 
 theorem loaded {j l : Fin (8 * k)} (g : Pair (Pad.width n + 1)) (e : j.val + 1 = l.val)

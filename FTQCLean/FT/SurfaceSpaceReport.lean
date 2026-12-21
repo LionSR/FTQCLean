@@ -39,11 +39,12 @@ namespace RunLog
 open Sweep.Latency (selectSite)
 open Transcript (Log)
 
+variable {A : ℕ → Type} [Supply A]
 variable {Ω Y : Type} (path : Ω → Finset (Location K r n k)) (L : FaultLabels Ω K r n k)
-    (x : Logical.Bits n) (fit : Fits n) (hk : 0 < k) (P : Logical.Circuit n Y k) (ω : Ω)
+    (x : A n) (fit : Fits n) (hk : 0 < k) (P : Logical.Circuit n Y k) (ω : Ω)
     (v : (sample path L x fit hk P ω).Tape)
 
-noncomputable def initial := (Basis.sample path (fuse L) x ω).value v.1
+noncomputable def initial := (Supply.draw path (fuse L) x ω).value v.1
 
 noncomputable def tapes : (roots path (fuse L) ω (initial path L x fit hk P ω v)).Tape :=
   v.2.1

@@ -1,4 +1,4 @@
-import FTQCLean.FT.SurfaceCodeLayoutThreshold
+import FTQCLean.FT.SurfaceCodeBufferedThreshold
 
 /-! Public-entry regressions for extraction, live recovery and live factories. -/
 
@@ -866,6 +866,78 @@ example :
   let p : Timed.Space K r 2 7 → ℝ := fun _ => Prepared.rate
   have noise : IsLocalStochastic (faultWeight p) p :=
     isLocalStochastic_faultWeight (fun _ => pos.le) (fun _ => Prepared.rate_le_one)
+  have h : pathLaw id (faultWeight p) = faultWeight p := by
+    funext u
+    simp [pathLaw, sum_filter]
+  obtain ⟨plans, result⟩ := use program id M (axis 1)
+  obtain ⟨_, hn, hi, tv⟩ := result _ p noise.nonneg (by rwa [h]) (fun _ => le_rfl)
+  have b := abs_sum_sub_le_statDist (hn.sum_eq_one.trans hi.sum_eq_one.symm) {(0, 0)}
+  rw [sum_singleton, sum_singleton, bias_one] at b
+  refine ⟨fun ω v => ?_, b.trans tv⟩
+  have f := ((plans ω).budget v).qubits
+  norm_num at f
+  exact f
+
+-- The new tape drives the same measured load and surgery wire.
+example {K r : ℕ} {Ω : Type} (path : Ω → Finset (Timed.Space K r 2 7))
+    (M : Timed.Marks Ω K r 2 7) (ω : Ω)
+    (v : PatchWire.RunLog.Tape path M (Buffered.Input.mk (axis 1)) (by decide) program ω)
+    (q : PatchWire.Q K) :
+    let R := PatchWire.RunLog.register path M (Buffered.Input.mk (axis 1)) (by decide) program ω v
+    let c := R.route.contact (2, 0)
+    let a := PatchWire.emit
+      (PatchWire.RunLog.device path M (Buffered.Input.mk (axis 1))
+        (by decide) program ω v 1).parcel.source
+      q
+    let C := PatchWire.RunLog.plan path M (Buffered.Input.mk (axis 1)) (by decide) program ω v
+    let z := Wiring.Global.pulse c.dst (c.rename q) .readX
+    c.surgery = true ∧ C.wire a = C.wire z ∧ C.retires z := by
+  intro R c a C z
+  have h := injected
+    (PatchWire.RunLog.valid path M (Buffered.Input.mk (axis 1)) (by decide) program ω v)
+  obtain ⟨merge, _, through, retire⟩ :=
+    PatchWire.RunLog.loaded path M (Buffered.Input.mk (axis 1)) (by decide) program ω v
+      (j := 1) (l := 2)
+      ⟨0, 3, by decide, false⟩ rfl h.1 h.2 q
+  exact ⟨merge, (C.continuous through).1, retire⟩
+
+-- The selected input is the T target. Every positive branch sees
+-- both detector endpoints and exhibits a spurious residual if the
+-- carry is cleared. The averaged output retains the exact bias.
+example :
+    ∃ K r, 4 ≤ K + 2 ∧ ∀ p : ℝ, 0 < p → p ≤ 1 →
+      let a := Prepared.Basis.atData K r (k := 7) (by decide) (2 : Fin 3)
+      let f := Buffered.Boundary.path a
+      IsLocalStochastic (pathLaw f (Bell.LastPulse.weight p)) (fun _ => p) ∧
+      Epoch.time (Buffered.Boundary.key a) < Timed.start K r ∧
+      Buffered.Boundary.Exercised (by decide) program (axis 1) a ∧
+      Buffered.layoutLaw f Prepared.Route.marks (axis 1) (by decide) program
+        (Bell.LastPulse.weight p) (0, 0) = (2 - Real.sqrt 2) / 4 := by
+  obtain ⟨K, r, big, trial⟩ := Buffered.Boundary.experiment 2 (k := 7) (by decide)
+  refine ⟨K, r, big, ?_⟩
+  intro p hp h1 a f
+  obtain ⟨noise, deadline, use⟩ := trial (2 : Fin 3) p hp h1
+  obtain ⟨w, law⟩ := use program (axis 1)
+  exact ⟨noise, deadline, w, (congrFun law (0, 0)).trans bias_one⟩
+
+-- Use the buffered endpoint at a positive physical rate. The same
+-- implementation controls local tape sizes, layout and output bias.
+open scoped Classical in
+example :
+    ∃ K r T, Buffered.Short K ∧ Resources K r 2 7 T ∧
+      ∀ M : Timed.Marks (Finset (Timed.Space K r 2 7)) K r 2 7,
+        let actual := Buffered.layoutLaw id M (axis 1) (by decide) program
+          (faultWeight fun _ => Buffered.rate)
+        (∀ ω v, ((Buffered.execute id M (axis 1) (by decide) program ω).value
+          v).1.qubitCount ≤ (3 : ℝ) * unitSpace T) ∧
+        |actual (0, 0) - (2 - Real.sqrt 2) / 4| ≤ 1 / 1000 := by
+  obtain ⟨pos, _, _, bound⟩ := Buffered.uniform_threshold
+  obtain ⟨K, r, short, resources, _, _, _, use⟩ := bound 2 7 (by decide) (1 / 1000)
+    (by norm_num) (by norm_num)
+  refine ⟨K, r, _, short, resources, fun M => ?_⟩
+  let p : Timed.Space K r 2 7 → ℝ := fun _ => Buffered.rate
+  have noise : IsLocalStochastic (faultWeight p) p :=
+    isLocalStochastic_faultWeight (fun _ => pos.le) (fun _ => Buffered.rate_le_one)
   have h : pathLaw id (faultWeight p) = faultWeight p := by
     funext u
     simp [pathLaw, sum_filter]

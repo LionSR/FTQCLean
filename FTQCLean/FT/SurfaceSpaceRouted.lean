@@ -40,15 +40,16 @@ namespace RunLog
 open Sweep.Latency (selectSite)
 open Transcript (Log)
 
+variable {A : ℕ → Type} [Supply A]
 variable {Ω Y : Type} (path : Ω → Finset (Space K r n k)) (L : Marks Ω K r n k)
-    (x : Logical.Bits n) (hk : 0 < k) (P : Logical.Circuit n Y k)
+    (x : A n) (hk : 0 < k) (P : Logical.Circuit n Y k)
     (ω : Ω) (v : Tape path L x hk P ω)
 
 noncomputable def register :=
-  lane path L ((Pad.choose n).bits x) (Pad.fits n) hk ((Pad.choose n).source P) ω v
+  lane path L (Supply.pad x) (Pad.fits n) hk ((Pad.choose n).source P) ω v
 
 noncomputable def device (j : Fin (8 * k)) :=
-  outlet path L ((Pad.choose n).bits x) (Pad.fits n) hk ((Pad.choose n).source P) ω v j
+  outlet path L (Supply.pad x) (Pad.fits n) hk ((Pad.choose n).source P) ω v j
 
 structure Routed : Prop where
   measured : Transcript.Follows (((Pad.choose n).source P).compile selectSite)
@@ -66,10 +67,10 @@ structure Routed : Prop where
 theorem routed : Routed path L x hk P ω v where
   measured := valid path L x hk P ω v
   gates := Wiring.Global.installed _
-  factories := includes path L ((Pad.choose n).bits x) (Pad.fits n) hk
+  factories := includes path L (Supply.pad x) (Pad.fits n) hk
     ((Pad.choose n).source P) ω v
-  data := step path L ((Pad.choose n).bits x) (Pad.fits n) hk ((Pad.choose n).source P) ω v
-  magic _ _ _ := installed path L ((Pad.choose n).bits x) (Pad.fits n) hk
+  data := step path L (Supply.pad x) (Pad.fits n) hk ((Pad.choose n).source P) ω v
+  magic _ _ _ := installed path L (Supply.pad x) (Pad.fits n) hk
     ((Pad.choose n).source P) ω v
 
 structure Online : Prop where

@@ -41,14 +41,15 @@ namespace RunLog
 open Sweep.Latency (selectSite)
 open Transcript (Log)
 
+variable {A : ℕ → Type} [Supply A]
 variable {Ω Y : Type} (path : Ω → Finset (Space K r n k)) (L : Marks Ω K r n k)
-    (x : Logical.Bits n) (hk : 0 < k) (P : Logical.Circuit n Y k)
+    (x : A n) (hk : 0 < k) (P : Logical.Circuit n Y k)
     (ω : Ω) (v : Tape path L x hk P ω) (ψ : Ω) (w : Tape path L x hk P ψ)
 
 noncomputable def plan := Wiring.Global.flow (network path L x hk P ω v)
 
 def History (b : ℕ) :=
-  Prior path L ((Pad.choose n).bits x) (Pad.fits n) hk ((Pad.choose n).source P) ω v ψ w b
+  Prior path L (Supply.pad x) (Pad.fits n) hk ((Pad.choose n).source P) ω v ψ w b
 
 theorem stable (a : Leg K r (Pad.width n) k) :
     (plan path L x hk P ω v).used a ↔ (plan path L x hk P ψ w).used a :=
@@ -56,7 +57,7 @@ theorem stable (a : Leg K r (Pad.width n) k) :
 
 theorem contacts {b : ℕ} (e : History path L x hk P ω v ψ w b) :
     Wiring.Global.Known (network path L x hk P ω v) (network path L x hk P ψ w) b :=
-  known path L ((Pad.choose n).bits x) (Pad.fits n) hk ((Pad.choose n).source P) ω v ψ w e
+  known path L (Supply.pad x) (Pad.fits n) hk ((Pad.choose n).source P) ω v ψ w e
 
 theorem causal {b : ℕ} (h : History path L x hk P ω v ψ w b)
     (a : Leg K r (Pad.width n) k) (ha : instant a ≤ b) :

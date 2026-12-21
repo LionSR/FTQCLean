@@ -59,29 +59,21 @@ noncomputable def correction (r : Reports P Q) :=
   let g := Detector.estimate A.H known r
   final g + A.gauge known (r 0 + A.report g)
 
-theorem correct {g : Site P Q → F2} {u : Q → F2} {r : Reports P Q}
-    (h : Detector.Matches A.H known g u r) :
-    A.state known (A.correction known r + final g + A.gauge known u) =
-      A.state known (A.residual known g) := by
-  have e : A.error known g = g + Detector.estimate A.H known r := by
-    simp only [error, Detector.estimate, Detector.on_record _ _ h]
+omit [DecidableEq P] in
+/-- The gauge calculation uses only the fitted syndrome and the
+specified representative of the residual signal. -/
+theorem correct_of {g f : Site P Q → F2} {u : Q → F2} {r : Reports P Q} {x : P → F2}
+    (h : Detector.Matches A.H known g u r)
+    (fit : (Detector.dem A.H known (Fintype.card P)).H *ᵥ (g + f) = 0)
+    (rep : A.state known x = A.signal known (g + f)) :
+    A.state known (final f + A.gauge known (r 0 + A.report f) + final g +
+      A.gauge known u) = A.state known x := by
   have v : r 0 = A.report g + u := h.2 0
-  change _ = A.state known (A.covered known g).choose
-  rw [(A.covered known g).choose_spec.1, e]
-  let f := Detector.estimate A.H known r
-  change A.state known (final f + A.gauge known (r 0 + A.report f) + final g +
-    A.gauge known u) = A.signal known (g + f)
+  rw [rep]
   have loc : A.report (g + f) = 0 ∨ known = false := by
-    rw [← show A.error known g = g + f from e]
     cases known with
     | false => exact Or.inr rfl
-    | true =>
-      left
-      apply Detector.initial
-      let D := Detector.dem A.H true (Fintype.card P)
-      have ok := D.isMinWeight_minWeightDecoder.isClusterHalving.1 g
-      change D.H *ᵥ (g + D.minWeightDecoder.decode (D.H *ᵥ g)) = 0
-      rw [Matrix.mulVec_add, ok, twice]
+    | true => exact Or.inl (Detector.initial _ fit)
   cases known with
   | true =>
     have z : A.report (g + f) = 0 := loc.resolve_right (by decide)
@@ -93,6 +85,20 @@ theorem correct {g : Site P Q → F2} {u : Q → F2} {r : Reports P Q}
     have t := twice u
     congr 1
     linear_combination (norm := abel) t
+
+theorem correct {g : Site P Q → F2} {u : Q → F2} {r : Reports P Q}
+    (h : Detector.Matches A.H known g u r) :
+    A.state known (A.correction known r + final g + A.gauge known u) =
+      A.state known (A.residual known g) := by
+  have e : A.error known g = g + Detector.estimate A.H known r := by
+    simp only [error, Detector.estimate, Detector.on_record _ _ h]
+  refine A.correct_of known (f := Detector.estimate A.H known r) h ?_ ?_
+  · rw [← e]
+    let D := Detector.dem A.H known (Fintype.card P)
+    change D.H *ᵥ (g + D.minWeightDecoder.decode (D.H *ᵥ g)) = 0
+    rw [Matrix.mulVec_add, D.isMinWeight_minWeightDecoder.1, twice]
+  rw [← e]
+  exact (A.covered known g).choose_spec.1
 
 end Checks
 

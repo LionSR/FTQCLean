@@ -48,8 +48,9 @@ theorem Foundry.silent {b t d : ℕ} (h : b ≤ t)
 
 namespace RunLog
 
+variable {A : ℕ → Type} [Supply A]
 variable {Ω Y : Type} (path : Ω → Finset (Space K r n k)) (L : Marks Ω K r n k)
-    (x : Logical.Bits n) (hk : 0 < k) (P : Logical.Circuit n Y k)
+    (x : A n) (hk : 0 < k) (P : Logical.Circuit n Y k)
     (ω : Ω) (v : Tape path L x hk P ω) (ψ : Ω) (w : Tape path L x hk P ψ)
 
 theorem initial_history : History path L x hk P ω v ψ w (startupTime K) := by

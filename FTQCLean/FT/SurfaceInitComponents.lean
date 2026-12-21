@@ -61,14 +61,14 @@ variable (P : DistProblem J Unit V)
 def Isolated (S W : Finset V) : Prop :=
   ∀ i ∈ S, ∀ j ∈ W \ S, ¬ G.Adj i j
 
-theorem divide
+/-- Separate the component argument from the choice of minimizer. -/
+theorem divideWith (dec : Decoder P) (ch : dec.IsClusterHalving)
     (localize : ∀ g, P.H *ᵥ g = 0 → ∃ x, β x = α g ∧ F2.support x ⊆ D.foot (F2.support g))
     (f : V → F2) :
-    let e := f + P.minWeightDecoder.decode (P.H *ᵥ f)
+    let e := f + dec.decode (P.H *ᵥ f)
     ∃ x, β x = α e ∧ D.Covered P.adjGraph (F2.support f) univ (F2.support x) := by
-  let e := f + P.minWeightDecoder.decode (P.H *ᵥ f)
+  let e := f + dec.decode (P.H *ᵥ f)
   let W := F2.support e
-  have ch := P.isMinWeight_minWeightDecoder.isClusterHalving
   have he : P.H *ᵥ e = 0 := by
     rw [show e = f + _ from rfl, Matrix.mulVec_add, ch.1, twice]
   have all (S : Finset V) (sub : S ⊆ W) (iso : Isolated P.adjGraph S W) :
@@ -114,6 +114,13 @@ theorem divide
   rw [ew] at hx
   obtain ⟨A, h, d, c⟩ := hx'
   exact ⟨x, hx, A, fun C g => ⟨subset_univ C, (h C g).2⟩, d, c⟩
+
+theorem divide
+    (localize : ∀ g, P.H *ᵥ g = 0 → ∃ x, β x = α g ∧ F2.support x ⊆ D.foot (F2.support g))
+    (f : V → F2) :
+    let e := f + P.minWeightDecoder.decode (P.H *ᵥ f)
+    ∃ x, β x = α e ∧ D.Covered P.adjGraph (F2.support f) univ (F2.support x) :=
+  D.divideWith P α β _ P.isMinWeight_minWeightDecoder.isClusterHalving localize f
 
 end Shadow
 
