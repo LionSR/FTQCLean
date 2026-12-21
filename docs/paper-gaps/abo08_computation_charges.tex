@@ -1,0 +1,98 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Recursive bounds with adjacent charged faults}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+This note explains \texttt{ComputationCode.Seam.nested} and
+\texttt{Chain.estimate}. They address the path comparisons of
+Section~7 of Aharonov and Ben-Or~\cite{abo} and the signed bound
+in Section~8. We use the finite address types of the timed circuit.
+Each physical occurrence belongs to at most one slot. A decision
+may nevertheless consult slots already consulted by other decisions.
+
+\section*{Exact comparisons}
+
+At each depth the schedule in the adjacent-fault note replaces
+every gate of the current circuit. Peel one level after reducing
+all deeper levels. The incoming isometry and the clean outgoing
+comparison compose with exactly those at the cut. For every set
+of marked leaves, \texttt{recursion} puts each compared matrix
+in the path space for the projected set at the root. This assertion
+does not assume the path is good. Each projection is computed
+from the actual occurrence record. Unused rows are set to zero.
+The numerical hypothesis for this schedule is \(2\ell\le q\)
+for \(\ell>1\).
+
+\section*{Inclusive sums}
+
+Let \(H\) be the internal gate labels. A boundary symbol carries
+one unit, an internal gate two. Write
+\[
+  M_H(T)=|T|+|T\cap H|.
+\]
+For a circuit with ideal boundaries every label is internal.
+The gain theorem gives
+\[
+   2M_H(D(F))\le M_K(F)
+\]
+for the projected set \(D(F)\) and the deeper internal set \(K\).
+The inequality covers all requested labels simultaneously by
+monotonicity of mass in its set argument. In particular it need not
+assign independent random variables to requests.
+
+Suppose a gauge of the inclusive sum of the signed weights
+\(V(F)\) over \(F\supseteq X\) is at most \(\delta^{M_K(X)}\),
+with \(0\le\delta\le1\). For any set \(T\) of requested parent
+labels, each decision reads at most \(w\) rows of \(m\) slots.
+Hence the event \(T\subseteq D(F)\) depends only on
+\(F\cap C\) for a set \(C\) of at most \(wm|T|\) slots.
+Every passing intersection has mass at least \(2M_H(T)\).
+Partition by the exact intersection, and use Boolean
+inclusion--exclusion on \(C\) for each term. The two sums cost
+at most \(2^{|C|}\) terms each. Thus the new inclusive bound is
+\[
+   4^{|C|}\delta^{2M_H(T)}
+   \ \le\ (4^{wm}\delta^2)^{M_H(T)}.
+\]
+Only the sets in the inclusion--exclusion formula need be
+supersets. The gate decisions themselves can be nonmonotone.
+
+The initial uniform physical strength is
+\(\texttt{limit}(wm)^2\). The bound after \(r\) levels is
+obtained by iterating the quadratic map at
+\(\texttt{limit}(wm)\). For \(v\) root labels, the estimate
+on the sum of nonempty projected paths is
+\((1+\delta_r)^v-1\). The same proof applies to a positive
+stochastic marginal using absolute value as the gauge.
+It does not interpret signed contributions as probabilities.
+
+\section*{Observations and boundaries}
+
+For two different signed executions, \texttt{cancellation}
+requires agreement on every subdraw of a passing draw.
+The regression in the test file shows why it would be
+incorrect to infer this from monotonicity of the decisions.
+A physical path admits substituting ideal operations at
+any of its marked locations.
+
+The present circuit statement uses ideal comparison boundaries.
+It does not by itself identify the observed output of a noisy
+decoder. The separate boundary inequality \texttt{gain\_cover}
+counts damaged external symbols once and faults in the replacement
+body twice. Its terminal case permits a charged incoming wire to
+spoil a symbol even when the final decoder is clean.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

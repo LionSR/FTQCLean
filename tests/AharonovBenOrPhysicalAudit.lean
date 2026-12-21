@@ -80,6 +80,7 @@ import FTQCLean.FT.AharonovBenOr.ComputationRadiusHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationRadiusExternal
 import FTQCLean.FT.AharonovBenOr.ComputationRadiusUniversal
 import FTQCLean.FT.AharonovBenOr.ComputationSeamBound
+import FTQCLean.FT.AharonovBenOr.ComputationChargeHeadline
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -3146,3 +3147,58 @@ run_cmd checkPhysicalAxioms #[
     ``LevelReduction.ComputationCode.Definition20.reserved_parallel_at,
     ``LevelReduction.ComputationCode.Definition20.hold_step_at,
     ``LevelReduction.ComputationCode.Definition20.armed_step_at]
+
+run_cmd checkPhysicalAxioms #[
+    ``LevelReduction.ComputationCode.Seam.size_mass,
+    ``LevelReduction.ComputationCode.Seam.mass_size,
+    ``LevelReduction.ComputationCode.Seam.mass_mono,
+    ``LevelReduction.ComputationCode.Seam.weigh,
+    ``LevelReduction.ComputationCode.Seam.Weighted.bound,
+    ``LevelReduction.ComputationCode.Seam.Weighted.exact,
+    ``LevelReduction.ComputationCode.Seam.Weighted.restricted,
+    ``LevelReduction.ComputationCode.Seam.window_card,
+    ``LevelReduction.ComputationCode.Seam.mem_select,
+    ``LevelReduction.ComputationCode.Seam.selected,
+    ``LevelReduction.ComputationCode.Seam.restrict_window,
+    ``LevelReduction.ComputationCode.Seam.Weighted.push,
+    ``LevelReduction.ComputationCode.Seam.paid_bits,
+    ``LevelReduction.ComputationCode.Seam.split_mass,
+    ``LevelReduction.ComputationCode.Seam.split_paid,
+    ``LevelReduction.ComputationCode.Seam.paid_mono,
+    ``LevelReduction.ComputationCode.Seam.strikes_rows,
+    ``LevelReduction.ComputationCode.Seam.paid_injection,
+    ``LevelReduction.ComputationCode.Seam.strikes_injection,
+    ``LevelReduction.ComputationCode.Seam.gates_iff,
+    ``LevelReduction.ComputationCode.Seam.gates_le,
+    ``LevelReduction.ComputationCode.Seam.whole,
+    ``LevelReduction.ComputationCode.Seam.mass_eq,
+    ``LevelReduction.ComputationCode.Seam.lower_sum,
+    ``LevelReduction.ComputationCode.Seam.whole_strikes,
+    ``LevelReduction.ComputationCode.Seam.mass_below,
+    ``LevelReduction.ComputationCode.Seam.cover_at,
+    ``LevelReduction.ComputationCode.Seam.cover_on,
+    ``LevelReduction.ComputationCode.Seam.paid_cover,
+    ``LevelReduction.ComputationCode.Seam.mass_cover,
+    ``LevelReduction.ComputationCode.Seam.strikes_mono,
+    ``LevelReduction.ComputationCode.Seam.gain_cover,
+    ``LevelReduction.ComputationCode.Seam.endpoint_allowance,
+    ``LevelReduction.ComputationCode.Seam.Gain.zero,
+    ``LevelReduction.ComputationCode.Seam.leaf_flags,
+    ``LevelReduction.ComputationCode.Seam.regroup_marks,
+    ``LevelReduction.ComputationCode.Seam.join_flags,
+    ``LevelReduction.ComputationCode.Seam.Chain.coarse_empty,
+    ``LevelReduction.ComputationCode.Seam.strength_pos,
+    ``LevelReduction.ComputationCode.Seam.strength_le,
+    ``LevelReduction.ComputationCode.Seam.Chain.estimate,
+    ``LevelReduction.ComputationCode.Seam.marginal_bound,
+    ``LevelReduction.ComputationCode.Seam.Chain.failure,
+    ``LevelReduction.ComputationCode.Seam.Chain.failures,
+    ``LevelReduction.ComputationCode.Seam.cancellation,
+    ``LevelReduction.ComputationCode.Seam.Chain.distance,
+    ``LevelReduction.ComputationCode.Seam.confine_on,
+    ``LevelReduction.ComputationCode.Seam.paid_confine,
+    ``LevelReduction.ComputationCode.Seam.mass_univ,
+    ``LevelReduction.ComputationCode.Seam.gain_internal,
+    ``LevelReduction.ComputationCode.Seam.Trace.gain,
+    ``LevelReduction.ComputationCode.Seam.recursion,
+    ``LevelReduction.ComputationCode.Seam.nested]
