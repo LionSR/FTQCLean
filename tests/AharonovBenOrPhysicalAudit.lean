@@ -85,6 +85,7 @@ import FTQCLean.FT.AharonovBenOr.ComputationPulsePaths
 import FTQCLean.FT.AharonovBenOr.ComputationExposureSynthesis
 import FTQCLean.FT.AharonovBenOr.ComputationDigitsHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationQuantumHeadline
+import FTQCLean.FT.AharonovBenOr.ComputationReferenceHeadline
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -3358,3 +3359,38 @@ run_cmd checkPhysicalAxioms #[
     ``LevelReduction.ComputationCode.Seam.Encoded.closed,
     ``LevelReduction.ComputationCode.Definition20.theorem12_13_encoded,
     ``LevelReduction.ComputationCode.Definition20.theorem12_13_closed]
+
+run_cmd checkPhysicalAxioms #[
+    ``LevelReduction.ComputationCode.Seam.amplified_iff,
+    ``LevelReduction.ComputationCode.Seam.complete_bound,
+    ``LevelReduction.ComputationCode.Seam.Chain.maps,
+    ``LevelReduction.ComputationCode.Seam.Complete.constant,
+    ``LevelReduction.ComputationCode.Seam.Chain.comparison,
+    ``LevelReduction.ComputationCode.Seam.included_maps,
+    ``LevelReduction.ComputationCode.Seam.unused_maps,
+    ``LevelReduction.ComputationCode.Seam.guarded_complete,
+    ``LevelReduction.ComputationCode.Seam.Logical.exact_map,
+    ``LevelReduction.ComputationCode.Seam.sum_diamond,
+    ``LevelReduction.ComputationCode.Seam.except_diamond,
+    ``LevelReduction.ComputationCode.Seam.Agrees.joint_bound,
+    ``LevelReduction.ComputationCode.Seam.Agrees.channel,
+    ``LevelReduction.ComputationCode.Seam.Initial.bound,
+    ``LevelReduction.ComputationCode.Seam.first_periods,
+    ``LevelReduction.ComputationCode.Seam.Logical.prefix,
+    ``LevelReduction.ComputationCode.Seam.Certified.implies,
+    ``LevelReduction.ComputationCode.Seam.Certified.channel,
+    ``LevelReduction.ComputationCode.Seam.Initial.cost,
+    ``LevelReduction.ComputationCode.Seam.Certified.both,
+    ``LevelReduction.ComputationCode.Seam.volume_covered,
+    ``LevelReduction.ComputationCode.Seam.compiled_charge,
+    ``LevelReduction.ComputationCode.Seam.compiled_cost,
+    ``LevelReduction.ComputationCode.Seam.source_mass,
+    ``LevelReduction.ComputationCode.Seam.Encoded.translate,
+    ``LevelReduction.ComputationCode.Seam.EncodedMap.translate,
+    ``LevelReduction.ComputationCode.Seam.through_bound,
+    ``LevelReduction.ComputationCode.Seam.through_exact,
+    ``LevelReduction.ComputationCode.Seam.Channel.move,
+    ``LevelReduction.ComputationCode.Seam.Agrees.local_bound,
+    ``LevelReduction.ComputationCode.Definition20.theorem12_13_channel,
+    ``LevelReduction.ComputationCode.Definition20.theorem14_channel,
+    ``LevelReduction.ComputationCode.Definition20.theorem14_closed]

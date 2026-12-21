@@ -1,0 +1,97 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{A physical prefix with a reference-system guarantee}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+This result strengthens the measured conclusion of Theorems~12--14
+of Aharonov and Ben-Or~\cite{abo} at a specified quantum interface.
+It uses the preceding charged simulation on a supplied finite
+computation code whose procedures are over its own gate set.
+The numerical hypothesis is \(2\ell\le q\).
+
+\section*{One circuit and two output interfaces}
+
+\texttt{Definition20.theorem14\_channel} takes an arbitrary circuit
+of bounded channels on the same local dimension as the supplied
+code. It produces a timed execution \(z\) and a prefix \(x\) of those
+very rows. Either the rows coincide, or \(z\) is \(x\) followed by
+a physical suffix. There are simultaneous bounds on the number of
+locations, ticks and wires of both. The threshold is chosen before
+the bound on source gate size. The polylogarithmic constants may
+depend on that size bound.
+
+Let \(U\) denote the ideal source channel and \(E,D\) the ideal
+recursive encoding and comparison decoding. The initial rows have
+a channel \(K\) with
+\[
+  \|((D K E - U)\otimes {\rm Id}_R)(M)\|_1
+      \le \varepsilon \|M\|_1
+\]
+for every finite reference \(R\) and matrix \(M\), with the tensor
+product of the maps applied to \(M\).
+The input and output comparisons are mathematical operations.
+Physically, \(x\) emits encoded registers. Continuing to the end of
+\(z\) performs noisy readout, where the voted classical report
+satisfies the separate unhalved variation bound. A classical record
+does not retain an arbitrary quantum output.
+\texttt{theorem12\_13\_channel} gives the native result before
+source translation. In \texttt{theorem14\_closed}, preparation is
+internal and the measured conclusion needs no ideal state loader.
+
+\section*{Arbitrary reference and physical noise}
+
+The good-record proof first obtains equality of adjoint maps on
+all observables. Trace duality gives equality of the channels.
+For a stochastic law, the channel \(K\) above is an average over
+records. One exceptional event costs at most twice its mass,
+by the triangle inequality and complete contractivity of each
+channel. This uses the joint law of the physical ticks. It does
+not charge the probability of a particular stochastic realization
+as if it were the distance of that realization.
+
+For local coherent noise, \(K\) is the action of the chosen local
+channels. Each signed inclusive sum is a product of differences on
+the selected sites with complete channels elsewhere. Its diamond
+bound is the product of the site bounds. An unused slot contributes
+zero. For nonzero \(M\) the seminorm
+\[
+   L\longmapsto
+     \frac{\|(L\otimes {\rm Id}_R)(M)\|_1}{\|M\|_1}
+\]
+permits the weighted estimate without a reference-dimension
+factor. The zero matrix is handled separately by linearity.
+On a passing draw all subdraws agree with the constant ideal
+channel by installing ideal gates at extra marks. This gives
+cancellation of the signed coefficients. No sign is interpreted as
+a probability.
+
+\section*{Accounting for synthesis}
+
+For native gates the two error estimates use the same charged
+chain as in the quantum-input note. The universal statement first
+translates each source gate with the proved gate library, with total
+diamond error at most \(\min(\varepsilon/2,1)\). It then requests
+the native simulation at tolerance \(\varepsilon/2\). The triangle
+inequality bounds the total diamond error by
+\(\varepsilon/4 + \min(\varepsilon/2,1)\). For measurements,
+trace-norm contraction gives a statistical-distance charge of
+\(\min(\varepsilon/2,1)/2\) for the translation. The cost proof
+includes the translated size, both boundary registers and all
+physical decoder ticks. This result is an existence theorem.
+The effective file and printer statements specify their own
+gate-description hypotheses.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}
