@@ -40,22 +40,22 @@ local notation "UX" => Matrix.unitaryGroup X ℂ
 
 open Program SolovayKitaev
 
+theorem builder (h : T.Valid) (e : L.ports ≃ T.arity ⊕ C) :
+    Nonempty (Program.Builder T₁ L (letters T L C) (layerCost T L C)) := by
+  let : Nonempty X := ⟨origin T L⟩
+  apply build_synthesizer (letters_universal T L C h e)
+  intro V hv
+  rcases hv with rfl | hv
+  · obtain ⟨P, hl, _, hc⟩ := word T L C [] (by simp)
+    exact ⟨P, hl, by simpa using hc⟩
+  obtain ⟨P, hl, _, hc⟩ := letter T L C V hv
+  exact ⟨P, hl, hc⟩
+
 theorem synthesize (h : T.Valid) (e : L.ports ≃ T.arity ⊕ C) :
     Program.Synthesis T₁ L := by
   let : Nonempty X := ⟨origin T L⟩
-  obtain ⟨K, _, hK⟩ := (letters_universal T L C h e).words
-  let w := layerCost T L C
-  have hw : 0 < w := layerCost_pos _ _ _
-  let d := ⌈skExponentM (Fintype.card X - 1)⌉₊
-  refine ⟨w * (⌈K⌉₊ + 1), d, by positivity, fun U ε hp hb => ?_⟩
-  obtain ⟨u, z, hu, hz, ha, ht⟩ := hK U (ε / 2) (by positivity) (by linarith)
-  obtain ⟨P, hl, _, hc⟩ := word T L C u hu
-  refine ⟨P, hc.mono (Nat.le_mul_of_pos_right _ (Nat.succ_pos _)) ?_, ?_⟩
-  · rw [budget, Nat.mul_assoc]
-    exact Nat.mul_le_mul_left w (length_le_clock _ hp hb ht)
-  have hh := Diamond.of_phase u.prod U hz ha.le
-  rw [hl.unitary_channel]
-  exact hh.mono (by linarith)
+  obtain ⟨B⟩ := builder T L C h e
+  exact B.synthesis (layerCost_pos _ _ _)
 
 end Target
 
