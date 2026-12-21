@@ -84,6 +84,7 @@ import FTQCLean.FT.AharonovBenOr.ComputationChargeHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationPulsePaths
 import FTQCLean.FT.AharonovBenOr.ComputationExposureSynthesis
 import FTQCLean.FT.AharonovBenOr.ComputationDigitsHeadline
+import FTQCLean.FT.AharonovBenOr.ComputationQuantumHeadline
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -3324,3 +3325,36 @@ run_cmd checkPhysicalAxioms #[
     ``LevelReduction.ComputationCode.Seam.registers,
     ``LevelReduction.ComputationCode.Seam.hardware,
     ``LevelReduction.ComputationCode.Definition20.theorem14_two_spread]
+
+run_cmd checkPhysicalAxioms #[
+    ``LevelReduction.ComputationCode.Seam.Watch.gain,
+    ``LevelReduction.ComputationCode.Seam.Watch.reduce,
+    ``LevelReduction.ComputationCode.Seam.trimmed_recursion,
+    ``LevelReduction.ComputationCode.Seam.Trimmed.pure,
+    ``LevelReduction.ComputationCode.Seam.enclosed_scope,
+    ``LevelReduction.ComputationCode.Seam.Trimmed.logical,
+    ``LevelReduction.ComputationCode.Seam.logical_recursion,
+    ``LevelReduction.ComputationCode.Seam.twoMarks_gain,
+    ``LevelReduction.ComputationCode.Seam.ordinary,
+    ``LevelReduction.ComputationCode.Seam.Ordinary.sparse,
+    ``LevelReduction.ComputationCode.Seam.entire,
+    ``LevelReduction.ComputationCode.Seam.Ordinary.trimmed,
+    ``LevelReduction.ComputationCode.Seam.standard_tests,
+    ``LevelReduction.ComputationCode.Seam.charged_tests,
+    ``LevelReduction.ComputationCode.Seam.Logical.mass,
+    ``LevelReduction.ComputationCode.Seam.Visible.mass,
+    ``LevelReduction.ComputationCode.Seam.exact_state,
+    ``LevelReduction.ComputationCode.Seam.AlignedTests.stochastic,
+    ``LevelReduction.ComputationCode.Seam.slots_once,
+    ``LevelReduction.ComputationCode.Seam.inside_slots,
+    ``LevelReduction.ComputationCode.Seam.Visible.subset,
+    ``LevelReduction.ComputationCode.Seam.Logical.subset,
+    ``LevelReduction.ComputationCode.Seam.AlignedTests.local_bound,
+    ``LevelReduction.ComputationCode.Seam.certified,
+    ``LevelReduction.ComputationCode.Seam.expense,
+    ``LevelReduction.ComputationCode.Seam.costed,
+    ``LevelReduction.ComputationCode.Seam.Certified.encoded,
+    ``LevelReduction.ComputationCode.Seam.Certified.schedule,
+    ``LevelReduction.ComputationCode.Seam.Encoded.closed,
+    ``LevelReduction.ComputationCode.Definition20.theorem12_13_encoded,
+    ``LevelReduction.ComputationCode.Definition20.theorem12_13_closed]
