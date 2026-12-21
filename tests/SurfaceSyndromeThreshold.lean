@@ -1,4 +1,4 @@
-import FTQCLean.FT.SurfaceCodeRelayThreshold
+import FTQCLean.FT.SurfaceCodeCircuitThreshold
 
 /-! Public-entry regressions for extraction, live recovery and live factories. -/
 
@@ -372,6 +372,151 @@ example :
       Relay.output f L (by decide) program (Bell.LastPulse.weight p) (Logical.ket 0) (0, 0) =
         (2 + Real.sqrt 2) / 4 := by
   obtain ⟨K, r, i, all⟩ := Relay.Corner.experiment (n := 2) (k := 7) (by decide) (by decide)
+  refine ⟨K, r, i, ?_⟩
+  intro p hp h1 W f L S
+  obtain ⟨noise, mass, off, law⟩ := all 1 p hp h1
+  refine ⟨reached W, noise, mass, off.mono ?_, ?_⟩
+  · intro R hR
+    rw [loaded]
+    exact hR.2
+  · rw [(law program).2]
+    exact bias
+
+section ScannedSurgery
+
+-- Expand the protected clock through the first three register actions.
+-- The off-code packet is loaded immediately before a scheduled ZZ merge.
+private def firstH : Act 3 := .gate .had 2 0 (by decide)
+private def zzPair : Pair 3 := ⟨0, 2, by decide, false⟩
+private def firstZZ : Act 3 := .merge zzPair
+
+private theorem emitted :
+    ∃ V : F2 → F2 → F2 → Controller 3 1 (F2 × F2) 53,
+      program.compile Sweep.Latency.selectSite =
+        .step 0 firstH fun b => .step 0 (.read 0 .t) fun c => .step 0 firstZZ (V b c) := by
+  exact ⟨_, rfl⟩
+
+open Sweep.Latency (compile insert)
+open Relay (Packet RegisterKet)
+open Relay.Clock (lookup)
+
+example (K W : ℕ) (R : Relay.Roots K 7)
+    (D : Relay.Clock.Bank 2 (K + 1)) (hn : 0 < 2) :
+    ∃ U : F2 → F2 → F2 → RegisterKet 2 (K + 1) → F2 × F2 → ℝ,
+      ∀ ψ y, D.run (lookup 2 W R) (compile hn W program) 0 ψ y =
+        D.empty.wait hn 0 0 2 (fun φ =>
+          (D.use 2 (Packet.zero _) firstH).eval (fun b χ =>
+            D.empty.wait hn 3 0 2 (D.empty.wait hn 5 2 (W * 2) (fun ξ =>
+              (D.use (firstLoad W) (R 1) (.read 0 .t)).eval (fun c η =>
+                D.empty.wait hn (firstLoad W + 1) 0 2 (fun θ =>
+                  (D.use (firstLoad W + 1 + 2) (Packet.zero _) firstZZ).eval
+                    (fun d ζ => U b c d ζ y) θ) η) ξ)) χ) φ) ψ := by
+  obtain ⟨V, hv⟩ := emitted
+  refine ⟨fun b c d => D.run (lookup 2 W R) (insert hn W (V b c d))
+    (firstLoad W + 1 + 2 + 1), ?_⟩
+  intro ψ y
+  unfold compile
+  rw [hv]
+  erw [Relay.Clock.Bank.short (k := 55) D _ hn W 0 0 firstH (by trivial)]
+  simp only [Relay.Clock.Bank.extended,
+    Relay.Clock.Bank.short D _ hn W _ 0 firstZZ (by trivial)]
+  have e : lookup 2 W R (0 + Sweep.width 2 + 1 + Sweep.width 2 + W * Sweep.width 2) =
+      R 1 := loaded K W R
+  simp only [e]
+  rfl
+
+private def zzSite (K r : ℕ) : Relay.RowIndex K r 2 7 :=
+  ⟨firstLoad (Timing.ticks K r) + 1 + 2, by
+    unfold firstLoad Sweep.Latency.steps Sweep.Latency.count Sweep.Latency.pairs Sweep.width
+    omega⟩
+
+-- Use exactly that scheduled row. The native surgery with this row's
+-- marks, data waits and feedback is the actual visible instrument.
+example {K r : ℕ} (f : Unit → Finset (Scanned.Location K r 2 7))
+    (L : Scanned.FaultLabels Unit K r 2 7) :
+    let s := Scanned.row f L () (zzSite K r)
+    (Scanned.driver f L ()).use (firstLoad (Timing.ticks K r) + 1 + 2)
+      (Packet.zero _) firstZZ =
+        ⟨Bell.MergeTape (K + 1) (K + 1), Merged.surgery zzPair s.merge s.last,
+          Bell.parity, Merged.surgery_tp _ _ _⟩ := by
+  intro s
+  have e : Scanned.atRow f L () (zzSite K r).val = s := dite_eq_left (zzSite K r).isLt
+  exact congrArg (fun v => Scanned.actual v (Packet.zero _) firstZZ) e
+
+open Scanned.Wiring
+
+-- Force a correlated Pauli on a real bridge CNOT. The two outputs
+-- are supplied by just one event in the complete register alphabet.
+example {K r : ℕ} (a : Relay.PortIndex K r 2 7) (i : Fin (K + 1 + 1)) :
+    let S := (Merged.checks (K + 1)).sx
+    let e := bridgeX K
+    let u : Scanned.Location K r 2 7 := xLink a i e
+    let path := fun _ : Unit => ({u} : Finset (Scanned.Location K r 2 7))
+    let L : Scanned.FaultLabels Unit K r 2 7 := fun _ _ => ((1, 0), (1, 1))
+    let f := circuit (padded path) (expand L) () a
+    let t := link (S.color e)
+    let g := xDraw (atRound f i)
+    (S.mark g t (.inl e.val.1), S.mark g t (.inr e.val.2)) = ((1, 0), (1, 1)) := by
+  intro S e u path L f t g
+  exact (jointX path L () a i e).trans (ite_eq_left (mem_singleton_self u))
+
+-- The exact bounded-support result applies to both extraction
+-- circuits at once, including arbitrary cross-wire marks.
+example :
+    ∃ K r, ∀ (p : Finset (Scanned.Location K r 2 7)) (_h : #p ≤ 2)
+      (L : Scanned.FaultLabels Unit K r 2 7),
+      Scanned.evaluate (fun _ => p) L (by decide) program () (encode (K + 1) (Logical.ket 0))
+        (0, 0) = (2 + Real.sqrt 2) / 4 := by
+  obtain ⟨K, r, ok⟩ := Scanned.bounded_support 2 7 2 (by decide)
+  refine ⟨K, r, fun p h L => ?_⟩
+  rw [(ok program (fun _ => p) L () h).2]
+  exact bias
+
+end ScannedSurgery
+
+-- This time the caller supplies only a pair of Pauli marks per physical
+-- site. The intermediate X checks have their own circuit locations.
+open scoped Classical in
+example :
+    ∃ K r, ∀ L : Scanned.FaultLabels (Finset (Scanned.Location K r 2 7)) K r 2 7,
+      let actual := Scanned.output id L (by decide) program
+        (faultWeight fun _ => Live.rate) (Logical.ket 0)
+      statDist actual (program.law (Logical.ket 0)) ≤ 1 / 1000 ∧
+        |actual (0, 0) - (2 + Real.sqrt 2) / 4| ≤ 1 / 1000 := by
+  obtain ⟨pos, _, _, bound⟩ := Scanned.uniform_threshold
+  obtain ⟨K, r, _, _, _, _, use⟩ := bound 2 7 (by decide) (1 / 1000)
+    (by norm_num) (by norm_num)
+  refine ⟨K, r, fun L => ?_⟩
+  let p : Scanned.Location K r 2 7 → ℝ := fun _ => Live.rate
+  have noise : IsLocalStochastic (faultWeight p) p :=
+    isLocalStochastic_faultWeight (fun _ => pos.le)
+      (fun _ => by unfold p Live.rate Live.q; norm_num)
+  have h : pathLaw id (faultWeight p) = faultWeight p := by
+    funext u
+    simp [pathLaw, sum_filter]
+  have unit : mass (Logical.ket (0 : Logical.Bits 2)) = 1 := by
+    simp [mass, Logical.ket, Pi.single_apply]
+  obtain ⟨hn, hi, tv⟩ := (use program id L).2 _ p noise.nonneg
+    (by rwa [h]) (fun _ => le_rfl) _ unit
+  have b := abs_sum_sub_le_statDist (hn.sum_eq_one.trans hi.sum_eq_one.symm) {(0, 0)}
+  rw [sum_singleton, sum_singleton, bias] at b
+  exact ⟨tv, b.trans tv⟩
+
+-- The native computation receives the off-code packet too.
+example :
+    ∃ (K r : ℕ) (i : Fin 4), ∀ (p : ℝ), 0 < p → p ≤ 1 →
+      let W := Timing.ticks K (r + 1)
+      let f := Scanned.Corner.path K r 2 (1 : Fin (8 * 7)) i
+      let L := Scanned.Corner.labels K r 2 7
+      let S := Scanned.roots f L true
+      (∀ bits, firstLoad W ∈ requests W bits (program.compile Sweep.Latency.selectSite) 0) ∧
+      IsLocalStochastic (pathLaw f (Bell.LastPulse.weight p)) (fun _ => p) ∧
+      (∑ t, Bell.LastPulse.weight p true * S.weight t) = p ∧
+      S.Ensures (fun R => Target.supply (Relay.Clock.lookup 2 W R (firstLoad W)).ket .t ∉
+        (surfaceCode (K + 1)).toStabCode.codeSpace) ∧
+      Scanned.output f L (by decide) program (Bell.LastPulse.weight p) (Logical.ket 0) (0, 0) =
+        (2 + Real.sqrt 2) / 4 := by
+  obtain ⟨K, r, i, all⟩ := Scanned.Corner.experiment (n := 2) (k := 7) (by decide) (by decide)
   refine ⟨K, r, i, ?_⟩
   intro p hp h1 W f L S
   obtain ⟨noise, mass, off, law⟩ := all 1 p hp h1
