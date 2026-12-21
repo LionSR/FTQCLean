@@ -1,4 +1,4 @@
-import FTQCLean.FT.SurfaceCodeCircuitThreshold
+import FTQCLean.FT.SurfaceCodePreparedThreshold
 
 /-! Public-entry regressions for extraction, live recovery and live factories. -/
 
@@ -526,5 +526,99 @@ example :
     exact hR.2
   · rw [(law program).2]
     exact bias
+
+section PreparedComputation
+
+-- The rate is usable at Lean's default recursion depth. The caller
+-- need not expand its large closed powers to prove positivity.
+example (d : ℕ) : 0 < Prepared.rate ^ d := pow_pos Prepared.rate_pos d
+
+-- The work patch starts outside the code after a single preparation
+-- fault. The same full program still has its exact phase bias.
+example :
+    ∃ K r, ∀ p : ℝ, 0 < p → p ≤ 1 →
+      let f := Prepared.Corner.path K r 2 (k := 7) (by decide)
+      let L : Prepared.FaultLabels Bool K r 2 7 := Prepared.Route.marks
+      let S := Prepared.batch f L true
+      IsLocalStochastic (pathLaw f (Bell.LastPulse.weight p)) (fun _ => p) ∧
+      (∑ t, Bell.LastPulse.weight p true * S.weight t) = p ∧
+      S.Ensures (fun x => Prepared.input f L true x.1 (Logical.ket 0) ∉
+        surfRegCode 3 (K + 1)) ∧
+      Prepared.output f L (by decide) program (Bell.LastPulse.weight p) (Logical.ket 0) (0, 0) =
+        (2 + Real.sqrt 2) / 4 := by
+  obtain ⟨K, r, all⟩ := Prepared.Corner.experiment (n := 2) (k := 7) (by decide) (by decide)
+  refine ⟨K, r, ?_⟩
+  intro p hp h1 f L S
+  obtain ⟨noise, full, off, law⟩ := all p hp h1
+  refine ⟨noise, full, off.mono ?_, ?_⟩
+  · exact fun _ h => h.2 (Logical.ket 0) (by simp [mass, Logical.ket, Pi.single_apply])
+  exact (congrFun ((law program).2 (Logical.ket 0)) (0, 0)).trans bias
+
+-- Positive independent faults on every location, with the labels
+-- free to depend on the entire fault set.
+open scoped Classical in
+example :
+    ∃ K r, ∀ L : Prepared.FaultLabels (Finset (Prepared.Location K r 2 7)) K r 2 7,
+      let actual := Prepared.output id L (by decide) program
+        (faultWeight fun _ => Prepared.rate) (Logical.ket 0)
+      statDist actual (program.law (Logical.ket 0)) ≤ 1 / 1000 ∧
+        |actual (0, 0) - (2 + Real.sqrt 2) / 4| ≤ 1 / 1000 := by
+  obtain ⟨pos, _, _, bound⟩ := Prepared.uniform_threshold
+  obtain ⟨K, r, _, _, _, _, use⟩ := bound 2 7 (by decide) (1 / 1000)
+    (by norm_num) (by norm_num)
+  refine ⟨K, r, fun L => ?_⟩
+  let p : Prepared.Location K r 2 7 → ℝ := fun _ => Prepared.rate
+  have noise : IsLocalStochastic (faultWeight p) p :=
+    isLocalStochastic_faultWeight (fun _ => pos.le)
+      (fun _ => Prepared.rate_le_one)
+  have h : pathLaw id (faultWeight p) = faultWeight p := by
+    funext u
+    simp [pathLaw, sum_filter]
+  have unit : mass (Logical.ket (0 : Logical.Bits 2)) = 1 := by
+    simp [mass, Logical.ket, Pi.single_apply]
+  obtain ⟨hn, hi, tv⟩ := (use program id L).2 _ p noise.nonneg
+    (by rwa [h]) (fun _ => le_rfl) _ unit
+  have b := abs_sum_sub_le_statDist (hn.sum_eq_one.trans hi.sum_eq_one.symm) {(0, 0)}
+  rw [sum_singleton, sum_singleton, bias] at b
+  exact ⟨tv, b.trans tv⟩
+
+-- The two chosen physical faults can be anywhere, including both
+-- preparation circuits and the controlled gates of the factory.
+example :
+    ∃ K r, ∀ (p : Finset (Prepared.Location K r 2 7)) (_h : #p ≤ 2)
+      (L : Prepared.FaultLabels Unit K r 2 7),
+      Prepared.evaluate (fun _ => p) L (by decide) program () (Logical.ket 0) (0, 0) =
+        (2 + Real.sqrt 2) / 4 := by
+  obtain ⟨K, r, ok⟩ := Prepared.bounded_support 2 7 2 (by decide)
+  refine ⟨K, r, ?_⟩
+  intro p hp L
+  rw [(ok program (fun _ => p) L () hp).2, bias]
+
+-- A genuine two-wire CZ in the preparation of Y. Both outgoing
+-- marks are attached to one physical occurrence.
+open Initialization.Fold in
+example {K r : ℕ} (a : Relay.PortIndex K r 2 7) :
+    let i := owner (m := K + 1) (.inl (0, Fin.last _))
+    let u : Prepared.Location K r 2 7 := Prepared.Route.yGate a i
+    let f := fun _ : Unit => ({u} : Finset (Prepared.Location K r 2 7))
+    let L : Prepared.FaultLabels Unit K r 2 7 := fun _ _ => ((1, 0), (1, 1))
+    let g := after (Prepared.Route.yPath f a) (Prepared.Route.yBits L a) ()
+    (leg g i.val, leg g (tau (K + 1) i.val)) = ((1, 0), (1, 1)) := by
+  intro i u f L g
+  have ne : i.val ≠ tau (K + 1) i.val := by
+    let x : SurfaceQubit (K + 1) := .inl (0, Fin.last _)
+    have h : x ≠ tau (K + 1) x := by
+      change (Sum.inl (0, Fin.last (K + 1)) : SurfaceQubit (K + 1)) ≠
+        Sum.inl (Fin.last (K + 1), 0)
+      intro e
+      have h0 := congrArg Fin.val (Prod.mk.inj (Sum.inl.inj e)).1
+      simp at h0
+    intro he
+    apply h
+    have eq : x = i.val := ((wires x i).mp rfl).elim id (fun d => d.trans he.symm)
+    rw [eq, he.symm]
+  exact (Prepared.Route.folded f L () a i ne).trans (ite_eq_left (mem_singleton_self u))
+
+end PreparedComputation
 
 end SurfaceSyndromeThresholdTest
