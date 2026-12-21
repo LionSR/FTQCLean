@@ -88,4 +88,41 @@ example {p : ℝ} (hp : 0 < p) (hu : p ≤ 1 / 2) (b : ℕ) :
   refine ⟨m₀, fun m hm hb => ?_⟩
   simpa only [show (1 / 2 - 0.01 : ℝ) = 0.49 by norm_num] using h m hm m hb
 
+-- A strict two-report majority with a fair tie has the same
+-- Bayes error as one report. Extra rounds beyond the deadline
+-- cannot change this value in the physical readout model.
+example {p : ℝ} (hp : 0 < p) (hu : p < 1 / 2) (m T k : ℕ) (ht : 1 ≤ T) :
+    let M := Mixed.Readout.onlyReads hp hu
+    M.informed m T 2 k = M.informed m T 1 k := by
+  dsimp only
+  rw [Mixed.Readout.exact_risk hp hu (show 2 ≤ T + 1 by omega),
+    Mixed.Readout.exact_risk hp hu (show 1 ≤ T + 1 by omega)]
+  have h : ToggleLaw.majority p 2 = ToggleLaw.majority p 1 := by
+    norm_num [ToggleLaw.majority, ToggleLaw.loss, sum_range_succ, Nat.choose]
+    ring
+  rw [h]
+
+-- All words have this limit for the implemented band rule
+-- under the circuit-level noise law, with no small-rate premise.
+example (r : ℕ) (b : Merged.Deadline.Bits 2) :
+    let M := Mixed.Circuit.experiment (p := 1 / 1000) (by norm_num) (by norm_num)
+    Filter.Tendsto (fun m => M.bandRisk m m r b) Filter.atTop (𝓝 (3 / 4)) := by
+  let M := Mixed.Circuit.experiment (p := 1 / 1000) (by norm_num) (by norm_num)
+  have t := M.band_limit r id (Filter.eventually_ge_atTop r) (fun _ => b)
+  norm_num at t
+  exact t
+
+-- The same circuit-level controller can succeed by growing its
+-- deadline. The assumptions impose a conservative small rate.
+example {p : ℝ} (hp : 0 < p) (hu : p < 1 / 2) (small : p ≤ Short.rate)
+    (k : ℕ) (b : Merged.Deadline.Bits k) :
+    let M := Mixed.Circuit.experiment hp hu
+    Filter.Tendsto (fun m => M.bandRisk m m (Short.width m - 1) b) Filter.atTop (𝓝 0) := by
+  apply (Mixed.Circuit.experiment hp hu).band_logarithmic small (fun _ => k) id
+    _ _ (fun _ => b)
+  · exact (Filter.eventually_ge_atTop 31).mono fun m h => Short.fits (by omega)
+  have h : Filter.Tendsto (fun m : ℕ => ((m + 1 : ℕ) : ℝ)) Filter.atTop Filter.atTop :=
+    tendsto_natCast_atTop_atTop.comp (Filter.tendsto_add_atTop_nat 1)
+  exact tendsto_const_nhds.div_atTop (by simpa using h)
+
 end SurfaceTrellisThresholdTest

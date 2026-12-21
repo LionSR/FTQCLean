@@ -6,6 +6,9 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.SurfaceTrellisUniform
 import FTQCLean.FT.SurfaceTrellisPulse
 import FTQCLean.FT.SurfaceTrellisLatency
+import FTQCLean.FT.SurfaceTrellisDichotomy
+import FTQCLean.FT.SurfaceTrellisCritical
+import FTQCLean.FT.SurfaceTrellisBandLimit
 import FTQCLean.FT.SurfaceTrellisComparison
 import FTQCLean.FT.SurfaceCodeBufferedThreshold
 
@@ -49,11 +52,24 @@ The separate deadline converse concerns newly measured ZZ on two
 encoded inputs with an unknown logical parity. The bit is final
 after w report pairs, however long the physical merge continues.
 This includes committing the bit of a first-slice rolling fit.
-The single-pass construction has a later sign deadline. With
-independent physical first-port X faults,
-Merged.Deadline.minimax_limit gives the limiting worst-input
-variation distance 1 - 2^(-k) for k independent decisions, and
-Merged.Deadline.required_log bounds the necessary deadline.
+The single-pass construction has a later sign deadline.
+
+In Merged.Deadline.Mixed, Source.sharp gives the exact minimax
+word risk even with arbitrary finite disclosure after each answer.
+Circuit.law uses independent physical occurrences, depolarizing
+single and paired gates, idle noise and preparation and readout
+flips. Circuit.separation gives limiting error 1 - 2^(-k) for
+fixed w and zero for logarithmic w at small fixed positive rate.
+For the actual band solution, Source.band_failure is uniform in
+distance and Source.band_logarithmic covers every input word
+with a sublinear number of signs. The upper bound uses only
+the measured prefix, without a clean terminal syndrome.
+
+Readout.exact_risk and the exponent results give the binomial
+formula and sharp leading logarithmic constant when only seam
+readouts are noisy. Both models concern the sign on fresh
+encoded pairs. Early signs give no guarantee about the outgoing
+quantum frame. The adaptive compiler keeps its original timing.
 
 For preparation, Comparison.contrast compares two events on the
 same draw of the full circuit. Fix any lookahead for the previous
