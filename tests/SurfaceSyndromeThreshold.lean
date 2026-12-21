@@ -1,6 +1,6 @@
-import FTQCLean.FT.SurfaceCodeExtractionThreshold
+import FTQCLean.FT.SurfaceCodeLiveThreshold
 
-/-! Public-entry regressions for the circuit-level extraction threshold. -/
+/-! Public-entry regressions for the extraction and live-register thresholds. -/
 
 open Finset Matrix LatticeSurgery LatticeSurgery.Seam.Parallel SurfaceComputation
   SurfaceUniversal PatchRegister Register Register.Logical Register.Factory
@@ -248,5 +248,56 @@ example :
   have b := abs_sum_sub_le_statDist (hn.sum_eq_one.trans hi.sum_eq_one.symm) {(0, 0)}
   rw [sum_singleton, sum_singleton, bias] at b
   exact ⟨tv, b.trans tv⟩
+
+-- Evaluate the same controller through the live register, including
+-- nonzero physical noise at all eleven terminal locations per coordinate.
+-- The interference probability is sensitive to the phase of the
+-- supplied T state and to the later classical branch.
+open scoped Classical in
+example :
+    ∃ K r, ∀ L : Live.FaultLabels (Finset (Live.Location K r 2 7)) K r 2 7,
+      let actual := Live.output id L (by decide) program
+        (faultWeight fun _ => Live.rate) (Logical.ket 0)
+      statDist actual (program.law (Logical.ket 0)) ≤ 1 / 1000 ∧
+        |actual (0, 0) - (2 + Real.sqrt 2) / 4| ≤ 1 / 1000 := by
+  obtain ⟨pos, _, _, bound⟩ := Live.uniform_threshold
+  obtain ⟨K, r, _, _, _, _, use⟩ := bound 2 7 (by decide) (1 / 1000)
+    (by norm_num) (by norm_num)
+  refine ⟨K, r, fun L => ?_⟩
+  let p : Live.Location K r 2 7 → ℝ := fun _ => Live.rate
+  have noise : IsLocalStochastic (faultWeight p) p :=
+    isLocalStochastic_faultWeight (fun _ => pos.le)
+      (fun _ => by unfold p Live.rate Live.q; norm_num)
+  have h : pathLaw id (faultWeight p) = faultWeight p := by
+    funext u
+    simp [pathLaw, sum_filter]
+  have unit : mass (Logical.ket (0 : Logical.Bits 2)) = 1 := by
+    simp [mass, Logical.ket, Pi.single_apply]
+  obtain ⟨hn, hi, tv⟩ := (use program id L).2 _ p noise.nonneg
+    (by rwa [h]) (fun _ => le_rfl) _ unit
+  have b := abs_sum_sub_le_statDist (hn.sum_eq_one.trans hi.sum_eq_one.symm) {(0, 0)}
+  rw [sum_singleton, sum_singleton, bias] at b
+  exact ⟨tv, b.trans tv⟩
+
+-- A final X fault at the corner leaves the register outside the
+-- code with probability p. Use the reported bit and the actual T load,
+-- including the entire prior draw and an arbitrary continuation.
+open scoped Classical in
+example {K r n k : ℕ} (hk : 0 < K) (L : Syndrome.FaultLabels Bool K r n k)
+    (u v : Live.RowIndex K r n k) {i j : Fin (n + 1)} (h : i ≠ j)
+    {p : ℝ} (hp : 0 < p) (high : p ≤ 1) {s : Patch (K + 1)} (ok : Bell.Delivered s)
+    {V : Bell.Follow (n + 1) (K + 1)} (hv : Bell.Homogeneous V)
+    {ψ : SurfReg (n + 1) (K + 1) → ℂ}
+    (enc : ψ ∈ surfRegCode (n + 1) (K + 1)) (unit : mass ψ = 1) :
+    let I := Live.Corner.tick L u h true
+    (∀ t, 0 < mass (I.op t *ᵥ ψ) → I.op t *ᵥ ψ ∉ surfRegCode (n + 1) (K + 1)) ∧
+    (∑ b, Bell.LastPulse.weight p b *
+      (Live.Corner.tick L u h b).eval (fun _ => (Live.Corner.next L u v i s .t b).eval V) ψ) =
+      ((Act.read i .t).ideal (K + 1)).eval V ψ :=
+  (Live.Corner.experiment L u h hk hp high v .t ok hv enc unit).2.2
+
+example {m : ℕ} (f : Patches m → Bell.Pulse → Stamp)
+    (c : Bell.Sheet m → Bell.Sheet m) (r : Bell.Sheet m) :
+    Bell.Native.run f c r = (Bell.packet f).terminal c r := Bell.Native.run_eq f c r
 
 end SurfaceSyndromeThresholdTest
