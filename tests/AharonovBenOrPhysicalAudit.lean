@@ -34,6 +34,8 @@ import FTQCLean.FT.AharonovBenOr.ReductionJointSeparation
 import FTQCLean.FT.AharonovBenOr.PolynomialMachineSynthesis
 import FTQCLean.FT.AharonovBenOr.ReductionIdentical
 import FTQCLean.FT.AharonovBenOr.ReductionRotationSeparation
+import FTQCLean.FT.AharonovBenOr.PolynomialMachineReadCoherent
+import FTQCLean.FT.AharonovBenOr.PolynomialMachineReadSeparation
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -448,4 +450,72 @@ run_cmd checkPhysicalAxioms #[
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.coherentRate_pos,
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.local_approximation,
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.general_noise,
-    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.translated_noise]
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.translated_noise,
+    ``LevelReduction.LeftClosed.populate]
+
+run_cmd checkPhysicalAxioms #[
+    ``LevelReduction.stable_of_adjacent,
+    ``LevelReduction.Fits.population,
+    ``LevelReduction.Fits.report_stable,
+    ``LevelReduction.Fits.selected_terms,
+    ``LevelReduction.Fits.project,
+    ``LevelReduction.Book.LocalRule.clean_output,
+    ``LevelReduction.Fits.contributing_word,
+    ``LevelReduction.Fits.contract_readout,
+    ``LevelReduction.Panel.span,
+    ``LevelReduction.Panel.assemble,
+    ``LevelReduction.Reader.panel_once,
+    ``LevelReduction.Reader.panel_fresh,
+    ``LevelReduction.Reader.restrict_last,
+    ``LevelReduction.Terminal.initial,
+    ``LevelReduction.Terminal.Records.more,
+    ``LevelReduction.Terminal.Records.recursive,
+    ``LevelReduction.Terminal.sparse,
+    ``LevelReduction.Terminal.Records.intertwines,
+    ``LevelReduction.Terminal.Records.pull_complete,
+    ``LevelReduction.Terminal.Records.output,
+    ``LevelReduction.Rows.append_cut,
+    ``LevelReduction.Terminal.timeline_spec,
+    ``LevelReduction.Terminal.timeline_cut,
+    ``LevelReduction.Terminal.sparse_joint,
+    ``LevelReduction.Terminal.Paid.next,
+    ``LevelReduction.Terminal.compile_time,
+    ``LevelReduction.Terminal.compile_space,
+    ``LevelReduction.Terminal.Paid.compile_count,
+    ``LevelReduction.Release.fullTimeline_spec,
+    ``LevelReduction.Release.struck,
+    ``LevelReduction.Release.once,
+    ``LevelReduction.Release.cost,
+    ``LevelReduction.Release.conditional_dist,
+    ``LevelReduction.Release.conditional_eq,
+    ``LevelReduction.Release.threshold,
+    ``LevelReduction.Release.independent,
+    ``LevelReduction.Reader.voted_row,
+    ``LevelReduction.Reader.shared,
+    ``LevelReduction.Reader.correct_of_restores,
+    ``LevelReduction.Reader.install_correct,
+    ``LevelReduction.Book.LocalRule.room,
+    ``LevelReduction.Terminal.sparse_replaced,
+    ``LevelReduction.Release.physical_numbered,
+    ``LevelReduction.Release.masked,
+    ``LevelReduction.Release.coherent_threshold,
+    ``PolynomialMachine.readPair_clean,
+    ``PolynomialMachine.readBank_spread,
+    ``PolynomialMachine.local_output,
+    ``PolynomialMachine.local_records,
+    ``TwoBlockSumBoundary.PolynomialFrame.sector_extra,
+    ``TwoBlockSumBoundary.PolynomialFrame.polynomial_margin,
+    ``TwoBlockSumBoundary.PolynomialFrame.physicalDecoder_restores,
+    ``TwoBlockSumBoundary.PolynomialFrame.actualReader_correct,
+    ``TwoBlockSumBoundary.PolynomialFrame.release_rule,
+    ``TwoBlockSumBoundary.PolynomialFrame.release_schedule]
+
+run_cmd checkPhysicalAxioms #[
+    ``TwoBlockSumBoundary.PolynomialFrame.release_aligned,
+    ``TwoBlockSumBoundary.PolynomialFrame.release_threshold,
+    ``TwoBlockSumBoundary.PolynomialFrame.release_coherent,
+    ``TwoBlockSumBoundary.PolynomialFrame.no_repetition,
+    ``TwoBlockSumBoundary.PolynomialFrame.raw_vote_fails,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.readout_stochastic,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.readout_independent,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.readout_coherent]
