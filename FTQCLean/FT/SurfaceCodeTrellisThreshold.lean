@@ -10,7 +10,10 @@ import FTQCLean.FT.SurfaceTrellisDichotomy
 import FTQCLean.FT.SurfaceTrellisCritical
 import FTQCLean.FT.SurfaceTrellisBandLimit
 import FTQCLean.FT.SurfaceTrellisComparison
-import FTQCLean.FT.SurfaceLoadNecessary
+import FTQCLean.FT.SurfaceLoadDistanceWindow
+import FTQCLean.FT.SurfaceLoadSizing
+import FTQCLean.FT.SurfaceLoadInterference
+import FTQCLean.FT.SurfaceLoadFrameMessage
 import FTQCLean.FT.SurfaceRollThreshold
 import FTQCLean.FT.SurfaceRollSeparation
 import FTQCLean.FT.SurfaceCodeBufferedThreshold
@@ -110,9 +113,8 @@ for ε bounded away from one. The upper bound permits correlated
 supports under the per-call local stochastic constraint.
 Certified.larger_distance allows separate distance and horizon
 choices. These results concern this particular fresh preparation
-and destructive readout policy. They leave open its behavior
-under homogeneous depolarizing noise and through a subsequent
-adaptive circuit. The streaming compiler above is unchanged.
+and destructive readout policy. Its behavior under homogeneous
+depolarizing noise remains open.
 
 Rolling.Loader uses the actual private-bit feedback pulse,
 with its lookahead as a parameter. At b = d it reduces to the
@@ -130,6 +132,43 @@ use independent auxiliary systems and randomness. At any
 0 < p ≤ 1/2 in this marked model the worst-case word error
 tends to one at bounded lookahead. The marks are fixed once
 per distance and width for both values of the input.
+
+Rolling.Lanes.Track uses simultaneous faults on rows separated
+by 2b+3. Every minimum avoids vertical edges for these records.
+The numeric tie rule makes each such row independent of the
+others even when several minima exist. The committed decisions
+move the residuals across the patch. Track.fair_limit gives
+single-patch TV tending to 1/2 with noisy destructive readout.
+Track.logarithmic bounds the necessary and sufficient lookahead
+at each sufficiently large prescribed distance.
+
+Rolling.Lanes.Message.sharp gives the cost of retaining extra
+information about these preparations. For k patches, retaining
+s ≤ k bits gives limiting worst-input error 1 - 2^(s-k) at
+fixed k. The converse even grants an omniscient sender. One
+attaining strategy keeps a single column parity of the emitted
+X frame per selected patch. Its receiver has ideal measurements
+after the noisy preparations. This strategy uses the particular
+mark geometry and does not cover the noisy destructive readout.
+
+Rolling.Loader.Execution uses the timed controller, allowing
+different input horizons and a common horizon for all other
+preparations. At b = d it agrees with the buffered compiler.
+Execution.erasure bounds the distance between output laws for
+any two words differing only on bounded-lookahead slots, for
+any subsequent adaptive circuit and factory level. Under the
+specified fixed marks, the bound decays exponentially in d
+per differing input. Execution.Interference.separation compares
+four policies on one actual adaptive H, T, H and reset program.
+
+Execution.logarithmic_at_distance gives matching logarithmic
+orders for n inputs and n instructions with Timed.Fits n.
+Above a constant multiple of 1 + log(n/ε), the least sufficient
+lookahead has order log(nd/ε). Necessity uses only the initial
+data slots. Sufficiency takes one horizon on the whole pool.
+It allows the original correlated local stochastic model.
+The measurement calendar, sign latency, connections and ideal
+classical control are unchanged.
 -/
 
 open Finset Matrix ZFrame SurfaceComputation PatchRegister SurfaceUniversal

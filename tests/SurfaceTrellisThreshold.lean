@@ -172,4 +172,76 @@ example :
 
 end Probe
 
+namespace Probe
+
+open Initialization.Rolling
+open Loader.Execution Filter
+
+-- Simultaneous moving defects wash out the bit on a single
+-- patch, even after the actual noisy destructive measurement.
+example :
+    Tendsto (fun m => statDist
+      (Lanes.Track.law (1 / 1000) m 2 (Row.stages m 2)) (Read.ideal m))
+      atTop (𝓝 (1 / 2)) :=
+  Lanes.Track.fair_limit (by norm_num) (by norm_num) 2 (fun _ => 2) (fun _ => le_rfl)
+
+-- The ideal adaptive experiment returns just the last bit.
+example :
+    statDist (Interference.program.law (ket 0)) (Interference.program.law (ket 1)) =
+      Real.sqrt 2 / 4 := Interference.signal
+
+-- Fix the first decision window to three reports and let
+-- the other jobs keep the original distance-sized lookahead.
+-- The same physical marks work for all four runs.
+example {p : ℝ} (hp : 0 < p) (h : p ≤ Prepared.Buffered.rate) :
+    ∃ N : ℕ, ∀ K ≥ N, ∃ r, ∀ Z : Location K r 1 6 → Stamp, ∃ x,
+      let policy := single 2 (K + 2)
+      let goal := Interference.program.law (ket x)
+      1 / 8 ≤ statDist (parallelLaw (by decide) fitOne Interference.program policy Z p x) goal ∧
+      statDist (longLaw (by decide) fitOne Interference.program policy Z p x) goal ≤ 1 / 32 ∧
+      statDist (streamLaw (by decide) fitOne Interference.program policy Z p x) goal ≤ 1 / 64 ∧
+      statDist (Interference.logLaw 2 Z p (1 / 32) x) goal ≤ 1 / 32 := by
+  have t : (1 : ℝ) / 8 ≤ Real.sqrt 2 / 8 - (1 / 32) / 2 := by
+    nlinarith only [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2),Real.sqrt_nonneg 2]
+  have u : (1 / 32 : ℝ) / 2 ≤ 1 / 64 := by norm_num
+  obtain ⟨N,g⟩ := Interference.separation hp h 2 (show (0 : ℝ) < 1 / 32 by norm_num)
+    (by norm_num)
+  refine ⟨N,?_⟩
+  intro K hK
+  obtain ⟨_,⟨r,hr⟩,all⟩ := g hK
+  refine ⟨r,fun Z => ?_⟩
+  obtain ⟨x,_,_,_,_,lo,hi,a,b⟩ := (all r hr).2 2 le_rfl Z
+  exact ⟨x,t.trans lo,hi,a.trans u,b⟩
+
+-- The upper bound covers the full reservation pool in a
+-- three-step program on three inputs at every large distance.
+example {p ε : ℝ} (hp : 0 < p) (hu : p ≤ Prepared.Buffered.rate)
+    (he : 0 < ε) (ht : ε ≤ 1 / 4) :
+    ∃ L : ℝ, ∀ K : ℕ, L ≤ K + (2 : ℝ) → ∃ r w, w ≤ Sizing.ceiling (K + 2) 3 ε ∧
+      UniformAt (by decide : 0 < 3) (show Timed.Fits 3 by unfold Timed.Fits;decide) K r p ε w := by
+  obtain ⟨L,_,g⟩ := logarithmic_at_distance hp hu
+  refine ⟨L * (1 + Real.log ((3 : ℕ) / ε)),?_⟩
+  intro K hK
+  have t : L * (1 + Real.log ((3 : ℕ) / ε)) ≤ ((K + 2 : ℕ) : ℝ) := by
+    push_cast
+    exact hK
+  obtain ⟨r,_,w,_,_,a,_,_,hw⟩ := g (by decide : 0 < 3) (by unfold Timed.Fits;decide) he ht t
+  exact ⟨r,w,hw.trans (min_le_right ..),a.1⟩
+
+-- A message consisting only of the projected emitted frames
+-- makes the bits recoverable for the marked family with an
+-- ideal receiver. Unknown physical labels are not sent.
+example (k : ℕ) :
+    ∃ P : Lanes.Message.Protocol 8 k k, ∀ x, statDist
+      (Lanes.Message.law (fun _ => 2) (fun _ => 1) P (1 / 1000) x)
+      (Loader.Receiver.ideal x) = 0 := by
+  obtain ⟨_,P,_,g⟩ := Lanes.Message.scheme (m := 8) (le_refl k) (fun _ => 2)
+    (fun _ => by decide) (show (0 : ℝ) ≤ 1 / 1000 by norm_num) (by norm_num)
+  have e : Lanes.Message.durations 8 (fun _ : Fin k => 2) = fun _ => 1 := by
+    funext i
+    rfl
+  exact ⟨P,fun x => by simpa only [e,Nat.sub_self,pow_zero,sub_self] using g x⟩
+
+end Probe
+
 end SurfaceTrellisThresholdTest
