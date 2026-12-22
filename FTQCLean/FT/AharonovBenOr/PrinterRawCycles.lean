@@ -44,10 +44,10 @@ theorem register_fast (b : E → Bits) (l : X → List (Token E)) :
 
 theorem register_parses {l : X → List (Token G.Symbol)} {R : X → Wiring G}
     (hp : ∀ i, (R i).Parses (l i))
-    (hi : ∀ i, (R i).inputs = w) (ho : ∀ i, (R i).outputs = w)
+    (hi : ∀ i, (R i).inputs = w) (ho : ∀ i, (R i).outputs = d)
     (ht : ∀ i, (R i).ticks = t) {a k : ℕ} (ha : 0 < a) (hk : 0 < k) :
     ∃ p : Wiring G, p.Parses (registerFile l a k) ∧
-      Wiring.Band w t (fun i => R (portAt X (i / k))) (a * (Fintype.card X * k)) p := by
+      Wiring.Band w d t (fun i => R (portAt X (i / k))) (a * (Fintype.card X * k)) p := by
   obtain ⟨a, rfl⟩ := Nat.exists_eq_succ_of_ne_zero ha.ne'
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
   obtain ⟨p, hp, hb⟩ := Wiring.Band.segments (l := l ∘ portAt X) (R := R ∘ portAt X)

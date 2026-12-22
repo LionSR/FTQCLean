@@ -6,7 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.AharonovBenOr.WiringPanels
 
 /-!
-# Addressed rows of equal width and duration with different gate counts
+# Addressed rows of fixed input and output widths and duration with different gate counts
 -/
 
 open scoped Kronecker
@@ -31,14 +31,14 @@ def base (R : ℕ → Wiring G) (i : ℕ) := ∑ j ∈ range i, (R j).size
 def placed (w : ℕ) (R : ℕ → Wiring G) (b t : ℕ) (a : Leads G) (i : ℕ) :=
   (R i).run (b + base R i) t (shift (i * w) a)
 
-structure Band (w h : ℕ) (R : ℕ → Wiring G) (n : ℕ) (p : Wiring G) : Prop where
+structure Band (w d h : ℕ) (R : ℕ → Wiring G) (n : ℕ) (p : Wiring G) : Prop where
   inputs : p.inputs = n * w
-  outputs : p.outputs = n * w
+  outputs : p.outputs = n * d
   ticks : p.ticks = h
   size : p.size = base R n
   gates : ∀ b t a, (p.run b t a).2 = ∑ i ∈ range n, (placed w R b t a i).2
-  pin : ∀ b t a i j, i < n → j < w →
-    (p.run b t a).1 (i * w + j) = (placed w R b t a i).1 j
+  pin : ∀ b t a i j, i < n → j < d →
+    (p.run b t a).1 (i * d + j) = (placed w R b t a i).1 j
 
 theorem base_add (R : ℕ → Wiring G) (n k : ℕ) :
     base R (n + k) = base R n + base (fun j => R (n + j)) k :=
@@ -60,8 +60,8 @@ theorem placed_add (w : ℕ) (R : ℕ → Wiring G) (b t : ℕ) (a : Leads G) (n
     rw [shift, shift, shift, Nat.add_mul, Nat.add_assoc]
   simp only [placed, base_add R n i, hs, Nat.add_assoc]
 
-theorem Band.first (hi : (R 0).inputs = w) (ho : (R 0).outputs = w)
-    (ht : (R 0).ticks = h) : Band w h R 1 (R 0) := by
+theorem Band.first (hi : (R 0).inputs = w) (ho : (R 0).outputs = d)
+    (ht : (R 0).ticks = h) : Band w d h R 1 (R 0) := by
   have zero (b t : ℕ) (a : Leads G) : placed w R b t a 0 = (R 0).run b t a := by
     have hz : shift 0 a = a := by funext j; simp only [shift, zero_add]
     simp only [placed, zero_mul, hz, base, range_zero, sum_empty, add_zero]

@@ -100,6 +100,7 @@ import FTQCLean.FT.AharonovBenOr.ComputationSelectionHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationBankUniversal
 import FTQCLean.FT.AharonovBenOr.ComputationBridgeHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationPressHeadline
+import FTQCLean.FT.AharonovBenOr.ComputationDigitPressHeadline
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -4083,3 +4084,51 @@ run_cmd checkPhysicalAxioms #[
     ``LevelReduction.ComputationCode.Definition20.theorem14_selected_executable,
     ``LevelReduction.ComputationCode.Definition20.theorem12_13_selected_executable,
     ``LevelReduction.ComputationCode.Definition20.theorem14_selected_effective]
+
+run_cmd checkPhysicalAxioms #[
+    ``LevelReduction.ComputationCode.DigitPress.flag_index,
+    ``LevelReduction.ComputationCode.DigitPress.flag_grow,
+    ``LevelReduction.ComputationCode.DigitPress.update_fast,
+    ``LevelReduction.ComputationCode.DigitPress.tape_fast,
+    ``LevelReduction.ComputationCode.DigitPress.relay_script,
+    ``LevelReduction.ComputationCode.DigitPress.memory_script,
+    ``LevelReduction.ComputationCode.DigitPress.realize,
+    ``LevelReduction.ComputationCode.DigitPress.relay_fast,
+    ``LevelReduction.ComputationCode.DigitPress.realize_script,
+    ``LevelReduction.ComputationCode.DigitPress.unused,
+    ``LevelReduction.ComputationCode.DigitPress.omitEmpty_map,
+    ``LevelReduction.ComputationCode.DigitPress.vacant,
+    ``LevelReduction.ComputationCode.DigitPress.unprimed,
+    ``LevelReduction.ComputationCode.DigitPress.prepared,
+    ``LevelReduction.ComputationCode.DigitPress.collect,
+    ``LevelReduction.ComputationCode.DigitPress.parallel,
+    ``LevelReduction.ComputationCode.DigitPress.moving,
+    ``LevelReduction.ComputationCode.DigitPress.register,
+    ``LevelReduction.ComputationCode.DigitPress.array_fast,
+    ``LevelReduction.ComputationCode.DigitPress.array_script,
+    ``LevelReduction.ComputationCode.DigitPress.index,
+    ``LevelReduction.ComputationCode.DigitPress.tags,
+    ``LevelReduction.ComputationCode.DigitPress.stage_script,
+    ``LevelReduction.ComputationCode.DigitPress.connect_script,
+    ``LevelReduction.ComputationCode.DigitPress.raw_digits,
+    ``LevelReduction.ComputationCode.DigitPress.protected_script,
+    ``LevelReduction.ComputationCode.DigitPress.body_fast,
+    ``LevelReduction.ComputationCode.DigitPress.paper_fast,
+    ``LevelReduction.ComputationCode.DigitPress.machine,
+    ``LevelReduction.ComputationCode.DigitPress.issue,
+    ``LevelReduction.ComputationCode.DigitPress.install,
+    ``LevelReduction.ComputationCode.DigitPress.Issued.receipt,
+    ``LevelReduction.ComputationCode.DigitPress.Installed.certified,
+    ``LevelReduction.ComputationCode.DigitPress.laid_out,
+    ``LevelReduction.ComputationCode.DigitPress.deployed,
+    ``LevelReduction.ComputationCode.DigitPress.Issued.matches,
+    ``LevelReduction.ComputationCode.DigitPress.Installed.matches,
+    ``LevelReduction.ComputationCode.DigitPress.decode_word,
+    ``LevelReduction.ComputationCode.DigitPress.decode_fast,
+    ``LevelReduction.ComputationCode.DigitPress.terminals,
+    ``LevelReduction.ComputationCode.DigitPress.Matches.parse,
+    ``LevelReduction.ComputationCode.DigitPress.Installed.delivered,
+    ``LevelReduction.ComputationCode.DigitPress.compilation,
+    ``LevelReduction.ComputationCode.DigitPress.backend,
+    ``LevelReduction.ComputationCode.Definition20.theorem14_selected_hardware_executable,
+    ``LevelReduction.ComputationCode.Definition20.theorem14_selected_programs]

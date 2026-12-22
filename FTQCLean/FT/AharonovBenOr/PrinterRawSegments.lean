@@ -56,22 +56,22 @@ namespace Wiring
 
 variable {p q : Wiring G} {R : ℕ → Wiring G} {h b k : ℕ}
 
-theorem Band.uniform (hi : p.inputs = w) (ho : p.outputs = w)
+theorem Band.uniform (hi : p.inputs = w) (ho : p.outputs = d)
     (ht : p.ticks = h) (k : ℕ) :
-    Band w h (fun _ => p) (k + 1) (p.copies k) := by
+    Band w d h (fun _ => p) (k + 1) (p.copies k) := by
   have h0 := Band.first (R := fun _ => p) hi ho ht
   simpa only [Nat.mul_one] using h0.repeat (fun _ => rfl) k
 
-theorem Band.block (hi : (R 0).inputs = w) (ho : (R 0).outputs = w)
+theorem Band.block (hi : (R 0).inputs = w) (ho : (R 0).outputs = d)
     (ht : (R 0).ticks = h) (k : ℕ) :
-    Band w h (fun i => R (i / (k + 1))) (k + 1) ((R 0).copies k) :=
+    Band w d h (fun i => R (i / (k + 1))) (k + 1) ((R 0).copies k) :=
   (Band.uniform hi ho ht k).congr fun _ hv => congrArg R (Nat.div_eq_of_lt hv).symm
 
 theorem Band.segments {l : ℕ → List (Token G.Symbol)} (hp : ∀ i, (R i).Parses (l i))
-    (hi : ∀ i, (R i).inputs = w) (ho : ∀ i, (R i).outputs = w)
+    (hi : ∀ i, (R i).inputs = w) (ho : ∀ i, (R i).outputs = d)
     (ht : ∀ i, (R i).ticks = h) (k n : ℕ) :
     ∃ p : Wiring G, p.Parses (CircuitCode.segments l (k + 1) n) ∧
-      Band w h (fun i => R (i / (k + 1))) ((n + 1) * (k + 1)) p := by
+      Band w d h (fun i => R (i / (k + 1))) ((n + 1) * (k + 1)) p := by
   have aux (R : ℕ → Wiring G) (i : ℕ) :
       R (1 + i / (k + 1)) = R ((k + 1 + i) / (k + 1)) := by
     rw [Nat.add_comm (k + 1) i, Nat.add_div_right _ (by omega), Nat.add_comm]

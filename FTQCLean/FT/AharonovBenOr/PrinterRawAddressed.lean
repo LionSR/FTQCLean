@@ -25,8 +25,8 @@ variable {Q T S X Y A B C D U V : Ports} {G H : Alphabet Q} {K : Alphabet T}
 
 open InputMap
 open CircuitCode.Wiring (placed base)
-variable {u : Net G I A A} {v : Net G J C D} {s : Finset X}
-    {i : C → X × A} {o : D → X × A} {R : ℕ → Wiring H} {x : A → ℕ}
+variable {u : Net G I A B} {v : Net G J C D} {s : Finset X}
+    {i : C → X × A} {o : D → X × B} {R : ℕ → Wiring H} {x : A → ℕ} {y : B → ℕ}
     {z : X → ℕ} {b : ℕ}
 
 variable (Z : Implementation (alphabet G) H m) (π : X → A → Q → Q)
@@ -35,9 +35,9 @@ def addressedInput (i : C → X × A) : Plan Q C :=
   some (fun k => π (i k).1 (i k).2)
 
 theorem Tiling.distinct (g : Tiling u X s v i o)
-    (h : ∀ j, Describes (Z.expand (u.primeInputs (some (π j)))) x x (R (z j)))
+    (h : ∀ j, Describes (Z.expand (u.primeInputs (some (π j)))) x y (R (z j)))
     (b : ℕ) :
-    DistinctRows (Z.expand (v.primeInputs (addressedInput π i))) x R s z i o b := by
+    DistinctRows (Z.expand (v.primeInputs (addressedInput π i))) x y R s z i o b := by
   induction g with
   | leaf j tag =>
     rw [index_prime, index_expand]
@@ -53,13 +53,13 @@ theorem Tiling.distinct (g : Tiling u X s v i o)
     exact hv.wires l r
 
 theorem Tiling.addressed {p : Wiring H} (g : Tiling u X univ v i o)
-    (h : ∀ j, Describes (Z.expand (u.primeInputs (some (π j)))) x x (R (z j)))
-    (hx : Numbering (A := A) x) (hz : Numbering (A := X) z)
+    (h : ∀ j, Describes (Z.expand (u.primeInputs (some (π j)))) x y (R (z j)))
+    (hy : Numbering (A := B) y) (hz : Numbering (A := X) z)
     (ht : Z.Fits t w)
-    (hp : Wiring.Band (Fintype.card A) (u.ticks * t) R (Fintype.card X) p) :
+    (hp : Wiring.Band (Fintype.card A) (Fintype.card B) (u.ticks * t) R (Fintype.card X) p) :
     Describes (Z.expand (v.primeInputs (addressedInput π i)))
       (productOrder (A := X) (B := A) z x ∘ i)
-      (productOrder (A := X) (B := A) z x ∘ o) p := by
+      (productOrder (A := X) (B := B) z y ∘ o) p := by
   obtain ⟨hi, ho, hd⟩ := g.dimensions
   rw [card_univ] at hi ho
   refine ⟨hp.inputs.trans hi.symm, hp.outputs.trans ho.symm, ?_, ?_⟩
@@ -74,7 +74,7 @@ theorem Tiling.addressed {p : Wiring H} (g : Tiling u X univ v i o)
   rw [hv f hf t a]
   refine Prod.ext ?_ ?_
   · funext k
-    exact (hp.pin b t a _ _ (hz.lt (o k).1) (hx.lt (o k).2)).symm
+    exact (hp.pin b t a _ _ (hz.lt (o k).1) (hy.lt (o k).2)).symm
   dsimp only
   rw [hz.sum (fun j => (placed (Fintype.card A) R b t a j).2), hp.gates]
 
