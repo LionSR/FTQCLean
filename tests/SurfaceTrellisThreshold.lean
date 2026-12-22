@@ -1,6 +1,6 @@
 import FTQCLean.FT.SurfaceCodeTrellisThreshold
 
-/-! Public regressions for the streaming physical threshold and the early decision bound. -/
+/-! Public regressions for the streaming threshold and rolling decoders. -/
 
 open Finset Matrix LatticeSurgery LatticeSurgery.Seam.Parallel SurfaceComputation
   SurfaceUniversal PatchRegister Register Register.Logical Register.Factory
@@ -124,5 +124,52 @@ example {p : ℝ} (hp : 0 < p) (hu : p < 1 / 2) (small : p ≤ Short.rate)
   have h : Filter.Tendsto (fun m : ℕ => ((m + 1 : ℕ) : ℝ)) Filter.atTop Filter.atTop :=
     tendsto_natCast_atTop_atTop.comp (Filter.tendsto_add_atTop_nat 1)
   exact tendsto_const_nhds.div_atTop (by simpa using h)
+
+namespace Probe
+
+open Initialization.Rolling
+open Filter
+
+-- Even a change of distance at every invocation cannot keep
+-- the joint error below 1/2 with one future row.
+example {p : ℝ} (hp : 0 < p) (hu : p ≤ Row.rate) :
+    ∃ K, ∀ k ≥ K, ∀ m : Fin k → ℕ,
+      1 / 2 < statDist (Row.trials m (fun _ => 1) p) (Row.ideal m) := by
+  obtain ⟨K,h⟩ := Row.fixed_failure hp hu 1 (show (0 : ℝ) < 1 / 2 by norm_num)
+  refine ⟨K, fun k hk m => ?_⟩
+  have t := (h k hk m (fun _ => 1) (fun _ => le_rfl)).2
+  linarith only [t]
+
+-- Both answers are deterministic and opposite on these draws,
+-- including noise on the destructive readouts.
+example {p : ℝ} (hp : 0 < p) (hu : p ≤ Joint.threshold) :
+    ∀ᶠ m in atTop, p ^ 6 / 2 < Odds.chance p (Joint.Split (m := m) 1) := by
+  apply Joint.separation hp hu
+  norm_num
+  linarith [pow_pos hp 6]
+
+-- A nonempty set of sufficient lookaheads has a least element.
+-- This conclusion uses the same decoder for the lower and upper
+-- bounds, with strong quantification over the source in Enough.
+example (k : ℕ) (hk : 0 < k) :
+    ∃ B, IsLeast {b | Certified.Enough Certified.rate k (1 / 4) b} B ∧
+      B ≤ Certified.distance k (1 / 4) := by
+  obtain ⟨_,_,need⟩ := Certified.logarithmic Certified.rate_pos le_rfl
+  obtain ⟨B,h,_,l⟩ := need hk (show (0 : ℝ) < 1 / 4 by norm_num) (by norm_num)
+  exact ⟨B,h,l⟩
+
+-- A joint receiver can act on all released blocks, including
+-- their phase syndromes. It still has a bad input word at every
+-- sufficiently large word length, even with variable distances.
+example :
+    ∃ K, ∀ k ≥ K, ∀ m : Fin k → ℕ, ∀ D : Loader.Receiver m,
+      ∃ x, 3 / 4 < statDist (D.law (fun _ => 2) (1 / 1000) x) (Loader.Receiver.ideal x) := by
+  obtain ⟨K,h⟩ := Loader.fixed_failure (show (0 : ℝ) < 1 / 1000 by norm_num)
+    (by norm_num) 2 (show (0 : ℝ) < 1 / 4 by norm_num)
+  refine ⟨K, fun k hk m D => ?_⟩
+  obtain ⟨x,_,hx⟩ := h k hk m (fun _ => 2) (fun _ => le_rfl) D
+  exact ⟨x,by linarith only [hx]⟩
+
+end Probe
 
 end SurfaceTrellisThresholdTest

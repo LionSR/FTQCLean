@@ -10,6 +10,9 @@ import FTQCLean.FT.SurfaceTrellisDichotomy
 import FTQCLean.FT.SurfaceTrellisCritical
 import FTQCLean.FT.SurfaceTrellisBandLimit
 import FTQCLean.FT.SurfaceTrellisComparison
+import FTQCLean.FT.SurfaceLoadNecessary
+import FTQCLean.FT.SurfaceRollThreshold
+import FTQCLean.FT.SurfaceRollSeparation
 import FTQCLean.FT.SurfaceCodeBufferedThreshold
 
 /-!
@@ -76,7 +79,57 @@ same draw of the full circuit. Fix any lookahead for the previous
 sparsity test. At sufficiently large selected distance, the test
 fails at a given input patch with arbitrarily high probability
 even while the streaming machine produces the ideal output law.
-This does not imply logical failure of the earlier decoder.
+That test alone gives no logical error bound from below.
+
+For the actual rolling preparation decoder, see
+Initialization.Rolling. The experiment prepares a fresh zero
+patch of distance d = m + 1 with its usual d² + m² + 1 noisy
+report pairs, then destructively reads every data qubit and
+decodes the word. It keeps every private branch. At each cut
+the finite minimum sees the current detector row and at most b
+future rows. It commits the first slice, carries the XOR of
+its future endpoints and accumulates the Pauli correction.
+A bounded raw queue, the initial word and a fitted offset
+resolve the open boundaries. There is no terminal check oracle.
+
+Row.fixed_failure gives output error tending to one for a
+growing number of independent such calls with any bounded b,
+uniformly over all choices of distances. Every physical site
+has an independent Bernoulli support bit of common rate p.
+Each preparation site has a nonidentity Pauli type fixed in
+advance by location and schedule. The destructive readouts
+flip independently at p. These types are inhomogeneous.
+Joint.separation compares both controllers on the same draws.
+On an event of asymptotically positive probability the rolling
+result is certainly one and the streaming result certainly zero.
+
+Certified.logarithmic bounds the least sufficient b for the
+whole k-bit word when one may choose a common distance. For
+fixed sufficiently small positive p, the order is log(k/ε)
+for ε bounded away from one. The upper bound permits correlated
+supports under the per-call local stochastic constraint.
+Certified.larger_distance allows separate distance and horizon
+choices. These results concern this particular fresh preparation
+and destructive readout policy. They leave open its behavior
+under homogeneous depolarizing noise and through a subsequent
+adaptive circuit. The streaming compiler above is unchanged.
+
+Rolling.Loader uses the actual private-bit feedback pulse,
+with its lookahead as a parameter. At b = d it reduces to the
+basis loader in the buffered compiler. On the paired draw,
+keeping the other faults and omitting both endpoint strings,
+the opposite input produces the same released state up to a
+global phase. This is true for every positive-weight tape.
+If the strings would overlap, a final logical X suffices.
+
+Loader.fixed_failure and Loader.necessary allow arbitrary
+joint processing of the released blocks. A receiver has no
+separate copy of the input, hidden marks or discarded tapes,
+and its output law respects independent global phases. It can
+use independent auxiliary systems and randomness. At any
+0 < p ≤ 1/2 in this marked model the worst-case word error
+tends to one at bounded lookahead. The marks are fixed once
+per distance and width for both values of the input.
 -/
 
 open Finset Matrix ZFrame SurfaceComputation PatchRegister SurfaceUniversal
