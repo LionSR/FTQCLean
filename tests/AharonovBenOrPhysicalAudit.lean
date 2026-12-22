@@ -101,6 +101,8 @@ import FTQCLean.FT.AharonovBenOr.ComputationBankUniversal
 import FTQCLean.FT.AharonovBenOr.ComputationBridgeHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationPressHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationDigitPressHeadline
+import FTQCLean.FT.AharonovBenOr.ComputationRecastHeadline
+import FTQCLean.FT.AharonovBenOr.ComputationRecastEquivalence
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -4132,3 +4134,52 @@ run_cmd checkPhysicalAxioms #[
     ``LevelReduction.ComputationCode.DigitPress.backend,
     ``LevelReduction.ComputationCode.Definition20.theorem14_selected_hardware_executable,
     ``LevelReduction.ComputationCode.Definition20.theorem14_selected_programs]
+
+run_cmd checkPhysicalAxioms #[
+    ``LevelReduction.ComputationCode.Recast.available_of_contains,
+    ``LevelReduction.ComputationCode.Recast.Available.realize,
+    ``LevelReduction.ComputationCode.Recast.SameSites.events,
+    ``LevelReduction.ComputationCode.Recast.SameSites.ticks,
+    ``LevelReduction.ComputationCode.Recast.SameSites.space,
+    ``LevelReduction.ComputationCode.Recast.SameSites.timed,
+    ``LevelReduction.ComputationCode.Recast.SameSites.strikes,
+    ``LevelReduction.ComputationCode.Recast.SameSites.ideal,
+    ``LevelReduction.ComputationCode.Recast.SameSites.parallel,
+    ``LevelReduction.ComputationCode.Recast.SameSites.reorder,
+    ``LevelReduction.ComputationCode.Recast.last_step,
+    ``LevelReduction.ComputationCode.Recast.next_step,
+    ``LevelReduction.ComputationCode.Recast.align,
+    ``LevelReduction.ComputationCode.Recast.SameSites.address,
+    ``LevelReduction.ComputationCode.Recast.SameSites.placed,
+    ``LevelReduction.ComputationCode.Recast.transfer,
+    ``LevelReduction.ComputationCode.Recast.cuts,
+    ``LevelReduction.ComputationCode.Recast.slide,
+    ``LevelReduction.ComputationCode.Recast.ledger,
+    ``LevelReduction.ComputationCode.Recast.SameSites.schedule_match,
+    ``LevelReduction.ComputationCode.Recast.reference,
+    ``LevelReduction.ComputationCode.Recast.transfer_growth,
+    ``LevelReduction.ComputationCode.Recast.SameSites.growth,
+    ``LevelReduction.ComputationCode.Recast.matched_stripes,
+    ``LevelReduction.ComputationCode.Recast.SameSites.blocks,
+    ``LevelReduction.ComputationCode.Recast.SameSites.rectangle_growth,
+    ``LevelReduction.ComputationCode.Recast.nonempty_sites,
+    ``LevelReduction.ComputationCode.Recast.Inventory.of_contains,
+    ``LevelReduction.ComputationCode.Recast.SameSites.corrects,
+    ``LevelReduction.ComputationCode.Recast.SameSites.range,
+    ``LevelReduction.ComputationCode.Recast.SameSites.performs,
+    ``LevelReduction.ComputationCode.Recast.Inventory.translate,
+    ``LevelReduction.ComputationCode.Recast.Inventory.native,
+    ``LevelReduction.ComputationCode.Recast.SameSites.reverse,
+    ``LevelReduction.ComputationCode.Recast.Available.restrict,
+    ``LevelReduction.ComputationCode.Recast.Available.balance,
+    ``LevelReduction.ComputationCode.Recast.facilities,
+    ``LevelReduction.ComputationCode.Recast.hardware,
+    ``LevelReduction.ComputationCode.Recast.sites_count,
+    ``LevelReduction.ComputationCode.Recast.SameSites.timed_iff,
+    ``LevelReduction.ComputationCode.Recast.SameSites.identify,
+    ``LevelReduction.ComputationCode.Recast.SameSites.spread_iff,
+    ``LevelReduction.ComputationCode.Definition20.theorem12_13_recast,
+    ``LevelReduction.ComputationCode.Definition20.theorem12_13_recast_executable,
+    ``LevelReduction.ComputationCode.Definition20.theorem14_recast_executable,
+    ``LevelReduction.ComputationCode.Definition20.theorem12_13_recast_width,
+    ``LevelReduction.ComputationCode.Definition20.theorem12_13_recast_programs]
