@@ -5,8 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CSSLine
 import FTQCLean.FT.Tower.QuantumLocalTower
-import FTQCSkel.FT.Hamiltonian.Uniform157DevRead
-
+import FTQCLean.FT.Hamiltonian.Uniform157DevRead
 /-!
 # Lemma 15.7: Lemma 14.5 at every cut of the run
 

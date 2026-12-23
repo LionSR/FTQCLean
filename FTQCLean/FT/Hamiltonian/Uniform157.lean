@@ -4,8 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.Coherent157Bath
-import FTQCSkel.FT.Hamiltonian.Uniform157Gadget
-
+import FTQCLean.FT.Hamiltonian.Uniform157Gadget
 /-!
 # Lemma 15.7: one decoder for all `Ω`
 

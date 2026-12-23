@@ -1488,3 +1488,17 @@ import FTQCLean.FT.Hamiltonian.Uniform157LiftXGad
 import FTQCLean.FT.Hamiltonian.Uniform157LiftXRun
 import FTQCLean.FT.Hamiltonian.Uniform157LiftX
 import FTQCLean.FT.Hamiltonian.Uniform157DevFresh
+import FTQCLean.FT.Hamiltonian.Uniform157
+import FTQCLean.FT.Hamiltonian.Uniform157Dev
+import FTQCLean.FT.Hamiltonian.Uniform157DevAdd
+import FTQCLean.FT.Hamiltonian.Uniform157DevBridge
+import FTQCLean.FT.Hamiltonian.Uniform157DevFact
+import FTQCLean.FT.Hamiltonian.Uniform157DevMerge
+import FTQCLean.FT.Hamiltonian.Uniform157DevRead
+import FTQCLean.FT.Hamiltonian.Uniform157DevReadOK
+import FTQCLean.FT.Hamiltonian.Uniform157DevRun
+import FTQCLean.FT.Hamiltonian.Uniform157DevWait
+import FTQCLean.FT.Hamiltonian.Uniform157Frames
+import FTQCLean.FT.Hamiltonian.Uniform157Gadget
+import FTQCLean.FT.Hamiltonian.Uniform157Ideal
+import FTQCLean.FT.Hamiltonian.Uniform157IdealSym

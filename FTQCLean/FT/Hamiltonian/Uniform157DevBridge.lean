@@ -6,8 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Hamiltonian.Uniform157CodeCells
 import FTQCLean.FT.Hamiltonian.Uniform157Fresh
 import FTQCLean.FT.Hamiltonian.Uniform157Supp
-import FTQCSkel.FT.Hamiltonian.Uniform157DevRead
-
+import FTQCLean.FT.Hamiltonian.Uniform157DevRead
 /-!
 # Lemma 15.7: the binary frame of `FT(E)` as a classical frame
 

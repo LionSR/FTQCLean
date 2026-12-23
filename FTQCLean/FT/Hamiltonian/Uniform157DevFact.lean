@@ -4,13 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.Uniform157Supp
-import FTQCSkel.FT.Hamiltonian.Uniform157DevAdd
-import FTQCSkel.FT.Hamiltonian.Uniform157DevWait
-import FTQCSkel.FT.Hamiltonian.Uniform157DevBridge
-import FTQCSkel.FT.Hamiltonian.Uniform157DevRun
-import FTQCSkel.FT.Hamiltonian.Uniform157DevReadOK
-import FTQCSkel.FT.Hamiltonian.Uniform157DevMerge
-
+import FTQCLean.FT.Hamiltonian.Uniform157DevAdd
+import FTQCLean.FT.Hamiltonian.Uniform157DevWait
+import FTQCLean.FT.Hamiltonian.Uniform157DevBridge
+import FTQCLean.FT.Hamiltonian.Uniform157DevRun
+import FTQCLean.FT.Hamiltonian.Uniform157DevReadOK
+import FTQCLean.FT.Hamiltonian.Uniform157DevMerge
 /-!
 # Lemma 15.7: the decoded deviation of a run with Pauli faults
 
@@ -30,7 +29,7 @@ a good rectangle may flip it. A flip of such a cell is no Pauli fault of `E` tri
 location, but no spacetime stabilizer of `E` reads the cell (`QHam.Stab.mono_add_freshX`), so
 the deviation is harmless for Lemma 15.7.
 
-The proof composes the steps of `FTQCSkel.FT.Hamiltonian.Uniform157DevRead`: the decoded
+The proof composes the steps of `FTQCLean.FT.Hamiltonian.Uniform157DevRead`: the decoded
 configuration is additive on the ideal run up to these flips (`QHam.dCfg_sh_add`); the waits
 are absorbed into the locations of `FT(E)` (`QHam.exists_sft_fault`); the binary frame of
 `FT(E)` is read as a classical frame (`QHam.exists_clB`); Lemma 14.5 holds along the run

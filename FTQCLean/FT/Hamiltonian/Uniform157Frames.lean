@@ -3,10 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Hamiltonian.Uniform157IdealSym
-import FTQCSkel.FT.Hamiltonian.Uniform157Ideal
-import FTQCSkel.FT.Hamiltonian.Uniform157Dev
-
+import FTQCLean.FT.Hamiltonian.Uniform157IdealSym
+import FTQCLean.FT.Hamiltonian.Uniform157Ideal
+import FTQCLean.FT.Hamiltonian.Uniform157Dev
 /-!
 # Lemma 15.7: one lift of a spacetime stabilizer through the blocks of the \*-decoder
 

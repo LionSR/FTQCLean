@@ -4,8 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.Uniform157LiftX
-import FTQCSkel.FT.Hamiltonian.Uniform157DevRead
-
+import FTQCLean.FT.Hamiltonian.Uniform157DevRead
 /-!
 # Lemma 15.7: the \*-decoder is additive on the configurations of the ideal run
 
@@ -20,7 +19,7 @@ blocks of the preparations other than first preparations in the basis `X` are co
 **Local fix (first preparations in the basis `X`):** the data block of a first preparation in
 the basis `X` holds `|0000000⟩`, whose cells in the basis `X` form no codeword, so the
 decoding of the sum is not additive there (`QHam.IsFreshX`). The deviation is carried by the
-flips `δ`; see the module docstring of `FTQCSkel.FT.Hamiltonian.Uniform157DevFact`.
+flips `δ`; see the module docstring of `FTQCLean.FT.Hamiltonian.Uniform157DevFact`.
 
 ## Main statements
 

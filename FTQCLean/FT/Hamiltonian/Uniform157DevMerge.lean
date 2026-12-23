@@ -3,8 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Hamiltonian.Uniform157DevRead
-
+import FTQCLean.FT.Hamiltonian.Uniform157DevRead
 /-!
 # Lemma 15.7: a classical frame of `E` as the binary frame of Pauli faults of `E`
 
