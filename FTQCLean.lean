@@ -26,6 +26,8 @@ import FTQCLean.Circuit.CoherentRecordedTail
 import FTQCLean.Circuit.PreparedColumn
 import FTQCLean.Circuit.Dem
 import FTQCLean.Circuit.ZBack
+import FTQCLean.Circuit.ZRegion
+import FTQCLean.Circuit.Timed
 import FTQCLean.Circuit.KrausMarginals
 import FTQCLean.Circuit.Loss
 import FTQCLean.Circuit.ReversibleArithmetic
@@ -589,6 +591,7 @@ import FTQCLean.FT.ConstantOverhead
 import FTQCLean.FT.ConstantOverheadGallager
 import FTQCLean.FT.Counting.BadFamily
 import FTQCLean.FT.Counting.FractionPeierls
+import FTQCLean.FT.Counting.MinCostDecoder
 import FTQCLean.FT.Counting.Peierls
 import FTQCLean.FT.Counting.RectangleExpansion
 import FTQCLean.FT.Counting.RectangleOrdering
@@ -598,6 +601,7 @@ import FTQCLean.FT.Counting.ToricMatchingThreshold
 import FTQCLean.FT.Counting.ToricPauliFailure
 import FTQCLean.FT.Counting.ToricReadoutMatching
 import FTQCLean.FT.Counting.ToricReadoutThreshold
+import FTQCLean.FT.Counting.WeightedMatching
 import FTQCLean.FT.EastinKnill
 import FTQCLean.FT.FowlerThreshold
 import FTQCLean.FT.Gadgets
@@ -609,9 +613,11 @@ import FTQCLean.FT.Location.FaultExpansion
 import FTQCLean.FT.Location.Kind
 import FTQCLean.FT.Noise.Amplitude
 import FTQCLean.FT.Noise.BasicModel
+import FTQCLean.FT.Noise.EventProb
 import FTQCLean.FT.Noise.Exclusive
 import FTQCLean.FT.Noise.ExclusiveLower
 import FTQCLean.FT.Noise.LocalStochastic
+import FTQCLean.FT.Noise.Pushforward
 import FTQCLean.FT.PermutationGadgets
 import FTQCLean.FT.PastawskiYoshida
 import FTQCLean.FT.PastawskiYoshidaThreshold
@@ -870,6 +876,9 @@ import FTQCLean.ForMathlib.Combinatorics.PropertyB
 import FTQCLean.ForMathlib.Combinatorics.SelfAvoidingWalks
 import FTQCLean.ForMathlib.Combinatorics.SelfAvoidingWalksBound
 import FTQCLean.ForMathlib.Combinatorics.SelfAvoidingWalksTail
+import FTQCLean.ForMathlib.Combinatorics.NonBacktrackingWords
+import FTQCLean.ForMathlib.Combinatorics.RelativeCyclePath
+import FTQCLean.ForMathlib.Combinatorics.StepWords
 import FTQCLean.ForMathlib.Combinatorics.EfronStein
 import FTQCLean.ForMathlib.Combinatorics.KolmogorovMaximal
 import FTQCLean.ForMathlib.Combinatorics.OSSS
