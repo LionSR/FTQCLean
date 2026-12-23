@@ -9,7 +9,7 @@ import FTQCLean.FT.AharonovBenOr.Network.Implementation.Names
 import FTQCLean.FT.AharonovBenOr.Network.Circuit.Volume
 import FTQCLean.FT.AharonovBenOr.Network.Induction.CleanCut
 import FTQCLean.FT.AharonovBenOr.Network.Induction.Realization
-import FTQCLean.FT.AharonovBenOr.Network.Induction.Script
+import FTQCLean.FT.AharonovBenOr.Network.Induction.Tagging
 import FTQCLean.FT.AharonovBenOr.Network.Response.Evaluate
 
 /-!
@@ -17,11 +17,11 @@ import FTQCLean.FT.AharonovBenOr.Network.Response.Evaluate
 
 Let `P` be a library of gadgets over a gate set `G` which satisfies the local rule: a gadget with at
 most `k` faults acts as its gate between blocks that respect a boundary. Suppose that every gate of
-`K` is exactly a circuit over `G`, and every gate of `G` is exactly a circuit over `K`. Replacing the
-gates of `K` by these circuits, encoding the result with `P`, and writing the physical gates of `G`
-again as circuits over `K` gives a library for `K` over `K` itself. It satisfies the same local rule
-with the same `k` and boundary, because a faulty circuit in place of a gate is a faulty gate, and
-because `k` faults leave no gadget of `P` with more than `k` faults.
+`K` is exactly a circuit over `G`, and every gate of `G` is exactly a circuit over `K`. Replacing
+the gates of `K` by these circuits, encoding the result with `P`, and writing the physical gates of
+`G` again as circuits over `K` gives a library for `K` over `K` itself. It satisfies the same local
+rule with the same `k` and boundary, because a faulty circuit in place of a gate is a faulty gate,
+and because `k` faults leave no gadget of `P` with more than `k` faults.
 -/
 
 open scoped Kronecker
@@ -126,6 +126,31 @@ theorem Exact.expand_ideal (hx : L.Exact) (u : Net G J A B) :
     change ((L.expand u).ideal.reindex (move Q i) (move Q o)).map =
       (u.ideal.reindex (move Q i) (move Q o)).map
     rw [← forward_route, ← forward_route, hu]
+
+/-- If each of finitely many gates is exactly a timed circuit of `t` ticks, these circuits form an
+exact implementation with a common number of slots and a common width factor. -/
+theorem exists_exact [Finite G.Symbol] (t : ℕ)
+    (hG : ∀ g : G.Symbol, 0 < max (Fintype.card (G.input g)) (Fintype.card (G.output g)))
+    (h : ∀ g : G.Symbol, ∃ v : Script K (G.input g) (G.output g),
+      v.Timed ∧ v.ticks = t ∧ v.ideal.map = (G.gate g).map) :
+    ∃ (s w : ℕ) (L : Implementation G K s), L.Exact ∧ L.Fits t w := by
+  have := Fintype.ofFinite G.Symbol
+  choose v hv ht hi using h
+  have hs (g : G.Symbol) : (v g).events.length ≤ univ.sup fun g => (v g).events.length :=
+    le_sup (f := fun g => (v g).events.length) (mem_univ g)
+  have hw (g : G.Symbol) : (v g).space ≤ univ.sup fun g => (v g).space :=
+    le_sup (f := fun g => (v g).space) (mem_univ g)
+  refine ⟨_, univ.sup fun g => (v g).space, ⟨fun g => Script.place (v g) (hs g)⟩,
+    fun g => ?_, fun g => ?_, fun g => ?_, fun g => ?_, fun g => ?_⟩
+  · refine Eq.trans ?_ (hi g)
+    change (Script.place (v g) (hs g)).ideal.map = _
+    rw [Script.place, Net.ideal_index]
+    conv_rhs => rw [← (Script.tag (v g)).erases]
+    rw [Net.forget, Net.ideal_index]
+  · exact Script.place_once _ _
+  · exact (Script.place_timed _ _).mpr (hv g)
+  · exact (Script.place_ticks _ _).trans (ht g)
+  exact (Script.place_space _ _).trans_le ((hw g).trans (Nat.le_mul_of_pos_left _ (hG g)))
 
 /-- The implementation of a script, as a script. -/
 def script (L : Implementation G K s) (u : Script G A B) : Script K A B := (L.expand u).forget
