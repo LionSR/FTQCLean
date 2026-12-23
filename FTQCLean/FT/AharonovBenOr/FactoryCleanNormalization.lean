@@ -29,20 +29,20 @@ local notation "TRef" => TailReference R I p
 local notation "Pre" => WithPreBank R I p
 local notation "Work" => TailOutput R I p
 
-local instance : Fintype (Spectators R I p) := inferInstance
-local instance : Fintype (Head R I p) := inferInstance
-local instance : Fintype Pre := inferInstance
-local instance : Fintype TRef := inferInstance
-local instance : Fintype (TailInput R I p) := inferInstance
-local instance : Fintype (PairedReplacement.Live TRef I p) := inferInstance
-local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
-local instance : Fintype (PairedReplacement.Output TRef I p) := inferInstance
-local instance : Fintype Work := inferInstance
-local instance : DecidableEq (Spectators R I p) := inferInstance
-local instance : DecidableEq (Head R I p) := inferInstance
-local instance : DecidableEq Pre := inferInstance
-local instance : DecidableEq TRef := inferInstance
-local instance : DecidableEq (TailInput R I p) := inferInstance
+local instance cleanNormFiniteSpectators : Fintype (Spectators R I p) := inferInstance
+local instance cleanNormFiniteHead : Fintype (Head R I p) := inferInstance
+local instance cleanNormFinitePre : Fintype Pre := inferInstance
+local instance cleanNormFiniteRef : Fintype TRef := inferInstance
+local instance cleanNormFiniteInput : Fintype (TailInput R I p) := inferInstance
+local instance cleanNormFiniteLive : Fintype (PairedReplacement.Live TRef I p) := inferInstance
+local instance cleanNormFiniteBank : Fintype (PairedReplacement.Bank I p) := inferInstance
+local instance cleanNormFiniteOutput : Fintype (PairedReplacement.Output TRef I p) := inferInstance
+local instance cleanNormFiniteWork : Fintype Work := inferInstance
+local instance cleanNormDecEqSpectators : DecidableEq (Spectators R I p) := inferInstance
+local instance cleanNormDecEqHead : DecidableEq (Head R I p) := inferInstance
+local instance cleanNormDecEqPre : DecidableEq Pre := inferInstance
+local instance cleanNormDecEqRef : DecidableEq TRef := inferInstance
+local instance cleanNormDecEqInput : DecidableEq (TailInput R I p) := inferInstance
 
 private theorem pairSUM_gram : (pairSUM (I := I) p)ᴴ * pairSUM p = 1 := by
   rw [pairSUM_eq]
