@@ -2735,6 +2735,10 @@ import FTQCLean.FT.Generic.Lemma157Segment
 import FTQCLean.FT.Generic.Lemma157Step
 import FTQCLean.FT.Generic.Lemma157Threshold
 import FTQCLean.FT.Generic.Lemma157Tower
+import FTQCLean.FT.Generic.KitHamiltonianModel
+import FTQCLean.FT.Generic.KitHamiltonianFamily
+import FTQCLean.FT.Generic.KitHamiltonianThreshold
+import FTQCLean.FT.Generic.KitHamiltonianExists
 import FTQCLean.FT.Hamiltonian.Uniform157Lift
 import FTQCLean.FT.Hamiltonian.Uniform157Pauli
 import FTQCLean.FT.Hamiltonian.Uniform157PauliB
@@ -2832,6 +2836,9 @@ import FTQCLean.FT.Hamiltonian.Univ157Weight
 import FTQCLean.FT.Hamiltonian.General157Family
 import FTQCLean.FT.Hamiltonian.General157Mixed
 import FTQCLean.FT.Hamiltonian.General157Purify
+import FTQCLean.FT.Hamiltonian.General157Ops
+import FTQCLean.FT.Hamiltonian.General157Model
+import FTQCLean.FT.Hamiltonian.General157Cells
 import FTQCLean.FT.FowlerCircuit.BornThreshold
 import FTQCLean.FT.FowlerCircuit.EdgeNoise
 import FTQCLean.FT.FowlerCircuit.LayeredCircuit
