@@ -2589,6 +2589,12 @@ import FTQCLean.FT.Magic133Det.ShorConj
 import FTQCLean.FT.Magic133Det.ShorLemma
 import FTQCLean.FT.Magic133Det.ShorMagic
 import FTQCLean.FT.Magic133Det.ShorProtocol
+import FTQCLean.FT.Magic133Det.AnyUPlace
+import FTQCLean.FT.Magic133Det.AnyUUniversal
+import FTQCLean.FT.Magic133Det.AnyUFrame
+import FTQCLean.FT.Magic133Det.AnyUMagic
+import FTQCLean.FT.Magic133Det.AnyUProtocol
+import FTQCLean.FT.Magic133Det.AnyUBlocks
 import FTQCLean.FT.Synthesis.NormEquation
 import FTQCLean.FT.Synthesis.RunningTime
 import FTQCLean.FT.Synthesis.Statement
