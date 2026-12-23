@@ -17,12 +17,12 @@ errors). The X picture and the assembly into a `LevelReduction` for biased noise
 
 ## The proof
 
-* **A generic induction along the circuit** (`PhaseTower.exists_run_gen`): any invariant between
+* **The induction along the circuit** (`CSSTower.exists_run_gen`): any invariant between
   the run of `D`, the run of `PFT(D)` and a decoder, kept by every location (a good one being
   ideal in `D`, a bad one getting a fault of `D`), gives faults of `D` at the bad locations and a
   tape of `D` whose run has the decoded record.
 * **Good extended rectangles** are described by a set `B` of bad locations of `D` and the
-  extended rectangles truncated at the links into `B` (`PhaseTower.InB`, Definition 14.3):
+  extended rectangles truncated at the links into `B` (`BitTower.InTrunc`, Definition 14.3):
   `PhaseTower.GoodZ` says that a good exRec has at most one faulty location in the picture.
 * **The invariant of the Z picture** (`PhaseTower.InvZ`, as in Gottesman's proof for `t = 1`):
   on every wire entering a good location the data block corrected by the tracked frame decodes
@@ -48,86 +48,6 @@ namespace PhaseTower
 
 open CSSTower
 
-/-! ### Lemma 14.5 along a circuit, for any invariant -/
-
-section Gen
-
-variable {Q L : Type} [DecidableEq Q] [DecidableEq L]
-
-/-- **Lemma 14.5 along the circuit, for any invariant**: if every location keeps the invariant
-`Inv` between the run of `D` (basis `β`), the run of the simulation (blocks `blk`) and the decoder
-(steps `trS`), with a fault of `D` only at the bad locations `B`, then from any state satisfying
-the invariant the run of `D` with faults at bad locations only (and the tape `τ`) is related by
-`Rel` to the decoder; when `I` holds the tape is `pT` and every block satisfies `V`. The records
-`r'` read by the decoder are those of the run at the sites `M`. -/
-theorem exists_run_gen {Qf Lf T : Type} [DecidableEq Qf] [DecidableEq Lf]
-    {P : List (L × Op Q)} (hP : (P.map Prod.fst).Nodup) (β : L → Bool)
-    (blk : L × Op Q → List (Lf × Op Qf)) (βf : Lf → Bool) (Ff : Lf → PF) (ωf : Lf → Bool)
-    (M : Lf → Prop) (r' : Lf → Bool)
-    (Inv : List (L × Op Q) → PSt Q L → PSt Qf Lf → T → Prop) (trS : T → L × Op Q → T)
-    (B : Finset L) (pT : L → Bool) (V : L × Op Q → Prop) (I : Prop)
-    (Rel : PSt Q L → T → Prop)
-    (hstep : ∀ {pre rest : List (L × Op Q)} {l : L} {op : Op Q} {sC : PSt Q L}
-      {sF : PSt Qf Lf} {tr : T}, pre ++ (l, op) :: rest = P → Inv ((l, op) :: rest) sC sF tr →
-      (∀ s ∈ (blk (l, op)).map Prod.fst, M s → r' s = (run βf (blk (l, op)) Ff ωf sF).r s) →
-      ∃ (f : PF) (w : Bool), (l ∉ B → f = 0) ∧ (I → w = pT l ∧ V (l, op)) ∧
-        Inv rest (step (β l) l op f w sC) (run βf (blk (l, op)) Ff ωf sF) (trS tr (l, op)))
-    (hend : ∀ sC sF tr, Inv [] sC sF tr → Rel sC tr)
-    (hblk : ∀ x y, x ∈ P → y ∈ P → x.1 ≠ y.1 → ∀ s ∈ (blk x).map Prod.fst,
-      s ∉ (blk y).map Prod.fst) :
-    ∀ (rest pre : List (L × Op Q)), pre ++ rest = P → ∀ (sC : PSt Q L) (sF : PSt Qf Lf) (tr : T),
-      Inv rest sC sF tr → (∀ s, M s → r' s = (run βf (rest.flatMap blk) Ff ωf sF).r s) →
-      ∃ (G : L → PF) (τ : L → Bool), (∀ l, l ∉ B → G l = 0) ∧
-        Rel (run β rest G τ sC) (rest.foldl trS tr) ∧
-        (I → (∀ x ∈ rest, τ x.1 = pT x.1) ∧ ∀ x ∈ rest, V x) := by
-  intro rest
-  induction rest with
-  | nil =>
-    intro _ _ sC sF tr hinv _
-    exact ⟨0, 0, fun _ _ => rfl, hend _ _ _ hinv, fun _ => ⟨by simp, by simp⟩⟩
-  | cons x rest ih =>
-    intro pre hpre sC sF tr hinv hr'
-    obtain ⟨l, op⟩ := x
-    have hlrest := (link_facts hP hpre).2.2
-    have hmemP : ∀ y ∈ rest, y ∈ P := fun y hy =>
-      hpre ▸ List.mem_append_right _ (List.mem_cons_of_mem _ hy)
-    have hlP : (l, op) ∈ P := hpre ▸ List.mem_append_right _ List.mem_cons_self
-    have hrB : ∀ s ∈ (blk (l, op)).map Prod.fst, M s →
-        r' s = (run βf (blk (l, op)) Ff ωf sF).r s := by
-      intro s hs hM
-      rw [hr' s hM, List.flatMap_cons, run_append, run_r_of_notMem]
-      intro hm
-      rw [List.map_flatMap, List.mem_flatMap] at hm
-      obtain ⟨y, hy, hsy⟩ := hm
-      exact hblk (l, op) y hlP (hmemP y hy)
-        (fun he => hlrest (List.mem_map.mpr ⟨y, hy, he.symm⟩)) s hs hsy
-    obtain ⟨f, w, hf, hw, hinv'⟩ := hstep hpre hinv hrB
-    obtain ⟨G, τ, hG, hrun, hid⟩ := ih (pre ++ [(l, op)]) (by simpa using hpre) _ _ _ hinv'
-      (fun s hM => by rw [hr' s hM, List.flatMap_cons, run_append])
-    have hne : ∀ y ∈ rest, y.1 ≠ l := fun y hy he =>
-      hlrest (he ▸ List.mem_map.mpr ⟨y, hy, rfl⟩)
-    refine ⟨Function.update G l f, Function.update τ l w, fun l' hl' => ?_, ?_,
-      fun hI => ⟨fun y hy => ?_, fun y hy => ?_⟩⟩
-    · by_cases h : l' = l
-      · subst h
-        simp [hf hl']
-      · simp [h, hG l' hl']
-    · rw [run_cons, List.foldl_cons]
-      simp only [Function.update_self]
-      rw [run_congr (β' := β) (F' := G) (ω' := τ) fun y hy => ⟨rfl, ?_, ?_⟩]
-      · exact hrun
-      · simp [hne y hy]
-      · simp [hne y hy]
-    · rcases List.mem_cons.mp hy with rfl | hy
-      · simp [(hw hI).1]
-      · simp only [Function.update_of_ne (hne y hy)]
-        exact (hid hI).1 y hy
-    · rcases List.mem_cons.mp hy with rfl | hy
-      · exact (hw hI).2
-      · exact (hid hI).2 y hy
-
-end Gen
-
 /-! ### Good extended rectangles -/
 
 section Good
@@ -135,121 +55,19 @@ section Good
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
   (hP : (P.map Prod.fst).Nodup)
 
-/-- The site `s` of `PFT(D)` lies in the exRec of `j`, truncated at the output links whose
-consumer lies in `B` (Definitions 14.2 and 14.3). -/
-def InB (B : Finset L) (j : L) (s : PSite P) : Prop :=
-  (wir hP).inExRec (Le := Fin 11) (Lg := fun _ => Fin 7) j
-    (fun k => decide (k.val.1 = j ∧ k.cons ∈ B)) s = true
-
-/-- **Good exRecs in a picture with phase faults**: the exRec of a location outside `B`,
-truncated at the links into `B`, has at most one location with a nonzero fault. -/
-def GoodZ (B : Finset L) (F : PSite P → PF) : Prop :=
-  ∀ j, j ∉ B → ∀ s₁ s₂, InB hP B j s₁ → InB hP B j s₂ → F s₁ ≠ 0 → F s₂ ≠ 0 → s₁ = s₂
+/-- **Good exRecs in a picture with phase faults** (`BitTower.GoodOne`): the exRec of a location
+outside `B`, truncated at the links into `B`, has at most one location with a nonzero fault. -/
+abbrev GoodZ (B : Finset L) (F : PSite P → PF) : Prop :=
+  BitTower.GoodOne (nodup_skel' hP) B F
 
 /-- **Good exRecs in the picture of non-phase faults**: the exRec of a location outside `B`,
 truncated at the links into `B`, has no nonzero fault. -/
 def GoodX (B : Finset L) (F : PSite P → PF) : Prop :=
-  ∀ j, j ∉ B → ∀ s, InB hP B j s → F s = 0
+  ∀ j, j ∉ B → ∀ s, BitTower.InTrunc (nodup_skel' hP) B j s → F s = 0
 
 variable {hP} {B : Finset L}
 
-theorem inB_gad (l : L) (g : Fin 7) : InB hP B l (pg P l g) :=
-  ((wir hP).inExRec_gad (Le := Fin 11) (Lg := fun _ => Fin 7) l _ l g).mpr rfl
-
-theorem inB_lead {l : L} {k : Lnk P} (hk : k.cons = l) (e : Fin 11) : InB hP B l (pe P k e) :=
-  ((wir hP).inExRec_ec (Lg := fun _ => Fin 7) l _ k e).mpr (Or.inl (by simpa using hk))
-
-theorem inB_trail {l : L} {k : Lnk P} (hk : k.val.1 = l) (hc : k.cons ∉ B) (e : Fin 11) :
-    InB hP B l (pe P k e) :=
-  ((wir hP).inExRec_ec (Lg := fun _ => Fin 7) l _ k e).mpr
-    (Or.inr ⟨by simpa using hk, by simp [hc]⟩)
-
 variable {F : PSite P → PF}
-
-theorem excl (hG : GoodZ hP B F) {l : L} (hl : l ∉ B) {s₀ s : PSite P} (h₀ : InB hP B l s₀)
-    (f₀ : F s₀ ≠ 0) (hs : InB hP B l s) (hne : s ≠ s₀) : F s = 0 :=
-  by_contra fun h => hne (hG l hl s s₀ hs h₀ h f₀)
-
-theorem part_single (hG : GoodZ hP B F) {l : L} (hl : l ∉ B) {α : Type} [Inhabited α]
-    (σ : α → PSite P) (hσ : ∀ a, InB hP B l (σ a)) (hinj : Function.Injective σ) :
-    SingleOn F σ := by
-  by_cases h : ∃ a, F (σ a) ≠ 0
-  · obtain ⟨a₀, h₀⟩ := h
-    exact ⟨a₀, fun a ha => excl hG hl (hσ a₀) h₀ (hσ a) fun he => ha (hinj he)⟩
-  · simp only [not_exists, not_not] at h
-    exact ⟨default, fun a _ => h a⟩
-
-theorem part_excl (hG : GoodZ hP B F) {l : L} (hl : l ∉ B) {α γ : Type}
-    (σ : α → PSite P) (τ : γ → PSite P) (hσ : ∀ a, InB hP B l (σ a))
-    (hτ : ∀ c, InB hP B l (τ c)) (hd : ∀ a c, σ a ≠ τ c) (h : ∃ a, F (σ a) ≠ 0) :
-    ∀ c, F (τ c) = 0 := by
-  obtain ⟨a, ha⟩ := h
-  exact fun c => excl hG hl (hσ a) ha (hτ c) (hd a c).symm
-
-variable (F) in
-/-- The leading EC gadgets of `j` on the qubit `q` are fault-free. -/
-def LeadClean (j : L) (q : Q) : Prop :=
-  ∀ k : Lnk P, k.cons = j → k.val.2 = q → ∀ e, F (pe P k e) = 0
-
-theorem leadClean_iff (hP : (P.map Prod.fst).Nodup) {k : Lnk P} :
-    LeadClean F k.cons k.val.2 ↔ ∀ e, F (pe P k e) = 0 :=
-  ⟨fun h => h k rfl rfl, fun h k' hc hq => by
-    rw [BitTower.link_eq_of_cons_eq (nodup_skel' hP) hq hc]
-    exact h⟩
-
-/-- **The trailing EC gadget of a good location**: if it has a fault, the rest of the exRec has
-none. -/
-theorem trail_faulty (hG : GoodZ hP B F) {l : L} (hl : l ∉ B) {k : Lnk P} (hk : k.val.1 = l)
-    (hc : k.cons ∉ B) (hec : ¬∀ e, F (pe P k e) = 0) :
-    (∀ g, F (pg P l g) = 0) ∧ ∀ q, LeadClean F l q := by
-  have hex : ∃ e, F (pe P k e) ≠ 0 := by
-    by_contra h
-    simp only [not_exists, not_not] at h
-    exact hec h
-  refine ⟨part_excl hG hl (pe P k) (pg P l) (inB_trail hk hc) (inB_gad l)
-    (fun e g => DagExRec.Site.ec_ne_gad _ _ _ _) hex, fun q k' hk' _ e => ?_⟩
-  refine part_excl hG hl (pe P k) (pe P k') (inB_trail hk hc) (inB_lead hk') (fun _ _ he => ?_)
-    hex e
-  have := (DagExRec.Site.ec_injective2 he).1
-  subst this
-  exact prod_ne_cons hP k (hk.trans hk'.symm)
-
-theorem trail_single (hG : GoodZ hP B F) {l : L} (hl : l ∉ B) {k : Lnk P} (hk : k.val.1 = l)
-    (hc : k.cons ∉ B) : SingleOn F (pe P k) :=
-  part_single hG hl (pe P k) (inB_trail hk hc) (pe_injective P k)
-
-/-- The gadget of a good location has at most one fault. -/
-theorem gad_single (hG : GoodZ hP B F) {l : L} (hl : l ∉ B) : SingleOn F (pg P l) :=
-  part_single hG hl (pg P l) (inB_gad l) (pg_injective P l)
-
-/-- If the gadget of a good location has a fault, its leading EC gadgets have none. -/
-theorem lead_of_gad (hG : GoodZ hP B F) {l : L} (hl : l ∉ B) (hg : ¬∀ g, F (pg P l g) = 0)
-    (q : Q) : LeadClean F l q := by
-  have hex : ∃ g, F (pg P l g) ≠ 0 := by
-    by_contra h
-    simp only [not_exists, not_not] at h
-    exact hg h
-  intro k hk _ e
-  exact part_excl hG hl (pg P l) (pe P k) (inB_gad l) (inB_lead hk)
-    (fun g e => (DagExRec.Site.ec_ne_gad _ _ _ _).symm) hex e
-
-/-- If a leading EC gadget of a good location has a fault, the gadget and the other leading EC
-gadgets have none. -/
-theorem of_lead (hG : GoodZ hP B F) {l : L} (hl : l ∉ B) {q : Q} (hq : ¬LeadClean F l q) :
-    (∀ g, F (pg P l g) = 0) ∧ ∀ q', q' ≠ q → LeadClean F l q' := by
-  have hex : ∃ (k : Lnk P) (e : Fin 11), k.cons = l ∧ k.val.2 = q ∧ F (pe P k e) ≠ 0 := by
-    by_contra h
-    simp only [not_exists, not_and, not_not] at h
-    exact hq fun k hk hkq e => h k e hk hkq
-  obtain ⟨k, e, hk, hkq, he⟩ := hex
-  refine ⟨fun g => part_excl hG hl (fun _ : Unit => pe P k e) (pg P l)
-    (fun _ => inB_lead hk e) (inB_gad l) (fun _ g => DagExRec.Site.ec_ne_gad _ _ _ _)
-    ⟨(), he⟩ g, fun q' hq' k' hk' hkq' e' => ?_⟩
-  refine part_excl hG hl (fun _ : Unit => pe P k e) (pe P k') (fun _ => inB_lead hk e)
-    (inB_lead hk') (fun _ e'' he' => ?_) ⟨(), he⟩ e'
-  have := (DagExRec.Site.ec_injective2 he').1
-  subst this
-  exact hq' (hkq'.symm.trans hkq)
 
 end Good
 
@@ -349,78 +167,34 @@ theorem ecs_z (l : L) : ∀ (qs : List Q), qs.Nodup → ∀ (s : PSt (PQ P) (PSi
         (tr.est q = 0 → (∃ b, bw s q = cst3 b) →
           (trEcsZ P l r' tr qs).est q = 0 ∧ ValidEC ⟨(l, q), hk⟩ r')) ∧
       (SingleOn F (pe P ⟨(l, q), hk⟩) → ∀ b, bw s q + tr.est q = cst3 b →
-        maj3 (bw (run (βZ P β) (ecsOf P l qs) F ω s) q + (trEcsZ P l r' tr qs).est q) = b)
-  | [], _, s, tr, r', _ => ⟨fun _ _ => ⟨rfl, rfl⟩, rfl, fun _ _ => rfl, fun _ h => by simp at h⟩
-  | q₀ :: qs, hnd, s, tr, r', hr => by
-    rw [List.nodup_cons] at hnd
-    have hrun : run (βZ P β) (ecsOf P l (q₀ :: qs)) F ω s = run (βZ P β)
-        (ecsOf P l qs) F ω (run (βZ P β) (if h : BitTower.IsLink (skel P) (l, q₀) then
-          ecProg P ⟨(l, q₀), h⟩ else []) F ω s) := by
-      rw [← run_append]
-      rfl
-    have htr : trEcsZ P l r' tr (q₀ :: qs) = trEcsZ P l r'
-        (if h : BitTower.IsLink (skel P) (l, q₀) then trECZ P ⟨(l, q₀), h⟩ r' tr else tr) qs :=
-      rfl
-    rw [hrun, htr]
-    set s1 := run (βZ P β) (if h : BitTower.IsLink (skel P) (l, q₀) then
-      ecProg P ⟨(l, q₀), h⟩ else []) F ω s
-    set tr1 := if h : BitTower.IsLink (skel P) (l, q₀) then trECZ P ⟨(l, q₀), h⟩ r' tr else tr
-    obtain ⟨i1, i2, i3, i4⟩ := ecs_z l qs hnd.2 s1 tr1 r' fun k a hk hq => by
-      rw [hr k a hk (List.mem_cons_of_mem _ hq), hrun]
-    have hfirst : (∀ q, q ≠ q₀ → bw s1 q = bw s q ∧ tr1.est q = tr.est q) ∧ tr1.reg = tr.reg ∧
-        (∀ l', (∀ (k : Lnk P) e, k.val.1 = l → k.val.2 = q₀ → l' ≠ pe P k e) →
-          s1.r l' = s.r l') := by
-      by_cases hl : BitTower.IsLink (skel P) (l, q₀)
-      · have e1 : s1 = run (βZ P β) (ecProg P ⟨(l, q₀), hl⟩) F ω s := by
-          simp only [s1, dite_eq_left hl]
-        have e2 : tr1 = trECZ P ⟨(l, q₀), hl⟩ r' tr := by simp only [tr1, dite_eq_left hl]
-        obtain ⟨c1, c2, c3, c4, -, -⟩ := ec_step_z (β := β) (F := F) (ω := ω) ⟨(l, q₀), hl⟩
-          s tr r' fun a => by
-            rw [hr _ a rfl List.mem_cons_self, hrun, ← e1]
-            exact (i3 _ fun k a' hk hq => ec_ne_of_snd_ne (k := ⟨(l, q₀), hl⟩) (k' := k)
-              (fun he => hnd.1 (by rw [show q₀ = k.val.2 from he]; exact hq)) _ a').trans rfl
-        rw [e1, e2]
-        exact ⟨fun q hq => ⟨c1 q hq, c2 q hq⟩, c3, fun l' hl' => c4 l' fun a => hl' _ a rfl rfl⟩
-      · have e1 : s1 = s := by simp only [s1, dite_eq_right hl]; rfl
-        have e2 : tr1 = tr := by simp only [tr1, dite_eq_right hl]
-        rw [e1, e2]
-        exact ⟨fun _ _ => ⟨rfl, rfl⟩, rfl, fun _ _ => rfl⟩
-    refine ⟨fun q hq => ?_, by rw [i2, hfirst.2.1], fun l' hl' => ?_, fun q hq hk => ?_⟩
-    · have hq' : q ∉ qs ∨ ¬BitTower.IsLink (skel P) (l, q) := by
-        rcases hq with hq | hq
-        · exact Or.inl fun h => hq (List.mem_cons_of_mem _ h)
-        · exact Or.inr hq
-      obtain ⟨j1, j2⟩ := i1 q hq'
-      rw [j1, j2]
-      by_cases hqq : q = q₀
-      · subst hqq
-        rcases hq with hq | hq
-        · exact absurd List.mem_cons_self hq
-        · have e1 : s1 = s := by simp only [s1, dite_eq_right hq]; rfl
-          have e2 : tr1 = tr := by simp only [tr1, dite_eq_right hq]
-          rw [e1, e2]
-          exact ⟨rfl, rfl⟩
-      · exact hfirst.1 q hqq
-    · rw [i3 l' fun k a hk hq => hl' k a hk (List.mem_cons_of_mem _ hq)]
-      exact hfirst.2.2 l' fun k a hk hq => hl' k a hk (hq ▸ List.mem_cons_self)
-    · rcases List.mem_cons.mp hq with rfl | hq
-      · obtain ⟨j1, j2⟩ := i1 q (Or.inl hnd.1)
-        rw [j1, j2]
-        have e1 : s1 = run (βZ P β) (ecProg P ⟨(l, q), hk⟩) F ω s := by
-          simp only [s1, dite_eq_left hk]
-        have e2 : tr1 = trECZ P ⟨(l, q), hk⟩ r' tr := by simp only [tr1, dite_eq_left hk]
-        obtain ⟨-, -, -, -, c5, c6⟩ := ec_step_z (β := β) (F := F) (ω := ω) ⟨(l, q), hk⟩
-          s tr r' fun a => by
-            rw [hr _ a rfl List.mem_cons_self, hrun, ← e1]
-            exact (i3 _ fun k a' hk' hq' => ec_ne_of_snd_ne (k := ⟨(l, q), hk⟩) (k' := k)
-              (fun he => hnd.1 (by rw [show q = k.val.2 from he]; exact hq')) _ a').trans rfl
-        rw [e1, e2]
-        exact ⟨c5, c6⟩
-      · have hne : q ≠ q₀ := fun he => hnd.1 (he ▸ hq)
-        obtain ⟨f1, f2⟩ := hfirst.1 q hne
-        obtain ⟨k5, k6⟩ := i4 q hq hk
-        rw [f1, f2] at k5 k6
-        exact ⟨k5, k6⟩
+        maj3 (bw (run (βZ P β) (ecsOf P l qs) F ω s) q + (trEcsZ P l r' tr qs).est q) = b) := by
+  intro qs hnd s tr r' hr
+  have loc := fun (k : Lnk P) s tr =>
+    ec_step_z (β := β) (F := F) (ω := ω) k s tr _ fun _ => rfl
+  obtain ⟨i1, i2, i3, i4⟩ := BitTower.fold_links
+    (act := fun (k : Lnk P) (x : PSt _ _ × TrZ Q L) =>
+      (run (βZ P β) (ecProg P k) F ω x.1, trECZ P k r' x.2))
+    (lab := pe P) (dat := fun x q => (bw x.1 q, x.2.est q)) (rcd := fun x => x.1.r)
+    (inv := fun x => x.2.reg)
+    (Fd := fun qs x => (run (βZ P β) (ecsOf P l qs) F ω x.1, trEcsZ P l r' x.2 qs))
+    l (fun _ => rfl) (fun q qs x => by
+      have h : run (βZ P β) (ecsOf P l (q :: qs)) F ω x.1 =
+        run (βZ P β) (ecsOf P l qs) F ω _ := run_append ..
+      by_cases hk : BitTower.IsLink (skel P) (l, q) <;> simp [h, trEcsZ, hk])
+    (fun _ _ _ _ he => (DagExRec.Site.ec_injective2 he).1)
+    (fun k x q hq => Prod.ext ((loc k x.1 x.2).1 q hq) (by simp [trECZ, hq]))
+    (fun k x l' hl => (loc k x.1 x.2).2.2.2.1 l' hl)
+    (fun _ _ => rfl) qs hnd (s, tr)
+  refine ⟨fun q hq => Prod.ext_iff.mp (i1 q hq), i2, i3, fun q hq hk => ?_⟩
+  obtain ⟨⟨s', tr'⟩, a, -, c, d⟩ := i4 q hq hk
+  obtain ⟨a1, a2⟩ := Prod.ext_iff.mp a
+  obtain ⟨c1, c2⟩ := Prod.ext_iff.mp c
+  dsimp only at a1 a2 c1 c2
+  have h := (ec_step_z (β := β) (F := F) (ω := ω) ⟨(l, q), hk⟩ s' tr' r'
+    fun e => (hr _ e rfl hq).trans (d _)).2.2.2.2
+  rw [a1, a2] at h
+  rw [c1, c2]
+  exact h
 
 end ECZ
 
@@ -574,13 +348,13 @@ theorem finish_good_z (hG : GoodZ hP B F) {pre rest : List (L × Op Q)} {l : L} 
       obtain ⟨n1, n2⟩ := hword q hq
       have hlc : LeadClean F j q ↔ ∀ e, F (pe P ⟨(l, q), hk⟩ e) = 0 := by
         rw [← hkc]
-        exact leadClean_iff hP
+        exact BitTower.leadClean_iff (nodup_skel' hP)
       by_cases hec : ∀ e, F (pe P ⟨(l, q), hk⟩ e) = 0
       · have hx := (c1 hec).1
         rw [n1] at hx
         exact ⟨by rw [hx, maj3_cst3], fun _ => hx⟩
-      · obtain ⟨hgc, hlc'⟩ := trail_faulty hG hl rfl (hkc ▸ hjg) hec
-        exact ⟨c2 (trail_single hG hl rfl (hkc ▸ hjg)) _ (n2 hgc hlc'),
+      · obtain ⟨hgc, hlc'⟩ := hG.trail_faulty hl rfl (hkc ▸ hjg) hec
+        exact ⟨c2 (hG.trail_single hl rfl (hkc ▸ hjg)) _ (n2 hgc hlc'),
           fun h => absurd (hlc.mp h) hec⟩
     · obtain ⟨g1, g2, g3⟩ := hloc q hq
       obtain ⟨e1, e2⟩ := E1 q (Or.inl hq)
@@ -622,7 +396,7 @@ theorem finish_bad_z (hP : (P.map Prod.fst).Nodup) {pre rest : List (L × Op Q)}
     refine ⟨rfl, fun hlc => ?_⟩
     have hec : ∀ e, F (pe P ⟨(l, q), hk⟩ e) = 0 := by
       rw [← hkc] at hlc
-      exact (leadClean_iff hP).mp hlc
+      exact (BitTower.leadClean_iff (nodup_skel' hP)).mp hlc
     have hx := ((E4 q hq hk).1 hec).1
     rw [hx, maj3_cst3]
   · obtain ⟨g1, g2, g3⟩ := hloc q hq
@@ -639,7 +413,7 @@ theorem gad_dich (hG : GoodZ hP B F) {l : L} (hl : l ∉ B) :
     (∀ g, F (pg P l g) = 0) ∨ (SingleOn F (pg P l) ∧ ∀ q, LeadClean F l q) := by
   by_cases hgc : ∀ g, F (pg P l g) = 0
   · exact Or.inl hgc
-  · exact Or.inr ⟨gad_single hG hl, lead_of_gad hG hl hgc⟩
+  · exact Or.inr ⟨hG.gad_single hl, hG.lead_of_gad hl hgc⟩
 
 /-- The error words of the transversal part of a gadget, by part of the fault. -/
 abbrev eZ1 (F : PSite P → PF) (l : L) : W3 := fun i => (F (pg P l (tl i))).1.1
@@ -754,7 +528,7 @@ theorem good_cnot_z (hG : GoodZ hP B F) {l : L} (hl : l ∉ B) (a c : Q) (h : a 
   have hlead : LeadClean F l a ∨ LeadClean F l c := by
     by_contra hn
     rw [not_or] at hn
-    exact hn.2 ((of_lead hG hl hn.1).2 c (Ne.symm h))
+    exact hn.2 ((hG.of_lead hl hn.1).2 c (Ne.symm h))
   have h' : c ≠ a := Ne.symm h
   have sa : (step (!β l) l (.cnot a c h) 0 w sC).v a =
       sC.v a + (if β l then 0 else sC.v c) := by
@@ -1098,14 +872,15 @@ theorem exists_run_z (hP : (P.map Prod.fst).Nodup) (β : L → Bool) {B : Finset
         ∀ x ∈ P, ValidBlockZ β x (mask P (ftBasis P β) true
           (run (βZ P β) (ftProg P β) F ω 0).r)) := by
   set r' := mask P (ftBasis P β) true (run (βZ P β) (ftProg P β) F ω 0).r
-  exact exists_run_gen hP (fun l => !β l) (blockProg P β) (βZ P β) F ω
+  obtain ⟨G, τ, hG, hrun, hid⟩ := exists_run_gen hP (fun l => !β l) (blockProg P β) (βZ P β) F ω
     (fun s => ftBasis P β s = true) r' (InvZ β B F) (trStepZ P β r') B (phT P β ω)
-    (fun x => ValidBlockZ β x r') (B = ∅ ∧ F = 0)
+    (fun _ x => ValidBlockZ β x r') (B = ∅ ∧ F = 0)
     (fun sC tr => ∀ l, β l = true → sC.r l = tr.reg l)
     (fun hpre hinv hrB => inv_step_z hG hpre hinv hrB) (fun _ _ _ hinv => hinv.1)
     (fun x y _ _ hxy s hs hs' =>
       hxy ((owner_of_mem_block hs).symm.trans (owner_of_mem_block hs')))
     P [] rfl 0 0 ⟨0, 0⟩ (inv_init_z β B F) (fun s hM => by simp [r', mask, hM, ftProg])
+  exact ⟨G, τ, hG, hrun, fun h => ⟨(hid h).1, (hid h).2.forall_mem⟩⟩
 
 /-- **Lemma 14.5 and the frame decomposition in the Z picture**: the decoded record of the `X`
 measurements of `PFT(D)`, for faults `F` with good exRecs outside `B` and every tape `ω`, is the
@@ -1121,24 +896,9 @@ theorem sim_z (hP : (P.map Prod.fst).Nodup) (β : L → Bool) {B : Finset L} {F 
   refine ⟨G, τ0, hG0, fun ω l hl => ?_⟩
   obtain ⟨G1, τ1, hG1, hrun1, hid⟩ := exists_run_z hP β (B := ∅) (F := 0)
     (fun _ _ _ _ _ _ h => absurd rfl h) ω
-  have hGz : ∀ l, G1 l = 0 := fun l => hG1 l (Finset.notMem_empty l)
-  obtain ⟨hτ, hval⟩ := hid ⟨rfl, rfl⟩
-  have hsplit : (run (βZ P β) (ftProg P β) F ω 0).r =
-      (run (βZ P β) (ftProg P β) F 0 0).r + (run (βZ P β) (ftProg P β) 0 ω 0).r := by
-    have := run_add (βZ P β) (ftProg P β) F 0 0 ω (0 : PSt (PQ P) (PSite P)) 0
-    simp only [add_zero, zero_add, pst_zero_add_zero] at this
-    rw [this]
-    rfl
-  rw [hsplit, mask_add, trackZ_add _ _ hval, Pi.add_apply]
-  have e1 : (trackZ P β (mask P (ftBasis P β) true (run (βZ P β) (ftProg P β) 0 ω 0).r)).reg l =
-      (run (fun l => !β l) P 0 (phT P β ω) 0).r l :=
-    (hrun1 l hl).symm.trans (congrArg (fun s : PSt Q L => s.r l)
-      (run_congr (fun x hx => ⟨rfl, hGz x.1, hτ x hx⟩) 0))
-  rw [← hrun0 l hl, e1]
-  have := run_add (fun l => !β l) P G 0 τ0 (phT P β ω) (0 : PSt Q L) 0
-  simp only [add_zero, pst_zero_add_zero] at this
-  rw [add_comm (phT P β ω), this]
-  rfl
+  exact decoded_r_eq (fun r => (trackZ P β (mask P (ftBasis P β) true r)).reg) (hrun0 l hl)
+    (hrun1 l hl) (fun l => hG1 l (Finset.notMem_empty l)) (hid ⟨rfl, rfl⟩).1
+    (by rw [mask_add]; exact trackZ_add _ _ (hid ⟨rfl, rfl⟩).2)
 
 end SimZ
 

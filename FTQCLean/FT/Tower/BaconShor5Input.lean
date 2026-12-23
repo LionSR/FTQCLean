@@ -65,96 +65,36 @@ open CSSTower PhaseTower CSSInput
 
 /-! ### Lemma 14.5 from an encoded initial point -/
 
-section Pic
-
-variable {Q L : Type} [DecidableEq Q] [DecidableEq L] [Fintype L] {P : List (L × Op Q)}
-
-/-- The data block `q` of a word of the qubits of `FT(C)`. -/
-def blkW {D : Type} (X : (Q × Pos) ⊕ D → Bool) (q : Q) : Pos → Bool := fun p => X (.inl (q, p))
-
-/-- **An encoded initial point in one picture** (orientation `o`): the line parities of every
-data block `q` are all `s q`. -/
-def EncP {D : Type} (o : Bool) (s : Q → Bool) (X : (Q × Pos) ⊕ D → Bool) : Prop :=
-  ∀ q, lp o (blkW X q) = cst5 (s q)
-
-theorem inv_initE (hP : (P.map Prod.fst).Nodup) (β : L → Bool) (o : Bool) (Φ : Finset (Site P))
-    (F : Site P → PF) {s : Q → Bool} {X : BQ P → Bool} (hX : EncP o s X) :
-    Inv hP β o Φ F P ⟨s, 0⟩ ⟨X, 0⟩ ⟨0, 0⟩ := by
-  refine ⟨fun _ _ => rfl, fun q j _ _ => ?_⟩
-  have h0 : cw o (⟨X, 0⟩ : PSt (BQ P) (Site P)) (⟨0, 0⟩ : Tr5 Q L) q +
-      cst5 ((⟨s, 0⟩ : PSt Q L).v q) = 0 := by
-    unfold cw
-    have : lp o (bw (⟨X, 0⟩ : PSt (BQ P) (Site P)) q) = cst5 (s q) := hX q
-    rw [this]
-    funext k
-    simp only [Pi.add_apply, Pi.zero_apply, add_zero]
-    cases cst5 (s q) k <;> rfl
-  rw [h0, wt_zero]
-  exact Nat.zero_le _
-
-/-- **Lemma 14.5 along the circuit from an encoded initial point** (X picture, `t = 2`). -/
-theorem exists_runE (hP : (P.map Prod.fst).Nodup) (β : L → Bool) (o : Bool)
-    {Φ : Finset (Site P)} {F : Site P → PF} (ω : Site P → Bool) (hF : ∀ s, s ∉ Φ → F s = 0)
-    {s : Q → Bool} {X : BQ P → Bool} (hX : EncP o s X) :
-    ∃ (G : L → PF) (τ : L → Bool), (∀ l, l ∉ badS hP Φ → G l = 0) ∧
-      (∀ l, β l = false → (run β P G τ ⟨s, 0⟩).r l =
-        (track P β o (run (ftBasis P β o) (ftProg P) F ω ⟨X, 0⟩).r).reg l) ∧
-      (Φ = ∅ → (∀ x ∈ P, τ x.1 = phT P o ω x.1) ∧
-        AllV (fun C x => ValidBlock β o x (run (ftBasis P β o) (ftProg P) F ω ⟨X, 0⟩).r C)
-          (trStep P β o (run (ftBasis P β o) (ftProg P) F ω ⟨X, 0⟩).r) P ⟨0, 0⟩) := by
-  set r' := (run (ftBasis P β o) (ftProg P) F ω ⟨X, 0⟩).r
-  exact exists_run_gen hP β (blockProg P) (ftBasis P β o) F ω r' (Inv hP β o Φ F)
-    (trStep P β o r') (badS hP Φ) (phT P o ω) (fun C x => ValidBlock β o x r' C) (Φ = ∅)
-    (fun sC tr => ∀ l, β l = false → sC.r l = tr.reg l)
-    (fun hpre hinv hrB => inv_step hF hpre hinv hrB)
-    (fun _ _ _ hinv => hinv.1) (fun x y _ _ hne s hs => blk_disj x y hne s hs) P [] rfl
-    ⟨s, 0⟩ ⟨X, 0⟩ ⟨0, 0⟩ (inv_initE hP β o Φ F hX) (fun _ => rfl)
-
-/-- **Lemma 14.5 and the frame decomposition in one picture, from every encoded initial point**:
-the decoded record of `FT(C)` from `X` (X picture), for the faults `F` confined to `Φ` and every
-tape `ω`, is the record of `C` from `s` with faults `G` at the bad locations and the tape
-`phHom ω + h`, where `G` and `h` depend on the faults only. -/
-theorem sim_picE (hP : (P.map Prod.fst).Nodup) (β : L → Bool) (o : Bool) {Φ : Finset (Site P)}
-    {F : Site P → PF} (hF : ∀ s, s ∉ Φ → F s = 0) :
-    ∃ (G : L → PF) (h : L → Bool), (∀ l, l ∉ badS hP Φ → G l = 0) ∧
-      ∀ (s : Q → Bool) (X : BQ P → Bool), EncP o s X → ∀ (ω : Site P → Bool) (l : L),
-        β l = false →
-        (track P β o (run (ftBasis P β o) (ftProg P) F ω ⟨X, 0⟩).r).reg l =
-          (run β P G (phHom P o ω + h) ⟨s, 0⟩).r l := by
-  obtain ⟨G, τ0, hG, hrun0, -⟩ := exists_run hP β o 0 hF
-  refine ⟨G, τ0, hG, fun s X hX ω l hl => ?_⟩
-  obtain ⟨G0, τ1, hG0, hrun1, hid⟩ := exists_runE hP β o (Φ := ∅) (F := 0) ω
-    (fun _ _ => rfl) hX
-  have hGz : ∀ l, G0 l = 0 := fun l => hG0 l (by rw [badS_empty]; exact Finset.notMem_empty l)
-  obtain ⟨hτ, hval⟩ := hid rfl
-  have hsplit : (run (ftBasis P β o) (ftProg P) F ω ⟨X, 0⟩).r =
-      (run (ftBasis P β o) (ftProg P) F 0 0).r +
-        (run (ftBasis P β o) (ftProg P) 0 ω ⟨X, 0⟩).r := by
-    have e : (0 : PSt (BQ P) (Site P)) + ⟨X, 0⟩ = ⟨X, 0⟩ := by ext x <;> simp
-    have := run_add (ftBasis P β o) (ftProg P) F 0 0 ω (0 : PSt (BQ P) (Site P)) ⟨X, 0⟩
-    rw [add_zero, zero_add, e] at this
-    rw [this]
-    rfl
-  rw [hsplit, track_add _ _ hval, Pi.add_apply]
-  have e0 : (track P β o (run (ftBasis P β o) (ftProg P) F 0 0).r).reg l =
-      (run β P G τ0 0).r l := (hrun0 l hl).symm
-  have e1 : (track P β o (run (ftBasis P β o) (ftProg P) 0 ω ⟨X, 0⟩).r).reg l =
-      (run β P 0 (phHom P o ω) ⟨s, 0⟩).r l :=
-    (hrun1 l hl).symm.trans (congrArg (fun s : PSt Q L => s.r l)
-      (run_congr (β := β) (β' := β) (P := P) (F := G0) (F' := 0) (ω := τ1) (ω' := phHom P o ω)
-        (fun x hx => ⟨rfl, hGz x.1, hτ x hx⟩) _))
-  rw [e0, e1]
-  have e : (0 : PSt Q L) + ⟨s, 0⟩ = ⟨s, 0⟩ := by ext x <;> simp
-  have := run_add β P G 0 τ0 (phHom P o ω) (0 : PSt Q L) ⟨s, 0⟩
-  rw [add_zero, e] at this
-  rw [add_comm (phHom P o ω), this]
-  rfl
-
-end Pic
-
 section Circ
 
 variable {Out : Type}
+
+/-- **The two pictures of `FT(C)` combined**: if the decoded records of the X picture and of the
+Z picture are those of `C` with faults `Gx`, `Gz` and tapes shifted by `hx`, `hz`, then the
+decoded outcome of `FT(C)` is that of `C` with both faults and the combined shift. -/
+theorem readout_of_pictures (o : Bool) (C : Circuit Out) {F : (ft o C).L → Fault}
+    {Gx Gz : C.L → PF} {hx hz : C.L → Bool} {x z : C.Q → Bool} {X Z : BQ C.prog → Bool}
+    {ω : Site C.prog → Bool}
+    (ex : ∀ l, C.basis l = false → (track C.prog C.basis o (run (ftBasis C.prog C.basis o)
+        (ftProg C.prog) (fun s => (F s).1) ω ⟨X, 0⟩).r).reg l =
+      (run C.basis C.prog Gx (phHom C.prog o ω + hx) ⟨x, 0⟩).r l)
+    (ez : ∀ l, (!C.basis l) = false → (track C.prog (fun l => !C.basis l) (!o)
+        (run (ftBasis C.prog (fun l => !C.basis l) (!o)) (ftProg C.prog) (fun s => (F s).2) ω
+          ⟨Z, 0⟩).r).reg l =
+      (run (fun l => !C.basis l) C.prog Gz (phHom C.prog (!o) ω + hz) ⟨z, 0⟩).r l) :
+    (ft o C).readout (grecord (ft o C) X Z F ω) = C.readout (grecord C x z
+      (fun l => (Gx l, Gz l)) (piHom C.prog C.basis o ω +
+        fun l => if C.basis l then hx l else hz l)) := by
+  have hdual : (fun s => !(ft o C).basis s) = ftBasis C.prog (fun l => !C.basis l) (!o) :=
+    funext fun s => (ftBasis_dual C.prog C.basis o s).symm
+  rw [ft_readout]
+  exact (C.readout_pictures (dX := fun r => (track C.prog C.basis o r).reg)
+    (dZ := fun r => (track C.prog (fun l => !C.basis l) (!o) r).reg)
+    (fun _ _ h => congrArg _ (track_congr h))
+    (fun _ _ h => congrArg _ (track_congr fun s hs => h s (by rwa [← hdual] at hs))) _ _).trans
+      (C.sim_of_pictures (π := piHom C.prog C.basis o ω) (πx := phHom C.prog o ω)
+        (πz := phHom C.prog (!o) ω) (fun l hl => by simp [piHom, hl])
+        (fun l hl => by simp [piHom, hl]) ex (by rwa [← hdual] at ez))
 
 /-- **Lemma 14.5 for CSS circuits and a distance-5 code from every encoded initial point** (both
 pictures, with the frame decomposition): for every fault path `Φ` of `FT(C)` and Pauli faults `F`
@@ -174,38 +114,7 @@ theorem exists_simE (o : Bool) (C : Circuit Out) {Φ : Finset (ft o C).L}
     (F := fun s => (F s).2) fun s hs => by rw [hF s hs]; rfl
   refine ⟨fun l => (Gx l, Gz l), fun l hl => by simp only [cx l hl, cz l hl]; rfl,
     fun l => if C.basis l then hx l else hz l, fun x z X Z hX hZ ω => ?_⟩
-  have hdual : (fun s => !(ft o C).basis s) = ftBasis C.prog (fun l => !C.basis l) (!o) :=
-    funext fun s => (ftBasis_dual C.prog C.basis o s).symm
-  have tz : track C.prog (fun l => !C.basis l) (!o) (grecord (ft o C) X Z F ω) =
-      track C.prog (fun l => !C.basis l) (!o) (run (ftBasis C.prog (fun l => !C.basis l) (!o))
-        (ftProg C.prog) (fun s => (F s).2) ω ⟨Z, 0⟩).r := by
-    refine track_congr fun s hs => ?_
-    have hb : (ft o C).basis s = true := by
-      rw [ftBasis_dual] at hs
-      have h2 : ftBasis C.prog C.basis o s = true := by simpa using hs
-      exact h2
-    simp only [grecord, grec, grun, hb, ↓reduceIte, hdual]
-    rfl
-  have tx : track C.prog C.basis o (grecord (ft o C) X Z F ω) = track C.prog C.basis o
-      (run (ftBasis C.prog C.basis o) (ftProg C.prog) (fun s => (F s).1) ω ⟨X, 0⟩).r := by
-    refine track_congr fun s hs => ?_
-    have hb : (ft o C).basis s = false := hs
-    simp only [grecord, grec, grun, hb, Bool.false_eq_true, ↓reduceIte]
-    rfl
-  rw [ft_readout, tz, tx]
-  congr 1
-  funext l
-  simp only [grecord, grec, grun]
-  split_ifs with hb
-  · rw [ez z Z hZ ω l (by simp [hb])]
-    congr 1
-    refine run_congr_w (fun x _ hx' => ?_) _
-    have : C.basis x.1 = false := by simpa using hx'
-    simp [piHom, this]
-  · rw [ex x X hX ω l (by simpa using hb)]
-    congr 1
-    refine run_congr_w (fun x _ hx' => ?_) _
-    simp [piHom, hx']
+  exact readout_of_pictures o C (ex x X hX ω) (ez z Z hZ ω)
 
 end Circ
 

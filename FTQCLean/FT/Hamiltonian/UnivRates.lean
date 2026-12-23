@@ -316,6 +316,33 @@ theorem nextW_arith {c ω : ℝ} (hc : 0 ≤ c) (hω : 0 ≤ ω) (hac : rateA * 
   exact nextW_arith_aux hc hω hac (one_le_pow₀ (by linarith))
     (pow_le_pow_right₀ (by linarith) (Nat.le_succ _)) hc1
 
+/-- **Lemma 15.7 for one level with its waits, explicit constants**: along a schedule `τ` of the
+next level for which at most `fillJ` locations of the filled level are attributed to one location,
+the rates `(c, ω)` of the filled next level give the rates `(a c², (1 + ω) (1 + 259274 c) - 1)` of
+the level, with `a = QHam.rateA`, if `a c ≤ 1`. -/
+theorem isLocallyBounded_jbad_fillW {Out : Type} {A : FCircuit Out} {R : Type} [Fintype R]
+    [DecidableEq R] {E : Type u} [SeminormedAddCommGroup E] [NormedSpace ℝ E] (lv : JLevel A R)
+    (hg : LateMagic.JGood A lv) (τ : lv.next.B.L → ℕ)
+    (hτ : ∀ s, ∀ F : Finset (lv.next.fillW τ).B.L, (∀ x ∈ F, wattr lv.next.B.prog τ x = s) →
+      F.card ≤ fillJ)
+    (Wt : Finset (lv.next.fillW τ).B.L → E) {c ω : ℝ} (hc : 0 ≤ c) (hω : 0 ≤ ω)
+    (hac : rateA * c ≤ 1) (hW : IsLocallyBounded Wt (rate2 (lv.next.fillW τ) c ω)) :
+    IsLocallyBounded
+      (fun Ω : Finset lv.B.L =>
+        ∑ Φ with jbad lv (Φ.image (wattr lv.next.B.prog τ)) = Ω, Wt Φ)
+      (rate2 lv (rateA * c ^ 2) ((1 + ω) * (1 + 259274 * c) - 1)) := by
+  have h1 := isLocallyBounded_wattr_fillW lv.next τ (K := fillJ) (Wt := Wt) hτ hc hω hW
+  obtain ⟨hc₁0, hω₁, hsm, hcc, hω0, hωω⟩ := nextW_arith hc hω hac
+  have h2 := isLocallyBounded_jbad lv hg hc₁0 hω₁ (small_cohS hc₁0 hsm) h1
+  have he : (fun Ω : Finset lv.B.L =>
+      ∑ Φ with jbad lv (Φ.image (wattr lv.next.B.prog τ)) = Ω, Wt Φ) =
+      fun Ω => ∑ Ψ with jbad lv Ψ = Ω, ∑ Φ with Φ.image (wattr lv.next.B.prog τ) = Ψ, Wt Φ :=
+    funext fun Ω =>
+      sum_filter_comp_eq (fun Φ => Φ.image (wattr lv.next.B.prog τ)) (jbad lv) Wt Ω
+  rw [he]
+  exact h2.mono_rate (rate2_nonneg _ (mul_nonneg cohS_pos.le (sq_nonneg _)) hω0)
+    (rate2_le_rate2 _ hcc hωω)
+
 /-- **Lemma 15.7 for one level of the scheduled tower with magic states, explicit constants**:
 the rates `(c, ω)` at the level `n + 1` give the rates `(a c², (1 + ω) (1 + 259274 c) - 1)` at
 the level `n`, with `a = QHam.rateA`, if `a c ≤ 1`. -/
@@ -326,26 +353,12 @@ theorem isLocallyBounded_jbadW {Out : Type} {A : FCircuit Out} {R : Type} [Finty
     IsLocallyBounded
       (fun Ω : Finset (jlevelW M n).B.L =>
         ∑ Φ with jbadW (jlevelW M n) (jtimeW M n) Φ = Ω, Wt Φ)
-      (rate2 (jlevelW M n) (rateA * c ^ 2) ((1 + ω) * (1 + 259274 * c) - 1)) := by
-  have h1 := isLocallyBounded_wattr_fillW (jlevelW M n).next
-    ((jlevelW M n).injTime (jtimeW M n)) (K := fillJ) (Wt := Wt) (fun s F hF => by
+      (rate2 (jlevelW M n) (rateA * c ^ 2) ((1 + ω) * (1 + 259274 * c) - 1)) :=
+  isLocallyBounded_jbad_fillW (jlevelW M n) (jgood_levelW M n).toLate
+    ((jlevelW M n).injTime (jtimeW M n)) (fun s F hF => by
       classical
       refine (card_le_card fun x hx => ?_).trans (card_fibre_nextW_le M n s)
-      exact mem_filter.mpr ⟨mem_univ _, hF x hx⟩) hc hω hW
-  obtain ⟨hc₁0, hω₁, hsm, hcc, hω0, hωω⟩ := nextW_arith hc hω hac
-  have h2 := isLocallyBounded_jbad (jlevelW M n) (jgood_levelW M n) hc₁0 hω₁
-    (small_cohS hc₁0 hsm) h1
-  have he : (fun Ω : Finset (jlevelW M n).B.L =>
-      ∑ Φ with jbadW (jlevelW M n) (jtimeW M n) Φ = Ω, Wt Φ) =
-      fun Ω => ∑ Ψ with jbad (jlevelW M n) Ψ = Ω, ∑ Φ with Φ.image
-        (wattr (jlevelW M n).next.B.prog ((jlevelW M n).injTime (jtimeW M n))) = Ψ, Wt Φ := by
-    funext Ω
-    exact sum_filter_comp_eq (fun Φ => Φ.image
-      (wattr (jlevelW M n).next.B.prog ((jlevelW M n).injTime (jtimeW M n))))
-      (jbad (jlevelW M n)) Wt Ω
-  rw [he]
-  exact h2.mono_rate (rate2_nonneg _ (mul_nonneg cohS_pos.le (sq_nonneg _)) hω0)
-    (rate2_le_rate2 _ hcc hωω)
+      exact mem_filter.mpr ⟨mem_univ _, hF x hx⟩) Wt hc hω hac hW
 
 /-- **Lemma 15.7 for one level of the scheduled tower with magic states.** There are constants
 `a, b ≥ 1` such that, in every tower, if the fault-path operators of the level `n + 1` are

@@ -67,54 +67,21 @@ theorem ecs_x (l : L) : ∀ (qs : List Q), qs.Nodup → ∀ s : PSt (PQ P) (PSit
     (∀ l', (∀ (k : Lnk P) e, k.val.1 = l → k.val.2 ∈ qs → l' ≠ pe P k e) →
       (run (ftBasis P β) (ecsOf P l qs) F ω s).r l' = s.r l') ∧
     ∀ q ∈ qs, ∀ hk : BitTower.IsLink (skel P) (l, q), (∀ e, F (pe P ⟨(l, q), hk⟩ e) = 0) →
-      par3 (bw (run (ftBasis P β) (ecsOf P l qs) F ω s) q) = par3 (bw s q)
-  | [], _, _ => ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ h => by simp at h⟩
-  | q₀ :: qs, hnd, s => by
-    rw [List.nodup_cons] at hnd
-    have hrun : run (ftBasis P β) (ecsOf P l (q₀ :: qs)) F ω s = run (ftBasis P β)
-        (ecsOf P l qs) F ω (run (ftBasis P β) (if h : BitTower.IsLink (skel P) (l, q₀) then
-          ecProg P ⟨(l, q₀), h⟩ else []) F ω s) := by
-      rw [← run_append]
-      rfl
-    rw [hrun]
-    set s1 := run (ftBasis P β) (if h : BitTower.IsLink (skel P) (l, q₀) then
-      ecProg P ⟨(l, q₀), h⟩ else []) F ω s
-    obtain ⟨i1, i2, i3⟩ := ecs_x l qs hnd.2 s1
-    have hfirst : (∀ q, q ≠ q₀ → bw s1 q = bw s q) ∧
-        (∀ l', (∀ (k : Lnk P) e, k.val.1 = l → k.val.2 = q₀ → l' ≠ pe P k e) →
-          s1.r l' = s.r l') := by
-      by_cases hl : BitTower.IsLink (skel P) (l, q₀)
-      · have e1 : s1 = run (ftBasis P β) (ecProg P ⟨(l, q₀), hl⟩) F ω s := by
-          simp only [s1, dite_eq_left hl]
-        obtain ⟨c1, c2⟩ := ec_loc (βf := ftBasis P β) (F := F) (ω := ω) ⟨(l, q₀), hl⟩ s
-        rw [e1]
-        exact ⟨c1, fun l' hl' => c2 l' fun e => hl' _ e rfl rfl⟩
-      · have e1 : s1 = s := by simp only [s1, dite_eq_right hl]; rfl
-        rw [e1]
-        exact ⟨fun _ _ => rfl, fun _ _ => rfl⟩
-    refine ⟨fun q hq => ?_, fun l' hl' => ?_, fun q hq hk hc => ?_⟩
-    · have hq' : q ∉ qs ∨ ¬BitTower.IsLink (skel P) (l, q) := by
-        rcases hq with hq | hq
-        · exact Or.inl fun h => hq (List.mem_cons_of_mem _ h)
-        · exact Or.inr hq
-      rw [i1 q hq']
-      by_cases hqq : q = q₀
-      · subst hqq
-        rcases hq with hq | hq
-        · exact absurd List.mem_cons_self hq
-        · have e1 : s1 = s := by simp only [s1, dite_eq_right hq]; rfl
-          rw [e1]
-      · exact hfirst.1 q hqq
-    · rw [i2 l' fun k e hk hq => hl' k e hk (List.mem_cons_of_mem _ hq)]
-      exact hfirst.2 l' fun k e hk hq => hl' k e hk (hq ▸ List.mem_cons_self)
-    · rcases List.mem_cons.mp hq with rfl | hq
-      · rw [i1 q (Or.inl hnd.1)]
-        have e1 : s1 = run (ftBasis P β) (ecProg P ⟨(l, q), hk⟩) F ω s := by
-          simp only [s1, dite_eq_left hk]
-        rw [e1]
-        exact (ec_x (βf := ftBasis P β) ⟨(l, q), hk⟩ (fun e => rfl) hc s).1
-      · have hne : q ≠ q₀ := fun he => hnd.1 (he ▸ hq)
-        rw [i3 q hq hk hc, hfirst.1 q hne]
+      par3 (bw (run (ftBasis P β) (ecsOf P l qs) F ω s) q) = par3 (bw s q) := by
+  intro qs hnd s
+  obtain ⟨i1, -, i3, i4⟩ := BitTower.fold_links
+    (act := fun (k : Lnk P) s => run (ftBasis P β) (ecProg P k) F ω s) (lab := pe P) (dat := bw)
+    (rcd := (·.r)) (inv := fun _ => ()) (Fd := fun qs s => run (ftBasis P β) (ecsOf P l qs) F ω s)
+    l (fun _ => rfl) (fun q qs x => by
+      have h : run (ftBasis P β) (ecsOf P l (q :: qs)) F ω x =
+        run (ftBasis P β) (ecsOf P l qs) F ω _ := run_append ..
+      by_cases hk : BitTower.IsLink (skel P) (l, q) <;> simp [h, hk])
+    (fun _ _ _ _ he => (DagExRec.Site.ec_injective2 he).1) (fun k x => (ec_loc k x).1)
+    (fun k x => (ec_loc k x).2) (fun _ _ => rfl) qs hnd s
+  refine ⟨i1, i3, fun q hq hk hc => ?_⟩
+  obtain ⟨y, a, -, c, -⟩ := i4 q hq hk
+  rw [c, ← a]
+  exact (ec_x (βf := ftBasis P β) ⟨(l, q), hk⟩ (fun e => rfl) hc y).1
 
 variable (β B) in
 /-- **The invariant of Lemma 14.5 in the X picture**: the decoded record is the record of `D`,
@@ -191,7 +158,7 @@ theorem inv_step_x (hG : GoodX hP B F) {pre rest : List (L × Op Q)} {l : L} {op
   have hpost : ∀ q ∈ op.supp, ∀ hk : BitTower.IsLink (skel P) (l, q),
       BitTower.Link.cons (⟨(l, q), hk⟩ : Lnk P) ∉ B →
       par3 (bw (run (ftBasis P β) (ecsOf P l op.supp) F ω sG) q) = par3 (bw sG q) :=
-    fun q hq hk hc => E3 q hq hk fun e => hG _ hc _ (inB_lead rfl e)
+    fun q hq hk hc => E3 q hq hk fun e => hG _ hc _ (BitTower.inTrunc_lead rfl e)
   have hloc : ∀ q, q ∉ op.supp → bw (run (ftBasis P β) (ecsOf P l op.supp) F ω sG) q =
       bw sF q := fun q hq => by rw [E1 q (Or.inl hq), gad_bw_of_notMem l _ _ hq sF]
   have hfin : ∀ {sC' : PSt Q L} {reg' : L → Bool},
@@ -227,7 +194,7 @@ theorem inv_step_x (hG : GoodX hP B F) {pre rest : List (L × Op Q)} {l : L} {op
           exact hm ⟨q, hq, by simpa using hb⟩
         rw [step_r_self _ _ _ _ _ _ hm', trGadX_reg_self _ _ _ _ _ hm', hinv.1 l (hll ▸ hl')]
     · rw [step_r_of_ne hll, trGadX_reg_ne _ _ _ _ hll, hinv.1 l' hl']
-  · have hc : ∀ g, F (pg P l g) = 0 := fun g => hG l hl _ (inB_gad l g)
+  · have hc : ∀ g, F (pg P l g) = 0 := fun g => hG l hl _ (BitTower.inTrunc_gad _ _)
     have hin : ∀ q ∈ op.supp, par3 (bw sF q) = sC.v q := fun q hq => by
       have hfu : BitTower.firstUse (skel ((l, op) :: rest)) q = some l := by
         simp [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, hq]
@@ -269,7 +236,7 @@ theorem exists_run_x (hP : (P.map Prod.fst).Nodup) (β : L → Bool) {B : Finset
   set r' := mask P (ftBasis P β) false (run (ftBasis P β) (ftProg P β) F ω 0).r
   obtain ⟨G, τ, hG0, hrun, hid⟩ := exists_run_gen hP β (blockProg P β) (ftBasis P β) F ω
     (fun s => ftBasis P β s = false) r' (InvX β B) (trStepX P β r') B (phT P β ω)
-    (fun _ => True) True (fun sC reg => ∀ l, β l = false → sC.r l = reg l)
+    (fun _ _ => True) True (fun sC reg => ∀ l, β l = false → sC.r l = reg l)
     (fun hpre hinv hrB => inv_step_x hG hpre hinv hrB) (fun _ _ _ hinv => hinv.1)
     (fun x y _ _ hxy s hs hs' =>
       hxy ((owner_of_mem_block hs).symm.trans (owner_of_mem_block hs')))
@@ -317,19 +284,10 @@ theorem sim_x (hP : (P.map Prod.fst).Nodup) (β : L → Bool) {B : Finset L} {F 
   refine ⟨G, hG0, fun ω l hl => ?_⟩
   obtain ⟨G1, hG1, hrun1⟩ := exists_run_x hP β (B := ∅) (F := 0)
     (fun _ _ _ _ => rfl) ω
-  have hGz : G1 = 0 := funext fun l => hG1 l (Finset.notMem_empty l)
-  have hsplit : (run (ftBasis P β) (ftProg P β) F ω 0).r =
-      (run (ftBasis P β) (ftProg P β) F 0 0).r + (run (ftBasis P β) (ftProg P β) 0 ω 0).r := by
-    have := run_add (ftBasis P β) (ftProg P β) F 0 0 ω (0 : PSt (PQ P) (PSite P)) 0
-    simp only [add_zero, zero_add, pst_zero_add_zero] at this
-    rw [this]
-    rfl
-  have h0 : phT P β (0 : PSite P → Bool) = 0 := (phHom P β).map_zero
-  rw [hsplit, mask_add, trackX_add, Pi.add_apply, ← hrun0 l hl, ← hrun1 l hl, hGz, h0]
-  have := run_add β P G 0 0 (phT P β ω) (0 : PSt Q L) 0
-  simp only [add_zero, zero_add, pst_zero_add_zero] at this
-  rw [this]
-  rfl
+  have h := decoded_r_eq (fun r => trackX P β (mask P (ftBasis P β) false r)) (hrun0 l hl)
+    (hrun1 l hl) (fun l => hG1 l (Finset.notMem_empty l)) (fun _ _ => rfl)
+    (by simp only [mask_add, trackX_add])
+  rwa [show phT P β (0 : PSite P → Bool) = 0 from (phHom P β).map_zero, add_zero] at h
 
 end InvX
 
@@ -378,25 +336,13 @@ theorem exists_sim (C : Circuit Out) {B : Finset C.L} {F : (pft C).L → Fault}
     (hZ : GoodZ C.nodup B fun s => (F s).2) (hX : GoodX C.nodup B fun s => (F s).1) :
     ∃ G : C.L → Fault, (∀ l, l ∉ B → G l = 0) ∧ ∃ h : C.L → Bool,
       ∀ ω, (pft C).outcome F ω = C.outcome G (phHom C.prog C.basis ω + h) := by
-  obtain ⟨Gz, hz, cz, ez⟩ := sim_z C.nodup C.basis hZ
-  obtain ⟨Gx, cx, ex⟩ := sim_x C.nodup C.basis hX
-  refine ⟨fun l => (Gx l, Gz l), fun l hl => by simp only [cx l hl, cz l hl]; rfl,
-    fun l => if C.basis l then 0 else hz l, fun ω => ?_⟩
-  rw [pft_outcome]
-  unfold Circuit.outcome
-  congr 1
-  funext l
-  simp only [Circuit.record, Circuit.xRun, Circuit.zRun]
-  split_ifs with hb
-  · rw [ez ω l hb]
-    refine congrArg (fun s : PSt C.Q C.L => s.r l) (run_congr_w (fun x _ hx' => ?_) 0)
-    have : C.basis x.1 = false := by simpa using hx'
-    simp only [Pi.add_apply, this, Bool.false_eq_true, ↓reduceIte]
-    rfl
-  · rw [ex ω l (by simpa using hb)]
-    refine congrArg (fun s : PSt C.Q C.L => s.r l) (run_congr_w (fun x _ hx' => ?_) 0)
-    simp only [Pi.add_apply, hx', ↓reduceIte, add_zero]
-    rfl
+  simp only [pft_outcome]
+  refine Circuit.exists_sim_of_pictures C (πx := phT C.prog C.basis) (πz := phT C.prog C.basis)
+    (π := fun ω => phHom C.prog C.basis ω) (fun _ _ _ => rfl) (fun _ _ _ => rfl) ?_ ?_
+  · obtain ⟨G, hG, e⟩ := sim_x C.nodup C.basis hX
+    exact ⟨G, 0, hG, fun ω l hl => by rw [add_zero]; exact e ω l hl⟩
+  · obtain ⟨G, h, hG, e⟩ := sim_z C.nodup C.basis hZ
+    exact ⟨G, h, hG, fun ω l hl => e ω l (by simpa using hl)⟩
 
 end Circ
 
@@ -450,7 +396,7 @@ theorem not_crit (C : Circuit Out) {Φ : Finset (PSite C.prog ⊕ PSite C.prog)}
 
 theorem mem_faultsIn (C : Circuit Out) {Φ : Finset (PSite C.prog ⊕ PSite C.prog)}
     (F : (CSSTower.biased (pft C)).Real Φ) {j : C.L} {s : PSite C.prog}
-    (hs : InB C.nodup (badB C Φ) j s) (hF : F.val s ≠ 0) :
+    (hs : BitTower.InTrunc (nodup_skel' C.nodup) (badB C Φ) j s) (hF : F.val s ≠ 0) :
     s ∈ (wir C.nodup).faultsIn (flat C Φ) j
       fun k => decide (k.val.1 = j ∧ k.cons ∈ badB C Φ) := by
   refine mem_filter.mpr ⟨?_, hs⟩
@@ -465,8 +411,8 @@ theorem goodZ_of (C : Circuit Out) {Φ : Finset (PSite C.prog ⊕ PSite C.prog)}
   intro j hj s₁ s₂ h₁ h₂ f₁ f₂
   have hc := not_crit C hj
   simp only [critB, not_or, not_le] at hc
-  have m : ∀ {s}, InB C.nodup (badB C Φ) j s → (F.val s).2 ≠ 0 → s ∈ _ := fun hs fs =>
-    mem_faultsIn C F hs fun h => fs (by simp [h])
+  have m : ∀ {s}, BitTower.InTrunc (nodup_skel' C.nodup) (badB C Φ) j s → (F.val s).2 ≠ 0 →
+      s ∈ _ := fun hs fs => mem_faultsIn C F hs fun h => fs (by simp [h])
   exact Finset.card_le_one.mp (Nat.lt_succ_iff.mp hc.1) _ (m h₁ f₁) _ (m h₂ f₂)
 
 /-- **Good exRecs carry no non-phase fault**: the X picture is fault-free there. -/
@@ -555,14 +501,8 @@ noncomputable def phaseReduction (C : Circuit Out) :
   bad Φ := badB C Φ
   malignant j := PhaseCodeTower.exMal
     ((wir C.nodup).exRec (Le := Fin 11) (Lg := fun _ => Fin 7) j fun _ => false) 1
-  sim {Φ} F := by
-    obtain ⟨G, hG, h, hout⟩ := exists_sim C (goodZ_of C F) (goodX_of C F)
-    refine ⟨⟨G, hG⟩, ?_⟩
-    change lawOf (C.outcome G) = lawOf ((pft C).outcome F.val)
-    have e : (pft C).outcome F.val = fun ω : PSite C.prog → Bool =>
-        C.outcome G (phHom C.prog C.basis ω + h) := funext hout
-    rw [e]
-    exact (lawOf_comp_add (phHom C.prog C.basis) (phHom_surjective _) h (C.outcome G)).symm
+  sim {Φ} F := Circuit.exists_real_of_sim (π := phHom C.prog C.basis) (phHom_surjective _)
+    (exists_sim C (goodZ_of C F) (goodX_of C F))
   exists_disjoint_witness Φ := by
     refine ⟨fun j => if hj : j ∈ badB C Φ then (exists_witness C Φ hj).choose else ∅,
       fun j hj => ?_, fun j hj j' hj' hne => ?_⟩
@@ -582,14 +522,9 @@ theorem malignant_phaseReduction (C : Circuit Out) (j : C.L) :
 /-- Without faults, `PFT(D)` has the ideal outcome distribution of `D`. -/
 theorem ideal_pft (C : Circuit Out) :
     (noisy (pft C)).ideal = (noisy C).ideal := by
-  obtain ⟨G, hG, h, hout⟩ := exists_sim C (B := ∅) (F := 0) (fun _ _ _ _ _ _ _ h => absurd rfl h)
-    (fun _ _ _ _ => rfl)
-  have hG0 : G = 0 := funext fun l => hG l (Finset.notMem_empty l)
-  change lawOf ((pft C).outcome 0) = lawOf (C.outcome 0)
-  have e : (pft C).outcome 0 = fun ω : PSite C.prog → Bool =>
-      C.outcome G (phHom C.prog C.basis ω + h) := funext hout
-  rw [e, ← hG0]
-  exact lawOf_comp_add (phHom C.prog C.basis) (phHom_surjective _) h (C.outcome G)
+  obtain ⟨r, hr⟩ := Circuit.exists_real_of_sim (π := phHom C.prog C.basis) (phHom_surjective _)
+    (exists_sim C (B := ∅) (F := 0) (fun _ _ _ _ _ _ _ h => absurd rfl h) fun _ _ _ _ => rfl)
+  exact hr.symm.trans ((noisy C).out_empty r)
 
 end Biased
 

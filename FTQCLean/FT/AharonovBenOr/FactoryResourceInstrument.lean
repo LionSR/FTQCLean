@@ -20,8 +20,8 @@ open scoped Kronecker
 namespace FTQCLean.AharonovBenOr.FactoryResourceInstrument
 
 open PreparedFactory FactoryInstrumentBoundary FactoryDecodedInstrument
-open FactoryScratchInstrument (fourierWithReference fourierWithReference_isometry
-  fourierWithReference_column)
+open FactoryScratchInstrument (fourierWithReference rotated_isTP rotated_reportEffect
+  rotated_slice_support)
 open FTQCLean.CircuitGram FTQCLean.RecordedKraus
 open FTQCLean.ReversibleArithmetic (forwardMatrix_mulVec)
 
@@ -483,23 +483,16 @@ noncomputable abbrev ditInstrument (α : W) (ha : Function.Injective α)
 theorem ditInstrument_isTP (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin (2 * d) ↪ I)
     (l : SourceResource ⊕ ProbeResource) (i : I) {K : KrausFamily PUnit D} (hK : K.IsTP) :
-    (ditInstrument (R := R) p α ha h₀ e l i K).IsTP := by
-  rw [KrausFamily.isTP_iff_effect_eq_one, ditInstrument,
-    followMatrix_effect _ (fourierWithReference_isometry p α ha h₀), terminal_effect]
-  exact KrausFamily.isTP_iff_effect_eq_one.mp (resourcePrefix_isTP p α ha h₀ e l i hK)
+    (ditInstrument (R := R) p α ha h₀ e l i K).IsTP :=
+  rotated_isTP p α ha h₀ (resourcePrefix_isTP p α ha h₀ e l i hK)
 
 theorem ditInstrument_reportEffect (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin (2 * d) ↪ I)
     (l : SourceResource ⊕ ProbeResource) (i : I) (K : KrausFamily PUnit D) (f : W) :
     let P := resourcePrefix (R := R) p α ha h₀ e l i K
     reportEffect (ditInstrument p α ha h₀ e l i K) (report p P) f =
-      reportEffect (terminal p P) (report p P) f := by
-  dsimp only
-  let P := resourcePrefix (R := R) p α ha h₀ e l i K
-  apply reportEffect_of_gram (terminal p P) (fun j => fourierWithReference p α ha h₀ *
-    (terminal p P).op j)
-  intro j _
-  rw [gram_mul, fourierWithReference_isometry, Matrix.mul_one]
+      reportEffect (terminal p P) (report p P) f :=
+  rotated_reportEffect p α ha h₀ _ f
 
 theorem ditInstrument_slice_support (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hpos : 1 ≤ d) (hm : Fintype.card I = 3 * d + 1)
@@ -507,16 +500,8 @@ theorem ditInstrument_slice_support (α : W) (ha : Function.Injective α)
     (i : I) (K : KrausFamily PUnit D) :
     let T := ditInstrument (R := R) p α ha h₀ e l i K
     ∀ j a r, SelectedSupport p (syndromeTarget (reedSolomon α (d + 1)).toAddSubgroup)
-      (fun x => T.op j (x, r) a) := by
-  dsimp only
-  intro j a r
-  let P := resourcePrefix (R := R) p α ha h₀ e l i K
-  change SelectedSupport p _ (fun x =>
-    (fourierWithReference (R := R) p α ha h₀ * (terminal p P).op j :
-      Matrix (W × R) R ℂ) (x, r) a)
-  rw [fourierWithReference_column]
-  apply RecoveryComplementaryFactory.dit_rotate_support p hm α ha h₀
-  exact slice_support p α ha h₀ e (by omega) (by omega) l i K j a r
+      (fun x => T.op j (x, r) a) :=
+  rotated_slice_support p α ha h₀ hm _ (slice_support p α ha h₀ e (by omega) (by omega) l i K)
 
 end Decoding
 

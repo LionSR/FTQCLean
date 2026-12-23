@@ -303,34 +303,16 @@ theorem chain_window_spacelike_even (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ
   have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
     (fun _ _ => mem_dual_bot_chain _)
   have hdist := distGE_chainJoint hd hM
-  have e : (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
-      (dReg (S := chainSched d k T m0 m1) (chainW d k T m0 m1 o) 0)) =
-      fun o => dataZ (chainLog d k o) :=
-    funext fun o => by rw [dReg_chainW_zero hd hM]
-  have hdet : ∀ c ∉ chainE d k T m0 m1, DetCond (S := chainSched d k T m0 m1)
-      (patchZ d k).dual (detRow c) :=
-    cut_detCond (patchZ d k).dual fun b hb _ => by
-      rw [LinearCode.dual_dual]; exact Submodule.subset_span ⟨b, hb, rfl⟩
+  have e := dataZ_dReg_chainW (T := T) hd hM
   obtain ⟨d₀, hup, hlow⟩ := tvR_threshold_depol_logical_tie (patchZ d k) (patchZ_le_dual_bot d k)
-    cut_isSub (chainE d k T m0 m1) cut_constAt hdet _
+    cut_isSub (chainE d k T m0 m1) cut_constAt detCond_patchZ _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le (le_min hd hM1) hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
   refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec => ?_⟩
   · have h := hup hψ hnorm hw hp0 hp
     rwa [e] at h
-  · have ho : dReg (S := chainSched d k T m0 m1) (chainW d k T m0 m1 (.inr 0)) 0 ⬝ᵥ
-        F2.indicator (patchCol d k) ≠ 0 := by
-      rw [indicator_patchCol, dReg_chainW_zero hd hM]
-      simp only [chainLog, Fin.val_zero, zero_mul]
-      rw [zrow_dotProduct_xcolLow (by change 0 < k * (d + 1) + d; omega) (by omega) (by omega)]
-      exact one_ne_zero
-    have hlog := isLogical_idleSet (S := chainSched d k T m0 m1) (patchZ d k)
-      (chainE d k T m0 m1) hdet (chainW d k T m0 m1) (fun o => (hW o).1)
-      (by rw [indicator_patchCol]; exact xcolLow_mem_dual_patchZ d k) ho
-    have hcard : (idleSet (chainSched d k T m0 m1) (patchCol d k)).card = d := by
-      rw [card_idleSet, card_patchCol d k hd]
-    have h := hlow dec (mechLoc_injOn_idleSet (S := chainSched d k T m0 m1) _) hlog
-      (k := d / 2) (by rw [hcard]; omega) hp0 hp1
+  · obtain ⟨G, hG, hlog, hcard⟩ := exists_spacelike_logical (T := T) hd hM
+    have h := hlow dec hG hlog (k := d / 2) (by rw [hcard]; omega) hp0 hp1
     rw [e, hcard] at h
     exact h
 
@@ -380,34 +362,16 @@ theorem chainX_window_spacelike_even (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : �
   have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
     (fun _ _ => mem_dual_bot_chain _)
   have hdist := distGE_chainJoint hd hM
-  have e : (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
-      (dReg (S := chainSched d k T m0 m1) (chainW d k T m0 m1 o) 0)) =
-      fun o => dataZ (chainLog d k o) :=
-    funext fun o => by rw [dReg_chainW_zero hd hM]
-  have hdet : ∀ c ∉ chainE d k T m0 m1, DetCond (S := chainSched d k T m0 m1)
-      (patchZ d k).dual (detRow c) :=
-    cut_detCond (patchZ d k).dual fun b hb _ => by
-      rw [LinearCode.dual_dual]; exact Submodule.subset_span ⟨b, hb, rfl⟩
+  have e := dataZ_dReg_chainW (T := T) hd hM
   obtain ⟨d₀, hup, hlow⟩ := tvRH_threshold_depol_logical_tie (patchZ d k) (patchZ_le_dual_bot d k)
-    cut_isSub (chainE d k T m0 m1) cut_constAt hdet _
+    cut_isSub (chainE d k T m0 m1) cut_constAt detCond_patchZ _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le (le_min hd hM1) hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
   refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec => ?_⟩
   · have h := hup hψ hnorm hw hp0 hp
     rwa [e] at h
-  · have ho : dReg (S := chainSched d k T m0 m1) (chainW d k T m0 m1 (.inr 0)) 0 ⬝ᵥ
-        F2.indicator (patchCol d k) ≠ 0 := by
-      rw [indicator_patchCol, dReg_chainW_zero hd hM]
-      simp only [chainLog, Fin.val_zero, zero_mul]
-      rw [zrow_dotProduct_xcolLow (by change 0 < k * (d + 1) + d; omega) (by omega) (by omega)]
-      exact one_ne_zero
-    have hlog := isLogical_idleSet (S := chainSched d k T m0 m1) (patchZ d k)
-      (chainE d k T m0 m1) hdet (chainW d k T m0 m1) (fun o => (hW o).1)
-      (by rw [indicator_patchCol]; exact xcolLow_mem_dual_patchZ d k) ho
-    have hcard : (idleSet (chainSched d k T m0 m1) (patchCol d k)).card = d := by
-      rw [card_idleSet, card_patchCol d k hd]
-    have h := hlow dec (mechLoc_injOn_idleSet (S := chainSched d k T m0 m1) _) hlog
-      (k := d / 2) (by rw [hcard]; omega) hp0 hp1
+  · obtain ⟨G, hG, hlog, hcard⟩ := exists_spacelike_logical (T := T) hd hM
+    have h := hlow dec hG hlog (k := d / 2) (by rw [hcard]; omega) hp0 hp1
     rw [e, hcard] at h
     exact h
 

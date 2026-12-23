@@ -237,13 +237,7 @@ theorem simRun_spec (hF : ∀ s, s ∉ Φ → F s = 0) (rX rZ : Site P → Bool)
           (ftHad P had) (ftHad P ph) F (rest.flatMap (blockProg P)) sB := by
       rw [List.flatMap_cons, STower.frun_append, hsB]
     have hnot : ∀ s ∈ (blockProg P (l, op)).map Prod.fst,
-        s ∉ (rest.flatMap (blockProg P)).map Prod.fst := by
-      intro s hs hm
-      rw [List.map_flatMap, List.mem_flatMap] at hm
-      obtain ⟨y, hy, hsy⟩ := hm
-      have h1 : owner P s = l := owner_of_mem_block hs
-      have h2 : owner P s = y.1 := owner_of_mem_block hsy
-      exact hlrest (List.mem_map.mpr ⟨y, hy, h2.symm.trans h1⟩)
+        s ∉ (rest.flatMap (blockProg P)).map Prod.fst := blockProg_notMem_rest hP hpre
     have hrBX : ∀ s ∈ (blockProg P (l, op)).map Prod.fst, rX s = sB.1.r s := by
       intro s hs
       rw [hrX, hsplit]

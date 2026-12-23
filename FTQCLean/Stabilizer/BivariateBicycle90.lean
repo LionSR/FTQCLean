@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.TwoBlockShift
+import FTQCLean.Stabilizer.BivariateBicycleSearch
 import FTQCLean.Stabilizer.BB90.Chunk0
 import FTQCLean.Stabilizer.BB90.Chunk1
 import FTQCLean.Stabilizer.BB90.Chunk2
@@ -214,133 +214,19 @@ theorem search1 : SyndromeSearch.searchG 3 synMask bad (searchList.drop 2) (colC
         chunk1_167, frontier1_drop⟩ x hx
 
 
-/-! ### The code of a vector -/
-
-theorem testBit_code (x : Fin 90 → F2) (j : ℕ) :
-    (code x).testBit j = if h : j < 135 then decide ((kFin *ᵥ x) ⟨j, h⟩ = 1) else false :=
-  SyndromePacking.testBit_bitmask_sum _ j
-
-/-- A vector of the kernel of the `Z`-checks has no bit of the syndrome. -/
-theorem code_and_synMask {v : (ZMod 15 × ZMod 3) ⊕ (ZMod 15 × ZMod 3) → F2}
-    (hv : v ∈ css.C_Z.dual) : code (v ∘ qubitEquiv.symm) &&& synMask = 0 := by
-  rw [css, CSSCode.bivariateBicycle, CSSCode.abelianTwoBlock, CSSCode.ofCommuting,
-    CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck] at hv
-  apply Nat.eq_of_testBit_eq
-  intro j
-  rw [Nat.testBit_and, show synMask = 2 ^ 45 - 1 from rfl, Nat.testBit_two_pow_sub_one,
-    Nat.zero_testBit, testBit_code]
-  by_cases hj : j < 45
-  · have hrow : (kFin *ᵥ (v ∘ qubitEquiv.symm)) ⟨j, by omega⟩ = 0 := by
-      have h0 := congrFun hv ((gridEquiv 15 3).symm ⟨j, hj⟩)
-      rw [Pi.zero_apply] at h0
-      rw [← h0]
-      simp only [kFin, Matrix.mulVec, dotProduct, Matrix.of_apply, hj, dite_true,
-        Function.comp_apply]
-      exact Fintype.sum_equiv qubitEquiv.symm _ _ fun _ => rfl
-    rw [dite_eq_left_of_eq_true (eq_true (by omega)), hrow]
-    simp
-  · simp [hj]
-
-/-- The bits of the code above the syndrome are the vector. -/
-theorem testBit_code_shiftRight (x : Fin 90 → F2) (q : Fin 90) :
-    (code x >>> 45).testBit q.val = decide (x q = 1) := by
-  have hrow : (kFin *ᵥ x) ⟨45 + q.val, by omega⟩ = x q := by
-    simp only [kFin, Matrix.mulVec, dotProduct, Matrix.of_apply]
-    rw [Finset.sum_eq_single q]
-    · have h2 : 45 + q.val = q.val + 45 := by omega
-      simp [h2]
-    · intro q' _ hq'
-      have h1 : ¬ (45 + q.val < 45) := by omega
-      have h2 : ¬ (45 + q.val = q'.val + 45) := fun h => hq' (Fin.ext (by omega))
-      simp [h1, h2]
-    · simp
-  rw [Nat.testBit_shiftRight, testBit_code, dite_eq_left_of_eq_true (eq_true (by omega)), hrow]
+/-! ### The distance -/
 
 /-- The `X`-checks through the origin are stabilizers. -/
 theorem allowed_mem : ∀ a ∈ allowed,
-    (fun p => if a.testBit (qubitEquiv p) then (1 : F2) else 0) ∈ css.C_X := by
-  have hrow : ∀ h, (bbHX 15 3 A B).row h ∈ css.C_X := fun h =>
-    LinearCode.mem_ofGenerator.2 ⟨Pi.single h 1, Matrix.single_one_vecMul h _⟩
-  intro a ha
-  simp only [allowed, List.mem_cons, List.not_mem_nil, or_false] at ha
-  rcases ha with rfl | rfl | rfl | rfl | rfl | rfl
-  · convert hrow (9, 0) using 1
-    funext p
-    revert p
-    decide +kernel
-  · convert hrow (0, 1) using 1
-    funext p
-    revert p
-    decide +kernel
-  · convert hrow (0, 2) using 1
-    funext p
-    revert p
-    decide +kernel
-  · convert hrow (0, 0) using 1
-    funext p
-    revert p
-    decide +kernel
-  · convert hrow (2, 0) using 1
-    funext p
-    revert p
-    decide +kernel
-  · convert hrow (7, 0) using 1
-    funext p
-    revert p
-    decide +kernel
+    (fun p => if a.testBit (qubitEquiv p) then (1 : F2) else 0) ∈ css.C_X :=
+  BBSearch.forall_mem_C_X
+    [[(9, 0)], [(0, 1)], [(0, 2)], [(0, 0)], [(2, 0)], [(7, 0)]] (by decide +kernel)
 
 /-- **Every `X`-logical operator outside the stabilizer has weight at least `10`.** -/
-theorem xDistGE : css.XDistGE 10 := by
-  intro u hu hw
-  by_contra hX
-  have hne : ∃ q, u q ≠ 0 := by
-    by_contra h
-    simp only [not_exists, not_not] at h
-    exact hX (by rw [show u = 0 from funext h]; exact zero_mem _)
-  obtain ⟨q, hq⟩ := hne
-  obtain ⟨g, hg⟩ : ∃ g : ZMod 15 × ZMod 3,
-      u (twoBlockShift g (Sum.inl 0)) ≠ 0 ∨ u (twoBlockShift g (Sum.inr 0)) ≠ 0 := by
-    rcases q with g | g
-    · exact ⟨g, Or.inl (by simpa [twoBlockShift] using hq)⟩
-    · exact ⟨g, Or.inr (by simpa [twoBlockShift] using hq)⟩
-  set v := u ∘ twoBlockShift g with hvdef
-  have hv : v ∈ css.C_Z.dual := CSSCode.abelianTwoBlock_dual_C_Z_shift _ _ g hu
-  have hvX : v ∉ css.C_X := fun h => hX (CSSCode.abelianTwoBlock_C_X_of_shift _ _ g h)
-  set x := v ∘ qubitEquiv.symm with hxdef
-  have hq0 : qubitEquiv.symm 0 = Sum.inl 0 := by
-    rw [Equiv.symm_apply_eq]
-    decide +kernel
-  have hq1 : qubitEquiv.symm 1 = Sum.inr 0 := by
-    rw [Equiv.symm_apply_eq]
-    decide +kernel
-  have h01 : x 0 ≠ 0 ∨ x 1 ≠ 0 := by
-    simp only [hxdef, hvdef, Function.comp_apply, hq0, hq1]
-    exact hg
-  have hF0 := code_and_synMask hv
-  have hbad : bad (code x) = true := by
-    rw [bad, hF0, Bool.and_eq_true]
-    refine ⟨rfl, ?_⟩
-    rw [Bool.not_eq_true']
-    by_contra hc
-    rw [Bool.not_eq_false, List.contains_iff_mem] at hc
-    have hvx : v = fun p => if (code x >>> 45).testBit (qubitEquiv p) then (1 : F2) else 0 := by
-      funext p
-      rw [testBit_code_shiftRight]
-      simp only [hxdef, Function.comp_apply, Equiv.symm_apply_apply]
-      rcases F2.eq_zero_or_eq_one (v p) with h | h <;> simp [h]
-    exact hvX (hvx ▸ allowed_mem _ hc)
-  have hs0 : SyndromeSearch.searchG 3 synMask bad (searchList.drop 1) (code (Pi.single 0 1)) 8 =
-      true := by
-    rw [code_single]
-    exact search0
-  have hs1 : SyndromeSearch.searchG 3 synMask bad (searchList.drop 2) (code (Pi.single 1 1)) 8 =
-      true := by
-    rw [code_single]
-    exact search1
-  have hlt := SyndromeSearch.lt_hammingNorm_of_searchG code_add searchList_eq
-    (by decide : synMask < 2 ^ 45) searchList_valid searchList_bound hs0 hs1 x h01 hbad hF0
-  rw [hxdef, hammingNorm_comp_equiv, hvdef, hammingNorm_comp_equiv] at hlt
-  omega
+theorem xDistGE : css.XDistGE 10 :=
+  BBSearch.xDistGE_of_search (g := gridEquiv 15 3) (e := qubitEquiv) (R := 135) (by decide +kernel)
+    (by decide +kernel) (by norm_num) allowed_mem searchList_eq (F := synMask) (by decide)
+    searchList_valid searchList_bound (code_single 0) search0 (code_single 1) search1
 
 /-! ### A logical operator of weight `10` -/
 

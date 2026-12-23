@@ -786,86 +786,38 @@ theorem ecs_x {β : L → Bool} {o : Bool} (anch : Bool) (l : L) : ∀ (qs : Lis
     ∀ q ∈ qs, ∀ hk : BitTower.IsLink (skel P) (l, q),
       ECSpec anch (cw o s tr q)
         (cw o (run (ftBasis P β o) (ecsOf P l qs) F ω s) (trEcs P anch o l r' tr qs) q)
-        (nE F ⟨(l, q), hk⟩) (fun i => eSyn P o ⟨(l, q), hk⟩ i r' + synW5 (tr.est q))
-  | [], _, s, tr, r', _ => ⟨fun _ _ => ⟨rfl, rfl⟩, rfl, fun _ _ => rfl, fun _ h => by simp at h⟩
-  | q₀ :: qs, hnd, s, tr, r', hr => by
-    rw [List.nodup_cons] at hnd
-    have hrun : run (ftBasis P β o) (ecsOf P l (q₀ :: qs)) F ω s = run (ftBasis P β o)
-        (ecsOf P l qs) F ω (run (ftBasis P β o) (if h : BitTower.IsLink (skel P) (l, q₀) then
-          ecProg P ⟨(l, q₀), h⟩ else []) F ω s) := by
-      rw [← run_append]
-      rfl
-    have htr : trEcs P anch o l r' tr (q₀ :: qs) = trEcs P anch o l r'
-        (if h : BitTower.IsLink (skel P) (l, q₀) then trEC P anch o ⟨(l, q₀), h⟩ r' tr
-          else tr) qs := rfl
-    rw [hrun, htr]
-    set s1 := run (ftBasis P β o) (if h : BitTower.IsLink (skel P) (l, q₀) then
-      ecProg P ⟨(l, q₀), h⟩ else []) F ω s
-    set tr1 := if h : BitTower.IsLink (skel P) (l, q₀) then trEC P anch o ⟨(l, q₀), h⟩ r' tr
-      else tr
-    obtain ⟨i1, i2, i3, i4⟩ := ecs_x anch l qs hnd.2 s1 tr1 r' fun k e hk hq => by
-      rw [hr k e hk (List.mem_cons_of_mem _ hq), hrun]
-    have hfirst : (∀ q, q ≠ q₀ → bw s1 q = bw s q ∧ tr1.est q = tr.est q) ∧ tr1.reg = tr.reg ∧
-        (∀ l', (∀ (k : Lnk P) e, k.val.1 = l → k.val.2 = q₀ → l' ≠ es P k e) →
-          s1.r l' = s.r l') := by
-      by_cases hl : BitTower.IsLink (skel P) (l, q₀)
-      · have e1 : s1 = run (ftBasis P β o) (ecProg P ⟨(l, q₀), hl⟩) F ω s := by
-          simp only [s1, dite_eq_left hl]
-        have e2 : tr1 = trEC P anch o ⟨(l, q₀), hl⟩ r' tr := by simp only [tr1, dite_eq_left hl]
-        obtain ⟨c1, c2, c3, c4, -⟩ := ec_x (β := β) (o := o) (F := F) (ω := ω) anch
-          ⟨(l, q₀), hl⟩ s tr r' fun e => by
-            rw [hr _ e rfl List.mem_cons_self, hrun, ← e1]
-            exact (i3 _ fun k e' hk hq => ec_ne_of_snd_ne (k := ⟨(l, q₀), hl⟩) (k' := k)
-              (fun he => hnd.1 (by rw [show q₀ = k.val.2 from he]; exact hq)) e e').trans rfl
-        rw [e1, e2]
-        exact ⟨fun q hq => ⟨c1 q hq, c2 q hq⟩, c3, fun l' hl' => c4 l' fun e => hl' _ e rfl rfl⟩
-      · have e1 : s1 = s := by simp only [s1, dite_eq_right hl]; rfl
-        have e2 : tr1 = tr := by simp only [tr1, dite_eq_right hl]
-        rw [e1, e2]
-        exact ⟨fun _ _ => ⟨rfl, rfl⟩, rfl, fun _ _ => rfl⟩
-    refine ⟨fun q hq => ?_, by rw [i2, hfirst.2.1], fun l' hl' => ?_, fun q hq hk => ?_⟩
-    · have hq' : q ∉ qs ∨ ¬BitTower.IsLink (skel P) (l, q) := by
-        rcases hq with hq | hq
-        · exact Or.inl fun h => hq (List.mem_cons_of_mem _ h)
-        · exact Or.inr hq
-      obtain ⟨j1, j2⟩ := i1 q hq'
-      rw [j1, j2]
-      by_cases hqq : q = q₀
-      · subst hqq
-        rcases hq with hq | hq
-        · exact absurd List.mem_cons_self hq
-        · have e1 : s1 = s := by simp only [s1, dite_eq_right hq]; rfl
-          have e2 : tr1 = tr := by simp only [tr1, dite_eq_right hq]
-          rw [e1, e2]
-          exact ⟨rfl, rfl⟩
-      · exact hfirst.1 q hqq
-    · rw [i3 l' fun k e hk hq => hl' k e hk (List.mem_cons_of_mem _ hq)]
-      exact hfirst.2.2 l' fun k e hk hq => hl' k e hk (hq ▸ List.mem_cons_self)
-    · rcases List.mem_cons.mp hq with rfl | hq
-      · obtain ⟨j1, j2⟩ := i1 q (Or.inl hnd.1)
-        have hcw : cw o (run (ftBasis P β o) (ecsOf P l qs) F ω s1)
-            (trEcs P anch o l r' tr1 qs) q = cw o s1 tr1 q := by
-          unfold cw
-          rw [j1, j2]
-        rw [hcw]
-        have e1 : s1 = run (ftBasis P β o) (ecProg P ⟨(l, q), hk⟩) F ω s := by
-          simp only [s1, dite_eq_left hk]
-        have e2 : tr1 = trEC P anch o ⟨(l, q), hk⟩ r' tr := by simp only [tr1, dite_eq_left hk]
-        obtain ⟨-, -, -, -, c5⟩ := ec_x (β := β) (o := o) (F := F) (ω := ω) anch ⟨(l, q), hk⟩
-          s tr r' fun e => by
-            rw [hr _ e rfl List.mem_cons_self, hrun, ← e1]
-            exact (i3 _ fun k e' hk' hq' => ec_ne_of_snd_ne (k := ⟨(l, q), hk⟩) (k' := k)
-              (fun he => hnd.1 (by rw [show q = k.val.2 from he]; exact hq')) e e').trans rfl
-        rw [e1, e2]
-        exact c5
-      · have hne : q ≠ q₀ := fun he => hnd.1 (he ▸ hq)
-        obtain ⟨f1, f2⟩ := hfirst.1 q hne
-        have k5 := i4 q hq hk
-        have hc : cw o s1 tr1 q = cw o s tr q := by
-          unfold cw
-          rw [f1, f2]
-        rw [hc, f2] at k5
-        exact k5
+        (nE F ⟨(l, q), hk⟩) (fun i => eSyn P o ⟨(l, q), hk⟩ i r' + synW5 (tr.est q)) := by
+  intro qs hnd s tr r' hr
+  have loc := fun (k : Lnk P) s tr =>
+    ec_x (β := β) (o := o) (F := F) (ω := ω) anch k s tr _ fun _ => rfl
+  obtain ⟨i1, i2, i3, i4⟩ := BitTower.fold_links
+    (act := fun (k : Lnk P) (x : PSt _ _ × Tr5 Q L) =>
+      (run (ftBasis P β o) (ecProg P k) F ω x.1, trEC P anch o k r' x.2))
+    (lab := es P) (dat := fun x q => (bw x.1 q, x.2.est q)) (rcd := fun x => x.1.r)
+    (inv := fun x => x.2.reg)
+    (Fd := fun qs x => (run (ftBasis P β o) (ecsOf P l qs) F ω x.1, trEcs P anch o l r' x.2 qs))
+    l (fun _ => rfl) (fun q qs x => by
+      have h : run (ftBasis P β o) (ecsOf P l (q :: qs)) F ω x.1 =
+        run (ftBasis P β o) (ecsOf P l qs) F ω _ := run_append ..
+      by_cases hk : BitTower.IsLink (skel P) (l, q) <;> simp [h, trEcs, hk])
+    (fun _ _ _ _ he => (DagExRec.Site.ec_injective2 he).1)
+    (fun k x q hq => by
+      have h1 := (loc k x.1 x.2).1 q hq
+      have h2 : (trEC P anch o k r' x.2).est q = x.2.est q := Function.update_of_ne hq _ _
+      simp only [h1, h2])
+    (fun k x l' hl => by
+      have h := (loc k x.1 x.2).2.2.2.1 l' hl
+      simp only [h])
+    (fun _ _ => rfl) qs hnd (s, tr)
+  refine ⟨fun q hq => Prod.ext_iff.mp (i1 q hq), i2, i3, fun q hq hk => ?_⟩
+  obtain ⟨⟨s', tr'⟩, a, -, c, d⟩ := i4 q hq hk
+  obtain ⟨a1, a2⟩ := Prod.ext_iff.mp a
+  obtain ⟨c1, c2⟩ := Prod.ext_iff.mp c
+  dsimp only at a1 a2 c1 c2 d
+  have h := (ec_x (β := β) (o := o) (F := F) (ω := ω) anch ⟨(l, q), hk⟩ s' tr' r'
+    fun e => by rw [hr _ e rfl hq, d]).2.2.2.2
+  simp only [cw, a1, a2, ← c1, ← c2] at h ⊢
+  exact h
 
 end Placed
 

@@ -142,7 +142,7 @@ theorem exists_bornLawI_jbadToW (M : MagicIn A R) {σ : Matrix (R → F2) (R →
   | succ n ih =>
     obtain ⟨G₁, hG₁, e₁⟩ :=
       exists_bornLawI_fillW (jlevelW M n).next (isSched_injTime M n) hσ κ F
-    obtain ⟨G₂, hG₂, e₂⟩ := exists_bornLawI_jbad (jlevelW M n) (jgood_levelW M n) hσ κ
+    obtain ⟨G₂, hG₂, e₂⟩ := exists_bornLawI_jbad (jlevelW M n) (jgood_levelW M n).toLate hσ κ
       (Φ := Φ.image (wattr (jlevelW M n).next.B.prog ((jlevelW M n).injTime (jtimeW M n))))
       (F := G₁) fun l hl => hG₁ l fun x hx => hF x fun hxΦ => hl (mem_image.mpr ⟨x, hxΦ, hx⟩)
     obtain ⟨G, hG, e⟩ := ih (Φ := jbadW (jlevelW M n) (jtimeW M n) Φ) hG₂

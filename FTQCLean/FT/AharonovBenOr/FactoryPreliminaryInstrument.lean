@@ -20,8 +20,8 @@ namespace FTQCLean.AharonovBenOr.FactoryPreliminaryInstrument
 
 open PreparedFactory FactoryInstrumentBoundary FactoryDecodedInstrument
 open FTQCLean.CircuitGram FTQCLean.RecordedKraus
-open FactoryScratchInstrument (fourierWithReference fourierWithReference_isometry
-  fourierWithReference_column)
+open FactoryScratchInstrument (fourierWithReference rotated_isTP rotated_reportEffect
+  rotated_slice_support)
 
 variable {I R : Type} [Fintype I] [DecidableEq I] [Fintype R] [DecidableEq R]
 variable (p : ℕ) [Fact p.Prime]
@@ -241,41 +241,10 @@ theorem copyPrefix_branch (α : W) (ha : Function.Injective α) (h₀ : ∀ i, �
 section Workspace
 
 open FactoryInitialization (WorkspaceSite workspace_blank)
+open FactoryResidentLane (laneHom blank_basisInclusion onLane onLane_effect onLane_op)
 
 local notation "Lane" => PrivateRejectionFlags.Lane I p
 local notation "S" => WorkspaceSite I p
-
-/-- Locate the prepared dit inside one resident predicate lane, with
-identity on the earlier coherent source and reference. -/
-noncomputable def workspaceHom (lane : I) (s : S) :
-    Matrix D D ℂ →+* Matrix (H × Bank) (H × Bank) ℂ :=
-  (rightTensorHom H).comp ((addressedHom lane).comp (addressedHom s.val))
-
-theorem workspaceHom_star (lane : I) (s : S) (E : Matrix D D ℂ) :
-    workspaceHom (R := R) p lane s Eᴴ = (workspaceHom p lane s E)ᴴ := by
-  simp only [workspaceHom, RingHom.comp_apply, addressedHom_star, rightTensorHom_star]
-
-theorem blank_allocate (lane : I) (s : S) :
-    workspaceHom (R := R) p lane s (blankProjector (0 : D)) *
-      Matrix.basisInclusion (PrivateRejectionFlags.allocateBank p) =
-      Matrix.basisInclusion (PrivateRejectionFlags.allocateBank p) := by
-  apply fixes_basisInclusion
-  intro y x
-  let z := PrivateRejectionFlags.allocateBank (R := Live) p x
-  have hz : z.2 lane s.val = 0 := workspace_blank p s (x.2 lane)
-  let P := ManyBody.placeAt (X := fun _ : PrivateRejectionFlags.CompilerSite I p => D) s.val
-    (blankProjector (0 : D))
-  have he : P (y.2 lane) (z.2 lane) = (1 : Matrix Lane Lane ℂ) (y.2 lane) (z.2 lane) :=
-    placeAt_blank_column s.val 0 _ _ hz
-  change (workspaceHom p lane s (blankProjector (0 : D))) y z = _
-  rw [← (workspaceHom (R := R) p lane s).map_one]
-  change ((1 : Matrix H H ℂ) ⊗ₖ ManyBody.placeAt lane P) y z =
-    ((1 : Matrix H H ℂ) ⊗ₖ ManyBody.placeAt (X := fun _ : I => Lane) lane
-      (ManyBody.placeAt (X := fun _ : PrivateRejectionFlags.CompilerSite I p => D) s.val
-        (1 : Matrix D D ℂ))) y z
-  rw [ManyBody.placeAt_one (X := fun _ : PrivateRejectionFlags.CompilerSite I p => D),
-    Matrix.kronecker_apply, Matrix.kronecker_apply, ManyBody.placeAt_apply,
-    ManyBody.placeAt_apply, he]
 
 /-- The predicate gates act after the inserted workspace preparation,
 at precisely the cut used by the fixed-report single-location theorem. -/
@@ -286,14 +255,7 @@ theorem workspaceProgram_factor (C : Set W) (lane : I) (s : S) (a : D → ℂ) :
         (FactoryInitialization.inputOp p s.val a) := by
   dsimp only
   rw [← FactoryInitialization.preliminaryWorkspaceInitialization_bank p C lane s a]
-  unfold PrivateRejectionFlags.predicateBank
-  rw [ManyBody.placeAt_eq_piKronecker, Matrix.piKronecker_mul]
-  apply congrArg Matrix.piKronecker
-  funext i
-  by_cases h : i = lane
-  · subst i
-    rw [ite_eq_left rfl, Function.update_self]
-  · rw [ite_eq_right h, Function.update_of_ne h, Matrix.mul_one]
+  exact FactoryResidentLane.piKronecker_ite_mul p lane _ _
 
 noncomputable abbrev beforeWorkspace (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) : Matrix (H × Bank) R ℂ :=
@@ -312,33 +274,16 @@ theorem beforeWorkspace_isometry (α : W) (ha : Function.Injective α)
 
 theorem blank_beforeWorkspace (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (lane : I) (s : S) :
-    workspaceHom (R := R) p lane s (blankProjector (0 : D)) * beforeWorkspace p α ha h₀ e =
+    laneHom (A := H) p lane s.val (blankProjector (0 : D)) * beforeWorkspace p α ha h₀ e =
       beforeWorkspace p α ha h₀ e := by
   dsimp only [beforeWorkspace]
-  rw [← Matrix.mul_assoc, blank_allocate]
-
-noncomputable abbrev onWorkspace (lane : I) (s : S) (K : KrausFamily PUnit D) :
-    KrausFamily (H × Bank) (H × Bank) :=
-  placeFamily (workspaceHom p lane s) (blankFamily K 0)
-
-theorem onWorkspace_op (lane : I) (s : S) (K : KrausFamily PUnit D) (t : K.Index) :
-    (onWorkspace (R := R) p lane s K).op t =
-      (1 : Matrix H H ℂ) ⊗ₖ ManyBody.placeAt (X := fun _ : I => Lane) lane
-        (FactoryInitialization.inputOp p s.val (fun a => K.op t a PUnit.unit)) := by
-  change (1 : Matrix H H ℂ) ⊗ₖ ManyBody.placeAt (X := fun _ : I => Lane) lane
-      (ManyBody.placeAt (X := fun _ : PrivateRejectionFlags.CompilerSite I p => D) s.val
-        ((blankFamily K 0).op t)) = _
-  unfold FactoryInitialization.inputOp
-  apply congrArg (fun M => (1 : Matrix H H ℂ) ⊗ₖ
-    ManyBody.placeAt (X := fun _ : I => Lane) lane
-      (ManyBody.placeAt (X := fun _ : PrivateRejectionFlags.CompilerSite I p => D) s.val M))
-  ext x y
-  exact blankFamily_entry K 0 t x y
+  rw [← Matrix.mul_assoc, blank_basisInclusion p lane s.val _
+    fun x => workspace_blank p s (x.2 lane)]
 
 noncomputable abbrev workspaceBank (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (lane : I) (s : S)
     (K : KrausFamily PUnit D) : KrausFamily R (H × Bank) :=
-  followMatrix (afterMatrix (onWorkspace p lane s K) (beforeWorkspace p α ha h₀ e))
+  followMatrix (afterMatrix (onLane p lane s.val K) (beforeWorkspace p α ha h₀ e))
     ((1 : Matrix H H ℂ) ⊗ₖ PrivateRejectionFlags.predicateBank p (zeroLabelCode α h₀ d))
 
 theorem workspaceBank_isTP (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
@@ -349,8 +294,7 @@ theorem workspaceBank_isTP (α : W) (ha : Function.Injective α) (h₀ : ∀ i, 
   rw [KrausFamily.isTP_iff_effect_eq_one, followMatrix_effect _ (isometry_tensor h hU)]
   apply KrausFamily.isTP_iff_effect_eq_one.mp
   apply afterMatrix_isTP_of_effect_fixes _ _ (beforeWorkspace_isometry p α ha h₀ e)
-  rw [placeFamily_effect _ (workspaceHom_star p lane s), blankFamily_effect hK,
-    blank_beforeWorkspace]
+  rw [onLane_effect p lane s.val hK, blank_beforeWorkspace]
 
 theorem workspaceBank_clean (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin d ↪ I) (lane : I) (s : S) (v : I × I)
@@ -358,7 +302,7 @@ theorem workspaceBank_clean (α : W) (ha : Function.Injective α) (h₀ : ∀ i,
     (workspaceBank p α ha h₀ e lane s (KrausFamily.prepare 0)).op t =
       (copyBank (R := R) p α ha h₀ e v (KrausFamily.prepare 0)).op t := by
   change (_ : Matrix (H × Bank) (H × Bank) ℂ) *
-    (workspaceHom p lane s ((blankFamily (KrausFamily.prepare 0) 0).op t) *
+    (laneHom p lane s.val ((blankFamily (KrausFamily.prepare 0) 0).op t) *
       beforeWorkspace p α ha h₀ e) =
     bankProgram p _ * ((rawFamily p v (KrausFamily.prepare 0)).op t * nativeHead p R α ha h₀ e 0)
   rw [blankFamily_prepare_op, blank_beforeWorkspace, rawFamily_zero_op]
@@ -383,8 +327,8 @@ theorem workspacePrefix_branch (α : W) (ha : Function.Injective α) (h₀ : ∀
     s (fun a => K.op t a PUnit.unit)
   have hwork : (workspaceBank p α ha h₀ e lane s K).op t =
       (J ⊗ₖ U) * ((J ⊗ₖ X) * A) := by
-    change (J ⊗ₖ U) * ((onWorkspace p lane s K).op t * A) = _
-    rw [onWorkspace_op]
+    change (J ⊗ₖ U) * ((onLane p lane s.val K).op t * A) = _
+    rw [onLane_op]
   have hloc : predicateLocationBeforeTail p α ha h₀ e lane cut =
       control p α ha h₀ * ((J ⊗ₖ (U * X)) * A) := by
     simp only [predicateLocationBeforeTail, prepareWithPredicateLane, cut, workspaceProgram_factor,
@@ -522,37 +466,23 @@ noncomputable abbrev ditInstrument (α : W) (ha : Function.Injective α) (h₀ :
 
 theorem ditInstrument_isTP (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin (2 * d) ↪ I) (l : Location I p) {K : KrausFamily PUnit D} (hK : K.IsTP) :
-    (ditInstrument (R := R) p α ha h₀ e l K).IsTP := by
-  rw [KrausFamily.isTP_iff_effect_eq_one, ditInstrument,
-    followMatrix_effect _ (fourierWithReference_isometry p α ha h₀), terminal_effect]
-  exact KrausFamily.isTP_iff_effect_eq_one.mp (birthPrefix_isTP p α ha h₀ e l hK)
+    (ditInstrument (R := R) p α ha h₀ e l K).IsTP :=
+  rotated_isTP p α ha h₀ (birthPrefix_isTP p α ha h₀ e l hK)
 
 theorem ditInstrument_reportEffect (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin (2 * d) ↪ I) (l : Location I p)
     (K : KrausFamily PUnit D) (f : W) :
     let P := birthPrefix (R := R) p α ha h₀ e l K
     reportEffect (ditInstrument p α ha h₀ e l K) (report p P) f =
-      reportEffect (terminal p P) (report p P) f := by
-  dsimp only
-  let P := birthPrefix (R := R) p α ha h₀ e l K
-  apply reportEffect_of_gram (terminal p P) (fun j => fourierWithReference p α ha h₀ *
-    (terminal p P).op j)
-  intro j _
-  rw [gram_mul, fourierWithReference_isometry, Matrix.mul_one]
+      reportEffect (terminal p P) (report p P) f :=
+  rotated_reportEffect p α ha h₀ _ f
 
 theorem ditInstrument_slice_support (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
     (e : Fin (2 * d) ↪ I) (l : Location I p) (K : KrausFamily PUnit D) :
     let T := ditInstrument (R := R) p α ha h₀ e l K
     ∀ j a r, SelectedSupport p (syndromeTarget (reedSolomon α (d + 1)).toAddSubgroup)
-      (fun x => T.op j (x, r) a) := by
-  dsimp only
-  intro j a r
-  let P := birthPrefix (R := R) p α ha h₀ e l K
-  change SelectedSupport p _ (fun x =>
-    (fourierWithReference (R := R) p α ha h₀ * (terminal p P).op j : Matrix (W × R) R ℂ) (x, r) a)
-  rw [fourierWithReference_column]
-  apply RecoveryComplementaryFactory.dit_rotate_support p hm α ha h₀
-  exact slice_support p α ha h₀ e (by omega) l K j a r
+      (fun x => T.op j (x, r) a) :=
+  rotated_slice_support p α ha h₀ hm _ (slice_support p α ha h₀ e (by omega) l K)
 
 end FTQCLean.AharonovBenOr.FactoryPreliminaryInstrument

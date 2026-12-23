@@ -279,14 +279,14 @@ theorem finish_goodH (hF : ∀ s, s ∉ Φ → F s = 0) {Gf : Site P → PF}
       obtain ⟨n1, n2⟩ := hword q hq
       have hlc : LeadClean F j q ↔ ECClean F ⟨(l, q), hk⟩ := by
         rw [← hkc]
-        exact leadClean_iff hP
+        exact BitTower.leadClean_iff (nodup_skel' hP)
       by_cases hec : ECClean F ⟨(l, q), hk⟩
       · have hx := (c1 hec).1
         rw [n1] at hx
         exact ⟨hx.near, fun _ => hx⟩
       · have hec' : ¬ECClean Gf ⟨(l, q), hk⟩ := fun h => hec fun a => hFG _ (h a)
-        obtain ⟨hgc, hlc'⟩ := trail_faulty hG hl rfl (hkc ▸ hjg) hec'
-        exact ⟨c2 (trail_single hF hl rfl (hkc ▸ hjg)) _ (n2 hgc hlc'),
+        obtain ⟨hgc, hlc'⟩ := (goodX hG).trail_faulty hl rfl (hkc ▸ hjg) hec'
+        exact ⟨c2 ((goodX hF).trail_single hl rfl (hkc ▸ hjg)) _ (n2 hgc hlc'),
           fun h => absurd (hlc.mp h) hec⟩
     · obtain ⟨g1, g2, g3⟩ := hloc q hq
       obtain ⟨e1, e2⟩ := E1 q (Or.inl hq)
@@ -565,13 +565,7 @@ theorem exists_run_xz (hF : ∀ s, s ∉ Φ → F s = 0) (rX rZ : Site P → Boo
           sB := by
       rw [List.flatMap_cons, frun_append, hsB]
     have hnot : ∀ s ∈ (blockProg P (l, op)).map Prod.fst,
-        s ∉ (rest.flatMap (blockProg P)).map Prod.fst := by
-      intro s hs hm
-      rw [List.map_flatMap, List.mem_flatMap] at hm
-      obtain ⟨y, hy, hsy⟩ := hm
-      have h1 : owner P s = l := owner_of_mem_block hs
-      have h2 : owner P s = y.1 := owner_of_mem_block hsy
-      exact hlrest (List.mem_map.mpr ⟨y, hy, h2.symm.trans h1⟩)
+        s ∉ (rest.flatMap (blockProg P)).map Prod.fst := blockProg_notMem_rest hP hpre
     have hrBX : ∀ s ∈ (blockProg P (l, op)).map Prod.fst, rX s = sB.1.r s := by
       intro s hs
       rw [hrX, hsplit]

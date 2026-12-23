@@ -107,7 +107,8 @@ and any continuous self-adjoint coupling `g q` of each qubit `q` to the bath of 
 bath `HB`, coupling terms of norm at most `η`, at most two of them at every location, whose sum
 at every time is the sum of the `g q` over the qubits on which a location acts during the
 step. -/
-theorem exists_ffHamModel_fillW (lv : JLevel A R) (τ : lv.B.L → ℕ) (hg : JGood A (lv.fillW τ))
+theorem exists_ffHamModel_fillW (lv : JLevel A R) (τ : lv.B.L → ℕ)
+    (hg : LateMagic.JGood A (lv.fillW τ))
     (hτ : IsSched lv.B.prog τ)
     (hrk : ∀ l l' : (lv.fillW τ).B.L, A.rk ((lv.fillW τ).own l) < A.rk ((lv.fillW τ).own l') →
       wtime lv.B.prog τ l < wtime lv.B.prog τ l')
@@ -168,13 +169,13 @@ theorem exists_ffHamModelW (M : MagicIn A R) {σ : Matrix (R → F2) (R → F2) 
         ∑ q with Busy (jlevelW M n).B.prog (jtimeW M n) j q, g q (j + s) := by
     cases n with
     | zero =>
-      exact (exists_ffHamModel_fillW (jlevel0 M) (seqTime (jlevel0 M).B) (jgood_levelW M 0)
+      exact (exists_ffHamModel_fillW (jlevel0 M) (seqTime (jlevel0 M).B) (jgood_levelW M 0).toLate
         (isSched_seqTime _) (rank_jtimeW M 0) hσ HB hB hBm hBc g hgs hgm hgc hη hgη).imp
         fun _ h => h.2
     | succ n =>
       exact (exists_ffHamModel_fillW (jlevelW M n).next ((jlevelW M n).injTime (jtimeW M n))
-        (jgood_levelW M (n + 1)) (isSched_injTime M n) (rank_jtimeW M (n + 1)) hσ HB hB hBm hBc
-        g hgs hgm hgc hη hgη).imp fun _ h => h.2
+        (jgood_levelW M (n + 1)).toLate (isSched_injTime M n) (rank_jtimeW M (n + 1)) hσ HB hB hBm
+        hBc g hgs hgm hgc hη hgη).imp fun _ h => h.2
   obtain ⟨Mh, h1, h2, h3, h4, h5⟩ := h
   refine ⟨Mh, h1, h2, h3, h4, fun j hj s hs => (h5 j hj s hs).trans ?_⟩
   refine sum_congr (filter_congr fun q _ => ⟨fun ⟨x, hx, hxj, hq⟩ => ?_, fun ha =>

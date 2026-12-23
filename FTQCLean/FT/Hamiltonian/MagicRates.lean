@@ -265,7 +265,7 @@ the bad locations are the bad locations of the faults of `Φ` in the simulation,
 the first location on every register qubit whose encoder has a fault: such a location consumes
 no error correction of an earlier rectangle, so its seven faulty gadget locations make it bad
 and change no other truncated extended rectangle. -/
-theorem jbad_eq (lv : JLevel A R) (hg : JGood A lv) (Φ : Finset lv.next.B.L) :
+theorem jbad_eq (lv : JLevel A R) (hg : LateMagic.JGood A lv) (Φ : Finset lv.next.B.L) :
     jbad lv Φ = badX (fixT lv.B lv.regT).nodup
         (Φ.preimage (Sum.inr : (sft (fixT lv.B lv.regT)).L → lv.next.B.L)
           Sum.inr_injective.injOn) ∪
@@ -426,7 +426,7 @@ rates). If the fault-path operators of the next level are locally bounded with t
 `(c, ω)` and `(1 + 4 c) ^ 810 ≤ 2`, the sum of the operators whose bad set contains `T` has norm
 at most the product over `T` of the rates `(10484640 c ^ 2, (1 + ω) (1 + c) ^ 17
 (1 + 10484640 c ^ 2) - 1)` of the level. -/
-theorem norm_sum_superset_jbad_le (lv : JLevel A R) (hg : JGood A lv)
+theorem norm_sum_superset_jbad_le (lv : JLevel A R) (hg : LateMagic.JGood A lv)
     {Wt : Finset lv.next.B.L → E} {c ω : ℝ} (hc : 0 ≤ c) (hω : 0 ≤ ω)
     (hsmall : (1 + 4 * c) ^ 810 ≤ 2) (hW : IsLocallyBounded Wt (rate2 lv.next c ω))
     (T : Finset lv.B.L) :
@@ -607,7 +607,7 @@ theorem norm_sum_superset_jbad_le (lv : JLevel A R) (hg : JGood A lv)
           prod_congr rfl e2, prod_const, prod_const]
 
 /-- **The level weights of one level are locally bounded** with the rates of the level. -/
-theorem isLocallyBounded_jbad (lv : JLevel A R) (hg : JGood A lv)
+theorem isLocallyBounded_jbad (lv : JLevel A R) (hg : LateMagic.JGood A lv)
     {Wt : Finset lv.next.B.L → E} {c ω : ℝ} (hc : 0 ≤ c) (hω : 0 ≤ ω)
     (hsmall : (1 + 4 * c) ^ 810 ≤ 2) (hW : IsLocallyBounded Wt (rate2 lv.next c ω)) :
     IsLocallyBounded (fun Ω : Finset lv.B.L => ∑ Φ with jbad lv Φ = Ω, Wt Φ)
@@ -659,7 +659,7 @@ theorem isLocallyBounded_jpush (M : MagicIn A R) :
     have hc2 : c ≤ 1 / 10484640 := by
       rw [cohS_eq] at hh
       linarith
-    have hstep := isLocallyBounded_jbad (jlevel M n) (jgood_level M n) hc hω
+    have hstep := isLocallyBounded_jbad (jlevel M n) (jgood_level M n).toLate hc hω
       (small_cohS hc hc2) hW
     have hh' : cohS * (cohS * c ^ 2) ≤ 1 / 2 := by
       have : cohS * (cohS * c ^ 2) = (cohS * c) ^ 2 := by ring

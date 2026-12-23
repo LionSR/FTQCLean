@@ -19,8 +19,8 @@ open scoped Kronecker
 namespace FTQCLean.AharonovBenOr.FactoryBirthInstrument
 
 open PreparedFactory FactoryDecodedInstrument FactoryInstrumentBoundary
-open FactoryScratchInstrument (fourierWithReference fourierWithReference_isometry
-  fourierWithReference_column)
+open FactoryScratchInstrument (fourierWithReference rotated_isTP rotated_reportEffect
+  rotated_slice_support)
 open FTQCLean.CircuitGram FTQCLean.RecordedKraus
 open RecoveryComplementaryBirth (Location)
 
@@ -147,37 +147,23 @@ noncomputable abbrev ditInstrument (α : W) (ha : Function.Injective α) (h₀ :
 
 theorem ditInstrument_isTP (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin (2 * d) ↪ I) (l : Location I p) {K : KrausFamily PUnit D} (hK : K.IsTP) :
-    (ditInstrument (R := R) p α ha h₀ e l K).IsTP := by
-  rw [KrausFamily.isTP_iff_effect_eq_one, ditInstrument,
-    followMatrix_effect _ (fourierWithReference_isometry p α ha h₀), terminal_effect]
-  exact KrausFamily.isTP_iff_effect_eq_one.mp (birthPrefix_isTP p α ha h₀ e l hK)
+    (ditInstrument (R := R) p α ha h₀ e l K).IsTP :=
+  rotated_isTP p α ha h₀ (birthPrefix_isTP p α ha h₀ e l hK)
 
 theorem ditInstrument_reportEffect (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin (2 * d) ↪ I) (l : Location I p)
     (K : KrausFamily PUnit D) (f : W) :
     let P := birthPrefix (R := R) p α ha h₀ e l K
     reportEffect (ditInstrument p α ha h₀ e l K) (report p P) f =
-      reportEffect (terminal p P) (report p P) f := by
-  dsimp only
-  let P := birthPrefix (R := R) p α ha h₀ e l K
-  apply reportEffect_of_gram (terminal p P) (fun j => fourierWithReference p α ha h₀ *
-    (terminal p P).op j)
-  intro j _
-  rw [gram_mul, fourierWithReference_isometry, Matrix.mul_one]
+      reportEffect (terminal p P) (report p P) f :=
+  rotated_reportEffect p α ha h₀ _ f
 
 theorem ditInstrument_slice_support (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
     (e : Fin (2 * d) ↪ I) (l : Location I p) (K : KrausFamily PUnit D) :
     let T := ditInstrument (R := R) p α ha h₀ e l K
     ∀ j a r, SelectedSupport p (syndromeTarget (reedSolomon α (d + 1)).toAddSubgroup)
-      (fun x => T.op j (x, r) a) := by
-  dsimp only
-  intro j a r
-  let P := birthPrefix (R := R) p α ha h₀ e l K
-  change SelectedSupport p _ (fun x =>
-    (fourierWithReference (R := R) p α ha h₀ * (terminal p P).op j : Matrix (W × R) R ℂ) (x, r) a)
-  rw [fourierWithReference_column]
-  apply RecoveryComplementaryFactory.dit_rotate_support p hm α ha h₀
-  exact slice_support p α ha h₀ e (by omega) l K j a r
+      (fun x => T.op j (x, r) a) :=
+  rotated_slice_support p α ha h₀ hm _ (slice_support p α ha h₀ e (by omega) l K)
 
 end FTQCLean.AharonovBenOr.FactoryBirthInstrument

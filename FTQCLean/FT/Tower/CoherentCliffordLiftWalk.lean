@@ -647,8 +647,9 @@ theorem ecs_step (l : L) (x z : Q → F2) (kL : Fin 7) (tgt : Q → Fin 7) :
           simp [mrg, this]
         · refine ecOK_congr P (hok₂ k' hk' hq') fun b g => ?_
           have : es P k' b g ∉ (ecProg P k).map Prod.fst := fun hm => by
-            obtain ⟨a, ha⟩ := mem_ecProg hm
-            exact hkne k' hq' (DagExRec.Site.ec_injective2 ha).1
+            rw [ecProg_labels] at hm
+            obtain ⟨a, -, ha⟩ := List.mem_map.mp hm
+            exact hkne k' hq' (DagExRec.Site.ec_injective2 ha).1.symm
           simp [mrg, this]
     · rw [dite_eq_right hk, List.nil_append]
       obtain ⟨W₂, F₂, hs₂, hd₂, ho₂, hok₂⟩ := ecs_step l x z kL tgt qs W hnd.2

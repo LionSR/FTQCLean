@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.Threshold
+import FTQCLean.FT.Tower.SiteLabels
 
 /-!
 # A measurement-free concatenated threshold theorem: coherent majority-vote error correction
@@ -89,7 +90,9 @@ open Finset
 
 namespace MFTower
 
-open BitTower (St)
+open BitTower (St Link IsLink wiring firstUse nextUse outs lpos firstUse_cons exists_of_mem_outs
+  nextUse_append outs_append lpos_lt_of_nextUse link_eq_of_cons_eq length_outs_le_of
+  deg_wiring_le_of)
 
 /-! ### Measurement-free locations and their semantics -/
 
@@ -347,343 +350,27 @@ theorem mrun_moveList_r_of_notMem (site : L → L') (P : List (L × MInstr Q K))
 
 end Runs
 
-/-! ### Uses, links and the wiring of a circuit -/
-
-section Uses
-
-variable {Q K L : Type} [DecidableEq Q] [DecidableEq L]
-
-/-- The first location of `P` acting on the bit `q`. -/
-def firstUse : List (L × MInstr Q K) → Q → Option L
-  | [], _ => none
-  | (l, ins) :: P, q => if q ∈ ins.supp then some l else firstUse P q
-
-/-- The next location acting on `q` after the location labelled `l`. -/
-def nextUse : List (L × MInstr Q K) → L → Q → Option L
-  | [], _, _ => none
-  | (l', _) :: P, l, q => if l' = l then firstUse P q else nextUse P l q
-
-/-- The bits the location labelled `l` acts on (empty if there is no such location). -/
-def outs : List (L × MInstr Q K) → L → List Q
-  | [], _ => []
-  | (l', ins) :: P, l => if l' = l then ins.supp else outs P l
-
-/-- The position of the label `l` in the circuit (its time step). -/
-def lpos : List (L × MInstr Q K) → L → ℕ
-  | [], _ => 0
-  | (l', _) :: P, l => if l' = l then 0 else lpos P l + 1
-
-omit [DecidableEq L] in
-@[simp]
-theorem firstUse_cons (l : L) (ins : MInstr Q K) (P : List (L × MInstr Q K)) (q : Q) :
-    firstUse ((l, ins) :: P) q = if q ∈ ins.supp then some l else firstUse P q := rfl
-
-omit [DecidableEq Q] in
-theorem lpos_le_length (P : List (L × MInstr Q K)) (l : L) : lpos P l ≤ P.length := by
-  induction P with
-  | nil => simp [lpos]
-  | cons x P ih =>
-    obtain ⟨l', ins⟩ := x
-    simp only [lpos, List.length_cons]
-    split_ifs <;> omega
-
-omit [DecidableEq L] in
-theorem mem_of_firstUse {P : List (L × MInstr Q K)} {q : Q} {j : L} (h : firstUse P q = some j) :
-    j ∈ P.map Prod.fst := by
-  induction P with
-  | nil => simp [firstUse] at h
-  | cons x P ih =>
-    obtain ⟨l', ins⟩ := x
-    rw [firstUse_cons] at h
-    split_ifs at h with hq
-    · simp [← Option.some_inj.mp h]
-    · exact List.mem_cons_of_mem _ (ih h)
-
-theorem mem_of_nextUse {P : List (L × MInstr Q K)} {l : L} {q : Q} {j : L}
-    (h : nextUse P l q = some j) : j ∈ P.map Prod.fst := by
-  induction P with
-  | nil => simp [nextUse] at h
-  | cons x P ih =>
-    obtain ⟨l', ins⟩ := x
-    simp only [nextUse] at h
-    split_ifs at h
-    · exact List.mem_cons_of_mem _ (mem_of_firstUse h)
-    · exact List.mem_cons_of_mem _ (ih h)
-
-omit [DecidableEq Q] in
-theorem exists_of_mem_outs {P : List (L × MInstr Q K)} {l : L} {q : Q} (h : q ∈ outs P l) :
-    ∃ ins, (l, ins) ∈ P ∧ q ∈ ins.supp := by
-  induction P with
-  | nil => simp [outs] at h
-  | cons x P ih =>
-    obtain ⟨l', ins⟩ := x
-    simp only [outs] at h
-    split_ifs at h with hl
-    · exact ⟨ins, by simp [hl], h⟩
-    · obtain ⟨ins', h1, h2⟩ := ih h
-      exact ⟨ins', List.mem_cons_of_mem _ h1, h2⟩
-
-omit [DecidableEq Q] in
-theorem mem_of_mem_outs {P : List (L × MInstr Q K)} {l : L} {q : Q} (h : q ∈ outs P l) :
-    l ∈ P.map Prod.fst := by
-  obtain ⟨ins, h1, -⟩ := exists_of_mem_outs h
-  exact List.mem_map.mpr ⟨_, h1, rfl⟩
-
-omit [DecidableEq Q] in
-theorem length_outs_le (P : List (L × MInstr Q K)) (l : L) : (outs P l).length ≤ 3 := by
-  induction P with
-  | nil => simp [outs]
-  | cons x P ih =>
-    obtain ⟨l', ins⟩ := x
-    simp only [outs]
-    split_ifs
-    · exact ins.length_supp_le
-    · exact ih
-
-theorem nextUse_append {pre P : List (L × MInstr Q K)} {l : L} (ins : MInstr Q K)
-    (hl : l ∉ pre.map Prod.fst) (q : Q) : nextUse (pre ++ (l, ins) :: P) l q = firstUse P q := by
-  induction pre with
-  | nil => simp [nextUse]
-  | cons x pre ih =>
-    obtain ⟨l', ins'⟩ := x
-    simp only [List.map_cons, List.mem_cons, not_or] at hl
-    simp only [List.cons_append, nextUse, ite_eq_right (Ne.symm hl.1)]
-    exact ih hl.2
-
-omit [DecidableEq Q] in
-theorem outs_append {pre P : List (L × MInstr Q K)} {l : L} (ins : MInstr Q K)
-    (hl : l ∉ pre.map Prod.fst) : outs (pre ++ (l, ins) :: P) l = ins.supp := by
-  induction pre with
-  | nil => simp [outs]
-  | cons x pre ih =>
-    obtain ⟨l', ins'⟩ := x
-    simp only [List.map_cons, List.mem_cons, not_or] at hl
-    simp only [List.cons_append, outs, ite_eq_right (Ne.symm hl.1)]
-    exact ih hl.2
-
-variable {P : List (L × MInstr Q K)}
-
-theorem mem_outs_of_firstUse (hP : (P.map Prod.fst).Nodup) {q : Q} {j : L}
-    (h : firstUse P q = some j) : q ∈ outs P j := by
-  induction P with
-  | nil => simp [firstUse] at h
-  | cons x P ih =>
-    obtain ⟨l', ins⟩ := x
-    simp only [List.map_cons, List.nodup_cons] at hP
-    rw [firstUse_cons] at h
-    split_ifs at h with hq
-    · cases h
-      simpa [outs] using hq
-    · have hj := mem_of_firstUse h
-      have hne : l' ≠ j := fun he => hP.1 (he ▸ hj)
-      simp only [outs, ite_eq_right hne]
-      exact ih hP.2 h
-
-theorem mem_outs_of_nextUse (hP : (P.map Prod.fst).Nodup) {l : L} {q : Q} {j : L}
-    (h : nextUse P l q = some j) : q ∈ outs P j := by
-  induction P with
-  | nil => simp [nextUse] at h
-  | cons x P ih =>
-    obtain ⟨l', ins⟩ := x
-    simp only [List.map_cons, List.nodup_cons] at hP
-    simp only [nextUse] at h
-    have hj : j ∈ P.map Prod.fst := by
-      split_ifs at h
-      · exact mem_of_firstUse h
-      · exact mem_of_nextUse h
-    have hne : l' ≠ j := fun he => hP.1 (he ▸ hj)
-    simp only [outs, ite_eq_right hne]
-    split_ifs at h
-    · exact mem_outs_of_firstUse hP.2 h
-    · exact ih hP.2 h
-
-/-- **Links go forward in time**: the next use of a bit comes after the location. -/
-theorem lpos_lt_of_nextUse (hP : (P.map Prod.fst).Nodup) {l : L} {q : Q} {j : L}
-    (h : nextUse P l q = some j) : lpos P l < lpos P j := by
-  induction P with
-  | nil => simp [nextUse] at h
-  | cons x P ih =>
-    obtain ⟨l', ins⟩ := x
-    simp only [List.map_cons, List.nodup_cons] at hP
-    simp only [nextUse] at h
-    have hj : j ∈ P.map Prod.fst := by
-      split_ifs at h
-      · exact mem_of_firstUse h
-      · exact mem_of_nextUse h
-    have hne : l' ≠ j := fun he => hP.1 (he ▸ hj)
-    simp only [lpos, ite_eq_right hne]
-    split_ifs at h ⊢ with hl
-    · omega
-    · exact Nat.succ_lt_succ (ih hP.2 h)
-
-/-- The first use of a bit comes no later than any use of it. -/
-theorem lpos_firstUse_le (hP : (P.map Prod.fst).Nodup) {q : Q} {j l' : L}
-    (h : firstUse P q = some j) (hl' : q ∈ outs P l') : lpos P j ≤ lpos P l' := by
-  induction P with
-  | nil => simp [firstUse] at h
-  | cons x P ih =>
-    obtain ⟨l₀, ins⟩ := x
-    simp only [List.map_cons, List.nodup_cons] at hP
-    rw [firstUse_cons] at h
-    split_ifs at h with hq
-    · cases h
-      simp [lpos]
-    · have hj := mem_of_firstUse h
-      have hne : l₀ ≠ j := fun he => hP.1 (he ▸ hj)
-      simp only [outs] at hl'
-      split_ifs at hl' with h0
-      · exact absurd hl' hq
-      · simp only [lpos, ite_eq_right hne, ite_eq_right h0]
-        exact Nat.succ_le_succ (ih hP.2 h hl')
-
-/-- The next use of a bit after `l` comes no later than any later use of it. -/
-theorem lpos_nextUse_le (hP : (P.map Prod.fst).Nodup) {l : L} {q : Q} {j l' : L}
-    (h : nextUse P l q = some j) (hl' : q ∈ outs P l') (hlt : lpos P l < lpos P l') :
-    lpos P j ≤ lpos P l' := by
-  induction P with
-  | nil => simp [nextUse] at h
-  | cons x P ih =>
-    obtain ⟨l₀, ins⟩ := x
-    simp only [List.map_cons, List.nodup_cons] at hP
-    simp only [nextUse] at h
-    have hj : j ∈ P.map Prod.fst := by
-      split_ifs at h
-      · exact mem_of_firstUse h
-      · exact mem_of_nextUse h
-    have hne : l₀ ≠ j := fun he => hP.1 (he ▸ hj)
-    by_cases h0 : l₀ = l'
-    · simp only [lpos, ite_eq_left h0] at hlt
-      omega
-    simp only [outs, ite_eq_right h0] at hl'
-    simp only [lpos, ite_eq_right hne, ite_eq_right h0] at hlt ⊢
-    split_ifs at h hlt with hl
-    · exact Nat.succ_le_succ (lpos_firstUse_le hP.2 h hl')
-    · exact Nat.succ_le_succ (ih hP.2 h hl' (by omega))
-
-omit [DecidableEq Q] in
-theorem lpos_injOn {l l' : L} (hl : l ∈ P.map Prod.fst) (hl' : l' ∈ P.map Prod.fst)
-    (h : lpos P l = lpos P l') : l = l' := by
-  induction P with
-  | nil => simp at hl
-  | cons x P ih =>
-    obtain ⟨l₀, ins⟩ := x
-    simp only [List.map_cons, List.mem_cons] at hl hl'
-    simp only [lpos] at h
-    split_ifs at h with h1 h2 h2
-    · exact h1.symm.trans h2
-    · rcases hl with hl | hl
-      · exact absurd hl.symm h1
-      rcases hl' with hl' | hl'
-      · exact absurd hl'.symm h2
-      exact ih hl hl' (by omega)
-
-end Uses
-
 /-! ### Links and the wiring of a circuit -/
 
 section Wiring
 
-variable {Q K L : Type} [DecidableEq Q] [DecidableEq L]
+variable {Q K L : Type} [DecidableEq L]
 
-/-- The pair `(l, q)` is a link: `q` is a bit of the location `l` and is used again later. -/
-def IsLink (P : List (L × MInstr Q K)) (p : L × Q) : Prop :=
-  p.2 ∈ outs P p.1 ∧ (nextUse P p.1 p.2).isSome = true
+/-- The support of a location, for the wiring (`FTQCLean.FT.Tower.Wiring`). -/
+instance : BitTower.HasSupp (MInstr Q K) Q :=
+  ⟨MInstr.supp⟩
 
-instance (P : List (L × MInstr Q K)) : DecidablePred (IsLink P) :=
-  fun _ => inferInstanceAs (Decidable (_ ∧ _))
-
-/-- **The links of a circuit**: the wire of the bit `q` from the location `l` to the next
-location acting on `q`. In the fault-tolerant simulation an EC gadget sits on every link. -/
-abbrev Link (P : List (L × MInstr Q K)) : Type :=
-  {p : L × Q // IsLink P p}
-
-variable {P : List (L × MInstr Q K)}
-
-/-- The location consuming a link: the next use of its bit. -/
-def Link.cons (k : Link P) : L :=
-  (nextUse P k.val.1 k.val.2).get k.property.2
-
-theorem Link.nextUse_eq (k : Link P) : nextUse P k.val.1 k.val.2 = some k.cons :=
-  (Option.some_get _).symm
-
-/-- **The wiring of a circuit** (`DagExRec.Wiring`): a link leaves the location `l` and enters
-the next use of its bit; the time step of a location is its position. -/
-def wiring (P : List (L × MInstr Q K)) (hP : (P.map Prod.fst).Nodup) :
-    DagExRec.Wiring L (Link P) where
-  prod k := k.val.1
-  cons k := k.cons
-  rk := lpos P
-  rk_lt k := lpos_lt_of_nextUse hP k.nextUse_eq
-  depth := P.length + 1
-  rk_lt_depth j := Nat.lt_succ_of_le (lpos_le_length P j)
-
-@[simp]
-theorem wiring_prod (hP : (P.map Prod.fst).Nodup) (k : Link P) : (wiring P hP).prod k = k.val.1 :=
+theorem hasSupp_supp (ins : MInstr Q K) : BitTower.HasSupp.supp ins = ins.supp :=
   rfl
 
-@[simp]
-theorem wiring_cons (hP : (P.map Prod.fst).Nodup) (k : Link P) : (wiring P hP).cons k = k.cons :=
-  rfl
-
-/-- **A location has at most one incoming link per bit**: two links on the same bit entering the
-same location are equal. -/
-theorem link_eq_of_cons_eq (hP : (P.map Prod.fst).Nodup) {k k' : Link P}
-    (hq : k.val.2 = k'.val.2) (hc : k.cons = k'.cons) : k = k' := by
-  obtain ⟨⟨l, q⟩, hk⟩ := k
-  obtain ⟨⟨l', q'⟩, hk'⟩ := k'
-  simp only at hq
-  subst hq
-  set j := Link.cons ⟨(l', q), hk'⟩
-  have h1 : nextUse P l q = some j := hc ▸ Link.nextUse_eq (P := P) ⟨(l, q), hk⟩
-  have h2 : nextUse P l' q = some j := Link.nextUse_eq (P := P) ⟨(l', q), hk'⟩
-  have ho : q ∈ outs P l := hk.1
-  have ho' : q ∈ outs P l' := hk'.1
-  have hll' : l = l' := by
-    rcases lt_trichotomy (lpos P l) (lpos P l') with hlt | heq | hlt
-    · have h3 : lpos P j ≤ lpos P l' := lpos_nextUse_le hP h1 ho' hlt
-      have h4 : lpos P l' < lpos P j := lpos_lt_of_nextUse hP h2
-      omega
-    · exact lpos_injOn (mem_of_mem_outs ho) (mem_of_mem_outs ho') heq
-    · have h3 : lpos P j ≤ lpos P l := lpos_nextUse_le hP h2 ho hlt
-      have h4 : lpos P l < lpos P j := lpos_lt_of_nextUse hP h1
-      omega
-  subst hll'
-  rfl
-
-variable [Fintype Q] [Fintype L]
+theorem length_outs_le (P : List (L × MInstr Q K)) (l : L) : (outs P l).length ≤ 3 :=
+  length_outs_le_of MInstr.length_supp_le P l
 
 /-- **Every location has at most six links**: at most three incoming (one per bit) and three
 outgoing. -/
-theorem deg_wiring_le (hP : (P.map Prod.fst).Nodup) (j : L) : (wiring P hP).deg j ≤ 6 := by
-  classical
-  unfold DagExRec.Wiring.deg
-  rw [filter_or]
-  refine (card_union_le _ _).trans ?_
-  have hc : (univ.filter fun k : Link P => (wiring P hP).cons k = j).card ≤ 3 := by
-    refine (card_le_card_of_injOn (fun k : Link P => k.val.2) (t := (outs P j).toFinset)
-      (fun k hk => ?_) (fun k hk k' hk' h => ?_)).trans
-        ((List.toFinset_card_le _).trans (length_outs_le P j))
-    · have hk := (mem_filter.mp hk).2
-      rw [wiring_cons] at hk
-      rw [List.coe_toFinset]
-      exact mem_outs_of_nextUse hP (hk ▸ k.nextUse_eq)
-    · have hk := (mem_filter.mp hk).2
-      have hk' := (mem_filter.mp hk').2
-      rw [wiring_cons] at hk hk'
-      exact link_eq_of_cons_eq hP h (hk.trans hk'.symm)
-  have hp : (univ.filter fun k : Link P => (wiring P hP).prod k = j).card ≤ 3 := by
-    refine (card_le_card_of_injOn (fun k : Link P => k.val.2) (t := (outs P j).toFinset)
-      (fun k hk => ?_) (fun k hk k' hk' h => ?_)).trans
-        ((List.toFinset_card_le _).trans (length_outs_le P j))
-    · have hk := (mem_filter.mp hk).2
-      rw [wiring_prod] at hk
-      rw [List.coe_toFinset]
-      exact hk ▸ k.property.1
-    · have hk := (mem_filter.mp hk).2
-      have hk' := (mem_filter.mp hk').2
-      rw [wiring_prod] at hk hk'
-      exact Subtype.ext (Prod.ext (hk.trans hk'.symm) h)
-  omega
+theorem deg_wiring_le [DecidableEq Q] [Fintype Q] [Fintype L] {P : List (L × MInstr Q K)}
+    (hP : (P.map Prod.fst).Nodup) (j : L) : (wiring P hP).deg j ≤ 6 :=
+  deg_wiring_le_of MInstr.length_supp_le hP j
 
 end Wiring
 
@@ -911,7 +598,7 @@ theorem card_L (C : MCircuit Out) : Fintype.card C.L = C.prog.length := by
 
 /-- The wiring of a circuit. -/
 abbrev wiring (C : MCircuit Out) : DagExRec.Wiring C.L (Link C.prog) :=
-  MFTower.wiring C.prog C.nodup
+  BitTower.wiring C.prog C.nodup
 
 /-- The final state of a run with the faults `F`, from all bits `0`. -/
 def final (C : MCircuit Out) (F : C.L → Option MFault) : St C.Q C.K :=
@@ -1068,22 +755,10 @@ theorem ecList_fst (k : Link P) :
   rfl
 
 omit [DecidableEq K] in
-theorem nodup_ecList (k : Link P) : ((ecList P k).map Prod.fst).Nodup := by
-  rw [ecList_fst]
-  exact ecl_nodup.map fun a a' h => (DagExRec.Site.ec_injective2 h).2
-
-omit [DecidableEq K] in
-theorem mem_ecList {k : Link P} {s : Site P} (h : s ∈ (ecList P k).map Prod.fst) :
-    ∃ a, s = DagExRec.Site.ec k a := by
-  rw [ecList_fst] at h
-  obtain ⟨a, -, rfl⟩ := List.mem_map.mp h
-  exact ⟨a, rfl⟩
-
-omit [DecidableEq K] in
-theorem ec_mem_ecList (k : Link P) (a : ECLoc) :
-    (DagExRec.Site.ec k a : Site P) ∈ (ecList P k).map Prod.fst := by
-  rw [ecList_fst]
-  exact List.mem_map.mpr ⟨a, mem_ecl a, rfl⟩
+theorem gadList_fst (l : L) (ins : MInstr Q K) : (gadList P l ins).map Prod.fst =
+    (List.finRange 3).map fun i => (DagExRec.Site.gad l i : Site P) := by
+  rw [gadList, List.map_map]
+  rfl
 
 omit [DecidableEq K] in
 theorem ecsOf_cons (l : L) (q₀ : Q) (qs : List Q) :
@@ -1092,111 +767,17 @@ theorem ecsOf_cons (l : L) (q₀ : Q) (qs : List Q) :
   rfl
 
 omit [DecidableEq K] in
-theorem mem_ecsOf {l : L} {qs : List Q} {s : Site P}
-    (h : s ∈ (ecsOf P l qs).map Prod.fst) :
-    ∃ (k : Link P) (a : ECLoc), k.val.1 = l ∧ k.val.2 ∈ qs ∧ s = DagExRec.Site.ec k a := by
-  obtain ⟨y, hy, rfl⟩ := List.mem_map.mp h
-  obtain ⟨q, hq, hy⟩ := List.mem_flatMap.mp hy
-  by_cases hl : IsLink P (l, q)
-  · rw [dite_eq_left hl] at hy
-    obtain ⟨a, ha⟩ := mem_ecList (List.mem_map.mpr ⟨y, hy, rfl⟩)
-    exact ⟨⟨(l, q), hl⟩, a, rfl, hq, ha⟩
-  · rw [dite_eq_right hl] at hy
-    simp at hy
-
-omit [DecidableEq K] in
-theorem mem_dite_ecList {l : L} {q : Q} {s : Site P}
-    (h : s ∈ (if h : IsLink P (l, q) then ecList P ⟨(l, q), h⟩ else []).map Prod.fst) :
-    ∃ (k : Link P) (a : ECLoc), k.val = (l, q) ∧ s = DagExRec.Site.ec k a := by
-  by_cases hl : IsLink P (l, q)
-  · rw [dite_eq_left hl] at h
-    obtain ⟨a, ha⟩ := mem_ecList h
-    exact ⟨_, a, rfl, ha⟩
-  · rw [dite_eq_right hl] at h
-    simp at h
-
-omit [DecidableEq K] in
-theorem nodup_ecsOf (l : L) {qs : List Q} (hqs : qs.Nodup) :
-    ((ecsOf P l qs).map Prod.fst).Nodup := by
-  rw [ecsOf, List.map_flatMap, List.nodup_flatMap]
-  refine ⟨fun q _ => ?_, (List.Nodup.pairwise_of_forall_ne hqs fun q _ q' _ hne => ?_)⟩
-  · by_cases hl : IsLink P (l, q)
-    · rw [dite_eq_left hl]
-      exact nodup_ecList _
-    · rw [dite_eq_right hl]
-      simp
-  · intro s hs hs'
-    obtain ⟨k, c, hk, rfl⟩ := mem_dite_ecList hs
-    obtain ⟨k', c', hk', he⟩ := mem_dite_ecList hs'
-    have := (DagExRec.Site.ec_injective2 he).1
-    subst this
-    exact hne ((congrArg Prod.snd hk).symm.trans (congrArg Prod.snd hk'))
-
-omit [DecidableEq K] in
-theorem nodup_block (x : L × MInstr Q K) :
-    ((gadList P x.1 x.2 ++ ecsOf P x.1 x.2.supp).map Prod.fst).Nodup := by
-  rw [List.map_append, List.nodup_append]
-  refine ⟨?_, nodup_ecsOf x.1 x.2.supp_nodup, fun a ha b hb => ?_⟩
-  · rw [gadList, List.map_map]
-    exact (List.nodup_finRange _).map fun i i' h => DagExRec.Site.gad_injective x.1 h
-  · obtain ⟨k, c, -, -, rfl⟩ := mem_ecsOf hb
-    simp only [gadList, List.map_map, List.mem_map, List.mem_finRange, true_and,
-      Function.comp_apply] at ha
-    obtain ⟨i, rfl⟩ := ha
-    exact (DagExRec.Site.ec_ne_gad (Lg := fun _ : L => Fin 3) k c x.1 i).symm
-
-variable (P) in
-/-- The location of `C` whose part of `FT(C)` a site belongs to. -/
-def owner : Site P → L
-  | Sum.inl (k, _) => k.val.1
-  | Sum.inr ⟨j, _⟩ => j
-
-omit [DecidableEq K] in
-theorem owner_of_mem_block {x : L × MInstr Q K} {s : Site P}
-    (h : s ∈ (gadList P x.1 x.2 ++ ecsOf P x.1 x.2.supp).map Prod.fst) :
-    owner P s = x.1 := by
-  rw [List.map_append, List.mem_append] at h
-  rcases h with h | h
-  · simp only [gadList, List.map_map, List.mem_map, List.mem_finRange, true_and,
-      Function.comp_apply] at h
-    obtain ⟨i, rfl⟩ := h
-    rfl
-  · obtain ⟨k, a, hk, -, rfl⟩ := mem_ecsOf h
-    exact hk
-
-omit [DecidableEq K] in
 /-- **The locations of `FT(C)` are pairwise distinct.** -/
-theorem nodup_ftProg (hP : (P.map Prod.fst).Nodup) : ((ftProg P).map Prod.fst).Nodup := by
-  rw [ftProg, List.map_flatMap, List.nodup_flatMap]
-  refine ⟨fun x _ => nodup_block x, ?_⟩
-  have hpw : P.Pairwise fun x y => x.1 ≠ y.1 := List.pairwise_map.mp hP
-  refine hpw.imp fun {x y} hne s hs hs' => hne ?_
-  rw [← owner_of_mem_block hs, ← owner_of_mem_block hs']
+theorem nodup_ftProg (hP : (P.map Prod.fst).Nodup) : ((ftProg P).map Prod.fst).Nodup :=
+  DagExRec.nodup_compiled ecList_fst (fun x => gadList_fst x.1 x.2) ecl_nodup
+    (fun _ => List.nodup_finRange 3) MInstr.supp_nodup hP
 
 omit [DecidableEq K] in
 /-- **Every site is a location of `FT(C)`.** -/
 theorem mem_ftProg (hc : ∀ l : L, l ∈ P.map Prod.fst) (s : Site P) :
-    s ∈ (ftProg P).map Prod.fst := by
-  rw [ftProg, List.map_flatMap, List.mem_flatMap]
-  rcases s with ⟨k, a⟩ | ⟨j, i⟩
-  · obtain ⟨ins, hmem, hq⟩ := exists_of_mem_outs k.property.1
-    refine ⟨(k.val.1, ins), hmem, ?_⟩
-    rw [List.map_append, List.mem_append]
-    refine Or.inr ?_
-    have hk : IsLink P (k.val.1, k.val.2) := k.property
-    obtain ⟨y, hy, hy'⟩ := List.mem_map.mp (ec_mem_ecList k a)
-    refine List.mem_map.mpr ⟨y, List.mem_flatMap.mpr ⟨k.val.2, hq, ?_⟩, hy'⟩
-    rw [dite_eq_left hk]
-    exact hy
-  · obtain ⟨⟨j', ins⟩, hmem, hj⟩ := List.mem_map.mp (hc j)
-    simp only at hj
-    subst hj
-    refine ⟨(j', ins), hmem, ?_⟩
-    rw [List.map_append, List.mem_append]
-    refine Or.inl ?_
-    simp only [gadList, List.map_map, List.mem_map, List.mem_finRange, true_and,
-      Function.comp_apply]
-    exact ⟨i, rfl⟩
+    s ∈ (ftProg P).map Prod.fst :=
+  DagExRec.mem_compiled ecList_fst (fun x => gadList_fst x.1 x.2) mem_ecl
+    (fun _ => List.mem_finRange) (fun _ => BitTower.IsLink.exists_mem) hc s
 
 end FT
 
@@ -1562,7 +1143,8 @@ theorem inv_step (hP : (P.map Prod.fst).Nodup) {Φ : Finset (Site P)}
     fun c i => congrArg (fun s => s.r c) (hgs i)
   obtain ⟨he1, he2, he3⟩ := run_ecsOf l F' ins.supp ins.supp_nodup sg
   rw [← hsf₁'] at he1 he2 he3
-  have hin : ∀ q ∈ ins.supp, firstUse ((l, ins) :: rest) q = some l := fun q hq => by simp [hq]
+  have hin : ∀ q ∈ ins.supp, firstUse ((l, ins) :: rest) q = some l := fun q hq => by
+    simp [hasSupp_supp, hq]
   -- the slices of a good gadget with a fault or a wrong input
   set Bs : Finset (Fin 3) := univ.filter fun i =>
     F' (DagExRec.Site.gad l i) ≠ none ∨ ∃ q ∈ ins.supp, sf.x (.inl (q, i)) ≠ sk.x q with hBs_def
@@ -1678,7 +1260,7 @@ theorem inv_step (hP : (P.map Prod.fst).Nodup) {Φ : Finset (Site P)}
         have hw := hgood hl q hq
         refine (wrongs_ecOut_le ?_ a).trans hnf
         omega
-    · have hfu : firstUse ((l, ins) :: rest) q = some j := by simp [hq, hj]
+    · have hfu : firstUse ((l, ins) :: rest) q = some j := by simp [hasSupp_supp, hq, hj]
       have h1 : blk sf₁ q = blk sf q := by
         rw [he2 q (Or.inl hq)]
         funext i

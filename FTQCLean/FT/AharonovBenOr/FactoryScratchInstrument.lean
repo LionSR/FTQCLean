@@ -251,6 +251,41 @@ theorem fourierWithReference_column (α : W) (ha : Function.Injective α)
     Matrix.kronecker_apply, Matrix.one_apply, mul_ite, mul_one, mul_zero, ite_mul,
     zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true, Matrix.mulVec, dotProduct]
 
+/-- An isometric rotation after the recorded terminal keeps the instrument trace preserving. -/
+theorem rotated_isTP (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    {P : KrausFamily R Work} (hP : P.IsTP) :
+    (followMatrix (terminal p P) (fourierWithReference p α ha h₀)).IsTP := by
+  rw [KrausFamily.isTP_iff_effect_eq_one,
+    followMatrix_effect _ (fourierWithReference_isometry p α ha h₀), terminal_effect]
+  exact KrausFamily.isTP_iff_effect_eq_one.mp hP
+
+/-- No new fault is assigned to the final rotation. The original
+reported word retains its exact effect on the live input. -/
+theorem rotated_reportEffect (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    (P : KrausFamily R Work) (f : W) :
+    reportEffect (followMatrix (terminal p P) (fourierWithReference p α ha h₀)) (report p P) f =
+      reportEffect (terminal p P) (report p P) f := by
+  apply reportEffect_of_gram (terminal p P) (fun j => fourierWithReference p α ha h₀ *
+    (terminal p P).op j)
+  intro j _
+  rw [gram_mul, fourierWithReference_isometry, Matrix.mul_one]
+
+/-- Each quantum column of the complementary output lies in the
+advertised dit target error space. This is a support statement, not a
+claim that its word is decoded by the earlier polynomial label map. -/
+theorem rotated_slice_support (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (P : KrausFamily R Work)
+    (hP : ∀ j a r, SelectedSupport p (syndromeTarget (zeroLabelCode α h₀ (2 * d)).toAddSubgroup)
+      (fun x => (terminal p P).op j (x, r) a)) :
+    ∀ j a r, SelectedSupport p (syndromeTarget (reedSolomon α (d + 1)).toAddSubgroup)
+      (fun x => (followMatrix (terminal p P) (fourierWithReference p α ha h₀)).op j (x, r) a) := by
+  intro j a r
+  change SelectedSupport p _ (fun x =>
+    (fourierWithReference (R := R) p α ha h₀ * (terminal p P).op j : Matrix (W × R) R ℂ) (x, r) a)
+  rw [fourierWithReference_column]
+  apply RecoveryComplementaryFactory.dit_rotate_support p hm α ha h₀
+  exact hP j a r
+
 /-- The complementary factory prepares the source of degree twice the
 code degree, then applies the actual ideal Fourier rotation. -/
 noncomputable abbrev ditInstrument (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
@@ -260,10 +295,8 @@ noncomputable abbrev ditInstrument (α : W) (ha : Function.Injective α) (h₀ :
 
 theorem ditInstrument_isTP (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin (2 * d) ↪ I) (i : I) {K : KrausFamily PUnit D} (hK : K.IsTP) :
-    (ditInstrument (R := R) p α ha h₀ e i K).IsTP := by
-  rw [KrausFamily.isTP_iff_effect_eq_one, ditInstrument,
-    followMatrix_effect _ (fourierWithReference_isometry p α ha h₀), terminal_effect]
-  exact KrausFamily.isTP_iff_effect_eq_one.mp (scratchPrefix_isTP p α ha h₀ e i hK)
+    (ditInstrument (R := R) p α ha h₀ e i K).IsTP :=
+  rotated_isTP p α ha h₀ (scratchPrefix_isTP p α ha h₀ e i hK)
 
 /-- No new fault is assigned to the final rotation. The original
 reported word retains its exact effect on the live input. -/
@@ -271,15 +304,8 @@ theorem ditInstrument_reportEffect (α : W) (ha : Function.Injective α) (h₀ :
     {d : ℕ} (e : Fin (2 * d) ↪ I) (i : I) (K : KrausFamily PUnit D) (f : W) :
     let P := scratchPrefix (R := R) p α ha h₀ e i K
     reportEffect (ditInstrument p α ha h₀ e i K) (report p P) f =
-      reportEffect (terminal p P) (report p P) f := by
-  dsimp only
-  let P := scratchPrefix (R := R) p α ha h₀ e i K
-  let T := terminal p P
-  let U := fourierWithReference (R := R) p α ha h₀
-  apply reportEffect_of_gram T (fun j => U * T.op j)
-  intro j _
-  have hU : Uᴴ * U = 1 := fourierWithReference_isometry p α ha h₀
-  rw [gram_mul, hU, Matrix.mul_one]
+      reportEffect (terminal p P) (report p P) f :=
+  rotated_reportEffect p α ha h₀ _ f
 
 /-- Each quantum column of the complementary output lies in the
 advertised dit target error space. This is a support statement, not a
@@ -289,15 +315,8 @@ theorem ditInstrument_slice_support (α : W) (ha : Function.Injective α)
     (e : Fin (2 * d) ↪ I) (i : I) (K : KrausFamily PUnit D) :
     let T := ditInstrument (R := R) p α ha h₀ e i K
     ∀ j a r, SelectedSupport p (syndromeTarget (reedSolomon α (d + 1)).toAddSubgroup)
-      (fun x => T.op j (x, r) a) := by
-  dsimp only
-  intro j a r
-  let P := scratchPrefix (R := R) p α ha h₀ e i K
-  change SelectedSupport p _ (fun x =>
-    (fourierWithReference (R := R) p α ha h₀ * (terminal p P).op j : Matrix (W × R) R ℂ) (x, r) a)
-  rw [fourierWithReference_column]
-  apply RecoveryComplementaryFactory.dit_rotate_support p hm α ha h₀
-  exact scratch_slice_support p α ha h₀ e (by omega) i K j a r
+      (fun x => T.op j (x, r) a) :=
+  rotated_slice_support p α ha h₀ hm _ (scratch_slice_support p α ha h₀ e (by omega) i K)
 
 end DitTarget
 

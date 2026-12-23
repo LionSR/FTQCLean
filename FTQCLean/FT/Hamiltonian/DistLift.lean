@@ -551,7 +551,7 @@ register qubits. Then for any two fault paths of the next level whose bad sets l
 is a path of the slice `κ'` of the next level avoiding both, from the frame `X^{u.1} Z^{u.2}` of
 the register placed on the input qubits of the encoders, whose record flip the decoder of `FT`
 turns into the record flip of the given path. -/
-theorem spath_next {lv : JLevel A R} (hg : JGood A lv) (σ : Matrix (R → F2) (R → F2) ℂ)
+theorem spath_next {lv : JLevel A R} (hg : LateMagic.JGood A lv) (σ : Matrix (R → F2) (R → F2) ℂ)
     (κ' : A.C.L → Bool) {Ψ : Finset lv.B.L} {u : Fr R} {W : Fr lv.B.Q} {Fl : lv.B.L → Bool}
     (hpath : SPath ((lv.toI σ).slice κ').basis ((lv.toI σ).slice κ').had
       ((lv.toI σ).slice κ').ph Ψ lv.B.prog (ext lv.ι u.1, ext lv.ι u.2) W Fl)
@@ -669,24 +669,26 @@ theorem spath_fillW (lv : JLevel A R) {τ : lv.B.L → ℕ} (hτ : IsSched lv.B.
 
 /-- **The lift of a path to the next level with its waits**: a path of the slice `κ'` of a good
 level avoiding `Ψ`, from the placed register frame `X^{u.1} Z^{u.2}`, lifts, for any two fault
-paths of the next level with its waits whose bad sets lie in `Ψ`, to a path of the slice `κ'` of
-that level avoiding both, from the placed register frame `X^{u.1} Z^{u.2}`, whose record flip
-the decoder turns into the record flip of the given path. -/
-theorem spath_nextW {lv : JLevel A R} (hg : JGood A lv) {τ : lv.B.L → ℕ}
-    (hτ : IsSched lv.next.B.prog (lv.injTime τ)) (σ : Matrix (R → F2) (R → F2) ℂ)
+paths of the next level filled with waits along any schedule `τ` whose bad sets lie in `Ψ`, to a
+path of the slice `κ'` of that level avoiding both, from the placed register frame
+`X^{u.1} Z^{u.2}`, whose record flip the decoder turns into the record flip of the given path. -/
+theorem spath_nextW {lv : JLevel A R} (hg : LateMagic.JGood A lv)
+    {τ : lv.next.B.L → ℕ} (hτ : IsSched lv.next.B.prog τ) (σ : Matrix (R → F2) (R → F2) ℂ)
     (κ' : A.C.L → Bool) {Ψ : Finset lv.B.L} {u : Fr R} {W : Fr lv.B.Q} {Fl : lv.B.L → Bool}
     (hpath : SPath ((lv.toI σ).slice κ').basis ((lv.toI σ).slice κ').had
       ((lv.toI σ).slice κ').ph Ψ lv.B.prog (ext lv.ι u.1, ext lv.ι u.2) W Fl)
-    {Φ Φ' : Finset (lv.nextW τ).B.L} (hΦ : jbadW lv τ Φ ∪ jbadW lv τ Φ' ⊆ Ψ) :
-    ∃ (W' : Fr (lv.nextW τ).B.Q) (F' : (lv.nextW τ).B.L → Bool),
-      SPath (((lv.nextW τ).toI σ).slice κ').basis (((lv.nextW τ).toI σ).slice κ').had
-        (((lv.nextW τ).toI σ).slice κ').ph (Φ ∪ Φ') (lv.nextW τ).B.prog
-        (ext (lv.nextW τ).ι u.1, ext (lv.nextW τ).ι u.2) W' F' ∧
-      ∀ ρ, ∃ ρ', (lv.nextW τ).roK κ' (ρ + regRec (lv.nextW τ).B.prog F') =
-          lv.roK κ' (ρ' + regRec lv.B.prog Fl) ∧ (lv.nextW τ).roK κ' ρ = lv.roK κ' ρ' := by
+    {Φ Φ' : Finset (lv.next.fillW τ).B.L}
+    (hΦ : jbad lv (Φ.image (wattr lv.next.B.prog τ)) ∪
+      jbad lv (Φ'.image (wattr lv.next.B.prog τ)) ⊆ Ψ) :
+    ∃ (W' : Fr (lv.next.fillW τ).B.Q) (F' : (lv.next.fillW τ).B.L → Bool),
+      SPath (((lv.next.fillW τ).toI σ).slice κ').basis (((lv.next.fillW τ).toI σ).slice κ').had
+        (((lv.next.fillW τ).toI σ).slice κ').ph (Φ ∪ Φ') (lv.next.fillW τ).B.prog
+        (ext (lv.next.fillW τ).ι u.1, ext (lv.next.fillW τ).ι u.2) W' F' ∧
+      ∀ ρ, ∃ ρ', (lv.next.fillW τ).roK κ' (ρ + regRec (lv.next.fillW τ).B.prog F') =
+          lv.roK κ' (ρ' + regRec lv.B.prog Fl) ∧ (lv.next.fillW τ).roK κ' ρ = lv.roK κ' ρ' := by
   obtain ⟨W₂, F₂, hs, hdec⟩ := spath_next hg σ κ' hpath
-    (Φ := Φ.image (wattr lv.next.B.prog (lv.injTime τ)))
-    (Φ' := Φ'.image (wattr lv.next.B.prog (lv.injTime τ))) hΦ
+    (Φ := Φ.image (wattr lv.next.B.prog τ))
+    (Φ' := Φ'.image (wattr lv.next.B.prog τ)) hΦ
   obtain ⟨hs', hro⟩ := spath_fillW lv.next hτ σ κ' hs (Φ := Φ) (Φ' := Φ') subset_rfl
   exact ⟨W₂, Sum.elim F₂ fun _ => false, hs', fun ρ =>
     ⟨_, (hro ρ).trans (congrArg (lv.roK κ') (hdec _)), rfl⟩⟩
@@ -717,16 +719,13 @@ theorem spath_jlevelW (M : MagicIn A R) (σ : Matrix (R → F2) (R → F2) ℂ) 
   | n + 1, Φ, Φ', hΦ => by
     obtain ⟨W, F₁, hs, hro⟩ := spath_jlevelW M σ κ' hpath n
       (jbadW (jlevelW M n) (jtimeW M n) Φ) (jbadW (jlevelW M n) (jtimeW M n) Φ') hΦ
-    obtain ⟨W', F', hs', hro'⟩ := spath_nextW (jgood_levelW M n) (isSched_injTime M n) σ κ' hs
-      (Φ := Φ) (Φ' := Φ') subset_rfl
+    obtain ⟨W', F', hs', hro'⟩ := spath_nextW (jgood_levelW M n).toLate (isSched_injTime M n) σ κ'
+      hs (Φ := Φ) (Φ' := Φ') subset_rfl
     refine ⟨W', F', hs', fun ρ => ?_⟩
     obtain ⟨ρ', h1, h2⟩ := hro' ρ
     exact h1.trans ((hro ρ').trans (congrArg (· + _) h2.symm))
 
 end Step
-
-
-
 
 variable {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCircuit Out) (M : MagicIn A Rm)
   (F : Fac)

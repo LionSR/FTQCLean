@@ -482,55 +482,42 @@ theorem ecs_joint (β : L → Bool) (F : Site P → Fault) (l : L) : ∀ (qs : L
       JN (bw (run (ftBasis P β false) (ecsOf P l qs) (fun s => (F s).1) 0 sX) q +
           (trEcs P false l rX trx qs).est q)
         (bw (run (ftBasis P (fun l => !β l) true) (ecsOf P l qs) (fun s => (F s).2) 0 sZ) q +
-          (trEcs P true l rZ trz qs).est q)
-  | [], _, _, _, _, _, _, _, _, _, q, hq, _, _ => absurd hq List.not_mem_nil
-  | q₀ :: qs, hnd, sX, sZ, trx, trz, rX, rZ, hrx, hrz, q, hq, hk, hs => by
-    rw [List.nodup_cons] at hnd
-    have hrunX : run (ftBasis P β false) (ecsOf P l (q₀ :: qs)) (fun s => (F s).1) 0 sX =
-        run (ftBasis P β false) (ecsOf P l qs) (fun s => (F s).1) 0
-          (run (ftBasis P β false) (if h : BitTower.IsLink (skel P) (l, q₀) then
-            ecProg P ⟨(l, q₀), h⟩ else []) (fun s => (F s).1) 0 sX) := by
-      rw [← run_append]
-      rfl
-    have hrunZ : run (ftBasis P (fun l => !β l) true) (ecsOf P l (q₀ :: qs)) (fun s => (F s).2) 0
-        sZ = run (ftBasis P (fun l => !β l) true) (ecsOf P l qs) (fun s => (F s).2) 0
-          (run (ftBasis P (fun l => !β l) true) (if h : BitTower.IsLink (skel P) (l, q₀) then
-            ecProg P ⟨(l, q₀), h⟩ else []) (fun s => (F s).2) 0 sZ) := by
-      rw [← run_append]
-      rfl
-    have htrX : trEcs P false l rX trx (q₀ :: qs) = trEcs P false l rX
-        (if h : BitTower.IsLink (skel P) (l, q₀) then trEC P false ⟨(l, q₀), h⟩ rX trx else trx)
-          qs := rfl
-    have htrZ : trEcs P true l rZ trz (q₀ :: qs) = trEcs P true l rZ
-        (if h : BitTower.IsLink (skel P) (l, q₀) then trEC P true ⟨(l, q₀), h⟩ rZ trz else trz)
-          qs := rfl
-    rw [hrunX, hrunZ, htrX, htrZ]
-    rw [hrunX] at hrx
-    rw [hrunZ] at hrz
-    obtain ⟨i1X, -, i3X, -⟩ := ecs_x (β := β) (o := false) (F := fun s => (F s).1) (ω := 0) l qs
-      hnd.2 _ (if h : BitTower.IsLink (skel P) (l, q₀) then trEC P false ⟨(l, q₀), h⟩ rX trx
-        else trx) rX fun k a hk hq => hrx k a hk (List.mem_cons_of_mem _ hq)
-    obtain ⟨i1Z, -, i3Z, -⟩ := ecs_x (β := fun l => !β l) (o := true) (F := fun s => (F s).2)
-      (ω := 0) l qs hnd.2 _ (if h : BitTower.IsLink (skel P) (l, q₀) then
-        trEC P true ⟨(l, q₀), h⟩ rZ trz else trz) rZ
-      fun k a hk hq => hrz k a hk (List.mem_cons_of_mem _ hq)
-    rcases List.mem_cons.mp hq with rfl | hq'
-    · obtain ⟨j1, j2⟩ := i1X q (Or.inl hnd.1)
-      obtain ⟨k1, k2⟩ := i1Z q (Or.inl hnd.1)
-      rw [j1, j2, k1, k2]
-      simp only [dite_eq_left hk]
-      have hne : ∀ (k' : Lnk P) (a a' : Bool × HLoc), k'.val.1 = l → k'.val.2 ∈ qs →
-          (DagExRec.Site.ec (⟨(l, q), hk⟩ : Lnk P) a : Site P) ≠ DagExRec.Site.ec k' a' :=
-        fun k' a a' _ hq'' => ec_ne_of_snd_ne (k := ⟨(l, q), hk⟩) (k' := k')
-          (fun he => hnd.1 (by rw [show q = k'.val.2 from he]; exact hq'')) a a'
-      refine ec_joint β F ⟨(l, q), hk⟩ sX sZ trx trz rX rZ (fun a => ?_) (fun a => ?_) hs
-      · rw [hrx _ a rfl List.mem_cons_self, i3X _ fun k' a' hk' hq'' => hne k' a a' hk' hq'',
-          dite_eq_left hk]
-      · rw [hrz _ a rfl List.mem_cons_self, i3Z _ fun k' a' hk' hq'' => hne k' a a' hk' hq'',
-          dite_eq_left hk]
-    · exact ecs_joint β F l qs hnd.2 _ _ _ _ rX rZ
-        (fun k a hk hq => hrx k a hk (List.mem_cons_of_mem _ hq))
-        (fun k a hk hq => hrz k a hk (List.mem_cons_of_mem _ hq)) q hq' hk hs
+          (trEcs P true l rZ trz qs).est q) := by
+  intro qs hnd sX sZ trx trz rX rZ hrx hrz q hq hk hs
+  have lX := fun (k : Lnk P) s tr => ec_x (β := β) (o := false) (F := fun s => (F s).1) (ω := 0)
+    k s tr _ fun _ => rfl
+  have lZ := fun (k : Lnk P) s tr => ec_x (β := fun l => !β l) (o := true)
+    (F := fun s => (F s).2) (ω := 0) k s tr _ fun _ => rfl
+  have est : ∀ (o : Bool) (k : Lnk P) (r : Site P → Bool) (tr : TrSt Q L) (q : Q), q ≠ k.val.2 →
+      (trEC P o k r tr).est q = tr.est q := fun o k r tr q hq => by
+    unfold trEC trHalf
+    split_ifs <;> simp [hq]
+  obtain ⟨y, a, -, c, d⟩ := (BitTower.fold_links
+    (act := fun (k : Lnk P) (x : (PSt _ _ × TrSt Q L) × PSt _ _ × TrSt Q L) =>
+      ((run (ftBasis P β false) (ecProg P k) (fun s => (F s).1) 0 x.1.1, trEC P false k rX x.1.2),
+        run (ftBasis P (fun l => !β l) true) (ecProg P k) (fun s => (F s).2) 0 x.2.1,
+          trEC P true k rZ x.2.2))
+    (lab := DagExRec.Site.ec) (rcd := fun x l => (x.1.1.r l, x.2.1.r l)) (inv := fun _ => ())
+    (dat := fun x q => ((bw x.1.1 q, x.1.2.est q), bw x.2.1 q, x.2.2.est q))
+    (Fd := fun qs x =>
+      ((run (ftBasis P β false) (ecsOf P l qs) (fun s => (F s).1) 0 x.1.1,
+        trEcs P false l rX x.1.2 qs),
+        run (ftBasis P (fun l => !β l) true) (ecsOf P l qs) (fun s => (F s).2) 0 x.2.1,
+          trEcs P true l rZ x.2.2 qs))
+    l (fun _ => rfl) (fun q qs x => by
+      have e : ecsOf P l (q :: qs) = (if h : BitTower.IsLink (skel P) (l, q) then
+        ecProg P ⟨(l, q), h⟩ else []) ++ ecsOf P l qs := rfl
+      by_cases hk : BitTower.IsLink (skel P) (l, q) <;> simp [e, run_append, trEcs, hk])
+    (fun _ _ _ _ he => (DagExRec.Site.ec_injective2 he).1)
+    (fun k x q hq => by simp only [(lX k _ x.1.2).1 q hq, (lZ k _ x.2.2).1 q hq, est _ k _ _ q hq])
+    (fun k x l' hl => by simp only [(lX k _ x.1.2).2.2.2.1 l' hl, (lZ k _ x.2.2).2.2.2.1 l' hl])
+    (fun _ _ => rfl) qs hnd ((sX, trx), sZ, trz)).2.2.2 q hq hk
+  have h := ec_joint β F ⟨(l, q), hk⟩ y.1.1 y.2.1 y.1.2 y.2.2 rX rZ
+    (fun a => (hrx _ a rfl hq).trans (congrArg Prod.fst (d a)))
+    (fun a => (hrz _ a rfl hq).trans (congrArg Prod.snd (d a))) hs
+  simp only [Prod.ext_iff] at c
+  rw [c.1.1, c.1.2, c.2.1, c.2.2]
+  exact h
 
 end ECJoint
 

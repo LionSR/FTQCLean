@@ -16,11 +16,9 @@ occupies the first `18` steps of the window of the first location on that qubit 
 Section 13.2, Section 14.3, Definition 15.2 and Theorem 15.5, p. 309).
 
 The levels are those of the library, `MInj.JLevel` with `MInj.JLevel.next` and
-`MInj.JLevel.fillW`; only the schedule and the invariants are new.
+`MInj.JLevel.fillW`, with the invariants `LateMagic.JGood`; only the schedule is new.
 
 * `LateMagic.MagicIn`: the magic register, without rank condition, of a scheduled circuit.
-* `LateMagic.JPre`, `LateMagic.JGood`: the invariants of a level without and with the order of
-  its program; the unfilled next level satisfies the first, a filled level the second.
 * `MInj.JLevel.linjTime`, `MInj.JLevel.lnextW`: the schedule with windows of `468` steps.
 * `LateMagic.jlevelW`, `LateMagic.jtimeW`, `LateMagic.jbadToW`, `LateMagic.jpushW`.
 * `LateMagic.jlevelW_invariants`, `LateMagic.card_jlevelW_le`: the level `n` is good,
@@ -73,32 +71,6 @@ structure MagicIn where
   wlinj : Function.Injective wl
   sched : IsSched A.C.prog A.rk
 
-variable (A) in
-/-- **The invariants of a level that do not depend on the order of its program**: causal flags
-and decoder, distinct register qubits, every Hadamard and phase gate on a register qubit or a
-prepared one, the first location on every register qubit a plain wait, on no two the same. -/
-structure JPre (lv : JLevel A R) : Prop where
-  flags : ∀ κ κ' s, (∀ i, A.rk i < A.rk (lv.own s) → κ i = κ' i) →
-    lv.hadK κ s = lv.hadK κ' s ∧ lv.phK κ s = lv.phK κ' s
-  ro : ∀ κ κ' ρ ρ' i, (∀ j, A.rk j < A.rk i → κ j = κ' j) →
-    (∀ t, A.rk (lv.own t) ≤ A.rk i → ρ t = ρ' t) → lv.roK κ ρ i = lv.roK κ' ρ' i
-  inj : Function.Injective lv.ι
-  pf : ∀ κ, PrepFirstH (fun l => lv.hadK κ l || lv.phK κ l) (Set.range lv.ι) lv.B.prog
-  first : ∀ r, FirstOn (lv.ι r) (lv.wl r) lv.B.prog
-  wlf : ∀ κ r, lv.hadK κ (lv.wl r) = false ∧ lv.phK κ (lv.wl r) = false
-  wlinj : Function.Injective lv.wl
-
-variable (A) in
-/-- **The invariants of a level**: those of `LateMagic.JPre`, and the program is sorted by the
-ranks of the owners. (`MInj.JGood` without the minimal rank of the first locations.) -/
-structure JGood (lv : JLevel A R) : Prop extends JPre A lv where
-  sorted : lv.B.prog.Pairwise fun x y => A.rk (lv.own x.1) ≤ A.rk (lv.own y.1)
-
-/-- The invariants of `MTower.IGood` hold on every register. -/
-theorem JGood.igood {lv : JLevel A R} (hg : JGood A lv) {σ : Matrix (R → F2) (R → F2) ℂ}
-    (hσ : IsDensity σ) : IGood A (lv.toI σ) :=
-  ⟨hg.flags, hg.sorted, hg.ro, isDensity_embed hg.inj hσ⟩
-
 /-- The level `0`: the circuit; its logical record is its record. -/
 def jlevel0 (M : MagicIn A R) : JLevel A R where
   B := reflag A.C A.C.had A.C.ph id
@@ -123,95 +95,6 @@ theorem jgood_level0 (M : MagicIn A R) : JGood A (jlevel0 M) where
 section Next
 
 variable {lv : JLevel A R} {τ : lv.B.L → ℕ}
-
-omit [DecidableEq R] in
-/-- The program with its waits outside the register turned into preparations is sorted. -/
-theorem JGood.sorted_fP (hg : JGood A lv) :
-    lv.fP.Pairwise fun x y => A.rk (lv.own x.1) ≤ A.rk (lv.own y.1) := by
-  have h1 : (lv.B.prog.map Prod.fst).Pairwise fun a b => A.rk (lv.own a) ≤ A.rk (lv.own b) :=
-    List.pairwise_map.mpr hg.sorted
-  rw [← map_fst_fixP lv.regT] at h1
-  exact (List.pairwise_map (R := fun a b => A.rk (lv.own a) ≤ A.rk (lv.own b))
-    (f := Prod.fst)).mp h1
-
-/-- The unfilled next level keeps "prepared first". -/
-theorem JGood.pf_next (hg : JGood A lv) (κ : A.C.L → Bool) :
-    PrepFirstH (fun l => lv.next.hadK κ l || lv.next.phK κ l) (Set.range lv.next.ι)
-      lv.next.B.prog := by
-  have hS : PrepFirstS (Set.range lv.ι) lv.fP := by
-    rw [← lv.coe_regT]
-    exact prepFirstS_fixP lv.range_subset_regT (hg.pf κ).prepFirst
-  have h2 := prepFirstH_flatMap (fixT lv.B lv.regT).nodup
-    (fun l => lv.hadK κ l || lv.phK κ l) lv.fP _ hS fun _ h => h
-  refine PrepFirstH.append ?_ ?_
-  · refine prepFirstH_map Sum.inl _ (PrepFirstH.of_prepFirst ?_ fun x _ q _ hh => ?_)
-    · exact prepFirst_epre _ fun r => ⟨r, rfl⟩
-    · rcases hh with hh | hh
-  · refine prepFirstH_map Sum.inr _ ?_
-    have e : (fun s => lv.next.hadK κ (Sum.inr s) || lv.next.phK κ (Sum.inr s)) =
-        ftHad lv.fP (fun l => lv.hadK κ l || lv.phK κ l) :=
-      funext fun s => ftHad_or lv.fP (lv.hadK κ) (lv.phK κ) s
-    rw [e]
-    refine h2.mono fun y hy => ?_
-    obtain ⟨q, ⟨r, rfl⟩, hq⟩ := hy
-    obtain ⟨b, i⟩ := y
-    simp only at hq
-    subst hq
-    by_cases hi : i = 2
-    · subst hi
-      exact Or.inl ⟨r, rfl⟩
-    · exact Or.inr (prepSet_map _ (mem_prepSet_epre (fun r => dB (fixT lv.B lv.regT) (lv.ι r))
-        r i hi))
-
-/-- **The unfilled next level keeps the invariants that do not depend on the order.** -/
-theorem JGood.next_pre (hg : JGood A lv) : JPre A lv.next where
-  flags κ κ' s h := by
-    rcases s with x | s
-    · exact ⟨rfl, rfl⟩
-    · have h' := hg.flags κ κ' (owner lv.fP s) h
-      exact ⟨ftHad_congr _ _ s h'.1, ftHad_congr _ _ s h'.2⟩
-  ro κ κ' ρ ρ' i hκ hρ := by
-    refine hg.ro _ _ _ _ i hκ fun t ht => ?_
-    refine decRecS_causal (fixT lv.B lv.regT).nodup (fun l => A.rk (lv.own l)) hg.sorted_fP _ _
-      t (fun l hl => hg.flags κ κ' l fun j hj => hκ j ?_) fun s hs =>
-        hρ (Sum.inr s) (le_trans hs ht)
-    exact lt_of_lt_of_le hj (le_trans hl ht)
-  inj := injQ_injective hg.inj
-  pf := hg.pf_next
-  first r := by
-    have := ((firstOn_epre (dB_injective (C := fixT lv.B lv.regT) hg.inj) r).map
-      (Sum.inl (β := (sft (fixT lv.B lv.regT)).L))).append
-      ((sft (fixT lv.B lv.regT)).prog.map fun x => (Sum.inr x.1, x.2))
-    exact this
-  wlf _ _ := ⟨rfl, rfl⟩
-  wlinj r r' h := by
-    have := Sum.inl_injective h
-    exact congrArg Prod.fst this
-
-omit [Fintype R] [DecidableEq R] in
-/-- **A level filled with waits is good** if the level satisfies the order-free invariants,
-along a schedule whose time steps are monotone in the rank of the owners. -/
-theorem jgood_fillW (hg : JPre A lv) (hτ : IsSched lv.B.prog τ)
-    (hrk : ∀ l l', A.rk (lv.own l) < A.rk (lv.own l') → τ l < τ l') :
-    JGood A (lv.fillW τ) where
-  flags κ κ' s h := by
-    rcases s with l | c
-    · exact hg.flags κ κ' l h
-    · exact ⟨rfl, rfl⟩
-  sorted := (sorted_wprog lv.B.prog τ).imp fun {x y} h =>
-    not_lt.mp fun h' => (not_lt.mpr h) (wtime_lt_of_rk_lt hrk _ _ h')
-  ro κ κ' ρ ρ' i hκ hρ := hg.ro κ κ' _ _ i hκ fun t ht => hρ (Sum.inl t) ht
-  inj := hg.inj
-  pf κ := by
-    have e : (fun l => (lv.fillW τ).hadK κ l || (lv.fillW τ).phK κ l) =
-        Sum.elim (fun l => lv.hadK κ l || lv.phK κ l) fun _ => false := by
-      funext x
-      rcases x with l | c <;> rfl
-    rw [e]
-    exact prepFirstH_wprog_of hτ (hg.pf κ)
-  first r := firstOn_wprog hτ (hg.first r)
-  wlf κ r := hg.wlf κ r
-  wlinj := Sum.inl_injective.comp hg.wlinj
 
 /-- **The step of an encoder location**: the step `k` of the window of the first location on its
 register qubit. -/
@@ -381,19 +264,6 @@ theorem exists_lnext_lt_linjTime (hg : JGood A lv) (hτ : IsSched lv.B.prog τ)
       rw [e, e']
       omega
 
-/-- **The size of the next level**: at most `468` locations per location of the level, the `18`
-locations of the encoder of every register qubit and at most `450` of the simulation. -/
-theorem card_next_le (hg : JGood A lv) :
-    Fintype.card lv.next.B.L ≤ 468 * Fintype.card lv.B.L := by
-  have h1 : Fintype.card R ≤ Fintype.card lv.B.L := Fintype.card_le_of_injective _ hg.wlinj
-  have h2 : Fintype.card (sft (fixT lv.B lv.regT)).L ≤ 450 * Fintype.card lv.B.L :=
-    card_sft_le (fixT lv.B lv.regT)
-  have h3 : Fintype.card lv.next.B.L =
-      Fintype.card (R × Fin 18) + Fintype.card (sft (fixT lv.B lv.regT)).L :=
-    Fintype.card_sum
-  rw [h3, Fintype.card_prod, Fintype.card_fin]
-  omega
-
 end Next
 
 /-- The tower with its schedules: the level `0` is the circuit along its own ranks. -/
@@ -437,13 +307,13 @@ theorem jlevelW_invariants (M : MagicIn A R) (n : ℕ) :
     have hrk : ∀ l l' : (jlevel0 M).B.L,
         A.rk ((jlevel0 M).own l) < A.rk ((jlevel0 M).own l') → A.rk l < A.rk l' :=
       fun _ _ h => h
-    exact ⟨jgood_fillW (jgood_level0 M).toJPre hτ hrk, isSched_wprog hτ,
+    exact ⟨LateMagic.jgood_fillW (jgood_level0 M).toJPre hτ hrk, isSched_wprog hτ,
       wtime_lt_of_rk_lt hrk⟩
   | succ n ih =>
     obtain ⟨hg, hτ, hrk⟩ := ih
     have hτ' := isSched_lnext hg hτ
     have hrk' := linjTime_lt_of_rk_lt hrk
-    exact ⟨jgood_fillW hg.next_pre hτ' hrk', isSched_wprog hτ', wtime_lt_of_rk_lt hrk'⟩
+    exact ⟨LateMagic.jgood_fillW hg.next_pre hτ' hrk', isSched_wprog hτ', wtime_lt_of_rk_lt hrk'⟩
 
 /-- **The levels are good.** -/
 theorem jgood_levelW (M : MagicIn A R) (n : ℕ) : JGood A (jlevelW M n) :=

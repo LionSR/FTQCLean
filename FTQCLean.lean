@@ -1499,6 +1499,7 @@ import FTQCLean.ForMathlib.Combinatorics.ChangLemma
 import FTQCLean.ForMathlib.Combinatorics.BogolyubovChang
 import FTQCLean.ForMathlib.Combinatorics.SolymosiSumProduct
 import FTQCLean.ForMathlib.Combinatorics.VinhIncidence
+import FTQCLean.ForMathlib.Combinatorics.KrawtchoukHomogeneous
 import FTQCLean.ForMathlib.Probability.Maurey
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
@@ -2246,6 +2247,7 @@ import FTQCLean.FT.AharonovBenOr.QuditPolynomialThreshold
 import FTQCLean.FT.AharonovBenOr.QuditSpreadProtocol
 import FTQCLean.FT.AharonovBenOr.QuditVerifiedFactory
 import FTQCLean.FT.AharonovBenOr.SpreadLevelReduction
+import FTQCLean.FT.AharonovBenOr.FactoryResidentLane
 import FTQCLean.FT.Tower.BaconShor5Compile
 import FTQCLean.FT.Tower.BaconShor5Inject
 import FTQCLean.FT.ExRec.HilbertMemorySim
@@ -2276,6 +2278,12 @@ import FTQCLean.FT.LogicalCliffordGenerators
 import FTQCLean.FT.SafeSwapFigure
 import FTQCLean.FT.TransversalTWeights
 import FTQCLean.FT.Tower.CoherentChannelNoise
+import FTQCLean.FT.Tower.Wiring
+import FTQCLean.FT.Tower.SiteLabels
+import FTQCLean.FT.Tower.PauliLocality
+import FTQCLean.FT.Tower.TwoPictures
+import FTQCLean.FT.Tower.LinkGadgets
+import FTQCLean.FT.Tower.GoodExRec
 import FTQCLean.Codes.Quantum.PhaseFlip3
 import FTQCLean.Codes.Quantum.Repetition
 import FTQCLean.Codes.Quantum.ShorStates
@@ -2502,6 +2510,7 @@ import FTQCLean.FT.MeasurementFree.ClassicalSupport
 import FTQCLean.Stabilizer.FiveQutritUnique
 import FTQCLean.Stabilizer.FiveRegisterNormal
 import FTQCLean.Stabilizer.FiveRegisterPure
+import FTQCLean.Stabilizer.BivariateBicycleSearch
 import FTQCLean.FT.Hamiltonian.LevelReduction
 import FTQCLean.FT.Lemma135.DerivedCorrection
 import FTQCLean.FT.ExRec.HilbertMalignantF
@@ -2781,3 +2790,4 @@ import FTQCLean.FT.Hamiltonian.Levels157Decoder
 import FTQCLean.FT.Hamiltonian.Levels157Family
 import FTQCLean.FT.Hamiltonian.Levels157Threshold
 import FTQCLean.FT.Hamiltonian.Levels157Idle
+import FTQCLean.FT.Hamiltonian.LevelInvariants

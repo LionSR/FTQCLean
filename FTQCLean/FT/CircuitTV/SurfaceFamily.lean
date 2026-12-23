@@ -58,15 +58,9 @@ theorem memory_uniform (d T : ℕ) (hd : 1 ≤ d) :
     (fun _ _ => mem_dual_bot_chain _)
   have hdist := distGE_chainJoint hd hM
   rw [min_self] at hdist
-  have e : (fun o => dataZ (S := rectSched (chainR d 0) d) (T := T)
-      (dReg (S := memSch d T) (memWs d T o) 0)) =
-      fun o => dataZ (chainLog d 0 o) :=
-    funext fun o => by rw [dReg_chainW_zero hd hM]
-  have hdet : ∀ c ∉ memEs d T, DetCond (S := memSch d T) (patchZ d 0).dual (detRow c) :=
-    cut_detCond (patchZ d 0).dual fun b hb _ => by
-      rw [LinearCode.dual_dual]; exact Submodule.subset_span ⟨b, hb, rfl⟩
+  have e := dataZ_dReg_chainW (T := T) hd hM
   obtain ⟨d₀, hup, -⟩ := tvR_threshold_depol_rounds (patchZ d 0) (patchZ_le_dual_bot d 0)
-    cut_isSub (memEs d T) cut_constAt hdet _
+    cut_isSub (memEs d T) cut_constAt detCond_patchZ _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le hd hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
   refine ⟨d₀, fun {ψ} hψ hnorm {p} hp0 hp => ?_⟩
@@ -243,16 +237,9 @@ theorem chain_uniform (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1 ≤ 
   have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
     (fun _ _ => mem_dual_bot_chain _)
   have hdist := distGE_chainJoint hd hM
-  have e : (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
-      (dReg (S := chainSched d k T m0 m1) (chainW d k T m0 m1 o) 0)) =
-      fun o => dataZ (chainLog d k o) :=
-    funext fun o => by rw [dReg_chainW_zero hd hM]
-  have hdet : ∀ c ∉ chainE d k T m0 m1, DetCond (S := chainSched d k T m0 m1)
-      (patchZ d k).dual (detRow c) :=
-    cut_detCond (patchZ d k).dual fun b hb _ => by
-      rw [LinearCode.dual_dual]; exact Submodule.subset_span ⟨b, hb, rfl⟩
+  have e := dataZ_dReg_chainW (T := T) hd hM
   obtain ⟨d₀, hup, -⟩ := tvR_threshold_depol_rounds_on (patchZ d k) (patchZ_le_dual_bot d k)
-    cut_isSub (chainE d k T m0 m1) cut_constAt hdet _
+    cut_isSub (chainE d k T m0 m1) cut_constAt detCond_patchZ _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le (le_min hd hM1) hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
   refine ⟨d₀, fun {ψ} hψ hnorm {p} hp0 hp => ?_⟩

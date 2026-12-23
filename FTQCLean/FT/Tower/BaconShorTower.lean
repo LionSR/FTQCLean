@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.PhaseCodeSim
+import FTQCLean.FT.Tower.SiteLabels
 
 /-!
 # The `[[9, 1, 3]]` Bacon–Shor code as a whole-circuit simulation of CSS circuits
@@ -386,62 +387,18 @@ theorem gadProg_fst (l : L) (d : Bool) (op : Op Q) :
     (gadProg P l d op).map Prod.fst = gList.map (gs P l) := by
   cases op <;> simp [gadProg, progG, Function.comp_def]
 
-theorem nodup_ecProg (k : Lnk P) : ((ecProg P k).map Prod.fst).Nodup := by
-  rw [ecProg_fst]
-  exact nodup_ecOpsL.map (es_injective P k)
-
-theorem mem_ecProg {k : Lnk P} {s : Site P} (h : s ∈ (ecProg P k).map Prod.fst) :
-    ∃ e, s = DagExRec.Site.ec k e := by
-  rw [ecProg_fst] at h
-  obtain ⟨e, -, rfl⟩ := List.mem_map.mp h
-  exact ⟨e, rfl⟩
-
-theorem mem_dite_ecProg {l : L} {q : Q} {s : Site P}
-    (h : s ∈ (if h : BitTower.IsLink (skel P) (l, q) then ecProg P ⟨(l, q), h⟩ else []).map
-      Prod.fst) :
-    ∃ (k : Lnk P) (e : ELab), k.val = (l, q) ∧ s = DagExRec.Site.ec k e := by
-  by_cases hl : BitTower.IsLink (skel P) (l, q)
-  · rw [dite_eq_left hl] at h
-    obtain ⟨e, he⟩ := mem_ecProg h
-    exact ⟨_, e, rfl, he⟩
-  · rw [dite_eq_right hl] at h
-    simp at h
-
 theorem mem_ecsOf {l : L} {qs : List Q} {s : Site P} (h : s ∈ (ecsOf P l qs).map Prod.fst) :
     ∃ (k : Lnk P) (e : ELab), k.val.1 = l ∧ k.val.2 ∈ qs ∧ s = DagExRec.Site.ec k e := by
-  obtain ⟨y, hy, rfl⟩ := List.mem_map.mp h
-  obtain ⟨q, hq, hy⟩ := List.mem_flatMap.mp hy
-  obtain ⟨k, e, hk, he⟩ := mem_dite_ecProg (List.mem_map.mpr ⟨y, hy, rfl⟩)
-  exact ⟨k, e, by rw [hk], by rw [hk]; exact hq, he⟩
+  obtain ⟨k, e, -, h⟩ := (DagExRec.mem_trailingECs ecProg_fst).mp h
+  exact ⟨k, e, h⟩
 
-theorem nodup_ecsOf (l : L) {qs : List Q} (hqs : qs.Nodup) :
-    ((ecsOf P l qs).map Prod.fst).Nodup := by
-  rw [ecsOf, List.map_flatMap, List.nodup_flatMap]
-  refine ⟨fun q _ => ?_, (List.Nodup.pairwise_of_forall_ne hqs fun q _ q' _ hne => ?_)⟩
-  · by_cases hl : BitTower.IsLink (skel P) (l, q)
-    · rw [dite_eq_left hl]
-      exact nodup_ecProg _
-    · rw [dite_eq_right hl]
-      simp
-  · intro s hs hs'
-    obtain ⟨k, c, hk, rfl⟩ := mem_dite_ecProg hs
-    obtain ⟨k', c', hk', he⟩ := mem_dite_ecProg hs'
-    have := (DagExRec.Site.ec_injective2 he).1
-    subst this
-    exact hne ((congrArg Prod.snd hk).symm.trans (congrArg Prod.snd hk'))
+theorem mem_ecsOf_of {l : L} {qs : List Q} {k : Lnk P} (hk : k.val.1 = l) (hq : k.val.2 ∈ qs)
+    (e : ELab) : (DagExRec.Site.ec k e : Site P) ∈ (ecsOf P l qs).map Prod.fst :=
+  (DagExRec.mem_trailingECs ecProg_fst).mpr ⟨k, e, mem_ecOpsL e, hk, hq, rfl⟩
 
 theorem blockProg_fst (δ : L → Bool) (x : L × Op Q) : (blockProg P δ x).map Prod.fst =
     gList.map (gs P x.1) ++ (ecsOf P x.1 x.2.supp).map Prod.fst := by
   rw [blockProg, List.map_append, gadProg_fst]
-
-theorem nodup_blockProg (δ : L → Bool) (x : L × Op Q) :
-    ((blockProg P δ x).map Prod.fst).Nodup := by
-  rw [blockProg_fst, List.nodup_append]
-  refine ⟨nodup_gList.map (gs_injective P x.1), nodup_ecsOf x.1 x.2.supp_nodup,
-    fun a ha b hb => ?_⟩
-  obtain ⟨k, c, -, -, rfl⟩ := mem_ecsOf hb
-  obtain ⟨g, -, rfl⟩ := List.mem_map.mp ha
-  exact (DagExRec.Site.ec_ne_gad (Lg := fun _ : L => GLab) k c x.1 g).symm
 
 variable (P) in
 /-- The location of `C` whose block a site belongs to. -/
@@ -451,55 +408,20 @@ def owner : Site P → L
 
 theorem owner_of_mem_block {δ : L → Bool} {x : L × Op Q} {s : Site P}
     (h : s ∈ (blockProg P δ x).map Prod.fst) : owner P s = x.1 := by
-  rw [blockProg_fst, List.mem_append] at h
-  rcases h with h | h
-  · obtain ⟨g, -, rfl⟩ := List.mem_map.mp h
-    rfl
-  · obtain ⟨k, a, hk, -, rfl⟩ := mem_ecsOf h
-    exact hk
+  rw [← DagExRec.owner_of_mem_block ecProg_fst (gadProg_fst x.1 (δ x.1) x.2) h]
+  rcases s with s | s <;> rfl
 
 /-- **The locations of `FT(C)` are pairwise distinct.** -/
 theorem nodup_ftProg (δ : L → Bool) (hP : (P.map Prod.fst).Nodup) :
-    ((ftProg P δ).map Prod.fst).Nodup := by
-  rw [ftProg, List.map_flatMap, List.nodup_flatMap]
-  refine ⟨fun x _ => nodup_blockProg δ x, ?_⟩
-  have hpw : P.Pairwise fun x y => x.1 ≠ y.1 := List.pairwise_map.mp hP
-  refine hpw.imp fun {x y} hne s hs hs' => hne ?_
-  rw [← owner_of_mem_block hs, ← owner_of_mem_block hs']
-
-theorem mem_ecsOf_of {l : L} {qs : List Q} {k : Lnk P} (hk : k.val.1 = l) (hq : k.val.2 ∈ qs)
-    (e : ELab) : (DagExRec.Site.ec k e : Site P) ∈ (ecsOf P l qs).map Prod.fst := by
-  obtain ⟨⟨l', q⟩, hkl⟩ := k
-  simp only at hk hq
-  subst hk
-  have hs : (DagExRec.Site.ec (⟨(l', q), hkl⟩ : Lnk P) e : Site P) ∈
-      (ecProg P ⟨(l', q), hkl⟩).map Prod.fst := by
-    rw [ecProg_fst]
-    exact List.mem_map.mpr ⟨e, mem_ecOpsL e, rfl⟩
-  obtain ⟨y, hy, hye⟩ := List.mem_map.mp hs
-  refine List.mem_map.mpr ⟨y, List.mem_flatMap.mpr ⟨q, hq, ?_⟩, hye⟩
-  rw [dite_eq_left hkl]
-  exact hy
+    ((ftProg P δ).map Prod.fst).Nodup :=
+  DagExRec.nodup_compiled ecProg_fst (fun x => gadProg_fst x.1 (δ x.1) x.2)
+    nodup_ecOpsL (fun _ => nodup_gList) Op.supp_nodup hP
 
 /-- **Every site is a location of `FT(C)`.** -/
 theorem mem_ftProg (δ : L → Bool) (hc : ∀ l : L, l ∈ P.map Prod.fst) (s : Site P) :
-    s ∈ (ftProg P δ).map Prod.fst := by
-  rw [ftProg, List.map_flatMap, List.mem_flatMap]
-  rcases s with ⟨k, e⟩ | ⟨j, g⟩
-  · obtain ⟨ins, hmem, hq⟩ := BitTower.exists_of_mem_outs k.property.1
-    obtain ⟨⟨l', op⟩, hmem', he⟩ := List.mem_map.mp hmem
-    simp only [Prod.mk.injEq] at he
-    obtain ⟨rfl, rfl⟩ := he
-    rw [Op.supp_toBit] at hq
-    refine ⟨(k.val.1, op), hmem', ?_⟩
-    rw [blockProg_fst, List.mem_append]
-    exact Or.inr (mem_ecsOf_of rfl hq e)
-  · obtain ⟨⟨j', op⟩, hmem, hj⟩ := List.mem_map.mp (hc j)
-    simp only at hj
-    subst hj
-    refine ⟨(j', op), hmem, ?_⟩
-    rw [blockProg_fst, List.mem_append]
-    exact Or.inl (List.mem_map.mpr ⟨g, mem_gList g, rfl⟩)
+    s ∈ (ftProg P δ).map Prod.fst :=
+  DagExRec.mem_compiled ecProg_fst (fun x => gadProg_fst x.1 (δ x.1) x.2)
+    mem_ecOpsL (fun _ => mem_gList) (fun _ => exists_mem_of_isLink) hc s
 
 end FT
 

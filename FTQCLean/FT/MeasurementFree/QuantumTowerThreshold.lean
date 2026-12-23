@@ -75,17 +75,7 @@ section Good
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × MOp Q)}
 
-/-- The site lies in the exRec of `l`, truncated as Procedure 14.1 decides. -/
-def InM (hP : (P.map Prod.fst).Nodup) (Φ : Finset (MSite P)) (l : L) (s : MSite P) : Prop :=
-  (wir (nodup_sk hP)).inExRec l ((wir (nodup_sk hP)).cutOf 1 Φ l) s = true
-
 variable {hP : (P.map Prod.fst).Nodup} {Φ : Finset (MSite P)} {F : MSite P → PF}
-
-theorem inM_gad (l : L) (g : CGL) : InM hP Φ l (gsm P l g) :=
-  ((wir (nodup_sk hP)).inExRec_gad (Le := ELm) (Lg := fun _ => CGL) l _ l g).mpr rfl
-
-theorem inM_lead {l : L} {k : MLnk P} (hk : k.cons = l) (e : ELm) : InM hP Φ l (esm P k e) :=
-  ((wir (nodup_sk hP)).inExRec_ec (Lg := fun _ => CGL) l _ k e).mpr (Or.inl (by simpa using hk))
 
 variable [Fintype L]
 
@@ -93,115 +83,15 @@ variable [Fintype L]
 abbrev badM (hP : (P.map Prod.fst).Nodup) (Φ : Finset (MSite P)) : Finset L :=
   (wir (nodup_sk hP)).bad (Le := ELm) (Lg := fun _ => CGL) 1 Φ
 
-theorem inM_trail {l : L} {k : MLnk P} (hk : k.val.1 = l) (hc : k.cons ∉ badM hP Φ) (e : ELm) :
-    InM hP Φ l (esm P k e) := by
-  refine ((wir (nodup_sk hP)).inExRec_ec (Lg := fun _ => CGL) l _ k e).mpr
-    (Or.inr ⟨by simpa using hk, ?_⟩)
-  cases h : (wir (nodup_sk hP)).cutOf 1 Φ l k with
-  | false => rfl
-  | true =>
-    exact absurd (by simpa using ((wir (nodup_sk hP)).cutBy_eq_true_iff.mp h).2) hc
-
-/-- **A good exRec has at most one faulty location.** -/
-theorem one_faultM (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badM hP Φ) {s₁ s₂ : MSite P}
-    (h₁ : InM hP Φ l s₁) (h₂ : InM hP Φ l s₂) (f₁ : F s₁ ≠ 0) (f₂ : F s₂ ≠ 0) : s₁ = s₂ := by
-  have hc := (wir (nodup_sk hP)).card_faultsIn_le_of_notMem_bad hl
-  have m : ∀ {s}, InM hP Φ l s → F s ≠ 0 →
-      s ∈ (wir (nodup_sk hP)).faultsIn Φ l ((wir (nodup_sk hP)).cutOf 1 Φ l) := fun hs fs =>
-    mem_filter.mpr ⟨by_contra fun h => fs (hF _ h), hs⟩
-  exact Finset.card_le_one.mp hc _ (m h₁ f₁) _ (m h₂ f₂)
-
-theorem exclM (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badM hP Φ) {s₀ s : MSite P}
-    (h₀ : InM hP Φ l s₀) (f₀ : F s₀ ≠ 0) (hs : InM hP Φ l s) (hne : s ≠ s₀) : F s = 0 :=
-  by_contra fun h => hne (one_faultM hF hl hs h₀ h f₀)
-
-theorem part_singleM (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badM hP Φ) {α : Type}
-    [Inhabited α] (σ : α → MSite P) (hσ : ∀ a, InM hP Φ l (σ a)) (hinj : Function.Injective σ) :
-    SingleOn F σ := by
-  by_cases h : ∃ a, F (σ a) ≠ 0
-  · obtain ⟨a₀, h₀⟩ := h
-    exact ⟨a₀, fun a ha => exclM hF hl (hσ a₀) h₀ (hσ a) fun he => ha (hinj he)⟩
-  · simp only [not_exists, not_not] at h
-    exact ⟨default, fun a _ => h a⟩
-
-theorem part_exclM (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badM hP Φ) {α γ : Type}
-    (σ : α → MSite P) (τ : γ → MSite P) (hσ : ∀ a, InM hP Φ l (σ a))
-    (hτ : ∀ c, InM hP Φ l (τ c)) (hd : ∀ a c, σ a ≠ τ c) (h : ∃ a, F (σ a) ≠ 0) :
-    ∀ c, F (τ c) = 0 := by
-  obtain ⟨a, ha⟩ := h
-  exact fun c => exclM hF hl (hσ a) ha (hτ c) (hd a c).symm
+/-- **Good exRecs have at most one faulty location** (`BitTower.GoodOne`). -/
+theorem goodM (hF : ∀ s, s ∉ Φ → F s = 0) :
+    BitTower.GoodOne (nodup_skel' (nodup_sk hP)) (badM hP Φ) F :=
+  BitTower.goodOne_of_bad hF
 
 variable (F) in
 /-- The EC gadget of `k` is fault-free. -/
 def ECleanM (k : MLnk P) : Prop :=
   ∀ e, F (esm P k e) = 0
-
-variable (F) in
-/-- The leading EC gadgets of `j` on the qubit `q` are fault-free. -/
-def LeadCleanM (j : L) (q : Q) : Prop :=
-  ∀ k : MLnk P, k.cons = j → k.val.2 = q → ECleanM F k
-
-omit [Fintype L] in
-theorem leadCleanM_iff (hP : (P.map Prod.fst).Nodup) {k : MLnk P} :
-    LeadCleanM F k.cons k.val.2 ↔ ECleanM F k :=
-  ⟨fun h => h k rfl rfl, fun h k' hc hq => by
-    rw [BitTower.link_eq_of_cons_eq (nodup_skel' (nodup_sk hP)) hq hc]
-    exact h⟩
-
-/-- **The trailing EC gadget of a good location**: if it has a fault, the rest of the exRec has
-none. -/
-theorem trail_faultyM (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badM hP Φ) {k : MLnk P}
-    (hk : k.val.1 = l) (hc : k.cons ∉ badM hP Φ) (hec : ¬ECleanM F k) :
-    (∀ g, F (gsm P l g) = 0) ∧ ∀ q, LeadCleanM F l q := by
-  have hex : ∃ e, F (esm P k e) ≠ 0 := by
-    by_contra h
-    simp only [not_exists, not_not] at h
-    exact hec h
-  refine ⟨part_exclM hF hl (esm P k) (gsm P l) (inM_trail hk hc) (inM_gad l)
-    (fun e g => DagExRec.Site.ec_ne_gad _ _ _ _) hex, fun q k' hk' _ e => ?_⟩
-  refine part_exclM hF hl (esm P k) (esm P k') (inM_trail hk hc) (inM_lead hk')
-    (fun _ _ he => ?_) hex e
-  have := (DagExRec.Site.ec_injective2 he).1
-  subst this
-  exact prod_ne_cons (nodup_sk hP) k (hk.trans hk'.symm)
-
-theorem trail_singleM (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badM hP Φ) {k : MLnk P}
-    (hk : k.val.1 = l) (hc : k.cons ∉ badM hP Φ) : SingleOn F (esm P k) :=
-  part_singleM hF hl (esm P k) (inM_trail hk hc) (esm_injective P k)
-
-/-- The gadget of a good location has at most one fault. -/
-theorem gad_singleM (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badM hP Φ) :
-    SingleOn F (gsm P l) :=
-  part_singleM hF hl (gsm P l) (inM_gad l) (gsm_injective P l)
-
-/-- If the gadget of a good location has a fault, its leading EC gadgets have none. -/
-theorem lead_of_gadM (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badM hP Φ)
-    (hg : ¬∀ g, F (gsm P l g) = 0) (q : Q) : LeadCleanM F l q := by
-  have hex : ∃ g, F (gsm P l g) ≠ 0 := by
-    by_contra h
-    simp only [not_exists, not_not] at h
-    exact hg h
-  intro k hk _ e
-  exact part_exclM hF hl (gsm P l) (esm P k) (inM_gad l) (inM_lead hk)
-    (fun g e => (DagExRec.Site.ec_ne_gad _ _ _ _).symm) hex e
-
-/-- If a leading EC gadget of a good location has a fault, the gadget and the other leading EC
-gadgets have none. -/
-theorem of_leadM (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badM hP Φ) {q : Q}
-    (hq : ¬LeadCleanM F l q) : (∀ g, F (gsm P l g) = 0) ∧ ∀ q', q' ≠ q → LeadCleanM F l q' := by
-  have hex : ∃ (k : MLnk P) (e : ELm), k.cons = l ∧ k.val.2 = q ∧ F (esm P k e) ≠ 0 := by
-    by_contra h
-    simp only [not_exists, not_and, not_not] at h
-    exact hq fun k hk hkq e => h k e hk hkq
-  obtain ⟨k, e, hk, hkq, he⟩ := hex
-  refine ⟨fun g => part_exclM hF hl (fun _ : Unit => esm P k e) (gsm P l)
-    (fun _ => inM_lead hk e) (inM_gad l) (fun _ g => DagExRec.Site.ec_ne_gad _ _ _ _)
-    ⟨(), he⟩ g, fun q' hq' k' hk' hkq' e' => ?_⟩
-  refine part_exclM hF hl (fun _ : Unit => esm P k e) (esm P k') (fun _ => inM_lead hk e)
-    (inM_lead hk') (fun _ e'' he' => ?_) ⟨(), he⟩ e'
-  have := (DagExRec.Site.ec_injective2 he').1
-  subst this
-  exact hq' (hkq'.symm.trans hkq)
 
 end Good
 
@@ -234,80 +124,24 @@ theorem ecs_xM (hβ : ∀ k e, βf (esm P k e) = ecB o e) (l : L) : ∀ (qs : Li
         ((∃ x, Exact3 (cwm o s q) x) → (∀ e, s.c (esm P ⟨(l, q), hk⟩ e) = 0) →
           ∀ e, (run βf (ecsOfM P l qs) F ω s).c (esm P ⟨(l, q), hk⟩ e) = 0)) ∧
       (SingleOn F (esm P ⟨(l, q), hk⟩) → ∀ x, Exact3 (cwm o s q) x →
-        Near3 (cwm o (run βf (ecsOfM P l qs) F ω s) q) x)
-  | [], _, s => ⟨fun _ _ => rfl, rfl, fun _ _ => rfl, fun _ h => by simp at h⟩
-  | q₀ :: qs, hnd, s => by
-    rw [List.nodup_cons] at hnd
-    have hrun : run βf (ecsOfM P l (q₀ :: qs)) F ω s = run βf (ecsOfM P l qs) F ω
-        (run βf (if h : BitTower.IsLink (skel (sk P)) (l, q₀) then ecPm P ⟨(l, q₀), h⟩ else [])
-          F ω s) := by
-      rw [← run_append]
-      rfl
-    rw [hrun]
-    set s1 := run βf (if h : BitTower.IsLink (skel (sk P)) (l, q₀) then ecPm P ⟨(l, q₀), h⟩
-      else []) F ω s
-    obtain ⟨i1, i2, i3, i4⟩ := ecs_xM hβ l qs hnd.2 s1
-    have hfirst : (∀ q, q ≠ q₀ → bwm s1 q = bwm s q) ∧ s1.r = s.r ∧
-        (∀ l', (∀ (k : MLnk P) e, k.val.1 = l → k.val.2 = q₀ → l' ≠ esm P k e) →
-          s1.c l' = s.c l') := by
-      by_cases hl : BitTower.IsLink (skel (sk P)) (l, q₀)
-      · have e1 : s1 = run βf (ecPm P ⟨(l, q₀), hl⟩) F ω s := by simp only [s1, dite_eq_left hl]
-        obtain ⟨c1, c2, -, c4⟩ := ecPm_local (βf := βf) (F := F) (ω := ω) ⟨(l, q₀), hl⟩ s
-        rw [e1]
-        exact ⟨fun q hq => c2 q hq, c1, fun l' hl' => c4 l' fun e => hl' _ e rfl rfl⟩
-      · have e1 : s1 = s := by
-          simp only [s1, dite_eq_right hl]
-          rfl
-        rw [e1]
-        exact ⟨fun _ _ => rfl, rfl, fun _ _ => rfl⟩
-    refine ⟨fun q hq => ?_, by rw [i2, hfirst.2.1], fun l' hl' => ?_, fun q hq hk => ?_⟩
-    · have hq' : q ∉ qs ∨ ¬BitTower.IsLink (skel (sk P)) (l, q) := by
-        rcases hq with hq | hq
-        · exact Or.inl fun h => hq (List.mem_cons_of_mem _ h)
-        · exact Or.inr hq
-      rw [i1 q hq']
-      by_cases hqq : q = q₀
-      · subst hqq
-        rcases hq with hq | hq
-        · exact absurd List.mem_cons_self hq
-        · have e1 : s1 = s := by
-            simp only [s1, dite_eq_right hq]
-            rfl
-          rw [e1]
-      · exact hfirst.1 q hqq
-    · rw [i3 l' fun k e hk hq => hl' k e hk (List.mem_cons_of_mem _ hq)]
-      exact hfirst.2.2 l' fun k e hk hq => hl' k e hk (hq ▸ List.mem_cons_self)
-    · rcases List.mem_cons.mp hq with rfl | hq
-      · have j1 := i1 q (Or.inl hnd.1)
-        have hcw : cwm o (run βf (ecsOfM P l qs) F ω s1) q = cwm o s1 q := by
-          unfold cwm
-          rw [j1]
-        have e1 : s1 = run βf (ecPm P ⟨(l, q), hk⟩) F ω s := by simp only [s1, dite_eq_left hk]
-        obtain ⟨E1, E2, E3⟩ := ecPm_x (βf := βf) (F := F) (ω := ω) ⟨(l, q), hk⟩
-          (fun e => hβ _ e) s
-        have hcr : ∀ e, (run βf (ecsOfM P l qs) F ω s1).c (esm P ⟨(l, q), hk⟩ e) =
-            s1.c (esm P ⟨(l, q), hk⟩ e) := fun e =>
-          i3 _ fun k e' _ hq' => ec_ne_of_snd_neM (k := ⟨(l, q), hk⟩) (k' := k)
-            (fun he => hnd.1 (by rw [show q = k.val.2 from he]; exact hq')) e e'
-        rw [hcw]
-        refine ⟨fun hc => ⟨?_, fun hx h0 e => ?_⟩, fun hs x hx => ?_⟩
-        · rw [e1]
-          exact E1 hc
-        · rw [hcr, e1]
-          exact E3 hc hx h0 e
-        · rw [e1]
-          exact E2 x hx hs
-      · have hne : q ≠ q₀ := fun he => hnd.1 (he ▸ hq)
-        obtain ⟨k5, k6⟩ := i4 q hq hk
-        have hc : cwm o s1 q = cwm o s q := by
-          unfold cwm
-          rw [hfirst.1 q hne]
-        have hcs : ∀ e, s1.c (esm P ⟨(l, q), hk⟩ e) = s.c (esm P ⟨(l, q), hk⟩ e) := fun e =>
-          hfirst.2.2 _ fun k e' _ hq' => ec_ne_of_snd_neM (k := ⟨(l, q), hk⟩) (k' := k)
-            (fun he => hne (he.trans hq')) e e'
-        rw [hc] at k5 k6
-        exact ⟨fun hcl => ⟨(k5 hcl).1, fun hx h0 => (k5 hcl).2 hx fun e => by rw [hcs]; exact h0 e⟩,
-          k6⟩
+        Near3 (cwm o (run βf (ecsOfM P l qs) F ω s) q) x) := by
+  intro qs hnd s
+  have loc := ecPm_local (P := P) (βf := βf) (F := F) (ω := ω)
+  obtain ⟨i1, i2, i3, i4⟩ := BitTower.fold_links
+    (act := fun (k : MLnk P) s => run βf (ecPm P k) F ω s) (lab := esm P) (dat := bwm)
+    (rcd := (·.c)) (inv := (·.r)) (Fd := fun qs s => run βf (ecsOfM P l qs) F ω s)
+    l (fun _ => rfl) (fun q qs x => by
+      have h : run βf (ecsOfM P l (q :: qs)) F ω x = run βf (ecsOfM P l qs) F ω _ :=
+        run_append ..
+      by_cases hk : BitTower.IsLink (skel (sk P)) (l, q) <;> simp [h, hk])
+    (fun _ _ _ _ he => (DagExRec.Site.ec_injective2 he).1) (fun k x => (loc k x).2.1)
+    (fun k x => (loc k x).2.2.2) (fun k x => (loc k x).1) qs hnd s
+  refine ⟨i1, i2, i3, fun q hq hk => ?_⟩
+  obtain ⟨y, a, b, c, d⟩ := i4 q hq hk
+  have h := ecPm_x (βf := βf) (F := F) (ω := ω) ⟨(l, q), hk⟩ (fun e => hβ _ e) y
+  simp only [cwm, a, ← c, ← d] at h ⊢
+  exact ⟨fun hc => ⟨h.1 hc, fun hx h0 => h.2.2 hc hx fun e => (b e).trans (h0 e)⟩,
+    fun hs x hx => h.2.1 x hx hs⟩
 
 end EC
 
@@ -343,7 +177,7 @@ gadgets are codewords. There is no frame: the corrections are physical. -/
 def InvM (rest : List (L × MOp Q)) (sC : St Q L) (sF : St (MQ P) (MSite P)) : Prop :=
   (∀ l, β l = false → sC.r l = maj3 (mRecM P l sF.r)) ∧
   (∀ q j, BitTower.firstUse (skel (sk rest)) q = some j → j ∉ badM hP Φ →
-    Near3 (cwm o sF q) (sC.v q) ∧ (LeadCleanM F j q → Exact3 (cwm o sF q) (sC.v q))) ∧
+    Near3 (cwm o sF q) (sC.v q) ∧ (LeadClean F j q → Exact3 (cwm o sF q) (sC.v q))) ∧
   (Φ = ∅ → sF.c = Λm P sC.c ∧ ∀ l, ∃ x, mRecM P l sF.r = cst3 x)
 
 omit [Fintype L] in
@@ -374,7 +208,7 @@ theorem finish_goodM (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest : List (L × M
     (hloc : ∀ q, q ∉ op.supp → bwm sG q = bwm sF q ∧ sC'.v q = sC.v q)
     (hreg : ∀ l', β l' = false → sC'.r l' = maj3 (mRecM P l' sG.r))
     (hword : ∀ q ∈ op.supp, Near3 (cwm o sG q) (sC'.v q) ∧
-      ((∀ g, F (gsm P l g) = 0) → (∀ q', LeadCleanM F l q') → Exact3 (cwm o sG q) (sC'.v q)))
+      ((∀ g, F (gsm P l g) = 0) → (∀ q', LeadClean F l q') → Exact3 (cwm o sG q) (sC'.v q)))
     (hideal : Φ = ∅ → sG.c = Λm P sC'.c ∧ ∀ l', ∃ x, mRecM P l' sG.r = cst3 x) :
     InvM hP β o Φ F rest sC' (run (ftB P β o) (ecsOfM P l op.supp) F ω sG) := by
   obtain ⟨E1, E2, E3, E4⟩ := ecs_xM (βf := ftB P β o) (o := o) (F := F) (ω := ω)
@@ -386,15 +220,15 @@ theorem finish_goodM (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest : List (L × M
         (by rwa [MOp.supp_skelOp]) hj
       obtain ⟨c1, c2⟩ := E4 q hq hk
       obtain ⟨n1, n2⟩ := hword q hq
-      have hlc : LeadCleanM F j q ↔ ECleanM F ⟨(l, q), hk⟩ := by
+      have hlc : LeadClean F j q ↔ ECleanM F ⟨(l, q), hk⟩ := by
         rw [← hkc]
-        exact leadCleanM_iff hP
+        exact BitTower.leadClean_iff (nodup_skel' (nodup_sk hP))
       by_cases hec : ECleanM F ⟨(l, q), hk⟩
       · have hx := (c1 hec).1
         rw [show maj3 (cwm o sG q) = sC'.v q from n1] at hx
         exact ⟨hx.near, fun _ => hx⟩
-      · obtain ⟨hgc, hlc'⟩ := trail_faultyM hF hl rfl (hkc ▸ hjg) hec
-        exact ⟨c2 (trail_singleM hF hl rfl (hkc ▸ hjg)) _ (n2 hgc hlc'),
+      · obtain ⟨hgc, hlc'⟩ := (goodM hF).trail_faulty hl rfl (hkc ▸ hjg) hec
+        exact ⟨c2 ((goodM hF).trail_single hl rfl (hkc ▸ hjg)) _ (n2 hgc hlc'),
           fun h => absurd (hlc.mp h) hec⟩
     · obtain ⟨g1, g3⟩ := hloc q hq
       have hc : cwm o (run (ftB P β o) (ecsOfM P l op.supp) F ω sG) q = cwm o sF q := by
@@ -435,7 +269,7 @@ theorem finish_badM {pre rest : List (L × MOp Q)} {l : L} {op : MOp Q}
       refine ⟨rfl, fun hlc => ?_⟩
       have hec : ECleanM F ⟨(l, q), hk⟩ := by
         rw [← hkc] at hlc
-        exact (leadCleanM_iff hP).mp hlc
+        exact (BitTower.leadClean_iff (nodup_skel' (nodup_sk hP))).mp hlc
       have hx := ((E4 q hq hk).1 hec).1
       unfold Exact3 at hx ⊢
       rw [hx, maj3_cst3]
@@ -458,7 +292,7 @@ def GadGoodM (l : L) (op : MOp Q) (sC sC' : St Q L) (sF sG : St (MQ P) (MSite P)
   (∀ q, q ∉ op.supp → bwm sG q = bwm sF q ∧ sC'.v q = sC.v q) ∧
   (∀ l', β l' = false → sC'.r l' = maj3 (mRecM P l' sG.r)) ∧
   (∀ q ∈ op.supp, Near3 (cwm o sG q) (sC'.v q) ∧
-    ((∀ g, F (gsm P l g) = 0) → (∀ q', LeadCleanM F l q') → Exact3 (cwm o sG q) (sC'.v q))) ∧
+    ((∀ g, F (gsm P l g) = 0) → (∀ q', LeadClean F l q') → Exact3 (cwm o sG q) (sC'.v q))) ∧
   (Φ = ∅ → sG.c = Λm P sC'.c ∧ ∀ l', ∃ x, mRecM P l' sG.r = cst3 x)
 
 variable (o) in
@@ -466,7 +300,7 @@ variable (o) in
 def InputM (F : MSite P → PF) (l : L) (op : MOp Q) (sC : St Q L) (sF : St (MQ P) (MSite P)) :
     Prop :=
   ∀ q ∈ op.supp, Near3 (cwm o sF q) (sC.v q) ∧
-    (LeadCleanM F l q → Exact3 (cwm o sF q) (sC.v q))
+    (LeadClean F l q → Exact3 (cwm o sF q) (sC.v q))
 
 omit [Fintype L] in
 /-- A gadget and a location that keep the records and the logs keep the corresponding parts of
@@ -540,7 +374,7 @@ theorem good_prepM (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badM h
     rw [hv, hw]
     simp only [Bool.false_eq_true, ↓reduceIte]
     exact ⟨(show Exact3 (cst3 0) false from rfl).near_add
-      (herr.2 (singleOn_emb (gad_singleM hF hl))),
+      (herr.2 (singleOn_emb ((goodM hF).gad_single hl))),
       fun hc _ => by rw [herr.1 fun g => hc _, add_zero]; rfl⟩
   · have e : (∀ g, F (gsm P l g) = 0) → lp o (bwm sG q) = cst3 (phTm P ω l) := fun hc => by
       rw [hw, fe_zero hc, ePrep_zero, add_zero]
@@ -591,11 +425,12 @@ theorem good_cnotM (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badM h
     (xa := sC.v a) (xc := sC.v c) (by
       by_cases hg : ∀ g, F (gsm P l g) = 0
       · refine Or.inr ⟨hA.1 fun _ => hg _, hC.1 fun _ => hg _, ?_⟩
-        by_cases la : LeadCleanM F l a
+        by_cases la : LeadClean F l a
         · exact Or.inr ⟨ena la, inc⟩
-        · exact Or.inl ⟨ina, enc ((of_leadM hF hl la).2 c (Ne.symm h))⟩
-      · exact Or.inl ⟨ena (lead_of_gadM hF hl hg a), enc (lead_of_gadM hF hl hg c),
-          hA.2 (singleOn_emb (gad_singleM hF hl)), hC.2 (singleOn_emb (gad_singleM hF hl))⟩)
+        · exact Or.inl ⟨ina, enc (((goodM hF).of_lead hl la).2 c (Ne.symm h))⟩
+      · exact Or.inl ⟨ena ((goodM hF).lead_of_gad hl hg a), enc ((goodM hF).lead_of_gad hl hg c),
+          hA.2 (singleOn_emb ((goodM hF).gad_single hl)),
+          hC.2 (singleOn_emb ((goodM hF).gad_single hl))⟩)
   have hcwa : cwm o sG a = cwm o sF a + (if b then cwm o sF c else 0) + eA := by
     unfold cwm
     rw [wa]
@@ -664,7 +499,8 @@ theorem good_waitM (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badM h
   by_cases hg : ∀ g, F (gsm P l g) = 0
   · rw [hW.1 fun _ => hg _, add_zero]
     exact ⟨inq, fun _ hlc => enq (hlc q')⟩
-  · exact ⟨(enq (lead_of_gadM hF hl hg q')).near_add (hW.2 (singleOn_emb (gad_singleM hF hl))),
+  · exact ⟨(enq ((goodM hF).lead_of_gad hl hg q')).near_add
+        (hW.2 (singleOn_emb ((goodM hF).gad_single hl))),
       fun h => absurd h hg⟩
 
 theorem good_measM (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badM hP Φ) (q : Q)
@@ -704,7 +540,8 @@ theorem good_measM (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badM h
       by_cases hg : ∀ g, F (gsm P l g) = 0
       · rw [hR.1 fun _ => hg _, add_zero]
         exact inq
-      · exact (enq (lead_of_gadM hF hl hg q)).near_add (hR.2 (singleOn_emb (gad_singleM hF hl)))
+      · exact (enq ((goodM hF).lead_of_gad hl hg q)).near_add
+          (hR.2 (singleOn_emb ((goodM hF).gad_single hl)))
     have hrne : ∀ l', l' ≠ l → mRecM P l' sG.r = mRecM P l' sF.r := fun l' hl' => funext fun ℓ =>
       (gadM_rc_of_ne l _ _ (fun g => gsm_ne hl' _ _) sF).1
     have hcw : cwm o sG q = cwm o sF q + eMeasD o false (Fe F l) := by
@@ -725,8 +562,8 @@ theorem good_measM (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badM h
       by_cases hg : ∀ g, F (gsm P l g) = 0
       · rw [hD.1 fun _ => hg _, add_zero]
         exact ⟨inq, fun _ hlc => enq (hlc q')⟩
-      · exact ⟨(enq (lead_of_gadM hF hl hg q')).near_add
-          (hD.2 (singleOn_emb (gad_singleM hF hl))), fun h => absurd h hg⟩
+      · exact ⟨(enq ((goodM hF).lead_of_gad hl hg q')).near_add
+          (hD.2 (singleOn_emb ((goodM hF).gad_single hl))), fun h => absurd h hg⟩
     · rw [gc, hcc]
       exact (hid0 hΦ).1
     · by_cases hll : l' = l
@@ -739,14 +576,14 @@ theorem good_measM (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badM h
         exact (hid0 hΦ).2 l'
   · -- an `X` measurement: the data receives a fresh logical bit
     have gr' : sG.r = sF.r := gr fun _ _ => rfl
-    have e : (∀ g, F (gsm P l g) = 0) → (∀ q', LeadCleanM F l q') →
+    have e : (∀ g, F (gsm P l g) = 0) → (∀ q', LeadClean F l q') →
         cwm o sG q = cst3 (sC.v q + phTm P ω l) := fun hc hlc => by
       have hx := enq (hlc q)
       unfold Exact3 cwm at hx
       unfold cwm
       rw [hd, fe_zero hc, eMeasD_zero, add_zero, hx]
       rfl
-    have hlead : Φ = ∅ → ∀ q', LeadCleanM F l q' := fun hΦ q' k _ _ e => hF _ (by simp [hΦ])
+    have hlead : Φ = ∅ → ∀ q', LeadClean F l q' := fun hΦ q' k _ _ e => hF _ (by simp [hΦ])
     set w := maj3 (cwm o sG q) + sC.v q
     have hkeep := keep_rc (sC' := step true l (.css (.meas q)) 0 w (piTM P ω (l, true)) sC)
       hreg0 hid0 gr' gc (step_r_eq _ _ _ _ _ _ _ fun _ _ => rfl) (hcc _ _)
@@ -816,21 +653,21 @@ theorem good_cgM_false (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ ba
     obtain ⟨ℓ₀, hgood⟩ : ∃ ℓ₀, ∀ ℓ, ℓ ≠ ℓ₀ → (∀ i, F' (ℓ, i) = 0) ∧ lwA o sl.v ℓ = sC.v a ∧
         lwC o sl.v ℓ = sC.v c := by
       by_cases hg : ∀ x, F (gsm P l x) = 0
-      · by_cases la : LeadCleanM F l a
+      · by_cases la : LeadClean F l a
         · have ea : lwA o sl.v = cst3 (sC.v a) := ena la
           obtain ⟨ℓ₀, h₀⟩ := near3_line _ _ inc
           exact ⟨ℓ₀, fun ℓ hℓ => ⟨fun i => hg _, congrFun ea ℓ, h₀ ℓ hℓ⟩⟩
-        · have ec : lwC o sl.v = cst3 (sC.v c) := enc ((of_leadM hF hl la).2 c (Ne.symm h))
+        · have ec : lwC o sl.v = cst3 (sC.v c) := enc (((goodM hF).of_lead hl la).2 c (Ne.symm h))
           obtain ⟨ℓ₀, h₀⟩ := near3_line _ _ ina
           exact ⟨ℓ₀, fun ℓ hℓ => ⟨fun i => hg _, h₀ ℓ hℓ, congrFun ec ℓ⟩⟩
-      · obtain ⟨x₀, hx₀⟩ := gad_singleM hF hl
-        have ea : lwA o sl.v = cst3 (sC.v a) := ena (lead_of_gadM hF hl hg a)
-        have ec : lwC o sl.v = cst3 (sC.v c) := enc (lead_of_gadM hF hl hg c)
+      · obtain ⟨x₀, hx₀⟩ := (goodM hF).gad_single hl
+        have ea : lwA o sl.v = cst3 (sC.v a) := ena ((goodM hF).lead_of_gad hl hg a)
+        have ec : lwC o sl.v = cst3 (sC.v c) := enc ((goodM hF).lead_of_gad hl hg c)
         exact ⟨x₀.1, fun ℓ hℓ => ⟨fun i => hx₀ _ (fun he => hℓ (congrArg Prod.fst he)),
           congrFun ea ℓ, congrFun ec ℓ⟩⟩
     obtain ⟨n1, n2⟩ := cg_false_near o g F' ω' sl (sC.v a) (sC.v c) ℓ₀ hgood
     exact ⟨near3_of_maj3 n1, near3_of_maj3 n2⟩
-  have exact : (∀ x, F (gsm P l x) = 0) → (∀ q', LeadCleanM F l q') →
+  have exact : (∀ x, F (gsm P l x) = 0) → (∀ q', LeadClean F l q') →
       Exact3 (lwA o (run (gB false) (cgProg o g) F' ω' sl).v) (g (sC.v a) (sC.v c)).1 ∧
       Exact3 (lwC o (run (gB false) (cgProg o g) F' ω' sl).v) (g (sC.v a) (sC.v c)).2 := by
     intro hg hlc
@@ -871,7 +708,7 @@ theorem good_cgM_false (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ ba
               (run (gB false) (cgProg o g) F' ω' sl).c (ℓ, 12) := by
             rw [← hloc']
             rfl
-          have hlead : ∀ q', LeadCleanM F l' q' := fun q' k _ _ e => hF _ (by simp [hΦ])
+          have hlead : ∀ q', LeadClean F l' q' := fun q' k _ _ e => hF _ (by simp [hΦ])
           have ea : lwA o sl.v = cst3 (sC.v a) := ena (hlead a)
           have ec : lwC o sl.v = cst3 (sC.v c) := enc (hlead c)
           change sG.c (gsm P l' (ℓ, 12)) = Λm P sC'.c (gsm P l' (ℓ, 12))
@@ -905,7 +742,7 @@ theorem good_cgM_true (hF : ∀ s, s ∉ Φ → F s = 0) (a c : Q) {l : L}
       (run (ftB P β o) (gadM P l (xor (β l) o) (.cg a c h g)) F ω sF) ∧
       (Φ = ∅ → w = piTM P ω (l, false) ∧ w' = piTM P ω (l, true)) := by
   have hclean : Φ = ∅ → ∀ x, F (gsm P l x) = 0 := fun hΦ x => hF _ (by simp [hΦ])
-  have hlead : Φ = ∅ → ∀ q', LeadCleanM F l q' := fun hΦ q' k _ _ e => hF _ (by simp [hΦ])
+  have hlead : Φ = ∅ → ∀ q', LeadClean F l q' := fun hΦ q' k _ _ e => hF _ (by simp [hΦ])
   have hβ : ∀ x, ftB P β o (gsm P l x) = lB true x.2 := fun x => by
     change lB (β l) x.2 = _
     rw [hb]
@@ -925,7 +762,7 @@ theorem good_cgM_true (hF : ∀ s, s ∉ Φ → F s = 0) (a c : Q) {l : L}
   obtain ⟨gr, gc, -⟩ := gadM_cg_rc (F := F) (ω := ω) hβ (!o) h g sF
   obtain ⟨-, ena⟩ := hin a (by simp [MOp.supp])
   obtain ⟨-, enc⟩ := hin c (by simp [MOp.supp])
-  have e : (∀ x, F (gsm P l x) = 0) → (∀ q', LeadCleanM F l q') →
+  have e : (∀ x, F (gsm P l x) = 0) → (∀ q', LeadClean F l q') →
       cwm o sG a = cst3 (sC.v a + phTm P ω l) ∧ cwm o sG c = cst3 (sC.v c + phTm3 P ω l) := by
     intro hg hlc
     have hF0 : F' = 0 := funext fun x => hg x
@@ -1300,15 +1137,8 @@ noncomputable def levelReductionM (o : Bool) (C : Circuit Out) (hD : C.DetIn) :
 
 /-- Without faults, `FT(C)` has the ideal outcome distribution of `C`. -/
 theorem ideal_ftM (o : Bool) (C : Circuit Out) (hD : C.DetIn) :
-    (noisy (ftM o C)).ideal = (noisy C).ideal := by
-  obtain ⟨G, hG, h, hout⟩ := exists_simM o C hD (Φ := ∅) (F := 0) fun _ _ => rfl
-  have hbad : badM C.nodup (∅ : Finset (ftM o C).L) = ∅ := (wir (nodup_sk C.nodup)).bad_empty 1
-  have hG0 : G = 0 := funext fun l => hG l (by rw [hbad]; exact Finset.notMem_empty l)
-  change lawOf ((ftM o C).outcome 0) = lawOf (C.outcome 0)
-  have e : (ftM o C).outcome 0 = fun ω : MSite C.prog × Bool → Bool =>
-      C.outcome G (piHomM C.prog ω + h) := funext hout
-  rw [e, ← hG0]
-  exact lawOf_comp_add (piHomM C.prog) (piHomM_surjective C.prog) h (C.outcome G)
+    (noisy (ftM o C)).ideal = (noisy C).ideal :=
+  (levelReductionM o C hD).ideal_eq ((wir (nodup_sk C.nodup)).bad_empty 1) ⟨0, fun _ _ => rfl⟩
 
 end Circ3
 

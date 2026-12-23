@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.LineBitTower
-import FTQCLean.FT.Tower.PauliCircuit
+import FTQCLean.FT.Tower.TwoPictures
 
 /-!
 # CSS circuits on a single line: the plain SWAP conversion as a spread refinement
@@ -78,15 +78,6 @@ theorem bool_false_add (x : Bool) : false + x = x := by cases x <;> rfl
 
 @[simp]
 theorem bool_add_self (x : Bool) : x + x = false := by cases x <;> rfl
-
-theorem step_v_of_notMem (b : Bool) (l : L) (op : Op Q) (f : PF) (w : Bool) (s : PSt Q L)
-    {z : Q} (hz : z ∉ op.supp) : (step b l op f w s).v z = s.v z := by
-  cases op <;> cases b <;>
-    simp_all [step, Op.supp]
-
-theorem step_r_of_ne (b : Bool) (l : L) (op : Op Q) (f : PF) (w : Bool) (s : PSt Q L) {l' : L}
-    (h : l' ≠ l) : (step b l op f w s).r l' = s.r l' := by
-  cases op <;> cases b <;> simp_all [step]
 
 /-- A location other than a measurement does not touch the record. -/
 def NoMeas : Op Q → Prop
@@ -172,21 +163,9 @@ section Runs
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L]
 
-theorem run_v_of_notMem (β : L → Bool) {P : List (L × Op Q)} (F : L → PF) (ω : L → Bool)
-    (s : PSt Q L) {z : Q} (hz : ∀ x ∈ P, z ∉ x.2.supp) : (run β P F ω s).v z = s.v z := by
-  induction P generalizing s with
-  | nil => rfl
-  | cons x P ih =>
-    rw [run_cons, ih _ (fun y hy => hz y (List.mem_cons_of_mem _ hy)),
-      step_v_of_notMem _ _ _ _ _ _ (hz x List.mem_cons_self)]
-
 theorem run_r_of_noMeas (β : L → Bool) {P : List (L × Op Q)} (F : L → PF) (ω : L → Bool)
-    (s : PSt Q L) (hP : ∀ x ∈ P, NoMeas x.2) : (run β P F ω s).r = s.r := by
-  induction P generalizing s with
-  | nil => rfl
-  | cons x P ih =>
-    rw [run_cons, ih _ (fun y hy => hP y (List.mem_cons_of_mem _ hy)),
-      step_r_of_noMeas _ _ (hP x List.mem_cons_self)]
+    (s : PSt Q L) (hP : ∀ x ∈ P, NoMeas x.2) : (run β P F ω s).r = s.r :=
+  CSSTower.run_r_of_noMeas β P F ω (fun x hx q h => by simpa [h, NoMeas] using hP x hx) s
 
 /-- An error on a qubit untouched by a program stays as it is. -/
 theorem run_single_of_notMem (β : L → Bool) {P : List (L × Op Q)} {w : Q} (c : Bool)
@@ -506,7 +485,7 @@ theorem run_swap (β : L → Bool) (c : Bool) (l : L) {p q : Q} (h : p ≠ q) (n
 theorem run_swap_v (β : L → Bool) (c : Bool) (l : L) {p q : Q} (n : ℕ) (F : RL L Q → PF)
     (ω : RL L Q → Bool) (s : PSt Q (RL L Q)) {z : Q} (hzp : z ≠ p) (hzq : z ≠ q) :
     (run (bas β c) (labB l ((swapOps p q).map fun o => (o, some q)) n) F ω s).v z = s.v z := by
-  refine run_v_of_notMem _ _ _ _ fun x hx => ?_
+  refine run_v_of_notMem (fun x hx => ?_) _
   obtain ⟨-, h2, -⟩ := mem_labB hx
   obtain ⟨o, ho, he⟩ := List.mem_map.mp h2
   have : o = x.2 := congrArg Prod.fst he
@@ -550,7 +529,7 @@ theorem run_routed_v (β : L → Bool) (c : Bool) (l : L) {a : Q} :
       (run (bas β c) (labB l (routed a p qs) n) F ω s).v z = s.v z
   | [], p, n, hnd, F, ω, s, z, hza, hzp, _ => by
     simp only [routed, labB_cons, labB_nil, run_cons, run_nil]
-    refine step_v_of_notMem _ _ _ _ _ _ ?_
+    refine step_v_of_notMem ?_
     unfold mainOp
     split_ifs <;> simp [Op.supp, hza, hzp]
   | q :: qs, p, n, hnd, F, ω, s, z, hza, hzp, hF => by
@@ -1446,24 +1425,18 @@ noncomputable def refinement (D : Circuit Out) {path : D.Q → D.Q → List D.Q}
   parents y := parents D.prog ok y.val
   sim {Φ} F := by
     obtain ⟨G, hG, hout⟩ := exists_outcome D hpath hatt F.property
-    refine ⟨⟨G, hG⟩, ?_⟩
-    change lawOf (D.outcome G) = lawOf ((conv D path).outcome F.val)
-    have e : (conv D path).outcome F.val = fun ω => D.outcome G (tapeHom D path ω + 0) := by
-      funext ω; rw [hout, add_zero]
-    rw [e]
-    exact (lawOf_comp_add (tapeHom D path) (tapeHom_surjective D path) 0 (D.outcome G)).symm
+    exact Circuit.exists_real_of_sim (tapeHom_surjective D path)
+      ⟨G, hG, 0, fun ω => by rw [hout, add_zero]⟩
 
 /-- **The conversion keeps the ideal outcome distribution.** -/
 theorem noisy_conv_ideal (D : Circuit Out) {path : D.Q → D.Q → List D.Q}
     (hpath : PathOK path D.prog) : (noisy (conv D path)).ideal = (noisy D).ideal := by
   obtain ⟨G, hG, hout⟩ := exists_outcome D hpath (attOK_true path D.prog) (Φ := ∅) (F := 0)
     fun _ _ => rfl
-  have hG0 : G = 0 := funext fun l => hG l (by simp)
-  change lawOf ((conv D path).outcome 0) = lawOf (D.outcome 0)
-  have e : (conv D path).outcome 0 = fun ω => D.outcome G (tapeHom D path ω + 0) := by
-    funext ω; rw [hout, add_zero]
-  rw [e, ← hG0]
-  exact lawOf_comp_add (tapeHom D path) (tapeHom_surjective D path) 0 (D.outcome G)
+  obtain ⟨r, hr⟩ := Circuit.exists_real_of_sim (B := ∅) (g := (conv D path).outcome 0)
+    (tapeHom_surjective D path)
+    ⟨G, hG, 0, fun ω => by rw [hout, add_zero]⟩
+  exact hr.symm.trans ((noisy D).out_empty r)
 
 end Conv
 

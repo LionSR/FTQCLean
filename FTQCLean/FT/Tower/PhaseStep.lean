@@ -89,8 +89,8 @@ theorem jinv_step (β : L → Bool) (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest
   by_cases hq : q ∈ op.supp
   · obtain ⟨hk, hkc⟩ := link_of hP hpre hq hjq
     have hG : ∀ s, s ∉ Φ → indF F s = 0 := fun s hs => by simp [indF, hF s hs]
-    obtain ⟨a₀, ha₀⟩ := part_single (hP := hP) hG hjg
-      (fun a => (DagExRec.Site.ec (⟨(l, q), hk⟩ : Lnk P) a : Site P)) (inX_lead hkc)
+    obtain ⟨a₀, ha₀⟩ := (goodX (hP := hP) hG).part_single hjg
+      (fun a => (DagExRec.Site.ec (⟨(l, q), hk⟩ : Lnk P) a : Site P)) (BitTower.inTrunc_lead hkc)
       fun _ _ he => (DagExRec.Site.ec_injective2 he).2
     exact ecs_joint β F l op.supp op.supp_nodup sG.1 sG.2 trGx trGz rX rZ hrx hrz q hq hk
       ⟨a₀, fun a ha => indF_zero (ha₀ a ha)⟩
@@ -448,13 +448,7 @@ theorem exists_run_s (hF : ∀ s, s ∉ Φ → F s = 0) (rX rZ : Site P → Bool
           (ftHad P had) (ftHad P ph) F (rest.flatMap (blockProg P)) sB := by
       rw [List.flatMap_cons, STower.frun_append, hsB]
     have hnot : ∀ s ∈ (blockProg P (l, op)).map Prod.fst,
-        s ∉ (rest.flatMap (blockProg P)).map Prod.fst := by
-      intro s hs hm
-      rw [List.map_flatMap, List.mem_flatMap] at hm
-      obtain ⟨y, hy, hsy⟩ := hm
-      have h1 : owner P s = l := owner_of_mem_block hs
-      have h2 : owner P s = y.1 := owner_of_mem_block hsy
-      exact hlrest (List.mem_map.mpr ⟨y, hy, h2.symm.trans h1⟩)
+        s ∉ (rest.flatMap (blockProg P)).map Prod.fst := blockProg_notMem_rest hP hpre
     have hrBX : ∀ s ∈ (blockProg P (l, op)).map Prod.fst, rX s = sB.1.r s := by
       intro s hs
       rw [hrX, hsplit]

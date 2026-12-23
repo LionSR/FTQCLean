@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.DistillTower
+import FTQCLean.FT.Hamiltonian.LevelInvariants
 
 /-!
 # Level reduction of one logical record of a tower with magic states
@@ -81,7 +82,7 @@ noncomputable def jbadTo (M : MagicIn A R) :
 prefix): the circuit of the record `κ` at the next level, with Pauli faults confined to `Φ`, has
 the outcome distribution of the circuit of `κ` at the level with Pauli faults confined to the
 bad locations of `Φ`. -/
-theorem exists_bornLawI_jbad (lv : JLevel A R) (hg : JGood A lv)
+theorem exists_bornLawI_jbad (lv : JLevel A R) (hg : LateMagic.JGood A lv)
     {σ : Matrix (R → F2) (R → F2) ℂ} (hσ : IsDensity σ) (κ : A.C.L → Bool)
     {Φ : Finset lv.next.B.L} {F : lv.next.B.L → Fault} (hF : ∀ s, s ∉ Φ → F s = 0) :
     ∃ G : lv.B.L → Fault, (∀ l, l ∉ jbad lv Φ → G l = 0) ∧
@@ -112,7 +113,7 @@ theorem exists_bornLawI_jbadTo (M : MagicIn A R) {σ : Matrix (R → F2) (R → 
   | zero => exact fun {Φ F} hF => ⟨F, hF, rfl⟩
   | succ n ih =>
     intro Φ F hF
-    obtain ⟨G₁, h1, e1⟩ := exists_bornLawI_jbad (jlevel M n) (jgood_level M n) hσ κ hF
+    obtain ⟨G₁, h1, e1⟩ := exists_bornLawI_jbad (jlevel M n) (jgood_level M n).toLate hσ κ hF
     obtain ⟨G, h, e⟩ := ih h1
     exact ⟨G, h, e.trans e1⟩
 

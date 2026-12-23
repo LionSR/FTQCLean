@@ -264,7 +264,7 @@ theorem inv_step (hP : (P.map Prod.fst).Nodup) {Φ : Finset (Site t P)}
     · by_contra h
       exact hi (gad_mem_badIdx (hconf _ h))
     · by_contra h
-      have hfu : firstUse ((l, ins) :: rest) q' = some l := by simp [hq']
+      have hfu : firstUse ((l, ins) :: rest) q' = some l := by simp [hasSupp_supp, hq']
       exact hi (leadSet_subset Φ l q' (hblk q' l hfu hl i h))
   refine ⟨?_, fun q j hj hjb i hi => ?_⟩
   · -- the register
@@ -345,7 +345,7 @@ theorem inv_step (hP : (P.map Prod.fst).Nodup) {Φ : Finset (Site t P)}
             exact Instr.qact_congr hq _ h2
       rw [hA] at hi
       exact hecrp i hi
-    · have hfu : firstUse ((l, ins) :: rest) q = some j := by simp [hq, hj]
+    · have hfu : firstUse ((l, ins) :: rest) q = some j := by simp [hasSupp_supp, hq, hj]
       have h1 : sf₁.x (q, i) = sf.x (q, i) := by
         rw [he2 q i (Or.inl hq), hgx]
         exact Instr.applyC_x_of_notMem hq _ _ _

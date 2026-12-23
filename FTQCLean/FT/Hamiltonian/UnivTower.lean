@@ -395,11 +395,11 @@ theorem wtime_lt_of_rk_lt (hrk : ∀ l l', A.rk (lv.own l) < A.rk (lv.own l') �
   omega
 
 omit [Fintype R] [DecidableEq R] in
-/-- **The invariants pass to a level filled with waits** along a schedule whose time steps are
-monotone in the rank of the owners. -/
-theorem jgood_fillW (hg : JGood A lv) (hτ : IsSched lv.B.prog τ)
+/-- **A level filled with waits is good** if the level satisfies the order-free invariants,
+along a schedule whose time steps are monotone in the rank of the owners. -/
+theorem _root_.LateMagic.jgood_fillW (hg : LateMagic.JPre A lv) (hτ : IsSched lv.B.prog τ)
     (hrk : ∀ l l', A.rk (lv.own l) < A.rk (lv.own l') → τ l < τ l') :
-    JGood A (lv.fillW τ) where
+    LateMagic.JGood A (lv.fillW τ) where
   flags κ κ' s h := by
     rcases s with l | c
     · exact hg.flags κ κ' l h
@@ -418,10 +418,19 @@ theorem jgood_fillW (hg : JGood A lv) (hτ : IsSched lv.B.prog τ)
   first r := firstOn_wprog hτ (hg.first r)
   wlf κ r := hg.wlf κ r
   wlinj := Sum.inl_injective.comp hg.wlinj
-  minr r t := by
-    rcases t with l | c
-    · exact hg.minr r l
-    · exact hg.minr r _
+
+omit [Fintype R] [DecidableEq R] in
+/-- **The invariants pass to a level filled with waits** along a schedule whose time steps are
+monotone in the rank of the owners. -/
+theorem jgood_fillW (hg : JGood A lv) (hτ : IsSched lv.B.prog τ)
+    (hrk : ∀ l l', A.rk (lv.own l) < A.rk (lv.own l') → τ l < τ l') :
+    JGood A (lv.fillW τ) :=
+  have h := LateMagic.jgood_fillW hg.toLate.toJPre hτ hrk
+  { h with
+    minr := fun r t => by
+      rcases t with l | c
+      · exact hg.minr r l
+      · exact hg.minr r _ }
 
 end Fill
 
@@ -594,7 +603,8 @@ theorem exists_next_lt_injTime (hg : JGood A lv) (hτ : IsSched lv.B.prog τ)
 
 /-- **The size of the next level**: at most `468` locations per location of the level, the `18`
 locations of the encoder of every register qubit and at most `450` of the simulation. -/
-theorem card_next_le (hg : JGood A lv) : Fintype.card lv.next.B.L ≤ 468 * Fintype.card lv.B.L := by
+theorem card_next_le (hg : LateMagic.JGood A lv) :
+    Fintype.card lv.next.B.L ≤ 468 * Fintype.card lv.B.L := by
   have h1 : Fintype.card R ≤ Fintype.card lv.B.L := Fintype.card_le_of_injective _ hg.wlinj
   have h2 : Fintype.card (sft (fixT lv.B lv.regT)).L ≤ 450 * Fintype.card lv.B.L :=
     card_sft_le (fixT lv.B lv.regT)
@@ -752,7 +762,7 @@ theorem card_jlevelW_le (M : MagicIn A R) (n : ℕ) :
             sum_le_sum fun s _ => by convert card_fibre_nextW_le M n s
         _ = fillJ * Fintype.card (jlevelW M n).next.B.L := by
           rw [sum_const, card_univ, smul_eq_mul, mul_comm]
-    have h2 := card_next_le (jgood_levelW M n)
+    have h2 := card_next_le (jgood_levelW M n).toLate
     calc _ ≤ fillJ * (468 * ((468 * fillJ) ^ n * (3 * Fintype.card A.C.L ^ 2))) :=
           h1.trans (Nat.mul_le_mul_left _ (h2.trans (Nat.mul_le_mul_left _ ih)))
       _ = (468 * fillJ) ^ (n + 1) * (3 * Fintype.card A.C.L ^ 2) := by ring
