@@ -186,8 +186,9 @@ theorem Contained.tagged {u : Net G J A B} (hc : Contained p u) (hu : u.events.N
   rw [← hf, Net.avoids_index, hg] at ha
   exact ⟨D, hd, ha⟩
 
-theorem Contained.coarsen {O' : Type} [DecidableEq O'] {u : Net G J A B} (hu : Contained p u)
+theorem Contained.coarsen {O' : Type} {u : Net G J A B} (hu : Contained p u)
     (f : O → O') : Contained (f ∘ p) u := by
+  classical
   intro h
   obtain ⟨D, hd, ha⟩ := hu h
   exact ⟨D.image f, card_image_le.trans hd,
@@ -201,9 +202,10 @@ theorem fired_append (u : Net G J A B) (v : Net G J B C) (h : J → Bool) :
   unfold Net.fired
   rw [Net.events, List.filter_append, List.length_append]
 
-theorem Contained.thenDo [DecidableEq O] {u : Net G J A B} {v : Net G J B B}
+theorem Contained.thenDo {u : Net G J A B} {v : Net G J B B}
     (hu : Contained p u) (hv : Contained p v) (hb : Blockwise p v) :
     Contained p (u.thenDo v) := by
+  classical
   intro h
   obtain ⟨D, hd, ha⟩ := hu h
   obtain ⟨E, he, hc⟩ := hv h
