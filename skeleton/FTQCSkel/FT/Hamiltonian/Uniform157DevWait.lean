@@ -73,7 +73,38 @@ theorem gfr_waitMerge (E : STower.Circuit Out) (σ : E.L → ℕ) (hσ : IsSched
     (gfr (ftW E σ) G).z = (gfr (sft E.fixC) (waitMerge E σ G)).z := by
   sorry
 
--- SKEL unit=g15.ld_wait size=S route=unfold toB, mPh, mCopy, mZ, starFam; regRec reads meas cells
+/-- The readings of a frame in the basis of the decoder depend only on its bits at the cells of
+`FT(E)` and at the qubits: at a shift `W.sh 0` and at the words of the blocks. -/
+theorem read_congr (E : STower.Circuit Out) (σ : E.L → ℕ)
+    {W W' : BFr (ftW E σ).L (ftW E σ).Q} (hc : ∀ s, W.c (.inl s) = W'.c (.inl s))
+    (ha : ∀ s, W.a (.inl s) = W'.a (.inl s)) (hx : W.x = W'.x) (hz : W.z = W'.z) :
+    Dread E σ W = Dread E σ W' ∧ Sread E σ W = Sread E σ W' := by
+  have hsh : ∀ s, (W.sh 0).1 (.inl s) = (W'.sh 0).1 (.inl s) := fun s => congrArg (0 + ·) (hc s)
+  have hsx : (W.sh 0).2 = (W'.sh 0).2 := congrArg (0 + ·) hx
+  have hrec : regRec (ftW E σ).prog (W.sh 0).1 = regRec (ftW E σ).prog (W'.sh 0).1 := by
+    refine regRec_congr_of_meas _ fun x hx q hq => ?_
+    rcases mem_wprog.mp hx with ⟨y, -, rfl⟩ | ⟨w, rfl⟩
+    · exact hsh _
+    · exact absurd hq (by simp)
+  have hS : recS E σ (W.sh 0) = recS E σ (W'.sh 0) := funext fun s => congrFun hrec _
+  have hd : ∀ i, (starFam E σ).d i (W.sh 0) = (starFam E σ).d i (W'.sh 0) := by
+    rintro (l | q)
+    · have hw : prepWord E σ l.val (W.sh 0) = prepWord E σ l.val (W'.sh 0) :=
+        funext fun i => hsh _
+      simp only [starFam, Sum.elim_inl, liveDec, decP, trkBefore, hrec, hS, hw]
+    · simp only [starFam, Sum.elim_inr, trkEnd, dataWord, hS, hsx]
+  have he : ∀ i, (starFam E σ).e i (W.sh 0) = (starFam E σ).e i (W'.sh 0) := by
+    rintro (l | q)
+    · simp only [starFam, Sum.elim_inl, liveEst, trkBefore, hS]
+    · simp only [starFam, Sum.elim_inr, trkEnd, hS]
+  have hw : ∀ i, W.word E σ i = W'.word E σ i := by
+    rintro (l | q)
+    · funext j
+      rcases liveCell_eq E σ l.val with h | h <;>
+        simp only [BFr.word, Sum.elim_inl, h, measCell, prepCell] <;> exact ha _
+    · simp only [BFr.word, Sum.elim_inr, hz]
+  exact ⟨funext hd, funext fun i => by simp only [Sread, he, hw]⟩
+
 /-- **The readings of a frame in the basis of the decoder depend only on the bits of the cells
 of `FT(E)` and of the qubits.** -/
 theorem read_toB_congr (E : STower.Circuit Out) (σ : E.L → ℕ)
@@ -81,7 +112,12 @@ theorem read_toB_congr (E : STower.Circuit Out) (σ : E.L → ℕ)
     (ha : ∀ s, W.a (.inl s) = W'.a (.inl s)) (hx : W.x = W'.x) (hz : W.z = W'.z) :
     Dread E σ (W.toB E σ) = Dread E σ (W'.toB E σ) ∧
       Sread E σ (W.toB E σ) = Sread E σ (W'.toB E σ) := by
-  sorry
+  have hm : ∀ l i, W.c (measCell E σ l i) = W'.c (measCell E σ l i) := fun l i => hc _
+  refine read_congr E σ (fun s => ?_) (fun s => ?_) ?_ ?_
+  · simp only [BFr.toB, hc, ha]
+  · simp only [BFr.toB, hc, ha, mPh, hx, hz]
+  · simp only [BFr.toB, mCopy, hm, hx]
+  · simp only [BFr.toB, mZ, hm, hz]
 
 /-- **The readings of a pattern of the filled program are those of a pattern of `FT(E)`**
 supported on the attributed locations. -/
