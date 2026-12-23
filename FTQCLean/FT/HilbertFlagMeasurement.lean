@@ -384,7 +384,7 @@ theorem opProd_update_smul {N : FLoc w → Matrix (ι ⊕ Fin 2 → F2) (ι ⊕ 
 /-- **The circuit body as a multilinear map** of the fault operators: every location occurs
 exactly once in the schedule. -/
 noncomputable def bodyML (hS : ScheduleOK w) :
-    MultilinearMap ℂ (fun _ : FLoc w => Matrix (ι ⊕ Fin 2 → F2) (ι ⊕ Fin 2 → F2) ℂ)
+    MultilinearMap (RingHom.id ℂ) (fun _ : FLoc w => Matrix (ι ⊕ Fin 2 → F2) (ι ⊕ Fin 2 → F2) ℂ)
       (Matrix (ι ⊕ Fin 2 → F2) (ι ⊕ Fin 2 → F2) ℂ) where
   toFun N := H.opProd N (FLoc.events w)
   map_update_add' _ L x y := H.opProd_update_add hS.nodup (hS.mem L) x y
@@ -875,7 +875,7 @@ theorem flagMeas_chain (hS : ScheduleOK w) (o r : F2) {Φ : Finset (FLoc w)}
     ((2 * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (if r + Vf.xf = 0 then 1 else 0) *
       (if o + Vf.za = 0 then 1 else 0)) • χ))) = _
   rw [hrun.1, hrun.2.1, hrun.2.2, Matrix.mulVec_smul, smul_smul, smul_smul, smul_smul, frameState]
-  congr 1
+  refine congrArg₂ HSMul.hSMul ?_ rfl
   ring
 
 /-- **The flagged measurement circuit realizes the frame gadget.** On states fixed by the

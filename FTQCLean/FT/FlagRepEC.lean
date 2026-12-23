@@ -238,8 +238,8 @@ theorem flagRound_clean' (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
     rwa [hg, add_zero] at hgV
   refine ⟨?_, htr m le_rfl, hfl m le_rfl⟩
   funext j
-  rw [flagBits, ((hG j).clean _ _ (hz j j.2)).2.1, syn_apply]
-  exact form_eq_of_add_mem (hV (hMV j j.2)) (htr j j.2.le)
+  rw [flagBits, ((hG j).clean _ _ (hz j j.isLt)).2.1, syn_apply]
+  exact form_eq_of_add_mem (hV (hMV j j.isLt)) (htr j j.isLt.le)
 
 end Round
 
