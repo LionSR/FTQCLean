@@ -140,9 +140,9 @@ theorem exists_algebraMap_eq_of_pow_eq {L : Type*} [Field L] [Algebra (ZMod q) L
     · obtain ⟨a, -, rfl⟩ := mem_image.1 hy
       simp [← map_pow, ZMod.pow_card]
   have h0 := eq_zero_of_natDegree_lt_card_of_eval_eq_zero' _ s hroot (by
-    rw [FiniteField.X_pow_card_sub_X_natDegree_eq L (by omega), hcard]
+    rw [Polynomial.natDegree_X_pow_sub_X (by omega), hcard]
     omega)
-  exact FiniteField.X_pow_card_sub_X_ne_zero L (by omega) h0
+  exact Polynomial.X_pow_sub_X_ne_zero (by omega) h0
 
 /-! ### The zeros of the BCH generator -/
 
@@ -217,7 +217,7 @@ theorem exists_lift (hm : 1 ≤ m) (hα : α ^ (q ^ m - 1) = 1) (δ : ℕ) :
     ∃ G : (ZMod q)[X], G.map (algebraMap (ZMod q) (GaloisField q m)) = P q m α δ := by
   refine (mem_lifts _).1 ((lifts_iff_coeff_lifts _).2 fun n => ?_)
   have hx : ((P q m α δ).coeff n) ^ q = (P q m α δ).coeff n := by
-    have := congrArg (coeff · n) (map_frobenius_P hm hα δ)
+    have := congrArg (fun p => AddMonoidAlgebra.coeff p n) (map_frobenius_P hm hα δ)
     simpa [coeff_map, frobenius_def] using this
   exact exists_algebraMap_eq_of_pow_eq hx
 

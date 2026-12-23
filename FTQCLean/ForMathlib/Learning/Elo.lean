@@ -93,7 +93,7 @@ theorem convexOn_nll {S : ℝ} (h0 : 0 ≤ S) (h1 : S ≤ 1) : ConvexOn ℝ Set.
   have hneg : ConvexOn ℝ Set.univ (fun x => softplus (-x)) := by
     let g : ℝ →ₗ[ℝ] ℝ := -LinearMap.id
     exact (convexOn_softplus.comp_linearMap g : _)
-  exact (hneg.smul h0).add (convexOn_softplus.smul (by linarith))
+  exact (hneg.smul h0).add (convexOn_softplus.smul (show (0 : ℝ) ≤ 1 - S by linarith))
 
 /-- The partial derivative of the log-loss in the first rating. -/
 theorem hasDerivAt_nll_left (S a b : ℝ) :

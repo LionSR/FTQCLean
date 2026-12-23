@@ -23,16 +23,19 @@ error-correction protocol for distance-three codes is:
 
 This file states and proves the protocol in the Pauli-frame model of
 `FTQCLean.FT.FrameGadgets`, for an arbitrary stabilizer code and arbitrary flagged gadgets
-satisfying the *flag property* `LocationFlagGadget.IsFlagStep`: a fault-free run measures the generator
-without disturbing the data, and with at most one fault the data error (modulo the measured
+satisfying the *flag property* `LocationFlagGadget.IsFlagStep`: a fault-free run measures the
+generator without disturbing the data,
+  and with at most one fault the data error (modulo the measured
 generator) has weight at most one unless the flag is raised, in which case it lies in a
 prescribed set `H` (the flagged errors of that circuit).
 
 ## Main definitions
 
-* `PauliFrame.LocationFlagGadget`, `PauliFrame.LocationFlagGadget.IsFlagStep`: flagged measurement gadgets and
+* `PauliFrame.LocationFlagGadget`,
+  `PauliFrame.LocationFlagGadget.IsFlagStep`: flagged measurement gadgets and
   the flag property.
-* `PauliFrame.locationFlagTraj`, `PauliFrame.flagStop`: the data frames of the flagged round and the index
+* `PauliFrame.locationFlagTraj`,
+  `PauliFrame.flagStop`: the data frames of the flagged round and the index
   of the measurement that stops it.
 * `PauliFrame.locationFlagEC`: the flag error-correction gadget.
 
@@ -40,7 +43,8 @@ prescribed set `H` (the flagged errors of that circuit).
 
 * `PauliFrame.flagEC_decodes`: with `r` input errors and `s` faults, `r + s ≤ 1`, the output is
   at most `r + s` errors away from the input logical frame.
-* `PauliFrame.locationFlagEC_isECCP`: the protocol satisfies the error-correction correctness property
+* `PauliFrame.locationFlagEC_isECCP`: the protocol satisfies the error-correction correctness
+  property
   (ECCP, Gottesman, Definition 10.18) for `t = 1`, provided the decoder corrects every error of
   weight at most one and, after a flag of measurement `j`, every flagged error of `H j`.
 * `PauliFrame.locationFlagEC_isECRP_zero`: without faults every input is returned to the code space.
@@ -95,7 +99,8 @@ variable {Ψ Ψ' : ℕ → Type*}
 
 /-- The data frames during the flagged round: step `j` measures generator `j` with the flagged
 gadget `G j` in branch `ψ j`. -/
-def locationFlagTraj (G : (j : ℕ) → LocationFlagGadget ι (Ψ j)) (e : Symp ι F2) (ψ : (j : ℕ) → Ψ j) :
+def locationFlagTraj (G : (j : ℕ) → LocationFlagGadget ι (Ψ j)) (e : Symp ι F2)
+    (ψ : (j : ℕ) → Ψ j) :
     ℕ → Symp ι F2
   | 0 => e
   | j + 1 => (G j).out (locationFlagTraj G e ψ j) (ψ j)
@@ -162,7 +167,8 @@ noncomputable def flagInfo (G : (j : ℕ) → LocationFlagGadget ι (Ψ j)) (ψ 
 /-- The data frame before the final correction faults: the output of the flagged round if no
 measurement stopped it; otherwise the output of the second (bare) round corrected by the decoder
 `δ` from the flag information and the syndrome of the second round. -/
-noncomputable def flagCore (G : (j : ℕ) → LocationFlagGadget ι (Ψ j)) (B : (j : ℕ) → StepGadget ι (Ψ' j))
+noncomputable def flagCore (G : (j : ℕ) → LocationFlagGadget ι (Ψ j))
+    (B : (j : ℕ) → StepGadget ι (Ψ' j))
     (m : ℕ) (δ : Option ℕ → (Fin m → F2) → Symp ι F2) (e : Symp ι F2)
     (φ : LocationFlagFaults ι Ψ Ψ') : Symp ι F2 :=
   match flagStop G m e φ.flagged with
@@ -173,7 +179,8 @@ noncomputable def flagCore (G : (j : ℕ) → LocationFlagGadget ι (Ψ j)) (B :
 /-- **The flag error-correction gadget** (Chao–Reichardt): a flagged round of the `m` generator
 measurements `G j`, stopped at the first flag or nontrivial outcome; after a stop, a bare round
 `B j` and the correction by the decoder `δ`; then the final correction faults. -/
-noncomputable def locationFlagEC (G : (j : ℕ) → LocationFlagGadget ι (Ψ j)) (B : (j : ℕ) → StepGadget ι (Ψ' j))
+noncomputable def locationFlagEC (G : (j : ℕ) → LocationFlagGadget ι (Ψ j))
+    (B : (j : ℕ) → StepGadget ι (Ψ' j))
     (m : ℕ) (δ : Option ℕ → (Fin m → F2) → Symp ι F2) : ECGadget ι (LocationFlagFaults ι Ψ Ψ') where
   out e φ := flagCore G B m δ e φ + φ.corr
   faults φ := (∑ j ∈ range m, (G j).faults (φ.flagged j)) + roundFaults B m φ.bare +
@@ -213,13 +220,13 @@ theorem flagTraj_clean (hMV : ∀ j < m, M j ∈ V) (hG : ∀ j, (G j).IsFlagSte
 theorem syn_eq_of_add_mem (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V) {x y : Symp ι F2}
     (h : x + y ∈ V) : syn (fun j : Fin m => M j) x = syn (fun j : Fin m => M j) y := by
   funext j
-  exact form_eq_of_add_mem (hV (hMV j j.2)) h
+  exact form_eq_of_add_mem (hV (hMV j j.isLt)) h
 
 /-- Elements of the normalizer have trivial syndrome. -/
 theorem syn_eq_zero_of_dual (hMV : ∀ j < m, M j ∈ V) {x : Symp ι F2} (h : x ∈ Symp.dual V) :
     syn (fun j : Fin m => M j) x = 0 := by
   funext j
-  exact (Symp.mem_dual'.1 h) _ (hMV j j.2)
+  exact (Symp.mem_dual'.1 h) _ (hMV j j.isLt)
 
 /-- A fault-free bare round reports the syndrome of its input and changes it only by
 stabilizers. -/
@@ -302,7 +309,8 @@ theorem flagEC_decodes (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
     | none =>
       have h : Decodes V r (locationFlagTraj G e φ.flagged m) l := by
         refine ⟨f, hf, ?_⟩
-        have : locationFlagTraj G e φ.flagged m + f + l = (locationFlagTraj G e φ.flagged m + e) + (e + f + l) := by
+        have : locationFlagTraj G e φ.flagged m + f + l =
+            (locationFlagTraj G e φ.flagged m + e) + (e + f + l) := by
           f2_abel
         rw [this]
         exact V.add_mem (htr m le_rfl) hm
@@ -363,13 +371,15 @@ theorem flagEC_decodes (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
     have hpre : ∀ k ≤ j0, locationFlagTraj G e φ.flagged k + e ∈ V := fun k hk =>
       flagTraj_clean (k₀ := 0) hMV hG e φ.flagged k (Nat.zero_le _) (by omega)
         fun j _ hj => hz j (by omega) (by omega)
-    obtain ⟨a, g, hout, hg0, hgH⟩ := (hG j0).single (locationFlagTraj G e φ.flagged j0) (φ.flagged j0) hone
+    obtain ⟨a, g, hout, hg0, hgH⟩ :=
+      (hG j0).single (locationFlagTraj G e φ.flagged j0) (φ.flagged j0) hone
     have hpost : ∀ k, j0 + 1 ≤ k → k ≤ m → locationFlagTraj G e φ.flagged k + (e + g) ∈ V := by
       intro k hk hkm
       have h := flagTraj_clean (k₀ := j0 + 1) hMV hG e φ.flagged k hk hkm
         fun j hj1 hj2 => hz j (by omega) (by omega)
       have : locationFlagTraj G e φ.flagged k + (e + g) = (locationFlagTraj G e φ.flagged k +
-          locationFlagTraj G e φ.flagged (j0 + 1)) + (locationFlagTraj G e φ.flagged j0 + e) + a • M j0 := by
+          locationFlagTraj G e φ.flagged (j0 + 1)) + (locationFlagTraj G e φ.flagged j0 + e) +
+            a • M j0 := by
         change _ = _ + ((G j0).out _ _) + _ + _
         rw [hout]
         f2_abel
@@ -460,9 +470,9 @@ theorem locationFlagEC_isECRP_zero (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M 
     have hnt := flagStop_eq_none hst
     have hsyn : syn Mm e = 0 := by
       funext j
-      have hc := trig_clean hV hMV hG j.2 (hz j j.2) (htr j j.2.le)
+      have hc := trig_clean hV hMV hG j.isLt (hz j j.isLt) (htr j j.isLt.le)
       by_contra hne
-      exact hnt j j.2 (hc.1.2 hne)
+      exact hnt j j.isLt (hc.1.2 hne)
     have hc : flagCore G B m δ e φ = locationFlagTraj G e φ.flagged m := by
       simp only [flagCore, hst]
     rw [hc, syn_eq_of_add_mem hV hMV (htr m le_rfl), hsyn]
@@ -481,7 +491,9 @@ theorem locationFlagEC_isECRP_zero (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M 
     have hre : roundTraj B (locationFlagTraj G e φ.flagged (j + 1)) φ.bare m + e ∈ V := by
       have : roundTraj B (locationFlagTraj G e φ.flagged (j + 1)) φ.bare m + e =
           (roundTraj B (locationFlagTraj G e φ.flagged (j + 1)) φ.bare m +
-            locationFlagTraj G e φ.flagged (j + 1)) + (locationFlagTraj G e φ.flagged (j + 1) + e) := by f2_abel
+            locationFlagTraj G e φ.flagged (j + 1)) +
+              (locationFlagTraj G e φ.flagged (j + 1) + e) := by
+        f2_abel
       rw [this]
       exact V.add_mem ht hx
     rw [hc, syn_add, syn_eq_of_add_mem hV hMV hre, hδ, f2_add_self]

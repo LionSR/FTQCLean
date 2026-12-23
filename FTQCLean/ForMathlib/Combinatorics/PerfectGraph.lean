@@ -225,7 +225,7 @@ theorem sum_card_inter_fam {s A₀ C : Finset V} {g : V → V → ℕ} {k : ℕ}
   have hv : ∀ v : A₀, ∑ j : Fin k, #(C ∩ fam s A₀ g k (some (v, j))) = #(C.erase v) := by
     intro v
     rw [card_eq_sum_card_fiberwise (f := g v) (t := range k) (s := C.erase v)
-      (fun u hu => mem_range.2 (hg v v.2 u (erase_subset_erase _ hC hu))),
+      (fun u hu => mem_range.2 (hg v v.property u (erase_subset_erase _ hC hu))),
       ← Fin.sum_univ_eq_sum_range (fun j => #{u ∈ C.erase v | g v u = j})]
     refine sum_congr rfl fun j _ => congrArg card ?_
     ext u
@@ -303,13 +303,13 @@ theorem perfect_of_card_le (h : ∀ s : Finset V, #s ≤ alpha G s * omega G s) 
     · exact hA₀i
     · intro u hu w hw huw
       simp only [F, fam, mem_filter] at hu hw
-      exact (hg v v.2).2 u hu.1 w hw.1 huw (hu.2.trans hw.2.symm)
+      exact (hg v v.property).2 u hu.1 w hw.1 huw (hu.2.trans hw.2.symm)
   have hFne : ∀ i, (F i).Nonempty := by
     rintro (_ | ⟨v, j⟩)
     · rw [← card_pos]; simp only [F, fam]; omega
     · by_contra hem
       rw [not_nonempty_iff_eq_empty] at hem
-      refine hs (col_of_erase (hg v v.2).1 (hg v v.2).2 j.2 fun u hu hgu => ?_)
+      refine hs (col_of_erase (hg v v.property).1 (hg v v.property).2 j.isLt fun u hu hgu => ?_)
       have : u ∈ F (some (v, j)) := by simp only [F, fam, mem_filter]; exact ⟨hu, hgu⟩
       rw [hem] at this
       exact notMem_empty u this

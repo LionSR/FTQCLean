@@ -87,7 +87,7 @@ theorem hong (hdeg : ∀ v, 0 < G.degree v) (j : Fin n) :
     simp only [PiLp.smul_apply, smul_eq_mul, RCLike.ofReal_real_eq_id, id_eq] at h
     have h2 : ((G.adjMatrix ℝ).toEuclideanLin (hG.eigenvectorBasis hn j)).ofLp v =
         ∑ u ∈ G.neighborFinset v, (hG.eigenvectorBasis hn j).ofLp u := by
-      simp only [ofLp_toLpLin, toLin'_apply', mulVecLin_apply, SimpleGraph.adjMatrix_mulVec_apply]
+      simp only [ofLp_toLpLin, SimpleGraph.adjMatrix_mulVec_apply]
     exact h.symm.trans h2
 
 end HongBound

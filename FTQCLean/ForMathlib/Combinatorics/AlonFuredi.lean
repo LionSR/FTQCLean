@@ -51,7 +51,8 @@ theorem coeff_ones_P (s : Finset ι) : (P s : MvPolynomial ι K).coeff (ones s) 
   induction s using Finset.cons_induction with
   | empty => simp [P, ones]
   | cons a s ha ih =>
-    rw [P, prod_cons, ones, sum_cons, sub_mul, coeff_sub, one_mul]
+    rw [P, prod_cons, ones, sum_cons, sub_mul, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply,
+      one_mul]
     have h1 : (X a * ∏ i ∈ s, (X i - 1) : MvPolynomial ι K).coeff
         (Finsupp.single a 1 + ∑ i ∈ s, Finsupp.single i 1) = 1 := by
       rw [coeff_X_mul]; exact ih
@@ -96,7 +97,8 @@ theorem card_le [Fintype ι] {m : ℕ} (a : Fin m → ι → K) (b : Fin m → K
   have hdeg : (ones (univ : Finset ι)).degree = Fintype.card ι := by
     rw [degree_ones, card_univ]
   have hcoeff : f.coeff (ones univ) = -c := by
-    rw [hf, coeff_sub, coeff_C_mul, coeff_C_mul, coeff_ones_P, coeff_eq_zero_of_totalDegree_lt]
+    rw [hf, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply, coeff_C_mul, coeff_C_mul, coeff_ones_P,
+      coeff_eq_zero_of_totalDegree_lt]
     · ring
     · rw [← Finsupp.degree_apply, hdeg]; omega
   have hcoeff0 : f.coeff (ones univ) ≠ 0 := by rw [hcoeff]; exact neg_ne_zero.mpr hc0
@@ -114,7 +116,7 @@ theorem card_le [Fintype ι] {m : ℕ} (a : Fin m → ι → K) (b : Fin m → K
       rw [Finsupp.degree_apply]
       convert this using 1
       rw [Finsupp.sum]
-  obtain ⟨x, hx, hne⟩ := combinatorial_nullstellensatz_exists_eval_nonzero f (ones univ) hcoeff0
+  obtain ⟨x, hx, hne⟩ := combinatorial_nullstellensatz_exists_eval_ne_zero f (ones univ) hcoeff0
     htot (fun _ => ({0, 1} : Finset K)) (fun i => by
       rw [card_pair zero_ne_one]
       simp [ones, Finsupp.single_apply])

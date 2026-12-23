@@ -204,9 +204,9 @@ theorem certificate_of_not_feasible :
         refine sum_eq_zero fun k _ => ?_
         have hk := congrFun (M_mulVec_self a) k
         simp only [mulVec, dotProduct, Pi.zero_apply, a] at hk
-        rw [mul_apply, hk, mul_zero]
+        rw [Matrix.mul_apply, hk, mul_zero]
       · have := congrFun hyA j
-        simpa [vecMul, dotProduct, A', mul_apply, init] using this
+        simpa [vecMul, dotProduct, A', Matrix.mul_apply, init] using this
     · rw [← dotProduct_mulVec]; exact hyb
 
 /-- **The theorem of the alternative.** -/

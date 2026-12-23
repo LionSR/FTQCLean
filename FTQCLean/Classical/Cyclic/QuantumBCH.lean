@@ -185,7 +185,7 @@ theorem exists_lift (hm : 1 ≤ m) (hα : α ^ (2 ^ m - 1) = 1) (δ : ℕ) :
   refine (mem_lifts _).1 ((lifts_iff_coeff_lifts _).2 fun n => ?_)
   set x := (P m α δ).coeff n
   have hx : x ^ 2 = x := by
-    have := congrArg (Polynomial.coeff · n) (map_frobenius_P hm hα δ)
+    have := congrArg (fun p => AddMonoidAlgebra.coeff p n) (map_frobenius_P hm hα δ)
     simpa [coeff_map, frobenius_def] using this
   have hx' : x * (x - 1) = 0 := by rw [mul_sub, mul_one, ← pow_two, hx, sub_self]
   rcases mul_eq_zero.1 hx' with h | h

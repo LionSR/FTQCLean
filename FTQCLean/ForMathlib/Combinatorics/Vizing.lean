@@ -382,7 +382,7 @@ theorem step [Finite V] [DecidableEq V] {Δ : ℕ} {S : Finset (Sym2 V)} {c : Sy
   have := Fintype.ofFinite V
   have hmiss : ∀ v, ∃ a, Miss S c v a := fun v => exists_miss S c v (by have := hdeg v; omega)
   induction e using Sym2.inductionOn with
-  | hf x y0 =>
+  | mk x y0 =>
   -- a maximal fan
   let P : ℕ → Prop := fun m => ∃ y : ℕ → V, y 0 = y0 ∧ IsFan S c x y m
   have hP0 : P 0 := ⟨fun _ => y0, rfl, fun i hi j hj _ => by omega,
@@ -526,7 +526,8 @@ theorem vizing [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] :
   obtain ⟨c, hc⟩ := exists_proper_subset G G.edgeFinset subset_rfl
   refine ⟨Coloring.mk (fun e => c e) fun {e f} hef => ?_⟩
   obtain ⟨hne, v, hve, hvf⟩ := lineGraph_adj_iff_exists.1 hef
-  exact hc e (mem_edgeFinset.2 e.2) f (mem_edgeFinset.2 f.2) (fun h => hne (Subtype.ext h)) v
+  exact hc e (mem_edgeFinset.2 e.property) f (mem_edgeFinset.2 f.property) (fun h =>
+    hne (Subtype.ext h)) v
     hve hvf
 
 /-- Conversely, a proper edge colouring needs at least `Δ` colours. -/
@@ -541,15 +542,15 @@ theorem maxDegree_le_of_colorable [Fintype V] (G : SimpleGraph V) [DecidableRel 
   calc #(G.incidenceFinset v) = #((G.incidenceFinset v).attach) := card_attach.symm
     _ ≤ #(univ : Finset (Fin n)) := by
         refine card_le_card_of_injOn
-          (fun e => col ⟨e.1, (mem_incidenceFinset.1 e.2).1⟩) (fun _ _ => mem_univ _) ?_
+          (fun e => col ⟨e.val, (mem_incidenceFinset.1 e.property).1⟩) (fun _ _ => mem_univ _) ?_
         intro e1 _ e2 _ heq
         by_contra hne
         refine col.valid ?_ heq
-        have hne' : (⟨e1.1, (mem_incidenceFinset.1 e1.2).1⟩ : G.edgeSet) ≠
-            ⟨e2.1, (mem_incidenceFinset.1 e2.2).1⟩ :=
+        have hne' : (⟨e1.val, (mem_incidenceFinset.1 e1.property).1⟩ : G.edgeSet) ≠
+            ⟨e2.val, (mem_incidenceFinset.1 e2.property).1⟩ :=
           fun h => hne (Subtype.ext (Subtype.mk.inj h))
         exact lineGraph_adj_iff_exists.2 ⟨hne', v,
-          (mem_incidenceFinset.1 e1.2).2, (mem_incidenceFinset.1 e2.2).2⟩
+          (mem_incidenceFinset.1 e1.property).2, (mem_incidenceFinset.1 e2.property).2⟩
     _ = n := by simp
 
 end Vizing

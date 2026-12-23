@@ -52,13 +52,14 @@ theorem submatrix_eq_diagonal {M : Matrix V V K} (hM : Fits G M) {s : Finset V}
   · subst hij; simp
   · have hne : (i : V) ≠ j := fun h => hij (Subtype.ext h)
     rw [submatrix_apply, diagonal_apply_ne _ hij]
-    exact hM.2 _ _ hne (hs i.2 j.2 hne)
+    exact hM.2 _ _ hne (hs i.property j.property hne)
 
-omit [DecidableEq V] in
+omit [Fintype V] [DecidableEq V] in
 /-- **The Haemers bound**. -/
-theorem card_le_rank {M : Matrix V V K} (hM : Fits G M) {s : Finset V}
+theorem card_le_rank [Finite V] {M : Matrix V V K} (hM : Fits G M) {s : Finset V}
     (hs : G.IsIndepSet (s : Set V)) : #s ≤ M.rank := by
   classical
+  have := Fintype.ofFinite V
   have h := rank_submatrix_le M (fun i : s => (i : V)) (fun i : s => (i : V))
   rw [submatrix_eq_diagonal hM hs, rank_diagonal] at h
   have hall : (univ.filter fun i : s => M i i ≠ 0) = univ := filter_true_of_mem fun i _ => hM.1 i
@@ -71,10 +72,11 @@ variable [DecidableRel G.Adj]
 omit [Fintype V] in
 theorem adj_add_one_fits : Fits G (G.adjMatrix K + 1) := by
   refine ⟨fun i => by simp, fun i j hij hadj => ?_⟩
-  simp [SimpleGraph.adjMatrix_apply, hadj, one_apply_ne hij]
+  simp [SimpleGraph.adjMatrix_apply, hadj, Matrix.one_apply_ne hij]
 
+omit [Fintype V] in
 /-- `α(G) ≤ rank_K (A + I)` over every field `K`. -/
-theorem card_le_rank_adj_add_one {s : Finset V} (hs : G.IsIndepSet (s : Set V)) :
+theorem card_le_rank_adj_add_one [Finite V] {s : Finset V} (hs : G.IsIndepSet (s : Set V)) :
     #s ≤ (G.adjMatrix K + 1).rank :=
   card_le_rank adj_add_one_fits hs
 

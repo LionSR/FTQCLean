@@ -13,12 +13,12 @@ The switch from a CSS code `A` to a CSS code `B` by gauge fixing
 (`FTQCLean.Codes.Quantum.CodeSwitching`) measures the `X`-gauges `g_j = X^{a_j}` one after
 another and applies the partner `h_j = Z^{b_j}` when the outcome is `-1`. In the Pauli-frame
 model the outcome of `g_j` is random, the reported bit is relative to it, and a wrong bit leaves
-the error `h_j`. Measuring the gauges with flagged circuits (`PauliFrame.LocationFlagGadget`) makes the
-switch fault tolerant for distance-three codes: with `r` input errors and `s` faults, `r + s ≤ 1`,
-the output differs from the input error by a measured gauge, a combination of the `h_j`, and an
-error `g` of weight at most one, or, if gauge `j` raised its flag, an error of its flagged set
-(`PauliFrame.switchTraj_analysis`). If the flagged errors are distinguished by the stabilizers
-of `B`, a decoder of `B` that knows the flags corrects the output
+the error `h_j`. Measuring the gauges with flagged circuits (`PauliFrame.LocationFlagGadget`) makes
+the switch fault tolerant for distance-three codes: with `r` input errors and `s` faults,
+`r + s ≤ 1`, the output differs from the input error by a measured gauge, a combination of the
+`h_j`, and an error `g` of weight at most one, or, if gauge `j` raised its flag, an error of its
+flagged set (`PauliFrame.switchTraj_analysis`). If the flagged errors are distinguished by the
+stabilizers of `B`, a decoder of `B` that knows the flags corrects the output
 (`PauliFrame.flagSwitch_decodes`).
 
 The instance switches from the `[[15, 1, 3]]` Reed-Muller code to the self-dual code

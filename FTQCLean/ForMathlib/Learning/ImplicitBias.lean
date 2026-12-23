@@ -100,7 +100,7 @@ theorem eq_of_row {A : Matrix m d ℝ} {w₀ w : d → ℝ} (h₀ : w₀ ∈ row
 omit [Fintype d] in
 /-- The row space is closed. -/
 theorem isClosed_row [Finite d] (A : Matrix m d ℝ) : IsClosed (row A : Set (d → ℝ)) :=
-  (row A).closed_of_finiteDimensional
+  (row A).isClosed_of_finiteDimensional
 
 /-- **Implicit bias**: an interpolating limit of gradient descent is the minimum-norm
 interpolant. -/

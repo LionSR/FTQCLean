@@ -33,18 +33,19 @@ namespace Shamir
 variable {F : Type*} [Field F] {k : ℕ}
 
 /-- The dealer's polynomial `s + ∑ᵢ cᵢ X^(i+1)`. -/
-noncomputable def poly (s : F) (c : Fin k → F) : F[X] := C s + ∑ i, C (c i) * X ^ (i.1 + 1)
+noncomputable def poly (s : F) (c : Fin k → F) : F[X] := C s + ∑ i, C (c i) * X ^ (i.val + 1)
 
 /-- The share of party `x`. -/
-def share (s : F) (c : Fin k → F) (x : F) : F := s + ∑ i, c i * x ^ (i.1 + 1)
+def share (s : F) (c : Fin k → F) (x : F) : F := s + ∑ i, c i * x ^ (i.val + 1)
 
 theorem eval_poly (s : F) (c : Fin k → F) (x : F) : (poly s c).eval x = share s c x := by
   simp [poly, share, eval_finsetSum]
 
 theorem coeff_poly_zero (s : F) (c : Fin k → F) : (poly s c).coeff 0 = s := by
-  simp [poly, finsetSum_coeff]
+  simp [poly]
 
-theorem coeff_poly_succ (s : F) (c : Fin k → F) (i : Fin k) : (poly s c).coeff (i.1 + 1) = c i := by
+theorem coeff_poly_succ (s : F) (c : Fin k → F) (i : Fin k) :
+    (poly s c).coeff (i.val + 1) = c i := by
   simp only [poly, coeff_add, coeff_C, finsetSum_coeff, coeff_C_mul_X_pow]
   simp [Fin.val_inj]
 
@@ -52,7 +53,7 @@ theorem degree_poly_lt (s : F) (c : Fin k → F) : (poly s c).degree < (k + 1 : 
   have : (poly s c).degree ≤ k := by
     refine (degree_add_le _ _).trans (max_le (degree_C_le.trans (by exact_mod_cast k.zero_le)) ?_)
     refine (degree_sum_le _ _).trans (Finset.sup_le fun i _ => (degree_C_mul_X_pow_le _ _).trans ?_)
-    exact_mod_cast (show i.1 + 1 ≤ k from i.2)
+    exact_mod_cast (show i.val + 1 ≤ k from i.isLt)
   exact this.trans_lt (by exact_mod_cast k.lt_succ_self)
 
 /-- **Reconstruction.** Two dealings agreeing on at least `k + 1` points are identical. -/
@@ -84,20 +85,20 @@ theorem exists_consistent {T : Finset F} (hT : T.card = k) (h0 : (0 : F) ∉ T) 
     rwa [card_insert_of_notMem h0, hT] at this
   have hev : ∀ x ∈ insert (0 : F) T, p.eval x = r x := fun x hx =>
     Lagrange.eval_interpolate_at_node (v := id) r hinj hx
-  refine ⟨fun i => p.coeff (i.1 + 1), fun x hx => ?_⟩
+  refine ⟨fun i => p.coeff (i.val + 1), fun x hx => ?_⟩
   have hx0 : x ≠ 0 := fun h => h0 (h ▸ hx)
   have hp0 : p.coeff 0 = s := by
     rw [coeff_zero_eq_eval_zero, hev 0 (mem_insert_self _ _)]; simp [r]
-  have hpe : p = poly s (fun i : Fin k => p.coeff (i.1 + 1)) := by
+  have hpe : p = poly s (fun i : Fin k => p.coeff (i.val + 1)) := by
     ext n
     rcases n with _ | m
     · rw [hp0, coeff_poly_zero]
     · by_cases hm : m < k
-      · exact (coeff_poly_succ s (fun i : Fin k => p.coeff (i.1 + 1)) ⟨m, hm⟩).symm
+      · exact (coeff_poly_succ s (fun i : Fin k => p.coeff (i.val + 1)) ⟨m, hm⟩).symm
       · have hlt : ((k + 1 : ℕ) : WithBot ℕ) ≤ (m + 1 : ℕ) := by exact_mod_cast (by omega)
         rw [coeff_eq_zero_of_degree_lt (hdeg.trans_le hlt),
           coeff_eq_zero_of_degree_lt ((degree_poly_lt _ _).trans_le hlt)]
-  have key : ∀ y, p.eval y = share s (fun i => p.coeff (i.1 + 1)) y := fun y => by
+  have key : ∀ y, p.eval y = share s (fun i => p.coeff (i.val + 1)) y := fun y => by
     conv_lhs => rw [hpe]
     exact eval_poly _ _ _
   rw [← key, hev x (mem_insert_of_mem hx)]
@@ -130,6 +131,6 @@ theorem shares_bijective {T : Finset F} (hT : T.card = k) (h0 : (0 : F) ∉ T) (
     · simp [share]
     · exact congrFun h ⟨x, hx⟩
   · obtain ⟨c, hc⟩ := exists_consistent hT h0 s (fun x => if hx : x ∈ T then v ⟨x, hx⟩ else 0)
-    exact ⟨c, funext fun x => by change share s c x = v x; rw [hc x x.2]; simp⟩
+    exact ⟨c, funext fun x => by change share s c x = v x; rw [hc x x.property]; simp⟩
 
 end Shamir

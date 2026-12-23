@@ -150,7 +150,7 @@ theorem eq_zero_of_vanish [Finite ι] {K : Finset (ι → F)} (hne : K.Nonempty)
       rw [hh, ← coeff_line f a b, hl, Polynomial.coeff_zero]
   have htot : h.totalDegree = s0.degree := by
     rw [hs0d, (homogeneousComponent_isHomogeneous e f).totalDegree hh0]
-  obtain ⟨x, -, hx⟩ := combinatorial_nullstellensatz_exists_eval_nonzero h s0 hcoeff htot
+  obtain ⟨x, -, hx⟩ := combinatorial_nullstellensatz_exists_eval_ne_zero h s0 hcoeff htot
     (fun _ => univ) (fun i => by
       rw [card_univ]
       refine lt_of_le_of_lt ?_ hf
@@ -190,10 +190,10 @@ theorem card_monos [Fintype ι] [DecidableEq ι] {q : ℕ} (hq : 1 ≤ q) :
 omit [Fintype F] in
 /-- The polynomial with coefficients `c` on the monomials of `M`. -/
 noncomputable def poly {M : Finset (ι →₀ ℕ)} (c : M → F) : MvPolynomial ι F :=
-  ∑ s : M, monomial s.1 (c s)
+  ∑ s : M, monomial s.val (c s)
 
 omit [Fintype F] in
-theorem coeff_poly {M : Finset (ι →₀ ℕ)} (c : M → F) (s : M) : (poly c).coeff s.1 = c s := by
+theorem coeff_poly {M : Finset (ι →₀ ℕ)} (c : M → F) (s : M) : (poly c).coeff s.val = c s := by
   classical
   rw [poly, coeff_sum]
   simp_rw [coeff_monomial]
@@ -206,7 +206,7 @@ omit [Fintype F] in
 /-- Evaluating `poly c` on `K`, as a linear map in `c`. -/
 noncomputable def evalMap (M : Finset (ι →₀ ℕ)) (K : Finset (ι → F)) :
     (M → F) →ₗ[F] (K → F) where
-  toFun c x := eval x.1 (poly c)
+  toFun c x := eval x.val (poly c)
   map_add' c c' := by
     funext x
     simp [poly, ← sum_add_distrib, map_add]
@@ -238,9 +238,9 @@ theorem choose_le_card [Fintype ι] {K : Finset (ι → F)} (hne : K.Nonempty)
     exact this
   have : (poly c).totalDegree ≤ Fintype.card F - 1 := by
     refine totalDegree_finsetSum_le fun u _ => (totalDegree_monomial_le _ _).trans ?_
-    have := mem_monos.mp u.2
+    have := mem_monos.mp u.property
     rw [Finsupp.degree_apply] at this
-    change u.1.sum (fun _ => id) ≤ _
+    change u.val.sum (fun _ => id) ≤ _
     rw [Finsupp.sum]
     simp only [id]
     omega

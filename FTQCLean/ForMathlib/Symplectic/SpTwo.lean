@@ -45,7 +45,7 @@ theorem mul_J_mul_transpose (A : Matrix (l ⊕ l) (l ⊕ l) R) :
   ext (i | i) (j | j) <;>
   · obtain rfl := Unique.eq_default i
     obtain rfl := Unique.eq_default j
-    simp [J, mul_apply, Fintype.sum_sum_type, fromBlocks]
+    simp [J, Matrix.mul_apply, Fintype.sum_sum_type, fromBlocks]
     ring
 
 /-- `Aᵀ J A = det A • J` as well. -/
@@ -65,8 +65,8 @@ theorem mem_symplecticGroup_iff {A : Matrix (l ⊕ l) (l ⊕ l) R} :
 
 /-- The group isomorphism `Sp(2, R) ≃* SL(2, R)`. -/
 def equivSL : symplecticGroup l R ≃* SpecialLinearGroup (l ⊕ l) R where
-  toFun A := ⟨A, mem_symplecticGroup_iff.1 A.2⟩
-  invFun B := ⟨B, mem_symplecticGroup_iff.2 B.2⟩
+  toFun A := ⟨A, mem_symplecticGroup_iff.1 A.property⟩
+  invFun B := ⟨B, mem_symplecticGroup_iff.2 B.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
@@ -76,8 +76,8 @@ def equivSL : symplecticGroup l R ≃* SpecialLinearGroup (l ⊕ l) R where
 
 /-- Reindexing `SL(l ⊕ l)` as `SL(Fin 2)`. -/
 def slFin : SpecialLinearGroup (l ⊕ l) R ≃ SpecialLinearGroup (Fin 2) R where
-  toFun A := ⟨reindex e e A.1, by rw [det_reindex_self]; exact A.2⟩
-  invFun B := ⟨reindex e.symm e.symm B.1, by rw [det_reindex_self]; exact B.2⟩
+  toFun A := ⟨reindex e e A.val, by rw [det_reindex_self]; exact A.property⟩
+  invFun B := ⟨reindex e.symm e.symm B.val, by rw [det_reindex_self]; exact B.property⟩
   left_inv A := Subtype.ext (by simp)
   right_inv B := Subtype.ext (by simp)
 

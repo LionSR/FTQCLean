@@ -115,7 +115,7 @@ theorem ottaviani (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1) (φ : Fin n �
         _ ≤ 1 := sum_first_le_one φ (2 * a) (n + 1) x
     · refine (sum_eq_zero fun k _ => ?_).le
       simp only [A, C]
-      split_ifs with h1 h2 <;> try norm_num
+      split_ifs with h1 h2 <;> norm_num
       have := abs_sub_abs_le_abs_sub (S φ k x) (S φ n x)
       rw [abs_sub_comm (S φ k x)] at this
       have := h1.1

@@ -49,8 +49,8 @@ variable {N : Type*}
 /-- Coalition `S` blocks the allocation `a`: some reallocation `τ` of `S`'s own houses makes
 every member weakly better off and some member strictly better off. -/
 def Blocks (p : N → Pref N) (a : N → N) (S : Finset N) : Prop :=
-  ∃ τ : N → N, (∀ i ∈ S, τ i ∈ S) ∧ Set.InjOn τ S ∧ (∀ i ∈ S, (p i).1 (a i) ≤ (p i).1 (τ i)) ∧
-    ∃ j ∈ S, (p j).1 (a j) < (p j).1 (τ j)
+  ∃ τ : N → N, (∀ i ∈ S, τ i ∈ S) ∧ Set.InjOn τ S ∧ (∀ i ∈ S, (p i).val (a i) ≤ (p i).val (τ i)) ∧
+    ∃ j ∈ S, (p j).val (a j) < (p j).val (τ j)
 
 /-- The (strong) core: allocations that no coalition blocks. -/
 def InCore (p : N → Pref N) (a : N → N) : Prop := Function.Injective a ∧ ∀ S, ¬ Blocks p a S
@@ -82,10 +82,10 @@ variable [Finite N] (p : N → Pref N)
 /-- **A top trading cycle.** If every agent points to her favourite house `g i` in the
 nonempty set `R`, some nonempty `C ⊆ R` is a cycle: `g` permutes `C`. -/
 lemma top_cycle (R : Finset N) (hR : R.Nonempty) : ∃ C ⊆ R, C.Nonempty ∧ ∃ g : N → N,
-    (∀ i, g i ∈ R) ∧ (∀ i, ∀ x ∈ R, (p i).1 x ≤ (p i).1 (g i)) ∧ (∀ x ∈ C, g x ∈ C) ∧
+    (∀ i, g i ∈ R) ∧ (∀ i, ∀ x ∈ R, (p i).val x ≤ (p i).val (g i)) ∧ (∀ x ∈ C, g x ∈ C) ∧
     Set.InjOn g C := by
   classical
-  choose g hgR hgtop using fun i => R.exists_max_image (fun x => (p i).1 x) hR
+  choose g hgR hgtop using fun i => R.exists_max_image (fun x => (p i).val x) hR
   obtain ⟨c, hcR, k, hk, hper⟩ := exists_cycle g hR fun i _ => hgR i
   set C := (range k).image (fun j => g^[j] c) with hC
   have hcC : c ∈ C := mem_image.mpr ⟨0, by simp [hk], rfl⟩
@@ -146,7 +146,7 @@ lemma exists_on (R : Finset N) : ∃ a : N → N, (∀ i ∈ R, a i ∈ R) ∧ S
       intro i hi hiC
       have h1 := hle i hi
       simp only [hiC, ite_true] at h1
-      exact (p i).2 (le_antisymm (hgtop i _ (hSR (hτS i hi))) h1)
+      exact (p i).property (le_antisymm (hgtop i _ (hSR (hτS i hi))) h1)
     have hjC : j ∉ C := by
       intro hjC
       have := hτg j hjS hjC
@@ -194,13 +194,13 @@ omit [Finite N] in
 /-- In an allocation of `R` that the top cycle `C` does not block, every agent of `C` gets
 her favourite house of `R`. -/
 lemma eq_top_of_unblocked {R C : Finset N} {g a : N → N} (hCR : C ⊆ R)
-    (hgtop : ∀ i, ∀ x ∈ R, (p i).1 x ≤ (p i).1 (g i)) (hgC : ∀ x ∈ C, g x ∈ C)
+    (hgtop : ∀ i, ∀ x ∈ R, (p i).val x ≤ (p i).val (g i)) (hgC : ∀ x ∈ C, g x ∈ C)
     (hinjC : Set.InjOn g C) (haR : ∀ i ∈ R, a i ∈ R) (ha : ¬ Blocks p a C) :
     ∀ i ∈ C, a i = g i := by
   intro i hi
   by_contra hne
   exact ha ⟨g, hgC, hinjC, fun k hk => hgtop k _ (haR k (hCR hk)), i, hi,
-    lt_of_le_of_ne (hgtop i _ (haR i (hCR hi))) (fun e => hne ((p i).2 e))⟩
+    lt_of_le_of_ne (hgtop i _ (haR i (hCR hi))) (fun e => hne ((p i).property e))⟩
 
 omit [Finite N] in
 /-- An injective allocation of `R` agreeing on `C` with a permutation `g` of `C` maps the
@@ -262,14 +262,14 @@ theorem existsUnique_core (p : N → Pref N) : ∃! a, InCore p a :=
 omit [Finite N] in
 /-- Core allocations are individually rational: nobody ends up worse than her own house. -/
 theorem InCore.individuallyRational {a : N → N} (h : InCore p a) (i : N) :
-    (p i).1 i ≤ (p i).1 (a i) := by
+    (p i).val i ≤ (p i).val (a i) := by
   by_contra hlt
   exact h.2 {i} ⟨id, by simp, by simp, by simpa using (not_le.mp hlt).le, i, by simp,
     not_le.mp hlt⟩
 
 /-- Core allocations are Pareto efficient. -/
 theorem InCore.pareto {a b : N → N} (h : InCore p a) (hb : Function.Injective b)
-    (hle : ∀ i, (p i).1 (a i) ≤ (p i).1 (b i)) : ∀ i, (p i).1 (a i) = (p i).1 (b i) := by
+    (hle : ∀ i, (p i).val (a i) ≤ (p i).val (b i)) : ∀ i, (p i).val (a i) = (p i).val (b i) := by
   intro i
   by_contra hne
   have := Fintype.ofFinite N

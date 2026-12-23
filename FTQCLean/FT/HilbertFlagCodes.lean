@@ -22,9 +22,9 @@ supplies such circuits and the distance hypothesis:
   (`FlagHilbert.distGE_three_of_decoder`).
 
 For the Steane code and the five-qubit code with the flagged circuits of Chao and Reichardt
-(`FTQCLean.FT.LocationFlagSteane`, `FTQCLean.FT.FlagFive`), every stabilizer with the stabilizer space
-of the code, with any signs, has such circuits, and the Kraus operators of flag error correction
-with arbitrary CP faults satisfy the Hilbert ECRP and ECCP for one fault.
+(`FTQCLean.FT.LocationFlagSteane`, `FTQCLean.FT.FlagFive`), every stabilizer with the stabilizer
+space of the code, with any signs, has such circuits, and the Kraus operators of flag error
+correction with arbitrary CP faults satisfy the Hilbert ECRP and ECCP for one fault.
 
 ## Main statements
 
@@ -73,7 +73,8 @@ theorem isHermitian_signedGateOp (C : LocationFlagCircuit ι w) (k₀ : Option (
   split_ifs <;> simp
 
 /-- **The controlled layer of a flagged circuit** with an optional sign flip. -/
-noncomputable def gateLayer (C : LocationFlagCircuit ι w) (k₀ : Option (Fin w)) : CtrlLayer ι (Fin w) where
+noncomputable def gateLayer (C : LocationFlagCircuit ι w) (k₀ : Option (Fin w)) :
+    CtrlLayer ι (Fin w) where
   op := signedGateOp C k₀
   isHermitian := isHermitian_signedGateOp C k₀
   commute k l := Pauli.commute_iff.2 (by

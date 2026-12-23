@@ -22,8 +22,9 @@ fault before the first or after the second flag gate reaches both or neither of 
 flag unchanged, and spreads to a data error that equals `M` times an error of weight at most one.
 
 This file sets up the circuit in the Pauli-frame model of `FTQCLean.FT.FrameGadgets` and proves
-the *flag property* `PauliFrame.LocationFlagGadget.IsFlagStep` of `FTQCLean.FT.LocationFlagEC` for it: with at most
-one fault the data error modulo `M` has weight at most one unless the flag is raised, and a
+the *flag property* `PauliFrame.LocationFlagGadget.IsFlagStep` of
+`FTQCLean.FT.LocationFlagEC` for it: with at most one fault the data
+error modulo `M` has weight at most one unless the flag is raised, and a
 flagged error is a suffix `P_{j+1} ⋯ P_{w-1}` (or none) together with a single-qubit error on the
 data qubit of gate `j` (`LocationFlagCircuit.hookSet`).
 
@@ -362,7 +363,7 @@ theorem isFlagStep (hw : 2 ≤ w) : C.gadget.IsFlagStep C.pauli C.hookSet := by
               refine C.weight_push_le_one ⟨w - 2 + 1, by omega⟩ fun k hk => ?_
               have hk' : ¬ w - 2 < k.val := by
                 intro hlt
-                exact hk (Fin.ext (by have := k.2; simp; omega))
+                exact hk (Fin.ext (by have := k.isLt; simp; omega))
               simp [mask_inl, mask_inr, sufN, hk']
         · refine ⟨0, v 0 • push C.pos (mask (sufN (cnotAfter w i)) C.ctrl), by
             rw [zero_smul, add_zero]; rfl, fun hf => absurd hf hfi, fun _ => ?_⟩

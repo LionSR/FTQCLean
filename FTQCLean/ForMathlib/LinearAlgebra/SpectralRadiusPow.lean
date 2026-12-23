@@ -47,7 +47,7 @@ variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
 /-- Gelfand's formula, quantitatively: if `ρ(a) < r`, then eventually `‖aⁿ‖ < rⁿ`. -/
 theorem eventually_nnnorm_pow_lt {a : A} {r : ℝ≥0} (h : spectralRadius ℂ a < r) :
     ∀ᶠ n : ℕ in atTop, ‖a ^ n‖₊ < r ^ n := by
-  have := (spectrum.pow_nnnorm_pow_one_div_tendsto_nhds_spectralRadius a).eventually
+  have := (spectrum.pow_nnNorm_pow_one_div_tendsto_nhds_spectralRadius a).eventually
     (gt_mem_nhds h)
   filter_upwards [this, eventually_gt_atTop 0] with n hn hn0
   have hz : (0 : ℝ) < n := by exact_mod_cast hn0
@@ -92,11 +92,11 @@ theorem norm_lt_one_of_tendsto {a : A} (h : Tendsto (fun n : ℕ => a ^ n) atTop
     {z : ℂ} (hz : z ∈ spectrum ℂ a) : ‖z‖ < 1 := by
   by_contra hc
   push Not at hc
-  have hlim : Tendsto (fun n : ℕ => ‖a ^ n‖ * ‖(1 : A)‖) atTop (𝓝 0) := by
-    simpa using (h.norm.mul_const ‖(1 : A)‖)
-  have hge : ∀ n : ℕ, 1 ≤ ‖a ^ n‖ * ‖(1 : A)‖ := fun n => by
+  have hlim : Tendsto (fun n : ℕ => ‖a ^ n‖) atTop (𝓝 0) := by
+    simpa using h.norm
+  have hge : ∀ n : ℕ, 1 ≤ ‖a ^ n‖ := fun n => by
     have hmem : z ^ n ∈ spectrum ℂ (a ^ n) := spectrum.pow_mem_pow a n hz
-    have := spectrum.norm_le_norm_mul_of_mem hmem
+    have := spectrum.norm_le_norm_of_mem hmem
     rw [norm_pow] at this
     exact (one_le_pow₀ hc).trans this
   have := ge_of_tendsto' hlim hge

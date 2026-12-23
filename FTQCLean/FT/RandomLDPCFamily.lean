@@ -138,6 +138,8 @@ theorem randomLDPC_constant_overhead {κ : ℕ} {p A β ε : ℝ} (hp0 : 0 ≤ p
   have e : 4 * (κ : ℝ) / randomLDPC.R₀ ^ 2 = 16 * κ := by rw [randomLDPC_R₀]; ring
   rwa [e] at hphys
 
+set_option maxRecDepth 20000 in
+-- The constants of the family are compared numerically.
 /-- **Unconditional constant overhead under circuit noise**, both sectors, with hypergraph
 products of random `(8, 16)`-regular LDPC codes: below the positive circuit threshold, every
 sufficiently wide polynomial-depth computation runs at spatial overhead at most `16 κ`, within
@@ -159,6 +161,8 @@ theorem randomLDPC_css_constant_overhead (T S : ℕ) {κ : ℕ} {p A β ε : ℝ
   rw [e] at hphys
   exact ⟨m, hk, hphys, hfail⟩
 
+set_option maxRecDepth 20000 in
+-- The constants of the family are compared numerically.
 /-- The circuit threshold of the random LDPC hypergraph-product family is positive. -/
 theorem randomLDPC_cssThreshold_pos (S : ℕ) : 0 < randomLDPC.toCSSLDPCFamily.cssThreshold S :=
   randomLDPC.toCSSLDPCFamily.cssThreshold_pos S

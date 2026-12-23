@@ -72,7 +72,7 @@ theorem path_eigen (k : ℕ) :
       (if (j : ℕ) + 1 = i then s n k (i + 1) else 0) +
         (if (i : ℕ) + 1 = j then s n k (i + 1) else 0) := fun i => by
     by_cases h1 : (j : ℕ) + 1 = i <;> by_cases h2 : (i : ℕ) + 1 = j <;> simp [h1, h2]
-    all_goals omega
+    omega
   rw [sum_congr rfl fun i _ => hsplit i, sum_add_distrib]
   rw [Fin.sum_univ_eq_sum_range (fun i => if (j : ℕ) + 1 = i then s n k (i + 1) else 0),
     Fin.sum_univ_eq_sum_range (fun i => if i + 1 = (j : ℕ) then s n k (i + 1) else 0)]
@@ -90,7 +90,7 @@ theorem path_eigen (k : ℕ) :
       s n k ((j : ℕ) + 2) := by
     split_ifs with h
     · rfl
-    · have : (j : ℕ) + 2 = n + 1 := by have := j.2; rw [mem_range] at h; omega
+    · have : (j : ℕ) + 2 = n + 1 := by have := j.isLt; rw [mem_range] at h; omega
       rw [this, s_end]
   rw [e1, ← s_rec]
   ring

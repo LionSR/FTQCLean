@@ -182,7 +182,7 @@ theorem huang (S : Finset (Fin (n + 1) → Bool)) (hS : 2 ^ n < S.card) :
     have h := hgx x
     have : ∑ s : S, g (Sum.inl s) * e s x = 0 :=
       sum_eq_zero fun s _ => by
-        have : x ≠ s := fun h => hx (h ▸ s.2)
+        have : x ≠ s := fun h => hx (h ▸ s.property)
         simp [e, this]
     simp only [hv]
     linarith
@@ -331,14 +331,14 @@ noncomputable def enum (S : Fin n → Bool) :
   (univ.filter fun i => S i = true).equivFin
 
 /-- The `j`-th coordinate of `S`. -/
-noncomputable def φ (S : Fin n → Bool) (j : Fin (wt S)) : Fin n := ((enum S).symm j).1
+noncomputable def φ (S : Fin n → Bool) (j : Fin (wt S)) : Fin n := ((enum S).symm j).val
 
 /-- The subcube on the coordinates of `S`, the others set to `0`. -/
 noncomputable def emb (S : Fin n → Bool) (y : Fin (wt S) → Bool) : Fin n → Bool := fun i =>
   if h : S i = true then y (enum S ⟨i, by simpa using h⟩) else false
 
 theorem S_φ (S : Fin n → Bool) (j : Fin (wt S)) : S (φ S j) = true := by
-  have := ((enum S).symm j).2
+  have := ((enum S).symm j).property
   simp only [mem_filter, mem_univ, true_and] at this
   exact this
 

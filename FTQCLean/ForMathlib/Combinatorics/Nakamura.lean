@@ -65,8 +65,8 @@ lemma exists_short_cycle [Fintype A] (f : A → A) (x : A) :
     refine ⟨f^[m] x, n - m, by omega, by omega, ?_⟩
     rw [← Function.iterate_add_apply, Nat.sub_add_cancel hmn.le, he]
   rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hab) with h | h
-  · exact key _ _ h (Nat.lt_succ_iff.mp b.2) he
-  · exact key _ _ h (Nat.lt_succ_iff.mp a.2) he.symm
+  · exact key _ _ h (Nat.lt_succ_iff.mp b.isLt) he
+  · exact key _ _ h (Nat.lt_succ_iff.mp a.isLt) he.symm
 
 /-- **Nakamura, existence.** Below the Nakamura number every profile has a nonempty core. -/
 theorem core_nonempty [Fintype A] [Nonempty A] {W : Finset N → Prop}

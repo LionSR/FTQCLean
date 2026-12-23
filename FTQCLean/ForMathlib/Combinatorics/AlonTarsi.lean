@@ -135,7 +135,7 @@ theorem exists_coloring [Fintype V] {K : Type*} [Field K] (E : Finset (V × V))
     refine le_antisymm ((totalDegree_graphPoly_le K E).trans (degree_outdeg E).ge) ?_
     exact le_totalDegree (mem_support_iff.mpr hc)
   obtain ⟨x, hx, hne⟩ :=
-    combinatorial_nullstellensatz_exists_eval_nonzero (graphPoly K E) (outdeg E) hc hdeg L hL
+    combinatorial_nullstellensatz_exists_eval_ne_zero (graphPoly K E) (outdeg E) hc hdeg L hL
   refine ⟨x, hx, fun e he heq => hne ?_⟩
   rw [graphPoly, map_prod]
   refine prod_eq_zero he ?_

@@ -187,12 +187,12 @@ theorem card_avoiding_le (n : ℕ) :
   have hinj : Nat.card {σ : Equiv.Perm (Fin n) // ¬Contains π (graph σ)} ≤
       #(avoiders π n) := by
     rw [Nat.card_eq_fintype_card, ← card_univ]
-    refine card_le_card_of_injOn (fun σ => graph σ.1) (fun σ _ => ?_)
+    refine card_le_card_of_injOn (fun σ => graph σ.val) (fun σ _ => ?_)
       fun σ _ τ _ h => Subtype.ext (graph_injective n h)
     rw [mem_coe, mem_avoiders]
-    refine ⟨fun p hp => ?_, σ.2⟩
+    refine ⟨fun p hp => ?_, σ.property⟩
     obtain ⟨i, -, rfl⟩ := mem_image.1 hp
-    exact ⟨i.2, (σ.1 i).2⟩
+    exact ⟨i.isLt, (σ.val i).isLt⟩
   calc Nat.card {σ : Equiv.Perm (Fin n) // ¬Contains π (graph σ)}
       ≤ #(avoiders π n) := hinj
     _ ≤ #(avoiders π (2 ^ j)) := card_le_card (avoiders_mono π hj)

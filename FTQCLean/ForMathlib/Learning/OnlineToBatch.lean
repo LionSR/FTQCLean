@@ -57,7 +57,7 @@ theorem expect_fresh [Nonempty α] (hr1 : ∑ a, r a = 1) (t : Fin T)
   simp only [one_mul] at h
   have hsingle : ∀ G : Fin T → ℝ, ∏ j : {j : Fin T // ¬p j}, G j = G t := fun G =>
     (Fintype.prod_eq_single ⟨t, by simp [p]⟩ fun j hj =>
-      absurd (Subtype.ext (not_not.1 j.2)) hj).trans rfl
+      absurd (Subtype.ext (not_not.1 j.property)) hj).trans rfl
   simp only [B, hext] at h
   calc ∑ x : Fin T → α, iid r x * F x (x t)
       = ∑ x : Fin T → α, iid r x * ∏ j : {j // ¬p j}, F x (x j) :=

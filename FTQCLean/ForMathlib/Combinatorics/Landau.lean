@@ -41,18 +41,18 @@ namespace Landau
 variable {n : ℕ}
 
 /-- `w` picks one member of each pair: the winner. -/
-def IsWinner (w : Pair n → Fin n) : Prop := ∀ p : Pair n, w p = p.1.1 ∨ w p = p.1.2
+def IsWinner (w : Pair n → Fin n) : Prop := ∀ p : Pair n, w p = p.val.1 ∨ w p = p.val.2
 
 /-- The score of `i`: the number of pairs won by `i`. -/
 def score (w : Pair n → Fin n) (i : Fin n) : ℕ := #{p | w p = i}
 
 /-- The pairs inside `W`. -/
-def inside (W : Finset (Fin n)) : Finset (Pair n) := {p | p.1.1 ∈ W ∧ p.1.2 ∈ W}
+def inside (W : Finset (Fin n)) : Finset (Pair n) := {p | p.val.1 ∈ W ∧ p.val.2 ∈ W}
 
 /-- There are `C(|W|, 2)` pairs inside `W`. -/
 theorem card_inside (W : Finset (Fin n)) : #(inside W) = (#W).choose 2 := by
   rw [← card_powersetCard]
-  have hinj : Set.InjOn (fun p : Pair n => ({p.1.1, p.1.2} : Finset (Fin n))) (inside W) := by
+  have hinj : Set.InjOn (fun p : Pair n => ({p.val.1, p.val.2} : Finset (Fin n))) (inside W) := by
     rintro ⟨⟨a, b⟩, hab⟩ - ⟨⟨c, d⟩, hcd⟩ - h
     dsimp only at h hab hcd
     have ha : a ∈ ({c, d} : Finset (Fin n)) := h ▸ mem_insert_self a {b}
@@ -114,11 +114,11 @@ theorem exists_tournament (s : Fin n → ℕ) (hs : ∀ W : Finset (Fin n), (#W)
     (hsum : ∑ i, s i = n.choose 2) : ∃ w, IsWinner w ∧ ∀ i, score w i = s i := by
   classical
   let cop : Finset (Fin n) → Finset (Σ _ : Fin n, ℕ) := fun W => W.sigma fun i => range (s i)
-  let t : Pair n → Finset (Σ _ : Fin n, ℕ) := fun p => cop {p.1.1, p.1.2}
+  let t : Pair n → Finset (Σ _ : Fin n, ℕ) := fun p => cop {p.val.1, p.val.2}
   have hcop : ∀ W, #(cop W) = ∑ i ∈ W, s i := fun W => by simp [cop, card_sigma]
   have hall : ∀ P : Finset (Pair n), #P ≤ #(P.biUnion t) := by
     intro P
-    set W := P.biUnion fun p => ({p.1.1, p.1.2} : Finset (Fin n))
+    set W := P.biUnion fun p => ({p.val.1, p.val.2} : Finset (Fin n))
     have hPW : P ⊆ inside W := fun p hp => by
       simp only [inside, mem_filter, mem_univ, true_and, W, mem_biUnion]
       exact ⟨⟨p, hp, by simp⟩, ⟨p, hp, by simp⟩⟩
@@ -131,7 +131,7 @@ theorem exists_tournament (s : Fin n → ℕ) (hs : ∀ W : Finset (Fin n), (#W)
     rw [hbU, hcop]
     exact (card_le_card hPW).trans ((card_inside W).trans_le (hs W))
   obtain ⟨f, hfi, hft⟩ := (all_card_le_biUnion_card_iff_exists_injective t).1 hall
-  have hmem : ∀ p, (f p).1 = p.1.1 ∨ (f p).1 = p.1.2 := fun p => by
+  have hmem : ∀ p, (f p).1 = p.val.1 ∨ (f p).1 = p.val.2 := fun p => by
     have := hft p
     simp only [t, cop, mem_sigma, mem_insert, mem_singleton] at this
     exact this.1

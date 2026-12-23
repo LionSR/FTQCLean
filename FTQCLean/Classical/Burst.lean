@@ -83,7 +83,7 @@ theorem extend_injective {N : ℕ} (hN : N ≤ n) : Function.Injective (extend K
   intro w w' h
   funext j
   have := congrFun h ⟨j, by omega⟩
-  simpa [extend_apply, j.2] using this
+  simpa [extend_apply, j.isLt] using this
 
 /-- If the range of `extend N` meets `C` trivially then `dim C + N ≤ n`. -/
 theorem finrank_add_le_of_inf {C : LinearCode K (Fin n)} {N : ℕ} (hN : N ≤ n)
@@ -193,7 +193,8 @@ theorem detects_gen {g : K[X]} (hg : g ∣ X ^ n - 1) {c : ZMod n → K} (hc : c
     have h1 := natDegree_le_of_dvd hdvd hp
     have h2 : (toPoly K c').natDegree < b := by
       rcases Nat.eq_zero_or_pos b with hb0 | hb0
-      · exact absurd (AddMonoidAlgebra.ext fun k => by simpa using hcoeff k (by omega)) hp
+      · exact absurd (AddMonoidAlgebra.ext (Finsupp.ext fun k => by
+          simpa using hcoeff k (by omega))) hp
       · rw [natDegree_lt_iff_degree_lt hp]
         exact (degree_lt_iff_coeff_zero _ _).2 fun k hk => hcoeff k (by exact_mod_cast hk)
     omega

@@ -73,9 +73,9 @@ variable {α β : Type*} (G : Impartial α)
 
 /-- The Grundy value. -/
 def grundy (x : α) : ℕ :=
-  mex ((G.moves x).attach.image fun y => grundy y.1)
+  mex ((G.moves x).attach.image fun y => grundy y.val)
 termination_by G.rank x
-decreasing_by exact G.rank_lt y.2
+decreasing_by exact G.rank_lt y.property
 
 theorem grundy_eq (x : α) :
     G.grundy x = mex ((G.moves x).image G.grundy) := by
@@ -85,13 +85,13 @@ theorem grundy_eq (x : α) :
   simp
 
 /-- The player to move wins. -/
-def Win (x : α) : Prop := ∃ y : G.moves x, ¬Win y.1
+def Win (x : α) : Prop := ∃ y : G.moves x, ¬Win y.val
 termination_by G.rank x
-decreasing_by exact G.rank_lt y.2
+decreasing_by exact G.rank_lt y.property
 
 theorem win_def (x : α) : G.Win x ↔ ∃ y ∈ G.moves x, ¬G.Win y := by
   rw [Win]
-  exact ⟨fun ⟨y, hy⟩ => ⟨y.1, y.2, hy⟩, fun ⟨y, hy, h⟩ => ⟨⟨y, hy⟩, h⟩⟩
+  exact ⟨fun ⟨y, hy⟩ => ⟨y.val, y.property, hy⟩, fun ⟨y, hy, h⟩ => ⟨⟨y, hy⟩, h⟩⟩
 
 /-- **The player to move wins iff the Grundy value is nonzero.** -/
 theorem win_iff (x : α) : G.Win x ↔ G.grundy x ≠ 0 := by

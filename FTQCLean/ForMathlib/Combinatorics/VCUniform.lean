@@ -353,7 +353,7 @@ theorem vc_inequality (hr0 : ∀ a, 0 ≤ r a) (hr1 : ∑ a, r a = 1) (𝒜 : Fi
             m * ∑ a ∈ A, r a| < ε * m / 2 then 1 else 0) ≤
           ∑ y : Fin m → α, iid r y * (if E2 𝒜 (ε * m / 2) (x, y) then 1 else 0) := by
         refine sum_le_sum fun y _ => mul_le_mul_of_nonneg_left ?_ (iid_nonneg hr0 y)
-        split_ifs with h1 h2 <;> try norm_num
+        split_ifs with h1 h2 <;> norm_num
         refine h2 ⟨A, hA, ?_⟩
         have habs := abs_sub_abs_le_abs_sub
           ((#(univ.filter fun i => x i ∈ A) : ℝ) - m * ∑ a ∈ A, r a)

@@ -51,7 +51,7 @@ section Algebra
 theorem exists_linearIndependent_mem {U : Submodule K (ι → K)} {j : ℕ} (hj : j ≤ finrank K U) :
     ∃ w : Fin j → ι → K, LinearIndependent K w ∧ ∀ l, w l ∈ U := by
   obtain ⟨f, hf⟩ := exists_linearIndependent_of_le_finrank hj
-  exact ⟨U.subtype ∘ f, hf.map' U.subtype (Submodule.ker_subtype U), fun l => (f l).2⟩
+  exact ⟨U.subtype ∘ f, hf.map' U.subtype (Submodule.ker_subtype U), fun l => (f l).property⟩
 
 /-- A basis of the span of a finite set of words can be taken from the set. -/
 theorem exists_fin_span_eq (S : Finset (ι → K)) :
@@ -63,12 +63,12 @@ theorem exists_fin_span_eq (S : Finset (ι → K)) :
   have hcard : Fintype.card b = finrank K (Submodule.span K (S : Set (ι → K))) := by
     rw [← hspan, finrank_span_set_eq_card hli, Set.toFinset_card]
   set e := (Fintype.equivFin b).trans (finCongr hcard)
-  refine ⟨fun i => (e.symm i : ι → K), fun i => hbS (e.symm i).2, ?_⟩
+  refine ⟨fun i => (e.symm i : ι → K), fun i => hbS (e.symm i).property, ?_⟩
   have hr : Set.range (fun i => (e.symm i : ι → K)) = b := by
     ext y
     constructor
     · rintro ⟨i, rfl⟩
-      exact (e.symm i).2
+      exact (e.symm i).property
     · intro hy
       exact ⟨e ⟨y, hy⟩, by simp⟩
   rw [hr, hspan]
@@ -101,11 +101,11 @@ theorem exists_vecMul_eq {j : ℕ} {C : Fin j → κ → K} (hC : LinearIndepend
     (Y : Fin j → ι → K) : ∃ G : Matrix κ ι K, ∀ l, C l ᵥ* G = Y l := by
   set M : Matrix (Fin j) κ K := Matrix.of C
   have hrank : M.rank = j := by
-    rw [Matrix.rank_eq_finrank_span_row]
+    rw [← Matrix.finrank_span_range_row]
     exact (finrank_span_eq_card hC).trans (Fintype.card_fin j)
   have htop : LinearMap.range M.mulVecLin = ⊤ := by
     refine Submodule.eq_top_of_finrank_eq ?_
-    rw [← Matrix.rank, hrank, finrank_fin_fun]
+    rw [Matrix.finrank_range_mulVecLin, hrank, finrank_fin_fun]
   have hsurj : ∀ l, ∃ u : κ → K, M *ᵥ u = Pi.single l 1 := by
     intro l
     have : Pi.single l 1 ∈ LinearMap.range M.mulVecLin := by rw [htop]; trivial
@@ -155,10 +155,10 @@ theorem card_vecMul_eq_le {j : ℕ} (C : Fin j → κ → K) {w : Fin j → ι �
   -- the fiber injects into the kernel
   have hle : #{G : Matrix κ ι K | ∀ l, C l ᵥ* G = w l} ≤ Fintype.card (LinearMap.ker φ) := by
     rw [← Fintype.card_coe]
-    refine Fintype.card_le_of_injective (fun G => ⟨G.1 - G₀, ?_⟩) ?_
-    · have hG := (mem_filter.1 G.2).2
+    refine Fintype.card_le_of_injective (fun G => ⟨G.val - G₀, ?_⟩) ?_
+    · have hG := (mem_filter.1 G.property).2
       rw [LinearMap.mem_ker, map_sub]
-      have h1 : φ G.1 = w := funext hG
+      have h1 : φ G.val = w := funext hG
       have h2 : φ G₀ = w := funext hG₀
       rw [h1, h2, sub_self]
     · intro G G' h

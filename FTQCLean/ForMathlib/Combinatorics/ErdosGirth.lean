@@ -125,7 +125,7 @@ theorem adj_symm {S : Finset (Pair n)} {a b : Fin n} (h : Adj S a b) : Adj S b a
   exact ⟨hab.symm, by rwa [pair_comm]⟩
 
 /-- The successor `i + 1 mod ℓ` on `Fin ℓ`. -/
-def nxt {ℓ : ℕ} (i : Fin ℓ) : Fin ℓ := ⟨(i.val + 1) % ℓ, Nat.mod_lt _ (by have := i.2; omega)⟩
+def nxt {ℓ : ℕ} (i : Fin ℓ) : Fin ℓ := ⟨(i.val + 1) % ℓ, Nat.mod_lt _ (by have := i.isLt; omega)⟩
 
 theorem nxt_ne {ℓ : ℕ} (hℓ : 2 ≤ ℓ) (i : Fin ℓ) : nxt i ≠ i := by
   intro h
@@ -134,14 +134,14 @@ theorem nxt_ne {ℓ : ℕ} (hℓ : 2 ≤ ℓ) (i : Fin ℓ) : nxt i ≠ i := by
   rcases Nat.lt_or_ge (i.val + 1) ℓ with h1 | h1
   · rw [Nat.mod_eq_of_lt h1] at this; omega
   · have h2 : (i.val + 1) % ℓ = 0 := by
-      rw [show i.val + 1 = ℓ by have := i.2; omega, Nat.mod_self]
+      rw [show i.val + 1 = ℓ by have := i.isLt; omega, Nat.mod_self]
     omega
 
 theorem nxt_nxt_ne {ℓ : ℕ} (hℓ : 3 ≤ ℓ) (i : Fin ℓ) : nxt (nxt i) ≠ i := by
   intro h
   have := congrArg Fin.val h
   simp only [nxt] at this
-  have hi := i.2
+  have hi := i.isLt
   rcases Nat.lt_or_ge (i.val + 1) ℓ with h1 | h1
   · rw [Nat.mod_eq_of_lt h1] at this
     rcases Nat.lt_or_ge (i.val + 2) ℓ with h2 | h2
@@ -182,11 +182,11 @@ theorem isCyc_iff {S : Finset (Pair n)} {ℓ : ℕ} (c : Fin ℓ → Fin n) (hc 
 /-! ### Independent sets -/
 
 /-- The pairs inside `A`. -/
-def inside (A : Finset (Fin n)) : Finset (Pair n) := {e | e.1.1 ∈ A ∧ e.1.2 ∈ A}
+def inside (A : Finset (Fin n)) : Finset (Pair n) := {e | e.val.1 ∈ A ∧ e.val.2 ∈ A}
 
 theorem choose_two_le_card_inside (A : Finset (Fin n)) : (#A).choose 2 ≤ #(inside A) := by
   rw [← card_powersetCard]
-  refine card_le_card_of_surjOn (fun e : Pair n => ({e.1.1, e.1.2} : Finset (Fin n))) ?_
+  refine card_le_card_of_surjOn (fun e : Pair n => ({e.val.1, e.val.2} : Finset (Fin n))) ?_
   intro T hT
   obtain ⟨hTA, hT2⟩ := mem_powersetCard.1 hT
   obtain ⟨x, y, hxy, rfl⟩ := card_eq_two.1 hT2
@@ -215,10 +215,10 @@ theorem lt_egirth_of {V : Type*} (G : SimpleGraph V) (g : ℕ)
   have h3 := hw.three_le_length
   refine h w.length h3 (by omega) (fun i => w.getVert i) ?_ ?_
   · intro i j hij
-    exact Fin.ext (hw.getVert_injOn' (by simp only [Set.mem_ofPred_eq]; omega)
-      (by simp only [Set.mem_ofPred_eq]; omega) hij)
+    exact Fin.ext (hw.getVert_injOn' (show i.val < w.length by omega)
+      (show j.val < w.length by omega) hij)
   · intro i
-    have hi := i.2
+    have hi := i.isLt
     have hadj := w.adj_getVert_succ (i := i.val) hi
     simp only [nxt]
     rcases Nat.lt_or_ge (i.val + 1) w.length with h1 | h1
@@ -404,10 +404,10 @@ theorem exists_graph_of_edges (g k a : ℕ) (S : Finset (Pair n)) (hI : ¬ HasIn
     have hmem : Subtype.val ∘ c ∈ cyc ℓ S := by
       simp only [cyc, inj, mem_filter, mem_univ, true_and]
       exact ⟨Subtype.val_injective.comp hc, fun i => hcyc i⟩
-    have : (c ⟨0, by omega⟩).1 ∈ bad g S := by
+    have : (c ⟨0, by omega⟩).val ∈ bad g S := by
       simp only [bad, mem_biUnion, mem_Icc, mem_image, mem_univ, true_and]
       exact ⟨ℓ, ⟨h3, hg⟩, _, hmem, ⟨0, by omega⟩, rfl⟩
-    exact (c ⟨0, by omega⟩).2 this
+    exact (c ⟨0, by omega⟩).property this
   · rintro ⟨C⟩
     have hcard : k * (a - 1) < Fintype.card {v : Fin n // v ∉ bad g S} := by
       simp only [Fintype.card_subtype, filter_not, filter_mem_eq_inter, univ_inter,
@@ -428,9 +428,9 @@ theorem exists_graph_of_edges (g k a : ℕ) (S : Finset (Pair n)) (hI : ¬ HasIn
     simp only [mem_filter, mem_univ, true_and] at hu hv
     simp only [Function.Embedding.coe_subtype] at hu' hv'
     have hadj : ((toGraph S).comap Subtype.val).Adj u v := by
-      change Adj S u.1 v.1
+      change Adj S u.val v.val
       rw [hu', hv']
-      exact ⟨e.2.ne, by rw [pair_of_lt e.2]; exact heS⟩
+      exact ⟨e.property.ne, by rw [pair_of_lt e.property]; exact heS⟩
     exact C.valid hadj (hu.trans hv.symm)
 
 /-! ### The parameters -/

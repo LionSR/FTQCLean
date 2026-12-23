@@ -100,8 +100,8 @@ lemma h_h (a c : Bool) : ∑ b, h a b * h b c = if a = c then 2 else 0 := by
 
 lemma had_mul_had : had n * had n = (2 ^ n : ℚ) • (1 : Matrix (Fin n → Bool) _ ℚ) := by
   ext x z
-  rw [mul_apply]
-  simp only [had, of_apply, Matrix.smul_apply, one_apply, smul_eq_mul]
+  rw [Matrix.mul_apply]
+  simp only [had, of_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
   simp_rw [← prod_mul_distrib]
   rw [← Fintype.prod_sum (fun i b => h (x i) b * h b (z i))]
   simp_rw [h_h]

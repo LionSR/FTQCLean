@@ -281,6 +281,29 @@ theorem lowInf_nonneg (i : Fin n) (d : ℕ) (f : (Fin n → Bool) → ℝ) : 0 �
 theorem inf_nonneg (i : Fin n) (f : (Fin n → Bool) → ℝ) : 0 ≤ inf i f :=
   div_nonneg (sum_nonneg fun x _ => sq_nonneg _) (by positivity)
 
+/-- The inequalities between sums used for `lowInf_sq_le`. -/
+private theorem sq_le_of_chain {N W I A B C c : ℝ} (hN : 0 < N) (hW0 : 0 ≤ W) (hI0 : 0 ≤ I)
+    (hc : 0 ≤ c) (h1 : N * W ≤ A) (h2 : A ^ 2 ≤ B * (N * I))
+    (h3 : B ^ 2 ≤ C * (N * I)) (h4 : N * C ≤ c * (N * W) ^ 2) : W ^ 2 ≤ c * I ^ 3 := by
+  have h5 : (N * W) ^ 4 ≤ C * (N * I) ^ 3 := by
+    have hS2 : (N * W) ^ 2 ≤ B * (N * I) := (pow_le_pow_left₀ (by positivity) h1 2).trans h2
+    calc (N * W) ^ 4 = ((N * W) ^ 2) ^ 2 := by ring
+      _ ≤ (B * (N * I)) ^ 2 := pow_le_pow_left₀ (by positivity) hS2 2
+      _ = B ^ 2 * (N * I) ^ 2 := by ring
+      _ ≤ (C * (N * I)) * (N * I) ^ 2 := mul_le_mul_of_nonneg_right h3 (by positivity)
+      _ = _ := by ring
+  have h6 : N * (N * W) ^ 4 ≤ c * (N * W) ^ 2 * (N * I) ^ 3 := by
+    calc N * (N * W) ^ 4 ≤ N * (C * (N * I) ^ 3) := mul_le_mul_of_nonneg_left h5 hN.le
+      _ = (N * C) * (N * I) ^ 3 := by ring
+      _ ≤ (c * (N * W) ^ 2) * (N * I) ^ 3 := mul_le_mul_of_nonneg_right h4 (by positivity)
+  rcases hW0.eq_or_lt with hW | hW
+  · rw [← hW, sq, zero_mul]; positivity
+  · have hpos : 0 < N ^ 5 * W ^ 2 := by positivity
+    have : N ^ 5 * W ^ 2 * W ^ 2 ≤ N ^ 5 * W ^ 2 * (c * I ^ 3) := by
+      ring_nf at h6 ⊢
+      linarith
+    exact le_of_mul_le_mul_left this hpos
+
 /-- **Low-degree influences are small** (via Bonami's lemma): for `±1`-valued `f`,
 `(∑_{S ∋ i, |S| ≤ d} f̂(S)²)² ≤ 9^d Infᵢ(f)³`. -/
 theorem lowInf_sq_le {f : (Fin n → Bool) → ℝ} (hf : IsBool f) (i : Fin n) (d : ℕ) :
@@ -324,7 +347,7 @@ theorem lowInf_sq_le {f : (Fin n → Bool) → ℝ} (hf : IsBool f) (i : Fin n) 
       _ ≤ _ := this
   have h3 : (∑ x, g x ^ 2 * L x ^ 2) ^ 2 ≤ (∑ x, g x ^ 4) * ∑ x, L x ^ 2 := by
     have := sum_mul_sq_le_sq_mul_sq univ (fun x => g x ^ 2) (fun x => L x ^ 2)
-    simp only [← pow_mul] at this
+    simp only [← pow_mul, Nat.reduceMul] at this
     calc (∑ x, g x ^ 2 * L x ^ 2) ^ 2 ≤ (∑ x, g x ^ 4) * ∑ x, L x ^ 4 := this
       _ = _ := by simp only [hL4]
   have h4 := bonami_sum (isDeg_trunc d L)
@@ -333,35 +356,7 @@ theorem lowInf_sq_le {f : (Fin n → Bool) → ℝ} (hf : IsBool f) (i : Fin n) 
   rw [hV] at h2 h3
   have hW0 : 0 ≤ W := lowInf_nonneg i d f
   have hI0 : 0 ≤ I := inf_nonneg i f
-  have hG0 : 0 ≤ ∑ x, g x ^ 4 := sum_nonneg fun x _ => by positivity
-  have hU0 : 0 ≤ ∑ x, g x ^ 2 * L x ^ 2 := sum_nonneg fun x _ => by positivity
-  -- `S⁴ ≤ (∑ g⁴) V³`
-  have h5 : (N * W) ^ 4 ≤ (∑ x, g x ^ 4) * (N * I) ^ 3 := by
-    have hS2 : (N * W) ^ 2 ≤ (∑ x, g x ^ 2 * L x ^ 2) * (N * I) :=
-      (pow_le_pow_left₀ (by positivity) h1 2).trans h2
-    calc (N * W) ^ 4 = ((N * W) ^ 2) ^ 2 := by ring
-      _ ≤ ((∑ x, g x ^ 2 * L x ^ 2) * (N * I)) ^ 2 :=
-          pow_le_pow_left₀ (by positivity) hS2 2
-      _ = (∑ x, g x ^ 2 * L x ^ 2) ^ 2 * (N * I) ^ 2 := by ring
-      _ ≤ ((∑ x, g x ^ 4) * (N * I)) * (N * I) ^ 2 :=
-          mul_le_mul_of_nonneg_right h3 (by positivity)
-      _ = _ := by ring
-  -- combine with Bonami
-  have h6 : N * (N * W) ^ 4 ≤ 9 ^ d * (N * W) ^ 2 * (N * I) ^ 3 := by
-    calc N * (N * W) ^ 4 ≤ N * ((∑ x, g x ^ 4) * (N * I) ^ 3) :=
-          mul_le_mul_of_nonneg_left h5 hN.le
-      _ = (N * ∑ x, g x ^ 4) * (N * I) ^ 3 := by ring
-      _ ≤ (9 ^ d * (N * W) ^ 2) * (N * I) ^ 3 :=
-          mul_le_mul_of_nonneg_right h4 (by positivity)
-      _ = _ := by ring
-  rcases hW0.eq_or_lt with hW | hW
-  · rw [← hW, sq, zero_mul]; positivity
-  · have hpos : 0 < N ^ 5 * W ^ 2 := by positivity
-    have : N ^ 5 * W ^ 2 * W ^ 2 ≤ N ^ 5 * W ^ 2 * (9 ^ d * I ^ 3) := by
-      have := h6
-      ring_nf at this ⊢
-      linarith
-    exact le_of_mul_le_mul_left this hpos
+  exact sq_le_of_chain hN hW0 hI0 (pow_nonneg (by norm_num) d) h1 h2 h3 h4
 
 theorem lowInf_le {f : (Fin n → Bool) → ℝ} (hf : IsBool f) (i : Fin n) (d : ℕ) {δ : ℝ}
     (hδ : inf i f ≤ δ) : lowInf i d f ≤ 3 ^ d * √δ * inf i f := by

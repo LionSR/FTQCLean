@@ -146,7 +146,7 @@ theorem card_filter_eq_on (X : Finset V) (σ : V → Bool) :
     simp [split, Equiv.piEquivPiSubtypeProd]
   have hr : (univ.filter fun p : ({v // v ∈ X} → Bool) × ({v // v ∉ X} → Bool) =>
       ∀ v : {v // v ∈ X}, p.1 v = σ v) =
-      ({fun v : {v // v ∈ X} => σ v.1} : Finset ({v // v ∈ X} → Bool)) ×ˢ
+      ({fun v : {v // v ∈ X} => σ v.val} : Finset ({v // v ∈ X} → Bool)) ×ˢ
         (univ : Finset ({v // v ∉ X} → Bool)) := by
     ext p
     simp only [mem_filter, mem_univ, true_and, mem_product, mem_singleton, and_true]

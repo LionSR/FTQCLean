@@ -93,7 +93,7 @@ of `R`. -/
 theorem col_norm_sq {Q : Matrix m n ℝ} {R : Matrix n n ℝ} (hQ : Qᵀ * Q = 1) (j : n) :
     ∑ i, (Q * R) i j ^ 2 = ∑ k, R k j ^ 2 := by
   have h := congrFun (congrFun (transpose_mul_eq (R := R) hQ) j) j
-  rw [mul_apply, mul_apply] at h
+  rw [Matrix.mul_apply, Matrix.mul_apply] at h
   simp only [transpose_apply, ← sq] at h
   exact h
 

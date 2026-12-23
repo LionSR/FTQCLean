@@ -99,7 +99,7 @@ omit [Fintype K] [Fintype κ] [DecidableEq κ] in
 theorem restrictWord_glue (T : Finset ι) (y : T → K) (z : (Tᶜ : Finset ι) → K) :
     restrictWord T (glue T y z) = y := by
   funext j
-  simp [glue, j.2]
+  simp [glue, j.property]
 
 open scoped Classical in
 /-- **Lemma 28** (Leverrier–Zémor). A subspace `W ≤ K^T` of dimension `k` lies in the puncturing
@@ -130,7 +130,7 @@ theorem card_le_puncture_ofCheck_le (T : Finset ι) (W : Submodule K (T → K)) 
     intro H hH
     simp only [mem_filter, mem_univ, true_and] at hH
     have hlift : ∀ i, ∃ y ∈ ofCheck H, restrictWord T y = (b i : T → K) := fun i =>
-      Submodule.mem_map.1 (hH (b i).2)
+      Submodule.mem_map.1 (hH (b i).property)
     choose y hy hyr using hlift
     refine mem_biUnion.2 ⟨fun i j => y i j, mem_univ _, ?_⟩
     simp only [mem_filter, mem_univ, true_and]

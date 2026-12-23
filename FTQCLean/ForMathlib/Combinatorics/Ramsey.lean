@@ -216,33 +216,34 @@ theorem exists_no_mono_lll {k : ℕ} (hk : 2 ≤ k)
   have hk2 : 1 ≤ k.choose 2 := Nat.choose_pos hk
   -- the neighbours of `i` are `k`-sets sharing a pair with `i`
   have hd : ∀ i : ι, #(univ.filter fun j : ι => j ≠ i ∧
-      ¬ Disjoint (i.1.powersetCard 2) (j.1.powersetCard 2)) ≤
+      ¬ Disjoint (i.val.powersetCard 2) (j.val.powersetCard 2)) ≤
       k.choose 2 * (Fintype.card V - 2).choose (k - 2) := by
     intro i
-    set t := (i.1.powersetCard 2).biUnion fun P =>
+    set t := (i.val.powersetCard 2).biUnion fun P =>
       (univ : Finset V).powerset.filter fun T => P ⊆ T ∧ #T = k
     have hmaps : Set.MapsTo Subtype.val
-        (↑(univ.filter fun j : ι => j ≠ i ∧ ¬ Disjoint (i.1.powersetCard 2) (j.1.powersetCard 2) :
+        (↑(univ.filter fun j : ι =>
+          j ≠ i ∧ ¬ Disjoint (i.val.powersetCard 2) (j.val.powersetCard 2) :
           Finset ι) : Set ι) (↑t : Set (Finset V)) := by
       intro j hj
       simp only [coe_filter, mem_univ, true_and] at hj
       obtain ⟨P, hPi, hPj⟩ := not_disjoint_iff.1 hj.2
       simp only [mem_coe, t, mem_biUnion, mem_filter, mem_powerset, subset_univ, true_and]
-      exact ⟨P, hPi, (mem_powersetCard.1 hPj).1, j.2⟩
+      exact ⟨P, hPi, (mem_powersetCard.1 hPj).1, j.property⟩
     refine (card_le_card_of_injOn Subtype.val hmaps Subtype.val_injective.injOn).trans ?_
     refine (card_biUnion_le).trans ?_
-    calc ∑ P ∈ i.1.powersetCard 2, #((univ : Finset V).powerset.filter fun T => P ⊆ T ∧ #T = k)
-        = ∑ _P ∈ i.1.powersetCard 2, (Fintype.card V - 2).choose (k - 2) := by
+    calc ∑ P ∈ i.val.powersetCard 2, #((univ : Finset V).powerset.filter fun T => P ⊆ T ∧ #T = k)
+        = ∑ _P ∈ i.val.powersetCard 2, (Fintype.card V - 2).choose (k - 2) := by
           refine sum_congr rfl fun P hP => ?_
           have hP2 := (mem_powersetCard.1 hP).2
           rw [Designs.card_between (subset_univ P) (by omega), card_univ, hP2]
       _ = k.choose 2 * (Fintype.card V - 2).choose (k - 2) := by
-          rw [sum_const, card_powersetCard, i.2, smul_eq_mul]
+          rw [sum_const, card_powersetCard, i.property, smul_eq_mul]
     exact le_rfl
   obtain ⟨c, hc⟩ := LLL.exists_two_coloring (V := Finset V) (ι := ι)
-    (fun T => T.1.powersetCard 2) (k := k.choose 2)
+    (fun T => T.val.powersetCard 2) (k := k.choose 2)
     (d := k.choose 2 * (Fintype.card V - 2).choose (k - 2)) hk2
-    (fun T => by rw [card_powersetCard, T.2]) hd h
+    (fun T => by rw [card_powersetCard, T.property]) hd h
   refine ⟨c, fun T hT => ?_⟩
   obtain ⟨⟨u, hu, hu'⟩, ⟨w, hw, hw'⟩⟩ := hc ⟨T, hT⟩
   exact ⟨fun hm => Bool.false_ne_true (hw'.symm.trans (hm w hw)),

@@ -52,7 +52,7 @@ variable [CommRing 𝕜] [∀ i, PartialOrder (α i)] [∀ i, LocallyFiniteOrder
 lemma piProd_mul_piProd (f g : ∀ i, IncidenceAlgebra 𝕜 (α i)) :
     piProd f * piProd g = piProd (fun i => f i * g i) := by
   ext a b -
-  simp only [mul_apply, piProd_apply]
+  simp only [IncidenceAlgebra.mul_apply, piProd_apply]
   rw [Pi.Icc_eq, prod_univ_sum]
   refine sum_congr rfl fun x _ => ?_
   rw [← prod_mul_distrib]
@@ -60,8 +60,8 @@ lemma piProd_mul_piProd (f g : ∀ i, IncidenceAlgebra 𝕜 (α i)) :
 omit [DecidableEq ι] [∀ i, LocallyFiniteOrder (α i)] in
 lemma piProd_one : piProd (fun i => (1 : IncidenceAlgebra 𝕜 (α i))) = 1 := by
   ext a b -
-  rw [piProd_apply, one_apply]
-  simp only [one_apply]
+  rw [piProd_apply, IncidenceAlgebra.one_apply]
+  simp only [IncidenceAlgebra.one_apply]
   rw [prod_boole]
   congr 1
   exact propext ⟨fun h => funext fun i => h i (mem_univ i), fun h i _ => congrFun h i⟩

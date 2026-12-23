@@ -82,20 +82,19 @@ theorem norm_b₁_le_of_reduced (hred : ‖b 0‖ ≤ ‖b 1‖) (hμ : |μ b 1 
     have := sq_le_int_add_sq (-c₀) hμ
     push_cast at this ⊢
     nlinarith
-  all_goals
-    have hc4 : (4 : ℝ) ≤ (c₁ : ℝ) ^ 2 := by
-      rcases h with h | h
-      · have h2 : (2 : ℝ) ≤ c₁ := by exact_mod_cast h
-        nlinarith
-      · have h2 : (c₁ : ℝ) ≤ -2 := by exact_mod_cast h
-        nlinarith
-    have e1 : 4 * ‖gs b 1‖ ^ 2 ≤ (c₁ : ℝ) ^ 2 * ‖gs b 1‖ ^ 2 :=
-      mul_le_mul_of_nonneg_right hc4 (sq_nonneg _)
-    have e2 : 0 ≤ (1 / 4 - μ b 1 0 ^ 2) * ‖gs b 0‖ ^ 2 :=
-      mul_nonneg (by linarith) hG₀
-    have e3 : 0 ≤ ((c₀ : ℝ) + c₁ * μ b 1 0) ^ 2 * ‖gs b 0‖ ^ 2 :=
-      mul_nonneg (sq_nonneg _) hG₀
-    nlinarith
+  have hc4 : (4 : ℝ) ≤ (c₁ : ℝ) ^ 2 := by
+    rcases h with h | h
+    · have h2 : (2 : ℝ) ≤ c₁ := by exact_mod_cast h
+      nlinarith
+    · have h2 : (c₁ : ℝ) ≤ -2 := by exact_mod_cast h
+      nlinarith
+  have e1 : 4 * ‖gs b 1‖ ^ 2 ≤ (c₁ : ℝ) ^ 2 * ‖gs b 1‖ ^ 2 :=
+    mul_le_mul_of_nonneg_right hc4 (sq_nonneg _)
+  have e2 : 0 ≤ (1 / 4 - μ b 1 0 ^ 2) * ‖gs b 0‖ ^ 2 :=
+    mul_nonneg (by linarith) hG₀
+  have e3 : 0 ≤ ((c₀ : ℝ) + c₁ * μ b 1 0) ^ 2 * ‖gs b 0‖ ^ 2 :=
+    mul_nonneg (sq_nonneg _) hG₀
+  nlinarith
 
 /-- **A reduced basis vector `b₀` is a shortest nonzero lattice vector.** -/
 theorem norm_le_of_reduced (hred : ‖b 0‖ ≤ ‖b 1‖) (hμ : |μ b 1 0| ≤ 1 / 2) (c₀ c₁ : ℤ)

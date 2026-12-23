@@ -82,12 +82,12 @@ variable {K ι : Type*} [Field K] [Fintype ι]
 
 /-- The coefficient of `X^u Y^v` in `Q(X + a, Y + b)`, the Hasse derivative `H_{u v} Q (a, b)`. -/
 def hasse {M : Finset (ℕ × ℕ)} (c : M → K) (a b : K) (u v : ℕ) : K :=
-  ∑ p : M, c p * ((p.1.1.choose u * p.1.2.choose v : ℕ) : K) * a ^ (p.1.1 - u) *
-    b ^ (p.1.2 - v)
+  ∑ p : M, c p * ((p.val.1.choose u * p.val.2.choose v : ℕ) : K) * a ^ (p.val.1 - u) *
+    b ^ (p.val.2 - v)
 
 /-- The interpolation map with multiplicities. -/
 def interp (α y : ι → K) (M : Finset (ℕ × ℕ)) (r : ℕ) : (M → K) →ₗ[K] (ι × low r → K) where
-  toFun c iuv := hasse c (α iuv.1) (y iuv.1) iuv.2.1.1 iuv.2.1.2
+  toFun c iuv := hasse c (α iuv.1) (y iuv.1) iuv.2.val.1 iuv.2.val.2
   map_add' c c' := by
     ext iuv
     simp [hasse, add_mul, sum_add_distrib]
@@ -152,12 +152,12 @@ theorem pow_dvd_eval {D ℓ κ r : ℕ} {c : monomials D ℓ κ → K} {a b : K}
   have key : (poly c).eval f = ∑ u ∈ range (D + 1), ∑ v ∈ range (ℓ + 1),
       C (hasse c a b u v) * Z ^ u * (Z * g) ^ v := by
     rw [eval_poly]
-    have hterm : ∀ p : monomials D ℓ κ, C (c p) * X ^ p.1.1 * f ^ p.1.2 =
+    have hterm : ∀ p : monomials D ℓ κ, C (c p) * X ^ p.val.1 * f ^ p.val.2 =
         ∑ u ∈ range (D + 1), ∑ v ∈ range (ℓ + 1),
-          C (c p * ((p.1.1.choose u * p.1.2.choose v : ℕ) : K) * a ^ (p.1.1 - u) *
-            b ^ (p.1.2 - v)) * Z ^ u * (Z * g) ^ v := by
+          C (c p * ((p.val.1.choose u * p.val.2.choose v : ℕ) : K) * a ^ (p.val.1 - u) *
+            b ^ (p.val.2 - v)) * Z ^ u * (Z * g) ^ v := by
       intro p
-      have hp := mem_monomials.1 p.2
+      have hp := mem_monomials.1 p.property
       rw [mul_assoc, hX, hfZ, expand Z (C a) (Z * g) (C b) (N := D + 1) (N' := ℓ + 1)
         (by omega) (by omega), mul_sum]
       refine sum_congr rfl fun u _ => ?_
@@ -188,11 +188,11 @@ theorem natDegree_eval_poly_le {D ℓ κ : ℕ} (c : monomials D ℓ κ → K) {
   rw [eval_poly]
   refine natDegree_sum_le_of_forall_le _ _ fun p _ => ?_
   refine (natDegree_mul_le).trans ?_
-  have h1 := natDegree_C_mul_le (c p) (X ^ p.1.1 : K[X])
+  have h1 := natDegree_C_mul_le (c p) (X ^ p.val.1 : K[X])
   rw [natDegree_X_pow] at h1
-  have h2 : (f ^ p.1.2).natDegree ≤ p.1.2 * κ :=
+  have h2 : (f ^ p.val.2).natDegree ≤ p.val.2 * κ :=
     (natDegree_pow_le).trans (Nat.mul_le_mul_left _ hf)
-  have := (mem_monomials.1 p.2).2
+  have := (mem_monomials.1 p.property).2
   omega
 
 variable [DecidableEq K] {α : ι → K}

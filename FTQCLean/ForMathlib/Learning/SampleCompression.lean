@@ -60,15 +60,15 @@ theorem sum_iid_restrict (hr1 : ∑ a, r a = 1) (p : M → Prop) [DecidablePred 
     rintro ⟨y, z⟩
     rw [iid, ← Fintype.prod_subtype_mul_prod_subtype p]
     congr 1
-    · exact Fintype.prod_congr _ _ fun i => by simp [e, Equiv.piEquivPiSubtypeProd, i.2]
-    · exact Fintype.prod_congr _ _ fun i => by simp [e, Equiv.piEquivPiSubtypeProd, i.2]
+    · exact Fintype.prod_congr _ _ fun i => by simp [e, Equiv.piEquivPiSubtypeProd, i.property]
+    · exact Fintype.prod_congr _ _ fun i => by simp [e, Equiv.piEquivPiSubtypeProd, i.property]
   have h1 : ∀ w, (fun j : {j // p j} => e.symm w j) = w.1 := by
     rintro ⟨y, z⟩
     funext j
-    simp [e, Equiv.piEquivPiSubtypeProd, j.2]
+    simp [e, Equiv.piEquivPiSubtypeProd, j.property]
   have h2 : ∀ w (j : {j // ¬p j}), e.symm w j = w.2 j := by
     rintro ⟨y, z⟩ j
-    simp [e, Equiv.piEquivPiSubtypeProd, j.2]
+    simp [e, Equiv.piEquivPiSubtypeProd, j.property]
   rw [← e.symm.sum_comp, ← e.symm.sum_comp, Fintype.sum_prod_type, Fintype.sum_prod_type]
   refine sum_congr rfl fun y _ => ?_
   simp only [hiid, h1, h2]
@@ -189,7 +189,7 @@ theorem bad_prob_le (hr0 : ∀ a, 0 ≤ r a) (hr1 : ∑ a, r a = 1)
     by_cases h1 : ε < err r c (ρ (lab c x ∘ ι))
     · simp only [h1, true_and, ↓reduceIte, one_mul]
       congr 1
-      exact propext ⟨fun h j => h j j.2, fun h j hj => h ⟨j, hj⟩⟩
+      exact propext ⟨fun h j => h j j.property, fun h j hj => h ⟨j, hj⟩⟩
     · simp [h1]
   have hcount : m - k ≤ Fintype.card {j // ¬p j} := by
     have : Fintype.card {j // p j} ≤ k := by

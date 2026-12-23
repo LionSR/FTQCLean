@@ -48,7 +48,7 @@ def eta : IncidenceAlgebra 𝕜 α := zeta 𝕜 - 1
 
 omit [LocallyFiniteOrder α] in
 lemma eta_apply (a b : α) : eta 𝕜 a b = if a ≤ b ∧ a ≠ b then 1 else 0 := by
-  rw [eta, sub_apply, zeta_apply, one_apply]
+  rw [eta, IncidenceAlgebra.sub_apply, zeta_apply, IncidenceAlgebra.one_apply]
   by_cases hab : a = b
   · subst hab
     simp
@@ -59,7 +59,7 @@ theorem eta_pow_eq_zero {k : ℕ} {a b : α} (h : #(Ioc a b) < k) : (eta 𝕜 ^ 
   induction k generalizing b with
   | zero => omega
   | succ k ih =>
-    rw [pow_succ, mul_apply]
+    rw [pow_succ, IncidenceAlgebra.mul_apply]
     refine sum_eq_zero fun x hx => ?_
     rw [eta_apply]
     split_ifs with hxb'
@@ -83,7 +83,7 @@ theorem mu_eq_sum [Fintype α] :
     (mu 𝕜 : IncidenceAlgebra 𝕜 α) = ∑ k ∈ range (Fintype.card α), (-eta 𝕜) ^ k := by
   have hnil : (eta 𝕜 : IncidenceAlgebra 𝕜 α) ^ Fintype.card α = 0 := by
     ext a b _
-    rw [zero_apply]
+    rw [IncidenceAlgebra.zero_apply]
     exact eta_pow_eq_zero (card_lt_univ_of_notMem (x := a) fun h => (mem_Ioc.1 h).1.false)
   set S := ∑ k ∈ range (Fintype.card α), (-eta 𝕜 : IncidenceAlgebra 𝕜 α) ^ k
   have hS : S * zeta 𝕜 = 1 := by
@@ -132,22 +132,24 @@ lemma strictMono_snoc {k : ℕ} {g : Fin (k + 1) → α} (hg : StrictMono g) {b 
 
 /-- Chains of length `k + 1` ending at `b` through `x` are chains of length `k` ending at `x`. -/
 def fiberEquiv {k : ℕ} {a b x : α} (hxb : x < b) :
-    {f : Chain (k + 1) a b // f.1 (Fin.last k).castSucc = x} ≃ Chain k a x where
-  toFun f := ⟨Fin.init f.1.1, f.1.2.1.comp (Fin.strictMono_castSucc), by
-    rw [Fin.init, Fin.castSucc_zero]; exact f.1.2.2.1, f.2⟩
-  invFun g := ⟨⟨Fin.snoc (α := fun _ => α) g.1 b,
-    strictMono_snoc g.2.1 (by rw [g.2.2.2]; exact hxb),
+    {f : Chain (k + 1) a b // f.val (Fin.last k).castSucc = x} ≃ Chain k a x where
+  toFun f := ⟨Fin.init f.val.val, f.val.property.1.comp (Fin.strictMono_castSucc), by
+    rw [Fin.init, Fin.castSucc_zero]; exact f.val.property.2.1, f.property⟩
+  invFun g := ⟨⟨Fin.snoc (α := fun _ => α) g.val b,
+    strictMono_snoc g.property.1 (by rw [g.property.2.2]; exact hxb),
     by
       have h0 : (0 : Fin (k + 2)) = Fin.castSucc (0 : Fin (k + 1)) := Fin.ext (by simp)
       rw [h0]
-      exact (Fin.snoc_castSucc (α := fun _ => α) (p := g.1) (x := b) (i := 0)).trans g.2.2.1,
+      exact (Fin.snoc_castSucc (α := fun _ => α) (p := g.val) (x := b) (i :=
+        0)).trans g.property.2.1,
     Fin.snoc_last _ _⟩,
-    (Fin.snoc_castSucc (α := fun _ => α) (p := g.1) (x := b) (i := Fin.last k)).trans g.2.2.2⟩
+    (Fin.snoc_castSucc (α := fun _ => α) (p := g.val) (x := b) (i :=
+      Fin.last k)).trans g.property.2.2⟩
   left_inv f := by
     apply Subtype.ext; apply Subtype.ext
-    exact (congrArg (Fin.snoc (α := fun _ => α) (Fin.init f.1.1)) f.1.2.2.2.symm).trans
+    exact (congrArg (Fin.snoc (α := fun _ => α) (Fin.init f.val.val)) f.val.property.2.2.symm).trans
       (Fin.snoc_init_self _)
-  right_inv g := Subtype.ext (Fin.init_snoc (α := fun _ => α) b g.1)
+  right_inv g := Subtype.ext (Fin.init_snoc (α := fun _ => α) b g.val)
 
 variable [Finite α]
 
@@ -159,28 +161,28 @@ theorem eta_pow_apply (k : ℕ) (a b : α) : (eta 𝕜 ^ k) a b = (Nat.card (Cha
   have := Fintype.ofFinite α
   induction k generalizing b with
   | zero =>
-    rw [pow_zero, one_apply]
+    rw [pow_zero, IncidenceAlgebra.one_apply]
     split_ifs with hab
     · subst hab
       have : Subsingleton (Fin (0 + 1)) := inferInstanceAs (Subsingleton (Fin 1))
       have : Unique (Chain 0 a a) :=
         ⟨⟨⟨fun _ => a, Subsingleton.strictMono _, rfl, rfl⟩⟩, fun f => Subtype.ext (funext
-          fun i => by rw [Subsingleton.elim i 0]; exact f.2.2.1)⟩
+          fun i => by rw [Subsingleton.elim i 0]; exact f.property.2.1)⟩
       rw [Nat.card_unique, Nat.cast_one]
-    · have : IsEmpty (Chain 0 a b) := ⟨fun f => hab (f.2.2.1.symm.trans f.2.2.2)⟩
+    · have : IsEmpty (Chain 0 a b) := ⟨fun f => hab (f.property.2.1.symm.trans f.property.2.2)⟩
       rw [Nat.card_of_isEmpty, Nat.cast_zero]
   | succ k ih =>
-    rw [pow_succ, mul_apply]
-    let φ : Chain (k + 1) a b → α := fun f => f.1 (Fin.last k).castSucc
+    rw [pow_succ, IncidenceAlgebra.mul_apply]
+    let φ : Chain (k + 1) a b → α := fun f => f.val (Fin.last k).castSucc
     rw [← Nat.card_congr (Equiv.sigmaFiberEquiv φ), Nat.card_sigma, Nat.cast_sum]
     have hfib : ∀ x : α, Nat.card {f // φ f = x} = if x < b then Nat.card (Chain k a x) else 0 := by
       intro x
       split_ifs with hxb
       · exact Nat.card_congr (fiberEquiv hxb)
       · have : IsEmpty {f // φ f = x} := ⟨fun f => hxb (by
-          have h1 := f.1.2.1 (Fin.castSucc_lt_last (Fin.last k))
-          rw [f.1.2.2.2] at h1
-          have h2 : φ f.1 = x := f.2
+          have h1 := f.val.property.1 (Fin.castSucc_lt_last (Fin.last k))
+          rw [f.val.property.2.2] at h1
+          have h2 : φ f.val = x := f.property
           rw [← h2]
           exact h1)⟩
         exact Nat.card_of_isEmpty

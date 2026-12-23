@@ -8,10 +8,11 @@ import FTQCLean.FT.LocationFlagEC
 /-!
 # Fault-tolerant error correction with flags and repeated syndromes
 
-The Chao–Reichardt protocol of `FTQCLean.FT.LocationFlagEC` stops the flagged round early and measures the
-syndrome once more; it satisfies the error-correction correctness property for one fault, but not
-the recovery property from arbitrary inputs (`PauliFrame.FlagSteane.not_isECRP_one`): when the
-input already stops the flagged round, a fault in the second round can leave an inconsistent
+The Chao–Reichardt protocol of `FTQCLean.FT.LocationFlagEC` stops the flagged round early and
+measures the syndrome once more; it satisfies the error-correction correctness property for one
+fault, but not the recovery property from arbitrary inputs (`PauliFrame.FlagSteane.not_isECRP_one`):
+when the input already stops the flagged round,
+  a fault in the second round can leave an inconsistent
 syndrome. Repeating the syndrome measurement until it is confirmed, as in the flag protocols of
 Chamberland and Beverland, removes this problem. For one fault (`t = 1`):
 
@@ -43,7 +44,8 @@ round with the same syndrome, so the correction matches the data up to the error
 
 ## Fault counting
 
-As in `FTQCLean.FT.LocationFlagEC`, the fault count of a branch counts the faults of all three rounds,
+As in `FTQCLean.FT.LocationFlagEC`,
+  the fault count of a branch counts the faults of all three rounds,
 including a third round that the protocol skips.
 
 Sources: R. Chao and B. W. Reichardt, *Quantum error correction with only two extra qubits*,
@@ -61,7 +63,8 @@ section FlagFTEC
 variable {ι : Type*} [Fintype ι] {V : Submodule F2 (Symp ι F2)} {Ψ : ℕ → Type*}
 
 /-- The syndrome reported by a full flagged round of `m` measurements. -/
-def flagBits (G : (j : ℕ) → LocationFlagGadget ι (Ψ j)) (m : ℕ) (e : Symp ι F2) (ψ : (j : ℕ) → Ψ j) :
+def flagBits (G : (j : ℕ) → LocationFlagGadget ι (Ψ j)) (m : ℕ) (e : Symp ι F2)
+    (ψ : (j : ℕ) → Ψ j) :
     Fin m → F2 :=
   fun j => (G j).bit (locationFlagTraj G e ψ j) (ψ j)
 
@@ -142,8 +145,8 @@ theorem flagRound_clean (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
     flagTraj_clean (k₀ := 0) hMV hG x ψ k (Nat.zero_le _) hk fun j _ hj => hz j (by omega)
   refine ⟨htr m le_rfl, ?_, firstFlag_eq_none fun j hj => ((hG j).clean x (ψ j) (hz j hj)).2.2⟩
   funext j
-  rw [flagBits, ((hG j).clean _ _ (hz j j.2)).2.1, syn_apply]
-  exact form_eq_of_add_mem (hV (hMV j j.2)) (htr j j.2.le)
+  rw [flagBits, ((hG j).clean _ _ (hz j j.isLt)).2.1, syn_apply]
+  exact form_eq_of_add_mem (hV (hMV j j.isLt)) (htr j j.isLt.le)
 
 /-- **A flagged round with at most one fault** changes the data by stabilizers and an error `g`:
 of weight at most the number of faults when no flag is raised, and in `H j` when `j` is the first
@@ -181,7 +184,8 @@ theorem flagRound_one (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
     have hflag : ∀ j < m, j ≠ j0 → (G j).flag (ψ j) = 0 := fun j hj hne =>
       ((hG j).clean x (ψ j) (hz j hj hne)).2.2
     refine ⟨g, ?_, fun hn => ?_, fun j hj => ?_⟩
-    · have : locationFlagTraj G x ψ m + x + g = (locationFlagTraj G x ψ m + locationFlagTraj G x ψ (j0 + 1)) +
+    · have : locationFlagTraj G x ψ m + x + g =
+          (locationFlagTraj G x ψ m + locationFlagTraj G x ψ (j0 + 1)) +
           (locationFlagTraj G x ψ j0 + x) + a • M j0 := by
         change _ = _ + ((G j0).out _ _) + _ + _
         rw [hout]
@@ -217,7 +221,8 @@ theorem core_flag1 {j : ℕ} (h : firstFlag G m φ.r1 = some j) :
   simp only [flagFTECCore, h]
 
 theorem core_flag2 {j : ℕ} (h1 : firstFlag G m φ.r1 = none) (h : firstFlag G m φ.r2 = some j) :
-    flagFTECCore G m δ e φ = locationFlagTraj G (locationFlagTraj G (locationFlagTraj G e φ.r1 m) φ.r2 m) φ.r3 m +
+    flagFTECCore G m δ e φ =
+      locationFlagTraj G (locationFlagTraj G (locationFlagTraj G e φ.r1 m) φ.r2 m) φ.r3 m +
       δ (some j) (flagBits G m (locationFlagTraj G (locationFlagTraj G e φ.r1 m) φ.r2 m) φ.r3) := by
   simp only [flagFTECCore, h1, h]
 
@@ -229,7 +234,8 @@ theorem core_eq (h1 : firstFlag G m φ.r1 = none) (h2 : firstFlag G m φ.r2 = no
 
 theorem core_ne (h1 : firstFlag G m φ.r1 = none) (h2 : firstFlag G m φ.r2 = none)
     (hb : flagBits G m e φ.r1 ≠ flagBits G m (locationFlagTraj G e φ.r1 m) φ.r2) :
-    flagFTECCore G m δ e φ = locationFlagTraj G (locationFlagTraj G (locationFlagTraj G e φ.r1 m) φ.r2 m) φ.r3 m +
+    flagFTECCore G m δ e φ =
+      locationFlagTraj G (locationFlagTraj G (locationFlagTraj G e φ.r1 m) φ.r2 m) φ.r3 m +
       δ none (flagBits G m (locationFlagTraj G (locationFlagTraj G e φ.r1 m) φ.r2 m) φ.r3) := by
   simp only [flagFTECCore, h1, h2, hb, ↓reduceIte]
 

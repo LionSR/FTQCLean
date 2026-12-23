@@ -80,7 +80,7 @@ theorem exists_interp {X : Type*} : ∀ (k : ℕ) {E : Type u} [AddCommGroup E]
       intro hx
       obtain ⟨e, he⟩ := hint fun x => if x = x0 then 1 else 0
       have h1 := he x0 hx
-      have h2 : φ e.1 = 0 := e.2
+      have h2 : φ e.val = 0 := e.property
       simp only [LinearMap.coe_comp, Function.comp_apply, Submodule.coe_subtype,
         ↓reduceIte] at h1
       rw [hφe, h1] at h2
@@ -90,8 +90,8 @@ theorem exists_interp {X : Type*} : ∀ (k : ℕ) {E : Type u} [AddCommGroup E]
     have hf0x : T f0 x0 = u x0 := by
       rw [hf0, map_smul, Pi.smul_apply, smul_eq_mul, div_mul_cancel₀ _ hx0]
     obtain ⟨e', he'⟩ := hint fun x => u x - T f0 x
-    have he'x : T e'.1 x0 = 0 := e'.2
-    refine ⟨e'.1 + f0, fun s hs => ?_⟩
+    have he'x : T e'.val x0 = 0 := e'.property
+    refine ⟨e'.val + f0, fun s hs => ?_⟩
     rw [map_add, Pi.add_apply]
     rcases mem_insert.mp hs with rfl | hs
     · rw [he'x, hf0x, zero_add]
@@ -118,10 +118,10 @@ omit [DecidableEq ι] in
 /-- Reduced monomials are linearly independent functions on `𝔽ⁿ`. -/
 theorem eq_zero_of_sum_mono {D : Finset (ι → ℕ)}
     (hD : ∀ α ∈ D, ∀ i, α i < Fintype.card F) (c : D → F)
-    (h : ∀ x : ι → F, ∑ α : D, c α * mono α.1 x = 0) (α : D) : c α = 0 := by
+    (h : ∀ x : ι → F, ∑ α : D, c α * mono α.val x = 0) (α : D) : c α = 0 := by
   classical
   set e : (ι → ℕ) ≃ (ι →₀ ℕ) := Finsupp.equivFunOnFinite.symm
-  set p : MvPolynomial ι F := ∑ β : D, MvPolynomial.monomial (e β.1) (c β) with hp
+  set p : MvPolynomial ι F := ∑ β : D, MvPolynomial.monomial (e β.val) (c β) with hp
   have hmem : p ∈ MvPolynomial.restrictDegree ι F (Fintype.card F - 1) := by
     refine Submodule.sum_mem _ fun β _ => ?_
     rw [MvPolynomial.mem_restrictDegree]
@@ -131,7 +131,7 @@ theorem eq_zero_of_sum_mono {D : Finset (ι → ℕ)}
     · simp at hs
     · rw [mem_singleton] at hs
       subst hs
-      have := hD β.1 β.2 i
+      have := hD β.val β.property i
       simp only [e, Finsupp.coe_equivFunOnFinite_symm]
       omega
   have heval : ∀ x, MvPolynomial.eval x p = 0 := by
@@ -141,7 +141,7 @@ theorem eq_zero_of_sum_mono {D : Finset (ι → ℕ)}
     rw [MvPolynomial.eval_monomial, Finsupp.prod_fintype _ _ (by simp), mono]
     simp [e]
   have hp0 := MvPolynomial.eq_zero_of_eval_eq_zero ι F p heval hmem
-  have hcoeff : p.coeff (e α.1) = c α := by
+  have hcoeff : p.coeff (e α.val) = c α := by
     rw [hp, MvPolynomial.coeff_sum]
     simp_rw [MvPolynomial.coeff_monomial]
     rw [sum_eq_single α]
@@ -170,7 +170,7 @@ theorem mono_add (α : ι → ℕ) (x y : ι → F) :
 matrix `P(a + b)` on `A × A` has rank at most `2 m_{d/2}`. -/
 theorem rank_le (A : Finset (ι → F)) {d : ℕ} {D : Finset (ι → ℕ)}
     (hD : ∀ α ∈ D, α ∈ red (Fintype.card F) ∧ ∑ i, α i ≤ d) (c : D → F) :
-    (Matrix.of fun a b : A => ∑ α : D, c α * mono α.1 (a.1 + b.1)).rank ≤
+    (Matrix.of fun a b : A => ∑ α : D, c α * mono α.val (a.val + b.val)).rank ≤
       2 * #{β ∈ red (ι := ι) (Fintype.card F) | 2 * ∑ i, β i ≤ d} := by
   classical
   set q := Fintype.card F
@@ -180,29 +180,29 @@ theorem rank_le (A : Finset (ι → F)) {d : ℕ} {D : Finset (ι → ℕ)}
     have := Fintype.mem_piFinset.mp hβ i
     rw [mem_range] at this; omega
   set K : (ι → ℕ) → (ι → ℕ) → F := fun α β => ∏ i, ((α i).choose (β i) : F)
-  set M1 : Matrix A A F := Matrix.of fun a b => ∑ α : D, ∑ β ∈ (box α.1).filter
-    (fun β => 2 * ∑ i, β i ≤ d), c α * (K α.1 β * mono β a.1 * mono (α.1 - β) b.1)
-  set M2 : Matrix A A F := Matrix.of fun a b => ∑ α : D, ∑ β ∈ (box α.1).filter
-    (fun β => ¬ 2 * ∑ i, β i ≤ d), c α * (K α.1 β * mono β a.1 * mono (α.1 - β) b.1)
-  have hM : (Matrix.of fun a b : A => ∑ α : D, c α * mono α.1 (a.1 + b.1)) = M1 + M2 := by
+  set M1 : Matrix A A F := Matrix.of fun a b => ∑ α : D, ∑ β ∈ (box α.val).filter
+    (fun β => 2 * ∑ i, β i ≤ d), c α * (K α.val β * mono β a.val * mono (α.val - β) b.val)
+  set M2 : Matrix A A F := Matrix.of fun a b => ∑ α : D, ∑ β ∈ (box α.val).filter
+    (fun β => ¬ 2 * ∑ i, β i ≤ d), c α * (K α.val β * mono β a.val * mono (α.val - β) b.val)
+  have hM : (Matrix.of fun a b : A => ∑ α : D, c α * mono α.val (a.val + b.val)) = M1 + M2 := by
     ext a b
     simp only [M1, M2, Matrix.add_apply, Matrix.of_apply, ← sum_add_distrib]
     refine sum_congr rfl fun α _ => ?_
     rw [sum_filter_add_sum_filter_not, mono_add, mul_sum]
   -- the columns of `M1` lie in the span of the small monomials
   set W1 : Submodule F (A → F) := Submodule.span F
-    ((J.image fun β => fun a : A => mono β a.1 : Finset (A → F)) : Set (A → F))
+    ((J.image fun β => fun a : A => mono β a.val : Finset (A → F)) : Set (A → F))
   set W2 : Submodule F (A → F) := Submodule.span F
-    ((J.image fun γ => fun b : A => mono γ b.1 : Finset (A → F)) : Set (A → F))
+    ((J.image fun γ => fun b : A => mono γ b.val : Finset (A → F)) : Set (A → F))
   have hW1 : finrank F W1 ≤ #J := (finrank_span_finset_le_card _).trans card_image_le
   have hW2 : finrank F W2 ≤ #J := (finrank_span_finset_le_card _).trans card_image_le
   have h1 : M1.rank ≤ #J := by
-    rw [Matrix.rank_eq_finrank_span_cols]
+    rw [← Matrix.finrank_span_range_col M1]
     refine le_trans (Submodule.finrank_mono ?_) hW1
     rw [Submodule.span_le]
     rintro _ ⟨b, rfl⟩
-    have : M1.col b = ∑ α : D, ∑ β ∈ (box α.1).filter (fun β => 2 * ∑ i, β i ≤ d),
-        (c α * K α.1 β * mono (α.1 - β) b.1) • (fun a : A => mono β a.1) := by
+    have : M1.col b = ∑ α : D, ∑ β ∈ (box α.val).filter (fun β => 2 * ∑ i, β i ≤ d),
+        (c α * K α.val β * mono (α.val - β) b.val) • (fun a : A => mono β a.val) := by
       ext a
       simp only [Matrix.col_apply, M1, Matrix.of_apply, Finset.sum_apply, Pi.smul_apply,
         smul_eq_mul]
@@ -215,14 +215,14 @@ theorem rank_le (A : Finset (ι → F)) {d : ℕ} {D : Finset (ι → ℕ)}
     rw [mem_filter] at hβ
     rw [mem_coe, mem_filter]
     refine ⟨mem_red.mpr fun i => ?_, hβ.2⟩
-    exact lt_of_le_of_lt (hbox _ _ hβ.1 i) (mem_red.mp (hD α.1 α.2).1 i)
+    exact lt_of_le_of_lt (hbox _ _ hβ.1 i) (mem_red.mp (hD α.val α.property).1 i)
   have h2 : M2.rank ≤ #J := by
-    rw [Matrix.rank_eq_finrank_span_row]
+    rw [← Matrix.finrank_span_range_row M2]
     refine le_trans (Submodule.finrank_mono ?_) hW2
     rw [Submodule.span_le]
     rintro _ ⟨a, rfl⟩
-    have : M2.row a = ∑ α : D, ∑ β ∈ (box α.1).filter (fun β => ¬ 2 * ∑ i, β i ≤ d),
-        (c α * K α.1 β * mono β a.1) • (fun b : A => mono (α.1 - β) b.1) := by
+    have : M2.row a = ∑ α : D, ∑ β ∈ (box α.val).filter (fun β => ¬ 2 * ∑ i, β i ≤ d),
+        (c α * K α.val β * mono β a.val) • (fun b : A => mono (α.val - β) b.val) := by
       ext b
       simp only [Matrix.row_apply, M2, Matrix.of_apply, Finset.sum_apply, Pi.smul_apply,
         smul_eq_mul]
@@ -231,27 +231,29 @@ theorem rank_le (A : Finset (ι → F)) {d : ℕ} {D : Finset (ι → ℕ)}
     refine Submodule.sum_mem _ fun α _ => Submodule.sum_mem _ fun β hβ => ?_
     refine Submodule.smul_mem _ _ (Submodule.subset_span ?_)
     rw [coe_image]
-    refine ⟨α.1 - β, ?_, rfl⟩
+    refine ⟨α.val - β, ?_, rfl⟩
     rw [mem_filter] at hβ
     rw [mem_coe, mem_filter]
     have hle := hbox _ _ hβ.1
     refine ⟨mem_red.mpr fun i => ?_, ?_⟩
-    · have := mem_red.mp (hD α.1 α.2).1 i
+    · have := mem_red.mp (hD α.val α.property).1 i
       simp only [Pi.sub_apply]; omega
-    · have hs : ∑ i, (α.1 - β) i = ∑ i, α.1 i - ∑ i, β i := by
+    · have hs : ∑ i, (α.val - β) i = ∑ i, α.val i - ∑ i, β i := by
         simp only [Pi.sub_apply]
         exact sum_tsub_distrib _ fun i _ => hle i
-      have := (hD α.1 α.2).2
+      have := (hD α.val α.property).2
       have := hβ.2
       omega
   rw [hM]
   have hadd : (M1 + M2).mulVecLin = M1.mulVecLin + M2.mulVecLin := Matrix.mulVecLin_add _ _
-  calc (M1 + M2).rank = finrank F (LinearMap.range (M1 + M2).mulVecLin) := rfl
+  calc (M1 + M2).rank = finrank F (LinearMap.range (M1 + M2).mulVecLin) :=
+        (Matrix.finrank_range_mulVecLin _).symm
     _ ≤ finrank F (LinearMap.range M1.mulVecLin) + finrank F (LinearMap.range M2.mulVecLin) := by
         rw [hadd]
         exact (Submodule.finrank_mono (LinearMap.range_add_le _ _)).trans
           (Submodule.finrank_add_le_finrank_add_finrank _ _)
-    _ = M1.rank + M2.rank := rfl
+    _ = M1.rank + M2.rank := by
+        rw [Matrix.finrank_range_mulVecLin, Matrix.finrank_range_mulVecLin]
     _ ≤ 2 * #J := by omega
 
 /-- **Ellenberg–Gijswijt, general degree.** If `A ⊆ 𝔽ⁿ` has no three-term progressions then
@@ -272,7 +274,7 @@ theorem card_add_le (h2 : (2 : F) ≠ 0) (A : Finset (ι → F))
     exact mul_left_cancel₀ h2 this
   -- the linear map `c ↦ ∑ c_α x^α`
   let Φ : (D → F) →ₗ[F] ((ι → F) → F) :=
-    { toFun := fun c x => ∑ α : D, c α * mono α.1 x
+    { toFun := fun c x => ∑ α : D, c α * mono α.val x
       map_add' := fun c c' => by
         funext x; simp [add_mul, sum_add_distrib]
       map_smul' := fun r c => by
@@ -297,10 +299,10 @@ theorem card_add_le (h2 : (2 : F) ≠ 0) (A : Finset (ι → F))
   obtain ⟨S, hS, hint⟩ := exists_interp (finrank F E) (Φ ∘ₗ E.subtype)
     (hΦ.comp Subtype.val_injective) rfl
   obtain ⟨e, he⟩ := hint fun _ => 1
-  set c : D → F := e.1
+  set c : D → F := e.val
   have hval : ∀ s ∈ S, Φ c s = 1 := he
-  have hvan : ∀ x ∉ B, Φ c x = 0 := fun x hx => congrFun e.2 ⟨x, hx⟩
-  set M : Matrix A A F := Matrix.of fun a b : A => ∑ α : D, c α * mono α.1 (a.1 + b.1)
+  have hvan : ∀ x ∉ B, Φ c x = 0 := fun x hx => congrFun e.property ⟨x, hx⟩
+  set M : Matrix A A F := Matrix.of fun a b : A => ∑ α : D, c α * mono α.val (a.val + b.val)
   have hMd : M = Matrix.diagonal fun a => M a a := by
     ext a b
     by_cases hab : a = b
@@ -308,10 +310,10 @@ theorem card_add_le (h2 : (2 : F) ≠ 0) (A : Finset (ι → F))
     · rw [Matrix.diagonal_apply_ne _ hab]
       refine hvan _ fun hm => hab ?_
       obtain ⟨z, hz, hz'⟩ := mem_image.mp hm
-      exact Subtype.ext (hA a.1 a.2 b.1 b.2 z hz hz'.symm)
+      exact Subtype.ext (hA a.val a.property b.val b.property z hz hz'.symm)
   have hlow : #S ≤ M.rank := by
     rw [hMd, Matrix.rank_diagonal, Fintype.card_subtype]
-    refine card_le_card_of_surjOn (fun a : A => a.1 + a.1) fun s hs => ?_
+    refine card_le_card_of_surjOn (fun a : A => a.val + a.val) fun s hs => ?_
     have hsB : s ∈ B := by
       by_contra h
       have := hvan s h

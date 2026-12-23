@@ -11,13 +11,13 @@ import FTQCLean.Codes.Quantum.Small
 
 The Steane code `Steane713.code` of the library is the CSS code of the dual of the Hamming code
 `Hamming743.code`, whose check matrix has the rows `{0, 1, 2, 3}`, `{0, 1, 4, 5}` and
-`{0, 2, 4, 6}`; this labelling differs from that of `FTQCLean.FT.LocationFlagSteane` by a permutation of
-the qubits. This file measures the six generators (`X`-type rows `j < 3`, `Z`-type rows `3 ≤ j`)
-with flagged circuits in the order of the rows, decodes with the lookup decoder, identifies the
-stabilizer space with that of `Steane713.code`, and builds the protocol of Theorem 13.3 for
-`t = 1` with flag error correction, its locations and Theorem 14.6 for it. Single-qubit errors and
-the flagged errors of each generator have distinct syndromes, so the list of stabilizers `cs` is
-just `0`.
+`{0, 2, 4, 6}`; this labelling differs from that of `FTQCLean.FT.LocationFlagSteane` by a
+permutation of the qubits. This file measures the six generators (`X`-type rows `j < 3`, `Z`-type
+rows `3 ≤ j`) with flagged circuits in the order of the rows, decodes with the lookup decoder,
+identifies the stabilizer space with that of `Steane713.code`, and builds the protocol of Theorem
+13.3 for `t = 1` with flag error correction, its locations and Theorem 14.6 for it. Single-qubit
+errors and the flagged errors of each generator have distinct syndromes, so the list of stabilizers
+`cs` is just `0`.
 
 ## Main statements
 

@@ -71,7 +71,8 @@ structure LocationFlagGadget.IsTFlagStep {Φ : Type*} (G : LocationFlagGadget ι
     (G.flag φ = 0 → Symp.weight g ≤ G.faults φ) ∧ (G.flag φ ≠ 0 → g ∈ Hf (G.faults φ))
 
 /-- The flag property of `FTQCLean.FT.LocationFlagEC` is the `1`-flag property. -/
-theorem LocationFlagGadget.IsFlagStep.isTFlagStep {Φ : Type*} {G : LocationFlagGadget ι Φ} {M : Symp ι F2}
+theorem LocationFlagGadget.IsFlagStep.isTFlagStep {Φ : Type*} {G : LocationFlagGadget ι Φ}
+    {M : Symp ι F2}
     {H : Set (Symp ι F2)} (h : G.IsFlagStep M H) : G.IsTFlagStep M (fun _ => H) 1 :=
   ⟨h.clean, h.single⟩
 
@@ -194,7 +195,8 @@ theorem flagTraj_err (hMV : ∀ j < m, M j ∈ V) (hG : ∀ j, (G j).IsTFlagStep
     obtain ⟨g, hgV, hgE⟩ := ih (by omega) (by omega)
     obtain ⟨a, h, hout, h0, hF⟩ := (hG n).step (locationFlagTraj G x ψ n) (ψ n) (by omega)
     refine ⟨g + h, ?_, ?_⟩
-    · have : locationFlagTraj G x ψ (n + 1) + x + (g + h) = (locationFlagTraj G x ψ n + x + g) + a • M n := by
+    · have : locationFlagTraj G x ψ (n + 1) + x + (g + h) =
+          (locationFlagTraj G x ψ n + x + g) + a • M n := by
         change (G n).out _ _ + _ + _ = _
         rw [hout]
         f2_abel
@@ -236,8 +238,8 @@ theorem flagRound_clean' (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
     rwa [hg, add_zero] at hgV
   refine ⟨?_, htr m le_rfl, hfl m le_rfl⟩
   funext j
-  rw [flagBits, ((hG j).clean _ _ (hz j j.2)).2.1, syn_apply]
-  exact form_eq_of_add_mem (hV (hMV j j.2)) (htr j j.2.le)
+  rw [flagBits, ((hG j).clean _ _ (hz j j.isLt)).2.1, syn_apply]
+  exact form_eq_of_add_mem (hV (hMV j j.isLt)) (htr j j.isLt.le)
 
 end Round
 
@@ -349,7 +351,8 @@ theorem frTraj_err (hMV : ∀ j < m, M j ∈ V) (hG : ∀ j, (G j).IsTFlagStep (
       le_rfl (by unfold flagFaults at hs; omega)
     refine ⟨g + g', ?_, ?_⟩
     · have : frTraj G m e ρ (a + (n + 1)) + frTraj G m e ρ a + (g + g') =
-          (locationFlagTraj G (frTraj G m e ρ (a + n)) (ρ (a + n)) m + frTraj G m e ρ (a + n) + g') +
+          (locationFlagTraj G (frTraj G m e ρ (a + n)) (ρ (a + n)) m +
+            frTraj G m e ρ (a + n) + g') +
             (frTraj G m e ρ (a + n) + frTraj G m e ρ a + g) := by
         change locationFlagTraj G (frTraj G m e ρ (a + n)) (ρ (a + n)) m + _ + _ = _
         f2_abel

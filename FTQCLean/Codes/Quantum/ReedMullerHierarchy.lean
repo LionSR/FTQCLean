@@ -269,13 +269,13 @@ theorem xDistance_R (hr : 1 ≤ r) (hrm : r < m) :
     (codeR hr hrm).xDistance = (2 ^ (m - r) - 1 : ℕ) := by
   refine le_antisymm ?_ (CSSCode.le_xDistance_iff.2 fun x hx hw => ?_)
   · obtain ⟨S, hS⟩ := exists_card_eq (m := m) (k := r) hrm.le
-    have hmem : (fun x : Qubit m => coMonomial S x.1) ∈ (codeR hr hrm).C_Z.dual := by
+    have hmem : (fun x : Qubit m => coMonomial S x.val) ∈ (codeR hr hrm).C_Z.dual := by
       rw [dual_C_Z_R]
       exact puncture_coMonomial_mem hS.le
-    have hnot : (fun x : Qubit m => coMonomial S x.1) ∉ (codeR hr hrm).C_X :=
+    have hnot : (fun x : Qubit m => coMonomial S x.val) ∉ (codeR hr hrm).C_X :=
       puncture_coMonomial_notMem hrm hS.le
     have hle := iInf_le (fun u : {u : Qubit m → F2 // u ∈ (codeR hr hrm).C_Z.dual ∧
-        u ∉ (codeR hr hrm).C_X} => (hammingNorm u.1 : ℕ∞)) ⟨_, hmem, hnot⟩
+        u ∉ (codeR hr hrm).C_X} => (hammingNorm u.val : ℕ∞)) ⟨_, hmem, hnot⟩
     rw [hammingNorm_puncture_coMonomial, hS] at hle
     exact hle
   · rw [dual_C_Z_R] at hx
@@ -289,13 +289,13 @@ theorem zDistance_R (hr : 1 ≤ r) (hrm : r < m) :
     (codeR hr hrm).zDistance = (2 ^ (r + 1) - 1 : ℕ) := by
   refine le_antisymm ?_ (CSSCode.le_zDistance_iff.2 fun z hz hw => ?_)
   · obtain ⟨S, hS⟩ := exists_card_eq (m := m) (k := m - r - 1) (by omega)
-    have hmem : (fun x : Qubit m => coMonomial S x.1) ∈ (codeR hr hrm).C_X.dual := by
+    have hmem : (fun x : Qubit m => coMonomial S x.val) ∈ (codeR hr hrm).C_X.dual := by
       rw [dual_C_X_R]
       exact puncture_coMonomial_mem hS.le
-    have hnot : (fun x : Qubit m => coMonomial S x.1) ∉ (codeR hr hrm).C_Z :=
+    have hnot : (fun x : Qubit m => coMonomial S x.val) ∉ (codeR hr hrm).C_Z :=
       puncture_coMonomial_notMem (by omega) hS.le
     have hle := iInf_le (fun u : {u : Qubit m → F2 // u ∈ (codeR hr hrm).C_X.dual ∧
-        u ∉ (codeR hr hrm).C_Z} => (hammingNorm u.1 : ℕ∞)) ⟨_, hmem, hnot⟩
+        u ∉ (codeR hr hrm).C_Z} => (hammingNorm u.val : ℕ∞)) ⟨_, hmem, hnot⟩
     rw [hammingNorm_puncture_coMonomial, hS, show m - (m - r - 1) = r + 1 by omega] at hle
     exact hle
   · rw [dual_C_X_R] at hz

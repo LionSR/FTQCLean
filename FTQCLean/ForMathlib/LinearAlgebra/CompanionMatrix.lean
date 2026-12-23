@@ -88,7 +88,7 @@ lemma aeval_poly_mulVec_e0 : aeval (mat a) (poly a) *ᵥ e 0 = 0 := by
   have : ∀ i : Fin (n + 1), aeval (mat a) (C (a i) * X ^ (i : ℕ)) *ᵥ e 0 = a i • e i := by
     intro i
     rw [map_mul, aeval_C, aeval_X_pow, Algebra.algebraMap_eq_smul_one, Matrix.smul_mul,
-      Matrix.one_mul, smul_mulVec, pow_mulVec_e0 a (Nat.lt_succ_iff.mp i.2)]
+      Matrix.one_mul, smul_mulVec, pow_mulVec_e0 a (Nat.lt_succ_iff.mp i.isLt)]
   rw [Finset.sum_congr rfl fun i _ => this i, sum_e, neg_add_cancel]
 
 /-- **Cayley–Hamilton for the companion matrix:** `p(C) = 0`. -/
@@ -98,8 +98,8 @@ theorem aeval_eq_zero : aeval (mat a) (poly a) = 0 := by
     rw [← pow_mulVec_e0 a hk, mulVec_mulVec, ← aeval_X_pow (R := K), ← map_mul, mul_comm,
       map_mul, aeval_X_pow, ← mulVec_mulVec, aeval_poly_mulVec_e0, mulVec_zero]
   ext i j
-  have := congrFun (hcol j (Nat.lt_succ_iff.mp j.2)) i
-  rwa [e_eq j.2, mulVec_single_one, col_apply] at this
+  have := congrFun (hcol j (Nat.lt_succ_iff.mp j.isLt)) i
+  rwa [e_eq j.isLt, mulVec_single_one, col_apply] at this
 
 /-- `q(C) ≠ 0` for every nonzero `q` of degree `≤ n`. -/
 theorem aeval_ne_zero {q : K[X]} (hq : q ≠ 0) (hdeg : q.natDegree ≤ n) : aeval (mat a) q ≠ 0 := by

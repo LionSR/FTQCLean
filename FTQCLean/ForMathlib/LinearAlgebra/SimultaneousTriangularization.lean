@@ -43,13 +43,13 @@ theorem exists_common_eigenvector [IsAlgClosed K] [FiniteDimensional K V] [Nontr
   obtain ⟨v₀, hv₀⟩ := hμ.exists_hasEigenvector
   have hE : ∀ x ∈ f.eigenspace μ, g x ∈ f.eigenspace μ := fun x hx => by
     rw [Module.End.mem_eigenspace_iff] at hx ⊢
-    rw [← Module.End.mul_apply, hfg.eq, Module.End.mul_apply, hx, map_smul]
+    rw [← mul_apply_eq_comp, hfg.eq, mul_apply_eq_comp, hx, map_smul]
   have : Nontrivial (f.eigenspace μ) :=
     ⟨⟨⟨v₀, hv₀.1⟩, 0, fun h => hv₀.2 (congrArg Subtype.val h)⟩⟩
   obtain ⟨ν, hν⟩ := Module.End.exists_eigenvalue (g.restrict hE)
   obtain ⟨w, hw⟩ := hν.exists_hasEigenvector
   refine ⟨w, fun h => hw.2 (Subtype.ext h), μ, ν, ?_, ?_⟩
-  · exact Module.End.mem_eigenspace_iff.mp w.2
+  · exact Module.End.mem_eigenspace_iff.mp w.property
   · have := congrArg Subtype.val hw.apply_eq_smul
     simpa using this
 
@@ -62,8 +62,8 @@ theorem exists_step [IsAlgClosed K] [FiniteDimensional K V] {f g : End K V} (hfg
   have hc : Commute (W.mapQ W f hWf) (W.mapQ W g hWg) := by
     refine LinearMap.ext fun q => ?_
     obtain ⟨x, rfl⟩ := W.mkQ_surjective q
-    simp only [Module.End.mul_apply, mkQ_apply, mapQ_apply]
-    rw [← Module.End.mul_apply f, hfg.eq, Module.End.mul_apply]
+    simp only [mul_apply_eq_comp, mkQ_apply, mapQ_apply]
+    rw [← mul_apply_eq_comp f, hfg.eq, mul_apply_eq_comp]
   obtain ⟨q, hq, a, b, ha, hb⟩ := exists_common_eigenvector hc
   obtain ⟨u, rfl⟩ := W.mkQ_surjective q
   refine ⟨u, fun hu => hq ((Submodule.Quotient.mk_eq_zero W).mpr hu), ?_, ?_⟩
@@ -137,8 +137,8 @@ open Matrix Polynomial
 theorem commute_toLin' {n : ℕ} {A B : Matrix (Fin n) (Fin n) K} (h : Commute A B) :
     Commute (Matrix.toLin' A) (Matrix.toLin' B) := by
   change _ * _ = _ * _
-  rw [Module.End.mul_eq_comp, Module.End.mul_eq_comp, ← Matrix.toLin'_mul, ← Matrix.toLin'_mul,
-    h.eq]
+  rw [Matrix.toLin'_apply', Matrix.toLin'_apply', Module.End.mul_eq_comp, Module.End.mul_eq_comp,
+    ← Matrix.mulVecLin_mul, ← Matrix.mulVecLin_mul, h.eq]
 
 /-- **Simultaneous triangularization of commuting matrices** over an algebraically closed field. -/
 theorem exists_conj_upperTriangular [IsAlgClosed K] {n : ℕ} {A B : Matrix (Fin n) (Fin n) K}
@@ -154,7 +154,7 @@ theorem exists_conj_upperTriangular [IsAlgClosed K] {n : ℕ} {A B : Matrix (Fin
       b.toMatrix e * M * e.toMatrix b = LinearMap.toMatrix b b (Matrix.toLin' M) := fun M => by
     have := basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix (b := b) (c := b)
       (b' := e) (c' := e) (Matrix.toLin' M)
-    rwa [LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin'] at this
+    rwa [LinearMap.toMatrix_eq_toMatrix', Matrix.toLin'_apply', Matrix.toMatrix'_mulVecLin] at this
   refine ⟨P, ?_, ?_⟩
   · change (b.toMatrix e * A * e.toMatrix b).IsUpperTriangular
     rw [key]
@@ -166,7 +166,7 @@ theorem exists_conj_upperTriangular [IsAlgClosed K] {n : ℕ} {A B : Matrix (Fin
 theorem diag_mul_of_upperTriangular {n : ℕ} {T S : Matrix (Fin n) (Fin n) K}
     (hT : T.IsUpperTriangular) (hS : S.IsUpperTriangular) (i : Fin n) :
     (T * S) i i = T i i * S i i := by
-  rw [mul_apply, Finset.sum_eq_single i]
+  rw [Matrix.mul_apply, Finset.sum_eq_single i]
   · intro k _ hk
     rcases lt_or_gt_of_ne hk with h | h
     · rw [hT h, zero_mul]

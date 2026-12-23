@@ -173,8 +173,8 @@ theorem embed {A B : Type*} [Fintype A] [Fintype B]
   obtain ⟨e⟩ : Nonempty (A ↪ U) := Function.Embedding.nonempty_of_card_le (by
     rw [Fintype.card_coe]
     exact hUA)
-  set f : A → V := fun a => (e a).1 with hf
-  have hfU : ∀ a, f a ∈ U := fun a => (e a).2
+  set f : A → V := fun a => (e a).val with hf
+  have hfU : ∀ a, f a ∈ U := fun a => (e a).property
   have hfinj : Function.Injective f := fun a a' h => e.injective (Subtype.ext h)
   rcases isEmpty_or_nonempty B with hB | hB
   · exact ⟨f, isEmptyElim, hfinj, fun x => isEmptyElim x, fun _ b => isEmptyElim b,

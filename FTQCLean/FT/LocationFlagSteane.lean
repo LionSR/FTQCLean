@@ -16,13 +16,13 @@ weight-two error `X_q X_{q'}` on the last two qubits of a check, which has the s
 single-qubit error on the third point `q ⊕ q'` of their Fano line, and the decoder turns it into a
 logical error (`FTQCLean.FT.CircuitTV.SteaneFlags`).
 
-With the flagged circuits of `FTQCLean.FT.LocationFlagCircuit` the hook raises the flag, and the decoder can
-tell the flagged errors of each check apart by their syndromes: a flagged error is a single-qubit
-error on the support of the check, or the hook on its last two qubits, whose syndrome is the label
-of a qubit *outside* the support. The Chao–Reichardt protocol (`FTQCLean.FT.LocationFlagEC`) with these
-circuits and the decoder `steaneDec`, which corrects the hook when the flagged check reports its
-syndrome and a single-qubit error otherwise, therefore satisfies the error-correction correctness
-property for one fault, with only two extra qubits.
+With the flagged circuits of `FTQCLean.FT.LocationFlagCircuit` the hook raises the flag, and the
+decoder can tell the flagged errors of each check apart by their syndromes: a flagged error is a
+single-qubit error on the support of the check, or the hook on its last two qubits, whose syndrome
+is the label of a qubit *outside* the support. The Chao–Reichardt protocol
+(`FTQCLean.FT.LocationFlagEC`) with these circuits and the decoder `steaneDec`, which corrects the
+hook when the flagged check reports its syndrome and a single-qubit error otherwise, therefore
+satisfies the error-correction correctness property for one fault, with only two extra qubits.
 
 ## Main definitions
 
@@ -283,13 +283,15 @@ theorem stop_xErr (q : Fin 7) (hq : q = 0 ∨ q = 4) :
   refine flagStop_eq_some_of (by norm_num) ?_ ?_ <;> rcases hq with rfl | rfl <;> decide
 
 theorem faults_φz {δ : Option ℕ → (Fin 6 → F2) → Symp (Fin 7) F2} :
-    (locationFlagEC (fun j => (circ j).gadget) (fun j => toStep (circ j).gadget) 6 δ).faults φz = 0 := by
+    (locationFlagEC (fun j => (circ j).gadget)
+      (fun j => toStep (circ j).gadget) 6 δ).faults φz = 0 := by
   change (∑ j ∈ range 6, (circ j).gadget.faults (φz.flagged j)) +
     roundFaults (fun j => toStep (circ j).gadget) 6 φz.bare + Symp.weight φz.corr = 0
   decide
 
 theorem faults_φy {δ : Option ℕ → (Fin 6 → F2) → Symp (Fin 7) F2} :
-    (locationFlagEC (fun j => (circ j).gadget) (fun j => toStep (circ j).gadget) 6 δ).faults φy = 1 := by
+    (locationFlagEC (fun j => (circ j).gadget)
+      (fun j => toStep (circ j).gadget) 6 δ).faults φy = 1 := by
   change (∑ j ∈ range 6, (circ j).gadget.faults (φy.flagged j)) +
     roundFaults (fun j => toStep (circ j).gadget) 6 φy.bare + Symp.weight φy.corr = 1
   decide

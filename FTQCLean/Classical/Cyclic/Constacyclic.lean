@@ -242,7 +242,7 @@ theorem finrank_gen {lam : K} {g : K[X]} (hg : g.Monic) (hdvd : g ∣ modulus n 
     by_contra hne
     have hf0 : (f : K[X]) ≠ 0 := fun h => hne (Subtype.ext h)
     have hdf : (f : K[X]).natDegree < m :=
-      (natDegree_lt_iff_degree_lt hf0).2 (mem_degreeLT.1 f.2)
+      (natDegree_lt_iff_degree_lt hf0).2 (mem_degreeLT.1 f.property)
     have hgf : (g * f).natDegree < n := by
       rw [natDegree_mul hg.ne_zero hf0]
       omega

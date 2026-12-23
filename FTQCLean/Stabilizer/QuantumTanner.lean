@@ -239,10 +239,10 @@ def code : CSSCode (Sq A B) where
     rintro z ⟨⟨u', v'⟩, rfl⟩
     rw [dotProduct_comm, checkMap_apply, checkMap_apply]
     simp only [add_dotProduct, dotProduct_add, sum_dotProduct, dotProduct_sum]
-    simp [place_dotProduct_place_00_10 (u _).2 (u' _).2,
-      place_dotProduct_place_00_01 (u _).2 (v' _).2,
-      place_dotProduct_place_11_10 (v _).2 (u' _).2,
-      place_dotProduct_place_11_01 (v _).2 (v' _).2]
+    simp [place_dotProduct_place_00_10 (u _).property (u' _).property,
+      place_dotProduct_place_00_01 (u _).property (v' _).property,
+      place_dotProduct_place_11_10 (v _).property (u' _).property,
+      place_dotProduct_place_11_01 (v _).property (v' _).property]
 
 omit [Group G] [DecidableEq G] in
 theorem finrank_pi_submodule (P : LinearCode F2 (A × B)) :
@@ -347,7 +347,7 @@ theorem mem_dual_range_placeAll_iff {L : Sq A B → G} {s : G → A × B → Sq 
     rw [placeAll_apply, sum_dotProduct]
     refine Finset.sum_eq_zero fun h _ => ?_
     rw [place_dotProduct hs]
-    exact LinearCode.mem_dual.1 (H h) _ (u h).2
+    exact LinearCode.mem_dual.1 (H h) _ (u h).property
 
 /-- **`C_X^⊥` is a Tanner code**: a word commutes with all `X`-checks iff its local view at every
 vertex of type `00` and `11` lies in the dual tensor code `C_A^⊥ ⊗ 𝔽₂^B + 𝔽₂^A ⊗ C_B^⊥`. -/

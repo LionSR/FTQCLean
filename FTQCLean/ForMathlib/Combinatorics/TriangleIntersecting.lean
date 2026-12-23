@@ -86,7 +86,7 @@ theorem card_edge : Fintype.card (Edge n) = n.choose 2 := by
     · exact ⟨(y, x), mem_filter.2 ⟨mem_univ _, hlt⟩, pair_comm _ _⟩
 
 /-- The edges with both ends on the same side of `(S, Sᶜ)`. -/
-def side (S : Finset (Fin n)) : Finset (Edge n) := univ.filter fun e => (e.1.1 ∈ S ↔ e.1.2 ∈ S)
+def side (S : Finset (Fin n)) : Finset (Edge n) := univ.filter fun e => (e.val.1 ∈ S ↔ e.val.2 ∈ S)
 
 /-- Toggling one vertex in or out of `S`. -/
 def toggle (j : Fin n) (S : Finset (Fin n)) : Finset (Fin n) :=
@@ -110,15 +110,15 @@ theorem mem_toggle_self (j : Fin n) (S : Finset (Fin n)) : j ∈ toggle j S ↔ 
 /-- Each edge lies in `E_S` for exactly half of the sets `S`. -/
 theorem card_filter_mem_side (e : Edge n) :
     #(univ.filter fun S : Finset (Fin n) => e ∈ side S) * 2 = 2 ^ n := by
-  have hne : e.1.1 ≠ e.1.2 := e.2.ne
-  have hmem : ∀ S, e ∈ side (toggle e.1.2 S) ↔ e ∉ side S := by
+  have hne : e.val.1 ≠ e.val.2 := e.property.ne
+  have hmem : ∀ S, e ∈ side (toggle e.val.2 S) ↔ e ∉ side S := by
     intro S
     simp only [side, mem_filter, mem_univ, true_and, mem_toggle_of_ne hne,
       mem_toggle_self]
     tauto
   have heq : #(univ.filter fun S : Finset (Fin n) => e ∈ side S) =
       #(univ.filter fun S : Finset (Fin n) => e ∉ side S) := by
-    refine card_bij' (fun S _ => toggle e.1.2 S) (fun S _ => toggle e.1.2 S) ?_ ?_ ?_ ?_
+    refine card_bij' (fun S _ => toggle e.val.2 S) (fun S _ => toggle e.val.2 S) ?_ ?_ ?_ ?_
     · intro S hS
       simp only [mem_filter, mem_univ, true_and] at hS ⊢
       rw [hmem]

@@ -109,15 +109,15 @@ theorem card_ksub (k : ℕ) : Fintype.card (Ksub k) = (2 * k - 1).choose k := by
 
 /-- Each vertex of `K_{m,m}` gets its own `k`-subset as list. -/
 def lists (k : ℕ) : Ksub k ⊕ Ksub k → Finset ℕ :=
-  Sum.elim (fun S => S.1.map Fin.valEmbedding) (fun S => S.1.map Fin.valEmbedding)
+  Sum.elim (fun S => S.val.map Fin.valEmbedding) (fun S => S.val.map Fin.valEmbedding)
 
 /-- **Erdős–Rubin–Taylor.** `K_{m,m}` with `m = C(2k - 1, k)` is not `k`-choosable. -/
 theorem not_choosable (k : ℕ) :
     ¬ Choosable (completeBipartiteGraph (Ksub k) (Ksub k)) univ k := by
   intro h
   obtain ⟨f, hf, hp⟩ := h (lists k) fun v _ => by
-    rcases v with S | S <;> simp [lists, S.2]
-  have hmem : ∀ v, ∃ c ∈ Sum.elim (fun S : Ksub k => S.1) (fun S : Ksub k => S.1) v,
+    rcases v with S | S <;> simp [lists, S.property]
+  have hmem : ∀ v, ∃ c ∈ Sum.elim (fun S : Ksub k => S.val) (fun S : Ksub k => S.val) v,
       c.val = f v := by
     intro v
     have := hf v (mem_univ v)

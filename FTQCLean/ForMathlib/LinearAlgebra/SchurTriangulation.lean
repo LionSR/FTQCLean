@@ -139,7 +139,8 @@ theorem exists_conj_blockTriangular [IsAlgClosed K] {n : ℕ} (A : Matrix (Fin n
   refine ⟨P, ?_⟩
   have key := basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix (b := b) (c := b)
     (b' := e) (c' := e) (Matrix.toLin' A)
-  rw [LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin'] at key
+  rw [LinearMap.toMatrix_eq_toMatrix', Matrix.toLin'_apply',
+    Matrix.toMatrix'_mulVecLin] at key
   change (b.toMatrix e * A * e.toMatrix b).IsUpperTriangular
   rw [key]
   exact toMatrix_blockTriangular hb
@@ -211,10 +212,10 @@ theorem eq_diagonal_of_normal {n : ℕ} {T : Matrix (Fin n) (Fin n) ℂ} (hT : T
         · exact ih l.val (hik ▸ h) l rfl i h
         · exact hT h
       have h1 : (star T * T) i i = (Complex.normSq (T i i) : ℂ) := by
-        rw [mul_apply, Finset.sum_eq_single i (fun l _ hl => by rw [hcol l hl, mul_zero])
+        rw [Matrix.mul_apply, Finset.sum_eq_single i (fun l _ hl => by rw [hcol l hl, mul_zero])
           (by simp), star_apply, RCLike.star_def, Complex.normSq_eq_conj_mul_self]
       have h2 : (T * star T) i i = ∑ l, (Complex.normSq (T i l) : ℂ) := by
-        rw [mul_apply]
+        rw [Matrix.mul_apply]
         refine Finset.sum_congr rfl fun l _ => ?_
         rw [star_apply, RCLike.star_def, Complex.mul_conj]
       have h3 : ∑ l, Complex.normSq (T i l) = Complex.normSq (T i i) := by

@@ -37,22 +37,22 @@ abbrev hdB : Fin m × Fin n → Fin m ⊕ Fin n := fun e => Sum.inr e.2
 
 theorem lap_ll (a a' : Fin m) :
     lap (tlB (n := n)) hdB (Sum.inl a) (Sum.inl a') = if a = a' then (n : ℤ) else 0 := by
-  simp [lap, mul_apply, inc, Fintype.sum_prod_type]
+  simp [lap, Matrix.mul_apply, inc, Fintype.sum_prod_type]
   split_ifs <;> simp_all
 theorem lap_lr (a : Fin m) (b : Fin n) : lap (tlB (n := n)) hdB (Sum.inl a) (Sum.inr b) = -1 := by
-  simp [lap, mul_apply, inc, Fintype.sum_prod_type]
+  simp [lap, Matrix.mul_apply, inc, Fintype.sum_prod_type]
 theorem lap_rl (a : Fin m) (b : Fin n) : lap (tlB (n := n)) hdB (Sum.inr b) (Sum.inl a) = -1 := by
-  simp [lap, mul_apply, inc, Fintype.sum_prod_type]
+  simp [lap, Matrix.mul_apply, inc, Fintype.sum_prod_type]
 theorem lap_rr (b b' : Fin n) :
     lap (tlB (m := m)) hdB (Sum.inr b) (Sum.inr b') = if b = b' then (m : ℤ) else 0 := by
-  simp [lap, mul_apply, inc, Fintype.sum_prod_type]
+  simp [lap, Matrix.mul_apply, inc, Fintype.sum_prod_type]
   split_ifs <;> simp_all
 
 /-- Splitting the non-root vertices into the two sides. -/
 def splitB (a₀ : Fin m) :
     {a : Fin m // a ≠ a₀} ⊕ Fin n ≃ {v : Fin m ⊕ Fin n // v ≠ Sum.inl a₀} where
   toFun
-    | Sum.inl a => ⟨Sum.inl a.1, fun h => a.2 (Sum.inl_injective h)⟩
+    | Sum.inl a => ⟨Sum.inl a.val, fun h => a.property (Sum.inl_injective h)⟩
     | Sum.inr b => ⟨Sum.inr b, Sum.inr_ne_inl⟩
   invFun
     | ⟨Sum.inl a, h⟩ => Sum.inl ⟨a, fun h' => h (by rw [h'])⟩
@@ -89,7 +89,7 @@ theorem det_reduced_bipartite (a₀ : Fin m) (hn : 0 < n) :
   have hA : (of fun a a' : {a : Fin m // a ≠ a₀} => if a = a' then (n : ℤ) else 0).map
       (Int.castRingHom ℚ) = Aq := by
     ext a a'
-    by_cases h : a = a' <;> simp [Aq, h, one_apply]
+    by_cases h : a = a' <;> simp [Aq, h]
   rw [hA]
   let _ : Invertible Aq :=
     ⟨(1 / (n : ℚ)) • 1, by simp [Aq, smul_smul, hn'], by simp [Aq, smul_smul, hn']⟩
@@ -110,8 +110,8 @@ theorem det_reduced_bipartite (a₀ : Fin m) (hn : 0 < n) :
       (m : ℚ) • (1 + replicateCol Unit (fun _ : Fin n => -(((m : ℚ) - 1) / (n * m))) *
         replicateRow Unit (fun _ : Fin n => (1 : ℚ))) := by
     ext b b'
-    simp only [Dq, Cq, Bq, Matrix.sub_apply, mul_apply, Matrix.smul_apply, one_apply,
-      Matrix.add_apply, replicateCol_apply, replicateRow_apply]
+    simp only [Dq, Cq, Bq, Matrix.sub_apply, Matrix.mul_apply, Matrix.smul_apply,
+      Matrix.one_apply, Matrix.add_apply, replicateCol_apply, replicateRow_apply]
     simp only [Int.coe_castRingHom, map_apply, of_apply, Int.cast_ite, Int.cast_natCast,
       Int.cast_zero, ne_eq, Int.reduceNeg, Int.cast_neg, Int.cast_one, one_div, smul_eq_mul,
       mul_ite, mul_one, mul_zero, neg_mul, one_mul, sum_ite_eq', mem_univ, ↓reduceIte, mul_neg,

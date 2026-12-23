@@ -76,7 +76,7 @@ theorem ascPochhammer_int_eq_sum (n : ℕ) :
 /-- **`∑ₖ (-1)ᵏ c(n, k) = 0`** for `n ≥ 2`. -/
 theorem sum_neg_one_pow_stirlingFirst {n : ℕ} (hn : 2 ≤ n) :
     ∑ k ∈ range (n + 1), (-1 : ℤ) ^ k * Nat.stirlingFirst n k = 0 := by
-  have h := ascPochhammer_eval_neg_coe_nat_of_lt (R := ℤ) (n := n) (k := 1) (by omega)
+  have h := ascPochhammer_eval_neg_natCast_of_lt (R := ℤ) (n := n) (k := 1) (by omega)
   rw [ascPochhammer_int_eq_sum, eval_finsetSum] at h
   simpa [mul_comm] using h
 

@@ -59,10 +59,10 @@ theorem card_image_res_le [DecidableEq V] (j : Fin 3) :
     exact ⟨mem_univ _, adj_of_mem G hx j⟩
   · simp only [f, Prod.mk.injEq] at hyy
     funext i
-    have hi : i.1 = j + 1 ∨ i.1 = j + 2 := by
-      have := (mem_erase.1 i.2).1
+    have hi : i.val = j + 1 ∨ i.val = j + 2 := by
+      have := (mem_erase.1 i.property).1
       revert this
-      generalize i.1 = k
+      generalize i.val = k
       fin_cases j <;> fin_cases k <;> decide
     rcases hi with hi | hi
     · have : i = ⟨_, ha⟩ := Subtype.ext hi

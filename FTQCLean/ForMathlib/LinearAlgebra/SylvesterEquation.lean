@@ -101,7 +101,7 @@ theorem exists_ne_zero_of_mem {A : Matrix n n K} {B : Matrix m m K} {μ : K}
     have ha := congrFun hv a
     have hb := congrFun hw b
     simp only [mulVec, dotProduct, vecMul, Pi.smul_apply, smul_eq_mul] at ha hb
-    simp only [mul_apply, vecMulVec_apply]
+    simp only [Matrix.mul_apply, vecMulVec_apply]
     calc ∑ k, A a k * (v k * w b) = (∑ k, A a k * v k) * w b := by
           rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun k _ => by ring
       _ = v a * ∑ k, w k * B k b := by rw [ha, hb]; ring

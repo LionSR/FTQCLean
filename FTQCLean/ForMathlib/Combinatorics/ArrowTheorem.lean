@@ -47,7 +47,7 @@ def Pref (A : Type*) := {u : A → ℚ // Function.Injective u}
 variable {A N : Type*}
 
 /-- `x` is strictly preferred to `y`. -/
-def Prefers (P : Pref A) (x y : A) : Prop := P.1 y < P.1 x
+def Prefers (P : Pref A) (x y : A) : Prop := P.val y < P.val x
 
 lemma prefers_asymm {P : Pref A} {x y : A} (h : Prefers P x y) : ¬ Prefers P y x :=
   lt_asymm h
@@ -56,7 +56,7 @@ lemma prefers_trans {P : Pref A} {x y z : A} (h1 : Prefers P x y) (h2 : Prefers 
     Prefers P x z := lt_trans h2 h1
 
 lemma prefers_total (P : Pref A) {x y : A} (h : x ≠ y) : Prefers P x y ∨ Prefers P y x := by
-  rcases lt_or_gt_of_ne (P.2.ne h) with h' | h'
+  rcases lt_or_gt_of_ne (P.property.ne h) with h' | h'
   · exact Or.inr h'
   · exact Or.inl h'
 
@@ -82,8 +82,8 @@ def Dictator (F : (N → Pref A) → Pref A) (d : N) : Prop :=
 variable [DecidableEq A]
 
 /-- Change the utility of `c` to a fresh value `q`. -/
-def setVal (P : Pref A) (c : A) (q : ℚ) (hq : ∀ x, P.1 x ≠ q) : Pref A :=
-  ⟨Function.update P.1 c q, by
+def setVal (P : Pref A) (c : A) (q : ℚ) (hq : ∀ x, P.val x ≠ q) : Pref A :=
+  ⟨Function.update P.val c q, by
     intro x y h
     by_cases hx : x = c <;> by_cases hy : y = c
     · rw [hx, hy]
@@ -94,15 +94,15 @@ def setVal (P : Pref A) (c : A) (q : ℚ) (hq : ∀ x, P.1 x ≠ q) : Pref A :=
       rw [Function.update_self, Function.update_of_ne hx] at h
       exact absurd h (hq x)
     · rw [Function.update_of_ne hx, Function.update_of_ne hy] at h
-      exact P.2 h⟩
+      exact P.property h⟩
 
 section setVal
 
-variable {P : Pref A} {c : A} {q : ℚ} {hq : ∀ x, P.1 x ≠ q}
+variable {P : Pref A} {c : A} {q : ℚ} {hq : ∀ x, P.val x ≠ q}
 
-lemma setVal_self : (setVal P c q hq).1 c = q := Function.update_self _ _ _
+lemma setVal_self : (setVal P c q hq).val c = q := Function.update_self _ _ _
 
-lemma setVal_ne {x : A} (hx : x ≠ c) : (setVal P c q hq).1 x = P.1 x :=
+lemma setVal_ne {x : A} (hx : x ≠ c) : (setVal P c q hq).val x = P.val x :=
   Function.update_of_ne hx _ _
 
 lemma prefers_setVal {x y : A} (hx : x ≠ c) (hy : y ≠ c) :
@@ -113,19 +113,19 @@ end setVal
 
 omit [DecidableEq A] in
 lemma exists_fresh [Finite A] (P : Pref A) {lo hi : ℚ} (h : lo < hi) :
-    ∃ q, lo < q ∧ q < hi ∧ ∀ x, P.1 x ≠ q := by
+    ∃ q, lo < q ∧ q < hi ∧ ∀ x, P.val x ≠ q := by
   have := Fintype.ofFinite A
   obtain ⟨q, ⟨hq1, hq2⟩, hq3⟩ :=
-    ((Set.Ioo_infinite h).sdiff (univ.image P.1).finite_toSet).nonempty
+    ((Set.Ioo_infinite h).sdiff (univ.image P.val).finite_toSet).nonempty
   exact ⟨q, hq1, hq2, fun x hx => hq3 (by simp [← hx])⟩
 
 omit [DecidableEq A] in
-lemma exists_fresh_gt [Finite A] (P : Pref A) (lo : ℚ) : ∃ q, lo < q ∧ ∀ x, P.1 x ≠ q := by
+lemma exists_fresh_gt [Finite A] (P : Pref A) (lo : ℚ) : ∃ q, lo < q ∧ ∀ x, P.val x ≠ q := by
   obtain ⟨q, h1, -, h3⟩ := exists_fresh P (lt_add_one lo)
   exact ⟨q, h1, h3⟩
 
 omit [DecidableEq A] in
-lemma exists_fresh_lt [Finite A] (P : Pref A) (hi : ℚ) : ∃ q, q < hi ∧ ∀ x, P.1 x ≠ q := by
+lemma exists_fresh_lt [Finite A] (P : Pref A) (hi : ℚ) : ∃ q, q < hi ∧ ∀ x, P.val x ≠ q := by
   obtain ⟨q, -, h2, h3⟩ := exists_fresh P (sub_one_lt hi)
   exact ⟨q, h2, h3⟩
 
@@ -145,27 +145,28 @@ theorem extremal [Finite A] (hP : Pareto F) (hI : IIA F) (π : N → Pref A) (b 
     rintro rfl
     exact prefers_asymm hFab hFbc
   -- move `c` just above `a` for every voter, keeping `b` extreme
-  have hq : ∀ i, ∃ q, (π i).1 a < q ∧ (IsTop (π i) b → q < (π i).1 b) ∧ ∀ x, (π i).1 x ≠ q := by
+  have hq : ∀ i, ∃ q, (π i).val a < q ∧ (IsTop (π i) b → q < (π i).val b) ∧ ∀ x,
+    (π i).val x ≠ q := by
     intro i
     by_cases ht : IsTop (π i) b
     · obtain ⟨q, h1, h2, h3⟩ := exists_fresh (π i) (ht a hab)
       exact ⟨q, h1, fun _ => h2, h3⟩
-    · obtain ⟨q, h1, h3⟩ := exists_fresh_gt (π i) ((π i).1 a)
+    · obtain ⟨q, h1, h3⟩ := exists_fresh_gt (π i) ((π i).val a)
       exact ⟨q, h1, fun h => absurd h ht, h3⟩
   choose q hq using hq
   let π' : N → Pref A := fun i => setVal (π i) c (q i) (hq i).2.2
   have h1 : ∀ i, Prefers (π' i) c a := fun i => by
-    change (setVal _ _ _ _).1 a < (setVal _ _ _ _).1 c
+    change (setVal _ _ _ _).val a < (setVal _ _ _ _).val c
     rw [setVal_self, setVal_ne hac]
     exact (hq i).1
   have h2 : ∀ i, Prefers (π i) a b ↔ Prefers (π' i) a b := fun i =>
     (prefers_setVal hac hcb.symm).symm
   have h3 : ∀ i, Prefers (π i) b c ↔ Prefers (π' i) b c := fun i => by
-    change _ ↔ (setVal _ _ _ _).1 c < (setVal _ _ _ _).1 b
+    change _ ↔ (setVal _ _ _ _).val c < (setVal _ _ _ _).val b
     rw [setVal_self, setVal_ne hcb.symm]
     rcases hext i with ht | hb
     · exact ⟨fun _ => (hq i).2.1 ht, fun _ => ht c hcb⟩
-    · have hba : (π i).1 b < (π i).1 a := hb a hab
+    · have hba : (π i).val b < (π i).val a := hb a hab
       have := (hq i).1
       exact ⟨fun h => absurd h (prefers_asymm (hb c hcb)), fun h => by linarith⟩
   have hF1 := (hI π π' a b h2).mp hFab
@@ -178,19 +179,19 @@ noncomputable def base : Pref A := ⟨fun x => ((Fintype.equivFin A x : ℕ) : �
   exact (Fintype.equivFin A).injective (Fin.ext (by exact_mod_cast this))⟩
 
 /-- A utility value above all of `P`'s. -/
-def T (P : Pref A) : ℚ := ∑ x, |P.1 x| + 1
+def T (P : Pref A) : ℚ := ∑ x, |P.val x| + 1
 
 omit [DecidableEq A] in
-lemma lt_T (P : Pref A) (x : A) : P.1 x < T P := by
-  have := single_le_sum (f := fun y => |P.1 y|) (fun y _ => abs_nonneg _) (mem_univ x)
-  have := le_abs_self (P.1 x)
+lemma lt_T (P : Pref A) (x : A) : P.val x < T P := by
+  have := single_le_sum (f := fun y => |P.val y|) (fun y _ => abs_nonneg _) (mem_univ x)
+  have := le_abs_self (P.val x)
   unfold T
   linarith
 
 omit [DecidableEq A] in
-lemma neg_T_lt (P : Pref A) (x : A) : -T P < P.1 x := by
-  have := single_le_sum (f := fun y => |P.1 y|) (fun y _ => abs_nonneg _) (mem_univ x)
-  have := neg_abs_le (P.1 x)
+lemma neg_T_lt (P : Pref A) (x : A) : -T P < P.val x := by
+  have := single_le_sum (f := fun y => |P.val y|) (fun y _ => abs_nonneg _) (mem_univ x)
+  have := neg_abs_le (P.val x)
   unfold T
   linarith
 
@@ -201,12 +202,12 @@ def moveTop (P : Pref A) (b : A) : Pref A := setVal P b (T P) fun x => (lt_T P x
 def moveBot (P : Pref A) (b : A) : Pref A := setVal P b (-T P) fun x => (neg_T_lt P x).ne'
 
 lemma isTop_moveTop (P : Pref A) (b : A) : IsTop (moveTop P b) b := fun x hx => by
-  change (setVal _ _ _ _).1 x < (setVal _ _ _ _).1 b
+  change (setVal _ _ _ _).val x < (setVal _ _ _ _).val b
   rw [setVal_self, setVal_ne hx]
   exact lt_T P x
 
 lemma isBot_moveBot (P : Pref A) (b : A) : IsBot (moveBot P b) b := fun x hx => by
-  change (setVal _ _ _ _).1 b < (setVal _ _ _ _).1 x
+  change (setVal _ _ _ _).val b < (setVal _ _ _ _).val x
   rw [setVal_self, setVal_ne hx]
   exact neg_T_lt P x
 
@@ -230,7 +231,7 @@ theorem pivot [Finite A] [Finite N] (hP : Pareto F) (hI : IIA F) (b : A) (hb : �
       · left; simp only [prof, h, ite_true]; exact isTop_moveTop _ _
       · right; simp only [prof, h, ite_false]; exact isBot_moveBot _ _
   have hn : IsTop (F (prof (Fintype.card N))) b := fun x hx => hP _ _ _ fun i => by
-    have : (e i : ℕ) < Fintype.card N := (e i).2
+    have : (e i : ℕ) < Fintype.card N := (e i).isLt
     simp only [prof, this, ite_true]
     exact isTop_moveTop _ _ x hx
   have h0 : IsBot (F (prof 0)) b := fun x hx => hP _ _ _ fun i => by
@@ -259,9 +260,9 @@ theorem pivot [Finite A] [Finite N] (hP : Pareto F) (hI : IIA F) (b : A) (hb : �
   · have : (e i : ℕ) < m ↔ (e i : ℕ) < m + 1 := by have := hne i hi; omega
     simp only [prof, this]
   intro π a c hab hcb hac
-  have hq : ∀ i, ∃ q, (∀ x, (π i).1 x ≠ q) ∧ (i = d → (π i).1 c < q ∧ q < (π i).1 a) ∧
-      ((e i : ℕ) < m → ∀ x, x ≠ b → (π i).1 x < q) ∧
-      (m < (e i : ℕ) → ∀ x, x ≠ b → q < (π i).1 x) := by
+  have hq : ∀ i, ∃ q, (∀ x, (π i).val x ≠ q) ∧ (i = d → (π i).val c < q ∧ q < (π i).val a) ∧
+      ((e i : ℕ) < m → ∀ x, x ≠ b → (π i).val x < q) ∧
+      (m < (e i : ℕ) → ∀ x, x ≠ b → q < (π i).val x) := by
     intro i
     by_cases hi : i = d
     · subst hi
@@ -276,7 +277,7 @@ theorem pivot [Finite A] [Finite N] (hP : Pareto F) (hI : IIA F) (b : A) (hb : �
   let π' : N → Pref A := fun i => setVal (π i) b (q i) (hq i).1
   have hab' : ∀ i, Prefers (π' i) a b ↔ Prefers (prof m i) a b := by
     intro i
-    change (setVal _ _ _ _).1 b < (setVal _ _ _ _).1 a ↔ _
+    change (setVal _ _ _ _).val b < (setVal _ _ _ _).val a ↔ _
     rw [setVal_self, setVal_ne hab]
     by_cases hi : i = d
     · have h1 := ((hq i).2.1 hi).2
@@ -293,7 +294,7 @@ theorem pivot [Finite A] [Finite N] (hP : Pareto F) (hI : IIA F) (b : A) (hb : �
         exact ⟨fun _ => isBot_moveBot _ _ a hab, fun _ => (hq i).2.2.2 hgt a hab⟩
   have hbc' : ∀ i, Prefers (π' i) b c ↔ Prefers (prof (m + 1) i) b c := by
     intro i
-    change (setVal _ _ _ _).1 c < (setVal _ _ _ _).1 b ↔ _
+    change (setVal _ _ _ _).val c < (setVal _ _ _ _).val b ↔ _
     rw [setVal_self, setVal_ne hcb]
     by_cases hi : i = d
     · have h1 := ((hq i).2.1 hi).1
