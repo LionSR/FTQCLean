@@ -74,8 +74,8 @@ qubit to three ancillas, their parity to one of them, and the reverse). A single
 most one physical error and no logical one when the syndrome was trivial before it, so the
 properties of a fault-tolerant error correction for `t = 1` hold; `β₁` is a faulty syndrome
 measurement (a wrong correction, which stays on `b`), `β₂` and `γ` are faults on the parity
-ancilla. The gate of `v` is the transversal gate. With transversal gates and the usual error
-corrections of a distance-3 code no counterexample is known.
+ancilla. The gate of `v` is the transversal gate. For transversal gates and the usual Steane error
+correction a counterexample is in `FTQCLean.FT.ExRec.Usual146Order`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definition 14.1, Procedure 14.1, Lemma 14.5, Theorem 14.6, eq. (14.42).

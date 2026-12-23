@@ -2713,6 +2713,8 @@ import FTQCLean.FT.LineCP5.FactoryWord
 import FTQCLean.FT.MFUniversal.GadCopy
 import FTQCLean.FT.ExRec.Shared146KitFTE
 import FTQCLean.FT.ExRec.Shared146Tower
+import FTQCLean.FT.ExRec.Usual146Code
+import FTQCLean.FT.ExRec.Usual146Order
 import FTQCLean.FT.MFUniversal.FragLevel
 import FTQCLean.FT.MFUniversal.FragReal
 import FTQCLean.FT.MFUniversal.FragSim
