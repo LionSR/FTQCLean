@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.JointSyndromeReset
+import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.JointSyndromeReset
 
 /-! Joint-reset checks with non-product report weights and a non-permutation frame. -/
 

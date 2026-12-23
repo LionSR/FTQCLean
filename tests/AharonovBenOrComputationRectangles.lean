@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.ComputationStateMeasurement
-import FTQCLean.FT.AharonovBenOr.ComputationNoisyBlank
+import FTQCLean.FT.AharonovBenOr.Computation.Procedure.StateMeasurement
+import FTQCLean.FT.AharonovBenOr.Computation.Procedure.NoisyBlank
 
 /-!
 # The hypotheses and the limits of the Definition 20 rectangle lemmas

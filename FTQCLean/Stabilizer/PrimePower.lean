@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.HammingCode
-import FTQCLean.FT.AharonovBenOr.PolynomialCSS
+import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.PolynomialCSS
 import FTQCLean.Pauli.GaloisQudit
 import FTQCLean.Stabilizer.GF4
 import FTQCLean.Stabilizer.Qudit
@@ -43,7 +43,7 @@ book, whose Pauli group is `FieldPauli p F ι` over the field `F = GF(q)`: `ω^k
   polynomials of degree `< k₁` vanishing to order `k₂` at `0`; it is a nondegenerate true
   `[[n, k₂, min (n - k₁ + 1) (k₁ - k₂ + 1)]]_q` code. For `k₂ = 1` over a prime field its
   checks are those of the Aharonov-Ben-Or polynomial code of
-  `FTQCLean.FT.AharonovBenOr.PolynomialCSS` (`LinearCode.lowVanishingCode_one_eq_zeroLabelCode`,
+  `FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.PolynomialCSS` (`LinearCode.lowVanishingCode_one_eq_zeroLabelCode`,
   `FieldStabCode.hat_polynomialCode_eq_hat_polynomialCSS`).
 * **Quantum Hamming codes from `GF(4)`** (Theorem 5.4, `GF4Hamming.code`): for every Hamming
   matrix over `GF(4)` with `r ≥ 2` rows the dual of the Hamming code is Hermitian
@@ -1293,7 +1293,7 @@ theorem lowVanishingCode_zero (α : ι → F) (h0 : ∀ i, α i ≠ 0) (k : ℕ)
 
 /-- **Link with the Aharonov-Ben-Or polynomial code.** For `k₂ = 1`, `k₁ = d + 1`, the code
 `C₂^⊥` is the code of evaluations of polynomials of degree at most `d` vanishing at `0` used in
-`FTQCLean.FT.AharonovBenOr.PolynomialCSS`. -/
+`FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.PolynomialCSS`. -/
 theorem lowVanishingCode_one_eq_zeroLabelCode (α : ι → F) (h0 : ∀ i, α i ≠ 0) (d : ℕ) :
     lowVanishingCode α h0 (d + 1) 1 = FTQCLean.AharonovBenOr.zeroLabelCode α h0 d := by
   ext v

@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.JointRecoveryComposition
+import FTQCLean.FT.AharonovBenOr.Gadget.Recovery.JointRecoveryComposition
 
 open FTQCLean.AharonovBenOr FTQCLean.AharonovBenOr.JointExtractionFault
 open FTQCLean.AharonovBenOr.JointPhaseExtractionFault

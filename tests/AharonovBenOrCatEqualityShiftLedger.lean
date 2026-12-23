@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.CatEqualityShiftLedger
+import FTQCLean.FT.AharonovBenOr.Gadget.Cat.EqualityShiftLedger
 import Mathlib.Tactic.FinCases
 
 /-! Regression controls for the native cat comparator shift ledger. -/

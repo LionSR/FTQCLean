@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.CompilerBitTimed
-import FTQCLean.FT.AharonovBenOr.CompilerBitObstruction
-import FTQCLean.FT.AharonovBenOr.UniversalTargetSynthesis
+import FTQCLean.FT.AharonovBenOr.BitMachine.Timed
+import FTQCLean.FT.AharonovBenOr.BitMachine.Obstruction
+import FTQCLean.FT.AharonovBenOr.Hardware.Universal.TargetSynthesis
 
 /-!
 # Theorem 8 with finite descriptions and a four-stack Turing time bound

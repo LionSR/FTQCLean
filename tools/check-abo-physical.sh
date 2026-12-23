@@ -16,10 +16,10 @@ if [[ -n $(git status --short --untracked-files=normal) ]]; then
 fi
 
 modules=()
-for path in FTQCLean/FT/AharonovBenOr/*.lean; do
-  module=${path##*/}
-  modules+=("FTQCLean.FT.AharonovBenOr.${module%.lean}")
-done
+while IFS= read -r path; do
+  module=${path%.lean}
+  modules+=("${module//\//.}")
+done < <(find FTQCLean/FT/AharonovBenOr -name '*.lean' | LC_ALL=C sort)
 tools/lake.sh build "${modules[@]}"
 printf 'Built %d modules.\n' "${#modules[@]}"
 

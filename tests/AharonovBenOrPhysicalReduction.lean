@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.NativePolynomialAssembly
-import FTQCLean.FT.AharonovBenOr.ReductionPhaseTest
+import FTQCLean.FT.AharonovBenOr.Gadget.Rectangle.PolynomialAssembly
+import FTQCLean.FT.AharonovBenOr.Network.Induction.PhaseTest
 
 /-!
 # Physical tests for the two-pass stochastic reduction

@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.PairedOutput
+import FTQCLean.FT.AharonovBenOr.Gadget.Paired.Output
 
 /-! Exact regressions for summing native records without destroying coherence. -/
 

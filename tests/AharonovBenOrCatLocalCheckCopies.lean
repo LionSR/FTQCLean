@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.CatLocalCheckCopies
+import FTQCLean.FT.AharonovBenOr.Gadget.Cat.LocalCheckCopies
 
 open FTQCLean.AharonovBenOr.CatLocalCheckCopies
 

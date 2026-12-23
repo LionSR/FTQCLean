@@ -3,10 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.RepetitionPhaseObstruction
-import FTQCLean.FT.AharonovBenOr.RepetitionQuantumRotations
-import FTQCLean.FT.AharonovBenOr.PhysicalClockSharp
-import FTQCLean.FT.AharonovBenOr.TargetDataCost
+import FTQCLean.FT.AharonovBenOr.Gadget.Repetition.PhaseObstruction
+import FTQCLean.FT.AharonovBenOr.Gadget.Repetition.QuantumRotations
+import FTQCLean.FT.AharonovBenOr.Gadget.Readout.PhysicalClockSharp
+import FTQCLean.FT.AharonovBenOr.Gadget.Target.DataCost
 
 /-! # Physical ledger, entangled inputs, coherent noise and negative controls -/
 

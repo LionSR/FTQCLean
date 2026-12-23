@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.PolynomialMachineSynthesis
-import FTQCLean.FT.AharonovBenOr.ReductionIdentical
-import FTQCLean.FT.AharonovBenOr.ReductionRotationSeparation
+import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Threshold.Synthesis
+import FTQCLean.FT.AharonovBenOr.Network.Implementation.Identical
+import FTQCLean.FT.AharonovBenOr.Gadget.Readout.ReductionRotationSeparation
 
 /-!
 # Stabilized local noise and both stages of gate synthesis

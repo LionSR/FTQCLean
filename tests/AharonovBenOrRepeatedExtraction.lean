@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.RepeatedExtraction
+import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.RepeatedExtraction
 
 open FTQCLean.AharonovBenOr
 open scoped Matrix Kronecker

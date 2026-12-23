@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.NativeBoundaryRank
-import FTQCLean.FT.AharonovBenOr.TargetNativeExamples
+import FTQCLean.FT.AharonovBenOr.Gadget.Rectangle.BoundaryRank
+import FTQCLean.FT.AharonovBenOr.Gadget.Target.NativeExamples
 
 /-! # Arbitrary incoming blocks in the noisy polynomial SUM -/
 

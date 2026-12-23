@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.CSSGatesSourceCheck
-import FTQCLean.FT.AharonovBenOr.CSSGatesUniversalThreshold
-import FTQCLean.FT.AharonovBenOr.UniversalNativeThreshold
+import FTQCLean.FT.AharonovBenOr.Gates.CSS.SourceCheck
+import FTQCLean.FT.AharonovBenOr.Threshold.Backend.CSSGatesUniversalThreshold
+import FTQCLean.FT.AharonovBenOr.Threshold.RepeatedInput.UniversalNativeThreshold
 
 /-!
 # Native CSS universality and thresholds

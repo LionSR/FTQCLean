@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.ComputationRecastHeadline
-import FTQCLean.FT.AharonovBenOr.ComputationRecastEquivalence
+import FTQCLean.FT.AharonovBenOr.Computation.Recast.Headline
+import FTQCLean.FT.AharonovBenOr.Computation.Recast.Equivalence
 
 /-!
 # One gate for one gate and no extra conditions on unused symbols

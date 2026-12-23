@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.NativeSUMAddressAppend
+import FTQCLean.FT.AharonovBenOr.Gadget.Native.SUMAddressAppend
 
 /-! A selected slot writes only its own record bit. -/
 

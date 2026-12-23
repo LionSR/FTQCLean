@@ -1,6 +1,6 @@
-import FTQCLean.FT.AharonovBenOr.CoherentDegreeReduction
-import FTQCLean.FT.AharonovBenOr.OpeningFaults
-import FTQCLean.FT.AharonovBenOr.PolynomialToffoli
+import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.CoherentDegreeReduction
+import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.OpeningFaults
+import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.PolynomialToffoli
 
 open FTQCLean.AharonovBenOr
 open FTQCLean.ReversibleArithmetic

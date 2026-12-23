@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.ProbabilisticSimulation
+import FTQCLean.FT.AharonovBenOr.Gadget.Readout.ProbabilisticSimulation
 
 open FTQCLean.AharonovBenOr FTQCLean.AharonovBenOr.Labels
 

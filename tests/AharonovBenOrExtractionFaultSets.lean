@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.ExtractionColumnRecovery
+import FTQCLean.FT.AharonovBenOr.Gadget.Recovery.ExtractionColumnRecovery
 
 open FTQCLean.AharonovBenOr
 open FTQCLean.AharonovBenOr.RecoveryFaultLocations

@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.CatComparatorNativeX
+import FTQCLean.FT.AharonovBenOr.Gadget.Cat.ComparatorNativeX
 
 open FTQCLean.AharonovBenOr.CatLocalCheckCopies.SplitX
 

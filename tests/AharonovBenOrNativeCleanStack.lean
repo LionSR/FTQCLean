@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.NativeCleanStack
+import FTQCLean.FT.AharonovBenOr.Gadget.Native.CleanStack
 
 /-! Regressions for coherent report amplitudes and the two physical report branches. -/
 

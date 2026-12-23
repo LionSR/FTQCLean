@@ -3,10 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.JointQubitThreshold
-import FTQCLean.FT.AharonovBenOr.JointFiniteThreshold
-import FTQCLean.FT.AharonovBenOr.ReductionRotationSeparation
-import FTQCLean.FT.AharonovBenOr.ReductionJointSeparation
+import FTQCLean.FT.AharonovBenOr.Threshold.Backend.QubitThreshold
+import FTQCLean.FT.AharonovBenOr.Threshold.Backend.FiniteThreshold
+import FTQCLean.FT.AharonovBenOr.Gadget.Readout.ReductionRotationSeparation
+import FTQCLean.FT.AharonovBenOr.Network.Response.JointSeparation
 
 /-!
 # Joint faults in the synthesized physical circuit

@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.PrivateReports
+import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.PrivateReports
 
 open FTQCLean.AharonovBenOr FTQCLean.AharonovBenOr.PrivateReports
 open FTQCLean.AharonovBenOr.FeedbackGate
