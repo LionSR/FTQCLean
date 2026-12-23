@@ -55,14 +55,5 @@ theorem eventProb_le_sum {κ : Type*} {w : Finset Loc → ℝ} (hw : ∀ Φ, 0 �
     {b : κ → ℝ} (hb : ∀ i ∈ I, eventProb w (Q i) ≤ b i) :
     eventProb w R ≤ ∑ i ∈ I, b i := by
   classical
-  refine le_trans ?_ (sum_le_sum hb)
-  unfold eventProb
-  simp_rw [sum_filter]
-  rw [sum_comm]
-  refine sum_le_sum fun Φ _ => ?_
-  have h0 : ∀ i ∈ I, 0 ≤ if Q i Φ then w Φ else 0 := fun i _ => by split_ifs <;> simp [hw Φ]
-  split_ifs with h
-  · obtain ⟨i, hi, hQ⟩ := hR Φ h
-    refine le_trans ?_ (single_le_sum h0 hi)
-    simp [hQ]
-  · exact sum_nonneg h0
+  refine (eventProb_mono hw hR).trans ((?_ : _ ≤ _).trans (sum_le_sum hb))
+  simpa only [sum_filter_eq_eventProb] using sum_filter_exists_le I Q w hw
