@@ -52,10 +52,12 @@ This file develops two closely related permutation-lifted CSS qLDPC frameworks:
      `34/64 > 1/2`), with exact `n = 64`, `k = 34`, `d_X = d_Z = d = 4`, check weight `8`, qubit
      degree `4`, non-abelian blocks, and broken parent `4 × 8` orthogonality certified.
    * `ApmZhao1152`: a non-abelian `J = 3, L = 12, P = 96`, `n = 1152` Kasai/Zhao APM-LDPC code
-     matching the `(J = 3, L = 12, n = 1152)` neutral-atom architecture of Zhao et al.
-     (`2604.16209v2`, Table 1), with instantaneous algebraic CSS orthogonality (zero `1152 × 1152`
-     matrix multiplication), exact check weight `12`, qubit degree `6`, non-abelian active-vs-latent
-     separation, rate lower bound `580 ≤ k` (`> 1/2`), and distance lower bound `4 ≤ d` certified.
+     with the parameters of the neutral-atom architecture of Zhao et al. (`2604.16209v2`, Table 1)
+     but not the maps `F`, `G` of their Table A1 (that code is `ApmZhaoTableA1`; this one has
+     distance exactly 6, `ApmZhao1152.distance_eq_six`), with instantaneous algebraic CSS
+     orthogonality (zero `1152 × 1152` matrix multiplication), exact check weight `12`, qubit
+     degree `6`, non-abelian active-vs-latent separation, rate lower bound `580 ≤ k` (`> 1/2`), and
+     distance lower bound `4 ≤ d` certified.
 
 Source:
 * P. Panteleev and G. Kalachev, *Quantum LDPC codes with almost linear minimum distance*,
@@ -1983,8 +1985,9 @@ theorem activeOrth : KasaiApmActiveOrth 3 F G := by
 theorem hx_mul_hz_transpose : kasaiApmHX 3 F G * (kasaiApmHZ 3 F G)ᵀ = 0 :=
   kasaiApmHX_mul_kasaiApmHZ_transpose F G activeOrth
 
-/-- The `(J = 3, L = 12, P = 96, n = 1152)` high-rate neutral-atom Kasai/Zhao APM-LDPC CSS code
-(matching the `J = 3, L = 12, n = 1152` geometry of Zhao et al., arXiv:2604.16209v2, Table 1). -/
+/-- The `(J = 3, L = 12, P = 96, n = 1152)` high-rate Kasai/Zhao APM-LDPC CSS code, with the
+parameters of Zhao et al., arXiv:2604.16209v2, Table 1, but maps `F`, `G` other than those of their
+Table A1 (that code is `ApmZhaoTableA1`). -/
 def css : CSSCode ((ZMod 6 ⊕ ZMod 6) × ZMod 96) :=
   CSSCode.kasaiApm 3 F G activeOrth
 
