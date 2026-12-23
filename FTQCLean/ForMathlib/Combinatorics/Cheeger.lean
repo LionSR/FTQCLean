@@ -117,7 +117,7 @@ noncomputable def rank (u : Fin n) : ℕ := ((Tuple.sort g).symm u : ℕ)
 /-- The superlevel sets `S_j = {u : j ≤ rank u}`. -/
 noncomputable def S (j : ℕ) : Finset (Fin n) := univ.filter fun u => j ≤ rank g u
 
-theorem rank_lt (u : Fin n) : rank g u < n := ((Tuple.sort g).symm u).2
+theorem rank_lt (u : Fin n) : rank g u < n := ((Tuple.sort g).symm u).isLt
 
 theorem H_rank (u : Fin n) : H g (rank g u) = g u := by
   simp [H, rank]

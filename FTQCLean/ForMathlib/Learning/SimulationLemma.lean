@@ -82,7 +82,7 @@ theorem δ_abs_le (M M' : Model S A) (π : S → A) {εr εP B : ℝ}
         abs_add_le _ _
     _ ≤ εr + M.γ * (εP * B) := by
         rw [abs_mul, NNReal.abs_eq]
-        exact add_le_add (hr s a) (mul_le_mul_of_nonneg_left hsum M.γ.2)
+        exact add_le_add (hr s a) (mul_le_mul_of_nonneg_left hsum M.γ.property)
 
 /-- **The simulation lemma** (Kearns–Singh). -/
 theorem abs_value_sub_le (M M' : Model S A) (hγ : M.γ = M'.γ) (π : S → A) {εr εP B : ℝ}

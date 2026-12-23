@@ -55,8 +55,8 @@ variable {κ : Type*} [Fintype κ] [LinearOrder κ]
 
 /-- A symmetric double sum is its diagonal plus twice the sum over pairs `i < j`. -/
 theorem sum_sum_eq (f : κ → κ → ℝ) (hf : ∀ i j, f i j = f j i) :
-    ∑ i, ∑ j, f i j = ∑ i, f i i + 2 * ∑ e : D κ, f e.1.1 e.1.2 := by
-  have hD : ∑ e : D κ, f e.1.1 e.1.2 = ∑ i, ∑ j, if i < j then f i j else 0 := by
+    ∑ i, ∑ j, f i j = ∑ i, f i i + 2 * ∑ e : D κ, f e.val.1 e.val.2 := by
+  have hD : ∑ e : D κ, f e.val.1 e.val.2 = ∑ i, ∑ j, if i < j then f i j else 0 := by
     rw [← Finset.sum_subtype (univ.filter fun x : κ × κ => x.1 < x.2) (by simp)
       (fun x => f x.1 x.2), sum_filter, Fintype.sum_prod_type]
   have hsplit : ∀ i j, f i j = (if i < j then f i j else 0) + (if j < i then f j i else 0) +
@@ -103,7 +103,7 @@ theorem card_D : Fintype.card (D κ) = (Fintype.card κ).choose 2 := by
 
 /-- The vector `(x i x j)_{i < j}`. -/
 noncomputable def tens (x : κ → ℝ) : EuclideanSpace ℝ (D κ) :=
-  WithLp.toLp 2 fun e => x e.1.1 * x e.1.2
+  WithLp.toLp 2 fun e => x e.val.1 * x e.val.2
 
 /-- **The distance formula.** For `±1` vectors `x, y` of length `n`,
 `‖x ⊗ x - y ⊗ y‖² = n² - ⟪x, y⟫²` (restricted to pairs `i < j`). -/
@@ -111,13 +111,13 @@ theorem dist_sq (x y : κ → ℝ) (hx : ∀ i, x i ^ 2 = 1) (hy : ∀ i, y i ^ 
     dist (tens x) (tens y) ^ 2 = (Fintype.card κ : ℝ) ^ 2 - (∑ i, x i * y i) ^ 2 := by
   rw [EuclideanSpace.dist_eq, sq_sqrt (sum_nonneg fun _ _ => sq_nonneg _)]
   set z := fun i => x i * y i
-  have hterm : ∀ e : D κ, (tens x e - tens y e) ^ 2 = 2 - 2 * (z e.1.1 * z e.1.2) := by
+  have hterm : ∀ e : D κ, (tens x e - tens y e) ^ 2 = 2 - 2 * (z e.val.1 * z e.val.2) := by
     intro e
     simp only [tens, z]
-    have h1 := hx e.1.1; have h2 := hx e.1.2; have h3 := hy e.1.1; have h4 := hy e.1.2
-    linear_combination (x e.1.2 ^ 2) * h1 + h2 + (y e.1.2 ^ 2) * h3 + h4
+    have h1 := hx e.val.1; have h2 := hx e.val.2; have h3 := hy e.val.1; have h4 := hy e.val.2
+    linear_combination (x e.val.2 ^ 2) * h1 + h2 + (y e.val.2 ^ 2) * h3 + h4
   have hz : ∀ i, z i ^ 2 = 1 := fun i => by simp only [z]; rw [mul_pow, hx, hy, one_mul]
-  have hsq : (∑ i, z i) ^ 2 = Fintype.card κ + 2 * ∑ e : D κ, z e.1.1 * z e.1.2 := by
+  have hsq : (∑ i, z i) ^ 2 = Fintype.card κ + 2 * ∑ e : D κ, z e.val.1 * z e.val.2 := by
     rw [sq, sum_mul_sum, sum_sum_eq (fun i j => z i * z j) fun i j => mul_comm _ _]
     simp only [← sq, hz, sum_const, card_univ, nsmul_eq_mul, mul_one]
   simp only [Real.dist_eq, sq_abs]

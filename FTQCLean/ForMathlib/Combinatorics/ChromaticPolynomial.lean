@@ -71,7 +71,7 @@ lemma proper_iff (c : V → α) : Proper G α c ↔ ∀ e ∈ G.edgeFinset, ¬ M
   constructor
   · intro h e he
     induction e using Sym2.ind with
-    | h u v =>
+    | mk u v =>
       rw [SimpleGraph.mem_edgeFinset, SimpleGraph.mem_edgeSet] at he
       rw [monoEdge_mk]; exact h u v he
   · intro h u v huv
@@ -137,7 +137,7 @@ lemma mono_of_comp {S : Finset (Sym2 V)} (f : (sub S).ConnectedComponent → α)
     ∀ e ∈ S, MonoEdge α (fun v => f ((sub S).connectedComponentMk v)) e := by
   intro e he
   induction e using Sym2.ind with
-  | h u v =>
+  | mk u v =>
     rw [monoEdge_mk]
     by_cases huv : u = v
     · rw [huv]
@@ -148,7 +148,7 @@ lemma mono_of_comp {S : Finset (Sym2 V)} (f : (sub S).ConnectedComponent → α)
 noncomputable def monoEquiv (S : Finset (Sym2 V)) :
     ((sub S).ConnectedComponent → α) ≃ {c : V → α // ∀ e ∈ S, MonoEdge α c e} where
   toFun f := ⟨fun v => f ((sub S).connectedComponentMk v), mono_of_comp α f⟩
-  invFun c := Quot.lift c.1 fun _ _ h => eq_of_reachable α c.2 h
+  invFun c := Quot.lift c.val fun _ _ h => eq_of_reachable α c.property h
   left_inv f := by
     funext x
     induction x using SimpleGraph.ConnectedComponent.ind with

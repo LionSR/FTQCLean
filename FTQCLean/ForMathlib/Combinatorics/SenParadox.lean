@@ -34,8 +34,8 @@ variable {A N : Type*} [Fintype A] [DecidableEq A]
 /-- A preference ranking the elements of `L` first, in the order of `L`. -/
 noncomputable def ofList (L : List A) : Pref A :=
   ⟨fun x => if x ∈ L then 2 * T (base : Pref A) + ((L.length - L.idxOf x : ℕ) : ℚ)
-    else (base : Pref A).1 x, by
-    have hT : ∀ y, (base : Pref A).1 y < T (base : Pref A) := lt_T base
+    else (base : Pref A).val x, by
+    have hT : ∀ y, (base : Pref A).val y < T (base : Pref A) := lt_T base
     intro x y hxy
     by_cases hx : x ∈ L <;> by_cases hy : y ∈ L <;> simp only [hx, hy, ite_true, ite_false] at hxy
     · have hx' := List.idxOf_lt_length_iff.mpr hx
@@ -51,7 +51,7 @@ noncomputable def ofList (L : List A) : Pref A :=
       have := neg_T_lt (base : Pref A) x
       have : (0 : ℚ) ≤ ((L.length - L.idxOf y : ℕ) : ℚ) := Nat.cast_nonneg _
       linarith
-    · exact base.2 hxy⟩
+    · exact base.property hxy⟩
 
 /-- The order of `ofList L` on members of `L` is the list order. -/
 lemma prefers_ofList {L : List A} {x y : A} (hx : x ∈ L) (hy : y ∈ L)

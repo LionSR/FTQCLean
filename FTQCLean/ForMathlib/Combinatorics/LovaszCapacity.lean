@@ -57,7 +57,7 @@ theorem card_mul_le {R : W → W → Prop} {u : W → EuclideanSpace ℝ ι} (hu
     intro a b
     split_ifs with h
     · rw [h]; exact hu.inner_self _
-    · exact hu.inner_eq_zero _ _ (fun e => h (Subtype.ext e)) (hS _ a.2 _ b.2 fun e =>
+    · exact hu.inner_eq_zero _ _ (fun e => h (Subtype.ext e)) (hS _ a.property _ b.property fun e =>
         h (Subtype.ext e))
   have hB := hon.sum_inner_products_le (x := c) (s := univ)
   rw [hc, one_pow] at hB

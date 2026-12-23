@@ -40,7 +40,7 @@ theorem det_updateCol_eq {R : Type*} [CommRing R] (A : Matrix n n R) (i : n) (c 
 
 theorem trace_adjugate_mul {R : Type*} [CommRing R] (A B : Matrix n n R) :
     trace (A.adjugate * B) = ∑ i, (A.updateCol i fun k => B k i).det := by
-  simp only [trace, Matrix.diag, mul_apply, det_updateCol_eq]
+  simp only [trace, Matrix.diag, Matrix.mul_apply, det_updateCol_eq]
 
 /-- The Leibniz expansion with one column replaced. -/
 theorem det_updateCol_leibniz {R : Type*} [CommRing R] (A : Matrix n n R) (i : n) (c : n → R) :

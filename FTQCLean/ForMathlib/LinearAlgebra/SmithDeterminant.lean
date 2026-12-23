@@ -53,7 +53,7 @@ def M (n : ℕ) (g : ℕ → R) : Matrix (Fin n) (Fin n) R :=
 theorem M_eq (g : ℕ → R) :
     M n g = A n R * diagonal (fun k : Fin n => g ((k : ℕ) + 1)) * (A n R)ᵀ := by
   ext i j
-  simp only [M, mul_apply, diagonal, of_apply, transpose_apply, A]
+  simp only [M, Matrix.mul_apply, diagonal, of_apply, transpose_apply, A]
   simp only [mul_ite, mul_zero, ite_mul, zero_mul, mul_one, one_mul, sum_ite_eq', mem_univ,
     ite_true]
   set G := ((i : ℕ) + 1).gcd ((j : ℕ) + 1)

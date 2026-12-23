@@ -36,9 +36,10 @@ namespace HaemersBound
 variable {ι V K : Type*} [Fintype V] [DecidableEq V] [Field K]
 
 /-- A matrix that is diagonal with nonzero diagonal on `s` has rank at least `#s`. -/
-theorem card_le_rank_of_diag [Fintype ι] (N : Matrix ι ι K) (s : Finset ι)
+theorem card_le_rank_of_diag [Finite ι] (N : Matrix ι ι K) (s : Finset ι)
     (hd : ∀ i ∈ s, N i i ≠ 0) (ho : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → N i j = 0) : #s ≤ N.rank := by
   classical
+  have := Fintype.ofFinite ι
   have h := rank_submatrix_le N (fun i : s => (i : ι)) (fun i : s => (i : ι))
   have e : N.submatrix (fun i : s => (i : ι)) (fun i : s => (i : ι)) =
       diagonal fun i : s => N i i := by
@@ -46,10 +47,10 @@ theorem card_le_rank_of_diag [Fintype ι] (N : Matrix ι ι K) (s : Finset ι)
     by_cases hij : i = j
     · subst hij; simp
     · rw [submatrix_apply, diagonal_apply_ne _ hij]
-      exact ho _ i.2 _ j.2 fun h => hij (Subtype.ext h)
+      exact ho _ i.property _ j.property fun h => hij (Subtype.ext h)
   rw [e, rank_diagonal] at h
   have hall : (univ.filter fun i : s => N i i ≠ 0) = univ :=
-    filter_true_of_mem fun i _ => hd i i.2
+    filter_true_of_mem fun i _ => hd i i.property
   have e2 : Fintype.card {i : s // N i i ≠ 0} = #s := by
     rw [Fintype.card_subtype, hall, card_univ, Fintype.card_coe]
   omega
@@ -58,10 +59,11 @@ theorem card_le_rank_of_diag [Fintype ι] (N : Matrix ι ι K) (s : Finset ι)
 def tpow (M : Matrix V V K) (k : ℕ) : Matrix (Fin k → V) (Fin k → V) K :=
   fun x y => ∏ i, M (x i) (y i)
 
-omit [DecidableEq V] in
+omit [Fintype V] [DecidableEq V] in
 /-- **Rank of tensor powers**: `rank (tpow M k) ≤ (rank M)^k`. -/
-theorem rank_tpow_le (M : Matrix V V K) (k : ℕ) : (tpow M k).rank ≤ M.rank ^ k := by
+theorem rank_tpow_le [Finite V] (M : Matrix V V K) (k : ℕ) : (tpow M k).rank ≤ M.rank ^ k := by
   classical
+  have := Fintype.ofFinite V
   set W := Submodule.span K (Set.range M.col)
   set r := finrank K W
   let b := Module.finBasis K W
@@ -87,7 +89,7 @@ theorem rank_tpow_le (M : Matrix V V K) (k : ℕ) : (tpow M k).rank ≤ M.rank ^
     rw [prod_univ_sum]
     rw [Fintype.piFinset_univ]
     exact sum_congr rfl fun J _ => prod_mul_distrib
-  rw [rank_eq_finrank_span_cols]
+  rw [← finrank_span_range_col]
   calc finrank K (Submodule.span K (Set.range (tpow M k).col))
       ≤ finrank K (Submodule.span K (Set.range B)) := by
         apply Submodule.finrank_mono
@@ -98,11 +100,11 @@ theorem rank_tpow_le (M : Matrix V V K) (k : ℕ) : (tpow M k).rank ≤ M.rank ^
           Submodule.smul_mem _ _ (Submodule.subset_span ⟨J, rfl⟩)
     _ ≤ Fintype.card (Fin k → Fin r) := finrank_range_le_card B
     _ = r ^ k := by simp
-    _ = M.rank ^ k := by rw [rank_eq_finrank_span_cols]
+    _ = M.rank ^ k := by rw [← finrank_span_range_col]
 
-omit [DecidableEq V] in
+omit [Fintype V] [DecidableEq V] in
 /-- **The Haemers bound on codes**: a fitting matrix bounds every distinguishable code. -/
-theorem code_card_le {G : SimpleGraph V} {M : Matrix V V K} (hM : Fits G M) (k : ℕ)
+theorem code_card_le [Finite V] {G : SimpleGraph V} {M : Matrix V V K} (hM : Fits G M) (k : ℕ)
     (C : Finset (Fin k → V))
     (hC : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → ∃ i, x i ≠ y i ∧ ¬ G.Adj (x i) (y i)) :
     #C ≤ M.rank ^ k := by

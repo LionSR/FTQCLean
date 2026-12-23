@@ -83,7 +83,7 @@ lemma min_le (hpos : 0 < n) (y : EuclideanSpace ℝ V) :
   rw [re_to_real] at h
   rw [h, CourantFischer.norm_sq_eq hn hG y, mul_sum]
   exact sum_le_sum fun i _ => mul_le_mul_of_nonneg_right
-    (hG.eigenvalues_antitone hn (show i ≤ ⟨n - 1, by omega⟩ from Nat.le_sub_one_of_lt i.2))
+    (hG.eigenvalues_antitone hn (show i ≤ ⟨n - 1, by omega⟩ from Nat.le_sub_one_of_lt i.isLt))
     (sq_nonneg _)
 
 /-- The restriction of `x` to colour class `i`. -/

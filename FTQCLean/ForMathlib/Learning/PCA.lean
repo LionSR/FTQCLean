@@ -79,7 +79,7 @@ omit [DecidableEq k] in
 /-- The captured variance of one point, as a trace. -/
 theorem nsq_coord (U : Matrix n k ℝ) (x : n → ℝ) :
     nsq (Uᵀ *ᵥ x) = trace (Uᵀ * vecMulVec x x * U) := by
-  simp only [nsq, dotProduct, trace, Matrix.diag, mul_apply, vecMulVec_apply, mulVec,
+  simp only [nsq, dotProduct, trace, Matrix.diag, Matrix.mul_apply, vecMulVec_apply, mulVec,
     transpose_apply]
   refine sum_congr rfl fun j _ => ?_
   rw [sum_mul_sum]

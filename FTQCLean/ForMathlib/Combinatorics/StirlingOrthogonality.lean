@@ -68,7 +68,7 @@ theorem X_pow_eq_sum (n : ℕ) :
 theorem sum_stirlingSecond_mul_stirlingFirst (n k : ℕ) :
     ∑ j ∈ range (n + 1), (Nat.stirlingSecond n j : ℤ) * ((-1) ^ (j + k) * Nat.stirlingFirst j k) =
       if n = k then 1 else 0 := by
-  have h := congrArg (fun p => coeff p k) (X_pow_eq_sum n)
+  have h := congrArg (fun p => p.coeff k) (X_pow_eq_sum n)
   beta_reduce at h
   rw [coeff_X_pow, finsetSum_coeff] at h
   simp only [coeff_C_mul, coeff_descPochhammer] at h

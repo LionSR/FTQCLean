@@ -116,13 +116,13 @@ theorem zeroSum_elementary (hm : r * (p - 1) < m) : ZeroSum (Fin r → ZMod p) m
   have hN₀ := Fintype.card_pos_iff.2 ⟨zero_sol⟩
   obtain ⟨x, hx⟩ := Fintype.exists_ne_of_one_lt_card
     ((Fact.out : p.Prime).one_lt.trans_le (Nat.le_of_dvd hN₀ hpN)) zero_sol
-  refine ⟨univ.filter fun j => x.1 j ≠ 0, ?_, ?_⟩
+  refine ⟨univ.filter fun j => x.val j ≠ 0, ?_, ?_⟩
   · rw [← Subtype.coe_ne_coe, Function.ne_iff] at hx
     obtain ⟨j, hj⟩ := hx
     exact ⟨j, mem_filter.2 ⟨mem_univ _, hj⟩⟩
   · funext i
     rw [Finset.sum_apply, Pi.zero_apply]
-    simpa [poly, ZMod.pow_card_sub_one, sum_filter] using x.2 i
+    simpa [poly, ZMod.pow_card_sub_one, sum_filter] using x.property i
 
 /-- **Olson, lower bound.** Taking each unit vector `p - 1` times gives `r (p - 1)` elements of
 `(ℤ/p)^r` with no nonempty zero-sum subsequence. -/

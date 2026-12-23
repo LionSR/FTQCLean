@@ -64,7 +64,7 @@ noncomputable def ext {n : ℕ} (f : Fin n → ℝ) (m : ℕ) : ℝ := if h : m 
 
 lemma sum_ext {n : ℕ} (f : Fin n → ℝ) : ∑ m ∈ range n, ext f m = ∑ j, f j := by
   rw [← Fin.sum_univ_eq_sum_range]
-  exact sum_congr rfl fun j _ => by simp [ext, j.2]
+  exact sum_congr rfl fun j _ => by simp [ext, j.isLt]
 
 lemma sum_range_ext {n k : ℕ} (hk : k ≤ n) (f : Fin n → ℝ) :
     ∑ m ∈ range k, ext f m = ∑ j ∈ univ.filter (fun j : Fin n => (j : ℕ) < k), f j := by
@@ -72,7 +72,7 @@ lemma sum_range_ext {n k : ℕ} (hk : k ≤ n) (f : Fin n → ℝ) :
   have h1 : ∑ j : Fin n, (if (j : ℕ) < k then f j else 0) =
       ∑ m ∈ range n, (if m < k then ext f m else 0) := by
     rw [← Fin.sum_univ_eq_sum_range (fun m => if m < k then ext f m else 0) n]
-    exact sum_congr rfl fun j _ => by simp [ext, j.2]
+    exact sum_congr rfl fun j _ => by simp [ext, j.isLt]
   rw [h1, ← sum_filter]
   congr 1
   ext m

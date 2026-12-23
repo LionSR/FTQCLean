@@ -60,7 +60,7 @@ theorem exists_teaches_card_le (H : Finset (X → Y)) {h : X → Y} (hh : h ∈ 
   have hd : ∀ g ∈ H.erase h, ∃ x, g x ≠ h x := fun g hg =>
     Function.ne_iff.1 (ne_of_mem_erase hg)
   choose d hd using hd
-  refine ⟨(H.erase h).attach.image fun g => d g.1 g.2, fun g hg he => ?_, ?_⟩
+  refine ⟨(H.erase h).attach.image fun g => d g.val g.property, fun g hg he => ?_, ?_⟩
   · by_contra hne
     have hge : g ∈ H.erase h := mem_erase.2 ⟨hne, hg⟩
     exact hd g hge (he _ (mem_image.2 ⟨⟨g, hge⟩, mem_attach _ _, rfl⟩))

@@ -70,20 +70,20 @@ theorem toEdge_eq (h : M.IsMatching) (hv : v ∈ M.verts) :
 
 /-- The partner involution as a permutation of the vertices of the matching. -/
 noncomputable def otherPerm (h : M.IsMatching) : Equiv.Perm M.verts where
-  toFun x := ⟨other h x.2, other_mem h x.2⟩
-  invFun x := ⟨other h x.2, other_mem h x.2⟩
-  left_inv x := Subtype.ext (other_other h x.2)
-  right_inv x := Subtype.ext (other_other h x.2)
+  toFun x := ⟨other h x.property, other_mem h x.property⟩
+  invFun x := ⟨other h x.property, other_mem h x.property⟩
+  left_inv x := Subtype.ext (other_other h x.property)
+  right_inv x := Subtype.ext (other_other h x.property)
 
 @[simp]
 theorem otherPerm_apply (h : M.IsMatching) (x : M.verts) :
-    (otherPerm h x : V) = other h x.2 := rfl
+    (otherPerm h x : V) = other h x.property := rfl
 
 theorem otherPerm_involutive (h : M.IsMatching) : Function.Involutive (otherPerm h) :=
-  fun x => Subtype.ext (other_other h x.2)
+  fun x => Subtype.ext (other_other h x.property)
 
 theorem otherPerm_ne (h : M.IsMatching) (x : M.verts) : otherPerm h x ≠ x :=
-  fun e => other_ne h x.2 (congrArg Subtype.val e)
+  fun e => other_ne h x.property (congrArg Subtype.val e)
 
 /-! ### Perfect matchings and fixed-point-free involutions -/
 

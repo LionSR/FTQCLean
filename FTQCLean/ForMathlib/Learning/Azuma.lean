@@ -147,7 +147,7 @@ theorem hedge_high_prob {ι : Type*} [Fintype ι] [Nonempty ι] {ℓ : ℕ → �
         pathSum (fun h a => ℓ h.length a) x then (1 : ℝ) else 0) ≤
         if t ≤ pathSum g x then 1 else 0) := by
     intro x hx
-    split_ifs with h1 h2 <;> try norm_num
+    split_ifs with h1 h2 <;> norm_num
     exact h2 (by rw [hM, hx]; linarith)
   -- restrict the indicator comparison to histories of length `T`
   have hmono : ∀ m h, m + h.length = T →

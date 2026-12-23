@@ -130,7 +130,7 @@ lemma coord_pow (i : ℕ) (x : E) (j : Fin n) :
   induction i with
   | zero => simp
   | succ i ih =>
-    rw [pow_succ', Module.End.mul_apply, RichardsonIteration.coord_apply, ih]
+    rw [pow_succ', mul_apply_eq_comp, RichardsonIteration.coord_apply, ih]
     ring
 
 /-- A polynomial acts on eigencoordinates by evaluation at the eigenvalue. -/

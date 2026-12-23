@@ -47,10 +47,10 @@ omit [FiniteDimensional 𝕜 E] in
 theorem sub_polyApply_mem_krylov (q : ℝ[X]) {k : ℕ} (hdeg : q.natDegree ≤ k)
     (h0 : q.eval 0 = 1) (e : E) : e - polyApply q T e ∈ krylov T (T e) k := by
   have hc0 : q.coeff 0 = 1 := by rw [coeff_zero_eq_eval_zero, h0]
-  rw [polyApply, sum_range_succ', hc0, pow_zero, Module.End.one_apply, ofReal_one, one_smul,
+  rw [polyApply, sum_range_succ', hc0, pow_zero, one_apply_eq_self, ofReal_one, one_smul,
     sub_add_cancel_right, ← sum_neg_distrib]
   refine Submodule.sum_mem _ fun i hi => Submodule.neg_mem _ (Submodule.smul_mem _ _ ?_)
-  rw [pow_succ, Module.End.mul_apply]
+  rw [pow_succ, mul_apply_eq_comp]
   exact pow_mem_krylov (T := T) (T e) (by rw [mem_range] at hi; omega)
 
 /-- The energy of `q(T) z` in eigencoordinates. -/

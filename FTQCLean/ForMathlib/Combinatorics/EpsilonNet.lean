@@ -305,7 +305,7 @@ theorem half_le (hr0 : ∀ a, 0 ≤ r a) (hr1 : ∑ a, r a = 1) (A : Finset α) 
     have hsum : ∑ j, f (y j) = (#(univ.filter fun j => y j ∈ A) : ℝ) := by
       simp only [f]
       rw [sum_boole]
-    split_ifs with h1 h2 h2 <;> try norm_num
+    split_ifs with h1 h2 h2 <;> norm_num
     rw [hsum] at h1
     have : (#(univ.filter fun j => y j ∈ A) : ℝ) < k := by exact_mod_cast not_le.1 h2
     have : ε * m ≤ q * m := mul_le_mul_of_nonneg_right hA hm0
@@ -366,7 +366,7 @@ theorem epsNet (hr0 : ∀ a, 0 ≤ r a) (hr1 : ∑ a, r a = 1) (𝒜 : Finset (F
       have : ∑ y : Fin m → α, iid r y * (if k ≤ #(univ.filter fun j => y j ∈ A) then 1 else 0) ≤
           ∑ y : Fin m → α, iid r y * (if E2 𝒜 k (x, y) then 1 else 0) := by
         refine sum_le_sum fun y _ => mul_le_mul_of_nonneg_left ?_ (iid_nonneg hr0 y)
-        split_ifs with h1 h2 <;> try norm_num
+        split_ifs with h1 h2 <;> norm_num
         exact h2 ⟨A, hA, hx, h1⟩
       linarith
     · exact mul_nonneg two_pos.le (sum_nonneg fun y _ =>
@@ -411,7 +411,7 @@ theorem pac (hr0 : ∀ a, 0 ≤ r a) (hr1 : ∑ a, r a = 1) (𝒞 : Finset (Fins
   refine le_trans (sum_le_sum fun x _ => mul_le_mul_of_nonneg_left ?_ (iid_nonneg hr0 x))
     (epsNet hr0 hr1 (𝒞.image fun h => symmDiff h c) ((vcDim_image_symmDiff_le 𝒞 c).trans hd)
       hm hk)
-  split_ifs with h1 h2 <;> try norm_num
+  split_ifs with h1 h2 <;> norm_num
   obtain ⟨h, hh, hε, hx⟩ := h1
   refine h2 ⟨symmDiff h c, mem_image_of_mem _ hh, hε, fun i hi => ?_⟩
   simp only [mem_symmDiff] at hi

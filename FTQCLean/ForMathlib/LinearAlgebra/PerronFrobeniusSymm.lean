@@ -85,7 +85,7 @@ lemma norm_absv (x : EuclideanSpace ℝ V) : ‖absv x‖ = ‖x‖ := by
 
 lemma inner_toEuclideanLin (x y : EuclideanSpace ℝ V) :
     inner ℝ (A.toEuclideanLin x) y = ∑ i, ∑ j, A i j * x j * y i := by
-  simp only [PiLp.inner_apply, ofLp_toLpLin, toLin'_apply, mulVec, dotProduct,
+  simp only [PiLp.inner_apply, ofLp_toLpLin, mulVec, dotProduct,
     RCLike.inner_apply, map_sum, conj_trivial]
   refine sum_congr rfl fun i _ => ?_
   rw [mul_sum]
@@ -118,7 +118,7 @@ theorem abs_eigenvalue_le (hnn : ∀ i j, 0 ≤ A i j) (hpos : 0 < n) (j : Fin n
   have h2 := inner_le_top hn hA hpos (absv (hA.eigenvectorBasis hn j))
   rw [norm_absv, (hA.eigenvectorBasis hn).orthonormal.1 j, one_pow, mul_one] at h2
   rw [← inner_eigenvector hn hA j]
-  exact (abs_inner_le hnn _).trans h2
+  exact (abs_inner_le hnn (hA.eigenvectorBasis hn j)).trans h2
 
 /-- **Perron vector.**  The top eigenvalue has a nonnegative eigenvector. -/
 theorem exists_nonneg_eigenvector (hnn : ∀ i j, 0 ≤ A i j) (hpos : 0 < n) :

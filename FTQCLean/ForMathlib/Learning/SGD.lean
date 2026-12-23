@@ -76,7 +76,7 @@ variable {r : ι → ℝ}
 theorem prod_single {T : ℕ} (t : Fin T) (F : Fin T → ℝ) :
     ∏ j : {j : Fin T // ¬j ≠ t}, F j = F t :=
   (Fintype.prod_eq_single ⟨t, by simp⟩ fun j hj =>
-    absurd (Subtype.ext (not_not.1 j.2)) hj).trans rfl
+    absurd (Subtype.ext (not_not.1 j.property)) hj).trans rfl
 
 /-- **Unbiasedness**: integrating out the index `aₜ` turns the stochastic gradient into the
 full gradient: `E[⟪g_{aₜ}(wₜ), wₜ - u⟫] = E[∑ₐ r(a) ⟪gₐ(wₜ), wₜ - u⟫]`. -/
@@ -141,7 +141,7 @@ theorem expected_sub_le [Nonempty ι] (hr0 : ∀ a, 0 ≤ r a) (hr1 : ∑ a, r a
       rw [← Fin.sum_univ_eq_sum_range]
       refine sum_congr rfl fun t _ => ?_
       rw [← iter_eq_ogd]
-      simp [gs, t.2]
+      simp [gs, t.isLt]
     have hg : ∑ t ∈ range T, ‖gs t‖ ^ 2 ≤ T * G ^ 2 := by
       calc ∑ t ∈ range T, ‖gs t‖ ^ 2 ≤ ∑ _t ∈ range T, G ^ 2 := by
             refine sum_le_sum fun t ht => ?_

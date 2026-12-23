@@ -69,16 +69,16 @@ theorem upperClosure_minimals (u : UpperSet α) : upperClosure (minimals u) = u 
 /-- **Upper sets correspond to antichains** in a well-founded partial order. -/
 def upperSetEquiv : UpperSet α ≃ {s : Set α // IsAntichain (· ≤ ·) s} where
   toFun u := ⟨minimals u, isAntichain_minimals u⟩
-  invFun s := upperClosure s.1
+  invFun s := upperClosure s.val
   left_inv := upperClosure_minimals
-  right_inv s := Subtype.ext (minimals_upperClosure s.2)
+  right_inv s := Subtype.ext (minimals_upperClosure s.property)
 
 @[simp]
 theorem upperSetEquiv_apply (u : UpperSet α) : (upperSetEquiv u : Set α) = minimals u := rfl
 
 @[simp]
 theorem upperSetEquiv_symm_apply (s : {s : Set α // IsAntichain (· ≤ ·) s}) :
-    upperSetEquiv.symm s = upperClosure s.1 := rfl
+    upperSetEquiv.symm s = upperClosure s.val := rfl
 
 /-- The order on upper sets (reverse inclusion) in terms of their minimal elements: `u ≤ v` iff
 every minimal element of `v` lies above a minimal element of `u`. -/
@@ -115,9 +115,9 @@ theorem lowerClosure_maximals (l : LowerSet α) : lowerClosure (maximals l) = l 
 /-- **Lower sets correspond to antichains** in a conversely well-founded partial order. -/
 def lowerSetEquiv : LowerSet α ≃ {s : Set α // IsAntichain (· ≤ ·) s} where
   toFun l := ⟨maximals l, isAntichain_maximals l⟩
-  invFun s := lowerClosure s.1
+  invFun s := lowerClosure s.val
   left_inv := lowerClosure_maximals
-  right_inv s := Subtype.ext (maximals_lowerClosure s.2)
+  right_inv s := Subtype.ext (maximals_lowerClosure s.property)
 
 end WellFoundedGT
 

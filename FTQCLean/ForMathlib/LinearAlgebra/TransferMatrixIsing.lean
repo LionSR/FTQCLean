@@ -49,7 +49,7 @@ theorem pow_apply_eq_sum (T : Matrix α α R) (n : ℕ) (a b : α) :
       if x 0 = a ∧ x (Fin.last n) = b then pathWeight T x else 0 := by
   induction n generalizing a with
   | zero =>
-    rw [pow_zero, one_apply]
+    rw [pow_zero, Matrix.one_apply]
     rw [← (Equiv.funUnique (Fin 1) α).symm.sum_comp]
     by_cases hab : a = b
     · subst hab; simp [pathWeight, Fin.last]
@@ -60,7 +60,7 @@ theorem pow_apply_eq_sum (T : Matrix α α R) (n : ℕ) (a b : α) :
       rw [Finset.filter_eq_empty_iff.mpr fun x _ h => hab (h.1.symm.trans h.2), card_empty,
         Nat.cast_zero]
   | succ n ih =>
-    rw [pow_succ', mul_apply]
+    rw [pow_succ', Matrix.mul_apply]
     simp only [ih, mul_sum]
     rw [sum_comm]
     conv_rhs => rw [← (Fin.consEquiv fun _ : Fin (n + 2) => α).sum_comp,
@@ -112,7 +112,7 @@ lemma sq_eq (T : Matrix Bool Bool R) :
     T ^ 2 = trace T • T - (T false false * T true true - T false true * T true false) • 1 := by
   ext i j
   cases i <;> cases j <;>
-    simp [sq, mul_apply, trace, one_apply] <;> ring
+    simp [sq, Matrix.mul_apply, trace] <;> ring
 
 lemma trace_pow_add_two (T : Matrix Bool Bool R) (n : ℕ) :
     trace (T ^ (n + 2)) = trace T * trace (T ^ (n + 1)) -
@@ -215,7 +215,7 @@ theorem partition_eq (J h : ℝ) (n : ℕ) :
     have : (t J h + r J h) * (t J h - r J h) = t J h ^ 2 - r J h ^ 2 := by ring
     rw [this, r_sq, t, mul_pow, ← exp_add, ← exp_add]
     have hc := cosh_sq_sub_sinh_sq h
-    have : exp J ^ 2 = exp (2 * J) := by rw [← exp_nat_mul]; norm_num
+    have : exp J ^ 2 = exp (2 * J) := by rw [← exp_natCast_mul]; norm_num
     rw [this]
     have e : J + h + (J - h) = 2 * J := by ring
     rw [e, show -J + -J = -(2 * J) by ring]

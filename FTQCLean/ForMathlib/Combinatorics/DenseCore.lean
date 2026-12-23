@@ -65,7 +65,7 @@ theorem exists_core {k : ℕ} (hk : 1 ≤ k) (s : Finset V) (hs : s.Nonempty)
     have herase := E_erase (G := G) hv
     have hc := card_erase_add_one hv
     have hne : (s.erase v).Nonempty := by
-      rw [nonempty_iff_ne_empty]
+      rw [← ne_empty_iff_nonempty]
       intro he
       have hsv : s = {v} := by
         rw [← insert_erase hv, he]; rfl

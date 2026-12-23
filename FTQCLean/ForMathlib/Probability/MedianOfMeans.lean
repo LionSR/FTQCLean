@@ -109,7 +109,7 @@ theorem prob_many_bad (hw0 : ∀ b, 0 ≤ w b) (hw1 : ∑ b, w b = 1) {bad : β 
 
 theorem sqrt_three_div_two_le : √3 / 2 ≤ exp (-(1 / 8)) := by
   have h1 : (3 : ℝ) / 4 ≤ exp (-(1 / 4)) := by linarith [add_one_le_exp (-(1 / 4) : ℝ)]
-  have h2 : exp (-(1 / 4)) = exp (-(1 / 8)) ^ 2 := by rw [← exp_nat_mul]; norm_num
+  have h2 : exp (-(1 / 4)) = exp (-(1 / 8)) ^ 2 := by rw [← exp_natCast_mul]; norm_num
   have h3 : (√3 / 2) ^ 2 = 3 / 4 := by rw [div_pow, Real.sq_sqrt (by norm_num)]; norm_num
   exact (pow_le_pow_iff_left₀ (by positivity) (exp_pos _).le two_ne_zero).mp (by
     rw [h3, ← h2]; exact h1)
@@ -182,6 +182,6 @@ theorem median_of_means (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1) {φ : α
   refine (E_mono hw0 hpt).trans ((prob_many_bad hw0 hw1 hp k).trans ?_)
   calc (√3 / 2) ^ k ≤ exp (-(1 / 8)) ^ k :=
         pow_le_pow_left₀ (by positivity) sqrt_three_div_two_le k
-    _ = exp (-(k / 8)) := by rw [← exp_nat_mul]; ring_nf
+    _ = exp (-(k / 8)) := by rw [← exp_natCast_mul]; ring_nf
 
 end MedianOfMeans

@@ -50,7 +50,7 @@ theorem greedy_loss {V : S → ℝ} {ε : ℝ} (hV : dist V (Vstar M) ≤ ε) (s
     have a2 := (abs_le.1 (abs_Q_sub_le M V (Vstar M) s (π s))).2
     have a3 := Tπ_sub M π (Vstar M) (Vpi M π) s
     have hd : dist (Vstar M) V ≤ ε := by rw [dist_comm]; exact hV
-    have hγ0 : (0 : ℝ) ≤ M.γ := M.γ.2
+    have hγ0 : (0 : ℝ) ≤ M.γ := M.γ.property
     have b1 : (M.γ : ℝ) * dist (Vstar M) V ≤ M.γ * ε := mul_le_mul_of_nonneg_left hd hγ0
     have b2 : (M.γ : ℝ) * dist V (Vstar M) ≤ M.γ * ε := mul_le_mul_of_nonneg_left hV hγ0
     simp only [Tπ] at e2 e3 a3

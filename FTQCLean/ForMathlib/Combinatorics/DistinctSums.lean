@@ -187,7 +187,7 @@ theorem three_mul_two_pow_le {a : ι → ℕ} {n : ℕ} (ha : ∀ i, a i ≤ n)
         by_contra hk
         obtain ⟨i⟩ : Nonempty ι := Fintype.card_pos_iff.1 (Nat.pos_of_ne_zero hk)
         have := @hinj ∅ {i} (by simp [Nat.le_zero.1 (hn' ▸ ha i)])
-        exact (singleton_ne_empty i) this.symm
+        exact (singleton_nonempty i).ne_empty this.symm
       · rwa [Real.sqrt_eq_zero (Nat.cast_nonneg _), Nat.cast_eq_zero] at hk
     rw [hk]
     norm_num

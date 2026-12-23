@@ -38,7 +38,7 @@ variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableR
 noncomputable def one : EuclideanSpace ℝ V := WithLp.toLp 2 fun _ => 1
 
 omit [Fintype V] [DecidableEq V] in
-lemma one_apply (v : V) : one (V := V) v = 1 := rfl
+lemma Matrix.one_apply (v : V) : one (V := V) v = 1 := rfl
 
 omit [DecidableEq V] in
 lemma norm_sq_one : ‖one (V := V)‖ ^ 2 = Fintype.card V := by
@@ -53,7 +53,7 @@ theorem two_mul_card_edges_le (hpos : 0 < n) :
     2 * (#G.edgeFinset : ℝ) ≤ Fintype.card V * hG.eigenvalues hn ⟨0, hpos⟩ := by
   have h := CourantFischer.le_max hn hpos hG (one (V := V))
   rw [norm_sq_one, re_to_real, PiLp.inner_apply] at h
-  simp only [adj_one, one_apply, RCLike.inner_apply, conj_trivial, one_mul] at h
+  simp only [adj_one, Matrix.one_apply, RCLike.inner_apply, conj_trivial, one_mul] at h
   have hsum : (∑ v, (G.degree v : ℝ)) = 2 * #G.edgeFinset := by
     exact_mod_cast G.sum_degrees_eq_twice_card_edges
   rw [hsum] at h

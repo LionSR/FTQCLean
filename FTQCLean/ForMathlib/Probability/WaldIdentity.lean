@@ -48,9 +48,9 @@ theorem P_split (q : α → ℝ) (i : ι) (a : α) (r : {j // j ≠ i} → α) :
   congr 1
   · rw [Fintype.prod_eq_single ⟨i, not_not.2 rfl⟩]
     · simp [Equiv.funSplitAt, Equiv.piSplitAt]
-    · intro x hx; exact absurd (Subtype.ext (not_not.1 x.2)) hx
+    · intro x hx; exact absurd (Subtype.ext (not_not.1 x.property)) hx
   · refine Fintype.prod_congr _ _ fun j => ?_
-    simp [Equiv.funSplitAt, Equiv.piSplitAt, j.2]
+    simp [Equiv.funSplitAt, Equiv.piSplitAt, j.property]
 
 /-- **Independence of a coordinate**: if `h` does not look at coordinate `i` then
 `E[h · g(ω_i)] = E[h] · E[g]`. -/

@@ -77,7 +77,7 @@ lemma pow_T_one (hreg : G.IsRegularOfDegree d) (k : ℕ) : (T ^ k) 𝟙 = ((d : 
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [pow_succ', Module.End.mul_apply, ih, map_smul, T_one G hreg, smul_smul, pow_succ]
+    rw [pow_succ', mul_apply_eq_comp, ih, map_smul, T_one G hreg, smul_smul, pow_succ]
 
 include hG in
 lemma inner_one_pow_w [Nonempty V] (hreg : G.IsRegularOfDegree d) (k : ℕ) (v : V) :
@@ -85,7 +85,7 @@ lemma inner_one_pow_w [Nonempty V] (hreg : G.IsRegularOfDegree d) (k : ℕ) (v :
   induction k with
   | zero => simpa using inner_one_w v
   | succ k ih =>
-    rw [pow_succ', Module.End.mul_apply]
+    rw [pow_succ', mul_apply_eq_comp]
     exact SpectralGapMixing.inner_apply_eq_zero hG (μ := d) (by
       rw [T_one G hreg]; simp) ih
 

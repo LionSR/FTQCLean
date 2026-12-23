@@ -101,7 +101,7 @@ theorem norm_pow_apply_le_of_orthogonal {u : E} (hu0 : u ≠ 0) {μ : ℝ} (hu :
   induction t generalizing y with
   | zero => simp
   | succ t ih =>
-    rw [pow_succ, Module.End.mul_apply]
+    rw [pow_succ, mul_apply_eq_comp]
     refine (ih (inner_apply_eq_zero hT hu hy)).trans ?_
     rw [pow_succ, mul_assoc]
     exact mul_le_mul_of_nonneg_left
@@ -127,7 +127,7 @@ theorem mixing {u : E} (hu0 : u ≠ 0) (hu : T u = u) {j₀ : Fin n}
     congr 1
     induction t with
     | zero => simp
-    | succ t ih => rw [pow_succ, Module.End.mul_apply, hu, ih]
+    | succ t ih => rw [pow_succ, mul_apply_eq_comp, hu, ih]
   have hperp : inner ℝ u (x - c • u) = 0 := by
     have hu2 : ‖u‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.2 hu0)
     rw [inner_sub_right, inner_smul_right, real_inner_self_eq_norm_sq]

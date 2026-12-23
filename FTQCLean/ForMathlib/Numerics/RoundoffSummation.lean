@@ -34,7 +34,7 @@ namespace RoundoffSummation
 theorem one_add_pow_sub_one_le {u : ℝ} (hu : 0 ≤ u) (n : ℕ) (hnu : n * u < 1) :
     (1 + u) ^ n - 1 ≤ n * u / (1 - n * u) := by
   have h1 : (1 + u) ^ n ≤ exp (n * u) := by
-    rw [show exp (n * u) = exp u ^ n by rw [← exp_nat_mul]]
+    rw [show exp (n * u) = exp u ^ n by rw [← exp_natCast_mul]]
     exact pow_le_pow_left₀ (by linarith) (by linarith [add_one_le_exp u]) n
   have h2 : exp (n * u) * (1 - n * u) ≤ 1 := by
     have := add_one_le_exp (-(n * u))

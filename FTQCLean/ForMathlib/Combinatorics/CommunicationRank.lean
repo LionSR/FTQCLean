@@ -49,12 +49,14 @@ lemma card_leafPaths_node (b : Bool) (p0 p1 : Protocol X Y) :
   obtain ⟨c, -, hc⟩ := mem_image.mp h2
   simp at hc
 
+omit [Fintype Y] in
 /-- **Rank bound.** The rank of the matrix computed by `P` is at most its number of
 `1`-transcripts. -/
-theorem rank_le_leafPaths [Finite X] (P : Protocol X Y) :
+theorem rank_le_leafPaths [Finite X] [Finite Y] (P : Protocol X Y) :
     (mat P.eval).rank ≤ (P.leafPaths true).card := by
   classical
   have := Fintype.ofFinite X
+  have := Fintype.ofFinite Y
   induction P with
   | leaf b =>
     cases b
@@ -93,8 +95,9 @@ theorem rank_le_leafPaths [Finite X] (P : Protocol X Y) :
     have := rank_mul_le_left (mat p0.eval) (diagonal fun y => if g y then (0 : ℚ) else 1)
     omega
 
+omit [Fintype Y] in
 /-- **The log-rank lower bound.** -/
-theorem log_rank [Finite X] {F : X → Y → Bool} {P : Protocol X Y} (hP : P.Computes F) :
+theorem log_rank [Finite X] [Finite Y] {F : X → Y → Bool} {P : Protocol X Y} (hP : P.Computes F) :
     (mat F).rank ≤ 2 ^ P.depth ∧ (∀ x₀ y₀, F x₀ y₀ = false → (mat F).rank + 1 ≤ 2 ^ P.depth) := by
   have hM : mat F = mat P.eval := by ext x y; simp [mat, hP x y]
   have h1 := rank_le_leafPaths P
@@ -130,12 +133,12 @@ theorem rank_disj (n : ℕ) : (mat (disj n)).rank = 2 ^ n := by
     simp
   have hMN : mat (disj n) * N = 1 := by
     ext x z
-    rw [hM, mul_apply]
+    rw [hM, Matrix.mul_apply]
     simp only [N, of_apply]
     simp_rw [← prod_mul_distrib]
     rw [← Fintype.prod_sum (fun i b => M0 (x i) b * N0 b (z i))]
     simp_rw [M0_N0]
-    rw [Fintype.prod_boole, one_apply]
+    rw [Fintype.prod_boole, Matrix.one_apply]
     simp [funext_iff]
   refine le_antisymm ?_ ?_
   · refine (rank_le_card_width _).trans ?_

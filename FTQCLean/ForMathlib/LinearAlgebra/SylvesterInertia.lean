@@ -91,7 +91,7 @@ lemma card_pos_le (A : E ≃ₗ[𝕜] E)
   refine finrank_le_card_pos hn hT _ fun x hx hx0 => ?_
   obtain ⟨y, hy, rfl⟩ := Submodule.mem_map.1 hx
   have hy0 : y ≠ 0 := fun h => hx0 (by simp [h])
-  rw [LinearEquiv.coe_coe, ← hA]
+  rw [LinearEquiv.coe_toLinearMap, ← hA]
   exact InertiaBound.re_inner_pos hn hT' hy hy0
 
 /-- One half of Sylvester's law: `n₋(T') ≤ n₋(T)`. -/
@@ -104,7 +104,7 @@ lemma card_neg_le (A : E ≃ₗ[𝕜] E)
   refine finrank_le_card_neg hn hT _ fun x hx hx0 => ?_
   obtain ⟨y, hy, rfl⟩ := Submodule.mem_map.1 hx
   have hy0 : y ≠ 0 := fun h => hx0 (by simp [h])
-  rw [LinearEquiv.coe_coe, ← hA]
+  rw [LinearEquiv.coe_toLinearMap, ← hA]
   exact InertiaBound.re_inner_neg hn hT' hy hy0
 
 /-- **Sylvester's law of inertia.** -/

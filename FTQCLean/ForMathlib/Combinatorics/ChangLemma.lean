@@ -87,7 +87,7 @@ lemma sum_exp {Λ : Finset (Fin n → ZMod 2)}
   · intro u hu hne
     rw [← mul_sum]
     simp_rw [χ_comm (∑ v ∈ u, v)]
-    rw [sum_χ, ite_eq_right (sum_ne_zero hΛ (mem_powerset.mp hu) (nonempty_iff_ne_empty.mpr hne)),
+    rw [sum_χ, ite_eq_right (sum_ne_zero hΛ (mem_powerset.mp hu) (ne_empty_iff_nonempty.mp hne)),
       mul_zero]
   · intro h; exact absurd (empty_mem_powerset Λ) h
 
@@ -138,7 +138,7 @@ theorem chang {A : Finset (Fin n → ZMod 2)} (hA : A.Nonempty) {ε : ℝ} (hε 
     have e : ε / #A * (#Λ * (ε * #A)) = #Λ * ε ^ 2 := by field_simp
     linarith
   have h2 := (h1.trans hjensen).trans hrhs
-  rw [← Real.exp_nat_mul] at h2
+  rw [← Real.exp_natCast_mul] at h2
   have h3 := Real.log_le_log (Real.exp_pos _) h2
   rw [Real.log_exp, show (1 : ℝ) / #A * (2 ^ n * Real.exp (#Λ * (ε ^ 2 / 2))) =
       2 ^ n / #A * Real.exp (#Λ * (ε ^ 2 / 2)) by ring,

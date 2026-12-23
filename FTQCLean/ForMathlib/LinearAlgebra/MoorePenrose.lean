@@ -47,40 +47,41 @@ structure IsMP (A : Matrix m n R) (X : Matrix n m R) : Prop where
 
 /-- The Penrose equations are symmetric in `A` and `X`. -/
 theorem IsMP.symm {A : Matrix m n R} {X : Matrix n m R} (h : IsMP A X) : IsMP X A :=
-  ⟨h.2, h.1, h.4, h.3⟩
+  ⟨h.self_mul_mul, h.mul_mul_self, h.herm_right, h.herm_left⟩
 
 /-- The Penrose equations are preserved by `ᴴ`. -/
 theorem IsMP.conjTranspose {A : Matrix m n R} {X : Matrix n m R} (h : IsMP A X) :
     IsMP Aᴴ Xᴴ := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [← conjTranspose_mul, ← conjTranspose_mul, ← Matrix.mul_assoc, h.1]
-  · rw [← conjTranspose_mul, ← conjTranspose_mul, ← Matrix.mul_assoc, h.2]
-  · rw [← conjTranspose_mul, h.4]; exact h.4
-  · rw [← conjTranspose_mul, h.3]; exact h.3
+  · rw [← conjTranspose_mul, ← conjTranspose_mul, ← Matrix.mul_assoc, h.mul_mul_self]
+  · rw [← conjTranspose_mul, ← conjTranspose_mul, ← Matrix.mul_assoc, h.self_mul_mul]
+  · rw [← conjTranspose_mul, h.herm_right]; exact h.herm_right
+  · rw [← conjTranspose_mul, h.herm_left]; exact h.herm_left
 
 /-- **Uniqueness of the Moore–Penrose inverse.** -/
 theorem IsMP.unique {A : Matrix m n R} {X Y : Matrix n m R} (hX : IsMP A X) (hY : IsMP A Y) :
     X = Y := by
   have L1 : Aᴴ = Aᴴ * (A * Y) := by
-    conv_lhs => rw [← hY.1]
-    rw [conjTranspose_mul, hY.3]
+    conv_lhs => rw [← hY.mul_mul_self]
+    rw [conjTranspose_mul, hY.herm_left]
   have L2 : Aᴴ = X * A * Aᴴ := by
-    conv_lhs => rw [← hX.1]
-    rw [Matrix.mul_assoc, conjTranspose_mul, hX.4]
+    conv_lhs => rw [← hX.mul_mul_self]
+    rw [Matrix.mul_assoc, conjTranspose_mul, hX.herm_right]
   have h1 : X = X * A * Y := by
-    calc X = X * (A * X) := by rw [← Matrix.mul_assoc, hX.2]
-      _ = X * (Xᴴ * Aᴴ) := by rw [← conjTranspose_mul, hX.3]
+    calc X = X * (A * X) := by rw [← Matrix.mul_assoc, hX.self_mul_mul]
+      _ = X * (Xᴴ * Aᴴ) := by rw [← conjTranspose_mul, hX.herm_left]
       _ = X * (Xᴴ * (Aᴴ * (A * Y))) := by conv_lhs => rw [L1]
       _ = X * (A * X) * (A * Y) := by
-          rw [← Matrix.mul_assoc Xᴴ, ← conjTranspose_mul, hX.3]; simp only [Matrix.mul_assoc]
-      _ = X * A * Y := by rw [← Matrix.mul_assoc X A X, hX.2, Matrix.mul_assoc]
+          rw [← Matrix.mul_assoc Xᴴ, ← conjTranspose_mul, hX.herm_left]
+          simp only [Matrix.mul_assoc]
+      _ = X * A * Y := by rw [← Matrix.mul_assoc X A X, hX.self_mul_mul, Matrix.mul_assoc]
   have h2 : Y = X * A * Y := by
-    calc Y = Y * A * Y := hY.2.symm
-      _ = Aᴴ * Yᴴ * Y := by rw [← conjTranspose_mul, hY.4]
+    calc Y = Y * A * Y := hY.self_mul_mul.symm
+      _ = Aᴴ * Yᴴ * Y := by rw [← conjTranspose_mul, hY.herm_right]
       _ = X * A * Aᴴ * Yᴴ * Y := by conv_lhs => rw [L2]
       _ = X * A * (Y * A) * Y := by
-          rw [Matrix.mul_assoc (X * A) Aᴴ, ← conjTranspose_mul, hY.4]
-      _ = X * A * Y := by rw [Matrix.mul_assoc (X * A) (Y * A) Y, hY.2]
+          rw [Matrix.mul_assoc (X * A) Aᴴ, ← conjTranspose_mul, hY.herm_right]
+      _ = X * A * Y := by rw [Matrix.mul_assoc (X * A) (Y * A) Y, hY.self_mul_mul]
   rw [h1, ← h2]
 
 /-- If `B⁺ B = 1` and `C C⁺ = 1`, then `(B C)⁺ = C⁺ B⁺`. -/
@@ -94,13 +95,13 @@ theorem IsMP.mul {k : Type*} [Fintype k] [DecidableEq k] {B : Matrix m k R} {C :
   refine ⟨?_, ?_, ?_, ?_⟩
   · rw [hl, Matrix.mul_assoc, ← Matrix.mul_assoc Bp B C, hB1, Matrix.one_mul]
   · rw [hr, Matrix.mul_assoc, ← Matrix.mul_assoc C Cp Bp, hC1, Matrix.one_mul]
-  · rw [hl, hB.3]
-  · rw [hr, hC.4]
+  · rw [hl, hB.herm_left]
+  · rw [hr, hC.herm_right]
 
 /-- `A A⁺` is a Hermitian idempotent (the orthogonal projection onto the column space). -/
 theorem IsMP.isIdempotent_left {A : Matrix m n R} {X : Matrix n m R} (h : IsMP A X) :
     A * X * (A * X) = A * X := by
-  rw [← Matrix.mul_assoc, h.1]
+  rw [← Matrix.mul_assoc, h.mul_mul_self]
 
 end StarRing
 
@@ -166,14 +167,14 @@ theorem exists_rank_factorization [Finite n] (A : Matrix m n 𝕜) :
     have h := congrArg (fun w : W => (w : m → 𝕜) i) (b.sum_repr ⟨_, hmem j⟩)
     simp only [Submodule.coe_sum, Submodule.coe_smul, Finset.sum_apply, Pi.smul_apply,
       smul_eq_mul] at h
-    rw [show A i j = (A *ᵥ Pi.single j 1) i by simp, ← h, mul_apply]
+    rw [show A i j = (A *ᵥ Pi.single j 1) i by simp, ← h, Matrix.mul_apply]
     exact Finset.sum_congr rfl fun k _ => mul_comm _ _
   refine ⟨_, B, C, hBinj, ?_, hBC⟩
   intro y z hyz
   have hyz' : y ᵥ* C = z ᵥ* C := hyz
   have hd : (y - z) ᵥ* C = 0 := by rw [sub_vecMul, hyz', sub_self]
   funext k
-  obtain ⟨x, hx⟩ := (b k).2
+  obtain ⟨x, hx⟩ := (b k).property
   have hCx : C *ᵥ x = Pi.single k 1 := by
     apply hBinj
     rw [mulVec_mulVec, ← hBC, hBv]

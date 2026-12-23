@@ -149,7 +149,7 @@ theorem chain (hne : (perfect A).Nonempty) (τ : Equiv.Perm (Fin n)) (t : ℕ) (
   induction t with
   | zero =>
     have : Subsingleton (↥(before τ 0) → Fin n) :=
-      ⟨fun f g => funext fun k => absurd (mem_filter.1 k.2).2 (Nat.not_lt_zero _)⟩
+      ⟨fun f g => funext fun k => absurd (mem_filter.1 k.property).2 (Nat.not_lt_zero _)⟩
     rw [ent_subsingleton hr hr1]
     exact (sum_eq_zero fun j hj => absurd (mem_filter.1 hj).2 (Nat.not_lt_zero _)).symm.le
   | succ t ih =>
@@ -166,9 +166,9 @@ theorem chain (hne : (perfect A).Nonempty) (τ : Equiv.Perm (Fin n)) (t : ℕ) (
     have hfac : ent r (fun σ => res (before τ (t + 1)) ⇑σ) =
         ent r (fun σ => (res (before τ t) ⇑σ, σ i)) := by
       refine ent_eq_of_factor hr
-        (fun p k => if h : k.1 = i then p.2
-          else p.1 ⟨k, ((hmem k).1 k.2).resolve_left h⟩)
-        (fun y => (fun k => y ⟨k, (hmem k).2 (Or.inr k.2)⟩, y ⟨i, (hmem i).2 (Or.inl rfl)⟩))
+        (fun p k => if h : k.val = i then p.2
+          else p.1 ⟨k, ((hmem k).1 k.property).resolve_left h⟩)
+        (fun y => (fun k => y ⟨k, (hmem k).2 (Or.inr k.property)⟩, y ⟨i, (hmem i).2 (Or.inl rfl)⟩))
         (fun σ => funext fun k => ?_) fun _ => rfl
       simp only
       split
@@ -180,8 +180,8 @@ theorem chain (hne : (perfect A).Nonempty) (τ : Equiv.Perm (Fin n)) (t : ℕ) (
       have hσ' := mem_perfect_of_pos hσ
       refine mem_sdiff.2 ⟨(mem_filter.1 hσ').2 i, fun hin => ?_⟩
       obtain ⟨k, -, hk⟩ := mem_image.1 hin
-      have : k.1 = i := σ.injective hk
-      exact hiE (this ▸ k.2)
+      have : k.val = i := σ.injective hk
+      exact hiE (this ▸ k.property)
     have hcard : ∀ σ : Equiv.Perm (Fin n),
         #(A i \ univ.image (res (before τ t) ⇑σ)) = avail A σ τ i := by
       intro σ
@@ -189,7 +189,7 @@ theorem chain (hne : (perfect A).Nonempty) (τ : Equiv.Perm (Fin n)) (t : ℕ) (
       congr 2
       ext c
       simp only [mem_image, mem_univ, true_and, res, mem_filter, before, hi, Fin.lt_def]
-      exact ⟨fun ⟨k, hk⟩ => ⟨k, (mem_filter.1 k.2).2, hk.2⟩,
+      exact ⟨fun ⟨k, hk⟩ => ⟨k, (mem_filter.1 k.property).2, hk.2⟩,
         fun ⟨k, hk, hk'⟩ => ⟨⟨k, mem_filter.2 ⟨mem_univ _, hk⟩⟩, mem_univ _, hk'⟩⟩
     have key := ent_pair_le_of_mem hr hr1 (fun σ => res (before τ t) ⇑σ)
       (fun σ => σ i) (fun z => A i \ univ.image z) hT

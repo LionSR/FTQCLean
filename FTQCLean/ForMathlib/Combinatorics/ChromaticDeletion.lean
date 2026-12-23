@@ -72,9 +72,9 @@ theorem numProper_top :
   rw [← Fintype.card_embedding_eq, numProper]
   rw [← Fintype.card_subtype]
   refine Fintype.card_congr
-    { toFun := fun c => ⟨c.1, fun x y hxy => by
+    { toFun := fun c => ⟨c.val, fun x y hxy => by
         by_contra hne
-        exact c.2 x y hne hxy⟩
+        exact c.property x y hne hxy⟩
       invFun := fun e => ⟨e, fun x y hxy => fun h => hxy (e.injective h)⟩
       left_inv := fun c => rfl
       right_inv := fun e => rfl }

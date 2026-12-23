@@ -108,23 +108,23 @@ noncomputable def augDelIso (k : ℕ) (U : Set V) :
     ((⊤ : G.Subgraph).deleteVerts U).coe ≃g
       ((⊤ : (aug G k).Subgraph).deleteVerts (augDel k U)).coe where
   toEquiv := Equiv.ofBijective
-    (fun v => ⟨.inl v.1, by
-      have := v.2
+    (fun v => ⟨.inl v.val, by
+      have := v.property
       simp only [Subgraph.deleteVerts_verts, Subgraph.verts_top, Set.mem_sdiff, Set.mem_univ,
         true_and] at this ⊢
-      exact not_mem_augDel.2 ⟨v.1, rfl, this⟩⟩)
+      exact not_mem_augDel.2 ⟨v.val, rfl, this⟩⟩)
     ⟨fun v w h => Subtype.ext (Sum.inl_injective (congrArg Subtype.val h)), fun x => by
-      have hx := x.2
+      have hx := x.property
       simp only [Subgraph.deleteVerts_verts, Subgraph.verts_top, Set.mem_sdiff, Set.mem_univ,
         true_and] at hx
       obtain ⟨v, hv, hvU⟩ := not_mem_augDel.1 hx
       exact ⟨⟨v, by simpa using hvU⟩, Subtype.ext hv.symm⟩⟩
   map_rel_iff' := by
     intro a b
-    have ha : a.1 ∉ U := by simpa using a.2
-    have hb : b.1 ∉ U := by simpa using b.2
-    have ha' : (Sum.inl a.1 : V ⊕ Fin k) ∉ augDel k U := not_mem_augDel.2 ⟨_, rfl, ha⟩
-    have hb' : (Sum.inl b.1 : V ⊕ Fin k) ∉ augDel k U := not_mem_augDel.2 ⟨_, rfl, hb⟩
+    have ha : a.val ∉ U := by simpa using a.property
+    have hb : b.val ∉ U := by simpa using b.property
+    have ha' : (Sum.inl a.val : V ⊕ Fin k) ∉ augDel k U := not_mem_augDel.2 ⟨_, rfl, ha⟩
+    have hb' : (Sum.inl b.val : V ⊕ Fin k) ∉ augDel k U := not_mem_augDel.2 ⟨_, rfl, hb⟩
     simp only [Subgraph.coe_adj, Subgraph.deleteVerts_adj, Subgraph.top_adj, Subgraph.verts_top,
       Set.mem_univ, true_and]
     exact ⟨fun h => ⟨ha, hb, h.2.2⟩, fun h => ⟨ha', hb', h.2.2⟩⟩
@@ -157,8 +157,8 @@ theorem numOdd_le {M : G.Subgraph} (hM : M.IsMatching) (U : Set V) :
     { verts := Set.univ
       Adj := fun x y => match x, y with
         | .inl a, .inl b => M.Adj a b
-        | .inl a, .inr i => (e.symm i).1 = a
-        | .inr i, .inl a => (e.symm i).1 = a
+        | .inl a, .inr i => (e.symm i).val = a
+        | .inr i, .inl a => (e.symm i).val = a
         | .inr _, .inr _ => False
       adj_sub := by
         rintro (a | i) (b | j) h
@@ -181,14 +181,14 @@ theorem numOdd_le {M : G.Subgraph} (hM : M.IsMatching) (U : Set V) :
         refine ⟨.inl b, hb, ?_⟩
         rintro (b' | j) h
         · exact congrArg Sum.inl (hbu b' h)
-        · exact absurd (h ▸ (e.symm j).2 : a ∈ S) (by simpa [S] using ha)
+        · exact absurd (h ▸ (e.symm j).property : a ∈ S) (by simpa [S] using ha)
       · refine ⟨.inr (e ⟨a, ha⟩), by simp [M'], ?_⟩
         rintro (b | j) h
         · exact absurd (M.edge_vert h) ha
-        · change (e.symm j).1 = a at h
+        · change (e.symm j).val = a at h
           have : e.symm j = ⟨a, ha⟩ := Subtype.ext h
           rw [← this, Equiv.apply_symm_apply]
-    · refine ⟨.inl (e.symm i).1, rfl, ?_⟩
+    · refine ⟨.inl (e.symm i).val, rfl, ?_⟩
       rintro (b | j) h
       · exact congrArg Sum.inl (Eq.symm h)
       · exact h.elim
@@ -243,7 +243,7 @@ theorem exists_isMatching_of_even (k : ℕ) (heven : Even (Nat.card V + k))
         · rw [hx]
         · apply ConnectedComponent.sound
           apply Adj.reachable
-          have hx2 := x.2
+          have hx2 := x.property
           simp only [Subgraph.deleteVerts_verts, Subgraph.verts_top, Set.mem_sdiff, Set.mem_univ,
             true_and] at hx2
           simp only [H, Subgraph.coe_adj, Subgraph.deleteVerts_adj, Subgraph.top_adj,
@@ -292,12 +292,12 @@ theorem exists_isMatching_of_even (k : ℕ) (heven : Even (Nat.card V + k))
     · exact absurd ⟨w, hw⟩ hv
     · exact ⟨i, hw⟩
   choose f hf using hp
-  let g : (M.vertsᶜ : Set V) → Fin k := fun v => f v.1 v.2
+  let g : (M.vertsᶜ : Set V) → Fin k := fun v => f v.val v.property
   have hinj : Injective g := fun v w h => Subtype.ext <|
-    Sum.inl_injective (hM'.1.eq_of_adj_right (hf v.1 v.2) (by
-      change f v.1 v.2 = f w.1 w.2 at h
+    Sum.inl_injective (hM'.1.eq_of_adj_right (hf v.val v.property) (by
+      change f v.val v.property = f w.val w.property at h
       rw [h]
-      exact hf w.1 w.2))
+      exact hf w.val w.property))
   have hcard : M.vertsᶜ.ncard ≤ k := by
     have := Nat.card_le_card_of_injective g hinj
     rwa [Nat.card_coe_set_eq, Nat.card_eq_fintype_card (α := Fin k), Fintype.card_fin] at this

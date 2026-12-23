@@ -146,7 +146,7 @@ theorem prob_incomplete_le (hn : 0 < n) {c : ℝ} (hm : (n : ℝ) * (Real.log n 
     rwa [Nat.cast_mul, Nat.cast_pow, Nat.cast_sub hn, Nat.cast_one] at this
   have h2 : ((n : ℝ) - 1) ^ m / (n : ℝ) ^ m ≤ Real.exp (-(m / n)) := by
     rw [← div_pow, show ((n : ℝ) - 1) / n = 1 - 1 / n by field_simp,
-      show -((m : ℝ) / n) = m * (-(1 / n)) by ring, Real.exp_nat_mul]
+      show -((m : ℝ) / n) = m * (-(1 / n)) by ring, Real.exp_natCast_mul]
     have h0 : 0 ≤ 1 - 1 / (n : ℝ) := by
       rw [sub_nonneg, div_le_one hn']; exact_mod_cast hn
     exact pow_le_pow_left₀ h0 (by linarith [Real.add_one_le_exp (-(1 / (n : ℝ)))]) m

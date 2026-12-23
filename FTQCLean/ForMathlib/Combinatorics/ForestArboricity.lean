@@ -49,12 +49,12 @@ theorem card_edgeFinset_le_of_cover [DecidableRel G.Adj] {t : ℕ}
   classical
   rcases isEmpty_or_nonempty V with hV | hV
   · have : G.edgeFinset = ∅ := by
-      ext e; induction e using Sym2.ind with | h u v => exact hV.elim u
+      ext e; induction e using Sym2.ind with | mk u v => exact hV.elim u
     simp [this]
   have hsub : G.edgeFinset ⊆ univ.biUnion fun i => (F i).edgeFinset := by
     intro e he
     induction e using Sym2.ind with
-    | h u v =>
+    | mk u v =>
       simp only [mem_edgeFinset, mem_edgeSet] at he
       obtain ⟨i, hi⟩ := iSup_adj.mp (hcover he)
       simp only [mem_biUnion, mem_univ, true_and, mem_edgeFinset, mem_edgeSet]

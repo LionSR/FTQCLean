@@ -102,8 +102,9 @@ lemma abs_aux_le (t : ℝ) : |G t * (1 - 2 / (1 + t ^ 2) ^ 2)| ≤ G t := by
 theorem le_tail (x : ℝ) : x / (1 + x ^ 2) * G x ≤ ∫ t in Ioi x, G t := by
   have hint : IntegrableOn (fun t => G t * (1 - 2 / (1 + t ^ 2) ^ 2)) (Ioi x) := by
     refine Integrable.mono' integrable_G.integrableOn ?_ ?_
-    · refine (Continuous.aestronglyMeasurable ?_)
-      exact continuous_G.mul (continuous_const.sub (continuous_const.div (by fun_prop)
+    · have hc : Continuous fun t : ℝ => (1 + t ^ 2) ^ 2 := by fun_prop
+      refine (Continuous.aestronglyMeasurable ?_)
+      exact continuous_G.mul (continuous_const.sub (continuous_const.div hc
         fun t => (pow_pos (one_add_sq_pos t) 2).ne'))
     · exact Eventually.of_forall fun t => by rw [Real.norm_eq_abs]; exact abs_aux_le t
   have hlim : Tendsto (fun t => -(t / (1 + t ^ 2) * G t)) atTop (𝓝 0) := by
