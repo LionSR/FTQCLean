@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.Computation.Input.UniversalHeadline
-import FTQCLean.FT.AharonovBenOr.Computation.Procedure.ControlSeparation
-import FTQCLean.FT.AharonovBenOr.Gadget.Target.Examples
+import FTQCLean.FT.AharonovBenOr.Computation.Input.Threshold
+import FTQCLean.FT.AharonovBenOr.Computation.Procedure.TransversalControl
+import FTQCLean.FT.AharonovBenOr.Gadget.Target.Accuracy
 
 /-!
 # An actual controlled addition and a change of logical labels

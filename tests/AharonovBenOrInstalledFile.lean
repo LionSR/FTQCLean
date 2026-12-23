@@ -3,9 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.Printer.Wiring.Audit
-import FTQCLean.FT.AharonovBenOr.Printer.Wiring.Checks
-import FTQCLean.FT.AharonovBenOr.Printer.Wiring.ComputableWitness
+import FTQCLean.FT.AharonovBenOr.Printer.Wiring.TheoremFourteen
+import FTQCLean.FT.AharonovBenOr.Printer.Wiring.Realizations
 
 /-!
 # Physical realization and negative controls for the emitted table

@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.Gadget.Paired.OwnedClock
+import FTQCLean.FT.AharonovBenOr.Gadget.Paired.RecoveryError
 
 /-! Regression tests for ownership of repeated and shared physical columns. -/
 open Finset

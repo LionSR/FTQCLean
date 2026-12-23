@@ -3,8 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.Computation.Code.SpreadControl
-import FTQCLean.FT.AharonovBenOr.Computation.Code.StateSpread
+import FTQCLean.FT.AharonovBenOr.Computation.Code.Marginals
 
 /-!
 # An old path bound must hold uniformly before an additional strike

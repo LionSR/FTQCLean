@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.Foundation.Distance
+import FTQCLean.FT.AharonovBenOr.Foundation.BadRectangles
 import FTQCLean.FT.AharonovBenOr.Foundation.Majority
 
 open FTQCLean.AharonovBenOr FTQCLean.AharonovBenOr.Labels

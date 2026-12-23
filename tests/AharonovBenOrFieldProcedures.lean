@@ -3,8 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.Gadget.Rectangle.PolynomialRecursion
-import FTQCLean.FT.AharonovBenOr.Gadget.Rectangle.PolynomialHighPhase
+import FTQCLean.FT.AharonovBenOr.Gadget.Rectangle.FieldGates
 
 /-!
 # Physical gates, obstruction and recursive book tests

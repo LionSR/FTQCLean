@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.Gadget.Paired.LiveRecoveryTraceNorm
+import FTQCLean.FT.AharonovBenOr.Gadget.Paired.LiveRecovery
 
 /-! A physical two-wire word pair with a separate two-state reference. -/
 

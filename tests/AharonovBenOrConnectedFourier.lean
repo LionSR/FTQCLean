@@ -3,10 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Library.Blank
-import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Program.ShiftTest
-import FTQCLean.FT.AharonovBenOr.Gadget.Rectangle.PolynomialHighPhase
-import FTQCLean.FT.AharonovBenOr.Gadget.Rectangle.PolynomialRecursion
+import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Library.Library
+import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Program.Fourier
+import FTQCLean.FT.AharonovBenOr.Gadget.Rectangle.FieldGates
 
 /-!
 # Thirteen-site private correction tests

@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.Hardware.Universal.PolynomialMachineChannel
-import FTQCLean.FT.AharonovBenOr.Density.Polynomial.PhaseGap
+import FTQCLean.FT.AharonovBenOr.Hardware.Universal.PolynomialMachine
+import FTQCLean.FT.AharonovBenOr.Density.Polynomial.ProjectiveDensity
 
 /-!
 # Projective universality and the installed channel compiler

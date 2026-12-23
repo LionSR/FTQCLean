@@ -3,9 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.Printer.Wiring.ComputableFourteen
-import FTQCLean.FT.AharonovBenOr.Printer.Wiring.ComputableWitness
-import FTQCLean.FT.AharonovBenOr.Printer.Wiring.NamesTheoremSeven
+import FTQCLean.FT.AharonovBenOr.Printer.Wiring.TheoremFourteen
+import FTQCLean.FT.AharonovBenOr.Printer.Wiring.Reader
 
 /-!
 # Testing the numerical boundary of the Aharonov–Ben-Or compiler

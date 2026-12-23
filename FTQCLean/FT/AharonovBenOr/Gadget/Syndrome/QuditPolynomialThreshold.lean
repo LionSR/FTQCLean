@@ -11,10 +11,10 @@ import Mathlib.Tactic.NormNum.Prime
 # Level reduction for the Aharonov–Ben-Or polynomial codes with a spread budget
 
 This file instantiates the qudit protocol with spread `6`
-(`FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.QuditSpreadProtocol`) with the **polynomial codes** of Aharonov and
-Ben-Or, and obtains one level of fault tolerance for every circuit of preparations, transversal
-scalar multiplications, transversal `SUM`s and measurements on polynomial-code blocks, in the
-Pauli-frame model: an instance of the library's `LevelReduction` whose malignant sets have
+(`FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.QuditSpreadProtocol`) with the **polynomial codes** of
+Aharonov and Ben-Or, and obtains one level of fault tolerance for every circuit of preparations,
+transversal scalar multiplications, transversal `SUM`s and measurements on polynomial-code blocks,
+in the Pauli-frame model: an instance of the library's `LevelReduction` whose malignant sets have
 `F₀ + 1` locations for any `F₀` with `6 F₀ ≤ t`.
 
 ## The code (`Qudit.polyCSS`)

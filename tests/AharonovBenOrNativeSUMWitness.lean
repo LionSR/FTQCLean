@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.Gadget.Native.SUMWitness
+import FTQCLean.FT.AharonovBenOr.Gadget.Native.ScheduleEvaluation
 
 open Finset
 open FTQCLean.SignedExpansion FTQCLean.AharonovBenOr

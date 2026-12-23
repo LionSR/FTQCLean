@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Circuit.BlankAllocation
-import FTQCLean.FT.AharonovBenOr.Gadget.Factory.EarlyLifetimes
-import FTQCLean.FT.AharonovBenOr.Gadget.Factory.ResourceInitialization
+import FTQCLean.FT.AharonovBenOr.Gadget.Factory.HeadClock
+import FTQCLean.FT.AharonovBenOr.Gadget.Factory.Initialization
 
 /-!
 # The native resource preparation clock

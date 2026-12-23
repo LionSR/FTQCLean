@@ -10,6 +10,10 @@ Module names follow directories; namespaces do not (they start with `FTQCLean.Ah
 A module may import only from its own directory's layer or from layers above it in this table.
 Subdirectories do not import each other in a cycle either. Keep both properties when you add a file.
 
+A module covers one topic, in about 300 to 1000 lines and never more than 1500. Its docstring says what
+it proves, and its `##` headings divide it into parts. Put a new lemma in the module on its topic; do not
+start a module for one lemma.
+
 | Directory | Content | Specific to the paper? |
 |---|---|---|
 | `Foundation/` | Recursive majority, hierarchically sparse sets, bad-rectangle counting, supported channels, signed fault expansions | no |
@@ -41,7 +45,16 @@ From the bottom up:
 | `Press`, `Bridge`, `DigitPress`, `Recast` | The final resource statements: polynomial time, input width, and codes given over another gate set |
 | `Concatenation` | Tools for building a computation code out of a one-level book: splitting a noisy run, blocks in an arbitrary state, faults that stay in their blocks |
 
-The main theorems are in the files named `Headline.lean`.
+The main theorems:
+
+| Theorem | Module |
+|---|---|
+| Theorems 12 and 13 at unit spread | `Run/UnitSpread` |
+| Repeated classical inputs; larger spread; spread two | `Input/Threshold`; `Radius/Threshold`; `Charge/SignedWeights` |
+| Inputs selected by a classical word, without a logical control | `Selection/Threshold`, `Bank/Threshold` |
+| Another universal hardware | `Digits/Threshold`, `Supply/Hardware`, `Bridge/Threshold` |
+| Open circuits and quantum inputs | `Quantum/EncodedInput`, `Reference/ReferenceSystem`, `Coding/OpenCompiler`, `Interface/OpenHardware` |
+| Polynomial-time compilation | `Press/Compiler`, `DigitPress/Compiler`, `Printer/OpenCompiler`, `Recast/ChangeOfGates` |
 
 ## What is not proved
 

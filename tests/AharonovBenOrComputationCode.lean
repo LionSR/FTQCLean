@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.Computation.Code.Existence
-import FTQCLean.FT.AharonovBenOr.Computation.Code.RangeTest
+import FTQCLean.FT.AharonovBenOr.Computation.Code.Threshold
+import FTQCLean.FT.AharonovBenOr.Computation.Code.Definition
 
 /-!
 # Same-family thresholds and external input regressions

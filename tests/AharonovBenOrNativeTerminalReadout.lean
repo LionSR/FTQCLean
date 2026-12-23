@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.Gadget.Paired.NativeTerminalReadout
+import FTQCLean.FT.AharonovBenOr.Gadget.Paired.TerminalReadout
 
 /-! An addressed gate touching two distinct report columns defeats a
 one-column closure certificate even if its ideal operation is identity. -/

@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.Threshold.RepeatedInput.PrimeGatesUniversalThreshold
-import FTQCLean.FT.AharonovBenOr.Gates.Prime.Literal
-import FTQCLean.FT.AharonovBenOr.Gates.Prime.Printed
+import FTQCLean.FT.AharonovBenOr.Threshold.RepeatedInput.Threshold
+import FTQCLean.FT.AharonovBenOr.Gates.Prime.Universality
+import FTQCLean.FT.AharonovBenOr.Gates.Prime.Placement
 
 /-!
 # Regression checks on the prime polynomial hardware

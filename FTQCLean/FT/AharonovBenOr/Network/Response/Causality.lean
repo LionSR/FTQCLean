@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.Network.Response.Adversary
-import FTQCLean.FT.AharonovBenOr.Network.Channel.RowIdeal
+import FTQCLean.FT.AharonovBenOr.Network.Response.JointNoise
+import FTQCLean.FT.AharonovBenOr.Network.Channel.DiamondNorm
 
 /-!
 # Faults outside the past of a set of outputs

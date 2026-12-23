@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Threshold.Stochastic
-import FTQCLean.FT.AharonovBenOr.Network.Release.MixedSource
-import FTQCLean.FT.AharonovBenOr.Network.Response.Independent
+import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Threshold.RepeatedInput
+import FTQCLean.FT.AharonovBenOr.Network.Release.Discard
+import FTQCLean.FT.AharonovBenOr.Network.Response.JointNoise
 
 /-!
 # A source containing a mixed-state intermediate

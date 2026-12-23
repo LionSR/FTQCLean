@@ -4,10 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Network.Response.Causality
-import FTQCLean.FT.AharonovBenOr.Computation.Code.ReferenceRecovery
-import FTQCLean.FT.AharonovBenOr.Computation.Code.ParallelRuns
-import FTQCLean.FT.AharonovBenOr.Computation.Recast.Slice
-import FTQCLean.FT.AharonovBenOr.Computation.Procedure.ReferenceOutcomes
+import FTQCLean.FT.AharonovBenOr.Computation.Code.LargerSpread
+import FTQCLean.FT.AharonovBenOr.Computation.Code.Correction
+import FTQCLean.FT.AharonovBenOr.Computation.Recast.TimeSlices
+import FTQCLean.FT.AharonovBenOr.Computation.Procedure.Procedures
 
 /-!
 # Faults in a parallel recovery stay in their blocks

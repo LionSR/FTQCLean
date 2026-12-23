@@ -21,14 +21,14 @@ locations of an exRec, and the rate `q` becomes `A.choose (F + 1) * q ^ (F + 1)`
 
 ## The model
 
-* **Frames** (`ABOSpread.FrameCode`). The Pauli frame of a block is an element of an additive
-  group `E` (for qudits of dimension `p`, a pair of vectors over `ZMod p`, in
-  `FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.QuditSpreadProtocol`). A frame code has a stabilizer subgroup `V`,
-  a normalizer subgroup `N ⊇ V` (the logical frames), a weight `wt` (the number of sites on which
-  a frame acts) and a correction radius `t`: every logical frame of weight at most `2 t` is a
-  stabilizer. A frame `e` is `r` errors away from the logical frame `l` (`FrameCode.Decodes`) if
-  `e - l - f ∈ V` for some `f` of weight at most `r`; the ideal decoder `FrameCode.dec` returns
-  such an `l` for `r = t`.
+* **Frames** (`ABOSpread.FrameCode`). The Pauli frame of a block is an element of an additive group
+  `E` (for qudits of dimension `p`, a pair of vectors over `ZMod p`, in
+  `FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.QuditSpreadProtocol`). A frame code has a stabilizer
+  subgroup `V`, a normalizer subgroup `N ⊇ V` (the logical frames), a weight `wt` (the number of
+  sites on which a frame acts) and a correction radius `t`: every logical frame of weight at most
+  `2 t` is a stabilizer. A frame `e` is `r` errors away from the logical frame `l`
+  (`FrameCode.Decodes`) if `e - l - f ∈ V` for some `f` of weight at most `r`; the ideal decoder
+  `FrameCode.dec` returns such an `l` for `r = t`.
 * **Circuits.** The circuit `C` is a circuit on `m` blocks as in
   `FTQCLean.FT.ExRec.MultiBlockSimulation` (`PauliFrame.MBGate`, whose wiring is reused):
   preparations of kinds `pk b`, one- and two-block gates `op i`, measurements of kinds `mk b`.

@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.Hardware.Universal.FieldThreshold
-import FTQCLean.FT.AharonovBenOr.Gates.Prime.UniversalPlacementGap
+import FTQCLean.FT.AharonovBenOr.Hardware.Universal.Threshold
+import FTQCLean.FT.AharonovBenOr.Gates.Prime.Universality
 
 /-!
 # Universal hardware, a phase obstruction, and the field threshold

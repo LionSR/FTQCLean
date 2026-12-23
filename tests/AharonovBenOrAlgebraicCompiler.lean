@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.Numbers.Printing.Installed
-import FTQCLean.FT.AharonovBenOr.Numbers.Printing.Fourteen
+import FTQCLean.FT.AharonovBenOr.Numbers.Printing.TheoremSeven
+import FTQCLean.FT.AharonovBenOr.Numbers.Printing.UniversalSource
 
 /-!
 # Full timed circuit printing and algebraic descriptions

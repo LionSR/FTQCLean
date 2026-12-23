@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.Gadget.Recovery.AddressedFlaggedWait
+import FTQCLean.FT.AharonovBenOr.Gadget.Recovery.FaultLocations
 
 /-! The device basis distinguishes an addressed dit from its untouched spectators. -/
 

@@ -1,6 +1,6 @@
-import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.SpreadBudget
-import FTQCLean.FT.AharonovBenOr.Foundation.Suppression
-import FTQCLean.FT.AharonovBenOr.Foundation.CleanReadout
+import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.PolynomialCSS
+import FTQCLean.FT.AharonovBenOr.Foundation.RecursionDepth
+import FTQCLean.FT.AharonovBenOr.Foundation.Majority
 import Mathlib.Tactic.Ring
 
 open FTQCLean.AharonovBenOr FTQCLean.AharonovBenOr.Labels

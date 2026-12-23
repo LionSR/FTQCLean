@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Computation.Book.LevelReduction
-import FTQCLean.FT.AharonovBenOr.Computation.Code.CorrelatedInput
+import FTQCLean.FT.AharonovBenOr.Computation.Code.GateSpread
 
 /-!
 # Level reduction when some input blocks are arbitrary

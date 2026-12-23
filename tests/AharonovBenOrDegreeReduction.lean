@@ -1,5 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.CoherentDegreeReduction
-import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.OpeningFaults
+import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.DegreeReduction
 
 open FTQCLean.AharonovBenOr
 

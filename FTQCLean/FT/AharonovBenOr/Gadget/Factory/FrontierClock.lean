@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Circuit.HeldRegister
-import FTQCLean.FT.AharonovBenOr.Gadget.Factory.CopyAllocationClock
-import FTQCLean.FT.AharonovBenOr.Gadget.Factory.WorkspaceClock
+import FTQCLean.FT.AharonovBenOr.Gadget.Factory.PrivateClock
+import FTQCLean.FT.AharonovBenOr.Gadget.Factory.Initialization
 
 /-!
 # Held data and addressed coupling idles at the inverse frontier
