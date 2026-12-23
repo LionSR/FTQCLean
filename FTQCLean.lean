@@ -1594,6 +1594,7 @@ import FTQCLean.Stabilizer.BivariateBicycle72
 import FTQCLean.Stabilizer.BivariateBicycle108
 import FTQCLean.Stabilizer.BivariateBicycle144
 import FTQCLean.Stabilizer.BivariateBicycle90
+import FTQCLean.Stabilizer.BivariateBicycleCluster
 import FTQCLean.Stabilizer.Bounds
 import FTQCLean.Stabilizer.CSS
 import FTQCLean.Stabilizer.CSSCleaning
@@ -1616,6 +1617,7 @@ import FTQCLean.Classical.RandomLocalCodesPE
 import FTQCLean.Classical.RandomLDPC
 import FTQCLean.Classical.RandomExpander
 import FTQCLean.Stabilizer.CWS
+import FTQCLean.Stabilizer.ClusterSearch
 import FTQCLean.Stabilizer.CodeCounting
 import FTQCLean.Stabilizer.GottesmanFamily
 import FTQCLean.Stabilizer.PropagationRules

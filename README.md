@@ -116,6 +116,8 @@ On a shared machine, run Lean through `tools/lake.sh`. It passes on only `build`
 tools/lake.sh lean tests/SteaneWiring.lean
 ```
 
+The distances of the bivariate bicycle codes `[[90, 8, 10]]`, `[[108, 8, 10]]` and `[[144, 12, 12]]` are certified by a search that the kernel evaluates (`FTQCLean/Stabilizer/ClusterSearch.lean`). `tools/bb_cluster_search.py` generates its tables and splits it into chunks; the kernel checks every table, so a wrong table fails to build.
+
 ## Proof standards
 
 - Theorems depend only on the three standard axioms: no `sorry`, `admit`, new axioms, `native_decide`, or `bv_decide`. `sorry` is allowed only in `skeleton/`.
