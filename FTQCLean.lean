@@ -569,6 +569,11 @@ import FTQCLean.FT.AharonovBenOr.Computation.Coding.Report
 import FTQCLean.FT.AharonovBenOr.Computation.Coding.Resources
 import FTQCLean.FT.AharonovBenOr.Computation.Coding.Synthesis
 import FTQCLean.FT.AharonovBenOr.Computation.Coding.Thirteen
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.Decoder
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.OneLevel
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.PolynomialCode
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.PrimeExchange
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.PrimeLetters
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.BrokenInput
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Locality
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Split
@@ -3418,6 +3423,7 @@ import FTQCLean.FT.AharonovBenOr.Network.Implementation.Basic
 import FTQCLean.FT.AharonovBenOr.Network.Implementation.CompiledAccuracy
 import FTQCLean.FT.AharonovBenOr.Network.Implementation.Contract
 import FTQCLean.FT.AharonovBenOr.Network.Implementation.Cost
+import FTQCLean.FT.AharonovBenOr.Network.Implementation.ExactBook
 import FTQCLean.FT.AharonovBenOr.Network.Implementation.Identical
 import FTQCLean.FT.AharonovBenOr.Network.Implementation.Names
 import FTQCLean.FT.AharonovBenOr.Network.Implementation.SourcePrecision

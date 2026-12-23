@@ -96,12 +96,6 @@ theorem range_of_resets (h : ∀ i, ∃ L : Act Q one S, u.ideal.op i = c.embed 
     Y = c.embed * c.embedᴴ * Y * (c.embed * c.embedᴴ) := by rw [hY, hY']
     _ = _ := by simp only [Matrix.mul_assoc]
 
-/-- The writers of the boundary of a code are closed under scalar multiples. -/
-theorem cut_smul_write (c : Code Q S) (k : ℕ) (z : ℂ) {T : Mat (words S Q) Q}
-    (h : (cut c k).write T) : (cut c k).write (z • T) := by
-  obtain ⟨M, hm, rfl⟩ := h
-  exact ⟨z • M, Submodule.smul_mem _ z hm, rfl⟩
-
 /-- An arbitrary operator on at most `k` sites of a code block is written by the boundary. -/
 theorem cut_supported_write (c : Code Q S) {s : Finset S} (hs : s.card ≤ k) {M : Act Q S S}
     (hm : Matrix.IsSupportedOn (X := fun _ : S => Q) M s) :
