@@ -1,0 +1,179 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.Generic.Lemma157OneLevel
+import FTQCLean.FT.Hamiltonian.General157Family
+
+/-!
+# Lemma 15.7 for a general protocol: the decoder of one level
+
+Gottesman, Section 15.8.3, Lemma 15.7. For a circuit `C` over the alphabet of a kit of gadgets, the
+decoder of one level acts on the amplitude vectors of the compiled circuit, which are functions of
+the record of the outcomes and of the configuration of the register: it applies the \*-decoder to
+every block, writes the decoded record beside the record, and keeps the record and the syndromes
+as junk. It is an isometry, it respects the readouts, and it maps the fault runs of the compiled
+circuit on `F'` to fault runs of `C` on the set of bad locations of `F'`.
+
+## Main definitions
+
+* `Kit.decR`: the decoded record.
+* `Kit.runDec`: the decoder.
+
+## Main statements
+
+* `Kit.isSpanDecoder_runDec`: **Lemma 15.7 for one level of any fault-tolerant protocol**, for all
+  fault paths with one decoder.
+
+Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
+Section 15.8.3, Lemma 15.7, eqs. (15.62), (15.63); Definitions 10.5, 10.6; Procedure 14.1.
+-/
+
+open Finset Matrix
+open scoped Kronecker
+
+namespace HilbertMB
+
+open HilbertStrip Compile QHam
+
+namespace Kit
+
+variable {Lb : Type} [Fintype Lb] [DecidableEq Lb] {A : Alphabet Lb} {W Sc Rb : Type}
+  [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] (K : Kit A W Sc Rb)
+  {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A n B M Out)
+
+/-- **The decoded record**: for every location of `C` an outcome with the decoded visible part. -/
+noncomputable def decR (o' : (K.compile C).Rec) : C.Rec := fun j =>
+  A.rep _ (dvisC ((K.compile C).visR o') j)
+
+variable {K C}
+
+theorem visR_decR (o' : (K.compile C).Rec) :
+    C.visR (K.decR C o') = dvisC ((K.compile C).visR o') :=
+  funext fun _ => A.vis_rep _ _
+
+/-- **The readout of the \*-decoder**: a configuration of the register and the decoded
+configurations in which the decoder has a nonzero amplitude give the same readout. -/
+theorem read_eq_of_gd_ne_zero (d : M) {l : B → Lb} {s : B → Rb} {σ : B × W → Lb}
+    (h : gd K.code (Equiv.refl (B × W)) (l, s) σ ≠ 0) :
+    C.read d (fun b => K.rdW fun w => σ (b, w)) = C.read d l := by
+  classical
+  have h1 := congrArg (gd K.code (Equiv.refl (B × W)) * ·) (K.read_dec C d (C.read d l))
+  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, gd_unitary, Matrix.one_mul] at h1
+  have h2 := congrFun (congrFun h1 (l, s)) σ
+  rw [← diagonal_one, diagonal_kronecker_diagonal, mul_diagonal, diagonal_mul] at h2
+  rw [show C.cm.read d l = C.read d l from rfl, ite_eq_left rfl, one_mul, one_mul] at h2
+  by_contra hne
+  rw [ite_eq_right hne, mul_zero] at h2
+  exact h h2.symm
+
+variable (K C)
+
+/-- **The decoder of one level**: the \*-decoder of all blocks at every record, with the decoded
+record written beside it; the junk is the record and the syndromes. -/
+noncomputable def runDec : ((K.compile C).Rec × (B × W → Lb) → ℂ) →ₗ[ℂ]
+    ((C.Rec × (B → Lb)) × ((K.compile C).Rec × (B → Rb)) → ℂ) where
+  toFun ξ q := if q.1.1 = K.decR C q.2.1 then
+    (gd K.code (Equiv.refl (B × W)) *ᵥ fun σ => ξ (q.2.1, σ)) (q.1.2, q.2.2) else 0
+  map_add' ξ ξ' := by
+    funext q
+    change (if q.1.1 = K.decR C q.2.1 then _ else (0 : ℂ)) =
+      (if q.1.1 = K.decR C q.2.1 then _ else (0 : ℂ)) + if q.1.1 = K.decR C q.2.1 then _ else 0
+    split_ifs
+    · exact congrFun (mulVec_add _ (fun σ => ξ (q.2.1, σ)) fun σ => ξ' (q.2.1, σ)) _
+    · rw [add_zero]
+  map_smul' c ξ := by
+    funext q
+    change (if q.1.1 = K.decR C q.2.1 then _ else (0 : ℂ)) =
+      c * if q.1.1 = K.decR C q.2.1 then _ else 0
+    split_ifs
+    · exact congrFun (mulVec_smul _ c fun σ => ξ (q.2.1, σ)) _
+    · rw [mul_zero]
+
+variable {K C}
+
+theorem runDec_apply (ξ : (K.compile C).Rec × (B × W → Lb) → ℂ) (o : C.Rec) (l : B → Lb)
+    (o' : (K.compile C).Rec) (s : B → Rb) : K.runDec C ξ ((o, l), (o', s)) =
+      if o = K.decR C o' then
+        (gd K.code (Equiv.refl (B × W)) *ᵥ fun σ => ξ (o', σ)) (l, s) else 0 := rfl
+
+/-- **The decoder preserves the inner product.** -/
+theorem sum_star_runDec (ξ ξ' : (K.compile C).Rec × (B × W → Lb) → ℂ) :
+    ∑ q, star (K.runDec C ξ q) * K.runDec C ξ' q = ∑ p, star (ξ p) * ξ' p := by
+  have key : ∀ o' : (K.compile C).Rec,
+      ∑ x : (B → Lb) × (B → Rb),
+        star ((gd K.code (Equiv.refl (B × W)) *ᵥ fun σ => ξ (o', σ)) x) *
+          (gd K.code (Equiv.refl (B × W)) *ᵥ fun σ => ξ' (o', σ)) x =
+        ∑ σ, star (ξ (o', σ)) * ξ' (o', σ) := by
+    intro o'
+    change star (gd K.code (Equiv.refl (B × W)) *ᵥ fun σ => ξ (o', σ)) ⬝ᵥ
+      (gd K.code (Equiv.refl (B × W)) *ᵥ fun σ => ξ' (o', σ)) =
+        star (fun σ => ξ (o', σ)) ⬝ᵥ fun σ => ξ' (o', σ)
+    rw [star_mulVec, dotProduct_mulVec, vecMul_vecMul, gd_isometry, vecMul_one]
+  have h1 : ∀ o : C.Rec, (∑ l : B → Lb, ∑ o' : (K.compile C).Rec, ∑ s : B → Rb,
+      star (K.runDec C ξ ((o, l), (o', s))) * K.runDec C ξ' ((o, l), (o', s))) =
+      ∑ o' : (K.compile C).Rec, ∑ l : B → Lb, ∑ s : B → Rb,
+        star (K.runDec C ξ ((o, l), (o', s))) * K.runDec C ξ' ((o, l), (o', s)) :=
+    fun o => sum_comm
+  simp only [Fintype.sum_prod_type]
+  rw [sum_congr rfl fun o _ => h1 o, sum_comm]
+  refine sum_congr rfl fun o' _ => ?_
+  rw [sum_eq_single (K.decR C o') (fun o _ ho => ?_) fun h => absurd (mem_univ _) h, ← key o',
+    Fintype.sum_prod_type]
+  · refine sum_congr rfl fun l _ => sum_congr rfl fun s _ => ?_
+    rw [runDec_apply, runDec_apply, ite_eq_left rfl, ite_eq_left rfl]
+  · refine sum_eq_zero fun l _ => sum_eq_zero fun s _ => ?_
+    rw [runDec_apply, ite_eq_right ho, star_zero, zero_mul]
+
+variable [DecidableEq Out] [Inhabited Lb] {t : ℕ}
+
+/-- **Lemma 15.7 for one level of any fault-tolerant protocol** (Gottesman, Section 15.8.3): for a
+kit of gadgets that is fault tolerant for a code correcting `t` errors (Definition 10.5), the
+decoder `runDec` is an isometry that respects the readouts and maps the fault runs of the compiled
+circuit on the fault path `F'` to fault runs of `C` on the set of the bad locations of `F'`
+(Procedure 14.1), for all fault paths at once. -/
+theorem isSpanDecoder_runDec (hK : K.IsFT t) :
+    IsSpanDecoder (K.compile C).runSpan C.runSpan (fun F' => (K.level C).bad t F')
+      (K.compile C).readR C.readR ((K.compile C).Rec × (B → Rb)) (K.runDec C) where
+  isRec := by
+    refine ⟨sum_star_runDec, ?_⟩
+    rintro ⟨o₁, σ⟩ ⟨⟨o, l⟩, ⟨o', s⟩⟩ h
+    rw [runDec_apply] at h
+    have ho : o = K.decR C o' := by
+      by_contra hne
+      exact h (ite_eq_right hne)
+    rw [ite_eq_left ho] at h
+    have ho' : o' = o₁ := by
+      by_contra hne
+      refine h ?_
+      have h0 : (fun σ' => (Pi.single (o₁, σ) 1 : (K.compile C).Rec × (B × W → Lb) → ℂ) (o', σ')) =
+          0 := funext fun σ' => Pi.single_eq_of_ne (fun e => hne (congrArg Prod.fst e)) _
+      rw [h0, mulVec_zero]
+      rfl
+    subst ho'
+    have h0 : (fun σ' => (Pi.single (o', σ) 1 : (K.compile C).Rec × (B × W → Lb) → ℂ) (o', σ')) =
+        Pi.single σ 1 := by
+      funext σ'
+      by_cases hσ : σ' = σ
+      · rw [hσ, Pi.single_eq_same, Pi.single_eq_same]
+      · rw [Pi.single_eq_of_ne hσ, Pi.single_eq_of_ne fun e => hσ (congrArg Prod.snd e)]
+    rw [h0, mulVec_single_one] at h
+    have hm := memL_compile_fst (K := K) (C := C) ((K.compile C).visR o')
+    have hr := read_eq_of_gd_ne_zero (C := C)
+      (C.prog.data.memL (dvisC ((K.compile C).visR o')) (List.finRange (n + 2)) C.m0) h
+    change C.read (C.prog.data.memL (C.visR o) (List.finRange (n + 2)) C.m0) l =
+      C.read ((K.compile C).prog.data.memL ((K.compile C).visR o')
+        (List.finRange (K.nc C + 2)) (K.compile C).m0).1 fun b => K.rdW fun w => σ (b, w)
+    rw [hm, hr, ho, visR_decR]
+  mem F' ξ hξ := by
+    rintro ⟨o', s⟩ o
+    by_cases ho : o = K.decR C o'
+    · have h := slice_mem_runV hK (hξ o') s
+      rw [← visR_decR, ← ho] at h
+      exact (congrArg (· ∈ _) (funext fun l => ite_eq_left ho)).mpr h
+    · exact (congrArg (· ∈ _) (funext fun l => ite_eq_right ho)).mpr (Submodule.zero_mem _)
+
+end Kit
+
+end HilbertMB

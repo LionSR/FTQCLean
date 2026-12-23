@@ -2724,6 +2724,17 @@ import FTQCLean.FT.Generic.KitDistWord
 import FTQCLean.FT.Generic.KitSteane
 import FTQCLean.FT.Generic.KitSteanePrep
 import FTQCLean.FT.Generic.KitUnivSteane
+import FTQCLean.FT.Generic.Lemma157Decoder
+import FTQCLean.FT.Generic.Lemma157Gadget
+import FTQCLean.FT.Generic.Lemma157Level
+import FTQCLean.FT.Generic.Lemma157Local
+import FTQCLean.FT.Generic.Lemma157OneLevel
+import FTQCLean.FT.Generic.Lemma157Pure
+import FTQCLean.FT.Generic.Lemma157Run
+import FTQCLean.FT.Generic.Lemma157Segment
+import FTQCLean.FT.Generic.Lemma157Step
+import FTQCLean.FT.Generic.Lemma157Threshold
+import FTQCLean.FT.Generic.Lemma157Tower
 import FTQCLean.FT.Hamiltonian.Uniform157Lift
 import FTQCLean.FT.Hamiltonian.Uniform157Pauli
 import FTQCLean.FT.Hamiltonian.Uniform157PauliB
@@ -2819,6 +2830,9 @@ import FTQCLean.FT.Hamiltonian.Univ157Threshold
 import FTQCLean.FT.Hamiltonian.Univ157Tower
 import FTQCLean.FT.Hamiltonian.Univ157Track
 import FTQCLean.FT.Hamiltonian.Univ157Weight
+import FTQCLean.FT.Hamiltonian.General157Family
+import FTQCLean.FT.Hamiltonian.General157Mixed
+import FTQCLean.FT.Hamiltonian.General157Purify
 import FTQCLean.FT.FowlerCircuit.BornThreshold
 import FTQCLean.FT.FowlerCircuit.EdgeNoise
 import FTQCLean.FT.FowlerCircuit.LayeredCircuit
