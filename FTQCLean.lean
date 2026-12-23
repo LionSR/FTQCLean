@@ -2520,6 +2520,9 @@ import FTQCLean.Stabilizer.FiveQutritUnique
 import FTQCLean.Stabilizer.FiveRegisterNormal
 import FTQCLean.Stabilizer.FiveRegisterPure
 import FTQCLean.Stabilizer.BivariateBicycleSearch
+import FTQCLean.Stabilizer.ApmWeightFour
+import FTQCLean.Stabilizer.ApmZhao1152Distance
+import FTQCLean.Stabilizer.ApmZhaoTableA1
 import FTQCLean.FT.Hamiltonian.LevelReduction
 import FTQCLean.FT.Lemma135.DerivedCorrection
 import FTQCLean.FT.ExRec.HilbertMalignantF
