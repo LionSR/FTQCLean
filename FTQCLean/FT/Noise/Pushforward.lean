@@ -93,6 +93,62 @@ theorem IsLocalStochastic.sum_forall_mem_label_le {w : Finset Loc → ℝ} {p : 
     rw [sum_image fun _ _ _ _ hxy => singleton_injective hxy]
     simp [linkRate]
 
+omit [DecidableEq Loc] in
+/-- **The rate of a label in two stages.** Let `f` assign an intermediate label to every location,
+and let `g` assign the final label to the intermediate one. If the intermediate labels with final
+label `e` and nonzero rate are injectively named by the elements of `K`, then the rate of `e` is at
+most the sum of bounds for the named rates. -/
+theorem linkRate_bind_le {F κ : Type*} [DecidableEq F] {f : Loc → Option F} {g : F → Option E}
+    {p : Loc → ℝ} (hp : ∀ l, 0 ≤ p l) {e : E} (φ : F → κ) (K : Finset κ) (B : κ → ℝ)
+    (hB : ∀ k ∈ K, 0 ≤ B k) (hinj : ∀ w w', g w = some e → g w' = some e → φ w = φ w' → w = w')
+    (h : ∀ w, g w = some e → linkRate f p w ≤ 0 ∨ φ w ∈ K ∧ linkRate f p w ≤ B (φ w)) :
+    linkRate (fun l => (f l).bind g) p e ≤ ∑ k ∈ K, B k := by
+  classical
+  have hsub : linkRate (fun l => (f l).bind g) p e ≤ ∑ k ∈ K, ∑ l with
+      (∃ w, f l = some w ∧ g w = some e ∧ φ w = k), p l := by
+    unfold linkRate
+    rw [← sum_filter_add_sum_filter_not _ fun l => ∃ w, f l = some w ∧ φ w ∈ K, filter_filter,
+      filter_filter]
+    have hz : ∑ l with (f l).bind g = some e ∧ ¬ ∃ w, f l = some w ∧ φ w ∈ K, p l ≤ 0 := by
+      refine sum_nonpos fun l hl => ?_
+      obtain ⟨h1, h2⟩ := (mem_filter.1 hl).2
+      obtain ⟨w, hw, hg⟩ := Option.bind_eq_some_iff.1 h1
+      rcases h w hg with h0 | h0
+      · exact (single_le_sum (f := p) (fun l _ => hp l)
+          (mem_filter.2 ⟨mem_univ l, hw⟩)).trans h0
+      · exact (h2 ⟨w, hw, h0.1⟩).elim
+    refine (add_le_of_nonpos_right hz).trans (le_of_eq ?_)
+    rw [← sum_biUnion]
+    · refine sum_congr ?_ fun _ _ => rfl
+      ext l
+      simp only [mem_filter, mem_univ, true_and, mem_biUnion, Option.bind_eq_some_iff]
+      constructor
+      · rintro ⟨⟨w, hw, hg⟩, w', hw', hk⟩
+        obtain rfl : w = w' := Option.some_injective _ (hw.symm.trans hw')
+        exact ⟨_, hk, w, hw, hg, rfl⟩
+      · rintro ⟨_, hk, w, hw, hg, rfl⟩
+        exact ⟨⟨w, hw, hg⟩, w, hw, hk⟩
+    · refine fun k _ k' _ hne => disjoint_left.2 fun l hl hl' => hne ?_
+      obtain ⟨w, hw, -, rfl⟩ := (mem_filter.1 hl).2
+      obtain ⟨w', hw', -, rfl⟩ := (mem_filter.1 hl').2
+      rw [Option.some_injective _ (hw.symm.trans hw')]
+  refine hsub.trans (sum_le_sum fun k hk => ?_)
+  by_cases hex : ∃ w, g w = some e ∧ φ w = k
+  · obtain ⟨w, hg, rfl⟩ := hex
+    have : ∑ l with (∃ w', f l = some w' ∧ g w' = some e ∧ φ w' = φ w), p l = linkRate f p w := by
+      unfold linkRate
+      refine sum_congr ?_ fun _ _ => rfl
+      ext l
+      simp only [mem_filter, mem_univ, true_and]
+      exact ⟨fun ⟨w', hf, hg', hφ⟩ => hinj _ _ hg' hg hφ ▸ hf, fun hf => ⟨w, hf, hg, rfl⟩⟩
+    rw [this]
+    rcases h w hg with h0 | h0
+    · exact h0.trans (hB _ hk)
+    · exact h0.2
+  · refine le_of_eq_of_le (sum_eq_zero fun l hl => ?_) (hB k hk)
+    obtain ⟨w, -, hg, hφ⟩ := (mem_filter.1 hl).2
+    exact (hex ⟨w, hg, hφ⟩).elim
+
 section LabelSet
 
 variable [Fintype E]

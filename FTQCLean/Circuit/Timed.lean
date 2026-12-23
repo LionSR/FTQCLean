@@ -14,7 +14,8 @@ measurements and waiting (idle) qubits. Operations of one step act on disjoint s
 their order within the step does not matter.
 
 A timed circuit has a flat circuit `flat` (`Circuit/Dem.lean`), its sequence of gates and
-measurements. Preparations are in `|0⟩` and act on fresh qubits, so they are part of the input state.
+measurements. Preparations are in `|0⟩` and act on fresh qubits, so they are part of the input
+state.
 
 The main result evaluates the detecting region of a `Z`-type parity step by step. A family of
 vectors `R n` that satisfies the pull-back rule of every step is the region at the start of step `n`
@@ -125,6 +126,50 @@ noncomputable def pos (n : ℕ) : Fin (C.flat.length + 1) :=
 
 theorem drop_pos {n : ℕ} (h : n ≤ C.N) : C.flat.drop (C.pos n) = C.tail n :=
   (List.suffix_iff_eq_drop.1 (C.tail_suffix_flat h)).symm
+
+/-- At most one operation of a step contains a given qubit, so sums over the operations of a
+step that only see this qubit have at most one term. -/
+theorem sum_ops_eq {M : Type*} [AddCommMonoid M] {n : ℕ} {q : ι} {f : TimedOp ι → M}
+    (hf : ∀ op, q ∉ op.support → f op = 0) {op : TimedOp ι} (hop : op ∈ C.ops n)
+    (hq : q ∈ op.support) : ∑ op ∈ C.ops n, f op = f op := by
+  refine sum_eq_single op (fun op' hop' hne => hf _ fun hq' => ?_) fun h => (h hop).elim
+  exact disjoint_left.1 (C.disjoint n op' hop' op hop hne) hq' hq
+
+/-- A bound for the operation that contains `q` bounds the sum over the operations of a step. -/
+theorem sum_ops_le {M : Type*} [AddCommMonoid M] [PartialOrder M] {n : ℕ} {q : ι}
+    {f : TimedOp ι → M} (hf : ∀ op, q ∉ op.support → f op = 0) {B : M} (hB : 0 ≤ B)
+    (h : ∀ op ∈ C.ops n, q ∈ op.support → f op ≤ B) : ∑ op ∈ C.ops n, f op ≤ B := by
+  by_cases hq : ∃ op ∈ C.ops n, q ∈ op.support
+  · obtain ⟨op, hop, hq⟩ := hq
+    exact (C.sum_ops_eq hf hop hq).trans_le (h op hop hq)
+  · push Not at hq
+    exact (sum_eq_zero fun op hop => hf op (hq op hop)).trans_le hB
+
+variable {C} in
+/-- The pull-back through a step in which `q` is the control of a `CNOT` gate. -/
+theorem sum_pull_cnot {u v : ι → F2} {n : ℕ} {q t : ι} (h : .cnot q t ∈ C.ops n) :
+    ∑ op ∈ C.ops n, op.pull u v q = v t := by
+  rw [C.sum_ops_eq (f := fun op => op.pull u v q) (fun _ => TimedOp.pull_eq_zero) h
+    (by simp [TimedOp.support])]
+  simp [TimedOp.pull]
+
+variable {C} in
+/-- The pull-back through a step in which `q` is measured. -/
+theorem sum_pull_meas {u v : ι → F2} {n : ℕ} {q : ι} (h : .meas q ∈ C.ops n) :
+    ∑ op ∈ C.ops n, op.pull u v q = u q := by
+  rw [C.sum_ops_eq (f := fun op => op.pull u v q) (fun _ => TimedOp.pull_eq_zero) h
+    (by simp [TimedOp.support])]
+  simp [TimedOp.pull]
+
+variable {C} in
+/-- The region does not change at `q` in a step in which `q` is neither a control nor measured. -/
+theorem sum_pull_eq_zero {u v : ι → F2} {n : ℕ} {q : ι} (h : ∀ t, .cnot q t ∉ C.ops n)
+    (h' : .meas q ∉ C.ops n) : ∑ op ∈ C.ops n, op.pull u v q = 0 := by
+  refine sum_eq_zero fun op hop => ?_
+  cases op with
+  | cnot c t => exact ite_eq_right fun hc : q = c => h t (hc ▸ hop)
+  | meas q' => exact ite_eq_right fun hc : q = q' => h' (hc ▸ hop)
+  | _ => rfl
 
 variable [Fintype ι]
 

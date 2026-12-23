@@ -603,6 +603,8 @@ import FTQCLean.FT.Counting.ToricReadoutMatching
 import FTQCLean.FT.Counting.ToricReadoutThreshold
 import FTQCLean.FT.Counting.WeightedMatching
 import FTQCLean.FT.EastinKnill
+import FTQCLean.FT.FowlerCircuit.Circuit
+import FTQCLean.FT.FowlerCircuit.Links
 import FTQCLean.FT.FowlerThreshold
 import FTQCLean.FT.Gadgets
 import FTQCLean.FT.GateTeleportation
@@ -618,6 +620,7 @@ import FTQCLean.FT.Noise.Exclusive
 import FTQCLean.FT.Noise.ExclusiveLower
 import FTQCLean.FT.Noise.LocalStochastic
 import FTQCLean.FT.Noise.Pushforward
+import FTQCLean.FT.Noise.TimedDepolarizing
 import FTQCLean.FT.PermutationGadgets
 import FTQCLean.FT.PastawskiYoshida
 import FTQCLean.FT.PastawskiYoshidaThreshold
