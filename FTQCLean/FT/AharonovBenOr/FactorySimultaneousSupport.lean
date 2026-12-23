@@ -25,16 +25,17 @@ variable (p : ℕ) [Fact p.Prime] {d : ℕ}
 
 local instance : DecidableEq (Word I p) := inferInstance
 local instance : DecidableEq (PreBank I p) := inferInstance
-local instance : DecidableEq (TailReference R I p) := inferInstance
+local instance supportReferenceEq : DecidableEq (TailReference R I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Probe I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Live (TailReference R I p) I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Bank I p) := inferInstance
-local instance : DecidableEq (TailInput R I p) := inferInstance
+local instance supportInputEq : DecidableEq (TailInput R I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Output (TailReference R I p) I p) := inferInstance
 local instance : DecidableEq (TailOutput R I p) := inferInstance
-local instance : Fintype (TailReference R I p) := inferInstance
-local instance : Fintype (PairedReplacement.Live (TailReference R I p) I p) := inferInstance
-local instance : Fintype (TailInput R I p) := inferInstance
+local instance supportRefFin : Fintype (TailReference R I p) := inferInstance
+local instance supportLiveFin : Fintype (PairedReplacement.Live (TailReference R I p) I p) :=
+  inferInstance
+local instance supportInputFin : Fintype (TailInput R I p) := inferInstance
 
 /-- A basis word agrees with a member of the code off the allowed
 region. The region may be larger than a single gate's ports. -/

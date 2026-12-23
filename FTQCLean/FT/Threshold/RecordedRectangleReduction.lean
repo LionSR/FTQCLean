@@ -65,7 +65,8 @@ noncomputable def disjointUnions (T : Finset K) (W : K → Finset (Finset Loc)) 
     Finset (Finset Loc) := by
   classical
   exact ((T.pi W).filter fun f => ∀ i j : {i // i ∈ T}, i ≠ j →
-    Disjoint (f i.1 i.2) (f j.1 j.2)).image fun f => T.attach.biUnion fun i => f i.1 i.2
+    Disjoint (f i.val i.property) (f j.val j.property)).image fun f =>
+      T.attach.biUnion fun i => f i.val i.property
 
 omit [Fintype Loc] in
 theorem biUnion_mem_disjointUnions (T : Finset K) (W : K → Finset (Finset Loc))
@@ -76,7 +77,7 @@ theorem biUnion_mem_disjointUnions (T : Finset K) (W : K → Finset (Finset Loc)
   unfold disjointUnions
   refine mem_image.mpr ⟨fun i _ => g i, mem_filter.mpr ⟨mem_pi.mpr hg, ?_⟩, ?_⟩
   · intro i j h
-    exact hdisj i.1 i.2 j.1 j.2 (fun e => h (Subtype.ext e))
+    exact hdisj i.val i.property j.val j.property (fun e => h (Subtype.ext e))
   · ext l
     simp
 
@@ -106,13 +107,14 @@ theorem disjointUnionBudget_le_product (T : Finset K) (W : K → Finset (Finset 
   classical
   simp only [disjointUnions, budget, prod_sum]
   let good := fun f : (i : K) → i ∈ T → Finset Loc => ∀ i j : {i // i ∈ T}, i ≠ j →
-    Disjoint (f i.1 i.2) (f j.1 j.2)
+    Disjoint (f i.val i.property) (f j.val j.property)
   calc _
-      ≤ ∑ f ∈ (T.pi W).filter good, ∏ l ∈ T.attach.biUnion (fun i => f i.1 i.2), a.rates l :=
+      ≤ ∑ f ∈ (T.pi W).filter good,
+          ∏ l ∈ T.attach.biUnion (fun i => f i.val i.property), a.rates l :=
         sum_image_le_sum_of_nonneg _ _ (fun S : Finset Loc => ∏ l ∈ S, a.rates l)
           (fun S => prod_nonneg fun l _ =>
           a.stochastic.rate_nonneg l)
-    _ = ∑ f ∈ (T.pi W).filter good, ∏ i ∈ T.attach, ∏ l ∈ f i.1 i.2, a.rates l := by
+    _ = ∑ f ∈ (T.pi W).filter good, ∏ i ∈ T.attach, ∏ l ∈ f i.val i.property, a.rates l := by
       apply sum_congr rfl
       intro f hf
       rw [prod_biUnion]
@@ -132,15 +134,15 @@ theorem disjointUnions_subset_powersetCard (T : Finset K) (search : K → Finset
   obtain ⟨f, hf, rfl⟩ := mem_image.mp hU
   obtain ⟨hFit, hSep⟩ := mem_filter.mp hf
   have hm (i : {i // i ∈ T}) :
-      f i.1 i.2 ⊆ search i.1 ∧ #(f i.1 i.2) = d i.1 :=
-    mem_powersetCard.mp (mem_pi.mp hFit i.1 i.2)
+      f i.val i.property ⊆ search i.val ∧ #(f i.val i.property) = d i.val :=
+    mem_powersetCard.mp (mem_pi.mp hFit i.val i.property)
   refine mem_powersetCard.mpr ⟨?_, ?_⟩
   · intro l hl
     obtain ⟨i, _, hi⟩ := mem_biUnion.mp hl
-    exact mem_biUnion.mpr ⟨i.1, i.2, (hm i).1 hi⟩
+    exact mem_biUnion.mpr ⟨i.val, i.property, (hm i).1 hi⟩
   · rw [card_biUnion (fun i _ j _ hne => hSep i j hne)]
     calc
-      _ = ∑ i ∈ T.attach, d i.1 := sum_congr rfl fun i _ => (hm i).2
+      _ = ∑ i ∈ T.attach, d i.val := sum_congr rfl fun i _ => (hm i).2
       _ = _ := sum_attach _ _
 
 variable [DecidableEq K]

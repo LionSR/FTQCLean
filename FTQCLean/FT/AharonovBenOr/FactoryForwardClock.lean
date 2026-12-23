@@ -123,7 +123,7 @@ private noncomputable def waitOp (s : Wire) (K : DitOp) : CellOp :=
 
 -- Number of already completed gates in this idle's own lane. The
 -- table chooses the next touch, or the last touch after it has passed.
-private noncomputable def resolved (c : Ditˣ) (n : ℕ) (s : Wire) (K : DitOp) : HeadGateFault p :=
+noncomputable def resolved (c : Ditˣ) (n : ℕ) (s : Wire) (K : DitOp) : HeadGateFault p :=
   match s with
   | .first =>
     if n = 0 then .sum12 (ditSUM p * (K ⊗ₖ (1 : DitOp)))

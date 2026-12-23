@@ -539,6 +539,55 @@ def atBlock (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     .probePreparation .third loc F, .probePreparation .fourth loc F,
     .sourcePreparation .spare loc F] block
 
+/-- Place one supplied column in the tensor order used by all five head registers. -/
+noncomputable def singleHead (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    (e : Fin d ↪ I) (k : W → ℂ) (n : Fin 5) : Matrix (Head R I p) R ℂ :=
+  let clean : W → ℂ := fun y => FifthPreparation.preparationOp p α ha h₀ e y 0
+  fun t r => headTensor p (fun s => if s = r then 1 else 0)
+    (if (0 : Fin 5) = n then k else clean)
+    (if (1 : Fin 5) = n then k else clean)
+    (if (2 : Fin 5) = n then k else clean)
+    (if (3 : Fin 5) = n then k else clean)
+    (if (4 : Fin 5) = n then k else clean)
+    t
+
+omit [Fintype R] in
+private theorem attachOne_head (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (k : W → ℂ) (n : Fin 5) :
+    attachOne (R := R) p (fun y => idealColumn p e (schedule e (encode α ha h₀ e)) y ()) k n =
+      singleHead p α ha h₀ e k n := by
+  ext t r
+  have h0 : resourceWord p t 0 = t.1.1.2 := rfl
+  have h1 : resourceWord p t 1 = t.1.1.1.1.2 := rfl
+  have h2 : resourceWord p t 2 = t.1.2 := rfl
+  have h3 : resourceWord p t 3 = t.2 := rfl
+  have h4 : resourceWord p t 4 = t.1.1.1.2 := rfl
+  simp only [attachOne, Matrix.of_apply, Fin.prod_univ_five, h0, h1, h2, h3, h4, headTensor,
+    idealColumn, singleHead, FifthPreparation.preparationOp]
+  ring
+
+/-- The disturbed block, live wire and cut are independent of the local
+environment label. An earlier completed block uses its final fill cut. -/
+theorem Slot.single_cut (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
+    (z : Slot p e (schedule e (encode α ha h₀ e))) :
+    ∃ (n : Fin 5) (c : Cut p e (schedule e (encode α ha h₀ e))) (i : I)
+        (h : c.Live p i), ∀ (K : DitOp) (f : W),
+      z.branch (R := R) p α ha h₀ e K f =
+        afterTail p α h₀ d f (beforeTail p α ha h₀ d
+          (singleHead p α ha h₀ e (fun y => c.waitColumn p i h K y ()) n)) := by
+  cases z with
+  | onBlock b tick i h _ =>
+    refine ⟨b, tick.cut p, i, h, fun K f => ?_⟩
+    dsimp only [Slot.branch]
+    rw [attachOne_head]
+  | earlier b a h tick i =>
+    let gs := schedule e (encode α ha h₀ e)
+    have hba : b ≠ a := fun eq => (Nat.lt_irrefl _ (eq ▸ h))
+    refine ⟨b, .fill ⟨gs.length, Nat.lt_succ_self _⟩, i, trivial, fun K f => ?_⟩
+    dsimp only [Slot.branch]
+    rw [attachTwo_eq p e gs (tick.cut p) b a hba, attachOne_head, completedWait_eq]
+
 private theorem attachOne_branch [Nonempty I] (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (block : Fin 5)
     (loc : NativePreparationLocation p α ha h₀ e) (F : Matrix (loc.Local p) (loc.Local p) ℂ)
@@ -547,26 +596,7 @@ private theorem attachOne_branch [Nonempty I] (α : W) (ha : Function.Injective 
       (attachOne (R := R) p (fun y => idealColumn p e (schedule e (encode α ha h₀ e)) y ())
         (locatedPreparation p α ha h₀ e loc F) block)) =
       (atBlock p α ha h₀ e block loc F).branch p f := by
-  let clean : W → ℂ := fun y => FifthPreparation.preparationOp p α ha h₀ e y 0
-  have hb (k : W → ℂ) (n : Fin 5) :
-      attachOne (R := R) p (fun y => idealColumn p e (schedule e (encode α ha h₀ e)) y ()) k n =
-        fun t r => headTensor p (fun s => if s = r then 1 else 0)
-          (if (0 : Fin 5) = n then k else clean)
-          (if (1 : Fin 5) = n then k else clean)
-          (if (2 : Fin 5) = n then k else clean)
-          (if (3 : Fin 5) = n then k else clean)
-          (if (4 : Fin 5) = n then k else clean)
-          t := by
-    ext t r
-    have h0 : resourceWord p t 0 = t.1.1.2 := rfl
-    have h1 : resourceWord p t 1 = t.1.1.1.1.2 := rfl
-    have h2 : resourceWord p t 2 = t.1.2 := rfl
-    have h3 : resourceWord p t 3 = t.2 := rfl
-    have h4 : resourceWord p t 4 = t.1.1.1.2 := rfl
-    simp only [attachOne, Matrix.of_apply, Fin.prod_univ_five, h0, h1, h2, h3, h4, headTensor,
-      idealColumn, clean, FifthPreparation.preparationOp]
-    ring
-  rw [hb]
+  rw [attachOne_head]
   fin_cases block <;> rfl
 
 /-- Every such declaration resolves to a genuine one-location fault

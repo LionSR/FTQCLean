@@ -541,22 +541,17 @@ private theorem inverse_wait_support [Nonempty I] (α : W) (ha : Function.Inject
     exact record_wait p α ha h₀ e hk _ (w.op p K)
       (FactoryInverseClock.recordBranch_terminal (R := R) p α ha h₀ e u (w.op p K)) ψ t
 
-/-- Dispatch a live wait through the inverse stage, at its original
-native occurrence and wire. The support theorem uses the same local
-matrix on the specified fixed unnormalized branch. -/
-theorem wait_dispatch [Nonempty I] (α : W) (ha : Function.Injective α)
+/-- A fixed clock witness works for every Kraus label at this wait.
+Selecting a new witness after seeing the local matrix is unnecessary. -/
+theorem wait_witness_support [Nonempty I] (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin k ↪ I) (hpos : 1 ≤ k) (hk : k < Fintype.card I)
-    (q : EarlyOccurrence p α ha h₀ e) (w : Wire p I)
-    (hw : IsWait p ((recompiledSlice p α ha h₀ e).at p q) w) (K : DitOp) :
-    ∃ z : FactoryWireCoverage.NativeWait p α ha h₀ e,
-      z.occurrence p = (originalSlice p α ha h₀ e).at p q ∧ z.wire p = w ∧
-        ∀ (ψ : R → ℂ) (t : FactoryOutputRecord R I p),
-          SelectedSupport p (syndromeTarget (zeroLabelCode α h₀ k).toAddSubgroup)
-            (branchSlice p (corrected (k := k) p α h₀ (z.branch p K)) ψ t) := by
-  obtain ⟨z, hz, hwire⟩ := wait_at p α ha h₀ e q w hw
+    (q : EarlyOccurrence p α ha h₀ e) (z : FactoryWireCoverage.NativeWait p α ha h₀ e)
+    (hz : z.occurrence p = (originalSlice p α ha h₀ e).at p q) (K : DitOp)
+    (ψ : R → ℂ) (t : FactoryOutputRecord R I p) :
+    SelectedSupport p (syndromeTarget (zeroLabelCode α h₀ k).toAddSubgroup)
+      (branchSlice p (corrected (k := k) p α h₀ (z.branch p K)) ψ t) := by
   have h := early_operation_label p α ha h₀ e q
   rw [← hz] at h
-  refine ⟨z, hz, hwire, fun ψ t => ?_⟩
   cases z with
   | resource s => exact resource_wait_support p α ha h₀ e hpos hk s K ψ t
   | forward s => exact forward_wait_support p α ha h₀ e hk s K ψ t
@@ -585,6 +580,21 @@ theorem wait_dispatch [Nonempty I] (α : W) (ha : Function.Injective α)
       cases v <;> rfl
     rw [hfalse] at h
     contradiction
+
+/-- Dispatch a live wait through the inverse stage, at its original
+native occurrence and wire. The support theorem uses the same local
+matrix on the specified fixed unnormalized branch. -/
+theorem wait_dispatch [Nonempty I] (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin k ↪ I) (hpos : 1 ≤ k) (hk : k < Fintype.card I)
+    (q : EarlyOccurrence p α ha h₀ e) (w : Wire p I)
+    (hw : IsWait p ((recompiledSlice p α ha h₀ e).at p q) w) (K : DitOp) :
+    ∃ z : FactoryWireCoverage.NativeWait p α ha h₀ e,
+      z.occurrence p = (originalSlice p α ha h₀ e).at p q ∧ z.wire p = w ∧
+        ∀ (ψ : R → ℂ) (t : FactoryOutputRecord R I p),
+          SelectedSupport p (syndromeTarget (zeroLabelCode α h₀ k).toAddSubgroup)
+            (branchSlice p (corrected (k := k) p α h₀ (z.branch p K)) ψ t) := by
+  obtain ⟨z, hz, hwire⟩ := wait_at p α ha h₀ e q w hw
+  exact ⟨z, hz, hwire, wait_witness_support p α ha h₀ e hpos hk q z hz K⟩
 
 /-- One early active fault followed by the ideal appended Fourier
 supplies the dit-half target at the actual complementary parameters. -/

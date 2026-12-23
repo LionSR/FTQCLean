@@ -1,0 +1,109 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Supplying a code with physically selected inputs}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+The input stage on p.~1263 of Aharonov and Ben-Or \cite{abo}
+relies on a controlled operation with a specific action on labels.
+Here we connect an alternative input stage to the recursive
+construction underlying the good-path and readout assertions of
+Lemmas 9 and 10. The shared ledger supplies the counting estimates
+used for Theorems 12 and 13. The terminal and calibration methods
+follow the previous notes on the supplied code. We use the local
+product version of the coherent model.
+
+\section*{Quantifiers}
+
+The theorem \texttt{Seam.selected\_threshold} takes a self-recursive
+\texttt{Definition20} over a finite native gate set \(W\) with
+positive spread \(\ell\), \(2\ell\le q\), and any valid hardware
+alphabet \(T\) on the same local dimension \(Q\).
+There is a single installation with positive physical threshold.
+For nonempty input and output ports \(A,B\), take any native
+preparation bank \(u\) and continuation \(p\),
+\[
+  u:\varnothing\to Q\times A,\qquad p:Q\times A\to B.
+\]
+Assume that their concatenation has a clock and distinct
+occurrence names in a finite set \(J\). For any \(\epsilon>0\)
+we obtain a timed physical circuit before the word and the
+measurement statistic are specified. Its input assignment is a
+function from actual pins to \(A\). Even the nominally closed
+input part has no auxiliary data ports.
+
+For every word \(b\in Q^A\), the ideal computation executes \(u\),
+exchanges the default candidate with candidate \(b_i\) in each
+column \(i\), and executes \(p\). The actual network has a fixed
+wiring and receives copies of \(b\). For any finite statistic of
+the measured output, including the entire word, the distribution
+after the physical terminal and the recursive ballot is at
+statistical distance at most \(\epsilon/2\) from this ideal.
+This reserves the other half for gates translated into the bank
+and continuation. A separate compilation step is required to
+instantiate them for an ordinary source network.
+
+\newpage
+\section*{How the comparison works}
+
+The proof of \texttt{strong\_compiler} gives a logical test for the
+entire replacement span with trace preservation, including joint
+actions of marked producers. The readout test compares the actual
+terminal with the final logical observable on the same prefix.
+Using \texttt{columns\_select}, the repeated word permutes the
+correct descendants of every candidate through all recursive levels.
+The identity \texttt{realign\_cancel} removes the two changes of port
+order between the prefix and continuation. A positive recursion
+depth supplies an actual terminal body.
+
+In \texttt{Trial.connected} the occupied labels of the candidate
+network and selector are used for both comparisons. For a stochastic
+record we replay the calibrated implementation, push to parent
+labels, and bound the two failure sets on the same positive law.
+For local channels we compare three trajectories on the original
+occurrence set. The middle trajectory keeps the actual prefix and
+uses the comparison decoder. On every submask of a passing record
+the relevant two trajectories agree. This permits signed
+cancellation without assuming monotonicity of the projected sets.
+Calibration provides a positive threshold independent of the
+depth and input. This step uses no independent fault assumption
+on the stochastic record.
+
+\section*{Resource bound}
+
+Write \(r=\texttt{depth}(1,|J|+|B|,\min(\epsilon,1)/4)\).
+Let \(d,m\) be the native replacement duration and address count,
+\(K\) the larger of replacement and reader widths, and \(D\)
+the sum of their durations. Write \(s,t\) for the space and
+duration of \(u\) followed by \(p\), and \(t_u\) for the duration
+of \(u\). Set
+\[
+  c=|A||S|^r,\qquad L=5(t_u d^r)^4.
+\]
+For hardware implementation width, duration, and slots \(a,b',e\),
+\texttt{layout\_cost} proves the following upper bounds.
+\[
+\begin{aligned}
+ \text{input and output pins}&\quad cL,\quad |B||S|^r,\\
+ \text{space}&\quad a\big(sK^r+c(L+1+|Q|)\big),\\
+ \text{time}&\quad b'(tD^r+1),\\
+ \text{locations}&\quad e\big((|J|+|B|)m^r+c(L+1)\big).
+\end{aligned}
+\]
+Only the bank duration enters the memory term. Thus a shallow bank
+allows the selector to run without storing the input throughout
+the computation.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

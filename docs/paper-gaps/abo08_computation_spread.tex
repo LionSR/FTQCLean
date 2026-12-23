@@ -1,0 +1,73 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Adding one fault to an occupied path}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+This note records the quantifiers used for Definitions~16--17
+of Aharonov and Ben-Or~\cite{abo}, pp.~1236--1237, in the
+computation-code development. The Lean names below are in
+\texttt{LevelReduction.ComputationCode}.
+
+\section*{The insertion step}
+
+Fix an input, an ideal comparison state, a reference, a set of
+occupied locations \(F\) and a fresh location \(j\). Let \(f\)
+bound the incoming deviation per block. The test in the paper
+is \((f+|F|)\ell\le q-\ell\). Write \(D(N,\rho)\) for equality
+of complementary marginals with the ideal comparison, with at
+most \(N_b\) exceptional sites in block \(b\). The untouched
+reference participates in this equality. If \({\cal F}(F)\)
+denotes the noise choices allowed on \(F\), the formal reading
+of growth by \(\ell\) is
+\[
+  \forall N,\quad
+  \bigl(\forall d\in{\cal F}(F),\ D(N,\rho_d)\bigr)
+  \ \Longrightarrow\
+  \bigl(\forall e\in{\cal F}(F\cup\{j\}),\
+      D(N+\ell,\rho_e)\bigr).
+\]
+Here \(N+\ell\) means addition in every relevant block. The
+exceptional sites can depend on the channel. The bounds are
+uniform on the old occupied path. An enlarged tick can carry
+an arbitrary joint channel on its struck outputs in the sense
+of Definition~8. We impose no independence between its old
+and new channel choices.
+
+This interpretation in \texttt{Grows} is sufficient for the two
+inductions from a clean comparison, \texttt{Spread.accumulate}
+and its state version. The inductive hypothesis provides the
+old bound for all choices. A pointwise proof that retains a
+suitable old choice for each extension also suffices by
+\texttt{Grows.of\_coupling}. This implication does not assume
+that a joint channel factors.
+
+\section*{A separating experiment}
+
+An earlier draft tested the bound for a single arbitrary old
+channel even when the extension was free to change the other
+channels. With two wires initially \(aa\), let the first marked
+site reset to \(a\). This gives a bound of zero. Two independent
+resets to \(b\ne a\) would then have to satisfy a bound of one.
+\texttt{BasisCase.pairwise\_false} rules that out by computing
+the actual reduced density matrices. In the uniform version,
+the old family can also reset the first symbol to \(b\), so any
+old bound costs at least one. \texttt{BasisCase.joint\_growth}
+then allows every trace-one joint output on the two wires in
+this reference-free test. The regression checks the path
+quantifiers. An implementation still has to establish the
+growth condition for its own procedures and reference systems.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}
