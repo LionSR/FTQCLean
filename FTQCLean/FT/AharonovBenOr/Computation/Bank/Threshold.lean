@@ -91,6 +91,13 @@ def Built (Z : Installation W S H) (k w d : ℕ) (u : Net G J A B)
 
 variable {u : Net G J A B}
 
+/-- The output of an installed circuit is read by the recursive vote. -/
+theorem Built.reads {z : Seam.Panel H A B} (h : Built Z k w d u ε z) :
+    ∃ (r : ℕ) (e : z.outputs ≃ region S r B),
+      ∀ y, z.read y = Z.code.reader.ballot r B (y ∘ e.symm) := by
+  obtain ⟨_, _, _, _, _, _, rfl⟩ := h
+  exact ⟨_, Equiv.refl _, fun _ => rfl⟩
+
 theorem receipt [Fintype J] (Z : Installation W S H) (k : ℕ)
     (hl : Script.Library (symbols G W.blank) (alphabet W).clocked w d)
     (hn : u.Numbered) (ht : u.Timed) (he : 0 < ε) :
@@ -600,7 +607,8 @@ variable {W : SetUp Q}
 
 /-- Both gate alphabets may be different from the one supplied with
 the code. The source and target have the same local dimension. The
-positive threshold is chosen before the source family. -/
+positive threshold is chosen before the source family. The output is
+read by the recursive vote of the installed reader. -/
 theorem Definition20.theorem14_selected_universal
     (h : Definition20 (alphabet W) W S q ℓ) (hf : W.letters.Finite)
     (hq : 2 * ℓ ≤ q) {T : SetUp Q} (hw : T.Valid) :
@@ -617,6 +625,8 @@ theorem Definition20.theorem14_selected_universal
           (z.rows.net.events.length : ℝ) ≤ v * C.program.size.cost v ε ∧
           (Fintype.card z.pins : ℝ) ≤ n * C.input.cost v ε ∧
           (Fintype.card z.outputs : ℝ) ≤ n * C.output.cost v ε ∧
+          (∃ (r : ℕ) (e : z.outputs ≃ region S r B),
+            ∀ y, z.read y = Z.code.reader.ballot r B (y ∘ e.symm)) ∧
           Launch.Physical z u Z.device.threshold ε := by
   let _ := h.sites
   obtain ⟨Z, hz, hp, hall⟩ :=
@@ -628,7 +638,7 @@ theorem Definition20.theorem14_selected_universal
   obtain ⟨⟨z, hb⟩, hh⟩ := ha _ (source_bounded hl) J A B u ht ε he
   obtain ⟨hc, hm⟩ := hh z hb
   obtain ⟨hs, ho⟩ := source_width u
-  refine ⟨z, hc.once, hc.timed, ?_, hc.work.time, hc.work.size, hc.pins, ?_, hm⟩
+  refine ⟨z, hc.once, hc.timed, ?_, hc.work.time, hc.work.size, hc.pins, ?_, hb.reads, hm⟩
   · simpa only [hs] using hc.work.space
   simpa only [ho] using hc.endPins
 

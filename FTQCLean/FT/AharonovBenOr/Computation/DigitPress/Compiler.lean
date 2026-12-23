@@ -59,6 +59,9 @@ def Installed (D : Transit.Backend Z g Y) (a : Adapter T (words X Q))
     (L : Synthesis W (a.gates V) w d) (k j : ℕ) (u : Net V J A B) (z : Seam.Panel Y A B) :=
   Issued D a L k j (Entrance.canonical u) z
 
+theorem Installed.reads (h : Installed D a L k j u z) : ∃ r, (Transit.rule Z g a).Reads r z :=
+  ⟨_, Transit.OnHardware.reads _ _ h⟩
+
 theorem issue [Fintype J] (D : Transit.Backend Z g Y) (a : Adapter T (words X Q))
     (L : Synthesis W (a.gates V) w d) (k j : ℕ) (hn : u.Numbered) (ht : u.Timed) :
     ∃ z, Issued D a L k j u z := by
@@ -557,12 +560,13 @@ theorem Definition20.theorem14_selected_hardware_executable
 /-- A polynomial-time triple of machines produces the actual table
 and both word maps on every valid precision request. All five physical
 costs are for that very table. `Press.Delivery.install` allows any
-realization of it with the prescribed ownership, incidence and times. -/
+realization of it with the prescribed ownership, incidence and times.
+The rule `V` that reads the output is fixed before the source family. -/
 theorem Definition20.theorem14_selected_programs
     (h : Definition20 (alphabet W) W S q ℓ) (hf : W.letters.Finite)
     (hq : 2 * ℓ ≤ q) (hp : FinitePrecision.PolySet W.letters)
     {Y : SetUp T} (hw : Y.Valid) :
-    ∃ μ : ℝ, 0 < μ ∧ ∀ L : SetUp T, L.Valid → L.letters.Finite →
+    ∃ (μ : ℝ) (V : Transit.VotingRule T), 0 < μ ∧ ∀ L : SetUp T, L.Valid → L.letters.Finite →
       FinitePrecision.PolySet L.letters →
       ∃ (M : Printer (Target.source L) (alphabet Y)) (P R : Processor)
         (b : Polynomial ℕ) (C : Launch.Cost),
@@ -572,7 +576,7 @@ theorem Definition20.theorem14_selected_programs
         let v := u.events.length
         ∃ (l : List (Token (alphabet Y).Symbol)) (p : CircuitCode.Wiring (alphabet Y))
           (z : Seam.Panel (alphabet Y) A B),
-          Press.Delivery M P R C u j (b.eval (v + j)) l p z μ ε ∧
+          Press.Delivery M P R C u j (b.eval (v + j)) l p z μ ε ∧ (∃ r, V.Reads r z) ∧
           (z.rows.net.space : ℝ) ≤ n * C.program.space.cost v ε ∧
           (p.ticks : ℝ) ≤ u.ticks * C.program.time.cost v ε ∧
           (p.size : ℝ) ≤ v * C.program.size.cost v ε ∧
@@ -582,7 +586,7 @@ theorem Definition20.theorem14_selected_programs
   let _ := hw.alphabet_size
   obtain ⟨Z, _, hz⟩ := h.theorem14_selected_hardware_executable hf hq hp
   obtain ⟨g, a, D, hm, _, hall⟩ := hz T _ (Alphabet.universal_target hw)
-  refine ⟨D.threshold, hm, fun L hl ht he => ?_⟩
+  refine ⟨D.threshold, Transit.rule Z g a, hm, fun L hl ht he => ?_⟩
   let _ := source_finite ht
   obtain ⟨k, w, d, F, M, P, R, b, _, hc⟩ := hall _ (source_poly hl he)
   refine ⟨M, P, R, b, DigitPress.bill D T k w d, fun J A B u hu j ε hj => ?_⟩
@@ -591,7 +595,7 @@ theorem Definition20.theorem14_selected_programs
   have hd := hr z hi
   obtain ⟨hx, hy, hv, hs, hk⟩ := hd.resources
   obtain ⟨ha, ho⟩ := source_width u
-  refine ⟨_, p, z, hd, ?_, hk, hs, hx, ?_⟩
+  refine ⟨_, p, z, hd, hi.reads, ?_, hk, hs, hx, ?_⟩
   · simpa only [ha] using hv
   simpa only [ho] using hy
 

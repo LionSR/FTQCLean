@@ -567,6 +567,81 @@ end
 end
 
 /-!
+## The classical reading of the output
+
+The measured output is read by a fixed rule. It turns hardware letters into digits, takes the
+vote of every block of sites, level by level, and turns the voted digits into output letters.
+Only the number of levels depends on the circuit.
+-/
+
+section
+
+/-- Finite data that reads an output at every depth: the vote in one block of sites, the
+hardware letters that spell a digit, and the digits that spell an output letter. -/
+structure VotingRule (T : Ports) where
+  {digits : Ports}
+  {block : Ports}
+  {spelling : Ports}
+  {word : Ports}
+  vote : Wire block digits → digits
+  digit : Adapter digits (words spelling T)
+  letter : Adapter T (words word digits)
+
+namespace VotingRule
+
+/-- The recursive vote. -/
+def tally (vote : Wire S Q → Q) : (r : ℕ) → (B : Ports) → Wire (region S r B) Q → Wire B Q
+  | 0, _ => id
+  | r + 1, B => voted vote ∘ tally vote r (grid B S)
+
+theorem tally_ballot (R : Reader G S m) (r : ℕ) (B : Ports) :
+    tally R.vote r B = R.ballot r B := by
+  induction r generalizing B with
+  | zero => rfl
+  | succ r ih => exact congrArg (voted R.vote ∘ ·) (ih (grid B S))
+
+/-- The letter to which a site of the recursive code belongs. -/
+def root (S : Ports) : (r : ℕ) → (B : Ports) → region S r B → B
+  | 0, _ => id
+  | r + 1, B => fun i => (root S r (grid B S) i).1
+
+theorem tally_local (vote : Wire S Q → Q) (r : ℕ) {B : Ports} {x y : Wire (region S r B) Q}
+    (b : B) (h : ∀ i, root S r B i = b → x i = y i) :
+    tally vote r B x b = tally vote r B y b := by
+  induction r generalizing B with
+  | zero => exact h b rfl
+  | succ r ih =>
+    refine congrArg vote (funext fun s => ?_)
+    exact ih (B := grid B S) (b, s) fun i hi => h i (congrArg Prod.fst hi)
+
+variable (V : VotingRule T)
+
+/-- The physical output wires at depth `r`. -/
+def wires (r : ℕ) (B : Ports) : Ports := grid (region V.block r (grid B V.word)) V.spelling
+
+/-- The output letter to which a physical wire belongs. -/
+def owner (r : ℕ) (B : Ports) (i : V.wires r B) : B := (root V.block r (grid B V.word) i.1).1
+
+def read (r : ℕ) (B : Ports) : Wire (V.wires r B) T → Wire B T :=
+  V.letter.read ∘ tally V.vote r (grid B V.word) ∘ V.digit.read
+
+/-- An output letter is computed from its own wires alone. -/
+theorem read_local (r : ℕ) {B : Ports} {x y : Wire (V.wires r B) T} (b : B)
+    (h : ∀ i, V.owner r B i = b → x i = y i) : V.read r B x b = V.read r B y b := by
+  refine congrArg V.letter.report (funext fun c => ?_)
+  refine tally_local (B := grid B V.word) V.vote r (b, c) fun i hi => ?_
+  refine congrArg V.digit.report (funext fun e => h (i, e) ?_)
+  exact congrArg Prod.fst hi
+
+/-- The rule `V` with `r` levels reads the output of the panel. -/
+def Reads (r : ℕ) {Y : Alphabet T} (z : Seam.Panel Y A B) : Prop :=
+  ∃ e : z.outputs ≃ V.wires r B, ∀ y, z.read y = V.read r B (y ∘ e.symm)
+
+end VotingRule
+
+end
+
+/-!
 ## A physical layout on any chosen universal hardware
 -/
 
@@ -601,6 +676,19 @@ def Costed (D : Backend Z g Y) (r : ℕ)
     (z : Seam.Panel Y A B) :=
   charges S E r Z.code.slots Z.code.period (max Z.code.width Z.code.reader.body.space)
     (Z.code.period + Z.code.reader.body.ticks) D.slots D.width D.ticks u p z
+
+/-- The reading rule of the installed code. It does not depend on the circuit. -/
+def rule (Z : Installation W S H) (g : Adapter Q (words E T)) (a : Adapter T (words X Q)) :
+    VotingRule T :=
+  ⟨Z.code.reader.vote, g, a⟩
+
+omit [Fintype J] in
+theorem OnHardware.reads [Finite J] {z : Seam.Panel Y A B} (h : OnHardware D a r u p z) :
+    (rule Z g a).Reads r z := by
+  obtain ⟨_, _, _, rfl⟩ := h
+  refine ⟨Equiv.refl _, fun y => ?_⟩
+  exact congrArg (fun f => a.read (f (g.read y)))
+    (VotingRule.tally_ballot Z.code.reader r (grid B X)).symm
 
 omit [Fintype J] in
 theorem construct [Finite J] (D : Backend Z g Y) (a : Adapter T (words X Q)) (hr : 0 < r)

@@ -187,6 +187,11 @@ def Built (D : Backend Z g Y) (a : Adapter T (words X Q)) (b w d : ℕ) (u : Net
     (ε : ℝ) (z : Seam.Panel Y A B) :=
   Receipt D a b w d (Entrance.canonical u) (ε / 2) z
 
+theorem Built.reads {D : Backend Z g Y} {a : Adapter T (words X Q)} {b w d : ℕ} {u : Net V J A B}
+    {ε : ℝ} {z : Seam.Panel Y A B} (h : Built D a b w d u ε z) : ∃ r, (rule Z g a).Reads r z := by
+  obtain ⟨_, _, _, h⟩ := h
+  exact ⟨_, h.reads⟩
+
 theorem receipt [Fintype J] (D : Backend Z g Y) (a : Adapter T (words X Q)) (b : ℕ)
     (hl : Script.Library (symbols (a.gates V) W.blank) (alphabet W).clocked w d)
     (hn : u.Numbered) (ht : u.Timed) (he : 0 < ε) : ∃ z, Receipt D a b w d u ε z := by
@@ -335,11 +340,13 @@ variable {W : SetUp Q}
 /-- The source and target use the same local letters T and may have
 different universal gate sets. The supplied computation code uses
 arbitrary local letters Q. The resource factors measure space from
-input width, depth from original depth and size from original volume. -/
+input width, depth from original depth and size from original volume.
+The rule `V` that reads the output is fixed before the source family; it
+votes separately for every output letter (`VotingRule.read_local`). -/
 theorem Definition20.theorem14_selected_dimensions
     (h : Definition20 (alphabet W) W S q ℓ) (hf : W.letters.Finite)
     (hq : 2 * ℓ ≤ q) {Y : SetUp T} (hw : Y.Valid) :
-    ∃ μ : ℝ, 0 < μ ∧ ∀ L : SetUp T, L.Valid → ∃ C : Launch.Cost,
+    ∃ (μ : ℝ) (V : Transit.VotingRule T), 0 < μ ∧ ∀ L : SetUp T, L.Valid → ∃ C : Launch.Cost,
       ∀ (J : Type) (A B : Ports) (u : Net (Target.source L) J A B), u.Timed → ∀ ε : ℝ, 0 < ε →
         let n := Fintype.card A
         let v := u.events.length
@@ -350,18 +357,20 @@ theorem Definition20.theorem14_selected_dimensions
           (z.rows.net.events.length : ℝ) ≤ v * C.program.size.cost v ε ∧
           (Fintype.card z.pins : ℝ) ≤ n * C.input.cost v ε ∧
           (Fintype.card z.outputs : ℝ) ≤ n * C.output.cost v ε ∧
+          (∃ r, V.Reads r z) ∧
           Launch.Physical z u μ ε := by
   let _ := h.sites
+  let _ := hw.alphabet_size
   obtain ⟨Z, _, hz⟩ := h.theorem14_selected_hardware hf hq
   obtain ⟨g, a, D, hp, hall⟩ := hz T _ (Alphabet.universal_target hw)
-  refine ⟨D.threshold, hp, fun L hl => ?_⟩
+  refine ⟨D.threshold, Transit.rule Z g a, hp, fun L hl => ?_⟩
   obtain ⟨w, d, C, ha⟩ := hall (Fintype.card L.arity)
   refine ⟨C, fun J A B u ht ε he => ?_⟩
   obtain ⟨hA, hB⟩ := source_ports hl u
   obtain ⟨⟨z, hb⟩, hh⟩ := ha _ (source_bounded hl) J A B u ht ε he
   obtain ⟨hc, hm⟩ := hh z hb
   obtain ⟨hs, ho⟩ := source_width u
-  refine ⟨z, hc.once, hc.timed, ?_, hc.work.time, hc.work.size, hc.pins, ?_, hm⟩
+  refine ⟨z, hc.once, hc.timed, ?_, hc.work.time, hc.work.size, hc.pins, ?_, hb.reads, hm⟩
   · simpa only [hs] using hc.work.space
   simpa only [ho] using hc.endPins
 
