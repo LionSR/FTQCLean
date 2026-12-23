@@ -13,8 +13,10 @@ import FTQCLean.Classical.Dual
 This file assembles, for every qudit CSS code over a field `F` that corrects `t` errors in each
 frame, a located multi-block protocol in the Pauli-frame model whose gadgets with `s ≤ F₀` faults
 leave at most `6 s` errors (`ABOSpread.Qudit.protocol`, an `ABOSpread.Protocol` with `c = 6` and
-any `F₀` with `6 F₀ ≤ t`). With `FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.SpreadLevelReduction` this gives level
-reduction with malignant sets of `F₀ + 1` locations. The polynomial codes of Aharonov and Ben-Or
+any `F₀` with `6 F₀ ≤ t`). With `FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.SpreadLevelReduction`
+this
+gives level reduction with malignant sets of `F₀ + 1` locations. The polynomial codes of Aharonov
+and Ben-Or
 are such codes (`FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.QuditPolynomialThreshold`).
 
 ## The code (`Qudit.CSS`)
@@ -28,8 +30,9 @@ frame of a block is a pair `(x, z)`, its weight the number of sites where it act
 ## The gadgets
 
 * **EC** (`Qudit.ecOut`): Steane error correction with factory ancillas
-  (`FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.QuditVerifiedFactory`): a `|+̄⟩`, a transversal `SUM` from the
-  data, its `Z` measurement (the `X` syndrome, corrected by the tracked estimate of the ancilla
+  (`FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.QuditVerifiedFactory`): a `|+̄⟩`, a transversal
+  `SUM` from the data, its `Z` measurement (the `X` syndrome, corrected by the tracked estimate of
+  the ancilla
   and decoded by `Qudit.decL`); then a `|0̄⟩`, a transversal `SUM` into the data, its `X`
   measurement (the `Z` syndrome). The corrections stay in the frame. **ECRP and ECCP with spread
   `6`** (`Qudit.ec_cp`, `Qudit.ec_rp`).
