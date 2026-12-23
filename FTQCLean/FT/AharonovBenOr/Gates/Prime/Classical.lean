@@ -269,7 +269,7 @@ theorem generator (hp : 3 < p) :
   obtain ⟨x, hx⟩ := exists_ne (1 : Fˣ)
   obtain ⟨n, hn⟩ := hg x
   dsimp only at hn
-  exact hx (hn.symm.trans (by rw [he, one_zpow]))
+  exact hx (hn.symm.trans (by rw [he, _root_.one_zpow]))
 
 def scaleRow (u : Fˣ) : Perm D := Equiv.prodCongrLeft fun _ => dilate u
 
