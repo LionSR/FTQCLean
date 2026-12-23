@@ -4,6 +4,9 @@ This directory holds the interface skeleton of the library while its architectur
 designed: the core definitions as real Lean, and the target statements of the items of the spine
 reference as theorems whose proofs are still `sorry`.
 
+At present the skeleton holds no open statement: every target it contained is proved in
+`FTQCLean/`.
+
 - It is a separate Lake library, `FTQCSkel` (`skeleton/FTQCSkel/A/B.lean` is the module
   `FTQCSkel.A.B`). It is not part of `FTQCLean`, is not built by `lake build`, and never imports
   `FTQCLean`. Build one module with `lake build FTQCSkel.A.B`.

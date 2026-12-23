@@ -18,7 +18,8 @@ elements of `G`. This gives the book's form of the theorem
 * on one qubit (the full statement of the book for `n = 1`),
 * on any register, for a group that is infinite modulo phases and for a diagonal extra gate,
 * on any register whose Clifford group is maximal among the groups that are finite modulo
-  phases (`UniversalityInfinite.CliffordMaximal`, not proved for two or more qubits).
+  phases (`UniversalityInfinite.CliffordMaximal`, proved for every register in
+  `FTQCLean.Clifford.Maximal`).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (2026 draft),
 Section 6.5, Theorem 6.9, p. 107.
@@ -175,7 +176,7 @@ theorem specialUnitaryGroup_subset_closure_of_diagonal
 Clifford group is maximal among the groups that are finite modulo phases, a group of unitaries
 of determinant one that contains the Clifford unitaries of determinant one and a unitary
 outside the Clifford group is dense in `SU(2^n)`. The hypothesis `CliffordMaximal ι` is a
-theorem of Nebe, Rains and Sloane; in the library it is proved for one qubit only. -/
+theorem of Nebe, Rains and Sloane, proved in `FTQCLean.Clifford.Maximal`. -/
 theorem specialUnitaryGroup_subset_closure_of_cliffordMaximal (hmax : CliffordMaximal ι)
     {G : Subgroup (Matrix.unitaryGroup (ι → F2) ℂ)}
     (hG : ∀ U ∈ G, (U : Matrix (ι → F2) (ι → F2) ℂ).det = 1)

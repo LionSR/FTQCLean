@@ -2542,6 +2542,8 @@ import FTQCLean.Clifford.DenseDiagonal
 import FTQCLean.Clifford.DenseLocal
 import FTQCLean.Clifford.DenseQuadratic
 import FTQCLean.Clifford.DenseSU
+import FTQCLean.Clifford.MaximalReduction
+import FTQCLean.Clifford.Maximal
 import FTQCLean.FT.ExRec.Meas146Base
 import FTQCLean.FT.Generic.CompileBase
 import FTQCLean.FT.Generic.CompileDecode

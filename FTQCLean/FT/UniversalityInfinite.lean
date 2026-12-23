@@ -39,10 +39,13 @@ finite modulo phases (Nebe–Rains–Sloane).
    powers is a phase, for example any `U` with two eigenvalues whose ratio is not a root of
    unity. `theorem69_iff_cliffordMaximal` shows that Theorem 6.9 for all groups on the register
    is *equivalent* to `CliffordMaximal`: every group `C_n ≤ G ≤ U(2^n)` that is finite modulo
-   phases lies in `C_n`. That maximality statement (Nebe, Rains and Sloane, Theorem 6.5 of
-   *The invariants of the Clifford groups*) is not proved here; it is the one missing piece of
-   the general Theorem 6.9. It holds for one qubit (`cliffordMaximal_unique`), by the
-   single-qubit Theorem 6.9 of `FTQCLean.FT.UniversalityGeneral` and the equivalence.
+   phases lies in `C_n`.
+   That maximality statement (Nebe, Rains and Sloane, Theorem 6.5 of *The invariants of the
+   Clifford groups*) is proved for every register in `FTQCLean.Clifford.Maximal`
+   (`UniversalityInfinite.cliffordMaximal`), which gives Theorem 6.9 in general
+   (`UniversalityInfinite.dense_of_clifford_lt`). Here it is proved for one qubit
+   (`cliffordMaximal_unique`), by the single-qubit Theorem 6.9 of
+   `FTQCLean.FT.UniversalityGeneral` and the equivalence.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (2026 draft),
 Section 6.5, Theorem 6.9; G. Nebe, E. M. Rains and N. J. A. Sloane, *The invariants of the
@@ -70,9 +73,8 @@ Clifford groups*, Des. Codes Cryptogr. 24 (2001), Section 6 (maximality of the C
 * `UniversalityInfinite.cliffordMaximal_unique`: the single-qubit Clifford group is maximal among
   the groups that are finite modulo phases.
 
-The maximality of the `n`-qubit Clifford group for `n ≥ 2` (equivalently, Theorem 6.9 for the
-groups `C_n ⊊ G` that are finite modulo phases, a case which Theorem 6.9 asserts does not occur)
-is not proved.
+The maximality of the `n`-qubit Clifford group for every `n`, and with it Theorem 6.9 without
+restriction, is in `FTQCLean.Clifford.Maximal`.
 -/
 
 open Matrix Filter Topology Pauli ClosedSubgroupTangent UniversalityPauliRotation

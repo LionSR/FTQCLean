@@ -11,8 +11,8 @@ import FTQCLean.Clifford.DenseLocal
 Gottesman's Theorem 6.9: a group of gates that contains the Clifford group and a gate outside
 it is dense. The book states it without proof; for two or more qubits the general statement is
 the maximality of the Clifford group among the groups that are finite modulo phases (Nebe,
-Rains and Sloane), which is not proved in the library. This file proves the theorem, on any
-number of qubits, when the extra gate is **diagonal** in the computational basis: this covers
+Rains and Sloane), proved in `FTQCLean.Clifford.Maximal`. This file proves the theorem directly,
+on any number of qubits, when the extra gate is **diagonal** in the computational basis: this covers
 the `T` gate, the controlled-phase gate, `CCZ`, the multiply controlled `Z` gates and every
 diagonal gate of the Clifford hierarchy.
 
