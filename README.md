@@ -51,6 +51,16 @@ theorem ConcatThreshold.threshold_exists_level {N : ℕ} {ε C p : ℝ}
 
 - **Gadgets:** verified ancilla and cat-state preparation, Steane, Shor, and Knill error correction, fault-tolerant measurement, transversal gates, gate teleportation, magic-state injection, and distillation.
 - **Threshold schemes:** concatenated towers for Clifford and universal gate sets under stochastic, coherent, and block-local CP noise; the Aharonov–Ben-Or theorem for polynomial codes; Knill's C4/C6 scheme with postselection and flagged decoding; surface-code computation by lattice surgery, patch rotation, and code growth; and constant-overhead fault tolerance (Gottesman 2014). Composable statements are given as statistical distance from the ideal output, in the form of He–Nguyen–Pattison.
+- **Circuit-level surface-code threshold** (Fowler, arXiv:1206.0800): the threshold theorem for the printed syndrome-extraction circuit under depolarizing noise on every preparation, wait, gate, and measurement, for both logical operators. The matching graph and the rates of its edges are derived from the circuit. The proved threshold is `p < 1/980 ≈ 1.02 × 10⁻³`, and `1/760` for the circuit with six steps in a round (`FTQCLean/FT/FowlerCircuit/OutputLaw.lean`):
+
+```lean
+theorem FowlerCircuit.eightStep_tvDist_memoryLaw_le {m T : ℕ} {b : CheckBasis} {p : ℝ}
+    (hp : 0 < p) (hp0 : p < 1 / 980) (hm : 1 ≤ m) {dec : Decoder (problem b m T)}
+    (hdec : IsMatchingDecoder p p dec) :
+    tvDist (memoryLaw p p dec) (delta (some 0)) ≤
+      5 * (T + 2) * (m + 1) * √(p * 980) ^ (m + 1) / (1 - √(p * 980))
+```
+
 - **Universality and synthesis:** the Solovay–Kitaev theorem for `SU(D)` with its running time, exact synthesis, Eastin–Knill, and encoded universality from exchange interactions (`FTQCLean/FT/SolovayKitaev/SpecialUnitary.lean`):
 
 ```lean

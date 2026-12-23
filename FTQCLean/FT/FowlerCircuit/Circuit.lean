@@ -9,7 +9,7 @@ import Mathlib.Tactic.DeriveFintype
 /-!
 # Fowler's syndrome-extraction circuit for the planar surface code
 
-The memory experiment of Fowler (`1206.0800v2`, Fig. 1): the unrotated planar surface code of
+The memory experiment of Fowler (`1206.0800v2`, Fig. 2): the unrotated planar surface code of
 distance `d = m + 1`, with all checks measured in parallel in `T + 1` rounds of eight steps:
 
 | step of a round | `X`-check ancillas | `Z`-check ancillas |
@@ -20,8 +20,11 @@ distance `d = m + 1`, with all checks measured in parallel in `T + 1` rounds of 
 | 6 | Hadamard | wait |
 | 7 | measure `Z` | measure `Z` |
 
-A qubit that takes part in no operation of a step waits. In step 0 of the first round the data
-qubits are prepared in `|0⟩`, and in step 7 of the last round they are measured in the `Z` basis.
+A qubit that takes part in no operation of a step waits. The experiment has a basis `b`: in step 0
+of the first round the data qubits are prepared in `|0⟩` (`b = Z`) or `|+⟩` (`b = X`), and in step 7
+of the last round they are measured in the basis `b`. The experiment in the basis `Z` tests the
+logical `Z` operator and the `Z`-checks, which detect `X` errors; the experiment in the basis `X`
+tests the logical `X` operator and the `X`-checks, which detect `Z` errors.
 
 **Layout.** The data qubits form a `(2m+1) × (2m+1)` checkerboard. We use half of its coordinates:
 
@@ -33,12 +36,13 @@ qubits are prepared in `|0⟩`, and in step 7 of the last round they are measure
   E `v X Y` and S `h X (Y + 1)` in round `r`; checks at the left and right side lack W or E.
 
 The positions with `X = 0` and `X = m + 1` are the two open boundaries: an `X` error on `h 0 Y`
-flips only the check `(1, Y)`. Each round uses fresh ancillas, which is the same as resetting them.
+flips only the check `(1, Y)`. For `Z` errors and the `X`-checks the open boundaries are the other
+two sides. Each round uses fresh ancillas, which is the same as resetting them.
 
 ## Main definitions
 
 * `FowlerCircuit.Qubit`: the qubits; `FowlerCircuit.HasOp`: the operations of a step.
-* `FowlerCircuit.circuit`: the timed circuit.
+* `FowlerCircuit.circuit b m T`: the timed circuit of the experiment in the basis `b`.
 
 ## Main statements
 
@@ -93,15 +97,18 @@ def IsMeasured (n : ℕ) : Qubit m T → Prop
   | .h _ _ | .v _ _ => n = 8 * T + 7
   | .xa r _ _ | .za r _ _ => n = 8 * r + 7
 
-/-- The operations of step `n`. -/
-def HasOp (n : ℕ) : TimedOp (Qubit m T) → Prop
-  | .prep (.h _ _) | .prep (.v _ _) => n = 0
-  | .prep (.xa r _ _) | .prep (.za r _ _) => n = 8 * r
+/-- The operations of step `n`, for the memory experiment in the basis `b`: the data qubits are
+prepared and measured in the basis `b`, the ancillas in the basis `Z`. -/
+def HasOp (b : CheckBasis) (n : ℕ) : TimedOp (Qubit m T) → Prop
+  | .prep b' (.h _ _) | .prep b' (.v _ _) => b' = b ∧ n = 0
+  | .prep b' (.xa r _ _) | .prep b' (.za r _ _) => b' = .Z ∧ n = 8 * r
   | .had (.xa r _ _) => n = 8 * r + 1 ∨ n = 8 * r + 6
   | .had _ => False
   | .cnot c t => HasCNOT n c t
   | .idle q => Waits n q
-  | .meas q => IsMeasured n q
+  | .meas b' (.h X Y) => b' = b ∧ IsMeasured n (.h X Y : Qubit m T)
+  | .meas b' (.v i Y) => b' = b ∧ IsMeasured n (.v i Y : Qubit m T)
+  | .meas b' q => b' = .Z ∧ IsMeasured n q
 
 /-- The qubit is present in step `n`: a data qubit, or an ancilla of the present round. -/
 def Present (n : ℕ) : Qubit m T → Prop
@@ -109,8 +116,9 @@ def Present (n : ℕ) : Qubit m T → Prop
   | .xa r _ _ | .za r _ _ => n / 8 = r
 
 /-- **Two operations of a step that share a qubit are equal.** -/
-theorem HasOp.eq_of_mem_support {n : ℕ} {op op' : TimedOp (Qubit m T)} (h : HasOp n op)
-    (h' : HasOp n op') {q : Qubit m T} (hq : q ∈ op.support) (hq' : q ∈ op'.support) :
+theorem HasOp.eq_of_mem_support {b : CheckBasis} {n : ℕ} {op op' : TimedOp (Qubit m T)}
+    (h : HasOp b n op) (h' : HasOp b n op') {q : Qubit m T} (hq : q ∈ op.support)
+    (hq' : q ∈ op'.support) :
     op = op' := by
   cases op <;> cases op' <;>
     simp only [TimedOp.support, mem_singleton, mem_insert] at hq hq' <;>
@@ -121,7 +129,8 @@ theorem HasOp.eq_of_mem_support {n : ℕ} {op op' : TimedOp (Qubit m T)} (h : Ha
       | (exfalso; omega)
       | (simp only [TimedOp.cnot.injEq, Qubit.h.injEq, Qubit.v.injEq, Qubit.xa.injEq,
           Qubit.za.injEq, Fin.ext_iff, true_and, and_true] at *; omega)
-      | rfl)
+      | rfl
+      | (obtain ⟨rfl, -⟩ := h; obtain ⟨rfl, -⟩ := h'; rfl))
 
 theorem HasCNOT.ne {n : ℕ} {c t : Qubit m T} (h : HasCNOT n c t) : c ≠ t := by
   rintro rfl
@@ -129,23 +138,24 @@ theorem HasCNOT.ne {n : ℕ} {c t : Qubit m T} (h : HasCNOT n c t) : c ≠ t := 
 
 open Classical in
 /-- **The timed circuit** of the memory experiment: `T + 1` rounds of eight steps. -/
-noncomputable def circuit (m T : ℕ) : TimedCircuit (Qubit m T) where
+noncomputable def circuit (b : CheckBasis) (m T : ℕ) : TimedCircuit (Qubit m T) where
   N := 8 * T + 8
-  ops n := univ.filter (HasOp n)
+  ops n := univ.filter (HasOp b n)
   disjoint _ _ h _ h' hne := disjoint_left.2 fun _ hq hq' =>
     hne ((mem_filter.1 h).2.eq_of_mem_support (mem_filter.1 h').2 hq hq')
   cnot_ne n _ _ h := HasCNOT.ne (n := n) (mem_filter.1 h).2
 
-@[simp] theorem mem_ops {n : ℕ} {op : TimedOp (Qubit m T)} :
-    op ∈ (circuit m T).ops n ↔ HasOp n op := by
+@[simp] theorem mem_ops {b : CheckBasis} {n : ℕ} {op : TimedOp (Qubit m T)} :
+    op ∈ (circuit b m T).ops n ↔ HasOp b n op := by
   simp [circuit]
 
-@[simp] theorem circuit_N : (circuit m T).N = 8 * T + 8 := rfl
+@[simp] theorem circuit_N (b : CheckBasis) : (circuit b m T).N = 8 * T + 8 := rfl
 
 /-- **The schedule is complete**: in every step, every data qubit and every ancilla of the present
 round takes part in exactly one operation. -/
-theorem existsUnique_op {n : ℕ} (hn : n < 8 * T + 8) {q : Qubit m T} (hq : Present n q) :
-    ∃! op, HasOp n op ∧ q ∈ op.support := by
+theorem existsUnique_op (b : CheckBasis) {n : ℕ} (hn : n < 8 * T + 8) {q : Qubit m T}
+    (hq : Present n q) :
+    ∃! op, HasOp b n op ∧ q ∈ op.support := by
   refine existsUnique_of_exists_of_unique ?_
     fun op op' h h' => h.1.eq_of_mem_support h'.1 h.2 h'.2
   have hr : n / 8 < T + 1 := by omega
@@ -155,11 +165,11 @@ theorem existsUnique_op {n : ℕ} (hn : n < 8 * T + 8) {q : Qubit m T} (hq : Pre
     have hX := X.isLt
     have hY := Y.isLt
     by_cases h0 : n = 0
-    · exact ⟨.prep (.h X Y), h0, by simp [TimedOp.support]⟩
+    · exact ⟨.prep b (.h X Y), ⟨rfl, h0⟩, by simp [TimedOp.support]⟩
     by_cases hw : Waits n (Qubit.h X Y : Qubit m T)
     · exact ⟨.idle (.h X Y), hw, by simp [TimedOp.support]⟩
     by_cases hme : n = 8 * T + 7
-    · exact ⟨.meas (.h X Y), hme, by simp [TimedOp.support]⟩
+    · exact ⟨.meas b (.h X Y), ⟨rfl, hme⟩, by simp [TimedOp.support]⟩
     simp only [Waits] at hw
     by_cases h2 : n % 8 = 2
     · exact ⟨.cnot (.xa ⟨n / 8, hr⟩ X ⟨Y, by omega⟩) (.h X Y),
@@ -176,11 +186,11 @@ theorem existsUnique_op {n : ℕ} (hn : n < 8 * T + 8) {q : Qubit m T} (hq : Pre
     have hi := i.isLt
     have hY := Y.isLt
     by_cases h0 : n = 0
-    · exact ⟨.prep (.v i Y), h0, by simp [TimedOp.support]⟩
+    · exact ⟨.prep b (.v i Y), ⟨rfl, h0⟩, by simp [TimedOp.support]⟩
     by_cases hw : Waits n (Qubit.v i Y : Qubit m T)
     · exact ⟨.idle (.v i Y), hw, by simp [TimedOp.support]⟩
     by_cases hme : n = 8 * T + 7
-    · exact ⟨.meas (.v i Y), hme, by simp [TimedOp.support]⟩
+    · exact ⟨.meas b (.v i Y), ⟨rfl, hme⟩, by simp [TimedOp.support]⟩
     simp only [Waits] at hw
     by_cases h2 : n % 8 = 2
     · exact ⟨.cnot (.v i Y) (.za ⟨n / 8, hr⟩ i ⟨Y + 1, by omega⟩),
@@ -198,11 +208,12 @@ theorem existsUnique_op {n : ℕ} (hn : n < 8 * T + 8) {q : Qubit m T} (hq : Pre
     have hY := Y.isLt
     simp only [Present] at hq
     by_cases h0 : n % 8 = 0
-    · exact ⟨.prep (.xa r X Y), by simp only [HasOp]; omega, by simp [TimedOp.support]⟩
+    · exact ⟨.prep .Z (.xa r X Y), ⟨rfl, by omega⟩, by simp [TimedOp.support]⟩
     by_cases h1 : n % 8 = 1 ∨ n % 8 = 6
     · exact ⟨.had (.xa r X Y), by simp only [HasOp]; omega, by simp [TimedOp.support]⟩
     by_cases h7 : n % 8 = 7
-    · exact ⟨.meas (.xa r X Y), by simp only [HasOp, IsMeasured]; omega, by simp [TimedOp.support]⟩
+    · exact ⟨.meas .Z (.xa r X Y), ⟨rfl, by simp only [IsMeasured]; omega⟩,
+        by simp [TimedOp.support]⟩
     by_cases hw : Waits n (Qubit.xa r X Y : Qubit m T)
     · exact ⟨.idle (.xa r X Y), hw, by simp [TimedOp.support]⟩
     simp only [Waits] at hw
@@ -222,9 +233,10 @@ theorem existsUnique_op {n : ℕ} (hn : n < 8 * T + 8) {q : Qubit m T} (hq : Pre
     have hY := Y.isLt
     simp only [Present] at hq
     by_cases h0 : n % 8 = 0
-    · exact ⟨.prep (.za r i Y), by simp only [HasOp]; omega, by simp [TimedOp.support]⟩
+    · exact ⟨.prep .Z (.za r i Y), ⟨rfl, by omega⟩, by simp [TimedOp.support]⟩
     by_cases h7 : n % 8 = 7
-    · exact ⟨.meas (.za r i Y), by simp only [HasOp, IsMeasured]; omega, by simp [TimedOp.support]⟩
+    · exact ⟨.meas .Z (.za r i Y), ⟨rfl, by simp only [IsMeasured]; omega⟩,
+        by simp [TimedOp.support]⟩
     by_cases hw : Waits n (Qubit.za r i Y : Qubit m T)
     · exact ⟨.idle (.za r i Y), hw, by simp [TimedOp.support]⟩
     simp only [Waits] at hw

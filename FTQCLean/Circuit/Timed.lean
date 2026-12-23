@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Circuit.ZRegion
+import FTQCLean.Semantics.CheckRegion
 
 /-!
 # Timed circuits
@@ -14,35 +14,43 @@ measurements and waiting (idle) qubits. Operations of one step act on disjoint s
 their order within the step does not matter.
 
 A timed circuit has a flat circuit `flat` (`Circuit/Dem.lean`), its sequence of gates and
-measurements. Preparations are in `|0⟩` and act on fresh qubits, so they are part of the input
-state.
+measurements. Preparations are in `|0⟩` or `|+⟩` and act on fresh qubits, so they are part of the
+input state.
 
-The main result evaluates the detecting region of a `Z`-type parity step by step. A family of
-vectors `R n` that satisfies the pull-back rule of every step is the region at the start of step `n`
-(`TimedCircuit.IsRegion.zRegion_tail`).
+The main result evaluates the detecting region of a parity step by step. A family of frames `φ n`
+and of sets `R n` that satisfies the pull-back rule of every operation is the region at the start of
+step `n` (`TimedCircuit.IsRegion.hasRegion_tail`).
 
 ## Main definitions
 
 * `TimedOp`: the operations.
 * `TimedCircuit`: the operations of every step.
 * `TimedCircuit.flat`: the flat circuit; `TimedCircuit.tail n`: its part from step `n` on.
-* `TimedCircuit.IsRegion u R`: `R` satisfies the pull-back rule for the parity `u`.
+* `TimedCircuit.IsRegion φ u R`: `R` satisfies the pull-back rule for the parity `u` in the
+  frames `φ`.
+
+## Main statements
+
+* `TimedCircuit.IsRegion.parityMask_dotProduct_pauliFlipVec`: a fault flips the parity iff it
+  anticommutes with the region at its time.
+* `TimedCircuit.cleanDetObsProb_eq`: without noise, detectors and observables whose regions at the
+  start are fixed by the input state are `0`.
 -/
 
-open Matrix Finset FlatCircuit
+open Matrix Finset FlatCircuit QuantumCircuit
 
 /-- An operation of a timed circuit. -/
 inductive TimedOp (ι : Type*) where
-  /-- Prepare the qubit `q` in `|0⟩`. -/
-  | prep (q : ι)
+  /-- Prepare the qubit `q` in `|0⟩` (basis `Z`) or `|+⟩` (basis `X`). -/
+  | prep (b : CheckBasis) (q : ι)
   /-- The qubit `q` waits. -/
   | idle (q : ι)
   /-- A Hadamard gate. -/
   | had (q : ι)
   /-- A `CNOT` gate with control `c` and target `t`. -/
   | cnot (c t : ι)
-  /-- Measure `Z` on the qubit `q`. -/
-  | meas (q : ι)
+  /-- Measure the qubit `q` in the basis `b`. -/
+  | meas (b : CheckBasis) (q : ι)
   deriving DecidableEq, Fintype
 
 namespace TimedOp
@@ -51,33 +59,71 @@ variable {ι : Type*} [DecidableEq ι]
 
 /-- The qubits of an operation. -/
 def support : TimedOp ι → Finset ι
-  | prep q | idle q | had q | meas q => {q}
+  | prep _ q | idle q | had q | meas _ q => {q}
   | cnot c t => {c, t}
 
 /-- The gates and measurements of an operation. -/
 def instrs : TimedOp ι → FlatCircuit ι
-  | prep _ | idle _ => []
+  | prep _ _ | idle _ => []
   | had q => [.gate (.H q)]
   | cnot c t => if h : c ≠ t then [.gate (.CNOT c t h)] else []
-  | meas q => [.mpp (Pauli.Z q)]
+  | meas b q => [.mpp (b.op q)]
 
-/-- The change of the detecting region of the parity `u` at the qubit `q` when it is pulled back
-through an operation: the control of a `CNOT` gate picks up the value of the target, a measured
-qubit that belongs to the parity starts its region. -/
-def pull (u v : ι → F2) (q : ι) : TimedOp ι → F2
-  | prep _ | idle _ | had _ => 0
-  | cnot c t => if q = c then v t else 0
-  | meas q' => if q = q' then u q else 0
+/-- **The pull-back rule** of an operation for the region of the parity `u`: the frame and the
+region are `φ` and `r` before the operation, `φ'` and `r'` after it. A Hadamard gate changes the
+frame, or its qubit is not in the region. A `CNOT` gate acts on qubits with the same frame; the
+control picks up the target in the frame `Z`, and the target picks up the control in the frame `X`.
+A measured qubit that belongs to the parity starts its region. -/
+def Pull (u : ι → F2) (φ φ' : ι → CheckBasis) (r r' : ι → F2) : TimedOp ι → Prop
+  | prep _ q | idle q => φ q = φ' q ∧ r q = r' q
+  | had q => (φ q = φ' q → r q = 0) ∧ r q = r' q
+  | cnot c t => φ c = φ' c ∧ φ t = φ' t ∧ φ' c = φ' t ∧
+      r c = r' c + (if φ' c = .Z then r' t else 0) ∧
+      r t = r' t + if φ' c = .Z then 0 else r' c
+  | meas b q => φ q = φ' q ∧ r q = r' q + u q ∧ (φ' q ≠ b → u q = 0 ∧ r' q = 0)
 
-theorem pull_eq_zero {u v : ι → F2} {q : ι} {op : TimedOp ι} (h : q ∉ op.support) :
-    op.pull u v q = 0 := by
-  cases op <;> simp_all [pull, support]
-
-theorem pull_congr {u v v' : ι → F2} {q : ι} {op : TimedOp ι} (h : ∀ i ∈ op.support, v i = v' i) :
-    op.pull u v q = op.pull u v' q := by
+theorem Pull.congr {u : ι → F2} {φ φ' ψ ψ' : ι → CheckBasis} {r r' s s' : ι → F2}
+    {op : TimedOp ι} (h : op.Pull u φ φ' r r')
+    (h1 : ∀ q ∈ op.support, φ q = ψ q ∧ φ' q = ψ' q ∧ r q = s q ∧
+      r' q = s' q) : op.Pull u ψ ψ' s s' := by
   cases op with
-  | cnot c t => simp [pull, h t (by simp [support])]
-  | _ => rfl
+  | cnot c t =>
+    obtain ⟨a1, a2, a3, a4⟩ := h1 c (by simp [support])
+    obtain ⟨b1, b2, b3, b4⟩ := h1 t (by simp [support])
+    simpa only [Pull, a1, a2, a3, a4, b1, b2, b3, b4] using h
+  | _ =>
+    obtain ⟨a1, a2, a3, a4⟩ := h1 _ (mem_singleton_self _)
+    simpa only [Pull, a1, a2, a3, a4] using h
+
+omit [DecidableEq ι] in
+/-- Regions with the same frames can be added. -/
+theorem Pull.sum_smul {κ : Type*} [Fintype κ] [Nonempty κ] (s : κ → F2) {u : κ → ι → F2}
+    {φ φ' : ι → CheckBasis} {r r' : κ → ι → F2} {op : TimedOp ι}
+    (h : ∀ k, op.Pull (u k) φ φ' (r k) (r' k)) :
+    op.Pull (∑ k, s k • u k) φ φ' (∑ k, s k • r k) (∑ k, s k • r' k) := by
+  obtain ⟨k₀⟩ := ‹Nonempty κ›
+  have hadd : ∀ {a b c : κ → F2}, (∀ k, a k = b k + c k) →
+      ∑ k, s k * a k = ∑ k, s k * b k + ∑ k, s k * c k := fun h => by
+    simp only [h, mul_add, sum_add_distrib]
+  have h0 : ∀ {a : κ → F2}, (∀ k, a k = 0) → ∑ k, s k * a k = 0 := fun h => by simp [h]
+  cases op with
+  | prep b q | idle q =>
+    simp only [Pull, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at h ⊢
+    exact ⟨(h k₀).1, by simp only [(h _).2]⟩
+  | had q =>
+    simp only [Pull, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at h ⊢
+    exact ⟨fun hq => h0 fun k => (h k).1 hq, by simp only [(h _).2]⟩
+  | cnot c t =>
+    simp only [Pull, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at h ⊢
+    refine ⟨(h k₀).1, (h k₀).2.1, (h k₀).2.2.1, ?_, ?_⟩
+    · rw [hadd fun k => (h k).2.2.2.1]
+      split_ifs <;> simp
+    · rw [hadd fun k => (h k).2.2.2.2]
+      split_ifs <;> simp
+  | meas b q =>
+    simp only [Pull, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at h ⊢
+    exact ⟨(h k₀).1, hadd fun k => (h k).2.1, fun hb =>
+      ⟨h0 fun k => ((h k).2.2 hb).1, h0 fun k => ((h k).2.2 hb).2⟩⟩
 
 end TimedOp
 
@@ -145,123 +191,203 @@ theorem sum_ops_le {M : Type*} [AddCommMonoid M] [PartialOrder M] {n : ℕ} {q :
   · push Not at hq
     exact (sum_eq_zero fun op hop => hf op (hq op hop)).trans_le hB
 
-variable {C} in
-/-- The pull-back through a step in which `q` is the control of a `CNOT` gate. -/
-theorem sum_pull_cnot {u v : ι → F2} {n : ℕ} {q t : ι} (h : .cnot q t ∈ C.ops n) :
-    ∑ op ∈ C.ops n, op.pull u v q = v t := by
-  rw [C.sum_ops_eq (f := fun op => op.pull u v q) (fun _ => TimedOp.pull_eq_zero) h
-    (by simp [TimedOp.support])]
-  simp [TimedOp.pull]
+end TimedCircuit
 
-variable {C} in
-/-- The pull-back through a step in which `q` is measured. -/
-theorem sum_pull_meas {u v : ι → F2} {n : ℕ} {q : ι} (h : .meas q ∈ C.ops n) :
-    ∑ op ∈ C.ops n, op.pull u v q = u q := by
-  rw [C.sum_ops_eq (f := fun op => op.pull u v q) (fun _ => TimedOp.pull_eq_zero) h
-    (by simp [TimedOp.support])]
-  simp [TimedOp.pull]
+section Region
 
-variable {C} in
-/-- The region does not change at `q` in a step in which `q` is neither a control nor measured. -/
-theorem sum_pull_eq_zero {u v : ι → F2} {n : ℕ} {q : ι} (h : ∀ t, .cnot q t ∉ C.ops n)
-    (h' : .meas q ∉ C.ops n) : ∑ op ∈ C.ops n, op.pull u v q = 0 := by
-  refine sum_eq_zero fun op hop => ?_
+variable {ι : Type} [DecidableEq ι] [Fintype ι]
+
+/-- The pull-back through one operation. -/
+theorem TimedOp.Pull.hasRegion {u : ι → F2} {φ φ' : ι → CheckBasis} {r r' : ι → F2}
+    {op : TimedOp ι} (h : op.Pull u φ φ' r r') (hne : ∀ c t, op = .cnot c t → c ≠ t)
+    (hout : ∀ q ∉ op.support, φ q = φ' q ∧ r q = r' q) {c : FlatCircuit ι}
+    (hc : HasRegion u c φ' r') : HasRegion u (op.instrs ++ c) φ r := by
+  have hsame : ∀ q, (φ q = φ' q ∧ r q = r' q) → (∀ i ≠ q, φ i = φ' i ∧ r i = r' i) →
+      φ = φ' ∧ r = r' := fun q hq h => by
+    constructor <;> funext i <;> by_cases hi : i = q
+    · exact hi ▸ hq.1
+    · exact (h i hi).1
+    · exact hi ▸ hq.2
+    · exact (h i hi).2
   cases op with
-  | cnot c t => exact ite_eq_right fun hc : q = c => h t (hc ▸ hop)
-  | meas q' => exact ite_eq_right fun hc : q = q' => h' (hc ▸ hop)
-  | _ => rfl
+  | prep b q | idle q =>
+    obtain ⟨rfl, rfl⟩ := hsame q h fun i hi => hout i (by simpa [support] using hi)
+    exact hc
+  | had q =>
+    have hr : r = r' := funext fun i => by
+      by_cases hi : i = q
+      · exact hi ▸ h.2
+      · exact (hout i (by simpa [support] using hi)).2
+    subst hr
+    exact hc.had h.1 fun i hi => (hout i (by simpa [support] using hi)).1
+  | cnot a t =>
+    have hat := hne a t rfl
+    obtain ⟨h1, h2, h3, h4, h5⟩ := h
+    have hφ : φ = φ' := funext fun i => by
+      by_cases hi : i = a
+      · exact hi ▸ h1
+      by_cases hi' : i = t
+      · exact hi' ▸ h2
+      exact (hout i (by simp [support, hi, hi'])).1
+    subst hφ
+    simp only [instrs, hat, ne_eq, not_false_eq_true, dite_true]
+    exact hc.cnot hat h3 h4 h5 fun i hi hi' => (hout i (by simp [support, hi, hi'])).2
+  | meas b q =>
+    obtain ⟨h1, h2, h3⟩ := h
+    have hφ : φ = φ' := funext fun i => by
+      by_cases hi : i = q
+      · exact hi ▸ h1
+      · exact (hout i (by simpa [support] using hi)).1
+    subst hφ
+    exact hc.mpp h3 h2 fun i hi => (hout i (by simpa [support] using hi)).2
 
-variable [Fintype ι]
-
-/-- **The pull-back rule**: `R n` is the region of the parity `u` at the start of step `n`. It is
-empty at the end, it changes in every step by the rule `TimedOp.pull`, and it vanishes on a qubit on
-which a Hadamard gate acts. -/
-structure IsRegion (u : ι → F2) (R : ℕ → ι → F2) : Prop where
-  /-- At the end of the circuit the region is empty. -/
-  last : R C.N = 0
-  /-- The pull-back through one step. -/
-  step : ∀ n < C.N, ∀ q, R n q = R (n + 1) q + ∑ op ∈ C.ops n, op.pull u (R (n + 1)) q
-  /-- The region vanishes under Hadamard gates. -/
-  had : ∀ n < C.N, ∀ q, .had q ∈ C.ops n → R (n + 1) q = 0
-
+open Classical in
 /-- The pull-back through a list of operations on disjoint qubits. -/
-theorem _root_.FlatCircuit.zRegion_flatMap_instrs {u : ι → F2} {l : List (TimedOp ι)}
-    (hl : l.Nodup) (hdis : ∀ op ∈ l, ∀ op' ∈ l, op ≠ op' → Disjoint op.support op'.support)
-    (hne : ∀ c t, .cnot c t ∈ l → c ≠ t) {c : FlatCircuit ι} (hc : ZClosed u c)
-    (hhad : ∀ q, .had q ∈ l → zRegion u c q = 0) :
-    ZClosed u (l.flatMap TimedOp.instrs ++ c) ∧
-      ∀ q, zRegion u (l.flatMap TimedOp.instrs ++ c) q =
-        zRegion u c q + (l.map fun op => op.pull u (zRegion u c) q).sum := by
+theorem FlatCircuit.HasRegion.flatMap_instrs {u : ι → F2} {φ φ' : ι → CheckBasis} {r r' : ι → F2}
+    {l : List (TimedOp ι)} (hl : l.Nodup)
+    (hdis : ∀ op ∈ l, ∀ op' ∈ l, op ≠ op' → Disjoint op.support op'.support)
+    (hne : ∀ c t, .cnot c t ∈ l → c ≠ t) (h : ∀ op ∈ l, op.Pull u φ φ' r r')
+    {c : FlatCircuit ι} (hc : HasRegion u c φ' r') :
+    HasRegion u (l.flatMap TimedOp.instrs ++ c)
+      (fun q => if ∃ op ∈ l, q ∈ op.support then φ q else φ' q)
+      (fun q => if ∃ op ∈ l, q ∈ op.support then r q else r' q) := by
   induction l with
-  | nil => exact ⟨hc, by simp⟩
+  | nil => simpa using hc
   | cons op l ih =>
     obtain ⟨hop, hl⟩ := List.nodup_cons.1 hl
-    obtain ⟨h1, h2⟩ := ih hl (fun a ha b hb => hdis a (by simp [ha]) b (by simp [hb]))
-      (fun c t h => hne c t (by simp [h])) fun q h => hhad q (by simp [h])
-    set c' := l.flatMap TimedOp.instrs ++ c
-    have hout : ∀ i ∈ op.support, zRegion u c' i = zRegion u c i := by
-      intro i hi
-      rw [h2, add_eq_left]
-      refine List.sum_eq_zero fun y hy => ?_
-      obtain ⟨op', hop', rfl⟩ := List.mem_map.1 hy
-      refine TimedOp.pull_eq_zero fun hi' => ?_
+    have h1 := ih hl (fun a ha b hb => hdis a (by simp [ha]) b (by simp [hb]))
+      (fun c t h => hne c t (by simp [h])) fun op h' => h op (by simp [h'])
+    have hout : ∀ q ∈ op.support, ¬ ∃ op' ∈ l, q ∈ op'.support := by
+      rintro q hq ⟨op', hop', hq'⟩
       exact disjoint_left.1 (hdis op (by simp) op' (by simp [hop'])
-        fun h => hop (h ▸ hop')) hi hi'
-    have key : ZClosed u (op.instrs ++ c') ∧ ∀ q, zRegion u (op.instrs ++ c') q =
-        zRegion u c' q + op.pull u (zRegion u c') q := by
-      cases op with
-      | prep q => exact ⟨h1, fun _ => by simp [TimedOp.instrs, TimedOp.pull]⟩
-      | idle q => exact ⟨h1, fun _ => by simp [TimedOp.instrs, TimedOp.pull]⟩
-      | had q =>
-        refine ⟨⟨?_, h1⟩, fun _ => by simp [TimedOp.instrs, TimedOp.pull, FlatCircuit.zRegion]⟩
-        change zRegion u c' q = 0
-        rw [hout q (by simp [TimedOp.support])]
-        exact hhad q (by simp)
-      | cnot a t =>
-        have hat := hne a t (by simp)
-        simp only [TimedOp.instrs, hat, ne_eq, not_false_eq_true, dite_true]
-        refine ⟨⟨trivial, h1⟩, fun q => ?_⟩
-        change Function.update (zRegion u c') a _ q = _
-        by_cases hq : q = a
-        · subst hq; simp [TimedOp.pull]
-        · simp [TimedOp.pull, hq]
-      | meas q =>
-        refine ⟨⟨rfl, h1⟩, fun q' => ?_⟩
-        change zRegion u c' q' + (u ⬝ᵥ (Pauli.Z q).z) * (Pauli.Z q).z q' = _
-        by_cases hq : q' = q
-        · subst hq; simp [TimedOp.pull, GenPauli.Z, GenPauli.ofZ]
-        · simp [TimedOp.pull, GenPauli.Z, GenPauli.ofZ, hq]
-    refine ⟨by simpa [List.append_assoc, c'] using key.1, fun q => ?_⟩
-    rw [List.flatMap_cons, List.append_assoc, key.2, h2, TimedOp.pull_congr hout, List.map_cons,
-      List.sum_cons]
-    ring
+        fun h => hop (h ▸ hop')) hq hq'
+    rw [List.flatMap_cons, List.append_assoc]
+    refine TimedOp.Pull.hasRegion ((h op (by simp)).congr fun q hq => ?_)
+      (fun a t h => hne a t (by simp [h])) (fun q hq => ?_) h1
+    · have h2 : ∃ op' ∈ op :: l, q ∈ op'.support := ⟨op, by simp, hq⟩
+      simp only [ite_eq_left h2, ite_eq_right (hout q hq), and_self]
+    · simp only [List.mem_cons, exists_eq_or_imp, hq, false_or, and_self]
 
-variable {C}
+namespace TimedCircuit
 
-theorem IsRegion.zRegion_tail_and_zClosed {u : ι → F2} {R : ℕ → ι → F2} (h : C.IsRegion u R)
-    {n : ℕ} (hn : n ≤ C.N) : zRegion u (C.tail n) = R n ∧ ZClosed u (C.tail n) := by
+variable {C : TimedCircuit ι} {φ : ℕ → ι → CheckBasis} {u : ι → F2} {R : ℕ → ι → F2}
+
+variable (C) in
+/-- **A family of regions**: `R n` is the region of the parity `u` at the start of step `n`, in the
+frame `φ n`. It is empty at the end and changes in every step by the rule `TimedOp.Pull`. -/
+structure IsRegion (φ : ℕ → ι → CheckBasis) (u : ι → F2) (R : ℕ → ι → F2) : Prop where
+  /-- At the end of the circuit the region is empty. -/
+  last : R C.N = 0
+  /-- The pull-back through an operation. -/
+  pull : ∀ n < C.N, ∀ op ∈ C.ops n, op.Pull u (φ n) (φ (n + 1)) (R n) (R (n + 1))
+  /-- Nothing changes on a qubit without operation. -/
+  stay : ∀ n < C.N, ∀ q, (∀ op ∈ C.ops n, q ∉ op.support) →
+    φ n q = φ (n + 1) q ∧ R n q = R (n + 1) q
+
+/-- **The region at the start of step `n`** is `R n`. -/
+theorem IsRegion.hasRegion_tail (h : C.IsRegion φ u R) {n : ℕ} (hn : n ≤ C.N) :
+    HasRegion u (C.tail n) (φ n) (R n) := by
+  classical
   induction hn using Nat.decreasingInduction with
-  | self => rw [C.tail_of_le le_rfl, h.last]; exact ⟨rfl, trivial⟩
+  | self => rw [C.tail_of_le le_rfl, h.last]; exact hasRegion_nil u _
   | of_succ n hn ih =>
-    obtain ⟨ih1, ih2⟩ := ih
-    obtain ⟨h1, h2⟩ := FlatCircuit.zRegion_flatMap_instrs (u := u) (C.ops n).nodup_toList
+    have h1 := ih.flatMap_instrs (C.ops n).nodup_toList
       (fun a ha b hb => C.disjoint n a (mem_toList.1 ha) b (mem_toList.1 hb))
-      (fun c t h => C.cnot_ne n c t (mem_toList.1 h)) ih2
-      fun q hq => by rw [ih1]; exact h.had n hn q (mem_toList.1 hq)
+      (fun c t h => C.cnot_ne n c t (mem_toList.1 h))
+      fun op hop => h.pull n hn op (mem_toList.1 hop)
     rw [C.tail_of_lt hn]
-    refine ⟨funext fun q => ?_, h1⟩
-    rw [h2, ih1, h.step n hn q, sum_map_toList]
-
-/-- The detecting region at the start of step `n`. -/
-theorem IsRegion.zRegion_tail {u : ι → F2} {R : ℕ → ι → F2} (h : C.IsRegion u R)
-    {n : ℕ} (hn : n ≤ C.N) : zRegion u (C.tail n) = R n :=
-  (h.zRegion_tail_and_zClosed hn).1
+    convert h1 using 1 <;> funext q <;> split_ifs with hq
+    · rfl
+    · exact (h.stay n hn q fun op hop hq' => hq ⟨op, mem_toList.2 hop, hq'⟩).1
+    · rfl
+    · exact (h.stay n hn q fun op hop hq' => hq ⟨op, mem_toList.2 hop, hq'⟩).2
 
 /-- **A fault before step `n` flips the parity `u` iff it anticommutes with the region `R n`.** -/
-theorem IsRegion.parityMask_dotProduct_pauliFlipVec {u : ι → F2} {R : ℕ → ι → F2}
-    (h : C.IsRegion u R) {n : ℕ} (hn : n ≤ C.N) (E : Pauli ι) :
-    FlatCircuit.parityMask u C.flat ⬝ᵥ C.flat.pauliFlipVec (C.pos n) E = E.x ⬝ᵥ R n := by
-  rw [FlatCircuit.parityMask_dotProduct_pauliFlipVec u C.flat
-    (h.zRegion_tail_and_zClosed (Nat.zero_le _)).2, C.drop_pos hn, h.zRegion_tail hn]
+theorem IsRegion.parityMask_dotProduct_pauliFlipVec (h : C.IsRegion φ u R) {n : ℕ} (hn : n ≤ C.N)
+    (E : Pauli ι) : parityMask u C.flat ⬝ᵥ C.flat.pauliFlipVec (C.pos n) E =
+      ∑ q, (φ n q).flips (E.x q, E.z q) * R n q := by
+  rw [FlatCircuit.parityMask_dotProduct_pauliFlipVec, C.drop_pos hn,
+    (h.hasRegion_tail hn).backProp, Pauli.form_toSymp_framed]
+
+omit [Fintype ι] in
+/-- Regions with the same frames can be added. -/
+theorem IsRegion.sum_smul {κ : Type*} [Fintype κ] [Nonempty κ] (s : κ → F2) {u : κ → ι → F2}
+    {R : κ → ℕ → ι → F2} (h : ∀ k, C.IsRegion φ (u k) (R k)) :
+    C.IsRegion φ (∑ k, s k • u k) (fun n => ∑ k, s k • R k n) where
+  last := sum_eq_zero fun k _ => by rw [(h k).last, smul_zero]
+  pull n hn op hop := TimedOp.Pull.sum_smul s fun k => (h k).pull n hn op hop
+  stay n hn q hq := by
+    obtain ⟨k₀⟩ := ‹Nonempty κ›
+    refine ⟨((h k₀).stay n hn q hq).1, ?_⟩
+    simp only [Finset.sum_apply, Pi.smul_apply, ((h _).stay n hn q hq).2]
+
+omit [DecidableEq ι] in
+theorem _root_.FlatCircuit.measHermitian_append {c c' : FlatCircuit ι} (h : MeasHermitian c)
+    (h' : MeasHermitian c') : MeasHermitian (c ++ c') := by
+  induction c with
+  | nil => exact h'
+  | cons i c ih =>
+    cases i with
+    | gate g => exact ih h
+    | mpp P => exact ⟨h.1, ih h.2⟩
+
+omit [DecidableEq ι] in
+theorem _root_.FlatCircuit.measHermitian_flatMap {α : Type*} {f : α → FlatCircuit ι} (l : List α)
+    (h : ∀ a, MeasHermitian (f a)) : MeasHermitian (l.flatMap f) := by
+  induction l with
+  | nil => trivial
+  | cons a l ih => exact measHermitian_append (h a) ih
+
+theorem measHermitian_flat (C : TimedCircuit ι) : MeasHermitian C.flat :=
+  measHermitian_flatMap _ fun _ => measHermitian_flatMap _ fun op => by
+    cases op with
+    | meas b q => exact ⟨b.isHermitian_op q, trivial⟩
+    | cnot c t => simp only [TimedOp.instrs]; split_ifs <;> trivial
+    | _ => trivial
+
+/-- **The noiseless law of a timed circuit.** Let the qubits start in the basis states given by `b`,
+and let the regions at the start of all detectors and observables lie on qubits whose frame agrees
+with `b`. Then all detectors and observables are `0` with certainty. -/
+theorem cleanDetObsProb_eq {D O : Type} [Fintype D] [Fintype O] [DecidableEq D] [DecidableEq O]
+    [Nonempty O] (δ : DetectorData C.flat D O) {ud : D → ι → F2} {uo : O → ι → F2}
+    (hd : ∀ d, δ.det d = parityMask (ud d) C.flat) (ho : ∀ o, δ.obs o = parityMask (uo o) C.flat)
+    {Rd : D → ℕ → ι → F2} {Ro : O → ℕ → ι → F2} (hRd : ∀ d, C.IsRegion φ (ud d) (Rd d))
+    (hRo : ∀ o, C.IsRegion φ (uo o) (Ro o)) {b : ι → CheckBasis}
+    (hbd : ∀ d q, Rd d 0 q ≠ 0 → φ 0 q = b q) (hbo : ∀ o q, Ro o 0 q ≠ 0 → φ 0 q = b q)
+    (x : (D → F2) × (O → F2)) :
+    cleanDetObsProb C.flat δ (vecMulVec (productKet b) (star (productKet b))) x =
+      if x = (0, 0) then 1 else 0 := by
+  have hreg : ∀ s : D ⊕ O → F2, HasRegion (∑ i, s i • Sum.elim ud uo i) C.flat (φ 0)
+      (∑ i, s i • Sum.elim Rd Ro i 0) := fun s =>
+    (IsRegion.sum_smul s (u := Sum.elim ud uo) (R := Sum.elim Rd Ro)
+      (by rintro (d | o); exacts [hRd d, hRo o])).hasRegion_tail (Nat.zero_le _)
+  have hmask : ∀ s : D ⊕ O → F2, s ᵥ* Matrix.fromRows δ.det δ.obs =
+      parityMask (∑ i, s i • Sum.elim ud uo i) C.flat := by
+    intro s
+    funext m
+    have hrow : ∀ i, Matrix.fromRows δ.det δ.obs i m =
+        parityMask (Sum.elim ud uo i) C.flat m := by
+      rintro (d | o)
+      · exact congrFun (hd d) m
+      · exact congrFun (ho o) m
+    simp only [vecMul, dotProduct, hrow]
+    simp only [parityMask, sum_dotProduct, smul_dotProduct, smul_eq_mul]
+  refine cleanDetObsProb_eq_ite C.measHermitian_flat δ (fun s => ?_) (fun s => ?_) x
+  · rw [hmask]
+    exact (hreg s).comm
+  · rw [hmask, (hreg s).backProp]
+    refine trace_framed_mul_productKet fun q hq => ?_
+    by_contra hne
+    refine hq ?_
+    rw [Finset.sum_apply]
+    refine sum_eq_zero fun i _ => ?_
+    rw [Pi.smul_apply]
+    rcases i with d | o
+    · rw [show (Sum.elim Rd Ro (.inl d) 0 : ι → F2) q = 0 from
+        not_not.1 (mt (hbd d q) hne), smul_zero]
+    · rw [show (Sum.elim Rd Ro (.inr o) 0 : ι → F2) q = 0 from
+        not_not.1 (mt (hbo o q) hne), smul_zero]
 
 end TimedCircuit
+
+end Region
