@@ -2582,6 +2582,13 @@ import FTQCLean.FT.Magic133Det.TieFlat
 import FTQCLean.FT.Magic133Det.TieMagic
 import FTQCLean.FT.Magic133Det.TieRound
 import FTQCLean.FT.Magic133Det.TieSelect
+import FTQCLean.FT.Magic133Det.ShorEC
+import FTQCLean.FT.Magic133Det.ShorGadgets
+import FTQCLean.FT.Magic133Det.ShorRound
+import FTQCLean.FT.Magic133Det.ShorConj
+import FTQCLean.FT.Magic133Det.ShorLemma
+import FTQCLean.FT.Magic133Det.ShorMagic
+import FTQCLean.FT.Magic133Det.ShorProtocol
 import FTQCLean.FT.Synthesis.NormEquation
 import FTQCLean.FT.Synthesis.RunningTime
 import FTQCLean.FT.Synthesis.Statement
