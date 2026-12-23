@@ -178,7 +178,7 @@ theorem card_selfDual_mem {m : ℕ} (hn : Fintype.card ι = 2 * m) {v : ι → Z
   -- double count the sequences starting with `v` of length `m - 1`
   have hsum : #(univ.filter fun t : Fin (m - 2) → ι → ZMod 2 => Good ⊤ (Fin.cons v t)) =
       ∑ C : {C : LinearCode (ZMod 2) ι // C.IsSelfDual},
-        #(univ.filter fun t : Fin (m - 2) → ι → ZMod 2 => Good C.1 (Fin.cons v t)) := by
+        #(univ.filter fun t : Fin (m - 2) → ι → ZMod 2 => Good C.val (Fin.cons v t)) := by
     rw [← card_sigma]
     symm
     have hspan : ∀ t : Fin (m - 2) → ι → ZMod 2, Good ⊤ (Fin.cons v t) →
@@ -194,10 +194,10 @@ theorem card_selfDual_mem {m : ℕ} (hn : Fintype.card ι = 2 * m) {v : ι → Z
     · rintro ⟨C, t⟩ hp ⟨C', t'⟩ hp' (h : t = t')
       subst h
       simp only [mem_sigma, mem_univ, mem_filter, true_and] at hp hp'
-      have key : ∀ D : {C : LinearCode (ZMod 2) ι // C.IsSelfDual}, Good D.1 (Fin.cons v t) →
-          span1 (Fin.cons v t) = D.1 :=
+      have key : ∀ D : {C : LinearCode (ZMod 2) ι // C.IsSelfDual}, Good D.val (Fin.cons v t) →
+          span1 (Fin.cons v t) = D.val :=
         fun D hD => Submodule.eq_of_le_of_finrank_eq hD.2.1 (by
-          rw [finrank_span1 hD, finrank_of_isSelfDual hn D.2]
+          rw [finrank_span1 hD, finrank_of_isSelfDual hn D.property]
           omega)
       have : C = C' := Subtype.ext ((key C hp).symm.trans (key C' hp'))
       subst this
@@ -209,18 +209,18 @@ theorem card_selfDual_mem {m : ℕ} (hn : Fintype.card ι = 2 * m) {v : ι → Z
         exact ⟨ht.1, le_rfl, ht.2.2⟩, rfl⟩
   -- the codes not containing `v` contribute nothing
   have hterm : ∀ C : {C : LinearCode (ZMod 2) ι // C.IsSelfDual},
-      #(univ.filter fun t : Fin (m - 2) → ι → ZMod 2 => Good C.1 (Fin.cons v t)) =
-        if v ∈ C.1 then ∏ j ∈ range (m - 2), (2 ^ m - 2 ^ (j + 2)) else 0 := by
+      #(univ.filter fun t : Fin (m - 2) → ι → ZMod 2 => Good C.val (Fin.cons v t)) =
+        if v ∈ C.val then ∏ j ∈ range (m - 2), (2 ^ m - 2 ^ (j + 2)) else 0 := by
     intro C
     split_ifs with hvC
-    · exact card_cons_selfDual hn C.2 hvC hv0 hv1 (m - 2)
+    · exact card_cons_selfDual hn C.property hvC hv0 hv1 (m - 2)
     · rw [card_eq_zero, filter_eq_empty_iff]
       intro t _ ht
       exact hvC (ht.2.1 (mem_span1_cons v t))
   rw [sum_congr rfl fun C _ => hterm C, ← sum_filter, sum_const, smul_eq_mul,
     card_cons_top hn hv0 hv1 hve] at hsum
   have hcard : Nat.card {C : LinearCode (ZMod 2) ι // C.IsSelfDual ∧ v ∈ C} =
-      #(univ.filter fun C : {C : LinearCode (ZMod 2) ι // C.IsSelfDual} => v ∈ C.1) := by
+      #(univ.filter fun C : {C : LinearCode (ZMod 2) ι // C.IsSelfDual} => v ∈ C.val) := by
     rw [← Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter _ _), Nat.card_eq_fintype_card,
       Fintype.card_subtype]
   rw [hcard]
@@ -287,18 +287,19 @@ theorem exists_selfDual_le_hammingNorm [DecidableEq ι] {m d : ℕ} (hn : Fintyp
   set bad := univ.filter fun x : ι → ZMod 2 => 0 < hammingNorm x ∧ hammingNorm x < d
   -- every self-dual code contains a bad word
   have h1 : Fintype.card {C : LinearCode (ZMod 2) ι // C.IsSelfDual} ≤
-      ∑ C : {C : LinearCode (ZMod 2) ι // C.IsSelfDual}, #(bad.filter (· ∈ C.1)) := by
+      ∑ C : {C : LinearCode (ZMod 2) ι // C.IsSelfDual}, #(bad.filter (· ∈ C.val)) := by
     rw [← card_univ, card_eq_sum_ones]
     refine sum_le_sum fun C _ => ?_
-    obtain ⟨x, hxC, hx0, hxd⟩ := hne C.1 C.2
+    obtain ⟨x, hxC, hx0, hxd⟩ := hne C.val C.property
     exact card_pos.2 ⟨x, mem_filter.2 ⟨mem_filter.2 ⟨mem_univ x,
       hammingNorm_pos_iff.2 hx0, hxd⟩, hxC⟩⟩
-  have h2 : ∑ C : {C : LinearCode (ZMod 2) ι // C.IsSelfDual}, #(bad.filter (· ∈ C.1)) =
-      ∑ x ∈ bad, #(univ.filter fun C : {C : LinearCode (ZMod 2) ι // C.IsSelfDual} => x ∈ C.1) := by
+  have h2 : ∑ C : {C : LinearCode (ZMod 2) ι // C.IsSelfDual}, #(bad.filter (· ∈ C.val)) =
+      ∑ x ∈ bad,
+        #(univ.filter fun C : {C : LinearCode (ZMod 2) ι // C.IsSelfDual} => x ∈ C.val) := by
     simp only [card_filter]
     exact sum_comm
   have h3 : ∀ x ∈ bad,
-      #(univ.filter fun C : {C : LinearCode (ZMod 2) ι // C.IsSelfDual} => x ∈ C.1) =
+      #(univ.filter fun C : {C : LinearCode (ZMod 2) ι // C.IsSelfDual} => x ∈ C.val) =
         if Even (hammingNorm x) then Nv else 0 := by
     intro x hx
     rw [mem_filter] at hx
@@ -315,9 +316,9 @@ theorem exists_selfDual_le_hammingNorm [DecidableEq ι] {m d : ℕ} (hn : Fintyp
       intro C _ hxC
       apply he
       rw [← one_dotProduct_eq_zero_iff]
-      have := C.2
+      have := C.property
       rw [← this] at hxC
-      exact mem_dual.1 hxC 1 (one_mem_of_isSelfDual C.2)
+      exact mem_dual.1 hxC 1 (one_mem_of_isSelfDual C.property)
   rw [sum_congr rfl h3, ← sum_filter, sum_const, smul_eq_mul, filter_filter] at h2
   have h4 : #(univ.filter fun x : ι → ZMod 2 =>
       (0 < hammingNorm x ∧ hammingNorm x < d) ∧ Even (hammingNorm x)) ≤ 2 ^ (m - 1) := by

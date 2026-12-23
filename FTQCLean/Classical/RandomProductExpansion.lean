@@ -72,7 +72,9 @@ theorem colComb_mem_of_mem_dualTensor [Finite ι₁] {C₁ : LinearCode K ι₁}
 theorem finrank_rowSpace [Fintype ι₁] (x : ι₁ × ι₂ → K) :
     finrank K (rowSpace x) = finrank K (colSpace x) := by
   rw [← colSpace_transp]
-  exact Matrix.rank_transpose (Matrix.of fun i j => x (i, j))
+  have h := Matrix.rank_transpose (Matrix.of fun i j => x (i, j))
+  rw [← Matrix.finrank_range_mulVecLin, ← Matrix.finrank_range_mulVecLin] at h
+  exact h
 
 /-- The preimage of `U` under the column combinations has dimension at most
 `n₂ - dim X + dim (X ∩ U)`. -/

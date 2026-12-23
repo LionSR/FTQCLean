@@ -171,7 +171,7 @@ theorem exists_isListDecodable_of_entropy [Nonempty μ] (e L : ℕ)
   have hC : ((M.choose (L + 1) : ℕ) : ℝ) ≤ (M : ℝ) ^ (L + 1) := by
     exact_mod_cast Nat.choose_le_pow M (L + 1)
   have hQ : ((q ^ n : ℕ) : ℝ) = exp (n * log q) := by
-    rw [Nat.cast_pow, ← exp_log hq0, ← exp_nat_mul, exp_log hq0]
+    rw [Nat.cast_pow, ← exp_log hq0, ← exp_natCast_mul, exp_log hq0]
   have key : ((q ^ n * M.choose (L + 1) * hammingBallCard q n e ^ (L + 1) : ℕ) : ℝ) <
       (((q ^ n) ^ (L + 1) : ℕ) : ℝ) := by
     calc ((q ^ n * M.choose (L + 1) * hammingBallCard q n e ^ (L + 1) : ℕ) : ℝ)
@@ -181,11 +181,12 @@ theorem exists_isListDecodable_of_entropy [Nonempty μ] (e L : ℕ)
           rw [hQ]
           gcongr
       _ = exp (n * log q + (L + 1) * (log M + n * H)) := by
-          rw [← exp_log hM0, ← exp_nat_mul, ← exp_nat_mul, ← exp_add, ← exp_add, exp_log hM0]
+          rw [← exp_log hM0, ← exp_natCast_mul, ← exp_natCast_mul, ← exp_add, ← exp_add,
+            exp_log hM0]
           congr 1; push_cast; ring
       _ < exp ((L + 1) * (n * log q)) := exp_lt_exp.2 hrate
       _ = (((q ^ n) ^ (L + 1) : ℕ) : ℝ) := by
-          rw [Nat.cast_pow, hQ, ← exp_nat_mul]; push_cast; ring_nf
+          rw [Nat.cast_pow, hQ, ← exp_natCast_mul]; push_cast; ring_nf
   exact_mod_cast key
 
 omit [DecidableEq ι] in

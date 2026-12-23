@@ -201,15 +201,15 @@ theorem exists_complete (K : Type*) [Field K] [Fintype K] [DecidableEq K] :
     ∃ L : {a : K // a ≠ 0} → K → K → K, (∀ a, IsLatin (L a)) ∧
       (∀ a b, a ≠ b → Orthogonal (L a) (L b)) ∧
       Fintype.card {a : K // a ≠ 0} + 1 = Fintype.card K := by
-  refine ⟨fun a x y => a.1 * x + y, fun a => ⟨fun x => ?_, fun y => ?_⟩, fun a b hab => ?_, ?_⟩
-  · exact (Equiv.addLeft (a.1 * x)).bijective
+  refine ⟨fun a x y => a.val * x + y, fun a => ⟨fun x => ?_, fun y => ?_⟩, fun a b hab => ?_, ?_⟩
+  · exact (Equiv.addLeft (a.val * x)).bijective
   · refine Finite.injective_iff_bijective.1 fun x x' h => ?_
     simp only [add_left_inj] at h
-    exact mul_left_cancel₀ a.2 h
+    exact mul_left_cancel₀ a.property h
   · refine Finite.injective_iff_bijective.1 fun p p' h => ?_
     simp only [Prod.mk.injEq] at h
-    have hx : (a.1 - b.1) * (p.1 - p'.1) = 0 := by linear_combination h.1 - h.2
-    have hab' : a.1 - b.1 ≠ 0 := sub_ne_zero.2 fun h' => hab (Subtype.ext h')
+    have hx : (a.val - b.val) * (p.1 - p'.1) = 0 := by linear_combination h.1 - h.2
+    have hab' : a.val - b.val ≠ 0 := sub_ne_zero.2 fun h' => hab (Subtype.ext h')
     have h1 : p.1 = p'.1 := sub_eq_zero.1 ((mul_eq_zero.1 hx).resolve_left hab')
     have h2 : p.2 = p'.2 := by
       have := h.2

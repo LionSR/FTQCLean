@@ -275,7 +275,7 @@ theorem card_selfDual (hn : Fintype.card ι = 2 * m) :
   rw [Nat.card_eq_fintype_card]
   have hsum : #(univ.filter fun s : Fin (m - 1) → ι → ZMod 2 => Good ⊤ s) =
       ∑ C : {C : LinearCode (ZMod 2) ι // C.IsSelfDual},
-        #(univ.filter fun s : Fin (m - 1) → ι → ZMod 2 => Good C.1 s) := by
+        #(univ.filter fun s : Fin (m - 1) → ι → ZMod 2 => Good C.val s) := by
     rw [← card_sigma]
     symm
     have hspan : ∀ s : Fin (m - 1) → ι → ZMod 2, Good ⊤ s → (span1 s).IsSelfDual := by
@@ -290,9 +290,10 @@ theorem card_selfDual (hn : Fintype.card ι = 2 * m) :
     · rintro ⟨C, s⟩ hp ⟨C', s'⟩ hp' (h : s = s')
       subst h
       simp only [mem_sigma, mem_univ, mem_filter, true_and] at hp hp'
-      have key : ∀ D : {C : LinearCode (ZMod 2) ι // C.IsSelfDual}, Good D.1 s → span1 s = D.1 :=
+      have key : ∀ D : {C : LinearCode (ZMod 2) ι // C.IsSelfDual}, Good D.val s →
+          span1 s = D.val :=
         fun D hD => Submodule.eq_of_le_of_finrank_eq hD.2.1 (by
-          rw [finrank_span1 hD, finrank_of_isSelfDual hn D.2]
+          rw [finrank_span1 hD, finrank_of_isSelfDual hn D.property]
           omega)
       have : C = C' := Subtype.ext ((key C hp).symm.trans (key C' hp'))
       subst this
@@ -302,7 +303,7 @@ theorem card_selfDual (hn : Fintype.card ι = 2 * m) :
       exact ⟨⟨⟨span1 s, hspan s hs⟩, s⟩, by
         simp only [mem_sigma, mem_univ, mem_filter, true_and]
         exact ⟨hs.1, le_rfl, hs.2.2⟩, rfl⟩
-  rw [sum_congr rfl fun C _ => card_good_selfDual hn C.2 (m - 1), sum_const, card_univ,
+  rw [sum_congr rfl fun C _ => card_good_selfDual hn C.property (m - 1), sum_const, card_univ,
     smul_eq_mul, card_good_top hn] at hsum
   have hfac : ∏ j ∈ range (m - 1), (2 ^ (2 * m - (j + 1)) - 2 ^ (j + 1)) =
       (∏ j ∈ range (m - 1), (2 ^ m - 2 ^ (j + 1))) *

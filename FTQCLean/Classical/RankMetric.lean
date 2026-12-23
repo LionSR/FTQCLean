@@ -95,9 +95,9 @@ theorem exists_hammingNorm_le [DecidableEq L] (C : LinearCode L ι) (hC : C ≠ 
   have hker := LinearMap.ker_ne_bot_of_finrank_lt (f := LinearCode.restrictTo C S)
     (by rw [LinearCode.finrank_coord, hS]; omega)
   obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker
-  have hw := LinearCode.hammingNorm_le_card_sub (x := x.1) (S := S) fun i hi =>
+  have hw := LinearCode.hammingNorm_le_card_sub (x := x.val) (S := S) fun i hi =>
     congrFun (LinearMap.mem_ker.1 hx) ⟨i, hi⟩
-  refine ⟨x.1, x.2, fun h => hx0 (Subtype.ext h), ?_⟩
+  refine ⟨x.val, x.property, fun h => hx0 (Subtype.ext h), ?_⟩
   omega
 
 /-- **The rank Singleton bound.** If every nonzero word of a nonzero `L`-linear code has rank
@@ -179,9 +179,9 @@ theorem finrank_ker_le {k : ℕ} {a : Fin k → L} (ha : a ≠ 0) :
   have hP := poly_ne_zero (K := K) ha
   have hcard : Nat.card (LinearMap.ker (linMap (K := K) a)) ≤ Fintype.card K ^ (k - 1) := by
     have hinj : Function.Injective (fun z : LinearMap.ker (linMap (K := K) a) =>
-        (⟨z.1, by
+        (⟨z.val, by
           rw [Multiset.mem_toFinset, mem_roots hP, IsRoot.def, eval_poly, ← linMap_apply]
-          exact z.2⟩ : (poly (K := K) a).roots.toFinset)) :=
+          exact z.property⟩ : (poly (K := K) a).roots.toFinset)) :=
       fun z w h => by
         simp only [Subtype.mk.injEq] at h
         exact Subtype.ext h
@@ -227,14 +227,15 @@ theorem le_rankWeight {g : ι → L} (hg : LinearIndependent K g) {k : ℕ} {a :
     rw [LinearMap.range_domRestrict]
   have hker : finrank K (LinearMap.ker f) ≤ k - 1 := by
     let e : LinearMap.ker f →ₗ[K] LinearMap.ker (linMap (K := K) a) :=
-      { toFun := fun z => ⟨z.1.1, by
-          have := z.2
+      { toFun := fun z => ⟨z.val.val, by
+          have := z.property
           rw [LinearMap.mem_ker, LinearMap.domRestrict_apply] at this
           exact this⟩
         map_add' := fun _ _ => rfl
         map_smul' := fun _ _ => rfl }
     have hinj : Function.Injective e := fun z w h => by
-      have h' : z.1.1 = w.1.1 := congrArg (fun u : LinearMap.ker (linMap (K := K) a) => u.1) h
+      have h' : z.val.val = w.val.val :=
+        congrArg (fun u : LinearMap.ker (linMap (K := K) a) => u.val) h
       exact Subtype.ext (Subtype.ext h')
     exact (LinearMap.finrank_le_finrank_of_injective (f := e) hinj).trans (finrank_ker_le ha)
   have hk : 1 ≤ k := by

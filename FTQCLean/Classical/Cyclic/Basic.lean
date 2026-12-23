@@ -114,7 +114,7 @@ theorem fold_surjective : Function.Surjective (fold K n) := fun c => ⟨toPoly K
 
 theorem coeff_toPoly (c : ZMod n → K) (j : ℕ) :
     (toPoly K c).coeff j = if j < n then c j else 0 := by
-  simp only [toPoly, finsetSum_coeff, coeff_monomial]
+  simp only [toPoly, finsetSum_coeff, coeff_monomial, Finsupp.single_apply]
   split_ifs with hj
   · rw [Finset.sum_eq_single (j : ZMod n)]
     · rw [ZMod.val_cast_of_lt hj, ite_eq_left (rfl : j = j)]
@@ -139,7 +139,7 @@ theorem toPoly_fold {r : K[X]} (hr : r.degree < n) : toPoly K (fold K n r) = r :
       · exact (natDegree_lt_iff_degree_lt h0).2 hr)
     rw [hsum, map_sum, Finset.sum_apply, finsetSum_coeff]
     refine Finset.sum_congr rfl fun i hi => ?_
-    rw [fold_monomial, coeff_monomial, Pi.single_apply]
+    rw [fold_monomial, coeff_monomial, Pi.single_apply, Finsupp.single_apply]
     rw [Finset.mem_range] at hi
     by_cases hij : i = j
     · simp [hij]
@@ -274,7 +274,7 @@ theorem exists_gen {C : LinearCode K (ZMod n)} (hC : IsCyclic C) :
 
 omit [NeZero n] in
 theorem natDegree_X_pow_sub_one : (X ^ n - 1 : K[X]).natDegree = n := by
-  simpa using natDegree_X_pow_sub_C (n := n) (r := (1 : K))
+  simpa using natDegree_X_pow_sub_C (n := n) (a := (1 : K))
 
 /-- **Dimension of a cyclic code**: for a monic divisor `g` of `X^n - 1`, the code `gen g` has
 dimension `n - deg g`. -/
@@ -297,7 +297,7 @@ theorem finrank_gen {g : K[X]} (hg : g.Monic) (hdvd : g ∣ X ^ n - 1) :
     by_contra hne
     have hf0 : (f : K[X]) ≠ 0 := fun h => hne (Subtype.ext h)
     have hdf : (f : K[X]).natDegree < m :=
-      (natDegree_lt_iff_degree_lt hf0).2 (mem_degreeLT.1 f.2)
+      (natDegree_lt_iff_degree_lt hf0).2 (mem_degreeLT.1 f.property)
     have hgf : (g * f).natDegree < n := by
       rw [natDegree_mul hg.ne_zero hf0]
       omega

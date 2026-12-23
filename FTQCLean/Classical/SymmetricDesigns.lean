@@ -145,14 +145,14 @@ section Incidence
 variable (R : Type*) [CommRing R] {B : Finset (Finset ι)}
 
 /-- The square incidence matrix `N_{x y} = [x ∈ e(y)]`, blocks labelled by points via `e`. -/
-def incidence (e : ι ≃ {b // b ∈ B}) : Matrix ι ι R := of fun x y => if x ∈ (e y).1 then 1 else 0
+def incidence (e : ι ≃ {b // b ∈ B}) : Matrix ι ι R := of fun x y => if x ∈ (e y).val then 1 else 0
 
 theorem incidence_mul_transpose_apply (e : ι ≃ {b // b ∈ B}) (x y : ι) :
     (incidence R e * (incidence R e)ᵀ) x y = (#(B.filter fun b => x ∈ b ∧ y ∈ b) : R) := by
   simp only [incidence, Matrix.mul_apply, transpose_apply, of_apply]
-  rw [Fintype.sum_equiv e (fun z => (if x ∈ (e z).1 then (1 : R) else 0) *
-    if y ∈ (e z).1 then 1 else 0) (fun b => (if x ∈ b.1 then (1 : R) else 0) *
-    if y ∈ b.1 then 1 else 0) fun z => rfl,
+  rw [Fintype.sum_equiv e (fun z => (if x ∈ (e z).val then (1 : R) else 0) *
+    if y ∈ (e z).val then 1 else 0) (fun b => (if x ∈ b.val then (1 : R) else 0) *
+    if y ∈ b.val then 1 else 0) fun z => rfl,
     sum_coe_sort B (fun b => (if x ∈ b then (1 : R) else 0) * if y ∈ b then 1 else 0),
     card_filter]
   push_cast
@@ -160,7 +160,7 @@ theorem incidence_mul_transpose_apply (e : ι ≃ {b // b ∈ B}) (x y : ι) :
   by_cases hx : x ∈ b <;> by_cases hy : y ∈ b <;> simp [hx, hy]
 
 theorem transpose_mul_incidence_apply (e : ι ≃ {b // b ∈ B}) (y y' : ι) :
-    ((incidence R e)ᵀ * incidence R e) y y' = (#((e y).1 ∩ (e y').1) : R) := by
+    ((incidence R e)ᵀ * incidence R e) y y' = (#((e y).val ∩ (e y').val) : R) := by
   simp only [incidence, Matrix.mul_apply, transpose_apply, of_apply, ite_zero_mul_ite_zero,
     mul_one]
   rw [sum_boole]
@@ -169,7 +169,7 @@ theorem transpose_mul_incidence_apply (e : ι ≃ {b // b ∈ B}) (y y' : ι) :
   simp
 
 theorem J_mul_incidence_apply (e : ι ≃ {b // b ∈ B}) (x y : ι) :
-    (J ι R * incidence R e) x y = (#(e y).1 : R) := by
+    (J ι R * incidence R e) x y = (#(e y).val : R) := by
   simp only [incidence, J, Matrix.mul_apply, of_apply, one_mul]
   rw [sum_boole]
   congr 2
@@ -179,8 +179,8 @@ theorem J_mul_incidence_apply (e : ι ≃ {b // b ∈ B}) (x y : ι) :
 theorem incidence_mul_J_apply (e : ι ≃ {b // b ∈ B}) (x y : ι) :
     (incidence R e * J ι R) x y = (#(B.filter (x ∈ ·)) : R) := by
   simp only [incidence, J, Matrix.mul_apply, of_apply, mul_one]
-  rw [Fintype.sum_equiv e (fun z => if x ∈ (e z).1 then (1 : R) else 0)
-    (fun b => if x ∈ b.1 then (1 : R) else 0) fun z => rfl,
+  rw [Fintype.sum_equiv e (fun z => if x ∈ (e z).val then (1 : R) else 0)
+    (fun b => if x ∈ b.val then (1 : R) else 0) fun z => rfl,
     sum_coe_sort B (fun b => if x ∈ b then (1 : R) else 0), sum_boole]
 
 end Incidence
@@ -253,7 +253,7 @@ theorem IsDesign.card_inter_of_symmetric {k lam : ℕ} {B : Finset (Finset ι)}
   have hN := hB.incidence_mul_transpose ℚ hb hk hpos e
   have hJ : J ι ℚ * incidence ℚ e = incidence ℚ e * J ι ℚ := by
     ext x y
-    rw [J_mul_incidence_apply, incidence_mul_J_apply, hB.card_eq _ (e y).2,
+    rw [J_mul_incidence_apply, incidence_mul_J_apply, hB.card_eq _ (e y).property,
       hB.rep_eq_of_symmetric hb hk hpos x]
   have h1 : (0 : ℚ) < (k : ℚ) - lam := by
     have : (lam : ℚ) < k := by exact_mod_cast hlk

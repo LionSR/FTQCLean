@@ -198,8 +198,8 @@ theorem exists_constructionX_map [Finite ι] [Finite κ] {C₁ C₂ : LinearCode
   set P : Submodule K C₁ := C₂.comap C₁.subtype
   have hP : finrank K P = finrank K C₂ := by
     have e : P ≃ₗ[K] C₂ :=
-      { toFun := fun x => ⟨x.1.1, x.2⟩
-        invFun := fun y => ⟨⟨y.1, h y.2⟩, y.2⟩
+      { toFun := fun x => ⟨x.val.val, x.property⟩
+        invFun := fun y => ⟨⟨y.val, h y.property⟩, y.property⟩
         map_add' := fun _ _ => rfl
         map_smul' := fun _ _ => rfl
         left_inv := fun _ => rfl
@@ -216,10 +216,10 @@ theorem exists_constructionX_map [Finite ι] [Finite κ] {C₁ C₂ : LinearCode
     rfl
   refine ⟨ψ, fun x hx => ?_, fun x hx h0 => ?_⟩
   · rw [hψx x hx]
-    exact (e (P.mkQ ⟨x, hx⟩)).2
+    exact (e (P.mkQ ⟨x, hx⟩)).property
   · rw [hψx x hx] at h0
     simp only [f, LinearMap.coe_comp, Function.comp_apply, Submodule.coe_subtype,
-      ZeroMemClass.coe_eq_zero, LinearEquiv.coe_coe, LinearEquiv.map_eq_zero_iff,
+      ZeroMemClass.coe_eq_zero, LinearEquiv.coe_toLinearMap, LinearEquiv.map_eq_zero_iff,
       Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at h0
     exact h0
 
