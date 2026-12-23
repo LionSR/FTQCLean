@@ -162,7 +162,7 @@ open FlagRotatedSurface
 space**, with two extra qubits, at least four rounds, under arbitrary CP faults. -/
 theorem rotRep_hilbert_isFTECH {κs : Type*} [Fintype κs] [DecidableEq κs] {lam : Type*}
     [Fintype lam] [DecidableEq lam] {H : ℕ → FlagHCircuit (Fin (2 * 1 + 1) × Fin (2 * 1 + 1)) 4}
-    (hHC : ∀ j, (H j).C = circ j) (hM : ∀ j, (H j).measOp ∈ code)
+    (hHC : ∀ j, (H j).C = circ j) (hM : ∀ j, (H j).measOp ∈ FlagRotatedSurface.code)
     (F : code.Frame lam κs) (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight)
     (o r : ℕ → ℕ → F2) {N : ℕ} (hN : 4 ≤ N)
     {Φ : Finset (SeqLoc (SeqLoc (FLoc 4) 8) (recRounds 8 o r 1 N) ⊕

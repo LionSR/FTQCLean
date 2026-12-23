@@ -140,7 +140,7 @@ theorem frStop_iff {t k : ℕ} (hk : k < n) : FRStop G m e ρ t k ↔ RecStop m 
   refine and_congr Iff.rfl (forall_congr' fun i => imp_congr_right fun _ =>
     imp_congr_right fun hik => ?_)
   rw [frFlags_eq hok (by omega), frSyn_eq hok (by omega), frSyn_eq hok hk]
-  refine and_congr Iff.rfl ⟨fun h j hj => congrFun h ⟨j, hj⟩, fun h => funext fun j => h j j.2⟩
+  refine and_congr Iff.rfl ⟨fun h j hj => congrFun h ⟨j, hj⟩, fun h => funext fun j => h j j.isLt⟩
 
 omit hok in
 /-- The frame after `n` rounds only depends on the first `n` rounds. -/

@@ -111,7 +111,7 @@ theorem flagFTECCore_of_skip (hb₁ : ∀ j : Fin m, flagBits G m e ψ₁ j = o 
   | none =>
     obtain ⟨h1, ho⟩ := hskip.resolve_left (by simp [h0])
     have hbits : flagBits G m e ψ₁ = flagBits G m (locationFlagTraj G e ψ₁ m) ψ₂ :=
-      funext fun j => by rw [hb₁, hb₂, ho j j.2]
+      funext fun j => by rw [hb₁, hb₂, ho j j.isLt]
     simp only [flagFTECCore, firstFlag_eq_recFirst hf₁, firstFlag_eq_recFirst hf₂, h0, h1,
       hbits, ↓reduceIte, hbits₂]
 
@@ -188,7 +188,7 @@ theorem roundCircuit_realizes (H : ℕ → FlagHCircuit ι w) (hS : ScheduleOK w
   intro e
   obtain ⟨ψ, hψ, c, hok, hχ⟩ := h e
   refine ⟨ψ, hψ, c, fun hc => ⟨fun j => ?_, fun j hj => (hok hc j hj).2⟩, fun χ hχX => ?_⟩
-  · have := (hok hc j j.2).1
+  · have := (hok hc j j.isLt).1
     rw [genTraj_eq_flagTraj] at this
     exact this
   · have := hχ χ hχX
