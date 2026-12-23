@@ -239,7 +239,7 @@ theorem fixP_eq_self {P : List (L × Op Q)} :
       exact congrArg _ (ih h.2)
 
 /-- The record is not changed when waits are replaced by preparations. -/
-theorem regRec_fixP [DecidableEq L] (T : Finset Q) (P : List (L × Op Q)) (s : L → Bool) :
+theorem regRec_fixP_eq [DecidableEq L] (T : Finset Q) (P : List (L × Op Q)) (s : L → Bool) :
     regRec (fixP T P) s = regRec P s := by
   unfold regRec
   generalize (0 : L → Bool) = r
@@ -264,7 +264,7 @@ theorem exists_fixC_decoder (E : STower.Circuit Out) (hE : PrepFirstH E.gates �
     fun Φ ξ hξ _ => hmem Φ ξ hξ, fun _ _ _ _ _ => rfl⟩
   · simp only [Fintype.sum_unique]
     exact hin ξ ξ'
-  · exact (hrec p q.1 h).trans (regRec_fixP ∅ E.prog p.1).symm
+  · exact (hrec p q.1 h).trans (regRec_fixP_eq ∅ E.prog p.1).symm
 
 /-! ### One level -/
 
@@ -283,7 +283,7 @@ noncomputable def lvlRec (E : STower.Circuit Out) (σ : E.L → ℕ) (r : (ftW E
 /-- The decoded record of a configuration of the simulation is `QHam.decR`. -/
 theorem lvlRec_regRec (E : STower.Circuit Out) (σ : E.L → ℕ)
     (p : Cfg (ftW E σ).L (ftW E σ).Q) : lvlRec E σ (regRec (ftW E σ).prog p.1) = decR E σ p :=
-  regRec_fixP ∅ E.prog _
+  regRec_fixP_eq ∅ E.prog _
 
 /-- The decoder of one level does not depend on the form in which the program of the simulated
 circuit is given. -/
