@@ -2844,3 +2844,9 @@ import FTQCLean.FT.FowlerCircuit.WalkWeight
 import FTQCLean.FT.FowlerCircuit.WeightedMatching
 import FTQCLean.FT.FowlerCircuit.WeightedSurface
 import FTQCLean.FT.FowlerCircuit.WeightedThreshold
+import FTQCLean.FT.FowlerCircuit.FlipSteps
+import FTQCLean.FT.FowlerCircuit.ReusedAncillas
+import FTQCLean.FT.FowlerCircuit.ReusedEquivalence
+import FTQCLean.FT.FowlerCircuit.ReusedModel
+import FTQCLean.FT.FowlerCircuit.ReusedThreshold
+import FTQCLean.FT.FowlerCircuit.WeightedNondemolition

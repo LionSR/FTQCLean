@@ -20,7 +20,7 @@ This file attaches the noise model of Fowler (`1206.0800`, p. 2) to the circuit 
   probability `p / 15` each;
 * a measurement reports the wrong outcome with probability `p`. The measured qubit is not used
   again, so a wrong outcome is the same as an error just before the measurement that anticommutes
-  with the measured operator.
+  with the measured operator. Reused ancillas are treated in `PlanarCode.outcomeLawR_eq`.
 
 A round consists of `prep` preparation steps, `single` steps of single-qubit gates on the ancillas,
 four `CNOT` layers, `single` steps of single-qubit gates and one measurement step. During the steps

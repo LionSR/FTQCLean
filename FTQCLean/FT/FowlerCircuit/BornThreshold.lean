@@ -172,7 +172,9 @@ Prepare the data qubits in the logical state `|0⟩`, run the circuit with failu
 `p < 1 / (484 c)` of every operation, where `c` is the constant `Cycle.lineRate`, and correct the
 logical readout by the parity of a minimum-weight matching of the detection events that differ from
 `d₀`. Then the corrected readout differs from `o₀` with probability at most
-`(3 (m + 1) (T + 1) / 11) (22 √(c p)) ^ (C + 1) / (1 - 22 √(c p))`. -/
+`(3 (m + 1) (T + 1) / 11) (22 √(c p)) ^ (C + 1) / (1 - 22 √(c p))`. Both values are zero
+(`PlanarCode.cleanDetObsProb_circuit`); `PlanarCode.prob_wrong_readoutZ_eq` gives the probability
+without them. -/
 theorem prob_wrong_readout_le (hm : 1 ≤ m) :
     ∃ (d₀ : Fin (T + 1) × ZCheck m C → F2) (o₀ : F2),
       (∀ {ψ : (Qubit m C T → F2) → ℂ}, ψ ∈ (inputState m C T).codeSpace → star ψ ⬝ᵥ ψ = 1 →

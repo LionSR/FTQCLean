@@ -18,9 +18,10 @@ check and every layer the data qubit on which the ancilla of the check acts, if 
 
 * The ancilla of an `X`-check starts in `|+⟩`, is the control of its `CNOT` gates and is measured in
   the `X` basis. The ancilla of a `Z`-check starts in `|0⟩`, is the target of its `CNOT` gates and
-  is measured in the `Z` basis. Every round uses fresh ancillas; this also describes ancillas that
-  are measured without being destroyed, when the outcome of a round is compared with the previous
-  outcome of the same ancilla. After the last round every data qubit is measured in the `Z` basis.
+  is measured in the `Z` basis. Every round uses fresh ancillas. Ancillas that are measured without
+  being reset, the outcome of a round being compared with the previous outcome of the same ancilla,
+  give the same distribution of detection events and logical readout (`PlanarCode.outcomeLawR_eq`).
+  After the last round every data qubit is measured in the `Z` basis.
 * A flat circuit is a list of instructions. The gates of one layer are listed in an arbitrary order:
   a `Serialization` is any order of the instructions in which earlier layers come first, and all
   results hold for every serialization.
