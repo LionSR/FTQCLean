@@ -61,7 +61,8 @@ theorem runCompareCut_eq_clean_outside (pre post : List Nat)
       (pre ++ post).foldl (compareStep x) r i := by
   rw [runCompareCut_apply _ _ hn, fold_compareStep _ _ _ hn]
   by_cases hp : i ∈ post
-  · have hpar := pairShift_same_parity_outside (k := k) (i := i) (h.resolve_left (fun hn' => hn' hp)) a b
+  · have hpar := pairShift_same_parity_outside (k := k) (i := i)
+      (h.resolve_left (fun hn' => hn' hp)) a b
     simp [hp, hpar, List.mem_append]
   · simp [hp, List.mem_append]
 

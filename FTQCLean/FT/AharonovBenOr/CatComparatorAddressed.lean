@@ -78,8 +78,8 @@ def cleanSlot (k : Nat) (p : I × Nat) : Slot I :=
 
 theorem step_cleanSlot (s : History.State I) (k : Nat) (p : I × Nat) :
     step s (cleanSlot k p) = History.step s (.sample p.1 p.2) := by
-  simp only [step, cleanSlot, gateCut_zero, History.step, SplitX.compare, positive, negative, getWires,
-    putWires, compareTarget]
+  simp only [step, cleanSlot, gateCut_zero, History.step, SplitX.compare, positive, negative,
+    getWires, putWires, compareTarget]
   congr 1
   funext i
   split

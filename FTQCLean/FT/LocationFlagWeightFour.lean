@@ -11,24 +11,24 @@ import FTQCLean.FT.FlagLookup
 
 Chamberland and Beverland call a circuit for measuring `P` a `t`-flag circuit if every set of
 `v ≤ t` faults that raises no flag leaves a data error `E` with `min (wt E, wt (E P)) ≤ v`
-(their Definition 6). The flagged circuit of Chao and Reichardt (`FTQCLean.FT.LocationFlagCircuit`) is a
-`1`-flag circuit for every weight. For weight four it is a `t`-flag circuit for every `t`: the
+(their Definition 6). The flagged circuit of Chao and Reichardt (`FTQCLean.FT.LocationFlagCircuit`)
+is a `1`-flag circuit for every weight. For weight four it is a `t`-flag circuit for every `t`: the
 data error of a location fault is a multiple of a suffix of the controlled Paulis plus a
 single-qubit error on the qubit of the gate, and for every pair (triple) of location faults that
 raises no flag the suffixes and the touched qubits fit into two (three) qubits, up to the measured
 operator (`PauliFrame.two_flag_comb`, `PauliFrame.three_flag_comb`, checked by `decide`); four or
 more faults leave an error on the four qubits of the operator anyway.
 
-With the flag error sets `LocationFlagCircuit.flagErr v` of all data errors of at most `v` faults that
-raise the flag (Chamberland–Beverland, Definition 9), the circuit has the `t`-flag property of
+With the flag error sets `LocationFlagCircuit.flagErr v` of all data errors of at most `v` faults
+that raise the flag (Chamberland–Beverland, Definition 9), the circuit has the `t`-flag property of
 `FTQCLean.FT.FlagRepEC`, so repeated flag error correction with the canonical decoder corrects `t`
 faults for every code with weight-four generators that satisfies the flag `t`-FTEC condition
 (Chamberland–Beverland, Definition 11).
 
 ## Main statements
 
-* `PauliFrame.LocationFlagCircuit.unflagged_two`: two faults that raise no flag leave an error of weight
-  at most two up to the measured operator.
+* `PauliFrame.LocationFlagCircuit.unflagged_two`: two faults that raise no flag leave an error of
+  weight at most two up to the measured operator.
 * `PauliFrame.LocationFlagCircuit.unflagged_three`: the same for three faults and weight three.
 * `PauliFrame.LocationFlagCircuit.isTFlagStep_four`: the `t`-flag property of weight-four flagged
   circuits, for every `t`.

@@ -73,7 +73,7 @@ instance (u : Fin m × Fin m) : Decidable (IsXSite u) := by
   infer_instance
 
 /-- The reflection of a qubit in the diagonal. -/
-def swapQ (q : Qb m) : Qb m := ⟨(q.1.2, q.1.1), by have := q.2; dsimp only; omega⟩
+def swapQ (q : Qb m) : Qb m := ⟨(q.val.2, q.val.1), by have := q.property; dsimp only; omega⟩
 
 theorem swapQ_swapQ (q : Qb m) : swapQ (swapQ q) = q := rfl
 
@@ -82,11 +82,11 @@ def tau (m : ℕ) : Equiv.Perm (Qb m) := ⟨swapQ, swapQ, swapQ_swapQ, swapQ_swa
 
 theorem tau_tau (q : Qb m) : tau m (tau m q) = q := rfl
 
-@[simp] theorem tau_val (q : Qb m) : (tau m q).1 = (q.1.2, q.1.1) := rfl
+@[simp] theorem tau_val (q : Qb m) : (tau m q).val = (q.val.2, q.val.1) := rfl
 
 /-- The `X`-check matrix, with a (possibly zero) row for every site. -/
 def HX (m : ℕ) : Matrix (Fin m × Fin m) (Qb m) F2 :=
-  Matrix.of fun u q => if IsXSite u ∧ Adj u q.1 then 1 else 0
+  Matrix.of fun u q => if IsXSite u ∧ Adj u q.val then 1 else 0
 
 /-- The `Z`-check matrix: the `X`-checks reflected in the diagonal. -/
 def HZ (m : ℕ) : Matrix (Fin m × Fin m) (Qb m) F2 := Matrix.of fun u q => HX m u (tau m q)
@@ -108,29 +108,29 @@ theorem adj_swap (u p : Fin m × Fin m) : Adj u (p.2, p.1) ↔ Adj (u.2, u.1) p 
 qubits: two if they are diagonal neighbours, none otherwise. -/
 theorem card_common_even (u w : Fin m × Fin m) (hu : IsXSite u)
     (hw : w.1.val % 2 = 1 ∧ w.2.val % 2 = 0) :
-    2 ∣ (Finset.univ.filter fun q : Qb m => Adj u q.1 ∧ Adj w q.1).card := by
+    2 ∣ (Finset.univ.filter fun q : Qb m => Adj u q.val ∧ Adj w q.val).card := by
   unfold IsXSite at hu
   by_cases h : (u.1.val + 1 = w.1.val ∨ w.1.val + 1 = u.1.val) ∧
       (u.2.val + 1 = w.2.val ∨ w.2.val + 1 = u.2.val)
-  · have hf : (Finset.univ.filter fun q : Qb m => Adj u q.1 ∧ Adj w q.1) =
+  · have hf : (Finset.univ.filter fun q : Qb m => Adj u q.val ∧ Adj w q.val) =
         {⟨(u.1, w.2), by dsimp only; omega⟩, ⟨(w.1, u.2), by dsimp only; omega⟩} := by
       ext q
       rw [Finset.mem_filter]
       simp only [Finset.mem_univ, true_and, Finset.mem_insert, Finset.mem_singleton,
         Subtype.ext_iff, Prod.ext_iff, Fin.ext_iff]
       unfold Adj
-      have := q.2
+      have := q.property
       omega
     rw [hf, Finset.card_pair]
     intro he
     simp only [Subtype.ext_iff, Prod.ext_iff, Fin.ext_iff] at he
     omega
-  · have hf : (Finset.univ.filter fun q : Qb m => Adj u q.1 ∧ Adj w q.1) = ∅ := by
+  · have hf : (Finset.univ.filter fun q : Qb m => Adj u q.val ∧ Adj w q.val) = ∅ := by
       ext q
       rw [Finset.mem_filter]
       simp only [Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
       unfold Adj
-      have := q.2
+      have := q.property
       omega
     rw [hf, Finset.card_empty]
     exact dvd_zero 2
@@ -165,34 +165,34 @@ theorem mapAut_foldH (m : ℕ) :
 /-! ### Fold-`S` -/
 
 /-- `S†` on the diagonal qubits `(r, r)` with `r` odd, `S` on the other diagonal qubits. -/
-def tS (m : ℕ) : Qb m → F2 := fun q => if q.1.1 = q.1.2 ∧ q.1.1.val % 2 = 1 then 1 else 0
+def tS (m : ℕ) : Qb m → F2 := fun q => if q.val.1 = q.val.2 ∧ q.val.1.val % 2 = 1 then 1 else 0
 
 theorem lift_ite (P : Prop) [Decidable P] : lift (if P then 1 else 0) = if P then 1 else 0 := by
   split_ifs <;> rfl
 
 theorem foldPhase_row (u : Fin m × Fin m) : foldPhase (tau m) (tS m) ((HX m).row u) = 0 := by
   by_cases hu : IsXSite u
-  · have hrow : (HX m).row u = fun q => if Adj u q.1 then 1 else 0 := by
+  · have hrow : (HX m).row u = fun q => if Adj u q.val then 1 else 0 := by
       funext q
       simp [HX, Matrix.row, hu]
     rw [hrow, foldPhase, foldQ]
     simp only [lift_ite]
-    have hQ : ∑ q : Qb m, (if Adj u q.1 then (1 : ZMod 4) else 0) *
-        (if Adj u (tau m q).1 then 1 else 0) =
-        ((Finset.univ.filter fun q : Qb m => Adj u q.1 ∧ Adj u (tau m q).1).card : ZMod 4) := by
+    have hQ : ∑ q : Qb m, (if Adj u q.val then (1 : ZMod 4) else 0) *
+        (if Adj u (tau m q).val then 1 else 0) =
+        ((Finset.univ.filter fun q : Qb m => Adj u q.val ∧ Adj u (tau m q).val).card : ZMod 4) := by
       rw [← Finset.sum_boole]
       refine Finset.sum_congr rfl fun q _ => ?_
       rw [tau_val]
-      by_cases h1 : Adj u q.1 <;> by_cases h2 : Adj u (q.1.2, q.1.1) <;> simp [h1, h2]
-    have hT : tS m ⬝ᵥ (fun q => if Adj u q.1 then 1 else 0) =
+      by_cases h1 : Adj u q.val <;> by_cases h2 : Adj u (q.val.2, q.val.1) <;> simp [h1, h2]
+    have hT : tS m ⬝ᵥ (fun q => if Adj u q.val then 1 else 0) =
         ((Finset.univ.filter fun q : Qb m =>
-          (q.1.1 = q.1.2 ∧ q.1.1.val % 2 = 1) ∧ Adj u q.1).card : F2) := by
+          (q.val.1 = q.val.2 ∧ q.val.1.val % 2 = 1) ∧ Adj u q.val).card : F2) := by
       rw [dotProduct, ← sum_ite_mul_ite]
       rfl
     rw [hQ, hT]
     unfold IsXSite at hu
     by_cases hd : u.1.val + 1 = u.2.val ∨ u.2.val + 1 = u.1.val
-    · have h1 : (Finset.univ.filter fun q : Qb m => Adj u q.1 ∧ Adj u (tau m q).1) =
+    · have h1 : (Finset.univ.filter fun q : Qb m => Adj u q.val ∧ Adj u (tau m q).val) =
           {⟨(u.1, u.1), by dsimp only; omega⟩, ⟨(u.2, u.2), by dsimp only; omega⟩} := by
         ext q
         rw [Finset.mem_filter]
@@ -200,38 +200,38 @@ theorem foldPhase_row (u : Fin m × Fin m) : foldPhase (tau m) (tS m) ((HX m).ro
           Subtype.ext_iff, Prod.ext_iff, Fin.ext_iff, tau_val]
         unfold Adj
         dsimp only
-        have := q.2
+        have := q.property
         omega
       have h2 : (Finset.univ.filter fun q : Qb m =>
-          (q.1.1 = q.1.2 ∧ q.1.1.val % 2 = 1) ∧ Adj u q.1) =
+          (q.val.1 = q.val.2 ∧ q.val.1.val % 2 = 1) ∧ Adj u q.val) =
           {⟨(u.2, u.2), by dsimp only; omega⟩} := by
         ext q
         rw [Finset.mem_filter]
         simp only [Finset.mem_univ, true_and, Finset.mem_singleton, Subtype.ext_iff,
           Prod.ext_iff, Fin.ext_iff]
         unfold Adj
-        have := q.2
+        have := q.property
         omega
       rw [h1, h2, Finset.card_pair, Finset.card_singleton]
       · rfl
       · intro he
         simp only [Subtype.ext_iff, Prod.ext_iff, Fin.ext_iff] at he
         omega
-    · have h1 : (Finset.univ.filter fun q : Qb m => Adj u q.1 ∧ Adj u (tau m q).1) = ∅ := by
+    · have h1 : (Finset.univ.filter fun q : Qb m => Adj u q.val ∧ Adj u (tau m q).val) = ∅ := by
         ext q
         rw [Finset.mem_filter]
         simp only [Finset.mem_univ, true_and, Finset.notMem_empty, iff_false, tau_val]
         unfold Adj
         dsimp only
-        have := q.2
+        have := q.property
         omega
       have h2 : (Finset.univ.filter fun q : Qb m =>
-          (q.1.1 = q.1.2 ∧ q.1.1.val % 2 = 1) ∧ Adj u q.1) = ∅ := by
+          (q.val.1 = q.val.2 ∧ q.val.1.val % 2 = 1) ∧ Adj u q.val) = ∅ := by
         ext q
         rw [Finset.mem_filter]
         simp only [Finset.mem_univ, true_and, Finset.notMem_empty, iff_false, Fin.ext_iff]
         unfold Adj
-        have := q.2
+        have := q.property
         omega
       rw [h1, h2, Finset.card_empty]
       rfl
@@ -252,10 +252,10 @@ theorem mapAut_foldS (m : ℕ) :
 /-! ### The logical operators -/
 
 /-- `X̄`: `X` on the left column. -/
-def xBar (m : ℕ) : Qb m → F2 := fun q => if q.1.2.val = 0 then 1 else 0
+def xBar (m : ℕ) : Qb m → F2 := fun q => if q.val.2.val = 0 then 1 else 0
 
 /-- `Z̄`: `Z` on the top row, the reflection of `X̄`. -/
-def zBar (m : ℕ) : Qb m → F2 := fun q => if q.1.1.val = 0 then 1 else 0
+def zBar (m : ℕ) : Qb m → F2 := fun q => if q.val.1.val = 0 then 1 else 0
 
 theorem xBar_comp_tau : xBar m ∘ tau m = zBar m := rfl
 
@@ -270,7 +270,7 @@ theorem xBar_mem_dual (hm : m % 2 = 1) : xBar m ∈ (code m).C_Z.dual := by
   · unfold IsXSite at hv
     by_cases h0 : v.1.val = 0
     · have hf : (Finset.univ.filter fun q : Qb m =>
-          (IsXSite v ∧ Adj v (tau m q).1) ∧ q.1.2.val = 0) =
+          (IsXSite v ∧ Adj v (tau m q).val) ∧ q.val.2.val = 0) =
           {⟨(⟨v.2.val - 1, by omega⟩, ⟨0, by omega⟩), by dsimp only; omega⟩,
             ⟨(⟨v.2.val + 1, by omega⟩, ⟨0, by omega⟩), by dsimp only; omega⟩} := by
         ext q
@@ -279,7 +279,7 @@ theorem xBar_mem_dual (hm : m % 2 = 1) : xBar m ∈ (code m).C_Z.dual := by
           Subtype.ext_iff, Prod.ext_iff, Fin.ext_iff, tau_val]
         unfold Adj IsXSite
         dsimp only
-        have := q.2
+        have := q.property
         omega
       rw [hf, Finset.card_pair]
       intro he
@@ -301,7 +301,7 @@ theorem zBar_mem_dual (hm : m % 2 = 1) : zBar m ∈ (code m).C_X.dual :=
 theorem zBar_dotProduct_xBar (hm : 0 < m) : zBar m ⬝ᵥ xBar m = 1 := by
   simp only [dotProduct, zBar, xBar]
   rw [sum_ite_mul_ite]
-  have hf : (Finset.univ.filter fun q : Qb m => q.1.1.val = 0 ∧ q.1.2.val = 0) =
+  have hf : (Finset.univ.filter fun q : Qb m => q.val.1.val = 0 ∧ q.val.2.val = 0) =
       {⟨(⟨0, hm⟩, ⟨0, hm⟩), rfl⟩} := by
     ext q
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
@@ -323,13 +323,13 @@ theorem zBar_notMem (hm : m % 2 = 1) : zBar m ∉ (code m).C_Z := fun h => by
 theorem foldPhase_xBar (hm : 0 < m) : foldPhase (tau m) (tS m) (xBar m) = 1 := by
   rw [foldPhase, foldQ]
   have hQ : ∑ q : Qb m, lift (xBar m q) * lift (xBar m (tau m q)) =
-      ((Finset.univ.filter fun q : Qb m => q.1.2.val = 0 ∧ q.1.1.val = 0).card : ZMod 4) := by
+      ((Finset.univ.filter fun q : Qb m => q.val.2.val = 0 ∧ q.val.1.val = 0).card : ZMod 4) := by
     rw [← Finset.sum_boole]
     refine Finset.sum_congr rfl fun q _ => ?_
     simp only [xBar, lift_ite]
-    change (if q.1.2.val = 0 then (1 : ZMod 4) else 0) * (if q.1.1.val = 0 then 1 else 0) = _
-    by_cases h1 : q.1.2.val = 0 <;> by_cases h2 : q.1.1.val = 0 <;> simp [h1, h2]
-  have hf : (Finset.univ.filter fun q : Qb m => q.1.2.val = 0 ∧ q.1.1.val = 0) =
+    change (if q.val.2.val = 0 then (1 : ZMod 4) else 0) * (if q.val.1.val = 0 then 1 else 0) = _
+    by_cases h1 : q.val.2.val = 0 <;> by_cases h2 : q.val.1.val = 0 <;> simp [h1, h2]
+  have hf : (Finset.univ.filter fun q : Qb m => q.val.2.val = 0 ∧ q.val.1.val = 0) =
       {⟨(⟨0, hm⟩, ⟨0, hm⟩), rfl⟩} := by
     ext q
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,

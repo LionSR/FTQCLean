@@ -148,7 +148,8 @@ theorem frTraj_congr {ρ' : ℕ → ℕ → β} :
     ∀ k, (∀ i < k, ρ i = ρ' i) → frTraj G m e ρ k = frTraj G m e ρ' k
   | 0, _ => rfl
   | k + 1, h => by
-    change locationFlagTraj G (frTraj G m e ρ k) (ρ k) m = locationFlagTraj G (frTraj G m e ρ' k) (ρ' k) m
+    change locationFlagTraj G (frTraj G m e ρ k) (ρ k) m = locationFlagTraj G (frTraj G m e ρ' k)
+        (ρ' k) m
     rw [frTraj_congr k fun i hi => h i (by omega), h k (by omega)]
 
 /-- **A branch that reports the records stops after the same round.** -/
@@ -209,7 +210,8 @@ theorem genTraj_eq_frTraj {β : Type*} (G : ℕ → LocationFlagGadget ι β) (m
     ∀ n, genTraj (fun _ x ψ => locationFlagTraj G x ψ m) e ρ n = frTraj G m e ρ n
   | 0 => rfl
   | n + 1 => by
-    change locationFlagTraj G (genTraj _ e ρ n) (ρ n) m = locationFlagTraj G (frTraj G m e ρ n) (ρ n) m
+    change locationFlagTraj G (genTraj _ e ρ n) (ρ n) m = locationFlagTraj G (frTraj G m e ρ n)
+        (ρ n) m
     rw [genTraj_eq_frTraj G m e ρ n]
 
 /-- **Repeated flag error correction** in Hilbert space, for the records `o`, `r`: the flagged

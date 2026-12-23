@@ -53,8 +53,8 @@ variable (E : Encoder Q m)
 /-- An operator preserving the code acts on encoded states through its logical action. -/
 theorem mul_encoder_of_preserves {V : Op ι} (hV : Preserves Q V) :
     V * E.toMatrix = E.toMatrix * logicalBar E V := by
-  refine Matrix.toLin'.injective (LinearMap.ext fun x => ?_)
-  rw [Matrix.toLin'_apply, Matrix.toLin'_apply, ← Matrix.mulVec_mulVec]
+  refine Matrix.mulVecLin_injective (LinearMap.ext fun x => ?_)
+  rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec]
   obtain ⟨y, hy⟩ := E.exists_eq_mulVec (hV _ (E.mulVec_mem x))
   rw [← hy, logicalBar, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
     ← Matrix.mulVec_mulVec, ← hy, Matrix.mulVec_mulVec y E.toMatrixᴴ E.toMatrix, E.isometry,
@@ -102,8 +102,8 @@ theorem forall_mulVec_eq_smul_iff {V : Op ι} (hV : Preserves Q V) (c : ℂ) :
   constructor
   · intro h
     have hVW : V * E.toMatrix = c • E.toMatrix := by
-      refine Matrix.toLin'.injective (LinearMap.ext fun x => ?_)
-      rw [Matrix.toLin'_apply, Matrix.toLin'_apply, ← Matrix.mulVec_mulVec,
+      refine Matrix.mulVecLin_injective (LinearMap.ext fun x => ?_)
+      rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec,
         h _ (E.mulVec_mem x), Matrix.smul_mulVec]
     rw [logicalBar, Matrix.mul_assoc, hVW, Matrix.mul_smul, E.isometry]
   · intro h ψ hψ

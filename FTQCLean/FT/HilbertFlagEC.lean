@@ -102,7 +102,8 @@ theorem flagFTECCore_of_skip (hb₁ : ∀ j : Fin m, flagBits G m e ψ₁ j = o 
     (hb₂ : ∀ j : Fin m, flagBits G m (locationFlagTraj G e ψ₁ m) ψ₂ j = o 1 j)
     (hf₂ : ∀ j < m, (G j).flag (ψ₂ j) = r 1 j) (hskip : FlagSkip m o r) (w : Symp ι F2) :
     flagFTECCore G m δ e ⟨ψ₁, ψ₂, ψ₃, w⟩ =
-      locationFlagTraj G (locationFlagTraj G e ψ₁ m) ψ₂ m + δ (recFirst m (r 0)) (fun j => o 1 j) := by
+      locationFlagTraj G (locationFlagTraj G e ψ₁ m) ψ₂ m + δ (recFirst m (r 0))
+        (fun j => o 1 j) := by
   have hbits₂ : flagBits G m (locationFlagTraj G e ψ₁ m) ψ₂ = fun j : Fin m => o 1 j := funext hb₂
   cases h0 : recFirst m (r 0) with
   | some j =>
@@ -120,12 +121,14 @@ theorem flagFTECCore_of_run (hb₁ : ∀ j : Fin m, flagBits G m e ψ₁ j = o 0
     (hf₁ : ∀ j < m, (G j).flag (ψ₁ j) = r 0 j)
     (hb₂ : ∀ j : Fin m, flagBits G m (locationFlagTraj G e ψ₁ m) ψ₂ j = o 1 j)
     (hf₂ : ∀ j < m, (G j).flag (ψ₂ j) = r 1 j)
-    (hb₃ : ∀ j : Fin m, flagBits G m (locationFlagTraj G (locationFlagTraj G e ψ₁ m) ψ₂ m) ψ₃ j = o 2 j)
+    (hb₃ : ∀ j : Fin m, flagBits G m (locationFlagTraj G (locationFlagTraj G e ψ₁ m) ψ₂ m) ψ₃ j =
+        o 2 j)
     (hrun : ¬ FlagSkip m o r) (w : Symp ι F2) :
     flagFTECCore G m δ e ⟨ψ₁, ψ₂, ψ₃, w⟩ =
       locationFlagTraj G (locationFlagTraj G (locationFlagTraj G e ψ₁ m) ψ₂ m) ψ₃ m +
         δ (recFirst m (r 1)) (fun j => o 2 j) := by
-  have hbits₃ : flagBits G m (locationFlagTraj G (locationFlagTraj G e ψ₁ m) ψ₂ m) ψ₃ = fun j : Fin m => o 2 j :=
+  have hbits₃ : flagBits G m (locationFlagTraj G (locationFlagTraj G e ψ₁ m) ψ₂ m) ψ₃ =
+      fun j : Fin m => o 2 j :=
     funext hb₃
   simp only [FlagSkip, not_or, not_and, ne_eq, not_not] at hrun
   obtain ⟨h0, hne⟩ := hrun
@@ -149,7 +152,8 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {w : ℕ}
 
 omit [DecidableEq ι] in
 /-- The trajectory through the frame transitions of flagged gadgets is `locationFlagTraj`. -/
-theorem genTraj_eq_flagTraj {β : Type*} (G : ℕ → LocationFlagGadget ι β) (e : Symp ι F2) (ψ : ℕ → β) :
+theorem genTraj_eq_flagTraj {β : Type*} (G : ℕ → LocationFlagGadget ι β) (e : Symp ι F2)
+    (ψ : ℕ → β) :
     ∀ n, genTraj (fun j => (G j).out) e ψ n = locationFlagTraj G e ψ n
   | 0 => rfl
   | n + 1 => by

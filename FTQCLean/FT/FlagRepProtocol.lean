@@ -86,7 +86,8 @@ section FlagRepProtocol
 
 variable {ι lam : Type} [Fintype ι] [DecidableEq ι] [Fintype lam] [DecidableEq lam] [Nonempty ι]
   {S : StabCode ι} (L : S.LogicalFrame lam) {t : ℕ} (hd : S.DistGE (2 * t + 1)) (j₀ : lam)
-  {w : ℕ} (circ : ℕ → LocationFlagCircuit ι w) (r : ℕ) (δ : List ℕ → (Fin r → F2) → Symp ι F2) (N : ℕ)
+  {w : ℕ} (circ : ℕ → LocationFlagCircuit ι w) (r : ℕ) (δ : List ℕ → (Fin r → F2) → Symp ι F2)
+  (N : ℕ)
   (hFT : (flagRepEC (fun j => (circ j).gadget) r δ t N).IsFTEC S.hat t)
 
 /-- **The protocol of Theorem 13.3 with repeated flag error correction**: the verified protocol
