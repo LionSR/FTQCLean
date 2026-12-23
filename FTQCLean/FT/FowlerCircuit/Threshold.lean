@@ -186,8 +186,8 @@ theorem card_startVertices_le : (startVertices m T).card ≤ (T + 2) * (m + 1) :
   card_image_le.trans (by simp)
 
 /-- **The failure probability under a summability condition.** Let `ρ` satisfy
-`∑ x, 2 √(ε x) / (ρ + 2 √(ε x)) ≤ 1`, where `x` ranges over the directions and `ε x` is the
-bound for the rate of the lines of direction `x`. Then the failure probability decays like `ρ ^ m`. -/
+`∑ x, 2 √(ε x) / (ρ + 2 √(ε x)) ≤ 1`, where `x` ranges over the directions and `ε x` is the bound
+for the rate of the lines of direction `x`. Then the failure probability decays like `ρ ^ m`. -/
 theorem logicalFail_le_of_sum_le {p h : ℝ} (hp : 0 < p) (hp1 : p ≤ 1 / 100) (hh : 0 ≤ h)
     (hh1 : h ≤ 1 / 100) (hm : 1 ≤ m) {dec : Decoder (problem m T)}
     (hdec : IsMatchingDecoder p h dec) {ρ K : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ < 1)
