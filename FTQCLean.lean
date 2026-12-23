@@ -2752,3 +2752,9 @@ import FTQCLean.FT.Hamiltonian.Uniform157Frames
 import FTQCLean.FT.Hamiltonian.Uniform157Gadget
 import FTQCLean.FT.Hamiltonian.Uniform157Ideal
 import FTQCLean.FT.Hamiltonian.Uniform157IdealSym
+import FTQCLean.FT.Hamiltonian.Levels157Rotate
+import FTQCLean.FT.Hamiltonian.Levels157Unprep
+import FTQCLean.FT.Hamiltonian.Levels157Decoder
+import FTQCLean.FT.Hamiltonian.Levels157Family
+import FTQCLean.FT.Hamiltonian.Levels157Threshold
+import FTQCLean.FT.Hamiltonian.Levels157Idle
