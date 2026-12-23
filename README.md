@@ -21,6 +21,10 @@ FTQCLean is the third library in the family with QICLean and [TNLean](https://gi
 import FTQCLean
 ```
 
+## Take part
+
+Anyone can add a proof, with or without AI. [mission.yaml](mission.yaml) lists what to read first, the theorems to prove next, an experiment to compare with, and open problems. Agents start with [AGENTS.md](AGENTS.md).
+
 ## What is formalized
 
 ### Codes

@@ -135,7 +135,7 @@ variable [DecidableEq ι]
 /-- **Dimension of the dual vectors supported on a set of registers**: for a subspace `V` and
 a set `s` of registers, `dim (V^⊥ ∩ F_s) + dim V = 2 |s| + dim (V ∩ F_{sᶜ})`, where `F_s` is
 the space of vectors supported on `s`. -/
-theorem finrank_dual_inf_supported_add (V : Submodule K (Symp ι K)) (s : Finset ι) :
+theorem finrank_dual_inf_supportedK_add (V : Submodule K (Symp ι K)) (s : Finset ι) :
     finrank K ↥(dual V ⊓ supported (s : Set ι)) + finrank K V =
       2 * s.card + finrank K ↥(V ⊓ supported ((sᶜ : Finset ι) : Set ι)) := by
   have h1 : dual V ⊓ supported (s : Set ι) = dual (V ⊔ supported ((sᶜ : Finset ι) : Set ι)) := by
@@ -164,7 +164,7 @@ private theorem finrank_inf_supported_pair {V : Submodule K (Symp (Fin 5) K)}
     (ht : t.card = 2) :
     finrank K ↥(V ⊓ Symp.supported (t : Set (Fin 5))) =
       finrank K ↥(V ⊓ Symp.supported ((tᶜ : Finset (Fin 5)) : Set (Fin 5))) := by
-  have h := Symp.finrank_dual_inf_supported_add V t
+  have h := Symp.finrank_dual_inf_supportedK_add V t
   have heq : Symp.dual V ⊓ Symp.supported (t : Set (Fin 5)) =
       V ⊓ Symp.supported (t : Set (Fin 5)) := by
     refine le_antisymm (fun v hv => ⟨hd v hv.1 ?_, hv.2⟩)

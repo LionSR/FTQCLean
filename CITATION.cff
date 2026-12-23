@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+title: "FTQCLean: Quantum Error Correction and Fault-Tolerant Quantum Computation in Lean 4"
+message: "If you use FTQCLean in your research or formalization, please cite this repository."
+type: software
+version: "0.1.0"
+date-released: "2026-12-20"
+authors:
+  - family-names: Lu
+    given-names: Sirui
+    affiliation: "Max-Planck-Institut für Quantenoptik and Munich Center for Quantum Science and Technology"
+repository-code: "https://github.com/LionSR/FTQCLean"
+license: Apache-2.0
+keywords:
+  - Lean 4
+  - quantum error correction
+  - fault-tolerant quantum computation
+  - stabilizer codes
+  - threshold theorem
+  - formal verification
+references:
+  - type: software
+    title: "QICLean: Quantum Information and Channels in Lean 4"
+    authors:
+      - family-names: Lu
+        given-names: Sirui
+      - family-names: Tjoa
+        given-names: Erickson
+      - family-names: Cirac
+        given-names: "J. Ignacio"
+    repository-code: "https://github.com/LionSR/QICLean"
