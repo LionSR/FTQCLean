@@ -2456,6 +2456,9 @@ import FTQCLean.FT.Threshold.AGP.MalignantRows
 import FTQCLean.FT.Threshold.AGP.MalignantCheck
 import FTQCLean.FT.Threshold.AGP.MalignantCount
 import FTQCLean.FT.Threshold.AGP.Threshold
+import FTQCLean.FT.Threshold.AGP.AncillaSlots
+import FTQCLean.FT.Threshold.AGP.PostSelectReduction
+import FTQCLean.FT.Threshold.PostSelectExRec
 import FTQCLean.FT.Universal.MalLin
 import FTQCLean.FT.Universal.MalPar
 import FTQCLean.FT.Universal.MalTower
@@ -2791,3 +2794,16 @@ import FTQCLean.FT.Hamiltonian.Levels157Family
 import FTQCLean.FT.Hamiltonian.Levels157Threshold
 import FTQCLean.FT.Hamiltonian.Levels157Idle
 import FTQCLean.FT.Hamiltonian.LevelInvariants
+import FTQCLean.FT.FowlerCircuit.BornThreshold
+import FTQCLean.FT.FowlerCircuit.EdgeNoise
+import FTQCLean.FT.FowlerCircuit.LayeredCircuit
+import FTQCLean.FT.FowlerCircuit.LayeredDeterminism
+import FTQCLean.FT.FowlerCircuit.LayeredRecords
+import FTQCLean.FT.FowlerCircuit.MatchingFailure
+import FTQCLean.FT.FowlerCircuit.PlanarFaults
+import FTQCLean.FT.FowlerCircuit.PlanarGraph
+import FTQCLean.FT.FowlerCircuit.PlanarLines
+import FTQCLean.FT.FowlerCircuit.PlanarRates
+import FTQCLean.FT.FowlerCircuit.PlanarSchedule
+import FTQCLean.FT.FowlerCircuit.PlanarSignature
+import FTQCLean.FT.FowlerCircuit.Threshold
