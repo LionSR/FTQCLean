@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.DecoderLaw
 import FTQCLean.FT.FowlerCircuit.LinkRates
 
 /-!
@@ -174,9 +175,7 @@ theorem exists_isMatchingDecoder (p h : ℝ) :
 /-- The probability that the correction of the decoder leaves an error that flips the logical
 `Z` operator, for noise of strength `h` in the steps with Hadamard gates and `p` in the others. -/
 noncomputable def logicalFail (p h : ℝ) (dec : Decoder (problem m T)) : ℝ :=
-  ∑ Φ with (problem m T).L *ᵥ (F2.indicator Φ +
-    dec.decode ((problem m T).H *ᵥ F2.indicator Φ)) ≠ 0,
-    (circuit m T).depolWeight (strength p h) Φ
+  ComposableFT.failProb dec ((circuit m T).depolWeight (strength p h))
 
 /-- The vertices of the boundary `X = 0`. -/
 def startVertices (m T : ℕ) : Finset (ℤ × ℤ × ℤ) :=

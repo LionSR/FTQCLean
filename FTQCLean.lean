@@ -606,6 +606,7 @@ import FTQCLean.FT.EastinKnill
 import FTQCLean.FT.FowlerCircuit.Circuit
 import FTQCLean.FT.FowlerCircuit.LinkRates
 import FTQCLean.FT.FowlerCircuit.Links
+import FTQCLean.FT.FowlerCircuit.OutputLaw
 import FTQCLean.FT.FowlerCircuit.Rates
 import FTQCLean.FT.FowlerCircuit.Threshold
 import FTQCLean.FT.FowlerThreshold
@@ -1586,6 +1587,7 @@ import FTQCLean.Quantum.Register.Support
 import FTQCLean.Semantics.CircuitBridge
 import FTQCLean.Semantics.LossSemantics
 import FTQCLean.Semantics.ParityLaw
+import FTQCLean.Semantics.ZRegionLaw
 import FTQCLean.Stabilizer.Basic
 import FTQCLean.Stabilizer.BivariateBicycle
 import FTQCLean.Stabilizer.BivariateBicycle72
@@ -2124,6 +2126,7 @@ import FTQCLean.FT.KRUWQubitChannels
 import FTQCLean.FT.MitigationLowerBounds
 import FTQCLean.FT.MinWeightConverse
 import FTQCLean.FT.MinWeightUnion
+import FTQCLean.FT.DecoderLaw
 import FTQCLean.FT.DecoderLower
 import FTQCLean.FT.ExclusiveDecoderLower
 import FTQCLean.FT.ExclusiveTie
