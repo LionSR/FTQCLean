@@ -22,8 +22,8 @@ pattern of `FT(E)` supported on the attributed locations with the same frame on 
 * `QHam.agree_wprog`: the frame of a filled program with Pauli faults on the qubits of its
   locations is, on the cells of the program and on the qubits, that of the program with the
   faults of the waits moved.
-* `QHam.gfr_waitMerge_of_gSupp`, `QHam.gfr_waitMerge`: the frame of the moved faults is that of
-  the filled program on the cells of `FT(E)` and on the qubits.
+* `QHam.gfr_waitMerge`: the frame of the moved faults of a supported pattern is that of the
+  filled program on the cells of `FT(E)` and on the qubits.
 * `QHam.read_toB_congr`: the readings of a frame depend only on these bits.
 * `QHam.exists_sft_fault`: the readings of a pattern of the filled program are those of a
   pattern of `FT(E)` supported on the attributed locations.
@@ -496,7 +496,7 @@ theorem gSupp_waitMerge (E : STower.Circuit Out) (σ : E.L → ℕ) (hσ : IsSch
 /-- **The frame of the moved faults of a supported pattern** is that of the filled program on
 the cells of `FT(E)` and on the qubits: between a wait and the last location before it on its
 qubit no location acts on that qubit. -/
-theorem gfr_waitMerge_of_gSupp (E : STower.Circuit Out) (σ : E.L → ℕ) (hσ : IsSched E.prog σ)
+theorem gfr_waitMerge (E : STower.Circuit Out) (σ : E.L → ℕ) (hσ : IsSched E.prog σ)
     {Φ : Finset (ftW E σ).L} {G : (ftW E σ).L → GFault (ftW E σ).Q}
     (hG : GSupp (ftW E σ) Φ G) :
     (∀ s, (gfr (ftW E σ) G).c (.inl s) = (gfr (sft E.fixC) (waitMerge E σ G)).c s) ∧
@@ -506,20 +506,8 @@ theorem gfr_waitMerge_of_gSupp (E : STower.Circuit Out) (σ : E.L → ℕ) (hσ 
   agree_wprog (isSched_sftTime _ _ (isSched_fixC hσ)) (sft E.fixC).nodup (fun _ => rfl)
     (fun _ => rfl) (fun _ he => hG.mem_gLocal he) ⟨fun _ => rfl, fun _ => rfl, rfl, rfl⟩
 
--- SKEL unit=g15.ld_wait size=M route=commute gRun steps on disjoint qubits along wprog (IsSched)
-/-- **The frame of the moved faults** is that of the filled program on the cells of `FT(E)` and
-on the qubits: between a wait and the last location before it on its qubit no location acts
-on that qubit. -/
-theorem gfr_waitMerge (E : STower.Circuit Out) (σ : E.L → ℕ) (hσ : IsSched E.prog σ)
-    (G : (ftW E σ).L → GFault (ftW E σ).Q) :
-    (∀ s, (gfr (ftW E σ) G).c (.inl s) = (gfr (sft E.fixC) (waitMerge E σ G)).c s) ∧
-    (∀ s, (gfr (ftW E σ) G).a (.inl s) = (gfr (sft E.fixC) (waitMerge E σ G)).a s) ∧
-    (gfr (ftW E σ) G).x = (gfr (sft E.fixC) (waitMerge E σ G)).x ∧
-    (gfr (ftW E σ) G).z = (gfr (sft E.fixC) (waitMerge E σ G)).z := by
-  sorry
-
-/-- The readings of a frame in the basis of the decoder depend only on its bits at the cells of
-`FT(E)` and at the qubits: at a shift `W.sh 0` and at the words of the blocks. -/
+/-- The readings of the decoder from a frame depend only on the bits of the frame at the cells
+of `FT(E)` and at the qubits. -/
 theorem read_congr_sft (E : STower.Circuit Out) (σ : E.L → ℕ)
     {W W' : BFr (ftW E σ).L (ftW E σ).Q} (hc : ∀ s, W.c (.inl s) = W'.c (.inl s))
     (ha : ∀ s, W.a (.inl s) = W'.a (.inl s)) (hx : W.x = W'.x) (hz : W.z = W'.z) :
@@ -577,7 +565,7 @@ theorem exists_sft_fault (E : STower.Circuit Out) (σ : E.L → ℕ) (hσ : IsSc
       GSupp (sft E.fixC) (Φ.image (wattr (sft E.fixC).prog (sftTime E.fixC σ))) G₁ ∧
       Dread E σ (bfr E σ G) = Dread E σ ((liftSft E σ (gfr (sft E.fixC) G₁)).toB E σ) ∧
       Sread E σ (bfr E σ G) = Sread E σ ((liftSft E σ (gfr (sft E.fixC) G₁)).toB E σ) := by
-  obtain ⟨hc, ha, hx, hz⟩ := gfr_waitMerge_of_gSupp E σ hσ hG
+  obtain ⟨hc, ha, hx, hz⟩ := gfr_waitMerge E σ hσ hG
   exact ⟨waitMerge E σ G, gSupp_waitMerge E σ hσ hG,
     read_toB_congr E σ (W' := liftSft E σ (gfr (sft E.fixC) (waitMerge E σ G))) hc ha hx hz⟩
 
