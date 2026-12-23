@@ -39,6 +39,7 @@ From the bottom up:
 | `Quantum`, `Reference`, `Coding`, `Digits`, `Interface` | Encoded inputs, reference systems, digit readout and quantum interfaces |
 | `Printer`, `Selector`, `Selection`, `Bank` | Circuits chosen by the classical input, and their machines |
 | `Press`, `Bridge`, `DigitPress`, `Recast` | The final resource statements: polynomial time, input width, and codes given over another gate set |
+| `Concatenation` | Tools for building a computation code out of a one-level book: splitting a noisy run, blocks in an arbitrary state, faults that stay in their blocks |
 
 The main theorems are in the files named `Headline.lean`.
 
