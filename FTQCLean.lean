@@ -571,6 +571,7 @@ import FTQCLean.FT.AharonovBenOr.Computation.Coding.Synthesis
 import FTQCLean.FT.AharonovBenOr.Computation.Coding.Thirteen
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.BrokenInput
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Locality
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.SparseFaults
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Split
 import FTQCLean.FT.AharonovBenOr.Computation.DigitPress.Array
 import FTQCLean.FT.AharonovBenOr.Computation.DigitPress.Backend
