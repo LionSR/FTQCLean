@@ -1,0 +1,186 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.MFGeneral.KitAdaptive
+import FTQCLean.FT.MFGeneral.MeasToMF
+import FTQCLean.FT.MFGeneral.StabSim
+import FTQCLean.Stabilizer.Hilbert.Encoder
+/-!
+# Measurement-free fault tolerance for every stabilizer code (Section 15.3.1)
+
+Gottesman, Section 15.3.1, says that a fault-tolerant protocol can be run without intermediate
+measurements and that there is still a threshold. This file proves this for the protocols of
+Chapters 12 and 13 with any stabilizer code: for every `t ≥ 1` and every stabilizer code with one
+logical qubit and distance at least `2 t + 1`,
+
+* the gadgets of the code (repeated measurement of the generators and of logical operators with
+  verified cat states, rotations with an ancilla block, injection of magic states) form a kit of
+  gadgets with measurements that tolerates `t` faults, `frameKit`, `stabKit`;
+* the kit gives gadgets without measurement and a threshold `stabThreshold > 0` below which
+  arbitrarily accurate universal computation is possible with noisy gates, noisy classical
+  processing, noisy copies of the bits and no measurement before the end,
+  `threshold_gateSet_stabCode`; the same holds for ideal adaptive circuits,
+  `threshold_adaptive_stabCode`.
+
+The classical bits are kept in repetition codes, and the qubits are in the given code at every
+level of the concatenation.
+
+**Scope restriction:** the code has one logical qubit in each block. The gadgets are those of this
+library: magic states are purified by the 15-to-1 distillation, and a gadget has the same number
+of locations for every circuit.
+
+Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
+31 March 2026), Section 15.3.1 (pp. 286–291), Sections 12.2.3, 12.4, 13.3, 13.4, Theorems 10.4,
+15.1.
+-/
+
+open Finset Matrix
+
+namespace HilbertMB
+
+namespace StabKit
+
+open Pauli HilbertStrip SteaneCh Wire KitCode MFGad MFGen MagicRealize CRec MemTower.FProg
+
+universe u
+
+section Kit
+
+variable {ι κ : Type} [Fintype ι] [DecidableEq ι] {S : StabCode ι} (F : S.Frame Unit κ)
+  (z₀ : F.toLogicalFrame.ZeroState) [Fintype κ] [DecidableEq κ] (t : ℕ) (i₀ : ι)
+
+/-- **The number of copies of a bit** in the gadgets of a stabilizer code. -/
+def cL (ι κ : Type) [Fintype ι] [Fintype κ] (t : ℕ) : ℕ :=
+  2 * (gB ι κ Unit t + gB ι κ (Fin 2) t + t) + 1
+
+/-- **The kit of the gadgets of a stabilizer code** with one logical qubit and distance at least
+`2 t + 1` (Gottesman, Sections 12.2.3, 12.4, 13.3, 13.4): the gadgets tolerate `t` faults. -/
+noncomputable def frameKit (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1)) : MeasKit t where
+  A := LA ι
+  Rq := LR κ ι
+  code := lay F z₀
+  pass := lpass F
+  filt_eq _ := rfl
+  pass_mono _ _ _ h h' := le_trans h' h
+  L := cL ι κ t
+  L_odd := ⟨_, rfl⟩
+  two_mul_lt := by
+    rw [cL]
+    omega
+  waits r Q hr ρ hρ M hM := lay_waits hF hd r Q hr ρ hρ M hM
+  prog k := prg F t i₀ k
+  prog_length k := (length_prg_le F t i₀ k).trans (by rw [cL]; omega)
+  prog_ok k _ := prg_ok F t i₀ k
+  prog_prepT k hk a := prg_prepT F t i₀ k hk a
+  prog_unique b i j a a' hi hj := prg_unique F t i₀ b i j a a' hi hj
+  prog_pauli b f g := prg_pauli F t i₀ b f g
+  out := prgO F t i₀
+  sim k hk hi hw _ _ _ hT hs _ hρ _ _ h := prg_sim hF hd k hk hi hw hT hs hρ h
+  ecP := ecL F wA t ((0, ()), i₀)
+  ecP_length := (length_ecL_le F wA _).trans (by rw [cL]; omega)
+  ecP_ok m hm := (nice_ecL F wA t _ m hm).1
+  ecP_prepT a h := (nice_ecL F wA t _ _ h).2 a rfl
+  ec_sim θ s hs r' M h ρ := by
+    refine ⟨?_, fun r hr hρ => ?_⟩
+    · obtain ⟨y, T, hT⟩ := enc1_eq_ket (z₀ := z₀) ρ
+      rw [hT]
+      exact ES_le_outs1 hF hd hs (ec_any z₀ h hs y T)
+    · exact DS_le_outs1 hF hd hs (ec_good hF hd h hr (enc1_mem_DS hρ))
+
+end Kit
+
+variable {ι : Type} [Fintype ι] [DecidableEq ι] {S : StabCode ι} {t : ℕ}
+
+/-- **The data of the gadgets**: a stabilizer code with one logical qubit has logical operators, a
+basis of generators, a table of corrections of least weight and an encoded `|0⟩`. -/
+theorem exists_frame_unit (hk : S.numLogical = 1) :
+    ∃ F : S.Frame Unit (Fin S.rank), F.IsMinWeight ∧ Nonempty F.toLogicalFrame.ZeroState ∧
+      Nonempty ι := by
+  obtain ⟨gen, hgen⟩ := S.exists_isBasis
+  obtain ⟨L⟩ := S.exists_logicalFrame
+  let g : Unit → Fin S.numLogical := fun _ => ⟨0, by omega⟩
+  let L' : S.LogicalFrame Unit :=
+    { xbar := fun j => L.xbar (g j)
+      zbar := fun j => L.zbar (g j)
+      isHermitian_xbar := fun j => L.isHermitian_xbar (g j)
+      isHermitian_zbar := fun j => L.isHermitian_zbar (g j)
+      xbar_mem := fun j => L.xbar_mem (g j)
+      zbar_mem := fun j => L.zbar_mem (g j)
+      isSymplecticFamily := L.isSymplecticFamily.comp (f := g) fun _ _ _ => rfl
+      card_eq := by rw [hk, Fintype.card_unit] }
+  obtain ⟨F, -, -, hF⟩ := StabCode.exists_frame hgen L'
+  refine ⟨F, hF, F.toLogicalFrame.nonempty_zeroState, ?_⟩
+  by_contra h
+  have h1 : Fintype.card ι = 0 := Fintype.card_eq_zero_iff.2 (not_nonempty_iff.1 h)
+  rw [StabCode.numLogical, h1] at hk
+  omega
+
+/-- **The kit of a stabilizer code** with one logical qubit and distance at least `2 t + 1`
+(Gottesman, Chapters 12 and 13): the gadgets `frameKit` for a table of least weight. -/
+noncomputable def stabKit (hk : S.numLogical = 1) (hd : S.DistGE (2 * t + 1)) : MeasKit t :=
+  frameKit (exists_frame_unit hk).choose (exists_frame_unit hk).choose_spec.2.1.some t
+    (exists_frame_unit hk).choose_spec.2.2.some (exists_frame_unit hk).choose_spec.1 hd
+
+/-- **The threshold for a stabilizer code without measurement**, for gate sets with at most `m`
+wires in a location. It depends on the code and on `t`, not on the circuit. -/
+noncomputable def stabThreshold (hk : S.numLogical = 1) (hd : S.DistGE (2 * t + 1)) (m : ℕ) : ℝ :=
+  (stabKit hk hd).toMFKit.threshold m
+
+/-- **The threshold is positive.** -/
+theorem stabThreshold_pos (hk : S.numLogical = 1) (hd : S.DistGE (2 * t + 1)) (m : ℕ) :
+    0 < stabThreshold hk hd m := (stabKit hk hd).toMFKit.threshold_pos m
+
+/-- **The threshold theorem without measurement for every stabilizer code** (Gottesman,
+Section 15.3.1, pp. 286–291, with Theorem 15.1). Let `S` be a stabilizer code with one logical
+qubit and distance at least `2 t + 1`, `t ≥ 1`. For every finite set of gates there is a constant
+`Ks` such that for every rate `p ≤ stabThreshold`, every circuit `c` and every `ε > 0`, the
+circuit is approximated by a word of at most `Ks |c| log (2 + 2 |c| / ε) ^ 4` elementary gates,
+and for all sufficiently high levels of the concatenation of the measurement-free gadgets of the
+code the outcomes, read from bits at the end, are within `ε` of those of `c`, under every
+adversarial noise of rate at most `p` at every location, those of the classical processing and of
+the final copies onto bits included. -/
+theorem threshold_gateSet_stabCode (hk : S.numLogical = 1) (ht : 1 ≤ t)
+    (hd : S.DistGE (2 * t + 1)) {G : Type} [Finite G] {κ : G → Type} [∀ g, Fintype (κ g)]
+    [∀ g, DecidableEq (κ g)] [∀ g, Nonempty (κ g)] (U : ∀ g, Matrix.unitaryGroup (κ g → F2) ℂ) :
+    ∃ Ks : ℝ, 0 ≤ Ks ∧ ∀ {p : ℝ}, 0 ≤ p → p ≤ stabThreshold hk hd 2 →
+      ∀ {Q : Type} [Fintype Q] [DecidableEq Q] (c : List (Σ g, κ g ↪ Q))
+        (I : Type u) [Fintype I] {ε : ℝ}, 0 < ε →
+        ∃ (gl : List (RGate Q)) (k l₀ : ℕ),
+          (gl.length : ℝ) ≤ polyBound Ks 4 c.length (ε / 2) ∧
+          ∀ l, l₀ ≤ l →
+            ∀ ν : AdvNoise ((stabKit hk hd).toMFKit.tower (distN (wordMF gl).comp k) l).Ws.noisy I,
+              (∀ x, ν.rate x ≤ p) → statDist ν.out (gateSetLaw U c) ≤ ε :=
+  (stabKit hk hd).threshold_gateSet ht U
+
+section Adaptive
+
+variable {K : Type} [Fintype K] [DecidableEq K] {κ A : K → Type} [∀ k, Fintype (κ k)]
+  [∀ k, DecidableEq (κ k)] [∀ k, Nonempty (κ k)] [∀ k, Fintype (A k)] [∀ k, DecidableEq (A k)]
+
+-- The decidable equality of the wires is a nested sum over the qubits and the record slots; its
+-- instance is larger than the default bound on the size of instances.
+set_option synthInstance.maxSize 1024 in
+/-- **The threshold theorem without measurement for every stabilizer code and adaptive ideal
+circuits** (Gottesman, Section 15.3.1, pp. 286–291, with Section 15.1.1 and Theorem 15.1): the
+circuit `c` may measure at any time and choose the parameter of a gate by any function of the
+earlier outcomes. The threshold does not depend on these functions. -/
+theorem threshold_adaptive_stabCode (hk : S.numLogical = 1) (ht : 1 ≤ t)
+    (hd : S.DistGE (2 * t + 1)) (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ) :
+    ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {p : ℝ}, 0 ≤ p → p ≤ stabThreshold hk hd 3 →
+      ∀ {Q R : Type} [Fintype Q] [DecidableEq Q] [Nonempty Q] [Fintype R] [DecidableEq R]
+        (c : ACircuit κ A Q R) (I : Type u) [Fintype I] {ε : ℝ}, 0 < ε →
+        ∃ (w : ∀ k, List (RGate (κ k ⊕ A k))) (k l₀ : ℕ),
+          (awsize (cword c w).get (csched c w) : ℝ) ≤ polyBound Kc 4 c.size (ε / 2) ∧
+          ∀ l, l₀ ≤ l →
+            ∀ ν : AdvNoise ((stabKit hk hd).toMFKit.tower
+              (distN (awMFF (cword c w) cRd).comp k) l).Ws.noisy I,
+                (∀ x, ν.rate x ≤ p) → statDist ν.out (aLaw V c) ≤ ε :=
+  (stabKit hk hd).toMFKit.threshold_adaptive ht V
+
+end Adaptive
+
+end StabKit
+
+end HilbertMB
