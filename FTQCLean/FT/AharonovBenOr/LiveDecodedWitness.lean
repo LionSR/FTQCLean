@@ -103,12 +103,6 @@ theorem successorColumns_eq_cover (clock : PairedClock s post ↪ A) (f : Finset
       · exact Or.inr ⟨u, h, hi⟩
     · simp [successorFoot] at hi
 
-theorem successorColumns_card_le_draw (clock : PairedClock s post ↪ A) (f : Finset A) :
-    (successorColumns clock f).card ≤ f.card := by
-  rw [successorColumns_eq_cover]
-  simpa only [one_mul] using OccurrenceCover.card_columns_le clock (successorFoot clock) f 1
-    (successorFoot_card_le_one clock)
-
 theorem successorColumns_mono_draw (clock : PairedClock s post ↪ A)
     {f g : Finset A} (h : f ⊆ g) : successorColumns clock f ⊆ successorColumns clock g := by
   rw [successorColumns_eq_cover, successorColumns_eq_cover]
@@ -214,7 +208,7 @@ theorem liveCut_witnessFree_of_card_le [Fintype A] (clock : Clock ↪ A) {m : �
     (hhead : PipeHeadroom b s m) {f : Finset A} (hf : f.card ≤ m) :
     ∀ w ∈ liveCutWitnesses clock m, ¬ w ⊆ f :=
   (liveCutGood_iff clock f m).mp ⟨not_pipeBad_of_card_le clock hhead hf,
-    (successorColumns_card_le_draw (pipePost clock) f).trans hf⟩
+    (successorColumns_card_le (pipePost clock) f).trans hf⟩
 
 /-- For positive stochastic records, the joint early-or-late failure
 event is bounded by the budget of this one physical witness family.

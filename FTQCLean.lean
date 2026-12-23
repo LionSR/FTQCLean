@@ -2809,7 +2809,6 @@ import FTQCLean.FT.Hamiltonian.Levels157Decoder
 import FTQCLean.FT.Hamiltonian.Levels157Family
 import FTQCLean.FT.Hamiltonian.Levels157Threshold
 import FTQCLean.FT.Hamiltonian.Levels157Idle
-import FTQCLean.FT.Hamiltonian.LevelInvariants
 import FTQCLean.FT.Hamiltonian.Univ157Embed
 import FTQCLean.FT.Hamiltonian.Univ157Encoder
 import FTQCLean.FT.Hamiltonian.Univ157Family

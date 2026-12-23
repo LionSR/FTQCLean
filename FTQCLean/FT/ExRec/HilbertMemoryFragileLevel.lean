@@ -74,7 +74,6 @@ theorem iterate_fragStep_false {C N : ℝ} (hC : C ≠ 0) (x : Bool → ℝ) (l 
     simp only [fragStep]
     ring
 
-
 /-- **One step of the two rates** (`t = 1`): when `C y false ≤ 1 / 2`, the ordinary rate stays
 nonnegative and below `1 / (2 C)`, and `y true + 2 (N + 1) y false` does not increase. -/
 theorem fragStep_one_step {C N : ℝ} (hC : 0 < C) (hN : 0 ≤ N) {y : Bool → ℝ}
@@ -107,6 +106,123 @@ theorem iterate_fragStep_true_le {C N : ℝ} (hC : 0 < C) (hN : 0 ≤ N) {x : Bo
       exact ⟨k0, k2, k3.trans h3⟩
   obtain ⟨h0, -, h3⟩ := key l
   nlinarith
+
+/-! ### Malignant sets with fragile locations
+
+The malignant sets of a location are a family of sets of a fixed number of non-fragile faults and
+the singletons of its fragile locations. -/
+
+section Fragile
+
+variable {J L : Type*} [DecidableEq L]
+
+/-- **The weight of the malignant sets** (Theorem 14.6): at most `c` sets of `s` locations of rate
+at most `q`, and the singletons of `X`, weigh at most `c q ^ s` plus the rates of `X`. -/
+theorem sum_prod_union_singletons_le {P : Finset (Finset L)} {X : Finset L} {c s : ℕ}
+    {p : L → ℝ} {q : ℝ} (hc : #P ≤ c) (hp0 : ∀ x, 0 ≤ p x) (hq0 : 0 ≤ q)
+    (hP : ∀ S ∈ P, #S = s ∧ ∀ x ∈ S, p x ≤ q) :
+    ∑ S ∈ P ∪ X.image (fun x => {x}), ∏ x ∈ S, p x ≤ c * q ^ s + ∑ x ∈ X, p x := by
+  set Q := X.image fun x => ({x} : Finset L)
+  have hsplit : ∑ S ∈ P ∪ Q, ∏ x ∈ S, p x ≤ (∑ S ∈ P, ∏ x ∈ S, p x) + ∑ S ∈ Q, ∏ x ∈ S, p x := by
+    have h := sum_union_inter (s₁ := P) (s₂ := Q) (f := fun S => ∏ x ∈ S, p x)
+    have h0 : 0 ≤ ∑ S ∈ P ∩ Q, ∏ x ∈ S, p x :=
+      sum_nonneg fun S _ => prod_nonneg fun x _ => hp0 x
+    linarith
+  have hP' : ∑ S ∈ P, ∏ x ∈ S, p x ≤ c * q ^ s := by
+    calc ∑ S ∈ P, ∏ x ∈ S, p x ≤ ∑ _S ∈ P, q ^ s := by
+          refine sum_le_sum fun S hS => ?_
+          rw [← (hP S hS).1, ← prod_const]
+          exact prod_le_prod₀ (fun x _ => hp0 x) (hP S hS).2
+      _ = #P * q ^ s := by rw [sum_const, nsmul_eq_mul]
+      _ ≤ c * q ^ s := by gcongr
+  have hQ : ∑ S ∈ Q, ∏ x ∈ S, p x = ∑ x ∈ X, p x := by
+    rw [sum_image fun x _ y _ h => singleton_injective h]
+    simp only [prod_singleton]
+  linarith
+
+omit [DecidableEq L] in
+/-- **The two rates of a location with the fragile locations `X`** (Theorem 14.6 with two kinds of
+location): when `X` is empty for an ordinary location and has at most one fragile and `N` ordinary
+locations of the level above, the rates are at most those of `fragStep`. -/
+theorem add_sum_le_fragStep {X : Finset L} {kind : L → Bool} {b : Bool} {N : ℕ} {r : Bool → ℝ}
+    (hr : 0 ≤ r) (C : ℝ) (t : ℕ) (hb : b = false → X = ∅)
+    (hone : #(X.filter fun x => kind x = true) ≤ 1)
+    (hN : #(X.filter fun x => kind x = false) ≤ N) :
+    C * r false ^ (t + 1) + ∑ x ∈ X, r (kind x) ≤ fragStep C N t r b := by
+  cases b
+  · simp [hb rfl, fragStep]
+  · rw [← sum_filter_add_sum_filter_not X fun x => kind x = true]
+    have h1 : ∑ x ∈ X.filter (fun x => kind x = true), r (kind x) ≤ r true := by
+      calc _ = ∑ _x ∈ X.filter (fun x => kind x = true), r true :=
+            sum_congr rfl fun x hx => by rw [(mem_filter.1 hx).2]
+        _ = #(X.filter fun x => kind x = true) * r true := by rw [sum_const, nsmul_eq_mul]
+        _ ≤ 1 * r true := by gcongr; exacts [hr true, by exact_mod_cast hone]
+        _ = r true := one_mul _
+    have h2 : ∑ x ∈ X.filter (fun x => ¬ kind x = true), r (kind x) ≤ N * r false := by
+      calc _ = ∑ _x ∈ X.filter (fun x => ¬ kind x = true), r false :=
+            sum_congr rfl fun x hx => by rw [Bool.eq_false_iff.2 (mem_filter.1 hx).2]
+        _ = #(X.filter fun x => ¬ kind x = true) * r false := by rw [sum_const, nsmul_eq_mul]
+        _ ≤ N * r false := by
+            gcongr
+            · exact hr false
+            · simpa using hN
+    simp only [fragStep]
+    linarith
+
+omit [DecidableEq L] in
+/-- The part of a fault path over a set `S` of images of its locations is mapped onto `S`. -/
+theorem map_filter_mem_of_subset {K : Type*} [DecidableEq K] (e : L ↪ K) {F : Finset L}
+    {S : Finset K} (hS : S ⊆ F.map e) : (F.filter fun x => e x ∈ S).map e = S := by
+  ext y
+  simp only [mem_map, mem_filter]
+  constructor
+  · rintro ⟨x, ⟨-, hx⟩, rfl⟩
+    exact hx
+  · intro hy
+    obtain ⟨x, hx, rfl⟩ := mem_map.1 (hS hy)
+    exact ⟨x, ⟨hx, hy⟩, rfl⟩
+
+/-- **Disjoint witnesses with fragile locations** (Procedure 14.1): let every location `j ∈ T`
+have a witness `S j` in the fault path `F` and in its exRec `ex j`, the witnesses being pairwise
+disjoint, and let the fragile locations `fr j` of `j` lie in the exRec of `j` and in no other one.
+Then the locations of `T` and those with a faulty fragile location have pairwise disjoint
+witnesses in `F`: a fragile location, or the set `S j` without fragile locations. -/
+theorem exists_disjoint_fragile_witness {T : Finset J} {F : Finset L} {ex fr S : J → Finset L}
+    (hfr : ∀ j, fr j ⊆ ex j) (hex : ∀ {j j' x}, x ∈ fr j → x ∈ ex j' → j' = j)
+    (hS : ∀ j ∈ T, S j ⊆ ex j ∧ S j ⊆ F)
+    (hd : ∀ j ∈ T, ∀ j' ∈ T, j ≠ j' → Disjoint (S j) (S j')) :
+    ∃ g : J → Finset L, (∀ j, (j ∈ T ∨ ∃ x ∈ F, x ∈ fr j) →
+        ((∃ x ∈ fr j, {x} = g j) ∨ j ∈ T ∧ g j = S j ∧ g j ⊆ ex j \ fr j) ∧ g j ⊆ F) ∧
+      ∀ j j', (j ∈ T ∨ ∃ x ∈ F, x ∈ fr j) → (j' ∈ T ∨ ∃ x ∈ F, x ∈ fr j') → j ≠ j' →
+        Disjoint (g j) (g j') := by
+  let g : J → Finset L := fun j => if h : ∃ x ∈ F, x ∈ fr j then {h.choose} else S j
+  have hg : ∀ j, (j ∈ T ∨ ∃ x ∈ F, x ∈ fr j) →
+      ((∃ x ∈ fr j, {x} = g j) ∨ j ∈ T ∧ g j = S j ∧ g j ⊆ ex j \ fr j) ∧ g j ⊆ F := by
+    intro j hj
+    by_cases h : ∃ x ∈ F, x ∈ fr j
+    · simp only [g, dite_eq_left h, singleton_subset_iff]
+      exact ⟨Or.inl ⟨_, h.choose_spec.2, rfl⟩, h.choose_spec.1⟩
+    · have hT := hj.resolve_right h
+      simp only [g, dite_eq_right h]
+      exact ⟨Or.inr ⟨hT, trivial, fun x hx => mem_sdiff.2 ⟨(hS j hT).1 hx,
+        fun hf => h ⟨x, (hS j hT).2 hx, hf⟩⟩⟩, (hS j hT).2⟩
+  have hsub : ∀ j, (j ∈ T ∨ ∃ x ∈ F, x ∈ fr j) → g j ⊆ ex j := by
+    intro j hj
+    rcases (hg j hj).1 with ⟨x, hx, hxg⟩ | ⟨-, -, h⟩
+    · rw [← hxg, singleton_subset_iff]
+      exact hfr j hx
+    · exact h.trans sdiff_subset
+  refine ⟨g, hg, fun j j' hj hj' hne => ?_⟩
+  rcases (hg j hj).1 with ⟨x, hx, hxg⟩ | ⟨hT, h, -⟩
+  · rw [← hxg, disjoint_singleton_left]
+    exact fun hx' => hne (hex hx (hsub j' hj' hx')).symm
+  · rcases (hg j' hj').1 with ⟨x, hx, hxg⟩ | ⟨hT', h', -⟩
+    · rw [← hxg, disjoint_singleton_right]
+      exact fun hx' => hne (hex hx (hsub j hj hx'))
+    · rw [h, h']
+      exact hd j hT j' hT' hne
+
+end Fragile
 
 /-! ### One level -/
 
@@ -213,59 +329,20 @@ theorem exists_disjoint_witness (H : CMLevelF C' blk' C Λ t Le Lg)
   classical
   obtain ⟨g0, hg0, hd0⟩ := Λ.W.exists_disjoint_witness_full (Le := Le) (Lg := fun _ => Lg)
     (t := t) (F'.map H.e)
-  let g : Fin (n + 2) → Finset (Fin (n' + 2)) := fun j =>
-    if h : ∃ x ∈ F', x ∈ H.fragPre j then {h.choose} else F'.filter fun x => H.e x ∈ g0 j
-  have hbad : ∀ j ∈ Λ.W.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
-      (F'.map H.e) ∪ fragBad H.e H.frag F', ¬ (∃ x ∈ F', x ∈ H.fragPre j) →
-      j ∈ Λ.W.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
-        (F'.map H.e) := fun j hj h =>
-    (mem_union.1 hj).resolve_right fun hf => h ((H.mem_fragBad_iff F' j).1 hf)
-  have hG : ∀ j ∈ Λ.W.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
-      (F'.map H.e), (F'.filter fun x => H.e x ∈ g0 j) ∈ (H.exRecPre j).powersetCard (t + 1) := by
-    intro j hj
-    obtain ⟨hgm, hgs⟩ := hg0 j hj
-    obtain ⟨hsub, hcard⟩ := mem_powersetCard.1 hgm
-    have hmap : (F'.filter fun x => H.e x ∈ g0 j).map H.e = g0 j := by
-      ext y
-      simp only [mem_map, mem_filter]
-      constructor
-      · rintro ⟨x, ⟨-, hx⟩, rfl⟩
-        exact hx
-      · intro hy
-        obtain ⟨x, hx, rfl⟩ := mem_map.1 (hgs hy)
-        exact ⟨x, ⟨hx, hy⟩, rfl⟩
-    refine mem_powersetCard.2 ⟨fun x hx => ?_, ?_⟩
-    · exact mem_filter.2 ⟨mem_univ _, hsub (mem_filter.1 hx).2⟩
-    · rw [← card_map H.e, hmap, hcard]
-  have hsub : ∀ j ∈ Λ.W.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
-      (F'.map H.e) ∪ fragBad H.e H.frag F', g j ⊆ H.exRecPre j := by
-    intro j hj
-    by_cases h : ∃ x ∈ F', x ∈ H.fragPre j
-    · simp only [g, dite_eq_left h, singleton_subset_iff]
-      exact H.fragPre_subset_exRecPre j h.choose_spec.2
-    · simp only [g, dite_eq_right h]
-      exact (mem_powersetCard.1 (hG j (hbad j hj h))).1
-  refine ⟨g, fun j hj => ?_, fun j hj j' hj' hne => ?_⟩
-  · by_cases h : ∃ x ∈ F', x ∈ H.fragPre j
-    · simp only [g, dite_eq_left h, singleton_subset_iff]
-      exact ⟨mem_union_right _ (mem_image_of_mem _ h.choose_spec.2), h.choose_spec.1⟩
-    · simp only [g, dite_eq_right h]
-      refine ⟨mem_union_left _ ?_, filter_subset _ _⟩
-      obtain ⟨hs, hc⟩ := mem_powersetCard.1 (hG j (hbad j hj h))
-      refine mem_powersetCard.2 ⟨fun x hx => mem_sdiff.2 ⟨hs hx, fun hf => h ?_⟩, hc⟩
-      exact ⟨x, (mem_filter.1 hx).1, hf⟩
-  · rw [disjoint_left]
-    intro x hx hx'
-    by_cases h : ∃ x ∈ F', x ∈ H.fragPre j
-    · simp only [g, dite_eq_left h, mem_singleton] at hx
-      subst hx
-      exact hne (H.eq_of_mem_fragPre_of_mem_exRecPre h.choose_spec.2 (hsub j' hj' hx')).symm
-    by_cases h' : ∃ x ∈ F', x ∈ H.fragPre j'
-    · simp only [g, dite_eq_left h', mem_singleton] at hx'
-      subst hx'
-      exact hne (H.eq_of_mem_fragPre_of_mem_exRecPre h'.choose_spec.2 (hsub j hj hx))
-    simp only [g, dite_eq_right h, dite_eq_right h', mem_filter] at hx hx'
-    exact disjoint_left.1 (hd0 j (hbad j hj h) j' (hbad j' hj' h') hne) hx.2 hx'.2
+  obtain ⟨g, hg, hd⟩ := exists_disjoint_fragile_witness (F := F') H.fragPre_subset_exRecPre
+    H.eq_of_mem_fragPre_of_mem_exRecPre
+    (S := fun j => F'.filter fun x => H.e x ∈ g0 j)
+    (fun j hj => ⟨fun x hx => mem_filter.2 ⟨mem_univ _,
+      (mem_powersetCard.1 (hg0 j hj).1).1 (mem_filter.1 hx).2⟩, filter_subset _ _⟩)
+    fun j hj j' hj' hne => disjoint_left.2 fun x hx hx' =>
+      disjoint_left.1 (hd0 j hj j' hj' hne) (mem_filter.1 hx).2 (mem_filter.1 hx').2
+  simp only [mem_union, H.mem_fragBad_iff]
+  refine ⟨g, fun j hj => ⟨?_, (hg j hj).2⟩, fun j hj j' hj' => hd j j' hj hj'⟩
+  rcases (hg j hj).1 with ⟨x, hx, hxg⟩ | ⟨hT, h, hs⟩
+  · exact mem_union_right _ (hxg ▸ mem_image_of_mem _ hx)
+  · refine mem_union_left _ (mem_powersetCard.2 ⟨hs, ?_⟩)
+    rw [h, ← card_map H.e, map_filter_mem_of_subset H.e (hg0 j hT).2,
+      (mem_powersetCard.1 (hg0 j hT).1).2]
 
 /-- **The level reduction of one level with fragile locations** (Gottesman, Lemma 14.5,
 Theorem 14.6, Procedure 14.1). -/
@@ -286,32 +363,12 @@ theorem rate_le (H : CMLevelF C' blk' C Λ t Le Lg) {A : ℕ}
     (hq : ∀ x ∈ H.exRecPre j, x ∉ H.fragPre j → p x ≤ q) :
     H.levelReduction.rate p j ≤ A.choose (t + 1) * q ^ (t + 1) + ∑ x ∈ H.fragPre j, p x := by
   classical
-  set P := (H.exRecPre j \ H.fragPre j).powersetCard (t + 1)
-  set Q := (H.fragPre j).image fun x => ({x} : Finset (Fin (n' + 2)))
-  have hnn : ∀ S : Finset (Fin (n' + 2)), 0 ≤ ∏ x ∈ S, p x := fun S => prod_nonneg fun x _ => hp0 x
-  have hsplit : H.levelReduction.rate p j ≤ (∑ S ∈ P, ∏ x ∈ S, p x) + ∑ S ∈ Q, ∏ x ∈ S, p x := by
-    have h := sum_union_inter (s₁ := P) (s₂ := Q) (f := fun S => ∏ x ∈ S, p x)
-    have h0 : 0 ≤ ∑ S ∈ P ∩ Q, ∏ x ∈ S, p x := sum_nonneg fun S _ => hnn S
-    change ∑ S ∈ P ∪ Q, ∏ x ∈ S, p x ≤ _
-    linarith
-  have hP : ∑ S ∈ P, ∏ x ∈ S, p x ≤ A.choose (t + 1) * q ^ (t + 1) := by
-    calc ∑ S ∈ P, ∏ x ∈ S, p x ≤ ∑ _S ∈ P, q ^ (t + 1) := by
-          refine sum_le_sum fun S hS => ?_
-          obtain ⟨hS, hc⟩ := mem_powersetCard.1 hS
-          rw [← hc, ← prod_const]
-          refine prod_le_prod₀ (fun x _ => hp0 x) fun x hx => ?_
-          obtain ⟨h1, h2⟩ := mem_sdiff.1 (hS hx)
-          exact hq x h1 h2
-      _ = #P * q ^ (t + 1) := by rw [sum_const, nsmul_eq_mul]
-      _ ≤ A.choose (t + 1) * q ^ (t + 1) := by
-          gcongr
-          calc #P = (#(H.exRecPre j \ H.fragPre j)).choose (t + 1) := card_powersetCard _ _
-            _ ≤ A.choose (t + 1) := Nat.choose_le_choose _
-              ((card_le_card sdiff_subset).trans ((H.card_exRecPre_le j).trans (hA j)))
-  have hQ : ∑ S ∈ Q, ∏ x ∈ S, p x = ∑ x ∈ H.fragPre j, p x := by
-    rw [sum_image fun x _ y _ h => singleton_injective h]
-    simp only [prod_singleton]
-  linarith
+  refine sum_prod_union_singletons_le ?_ hp0 hq0 fun S hS => ?_
+  · rw [card_powersetCard]
+    exact Nat.choose_le_choose _
+      ((card_le_card sdiff_subset).trans ((H.card_exRecPre_le j).trans (hA j)))
+  · obtain ⟨hS, hc⟩ := mem_powersetCard.1 hS
+    exact ⟨hc, fun x hx => hq x (mem_sdiff.1 (hS hx)).1 (mem_sdiff.1 (hS hx)).2⟩
 
 /-- **One level maps the two rates by `fragStep`** (Gottesman, Theorem 14.6 with two kinds of
 locations): when the locations without fragile part are the ordinary ones, the non-fragile
@@ -331,29 +388,7 @@ theorem profileReduces (H : CMLevelF C' blk' C Λ t Le Lg) {A N : ℕ}
   refine H.levelReduction.profileReduces fun j => ?_
   refine (H.rate_le hA (fun x => hr _) (hr false) j fun x hx hx' => by
     rw [hord j x hx hx']).trans ?_
-  cases hk : kind j
-  · simp [fragPre, hfrag j hk, fragStep]
-  · rw [← sum_filter_add_sum_filter_not (H.fragPre j) fun x => kind' x = true]
-    have h1 : ∑ x ∈ (H.fragPre j).filter (fun x => kind' x = true), r (kind' x) ≤ r true := by
-      calc _ = ∑ _x ∈ (H.fragPre j).filter (fun x => kind' x = true), r true :=
-            sum_congr rfl fun x hx => by rw [(mem_filter.1 hx).2]
-        _ = #((H.fragPre j).filter fun x => kind' x = true) * r true := by
-            rw [sum_const, nsmul_eq_mul]
-        _ ≤ 1 * r true := by gcongr; exacts [hr true, by exact_mod_cast hone j]
-        _ = r true := one_mul _
-    have h2 : ∑ x ∈ (H.fragPre j).filter (fun x => ¬ kind' x = true), r (kind' x) ≤
-        N * r false := by
-      calc _ = ∑ _x ∈ (H.fragPre j).filter (fun x => ¬ kind' x = true), r false :=
-            sum_congr rfl fun x hx => by
-              rw [Bool.eq_false_iff.2 (mem_filter.1 hx).2]
-        _ = #((H.fragPre j).filter fun x => ¬ kind' x = true) * r false := by
-            rw [sum_const, nsmul_eq_mul]
-        _ ≤ N * r false := by
-            gcongr
-            · exact hr false
-            · simpa using hN j
-    simp only [fragStep]
-    linarith
+  exact add_sum_le_fragStep hr _ t (fun hk => by simp [fragPre, hfrag j hk]) (hone j) (hN j)
 
 end CMLevelF
 

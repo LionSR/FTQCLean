@@ -182,21 +182,13 @@ theorem exists_disjoint_witness (H : CohLevelF C' blk' C Λ t Le Lg)
     mem_filter.2 ⟨mem_univ _, Λ.W.mem_exRec.2 (Λ.W.inExRec_mono (mem_filter.1 (hs hx)).2)⟩
   rcases mem_union.1 hm with hm | hm
   · obtain ⟨hU, hc⟩ := mem_powersetCard.1 hm
-    have hmap : (F'.filter fun x => H.e x ∈ g0 j).map H.e = g0 j := by
-      ext y
-      simp only [mem_map, mem_filter]
-      constructor
-      · rintro ⟨x, ⟨-, hx⟩, rfl⟩
-        exact hx
-      · intro hy
-        obtain ⟨x, hx, rfl⟩ := hpre y hy
-        exact ⟨x, ⟨hx, hy⟩, rfl⟩
     refine mem_union_left _ (mem_powersetCard.2 ⟨fun x hx => ?_, ?_⟩)
     · have hx := (mem_filter.1 hx).2
       refine mem_sdiff.2 ⟨hex x hx, fun hf => (mem_sdiff.1 (hU hx)).2 ?_⟩
       obtain ⟨a, ha, hax⟩ := (mem_filter.1 hf).2
       exact hax ▸ mem_image_of_mem _ ha
-    · rw [← card_map H.e, hmap, hc]
+    · rw [← card_map H.e, map_filter_mem_of_subset H.e
+        fun y hy => mem_map.2 ((hpre y hy).imp fun _ => id), hc]
   · obtain ⟨y, hy, hgy⟩ := mem_image.1 hm
     obtain ⟨x, hxF, rfl⟩ := hpre y (hgy ▸ mem_singleton_self y)
     refine mem_union_right _ (mem_image.2 ⟨x, H.mem_fragPre_of_mem_image hy, ?_⟩)
@@ -224,34 +216,12 @@ theorem rate_le (H : CohLevelF C' blk' C Λ t Le Lg) (hC' : C'.IsClassical cfg' 
     (hq : ∀ x ∈ H.exRecPre j, x ∉ H.fragPre j → p x ≤ q) :
     (H.levelReduction hC' hC).rate p j ≤
       A.choose (t + 1) * q ^ (t + 1) + ∑ x ∈ H.fragPre j, p x := by
-  set P := (H.exRecPre j \ H.fragPre j).powersetCard (t + 1)
-  set Q := (H.fragPre j).image fun x => ({x} : Finset (Fin (n' + 2)))
-  have hnn : ∀ S : Finset (Fin (n' + 2)), 0 ≤ ∏ x ∈ S, p x :=
-    fun S => prod_nonneg fun x _ => hp0 x
-  have hsplit : (H.levelReduction hC' hC).rate p j ≤
-      (∑ S ∈ P, ∏ x ∈ S, p x) + ∑ S ∈ Q, ∏ x ∈ S, p x := by
-    have h := sum_union_inter (s₁ := P) (s₂ := Q) (f := fun S => ∏ x ∈ S, p x)
-    have h0 : 0 ≤ ∑ S ∈ P ∩ Q, ∏ x ∈ S, p x := sum_nonneg fun S _ => hnn S
-    change ∑ S ∈ P ∪ Q, ∏ x ∈ S, p x ≤ _
-    linarith
-  have hP : ∑ S ∈ P, ∏ x ∈ S, p x ≤ A.choose (t + 1) * q ^ (t + 1) := by
-    calc ∑ S ∈ P, ∏ x ∈ S, p x ≤ ∑ _S ∈ P, q ^ (t + 1) := by
-          refine sum_le_sum fun S hS => ?_
-          obtain ⟨hS, hc⟩ := mem_powersetCard.1 hS
-          rw [← hc, ← prod_const]
-          refine prod_le_prod₀ (fun x _ => hp0 x) fun x hx => ?_
-          obtain ⟨h1, h2⟩ := mem_sdiff.1 (hS hx)
-          exact hq x h1 h2
-      _ = #P * q ^ (t + 1) := by rw [sum_const, nsmul_eq_mul]
-      _ ≤ A.choose (t + 1) * q ^ (t + 1) := by
-          gcongr
-          calc #P = (#(H.exRecPre j \ H.fragPre j)).choose (t + 1) := card_powersetCard _ _
-            _ ≤ A.choose (t + 1) := Nat.choose_le_choose _
-              ((card_le_card sdiff_subset).trans ((H.card_exRecPre_le j).trans (hA j)))
-  have hQ : ∑ S ∈ Q, ∏ x ∈ S, p x = ∑ x ∈ H.fragPre j, p x := by
-    rw [sum_image fun x _ y _ h => singleton_injective h]
-    simp only [prod_singleton]
-  linarith
+  refine sum_prod_union_singletons_le ?_ hp0 hq0 fun S hS => ?_
+  · rw [card_powersetCard]
+    exact Nat.choose_le_choose _
+      ((card_le_card sdiff_subset).trans ((H.card_exRecPre_le j).trans (hA j)))
+  · obtain ⟨hS, hc⟩ := mem_powersetCard.1 hS
+    exact ⟨hc, fun x hx => hq x (mem_sdiff.1 (hS hx)).1 (mem_sdiff.1 (hS hx)).2⟩
 
 /-- **One level maps the two rates by `fragStep`** (Gottesman, Theorem 14.6 with two kinds of
 locations): when the locations without fragile part are the ordinary ones, the non-fragile
@@ -271,29 +241,7 @@ theorem profileReduces (H : CohLevelF C' blk' C Λ t Le Lg) (hC' : C'.IsClassica
   refine (H.levelReduction hC' hC).profileReduces fun j => ?_
   refine (H.rate_le hC' hC hA (fun x => hr _) (hr false) j fun x hx hx' => by
     rw [hord j x hx hx']).trans ?_
-  cases hk : kind j
-  · simp [fragPre, hfrag j hk, fragStep]
-  · rw [← sum_filter_add_sum_filter_not (H.fragPre j) fun x => kind' x = true]
-    have h1 : ∑ x ∈ (H.fragPre j).filter (fun x => kind' x = true), r (kind' x) ≤ r true := by
-      calc _ = ∑ _x ∈ (H.fragPre j).filter (fun x => kind' x = true), r true :=
-            sum_congr rfl fun x hx => by rw [(mem_filter.1 hx).2]
-        _ = #((H.fragPre j).filter fun x => kind' x = true) * r true := by
-            rw [sum_const, nsmul_eq_mul]
-        _ ≤ 1 * r true := by gcongr; exacts [hr true, by exact_mod_cast hone j]
-        _ = r true := one_mul _
-    have h2 : ∑ x ∈ (H.fragPre j).filter (fun x => ¬ kind' x = true), r (kind' x) ≤
-        N * r false := by
-      calc _ = ∑ _x ∈ (H.fragPre j).filter (fun x => ¬ kind' x = true), r false :=
-            sum_congr rfl fun x hx => by
-              rw [Bool.eq_false_iff.2 (mem_filter.1 hx).2]
-        _ = #((H.fragPre j).filter fun x => ¬ kind' x = true) * r false := by
-            rw [sum_const, nsmul_eq_mul]
-        _ ≤ N * r false := by
-            gcongr
-            · exact hr false
-            · simpa using hN j
-    simp only [fragStep]
-    linarith
+  exact add_sum_le_fragStep hr _ t (fun hk => by simp [fragPre, hfrag j hk]) (hone j) (hN j)
 
 end CohLevelF
 

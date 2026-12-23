@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.DistillTower
-import FTQCLean.FT.Hamiltonian.LevelInvariants
 
 /-!
 # Level reduction of one logical record of a tower with magic states
