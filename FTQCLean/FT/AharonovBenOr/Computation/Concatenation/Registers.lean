@@ -55,7 +55,8 @@ def splitRegion (S : Ports) : (r : ℕ) → (B A C : Ports) → (B ≃ grid A C)
 namespace ComputationCode
 
 theorem root_split (r : ℕ) (f : B ≃ grid A C) (x : region S r B) :
-    f (root S r B x) = ((splitRegion S r B A C f x).1, root S r C (splitRegion S r B A C f x).2) := by
+    f (root S r B x) =
+      ((splitRegion S r B A C f x).1, root S r C (splitRegion S r B A C f x).2) := by
   induction r generalizing B C with
   | zero => rfl
   | succ r ih =>
