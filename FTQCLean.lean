@@ -2462,6 +2462,8 @@ import FTQCLean.FT.Threshold.AGP.OneBlockExRecs
 import FTQCLean.FT.Threshold.AGP.OneBlockReduction
 import FTQCLean.FT.Threshold.AGP.OneBlock
 import FTQCLean.FT.Threshold.PostSelectExRec
+import FTQCLean.FT.Threshold.PostSelectWiring
+import FTQCLean.FT.Threshold.PostSelectDag
 import FTQCLean.FT.Universal.MalLin
 import FTQCLean.FT.Universal.MalPar
 import FTQCLean.FT.Universal.MalTower
