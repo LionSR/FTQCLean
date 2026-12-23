@@ -2440,6 +2440,14 @@ import FTQCLean.FT.Universal.CrSched
 import FTQCLean.FT.Universal.CrWord
 import FTQCLean.FT.ExRec.HilbertMemoryRefinedPairs
 import FTQCLean.FT.Threshold.TwoTypeFixedPoint
+import FTQCLean.FT.Threshold.AGP.FrameCircuit
+import FTQCLean.FT.Threshold.AGP.MaskCount
+import FTQCLean.FT.Threshold.AGP.CNOTExRec
+import FTQCLean.FT.Threshold.AGP.Signature
+import FTQCLean.FT.Threshold.AGP.MalignantRows
+import FTQCLean.FT.Threshold.AGP.MalignantCheck
+import FTQCLean.FT.Threshold.AGP.MalignantCount
+import FTQCLean.FT.Threshold.AGP.Threshold
 import FTQCLean.FT.Universal.MalLin
 import FTQCLean.FT.Universal.MalPar
 import FTQCLean.FT.Universal.MalTower
