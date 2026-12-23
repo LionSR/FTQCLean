@@ -18,8 +18,8 @@ outcomes of the data qubits `h 0 Y`, a logical `Z` operator.
 The vertices of the matching graph are the points `(t, X, Y)` of `ℤ³`; the detector `(t, i, Y)` sits
 at `(t, i + 1, Y)`, and the points with `X = 0` and `X = m + 1` are the two boundaries. An `X` error
 on the wire `(n, q)` (the qubit `q` at the start of step `n`) flips the detectors at the ends of
-`link n q`. This is Fowler's statement that every error of the circuit is a line of the matching graph
-(`1206.0800v2`, Figs. 2 and 3), here with the exact list of lines.
+`link n q`. This is Fowler's statement that every error of the circuit is a line of the matching
+graph (`1206.0800v2`, Figs. 2 and 3), here with the exact list of lines.
 
 The proof is one computation for all parities: a function `f` on the vertices that is constant on
 each of the two boundaries gives the region `f u + f v` for the wire with the link `s(u, v)`
@@ -88,7 +88,8 @@ def potential (f : ℤ × ℤ × ℤ → F2) (n : ℕ) (q : Qubit m T) : F2 :=
 
 theorem potential_h (f : ℤ × ℤ × ℤ → F2) {n s s' : ℕ} (hn : n ≤ 8 * T + 7) (hs : (n + 3) / 8 = s)
     (hs' : (n + 4) / 8 = s') (X Y : Fin (m + 1)) :
-    potential f n (.h X Y : Qubit m T) = f (s, (X : ℕ), (Y : ℕ)) + f (s', (X : ℕ) + 1, (Y : ℕ)) := by
+    potential f n (.h X Y : Qubit m T) =
+      f (s, (X : ℕ), (Y : ℕ)) + f (s', (X : ℕ) + 1, (Y : ℕ)) := by
   simp [potential, link, hn, hs, hs']
 
 theorem potential_v (f : ℤ × ℤ × ℤ → F2) {n s s' : ℕ} (hn : n ≤ 8 * T + 7) (hs : (n + 2) / 8 = s)
@@ -139,7 +140,258 @@ def measStep : Qubit m T → ℕ
   | .h _ _ | .v _ _ => 8 * T + 7
   | .xa r _ _ | .za r _ _ => 8 * r + 7
 
-/-- **The region of every parity at once.** Let `f` be a function on the vertices that is constant on
+/-- The pull-back rule on the data qubits `h X Y`. -/
+theorem potential_step_h {f : ℤ × ℤ × ℤ → F2} {a b : F2} (ha : ∀ t Y, f (t, 0, Y) = a)
+    (hb : ∀ t Y, f (t, (m : ℤ) + 1, Y) = b)
+    (hn : n < 8 * T + 8) (X Y : Fin (m + 1)) :
+    potential f n (.h X Y : Qubit m T) = potential f (n + 1) (.h X Y : Qubit m T) +
+      ∑ op ∈ (circuit m T).ops n, op.pull (fun q => potential f (measStep q) q)
+        (potential f (n + 1)) (.h X Y) := by
+  have key : ∀ x y z : F2, x + y = x + z + (y + z) := by decide
+  have key' : ∀ x y z : F2, x + y = z + y + (x + z) := by decide
+  obtain ⟨r, j, hj, rfl⟩ : ∃ r j, j < 8 ∧ n = 8 * r + j :=
+    ⟨n / 8, n % 8, Nat.mod_lt _ (by norm_num), by omega⟩
+  have hr : r < T + 1 := by omega
+  have hX := X.isLt
+  by_cases hme : 8 * r + j = 8 * T + 7
+  · rw [sum_pull_meas (mem_ops.2 (show HasOp _ (.meas (.h X Y))
+        from hme)), potential_data_last (n := 8 * r + j + 1) f (by omega)
+      (by simp), zero_add, hme]
+    rfl
+  by_cases h3 : j = 3 ∧ X.val < m
+  · obtain ⟨rfl, h3⟩ := h3
+    have hop : HasOp (8 * r + 3) (.cnot (.h X Y) (.za ⟨r, hr⟩ ⟨X, h3⟩ Y) : TimedOp (Qubit m T)) :=
+      Or.inl ⟨rfl, rfl, rfl⟩
+    rw [sum_pull_cnot (mem_ops.2 hop),
+      potential_h f (s := r) (s' := r) (by omega) (by omega) (by omega),
+      potential_h f (s := r) (s' := r + 1) (by omega) (by omega) (by omega),
+      potential_za f (by simp)]
+    push_cast
+    exact key _ _ _
+  by_cases h4 : j = 4 ∧ 0 < X.val
+  · obtain ⟨rfl, h4⟩ := h4
+    have hop : HasOp (8 * r + 4) (.cnot (.h X Y) (.za ⟨r, hr⟩ ⟨X - 1, by omega⟩ Y)
+        : TimedOp (Qubit m T)) :=
+      Or.inr ⟨rfl, by simp only; omega, rfl⟩
+    rw [sum_pull_cnot (mem_ops.2 hop),
+      potential_h f (s := r) (s' := r + 1) (by omega) (by omega) (by omega),
+      potential_h f (s := r + 1) (s' := r + 1) (by omega) (by omega) (by omega),
+      potential_za f (by simp)]
+    have : ((X.val - 1 : ℕ) : ℤ) + 1 = X.val := by omega
+    simp only [this]
+    push_cast
+    exact key' _ _ _
+  rw [sum_pull_eq_zero, add_zero,
+    potential_h f (s := (8 * r + j + 3) / 8) (s' := (8 * r + j + 4) / 8) (by omega) rfl rfl,
+    potential_h f (s := (8 * r + j + 1 + 3) / 8) (s' := (8 * r + j + 1 + 4) / 8) (by omega)
+      rfl rfl]
+  · congr 1
+    · by_cases h : j = 4
+      · rw [show X.val = 0 by omega, Nat.cast_zero, ha, ha]
+      · rw [show (8 * r + j + 3) / 8 = (8 * r + j + 1 + 3) / 8 by omega]
+    · by_cases h : j = 3
+      · rw [show X.val = m by omega, hb, hb]
+      · rw [show (8 * r + j + 4) / 8 = (8 * r + j + 1 + 4) / 8 by omega]
+  · intro t ht
+    rw [mem_ops] at ht
+    cases t with
+    | za r' i Y' =>
+      simp only [HasOp, HasCNOT] at ht
+      have := i.isLt
+      omega
+    | _ => exact ht
+  · intro h
+    exact hme (mem_ops.1 h)
+
+/-- The pull-back rule on the data qubits `v i Y`. -/
+theorem potential_step_v (f : ℤ × ℤ × ℤ → F2)
+    (hn : n < 8 * T + 8) (i Y : Fin m) :
+    potential f n (.v i Y : Qubit m T) = potential f (n + 1) (.v i Y : Qubit m T) +
+      ∑ op ∈ (circuit m T).ops n, op.pull (fun q => potential f (measStep q) q)
+        (potential f (n + 1)) (.v i Y) := by
+  have key : ∀ x y z : F2, x + y = x + z + (y + z) := by decide
+  have key' : ∀ x y z : F2, x + y = z + y + (x + z) := by decide
+  obtain ⟨r, j, hj, rfl⟩ : ∃ r j, j < 8 ∧ n = 8 * r + j :=
+    ⟨n / 8, n % 8, Nat.mod_lt _ (by norm_num), by omega⟩
+  have hr : r < T + 1 := by omega
+  by_cases hme : 8 * r + j = 8 * T + 7
+  · rw [sum_pull_meas (mem_ops.2 (show HasOp _ (.meas (.v i Y))
+        from hme)), potential_data_last (n := 8 * r + j + 1) f (by omega)
+      (by simp), zero_add, hme]
+    rfl
+  by_cases h2 : j = 2
+  · subst h2
+    have hop : HasOp (8 * r + 2) (.cnot (.v i Y) (.za ⟨r, hr⟩ i ⟨Y + 1, by omega⟩)
+        : TimedOp (Qubit m T)) :=
+      Or.inl ⟨rfl, rfl, rfl⟩
+    rw [sum_pull_cnot (mem_ops.2 hop),
+      potential_v f (s := r) (s' := r) (by omega) (by omega) (by omega),
+      potential_v f (s := r) (s' := r + 1) (by omega) (by omega) (by omega),
+      potential_za f (by simp)]
+    push_cast
+    exact key _ _ _
+  by_cases h5 : j = 5
+  · subst h5
+    have hop : HasOp (8 * r + 5) (.cnot (.v i Y) (.za ⟨r, hr⟩ i ⟨Y, by omega⟩)
+        : TimedOp (Qubit m T)) :=
+      Or.inr ⟨rfl, rfl, rfl⟩
+    rw [sum_pull_cnot (mem_ops.2 hop),
+      potential_v f (s := r) (s' := r + 1) (by omega) (by omega) (by omega),
+      potential_v f (s := r + 1) (s' := r + 1) (by omega) (by omega) (by omega),
+      potential_za f (by simp)]
+    push_cast
+    exact key' _ _ _
+  rw [sum_pull_eq_zero, add_zero,
+    potential_v f (s := (8 * r + j + 2) / 8) (s' := (8 * r + j + 5) / 8) (by omega) rfl rfl,
+    potential_v f (s := (8 * r + j + 1 + 2) / 8) (s' := (8 * r + j + 1 + 5) / 8) (by omega)
+      rfl rfl,
+    show (8 * r + j + 2) / 8 = (8 * r + j + 1 + 2) / 8 by omega,
+    show (8 * r + j + 5) / 8 = (8 * r + j + 1 + 5) / 8 by omega]
+  · intro t ht
+    rw [mem_ops] at ht
+    cases t with
+    | za r' i Y' =>
+      simp only [HasOp, HasCNOT] at ht
+      omega
+    | _ => exact ht
+  · intro h
+    exact hme (mem_ops.1 h)
+
+/-- The pull-back rule on the ancillas of the `Z`-checks. -/
+theorem potential_step_za (f : ℤ × ℤ × ℤ → F2)
+    (hn : n < 8 * T + 8) (r' : Fin (T + 1)) (i : Fin m) (Y : Fin (m + 1)) :
+    potential f n (.za r' i Y : Qubit m T) = potential f (n + 1) (.za r' i Y : Qubit m T) +
+      ∑ op ∈ (circuit m T).ops n, op.pull (fun q => potential f (measStep q) q)
+        (potential f (n + 1)) (.za r' i Y) := by
+  obtain ⟨r, j, hj, rfl⟩ : ∃ r j, j < 8 ∧ n = 8 * r + j :=
+    ⟨n / 8, n % 8, Nat.mod_lt _ (by norm_num), by omega⟩
+  by_cases hme : 8 * r + j = 8 * r' + 7
+  · have h0 : potential f (8 * r + j + 1) (.za r' i Y : Qubit m T) = 0 := by
+      simp only [potential, link]
+      rw [ite_eq_right (by omega)]
+      rfl
+    rw [sum_pull_meas (mem_ops.2 (show HasOp _ (.meas (.za r' i Y)) from hme)), h0, zero_add, hme]
+    rfl
+  rw [sum_pull_eq_zero, add_zero]
+  · by_cases hle : 8 * r + j ≤ 8 * r' + 7
+    · rw [potential_za f hle, potential_za f (by omega)]
+    · simp only [potential, link]
+      rw [ite_eq_right (by omega), ite_eq_right (by omega)]
+  · intro t ht
+    rw [mem_ops] at ht
+    cases t <;> exact ht
+  · intro h
+    exact hme (mem_ops.1 h)
+
+/-- The pull-back rule on the ancillas of the `X`-checks. -/
+theorem potential_step_xa {f : ℤ × ℤ × ℤ → F2} {a b : F2} (ha : ∀ t Y, f (t, 0, Y) = a)
+    (hb : ∀ t Y, f (t, (m : ℤ) + 1, Y) = b)
+    (hn : n < 8 * T + 8) (r' : Fin (T + 1)) (X : Fin (m + 1)) (Y : Fin m) :
+    potential f n (.xa r' X Y : Qubit m T) = potential f (n + 1) (.xa r' X Y : Qubit m T) +
+      ∑ op ∈ (circuit m T).ops n, op.pull (fun q => potential f (measStep q) q)
+        (potential f (n + 1)) (.xa r' X Y) := by
+  obtain ⟨r, j, hj, rfl⟩ : ∃ r j, j < 8 ∧ n = 8 * r + j :=
+    ⟨n / 8, n % 8, Nat.mod_lt _ (by norm_num), by omega⟩
+  have hX := X.isLt
+  have hY := Y.isLt
+  by_cases hrr : r = r'
+  swap
+  · rw [sum_pull_eq_zero, potential_xa_eq_zero, potential_xa_eq_zero, add_zero]
+    any_goals omega
+    · intro t ht
+      rw [mem_ops] at ht
+      cases t with
+      | h X' Y' | v i Y' => simp only [HasOp, HasCNOT] at ht; omega
+      | _ => exact ht
+    · intro ht
+      rw [mem_ops] at ht
+      simp only [HasOp, IsMeasured] at ht
+      omega
+  subst hrr
+  have key'' : ∀ x y z : F2, x + y = y + z + (x + z) := by decide
+  by_cases h2 : j = 2
+  · subst h2
+    have hop : HasOp (8 * r' + 2) (.cnot (.xa r' X Y) (.h X ⟨Y, by omega⟩) : TimedOp (Qubit m T)) :=
+      Or.inl ⟨rfl, rfl, rfl⟩
+    rw [sum_pull_cnot (mem_ops.2 hop),
+      potential_xa_eq_zero, potential_xa_three,
+      potential_h f (s := r') (s' := r') (by omega) (by omega) (by omega)]
+    any_goals omega
+    exact (CharTwo.add_self_eq_zero _).symm
+  by_cases h3 : j = 3
+  · subst h3
+    rw [potential_xa_three, potential_xa_four]
+    by_cases hX0 : X.val = 0
+    · rw [sum_pull_eq_zero, add_zero, hX0, Nat.cast_zero, ha, ha, add_comm]
+      · intro t ht
+        rw [mem_ops] at ht
+        cases t with
+        | h X' Y' | v i Y' => simp only [HasOp, HasCNOT] at ht; omega
+        | _ => exact ht
+      · intro ht
+        rw [mem_ops] at ht
+        simp only [HasOp, IsMeasured] at ht
+        omega
+    · have hop : HasOp (8 * r' + 3) (.cnot (.xa r' X Y) (.v ⟨X - 1, by omega⟩ Y)
+          : TimedOp (Qubit m T)) :=
+        Or.inl ⟨rfl, by simp only; omega, rfl⟩
+      rw [sum_pull_cnot (mem_ops.2 hop),
+        potential_v f (s := r') (s' := r' + 1) (by omega) (by omega) (by omega)]
+      have : ((X.val - 1 : ℕ) : ℤ) + 1 = X.val := by omega
+      simp only [this]
+      push_cast
+      exact key'' _ _ _
+  by_cases h4 : j = 4
+  · subst h4
+    rw [potential_xa_four, potential_xa_five]
+    by_cases hXm : X.val = m
+    · rw [sum_pull_eq_zero, add_zero, hXm, hb, hb, add_comm]
+      · intro t ht
+        rw [mem_ops] at ht
+        cases t with
+        | h X' Y' | v i Y' => simp only [HasOp, HasCNOT] at ht; omega
+        | _ => exact ht
+      · intro ht
+        rw [mem_ops] at ht
+        simp only [HasOp, IsMeasured] at ht
+        omega
+    · have hop : HasOp (8 * r' + 4) (.cnot (.xa r' X Y) (.v ⟨X, by omega⟩ Y)
+          : TimedOp (Qubit m T)) :=
+        Or.inr ⟨rfl, rfl, rfl⟩
+      rw [sum_pull_cnot (mem_ops.2 hop),
+        potential_v f (s := r') (s' := r' + 1) (by omega) (by omega) (by omega)]
+      push_cast
+      exact key'' _ _ _
+  by_cases h5 : j = 5
+  · subst h5
+    have hop : HasOp (8 * r' + 5) (.cnot (.xa r' X Y) (.h X ⟨Y + 1, by omega⟩)
+        : TimedOp (Qubit m T)) :=
+      Or.inr ⟨rfl, rfl, rfl⟩
+    rw [sum_pull_cnot (mem_ops.2 hop),
+      potential_xa_eq_zero (n := 8 * r' + 5 + 1), potential_xa_five,
+      potential_h f (s := r' + 1) (s' := r' + 1) (by omega) (by omega) (by omega), zero_add]
+    any_goals omega
+    push_cast
+    rfl
+  rw [potential_xa_eq_zero, potential_xa_eq_zero, zero_add]
+  any_goals omega
+  by_cases hme : j = 7
+  · subst hme
+    rw [sum_pull_meas (mem_ops.2 (show HasOp _ (.meas (.xa r' X Y))
+        from rfl)), potential_xa_eq_zero] <;> simp only [measStep] <;> omega
+  · rw [sum_pull_eq_zero]
+    · intro t ht
+      rw [mem_ops] at ht
+      cases t with
+      | h X' Y' | v i Y' => simp only [HasOp, HasCNOT] at ht; omega
+      | _ => exact ht
+    · intro ht
+      rw [mem_ops] at ht
+      simp only [HasOp, IsMeasured] at ht
+      omega
+
+/-- **The region of every parity at once.** Let `f` be a function on the vertices that is constant
+    on
 each boundary. Then `potential f` is the detecting region of the parity whose value on a qubit is
 `potential f` just before the measurement of the qubit. -/
 theorem isRegion_potential {f : ℤ × ℤ × ℤ → F2} {a b : F2} (ha : ∀ t Y, f (t, 0, Y) = a)
@@ -164,214 +416,11 @@ theorem isRegion_potential {f : ℤ × ℤ × ℤ → F2} {a b : F2} (ha : ∀ t
       rfl
     | _ => exact hq.elim
   step n hn q := by
-    have key : ∀ x y z : F2, x + y = x + z + (y + z) := by decide
-    have key' : ∀ x y z : F2, x + y = z + y + (x + z) := by decide
-    obtain ⟨r, j, hj, rfl⟩ : ∃ r j, j < 8 ∧ n = 8 * r + j :=
-      ⟨n / 8, n % 8, Nat.mod_lt _ (by norm_num), by omega⟩
-    rw [circuit_N] at hn
-    have hr : r < T + 1 := by omega
     cases q with
-    | h X Y =>
-      have hX := X.isLt
-      by_cases hme : 8 * r + j = 8 * T + 7
-      · rw [sum_pull_meas (mem_ops.2 (show HasOp _ (.meas (.h X Y)) from hme)), potential_data_last (n := 8 * r + j + 1) f (by omega)
-          (by simp), zero_add, hme]
-        rfl
-      by_cases h3 : j = 3 ∧ X.val < m
-      · obtain ⟨rfl, h3⟩ := h3
-        have hop : HasOp (8 * r + 3) (.cnot (.h X Y) (.za ⟨r, hr⟩ ⟨X, h3⟩ Y) : TimedOp (Qubit m T)) :=
-          Or.inl ⟨rfl, rfl, rfl⟩
-        rw [sum_pull_cnot (mem_ops.2 hop),
-          potential_h f (s := r) (s' := r) (by omega) (by omega) (by omega),
-          potential_h f (s := r) (s' := r + 1) (by omega) (by omega) (by omega),
-          potential_za f (by simp)]
-        push_cast
-        exact key _ _ _
-      by_cases h4 : j = 4 ∧ 0 < X.val
-      · obtain ⟨rfl, h4⟩ := h4
-        have hop : HasOp (8 * r + 4) (.cnot (.h X Y) (.za ⟨r, hr⟩ ⟨X - 1, by omega⟩ Y) : TimedOp (Qubit m T)) :=
-          Or.inr ⟨rfl, by simp only; omega, rfl⟩
-        rw [sum_pull_cnot (mem_ops.2 hop),
-          potential_h f (s := r) (s' := r + 1) (by omega) (by omega) (by omega),
-          potential_h f (s := r + 1) (s' := r + 1) (by omega) (by omega) (by omega),
-          potential_za f (by simp)]
-        have : ((X.val - 1 : ℕ) : ℤ) + 1 = X.val := by omega
-        simp only [this]
-        push_cast
-        exact key' _ _ _
-      rw [sum_pull_eq_zero, add_zero,
-        potential_h f (s := (8 * r + j + 3) / 8) (s' := (8 * r + j + 4) / 8) (by omega) rfl rfl,
-        potential_h f (s := (8 * r + j + 1 + 3) / 8) (s' := (8 * r + j + 1 + 4) / 8) (by omega)
-          rfl rfl]
-      · congr 1
-        · by_cases h : j = 4
-          · rw [show X.val = 0 by omega, Nat.cast_zero, ha, ha]
-          · rw [show (8 * r + j + 3) / 8 = (8 * r + j + 1 + 3) / 8 by omega]
-        · by_cases h : j = 3
-          · rw [show X.val = m by omega, hb, hb]
-          · rw [show (8 * r + j + 4) / 8 = (8 * r + j + 1 + 4) / 8 by omega]
-      · intro t ht
-        rw [mem_ops] at ht
-        cases t with
-        | za r' i Y' =>
-          simp only [HasOp, HasCNOT] at ht
-          have := i.isLt
-          omega
-        | _ => exact ht
-      · intro h
-        exact hme (mem_ops.1 h)
-    | v i Y =>
-      by_cases hme : 8 * r + j = 8 * T + 7
-      · rw [sum_pull_meas (mem_ops.2 (show HasOp _ (.meas (.v i Y)) from hme)), potential_data_last (n := 8 * r + j + 1) f (by omega)
-          (by simp), zero_add, hme]
-        rfl
-      by_cases h2 : j = 2
-      · subst h2
-        have hop : HasOp (8 * r + 2) (.cnot (.v i Y) (.za ⟨r, hr⟩ i ⟨Y + 1, by omega⟩) : TimedOp (Qubit m T)) :=
-          Or.inl ⟨rfl, rfl, rfl⟩
-        rw [sum_pull_cnot (mem_ops.2 hop),
-          potential_v f (s := r) (s' := r) (by omega) (by omega) (by omega),
-          potential_v f (s := r) (s' := r + 1) (by omega) (by omega) (by omega),
-          potential_za f (by simp)]
-        push_cast
-        exact key _ _ _
-      by_cases h5 : j = 5
-      · subst h5
-        have hop : HasOp (8 * r + 5) (.cnot (.v i Y) (.za ⟨r, hr⟩ i ⟨Y, by omega⟩) : TimedOp (Qubit m T)) :=
-          Or.inr ⟨rfl, rfl, rfl⟩
-        rw [sum_pull_cnot (mem_ops.2 hop),
-          potential_v f (s := r) (s' := r + 1) (by omega) (by omega) (by omega),
-          potential_v f (s := r + 1) (s' := r + 1) (by omega) (by omega) (by omega),
-          potential_za f (by simp)]
-        push_cast
-        exact key' _ _ _
-      rw [sum_pull_eq_zero, add_zero,
-        potential_v f (s := (8 * r + j + 2) / 8) (s' := (8 * r + j + 5) / 8) (by omega) rfl rfl,
-        potential_v f (s := (8 * r + j + 1 + 2) / 8) (s' := (8 * r + j + 1 + 5) / 8) (by omega)
-          rfl rfl,
-        show (8 * r + j + 2) / 8 = (8 * r + j + 1 + 2) / 8 by omega,
-        show (8 * r + j + 5) / 8 = (8 * r + j + 1 + 5) / 8 by omega]
-      · intro t ht
-        rw [mem_ops] at ht
-        cases t with
-        | za r' i Y' =>
-          simp only [HasOp, HasCNOT] at ht
-          omega
-        | _ => exact ht
-      · intro h
-        exact hme (mem_ops.1 h)
-    | za r' i Y =>
-      by_cases hme : 8 * r + j = 8 * r' + 7
-      · have h0 : potential f (8 * r + j + 1) (.za r' i Y : Qubit m T) = 0 := by
-          simp only [potential, link]
-          rw [ite_eq_right (by omega)]
-          rfl
-        rw [sum_pull_meas (mem_ops.2 (show HasOp _ (.meas (.za r' i Y)) from hme)), h0, zero_add, hme]
-        rfl
-      rw [sum_pull_eq_zero, add_zero]
-      · by_cases hle : 8 * r + j ≤ 8 * r' + 7
-        · rw [potential_za f hle, potential_za f (by omega)]
-        · simp only [potential, link]
-          rw [ite_eq_right (by omega), ite_eq_right (by omega)]
-      · intro t ht
-        rw [mem_ops] at ht
-        cases t <;> exact ht
-      · intro h
-        exact hme (mem_ops.1 h)
-    | xa r' X Y =>
-      have hX := X.isLt
-      have hY := Y.isLt
-      by_cases hrr : r = r'
-      swap
-      · rw [sum_pull_eq_zero, potential_xa_eq_zero, potential_xa_eq_zero, add_zero]
-        any_goals omega
-        · intro t ht
-          rw [mem_ops] at ht
-          cases t with
-          | h X' Y' | v i Y' => simp only [HasOp, HasCNOT] at ht; omega
-          | _ => exact ht
-        · intro ht
-          rw [mem_ops] at ht
-          simp only [HasOp, IsMeasured] at ht
-          omega
-      subst hrr
-      have key'' : ∀ x y z : F2, x + y = y + z + (x + z) := by decide
-      by_cases h2 : j = 2
-      · subst h2
-        have hop : HasOp (8 * r' + 2) (.cnot (.xa r' X Y) (.h X ⟨Y, by omega⟩) : TimedOp (Qubit m T)) :=
-          Or.inl ⟨rfl, rfl, rfl⟩
-        rw [sum_pull_cnot (mem_ops.2 hop),
-          potential_xa_eq_zero, potential_xa_three,
-          potential_h f (s := r') (s' := r') (by omega) (by omega) (by omega)]
-        any_goals omega
-        exact (CharTwo.add_self_eq_zero _).symm
-      by_cases h3 : j = 3
-      · subst h3
-        rw [potential_xa_three, potential_xa_four]
-        by_cases hX0 : X.val = 0
-        · rw [sum_pull_eq_zero, add_zero, hX0, Nat.cast_zero, ha, ha, add_comm]
-          · intro t ht
-            rw [mem_ops] at ht
-            cases t with
-            | h X' Y' | v i Y' => simp only [HasOp, HasCNOT] at ht; omega
-            | _ => exact ht
-          · intro ht
-            rw [mem_ops] at ht
-            simp only [HasOp, IsMeasured] at ht
-            omega
-        · have hop : HasOp (8 * r' + 3) (.cnot (.xa r' X Y) (.v ⟨X - 1, by omega⟩ Y) : TimedOp (Qubit m T)) :=
-            Or.inl ⟨rfl, by simp only; omega, rfl⟩
-          rw [sum_pull_cnot (mem_ops.2 hop),
-            potential_v f (s := r') (s' := r' + 1) (by omega) (by omega) (by omega)]
-          have : ((X.val - 1 : ℕ) : ℤ) + 1 = X.val := by omega
-          simp only [this]
-          push_cast
-          exact key'' _ _ _
-      by_cases h4 : j = 4
-      · subst h4
-        rw [potential_xa_four, potential_xa_five]
-        by_cases hXm : X.val = m
-        · rw [sum_pull_eq_zero, add_zero, hXm, hb, hb, add_comm]
-          · intro t ht
-            rw [mem_ops] at ht
-            cases t with
-            | h X' Y' | v i Y' => simp only [HasOp, HasCNOT] at ht; omega
-            | _ => exact ht
-          · intro ht
-            rw [mem_ops] at ht
-            simp only [HasOp, IsMeasured] at ht
-            omega
-        · have hop : HasOp (8 * r' + 4) (.cnot (.xa r' X Y) (.v ⟨X, by omega⟩ Y) : TimedOp (Qubit m T)) :=
-            Or.inr ⟨rfl, rfl, rfl⟩
-          rw [sum_pull_cnot (mem_ops.2 hop),
-            potential_v f (s := r') (s' := r' + 1) (by omega) (by omega) (by omega)]
-          push_cast
-          exact key'' _ _ _
-      by_cases h5 : j = 5
-      · subst h5
-        have hop : HasOp (8 * r' + 5) (.cnot (.xa r' X Y) (.h X ⟨Y + 1, by omega⟩) : TimedOp (Qubit m T)) :=
-          Or.inr ⟨rfl, rfl, rfl⟩
-        rw [sum_pull_cnot (mem_ops.2 hop),
-          potential_xa_eq_zero (n := 8 * r' + 5 + 1), potential_xa_five,
-          potential_h f (s := r' + 1) (s' := r' + 1) (by omega) (by omega) (by omega), zero_add]
-        any_goals omega
-        push_cast
-        rfl
-      rw [potential_xa_eq_zero, potential_xa_eq_zero, zero_add]
-      any_goals omega
-      by_cases hme : j = 7
-      · subst hme
-        rw [sum_pull_meas (mem_ops.2 (show HasOp _ (.meas (.xa r' X Y)) from rfl)), potential_xa_eq_zero] <;> simp only [measStep] <;> omega
-      · rw [sum_pull_eq_zero]
-        · intro t ht
-          rw [mem_ops] at ht
-          cases t with
-          | h X' Y' | v i Y' => simp only [HasOp, HasCNOT] at ht; omega
-          | _ => exact ht
-        · intro ht
-          rw [mem_ops] at ht
-          simp only [HasOp, IsMeasured] at ht
-          omega
+    | h X Y => exact potential_step_h ha hb hn X Y
+    | v i Y => exact potential_step_v f hn i Y
+    | za r i Y => exact potential_step_za f hn r i Y
+    | xa r X Y => exact potential_step_xa ha hb hn r X Y
 
 /-! ### Detectors and observable -/
 
