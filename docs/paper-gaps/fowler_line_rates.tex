@@ -155,40 +155,50 @@ account.
 
 \section{What the library proves}
 
-All statements are for the detectors of the $Z$-checks, that is, for $X$ errors. The outcomes of the
-$X$-checks are not used. The memory experiment prepares all data qubits in $\ket0$, runs $T+1$ rounds
-on the patch of distance $d=m+1\ge2$, and measures the data qubits in the $Z$ basis. The logical
-operator is the product of $Z$ over the data qubits $h(0,Y)$.
+The memory experiment has a basis $b$. It prepares all data qubits in $\ket0$ for $b=Z$ and in
+$\ket+$ for $b=X$, runs $T+1$ rounds on the patch of distance $d=m+1\ge2$, and measures the data
+qubits in the basis $b$. For $b=Z$ the detectors are those of the $Z$-checks, which see $X$ errors,
+and the logical operator is the product of $Z$ over the data qubits $h(0,Y)$. For $b=X$ the detectors
+are those of the $X$-checks, which see $Z$ errors, and the logical operator is the product of $X$ over
+$h(X,0)$. The decoder of one basis does not use the outcomes of the other checks.
+
+\paragraph{Coordinates for $b=X$.} The library exchanges the coordinates $X$ and $Y$ for $b=X$. The
+$X$-checks then have the positions $(X,Y)$ with $1\le X\le m$ and $0\le Y\le m$, and the open
+boundaries are again $X=0$ and $X=m+1$. The circuit keeps its form, with the data qubits W, N, S, E in
+the steps 2 to 5 in place of N, W, E, S. So one proof covers both bases. In the coordinates of the
+patch the probabilities of the lines away from the boundaries are the same for both types of checks.
 \begin{itemize}
 \item \leanid{FowlerCircuit.matchingGraph}: every fault of the circuit flips the detectors at the
 ends of one line, or no detector. The line of each wire is \leanid{FowlerCircuit.link}.
 \item Upper bounds for the probability of a line, for noise of strength $h$ in the steps 1 and 6 and
 strength $p$ in the others. For $h=p$ this is the eight-step circuit, and for $h=0$ the six-step
-circuit. In the namespace \leanid{FowlerCircuit}:
+circuit. In the namespace \leanid{FowlerCircuit}, with the units $1/15$:
 \begin{center}
-\begin{tabular}{@{}lll@{}}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllll@{}}
 \hline
-direction & bound, in units of $1/15$ & theorem\\
+bound & $b=Z$ & theorem & $b=X$ & theorem\\
 \hline
-$(0,1,0)$ & $52p+20h$ & \leanid{rate_space_le}\\
-$(1,0,0)$ & $52p+20h$ & \leanid{rate_time_le}\\
-$(0,0,1)$ & $28p+20h$ & \leanid{rate_row_le}\\
-$(1,0,1)$ & $16p$ & \leanid{rate_rowDiag_le}\\
-$(1,-1,1)$ & $8p$ & \leanid{rate_antiDiag_le}\\
-$(1,1,0)$ & $8p$ & \leanid{rate_spaceDiag_le}\\
+$52p+20h$ & $(0,1,0)$ & \leanid{rate_space_Z_le} & $(0,0,1)$ & \leanid{rate_row_X_le}\\
+$52p+20h$ & $(1,0,0)$ & \leanid{rate_time_le} & $(1,0,0)$ & \leanid{rate_time_le}\\
+$28p+20h$ & $(0,0,1)$ & \leanid{rate_row_Z_le} & $(0,1,0)$ & \leanid{rate_space_X_le}\\
+$16p$ & $(1,0,1)$ & \leanid{rate_rowDiag_Z_le} & $(1,1,0)$ & \leanid{rate_spaceDiag_X_le}\\
+$8p$ & $(1,-1,1)$ & \leanid{rate_antiDiag_Z_le} & $(1,1,-1)$ & \leanid{rate_antiDiag_X_le}\\
+$8p$ & $(1,1,0)$ & \leanid{rate_spaceDiag_Z_le} & $(1,0,1)$ & \leanid{rate_rowDiag_X_le}\\
 \hline
 \end{tabular}
 \end{center}
 For lines that end on a boundary $X=0$ or $X=m+1$ the bounds are twice as large. By the exact values
-above, this is more than needed.
-\item \leanid{FowlerCircuit.eightStep_logicalFail_le}: for $0<p<1/980$, a decoder that finds a
-correction of least cost fails with probability at most
+above, this is more than needed. For $b=X$ and $Y=0$ or $Y=m$, the bound of the direction $(1,1,0)$ is
+$22p$ in place of $16p$, because the data qubit waits in one of the steps 2 to 5.
+\item \leanid{FowlerCircuit.eightStep_logicalFail_le}: for both bases and $0<p<1/980$, a decoder that
+finds a correction of least cost fails with probability at most
 \[
   \frac{5\,(T+2)\,d\,\rho^{\,d}}{1-\rho},\qquad \rho=\sqrt{980\,p}.
 \]
-The cost of a line is $-\log$ of the bound for its direction. The proof counts paths with a weight
-for each direction. The source gives every line the weight $1$. Note that
-$1/980\approx1.02\cdot10^{-3}$ is larger than $7.4\cdot10^{-4}$.
+The cost of a line is $-\log$ of its bound. The proof counts paths with a weight for each line. The
+source gives every line the weight $1$. Note that $1/980\approx1.02\cdot10^{-3}$ is larger than
+$7.4\cdot10^{-4}$.
 \item \leanid{FowlerCircuit.sixStep_logicalFail_le}: the same for the six-step circuit, with $1/760$
 and $760$ in place of $1/980$ and $980$.
 \item \leanid{FowlerCircuit.eightStep_tvDist_memoryLaw_le} and\\
@@ -201,7 +211,7 @@ hypothesis. By the count above, the circuits of the source do not satisfy this h
 The library proves upper bounds for the probabilities of the lines, not lower bounds. The exact
 values in this note, and so the failure of the bound $14p/5$, are not formalized. They come from the
 count by hand above and from a computer enumeration of all single faults for $m=4$ and four rounds.
-The same statements for $Z$ errors and the detectors of the $X$-checks are not proved. The threshold
-of the matching decoder that gives every line the weight $1$ is not treated for these circuits.
+The threshold of the matching decoder that gives every line the weight $1$ is not treated for these
+circuits.
 
 \end{document}
