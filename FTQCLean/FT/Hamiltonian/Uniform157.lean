@@ -34,6 +34,8 @@ registers of the \*-decoder and of the registers of the simulation that are not 
 * `QHam.IsUniformDecoder.liftH_mem_slicesH`: the uniform decoder on states with a bath.
 * `QHam.HamModel.uniformReduction`: Lemma 15.7 for one level of a Hamiltonian model, with one
   family `W'`.
+* `QHam.HamModel.exists_uniformReduction`: the same with the decoder of
+  `QHam.exists_uniformDecoder`, one decoder for all Hamiltonian models.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Lemma 15.7 (p. 312), eqs. (15.59)-(15.67); Section 14.4.2 (the \*-decoder).
@@ -132,5 +134,34 @@ theorem HamModel.uniformReduction (hDec : IsUniformDecoder E σ J Dec) (hσ : Is
   · rw [← liftH_sum, hsum]
   · rw [← liftH_sum, norm_liftH Dec hDec.1.1]
     exact hbd S
+
+/-- **Lemma 15.7 for one level of the Steane simulation**: `QHam.HamModel.uniformReduction` with
+the decoder of `QHam.exists_uniformDecoder`. The decoder depends only on the circuit `E` and the
+schedule `σ`, not on the Hamiltonian model, its rate or the initial state of the bath.
+
+**Local fix (waits on unprepared qubits):** as in `QHam.exists_uniformDecoder` (`hW`). -/
+theorem HamModel.exists_uniformReduction (E : STower.Circuit Out) (σ : E.L → ℕ)
+    (hW : PrepFirstS ∅ E.prog) (hσ : IsSched E.prog σ) (hfull : IsFull E.prog σ) :
+    ∃ (J : Type) (_ : Fintype J)
+      (Dec : (Cfg (ftW E σ).L (ftW E σ).Q → ℂ) →ₗ[ℂ] (Cfg E.L E.Q × J → ℂ)),
+      IsUniformDecoder E σ J Dec ∧
+      ∀ {r : ℕ} (M : HamModel (ftW E σ) H r) {η : ℝ} {m : ℕ},
+        (∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η) →
+        (∀ l, locCount M.cloc M.steps (some l) ≤ m) → cohW * (m * η) ≤ 1 →
+        ∀ h₀ : H, ‖h₀‖ = 1 →
+        (∀ Ω, liftH Dec (levelW E σ (fun Φ => M.W Φ (initVec _ _ h₀)) Ω) ∈
+            slicesH (H := H) J (runSpanC E Ω)) ∧
+          (∑ Ω, liftH Dec (levelW E σ (fun Φ => M.W Φ (initVec _ _ h₀)) Ω) =
+            liftH Dec (M.evolution (initVec _ _ h₀))) ∧
+          ‖liftH Dec (M.evolution (initVec _ _ h₀))‖ = ‖M.evolution (initVec _ _ h₀)‖ ∧
+          (∀ o, outDistQ (fun q : Cfg E.L E.Q × J => regRec E.prog q.1.1)
+              (liftH Dec (M.evolution (initVec _ _ h₀))) o =
+            outDistQ (decR E σ) (M.evolution (initVec _ _ h₀)) o) ∧
+          IsLocallyBounded
+            (fun Ω => liftH Dec (levelW E σ (fun Φ => M.W Φ (initVec _ _ h₀)) Ω))
+            (fun _ => levelRateW (m * η)) := by
+  obtain ⟨J, hJ, Dec, hDec⟩ := exists_uniformDecoder E σ hW hσ
+  exact ⟨J, hJ, Dec, hDec, fun M _ _ hη hm hsmall h₀ hn₀ =>
+    HamModel.uniformReduction hDec hσ hfull M hη hm hsmall h₀ hn₀⟩
 
 end QHam
