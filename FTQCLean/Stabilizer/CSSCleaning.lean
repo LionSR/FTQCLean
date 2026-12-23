@@ -51,7 +51,7 @@ theorem finrank_supp (A : Finset ι) :
     finrank K (supp (K := K) (A : Set ι)) = A.card := by
   classical
   let e : supp (K := K) (A : Set ι) ≃ₗ[K] ({i // i ∈ A} → K) :=
-    { toFun := fun x i => x.1 i.1
+    { toFun := fun x i => x.val i.val
       invFun := fun y => ⟨fun i => if h : i ∈ A then y ⟨i, h⟩ else 0, fun i hi => by
         have : i ∉ A := hi
         simp [this]⟩
@@ -62,10 +62,10 @@ theorem finrank_supp (A : Finset ι) :
         funext i
         by_cases hi : i ∈ A
         · simp [hi]
-        · simp [hi, x.2 i hi]
+        · simp [hi, x.property i hi]
       right_inv := fun y => by
         funext i
-        simp [i.2] }
+        simp [i.property] }
   rw [e.finrank_eq, Module.finrank_fintype_fun_eq_card, Fintype.card_coe]
 
 /-- The dual of the words supported on `A` is the words supported on `Aᶜ`. -/

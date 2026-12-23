@@ -46,7 +46,7 @@ theorem choose_mul_pow_le_exp (m j : ℕ) (hj : 0 < j) {q : ℝ} (hq : 0 ≤ q) 
     Real.pow_div_factorial_le_exp (j : ℝ) (Nat.cast_nonneg j) j
   have hjr : (0 : ℝ) < j := by exact_mod_cast hj
   have hf : (0 : ℝ) < j.factorial := by exact_mod_cast j.factorial_pos
-  have hexp : Real.exp j = Real.exp 1 ^ j := by rw [← Real.exp_nat_mul, mul_one]
+  have hexp : Real.exp j = Real.exp 1 ^ j := by rw [← Real.exp_natCast_mul, mul_one]
   calc (m.choose j : ℝ) * q ^ j ≤ (m : ℝ) ^ j / j.factorial * q ^ j :=
         mul_le_mul_of_nonneg_right h1 (pow_nonneg hq j)
     _ = (m * q / j) ^ j * ((j : ℝ) ^ j / j.factorial) := by

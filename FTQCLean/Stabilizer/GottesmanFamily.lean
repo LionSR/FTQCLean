@@ -173,7 +173,7 @@ theorem eq_zero_of_mem_dual (hA : ∀ a, A a = 0 → a = 0) (hA1 : ∀ a, A a - 
     rw [map_sub, map_smul, map_smul, smul_eq_mul, smul_eq_mul, mul_comm, mul_comm (φ a)]
   by_contra hv0
   have hne : (Symp.support v).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     exact fun h => hv0 (Symp.support_eq_empty.1 h)
   have hout : ∀ a, a ∉ Symp.support v → v (Sum.inl a) = 0 ∧ v (Sum.inr a) = 0 :=
     fun a ha => Symp.notMem_support.1 ha

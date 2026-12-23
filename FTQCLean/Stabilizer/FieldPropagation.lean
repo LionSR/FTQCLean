@@ -137,7 +137,7 @@ theorem exists_good_succ {V : Submodule K (Symp ι K)} (hV : IsIsotropic V)
     refine lt_of_le_of_ne (isIsotropic_iff_le_dual.1 hV) fun h => ?_
     rw [← h] at hdim
     omega
-  obtain ⟨L, hL, hLV⟩ := IsConcreteLE.exists_of_lt hlt
+  obtain ⟨L, hL, hLV⟩ := exists_mem_notMem_of_lt hlt
   set V' := V ⊔ Submodule.span K {L}
   have hVdual : dual V' ≤ dual V := dual_le_dual le_sup_left
   have hV' : IsIsotropic V' := by

@@ -286,7 +286,7 @@ theorem weight_ge_of_mds (V : Submodule K (Symp ι K)) (hiso : V ≤ dual V) {d 
       exact card_filter_superset_le _ hkn
     · simp [hs]
   by_contra hlt
-  have hW : (support v).Nonempty := nonempty_iff_ne_empty.2 (support_eq_empty.not.2 hv0)
+  have hW : (support v).Nonempty := ne_empty_iff_nonempty.1 (support_eq_empty.not.2 hv0)
   have hvlt : #(𝒯.filter fun T => v ∈ V ∧ support v ⊆ T) <
       #(𝒯.filter fun T => v ∈ V ∧ Disjoint (support v) T) := by
     simp only [hv, true_and]

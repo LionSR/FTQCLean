@@ -44,7 +44,7 @@ theorem finrank_map_of_injOn [Finite ι] [Finite κ] (f : Symp (ι ⊕ κ) K →
   have hker : LinearMap.ker (f.domRestrict P) = ⊥ := by
     rw [Submodule.eq_bot_iff]
     intro x hx
-    exact Subtype.ext (hf x.1 x.2 hx)
+    exact Subtype.ext (hf x.val x.property hx)
   rw [hker, finrank_bot, add_zero, LinearMap.range_domRestrict] at h
   exact h
 
