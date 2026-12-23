@@ -50,7 +50,7 @@ theorem ConcatThreshold.threshold_exists_level {N : ℕ} {ε C p : ℝ}
 ```
 
 - **Gadgets:** verified ancilla and cat-state preparation, Steane, Shor, and Knill error correction, fault-tolerant measurement, transversal gates, gate teleportation, magic-state injection, and distillation.
-- **Threshold schemes:** concatenated towers for Clifford and universal gate sets under stochastic, coherent, and block-local CP noise; the Aharonov–Ben-Or theorem for polynomial codes; Knill's C4/C6 scheme with postselection and flagged decoding; surface-code computation by lattice surgery, patch rotation, and code growth; and constant-overhead fault tolerance (Gottesman 2014). Composable statements are given as statistical distance from the ideal output, in the form of He–Nguyen–Pattison.
+- **Threshold schemes:** concatenated towers for Clifford and universal gate sets under stochastic, coherent, and block-local CP noise; the Aharonov–Ben-Or threshold theorem for every universal gate set (their Theorem 14); Knill's C4/C6 scheme with postselection and flagged decoding; surface-code computation by lattice surgery, patch rotation, and code growth; and constant-overhead fault tolerance (Gottesman 2014). Composable statements are given as statistical distance from the ideal output, in the form of He–Nguyen–Pattison.
 - **Universality and synthesis:** the Solovay–Kitaev theorem for `SU(D)` with its running time, exact synthesis, Eastin–Knill, and encoded universality from exchange interactions (`FTQCLean/FT/SolovayKitaev/SpecialUnitary.lean`):
 
 ```lean

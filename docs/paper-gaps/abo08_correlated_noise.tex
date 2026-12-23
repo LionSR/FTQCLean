@@ -1,0 +1,59 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Exponentially decaying correlations}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+Aharonov and Ben-Or~\cite{abo} allow correlated probabilistic noise in the
+section ``Robustness against exponentially decaying correlations''. A fault
+path with \(k\) faults among \(v\) locations has probability at most
+\(c\,\eta^k(1-\eta)^{v-k}\). The section states no numbered theorem. The Lean
+result is \texttt{theorem14\_decaying}.
+
+\section*{What is proved}
+
+The threshold is that of Theorem~14 for independent faults, for every
+constant \(c\). The noise of a fault path is any joint channel on the struck
+wires in each time step, and may depend on the whole path and on a classical
+record drawn with it. A circuit that is within \(\varepsilon\) of the ideal
+output for independent faults is within \((2c+1)\varepsilon\) for the
+correlated ones. The compiler is called with tolerance
+\(\varepsilon/(2c+1)\).
+
+\section*{A different proof}
+
+The paper counts the bad fault paths again with the new weights. Here the
+theorem for independent faults is used as it stands. Let \(w(F)\) be the
+independent weight of the path \(F\), let \(P_F\) be the output distribution
+for \(F\) and \(P_0\) the one without faults. Fix an event \(E\) and switch
+the noise off on every path with \(P_F(E)<P_0(E)\). This is again noise of
+the independent model, hence
+\[
+  2\sum_F w(F)\,\max\bigl(P_F(E)-P_0(E),0\bigr)\le 2\varepsilon .
+\]
+The correlated weights are at most \(c\,w(F)\), so the average of
+\(P_F(E)-P_0(E)\) under them is at most \(c\,\varepsilon\). The event \(E\)
+is arbitrary, and \(P_0\) is itself within \(\varepsilon\) of the ideal
+distribution.
+
+\section*{What is missing}
+
+In the most general case of the paper the adversary also keeps a quantum
+environment from one time step to the next. The noise type of the library has
+a separate channel in every time step, conditional on the fault path, so this
+environment is not covered. To include it, the sparse-fault lemmas must be
+proved for operators that act on the wires and on the environment.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

@@ -58,6 +58,9 @@ The main theorems:
 
 Theorem 14 without a code among the hypotheses is in
 `Computation/Concatenation/Threshold.lean` (`theorem14`, `theorem14_programs`).
+The output of the noisy circuit is read by a recursive vote that is fixed before the circuit
+(`VotingRule` in `Bridge/Schedule`). `Computation/Concatenation/Correlations.lean` has the version
+for exponentially decaying correlations (`theorem14_decaying`), with the same threshold.
 
 ## The computation code
 
@@ -77,4 +80,7 @@ To use another code, give its `Level` and apply `Level.exists_code`.
 
 - Theorems 5 and 6 as stated: that the circuits of the paper for CSS and polynomial codes are computation
   codes of spread one. The instances here have spread larger than one, and use the concatenated code.
+- Correlated noise with a quantum environment that lasts from one time step to the next. The noise here is
+  one joint channel in every time step, conditional on the whole fault path.
+- Theorem 15: gates between nearest neighbours on a lattice.
 - The schedule of Section 7.2 as printed. The procedures here have other depths and constants.
