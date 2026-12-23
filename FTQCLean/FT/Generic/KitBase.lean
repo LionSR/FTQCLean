@@ -67,17 +67,24 @@ theorem nonempty_of_norm {Y : Type} [Fintype Y] {ψ : Y → ℂ} (h : star ψ �
   rw [not_nonempty_iff] at hY
   simp [dotProduct] at h
 
+/-- A register with a density matrix has a configuration. -/
+theorem nonempty_of_trace_eq_one {R : Type} [Fintype R] {ρ : Matrix R R ℂ}
+    (h : ρ.trace = 1) : Nonempty R := by
+  by_contra hR
+  rw [not_nonempty_iff] at hR
+  simp [Matrix.trace] at h
+
 section LiftSkel
 
 variable {α β X : Type} [Fintype α] [Fintype β] [DecidableEq β] [DecidableEq X]
 
 /-- The configuration of the systems `α` read off a configuration of the systems `ι α`. -/
-private def liftRestr (ι : α ↪ β) (c : ∀ _ : {b // b ∈ univ.map ι}, X) : α → X :=
+def liftRestr (ι : α ↪ β) (c : ∀ _ : {b // b ∈ univ.map ι}, X) : α → X :=
   fun a => c ⟨ι a, mem_map_of_mem ι (mem_univ a)⟩
 
 omit [Fintype β] [DecidableEq β] [DecidableEq X] in
 /-- Reading a configuration of the systems `ι α` as a configuration of `α` is bijective. -/
-private theorem liftRestr_bijective (ι : α ↪ β) : Function.Bijective (liftRestr (X := X) ι) := by
+theorem liftRestr_bijective (ι : α ↪ β) : Function.Bijective (liftRestr (X := X) ι) := by
   refine ⟨fun c c' h => funext fun b => ?_, fun g => ?_⟩
   · obtain ⟨a, -, ha⟩ := mem_map.1 b.property
     have hb : b = ⟨ι a, mem_map_of_mem ι (mem_univ a)⟩ := Subtype.ext ha.symm
@@ -89,7 +96,7 @@ private theorem liftRestr_bijective (ι : α ↪ β) : Function.Bijective (liftR
 
 /-- **A placed operator is the operator `N ⊗ 1`** on the systems `ι α`, with `N` read on the
 configurations of these systems. -/
-private theorem lift_eq_placeOn (ι : α ↪ β) (N : Matrix (α → X) (α → X) ℂ) :
+theorem lift_eq_placeOn (ι : α ↪ β) (N : Matrix (α → X) (α → X) ℂ) :
     lift ι N = Matrix.placeOn (X := fun _ : β => X) (univ.map ι)
       (N.submatrix (liftRestr ι) (liftRestr ι)) := by
   ext σ τ
@@ -98,33 +105,55 @@ private theorem lift_eq_placeOn (ι : α ↪ β) (N : Matrix (α → X) (α → 
   simp only [mem_map, mem_univ, true_and, not_exists]
 
 /-- Placement is multiplicative. -/
-private theorem lift_mul [DecidableEq α] [Fintype X] (ι : α ↪ β) (N N' : Matrix (α → X) (α → X) ℂ) :
+theorem lift_mul [DecidableEq α] [Fintype X] (ι : α ↪ β) (N N' : Matrix (α → X) (α → X) ℂ) :
     lift ι (N * N') = lift ι N * lift ι N' := by
   rw [lift_eq_placeOn, lift_eq_placeOn, lift_eq_placeOn, ← Matrix.placeOn_mul,
     Matrix.submatrix_mul _ _ _ _ _ (liftRestr_bijective ι)]
 
 /-- Placement preserves the identity. -/
-private theorem lift_one (ι : α ↪ β) : lift ι (1 : Matrix (α → X) (α → X) ℂ) = 1 := by
+theorem lift_one (ι : α ↪ β) : lift ι (1 : Matrix (α → X) (α → X) ℂ) = 1 := by
   rw [lift_eq_placeOn, Matrix.submatrix_one _ (liftRestr_bijective ι).injective,
     Matrix.placeOn_one]
 
 /-- Placement commutes with the adjoint. -/
-private theorem lift_conjTranspose (ι : α ↪ β) (N : Matrix (α → X) (α → X) ℂ) :
+theorem lift_conjTranspose (ι : α ↪ β) (N : Matrix (α → X) (α → X) ℂ) :
     (lift ι N)ᴴ = lift ι Nᴴ := by
   rw [lift_eq_placeOn, lift_eq_placeOn, Matrix.placeOn_conjTranspose,
     Matrix.conjTranspose_submatrix]
 
 /-- Placement of the zero operator. -/
-private theorem lift_zero (ι : α ↪ β) : lift ι (0 : Matrix (α → X) (α → X) ℂ) = 0 := by
+theorem lift_zero (ι : α ↪ β) : lift ι (0 : Matrix (α → X) (α → X) ℂ) = 0 := by
   ext σ τ
   simp [lift_apply]
 
 /-- Placement is additive over finite sums. -/
-private theorem lift_sum (ι : α ↪ β) {I : Type} (s : Finset I) (N : I → Matrix (α → X) (α → X) ℂ) :
+theorem lift_sum (ι : α ↪ β) {I : Type} (s : Finset I) (N : I → Matrix (α → X) (α → X) ℂ) :
     lift ι (∑ o ∈ s, N o) = ∑ o ∈ s, lift ι (N o) := by
   ext σ τ
   simp only [lift_apply, Matrix.sum_apply]
   split_ifs <;> simp
+
+/-- Placement along two embeddings in succession is placement along their composition. -/
+theorem lift_trans [DecidableEq α] {γ : Type} [Fintype γ] (κ : γ ↪ α) (ι : α ↪ β)
+    (N : Matrix (γ → X) (γ → X) ℂ) : lift (κ.trans ι) N = lift ι (lift κ N) := by
+  ext σ τ
+  simp only [lift_apply, Function.Embedding.trans_apply]
+  by_cases h1 : ∀ b, (∀ a, ι a ≠ b) → σ b = τ b
+  · by_cases h2 : ∀ a, (∀ c, κ c ≠ a) → (σ ∘ ι) a = (τ ∘ ι) a
+    · rw [ite_eq_left, ite_eq_left h1, ite_eq_left h2]
+      · rfl
+      intro b hb
+      by_cases hr : ∃ a, ι a = b
+      · obtain ⟨a, rfl⟩ := hr
+        exact h2 a fun c hc => hb c (congrArg ι hc)
+      · push Not at hr
+        exact h1 b hr
+    · rw [ite_eq_right, ite_eq_left h1, ite_eq_right h2]
+      intro h
+      refine h2 fun a ha => h (ι a) fun c hc => ha c (ι.injective hc)
+  · rw [ite_eq_right, ite_eq_right h1]
+    intro h
+    exact h1 fun b hb => h b fun c hc => hb (κ c) hc
 
 /-- Placement is injective. -/
 theorem lift_injective [Nonempty (β → X)] (ι : α ↪ β) :

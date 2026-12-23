@@ -2591,6 +2591,8 @@ import FTQCLean.FT.ExRec.Meas146
 import FTQCLean.FT.ExRec.Meas146Lead
 import FTQCLean.FT.ExRec.Meas146Rect
 import FTQCLean.FT.Generic.KitBase
+import FTQCLean.FT.Generic.KitCopy
+import FTQCLean.FT.Generic.KitDecoded
 import FTQCLean.FT.Generic.KitBridge
 import FTQCLean.FT.Generic.KitCode
 import FTQCLean.FT.Generic.KitCut

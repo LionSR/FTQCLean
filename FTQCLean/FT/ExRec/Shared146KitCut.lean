@@ -549,46 +549,6 @@ private theorem placeEnv_of_isEmpty [IsEmpty Z] (ι : V ↪ V') (κ : Z ↪ V')
 
 end PlaceEnv
 
-section LiftLemmas
-
-variable {α β X : Type} [Fintype α] [Fintype β] [DecidableEq β] [DecidableEq X]
-
-/-- The zero operator placed along an embedding is zero. -/
-private theorem lift_zero (ι : α ↪ β) : lift ι (0 : Matrix (α → X) (α → X) ℂ) = 0 := by
-  ext σ τ
-  simp [lift_apply]
-
-/-- Placement along two embeddings in succession is placement along their composition. -/
-private theorem lift_trans [DecidableEq α] {γ : Type} [Fintype γ] (κ : γ ↪ α) (ι : α ↪ β)
-    (N : Matrix (γ → X) (γ → X) ℂ) : lift (κ.trans ι) N = lift ι (lift κ N) := by
-  ext σ τ
-  simp only [lift_apply, Function.Embedding.trans_apply]
-  by_cases h1 : ∀ b, (∀ a, ι a ≠ b) → σ b = τ b
-  · by_cases h2 : ∀ a, (∀ c, κ c ≠ a) → (σ ∘ ι) a = (τ ∘ ι) a
-    · rw [ite_eq_left, ite_eq_left h1, ite_eq_left h2]
-      · rfl
-      intro b hb
-      by_cases hr : ∃ a, ι a = b
-      · obtain ⟨a, rfl⟩ := hr
-        exact h2 a fun c hc => hb c (congrArg ι hc)
-      · push Not at hr
-        exact h1 b hr
-    · rw [ite_eq_right, ite_eq_left h1, ite_eq_right h2]
-      intro h
-      refine h2 fun a ha => h (ι a) fun c hc => ha c (ι.injective hc)
-  · rw [ite_eq_right, ite_eq_right h1]
-    intro h
-    exact h1 fun b hb => h b fun c hc => hb (κ c) hc
-
-end LiftLemmas
-
-/-- A register with a density matrix has a configuration. -/
-private theorem nonempty_of_trace_eq_one {R : Type} [Fintype R] {ρ : Matrix R R ℂ}
-    (h : ρ.trace = 1) : Nonempty R := by
-  by_contra hR
-  rw [not_nonempty_iff] at hR
-  simp [Matrix.trace] at h
-
 /-! ### A circuit inside another, sharing environments -/
 
 section CopyEnv
@@ -596,31 +556,16 @@ section CopyEnv
 variable {n₁ n₂ : ℕ} {V V' M₁ M₂ O₁ O₂ : Type} [Fintype V] [DecidableEq V]
   [Fintype V'] [DecidableEq V']
 
-/-- **A copy of the circuit `G` on the systems `V` inside the circuit `C₁` on the systems `V'`,
-reaching the environments of the systems `κ Z`**: the systems of `G` embedded in those of `C₁`
-apart from the systems `κ Z`, its locations as locations of `C₁` in time order with the same
-outcomes, its memories as memories of `C₁`; at each location the instrument selected in `C₁` is
-that of `G` placed, the location of `C₁` acts on the placed systems of the location of `G` and
-on the systems `κ Z`, and before the last location of `G` the memory of `C₁` follows that of
-`G`. -/
+/-- **A copy of the circuit `G` inside the circuit `C₁` reaching the environments of the systems
+`κ Z`**, which are not systems of `G`: the location of `C₁` acts on the placed systems `S i` of
+the location of `G` and on the systems `κ Z`. -/
 private structure CopyE (C₁ : CMCircuit n₁ (V' → Lb) M₁ O₁) (G : CMCircuit n₂ (V → Lb) M₂ O₂)
     (blk₁ : Fin (n₁ + 2) → Finset V') (S : Fin (n₂ + 2) → Finset V) (Z : Type) [Fintype Z]
-    where
-  /-- The systems of `G` among those of `C₁`. -/
-  ι : V ↪ V'
+    extends Copy C₁ G where
   /-- The systems whose environments are shared. -/
   κ : Z ↪ V'
   disj : ∀ a z, ι a ≠ κ z
-  /-- The locations of `G` among those of `C₁`. -/
-  g : Fin (n₂ + 2) → Fin (n₁ + 2)
-  g_mono : StrictMono g
-  /-- The outcomes of a location of `C₁` as those of the location of `G`. -/
-  eO : ∀ i, C₁.O (g i) ≃ G.O i
-  /-- The memories of `G` as memories of `C₁`. -/
-  ext : M₂ → M₁
   blk_sub : ∀ i, blk₁ (g i) ⊆ (S i).map ι ∪ univ.map κ
-  gate_eq : ∀ i s o, C₁.gate (g i) (ext s) o = lift ι (G.gate i s (eO i o))
-  upd_eq : ∀ i s o, i ≠ Fin.last (n₂ + 1) → C₁.upd (g i) (ext s) o = ext (G.upd i s (eO i o))
 
 namespace CopyE
 
@@ -629,21 +574,6 @@ variable {C₁ : CMCircuit n₁ (V' → Lb) M₁ O₁} {G : CMCircuit n₂ (V �
   (D : CopyE C₁ G blk₁ S Z)
   {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (n₁ + 2))}
   (r : C₁.ViewLocalRealization blk₁ Eb F') (d : (V' → Lb) × (V' → Eb))
-
-/-- The instrument of `C₁` at the location of `i` selected together with the instrument `ins`
-of `G`. -/
-private noncomputable def ins [Nonempty M₂] (i : Fin (n₂ + 2))
-    (ins : G.O i → Matrix (V → Lb) (V → Lb) ℂ) : C₁.O (D.g i) → Matrix (V' → Lb) (V' → Lb) ℂ :=
-  C₁.gate (D.g i) (D.ext (Classical.epsilon fun s => G.gate i s = ins))
-
-/-- The instrument of `C₁` selected with an instrument of `G` is the one selected by the
-memory. -/
-private theorem ins_gate [Nonempty M₂] (i : Fin (n₂ + 2)) (s : M₂) :
-    D.ins i (G.gate i s) = C₁.gate (D.g i) (D.ext s) := by
-  have h : G.gate i (Classical.epsilon fun s' => G.gate i s' = G.gate i s) = G.gate i s :=
-    Classical.epsilon_spec (p := fun s' => G.gate i s' = G.gate i s) ⟨s, rfl⟩
-  funext o
-  rw [ins, D.gate_eq, D.gate_eq, h]
 
 /-- The Kraus operators of a location of `G` in `C₁` act on the systems `ι V`, their
 environments and the environments of the systems `κ Z`. -/
@@ -661,45 +591,6 @@ private theorem placeEnv_cut_ins [Nonempty M₂]
       r.op (D.g i) (C₁.gate (D.g i) (D.ext s)) k := by
   rw [D.ins_gate]
   exact placeEnv_cutEnv D.disj d (D.isBlockLocal_op r i s k) (hoff i s k)
-
-/-- The outcomes along the locations of a list of `G` in `C₁` as outcomes in `G`. -/
-private def opathEquiv : ∀ l : List (Fin (n₂ + 2)), C₁.OPath (l.map D.g) ≃ G.OPath l
-  | [] => Equiv.refl _
-  | i :: l => Equiv.prodCongr (D.eO i) (opathEquiv l)
-
-/-- **Along a list of locations of `G` the memory of `C₁` follows that of `G`**, read through
-`proj`. -/
-private theorem runMem_map (proj : M₁ → M₂)
-    (hproj : ∀ i s o, proj (C₁.upd (D.g i) (D.ext s) o) = G.upd i s (D.eO i o))
-    (hext : ∀ s, proj (D.ext s) = s) (l : List (Fin (n₂ + 2))) (hl : l.Pairwise (· < ·))
-    (s : M₂) (o : C₁.OPath (l.map D.g)) :
-    proj (C₁.runMem (l.map D.g) (D.ext s) o) = G.runMem l s (D.opathEquiv l o) := by
-  induction l generalizing s with
-  | nil => exact hext s
-  | cons i l ih =>
-    obtain ⟨a, o⟩ := o
-    change proj (C₁.runMem (l.map D.g) (C₁.upd (D.g i) (D.ext s) a) o) =
-      G.runMem l (G.upd i s (D.eO i a)) (D.opathEquiv l o)
-    rcases eq_or_ne l [] with rfl | hne
-    · exact hproj i s a
-    · obtain ⟨i', hi'⟩ := List.exists_mem_of_ne_nil l hne
-      rw [D.upd_eq i s a (Fin.ne_last_of_lt (List.rel_of_pairwise_cons hl hi'))]
-      exact ih hl.of_cons _ o
-
-/-- The faulty locations of `G` are as many as the faulty locations of `C₁` among its
-locations. -/
-private theorem card_filter :
-    #(univ.filter fun i => D.g i ∈ F') = nFaults F' ((List.finRange (n₂ + 2)).map D.g) := by
-  rw [nFaults, ← card_map ⟨D.g, D.g_mono.injective⟩]
-  congr 1
-  ext x
-  simp only [mem_map, mem_filter, mem_univ, true_and, Function.Embedding.coeFn_mk, List.mem_map,
-    List.mem_finRange]
-  constructor
-  · rintro ⟨i, hi, rfl⟩
-    exact ⟨hi, i, rfl⟩
-  · rintro ⟨hx, i, rfl⟩
-    exact ⟨i, hx, rfl⟩
 
 variable [DecidableEq Z]
 
@@ -746,35 +637,11 @@ variable {r} [Nonempty M₂]
   (hoff : ∀ i s k, RegOff (r.op (D.g i) (C₁.gate (D.g i) (D.ext s)) k) (univ.map D.κ))
   (e₀ : (V → Eb) × (Z → Eb))
 
-/-- **The realization of `G` cut from a realization of `C₁`**: at each location the Kraus
-operators of the location of `C₁` at the instrument selected with that of `G`, cut to the
-systems of `G`, their environments and the shared environments, reporting the same outcomes;
-its faulty locations are those whose location of `C₁` is faulty; the environment starts in the
-basis state `e₀`. -/
-private noncomputable def real : G.ViewRealization ((V → Eb) × (Z → Eb))
-    (univ.filter fun i => D.g i ∈ F') where
-  env := vecMulVec (Pi.single e₀ 1) (star (Pi.single e₀ 1))
-  env_psd := posSemidef_vecMulVec_self_star _
-  env_trace := by simp [trace, vecMulVec_apply, Pi.single_apply]
-  I i := r.I (D.g i)
-  op i ins k := cutEnv D.ι D.κ d (r.op (D.g i) (D.ins i ins) k)
-  outc i ins k := D.eO i (r.outc (D.g i) (D.ins i ins) k)
-  tp i s := D.tp_cut d hoff i s
-  ideal i hi s := D.ideal_cut r d i (by simpa using hi) s
-
-/-- The Kraus operators of the cut realization at the instrument selected by a memory, placed,
-are those of `C₁`. -/
-private theorem placeEnv_real_op (i : Fin (n₂ + 2)) (s : M₂) (k : r.I (D.g i)) :
-    placeEnv D.ι D.κ ((D.real d hoff e₀).op i (G.gate i s) k) =
-      r.op (D.g i) (C₁.gate (D.g i) (D.ext s)) k :=
-  D.placeEnv_cut_ins d hoff i s k
-
-/-- The outcomes of the cut realization are those of `C₁`. -/
-private theorem real_outc (i : Fin (n₂ + 2)) (s : M₂) (k : r.I (D.g i)) :
-    (D.real d hoff e₀).outc i (G.gate i s) k =
-      D.eO i (r.outc (D.g i) (C₁.gate (D.g i) (D.ext s)) k) := by
-  change D.eO i (r.outc (D.g i) (D.ins i (G.gate i s)) k) = _
-  rw [D.ins_gate]
+/-- **The realization of `G` cut from a realization of `C₁`** to the systems of `G`, their
+environments and the shared environments. -/
+private noncomputable abbrev real : G.ViewRealization ((V → Eb) × (Z → Eb))
+    (univ.filter fun i => D.g i ∈ F') :=
+  D.cutReal r.toViewRealization (cutEnv D.ι D.κ d) (D.tp_cut d hoff) (D.ideal_cut r d) e₀
 
 /-- **The locations of the cut realization act on their systems.** -/
 private theorem regLocal_real (i : Fin (n₂ + 2)) (s : M₂) (k : r.I (D.g i)) :
@@ -782,59 +649,6 @@ private theorem regLocal_real (i : Fin (n₂ + 2)) (s : M₂) (k : r.I (D.g i)) 
   change RegLocal (cutEnv D.ι D.κ d (r.op (D.g i) (D.ins i (G.gate i s)) k)) (S i)
   rw [D.ins_gate]
   exact regLocal_cutEnv D.disj d (r.loc_local (D.g i) (D.ext s) k) (D.blk_sub i)
-
-/-- The paths of `r` through the locations of a list of `G` as paths of the cut realization. -/
-private def pidxEquiv : ∀ l : List (Fin (n₂ + 2)),
-    r.PIdx (l.map D.g) ≃ (D.real d hoff e₀).PIdx l
-  | [] => Equiv.refl _
-  | _ :: l => Equiv.prodCongr (Equiv.refl _) (pidxEquiv l)
-
-/-- **Along a list of locations of `G`, the Kraus operators of `r` are those of the cut
-realization, placed.** -/
-private theorem pOp_map (l : List (Fin (n₂ + 2))) (hl : l.Pairwise (· < ·)) (s : M₂)
-    (p : r.PIdx (l.map D.g)) :
-    r.pOp (l.map D.g) (D.ext s) p =
-      placeEnv D.ι D.κ ((D.real d hoff e₀).pOp l s (D.pidxEquiv d hoff e₀ l p)) := by
-  induction l generalizing s with
-  | nil => exact (placeEnv_one D.ι D.κ).symm
-  | cons i l ih =>
-    obtain ⟨k, p⟩ := p
-    have h1 : r.pOp ((i :: l).map D.g) (D.ext s) (k, p) =
-        r.pOp (l.map D.g) (C₁.upd (D.g i) (D.ext s)
-          (r.outc (D.g i) (C₁.gate (D.g i) (D.ext s)) k)) p *
-          r.op (D.g i) (C₁.gate (D.g i) (D.ext s)) k := rfl
-    have h2 : (D.real d hoff e₀).pOp (i :: l) s (D.pidxEquiv d hoff e₀ (i :: l) (k, p)) =
-        (D.real d hoff e₀).pOp l (G.upd i s ((D.real d hoff e₀).outc i (G.gate i s) k))
-          (D.pidxEquiv d hoff e₀ l p) * (D.real d hoff e₀).op i (G.gate i s) k := rfl
-    rw [h1, h2, placeEnv_mul _ _ D.disj, D.placeEnv_real_op, D.real_outc]
-    congr 1
-    rcases eq_or_ne l [] with rfl | hne
-    · exact (placeEnv_one D.ι D.κ).symm
-    · obtain ⟨i', hi'⟩ := List.exists_mem_of_ne_nil l hne
-      rw [D.upd_eq i s _ (Fin.ne_last_of_lt (List.rel_of_pairwise_cons hl hi'))]
-      exact ih hl.of_cons _ p
-
-/-- **Along a list of locations of `G`, the outcomes of the cut realization are those of
-`r`.** -/
-private theorem pOut_map (l : List (Fin (n₂ + 2))) (hl : l.Pairwise (· < ·)) (s : M₂)
-    (p : r.PIdx (l.map D.g)) :
-    (D.real d hoff e₀).pOut l s (D.pidxEquiv d hoff e₀ l p) =
-      D.opathEquiv l (r.pOut (l.map D.g) (D.ext s) p) := by
-  induction l generalizing s with
-  | nil => rfl
-  | cons i l ih =>
-    obtain ⟨k, p⟩ := p
-    refine Prod.ext (D.real_outc d hoff e₀ i s k) ?_
-    change (D.real d hoff e₀).pOut l (G.upd i s ((D.real d hoff e₀).outc i (G.gate i s) k))
-        (D.pidxEquiv d hoff e₀ l p) =
-      D.opathEquiv l (r.pOut (l.map D.g) (C₁.upd (D.g i) (D.ext s)
-        (r.outc (D.g i) (C₁.gate (D.g i) (D.ext s)) k)) p)
-    rw [D.real_outc]
-    rcases eq_or_ne l [] with rfl | hne
-    · rfl
-    · obtain ⟨i', hi'⟩ := List.exists_mem_of_ne_nil l hne
-      rw [D.upd_eq i s _ (Fin.ne_last_of_lt (List.rel_of_pairwise_cons hl hi'))]
-      exact ih hl.of_cons _ p
 
 end CopyE
 
@@ -938,350 +752,37 @@ private theorem regOff_mono {V L E : Type} [Fintype V] [DecidableEq V]
     (h : RegOff X T) (hT : T' ⊆ T) : RegOff X T' :=
   fun ε ε' => (h ε ε').mono (compl_subset_compl.2 hT)
 
-/-- Extending twice along an injective map keeps the outer values on its range. -/
-private theorem extend_extend {α β γ : Type} {f : α → β} (hf : Function.Injective f)
-    (g g' : α → γ) (e : β → γ) :
-    Function.extend f g (Function.extend f g' e) = Function.extend f g e := by
-  funext b
-  by_cases h : ∃ a, f a = b
-  · obtain ⟨a, rfl⟩ := h
-    rw [hf.extend_apply, hf.extend_apply]
-  · rw [Function.extend_apply' _ _ _ h, Function.extend_apply' _ _ _ h,
-      Function.extend_apply' _ _ _ h]
+/-! ### The copy of a gadget in the compiled circuit with idle systems -/
 
-/-- Extending the restriction of a function along an injective map gives back the function. -/
-private theorem extend_comp_self {α β γ : Type} {f : α → β} (hf : Function.Injective f)
-    (e : β → γ) : Function.extend f (fun a => e (f a)) e = e := by
-  funext b
-  by_cases h : ∃ a, f a = b
-  · obtain ⟨a, rfl⟩ := h
-    rw [hf.extend_apply]
-  · rw [Function.extend_apply' _ _ _ h]
+section AddEnv
 
-/-- Every shape has an outcome. -/
-private theorem nonempty_O (σ : A.Sh) (q : A.P σ) : Nonempty (A.O σ) := by
-  by_contra h
-  rw [not_nonempty_iff] at h
-  have h1 := (A.gate_proj σ q).tp
-  simp [KFam.IsTP, Finset.univ_eq_empty] at h1
+variable {n₁ n₂ : ℕ} {V V' M₁ M₂ O₁ O₂ : Type} [Fintype V] [DecidableEq V]
+  [Fintype V'] [DecidableEq V'] {C₁ : CMCircuit n₁ (V' → Lb) M₁ O₁}
+  {G : CMCircuit n₂ (V → Lb) M₂ O₂}
+
+/-- A copy of a circuit inside `C₁` is a copy inside the circuit `C₁` with idle systems. -/
+private def Copy.addEnv (D : Copy C₁ G) (φ : (Y → Lb) → ℂ) (hφ : star φ ⬝ᵥ φ = 1) :
+    Copy (C₁.addEnv Y φ hφ) G where
+  ι := D.ι.trans Function.Embedding.inl
+  g := D.g
+  g_mono := D.g_mono
+  eO := D.eO
+  ext := D.ext
+  gate_eq i s o := by
+    rw [lift_trans]
+    exact congrArg (lift Function.Embedding.inl) (D.gate_eq i s o)
+  upd_eq := D.upd_eq
 
 omit [Inhabited Lb] in
-/-- The memory along outcomes of the compiled circuit with idle systems is the memory along the
-same outcomes of the compiled circuit. -/
-private theorem runMem_opathOfEnv (l : List (Fin (K.nc C + 2))) (m : M × (B → Sc))
-    (o : ((K.compile C).cm.addEnv Y φ hφ).OPath l) :
-    (K.compile C).cm.runMem l m ((K.compile C).cm.opathOfEnv l o) =
-      ((K.compile C).cm.addEnv Y φ hφ).runMem l m o := by
-  induction l generalizing m with
+/-- The outcomes along the copy are those read in the circuit without idle systems. -/
+private theorem Copy.addEnv_opathEquiv (D : Copy C₁ G) (l : List (Fin (n₂ + 2)))
+    (o : (C₁.addEnv Y φ hφ).OPath (l.map D.g)) :
+    (D.addEnv φ hφ).opathEquiv l o = D.opathEquiv l (C₁.opathOfEnv _ o) := by
+  induction l with
   | nil => rfl
-  | cons x l ih => exact ih _ o.2
+  | cons i l ih => exact Prod.ext rfl (ih o.2)
 
-/-! ### The gadget of a location inside the compiled circuit with idle systems -/
-
-section GadEnv
-
-variable (φ hφ) (j : Fin (n + 2))
-
-/-- The location of the compiled circuit of the `i`-th location of the gadget of `j`. -/
-private noncomputable def gLoc (i : Fin (K.ng (C.prog.sh j) + 2)) : Fin (K.nc C + 2) :=
-  (K.locE C).symm (.inl ⟨j, i⟩)
-
-omit [Inhabited Lb] in
-/-- The `i`-th location of the gadget of `j` is that location of the compiled circuit. -/
-private theorem locE_gLoc (i : Fin (K.ng (C.prog.sh j) + 2)) :
-    K.locE C (K.gLoc C j i) = .inl ⟨j, i⟩ :=
-  (K.locE C).apply_symm_apply _
-
-omit [Inhabited Lb] in
-/-- The locations of the gadget of `j` run in their order. -/
-private theorem gLoc_strictMono : StrictMono (K.gLoc C j) :=
-  fun i i' h => (K.locE_symm_inl_lt_iff C j i i').2 h
-
-omit [Inhabited Lb] in
-/-- **The locations of the gadget of `j` in the compiled circuit**, in time order. -/
-private theorem gadList_eq_gLoc :
-    gadList (K.ce C) j = (List.finRange (K.ng (C.prog.sh j) + 2)).map (K.gLoc C j) :=
-  K.gadList_ce_eq C j
-
-/-- The outcomes of a location of the gadget of `j` in the compiled circuit as those of the
-location of the gadget. -/
-private noncomputable def gEO (i : Fin (K.ng (C.prog.sh j) + 2)) :
-    (K.compile C).cm.O (K.gLoc C j i) ≃ A.O (K.gsh (C.prog.sh j) i) :=
-  Equiv.cast (congrArg (fun l => A.O (K.csh C l)) (K.locE_gLoc C j i))
-
-omit [Inhabited Lb] in
-/-- **The instrument of a location of the gadget of `j` in the compiled circuit with idle
-systems** is that of the location in the gadget alone, placed on the systems of `j`. -/
-private theorem gate_gLoc (i : Fin (K.ng (C.prog.sh j) + 2)) (m₁ : M) (b₀ : B → Sc)
-    (s : Fin (A.ar (C.prog.sh j)) → Sc) (o : (K.compile C).cm.O (K.gLoc C j i)) :
-    ((K.compile C).cm.addEnv Y φ hφ).gate (K.gLoc C j i)
-        (m₁, Function.extend (C.prog.pos j) s b₀) o =
-      lift (gadEmb (Y := Y) C j) (lift (K.gpos (C.prog.sh j) i) (A.gate (K.gsh (C.prog.sh j) i)
-        (K.gsel (C.prog.sh j) i (C.prog.sel j m₁) s) (K.gEO C j i o))) := by
-  have key : ∀ (l : K.CLoc C) (hl : l = .inl ⟨j, i⟩) (o : A.O (K.csh C l)),
-      lift (K.cpos C l) (A.gate (K.csh C l) (K.csel C l (m₁, Function.extend (C.prog.pos j) s b₀))
-        o) = lift ((C.prog.pos j).prodMap (Function.Embedding.refl W))
-          (lift (K.gpos (C.prog.sh j) i) (A.gate (K.gsh (C.prog.sh j) i)
-            (K.gsel (C.prog.sh j) i (C.prog.sel j m₁) s)
-            (cast (congrArg (fun l => A.O (K.csh C l)) hl) o))) := by
-    rintro l rfl o
-    rw [← lift_trans]
-    simp only [cpos, csel, (C.prog.pos j).injective.extend_apply]
-    rfl
-  rw [gadEmb, lift_trans]
-  exact congrArg (lift Function.Embedding.inl) (key _ (K.locE_gLoc C j i) o)
-
-omit [Inhabited Lb] in
-/-- **The update of the memory by a location of the gadget of `j` in the compiled circuit with
-idle systems**: the scratch of the blocks of `j` as in the gadget alone, the memory of `C` at
-the last location only. -/
-private theorem upd_gLoc (i : Fin (K.ng (C.prog.sh j) + 2)) (m₁ : M) (b₀ : B → Sc)
-    (s : Fin (A.ar (C.prog.sh j)) → Sc) (o : (K.compile C).cm.O (K.gLoc C j i)) :
-    ((K.compile C).cm.addEnv Y φ hφ).upd (K.gLoc C j i)
-        (m₁, Function.extend (C.prog.pos j) s b₀) o =
-      (if i = Fin.last _ then C.prog.upd j m₁ (K.fin (C.prog.sh j)
-          (K.gupd (C.prog.sh j) i (C.prog.sel j m₁) s (A.vis _ (K.gEO C j i o))))
-        else m₁,
-        Function.extend (C.prog.pos j)
-          (K.gupd (C.prog.sh j) i (C.prog.sel j m₁) s (A.vis _ (K.gEO C j i o))) b₀) := by
-  have key : ∀ (l : K.CLoc C) (hl : l = .inl ⟨j, i⟩) (o : A.O (K.csh C l)),
-      K.cupd C l (m₁, Function.extend (C.prog.pos j) s b₀) (A.vis _ o) =
-        (if i = Fin.last _ then C.prog.upd j m₁ (K.fin (C.prog.sh j)
-          (K.gupd (C.prog.sh j) i (C.prog.sel j m₁) s
-            (A.vis _ (cast (congrArg (fun l => A.O (K.csh C l)) hl) o))))
-        else m₁,
-        Function.extend (C.prog.pos j) (K.gupd (C.prog.sh j) i (C.prog.sel j m₁) s
-          (A.vis _ (cast (congrArg (fun l => A.O (K.csh C l)) hl) o))) b₀) := by
-    rintro l rfl o
-    simp only [cupd, (C.prog.pos j).injective.extend_apply,
-      extend_extend (C.prog.pos j).injective]
-    rfl
-  exact key _ (K.locE_gLoc C j i) o
-
-omit [Inhabited Lb] in
-/-- The systems of a location of the gadget of `j` in the compiled circuit are those of the
-location in the gadget alone, placed on the blocks of `j`. -/
-private theorem blk_gLoc (i : Fin (K.ng (C.prog.sh j) + 2)) (p : A.P (C.prog.sh j)) :
-    (K.compile C).blk (K.gLoc C j i) = ((K.gadAt (C.prog.sh j) p).blk i).map
-      ((C.prog.pos j).prodMap (Function.Embedding.refl W)) := by
-  have key : ∀ l : K.CLoc C, l = .inl ⟨j, i⟩ →
-      univ.map (K.cpos C l) = (univ.map (K.gpos (C.prog.sh j) i)).map
-        ((C.prog.pos j).prodMap (Function.Embedding.refl W)) := by
-    rintro l rfl
-    rw [Finset.map_map]
-    rfl
-  exact key _ (K.locE_gLoc C j i)
-
-variable {S : Finset Y} (hblk : ∀ x ∈ gadList (K.ce C) j, blk₁ x ⊆
-  ((K.compile C).blk x).map Function.Embedding.inl ∪ S.map Function.Embedding.inr)
-
-/-- **The gadget of `j` alone is a copy inside the compiled circuit with idle systems**, reaching
-the environments of the idle systems of `S`, for the memory `m₁` of `C` and the scratch `b₀` of
-the other blocks. -/
-private noncomputable def copyGadE (m₁ : M) (b₀ : B → Sc) :
-    CopyE ((K.compile C).cm.addEnv Y φ hφ) (K.gadC (C.prog.sh j) (C.prog.sel j m₁)) blk₁
-      (K.gadAt (C.prog.sh j) (C.prog.sel j m₁)).blk {y // y ∈ S} where
-  ι := gadEmb C j
-  κ := idleEmb S
-  disj _ _ := Sum.inl_ne_inr
-  g := K.gLoc C j
-  g_mono := K.gLoc_strictMono C j
-  eO := K.gEO C j
-  ext s := (m₁, Function.extend (C.prog.pos j) s b₀)
-  blk_sub i := by
-    refine (hblk _ ?_).trans ?_
-    · rw [K.gadList_eq_gLoc C j]
-      exact List.mem_map_of_mem (List.mem_finRange i)
-    · rw [K.blk_gLoc C j i, Finset.map_map, univ_map_idleEmb]
-      exact subset_rfl
-  gate_eq i s o := K.gate_gLoc C φ hφ j i m₁ b₀ s o
-  upd_eq i s o hi := by
-    rw [K.upd_gLoc C φ hφ j i m₁ b₀ s o, ite_eq_right hi]
-    rfl
-
-/-- The visible outcomes of the gadget of `j` read off outcomes of the compiled circuit with idle
-systems along a list of its locations, `d` elsewhere. -/
-private noncomputable def gadVis (d : ∀ i, A.Ov (K.gsh (C.prog.sh j) i)) :
-    ∀ l : List (Fin (K.ng (C.prog.sh j) + 2)),
-      ((K.compile C).cm.addEnv Y φ hφ).OPath (l.map (K.gLoc C j)) →
-        ∀ i, A.Ov (K.gsh (C.prog.sh j) i)
-  | [], _ => d
-  | i :: l, o => Function.update (gadVis d l o.2) i (A.vis _ (K.gEO C j i o.1))
-
-/-- **Along the gadget of `j` the scratch of its blocks runs as in the gadget alone.** -/
-private theorem runMem_gad (m₁ : M) (b₀ : B → Sc) (s : Fin (A.ar (C.prog.sh j)) → Sc)
-    (o : ((K.compile C).cm.addEnv Y φ hφ).OPath
-      ((List.finRange (K.ng (C.prog.sh j) + 2)).map (K.gLoc C j))) :
-    (fun c => (((K.compile C).cm.addEnv Y φ hφ).runMem ((List.finRange _).map (K.gLoc C j))
-      (m₁, Function.extend (C.prog.pos j) s b₀) o).2 (C.prog.pos j c)) =
-    (K.gadC (C.prog.sh j) (C.prog.sel j m₁)).runMem (List.finRange _) s
-      ((K.copyGadE C φ hφ j hblk m₁ b₀).opathEquiv _ o) := by
-  refine (K.copyGadE C φ hφ j hblk m₁ b₀).runMem_map (fun m' c => m'.2 (C.prog.pos j c))
-    (fun i s o => ?_) (fun s => funext fun c => (C.prog.pos j).injective.extend_apply s b₀ c) _
-    (List.pairwise_lt_finRange _) s o
-  change (fun c => (((K.compile C).cm.addEnv Y φ hφ).upd (K.gLoc C j i)
-    (m₁, Function.extend (C.prog.pos j) s b₀) o).2 (C.prog.pos j c)) = _
-  rw [K.upd_gLoc C φ hφ j i m₁ b₀ s o]
-  exact funext fun c => (C.prog.pos j).injective.extend_apply _ _ c
-
-/-- Along a list of distinct locations, the gadget alone runs by the visible outcomes. -/
-private theorem runMem_copyGad (m₁ : M) (b₀ : B → Sc) (d : ∀ i, A.Ov (K.gsh (C.prog.sh j) i))
-    (l : List (Fin (K.ng (C.prog.sh j) + 2))) (hl : l.Nodup) (s : Fin (A.ar (C.prog.sh j)) → Sc)
-    (o : ((K.compile C).cm.addEnv Y φ hφ).OPath (l.map (K.gLoc C j))) :
-    (K.gadC (C.prog.sh j) (C.prog.sel j m₁)).runMem l s
-        ((K.copyGadE C φ hφ j hblk m₁ b₀).opathEquiv l o) =
-      l.foldl (fun s i => K.gupd (C.prog.sh j) i (C.prog.sel j m₁) s
-        (K.gadVis C φ hφ j d l o i)) s := by
-  induction l generalizing s with
-  | nil => rfl
-  | cons i l ih =>
-    obtain ⟨a, o⟩ := o
-    have hi : i ∉ l := (List.nodup_cons.1 hl).1
-    change (K.gadC (C.prog.sh j) (C.prog.sel j m₁)).runMem l
-        (K.gupd (C.prog.sh j) i (C.prog.sel j m₁) s (A.vis _ (K.gEO C j i a)))
-        ((K.copyGadE C φ hφ j hblk m₁ b₀).opathEquiv l o) = _
-    rw [ih (List.nodup_cons.1 hl).2, List.foldl_cons]
-    change _ = l.foldl _ (K.gupd (C.prog.sh j) i (C.prog.sel j m₁) s
-      (Function.update (K.gadVis C φ hφ j d l o) i (A.vis _ (K.gEO C j i a)) i))
-    rw [Function.update_self]
-    refine List.foldl_ext _ _ _ fun s' i' hi' => ?_
-    change _ = K.gupd (C.prog.sh j) i' (C.prog.sel j m₁) s'
-      (Function.update (K.gadVis C φ hφ j d l o) i (A.vis _ (K.gEO C j i a)) i')
-    rw [Function.update_of_ne (ne_of_mem_of_not_mem hi' hi)]
-
-/-- **The visible outcome read off the gadget alone depends on the outcomes only**, not on the
-parameter or the initial scratch. -/
-private theorem fin_runMem_copyGad (m₁ m₁' : M) (b₀ b₀' : B → Sc)
-    (s s' : Fin (A.ar (C.prog.sh j)) → Sc)
-    (o : ((K.compile C).cm.addEnv Y φ hφ).OPath
-      ((List.finRange (K.ng (C.prog.sh j) + 2)).map (K.gLoc C j))) :
-    K.fin (C.prog.sh j) ((K.gadC (C.prog.sh j) (C.prog.sel j m₁)).runMem (List.finRange _) s
-      ((K.copyGadE C φ hφ j hblk m₁ b₀).opathEquiv _ o)) =
-    K.fin (C.prog.sh j) ((K.gadC (C.prog.sh j) (C.prog.sel j m₁')).runMem (List.finRange _) s'
-      ((K.copyGadE C φ hφ j hblk m₁' b₀').opathEquiv _ o)) := by
-  have d : ∀ i, A.Ov (K.gsh (C.prog.sh j) i) := fun i =>
-    A.vis _ (Classical.choice (nonempty_O _ (K.gsel (C.prog.sh j) i (C.prog.sel j m₁) s)))
-  rw [K.runMem_copyGad C φ hφ j hblk m₁ b₀ d _ (List.nodup_finRange _),
-    K.runMem_copyGad C φ hφ j hblk m₁' b₀' d _ (List.nodup_finRange _)]
-  have h := K.fin_indep (C.prog.sh j) (C.prog.sel j m₁) (C.prog.sel j m₁') s s'
-    (K.gadVis C φ hφ j d _ o)
-  simp only [Prog.runTo] at h
-  rwa [List.take_of_length_le (by simp)] at h
-
-end GadEnv
-
-/-! ### The EC gadget of a link inside the compiled circuit with idle systems -/
-
-section ECEnv
-
-variable (φ hφ) (k : Layout.ULink C.blk)
-
-/-- The location of the compiled circuit of the `i`-th location of the EC gadget of `k`. -/
-private noncomputable def eLoc (i : Fin (K.ne + 2)) : Fin (K.nc C + 2) :=
-  (K.locE C).symm (.inr (k, i))
-
-omit [Inhabited Lb] in
-/-- The `i`-th location of the EC gadget of `k` is that location of the compiled circuit. -/
-private theorem locE_eLoc (i : Fin (K.ne + 2)) : K.locE C (K.eLoc C k i) = .inr (k, i) :=
-  (K.locE C).apply_symm_apply _
-
-omit [Inhabited Lb] in
-/-- The locations of the EC gadget of `k` run in their order. -/
-private theorem eLoc_strictMono : StrictMono (K.eLoc C k) :=
-  fun i i' h => (K.locE_symm_inr_lt_iff C k i i').2 h
-
-omit [Inhabited Lb] in
-/-- **The locations of the EC gadget of `k` in the compiled circuit**, in time order. -/
-private theorem ecList_eq_eLoc :
-    ecList (K.ce C) k = (List.finRange (K.ne + 2)).map (K.eLoc C k) := by
-  refine List.Pairwise.eq_of_mem_iff (r := (· < ·)) ((List.pairwise_lt_finRange _).filter _)
-    (List.pairwise_map.2 ((List.pairwise_lt_finRange _).imp fun h => K.eLoc_strictMono C k h))
-    fun x => ?_
-  simp only [ecList, List.mem_filter, List.mem_finRange, true_and, decide_eq_true_eq,
-    List.mem_map, K.isEC_ce_iff C x k, eLoc, Equiv.symm_apply_eq]
-  exact exists_congr fun i => eq_comm
-
-/-- The outcomes of a location of the EC gadget of `k` in the compiled circuit as those of the
-location of the EC gadget. -/
-private noncomputable def eEO (i : Fin (K.ne + 2)) :
-    (K.compile C).cm.O (K.eLoc C k i) ≃ A.O (K.ec.sh i) :=
-  Equiv.cast (congrArg (fun l => A.O (K.csh C l)) (K.locE_eLoc C k i))
-
-omit [Inhabited Lb] in
-/-- The systems of a location of the EC gadget of `k` in the compiled circuit are those of the
-location in the EC gadget alone, placed on the block of `k`. -/
-private theorem blk_eLoc (i : Fin (K.ne + 2)) :
-    (K.compile C).blk (K.eLoc C k i) =
-      (K.ec.blk i).map ⟨fun w => (k.val.2, w), Prod.mk_right_injective _⟩ := by
-  have key : ∀ l : K.CLoc C, l = .inr (k, i) →
-      univ.map (K.cpos C l) = (univ.map (K.ec.pos i)).map
-        ⟨fun w => (k.val.2, w), Prod.mk_right_injective _⟩ := by
-    rintro l rfl
-    rw [Finset.map_map]
-    rfl
-  exact key _ (K.locE_eLoc C k i)
-
-omit [Inhabited Lb] in
-/-- **The instrument of a location of the EC gadget of `k` in the compiled circuit with idle
-systems** is that of the location in the EC gadget alone, placed on the block of `k`. -/
-private theorem gate_eLoc (i : Fin (K.ne + 2)) (m₁ : M) (b : B → Sc) (s : Sc)
-    (o : (K.compile C).cm.O (K.eLoc C k i)) :
-    ((K.compile C).cm.addEnv Y φ hφ).gate (K.eLoc C k i) (m₁, Function.update b k.val.2 s) o =
-      lift (ecEmb (Y := Y) C k)
-        (lift (K.ec.pos i) (A.gate (K.ec.sh i) (K.ec.sel i s) (K.eEO C k i o))) := by
-  have key : ∀ (l : K.CLoc C) (hl : l = .inr (k, i)) (o : A.O (K.csh C l)),
-      lift (K.cpos C l) (A.gate (K.csh C l) (K.csel C l (m₁, Function.update b k.val.2 s)) o) =
-        lift ⟨fun w => (k.val.2, w), Prod.mk_right_injective _⟩
-          (lift (K.ec.pos i) (A.gate (K.ec.sh i) (K.ec.sel i s)
-            (cast (congrArg (fun l => A.O (K.csh C l)) hl) o))) := by
-    rintro l rfl o
-    rw [← lift_trans]
-    simp only [cpos, csel, Function.update_self]
-    rfl
-  rw [ecEmb, lift_trans]
-  exact congrArg (lift Function.Embedding.inl) (key _ (K.locE_eLoc C k i) o)
-
-omit [Inhabited Lb] in
-/-- **The update of the memory by a location of the EC gadget of `k` in the compiled circuit
-with idle systems**: the scratch of the block of `k` as in the EC gadget alone. -/
-private theorem upd_eLoc (i : Fin (K.ne + 2)) (m₁ : M) (b : B → Sc) (s : Sc)
-    (o : (K.compile C).cm.O (K.eLoc C k i)) :
-    ((K.compile C).cm.addEnv Y φ hφ).upd (K.eLoc C k i) (m₁, Function.update b k.val.2 s) o =
-      (m₁, Function.update b k.val.2 (K.ec.upd i s (A.vis _ (K.eEO C k i o)))) := by
-  have key : ∀ (l : K.CLoc C) (hl : l = .inr (k, i)) (o : A.O (K.csh C l)),
-      K.cupd C l (m₁, Function.update b k.val.2 s) (A.vis _ o) =
-        (m₁, Function.update b k.val.2 (K.ec.upd i s
-          (A.vis _ (cast (congrArg (fun l => A.O (K.csh C l)) hl) o)))) := by
-    rintro l rfl o
-    simp only [cupd, Function.update_self, Function.update_idem]
-    rfl
-  exact key _ (K.locE_eLoc C k i) o
-
-/-- **The EC gadget alone is a copy inside the compiled circuit with idle systems** on the block
-of `k`, sharing no environment, for the memory `m₁` of `C` and the scratch `b` of the other
-blocks. -/
-private noncomputable def copyECE
-    (hblk : ∀ x ∈ ecList (K.ce C) k, blk₁ x ⊆ ((K.compile C).blk x).map Function.Embedding.inl)
-    (m₁ : M) (b : B → Sc) :
-    CopyE ((K.compile C).cm.addEnv Y φ hφ) K.ecC blk₁ K.ec.blk Empty where
-  ι := ecEmb C k
-  κ := Function.Embedding.ofIsEmpty
-  disj _ z := isEmptyElim z
-  g := K.eLoc C k
-  g_mono := K.eLoc_strictMono C k
-  eO := K.eEO C k
-  ext s := (m₁, Function.update b k.val.2 s)
-  blk_sub i := by
-    refine (hblk _ ?_).trans ?_
-    · rw [K.ecList_eq_eLoc C k]
-      exact List.mem_map_of_mem (List.mem_finRange i)
-    · rw [K.blk_eLoc C k i, Finset.map_map]
-      exact subset_union_left
-  gate_eq i s o := K.gate_eLoc C φ hφ k i m₁ b s o
-  upd_eq i s o _ := K.upd_eLoc C φ hφ k i m₁ b s o
-
-end ECEnv
-
+end AddEnv
 
 /-- **The gadget of `j` inside a realization of the compiled circuit with a shared environment
 is the gadget alone, placed** (Gottesman, Definitions 10.2, 10.5, 14.1): if the locations of
@@ -1321,7 +822,18 @@ theorem exists_alone_gad_env {En : Finset (B × W ⊕ Y)}
         A.vis (C.prog.sh j) (K.dlab C j ((K.compile C).cm.opathOfEnv _ o)) := by
   have : Nonempty (Fin (A.ar (C.prog.sh j)) → Sc) := ⟨fun _ => K.s0⟩
   obtain ⟨e⟩ := nonempty_of_trace_eq_one r.env_trace
-  let D := K.copyGadE C φ hφ j hblk m.1 m.2
+  let D : CopyE ((K.compile C).cm.addEnv Y φ hφ) _ blk₁
+      (K.gadAt (C.prog.sh j) (C.prog.sel j m.1)).blk {y // y ∈ S} :=
+    { (K.copyGad C j m.1 m.2).addEnv φ hφ with
+      κ := idleEmb S
+      disj := fun _ _ => Sum.inl_ne_inr
+      blk_sub := fun i => by
+        refine (hblk _ ?_).trans ?_
+        · rw [K.gadList_ce_eq C j]
+          exact List.mem_map_of_mem (List.mem_finRange i)
+        · rw [show (K.compile C).blk (((K.copyGad C j m.1 m.2).addEnv φ hφ).g i) = _ from
+            K.blk_gadLoc C j i _, Finset.map_map, univ_map_idleEmb]
+          exact subset_rfl }
   let d : (B × W ⊕ Y → Lb) × (B × W ⊕ Y → Eb) := (fun _ => default, e)
   have hoff : ∀ i s k, RegOff (r.op (D.g i)
       (((K.compile C).cm.addEnv Y φ hφ).gate (D.g i) (D.ext s)) k) (univ.map D.κ) :=
@@ -1332,18 +844,23 @@ theorem exists_alone_gad_env {En : Finset (B × W ⊕ Y)}
   let e₀ : (Fin (A.ar (C.prog.sh j)) × W → Eb) × ({y // y ∈ S} → Eb) :=
     (fun c => e (D.ι c), fun z => e (D.κ z))
   simp only [dlab, Alphabet.vis_rep]
-  rw [K.gadList_eq_gLoc C j]
-  refine ⟨_, D.real d hoff e₀, D.pidxEquiv d hoff e₀ _, D.opathEquiv _, D.card_filter,
+  rw [K.gadList_eq C j]
+  refine ⟨_, D.real d hoff e₀, D.pidxEquiv _ _ _ _ _ _, D.opathEquiv _, D.card_filter,
     fun i s k => D.regLocal_real d hoff e₀ i s k, fun pth => ?_, fun pth => ?_, fun o => ?_⟩
-  · have h := D.pOp_map d hoff e₀ _ hl (fun c => m.2 (C.prog.pos j c)) pth
+  · have h := D.pOp_map (e₀ := e₀) _ _ (D.tp_cut d hoff) (D.ideal_cut r.toViewLocalRealization d)
+      (placeEnv_one D.ι D.κ) (placeEnv_mul _ _ D.disj) (D.placeEnv_cut_ins d hoff) _ hl
+      (fun c => m.2 (C.prog.pos j c)) pth
     rwa [hm] at h
-  · have h := D.pOut_map d hoff e₀ _ hl (fun c => m.2 (C.prog.pos j c)) pth
+  · have h := D.pOut_map _ _ (D.tp_cut d hoff) (D.ideal_cut r.toViewLocalRealization d) e₀ _ hl
+      (fun c => m.2 (C.prog.pos j c)) pth
     rwa [hm] at h
   · have h0 : ((C.m0, fun _ => K.s0) : M × (B → Sc)) =
         (C.m0, Function.extend (C.prog.pos j) (fun _ => K.s0) fun _ => K.s0) :=
       Prod.ext rfl (extend_comp_self (C.prog.pos j).injective _).symm
-    rw [runMem_opathOfEnv, h0, K.runMem_gad C φ hφ j hblk]
-    exact K.fin_runMem_copyGad C φ hφ j hblk _ _ _ _ _ _ o
+    rw [h0, K.runMem_gad C j]
+    refine (congrArg (fun x => K.fin _ (CMCircuit.runMem _ _ _ x))
+      ((K.copyGad C j m.1 m.2).addEnv_opathEquiv _ o)).trans ?_
+    exact K.fin_runMem_copyGad C j _ _ _ _ _ _ _
 
 /-- **The EC gadget of a link inside a realization of the compiled circuit with idle systems is
 the EC gadget alone, placed on the block of the link**, when the locations of the EC gadget
@@ -1363,7 +880,17 @@ theorem exists_alone_ec_env
           (rs.pOp (List.finRange (K.ne + 2)) (m.2 k.val.2) (f pth)) := by
   have : Nonempty Sc := ⟨K.s0⟩
   obtain ⟨e⟩ := nonempty_of_trace_eq_one r.env_trace
-  let D := K.copyECE C φ hφ k hblk m.1 m.2
+  let D : CopyE ((K.compile C).cm.addEnv Y φ hφ) _ blk₁ K.ec.blk Empty :=
+    { (K.copyEC C k m.1 m.2).addEnv φ hφ with
+      κ := Function.Embedding.ofIsEmpty
+      disj := fun _ z => isEmptyElim z
+      blk_sub := fun i => by
+        refine (hblk _ ?_).trans ?_
+        · rw [K.ecList_eq C k]
+          exact List.mem_map_of_mem (List.mem_finRange i)
+        · rw [show (K.compile C).blk (((K.copyEC C k m.1 m.2).addEnv φ hφ).g i) = _ from
+            K.blk_ecLoc C k i, Finset.map_map]
+          exact subset_union_left }
   let d : (B × W ⊕ Y → Lb) × (B × W ⊕ Y → Eb) := (fun _ => default, e)
   have hoff : ∀ i s k', RegOff (r.op (D.g i)
       (((K.compile C).cm.addEnv Y φ hφ).gate (D.g i) (D.ext s)) k') (univ.map D.κ) := by
@@ -1373,11 +900,13 @@ theorem exists_alone_ec_env
   let e₀ : (W → Eb) × (Empty → Eb) := (fun w => e (D.ι w), isEmptyElim)
   let eU := Equiv.prodUnique (W → Eb) (Empty → Eb)
   have hm : D.ext (m.2 k.val.2) = m := Prod.ext rfl (Function.update_eq_self _ _)
-  rw [K.ecList_eq_eLoc C k]
+  rw [K.ecList_eq C k]
   refine ⟨_, realMapEnv (D.real d hoff e₀) eU,
-    (D.pidxEquiv d hoff e₀ _).trans (pidxMapEnv _ eU _), D.card_filter,
+    (D.pidxEquiv _ _ _ _ _ _).trans (pidxMapEnv _ eU _), D.card_filter,
     fun i s k' u u' => D.regLocal_real d hoff e₀ i s k' (eU.symm u) (eU.symm u'), fun pth => ?_⟩
-  have h := D.pOp_map d hoff e₀ _ (List.pairwise_lt_finRange _) (m.2 k.val.2) pth
+  have h := D.pOp_map (e₀ := e₀) _ _ (D.tp_cut d hoff) (D.ideal_cut r d) (placeEnv_one D.ι D.κ)
+    (placeEnv_mul _ _ D.disj) (D.placeEnv_cut_ins d hoff) _ (List.pairwise_lt_finRange _)
+    (m.2 k.val.2) pth
   rw [hm] at h
   refine h.trans ((placeEnv_of_isEmpty _ _ (Equiv.prodCongr (Equiv.refl (W → Lb)) eU).symm
     (fun x => ⟨rfl, eU.apply_symm_apply x.2⟩) _).trans ?_)
