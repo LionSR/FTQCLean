@@ -2089,6 +2089,9 @@ import FTQCLean.Codes.Quantum.SteaneMultiBlockTransversal
 import FTQCLean.FT.ExRec.HilbertPerBlock
 import FTQCLean.FT.ExRec.HilbertPerBlockCode
 import FTQCLean.FT.ExRec.HilbertPerBlockProtocol
+import FTQCLean.FT.PatchRotationRegions
+import FTQCLean.FT.PatchRotationMerged
+import FTQCLean.FT.PatchRotationMergedLower
 import FTQCLean.FT.PatchRotationStages
 import FTQCLean.FT.Tower.CliffordMalignant
 import FTQCLean.FT.Tower.CliffordTowerBookkeeping
