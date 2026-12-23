@@ -20,7 +20,7 @@ example (t : ℕ) :
       t * (4 * Fintype.card (Port (Fin 13) 17)) :=
   frame.stock_card (withTurns waits) t
 
-open scoped Classical in
+open scoped _root_.Classical in
 example {Ω R : Type} [Fintype Ω] [Fintype R] {n t : ℕ}
     (i : Fin n ≃ R × (ZMod 17 × ZMod 17)) (law : FaultRecordLaw (Stocked t) Ω)
     (η : ℝ) (hr : ∀ a : Live t, law.rates (frame.nonreserve (withTurns waits) t a) ≤ η)

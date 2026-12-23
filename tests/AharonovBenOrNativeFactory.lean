@@ -21,14 +21,14 @@ example (t : ℕ) :
         28 * (frame.sourceSize false + frame.sourceSize true) + 676) + 39 :=
   total_count t
 
-open scoped Classical in
+open scoped _root_.Classical in
 example {t : ℕ} (F : Finset (AllLocations t)) (a : ZMod 17) :
     let c := frame.nativeClock (withTurns waits) t
     (frame.realSequence (frame.monitored c) F
       (frame.programAt c positive F (allLocations t F a).program)).IsTP :=
   frame.nativeProgram_tp _ positive F _
 
-open scoped Classical in
+open scoped _root_.Classical in
 example {Ω R : Type} [Fintype Ω] [Fintype R] {n t : ℕ}
     (i : Fin n ≃ R × (ZMod 17 × ZMod 17)) (law : FaultRecordLaw (AllLocations t) Ω)
     (η : ℝ) (hr : ∀ a : frame.CompleteLedger (withTurns waits) t,
