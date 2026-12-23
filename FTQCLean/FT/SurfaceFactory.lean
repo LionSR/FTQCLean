@@ -513,27 +513,21 @@ theorem uniformBound_eq (c : ℝ) {Δ : ℕ} (hΔ : 1 ≤ Δ) {p : ℝ} (d : ℕ
   field_simp
 
 open scoped Classical in
-/-- **Threshold theorem for surface-code computations (§17.3.5).** Let the gadgets have counting
-degree `≤ Δ` and at most `c d³` locations at distance `d`, the physical rate satisfy
-`2 e Δ √p < 1`, and the injected magic states have weight `ε₀` with `4 A ε₀² < 1`
-(`A = 14865`). Then there are constants `a, b` such that for every `N ≥ 1` and `0 < ε ≤ 1` there
-are a distance `d ≤ a log (N / ε) + b` and a number of distillation levels `r` with
-`3^r ≤ a log (N / ε) + b` (so `r = O(log log (N / ε))`) such that **every** computation in the
-common local stochastic fault model with at most `cG N` Clifford gadgets, each witnessed with
-weight `uniformBound c Δ p d`, and at most `N` magic states, each from a level-`r` 15-to-1 factory
-whose rounds fail with weight `cR · uniformBound c Δ p d`, gives a wrong answer or aborts with
-probability at most `ε`. -/
-theorem surface_threshold {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p : ℝ} (hc : 0 ≤ c) (hcG : 0 ≤ cG)
+/-- Use a physical location rate independently of the rate in the counting
+bound. This lets the same factory estimate consume gadget certificates
+whose detector rates have already been pulled back to physical sources. -/
+theorem surface_threshold_at_rate {rate : ℝ} (hrate : 0 ≤ rate)
+    {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p : ℝ} (hc : 0 ≤ c) (hcG : 0 ≤ cG)
     (hcR : 0 ≤ cR) (hp : 0 < p) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) (hε₀ : 0 < ε₀)
     (hq : 4 * 14865 * ε₀ ^ 2 < 1) :
     ∃ a b : ℝ, ∀ (N : ℕ) (ε : ℝ), 1 ≤ N → 0 < ε → ε ≤ 1 →
       ∃ d r : ℕ, 1 ≤ d ∧ (d : ℝ) ≤ a * Real.log (N / ε) + b ∧
         (3 : ℝ) ^ r ≤ a * Real.log (N / ε) + b ∧
         ∀ {Loc Ω : Type} [Fintype Loc] [DecidableEq Loc] [Fintype Ω] (path : Ω → Finset Loc)
-          (μ : Ω → ℝ), (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) (fun _ => p) →
+          (μ : Ω → ℝ), (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) (fun _ => rate) →
           ∀ P : Computation Loc Ω, (P.G : ℝ) ≤ cG * N → P.nT ≤ N →
-          (∀ g, Witnessed path (fun _ => p) (P.region g) (P.fails g) (uniformBound c Δ p d)) →
-          (∀ j, IsFactorySlot path (fun _ => p) QRM15 3 ε₀ (cR * uniformBound c Δ p d) r
+          (∀ g, Witnessed path (fun _ => rate) (P.region g) (P.fails g) (uniformBound c Δ p d)) →
+          (∀ j, IsFactorySlot path (fun _ => rate) QRM15 3 ε₀ (cR * uniformBound c Δ p d) r
             (P.slotRegion j) (P.slot j)) →
           ∑ ω with P.wrong ω, μ ω ≤ ε := by
   set ρ := 2 * Real.exp 1 * Δ * Real.sqrt p with hρdef
@@ -657,7 +651,7 @@ theorem surface_threshold {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p : ℝ} (h
         _ ≤ 1 := by norm_num
     have h : ∑ ω with P.wrong ω, μ ω ≤ P.G * β +
         P.nT * (ε₀ * q ^ ((3 ^ r - 1) / 2) + 2 * (3 * δ + 4 * δ ^ 3)) :=
-      surface_computation_bound hp.le hμ noise P hε₀.le hδ0 hD hgad hslot
+      surface_computation_bound hrate hμ noise P hε₀.le hδ0 hD hgad hslot
     have hqJ : q ^ ((3 ^ r - 1) / 2) ≤ q ^ j :=
       pow_le_pow_of_le_one hq0.le hq.le (by omega)
     have hslotb : ε₀ * q ^ ((3 ^ r - 1) / 2) + 2 * (3 * δ + 4 * δ ^ 3) ≤
@@ -693,6 +687,32 @@ theorem surface_threshold {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p : ℝ} (h
         _ ≤ (cG + 8 * cR) * N * η + ε / 2 := by rw [e1]; linarith
         _ ≤ ε := by linarith
     linarith
+
+open scoped Classical in
+/-- **Threshold theorem for surface-code computations (§17.3.5).** Let the gadgets have counting
+degree `≤ Δ` and at most `c d³` locations at distance `d`, the physical rate satisfy
+`2 e Δ √p < 1`, and the injected magic states have weight `ε₀` with `4 A ε₀² < 1`
+(`A = 14865`). Then there are constants `a, b` such that for every `N ≥ 1` and `0 < ε ≤ 1` there
+are a distance `d ≤ a log (N / ε) + b` and a number of distillation levels `r` with
+`3^r ≤ a log (N / ε) + b` (so `r = O(log log (N / ε))`) such that **every** computation in the
+common local stochastic fault model with at most `cG N` Clifford gadgets, each witnessed with
+weight `uniformBound c Δ p d`, and at most `N` magic states, each from a level-`r` 15-to-1 factory
+whose rounds fail with weight `cR · uniformBound c Δ p d`, gives a wrong answer or aborts with
+probability at most `ε`. -/
+theorem surface_threshold {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p : ℝ} (hc : 0 ≤ c) (hcG : 0 ≤ cG)
+    (hcR : 0 ≤ cR) (hp : 0 < p) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) (hε₀ : 0 < ε₀)
+    (hq : 4 * 14865 * ε₀ ^ 2 < 1) :
+    ∃ a b : ℝ, ∀ (N : ℕ) (ε : ℝ), 1 ≤ N → 0 < ε → ε ≤ 1 →
+      ∃ d r : ℕ, 1 ≤ d ∧ (d : ℝ) ≤ a * Real.log (N / ε) + b ∧
+        (3 : ℝ) ^ r ≤ a * Real.log (N / ε) + b ∧
+        ∀ {Loc Ω : Type} [Fintype Loc] [DecidableEq Loc] [Fintype Ω] (path : Ω → Finset Loc)
+          (μ : Ω → ℝ), (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) (fun _ => p) →
+          ∀ P : Computation Loc Ω, (P.G : ℝ) ≤ cG * N → P.nT ≤ N →
+          (∀ g, Witnessed path (fun _ => p) (P.region g) (P.fails g) (uniformBound c Δ p d)) →
+          (∀ j, IsFactorySlot path (fun _ => p) QRM15 3 ε₀ (cR * uniformBound c Δ p d) r
+            (P.slotRegion j) (P.slot j)) →
+          ∑ ω with P.wrong ω, μ ω ≤ ε :=
+  surface_threshold_at_rate hp.le hΔ hc hcG hcR hp hr hε₀ hq
 
 /-! ### The explicit threshold -/
 
