@@ -21,12 +21,12 @@ two sets `A` and `B` of virtual boundary vertices; the observable counts the edg
 residual error of a decoder that flips the observable then contains a path of links from `A` to
 `B`.
 
-Let the links with displacement `x` have rate at most `ε x`, and let the decoder minimize the total
-cost `-log (ε x)` of its correction. At least half of the cost of the path lies on links that
-occurred. A given path with links `e` therefore has probability at most `∏ 2 √(ε e)`, and the
-non-backtracking paths are counted with these weights (`NBWord.sum_words_le`). The failure
-probability decays exponentially in the distance if
-`∑ x, 2 √(ε x) / (ρ + 2 √(ε x)) ≤ 1` for some `ρ < 1`.
+Let every link `e` have rate at most `ε e`, and let the decoder minimize the total cost `-log (ε e)`
+of its correction. At least half of the cost of the path lies on links that occurred. A given path
+with links `e` therefore has probability at most `∏ 2 √(ε e)`, and the non-backtracking paths are
+counted with these weights (`NBWord.sum_words_le`). The failure probability decays exponentially in
+the distance if, for some `ρ < 1`, the sum of `2 √(ε e) / (ρ + 2 √(ε e))` over the links `e` at a
+vertex is at most `1` for every vertex.
 
 This refines the counting argument of Fowler (`1206.0800v2`), which uses the number of neighbours of
 a vertex and the largest rate of a link. That argument is the case of equal rates.
@@ -37,7 +37,6 @@ from `A` to `B` contains at most two of them.
 ## Main definitions
 
 * `MatchingGraph P V`: a placement of the detectors of `P` in `V`, and the link of every fault.
-* `MatchingGraph.edgeRate ε`: the rate of an edge as a function of its displacement.
 * `MatchingGraph.linkCost ε`: the cost `-log` of the rate of the link of a fault.
 
 ## Main statements
@@ -78,24 +77,9 @@ namespace MatchingGraph
 variable {Con Obs ι V : Type*} [Fintype Con] [Fintype Obs] [Fintype ι]
   {P : DistProblem Con Obs ι}
 
-section Rates
-
-variable [AddCommGroup V]
-
-/-- The rate of an edge, given as a function of its displacement. -/
-def edgeRate (ε : V → ℝ) (hε : ∀ x, ε (-x) = ε x) (e : Sym2 V) : ℝ :=
-  Sym2.lift ⟨fun u v => ε (v - u), fun u v => show ε (v - u) = ε (u - v) by
-    rw [← hε, neg_sub]⟩ e
-
-@[simp] theorem edgeRate_mk (ε : V → ℝ) (hε : ∀ x, ε (-x) = ε x) (u v : V) :
-    edgeRate ε hε s(u, v) = ε (v - u) := rfl
-
 /-- The cost of a fault: `-log` of the rate of its link, and `0` for a fault without effect. -/
-noncomputable def linkCost (G : MatchingGraph P V) (ε : V → ℝ) (hε : ∀ x, ε (-x) = ε x)
-    (μ : ι) : ℝ :=
-  (G.lab μ).elim 0 fun e => -Real.log (edgeRate ε hε e)
-
-end Rates
+noncomputable def linkCost (G : MatchingGraph P V) (ε : Sym2 V → ℝ) (μ : ι) : ℝ :=
+  (G.lab μ).elim 0 fun e => -Real.log (ε e)
 
 /-- Sums over faults of functions of the links are sums over the links that occur an odd number of
 times. -/
@@ -124,24 +108,25 @@ theorem exists_oddLinks (lab : ι → Option (Sym2 V)) (r : ι → F2) :
     rw [← sum_filter, ← mul_sum]
     rcases F2.eq_zero_or_eq_one (∑ μ with lab μ = some e, r μ) with h | h <;> simp [h]
 
-variable [AddCommGroup V] (G : MatchingGraph P V) {ε : V → ℝ} {hε : ∀ x, ε (-x) = ε x}
+variable [AddCommGroup V] (G : MatchingGraph P V) {ε : Sym2 V → ℝ}
 
 open Classical in
 /-- **A logical error of a minimum-cost decoder contains a path from `A` to `B` with half of its
 cost on links that occurred.** -/
 theorem exists_halfFaulty_path [DecidableEq ι] [DecidableEq V] {steps : Finset V}
     (hsteps : ∀ μ u v, G.lab μ = some s(u, v) → v - u ∈ steps)
-    (hε1 : ∀ x ∈ steps, ε x ≤ 1) (hε0 : ∀ x ∈ steps, 0 < ε x)
+    (hε1 : ∀ μ e, G.lab μ = some e → ε e ≤ 1) (hε0 : ∀ μ e, G.lab μ = some e → 0 < ε e)
     {h : V →+ ℤ} (hh : ∀ x ∈ steps, h x ≤ 1) {d : ℕ} (hA : ∀ a ∈ G.A, h a ≤ 0)
     (hB : ∀ b ∈ G.B, (d : ℤ) ≤ h b) (hd : 1 ≤ d)
-    {dec : Decoder P} (hdec : dec.IsMinCost (G.linkCost ε hε)) {Φ : Finset ι}
+    {dec : Decoder P} (hdec : dec.IsMinCost (G.linkCost ε)) {Φ : Finset ι}
     (hfail : P.L *ᵥ (F2.indicator Φ + dec.decode (P.H *ᵥ F2.indicator Φ)) ≠ 0) :
     ∃ a ∈ G.A, (∃ μ e, G.lab μ = some e ∧ a ∈ e) ∧ ∃ l : List V, (∀ x ∈ l, x ∈ steps) ∧
-      d ≤ l.length ∧ l.length ≤ Fintype.card ι ∧ (stepEdges a l).Nodup ∧
+      d ≤ l.length ∧ l.length ≤ Fintype.card ι ∧
+      (∀ e ∈ stepEdges a l, ∃ μ, G.lab μ = some e) ∧ (stepEdges a l).Nodup ∧
       ((stepEdges a l).toFinset.filter fun e => ∃ v ∈ e, v ∈ G.A ∪ G.B).card ≤ 2 ∧
       ∃ C ⊆ (stepEdges a l).toFinset, (∀ e ∈ C, ∃ μ ∈ Φ, G.lab μ = some e) ∧
-        2 * ∑ e ∈ C, Real.log (edgeRate ε hε e) ≤
-          ∑ e ∈ (stepEdges a l).toFinset, Real.log (edgeRate ε hε e) := by
+        2 * ∑ e ∈ C, Real.log (ε e) ≤
+          ∑ e ∈ (stepEdges a l).toFinset, Real.log (ε e) := by
   set f : ι → F2 := F2.indicator Φ
   set r : ι → F2 := f + dec.decode (P.H *ᵥ f)
   have hHr : P.H *ᵥ r = 0 := by
@@ -188,7 +173,7 @@ theorem exists_halfFaulty_path [DecidableEq ι] [DecidableEq V] {steps : Finset 
     rw [ne_eq, ← List.length_eq_zero_iff, length_stepEdges]
     omega
   obtain ⟨e₀, he₀⟩ := List.exists_mem_of_ne_nil _ hne
-  refine ⟨a, ha, ?_, l, hlsteps, hlen, ?_, hnodup, ?_, ?_⟩
+  refine ⟨a, ha, ?_, l, hlsteps, hlen, ?_, fun e he => ?_, hnodup, ?_, ?_⟩
   · have hpos : 0 < l.length := by omega
     cases l with
     | nil => simp at hpos
@@ -197,6 +182,8 @@ theorem exists_halfFaulty_path [DecidableEq ι] [DecidableEq V] {steps : Finset 
       exact ⟨μ, _, hμ, Sym2.mem_mk_left _ _⟩
   · rw [← length_stepEdges a l, ← List.toFinset_card_of_nodup hnodup]
     exact (card_le_card hsubR).trans hRcard
+  · obtain ⟨μ, -, hμ⟩ := hR _ (hsubR (List.mem_toFinset.2 he))
+    exact ⟨μ, hμ⟩
   · rw [hl]
     exact card_filter_edges_touch_le_two hp hends
   -- one fault of the residual error on every link of the path
@@ -208,18 +195,14 @@ theorem exists_halfFaulty_path [DecidableEq ι] [DecidableEq V] {steps : Finset 
     have h1 := (hg e he).2
     rw [heq, (hg e' he').2] at h1
     exact (Option.some_injective _ h1).symm
-  have hcost : ∀ e ∈ E, G.linkCost ε hε (g e) = -Real.log (edgeRate ε hε e) := fun e he => by
+  have hcost : ∀ e ∈ E, G.linkCost ε (g e) = -Real.log (ε e) := fun e he => by
     simp [linkCost, (hg e he).2]
-  have hcost0 : ∀ μ, 0 ≤ G.linkCost ε hε μ := by
+  have hcost0 : ∀ μ, 0 ≤ G.linkCost ε μ := by
     intro μ
     unfold linkCost
     cases hμ : G.lab μ with
     | none => simp
-    | some e =>
-      induction e with
-      | _ u v =>
-        have := hsteps μ u v hμ
-        simpa using Real.log_nonpos (hε0 _ this).le (hε1 _ this)
+    | some e => simpa using Real.log_nonpos (hε0 μ e hμ).le (hε1 μ e hμ)
   have hclosed : P.H *ᵥ F2.indicator (E.image g) = 0 := by
     funext d
     simp only [mulVec, dotProduct, F2.indicator_apply, mul_ite, mul_one, mul_zero, sum_ite_mem,
@@ -307,52 +290,34 @@ noncomputable def boundaryFactor (κ : ℝ) (e : Sym2 V) : ℝ :=
 
 open Classical in
 /-- The event of `exists_halfFaulty_path` for one walk: the walk that starts at `a` and has the
-steps `l` repeats no link, has at most two links at the boundary, and at least half of its cost lies
-on links that occurred. -/
-def HalfFaultyWalk [DecidableEq V] (ε : V → ℝ) (hε : ∀ x, ε (-x) = ε x) (a : V)
-    (l : List V) (Φ : Finset ι) : Prop :=
-  ((stepEdges a l).Nodup ∧
+steps `l` consists of links, repeats no link, has at most two links at the boundary, and at least
+half of its cost lies on links that occurred. -/
+def HalfFaultyWalk [DecidableEq V] (ε : Sym2 V → ℝ) (a : V) (l : List V) (Φ : Finset ι) : Prop :=
+  ((∀ e ∈ stepEdges a l, ∃ μ, G.lab μ = some e) ∧ (stepEdges a l).Nodup ∧
     ((stepEdges a l).toFinset.filter fun e => ∃ v ∈ e, v ∈ G.A ∪ G.B).card ≤ 2) ∧
   ∃ C ⊆ (stepEdges a l).toFinset, (∀ e ∈ C, ∃ μ ∈ Φ, G.lab μ = some e) ∧
-    2 * ∑ e ∈ C, Real.log (edgeRate ε hε e) ≤
-      ∑ e ∈ (stepEdges a l).toFinset, Real.log (edgeRate ε hε e)
-
-omit [Fintype ι] [DecidableEq ι] in
-theorem exists_eq_of_mem_stepEdges {steps : Finset V} {a : V} {l : List V}
-    (hl : ∀ x ∈ l, x ∈ steps) {e : Sym2 V} (he : e ∈ stepEdges a l) :
-    ∃ u, ∃ x ∈ steps, e = s(u, u + x) := by
-  induction l generalizing a with
-  | nil => simp at he
-  | cons x l ih =>
-    rcases List.mem_cons.1 he with rfl | he
-    · exact ⟨a, x, hl x (by simp), rfl⟩
-    · exact ih (fun y hy => hl y (by simp [hy])) he
+    2 * ∑ e ∈ C, Real.log (ε e) ≤
+      ∑ e ∈ (stepEdges a l).toFinset, Real.log (ε e)
 
 open Classical in
-/-- The probability of `HalfFaultyWalk` is at most `κ² ∏ 2 √(ε x)` over the steps `x`. -/
-theorem prob_halfFaultyWalk_le [DecidableEq V] {steps : Finset V} (hε0 : ∀ x ∈ steps, 0 < ε x)
+/-- The probability of `HalfFaultyWalk` is at most `κ² ∏ 2 √(ε e)` over the edges `e` of the
+walk. -/
+theorem prob_halfFaultyWalk_le [DecidableEq V] (hε0 : ∀ μ e, G.lab μ = some e → 0 < ε e)
     {w : Finset ι → ℝ} {q : ι → ℝ} (hw : IsLocalStochastic w q) {κ : ℝ} (hκ : 1 ≤ κ)
-    (hrate : ∀ u, ∀ x ∈ steps, linkRate G.lab q s(u, u + x) ≤
-      G.boundaryFactor κ s(u, u + x) * ε x)
-    (a : V) {l : List V} (hl : ∀ x ∈ l, x ∈ steps) :
-    eventProb w (G.HalfFaultyWalk ε hε a l) ≤
-      κ ^ 2 * (l.map fun x => 2 * √(ε x)).prod := by
-  by_cases hg : (stepEdges a l).Nodup ∧
+    (hrate : ∀ e, linkRate G.lab q e ≤ G.boundaryFactor κ e * ε e) (a : V) (l : List V) :
+    eventProb w (G.HalfFaultyWalk ε a l) ≤
+      κ ^ 2 * ((stepEdges a l).map fun e => 2 * √(ε e)).prod := by
+  by_cases hg : (∀ e ∈ stepEdges a l, ∃ μ, G.lab μ = some e) ∧ (stepEdges a l).Nodup ∧
       ((stepEdges a l).toFinset.filter fun e => ∃ v ∈ e, v ∈ G.A ∪ G.B).card ≤ 2
-  · have hedge : ∀ e ∈ (stepEdges a l).toFinset, 0 < edgeRate ε hε e ∧ linkRate G.lab q e ≤
-        G.boundaryFactor κ e * edgeRate ε hε e := by
-      intro e he
-      obtain ⟨u, x, hx, rfl⟩ := exists_eq_of_mem_stepEdges hl (List.mem_toFinset.1 he)
-      rw [edgeRate_mk, add_sub_cancel_left]
-      exact ⟨hε0 x hx, hrate u x hx⟩
-    have h1 := prob_halfFaulty_le hw G.lab hκ (fun e he => (hedge e he).1)
-      (fun e he => (hedge e he).2) hg.2
+  · have h1 := prob_halfFaulty_le hw G.lab hκ (E := (stepEdges a l).toFinset) (ρ := ε)
+      (fun e he => by
+        obtain ⟨μ, hμ⟩ := hg.1 e (List.mem_toFinset.1 he)
+        exact hε0 μ e hμ)
+      (fun e _ => hrate e) hg.2.2
     refine (eventProb_mono hw.nonneg fun Φ h => h.2).trans (h1.trans_eq ?_)
-    rw [List.prod_toFinset _ hg.1,
-      map_stepEdges (g := fun e => 2 * √(edgeRate ε hε e)) (w := fun x => 2 * √(ε x))
-        fun u x => by simp]
+    rw [List.prod_toFinset _ hg.2.1]
   · rw [eventProb_eq_zero fun Φ h => hg h.1]
-    have : 0 ≤ (l.map fun x => 2 * √(ε x)).prod := List.prod_nonneg fun y hy => by
+    have : 0 ≤ ((stepEdges a l).map fun e => 2 * √(ε e)).prod := List.prod_nonneg fun y hy => by
       obtain ⟨x, -, rfl⟩ := List.mem_map.1 hy
       positivity
     positivity
@@ -364,73 +329,76 @@ def negStep {steps : Finset V} (hneg : ∀ x ∈ steps, -x ∈ steps) (x : steps
 /-- `exists_halfFaulty_path` in terms of the finite sets of non-backtracking words. -/
 theorem exists_halfFaultyWalk [DecidableEq V] {steps : Finset V} (hneg : ∀ x ∈ steps, -x ∈ steps)
     (hsteps : ∀ μ u v, G.lab μ = some s(u, v) → v - u ∈ steps)
-    (hε1 : ∀ x ∈ steps, ε x ≤ 1) (hε0 : ∀ x ∈ steps, 0 < ε x)
+    (hε1 : ∀ μ e, G.lab μ = some e → ε e ≤ 1) (hε0 : ∀ μ e, G.lab μ = some e → 0 < ε e)
     {h : V →+ ℤ} (hh : ∀ x ∈ steps, h x ≤ 1) {d : ℕ} (hA : ∀ a ∈ G.A, h a ≤ 0)
     (hB : ∀ b ∈ G.B, (d : ℤ) ≤ h b) (hd : 1 ≤ d)
     {S : Finset V} (hS : ∀ a ∈ G.A, ∀ μ e, G.lab μ = some e → a ∈ e → a ∈ S)
-    {dec : Decoder P} (hdec : dec.IsMinCost (G.linkCost ε hε)) {Φ : Finset ι}
+    {dec : Decoder P} (hdec : dec.IsMinCost (G.linkCost ε)) {Φ : Finset ι}
     (hΦ : P.L *ᵥ (F2.indicator Φ + dec.decode (P.H *ᵥ F2.indicator Φ)) ≠ 0) :
     ∃ a ∈ S, ∃ n ∈ Icc d (Fintype.card ι), ∃ l ∈ NBWord.words (negStep hneg) n,
-      G.HalfFaultyWalk ε hε a (l.map Subtype.val) Φ := by
-  obtain ⟨a, ha, ⟨μ, e, hμ, hae⟩, l, hl, hdl, hlN, hnd, hT, hC⟩ :=
+      G.HalfFaultyWalk ε a (l.map Subtype.val) Φ := by
+  obtain ⟨a, ha, ⟨μ, e, hμ, hae⟩, l, hl, hdl, hlN, hlk, hnd, hT, hC⟩ :=
     G.exists_halfFaulty_path hsteps hε1 hε0 hh hA hB hd hdec hΦ
   lift l to List steps using hl
   rw [List.length_map] at hdl hlN
   refine ⟨a, hS a ha μ e hμ hae, l.length, mem_Icc.2 ⟨hdl, hlN⟩, l,
-    NBWord.mem_words.2 ⟨rfl, ?_⟩, ⟨hnd, hT⟩, hC⟩
+    NBWord.mem_words.2 ⟨rfl, ?_⟩, ⟨hlk, hnd, hT⟩, hC⟩
   have h1 := isChain_ne_neg_of_nodup hnd
   rw [List.isChain_map] at h1
   exact h1.imp fun x y hxy h => hxy (congrArg Subtype.val h)
 
 /-- The walks of length `n + 1` from `a` together have probability at most `κ² K ρ ^ n`. -/
 theorem prob_exists_word_le [DecidableEq V] {steps : Finset V} (hneg : ∀ x ∈ steps, -x ∈ steps)
-    (hε0 : ∀ x ∈ steps, 0 < ε x) {w : Finset ι → ℝ} {q : ι → ℝ} (hw : IsLocalStochastic w q)
-    {κ : ℝ} (hκ : 1 ≤ κ)
-    (hrate : ∀ u, ∀ x ∈ steps, linkRate G.lab q s(u, u + x) ≤
-      G.boundaryFactor κ s(u, u + x) * ε x)
-    {ρ K : ℝ} (hρ0 : 0 < ρ) (hsum : ∑ x ∈ steps, 2 * √(ε x) / (ρ + 2 * √(ε x)) ≤ 1)
-    (hK0 : 0 ≤ K) (hK : ∀ x ∈ steps, ρ + 2 * √(ε x) ≤ K) (a : V) (n : ℕ) :
+    (hε0 : ∀ μ e, G.lab μ = some e → 0 < ε e) {w : Finset ι → ℝ} {q : ι → ℝ}
+    (hw : IsLocalStochastic w q) {κ : ℝ} (hκ : 1 ≤ κ)
+    (hrate : ∀ e, linkRate G.lab q e ≤ G.boundaryFactor κ e * ε e) {ρ K : ℝ} (hρ0 : 0 < ρ)
+    (hsum : ∀ u, ∑ x ∈ steps, 2 * √(ε s(u, u + x)) / (ρ + 2 * √(ε s(u, u + x))) ≤ 1)
+    (hK0 : 0 ≤ K) (hK : ∀ u, ∀ x ∈ steps, ρ + 2 * √(ε s(u, u + x)) ≤ K) (a : V) (n : ℕ) :
     eventProb w (fun Φ => ∃ l ∈ NBWord.words (negStep hneg) (n + 1),
-      G.HalfFaultyWalk ε hε a (l.map Subtype.val) Φ) ≤ κ ^ 2 * (K * ρ ^ n) := by
-  let W : steps → ℝ := fun x => 2 * √(ε x.val)
+      G.HalfFaultyWalk ε a (l.map Subtype.val) Φ) ≤ κ ^ 2 * (K * ρ ^ n) := by
+  let act : V → steps → V := fun u x => u + x.val
+  let W : V → steps → ℝ := fun u x => 2 * √(ε s(u, u + x.val))
+  have hW : ∀ (l : List steps) (a : V),
+      ((stepEdges a (l.map Subtype.val)).map fun e => 2 * √(ε e)).prod =
+        NBWord.weight act W a l := by
+    intro l
+    induction l with
+    | nil => intro; rfl
+    | cons x l ih => intro a; simp only [List.map_cons, stepEdges_cons, List.prod_cons, ih]; rfl
   have h1 : ∀ l ∈ NBWord.words (negStep hneg) (n + 1),
-      eventProb w (G.HalfFaultyWalk ε hε a (l.map Subtype.val)) ≤ κ ^ 2 * (l.map W).prod := by
-    intro l _
-    have := G.prob_halfFaultyWalk_le (hε := hε) hε0 hw hκ hrate a (l := l.map Subtype.val)
-      fun x hx => by
-        obtain ⟨y, -, rfl⟩ := List.mem_map.1 hx
-        exact y.property
-    rwa [List.map_map] at this
-  have h2 : ∑ l ∈ NBWord.words (negStep hneg) (n + 1), (l.map W).prod ≤ K * ρ ^ n := by
-    refine NBWord.sum_words_le (fun x => ?_) (fun x => ?_) hρ0 ?_ hK0
-      (fun x : steps => hK x.val x.property) n
+      eventProb w (G.HalfFaultyWalk ε a (l.map Subtype.val)) ≤
+        κ ^ 2 * NBWord.weight act W a l := fun l _ =>
+    hW l a ▸ G.prob_halfFaultyWalk_le hε0 hw hκ hrate a (l.map Subtype.val)
+  have h2 : ∑ l ∈ NBWord.words (negStep hneg) (n + 1), NBWord.weight act W a l ≤ K * ρ ^ n := by
+    refine NBWord.sum_words_le (fun u x => ?_) (fun u x => ?_) hρ0 (fun u => ?_) hK0
+      (fun u (x : steps) => hK u x.val x.property) n a
     · positivity
-    · simp only [negStep, hε]
-    · exact (sum_coe_sort steps fun x => 2 * √(ε x) / (ρ + 2 * √(ε x))).trans_le hsum
+    · simp only [act, negStep, add_neg_cancel_right, Sym2.eq_swap]
+    · exact (sum_coe_sort steps fun x => 2 * √(ε s(u, u + x)) /
+        (ρ + 2 * √(ε s(u, u + x)))).trans_le (hsum u)
   refine (eventProb_le_sum hw.nonneg _ _ (fun Φ h => h) h1).trans ?_
   rw [← mul_sum]
   exact mul_le_mul_of_nonneg_left h2 (by positivity)
 
 open Classical in
 /-- **Threshold bound for weighted matching.** Let the noise be local stochastic, let the rate of
-every link with displacement `x` be at most `ε x` (at most `κ ε x` if the link touches the
-boundary), and let the decoder minimize the cost `-log (ε x)`. If
-`∑ x, 2 √(ε x) / (ρ + 2 √(ε x)) ≤ 1` with `ρ < 1` and every path from `A` to `B` has at least `d`
-links, then a logical error has probability at most `|S| κ² K ρ ^ (d - 1) / (1 - ρ)`, where `S`
-contains the vertices of `A` at which a link ends. -/
+every link `e` be at most `ε e` (at most `κ ε e` if the link touches the boundary), and let the
+decoder minimize the cost `-log (ε e)`. If `∑ e, 2 √(ε e) / (ρ + 2 √(ε e)) ≤ 1` for the edges `e` at
+every vertex, with `ρ < 1`, and if every path from `A` to `B` has at least `d` links, then a logical
+error has probability at most `|S| κ² K ρ ^ (d - 1) / (1 - ρ)`, where `S` contains the vertices of
+`A` at which a link ends. -/
 theorem prob_logicalFail_le [DecidableEq V] {steps : Finset V} (hneg : ∀ x ∈ steps, -x ∈ steps)
     (hsteps : ∀ μ u v, G.lab μ = some s(u, v) → v - u ∈ steps)
-    (hε1 : ∀ x ∈ steps, ε x ≤ 1) (hε0 : ∀ x ∈ steps, 0 < ε x)
+    (hε1 : ∀ μ e, G.lab μ = some e → ε e ≤ 1) (hε0 : ∀ μ e, G.lab μ = some e → 0 < ε e)
     {h : V →+ ℤ} (hh : ∀ x ∈ steps, h x ≤ 1) {d : ℕ} (hA : ∀ a ∈ G.A, h a ≤ 0)
     (hB : ∀ b ∈ G.B, (d : ℤ) ≤ h b) (hd : 1 ≤ d)
     {S : Finset V} (hS : ∀ a ∈ G.A, ∀ μ e, G.lab μ = some e → a ∈ e → a ∈ S)
-    {dec : Decoder P} (hdec : dec.IsMinCost (G.linkCost ε hε))
+    {dec : Decoder P} (hdec : dec.IsMinCost (G.linkCost ε))
     {w : Finset ι → ℝ} {q : ι → ℝ} (hw : IsLocalStochastic w q) {κ : ℝ} (hκ : 1 ≤ κ)
-    (hrate : ∀ u, ∀ x ∈ steps, linkRate G.lab q s(u, u + x) ≤
-      G.boundaryFactor κ s(u, u + x) * ε x)
+    (hrate : ∀ e, linkRate G.lab q e ≤ G.boundaryFactor κ e * ε e)
     {ρ K : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ < 1)
-    (hsum : ∑ x ∈ steps, 2 * √(ε x) / (ρ + 2 * √(ε x)) ≤ 1)
-    (hK0 : 0 ≤ K) (hK : ∀ x ∈ steps, ρ + 2 * √(ε x) ≤ K) :
+    (hsum : ∀ u, ∑ x ∈ steps, 2 * √(ε s(u, u + x)) / (ρ + 2 * √(ε s(u, u + x))) ≤ 1)
+    (hK0 : 0 ≤ K) (hK : ∀ u, ∀ x ∈ steps, ρ + 2 * √(ε s(u, u + x)) ≤ K) :
     ∑ Φ with P.L *ᵥ (F2.indicator Φ + dec.decode (P.H *ᵥ F2.indicator Φ)) ≠ 0, w Φ ≤
       S.card * (κ ^ 2 * (K * (ρ ^ (d - 1) / (1 - ρ)))) := by
   rw [sum_filter_eq_eventProb, ← nsmul_eq_mul, ← sum_const]
@@ -438,7 +406,7 @@ theorem prob_logicalFail_le [DecidableEq V] {steps : Finset V} (hneg : ∀ x ∈
     (fun Φ hΦ => G.exists_halfFaultyWalk hneg hsteps hε1 hε0 hh hA hB hd hS hdec hΦ) fun a _ => ?_
   have hstep : ∀ n ∈ Icc d (Fintype.card ι),
       eventProb w (fun Φ => ∃ l ∈ NBWord.words (negStep hneg) n,
-        G.HalfFaultyWalk ε hε a (l.map Subtype.val) Φ) ≤ κ ^ 2 * (K * ρ ^ (n - 1)) := by
+        G.HalfFaultyWalk ε a (l.map Subtype.val) Φ) ≤ κ ^ 2 * (K * ρ ^ (n - 1)) := by
     intro n hn
     obtain ⟨n, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by have := (mem_Icc.1 hn).1; omega⟩
     exact G.prob_exists_word_le hneg hε0 hw hκ hrate hρ0 hsum hK0 hK a n

@@ -26,7 +26,6 @@ import FTQCLean.Circuit.CoherentRecordedTail
 import FTQCLean.Circuit.PreparedColumn
 import FTQCLean.Circuit.Dem
 import FTQCLean.Circuit.ZBack
-import FTQCLean.Circuit.ZRegion
 import FTQCLean.Circuit.Timed
 import FTQCLean.Circuit.KrausMarginals
 import FTQCLean.Circuit.Loss
@@ -1587,7 +1586,7 @@ import FTQCLean.Quantum.Register.Support
 import FTQCLean.Semantics.CircuitBridge
 import FTQCLean.Semantics.LossSemantics
 import FTQCLean.Semantics.ParityLaw
-import FTQCLean.Semantics.ZRegionLaw
+import FTQCLean.Semantics.CheckRegion
 import FTQCLean.Stabilizer.Basic
 import FTQCLean.Stabilizer.BivariateBicycle
 import FTQCLean.Stabilizer.BivariateBicycle72
