@@ -39,12 +39,29 @@ From the bottom up:
 | `Quantum`, `Reference`, `Coding`, `Digits`, `Interface` | Encoded inputs, reference systems, digit readout and quantum interfaces |
 | `Printer`, `Selector`, `Selection`, `Bank` | Circuits chosen by the classical input, and their machines |
 | `Press`, `Bridge`, `DigitPress`, `Recast` | The final resource statements: polynomial time, input width, and codes given over another gate set |
-| `Concatenation` | Tools for building a computation code out of a one-level book: splitting a noisy run, blocks in an arbitrary state, faults that stay in their blocks; `Base` has the one-level data of the polynomial code over a universal gate set |
+| `Concatenation` | A computation code from a one-level book by concatenation (see below); `Base` has the one-level data of the polynomial code over a universal gate set |
 
 The main theorems are in the files named `Headline.lean`.
 
+Theorem 14 without a code among the hypotheses is in
+`Computation/Concatenation/Threshold.lean` (`theorem14`, `theorem14_programs`).
+
+## The computation code
+
+`Computation/Concatenation/Existence.lean` gives instances of `Definition20`. The construction is general:
+
+1. `Level G c m` is the input: a book of gadgets that tolerates one fault, and a recovery that corrects one
+   site. `Base/OneLevel.lean` has it for the polynomial code on 13 sites over the field of 17 elements.
+2. `DeepRecovery`, `TowerProcedures`: recovery, gates and decoding with many levels.
+3. `Registers`: the code `c.tower t r` has `r` lower levels, and every site of them is encoded in `t` more.
+4. `TowerRecovery`, `TowerGadgets`: its procedures. Each one ends with recovery of the top levels, so `n`
+   faults leave at most `n` bad blocks of these levels (`Finish`, `near`).
+5. `SpreadOfSteps`, `TowerCode`: the spread conditions, and `Level.towerCode : Definition20 …`.
+
+To use another code, give its `Level` and apply `Level.exists_code`.
+
 ## What is not proved
 
-The theorems of `Computation/` take a computation code (`Definition20`) as a hypothesis. The library has
-no instance of it yet: the factory and correction circuits of Theorems 5 and 6 have not been shown to
-satisfy the definition.
+- Theorems 5 and 6 as stated: that the circuits of the paper for CSS and polynomial codes are computation
+  codes of spread one. The instances here have spread larger than one, and use the concatenated code.
+- The schedule of Section 7.2 as printed. The procedures here have other depths and constants.

@@ -585,6 +585,7 @@ import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Registers
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.SparseFaults
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Split
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.SpreadOfSteps
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Threshold
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.TowerBranches
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.TowerCode
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.TowerGadgets
