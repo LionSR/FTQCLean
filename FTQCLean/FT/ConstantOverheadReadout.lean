@@ -19,8 +19,10 @@ ideal computation.
 * `decodeOut`: the corrected outcome of the final measurement.
 * `sum_decodeOut_eq`: if no window fails, every logical function of the corrected outcome has the
   distribution of the ideal computation, on every branch of the earlier measurements.
+* `AnyFail`, `constant_overhead_decoding`: all windows are decoded except with probability `ε`.
 * `constant_overhead_teleported_output`: **the constant-overhead theorem for the output
-  distribution**.
+  distribution**. `FTQCLean.FT.ConstantOverheadExtractionRegister` proves it with the extraction
+  circuits in place of their Pauli errors.
 
 The gates of the last step would leave no round for the last window, so the last step is a round
 without gates. A measurement in another basis is a gate before the `Z` measurement.
@@ -135,7 +137,8 @@ theorem prob_finalFail_le {decB : ∀ T, Decoder (spacetime Pb T)}
 
 variable (Pp τp Pb τb) in
 /-- **The corrected outcome** of the final measurement: the outcome `y` plus, on every block, the
-estimate of its flips from the syndromes of the last window and the syndrome of `y`. -/
+estimate of its flips from the syndromes of the last window and the syndrome of `y`. The noise `e`
+enters only through the outcomes of the extraction rounds (`measured_finalWin`). -/
 def decodeOut (decB : ∀ T, Decoder (spacetime Pb T)) (act : ℕ → β → Prop)
     [∀ t, DecidablePred (act t)] (e : RegLoc β Q Cp Cb S D → Pauli2) (y : β × Q → F2) :
     β × Q → F2 := fun x =>
@@ -283,16 +286,23 @@ theorem exactOutput_of_good {C : CSSCode Q} (hC : IsCodeOf C Pp Pb)
     (hgood : ∀ b, ¬ FinalFail Pp τp Pb τb decB act e b) (hlast : ∀ b, start act b D < D) :
     ExactOutput Pp τp Pb τb C decP decB act e := by
   intro steps hf hU hF Ψ₀ hΨ₀
-  obtain ⟨z, hz, h⟩ := regRun_of_not_runFail hC hf hrun hU hF hΨ₀
+  obtain ⟨z, hz, h⟩ := regRun_of_not_runFail hC hf hrun hU hF hΨ₀ le_rfl
   refine ⟨z, fun {V} _ g hg v => ?_⟩
   rw [h]
   by_cases h0 : z = 0
   · simp [h0]
   · exact sum_decodeOut_eq hC hf hgood hlast (hz h0) z hg v
 
+variable (Pp τp Pb τb) in
+/-- **The decoding of a window fails**: of one before a teleportation or of a last one. -/
+def AnyFail (decP : ∀ T, Decoder (spacetime Pp T)) (decB : ∀ T, Decoder (spacetime Pb T))
+    (act : ℕ → β → Prop) [∀ t, DecidablePred (act t)] (e : RegLoc β Q Cp Cb S D → Pauli2) : Prop :=
+  RunFail Pp τp Pb τb decP decB act e ∨ ∃ b, FinalFail Pp τp Pb τb decB act e b
+
+open scoped Classical in
 /-- **All windows are decoded, the last ones included**, except with probability
 `N (Peierls_p + Peierls_b) + |β| Peierls_b + δ`. -/
-theorem prob_runFail_or_finalFail_le {decP : ∀ T, Decoder (spacetime Pp T)}
+theorem prob_anyFail_le {decP : ∀ T, Decoder (spacetime Pp T)}
     (hdecP : ∀ T, (decP T).IsClusterHalving) {decB : ∀ T, Decoder (spacetime Pb T)}
     (hdecB : ∀ T, (decB T).IsClusterHalving) {r c d : ℕ}
     (hrowp : ∀ j, hammingNorm (Pp.H.row j) ≤ r) (hcolp : ∀ q, hammingNorm (Pp.H.col q) ≤ c)
@@ -305,8 +315,7 @@ theorem prob_runFail_or_finalFail_le {decP : ∀ T, Decoder (spacetime Pp T)}
     (hκ0 : ∀ ω e, 0 ≤ κ ω e) (hκ1 : ∀ ω, ∑ e, κ ω e = 1) (hp0 : 0 ≤ p)
     (hp1 : ((secK r c S + 2 : ℕ) : ℝ) * p ≤ 1)
     (hr : spRate (secK r c S + 2) (secM r c) p < peierlsThreshold ((r + 1) * max c 2)) :
-    ∑ ω, ∑ e, (if RunFail Pp τp Pb τb decP decB act (regRealize ω e) ∨
-        ∃ b, FinalFail Pp τp Pb τb decB act (regRealize ω e) b then w ω * κ ω e else 0) ≤
+    ∑ ω, ∑ e, (if AnyFail Pp τp Pb τb decP decB act (regRealize ω e) then w ω * κ ω e else 0) ≤
       N * (peierlsBlockFail (Fintype.card (Bit Q Cp D)) ((r + 1) * max c 2) d
           (spRate (secK r c S + 2) (secM r c) p) +
         peierlsBlockFail (Fintype.card (Bit Q Cb D)) ((r + 1) * max c 2) d
@@ -334,62 +343,103 @@ theorem prob_runFail_or_finalFail_le {decP : ∀ T, Decoder (spacetime Pp T)}
       then v ω * κ ω e else 0) := fun b _ => by split_ifs; exacts [hvκ ω e, le_rfl]
   have hs := sum_nonneg hnn
   by_cases hR : RunFail Pp τp Pb τb decP decB act (regRealize ω e)
-  · rw [ite_eq_left (Or.inl hR), ite_eq_left hR]
+  · rw [ite_eq_left (c := AnyFail Pp τp Pb τb decP decB act (regRealize ω e))
+      (Or.inl hR), ite_eq_left hR]
     linarith
   · rw [ite_eq_right hR]
     by_cases hE : ∃ b, FinalFail Pp τp Pb τb decB act (regRealize ω e) b
-    · rw [ite_eq_left (Or.inr hE)]
+    · rw [ite_eq_left (c := AnyFail Pp τp Pb τb decP decB act (regRealize ω e))
+        (Or.inr hE)]
       obtain ⟨b, hb⟩ := hE
       have := single_le_sum hnn (mem_univ b)
       rw [ite_eq_left hb] at this
       linarith
-    · rw [ite_eq_right (not_or.2 ⟨hR, hE⟩)]
+    · rw [ite_eq_right (c := AnyFail Pp τp Pb τb decP decB act (regRealize ω e))
+        (not_or.2 ⟨hR, hE⟩)]
       linarith
 
 open scoped Classical in
-/-- **The output is exact** except with the probability of `prob_runFail_or_finalFail_le`. -/
-theorem prob_not_exactOutput_le {C : CSSCode Q} (hC : IsCodeOf C Pp Pb)
-    {decP : ∀ T, Decoder (spacetime Pp T)}
-    (hdecP : ∀ T, (decP T).IsClusterHalving) {decB : ∀ T, Decoder (spacetime Pb T)}
-    (hdecB : ∀ T, (decB T).IsClusterHalving) {r c d : ℕ}
-    (hrowp : ∀ j, hammingNorm (Pp.H.row j) ≤ r) (hcolp : ∀ q, hammingNorm (Pp.H.col q) ≤ c)
-    (hrowb : ∀ j, hammingNorm (Pb.H.row j) ≤ r) (hcolb : ∀ q, hammingNorm (Pb.H.col q) ≤ c)
-    (hdp : Pp.DistGE d) (hdb : Pb.DistGE d) (hd1 : 1 ≤ d)
-    (act : ℕ → β → Prop) [∀ t, DecidablePred (act t)] {N : ℕ}
-    (hN : #(univ.filter fun x : Fin D × β => act x.1 x.2) ≤ N)
-    {w : Finset (RegLoc β Q Cp Cb S D) → ℝ} {p δ : ℝ} (hw : IsNearLS w (fun _ => p) δ)
+/-- The probability of an event that needs a failed window is at most that of a failed window. -/
+theorem sum_event_le {decP : ∀ T, Decoder (spacetime Pp T)} {decB : ∀ T, Decoder (spacetime Pb T)}
+    {act : ℕ → β → Prop} [∀ t, DecidablePred (act t)]
+    {w : Finset (RegLoc β Q Cp Cb S D) → ℝ} (hw : ∀ ω, 0 ≤ w ω)
     {κ : Finset (RegLoc β Q Cp Cb S D) → (RegLoc β Q Cp Cb S D → Pauli2) → ℝ}
-    (hκ0 : ∀ ω e, 0 ≤ κ ω e) (hκ1 : ∀ ω, ∑ e, κ ω e = 1) (hp0 : 0 ≤ p)
-    (hp1 : ((secK r c S + 2 : ℕ) : ℝ) * p ≤ 1)
-    (hr : spRate (secK r c S + 2) (secM r c) p < peierlsThreshold ((r + 1) * max c 2))
-    (hlast : ∀ b, start act b D < D) :
-    ∑ ω, ∑ e, (if ¬ ExactOutput Pp τp Pb τb C decP decB act (regRealize ω e)
-        then w ω * κ ω e else 0) ≤
-      N * (peierlsBlockFail (Fintype.card (Bit Q Cp D)) ((r + 1) * max c 2) d
-          (spRate (secK r c S + 2) (secM r c) p) +
-        peierlsBlockFail (Fintype.card (Bit Q Cb D)) ((r + 1) * max c 2) d
-          (spRate (secK r c S + 2) (secM r c) p)) +
-        Fintype.card β * peierlsBlockFail (Fintype.card (Bit Q Cb D)) ((r + 1) * max c 2) d
-          (spRate (secK r c S + 2) (secM r c) p) + δ := by
-  refine le_trans (sum_le_sum fun ω _ => sum_le_sum fun e _ => ?_)
-    (prob_runFail_or_finalFail_le (τp := τp) (τb := τb) hdecP hdecB hrowp hcolp hrowb hcolb hdp hdb
-      hd1 act hN hw hκ0 hκ1 hp0 hp1 hr)
-  have h0 := mul_nonneg (hw.nonneg ω) (hκ0 ω e)
-  by_cases h : RunFail Pp τp Pb τb decP decB act (regRealize ω e) ∨
-      ∃ b, FinalFail Pp τp Pb τb decB act (regRealize ω e) b
+    (hκ0 : ∀ ω e, 0 ≤ κ ω e) {E : (RegLoc β Q Cp Cb S D → Pauli2) → Prop}
+    (hE : ∀ e, ¬ RunFail Pp τp Pb τb decP decB act e →
+      (∀ b, ¬ FinalFail Pp τp Pb τb decB act e b) → E e) :
+    ∑ ω, ∑ e, (if ¬ E (regRealize ω e) then w ω * κ ω e else 0) ≤
+      ∑ ω, ∑ e, (if AnyFail Pp τp Pb τb decP decB act (regRealize ω e)
+        then w ω * κ ω e else 0) := by
+  refine sum_le_sum fun ω _ => sum_le_sum fun e _ => ?_
+  have h0 := mul_nonneg (hw ω) (hκ0 ω e)
+  by_cases h : AnyFail Pp τp Pb τb decP decB act (regRealize ω e)
   · rw [ite_eq_left h]
     split_ifs
     · exact h0
     · exact le_rfl
   · obtain ⟨h1, h2⟩ := not_or.1 h
-    have hex := exactOutput_of_good hC h1 (fun b hb => h2 ⟨b, hb⟩) hlast
-    rw [ite_eq_right h, ite_eq_right (not_not.2 hex)]
+    rw [ite_eq_right h, ite_eq_right (not_not.2 (hE _ h1 fun b hb => h2 ⟨b, hb⟩))]
+
+omit [Fintype β] [DecidableEq β] in
+/-- After a last step without gates every block has a last window with at least one round. -/
+theorem start_lt_of_last {act : ℕ → β → Prop} [∀ t, DecidablePred (act t)] (hD : 0 < D)
+    (hlast : ∀ b, ¬ act (D - 1) b) (b : β) : start act b D < D := by
+  obtain ⟨t, rfl⟩ : ∃ t, D = t + 1 := ⟨D - 1, by omega⟩
+  have h1 := hlast b
+  rw [Nat.add_sub_cancel] at h1
+  rw [start, ite_eq_right h1]
+  exact Nat.lt_succ_of_le (start_le act b t)
 
 end Readout
 
 section Overhead
 
 variable (F : CSSLDPCFamily)
+
+open scoped Classical in
+/-- **All windows of the computation are decoded**, the last ones included, except with probability
+`ε`, at the block size and with the space bound of `exists_block_size`. The hypotheses on the
+factories are those of `constant_overhead_teleported`. -/
+theorem constant_overhead_decoding (S κ : ℕ) {α β A Cf a ε η p : ℝ}
+    (hα0 : 0 < α) (hα1 : α < 1) (hβ : 0 ≤ β) (hA : 0 ≤ A) (hCf : 0 ≤ Cf) (ha : 0 ≤ a)
+    (hε0 : 0 < ε) (hε1 : ε ≤ 1) (hη : 0 < η) (hp0 : 0 ≤ p) (hp : p < histThreshold F S) :
+    ∃ W₀ : ℕ, ∀ W D : ℕ, W₀ ≤ W → (D : ℝ) ≤ A * (W : ℝ) ^ β →
+      ∃ m : ℕ, F.k m ≤ W ∧ (W : ℝ) ^ α < F.n m ∧ (F.n m : ℝ) ≤ F.γ * (W : ℝ) ^ α ∧
+        ((F.spacetimeFamily 0).physQubits κ m W : ℝ) +
+            2 * facQubits Cf a (F.n m) (ancTarget ε (2 * (D + 1) ^ 2)) ≤ (κ / F.R + η) * W ∧
+        ∀ (τp : F.Cp m → F.Q m → Fin S) (τb : F.Cb m → F.Q m → Fin S)
+          (decP : ∀ T, Decoder (spacetime (F.Pp m) T))
+          (decB : ∀ T, Decoder (spacetime (F.Pb m) T)),
+          (∀ T, (decP T).IsClusterHalving) → (∀ T, (decB T).IsClusterHalving) →
+        ∀ act : ℕ → Fin ((F.spacetimeFamily 0).numBlocks m W) → Prop,
+          (∀ t, #(univ.filter (act t)) ≤ 2) →
+        ∀ {w : Finset (RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
+            (F.Cb m) S D) → ℝ} {δ : ℝ},
+          IsNearLS w (fun _ => p) δ → δ ≤ 2 * D * ancTarget ε (2 * (D + 1) ^ 2) →
+        ∀ {adv : Finset (RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
+            (F.Cb m) S D) → (RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
+            (F.Cb m) S D → Pauli2) → ℝ},
+          (∀ ω e, 0 ≤ adv ω e) → (∀ ω, ∑ e, adv ω e = 1) →
+          ∑ ω, ∑ e, (if AnyFail (F.Pp m) τp (F.Pb m) τb decP decB act (regRealize ω e)
+            then w ω * adv ω e else 0) ≤ ε := by
+  obtain ⟨hlt, hK1⟩ := spRate_lt_of_lt_histThreshold F hp0 hp
+  have hq0 := spRate_nonneg (secK F.r F.c S + 2) (secM F.r F.c) hp0
+  obtain ⟨W₀, hW₀⟩ := exists_block_size F S κ hα0 hα1 hβ hA hCf ha hε0 hε1 hη hp0 hp
+  refine ⟨W₀, fun W D hW hD => ?_⟩
+  obtain ⟨m, hk, hn1, hn2, hspace, hfail⟩ := hW₀ W D hW hD
+  refine ⟨m, hk, hn1, hn2, hspace, fun τp τb decP decB hdP hdB act hact w δ hw hδ adv
+    ha0 ha1 => ?_⟩
+  have hrun := prob_anyFail_le (τp := τp) (τb := τb) hdP hdB (F.hrowp m) (F.hcolp m)
+    (F.hrowb m) (F.hcolb m) (F.distp m) (F.distb m) (F.hd_pos m) act (card_active_le hact) hw ha0
+    ha1 hp0 hK1 hlt
+  refine hrun.trans (le_trans (add_le_add ?_ hδ) hfail)
+  have hp0' := peierlsBlockFail_nonneg (Δ := F.cssΔ) (d := F.d m)
+    (Nat.cast_nonneg (Fintype.card (Bit (F.Q m) (F.Cp m) D))) F.cssΔ_pos hq0 hlt
+  have hB0 : (0 : ℝ) ≤ (F.spacetimeFamily 0).numBlocks m W := Nat.cast_nonneg _
+  rw [Fintype.card_fin]
+  push_cast
+  exact (add_le_add le_rfl (mul_le_mul_of_nonneg_left (le_add_of_nonneg_left hp0') hB0)).trans
+    (add_mul _ _ _).ge
 
 open scoped Classical in
 /-- **Gottesman's constant-overhead theorem for the output distribution** (Gottesman
@@ -421,30 +471,13 @@ theorem constant_overhead_teleported_output {C : ∀ m, CSSCode (F.Q m)}
           (∀ ω e, 0 ≤ adv ω e) → (∀ ω, ∑ e, adv ω e = 1) →
           ∑ ω, ∑ e, (if ¬ ExactOutput (F.Pp m) τp (F.Pb m) τb (C m) decP decB act
             (regRealize ω e) then w ω * adv ω e else 0) ≤ ε := by
-  obtain ⟨hlt, hK1⟩ := spRate_lt_of_lt_histThreshold F hp0 hp
-  have hq0 := spRate_nonneg (secK F.r F.c S + 2) (secM F.r F.c) hp0
-  obtain ⟨W₀, hW₀⟩ := exists_block_size F S κ hα0 hα1 hβ hA hCf ha hε0 hε1 hη hp0 hp
+  obtain ⟨W₀, hW₀⟩ := constant_overhead_decoding F S κ hα0 hα1 hβ hA hCf ha hε0 hε1 hη hp0 hp
   refine ⟨W₀, fun W D hW hD => ?_⟩
-  obtain ⟨m, hk, hn1, hn2, hspace, hfail⟩ := hW₀ W D hW hD
-  refine ⟨m, hk, hn1, hn2, hspace, fun τp τb decP decB hdP hdB act hact hDpos hlast w δ hw hδ adv
-    ha0 ha1 => ?_⟩
-  have hst : ∀ b, start act b D < D := fun b => by
-    obtain ⟨t, rfl⟩ : ∃ t, D = t + 1 := ⟨D - 1, by omega⟩
-    have h1 := hlast b
-    rw [Nat.add_sub_cancel] at h1
-    rw [start, ite_eq_right h1]
-    exact Nat.lt_succ_of_le (start_le act b t)
-  have hrun := prob_not_exactOutput_le (τp := τp) (τb := τb) (hC m) hdP hdB (F.hrowp m)
-    (F.hcolp m) (F.hrowb m) (F.hcolb m) (F.distp m) (F.distb m) (F.hd_pos m) act
-    (card_active_le hact) hw ha0 ha1 hp0 hK1 hlt hst
-  refine hrun.trans (le_trans (add_le_add ?_ hδ) hfail)
-  have hp0' := peierlsBlockFail_nonneg (Δ := F.cssΔ) (d := F.d m)
-    (Nat.cast_nonneg (Fintype.card (Bit (F.Q m) (F.Cp m) D))) F.cssΔ_pos hq0 hlt
-  have hB0 : (0 : ℝ) ≤ (F.spacetimeFamily 0).numBlocks m W := Nat.cast_nonneg _
-  rw [Fintype.card_fin]
-  push_cast
-  exact (add_le_add le_rfl (mul_le_mul_of_nonneg_left (le_add_of_nonneg_left hp0') hB0)).trans
-    (add_mul _ _ _).ge
+  obtain ⟨m, hk, hn1, hn2, hspace, h⟩ := hW₀ W D hW hD
+  exact ⟨m, hk, hn1, hn2, hspace, fun τp τb decP decB hdP hdB act hact hDpos hlast w δ hw hδ
+    adv ha0 ha1 => (sum_event_le hw.nonneg ha0 fun e hR hE =>
+      exactOutput_of_good (hC m) hR hE (start_lt_of_last hDpos hlast)).trans
+        (h τp τb decP decB hdP hdB act hact hw hδ ha0 ha1)⟩
 
 end Overhead
 
