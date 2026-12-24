@@ -1708,3 +1708,7 @@ import FTQCLean.FT.NoGo.CriticalNoise
 import FTQCLean.FT.Overhead.ParityUpper
 import FTQCLean.FT.UnionFind.CircuitLevel
 import FTQCLean.FT.UnionFind.CorrectionRadius
+import FTQCLean.Classical.EnergyBarrier.Comb
+import FTQCLean.FT.Greedy.CircuitLevel
+import FTQCLean.FT.NoGo.ChiSquareLimit
+import FTQCLean.Stabilizer.BBCoverConjecture
