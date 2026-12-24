@@ -22,6 +22,7 @@ tower on a single line for it, by eq. (15.33) in Kraus form (`DiamondKraus.instr
 * `QCoh.DiamNoise.kraus`, `QCoh.DiamNoise.law`: the outcome distribution, by the Born rule with
   the Kraus operators of the channels.
 * `QCoh.DiamNoise.toKNoise`: the Kraus form, of amplitude `2 √ε`.
+* `QCoh.DiamNoise.toQNoise`: the coherent noise, of amplitude `2 √ε`.
 
 ## Main statements
 
@@ -366,6 +367,22 @@ theorem law_toKNoise [DecidableEq Out] (N : DiamNoise D ε) (hε : 0 ≤ ε) :
     (N.toKNoise hε).law = N.law :=
   N.lawOn_toKNoise hε _ _
 
+/-- **The coherent noise of noise close to ideal in diamond norm** (eqs. (15.31) and (15.33)): the
+purification of its Kraus form, of amplitude `2 √ε`. -/
+noncomputable def toQNoise (N : DiamNoise D ε) (hε : 0 ≤ ε) :
+    QNoise D (Bath (DLabel D.Q)) (2 * Real.sqrt ε) :=
+  (N.toKNoise hε).toQNoise (by positivity)
+
+/-- The coherent noise of noise close to ideal in diamond norm is isometric. -/
+theorem toQNoise_isIsometric (N : DiamNoise D ε) (hε : 0 ≤ ε) : (N.toQNoise hε).IsIsometric :=
+  KNoise.toQNoise_isIsometric _ _
+
+/-- **The outcome distribution of the coherent noise is that of the channels**, from `|0…0⟩`. -/
+theorem outDistQ_toQNoise [DecidableEq Out] (N : DiamNoise D ε) (hε : 0 ≤ ε)
+    {h₀ : Bath (DLabel D.Q)} (hn : ‖h₀‖ = 1) :
+    outDistQ (readQ D) ((N.toQNoise hε).evolution (initVec _ _ h₀)) = N.law :=
+  ((N.toKNoise hε).outDistQ_toQNoise _ hn).trans (N.law_toKNoise hε)
+
 end DiamNoise
 
 end Model
@@ -439,10 +456,10 @@ theorem exists_level_wrongProb_diam_line (X : LinePlaced Out) (h0 : LineNN X.e X
   obtain ⟨m₀, hm₀⟩ := exists_level_wrongProbQ_line_uniform X h0 hP hq (two_mul_sqrt_le hε₀')
     (Real.sqrt_pos.mpr hε)
   refine ⟨m₀, fun m hm N => ?_⟩
-  have h := hm₀ m hm _ ((N.toKNoise hε₀).toQNoise hq) (bathVac _)
+  have h := hm₀ m hm _ (N.toQNoise hε₀) (bathVac _)
   rw [norm_bathVac, one_pow, mul_one, Real.sq_sqrt hε.le] at h
   refine le_trans ?_ h
-  rw [← N.law_toKNoise hε₀, ← (N.toKNoise hε₀).outDistQ_toQNoise hq (norm_bathVac _)]
+  rw [← N.outDistQ_toQNoise hε₀ (norm_bathVac _)]
   unfold outDistQ wrongProbQ
   rw [← sum_biUnion]
   · refine sum_le_sum_of_subset_of_nonneg (fun p hp => ?_) fun _ _ _ => by positivity
@@ -472,11 +489,10 @@ theorem exists_level_statDist_diam_line_det (X : LinePlaced Out) (h0 : LineNN X.
   obtain ⟨m₀, hm₀⟩ := exists_level_wrongProbQ_line_uniform X h0 hP hq (two_mul_sqrt_le hε₀')
     (Real.sqrt_pos.mpr hε)
   refine ⟨m₀, fun m hm N => ?_⟩
-  set V := (N.toKNoise hε₀).toQNoise hq
+  set V := N.toQNoise hε₀
   have hn : ‖V.evolution (initVec _ _ (bathVac _))‖ = 1 := by
-    rw [V.norm_evolution_initVec ((N.toKNoise hε₀).toQNoise_isIsometric hq), norm_bathVac]
-  rw [← N.law_toKNoise hε₀, ← (N.toKNoise hε₀).outDistQ_toQNoise hq (norm_bathVac _), hpt,
-    statDist_outDistQ_point _ hn]
+    rw [V.norm_evolution_initVec (N.toQNoise_isIsometric hε₀), norm_bathVac]
+  rw [← N.outDistQ_toQNoise hε₀ (norm_bathVac _), hpt, statDist_outDistQ_point _ hn]
   have h := hm₀ m hm _ V (bathVac _)
   rw [norm_bathVac, one_pow, mul_one, Real.sq_sqrt hε.le] at h
   exact le_trans (le_of_eq (wrongProbQ_eq_of_det (toS X.C) _ _ hdet').symm) h

@@ -612,6 +612,11 @@ import FTQCLean.FT.Noise.BasicModel
 import FTQCLean.FT.Noise.Exclusive
 import FTQCLean.FT.Noise.ExclusiveLower
 import FTQCLean.FT.Noise.LocalStochastic
+import FTQCLean.FT.Noise.Hamiltonian
+import FTQCLean.FT.Noise.HamiltonianClifford
+import FTQCLean.FT.Noise.HamiltonianLevel
+import FTQCLean.FT.Noise.HamiltonianKit
+import FTQCLean.FT.Noise.Purification
 import FTQCLean.FT.PermutationGadgets
 import FTQCLean.FT.PastawskiYoshida
 import FTQCLean.FT.PastawskiYoshidaThreshold

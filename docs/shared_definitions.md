@@ -11,7 +11,7 @@ existing one and use it, or generalize it; do not set up a parallel core.
 4. Circuits: Clifford `FlatCircuit`; timed/layered `TimedCircuit`; with classical memory `CMCircuit`
    (programs: `Kit.Prog`); Pauli-frame towers `STower.Circuit`/`FCircuit`. Semantics: a `KrausFamily`.
 5. Noise: `IsLocalStochastic`; adversarial `NoisyCircuit` + `AdvNoise`; Pauli faults `FaultModel`; coherent
-   `QNoise`; Hamiltonian the one `HamModel`; leakage/loss `IsLRU`, `LossPattern`.
+   `QNoise` (built by `QNoise.ofKraus`); Hamiltonian `HamNoise.HamModel`; leakage/loss `IsLRU`, `LossPattern`.
 6. Decoders: classical `Decoder` on `DistProblem`; ideal `QCode.IdealDecoder` (= `BlockCode.D`, `filt`).
 7. FT gadgets: `IsFTGate/IsFTPrep/IsFTEC`, `FTProtocol`; table of gadgets `Kit`. ExRecs: `FT/ExRec/Generic`,
    `HilbertBenign.Malignant`. `Book`/`Net` only inside `FT/AharonovBenOr`.

@@ -132,15 +132,13 @@ theorem slotOp_id_eq_slotSum (l : L) (X : Bool → Matrix (Q → F2) (Q → F2) 
   rw [slotSum, Fintype.sum_unique]
   rfl
 
-/-- The fault of a pure location relative to the ideal one times a phase. -/
-theorem slotOp_sub_smul (l : L) (X K : Bool → Matrix (Q → F2) (Q → F2) ℂ) (c : ℂ) :
-    slotOp (H := H) l X (fun _ => ContinuousLinearMap.id ℂ H) -
-        slotOp l K (fun _ => c • ContinuousLinearMap.id ℂ H) =
-      slotOp l (fun b => X b - c • K b) (fun _ => ContinuousLinearMap.id ℂ H) := by
-  have h := slotSum_sub_slotOp (H := H) l (fun _ : Unit => X) K (fun _ => c)
-    (fun _ => LinearIsometry.id)
-  rw [Fintype.sum_unique, ← slotOp_id_eq_slotSum, ← slotOp_id_eq_slotSum] at h
-  exact h
+/-- A location with a phase on an idle bath, as the ideal part of a labelled location with one
+label. -/
+theorem slotOp_smul_id_eq (l : L) (K : Bool → Matrix (Q → F2) (Q → F2) ℂ) (c : ℂ) :
+    slotOp (H := H) l K (fun _ => c • ContinuousLinearMap.id ℂ H) =
+      slotOp l K fun _ => ∑ _k : Unit, c • (LinearIsometry.id (R := ℂ)).toContinuousLinearMap := by
+  rw [Fintype.sum_unique]
+  rfl
 
 end Slot
 
@@ -148,12 +146,12 @@ end Slot
 
 section Pure
 
-variable {Out' : Type} [Fintype Out'] (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+variable {Out' : Type} (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 variable {q : ℝ}
 
 /-- **A circuit with pure noisy locations** as a coherent model (`QCoh.QNoise`): the location `l`
 applies the pure instrument `X l` with an idle bath; its ideal part is the ideal instrument times
-the phase `c l`. -/
+the phase `c l`. It is the purification `QCoh.QNoise.ofKraus` for a single Kraus label. -/
 noncomputable def pureQNoise (D : STower.Circuit Out')
     (X : D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ) (c : D.L → ℂ)
     (hloc : ∀ x ∈ D.prog, ∀ b, IsLocalMat (opSupp x.2) (X x.1 b))
@@ -161,31 +159,18 @@ noncomputable def pureQNoise (D : STower.Circuit Out')
     (hclose : ∀ l, (((q ^ 2 : ℝ) : ℂ) • (1 : Matrix (D.Q → F2) (D.Q → F2) ℂ) -
       ∑ b, (X l b - c l • idealK D (l, opOf D l) b)ᴴ *
         (X l b - c l • idealK D (l, opOf D l) b)).PosSemidef)
-    (hq : 0 ≤ q) : QNoise D H q where
-  V l := slotOp l (X l) fun _ => ContinuousLinearMap.id ℂ H
-  G l := slotOp l (idealK D (l, opOf D l)) fun _ => c l • ContinuousLinearMap.id ℂ H
-  norm_V_le l := by
-    have h := norm_slotOp_le (H := H) l (M := X l) zero_le_one (by
-      rw [hsum l, Complex.ofReal_one, one_smul])
-    rwa [Real.sqrt_one] at h
-  ideal x hx := ⟨_, by rw [opOf_eq D hx]⟩
-  local_fault x hx := by
-    refine ⟨1, fun _ b => X x.1 b - c x.1 • idealK D (x.1, opOf D x.1) b,
-      fun _ _ => ContinuousLinearMap.id ℂ H, fun _ b => ?_, ?_⟩
-    · rw [opOf_eq D hx]
-      exact (hloc x hx b).sub ((isLocalMat_skraus _ _ _ _ _ _).smul _)
-    · rw [Fin.sum_univ_one]
-      exact slotOp_sub_smul x.1 _ _ _
-  norm_sub_le l := by
-    rw [slotOp_sub_smul, slotOp_id_eq_slotSum]
-    have hX : (((q ^ 2 : ℝ) : ℂ) • (1 : Matrix (D.Q → F2) (D.Q → F2) ℂ) -
-        ∑ _j : Unit, ∑ b, (X l b - c l • idealK D (l, opOf D l) b)ᴴ *
-          (X l b - c l • idealK D (l, opOf D l) b)).PosSemidef := by
-      rw [Fintype.sum_unique]
-      exact hclose l
-    have h := norm_slotSum_le (H := H) l (S := fun _ : Unit => LinearIsometry.id)
-      (fun j j' hj => absurd (Subsingleton.elim j j') hj) (sq_nonneg q) hX
-    rwa [Real.sqrt_sq hq] at h
+    (hq : 0 ≤ q) : QNoise D H q :=
+  (QNoise.ofKraus (H := H) hq (fun l _ => X l) (fun l _ _ => c l)
+    (fun _ : Unit => LinearIsometry.id) (fun _ _ h => absurd rfl h) (fun x hx _ => hloc x hx)
+    (fun l => by rw [Fintype.sum_unique, hsum l])
+    fun x hx => by
+      have h := hclose x.1
+      rw [opOf_eq D hx] at h
+      rwa [Fintype.sum_unique]).copy
+    (fun l => slotOp l (X l) fun _ => ContinuousLinearMap.id ℂ H)
+    (fun l => slotOp l (idealK D (l, opOf D l)) fun _ => c l • ContinuousLinearMap.id ℂ H)
+    (funext fun l => slotOp_id_eq_slotSum l (X l))
+    (funext fun l => slotOp_smul_id_eq l _ (c l))
 
 end Pure
 
