@@ -37,7 +37,8 @@ This is what makes a fixed light word unlikely to lie in `C₁ ⊞ C₂` when `C
 
 * `LinearCode.exists_small_cover`, `LinearCode.isRobust_of_cover`,
   `LinearCode.IsRobust.improve`, `LinearCode.IsRobust.symm`.
-* `LinearCode.rowComb`, `LinearCode.map_rowComb_dual_le`,
+* `LinearCode.rowComb`, `LinearCode.colSpace`, `LinearCode.map_rowComb_dual_le`,
+  `LinearCode.finrank_map_rowComb_dual`: `dim (uᵀ x : u ∈ C₁^⊥) + dim (C₁ ∩ X) = dim X`,
   `LinearCode.le_finrank_map_rowComb_dual`.
 
 ## References
@@ -191,6 +192,65 @@ theorem map_rowComb_dual_le {C₁ : LinearCode K ι₁} {C₂ : LinearCode K ι�
   rw [hsplit, ha0, zero_add]
   exact C₂.sum_mem fun i _ => C₂.smul_mem _ (hb.1 i)
 
+section ColSpace
+
+variable [Fintype ι₂]
+
+/-- The span of the columns of an array. -/
+def colSpace (x : ι₁ × ι₂ → K) : LinearCode K ι₁ :=
+  LinearMap.range (Matrix.mulVecLin (Matrix.of fun i j => x (i, j)))
+
+omit [Fintype ι₁] in
+theorem colSpace_eq_span (x : ι₁ × ι₂ → K) :
+    colSpace x = Submodule.span K (Set.range (col x)) := by
+  rw [colSpace, Matrix.range_mulVecLin]
+  rfl
+
+omit [Fintype ι₁] in
+theorem col_mem_colSpace (x : ι₁ × ι₂ → K) (j : ι₂) : col x j ∈ colSpace x := by
+  rw [colSpace_eq_span]
+  exact Submodule.subset_span ⟨j, rfl⟩
+
+/-- The kernel of `u ↦ uᵀ x` is the dual of the column space. -/
+theorem ker_rowComb (x : ι₁ × ι₂ → K) : LinearMap.ker (rowComb x) = (colSpace x).dual := by
+  classical
+  set M : Matrix ι₁ ι₂ K := Matrix.of fun i j => x (i, j)
+  ext u
+  rw [LinearMap.mem_ker, mem_dual]
+  constructor
+  · rintro hu _ ⟨y, rfl⟩
+    rw [dotProduct_comm, Matrix.mulVecLin_apply, Matrix.dotProduct_mulVec]
+    have : u ᵥ* M = rowComb x u := rfl
+    rw [this, hu, zero_dotProduct]
+  · intro hu
+    funext j
+    have := hu _ ⟨Pi.single j 1, rfl⟩
+    rw [dotProduct_comm, Matrix.mulVecLin_apply, Matrix.dotProduct_mulVec,
+      dotProduct_single, mul_one] at this
+    exact this
+
+/-- **Rank of `C₁^⊥`-combinations of rows.** -/
+theorem finrank_map_rowComb_dual (C₁ : LinearCode K ι₁) (x : ι₁ × ι₂ → K) :
+    finrank K (C₁.dual.map (rowComb x)) + finrank K (C₁ ⊓ colSpace x : LinearCode K ι₁) =
+      finrank K (colSpace x) := by
+  set P := colSpace x
+  have hrn := LinearMap.finrank_range_add_finrank_ker ((rowComb x).domRestrict C₁.dual)
+  rw [LinearMap.range_domRestrict] at hrn
+  have hk : finrank K (LinearMap.ker ((rowComb x).domRestrict C₁.dual)) =
+      finrank K (C₁.dual ⊓ P.dual : LinearCode K ι₁) := by
+    rw [LinearMap.ker_domRestrict, ker_rowComb, ← Submodule.map_comap_subtype]
+    exact (Submodule.equivMapOfInjective _ C₁.dual.injective_subtype _).finrank_eq
+  rw [hk] at hrn
+  have hdual : (C₁.dual ⊓ P.dual : LinearCode K ι₁) = (C₁ ⊔ P).dual := by
+    rw [← dual_dual (C₁.dual ⊓ P.dual), dual_inf, dual_dual, dual_dual]
+  rw [hdual] at hrn
+  have e1 := finrank_dual_add_finrank C₁
+  have e2 := finrank_dual_add_finrank (C₁ ⊔ P)
+  have e3 := Submodule.finrank_sup_add_finrank_inf_eq C₁ P
+  omega
+
+end ColSpace
+
 variable [DecidableEq K]
 
 /-- **Greedy independent columns** (Leverrier–Zémor, Lemma 25). If the columns in `L` have
@@ -250,49 +310,18 @@ theorem le_finrank_map_rowComb_dual [Finite ι₂] {C₁ : LinearCode K ι₁} {
   obtain ⟨J, -, U, hU, hspan, hrank⟩ := exists_span_cols x L hL q fun q' hq' =>
     lt_of_le_of_lt (Nat.mul_le_mul_right _ (by omega)) hq
   set V := Submodule.span K (col x '' (J : Set ι₂))
-  set M : Matrix ι₁ ι₂ K := Matrix.of fun i j => x (i, j)
-  set P : LinearCode K ι₁ := LinearMap.range (Matrix.mulVecLin M)
   -- `V` lies in the column space and meets `C₁` trivially
-  have hVP : V ≤ P := by
-    refine Submodule.span_le.2 fun y hy => ?_
+  have hVP : V ≤ colSpace x := Submodule.span_le.2 fun y hy => by
     obtain ⟨j, -, rfl⟩ := hy
-    refine ⟨Pi.single j 1, ?_⟩
-    funext i
-    simp [M, col]
+    exact col_mem_colSpace x j
   have hVC : C₁ ⊓ V = ⊥ :=
     eq_bot_iff.2 ((inf_le_inf_left _ hspan).trans (inf_supp_eq_bot h₁ (hU.trans_lt hqD)).le)
-  -- the kernel of `rowComb x` is the dual of the column space
-  have hker : LinearMap.ker (rowComb x) = P.dual := by
-    ext u
-    rw [LinearMap.mem_ker, mem_dual]
-    constructor
-    · rintro hu _ ⟨y, rfl⟩
-      rw [dotProduct_comm, Matrix.mulVecLin_apply, Matrix.dotProduct_mulVec]
-      have : u ᵥ* M = rowComb x u := rfl
-      rw [this, hu, zero_dotProduct]
-    · intro hu
-      funext j
-      have := hu _ ⟨Pi.single j 1, rfl⟩
-      rw [dotProduct_comm, Matrix.mulVecLin_apply, Matrix.dotProduct_mulVec,
-        dotProduct_single, mul_one] at this
-      exact this
-  -- rank–nullity on `C₁^⊥`
-  have hrn := LinearMap.finrank_range_add_finrank_ker ((rowComb x).domRestrict C₁.dual)
-  rw [LinearMap.range_domRestrict] at hrn
-  have hk : finrank K (LinearMap.ker ((rowComb x).domRestrict C₁.dual)) =
-      finrank K (C₁.dual ⊓ P.dual : LinearCode K ι₁) := by
-    rw [LinearMap.ker_domRestrict, hker, ← Submodule.map_comap_subtype]
-    exact (Submodule.equivMapOfInjective _ C₁.dual.injective_subtype _).finrank_eq
-  rw [hk] at hrn
-  have hdual : (C₁.dual ⊓ P.dual : LinearCode K ι₁) = (C₁ ⊔ P).dual := by
-    rw [← dual_dual (C₁.dual ⊓ P.dual), dual_inf, dual_dual, dual_dual]
-  rw [hdual] at hrn
-  have e1 := finrank_dual_add_finrank C₁
-  have e2 := finrank_dual_add_finrank (C₁ ⊔ P)
-  have e3 := Submodule.finrank_sup_add_finrank_inf_eq C₁ V
-  rw [hVC, finrank_bot] at e3
-  have e4 : finrank K (C₁ ⊔ V : LinearCode K ι₁) ≤ finrank K (C₁ ⊔ P : LinearCode K ι₁) :=
-    Submodule.finrank_mono (sup_le_sup_left hVP _)
+  have hdisj : V ⊓ (C₁ ⊓ colSpace x : LinearCode K ι₁) = ⊥ :=
+    eq_bot_iff.2 fun y hy => hVC.le ⟨hy.2.1, hy.1⟩
+  have h1 := finrank_map_rowComb_dual C₁ x
+  have h2 := Submodule.finrank_sup_add_finrank_inf_eq V (C₁ ⊓ colSpace x : LinearCode K ι₁)
+  have h3 := Submodule.finrank_mono (sup_le hVP (inf_le_right : C₁ ⊓ colSpace x ≤ colSpace x))
+  rw [hdisj, finrank_bot] at h2
   omega
 
 end Rank
