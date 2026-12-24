@@ -142,7 +142,7 @@ theorem exists_wrongProbFF_distillW_le : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤ b ∧
   have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
   have hB := hab (Λ := .self _) (S := compMagic A M (Fac.depth r)) ⟨rfl, rfl⟩ n
     (by positivity) h2η ha2 hN (isLocallyBounded_of_le
-      (Mh.isLocallyBounded_W ((jgood_levelW _ n).igood isDensity_sigmaT) hη)
+      (Mh.isLocallyBounded_W hη)
       (fun l => by positivity)
       fun l => mul_le_mul_of_nonneg_right (by exact_mod_cast hm l) hη0)
   exact @wrongProbFF_le_of_badW _ _ _ _ _ _ _ _ _ _ _ (compMagic A M (Fac.depth r)) n tT

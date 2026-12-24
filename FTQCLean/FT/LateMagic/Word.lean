@@ -189,13 +189,12 @@ Restriction: `V` is of the order of `k m` for `k` gates on `m` qubits, not of `k
 the module docstring). -/
 theorem threshold_word_inject_late : ∃ qT : ℝ, 0 < qT ∧ ∃ K : ℝ, 0 ≤ K ∧
     ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
-      {ι : Type} [Fintype ι] [DecidableEq ι] (gl : List (RGate ι)) {q₀ : ℝ} (hq₀ : 0 ≤ q₀),
-      q₀ < qT → ∀ {δ : ℝ}, 0 < δ → ∃ r n : ℕ,
+      {ι : Type} [Fintype ι] [DecidableEq ι] (gl : List (RGate ι)) {q₀ : ℝ},
+      0 ≤ q₀ → q₀ < qT → ∀ {δ : ℝ}, 0 < δ → ∃ r n : ℕ,
         (Fintype.card (wlev gl r n).B.L : ℝ) ≤
           HilbertMB.MemTower.FProg.polyBound K 29 (wordT gl.get) δ ∧
-        ∀ N : UNoise ((wlev gl r n).toI sigmaT) q₀, ∀ h₀ : H, ‖h₀‖ = 1 →
-          statDist (injLaw (ccirc gl.get) (cmag gl.get) (Fac.depth r) (wsched gl.get r) n
-              (N.toFFNoise H hq₀ (igood_wlev gl r n)) h₀)
+        ∀ N : UNoise ((wlev gl r n).toI sigmaT) H q₀, ∀ h₀ : H, ‖h₀‖ = 1 →
+          statDist (injLaw (ccirc gl.get) (cmag gl.get) (Fac.depth r) (wsched gl.get r) n N.val h₀)
             (FProg.wordLaw gl) ≤ δ := by
   obtain ⟨a, b, ha, hb, hab⟩ := exists_statDist_unoise_le.{u}
   obtain ⟨K, hK, hrn⟩ := exists_rounds_level_word_late ha hb
@@ -205,7 +204,7 @@ theorem threshold_word_inject_late : ∃ qT : ℝ, 0 < qT ∧ ∃ K : ℝ, 0 ≤
   refine ⟨r, n, hsz, fun Nz h₀ hh₀ => ?_⟩
   rcases lt_or_ge 1 δ with hδ1 | hδ1
   · exact (statDist_unoise_le_one
-      (compMagic (ccirc gl.get) (cmag gl.get) (Fac.depth r) (wsched gl.get r)) n hq₀ Nz hh₀
+      (compMagic (ccirc gl.get) (cmag gl.get) (Fac.depth r) (wsched gl.get r)) n Nz hh₀
       (FProg.isProbDist_wordLaw gl)).trans hδ1.le
   obtain ⟨hq1, haq, hN, he⟩ := hacc hδ1 hq₀ hqT
   rw [← adaptLaw_cmag]
@@ -226,12 +225,12 @@ theorem threshold_word_rot_inject_late : ∃ θT : ℝ, 0 < θT ∧ ∃ K : ℝ,
         ∀ θ : ((wlev gl r n).toI sigmaT).B.L → ℝ, ∀ hθ : (∀ l, |θ l| ≤ θ₀),
         ∀ h₀ : H, ‖h₀‖ = 1 →
           statDist (injLaw (ccirc gl.get) (cmag gl.get) (Fac.depth r) (wsched gl.get r) n
-              ((UNoise.rot θ hθ).toFFNoise H hθ0 (igood_wlev gl r n)) h₀)
+              (UNoise.rot H (igood_wlev gl r n) hθ0 θ hθ).val h₀)
             (FProg.wordLaw gl) ≤ δ := by
   obtain ⟨qT, hqT, K, hK, h⟩ := threshold_word_inject_late.{u}
   refine ⟨qT, hqT, K, hK, fun H _ _ _ ι _ _ gl θ₀ hθ0 hθ₀ δ hδ => ?_⟩
   obtain ⟨r, n, hsz, hN⟩ := h H gl hθ0 hθ₀ hδ
-  exact ⟨r, n, hsz, fun θ hθ h₀ hn₀ => hN (UNoise.rot θ hθ) h₀ hn₀⟩
+  exact ⟨r, n, hsz, fun θ hθ h₀ hn₀ => hN (UNoise.rot H _ hθ0 θ hθ) h₀ hn₀⟩
 
 end
 

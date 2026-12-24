@@ -5,7 +5,6 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Generic.KitHamiltonianThreshold
 import FTQCLean.FT.Generic.Lemma157Slices
-import FTQCLean.FT.Noise.HamiltonianKit
 
 /-!
 # Lemma 15.7 step by step: closeness of all coherent families of a rate
@@ -211,9 +210,8 @@ theorem CohClose.statDist_of_hamNoise {η : ℝ} {m : ℕ} (h : CohClose.{w} C (
     (hη : ∀ a, ∀ x ∈ Set.Icc (0 : ℝ) Mh.steps, ‖Mh.hSB a x‖ ≤ η)
     (hm : ∀ i, locCount Mh.cloc Mh.steps (some i) ≤ m) {ι : Type} (ρ : BathMixture H ι) :
     statDist (ρ.law fun h => outDistQ C.readR
-      (Mh.evolution (tensV (HamNoise.kitInput C b) h))) τ ≤ ε := by
-  have h1 := h.statDist_of_hamModel ((HamNoise.ofKit C H r).symm ⟨b, Mh, hM⟩) hη hm ρ
-  rwa [← HamNoise.evolution_ofKit, Equiv.apply_symm_apply] at h1
+      (Mh.evolution (tensV (HamNoise.kitInput C b) h))) τ ≤ ε :=
+  h.statDist_of_hamModel ⟨b, Mh, hM⟩ hη hm ρ
 
 end ACircuit
 

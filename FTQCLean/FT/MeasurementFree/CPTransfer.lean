@@ -438,14 +438,8 @@ noiseless classical memory, with block-local CP faults seeing the selected gate 
 `F`. -/
 theorem exists_joint [DecidableEq Out] (r : A.MFReal F) :
     ∃ r' : A.circuit.JointRealization A.layout.blk F, r'.out = r.out := by
-  refine ⟨⟨r.Eb, Unit, r.toView, r.init ⊗ₖ (1 : Matrix Unit Unit ℂ), ?_, ?_⟩, ?_⟩
-  · exact r.init_psd.kronecker PosSemidef.one
-  · rw [trace_kronecker, r.init_trace]
-    simp
-  · change r.toView.toViewRealization.outRef Unit _ = _
-    rw [CMCircuit.ViewRealization.outRef_eq_outFrom, partialTraceRight_kronecker]
-    simp only [trace_one, Fintype.card_unit, Nat.cast_one, one_smul]
-    exact r.outFrom_toView
+  obtain ⟨r', hr'⟩ := r.toView.exists_outFrom r.init_psd r.init_trace
+  exact ⟨r', hr'.trans r.outFrom_toView⟩
 
 end MFReal
 

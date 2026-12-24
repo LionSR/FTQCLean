@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.General157Cells
-import FTQCLean.FT.Hamiltonian.RegAllModel
+import FTQCLean.FT.Hamiltonian.RegularityTimeOrdered
+import FTQCLean.FT.Hamiltonian.StepIntegral
 
 /-!
 # The Hamiltonian noise model
@@ -422,18 +423,19 @@ theorem isRegular (hM : M.IsStepwise) : M.IsRegular where
   HB_integrable := hM.HB_stepwise.integrableOn
   hSB_integrable a := (hM.hSB_stepwise a).integrableOn
 
+/-- The system Hamiltonian is continuous during each time step. -/
+theorem HS_stepwise (hM : M.IsStepwise) : IsStepwiseContinuous M.HS M.steps := fun j _ =>
+  ⟨fun s => ∑ l with M.time l = j, matB (M.term l s) 1,
+    continuousOn_finsetSum _ fun l _ => (continuous_matB_left 1).comp_continuousOn
+      (Cell.continuousOn_op _ fun p => hM.k_continuousOn l p), fun _ hs => M.HS_add j hs⟩
+
 /-- The generator `H_S + H_B + H_SB` is continuous during each time step. -/
 theorem generator_stepwise (hM : M.IsStepwise) :
     IsStepwiseContinuous (fun s => M.HS s + matB 1 (M.HB s) + ∑ a, M.hSB a s) M.steps := by
-  intro j hj
-  obtain ⟨gB, hgB, hB⟩ := hM.HB_stepwise j hj
-  choose g hg hh using fun a => hM.hSB_stepwise a j hj
-  refine ⟨fun s => (∑ l with M.time l = j, matB (M.term l s) 1) + matB 1 (gB s) + ∑ a, g a s,
-    ((continuousOn_finsetSum _ fun l _ => (continuous_matB_left 1).comp_continuousOn
-      (Cell.continuousOn_op _ fun p => hM.k_continuousOn l p)).add
-        ((continuous_matB_right 1).comp_continuousOn hgB)).add
-          (continuousOn_finsetSum _ fun a _ => hg a), fun s hs => ?_⟩
-  simp only [M.HS_add j hs, hB hs, fun a => hh a hs]
+  refine (hM.HS_stepwise.add fun j hj => ?_).add (.sum hM.hSB_stepwise)
+  obtain ⟨g, hg, h⟩ := hM.HB_stepwise j hj
+  exact ⟨fun s => matB 1 (g s), (continuous_matB_right 1).comp_continuousOn hg,
+    fun s hs => congrArg (matB 1) (h hs)⟩
 
 /-- **The evolution of a model continuous during each time step** is the time-ordered product over
 the time steps of the time-ordered exponentials of `H_S + H_B + H_SB`. -/

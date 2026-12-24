@@ -73,18 +73,31 @@ theorem exists_hamModel_of_schedule {time : Fin (n + 2) → ℕ} {N : ℕ} (hN :
     split_ifs at hi with ha
     obtain rfl := Option.some.inj hi
     exact ⟨rfl, ha⟩
-  refine ⟨{ steps := N, one_le_steps := (Nat.succ_le_succ (Nat.zero_le _)).trans (hN 0),
-            time := time, time_lt := hN, time_mono := hmono, disjoint := hdisj,
-            causal := hcausal, blank := blank, k := fun i p _ => k i p,
-            k_isHermitian := fun i p _ => hk i p, k_continuousOn := fun _ _ => continuousOn_const,
-            k_ideal := fun i p a x y => hkid i p a x y, HB := fun _ => HB,
-            HB_isSelfAdjoint := fun _ => hHB,
-            HB_stepwise := fun _ _ => ⟨fun _ => HB, continuousOn_const, fun _ _ => rfl⟩,
-            hSB := h, hSB_isSelfAdjoint := fun a s => ?_,
-            hSB_stepwise := fun a j _ => ⟨fun _ => if j = time a then V a else 0,
-              continuousOn_const, fun s hs => hh j a s hs⟩,
-            cloc := cl, cloc_some := fun j _ a i hi => ?_,
-            cloc_none := fun j _ a hn s hs => ?_ }, rfl, rfl, rfl, fun _ => rfl,
+  refine ⟨⟨blank,
+    { steps := N
+      one_le_steps := (Nat.succ_le_succ (Nat.zero_le _)).trans (hN 0)
+      time := time
+      time_lt := hN
+      time_sorted := HamNoise.pairwise_finRange_le_iff.2 fun _ _ h => hmono h
+      disjoint := (HamNoise.pairwise_finRange_iff fun _ _ h e => (h e.symm).symm).2 hdisj
+      causal := hcausal
+      k := fun i p _ => k i p
+      k_isHermitian := fun i p _ => hk i p
+      k_isTerm := fun _ _ _ => trivial
+      k_ideal := fun i p a x y => by
+        exact (congrFun (congrFun (cellDyson_eq_cellEvol
+          (continuousOn_const (c := k i p))) (a, x)) (blank i, y)).trans (hkid i p a x y)
+      HB := fun _ => HB
+      HB_isSelfAdjoint := fun _ => hHB
+      hSB := h
+      hSB_isSelfAdjoint := fun a s => ?_
+      cloc := cl
+      cloc_some := fun j _ a i hi => ?_
+      cloc_none := fun j _ a hn s hs => ?_ },
+    { k_continuousOn := fun _ _ => continuousOn_const
+      HB_stepwise := fun _ _ => ⟨fun _ => HB, continuousOn_const, fun _ _ => rfl⟩
+      hSB_stepwise := fun a j _ => ⟨fun _ => if j = time a then V a else 0,
+        continuousOn_const, fun s hs => hh j a s hs⟩ }⟩, rfl, rfl, rfl, fun _ => rfl,
     fun i s hs => (hh (time i) i s hs).trans (ite_eq_left rfl), fun η hη0 hη a s => ?_, fun i => ?_⟩
   · simp only [h]
     split_ifs
@@ -96,10 +109,12 @@ theorem exists_hamModel_of_schedule {time : Fin (n + 2) → ℕ} {N : ℕ} (hN :
   · rw [hh j a s hs]
     refine ite_eq_right fun hj => ?_
     simp [cl, hj] at hn
-  · simp only [h]
+  · change ‖h a s‖ ≤ η
+    simp only [h]
     split_ifs
     exacts [hη _, by rwa [norm_zero]]
-  · refine card_le_one.2 fun x hx y hy => ?_
+  · change locCount cl N (some i) ≤ 1
+    refine card_le_one.2 fun x hx y hy => ?_
     obtain ⟨hx1, hx2⟩ := hcl (mem_filter.1 hx).2
     obtain ⟨hy1, hy2⟩ := hcl (mem_filter.1 hy).2
     exact Prod.ext (hx2.symm.trans hy2) (hx1.trans hy1.symm)

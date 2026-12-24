@@ -48,15 +48,14 @@ within statistical distance `1` of every probability distribution**: the noise i
 is a probability distribution. -/
 theorem statDist_unoise_le_one {Out R : Type} [Fintype Out] [DecidableEq Out] [Fintype R]
     [DecidableEq R] {A : FCircuit Out} {𝓜 : Type} [SMagic 𝓜 A R] (M : 𝓜) (n : ℕ) {H : Type u}
-    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H] {q₀ : ℝ} (hq₀ : 0 ≤ q₀)
-    (N : UNoise (SMagic.lvn M n) q₀) {h₀ : H} (hh₀ : ‖h₀‖ = 1) {P : Out → ℝ} (hP : IsProbDist P) :
+    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H] {q₀ : ℝ}
+    (N : UNoise (SMagic.lvn M n) H q₀) {h₀ : H} (hh₀ : ‖h₀‖ = 1) {P : Out → ℝ} (hP : IsProbDist P) :
     statDist (outDistQ (fun p => A.C.readout
         ((SMagic.lvn M n).dec (regRec (SMagic.lvn M n).B.prog p.1)))
-      ((N.toFFNoise H hq₀ ((SMagic.jgood_levelW M n).igood isDensity_sigmaT)).evolution
-        (vec 0 (isoM (jlevelW M n).ι *ᵥ tT) h₀))) P ≤ 1 := by
+      (N.val.evolution (vec 0 (isoM (jlevelW M n).ι *ᵥ tT) h₀))) P ≤ 1 := by
   have hg : IGood _ (SMagic.lvn M n) := (SMagic.jgood_levelW M n).igood isDensity_sigmaT
-  exact statDist_le_one (isProbDist_outDistQ _ (((N.toFFNoise H hq₀ hg).norm_evolution hg
-    (fun κ => N.toQNoise_isIsometric H hq₀ κ) (QRead.vec_zero_clearOff _ _)).trans
+  exact statDist_le_one (isProbDist_outDistQ _ ((N.val.norm_evolution hg N.isIsometric
+    (QRead.vec_zero_clearOff _ _)).trans
       (norm_vec_isoM_tT M n hh₀))) hP
 
 /-- **The threshold for independent coherent noise, Clifford + `T` words, with the magic states
@@ -74,13 +73,12 @@ The size is quadratic in `T`, not linear up to the polylogarithmic factor as the
 the level `0` is scheduled with one location per time step. -/
 theorem threshold_word_inject_overhead : ∃ qT : ℝ, 0 < qT ∧ ∃ K : ℝ, 0 ≤ K ∧
     ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
-      {ι : Type} [Fintype ι] [DecidableEq ι] (gl : List (RGate ι)) {q₀ : ℝ} (hq₀ : 0 ≤ q₀),
-      q₀ < qT → ∀ {δ : ℝ}, 0 < δ → ∃ r n : ℕ,
+      {ι : Type} [Fintype ι] [DecidableEq ι] (gl : List (RGate ι)) {q₀ : ℝ},
+      0 ≤ q₀ → q₀ < qT → ∀ {δ : ℝ}, 0 < δ → ∃ r n : ℕ,
         (Fintype.card (wlev gl r n).B.L : ℝ) ≤
           quadBound K 29 (gl.length + 2 * Fintype.card ι) δ ∧
-        ∀ N : UNoise ((wlev gl r n).toI sigmaT) q₀, ∀ h₀ : H, ‖h₀‖ = 1 →
-          statDist (injLaw (ccirc gl.get) (cmag gl.get) (Fac.depth r) n
-              (N.toFFNoise H hq₀ (igood_wlev gl r n)) h₀)
+        ∀ N : UNoise ((wlev gl r n).toI sigmaT) H q₀, ∀ h₀ : H, ‖h₀‖ = 1 →
+          statDist (injLaw (ccirc gl.get) (cmag gl.get) (Fac.depth r) n N.val h₀)
             (FProg.wordLaw gl) ≤ δ := by
   obtain ⟨a, b, ha, hb, hab⟩ := exists_statDist_inject_le.{u}
   obtain ⟨K, hK, hrn⟩ := exists_rounds_level_word_le ha hb
@@ -89,7 +87,7 @@ theorem threshold_word_inject_overhead : ∃ qT : ℝ, 0 < qT ∧ ∃ K : ℝ, 0
   obtain ⟨r, n, hsz, hacc⟩ := hrn gl hδ
   refine ⟨r, n, hsz, fun Nz h₀ hh₀ => ?_⟩
   rcases lt_or_ge 1 δ with hδ1 | hδ1
-  · exact (statDist_unoise_le_one (compMagic (ccirc gl.get) (cmag gl.get) (Fac.depth r)) n hq₀ Nz
+  · exact (statDist_unoise_le_one (compMagic (ccirc gl.get) (cmag gl.get) (Fac.depth r)) n Nz
       hh₀ (FProg.isProbDist_wordLaw gl)).trans hδ1.le
   obtain ⟨hq1, haq, hN, he⟩ := hacc hδ1 hq₀ hqT
   rw [← adaptLaw_cmag]
@@ -108,12 +106,12 @@ theorem threshold_word_rot_inject_overhead : ∃ θT : ℝ, 0 < θT ∧ ∃ K : 
         ∀ θ : ((wlev gl r n).toI sigmaT).B.L → ℝ, ∀ hθ : (∀ l, |θ l| ≤ θ₀),
         ∀ h₀ : H, ‖h₀‖ = 1 →
           statDist (injLaw (ccirc gl.get) (cmag gl.get) (Fac.depth r) n
-              ((UNoise.rot θ hθ).toFFNoise H hθ0 (igood_wlev gl r n)) h₀)
+              (UNoise.rot H (igood_wlev gl r n) hθ0 θ hθ).val h₀)
             (FProg.wordLaw gl) ≤ δ := by
   obtain ⟨qT, hqT, K, hK, h⟩ := threshold_word_inject_overhead.{u}
   refine ⟨qT, hqT, K, hK, fun H _ _ _ ι _ _ gl θ₀ hθ0 hθ₀ δ hδ => ?_⟩
   obtain ⟨r, n, hsz, hN⟩ := h H gl hθ0 hθ₀ hδ
-  exact ⟨r, n, hsz, fun θ hθ h₀ hn₀ => hN (UNoise.rot θ hθ) h₀ hn₀⟩
+  exact ⟨r, n, hsz, fun θ hθ h₀ hn₀ => hN (UNoise.rot H _ hθ0 θ hθ) h₀ hn₀⟩
 
 section GateSet
 
@@ -132,13 +130,12 @@ theorem threshold_gateSet_inject_overhead : ∃ qT : ℝ, 0 < qT ∧
     ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
       [Finite G] [∀ g, Nonempty (ν g)] (U : ∀ g, Matrix.unitaryGroup (ν g → F2) ℂ),
       ∃ K : ℝ, 0 ≤ K ∧ ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (c : List (Σ g, ν g ↪ ι))
-        {q₀ : ℝ} (hq₀ : 0 ≤ q₀), q₀ < qT → ∀ {δ : ℝ}, 0 < δ →
+        {q₀ : ℝ}, 0 ≤ q₀ → q₀ < qT → ∀ {δ : ℝ}, 0 < δ →
         ∃ (gl : List (RGate ι)) (r n : ℕ),
         (Fintype.card (wlev gl r n).B.L : ℝ) ≤
           quadBound K 37 (c.length + 2 * Fintype.card ι) δ ∧
-        ∀ N : UNoise ((wlev gl r n).toI sigmaT) q₀, ∀ h₀ : H, ‖h₀‖ = 1 →
-          statDist (injLaw (ccirc gl.get) (cmag gl.get) (Fac.depth r) n
-              (N.toFFNoise H hq₀ (igood_wlev gl r n)) h₀)
+        ∀ N : UNoise ((wlev gl r n).toI sigmaT) H q₀, ∀ h₀ : H, ‖h₀‖ = 1 →
+          statDist (injLaw (ccirc gl.get) (cmag gl.get) (Fac.depth r) n N.val h₀)
             (FProg.gateSetLaw U c) ≤ δ := by
   obtain ⟨qT, hqT, K₁, hK₁, h⟩ := threshold_word_inject_overhead.{u}
   refine ⟨qT, hqT, fun H _ _ _ _ _ U => ?_⟩
@@ -150,8 +147,8 @@ theorem threshold_gateSet_inject_overhead : ∃ qT : ℝ, 0 < qT ∧
   refine ⟨gl, r, n, hsz.trans (hcomp c.length gl.length (Fintype.card ι) hδ hlen),
     fun N h₀ hn₀ => ?_⟩
   have h1 := hN N h₀ hn₀
-  linarith [statDist_triangle (injLaw (ccirc gl.get) (cmag gl.get) (Fac.depth r) n
-    (N.toFFNoise H hq₀ (igood_wlev gl r n)) h₀) (FProg.wordLaw gl) (FProg.gateSetLaw U c)]
+  linarith [statDist_triangle (injLaw (ccirc gl.get) (cmag gl.get) (Fac.depth r) n N.val h₀)
+    (FProg.wordLaw gl) (FProg.gateSetLaw U c)]
 
 end GateSet
 

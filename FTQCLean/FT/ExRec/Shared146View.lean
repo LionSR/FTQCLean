@@ -147,7 +147,8 @@ theorem DecWitness.exists_envView [Fintype M] [DecidableEq M] [DecidableEq Out]
     ∃ r0 : C.AnyEnvRealization blk En Bd, r0.real.toViewRealization.out = out := by
   classical
   let G : ∀ j, j ∉ Bd → GoodLoc w.R j := fun j hj => (h j hj).choose
-  refine ⟨⟨w.S, ⟨simView w.R Bd G w.env0 w.env0_psd w.env0_trace, fun j m k => ?_⟩⟩, ?_⟩
+  refine ⟨⟨⟨w.S, inferInstance, inferInstance⟩,
+    .ofLocal (simView w.R Bd G w.env0 w.env0_psd w.env0_trace) fun j m k => ?_⟩, ?_⟩
   · rcases k with p | y
     · change HilbertMB.RegOff (if j ∈ Bd then w.R.op j (C.rep j (C.gate j m)) p else 0) En
       split_ifs

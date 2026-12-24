@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Noise.Purification
+import FTQCLean.FT.Noise.KrausNoise
 import FTQCLean.FT.Tower.CoherentCliffordPolylog
 
 /-!
@@ -19,25 +19,19 @@ threshold theorem `QCoh.exists_level_statDist_le_clifford`.
 
 ## The model
 
-* `QCoh.ChanNoise`: every location `l` is an instrument with Kraus operators `M l k b` on the
-  qubits of the location (`k` the Kraus label, `b` the recorded bit), trace preserving, and within
-  `q` of the ideal instrument in the Kraus form of eq. (15.33): for amplitudes `c l k` with
-  `∑_k |c l k|² = 1`, `∑_{k, b} (M l k b - c l k K_b)ᴴ (M l k b - c l k K_b) ≤ q²`. Measurement
-  and preparation locations are included (a wrong record is part of the instrument).
-* `QCoh.ChanNoise.law`: the outcome distribution of the circuit with this noise, by the Born rule
-  over Kraus labels and records; `QCoh.ChanNoise.law_ideal`: for the ideal noise it is the Born
-  law `STower.Circuit.bornLaw` of the circuit.
+* `QCoh.ChanNoise`: the class of the coherent noises (`QCoh.QNoise`) that purify independent noise.
+  Every location `l` is an instrument with Kraus operators `M l k b` on the qubits of the location
+  (`k` the Kraus label, `b` the recorded bit), trace preserving, and within `q` of the ideal
+  instrument in the Kraus form of eq. (15.33): for amplitudes `c l k`,
+  `∑_{k, b} (M l k b - c l k K_b)ᴴ (M l k b - c l k K_b) ≤ q²`. Measurement and preparation
+  locations are included (a wrong record is part of the instrument). `QCoh.ChanNoise.ofKraus`
+  builds the noise from `M` and `c`: every location writes its Kraus label into the bath.
+* `QCoh.ChanNoise.law`: the outcome distribution of the circuit with this noise;
+  `QCoh.ChanNoise.law_ofKraus`: it is the Born rule over Kraus labels and records, since the bath
+  states of distinct label sequences are orthogonal; `QCoh.ChanNoise.law_ideal`: for the ideal
+  noise it is the Born law `STower.Circuit.bornLaw` of the circuit.
 
-## The purification (`FTQCLean.FT.Noise.Purification`)
-
-* `QCoh.Bath K`: the Hilbert space `ℓ²` of the finite words of Kraus labels, with the isometries
-  `QCoh.bathS k` (prepend `k`) of pairwise orthogonal ranges (`QCoh.inner_bathS`).
-* `QCoh.ChanNoise.toQNoise`: every location writes its Kraus label into the bath; its ideal part
-  is the ideal location with the bath operator `∑_k c l k S_k`. This is coherent noise
-  (`QCoh.QNoise`) of amplitude `q`, isometric (`toQNoise_isIsometric`) and with outcome-independent
-  ideal bath dynamics (`toQNoise_bathIndep`).
-* `QCoh.ChanNoise.outDistQ_toQNoise`: tracing out the bath gives back the outcome law of the
-  independent noise, since the bath states of distinct label sequences are orthogonal.
+The bath `QCoh.Bath K` and the purification are in `FTQCLean.FT.Noise.Purification`.
 
 ## Main statements
 
@@ -70,69 +64,108 @@ section Model
 
 variable {Out : Type}
 
-/-- **Independent noise on a Clifford circuit** (Gottesman §15.8.2, eqs. (15.31)-(15.33)): every
-location `l` performs a quantum operation of its own, an instrument with the Kraus operators
-`M l k b` on the qubits of the location (`k` a Kraus label, `b` the recorded bit), close to the
-ideal instrument `idealK`: there are amplitudes `c l k` with `∑_k |c l k|² = 1` such that
+/-- **If the amplitudes do not depend on the recorded bit, the ideal parts of independent
+instruments act on the bath independently of the outcome.** -/
+theorem QNoise.ofInstruments_bathIndep {D : STower.Circuit Out} {K : Type} [Fintype K] {q : ℝ}
+    {hq : 0 ≤ q} {M : D.L → K → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ} {c : D.L → K → Bool → ℂ}
+    {hloc : ∀ x ∈ D.prog, ∀ k b, IsLocalMat (opSupp x.2) (M x.1 k b)}
+    {hsum : ∀ l, ∑ k, ∑ b, (M l k b)ᴴ * M l k b = 1}
+    {hclose : ∀ x ∈ D.prog, (((q ^ 2 : ℝ) : ℂ) • (1 : Matrix (D.Q → F2) (D.Q → F2) ℂ) -
+      ∑ k, ∑ b, (M x.1 k b - c x.1 k b • idealK D x b)ᴴ *
+        (M x.1 k b - c x.1 k b • idealK D x b)).PosSemidef}
+    (h : ∀ l k b, c l k b = c l k false) :
+    (QNoise.ofInstruments hq M c hloc hsum hclose).BathIndep := by
+  classical
+  intro x hx
+  refine ⟨∑ k, c x.1 k false • (bathS k).toContinuousLinearMap, ?_⟩
+  rw [QNoise.ofInstruments_G, opOf_eq D hx]
+  exact congrArg _ (funext fun b => sum_congr rfl fun k _ => by rw [h x.1 k b])
+
+/-- **Independent noise on a Clifford circuit** (Gottesman §15.8.2, eqs. (15.31)-(15.33)), as a
+class of coherent noise: every location `l` performs a quantum operation of its own, an instrument
+with the Kraus operators `M l k b` on the qubits of the location (`k` a Kraus label, `b` the
+recorded bit), trace preserving and close to the ideal instrument `idealK` for amplitudes `c l k`:
 `∑_{k, b} (M l k b - c l k K_b)ᴴ (M l k b - c l k K_b) ≤ q²`. This is eq. (15.33) in Kraus form:
 the columns of the Stinespring isometry `V_L = ∑_k M_k ⊗ |k⟩` and of the purification
-`U_L ⊗ |c⟩` of the ideal location are within `q` in operator norm.
+`U_L ⊗ |c⟩` of the ideal location are within `q` in operator norm. That the amplitudes do not
+depend on the recorded bit is the condition `QCoh.QNoise.BathIndep` on the ideal parts. The
+noise with given `M` and `c` is `QCoh.ChanNoise.ofKraus`.
 
 **Restriction:** the closeness is given in this amplitude form, not as the diamond-norm bound
 (15.31); `StinespringContinuity.exists_kraus_close` derives it from (15.31) at a unitary
 location of dimension `d`, with `q = √(d ε)`. -/
-structure ChanNoise (D : STower.Circuit Out) (K : Type) [Fintype K] (q : ℝ) where
-  /-- The Kraus operators of every location, with their label and recorded bit. -/
-  M : D.L → K → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ
-  /-- The amplitudes of the purification of the ideal location in the environment. -/
-  c : D.L → K → ℂ
-  /-- Every location acts on its own qubits only. -/
-  isLocal : ∀ x ∈ D.prog, ∀ k b, IsLocalMat (opSupp x.2) (M x.1 k b)
-  /-- Every location is trace preserving. -/
-  sum_conj : ∀ l, ∑ k, ∑ b, (M l k b)ᴴ * M l k b = 1
-  /-- The environment state of the ideal location is normalized. -/
-  norm_c : ∀ l, ∑ k, ‖c l k‖ ^ 2 = 1
-  /-- Every location is within `q` of the ideal one (eq. (15.33) in Kraus form). -/
-  close : ∀ x ∈ D.prog, (((q ^ 2 : ℝ) : ℂ) • (1 : Matrix (D.Q → F2) (D.Q → F2) ℂ) -
-    ∑ k, ∑ b, (M x.1 k b - c x.1 k • idealK D x b)ᴴ *
-      (M x.1 k b - c x.1 k • idealK D x b)).PosSemidef
+abbrev ChanNoise (D : STower.Circuit Out) (K : Type) [Fintype K] (q : ℝ) : Type :=
+  {N : QNoise D (Bath K) q // N.IsKraus ∧ N.BathIndep}
 
 namespace ChanNoise
 
 variable {D : STower.Circuit Out} {K : Type} [Fintype K] {q : ℝ}
 
-/-- The Kraus operator of a run of the noisy circuit with the Kraus labels `κ` and the records
-`s`: the time-ordered product of the Kraus operators of the locations. -/
-noncomputable def kraus (N : ChanNoise D K q) (κ : D.L → K) (s : D.L → Bool) :
-    Matrix (D.Q → F2) (D.Q → F2) ℂ :=
-  (D.prog.map fun x => N.M x.1 (κ x.1) (s x.1)).reverse.prod
+section OfKraus
 
-/-- **The outcome distribution of the circuit with independent noise** (the Born rule): the
-probability of the outcome `o` is the total weight `‖K_{κ, s} |0…0⟩‖²` of the runs whose record
-`s` is read out as `o`, summed over the Kraus labels `κ`. -/
-noncomputable def law [DecidableEq Out] (N : ChanNoise D K q) (o : Out) : ℝ :=
-  ∑ κ : D.L → K, ∑ s with D.readout (regRec D.prog s) = o, ∑ y,
-    Complex.normSq ((N.kraus κ s *ᵥ fun u => if u = 0 then 1 else 0) y)
+variable (hq : 0 ≤ q) (M : D.L → K → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ) (c : D.L → K → ℂ)
+  (hloc : ∀ x ∈ D.prog, ∀ k b, IsLocalMat (opSupp x.2) (M x.1 k b))
+  (hsum : ∀ l, ∑ k, ∑ b, (M l k b)ᴴ * M l k b = 1)
+  (hclose : ∀ x ∈ D.prog, (((q ^ 2 : ℝ) : ℂ) • (1 : Matrix (D.Q → F2) (D.Q → F2) ℂ) -
+    ∑ k, ∑ b, (M x.1 k b - c x.1 k • idealK D x b)ᴴ *
+      (M x.1 k b - c x.1 k • idealK D x b)).PosSemidef)
+
+/-- **Independent noise from the Kraus operators of the locations** (eq. (15.33)): the location
+`l` acts on register, qubits and the bath `Bath K` by `V_l = ∑_k slotOp l (M l k) (S k)`, writing
+its Kraus label into the bath with the isometry `S k`; its ideal part is the ideal location with
+the bath operator `∑_k c l k S k`, the purification of the ideal location. -/
+noncomputable def ofKraus : ChanNoise D K q :=
+  ⟨.ofInstruments hq M (fun l k _ => c l k) hloc hsum hclose, QNoise.isKraus_ofInstruments,
+    QNoise.ofInstruments_bathIndep fun _ _ _ => rfl⟩
+
+end OfKraus
+
+/-- **The outcome distribution of the circuit with independent noise.** It is the Born rule over
+Kraus labels and records (`QCoh.ChanNoise.law_ofKraus`). -/
+noncomputable def law [DecidableEq Out] (N : ChanNoise D K q) : Out → ℝ :=
+  N.val.law
+
+/-- **The outcome distribution of independent noise is the Born rule**: the probability of the
+outcome `o` is the total weight `‖K_{κ, s} |0…0⟩‖²` of the runs whose record `s` is read out as
+`o`, summed over the Kraus labels `κ`; `K_{κ, s}` is the time-ordered product of the Kraus
+operators of the locations. -/
+theorem law_ofKraus [DecidableEq Out] (hq : 0 ≤ q)
+    (M : D.L → K → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ) (c : D.L → K → ℂ)
+    (hloc : ∀ x ∈ D.prog, ∀ k b, IsLocalMat (opSupp x.2) (M x.1 k b))
+    (hsum : ∀ l, ∑ k, ∑ b, (M l k b)ᴴ * M l k b = 1)
+    (hclose : ∀ x ∈ D.prog, (((q ^ 2 : ℝ) : ℂ) • (1 : Matrix (D.Q → F2) (D.Q → F2) ℂ) -
+      ∑ k, ∑ b, (M x.1 k b - c x.1 k • idealK D x b)ᴴ *
+        (M x.1 k b - c x.1 k • idealK D x b)).PosSemidef) (o : Out) :
+    (ofKraus hq M c hloc hsum hclose).law o =
+      ∑ κ : D.L → K, ∑ s with D.readout (regRec D.prog s) = o, ∑ y, Complex.normSq
+        (((D.prog.map fun x => M x.1 (κ x.1) (s x.1)).reverse.prod *ᵥ
+          fun u => if u = 0 then 1 else 0) y) := by
+  unfold law ofKraus
+  exact QNoise.law_ofInstruments (hq := hq) (c := fun l k _ => c l k) (hloc := hloc)
+    (hsum := hsum) (hclose := hclose) o
+
+/-- **Independent noise is isometric**: every location preserves the norm of the states whose
+cell is clear. -/
+theorem isIsometric (N : ChanNoise D K q) : N.val.IsIsometric :=
+  N.property.1.isIsometric
 
 /-- The ideal circuit as independent noise: every location performs its ideal instrument, with a
 single Kraus label. -/
-noncomputable def ideal (D : STower.Circuit Out) : ChanNoise D Unit 0 where
-  M l _ b := idealK D (l, opOf D l) b
-  c _ _ := 1
-  isLocal x hx _ b := by
-    rw [opOf_eq' D hx]
-    exact isLocalMat_skraus _ _ _ _ _ _
-  sum_conj l := by
-    have h := sum_idealK_conj D (l, opOf D l)
-    rw [Complex.ofReal_one, one_smul] at h
-    rw [Fintype.sum_unique]
-    exact h
-  norm_c _ := by simp
-  close x hx := by
-    simp only [opOf_eq D hx, one_smul, sub_self, conjTranspose_zero, Matrix.zero_mul,
-      sum_const_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
-      Complex.ofReal_zero, zero_smul]
-    exact PosSemidef.zero
+noncomputable def ideal (D : STower.Circuit Out) : ChanNoise D Unit 0 :=
+  ofKraus le_rfl (fun l _ b => idealK D (l, opOf D l) b) (fun _ _ => 1)
+    (fun x hx _ b => by
+      rw [opOf_eq' D hx]
+      exact isLocalMat_skraus _ _ _ _ _ _)
+    (fun l => by
+      have h := sum_idealK_conj D (l, opOf D l)
+      rw [Complex.ofReal_one, one_smul] at h
+      rw [Fintype.sum_unique]
+      exact h)
+    fun x hx => by
+      simp only [opOf_eq D hx, one_smul, sub_self, conjTranspose_zero, Matrix.zero_mul,
+        sum_const_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+        Complex.ofReal_zero, zero_smul]
+      exact PosSemidef.zero
 
 /-- A left fold multiplying on the left is the reversed product. -/
 theorem foldl_mul_eq {α β : Type*} [Monoid α] (f : β → α) (P : List β) (A : α) :
@@ -142,12 +175,11 @@ theorem foldl_mul_eq {α β : Type*} [Monoid α] (f : β → α) (P : List β) (
   | cons x P ih => simp [ih, List.prod_append, mul_assoc]
 
 /-- The Kraus operators of the ideal noise are those of the circuit without faults. -/
-theorem kraus_ideal (D : STower.Circuit Out) (κ : D.L → Unit) (s : D.L → Bool) :
-    (ideal D).kraus κ s = D.krausOf 0 s := by
-  rw [kraus, STower.Circuit.krausOf, skprod, foldl_mul_eq, mul_one]
+theorem prod_idealK (D : STower.Circuit Out) (s : D.L → Bool) :
+    (D.prog.map fun x => idealK D (x.1, opOf D x.1) (s x.1)).reverse.prod = D.krausOf 0 s := by
+  rw [STower.Circuit.krausOf, skprod, foldl_mul_eq, mul_one]
   congr 2
   refine List.map_congr_left fun x hx => ?_
-  change idealK D (x.1, opOf D x.1) (s x.1) = _
   rw [opOf_eq D hx]
   rfl
 
@@ -166,7 +198,7 @@ theorem mulVec_vac_apply {n : Type} [Fintype n] [DecidableEq n] [Zero n]
 theorem law_ideal [DecidableEq Out] (D : STower.Circuit Out) :
     (ideal D).law = D.bornLaw 0 := by
   funext o
-  rw [law, Fintype.sum_unique, STower.Circuit.bornLaw]
+  rw [ideal, law_ofKraus, Fintype.sum_unique, STower.Circuit.bornLaw]
   have h1 : ∀ r, (if D.readout r = o then D.recDist 0 r else 0) =
       ∑ m, if D.qrecord 0 m = r then (if D.readout r = o then D.branchProb 0 m else 0) else 0 :=
     fun r => by
@@ -179,57 +211,7 @@ theorem law_ideal [DecidableEq Out] (D : STower.Circuit Out) :
   rw [sum_filter]
   refine sum_congr rfl fun m _ => ?_
   rw [sum_ite_eq, ite_eq_left (mem_univ _), regRec_eq_qrecord, STower.Circuit.branchProb]
-  simp only [kraus_ideal, mulVec_vac_apply]
-
-variable [DecidableEq K]
-
-/-- **The purification of independent noise** (eq. (15.33)): the location `l` acts on register,
-qubits and the bath `Bath K` by `V_l = ∑_k slotOp l (M l k) (S k)`, writing its Kraus label into
-the bath with the isometry `S k`; its ideal part is the ideal location with the bath operator
-`∑_k c l k S k`, the purification of the ideal location. This is coherent noise of amplitude
-`q`. -/
-noncomputable def toQNoise (N : ChanNoise D K q) (hq : 0 ≤ q) : QNoise D (Bath K) q :=
-  .ofKraus hq N.M (fun l k _ => N.c l k) bathS bathS_orth N.isLocal N.sum_conj N.close
-
-/-- The ideal part of a purified location. -/
-theorem toQNoise_G (N : ChanNoise D K q) (hq : 0 ≤ q) (l : D.L) :
-    (N.toQNoise hq).G l = slotOp l (idealK D (l, opOf D l))
-      fun _ => ∑ k, N.c l k • (bathS k).toContinuousLinearMap := rfl
-
-/-- **The purified noise is isometric**: every location preserves the norm of the states whose
-cell is clear. -/
-theorem toQNoise_isIsometric (N : ChanNoise D K q) (hq : 0 ≤ q) :
-    (N.toQNoise hq).IsIsometric :=
-  QNoise.ofKraus_isIsometric
-
-/-- **The ideal parts of the purified noise act on the bath independently of the outcome.** -/
-theorem toQNoise_bathIndep (N : ChanNoise D K q) (hq : 0 ≤ q) :
-    (N.toQNoise hq).BathIndep := fun x hx =>
-  ⟨∑ k, N.c x.1 k • (bathS k).toContinuousLinearMap, by rw [toQNoise_G, opOf_eq D hx]⟩
-
-/-- The evolution of the purified noise, expanded in the Kraus labels of all locations. -/
-theorem toQNoise_evolution (N : ChanNoise D K q) (hq : 0 ≤ q) :
-    (N.toQNoise hq).evolution = ∑ κ : D.L → K,
-      (D.prog.map fun x => slotOp x.1 (N.M x.1 (κ x.1))
-        fun _ => (bathS (κ x.1)).toContinuousLinearMap).reverse.prod :=
-  QNoise.ofKraus_evolution
-
-/-- **The final state of the purified noise**: its component at the configuration `p` is
-`∑_κ (K_{κ, s} |0…0⟩)_y S_κ h₀`, `S_κ` the bath isometries along the run. -/
-theorem toQNoise_evolution_apply (N : ChanNoise D K q) (hq : 0 ≤ q) (h₀ : Bath K)
-    (p : Cfg D.L D.Q) :
-    (N.toQNoise hq).evolution (initVec _ _ h₀) p = ∑ κ : D.L → K,
-      (N.kraus κ p.1 *ᵥ fun u => if u = 0 then 1 else 0) p.2 •
-        (D.prog.map fun x => (bathS (κ x.1)).toContinuousLinearMap).reverse.prod h₀ :=
-  QNoise.ofKraus_evolution_apply _ h₀ p
-
-/-- **The outcome distribution of the purified noise is the outcome law of the independent
-noise**: tracing out the bath, which has recorded the Kraus labels in orthogonal states, gives
-the Born rule over Kraus labels and records. -/
-theorem outDistQ_toQNoise [DecidableEq Out] (N : ChanNoise D K q) (hq : 0 ≤ q) {h₀ : Bath K}
-    (hn : ‖h₀‖ = 1) :
-    outDistQ (readQ D) ((N.toQNoise hq).evolution (initVec _ _ h₀)) = N.law :=
-  funext fun o => QNoise.outDistQ_ofKraus _ hn (fun s => D.readout (regRec D.prog s)) o
+  simp only [prod_idealK, mulVec_vac_apply]
 
 end ChanNoise
 
@@ -241,13 +223,6 @@ section Threshold
 
 variable {Out : Type} [Fintype Out] [DecidableEq Out]
 
-/-- A normalized state of the bath. -/
-noncomputable def bathVac (K : Type) [DecidableEq K] : Bath K := lp.single 2 [] 1
-
-/-- The vacuum of the bath is normalized. -/
-theorem norm_bathVac (K : Type) [DecidableEq K] : ‖bathVac K‖ = 1 := by
-  rw [bathVac, lp.norm_single (by norm_num), norm_one]
-
 /-- **Theorem 15.5 for independent noise** (Gottesman §15.8.2: "the threshold theorem holds for
 all independent error models"), on the concatenated Steane tower of a Clifford circuit `C` whose
 locations act on prepared qubits: for every amplitude `q₀ < 1 / 10484640` and every `ε > 0`, from
@@ -258,12 +233,9 @@ theorem exists_level_statDist_chan_le (C : STower.Circuit Out)
     (hC : PrepFirstH C.gates ∅ C.prog) {K : Type} [Fintype K] {q₀ : ℝ}
     (hq₀ : 0 ≤ q₀) (hlt : q₀ < 1 / 10484640) {ε : ℝ} (hε : 0 < ε) :
     ∃ L₀, ∀ L ≥ L₀, ∀ N : ChanNoise (towerS C L) K q₀, statDist N.law (C.bornLaw 0) ≤ ε := by
-  classical
   obtain ⟨L₀, hL₀⟩ := exists_level_statDist_le_clifford (H := Bath K) C hC hq₀ hlt hε
   refine ⟨L₀, fun L hL N => ?_⟩
-  have h := hL₀ L hL (N.toQNoise hq₀) (N.toQNoise_isIsometric hq₀) (N.toQNoise_bathIndep hq₀)
-    (bathVac K) (norm_bathVac K)
-  rwa [N.outDistQ_toQNoise hq₀ (norm_bathVac K)] at h
+  exact hL₀ L hL N.val N.isIsometric N.property.2 (bathVac K) (norm_bathVac K)
 
 /-- **Theorem 15.5 for independent noise, with its overhead**: for a Clifford circuit `C` of `T`
 locations acting on prepared qubits, every amplitude `0 < q < 1 / 10484640` and every accuracy
@@ -278,12 +250,8 @@ theorem exists_level_polylog_statDist_chan (C : STower.Circuit Out)
       (Fintype.card (towerS C L).L : ℝ) ≤ 450 *
         max 1 (Real.log (Real.exp 1 * Fintype.card C.L / (10484640 * δ)) /
           Real.log (1 / (10484640 * q))) ^ Real.logb 2 450 * Fintype.card C.L := by
-  classical
   obtain ⟨L, hL, hcard⟩ := exists_level_polylog_statDist_clifford (H := Bath K) C hC hq hq1 hδ hδ1
-  refine ⟨L, fun N => ?_, hcard⟩
-  have h := hL (N.toQNoise hq.le) (N.toQNoise_isIsometric hq.le) (N.toQNoise_bathIndep hq.le)
-    (bathVac K) (norm_bathVac K)
-  rwa [N.outDistQ_toQNoise hq.le (norm_bathVac K)] at h
+  exact ⟨L, fun N => hL N.val N.isIsometric N.property.2 (bathVac K) (norm_bathVac K), hcard⟩
 
 end Threshold
 
@@ -467,26 +435,26 @@ location of `D` is followed by amplitude damping of strength `γ` on its first q
 `N₀ = diag (1, √(1 - γ))`, `N₁ = √γ |0⟩⟨1|`, the Kraus label recording which. The ideal
 purification has the environment state `|0⟩`, and the amplitude is `√(2 - 2 √(1 - γ))`. -/
 noncomputable def ampDamp (D : STower.Circuit Out) {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ ≤ 1) :
-    ChanNoise D Bool (Real.sqrt (2 - 2 * Real.sqrt (1 - γ))) where
-  M l k b := dampOp γ (pmat (Pi.single (opQ (opOf D l)) 1) 0)
-    (pmat 0 (Pi.single (opQ (opOf D l)) 1)) k * idealK D (l, opOf D l) b
-  c _ k := if k then 0 else 1
-  isLocal x hx k b := by
-    rw [opOf_eq' D hx]
-    exact (isLocalMat_dampOp (opQ_mem x.2) γ k).mul (isLocalMat_skraus _ _ _ _ _ _)
-  sum_conj l := by
-    rw [sum_conj_mul_mul, sum_dampOp_conj (pmat_single_conjTranspose' _) (pmatZ_mul_self _)
-      (pmat_conjTranspose_mul_self _ _) hγ0 hγ1]
-    simp only [Matrix.mul_one]
-    exact sum_idealK_conj' D _
-  norm_c _ := by simp
-  close x hx := by
-    rw [opOf_eq' D hx, Prod.mk.eta]
-    refine posSemidef_close_mul (sum_idealK_conj' D x) ?_
-    rw [Fintype.sum_bool, add_comm]
-    simp only [Bool.false_eq_true, ite_false, ite_true, zero_smul, sub_zero, one_smul]
-    exact posSemidef_dampOp_close (pmat_single_conjTranspose' _) (pmatZ_mul_self _)
-      (pmat_conjTranspose_mul_self _ _) hγ0 hγ1
+    ChanNoise D Bool (Real.sqrt (2 - 2 * Real.sqrt (1 - γ))) :=
+  .ofKraus (Real.sqrt_nonneg _)
+    (fun l k b => dampOp γ (pmat (Pi.single (opQ (opOf D l)) 1) 0)
+      (pmat 0 (Pi.single (opQ (opOf D l)) 1)) k * idealK D (l, opOf D l) b)
+    (fun _ k => if k then 0 else 1)
+    (fun x hx k b => by
+      rw [opOf_eq' D hx]
+      exact (isLocalMat_dampOp (opQ_mem x.2) γ k).mul (isLocalMat_skraus _ _ _ _ _ _))
+    (fun l => by
+      rw [sum_conj_mul_mul, sum_dampOp_conj (pmat_single_conjTranspose' _) (pmatZ_mul_self _)
+        (pmat_conjTranspose_mul_self _ _) hγ0 hγ1]
+      simp only [Matrix.mul_one]
+      exact sum_idealK_conj' D _)
+    fun x hx => by
+      rw [opOf_eq' D hx, Prod.mk.eta]
+      refine posSemidef_close_mul (sum_idealK_conj' D x) ?_
+      rw [Fintype.sum_bool, add_comm]
+      simp only [Bool.false_eq_true, ite_false, ite_true, zero_smul, sub_zero, one_smul]
+      exact posSemidef_dampOp_close (pmat_single_conjTranspose' _) (pmatZ_mul_self _)
+        (pmat_conjTranspose_mul_self _ _) hγ0 hγ1
 
 /-- The amplitude of amplitude damping is at most `√(2 γ)`. -/
 theorem sqrt_two_sub_two_sqrt_le {γ : ℝ} (hγ0 : 0 ≤ γ) (hγ1 : γ ≤ 1) :

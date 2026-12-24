@@ -26,6 +26,7 @@ location, give a model with at most two coupling terms at each location. So the 
 * `QHam.stepExp_cellMat_of_involution`: an involution on a cell and the qubits whose column at
   the clear cell is a family of Kraus operators performs the location with these operators.
 * `QHam.exists_ideal_generator`: every ideal location has a Hermitian generator.
+* `QHam.exists_ideal_terms`: the generators of all locations of a circuit, in terms of entries.
 * `QHam.exists_hamModel`: the sequential Hamiltonian model with a given bath Hamiltonian and
   given couplings of the qubits.
 
@@ -517,6 +518,32 @@ theorem exists_ideal_generator (D : STower.Circuit Out) (x : D.L × CSSTower.Op 
       cases b <;> simp [idealK, skraus, STower.faultX_zero, STower.faultZ_zero, pmat_zero_zero,
         hp, hs, rot_eq_exp_smul]
 
+/-- **The ideal locations of a circuit have constant Hermitian generators**
+(`QHam.exists_ideal_generator`): matrices on the cell and the qubits of the locations, acting on the
+qubits of the location only, whose evolutions over one time step have, from the clear cell, the
+entries of the Kraus operators. -/
+theorem exists_ideal_terms (D : STower.Circuit Out) :
+    ∃ k : D.L → Matrix (Bool × (D.Q → F2)) (Bool × (D.Q → F2)) ℂ, (∀ l, (k l).IsHermitian) ∧
+      (∀ l b b', IsLocalMat (opSupp (opOf D l)) (cellBlock (k l) b b')) ∧
+      ∀ l a x y, cellDyson (fun _ => k l) (a, x) (false, y) =
+        idealK D (l, opOf D l) a x y := by
+  have h : ∀ l, ∃ k : Matrix (Bool × (D.Q → F2)) (Bool × (D.Q → F2)) ℂ, k.IsHermitian ∧
+      (∀ b b', IsLocalMat (opSupp (opOf D l)) (cellBlock k b b')) ∧
+      ∀ a x y, cellDyson (fun _ => k) (a, x) (false, y) = idealK D (l, opOf D l) a x y := by
+    intro l
+    obtain ⟨k, hkH, hkloc, hkid⟩ := exists_ideal_generator (H := ℂ) D (l, opOf D l)
+    have h0 : timeOrderedExp (fun _ => (cellMat l k : CoherentTower.Op (Cfg D.L D.Q) ℂ)) 1 =
+        stepExp (cellMat l k : CoherentTower.Op (Cfg D.L D.Q) ℂ) 1 :=
+      timeOrderedExp_const _ zero_le_one
+    have h1 := (HamNoise.timeOrderedExp_cellMat (H := ℂ) l (K := fun _ => k)
+      continuousOn_const).symm.trans h0
+    refine ⟨k, hkH, hkloc, (HamNoise.ideal_iff (H := ℂ) l (K := fun _ => k)
+      (fun _ _ => continuousOn_const.integrableOn_Icc) (idealK D (l, opOf D l))).1
+        fun Ψ hΨ => ?_⟩
+    rw [h1]
+    exact hkid Ψ hΨ
+  choose k hkH hkloc hkid using h
+  exact ⟨k, hkH, hkloc, hkid⟩
 
 section Schedule
 
@@ -587,6 +614,101 @@ theorem isSelfAdjoint_zero_op {L Q : Type} [Fintype L] [DecidableEq L] [Fintype 
   rw [IsSelfAdjoint, ContinuousLinearMap.star_eq_adjoint]
   exact map_zero _
 
+/-- **The Hamiltonian model with one location per time step.** For every nonempty circuit,
+every bounded self-adjoint continuous Hamiltonian of the bath and every family of couplings of
+the qubits to the bath of norm at most `η`, there is a Hamiltonian model with one location per
+time step (`QHam.seqTime`), this bath Hamiltonian, two coupling terms of norm at most `η`, at
+most two of them at each location, in which during the step of a location the coupling is the sum
+of the couplings of the qubits of this location. -/
+theorem exists_hamModel_seqTime (D : STower.Circuit Out) (hD : D.prog ≠ [])
+    (HB : ℝ → CoherentTower.Op (Cfg D.L D.Q) H) (hB : ∀ s, IsSelfAdjoint (HB s))
+    (hBm : ∀ s, HB s ∈ qloc D.L H (∅ : Finset D.Q)) (hBc : Continuous HB)
+    (g : D.Q → ℝ → CoherentTower.Op (Cfg D.L D.Q) H) (hg : ∀ q s, IsSelfAdjoint (g q s))
+    (hgm : ∀ q s, g q s ∈ qloc D.L H {q}) (hgc : ∀ q, Continuous (g q))
+    {η : ℝ} (hη : 0 ≤ η) (hgη : ∀ q s, ‖g q s‖ ≤ η) :
+    ∃ M : HamModel D H 1, M.steps = D.prog.length ∧ M.time = seqTime D ∧ M.HB = HB ∧
+      (∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η) ∧
+      (∀ l, locCount M.cloc M.steps (some l) ≤ 2) ∧
+      ∀ (j : ℕ) (hj : j < D.prog.length), ∀ s ∈ Set.Ico (0 : ℝ) 1,
+        ∑ a, M.hSB a (j + s) = ∑ q ∈ opSupp (D.prog[j]).2, g q (j + s) := by
+  obtain ⟨k, hkH, hkloc, hkid⟩ := exists_ideal_terms D
+  have hcl : ∀ j (hj : j < D.prog.length) a l, seqCloc D j a = some l →
+      ∃ q, opQubit (D.prog[j]).2 a = some q ∧ (D.prog[j]).1 = l := by
+    intro j hj a l h
+    simp only [seqCloc, hj, ↓reduceDIte, Option.map_eq_some_iff] at h
+    obtain ⟨q, hq, rfl⟩ := h
+    exact ⟨q, hq, rfl⟩
+  have hSBeq : ∀ j (hj : j < D.prog.length) a, ∀ s ∈ Set.Ico (0 : ℝ) 1,
+      seqCoupling D g ⌊(j : ℝ) + s⌋₊ a (j + s) =
+        (opQubit (D.prog[j]).2 a).elim 0 fun q => g q (j + s) := by
+    intro j hj a s hs
+    rw [floor_natCast_add hs]
+    simp only [seqCoupling, hj, ↓reduceDIte]
+  refine ⟨⟨{
+    steps := D.prog.length
+    one_le_steps := List.length_pos_iff.2 hD
+    time := seqTime D
+    time_lt := seqTime_lt D
+    time_sorted := List.pairwise_map.2 <| List.pairwise_iff_getElem.2 fun i j hi hj hij => by
+      rw [seqTime_getElem, seqTime_getElem]
+      exact hij.le
+    disjoint := HamNoise.pairwise_disjoint_iff.1 <|
+      List.pairwise_iff_getElem.2 fun i j hi hj hij h => by
+      rw [seqTime_getElem, seqTime_getElem] at h
+      exact absurd h hij.ne
+    causal := fun _ => trivial
+    k := fun l _ _ => k l
+    k_isHermitian := fun l _ _ => hkH l
+    k_isTerm := fun l _ _ => hkloc l
+    k_ideal := fun l _ => hkid l
+    HB := fun s => entW D.L (HB s) 0 0
+    HB_isSelfAdjoint := fun s => HamNoise.isSelfAdjoint_entW (hB s) 0
+    hSB := fun a t => seqCoupling D g ⌊t⌋₊ a t
+    hSB_isSelfAdjoint := fun a t => by
+      unfold seqCoupling
+      split_ifs
+      · cases opQubit _ a with
+        | none => exact isSelfAdjoint_zero_op (L := D.L) (Q := D.Q)
+        | some q => exact hg q t
+      · exact isSelfAdjoint_zero_op (L := D.L) (Q := D.Q)
+    cloc := seqCloc D
+    cloc_some := fun j hj a l h => (HamNoise.coupling_iff
+        (f := fun t => seqCoupling D g ⌊t⌋₊ a t)).1 <| by
+      obtain ⟨q, hq, rfl⟩ := hcl j hj a l h
+      refine ⟨D.prog[j], List.getElem_mem hj, rfl, seqTime_getElem D j hj, fun s hs => ?_⟩
+      rw [hSBeq j hj a s hs, hq]
+      exact qloc_mono (singleton_subset_iff.2 (mem_opSupp_of_opQubit hq)) (hgm q _)
+    cloc_none := fun j hj a h s hs => by
+      simp only [seqCloc, hj, ↓reduceDIte, Option.map_eq_none_iff] at h
+      rw [hSBeq j hj a s hs, h]
+      rfl },
+  { k_continuousOn := fun _ _ => continuousOn_const
+    HB_stepwise := HamNoise.isStepwiseContinuous_entW (.of_continuousOn hBc.continuousOn) 0
+    hSB_stepwise := fun a j hj => by
+      refine ⟨fun s => (opQubit (D.prog[j]).2 a).elim 0 fun q => g q (j + s), ?_,
+        fun s hs => hSBeq j hj a s hs⟩
+      cases opQubit (D.prog[j]).2 a with
+      | none => exact continuousOn_const
+      | some q => exact ((hgc q).comp (continuous_const.add continuous_id)).continuousOn }⟩, rfl,
+    rfl, funext fun s => HamNoise.matB_one_entW (hBm s), ?_, ?_, ?_⟩
+  · intro a s _
+    change ‖seqCoupling D g ⌊s⌋₊ a s‖ ≤ η
+    unfold seqCoupling
+    split_ifs
+    · cases opQubit _ a with
+      | none => simpa using hη
+      | some q => exact hgη q _
+    · simpa using hη
+  · intro l
+    refine (card_le_card (t := {seqTime D l} ×ˢ univ) fun p hp => ?_).trans (by simp)
+    simp only [mem_filter, mem_product, mem_range, mem_univ, and_true] at hp
+    obtain ⟨hp1, hp2⟩ := hp
+    obtain ⟨q, _, hl⟩ := hcl p.1 hp1 p.2 l hp2
+    rw [mem_product, mem_singleton, ← hl, seqTime_getElem]
+    exact ⟨rfl, mem_univ _⟩
+  · intro j hj s hs
+    exact (Finset.sum_congr rfl fun a _ => hSBeq j hj a s hs).trans (sum_opQubit_elim _ _)
+
 /-- **Hamiltonian models exist** (non-vacuity of `QHam.HamModel`). For every nonempty circuit,
 every bounded self-adjoint continuous Hamiltonian of the bath and every family of couplings of
 the qubits to the bath of norm at most `η`, there is a Hamiltonian model with one location per
@@ -604,91 +726,7 @@ theorem exists_hamModel (D : STower.Circuit Out) (hD : D.prog ≠ [])
       (∀ l, locCount M.cloc M.steps (some l) ≤ 2) ∧
       ∀ (j : ℕ) (hj : j < D.prog.length), ∀ s ∈ Set.Ico (0 : ℝ) 1,
         ∑ a, M.hSB a (j + s) = ∑ q ∈ opSupp (D.prog[j]).2, g q (j + s) := by
-  choose k hkH hkloc hkid using fun l =>
-    exists_ideal_generator (H := H) D (D.prog[seqTime D l]'(seqTime_lt D l))
-  have hcl : ∀ j (hj : j < D.prog.length) a l, seqCloc D j a = some l →
-      ∃ q, opQubit (D.prog[j]).2 a = some q ∧ (D.prog[j]).1 = l := by
-    intro j hj a l h
-    simp only [seqCloc, hj, ↓reduceDIte, Option.map_eq_some_iff] at h
-    obtain ⟨q, hq, rfl⟩ := h
-    exact ⟨q, hq, rfl⟩
-  have hSBeq : ∀ j (hj : j < D.prog.length) a, ∀ s ∈ Set.Ico (0 : ℝ) 1,
-      seqCoupling D g ⌊(j : ℝ) + s⌋₊ a (j + s) =
-        (opQubit (D.prog[j]).2 a).elim 0 fun q => g q (j + s) := by
-    intro j hj a s hs
-    rw [floor_natCast_add hs]
-    simp only [seqCoupling, hj, ↓reduceDIte]
-  refine ⟨{
-    steps := D.prog.length
-    one_le_steps := List.length_pos_iff.2 hD
-    time := seqTime D
-    time_lt := seqTime_lt D
-    time_sorted := List.pairwise_iff_getElem.2 fun i j hi hj hij => by
-      rw [seqTime_getElem, seqTime_getElem]
-      exact hij.le
-    disjoint := List.pairwise_iff_getElem.2 fun i j hi hj hij h => by
-      rw [seqTime_getElem, seqTime_getElem] at h
-      exact absurd h hij.ne
-    k := fun l _ => k l
-    k_isHermitian := fun l _ => hkH l
-    k_continuousOn := fun _ => continuousOn_const
-    k_local := fun x hx _ => by
-      have h := hkloc x.1
-      rwa [getElem_seqTime D hx] at h
-    k_ideal := fun x hx Ψ hΨ => by
-      rcases subsingleton_or_nontrivial H with hH | hH
-      · ext p
-        exact Subsingleton.elim _ _
-      rw [timeOrderedExp_const _ zero_le_one]
-      have h := hkid x.1
-      rw [getElem_seqTime D hx] at h
-      exact h Ψ hΨ
-    HB := HB
-    HB_isSelfAdjoint := hB
-    HB_mem := hBm
-    HB_stepwise := IsStepwiseContinuous.of_continuousOn hBc.continuousOn
-    hSB := fun a t => seqCoupling D g ⌊t⌋₊ a t
-    hSB_isSelfAdjoint := fun a t => by
-      unfold seqCoupling
-      split_ifs
-      · cases opQubit _ a with
-        | none => exact isSelfAdjoint_zero_op (L := D.L) (Q := D.Q)
-        | some q => exact hg q t
-      · exact isSelfAdjoint_zero_op (L := D.L) (Q := D.Q)
-    hSB_stepwise := fun a j hj => by
-      refine ⟨fun s => (opQubit (D.prog[j]).2 a).elim 0 fun q => g q (j + s), ?_,
-        fun s hs => hSBeq j hj a s hs⟩
-      cases opQubit (D.prog[j]).2 a with
-      | none => exact continuousOn_const
-      | some q => exact ((hgc q).comp (continuous_const.add continuous_id)).continuousOn
-    cloc := seqCloc D
-    cloc_some := fun j hj a l h => by
-      obtain ⟨q, hq, rfl⟩ := hcl j hj a l h
-      refine ⟨D.prog[j], List.getElem_mem hj, rfl, seqTime_getElem D j hj, fun s hs => ?_⟩
-      rw [hSBeq j hj a s hs, hq]
-      exact qloc_mono (singleton_subset_iff.2 (mem_opSupp_of_opQubit hq)) (hgm q _)
-    cloc_none := fun j hj a h s hs => by
-      simp only [seqCloc, hj, ↓reduceDIte, Option.map_eq_none_iff] at h
-      rw [hSBeq j hj a s hs, h]
-      rfl }, rfl, rfl, ?_, ?_, ?_⟩
-  · intro a s _
-    simp only [seqCoupling]
-    split_ifs
-    · cases opQubit _ a with
-      | none => simpa using hη
-      | some q => exact hgη q _
-    · simpa using hη
-  · intro l
-    refine (card_le_card (t := {seqTime D l} ×ˢ univ) fun p hp => ?_).trans (by simp)
-    simp only [mem_filter, mem_product, mem_range, mem_univ, and_true] at hp
-    obtain ⟨hp1, hp2⟩ := hp
-    obtain ⟨q, _, hl⟩ := hcl p.1 hp1 p.2 l hp2
-    rw [mem_product, mem_singleton, ← hl, seqTime_getElem]
-    exact ⟨rfl, mem_univ _⟩
-  · intro j hj s hs
-    simp only
-    rw [Finset.sum_congr rfl fun a _ => hSBeq j hj a s hs]
-    exact sum_opQubit_elim _ _
-
+  obtain ⟨M, h1, -, h⟩ := exists_hamModel_seqTime D hD HB hB hBm hBc g hg hgm hgc hη hgη
+  exact ⟨M, h1, h⟩
 
 end QHam

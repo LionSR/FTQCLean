@@ -112,7 +112,7 @@ theorem sum_W : ∑ Ω, M.W Ω = M.evolution := by
   have h := sum_filter_eq_sum_map_some (fun _ => True)
     (limitW M.HS M.HB M.hSB M.cloc M.steps) fun _ => M.limitW_eq_zero_of_none_mem
   simp only [filter_true] at h
-  rw [evolution, ← sum_limitW_of_stepwise (cloc := M.cloc) M.one_le_steps M.HS_stepwise
+  rw [evolution_eq_tprod, ← sum_limitW_of_stepwise (cloc := M.cloc) M.one_le_steps M.HS_stepwise
     M.HB_stepwise M.hSB_stepwise, h]
   rfl
 
@@ -130,38 +130,11 @@ theorem isLocallyBounded_W {η : ℝ}
   simp only [map_subset_map, Function.Embedding.some_apply] at h
   exact h
 
+omit [Nontrivial H] in
 /-- **The evolution is unitary.** -/
 theorem evolution_mem_unitary :
-    M.evolution ∈ unitary (CoherentTower.Op (Cfg D.L D.Q) H) := by
-  have key : ∀ j < M.steps, timeOrderedExp
-      (fun s => M.HS (j + s) + M.HB (j + s) + ∑ a, M.hSB a (j + s)) 1 ∈
-        unitary (CoherentTower.Op (Cfg D.L D.Q) H) := by
-    intro j hj
-    obtain ⟨gS, hgS, hS⟩ := M.HS_stepwise j hj
-    obtain ⟨gB, hgB, hB⟩ := M.HB_stepwise j hj
-    choose g hg hh using fun a => M.hSB_stepwise a j hj
-    have heq : Set.EqOn (fun s => M.HS (j + s) + M.HB (j + s) + ∑ a, M.hSB a (j + s))
-        (fun s => gS s + gB s + ∑ a, g a s) (Set.Ico 0 1) := fun s hs => by
-      simp only [hS hs, hB hs, fun a => hh a hs]
-    rw [timeOrderedExp_congr_Ico heq]
-    refine timeOrderedExp_mem_unitary zero_le_one
-      ((hgS.add hgB).add (continuousOn_finsetSum _ fun a _ => hg a)) fun s hs => ?_
-    have hs' := heq hs
-    simp only at hs'
-    rw [← hs']
-    exact ((M.HS_isSelfAdjoint _).add (M.HB_isSelfAdjoint _)).add
-      (isSelfAdjoint_sum _ fun a _ => M.hSB_isSelfAdjoint a _)
-  have : ∀ N ≤ M.steps, tprod (fun j : ℕ => timeOrderedExp
-      (fun s => M.HS (j + s) + M.HB (j + s) + ∑ a, M.hSB a (j + s)) 1) N ∈
-        unitary (CoherentTower.Op (Cfg D.L D.Q) H) := by
-    intro N
-    induction N with
-    | zero => exact fun _ => one_mem _
-    | succ N ih =>
-      intro hN
-      rw [tprod_succ]
-      exact mul_mem (key N (by omega)) (ih (by omega))
-  exact this M.steps le_rfl
+    M.evolution ∈ unitary (CoherentTower.Op (Cfg D.L D.Q) H) :=
+  M.property.isRegular.evolution_mem_unitary
 
 end HamModel
 

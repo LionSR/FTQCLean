@@ -238,6 +238,7 @@ theorem out_simRealWXF [DecidableEq Out] {fr : Set (WLoc W)}
       (∀ w, (Cc (Ws.bit w)).D (x w, q w) (fun j => σ (w, j)) ≠ 0) → rd σ = Ws.read x)
     (hC : G.CorrectDF Cc Ws.bit dom fr t) (e : W × X → Eb) :
     (simRealWXF r hC e).out = r.toCohRealization.out := by
+  rw [r.toCohRealization.out_eq_readout]
   funext o
   have hst := ftState_simRealWXF r hC e (n + 2) le_rfl
   rw [FTIx.start_last] at hst

@@ -274,16 +274,6 @@ theorem isProbDist_ffLaw (A : FCircuit Out) {ψ : (A.C.Q → F2) → ℂ} (hψ :
   rw [sum_norm_encN A _ hψ L, hn₀, one_pow, one_mul] at h
   exact (pow_left_inj₀ (norm_nonneg _) zero_le_one two_ne_zero).mp (h.trans (one_pow 2).symm)
 
-omit [Nontrivial H] [Fintype Out] in
-/-- **Raising the amplitude bound does not change the outcome distribution** of an independent
-coherent noise. -/
-theorem ffLaw_toFFNoise_mono (A : FCircuit Out) (ψ : (A.C.Q → F2) → ℂ) (L : ℕ) {q₀ q : ℝ}
-    (N : UNoise (ilevel A (vecMulVec ψ (star ψ)) L) q₀) (hq₀ : 0 ≤ q₀) (hqq : q₀ ≤ q)
-    (hg : IGood A (ilevel A (vecMulVec ψ (star ψ)) L)) (h₀ : H) :
-    ffLaw A ψ L ((N.mono hq₀ hqq).toFFNoise H (hq₀.trans hqq) hg) h₀ =
-      ffLaw A ψ L (N.toFFNoise H hq₀ hg) h₀ :=
-  rfl
-
 end Law
 
 /-- **The threshold for independent coherent noise with a polylogarithmic overhead, Clifford + `T`
@@ -292,20 +282,18 @@ gates on `m` qubits and every `δ > 0` have rounds `r` and a level `L` whose cir
 `K (k + 2 m) log (2 + (k + 2 m) / δ) ^ 13` locations and whose outcome distribution under every
 independent coherent noise of amplitude `q₀`, with raw states of infidelity at most `p` encoded
 noiselessly, is within `δ` of that of the word. -/
-theorem threshold_word_polylog_encRaw {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hlt : q₀ < 1 / 10484640) {p : ℝ}
+theorem threshold_word_polylog_encRaw {q₀ : ℝ} (hlt : q₀ < 1 / 10484640) {p : ℝ}
     (hp0 : 0 ≤ p) (hp : 105 * p < 1) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (gl : List (RGate ι))
       {δ : ℝ}, 0 < δ → ∃ r L : ℕ,
       (∀ ρ, (Fintype.card (ilevel (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r)) ρ L).B.L
           : ℝ) ≤ FProg.polyBound K 13 (gl.length + 2 * Fintype.card ι) δ) ∧
       ∀ a : TIdx gl.get × (Fac.depth r).Lv → F2 → ℂ,
-      ∀ ha : (∀ y, ∑ b, ‖a y b‖ ^ 2 = 1), (∀ y, 1 - ‖amp magicStateT (a y)‖ ^ 2 ≤ p) →
+      (∀ y, ∑ b, ‖a y b‖ ^ 2 = 1) → (∀ y, 1 - ‖amp magicStateT (a y)‖ ^ 2 ≤ p) →
       ∀ N : UNoise (ilevel (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r))
-        (vecMulVec (wRaw gl r a) (star (wRaw gl r a))) L) q₀,
+        (vecMulVec (wRaw gl r a) (star (wRaw gl r a))) L) H q₀,
       ∀ h₀ : H, ‖h₀‖ = 1 →
-        statDist (ffLaw (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r)) (wRaw gl r a) L
-            (N.toFFNoise H hq₀
-              (igood_level (DistillTower.isDensity_pure _ (sum_norm_wRaw gl r ha)) L)) h₀)
+        statDist (ffLaw (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r)) (wRaw gl r a) L N.val h₀)
           (FProg.wordLaw gl) ≤ δ := by
   set q := max q₀ (1 / (2 * 10484640)) with hqdef
   have hq : 0 < q := lt_max_of_lt_right (by norm_num)
@@ -350,12 +338,10 @@ theorem threshold_word_polylog_encRaw {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hlt : q
       exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_max_left _ _)
         (by positivity)) hy0
     · have hψ := sum_norm_wRaw gl r ha
-      have hg := igood_level (A := comp (ccirc gl.get) (cmag gl.get) (Fac.depth r))
-        (DistillTower.isDensity_pure _ hψ) L
-      have h1 := hstat (wRaw gl r a) hψ ((N.mono hq₀ hqq).toFFNoise H hq.le hg)
-        (fun κ => (N.mono hq₀ hqq).toQNoise_isIsometric H hq.le κ)
-        (fun κ => (N.mono hq₀ hqq).toQNoise_bathIndep H hq.le κ) h₀ hn₀
-      rw [ffLaw_toFFNoise_mono] at h1
+      have h1 : statDist (ffLaw (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r)) (wRaw gl r a) L
+          N.val h₀) _ ≤ _ :=
+        hstat (wRaw gl r a) hψ (N.mono hqq).val (N.mono hqq).isIsometric (N.mono hqq).bathIndep
+          h₀ hn₀
       have hz : ∀ x, (∀ r', (cmag gl.get).ι r' ≠ x) → ZeroAt (wRaw gl r a) (.inl x) :=
         fun x hx => zeroAt_prodIn _ fun y e => gr_ne_inl _ (cmag gl.get) (Fac.depth r) hx e
       have h2 := comp_statDist_le_coh (ccirc gl.get) (cmag gl.get) (Fac.depth r) (wRaw gl r a)
@@ -366,7 +352,7 @@ theorem threshold_word_polylog_encRaw {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hlt : q
           (by positivity)) hr1
       have h3 := sqrt_distill_le (Rm := TIdx gl.get) hp0 hδ hr'
       have h4 := statDist_triangle (ffLaw (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r))
-        (wRaw gl r a) L (N.toFFNoise H hq₀ hg) h₀)
+        (wRaw gl r a) L N.val h₀)
         ((comp (ccirc gl.get) (cmag gl.get) (Fac.depth r)).adaptLaw
           (vecMulVec (wRaw gl r a) (star (wRaw gl r a)))) (FProg.wordLaw gl)
       linarith
@@ -391,9 +377,7 @@ theorem threshold_word_polylog_encRaw {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hlt : q
         (mul_nonneg (show (0 : ℝ) ≤ k + 2 * m by positivity) hy0)
       nlinarith
     · have hP := isProbDist_ffLaw (H := H) (comp (ccirc gl.get) (cmag gl.get) (Fac.depth 0))
-        (sum_norm_wRaw gl 0 ha) 0 (N.toFFNoise H hq₀
-          (igood_level (DistillTower.isDensity_pure _ (sum_norm_wRaw gl 0 ha)) 0))
-        (fun κ => N.toQNoise_isIsometric H hq₀ κ) hn₀
+        (sum_norm_wRaw gl 0 ha) 0 N.val N.isIsometric hn₀
       exact (statDist_le_one hP (FProg.isProbDist_wordLaw gl)).trans hδ1
 
 /-- **The threshold for independent coherent noise in quantum circuits with a polylogarithmic
@@ -404,23 +388,21 @@ Clifford + `T` word, rounds `r` and a level `L` whose circuit has at most
 independent coherent noise of amplitude `q₀`, raw states of infidelity at most `p` encoded
 noiselessly, is within `δ` of that of the circuit on `|0…0⟩`. -/
 theorem threshold_gateSet_polylog_encRaw [Finite G] [∀ g, Nonempty (ν g)]
-    (U : ∀ g, Matrix.unitaryGroup (ν g → F2) ℂ) {q₀ : ℝ} (hq₀ : 0 ≤ q₀)
+    (U : ∀ g, Matrix.unitaryGroup (ν g → F2) ℂ) {q₀ : ℝ}
     (hlt : q₀ < 1 / 10484640) {p : ℝ} (hp0 : 0 ≤ p) (hp : 105 * p < 1) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (c : List (Σ g, ν g ↪ ι))
       {δ : ℝ}, 0 < δ → ∃ (gl : List (RGate ι)) (r L : ℕ),
       (∀ ρ, (Fintype.card (ilevel (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r)) ρ L).B.L
           : ℝ) ≤ FProg.polyBound K 17 (c.length + 2 * Fintype.card ι) δ) ∧
       ∀ a : TIdx gl.get × (Fac.depth r).Lv → F2 → ℂ,
-      ∀ ha : (∀ y, ∑ b, ‖a y b‖ ^ 2 = 1), (∀ y, 1 - ‖amp magicStateT (a y)‖ ^ 2 ≤ p) →
+      (∀ y, ∑ b, ‖a y b‖ ^ 2 = 1) → (∀ y, 1 - ‖amp magicStateT (a y)‖ ^ 2 ≤ p) →
       ∀ N : UNoise (ilevel (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r))
-        (vecMulVec (wRaw gl r a) (star (wRaw gl r a))) L) q₀,
+        (vecMulVec (wRaw gl r a) (star (wRaw gl r a))) L) H q₀,
       ∀ h₀ : H, ‖h₀‖ = 1 →
-        statDist (ffLaw (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r)) (wRaw gl r a) L
-            (N.toFFNoise H hq₀
-              (igood_level (DistillTower.isDensity_pure _ (sum_norm_wRaw gl r ha)) L)) h₀)
+        statDist (ffLaw (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r)) (wRaw gl r a) L N.val h₀)
           (FProg.gateSetLaw U c) ≤ δ := by
   obtain ⟨K₂, hK₂, hw⟩ := FProg.exists_word_approx U
-  obtain ⟨K₁, hK₁, hword⟩ := threshold_word_polylog_encRaw (H := H) hq₀ hlt hp0 hp
+  obtain ⟨K₁, hK₁, hword⟩ := threshold_word_polylog_encRaw (H := H) hlt hp0 hp
   obtain ⟨K, hK, hcomp⟩ := FProg.polyBound_comp hK₁ hK₂
   refine ⟨K, hK, fun {ι} _ _ c δ hδ => ?_⟩
   obtain ⟨gl, hlen, hgl⟩ := hw c (half_pos hδ)
@@ -444,8 +426,7 @@ theorem threshold_gateSet_polylog_encRaw [Finite G] [∀ g, Nonempty (ν g)]
       exact mul_nonneg (mul_nonneg hK (Nat.cast_nonneg _)) (pow_nonneg (Real.log_nonneg h1) 17)
     · exact hcomp c.length gl.length (Fintype.card ι) hm hδ hlen
   · linarith [hstat a ha hinf N h₀ hn₀, statDist_triangle (ffLaw (comp (ccirc gl.get)
-      (cmag gl.get) (Fac.depth r)) (wRaw gl r a) L (N.toFFNoise H hq₀
-        (igood_level (DistillTower.isDensity_pure _ (sum_norm_wRaw gl r ha)) L)) h₀)
+      (cmag gl.get) (Fac.depth r)) (wRaw gl r a) L N.val h₀)
       (FProg.wordLaw gl) (FProg.gateSetLaw U c)]
 
 end Overhead

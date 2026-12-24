@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.MeasurementFree.ClassicalCPTower
-import FTQCLean.FT.MFUniversal.CoherentView
+import FTQCLean.FT.MFUniversal.WireSound
 
 /-!
 # Bit circuits under CP faults as realizations with noiseless classical memory

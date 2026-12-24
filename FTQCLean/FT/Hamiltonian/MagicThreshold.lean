@@ -223,7 +223,7 @@ bad set at the level `0`, are locally bounded** with the rates `(cAmp n (m η), 
 (m η))`, for coupling terms of norm at most `η`, at most `m` of them at each location, and `m η`
 at most half the threshold. -/
 theorem isLocallyBounded_jpush_W (M : MagicIn A R) (n : ℕ) {σ : Matrix (R → F2) (R → F2) ℂ}
-    (hσ : IsDensity σ) {r : ℕ} (Mh : FFHamModel ((jlevel M n).toI σ) H r) {η : ℝ} {m : ℕ}
+    {r : ℕ} (Mh : FFHamModel ((jlevel M n).toI σ) H r) {η : ℝ} {m : ℕ}
     (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) Mh.steps, ‖Mh.hSB a s‖ ≤ η)
     (hm : ∀ l, locCount Mh.cloc Mh.steps (some l) ≤ m) (hlt : cohS * (m * η) ≤ 1 / 2) :
     IsLocallyBounded (jpush M n Mh.W)
@@ -231,7 +231,7 @@ theorem isLocallyBounded_jpush_W (M : MagicIn A R) (n : ℕ) {σ : Matrix (R →
   have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
   have hq : 0 ≤ (m : ℝ) * η := by positivity
   refine isLocallyBounded_jpush M n Mh.W hq hq hlt (isLocallyBounded_of_le
-    (Mh.isLocallyBounded_W ((jgood_level M n).igood hσ) hη) (fun l => by positivity)
+    (Mh.isLocallyBounded_W hη) (fun l => by positivity)
     fun l => ?_)
   have : rate2 (jlevel M n) (m * η) (m * η) l = m * η := by unfold rate2; split_ifs <;> rfl
   rw [this]
@@ -280,7 +280,7 @@ theorem wrongProbFF_inj_le (M : MagicIn A R) (n : ℕ) {ψ : (R → F2) → ℂ}
       (sum_jpush M n Mh.W fun Ω => ¬ Ω = ∅).symm
     rw [e]
     have h := NonMarkovianThreshold.norm_sum_nonempty_le
-      (isLocallyBounded_jpush_W M n hσ Mh hη hm hlt)
+      (isLocallyBounded_jpush_W M n Mh hη hm hlt)
     simp only [← Finset.ne_empty_iff_nonempty, ne_eq] at h
     refine h.trans (sub_le_sub_right ((prod_one_add_rate2_le _ (jgood_level M 0).wlinj hc
       hw0).trans ?_) 1)
@@ -329,7 +329,7 @@ theorem wrongProbFF_distill_le (r n : ℕ) {k : ℕ}
     (fun κ Ω₀ G hΩ hG hpos => (comp_adaptLaw_pos_of_level0 A M _
       (fun S hS hSΩ => hΩ ⟨S, hS, hSΩ⟩) hG κ hpos).ne') h₀ ?_
   refine (norm_sum_malSet_le A M r hc hw0
-    (isLocallyBounded_jpush_W _ n isDensity_sigmaT Mh hη hm hlt)).trans
+    (isLocallyBounded_jpush_W _ n Mh hη hm hlt)).trans
     (sub_le_sub_right ?_ 1)
   have h0 := malCost_nonneg r hw0
   gcongr

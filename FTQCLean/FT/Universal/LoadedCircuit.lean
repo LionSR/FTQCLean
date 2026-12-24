@@ -4,25 +4,26 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.ViewClass
-import FTQCLean.FT.Universal.JointInput
 
 /-!
-# An arbitrary initial state as a fault of a loading location
+# Runs from an arbitrary initial state, and the circuit with a loading location
 
 Gottesman, *Surviving as a Quantum Computer in a Classical World*, Definitions 10.1–10.3. A run
-from an arbitrary joint state of the register, the environments and a reference
-(`CMCircuit.JointRealization`) is a run from the input of the circuit after one more location, at
-which the joint state is prepared. The circuit `C.load` has this location, ideally idle and acting
-on every block, before the locations of `C`. A joint realization of `C` confined to `F` is a
-realization `CMCircuit.ViewRealization` of `C.load` confined to the loading location and to `F`.
-Nothing is asked of the circuit; for a circuit that resets every qubit before using it the loading
-location is not needed (`QSpec.exists_real_joint`).
+from an arbitrary joint state of the register, the environments and a reference is a run from the
+input of the circuit after one more location, at which the joint state is prepared. The circuit
+`C.load` has this location, ideally idle and acting on every block, before the locations of `C`. The
+runs of `C` from a joint state with faults in `F` are the realizations `CMCircuit.ViewRealization`
+of `C.load` confined to the loading location and to `F`. Nothing is asked of the circuit.
 
 ## Main definitions
 
+* `CMCircuit.ViewRealization.stateFrom`, `outFrom`: the run of a realization from an arbitrary
+  joint state of the register and the environment.
+* `CKFam.beside`, `ViewRealization.stateRef`, `outRef`: the run beside a reference system that no
+  location acts on.
 * `KFam.prepFam`: the preparation of the state `Bᴴ B`.
-* `CMCircuit.load`, `CMCircuit.loadBlk`: the circuit with a loading location, and the blocks of its
-  locations.
+* `CMCircuit.load`, `CMCircuit.loadBlk`, `CMCircuit.loadPath`: the circuit with a loading location,
+  the blocks of its locations and its fault paths.
 * `CMCircuit.ViewRealization.load`, `CMCircuit.ViewLocalRealization.load`: the realization with a
   given map at the loading location.
 * `CMCircuit.ViewRealization.unload`, `CMCircuit.ViewRealization.loaded`: the locations after the
@@ -30,15 +31,12 @@ location is not needed (`QSpec.exists_real_joint`).
 
 ## Main statements
 
+* `ViewRealization.partialTraceRight_stateRef`, `outRef_eq_outFrom`: the reference is traced out.
 * `CMCircuit.load_ideal`: loading does not change the ideal outcome distribution.
-* `CMCircuit.ViewRealization.out_load`: the outcome distribution of a loaded realization is that of
-  the run from the state the loading location produces.
 * `CMCircuit.ViewRealization.outFrom_unload`: every realization of the loaded circuit is a run of
   the circuit from the state the loading location produces.
-* `CMCircuit.ViewLocalRealization.exists_outFrom`, `CMCircuit.JointRealization.exists_view`,
-  `CMCircuit.JointRealization.exists_of_view`: the runs from a joint state are exactly the class.
-* `HilbertMB.MemTower.QSpec.noisyJoint_realizedAlong`: the noise of `QSpec.noisyJoint` is
-  block-local noise of the loaded circuit.
+* `CMCircuit.ViewLocalRealization.exists_outFrom`, `CMCircuit.ViewLocalRealization.exists_outRef`:
+  every run from a joint state, with or without a reference, is a realization of the loaded circuit.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definitions 10.1–10.3, 14.1.
@@ -48,6 +46,27 @@ open Finset Matrix
 open scoped Kronecker ComplexOrder
 
 namespace HilbertStrip
+
+/-! ### Runs from a joint state -/
+
+/-- **A memory-controlled instrument acting beside a system it does not touch**: every Kraus
+operator is extended by the identity of the system `S`. -/
+def CKFam.beside {X M : Type} (S : Type) [DecidableEq S] (G : CKFam X M) : CKFam (X × S) M :=
+  ⟨fun m => KFam.extOne (R := S) (G.fam m), G.nxt⟩
+
+/-- **Tracing out a system no Kraus operator acts on**: the reduced state after an instrument
+acting beside the system `S` is the action of the instrument on the reduced state. -/
+theorem CKFam.partialTraceRight_step_beside {X M : Type} [Fintype X]
+    [Fintype M] [DecidableEq M] (S : Type) [Fintype S] [DecidableEq S] (G : CKFam X M)
+    (ρ : M → Matrix (X × S) (X × S) ℂ) (m' : M) :
+    partialTraceRight ((G.beside S).step ρ m') =
+      G.step (fun m => partialTraceRight (ρ m)) m' := by
+  change partialTraceRightLM (∑ m, ∑ k, _) = _
+  simp only [map_sum]
+  refine Finset.sum_congr rfl fun m _ => Finset.sum_congr rfl fun k _ => ?_
+  rw [apply_ite partialTraceRightLM, map_zero]
+  exact if_congr Iff.rfl (partialTraceRight_kronecker_conj_of_right_isometry _ _
+      (by rw [conjTranspose_one, Matrix.one_mul]) _) rfl
 
 /-! ### The preparation of a state -/
 
@@ -110,9 +129,115 @@ theorem CKFam.step_single_of_idle {X M : Type} [Fintype X] [Fintype M] [Decidabl
 
 namespace CMCircuit
 
-variable {n : ℕ} {L M Out : Type} [Fintype L] [DecidableEq L]
+namespace ViewRealization
+
+variable {n : ℕ} {L M Out : Type} [Fintype L] [DecidableEq L] [Fintype M] [DecidableEq M]
+  {C : CMCircuit n L M Out} {R : Type} [Fintype R] [DecidableEq R] {F : Finset (Fin (n + 2))}
+
+/-- **The run from an arbitrary joint state**: the classical-quantum state after the first `t`
+locations of the realization, when the register and the environment start in the joint state
+`ρ₀` (the initial state `env` of the environment recorded in the realization is not used). -/
+def stateFrom (r : C.ViewRealization R F) (ρ₀ : Matrix (L × R) (L × R) ℂ) (t : ℕ) :
+    M → Matrix (L × R) (L × R) ℂ :=
+  (CKFam.chain r.toRealization.locN 0 t).step (Pi.single C.m0 ρ₀)
+
+/-- **The outcome distribution of the run from the joint state `ρ₀`.** -/
+noncomputable def outFrom [DecidableEq Out] (r : C.ViewRealization R F)
+    (ρ₀ : Matrix (L × R) (L × R) ℂ) (o : Out) : ℝ :=
+  ∑ m, ∑ x with C.read m x = o, ∑ e, (r.stateFrom ρ₀ (n + 2) m (x, e) (x, e)).re
+
+/-- The run from the product of the input of the circuit and the state of the environment is
+the run of the realization. -/
+theorem stateFrom_inState (r : C.ViewRealization R F) (t : ℕ) :
+    r.stateFrom (C.inState ⊗ₖ r.env) t = r.toRealization.state t :=
+  rfl
+
+/-- The outcome distribution of the run from the product of the input of the circuit and the
+state of the environment is that of the realization. -/
+theorem outFrom_inState [DecidableEq Out] (r : C.ViewRealization R F) :
+    r.outFrom (C.inState ⊗ₖ r.env) = r.out :=
+  rfl
+
+/-- The run from a joint state before the first location. -/
+theorem stateFrom_zero (r : C.ViewRealization R F) (ρ₀ : Matrix (L × R) (L × R) ℂ) :
+    r.stateFrom ρ₀ 0 = Pi.single C.m0 ρ₀ :=
+  CKFam.step_one (X := L × R) (M := M) (Pi.single C.m0 ρ₀)
+
+/-- The run from a joint state after one more location of the circuit. -/
+theorem stateFrom_succ_of_lt (r : C.ViewRealization R F) (ρ₀ : Matrix (L × R) (L × R) ℂ)
+    {t : ℕ} (ht : t < n + 2) (m' : M) :
+    r.stateFrom ρ₀ (t + 1) m' = ∑ m, ∑ k,
+      if C.upd ⟨t, ht⟩ m (r.outc ⟨t, ht⟩ (C.gate ⟨t, ht⟩ m) k) = m' then
+        r.op ⟨t, ht⟩ (C.gate ⟨t, ht⟩ m) k * r.stateFrom ρ₀ t m *
+          (r.op ⟨t, ht⟩ (C.gate ⟨t, ht⟩ m) k)ᴴ else 0 := by
+  rw [stateFrom, CKFam.chain, CKFam.step_comp, zero_add, CMCircuit.Realization.locN,
+    dite_eq_left ht]
+  rfl
+
+/-- The run from a joint state is unchanged after the last location. -/
+theorem stateFrom_succ_of_le (r : C.ViewRealization R F) (ρ₀ : Matrix (L × R) (L × R) ℂ)
+    {t : ℕ} (ht : n + 2 ≤ t) : r.stateFrom ρ₀ (t + 1) = r.stateFrom ρ₀ t := by
+  rw [stateFrom, CKFam.chain, CKFam.step_comp, zero_add, CMCircuit.Realization.locN,
+    dite_eq_right (Nat.not_lt.2 ht), CKFam.step_one]
+  rfl
+
+/-- **The run beside a reference**: the classical-quantum state after the first `t` locations
+when the register, the environment and a reference system `S` start in the joint state `ρ₀` and
+no location acts on the reference. -/
+def stateRef (r : C.ViewRealization R F) (S : Type) [Fintype S] [DecidableEq S]
+    (ρ₀ : Matrix ((L × R) × S) ((L × R) × S) ℂ) (t : ℕ) :
+    M → Matrix ((L × R) × S) ((L × R) × S) ℂ :=
+  (CKFam.chain (fun t => (r.toRealization.locN t).beside S) 0 t).step (Pi.single C.m0 ρ₀)
+
+/-- **The outcome distribution of the run beside a reference.** -/
+noncomputable def outRef [DecidableEq Out] (r : C.ViewRealization R F) (S : Type) [Fintype S]
+    [DecidableEq S] (ρ₀ : Matrix ((L × R) × S) ((L × R) × S) ℂ) (o : Out) : ℝ :=
+  ∑ m, ∑ x with C.read m x = o, ∑ e, ∑ s,
+    (r.stateRef S ρ₀ (n + 2) m ((x, e), s) ((x, e), s)).re
+
+/-- **The reference is traced out**: the reduced state of the register and the environment in
+the run beside a reference is the run from the reduced initial state. -/
+theorem partialTraceRight_stateRef (r : C.ViewRealization R F) (S : Type) [Fintype S]
+    [DecidableEq S] (ρ₀ : Matrix ((L × R) × S) ((L × R) × S) ℂ) (t : ℕ) (m : M) :
+    partialTraceRight (r.stateRef S ρ₀ t m) = r.stateFrom (partialTraceRight ρ₀) t m := by
+  induction t generalizing m with
+  | zero =>
+    have h0 : r.stateRef S ρ₀ 0 = Pi.single C.m0 ρ₀ :=
+      CKFam.step_one (X := (L × R) × S) (M := M) (Pi.single C.m0 ρ₀)
+    rw [h0, stateFrom_zero]
+    by_cases hm : m = C.m0
+    · subst hm
+      simp only [Pi.single_eq_same]
+    · simp only [Pi.single_eq_of_ne hm]
+      exact map_zero (partialTraceRightLM (α := L × R) (β := S))
+  | succ t ih =>
+    have hR : r.stateRef S ρ₀ (t + 1) =
+        ((r.toRealization.locN t).beside S).step (r.stateRef S ρ₀ t) := by
+      rw [stateRef, CKFam.chain, CKFam.step_comp, zero_add]
+      rfl
+    have hF : r.stateFrom (partialTraceRight ρ₀) (t + 1) =
+        (r.toRealization.locN t).step (r.stateFrom (partialTraceRight ρ₀) t) := by
+      rw [stateFrom, CKFam.chain, CKFam.step_comp, zero_add]
+      rfl
+    rw [hR, hF]
+    exact (CKFam.partialTraceRight_step_beside S _ _ m).trans
+      (congrArg (fun ρ => (r.toRealization.locN t).step ρ m) (funext ih))
+
+/-- **The outcome distribution does not see the reference**: it is that of the run from the
+reduced initial state of the register and the environment. -/
+theorem outRef_eq_outFrom [DecidableEq Out] (r : C.ViewRealization R F) (S : Type) [Fintype S]
+    [DecidableEq S] (ρ₀ : Matrix ((L × R) × S) ((L × R) × S) ℂ) :
+    r.outRef S ρ₀ = r.outFrom (partialTraceRight ρ₀) := by
+  funext o
+  refine Finset.sum_congr rfl fun m _ => Finset.sum_congr rfl fun x _ =>
+    Finset.sum_congr rfl fun e _ => ?_
+  rw [← partialTraceRight_stateRef, partialTraceRight_apply, Complex.re_sum]
+
+end ViewRealization
 
 /-! ### The circuit with a loading location -/
+
+variable {n : ℕ} {L M Out : Type} [Fintype L] [DecidableEq L]
 
 /-- **The circuit with a loading location**: an idle location before the locations of `C`. -/
 noncomputable def load (C : CMCircuit n L M Out) : CMCircuit (n + 1) L M Out where
@@ -193,6 +318,20 @@ variable [Fintype M] [DecidableEq M]
 noncomputable def ViewRealization.loaded (r : C.load.ViewRealization R (loadPath F)) :
     Matrix (L × R) (L × R) ℂ :=
   ((r.loc 0).fam C.m0).app (C.inState ⊗ₖ r.env)
+
+omit [Fintype M] [DecidableEq M] in
+/-- The state the loading location produces is positive semidefinite. -/
+theorem ViewRealization.posSemidef_loaded (r : C.load.ViewRealization R (loadPath F)) :
+    r.loaded.PosSemidef :=
+  KFam.posSemidef_app _ ((posSemidef_vecMulVec_self_star _).kronecker r.env_psd)
+
+omit [Fintype M] [DecidableEq M] in
+/-- The state the loading location produces has trace one. -/
+theorem ViewRealization.trace_loaded (r : C.load.ViewRealization R (loadPath F)) :
+    r.loaded.trace = 1 := by
+  have htp : ((r.loc 0).fam C.m0).IsTP := r.tp 0 C.m0
+  rw [ViewRealization.loaded, KFam.trace_app htp, trace_kronecker, C.inState_trace, r.env_trace,
+    one_mul]
 
 /-- **The states of a realization of the loaded circuit** are those of the run of the circuit
 from the state its loading location produces. -/
@@ -304,73 +443,26 @@ theorem ViewLocalRealization.exists_outFrom [DecidableEq Out] {Eb : Type} [Finty
   obtain ⟨K, hK, h⟩ := r.toViewRealization.exists_load hρ htr
   exact ⟨⟨Eb, r.load K hK⟩, h⟩
 
-/-- **A joint realization is in the class of block-local realizations of the loaded circuit**,
+/-- **A run with block-local faults from an arbitrary joint state of the register, the environments
+and a reference** no location acts on is a run of the loaded circuit with block-local faults,
 confined to the loading location and to the fault path. -/
-theorem JointRealization.exists_view [DecidableEq Out] (r : C.JointRealization blk F) :
+theorem ViewLocalRealization.exists_outRef [DecidableEq Out] {Eb : Type} [Fintype Eb]
+    [DecidableEq Eb] (r : C.ViewLocalRealization blk Eb F) {S : Type} [Fintype S] [DecidableEq S]
+    {ρ₀ : Matrix (((B → Lb) × (B → Eb)) × S) (((B → Lb) × (B → Eb)) × S) ℂ}
+    (hρ : ρ₀.PosSemidef) (htr : ρ₀.trace = 1) :
     ∃ r' : C.load.AnyViewRealization (loadBlk blk) (loadPath F),
-      r'.real.toViewRealization.out = r.out := by
-  obtain ⟨r', hr'⟩ := r.real.exists_outFrom r.init_psd.partialTraceRight
-    ((trace_partialTraceRight _).trans r.init_trace)
-  exact ⟨r', hr'.trans (r.real.toViewRealization.outRef_eq_outFrom r.Ref r.init).symm⟩
+      r'.real.toViewRealization.out = r.toViewRealization.outRef S ρ₀ := by
+  rw [r.toViewRealization.outRef_eq_outFrom S ρ₀]
+  exact r.exists_outFrom hρ.partialTraceRight ((trace_partialTraceRight _).trans htr)
 
-/-- **The class has no other realization**: a block-local realization of the loaded circuit confined
-to the loading location and to the fault path is a joint realization, with a trivial
-reference. -/
-theorem JointRealization.exists_of_view [DecidableEq Out]
-    (r : C.load.AnyViewRealization (loadBlk blk) (loadPath F)) :
-    ∃ r' : C.JointRealization blk F, r'.out = r.real.toViewRealization.out := by
-  let r₀ := r.real.toViewRealization
-  have htp : ((r₀.loc 0).fam C.m0).IsTP := r₀.tp 0 C.m0
-  have htr : r₀.loaded.trace = 1 := by
-    rw [ViewRealization.loaded, KFam.trace_app htp, trace_kronecker, C.inState_trace,
-      r₀.env_trace, one_mul]
-  have hpsd : r₀.loaded.PosSemidef :=
-    KFam.posSemidef_app _ ((posSemidef_vecMulVec_self_star _).kronecker r₀.env_psd)
-  refine ⟨⟨r.Eb, Unit, { r₀.unload with loc_local := fun j m k => r.real.loc_local j.succ m k },
-    r₀.loaded ⊗ₖ (1 : Matrix Unit Unit ℂ), hpsd.kronecker PosSemidef.one, ?_⟩, ?_⟩
-  · rw [trace_kronecker, htr, Matrix.trace_one]
-    simp
-  · refine (r₀.unload.outRef_eq_outFrom Unit _).trans ?_
-    rw [partialTraceRight_kronecker]
-    simp only [trace_one, Fintype.card_unit, Nat.cast_one, one_smul]
-    exact r₀.outFrom_unload
-
-/-- **A statement about the outcome distributions of the joint realizations is the statement about
-the block-local realizations of the loaded circuit.** -/
-theorem JointRealization.forall_iff_forall_view [DecidableEq Out] {p : (Out → ℝ) → Prop} :
-    (∀ r : C.JointRealization blk F, p r.out) ↔
-      ∀ r : C.load.AnyViewRealization (loadBlk blk) (loadPath F),
-        p r.real.toViewRealization.out := by
-  refine ⟨fun h r => ?_, fun h r => ?_⟩
-  · obtain ⟨r', hr'⟩ := JointRealization.exists_of_view r
-    exact hr' ▸ h r'
-  · obtain ⟨r', hr'⟩ := r.exists_view
-    exact hr' ▸ h r'
+/-- The locations of a block-local realization of the loaded circuit after the loading location. -/
+def ViewLocalRealization.unload {Eb : Type} [Fintype Eb] [DecidableEq Eb]
+    (r : C.load.ViewLocalRealization (loadBlk blk) Eb (loadPath F)) :
+    C.ViewLocalRealization blk Eb F :=
+  { r.toViewRealization.unload with loc_local := fun j m k => r.loc_local j.succ m k }
 
 end Local
 
 end CMCircuit
 
 end HilbertStrip
-
-namespace HilbertMB
-
-namespace MemTower
-
-open HilbertStrip
-
-variable {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type} [Fintype Out]
-  [DecidableEq Out] {A : QSpec Q n Out}
-
-/-- **The noise on arbitrary joint initial states is block-local noise of the loaded circuit**: the
-faults are those of the circuit and the loading location. -/
-theorem QSpec.noisyJoint_realizedAlong (h : A.ResetFirst) :
-    (A.noisyJoint h).RealizedAlong
-      (A.circuit.load.noisyViewAny (CMCircuit.loadBlk A.layout.blk)) (Fin.succEmb (n + 2)) {0} :=
-  fun F r => by
-    obtain ⟨r', hr'⟩ := CMCircuit.JointRealization.exists_view r
-    exact ⟨CMCircuit.loadPath F, r', Subset.rfl, hr'⟩
-
-end MemTower
-
-end HilbertMB

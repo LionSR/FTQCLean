@@ -821,7 +821,7 @@ theorem exists_alone_gad_env {En : Finset (B × W ⊕ Y)}
           (List.finRange (K.ng (C.prog.sh j) + 2)) (fun c => m.2 (C.prog.pos j c)) (ψ o)) =
         A.vis (C.prog.sh j) (K.dlab C j ((K.compile C).cm.opathOfEnv _ o)) := by
   have : Nonempty (Fin (A.ar (C.prog.sh j)) → Sc) := ⟨fun _ => K.s0⟩
-  obtain ⟨e⟩ := nonempty_of_trace_eq_one r.env_trace
+  obtain ⟨e⟩ := nonempty_of_trace_eq_one r.toViewRealization.env_trace
   let D : CopyE ((K.compile C).cm.addEnv Y φ hφ) _ blk₁
       (K.gadAt (C.prog.sh j) (C.prog.sel j m.1)).blk {y // y ∈ S} :=
     { (K.copyGad C j m.1 m.2).addEnv φ hφ with
@@ -835,7 +835,7 @@ theorem exists_alone_gad_env {En : Finset (B × W ⊕ Y)}
             K.blk_gadLoc C j i _, Finset.map_map, univ_map_idleEmb]
           exact subset_rfl }
   let d : (B × W ⊕ Y → Lb) × (B × W ⊕ Y → Eb) := (fun _ => default, e)
-  have hoff : ∀ i s k, RegOff (r.op (D.g i)
+  have hoff : ∀ i s k, RegOff (r.toViewRealization.op (D.g i)
       (((K.compile C).cm.addEnv Y φ hφ).gate (D.g i) (D.ext s)) k) (univ.map D.κ) :=
     fun i s k => regOff_mono (r.reg_off _ _ k) ((univ_map_idleEmb S).le.trans hS)
   have hm : D.ext (fun c => m.2 (C.prog.pos j c)) = m :=

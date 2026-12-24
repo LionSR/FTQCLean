@@ -631,8 +631,9 @@ import FTQCLean.FT.Noise.LocalStochastic
 import FTQCLean.FT.Noise.Hamiltonian
 import FTQCLean.FT.Noise.HamiltonianClifford
 import FTQCLean.FT.Noise.HamiltonianLevel
-import FTQCLean.FT.Noise.HamiltonianKit
+import FTQCLean.FT.Noise.HamiltonianLimit
 import FTQCLean.FT.Noise.Purification
+import FTQCLean.FT.Noise.KrausNoise
 import FTQCLean.FT.Noise.EventProb
 import FTQCLean.FT.Noise.Pushforward
 import FTQCLean.FT.Noise.TimedDepolarizing
@@ -2621,10 +2622,10 @@ import FTQCLean.FT.Threshold.CSSCircuitEnds
 import FTQCLean.FT.Universal.MalLin
 import FTQCLean.FT.Universal.MalPar
 import FTQCLean.FT.Universal.MalTower
-import FTQCLean.FT.Universal.JointView
 import FTQCLean.FT.Universal.FinalState
 import FTQCLean.FT.Universal.GateWord
 import FTQCLean.FT.Universal.SharpWord
+import FTQCLean.FT.Universal.LoadedCircuit
 import FTQCLean.FT.Coherent.UnitaryNoise
 import FTQCLean.FT.Coherent.UnitaryOverhead
 import FTQCLean.FT.Coherent.UnitaryThreshold
@@ -2988,7 +2989,6 @@ import FTQCLean.FT.ExRec.Usual146Order
 import FTQCLean.FT.ExRec.KrausBridge
 import FTQCLean.FT.ExRec.StabBlockCode
 import FTQCLean.FT.ExRec.ChannelView
-import FTQCLean.FT.ExRec.EnvView
 import FTQCLean.FT.ExRec.ViewClass
 import FTQCLean.FT.ExRec.BlockOperators
 import FTQCLean.FT.ExRec.LayoutFaults
@@ -3019,7 +3019,6 @@ import FTQCLean.FT.MFUniversal.DistThreshold
 import FTQCLean.FT.MFUniversal.FinalAdaptive
 import FTQCLean.FT.MFUniversal.FinalThreshold
 import FTQCLean.FT.MFUniversal.FinalWord
-import FTQCLean.FT.MFUniversal.CoherentView
 import FTQCLean.FT.MFUniversal.GadDecoded
 import FTQCLean.FT.MFUniversal.GadColumns
 import FTQCLean.FT.MFUniversal.GadControlled
@@ -3081,6 +3080,8 @@ import FTQCLean.FT.Hamiltonian.Univ157Weight
 import FTQCLean.FT.Hamiltonian.General157Family
 import FTQCLean.FT.Hamiltonian.General157Mixed
 import FTQCLean.FT.Hamiltonian.General157Purify
+import FTQCLean.FT.Hamiltonian.StepIntegral
+import FTQCLean.FT.Hamiltonian.BathTensor
 import FTQCLean.FT.Hamiltonian.General157Ops
 import FTQCLean.FT.Hamiltonian.General157Model
 import FTQCLean.FT.Hamiltonian.General157Cells

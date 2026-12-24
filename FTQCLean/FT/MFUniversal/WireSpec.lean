@@ -389,7 +389,8 @@ noncomputable def noisy : NoisyCircuit.{0, 0, 1} (Fin (n + 2)) Out :=
 
 /-- **The noise class is not empty**: the ideal circuit is a realization without faults. -/
 theorem nonempty_real : Nonempty (Ws.noisy.Real ∅) :=
-  ⟨((ChCircuit.trivialLocalRealization Ws.gateLocal Unit fun _ => ()).toAny).toCoh⟩
+  let r := (ChCircuit.trivialLocalRealization Ws.gateLocal Unit fun _ => ()).toAny.toView
+  ⟨(Ws.circuit.noisyViewAny_realizedIn_noisyCoh Ws.supp Ws.isClassical r).choose⟩
 
 end WSpec
 

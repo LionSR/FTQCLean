@@ -27,7 +27,9 @@ the bath. This restricts Definition 15.2, where the sum runs over all qubits at 
 * `QHam.isSched_seqTime`: one location per time step is a schedule.
 * `QHam.busy_wprog_iff`: in the filled circuit a location acts on a qubit at a step exactly when
   the qubit is alive.
-* `QHam.exists_hamModel_wfill`: the Hamiltonian model.
+* `QHam.exists_hamModel_sched`: the Hamiltonian model of a scheduled circuit ordered by its
+  schedule.
+* `QHam.exists_hamModel_wfill`: the Hamiltonian model of a circuit with its waiting steps.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Definition 15.2 (p. 308).
@@ -130,6 +132,133 @@ theorem card_opSupp_le_two {Q : Type} [DecidableEq Q] (op : CSSTower.Op Q) :
   | _ => simp [opSupp]
 
 open scoped Classical in
+/-- **The Hamiltonian model of Definition 15.2 for a scheduled circuit ordered by its
+schedule.** For a circuit `D` with a schedule
+`σ` of its program, the program ordered by `σ` and every step below `N ≥ 1`, any continuous
+self-adjoint Hamiltonian `HB` of the bath and any continuous self-adjoint coupling `g q` of each
+qubit `q` to the bath of norm at most `η`, there is a Hamiltonian model of `D` with `N` steps,
+the schedule `σ`, the bath `HB`, coupling terms of norm at most `η` whose sum at every time is
+the sum of the `g q` over the qubits on which a location acts during the step, and at most two
+coupling terms at every location. -/
+theorem exists_hamModel_sched (D : STower.Circuit Out) (σ : D.L → ℕ) (N : ℕ)
+    (hσ : IsSched D.prog σ) (hs : D.prog.Pairwise fun x y => σ x.1 ≤ σ y.1)
+    (hN : ∀ l, σ l < N) (hN1 : 1 ≤ N)
+    (HB : ℝ → CoherentTower.Op (Cfg D.L D.Q) H) (hB : ∀ s, IsSelfAdjoint (HB s))
+    (hBm : ∀ s, HB s ∈ qloc D.L H (∅ : Finset D.Q)) (hBc : Continuous HB)
+    (g : D.Q → ℝ → CoherentTower.Op (Cfg D.L D.Q) H) (hg : ∀ q s, IsSelfAdjoint (g q s))
+    (hgm : ∀ q s, g q s ∈ qloc D.L H {q}) (hgc : ∀ q, Continuous (g q)) {η : ℝ} (hη : 0 ≤ η)
+    (hgη : ∀ q s, ‖g q s‖ ≤ η) :
+    ∃ M : HamModel D H (Fintype.card D.Q - 1),
+      M.steps = N ∧ M.time = σ ∧ M.HB = HB ∧
+      (∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η) ∧
+      (∀ l, locCount M.cloc M.steps (some l) ≤ 2) ∧
+      ∀ j < M.steps, ∀ s ∈ Set.Ico (0 : ℝ) 1, ∑ a, M.hSB a (j + s) =
+        ∑ q with Busy D.prog σ j q, g q (j + s) := by
+  obtain ⟨k, hkH, hkloc, hkid⟩ := exists_ideal_terms D
+  /- The coupling term of the slot `a`: the coupling of its qubit during the steps at which a
+  location acts on it. -/
+  let c : ℕ → D.Q → ℝ → CoherentTower.Op (Cfg D.L D.Q) H :=
+    fun j q t => if Busy D.prog σ j q then g q t else 0
+  let hSB : Fin (Fintype.card D.Q - 1 + 1) → ℝ → CoherentTower.Op (Cfg D.L D.Q) H :=
+    fun a t => (slotQubit a).elim 0 fun q => c ⌊t⌋₊ q t
+  let cloc : ℕ → Fin (Fintype.card D.Q - 1 + 1) → Option D.L := fun j a =>
+    (slotQubit a).bind fun q =>
+      if h : Busy D.prog σ j q then some (Classical.choose h).1 else none
+  have hSBeq : ∀ (j : ℕ) a, ∀ s ∈ Set.Ico (0 : ℝ) 1,
+      hSB a (j + s) = (slotQubit a).elim 0 fun q => c j q (j + s) := by
+    intro j a s hs
+    simp only [hSB, floor_natCast_add hs]
+  have hcSA : ∀ j q t, IsSelfAdjoint (c j q t) := fun j q t => by
+    simp only [c]
+    split_ifs
+    · exact hg q t
+    · exact isSelfAdjoint_zero_op (L := D.L) (Q := D.Q)
+  have hcl : ∀ j a l, cloc j a = some l → ∃ q, slotQubit a = some q ∧
+      ∃ x ∈ D.prog, x.1 = l ∧ σ x.1 = j ∧ q ∈ opSupp x.2 ∧ c j q = g q := by
+    intro j a l h
+    cases hq : slotQubit a with
+    | none => simp [cloc, hq] at h
+    | some q =>
+      simp only [cloc, hq, Option.bind_some] at h
+      split_ifs at h with hb
+      obtain ⟨hx, hj, hqx⟩ := Classical.choose_spec hb
+      exact ⟨q, rfl, _, hx, Option.some_injective _ h, hj, hqx, by simp [c, hb]⟩
+  refine ⟨⟨{
+    steps := N
+    one_le_steps := hN1
+    time := σ
+    time_lt := hN
+    time_sorted := List.pairwise_map.2 hs
+    disjoint := HamNoise.pairwise_disjoint_iff.1 <| hσ.imp fun h he => by
+      by_contra hd
+      exact (h hd).ne he
+    causal := fun _ => trivial
+    k := fun l _ _ => k l
+    k_isHermitian := fun l _ _ => hkH l
+    k_isTerm := fun l _ _ => hkloc l
+    k_ideal := fun l _ => hkid l
+    HB := fun s => entW D.L (HB s) 0 0
+    HB_isSelfAdjoint := fun s => HamNoise.isSelfAdjoint_entW (hB s) 0
+    hSB := hSB
+    hSB_isSelfAdjoint := fun a t => by
+      simp only [hSB]
+      cases slotQubit a with
+      | none => exact isSelfAdjoint_zero_op (L := D.L) (Q := D.Q)
+      | some q => exact hcSA _ q t
+    cloc := cloc
+    cloc_some := fun j _ a l h => (HamNoise.coupling_iff (f := hSB a)).1 <| by
+      obtain ⟨q, hq, x, hx, rfl, hj, hqx, hc⟩ := hcl j a l h
+      refine ⟨x, hx, rfl, hj, fun s hs => ?_⟩
+      rw [hSBeq j a s hs, hq, Option.elim_some, hc]
+      exact qloc_mono (singleton_subset_iff.2 hqx) (hgm q _)
+    cloc_none := fun j _ a h s hs => by
+      rw [hSBeq j a s hs]
+      cases hq : slotQubit a with
+      | none => rfl
+      | some q =>
+        simp only [cloc, hq, Option.bind_some, dite_eq_right_iff, reduceCtorEq, imp_false] at h
+        simp [c, h] },
+  { k_continuousOn := fun _ _ => continuousOn_const
+    HB_stepwise := HamNoise.isStepwiseContinuous_entW (.of_continuousOn hBc.continuousOn) 0
+    hSB_stepwise := fun a j _ => by
+      refine ⟨fun s => (slotQubit a).elim 0 fun q => c j q (j + s), ?_,
+        fun s hs => hSBeq j a s hs⟩
+      cases slotQubit a with
+      | none => exact continuousOn_const
+      | some q =>
+        simp only [Option.elim_some, c]
+        split_ifs
+        · exact ((hgc q).comp (continuous_const.add continuous_id)).continuousOn
+        · exact continuousOn_const }⟩, rfl, rfl,
+    funext fun s => HamNoise.matB_one_entW (hBm s), ?_, ?_, ?_⟩
+  · intro a s _
+    change ‖hSB a s‖ ≤ η
+    simp only [hSB]
+    cases slotQubit a with
+    | none => simpa using hη
+    | some q =>
+      simp only [Option.elim_some, c]
+      split_ifs
+      · exact hgη q _
+      · simpa using hη
+  · intro l
+    set x₀ := D.prog[seqTime D l]'(seqTime_lt D l)
+    refine (card_le_card (t := {σ l} ×ˢ (opSupp x₀.2).image qubitSlot)
+      fun p hp => ?_).trans ?_
+    · simp only [mem_filter, mem_product, mem_range, mem_univ, and_true] at hp
+      obtain ⟨q, hq, x, hx, hxl, hj, hqx, -⟩ := hcl p.1 p.2 l hp.2
+      have hx₀ : x₀ = x := by
+        simp only [x₀, ← hxl]
+        exact getElem_seqTime D hx
+      rw [mem_product, mem_singleton, mem_image, ← hxl, hj]
+      exact ⟨rfl, q, hx₀ ▸ hqx, (eq_qubitSlot_of_slotQubit hq).symm⟩
+    · rw [card_product, card_singleton, one_mul]
+      exact card_image_le.trans (card_opSupp_le_two _)
+  · intro j _ s hs
+    refine (Finset.sum_congr rfl fun a _ => hSBeq j a s hs).trans ?_
+    rw [sum_slotQubit_elim, sum_filter]
+
+open scoped Classical in
 /-- **The Hamiltonian model of Definition 15.2 for a circuit with its waiting steps.** For a
 scheduled circuit `F`, any continuous self-adjoint Hamiltonian `HB` of the bath and any continuous
 self-adjoint coupling `g q` of each qubit `q` to the bath of norm at most `η`, there is a
@@ -148,120 +277,9 @@ theorem exists_hamModel_wfill (F : STower.Circuit Out) (τ : F.L → ℕ) (hτ :
       (∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η) ∧
       (∀ l, locCount M.cloc M.steps (some l) ≤ 2) ∧
       ∀ j < M.steps, ∀ s ∈ Set.Ico (0 : ℝ) 1, ∑ a, M.hSB a (j + s) =
-        ∑ q with Busy (wfill F τ).prog (wtime F.prog τ) j q, g q (j + s) := by
-  choose k hkH hkloc hkid using fun l =>
-    exists_ideal_generator (H := H) (wfill F τ)
-      ((wfill F τ).prog[seqTime (wfill F τ) l]'(seqTime_lt (wfill F τ) l))
-  /- The coupling term of the slot `a`: the coupling of its qubit during the steps at which a
-  location acts on it. -/
-  let c : ℕ → (wfill F τ).Q → ℝ → CoherentTower.Op (Cfg (wfill F τ).L (wfill F τ).Q) H :=
-    fun j q t => if Busy (wfill F τ).prog (wtime F.prog τ) j q then g q t else 0
-  let hSB : Fin (Fintype.card (wfill F τ).Q - 1 + 1) → ℝ →
-      CoherentTower.Op (Cfg (wfill F τ).L (wfill F τ).Q) H :=
-    fun a t => (slotQubit a).elim 0 fun q => c ⌊t⌋₊ q t
-  let cloc : ℕ → Fin (Fintype.card (wfill F τ).Q - 1 + 1) → Option (wfill F τ).L := fun j a =>
-    (slotQubit a).bind fun q =>
-      if h : Busy (wfill F τ).prog (wtime F.prog τ) j q then some (Classical.choose h).1 else none
-  have hSBeq : ∀ (j : ℕ) a, ∀ s ∈ Set.Ico (0 : ℝ) 1,
-      hSB a (j + s) = (slotQubit a).elim 0 fun q => c j q (j + s) := by
-    intro j a s hs
-    simp only [hSB, floor_natCast_add hs]
-  have hcSA : ∀ j q t, IsSelfAdjoint (c j q t) := fun j q t => by
-    simp only [c]
-    split_ifs
-    · exact hg q t
-    · exact isSelfAdjoint_zero_op (L := (wfill F τ).L) (Q := (wfill F τ).Q)
-  have hcl : ∀ j a l, cloc j a = some l → ∃ q, slotQubit a = some q ∧
-      ∃ x ∈ (wfill F τ).prog, x.1 = l ∧ wtime F.prog τ x.1 = j ∧ q ∈ opSupp x.2 ∧
-        c j q = g q := by
-    intro j a l h
-    cases hq : slotQubit a with
-    | none => simp [cloc, hq] at h
-    | some q =>
-      simp only [cloc, hq, Option.bind_some] at h
-      split_ifs at h with hb
-      obtain ⟨hx, hj, hqx⟩ := Classical.choose_spec hb
-      exact ⟨q, rfl, _, hx, Option.some_injective _ h, hj, hqx, by simp [c, hb]⟩
-  refine ⟨{
-    steps := wsteps τ
-    one_le_steps := Nat.le_add_left 1 _
-    time := (wtime F.prog τ)
-    time_lt := wtime_lt F.prog τ
-    time_sorted := sorted_wprog F.prog τ
-    disjoint := (isSched_wprog hτ).imp fun h he => by
-      by_contra hd
-      exact (h hd).ne he
-    k := fun l _ => k l
-    k_isHermitian := fun l _ => hkH l
-    k_continuousOn := fun _ => continuousOn_const
-    k_local := fun x hx _ => by
-      have h := hkloc x.1
-      rwa [getElem_seqTime (wfill F τ) hx] at h
-    k_ideal := fun x hx Ψ hΨ => by
-      rcases subsingleton_or_nontrivial H with hH | hH
-      · ext p
-        exact Subsingleton.elim _ _
-      rw [timeOrderedExp_const _ zero_le_one]
-      have h := hkid x.1
-      rw [getElem_seqTime (wfill F τ) hx] at h
-      exact h Ψ hΨ
-    HB := HB
-    HB_isSelfAdjoint := hB
-    HB_mem := hBm
-    HB_stepwise := IsStepwiseContinuous.of_continuousOn hBc.continuousOn
-    hSB := hSB
-    hSB_isSelfAdjoint := fun a t => by
-      simp only [hSB]
-      cases slotQubit a with
-      | none => exact isSelfAdjoint_zero_op (L := (wfill F τ).L) (Q := (wfill F τ).Q)
-      | some q => exact hcSA _ q t
-    hSB_stepwise := fun a j _ => by
-      refine ⟨fun s => (slotQubit a).elim 0 fun q => c j q (j + s), ?_,
-        fun s hs => hSBeq j a s hs⟩
-      cases slotQubit a with
-      | none => exact continuousOn_const
-      | some q =>
-        simp only [Option.elim_some, c]
-        split_ifs
-        · exact ((hgc q).comp (continuous_const.add continuous_id)).continuousOn
-        · exact continuousOn_const
-    cloc := cloc
-    cloc_some := fun j _ a l h => by
-      obtain ⟨q, hq, x, hx, rfl, hj, hqx, hc⟩ := hcl j a l h
-      refine ⟨x, hx, rfl, hj, fun s hs => ?_⟩
-      rw [hSBeq j a s hs, hq, Option.elim_some, hc]
-      exact qloc_mono (singleton_subset_iff.2 hqx) (hgm q _)
-    cloc_none := fun j _ a h s hs => by
-      rw [hSBeq j a s hs]
-      cases hq : slotQubit a with
-      | none => rfl
-      | some q =>
-        simp only [cloc, hq, Option.bind_some, dite_eq_right_iff, reduceCtorEq, imp_false] at h
-        simp [c, h] }, rfl, rfl, rfl, ?_, ?_, ?_⟩
-  · intro a s _
-    simp only [hSB]
-    cases slotQubit a with
-    | none => simpa using hη
-    | some q =>
-      simp only [Option.elim_some, c]
-      split_ifs
-      · exact hgη q _
-      · simpa using hη
-  · intro l
-    set x₀ := (wfill F τ).prog[seqTime (wfill F τ) l]'(seqTime_lt (wfill F τ) l)
-    refine (card_le_card (t := {wtime F.prog τ l} ×ˢ (opSupp x₀.2).image qubitSlot)
-      fun p hp => ?_).trans ?_
-    · simp only [mem_filter, mem_product, mem_range, mem_univ, and_true] at hp
-      obtain ⟨q, hq, x, hx, hxl, hj, hqx, -⟩ := hcl p.1 p.2 l hp.2
-      have hx₀ : x₀ = x := by
-        simp only [x₀, ← hxl]
-        exact getElem_seqTime (wfill F τ) hx
-      rw [mem_product, mem_singleton, mem_image, ← hxl, hj]
-      exact ⟨rfl, q, hx₀ ▸ hqx, (eq_qubitSlot_of_slotQubit hq).symm⟩
-    · rw [card_product, card_singleton, one_mul]
-      exact card_image_le.trans (card_opSupp_le_two _)
-  · intro j _ s hs
-    simp only
-    rw [Finset.sum_congr rfl fun a _ => hSBeq j a s hs, sum_slotQubit_elim, sum_filter]
+        ∑ q with Busy (wfill F τ).prog (wtime F.prog τ) j q, g q (j + s) :=
+  exists_hamModel_sched (wfill F τ) (wtime F.prog τ) (wsteps τ) (isSched_wprog hτ)
+    (sorted_wprog F.prog τ) (wtime_lt F.prog τ) (Nat.le_add_left 1 _) HB hB hBm hBc g hg hgm hgc
+    hη hgη
 
 end QHam

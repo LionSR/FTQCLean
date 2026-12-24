@@ -3,9 +3,11 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Generic.KitKraus
 import FTQCLean.FT.Generic.Lemma157Pure
 import FTQCLean.FT.Hamiltonian.General157Cells
 import FTQCLean.FT.Hamiltonian.General157Model
+import FTQCLean.FT.Noise.Hamiltonian
 
 /-!
 # The Hamiltonian noise model on a circuit over any alphabet of gates
@@ -14,11 +16,12 @@ Definition 15.2 describes the noise of a quantum computer by a Hamiltonian `H_S 
 file states the model for a circuit over a gate alphabet (`HilbertMB.Kit.ACircuit`), hence for the
 simulations by any kit of gadgets, with a bath on any Hilbert space `H`. The computer has the
 systems of the circuit and a noiseless classical cell for the outcome of every location, initially
-blank. During its time step a location is performed by a Hermitian matrix on its own systems and its
-own cell, chosen by the noiseless classical computer from the outcomes of the earlier time steps,
-whose evolution over the step is the ideal instrument of the location with the outcome written into
-the cell. The coupling to the bath is a sum of terms, each acting during a time step at one
-location of the step.
+blank. The model is `HamNoise.HamModel` on the data `HamNoise.kitData` of the circuit, with terms
+continuous during each time step. During its time step a location is performed by a Hermitian
+matrix on its own systems and its own cell, chosen by the noiseless classical computer from the
+outcomes of the earlier time steps, whose evolution over the step is the ideal instrument of the
+location with the outcome written into the cell. The coupling to the bath is a sum of terms, each
+acting during a time step at one location of the step.
 
 The main result of the companion file `KitHamiltonianFamily` is that such a model gives a locally
 bounded family of fault-path operators with the rate `m η`.
@@ -26,6 +29,7 @@ bounded family of fault-path operators with the rate `m η`.
 ## Main definitions
 
 * `Kit.ACircuit.locCell`, `Kit.ACircuit.locAlg`: the operators of the computer at a location.
+* `HamNoise.kitData C b`: the data of a circuit over an alphabet, with the initial cells `b`.
 * `Kit.ACircuit.HamModel C H r`: **a Hamiltonian model of the circuit `C`** with the bath `H` and
   `r + 1` coupling terms.
 * `Kit.ACircuit.HamModel.evolution`: the evolution of computer and bath;
@@ -35,6 +39,7 @@ bounded family of fault-path operators with the rate `m η`.
 
 * `Kit.ACircuit.sysB_mem_tensAlg`: an operator on the systems of a location and the bath, as in
   Definition 15.2, is allowed as a coupling term at this location.
+* `HamNoise.ideal_kitData`: the ideal instrument of a location is that of its letter.
 * `Kit.ACircuit.HamModel.norm_evolution`: the evolution preserves the norm.
 
 **Scope restriction (schedule and idle systems):** as for `QHam.HamModel`, the terms are continuous
@@ -222,73 +227,142 @@ theorem sysB_mem_tensAlg {H : Type*} [NormedAddCommGroup H] [InnerProductSpace �
     simp [locCell, kroneckerMap_apply]
   · simp [locCell, kroneckerMap_apply, Ne.symm ho]
 
+end ACircuit
+
+end Kit
+
+end HilbertMB
+
+/-! ### The data of a circuit over an alphabet -/
+
+namespace HamNoise
+
+open HilbertMB HilbertMB.Kit CoherentTower
+
+variable {Lb : Type} [Fintype Lb] [DecidableEq Lb] {A : Alphabet Lb} {n : ℕ} {B Mm Out : Type}
+  [Fintype B] [DecidableEq B] (C : ACircuit A n B Mm Out)
+
+/-- **The data of a circuit over an alphabet**, with the initial cells `b`: a location applies the
+instrument of its letter for the parameter that the classical computer reads from the outcomes of
+the earlier time steps. -/
+noncomputable abbrev kitData (b : C.Rec) : Interface where
+  X := C.Rec × (B → Lb)
+  Loc := Fin (n + 2)
+  prog := List.finRange (n + 2)
+  Sys := B
+  supp := C.blk
+  P i := A.P (C.prog.sh i)
+  O i := A.O (C.prog.sh i)
+  Y i := Fin (A.ar (C.prog.sh i)) → Lb
+  gate i := A.gate (C.prog.sh i)
+  blank := b
+  cell time i := (C.locCell time b i).mapCtl (C.selAt i)
+  IsTerm _ _ := True
+  coup time i := C.locAlg time b i
+  Reads i S := ∀ o o' : C.Rec, (∀ j ∈ S, o j = o' j) → C.selAt i o = C.selAt i o'
+
+/-- **The ideal instrument of a location is the Kraus family of its letter.** -/
+theorem ideal_kitData (b : C.Rec) (i : Fin (n + 2)) (p : A.P (C.prog.sh i)) :
+    (kitData C b).ideal i p = A.kraus (C.prog.sh i) p :=
+  rfl
+
+/-- A schedule respects the order of the locations exactly when it is monotone. -/
+theorem pairwise_finRange_le_iff {N : ℕ} {time : Fin N → ℕ} :
+    ((List.finRange N).Pairwise fun i j => time i ≤ time j) ↔ Monotone time := by
+  refine ⟨fun h i j hij => ?_, fun h => (List.pairwise_lt_finRange N).imp fun hij => h hij.le⟩
+  rcases hij.eq_or_lt with rfl | hij
+  · exact le_rfl
+  · simpa using List.pairwise_iff_getElem.1 h i j (by simp) (by simp) hij
+
+/-- A symmetric relation holds between distinct locations exactly when it holds between the
+locations of the program. -/
+theorem pairwise_finRange_iff {N : ℕ} {R : Fin N → Fin N → Prop} (hR : ∀ i j, R i j → R j i) :
+    (List.finRange N).Pairwise R ↔ ∀ i j, i ≠ j → R i j := by
+  refine ⟨fun h i j hij => ?_, fun h => (List.nodup_finRange N).imp fun hij => h _ _ hij⟩
+  have : Std.Symm R := ⟨hR⟩
+  exact h.forall (List.mem_finRange i) (List.mem_finRange j) hij
+
+end HamNoise
+
+namespace HilbertMB
+
+open HilbertStrip Compile QHam CoherentTower NonMarkovianModel NonMarkovianLimit
+
+namespace Kit.ACircuit
+
+variable {Lb : Type} [Fintype Lb] [DecidableEq Lb] {A : Alphabet Lb} {n : ℕ} {B M Out : Type}
+  [Fintype B] [DecidableEq B] (C : ACircuit A n B M Out)
+
 /-- **A Hamiltonian model of a circuit over an alphabet** (Definition 15.2), with the bath `H` and
-`r + 1` coupling terms. Time is measured in time steps; the step `j` is `[j, j + 1)`. -/
-structure HamModel (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-    (r : ℕ) where
-  /-- The number of time steps. -/
-  steps : ℕ
-  /-- There is at least one time step. -/
-  one_le_steps : 1 ≤ steps
-  /-- The time step of every location. -/
-  time : Fin (n + 2) → ℕ
-  /-- Every location is performed during the computation. -/
-  time_lt : ∀ i, time i < steps
-  /-- The schedule respects the order of the program. -/
-  time_mono : Monotone time
-  /-- The locations of one time step act on disjoint systems. -/
-  disjoint : ∀ i j, i ≠ j → time i = time j → Disjoint (C.blk i) (C.blk j)
-  /-- **The control is causal**: the parameter of a location depends only on the outcomes of the
-  earlier time steps. -/
-  causal : ∀ i (o o' : C.Rec), (∀ j, time j < time i → o j = o' j) → C.selAt i o = C.selAt i o'
-  /-- The initial value of the cells. -/
-  blank : C.Rec
-  /-- The term of the system Hamiltonian of every location and parameter, a matrix on the cell and
-  the systems of the location, as a function of the time since the beginning of its step. -/
-  k : ∀ i, A.P (C.prog.sh i) → ℝ → Matrix (C.LocSp i) (C.LocSp i) ℂ
-  /-- The terms of the system Hamiltonian are Hermitian. -/
-  k_isHermitian : ∀ i p s, (k i p s).IsHermitian
-  /-- They are continuous during the step. -/
-  k_continuousOn : ∀ i p, ContinuousOn (k i p) (Set.Icc 0 1)
-  /-- **The system Hamiltonian performs the ideal circuit**: from a blank cell, the evolution of a
-  term over the step applies the Kraus operator of the outcome and writes the outcome into the
-  cell, coherently. -/
-  k_ideal : ∀ i p a x y, cellEvol (k i p) (a, x) (blank i, y) = A.gate (C.prog.sh i) p a x y
-  /-- The Hamiltonian of the bath. -/
-  HB : ℝ → H →L[ℂ] H
-  /-- The Hamiltonian of the bath is self-adjoint. -/
-  HB_isSelfAdjoint : ∀ s, IsSelfAdjoint (HB s)
-  /-- It is continuous during each time step. -/
-  HB_stepwise : IsStepwiseContinuous HB steps
-  /-- The terms of the coupling of computer and bath. -/
-  hSB : Fin (r + 1) → ℝ → CoherentTower.Op (C.Rec × (B → Lb)) H
-  /-- The coupling terms are self-adjoint. -/
-  hSB_isSelfAdjoint : ∀ a s, IsSelfAdjoint (hSB a s)
-  /-- They are continuous during each time step. -/
-  hSB_stepwise : ∀ a, IsStepwiseContinuous (hSB a) steps
-  /-- The location to which a coupling term belongs during a time step, if any. -/
-  cloc : ℕ → Fin (r + 1) → Option (Fin (n + 2))
-  /-- **The coupling is local**: during a time step a coupling term with a location, performed in
-  this step, acts on the systems of the location and the bath, as in Definition 15.2
-  (`Kit.ACircuit.sysB_mem_tensAlg`); it may also act on the cell of this location and depend on the
-  outcomes of the earlier time steps. -/
-  cloc_some : ∀ j < steps, ∀ a i, cloc j a = some i →
-    time i = j ∧ ∀ s ∈ Set.Ico (0 : ℝ) 1, hSB a (j + s) ∈ tensAlg H (C.locAlg time blank i)
-  /-- A coupling term without a location vanishes during the time step. -/
-  cloc_none : ∀ j < steps, ∀ a, cloc j a = none → ∀ s ∈ Set.Ico (0 : ℝ) 1, hSB a (j + s) = 0
+`r + 1` coupling terms: an initial value of the cells and a model `HamNoise.HamModel` on the data of
+the circuit whose terms are continuous during each time step. Time is measured in time steps; the
+step `j` is `[j, j + 1)`. -/
+abbrev HamModel (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+    (r : ℕ) : Type _ :=
+  (b : C.Rec) × {Mh : HamNoise.HamModel (HamNoise.kitData C b) H r // Mh.IsStepwise}
 
 namespace HamModel
 
 variable {C} {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {r : ℕ}
   (Mh : C.HamModel H r)
 
+/-- The number of time steps. -/
+abbrev steps : ℕ := Mh.2.val.steps
+
+/-- The time step of every location. -/
+abbrev time : Fin (n + 2) → ℕ := Mh.2.val.time
+
+/-- The schedule respects the order of the program. -/
+theorem time_mono : Monotone Mh.time := HamNoise.pairwise_finRange_le_iff.1 Mh.2.val.time_sorted
+
+/-- The locations of one time step act on disjoint systems. -/
+theorem disjoint : ∀ i j, i ≠ j → Mh.time i = Mh.time j → Disjoint (C.blk i) (C.blk j) :=
+  (HamNoise.pairwise_finRange_iff fun _ _ h e => (h e.symm).symm).1 Mh.2.val.disjoint
+
+/-- **The control is causal**: the parameter of a location depends only on the outcomes of the
+earlier time steps. -/
+theorem causal (i : Fin (n + 2)) (o o' : C.Rec) (h : ∀ j, Mh.time j < Mh.time i → o j = o' j) :
+    C.selAt i o = C.selAt i o' :=
+  Mh.2.val.causal i o o' h
+
+/-- The initial value of the cells. -/
+abbrev blank : C.Rec := Mh.1
+
+/-- The term of the system Hamiltonian of every location and parameter, a matrix on the cell and
+the systems of the location, as a function of the time since the beginning of its step. -/
+abbrev k (i : Fin (n + 2)) (p : A.P (C.prog.sh i)) : ℝ → Matrix (C.LocSp i) (C.LocSp i) ℂ :=
+  Mh.2.val.k i p
+
+/-- The terms of the system Hamiltonian are continuous during the step. -/
+theorem k_continuousOn (i : Fin (n + 2)) (p : A.P (C.prog.sh i)) :
+    ContinuousOn (Mh.k i p) (Set.Icc 0 1) :=
+  Mh.2.property.k_continuousOn i p
+
+/-- **The system Hamiltonian performs the ideal circuit**: from a blank cell, the evolution of a
+term over the step applies the Kraus operator of the outcome and writes the outcome into the
+cell, coherently. -/
+theorem k_ideal (i : Fin (n + 2)) (p : A.P (C.prog.sh i)) (a : A.O (C.prog.sh i))
+    (x y : Fin (A.ar (C.prog.sh i)) → Lb) :
+    cellEvol (Mh.k i p) (a, x) (Mh.blank i, y) = A.gate (C.prog.sh i) p a x y := by
+  rw [← cellDyson_eq_cellEvol (Mh.k_continuousOn i p)]
+  exact Mh.2.val.k_ideal i p a x y
+
+/-- The Hamiltonian of the bath. -/
+abbrev HB : ℝ → H →L[ℂ] H := Mh.2.val.HB
+
+/-- The terms of the coupling of computer and bath. -/
+abbrev hSB : Fin (r + 1) → ℝ → CoherentTower.Op (C.Rec × (B → Lb)) H := Mh.2.val.hSB
+
+/-- The location to which a coupling term belongs during a time step, if any. -/
+abbrev cloc : ℕ → Fin (r + 1) → Option (Fin (n + 2)) := Mh.2.val.cloc
+
 /-- The model as a Hamiltonian model on the configurations of the records and the systems: the
 term of a location is chosen by the noiseless classical computer from the record. -/
 noncomputable def toSpan : SpanHam (C.Rec × (B → Lb)) (n + 2) H r where
   steps := Mh.steps
-  one_le_steps := Mh.one_le_steps
+  one_le_steps := Mh.2.val.one_le_steps
   time := Mh.time
-  time_lt := Mh.time_lt
+  time_lt := Mh.2.val.time_lt
   time_mono := Mh.time_mono
   alg := C.locAlg Mh.time Mh.blank
   alg_comm i j hij ht := by
@@ -296,28 +370,40 @@ noncomputable def toSpan : SpanHam (C.Rec × (B → Lb)) (n + 2) H r where
     exact Cell.commute_op (C.indep_locCell Mh.blank hij ht (Mh.disjoint i j hij ht)) N N'
   k i s := (C.locCell Mh.time Mh.blank i).op fun o => Mh.k i (C.selAt i o) s
   k_mem _ _ := ⟨_, rfl⟩
-  k_isHermitian i s := Cell.isHermitian_op _ fun _ => Mh.k_isHermitian i _ s
+  k_isHermitian i s := Cell.isHermitian_op _ fun _ => Mh.2.val.k_isHermitian i _ s
   k_continuousOn i := (LinearMap.continuous_of_finiteDimensional
     (C.locCell Mh.time Mh.blank i).op.toLinearMap).comp_continuousOn
       (continuousOn_pi.2 fun _ => Mh.k_continuousOn i _)
   HB := Mh.HB
-  HB_isSelfAdjoint := Mh.HB_isSelfAdjoint
-  HB_stepwise := Mh.HB_stepwise
+  HB_isSelfAdjoint := Mh.2.val.HB_isSelfAdjoint
+  HB_stepwise := Mh.2.property.HB_stepwise
   hSB := Mh.hSB
-  hSB_isSelfAdjoint := Mh.hSB_isSelfAdjoint
-  hSB_stepwise := Mh.hSB_stepwise
+  hSB_isSelfAdjoint := Mh.2.val.hSB_isSelfAdjoint
+  hSB_stepwise := Mh.2.property.hSB_stepwise
   cloc := Mh.cloc
-  cloc_some := Mh.cloc_some
-  cloc_none := Mh.cloc_none
+  cloc_some := Mh.2.val.cloc_some
+  cloc_none := Mh.2.val.cloc_none
 
-/-- **The evolution of computer and bath**: the time-ordered product over the time steps of the
-time-ordered exponentials of `H_S + H_B + H_SB`. -/
+/-- **The evolution of computer and bath** (`HamNoise.HamModel.evolution`). -/
 noncomputable def evolution : CoherentTower.Op (C.Rec × (B → Lb)) H :=
-  Mh.toSpan.evolution
+  Mh.2.val.evolution
+
+/-- The evolution is that of the model on the configurations of the records and the systems: the
+time-ordered product over the time steps of the time-ordered exponentials of `H_S + H_B + H_SB`. -/
+theorem evolution_eq_toSpan : Mh.evolution = Mh.toSpan.evolution := by
+  rw [evolution, Mh.2.property.evolution_eq]
+  have hHS : ∀ s, Mh.2.val.HS s = Mh.toSpan.HS s := fun s => by
+    rw [HamNoise.HamModel.HS, SpanHam.HS]
+    refine sum_congr rfl fun i _ => ?_
+    rw [HamNoise.HamModel.term, Cell.op_mapCtl]
+    rfl
+  simp only [hHS]
+  rfl
 
 /-- **The evolution preserves the norm.** -/
-theorem norm_evolution (Ψ : StateSp (C.Rec × (B → Lb)) H) : ‖Mh.evolution Ψ‖ = ‖Ψ‖ :=
-  Mh.toSpan.norm_evolution Ψ
+theorem norm_evolution (Ψ : StateSp (C.Rec × (B → Lb)) H) : ‖Mh.evolution Ψ‖ = ‖Ψ‖ := by
+  rw [evolution_eq_toSpan]
+  exact Mh.toSpan.norm_evolution Ψ
 
 /-- The amplitudes of the initial state: blank cells and the input state of the circuit. -/
 def initA (p : C.Rec × (B → Lb)) : ℂ :=
@@ -348,8 +434,6 @@ theorem initI_apply (h : H) : Mh.initI h = QCoh.tensV Mh.initA h := rfl
 
 end HamModel
 
-end ACircuit
-
-end Kit
+end Kit.ACircuit
 
 end HilbertMB

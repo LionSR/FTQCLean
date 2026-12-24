@@ -3,20 +3,19 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Hamiltonian.CellLocal
 import FTQCLean.FT.Noise.Hamiltonian
 import FTQCLean.FT.Tower.CoherentFeedForward
 
 /-!
-# The Hamiltonian noise model on Clifford circuits
+# The data of the Hamiltonian noise model for circuits on register and qubits
 
-The models `QHam.HamModel D H r` and `QHam.HamModelReg D H r` of a circuit `D` of the Clifford
-tower are the general model `HamNoise.HamModel` of Definition 15.2 on the data of `D`: the first
-with terms continuous during each time step, the second with integrable terms. Both statements are
-equivalences that keep the evolution of computer and bath.
-
-The computer has a one-bit cell for the outcome of every location and the qubits of the circuit;
-the operators of a location are written on its cell and all qubits, and act on the qubits of the
-location only. The coupling terms act on qubits and bath, not on the cells.
+The Hamiltonian noise model of Definition 15.2 (`HamNoise.HamModel`) is stated on the data of a
+circuit. This file gives these data for the circuits of the Clifford tower, in which the computer
+has a one-bit cell for the outcome of every location and the qubits of the circuit. The operators
+of a location are written on its cell and all qubits, and act on the qubits of the location only;
+the coupling terms act on qubits and bath, not on the cells. The conditions of a model are
+restated along the program of the circuit and on states.
 
 ## Main definitions
 
@@ -24,17 +23,15 @@ location only. The coupling terms act on qubits and bath, not on the cells.
   register that does not see the cell.
 * `HamNoise.qubitAlg`: the operators on the qubits of a set, on the configurations of register and
   qubits.
+* `HamNoise.cfgData`: the data of a circuit on register and qubits, with controlled locations.
 * `HamNoise.cliffordData D`: the data of a circuit of the Clifford tower.
-* `HamNoise.ofSTower`: **the equivalence** of `QHam.HamModel D H r` with the models on these data
-  continuous during each time step.
-* `HamNoise.ofSTowerReg`: **the equivalence** of `QHam.HamModelReg D H r` with the models on these
-  data with integrable terms.
+* `HamNoise.HamModel.cfgHB`: the Hamiltonian of the bath, on register, qubits and bath.
 
 ## Main statements
 
 * `HamNoise.tensAlg_qubitAlg`: the operators on the qubits of a set and the bath.
 * `HamNoise.ideal_iff`: the ideal evolution of a term, on states or entrywise.
-* `HamNoise.evolution_ofSTower`, `HamNoise.evolution_ofSTowerReg`: the evolutions agree.
+* `HamNoise.HamModel.dysonExp_cellMat_apply`: the terms of a model perform the ideal locations.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3, Definition 15.2 (p. 308).
@@ -208,6 +205,23 @@ theorem timeOrderedExp_cellMat [Nontrivial H] (l : L)
       dysonExp (fun s => (cellMat l (K s) : CoherentTower.Op (Cfg L Q) H)) 1 :=
   (dysonExp_eq_timeOrderedExp zero_le_one ((continuous_cellMat l).comp_continuousOn hK)).symm
 
+/-- **The ideal evolution of a term on states**: if its entries from the clear cell are those of
+the Kraus operators, the evolution applies, on the states whose cell is clear, the Kraus operators
+and writes the outcome into the cell. -/
+theorem dysonExp_cellMat_apply_of_entries (l : L)
+    {K : ℝ → Matrix (Bool × (Q → F2)) (Bool × (Q → F2)) ℂ}
+    (hK : ∀ a b, IntegrableOn (fun t => K t a b) (Set.Icc 0 1))
+    {N : Bool → Matrix (Q → F2) (Q → F2) ℂ}
+    (h : ∀ a x y, cellDyson K (a, x) (false, y) = N a x y) {Ψ : StateSp (Cfg L Q) H}
+    (hΨ : ∀ p : Cfg L Q, p.1 l = true → Ψ p = 0) :
+    dysonExp (fun s => (cellMat l (K s) : CoherentTower.Op (Cfg L Q) H)) 1 Ψ =
+      slotOp l N (fun _ => ContinuousLinearMap.id ℂ H) Ψ := by
+  rw [dysonExp_cellMat l hK]
+  ext p
+  rw [cellMat_apply, slotOp_apply, Fintype.sum_prod_type, Fintype.sum_bool,
+    sum_eq_zero fun y _ => by rw [hΨ _ (Function.update_self _ _ _), smul_zero], zero_add]
+  exact sum_congr rfl fun y _ => by rw [h]; rfl
+
 /-- **The ideal evolution of a term**: on the states whose cell is clear the evolution applies the
 Kraus operators and writes the outcome into the cell exactly when its entries from the clear cell
 are those of the Kraus operators. -/
@@ -219,12 +233,13 @@ theorem ideal_iff [Nontrivial H] (l : L)
       dysonExp (fun s => (cellMat l (K s) : CoherentTower.Op (Cfg L Q) H)) 1 Ψ =
         slotOp l N (fun _ => ContinuousLinearMap.id ℂ H) Ψ) ↔
       ∀ a x y, cellDyson K (a, x) (false, y) = N a x y := by
-  rw [dysonExp_cellMat l hK]
   constructor
   · intro h a x y
+    rw [dysonExp_cellMat l hK] at h
     obtain ⟨v, hv⟩ := exists_ne (0 : H)
     have h0 : ∀ b, Function.update (0 : L → Bool) l b = 0 ↔ b = false := fun b =>
-      ⟨fun e => by simpa using congrFun e l, fun e => by rw [e]; exact Function.update_eq_self l 0⟩
+        ⟨fun e => by have h := congrFun e l; rw [Function.update_self] at h; exact h,
+        fun e => by rw [e]; exact Function.update_eq_self l 0⟩
     have h1 := h (injP ((0 : L → Bool), y) v) fun p hp => by
       rw [injP_apply, ite_eq_right]
       rintro rfl
@@ -236,11 +251,7 @@ theorem ideal_iff [Nontrivial H] (l : L)
     rw [sum_eq_single (false, y) (fun c _ hc => ite_eq_right fun e => hc (Prod.ext e.1 e.2))
       (by simp), ite_eq_left ⟨rfl, rfl⟩] at h2
     exact smul_left_injective ℂ hv h2
-  · intro h Ψ hΨ
-    ext p
-    rw [cellMat_apply, slotOp_apply, Fintype.sum_prod_type, Fintype.sum_bool,
-      sum_eq_zero fun y _ => by rw [hΨ _ (Function.update_self _ _ _), smul_zero], zero_add]
-    exact sum_congr rfl fun y _ => by rw [h]; rfl
+  · exact fun h Ψ hΨ => dysonExp_cellMat_apply_of_entries l hK h hΨ
 
 end Cells
 
@@ -322,142 +333,72 @@ theorem isStepwiseContinuous_comp {A B : Type*} [CStarAlgebra A] [CStarAlgebra B
   let ⟨g, hg, h⟩ := hX j hj
   ⟨fun s => φ (g s), hφ.comp_continuousOn hg, fun _ hs => congrArg φ (h hs)⟩
 
-/-! ### The equivalences -/
+/-- The entry of an operator continuous during each time step is continuous during each step. -/
+theorem isStepwiseContinuous_entW {L Q : Type} [Fintype L] [DecidableEq L] [Fintype Q]
+    [DecidableEq Q] {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+    {O : ℝ → CoherentTower.Op (Cfg L Q) H} {n : ℕ} (hO : IsStepwiseContinuous O n) (x : Q → F2) :
+    IsStepwiseContinuous (fun s => entW L (O s) x x) n :=
+  isStepwiseContinuous_comp (φ := fun O => entW L O x x) hO (continuous_entW x x)
 
-section Equivalence
+/-! ### Models on these data, along the program -/
 
-attribute [ext] QHam.HamModelReg QHam.HamModel
+namespace HamModel
 
-variable {Out : Type} {D : STower.Circuit Out} {H : Type*} [NormedAddCommGroup H]
-  [InnerProductSpace ℂ H] [CompleteSpace H] {r : ℕ}
+variable {Out : Type} {D : STower.Circuit Out} {P : D.L → Type} {g : ∀ l, (D.L → Bool) → P l}
+  {hg : ∀ l, CellInv (g l) l} {K : ∀ l, P l → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ}
+  {reads : D.L → Set D.L → Prop} {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+  [CompleteSpace H] {r : ℕ} (M : HamModel (cfgData D P hg K reads) H r)
 
-/-- **A model with integrable terms of a circuit of the Clifford tower as a model on the data of
-the circuit.** -/
-noncomputable def cliffordModel [Nontrivial H] (M : HamModelReg D H r) :
-    HamModel (cliffordData D) H r where
-  steps := M.steps
-  one_le_steps := M.one_le_steps
-  time := M.time
-  time_lt := M.time_lt
-  time_sorted := List.pairwise_map.2 M.time_sorted
-  disjoint := pairwise_disjoint_iff.1 M.disjoint
-  causal _ := trivial
-  k l _ := M.k l
-  k_isHermitian l _ := M.k_isHermitian l
-  k_isTerm l _ := forall_prog_iff.1 M.k_local l
-  k_ideal l _ := (ideal_iff l (M.k_integrable l) _).1 (forall_prog_iff.1 M.k_ideal l)
-  HB s := entW D.L (M.HB s) 0 0
-  HB_isSelfAdjoint s := isSelfAdjoint_entW (M.HB_isSelfAdjoint s) 0
-  hSB := M.hSB
-  hSB_isSelfAdjoint := M.hSB_isSelfAdjoint
-  cloc := M.cloc
-  cloc_some j hj a l h := coupling_iff.1 (M.cloc_some j hj a l h)
-  cloc_none := M.cloc_none
+/-- The schedule respects the order of the program. -/
+theorem pairwise_time : D.prog.Pairwise fun x y => M.time x.1 ≤ M.time y.1 :=
+  (List.pairwise_map (f := Prod.fst)).1 M.time_sorted
 
-/-- **A model with integrable terms on the data of a circuit of the Clifford tower as a model of
-the circuit.** -/
-noncomputable def cliffordReg [Nontrivial H] (M : HamModel (cliffordData D) H r)
-    (hM : M.IsRegular) : HamModelReg D H r where
-  steps := M.steps
-  one_le_steps := M.one_le_steps
-  time := M.time
-  time_lt := M.time_lt
-  time_sorted := (List.pairwise_map (f := Prod.fst)).1 M.time_sorted
-  disjoint := pairwise_disjoint_iff.2 M.disjoint
-  k l := M.k l ()
-  k_isHermitian l := M.k_isHermitian l ()
-  k_integrable l := hM.k_integrable l ()
-  k_local := forall_prog_iff.2 fun l => M.k_isTerm l ()
-  k_ideal := forall_prog_iff.2 fun l => (ideal_iff l (hM.k_integrable l ()) _).2 (M.k_ideal l ())
-  HB s := matB 1 (M.HB s)
-  HB_isSelfAdjoint s := isSelfAdjoint_matB isHermitian_one (M.HB_isSelfAdjoint s)
-  HB_mem s := matB_one_mem_qloc (M.HB s)
-  HB_integrable := integrableOn_matB_one hM.HB_integrable
-  hSB := M.hSB
-  hSB_isSelfAdjoint := M.hSB_isSelfAdjoint
-  hSB_integrable := hM.hSB_integrable
-  cloc := M.cloc
-  cloc_some j hj a l h := coupling_iff.2 (M.cloc_some j hj a l h)
-  cloc_none := M.cloc_none
+/-- The locations of one time step act on disjoint qubits. -/
+theorem pairwise_disjoint : D.prog.Pairwise fun x y =>
+    M.time x.1 = M.time y.1 → Disjoint (opSupp x.2) (opSupp y.2) :=
+  pairwise_disjoint_iff.2 M.disjoint
 
-variable (D H r) in
-/-- **The models with integrable terms of a circuit of the Clifford tower** (`QHam.HamModelReg`)
-are the models with integrable terms on the data of the circuit. -/
-noncomputable def ofSTowerReg [Nontrivial H] :
-    HamModelReg D H r ≃ {M : HamModel (cliffordData D) H r // M.IsRegular} where
-  toFun M := ⟨cliffordModel M,
-    { k_integrable := fun l _ => M.k_integrable l
-      HB_integrable := integrableOn_entW M.HB_integrable 0
-      hSB_integrable := M.hSB_integrable }⟩
-  invFun M := cliffordReg M.val M.property
-  left_inv M :=
-    HamModelReg.ext rfl rfl rfl (funext fun s => matB_one_entW (M.HB_mem s)) rfl rfl
-  right_inv M := Subtype.ext
-    (HamModel.ext rfl rfl rfl (funext fun s => entW_matB_one (M.val.HB s) 0) rfl rfl)
+/-- The coupling term of a location acts on the qubits of the location and the bath. -/
+theorem exists_mem_qloc {j : ℕ} (hj : j < M.steps) {a : Fin (r + 1)} {l : D.L}
+    (h : M.cloc j a = some l) : ∃ x ∈ D.prog, x.1 = l ∧ M.time l = j ∧
+      ∀ s ∈ Set.Ico (0 : ℝ) 1, M.hSB a (j + s) ∈ qloc D.L H (opSupp x.2) :=
+  coupling_iff.2 (M.cloc_some j hj a l h)
 
-/-- The system Hamiltonian is the same. -/
-theorem HS_cliffordModel [Nontrivial H] (M : HamModelReg D H r) (s : ℝ) :
-    (cliffordModel M).HS s = M.HS s := by
-  rw [HamModel.HS, HamModelReg.HS]
-  refine sum_congr rfl fun l _ => ?_
-  exact (cellMat_eq_matB (g := fun _ => ()) (fun _ _ => rfl) (M.k l (Int.fract s))).symm
+/-- **The terms of a model perform the ideal locations**: on the states whose cell of the location
+is clear, the evolution of the term over the step is the ideal location, written coherently into
+the cell. -/
+theorem dysonExp_cellMat_apply (l : D.L) (p : P l)
+    (hk : ∀ a b, IntegrableOn (fun s => M.k l p s a b) (Set.Icc 0 1))
+    {Ψ : StateSp (Cfg D.L D.Q) H} (hΨ : ∀ q : Cfg D.L D.Q, q.1 l = true → Ψ q = 0) :
+    dysonExp (fun s => (cellMat l (M.k l p s) : CoherentTower.Op (Cfg D.L D.Q) H)) 1 Ψ =
+      slotOp l (K l p) (fun _ => ContinuousLinearMap.id ℂ H) Ψ :=
+  dysonExp_cellMat_apply_of_entries l hk (M.k_ideal l p) hΨ
 
-/-- **The evolution of computer and bath is the same.** -/
-theorem evolution_ofSTowerReg [Nontrivial H] (M : HamModelReg D H r) :
-    (ofSTowerReg D H r M).val.evolution = M.evolution := by
-  change (cliffordModel M).evolution = M.evolution
-  have hB : ∀ s, matB 1 ((cliffordModel M).HB s) = M.HB s := fun s => matB_one_entW (M.HB_mem s)
-  rw [HamModel.evolution, HamModelReg.evolution]
-  simp only [HS_cliffordModel, hB]
-  rfl
+/-- **The Hamiltonian of the bath** of a model, as an operator on register, qubits and bath. -/
+noncomputable def cfgHB (s : ℝ) : CoherentTower.Op (Cfg D.L D.Q) H :=
+  matB 1 (M.HB s)
 
-/-- The Hamiltonian of the bath of a model continuous during each step, as a model with integrable
-terms. -/
-theorem toReg_HB (M : QHam.HamModel D H r) : M.toReg.HB = M.HB :=
-  (Classical.choose_spec M.exists_noise_eq).1
+/-- The Hamiltonian of the bath is self-adjoint. -/
+theorem isSelfAdjoint_cfgHB (s : ℝ) : IsSelfAdjoint (M.cfgHB s) :=
+  isSelfAdjoint_matB isHermitian_one (M.HB_isSelfAdjoint s)
 
-/-- The coupling terms of a model continuous during each step, as a model with integrable
-terms. -/
-theorem toReg_hSB (M : QHam.HamModel D H r) : M.toReg.hSB = M.hSB :=
-  (Classical.choose_spec M.exists_noise_eq).2.1
+/-- The Hamiltonian of the bath acts on no qubit. -/
+theorem cfgHB_mem (s : ℝ) : M.cfgHB s ∈ qloc D.L H (∅ : Finset D.Q) :=
+  matB_one_mem_qloc (M.HB s)
 
-variable (D H r) in
-/-- **The Hamiltonian models of a circuit of the Clifford tower** (`QHam.HamModel`) are the models
-continuous during each time step on the data of the circuit. -/
-noncomputable def ofSTower [Nontrivial H] :
-    QHam.HamModel D H r ≃ {M : HamModel (cliffordData D) H r // M.IsStepwise} where
-  toFun M := ⟨cliffordModel M.toReg,
-    { k_continuousOn := fun l _ => M.k_continuousOn l
-      HB_stepwise := isStepwiseContinuous_comp (X := M.toReg.HB) (n := M.steps)
-        (φ := fun O => entW D.L O 0 0) (by rw [toReg_HB]; exact M.HB_stepwise)
-        (continuous_entW 0 0)
-      hSB_stepwise := fun a => by
-        change IsStepwiseContinuous (M.toReg.hSB a) M.steps
-        rw [toReg_hSB]
-        exact M.hSB_stepwise a }⟩
-  invFun M :=
-    { cliffordReg M.val M.property.isRegular with
-      k_continuousOn := fun l => M.property.k_continuousOn l ()
-      k_ideal := fun x hx Ψ hΨ =>
-        (congrArg (fun O : CoherentTower.Op (Cfg D.L D.Q) H => O Ψ)
-          (timeOrderedExp_cellMat x.1 (M.property.k_continuousOn x.1 ()))).trans
-            ((cliffordReg M.val M.property.isRegular).k_ideal x hx Ψ hΨ)
-      HB_stepwise := isStepwiseContinuous_comp (X := M.val.HB) (n := M.val.steps) (φ := matB 1)
-        M.property.HB_stepwise (continuous_matB_right 1)
-      hSB_stepwise := M.property.hSB_stepwise }
-  left_inv M := QHam.HamModel.ext rfl rfl rfl
-    ((funext fun s => matB_one_entW (M.toReg.HB_mem s)).trans (toReg_HB M)) (toReg_hSB M) rfl
-  right_inv M := by
-    refine Subtype.ext (HamModel.ext rfl rfl rfl (funext fun s => ?_) (toReg_hSB _) rfl)
-    change entW D.L (QHam.HamModel.toReg _ |>.HB s) 0 0 = _
-    rw [toReg_HB]
-    exact entW_matB_one (M.val.HB s) 0
+variable {M}
 
-/-- **The evolution of computer and bath is the same.** -/
-theorem evolution_ofSTower [Nontrivial H] (M : QHam.HamModel D H r) :
-    (ofSTower D H r M).val.evolution = M.evolution :=
-  (evolution_ofSTowerReg M.toReg).trans M.evolution_toReg
+/-- The Hamiltonian of the bath of a model with integrable terms is integrable. -/
+theorem IsRegular.integrableOn_cfgHB (hM : M.IsRegular) :
+    IntegrableOn M.cfgHB (Set.Icc 0 (M.steps : ℝ)) :=
+  integrableOn_matB_one hM.HB_integrable
 
-end Equivalence
+/-- The Hamiltonian of the bath of a model continuous during each step is continuous during each
+step. -/
+theorem IsStepwise.cfgHB_stepwise (hM : M.IsStepwise) : IsStepwiseContinuous M.cfgHB M.steps :=
+  isStepwiseContinuous_comp (X := M.HB) (n := M.steps) (φ := matB 1) hM.HB_stepwise
+    (continuous_matB_right 1)
+
+end HamModel
 
 end HamNoise

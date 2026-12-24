@@ -153,7 +153,7 @@ theorem SiteSpec.exists_hamModel_listed {u : Prop} {T : SiteSpec S Q Out}
       · exact hd i j hlt he
       · exact (hd j i hlt he.symm).symm)
     (fun i o o' ho => selAt_congr_of_isSched _ hS i ho) b hHB hV hVm
-  exact ⟨(HamNoise.ofKit _ H _ Mh).2.val, (HamNoise.ofKit _ H _ Mh).2.property, ht, h1, h2, h3, h4⟩
+  exact ⟨Mh.2.val, Mh.2.property, ht, h1, h2, h3, h4⟩
 
 end MemTower
 

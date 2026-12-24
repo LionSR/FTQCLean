@@ -214,6 +214,30 @@ section Channel
 
 variable {Out : Type} [Fintype Out] [DecidableEq Out] {K : Type} [Fintype K]
 
+/-- **The probability of a set of outcomes of a readout** is the weight of the configurations
+read out in that set. -/
+theorem sum_outDistQ_filter {X O : Type} [Fintype X] [Fintype O] [DecidableEq O] {H : Type*}
+    [NormedAddCommGroup H] (f : X → O) (Ψ : CoherentTower.StateSp X H) (P : O → Prop)
+    [DecidablePred P] :
+    ∑ o with P o, outDistQ f Ψ o = ∑ p with P (f p), ‖Ψ p‖ ^ 2 := by
+  unfold outDistQ
+  rw [← sum_fiberwise_of_maps_to (s := {p | P (f p)}) (t := {o | P o}) (g := f)
+    fun p hp => by simpa using hp]
+  refine sum_congr rfl fun o ho => sum_congr (Finset.ext fun p => ?_) fun _ _ => rfl
+  simp only [mem_filter, mem_univ, true_and] at ho ⊢
+  exact ⟨fun h => ⟨by rw [h]; exact ho, h⟩, And.right⟩
+
+omit [Fintype K] in
+/-- **The probability of the impossible outcomes of the line tower**, summed over the outcomes that
+the ideal logical circuit never produces, is the weight of the wrong registers. -/
+theorem sum_law_eq_wrongProbQ (C : Circuit Out) {D : STower.Circuit Out} {q : ℝ}
+    (N : QNoise D (Bath K) q) : ∑ o with C.bornLaw 0 o = 0, N.law o =
+      wrongProbQ (toS C) D (N.evolution (initVec _ _ (bathVac K))) := by
+  unfold QNoise.law wrongProbQ
+  have e : (toS C).bornLaw 0 = C.bornLaw 0 := bornLaw_toS C 0
+  rw [sum_outDistQ_filter (readQ D) _ fun o => C.bornLaw 0 o = 0, e]
+  rfl
+
 /-- **The single line under independent completely positive noise** (Gottesman, Section 15.2.2
 with Section 15.8.2): for every amplitude `q ≤ 10⁻⁶⁰` and every `ε > 0`, from some level on,
 every independent noise whose locations are within `q` of the ideal ones (eq. (15.33) in Kraus
@@ -224,25 +248,11 @@ theorem exists_level_wrongProb_chan_line (X : LinePlaced Out) (h0 : LineNN X.e X
     (hε : 0 < ε) :
     ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : ChanNoise (toS (lineTower X m).C) K q,
       ∑ o with X.C.bornLaw 0 o = 0, N.law o ≤ ε := by
-  classical
   obtain ⟨m₀, hm₀⟩ :=
     exists_level_wrongProbQ_line (H := Bath K) X h0 hP hq hq' (Real.sqrt_pos.mpr hε)
-  refine ⟨m₀, fun m hm N => ?_⟩
-  have h := hm₀ m hm (N.toQNoise hq) (bathVac K)
-  rw [norm_bathVac, one_pow, mul_one, Real.sq_sqrt hε.le] at h
-  refine le_trans ?_ h
-  rw [← N.outDistQ_toQNoise hq (norm_bathVac K)]
-  unfold outDistQ wrongProbQ
-  rw [← sum_biUnion]
-  · refine sum_le_sum_of_subset_of_nonneg (fun p hp => ?_) fun _ _ _ => by positivity
-    obtain ⟨o', ho', hp⟩ := mem_biUnion.mp hp
-    rw [mem_filter] at hp ho' ⊢
-    refine ⟨mem_univ _, ?_⟩
-    change (toS X.C).bornLaw 0 (readQ _ p) = 0
-    rw [hp.2]
-    exact (congrFun (bornLaw_toS X.C 0) o').trans ho'.2
-  · intro o _ o' _ hne
-    exact disjoint_filter.mpr fun p _ h1 h2 => hne (h1.symm.trans h2)
+  refine ⟨m₀, fun m hm N => (sum_law_eq_wrongProbQ X.C N.val).trans_le ?_⟩
+  have h := hm₀ m hm N.val (bathVac K)
+  rwa [norm_bathVac, one_pow, mul_one, Real.sq_sqrt hε.le] at h
 
 /-- **The single line under independent completely positive noise, deterministic outcome**:
 the outcome distribution of every high level is within statistical distance `ε` of the ideal
@@ -252,11 +262,8 @@ theorem exists_level_statDist_chan_line_det (X : LinePlaced Out) (h0 : LineNN X.
     (hdet : ∀ o', o' ≠ o → X.C.bornLaw 0 o' = 0) {ε : ℝ} (hε : 0 < ε) :
     ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : ChanNoise (toS (lineTower X m).C) K q,
       statDist N.law (X.C.bornLaw 0) ≤ ε := by
-  classical
   obtain ⟨m₀, hm₀⟩ := exists_level_statDist_line_det (H := Bath K) X h0 hP hq hq' hdet hε
-  refine ⟨m₀, fun m hm N => ?_⟩
-  have h := hm₀ m hm (N.toQNoise hq) (N.toQNoise_isIsometric hq) (bathVac K) (norm_bathVac K)
-  rwa [N.outDistQ_toQNoise hq (norm_bathVac K)] at h
+  exact ⟨m₀, fun m hm N => hm₀ m hm N.val N.isIsometric (bathVac K) (norm_bathVac K)⟩
 
 end Channel
 

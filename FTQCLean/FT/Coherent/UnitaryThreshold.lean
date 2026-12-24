@@ -100,17 +100,15 @@ states. -/
 theorem exists_distill_unitary_le {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hlt : q₀ < 1 / 10484640) {p : ℝ}
     (hp0 : 0 ≤ p) (hp : 105 * p < 1) {δ : ℝ} (hδ : 0 < δ) :
     ∃ r L₀, ∀ L ≥ L₀, ∀ ψ : (A.C.Q ⊕ (Rm × (Fac.depth r).Q) → F2) → ℂ,
-      ∀ hn : ∑ τ, ‖ψ τ‖ ^ 2 = 1, (∀ q, (∀ r', M.ι r' ≠ q) → ZeroAt ψ (.inl q)) →
+      ∑ τ, ‖ψ τ‖ ^ 2 = 1 → (∀ q, (∀ r', M.ι r' ≠ q) → ZeroAt ψ (.inl q)) →
       LeafStoch (leafQ A M (Fac.depth r)) ψ p →
-      ∀ N : UNoise (ilevel (comp A M (Fac.depth r)) (vecMulVec ψ (star ψ)) L) q₀,
+      ∀ N : UNoise (ilevel (comp A M (Fac.depth r)) (vecMulVec ψ (star ψ)) L) H q₀,
       ∀ h₀ : H, ‖h₀‖ = 1 →
-        statDist (ffLaw (comp A M (Fac.depth r)) ψ L
-            (N.toFFNoise H hq₀ (igood_level (DistillTower.isDensity_pure ψ hn) L)) h₀)
+        statDist (ffLaw (comp A M (Fac.depth r)) ψ L N.val h₀)
           (A.adaptLaw (MInj.embed M.ι sigmaT)) ≤ δ := by
   obtain ⟨r, L₀, h⟩ := exists_distill_ff_le (H := H) A M hq₀ hlt hp0 hp hδ
   refine ⟨r, L₀, fun L hL ψ hn hz hLs N h₀ hn₀ => ?_⟩
-  exact h L hL ψ hn hz hLs (N.toFFNoise H hq₀ (igood_level (DistillTower.isDensity_pure ψ hn) L))
-    (fun κ => N.toQNoise_isIsometric H hq₀ κ) (fun κ => N.toQNoise_bathIndep H hq₀ κ) h₀ hn₀
+  exact h L hL ψ hn hz hLs N.val N.isIsometric N.bathIndep h₀ hn₀
 
 end Tower
 
@@ -149,13 +147,11 @@ states enter encoded noiselessly (`encRaw`). -/
 theorem threshold_word_encRaw {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hlt : q₀ < 1 / 10484640) {p : ℝ}
     (hp0 : 0 ≤ p) (hp : 105 * p < 1) (gl : List (RGate ι)) {δ : ℝ} (hδ : 0 < δ) :
     ∃ r L₀, ∀ L ≥ L₀, ∀ a : TIdx gl.get × (Fac.depth r).Lv → F2 → ℂ,
-      ∀ ha : (∀ y, ∑ b, ‖a y b‖ ^ 2 = 1), (∀ y, 1 - ‖amp magicStateT (a y)‖ ^ 2 ≤ p) →
+      (∀ y, ∑ b, ‖a y b‖ ^ 2 = 1) → (∀ y, 1 - ‖amp magicStateT (a y)‖ ^ 2 ≤ p) →
       ∀ N : UNoise (ilevel (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r))
-        (vecMulVec (wRaw gl r a) (star (wRaw gl r a))) L) q₀,
+        (vecMulVec (wRaw gl r a) (star (wRaw gl r a))) L) H q₀,
       ∀ h₀ : H, ‖h₀‖ = 1 →
-        statDist (ffLaw (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r)) (wRaw gl r a) L
-            (N.toFFNoise H hq₀
-              (igood_level (DistillTower.isDensity_pure _ (sum_norm_wRaw gl r ha)) L)) h₀)
+        statDist (ffLaw (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r)) (wRaw gl r a) L N.val h₀)
           (FProg.wordLaw gl) ≤ δ := by
   obtain ⟨r, L₀, h⟩ := exists_distill_unitary_le (H := H) (ccirc gl.get) (cmag gl.get) hq₀ hlt
     hp0 hp hδ
@@ -178,13 +174,12 @@ theorem threshold_word_rot_encRaw {θ₀ : ℝ} (hθ0 : 0 ≤ θ₀) (hθ₀ : �
       ∀ hθ : (∀ l, |θ l| ≤ θ₀), ∀ h₀ : H, ‖h₀‖ = 1 →
         statDist (ffLaw (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r))
             (wRaw gl r fun _ => aRot φ) L
-            ((UNoise.rot θ hθ).toFFNoise H hθ0
-              (igood_level (DistillTower.isDensity_pure _
-                (sum_norm_wRaw gl r fun _ => sum_norm_aRot φ)) L)) h₀)
+            (UNoise.rot H (igood_level (DistillTower.isDensity_pure _
+              (sum_norm_wRaw gl r fun _ => sum_norm_aRot φ)) L) hθ0 θ hθ).val h₀)
           (FProg.wordLaw gl) ≤ δ := by
   obtain ⟨r, L₀, h⟩ := threshold_word_encRaw (H := H) hθ0 hθ₀ (sq_nonneg (Real.sin φ)) hφ gl hδ
   exact ⟨r, L₀, fun L hL θ hθ h₀ hn₀ => h L hL (fun _ => aRot φ) (fun _ => sum_norm_aRot φ)
-    (fun _ => (infid_aRot φ).le) (UNoise.rot θ hθ) h₀ hn₀⟩
+    (fun _ => (infid_aRot φ).le) (UNoise.rot H _ hθ0 θ hθ) h₀ hn₀⟩
 
 end Word
 
@@ -211,13 +206,11 @@ theorem threshold_gateSet_encRaw [Finite G] [∀ g, Nonempty (ν g)]
       {δ : ℝ}, 0 < δ → ∃ gl : List (RGate ι),
       (gl.length : ℝ) ≤ FProg.polyBound K 4 c.length (δ / 2) ∧
       ∃ r L₀, ∀ L ≥ L₀, ∀ a : TIdx gl.get × (Fac.depth r).Lv → F2 → ℂ,
-      ∀ ha : (∀ y, ∑ b, ‖a y b‖ ^ 2 = 1), (∀ y, 1 - ‖amp magicStateT (a y)‖ ^ 2 ≤ p) →
+      (∀ y, ∑ b, ‖a y b‖ ^ 2 = 1) → (∀ y, 1 - ‖amp magicStateT (a y)‖ ^ 2 ≤ p) →
       ∀ N : UNoise (ilevel (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r))
-        (vecMulVec (wRaw gl r a) (star (wRaw gl r a))) L) q₀,
+        (vecMulVec (wRaw gl r a) (star (wRaw gl r a))) L) H q₀,
       ∀ h₀ : H, ‖h₀‖ = 1 →
-        statDist (ffLaw (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r)) (wRaw gl r a) L
-            (N.toFFNoise H hq₀
-              (igood_level (DistillTower.isDensity_pure _ (sum_norm_wRaw gl r ha)) L)) h₀)
+        statDist (ffLaw (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r)) (wRaw gl r a) L N.val h₀)
           (FProg.gateSetLaw U c) ≤ δ := by
   obtain ⟨K, hK, hw⟩ := FProg.exists_word_approx U
   refine ⟨K, hK, fun {ι} _ _ c δ hδ => ?_⟩
@@ -226,8 +219,7 @@ theorem threshold_gateSet_encRaw [Finite G] [∀ g, Nonempty (ν g)]
   refine ⟨gl, hlen, r, L₀, fun L hL a ha hinf N h₀ hn₀ => ?_⟩
   have h1 := h L hL a ha hinf N h₀ hn₀
   linarith [statDist_triangle (ffLaw (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r))
-    (wRaw gl r a) L (N.toFFNoise H hq₀
-      (igood_level (DistillTower.isDensity_pure _ (sum_norm_wRaw gl r ha)) L)) h₀)
+    (wRaw gl r a) L N.val h₀)
     (FProg.wordLaw gl) (FProg.gateSetLaw U c)]
 
 end GateSet

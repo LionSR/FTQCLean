@@ -113,7 +113,7 @@ most `m` of them at each location, the operators `W' Ω` of the level `n` sum to
 `(a (m η)², (1 + m η) (1 + 259274 m η) - 1)` (eqs. (15.64)-(15.66)); see the erratum in the
 module docstring. -/
 theorem FFHamModel.levelReduction_jlevelW {𝓜 : Type} [SMagic 𝓜 A R] (M : 𝓜) (n : ℕ)
-    {σ : Matrix (R → F2) (R → F2) ℂ} (hσ : IsDensity σ) {r : ℕ}
+    {σ : Matrix (R → F2) (R → F2) ℂ} {r : ℕ}
     (Mh : FFHamModel ((jlevelW M (n + 1)).toI σ) H r) {η : ℝ} {m : ℕ}
     (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) Mh.steps, ‖Mh.hSB a s‖ ≤ η)
     (hm : ∀ l, locCount Mh.cloc Mh.steps (some l) ≤ m) (hac : rateA * (m * η) ≤ 1) :
@@ -125,7 +125,7 @@ theorem FFHamModel.levelReduction_jlevelW {𝓜 : Type} [SMagic 𝓜 A R] (M : �
   have hq : 0 ≤ (m : ℝ) * η := by positivity
   refine ⟨(sum_levelJW M n Mh.W).trans Mh.sum_W, ?_⟩
   refine isLocallyBounded_levelJW M n Mh.W hq hq hac (isLocallyBounded_of_le
-    (Mh.isLocallyBounded_W ((SMagic.jgood_levelW M (n + 1)).igood hσ) hη) (fun l => by positivity)
+    (Mh.isLocallyBounded_W hη) (fun l => by positivity)
     fun l => ?_)
   have e : rate2 (jlevelW M (n + 1)) (m * η) (m * η) l = m * η := by
     unfold rate2; split_ifs <;> rfl

@@ -286,7 +286,12 @@ the other cells. Outside `F` the location is ideal: the measurement-free form of
 instrument times operators on the environment.
 
 **Scope restriction:** a cell is touched by its own location only (apart from phases); the
-faults of a controlled gate depend on the cells through the selected gate only. -/
+faults of a controlled gate depend on the cells through the selected gate only.
+
+This is a structure of its own, not a case of the realizations of the coherent form of the circuit
+in `CMCircuit.ViewRealization`: the distributions it gives are among those of the shared noise
+model (`QSpec.exists_mfNoisy_ssubset`), and some distribution of the shared model has no realization
+of this form (`QSpec.not_realizedIn_mfNoisy`). -/
 structure MFReal (A : QSpec Q n Out) (F : Finset (Fin (n + 2))) : Type 1 where
   /-- The environment of a qubit. -/
   Eb : Type

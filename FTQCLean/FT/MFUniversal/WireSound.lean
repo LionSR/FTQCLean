@@ -125,8 +125,8 @@ theorem exists_sum_vecMulVec_kronecker {S : Type} {cfg : L → S} {inv : ℕ →
       ∀ α β, α ≠ β → (E α β).trace = 0 ∨ ∀ x y, v α x ≠ 0 → v β y ≠ 0 → cfg x ≠ cfg y := by
   induction m with
   | zero =>
-    refine ⟨Unit, inferInstance, fun _ => C.input, fun _ _ => r.env, ?_, ?_,
-      fun _ => r.env_trace, fun _ _ x hx => hC.inv_input x hx,
+    refine ⟨Unit, inferInstance, fun _ => C.input, fun _ _ => r.toShadow.env, ?_, ?_,
+      fun _ => r.toShadow.env_trace, fun _ _ x hx => hC.inv_input x hx,
       fun α β h => absurd (Subsingleton.elim α β) h⟩
     · simp only [Fintype.sum_unique]
       rw [state, StripCircuit.Realization.state, KFam.chain, KFam.app_one]
@@ -220,10 +220,19 @@ classical data do not matter). -/
 theorem out_eq_ideal [DecidableEq Out] {S : Type} {cfg : L → S} {inv : ℕ → S → Prop}
     (hC : C.IsClassical cfg inv) (r : C.CohRealization R ∅) : r.out = C.ideal := by
   funext o
-  rw [out, Realization.readout_eq, ideal]
+  rw [out_eq_readout, Realization.readout_eq, ideal]
   exact Finset.sum_congr rfl fun x _ => by rw [diag_ptr_state hC r]
 
 end CohRealization
+
+/-- **Without faults the class of `CMCircuit.cohCond` has the ideal outcome distribution**, for a
+circuit with a classical record (Section 15.3.1: phase errors on the classical data do not
+matter). -/
+theorem out_eq_ideal_of_meets_cohCond [DecidableEq Out] {S : Type} {cfg : L → S}
+    {inv : ℕ → S → Prop} (hC : C.IsClassical cfg inv) {R : Type} [Fintype R] [DecidableEq R]
+    (r : C.toCM.ViewRealization R univ) {Q : C.toCM.LocCond R}
+    (h : r.Meets ∅ (C.toCM.cohCond R) Q) : r.out = C.toCM.ideal :=
+  (CohRealization.out_eq_ideal hC ⟨r, h.1, fun _ _ => trivial⟩).trans C.toCM_ideal.symm
 
 /-- **Finer labels with a classical record do not change the ideal outcome distribution**: if
 every Kraus operator of every location of `C` is a combination of Kraus operators of the same
@@ -235,12 +244,7 @@ theorem ideal_eq_of_spanLE [DecidableEq Out] {C' : ChCircuit n L Out}
     {inv : ℕ → S → Prop} (hC' : C'.IsClassical cfg inv) : C.ideal = C'.ideal := by
   set r₀ := C.trivialRealization Unit ()
   let r : C'.CohRealization Unit ∅ :=
-    { env := r₀.env
-      env_psd := r₀.env_psd
-      env_trace := r₀.env_trace
-      loc := r₀.loc
-      loc_tp := r₀.loc_tp
-      loc_ideal := fun j _ => KFam.cohIdealOn_extOne_of_spanLE (hG j) }
+    .ofShadow { r₀.toShadow with } fun j _ => KFam.cohIdealOn_extOne_of_spanLE (hG j)
   have hs : ∀ m, r.state m = r₀.state m := fun m => by
     change (KFam.chain r.toShadow.locN 0 m).app (vecMulVec C'.input (star C'.input) ⊗ₖ r₀.env) =
       (KFam.chain r₀.toShadow.locN 0 m).app (vecMulVec C.input (star C.input) ⊗ₖ r₀.env)
@@ -248,8 +252,8 @@ theorem ideal_eq_of_spanLE [DecidableEq Out] {C' : ChCircuit n L Out}
     rfl
   rw [← CohRealization.out_eq_ideal hC' r, ← r₀.out_eq_ideal_of_empty]
   funext o
-  rw [CohRealization.out, Realization.out, Realization.readout_eq, Realization.readout_eq, hs,
-    hread]
+  rw [CohRealization.out_eq_readout, Realization.out, Realization.readout_eq,
+    Realization.readout_eq, hs, hread]
 
 end ChCircuit
 

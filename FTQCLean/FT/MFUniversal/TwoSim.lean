@@ -286,14 +286,15 @@ noncomputable def Realization.simRealCoh
     (hdec : ∀ (S : Finset B) (M : Matrix (B → Y) (B → Y) ℂ),
       Matrix.IsSupportedOn (X := fun _ : B => Y) M S → IsBlockLocal (P.dec * M * P.decᴴ) S)
     (hgate : C.GateLocal Λ.blk) (hP : P.CorrectCohL Bad) :
-    C.CohLocalRealization Λ.blk Rb (Λ.W.badBy Bad Φ) where
-  env := P.initEnv
-  env_psd := P.initEnv_psd
-  env_trace := P.initEnv_trace
-  loc := r.simLocCoh Bad hP
-  loc_tp j := (r.simLocCoh_spec hP j).1
-  loc_ideal _ hj := r.simLocCoh_ideal hP hj
-  loc_local := r.simLocCoh_local hdec hgate hP
+    C.CohLocalRealization Λ.blk Rb (Λ.W.badBy Bad Φ) :=
+  .ofShadow
+    { env := P.initEnv
+      env_psd := P.initEnv_psd
+      env_trace := P.initEnv_trace
+      loc := r.simLocCoh Bad hP
+      loc_tp := fun j => (r.simLocCoh_spec hP j).1
+      loc_ideal := fun j hj => absurd (mem_univ j) hj }
+    (fun _ hj => r.simLocCoh_ideal hP hj) (r.simLocCoh_local hdec hgate hP)
 
 /-- **The simulating realization follows the decoded states of the simulation**: after the
 first `m` locations its state is the decoded state of the noisy `FT(C)`. -/
@@ -329,7 +330,7 @@ theorem Realization.simRealCoh_out [DecidableEq Out]
     (hgate : C.GateLocal Λ.blk) (hP : P.CorrectCohL Bad) :
     (r.simRealCoh Bad hdec hgate hP).toCohRealization.out = r.out := by
   funext o
-  rw [ChCircuit.CohRealization.out, r.simRealCoh_state hdec hgate hP (n + 2) le_rfl,
+  rw [ChCircuit.CohRealization.out_eq_readout, r.simRealCoh_state hdec hgate hP (n + 2) le_rfl,
     Realization.dstate, r.simState_last]
   rfl
 
@@ -389,7 +390,8 @@ noncomputable def CohLevel.ofWitness {n' : ℕ} {B' Lb' : Type} [Fintype B'] [De
   e := e
   sim r := by
     obtain ⟨w⟩ := sim r
-    exact ⟨⟨w.Rb, w.real.simRealCoh _ w.dec_local hgate w.correct⟩,
+    exact ⟨⟨⟨w.Rb, inferInstance, inferInstance⟩,
+        w.real.simRealCoh _ w.dec_local hgate w.correct⟩,
       (w.real.simRealCoh_out w.dec_local hgate w.correct).trans w.out_eq⟩
 
 end Level

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.Meas146
+import FTQCLean.FT.ExRec.ViewClass
 
 /-!
 # Theorem 14.6 with an environment shared by the gadgets: the interface
@@ -29,9 +30,10 @@ The filters of the code are not asked of the environment blocks.
 
 * `HilbertMB.RegOff`: an operator on a register of blocks and their environments leaves the
   registers of the blocks of a set alone.
+* `CMCircuit.envCond`: the condition of a location, given the environment blocks.
 * `CMCircuit.EnvRealization`, `CMCircuit.AnyEnvRealization`, `CMCircuit.noisyEnvAny`: the
   realizations with block-local faults seeing the selected gate that reach the environment
-  blocks through their environments only, as a `NoisyCircuit`.
+  blocks through their environments only, as the class of `envCond` and as a `NoisyCircuit`.
 * `SegLevel.envSys`: the physical systems of the environment blocks.
 * `SegLevel.IsEnvLayout`: no EC gadget on an environment block; the ideal gates of the simulated
   circuit do not act on the environment blocks.
@@ -70,46 +72,113 @@ namespace CMCircuit
 variable {n : ℕ} {B Lb M Out : Type} [Fintype B] [DecidableEq B] [Fintype Lb] [DecidableEq Lb]
   (C : CMCircuit n (B → Lb) M Out) (blk : Fin (n + 2) → Finset B)
 
-/-- **A realization with block-local faults seeing the selected gate, the blocks of `En` being
-environment blocks** (Gottesman, Definition 14.1): every location acts on its blocks and their
-environments only, and reaches a block of `En` through its environment only. The environments of
-the blocks of `En` are an environment shared by the locations that act on them. -/
-structure EnvRealization (En : Finset B) (Eb : Type) [Fintype Eb] [DecidableEq Eb]
-    (F : Finset (Fin (n + 2))) extends C.ViewLocalRealization blk Eb F where
-  /-- No location acts on the register of an environment block. -/
-  reg_off : ∀ j m k, HilbertMB.RegOff (op j (C.gate j m) k) En
-
-/-- **A realization of the class, environment of any type.** -/
-structure AnyEnvRealization (En : Finset B) (F : Finset (Fin (n + 2))) : Type 1 where
-  /-- The environment of a block. -/
-  Eb : Type
-  [instFintype : Fintype Eb]
-  [instDecEq : DecidableEq Eb]
-  /-- The realization. -/
-  real : C.EnvRealization blk En Eb F
-
-attribute [instance] AnyEnvRealization.instFintype AnyEnvRealization.instDecEq
+/-- **The block-local location with environment blocks `En`**: every Kraus operator acts on the
+blocks of the location and their environments only, and leaves the registers of the blocks of
+`En` alone. -/
+def envCond (En : Finset B) (Eb : Type) : C.LocCond (B → Eb) :=
+  fun j _ K _ => ∀ k, HilbertMB.IsBlockLocal (K.op k) (blk j) ∧ HilbertMB.RegOff (K.op k) En
 
 variable {C blk}
 
-/-- A realization of the class is a realization with block-local faults. -/
-def AnyEnvRealization.toAny {En : Finset B} {F : Finset (Fin (n + 2))}
-    (r : C.AnyEnvRealization blk En F) : C.AnyViewRealization blk F :=
-  ⟨r.Eb, r.real.toViewLocalRealization⟩
+/-- An environment block may be treated as an ordinary block. -/
+theorem envCond_mono {En En' : Finset B} (h : En' ⊆ En) {Eb : Type} {j : Fin (n + 2)} {m : M}
+    {K : KFam ((B → Lb) × (B → Eb))} {cl : K.idx → C.O j} (hK : C.envCond blk En Eb j m K cl) :
+    C.envCond blk En' Eb j m K cl :=
+  fun k => ⟨(hK k).1, fun ε ε' => ((hK k).2 ε ε').mono (compl_subset_compl.2 h)⟩
+
+/-- Without environment blocks the condition is block-locality. -/
+theorem envCond_empty_iff {Eb : Type} {j : Fin (n + 2)} {m : M}
+    {K : KFam ((B → Lb) × (B → Eb))} {cl : K.idx → C.O j} :
+    C.envCond blk ∅ Eb j m K cl ↔ C.blockCond blk Eb j m K cl :=
+  ⟨fun h k => (h k).1, fun h k => ⟨h k, fun ε ε' => by
+    rw [compl_empty]
+    exact Matrix.isSupportedOn_univ _⟩⟩
 
 variable (C blk)
 
+/-- **A realization with block-local faults seeing the selected gate, the blocks of `En` being
+environment blocks** (Gottesman, Definition 14.1): a realization `CMCircuit.ViewRealization` with
+ideal locations outside `F` in which every location acts on its blocks and their environments
+only, and reaches a block of `En` through its environment only (`envCond`). The environments of
+the blocks of `En` are an environment shared by the locations that act on them. -/
+abbrev EnvRealization (En : Finset B) (Eb : Type) [Fintype Eb] [DecidableEq Eb]
+    (F : Finset (Fin (n + 2))) : Type 1 :=
+  {r : C.ViewRealization (B → Eb) univ // r.Meets F (C.idealCond _) (C.envCond blk En Eb)}
+
+/-- **A realization of the class, environment of any type.** -/
+abbrev AnyEnvRealization (En : Finset B) (F : Finset (Fin (n + 2))) : Type 1 :=
+  (i : FinEnv) × C.EnvRealization blk En i.1 F
+
+variable {C blk} {En : Finset B} {F : Finset (Fin (n + 2))}
+
+namespace EnvRealization
+
+variable {Eb : Type} [Fintype Eb] [DecidableEq Eb]
+
+/-- A block-local realization confined to `F` in which no location acts on the register of an
+environment block, as a realization of the class. -/
+def ofLocal (r : C.ViewLocalRealization blk Eb F)
+    (h : ∀ j m k, HilbertMB.RegOff (r.op j (C.gate j m) k) En) : C.EnvRealization blk En Eb F :=
+  ⟨r.toViewRealization.toUniv, fun j hj m => r.ideal j hj m,
+    fun j m k => ⟨r.loc_local j m k, h j m k⟩⟩
+
+/-- A realization of the class as a realization with block-local faults confined to `F`. -/
+abbrev toViewLocalRealization (r : C.EnvRealization blk En Eb F) :
+    C.ViewLocalRealization blk Eb F :=
+  { r.val.ofMeets r.property with loc_local := fun j m k => (r.property.2 j m k).1 }
+
+/-- A realization of the class as a realization confined to `F`. -/
+abbrev toViewRealization (r : C.EnvRealization blk En Eb F) : C.ViewRealization (B → Eb) F :=
+  r.toViewLocalRealization.toViewRealization
+
+/-- No location acts on the register of an environment block. -/
+theorem reg_off (r : C.EnvRealization blk En Eb F) (j : Fin (n + 2)) (m : M)
+    (k : r.toViewRealization.I j) :
+    HilbertMB.RegOff (r.toViewRealization.op j (C.gate j m) k) En :=
+  (r.property.2 j m k).2
+
+end EnvRealization
+
+namespace AnyEnvRealization
+
+/-- The environment of a block. -/
+abbrev Eb (r : C.AnyEnvRealization blk En F) : Type :=
+  r.1.1
+
+/-- The realization. -/
+abbrev real (r : C.AnyEnvRealization blk En F) : C.EnvRealization blk En r.Eb F :=
+  r.2
+
+/-- A realization of the class is a realization with block-local faults. -/
+def toAny (r : C.AnyEnvRealization blk En F) : C.AnyViewRealization blk F :=
+  ⟨r.Eb, r.real.toViewLocalRealization⟩
+
+end AnyEnvRealization
+
+section Noisy
+
+variable (C blk En) [Fintype M] [DecidableEq M] [Fintype Out] [DecidableEq Out]
+
 /-- **The noisy circuit with block-local faults seeing the selected gate and environment blocks
-`En`**, environments of any type, as a `NoisyCircuit`. For `En = ∅` this is
-`CMCircuit.noisyViewAny`. -/
-noncomputable def noisyEnvAny (En : Finset B) [Fintype M] [DecidableEq M] [Fintype Out]
-    [DecidableEq Out] : NoisyCircuit.{0, 0, 1} (Fin (n + 2)) Out where
-  Real F := C.AnyEnvRealization blk En F
-  out r := r.real.toViewRealization.out
-  ideal := C.ideal
-  isProbDist_out r := r.real.toViewRealization.isProbDist_out
-  isProbDist_ideal := C.isProbDist_ideal
-  out_empty r := r.real.toViewRealization.out_eq_ideal_of_empty
+`En`**, environments of any type: the class of ideal locations outside the fault path with the
+condition `envCond` everywhere. For `En = ∅` this is `CMCircuit.noisyViewAny`. -/
+noncomputable def noisyEnvAny : NoisyCircuit.{0, 0, 1} (Fin (n + 2)) Out :=
+  C.noisyMeets (fun i => B → i.1) (fun _ => C.idealCond _) (fun i => C.envCond blk En i.1)
+    fun _ r hr => r.out_eq_ideal_of_meets hr
+
+/-- **Every statement about block-local noise holds with environment blocks.** -/
+theorem noisyEnvAny_realizedIn_noisyViewAny :
+    (C.noisyEnvAny blk En).RealizedIn (C.noisyViewAny blk) :=
+  fun _ r => ⟨AnyEnvRealization.toAny r, rfl⟩
+
+/-- **Without environment blocks the two classes agree**: block-local noise is noise with the
+empty set of environment blocks. -/
+theorem noisyViewAny_realizedIn_noisyEnvAny :
+    (C.noisyViewAny blk).RealizedIn (C.noisyEnvAny blk ∅) :=
+  (C.noisyViewAny_realizedIn blk).trans (noisyMeets_mono (fun _ _ _ _ _ h => h)
+    fun _ _ _ _ _ h => envCond_empty_iff.2 h)
+
+end Noisy
 
 end CMCircuit
 

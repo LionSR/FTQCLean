@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.MFUniversal.WireSound
+
 /-!
 # Noisy circuits with coherently ideal locations, and one level of a tower of them
 
@@ -20,6 +21,7 @@ of `HilbertMB.ChLevel` for this class; the level reduction and the threshold fol
 
 ## Main statements
 
+* `ChCircuit.noisyViewAny_realizedIn_noisyCoh`: block-local noise is in the class.
 * `HilbertMB.CohLevel.levelReduces`, `HilbertMB.toleratesRate_cohTower`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
@@ -38,16 +40,25 @@ variable {n : ℕ} {Out : Type} {B Lb : Type} [Fintype B] [DecidableEq B] [Finty
   [DecidableEq Lb] (C : ChCircuit n (B → Lb) Out) (blk : Fin (n + 2) → Finset B)
 
 /-- **The noisy channel circuit `C` with block-local faults and coherently ideal locations**,
-environments of any type, for a circuit with a classical record. -/
+environments of any type, for a circuit with a classical record: the class of
+`CMCircuit.cohCond` outside the fault path and `CMCircuit.blockCond` everywhere. -/
 noncomputable def noisyCoh [Fintype Out] [DecidableEq Out] {S : Type} {cfg : (B → Lb) → S}
     {inv : ℕ → S → Prop} (hC : C.IsClassical cfg inv) :
     NoisyCircuit.{0, 0, 1} (Fin (n + 2)) Out where
-  Real F := C.AnyCohRealization blk F
-  out r := r.real.toCohRealization.out
+  __ := C.toCM.noisyMeets (fun i => B → i.1) (fun _ => C.toCM.cohCond _)
+    (fun i => C.toCM.blockCond blk i.1) fun _ r h => out_eq_ideal_of_meets_cohCond hC r h
   ideal := C.ideal
-  isProbDist_out r := r.real.toCohRealization.isProbDist_out
   isProbDist_ideal := C.isProbDist_ideal
-  out_empty r := r.real.toCohRealization.out_eq_ideal hC
+  out_empty r := (out_eq_ideal_of_meets_cohCond hC r.2.val r.2.property).trans C.toCM_ideal
+
+/-- **The block-local noise of the circuit with memory is realized in the class**: an ideal
+location is coherently ideal. -/
+theorem noisyViewAny_realizedIn_noisyCoh [Fintype Out] [DecidableEq Out] {S : Type}
+    {cfg : (B → Lb) → S} {inv : ℕ → S → Prop} (hC : C.IsClassical cfg inv) :
+    (C.toCM.noisyViewAny blk).RealizedIn (C.noisyCoh blk hC) :=
+  fun _ r => (C.toCM.noisyViewAny_realizedIn blk).trans (CMCircuit.noisyMeets_mono
+    (h' := fun _ r h => out_eq_ideal_of_meets_cohCond hC r h)
+    (fun _ _ _ _ _ h => CMCircuit.cohCond_of_idealCond h) fun _ _ _ _ _ h => h) r
 
 end ChCircuit
 

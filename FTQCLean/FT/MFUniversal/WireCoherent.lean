@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.ExRec.HilbertChannelCircuit
+import FTQCLean.FT.ExRec.ChannelView
 
 /-!
 # Locations ideal up to coherent sums over their labels (Section 15.3.1)
@@ -21,6 +21,11 @@ the labels `∑ₐ G a ⊗ A a` of the ideal Kraus operators times operators on 
 unitary gate this is `gate ⊗ A`; for a gate reading bits it allows every operator diagonal in
 these bits (with the environment) before the gate, and never dephases anything.
 
+The realizations with such locations, `ChCircuit.CohRealization`, are the realizations
+`CMCircuit.ViewRealization` of the circuit `ChCircuit.toCM` in which every location may be faulty
+and the locations outside the fault path satisfy the condition `CMCircuit.cohCond`; the
+block-local ones satisfy `CMCircuit.blockCond` too.
+
 Such realizations have the ideal outcome distribution when the circuit keeps a *classical
 record*: a configuration `cfg x` of every basis state (the values of its bits) which the Kraus
 operators of the locations transform injectively, and which distinguishes the outputs of two
@@ -29,6 +34,7 @@ labels of a location with orthogonal ranges (`ChCircuit.IsClassical`).
 ## Main definitions
 
 * `KFam.CohIdealOn G K`, `KFam.SpanLE G G'`.
+* `CMCircuit.cohCond`: the coherently ideal location of the selected instrument.
 * `ChCircuit.CohRealization`, `ChCircuit.CohLocalRealization`, `ChCircuit.AnyCohRealization`.
 * `ChCircuit.IsClassical C cfg inv`.
 
@@ -37,6 +43,9 @@ labels of a location with orthogonal ranges (`ChCircuit.IsClassical`).
 * `KFam.IdealOn.cohIdealOn`, `KFam.CohIdealOn.of_spanLE`, `KFam.cohIdealOn_extOne_of_spanLE`.
 * `KFam.CohIdealOn.gram` (the environment operators of the labels: normalized, and orthogonal
   for two labels whose Kraus operators do not have orthogonal ranges).
+* `CMCircuit.cohCond_of_idealCond`: an ideal location is coherently ideal.
+* `ChCircuit.CohRealization.out_eq_readout`: the outcome distribution is the readout of the maps
+  at the locations.
 * `KFam.CohIdealOn.idealOn_unitFam`: for a unitary gate the two notions agree.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
@@ -193,63 +202,78 @@ theorem CohIdealOn.idealOn_unitFam [Fintype L] [DecidableEq L] [Nonempty L] [Fin
 
 end KFam
 
+/-- **The coherently ideal location**: every Kraus operator is a sum over the labels of the
+selected instrument of the Kraus operator of the label times an operator on the environment. -/
+def CMCircuit.cohCond {n : ℕ} {L M Out : Type} [Fintype L] [DecidableEq L]
+    (C : CMCircuit n L M Out) (R : Type) : C.LocCond R :=
+  fun j m K _ => KFam.CohIdealOn (C.gateK j m) K
+
+/-- **An ideal location is coherently ideal.** -/
+theorem CMCircuit.cohCond_of_idealCond {n : ℕ} {L M Out : Type} [Fintype L] [DecidableEq L]
+    {C : CMCircuit n L M Out} {R : Type} [Fintype R] [DecidableEq R] {j : Fin (n + 2)} {m : M}
+    {K : KFam (L × R)} {cl : K.idx → C.O j} (h : C.idealCond R j m K cl) :
+    C.cohCond R j m K cl :=
+  (IdealCM.idealOn h).cohIdealOn
+
 namespace ChCircuit
 
 variable {n : ℕ} {L Out : Type} [Fintype L] [DecidableEq L] (C : ChCircuit n L Out)
 
 /-- **A realization of the channel circuit `C` whose locations outside the fault path `F` are
-coherently ideal**, with the environment `R`. -/
-structure CohRealization (R : Type) [Fintype R] [DecidableEq R] (F : Finset (Fin (n + 2))) where
-  /-- The initial state of the environment. -/
-  env : Matrix R R ℂ
-  env_psd : env.PosSemidef
-  env_trace : env.trace = 1
-  /-- The map applied at each location. -/
-  loc : Fin (n + 2) → KFam (L × R)
-  loc_tp : ∀ j, (loc j).IsTP
-  /-- Locations outside the fault path are coherently ideal locations of their channels. -/
-  loc_ideal : ∀ j ∉ F, KFam.CohIdealOn (C.gate j) (loc j)
+coherently ideal**, with the environment `R`: a realization of the circuit with a one-valued memory
+in the class of `CMCircuit.cohCond`. -/
+abbrev CohRealization (R : Type) [Fintype R] [DecidableEq R] (F : Finset (Fin (n + 2))) : Type 1 :=
+  {r : C.toCM.ViewRealization R univ // r.Meets F (C.toCM.cohCond R) (C.toCM.anyCond R)}
 
 namespace CohRealization
 
 variable {C} {R : Type} [Fintype R] [DecidableEq R] {F : Finset (Fin (n + 2))}
-  (r : C.CohRealization R F)
 
-/-- The same maps as a realization of the shadow circuit with every location faulty. -/
-def toShadow : C.shadow.Realization R univ where
-  env := r.env
-  env_psd := r.env_psd
-  env_trace := r.env_trace
-  loc := r.loc
-  loc_tp := r.loc_tp
-  loc_ideal j hj := absurd (mem_univ j) hj
+/-- **Maps at every location, coherently ideal outside `F`, as a realization of the class.** -/
+noncomputable def ofShadow (s : C.shadow.Realization R univ)
+    (h : ∀ j ∉ F, KFam.CohIdealOn (C.gate j) (s.loc j)) : C.CohRealization R F :=
+  ⟨C.viewOfShadow s fun j _ => (C.nonempty_idx j).some, fun j hj _ => h j hj,
+    fun _ _ => trivial⟩
+
+variable (r : C.CohRealization R F)
+
+/-- The maps at the locations, as a realization of the shadow circuit with every location
+faulty. -/
+noncomputable def toShadow : C.shadow.Realization R univ :=
+  C.shadowOfView r.val
+
+theorem toShadow_ofShadow (s : C.shadow.Realization R univ)
+    (h : ∀ j ∉ F, KFam.CohIdealOn (C.gate j) (s.loc j)) : (ofShadow s h).toShadow = s :=
+  rfl
+
+/-- The map applied at each location. -/
+noncomputable abbrev loc (j : Fin (n + 2)) : KFam (L × R) :=
+  r.toShadow.loc j
+
+theorem loc_tp (j : Fin (n + 2)) : (r.loc j).IsTP :=
+  r.toShadow.loc_tp j
+
+/-- Locations outside the fault path are coherently ideal locations of their channels. -/
+theorem loc_ideal (j : Fin (n + 2)) (hj : j ∉ F) : KFam.CohIdealOn (C.gate j) (r.loc j) :=
+  r.property.1 j hj ()
 
 /-- The state after the first `m` locations. -/
-def state (m : ℕ) : Matrix (L × R) (L × R) ℂ :=
+noncomputable def state (m : ℕ) : Matrix (L × R) (L × R) ℂ :=
   r.toShadow.state m
 
 /-- **The outcome distribution of the realization.** -/
-def out [DecidableEq Out] (o : Out) : ℝ :=
-  C.shadow.readout (r.state (n + 2)) o
+noncomputable def out [DecidableEq Out] : Out → ℝ :=
+  r.val.out
+
+/-- **The outcome distribution is the readout of the state after the last location.** -/
+theorem out_eq_readout [DecidableEq Out] :
+    r.out = C.shadow.readout (r.state (n + 2)) :=
+  C.out_eq_readout r.val
 
 theorem isProbDist_out [Fintype Out] [DecidableEq Out] : IsProbDist r.out :=
-  r.toShadow.isProbDist_out
+  r.val.isProbDist_out
 
 end CohRealization
-
-/-- **A realization with ideal locations is a realization with coherently ideal locations.** -/
-def Realization.toCoh {R : Type} [Fintype R] [DecidableEq R] {F : Finset (Fin (n + 2))}
-    (r : C.Realization R F) : C.CohRealization R F where
-  env := r.env
-  env_psd := r.env_psd
-  env_trace := r.env_trace
-  loc := r.loc
-  loc_tp := r.loc_tp
-  loc_ideal j hj := (r.loc_ideal j hj).cohIdealOn
-
-theorem Realization.toCoh_out [DecidableEq Out] {R : Type} [Fintype R] [DecidableEq R]
-    {F : Finset (Fin (n + 2))} (r : C.Realization R F) : r.toCoh.out = r.out :=
-  rfl
 
 /-- **A classical record of the circuit `C`**: a configuration `cfg x` of every basis state and
 sets `inv m` of configurations containing those that occur before the location `m`, such that
@@ -277,29 +301,73 @@ variable {B Lb : Type} [Fintype B] [DecidableEq B] [Fintype Lb] [DecidableEq Lb]
 
 /-- **A realization of `C` with block-local faults and coherently ideal locations**: every
 location, faulty or not, acts only on its blocks and their environments. -/
-structure CohLocalRealization (Eb : Type) [Fintype Eb] [DecidableEq Eb]
-    (F : Finset (Fin (n + 2))) extends C.CohRealization (B → Eb) F where
-  /-- Every location acts on its blocks and their environments only. -/
-  loc_local : ∀ j k, HilbertMB.IsBlockLocal ((loc j).op k) (blk j)
+abbrev CohLocalRealization (Eb : Type) [Fintype Eb] [DecidableEq Eb] (F : Finset (Fin (n + 2))) :
+    Type 1 :=
+  {r : C.toCM.ViewRealization (B → Eb) univ //
+    r.Meets F (C.toCM.cohCond (B → Eb)) (C.toCM.blockCond blk Eb)}
 
 /-- **A realization of `C` with block-local faults, coherently ideal locations and an
 environment of any type.** -/
-structure AnyCohRealization (F : Finset (Fin (n + 2))) : Type 1 where
-  /-- The environment of a block. -/
-  Eb : Type
-  [instFintype : Fintype Eb]
-  [instDecEq : DecidableEq Eb]
-  /-- The realization. -/
-  real : C.CohLocalRealization blk Eb F
+abbrev AnyCohRealization (F : Finset (Fin (n + 2))) : Type 1 :=
+  (i : CMCircuit.FinEnv) × C.CohLocalRealization blk i.1 F
 
-attribute [instance] AnyCohRealization.instFintype AnyCohRealization.instDecEq
+variable {C blk} {F : Finset (Fin (n + 2))}
 
-variable {C blk}
+namespace CohLocalRealization
 
-/-- **A block-local realization with ideal locations is one with coherently ideal locations.** -/
-def AnyLocalRealization.toCoh {F : Finset (Fin (n + 2))} (r : C.AnyLocalRealization blk F) :
-    C.AnyCohRealization blk F :=
-  ⟨r.Eb, { r.real.toRealization.toCoh with loc_local := r.real.loc_local }⟩
+variable {Eb : Type} [Fintype Eb] [DecidableEq Eb]
+
+/-- **Block-local maps at every location, coherently ideal outside `F`, as a realization of the
+class.** -/
+noncomputable def ofShadow (s : C.shadow.Realization (B → Eb) univ)
+    (h : ∀ j ∉ F, KFam.CohIdealOn (C.gate j) (s.loc j))
+    (hloc : ∀ j k, HilbertMB.IsBlockLocal ((s.loc j).op k) (blk j)) :
+    C.CohLocalRealization blk Eb F :=
+  ⟨(CohRealization.ofShadow s h).val, fun j hj _ => h j hj, fun j _ k => hloc j k⟩
+
+variable (r : C.CohLocalRealization blk Eb F)
+
+/-- A block-local realization with coherently ideal locations is one with coherently ideal
+locations. -/
+def toCohRealization : C.CohRealization (B → Eb) F :=
+  ⟨r.val, r.property.1, fun _ _ => trivial⟩
+
+/-- The initial state of the environment. -/
+noncomputable abbrev env : Matrix (B → Eb) (B → Eb) ℂ :=
+  r.toCohRealization.toShadow.env
+
+theorem env_psd : r.env.PosSemidef :=
+  r.toCohRealization.toShadow.env_psd
+
+theorem env_trace : r.env.trace = 1 :=
+  r.toCohRealization.toShadow.env_trace
+
+/-- The map applied at each location. -/
+noncomputable def loc (j : Fin (n + 2)) : KFam ((B → Lb) × (B → Eb)) :=
+  r.toCohRealization.loc j
+
+/-- Locations outside the fault path are coherently ideal locations of their channels. -/
+theorem loc_ideal (j : Fin (n + 2)) (hj : j ∉ F) : KFam.CohIdealOn (C.gate j) (r.loc j) :=
+  r.toCohRealization.loc_ideal j hj
+
+/-- Every location acts on its blocks and their environments only. -/
+theorem loc_local (j : Fin (n + 2)) (k : (r.loc j).idx) :
+    HilbertMB.IsBlockLocal ((r.loc j).op k) (blk j) :=
+  r.property.2 j () k
+
+end CohLocalRealization
+
+namespace AnyCohRealization
+
+/-- The environment of a block. -/
+abbrev Eb (r : C.AnyCohRealization blk F) : Type :=
+  r.1.1
+
+/-- The realization. -/
+abbrev real (r : C.AnyCohRealization blk F) : C.CohLocalRealization blk r.Eb F :=
+  r.2
+
+end AnyCohRealization
 
 end Local
 

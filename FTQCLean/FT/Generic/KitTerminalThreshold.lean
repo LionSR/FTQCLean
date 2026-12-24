@@ -286,28 +286,8 @@ variable {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] {C : ACircuit A 
 
 /-- **The same Hamiltonian model with another input state**: the Hamiltonian, the schedule and the
 initial values of the cells are unchanged. -/
-def withInput (ψ : (B → Lb) → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1) : (C.withInput ψ hψ).HamModel H r where
-  steps := Mh.steps
-  one_le_steps := Mh.one_le_steps
-  time := Mh.time
-  time_lt := Mh.time_lt
-  time_mono := Mh.time_mono
-  disjoint := Mh.disjoint
-  causal := Mh.causal
-  blank := Mh.blank
-  k := Mh.k
-  k_isHermitian := Mh.k_isHermitian
-  k_continuousOn := Mh.k_continuousOn
-  k_ideal := Mh.k_ideal
-  HB := Mh.HB
-  HB_isSelfAdjoint := Mh.HB_isSelfAdjoint
-  HB_stepwise := Mh.HB_stepwise
-  hSB := Mh.hSB
-  hSB_isSelfAdjoint := Mh.hSB_isSelfAdjoint
-  hSB_stepwise := Mh.hSB_stepwise
-  cloc := Mh.cloc
-  cloc_some := Mh.cloc_some
-  cloc_none := Mh.cloc_none
+def withInput (ψ : (B → Lb) → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1) : (C.withInput ψ hψ).HamModel H r :=
+  ⟨Mh.1, Mh.2⟩
 
 /-- **The evolution does not depend on the input state.** -/
 theorem evolution_withInput (ψ : (B → Lb) → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1) :

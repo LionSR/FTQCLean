@@ -55,12 +55,11 @@ distribution of the word.
 locations. -/
 theorem threshold_word_inject_linear : ∃ qT : ℝ, 0 < qT ∧ ∃ K : ℝ, 0 ≤ K ∧
     ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
-      {ι : Type} [Fintype ι] [DecidableEq ι] (gl : List (RGate ι)) {q₀ : ℝ} (hq₀ : 0 ≤ q₀),
-      q₀ < qT → ∀ {δ : ℝ}, 0 < δ → ∃ r n : ℕ,
+      {ι : Type} [Fintype ι] [DecidableEq ι] (gl : List (RGate ι)) {q₀ : ℝ},
+      0 ≤ q₀ → q₀ < qT → ∀ {δ : ℝ}, 0 < δ → ∃ r n : ℕ,
         (Fintype.card (wlev gl r n).B.L : ℝ) ≤ FProg.polyBound K 29 (wordSize gl) δ ∧
-        ∀ N : UNoise ((wlev gl r n).toI sigmaT) q₀, ∀ h₀ : H, ‖h₀‖ = 1 →
-          statDist (injLaw (ccirc gl.get) (cmag gl.get) (Fac.depth r) n
-              (N.toFFNoise H hq₀ (igood_wlev gl r n)) h₀)
+        ∀ N : UNoise ((wlev gl r n).toI sigmaT) H q₀, ∀ h₀ : H, ‖h₀‖ = 1 →
+          statDist (injLaw (ccirc gl.get) (cmag gl.get) (Fac.depth r) n N.val h₀)
             (FProg.wordLaw gl) ≤ δ := by
   obtain ⟨qT, hqT, K, hK, h⟩ := threshold_word_inject_overhead.{u}
   refine ⟨qT, hqT, 12 * K, by positivity, fun H _ _ _ ι _ _ gl q₀ hq₀ hlt δ hδ => ?_⟩
@@ -80,12 +79,12 @@ theorem threshold_word_rot_inject_linear : ∃ θT : ℝ, 0 < θT ∧ ∃ K : �
         ∀ θ : ((wlev gl r n).toI sigmaT).B.L → ℝ, ∀ hθ : (∀ l, |θ l| ≤ θ₀),
         ∀ h₀ : H, ‖h₀‖ = 1 →
           statDist (injLaw (ccirc gl.get) (cmag gl.get) (Fac.depth r) n
-              ((UNoise.rot θ hθ).toFFNoise H hθ0 (igood_wlev gl r n)) h₀)
+              (UNoise.rot H (igood_wlev gl r n) hθ0 θ hθ).val h₀)
             (FProg.wordLaw gl) ≤ δ := by
   obtain ⟨qT, hqT, K, hK, h⟩ := threshold_word_inject_linear.{u}
   refine ⟨qT, hqT, K, hK, fun H _ _ _ ι _ _ gl θ₀ hθ0 hθ₀ δ hδ => ?_⟩
   obtain ⟨r, n, hsz, hN⟩ := h H gl hθ0 hθ₀ hδ
-  exact ⟨r, n, hsz, fun θ hθ h₀ hn₀ => hN (UNoise.rot θ hθ) h₀ hn₀⟩
+  exact ⟨r, n, hsz, fun θ hθ h₀ hn₀ => hN (UNoise.rot H _ hθ0 θ hθ) h₀ hn₀⟩
 
 section GateSet
 
@@ -106,13 +105,12 @@ theorem threshold_gateSet_inject_linear : ∃ qT : ℝ, 0 < qT ∧
     ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
       [Finite G] [∀ g, Nonempty (ν g)] (U : ∀ g, Matrix.unitaryGroup (ν g → F2) ℂ),
       ∃ K : ℝ, 0 ≤ K ∧ ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (c : List (Σ g, ν g ↪ ι))
-        {q₀ : ℝ} (hq₀ : 0 ≤ q₀), q₀ < qT → ∀ {δ : ℝ}, 0 < δ →
+        {q₀ : ℝ}, 0 ≤ q₀ → q₀ < qT → ∀ {δ : ℝ}, 0 < δ →
         ∃ (gl : List (RGate ι)) (r n : ℕ),
         (gl.length : ℝ) ≤ FProg.polyBound K 4 c.length (δ / 2) ∧
         (Fintype.card (wlev gl r n).B.L : ℝ) ≤ FProg.polyBound K 29 (wordSize gl) (δ / 2) ∧
-        ∀ N : UNoise ((wlev gl r n).toI sigmaT) q₀, ∀ h₀ : H, ‖h₀‖ = 1 →
-          statDist (injLaw (ccirc gl.get) (cmag gl.get) (Fac.depth r) n
-              (N.toFFNoise H hq₀ (igood_wlev gl r n)) h₀)
+        ∀ N : UNoise ((wlev gl r n).toI sigmaT) H q₀, ∀ h₀ : H, ‖h₀‖ = 1 →
+          statDist (injLaw (ccirc gl.get) (cmag gl.get) (Fac.depth r) n N.val h₀)
             (FProg.gateSetLaw U c) ≤ δ := by
   obtain ⟨qT, hqT, K₁, hK₁, h⟩ := threshold_word_inject_linear.{u}
   refine ⟨qT, hqT, fun H _ _ _ _ _ U => ?_⟩
@@ -131,8 +129,8 @@ theorem threshold_gateSet_inject_linear : ∃ qT : ℝ, 0 < qT ∧
   refine ⟨gl, r, n, hlen.trans (hmono 4 _ (by linarith)), hsz.trans (hmono 29 _ (by linarith)),
     fun N h₀ hn₀ => ?_⟩
   have h1 := hN N h₀ hn₀
-  linarith [statDist_triangle (injLaw (ccirc gl.get) (cmag gl.get) (Fac.depth r) n
-    (N.toFFNoise H hq₀ (igood_wlev gl r n)) h₀) (FProg.wordLaw gl) (FProg.gateSetLaw U c)]
+  linarith [statDist_triangle (injLaw (ccirc gl.get) (cmag gl.get) (Fac.depth r) n N.val h₀)
+    (FProg.wordLaw gl) (FProg.gateSetLaw U c)]
 
 end GateSet
 

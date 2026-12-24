@@ -350,11 +350,14 @@ Downstream counts are import closures on our branch.
 | J | **ABO ties** (not our branch; for the ABO session) | `Net.noisy`, `Book.levelReduction`, rename namespace `AharonovBenOr.LevelReduction` → `AharonovBenOr.Network`, `BlockCode.ofCoding` | beautiful-noether `Network/`, `Threshold/` | ~2,000 lines | ABO only | thin for them |
 
 Status (24 December 2026). A, B, F, G: done. H: the AGP model is the shared
-`CSSTower.Circuit`; its compile, decoder reading and exRec counts are done, the AGP tower
-(`PSFT.correct`, the level reduction) is open. C: done; the old realizations are instances of
-`CMCircuit.ViewRealization` (`NoisyCircuit.RealizedIn`). D: D1, D2, D3, D5 done; D4 (codes by type,
-`Kit.ofMF`) open. E: thin stage done, every Hamiltonian model is equivalent to one `HamNoise.HamModel`;
-the old structures are not yet abbreviations of it. I: not started. J: left to the ABO session.
+`CSSTower.Circuit`; its compile, decoder reading and exRec counts are done, selections among
+verified attempts are an extension of it (`FT/Tower/SelectCircuit`); the AGP tower
+(`PSFT.correct`, the level reduction) is open. C: done; the old realizations are abbreviations of
+`CMCircuit.ViewRealization` with `Meets` (`NoisyCircuit.RealizedIn`); `MFReal` stays, for the reason in
+its docstring. D: D1, D2, D3, D5 done; D4 (codes by type,
+`Kit.ofMF`) open. E: done; the old Hamiltonian models are abbreviations of `HamNoise.HamModel`,
+and the channel, Kraus and diamond-norm noise types are subtypes of the shared noise types;
+`QDDNoise`, `SpanHam` and `BathMixture` are being folded in. I: not started. J: left to the ABO session.
 
 Order and parallelism. A first (one writer, one day; everything else may cite it). Then in parallel,
 on disjoint files: B (after the decision of §5.1), C-thin, D1+D2+D5, E-thin, F, G, H. Then D3. Then,

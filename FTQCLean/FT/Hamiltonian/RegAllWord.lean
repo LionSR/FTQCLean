@@ -321,7 +321,7 @@ theorem ffSimulatesReg_wlev_of_one_le (H : Type u) [NormedAddCommGroup H]
   refine ⟨Nz, hNB, hNsum, fun h₀ hh₀ => ?_⟩
   have hE : ‖Nz.evolution (vec 0 (isoM (jlevelW F n).ι *ᵥ tT) h₀)‖ = 1 := by
     rw [ContinuousLinearMap.norm_map_of_mem_unitary
-      (Nz.evolution_mem_unitary ((jgood_levelW F n).igood isDensity_sigmaT)),
+      Nz.evolution_mem_unitary,
       norm_vec_isoM_tT F n hh₀]
   exact (statDist_le_one (isProbDist_outDistQ _ hE) (FProg.isProbDist_wordLaw gl)).trans hε
 

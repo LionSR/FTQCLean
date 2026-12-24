@@ -50,15 +50,11 @@ probability distribution**: the purified evolution is isometric and the raw inpu
 vector. -/
 theorem isProbDist_law_jk {Out : Type} [Fintype Out] [DecidableEq Out] {A : UCirc Out}
     (M : MagicU A) {N₀ : ℕ} (e₀ : A.C.Q ≃ Fin N₀) (h0 : LineNN e₀ A.C.prog)
-    {ψ : (A.C.Q → F2) → ℂ} (hψ : A.ρ = vecMulVec ψ (star ψ)) (m : ℕ) {q : ℝ} (hq : 0 ≤ q)
+    {ψ : (A.C.Q → F2) → ℂ} (hψ : A.ρ = vecMulVec ψ (star ψ)) (m : ℕ) {q : ℝ}
     {Kr : Type} [Fintype Kr] (N : UKNoise (jltower M e₀ m).X.lv Kr q) :
     IsProbDist (N.law (jinV M e₀ m ψ)) := by
-  classical
-  have hg := (jgood_jltower M e₀ h0 m).ug
-  rw [← N.outDistQ_toUNoiseOfUGood hq hg _ (norm_bathVac Kr)]
   refine isProbDist_outDistQ _ ?_
-  rw [UNoise.norm_evolution (N.toUNoiseOfUGood hq hg) hg
-    (fun κ => (N.N κ).toQNoise_isIsometric hq) (QRead.vec_zero_clearOff _ _)]
+  rw [N.norm_evolution (jgood_jltower M e₀ h0 m).ug (QRead.vec_zero_clearOff _ _)]
   have h := QRead.norm_vec_zero (L := (jltower M e₀ m).X.lv.B.L) (jinV M e₀ m ψ) (bathVac Kr)
   rw [sum_norm_jinV, A.sum_norm_of_pure hψ, norm_bathVac, one_pow, one_mul] at h
   exact (pow_left_inj₀ (norm_nonneg _) zero_le_one two_ne_zero).mp (h.trans (one_pow 2).symm)
@@ -80,11 +76,10 @@ theorem exists_wrongProb_jk_le : ∃ K : ℝ, 1 ≤ K ∧
   obtain ⟨K, hK, h⟩ := exists_wrongProbJ_le.{0}
   refine ⟨K, hK, ?_⟩
   intro Out _ _ A M N₀ e₀ h0 ψ hψ m q hq hq' Kr _ N η htol
-  classical
-  have hg := (jgood_jltower M e₀ h0 m).ug
-  have h' := h M e₀ h0 hψ m hq hq' (N.toUNoiseOfUGood hq hg) (bathVac Kr) htol
+  have h' := h M e₀ h0 hψ m hq hq' N.val (bathVac Kr) htol
   rw [norm_bathVac, mul_one] at h'
-  rw [← N.outDistQ_toUNoiseOfUGood hq hg _ (norm_bathVac Kr), sum_outDistQ_filter]
+  unfold UKNoise.law
+  rw [sum_outDistQ_filter]
   exact h'
 
 /-- **Magic states prepared on the line under independent noise in Kraus form, the
@@ -120,9 +115,7 @@ theorem exists_wrongProb_jdiam_le : ∃ K : ℝ, 1 ≤ K ∧
   obtain ⟨K, hK, h⟩ := exists_wrongProb_jk_le
   refine ⟨K, hK, ?_⟩
   intro Out _ _ A M N₀ e₀ h0 ψ hψ m ε₀ hε₀ hε₀' N η htol
-  have hg := (jgood_jltower M e₀ h0 m).ug
-  rw [← N.law_toUKNoiseOfUGood hε₀ hg]
-  exact h M e₀ h0 hψ m (by positivity) (BS5Line.two_mul_sqrt_le hε₀') _ htol
+  exact h M e₀ h0 hψ m (by positivity) (BS5Line.two_mul_sqrt_le hε₀') N.toUKNoise htol
 
 /-- **Magic states prepared on the line under independent noise close to ideal in diamond norm,
 the threshold** (Gottesman, Section 15.2.2 with Section 15.8.2 and Section 13.4). With the
@@ -145,9 +138,7 @@ theorem exists_level_wrongProb_jdiam : ∃ K : ℝ, 1 ≤ K ∧
   refine ⟨K, hK, ?_⟩
   intro Out _ _ A M N₀ e₀ h0 ψ hψ ε₀ hε₀ hε₀' c₀ η₀ hc₀ htol
   obtain ⟨m₀, hm₀⟩ := h M e₀ h0 hψ (by positivity) (BS5Line.two_mul_sqrt_le hε₀') hc₀ htol
-  refine ⟨m₀, fun m hm N => ?_⟩
-  rw [← N.law_toUKNoiseOfUGood hε₀ (jgood_jltower M e₀ h0 m).ug]
-  exact hm₀ m hm _
+  exact ⟨m₀, fun m hm N => hm₀ m hm N.toUKNoise⟩
 
 /-- **The same as a statistical distance, for a deterministic outcome**: if the ideal circuit
 has one outcome, the outcome distribution of every high level is within `η₀ ^ 2` of the ideal
@@ -166,10 +157,7 @@ theorem exists_level_statDist_jdiam_det : ∃ K : ℝ, 1 ≤ K ∧
   intro Out _ _ A M N₀ e₀ h0 ψ hψ ε₀ hε₀ hε₀' o hdet c₀ η₀ hc₀ htol
   obtain ⟨m₀, hm₀⟩ := h M e₀ h0 hψ hε₀ hε₀' hc₀ htol
   refine ⟨m₀, fun m hm N => ?_⟩
-  have hg := (jgood_jltower M e₀ h0 m).ug
-  have hd : IsProbDist (N.law (jinV M e₀ m ψ)) := by
-    rw [← N.law_toUKNoiseOfUGood hε₀ hg]
-    exact isProbDist_law_jk M e₀ h0 hψ m (by positivity) _
+  have hd : IsProbDist (N.law (jinV M e₀ m ψ)) := isProbDist_law_jk M e₀ h0 hψ m N.toUKNoise
   rw [statDist_eq_sum_of_det hd A.isProbDist_bornLaw hdet]
   exact hm₀ m hm N
 

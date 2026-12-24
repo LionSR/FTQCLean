@@ -137,7 +137,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 
 /-- **The evolution of a model with feed-forward from the register `φ` of norm one** preserves the
 norm of the state of the bath. -/
-theorem norm_evolution_vec {lv : ILevel A} (hg : IGood A lv) {r : ℕ} (Mh : FFHamModel lv H r)
+theorem norm_evolution_vec {lv : ILevel A} {r : ℕ} (Mh : FFHamModel lv H r)
     {φ : (lv.B.Q → F2) → ℂ} (hφ : ∑ y, ‖φ y‖ ^ 2 = 1) (h₀ : H) :
     ‖Mh.evolution (vec 0 φ h₀)‖ = ‖h₀‖ := by
   rcases subsingleton_or_nontrivial H with hH | hH
@@ -145,7 +145,7 @@ theorem norm_evolution_vec {lv : ILevel A} (hg : IGood A lv) {r : ℕ} (Mh : FFH
     rw [e, Subsingleton.elim h₀ 0, norm_zero, norm_zero]
   · have h1 := QRead.norm_vec_zero (L := lv.B.L) φ h₀
     rw [hφ, one_mul] at h1
-    rw [ContinuousLinearMap.norm_map_of_mem_unitary (Mh.evolution_mem_unitary hg)]
+    rw [ContinuousLinearMap.norm_map_of_mem_unitary Mh.evolution_mem_unitary]
     exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp h1
 
 /-- The total operator with feed-forward of the family of a model has the distribution of the
@@ -216,7 +216,7 @@ theorem exists_uniformTowerReduction_univ_ham : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤
   obtain ⟨h3, h4⟩ := h hW (by positivity) h1 hap hN
   refine ⟨h3, fun g hc h₀ => ⟨((h4 g hc h₀).1).trans ?_, fun κ => ((h4 g hc h₀).2 κ).trans ?_⟩⟩
   · exact (congrArg norm (Mh.sum_ffFam_fam hg' _ hc h₀)).trans
-      (norm_evolution_vec (igood_withCtrl hg' hc) _ h2 h₀)
+      (norm_evolution_vec (Mh.withCtrl g hc) h2 h₀)
   · exact outDistQ_sum_ffFam_ham hg' Mh (inpR (jlevelW M n).ι ψ) hc h₀ κ
 
 end QHam

@@ -88,25 +88,25 @@ theorem exists_statDist_unoise_le : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤ b ∧
       {A : FCircuit Out} {M : MagicIn A Rm} {r : ℕ} {Λ : Listing (compW A M (Fac.depth r))}
       {𝓜 : Type} [SMagic 𝓜 (relist (compW A M (Fac.depth r)) Λ) (Rm × (Fac.depth r).Lv)] {S : 𝓜},
       IsLeafReg A M (Fac.depth r) S → ∀ (n : ℕ) {H : Type u} [NormedAddCommGroup H]
-        [InnerProductSpace ℂ H] [Nontrivial H] {q : ℝ} (hq : 0 ≤ q) (N : UNoise (SMagic.lvn S n) q),
+        [InnerProductSpace ℂ H] [Nontrivial H] {q : ℝ} (_ : 0 ≤ q)
+        (N : UNoise (SMagic.lvn S n) H q),
         q ≤ 1 → a * q ≤ 1 → (Fintype.card (jlevelW S 0).B.L : ℝ) * (a * q) ^ 2 ^ n ≤ 1 →
         ∀ h₀ : H, ‖h₀‖ = 1 → ∀ e : ℝ, e = malBound a b (Fintype.card (jlevelW S 0).B.L)
             (Fintype.card (comp A M (Fac.depth r)).C.L) (Fintype.card Rm) r n q →
           statDist (outDistQ (fun p => (relist (compW A M (Fac.depth r)) Λ).C.readout
               ((SMagic.lvn S n).dec (regRec (SMagic.lvn S n).B.prog p.1)))
-              ((N.toFFNoise H hq ((SMagic.jgood_levelW S n).igood isDensity_sigmaT)).evolution
-                (vec 0 (isoM (jlevelW S n).ι *ᵥ tT) h₀)))
+              (N.val.evolution (vec 0 (isoM (jlevelW S n).ι *ᵥ tT) h₀)))
             (A.adaptLaw (embed M.ι sigmaT)) ≤ e * (2 + 2 * e) := by
   obtain ⟨a, b, ha, hb, hab⟩ := exists_statDist_of_isFFFaultFamily.{u}
   refine ⟨a, b, ha, hb, ?_⟩
   intro Out Rm _ _ _ _ A M r Λ 𝓜 _ S hS n H _ _ _ q hq N hq1 haq hN h₀ hh₀ e he
   have hj := SMagic.jgood_levelW S n
   have hg : IGood _ (SMagic.lvn S n) := hj.igood isDensity_sigmaT
-  set Nf := N.toFFNoise H hq hg
-  have h := hab hS n (Nf.isFFFaultFamily_fam hg (fun κ => N.toQNoise_bathIndep H hq κ)
+  set Nf := N.val
+  have h := hab hS n (Nf.isFFFaultFamily_fam hg N.bathIndep
     (sum_norm_isoM hj.inj isDensity_sigmaT)) hq hq1 haq hN h₀ hh₀.le (fun g hc =>
       ((congrArg norm (Nf.sum_ffFam_fam hg _ hc h₀)).trans ((Nf.withCtrl g hc).norm_evolution
-        (igood_withCtrl hg hc) (fun κ => N.toQNoise_isIsometric H hq (g κ))
+        (igood_withCtrl hg hc) (fun κ => N.isIsometric (g κ))
         (QRead.vec_zero_clearOff _ _))).trans
           ((norm_vec_isoM hj.inj isDensity_sigmaT h₀).trans hh₀)) e he
   exact le_of_eq_of_le (congrArg (fun v => statDist (outDistQ _ v) _)
@@ -118,12 +118,11 @@ its own order. -/
 theorem exists_statDist_inject_le : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤ b ∧
     ∀ {Out : Type} [Fintype Out] [DecidableEq Out] {H : Type u} [NormedAddCommGroup H]
       [InnerProductSpace ℂ H] [Nontrivial H] {Rm : Type} [Fintype Rm] [DecidableEq Rm]
-      (A : FCircuit Out) (M : MagicIn A Rm) (r n : ℕ) {q : ℝ} (hq : 0 ≤ q)
-      (N : UNoise (lvn A M (Fac.depth r) n) q), q ≤ 1 → a * q ≤ 1 →
+      (A : FCircuit Out) (M : MagicIn A Rm) (r n : ℕ) {q : ℝ} (_ : 0 ≤ q)
+      (N : UNoise (lvn A M (Fac.depth r) n) H q), q ≤ 1 → a * q ≤ 1 →
       (Fintype.card (jlevelW (compMagic A M (Fac.depth r)) 0).B.L : ℝ) * (a * q) ^ 2 ^ n ≤ 1 →
       ∀ h₀ : H, ‖h₀‖ = 1 →
-        statDist (injLaw A M (Fac.depth r) n
-            (N.toFFNoise H hq ((jgood_levelW _ n).igood isDensity_sigmaT)) h₀)
+        statDist (injLaw A M (Fac.depth r) n N.val h₀)
           (A.adaptLaw (embed M.ι sigmaT)) ≤
           distBound a b A M r n q * (2 + 2 * distBound a b A M r n q) := by
   obtain ⟨a, b, ha, hb, hab⟩ := exists_statDist_unoise_le.{u}
@@ -157,13 +156,12 @@ by its encoders; these locations are noisy, so a faulty preparation of the raw s
 noise of their first location. -/
 theorem threshold_word_inject : ∃ qT : ℝ, 0 < qT ∧
     ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
-      {ι : Type} [Fintype ι] [DecidableEq ι] (gl : List (RGate ι)) {q₀ : ℝ} (hq₀ : 0 ≤ q₀),
-      q₀ < qT → ∀ {δ : ℝ}, 0 < δ → ∃ r n : ℕ,
+      {ι : Type} [Fintype ι] [DecidableEq ι] (gl : List (RGate ι)) {q₀ : ℝ},
+      0 ≤ q₀ → q₀ < qT → ∀ {δ : ℝ}, 0 < δ → ∃ r n : ℕ,
         Fintype.card (wlev gl r n).B.L ≤
           (468 * fillJ) ^ n * (3 * locB r gl.length (Fintype.card ι) ^ 2) ∧
-        ∀ N : UNoise ((wlev gl r n).toI sigmaT) q₀, ∀ h₀ : H, ‖h₀‖ = 1 →
-          statDist (injLaw (ccirc gl.get) (cmag gl.get) (Fac.depth r) n
-              (N.toFFNoise H hq₀ (igood_wlev gl r n)) h₀)
+        ∀ N : UNoise ((wlev gl r n).toI sigmaT) H q₀, ∀ h₀ : H, ‖h₀‖ = 1 →
+          statDist (injLaw (ccirc gl.get) (cmag gl.get) (Fac.depth r) n N.val h₀)
             (FProg.wordLaw gl) ≤ δ := by
   obtain ⟨a, b, ha, hb, hab⟩ := exists_statDist_inject_le.{u}
   refine ⟨1 / (6720 * a * b), by positivity, fun H _ _ _ ι _ _ gl q₀ hq₀ hqT δ hδ => ?_⟩
@@ -187,12 +185,12 @@ theorem threshold_word_rot_inject : ∃ θT : ℝ, 0 < θT ∧
         ∀ θ : ((wlev gl r n).toI sigmaT).B.L → ℝ, ∀ hθ : (∀ l, |θ l| ≤ θ₀),
         ∀ h₀ : H, ‖h₀‖ = 1 →
           statDist (injLaw (ccirc gl.get) (cmag gl.get) (Fac.depth r) n
-              ((UNoise.rot θ hθ).toFFNoise H hθ0 (igood_wlev gl r n)) h₀)
+              (UNoise.rot H (igood_wlev gl r n) hθ0 θ hθ).val h₀)
             (FProg.wordLaw gl) ≤ δ := by
   obtain ⟨qT, hqT, h⟩ := threshold_word_inject.{u}
   refine ⟨qT, hqT, fun H _ _ _ ι _ _ gl θ₀ hθ0 hθ₀ δ hδ => ?_⟩
   obtain ⟨r, n, hsz, hN⟩ := h H gl hθ0 hθ₀ hδ
-  exact ⟨r, n, hsz, fun θ hθ h₀ hn₀ => hN (UNoise.rot θ hθ) h₀ hn₀⟩
+  exact ⟨r, n, hsz, fun θ hθ h₀ hn₀ => hN (UNoise.rot H _ hθ0 θ hθ) h₀ hn₀⟩
 
 /-! ### Circuits over a finite gate set -/
 
@@ -212,13 +210,12 @@ theorem threshold_gateSet_inject : ∃ qT : ℝ, 0 < qT ∧
     ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
       [Finite G] [∀ g, Nonempty (ν g)] (U : ∀ g, Matrix.unitaryGroup (ν g → F2) ℂ),
       ∃ K : ℝ, 0 ≤ K ∧ ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (c : List (Σ g, ν g ↪ ι))
-        {q₀ : ℝ} (hq₀ : 0 ≤ q₀), q₀ < qT → ∀ {δ : ℝ}, 0 < δ → ∃ gl : List (RGate ι),
+        {q₀ : ℝ}, 0 ≤ q₀ → q₀ < qT → ∀ {δ : ℝ}, 0 < δ → ∃ gl : List (RGate ι),
         (gl.length : ℝ) ≤ FProg.polyBound K 4 c.length (δ / 2) ∧ ∃ r n : ℕ,
         Fintype.card (wlev gl r n).B.L ≤
           (468 * fillJ) ^ n * (3 * locB r gl.length (Fintype.card ι) ^ 2) ∧
-        ∀ N : UNoise ((wlev gl r n).toI sigmaT) q₀, ∀ h₀ : H, ‖h₀‖ = 1 →
-          statDist (injLaw (ccirc gl.get) (cmag gl.get) (Fac.depth r) n
-              (N.toFFNoise H hq₀ (igood_wlev gl r n)) h₀)
+        ∀ N : UNoise ((wlev gl r n).toI sigmaT) H q₀, ∀ h₀ : H, ‖h₀‖ = 1 →
+          statDist (injLaw (ccirc gl.get) (cmag gl.get) (Fac.depth r) n N.val h₀)
             (FProg.gateSetLaw U c) ≤ δ := by
   obtain ⟨qT, hqT, h⟩ := threshold_word_inject.{u}
   refine ⟨qT, hqT, fun H _ _ _ _ _ U => ?_⟩
@@ -228,8 +225,8 @@ theorem threshold_gateSet_inject : ∃ qT : ℝ, 0 < qT ∧
   obtain ⟨r, n, hsz, hN⟩ := h H gl hq₀ hlt (half_pos hδ)
   refine ⟨gl, hlen, r, n, hsz, fun N h₀ hn₀ => ?_⟩
   have h1 := hN N h₀ hn₀
-  linarith [statDist_triangle (injLaw (ccirc gl.get) (cmag gl.get) (Fac.depth r) n
-    (N.toFFNoise H hq₀ (igood_wlev gl r n)) h₀) (FProg.wordLaw gl) (FProg.gateSetLaw U c)]
+  linarith [statDist_triangle (injLaw (ccirc gl.get) (cmag gl.get) (Fac.depth r) n N.val h₀)
+    (FProg.wordLaw gl) (FProg.gateSetLaw U c)]
 
 end GateSet
 

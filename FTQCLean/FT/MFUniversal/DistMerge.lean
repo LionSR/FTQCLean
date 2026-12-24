@@ -389,7 +389,7 @@ theorem exists_cohReal_merge (C : ChCircuit n (W → F2) Out) (blk : Fin (n + 2)
     (r : Ws'.circuit.AnyCohRealization Ws'.supp F') :
     ∃ r0 : C.AnyCohRealization blk F,
       r0.real.toCohRealization.out = r.real.toCohRealization.out := by
-  obtain ⟨Eb, R⟩ := r
+  obtain ⟨⟨Eb, _, _⟩, R⟩ := r
   set f := R.toCohRealization.toShadow.locN with hf
   have hfK : ∀ (j : Fin (n + 2)) (s : ℕ) (hs : s < K),
       f (K * j.val + s) = R.loc (slotIx n K (j, ⟨s, hs⟩)) := locN_slotIx R
@@ -451,15 +451,15 @@ theorem exists_cohReal_merge (C : ChCircuit n (W → F2) Out) (blk : Fin (n + 2)
     rwa [DepthOne.trace_submatrix_equiv, R.toCohRealization.toShadow.trace_initState,
       trace_kronecker, trace_vecMulVec, dotProduct_comm, C.input_norm, one_mul] at h
   let r0 : C.CohLocalRealization blk (AncEnv a₀ Eb) F :=
-    { env := ancEnvState a₀ R.env
-      env_psd := ((posSemidef_vecMulVec_self_star _).kronecker R.env_psd).submatrix _
-      env_trace := htr
-      loc := loc0
-      loc_tp := fun j => DepthOne.isTP_kReindex _
-        (KFam.isTP_chain R.toCohRealization.toShadow.isTP_locN _ _)
-      loc_ideal := hloc_ideal
-      loc_local := hloc_local }
-  refine ⟨⟨AncEnv a₀ Eb, r0⟩, ?_⟩
+    .ofShadow
+      { env := ancEnvState a₀ R.env
+        env_psd := ((posSemidef_vecMulVec_self_star _).kronecker R.env_psd).submatrix _
+        env_trace := htr
+        loc := loc0
+        loc_tp := fun j => DepthOne.isTP_kReindex _
+          (KFam.isTP_chain R.toCohRealization.toShadow.isTP_locN _ _)
+        loc_ideal := fun j hj => absurd (mem_univ j) hj } hloc_ideal hloc_local
+  refine ⟨⟨⟨AncEnv a₀ Eb, inferInstance, inferInstance⟩, r0⟩, ?_⟩
   have hstate : ∀ m ≤ n + 2, r0.toCohRealization.state m =
       (R.toCohRealization.state (K * m)).submatrix (ancEquiv a₀ Eb).symm
         (ancEquiv a₀ Eb).symm := by
@@ -488,9 +488,8 @@ theorem exists_cohReal_merge (C : ChCircuit n (W → F2) Out) (blk : Fin (n + 2)
       rw [show R.toCohRealization.state (K * m + K) =
         (KFam.chain f (0 + K * m) K).app (R.toCohRealization.state (K * m)) from
           KFam.app_chain_add f 0 (K * m) _ K, zero_add]
-  funext o
-  change C.shadow.readout (r0.toCohRealization.state (n + 2)) o =
-    Ws'.circuit.shadow.readout (R.toCohRealization.state (slotN n K + 2)) o
+  refine r0.toCohRealization.out_eq_readout.trans
+    (Eq.trans (funext fun o => ?_) R.toCohRealization.out_eq_readout.symm)
   rw [hstate (n + 2) le_rfl, slotN_add_two, Nat.mul_comm]
   exact readout_submatrix_ancEquiv C.shadow Ws'.circuit.shadow hread _ o
 

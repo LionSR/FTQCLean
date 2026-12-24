@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.MeasurementFree.CPThreshold
-import FTQCLean.FT.Universal.JointView
 
 /-!
 # Measurement-free realizations as realizations with noiseless classical memory
@@ -52,10 +51,8 @@ variable {F : Finset (Fin (n + 2))}
 measurements**, confined to the loading location and to the same fault path. -/
 theorem exists_view (r : A.MFReal F) :
     ∃ r' : A.circuit.load.AnyViewRealization (CMCircuit.loadBlk A.layout.blk)
-        (CMCircuit.loadPath F), r'.real.toViewRealization.out = r.out := by
-  obtain ⟨r', hr'⟩ := r.exists_joint
-  obtain ⟨r'', hr''⟩ := r'.exists_view
-  exact ⟨r'', hr''.trans hr'⟩
+        (CMCircuit.loadPath F), r'.real.toViewRealization.out = r.out :=
+  r.exists_joint
 
 /-- **A statement about the outcome distributions of the block-local realizations of the loaded
 circuit holds for the measurement-free realizations.** -/

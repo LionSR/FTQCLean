@@ -17,16 +17,18 @@ tower on a single line for it, by eq. (15.33) in Kraus form (`DiamondKraus.instr
 
 ## Main definitions
 
-* `QCoh.DiamNoise`: independent noise, every location a channel from its qubits to its qubits
-  and a recorded bit, within `ε` of the ideal instrument in diamond norm.
-* `QCoh.DiamNoise.kraus`, `QCoh.DiamNoise.law`: the outcome distribution, by the Born rule with
-  the Kraus operators of the channels.
-* `QCoh.DiamNoise.toKNoise`: the Kraus form, of amplitude `2 √ε`.
-* `QCoh.DiamNoise.toQNoise`: the coherent noise, of amplitude `2 √ε`.
+* `QCoh.LocChannels`: a quantum operation for every location, from its qubits to its qubits and a
+  recorded bit; `QCoh.LocChannels.kraus`: the Kraus operators of the runs;
+  `QCoh.LocChannels.M`: the Choi-Stinespring Kraus form.
+* `QCoh.QNoise.ofChannels`: the coherent noise of channels within `ε` of the ideal ones in diamond
+  norm, of amplitude `2 √ε`.
+* `QCoh.DiamNoise`: independent noise, every location a channel within `ε` of the ideal instrument
+  in diamond norm, as a class of coherent noise.
 
 ## Main statements
 
-* `QCoh.DiamNoise.law_toKNoise`: the Kraus form has the same outcome distribution.
+* `QCoh.DiamNoise.law_ofChannels`: the outcome distribution is the Born rule with the Kraus
+  operators of the channels.
 * `BS5Line.exists_level_wrongProb_diam_line`, `BS5Line.exists_level_statDist_diam_line_det`,
   `BS5Line.exists_level_statDist_diam_memLine` (**the single line, eq. (15.31)**): every
   diamond distance `ε₀ ≤ 10⁻¹²⁰ / 4` per location is below threshold.
@@ -184,51 +186,30 @@ theorem sum_conjHom_prog_prod {D : STower.Circuit Out} {α : D.L → Type} [∀ 
   rw [evolS_apply, map_list_prod, List.map_reverse, List.map_map]
   rfl
 
-/-- **Independent noise close to ideal in diamond norm** (Gottesman §15.8.2, eq. (15.31)):
-every location `l` performs a quantum operation of its own, a trace-preserving channel `T l`
-from its qubits to its qubits and a recorded bit, within `ε` in diamond norm of the ideal
-instrument `X ↦ ∑_b K_b X K_bᴴ ⊗ |b⟩⟨b|` of the location. -/
-structure DiamNoise (D : STower.Circuit Out) (ε : ℝ) where
-  /-- The operation of every location, on its qubits, with its recorded bit. -/
-  T : (l : D.L) → KrausFamily (opSupp (opOf D l) → F2) ((opSupp (opOf D l) → F2) × Bool)
-  /-- Every location is trace preserving. -/
-  isTP : ∀ l, (T l).IsTP
-  /-- Every location is within `ε` of the ideal one in diamond norm (eq. (15.31)). -/
-  close : ∀ l, IndependentNoise.diamondNorm
-    ((T l).map - (instrFamily (idealLoc D l)).map) ≤ ε
+/-- The operations of the locations of a circuit in the independent error model: a quantum operation
+from the qubits of every location to its qubits and a recorded bit. -/
+abbrev LocChannels (D : STower.Circuit Out) : Type 1 :=
+  (l : D.L) → KrausFamily (opSupp (opOf D l) → F2) ((opSupp (opOf D l) → F2) × Bool)
 
-namespace DiamNoise
+namespace LocChannels
 
-variable {D : STower.Circuit Out} {ε : ℝ}
+variable {D : STower.Circuit Out} {ε : ℝ} (T : LocChannels D)
 
 /-- The Kraus operator `i` of the location `l` with the recorded bit `b`, on the register. -/
-noncomputable def locK (N : DiamNoise D ε) (l : D.L) (i : (N.T l).Index) (b : Bool) :
+noncomputable def locK (l : D.L) (i : (T l).Index) (b : Bool) :
     Matrix (D.Q → F2) (D.Q → F2) ℂ :=
-  liftLoc (opSupp (opOf D l)) (Matrix.of fun y a => (N.T l).op i (y, b) a)
+  liftLoc (opSupp (opOf D l)) (Matrix.of fun y a => (T l).op i (y, b) a)
 
 /-- The Kraus operator of a run with the Kraus indices `ι` and the records `s`. -/
-noncomputable def kraus (N : DiamNoise D ε) (ι : (l : D.L) → (N.T l).Index) (s : D.L → Bool) :
+noncomputable def kraus (ι : (l : D.L) → (T l).Index) (s : D.L → Bool) :
     Matrix (D.Q → F2) (D.Q → F2) ℂ :=
-  (D.prog.map fun x => N.locK x.1 (ι x.1) (s x.1)).reverse.prod
-
-/-- **The outcome distribution of the circuit whose locations are the channels `T l`, on the
-input `φ`**, read out through `f` (the Born rule): the total weight `‖K_{ι, s} φ‖²` of the runs
-whose register `s` is read out as `o`, summed over the Kraus indices `ι`. It does not depend on
-the Kraus operators chosen for the channels (`QCoh.DiamNoise.lawOn_toKNoise`). -/
-noncomputable def lawOn [DecidableEq Out] (N : DiamNoise D ε) (φ : (D.Q → F2) → ℂ)
-    (f : (D.L → Bool) → Out) (o : Out) : ℝ :=
-  ∑ ι : (l : D.L) → (N.T l).Index, ∑ s with f s = o, ∑ y,
-    Complex.normSq ((N.kraus ι s *ᵥ φ) y)
-
-/-- **The outcome distribution of the circuit with the noise**, from `|0…0⟩`. -/
-noncomputable def law [DecidableEq Out] (N : DiamNoise D ε) (o : Out) : ℝ :=
-  N.lawOn (fun u => if u = 0 then 1 else 0) (fun s => D.readout (regRec D.prog s)) o
+  (D.prog.map fun x => T.locK x.1 (ι x.1) (s x.1)).reverse.prod
 
 /-- The Kraus operators of the Kraus form: those of the Choi-Stinespring isometry of the
 channel of the location, on the register, for the labels read on the qubits of the location. -/
-noncomputable def M (N : DiamNoise D ε) (l : D.L) (k : DLabel D.Q) (b : Bool) :
+noncomputable def M (l : D.L) (k : DLabel D.Q) (b : Bool) :
     Matrix (D.Q → F2) (D.Q → F2) ℂ :=
-  (locLabel (opSupp (opOf D l)) k).elim 0 fun e => liftLoc _ (instrKraus (N.T l) e b)
+  (locLabel (opSupp (opOf D l)) k).elim 0 fun e => liftLoc _ (instrKraus (T l) e b)
 
 /-- The amplitudes of the Kraus form: those of the Choi-Stinespring purification of the ideal
 instrument. They depend on the circuit only. -/
@@ -236,8 +217,8 @@ noncomputable def amp (D : STower.Circuit Out) (l : D.L) (k : DLabel D.Q) (b : B
   (locLabel (opSupp (opOf D l)) k).elim 0 fun e => instrAmp (idealLoc D l) e b
 
 /-- The Kraus operators of the Kraus form act on the qubits of their location. -/
-theorem isLocal_M (N : DiamNoise D ε) : ∀ x ∈ D.prog, ∀ k b,
-    IsLocalMat (opSupp x.2) (N.M x.1 k b) := by
+theorem isLocal_M : ∀ x ∈ D.prog, ∀ k b,
+    IsLocalMat (opSupp x.2) (T.M x.1 k b) := by
   intro x hx k b
   rw [← opOf_eq' D hx, M]
   cases locLabel (opSupp (opOf D x.1)) k with
@@ -245,38 +226,27 @@ theorem isLocal_M (N : DiamNoise D ε) : ∀ x ∈ D.prog, ∀ k b,
   | some e => exact isLocalMat_liftLoc _
 
 /-- The Kraus form is trace preserving at every location. -/
-theorem sum_conj_M (N : DiamNoise D ε) (l : D.L) :
-    ∑ k, ∑ b, (N.M l k b)ᴴ * N.M l k b = 1 := by
-  have h : ∀ k, ∑ b, (N.M l k b)ᴴ * N.M l k b = (locLabel (opSupp (opOf D l)) k).elim 0
-      fun e => ∑ b, liftLoc _ ((instrKraus (N.T l) e b)ᴴ * instrKraus (N.T l) e b) := by
+theorem sum_conj_M (hT : ∀ l, (T l).IsTP) (l : D.L) :
+    ∑ k, ∑ b, (T.M l k b)ᴴ * T.M l k b = 1 := by
+  have h : ∀ k, ∑ b, (T.M l k b)ᴴ * T.M l k b = (locLabel (opSupp (opOf D l)) k).elim 0
+      fun e => ∑ b, liftLoc _ ((instrKraus (T l) e b)ᴴ * instrKraus (T l) e b) := by
     intro k
     simp only [M]
     cases locLabel (opSupp (opOf D l)) k with
     | none => simp
     | some e => simp [liftLoc_mul, liftLoc_conjTranspose]
   rw [sum_congr rfl fun k _ => h k, sum_locLabel, ← liftLoc_one (S := opSupp (opOf D l)),
-    ← sum_instrKraus_conj (N.isTP l), liftLoc_sum]
+    ← sum_instrKraus_conj (hT l), liftLoc_sum]
   exact sum_congr rfl fun e _ => (liftLoc_sum _ _).symm
-
-/-- The amplitudes of the Kraus form are normalized for every recorded bit. -/
-theorem sum_norm_amp (D : STower.Circuit Out) (l : D.L) (b : Bool) :
-    ∑ k, ‖amp D l k b‖ ^ 2 = 1 := by
-  have h : ∀ k, ‖amp D l k b‖ ^ 2 = (locLabel (opSupp (opOf D l)) k).elim 0
-      fun e => ‖instrAmp (idealLoc D l) e b‖ ^ 2 := by
-    intro k
-    rw [amp]
-    cases locLabel (opSupp (opOf D l)) k with
-    | none => simp
-    | some e => rfl
-  rw [sum_congr rfl fun k _ => h k, sum_locLabel, sum_norm_instrAmp]
 
 /-- **Eq. (15.33) from eq. (15.31) at a location**: the Kraus operators of a location within
 `ε` of the ideal one in diamond norm are within `2 √ε` of the ideal ones (a location acts on
 at most two qubits). -/
-theorem close_M (N : DiamNoise D ε) (hε : 0 ≤ ε) : ∀ x ∈ D.prog,
+theorem close_M (hε : 0 ≤ ε) (hclose : ∀ l, IndependentNoise.diamondNorm
+    ((T l).map - (instrFamily (idealLoc D l)).map) ≤ ε) : ∀ x ∈ D.prog,
     ((((2 * Real.sqrt ε) ^ 2 : ℝ) : ℂ) • (1 : Matrix (D.Q → F2) (D.Q → F2) ℂ) -
-      ∑ k, ∑ b, (N.M x.1 k b - amp D x.1 k b • idealK D x b)ᴴ *
-        (N.M x.1 k b - amp D x.1 k b • idealK D x b)).PosSemidef := by
+      ∑ k, ∑ b, (T.M x.1 k b - amp D x.1 k b • idealK D x b)ᴴ *
+        (T.M x.1 k b - amp D x.1 k b • idealK D x b)).PosSemidef := by
   intro x hx
   have hK : ∀ b, idealK D x b = liftLoc (opSupp (opOf D x.1)) (idealLoc D x.1 b) := by
     intro b
@@ -284,11 +254,11 @@ theorem close_M (N : DiamNoise D ε) (hε : 0 ≤ ε) : ∀ x ∈ D.prog,
       rw [opOf_eq' D hx]
       exact isLocalMat_skraus _ _ _ _ _ _
     rw [idealLoc, opOf_eq D hx, liftLoc_restrLoc hloc]
-  have hterm : ∀ k, ∑ b, (N.M x.1 k b - amp D x.1 k b • idealK D x b)ᴴ *
-      (N.M x.1 k b - amp D x.1 k b • idealK D x b) =
+  have hterm : ∀ k, ∑ b, (T.M x.1 k b - amp D x.1 k b • idealK D x b)ᴴ *
+      (T.M x.1 k b - amp D x.1 k b • idealK D x b) =
       (locLabel (opSupp (opOf D x.1)) k).elim 0 fun e => liftLoc _
-        (∑ b, (instrKraus (N.T x.1) e b - instrAmp (idealLoc D x.1) e b • idealLoc D x.1 b)ᴴ *
-          (instrKraus (N.T x.1) e b - instrAmp (idealLoc D x.1) e b • idealLoc D x.1 b)) := by
+        (∑ b, (instrKraus (T x.1) e b - instrAmp (idealLoc D x.1) e b • idealLoc D x.1 b)ᴴ *
+          (instrKraus (T x.1) e b - instrAmp (idealLoc D x.1) e b • idealLoc D x.1 b)) := by
     intro k
     simp only [M, amp, hK]
     cases locLabel (opSupp (opOf D x.1)) k with
@@ -297,7 +267,7 @@ theorem close_M (N : DiamNoise D ε) (hε : 0 ≤ ε) : ∀ x ∈ D.prog,
         liftLoc_sub, liftLoc_smul]
   rw [sum_congr rfl fun k _ => hterm k, sum_locLabel, ← liftLoc_sum]
   refine posSemidef_smul_one_sub_liftLoc
-    (instrKraus_close (N.T x.1) (idealLoc D x.1) (N.close x.1)) ?_
+    (instrKraus_close (T x.1) (idealLoc D x.1) (hclose x.1)) ?_
   calc (Fintype.card (opSupp (opOf D x.1) → F2) : ℝ) * ε ≤ 4 * ε := by
         gcongr
         exact_mod_cast card_opSupp_fun_le _
@@ -305,22 +275,12 @@ theorem close_M (N : DiamNoise D ε) (hε : 0 ≤ ε) : ∀ x ∈ D.prog,
         rw [mul_pow, Real.sq_sqrt hε]
         norm_num
 
-/-- **The Kraus form of noise close to ideal in diamond norm**, of amplitude `2 √ε`. -/
-noncomputable def toKNoise (N : DiamNoise D ε) (hε : 0 ≤ ε) :
-    KNoise D (DLabel D.Q) (2 * Real.sqrt ε) where
-  M := N.M
-  c := amp D
-  isLocal := N.isLocal_M
-  sum_conj := N.sum_conj_M
-  norm_c := sum_norm_amp D
-  close := N.close_M hε
-
 /-- **The Kraus form and the channel have the same map at every location**, for every
 recorded bit: `∑_k M_k X M_kᴴ = ∑_i T_i X T_iᴴ`. -/
-theorem sum_conjHom_M (N : DiamNoise D ε) (l : D.L) (b : Bool) :
-    ∑ k, conjHom (N.M l k b) = ∑ i, conjHom (N.locK l i b) := by
-  have h : ∀ k, conjHom (N.M l k b) = (locLabel (opSupp (opOf D l)) k).elim 0
-      fun e => conjHom (liftLoc _ (instrKraus (N.T l) e b)) := by
+theorem sum_conjHom_M (l : D.L) (b : Bool) :
+    ∑ k, conjHom (T.M l k b) = ∑ i, conjHom (T.locK l i b) := by
+  have h : ∀ k, conjHom (T.M l k b) = (locLabel (opSupp (opOf D l)) k).elim 0
+      fun e => conjHom (liftLoc _ (instrKraus (T l) e b)) := by
     intro k
     simp only [M]
     cases locLabel (opSupp (opOf D l)) k with
@@ -334,54 +294,110 @@ theorem sum_conjHom_M (N : DiamNoise D ε) (l : D.L) (b : Bool) :
 
 /-- **The Kraus form has the weights of the channels at every register**: the Born weight of
 the register `s` depends on the channels of the locations only. -/
-theorem sum_kraus_toKNoise (N : DiamNoise D ε) (hε : 0 ≤ ε) (φ : (D.Q → F2) → ℂ)
-    (s : D.L → Bool) :
-    ∑ κ : D.L → DLabel D.Q, ∑ y, Complex.normSq (((N.toKNoise hε).kraus κ s *ᵥ φ) y) =
-      ∑ ι : (l : D.L) → (N.T l).Index, ∑ y, Complex.normSq ((N.kraus ι s *ᵥ φ) y) := by
-  have hL : ∑ κ : D.L → DLabel D.Q, conjHom ((N.toKNoise hε).kraus κ s) =
-      evolS D _ fun l => ∑ k, conjHom (N.M l k (s l)) :=
-    sum_conjHom_prog_prod fun l k => N.M l k (s l)
-  have hR : ∑ ι : (l : D.L) → (N.T l).Index, conjHom (N.kraus ι s) =
-      evolS D _ fun l => ∑ i, conjHom (N.locK l i (s l)) :=
-    sum_conjHom_prog_prod fun l i => N.locK l i (s l)
-  have hM : (fun l => ∑ k, conjHom (N.M l k (s l))) =
-      fun l => ∑ i, conjHom (N.locK l i (s l)) :=
-    funext fun l => N.sum_conjHom_M l (s l)
+theorem sum_kraus_M (φ : (D.Q → F2) → ℂ) (s : D.L → Bool) :
+    ∑ κ : D.L → DLabel D.Q, ∑ y, Complex.normSq
+        (((D.prog.map fun x => T.M x.1 (κ x.1) (s x.1)).reverse.prod *ᵥ φ) y) =
+      ∑ ι : (l : D.L) → (T l).Index, ∑ y, Complex.normSq ((T.kraus ι s *ᵥ φ) y) := by
+  have hL : ∑ κ : D.L → DLabel D.Q,
+        conjHom (D.prog.map fun x => T.M x.1 (κ x.1) (s x.1)).reverse.prod =
+      evolS D _ fun l => ∑ k, conjHom (T.M l k (s l)) :=
+    sum_conjHom_prog_prod fun l k => T.M l k (s l)
+  have hR : ∑ ι : (l : D.L) → (T l).Index, conjHom (T.kraus ι s) =
+      evolS D _ fun l => ∑ i, conjHom (T.locK l i (s l)) :=
+    sum_conjHom_prog_prod fun l i => T.locK l i (s l)
+  have hM : (fun l => ∑ k, conjHom (T.M l k (s l))) =
+      fun l => ∑ i, conjHom (T.locK l i (s l)) :=
+    funext fun l => T.sum_conjHom_M l (s l)
   apply Complex.ofReal_injective
   rw [Complex.ofReal_sum, Complex.ofReal_sum]
   simp only [ofReal_sum_normSq_mulVec]
   rw [← trace_sum, ← trace_sum, ← LinearMap.sum_apply, ← LinearMap.sum_apply, hL, hR, hM]
 
-/-- **The Kraus form has the outcome distribution of the channels**, on every input and for
-every readout. -/
-theorem lawOn_toKNoise [DecidableEq Out] (N : DiamNoise D ε) (hε : 0 ≤ ε)
-    (φ : (D.Q → F2) → ℂ) (f : (D.L → Bool) → Out) :
-    (N.toKNoise hε).lawOn φ f = N.lawOn φ f := by
-  funext o
-  unfold KNoise.lawOn lawOn
-  rw [Finset.sum_comm, Finset.sum_comm (s := univ)]
-  exact Finset.sum_congr rfl fun s _ => N.sum_kraus_toKNoise hε φ s
+end LocChannels
 
-/-- **The Kraus form has the outcome distribution of the channels**, from `|0…0⟩`. -/
-theorem law_toKNoise [DecidableEq Out] (N : DiamNoise D ε) (hε : 0 ≤ ε) :
-    (N.toKNoise hε).law = N.law :=
-  N.lawOn_toKNoise hε _ _
+namespace QNoise
 
-/-- **The coherent noise of noise close to ideal in diamond norm** (eqs. (15.31) and (15.33)): the
-purification of its Kraus form, of amplitude `2 √ε`. -/
-noncomputable def toQNoise (N : DiamNoise D ε) (hε : 0 ≤ ε) :
+variable {D : STower.Circuit Out} {ε : ℝ}
+
+/-- **The coherent noise of channels close to ideal in diamond norm** (Gottesman §15.8.2,
+eqs. (15.31) and (15.33)): every location `l` performs a quantum operation of its own, a
+trace-preserving channel `T l` from its qubits to its qubits and a recorded bit, within `ε` in
+diamond norm of the ideal instrument `X ↦ ∑_b K_b X K_bᴴ ⊗ |b⟩⟨b|` of the location. The noise is
+the purification of the Choi-Stinespring Kraus form, of amplitude `2 √ε`. -/
+noncomputable def ofChannels (hε : 0 ≤ ε) (T : LocChannels D) (hT : ∀ l, (T l).IsTP)
+    (hclose : ∀ l, IndependentNoise.diamondNorm
+      ((T l).map - (instrFamily (idealLoc D l)).map) ≤ ε) :
     QNoise D (Bath (DLabel D.Q)) (2 * Real.sqrt ε) :=
-  (N.toKNoise hε).toQNoise (by positivity)
+  .ofInstruments (by positivity) T.M (LocChannels.amp D) T.isLocal_M
+    (T.sum_conj_M hT) (T.close_M hε hclose)
 
-/-- The coherent noise of noise close to ideal in diamond norm is isometric. -/
-theorem toQNoise_isIsometric (N : DiamNoise D ε) (hε : 0 ≤ ε) : (N.toQNoise hε).IsIsometric :=
-  KNoise.toQNoise_isIsometric _ _
+/-- **The outcome distribution of channels** (the Born rule), on the input `φ` and read out through
+`f`: the total weight `‖K_{ι, s} φ‖²` of the runs whose register `s` is read out as `o`, summed
+over the Kraus indices `ι` of the channels. It does not depend on the Kraus operators chosen for
+the channels. -/
+theorem lawOn_ofChannels [DecidableEq Out] (hε : 0 ≤ ε) (T : LocChannels D)
+    (hT : ∀ l, (T l).IsTP) (hclose : ∀ l, IndependentNoise.diamondNorm
+      ((T l).map - (instrFamily (idealLoc D l)).map) ≤ ε)
+    (φ : (D.Q → F2) → ℂ) (f : (D.L → Bool) → Out) (o : Out) :
+    (ofChannels hε T hT hclose).lawOn φ f o =
+      ∑ ι : (l : D.L) → (T l).Index, ∑ s with f s = o, ∑ y,
+        Complex.normSq ((T.kraus ι s *ᵥ φ) y) := by
+  rw [ofChannels, lawOn_ofInstruments, Finset.sum_comm, Finset.sum_comm (s := univ)]
+  exact Finset.sum_congr rfl fun s _ => T.sum_kraus_M φ s
 
-/-- **The outcome distribution of the coherent noise is that of the channels**, from `|0…0⟩`. -/
-theorem outDistQ_toQNoise [DecidableEq Out] (N : DiamNoise D ε) (hε : 0 ≤ ε)
-    {h₀ : Bath (DLabel D.Q)} (hn : ‖h₀‖ = 1) :
-    outDistQ (readQ D) ((N.toQNoise hε).evolution (initVec _ _ h₀)) = N.law :=
-  ((N.toKNoise hε).outDistQ_toQNoise _ hn).trans (N.law_toKNoise hε)
+/-- **Independent noise close to ideal in diamond norm is a class of coherent noise**: the noise
+comes from channels of the locations within `ε` of the ideal ones (`QCoh.QNoise.ofChannels`). -/
+def IsChannels (ε : ℝ) (N : QNoise D (Bath (DLabel D.Q)) (2 * Real.sqrt ε)) : Prop :=
+  ∃ (hε : 0 ≤ ε) (T : LocChannels D) (hT : ∀ l, (T l).IsTP)
+    (hclose : ∀ l, IndependentNoise.diamondNorm
+      ((T l).map - (instrFamily (idealLoc D l)).map) ≤ ε),
+    N = ofChannels hε T hT hclose
+
+/-- Noise close to ideal in diamond norm is independent noise in Kraus form. -/
+theorem IsChannels.isKraus {N : QNoise D (Bath (DLabel D.Q)) (2 * Real.sqrt ε)}
+    (h : N.IsChannels ε) : N.IsKraus := by
+  obtain ⟨hε, T, hT, hclose, rfl⟩ := h
+  exact isKraus_ofInstruments
+
+end QNoise
+
+/-- **Independent noise close to ideal in diamond norm** (Gottesman §15.8.2, eq. (15.31)), as a
+class of coherent noise: every location `l` performs a quantum operation of its own, a
+trace-preserving channel from its qubits to its qubits and a recorded bit, within `ε` in diamond
+norm of the ideal instrument of the location. The noise with given channels is
+`QCoh.DiamNoise.ofChannels`. -/
+abbrev DiamNoise (D : STower.Circuit Out) (ε : ℝ) : Type :=
+  {N : QNoise D (Bath (DLabel D.Q)) (2 * Real.sqrt ε) // N.IsChannels ε}
+
+namespace DiamNoise
+
+variable {D : STower.Circuit Out} {ε : ℝ}
+
+/-- **The noise of given channels of the locations** within `ε` of the ideal ones. -/
+noncomputable def ofChannels (hε : 0 ≤ ε) (T : LocChannels D) (hT : ∀ l, (T l).IsTP)
+    (hclose : ∀ l, IndependentNoise.diamondNorm
+      ((T l).map - (instrFamily (idealLoc D l)).map) ≤ ε) : DiamNoise D ε :=
+  ⟨.ofChannels hε T hT hclose, hε, T, hT, hclose, rfl⟩
+
+/-- **The outcome distribution of the circuit with the noise**, from `|0…0⟩`. It is the Born rule
+over the Kraus operators of the channels (`QCoh.DiamNoise.law_ofChannels`). -/
+noncomputable def law [DecidableEq Out] (N : DiamNoise D ε) : Out → ℝ :=
+  N.val.law
+
+/-- **The outcome distribution of channels is the Born rule**: the total weight
+`‖K_{ι, s} |0…0⟩‖²` of the runs whose register `s` is read out as `o`, summed over the Kraus
+indices `ι` of the channels. -/
+theorem law_ofChannels [DecidableEq Out] (hε : 0 ≤ ε) (T : LocChannels D)
+    (hT : ∀ l, (T l).IsTP) (hclose : ∀ l, IndependentNoise.diamondNorm
+      ((T l).map - (instrFamily (idealLoc D l)).map) ≤ ε) (o : Out) :
+    (ofChannels hε T hT hclose).law o =
+      ∑ ι : (l : D.L) → (T l).Index, ∑ s with D.readout (regRec D.prog s) = o, ∑ y,
+        Complex.normSq ((T.kraus ι s *ᵥ fun u => if u = 0 then 1 else 0) y) :=
+  QNoise.lawOn_ofChannels hε T hT hclose _ (fun s => D.readout (regRec D.prog s)) o
+
+/-- Noise close to ideal in diamond norm is isometric. -/
+theorem isIsometric (N : DiamNoise D ε) : N.val.IsIsometric :=
+  N.property.isKraus.isIsometric
 
 end DiamNoise
 
@@ -447,36 +463,22 @@ locations (preparations, `CNOT`s and SWAP gates, waits, measurements) are within
 ideal ones in diamond norm gives an outcome that the ideal logical circuit never produces with
 probability at most `ε`. -/
 theorem exists_level_wrongProb_diam_line (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog)
-    (hP : ∀ a, FirstPrep X.C.prog a) {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀) (hε₀' : ε₀ ≤ 1 / (4 * 10 ^ 120))
+    (hP : ∀ a, FirstPrep X.C.prog a) {ε₀ : ℝ} (hε₀ : ε₀ ≤ 1 / (4 * 10 ^ 120))
     {ε : ℝ} (hε : 0 < ε) :
     ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : DiamNoise (toS (lineTower X m).C) ε₀,
       ∑ o with X.C.bornLaw 0 o = 0, N.law o ≤ ε := by
-  classical
   have hq : 0 ≤ 2 * Real.sqrt ε₀ := by positivity
-  obtain ⟨m₀, hm₀⟩ := exists_level_wrongProbQ_line_uniform X h0 hP hq (two_mul_sqrt_le hε₀')
+  obtain ⟨m₀, hm₀⟩ := exists_level_wrongProbQ_line_uniform X h0 hP hq (two_mul_sqrt_le hε₀)
     (Real.sqrt_pos.mpr hε)
-  refine ⟨m₀, fun m hm N => ?_⟩
-  have h := hm₀ m hm _ (N.toQNoise hε₀) (bathVac _)
-  rw [norm_bathVac, one_pow, mul_one, Real.sq_sqrt hε.le] at h
-  refine le_trans ?_ h
-  rw [← N.outDistQ_toQNoise hε₀ (norm_bathVac _)]
-  unfold outDistQ wrongProbQ
-  rw [← sum_biUnion]
-  · refine sum_le_sum_of_subset_of_nonneg (fun p hp => ?_) fun _ _ _ => by positivity
-    obtain ⟨o', ho', hp⟩ := mem_biUnion.mp hp
-    rw [mem_filter] at hp ho' ⊢
-    refine ⟨mem_univ _, ?_⟩
-    change (toS X.C).bornLaw 0 (readQ _ p) = 0
-    rw [hp.2]
-    exact (congrFun (bornLaw_toS X.C 0) o').trans ho'.2
-  · intro o _ o' _ hne
-    exact disjoint_filter.mpr fun p _ h1 h2 => hne (h1.symm.trans h2)
+  refine ⟨m₀, fun m hm N => (sum_law_eq_wrongProbQ X.C N.val).trans_le ?_⟩
+  have h := hm₀ m hm _ N.val (bathVac _)
+  rwa [norm_bathVac, one_pow, mul_one, Real.sq_sqrt hε.le] at h
 
 /-- **The single line under noise close to ideal in diamond norm, deterministic outcome**: the
 outcome distribution of every high level is within statistical distance `ε` of the ideal
 one. -/
 theorem exists_level_statDist_diam_line_det (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog)
-    (hP : ∀ a, FirstPrep X.C.prog a) {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀) (hε₀' : ε₀ ≤ 1 / (4 * 10 ^ 120))
+    (hP : ∀ a, FirstPrep X.C.prog a) {ε₀ : ℝ} (hε₀ : ε₀ ≤ 1 / (4 * 10 ^ 120))
     {o : Out} (hdet : ∀ o', o' ≠ o → X.C.bornLaw 0 o' = 0) {ε : ℝ} (hε : 0 < ε) :
     ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : DiamNoise (toS (lineTower X m).C) ε₀,
       statDist N.law (X.C.bornLaw 0) ≤ ε := by
@@ -486,14 +488,13 @@ theorem exists_level_statDist_diam_line_det (X : LinePlaced Out) (h0 : LineNN X.
   have hpt : X.C.bornLaw 0 = PauliFrame.pointDistOn o :=
     (bornLaw_toS X.C 0).symm.trans (bornLaw_eq_point (toS X.C) hdet')
   have hq : 0 ≤ 2 * Real.sqrt ε₀ := by positivity
-  obtain ⟨m₀, hm₀⟩ := exists_level_wrongProbQ_line_uniform X h0 hP hq (two_mul_sqrt_le hε₀')
+  obtain ⟨m₀, hm₀⟩ := exists_level_wrongProbQ_line_uniform X h0 hP hq (two_mul_sqrt_le hε₀)
     (Real.sqrt_pos.mpr hε)
   refine ⟨m₀, fun m hm N => ?_⟩
-  set V := N.toQNoise hε₀
-  have hn : ‖V.evolution (initVec _ _ (bathVac _))‖ = 1 := by
-    rw [V.norm_evolution_initVec (N.toQNoise_isIsometric hε₀), norm_bathVac]
-  rw [← N.outDistQ_toQNoise hε₀ (norm_bathVac _), hpt, statDist_outDistQ_point _ hn]
-  have h := hm₀ m hm _ V (bathVac _)
+  have hn : ‖N.val.evolution (initVec _ _ (bathVac _))‖ = 1 := by
+    rw [N.val.norm_evolution_initVec N.isIsometric, norm_bathVac]
+  rw [hpt, DiamNoise.law, QNoise.law, statDist_outDistQ_point _ hn]
+  have h := hm₀ m hm _ N.val (bathVac _)
   rw [norm_bathVac, one_pow, mul_one, Real.sq_sqrt hε.le] at h
   exact le_trans (le_of_eq (wrongProbQ_eq_of_det (toS X.C) _ _ hdet').symm) h
 
@@ -505,8 +506,8 @@ eq. (15.31)). A qubit is prepared, stored for `T` time steps and measured. For e
 `[[25, 1, 5]]` tower on a single line (all gates on neighbours), with every independent noise
 whose locations are within `ε₀` of the ideal ones in diamond norm, gives the outcome `0` up to
 statistical distance `ε`. -/
-theorem exists_level_statDist_diam_memLine (T : ℕ) {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀)
-    (hε₀' : ε₀ ≤ 1 / (4 * 10 ^ 120)) {ε : ℝ} (hε : 0 < ε) :
+theorem exists_level_statDist_diam_memLine (T : ℕ) {ε₀ : ℝ} (hε₀ : ε₀ ≤ 1 / (4 * 10 ^ 120))
+    {ε : ℝ} (hε : 0 < ε) :
     ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : DiamNoise (toS (lineTower (memLine T) m).C) ε₀,
       statDist N.law (PauliFrame.pointDistOn false) ≤ ε := by
   have hlaw : (memLine T).C.bornLaw 0 = PauliFrame.pointDistOn false := by
@@ -522,7 +523,7 @@ theorem exists_level_statDist_diam_memLine (T : ℕ) {ε₀ : ℝ} (hε₀ : 0 �
     rw [hlaw]
     simp [PauliFrame.pointDistOn, ho']
   obtain ⟨m₀, hm₀⟩ := exists_level_statDist_diam_line_det (memLine T) (lineNN_memLine T)
-    (firstPrep_memLine T) hε₀ hε₀' hdet hε
+    (firstPrep_memLine T) hε₀ hdet hε
   exact ⟨m₀, fun m hm N => hlaw ▸ hm₀ m hm N⟩
 
 end BS5Line

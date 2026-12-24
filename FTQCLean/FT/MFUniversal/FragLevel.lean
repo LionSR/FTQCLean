@@ -311,7 +311,8 @@ noncomputable def CohLevelF.ofWitness {n' : ℕ} {B' Lb' : Type} [Fintype B'] [D
   frag := frag
   sim r := by
     obtain ⟨w⟩ := sim r
-    exact ⟨⟨w.Rb, w.real.simRealCoh _ w.dec_local hgate w.correct⟩,
+    exact ⟨⟨⟨w.Rb, inferInstance, inferInstance⟩,
+        w.real.simRealCoh _ w.dec_local hgate w.correct⟩,
       (w.real.simRealCoh_out w.dec_local hgate w.correct).trans w.out_eq⟩
 
 end Level

@@ -84,35 +84,46 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 of the record `κ` are those of `g κ`; the schedule, the bath and the coupling are unchanged. -/
 def FFHamModel.withCtrl {lv : ILevel A} {r : ℕ} (M : FFHamModel lv H r)
     (g : (A.C.L → Bool) → A.C.L → Bool) (hc : IsCausalMap A g) :
-    FFHamModel (lv.withCtrl g) H r where
-  steps := M.steps
-  one_le_steps := M.one_le_steps
-  time := M.time
-  time_lt := M.time_lt
-  time_sorted := M.time_sorted
-  disjoint := M.disjoint
-  time_rank := M.time_rank
-  k κ := M.k (g κ)
-  k_isHermitian κ := M.k_isHermitian (g κ)
-  k_continuousOn κ := M.k_continuousOn (g κ)
-  k_local κ := M.k_local (g κ)
-  k_ideal κ := M.k_ideal (g κ)
-  k_causal κ κ' l h := M.k_causal (g κ) (g κ') l (hc _ κ κ' h)
-  HB := M.HB
-  HB_isSelfAdjoint := M.HB_isSelfAdjoint
-  HB_mem := M.HB_mem
-  HB_stepwise := M.HB_stepwise
-  hSB := M.hSB
-  hSB_isSelfAdjoint := M.hSB_isSelfAdjoint
-  hSB_stepwise := M.hSB_stepwise
-  cloc := M.cloc
-  cloc_some := M.cloc_some
-  cloc_none := M.cloc_none
+    FFHamModel (lv.withCtrl g) H r :=
+  ⟨{  steps := M.val.steps
+      one_le_steps := M.val.one_le_steps
+      time := M.val.time
+      time_lt := M.val.time_lt
+      time_sorted := M.val.time_sorted
+      disjoint := M.val.disjoint
+      causal := fun l => ⟨fun κ κ' h => (M.val.causal l).1 (g κ) (g κ') (hc _ κ κ' h),
+        (M.val.causal l).2⟩
+      k := fun l p => M.k (g (HamNoise.pastExt (lv := lv) l p)) l
+      k_isHermitian := fun l _ => M.k_isHermitian _ l
+      k_isTerm := fun l _ => M.val.k_isTerm l _
+      k_ideal := fun l p => (M.val.slice (g (HamNoise.pastExt (lv := lv) l p))).k_ideal l ()
+      HB := M.val.HB
+      HB_isSelfAdjoint := M.val.HB_isSelfAdjoint
+      hSB := M.val.hSB
+      hSB_isSelfAdjoint := M.val.hSB_isSelfAdjoint
+      cloc := M.val.cloc
+      cloc_some := M.val.cloc_some
+      cloc_none := M.val.cloc_none },
+    { k_continuousOn := fun l _ => M.k_continuousOn _ l
+      HB_stepwise := M.property.HB_stepwise
+      hSB_stepwise := M.property.hSB_stepwise }⟩
+
+/-- Reading the logical record through the identity changes nothing. -/
+theorem FFHamModel.withCtrl_id {lv : ILevel A} {r : ℕ} (M : FFHamModel lv H r) :
+    M.withCtrl id isCausalMap_id = M := by
+  have hk : (M.withCtrl id isCausalMap_id).val.k = M.val.k :=
+    funext fun l => funext fun p => congrArg (M.val.k l) (funext fun i =>
+      HamNoise.pastExt_of_lt (lv := lv) p i.property)
+  exact Subtype.ext (HamNoise.HamModel.ext rfl rfl hk rfl rfl rfl)
 
 /-- **The slices of the model read through `g` are the slices of the model at `g κ`.** -/
 theorem FFHamModel.slice_withCtrl {lv : ILevel A} {r : ℕ} (M : FFHamModel lv H r)
     {g : (A.C.L → Bool) → A.C.L → Bool} (hc : IsCausalMap A g) (κ : A.C.L → Bool) :
-    (M.withCtrl g hc).slice κ = M.slice (g κ) := rfl
+    (M.withCtrl g hc).slice κ = M.slice (g κ) := by
+  have hk : ((M.withCtrl g hc).val.slice κ).k = (M.val.slice (g κ)).k :=
+    funext fun l => funext fun _ => M.k_causal _ _ l (hc _ _ _ fun _ hi =>
+      HamNoise.pastExt_of_lt (lv := lv) _ hi)
+  exact Subtype.ext (HamNoise.HamModel.ext rfl rfl hk rfl rfl rfl)
 
 end Ctrl
 

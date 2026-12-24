@@ -175,7 +175,7 @@ theorem sum_fam_apply (h₀ : H) : (∑ Φ, Mh.fam Φ) h₀ = Mh.evolution (Mh.i
   have := nonempty_conf C
   rcases subsingleton_or_nontrivial H with hH | hH
   · exact PiLp.ext fun _ => Subsingleton.elim _ _
-  · rw [evolution, ← Mh.toSpan.sum_W, _root_.sum_apply, _root_.sum_apply]
+  · rw [evolution_eq_toSpan, ← Mh.toSpan.sum_W, _root_.sum_apply, _root_.sum_apply]
     rfl
 
 /-- The initial amplitudes are those of the fault runs before all locations. -/

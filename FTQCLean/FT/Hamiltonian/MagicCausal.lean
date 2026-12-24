@@ -221,15 +221,17 @@ theorem commute_pastProj_selOp {j : ℕ} (c : lv.B.L → Bool) {K : Type*} (g : 
 /-- The projection onto a past before `j` commutes with the controlled system Hamiltonian during
 the step `j`. -/
 theorem commute_pastProj_HS {j : ℕ} (c : lv.B.L → Bool) {s : ℝ} (hs : s ∈ Set.Ico (0 : ℝ) 1) :
-    Commute (M.pastProj j c) (M.HS (j + s)) :=
-  Commute.sum_right _ _ _ fun _ hl => M.commute_pastProj_selOp c _ _ fun _ =>
+    Commute (M.pastProj j c) (M.HS (j + s)) := by
+  rw [HS, M.val.HS_eq_sum_selOp]
+  exact Commute.sum_right _ _ _ fun _ hl => M.commute_pastProj_selOp c _ _ fun _ =>
     M.commute_pastProj_cellMat c ((floor_natCast_add hs).symm.trans (mem_filter.1 hl).2.symm).le _
 
 /-- The projection onto a past before `j` commutes with the system Hamiltonian of the circuit of
 a record during the step `j`. -/
 theorem commute_pastProj_slice_HS {j : ℕ} (κ : A.C.L → Bool) (c : lv.B.L → Bool) {s : ℝ}
-    (hs : s ∈ Set.Ico (0 : ℝ) 1) : Commute (M.pastProj j c) ((M.slice κ).HS (j + s)) :=
-  Commute.sum_right _ _ _ fun _ hl =>
+    (hs : s ∈ Set.Ico (0 : ℝ) 1) : Commute (M.pastProj j c) ((M.slice κ).HS (j + s)) := by
+  rw [HamModel.HS_eq]
+  exact Commute.sum_right _ _ _ fun _ hl =>
     M.commute_pastProj_cellMat c ((floor_natCast_add hs).symm.trans (mem_filter.1 hl).2.symm).le _
 
 /-- The projection onto a past before `j` commutes with the generator of the step `j` with the
@@ -298,7 +300,7 @@ theorem stepEvol_mul_pastProj (hg : IGood A lv) (Ξ : Finset (Option lv.B.L)) {j
     (fun s => ∑ i, blockTerms (M.slice κc).HS M.HB M.hSB M.cloc Ξ j i s) 1 * P
   have hHS : ∀ s ∈ Set.Ico (0 : ℝ) 1, M.HS (j + s) * P = (M.slice κc).HS (j + s) * P := by
     intro s hs
-    rw [HS, HamModel.HS, sum_mul, sum_mul]
+    rw [HS_eq M hg, HamModel.HS_eq, sum_mul, sum_mul]
     refine sum_congr rfl fun l hl => ?_
     have hlj : M.time l = j := (mem_filter.1 hl).2.trans (floor_natCast_add hs)
     rw [M.selOp_mul_pastProj hg c hlj _ fun κ => M.commute_pastProj_cellMat c hlj.ge _,

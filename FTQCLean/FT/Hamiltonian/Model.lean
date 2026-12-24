@@ -4,9 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Assumptions.NonMarkovianStepwise
-import FTQCLean.FT.Tower.CoherentClifford
 import FTQCLean.FT.Hamiltonian.CellLocal
 import FTQCLean.FT.Hamiltonian.TimeOrdered
+import FTQCLean.FT.Noise.HamiltonianClifford
+import FTQCLean.FT.Tower.CoherentClifford
 
 /-!
 # The Hamiltonian model on a circuit with a schedule
@@ -15,11 +16,11 @@ Definition 15.2 describes the noise of a quantum computer by a Hamiltonian
 `H = H_S + H_B + H_SB`: the system Hamiltonian `H_S` performs the ideal circuit (measurements
 made coherently, with noiseless qubits for the classical bits), `H_B` is any Hamiltonian of the
 bath, and the coupling `H_SB` is a sum of terms, each on one qubit and the bath, of norm at most
-`η`. This file states the model for a circuit of the tower `STower.Circuit` on the state space of
-register, qubits and bath, with a schedule given as data: every location is performed during one
-time step by a Hermitian matrix on its cell and its qubits, the locations of a step act on
-disjoint qubits, and during a step a coupling term acts on the qubits of a location of the step,
-or vanishes.
+`η`. For a circuit of the tower `STower.Circuit` this is the model `HamNoise.HamModel` on the data
+`HamNoise.cliffordData` of the circuit, with terms continuous during each time step: every location
+is performed during one time step by a Hermitian matrix on its cell and its qubits, the locations
+of a step act on disjoint qubits, and during a step a coupling term acts on the qubits of a
+location of the step, or vanishes.
 
 ## Main definitions
 
@@ -31,13 +32,15 @@ or vanishes.
 
 ## Main statements
 
+* `QHam.HamModel.evolution_eq_tprod`: the evolution is the time-ordered product over the time
+  steps.
 * `QHam.HamModel.exists_stepEvol_eq`: the evolution of a step is the product of the ideal
   locations of the step outside the set and an operator on the cells and qubits of the others.
 * `QHam.HamModel.stepEvol_apply_clear`: on states whose cells of the step are clear, it is a sum
   of products of location operators, ideal outside the set and local inside, times bath operators.
 
 **Scope restriction (schedule and idle qubits):** the coupling acts on a qubit only during the
-time steps in which a location acts on it (`cloc_spec`); a qubit that waits is coupled to the
+time steps in which a location acts on it (`cloc_some`); a qubit that waits is coupled to the
 bath only if the circuit has a wait location there. See the design note of the item
 `g15.thm155_hamiltonian`.
 
@@ -45,7 +48,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 Section 15.8.3, Definition 15.2 (p. 308) and the proof of Theorem 15.5 (p. 309).
 -/
 
-open Matrix Finset
+open Matrix Finset MeasureTheory
 
 namespace QHam
 
@@ -54,61 +57,11 @@ open QCoh CSSTower HTower STower CoherentTower NonMarkovianModel NonMarkovianLim
 variable {Out : Type} {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
 /-- **A Hamiltonian model of a circuit with a schedule** (Definition 15.2), with bath `H` and
-`r + 1` coupling terms. Time is measured in time steps; the step `j` is `[j, j + 1)`. -/
-structure HamModel (D : STower.Circuit Out) (H : Type*) [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] [CompleteSpace H] (r : ℕ) where
-  /-- The number of time steps. -/
-  steps : ℕ
-  /-- There is at least one time step. -/
-  one_le_steps : 1 ≤ steps
-  /-- The time step of every location. -/
-  time : D.L → ℕ
-  /-- Every location is performed during the computation. -/
-  time_lt : ∀ l, time l < steps
-  /-- The schedule respects the order of the program. -/
-  time_sorted : D.prog.Pairwise fun x y => time x.1 ≤ time y.1
-  /-- The locations of one time step act on disjoint qubits. -/
-  disjoint : D.prog.Pairwise fun x y => time x.1 = time y.1 → Disjoint (opSupp x.2) (opSupp y.2)
-  /-- The term of the system Hamiltonian of every location, a matrix on the cell of the location
-  and the qubits, as a function of the time since the beginning of its step. -/
-  k : D.L → ℝ → Matrix (Bool × (D.Q → F2)) (Bool × (D.Q → F2)) ℂ
-  /-- The terms of the system Hamiltonian are Hermitian. -/
-  k_isHermitian : ∀ l s, (k l s).IsHermitian
-  /-- They are continuous during the step. -/
-  k_continuousOn : ∀ l, ContinuousOn (k l) (Set.Icc 0 1)
-  /-- The term of a location acts only on the qubits of the location (and its cell). -/
-  k_local : ∀ x ∈ D.prog, ∀ s b b', IsLocalMat (opSupp x.2) (cellBlock (k x.1 s) b b')
-  /-- **The system Hamiltonian performs the ideal circuit**: on the states whose cell of the
-  location is clear, the evolution of its term over the step is the ideal location, written
-  coherently into the cell. -/
-  k_ideal : ∀ x ∈ D.prog, ∀ Ψ : StateSp (Cfg D.L D.Q) H,
-    (∀ p : Cfg D.L D.Q, p.1 x.1 = true → Ψ p = 0) →
-      timeOrderedExp (fun s => (cellMat x.1 (k x.1 s) : CoherentTower.Op (Cfg D.L D.Q) H)) 1 Ψ =
-        slotOp x.1 (idealK D x) (fun _ => ContinuousLinearMap.id ℂ H) Ψ
-  /-- The Hamiltonian of the bath. -/
-  HB : ℝ → CoherentTower.Op (Cfg D.L D.Q) H
-  /-- The Hamiltonian of the bath is self-adjoint. -/
-  HB_isSelfAdjoint : ∀ s, IsSelfAdjoint (HB s)
-  /-- It acts on the bath only. -/
-  HB_mem : ∀ s, HB s ∈ qloc D.L H (∅ : Finset D.Q)
-  /-- It is continuous during each time step. -/
-  HB_stepwise : IsStepwiseContinuous HB steps
-  /-- The terms of the coupling of system and bath. -/
-  hSB : Fin (r + 1) → ℝ → CoherentTower.Op (Cfg D.L D.Q) H
-  /-- The coupling terms are self-adjoint. -/
-  hSB_isSelfAdjoint : ∀ a s, IsSelfAdjoint (hSB a s)
-  /-- They are continuous during each time step. -/
-  hSB_stepwise : ∀ a, IsStepwiseContinuous (hSB a) steps
-  /-- The location to which a coupling term belongs during a time step, if any. -/
-  cloc : ℕ → Fin (r + 1) → Option D.L
-  /-- **The coupling is local**: during a time step a coupling term with a location acts on the
-  qubits of this location, performed in this step, and the bath. A term on one qubit of the
-  location and the bath, as in Definition 15.2, is a special case (`QCoh.qloc_mono`). -/
-  cloc_some : ∀ j < steps, ∀ a l, cloc j a = some l →
-    ∃ x ∈ D.prog, x.1 = l ∧ time l = j ∧
-      ∀ s ∈ Set.Ico (0 : ℝ) 1, hSB a (j + s) ∈ qloc D.L H (opSupp x.2)
-  /-- A coupling term without a location vanishes during the time step. -/
-  cloc_none : ∀ j < steps, ∀ a, cloc j a = none → ∀ s ∈ Set.Ico (0 : ℝ) 1, hSB a (j + s) = 0
+`r + 1` coupling terms: a model `HamNoise.HamModel` on the data of the circuit whose terms are
+continuous during each time step. Time is measured in time steps; the step `j` is `[j, j + 1)`. -/
+abbrev HamModel (D : STower.Circuit Out) (H : Type*) [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] [CompleteSpace H] (r : ℕ) : Type _ :=
+  {M : HamNoise.HamModel (HamNoise.cliffordData D) H r // M.IsStepwise}
 
 section Clear
 
@@ -184,10 +137,108 @@ namespace HamModel
 
 variable {D : STower.Circuit Out} {r : ℕ} (M : HamModel D H r)
 
-/-- **The system Hamiltonian**: at a time of the step `j`, the sum of the terms of the locations
-of the step. -/
-noncomputable def HS (s : ℝ) : CoherentTower.Op (Cfg D.L D.Q) H :=
-  ∑ l with M.time l = ⌊s⌋₊, cellMat l (M.k l (Int.fract s))
+/-- The number of time steps. -/
+abbrev steps : ℕ := M.val.steps
+
+/-- There is at least one time step. -/
+theorem one_le_steps : 1 ≤ M.steps := M.val.one_le_steps
+
+/-- The time step of every location. -/
+abbrev time : D.L → ℕ := M.val.time
+
+/-- Every location is performed during the computation. -/
+theorem time_lt (l : D.L) : M.time l < M.steps := M.val.time_lt l
+
+/-- The schedule respects the order of the program. -/
+theorem time_sorted : D.prog.Pairwise fun x y => M.time x.1 ≤ M.time y.1 := M.val.pairwise_time
+
+/-- The locations of one time step act on disjoint qubits. -/
+theorem disjoint : D.prog.Pairwise fun x y =>
+    M.time x.1 = M.time y.1 → Disjoint (opSupp x.2) (opSupp y.2) :=
+  M.val.pairwise_disjoint
+
+/-- The term of the system Hamiltonian of every location, a matrix on the cell of the location
+and the qubits, as a function of the time since the beginning of its step. -/
+abbrev k (l : D.L) : ℝ → Matrix (Bool × (D.Q → F2)) (Bool × (D.Q → F2)) ℂ := M.val.k l ()
+
+/-- The terms of the system Hamiltonian are Hermitian. -/
+theorem k_isHermitian (l : D.L) (s : ℝ) : (M.k l s).IsHermitian := M.val.k_isHermitian l () s
+
+/-- They are continuous during the step. -/
+theorem k_continuousOn (l : D.L) : ContinuousOn (M.k l) (Set.Icc 0 1) :=
+  M.property.k_continuousOn l ()
+
+/-- The entries of the terms of the system Hamiltonian are integrable during the step. -/
+theorem k_integrable (l : D.L) (a b : Bool × (D.Q → F2)) :
+    IntegrableOn (fun s => M.k l s a b) (Set.Icc 0 1) :=
+  M.property.isRegular.k_integrable l () a b
+
+/-- The term of a location acts only on the qubits of the location (and its cell). -/
+theorem k_local : ∀ x ∈ D.prog, ∀ s b b', IsLocalMat (opSupp x.2) (cellBlock (M.k x.1 s) b b') :=
+  HamNoise.forall_prog_iff.2 fun l => M.val.k_isTerm l ()
+
+/-- **The system Hamiltonian performs the ideal circuit**: on the states whose cell of the
+location is clear, the evolution of its term over the step is the ideal location, written
+coherently into the cell. -/
+theorem k_ideal (x : D.L × CSSTower.Op D.Q) (hx : x ∈ D.prog) (Ψ : StateSp (Cfg D.L D.Q) H)
+    (hΨ : ∀ p : Cfg D.L D.Q, p.1 x.1 = true → Ψ p = 0) :
+    timeOrderedExp (fun s => (cellMat x.1 (M.k x.1 s) : CoherentTower.Op (Cfg D.L D.Q) H)) 1 Ψ =
+      slotOp x.1 (idealK D x) (fun _ => ContinuousLinearMap.id ℂ H) Ψ := by
+  rcases subsingleton_or_nontrivial H with hH | hH
+  · ext p
+    exact Subsingleton.elim _ _
+  have h : _ = slotOp x.1 (idealK D (x.1, opOf D x.1)) (fun _ => ContinuousLinearMap.id ℂ H) Ψ :=
+    M.val.dysonExp_cellMat_apply x.1 () (M.k_integrable x.1) hΨ
+  rwa [HamNoise.timeOrderedExp_cellMat x.1 (M.k_continuousOn x.1), ← opOf_eq D hx]
+
+/-- The Hamiltonian of the bath, as an operator on register, qubits and bath. -/
+noncomputable abbrev HB : ℝ → CoherentTower.Op (Cfg D.L D.Q) H := M.val.cfgHB
+
+/-- The Hamiltonian of the bath is self-adjoint. -/
+theorem HB_isSelfAdjoint (s : ℝ) : IsSelfAdjoint (M.HB s) := M.val.isSelfAdjoint_cfgHB s
+
+/-- The Hamiltonian of the bath acts on the bath only. -/
+theorem HB_mem (s : ℝ) : M.HB s ∈ qloc D.L H (∅ : Finset D.Q) := M.val.cfgHB_mem s
+
+/-- The Hamiltonian of the bath is continuous during each time step. -/
+theorem HB_stepwise : IsStepwiseContinuous M.HB M.steps := M.property.cfgHB_stepwise
+
+/-- The terms of the coupling of system and bath. -/
+abbrev hSB : Fin (r + 1) → ℝ → CoherentTower.Op (Cfg D.L D.Q) H := M.val.hSB
+
+/-- The coupling terms are self-adjoint. -/
+theorem hSB_isSelfAdjoint (a : Fin (r + 1)) (s : ℝ) : IsSelfAdjoint (M.hSB a s) :=
+  M.val.hSB_isSelfAdjoint a s
+
+/-- The coupling terms are continuous during each time step. -/
+theorem hSB_stepwise (a : Fin (r + 1)) : IsStepwiseContinuous (M.hSB a) M.steps :=
+  M.property.hSB_stepwise a
+
+/-- The location to which a coupling term belongs during a time step, if any. -/
+abbrev cloc : ℕ → Fin (r + 1) → Option D.L := M.val.cloc
+
+/-- **The coupling is local**: during a time step a coupling term with a location acts on the
+qubits of this location, performed in this step, and the bath. A term on one qubit of the
+location and the bath, as in Definition 15.2, is a special case (`QCoh.qloc_mono`). -/
+theorem cloc_some (j : ℕ) (hj : j < M.steps) (a : Fin (r + 1)) (l : D.L)
+    (h : M.cloc j a = some l) : ∃ x ∈ D.prog, x.1 = l ∧ M.time l = j ∧
+      ∀ s ∈ Set.Ico (0 : ℝ) 1, M.hSB a (j + s) ∈ qloc D.L H (opSupp x.2) :=
+  M.val.exists_mem_qloc hj h
+
+/-- A coupling term without a location vanishes during the time step. -/
+theorem cloc_none (j : ℕ) (hj : j < M.steps) (a : Fin (r + 1)) (h : M.cloc j a = none) (s : ℝ)
+    (hs : s ∈ Set.Ico (0 : ℝ) 1) : M.hSB a (j + s) = 0 :=
+  M.val.cloc_none j hj a h s hs
+
+/-- **The system Hamiltonian** (`HamNoise.HamModel.HS`). -/
+noncomputable def HS (s : ℝ) : CoherentTower.Op (Cfg D.L D.Q) H := M.val.HS s
+
+/-- The system Hamiltonian at a time of the step `j` is the sum of the terms of the locations of
+the step. -/
+theorem HS_eq (s : ℝ) :
+    M.HS s = ∑ l with M.time l = ⌊s⌋₊, cellMat l (M.k l (Int.fract s)) :=
+  sum_congr rfl fun l _ =>
+    (HamNoise.cellMat_eq_matB (g := fun _ => ()) (fun _ _ => rfl) (M.k l (Int.fract s))).symm
 
 /-- The locations of a time step, in the order of the program. -/
 def layer (j : ℕ) : List (D.L × CSSTower.Op D.Q) :=
@@ -202,11 +253,20 @@ time-ordered exponential of `H_S + H_B` and the coupling terms that belong to `�
 noncomputable def stepEvol (Ξ : Finset (Option D.L)) (j : ℕ) : CoherentTower.Op (Cfg D.L D.Q) H :=
   timeOrderedExp (fun s => ∑ i, blockTerms M.HS M.HB M.hSB M.cloc Ξ j i s) 1
 
-/-- **The evolution of computer and bath**: the time-ordered product over the time steps of the
-time-ordered exponentials of `H_S + H_B + H_SB`. -/
-noncomputable def evolution : CoherentTower.Op (Cfg D.L D.Q) H :=
-  tprod (fun j => timeOrderedExp
-    (fun s => M.HS (j + s) + M.HB (j + s) + ∑ a, M.hSB a (j + s)) 1) M.steps
+/-- **The evolution of computer and bath** (`HamNoise.HamModel.evolution`). -/
+noncomputable def evolution : CoherentTower.Op (Cfg D.L D.Q) H := M.val.evolution
+
+/-- **The evolution of a Hamiltonian model is the Dyson series** of `H_S + H_B + H_SB` over the
+`steps` time steps. -/
+theorem evolution_eq_dysonExp :
+    M.evolution = dysonExp (fun s => M.HS s + M.HB s + ∑ a, M.hSB a s) M.steps :=
+  rfl
+
+/-- **The evolution is the time-ordered product** over the time steps of the time-ordered
+exponentials of `H_S + H_B + H_SB`. -/
+theorem evolution_eq_tprod : M.evolution = tprod (fun j => timeOrderedExp
+    (fun s => M.HS (j + s) + M.HB (j + s) + ∑ a, M.hSB a (j + s)) 1) M.steps :=
+  M.property.evolution_eq
 
 /-- **The fault-path operators of the model** (eq. (15.34)): the coupling at the locations of
 `Ω`, with the ideal evolution subtracted at each of them. -/
@@ -247,21 +307,14 @@ theorem HS_add (j : ℕ) {s : ℝ} (hs : s ∈ Set.Ico (0 : ℝ) 1) :
     constructor <;> linarith [hs.1, hs.2]
   have hfr : Int.fract ((j : ℝ) + s) = s := by
     rw [Int.fract_natCast_add, Int.fract_eq_self.mpr hs]
-  rw [HS, hfl, hfr, ← toFinset_layer, List.sum_toFinset _ (M.nodup_layer j), List.map_map]
+  rw [HS_eq, hfl, hfr, ← toFinset_layer, List.sum_toFinset _ (M.nodup_layer j), List.map_map]
   rfl
 
 /-- The system Hamiltonian is self-adjoint. -/
-theorem HS_isSelfAdjoint (s : ℝ) : IsSelfAdjoint (M.HS s) :=
-  isSelfAdjoint_sum _ fun l _ => isSelfAdjoint_cellMat l (M.k_isHermitian l _)
+theorem HS_isSelfAdjoint (s : ℝ) : IsSelfAdjoint (M.HS s) := M.val.HS_isSelfAdjoint s
 
 /-- The system Hamiltonian is continuous during each time step. -/
-theorem HS_stepwise : IsStepwiseContinuous M.HS M.steps := by
-  intro j _
-  have h1 : ∀ x ∈ M.layer j, ContinuousOn (fun s => (cellMat x.1 (M.k x.1 s) :
-      CoherentTower.Op (Cfg D.L D.Q) H)) (Set.Icc 0 1) := fun x _ =>
-    (continuous_cellMat (H := H) x.1).comp_continuousOn (M.k_continuousOn x.1)
-  have hc := continuousOn_list_sum (M.layer j) h1
-  exact ⟨_, hc, fun s hs => M.HS_add j hs⟩
+theorem HS_stepwise : IsStepwiseContinuous M.HS M.steps := M.property.HS_stepwise
 
 /-- The locations of a time step have distinct labels and act on disjoint qubits. -/
 theorem pairwise_layer (j : ℕ) : (M.layer j).Pairwise fun x y =>

@@ -21,15 +21,15 @@ Kraus labels, which for the diamond norm are those of the level.
 ## Main definitions
 
 * `BS5Tower.UKNoise`, `BS5Tower.UKNoise.law`: independent noise in Kraus form with
-  feed-forward, and its outcome distribution (the Born rule on the adaptive runs).
-* `BS5Tower.UDiamNoise`, `BS5Tower.UDiamNoise.law`: the same with every location a channel
-  within `ε` of the ideal one in diamond norm.
-* `BS5Tower.UKNoise.toUNoiseOfUGood`, `BS5Tower.UDiamNoise.toUKNoiseOfUGood`: the purification
-  and the Kraus form on a level whose bases are causal (`BS5Tower.UGood`).
+  feed-forward, a class of coherent noise with feed-forward (`BS5Tower.UNoise`), and its outcome
+  distribution; `BS5Tower.UKNoise.ofKraus`: the noise with given Kraus operators.
+* `BS5Tower.UDiamNoise`, `BS5Tower.UDiamNoise.law`, `BS5Tower.UDiamNoise.ofChannels`: the same with
+  every location a channel within `ε` of the ideal one in diamond norm.
 
 ## Main statements
 
-* `BS5Tower.UKNoise.outDistQ_toUNoiseOfUGood`: tracing out the bath gives back the outcome law.
+* `BS5Tower.UKNoise.law_eq`, `BS5Tower.UDiamNoise.law_eq`: the outcome distribution is the Born
+  rule on the adaptive runs.
 * `BS5Tower.wrongProb_uk_le`: the bound at one level for Kraus amplitudes `q ≤ 10⁻⁶⁰`.
 * `BS5Tower.exists_level_wrongProb_uk`, `BS5Tower.exists_level_statDist_uk_det`: the threshold
   for Kraus amplitudes `q ≤ 10⁻⁶⁰`.
@@ -47,7 +47,8 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 Section 15.2.2 (p. 284), Section 15.8.2 (eqs. (15.31)-(15.38)), Theorem 15.5, Section 13.2.
 -/
 
-open Finset Matrix QCoh CoherentTower BS5Line CSSLine
+open Finset Matrix QCoh CoherentTower BS5Line CSSLine DiamondKraus
+open scoped ComplexOrder
 open CSSTower (Circuit Op Fault)
 
 namespace BS5Tower
@@ -68,72 +69,76 @@ theorem idealK_sliceS (lv : ULevel A) {κ κ' : A.C.L → Bool} {l : lv.B.L}
 
 /-! ### Kraus form -/
 
-/-- **Independent noise in Kraus form on a level of the universal tower, with feed-forward**:
-for every logical record `κ` an independent noise in Kraus form on the CSS branch of `κ`
-(`QCoh.KNoise`, eq. (15.33)), **causal**: the location `l` depends only on the outcomes decided
-before `l`. The physical location `l` is that of the branch decoded from the register. -/
-structure UKNoise (lv : ULevel A) (K : Type) [Fintype K] (q : ℝ) where
-  /-- The noise of the level on every logical record. -/
-  N : (κ : A.C.L → Bool) → KNoise (lv.sliceS κ) K q
-  /-- The noise at a location depends only on the outcomes decided before it. -/
-  causal : ∀ κ κ' l, (∀ i, A.rk i < A.rk (lv.own l) → κ i = κ' i) →
-    (N κ).M l = (N κ').M l ∧ (N κ).c l = (N κ').c l
+/-- **Independent noise in Kraus form on a level of the universal tower, with feed-forward**, as a
+class of coherent noise with feed-forward (`BS5Tower.UNoise`): for every logical record `κ` the
+noise of the CSS branch of `κ` is independent noise in Kraus form (`QCoh.QNoise.IsKraus`,
+eq. (15.33)), **causal**: the location `l` depends only on the outcomes decided before `l`. The
+physical location `l` is that of the branch decoded from the register. The noise with given
+Kraus operators is `BS5Tower.UKNoise.ofKraus`. -/
+abbrev UKNoise (lv : ULevel A) (K : Type) [Fintype K] (q : ℝ) : Type :=
+  {N : UNoise lv (Bath K) q // ∀ κ, (N.N κ).IsKraus}
 
 namespace UKNoise
 
 variable {lv : ULevel A} {K : Type} [Fintype K] {q : ℝ}
 
 /-- **The outcome distribution of a level with independent noise and feed-forward, on the
-input `φ`** (the Born rule): the total weight `‖K_{k, s} φ‖²` of the runs with the Kraus labels
-`k` and the register `s` read out as `o`, where `K_{k, s}` is the product of the Kraus operators
-of the branch that the controller decodes from `s`. By causality every location of this
-product is the one the controller has chosen from the outcomes before it. -/
-noncomputable def law [DecidableEq Out] (N : UKNoise lv K q) (φ : (lv.B.Q → F2) → ℂ)
-    (o : Out) : ℝ :=
-  ∑ s : lv.B.L → Bool with A.C.readout (lv.dec (regRec lv.B.prog s)) = o,
-    ∑ k : lv.B.L → K, ∑ y,
-      Complex.normSq (((N.N (lv.dec (regRec lv.B.prog s))).kraus k s *ᵥ φ) y)
+input `φ`**: the readout of the logical record that the controller decodes from the register, the
+bath started in its vacuum and traced out at the end. It is the Born rule on the adaptive runs
+(`BS5Tower.UKNoise.law_eq`). -/
+noncomputable def law [DecidableEq Out] (N : UKNoise lv K q) (φ : (lv.B.Q → F2) → ℂ) : Out → ℝ :=
+  outDistQ lv.readU (N.val.evolution (vec 0 φ (bathVac K)))
 
-variable [DecidableEq K]
+/-- **Independent noise in Kraus form with feed-forward from the Kraus operators of the
+locations**, on a level with causal bases: the Kraus operators `M κ l` and the amplitudes `c κ l`
+of the location `l` on the logical record `κ` depend only on the outcomes decided before `l`.
+Causal bases are needed: without them the ideal operation at a location may depend on outcomes
+decided after it. -/
+noncomputable def ofKraus (hg : UGood A lv) (hq : 0 ≤ q)
+    (M : (A.C.L → Bool) → lv.B.L → K → Bool → Matrix (lv.B.Q → F2) (lv.B.Q → F2) ℂ)
+    (c : (A.C.L → Bool) → lv.B.L → K → Bool → ℂ)
+    (hloc : ∀ κ, ∀ x ∈ (lv.sliceS κ).prog, ∀ k b, IsLocalMat (opSupp x.2) (M κ x.1 k b))
+    (hsum : ∀ κ l, ∑ k, ∑ b, (M κ l k b)ᴴ * M κ l k b = 1)
+    (hclose : ∀ κ, ∀ x ∈ (lv.sliceS κ).prog,
+      (((q ^ 2 : ℝ) : ℂ) • (1 : Matrix (lv.B.Q → F2) (lv.B.Q → F2) ℂ) -
+        ∑ k, ∑ b, (M κ x.1 k b - c κ x.1 k b • idealK (lv.sliceS κ) x b)ᴴ *
+          (M κ x.1 k b - c κ x.1 k b • idealK (lv.sliceS κ) x b)).PosSemidef)
+    (hc : ∀ κ κ' l, (∀ i, A.rk i < A.rk (lv.own l) → κ i = κ' i) →
+      M κ l = M κ' l ∧ c κ l = c κ' l) : UKNoise lv K q :=
+  ⟨{ N κ := .ofInstruments hq (M κ) (c κ) (hloc κ) (hsum κ) (hclose κ)
+     causal κ κ' l h := by
+      classical
+      obtain ⟨hM, hc'⟩ := hc κ κ' l h
+      refine ⟨?_, ?_⟩
+      · rw [QNoise.ofInstruments_V, QNoise.ofInstruments_V, hM]
+      · rw [QNoise.ofInstruments_G, QNoise.ofInstruments_G, hc',
+          idealK_sliceS lv (hg.bas κ κ' l h)] },
+    fun κ => ⟨hq, M κ, c κ, hloc κ, hsum κ, hclose κ, rfl⟩⟩
 
-/-- **Causality passes to the purification on a level with causal bases**: the purified
-location `l` depends only on the outcomes decided before `l` when the Kraus operators, the
-amplitudes and the basis of `l` do. -/
-theorem toQNoise_causal_of_uGood (N : UKNoise lv K q) (hq : 0 ≤ q) (hg : UGood A lv)
-    (κ κ' : A.C.L → Bool) (l : lv.B.L) (h : ∀ i, A.rk i < A.rk (lv.own l) → κ i = κ' i) :
-    ((N.N κ).toQNoise hq).V l = ((N.N κ').toQNoise hq).V l ∧
-      ((N.N κ).toQNoise hq).G l = ((N.N κ').toQNoise hq).G l := by
-  obtain ⟨hM, hc⟩ := N.causal κ κ' l h
-  refine ⟨?_, ?_⟩
-  · change slotSum l ((N.N κ).M l) bathS = slotSum l ((N.N κ').M l) bathS
-    rw [hM]
-  · change slotOp l (idealK (lv.sliceS κ) (l, opOf (lv.sliceS κ) l))
-        (fun b => ∑ k, (N.N κ).c l k b • (bathS k).toContinuousLinearMap) =
-      slotOp l (idealK (lv.sliceS κ') (l, opOf (lv.sliceS κ') l))
-        (fun b => ∑ k, (N.N κ').c l k b • (bathS k).toContinuousLinearMap)
-    rw [hc, idealK_sliceS lv (hg.bas κ κ' l h)]
-
-/-- **The purification of independent noise with feed-forward on a level with causal bases**:
-coherent noise with feed-forward on the bath of the Kraus labels. Causal bases are needed: without
-them the ideal operation at a location may depend on outcomes decided after it. -/
-noncomputable def toUNoiseOfUGood (N : UKNoise lv K q) (hq : 0 ≤ q) (hg : UGood A lv) :
-    UNoise lv (Bath K) q where
-  N κ := (N.N κ).toQNoise hq
-  causal κ κ' l := N.toQNoise_causal_of_uGood hq hg κ κ' l
-
-/-- **The outcome distribution of the purified noise is the outcome law**, on every input and
-for every bath vector of norm `1`. -/
-theorem outDistQ_toUNoiseOfUGood [DecidableEq Out] (N : UKNoise lv K q) (hq : 0 ≤ q)
-    (hg : UGood A lv) (φ : (lv.B.Q → F2) → ℂ) {h₀ : Bath K} (hn : ‖h₀‖ = 1) :
-    outDistQ lv.readU ((N.toUNoiseOfUGood hq hg).evolution (vec 0 φ h₀)) = N.law φ := by
-  funext o
+/-- **The outcome distribution of independent noise with feed-forward is the Born rule on the
+adaptive runs**: the total weight `‖K_{k, s} φ‖²` of the runs with the Kraus labels `k` and the
+register `s` read out as `o`, where `K_{k, s}` is the product of the Kraus operators of the branch
+that the controller decodes from `s`. By causality every location of this product is the one the
+controller has chosen from the outcomes before it. -/
+theorem law_eq [DecidableEq Out] (N : UKNoise lv K q) (hg : UGood A lv)
+    (φ : (lv.B.Q → F2) → ℂ)
+    {M : (A.C.L → Bool) → lv.B.L → K → Bool → Matrix (lv.B.Q → F2) (lv.B.Q → F2) ℂ}
+    (hM : ∀ κ, ∃ (c : lv.B.L → K → Bool → ℂ) (hq : _) (hloc : _) (hsum : _) (hclose : _),
+      N.val.N κ = QNoise.ofInstruments (D := lv.sliceS κ) hq (M κ) c hloc hsum hclose) (o : Out) :
+    N.law φ o = ∑ s : lv.B.L → Bool with A.C.readout (lv.dec (regRec lv.B.prog s)) = o,
+      ∑ k : lv.B.L → K, ∑ y, Complex.normSq
+        (((lv.B.prog.map fun x => M (lv.dec (regRec lv.B.prog s)) x.1 (k x.1) (s x.1)).reverse.prod
+          *ᵥ φ) y) := by
   have e : ∀ p : Cfg lv.B.L lv.B.Q,
-      ‖(N.toUNoiseOfUGood hq hg).evolution (vec 0 φ h₀) p‖ ^ 2 =
-        ∑ k, Complex.normSq (((N.N (lv.dec (regRec lv.B.prog p.1))).kraus k p.1 *ᵥ φ) p.2) := by
+      ‖N.val.evolution (vec 0 φ (bathVac K)) p‖ ^ 2 = ∑ k : lv.B.L → K, Complex.normSq
+        (((lv.B.prog.map fun x => M (lv.dec (regRec lv.B.prog p.1)) x.1 (k x.1)
+          (p.1 x.1)).reverse.prod *ᵥ φ) p.2) := by
     intro p
-    rw [UNoise.evolution_apply _ hg]
-    exact (N.N _).norm_sq_toQNoise_evolution_apply hq φ hn p
-  rw [outDistQ, law]
+    obtain ⟨c, hq, hloc, hsum, hclose, h⟩ := hM (lv.dec (regRec lv.B.prog p.1))
+    rw [UNoise.evolution_apply _ hg, h]
+    exact QNoise.norm_sq_ofInstruments_evolution_apply
+      (D := lv.sliceS (lv.dec (regRec lv.B.prog p.1))) φ p
+  rw [law, outDistQ]
   simp only [e]
   rw [sum_filter, sum_filter, Fintype.sum_prod_type]
   refine sum_congr rfl fun s _ => ?_
@@ -142,21 +147,16 @@ theorem outDistQ_toUNoiseOfUGood [DecidableEq Out] (N : UKNoise lv K q) (hq : 0 
     rw [sum_comm]
   · simp only [ULevel.readU, h, ite_false, sum_const_zero]
 
+/-- **Independent noise with feed-forward preserves the norm** of every input with a clear
+register. -/
+theorem norm_evolution (N : UKNoise lv K q) (hg : UGood A lv)
+    {v : StateSp (Cfg lv.B.L lv.B.Q) (Bath K)} (hv : ClearOff (fun _ => False) v) :
+    ‖N.val.evolution v‖ = ‖v‖ :=
+  N.val.norm_evolution hg (fun κ => (N.property κ).isIsometric) hv
+
 end UKNoise
 
 section KrausThreshold
-
-/-- **The probability of a set of outcomes of a readout** is the weight of the configurations
-read out in that set. -/
-theorem sum_outDistQ_filter {X O : Type} [Fintype X] [Fintype O] [DecidableEq O] {H : Type*}
-    [NormedAddCommGroup H] (f : X → O) (Ψ : StateSp X H) (P : O → Prop) [DecidablePred P] :
-    ∑ o with P o, outDistQ f Ψ o = ∑ p with P (f p), ‖Ψ p‖ ^ 2 := by
-  unfold outDistQ
-  rw [← sum_fiberwise_of_maps_to (s := {p | P (f p)}) (t := {o | P o}) (g := f)
-    fun p hp => by simpa using hp]
-  refine sum_congr rfl fun o ho => sum_congr (Finset.ext fun p => ?_) fun _ _ => rfl
-  simp only [mem_filter, mem_univ, true_and] at ho ⊢
-  exact ⟨fun h => ⟨by rw [h]; exact ho, h⟩, And.right⟩
 
 /-- **The statistical distance to a deterministic distribution**: if `b` is a probability
 distribution vanishing outside `o`, the statistical distance of a probability distribution `d`
@@ -236,25 +236,19 @@ theorem wrongProb_uk_le (A : UCirc Out) (e₀ : A.C.Q ≃ Fin N₀) (h0 : LineNN
     (hq' : q ≤ 1 / 10 ^ 60) (N : UKNoise (ultower A e₀ m).lv K q) :
     ∑ o with A.bornLaw o = 0, N.law (encU A e₀ m ψ) o ≤
       ((1 + BS5Line.cohRate q m) ^ Fintype.card A.C.L - 1) ^ 2 := by
-  classical
-  have hg := ugood_ultower e₀ m
-  have h := wrongProbU_le (H := Bath K) A e₀ h0 hψ m hq hq' (N.toUNoiseOfUGood hq hg)
-    (bathVac K)
+  have h := wrongProbU_le (H := Bath K) A e₀ h0 hψ m hq hq' N.val (bathVac K)
   rw [norm_bathVac, mul_one] at h
-  rw [← N.outDistQ_toUNoiseOfUGood hq hg _ (norm_bathVac K), sum_outDistQ_filter]
+  unfold UKNoise.law
+  rw [sum_outDistQ_filter]
   exact h
 
 /-- **The outcome law of independent noise in Kraus form on the encoded pure input is a
 probability distribution.** -/
 theorem isProbDist_law_uk (A : UCirc Out) (e₀ : A.C.Q ≃ Fin N₀) {ψ : (A.C.Q → F2) → ℂ}
-    (hψ : A.ρ = vecMulVec ψ (star ψ)) (m : ℕ) {q : ℝ} (hq : 0 ≤ q)
+    (hψ : A.ρ = vecMulVec ψ (star ψ)) (m : ℕ) {q : ℝ}
     (N : UKNoise (ultower A e₀ m).lv K q) : IsProbDist (N.law (encU A e₀ m ψ)) := by
-  classical
-  have hg := ugood_ultower e₀ m
-  rw [← N.outDistQ_toUNoiseOfUGood hq hg _ (norm_bathVac K)]
   refine isProbDist_outDistQ _ ?_
-  rw [UNoise.norm_evolution (N.toUNoiseOfUGood hq hg) hg
-    (fun κ => (N.N κ).toQNoise_isIsometric hq) (QRead.vec_zero_clearOff _ _)]
+  rw [N.norm_evolution (ugood_ultower e₀ m) (QRead.vec_zero_clearOff _ _)]
   have h := QRead.norm_vec_zero (L := (ultower A e₀ m).lv.B.L) (encU A e₀ m ψ) (bathVac K)
   rw [sum_norm_encU, UCirc.sum_norm_of_pure hψ, norm_bathVac, one_pow, one_mul] at h
   exact (pow_left_inj₀ (norm_nonneg _) zero_le_one two_ne_zero).mp (h.trans (one_pow 2).symm)
@@ -281,7 +275,7 @@ theorem exists_level_statDist_uk_det (A : UCirc Out) (e₀ : A.C.Q ≃ Fin N₀)
       statDist (N.law (encU A e₀ m ψ)) A.bornLaw ≤ ε := by
   obtain ⟨m₀, hm₀⟩ := exists_level_cohRate_le (Fintype.card A.C.L) hq hq' hε
   refine ⟨m₀, fun m hm N => ?_⟩
-  rw [statDist_eq_sum_of_det (isProbDist_law_uk A e₀ hψ m hq N) A.isProbDist_bornLaw hdet]
+  rw [statDist_eq_sum_of_det (isProbDist_law_uk A e₀ hψ m N) A.isProbDist_bornLaw hdet]
   exact (wrongProb_uk_le A e₀ h0 hψ m hq hq' N).trans (hm₀ m hm)
 
 end KrausThreshold
@@ -289,60 +283,66 @@ end KrausThreshold
 /-! ### Diamond norm -/
 
 /-- **Independent noise close to ideal in diamond norm on a level of the universal tower, with
-feed-forward** (eq. (15.31)): for every logical record `κ` a noise on the CSS branch of `κ`
-whose locations are channels within `ε` of the ideal ones in diamond norm (`QCoh.DiamNoise`),
-**causal**: the Kraus operators of the location `l` on the register depend only on the outcomes
-decided before `l`. -/
-structure UDiamNoise (lv : ULevel A) (ε : ℝ) where
-  /-- The noise of the level on every logical record. -/
-  N : (κ : A.C.L → Bool) → DiamNoise (lv.sliceS κ) ε
-  /-- The noise at a location depends only on the outcomes decided before it. -/
-  causal : ∀ κ κ' l, (∀ i, A.rk i < A.rk (lv.own l) → κ i = κ' i) → (N κ).M l = (N κ').M l
+feed-forward** (eq. (15.31)), as a class of coherent noise with feed-forward
+(`BS5Tower.UNoise`): for every logical record `κ` the noise of the CSS branch of `κ` comes from
+channels of the locations within `ε` of the ideal ones in diamond norm (`QCoh.QNoise.IsChannels`),
+**causal**: the location `l` depends only on the outcomes decided before `l`. The noise of given
+channels is `BS5Tower.UDiamNoise.ofChannels`. -/
+abbrev UDiamNoise (lv : ULevel A) (ε : ℝ) : Type :=
+  {N : UNoise lv (Bath (DLabel lv.B.Q)) (2 * Real.sqrt ε) // ∀ κ, (N.N κ).IsChannels ε}
 
 namespace UDiamNoise
 
 variable {lv : ULevel A} {ε : ℝ}
 
+/-- Noise close to ideal in diamond norm is independent noise in Kraus form, of amplitude
+`2 √ε`. -/
+def toUKNoise (N : UDiamNoise lv ε) : UKNoise lv (DLabel lv.B.Q) (2 * Real.sqrt ε) :=
+  ⟨N.val, fun κ => (N.property κ).isKraus⟩
+
 /-- **The outcome distribution of a level whose locations are channels chosen with
-feed-forward, on the input `φ`** (the Born rule): the total weight of the runs with the
-register `s` read out as `o`, with the Kraus operators of the channels of the branch that the
-controller decodes from `s`. -/
-noncomputable def law [DecidableEq Out] (N : UDiamNoise lv ε) (φ : (lv.B.Q → F2) → ℂ)
-    (o : Out) : ℝ :=
-  ∑ s : lv.B.L → Bool with A.C.readout (lv.dec (regRec lv.B.prog s)) = o,
-    ∑ ι : (l : lv.B.L) → ((N.N (lv.dec (regRec lv.B.prog s))).T l).Index, ∑ y,
-      Complex.normSq (((N.N (lv.dec (regRec lv.B.prog s))).kraus ι s *ᵥ φ) y)
+feed-forward, on the input `φ`.** It is the Born rule on the adaptive runs
+(`BS5Tower.UDiamNoise.law_eq`). -/
+noncomputable def law [DecidableEq Out] (N : UDiamNoise lv ε) (φ : (lv.B.Q → F2) → ℂ) :
+    Out → ℝ :=
+  N.toUKNoise.law φ
 
-/-- **Causality passes to the Kraus form on a level with causal bases**: the Kraus operators
-and the amplitudes of the purification of the ideal instrument at `l` depend only on the
-outcomes decided before `l`. -/
-theorem toKNoise_causal_of_uGood (N : UDiamNoise lv ε) (hε : 0 ≤ ε) (hg : UGood A lv)
-    (κ κ' : A.C.L → Bool) (l : lv.B.L) (h : ∀ i, A.rk i < A.rk (lv.own l) → κ i = κ' i) :
-    ((N.N κ).toKNoise hε).M l = ((N.N κ').toKNoise hε).M l ∧
-      ((N.N κ).toKNoise hε).c l = ((N.N κ').toKNoise hε).c l := by
-  refine ⟨N.causal κ κ' l h, ?_⟩
-  have hI : idealLoc (lv.sliceS κ) l = idealLoc (lv.sliceS κ') l := by
-    unfold idealLoc
-    rw [idealK_sliceS lv (hg.bas κ κ' l h)]
-    rfl
-  change DiamNoise.amp (lv.sliceS κ) l = DiamNoise.amp (lv.sliceS κ') l
-  unfold DiamNoise.amp
-  rw [hI]
-  rfl
+/-- **The noise of given channels with feed-forward** on a level with causal bases: the channels
+`T κ l` of the locations on the logical record `κ` are within `ε` of the ideal ones, and the Kraus
+form of the location `l` depends only on the outcomes decided before `l`. -/
+noncomputable def ofChannels (hg : UGood A lv) (hε : 0 ≤ ε)
+    (T : (κ : A.C.L → Bool) → LocChannels (lv.sliceS κ)) (hT : ∀ κ l, (T κ l).IsTP)
+    (hclose : ∀ κ l, IndependentNoise.diamondNorm
+      ((T κ l).map - (instrFamily (idealLoc (lv.sliceS κ) l)).map) ≤ ε)
+    (hc : ∀ κ κ' l, (∀ i, A.rk i < A.rk (lv.own l) → κ i = κ' i) → (T κ).M l = (T κ').M l) :
+    UDiamNoise lv ε :=
+  ⟨{ N κ := .ofChannels hε (T κ) (hT κ) (hclose κ)
+     causal := (UKNoise.ofKraus (K := DLabel lv.B.Q) hg (by positivity) (fun κ => (T κ).M)
+      (fun κ => LocChannels.amp (lv.sliceS κ)) (fun κ => (T κ).isLocal_M)
+      (fun κ => (T κ).sum_conj_M (hT κ)) (fun κ => (T κ).close_M hε (hclose κ))
+      fun κ κ' l h => ⟨hc κ κ' l h, by
+        have hI : idealLoc (lv.sliceS κ) l = idealLoc (lv.sliceS κ') l := by
+          unfold idealLoc
+          rw [idealK_sliceS lv (hg.bas κ κ' l h)]
+          rfl
+        unfold LocChannels.amp
+        rw [hI]
+        rfl⟩).val.causal },
+    fun κ => ⟨hε, T κ, hT κ, hclose κ, rfl⟩⟩
 
-/-- **The Kraus form of noise close to ideal in diamond norm with feed-forward on a level with
-causal bases**, of amplitude `2 √ε`. -/
-noncomputable def toUKNoiseOfUGood (N : UDiamNoise lv ε) (hε : 0 ≤ ε) (hg : UGood A lv) :
-    UKNoise lv (DLabel lv.B.Q) (2 * Real.sqrt ε) where
-  N κ := (N.N κ).toKNoise hε
-  causal κ κ' l := N.toKNoise_causal_of_uGood hε hg κ κ' l
-
-/-- **The Kraus form has the outcome distribution of the channels**, on a level with causal
-bases. -/
-theorem law_toUKNoiseOfUGood [DecidableEq Out] (N : UDiamNoise lv ε) (hε : 0 ≤ ε)
-    (hg : UGood A lv) (φ : (lv.B.Q → F2) → ℂ) : (N.toUKNoiseOfUGood hε hg).law φ = N.law φ := by
-  funext o
-  exact sum_congr rfl fun s _ => (N.N _).sum_kraus_toKNoise hε φ s
+/-- **The outcome distribution of channels chosen with feed-forward is the Born rule on the adaptive
+runs**: the total weight of the runs with the register `s` read out as `o`, with the Kraus
+operators of the channels of the branch that the controller decodes from `s`. -/
+theorem law_eq [DecidableEq Out] (N : UDiamNoise lv ε) (hg : UGood A lv)
+    (φ : (lv.B.Q → F2) → ℂ) {T : (κ : A.C.L → Bool) → LocChannels (lv.sliceS κ)}
+    (hT : ∀ κ, ∃ (hε : _) (h1 : _) (h2 : _), N.val.N κ = .ofChannels hε (T κ) h1 h2) (o : Out) :
+    N.law φ o = ∑ s : lv.B.L → Bool with A.C.readout (lv.dec (regRec lv.B.prog s)) = o,
+      ∑ ι : (l : lv.B.L) → (T (lv.dec (regRec lv.B.prog s)) l).Index, ∑ y,
+        Complex.normSq (((T (lv.dec (regRec lv.B.prog s))).kraus ι s *ᵥ φ) y) := by
+  rw [law, UKNoise.law_eq N.toUKNoise hg φ (M := fun κ => (T κ).M) fun κ => ?_]
+  · exact sum_congr rfl fun s _ => (T _).sum_kraus_M φ s
+  · obtain ⟨hε, h1, h2, h⟩ := hT κ
+    exact ⟨_, _, _, _, _, h⟩
 
 end UDiamNoise
 
@@ -359,29 +359,27 @@ ones in diamond norm, gives an outcome that the ideal circuit never produces wit
 at most `ε`. -/
 theorem exists_level_wrongProb_udiam (A : UCirc Out) (e₀ : A.C.Q ≃ Fin N₀)
     (h0 : LineNN e₀ A.C.prog) {ψ : (A.C.Q → F2) → ℂ} (hψ : A.ρ = vecMulVec ψ (star ψ))
-    {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀) (hε₀' : ε₀ ≤ 1 / (4 * 10 ^ 120)) {ε : ℝ} (hε : 0 < ε) :
+    {ε₀ : ℝ} (hε₀ : ε₀ ≤ 1 / (4 * 10 ^ 120)) {ε : ℝ} (hε : 0 < ε) :
     ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : UDiamNoise (ultower A e₀ m).lv ε₀,
       ∑ o with A.bornLaw o = 0, N.law (encU A e₀ m ψ) o ≤ ε := by
-  have hq := BS5Line.two_mul_sqrt_le hε₀'
+  have hq := BS5Line.two_mul_sqrt_le hε₀
   obtain ⟨m₀, hm₀⟩ := exists_level_cohRate_le (Fintype.card A.C.L) (by positivity) hq hε
-  refine ⟨m₀, fun m hm N => ?_⟩
-  rw [← N.law_toUKNoiseOfUGood hε₀ (ugood_ultower e₀ m)]
-  exact (wrongProb_uk_le A e₀ h0 hψ m (by positivity) hq _).trans (hm₀ m hm)
+  exact ⟨m₀, fun m hm N =>
+    (wrongProb_uk_le A e₀ h0 hψ m (by positivity) hq N.toUKNoise).trans (hm₀ m hm)⟩
 
 /-- **The same as a statistical distance, for a deterministic outcome.** -/
 theorem exists_level_statDist_udiam_det (A : UCirc Out) (e₀ : A.C.Q ≃ Fin N₀)
     (h0 : LineNN e₀ A.C.prog) {ψ : (A.C.Q → F2) → ℂ} (hψ : A.ρ = vecMulVec ψ (star ψ))
-    {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀) (hε₀' : ε₀ ≤ 1 / (4 * 10 ^ 120)) {o : Out}
+    {ε₀ : ℝ} (hε₀ : ε₀ ≤ 1 / (4 * 10 ^ 120)) {o : Out}
     (hdet : ∀ o', o' ≠ o → A.bornLaw o' = 0) {ε : ℝ} (hε : 0 < ε) :
     ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : UDiamNoise (ultower A e₀ m).lv ε₀,
       statDist (N.law (encU A e₀ m ψ)) A.bornLaw ≤ ε := by
-  have hq := BS5Line.two_mul_sqrt_le hε₀'
+  have hq := BS5Line.two_mul_sqrt_le hε₀
   obtain ⟨m₀, hm₀⟩ := exists_level_cohRate_le (Fintype.card A.C.L) (by positivity) hq hε
   refine ⟨m₀, fun m hm N => ?_⟩
-  rw [← N.law_toUKNoiseOfUGood hε₀ (ugood_ultower e₀ m),
-    statDist_eq_sum_of_det (isProbDist_law_uk A e₀ hψ m (by positivity) _)
-      A.isProbDist_bornLaw hdet]
-  exact (wrongProb_uk_le A e₀ h0 hψ m (by positivity) hq _).trans (hm₀ m hm)
+  rw [UDiamNoise.law, statDist_eq_sum_of_det (isProbDist_law_uk A e₀ hψ m N.toUKNoise)
+    A.isProbDist_bornLaw hdet]
+  exact (wrongProb_uk_le A e₀ h0 hψ m (by positivity) hq N.toUKNoise).trans (hm₀ m hm)
 
 /-- **Fault tolerance on a single line for every universal circuit, noise close to ideal in
 diamond norm** (Gottesman, Section 15.2.2 with eq. (15.31)): lay the universal circuit `A` on
@@ -390,12 +388,11 @@ gates) and build the universal line tower on it. For every `ε₀ ≤ 10⁻¹²�
 all high enough levels, with every noise whose locations are channels within `ε₀` of the ideal
 ones in diamond norm, give an outcome that `A` never produces with probability at most `ε`. -/
 theorem exists_level_wrongProb_udiam_loc {N₁ : ℕ} (A : UCirc Out) (e : A.C.Q ≃ Fin N₁)
-    {ψ : (A.C.Q → F2) → ℂ} (hψ : A.ρ = vecMulVec ψ (star ψ)) {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀)
-    (hε₀' : ε₀ ≤ 1 / (4 * 10 ^ 120)) {ε : ℝ} (hε : 0 < ε) :
+    {ψ : (A.C.Q → F2) → ℂ} (hψ : A.ρ = vecMulVec ψ (star ψ)) {ε₀ : ℝ}
+    (hε₀ : ε₀ ≤ 1 / (4 * 10 ^ 120)) {ε : ℝ} (hε : 0 < ε) :
     ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : UDiamNoise (ultower (A.loc e) e m).lv ε₀,
       ∑ o with A.bornLaw o = 0, N.law (encU (A.loc e) e m ψ) o ≤ ε := by
-  have h := exists_level_wrongProb_udiam (A.loc e) e (isNN_lineConv A.C e) (ψ := ψ) hψ hε₀ hε₀'
-    hε
+  have h := exists_level_wrongProb_udiam (A.loc e) e (isNN_lineConv A.C e) (ψ := ψ) hψ hε₀ hε
   rwa [UCirc.loc_bornLaw] at h
 
 end DiamondThreshold

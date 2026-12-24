@@ -416,12 +416,9 @@ theorem exists_level_statDist_chan_line (X : LinePlaced Out) (h0 : LineNN X.e X.
     (hε : 0 < ε) :
     ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : ChanNoise (toS (lineTower X m).C) K q,
       statDist N.law (X.C.bornLaw 0) ≤ ε := by
-  classical
   obtain ⟨m₀, hm₀⟩ := exists_level_statDist_line (H := Bath K) X h0 hP hq hq' hε
-  refine ⟨m₀, fun m hm N => ?_⟩
-  have h := hm₀ m hm (N.toQNoise hq) (N.toQNoise_isIsometric hq) (N.toQNoise_bathIndep hq)
-    (bathVac K) (norm_bathVac K)
-  rwa [N.outDistQ_toQNoise hq (norm_bathVac K)] at h
+  exact ⟨m₀, fun m hm N =>
+    hm₀ m hm N.val N.isIsometric N.property.2 (bathVac K) (norm_bathVac K)⟩
 
 end Channel
 
