@@ -42,7 +42,9 @@ circuits whatever the (fixed) delay of the measurements.
 As in `DRec.distill_slow_statDist_le`: local stochastic Pauli faults fixed in advance; sequential
 circuits, so that the delay counts locations and idle noise acts at the wait locations (those of
 the waiting time of every injection, on the whole register, and those of the factories); the raw
-magic states `|T⟩` at the inputs of the injection encoders are exact.
+magic states `|T⟩` at the inputs of the injection encoders are exact. Parallel circuits, with the
+delay in time steps, and quantum operations at the faulty locations are in
+`FTQCLean.FT.SlowMeas.CPThreshold`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Section 15.3.2, pp. 289–291; Sections 13.2–13.4 and Theorem 14.7.

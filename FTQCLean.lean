@@ -2737,6 +2737,7 @@ import FTQCLean.FT.Hamiltonian.WordOverhead
 import FTQCLean.FT.Hamiltonian.Coherent157
 import FTQCLean.FT.Hamiltonian.Coherent157Magic
 import FTQCLean.FT.Coherent.LinearInject
+import FTQCLean.FT.Coherent.AdversarialCP
 import FTQCLean.FT.Generic.ConcatProtocol
 import FTQCLean.FT.Generic.DecGadget
 import FTQCLean.FT.Generic.DecSim
@@ -2797,6 +2798,8 @@ import FTQCLean.FT.LateMagic.Composite
 import FTQCLean.FT.LateMagic.Retime
 import FTQCLean.FT.LateMagic.Schedule
 import FTQCLean.FT.LateMagic.Word
+import FTQCLean.FT.LateMagic.DepthSchedule
+import FTQCLean.FT.LateMagic.SlowSchedule
 import FTQCLean.FT.LineCP5.Prepared
 import FTQCLean.FT.LineCP5.Threshold
 import FTQCLean.FT.LineCP5.UnivNoise
@@ -3031,6 +3034,7 @@ import FTQCLean.FT.MFUniversal.GadColumns
 import FTQCLean.FT.MFUniversal.GadControlled
 import FTQCLean.FT.SlowMeas.Threshold
 import FTQCLean.FT.SlowMeas.Word
+import FTQCLean.FT.SlowMeas.CPThreshold
 import FTQCLean.FT.Hamiltonian.Uniform157DevAlg
 import FTQCLean.FT.Hamiltonian.Uniform157Exact
 import FTQCLean.FT.Hamiltonian.Uniform157Fill
