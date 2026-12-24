@@ -938,6 +938,35 @@ theorem logicalCZ_factor_sq_eq_one (T : TriorthogonalMatrix κ σ ι) (sgn : ι 
     exact Nat.mod_eq_zero_of_dvd ((ZMod.natCast_eq_zero_iff _ _).1 this)
   omega
 
+/-- `Clifford.transversalSignedT sgn` multiplies the logical basis state `|a⟩` by the eighth root of
+unity of the signed weight of `a ᵥ* T.G₁`, up to the global phase. -/
+private theorem transversalSignedT_mulVec_logicalBasis_eq_phase8
+    (T : TriorthogonalMatrix κ σ ι) {sgn : ι → Bool} (hbal : T.IsStabilizerBalanced sgn)
+    (a : κ → F2) :
+    Clifford.transversalSignedT sgn *ᵥ T.logicalBasis a =
+      (Complex.exp ((Clifford.signedTGlobalAngle sgn : ℂ) * Complex.I) *
+        phase8 ((∑ j ∈ univ.filter fun j => a j = 1, (signedWeight sgn (T.G₁.row j) : ZMod 8)) -
+          2 * ∑ p ∈ (univ.filter fun j => a j = 1).powersetCard 2,
+            (signedWeight sgn (fun q => ∏ j ∈ p, T.G₁.row j q) : ZMod 8))) •
+        T.logicalBasis a := by
+  classical
+  rw [Clifford.transversalSignedT_eq_diagonal]
+  ext t
+  rw [Matrix.mulVec_diagonal, Pi.smul_apply, smul_eq_mul]
+  simp only [logicalBasis, CSSCode.cosetState]
+  by_cases ht : t - a ᵥ* T.G₁ ∈ T.toCSSCode.C_X
+  · simp only [ht, ↓reduceIte, mul_one]
+    rw [show t = a ᵥ* T.G₁ + (t - a ᵥ* T.G₁) by abel, T.signedWeight_add_zmod8 hbal a ht]
+  · rw [toCSSCode_C_X] at ht
+    simp [ht]
+
+private theorem card_filter_eq_one (a : κ → F2) :
+    #(univ.filter fun j => a j = 1) = hammingNorm a := by
+  rw [hammingNorm]
+  congr 1
+  ext j
+  rcases F2.eq_zero_or_eq_one (a j) with h | h <;> simp [h]
+
 /-- **General Bravyi–Haah transversal-`T` theorem** (Bravyi–Haah, PRA 86, 052329 (2012),
 Theorem 1; Gottesman, Chapter 13): for ANY triorthogonal matrix `T` and stabilizer-balanced sign
 assignment `sgn`, `Clifford.transversalSignedT sgn` acts diagonally on every logical basis state
@@ -959,36 +988,21 @@ theorem transversalSignedT_mulVec_logicalBasis
           phase8 (-(2 * (signedWeight sgn (fun q => ∏ j ∈ p, T.G₁.row j q) : ZMod 8))))) •
         T.logicalBasis a := by
   classical
-  let Sa : Finset κ := univ.filter fun j => a j = 1
-  have hcard : #Sa = hammingNorm a := by
-    simp only [Sa, hammingNorm]
-    congr 1
-    ext j
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    rcases F2.eq_zero_or_eq_one (a j) with h | h <;> simp [h]
-  rw [Clifford.transversalSignedT_eq_diagonal]
-  ext t
-  rw [Matrix.mulVec_diagonal, Pi.smul_apply, smul_eq_mul]
-  simp only [logicalBasis, CSSCode.cosetState]
-  by_cases ht : t - a ᵥ* T.G₁ ∈ T.toCSSCode.C_X
-  · simp only [ht, ↓reduceIte, mul_one]
-    have hteq : t = a ᵥ* T.G₁ + (t - a ᵥ* T.G₁) := by abel
-    rw [hteq, T.signedWeight_add_zmod8 hbal a ht]
-    have hdecomp :
-        (∑ j ∈ Sa, (signedWeight sgn (T.G₁.row j) : ZMod 8)) -
-          2 * (∑ p ∈ Sa.powersetCard 2,
-            (signedWeight sgn (fun q => ∏ j ∈ p, T.G₁.row j q) : ZMod 8)) =
-        (hammingNorm a : ZMod 8) +
-          (∑ j ∈ Sa, ((signedWeight sgn (T.G₁.row j) : ZMod 8) - 1)) +
-          (∑ p ∈ Sa.powersetCard 2,
-            -(2 * (signedWeight sgn (fun q => ∏ j ∈ p, T.G₁.row j q) : ZMod 8))) := by
-      rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, mul_one, hcard,
-        Finset.sum_neg_distrib, ← Finset.mul_sum]
-      ring
-    rw [hdecomp, phase8_add, phase8_add, phase8_natCast, phase8_sum, phase8_sum]
+  rw [T.transversalSignedT_mulVec_logicalBasis_eq_phase8 hbal]
+  set Sa : Finset κ := univ.filter fun j => a j = 1
+  have hdecomp :
+      (∑ j ∈ Sa, (signedWeight sgn (T.G₁.row j) : ZMod 8)) -
+        2 * (∑ p ∈ Sa.powersetCard 2,
+          (signedWeight sgn (fun q => ∏ j ∈ p, T.G₁.row j q) : ZMod 8)) =
+      (hammingNorm a : ZMod 8) +
+        (∑ j ∈ Sa, ((signedWeight sgn (T.G₁.row j) : ZMod 8) - 1)) +
+        (∑ p ∈ Sa.powersetCard 2,
+          -(2 * (signedWeight sgn (fun q => ∏ j ∈ p, T.G₁.row j q) : ZMod 8))) := by
+    rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, mul_one, card_filter_eq_one,
+      Finset.sum_neg_distrib, ← Finset.mul_sum]
     ring
-  · rw [toCSSCode_C_X] at ht
-    simp [ht]
+  rw [hdecomp, phase8_add, phase8_add, phase8_natCast, phase8_sum, phase8_sum]
+  simp only [mul_assoc]
 
 /-- **Code-space preservation for stabilizer-balanced triorthogonal codes**:
 `Clifford.transversalSignedT sgn` maps `T.toCSSCode.toStabCode.codeSpace` onto itself. -/
@@ -1028,6 +1042,26 @@ theorem map_codeSpace_transversalSignedT
     have hsmul := Submodule.smul_mem _ c⁻¹ hmem
     rwa [smul_smul, inv_mul_cancel₀ hc, one_smul] at hsmul
 
+/-- If the logical rows all have signed weight `c` and their overlaps vanish, then the phase on
+`|a⟩` is the eighth root of unity of `c |a|`. -/
+private theorem transversalSignedT_mulVec_logicalBasis_of_pair_zero
+    (T : TriorthogonalMatrix κ σ ι) {sgn : ι → Bool} (hbal : T.IsStabilizerBalanced sgn) (c : ℤ)
+    (hone : ∀ j : κ, (signedWeight sgn (T.G₁.row j) : ZMod 8) = c)
+    (hpair : ∀ j₁ j₂ : κ, j₁ ≠ j₂ →
+      (2 : ZMod 8) * (signedWeight sgn (fun q => T.G₁.row j₁ q * T.G₁.row j₂ q) : ZMod 8) = 0)
+    (a : κ → F2) :
+    Clifford.transversalSignedT sgn *ᵥ T.logicalBasis a =
+      (Complex.exp ((Clifford.signedTGlobalAngle sgn : ℂ) * Complex.I) *
+        Complex.exp ((hammingNorm a * c : ℤ) * (Real.pi / 4) * Complex.I)) • T.logicalBasis a := by
+  classical
+  rw [T.transversalSignedT_mulVec_logicalBasis_eq_phase8 hbal, Finset.mul_sum,
+    Finset.sum_eq_zero (s := Finset.powersetCard 2 _), sub_zero,
+    Finset.sum_congr rfl fun j _ => hone j, Finset.sum_const, nsmul_eq_mul, card_filter_eq_one,
+    ← phase8_intCast, Int.cast_mul, Int.cast_natCast]
+  intro p hp
+  obtain ⟨j₁, j₂, h12, rfl⟩ := Finset.card_eq_two.1 (Finset.mem_powersetCard.1 hp).2
+  simpa only [Finset.prod_pair h12] using hpair j₁ j₂ h12
+
 /-- **Pure transversal logical `T^{⊗ k}` theorem**: under `T.IsPureLogicalT sgn`, the diagonal
 Clifford correction vanishes identically and `Clifford.transversalSignedT sgn` implements exact
 transversal logical `T^{⊗ k}` (`e^{i |a| π / 4}`) on every logical basis state `|a⟩`. -/
@@ -1037,21 +1071,8 @@ theorem transversalT_logical (T : TriorthogonalMatrix κ σ ι)
       (Complex.exp ((Clifford.signedTGlobalAngle sgn : ℂ) * Complex.I) *
         Complex.exp ((hammingNorm a : ℂ) * (Real.pi / 4) * Complex.I)) •
         T.logicalBasis a := by
-  classical
-  rw [T.transversalSignedT_mulVec_logicalBasis hpure.toIsStabilizerBalanced a]
-  have hS : ∏ j ∈ univ.filter fun j => a j = 1,
-      phase8 ((signedWeight sgn (T.G₁.row j) : ZMod 8) - 1) = 1 :=
-    Finset.prod_eq_one fun j _ => by rw [hpure.logical_one j, sub_self, phase8_zero]
-  have hCZ : ∏ p ∈ (univ.filter fun j => a j = 1).powersetCard 2,
-      phase8 (-(2 * (signedWeight sgn (fun q => ∏ j ∈ p, T.G₁.row j q) : ZMod 8))) = 1 := by
-    refine Finset.prod_eq_one fun p hp => ?_
-    obtain ⟨j₁, j₂, h12, rfl⟩ := Finset.card_eq_two.1 (Finset.mem_powersetCard.1 hp).2
-    have hprod : (fun q => ∏ j ∈ ({j₁, j₂} : Finset κ), T.G₁.row j q) =
-        fun q => T.G₁.row j₁ q * T.G₁.row j₂ q := by
-      funext q
-      rw [Finset.prod_insert (by simp [h12]), Finset.prod_singleton]
-    rw [hprod, hpure.logical_pair_zero j₁ j₂ h12, neg_zero, phase8_zero]
-  rw [hS, hCZ, mul_one, mul_one]
+  simpa using T.transversalSignedT_mulVec_logicalBasis_of_pair_zero hpure.toIsStabilizerBalanced 1
+    (by simpa using hpure.logical_one) hpure.logical_pair_zero a
 
 /-- **Pure transversal logical `(T†)^{⊗ k}` theorem**: under `T.IsPureLogicalTDag sgn`,
 `Clifford.transversalSignedT sgn` implements exact transversal logical `(T†)^{⊗ k}`
@@ -1062,42 +1083,8 @@ theorem transversalTDag_logical (T : TriorthogonalMatrix κ σ ι)
       (Complex.exp ((Clifford.signedTGlobalAngle sgn : ℂ) * Complex.I) *
         Complex.exp (-(hammingNorm a : ℂ) * (Real.pi / 4) * Complex.I)) •
         T.logicalBasis a := by
-  classical
-  let Sa : Finset κ := univ.filter fun j => a j = 1
-  have hcard : #Sa = hammingNorm a := by
-    simp only [Sa, hammingNorm]
-    congr 1
-    ext j
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    rcases F2.eq_zero_or_eq_one (a j) with h | h <;> simp [h]
-  rw [Clifford.transversalSignedT_eq_diagonal]
-  ext t
-  rw [Matrix.mulVec_diagonal, Pi.smul_apply, smul_eq_mul]
-  simp only [logicalBasis, CSSCode.cosetState]
-  by_cases ht : t - a ᵥ* T.G₁ ∈ T.toCSSCode.C_X
-  · simp only [ht, ↓reduceIte, mul_one]
-    have hteq : t = a ᵥ* T.G₁ + (t - a ᵥ* T.G₁) := by abel
-    rw [hteq, T.signedWeight_add_zmod8 hpure.toIsStabilizerBalanced a ht]
-    have hpair0 : (2 : ZMod 8) * (∑ p ∈ Sa.powersetCard 2,
-        (signedWeight sgn (fun q => ∏ j ∈ p, T.G₁.row j q) : ZMod 8)) = 0 := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_eq_zero fun p hp => ?_
-      obtain ⟨j₁, j₂, h12, rfl⟩ := Finset.card_eq_two.1 (Finset.mem_powersetCard.1 hp).2
-      have hprod : (fun q => ∏ j ∈ ({j₁, j₂} : Finset κ), T.G₁.row j q) =
-          fun q => T.G₁.row j₁ q * T.G₁.row j₂ q := by
-        funext q
-        rw [Finset.prod_insert (by simp [h12]), Finset.prod_singleton]
-      rw [hprod, hpure.logical_pair_zero j₁ j₂ h12]
-    have hsum7 : ∑ j ∈ Sa, (signedWeight sgn (T.G₁.row j) : ZMod 8) =
-        (-(hammingNorm a : ℤ) : ZMod 8) := by
-      rw [Finset.sum_congr rfl fun j _ => hpure.logical_seven j, Finset.sum_const, nsmul_eq_mul,
-        hcard, show (7 : ZMod 8) = -1 by decide]
-      push_cast
-      ring
-    rw [hpair0, sub_zero, hsum7, ← Int.cast_neg, phase8_intCast]
-    congr 2
-  · rw [toCSSCode_C_X] at ht
-    simp [ht]
+  simpa using T.transversalSignedT_mulVec_logicalBasis_of_pair_zero hpure.toIsStabilizerBalanced
+    (-1) (fun j => (hpure.logical_seven j).trans (by decide)) hpure.logical_pair_zero a
 
 end Hilbert
 
