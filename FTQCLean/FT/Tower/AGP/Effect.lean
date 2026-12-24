@@ -403,6 +403,181 @@ theorem arun_halfS (e : L × Bool) (q : Q) (h : Bool) (s : St (FQ Q L) (FL L) (F
       Equiv.swap_apply_of_ne_of_ne h0 (hB' _ _)]
     exact a4 _ _ hB'
 
+/-! ### The error correction -/
+
+end Ft
+
+/-- **The locations of an error correction which are used**: for each half (`false` for `|0̄⟩`)
+the attempt whose ancilla is used, the couplings (`false`) and the measurements (`true`); 142
+locations. -/
+abbrev UE : Type := Bool × (AL ⊕ Bool × Fin 7)
+
+/-- The error of the ancilla of the half `h` in the picture `p`. -/
+def ea (f : UE → Fault) (h p : Bool) : W7 :=
+  aw h p (fun x => f (h, .inl x)) 0
+
+/-- The faults of the couplings on the data (`false`) and the ancilla (`true`). -/
+def ec (f : UE → Fault) (h p c : Bool) : W7 :=
+  fun i => if c then (fpic p (f (h, .inr (false, i)))).1.2 else
+    (fpic p (f (h, .inr (false, i)))).1.1
+
+/-- The faults of the measurements. -/
+def em (f : UE → Fault) (h p : Bool) : W7 :=
+  fun i => (fpic p (f (h, .inr (true, i)))).2
+
+/-- The error of the syndrome in the picture `p`, which is measured in the half `!p`. -/
+def ez (p : Bool) (f : UE → Fault) : W7 :=
+  ea f (!p) p + ec f (!p) p true + em f (!p) p
+
+/-- **The error of the input as the syndrome sees it.** In the `X` picture the ancilla of the
+first half acts on the data before the syndrome is measured. -/
+def einn (p : Bool) (f : UE → Fault) : W7 :=
+  if p then ez p f else ea f p p + ec f p p false + ez p f
+
+/-- **The residual error** of the error correction. In the `Z` picture the ancilla of the second
+half acts on the data after the syndrome is measured. -/
+def eres (p : Bool) (f : UE → Fault) : W7 :=
+  if p then ez p f + ec f (!p) p false + (ea f p p + ec f p p false) else
+    ez p f + ec f (!p) p false
+
+/-- The outcome of the verification of the half `h`. -/
+def ev (h : Bool) (f : UE → Fault) : W7 :=
+  vw h (fun x => f (h, .inl x)) 0
+
+/-- **The correction of a syndrome with an error**: the block becomes a codeword of the value to
+which the word seen by the measurement decodes, plus the error `z` of the syndrome and the error
+`d` of the coupling. -/
+theorem corr_spec (x z d κ₀ : W7) (hκ : syn κ₀ = 0) :
+    ∃ κ, syn κ = 0 ∧ par κ = dec (x + z) ∧
+      x + d + corr (syn (x + (z + κ₀))) = κ + (z + d) := by
+  obtain ⟨h1, h2⟩ := exact_add_corr (x + z)
+  have hs : syn (x + (z + κ₀)) = syn (x + z) := by
+    rw [← add_assoc, syn_add, hκ, add_zero]
+  refine ⟨_, h1, h2, ?_⟩
+  rw [hs]
+  generalize corr (syn (x + z)) = c
+  funext i
+  simp only [Pi.add_apply]
+  grind
+
+theorem ec_first {x x₁ y a c d A B C D c₁ : W7} (hc : Exact c 0) (h₁ : syn c₁ = 0)
+    (hx : x₁ = x + (a + c) + d) (hy : y = x₁ + D + corr (syn (x₁ + (A + c₁) + B + C))) :
+    ∃ κ, syn κ = 0 ∧ par κ = dec (x + (a + d + (A + B + C))) ∧ y = κ + (A + B + C + D) := by
+  obtain ⟨κ, k1, k2, k3⟩ := corr_spec x₁ (A + B + C) D c₁ h₁
+  refine ⟨κ, k1, ?_, ?_⟩
+  · have : x₁ + (A + B + C) = c + (x + (a + d + (A + B + C))) := by rw [hx]; abel
+    rw [k2, this, dec_add_of_syn hc.1, hc.2, zero_add]
+  · have : x₁ + (A + c₁) + B + C = x₁ + (A + B + C + c₁) := by abel
+    rw [hy, this, k3]
+
+theorem ec_last {x x₁ y a c d A B C D c₁ : W7} (hc : Exact c 0) (h₁ : syn c₁ = 0)
+    (hx : x₁ = x + d + corr (syn (x + (A + c₁) + B + C))) (hy : y = x₁ + (a + c) + D) :
+    ∃ κ, syn κ = 0 ∧ par κ = dec (x + (A + B + C)) ∧ y = κ + (A + B + C + d + (a + D)) := by
+  obtain ⟨κ, k1, k2, k3⟩ := corr_spec x (A + B + C) d c₁ h₁
+  refine ⟨κ + c, by rw [syn_add, k1, hc.1, add_zero], by rw [par_add, k2, hc.2, add_zero], ?_⟩
+  have : x + (A + c₁) + B + C = x + (A + B + C + c₁) := by abel
+  rw [hy, hx, this, k3]
+  abel
+
+section Ft
+
+variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {β : L → Bool} {F : FL L → Fault}
+  {ω : FL L → Bool}
+
+/-- The label of a used location of the error correction `e`, when the half `h` uses the attempt
+`τ h`. -/
+def labE (e : L × Bool) (τ : Bool → Fin 3) : UE → FL L
+  | (h, .inl x) => att (.inr (e, h)) (τ h) x
+  | (h, .inr (m, i)) => ecl e h m i
+
+/-- The contexts of the locations of an attempt. -/
+def ctxA (σ : Slot L) (t : Fin 3) (x : AL) : Option (FL L × Bool) × Option (FL L × Bool) :=
+  (attRun (fun x => Prod.mk (att σ t x)) false 0 0).ctx x
+
+/-- The contexts of the locations of the error correction `e` outside the attempts, when the
+last locations on the block are `prev`. -/
+def ctxM (e : L × Bool) (τ : Bool → Fin 3) (prev : Fin 7 → Option (FL L × Bool)) (h : Bool) :
+    Bool × Fin 7 → Option (FL L × Bool) × Option (FL L × Bool)
+  | (false, i) => (if h then some (ecl e false false i, false) else prev i,
+      some (att (.inr (e, h)) (τ h) (.inr (2, i)), false))
+  | (true, i) => (some (ecl e h false i, true), none)
+
+omit [DecidableEq L] in
+theorem attE_ctx (σ : Slot L) (t : Fin 3) (x : AL) : (attE β F ω σ t).ctx x = ctxA σ t x :=
+  congrFun (attRun_last _ _).2 x
+
+omit [DecidableEq L] in
+theorem attE_vrec (σ : Slot L) (t : Fin 3) (i : Fin 7) : (attE β F ω σ t).r (.inr (1, i)) =
+    vw (pol β σ) (fun x => F (att σ t x)) (fun x => ω (att σ t x)) i :=
+  (attRun_bits _ _).2 i
+
+/-- **The error correction** `e` on the block `q`. -/
+theorem arun_ecS (e : L × Bool) (q : Q) (s : St (FQ Q L) (FL L) (FL L × Bool))
+    (hf : ∀ h t x, fresh s (att (.inr (e, h)) t x)) :
+    let s' := frun β F ω (ecS e q) s
+    let τ : Bool → Fin 3 := fun h => pick s'.r (.inr (e, h))
+    (∀ p, ∃ κ, syn κ = 0 ∧ par κ = dec (bl s p q + einn p fun u => F (labE e τ u)) ∧
+        bl s' p q = κ + eres p fun u => F (labE e τ u)) ∧
+      (∀ h t x, s'.o (att (.inr (e, h)) t x) = (attE β F ω (.inr (e, h)) t).o x) ∧
+      (∀ h m i, s'.ctx (ecl e h m i) = ctxM e τ (fun i => s.last (.inl q, i)) h (m, i)) ∧
+      (∀ l, (∀ h t x, l ≠ att (.inr (e, h)) t x) → (∀ h m i, l ≠ ecl e h m i) →
+        s'.o l = s.o l) ∧
+      (∀ i, s'.last (.inl q, i) = some (ecl e true false i, false)) ∧
+      ∀ B i, B ≠ .inl q → (∀ h t b, B ≠ .inr (.inr (e, h), t, b)) →
+        s'.w (B, i) = s.w (B, i) := by
+  intro s' τ
+  obtain ⟨a1, a2, a3, a4, a5, a6, a7⟩ :=
+    arun_halfS (β := β) (F := F) (ω := ω) e q false s (hf false)
+  set s₁ := frun β F ω (halfS e q false) s with hs₁
+  have hf1 : ∀ t x, fresh s₁ (att (.inr (e, true)) t x) := fun t x =>
+    (a3 _ (by simp) (by simp)).trans (hf true t x)
+  obtain ⟨b1, b2, b3, b4, b5, b6, b7⟩ :=
+    arun_halfS (β := β) (F := F) (ω := ω) e q true s₁ hf1
+  have hrun : s' = frun β F ω (halfS e q true) s₁ := by
+    simp only [s', ecS, frun, arun_append]
+    rfl
+  rw [← hrun] at b1 b2 b3 b4 b5 b6 b7
+  have hτ : pick s₁.r (.inr (e, false)) = τ false :=
+    vrec_congr fun t i => (o_eq_iff.mp (b3 _ (by simp) (by simp))).1.symm
+  rw [hτ] at a2 a5 a6
+  have hτ' : pick s'.r (.inr (e, true)) = τ true := rfl
+  rw [hτ'] at b2 b5 b6
+  refine ⟨fun p => ?_, fun h t x => ?_, fun h m i => ?_, fun l hl hl' => ?_, b4,
+    fun B i hB hB' => ?_⟩
+  · set f : UE → Fault := fun u => F (labE e τ u) with hfd
+    have t0 := att_tape false (fun x => ω (att (.inr (e, false)) (τ false) x))
+    have t1 := att_tape true (fun x => ω (att (.inr (e, true)) (τ true) x))
+    have ha : ∀ h p, awE β F ω (.inr (e, h)) (τ h) p =
+        ea f h p + aw h p 0 (fun x => ω (att (.inr (e, h)) (τ h) x)) := fun h p =>
+      aw_tape h p _ _
+    have hc : ∀ h p c, fcp F e h p c = ec f h p c := fun _ _ _ => rfl
+    have hm : ∀ h p, fms F e h p = em f h p := fun _ _ => rfl
+    simp only [ha, hc, hm, Bool.not_false, Bool.not_true] at a5 a6 b5 b6
+    cases p
+    · obtain ⟨κ, k1, k2, k3⟩ := ec_first t0.1 t1.2.2 a5 b6
+      refine ⟨κ, k1, ?_, ?_⟩
+      · simpa only [einn, ez, Bool.false_eq_true, ite_false, Bool.not_false] using k2
+      · simpa only [eres, ez, Bool.false_eq_true, ite_false, Bool.not_false] using k3
+    · obtain ⟨κ, k1, k2, k3⟩ := ec_last t1.1 t0.2.2 a6 b5
+      refine ⟨κ, k1, ?_, ?_⟩
+      · simpa only [einn, ez, ite_true, Bool.not_true] using k2
+      · simpa only [eres, ez, ite_true, Bool.not_true] using k3
+  · cases h
+    · exact (b3 _ (by simp) (by simp)).trans (a1 t x)
+    · exact b1 t x
+  · cases h
+    · have h3 := (o_eq_iff.mp (b3 (ecl e false m i) (by simp) (by simp))).2
+      rw [h3]
+      cases m
+      · exact (a2 i).1
+      · exact (a2 i).2
+    · cases m
+      · rw [(b2 i).1, a4]
+        rfl
+      · exact (b2 i).2
+  · exact (b3 l (hl true) (hl' true)).trans (a3 l (hl false) (hl' false))
+  · exact (b7 B i hB (hB' true)).trans (a7 B i hB (hB' false))
+
 end Ft
 
 end AGP
