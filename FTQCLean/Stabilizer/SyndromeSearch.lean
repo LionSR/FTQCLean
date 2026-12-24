@@ -830,4 +830,72 @@ theorem bitMatrix_mul {r s n : ℕ} (hm : Fin r → ℕ) (cm : Fin s → ℕ) :
   simp only [Matrix.of_apply, Nat.testBit_and]
   cases Nat.testBit (hm f) v.val <;> cases Nat.testBit (cm c) v.val <;> simp
 
+theorem pop_le_self : ∀ (n x : ℕ), pop n x ≤ n
+  | 0, _ => le_rfl
+  | n + 1, x => by
+    rw [pop]
+    have := pop_le_self n (x / 2)
+    cases x.testBit 0 <;> simp <;> omega
+
+theorem parity_eq_decide_pop : ∀ (n x : ℕ), parity n x = decide (pop n x % 2 = 1)
+  | 0, _ => rfl
+  | n + 1, x => by
+    rw [parity, pop, parity_eq_decide_pop n (x / 2)]
+    by_cases hp : pop n (x / 2) % 2 = 1 <;> cases x.testBit 0 <;> simp [hp] <;> omega
+
+/-- The parity of the bits of `x`, by clearing the lowest set bit at most `t` times: `t` steps
+are enough when at most `t` bits are set, and the steps stop when no bit is left. -/
+def parityClr : ℕ → ℕ → Bool
+  | 0, _ => false
+  | t + 1, x => x != 0 && !parityClr t (x &&& (x - 1))
+
+theorem parity_eq_parityClr {n : ℕ} : ∀ (t x : ℕ), x < 2 ^ n → popLE x t = true →
+    parity n x = parityClr t x
+  | 0, x, _, h => by
+    rw [popLE, Nat.beq_eq] at h
+    rw [h, parity_eq_decide_pop, pop_zero]
+    rfl
+  | t + 1, x, hx, h => by
+    rw [popLE, Bool.or_eq_true, Nat.beq_eq] at h
+    by_cases h0 : x = 0
+    · rw [h0, parity_eq_decide_pop, pop_zero]
+      rfl
+    have hlt : x &&& (x - 1) < 2 ^ n := lt_of_le_of_lt Nat.and_le_left hx
+    rw [parityClr, ← parity_eq_parityClr t _ hlt (h.resolve_left h0), parity_eq_decide_pop,
+      parity_eq_decide_pop, ← pop_and_sub_one n x (Nat.pos_of_ne_zero h0) hx]
+    rw [show (x != 0) = true from bne_iff_ne.2 h0, Bool.true_and]
+    by_cases hp : pop n (x &&& (x - 1)) % 2 = 1
+    · rw [decide_eq_true hp, decide_eq_false (by omega)]
+      rfl
+    · rw [decide_eq_false hp, decide_eq_true (by omega)]
+      rfl
+
+/-- The entries of the product of a row mask and a column mask, compared with the identity
+matrix: a test that the kernel evaluates fast, on lists with natural-number positions. -/
+def mulOneCheck (n : ℕ) (H C : List ℕ) : Bool :=
+  (List.range H.length).all fun f => (List.range C.length).all fun c =>
+    decide (H.getD f 0 &&& C.getD c 0 < 2 ^ n) &&
+      parityClr n (H.getD f 0 &&& C.getD c 0) == (f == c)
+
+/-- **A right inverse of a bit matrix, checked by evaluation.** -/
+theorem bitMatrix_mul_eq_one {r n : ℕ} (hm cm : Fin r → ℕ)
+    (h : mulOneCheck n (List.ofFn hm) (List.ofFn cm) = true) :
+    (Matrix.of fun (f : Fin r) (v : Fin n) =>
+        if Nat.testBit (hm f) v.val then (1 : F2) else 0) *
+      (Matrix.of fun (v : Fin n) (c : Fin r) =>
+        if Nat.testBit (cm c) v.val then (1 : F2) else 0) = 1 := by
+  rw [bitMatrix_mul]
+  ext f c
+  simp only [mulOneCheck, List.length_ofFn, List.all_eq_true, List.mem_range, Bool.and_eq_true,
+    decide_eq_true_eq, beq_iff_eq] at h
+  have hf := h f f.isLt c c.isLt
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_ofFn, Fin.isLt, Fin.eta, dite_true,
+    Option.getD_some] at hf
+  obtain ⟨hlt, hp⟩ := hf
+  rw [Matrix.of_apply, Matrix.one_apply,
+    parity_eq_parityClr n _ hlt (popLE_of_pop_le n _ hlt (pop_le_self n _)), hp]
+  by_cases hfc : f = c
+  · simp [hfc]
+  · simp [hfc, Fin.val_ne_of_ne hfc]
+
 end SyndromeSearch

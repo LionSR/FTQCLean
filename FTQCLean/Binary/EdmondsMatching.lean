@@ -250,7 +250,7 @@ theorem isMaxWeight_of_vertex_certificate [Finite V] {E M : Finset (Sym2 V)}
     (hzero : ∀ v, v ∉ cover M → x v = 0) : IsMaxWeight E w M := by
   let d : Dual V := ⟨x, ∅, fun _ => 0⟩
   have hload : ∀ e, d.load e = pot x e := fun e => by simp [d, Dual.load]
-  exact isMaxWeight_of_slack hE h
+  exact isMaxWeight_of_slack (d := d) hE h
     ⟨hx, by simp [d], fun e he => (hload e).symm ▸ hfeas e he⟩
     ⟨fun e he => (hload e).symm ▸ htight e he, hzero, by simp [d]⟩
 

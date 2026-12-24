@@ -180,17 +180,19 @@ omit [Fintype K] [DecidableEq K] [DecidableEq ι] in
 theorem exists_symplectic_apply_eq {v w : Symp ι K} (hv : v ≠ 0) (hw : w ≠ 0) :
     ∃ f : Symp ι K ≃ₗ[K] Symp ι K, (∀ a b, form (f a) (f b) = form a b) ∧ f v = w := by
   classical
+  have hnd := form_nondegenerate (ι := ι) (K := K)
+  have halt := form_isAlt (ι := ι) (K := K)
   have mkFam : ∀ u : Symp ι K, u ≠ 0 →
       ∃ x : Symp ι K, form.IsSymplecticFamily (fun _ : Unit => x) (fun _ : Unit => u) := by
     intro u hu
-    obtain ⟨x, hx⟩ := LinearMap.BilinForm.exists_forall_apply_eq form_nondegenerate
+    obtain ⟨x, hx⟩ := LinearMap.BilinForm.exists_forall_apply_eq hnd
       (fun _ : Unit => u) (linearIndependent_unique_iff.2 hu) (fun _ => (1 : K))
     exact ⟨x, ⟨fun _ _ => form_self x, fun _ _ => form_self u, fun _ => hx (),
       fun _ _ h => absurd rfl h⟩⟩
   obtain ⟨x, hx⟩ := mkFam v hv
   obtain ⟨y, hy⟩ := mkFam w hw
-  obtain ⟨m, x', z', hfv, hcard_v⟩ := hx.exists_extend_basis form_nondegenerate form_isAlt
-  obtain ⟨m', y', w', hfw, hcard_w⟩ := hy.exists_extend_basis form_nondegenerate form_isAlt
+  obtain ⟨m, x', z', hfv, hcard_v⟩ := hx.exists_extend_basis hnd halt
+  obtain ⟨m', y', w', hfw, hcard_w⟩ := hy.exists_extend_basis hnd halt
   have hm : m' = m := by omega
   subst m'
   have hcard : finrank K (Symp ι K) = 2 * Fintype.card (Unit ⊕ Fin m) := by
@@ -1139,12 +1141,12 @@ theorem gf25_dot : gf25Mul (gf25α 0) (gf25β 0) + gf25Mul (gf25α 1) (gf25β 1)
 /-- The coordinate form of the absence of `Z`-relations. -/
 theorem gf25_relβ : ∀ j k : Fin 3, j ≠ k → ∀ (i i' : Fin 2) (c c' : ZMod 5),
     gf25Mul (gf25β j) (c • gf25e i) + gf25Mul (gf25β k) (c' • gf25e i') = 0 → c = 0 := by
-  decide
+  decide +kernel
 
 /-- The coordinate form of the absence of `X`-relations. -/
 theorem gf25_relα : ∀ j k : Fin 3, j ≠ k → ∀ (i i' : Fin 2) (c c' : ZMod 5),
     gf25Mul (gf25α j) (c • gf25f i) + gf25Mul (gf25α k) (c' • gf25f i') = 0 → c = 0 := by
-  decide
+  decide +kernel
 
 open scoped Classical in
 /-- **Book erratum: the `GF(p)` distance of the true distance-two code need not be two**
@@ -1540,15 +1542,15 @@ theorem not_hasLocalIsotropicPair (hK : ∀ t : K, t * t + t - 1 ≠ 0) :
     have e23 : a 2 * b 3 - a 3 * b 2 = 0 := by linear_combination -h0 + e03
     have e12 : a 1 * b 2 - a 2 * b 1 = 0 := by linear_combination h2 + hP02
     have e13 : a 1 * b 3 - a 3 * b 1 = 0 := by linear_combination h4 + e12
+    have f01 : a 0 * b 1 = a 1 * b 0 := sub_eq_zero.1 hP01
+    have f02 : a 0 * b 2 = a 2 * b 0 := sub_eq_zero.1 hP02
+    have f03 : a 0 * b 3 = a 3 * b 0 := sub_eq_zero.1 e03
+    have f12 : a 1 * b 2 = a 2 * b 1 := sub_eq_zero.1 e12
+    have f13 : a 1 * b 3 = a 3 * b 1 := sub_eq_zero.1 e13
+    have f23 : a 2 * b 3 = a 3 * b 2 := sub_eq_zero.1 e23
     intro k l
     fin_cases k <;> fin_cases l <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk] <;>
-      first
-      | linear_combination hP01 | linear_combination -hP01
-      | linear_combination hP02 | linear_combination -hP02
-      | linear_combination e03 | linear_combination -e03
-      | linear_combination e12 | linear_combination -e12
-      | linear_combination e13 | linear_combination -e13
-      | linear_combination e23 | linear_combination -e23
+      first | assumption | exact Eq.symm ‹_›
   rw [LinearIndependent.pair_iff] at hind
   by_cases ha : ∀ k, a k = 0
   · have := hind 1 0 (by simp [ha])
@@ -1670,17 +1672,29 @@ def coeffInt (g h : Idx) : ℤ :=
   (Eint g * Eint h) (g.1 + h.1) 0
 
 theorem Eint_mul : ∀ g h, Eint g * Eint h = coeffInt g h • Eint (mulIdx g h) := by
-  decide
+  -- Only one term of each entry of the product is nonzero; the kernel checks the entries.
+  have key : ∀ (g h : Idx) (y x : ZMod 4),
+      (Eint g * Eint h) y x = Eint g y (x + h.1) * Eint h (x + h.1) x := by
+    intro g h y x
+    rw [Matrix.mul_apply, Finset.sum_eq_single (x + h.1)]
+    · intro b _ hb
+      simp [Eint, hb]
+    · simp
+  intro g h
+  ext y x
+  rw [Matrix.smul_apply, smul_eq_mul, coeffInt, key, key]
+  revert g h y x
+  decide +kernel
 
 theorem transpose_Eint_mul_Eint : ∀ g, (Eint g)ᵀ * Eint g = 1 := by
-  decide
+  decide +kernel
 
 theorem trace_transpose_Eint_mul : ∀ g h,
     ((Eint g)ᵀ * Eint h).trace = if g = h then 4 else 0 := by
-  decide
+  decide +kernel
 
 theorem Eint_zero : Eint (0, 0, 0) = 1 := by
-  decide
+  decide +kernel
 
 /-- The complex error operators. -/
 noncomputable def E (g : Idx) : Matrix (ZMod 4) (ZMod 4) ℂ :=

@@ -2805,7 +2805,7 @@ theorem distillBHErr_le_doubly_exp (m : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
               have hmul : (1 - (n : ℝ) * q) * (1 - q) ≤ (1 - q) ^ n * (1 - q) :=
                 mul_le_mul_of_nonneg_right ih (by linarith)
               have hsq : 0 ≤ (n : ℝ) * q ^ 2 := mul_nonneg (Nat.cast_nonneg n) (sq_nonneg q)
-              push_cast; nlinarith
+              push_cast; linarith only [hmul, hsq]
           exact this _
         have hge := (bravyiHaah m).acceptProb_ge hq0 hq1
         rw [hcard] at hbern hge
