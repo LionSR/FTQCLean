@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.BivariateBicycle
 import FTQCLean.Stabilizer.SyndromeSearch
+import FTQCLean.Stabilizer.TwoBlockShift
 
 /-!
 # The `[[72, 12, 6]]` bivariate bicycle code
@@ -14,11 +15,11 @@ The bivariate bicycle code with `ℓ = m = 6`, `A = x³ + y + y²` and `B = y³ 
 logical qubits, and distance `6`, with checks of weight `6`.
 
 The lower bound on the distance is classical: every nonzero vector of the kernel of the
-`Z`-check matrix has weight at least `6`. It is checked by the search
+`Z`-check matrix has weight at least `6`. By translation the vector may be assumed to have a qubit
+of the origin. These vectors are checked by the search
 `SyndromeSearch.searchNZ`, which runs over the qubits in the order of the group elements and
 cuts a branch when a check all of whose qubits are decided is flipped, or when more checks are
-flipped than the remaining qubits can restore (each qubit is in three `Z`-checks). The search
-visits about `6.5 · 10⁴` nodes, against `1.5 · 10⁷` vectors of weight at most five.
+flipped than the remaining qubits can restore (each qubit is in three `Z`-checks).
 
 ## Main statements
 
@@ -193,9 +194,8 @@ theorem searchList_valid : SyndromeSearch.Valid searchList = true := by decide +
 theorem searchList_pop : ∀ p ∈ searchList, SyndromeSearch.pop 36 p.2 ≤ 3 ∧ p.2 < 2 ^ 36 := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
--- The kernel runs the search over the nonzero vectors of weight at most five.
-theorem search_5 : SyndromeSearch.searchNZ 3 searchList 0 5 = true := by
+/-- The search over the vectors of weight at most five with one of the two qubits of the origin. -/
+theorem search_5 : SyndromeSearch.searchNZ 3 2 searchList 0 5 = true := by
   decide +kernel
 
 /-- **The kernel of the `Z`-check matrix has distance at least `6`.** -/
@@ -204,10 +204,15 @@ theorem six_le_minDist_dual_C_Z :
       (css.C_Z.dual : Set ((ZMod 6 × ZMod 6) ⊕ (ZMod 6 × ZMod 6) → F2)) := by
   change ((6 : ℕ) : ℕ∞) ≤ _
   rw [LinearCode.natCast_le_minDist_iff]
-  intro x hx hx0
+  intro y hy hy0
+  -- a translate of the vector has a qubit of the origin
+  obtain ⟨g, hg⟩ := exists_twoBlockShift_ne_zero hy0
+  rw [← hammingNorm_comp_equiv (twoBlockShift g) y]
+  have hx := CSSCode.abelianTwoBlock_dual_C_Z_shift _ _ g hy
+  generalize hxy : y ∘ twoBlockShift g = x at hx ⊢
   have hxFin : hzFin *ᵥ (x ∘ qubitEquiv.symm) = 0 := by
-    rw [css, CSSCode.bivariateBicycle, CSSCode.abelianTwoBlock, CSSCode.ofCommuting,
-      CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck] at hx
+    rw [CSSCode.abelianTwoBlock, CSSCode.ofCommuting, CSSCode.ofCheck_C_Z,
+      LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck] at hx
     funext i
     have hcomp : (hzFin *ᵥ (x ∘ qubitEquiv.symm)) i =
         (bbHZ 6 6 A B *ᵥ x) ((gridEquiv 6 6).symm i) := by
@@ -215,8 +220,11 @@ theorem six_le_minDist_dual_C_Z :
       exact Fintype.sum_equiv qubitEquiv.symm _ _ fun _ => rfl
     rw [hcomp, bbHZ, circTwoBlockHZ, hx]
     rfl
-  have hx0Fin : x ∘ qubitEquiv.symm ≠ 0 := fun h =>
-    hx0 (funext fun q => by simpa using congrFun h (qubitEquiv q))
+  have hx0Fin : ∃ i : Fin 72, i.val < 2 ∧ (x ∘ qubitEquiv.symm) i ≠ 0 := by
+    subst hxy
+    rcases hg with hg | hg
+    · exact ⟨qubitEquiv (Sum.inl 0), by decide, by simpa using hg⟩
+    · exact ⟨qubitEquiv (Sum.inr 0), by decide, by simpa using hg⟩
   have hcode : code (x ∘ qubitEquiv.symm) = 0 := by
     rw [code, hxFin]
     simp [SyndromePacking.bitmask]
