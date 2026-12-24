@@ -31,9 +31,13 @@ theorem mem_listUE (u : UE) : u ∈ listUE := by
 theorem length_tabE : listUE.length = 142 ∧ tabEX.length = 142 ∧ tabEZ.length = 142 := by
   decide +kernel
 
+/-- The list `l` contains every location, with the signatures `sig` of all its faults. -/
+def Lists (sig : Bool → (UL → Fault) → ℕ) (l : List (UL × List ℕ × List ℕ)) : Prop :=
+  ∀ u, ∃ y ∈ l, y.1 = u ∧ ∀ p a, sig p (Pi.single u a) ∈ 0 :: if p then y.2.2 else y.2.1
+
 /-- Every location is in the list, with the signatures of all its faults. -/
-theorem mem_listUL (u : UL) : ∃ y ∈ listUL, y.1 = u ∧
-    ∀ p a, sigX p (Pi.single u a) ∈ 0 :: if p then y.2.2 else y.2.1 := by
+theorem lists_listUL : Lists sigX listUL := by
+  intro u
   rcases u with ⟨r, u⟩ | i
   · obtain ⟨n, hn, hu⟩ := List.mem_iff_getElem.mp (mem_listUE u)
     obtain ⟨l0, l1, l2⟩ := length_tabE
@@ -74,39 +78,9 @@ theorem mem_listUL (u : UL) : ∃ y ∈ listUL, y.1 = u ∧
     generalize (fpic p a).1.1 = x, (fpic p a).1.2 = y
     cases p <;> cases x <;> cases y <;> simp [cs, gateV] <;> omega
 
-set_option maxRecDepth 100000 in
-theorem chk_listUL : (!chk 0 && listUL.all fun y =>
-    y.2.1.all (fun n => !chk n) && y.2.2.all fun n => !chk n) = true := by
-  decide +kernel
-
-/-- **One faulty location is harmless.** -/
-theorem chk_single (p : Bool) (u : UL) (a : Fault) : chk (sigX p (Pi.single u a)) = false := by
-  obtain ⟨h0, h1⟩ := (Bool.and_eq_true _ _).mp chk_listUL
-  obtain ⟨y, hy, -, h⟩ := mem_listUL u
-  obtain ⟨h2, h3⟩ := (Bool.and_eq_true _ _).mp (List.all_eq_true.mp h1 y hy)
-  rcases List.mem_cons.mp (h p a) with e | e
-  · rw [e]
-    simpa using h0
-  · cases p
-    · simpa using List.all_eq_true.mp h2 _ e
-    · simpa using List.all_eq_true.mp h3 _ e
-
-theorem badP_of_chk {p : Bool} {u v : UL} {a b : Fault} {y z : UL × List ℕ × List ℕ}
-    (hy : ∀ p a, sigX p (Pi.single u a) ∈ 0 :: if p then y.2.2 else y.2.1)
-    (hz : ∀ p a, sigX p (Pi.single v a) ∈ 0 :: if p then z.2.2 else z.2.1)
-    (h : chk (sigX p (Pi.single u a) ^^^ sigX p (Pi.single v b)) = true) : badP y z = true := by
-  rcases List.mem_cons.mp (hy p a) with e | e
-  · rw [e, Nat.zero_xor, chk_single] at h
-    simp at h
-  rcases List.mem_cons.mp (hz p b) with e' | e'
-  · rw [e', Nat.xor_zero, chk_single] at h
-    simp at h
-  have : ∀ x x', sigX p (Pi.single u a) ∈ x → sigX p (Pi.single v b) ∈ x' → malN x x' = true :=
-    fun x x' h1 h2 => List.any_eq_true.mpr ⟨_, h1, List.any_eq_true.mpr ⟨_, h2, h⟩⟩
-  rw [badP, Bool.or_eq_true]
-  cases p
-  · exact .inl (this _ _ e e')
-  · exact .inr (this _ _ e e')
+/-- No location of the list `l` is bad alone. -/
+def single (l : List (UL × List ℕ × List ℕ)) : Bool :=
+  !chk 0 && l.all fun y => y.2.1.all (fun n => !chk n) && y.2.2.all fun n => !chk n
 
 /-- A fault pattern with at most one faulty location. -/
 theorem exists_eq_single {f : UL → Fault} (h : #{u | f u ≠ 0} ≤ 1) :
@@ -121,14 +95,47 @@ theorem exists_eq_single {f : UL → Fault} (h : #{u | f u ≠ 0} ≤ 1) :
     by_contra h0
     exact hv (mem_singleton.mp (hu (mem_filter.mpr ⟨mem_univ v, h0⟩)))
 
-/-- **Soundness of the count**: if at most two locations of the rectangle are faulty, the faults
-pass the verifications and the rectangle is incorrect, then the faulty locations are a malignant
-pair. -/
-theorem support_mem_malPairs {f : UL → Fault} (ha : Acc f) (hb : Bad f)
-    (hc : #{u | f u ≠ 0} ≤ 2) :
-    ({u | f u ≠ 0} : Finset UL) ∈ malPairs ∧ #{u | f u ≠ 0} = 2 := by
-  obtain ⟨p, j, hb⟩ := hb
-  have h := chk_sigX ha hb
+section Sound
+
+variable {sig : Bool → (UL → Fault) → ℕ} {l : List (UL × List ℕ × List ℕ)}
+
+theorem Lists.chk_single (hl : Lists sig l) (h1 : single l = true) (p : Bool) (u : UL)
+    (a : Fault) : chk (sig p (Pi.single u a)) = false := by
+  obtain ⟨h0, h1⟩ := (Bool.and_eq_true _ _).mp h1
+  obtain ⟨y, hy, -, h⟩ := hl u
+  obtain ⟨h2, h3⟩ := (Bool.and_eq_true _ _).mp (List.all_eq_true.mp h1 y hy)
+  rcases List.mem_cons.mp (h p a) with e | e
+  · rw [e]
+    simpa using h0
+  · cases p
+    · simpa using List.all_eq_true.mp h2 _ e
+    · simpa using List.all_eq_true.mp h3 _ e
+
+theorem Lists.badP_of_chk (hl : Lists sig l) (h1 : single l = true) {p : Bool} {u v : UL}
+    {a b : Fault} {y z : UL × List ℕ × List ℕ}
+    (hy : ∀ p a, sig p (Pi.single u a) ∈ 0 :: if p then y.2.2 else y.2.1)
+    (hz : ∀ p a, sig p (Pi.single v a) ∈ 0 :: if p then z.2.2 else z.2.1)
+    (h : chk (sig p (Pi.single u a) ^^^ sig p (Pi.single v b)) = true) : badP y z = true := by
+  rcases List.mem_cons.mp (hy p a) with e | e
+  · rw [e, Nat.zero_xor, hl.chk_single h1] at h
+    simp at h
+  rcases List.mem_cons.mp (hz p b) with e' | e'
+  · rw [e', Nat.xor_zero, hl.chk_single h1] at h
+    simp at h
+  have : ∀ x x', sig p (Pi.single u a) ∈ x → sig p (Pi.single v b) ∈ x' → malN x x' = true :=
+    fun x x' h1 h2 => List.any_eq_true.mpr ⟨_, h1, List.any_eq_true.mpr ⟨_, h2, h⟩⟩
+  rw [badP, Bool.or_eq_true]
+  cases p
+  · exact .inl (this _ _ e e')
+  · exact .inr (this _ _ e e')
+
+/-- **Soundness of the count**, for any additive signature: if at most two locations are faulty
+and the signature of the faults is bad, then the faulty locations are one of the pairs which
+are counted. -/
+theorem Lists.support_mem (hl : Lists sig l) (h1 : single l = true)
+    (hadd : ∀ p f f', sig p (f + f') = sig p f ^^^ sig p f') {p : Bool} {f : UL → Fault}
+    (h : chk (sig p f) = true) (hc : #{u | f u ≠ 0} ≤ 2) :
+    ({u | f u ≠ 0} : Finset UL) ∈ malOf l ∧ #{u | f u ≠ 0} = 2 := by
   have hf : ∀ (S : Finset UL), (∀ u, u ∉ S → f u = 0) → f = ∑ u ∈ S, Pi.single u (f u) := by
     intro S hS
     funext v
@@ -139,25 +146,44 @@ theorem support_mem_malPairs {f : UL → Fault} (ha : Acc f) (hb : Bad f)
       exact (sum_eq_zero fun u hu => Pi.single_eq_of_ne (by rintro rfl; exact hv hu) _).symm
   have hf := hf {u | f u ≠ 0} fun u hu => by simpa using hu
   have hc' : #{u | f u ≠ 0} = 2 := by
-    refine le_antisymm hc (Nat.succ_le_of_lt (lt_of_not_ge fun h1 => ?_))
-    obtain ⟨u, this⟩ := exists_eq_single h1
-    rw [this, chk_single] at h
+    refine le_antisymm hc (Nat.succ_le_of_lt (lt_of_not_ge fun h2 => ?_))
+    obtain ⟨u, this⟩ := exists_eq_single h2
+    rw [this, hl.chk_single h1] at h
     simp at h
   obtain ⟨u, v, huv, hS⟩ := card_eq_two.mp hc'
   rw [hS, sum_pair huv] at hf
-  rw [hf, sigX_add] at h
-  obtain ⟨y, hy, hyu, hys⟩ := mem_listUL u
-  obtain ⟨z, hz, hzv, hzs⟩ := mem_listUL v
+  rw [hf, hadd] at h
+  obtain ⟨y, hy, hyu, hys⟩ := hl u
+  obtain ⟨z, hz, hzv, hzs⟩ := hl v
   have hyz : y ≠ z := by
     rintro rfl
     exact huv (hyu.symm.trans hzv)
   refine ⟨?_, hc'⟩
-  rw [hS, malPairs, List.mem_toFinset, List.mem_map]
-  rcases mem_pairsL hyz hy hz with h1 | h1
-  · exact ⟨(y, z), List.mem_filter.mpr ⟨h1, badP_of_chk hys hzs h⟩, by rw [hyu, hzv]⟩
+  rw [hS, malOf, List.mem_toFinset, List.mem_map]
+  rcases mem_pairsL hyz hy hz with h2 | h2
+  · exact ⟨(y, z), List.mem_filter.mpr ⟨h2, hl.badP_of_chk h1 hys hzs h⟩, by rw [hyu, hzv]⟩
   · rw [Nat.xor_comm] at h
-    exact ⟨(z, y), List.mem_filter.mpr ⟨h1, badP_of_chk hzs hys h⟩, by
+    exact ⟨(z, y), List.mem_filter.mpr ⟨h2, hl.badP_of_chk h1 hzs hys h⟩, by
       rw [hyu, hzv, pair_comm]⟩
+
+end Sound
+
+set_option maxRecDepth 100000 in
+theorem single_listUL : single listUL = true := by
+  decide +kernel
+
+/-- **One faulty location is harmless.** -/
+theorem chk_single (p : Bool) (u : UL) (a : Fault) : chk (sigX p (Pi.single u a)) = false :=
+  lists_listUL.chk_single single_listUL p u a
+
+/-- **Soundness of the count**: if at most two locations of the rectangle are faulty, the faults
+pass the verifications and the rectangle is incorrect, then the faulty locations are a malignant
+pair. -/
+theorem support_mem_malPairs {f : UL → Fault} (ha : Acc f) (hb : Bad f)
+    (hc : #{u | f u ≠ 0} ≤ 2) :
+    ({u | f u ≠ 0} : Finset UL) ∈ malPairs ∧ #{u | f u ≠ 0} = 2 := by
+  obtain ⟨p, j, hb⟩ := hb
+  exact lists_listUL.support_mem single_listUL sigX_add (chk_sigX ha hb) hc
 
 /-! ### The preparation rectangle -/
 

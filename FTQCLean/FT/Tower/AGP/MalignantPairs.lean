@@ -22,7 +22,7 @@ The paper counts 35235 malignant pairs (Section 8.2, the matrix `α`) for the re
 Figure 13, in which the order of the halves of the error correction is different on the control
 and the target block. Here it is the same on both blocks, since in a concatenated circuit a block
 is the control of one `CNOT` and the target of the next; the count of the rectangle of the figure
-is in `FTQCLean.FT.Tower.AGP.FigureCount`.
+is verified in `FTQCLean.FT.Tower.AGP.FigureCount`.
 
 Source: P. Aliferis, D. Gottesman, J. Preskill, arXiv:quant-ph/0504218v3, Section 8.2.
 -/
@@ -150,9 +150,12 @@ def chk (s : ℕ) : Bool :=
   s / 16 ^ 6 == 0 &&
     ((d 2 ^^ d 3 ^^ d 0) || (d 4 ^^ d 5 ^^ d 0 ^^ d 1))
 
-theorem chk_sigX {p j : Bool} {f : UL → Fault} (ha : Acc f) (hb : exErr p j f = true) :
-    chk (sigX p f) = true := by
-  have hv : ∀ r, cl (ev p (rgF f r)) = 0 := fun r => (cl_eq_zero_iff _).mpr (ha r p)
+/-- The test on the packed words `w`: the last four are the verifications. -/
+theorem chk_packL {w0 w1 w2 w3 w4 w5 w6 w7 w8 w9 : W7} (h6 : Exact w6 0) (h7 : Exact w7 0)
+    (h8 : Exact w8 0) (h9 : Exact w9 0)
+    (h : ((dec w2 ^^ dec w3 ^^ dec w0) || (dec w4 ^^ dec w5 ^^ dec w0 ^^ dec w1)) = true) :
+    chk (packL [w0, w1, w2, w3, w4, w5, w6, w7, w8, w9]) = true := by
+  set l := [w0, w1, w2, w3, w4, w5, w6, w7, w8, w9] with hl
   have hs : ∀ (l : List W7) (k : ℕ) (hk : k < l.length), packL l / 16 ^ k % 16 = cl l[k] := by
     intro l
     induction l with
@@ -164,38 +167,32 @@ theorem chk_sigX {p j : Bool} {f : UL → Fault} (ha : Acc f) (hb : exErr p j f 
       | succ k =>
         rw [pow_succ', ← Nat.div_div_eq_div_mul, packL_div]
         simpa using ih k (by simpa using hk)
-  have hd : ∀ (k : ℕ) (hk : k < (wds p f).length),
-      Nat.testBit 510 (sigX p f / 16 ^ k % 16) = dec (wds p f)[k] := fun k hk => by
-    rw [sigX, hs _ k hk, dec_eq_testBit]
-  have h6 : sigX p f / 16 ^ 6 = 0 := by
-    have : ∀ w0 w1 w2 w3 w4 w5 : W7, ∀ ws, packL (w0 :: w1 :: w2 :: w3 :: w4 :: w5 :: ws) / 16 ^ 6 =
-        packL ws := by
-      intro w0 w1 w2 w3 w4 w5 ws
+  have hd : ∀ (k : ℕ) (hk : k < l.length), Nat.testBit 510 (packL l / 16 ^ k % 16) = dec l[k] :=
+    fun k hk => by rw [hs _ k hk, dec_eq_testBit]
+  have hv : packL l / 16 ^ 6 = 0 := by
+    have : ∀ ws, packL (w0 :: w1 :: w2 :: w3 :: w4 :: w5 :: ws) / 16 ^ 6 = packL ws := by
+      intro ws
       have e : 16 ^ 6 = 16 * 16 * 16 * 16 * 16 * 16 := by norm_num
       rw [e]
       simp only [← Nat.div_div_eq_div_mul, packL_div]
-    rw [sigX, wds, this]
-    simp [packL, hv]
-  have h0 := hd 0 (by simp [wds])
-  have h1 := hd 1 (by simp [wds])
-  have h2 := hd 2 (by simp [wds])
-  have h3 := hd 3 (by simp [wds])
-  have h4 := hd 4 (by simp [wds])
-  have h5 := hd 5 (by simp [wds])
-  simp only [chk, h0, h1, h2, h3, h4, h5, h6, beq_self_eq_true, Bool.true_and]
-  simp only [wds, List.getElem_cons_zero, List.getElem_cons_succ]
+    rw [hl, this]
+    simp [packL, (cl_eq_zero_iff _).mpr h6, (cl_eq_zero_iff _).mpr h7, (cl_eq_zero_iff _).mpr h8,
+      (cl_eq_zero_iff _).mpr h9]
+  simp only [chk, hd 0 (by simp [hl]), hd 1 (by simp [hl]), hd 2 (by simp [hl]),
+    hd 3 (by simp [hl]), hd 4 (by simp [hl]), hd 5 (by simp [hl]), hv, beq_self_eq_true,
+    Bool.true_and]
+  exact h
+
+theorem chk_sigX {p j : Bool} {f : UL → Fault} (ha : Acc f) (hb : exErr p j f = true) :
+    chk (sigX p f) = true := by
+  refine chk_packL (ha _ p) (ha _ p) (ha _ p) (ha _ p) ?_
   by_cases hj : j = p
   · subst hj
     rw [exErr, ite_eq_left rfl, add_zero] at hb
-    rw [Bool.or_eq_true]
-    left
-    exact hb
-  · have hj' : j = !p := by cases j <;> cases p <;> simp_all
-    subst hj'
+    exact Bool.or_eq_true _ _ ▸ .inl hb
+  · obtain rfl : j = !p := by revert hj; cases j <;> cases p <;> simp
     rw [exErr, ite_eq_right hj, Bool.not_not] at hb
-    rw [Bool.or_eq_true]
-    right
-    refine Eq.trans ?_ hb
+    refine Bool.or_eq_true _ _ ▸ .inr (Eq.trans ?_ hb)
     generalize dec (midE p (!p) f) = a, dec (eres p (rgF f (true, !p))) = b,
       dec (eres p (rgF f (false, !p))) = c, dec (eres p (rgF f (false, p))) = d
     revert a b c d
@@ -333,13 +330,21 @@ set_option maxRecDepth 100000 in
 pass the test for a malignant pair. -/
 theorem cnt_listUL : cnt listUL 0 = 37689 := by decide +kernel
 
+/-- The pairs of locations of a list which pass the test for a malignant pair. -/
+def malOf (l : List (UL × List ℕ × List ℕ)) : Finset (Finset UL) :=
+  (((pairsL l).filter fun y => badP y.1 y.2).map fun y => {y.1.1, y.2.1}).toFinset
+
+theorem card_malOf_le {l : List (UL × List ℕ × List ℕ)} {n : ℕ} (hn : cnt l 0 = n) :
+    #(malOf l) ≤ n := by
+  have h : ((pairsL l).filter fun y => badP y.1 y.2).length = n :=
+    (Nat.zero_add _).symm.trans ((cnt_eq l 0).symm.trans hn)
+  exact (List.toFinset_card_le _).trans ((List.length_map _).trans h).le
+
 /-- **The malignant pairs** of locations of the `CNOT` extended rectangle. -/
 def malPairs : Finset (Finset UL) :=
-  (((pairsL listUL).filter fun y => badP y.1 y.2).map fun y => {y.1.1, y.2.1}).toFinset
+  malOf listUL
 
-theorem card_malPairs_le : #malPairs ≤ 37689 := by
-  have h : ((pairsL listUL).filter fun y => badP y.1 y.2).length = 37689 :=
-    (Nat.zero_add _).symm.trans ((cnt_eq listUL 0).symm.trans cnt_listUL)
-  exact (List.toFinset_card_le _).trans ((List.length_map _).trans h).le
+theorem card_malPairs_le : #malPairs ≤ 37689 :=
+  card_malOf_le cnt_listUL
 
 end AGP
