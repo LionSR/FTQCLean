@@ -488,28 +488,6 @@ theorem le_zDistance_iff {C : CSSCode ι} {d : ℕ} : (d : ℕ∞) ≤ C.zDistan
   · rintro h ⟨z, hz, hn⟩
     exact Nat.cast_le.2 (not_lt.1 fun hw => hn (h z hz hw))
 
-private theorem hammingNorm_x_le_weight (v : Symp ι F2) :
-    hammingNorm (Symp.x v) ≤ Symp.weight v := by
-  refine Finset.card_le_card fun i hi => ?_
-  rw [Finset.mem_filter] at hi
-  exact Symp.mem_support.2 (Or.inl hi.2)
-
-private theorem hammingNorm_z_le_weight (v : Symp ι F2) :
-    hammingNorm (Symp.z v) ≤ Symp.weight v := by
-  refine Finset.card_le_card fun i hi => ?_
-  rw [Finset.mem_filter] at hi
-  exact Symp.mem_support.2 (Or.inr hi.2)
-
-private theorem weight_mk_zero_right (x : ι → F2) :
-    Symp.weight (Symp.mk x 0) = hammingNorm x := by
-  rw [Symp.weight, Symp.support_mk, hammingNorm]
-  exact congrArg Finset.card (Finset.ext fun i => by simp)
-
-private theorem weight_mk_zero_left (z : ι → F2) :
-    Symp.weight (Symp.mk 0 z) = hammingNorm z := by
-  rw [Symp.weight, Symp.support_mk, hammingNorm]
-  exact congrArg Finset.card (Finset.ext fun i => by simp)
-
 /-- A CSS code has stabilizer distance at least `d` if and only if both its `X`-distance and its
 `Z`-distance are at least `d`. -/
 theorem distGE_toStabCode_iff {C : CSSCode ι} {d : ℕ} :
@@ -519,41 +497,22 @@ theorem distGE_toStabCode_iff {C : CSSCode ι} {d : ℕ} :
   · intro h
     refine ⟨fun x hx hw => ?_, fun z hz hw => ?_⟩
     · have hv := h (Symp.mk x 0) (mem_dual_hat_toStabCode.2 ⟨hx, C.C_X.dual.zero_mem⟩)
-        (by rwa [weight_mk_zero_right])
+        (by rwa [Symp.weight_mk_zero_right])
       exact (mem_hat_toStabCode.1 hv).1
     · have hv := h (Symp.mk 0 z) (mem_dual_hat_toStabCode.2 ⟨C.C_Z.dual.zero_mem, hz⟩)
-        (by rwa [weight_mk_zero_left])
+        (by rwa [Symp.weight_mk_zero_left])
       exact (mem_hat_toStabCode.1 hv).2
   · rintro ⟨hx, hz⟩ v hv hw
     obtain ⟨hvx, hvz⟩ := mem_dual_hat_toStabCode.1 hv
     exact mem_hat_toStabCode.2
-      ⟨hx _ hvx (lt_of_le_of_lt (hammingNorm_x_le_weight v) hw),
-       hz _ hvz (lt_of_le_of_lt (hammingNorm_z_le_weight v) hw)⟩
-
-private theorem enat_eq_of_forall_natCast_le_iff {a b : ℕ∞}
-    (h : ∀ d : ℕ, (d : ℕ∞) ≤ a ↔ (d : ℕ∞) ≤ b) : a = b := by
-  cases a with
-  | top =>
-    cases b with
-    | top => rfl
-    | coe n =>
-      have h1 : ((n + 1 : ℕ) : ℕ∞) ≤ (n : ℕ∞) := (h (n + 1)).1 le_top
-      exact absurd (Nat.cast_le.1 h1) (by omega)
-  | coe m =>
-    cases b with
-    | top =>
-      have h1 : ((m + 1 : ℕ) : ℕ∞) ≤ (m : ℕ∞) := (h (m + 1)).2 le_top
-      exact absurd (Nat.cast_le.1 h1) (by omega)
-    | coe n =>
-      have hmn : m ≤ n := Nat.cast_le.1 ((h m).1 le_rfl)
-      have hnm : n ≤ m := Nat.cast_le.1 ((h n).2 le_rfl)
-      exact congrArg Nat.cast (le_antisymm hmn hnm)
+      ⟨hx _ hvx (lt_of_le_of_lt (Symp.hammingNorm_x_le_weight v) hw),
+       hz _ hvz (lt_of_le_of_lt (Symp.hammingNorm_z_le_weight v) hw)⟩
 
 /-- The stabilizer distance of a CSS code is the minimum of its `X`-distance and its
 `Z`-distance. -/
 theorem distance_toStabCode (C : CSSCode ι) :
     C.toStabCode.distance = min C.xDistance C.zDistance := by
-  refine enat_eq_of_forall_natCast_le_iff fun d => ?_
+  refine ENat.eq_of_forall_natCast_le_iff fun d => ?_
   rw [StabCode.le_distance_iff, distGE_toStabCode_iff, le_min_iff, le_xDistance_iff,
     le_zDistance_iff]
 

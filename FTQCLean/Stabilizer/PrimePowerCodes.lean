@@ -1049,7 +1049,7 @@ theorem exists_minWeight_logical_not_minWeight_toQudit [DecidableEq F] (ha : ∀
   refine ⟨_, hmem, hnot, ?_, ?_⟩
   · rw [distance_eq_two ha hb h3]
     have hle : Symp.weight (Symp.mk (pairWord j k (∑ i, D.prim i) (-∑ i, D.prim i)) 0) ≤ 2 := by
-      rw [FieldStabCode.weight_mk_zero_right]
+      rw [Symp.weight_mk_zero_right]
       refine (Finset.card_le_card (t := {j, k}) fun l hl => ?_).trans Finset.card_le_two
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hl
       simp only [Finset.mem_insert, Finset.mem_singleton]
@@ -1376,7 +1376,7 @@ theorem distance_polynomialFive : polynomialFive.distance = 3 := by
       rw [polynomialFive, hat_ofCSS, Submodule.restrictScalars_mem, Symp.mem_cssSubspace,
         Symp.x_mk]
       exact fun h => hxn h.1)
-  rwa [weight_mk_zero_right, hw] at h
+  rwa [Symp.weight_mk_zero_right, hw] at h
 
 /-- The code space of the `q = 5` polynomial code is a `((5, 5, 3))_5` code. -/
 theorem hasParams_codeSpace_polynomialFive :

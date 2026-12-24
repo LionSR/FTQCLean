@@ -73,18 +73,6 @@ open Finset Matrix Module
 
 /-! ### Auxiliary lemmas -/
 
-private theorem hammingNorm_x_le_pauli_weight {ι : Type*} [Fintype ι] (P : Pauli ι) :
-    hammingNorm P.x ≤ P.weight := by
-  refine Finset.card_le_card fun i hi => ?_
-  rw [Finset.mem_filter] at hi
-  exact GenPauli.mem_support.2 (Or.inl hi.2)
-
-private theorem hammingNorm_z_le_pauli_weight {ι : Type*} [Fintype ι] (P : Pauli ι) :
-    hammingNorm P.z ≤ P.weight := by
-  refine Finset.card_le_card fun i hi => ?_
-  rw [Finset.mem_filter] at hi
-  exact GenPauli.mem_support.2 (Or.inr hi.2)
-
 private theorem weight_ofX {ι : Type*} [Fintype ι] (x : ι → F2) :
     (Pauli.ofX x : Pauli ι).weight = hammingNorm x := by
   rw [GenPauli.weight_eq_card_support, hammingNorm]
@@ -276,9 +264,9 @@ theorem weight_eq_four_of_mem {P : Pauli (Fin 4)} (hP : P ∈ code) (hP1 : P ≠
     by_cases hx0 : P.x = 0
     · have hz0 : P.z ≠ 0 := fun h => hP1 (GenPauli.ext hx0 h hph)
       calc 4 = hammingNorm P.z := (hammingNorm_eq_four_of_mem hz hz0).symm
-        _ ≤ P.weight := hammingNorm_z_le_pauli_weight P
+        _ ≤ P.weight := Symp.hammingNorm_z_le_weight P.toSymp
     · calc 4 = hammingNorm P.x := (hammingNorm_eq_four_of_mem hx hx0).symm
-        _ ≤ P.weight := hammingNorm_x_le_pauli_weight P
+        _ ≤ P.weight := Symp.hammingNorm_x_le_weight P.toSymp
   omega
 
 /-- The `[[4, 2, 2]]` code is nondegenerate. -/
@@ -412,9 +400,9 @@ theorem four_le_weight_of_mem {P : Pauli (Fin 7)} (hP : P ∈ code) (hP1 : P ≠
   by_cases hx0 : P.x = 0
   · have hz0 : P.z ≠ 0 := fun h => hP1 (GenPauli.ext hx0 h hph)
     calc 4 = hammingNorm P.z := (Hamming743.hammingNorm_eq_four_of_mem_dual hz hz0).symm
-      _ ≤ P.weight := hammingNorm_z_le_pauli_weight P
+      _ ≤ P.weight := Symp.hammingNorm_z_le_weight P.toSymp
   · calc 4 = hammingNorm P.x := (Hamming743.hammingNorm_eq_four_of_mem_dual hx hx0).symm
-      _ ≤ P.weight := hammingNorm_x_le_pauli_weight P
+      _ ≤ P.weight := Symp.hammingNorm_x_le_weight P.toSymp
 
 /-- The Steane code is nondegenerate. -/
 theorem not_isDegenerate : ¬ code.IsDegenerate := by

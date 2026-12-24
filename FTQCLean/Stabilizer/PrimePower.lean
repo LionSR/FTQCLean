@@ -1137,30 +1137,6 @@ theorem mem_traceDual_hat_ofCSS {C₁ C₂ : LinearCode F ι} (h : C₁.dual ≤
 
 variable [DecidableEq F]
 
-omit [Finite F] in
-private theorem hammingNorm_x_le_weight (v : Symp ι F) :
-    hammingNorm (Symp.x v) ≤ Symp.weight v := by
-  refine Finset.card_le_card fun i hi => ?_
-  rw [Finset.mem_filter] at hi
-  exact Symp.mem_support.2 (Or.inl hi.2)
-
-omit [Finite F] in
-private theorem hammingNorm_z_le_weight (v : Symp ι F) :
-    hammingNorm (Symp.z v) ≤ Symp.weight v := by
-  refine Finset.card_le_card fun i hi => ?_
-  rw [Finset.mem_filter] at hi
-  exact Symp.mem_support.2 (Or.inr hi.2)
-
-omit [Finite F] in
-theorem weight_mk_zero_right (x : ι → F) : Symp.weight (Symp.mk x 0) = hammingNorm x := by
-  rw [Symp.weight, Symp.support_mk, hammingNorm]
-  exact congrArg Finset.card (Finset.ext fun i => by simp)
-
-omit [Finite F] in
-theorem weight_mk_zero_left (z : ι → F) : Symp.weight (Symp.mk 0 z) = hammingNorm z := by
-  rw [Symp.weight, Symp.support_mk, hammingNorm]
-  exact congrArg Finset.card (Finset.ext fun i => by simp)
-
 /-- **Gottesman Theorem 8.7, distance** (p. 136): the `GF(q)` CSS code has distance at least `d`
 as soon as every word of `C₁` outside `C₂^⊥` and every word of `C₂` outside `C₁^⊥` has weight at
 least `d`; this is the case for `d = min d₁ d₂`. -/
@@ -1174,8 +1150,8 @@ theorem distGE_ofCSS {C₁ C₂ : LinearCode F ι} (h : C₁.dual ≤ C₂) {d :
   by_contra hn
   rw [not_and_or] at hn
   rcases hn with hn | hn
-  · exact absurd ((hX _ hv.1 hn).trans (hammingNorm_x_le_weight v)) (not_le.2 hw)
-  · exact absurd ((hZ _ hv.2 hn).trans (hammingNorm_z_le_weight v)) (not_le.2 hw)
+  · exact absurd ((hX _ hv.1 hn).trans (Symp.hammingNorm_x_le_weight v)) (not_le.2 hw)
+  · exact absurd ((hZ _ hv.2 hn).trans (Symp.hammingNorm_z_le_weight v)) (not_le.2 hw)
 
 /-- **Gottesman Theorem 8.7** (p. 135): the distance of the `GF(q)` CSS code of an
 `[n, k₁, d₁]_q` code and an `[n, k₂, d₂]_q` code is at least `min d₁ d₂`. -/
@@ -1188,12 +1164,12 @@ theorem min_minDist_le_distance_ofCSS {C₁ C₂ : LinearCode F ι} (h : C₁.du
   rcases hn with hn | hn
   · refine (min_le_left _ _).trans
       ((LinearCode.minDist_le_hammingNorm C₁ hv.1 fun h0 => hn ?_).trans
-        (Nat.cast_le.2 (hammingNorm_x_le_weight v)))
+        (Nat.cast_le.2 (Symp.hammingNorm_x_le_weight v)))
     rw [h0]
     exact C₂.dual.zero_mem
   · refine (min_le_right _ _).trans
       ((LinearCode.minDist_le_hammingNorm C₂ hv.2 fun h0 => hn ?_).trans
-        (Nat.cast_le.2 (hammingNorm_z_le_weight v)))
+        (Nat.cast_le.2 (Symp.hammingNorm_z_le_weight v)))
     rw [h0]
     exact C₁.dual.zero_mem
 
@@ -1564,7 +1540,7 @@ theorem distance_polynomialCode [Finite F] [DecidableEq F] (hinj : Function.Inje
   rcases le_total (Fintype.card ι - k₁ + 1) (k₁ - k₂ + 1) with h | h
   · rw [min_eq_left h]
     obtain ⟨x, hx, hxn, hxw⟩ := exists_X_logical (h0 := h0) hinj hk2 hk hn
-    rw [← hxw, ← weight_mk_zero_right]
+    rw [← hxw, ← Symp.weight_mk_zero_right]
     refine distance_le_weight ?_ ?_
     · rw [mem_traceDual_hat_polynomialCode]
       exact ⟨by simpa using hx, by simp⟩
@@ -1572,7 +1548,7 @@ theorem distance_polynomialCode [Finite F] [DecidableEq F] (hinj : Function.Inje
       exact fun h' => hxn (by simpa using h'.1)
   · rw [min_eq_right h]
     obtain ⟨z, hz, hzn, hzw⟩ := exists_Z_logical (h0 := h0) hinj hk2 hk hn
-    rw [← hzw, ← weight_mk_zero_left]
+    rw [← hzw, ← Symp.weight_mk_zero_left]
     refine distance_le_weight ?_ ?_
     · rw [mem_traceDual_hat_polynomialCode]
       exact ⟨by simp, by simpa using hz⟩
@@ -1593,11 +1569,11 @@ theorem not_isDegenerate_polynomialCode [Finite F] [DecidableEq F]
   by_cases hx : Symp.x P.toSymp = 0
   · have hz : Symp.z P.toSymp ≠ 0 := fun hz => hsupp (Symp.eq_zero_iff.2 ⟨hx, hz⟩)
     have h1 := le_hammingNorm_of_mem_dual_reedSolomon hinj h0 hPS.2 hz
-    have h2 := hammingNorm_z_le_weight P.toSymp
+    have h2 := Symp.hammingNorm_z_le_weight P.toSymp
     omega
   · have h1 := card_lt_hammingNorm_add_of_mem_reedSolomon hinj
       (lowVanishingCode_le_reedSolomon α h0 hk hPS.1) hx
-    have h2 := hammingNorm_x_le_weight P.toSymp
+    have h2 := Symp.hammingNorm_x_le_weight P.toSymp
     omega
 
 /-- **Gottesman Theorem 8.8** (p. 137), as a statement about quantum codes: the polynomial code

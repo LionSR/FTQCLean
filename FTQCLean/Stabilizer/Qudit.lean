@@ -1061,28 +1061,6 @@ theorem le_cssZDistance_iff {C_X C_Z : LinearCode (ZMod p) ι} {d : ℕ} :
   · rintro h ⟨z, hz, hn⟩
     exact Nat.cast_le.2 (not_lt.1 fun hw => hn (h z hz hw))
 
-private theorem hammingNorm_x_le_weight (v : Symp ι (ZMod p)) :
-    hammingNorm (Symp.x v) ≤ Symp.weight v := by
-  refine Finset.card_le_card fun i hi => ?_
-  rw [Finset.mem_filter] at hi
-  exact Symp.mem_support.2 (Or.inl hi.2)
-
-private theorem hammingNorm_z_le_weight (v : Symp ι (ZMod p)) :
-    hammingNorm (Symp.z v) ≤ Symp.weight v := by
-  refine Finset.card_le_card fun i hi => ?_
-  rw [Finset.mem_filter] at hi
-  exact Symp.mem_support.2 (Or.inr hi.2)
-
-private theorem weight_mk_zero_right (x : ι → ZMod p) :
-    Symp.weight (Symp.mk x 0) = hammingNorm x := by
-  rw [Symp.weight, Symp.support_mk, hammingNorm]
-  exact congrArg Finset.card (Finset.ext fun i => by simp)
-
-private theorem weight_mk_zero_left (z : ι → ZMod p) :
-    Symp.weight (Symp.mk 0 z) = hammingNorm z := by
-  rw [Symp.weight, Symp.support_mk, hammingNorm]
-  exact congrArg Finset.card (Finset.ext fun i => by simp)
-
 /-- Distance predicate decomposition for a qudit CSS code. -/
 theorem distGE_ofCSS_iff {C_X C_Z : LinearCode (ZMod p) ι} (h : C_X ≤ C_Z.dual) {d : ℕ} :
     (ofCSS h).DistGE d ↔
@@ -1093,16 +1071,16 @@ theorem distGE_ofCSS_iff {C_X C_Z : LinearCode (ZMod p) ι} (h : C_X ≤ C_Z.dua
   · intro hd
     refine ⟨fun x hx hw => ?_, fun z hz hw => ?_⟩
     · have hv := hd (Symp.mk x 0) (mem_dual_hat_ofCSS.2 ⟨hx, C_X.dual.zero_mem⟩)
-        (by rwa [weight_mk_zero_right])
+        (by rwa [Symp.weight_mk_zero_right])
       exact (mem_hat_ofCSS.1 hv).1
     · have hv := hd (Symp.mk 0 z) (mem_dual_hat_ofCSS.2 ⟨C_Z.dual.zero_mem, hz⟩)
-        (by rwa [weight_mk_zero_left])
+        (by rwa [Symp.weight_mk_zero_left])
       exact (mem_hat_ofCSS.1 hv).2
   · rintro ⟨hx, hz⟩ v hv hw
     obtain ⟨hvx, hvz⟩ := mem_dual_hat_ofCSS.1 hv
     exact mem_hat_ofCSS.2
-      ⟨hx _ hvx (lt_of_le_of_lt (hammingNorm_x_le_weight v) hw),
-       hz _ hvz (lt_of_le_of_lt (hammingNorm_z_le_weight v) hw)⟩
+      ⟨hx _ hvx (lt_of_le_of_lt (Symp.hammingNorm_x_le_weight v) hw),
+       hz _ hvz (lt_of_le_of_lt (Symp.hammingNorm_z_le_weight v) hw)⟩
 
 /-- The distance of a qudit CSS code is the minimum of its `X`-distance and `Z`-distance
 (Gottesman, Section 8.2). -/

@@ -369,7 +369,7 @@ theorem distance_eq_two (ha : ∀ i, α i ≠ 0) (hb : ∀ i, β i ≠ 0)
   have hle := FieldStabCode.distance_le_weight (S := code (p := p) α β hab)
     (v := Symp.mk (twoSite β j k) 0) ?_ ?_
   · refine hle.trans ?_
-    rw [FieldStabCode.weight_mk_zero_right]
+    rw [Symp.weight_mk_zero_right]
     exact_mod_cast hammingNorm_twoSite_le β j k
   · rw [code, FieldStabCode.mem_traceDual_hat_ofCSS, Symp.x_mk, Symp.z_mk]
     exact ⟨mem_dual_span_singleton.2 (dotProduct_twoSite β j k), Submodule.zero_mem _⟩

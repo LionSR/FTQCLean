@@ -96,15 +96,6 @@ end Matrix
 
 /-! ### Helper lemmas for `F2` and Hamming weights -/
 
-private theorem f2_add_eq_zero_iff (a b : F2) : a + b = 0 ↔ a = b := by
-  revert a b; decide
-
-private theorem hammingNorm_sum_elim {α β γ : Type*} [Fintype α] [Fintype β]
-    [Zero γ] [DecidableEq γ] (f : α → γ) (g : β → γ) :
-    hammingNorm (Sum.elim f g) = hammingNorm f + hammingNorm g := by
-  simp only [hammingNorm, Finset.card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
-  rfl
-
 private theorem hammingNorm_prod_ite_left {α β γ : Type*} [Fintype α] [Fintype β]
     [DecidableEq α] [Zero γ] [DecidableEq γ] (a₀ : α) (g : β → γ) :
     hammingNorm (fun p : α × β => if a₀ = p.1 then g p.2 else 0) = hammingNorm g := by
@@ -124,30 +115,6 @@ private theorem hammingNorm_prod_ite_right {α β γ : Type*} [Fintype α] [Fint
   · intro b _ hb
     simp [Ne.symm hb]
   · intro h; exact absurd (Finset.mem_univ b₀) h
-
-private theorem enat_le_of_forall_natCast_le {a b : ℕ∞}
-    (h : ∀ d : ℕ, (d : ℕ∞) ≤ a → (d : ℕ∞) ≤ b) : a ≤ b := by
-  cases b with
-  | top => exact le_top
-  | coe n =>
-    cases a with
-    | top =>
-      have h1 : ((n + 1 : ℕ) : ℕ∞) ≤ (n : ℕ∞) := h (n + 1) le_top
-      exact absurd (Nat.cast_le.1 h1) (by omega)
-    | coe m => exact h m le_rfl
-
-private theorem enat_eq_of_forall_natCast_le_iff {a b : ℕ∞}
-    (h : ∀ d : ℕ, (d : ℕ∞) ≤ a ↔ (d : ℕ∞) ≤ b) : a = b :=
-  le_antisymm (enat_le_of_forall_natCast_le fun d hd => (h d).1 hd)
-    (enat_le_of_forall_natCast_le fun d hd => (h d).2 hd)
-
-private theorem rank_submatrix_equiv {K m n m' n' : Type*} [Field K] [Finite n] [Finite n']
-    (H : Matrix m n K) (e₁ : m' ≃ m) (e₂ : n' ≃ n) :
-    (H.submatrix e₁ e₂).rank = H.rank := by
-  refine le_antisymm (Matrix.rank_submatrix_le H e₁ e₂) ?_
-  have h := Matrix.rank_submatrix_le (H.submatrix e₁ e₂) e₁.symm e₂.symm
-  simp only [Matrix.submatrix_submatrix, Equiv.self_comp_symm, Matrix.submatrix_id_id] at h
-  exact h
 
 /-! ### Hypergraph product check matrices and CSS orthogonality -/
 
@@ -475,7 +442,7 @@ theorem finrank_mul_add_rank_hgpHZ {r₁ n₁ r₂ n₂ : Type*}
   have := Fintype.ofFinite n₂
   have hrank : (hgpHZ H₁ H₂).rank = (hgpHX H₂ H₁).rank := by
     rw [hgpHZ_eq_submatrix_hgpHX]
-    exact rank_submatrix_equiv (hgpHX H₂ H₁) (Equiv.prodComm n₁ r₂) (hgpSwapEquiv r₁ n₁ r₂ n₂)
+    exact Matrix.rank_submatrix (hgpHX H₂ H₁) (Equiv.prodComm n₁ r₂) (hgpSwapEquiv r₁ n₁ r₂ n₂)
   rw [hrank]
   have h := finrank_mul_add_rank_hgpHX H₂ H₁
   rw [mul_comm (Module.finrank F2 (LinearCode.ofCheck H₂ᵀ)), mul_comm (Fintype.card r₂)] at h
@@ -679,7 +646,7 @@ private theorem hgpHZ_mulVec_eq_zero_iff {r₁ n₁ r₂ n₂ : Type*}
       · intro i₂' _ hi₂'; simp [Ne.symm hi₂']
       · intro hm; exact absurd (Finset.mem_univ i₂) hm
     rw [hL, hR] at h
-    exact (f2_add_eq_zero_iff _ _).1 h
+    exact CharTwo.add_eq_zero.1 h
   · intro heq
     funext ⟨j₁, i₂⟩
     have h := congrFun (congrFun heq j₁) i₂
@@ -814,7 +781,7 @@ theorem CSSCode.zDistance_hgp_eq_xDistance_swap {r₁ n₁ r₂ n₂ : Type*}
     [DecidableEq r₁] [DecidableEq n₁] [DecidableEq r₂] [DecidableEq n₂]
     (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) :
     (CSSCode.hgp H₁ H₂).zDistance = (CSSCode.hgp H₂ H₁).xDistance := by
-  refine enat_eq_of_forall_natCast_le_iff fun d => ?_
+  refine ENat.eq_of_forall_natCast_le_iff fun d => ?_
   rw [CSSCode.le_zDistance_iff, CSSCode.le_xDistance_iff, CSSCode.zDistGE_hgp_iff]
 
 /-- **Tillich–Zémor `X`-distance lower bound:** `min (d(ker H₂), d(ker H₁ᵀ)) ≤ xDistance`. -/
@@ -825,7 +792,7 @@ theorem CSSCode.min_minDist_le_xDistance_hgp {r₁ n₁ r₂ n₂ : Type*}
     min (ClassicalCode.minDist (LinearCode.ofCheck H₂ : Set (n₂ → F2)))
       (ClassicalCode.minDist (LinearCode.ofCheck H₁ᵀ : Set (r₁ → F2))) ≤
       (CSSCode.hgp H₁ H₂).xDistance := by
-  refine enat_le_of_forall_natCast_le fun d hd => ?_
+  refine ENat.forall_natCast_le_iff_le.1 fun d hd => ?_
   obtain ⟨hd₂, hd₁t⟩ := le_min_iff.1 hd
   rw [CSSCode.le_xDistance_iff, CSSCode.hgp, CSSCode.xDistGE_ofCheck_iff]
   intro v hv hw
@@ -1189,7 +1156,7 @@ theorem ofCheck_openRepCheck_eq_span (m : ℕ) :
       | succ k ih =>
         intro hk
         have hstep := congrFun hx ⟨k, by omega⟩
-        rw [openRepCheck_mulVec_apply, Pi.zero_apply, f2_add_eq_zero_iff] at hstep
+        rw [openRepCheck_mulVec_apply, Pi.zero_apply, CharTwo.add_eq_zero] at hstep
         exact hstep.symm.trans (ih (by omega))
     refine ⟨x 0, funext fun j => ?_⟩
     simpa [smul_eq_mul] using (hconst j.val j.isLt).symm
@@ -1466,7 +1433,7 @@ theorem ofCheck_ringRepCheck_eq_span (L : ℕ) (hL : 2 ≤ L) :
       | succ k ih =>
         intro hk
         have hstep := congrFun hx ⟨k, by omega⟩
-        rw [ringRepCheck_mulVec_apply, Pi.zero_apply, f2_add_eq_zero_iff] at hstep
+        rw [ringRepCheck_mulVec_apply, Pi.zero_apply, CharTwo.add_eq_zero] at hstep
         have hnext : cycNext L hL ⟨k, by omega⟩ = ⟨k + 1, hk⟩ := by
           apply Fin.ext
           dsimp [cycNext]
@@ -1485,7 +1452,7 @@ theorem ofCheck_ringRepCheck_transpose_eq (L : ℕ) (hL : 2 ≤ L) :
     LinearCode.ofCheck (ringRepCheck L hL)ᵀ = LinearCode.ofCheck (ringRepCheck L hL) := by
   ext x
   simp only [LinearCode.mem_ofCheck, funext_iff, Pi.zero_apply, ringRepCheck_mulVec_apply,
-    ringRepCheck_transpose_mulVec_apply, f2_add_eq_zero_iff]
+    ringRepCheck_transpose_mulVec_apply, CharTwo.add_eq_zero]
   constructor
   · intro h i
     have h1 := h (cycNext L hL i)

@@ -121,6 +121,12 @@ theorem hammingNorm_comp_equiv {ι' : Type*} [Fintype ι'] (e : ι' ≃ ι) (x :
   simp only [hammingNorm]
   exact Finset.card_equiv e fun i => by simp
 
+/-- The weight of a word on a disjoint union is the sum of the weights of its two parts. -/
+theorem hammingNorm_sum_elim {ι' : Type*} [Fintype ι'] (f : ι → α) (g : ι' → α) :
+    hammingNorm (Sum.elim f g) = hammingNorm f + hammingNorm g := by
+  simp only [hammingNorm, Finset.card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
+  rfl
+
 /-- The weight of a word of length `n + 1` is the weight of its tail, plus one if its first
 letter is nonzero. -/
 theorem hammingNorm_fin_succ {n : ℕ} (x : Fin (n + 1) → α) :

@@ -87,31 +87,6 @@ open Finset Function Matrix Module
 
 /-! ### Auxiliary lemmas -/
 
-private theorem hammingNorm_sum_elim {α β γ : Type*} [Fintype α] [Fintype β]
-    [Zero γ] [DecidableEq γ] (f : α → γ) (g : β → γ) :
-    hammingNorm (Sum.elim f g) = hammingNorm f + hammingNorm g := by
-  simp only [hammingNorm, Finset.card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
-  rfl
-
-private theorem enat_eq_of_forall_natCast_le_iff {a b : ℕ∞}
-    (h : ∀ d : ℕ, (d : ℕ∞) ≤ a ↔ (d : ℕ∞) ≤ b) : a = b := by
-  cases a with
-  | top =>
-    cases b with
-    | top => rfl
-    | coe n =>
-      have h1 : ((n + 1 : ℕ) : ℕ∞) ≤ (n : ℕ∞) := (h (n + 1)).1 le_top
-      exact absurd (Nat.cast_le.1 h1) (by omega)
-  | coe m =>
-    cases b with
-    | top =>
-      have h1 : ((m + 1 : ℕ) : ℕ∞) ≤ (m : ℕ∞) := (h (m + 1)).2 le_top
-      exact absurd (Nat.cast_le.1 h1) (by omega)
-    | coe n =>
-      have hmn : m ≤ n := Nat.cast_le.1 ((h m).1 le_rfl)
-      have hnm : n ≤ m := Nat.cast_le.1 ((h n).2 le_rfl)
-      exact congrArg Nat.cast (le_antisymm hmn hnm)
-
 /-! ### Two-block CSS codes from commuting square matrices -/
 
 section CommutingTwoBlock
@@ -403,7 +378,7 @@ theorem CSSCode.xDistance_eq_zDistance_ofCommuting_of_submatrix {A B : Matrix ι
     (hAB : A * B = B * A) (e : ι ≃ ι) (he : ∀ i, e (e i) = i)
     (hA : Aᵀ = A.submatrix e e) (hB : Bᵀ = B.submatrix e e) :
     (CSSCode.ofCommuting A B hAB).xDistance = (CSSCode.ofCommuting A B hAB).zDistance := by
-  refine enat_eq_of_forall_natCast_le_iff fun d => ?_
+  refine ENat.eq_of_forall_natCast_le_iff fun d => ?_
   rw [CSSCode.le_xDistance_iff, CSSCode.le_zDistance_iff]
   exact CSSCode.xDistGE_iff_zDistGE_ofCommuting_of_submatrix hAB e he hA hB d
 
