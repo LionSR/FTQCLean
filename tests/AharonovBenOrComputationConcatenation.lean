@@ -35,6 +35,7 @@ run_cmd
   for n in [``theorem14, ``theorem14_programs, ``theorem14_decaying,
       ``theorem14_bounded, ``theorem14_dimensions, ``theorem14_layeredCircuit,
       ``theorem14_unitaryCircuit, ``theorem14_layeredCircuit_dimensions,
+      ``theorem14_unitaryCircuit_dimensions,
       ``VotingRule.read_dependsOn] do
     for a in ← Lean.collectAxioms n do
       unless [`propext, `Classical.choice, `Quot.sound].contains a do
