@@ -184,6 +184,9 @@ import FTQCLean.FT.AharonovBenOr.Lattice.SharedThreshold
 import FTQCLean.FT.Threshold.AccuracyFamily
 import FTQCLean.FT.Threshold.CorrelatedNoise
 import FTQCLean.FT.Threshold.CorrelatedThreshold
+import FTQCLean.ForMathlib.GroupTheory.CayleyFamily
+import FTQCLean.ForMathlib.GroupTheory.SLThreeCard
+import FTQCLean.ForMathlib.GroupTheory.SLThreeFamily
 import FTQCLean.ForMathlib.LinearAlgebra.TensorComplexExact
 import FTQCLean.ForMathlib.Probability.DominatedMixture
 import FTQCLean.Stabilizer.FieldSingleton
