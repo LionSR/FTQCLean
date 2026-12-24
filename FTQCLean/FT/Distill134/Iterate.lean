@@ -13,7 +13,7 @@ outputs of one round are the inputs of the next, and two rounds detect up to eig
 states in the pool of `15²`. This file states the iteration for every code with fault-tolerant
 Clifford gadgets and every `t`, as a statement about the encoded circuit with faults.
 
-A distillation tree has noisy magic blocks at its leaves and a round of
+A distillation tree (`DistillSteps.DistTree`) has noisy magic blocks at its leaves and a round of
 `FTQCLean.FT.Distill134.Round` at every node. Every round applies its error correction to its
 inputs, also from the second round on.
 
@@ -41,104 +41,62 @@ local notation "Q15" => {x : Fin 4 → ZMod 2 // x ≠ 0}
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {X : ι → Type} [∀ i, Fintype (X i)]
   [∀ i, DecidableEq (X i)] {C : QCode (∀ i, X i)} {t : ℕ}
 
-variable (D : QCode.IdealDecoder C t L1) in
-/-- **A distillation tree** (step 8): a leaf is a noisy magic block (step 1) with a claimed
-weight of its error; a node is a round of Protocol 13.4 applied to the outputs of 15 subtrees. -/
-inductive Tree (O : Type) : Type
-  | leaf (ψ : (∀ i, X i) → ℂ) (r : ℕ) : Tree O
-  | node (R : Round D O) (child : Q15 → Tree O) : Tree O
+variable (D : QCode.IdealDecoder C t L1) (O : Type)
 
-variable {D : QCode.IdealDecoder C t L1} {O : Type}
+/-- **The distillation trees of a code** (step 8): a leaf is a noisy magic block (step 1) with a
+claimed weight of its error; a node is a round of Protocol 13.4 applied to the outputs of 15
+subtrees. -/
+abbrev Tree : Type := DistTree (((∀ i, X i) → ℂ) × ℕ) (Round D O)
+
+/-- The faults of the leaves and rounds of the trees of a code: a good leaf is a fault-tolerant
+preparation of `|T⟩`; a round is within its budgets when it is accepted, at most `t` faults reach
+every block and steps 6–7 have at most `t` faults. -/
+def treeBudget : DistTree.Budget (((∀ i, X i) → ℂ) × ℕ) (Round D O) where
+  t := t
+  goodLeaf a := D.IsFTPrep magicL a.1 a.2
+  leafOut := Prod.snd
+  roundOut := Round.outFaults
+  ec := Round.sEC
+  ok R := R.Accepted ∧ (∀ j, R.blockFaults j ≤ t) ∧ R.outFaults ≤ t
+
+variable {D O}
 
 /-- The (unnormalized) output state of a distillation tree. -/
-noncomputable def Tree.state : Tree D O → (∀ i, X i) → ℂ
-  | .leaf ψ _ => ψ
-  | .node R child => R.op *ᵥ blockVec fun j => (child j).state
+noncomputable def Tree.state (T : Tree D O) : (∀ i, X i) → ℂ :=
+  T.fold Prod.fst fun R ψ => R.op *ᵥ blockVec ψ
 
 /-- The claimed weight of the error of the output of a distillation tree. -/
-def Tree.outFaults : Tree D O → ℕ
-  | .leaf _ r => r
-  | .node R _ => R.outFaults
+def Tree.outFaults (T : Tree D O) : ℕ := T.root Prod.snd Round.outFaults
 
 /-- **A good distillation tree**: a good leaf is a fault-tolerant preparation of `|T⟩`; a good
 node is an accepted round within its budgets with at most two children that are not good. -/
-def Tree.Good : Tree D O → Prop
-  | .leaf ψ r => D.IsFTPrep magicL ψ r
-  | .node R child => ∃ E : Finset Q15, E.card ≤ 2 ∧
-      (∀ j, j ∉ E → (child j).Good ∧ (child j).outFaults + R.sEC j ≤ t) ∧
-      R.Accepted ∧ (∀ j, R.blockFaults j ≤ t) ∧ R.outFaults ≤ t
+def Tree.Good (T : Tree D O) : Prop := (treeBudget D O).Good T
 
 /-- **Step 8 of Protocol 13.4, any number of rounds, any code, any `t`**: the output of a good
 distillation tree is a fault-tolerant preparation of `|T⟩`, with an error of weight at most the
 faults of steps 6–7 of its last round. The subtrees that are not good are arbitrary. -/
-theorem Tree.isFTPrep (T : Tree D O) (hT : T.Good) : D.IsFTPrep magicL T.state T.outFaults := by
-  induction T with
-  | leaf ψ r => exact hT
-  | node R child ih =>
-    obtain ⟨E, hE, hch, hacc, hblk, hout⟩ := hT
-    exact R.isFTPrep_blockVec hE (fun j hj => ih j (hch j hj).1) (fun j hj => (hch j hj).2)
-      hacc hblk hout
+theorem Tree.isFTPrep (T : Tree D O) (hT : T.Good) : D.IsFTPrep magicL T.state T.outFaults :=
+  DistTree.Budget.Good.fold (P := D.IsFTPrep magicL) (fun _ h => h)
+    (fun R _ _ _ hE hψ hr hok => R.isFTPrep_blockVec hE hψ hr hok.1 hok.2.1 hok.2.2) hT
 
 /-- A tree whose rounds are all accepted and within their budgets, whatever its leaves are. -/
-def Tree.InBudget : Tree D O → Prop
-  | .leaf _ _ => True
-  | .node R child => R.Accepted ∧ (∀ j, R.blockFaults j ≤ t) ∧ R.outFaults ≤ t ∧
-      (∀ j, (child j).outFaults + R.sEC j ≤ t) ∧ ∀ j, (child j).InBudget
+def Tree.InBudget (T : Tree D O) : Prop := (treeBudget D O).InBudget T
 
-/-- A tree of exactly `n` rounds on every branch. -/
-def Tree.Uniform : ℕ → Tree D O → Prop
-  | 0, .leaf _ _ => True
-  | n + 1, .node _ child => ∀ j, (child j).Uniform n
-  | _, _ => False
-
-open Classical in
 /-- The number of bad leaves: the magic blocks of step 1 that are not fault-tolerant preparations
 of `|T⟩` with their claimed weight. -/
-noncomputable def Tree.badLeaves : Tree D O → ℕ
-  | .leaf ψ r => if D.IsFTPrep magicL ψ r then 0 else 1
-  | .node _ child => ∑ j, (child j).badLeaves
+noncomputable def Tree.badLeaves (T : Tree D O) : ℕ := (treeBudget D O).badLeaves T
 
 /-- **Counting bad magic states**: a tree of `n` rounds within its budgets with fewer than `3 ^ n`
 bad leaves is good, because at most two children of a node can have `3 ^ n` bad leaves each. -/
-theorem Tree.good_of_badLeaves_lt :
-    ∀ (n : ℕ) (T : Tree D O), T.Uniform n → T.InBudget → T.badLeaves < 3 ^ n → T.Good := by
-  intro n
-  induction n with
-  | zero =>
-    intro T hU _ hbad
-    cases T with
-    | leaf ψ r =>
-      classical
-      simp only [Tree.badLeaves, pow_zero] at hbad
-      split_ifs at hbad with h
-      · exact h
-      · omega
-    | node R child => exact hU.elim
-  | succ n ih =>
-    intro T hU hB hbad
-    cases T with
-    | leaf ψ r => exact hU.elim
-    | node R child =>
-      classical
-      obtain ⟨hacc, hblk, hout, hch, hin⟩ := hB
-      let E : Finset Q15 := univ.filter fun j => 3 ^ n ≤ (child j).badLeaves
-      have hsum : E.card * 3 ^ n ≤ ∑ j, (child j).badLeaves := by
-        calc E.card * 3 ^ n = ∑ j ∈ E, 3 ^ n := by rw [sum_const, smul_eq_mul]
-          _ ≤ ∑ j ∈ E, (child j).badLeaves := sum_le_sum fun j hj => (mem_filter.mp hj).2
-          _ ≤ ∑ j, (child j).badLeaves := sum_le_sum_of_subset (subset_univ _)
-      have hlt : ∑ j, (child j).badLeaves < 3 * 3 ^ n := by
-        rw [← pow_succ']; exact hbad
-      refine ⟨E, ?_, fun j hj => ⟨ih _ (hU j) (hin j) ?_, hch j⟩, hacc, hblk, hout⟩
-      · by_contra h
-        have : 3 * 3 ^ n ≤ E.card * 3 ^ n := Nat.mul_le_mul_right _ (by omega)
-        omega
-      · simpa [E] using hj
+theorem Tree.good_of_badLeaves_lt (n : ℕ) (T : Tree D O) (hn : T.Uniform n) (hT : T.InBudget)
+    (hbad : T.badLeaves < 3 ^ n) : T.Good :=
+  DistTree.Budget.good_of_badLeaves_lt n T hn hT hbad
 
 /-- **`n` rounds of Protocol 13.4 tolerate `3 ^ n - 1` bad magic states**: the output is a
 fault-tolerant preparation of `|T⟩` when all rounds are within their budgets. -/
 theorem Tree.isFTPrep_of_badLeaves_lt {n : ℕ} (T : Tree D O) (hn : T.Uniform n)
     (hT : T.InBudget) (hbad : T.badLeaves < 3 ^ n) : D.IsFTPrep magicL T.state T.outFaults :=
-  T.isFTPrep (Tree.good_of_badLeaves_lt n T hn hT hbad)
+  T.isFTPrep (T.good_of_badLeaves_lt n hn hT hbad)
 
 /-- **Two rounds detect up to eight erroneous magic states in the pool of `15²`** (the count
 printed after Protocol 13.4, for the encoded circuit): if at most eight of the `225` magic blocks

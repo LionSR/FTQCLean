@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.PrimePower
 import FTQCLean.Stabilizer.EvenField
+import FTQCLean.Symplectic.Distance
 import FTQCLean.Symplectic.Reindex
 
 /-!
@@ -19,9 +20,10 @@ stabilizer codes, in odd and even characteristic:
 * **Lengthening**: `[[n, k, d]]_q` gives `[[n + 1, k, d]]_q`.
 * **Subcode**: `[[n, k, d]]_q` with `k ≥ 1` gives `[[n, k - 1, d]]_q`.
 
-The arguments live in the symplectic space over any field `K`. We write `Symp.Good V d` when every
-vector of the symplectic dual `V^⊥` of weight `< d` lies in `V`. For a true stabilizer code this
-is the distance condition (`FieldStabCode.distGE_iff_good`).
+The arguments live in the symplectic space over any field `K`, with the distance condition
+`Symp.DistGE V d` of a subspace `V`: every vector of the symplectic dual `V^⊥` of weight `< d`
+lies in `V`. For a true stabilizer code this is the distance condition of the code
+(`FieldStabCode.distGE_iff_hatF`).
 -/
 
 open Module
@@ -29,10 +31,6 @@ open Module
 namespace Symp
 
 variable {K ι κ : Type*} [Field K] [Fintype ι] [Fintype κ] [DecidableEq K]
-
-/-- Every vector of `V^⊥` of weight `< d` lies in `V`. -/
-def Good (V : Submodule K (Symp ι K)) (d : ℕ) : Prop :=
-  ∀ v ∈ dual V, weight v < d → v ∈ V
 
 omit [DecidableEq K] in
 theorem form_eq_fst_snd (u u' : Symp (ι ⊕ κ) K) :
@@ -91,8 +89,8 @@ theorem snd_mem_dual {V : Submodule K (Symp ι K)} {W : Submodule K (Symp κ K)}
     zero_add] at this
 
 /-- **Direct sum.** -/
-theorem good_sumSub {V : Submodule K (Symp ι K)} {W : Submodule K (Symp κ K)} {d₁ d₂ : ℕ}
-    (hV : Good V d₁) (hW : Good W d₂) : Good (sumSub V W) (min d₁ d₂) := by
+theorem distGE_sumSub {V : Submodule K (Symp ι K)} {W : Submodule K (Symp κ K)} {d₁ d₂ : ℕ}
+    (hV : DistGE V d₁) (hW : DistGE W d₂) : DistGE (sumSub V W) (min d₁ d₂) := by
   intro u hu hw
   have hwt := weight_sumElim (fst u) (snd u)
   rw [sumElim_fst_snd] at hwt
@@ -122,16 +120,16 @@ theorem dual_zLine : dual (zLine (K := K)) = zLine := by
   rw [finrank_zLine]
   omega
 
-theorem good_zLine (d : ℕ) : Good (zLine (K := K)) d := by
+theorem distGE_zLine (d : ℕ) : DistGE (zLine (K := K)) d := by
   intro v hv _
   rwa [dual_zLine] at hv
 
 /-- **Subcode.** An isotropic subspace with `dim V < n` lies in an isotropic subspace of one more
 dimension whose dual is contained in `V^⊥`; in particular the distance condition is inherited. -/
-theorem exists_good_succ {V : Submodule K (Symp ι K)} (hV : IsIsotropic V)
-    (hk : finrank K V < Fintype.card ι) {d : ℕ} (hd : Good V d) :
+theorem exists_distGE_succ {V : Submodule K (Symp ι K)} (hV : IsIsotropic V)
+    (hk : finrank K V < Fintype.card ι) {d : ℕ} (hd : DistGE V d) :
     ∃ V' : Submodule K (Symp ι K), IsIsotropic V' ∧ finrank K V' = finrank K V + 1 ∧
-      Good V' d := by
+      DistGE V' d := by
   have hdim := finrank_add_finrank_dual V
   have hlt : V < dual V := by
     refine lt_of_le_of_ne (isIsotropic_iff_le_dual.1 hV) fun h => ?_
@@ -179,14 +177,14 @@ namespace FieldStabCode
 variable {p : ℕ} [Fact p.Prime] {F : Type*} [Field F] [Finite F] [DecidableEq F]
   [Algebra (ZMod p) F] {ι κ : Type*} [Fintype ι] [Fintype κ]
 
-theorem distGE_iff_good (S : FieldStabCode p F ι) (hS : S.IsTrue) {d : ℕ} :
-    S.DistGE d ↔ Symp.Good (S.hatF hS) d := by
+theorem distGE_iff_hatF (S : FieldStabCode p F ι) (hS : S.IsTrue) {d : ℕ} :
+    S.DistGE d ↔ Symp.DistGE (S.hatF hS) d := by
   rw [distGE_iff_symp, traceDual_hat_of_isTrue S hS]
   rfl
 
 /-- A true code from an isotropic `GF(q)`-subspace with the distance condition. -/
-theorem exists_of_good (hp : Odd p) (W : Submodule F (Symp ι F)) (hW : Symp.IsIsotropic W)
-    {d : ℕ} (hd : Symp.Good W d) :
+theorem exists_of_distGE (hp : Odd p) (W : Submodule F (Symp ι F)) (hW : Symp.IsIsotropic W)
+    {d : ℕ} (hd : Symp.DistGE W d) :
     ∃ (S : FieldStabCode p F ι) (hS : S.IsTrue),
       S.numLogicalF hS + finrank F W = Fintype.card ι ∧ S.DistGE d := by
   have hT := isTrue_ofIsotropicF hp W hW
@@ -194,7 +192,7 @@ theorem exists_of_good (hp : Odd p) (W : Submodule F (Symp ι F)) (hW : Symp.IsI
   · have h1 := (ofIsotropicF hp W hW).rankF_add_numLogicalF hT
     rw [rankF_ofIsotropicF] at h1
     omega
-  · rw [distGE_iff_good _ hT, hatF_ofIsotropicF]
+  · rw [distGE_iff_hatF _ hT, hatF_ofIsotropicF]
     exact hd
 
 /-- **Direct sum** of true `GF(q)` codes, odd characteristic. -/
@@ -202,9 +200,9 @@ theorem exists_directSum (hp : Odd p) (S : FieldStabCode p F ι) (hS : S.IsTrue)
     (T : FieldStabCode p F κ) (hT : T.IsTrue) {d₁ d₂ : ℕ} (h₁ : S.DistGE d₁) (h₂ : T.DistGE d₂) :
     ∃ (U : FieldStabCode p F (ι ⊕ κ)) (hU : U.IsTrue),
       U.numLogicalF hU = S.numLogicalF hS + T.numLogicalF hT ∧ U.DistGE (min d₁ d₂) := by
-  obtain ⟨U, hU, h1, h2⟩ := exists_of_good hp _
+  obtain ⟨U, hU, h1, h2⟩ := exists_of_distGE hp _
     (Symp.isIsotropic_sumSub (S.isIsotropic_hatF hS) (T.isIsotropic_hatF hT))
-    (Symp.good_sumSub ((distGE_iff_good S hS).1 h₁) ((distGE_iff_good T hT).1 h₂))
+    (Symp.distGE_sumSub ((distGE_iff_hatF S hS).1 h₁) ((distGE_iff_hatF T hT).1 h₂))
   refine ⟨U, hU, ?_, h2⟩
   have hS' := S.rankF_add_numLogicalF hS
   have hT' := T.rankF_add_numLogicalF hT
@@ -217,9 +215,9 @@ theorem exists_lengthen (hp : Odd p) (S : FieldStabCode p F ι) (hS : S.IsTrue) 
     (h : S.DistGE d) :
     ∃ (U : FieldStabCode p F (ι ⊕ Unit)) (hU : U.IsTrue),
       U.numLogicalF hU = S.numLogicalF hS ∧ U.DistGE d := by
-  obtain ⟨U, hU, h1, h2⟩ := exists_of_good hp _
+  obtain ⟨U, hU, h1, h2⟩ := exists_of_distGE hp _
     (Symp.isIsotropic_sumSub (S.isIsotropic_hatF hS) Symp.isIsotropic_zLine)
-    (Symp.good_sumSub ((distGE_iff_good S hS).1 h) (Symp.good_zLine d))
+    (Symp.distGE_sumSub ((distGE_iff_hatF S hS).1 h) (Symp.distGE_zLine d))
   refine ⟨U, hU, ?_, by rwa [min_self] at h2⟩
   have hS' := S.rankF_add_numLogicalF hS
   rw [Symp.finrank_sumSub, Symp.finrank_zLine, Fintype.card_sum, Fintype.card_unit] at h1
@@ -233,9 +231,9 @@ theorem exists_subcode (hp : Odd p) (S : FieldStabCode p F ι) (hS : S.IsTrue)
       U.numLogicalF hU + 1 = S.numLogicalF hS ∧ U.DistGE d := by
   have hS' := S.rankF_add_numLogicalF hS
   rw [rankF] at hS'
-  obtain ⟨V', hV', hdim, hgood⟩ := Symp.exists_good_succ (S.isIsotropic_hatF hS) (by omega)
-    ((distGE_iff_good S hS).1 h)
-  obtain ⟨U, hU, h1, h2⟩ := exists_of_good hp V' hV' hgood
+  obtain ⟨V', hV', hdim, hgood⟩ := Symp.exists_distGE_succ (S.isIsotropic_hatF hS) (by omega)
+    ((distGE_iff_hatF S hS).1 h)
+  obtain ⟨U, hU, h1, h2⟩ := exists_of_distGE hp V' hV' hgood
   exact ⟨U, hU, by omega, h2⟩
 
 end FieldStabCode
@@ -247,14 +245,14 @@ namespace EvenFieldStabCode
 variable {F : Type*} [Field F] [Finite F] [DecidableEq F] [Algebra (ZMod 2) F]
   {ι κ : Type*} [Fintype ι] [Fintype κ]
 
-theorem distGE_iff_good (S : EvenFieldStabCode F ι) (hS : S.IsTrue) {d : ℕ} :
-    S.DistGE d ↔ Symp.Good (S.hatF hS) d := by
+theorem distGE_iff_hatF (S : EvenFieldStabCode F ι) (hS : S.IsTrue) {d : ℕ} :
+    S.DistGE d ↔ Symp.DistGE (S.hatF hS) d := by
   rw [distGE_iff_symp, traceDual_hat_of_isTrue S hS]
   rfl
 
 /-- A true code from an isotropic `GF(2^m)`-subspace with the distance condition. -/
-theorem exists_of_good (W : Submodule F (Symp ι F)) (hW : Symp.IsIsotropic W)
-    {d : ℕ} (hd : Symp.Good W d) :
+theorem exists_of_distGE (W : Submodule F (Symp ι F)) (hW : Symp.IsIsotropic W)
+    {d : ℕ} (hd : Symp.DistGE W d) :
     ∃ (S : EvenFieldStabCode F ι) (hS : S.IsTrue),
       S.numLogicalF hS + finrank F W = Fintype.card ι ∧ S.DistGE d := by
   have hT := isTrue_ofIsotropicF W hW
@@ -262,7 +260,7 @@ theorem exists_of_good (W : Submodule F (Symp ι F)) (hW : Symp.IsIsotropic W)
   · have h1 := (ofIsotropicF W hW).rankF_add_numLogicalF hT
     rw [rankF_ofIsotropicF] at h1
     omega
-  · rw [distGE_iff_good _ hT, hatF_ofIsotropicF]
+  · rw [distGE_iff_hatF _ hT, hatF_ofIsotropicF]
     exact hd
 
 /-- **Direct sum** of true `GF(2^m)` codes. -/
@@ -271,9 +269,9 @@ theorem exists_directSum (S : EvenFieldStabCode F ι) (hS : S.IsTrue)
     (h₂ : T.DistGE d₂) :
     ∃ (U : EvenFieldStabCode F (ι ⊕ κ)) (hU : U.IsTrue),
       U.numLogicalF hU = S.numLogicalF hS + T.numLogicalF hT ∧ U.DistGE (min d₁ d₂) := by
-  obtain ⟨U, hU, h1, h2⟩ := exists_of_good _
+  obtain ⟨U, hU, h1, h2⟩ := exists_of_distGE _
     (Symp.isIsotropic_sumSub (S.isIsotropic_hatF hS) (T.isIsotropic_hatF hT))
-    (Symp.good_sumSub ((distGE_iff_good S hS).1 h₁) ((distGE_iff_good T hT).1 h₂))
+    (Symp.distGE_sumSub ((distGE_iff_hatF S hS).1 h₁) ((distGE_iff_hatF T hT).1 h₂))
   refine ⟨U, hU, ?_, h2⟩
   have hS' := S.rankF_add_numLogicalF hS
   have hT' := T.rankF_add_numLogicalF hT
@@ -285,9 +283,9 @@ theorem exists_directSum (S : EvenFieldStabCode F ι) (hS : S.IsTrue)
 theorem exists_lengthen (S : EvenFieldStabCode F ι) (hS : S.IsTrue) {d : ℕ} (h : S.DistGE d) :
     ∃ (U : EvenFieldStabCode F (ι ⊕ Unit)) (hU : U.IsTrue),
       U.numLogicalF hU = S.numLogicalF hS ∧ U.DistGE d := by
-  obtain ⟨U, hU, h1, h2⟩ := exists_of_good _
+  obtain ⟨U, hU, h1, h2⟩ := exists_of_distGE _
     (Symp.isIsotropic_sumSub (S.isIsotropic_hatF hS) Symp.isIsotropic_zLine)
-    (Symp.good_sumSub ((distGE_iff_good S hS).1 h) (Symp.good_zLine d))
+    (Symp.distGE_sumSub ((distGE_iff_hatF S hS).1 h) (Symp.distGE_zLine d))
   refine ⟨U, hU, ?_, by rwa [min_self] at h2⟩
   have hS' := S.rankF_add_numLogicalF hS
   rw [Symp.finrank_sumSub, Symp.finrank_zLine, Fintype.card_sum, Fintype.card_unit] at h1
@@ -301,9 +299,9 @@ theorem exists_subcode (S : EvenFieldStabCode F ι) (hS : S.IsTrue)
       U.numLogicalF hU + 1 = S.numLogicalF hS ∧ U.DistGE d := by
   have hS' := S.rankF_add_numLogicalF hS
   rw [rankF] at hS'
-  obtain ⟨V', hV', hdim, hgood⟩ := Symp.exists_good_succ (S.isIsotropic_hatF hS) (by omega)
-    ((distGE_iff_good S hS).1 h)
-  obtain ⟨U, hU, h1, h2⟩ := exists_of_good V' hV' hgood
+  obtain ⟨V', hV', hdim, hgood⟩ := Symp.exists_distGE_succ (S.isIsotropic_hatF hS) (by omega)
+    ((distGE_iff_hatF S hS).1 h)
+  obtain ⟨U, hU, h1, h2⟩ := exists_of_distGE V' hV' hgood
   exact ⟨U, hU, by omega, h2⟩
 
 end EvenFieldStabCode

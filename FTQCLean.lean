@@ -1716,6 +1716,7 @@ import FTQCLean.Stabilizer.Syndrome
 import FTQCLean.Symplectic.Basic
 import FTQCLean.Symplectic.Reindex
 import FTQCLean.Symplectic.Weight
+import FTQCLean.Symplectic.Distance
 import FTQCLean.Codes.Quantum.Distillation
 import FTQCLean.Codes.Quantum.MagicTwirl
 import FTQCLean.Crypto.Authentication
@@ -2158,6 +2159,7 @@ import FTQCLean.FT.GeneralCode.DistillationSteps
 import FTQCLean.FT.GeneralCode.DistillationStepsSteane
 import FTQCLean.FT.GeneralCode.DistillationStepsStochastic
 import FTQCLean.FT.GeneralCode.UniversalFrom
+import FTQCLean.FT.GeneralCode.DistTree
 import FTQCLean.FT.KnillConcatSemantics
 import FTQCLean.FT.KnillConcatTeleport
 import FTQCLean.FT.KnillHTower
@@ -2562,10 +2564,14 @@ import FTQCLean.FT.Threshold.AGP.SwitchRestCert
 import FTQCLean.FT.Threshold.AGP.CSSRun
 import FTQCLean.FT.Threshold.AGP.CSSFrameFaults
 import FTQCLean.FT.Threshold.AGP.CSSReading
+import FTQCLean.FT.Threshold.AGP.CSSTape
+import FTQCLean.FT.Threshold.AGP.CSSDecoder
+import FTQCLean.FT.Threshold.AGP.CSSDecoderChecks
 import FTQCLean.FT.Threshold.PostSelectExRec
 import FTQCLean.FT.Threshold.PostSelectWiring
 import FTQCLean.FT.Threshold.PostSelectDag
 import FTQCLean.FT.Threshold.TapeAverage
+import FTQCLean.FT.Threshold.CSSDag
 import FTQCLean.FT.Threshold.RealizedIn
 import FTQCLean.FT.Threshold.LevelDependent
 import FTQCLean.FT.Threshold.LevelDependentExRec

@@ -98,21 +98,11 @@ open CSSTower HTower STower ATower MTower MInj QCoh
 variable {Out : Type} {A : FCircuit Out} {R : Type} [Fintype R] [DecidableEq R]
 
 variable (A R) in
-/-- **The magic register of a scheduled circuit with feed-forward**: injective qubits `ι`, never
-prepared, whose first locations `wl` are plain waits; every Hadamard and phase gate acts on a
-magic qubit or on a prepared qubit; two locations on a common qubit are performed at different
+/-- **The magic register of a scheduled circuit with feed-forward**: magic qubits
+(`MInj.MagicReg`) and a schedule; two locations on a common qubit are performed at different
 steps, in the order of the program, and the locations of larger rank are performed later. No rank
 is asked of the first locations. -/
-structure SReg where
-  /-- The magic qubits. -/
-  ι : R → A.C.Q
-  /-- The first location on every magic qubit. -/
-  wl : R → A.C.L
-  inj : Function.Injective ι
-  pf : ∀ κ, PrepFirstH (fun l => A.had κ l || A.ph κ l) (Set.range ι) A.C.prog
-  first : ∀ r, FirstOn (ι r) (wl r) A.C.prog
-  wlf : ∀ κ r, A.had κ (wl r) = false ∧ A.ph κ (wl r) = false
-  wlinj : Function.Injective wl
+structure SReg extends MInj.MagicReg A R where
   /-- The time step of every location. -/
   time : A.C.L → ℕ
   sched : IsSched A.C.prog time
@@ -147,36 +137,26 @@ theorem rank_seqTime (A : FCircuit Out) (l l' : A.C.L) (h : A.rk l < A.rk l') :
 location per time step. -/
 instance : SMagic (MInj.MagicIn A R) A R where
   reg M :=
-    { ι := M.ι, wl := M.wl, inj := M.inj, pf := M.pf, first := M.first, wlf := M.wlf
-      wlinj := M.wlinj, time := seqTime A.C, sched := isSched_seqTime A.C, rank := rank_seqTime A }
+    { M.toMagicReg with
+      time := seqTime A.C, sched := isSched_seqTime A.C, rank := rank_seqTime A }
 
 section Towers
 
 variable {𝓜 : Type} [SMagic 𝓜 A R]
 
 /-- The level `0`: the circuit; its logical record is its record. -/
-def jlev0 (M : 𝓜) : JLevel A R where
-  B := reflag A.C A.C.had A.C.ph id
-  hadK := A.had
-  phK := A.ph
-  roK _ r := r
-  own l := l
-  ι := (SMagic.reg M).ι
-  wl := (SMagic.reg M).wl
+def jlev0 (M : 𝓜) : JLevel A R := (SMagic.reg M).level0
 
 /-- The schedule of the level `0`. -/
 def jtime0 (M : 𝓜) : (jlev0 M).B.L → ℕ := (SMagic.reg M).time
 
 omit [Fintype R] [DecidableEq R] in
-theorem jgood_lev0 (M : 𝓜) : LateMagic.JGood A (jlev0 M) where
-  flags κ κ' s h := A.causal.flags κ κ' s h
-  sorted := A.causal.sorted
-  ro _ _ _ _ i _ h := h i le_rfl
-  inj := (SMagic.reg M).inj
-  pf := (SMagic.reg M).pf
-  first := (SMagic.reg M).first
-  wlf := (SMagic.reg M).wlf
-  wlinj := (SMagic.reg M).wlinj
+theorem jgood_lev0 (M : 𝓜) : LateMagic.JGood A (jlev0 M) := (SMagic.reg M).jgood_level0
+
+omit [Fintype R] [DecidableEq R] in
+/-- For a register whose first locations have minimal rank, the level `0` is the level `0` of the
+tower without a schedule. -/
+theorem jlev0_eq (M : MInj.MagicIn A R) : jlev0 M = jlevel0 M := rfl
 
 omit [Fintype R] [DecidableEq R] in
 /-- The level `0` is scheduled. -/

@@ -106,10 +106,11 @@ theorem next (hg : JGood A lv) : JGood A lv.next where
 end JGood
 
 variable (A R) in
-/-- **The magic register of a circuit with feed-forward**: injective qubits `ι` (the magic
-qubits), never prepared, whose first locations `wl` are plain waits of minimal rank; every
-Hadamard and phase gate acts on a magic qubit or on a prepared qubit. -/
-structure MagicIn where
+/-- **Magic qubits of a circuit with feed-forward**: injective qubits `ι`, never prepared, whose
+first locations `wl` are plain waits; every Hadamard and phase gate acts on a magic qubit or on a
+prepared qubit. A register whose states all enter first (`MagicIn`) and a register whose states
+enter along a schedule (`QHam.SReg`) add a condition on the time of the first locations. -/
+structure MagicReg where
   /-- The magic qubits. -/
   ι : R → A.C.Q
   /-- The first location on every magic qubit. -/
@@ -119,10 +120,16 @@ structure MagicIn where
   first : ∀ r, FirstOn (ι r) (wl r) A.C.prog
   wlf : ∀ κ r, A.had κ (wl r) = false ∧ A.ph κ (wl r) = false
   wlinj : Function.Injective wl
+
+variable (A R) in
+/-- **The magic register of a circuit with feed-forward**: magic qubits whose first locations have
+minimal rank. -/
+structure MagicIn extends MagicReg A R where
   minr : ∀ r l, A.rk (wl r) ≤ A.rk l
 
-/-- The level `0`: the circuit; its logical record is its record. -/
-def jlevel0 (M : MagicIn A R) : JLevel A R where
+/-- The level `0` of a circuit with magic qubits: the circuit; its logical record is its
+record. -/
+def MagicReg.level0 (M : MagicReg A R) : JLevel A R where
   B := reflag A.C A.C.had A.C.ph id
   hadK := A.had
   phK := A.ph
@@ -131,13 +138,10 @@ def jlevel0 (M : MagicIn A R) : JLevel A R where
   ι := M.ι
   wl := M.wl
 
-/-- **The tower with magic states injected at every level.** -/
-noncomputable def jlevel (M : MagicIn A R) : ℕ → JLevel A R
-  | 0 => jlevel0 M
-  | k + 1 => (jlevel M k).next
-
 omit [Fintype R] [DecidableEq R] in
-theorem jgood_level0 (M : MagicIn A R) : JGood A (jlevel0 M) where
+/-- The level `0` satisfies the invariants, except that nothing is known about the ranks of the
+first locations. -/
+theorem MagicReg.jgood_level0 (M : MagicReg A R) : LateMagic.JGood A M.level0 where
   flags κ κ' s h := A.causal.flags κ κ' s h
   sorted := A.causal.sorted
   ro _ _ _ _ i _ h := h i le_rfl
@@ -146,6 +150,18 @@ theorem jgood_level0 (M : MagicIn A R) : JGood A (jlevel0 M) where
   first := M.first
   wlf := M.wlf
   wlinj := M.wlinj
+
+/-- The level `0`: the circuit; its logical record is its record. -/
+def jlevel0 (M : MagicIn A R) : JLevel A R := M.level0
+
+/-- **The tower with magic states injected at every level.** -/
+noncomputable def jlevel (M : MagicIn A R) : ℕ → JLevel A R
+  | 0 => jlevel0 M
+  | k + 1 => (jlevel M k).next
+
+omit [Fintype R] [DecidableEq R] in
+theorem jgood_level0 (M : MagicIn A R) : JGood A (jlevel0 M) where
+  toLate := M.jgood_level0
   minr r t := M.minr r t
 
 theorem jgood_level (M : MagicIn A R) : ∀ k, JGood A (jlevel M k)

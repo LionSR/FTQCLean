@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.GeneralCode.DistillationSteps
+import FTQCLean.FT.GeneralCode.DistTree
 
 /-!
 # Protocol 13.4 for the Steane code: concrete steps 3 and 6–7, and the iteration (step 8)
@@ -55,9 +56,9 @@ punctured Reed–Muller code `R*(1, 4) = C_X ∪ (1 + C_X)`, whose words are
 * `RoundBranch.isFTPrep_iterate`: **step 8, one iteration**: if every input block except at most
   two is the output of a fault-tolerant preparation of `|T̄⟩` (for instance a previous round),
   another round is a fault-tolerant preparation of `|T̄⟩`.
-* `DistTree`, `DistTree.Good`, `DistTree.isFTPrep`: **step 8, any number of rounds**: a tree of
-  rounds over noisy step-1 states is a fault-tolerant preparation of `|T̄⟩` whenever each round is
-  within its budget and has at most two children that are not good.
+* `SteaneTree`, `DistTree.Good`, `DistTree.isFTPrep`: **step 8, any number of rounds**: a tree of
+  rounds (`DistTree`) over noisy step-1 states is a fault-tolerant preparation of `|T̄⟩` whenever
+  each round is within its budget and has at most two children that are not good.
 * `steane_protocol134_hypotheses`: all hypotheses are satisfiable (fault-free branches).
 
 ## Restrictions
@@ -1022,43 +1023,44 @@ theorem RoundBranch.isFTPrep_iterate (b : RoundBranch) {ψ : Q15 → (Fin 7 → 
       b.outFaults :=
   b.isFTPrep hZ hX _ hE (blockDec_mem_localMagic_of_isFTPrep hψ b.ec hr) hblk hout
 
-/-- **A distillation tree** (step 8): a leaf is a noisy magic block (step 1) with a claimed
-number of faults; a node is a round of Protocol 13.4 applied to the outputs of 15 subtrees. -/
-inductive DistTree : Type
-  | leaf (ψ : (Fin 7 → F2) → ℂ) (r : ℕ) : DistTree
-  | node (b : RoundBranch) (child : Q15 → DistTree) : DistTree
+/-- **The distillation trees of the Steane code** (step 8): a leaf is a noisy magic block (step 1)
+with a claimed number of faults; a node is a round of Protocol 13.4 applied to the outputs of 15
+subtrees. -/
+abbrev SteaneTree : Type := DistTree (((Fin 7 → F2) → ℂ) × ℕ) RoundBranch
+
+/-- The faults of the leaves and rounds of the trees of the Steane code: a good leaf is a
+fault-tolerant preparation of `|T̄⟩`; a round is within its budgets when at most one fault reaches
+every block and steps 6–7 have at most one fault. -/
+noncomputable def steaneBudget (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) :
+    DistTree.Budget (((Fin 7 → F2) → ℂ) × ℕ) RoundBranch where
+  t := 1
+  goodLeaf a := (F.toIdealDecoder z hMin steane_distGE).IsFTPrep magicL a.1 a.2
+  leafOut := Prod.snd
+  roundOut := RoundBranch.outFaults
+  ec b j := (b.ec j).Φ.card
+  ok b := (∀ j, b.blockFaults j ≤ 1) ∧ b.outFaults ≤ 1
 
 /-- The (unnormalized) output state of a distillation tree. -/
-noncomputable def DistTree.state : DistTree → (Fin 7 → F2) → ℂ
-  | .leaf ψ _ => ψ
-  | .node b child => b.op (z := z) (hMin := hMin) hZ hX *ᵥ blockVec fun j => (child j).state
+noncomputable def DistTree.state (T : SteaneTree) : (Fin 7 → F2) → ℂ :=
+  T.fold Prod.fst fun b ψ => b.op (z := z) (hMin := hMin) hZ hX *ᵥ blockVec ψ
 
 /-- The claimed weight of the output error of a distillation tree. -/
-def DistTree.outFaults : DistTree → ℕ
-  | .leaf _ r => r
-  | .node b _ => b.outFaults
+def DistTree.outFaults (T : SteaneTree) : ℕ := T.root Prod.snd RoundBranch.outFaults
 
 /-- **A good distillation tree**: a good leaf is a fault-tolerant preparation of `|T̄⟩`; a good
 node is a round within its budget with at most two children that are not good (or whose output
 error and EC faults exceed one). -/
-def DistTree.Good : DistTree → Prop
-  | .leaf ψ r => (F.toIdealDecoder z hMin steane_distGE).IsFTPrep magicL ψ r
-  | .node b child => ∃ E : Finset Q15, E.card ≤ 2 ∧
-      (∀ j, j ∉ E → (child j).Good ∧ (child j).outFaults + (b.ec j).Φ.card ≤ 1) ∧
-      (∀ j, b.blockFaults j ≤ 1) ∧ b.outFaults ≤ 1
+def DistTree.Good (T : SteaneTree) : Prop := (steaneBudget z hMin).Good T
 
 /-- **Step 8 of Protocol 13.4: any number of rounds.** The output of a good distillation tree is
 a fault-tolerant preparation of `|T̄⟩` with output errors of weight at most the faults of its
 last round. The subtrees that are not good are arbitrary. -/
-theorem DistTree.isFTPrep (T : DistTree) (hT : T.Good (z := z) (hMin := hMin)) :
+theorem DistTree.isFTPrep (T : SteaneTree) (hT : T.Good (z := z) (hMin := hMin)) :
     (F.toIdealDecoder z hMin steane_distGE).IsFTPrep magicL
-      (T.state (z := z) (hMin := hMin) hZ hX) T.outFaults := by
-  induction T with
-  | leaf ψ r => exact hT
-  | node b child ih =>
-    obtain ⟨E, hE, hch, hblk, hout⟩ := hT
-    exact b.isFTPrep_iterate hZ hX hE (fun j hj => ih j (hch j hj).1)
-      (fun j hj => (hch j hj).2) hblk hout
+      (T.state (z := z) (hMin := hMin) hZ hX) T.outFaults :=
+  DistTree.Budget.Good.fold (P := (F.toIdealDecoder z hMin steane_distGE).IsFTPrep magicL)
+    (fun _ h => h)
+    (fun b _ _ _ hE hψ hr hok => b.isFTPrep_iterate hZ hX hE hψ hr hok.1 hok.2) hT
 
 end Steane
 

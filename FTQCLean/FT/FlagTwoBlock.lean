@@ -23,7 +23,7 @@ Bravyi et al. with distance at least six, such as `[[72, 12, 6]]`, `[[90, 8, 10]
 ## Main statements
 
 * `CSSCode.distGE_hat_of_xDistGE_of_zDistGE`: `X`- and `Z`-distance at least `d` give the frame
-  distance `PauliFrame.DistGE` at least `d`.
+  distance `Symp.DistGE` at least `d`.
 * `PauliFrame.TwoBlockFlag.span_pauli`: the measured Paulis span the stabilizer space.
 * `PauliFrame.TwoBlockFlag.flagShorEC_isFTEC`: flag fault-tolerant error correction for two
   faults on every such code of distance at least six, with two flags on every check.
@@ -47,7 +47,7 @@ open Finset
 Pauli-frame sense. -/
 theorem CSSCode.distGE_hat_of_xDistGE_of_zDistGE {ι : Type*} [Fintype ι]
     {C : CSSCode ι} {d : ℕ} (hx : C.XDistGE d) (hz : C.ZDistGE d) :
-    PauliFrame.DistGE C.toStabCode.hat d := by
+    Symp.DistGE C.toStabCode.hat d := by
   intro v hv hw
   rw [CSSCode.mem_dual_hat_toStabCode] at hv
   rw [CSSCode.mem_hat_toStabCode]
