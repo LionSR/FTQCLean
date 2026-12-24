@@ -53,14 +53,29 @@ Every `3R+4` steps the active vertices grow a half-edge. The output is `y` on th
   `exp(-Ω(d))` always; the output after `O(R²)` steps is already final except with probability
   `n·r^R`. So the mean decoding time is `O(log² n)`.
 
-The automaton is a simplified Actis; the architecture is not new. New: the proofs, that is, exponent `β = 1` for **every** local stochastic noise, `η ≤ 2`, both explicit, with the same
-memory `O(log L)` per site. The model is weaker than Lake's in one respect: his definition of "local"
+The automaton is a simplified Actis; the architecture is not new. New: the proofs, that is,
+exponent `β = 1` for **every** local stochastic noise and `η ≤ 2`, both explicit, with labels of the same
+size `O(log L)` bits. The model is weaker than Lake's in one respect: his definition of "local"
 asks for a bounded number of automaton steps per feedback operation, and here feedback comes after
 `O(log L)` steps.
 
+## Statement 3 (the gap closed in the window model)
+
+For the model of Statement 1 (unbounded memory) the optimal mean time is `Θ(log L)`. Decode the
+window of radius `6R` with `3R` rounds of union-find growth, `R = 3D (log₂ L + 1)`.
+
+* Call moves inside a cluster of the final erasure free, and every other edge a *hop*. By induction
+  on `n`, the state after `n` rounds at `x` depends on the syndrome within `n` hops of `x`.
+* If `y` is within `n` hops but at distance `ℓ ≥ 2n`, a path with the fewest hops enters every final
+  cluster once. The local primal–dual count, done for every final cluster separately, gives a
+  connected set of `ℓ` edges with at least `ℓ/14` faults.
+* So the windows suffice except with probability `L^D r^R`. The naive bound for the radius,
+  rounds times cluster size, would give only `log² L`.
+
 ## Not covered
 
-Noisy measurements in real time; the gap between `log L` and `log² L`; optimized constants.
+Noisy measurements in real time; an automaton with `O(log L)` bits and mean time `o(log² L)`;
+optimized constants; Lake's conjecture `η = 1` for his own message-passing decoder.
 
 ## Status
 
@@ -72,3 +87,6 @@ Noisy measurements in real time; the gap between `log L` and `log² L`; optimize
 * Numerical checks: the automaton was simulated on `L = 8, 12` (130 samples, always a valid
   correction, and the short epoch agreed with the long one whenever its parameters sufficed); the
   packing bound was compared with all `0`-local rules on a ring of 12 edges.
+* Statement 3: proved. `FTQCLean/Binary/UnionFindWitnessMulti.lean`,
+  `FTQCLean/FT/Counting/UnionFindLocality.lean`, `FTQCLean/FT/LocalDecoderTorusOptimal.lean`
+  (`windowed_isLocal`, `windowed_bounds`, `theta_log`).

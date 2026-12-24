@@ -20,10 +20,11 @@ vanish.
   failure probability is at most `L^D (8 e D q)^L`, and the mean decoding time is at most
   `792 D² (log₂ L + 1)²`.
 
-So for local decoders with unbounded memory the least mean time under independent faults is at least
-`c log L`, and this automaton, with labels of `O(log L)` bits, needs `O(log² L)`. The factor
-`log L` between the two is open here. Compare E. Lake, arXiv:2506.03266: failure
-`(p/p_c)^Ω(L^β)` with `β > log_13 2` and mean time `O((log L)^η)` with `η < log_2 13`.
+So for local decoders with unbounded memory the least mean time under independent faults is at
+least `c log L`, and this automaton, with labels of `O(log L)` bits, needs `O(log² L)`. With
+unbounded memory `O(log L)` is enough (`FTQCLean/FT/LocalDecoderTorusOptimal.lean`). Compare E.
+Lake, arXiv:2506.03266: failure `(p/p_c)^Ω(L^β)` with `β > log_13 2` and mean time `O((log L)^η)`
+with `η < log_2 13`.
 -/
 
 open Finset Peeling UnionFind
