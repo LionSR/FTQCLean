@@ -1228,6 +1228,44 @@ def phaseExt (K : Subgroup (Matrix.specialUnitaryGroup (ι → F2) ℂ)) :
     change star (W : Matrix (ι → F2) (ι → F2) ℂ) = star μ • star W'.val
     rw [hW, StarModule.star_smul]
 
+/-- If a subgroup of `SU(2^n)` contains the Clifford unitaries of determinant one, its phase
+extension contains the Clifford group. -/
+theorem clifford_le_phaseExt {K : Subgroup (Matrix.specialUnitaryGroup (ι → F2) ℂ)}
+    (hC : ∀ U : Matrix.specialUnitaryGroup (ι → F2) ℂ,
+      specialUnitaryToUnitary ι U ∈ Clifford ι → U ∈ K) : Clifford ι ≤ phaseExt K := by
+  intro C hCmem
+  obtain ⟨μ, hμ, hsu⟩ := exists_phase_root C
+  have hμ0 : μ ≠ 0 := by rintro rfl; simp at hμ
+  refine ⟨μ, hμ, ⟨μ⁻¹ • C.val, hsu⟩, hC _ ?_, ?_⟩
+  · exact smul_mem_clifford hCmem rfl
+  · change (C : Matrix (ι → F2) (ι → F2) ℂ) = μ • μ⁻¹ • (C : Matrix (ι → F2) (ι → F2) ℂ)
+    rw [smul_smul, mul_inv_cancel₀ hμ0, one_smul]
+
+/-- If a subgroup of `SU(2^n)` contains the Clifford unitaries of determinant one, among them the
+phases of determinant one, its phase extension adds nothing of determinant one. -/
+theorem mem_of_mem_phaseExt {K : Subgroup (Matrix.specialUnitaryGroup (ι → F2) ℂ)}
+    (hC : ∀ U : Matrix.specialUnitaryGroup (ι → F2) ℂ,
+      specialUnitaryToUnitary ι U ∈ Clifford ι → U ∈ K)
+    {W : Matrix.specialUnitaryGroup (ι → F2) ℂ}
+    (hW : specialUnitaryToUnitary ι W ∈ phaseExt K) : W ∈ K := by
+  obtain ⟨μ, hμ, W', hW'K, hWeq⟩ := hW
+  change W.val = μ • W'.val at hWeq
+  have hdet : μ ^ Fintype.card (ι → F2) = 1 := by
+    have h := congrArg Matrix.det hWeq
+    rw [Matrix.det_smul, (Matrix.mem_specialUnitaryGroup_iff.1 W.property).2,
+      (Matrix.mem_specialUnitaryGroup_iff.1 W'.property).2, mul_one] at h
+    exact h.symm
+  have hZ : μ • (1 : Matrix (ι → F2) (ι → F2) ℂ) ∈ Matrix.specialUnitaryGroup (ι → F2) ℂ :=
+    Matrix.mem_specialUnitaryGroup_iff.2
+      ⟨smul_mem_unitaryGroup hμ (Matrix.unitaryGroup _ ℂ).one_mem,
+        by rw [Matrix.det_smul, Matrix.det_one, mul_one, hdet]⟩
+  have hWeq' : W = ⟨μ • 1, hZ⟩ * W' := by
+    apply Subtype.ext
+    change W.val = μ • 1 * W'.val
+    rw [Matrix.smul_mul, Matrix.one_mul, hWeq]
+  rw [hWeq']
+  exact K.mul_mem (hC _ (phase_mem_clifford rfl)) hW'K
+
 /-- **Gottesman, Theorem 6.9, with a single-qubit extra gate.** Let `G ≤ SU(2^n)` contain every
 determinant-one Clifford unitary (`Ĉ_n ⊆ G`), and the gate `V` on some qubit `j`, where
 `V ∈ SU(2)` is not in the single-qubit Clifford group `Ĉ₁`. Then `G` is dense in `SU(2^n)`. -/
@@ -1263,14 +1301,7 @@ theorem dense_of_clifford_le_of_onSite
     exact hx
   -- Step 2: the phase extension of `K` contains the Clifford group and every `T` gate.
   set Φ := phaseExt K
-  have hCliff : Clifford ι ≤ Φ := by
-    intro C hCmem
-    obtain ⟨μ, hμ, hsu⟩ := exists_phase_root C
-    have hμ0 : μ ≠ 0 := by rintro rfl; simp at hμ
-    refine ⟨μ, hμ, ⟨μ⁻¹ • C.val, hsu⟩, hGK (hC _ ?_), ?_⟩
-    · exact smul_mem_clifford hCmem rfl
-    · change (C : Matrix (ι → F2) (ι → F2) ℂ) = μ • μ⁻¹ • (C : Matrix (ι → F2) (ι → F2) ℂ)
-      rw [smul_smul, mul_inv_cancel₀ hμ0, one_smul]
+  have hCliff : Clifford ι ≤ Φ := clifford_le_phaseExt fun U hU => hGK (hC U hU)
   have hT : ∀ k : ι, (⟨Clifford.tGate k, Clifford.tGate_mem_unitaryGroup k⟩ :
       Matrix.unitaryGroup (ι → F2) ℂ) ∈ Φ := by
     have hTj : (⟨Clifford.tGate j, Clifford.tGate_mem_unitaryGroup j⟩ :
@@ -1300,30 +1331,8 @@ theorem dense_of_clifford_le_of_onSite
     · exact hT k
     · exact hCliff (GateTeleportation.cnot_mem_clifford hct)
   -- Step 3: the determinant-one `Clifford + T` subgroup lies in `K`.
-  have hCTK : cliffordTSpecialSubgroup ι ≤ K := by
-    intro W hW
-    obtain ⟨μ, hμ, W', hW'K, hWeq⟩ := hCT hW
-    change W.val = μ • W'.val at hWeq
-    have hdet : μ ^ Fintype.card (ι → F2) = 1 := by
-      have h := congrArg Matrix.det hWeq
-      rw [Matrix.det_smul, (Matrix.mem_specialUnitaryGroup_iff.1 W.property).2,
-        (Matrix.mem_specialUnitaryGroup_iff.1 W'.property).2, mul_one] at h
-      exact h.symm
-    have hZ : μ • (1 : Matrix (ι → F2) (ι → F2) ℂ) ∈ Matrix.specialUnitaryGroup (ι → F2) ℂ := by
-      rw [Matrix.mem_specialUnitaryGroup_iff]
-      refine ⟨?_, by rw [Matrix.det_smul, Matrix.det_one, mul_one, hdet]⟩
-      rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul,
-        Matrix.conjTranspose_one, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, smul_smul,
-        Complex.star_def, Complex.mul_conj', hμ]
-      simp
-    have hZK : (⟨μ • 1, hZ⟩ : Matrix.specialUnitaryGroup (ι → F2) ℂ) ∈ K :=
-      hGK (hC _ (phase_mem_clifford rfl))
-    have hWeq' : W = ⟨μ • 1, hZ⟩ * W' := by
-      apply Subtype.ext
-      change W.val = μ • 1 * W'.val
-      rw [Matrix.smul_mul, Matrix.one_mul, hWeq]
-    rw [hWeq']
-    exact K.mul_mem hZK hW'K
+  have hCTK : cliffordTSpecialSubgroup ι ≤ K := fun W hW =>
+    mem_of_mem_phaseExt (fun U hU => hGK (hC U hU)) (hCT hW)
   -- Step 4: density of `Clifford + T`.
   rw [dense_iff_closure_eq, ← Subgroup.topologicalClosure_coe, ← hKdef, Set.eq_univ_iff_forall]
   intro U

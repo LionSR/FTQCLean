@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Clifford.Matrix.Maximal
 import FTQCLean.FT.ClosedSubgroupTangent
 import FTQCLean.FT.UniversalityPauliRotation
 
@@ -424,56 +425,57 @@ theorem theorem69_iff_cliffordMaximal [Nonempty ι] :
       Dense (G : Set (Matrix.unitaryGroup (ι → F2) ℂ))) ↔ CliffordMaximal ι :=
   ⟨cliffordMaximal_of_dense, fun hmax _ hCG hG ↦ dense_of_cliffordMaximal hmax hCG hG⟩
 
-/-! ### One qubit: maximality from the single-qubit case of Theorem 6.9 -/
+/-- **The Clifford group is maximal among the groups of unitaries that are finite modulo phases**,
+on any number of qubits (Nebe, Rains and Sloane, Theorem 6.5). The elements of determinant one of
+such a group form a finite group, to which `Clifford.le_of_finite` applies. -/
+theorem cliffordMaximal (ι : Type*) [Fintype ι] [DecidableEq ι] : CliffordMaximal ι := by
+  rintro G hCG ⟨F, hF⟩ U hU
+  let G₀ : Subgroup (Matrix.unitaryGroup (ι → F2) ℂ) :=
+    G ⊓ (Matrix.detMonoidHom.comp (Matrix.unitaryGroup (ι → F2) ℂ).subtype).ker
+  have hmem : ∀ {W}, W ∈ G₀ ↔ W ∈ G ∧ (W : Matrix (ι → F2) (ι → F2) ℂ).det = 1 := Iff.rfl
+  have : Finite G₀ := by
+    let R : Matrix.unitaryGroup (ι → F2) ℂ → Finset ℂ := fun h =>
+      (Polynomial.nthRoots (Fintype.card (ι → F2))
+        (h : Matrix (ι → F2) (ι → F2) ℂ).det⁻¹).toFinset
+    refine Set.Finite.of_finite_image (f := Subtype.val) (((F.finite_toSet).biUnion fun h _ =>
+      (R h).finite_toSet.image fun c : ℂ => c • (h : Matrix (ι → F2) (ι → F2) ℂ)).subset ?_)
+      Subtype.val_injective.injOn
+    rintro _ ⟨W, hW, rfl⟩
+    obtain ⟨hWG, hdet⟩ := hmem.mp hW
+    obtain ⟨h, hhF, c, hc⟩ := hF W hWG
+    refine Set.mem_biUnion hhF ⟨c, ?_, hc.symm⟩
+    rw [hc, Matrix.det_smul] at hdet
+    rw [Finset.mem_coe, Multiset.mem_toFinset, Polynomial.mem_nthRoots Fintype.card_pos]
+    exact eq_inv_of_mul_eq_one_left hdet
+  -- every element of `G` is a phase times an element of `G₀`
+  have hroot : ∀ W ∈ G, ∃ μ : ℂ, ∃ V ∈ G₀, μ ≠ 0 ∧
+      (V : Matrix (ι → F2) (ι → F2) ℂ) = μ⁻¹ • (W : Matrix (ι → F2) (ι → F2) ℂ) := by
+    intro W hW
+    obtain ⟨μ, hμ, hsu⟩ := Universality.exists_phase_root W
+    have hμ0 : μ ≠ 0 := by rintro rfl; simp at hμ
+    obtain ⟨hu, hdet⟩ := Matrix.mem_specialUnitaryGroup_iff.1 hsu
+    have hph : (⟨μ⁻¹ • 1, Universality.smul_mem_unitaryGroup (by rw [norm_inv, hμ, inv_one])
+        (Matrix.unitaryGroup _ ℂ).one_mem⟩ : Matrix.unitaryGroup (ι → F2) ℂ) ∈ G :=
+      hCG (Universality.phase_mem_clifford rfl)
+    refine ⟨μ, ⟨_, hu⟩, hmem.mpr ⟨?_, hdet⟩, hμ0, rfl⟩
+    convert G.mul_mem hph hW using 1
+    apply Subtype.ext
+    rw [Submonoid.coe_mul, Matrix.smul_mul, Matrix.one_mul]
+  have hG₀ : G₀ ≤ Clifford ι := by
+    refine Clifford.le_of_finite (fun j => ?_) (fun j => ?_)
+    · obtain ⟨μ, V, hV, -, h⟩ := hroot _ (hCG (Clifford.hadamard_mem_clifford j))
+      exact ⟨μ⁻¹, V, hV, h⟩
+    · obtain ⟨μ, V, hV, -, h⟩ := hroot _ (hCG (Clifford.phaseGate_mem_clifford j))
+      exact ⟨μ⁻¹, V, hV, h⟩
+  obtain ⟨μ, V, hV, hμ0, h⟩ := hroot U hU
+  exact Universality.smul_mem_clifford (hG₀ hV) (μ := μ)
+    (by rw [h, smul_smul, mul_inv_cancel₀ hμ0, one_smul])
 
-section OneQubit
-
-variable [Unique ι]
-
-theorem onSite_apply_unique (K : Matrix F2 F2 ℂ) (t s : ι → F2) :
-    Qubit.onSite (default : ι) K t s = K (t default) (s default) := by
-  unfold Qubit.onSite
-  rw [Matrix.piKron_update_apply]
-  simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
-    Finset.mem_singleton, mul_ite, mul_one, mul_zero]
-  exact ite_eq_left_of_eq_true _ _ (eq_true fun i hi ↦ absurd (Subsingleton.elim i default) hi)
-
-/-- On a one-qubit register every operator is a single-qubit gate on the qubit. -/
-theorem eq_onSite_unique (U : Matrix (ι → F2) (ι → F2) ℂ) :
-    U = Qubit.onSite (default : ι) (U.submatrix (Equiv.funUnique ι F2).symm
-      (Equiv.funUnique ι F2).symm) := by
-  ext t s
-  rw [onSite_apply_unique, Matrix.submatrix_apply]
-  have h : ∀ x : ι → F2, (Equiv.funUnique ι F2).symm (x default) = x := fun x ↦
-    (Equiv.funUnique ι F2).symm_apply_apply x
-  rw [h, h]
-
-theorem submatrix_funUnique_mem_unitaryGroup {U : Matrix (ι → F2) (ι → F2) ℂ}
-    (hU : U ∈ Matrix.unitaryGroup (ι → F2) ℂ) :
-    U.submatrix (Equiv.funUnique ι F2).symm (Equiv.funUnique ι F2).symm ∈
-      Matrix.unitaryGroup F2 ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_submatrix,
-    Matrix.submatrix_mul_equiv, ← Matrix.star_eq_conjTranspose,
-    (Matrix.mem_unitaryGroup_iff).mp hU, Matrix.submatrix_one_equiv]
-
-/-- **Theorem 6.9 for one qubit**, in the form used here: on a one-qubit register every subgroup
-of `U(2)` strictly containing the Clifford group is dense (from
-`Universality.dense_unitary_of_clifford_le_of_onSite`). -/
-theorem dense_of_clifford_lt_unique {G : Subgroup (Matrix.unitaryGroup (ι → F2) ℂ)}
+/-- **Gottesman, Theorem 6.9, unitary form.** Every subgroup of `U(2^n)` that contains the
+Clifford group and is not contained in it is dense, on any number of qubits. -/
+theorem dense_of_clifford_le {G : Subgroup (Matrix.unitaryGroup (ι → F2) ℂ)}
     (hCG : Clifford ι ≤ G) (hG : ¬ G ≤ Clifford ι) :
-    Dense (G : Set (Matrix.unitaryGroup (ι → F2) ℂ)) := by
-  obtain ⟨U, hUG, hUC⟩ := Set.not_subset.mp hG
-  set V : Matrix.unitaryGroup F2 ℂ := ⟨_, submatrix_funUnique_mem_unitaryGroup U.property⟩
-  have hUV : (⟨Qubit.onSite (default : ι) V.val,
-      Universality.onSite_mem_unitaryGroup _ V.property⟩ : Matrix.unitaryGroup (ι → F2) ℂ) = U :=
-    Subtype.ext (eq_onSite_unique (U : Matrix (ι → F2) (ι → F2) ℂ)).symm
-  exact Universality.dense_unitary_of_clifford_le_of_onSite hCG (hUV ▸ hUC) (hUV ▸ hUG)
-
-/-- **The single-qubit Clifford group is maximal** among the groups that are finite modulo
-phases: the case `n = 1` of `CliffordMaximal`, from Theorem 6.9 for one qubit. -/
-theorem cliffordMaximal_unique : CliffordMaximal ι :=
-  cliffordMaximal_of_dense fun _ hCG hG ↦ dense_of_clifford_lt_unique hCG hG
-
-end OneQubit
+    Dense (G : Set (Matrix.unitaryGroup (ι → F2) ℂ)) :=
+  dense_of_cliffordMaximal (cliffordMaximal ι) hCG hG
 
 end UniversalityInfinite

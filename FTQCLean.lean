@@ -215,6 +215,8 @@ import FTQCLean.Clifford.Matrix.Gates
 import FTQCLean.Clifford.Matrix.Generation
 import FTQCLean.Clifford.Matrix.Group
 import FTQCLean.Clifford.Matrix.Quotient
+import FTQCLean.Clifford.Matrix.Maximal
+import FTQCLean.Clifford.Matrix.Universality
 import FTQCLean.Clifford.Matrix.Stabilizer
 import FTQCLean.Clifford.PauliAut
 import FTQCLean.Clifford.QuditClifford
@@ -1613,6 +1615,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.JacobiFormula
 import FTQCLean.ForMathlib.Coding.RenyiDivergence
 import FTQCLean.ForMathlib.LinearAlgebra.NewtonInequalities
 import FTQCLean.ForMathlib.LinearAlgebra.Maclaurin
+import FTQCLean.ForMathlib.LinearAlgebra.MatrixValuation
 import FTQCLean.ForMathlib.Coding.TypeClassLowerBound
 import FTQCLean.ForMathlib.Order.ClassicalInequalities
 import FTQCLean.ForMathlib.LinearAlgebra.MinkowskiDet

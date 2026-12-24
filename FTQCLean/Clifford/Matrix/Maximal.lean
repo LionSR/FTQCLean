@@ -9,6 +9,50 @@ import FTQCLean.ForMathlib.LinearAlgebra.MatrixValuation
 import FTQCLean.Quantum.Register.Support
 import Mathlib.GroupTheory.Nilpotent
 
+/-!
+# The Clifford group is a maximal finite group modulo phases
+
+A finite group `G` of unitaries on `n` qubits that contains the Hadamard and phase gates of every
+qubit, up to phases, consists of Clifford unitaries (`Clifford.le_of_finite`). This contains the
+theorem of Nebe, Rains and Sloane that no larger finite group contains the Clifford group. It is
+stronger, since the two-qubit gates are not assumed, and it holds for every `n` with one proof.
+
+The proof does not follow the source, which descends through the subfields of a cyclotomic field
+and uses P. Hall's classification of the `2`-groups without noncyclic abelian characteristic
+subgroups. Let `v` be a valuation of `ℂ` with `v 2 < 1`. All congruences refer to `v` and to the
+tensor power of the basis `|0⟩`, `(|0⟩ + |1⟩)/√2` of one qubit, a basis of the Barnes–Wall lattice.
+
+1. **Integrality** (`val_bw_le_one`). Linear combinations of products of Hadamard and phase gates
+   with integral coefficients give every matrix unit (`single_mem`). Let `μ` be the largest value
+   of an entry `U_ij` of an element of `G`. The matrix `U |j⟩⟨i| U` is an integral combination of
+   elements of `G` and has the entry `U_ij ^ 2`, so `μ ^ 2 ≤ μ` and `μ ≤ 1`.
+2. **The congruence subgroup.** The elements of `G` that are congruent to the identity form a
+   normal subgroup `N`, which is a `2`-group (`Valuation.matrix_eq_one_of_pow_eq_one`). Every
+   Pauli matrix is congruent to the identity modulo `√2` (`val_bw_toMatrix_sub_one_le`), so `N`
+   contains the Pauli matrices up to phases.
+3. **The Pauli matrices are self-normalizing in `N`.** Let `U` in `N` be a Clifford unitary. The
+   commutator of `U` with a Pauli matrix is a Pauli matrix congruent to the identity to a higher
+   order than `√2`, hence a phase (`toSymp_eq_zero_of_val_lt`). So `U` is a Pauli matrix up to a
+   phase (Gottesman, Proposition 6.2).
+4. **Conclusion.** In a nilpotent group a proper subgroup is not self-normalizing. So `N` consists
+   of Pauli matrices up to phases, and `G`, which normalizes `N`, consists of Clifford unitaries.
+
+Source: G. Nebe, E. M. Rains, N. J. A. Sloane, *The invariants of the Clifford groups*,
+arXiv:math/0001038, Theorem 6.5 (Theorem 5.6 is the analogue for the real Clifford group);
+D. Gottesman, 2026 draft, Section 6.5.
+
+## Main definitions
+
+* `BarnesWall.bw`: the matrix of an operator in the Barnes–Wall basis.
+* `BarnesWall.phasePauli`: the group of the Pauli matrices times phases.
+
+## Main statements
+
+* `BarnesWall.val_bw_le_one`: integrality in the Barnes–Wall basis.
+* `Clifford.le_of_finite`: a finite group that contains the one-qubit Clifford gates of every
+  qubit, up to phases, lies in the Clifford group.
+-/
+
 open Matrix Pauli
 
 namespace BarnesWall
@@ -111,32 +155,31 @@ theorem bw_onSite (j : ι) (K : Matrix F2 F2 ℂ) :
   · subst h; simp
   · simp [Function.update_of_ne h, bw₁, bwInv_mul_bwCol]
 
-theorem sin_pi_div_four' : Complex.sin (Real.pi / 4) = ((Real.sqrt 2 : ℝ) : ℂ) / 2 := by
-  have := congrArg (fun x : ℝ => (x : ℂ)) Real.sin_pi_div_four
-  push_cast at this
-  simpa using this
+theorem exp_sub_exp_neg : Complex.exp (Real.pi / 4 * Complex.I) -
+    Complex.exp (-(Real.pi / 4 * Complex.I)) = ((Real.sqrt 2 : ℝ) : ℂ) * Complex.I := by
+  have hsin : Complex.sin (Real.pi / 4) = ((Real.sqrt 2 : ℝ) : ℂ) / 2 := by
+    have := congrArg (fun x : ℝ => (x : ℂ)) Real.sin_pi_div_four
+    push_cast at this
+    simpa using this
+  rw [← neg_mul, Complex.exp_mul_I, Complex.exp_mul_I, Complex.cos_neg, Complex.sin_neg, hsin]
+  ring
 
 /-- The Hadamard gate exchanges the two vectors of the Barnes–Wall basis. -/
 theorem bw₁_hadamard : bw₁ Qubit.hadamard = Matrix.of fun a b => if a = b then 0 else 1 := by
   have h := sqrt_two_ne_zero
-  have h2 := sqrt_two_mul_self
-  apply ext_F2 <;>
-    simp [bw₁_apply, bwInv, bwCol, Qubit.hadamard, ZMod.val_one]
-  rw [← two_mul, mul_assoc, ← mul_inv, h2, mul_inv_cancel₀ two_ne_zero]
+  have hr : (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ + ((Real.sqrt 2 : ℝ) : ℂ)⁻¹) * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ =
+      1 := by
+    rw [← two_mul, mul_assoc, ← mul_inv, sqrt_two_mul_self, mul_inv_cancel₀ two_ne_zero]
+  apply ext_F2 <;> simp [bw₁_apply, bwInv, bwCol, Qubit.hadamard, ZMod.val_one, h, hr]
 
 /-- The phase gate in the Barnes–Wall basis is upper triangular, with a unit off the diagonal. -/
-theorem bw₁_phase : bw₁ (Qubit.rot (Real.pi / 4)) =
-    Matrix.of fun a b => if a = 0 then (if b = 0 then Complex.exp (-(Real.pi / 4 * Complex.I)) else -Complex.I)
+theorem bw₁_phase : bw₁ (Qubit.rot (Real.pi / 4)) = Matrix.of fun a b =>
+    if a = 0 then (if b = 0 then Complex.exp (-(Real.pi / 4 * Complex.I)) else -Complex.I)
       else (if b = 0 then 0 else Complex.exp (Real.pi / 4 * Complex.I)) := by
   have h := sqrt_two_ne_zero
-  apply ext_F2 <;>
-    simp [bw₁_apply, bwInv, bwCol, Qubit.rot, ZMod.val_one]
-  · have h1 : Complex.exp (Real.pi / 4 * Complex.I) - Complex.exp (-(Real.pi / 4 * Complex.I)) =
-        ((Real.sqrt 2 : ℝ) : ℂ) * Complex.I := by
-      rw [Complex.exp_mul_I, ← neg_mul, Complex.exp_mul_I, Complex.cos_neg, Complex.sin_neg]
-      rw [sin_pi_div_four']
-      ring
-    linear_combination (-((Real.sqrt 2 : ℝ) : ℂ)⁻¹) * h1 - Complex.I * inv_mul_cancel₀ h
+  have h1 := exp_sub_exp_neg
+  apply ext_F2 <;> simp [bw₁_apply, bwInv, bwCol, Qubit.rot, ZMod.val_one]
+  · linear_combination (-((Real.sqrt 2 : ℝ) : ℂ)⁻¹) * h1 - Complex.I * inv_mul_cancel₀ h
   · field_simp
 
 /-! ### Pauli matrices in the Barnes–Wall basis -/
@@ -361,10 +404,7 @@ theorem single_mem {S : Subalgebra v.integer (Matrix (ι → F2) (ι → F2) ℂ
       refine v.map_eq_one_of_pow_eq_one (k := 8) (by norm_num) ?_
       rw [hp, ← Complex.exp_natCast_mul, Complex.exp_eq_one_iff]
       exact ⟨-1, by push_cast; ring⟩
-    have hqp : q - p = ((Real.sqrt 2 : ℝ) : ℂ) * Complex.I := by
-      rw [hp, hq, ← neg_mul, Complex.exp_mul_I, Complex.exp_mul_I, Complex.cos_neg, Complex.sin_neg,
-        sin_pi_div_four']
-      ring
+    have hqp : q - p = ((Real.sqrt 2 : ℝ) : ℂ) * Complex.I := exp_sub_exp_neg
     -- `u = i (s - p)` is `|0⟩⟨1| - √2 |1⟩⟨1|`
     have hu := hsm (j := j) val_I.le (hadd hP (hsm hvp.le h1))
     have h01 := hadd (hsm (c := -((Real.sqrt 2 : ℝ) : ℂ))
@@ -387,11 +427,14 @@ theorem single_mem {S : Subalgebra v.integer (Matrix (ι → F2) (ι → F2) ℂ
     have h00 := hmul h01 hX
     have h11 := hmul hX h01
     have h10 := hmul h11 hX
-    have e00 : Matrix.single 0 1 (1 : ℂ) * bw₁ Qubit.hadamard = Matrix.single (0 : F2) (0 : F2) 1 := by
+    have e00 : Matrix.single 0 1 (1 : ℂ) * bw₁ Qubit.hadamard =
+        Matrix.single (0 : F2) (0 : F2) 1 := by
       rw [bw₁_hadamard]; apply ext_F2 <;> simp
-    have e11 : bw₁ Qubit.hadamard * Matrix.single 0 1 (1 : ℂ) = Matrix.single (1 : F2) (1 : F2) 1 := by
+    have e11 : bw₁ Qubit.hadamard * Matrix.single 0 1 (1 : ℂ) =
+        Matrix.single (1 : F2) (1 : F2) 1 := by
       rw [bw₁_hadamard]; apply ext_F2 <;> simp
-    have e10 : Matrix.single 1 1 (1 : ℂ) * bw₁ Qubit.hadamard = Matrix.single (1 : F2) (0 : F2) 1 := by
+    have e10 : Matrix.single 1 1 (1 : ℂ) * bw₁ Qubit.hadamard =
+        Matrix.single (1 : F2) (0 : F2) 1 := by
       rw [bw₁_hadamard]; apply ext_F2 <;> simp
     rw [e00] at h00
     rw [e11] at h11 h10
@@ -462,7 +505,7 @@ theorem val_bw_le_one (h2 : v 2 < 1) {G : Subgroup (Matrix.unitaryGroup (ι → 
       intro x y
       change v ((a : ℂ) * M x y) ≤ μ
       rw [v.map_mul]
-      exact (mul_le_mul' a.2 (hM x y)).trans_eq (one_mul _)
+      exact (mul_le_mul' a.property (hM x y)).trans_eq (one_mul _)
   have hsingle := single_mem (v := v) (S := Algebra.adjoin v.integer (T : Set _)) h2
     (fun j => by
       obtain ⟨c, W, hW, hc⟩ := hH j
@@ -480,7 +523,8 @@ theorem val_bw_le_one (h2 : v 2 < 1) {G : Subgroup (Matrix.unitaryGroup (ι → 
       exact hT hW) j i
   -- `V |j⟩⟨i| V` has the entry `V i j ^ 2`
   have hsq : μ * μ ≤ μ := by
-    have h := hbound _ (Subalgebra.mul_mem _ (Subalgebra.mul_mem _ (hT V.2) hsingle) (hT V.2)) i j
+    have hV := hT V.property
+    have h := hbound _ (Subalgebra.mul_mem _ (Subalgebra.mul_mem _ hV hsingle) hV) i j
     rwa [Matrix.mul_apply, Finset.sum_eq_single i, Matrix.mul_single_apply_same, mul_one,
       v.map_mul] at h
     · intro k _ hk
@@ -501,7 +545,8 @@ end Integral
 /-- The unitaries that are a Pauli matrix times a phase. -/
 def phasePauli (ι : Type*) [Fintype ι] [DecidableEq ι] :
     Subgroup (Matrix.unitaryGroup (ι → F2) ℂ) where
-  carrier := {U | ∃ (c : ℂ) (Q : Pauli ι), (U : Matrix (ι → F2) (ι → F2) ℂ) = c • toMatrix Q}
+  carrier := {U | ∃ (c : ℂ) (Q : Pauli ι),
+    (U : Matrix (ι → F2) (ι → F2) ℂ) = c • toMatrix Q}
   one_mem' := ⟨1, 1, by simp⟩
   mul_mem' := by
     rintro U V ⟨c, Q, hU⟩ ⟨d, R, hV⟩
@@ -695,7 +740,7 @@ theorem _root_.Clifford.le_of_finite {G : Subgroup (Matrix.unitaryGroup (ι → 
   have hpgroup : IsPGroup 2 N := by
     intro U
     obtain ⟨k, q, hq, hk⟩ := Nat.exists_eq_two_pow_mul_odd (orderOf_pos U).ne'
-    refine ⟨k, Subtype.ext (hodd _ (U ^ 2 ^ k).2 q hq ?_)⟩
+    refine ⟨k, Subtype.ext (hodd _ (U ^ 2 ^ k).property q hq ?_)⟩
     rw [← Subgroup.coe_pow, ← pow_mul, ← hk, pow_orderOf_eq_one, Subgroup.coe_one]
   have : Group.IsNilpotent N := hpgroup.isNilpotent
   -- `N` contains every Hermitian Pauli matrix up to a phase
@@ -786,7 +831,7 @@ theorem _root_.Clifford.le_of_finite {G : Subgroup (Matrix.unitaryGroup (ι → 
         Group.normalizerCondition_of_isNilpotent _ (le_antisymm ?_ Subgroup.le_normalizer)
       intro U hU
       rw [Subgroup.mem_subgroupOf]
-      refine hNC U U.2 (mem_clifford_of_conj_mem_phasePauli fun w => ?_)
+      refine hNC U U.property (mem_clifford_of_conj_mem_phasePauli fun w => ?_)
       obtain ⟨c, W, hW, hc⟩ := hpauli w
       exact ⟨c, W, hc, (Subgroup.mem_normalizer_iff.mp hU ⟨W, hW⟩).mp
         (Subgroup.mem_subgroupOf.mpr ⟨c, _, hc⟩)⟩
