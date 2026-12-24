@@ -1191,6 +1191,19 @@ def gridEquiv (ℓ m : ℕ) [NeZero ℓ] [NeZero m] : (ZMod ℓ × ZMod m) ≃ F
     rw [ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt hdiv, Nat.mod_eq_of_lt hmod]
     simpa [mul_comm] using Nat.div_add_mod u.val m
 
+/-- The order of `2n` qubits that takes the two qubits of each of `n` group elements in turn. -/
+def interleave (n : ℕ) : Fin (2 * n) ≃ Fin (2 * n) where
+  toFun i := ⟨if i.val < n then 2 * i.val else 2 * (i.val - n) + 1, by split_ifs <;> omega⟩
+  invFun j := ⟨if j.val % 2 = 0 then j.val / 2 else n + j.val / 2, by split_ifs <;> omega⟩
+  left_inv i := by
+    ext
+    dsimp only
+    split_ifs <;> omega
+  right_inv j := by
+    ext
+    dsimp only
+    split_ifs <;> omega
+
 end SparseCertificates
 
 /-! ### Certified instance 1: the `[[18, 4, 4]]` weight-6 bivariate bicycle code -/

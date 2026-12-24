@@ -112,22 +112,9 @@ theorem numLogical : css.toStabCode.numLogical = 12 := by
 
 /-! ### The code of a vector: its `Z`-syndrome -/
 
-/-- The qubits in the order of the search: the two qubits of each group element in turn. -/
-def interleave : Fin 72 ≃ Fin 72 where
-  toFun i := ⟨if i.val < 36 then 2 * i.val else 2 * (i.val - 36) + 1, by split_ifs <;> omega⟩
-  invFun j := ⟨if j.val % 2 = 0 then j.val / 2 else 36 + j.val / 2, by split_ifs <;> omega⟩
-  left_inv i := by
-    ext
-    dsimp only
-    split_ifs <;> omega
-  right_inv j := by
-    ext
-    dsimp only
-    split_ifs <;> omega
-
 /-- The qubits numbered in the order of the search. -/
 def qubitEquiv : ((ZMod 6 × ZMod 6) ⊕ (ZMod 6 × ZMod 6)) ≃ Fin 72 :=
-  ((Equiv.sumCongr (gridEquiv 6 6) (gridEquiv 6 6)).trans finSumFinEquiv).trans interleave
+  ((Equiv.sumCongr (gridEquiv 6 6) (gridEquiv 6 6)).trans finSumFinEquiv).trans (interleave 36)
 
 /-- The `Z`-check matrix with rows and qubits numbered. -/
 def hzFin : Matrix (Fin 36) (Fin 72) F2 :=
