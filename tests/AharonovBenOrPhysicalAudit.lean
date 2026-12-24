@@ -635,8 +635,6 @@ run_cmd checkPhysicalAxioms #[
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.sourceLimit_pos,
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.coherent_basis,
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem13_polynomial,
-    ``PolynomialDensity.numerator_nonzero,
-    ``PolynomialDensity.Orbit.no_return,
     ``PolynomialDensity.no_scalar_power,
     ``PolynomialDensity.infinite_classes,
     ``PolynomialDensity.offdiag,
@@ -1052,14 +1050,12 @@ run_cmd checkPhysicalAxioms #[
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem12_13,
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem12,
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem13,
-    ``PolynomialDensity.RationalTurn.residue,
-    ``PolynomialDensity.RationalTurn.Trace.clear]
+    ``PolynomialDensity.residue,
+    ``PolynomialDensity.Trace.clear]
 
 run_cmd checkPhysicalAxioms #[
-    ``PolynomialDensity.RationalTurn.Trace.no_return,
-    ``PolynomialDensity.RationalTurn.orbit,
-    ``PolynomialDensity.RationalTurn.no_scalar_power,
-    ``PolynomialDensity.RationalTurn.infinite_classes,
+    ``PolynomialDensity.Trace.no_return,
+    ``PolynomialDensity.orbit,
     ``PolynomialDensity.move_diag,
     ``PolynomialDensity.relative_phases,
     ``PolynomialDensity.fifth_index,

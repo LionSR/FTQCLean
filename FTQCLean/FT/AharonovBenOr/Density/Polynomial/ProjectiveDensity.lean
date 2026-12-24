@@ -160,10 +160,12 @@ theorem dense_of_tangent (h : ∀ X : Mat, Xᴴ = -X → X ∈ lieAlgebra K) :
   have h₂ : u = g := Subtype.ext h₁
   exact h₂ ▸ (show u ∈ closure (K : Set Un) from hu)
 
-theorem dense [Nonempty N] (hg : AllPhases K) (hp : AllPerm K) (hr : Root K)
-    {F : Un} (hf : F ∈ K) (hm : Mixes F) (h : a ≠ b) (ho : Overlap a b F) :
-    Dense (K : Set Un) := by
-  have hn := infinite_classes F h ho (K := K) (hp (Equiv.swap a b)) hf
+theorem dense [Nonempty N] {p : ℕ} [Fact p.Prime] {k : ℤ} (hg : AllPhases K) (hp : AllPerm K)
+    (hr : Root K) {F : Un} (hf : F ∈ K) (hm : Mixes F) (h : a ≠ b)
+    (ht : (p : ℂ) * (gap a b ((F : Mat) *ᵥ direction a b) *
+      gap a b ((F : Mat)ᴴ *ᵥ direction a b) - 2) = k)
+    (hk : (k : ZMod p) ≠ 0) : Dense (K : Set Un) := by
+  have hn := infinite_classes F h ht hk (K := K) (hp (Equiv.swap a b)) hf
   obtain ⟨X, hx, h₀, ht⟩ := exists_mem_lieAlgebra_of_not_finiteModPhases hg hn
   obtain ⟨Y, hy, hy'⟩ := offdiag hp hf hm hx h₀ ht
   have he := generate_edges hp hr hy hy'
@@ -225,11 +227,17 @@ theorem spread_mixes [Nonempty N] : Mixes (spread N) := by
     norm_num [h] at hv
   refine ⟨(a, 0), (a, 0), (a, 1), by simp, ?_, ?_⟩ <;> simp [spread_entry, hs]
 
-theorem spread_overlap (h : a ≠ b) : Overlap (a, 0) (b, 0) (spread N) := by
+theorem spread_overlap (h : a ≠ b) :
+    ((17 : ℕ) : ℂ) * (gap (a, (0 : Q)) (b, 0)
+        ((spread N : Matrix (N × Q) (N × Q) ℂ) *ᵥ direction (a, 0) (b, 0)) *
+      gap (a, (0 : Q)) (b, 0)
+        ((spread N : Matrix (N × Q) (N × Q) ℂ)ᴴ *ᵥ direction (a, 0) (b, 0)) - 2) =
+      ((-30 : ℤ) : ℂ) := by
   have hc : star scale = scale := by simp [scale]
-  simp only [Overlap, gap_mul, Matrix.conjTranspose_apply, spread_entry,
+  simp only [gap_mul, Matrix.conjTranspose_apply, spread_entry,
     h, h.symm, ite_true, ite_false, hc, star_zero]
-  linear_combination 4 * scale_square
+  push_cast
+  linear_combination 68 * scale_square
 
 end
 
@@ -282,7 +290,10 @@ theorem gates_universal [Nontrivial N] : Universal (gates N) := by
   have hr : Root H := ⟨omega17, omega_norm, omega_nonreal, fun x => hh (.inr (.inl x))⟩
   have hf : spread N ∈ H := hh (.inr (.inr ()))
   obtain ⟨a, b, h⟩ := exists_pair_ne N
+  have hk : ((-30 : ℤ) : ZMod 17) ≠ 0 := by decide
+  have : Fact (Nat.Prime 17) := ⟨by decide⟩
   exact dense hg hp hr hf spread_mixes (fun he => h (Prod.mk.inj he).1) (spread_overlap h)
+    hk
 
 end
 

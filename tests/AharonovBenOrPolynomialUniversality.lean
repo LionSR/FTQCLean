@@ -38,7 +38,7 @@ example : (gates Q₁).Finite ∧ Universal (gates Q₁) := ⟨gates_finite, gat
 
 example (n : ℕ) (hn : 0 < n) (z : ℂ) :
     ((turn ((0 : Q₁), 0) (1, 0) (spread Q₁) ^ n : Un) : Mat) ≠ z • 1 :=
-  no_scalar_power _ (by simp) (spread_overlap zero_ne_one) n hn z
+  no_scalar_power _ (by simp) (spread_overlap zero_ne_one) (by decide) n hn z
 
 example : ∃ S : Set Un, S.Finite ∧ Universal S ∧
     ∃ (V : Un) (ε : ℝ), 0 < ε ∧ ∀ l : List Un, (∀ g ∈ l, g ∈ S) →

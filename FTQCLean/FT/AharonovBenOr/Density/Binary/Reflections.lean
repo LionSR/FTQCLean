@@ -195,117 +195,6 @@ theorem RelativePhases.isolate (hr : RelativePhases K) (hn : 4 < Fintype.card N)
 
 end
 
-namespace RationalTurn
-
-/-!
-## Rational overlap and the order of a product of reflections
-
-A prime denominator in the rational trace forces a nonzero residue
-at every positive time, including characteristic two. This last
-case is needed for three Hadamards on the CSS gate alphabet.
--/
-
-section
-
-variable {p : ℕ} {k : ℤ} {t : ℂ} {s : ℕ → ℂ}
-
-structure Trace (s : ℕ → ℂ) (t : ℂ) : Prop where
-  zero : s 0 = 2
-  one : s 1 = t
-  next : ∀ n, s (n + 2) = t * s (n + 1) - s n
-
-def numerator (p : ℕ) (k : ℤ) : ℕ → ℤ
-  | 0 => 2
-  | 1 => k
-  | n + 2 => k * numerator p k (n + 1) - (p : ℤ) ^ 2 * numerator p k n
-
-theorem residue [Fact p.Prime] (hk : (k : ZMod p) ≠ 0) :
-    ∀ n : ℕ, (numerator p k (n + 1) : ZMod p) ≠ 0
-  | 0 => hk
-  | n + 1 => by
-    rw [numerator, Int.cast_sub, Int.cast_mul, Int.cast_mul, Int.cast_pow,
-      Int.cast_natCast, ZMod.natCast_self, zero_pow (by decide : (2 : ℕ) ≠ 0),
-      zero_mul, sub_zero]
-    exact mul_ne_zero hk (residue hk n)
-
-theorem Trace.clear (h : Trace s t) (ht : (p : ℂ) * t = k) :
-    ∀ n : ℕ, (numerator p k n : ℂ) = p ^ n * s n
-  | 0 => by norm_num [numerator, h.zero]
-  | 1 => by rw [numerator, pow_one, h.one, ht]
-  | n + 2 => by
-    rw [numerator, Int.cast_sub, Int.cast_mul, Int.cast_mul, Int.cast_pow,
-      Int.cast_natCast, h.clear ht (n + 1), h.clear ht n, h.next, ← ht]
-    ring
-
-theorem Trace.no_return [Fact p.Prime] (h : Trace s t) (ht : (p : ℂ) * t = k)
-    (hk : (k : ZMod p) ≠ 0) (n : ℕ) (hn : 0 < n) : s n ≠ 2 := by
-  intro he
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
-  have hq := h.clear ht (n + 1)
-  rw [he] at hq
-  have hz : numerator p k (n + 1) = (p : ℤ) ^ (n + 1) * 2 := by exact_mod_cast hq
-  apply residue hk n
-  rw [hz, Int.cast_mul, Int.cast_pow, Int.cast_natCast, ZMod.natCast_self,
-    zero_pow hn.ne', zero_mul]
-
-end
-
-/-!
-## Testing an exchange and its Fourier conjugate
-
-The obstruction applies at positive even powers as well. A
-return up to a scalar is enough to force a genuine return.
--/
-
-section
-
-variable {a b : N} {p : ℕ} [Fact p.Prime] {k : ℤ}
-
-variable (F : Matrix.unitaryGroup N ℂ)
-
-local notation "D₀" => direction a b
-local notation "D₁" => ((F : Matrix N N ℂ) *ᵥ direction a b)
-local notation "U₀" => (turn a b F : Matrix N N ℂ)
-local notation "κ" => gap a b D₁
-local notation "ν" => gap a b ((F : Matrix N N ℂ)ᴴ *ᵥ D₀)
-
-theorem orbit (h : a ≠ b) :
-    Trace (fun n => gap a b ((U₀ ^ n) *ᵥ D₀)) (κ * ν - 2) := by
-  refine ⟨?_, ?_, ?_⟩
-  · rw [pow_zero, one_mulVec, gap_direction h]
-  · rw [pow_one, turn_direction F h, gap_sub, gap_smul, gap_smul, gap_direction h,
-      mul_comm ν κ]
-    ring
-  intro n
-  rw [pow_add, ← mulVec_mulVec, turn_two F h, mulVec_sub, mulVec_smul, gap_sub,
-    gap_smul, mulVec_mulVec, ← pow_succ]
-
-theorem no_scalar_power (h : a ≠ b) (ht : (p : ℂ) * (κ * ν - 2) = k)
-    (hk : (k : ZMod p) ≠ 0) (n : ℕ) (hn : 0 < n) (c : ℂ) :
-    ((turn a b F ^ n : Un) : Mat) ≠ c • 1 := by
-  intro hc
-  have hi : exchange a b * turn a b F ^ n * (exchange a b)⁻¹ = turn a b F ^ n := by
-    apply Subtype.ext
-    rw [Submonoid.coe_mul, Submonoid.coe_mul, hc, Matrix.mul_smul, Matrix.mul_one,
-      Matrix.smul_mul, ← Submonoid.coe_mul, mul_inv_cancel, Submonoid.coe_one]
-  rw [← conj_pow, exchange_inverts, inv_pow] at hi
-  have he : turn a b F ^ (n + n) = 1 := by
-    rw [pow_add]
-    exact (congrArg (· * turn a b F ^ n) hi.symm).trans (inv_mul_cancel _)
-  apply (orbit F h).no_return ht hk (n + n) (by omega)
-  rw [← SubmonoidClass.coe_pow, he, Submonoid.coe_one, one_mulVec, gap_direction h]
-
-theorem infinite_classes [Nonempty N] (h : a ≠ b) (ht : (p : ℂ) * (κ * ν - 2) = k)
-    (hk : (k : ZMod p) ≠ 0)
-    (hr : exchange a b ∈ K) (hf : F ∈ K) : ¬ FiniteModPhases (K : Set Un) :=
-  not_finiteModPhases_of_pow
-    (fun n => K.pow_mem (K.mul_mem hr (K.mul_mem (K.mul_mem hf hr) (K.inv_mem hf))) n)
-    (no_scalar_power F h ht hk)
-
-end
-
-end RationalTurn
-
 /-!
 ## Density with relative phases and a rational trace
 
@@ -354,7 +243,7 @@ theorem RelativePhases.dense [Nonempty N] {p : ℕ} [Fact p.Prime] {k : ℤ}
     (ht : (p : ℂ) * (gap a b ((F : Mat) *ᵥ direction a b) *
       gap a b ((F : Mat)ᴴ *ᵥ direction a b) - 2) = k)
     (hk : (k : ZMod p) ≠ 0) : Dense (K : Set Un) := by
-  have hc := RationalTurn.infinite_classes F h ht hk (K := K) (hp (Equiv.swap a b)) hf
+  have hc := infinite_classes F h ht hk (K := K) (hp (Equiv.swap a b)) hf
   obtain ⟨X, hx, h₀, hz⟩ := exists_mem_lieAlgebra_of_not_finiteModPhases hg hc
   obtain ⟨Y, hy, hy'⟩ := offdiag hp hf hm hx h₀ hz
   exact dense_of_tangent fun _ => full_tangent hg hp (hr.edges hn hp hy hy') hf hm

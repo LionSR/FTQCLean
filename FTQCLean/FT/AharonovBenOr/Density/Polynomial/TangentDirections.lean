@@ -29,51 +29,57 @@ local notation "Un" => Matrix.unitaryGroup N ℂ
 variable {K : Subgroup (Matrix.unitaryGroup N ℂ)} {a b i j : N}
 
 /-!
-## An infinite-order test from a rational two-reflection overlap
+## Rational overlap and the order of a product of reflections
 
-The trace recurrence on the moving plane has first coefficient
-4/17 minus 2. Clearing the denominators leaves a sequence which
-never vanishes modulo 17. A positive power cannot be the identity.
+A prime denominator in the rational trace forces a nonzero residue
+at every positive time, including characteristic two. This last
+case is needed for three Hadamards on the CSS gate alphabet.
 -/
 
-def numerator : ℕ → ℤ
-  | 0 => 2
-  | 1 => -30
-  | n + 2 => -30 * numerator (n + 1) - 289 * numerator n
+section
 
-theorem numerator_nonzero : ∀ n : ℕ, (numerator n : ZMod 17) ≠ 0
-  | 0 => by rw [numerator]; decide
-  | 1 => by rw [numerator]; decide
-  | n + 2 => by
-    rw [numerator, Int.cast_sub, Int.cast_mul, Int.cast_mul,
-      show ((289 : ℤ) : ZMod 17) = 0 by decide, zero_mul, sub_zero]
-    have hu : ∀ x : ZMod 17, x ≠ 0 → ((-30 : ℤ) : ZMod 17) * x ≠ 0 := by decide
-    exact hu _ (numerator_nonzero (n + 1))
+variable {p : ℕ} {k : ℤ} {t : ℂ} {s : ℕ → ℂ}
 
-structure Orbit (s : ℕ → ℂ) : Prop where
+structure Trace (s : ℕ → ℂ) (t : ℂ) : Prop where
   zero : s 0 = 2
-  one : s 1 = 4 / 17 - 2
-  next : ∀ n, s (n + 2) = (4 / 17 - 2) * s (n + 1) - s n
+  one : s 1 = t
+  next : ∀ n, s (n + 2) = t * s (n + 1) - s n
 
-theorem Orbit.clear {s : ℕ → ℂ} (h : Orbit s) :
-    ∀ n : ℕ, (numerator n : ℂ) = 17 ^ n * s n
+def numerator (p : ℕ) (k : ℤ) : ℕ → ℤ
+  | 0 => 2
+  | 1 => k
+  | n + 2 => k * numerator p k (n + 1) - (p : ℤ) ^ 2 * numerator p k n
+
+theorem residue [Fact p.Prime] (hk : (k : ZMod p) ≠ 0) :
+    ∀ n : ℕ, (numerator p k (n + 1) : ZMod p) ≠ 0
+  | 0 => hk
+  | n + 1 => by
+    rw [numerator, Int.cast_sub, Int.cast_mul, Int.cast_mul, Int.cast_pow,
+      Int.cast_natCast, ZMod.natCast_self, zero_pow (by decide : (2 : ℕ) ≠ 0),
+      zero_mul, sub_zero]
+    exact mul_ne_zero hk (residue hk n)
+
+theorem Trace.clear (h : Trace s t) (ht : (p : ℂ) * t = k) :
+    ∀ n : ℕ, (numerator p k n : ℂ) = p ^ n * s n
   | 0 => by norm_num [numerator, h.zero]
-  | 1 => by norm_num [numerator, h.one]
+  | 1 => by rw [numerator, pow_one, h.one, ht]
   | n + 2 => by
-    rw [numerator, Int.cast_sub, Int.cast_mul, Int.cast_mul, h.clear (n + 1), h.clear n,
-      h.next, pow_succ, pow_succ]
-    push_cast
+    rw [numerator, Int.cast_sub, Int.cast_mul, Int.cast_mul, Int.cast_pow,
+      Int.cast_natCast, h.clear ht (n + 1), h.clear ht n, h.next, ← ht]
     ring
 
-theorem Orbit.no_return {s : ℕ → ℂ} (h : Orbit s) (n : ℕ) (hn : 0 < n) :
-    s n ≠ 2 := by
+theorem Trace.no_return [Fact p.Prime] (h : Trace s t) (ht : (p : ℂ) * t = k)
+    (hk : (k : ZMod p) ≠ 0) (n : ℕ) (hn : 0 < n) : s n ≠ 2 := by
   intro he
-  have ht := h.clear n
-  rw [he] at ht
-  have hz : numerator n = 17 ^ n * 2 := by exact_mod_cast ht
-  apply numerator_nonzero n
-  rw [hz, Int.cast_mul, Int.cast_pow, show ((17 : ℤ) : ZMod 17) = 0 by decide,
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
+  have hq := h.clear ht (n + 1)
+  rw [he] at hq
+  have hz : numerator p k (n + 1) = (p : ℤ) ^ (n + 1) * 2 := by exact_mod_cast hq
+  apply residue hk n
+  rw [hz, Int.cast_mul, Int.cast_pow, Int.cast_natCast, ZMod.natCast_self,
     zero_pow hn.ne', zero_mul]
+
+end
 
 /-!
 ## Exchange of two basis words as a reflection
@@ -200,14 +206,15 @@ theorem turn_two :
 end
 
 /-!
-## Infinitely many phase classes from two exchange gates
+## Testing an exchange and its Fourier conjugate
 
-A scalar power would be unchanged by conjugation by the first
-reflection. That conjugation also inverts it, forcing a genuine
-return at twice the exponent.
+The obstruction applies at positive even powers as well. A
+return up to a scalar is enough to force a genuine return.
 -/
 
 section
+
+variable {a b : N} {p : ℕ} [Fact p.Prime] {k : ℤ}
 
 variable (F : Matrix.unitaryGroup N ℂ)
 
@@ -217,19 +224,15 @@ local notation "U₀" => (turn a b F : Matrix N N ℂ)
 local notation "κ" => gap a b D₁
 local notation "ν" => gap a b ((F : Matrix N N ℂ)ᴴ *ᵥ D₀)
 
-def Overlap (a b : N) (F : Un) : Prop :=
-  gap a b ((F : Mat) *ᵥ direction a b) * gap a b ((F : Mat)ᴴ *ᵥ direction a b) = 4 / 17
-
-theorem orbit (h : a ≠ b) (ho : Overlap a b F) :
-    Orbit (fun n => gap a b ((U₀ ^ n) *ᵥ D₀)) := by
-  change κ * ν = 4 / 17 at ho
+theorem orbit (h : a ≠ b) :
+    Trace (fun n => gap a b ((U₀ ^ n) *ᵥ D₀)) (κ * ν - 2) := by
   refine ⟨?_, ?_, ?_⟩
   · rw [pow_zero, one_mulVec, gap_direction h]
   · rw [pow_one, turn_direction F h, gap_sub, gap_smul, gap_smul, gap_direction h,
-      mul_comm ν κ, ho]
+      mul_comm ν κ]
     ring
   intro n
-  rw [pow_add, ← mulVec_mulVec, turn_two F h, ho, mulVec_sub, mulVec_smul, gap_sub,
+  rw [pow_add, ← mulVec_mulVec, turn_two F h, mulVec_sub, mulVec_smul, gap_sub,
     gap_smul, mulVec_mulVec, ← pow_succ]
 
 theorem exchange_inverts (a b : N) :
@@ -237,7 +240,8 @@ theorem exchange_inverts (a b : N) :
   simp only [turn, _root_.mul_inv_rev, inv_inv, exchange_inv, ← mul_assoc,
     exchange_twice, one_mul]
 
-theorem no_scalar_power (h : a ≠ b) (ho : Overlap a b F) (n : ℕ) (hn : 0 < n) (c : ℂ) :
+theorem no_scalar_power (h : a ≠ b) (ht : (p : ℂ) * (κ * ν - 2) = k)
+    (hk : (k : ZMod p) ≠ 0) (n : ℕ) (hn : 0 < n) (c : ℂ) :
     ((turn a b F ^ n : Un) : Mat) ≠ c • 1 := by
   intro hc
   have hi : exchange a b * turn a b F ^ n * (exchange a b)⁻¹ = turn a b F ^ n := by
@@ -248,14 +252,15 @@ theorem no_scalar_power (h : a ≠ b) (ho : Overlap a b F) (n : ℕ) (hn : 0 < n
   have he : turn a b F ^ (n + n) = 1 := by
     rw [pow_add]
     exact (congrArg (· * turn a b F ^ n) hi.symm).trans (inv_mul_cancel _)
-  apply (orbit F h ho).no_return (n + n) (by omega)
+  apply (orbit F h).no_return ht hk (n + n) (by omega)
   rw [← SubmonoidClass.coe_pow, he, Submonoid.coe_one, one_mulVec, gap_direction h]
 
-theorem infinite_classes [Nonempty N] (h : a ≠ b) (ho : Overlap a b F)
+theorem infinite_classes [Nonempty N] (h : a ≠ b) (ht : (p : ℂ) * (κ * ν - 2) = k)
+    (hk : (k : ZMod p) ≠ 0)
     (hr : exchange a b ∈ K) (hf : F ∈ K) : ¬ FiniteModPhases (K : Set Un) :=
   not_finiteModPhases_of_pow
     (fun n => K.pow_mem (K.mul_mem hr (K.mul_mem (K.mul_mem hf hr) (K.inv_mem hf))) n)
-    (no_scalar_power F h ho)
+    (no_scalar_power F h ht hk)
 
 end
 
