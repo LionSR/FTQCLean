@@ -143,15 +143,17 @@ theorem computes_layers [Nonempty V] (h : OnLines Γ pos w)
     ((congrArg (pos '' ·) Subtype.range_coe).trans hb)
 
 /-- **Theorem 15 of Aharonov and Ben-Or for the layered circuits of `QICLean`**, on lattices of
-dimension `d + 1`. The qudits of the circuit are at the sites `pos` of the lattice. Its layers `Ls`
-consist of arbitrary trace-preserving gates on at most `w + 1` consecutive sites of a line. For
-every `ε > 0` there is a fault-tolerant circuit of gates from `Y`, SWAPs, waits, discards and fresh
-blanks on consecutive sites, on the sites of the circuit stretched by a polylogarithmic factor `N`
-in the direction `0`, with polylogarithmic overhead over `n` qudits, `L + 1` time steps and
-`n * (L + 1)` locations, where `L` is the number of layers. On every input word `x`, under every
-adversarial local stochastic noise with rates at most `η`, its output law is within `ε` in
-statistical distance of the distribution `y ↦ ⟨y| E(|x⟩⟨x|) |y⟩`, where `E` is the channel of the
-circuit. The threshold `η` depends on `Y` and `d` only. -/
+dimension `d + 1`. The qudits of the circuit are at the sites `pos` of the lattice. Its layers
+`Ls` consist of arbitrary trace-preserving gates on at most `w + 1` consecutive sites of a line.
+For every `ε > 0` there is a fault-tolerant circuit of gates from `Y`, SWAPs, waits, discards
+and fresh blanks on consecutive sites, on the sites of the circuit stretched by a
+polylogarithmic factor `N` in the direction `0`, with polylogarithmic overhead over `n` qudits,
+`L + 1` time steps and `n * (L + 1)` locations, where `L` is the number of layers. On every
+input word `x`, under every adversarial local stochastic noise with rates at most `η`, its
+output law is within `ε` in statistical distance of the distribution `y ↦ ⟨y| E(|x⟩⟨x|) |y⟩`,
+where `E` is the channel of the circuit; under noise with exponentially decaying correlations
+of constant `c` and rates at most `η`, within `(2 c + 1) ε`. The threshold `η` depends on `Y`
+and `d` only. -/
 theorem theorem15_layeredCircuit (Y : SetUp T) (hY : Y.Valid) (d : ℕ) :
     ∃ η : ℝ, 0 < η ∧ ∀ (X : Ports) [Nonempty X], ∃ O : VotingRule T X, ∀ w : ℕ,
       ∃ (C : Budget) (σ : Polylog),
@@ -172,9 +174,14 @@ theorem theorem15_layeredCircuit (Y : SetUp T) (hY : Y.Valid) (d : ℕ) :
         (z.net.space : ℝ) ≤ n * C.space.cost (n * t) ε ∧
         (z.net.ticks : ℝ) ≤ t * C.time.cost (n * t) ε ∧
         (z.net.events.length : ℝ) ≤ (n * t : ℕ) * C.size.cost (n * t) ε ∧
-        ∀ (x : V → X) (Ω : Type) [Fintype Ω] (ν : AdvNoise (z.noisyCircuit (load x) read) Ω),
-          (∀ l, ν.rate l ≤ η) → statDist ν.out (fun y =>
-            (((Circuit.seq Ls).krausFamily KrausGate.ev).map (single x x 1) y y).re) ≤ ε := by
+        ∀ x : V → X, let law := fun y =>
+          (((Circuit.seq Ls).krausFamily KrausGate.ev).map (single x x 1) y y).re
+        (∀ (Ω : Type) [Fintype Ω] (ν : AdvNoise (z.noisyCircuit (load x) read) Ω),
+          (∀ l, ν.rate l ≤ η) → statDist ν.out law ≤ ε) ∧
+        ∀ (Ω : Type) [Fintype Ω] (c : ℝ) (r : z.net.Live → ℝ)
+          (ν : CorrelatedNoise (z.noisyCircuit (load x) read) Ω c r),
+          (∀ l, 0 ≤ r l) → (∀ l, r l ≤ 1) → (∀ l, r l ≤ η) →
+          statDist ν.out law ≤ (2 * c + 1) * ε := by
   obtain ⟨η, hη, h⟩ := theorem15 Y hY d
   refine ⟨η, hη, fun X _ => ?_⟩
   obtain ⟨O, h⟩ := h X
@@ -195,26 +202,35 @@ theorem theorem15_layeredCircuit (Y : SetUp T) (hY : Y.Valid) (d : ℕ) :
   have hv : (u.events.length : ℝ) ≤ (n * t : ℕ) := by exact_mod_cast hv
   refine ⟨N, I, A', B', z, p', q', load, read, hz.once, hz.timed, ?_, hz.input, hz.output, hO,
     hN, hσ.trans (hm _), hC.space.trans (mul_le_mul hs (hm _) (h₀ _) (Nat.cast_nonneg _)), ?_,
-    hC.size.trans (mul_le_mul hv (hm _) (h₀ _) (Nat.cast_nonneg _)), fun x Ω _ ν hν => ?_⟩
+    hC.size.trans (mul_le_mul hv (hm _) (h₀ _) (Nat.cast_nonneg _)),
+    fun x => ⟨fun Ω _ ν hν => ?_, fun Ω _ c r ν hr₀ hr₁ hr => ?_⟩⟩
   · have hr : (⋃ x ∈ Set.range pos, tile N x) = ⋃ v, tile N (pos v) := Set.biUnion_range
     exact hr ▸ hz.laid
   · have hh := hC.time
     rw [hk] at hh
     exact hh.trans (mul_le_mul_of_nonneg_left (hm _) (Nat.cast_nonneg _))
-  have hh := hz.statDist_advNoise x id ν hν
+  · have hh := hz.statDist_advNoise x id ν hν
+    exact (congrArg (statDist ν.out) ((hb.expected x).trans (law_eq_map _ x))).symm.trans_le
+      (hh.trans (half_le_self hε.le))
+  have hh := hz.statDist_correlatedNoise x id ν hr₀ hr₁ hr
+  have hc : 0 ≤ 2 * c + 1 := by
+    by_contra hc
+    have := (statDist_nonneg ν.out _).trans hh
+    nlinarith
   exact (congrArg (statDist ν.out) ((hb.expected x).trans (law_eq_map _ x))).symm.trans_le
-    (hh.trans (half_le_self hε.le))
+    (hh.trans (mul_le_mul_of_nonneg_left (half_le_self hε.le) hc))
 
 /-- **Theorem 15 of Aharonov and Ben-Or for the unitary circuits of `QICLean`**, on lattices of
 dimension `d + 1`. The qudits of the circuit `c` are at the sites `pos` of the lattice, and its
 gates are arbitrary unitaries on at most `w + 1` consecutive sites of a line. For every `ε > 0`
 there is a fault-tolerant circuit of gates from `Y`, SWAPs, waits, discards and fresh blanks on
-consecutive sites, on the sites of `c` stretched by a polylogarithmic factor `N` in the direction
-`0`, with polylogarithmic overhead over `n` qudits, `L + 1` time steps and `n * (L + 1)`
-locations, where `L` is the number of layers of `c`. On every input word `x`, under every
+consecutive sites, on the sites of `c` stretched by a polylogarithmic factor `N` in the
+direction `0`, with polylogarithmic overhead over `n` qudits, `L + 1` time steps and `n * (L +
+1)` locations, where `L` is the number of layers of `c`. On every input word `x`, under every
 adversarial local stochastic noise with rates at most `η`, its output law is within `ε` in
-statistical distance of the distribution `y ↦ ‖⟨y| c |x⟩‖ ^ 2`. The threshold `η` depends on `Y`
-and `d` only. -/
+statistical distance of the distribution `y ↦ ‖⟨y| c |x⟩‖ ^ 2`; under noise with exponentially
+decaying correlations of constant `c` and rates at most `η`, within `(2 c + 1) ε`. The threshold
+`η` depends on `Y` and `d` only. -/
 theorem theorem15_unitaryCircuit (Y : SetUp T) (hY : Y.Valid) (d : ℕ) :
     ∃ η : ℝ, 0 < η ∧ ∀ (X : Ports) [Nonempty X], ∃ O : VotingRule T X, ∀ w : ℕ,
       ∃ (C : Budget) (σ : Polylog),
@@ -233,8 +249,13 @@ theorem theorem15_unitaryCircuit (Y : SetUp T) (hY : Y.Valid) (d : ℕ) :
         (z.net.space : ℝ) ≤ n * C.space.cost (n * t) ε ∧
         (z.net.ticks : ℝ) ≤ t * C.time.cost (n * t) ε ∧
         (z.net.events.length : ℝ) ≤ (n * t : ℕ) * C.size.cost (n * t) ε ∧
-        ∀ (x : V → X) (Ω : Type) [Fintype Ω] (ν : AdvNoise (z.noisyCircuit (load x) read) Ω),
-          (∀ l, ν.rate l ≤ η) → statDist ν.out (fun y => ‖c.op y x‖ ^ 2) ≤ ε := by
+        ∀ x : V → X,
+        (∀ (Ω : Type) [Fintype Ω] (ν : AdvNoise (z.noisyCircuit (load x) read) Ω),
+          (∀ l, ν.rate l ≤ η) → statDist ν.out (fun y => ‖c.op y x‖ ^ 2) ≤ ε) ∧
+        ∀ (Ω : Type) [Fintype Ω] (κ : ℝ) (r : z.net.Live → ℝ)
+          (ν : CorrelatedNoise (z.noisyCircuit (load x) read) Ω κ r),
+          (∀ l, 0 ≤ r l) → (∀ l, r l ≤ 1) → (∀ l, r l ≤ η) →
+          statDist ν.out (fun y => ‖c.op y x‖ ^ 2) ≤ (2 * κ + 1) * ε := by
   obtain ⟨η, hη, h⟩ := theorem15_layeredCircuit Y hY d
   refine ⟨η, hη, fun X _ => ?_⟩
   obtain ⟨O, h⟩ := h X
@@ -244,9 +265,11 @@ theorem theorem15_unitaryCircuit (Y : SetUp T) (hY : Y.Valid) (d : ℕ) :
   obtain ⟨N, I, A', B', z, p', q', load, read, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉, h₁₀, h₁₁, h₁₂⟩ :=
     h V Γ pos hp c.layers (fun L hL => (c.isUnitary L hL).mono fun _ hK => hK.isTP) ε hε
   refine ⟨N, I, A', B', z, p', q', load, read, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉, h₁₀, h₁₁,
-    fun x Ω _ ν hν => ?_⟩
-  exact (congrArg (statDist ν.out) (((law_eq_map _ x).symm).trans (funext fun y =>
-    law_unitaryCircuit c y x))).symm.trans_le (h₁₂ x Ω ν hν)
+    fun x => ?_⟩
+  have hl := ((law_eq_map _ x).symm).trans (funext fun y => law_unitaryCircuit c y x)
+  exact ⟨fun Ω _ ν hν => (congrArg (statDist ν.out) hl).symm.trans_le ((h₁₂ x).1 Ω ν hν),
+    fun Ω _ κ r ν hr₀ hr₁ hr => (congrArg (statDist ν.out) hl).symm.trans_le
+      ((h₁₂ x).2 Ω κ r ν hr₀ hr₁ hr)⟩
 
 end Lattice
 
