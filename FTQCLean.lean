@@ -569,6 +569,8 @@ import FTQCLean.FT.AharonovBenOr.Lattice.Transport
 import FTQCLean.FT.AharonovBenOr.Lattice.TransportCompile
 import FTQCLean.FT.AharonovBenOr.Lattice.TransportLattice
 import FTQCLean.FT.AharonovBenOr.Lattice.TransportTiles
+import FTQCLean.FT.AharonovBenOr.Lattice.UnitaryCircuits
+import FTQCLean.FT.AharonovBenOr.Lattice.UnitaryLayers
 import FTQCLean.FT.AharonovBenOr.Network.Basis.RepeatedInput
 import FTQCLean.FT.AharonovBenOr.Network.Basis.Threshold
 import FTQCLean.FT.AharonovBenOr.Network.Channel.DiamondNorm

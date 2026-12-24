@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Lattice.SharedThreshold
+import FTQCLean.FT.AharonovBenOr.Lattice.UnitaryCircuits
+import FTQCLean.FT.Threshold.CorrelatedThreshold
 
 /-!
 # Tests for Theorems 12, 14 and 15 with the threshold of a protocol family
@@ -27,6 +29,7 @@ example {T : Ports} {Y : SetUp T} (hw : Y.Valid) :
 run_cmd
   for n in [``Definition20.theorem12_threshold, ``theorem14_threshold,
       ``Lattice.theorem15, ``Lattice.theorem15_threshold,
+      ``Lattice.theorem15_unitaryCircuit, ``ProtocolFamily.Tolerates.correlated,
       ``ProtocolFamily.tolerates_ofAccurate] do
     for a in ← Lean.collectAxioms n do
       unless [`propext, `Classical.choice, `Quot.sound].contains a do
