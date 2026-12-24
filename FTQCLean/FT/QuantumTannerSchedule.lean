@@ -55,18 +55,18 @@ open QuantumTanner
 
 variable (Fam : SingleShotTannerFamily)
 
-/-- **Proper schedules of depth `4 s¹⁶` at every size.** -/
+/-- **Proper schedules of depth `4 Δ²` at every size.** -/
 theorem exists_isProperCSS (m : ℕ) :
     ∃ (τX : XRow (Fam.CA m) (Fam.CB m) → Sq (Fam.A m) (Fam.B m) →
-        Fin (4 * (Fam.s ^ 8 * Fam.s ^ 8)))
+        Fin (4 * (Fam.Δ * Fam.Δ)))
       (τZ : ZRow (Fam.CA m) (Fam.CB m) → Sq (Fam.A m) (Fam.B m) →
-        Fin (4 * (Fam.s ^ 8 * Fam.s ^ 8))),
+        Fin (4 * (Fam.Δ * Fam.Δ))),
       IsProperCSS (hX (Fam.CA m) (Fam.CB m)) (hZ (Fam.CA m) (Fam.CB m)) τX τZ :=
-  QuantumTanner.exists_isProperCSS (Fam.cardA m) (Fam.cardB m) (pow_pos Fam.s_pos 8)
+  QuantumTanner.exists_isProperCSS (Fam.cardA m) (Fam.cardB m) Fam.Δ_pos
 
 /-- **The threshold for proper schedules is an explicit positive constant**, independent of the
 size. -/
-theorem scheduledThreshold_pos : 0 < Fam.threshold (4 * (Fam.s ^ 8 * Fam.s ^ 8)) :=
+theorem scheduledThreshold_pos : 0 < Fam.threshold (4 * (Fam.Δ * Fam.Δ)) :=
   Fam.threshold_pos _
 
 end SingleShotTannerFamily

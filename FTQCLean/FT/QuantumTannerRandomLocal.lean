@@ -22,15 +22,24 @@ the single-shot decoders use this property.
 
 So the constant-overhead theorem for quantum Tanner codes
 (`QuantumTannerFamily.quantumTanner_constant_overhead`) now rests only on the existence of
-left-right Cayley complexes with Ramanujan-like expansion `λ ≤ 2 s⁴` and generator sets of size
-`s⁸`.
+left-right Cayley complexes: groups `G_m` of growing order, with jump ratio bounded by `γ`, and
+symmetric generator sets `A_m`, `B_m` of a fixed size `Δ` with `s⁸ ≤ Δ ≤ 2 s⁸`, whose Cayley
+graphs have all nontrivial eigenvalues in `[-λ, λ]` with `λ² ≤ 4 Δ`.
 
-No known family satisfies `QuantumTannerExpanders` as stated. Leverrier–Zémor take the
-Ramanujan complexes over `PSL₂(q^i)` of degree `q + 1`, `q` an odd prime power, and `s⁸ - 1` is
-never a prime power (`Nat.pow_eight_ne_succ_of_isPrimePow`). Moving `r` generators costs up to
-`r` in `λ`, while every set has `λ² (|G| - 1) ≥ Δ (|G| - Δ)`
-(`QuantumTanner.card_mul_le_sq_of_spectral`), so there is no room to adjust the degree. The routes
-and the decisions they need are in `docs/paper-gaps/lz22_expander_hypothesis.tex`.
+**The remaining hypothesis is exactly that of the paper.** Leverrier–Zémor (§3.2, recalling
+Dinur–Evra–Livne–Lubotzky–Mozes, arXiv:2111.04808) take, for each odd prime power `q`, an
+infinite family of left-right Cayley complexes over `G = PSL₂(q^i)` whose two Cayley graphs are
+Ramanujan of degree `Δ = q + 1`. Ramanujan means `λ ≤ 2 √(Δ - 1)`, so `λ² ≤ 4 Δ`. The group
+`PSL₂(q^i)` is simple, so the graphs are not bipartite and `-Δ` is not an eigenvalue. The orders
+`|PSL₂(q^i)|` grow by a factor of about `q³` from one `i` to the next. The window `[s⁸, 2 s⁸]`
+contains a degree `p + 1` with `p` an odd prime for every `s ≥ 2`
+(`Nat.exists_odd_prime_succ_mem_pow_eight`), while `s⁸` itself is never such a degree
+(`Nat.pow_eight_ne_succ_of_isPrimePow`); this is why the degree is not fixed to `s⁸`.
+
+The existence of these complexes is not formalized. Their spectral bound is the Ramanujan
+conjecture for the corresponding automorphic forms, proved by Deligne (and by Drinfeld over
+function fields), which Mathlib does not have. The routes are discussed in
+`docs/paper-gaps/lz22_expander_hypothesis.tex`.
 
 ## References
 
@@ -40,9 +49,11 @@ and the decisions they need are in `docs/paper-gaps/lz22_expander_hypothesis.tex
 open Finset LinearCode RobustComplex QuantumTanner
 
 /-- **Expander data for quantum Tanner codes**: groups `G m` of growing order with generator sets
-of size `Δ = s⁸` whose Cayley graphs have second eigenvalue at most `λ ≤ 2 s⁴`, group orders
-growing by at most a factor `γ`, and parameters with `64 ≤ D` and `32768 D³ ≤ s`. No hypothesis
-on local codes. -/
+of size `Δ`, `s⁸ ≤ Δ ≤ 2 s⁸`, such that `‖L_A v‖ ≤ λ ‖v‖` and `‖R_B v‖ ≤ λ ‖v‖` on functions of
+mean zero with `λ² ≤ 4 Δ` (Ramanujan Cayley graphs satisfy this), group orders growing by at
+most a factor `γ`, and parameters with `64 ≤ D` and `32768 D³ ≤ s`. No hypothesis on local
+codes. Leverrier–Zémor, §3.2, take the complexes of Dinur–Evra–Livne–Lubotzky–Mozes; their
+existence is not formalized. -/
 structure QuantumTannerExpanders where
   /-- The groups. -/
   G : ℕ → Type
@@ -53,18 +64,22 @@ structure QuantumTannerExpanders where
   A : ∀ m, Finset (G m)
   /-- The right generator sets. -/
   B : ∀ m, Finset (G m)
-  /-- The size parameter: `Δ = s⁸`. -/
+  /-- The size parameter: `s⁸ ≤ Δ ≤ 2 s⁸`. -/
   s : ℕ
+  /-- The degree `Δ = |A| = |B|`. -/
+  Δ : ℕ
   /-- The inverse relative local distance. -/
   D : ℕ
   /-- The expansion constant. -/
   lam : ℝ
   hD64 : 64 ≤ D
   hs : 32768 * D ^ 3 ≤ s
-  cardA : ∀ m, (A m).card = s ^ 8
-  cardB : ∀ m, (B m).card = s ^ 8
+  hΔ : s ^ 8 ≤ Δ
+  hΔ' : Δ ≤ 2 * s ^ 8
+  cardA : ∀ m, (A m).card = Δ
+  cardB : ∀ m, (B m).card = Δ
   hlam : 0 ≤ lam
-  hlamS : lam ≤ 2 * s ^ 4
+  hlamS : lam ^ 2 ≤ 4 * Δ
   spectralA : ∀ m (v : G m → ℝ), ∑ g, v g = 0 →
     ∑ g, leftOp (A m) v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2
   spectralB : ∀ m (v : G m → ℝ), ∑ g, v g = 0 →
@@ -85,8 +100,9 @@ variable (E : QuantumTannerExpanders)
 theorem hregime : QtRegime E.s E.D := qtRegime_of_le E.hD64 E.hs
 
 theorem exists_local (m : ℕ) :
-    ∃ (CA : LinearCode F2 (E.A m)) (CB : LinearCode F2 (E.B m)), GoodLocalCodesPE E.s E.D CA CB :=
-  exists_good_localCodes_pe E.hregime (by rw [Fintype.card_coe, E.cardA])
+    ∃ (CA : LinearCode F2 (E.A m)) (CB : LinearCode F2 (E.B m)),
+      GoodLocalCodesPE E.s E.D E.Δ CA CB :=
+  exists_good_localCodes_pe E.hregime E.hΔ E.hΔ' (by rw [Fintype.card_coe, E.cardA])
     (by rw [Fintype.card_coe, E.cardB])
 
 /-- The left local code of block `m`, chosen among the good ones. -/
@@ -95,12 +111,12 @@ noncomputable def CA (m : ℕ) : LinearCode F2 (E.A m) := (E.exists_local m).cho
 /-- The right local code of block `m`, chosen among the good ones. -/
 noncomputable def CB (m : ℕ) : LinearCode F2 (E.B m) := (E.exists_local m).choose_spec.choose
 
-theorem spec (m : ℕ) : GoodLocalCodesPE E.s E.D (E.CA m) (E.CB m) :=
+theorem spec (m : ℕ) : GoodLocalCodesPE E.s E.D E.Δ (E.CA m) (E.CB m) :=
   (E.exists_local m).choose_spec.choose_spec
 
 /-- **Quantum Tanner families from expanders alone.** Expander data in the regime, with local
 codes chosen among the good ones, form a `QuantumTannerFamily` with local distance
-`dloc = s⁸ / D + 1`. -/
+`dloc = Δ / D + 1`. -/
 noncomputable def toFamily : QuantumTannerFamily where
   G := E.G
   A := E.A
@@ -108,11 +124,14 @@ noncomputable def toFamily : QuantumTannerFamily where
   CA := E.CA
   CB := E.CB
   s := E.s
+  Δ := E.Δ
   D := E.D
-  dloc := qtDloc E.s E.D
+  dloc := qtDloc E.Δ E.D
   lam := E.lam
   hD := by have := E.hregime.1; omega
   hs := E.hs
+  hΔ := E.hΔ
+  hΔ' := E.hΔ'
   hd := le_mul_qtDloc _ _ E.hregime.D_pos
   cardA := E.cardA
   cardB := E.cardB
@@ -137,23 +156,25 @@ noncomputable def toFamily : QuantumTannerFamily where
 
 @[simp] theorem toFamily_s : E.toFamily.s = E.s := rfl
 
+@[simp] theorem toFamily_Δ : E.toFamily.Δ = E.Δ := rfl
+
 @[simp] theorem toFamily_D : E.toFamily.D = E.D := rfl
 
 @[simp] theorem toFamily_G : E.toFamily.G = E.G := rfl
 
 /-- **Constant-overhead fault tolerance from expanders alone.** Below a positive threshold,
 quantum Tanner codes built from expander data, with random local codes, run polynomial-depth
-circuits at spatial overhead `2 κ s¹⁶` under circuit noise with hook errors. -/
+circuits at spatial overhead `2 κ Δ²` under circuit noise with hook errors. -/
 theorem constant_overhead (T S : ℕ) {κ : ℕ} {p A β ε : ℝ} (hp0 : 0 ≤ p)
     (hp : p < E.toFamily.toCSSLDPCFamily.cssThreshold S) (hA : 0 ≤ A) (hβ : 0 ≤ β)
     (hε : 0 < ε) :
     ∃ W₀ : ℕ, 1 ≤ W₀ ∧ ∀ W D : ℕ, W₀ ≤ W → (D : ℝ) ≤ A * (W : ℝ) ^ β →
       ∃ m : ℕ, (E.toFamily.qcode m).toStabCode.numLogical ≤ W ∧
         ((E.toFamily.toCSSLDPCFamily.spacetimeFamily T).physQubits κ m W : ℝ) ≤
-          (2 * (κ : ℝ) * (E.s : ℝ) ^ 16) * (W : ℝ) ∧
+          (2 * (κ : ℝ) * (E.Δ : ℝ) ^ 2) * (W : ℝ) ∧
         (E.toFamily.toCSSLDPCFamily.spacetimeFamily T).totalFail m W D
-          (ConstantOverheadCSS.spRate (ConstantOverheadCSS.secK (E.s ^ 16) (2 * E.s ^ 16) S)
-            (2 * ConstantOverheadCSS.secM (E.s ^ 16) (2 * E.s ^ 16)) p) ≤ ε :=
+          (ConstantOverheadCSS.spRate (ConstantOverheadCSS.secK (E.Δ ^ 2) (2 * E.Δ ^ 2) S)
+            (2 * ConstantOverheadCSS.secM (E.Δ ^ 2) (2 * E.Δ ^ 2)) p) ≤ ε :=
   E.toFamily.quantumTanner_constant_overhead T S hp0 hp hA hβ hε
 
 end QuantumTannerExpanders
