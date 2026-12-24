@@ -86,13 +86,11 @@ World* (2026 draft), Section 16.4 (titled only).
 
 ## Not formalized
 
-The paper's circuits also contain arbitrary one-qubit CPTP gates with only `ε₁` noise; Case 2 of
-Lemma 7 needs the Ruskai-Szarek-Werner normal form of qubit channels (Lemma 8). Here every qubit
-is depolarized at every level, one-qubit gates being blocks of size one. Probabilistic mixtures of
-unitaries as gates (Observation 6, convexity of the squared norm), non-layered circuits (the
-induction over consistent sets), and the CNOT-only bound `29.3%` of Section 4 are not covered.
-The final bound has an extra factor `2` (squared) compared with the paper, from
-`‖M‖² ≤ 2 ^ n` for the test.
+Here every qubit is depolarized at every level, one-qubit gates being blocks of size one. The
+paper's arbitrary one-qubit CPTP gates, probabilistic mixtures of steps (Observation 6),
+non-layered circuits and the CNOT-only bound `29.3%` of Section 4 are in
+`FTQCLean.FT.KempeRegevUngerDeWolfCircuits` and `FTQCLean.FT.KRUWQubitChannels`. The final bound
+has an extra factor `2` (squared) compared with the paper, from `‖M‖² ≤ 2 ^ n` for the test.
 -/
 
 open Matrix Finset FreshAncilla UpperBounds
