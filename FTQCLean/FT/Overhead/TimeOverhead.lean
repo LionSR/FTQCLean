@@ -38,6 +38,12 @@ def Protocol.IsCircuit (p : ℝ) (k a : ℕ) : Protocol ι α (V → X) → (V �
   | .read I G next, b => #I ≤ k ∧ ∃ A : Finset V, A.Nonempty ∧ #A ≤ a ∧ IsScrambledGate p A I G ∧
       ∃ t, (∀ v ∈ A, t < b v) ∧ next.IsCircuit p k a fun v => if v ∈ A then t else b v
 
+/-- The protocol consists of gates and a final measurement, without free operations. -/
+def Protocol.GatesOnly {n : Type*} : Protocol ι α n → Prop
+  | .done _ => True
+  | .free _ _ => False
+  | .read _ _ next => next.GatesOnly
+
 variable {p δ : ℝ} {k a : ℕ}
 
 theorem Protocol.IsCircuit.mono {P : Protocol ι α (V → X)} {b b' : V → ℕ}

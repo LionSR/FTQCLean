@@ -25,10 +25,12 @@ without auxiliary classical computation." The theorem confirms this for the pari
 S. Han and Z. Liu, arXiv:2609.28461, achieve constant space and `O(log)` time overhead.
 
 The input is a classical string, and the noisy circuit reads it only through its noisy gates, a
-bounded number of bits per gate. This is the setting without a noiseless classical computer that
-knows the input: such a computer could find the parity alone. Everything that does not read the
-input may be noiseless and instantaneous. The noise replaces the sites of a gate by the maximally
-mixed state with probability `p`; the bound does not apply to erasures whose positions are heralded.
+bounded number of bits per gate. One can also think of `W * D` unknown gates, each either the
+identity or a bit flip, which can be applied any number of times, but only with noise. This is the
+setting without a noiseless classical computer that knows the input: such a computer could find the
+parity alone. Everything that does not read the input may be noiseless and instantaneous. The noise
+replaces the sites of a gate by the maximally mixed state with probability `p`; the bound does not
+apply to erasures whose positions are heralded.
 -/
 
 open Matrix Finset
@@ -174,21 +176,21 @@ theorem isCircuit_cnotGate {i v : V} (hiv : i ≠ v)
 theorem exists_reads (i : V) (l : List (Fin D)) :
     ∃ F : Protocol (V × Fin D) Bool (V → ZMod 2) → Protocol (V × Fin D) Bool (V → ZMod 2),
       (∀ next t b, t + l.length ≤ b i → (next.IsCircuit 0 1 2 fun v => if v = i then t else b v) →
-        (F next).IsCircuit 0 1 2 b) ∧
+        (F next).IsCircuit 0 1 2 b) ∧ (∀ next, next.GatesOnly → (F next).GatesOnly) ∧
       ∀ next x s, (F next).accept x (single s s 1) =
         next.accept x (single (shear i ∅ (l.map fun j => bit (x (i, j))).sum s)
           (shear i ∅ (l.map fun j => bit (x (i, j))).sum s) 1) := by
   induction l with
   | nil =>
-    refine ⟨id, fun next t b ht h => h.mono fun v => ?_, fun next x s => ?_⟩
+    refine ⟨id, fun next t b ht h => h.mono fun v => ?_, fun _ h => h, fun next x s => ?_⟩
     · split_ifs with hv
       · rw [hv]; simpa using ht
       · exact le_rfl
     · have : shear i ∅ 0 s = s := by simp [shear]
       simp [this]
   | cons j l ih =>
-    obtain ⟨F, h1, h2⟩ := ih
-    refine ⟨fun next => readGate i j (F next), fun next t b ht h => ?_, fun next x s => ?_⟩
+    obtain ⟨F, h1, h0, h2⟩ := ih
+    refine ⟨fun next => readGate i j (F next), fun next t b ht h => ?_, h0, fun next x s => ?_⟩
     · rw [List.length_cons] at ht
       refine isCircuit_readGate (t := t + l.length) (by omega) (h1 next t _ (by simp) ?_)
       convert h using 2 with v
@@ -205,6 +207,7 @@ theorem exists_tree (L : ℕ) (S : Finset V) (hS : #S ≤ 2 ^ L) {i : V} (hi : i
     ∃ F : Protocol (V × Fin D) Bool (V → ZMod 2) → Protocol (V × Fin D) Bool (V → ZMod 2),
       (∀ next t b, (∀ v ∈ S, t + D + L ≤ b v) →
         (next.IsCircuit 0 1 2 fun v => if v ∈ S then t else b v) → (F next).IsCircuit 0 1 2 b) ∧
+      (∀ next, next.GatesOnly → (F next).GatesOnly) ∧
       ∀ next x s, (∀ v ∈ S, s v = 0) → ∃ s' : V → ZMod 2, (∀ v ∉ S, s' v = s v) ∧
         s' i = ∑ v ∈ S, ∑ j, bit (x (v, j)) ∧
         (F next).accept x (single s s 1) = next.accept x (single s' s' 1) := by
@@ -213,26 +216,27 @@ theorem exists_tree (L : ℕ) (S : Finset V) (hS : #S ≤ 2 ^ L) {i : V} (hi : i
     obtain rfl : S = {i} := by
       obtain ⟨v, rfl⟩ := card_eq_one.1 (le_antisymm (by simpa using hS) (card_pos.2 ⟨i, hi⟩))
       rw [mem_singleton.1 hi]
-    obtain ⟨F, h1, h2⟩ := exists_reads (D := D) i (List.finRange D)
-    refine ⟨F, fun next t b hb h => h1 next t b (by simpa using hb) (by simpa using h),
+    obtain ⟨F, h1, h0, h2⟩ := exists_reads (D := D) i (List.finRange D)
+    refine ⟨F, fun next t b hb h => h1 next t b (by simpa using hb) (by simpa using h), h0,
       fun next x s hs => ⟨_, fun v hv => shear_of_ne (by simpa using hv) _ _ _, ?_, h2 next x s⟩⟩
     rw [shear_self, hs i hi, sum_singleton, sum_empty, zero_add, add_zero]
     exact (List.sum_ofFn (f := fun j => bit (x (i, j)))).symm ▸ by rw [List.ofFn_eq_map]
   | succ L ih =>
     by_cases hS' : #S ≤ 2 ^ L
-    · obtain ⟨F, h1, h2⟩ := ih S hS' hi
-      exact ⟨F, fun next t b hb h => h1 next t b (fun v hv => by have := hb v hv; omega) h, h2⟩
+    · obtain ⟨F, h1, h0, h2⟩ := ih S hS' hi
+      exact ⟨F, fun next t b hb h => h1 next t b (fun v hv => by have := hb v hv; omega) h, h0, h2⟩
     have hc : 2 ^ L ≤ #(S.erase i) := by rw [card_erase_of_mem hi]; omega
     obtain ⟨S₂, hS₂, hcard⟩ := exists_subset_card_eq hc
     obtain ⟨v, hv⟩ : S₂.Nonempty := card_pos.1 (by rw [hcard]; positivity)
     have hi₂ : i ∉ S₂ := fun h => notMem_erase i S (hS₂ h)
     have hS₂S : S₂ ⊆ S := hS₂.trans (erase_subset i S)
     have hiv : i ≠ v := fun h => hi₂ (h ▸ hv)
-    obtain ⟨F₁, h1, h1'⟩ := ih (S \ S₂) (by
+    obtain ⟨F₁, h1, h0, h1'⟩ := ih (S \ S₂) (by
       rw [card_sdiff_of_subset hS₂S, hcard]; rw [pow_succ] at hS; omega)
       (mem_sdiff.2 ⟨hi, hi₂⟩)
-    obtain ⟨F₂, h2, h2'⟩ := ih S₂ hcard.le hv
-    refine ⟨fun next => F₁ (F₂ (cnotGate i v next)), fun next t b hb h => ?_, fun next x s hs => ?_⟩
+    obtain ⟨F₂, h2, h0', h2'⟩ := ih S₂ hcard.le hv
+    refine ⟨fun next => F₁ (F₂ (cnotGate i v next)), fun next t b hb h => ?_,
+      fun next h => h0 _ (h0' (cnotGate i v next) h), fun next x s hs => ?_⟩
     · refine h1 _ (t + 1) b (fun w hw => by have := hb w (mem_sdiff.1 hw).1; omega)
         (h2 _ (t + 1) _ (fun w hw => ?_) ?_)
       · have := hb w (hS₂S hw)
@@ -269,12 +273,13 @@ variable {W D : ℕ}
 gates adds the qubits. All gates act on at most two qubits and read at most one input bit. -/
 theorem exists_parity_circuit (hW : 0 < W) :
     ∃ P : Protocol (Fin W × Fin D) Bool (Fin W → ZMod 2),
-      P.IsCircuit 0 1 2 (fun _ => D + Nat.clog 2 W) ∧ Computes P (single 0 0 1) parity 0 := by
-  obtain ⟨F, h1, h2⟩ := exists_tree (D := D) (Nat.clog 2 W) (univ : Finset (Fin W))
+      P.IsCircuit 0 1 2 (fun _ => D + Nat.clog 2 W) ∧ P.GatesOnly ∧
+        Computes P (single 0 0 1) parity 0 := by
+  obtain ⟨F, h1, h0, h2⟩ := exists_tree (D := D) (Nat.clog 2 W) (univ : Finset (Fin W))
     (by simpa using Nat.le_pow_clog one_lt_two W) (mem_univ ⟨0, hW⟩)
   set E : Matrix (Fin W → ZMod 2) (Fin W → ZMod 2) ℂ :=
     diagonal fun s => if s ⟨0, hW⟩ = 1 then 1 else 0 with hE
-  refine ⟨F (.done E), h1 _ 0 _ (fun v _ => by simp) ⟨?_, ?_⟩, fun x => ?_⟩
+  refine ⟨F (.done E), h1 _ 0 _ (fun v _ => by simp) ⟨?_, ?_⟩, h0 _ trivial, fun x => ?_⟩
   · refine PosSemidef.diagonal fun s => ?_
     dsimp only
     split_ifs <;> simp
@@ -317,7 +322,8 @@ the local dimension. The noisy circuit may use noiseless and instantaneous quant
 classical processing, as long as these do not depend on the input. -/
 theorem time_overhead (hW : 0 < W) (hD : 0 < D) (hWD : Nat.clog 2 W ≤ D) :
     ∃ P₀ : Protocol (Fin W × Fin D) Bool (Fin W → ZMod 2),
-      P₀.IsCircuit 0 1 2 (fun _ => D + Nat.clog 2 W) ∧ Computes P₀ (single 0 0 1) parity 0 ∧
+      P₀.IsCircuit 0 1 2 (fun _ => D + Nat.clog 2 W) ∧ P₀.GatesOnly ∧
+      Computes P₀ (single 0 0 1) parity 0 ∧
       ∀ (V X : Type) [Fintype V] [DecidableEq V] [Fintype X] [DecidableEq X] [Nonempty X]
         (p δ A : ℝ) (k a T : ℕ) (P : Protocol (Fin W × Fin D) Bool (V → X))
         (ρ : Matrix (V → X) (V → X) ℂ), 0 < p → p ≤ 1 → 0 < k → 0 ≤ δ → δ < 1 / 2 →
@@ -325,8 +331,8 @@ theorem time_overhead (hW : 0 < W) (hD : 0 < D) (hWD : Nat.clog 2 W ≤ D) :
         ρ.trace = 1 → Computes P ρ parity δ →
         (1 - 2 * δ) ^ 2 * Real.log ((1 - 2 * δ) ^ 2 * (W * D)) * ((D + Nat.clog 2 W : ℕ) : ℝ) ≤
           12 * k * A * Real.log (k * ((Fintype.card X : ℝ) ^ a) ^ 2 / p) * T := by
-  obtain ⟨P₀, h1, h2⟩ := exists_parity_circuit (D := D) hW
-  refine ⟨P₀, h1, h2, ?_⟩
+  obtain ⟨P₀, h1, h0, h2⟩ := exists_parity_circuit (D := D) hW
+  refine ⟨P₀, h1, h0, h2, ?_⟩
   intro V X _ _ _ _ _ p δ A k a T P ρ hp0 hp1 hk hδ0 hδ hV hP hρ hρ1 hf
   have key := parity_spacetime_le hp0 hp1 hk hδ0 hδ hP hρ hρ1 hf
   have hW' : (0 : ℝ) < W := Nat.cast_pos.2 hW
