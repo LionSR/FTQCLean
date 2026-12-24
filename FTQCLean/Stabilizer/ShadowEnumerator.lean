@@ -41,7 +41,7 @@ the shadow constraint.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 7 May
 2024), Section 7.4.3, pp. 120-122; E. M. Rains, *Quantum shadow enumerators*, IEEE Trans. Inform.
-Theory 45 (1999), 2361-2366 (`quant-ph/9611001`, `quant-ph/9809078`).
+Theory 45 (1999), 2361-2366 (`quant-ph/9611001`).
 
 ## Main definitions
 
@@ -811,7 +811,7 @@ private theorem map_dualWeightEnumerator {R₁ R₂ : Type*} [Semiring R₁] [Se
   simp [dualWeightEnumerator, map_sum, map_mul, map_pow]
 
 /-- The dual bivariate form of the Rains shadow MacWilliams identity over any commutative ring `R`:
-`2 ^ n * S(x, y) = B(3 y - x, x + y)` (Gottesman, Section 7.4.3; Rains, `quant-ph/9809078`). -/
+`2 ^ n * S(x, y) = B(3 y - x, x + y)` (Gottesman, Section 7.4.3; Rains, `quant-ph/9611001`). -/
 theorem shadow_macWilliams_dual_enumerator {R : Type*} [CommRing R] (S : StabCode ι) (x y : R) :
     (2 ^ Fintype.card ι : R) * S.shadowEnumerator x y =
       S.dualWeightEnumerator (3 * y - x) (x + y) := by
@@ -916,7 +916,8 @@ theorem shadow_macWilliams_dual {R : Type*} [CommRing R] (S : StabCode ι) (j : 
 /-! ### The Rains shadow parity theorem for stabilizer states (`k = 0`) -/
 
 /-- For a stabilizer state (`k = 0`), the shadow enumerator is invariant under `x ↦ -x`:
-`S(-x, y) = S(x, y)` (Rains, Theorem 6, `quant-ph/9809078`). -/
+`S(-x, y) = S(x, y)` (Rains, `quant-ph/9611001`, Theorem 12, for stabilizer states; Rains proves it
+for every self-dual code). -/
 theorem shadowEnumerator_neg_left_of_numLogical_eq_zero {R : Type*} [CommRing R]
     {S : StabCode ι} (hk : S.numLogical = 0) (x y : R) :
     S.shadowEnumerator (-x) y = S.shadowEnumerator x y := by
@@ -945,7 +946,8 @@ theorem shadowEnumerator_neg_left_of_numLogical_eq_zero {R : Type*} [CommRing R]
     using hφ
 
 /-- Rains shadow parity theorem: for a stabilizer state (`k = 0`), every shadow weight enumerator
-coefficient `S_j` with `j % 2 ≠ n % 2` vanishes (Rains, Theorem 6, `quant-ph/9809078`;
+coefficient `S_j` with `j % 2 ≠ n % 2` vanishes (Rains, `quant-ph/9611001`, Theorem 12, which
+holds for every self-dual code, additive or not;
 Gottesman, Section 7.4.3). -/
 theorem shadowCount_eq_zero_of_parity {S : StabCode ι} (hk : S.numLogical = 0) {j : ℕ}
     (hj : j % 2 ≠ Fintype.card ι % 2) : S.shadowCount j = 0 := by
