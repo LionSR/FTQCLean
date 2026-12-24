@@ -72,10 +72,30 @@ window of radius `6R` with `3R` rounds of union-find growth, `R = 3D (log₂ L +
 * So the windows suffice except with probability `L^D r^R`. The naive bound for the radius,
   rounds times cluster size, would give only `log² L`.
 
+## Statement 4 (a memory in real time, with measurement errors)
+
+Phenomenological local stochastic noise on `(ℤ/L)^D` for `T + 1` rounds; `N = (T+1) L^D`.
+
+* *Pipelining.* On the space-time graph the vertex `(x, s)` carries out step `n` of the automaton in the
+  round `s + 2n`. Then its neighbours, also the one in the later layer `s + 1`, have finished step
+  `n - 1`. So a site needs three registers per step, receives one outcome per round and makes one
+  update of each step per round. The output is exactly that of the automaton on the whole space-time
+  graph, with latency `2A`, `A = (3R+5)(3R+1)`. No windows have to be glued.
+* Failure is at most `N (r^L + r^(R+1))` for every local stochastic noise of rate `p ≤ q^6`,
+  `r = 8 e (D+1) q ≤ 1/2`, with `3 (A+1) (8D + 13 + 2 log₂ N) + 1` bits per site.
+* `R = ⌈log₂ N⌉ + k` gives `N 2^(-L) + 2^(-k)`; `R = L` gives `N exp(-Ω(L))` with latency `O(L²)`.
+* In the window model latency `6R` and radius `6R` suffice (rate `p ≤ q^10`).
+
+A parameter `R = O(log N)` does **not** give `exp(-Ω(L))` here: the bound has the term `N r^(R+1)`.
+Lake (arXiv:2510.08056) and Selub–Bhardwaj–Lake (arXiv:2609.11457) have `exp(-c L^β)`, `β > 0`
+unspecified, with polylogarithmic and smaller memory. Whether `exp(-Ω(L))` is possible with
+polylogarithmic memory is open here.
+
 ## Not covered
 
-Noisy measurements in real time; an automaton with `O(log L)` bits and mean time `o(log² L)`;
-optimized constants; Lake's conjecture `η = 1` for his own message-passing decoder.
+An automaton with `O(log L)` bits and mean time `o(log² L)`; circuit-level noise; faulty or
+asynchronous classical processors; decoders invariant under translations; optimized constants;
+Lake's conjecture `η = 1` for his own message-passing decoder.
 
 ## Status
 
@@ -90,3 +110,7 @@ optimized constants; Lake's conjecture `η = 1` for his own message-passing deco
 * Statement 3: proved. `FTQCLean/Binary/UnionFindWitnessMulti.lean`,
   `FTQCLean/FT/Counting/UnionFindLocality.lean`, `FTQCLean/FT/LocalDecoderTorusOptimal.lean`
   (`windowed_isLocal`, `windowed_bounds`, `theta_log`).
+* Statement 4: proved. `FTQCLean/FT/Pipeline.lean` (`pipeline_read`),
+  `FTQCLean/Binary/UnionFindAutomatonRule.lean`, `FTQCLean/FT/LocalMemory.lean`
+  (`prob_memory_fail_le`, `correction_congr`, `card_site_le`), `FTQCLean/FT/LocalMemoryWindow.lean`
+  (`prob_memory_fail_log_le`, `prob_window_memory_fail_le`).
