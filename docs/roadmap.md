@@ -44,7 +44,7 @@
 1. **AGP 的阈值 2.73×10⁻⁵**（quant-ph/0504218 定理 3）。论文打印的计数 35235 已由 Lean 检查，但它只对一种测量次序成立，不能用于每个门（[agp_cnot_exrec_order](paper-gaps/agp_cnot_exrec_order.tex)）。对所有门用同一次序，已证 CSS 线路的 1/38923（`AGP.statDist_le`）。完成：对通用门集证明该定理。
 2. **量子 Tanner 码的扩展图**。Cayley 图的存在仍是假设（`QuantumTannerExpanders`；度数 s⁸ ≤ Δ ≤ 2s⁸，λ² ≤ 4Δ）。完成：常数开销定理不再有关于图的假设。
 3. **`dist_spread`**。从带横向门的线路证明有效距离，使 C1 不再有条件。
-4. **常数开销与工厂**。把 `ConstantOverheadTeleport.teleported_computation_threshold` 与 `ConstantOverheadCircuit.constant_overhead_with_factories` 连起来。两者对工厂的噪声假设不同，`ConstantOverheadTeleport.isNearLS_factory` 已把前者的假设从后者的工厂模型推出；缺少的是把线路定理的可靠性假设换成隐形传态的定理，以及一个具体的工厂线路。
+4. **常数开销与工厂**。对一个码块上的隐形传态门，`ConstantOverheadTeleport.teleported_family_factory` 已经证明：每个辅助态由 O(log(N/η)) 次尝试的工厂供给时，N 个门的失败概率不超过 η。缺少两部分：把它与其余码块的存储合成一个定理，从而去掉 `ConstantOverheadCircuit.constant_overhead_with_factories` 的可靠性假设；以及一个具体的工厂线路。
 5. **一般 t 的塔**（议题 #166）。现在只有 t = 1 的 Steane 码和 t = 2 的 [[25,1,5]] Bacon–Shor 码。
 6. **蒸馏一轮的晶格手术实现**，去掉 `SurfaceComputation.universal_surgery_threshold_grown` 的假设。
 7. **对数长度的合成**（Gottesman 定理 15.2）。缺范数方程的解的存在性 `CliffordTExact.NormEquationHyp`，这是数论问题。
