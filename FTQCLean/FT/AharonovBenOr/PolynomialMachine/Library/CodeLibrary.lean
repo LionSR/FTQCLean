@@ -44,56 +44,18 @@ variable {L : Layout (fieldPorts p) X} {M : Layout (fieldPorts p) Y} {ℓ : ℕ}
   {V : Act (fieldPorts p) M.ports L.ports} {U : Space (fieldPorts p) M.ports L.ports}
 
 /-- A program which carries encoded states to encoded states and keeps errors in their columns is
-the body of a procedure, for every numbering of its gates. This is `Moves.carries` for an arbitrary
-alphabet. -/
+the body of a procedure, for every numbering of its gates. -/
 theorem Moves.laneBody (hc : SiteCode c ℓ) (hk : 1 ≤ ℓ) (hv : V ∈ U)
     (hp : Moves P 1 (L.encoded c.encode) (M.encoded c.encode * readGate M L V)) :
-    LaneBody c U P.net := by
-  intro m u he h d i n hn T ht
-  let F := (u.run h d).op i
-  have ha : P.act (u.fired h) (readStage I M L F) := by
-    refine ⟨_, ?_, rfl⟩
-    rw [← he]
-    exact Net.run_branch h d u i
-  obtain ⟨s, hs, hm⟩ := hp (by omega) ha
-  let W := c.cut.sent U
-  refine Submodule.span_induction (p := fun N _ => blocks F * N ∈ W) ?_ ?_ ?_ ?_ ht
-  · rintro _ ⟨t, R, ht, hr, rfl⟩
-    have hm' := hm (t := t) _ ((Nat.add_le_add_right ht _).trans hn)
-      (read_insert (L := L) c.encode R hr)
-    rw [readStage_mul] at hm'
-    have he' : (s ∪ (t : Finset I)).card ≤ ℓ :=
-      (card_union_le _ _).trans ((Nat.add_le_add hs ht).trans (by omega))
-    have hr' := leave_window hc hv he' hm'
-    rw [Matrix.submatrix_submatrix, Equiv.symm_comp_self, Equiv.symm_comp_self,
-      Matrix.submatrix_id_id] at hr'
-    exact hr'
-  · simp
-  · intro a b _ _ ha hb
-    rw [Matrix.mul_add]
-    exact W.add_mem ha hb
-  · intro a b _ hb
-    rw [Matrix.mul_smul]
-    exact W.smul_mem a hb
+    LaneBody c U P.net := fun he => Moves.carries hc hk hv hp he
 
 /-- An error correction on one block, for every numbering of its gates. Without faults it sends
 every state to an encoded state and corrects the errors of the coding. With one fault its output on
 a block with such errors has such errors. -/
 theorem repairBank {R : Program G ((cell p).many I) ((cell p).many I)}
     (clean : ∀ A, R.act 0 A → Reset c.cut c.encode A)
-    (noisy : ∀ n ≤ 1, ∀ A, R.act n A → ContainsErrors c.cut A) : RepairBank c R.net := by
-  intro m e hd
-  let u : Stage G m (Ports.of I) one one := Script.name R.net e
-  have h (h : Fin m → Bool) (d : LevelReduction.Hardware G (Fin m)) (i) :
-      R.act (u.fired h) (stripOne (blocks ((u.run h d).op i))) := by
-    have hb := Net.run_branch h d u i
-    rw [show u.forget = R.net from Script.name_forget _ e] at hb
-    exact ⟨_, hb, rfl⟩
-  refine .single (.of_channels hd (fun d i => ?_) fun a ha d i => ?_)
-  · have := h (fun _ => false) d i
-    rw [Net.fired_false] at this
-    exact clean _ this
-  exact noisy _ ((Net.fired_le _ a hd).trans ha) _ (h a d i)
+    (noisy : ∀ n ≤ 1, ∀ A, R.act n A → ContainsErrors c.cut A) : RepairBank c R.net :=
+  fun {_} e hd => .single (repair_of_program clean noisy (Script.name_forget _ e) hd)
 
 end
 
@@ -251,19 +213,6 @@ section
 
 variable {c : Coding (fieldPorts p) (Ports.of I)}
 
-omit [Fintype I] [DecidableEq I] [Fact p.Prime] in
-/-- If a gate has no output and every operator is allowed, there is nothing to prove. -/
-theorem sent_of_isEmpty {Q A B Z : Ports} [IsEmpty B] (b : Boundary Q Z)
-    (T : Matrix (Wire B Z) (Wire A Q) ℂ) : T ∈ b.sent ⊤ := by
-  let _ : Unique (Wire B Q) := Pi.uniqueOfIsEmpty _
-  let _ : Unique (Wire B Z) := Pi.uniqueOfIsEmpty _
-  refine Submodule.subset_span ⟨fun i => isEmptyElim i, Matrix.of fun _ j => T default j,
-    fun i => isEmptyElim i, trivial, ?_⟩
-  ext i j
-  rw [Matrix.mul_apply, Fintype.sum_unique, Subsingleton.elim i default]
-  change T default j = (∏ _ : B, _) * T default j
-  rw [Fintype.prod_empty, one_mul]
-
 /-- The program `P` implements the gate `g` on encoded blocks. Either `P` carries encoded states to
 encoded states and keeps errors in their columns, or `g` has no output and every operator is
 allowed, as for the removal of a letter. -/
@@ -290,7 +239,7 @@ theorem Implements.body (hc : SiteCode c 1) (hw : Waits G I) {g : G.Symbol}
         ((hm _ _).seq h)
     intro m u _ a d i n _ T _
     rw [h]
-    exact sent_of_isEmpty _ _
+    exact sent_of_isEmpty _ (fun _ => trivial) _
   obtain ⟨D, hD, hm⟩ := hw (G.output g) (w - P.time)
   refine ⟨P.seq D, by rw [Program.seq_time, hD]; omega, ?_⟩
   rcases hP with ⟨V, hV, h⟩ | ⟨h, -⟩

@@ -46,6 +46,14 @@ def Alphabet.Expresses (H G : Alphabet Q) (t : ℕ) : Prop :=
   ∀ g : G.Symbol, ∃ v : Script H (G.input g) (G.output g),
     v.Timed ∧ v.ticks = t ∧ v.ideal.map = (G.gate g).map
 
+/-- A larger alphabet expresses at least the same gates. -/
+theorem Alphabet.Expresses.mono {H H' G : Alphabet Q} {t : ℕ} (h : H.Expresses G t)
+    (hc : H'.Contains H) : H'.Expresses G t := by
+  intro g
+  obtain ⟨v, hv, ht, hi⟩ := h g
+  obtain ⟨v', hv', _, ht', _, hi'⟩ := hc.script v hv
+  exact ⟨v', hv', ht'.trans ht, hi'.trans hi⟩
+
 theorem Alphabet.Expresses.clocked {t : ℕ} (h : H.Expresses G t) :
     H.clocked.Expresses G t := by
   intro g

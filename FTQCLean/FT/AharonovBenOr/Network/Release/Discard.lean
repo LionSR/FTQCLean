@@ -63,16 +63,21 @@ theorem traceWord_span (T : Act Q start A) :
   rw [h]
   exact Submodule.sum_mem _ fun x _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨x, rfl⟩)
 
-theorem traceWord_sent (b : Boundary Q X) (T : Matrix (Wire start X) (Wire A Q) ℂ) :
-    T ∈ b.sent (Submodule.span ℂ (Set.range (traceWord Q A).op)) := by
-  let R : start → Mat X Q := fun _ => 0
-  let L : Act Q start A := Matrix.of fun _ j => T default j
-  refine Submodule.subset_span ⟨R, L, fun i => isEmptyElim i, traceWord_span _, ?_⟩
+/-- If a gate has no output and every operator is allowed, there is nothing to prove. -/
+theorem sent_of_isEmpty [IsEmpty B] (b : Boundary Q X) {D : Space Q B A} (hD : ∀ L, L ∈ D)
+    (T : Matrix (Wire B X) (Wire A Q) ℂ) : T ∈ b.sent D := by
+  let _ : Unique (Wire B Q) := Pi.uniqueOfIsEmpty _
+  let _ : Unique (Wire B X) := Pi.uniqueOfIsEmpty _
+  refine Submodule.subset_span ⟨fun i => isEmptyElim i, Matrix.of fun _ j => T default j,
+    fun i => isEmptyElim i, hD _, ?_⟩
   ext i j
   rw [Matrix.mul_apply, Fintype.sum_unique, Subsingleton.elim i default]
-  change T default j = (∏ a : start, R a ((default : Wire start X) a)
-    ((default : Wire start Q) a)) * T default j
+  change T default j = (∏ _ : B, _) * T default j
   rw [Fintype.prod_empty, one_mul]
+
+theorem traceWord_sent (b : Boundary Q X) (T : Matrix (Wire start X) (Wire A Q) ℂ) :
+    T ∈ b.sent (Submodule.span ℂ (Set.range (traceWord Q A).op)) :=
+  sent_of_isEmpty b traceWord_span T
 
 theorem discard_procedure {G : Alphabet Q} {S : Ports} {m : ℕ} {c : Coding Q S}
     {x y : Stage G m S A A} (hx : Repair c x) (hy : Repair c y) (v : Stage G m S A start) :

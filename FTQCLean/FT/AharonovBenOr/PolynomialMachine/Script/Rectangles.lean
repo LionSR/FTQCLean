@@ -621,13 +621,15 @@ variable [Fintype I] [DecidableEq I] [Fintype X] [DecidableEq X] [Fintype Y] [De
 
 local notation "Γi" => Ports.of I
 
-variable {c : Coding (fieldPorts p) (Ports.of I)}
-  {P : Program (polynomialAlphabet p) (L.many I) (M.many I)}
+variable {G : Alphabet (fieldPorts p)} {c : Coding (fieldPorts p) (Ports.of I)}
+  {P : Program G (L.many I) (M.many I)}
   {V : Act (fieldPorts p) M.ports L.ports} {U : Space (fieldPorts p) M.ports L.ports}
 
+/-- A program which carries encoded states to encoded states and keeps errors in their columns
+does so for every numbering of its gates. -/
 theorem Moves.carries (hc : SiteCode c ℓ) (hk : 1 ≤ ℓ) (hv : V ∈ U)
     (hp : Moves P 1 (L.encoded c.encode) (M.encoded c.encode * readGate M L V))
-    {u : Stage G₁ m Γi L.ports M.ports} (he : u.forget = P.net) :
+    {u : Stage G m Γi L.ports M.ports} (he : u.forget = P.net) :
     Carries c u U := by
   intro h d i n hn T ht
   let F := (u.run h d).op i
@@ -655,6 +657,28 @@ theorem Moves.carries (hc : SiteCode c ℓ) (hk : 1 ≤ ℓ) (hv : V ∈ U)
   · intro a b _ hb
     rw [Matrix.mul_smul]
     exact W.smul_mem a hb
+
+/-- The operators of a program on one block are those of every numbering of its gates. -/
+theorem Program.act_of_run {R : Program G ((cell p).many I) ((cell p).many I)}
+    {u : Stage G m Γi one one} (he : u.forget = R.net) (h : Fin m → Bool)
+    (d : LevelReduction.Hardware G (Fin m)) (i : (u.run h d).Index) :
+    R.act (u.fired h) (stripOne (LevelReduction.blocks ((u.run h d).op i))) := by
+  have hb := Net.run_branch h d u i
+  rw [he] at hb
+  exact ⟨_, hb, rfl⟩
+
+/-- An error correction on one block, for every numbering of its gates. Without faults it sends
+every state to an encoded state and corrects the errors of the coding. With one fault its output on
+an encoded state has errors the coding admits. -/
+theorem repair_of_program {R : Program G ((cell p).many I) ((cell p).many I)}
+    (clean : ∀ A, R.act 0 A → Reset c.cut c.encode A)
+    (noisy : ∀ n ≤ 1, ∀ A, R.act n A → ContainsErrors c.cut A)
+    {u : Stage G m Γi one one} (he : u.forget = R.net) (hd : u.events.Nodup) : Repair c u := by
+  refine .of_channels hd (fun d i => ?_) fun a ha d i => ?_
+  · have := Program.act_of_run he (fun _ => false) d i
+    rw [Net.fired_false] at this
+    exact clean _ this
+  exact noisy _ ((u.fired_le a hd).trans ha) _ (Program.act_of_run he a d i)
 
 end
 
@@ -888,22 +912,10 @@ local notation "Ωb" => words Γi Σp
 
 variable {u : Stage (polynomialAlphabet p) m (positionsOf I) one one}
 
-theorem repair_run (he : u.forget = f.physicalRepair.net)
-    (h : Fin m → Bool) (d : LevelReduction.Hardware G₁ (Fin m)) (i : (u.run h d).Index) :
-    f.physicalRepair.act (u.fired h) (stripOne (LevelReduction.blocks ((u.run h d).op i))) := by
-  have hb := Net.run_branch h d u i
-  rw [he] at hb
-  exact ⟨_, hb, rfl⟩
-
 theorem installed_repair (he : u.forget = f.physicalRepair.net) (hd : u.events.Nodup) :
-    Repair (f.polynomialCoding hp hk) u := by
-  apply Repair.of_channels hd
-  · intro d i
-    have hb := f.repair_run he (fun _ => false) d i
-    rw [Net.fired_false] at hb
-    exact f.physical_repair_restores hk hb
-  intro h ht d i
-  exact f.physical_repair_confines hk ((u.fired_le h hd).trans ht) (f.repair_run he h d i)
+    Repair (f.polynomialCoding hp hk) u :=
+  repair_of_program (fun _ => f.physical_repair_restores hk)
+    (fun _ hn _ => f.physical_repair_confines hk hn) he hd
 
 def repairStage : Stage G₁ f.physicalRepair.size Γi one one :=
   Script.place f.physicalRepair.net le_rfl
@@ -944,7 +956,8 @@ theorem installed_handoff (hk : 0 < f.budget) {v : Stage G₁ m Γi one one}
       (LevelReduction.blocks (((u.thenDo v).run h d).op i))) := by
   have ht := ((u.thenDo v).fired_le h hd).trans hh
   rw [Net.fired, Net.events, List.filter_append, List.length_append] at ht
-  have hor := f.two_repair_handoff hk (f.repair_run hu h d i.2) (f.repair_run hv h d i.1) ht
+  have hor := f.two_repair_handoff hk (Program.act_of_run hu h d i.2)
+    (Program.act_of_run hv h d i.1) ht
   change f.Handoff _ (stripOne (LevelReduction.blocks ((v.run h d).op i.1 * (u.run h d).op i.2)))
   rw [blocks_mul, strip_product]
   exact hor

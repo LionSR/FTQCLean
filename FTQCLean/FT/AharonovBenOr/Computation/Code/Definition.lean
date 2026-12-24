@@ -360,6 +360,38 @@ theorem clocked_bound (hg : G.Bounded b) : G.clocked.Bounded (max 1 b) := by
 
 end Alphabet
 
+namespace Target
+
+/-- More letters give a larger target alphabet. -/
+theorem contains_of_subset {T : SetUp Q} {S : Set (Matrix.unitaryGroup (Wire T.arity Q) ℂ)}
+    (h : T.letters ⊆ S) : (alphabet { T with letters := S }).Contains (alphabet T) := by
+  let G := alphabet { T with letters := S }
+  rintro (u | _ | _ | _)
+  · exact Alphabet.contains_self G (.apply ⟨u.val, h u.property⟩)
+  · exact Alphabet.contains_self G .wait
+  · exact Alphabet.contains_self G .fresh
+  exact Alphabet.contains_self G .discard
+
+/-- The clocked target hardware of a finite set of letters has finitely many instructions. -/
+theorem finite_symbol {T : SetUp Q} (h : T.letters.Finite) :
+    Finite (alphabet T).clocked.Symbol := by
+  have : Finite T.letters := h
+  let f : Option (T.letters ⊕ Fin 3) → (alphabet T).clocked.Symbol
+    | none => none
+    | some (.inl u) => some (.apply u)
+    | some (.inr 0) => some .wait
+    | some (.inr 1) => some .fresh
+    | some (.inr 2) => some .discard
+  refine Finite.of_surjective f ?_
+  rintro (_ | u | _ | _ | _)
+  · exact ⟨none, rfl⟩
+  · exact ⟨some (.inl u), rfl⟩
+  · exact ⟨some (.inr 0), rfl⟩
+  · exact ⟨some (.inr 1), rfl⟩
+  exact ⟨some (.inr 2), rfl⟩
+
+end Target
+
 namespace ComputationCode
 
 open Target

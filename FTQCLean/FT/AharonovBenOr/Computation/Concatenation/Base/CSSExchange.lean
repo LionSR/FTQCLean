@@ -22,58 +22,10 @@ namespace FTQCLean.AharonovBenOr.LevelReduction
 
 noncomputable section
 
-variable {Q : Ports}
-
-/-- A larger alphabet expresses at least the same gates. -/
-theorem Alphabet.Expresses.mono {H H' G : Alphabet Q} {t : ℕ} (h : H.Expresses G t)
-    (hc : H'.Contains H) : H'.Expresses G t := by
-  intro g
-  obtain ⟨v, hv, ht, hi⟩ := h g
-  obtain ⟨v', hv', _, ht', _, hi'⟩ := hc.script v hv
-  exact ⟨v', hv', ht'.trans ht, hi'.trans hi⟩
-
 /-- An alphabet with one more gate contains the alphabet. -/
-theorem Alphabet.adjoin_contains (G : Alphabet Q) {C : Ports} (S : Act Q C C) (hS : Sᴴ * S = 1) :
+theorem Alphabet.adjoin_contains {Q C : Ports} (G : Alphabet Q) (S : Act Q C C) (hS : Sᴴ * S = 1) :
     (G.adjoin S hS).Contains G :=
   fun g => Alphabet.contains_self (G.adjoin S hS) (some g)
-
-/-- An exact program stays exact over an alphabet with one more gate. -/
-theorem Program.Exact.adjoin {G : Alphabet Q} {C : Ports} {S : Act Q C C} {hS : Sᴴ * S = 1}
-    {X Y : Type} {L : Layout Q X} {M : Layout Q Y} {P : Program G L M} {V : Matrix Y X ℂ}
-    (h : P.Exact V) : (P.adjoin (S := S) (hS := hS)).Exact V :=
-  fun _ ht => h _ (Program.adjoin_act ht)
-
-namespace Target
-
-/-- More letters give a larger target alphabet. -/
-theorem contains_of_subset {T : SetUp Q} {S : Set (Matrix.unitaryGroup (Wire T.arity Q) ℂ)}
-    (h : T.letters ⊆ S) : (alphabet { T with letters := S }).Contains (alphabet T) := by
-  let G := alphabet { T with letters := S }
-  rintro (u | _ | _ | _)
-  · exact Alphabet.contains_self G (.apply ⟨u.val, h u.property⟩)
-  · exact Alphabet.contains_self G .wait
-  · exact Alphabet.contains_self G .fresh
-  exact Alphabet.contains_self G .discard
-
-/-- The clocked target hardware of a finite set of letters has finitely many instructions. -/
-theorem finite_symbol {T : SetUp Q} (h : T.letters.Finite) :
-    Finite (alphabet T).clocked.Symbol := by
-  have : Finite T.letters := h
-  let f : Option (T.letters ⊕ Fin 3) → (alphabet T).clocked.Symbol
-    | none => none
-    | some (.inl u) => some (.apply u)
-    | some (.inr 0) => some .wait
-    | some (.inr 1) => some .fresh
-    | some (.inr 2) => some .discard
-  refine Finite.of_surjective f ?_
-  rintro (_ | u | _ | _ | _)
-  · exact ⟨none, rfl⟩
-  · exact ⟨some (.inl u), rfl⟩
-  · exact ⟨some (.inr 0), rfl⟩
-  · exact ⟨some (.inr 1), rfl⟩
-  exact ⟨some (.inr 2), rfl⟩
-
-end Target
 
 namespace ComputationCode.CSSBase
 

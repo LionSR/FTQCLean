@@ -468,6 +468,11 @@ theorem Program.adjoin_act {P : Program G L M} {n : ℕ} {T : Matrix Y X ℂ}
   obtain ⟨t, ht, rfl⟩ := h
   exact ⟨t, branch_adjoin _ ht, rfl⟩
 
+/-- An exact program stays exact over an alphabet with one more gate. -/
+theorem Program.Exact.adjoin {P : Program G L M} {V : Matrix Y X ℂ}
+    (h : P.Exact V) : (P.adjoin (S := S) (hS := hS)).Exact V :=
+  fun _ ht => h _ (Program.adjoin_act ht)
+
 end
 
 end FTQCLean.AharonovBenOr.LevelReduction
