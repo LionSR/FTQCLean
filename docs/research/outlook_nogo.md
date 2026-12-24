@@ -124,6 +124,40 @@ it is a lower bound for every `f`-divergence with a `χ²` expansion (computed b
 The search is not an upper bound. If the conjecture holds, the threshold bound for arbitrary
 two-qubit operations improves from `0.3925` to `0.3597`, and `1/√(3k)` to `1/√(2k)`.
 
+### Limit of the method (proved in Lean)
+
+`ArbitraryGates.two_mul_sq_div_le_of_noise_step` (`ChiSquareLimit.lean`): in the noise step for the
+`χ²` divergence, no coefficient below `2λ²/(1+λ)` is possible. So this argument with this divergence
+cannot give a bound below `0.3596` for two-qubit operations.
+
+### Attempt on the relative entropy (A2): not settled
+
+The three-conjugates argument carries over to the Bogoliubov–Kubo–Mori metric for the part `Y` of
+a test with `twirl Y = 0`, by Lieb concavity: `q_M(Y) ≤ 3 q_{PM}(Y)`. The gap is the other part `V`.
+For the metric used in Lean `Tr V² M` depends only on the reduced state. For the
+Bogoliubov–Kubo–Mori metric it does not, and the leftover term `(λ - η)(q_M(V) - q_{M_R}(V))` has
+the wrong sign. The bound `3λ²/(1+2λ)` is therefore not proved for the relative entropy, and neither
+is `2λ²/(1+λ)`.
+
+### Attempt on C1 (graph conjecture of 2307.03283): not settled
+
+Paper analysis only; nothing here is proved in Lean and no numerical search was run. The constant
+`α` is free, so small graphs neither confirm nor refute the conjecture.
+
+* Families that do not refute it. (i) Subdivisions of arbitrary graphs, including expanders: take
+  the stars around the vertices as `A` and the middles of the subdivided edges as `B`; then `C = ∅`.
+  (ii) Complexes of `D`-dimensional grid sheets of side `ℓ` glued along their boundaries, with as
+  many sheets as the separation profile allows: heuristically `|C|` is `ℓ^{D-2}` per sheet, which is
+  exactly the conjectured `n / d^{2(1-c)/c}` for every `D ≥ 2`. If the conjecture is true, its
+  exponent looks optimal for many graphs, not only for grids.
+* Remaining candidate. A `D`-dimensional grid with `c = 1 - 1/D`, times a tripod of constant size with
+  diagonal edges, whose three sides end in large regions with staggered boundaries. The colourings
+  that were tried cost `d^c` vertices of `C` for every `d` boundary vertices. That is the exponent of
+  the theorem proved in 2307.03283, larger than the conjectured one.
+* What is missing. A lower bound on `|C|` needs a `d`-correctable family of sets that contains no two
+  sets covering the graph up to `C`. The families that come from first cohomology classes violate
+  the expansion rule, and those that come from codes only give `|C| ≥ k`.
+
 ### Limits of A1
 
 For the transmission of *quantum* information Fawzi, Müller-Hermes and Shayeghi (2202.00119)
