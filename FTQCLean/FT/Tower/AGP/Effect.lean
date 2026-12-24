@@ -354,7 +354,9 @@ theorem arun_halfS (e : L × Bool) (q : Q) (h : Bool) (s : St (FQ Q L) (FL L) (F
       bl s' h q = bl s h q + awE β F ω σ τ h + fcp F e h h false ∧
       bl s' (!h) q = bl s (!h) q + fcp F e h (!h) false + corr (syn (bl s (!h) q +
         awE β F ω σ τ (!h) + fcp F e h (!h) true + fms F e h (!h))) ∧
-      ∀ B i, B ≠ .inl q → (∀ t b, B ≠ .inr (σ, t, b)) → s'.w (B, i) = s.w (B, i) := by
+      (∀ B i, B ≠ .inl q → (∀ t b, B ≠ .inr (σ, t, b)) → s'.w (B, i) = s.w (B, i)) ∧
+      mrec s'.r e h = bl s (!h) q + awE β F ω σ τ (!h) + fcp F e h (!h) true +
+        fms F e h (!h) := by
   intro σ s' τ
   obtain ⟨a1, a2, a3, a4⟩ := arun_ancS (Q := Q) (β := β) (F := F) (ω := ω) σ s hf
   set s₁ := frun β F ω (ancS Q σ) s with hs₁
@@ -448,7 +450,7 @@ theorem arun_halfS (e : L × Bool) (q : Q) (h : Bool) (s : St (FQ Q L) (FL L) (F
     rw [← x3]
     cases h <;> simp [St.pic, exec, step, ftB, fms, fpic]
   refine ⟨fun t x => (ho _ (by simp)).trans (a2 t x), fun i => ⟨?_, ?_⟩, fun l hl hl' =>
-    (ho l hl').trans (a3 l hl), fun i => ?_, ?_, ?_, fun B i hB hB' => ?_⟩
+    (ho l hl').trans (a3 l hl), fun i => ?_, ?_, ?_, fun B i hB hB' => ?_, by rw [g4]; exact hm⟩
   · have e4 : s'.ctx (ecl e h false i) = s₄.ctx (ecl e h false i) := congrFun g6 _
     have e3 : s₄.o (ecl e h false i) = s₃.o (ecl e h false i) := arun_o_of_notMem (by
       rw [labels_map_loc]
@@ -601,12 +603,12 @@ theorem arun_ecS (e : L × Bool) (q : Q) (s : St (FQ Q L) (FL L) (FL L × Bool))
       ∀ B i, B ≠ .inl q → (∀ h t b, B ≠ .inr (.inr (e, h), t, b)) →
         s'.w (B, i) = s.w (B, i) := by
   intro s' τ
-  obtain ⟨a1, a2, a3, a4, a5, a6, a7⟩ :=
+  obtain ⟨a1, a2, a3, a4, a5, a6, a7, -⟩ :=
     arun_halfS (β := β) (F := F) (ω := ω) e q false s (hf false)
   set s₁ := frun β F ω (halfS e q false) s with hs₁
   have hf1 : ∀ t x, fresh s₁ (att (.inr (e, true)) t x) := fun t x =>
     (a3 _ (by simp) (by simp)).trans (hf true t x)
-  obtain ⟨b1, b2, b3, b4, b5, b6, b7⟩ :=
+  obtain ⟨b1, b2, b3, b4, b5, b6, b7, -⟩ :=
     arun_halfS (β := β) (F := F) (ω := ω) e q true s₁ hf1
   have hrun : s' = frun β F ω (halfS e q true) s₁ := by
     simp only [s', ecS, frun, arun_append]
