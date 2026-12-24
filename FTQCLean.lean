@@ -1323,6 +1323,7 @@ import FTQCLean.ForMathlib.Learning.DoublingTrick
 import FTQCLean.ForMathlib.Learning.FixedShare
 import FTQCLean.ForMathlib.Learning.UniversalPortfolio
 import FTQCLean.ForMathlib.Numerics.OneStepMethods
+import FTQCLean.ForMathlib.NumberTheory.SqSubOne
 import FTQCLean.ForMathlib.Numerics.GaussSeidel
 import FTQCLean.ForMathlib.Numerics.RoundoffSummation
 import FTQCLean.ForMathlib.Numerics.PairwiseSummation
@@ -1800,6 +1801,7 @@ import FTQCLean.Stabilizer.HGP
 import FTQCLean.Stabilizer.QuantumExpanderCodes
 import FTQCLean.Stabilizer.QuantumTanner
 import FTQCLean.Stabilizer.QuantumTannerExpansion
+import FTQCLean.Stabilizer.QuantumTannerCayleyBounds
 import FTQCLean.Stabilizer.QuantumTannerMixing
 import FTQCLean.Stabilizer.QuantumTannerDistance
 import FTQCLean.Stabilizer.QuantumTannerDistanceDual
