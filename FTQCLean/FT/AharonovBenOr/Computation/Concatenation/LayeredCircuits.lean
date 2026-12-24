@@ -31,7 +31,7 @@ variable {T : Ports}
 
 /-- **Theorem 14 of Aharonov and Ben-Or for every bounded source alphabet.** Every universal gate
 set `Y` has a threshold `μ > 0` and a reading rule `V` such that, for every bound `b`, the circuits
-of any alphabet `K` of gates on fewer than `b` qudits have simulations over `Y` with
+of any alphabet `K` of gates on `1` to `b` qudits have simulations over `Y` with
 polylogarithmic overhead, whose output is within `ε` of the ideal one for noise of strength at most
 `μ`. The space is counted against the space of the source circuit. -/
 theorem theorem14_bounded {Y : SetUp T} (hw : Y.Valid) :
