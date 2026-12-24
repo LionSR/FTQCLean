@@ -203,14 +203,6 @@ theorem cellSteps_at (i j : I) (x : Basis I p) (s : Wire) :
 def steps (coords : List I) : List (GateSpec (Site I) p) :=
   coords.flatMap (cellSteps p)
 
-omit [DecidableEq I] [Fact p.Prime] in
-theorem steps_length (coords : List I) : (steps p coords).length = 11 * coords.length := by
-  induction coords with
-  | nil => rfl
-  | cons i coords ih =>
-    change (cellSteps p i ++ steps p coords).length = _
-    rw [List.length_append, cellSteps_length, ih, List.length_cons, Nat.mul_succ, Nat.add_comm 11]
-
 theorem steps_at (coords : List I) (hn : coords.Nodup) (x : Basis I p) (i : I) (s : Wire) :
     schedulePerm p (steps p coords) x (i, s) =
       if i ∈ coords then cellImage p (fun t => x (i, t)) s else x (i, s) := by
@@ -268,10 +260,6 @@ variable [Fintype I]
 fault locations per coordinate. -/
 noncomputable def addressedSteps (coords : List I) : List (Gate (fun _ : Site I => ZMod p)) :=
   (steps p coords).map (GateSpec.addressed p)
-
-theorem addressedSteps_length (coords : List I) :
-    (addressedSteps p coords).length = 11 * coords.length := by
-  rw [addressedSteps, List.length_map, steps_length]
 
 /-- The two multiply-adds touch all four wires of a replacement cell,
 including the flag and private scratch. -/
@@ -559,11 +547,6 @@ noncomputable def publishedBranch (R : Type) [Fintype R] [DecidableEq R]
     Matrix (WithWork R I p) (Input R I p) ℂ :=
   replacementBranch p R (zeroLabelCode α hα₀ d) (reedSolomon α (2 * d + 1)) f
 
-theorem publishedBranch_eq (α : I → ZMod p) (hα₀ : ∀ i, α i ≠ 0) (d : ℕ) (f : Word I p) :
-    publishedBranch p R α hα₀ d f =
-      Matrix.basisInclusion (appendScratch p) * PairedReplacement.publishedBranch p R α hα₀ d f :=
-  replacementBranch_eq p _ _ f
-
 end FTQCLean.AharonovBenOr.ElementaryReplacement
 
 end
@@ -751,16 +734,6 @@ theorem schedule_eval_eq_layer (coords : List I) (hn : coords.Nodup) (hall : ∀
     FlaggedCoupling.evalLayer_prod p _ coords.reverse (List.nodup_reverse.mpr hn)
       (fun i => by simpa using hall i)]
   rfl
-
-/-- The expanded, scratch-free native schedule realizes the exact
-factory coupling at its physical unit gain. -/
-theorem ideal_schedule_eq (coords : List I) (hn : coords.Nodup) (hall : ∀ i, i ∈ coords) :
-    (scheduleOperators p coords (fun _ => gateOps p (cellSteps p))).reverse.prod =
-      (FlaggedCoupling.circuit p (1 : FlaggedCoupling.Word I p)).op := by
-  rw [schedule_eval_eq_layer p coords hn hall, ← FlaggedCoupling.evalLayer_ideal]
-  congr 1
-  funext i
-  exact ideal_local_matrix p i
 
 /-- Leave every other coordinate and every other gate ideal. -/
 noncomputable def operatorsWithFault (j : I) (fault : CellFault p) (coords : List I) :

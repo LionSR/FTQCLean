@@ -325,10 +325,6 @@ abbrev CopySlot (visits : List (J × I)) :=
 noncomputable def copyClock (visits : List (J × I)) :=
   clock Finset.univ (addressedExtraction (p := p) visits)
 
-theorem copyClock_ideal (visits : List (J × I)) :
-    eval (copyClock p visits) = eval (addressedExtraction (p := p) visits) :=
-  AddressedIdle.eval_clock _ _
-
 /-- The labelled clock uses the original extraction gates and their ports. -/
 theorem copy_address (visits : List (J × I)) :
     addressedExtraction (p := p) visits = visits.map (copyGate p) := by

@@ -156,10 +156,6 @@ theorem Fits.script_timed (hf : L.Fits t w) {u : Script G A B} (hu : u.Timed) :
     (L.script u).Timed :=
   (Net.forget_timed _).mpr (hf.timed_expand u hu)
 
-theorem Fits.script_ticks (hf : L.Fits t w) (u : Script G A B) :
-    (L.script u).ticks = u.ticks * t :=
-  (Net.forget_ticks _).trans (hf.ticks_expand u)
-
 theorem Exact.script_ideal (hx : L.Exact) (u : Script G A B) :
     (L.script u).ideal.map = u.ideal.map := by
   unfold script Net.forget

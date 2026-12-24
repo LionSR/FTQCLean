@@ -124,11 +124,6 @@ theorem two_mul_le {G : Alphabet (fieldPorts p)} {q : ℕ}
   rw [hs] at hn
   omega
 
-/-- The recovery circuit corrects `q` errors exactly when `2q ≤ d`, and no circuit corrects more. -/
-theorem recovery_corrects_iff {q : ℕ} :
-    Corrects (polynomialCode f hd) q (recovery f) ↔ 2 * q ≤ f.degree :=
-  ⟨two_mul_le f hd, recovery_corrects f hd⟩
-
 /-- Fault-free recovery sends every state to a code word. -/
 theorem recovery_range : RecoveryRange (polynomialCode f hd) (recovery f) :=
   onSites_range fun _ => f.physical_repair_reset

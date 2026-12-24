@@ -115,16 +115,6 @@ def attachRecords {R S T : Type} (ψ : R × W → ℂ) (η : S → ℂ) (ξ : T 
     (R × (S × T)) × W → ℂ :=
   fun y => ψ (y.1.1, y.2) * (η y.1.2.1 * ξ y.1.2.2)
 
-theorem pairWeyl_attachRecords {R S T : Type} (a z b t : U) (ψ : R × W → ℂ)
-    (η : S → ℂ) (ξ : T → ℂ) :
-    onPair (QuditPauli.toMatrix (pairWeyl a z b t)) (attachRecords ψ η ξ) =
-      attachRecords (onPair (QuditPauli.toMatrix (pairWeyl a z b t)) ψ) η ξ := by
-  funext ⟨⟨r, s, t'⟩, w⟩
-  obtain ⟨u, v, rfl⟩ := wireWords_surjective w
-  rw [onPair_pairWeyl]
-  simp only [attachRecords, onPair_pairWeyl]
-  exact (mul_assoc _ _ _).symm
-
 /-- The selected recovery records remain quantum registers. The
 condition on each slice does not replace the ket by a mixture. -/
 def RecordedPairSpan {R S : Type} (D : Finset I) (ψ : R × W → ℂ)
@@ -737,21 +727,6 @@ theorem TerminalBlock.matrix_crossPair (b : TerminalBlock I p) (v w : U → ℂ)
   simp_rw [b.matrix_eval (fun y : Unit × U => v y.2) (),
     b.matrix_eval (fun y : Unit × U => w y.2) ()]
   simpa only [Fintype.sum_prod_type] using h
-
-/-- The two terminal matrices run the actual control and target
-recoveries, with the full control record and word passed as
-spectators of the target recovery. -/
-theorem terminalMatrices_run {R : Type} (c d : TerminalBlock I p)
-    (ψ : R × W → ℂ) (r : R) (s t : Env × Env) (u v : U) :
-    applyLocalPair c.matrix d.matrix ψ ((r, (s, t)), wireWords u v) =
-      d.run (fun y : (R × (Env × Env) × U) × U =>
-        c.run (fun x : (R × U) × U => ψ (x.1.1, wireWords x.2 x.1.2))
-          (((y.1.1, y.2), y.1.2.1), y.1.2.2)) (((r, s, u), t), v) := by
-  rw [applyLocalPair_targetAfterControl]
-  rw [← d.matrix_eval]
-  congr 1
-  funext y
-  rw [← c.matrix_eval]
 
 /-- No branch is selected by the output corrections. Their joint
 pairing preserves the input pairing, even for a bad incoming history. -/

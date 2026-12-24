@@ -67,22 +67,6 @@ def polynomialComputationCode (hp : 13 < p) (hd : 0 < f.degree) {q : ℕ} (hq : 
       exact play_ideal g M)
     ((Nat.lt_succ_self _).trans Nat.lt_two_pow_self)
 
-/-- The code of `polynomialComputationCode` is the polynomial code. -/
-theorem polynomialComputationCode_code (hp : 13 < p) (hd : 0 < f.degree) {q : ℕ}
-    (hq : 2 * q ≤ f.degree) :
-    (polynomialComputationCode f hp hd hq).code = polynomialCode f hd := rfl
-
-/-- For every `q > 0` some polynomial code with `6q + 1` sites is a computation code for `q` errors
-with spread one. -/
-theorem exists_spread_one {q : ℕ} (hq : 0 < q) : ∃ (p : ℕ) (_ : Fact p.Prime),
-    Nonempty (Definition20 (alphabet (primeSetUp p)) (primeSetUp p)
-      (positionsOf (Fin (3 * (2 * q) + 1))) q 1) := by
-  obtain ⟨p, hp, hprime⟩ := Nat.exists_infinite_primes (3 * (2 * q) + 14)
-  have : Fact p.Prime := ⟨hprime⟩
-  let f : PolynomialFrame (Fin (3 * (2 * q) + 1)) p :=
-    segment (2 * q) 0 (Nat.zero_le _) (by omega)
-  exact ⟨p, this, ⟨polynomialComputationCode f (by omega) (Nat.mul_pos two_pos hq) le_rfl⟩⟩
-
 end
 
 end FTQCLean.AharonovBenOr.Network.ComputationCode.PolynomialBase

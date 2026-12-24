@@ -51,24 +51,6 @@ def spare (S : Finset (Port I p)) : Source I p :=
     if S.card = 1 then f.spareAt b d h.choose else d.damaged S
   else f.start (!b)
 
-theorem spare_clean (a : (f.spare b d ∅).Label) :
-    ∃ c : ℂ, (f.spare b d ∅).ket a =
-      c • syndromeTarget (zeroLabelCode f.points f.nz
-        (if b then 2 * f.degree else f.degree)).toAddSubgroup := by
-  have he : f.spare b d ∅ = f.start (!b) := by simp [spare]
-  have h (s : Source I p) (hs : s = f.start (!b)) (i : s.Label) :
-      ∃ c : ℂ, s.ket i = c • f.precursor (!b) := by
-    subst s
-    exact fresh_ideal () f.points f.inj f.nz (f.seeds (!b)) (f.sourceDegree_lt (!b)) i
-  have hb : f.sourceDegree (!b) = if b then 2 * f.degree else f.degree := by
-    cases b <;> rfl
-  rw [← hb]
-  exact h _ he a
-
-theorem spare_single (l : Port I p) : f.spare b d {l} = f.spareAt b d l := by
-  have hn := singleton_nonempty l
-  rw [spare, dite_eq_left hn, ite_eq_left (card_singleton l), mem_singleton.mp hn.choose_spec]
-
 variable {w : Waits I p} {A : Type} [DecidableEq A] {t : ℕ}
 
 abbrev StockClock (w : Waits I p) :=
@@ -258,11 +240,6 @@ def stocked (t : ℕ) (F : Finset (Stocked t)) :
     frame.StockRun (frame.stockClock (withTurns waits) t)
       (frame.stockRead (withTurns waits) t) positive F :=
   frame.omissionsStock positive _ _ F
-
-theorem stocked_count (t : ℕ) :
-    Fintype.card (Stocked t) = Fintype.card (Occurrences t) +
-      t * (52 + 4 * Fintype.card (Port (Fin 13) 17)) := by
-  rw [frame.stock_card, live_count, Nat.mul_add, add_assoc]
 
 end Thirteen
 

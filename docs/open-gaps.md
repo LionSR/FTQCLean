@@ -1,6 +1,6 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 13 of the 177 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 13 of the 176 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
@@ -74,17 +74,17 @@ Proved so far: `PreparedFactory.simultaneousPreparation_distance_three`.
 
 Proved so far: `published_budget_not_sufficient`, `ComputationCode.Definition20.theorem12_13_selected`, `Thirteen.theorem12`.
 
-## [abo42_total_syndrome_reset](paper-gaps/abo42_total_syndrome_reset.tex)
+## [abo43_joint_syndrome_frame](paper-gaps/abo43_joint_syndrome_frame.tex)
 
-*open-gap.* The recursive clause as printed: for an arbitrary density matrix and an (r,k)-sparse fault path the state is (r,d)-deviated from some code word. The library has its one-level form and replaces the induction by replaced_channel, which starts from encoded inputs
+*open-gap.* The recursive clause as printed: for an arbitrary density matrix and an (r,k)-sparse fault path the state is (r,d)-deviated from some code word. The library has its one-level form and replaces the induction by replaced_channel, which starts from encoded inputs. The note on this point, abo42_total_syndrome_reset, was deleted from the repository together with its Lean file; the statement is still not proved
 
-Proved so far: `TotalSyndromeReset.reset_supported`, `CleanPhaseRange.twoPhysicalHalves_coded`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_reset`, `TwoBlockSumBoundary.PolynomialFrame.doubleRepair_handoff`, `Network.ComputationCode.Corrects.replaced_channel`.
+Proved so far: `TwoBlockSumBoundary.PolynomialFrame.liveRepair_reset`.
 
 ## [abo7_paired_sum_instrument](paper-gaps/abo7_paired_sum_instrument.tex)
 
 *open-gap.* Fault tolerance of the printed cat preparation with adjacent equality checks and check bits (arXiv sections 4.6 and 5.1.3): only basis and coherent identities of its parts were found; the final theorems use another verified ancilla
 
-Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `NativeFlaggedSUM.FeedbackPlan.signed_decode_twoSUM_native_le`, `Cat.Equality.sum_reportedReserveKet_cross`, `PolynomialMachine.verified_source`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.general_noise`.
+Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMachine.verified_source`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.general_noise`.
 
 # Resolved with a remark
 
@@ -110,7 +110,6 @@ In these notes the statement that the source needs is proved, or nothing remains
 | [abo08_computation_reference](paper-gaps/abo08_computation_reference.tex) | goes beyond the source |
 | [abo30_radius_and_reserve](paper-gaps/abo30_radius_and_reserve.tex) | whether two faults in the native factories really produce the alias is undecided, but the source claims nothing beyond its radius |
 | [abo36_factory_pair_selector](paper-gaps/abo36_factory_pair_selector.tex) | no factory implements this selector; not claimed by the source |
-| [abo43_joint_syndrome_frame](paper-gaps/abo43_joint_syndrome_frame.tex) | printed recursive clause: see abo42 |
-| [abo44_fourier_syndrome_frame](paper-gaps/abo44_fourier_syndrome_frame.tex) | printed recursive clause: see abo42 |
-| [abo45_clean_raw_syndrome_instrument](paper-gaps/abo45_clean_raw_syndrome_instrument.tex) | printed recursive clause: see abo42 |
-| [abo7_unconditional_readout_cq](paper-gaps/abo7_unconditional_readout_cq.tex) | arbitrary bad child blocks: one-level form doubleRepair_handoff; printed clause see abo42 |
+| [abo44_fourier_syndrome_frame](paper-gaps/abo44_fourier_syndrome_frame.tex) | printed recursive clause: see abo43 |
+| [abo45_clean_raw_syndrome_instrument](paper-gaps/abo45_clean_raw_syndrome_instrument.tex) | printed recursive clause: see abo43 |
+| [abo7_unconditional_readout_cq](paper-gaps/abo7_unconditional_readout_cq.tex) | arbitrary bad child blocks: one-level form doubleRepair_handoff; printed clause see abo43 |
