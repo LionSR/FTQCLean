@@ -46,8 +46,11 @@ tasks:
     url: https://github.com/LionSR/FTQCLean/issues/166
     summary: >-
       Prove Theorem 3, a threshold of at least 2.73 × 10⁻⁵ for the seven-qubit code. It rests on a computer count of the
-      harmful pairs of faults. The library counts all pairs and gets about 3 × 10⁻⁶.
-      Done when: Lean checks the count and the theorem.
+      harmful pairs of faults. Lean checks the printed count, 35,235, but it holds for one order of the syndrome
+      measurements, which cannot be used for every gate (docs/paper-gaps/agp_cnot_exrec_order.tex). With one order for
+      all gates the library proves 1/38923 ≈ 2.569 × 10⁻⁵ for circuits of preparations, CNOTs and measurements.
+      Open: the H, S and T gates at this constant, and a choice of gadgets which gives 2.73 × 10⁻⁵.
+      Done when: Lean proves the theorem for a universal gate set.
     why: The standard threshold proof for concatenated codes. Its number comes from a computer count that Lean can check.
     adds: A verified count of harmful fault pairs, for any small code.
   - id: ftqc-fowler-circuit
