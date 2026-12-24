@@ -139,22 +139,12 @@ theorem matrix_ext_elim {M N : Matrix (Q ⊕ L → F2) (Q ⊕ L → F2) ℂ}
   rw [← Sum.elim_comp_inl_inr u, ← Sum.elim_comp_inl_inr v]
   exact h _ _ _ _
 
-/-- The entries of an operator on one qubit: those of the qubit operator when the strings
-agree elsewhere, zero otherwise. -/
-theorem onSite_apply' {ι : Type} [Fintype ι] [DecidableEq ι] (j : ι) (K : Matrix F2 F2 ℂ)
-    (t s : ι → F2) :
-    Qubit.onSite j K t s = if ∀ i ≠ j, t i = s i then K (t j) (s j) else 0 := by
-  unfold Qubit.onSite
-  rw [Matrix.piKron_update_apply]
-  simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
-    Finset.mem_singleton, mul_ite, mul_one, mul_zero]
-
 /-- An operator on a qubit of `Q` acts on `Q ⊕ L` without touching the part on `L`. -/
 theorem onSite_inl (q : Q) (K : Matrix F2 F2 ℂ) :
     (Qubit.onSite (Sum.inl q) K : Matrix (Q ⊕ L → F2) _ ℂ) =
       liftF fun _ => Qubit.onSite q K := by
   refine matrix_ext_elim fun a c a' c' => ?_
-  rw [onSite_apply', liftF_apply, onSite_apply']
+  rw [Qubit.onSite_apply, liftF_apply, Qubit.onSite_apply]
   simp only [Sum.elim_inl]
   by_cases hc : c = c'
   · subst hc
@@ -248,7 +238,6 @@ theorem cnot_mulVec_pmat {V : Type} [Fintype V] [DecidableEq V] {c t : V} (h : c
       pmat (cmap c t x) (Function.update z c (z c + z t)) *ᵥ (Clifford.cnot c t *ᵥ φ) := by
   funext u
   rw [mulVec_cnot h, mulVec_pmat, mulVec_pmat, mulVec_cnot h, ← dot_cmap, cmap_add, cmap_cmap h]
-
 
 end Gen
 
@@ -357,7 +346,7 @@ theorem eq_add_single_iff_of_agree {q : Q} {u v : Q → F2} (h : ∀ i ≠ q, u 
 theorem hadamard_eq_smul (q : Q) : Clifford.hadamard q =
     ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ • (pmat (Pi.single q 1) 0 + pmat 0 (Pi.single q 1)) := by
   ext u v
-  rw [Clifford.hadamard, onSite_apply', Matrix.smul_apply, Matrix.add_apply, pmat_apply,
+  rw [Clifford.hadamard, Qubit.onSite_apply, Matrix.smul_apply, Matrix.add_apply, pmat_apply,
     pmat_apply, smul_eq_mul]
   by_cases hag : ∀ i ≠ q, u i = v i
   · have h0 := eq_add_single_iff_of_agree hag 0
@@ -464,7 +453,6 @@ theorem sum_reset_hadamard (q : Q) (τ : Matrix (Q → F2) (Q → F2) ℂ) :
     Matrix.mul_add, Matrix.add_mul, Matrix.smul_mul, Matrix.mul_smul, star_neg, star_one]
   module
 
-
 /-- A measurement of `X` made as `H`, a measurement of `Z`, `H`, with Pauli faults between
 the three steps, is up to a sign a measurement of `X` followed by one Pauli fault, the outcome
 flipped by the first `X` fault. -/
@@ -564,7 +552,6 @@ theorem prep_hadamard_kraus (q : Q) (x2 z2 a b : F2) (σ : Matrix (Q → F2) (Q 
     simp only [conjTranspose_mul, hHh, Matrix.mul_assoc]
   have hs : ∑ m, B m * (H * σ * H) * (B m)ᴴ = ∑ m, B m * σ * (B m)ᴴ := sum_reset_hadamard q σ
   rw [Finset.sum_congr rfl fun m _ => hR m, ← conj_sum, ← conj_sum, hs]
-
 
 end Single
 
@@ -1296,7 +1283,6 @@ theorem update_elim_single (q : lv.B.Q) (l : lv.B.L) (a b : F2) :
     by_cases h : l' = l
     · subst h; simp
     · simp [h]
-
 
 /-- An `X` fault on the cell of a location other than a measurement does not flip the record. -/
 theorem mflip_eq_zero_of {l : lv.B.L} (hm : isMeasAt lv l = false) {x : lv.B.L → F2}

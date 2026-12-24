@@ -168,10 +168,7 @@ theorem onSite_mulVec_apply (q : Q) (K : Matrix F2 F2 ℂ) (v : (Q → F2) → �
   have hK : ∀ u, Qubit.onSite q K s u =
       ∑ a, if u = Function.update s q a then K (s q) a else 0 := by
     intro u
-    unfold Qubit.onSite
-    rw [Matrix.piKron_update_apply]
-    simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
-      Finset.mem_singleton, mul_ite, mul_one, mul_zero]
+    rw [Qubit.onSite_apply]
     rw [Finset.sum_eq_single (u q)]
     · have hiff : (∀ i, ¬ i = q → s i = u i) ↔ u = Function.update s q (u q) := by
         constructor
@@ -1494,8 +1491,6 @@ theorem sum_syndrome (s : Fin 4 → F2) (j : Q15) (a : F2) (f : F2 → ℂ) :
   refine Finset.sum_congr rfl fun y _ => ?_
   split_ifs <;> ring
 
-theorem sum_F2 (g : F2 → ℂ) : ∑ t, g t = g 0 + g 1 := Fin.sum_univ_two g
-
 theorem one_add_one_F2 : (1 : F2) + 1 = 0 := rfl
 
 omit [Fintype R] in
@@ -1553,7 +1548,7 @@ theorem gadget_output_T (hF : ∀ l, NoPauli (F l)) (hm : Valid m) (j : Q15)
     set h := hdef r m χ σ j
     have hz : zeta r 1 * ∑ t, ncnt (synR m) j t * h (1 + t) =
         zeta r 0 * ∑ t, ncnt (synR m) j t * h (0 + t) := by
-      rw [sum_F2, sum_F2, one_add_one_F2, add_zero, zero_add, zero_add]
+      rw [F2.sum_univ, F2.sum_univ, one_add_one_F2, add_zero, zero_add, zero_add]
       by_cases h0 : synR m = 0
       · have hr0 : synR r = 0 := hs.2 h0
         simp only [zeta, hr0, ne_eq, not_true_eq_false, ↓reduceIte, ncnt, h0]

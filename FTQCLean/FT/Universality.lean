@@ -115,10 +115,6 @@ namespace Universality
 
 section SU2Basics
 
-private theorem sum_F2 {α : Type*} [AddCommMonoid α] (f : F2 → α) :
-    ∑ x : F2, f x = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
 private theorem det_F2 (M : Matrix F2 F2 ℂ) :
     M.det = M 0 0 * M 1 1 - M 0 1 * M 1 0 :=
   Matrix.det_fin_two M
@@ -207,7 +203,7 @@ theorem su2OfAxis_mul (c₁ x₁ y₁ z₁ c₂ x₂ y₂ z₂ : ℝ) :
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    (rw [Matrix.mul_apply, sum_F2]; apply Complex.ext <;> simp <;> ring)
+    (rw [Matrix.mul_apply, F2.sum_univ]; apply Complex.ext <;> simp <;> ring)
 
 theorem su2OfAxis_det (c x y z : ℝ) :
     (su2OfAxis c x y z).det = ((c ^ 2 + x ^ 2 + y ^ 2 + z ^ 2 : ℝ) : ℂ) := by
@@ -261,16 +257,16 @@ theorem exists_su2OfAxis_of_mem_specialUnitaryGroup {U : Matrix F2 F2 ℂ}
     ext a b
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one b with rfl | rfl
-    · rw [Matrix.mul_apply, sum_F2]
+    · rw [Matrix.mul_apply, F2.sum_univ]
       simp only [A, Matrix.of_apply, Matrix.one_apply, ↓reduceIte, one_ne_zero]
       linear_combination hdet
-    · rw [Matrix.mul_apply, sum_F2]
+    · rw [Matrix.mul_apply, F2.sum_univ]
       simp only [A, Matrix.of_apply, Matrix.one_apply, ↓reduceIte, zero_ne_one, one_ne_zero]
       ring
-    · rw [Matrix.mul_apply, sum_F2]
+    · rw [Matrix.mul_apply, F2.sum_univ]
       simp only [A, Matrix.of_apply, Matrix.one_apply, ↓reduceIte, one_ne_zero]
       ring
-    · rw [Matrix.mul_apply, sum_F2]
+    · rw [Matrix.mul_apply, F2.sum_univ]
       simp only [A, Matrix.of_apply, Matrix.one_apply, ↓reduceIte, one_ne_zero]
       linear_combination hdet
   have hadj : Uᴴ = A := by
@@ -1668,7 +1664,7 @@ private theorem pauliX_mul_pauliX : pauliX * pauliX = 1 := by
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    (rw [Matrix.mul_apply, sum_F2]; simp [pauliX, show (1 : F2) + 1 = 0 by decide])
+    (rw [Matrix.mul_apply, F2.sum_univ]; simp [pauliX, show (1 : F2) + 1 = 0 by decide])
 
 private theorem pauliX_mem_unitaryGroup : pauliX ∈ Matrix.unitaryGroup F2 ℂ := by
   rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
@@ -1684,7 +1680,7 @@ private theorem pauliX_mul_rotAxis_ez_mul_pauliX (t : ℝ) :
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp only [Matrix.mul_apply, sum_F2, pauliX, rotAxis, ez, Matrix.of_apply,
+    simp only [Matrix.mul_apply, F2.sum_univ, pauliX, rotAxis, ez, Matrix.of_apply,
       su2OfAxis_00, su2OfAxis_01, su2OfAxis_10, su2OfAxis_11, vec3_0, vec3_1, vec3_2,
       zero_add, show (1 : F2) + 1 = 0 by decide, zero_ne_one, one_ne_zero, ↓reduceIte,
       mul_zero, zero_mul, add_zero, mul_one, one_mul, Real.cos_neg, Real.sin_neg,
@@ -1695,7 +1691,7 @@ private theorem pauliX_mul_rotAxis_ey_mul_pauliX (t : ℝ) :
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp only [Matrix.mul_apply, sum_F2, pauliX, rotAxis, ey, Matrix.of_apply,
+    simp only [Matrix.mul_apply, F2.sum_univ, pauliX, rotAxis, ey, Matrix.of_apply,
       su2OfAxis_00, su2OfAxis_01, su2OfAxis_10, su2OfAxis_11, vec3_0, vec3_1, vec3_2,
       zero_add, show (1 : F2) + 1 = 0 by decide, zero_ne_one, one_ne_zero, ↓reduceIte,
       mul_zero, zero_mul, add_zero, mul_one, one_mul, Real.cos_neg, Real.sin_neg,
@@ -1765,25 +1761,6 @@ section CtrlOps
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-private theorem onSite_apply (j : ι) (K : Matrix F2 F2 ℂ) (t s : ι → F2) :
-    Qubit.onSite j K t s = if ∀ i ≠ j, t i = s i then K (t j) (s j) else 0 := by
-  unfold Qubit.onSite
-  rw [Matrix.piKron_update_apply]
-  simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
-    Finset.mem_singleton, mul_ite, mul_one, mul_zero]
-
-private theorem onSite_mul_comm {i j : ι} (hij : i ≠ j) (K L : Matrix F2 F2 ℂ) :
-    Qubit.onSite i K * Qubit.onSite j L = Qubit.onSite j L * Qubit.onSite i K := by
-  unfold Qubit.onSite
-  rw [Matrix.piKron_mul, Matrix.piKron_mul]
-  congr 1
-  funext k
-  by_cases hki : k = i
-  · subst hki; simp [hij]
-  · by_cases hkj : k = j
-    · subst hkj; simp [hij.symm]
-    · simp [hki, hkj]
-
 theorem onSite_mem_unitaryGroup (j : ι) {K : Matrix F2 F2 ℂ}
     (hK : K ∈ Matrix.unitaryGroup F2 ℂ) :
     Qubit.onSite j K ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
@@ -1813,7 +1790,7 @@ theorem det_onSite_eq_one (j : ι) {K : Matrix F2 F2 ℂ} (hK : K.det = 1) :
   have hsub : (Qubit.onSite j K).submatrix e.symm e.symm =
       K ⊗ₖ (1 : Matrix ({i : ι // i ≠ j} → F2) ({i : ι // i ≠ j} → F2) ℂ) := by
     ext ⟨a, r⟩ ⟨b, s⟩
-    rw [Matrix.submatrix_apply, onSite_apply, Matrix.kroneckerMap_apply, Matrix.one_apply]
+    rw [Matrix.submatrix_apply, Qubit.onSite_apply, Matrix.kroneckerMap_apply, Matrix.one_apply]
     have hiff : (∀ i ≠ j, e.symm (a, r) i = e.symm (b, s) i) ↔ r = s := by
       constructor
       · intro h
@@ -1838,14 +1815,15 @@ theorem onSite_mem_specialUnitaryGroup (j : ι) {K : Matrix F2 F2 ℂ}
 theorem onSite_smul (j : ι) (c : ℂ) (K : Matrix F2 F2 ℂ) :
     Qubit.onSite j (c • K) = c • Qubit.onSite j K := by
   ext t s
-  rw [Matrix.smul_apply, onSite_apply, onSite_apply, Matrix.smul_apply, smul_eq_mul, smul_eq_mul]
+  rw [Matrix.smul_apply, Qubit.onSite_apply, Qubit.onSite_apply, Matrix.smul_apply, smul_eq_mul,
+    smul_eq_mul]
   split_ifs <;> simp
 
 theorem continuous_onSite (j : ι) : Continuous (Qubit.onSite j) := by
   refine continuous_matrix fun t s => ?_
   have h : (fun K : Matrix F2 F2 ℂ => Qubit.onSite j K t s) =
       fun K => if ∀ i ≠ j, t i = s i then K (t j) (s j) else 0 := by
-    funext K; exact onSite_apply j K t s
+    funext K; exact Qubit.onSite_apply j K t s
   rw [h]
   split_ifs
   · exact (continuous_apply (s j)).comp (continuous_apply (t j))
@@ -1893,7 +1871,7 @@ theorem commute_ctrlProjSet_onSite {R : Finset ι} {t : ι} (ht : t ∉ R) (c : 
     (u : Matrix F2 F2 ℂ) : Commute (ctrlProjSet R c) (Qubit.onSite t u) := by
   unfold Commute SemiconjBy ctrlProjSet
   ext x y
-  rw [Matrix.diagonal_mul, Matrix.mul_diagonal, onSite_apply]
+  rw [Matrix.diagonal_mul, Matrix.mul_diagonal, Qubit.onSite_apply]
   by_cases hxy : ∀ i ≠ t, x i = y i
   · have hiff : (∀ i ∈ R, x i = c i) ↔ (∀ i ∈ R, y i = c i) :=
       forall₂_congr fun i hi => by
@@ -1957,7 +1935,7 @@ theorem ctrlOpSet_singleton_pauliX_eq_cnot {s t : ι} (hst : s ≠ t) :
     ctrlOpSet {s} (fun _ => 1) t pauliX = Clifford.cnot s t := by
   ext x y
   rw [ctrlOpSet, QuantumCircuit.ctrlElem, Matrix.add_apply, Matrix.sub_apply, ctrlProjSet,
-    Matrix.diagonal_mul, onSite_apply, Matrix.one_apply, Matrix.diagonal_apply,
+    Matrix.diagonal_mul, Qubit.onSite_apply, Matrix.one_apply, Matrix.diagonal_apply,
     Clifford.cnot, Matrix.of_apply]
   have hupd : x = Function.update y t (y t + y s) ↔
       (∀ i ≠ t, x i = y i) ∧ x t = y t + y s := by
@@ -2102,7 +2080,8 @@ theorem conj_su2X_ctrlOpSet_singleton {s t : ι} (hst : s ≠ t) (u : Matrix F2 
       ext a b
       rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
         rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-        (rw [Matrix.mul_apply, sum_F2, Matrix.mul_apply, Matrix.mul_apply, sum_F2, sum_F2];
+        (rw [Matrix.mul_apply, F2.sum_univ, Matrix.mul_apply, Matrix.mul_apply, F2.sum_univ,
+          F2.sum_univ];
          simp only [su2X_eq_su2OfAxis, Matrix.diagonal_apply, Matrix.conjTranspose_apply,
            su2OfAxis_00, su2OfAxis_01, su2OfAxis_10, su2OfAxis_11,
            ↓reduceIte, zero_ne_one, one_ne_zero];
@@ -2110,7 +2089,7 @@ theorem conj_su2X_ctrlOpSet_singleton {s t : ι} (hst : s ≠ t) (u : Matrix F2 
     have hp1 : ctrlProjSet {s} (fun _ => 1) =
         Qubit.onSite s (Matrix.diagonal fun a : F2 => if a = 1 then (1 : ℂ) else 0) := by
       ext x y
-      rw [ctrlProjSet, Matrix.diagonal_apply, onSite_apply, Matrix.diagonal_apply]
+      rw [ctrlProjSet, Matrix.diagonal_apply, Qubit.onSite_apply, Matrix.diagonal_apply]
       have hxy : x = y ↔ (∀ i ≠ s, x i = y i) ∧ x s = y s := by
         constructor
         · rintro rfl; exact ⟨fun _ _ => rfl, rfl⟩
@@ -2120,7 +2099,7 @@ theorem conj_su2X_ctrlOpSet_singleton {s t : ι} (hst : s ≠ t) (u : Matrix F2 
     have hp0 : ctrlProjSet {s} (fun _ => 0) =
         Qubit.onSite s (Matrix.diagonal fun a : F2 => if a = 0 then (1 : ℂ) else 0) := by
       ext x y
-      rw [ctrlProjSet, Matrix.diagonal_apply, onSite_apply, Matrix.diagonal_apply]
+      rw [ctrlProjSet, Matrix.diagonal_apply, Qubit.onSite_apply, Matrix.diagonal_apply]
       have hxy : x = y ↔ (∀ i ≠ s, x i = y i) ∧ x s = y s := by
         constructor
         · rintro rfl; exact ⟨fun _ _ => rfl, rfl⟩
@@ -2129,11 +2108,11 @@ theorem conj_su2X_ctrlOpSet_singleton {s t : ι} (hst : s ≠ t) (u : Matrix F2 
       split_ifs <;> simp_all
     rw [hp1, hp0, Qubit.onSite_conjTranspose, Qubit.onSite_mul, Qubit.onSite_mul, hX0]
   have hcomm : Qubit.onSite s su2X * Qubit.onSite t u = Qubit.onSite t u * Qubit.onSite s su2X :=
-    onSite_mul_comm hst su2X u
+    Qubit.onSite_mul_comm hst su2X u
   have hcommH : (Qubit.onSite s su2X)ᴴ * Qubit.onSite t u =
       Qubit.onSite t u * (Qubit.onSite s su2X)ᴴ := by
     rw [Qubit.onSite_conjTranspose]
-    exact onSite_mul_comm hst su2Xᴴ u
+    exact Qubit.onSite_mul_comm hst su2Xᴴ u
   rw [ctrlOpSet, ctrlOpSet, QuantumCircuit.ctrlElem, QuantumCircuit.ctrlElem,
     Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, hXunit]
   have hterm : Qubit.onSite s su2X * (ctrlProjSet {s} (fun _ => 1) * Qubit.onSite t u) *
@@ -2208,7 +2187,7 @@ theorem ctrlOpSet_singleton_one_smul (s t : ι) (μ : ℂ) (v : Matrix F2 F2 ℂ
   have hD_diag : D = Matrix.diagonal fun z : ι → F2 => if z s = 1 then μ else 1 := by
     ext a b
     dsimp only [D]
-    rw [Matrix.diagonal_apply, onSite_apply, Matrix.diagonal_apply]
+    rw [Matrix.diagonal_apply, Qubit.onSite_apply, Matrix.diagonal_apply]
     have hab : a = b ↔ (∀ i ≠ s, a i = b i) ∧ a s = b s := by
       constructor
       · rintro rfl; exact ⟨fun _ _ => rfl, rfl⟩
@@ -2256,7 +2235,7 @@ theorem twoLevel_update_eq_ctrlOpSet (a : ι → F2) (t : ι) {β : F2} (hβ : �
     · rw [ite_eq_right hzt, ite_eq_right]; rintro rfl; exact hzt rfl
   ext x y
   rw [ctrlOpSet, QuantumCircuit.ctrlElem, Matrix.add_apply, Matrix.sub_apply, ctrlProjSet,
-    Matrix.diagonal_mul, onSite_apply, Matrix.one_apply, Matrix.diagonal_apply]
+    Matrix.diagonal_mul, Qubit.onSite_apply, Matrix.one_apply, Matrix.diagonal_apply]
   by_cases hx : ∀ i, i ∈ Finset.univ.erase t → x i = a i
   · have hx' : ∀ i, i ≠ t → x i = a i := fun i hi => hx i (by simp [hi])
     rw [ite_eq_left hx, one_mul]
@@ -3241,7 +3220,7 @@ theorem unitary_mem_cnotSinglePhase_of_sitesAndPairs {ι : Type} [Fintype ι] [D
       have heq : ManyBody.place (Γ.cell (.inl a)) V = Qubit.onSite a u := by
         ext x y
         change ManyBody.place {a} V x y = Qubit.onSite a u x y
-        rw [ManyBody.place_apply, onSite_apply]
+        rw [ManyBody.place_apply, Qubit.onSite_apply]
         simp only [Finset.mem_singleton]
         split_ifs with h
         · change V _ _ = V _ _
@@ -3299,7 +3278,7 @@ theorem unitary_mem_cnotSinglePhase_of_sitesAndPairs {ι : Type} [Fintype ι] [D
           · have heq' : ManyBody.placeAlong (X := X) w (Qubit.onSite j u.val) =
                 Qubit.onSite (w j) u.val := by
               ext x y
-              rw [ManyBody.placeAlong_apply, onSite_apply, onSite_apply]
+              rw [ManyBody.placeAlong_apply, Qubit.onSite_apply, Qubit.onSite_apply]
               have hiff : ((∀ v, (∀ k, w k ≠ v) → x v = y v) ∧
                   (∀ k ≠ j, x (w k) = y (w k))) ↔ ∀ v ≠ w j, x v = y v := by
                 constructor
@@ -3643,14 +3622,14 @@ theorem op_toUnitaryCircuit {ι : Type} [Fintype ι] [DecidableEq ι] (g : Cliff
     rw [toUnitaryCircuit, QuantumCircuit.UnitaryCircuit.op_gate, toMatrix, Clifford.hadamard]
     ext x y
     change ManyBody.place {j} _ x y = Qubit.onSite j Qubit.hadamard x y
-    rw [ManyBody.place_apply, onSite_apply]
+    rw [ManyBody.place_apply, Qubit.onSite_apply]
     simp only [Finset.mem_singleton, Matrix.submatrix_apply, ManyBody.siteEquiv, Equiv.coe_fn_mk]
   | T j =>
     rw [toUnitaryCircuit, QuantumCircuit.UnitaryCircuit.op_gate, toMatrix, Clifford.tGate,
       Clifford.rot]
     ext x y
     change ManyBody.place {j} _ x y = Qubit.onSite j (Qubit.rot (Real.pi / 8)) x y
-    rw [ManyBody.place_apply, onSite_apply]
+    rw [ManyBody.place_apply, Qubit.onSite_apply]
     simp only [Finset.mem_singleton, Matrix.submatrix_apply, ManyBody.siteEquiv, Equiv.coe_fn_mk]
   | CNOT c t h =>
     rw [toUnitaryCircuit, QuantumCircuit.UnitaryCircuit.op_gate, toMatrix, Clifford.cnot]

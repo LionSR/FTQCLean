@@ -208,18 +208,6 @@ theorem PreservesCode.conjTranspose {Q : QCode α} {U : Matrix α α ℂ}
   simp only [Matrix.conjTranspose_mul, Submodule.conjTranspose_projMatrix] at h
   exact h.symm
 
-/-- A Hermitian operator whose image lies in `Q` and which fixes every vector of `Q` equals
-`Q.projMatrix`. -/
-private theorem eq_projMatrix_of_isHermitian {Q : QCode α} {P : Matrix α α ℂ}
-    (hH : P.IsHermitian) (hmem : ∀ ψ, P *ᵥ ψ ∈ Q) (hfix : ∀ ψ ∈ Q, P *ᵥ ψ = ψ) :
-    P = Q.projMatrix := by
-  apply Matrix.mulVecLin_injective
-  refine LinearMap.ext fun φ ↦ ?_
-  simp only [Matrix.mulVecLin_apply]
-  refine Matrix.eq_of_forall_star_dotProduct_eq (hmem φ) (Q.projMatrix_mulVec_mem φ)
-    fun ψ hψ ↦ ?_
-  rw [Matrix.star_dotProduct_mulVec, hH.eq, hfix ψ hψ, Q.star_dotProduct_projMatrix_mulVec hψ]
-
 /-- A unitary operator commutes with `Q.projMatrix` if and only if it maps `Q` onto `Q`. -/
 theorem preservesCode_iff_map_eq {Q : QCode α} {U : Matrix α α ℂ}
     (hU : U ∈ Matrix.unitaryGroup α ℂ) :
@@ -241,7 +229,7 @@ theorem preservesCode_iff_map_eq {Q : QCode α} {U : Matrix α α ℂ}
       · rw [Matrix.mulVecLin_apply, Matrix.mulVec_mulVec, hU_mul, Matrix.one_mulVec]
   · intro hmap
     have hconj : U * Q.projMatrix * Uᴴ = Q.projMatrix := by
-      refine eq_projMatrix_of_isHermitian ?_ ?_ ?_
+      refine Submodule.eq_projMatrix_of_isHermitian ?_ ?_ ?_
       · rw [Matrix.IsHermitian, Matrix.conjTranspose_mul, Matrix.conjTranspose_mul,
           Matrix.conjTranspose_conjTranspose, Submodule.conjTranspose_projMatrix,
           Matrix.mul_assoc]

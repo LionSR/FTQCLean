@@ -59,25 +59,9 @@ theorem boundary_apply (e : Edge L → F2) (i j : Fin L) :
     boundary e (i, j) = e (.inl (i, j)) + e (.inl (finRotate L i, j)) +
       (e (.inr (i, j)) + e (.inr (i, (finRotate L).symm j))) := rfl
 
-theorem rotate_val' (i : Fin L) : (finRotate L i).val = (i.val + 1) % L := by
-  have := i.neZero
-  rw [finRotate_apply]
-  simp [Fin.val_add, Nat.add_mod_mod]
-
-theorem rotate_ne' (hL : 2 ≤ L) (i : Fin L) : finRotate L i ≠ i := by
-  intro heq
-  have h := congrArg Fin.val heq
-  rw [rotate_val'] at h
-  by_cases hi : i.val + 1 < L
-  · rw [Nat.mod_eq_of_lt hi] at h
-    omega
-  · have hi' : i.val + 1 = L := by omega
-    rw [hi', Nat.mod_self] at h
-    omega
-
 theorem finRotate_symm_ne (hL : 2 ≤ L) (j : Fin L) : (finRotate L).symm j ≠ j := by
   intro h
-  apply rotate_ne' hL ((finRotate L).symm j)
+  apply rotate_ne hL ((finRotate L).symm j)
   rw [Equiv.apply_symm_apply, h]
 
 /-- The parity of the horizontal edges in column `i`. -/
@@ -112,7 +96,7 @@ theorem const_of_rotate {f : Fin L → F2} (hf : ∀ i, f (finRotate L i) = f i)
   | succ k ih =>
     have hk' : k < L := by omega
     have hrot : finRotate L ⟨k, hk'⟩ = ⟨k + 1, hk⟩ :=
-      Fin.ext (by rw [rotate_val']; exact Nat.mod_eq_of_lt hk)
+      Fin.ext (by rw [rotate_val]; exact Nat.mod_eq_of_lt hk)
     rw [← hrot, hf]
     exact ih hk'
 
@@ -196,7 +180,7 @@ theorem four_le_hammingNorm_of_boundary_eq_zero (hL : 4 ≤ L) {e : Edge L → F
     obtain ⟨j₂, hj₂, h₂⟩ := exists_other_of_sum_eq_zero (hc i) h₁
     have hb := hbd i j₁
     rw [boundary_apply] at hb
-    have hri := rotate_ne' hL2 i
+    have hri := rotate_ne hL2 i
     by_cases X1 : e (.inl (finRotate L i, j₁)) ≠ 0
     · obtain ⟨j₃, hj₃, h₃⟩ := exists_other_of_sum_eq_zero (hc (finRotate L i)) X1
       exact four_le_hammingNorm (a := .inl (i, j₁)) (b := .inl (i, j₂))

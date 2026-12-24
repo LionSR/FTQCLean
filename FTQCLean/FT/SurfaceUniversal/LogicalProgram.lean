@@ -99,10 +99,6 @@ noncomputable def LInstr.kraus : LInstr κ → F2 → Matrix (κ → F2) (κ →
   | .mx i, b => xProj (Pi.single i 1) b
   | .prep i s, b => resetOp i s.vec b
 
-/-- A sum over the two values of a bit. -/
-theorem sum_F2 {M : Type*} [AddCommMonoid M] (f : F2 → M) : ∑ b : F2, f b = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
 /-- The zero vector has squared norm zero. -/
 @[simp] theorem vecNormSq_zero {V : Type*} [Fintype V] : vecNormSq (0 : V → ℂ) = 0 := by
   simp [vecNormSq]
@@ -163,7 +159,7 @@ theorem resetOp_mulVec (i : κ) (φ : F2 → ℂ) (b : F2) (ψ : (κ → F2) →
 theorem vecNormSq_rot_ketPlus (θ : ℝ) :
     vecNormSq (Qubit.rot θ *ᵥ GateTeleportation.ketPlus) = 1 := by
   rw [vecNormSq_mulVec_of_mem_unitaryGroup]
-  · simp only [vecNormSq, GateTeleportation.ketPlus, sum_F2, Complex.normSq_inv,
+  · simp only [vecNormSq, GateTeleportation.ketPlus, F2.sum_univ, Complex.normSq_inv,
       Complex.normSq_ofReal, Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
     norm_num
   · rw [Matrix.mem_unitaryGroup_iff', MagicRealize.rot_eq_diagonal, star_eq_conjTranspose,
@@ -178,9 +174,9 @@ theorem vecNormSq_rot_ketPlus (θ : ℝ) :
 /-- Every state of `PrepState` is a unit vector. -/
 theorem PrepState.vecNormSq_vec (s : PrepState) : vecNormSq s.vec = 1 := by
   cases s with
-  | zero => simp [PrepState.vec, vecNormSq, GateTeleportation.ketZero, sum_F2]
+  | zero => simp [PrepState.vec, vecNormSq, GateTeleportation.ketZero, F2.sum_univ]
   | plus =>
-    simp only [PrepState.vec, vecNormSq, GateTeleportation.ketPlus, sum_F2, Complex.normSq_inv,
+    simp only [PrepState.vec, vecNormSq, GateTeleportation.ketPlus, F2.sum_univ, Complex.normSq_inv,
       Complex.normSq_ofReal, Real.mul_self_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
     norm_num
   | magicT => exact vecNormSq_rot_ketPlus _
@@ -199,7 +195,7 @@ theorem sum_vecNormSq_xProj (w : κ → F2) (ψ : (κ → F2) → ℂ) :
     ∑ b, vecNormSq (xProj w b *ᵥ ψ) = vecNormSq ψ := by
   have hw : ∑ u, Complex.normSq (ψ (u + w)) = ∑ u, Complex.normSq (ψ u) :=
     Fintype.sum_equiv (Equiv.addRight w) _ _ fun _ => rfl
-  simp only [vecNormSq, xProj_mulVec, sum_F2, ← Finset.sum_add_distrib]
+  simp only [vecNormSq, xProj_mulVec, F2.sum_univ, ← Finset.sum_add_distrib]
   calc _ = ∑ u, (2⁻¹ * Complex.normSq (ψ u) + 2⁻¹ * Complex.normSq (ψ (u + w))) := by
         refine Finset.sum_congr rfl fun u _ => ?_
         simp only [ZMod.val_zero, pow_zero, one_mul, ZMod.val_one, pow_one, neg_one_mul,
@@ -231,9 +227,9 @@ add up to the squared norm of the state. -/
 theorem LInstr.sum_vecNormSq_kraus (I : LInstr κ) (ψ : (κ → F2) → ℂ) :
     ∑ b, vecNormSq (I.kraus b *ᵥ ψ) = vecNormSq ψ := by
   cases I with
-  | skip => simp [LInstr.kraus, sum_F2]
+  | skip => simp [LInstr.kraus, F2.sum_univ]
   | had i =>
-    simpa [LInstr.kraus, sum_F2] using
+    simpa [LInstr.kraus, F2.sum_univ] using
       vecNormSq_mulVec_of_mem_unitaryGroup (Clifford.hadamard_mem_unitaryGroup i) ψ
   | mzz i j => exact sum_vecNormSq_zProj _ ψ
   | mxx i j => exact sum_vecNormSq_xProj _ ψ
@@ -450,7 +446,7 @@ theorem onSite_mulVec {Q : Type} [Fintype Q] [DecidableEq Q] (q : Q) (K : Matrix
   have hc : ∀ c, K (v q) c * ψ (Function.update v q c) =
       ∑ s, if s = Function.update v q c then K (v q) (s q) * ψ s else 0 := fun c => by
     rw [Finset.sum_ite_eq']; simp
-  simp only [mulVec, dotProduct, CompilingEmbedded.onSite_apply_entry', hc]
+  simp only [mulVec, dotProduct, Qubit.onSite_apply, hc]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun s _ => ?_
   by_cases h : ∀ i ≠ q, v i = s i

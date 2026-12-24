@@ -244,6 +244,8 @@ noncomputable def alphabet (u : Prop) : Kit.Alphabet F2 where
   vis := SSh.vis
   rep := SSh.rep
   vis_rep := SSh.vis_rep
+  Rd := F2
+  rdL := id
 
 /-! ### Placing qubit operators along embeddings -/
 

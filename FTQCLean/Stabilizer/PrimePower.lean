@@ -535,16 +535,6 @@ open Classical in
 def projector (S : FieldStabCode p F ι) : Matrix (ι → F) (ι → F) ℂ :=
   (Nat.card S : ℂ)⁻¹ • ∑ P ∈ Finset.univ.filter (· ∈ S), FieldPauli.toMatrix P
 
-private theorem eq_projMatrix_of_isHermitian {n : Type*} [Fintype n] [DecidableEq n]
-    {Q : Submodule ℂ (n → ℂ)} {P : Matrix n n ℂ} (hH : P.IsHermitian)
-    (hmem : ∀ ψ, P *ᵥ ψ ∈ Q) (hfix : ∀ ψ ∈ Q, P *ᵥ ψ = ψ) :
-    P = Q.projMatrix := by
-  apply Matrix.mulVecLin_injective
-  refine LinearMap.ext fun φ => ?_
-  simp only [Matrix.mulVecLin_apply]
-  refine Matrix.eq_of_forall_star_dotProduct_eq (hmem φ) (Q.projMatrix_mulVec_mem φ) fun ψ hψ => ?_
-  rw [Matrix.star_dotProduct_mulVec, hH.eq, hfix ψ hψ, Q.star_dotProduct_projMatrix_mulVec hψ]
-
 /-- The group average of a `GF(q)` stabilizer is the orthogonal projector onto its code
 space. -/
 theorem projector_eq_projMatrix (S : FieldStabCode p F ι) :
@@ -552,7 +542,7 @@ theorem projector_eq_projMatrix (S : FieldStabCode p F ι) :
   classical
   have hcard_eq : (Finset.univ.filter (· ∈ S)).card = Nat.card S := by
     rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  refine eq_projMatrix_of_isHermitian ?_ ?_ ?_
+  refine Submodule.eq_projMatrix_of_isHermitian ?_ ?_ ?_
   · rw [projector, Matrix.IsHermitian, Matrix.conjTranspose_smul, Matrix.conjTranspose_sum]
     have hstar : star ((Nat.card S : ℂ)⁻¹) = (Nat.card S : ℂ)⁻¹ := by simp
     rw [hstar]
@@ -640,7 +630,6 @@ theorem finrank_codeSpace (S : FieldStabCode p F ι) :
   refine ⟨hle, ?_⟩
   rw [← Nat.sub_add_cancel hle, pow_add] at h
   exact Nat.eq_of_mul_eq_mul_right (pow_pos hp.pos _) h
-
 
 /-- **Gottesman Proposition 8.5, second part** (p. 133): the `GF(q)` stabilizer of the code
 space of a `GF(q)` stabilizer is the stabilizer itself, `S(T(S)) = S`. -/
@@ -1137,20 +1126,6 @@ theorem mem_traceDual_hat_ofCSS {C₁ C₂ : LinearCode F ι} (h : C₁.dual ≤
 variable [DecidableEq F]
 
 omit [Finite F] in
-private theorem hammingNorm_x_le_weight (v : Symp ι F) :
-    hammingNorm (Symp.x v) ≤ Symp.weight v := by
-  refine Finset.card_le_card fun i hi => ?_
-  rw [Finset.mem_filter] at hi
-  exact Symp.mem_support.2 (Or.inl hi.2)
-
-omit [Finite F] in
-private theorem hammingNorm_z_le_weight (v : Symp ι F) :
-    hammingNorm (Symp.z v) ≤ Symp.weight v := by
-  refine Finset.card_le_card fun i hi => ?_
-  rw [Finset.mem_filter] at hi
-  exact Symp.mem_support.2 (Or.inr hi.2)
-
-omit [Finite F] in
 theorem weight_mk_zero_right (x : ι → F) : Symp.weight (Symp.mk x 0) = hammingNorm x := by
   rw [Symp.weight, Symp.support_mk, hammingNorm]
   exact congrArg Finset.card (Finset.ext fun i => by simp)
@@ -1173,8 +1148,8 @@ theorem distGE_ofCSS {C₁ C₂ : LinearCode F ι} (h : C₁.dual ≤ C₂) {d :
   by_contra hn
   rw [not_and_or] at hn
   rcases hn with hn | hn
-  · exact absurd ((hX _ hv.1 hn).trans (hammingNorm_x_le_weight v)) (not_le.2 hw)
-  · exact absurd ((hZ _ hv.2 hn).trans (hammingNorm_z_le_weight v)) (not_le.2 hw)
+  · exact absurd ((hX _ hv.1 hn).trans (Symp.hammingNorm_x_le_weight v)) (not_le.2 hw)
+  · exact absurd ((hZ _ hv.2 hn).trans (Symp.hammingNorm_z_le_weight v)) (not_le.2 hw)
 
 /-- **Gottesman Theorem 8.7** (p. 135): the distance of the `GF(q)` CSS code of an
 `[n, k₁, d₁]_q` code and an `[n, k₂, d₂]_q` code is at least `min d₁ d₂`. -/
@@ -1187,12 +1162,12 @@ theorem min_minDist_le_distance_ofCSS {C₁ C₂ : LinearCode F ι} (h : C₁.du
   rcases hn with hn | hn
   · refine (min_le_left _ _).trans
       ((LinearCode.minDist_le_hammingNorm C₁ hv.1 fun h0 => hn ?_).trans
-        (Nat.cast_le.2 (hammingNorm_x_le_weight v)))
+        (Nat.cast_le.2 (Symp.hammingNorm_x_le_weight v)))
     rw [h0]
     exact C₂.dual.zero_mem
   · refine (min_le_right _ _).trans
       ((LinearCode.minDist_le_hammingNorm C₂ hv.2 fun h0 => hn ?_).trans
-        (Nat.cast_le.2 (hammingNorm_z_le_weight v)))
+        (Nat.cast_le.2 (Symp.hammingNorm_z_le_weight v)))
     rw [h0]
     exact C₁.dual.zero_mem
 
@@ -1592,11 +1567,11 @@ theorem not_isDegenerate_polynomialCode [Finite F] [DecidableEq F]
   by_cases hx : Symp.x P.toSymp = 0
   · have hz : Symp.z P.toSymp ≠ 0 := fun hz => hsupp (Symp.eq_zero_iff.2 ⟨hx, hz⟩)
     have h1 := le_hammingNorm_of_mem_dual_reedSolomon hinj h0 hPS.2 hz
-    have h2 := hammingNorm_z_le_weight P.toSymp
+    have h2 := Symp.hammingNorm_z_le_weight P.toSymp
     omega
   · have h1 := card_lt_hammingNorm_add_of_mem_reedSolomon hinj
       (lowVanishingCode_le_reedSolomon α h0 hk hPS.1) hx
-    have h2 := hammingNorm_x_le_weight P.toSymp
+    have h2 := Symp.hammingNorm_x_le_weight P.toSymp
     omega
 
 /-- **Gottesman Theorem 8.8** (p. 137), as a statement about quantum codes: the polynomial code

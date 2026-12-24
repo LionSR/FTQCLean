@@ -10,15 +10,17 @@ import FTQCLean.FT.Threshold.AGP.MalignantRows
 
 This file computes, for every location of the AGP `CNOT` exRec and each Pauli-frame picture, the
 signatures (`FTQCLean.FT.Threshold.AGP.Signature`) of its fault components by one backward sweep
-in signature space (`AGP.sigSweep`), turns them into two bit masks (`AGP.masks`), and evaluates in
-the kernel the certificate `AGP.check`: the input errors on the data blocks have signature `0`,
-every signature is in the lists of `FTQCLean.FT.Threshold.AGP.MalignantRows`, no single location
-passes the mask test, and exactly `35 235` pairs of locations do. Its meaning is drawn in
+in signature space (`AGP.sigSweep`), turns them into two bit masks (`AGP.masks`), and states the
+certificate `AGP.check`: the input errors on the data blocks have signature `0`, every signature
+is in the lists of `FTQCLean.FT.Threshold.AGP.MalignantRows`, no single location passes the mask
+test, and exactly `35 235` pairs of locations do. The kernel evaluates it in pieces, in
+`FTQCLean.FT.Threshold.AGP.MalignantSweepX`, `FTQCLean.FT.Threshold.AGP.MalignantSweepZ` and
+`FTQCLean.FT.Threshold.AGP.MalignantPairs` (`AGP.check_eq_true`). Its meaning is drawn in
 `FTQCLean.FT.Threshold.AGP.MalignantCount`.
 
-## Main statements
+## Main definitions
 
-* `AGP.check_eq_true`: the certificate holds.
+* `AGP.check`: the certificate.
 
 Source: P. Aliferis, D. Gottesman and J. Preskill, arXiv:quant-ph/0504218, §8.3.
 -/
@@ -74,9 +76,5 @@ location passes the mask test, and `35 235` pairs do. -/
 def check : Bool :=
   inputsOK .X && inputsOK .Z && membersOK .X && membersOK .Z &&
     maskList.all (fun x => !maskTest x x) && pairCount maskTest maskList == 35235
-
-/-- The kernel evaluates the certificate. -/
-theorem check_eq_true : check = true := by
-  decide +kernel
 
 end AGP

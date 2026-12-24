@@ -77,20 +77,6 @@ namespace KnillCodes
 
 variable {ι : Type*} [Fintype ι]
 
-theorem hammingNorm_x_le_weight (v : Symp ι F2) : hammingNorm (Symp.x v) ≤ Symp.weight v := by
-  refine Finset.card_le_card fun i hi => ?_
-  rw [Finset.mem_filter] at hi
-  exact Symp.mem_support.2 (Or.inl hi.2)
-
-theorem hammingNorm_z_le_weight (v : Symp ι F2) : hammingNorm (Symp.z v) ≤ Symp.weight v := by
-  refine Finset.card_le_card fun i hi => ?_
-  rw [Finset.mem_filter] at hi
-  exact Symp.mem_support.2 (Or.inr hi.2)
-
-theorem weight_ofX (x : ι → F2) : (Pauli.ofX x : Pauli ι).weight = hammingNorm x := by
-  rw [GenPauli.weight_eq_card_support, hammingNorm]
-  exact congrArg Finset.card (Finset.ext fun i => by simp)
-
 /-- **Nondegenerate detection for CSS codes.** If every nonzero vector of `C_Z^⊥` and of `C_X^⊥`
 has weight at least `d`, then every nonzero element of the normalizer has weight at least `d`:
 every nonzero Pauli error of weight less than `d` has a nontrivial syndrome. -/
@@ -99,8 +85,8 @@ theorem eq_zero_of_mem_dual_hat {C : CSSCode ι} {d : ℕ}
     (hz : ∀ z ∈ C.C_X.dual, hammingNorm z < d → z = 0) {v : Symp ι F2}
     (hv : v ∈ Symp.dual C.toStabCode.hat) (hw : Symp.weight v < d) : v = 0 := by
   obtain ⟨hvx, hvz⟩ := CSSCode.mem_dual_hat_toStabCode.1 hv
-  exact Symp.eq_zero_iff.2 ⟨hx _ hvx ((hammingNorm_x_le_weight v).trans_lt hw),
-    hz _ hvz ((hammingNorm_z_le_weight v).trans_lt hw)⟩
+  exact Symp.eq_zero_iff.2 ⟨hx _ hvx ((Symp.hammingNorm_x_le_weight v).trans_lt hw),
+    hz _ hvz ((Symp.hammingNorm_z_le_weight v).trans_lt hw)⟩
 
 end KnillCodes
 
@@ -633,7 +619,6 @@ theorem encZ_mem_C_Z {y : Fin 3 × Fin 2 → F2} (hy : y ∈ KnillC6.css.C_Z) : 
   refine ⟨Sum.elim 0 c, ?_⟩
   revert c
   decide
-
 
 /-! #### Knill's level-2 rule: correcting an error on a flagged block -/
 

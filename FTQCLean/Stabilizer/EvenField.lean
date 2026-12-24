@@ -481,17 +481,6 @@ p. 132). -/
 def projector (S : EvenFieldStabCode F ι) : Matrix (ι → F) (ι → F) ℂ :=
   (Nat.card S : ℂ)⁻¹ • ∑ P ∈ Finset.univ.filter (· ∈ S), EvenFieldPauli.toMatrix P
 
-private theorem eq_projMatrix_of_isHermitian {n : Type*} [Fintype n] [DecidableEq n]
-    {Q : Submodule ℂ (n → ℂ)} {P : Matrix n n ℂ} (hH : P.IsHermitian)
-    (hmem : ∀ ψ, P *ᵥ ψ ∈ Q) (hfix : ∀ ψ ∈ Q, P *ᵥ ψ = ψ) :
-    P = Q.projMatrix := by
-  apply Matrix.mulVecLin_injective
-  refine LinearMap.ext fun φ => ?_
-  simp only [Matrix.mulVecLin_apply]
-  refine Matrix.eq_of_forall_star_dotProduct_eq (hmem φ) (Q.projMatrix_mulVec_mem φ)
-    fun ψ hψ => ?_
-  rw [Matrix.star_dotProduct_mulVec, hH.eq, hfix ψ hψ, Q.star_dotProduct_projMatrix_mulVec hψ]
-
 /-- The group average of a `GF(2 ^ m)` stabilizer is the orthogonal projector onto its code
 space (Gottesman, eq. (8.54), p. 132). -/
 theorem projector_eq_projMatrix (S : EvenFieldStabCode F ι) :
@@ -499,7 +488,7 @@ theorem projector_eq_projMatrix (S : EvenFieldStabCode F ι) :
   classical
   have hcard_eq : (Finset.univ.filter (· ∈ S)).card = Nat.card S := by
     rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  refine eq_projMatrix_of_isHermitian ?_ ?_ ?_
+  refine Submodule.eq_projMatrix_of_isHermitian ?_ ?_ ?_
   · rw [projector, Matrix.IsHermitian, Matrix.conjTranspose_smul, Matrix.conjTranspose_sum]
     have hstar : star ((Nat.card S : ℂ)⁻¹) = (Nat.card S : ℂ)⁻¹ := by simp
     rw [hstar]

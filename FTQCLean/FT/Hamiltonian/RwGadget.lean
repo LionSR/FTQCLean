@@ -115,8 +115,8 @@ theorem summand_eq_all (r m : DL → Bool) (ψ χ : (DQ R → F2) → ℂ)
 theorem hadamard_mul_sign (s j y : Fin 4 → F2) (a : F2) :
     (∏ k, Qubit.hadamard (s k) (y k)) * (-1 : ℂ) ^ (a + j ⬝ᵥ y).val =
       (-1 : ℂ) ^ a.val * ∏ k, Qubit.hadamard ((s + j) k) (y k) := by
-  rw [prod_hadamard, prod_hadamard, add_dotProduct, HierarchyTeleportation.neg_one_pow_val_add,
-    HierarchyTeleportation.neg_one_pow_val_add]
+  rw [prod_hadamard, prod_hadamard, add_dotProduct, F2.neg_one_pow_val_add,
+    F2.neg_one_pow_val_add]
   ring
 
 /-- **The syndrome sum with two bad inputs**: for a function `g` of the codeword bits at `j₁`
@@ -183,7 +183,7 @@ theorem zeta_ratio (r m : DL → Bool) (hs : synR r = 0 ↔ synR m = 0) (j : Q15
   rw [DistillCircuit.magicStateT_apply, DistillCircuit.magicStateT_apply]
   have hz : zeta r 1 * ∑ t, ncnt (synR m) j t * f (1 + t) =
       zeta r 0 * ∑ t, ncnt (synR m) j t * f (0 + t) := by
-    rw [sum_F2, sum_F2, one_add_one_F2, add_zero, zero_add, zero_add]
+    rw [F2.sum_univ, F2.sum_univ, one_add_one_F2, add_zero, zero_add, zero_add]
     by_cases h0 : synR m = 0
     · have hr0 : synR r = 0 := hs.2 h0
       simp only [zeta, hr0, ne_eq, not_true_eq_false, ↓reduceIte, ncnt, h0]

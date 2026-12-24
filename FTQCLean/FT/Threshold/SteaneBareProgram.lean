@@ -55,16 +55,13 @@ private theorem columns_comp {ι V : Type*} [Fintype ι] [AddCommMonoid V] [Modu
   rw [sum_comm]
   exact sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => by rw [mul_comm]
 
-private theorem sum_bits {V : Type*} [AddCommMonoid V] (f : F2 → V) : ∑ b, f b = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
 private theorem h_columns : Columns bitKet H.mulVecLin Qubit.hadamard := by
   intro b
   change H *ᵥ _ = _
   rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  · rw [h_zero, sum_bits]
+  · rw [h_zero, F2.sum_univ]
     simp [Qubit.hadamard, smul_add]
-  · rw [h_one, sum_bits]
+  · rw [h_one, F2.sum_univ]
     simp [Qubit.hadamard, sub_eq_add_neg, show (1 : F2).val = 1 from rfl]
 
 theorem hadamard_column (b : F2) : H *ᵥ bitKet b = ∑ c, Qubit.hadamard c b • bitKet c :=

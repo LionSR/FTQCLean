@@ -251,7 +251,7 @@ theorem exists_transpose_toMatrix_ofSymp (v : Symp ι F2) :
     pow_zero, one_mul, smul_eq_mul]
   by_cases hts : t = s + Symp.x v
   · have hst : s = t + Symp.x v := by rw [hts, add_assoc, f2_add_self, add_zero]
-    rw [ite_eq_left hst, ite_eq_left hts, hst, dotProduct_add, CSSCode.neg_one_pow_val_add]
+    rw [ite_eq_left hst, ite_eq_left hts, hst, dotProduct_add, F2.neg_one_pow_val_add]
     rcases F2.eq_zero_or_eq_one (Symp.z v ⬝ᵥ Symp.x v) with h | h <;> rw [h] <;>
       simp [show (1 : ZMod 2).val = 1 from rfl]
   · have hst : s ≠ t + Symp.x v := fun h => hts (by rw [h, add_assoc, f2_add_self, add_zero])

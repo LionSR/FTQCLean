@@ -85,7 +85,7 @@ theorem safeWalks_strip (f : Q → Fin N) : SafeWalks (stripσ f) (stripW f) := 
         exact Bool.noConfusion (congrArg Prod.snd h)
     · obtain ⟨_, _, h⟩ := List.mem_map.mp h
       exact Bool.noConfusion (congrArg Prod.snd h)
-    refine List.Nodup.map_on (fun x hx y hy hxy => ?_) (LineSpread.nodup_steps _ _)
+    refine List.Nodup.map_on (fun x hx y hy hxy => ?_) (LocalFrame.nodup_steps _ _)
     have h1 := val_wrap ((Function.Embedding.refl (Fin N)) (f a)) (lt_of_mem_steps hx)
     have h2 := val_wrap ((Function.Embedding.refl (Fin N)) (f a)) (lt_of_mem_steps hy)
     have := congrArg (fun z : Fin N × Bool => (z.1 : ℕ)) hxy

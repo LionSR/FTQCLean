@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Symplectic.Basic
 import Mathlib.Data.Finset.Card
+import Mathlib.InformationTheory.Hamming
 
 /-!
 # Support and weight of symplectic vectors
@@ -94,6 +95,20 @@ theorem support_mk (a b : ι → K) :
     support (mk a b) = Finset.univ.filter fun i => a i ≠ 0 ∨ b i ≠ 0 := rfl
 
 end Zero
+
+section Semiring
+
+variable [Semiring K]
+
+/-- The `x` part of a vector has at most as many nonzero entries as the weight. -/
+theorem hammingNorm_x_le_weight (v : Symp ι K) : hammingNorm (x v) ≤ weight v :=
+  Finset.card_le_card fun _ hi => mem_support.2 (Or.inl (Finset.mem_filter.1 hi).2)
+
+/-- The `z` part of a vector has at most as many nonzero entries as the weight. -/
+theorem hammingNorm_z_le_weight (v : Symp ι K) : hammingNorm (z v) ≤ weight v :=
+  Finset.card_le_card fun _ hi => mem_support.2 (Or.inr (Finset.mem_filter.1 hi).2)
+
+end Semiring
 
 section Add
 

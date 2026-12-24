@@ -411,10 +411,6 @@ private theorem ofReal_sqrt_mul_self {r : ℝ} (hr : 0 ≤ r) :
     ((Real.sqrt r : ℝ) : ℂ) * ((Real.sqrt r : ℝ) : ℂ) = (r : ℂ) := by
   rw [← Complex.ofReal_mul, Real.mul_self_sqrt hr]
 
-private theorem sum_F2 {M : Type*} [AddCommMonoid M] (f : F2 → M) :
-    ∑ b : F2, f b = f 0 + f 1 := by
-  rw [show (Finset.univ : Finset F2) = {0, 1} by decide, Finset.sum_pair (by decide)]
-
 /-- The single-site atom-loss Kraus family `siteLossKraus p` is trace-preserving
 for `0 ≤ p ≤ 1`. -/
 theorem isTP_siteLossKraus {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
@@ -422,7 +418,7 @@ theorem isTP_siteLossKraus {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
   have h1p : 0 ≤ 1 - p := sub_nonneg.mpr hp1
   rw [KrausFamily.isTP_iff_effect_eq_one, KrausFamily.effect]
   change ∑ o : Option F2, (siteLossOp p o)ᴴ * siteLossOp p o = 1
-  rw [Fintype.sum_option, sum_F2]
+  rw [Fintype.sum_option, F2.sum_univ]
   ext a c
   simp only [siteLossOp, siteLossNoLoss, siteLossLose, Matrix.add_apply,
     Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal, Matrix.diagonal_apply,
@@ -451,7 +447,7 @@ theorem siteLossKraus_map_apply {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
   have h1p : 0 ≤ 1 - p := sub_nonneg.mpr hp1
   rw [KrausFamily.map_apply]
   change (∑ o : Option F2, siteLossOp p o * ρ * (siteLossOp p o)ᴴ) a c = _
-  rw [Fintype.sum_option, sum_F2]
+  rw [Fintype.sum_option, F2.sum_univ]
   simp only [siteLossOp, siteLossNoLoss, siteLossLose, Matrix.diagonal_conjTranspose,
     Matrix.diagonal_mul, Matrix.mul_diagonal, Matrix.conjTranspose_single, Matrix.add_apply,
     embedBit_zero, embedBit_one]
@@ -1157,7 +1153,7 @@ omit [Fintype Q] [DecidableEq Q] in
 theorem isTP_measZ3 (q : Q) : (measZ3 q).IsTP := by
   rw [KrausFamily.isTP_iff_effect_eq_one, KrausFamily.effect]
   change ∑ o : Option F2, (measZ3Op o)ᴴ * measZ3Op o = 1
-  rw [Fintype.sum_option, sum_F2]
+  rw [Fintype.sum_option, F2.sum_univ]
   ext a c
   simp only [measZ3Op, Matrix.add_apply, Matrix.conjTranspose_single, Matrix.single_mul_single_same,
     Matrix.single_apply, Matrix.one_apply, embedBit_zero, embedBit_one]
@@ -2977,10 +2973,10 @@ theorem isTP_reloadToQubitKraus : reloadToQubitKraus.IsTP := by
     norm_num
   rw [KrausFamily.isTP_iff_effect_eq_one, KrausFamily.effect]
   change ∑ o : Option F2, (reloadToQubitKraus.op o)ᴴ * reloadToQubitKraus.op o = 1
-  rw [Fintype.sum_option, sum_F2]
+  rw [Fintype.sum_option, F2.sum_univ]
   ext a c
   simp only [reloadToQubitKraus, Matrix.add_apply, Matrix.mul_apply, Matrix.conjTranspose_apply,
-    Matrix.of_apply, Matrix.single_apply, Matrix.one_apply, sum_F2, embedBit_zero,
+    Matrix.of_apply, Matrix.single_apply, Matrix.one_apply, F2.sum_univ, embedBit_zero,
     embedBit_one]
   fin_cases a <;> fin_cases c <;>
     simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue, Fin.reduceEq, ↓reduceIte,
@@ -3018,7 +3014,7 @@ theorem reloadToQubitLayer_map_sectorLift3 (L : Finset Q) (M : Matrix (Q → F2)
     rw [KrausFamily.map_matrixUnit_apply]
     change ∑ o : Option F2, reloadToQubitKraus.op o c (embedBit a) *
         star (reloadToQubitKraus.op o d (embedBit b)) = _
-    rw [Fintype.sum_option, sum_F2]
+    rw [Fintype.sum_option, F2.sum_univ]
     simp only [reloadToQubitKraus, Matrix.of_apply, Matrix.single_apply,
       (embedBit_ne_two _).symm, and_false, ↓reduceIte, star_zero, mul_zero, add_zero,
       (embedBit).injective.eq_iff]
@@ -3029,7 +3025,7 @@ theorem reloadToQubitLayer_map_sectorLift3 (L : Finset Q) (M : Matrix (Q → F2)
     rw [KrausFamily.map_matrixUnit_apply]
     change ∑ o : Option F2, reloadToQubitKraus.op o c 2 *
         star (reloadToQubitKraus.op o d 2) = _
-    rw [Fintype.sum_option, sum_F2]
+    rw [Fintype.sum_option, F2.sum_univ]
     simp only [reloadToQubitKraus, Matrix.of_apply, Matrix.single_apply,
       (embedBit_ne_two _).symm, ↓reduceIte, star_zero, mul_zero, zero_add, and_true]
     rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>

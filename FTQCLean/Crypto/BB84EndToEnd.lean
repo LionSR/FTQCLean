@@ -118,20 +118,12 @@ theorem I_pow_natCast_val (n : ℕ) : Complex.I ^ (n : ZMod 4).val = Complex.I ^
   rw [ZMod.val_natCast]
   conv_rhs => rw [← Nat.div_add_mod n 4, pow_add, pow_mul, Complex.I_pow_four, one_pow, one_mul]
 
-theorem neg_one_pow_val_add (u w : F2) :
-    (-1 : ℂ) ^ (u + w).val = (-1) ^ u.val * (-1) ^ w.val := by
-  rcases F2.eq_zero_or_eq_one u with rfl | rfl <;> rcases F2.eq_zero_or_eq_one w with rfl | rfl
-  · simp
-  · simp
-  · simp
-  · simp [show (1 + 1 : F2) = 0 from rfl, ZMod.val_one]
-
 theorem neg_one_pow_val_sum {ι : Type} (s : Finset ι) (f : ι → F2) :
     (-1 : ℂ) ^ (∑ i ∈ s, f i).val = ∏ i ∈ s, (-1 : ℂ) ^ (f i).val := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
-  | insert j s hj ih => rw [sum_insert hj, prod_insert hj, neg_one_pow_val_add, ih]
+  | insert j s hj ih => rw [sum_insert hj, prod_insert hj, F2.neg_one_pow_val_add, ih]
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 

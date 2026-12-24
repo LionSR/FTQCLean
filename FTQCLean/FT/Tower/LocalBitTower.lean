@@ -731,7 +731,7 @@ theorem lt_of_mem_steps {u v : Fin N} {x : ℕ} (h : x ∈ (u : ℕ) :: LocalFra
     x < N := by
   rcases List.mem_cons.mp h with rfl | h
   · exact u.isLt
-  · have := LineSpread.mem_steps h
+  · have := LocalFrame.mem_steps_iff.1 h
     omega
 
 theorem length_stripPath (pos : Q ↪ Fin N) (a b : Q) :
@@ -753,7 +753,7 @@ theorem safeFor_strip (pos : Q ↪ Fin N) {L : Type} (prog : List (L × Instr Q 
         exact Bool.noConfusion (congrArg Prod.snd h)
     · obtain ⟨_, _, h⟩ := List.mem_map.mp h
       exact Bool.noConfusion (congrArg Prod.snd h)
-    refine List.Nodup.map_on (fun x hx y hy hxy => ?_) (LineSpread.nodup_steps _ _)
+    refine List.Nodup.map_on (fun x hx y hy hxy => ?_) (LocalFrame.nodup_steps _ _)
     have h1 := val_wrap (pos a) (lt_of_mem_steps hx)
     have h2 := val_wrap (pos a) (lt_of_mem_steps hy)
     have := congrArg (fun z : Fin N × Bool => (z.1 : ℕ)) hxy

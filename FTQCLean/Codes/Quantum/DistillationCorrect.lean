@@ -204,8 +204,8 @@ theorem synProj_mulVec_ofZ {w : (Q15 → F2) → ℂ} (hw : w ∈ QRM15.toStabCo
     intro a
     rw [CSSCode.toMatrix_ofZ_mulVec_apply, CSSCode.toMatrix_ofZ_mulVec_apply,
       QRM15.apply_add_of_mem_codeSpace hw (stab_mem a), dotProduct_add, dotProduct_comm f (stab a),
-      stab_dotProduct, dotProduct_add, CSSCode.neg_one_pow_val_add,
-      CSSCode.neg_one_pow_val_add]
+      stab_dotProduct, dotProduct_add, F2.neg_one_pow_val_add,
+      F2.neg_one_pow_val_add]
     ring
   simp_rw [hterm]
   rw [← Finset.sum_mul, sum_sign]
@@ -237,7 +237,7 @@ theorem synProj_mulVec_apply_add (t : Fin 4 → F2) (v : (Q15 → F2) → ℂ) (
       ∑ a'' : Fin 4 → F2, (-1 : ℂ) ^ (a ⬝ᵥ t).val * ((-1 : ℂ) ^ (a'' ⬝ᵥ t).val *
         v (y + stab a'')) := by
     refine Fintype.sum_equiv (Equiv.addLeft a) _ _ fun a' => ?_
-    simp only [Equiv.coe_addLeft, stab_add, add_dotProduct, CSSCode.neg_one_pow_val_add,
+    simp only [Equiv.coe_addLeft, stab_add, add_dotProduct, F2.neg_one_pow_val_add,
       ← add_assoc]
     have := sign_mul_self (a ⬝ᵥ t).val
     linear_combination (-(-1 : ℂ) ^ (a' ⬝ᵥ t).val * v (y + stab a + stab a')) * this
@@ -249,7 +249,7 @@ theorem synProj_mulVec_synProj (s t : Fin 4 → F2) (v : (Q15 → F2) → ℂ) :
     synProj s *ᵥ (synProj t *ᵥ v) = if s = t then synProj s *ᵥ v else 0 := by
   funext y
   rw [synProj_mulVec_apply]
-  simp_rw [synProj_mulVec_apply_add, ← mul_assoc, ← CSSCode.neg_one_pow_val_add,
+  simp_rw [synProj_mulVec_apply_add, ← mul_assoc, ← F2.neg_one_pow_val_add,
     ← dotProduct_add]
   rw [← Finset.sum_mul, sum_sign]
   by_cases hst : s = t
@@ -291,7 +291,7 @@ theorem toMatrix_ofZ_mulVec_ofZ (c f : Q15 → F2) (w : (Q15 → F2) → ℂ) :
     Pauli.toMatrix (Pauli.ofZ c) *ᵥ (Pauli.toMatrix (Pauli.ofZ f) *ᵥ w) =
       Pauli.toMatrix (Pauli.ofZ (f + c)) *ᵥ w := by
   funext y
-  simp only [CSSCode.toMatrix_ofZ_mulVec_apply, add_dotProduct, CSSCode.neg_one_pow_val_add]
+  simp only [CSSCode.toMatrix_ofZ_mulVec_apply, add_dotProduct, F2.neg_one_pow_val_add]
   ring
 
 /-- A phase error preserves the norm. -/

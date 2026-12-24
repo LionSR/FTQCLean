@@ -94,53 +94,6 @@ section Helpers
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- Product of single-site operators over a finite set `s` equals the Kronecker product placing
-`U i` on `s` and `1` outside `s`. -/
-private theorem noncommProd_onSite_eq_piKron (U : ι → Matrix F2 F2 ℂ) (s : Finset ι)
-    (hcomm : (s : Set ι).Pairwise fun i j =>
-      Commute (Qubit.onSite i (U i)) (Qubit.onSite j (U j))) :
-    s.noncommProd (fun i => Qubit.onSite i (U i)) hcomm =
-      Matrix.piKron fun i => if i ∈ s then U i else 1 := by
-  induction s using Finset.induction with
-  | empty =>
-    simp [Matrix.piKron_one]
-  | insert a s ha ih =>
-    rw [Finset.noncommProd_insert_of_notMem s a _ _ ha, ih]
-    unfold Qubit.onSite
-    rw [Matrix.piKron_mul]
-    congr 1
-    funext i
-    by_cases hia : i = a
-    · subst hia
-      simp [ha]
-    · simp [hia]
-
-/-- Single-site matrices on distinct sites commute. -/
-private theorem pairwise_commute_onSite (U : ι → Matrix F2 F2 ℂ) :
-    ((Finset.univ : Finset ι) : Set ι).Pairwise fun i j =>
-      Commute (Qubit.onSite i (U i)) (Qubit.onSite j (U j)) := by
-  intro i _ j _ hij
-  change Qubit.onSite i (U i) * Qubit.onSite j (U j) = Qubit.onSite j (U j) * Qubit.onSite i (U i)
-  unfold Qubit.onSite
-  rw [Matrix.piKron_mul, Matrix.piKron_mul]
-  congr 1
-  funext k
-  by_cases hki : k = i
-  · subst hki; simp [hij]
-  · by_cases hkj : k = j
-    · subst hkj; simp [hij.symm]
-    · simp [hki, hkj]
-
-/-- The full Kronecker product `Matrix.piKron U` is the commuting product of `Qubit.onSite i (U i)`
-over all sites `i : ι`. -/
-private theorem piKron_eq_noncommProd_onSite (U : ι → Matrix F2 F2 ℂ) :
-    Matrix.piKron U =
-      Finset.univ.noncommProd (fun i => Qubit.onSite i (U i)) (pairwise_commute_onSite U) := by
-  rw [noncommProd_onSite_eq_piKron]
-  congr 1
-  funext i
-  simp
-
 omit [Fintype ι] [DecidableEq ι] in
 /-- A commuting product of unitaries is unitary. -/
 private theorem noncommProd_mem_unitaryGroup {κ : Type*} [Fintype κ] [DecidableEq κ]
@@ -1028,13 +981,13 @@ noncomputable def transversalH (ι : Type*) [Fintype ι] [DecidableEq ι] :
 /-- Transversal Hadamard is unitary. -/
 theorem transversalH_mem_unitaryGroup :
     transversalH ι ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
-  rw [transversalH, piKron_eq_noncommProd_onSite]
+  rw [transversalH, Qubit.piKron_eq_noncommProd_onSite]
   exact noncommProd_mem_unitaryGroup Finset.univ _ _ fun i _ => hadamard_mem_unitaryGroup i
 
 /-- Transversal Hadamard conjugates every Pauli matrix according to `PauliAut.transversalH ι`. -/
 theorem transversalH_mul_toMatrix (P : Pauli ι) :
     transversalH ι * toMatrix P = toMatrix (PauliAut.transversalH ι P) * transversalH ι := by
-  rw [transversalH, piKron_eq_noncommProd_onSite, PauliAut.transversalH_eq_noncommProd]
+  rw [transversalH, Qubit.piKron_eq_noncommProd_onSite, PauliAut.transversalH_eq_noncommProd]
   exact noncommProd_mul_toMatrix Finset.univ _ _ _ _
     (fun i _ Q => hadamard_mul_toMatrix i Q) P
 
@@ -1271,13 +1224,13 @@ noncomputable def transversalS (ι : Type*) [Fintype ι] [DecidableEq ι] :
 /-- Transversal phase gate is unitary. -/
 theorem transversalS_mem_unitaryGroup :
     transversalS ι ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
-  rw [transversalS, piKron_eq_noncommProd_onSite]
+  rw [transversalS, Qubit.piKron_eq_noncommProd_onSite]
   exact noncommProd_mem_unitaryGroup Finset.univ _ _ fun i _ => rot_mem_unitaryGroup (Real.pi / 4) i
 
 /-- Transversal phase gate conjugates every Pauli matrix according to `PauliAut.transversalS ι`. -/
 theorem transversalS_mul_toMatrix (P : Pauli ι) :
     transversalS ι * toMatrix P = toMatrix (PauliAut.transversalS ι P) * transversalS ι := by
-  rw [transversalS, piKron_eq_noncommProd_onSite, PauliAut.transversalS_eq_noncommProd]
+  rw [transversalS, Qubit.piKron_eq_noncommProd_onSite, PauliAut.transversalS_eq_noncommProd]
   exact noncommProd_mul_toMatrix Finset.univ _ _ _ _
     (fun i _ Q => phaseGate_mul_toMatrix i Q) P
 
@@ -1348,7 +1301,7 @@ noncomputable def transversalT (ι : Type*) [Fintype ι] [DecidableEq ι] :
 /-- Transversal `T` gate is unitary. -/
 theorem transversalT_mem_unitaryGroup :
     transversalT ι ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
-  rw [transversalT, piKron_eq_noncommProd_onSite]
+  rw [transversalT, Qubit.piKron_eq_noncommProd_onSite]
   exact noncommProd_mem_unitaryGroup Finset.univ _ _ fun i _ => rot_mem_unitaryGroup (Real.pi / 8) i
 
 /-- Explicit diagonal form of transversal `T`: on a computational basis state `|s⟩`, `T^⊗n` acts
@@ -1404,10 +1357,11 @@ theorem transversalT_mul_toMatrix_X (j : ι) :
     transversalT ι * toMatrix (X j) = (phaseGate j * toMatrix (X j)) * transversalT ι := by
   let rest : Matrix (ι → F2) (ι → F2) ℂ :=
     ({j}ᶜ : Finset ι).noncommProd (fun i => Qubit.onSite i (Qubit.rot (Real.pi / 8)))
-      ((pairwise_commute_onSite (fun _ => Qubit.rot (Real.pi / 8))).mono (by simp))
+      (Qubit.pairwise_commute_onSite (fun _ => Qubit.rot (Real.pi / 8)) _)
   have hprod : transversalT ι = tGate j * rest := by
     dsimp only [rest]
-    rw [transversalT, noncommProd_onSite_eq_piKron, tGate, rot, Qubit.onSite, Matrix.piKron_mul]
+    rw [transversalT, Qubit.noncommProd_onSite_eq_piKron, tGate, rot, Qubit.onSite,
+      Matrix.piKron_mul]
     congr 1
     funext i
     by_cases hij : i = j

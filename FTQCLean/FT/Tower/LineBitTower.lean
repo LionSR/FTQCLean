@@ -284,7 +284,7 @@ theorem lt_of_mem_lineSteps {u v : Fin M} {x : ℕ}
     (h : x ∈ (v : ℕ) :: LocalFrame.steps v (LineSpread.tgt u v)) : x < M := by
   rcases List.mem_cons.mp h with rfl | h
   · exact v.isLt
-  · have h1 := LineSpread.mem_steps h
+  · have h1 := LocalFrame.mem_steps_iff.1 h
     have h2 := u.isLt
     have h3 := v.isLt
     unfold LineSpread.tgt at h1
@@ -323,7 +323,7 @@ theorem nodup_linePath (e : Q ≃ Fin M) {a b : Q} (hab : a ≠ b) :
     · have := mem_linePath hab h
       omega
   · rw [map_lineSteps]
-    refine List.Nodup.map_on (fun x hx y hy hxy => ?_) (LineSpread.nodup_steps _ _)
+    refine List.Nodup.map_on (fun x hx y hy hxy => ?_) (LocalFrame.nodup_steps _ _)
     have h1 := val_wrap (e a) (lt_of_mem_lineSteps hx)
     have h2 := val_wrap (e a) (lt_of_mem_lineSteps hy)
     have := congrArg Fin.val (e.symm.injective hxy)

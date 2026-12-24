@@ -860,18 +860,6 @@ theorem ofCSS_mem_dressedNormalizer {G_X G_Z : LinearCode F2 ι} {P : Pauli ι} 
       P.x ∈ (G_Z ⊓ G_X.dual).dual ∧ P.z ∈ (G_X ⊓ G_Z.dual).dual :=
   CSSCode.mem_normalizer_toStabCode
 
-private theorem hammingNorm_x_le_weight (v : Symp ι F2) :
-    hammingNorm (Symp.x v) ≤ Symp.weight v := by
-  refine Finset.card_le_card fun i hi => ?_
-  rw [Finset.mem_filter] at hi
-  exact Symp.mem_support.2 (Or.inl hi.2)
-
-private theorem hammingNorm_z_le_weight (v : Symp ι F2) :
-    hammingNorm (Symp.z v) ≤ Symp.weight v := by
-  refine Finset.card_le_card fun i hi => ?_
-  rw [Finset.mem_filter] at hi
-  exact Symp.mem_support.2 (Or.inr hi.2)
-
 /-- The dressed distance condition of a CSS subsystem code decouples into `X` and `Z` parts. -/
 theorem ofCSS_dressedDistGE_iff {G_X G_Z : LinearCode F2 ι} {d : ℕ} :
     (ofCSS G_X G_Z).DressedDistGE d ↔
@@ -900,8 +888,8 @@ theorem ofCSS_dressedDistGE_iff {G_X G_Z : LinearCode F2 ι} {d : ℕ} :
   · rintro ⟨hx, hz⟩ v hv hw
     obtain ⟨hvx, hvz⟩ := CSSCode.mem_dual_hat_toStabCode.1 hv
     exact ofCSS_mem_gaugeHat.2
-      ⟨hx _ hvx (lt_of_le_of_lt (hammingNorm_x_le_weight v) hw),
-       hz _ hvz (lt_of_le_of_lt (hammingNorm_z_le_weight v) hw)⟩
+      ⟨hx _ hvx (lt_of_le_of_lt (Symp.hammingNorm_x_le_weight v) hw),
+       hz _ hvz (lt_of_le_of_lt (Symp.hammingNorm_z_le_weight v) hw)⟩
 
 /-! ### The Bacon–Shor subsystem code family -/
 

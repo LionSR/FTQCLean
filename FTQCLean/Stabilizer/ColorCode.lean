@@ -847,47 +847,6 @@ private theorem rot_neg_pi_div_four_mul_toMatrix (j : ι) (Q : Pauli ι) :
     _ = toMatrix ((PauliAut.phaseGate j)⁻¹ Q) * rot (-(Real.pi / 4)) j := by
         rw [h1, Matrix.one_mul]
 
-private theorem piKron_eq_noncommProd_onSite' (U : ι → Matrix F2 F2 ℂ)
-    (hcomm : ((Finset.univ : Finset ι) : Set ι).Pairwise fun i j =>
-      Commute (Qubit.onSite i (U i)) (Qubit.onSite j (U j))) :
-    Matrix.piKron U = Finset.univ.noncommProd (fun i => Qubit.onSite i (U i)) hcomm := by
-  have hstep : ∀ (s : Finset ι)
-      (hs : (s : Set ι).Pairwise fun i j =>
-        Commute (Qubit.onSite i (U i)) (Qubit.onSite j (U j))),
-      s.noncommProd (fun i => Qubit.onSite i (U i)) hs =
-        Matrix.piKron fun i => if i ∈ s then U i else 1 := by
-    intro s hs
-    induction s using Finset.induction with
-    | empty => simp [Matrix.piKron_one]
-    | insert a s ha ih =>
-      rw [Finset.noncommProd_insert_of_notMem s a _ _ ha, ih]
-      unfold Qubit.onSite
-      rw [Matrix.piKron_mul]
-      congr 1
-      funext i
-      by_cases hia : i = a
-      · subst hia; simp [ha]
-      · simp [hia]
-  rw [hstep]
-  congr 1
-  funext i
-  simp
-
-private theorem pairwise_commute_onSite' (U : ι → Matrix F2 F2 ℂ) :
-    ((Finset.univ : Finset ι) : Set ι).Pairwise fun i j =>
-      Commute (Qubit.onSite i (U i)) (Qubit.onSite j (U j)) := by
-  intro i _ j _ hij
-  change Qubit.onSite i (U i) * Qubit.onSite j (U j) = Qubit.onSite j (U j) * Qubit.onSite i (U i)
-  unfold Qubit.onSite
-  rw [Matrix.piKron_mul, Matrix.piKron_mul]
-  congr 1
-  funext k
-  by_cases hki : k = i
-  · subst hki; simp [hij]
-  · by_cases hkj : k = j
-    · subst hkj; simp [hij.symm]
-    · simp [hki, hkj]
-
 /-- `Clifford.transversalAltS bip` conjugates every Pauli matrix according to
 `PauliAut.transversalAltS bip`. -/
 theorem transversalAltS_mul_toMatrix (bip : ι → Bool) (P : Pauli ι) :
@@ -895,7 +854,7 @@ theorem transversalAltS_mul_toMatrix (bip : ι → Bool) (P : Pauli ι) :
       toMatrix (PauliAut.transversalAltS bip P) * transversalAltS bip := by
   let U : ι → Matrix F2 F2 ℂ := fun i =>
     Qubit.rot (if bip i then -(Real.pi / 4) else Real.pi / 4)
-  rw [transversalAltS, piKron_eq_noncommProd_onSite' U (pairwise_commute_onSite' U),
+  rw [transversalAltS, Qubit.piKron_eq_noncommProd_onSite U,
     PauliAut.transversalAltS_eq_noncommProd]
   have hstep : ∀ (s : Finset ι) (hf) (hφ) (Q : Pauli ι),
       s.noncommProd (fun i => Qubit.onSite i (U i)) hf * toMatrix Q =

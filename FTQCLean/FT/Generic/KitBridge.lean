@@ -13,16 +13,13 @@ import FTQCLean.FT.Generic.CompileRect
 The fault-tolerance properties of a kit are stated in decoded coordinates of a block code. When
 the block code is a \*-decoder of an ideal decoder of a code, they follow from the properties
 of Chapter 10 for the Kraus operators of the gadgets: the ECRP and ECCP of every Kraus operator
-of the EC gadget, and the GPP and GCP on the blocks of every Kraus operator of the gadget of a
-shape whose instrument is one unitary.
+of the EC gadget (for the gadgets of the shapes see `FTQCLean.FT.Generic.KitSteaneBridge`).
 
 ## Main statements
 
 * `Kit.ecFT_of_isFTEC`: the EC gadget, from `QCode.IdealDecoder.IsFTEC`.
 * `Kit.gadIdeal_of_kraus`: a trace-preserving family whose operators act on filtered inputs as
   the Kraus operator of the outcome of their branch acts as an ideal instrument.
-* `Kit.gadFTAt_of_isFTBlockGate`: the gadget of a gate, from
-  `QCode.IdealDecoder.IsFTBlockGate`.
 * `Kit.sum_conjTranspose_gdec_mul`: the operators of a gadget in decoded coordinates of its
   blocks form a trace-preserving family when the operators do.
 
@@ -252,69 +249,6 @@ theorem ecFT_of_isFTEC (hQ : K.code.IsStarDecoderOf D)
     K.ECFT t :=
   fun r hr e₀ s p => BlockCode.isECb_envExt K.code e₀ fun u u' =>
     hQ.isECb_of_isFTEC (h r hr u u' s p)
-
-/-- **The gadget of a gate is fault tolerant when its Kraus operators satisfy the GPP and GCP
-on its blocks** (Gottesman, Definitions 10.10, 10.11 with eqs. (10.12), (10.14),
-Theorem 10.1): for a shape with one outcome, if the block code of the kit is a \*-decoder of
-the ideal decoder `D` and, in every realization of the gadget alone with locations acting on
-their systems and the environment, every environment slice of every Kraus operator of the
-gadget satisfies the GPP and GCP for the unitary of the shape with as many faults as faulty
-locations, the gadget is fault tolerant. -/
-theorem gadFTAt_of_isFTBlockGate (hQ : K.code.IsStarDecoderOf D) (σ : A.Sh) (p : A.P σ)
-    [Unique (A.O σ)]
-    (h : ∀ {R : Type} [Fintype R] [DecidableEq R] {F : Finset (Fin (K.ng σ + 2))}
-      (r : (K.gadC σ p).ViewRealization R F),
-      (∀ i m k, RegLocal (r.op i ((K.gadC σ p).gate i m) k) ((K.gadAt σ p).blk i)) →
-      ∀ (u u' : R) (s : Fin (A.ar σ) → Sc) (pth : r.PIdx (List.finRange (K.ng σ + 2))),
-        D.IsFTBlockGate (A.gate σ p default)
-          ((EnvSlice.esl u u' (r.pOp (List.finRange (K.ng σ + 2)) s pth)).submatrix
-            (Equiv.curry (Fin (A.ar σ)) W Lb).symm (Equiv.curry (Fin (A.ar σ)) W Lb).symm)
-          #F) :
-    K.GadFTAt t σ p := by
-  classical
-  intro R _ _ F r hloc s ρ hρ
-  have : Subsingleton (A.Ov σ) := ⟨fun v v' => by
-    rw [← A.vis_rep σ v, ← A.vis_rep σ v', Subsingleton.elim (A.rep σ v) (A.rep σ v')]⟩
-  have hlab : (fun o => K.fin σ ((K.gadC σ p).runMem (List.finRange (K.ng σ + 2)) s o)) =
-      fun _ => A.vis σ default := funext fun _ => Subsingleton.elim _ _
-  rw [hlab]
-  set α := (Equiv.prodAssoc (Fin (A.ar σ) → Lb) (Fin (A.ar σ) → Rb) R).symm
-  set V := gd K.code (Equiv.refl (Fin (A.ar σ) × W)) ⊗ₖ (1 : Matrix R R ℂ)
-  set N := fun pth => r.pOp (List.finRange (K.ng σ + 2)) s pth
-  set Pin := (1 : Matrix (Fin (A.ar σ) → Lb) (Fin (A.ar σ) → Lb) ℂ) ⊗ₖ
-    K.code.gFilt (univ : Finset (Fin (A.ar σ))) ρ
-  set Pout := (1 : Matrix (Fin (A.ar σ) → Lb) (Fin (A.ar σ) → Lb) ℂ) ⊗ₖ
-    K.code.gFilt (univ : Finset (Fin (A.ar σ))) (fun _ => ∑ c, ρ c + #F)
-  have hG : ∀ pth (u u' : R), K.code.IsGaMB t univ (A.gate σ p default)
-      ((EnvSlice.esl u u' (N pth)).submatrix (Equiv.curry (Fin (A.ar σ)) W Lb).symm
-        (Equiv.curry (Fin (A.ar σ)) W Lb).symm) #F :=
-    fun pth u u' => hQ.isGaMB_of_isFTBlockGate (h r hloc u u' s pth)
-  have hgdec : ∀ pth, K.gdec (N pth) = (V * N pth * Vᴴ).submatrix α α := fun _ => rfl
-  have hPin : (1 : Matrix (Fin (A.ar σ) → Lb) (Fin (A.ar σ) → Lb) ℂ) ⊗ₖ
-      (K.code.gFilt univ ρ ⊗ₖ (1 : Matrix R R ℂ)) =
-      (Pin ⊗ₖ (1 : Matrix R R ℂ)).submatrix α α :=
-    (kronecker_assoc' _ _ _).symm
-  have hPout : (1 : Matrix (Fin (A.ar σ) → Lb) (Fin (A.ar σ) → Lb) ℂ) ⊗ₖ
-      (K.code.gFilt univ (fun _ => ∑ c, ρ c + #F) ⊗ₖ (1 : Matrix R R ℂ)) =
-      (Pout ⊗ₖ (1 : Matrix R R ℂ)).submatrix α α :=
-    (kronecker_assoc' _ _ _).symm
-  have hc : ∀ pth (u u' : R), ∃ Y, EnvSlice.esl u u' (V * N pth * Vᴴ * (Pin ⊗ₖ 1)) =
-      A.gate σ p default ⊗ₖ Y := fun pth u u' => by
-    rw [EnvSlice.esl_mul_kron_one, esl_gd_conj]
-    exact (hG pth u u').gcp ρ hρ
-  choose Y hY using hc
-  refine gadIdeal_of_kraus (A.gate_proj σ p) (A.vis σ) (lab := fun _ => default) ?_ ?_
-    (K.sum_conjTranspose_gdec_mul N (r.sum_pOp_conjTranspose_mul _ s))
-    (fun pth => Matrix.of fun x y => Y pth x.2 y.2 x.1 y.1) (fun pth => ?_) (fun pth => ?_)
-  · rw [IsHermitian, conjTranspose_kronecker, (K.code.gFilt_isHermitian _ _).eq,
-      conjTranspose_one]
-  · rw [← mul_kronecker_mul, K.code.gFilt_mul_self, Matrix.one_mul]
-  · rw [hgdec, hPin, submatrix_mul_equiv]
-    exact submatrix_prodAssoc_eq_kronecker (hY pth)
-  · rw [hgdec, hPin, hPout, submatrix_mul_equiv, submatrix_mul_equiv]
-    refine congrArg (fun M => M.submatrix α α) (EnvSlice.esl_ext fun u u' => ?_)
-    rw [EnvSlice.esl_kron_one_mul, EnvSlice.esl_mul_kron_one, esl_gd_conj, ← Matrix.mul_assoc]
-    exact (hG pth u u').gpp ρ hρ
 
 end Kit
 

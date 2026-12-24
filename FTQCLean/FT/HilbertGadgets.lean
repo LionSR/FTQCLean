@@ -300,7 +300,7 @@ theorem transversalZCircuit_realizesMeas (C : CSSCode ι) (H : Matrix ρ ι F2)
   refine ⟨⟨x, hxC⟩, Q.x, ?_, ?_, ?_⟩
   · have hQ : (pauliProd P).support ⊆ Φ := support_pauliProd_subset ⟨hP.1, hP.2⟩
     calc hammingNorm Q.x = hammingNorm (Symp.x Q.toSymp) := rfl
-      _ ≤ Symp.weight Q.toSymp := hammingNorm_x_le_weight _
+      _ ≤ Symp.weight Q.toSymp := Symp.hammingNorm_x_le_weight _
       _ = Q.support.card := rfl
       _ ≤ Φ.card := Finset.card_le_card hQ
   · change zParities C (correct H δ (x + Symp.x E.toSymp + Q.x)) = zParities C (correct H δ m)

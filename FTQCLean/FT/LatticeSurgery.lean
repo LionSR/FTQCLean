@@ -2774,14 +2774,6 @@ theorem surfaceMerge_boundaryX_sum_mem (m : ℕ) (i : Fin m) :
     (LinearCode.row_mem_ofGenerator (surfaceMergeHX m) (Sum.inl (i, Fin.last m)))
     (LinearCode.row_mem_ofGenerator (surfaceMergeHX m) (Sum.inr (i, 0)))
 
-private theorem rank_submatrix_equiv' {m' n' m n : Type*} [Finite n'] [Finite n]
-    (H : Matrix m n F2) (e₁ : m' ≃ m) (e₂ : n' ≃ n) :
-    (H.submatrix e₁ e₂).rank = H.rank := by
-  refine le_antisymm (Matrix.rank_submatrix_le H e₁ e₂) ?_
-  have h := Matrix.rank_submatrix_le (H.submatrix e₁ e₂) e₁.symm e₂.symm
-  simp only [Matrix.submatrix_submatrix, Equiv.self_comp_symm, Matrix.submatrix_id_id] at h
-  exact h
-
 /-- **Exact logical-qubit count of the merged surface code (`k : 1 + 1 → 1`)**:
 `(surfaceMergeCode m).toStabCode.numLogical = 1`. -/
 theorem surfaceMerge_numLogical_eq_one (m : ℕ) :
@@ -2799,11 +2791,11 @@ theorem surfaceMerge_numLogical_eq_one (m : ℕ) :
   have hrX : (surfaceMergeHX m).rank =
       (hgpHX (openRepCheck m) (openRepCheck (2 * m + 1))).rank := by
     rw [surfaceMergeHX_eq_submatrix_hgpHX]
-    exact rank_submatrix_equiv' _ (surfaceMergeXCheckEquiv m) (surfaceMergeQubitEquiv m)
+    exact Matrix.rank_submatrix _ (surfaceMergeXCheckEquiv m) (surfaceMergeQubitEquiv m)
   have hrZ : (surfaceMergeHZ m).rank =
       (hgpHZ (openRepCheck m) (openRepCheck (2 * m + 1))).rank := by
     rw [surfaceMergeHZ_eq_submatrix_hgpHZ]
-    exact rank_submatrix_equiv' _ (surfaceMergeZCheckEquiv m) (surfaceMergeQubitEquiv m)
+    exact Matrix.rank_submatrix _ (surfaceMergeZCheckEquiv m) (surfaceMergeQubitEquiv m)
   have hcard : Fintype.card (SurfaceMergeQubit m) =
       Fintype.card ((Fin (m + 1) × Fin (2 * m + 1 + 1)) ⊕ (Fin m × Fin (2 * m + 1))) :=
     Fintype.card_congr (surfaceMergeQubitEquiv m)
@@ -2993,31 +2985,12 @@ private theorem surfaceMerge_zDistGE_iff (m d : ℕ) :
     have hw' : hammingNorm (v ∘ eQ.symm) < d := by rwa [hammingNorm_comp_equiv]
     exact (hgen v).2 (h (v ∘ eQ.symm) ((hmul v).1 hv) hw')
 
-private theorem enat_eq_of_forall_natCast_le_iff {a b : ℕ∞}
-    (h : ∀ d : ℕ, (d : ℕ∞) ≤ a ↔ (d : ℕ∞) ≤ b) : a = b := by
-  cases a with
-  | top =>
-    cases b with
-    | top => rfl
-    | coe n =>
-      have h1 : ((n + 1 : ℕ) : ℕ∞) ≤ (n : ℕ∞) := (h (n + 1)).1 le_top
-      exact absurd (Nat.cast_le.1 h1) (by omega)
-  | coe k =>
-    cases b with
-    | top =>
-      have h1 : ((k + 1 : ℕ) : ℕ∞) ≤ (k : ℕ∞) := (h (k + 1)).2 le_top
-      exact absurd (Nat.cast_le.1 h1) (by omega)
-    | coe n =>
-      have hkn : k ≤ n := Nat.cast_le.1 ((h k).1 le_rfl)
-      have hnk : n ≤ k := Nat.cast_le.1 ((h n).2 le_rfl)
-      exact congrArg Nat.cast (le_antisymm hkn hnk)
-
 /-- The `X`-distance of the `ZZ`-merged surface code doubles to `2 * m + 2`. -/
 theorem surfaceMerge_xDistance (m : ℕ) :
     (surfaceMergeCode m).xDistance = (2 * m + 2 : ℕ) := by
   have heq : (surfaceMergeCode m).xDistance =
       (CSSCode.hgp (openRepCheck m) (openRepCheck (2 * m + 1))).xDistance := by
-    refine enat_eq_of_forall_natCast_le_iff fun d => ?_
+    refine ENat.eq_of_forall_natCast_le_iff fun d => ?_
     rw [CSSCode.le_xDistance_iff, CSSCode.le_xDistance_iff, surfaceMerge_xDistGE_iff]
   rw [heq]
   refine le_antisymm ?_ ?_
@@ -3039,7 +3012,7 @@ theorem surfaceMerge_zDistance (m : ℕ) :
     (surfaceMergeCode m).zDistance = (m + 1 : ℕ) := by
   have heq : (surfaceMergeCode m).zDistance =
       (CSSCode.hgp (openRepCheck m) (openRepCheck (2 * m + 1))).zDistance := by
-    refine enat_eq_of_forall_natCast_le_iff fun d => ?_
+    refine ENat.eq_of_forall_natCast_le_iff fun d => ?_
     rw [CSSCode.le_zDistance_iff, CSSCode.le_zDistance_iff, surfaceMerge_zDistGE_iff]
   rw [heq]
   refine le_antisymm ?_ ?_

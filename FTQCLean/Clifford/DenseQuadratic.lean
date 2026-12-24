@@ -52,11 +52,6 @@ def IsQuadraticPhase (d : (κ → F2) → ℂ) : Prop :=
 
 /-! ### Signs, unit vectors and diagonal unitaries -/
 
-/-- The sign `(-1)^(a + b)` of a sum of bits is the product of the two signs. -/
-private theorem neg_one_pow_val_add (a b : F2) :
-    (-1 : ℂ) ^ (a + b).val = (-1) ^ a.val * (-1) ^ b.val := by
-  simp only [← Pauli.phaseChar_toPhase, map_add, AddChar.map_add_eq_mul]
-
 /-- The square of a sign is one. -/
 private theorem neg_one_pow_sq (n : ℕ) : ((-1 : ℂ) ^ n) ^ 2 = 1 := by
   rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
@@ -152,7 +147,7 @@ theorem isQuadraticPhase_of_forall_translate {d : (κ → F2) → ℂ}
         x + Pi.single k 1 + Pi.single l 1 + Pi.single j 1 by abel,
       add_right_comm x (Pi.single j 1) (Pi.single k 1),
       add_right_comm x (Pi.single j 1) (Pi.single l 1), hj, hj, hj, hj]
-    simp only [dotProduct_add, neg_one_pow_val_add]
+    simp only [dotProduct_add, F2.neg_one_pow_val_add]
     ring
 
 /-- The entries of a diagonal Clifford unitary form a quadratic phase. -/
@@ -227,7 +222,7 @@ theorem exists_translate_single_of_isQuadraticPhase {d : (κ → F2) → ℂ}
     vec_induction (p := fun a => ∀ x, r (x + a) = (-1 : ℂ) ^ (z ⬝ᵥ a).val * r x)
       (fun x => by simp)
       (fun a b ha hb x => by
-        rw [← add_assoc, hb, ha, dotProduct_add, neg_one_pow_val_add]
+        rw [← add_assoc, hb, ha, dotProduct_add, F2.neg_one_pow_val_add]
         ring)
       fun k x => by rw [hz, dotProduct_single, mul_one]
   refine ⟨r 0, z, ?_, fun x => ?_⟩
@@ -259,8 +254,8 @@ theorem exists_translate_of_isQuadraticPhase {d : (κ → F2) → ℂ} (hd : IsQ
   rintro a b ⟨ca, za, hca, ha⟩ ⟨cb, zb, hcb, hb⟩
   refine ⟨ca * cb * (-1 : ℂ) ^ (zb ⬝ᵥ a).val, za + zb, ?_, fun x => ?_⟩
   · rw [mul_pow, mul_pow, hca, hcb, neg_one_pow_pow_four, one_mul, one_mul]
-  · rw [← add_assoc, hb, ha, dotProduct_add, add_dotProduct, neg_one_pow_val_add,
-      neg_one_pow_val_add]
+  · rw [← add_assoc, hb, ha, dotProduct_add, add_dotProduct, F2.neg_one_pow_val_add,
+      F2.neg_one_pow_val_add]
     ring
 
 /-! ### Quadratic phases are diagonal Clifford unitaries -/
@@ -279,7 +274,7 @@ theorem mem_clifford_of_isQuadraticPhase {V : Matrix.unitaryGroup (κ → F2) �
   split_ifs with hts
   · subst hts
     rw [h s, ← Pauli.phaseChar_apply, ← Pauli.phaseChar_apply, AddChar.map_add_eq_mul,
-      add_dotProduct, neg_one_pow_val_add]
+      add_dotProduct, F2.neg_one_pow_val_add]
     linear_combination (Pauli.phaseChar m * (-1 : ℂ) ^ (z ⬝ᵥ s).val * Pauli.phaseChar P.phase *
       (-1 : ℂ) ^ (P.z ⬝ᵥ s).val) * hu s
   · rw [mul_zero, zero_mul]

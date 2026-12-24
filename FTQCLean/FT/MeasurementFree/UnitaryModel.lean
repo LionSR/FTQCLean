@@ -137,11 +137,7 @@ theorem evol_snoc {L : Type} (full : Bool) (F : L → Flt Q) (P : List (L × Gat
 on a qubit other than `t`. -/
 theorem onSite_apply_eq_zero (t : Q) (K : Matrix F2 F2 ℂ) {u v : Q → F2}
     (h : ¬ ∀ q ≠ t, u q = v q) : Qubit.onSite t K u v = 0 := by
-  unfold Qubit.onSite
-  rw [Matrix.piKron_update_apply]
-  simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
-    Finset.mem_singleton, mul_ite, mul_one, mul_zero]
-  exact ite_eq_right h
+  rw [Qubit.onSite_apply, ite_eq_right h]
 
 /-- An entry of a single-qubit gate on the qubit `t` vanishes between basis vectors that differ
 on a qubit other than `t`. -/

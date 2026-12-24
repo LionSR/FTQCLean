@@ -211,10 +211,7 @@ theorem exists_uniformTowerReduction_univ_ham : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤
   intro H _ _ _ r Mh η m hη hm h1 hap hN
   have hg' := (jgood_levelW M n).igood hσ
   have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
-  have h2 : ∑ y, ‖(isoM (jlevelW M n).ι *ᵥ ψ) y‖ ^ 2 = 1 := by
-    have h3 := (isDensity_embed (jgood_levelW M n).inj hσ).trace_eq
-    rw [embed_vecMulVec, Matrix.trace_vecMulVec] at h3
-    rw [← re_dotProduct_star', h3, Complex.one_re]
+  have h2 := sum_norm_isoM (jgood_levelW M n).inj hσ
   have hW := Mh.isFFFaultFamily_fam (φ := inpR (jlevelW M n).ι ψ) hg' h2 hη hm
   obtain ⟨h3, h4⟩ := h hW (by positivity) h1 hap hN
   refine ⟨h3, fun g hc h₀ => ⟨((h4 g hc h₀).1).trans ?_, fun κ => ((h4 g hc h₀).2 κ).trans ?_⟩⟩

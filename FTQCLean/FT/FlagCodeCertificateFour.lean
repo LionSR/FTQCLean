@@ -197,7 +197,7 @@ theorem flagDistinguishable_four_of_codes {V : Submodule F2 (Symp ι F2)} (hS : 
   intro L x y hx hy hxy
   obtain ⟨hdx, hdz⟩ := hS.mem_dual _ hxy
   refine (hS.mem _).2 ⟨hlogx _ hdx ?_, hlogz _ hdz ?_⟩
-  · exact code_ne_of_flagErr_four (π := Symp.x) hammingNorm_x_le_weight hεx hclx hCx hx hy
-  · exact code_ne_of_flagErr_four (π := Symp.z) hammingNorm_z_le_weight' hεz hclz hCz hx hy
+  · exact code_ne_of_flagErr_four (π := Symp.x) Symp.hammingNorm_x_le_weight hεx hclx hCx hx hy
+  · exact code_ne_of_flagErr_four (π := Symp.z) Symp.hammingNorm_z_le_weight hεz hclz hCz hx hy
 
 end PauliFrame

@@ -3,18 +3,15 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Hamiltonian.UnivThreshold
-import FTQCLean.FT.Coherent.InjectThreshold
-import FTQCLean.FT.Hamiltonian.WordOverhead
 import FTQCLean.FT.Coherent.InjectOverhead
-import FTQCLean.FT.LateMagic.Coherent
 import FTQCLean.FT.LateMagic.Schedule
+
 /-!
 # Theorem 15.5 for words with magic states that enter when they are needed
 
 The Hamiltonian word theorem and the injected coherent word theorem (Gottesman, Theorem 15.5,
 p. 309, in the model of Definition 15.2; Section 15.8.2; Theorem 14.7) on the tower
-`LateMagic.jlevelW` of the word circuit with its factories along the schedule
+`QHam.jlevelW` of the word circuit with its factories along the schedule
 `LateMagic.wsched`: a raw magic state is not in the computer before the step of the gate that
 consumes it. The number of locations of the simulation is at most `K V log (2 + V / ε) ^ 29`,
 `V = LateMagic.wordT` the number of locations of the word circuit along its schedule, waiting
@@ -50,92 +47,54 @@ noncomputable abbrev wlev (gl : List (RGate ι)) (r n : ℕ) :
       (TIdx gl.get × (Fac.depth r).Lv) :=
   jlevelW (compMagic (ccirc gl.get) (cmag gl.get) (Fac.depth r) (wsched gl.get r)) n
 
-end
-
-section
-
-variable {ι : Type} [Fintype ι] [DecidableEq ι]
-
 /-- The schedule of the level `n` of the scheduled tower of a word. -/
 noncomputable abbrev wtim (gl : List (RGate ι)) (r n : ℕ) : (wlev gl r n).B.L → ℕ :=
   jtimeW (compMagic (ccirc gl.get) (cmag gl.get) (Fac.depth r) (wsched gl.get r)) n
-
-end
-
-section
-
-variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
 /-- The invariants of the level `n` of the scheduled tower of a word on perfect raw `|T⟩`
 states. -/
 theorem igood_wlev (gl : List (RGate ι)) (r n : ℕ) :
     IGood (compW (ccirc gl.get) (cmag gl.get) (Fac.depth r) (wsched gl.get r))
       ((wlev gl r n).toI sigmaT) :=
-  (jgood_levelW _ n).igood isDensity_sigmaT
+  (SMagic.jgood_levelW _ n).igood isDensity_sigmaT
 
-end
-
-section
-
-/-- **The initial state of a level of the scheduled tower has norm one**: the encoded perfect
-magic states, the register `|0⟩` on every other cell and a normalized state `h₀` of the bath. -/
-theorem norm_vec_isoM_tT {Out : Type} {R : Type} [Fintype R] [DecidableEq R]
-    {A : FCircuit Out} (M : MagicIn A R) (n : ℕ) {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] {h₀ : H} (hh₀ : ‖h₀‖ = 1) :
-    ‖(vec 0 (isoM (jlevelW M n).ι *ᵥ tT) h₀ :
-      StateSp (Cfg ((jlevelW M n).toI sigmaT).B.L ((jlevelW M n).toI sigmaT).B.Q) H)‖ = 1 := by
-  have h1 := QRead.norm_vec_zero (L := ((jlevelW M n).toI sigmaT).B.L)
-    (isoM (jlevelW M n).ι *ᵥ tT) h₀
-  have h2 : ∑ y, ‖(isoM (jlevelW M n).ι *ᵥ tT) y‖ ^ 2 = 1 := by
-    have h3 := (isDensity_embed (jgood_levelW M n).inj isDensity_sigmaT).trace_eq
-    rw [sigmaT, embed_vecMulVec, Matrix.trace_vecMulVec] at h3
-    rw [← re_dotProduct_star', h3, Complex.one_re]
-  rw [h2, one_mul, hh₀] at h1
-  exact (pow_left_inj₀ (norm_nonneg _) zero_le_one two_ne_zero).mp h1
-
-end
-
-section
-
-/-- **Every level of the scheduled tower of a word simulates the word within statistical
-distance `ε ≥ 1`** in the Hamiltonian model: the model exists at every coupling strength, its
-evolution preserves the norm, and two probability distributions are within distance `1`. -/
-theorem ffSimulates_wlev_of_one_le (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    [CompleteSpace H] {ι : Type} [Fintype ι] [DecidableEq ι] (gl : List (RGate ι)) (r n : ℕ)
-    {η ε : ℝ} (hη : 0 ≤ η) (hε : 1 ≤ ε) :
-    FFSimulates H ((wlev gl r n).toI sigmaT) (wtim gl r n) (isoM (wlev gl r n).ι *ᵥ tT)
-      (born (circuitOut (gl.reverse.map RGate.mat).prod (EuclideanSpace.single 0 1))) η ε := by
-  intro HB hB hBm hBc g hgs hgm hgc hgη
-  obtain ⟨Mh, h1, h2, -, -, h5⟩ :=
-    exists_ffHamModelW _ isDensity_sigmaT n HB hB hBm hBc g hgs hgm hgc hη hgη
-  refine ⟨Mh, h1, h2, h5, fun h₀ hh₀ => ?_⟩
-  have hΨ := norm_vec_isoM_tT
-    (compMagic (ccirc gl.get) (cmag gl.get) (Fac.depth r) (wsched gl.get r)) n hh₀
-  have hE := norm_evolution_eq_one ((jgood_levelW _ n).igood isDensity_sigmaT) Mh hΨ
-  exact (statDist_le_one (isProbDist_outDistQ _ hE) (FProg.isProbDist_wordLaw gl)).trans hε
-
-end
-
-section
-
-/-- **The outcome distribution of a level of the scheduled tower of a word under independent
-coherent noise is within statistical distance `1` of that of the word**: the noise is isometric,
-so both are probability distributions. -/
-theorem statDist_injLaw_le_one {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    [Nontrivial H] {ι : Type} [Fintype ι] [DecidableEq ι] (gl : List (RGate ι)) (r n : ℕ)
-    {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (N : UNoise ((wlev gl r n).toI sigmaT) q₀) {h₀ : H}
-    (hh₀ : ‖h₀‖ = 1) :
-    statDist (injLaw (ccirc gl.get) (cmag gl.get) (Fac.depth r) (wsched gl.get r) n
-        (N.toFFNoise H hq₀ (igood_wlev gl r n)) h₀) (FProg.wordLaw gl) ≤ 1 := by
-  have hN : ∀ κ, ((N.toFFNoise H hq₀ (igood_wlev gl r n)).N κ).IsIsometric :=
-    fun κ => N.toQNoise_isIsometric H hq₀ κ
-  refine statDist_le_one (isProbDist_outDistQ _ ?_) (FProg.isProbDist_wordLaw gl)
-  rw [FFNoise.norm_evolution _ (igood_wlev gl r n) hN (QRead.vec_zero_clearOff _ _)]
-  exact norm_vec_isoM_tT _ n hh₀
-
-end
-
-section
+/-- **The number of rounds and the level for a word along its schedule in closed form**: for
+`a, b ≥ 1` there is a constant `K` such that every word `gl` and every `δ > 0` have a number `r` of
+rounds of distillation and a level `n` of at most `K V log (2 + V / δ) ^ 29` locations,
+`V = LateMagic.wordT`, at which, if `δ ≤ 1`, every rate `x` below the threshold `1 / (6720 a b)`
+satisfies the hypotheses of `QHam.exists_sum_not_goodW_le`, and the bound `e` on the bad fault paths
+satisfies `e (2 + 2 e) ≤ δ`. -/
+theorem exists_rounds_level_word_late {a b : ℝ} (ha : 1 ≤ a) (hb : 1 ≤ b) : ∃ K : ℝ, 0 ≤ K ∧
+    ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (gl : List (RGate ι)) {δ : ℝ}, 0 < δ → ∃ r n : ℕ,
+      (Fintype.card (wlev gl r n).B.L : ℝ) ≤
+        HilbertMB.MemTower.FProg.polyBound K 29 (wordT gl.get) δ ∧
+      (δ ≤ 1 → ∀ {x : ℝ}, 0 ≤ x → x < 1 / (6720 * a * b) → x ≤ 1 ∧ a * x ≤ 1 ∧
+        (Fintype.card (wlev gl r 0).B.L : ℝ) * (a * x) ^ 2 ^ n ≤ 1 ∧
+          ∀ e : ℝ, e = malBound a b (Fintype.card (wlev gl r 0).B.L)
+            (Fintype.card (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r)).C.L)
+            (Fintype.card (TIdx gl.get)) r n x → e * (2 + 2 * e) ≤ δ) := by
+  obtain ⟨K, hK, hrn⟩ := exists_rounds_level_late hb
+  refine ⟨K, hK, fun {ι} _ _ gl δ hδ => ?_⟩
+  obtain ⟨r, n, hsz, hacc⟩ := hrn gl.length (wordT gl.get)
+    (by have := le_wordT gl.get; omega) hδ
+  have hBL := card_wlev_zero_le gl.get r
+  refine ⟨r, n, le_trans (by exact_mod_cast
+    (card_jlevelW_le_level0 _ n).trans (Nat.mul_le_mul_left _ hBL)) hsz, fun hδ1 x hx hxT => ?_⟩
+  obtain ⟨hr, hlev⟩ := hacc hδ1
+  obtain ⟨h1, h2, h3⟩ := rates_of_lt ha hb hx hxT
+  have hN : Fintype.card (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r)).C.L ≤
+      lateB r (wordT gl.get) :=
+    ((Fintype.card_le_of_injective
+      (Sum.inr : (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r)).C.L →
+        (DistillTower.compW (ccirc gl.get) (cmag gl.get) (Fac.depth r)).C.L)
+      Sum.inr_injective).trans (card_le_card_jlevelW_zero (compMagic (ccirc gl.get) (cmag gl.get)
+        (Fac.depth r) (wsched gl.get r)))).trans hBL
+  obtain ⟨hn1, hn2, hn3⟩ := hlev _ (a * x) _ (by positivity) h2 (Nat.cast_nonneg _)
+    (by exact_mod_cast hBL) hN
+  refine ⟨h1, by linarith, hn3, fun e he => ?_⟩
+  rw [he]
+  exact (malBound_le (by linarith) (by linarith) hx h3 hδ.le hδ1 hn1 hn2
+    (hr _ (card_TIdx_le gl.get))).2.2
 
 /-- **Theorem 15.5 in the Hamiltonian model for words of Clifford and `T` gates, with the
 statistical distance and a size linear in the size of the scheduled word circuit** (Gottesman,
@@ -167,80 +126,21 @@ theorem thm155WordDistance_late : ∃ pT : ℝ, 0 < pT ∧ ∃ K : ℝ, 0 ≤ K 
           (isoM (wlev gl r n).ι *ᵥ tT)
           (born (circuitOut (gl.reverse.map RGate.mat).prod (EuclideanSpace.single 0 1)))
           η ε := by
-  obtain ⟨a, b, ha, hb, hab⟩ := exists_statDist_distillW_le_rw.{u}
-  obtain ⟨K, hK, hrn⟩ := exists_rounds_level_late hb
+  obtain ⟨a, b, ha, hb, hab⟩ := exists_ffSimulates_of_le.{u}
+  obtain ⟨K, hK, hrn⟩ := exists_rounds_level_word_late ha hb
   refine ⟨1 / (13440 * a * b), by positivity, K, hK,
     fun H _ _ _ ι _ _ gl η hη0 hηT δ hδ => ?_⟩
-  have hkV : gl.length ≤ wordT gl.get := by
-    have := le_wordT gl.get
-    omega
-  obtain ⟨r, n, hsz, hacc⟩ := hrn gl.length (wordT gl.get) hkV hδ
-  set F := compMagic (ccirc gl.get) (cmag gl.get) (Fac.depth r) (wsched gl.get r)
-  have hBL : Fintype.card (jlevelW F 0).B.L ≤ lateB r (wordT gl.get) :=
-    card_wlev_zero_le gl.get r
-  refine ⟨r, n, le_trans ?_ hsz, ?_⟩
-  · exact_mod_cast (card_jlevelW_le F n).trans (Nat.mul_le_mul_left _ hBL)
+  obtain ⟨r, n, hsz, hacc⟩ := hrn gl hδ
+  refine ⟨r, n, hsz, ?_⟩
   rcases lt_or_ge 1 δ with hδ1 | hδ1
-  · exact ffSimulates_wlev_of_one_le H gl r n hη0 hδ1.le
-  obtain ⟨hr, hlev⟩ := hacc hδ1
-  have hηa : 2 * (a * (2 * η)) ≤ 1 := by
-    rw [lt_div_iff₀ (by positivity)] at hηT
-    nlinarith
-  have hηb : 3360 * (b * (4 * η)) ≤ 1 := by
-    rw [lt_div_iff₀ (by positivity)] at hηT
-    nlinarith
-  have hb0 : 0 < b := by linarith
-  have hN₀ : (Fintype.card (jlevelW F 0).B.L : ℝ) ≤ (lateB r (wordT gl.get) : ℝ) := by
-    exact_mod_cast hBL
-  set N₀ : ℝ := (Fintype.card (jlevelW F 0).B.L : ℝ)
-  set N := Fintype.card (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r)).C.L
-  have hN : N ≤ lateB r (wordT gl.get) :=
-    ((Fintype.card_le_of_injective
-      (Sum.inr : (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r)).C.L →
-        (DistillTower.compW (ccirc gl.get) (cmag gl.get) (Fac.depth r)).C.L)
-      Sum.inr_injective).trans (card_le_card_jlevelW_zero F)).trans hBL
-  obtain ⟨hn1, hn2, hn3⟩ := hlev N₀ (a * (2 * η)) N (by positivity) (by linarith)
-    (by positivity) hN₀ hN
-  have hr' := hr _ (card_TIdx_le gl.get)
-  set ε : ℝ := δ / 9 with hε
-  have hε0 : 0 < ε := by positivity
-  have hε1 : 9 * ε ≤ 1 := by rw [hε]; linarith
-  have hεδ : 9 * ε ≤ δ := by rw [hε]; linarith
-  intro HB hB hBm hBc g hgs hgm hgc hgη
-  obtain ⟨Mh, h1, h2, h3, h4, h5⟩ :=
-    exists_ffHamModelW F isDensity_sigmaT n HB hB hBm hBc g hgs hgm hgc hη0 hgη
-  refine ⟨Mh, h1, h2, h5, fun h₀ hh₀ => ?_⟩
+  · exact ffSimulates_of_one_le
+      (compMagic (ccirc gl.get) (cmag gl.get) (Fac.depth r) (wsched gl.get r)) n H
+      (FProg.isProbDist_wordLaw gl) hη0 hδ1.le
+  obtain ⟨h2η, haη, hN, he⟩ := hacc hδ1 (by positivity : 0 ≤ 2 * η) (two_mul_lt_of_lt hηT)
   rw [← adaptLaw_ccirc_word]
-  refine (hab (ccirc gl.get) (cmag gl.get) r n (wsched gl.get r) Mh h3 h4 (by nlinarith)
-    (by linarith) hn3 h₀ hh₀).trans ?_
-  set c := N₀ * (a * (2 * η)) ^ 2 ^ n
-  have hc0 : 0 ≤ c := by positivity
-  have hbc : b * c ≤ 1 / 840 := by
-    rw [le_div_iff₀ (by positivity)] at hn2
-    linarith
-  have hω0 : 0 ≤ b * (4 * η + c) := by positivity
-  have hω : 210 * (b * (4 * η + c)) ≤ 1 / 2 := by nlinarith
-  have hmal := malCost_le r hω0 (by linarith)
-  have hmal0 := malCost_nonneg r hω0
-  have hmal' : malCost r (b * (4 * η + c)) ≤ (1 / 2) ^ 2 ^ r / 210 :=
-    hmal.trans (div_le_div_of_nonneg_right (pow_le_pow_left₀ (by positivity) hω _)
-      (by norm_num))
-  have hQ : (1 + malCost r (b * (4 * η + c))) ^ Fintype.card (TIdx gl.get) ≤ 1 + ε :=
-    (pow_le_pow_left₀ (by linarith) (by linarith) _).trans hr'
-  have hP1 : 1 ≤ (1 + c) ^ N := one_le_pow₀ (by linarith)
-  have hQ1 : 1 ≤ (1 + malCost r (b * (4 * η + c))) ^ Fintype.card (TIdx gl.get) :=
-    one_le_pow₀ (by linarith)
-  have hPQ : (1 + c) ^ N * (1 + malCost r (b * (4 * η + c))) ^ Fintype.card (TIdx gl.get) - 1
-      ≤ 3 * ε := by
-    have := mul_le_mul hn1 hQ (by linarith) (by linarith)
-    nlinarith
-  have hPQ0 : 0 ≤ (1 + c) ^ N * (1 + malCost r (b * (4 * η + c))) ^
-      Fintype.card (TIdx gl.get) - 1 := by nlinarith
-  nlinarith
-
-end
-
-section
+  exact hab (Λ := (wsched gl.get r).listing)
+    (S := compMagic (ccirc gl.get) (cmag gl.get) (Fac.depth r) (wsched gl.get r)) ⟨rfl, rfl⟩ n H
+    hη0 h2η haη hN rfl (he _ rfl)
 
 /-- **Theorem 15.5 for words of Clifford and `T` gates, with the statistical distance, a mixed
 initial state of the bath and a size linear in the size of the scheduled word circuit**
@@ -261,9 +161,17 @@ theorem thm155WordDistance_mixed_late : ∃ pT : ℝ, 0 < pT ∧ ∃ K : ℝ, 0 
   obtain ⟨r, n, h1, h2⟩ := h H gl hη0 hηT hε
   exact ⟨r, n, h1, h2.mixed⟩
 
-end
-
-section
+/-- **The outcome distribution of the level `n` of the scheduled tower** of the consumer `A` fed
+by the factories `F`, listed along the schedule `Ts`, under the coherent noise `N`, from perfect raw
+`|T⟩` states on the leaves of the factories (physical qubits, not encoded) and the bath state `h₀`:
+the Born law of the final state of computer and bath, read out by the decoded logical record. -/
+noncomputable def injLaw {Out Rm : Type} [DecidableEq Out] [Fintype Rm] [DecidableEq Rm] {H : Type*}
+    [NormedAddCommGroup H] [InnerProductSpace ℂ H] (A : FCircuit Out) (M : MInj.MagicIn A Rm)
+    (F : Fac) (Ts : Sched (DistillTower.compW A M F)) (n : ℕ) {q : ℝ}
+    (N : FFNoise (SMagic.lvn (compMagic A M F Ts) n) H q) (h₀ : H) : Out → ℝ :=
+  outDistQ (fun p => (compW A M F Ts).C.readout ((SMagic.lvn (compMagic A M F Ts) n).dec
+      (regRec (SMagic.lvn (compMagic A M F Ts) n).B.prog p.1)))
+    (N.evolution (vec 0 (isoM (jlevelW (compMagic A M F Ts) n).ι *ᵥ tT) h₀))
 
 /-- **The threshold for independent coherent noise, Clifford + `T` words, with the magic states
 injected inside the tower when they are needed** (Gottesman, Section 15.8.2 with Theorem 15.5
@@ -289,77 +197,21 @@ theorem threshold_word_inject_late : ∃ qT : ℝ, 0 < qT ∧ ∃ K : ℝ, 0 ≤
           statDist (injLaw (ccirc gl.get) (cmag gl.get) (Fac.depth r) (wsched gl.get r) n
               (N.toFFNoise H hq₀ (igood_wlev gl r n)) h₀)
             (FProg.wordLaw gl) ≤ δ := by
-  obtain ⟨a, b, ha, hb, hab⟩ := exists_statDist_inject_le.{u}
-  obtain ⟨K, hK, hrn⟩ := exists_rounds_level_late hb
+  obtain ⟨a, b, ha, hb, hab⟩ := exists_statDist_unoise_le.{u}
+  obtain ⟨K, hK, hrn⟩ := exists_rounds_level_word_late ha hb
   refine ⟨1 / (6720 * a * b), by positivity, K, hK,
     fun H _ _ _ ι _ _ gl q₀ hq₀ hqT δ hδ => ?_⟩
-  have hkV : gl.length ≤ wordT gl.get := by
-    have := le_wordT gl.get
-    omega
-  obtain ⟨r, n, hsz, hacc⟩ := hrn gl.length (wordT gl.get) hkV hδ
-  set F := compMagic (ccirc gl.get) (cmag gl.get) (Fac.depth r) (wsched gl.get r)
-  have hBL : Fintype.card (jlevelW F 0).B.L ≤ lateB r (wordT gl.get) :=
-    card_wlev_zero_le gl.get r
-  refine ⟨r, n, le_trans ?_ hsz, fun Nz h₀ hh₀ => ?_⟩
-  · exact_mod_cast (card_jlevelW_le F n).trans (Nat.mul_le_mul_left _ hBL)
+  obtain ⟨r, n, hsz, hacc⟩ := hrn gl hδ
+  refine ⟨r, n, hsz, fun Nz h₀ hh₀ => ?_⟩
   rcases lt_or_ge 1 δ with hδ1 | hδ1
-  · exact (statDist_injLaw_le_one gl r n hq₀ Nz hh₀).trans hδ1.le
-  obtain ⟨hr, hlev⟩ := hacc hδ1
-  have hqa : 2 * (a * q₀) ≤ 1 := by
-    rw [lt_div_iff₀ (by positivity)] at hqT
-    nlinarith
-  have hqb : 3360 * (b * (2 * q₀)) ≤ 1 := by
-    rw [lt_div_iff₀ (by positivity)] at hqT
-    nlinarith
-  have hb0 : 0 < b := by linarith
-  have hq1 : q₀ ≤ 1 := by nlinarith
-  have hN₀ : (Fintype.card (jlevelW F 0).B.L : ℝ) ≤ (lateB r (wordT gl.get) : ℝ) := by
-    exact_mod_cast hBL
-  set N₀ : ℝ := (Fintype.card (jlevelW F 0).B.L : ℝ)
-  set N := Fintype.card (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r)).C.L
-  have hN : N ≤ lateB r (wordT gl.get) :=
-    ((Fintype.card_le_of_injective
-      (Sum.inr : (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r)).C.L →
-        (DistillTower.compW (ccirc gl.get) (cmag gl.get) (Fac.depth r)).C.L)
-      Sum.inr_injective).trans (card_le_card_jlevelW_zero F)).trans hBL
-  obtain ⟨hn1, hn2, hn3⟩ := hlev N₀ (a * q₀) N (by positivity) (by linarith) (by positivity)
-    hN₀ hN
-  have hr' := hr _ (card_TIdx_le gl.get)
-  set ε : ℝ := δ / 9 with hε
-  have hε0 : 0 < ε := by positivity
-  have hε1 : 9 * ε ≤ 1 := by rw [hε]; linarith
-  have hεδ : 9 * ε ≤ δ := by rw [hε]; linarith
+  · exact (statDist_unoise_le_one
+      (compMagic (ccirc gl.get) (cmag gl.get) (Fac.depth r) (wsched gl.get r)) n hq₀ Nz hh₀
+      (FProg.isProbDist_wordLaw gl)).trans hδ1.le
+  obtain ⟨hq1, haq, hN, he⟩ := hacc hδ1 hq₀ hqT
   rw [← adaptLaw_cmag]
-  refine (hab (ccirc gl.get) (cmag gl.get) r n (wsched gl.get r) hq₀ Nz hq1 (by linarith) hn3
-    h₀ hh₀).trans ?_
-  set c := N₀ * (a * q₀) ^ 2 ^ n
-  have hc0 : 0 ≤ c := by positivity
-  have hbc : b * c ≤ 1 / 840 := by
-    rw [le_div_iff₀ (by positivity)] at hn2
-    linarith
-  have hω0 : 0 ≤ b * (2 * q₀ + c) := by positivity
-  have hω : 210 * (b * (2 * q₀ + c)) ≤ 1 / 2 := by nlinarith
-  have hmal := malCost_le r hω0 (by linarith)
-  have hmal0 := malCost_nonneg r hω0
-  have hmal' : malCost r (b * (2 * q₀ + c)) ≤ (1 / 2) ^ 2 ^ r / 210 :=
-    hmal.trans (div_le_div_of_nonneg_right (pow_le_pow_left₀ (by positivity) hω _)
-      (by norm_num))
-  have hQ : (1 + malCost r (b * (2 * q₀ + c))) ^ Fintype.card (TIdx gl.get) ≤ 1 + ε :=
-    (pow_le_pow_left₀ (by linarith) (by linarith) _).trans hr'
-  have hP1 : 1 ≤ (1 + c) ^ N := one_le_pow₀ (by linarith)
-  have hQ1 : 1 ≤ (1 + malCost r (b * (2 * q₀ + c))) ^ Fintype.card (TIdx gl.get) :=
-    one_le_pow₀ (by linarith)
-  have hPQ : (1 + c) ^ N * (1 + malCost r (b * (2 * q₀ + c))) ^ Fintype.card (TIdx gl.get) - 1
-      ≤ 3 * ε := by
-    have := mul_le_mul hn1 hQ (by linarith) (by linarith)
-    nlinarith
-  have hPQ0 : 0 ≤ (1 + c) ^ N * (1 + malCost r (b * (2 * q₀ + c))) ^
-      Fintype.card (TIdx gl.get) - 1 := by nlinarith
-  nlinarith
-
-end
-
-section
+  exact (hab (Λ := (wsched gl.get r).listing)
+    (S := compMagic (ccirc gl.get) (cmag gl.get) (Fac.depth r) (wsched gl.get r)) ⟨rfl, rfl⟩ n hq₀
+    Nz hq1 haq hN h₀ hh₀ _ rfl).trans (he _ rfl)
 
 /-- **The book's example with the magic states injected inside the tower when they are
 needed** (Gottesman, Section 15.8.2, systematic over-rotations):

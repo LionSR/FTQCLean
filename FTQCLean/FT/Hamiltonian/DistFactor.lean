@@ -4,33 +4,37 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.DistGramLeaf
-import FTQCLean.FT.Hamiltonian.DistGlue
+import FTQCLean.FT.Hamiltonian.DistReflag
 import FTQCLean.FT.Hamiltonian.DistanceSupport
 import FTQCLean.FT.Tower.CoherentDistill
 
 /-!
-# The factories output `|T⟩` in every good slice
+# The branches of the composite circuit in a slice
 
 The good part of a slice of the scheduled tower of the composite circuit is a combination of
 fault runs on good fault paths, tensored with bath vectors. Their decoded Gram forms are those of
-the level `0`, with operators on the bad leaves (`QHam.gram_coarse_rw`). Neither bad leaf set
-contains a malignant set of a factory.
-
-So on every branch whose factory flags are read from its own record, every factory outputs
-`|T⟩` (the field `output` of a factory, Section 13.4). Take the logical records that share the
-factory part of the slice. On these records, the decoded law of the good part is the consumer's
-law under the flags of the slice, times a weight. This is the factorization that the gluing
-lemma `QHam.statDist_le_of_qlaw` needs.
+the level `0`, with operators on the bad leaves (`QHam.SMagic.gram_coarse_rw`). This file
+computes the ideal level-`0` effects of a slice branch by branch: the factories act on their own
+records, then the consumer acts with the flags of the slice. If every factory outputs `|T⟩` (the
+field `output` of a factory, Section 13.4), a branch of the consumer contributes its probability on
+perfect magic states times a factor of the factories.
 
 ## Main definitions
 
-* `QHam.goodW A M F n Ω`: no malignant set of the composite lies in the level-`0` bad set of `Ω`.
 * `QHam.NoMal F S`: the set `S` of raw magic qubits contains no malignant set of any factory.
+* `QHam.lv0Kraus`: the Kraus operator of a branch of the level `0` in a slice.
 
 ## Main statements
 
-* The factorization of the slices, `QHam.exists_qlaw_factor_rw`, is in
-  `FTQCLean.FT.Hamiltonian.RwFactor`; this file holds its definitions and lemmas.
+* `QHam.factor_of_gram_on`: vectors whose Gram forms are proportional to one law on a set of
+  outcomes span vectors whose outcome distributions are proportional to it there.
+* `QHam.HamModel.W_mem_runSpanF`: a fault-path operator of a Hamiltonian model on an initial state
+  is a combination of fault runs.
+* `QHam.dot_gR_eq_sum`, `QHam.comp_branch_slice`, `QHam.dot_liftM_inl`: the ideal effects of a
+  slice, branch by branch.
+
+The factorization of the good fault runs, `QHam.gram_pair_rw`, is in
+`FTQCLean.FT.Hamiltonian.RwFactor`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3, Lemma 15.7 (p. 312); Sections 13.4-13.5 (distillation, malignant sets).
@@ -359,36 +363,10 @@ section Factor
 variable {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCircuit Out) (M : MagicIn A Rm)
   (F : Fac)
 
-/-- **The good fault paths of the level `n`**: no malignant set of the composite (a location other
-than an input wait, or a malignant set of leaves of a factory) lies in the level-`0` bad set. -/
-def goodW (n : ℕ) (Ω : Finset (lvn A M F n).B.L) : Prop :=
-  ¬ ∃ S ∈ malSet A M F, S ⊆ jbadToW (compMagic A M F) n Ω
-
-noncomputable instance (n : ℕ) : DecidablePred (goodW A M F n) := Classical.decPred _
-
 /-- **A set of raw magic qubits without malignant set**: for every magic qubit `r` of the
 consumer, the leaves of its factory in the set contain no malignant set of the factory. -/
 def NoMal (S : Finset (Rm × F.Lv)) : Prop :=
   ∀ r, ∀ T ∈ F.mal, ¬ ∀ v ∈ T, (r, v) ∈ S
-
-/-- The level-`0` bad set of a good fault path consists of leaves. -/
-theorem jbadToW_subset_leafW {n : ℕ} {Ω : Finset (lvn A M F n).B.L}
-    (hΩ : goodW A M F n Ω) : jbadToW (compMagic A M F) n Ω ⊆ leafW A M F := by
-  intro l hl
-  rcases l with x | l
-  · exact mem_image_of_mem _ (mem_univ x)
-  · exact absurd ⟨{Sum.inr l}, mem_union_left _ (mem_image_of_mem _ (mem_univ l)),
-      singleton_subset_iff.mpr hl⟩ hΩ
-
-/-- The bad leaves of a good fault path contain no malignant set of a factory. -/
-theorem noMal_leafBad {n : ℕ} {Ω : Finset (lvn A M F n).B.L}
-    (hΩ : goodW A M F n Ω) : NoMal F (leafBad A M F n Ω) := by
-  classical
-  intro r T hT hall
-  refine hΩ ⟨_, mem_union_right _ (mem_biUnion.mpr ⟨r, mem_univ _, mem_image_of_mem _ hT⟩), ?_⟩
-  intro y hy
-  obtain ⟨v, hv, rfl⟩ := mem_map.mp hy
-  exact (mem_filter.mp (hall v hv)).2
 
 /-- **The consumer's Kraus operator of the branch `mc` under the flags of `f`.** -/
 noncomputable def consKf (f mc : A.C.L → Bool) : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ :=
@@ -432,18 +410,6 @@ theorem comp_branch_slice (κ m : (Rm × F.L) ⊕ A.C.L → Bool)
     rfl
   rw [compProg, DistillCircuit.skprod_append_mulVec, skprod_flatMap_mulVec, hcons, facState]
   simp only [hblk]
-
-/-- **Leaf faults without malignant set give a good input**: an operator local on a set of raw
-magic qubits without malignant set, applied to `|T⟩^{⊗}` placed on the leaves, gives an input
-that the factories turn into perfect magic states. -/
-theorem goodIn_isoM_tT {S : Finset (Rm × F.Lv)} (hS : NoMal F S)
-    {X : Matrix (Rm × F.Lv → F2) (Rm × F.Lv → F2) ℂ} (hX : IsLocalMat S X) :
-    QDistill.GoodIn A M F (isoM (leafQ A M F) *ᵥ (X *ᵥ tT)) :=
-  QDistill.goodIn_of A M F _ (fun r => univ.filter fun x => (r, x) ∈ S)
-    (fun r T hT hsub => hS r T hT fun _ hv => (mem_filter.mp (hsub hv)).2)
-    (fun _ _ hx => facT_isoM (leafQ_injective A M F)
-      (facT_mulVec_tT hX fun h => hx (mem_filter.mpr ⟨mem_univ _, h⟩)))
-    (fun _ hq => zeroAt_isoM (leafQ_injective A M F) _ fun ⟨_, h⟩ => gr_ne_inl A M F hq h)
 
 omit [DecidableEq Rm] in
 /-- **The inner product of two branches of the consumer**: on factory outputs with `|T⟩` on the
@@ -494,7 +460,8 @@ theorem dot_gE_mulVec {Out' : Type} (C : STower.Circuit Out') (u w : (C.Q → F2
 theorem dot_gR (κ' κ : (compW A M F).C.L → Bool) (u w : (Rm × F.Lv → F2) → ℂ) :
     star u ⬝ᵥ (gR A M F κ' κ *ᵥ w) = star (isoM (leafQ A M F) *ᵥ u) ⬝ᵥ
       (gE ((lv0 A M F).slice κ') κ *ᵥ (isoM (leafQ A M F) *ᵥ w)) := by
-  rw [gR, ← mulVec_mulVec, ← mulVec_mulVec, Matrix.star_mulVec, ← Matrix.dotProduct_mulVec]
+  rw [gR, SMagic.gR, ← mulVec_mulVec, ← mulVec_mulVec, Matrix.star_mulVec,
+    ← Matrix.dotProduct_mulVec]
   rfl
 
 /-- **The consumer's law as a sum over its branches** on perfect magic states. -/
@@ -589,68 +556,6 @@ theorem qrec_lv0_elim (mw : Rm × F.Lv → Bool) (mf : Rm × F.L → Bool) (mc :
       simp at hxl
   · exact (wRec_inr A M F 0 (fun _ => rfl) _ _).trans (compRec_inl A M F _ rl.1 rl.2)
   · exact (wRec_inr A M F 0 (fun _ => rfl) _ _).trans (compRec_inr A M F _ j)
-
-/-- **Leaf faults do not change the consumer's law in a slice.** Let `X` and `Y` act on sets of
-raw magic qubits without malignant set. On the logical records with the factory part of `κ'`,
-the ideal level-`0` effect in the slice `κ'`, between `X |T⟩^{⊗}` and `Y |T⟩^{⊗}`, is the
-consumer's law under the flags of `κ'` times a constant. -/
-theorem leaf_factor (κ' : (compW A M F).C.L → Bool) {S₁ S₂ : Finset (Rm × F.Lv)}
-    (hS₁ : NoMal F S₁) (hS₂ : NoMal F S₂) {X Y : Matrix (Rm × F.Lv → F2) (Rm × F.Lv → F2) ℂ}
-    (hX : IsLocalMat S₁ X) (hY : IsLocalMat S₂ Y) :
-    ∃ c : ℂ, ∀ κ, fac A M F κ = fac A M F κ' →
-      star (X *ᵥ tT) ⬝ᵥ (gR A M F κ' κ *ᵥ (Y *ᵥ tT)) =
-        c * (pA A M (cons A M F κ') (cons A M F κ) : ℂ) := by
-  have hgX := goodIn_isoM_tT A M F hS₁ hX
-  have hgY := goodIn_isoM_tT A M F hS₂ hY
-  refine ⟨∑ mf, if fac A M F κ' = facRec F mf then ∑ y : Rm × F.Q → F2,
-      star (facState A M F mf (isoM (leafQ A M F) *ᵥ (X *ᵥ tT)) (Sum.elim 0 y) /
-        ∏ _r : Rm, magicStateT 0) *
-      (facState A M F mf (isoM (leafQ A M F) *ᵥ (Y *ᵥ tT)) (Sum.elim 0 y) /
-        ∏ _r : Rm, magicStateT 0) else 0, fun κ hκ => ?_⟩
-  refine (dot_gR_eq_sum A M F κ' κ _ _).trans ?_
-  rw [MagicRealize.sum_sumArrow, sum_eq_single 0,
-    MagicRealize.sum_sumArrow, sum_mul]
-  · refine sum_congr rfl fun mf _ => ?_
-    by_cases hmf : fac A M F κ' = facRec F mf
-    · rw [ite_eq_left hmf, pA_eq_sum, mul_sum]
-      refine sum_congr rfl fun mc _ => ?_
-      have hrec : qrec (wBasis A M F) 0 (wProg A M F) (Sum.elim 0 (Sum.elim mf mc)) = κ ↔
-          qrec A.C.basis 0 A.C.prog mc = cons A M F κ := by
-        rw [qrec_lv0_elim]
-        constructor
-        · intro h
-          rw [← h]
-          rfl
-        · intro h
-          funext l
-          rcases l with y | rl | j
-          · exact (congrFun (hκ.trans hmf) (.inl y)).symm
-          · exact (congrFun (hκ.trans hmf) (.inr rl)).symm
-          · exact congrFun h j
-      have hk : ∀ v, lv0Kraus A M F κ' (Sum.elim 0 (Sum.elim mf mc)) *ᵥ v =
-          liftM Sum.inl (consKf A (cons A M F κ') mc) *ᵥ facState A M F mf v := fun v => by
-        rw [lv0Kraus_elim_mulVec, ite_eq_left rfl]
-        exact comp_branch_slice A M F (κ' ∘ Sum.inr) (Sum.elim mf mc)
-          (fun ⟨r, l⟩ => (congrFun hmf (.inr (r, l))).trans
-            (compRec_inl A M F (Sum.elim mf mc) r l).symm) v
-      by_cases hc : qrec A.C.basis 0 A.C.prog mc = cons A M F κ
-      · rw [ite_eq_left (hrec.mpr hc), ite_eq_left hc, hk, hk,
-          dot_liftM_inl A M _ (hgX mf).1 (hgX mf).2 (hgY mf).1 (hgY mf).2, mul_comm]
-      · rw [ite_eq_right (mt hrec.mp hc), ite_eq_right hc, mul_zero]
-    · rw [ite_eq_right hmf, zero_mul]
-      refine sum_eq_zero fun mc _ => ite_eq_right fun h => hmf ?_
-      have h' : Sum.elim (fun _ => false) (Sum.elim (fun rl => facRec F mf (.inr rl))
-          (qrec A.C.basis 0 A.C.prog mc)) = κ := (qrec_lv0_elim A M F 0 mf mc).symm.trans h
-      refine hκ.symm.trans ?_
-      rw [← h']
-      funext s
-      rcases s with y | rl <;> rfl
-  · intro mw _ hmw
-    refine sum_eq_zero fun m _ => ?_
-    simp only [lv0Kraus_elim_mulVec, ite_eq_right hmw, star_zero, zero_dotProduct, ite_self]
-  · simp
-
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
 end Factor
 

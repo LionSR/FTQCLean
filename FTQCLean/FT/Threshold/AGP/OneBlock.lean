@@ -19,14 +19,16 @@ in the kernel, in the Pauli-frame model of `FTQCLean.FT.Threshold.AGP.CNOTExRec`
 ## The model
 
 A one-block exRec (`AGP.OneBlock.Spec`) is a list of locations before the input boundary of its
-rectangle (`pre`), the copy of the data block `0, …, 6` into the bits `126, …, 132` (the input of
-the rectangle), and a list of locations after it (`post`). In each picture, whether its ancillas
-are accepted and whether its rectangle is incorrect depend on the final state through a list of
-**features** (`AGP.OneBlock.Feat`): the syndrome, the parity or the verifier field (syndrome and
-parity) of a sum of 7-bit words of the final state. The features are linear in the state, so
-their packing (`AGP.OneBlock.fsig`) is a linear signature and the effects of the faults can be
-swept backwards in signature space, as for the `CNOT` exRec. The first `nacc p` features of the
-picture `p` are the verifier fields of its ancillas; `fl p` decides incorrectness.
+rectangle (`pre`), the copy of its `w` data bits `0, …, w - 1` into the bits `126, …, 125 + w`
+(the input of the rectangle), and a list of locations after it (`post`). The width is `w = 7` for
+the exRecs on one block; the same machinery serves an exRec on two blocks, with `w = 14`. In each
+picture, whether its ancillas are accepted and whether its rectangle is incorrect depend on the
+final state through a list of **features** (`AGP.OneBlock.Feat`): the syndrome, the parity or
+the verifier field (syndrome and parity) of a sum of 7-bit words of the final state. The features
+are linear in the state, so their packing (`AGP.OneBlock.fsig`) is a linear signature and the
+effects of the faults can be swept backwards in signature space, as for the `CNOT` exRec. The
+first `nacc p` features of the picture `p` are the verifier fields of its ancillas; `fl p` decides
+incorrectness.
 
 A set `S` of locations is **malignant** (`AGP.OneBlock.Spec.IsMalignant`, Definition 14.7) when, in
 some picture, some input error and some fault components on `S` make every ancilla checked in that
@@ -39,6 +41,7 @@ keeps its ancillas accepted.
   the fault components, when the input errors have signature `0`.
 * `AGP.OneBlock.Spec.card_malignantPairs`: the number of malignant pairs is the count of the
   kernel certificate `AGP.OneBlock.Spec.check`.
+* `AGP.OneBlock.Spec.check_of`: the certificate from its pieces, each checked on its own.
 * `AGP.OneBlock.Spec.not_isMalignant_singleton`, `AGP.OneBlock.Spec.two_le_card_of_isMalignant`.
 * `AGP.OneBlock.Spec.valAt_final_congr`: a feature depends only on the locations that a kernel
   certificate (`AGP.OneBlock.Spec.localOK`) lists.
@@ -186,15 +189,18 @@ theorem fval_vf_eq_zero (bs : List ℕ) (s : ℕ) :
 
 /-! ### One-block exRecs -/
 
-/-- The copy of the data block `0, …, 6` into the bits `126, …, 132`: the input of the
+/-- The copy of the data bits `0, …, w - 1` into the bits `126, …, 125 + w`: the input of the
 rectangle, kept for its decoding. -/
-def snap : List Step :=
-  (List.range 7).map fun q => .lin q (126 + q)
+def snap (w : ℕ) : List Step :=
+  (List.range w).map fun q => .lin q (126 + q)
 
-/-- **A one-block exRec** in the Pauli-frame model: its locations before and after the input
-boundary of the rectangle, the features of each picture, the number `nacc p` of verifier fields
-among them (the first ones), and the decision `fl p` of incorrectness on the feature values. -/
+/-- **A one-block exRec** in the Pauli-frame model: the number `w` of its data bits, its locations
+before and after the input boundary of the rectangle, the features of each picture, the number
+`nacc p` of verifier fields among them (the first ones), and the decision `fl p` of incorrectness
+on the feature values. -/
 structure Spec where
+  /-- The number of data bits: `7` for one data block, `14` for two. -/
+  w : ℕ
   /-- The locations before the input boundary of the rectangle. -/
   pre : List Op
   /-- The locations after the input boundary. -/
@@ -206,6 +212,14 @@ structure Spec where
   /-- The decision of incorrectness on the values of the features. -/
   fl : Pic → List ℕ → Bool
 
+/-- The pair masks of a location whose fault components have the signatures `eX` and `eZ`, with
+the rows `RX` and `RZ` of the lists `KX` and `KZ`: the union of the rows of their spans, and the
+mask of the indices of their spans in the lists, with the `Z` picture above the bit
+`KX.length`. -/
+def masksOf (RX RZ KX KZ eX eZ : List ℕ) : ℕ × ℕ :=
+  (rowsOr RX KX (span eX) ||| rowsOr RZ KZ (span eZ) <<< KX.length,
+    bitsOf KX (span eX) ||| bitsOf KZ (span eZ) <<< KX.length)
+
 namespace Spec
 
 variable (D : Spec)
@@ -216,7 +230,7 @@ def n : ℕ :=
 
 /-- The frame circuit of the exRec in the picture `p`. -/
 def steps (p : Pic) : List Step :=
-  stepsFrom p 0 D.pre ++ snap ++ stepsFrom p D.pre.length D.post
+  stepsFrom p 0 D.pre ++ snap D.w ++ stepsFrom p D.pre.length D.post
 
 /-- The final state of the picture `p` with input error `u` and fault components `φ`. -/
 def final (p : Pic) (φ : ℕ → ℕ) (u : ℕ) : ℕ :=
@@ -245,7 +259,7 @@ theorem dcd_fsig (p : Pic) (s : ℕ) :
 error and some fault components on `S` make the ancillas of that picture accepted and the
 rectangle incorrect. -/
 def IsMalignant (S : Finset ℕ) : Prop :=
-  ∃ p : Pic, ∃ u < 2 ^ 7, ∃ φ : ℕ → ℕ, (∀ l ∉ S, φ l = 0) ∧
+  ∃ p : Pic, ∃ u < 2 ^ D.w, ∃ φ : ℕ → ℕ, (∀ l ∉ S, φ l = 0) ∧
     D.Accepts p (D.final p φ u) ∧ D.Fails p (D.final p φ u)
 
 /-- A set of locations containing a malignant set is malignant. -/
@@ -264,21 +278,18 @@ def sigSweep (p : Pic) : List ℕ × List (ℕ × List ℕ) :=
 def sigsAt (p : Pic) (l : ℕ) : List ℕ :=
   vsAt (D.sigSweep p).2 l
 
-/-- The input errors on the data block have signature `0`. -/
+/-- The input errors on the data bits have signature `0`. -/
 def inputsOK (p : Pic) : Bool :=
-  (List.range 7).all fun b => getE (D.sigSweep p).1 b == 0
+  (List.range D.w).all fun b => getE (D.sigSweep p).1 b == 0
 
 /-- The rows of the decision of the picture `p` on the list `K` of signatures: bit `j` of the
 row of `x` is the decision on `x + K[j]`. -/
 def rows (p : Pic) (K : List ℕ) : List ℕ :=
   K.map fun x => rowOf (D.dcd p) x K
 
-/-- The pair masks of a location whose fault components have the signatures `eX` and `eZ`: the
-union of the rows of their spans, and the mask of the indices of their spans in the lists `KX` and
-`KZ`, with the `Z` picture above the bit `KX.length`. -/
+/-- The pair masks of a location with the rows of the decision. -/
 def masks (KX KZ eX eZ : List ℕ) : ℕ × ℕ :=
-  (rowsOr (D.rows .X KX) KX (span eX) ||| rowsOr (D.rows .Z KZ) KZ (span eZ) <<< KX.length,
-    bitsOf KX (span eX) ||| bitsOf KZ (span eZ) <<< KX.length)
+  masksOf (D.rows .X KX) (D.rows .Z KZ) KX KZ eX eZ
 
 /-- The masks of all locations. -/
 def maskList (KX KZ : List ℕ) : List (ℕ × ℕ) :=
@@ -296,15 +307,15 @@ def check (KX KZ : List ℕ) (K : ℕ) : Bool :=
     !D.fl .Z (vals (D.feats .Z) 0) && D.membersOK .X KX && D.membersOK .Z KZ &&
     (D.maskList KX KZ).all (fun x => !maskTest x x) && pairCount maskTest (D.maskList KX KZ) == K
 
-/-- The structural facts checked in the kernel: the steps stay below the bit `140` and their
-locations are `0, …, n - 1` in order. -/
+/-- The structural facts checked in the kernel: the steps stay below the bit `140`, their
+locations are `0, …, n - 1` in order, and there are at most `14` data bits. -/
 def Struct : Prop :=
   WF 140 (D.steps .X) ∧ WF 140 (D.steps .Z) ∧ labels (D.steps .X) = List.range D.n ∧
-    labels (D.steps .Z) = List.range D.n
+    labels (D.steps .Z) = List.range D.n ∧ D.w ≤ 14
 
 /-- The structural facts are decidable. -/
 instance : Decidable D.Struct :=
-  inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _))
+  inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _ ∧ _))
 
 variable {D}
 
@@ -316,7 +327,11 @@ theorem Struct.wf (hs : D.Struct) : ∀ p, WF 140 (D.steps p)
 /-- The locations of each picture are `0, …, n - 1` in order. -/
 theorem Struct.labels (hs : D.Struct) : ∀ p, FrameCircuit.labels (D.steps p) = List.range D.n
   | .X => hs.2.2.1
-  | .Z => hs.2.2.2
+  | .Z => hs.2.2.2.1
+
+/-- There are at most `14` data bits. -/
+theorem Struct.w_le (hs : D.Struct) : D.w ≤ 14 :=
+  hs.2.2.2.2
 
 /-- The sweep in signature space is the signature of the sweep in state space. -/
 theorem sigSweep_eq (hs : D.Struct) (p : Pic) :
@@ -339,18 +354,19 @@ theorem labels_sigSweep (hs : D.Struct) (p : Pic) :
   exact (map_fst_sweepWith _ _).trans (hs.labels p)
 
 /-- **The signature of a final state** is the sum of the signatures of the fault components, when
-the input errors on the data block have signature `0`. -/
-theorem fsig_final (hs : D.Struct) {p : Pic} (hin : ∀ b < 7, getE (D.sigSweep p).1 b = 0)
-    (φ : ℕ → ℕ) {u : ℕ} (hu : u < 2 ^ 7) :
+the input errors on the data bits have signature `0`. -/
+theorem fsig_final (hs : D.Struct) {p : Pic} (hin : ∀ b < D.w, getE (D.sigSweep p).1 b = 0)
+    (φ : ℕ → ℕ) {u : ℕ} (hu : u < 2 ^ D.w) :
     fsig (D.feats p) (D.final p φ u) = tabEval φ (D.sigSweep p).2 := by
   have hwf := hs.wf p
   have hlen : (sweep 140 (D.steps p)).1.length = 140 := length_sweep_fst _ _
-  have h0 : combine (((List.range 7).map fun b => run (fun _ => 0) (D.steps p) (2 ^ b)).map
+  have h0 : combine (((List.range D.w).map fun b => run (fun _ => 0) (D.steps p) (2 ^ b)).map
       (fsig (D.feats p))) u = 0 := by
     refine combine_eq_zero (fun v hv => ?_) u
     simp only [List.map_map, List.mem_map, List.mem_range, Function.comp_apply] at hv
     obtain ⟨b, hb, rfl⟩ := hv
     have h := hin b hb
+    have hb' := hs.w_le
     rw [sigSweep_eq hs, getE_map (by omega), getE_sweep hwf (by omega)] at h
     exact h
   unfold final
@@ -395,15 +411,15 @@ theorem maskTest_masks_iff {KX KZ eX eZ eX' eZ' : List ℕ} (hX : ∀ v ∈ span
     maskTest (D.masks KX KZ eX eZ) (D.masks KX KZ eX' eZ') = true ↔
       (∃ v ∈ span eX, ∃ w ∈ span eX', D.dcd .X (v ^^^ w) = true) ∨
         (∃ v ∈ span eZ, ∃ w ∈ span eZ', D.dcd .Z (v ^^^ w) = true) := by
-  rw [maskTest, masks, masks, bne_iff_ne,
+  rw [maskTest, masks, masks, masksOf, masksOf, bne_iff_ne,
     and_or_shiftLeft_ne_zero_iff (rowsOr_lt (D.rows_lt .X KX)) (bitsOf_lt hX'),
     and_rowsOr_bitsOf_ne_zero_iff (D.dcd .X) (R := D.rows .X KX) rfl hX hX',
     and_rowsOr_bitsOf_ne_zero_iff (D.dcd .Z) (R := D.rows .Z KZ) rfl hZ hZ']
 
 /-- Faults on two locations that make the ancillas accepted and the rectangle incorrect
 give the criterion of the pair. -/
-theorem pairCrit_of (hs : D.Struct) {p : Pic} (hin : ∀ b < 7, getE (D.sigSweep p).1 b = 0)
-    {a b : ℕ} (hab : a ≠ b) {φ : ℕ → ℕ} {u : ℕ} (hu : u < 2 ^ 7)
+theorem pairCrit_of (hs : D.Struct) {p : Pic} (hin : ∀ b < D.w, getE (D.sigSweep p).1 b = 0)
+    {a b : ℕ} (hab : a ≠ b) {φ : ℕ → ℕ} {u : ℕ} (hu : u < 2 ^ D.w)
     (hφ : ∀ l, l ≠ a → l ≠ b → φ l = 0)
     (h : D.Accepts p (D.final p φ u) ∧ D.Fails p (D.final p φ u)) : D.PairCrit p a b := by
   rw [← dcd_fsig, fsig_final hs hin φ hu, tabEval_pair (labels_sigSweep hs p) hab hφ] at h
@@ -412,7 +428,7 @@ theorem pairCrit_of (hs : D.Struct) {p : Pic} (hin : ∀ b < 7, getE (D.sigSweep
 /-- The criterion of a pair gives faults on the pair that make the ancillas accepted
 and the rectangle incorrect. -/
 theorem exists_of_pairCrit (hs : D.Struct) {p : Pic}
-    (hin : ∀ b < 7, getE (D.sigSweep p).1 b = 0) {a b : ℕ} (hab : a ≠ b)
+    (hin : ∀ b < D.w, getE (D.sigSweep p).1 b = 0) {a b : ℕ} (hab : a ≠ b)
     (h : D.PairCrit p a b) :
     ∃ φ : ℕ → ℕ, (∀ l, l ≠ a → l ≠ b → φ l = 0) ∧
       D.Accepts p (D.final p φ 0) ∧ D.Fails p (D.final p φ 0) := by
@@ -429,7 +445,8 @@ theorem exists_of_pairCrit (hs : D.Struct) {p : Pic}
   exact hD
 
 /-- **Malignant pairs in terms of signatures** (the input errors having signature `0`). -/
-theorem isMalignant_pair_iff (hs : D.Struct) (hin : ∀ p, ∀ b < 7, getE (D.sigSweep p).1 b = 0)
+theorem isMalignant_pair_iff (hs : D.Struct)
+    (hin : ∀ p, ∀ b < D.w, getE (D.sigSweep p).1 b = 0)
     {a b : ℕ} (hab : a ≠ b) :
     D.IsMalignant {a, b} ↔ D.PairCrit .X a b ∨ D.PairCrit .Z a b := by
   constructor
@@ -449,8 +466,9 @@ theorem isMalignant_pair_iff (hs : D.Struct) (hin : ∀ p, ∀ b < 7, getE (D.si
 
 /-- Faults on one location that make the ancillas accepted and the rectangle incorrect
 give the criterion of the location with itself. -/
-theorem pairCrit_self_of (hs : D.Struct) {p : Pic} (hin : ∀ b < 7, getE (D.sigSweep p).1 b = 0)
-    {a : ℕ} {φ : ℕ → ℕ} {u : ℕ} (hu : u < 2 ^ 7) (hφ : ∀ l, l ≠ a → φ l = 0)
+theorem pairCrit_self_of (hs : D.Struct) {p : Pic}
+    (hin : ∀ b < D.w, getE (D.sigSweep p).1 b = 0) {a : ℕ} {φ : ℕ → ℕ} {u : ℕ} (hu : u < 2 ^ D.w)
+    (hφ : ∀ l, l ≠ a → φ l = 0)
     (h : D.Accepts p (D.final p φ u) ∧ D.Fails p (D.final p φ u)) : D.PairCrit p a a := by
   rw [← dcd_fsig, fsig_final hs hin φ hu, tabEval_one (labels_sigSweep hs p) hφ] at h
   refine ⟨_, combine_mem_span _ (φ a), _, combine_mem_span _ 0, ?_⟩
@@ -463,7 +481,7 @@ variable {KX KZ : List ℕ} {K : ℕ}
 
 /-- The certificate gives signature `0` to the input errors. -/
 theorem inputs_of_check (hc : D.check KX KZ K = true) (p : Pic) :
-    ∀ b < 7, getE (D.sigSweep p).1 b = 0 := by
+    ∀ b < D.w, getE (D.sigSweep p).1 b = 0 := by
   simp only [check, inputsOK, Bool.and_eq_true, List.all_eq_true, List.mem_range,
     beq_iff_eq] at hc
   cases p
@@ -498,7 +516,7 @@ theorem maskTest_iff (hs : D.Struct) (hc : D.check KX KZ K = true) {a b : ℕ} (
 
 /-- Without faults the rectangle is correct, whatever the input error. -/
 theorem not_fails_zero (hs : D.Struct) (hc : D.check KX KZ K = true) (p : Pic) {u : ℕ}
-    (hu : u < 2 ^ 7) : ¬ D.Fails p (D.final p (fun _ => 0) u) := by
+    (hu : u < 2 ^ D.w) : ¬ D.Fails p (D.final p (fun _ => 0) u) := by
   have h := fsig_final hs (inputs_of_check hc p) (fun _ => 0) hu
   have h0 : tabEval (fun _ => 0) (D.sigSweep p).2 = 0 := by
     have := tabEval_xor (fun _ => 0) (fun _ => 0) (D.sigSweep p).2
@@ -555,6 +573,38 @@ theorem two_le_card_of_isMalignant (hs : D.Struct) (hc : D.check KX KZ K = true)
   · obtain ⟨a, rfl⟩ := card_eq_one.mp h1
     exact not_isMalignant_singleton hs hc (lt_of_lt_of_le a.isLt hm) (by simpa using h)
 
+/-! ### The certificate from its pieces -/
+
+/-- **The masks of the locations** from the rows of the decision and the sweeps of the two
+pictures. -/
+theorem maskList_eq {RX RZ EX EZ : List ℕ} {TX TZ : List (ℕ × List ℕ)} {M : List (ℕ × ℕ)}
+    (hRX : D.rows .X KX = RX) (hRZ : D.rows .Z KZ = RZ) (hX : D.sigSweep .X = (EX, TX))
+    (hZ : D.sigSweep .Z = (EZ, TZ))
+    (hM : List.zipWith (fun x z => masksOf RX RZ KX KZ x.2 z.2) TX TZ = M) :
+    D.maskList KX KZ = M := by
+  subst hRX hRZ
+  rw [maskList, hX, hZ]
+  exact hM
+
+/-- **The certificate from its pieces**: the rows of the decision, the sweeps of the two pictures,
+the input errors, the decision on the zero signature, the membership of the signatures, the masks,
+the single locations and the count of pairs. Each piece can be checked in the kernel on its own,
+in segments (`FrameCircuit.sweepWith_drop_chain`, `MaskCount.pairCount_drop_chain`). -/
+theorem check_of {RX RZ EX EZ : List ℕ} {TX TZ : List (ℕ × List ℕ)} {M : List (ℕ × ℕ)}
+    (hRX : D.rows .X KX = RX) (hRZ : D.rows .Z KZ = RZ) (hX : D.sigSweep .X = (EX, TX))
+    (hZ : D.sigSweep .Z = (EZ, TZ))
+    (hinX : ((List.range D.w).all fun b => getE EX b == 0) = true)
+    (hinZ : ((List.range D.w).all fun b => getE EZ b == 0) = true)
+    (hflX : D.fl .X (vals (D.feats .X) 0) = false) (hflZ : D.fl .Z (vals (D.feats .Z) 0) = false)
+    (hmX : (TX.all fun e => (span e.2).all fun v => KX.contains v) = true)
+    (hmZ : (TZ.all fun e => (span e.2).all fun v => KZ.contains v) = true)
+    (hM : List.zipWith (fun x z => masksOf RX RZ KX KZ x.2 z.2) TX TZ = M)
+    (hs : (M.all fun x => !maskTest x x) = true) (hK : pairCount maskTest M = K) :
+    D.check KX KZ K = true := by
+  have hML := maskList_eq hRX hRZ hX hZ hM
+  simp only [check, inputsOK, membersOK, hX, hZ, hinX, hinZ, hflX, hflZ, hmX, hmZ, hML, hs, hK,
+    Bool.not_false, Bool.and_self, beq_self_eq_true]
+
 /-! ### Locality of a feature -/
 
 /-- **The locality certificate** of the feature `i` of the picture `p`: the effect of every
@@ -565,7 +615,8 @@ def localOK (D : Spec) (p : Pic) (i : ℕ) (P : ℕ → Bool) : Bool :=
 /-- **A feature depends only on the locations of the certificate**, whatever the input errors. -/
 theorem valAt_final_congr (hs : D.Struct) (hc : D.check KX KZ K = true) {p : Pic} {i : ℕ}
     {P : ℕ → Bool} (hloc : D.localOK p i P = true) {φ φ' : ℕ → ℕ}
-    (h : ∀ l, P l = true → φ l = φ' l) {u u' : ℕ} (hu : u < 2 ^ 7) (hu' : u' < 2 ^ 7) :
+    (h : ∀ l, P l = true → φ l = φ' l) {u u' : ℕ} (hu : u < 2 ^ D.w)
+    (hu' : u' < 2 ^ D.w) :
     valAt (D.feats p) i (fsig (D.feats p) (D.final p φ u)) =
       valAt (D.feats p) i (fsig (D.feats p) (D.final p φ' u')) := by
   rw [fsig_final hs (inputs_of_check hc p) φ hu, fsig_final hs (inputs_of_check hc p) φ' hu',

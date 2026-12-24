@@ -112,9 +112,6 @@ namespace MemTower
 
 open HilbertStrip MemEC BlockCode SteaneCh PauliFrame.TInjection PauliFrame.ECCircuit EnvSlice
 
-theorem sum_f2 {α : Type*} [AddCommMonoid α] (f : F2 → α) : ∑ x : F2, f x = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
 /-! ### Single-qubit instruments -/
 
 section OneQubit
@@ -140,7 +137,7 @@ theorem hZ_conj_mul (o : F2) :
 theorem hX_eq (o : F2) : hX o = hZ o * hadM := by
   ext a b
   rcases f2_cases a with rfl | rfl <;> rcases f2_cases o with rfl | rfl <;>
-    simp [hX, hZ, hadM, Matrix.mul_apply, sum_f2]
+    simp [hX, hZ, hadM, Matrix.mul_apply, F2.sum_univ]
 
 theorem hadM_unitary : hadMᴴ * hadM = 1 := by
   rw [hadM_conjTranspose, hadM_mul_self]
@@ -183,7 +180,7 @@ theorem ketAbra_conj_mul (x : F2) :
   simp only [Matrix.mul_apply, conjTranspose_apply, ketAbra, Matrix.of_apply, diagonal_apply]
   by_cases ha : a = x <;> by_cases hb : b = x
   · subst ha; subst hb
-    rw [sum_f2]
+    rw [F2.sum_univ]
     simpa using magicAmp_norm
   · have : a ≠ b := fun h => hb (h ▸ ha)
     simp [hb, this]

@@ -104,23 +104,17 @@ theorem add_self_word (a : ι → F2) : a + a = 0 :=
 theorem add_eq_zero_word {a b : ι → F2} : a + b = 0 ↔ a = b := by
   rw [add_eq_zero_iff_eq_neg, neg_word]
 
-/-- The sign `(-1)^a` of a bit is a character. -/
-theorem neg_one_pow_val_add (a b : F2) :
-    (-1 : ℂ) ^ (a + b).val = (-1) ^ a.val * (-1) ^ b.val := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show (1 : F2) + 1 = 0 from rfl, show (1 : ZMod 2).val = 1 from rfl]
-
 variable [Fintype ι]
 
 /-- The sign `(-1)^{z · v}` of the phase `Z^z` on the basis state `|v⟩`. -/
 noncomputable def sign (z v : ι → F2) : ℂ := (-1) ^ (z ⬝ᵥ v).val
 
 theorem sign_add_left (z z' v : ι → F2) : sign (z + z') v = sign z v * sign z' v := by
-  rw [sign, add_dotProduct, neg_one_pow_val_add]
+  rw [sign, add_dotProduct, F2.neg_one_pow_val_add]
   rfl
 
 theorem sign_add_right (z v v' : ι → F2) : sign z (v + v') = sign z v * sign z v' := by
-  rw [sign, dotProduct_add, neg_one_pow_val_add]
+  rw [sign, dotProduct_add, F2.neg_one_pow_val_add]
   rfl
 
 theorem sign_comm (z v : ι → F2) : sign z v = sign v z := by
@@ -226,7 +220,6 @@ theorem toMatrix_ofX_mulVec (a : ι → F2) (ψ : (ι → F2) → ℂ) :
     exact hs (by rw [hts, add_assoc, add_self_word, add_zero])
   · intro hmem
     exact absurd (Finset.mem_univ _) hmem
-
 
 /-! ### The coset states of Shor and Preskill -/
 

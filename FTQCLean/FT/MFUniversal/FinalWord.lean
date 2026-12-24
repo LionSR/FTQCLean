@@ -240,7 +240,7 @@ theorem idealState_kindOf {n : ℕ} {Out : Type} (X : CTSpec W n Out) (L : List 
 register. -/
 theorem on1_eq_onSite (q : W) (e : Matrix F2 F2 ℂ) : on1 q e = Qubit.onSite q e := by
   ext σ τ
-  rw [CompilingEmbedded.onSite_apply_entry']
+  rw [Qubit.onSite_apply]
   rfl
 
 /-- The Hadamard matrix of the wires is the Hadamard matrix of the circuits. -/

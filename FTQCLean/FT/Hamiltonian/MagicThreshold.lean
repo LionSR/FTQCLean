@@ -71,6 +71,26 @@ section Tower
 
 variable {A : FCircuit Out} {R : Type} [Fintype R] [DecidableEq R]
 
+/-- A normalized register state `ψ` placed on the qubits `ι`, with `|0⟩` on every other qubit, is
+normalized. -/
+theorem sum_norm_isoM {Q R : Type} [Fintype Q] [DecidableEq Q] [Fintype R] [DecidableEq R]
+    {ι : R → Q} (hι : Function.Injective ι) {ψ : (R → F2) → ℂ}
+    (hψ : IsDensity (vecMulVec ψ (star ψ))) : ∑ y, ‖(isoM ι *ᵥ ψ) y‖ ^ 2 = 1 := by
+  have h := (isDensity_embed hι hψ).trace_eq
+  rw [embed_vecMulVec, Matrix.trace_vecMulVec] at h
+  rw [← re_dotProduct_star', h, Complex.one_re]
+
+/-- **The initial state has the norm of the bath state**: a normalized register state `ψ` placed
+on the qubits `ι`, with `|0⟩` on every other qubit, the empty record and the bath state `h₀`. -/
+theorem norm_vec_isoM {L Q R : Type} [Fintype L] [DecidableEq L] [Fintype Q] [DecidableEq Q]
+    [Fintype R] [DecidableEq R] {ι : R → Q} (hι : Function.Injective ι) {ψ : (R → F2) → ℂ}
+    (hψ : IsDensity (vecMulVec ψ (star ψ))) {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] (h₀ : H) :
+    ‖(vec 0 (isoM ι *ᵥ ψ) h₀ : StateSp (Cfg L Q) H)‖ = ‖h₀‖ := by
+  have h1 := QRead.norm_vec_zero (L := L) (isoM ι *ᵥ ψ) h₀
+  rw [sum_norm_isoM hι hψ, one_mul] at h1
+  exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp h1
+
 omit [DecidableEq Out] in
 /-- **The impossible outcomes come from the fault paths with a bad set that is not good.** Let
 the register of magic states be in a unit vector `ψ`, and let `good` be a property of the sets
@@ -133,15 +153,8 @@ theorem wrongProbFF_le_of_good (M : MagicIn A R) (n : ℕ) {ψ : (R → F2) → 
     exact sum_eq_zero fun Ω hΩ => hzero p hp Ω (mem_filter.mp hΩ).2
   have hnorm : ‖(vec 0 (isoM (jlevel M n).ι *ᵥ ψ) h₀ :
       StateSp (Cfg ((jlevel M n).toI (vecMulVec ψ (star ψ))).B.L
-        ((jlevel M n).toI (vecMulVec ψ (star ψ))).B.Q) H)‖ ≤ ‖h₀‖ := by
-    have h1 := QRead.norm_vec_zero (L := ((jlevel M n).toI (vecMulVec ψ (star ψ))).B.L)
-      (isoM (jlevel M n).ι *ᵥ ψ) h₀
-    have h2 : ∑ y, ‖(isoM (jlevel M n).ι *ᵥ ψ) y‖ ^ 2 = 1 := by
-      have h3 := (isDensity_embed (jgood_level M n).inj hσ).trace_eq
-      rw [embed_vecMulVec, Matrix.trace_vecMulVec] at h3
-      rw [← re_dotProduct_star', h3, Complex.one_re]
-    rw [h2, one_mul] at h1
-    exact ((pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp h1).le
+        ((jlevel M n).toI (vecMulVec ψ (star ψ))).B.Q) H)‖ ≤ ‖h₀‖ :=
+    (norm_vec_isoM (jgood_level M n).inj hσ h₀).le
   unfold wrongProbFF
   refine (sum_congr rfl fun p hp => by rw [hev p (mem_filter.mp hp).2]).trans_le ?_
   refine (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ => by positivity).trans ?_

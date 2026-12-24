@@ -460,19 +460,24 @@ end Aux
 
 /-! ### Targets -/
 
-/-- **At most `2 τ j` waits before the location `j`.** -/
-theorem wlen_le (A : QSpec Q n Out) (τ : Fin (n + 2) → ℕ) (j : Fin (n + 2)) :
-    A.wlen τ j ≤ 2 * τ j + 1 := by
+/-- **The waits before a location**: at most `2 G` if its qubits are idle for at most `G` steps. -/
+theorem wlen_le_of_gap_le (A : QSpec Q n Out) (τ : Fin (n + 2) → ℕ) {j : Fin (n + 2)} {G : ℕ}
+    (hG : ∀ q ∈ A.blk j, A.gap τ j q ≤ G) : A.wlen τ j ≤ 2 * G + 1 := by
   have hlen : (A.wcells τ j).length = ((A.kind j).qs.map (A.gap τ j)).sum := by
     simp [wcells, List.length_flatMap]
-  have h1 := List.sum_le_length_nsmul ((A.kind j).qs.map (A.gap τ j)) (τ j) (by
+  have h1 := List.sum_le_length_nsmul ((A.kind j).qs.map (A.gap τ j)) G (by
     simp only [List.mem_map]
-    rintro _ ⟨q, _, rfl⟩
-    exact A.gap_le τ j q)
+    rintro _ ⟨q, hq, rfl⟩
+    exact hG q (QK.mem_qs.1 hq))
   rw [List.length_map, smul_eq_mul] at h1
-  have h2 := Nat.mul_le_mul_right (τ j) (A.kind j).length_qs_le
+  have h2 := Nat.mul_le_mul_right G (A.kind j).length_qs_le
   rw [wlen, hlen]
   omega
+
+/-- **At most `2 τ j` waits before the location `j`.** -/
+theorem wlen_le (A : QSpec Q n Out) (τ : Fin (n + 2) → ℕ) (j : Fin (n + 2)) :
+    A.wlen τ j ≤ 2 * τ j + 1 :=
+  A.wlen_le_of_gap_le τ fun q _ => A.gap_le τ j q
 
 /-- **One location per time step**: the filled circuit has at most `(n + 2) ^ 2` locations. -/
 theorem wn_val_le (A : QSpec Q n Out) : A.wn (fun j => j.val) + 2 ≤ (n + 2) ^ 2 := by

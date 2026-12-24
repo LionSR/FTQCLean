@@ -10,9 +10,11 @@ import FTQCLean.FT.Threshold.AGP.OneBlock
 
 This file writes down the one-block exRecs of the `[[7, 1, 3]]` simulation of Aliferis, Gottesman
 and Preskill (AGP, arXiv:quant-ph/0504218, §§7–8) for CSS circuits, with the gadgets of the `CNOT`
-exRec (`AGP.ec`, `AGP.encoder`), in the Pauli-frame model of `AGP.OneBlock.Spec`, and counts their
-malignant pairs in the kernel. AGP count only the `CNOT` exRec and assume that it dominates
-(§8.3); the counts here confirm it for these exRecs.
+exRec (`AGP.ec`, `AGP.encoder`), in the Pauli-frame model of `AGP.OneBlock.Spec`, with the lists of
+the signatures of their faults; the kernel counts their malignant pairs in
+`FTQCLean.FT.Threshold.AGP.OneBlockRestCert`, `FTQCLean.FT.Threshold.AGP.OneBlockMeasCert` and
+`FTQCLean.FT.Threshold.AGP.OneBlockPrepCert`. AGP count only the `CNOT` exRec and assume that it
+dominates (§8.3); the counts confirm it for these exRecs.
 
 * **Rest** (`AGP.OneBlock.restSpec`, `291` locations): leading EC, seven rests, trailing EC.
   `11 219` malignant pairs. A rest during a measurement cycle has the same effect as a rest during
@@ -38,8 +40,10 @@ verifier words lie in the simplex code (`AGP.OneBlock.rest_accepts_iff`,
 
 ## Main statements
 
-* `AGP.OneBlock.card_rest`, `AGP.OneBlock.card_measZ`, `AGP.OneBlock.card_measX`,
-  `AGP.OneBlock.card_prep0`, `AGP.OneBlock.card_prepP`: the counts of malignant pairs.
+* `AGP.OneBlock.rest_fails_iff`, `AGP.OneBlock.meas_fails_iff`, `AGP.OneBlock.prep_fails_iff`:
+  the decisions are the decoded conditions.
+* `AGP.OneBlock.struct_rest`, `AGP.OneBlock.struct_meas`, `AGP.OneBlock.struct_prep`: the
+  structural facts of the frame circuits.
 
 Source: P. Aliferis, D. Gottesman and J. Preskill, arXiv:quant-ph/0504218, §§6.2, 7.2.2, 8.1–8.3,
 Figs. 7, 11, 12; D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
@@ -65,6 +69,7 @@ from the input to the output of the rectangle, the change of syndrome between th
 gadgets, and the syndromes of the output and of the input relative to the trailing and the
 leading EC. -/
 def restSpec : Spec where
+  w := 7
   pre := ec 0 0 true
   post := tr Op.restG ++ ec 0 1 true
   feats p := [(.vf, [verBase p 0]), (.vf, [verBase p 1]), (.par, [0, 126]),
@@ -77,6 +82,7 @@ the picture `p`, the features are the verifier field, the change of parity from 
 rectangle to the measured word, and the syndromes of the measured word and of the input relative
 to the leading EC; the rectangle can fail only in the picture of the measurement. -/
 def measSpec (x : Bool) : Spec where
+  w := 7
   pre := ec 0 0 true
   post := tr fun i => if x then Op.measX i else Op.measZ i
   feats p := [(.vf, [verBase p 0]), (.par, [0, 126]), (.syn, [0, ancBase p 0]),
@@ -98,6 +104,7 @@ EC. In the picture of the preparation, the features are the verifier field of th
 the EC, the parity of the output, the syndrome of the EC and the syndrome of the output relative
 to it; in the other picture, the verifier field of the EC. -/
 def prepSpec (plus : Bool) : Spec where
+  w := 7
   pre := prepGadget plus
   post := ec 0 0 true
   feats p := if p = ownPic plus then
@@ -273,7 +280,7 @@ def prepPSigsZ : List ℕ :=
     4496, 4608, 8448, 8608, 9216, 12544, 12720, 13824, 16640, 16832, 18432, 20736, 20944, 23040,
     24672, 24832, 25056, 27648, 28928, 29168, 32256]
 
-/-! ### The certificates -/
+/-! ### The structural facts -/
 
 /-- The structural facts of the rest exRec (kernel computation). -/
 theorem struct_rest : restSpec.Struct := by
@@ -286,69 +293,6 @@ theorem struct_meas (x : Bool) : (measSpec x).Struct := by
 /-- The structural facts of the preparation exRecs (kernel computation). -/
 theorem struct_prep (plus : Bool) : (prepSpec plus).Struct := by
   cases plus <;> decide +kernel
-
-/-- The count certificate of the rest exRec (kernel computation). -/
-theorem check_rest : restSpec.check restSigsX restSigsZ 11219 = true := by
-  decide +kernel
-
-/-- The count certificate of the `Z`-measurement exRec (kernel computation). -/
-theorem check_measZ : (measSpec false).check measZSigsX measZSigsZ 367 = true := by
-  decide +kernel
-
-/-- The count certificate of the `X`-measurement exRec (kernel computation). -/
-theorem check_measX : (measSpec true).check measXSigsX measXSigsZ 493 = true := by
-  decide +kernel
-
-/-- The count certificate of the `|0̄⟩`-preparation exRec (kernel computation). -/
-theorem check_prep0 : (prepSpec false).check prep0SigsX prep0SigsZ 2620 = true := by
-  decide +kernel
-
-/-- The count certificate of the `|+̄⟩`-preparation exRec (kernel computation). -/
-theorem check_prepP : (prepSpec true).check prepPSigsX prepPSigsZ 2368 = true := by
-  decide +kernel
-
-/-! ### The counts -/
-
-open scoped Classical in
-/-- **The rest exRec has `11 219` malignant pairs** of locations among its `291` (AGP §8.3 counts
-the `CNOT` exRec only; this count confirms that it dominates). -/
-theorem card_rest :
-    ((range 291 ×ˢ range 291).filter fun q => q.1 < q.2 ∧ restSpec.IsMalignant {q.1, q.2}).card =
-      11219 := by
-  have h := Spec.card_malignantPairs struct_rest check_rest
-  rwa [n_restSpec] at h
-
-open scoped Classical in
-/-- **The `Z`-measurement exRec has `367` malignant pairs** of locations among its `149`. -/
-theorem card_measZ :
-    ((range 149 ×ˢ range 149).filter fun q =>
-      q.1 < q.2 ∧ (measSpec false).IsMalignant {q.1, q.2}).card = 367 := by
-  have h := Spec.card_malignantPairs (struct_meas false) check_measZ
-  rwa [n_measSpec] at h
-
-open scoped Classical in
-/-- **The `X`-measurement exRec has `493` malignant pairs** of locations among its `149`. -/
-theorem card_measX :
-    ((range 149 ×ˢ range 149).filter fun q =>
-      q.1 < q.2 ∧ (measSpec true).IsMalignant {q.1, q.2}).card = 493 := by
-  have h := Spec.card_malignantPairs (struct_meas true) check_measX
-  rwa [n_measSpec] at h
-
-open scoped Classical in
-/-- **The `|0̄⟩`-preparation exRec has `2 620` malignant pairs** of locations among its `199`. -/
-theorem card_prep0 :
-    ((range 199 ×ˢ range 199).filter fun q =>
-      q.1 < q.2 ∧ (prepSpec false).IsMalignant {q.1, q.2}).card = 2620 := by
-  have h := Spec.card_malignantPairs (struct_prep false) check_prep0
-  rwa [n_prepSpec] at h
-
-open scoped Classical in
-/-- **The `|+̄⟩`-preparation exRec has `2 368` malignant pairs** of locations among its `199`. -/
-theorem card_prepP :
-    ((range 199 ×ˢ range 199).filter fun q =>
-      q.1 < q.2 ∧ (prepSpec true).IsMalignant {q.1, q.2}).card = 2368 := by
-  have h := Spec.card_malignantPairs (struct_prep true) check_prepP
-  rwa [n_prepSpec] at h
 
 end OneBlock
 

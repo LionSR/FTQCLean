@@ -204,22 +204,6 @@ theorem hamiltonian_mulVec (hL : 2 ≤ L) (x z : Edge L → F2) {ψ : (Edge L �
 
 /-! ### Creating, moving and annihilating defects -/
 
-private theorem rotate_val (i : Fin L) : (finRotate L i).val = (i.val + 1) % L := by
-  have := i.neZero
-  rw [finRotate_apply]
-  simp [Fin.val_add, Nat.add_mod_mod]
-
-private theorem rotate_ne (hL : 2 ≤ L) (i : Fin L) : finRotate L i ≠ i := by
-  intro heq
-  have h := congrArg Fin.val heq
-  rw [rotate_val] at h
-  by_cases hi : i.val + 1 < L
-  · rw [Nat.mod_eq_of_lt hi] at h
-    omega
-  · have hi' : i.val + 1 = L := by omega
-    rw [hi', Nat.mod_self] at h
-    omega
-
 private theorem rotate_symm_ne (hL : 2 ≤ L) (i : Fin L) : (finRotate L).symm i ≠ i := by
   intro h
   apply rotate_ne hL i

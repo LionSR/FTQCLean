@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Generic.KitFT
 import FTQCLean.FT.ExRec.HilbertMemoryDecode
+import FTQCLean.FT.ExRec.StabBlockCode
 
 /-!
 # The Steane code of a block with its workspace
@@ -24,7 +25,7 @@ the workspace carried in the syndrome register; its filters do not constrain the
 
 ## Main statements
 
-* `SteaneKit.rdW_dec`: the readout decodes as the \*-decoder does.
+* `SteaneKit.rdW_dec`, `SteaneKit.rdW_of_ne_zero`: the readout decodes as the \*-decoder does.
 * `SteaneKit.isECb_of_blkOpM`, `isGaMB_steaneCode`: the ECRP and ECCP, and the GPP and GCP,
   for the code of a block from those of the Steane code on the data qubits.
 * `BlockCode.isGaMB_reindexY`, `BlockCode.IsECb.of_relabel`: the gadget properties transported
@@ -47,18 +48,8 @@ variable {Y Y' Lb Rb : Type} [Fintype Y] [DecidableEq Y] [Fintype Y'] [Decidable
   [Fintype Lb] [DecidableEq Lb] [Fintype Rb] [DecidableEq Rb]
 
 /-- **A block code read through a relabelling of its physical register.** -/
-noncomputable def reindexY (Q : BlockCode Y Lb Rb) (e : Y' ≃ Y) : BlockCode Y' Lb Rb where
-  D := Q.D.submatrix id e
-  D_isometry := by
-    rw [conjTranspose_submatrix, ← Equiv.coe_refl, submatrix_mul_equiv, Q.D_isometry,
-      submatrix_one_equiv]
-  D_unitary := by
-    rw [conjTranspose_submatrix, submatrix_mul_equiv, Q.D_unitary, submatrix_id_id]
-  filt := Q.filt
-  filt_isHermitian := Q.filt_isHermitian
-  filt_mono := Q.filt_mono
-  zero := Q.zero
-  filt_zero := Q.filt_zero
+noncomputable def reindexY (Q : BlockCode Y Lb Rb) (e : Y' ≃ Y) : BlockCode Y' Lb Rb :=
+  Q.relabel e (Equiv.refl _) (Equiv.refl _)
 
 /-- The relabelling of the register of the blocks `B` by a relabelling of the register of one
 block. -/
@@ -159,6 +150,13 @@ def eqW : (MQ → F2) ≃ (Fin 7 → F2) × WS :=
 noncomputable def steaneCode : BlockCode (MQ → F2) F2 ((κS → F2) × WS) :=
   (sCodeF.envExt WS 0).reindexY eqW
 
+/-- **The code of a block of the Steane kit is the block code of a stabilizer code** for the frame
+`DepthOne.sFrame` of the Steane code, with the workspace in the syndrome register. -/
+theorem steaneCode_eq :
+    steaneCode = (((Stab.blockCode DepthOne.sFrame DepthOne.sZero).relabel (Equiv.refl _) eF
+      (Equiv.refl _)).envExt WS 0).reindexY eqW :=
+  rfl
+
 theorem steaneCode_filt (r : ℕ) :
     steaneCode.filt r = sCodeF.filt r ⊗ₖ (1 : Matrix WS WS ℂ) :=
   rfl
@@ -204,6 +202,19 @@ theorem rdW_dec (l : F2) :
   · simp [mul_diagonal, hD, Matrix.one_apply, hw]
   · simp [mul_diagonal, hx]
 
+/-- **A readout on which the \*-decoder has a nonzero amplitude for the logical bit `l` is read as
+`l`**. -/
+theorem rdW_of_ne_zero (l : F2) (s : (κS → F2) × WS) (σ : MQ → F2)
+    (h : steaneCode.D (l, s) σ ≠ 0) : rdW σ = l := by
+  have h1 := congrArg (steaneCode.D * ·) (rdW_dec l)
+  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, steaneCode.D_unitary, Matrix.one_mul] at h1
+  have h2 := congrFun (congrFun h1 (l, s)) σ
+  rw [← diagonal_one, diagonal_kronecker_diagonal, mul_diagonal, diagonal_mul, ite_eq_left rfl,
+    one_mul, one_mul] at h2
+  by_contra hne
+  rw [ite_eq_right hne, mul_zero] at h2
+  exact h h2.symm
+
 /-- The register of a block with an environment `R` (`MemEC.eqM`) as the data qubits and the
 workspace of `eqW`, and the environment. -/
 theorem eqM_symm_apply {R : Type} (σ : MQ → F2) (u : R) :
@@ -219,12 +230,12 @@ theorem isECb_of_blkOpM {R : Type} [Fintype R] [DecidableEq R] (e₁ : EME R) (e
     (steaneCode.envExt R e₀).IsECb t N s := by
   refine IsECb.of_relabel (eqM R).symm eF (Equiv.prodAssoc _ _ _) ?_ (fun r => ?_) h
   · ext ⟨l, ⟨ρ, w⟩, u⟩ ⟨σ, u'⟩
-    simp only [envExt, steaneCode, reindexY, sCodeF, submatrix_apply, kroneckerMap_apply,
+    simp only [envExt, steaneCode, reindexY, relabel, sCodeF, submatrix_apply, kroneckerMap_apply,
       Equiv.prodCongr_apply, Prod.map, Equiv.prodAssoc_symm_apply, Equiv.prodAssoc_apply,
       Equiv.refl_apply, id, eqM_symm_apply]
     by_cases hw : w = (eqW σ).2 <;> by_cases hu : u = u' <;> simp [Matrix.one_apply, hw, hu]
   · ext ⟨⟨ρ, w⟩, u⟩ ⟨⟨ρ', w'⟩, u'⟩
-    simp only [envExt, steaneCode, reindexY, sCodeF, submatrix_apply, kroneckerMap_apply,
+    simp only [envExt, steaneCode, reindexY, relabel, sCodeF, submatrix_apply, kroneckerMap_apply,
       Equiv.prodCongr_apply, Equiv.prodAssoc_apply]
     by_cases hw : w = w' <;> by_cases hu : u = u' <;> simp [Matrix.one_apply, hw, hu]
 

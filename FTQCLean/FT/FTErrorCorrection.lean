@@ -633,11 +633,11 @@ theorem steaneEC_isFTEC {HX : Matrix ρX ι F2} {HZ : Matrix ρZ ι F2} {t : ℕ
         have := hammingNorm_add_le' (Symp.x f + Symp.x a' + Symp.x φ.gate1Data) (Symp.x b')
         have := hammingNorm_add_le' (Symp.x f + Symp.x a') (Symp.x φ.gate1Data)
         have := hammingNorm_add_le' (Symp.x f) (Symp.x a')
-        have := hammingNorm_x_le_weight f
-        have := hammingNorm_x_le_weight a'
-        have := hammingNorm_x_le_weight b'
-        have := hammingNorm_x_le_weight φ.gate1Data
-        have := hammingNorm_x_le_weight φ.gate2Anc
+        have := Symp.hammingNorm_x_le_weight f
+        have := Symp.hammingNorm_x_le_weight a'
+        have := Symp.hammingNorm_x_le_weight b'
+        have := Symp.hammingNorm_x_le_weight φ.gate1Data
+        have := Symp.hammingNorm_x_le_weight φ.gate2Anc
         omega
       have h := correct_add_mem hHZ (CSSCode.distGE_toStabCode_iff.1 hd).1 hδZ hc hw
       rwa [← hrec, correct] at h
@@ -657,9 +657,9 @@ theorem steaneEC_isFTEC {HX : Matrix ρX ι F2} {HZ : Matrix ρZ ι F2} {t : ℕ
         have := hammingNorm_add_le' (Symp.z a' + Symp.z f + Symp.z φ.gate1Anc) φ.flip1
         have := hammingNorm_add_le' (Symp.z a' + Symp.z f) (Symp.z φ.gate1Anc)
         have := hammingNorm_add_le' (Symp.z a') (Symp.z f)
-        have := hammingNorm_z_le_weight f
-        have := hammingNorm_z_le_weight a'
-        have := hammingNorm_z_le_weight φ.gate1Anc
+        have := Symp.hammingNorm_z_le_weight f
+        have := Symp.hammingNorm_z_le_weight a'
+        have := Symp.hammingNorm_z_le_weight φ.gate1Anc
         omega
       have h := correct_add_mem hHX (CSSCode.distGE_toStabCode_iff.1 hd).2 hδX hc hw
       rwa [← hrec, correct] at h

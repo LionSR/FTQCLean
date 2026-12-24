@@ -299,7 +299,6 @@ theorem cnotOut_pauliFrame [Fintype ι] [DecidableEq ι] {c t : ι} (hct : c ≠
   simp only [neg1_add] at key
   linear_combination P * Φ * key
 
-
 /-! ### The library's gates on logical states -/
 
 theorem toF2_apply (A : Matrix (Fin 2) (Fin 2) ℂ) (a b : F2) : toF2 A a b = A a b := rfl
@@ -311,10 +310,7 @@ theorem onSite_toF2_mulVec [Fintype ι] [DecidableEq ι] (j : ι) (A : Matrix (F
   have hent : ∀ s : ι → F2, Qubit.onSite j (toF2 A) y s =
       if ∀ i ≠ j, y i = s i then A (y j) (s j) else 0 := by
     intro s
-    unfold Qubit.onSite
-    rw [Matrix.piKron_update_apply]
-    simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
-      Finset.mem_singleton, mul_ite, mul_one, mul_zero, toF2_apply]
+    rw [Qubit.onSite_apply, toF2_apply]
   simp only [mulVec, dotProduct, hent, ite_mul, zero_mul]
   rw [Finset.sum_ite, Finset.sum_const_zero, add_zero]
   have hli : ∀ s ∈ Finset.univ.filter (fun s : ι → F2 => ∀ i ≠ j, y i = s i),
@@ -421,7 +417,6 @@ theorem vfac_vtx {pos : ι → ℕ} {ang : ι × Fin (K + 1) → ℝ} {s : ι ×
       else if p = pos j then 1 else plus z := by
   simp only [vfac, vtx_val hp]
   rfl
-
 
 omit [Fintype ι] in
 /-- Away from the vertices `pos j, …, pos j + d` of the wire `j`, advancing the wire `j` by `d`
@@ -1113,12 +1108,9 @@ theorem circOp_append : ∀ C D : List (MGate ι), circOp (C ++ D) = circOp D * 
   | g :: C, D => by
     rw [List.cons_append, circOp, circOp, circOp_append C D, Matrix.mul_assoc]
 
-private theorem sum_F2'' {α : Type*} [AddCommMonoid α] (f : F2 → α) : ∑ a, f a = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
 theorem toF2_mul (A B : Matrix (Fin 2) (Fin 2) ℂ) : toF2 (A * B) = toF2 A * toF2 B := by
   ext a b
-  simp only [toF2, Matrix.of_apply, Matrix.mul_apply, Fin.sum_univ_two, sum_F2'']
+  simp only [toF2, Matrix.of_apply, Matrix.mul_apply, Fin.sum_univ_two, F2.sum_univ]
   rfl
 
 theorem toF2_one : toF2 (1 : Matrix (Fin 2) (Fin 2) ℂ) = 1 := by

@@ -12,7 +12,7 @@ import FTQCLean.FT.Distill134.Iterate
 # The magic ancilla prepared by distillation with verified gadgets
 
 Protocol 13.4 (`FTQCLean.FT.Distill134`) for a code with one logical qubit, run with an arbitrary
-kit of fault-tolerant Clifford gadgets (`Kit`), and instantiated with the gadgets of
+kit of fault-tolerant Clifford gadgets (`DistillKit`), and instantiated with the gadgets of
 `FTQCLean.FT.Magic133.VerGadgets`, whose ancillas are prepared from verified cat states
 (`verKit`). A branch of the distillation gadget is a tree of rounds (`KTree`) whose leaves are
 branches of the encoding of `|T⟩` of step 1: the fault-free branch outputs the encoded `|T⟩`, a
@@ -47,7 +47,7 @@ open PauliFrame PauliFrame.ECCircuit PauliFrame.Ancilla HilbertMB.Stab
 
 local notation "Q15" => {x : Fin 4 → ZMod 2 // x ≠ 0}
 
-section Kit
+section DistillKit
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {X : ι → Type} [∀ i, Fintype (X i)]
   [∀ i, DecidableEq (X i)] {C : QCode (∀ i, X i)} {t : ℕ}
@@ -58,7 +58,7 @@ noisy gadget given by its Kraus branches with the fault-tolerance property of Se
 the preparation of `|0⟩`, the Hadamard and the phase correction `S†`, the two-block `CNOT`, the
 encoding and unencoding networks of the 15 blocks, error correction, and the measurement of the
 logical `Z` (to the residual system `O`). -/
-structure Kit where
+structure DistillKit where
   /-- The preparation of `|0⟩`. -/
   zero : BranchGadget ((∀ i, X i) → ℂ)
   /-- The preparation of `|0⟩` is fault-tolerant. -/
@@ -97,7 +97,7 @@ variable {D : QCode.IdealDecoder C t L1} {O : Type}
 
 /-- **A Kraus branch of one round of Protocol 13.4** (steps 2–7) from the gadgets of a kit: a
 branch of every gadget used, and the kept rows of the residuals of the measurements. -/
-structure Kit.Branch (K : Kit D O) where
+structure DistillKit.Branch (K : DistillKit D O) where
   /-- Step 3: the preparations of `|0⟩`. -/
   zero : Q15 → K.zero.Branch
   /-- Step 3: the Hadamards. -/
@@ -125,20 +125,21 @@ structure Kit.Branch (K : Kit D O) where
   /-- Step 6: the kept rows of the residuals of the measurements. -/
   ρD : Q15 → O
 
-variable {K : Kit D O}
+variable {K : DistillKit D O}
 
 /-- The correction of slot `j`: the phase correction after the outcome `0`, nothing after `1`. -/
-noncomputable def Kit.Branch.corrOp (b : K.Branch) (j : Q15) : Matrix (∀ i, X i) (∀ i, X i) ℂ :=
+noncomputable def DistillKit.Branch.corrOp (b : K.Branch) (j : Q15) :
+    Matrix (∀ i, X i) (∀ i, X i) ℂ :=
   if K.meas.outcome (b.meas j) = 0 then K.sdg.op (b.sdg j) else 1
 
 /-- The faults of the correction of slot `j`. -/
-noncomputable def Kit.Branch.corrFaults (b : K.Branch) (j : Q15) : ℕ :=
+noncomputable def DistillKit.Branch.corrFaults (b : K.Branch) (j : Q15) : ℕ :=
   if K.meas.outcome (b.meas j) = 0 then K.sdg.faults (b.sdg j) else 0
 
 /-- The correction of a slot is a fault-tolerant gadget of the phase correction. -/
-theorem Kit.Branch.isFT_corr (b : K.Branch) (j : Q15) :
+theorem DistillKit.Branch.isFT_corr (b : K.Branch) (j : Q15) :
     D.IsFTGate (phL (corrS (K.meas.outcome (b.meas j)) ^ 3)) (b.corrOp j) (b.corrFaults j) := by
-  unfold Kit.Branch.corrOp Kit.Branch.corrFaults
+  unfold DistillKit.Branch.corrOp DistillKit.Branch.corrFaults
   rcases F2.eq_zero_or_eq_one (K.meas.outcome (b.meas j)) with h | h
   · simp only [h, ↓reduceIte]
     exact K.sdg_ft (b.sdg j)
@@ -146,7 +147,8 @@ theorem Kit.Branch.isFT_corr (b : K.Branch) (j : Q15) :
     exact QCode.IdealDecoder.isFTGate_one _
 
 /-- A Hadamard branch on the blocks of a set, nothing elsewhere. -/
-theorem Kit.isFT_had_ite (K : Kit D O) (A : Finset Q15) (h : Q15 → K.had.Branch) (a : Q15) :
+theorem DistillKit.isFT_had_ite (K : DistillKit D O) (A : Finset Q15) (h : Q15 → K.had.Branch)
+    (a : Q15) :
     D.IsFTGate (if a ∈ A then hL else 1) (if a ∈ A then K.had.op (h a) else 1)
       (if a ∈ A then K.had.faults (h a) else 0) := by
   split_ifs
@@ -154,7 +156,7 @@ theorem Kit.isFT_had_ite (K : Kit D O) (A : Finset Q15) (h : Q15 → K.had.Branc
   · exact QCode.IdealDecoder.isFTGate_one _
 
 /-- The teleportation slot `j` of a branch. -/
-noncomputable def Kit.Branch.slot (b : K.Branch) (j : Q15) : D.TeleSlot O where
+noncomputable def DistillKit.Branch.slot (b : K.Branch) (j : Q15) : D.TeleSlot O where
   U₂ := blkCX (0 : Fin 2) 1 L1
   gate := K.cx.op (b.cx j)
   sG := K.cx.faults (b.cx j)
@@ -170,7 +172,7 @@ noncomputable def Kit.Branch.slot (b : K.Branch) (j : Q15) : D.TeleSlot O where
   isFT_corr := b.isFT_corr j
 
 /-- Step 3 of a branch. -/
-noncomputable def Kit.Branch.plusPrep (b : K.Branch) : PlusPrep D where
+noncomputable def DistillKit.Branch.plusPrep (b : K.Branch) : PlusPrep D where
   zero := fun a => K.zero.op (b.zero a)
   sZero := fun a => K.zero.faults (b.zero a)
   isFT_zero := fun a => K.zero_ft (b.zero a)
@@ -182,7 +184,7 @@ noncomputable def Kit.Branch.plusPrep (b : K.Branch) : PlusPrep D where
   isFT_net := K.netP_ft b.netP
 
 /-- Steps 6–7 of a branch. -/
-noncomputable def Kit.Branch.decode (b : K.Branch) : Decode D O where
+noncomputable def DistillKit.Branch.decode (b : K.Branch) : Decode D O where
   ec := fun a => K.ec.op (b.ecD a)
   sEC := fun a => K.ec.faults (b.ecD a)
   isFT_ec := fun a => K.ec_ft (b.ecD a)
@@ -199,7 +201,7 @@ noncomputable def Kit.Branch.decode (b : K.Branch) : Decode D O where
   ρ := b.ρD
 
 /-- **A branch of a kit as a round of Protocol 13.4.** -/
-noncomputable def Kit.Branch.toRound (b : K.Branch) : Round D O where
+noncomputable def DistillKit.Branch.toRound (b : K.Branch) : Round D O where
   prep := b.plusPrep
   ec := fun j => K.ec.op (b.ec j)
   sEC := fun j => K.ec.faults (b.ec j)
@@ -322,7 +324,7 @@ theorem KTree.isFTPrep (T : KTree K) {n : ℕ} (hn : T.Uniform n) (hacc : T.Acce
   T.toTree.isFTPrep_of_badLeaves_lt (T.uniform_toTree hn) (T.inBudget hacc hf)
     (T.badLeaves_le.trans_lt (hf.trans_lt h3))
 
-end Kit
+end DistillKit
 
 /-! ### The kit of gadgets with verified ancillas -/
 
@@ -410,7 +412,7 @@ theorem VerNetBranch.isFTBlockGate (kd : KitData S t) {M : Matrix Q15 Q15 F2}
 with one logical qubit: every gadget of Protocol 13.4 is a teleported or measured gadget whose
 ancillas are prepared by the Shor circuit from verified cat states (Theorems 13.1 and 13.2,
 Lemma 13.5, Section 12.1.3). -/
-noncomputable def verKit (kd : KitData S t) : Kit kd.dec (ι → F2) where
+noncomputable def verKit (kd : KitData S t) : DistillKit kd.dec (ι → F2) where
   zero := ⟨VerZeroBranch kd.F kd.z t, fun b => b.2.op, VerZeroBranch.faults⟩
   zero_ft b := VerZeroBranch.isFTPrep kd.F kd.z kd.hMin kd.hd b
   had := ⟨VerCliffBranch kd.F kd.z CSSProtocol.hadCliff t, fun b => b.2.op,

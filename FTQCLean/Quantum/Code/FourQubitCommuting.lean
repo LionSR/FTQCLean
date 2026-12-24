@@ -88,10 +88,6 @@ private theorem coeff_eq_zero (C : QCode (Fin 4 → F2))
     · rw [hw]; exact h3
   rw [coeff, C.trace_sigma_mul_projMatrix_eq_zero_of_weightCoeff hA, mul_zero]
 
-/-- A sum over `F2` has two terms. -/
-private theorem sum_F2 {M : Type*} [AddCommMonoid M] (f : F2 → M) : ∑ a, f a = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
 /-- The symplectic form against a label supported on one qubit only involves that qubit. -/
 private theorem form_eq_of_support_subset {q : Fin 4} {w : Symp (Fin 4) F2}
     (hw : Symp.support w ⊆ {q}) (u : Symp (Fin 4) F2) :
@@ -222,7 +218,7 @@ theorem eq_zero_of_mulVec_eq_zero (C : QCode (Fin 4 → F2))
       ∑ p : F2 × F2, (f2Sign (p.2 * a - p.1 * b) : ℂ) = 0 := by
     intro a b hab
     rw [Fintype.sum_prod_type]
-    simp only [sum_F2]
+    simp only [F2.sum_univ]
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one b with rfl | rfl
     · simp at hab
@@ -253,7 +249,6 @@ theorem eq_zero_of_mulVec_eq_zero (C : QCode (Fin 4 → F2))
         rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, (hA _ ((hWq p).trans hq.ge)).eq,
           Matrix.mul_assoc (Pauli.sigma (W p)) A]
     _ = 0 := by simp [hAP]
-
 
 /-! ### Single-qubit Pauli matrices and the cut `{0, 1} | {2, 3}` -/
 
@@ -516,7 +511,7 @@ private theorem pm_lt_anticomm (a b : Fin 3) :
 /-- A sum over the bit pairs of a qubit: the identity and the three Pauli letters. -/
 private theorem sum_letters {M : Type*} [AddCommMonoid M] (F : F2 × F2 → M) :
     ∑ ℓ, F ℓ = F 0 + ∑ a : Fin 3, F (lt a) := by
-  simp only [Fintype.sum_prod_type, sum_F2, Fin.sum_univ_three, Prod.mk_zero_zero]
+  simp only [Fintype.sum_prod_type, F2.sum_univ, Fin.sum_univ_three, Prod.mk_zero_zero]
   change _ = F 0 + (F (1, 0) + F (1, 1) + F (0, 1))
   abel
 

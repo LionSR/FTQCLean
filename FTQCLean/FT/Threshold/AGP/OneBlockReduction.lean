@@ -3,7 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Threshold.AGP.OneBlockExRecs
+import FTQCLean.FT.Threshold.AGP.OneBlockMeasCert
+import FTQCLean.FT.Threshold.AGP.OneBlockPrepCert
+import FTQCLean.FT.Threshold.AGP.OneBlockRestCert
 import FTQCLean.FT.Threshold.AGP.PostSelectReduction
 
 /-!
@@ -127,9 +129,9 @@ variable {D : Spec} {α : Type*} [DecidableEq α] (c : Cert D α)
 
 /-- **The one-block exRec with one attempt per ancilla** as an exRec with post-selected ancillas:
 the faults at a location are an `X` and a `Z` component; the ancilla `a` is accepted when its
-verifier field vanishes; the outcome on input errors `u` of the data block records whether the
+verifier field vanishes; the outcome on input errors `u` of the data bits records whether the
 rectangle is incorrect in each picture (a logical `X` or `Z` error). -/
-def toPS : PostSelect.ExRec D.n α (Fin (2 ^ 7) × Fin (2 ^ 7)) (ℕ × ℕ) (Bool × Bool) where
+def toPS : PostSelect.ExRec D.n α (Fin (2 ^ D.w) × Fin (2 ^ D.w)) (ℕ × ℕ) (Bool × Bool) where
   slot l := c.slot l
   acc a ψ := valAt (D.feats (c.anc a).1) (c.anc a).2
     (fsig (D.feats (c.anc a).1) (D.final (c.anc a).1 (D.comps (c.anc a).1 ψ) 0)) = 0
@@ -138,7 +140,7 @@ def toPS : PostSelect.ExRec D.n α (Fin (2 ^ 7) × Fin (2 ^ 7)) (ℕ × ℕ) (Bo
   ideal := (false, false)
   acc_congr a ψ ψ' h := by
     refine Eq.congr_left (Spec.valAt_final_congr c.struct c.check (c.isLocal a)
-      (fun l hl => ?_) (Nat.two_pow_pos 7) (Nat.two_pow_pos 7))
+      (fun l hl => ?_) (Nat.two_pow_pos _) (Nat.two_pow_pos _))
     have hs : c.slot l = some a := of_decide_eq_true hl
     have hlt := c.slot_lt l a hs
     simp only [Spec.comps, hlt, ↓reduceDIte]
@@ -152,10 +154,10 @@ def toPS : PostSelect.ExRec D.n α (Fin (2 ^ 7) × Fin (2 ^ 7)) (ℕ × ℕ) (Bo
 
 /-- An accepted and incorrect exRec with one attempt per ancilla: the locations of its faults are
 malignant. -/
-theorem isMalignant_support {u : Fin (2 ^ 7) × Fin (2 ^ 7)} {ψ : Fin D.n → ℕ × ℕ}
+theorem isMalignant_support {u : Fin (2 ^ D.w) × Fin (2 ^ D.w)} {ψ : Fin D.n → ℕ × ℕ}
     (hacc : ∀ a, c.toPS.acc a ψ) (hout : c.toPS.out u ψ ≠ c.toPS.ideal) :
     D.IsMalignant ((univ.filter fun l => ψ l ≠ 0).map Fin.valEmbedding) := by
-  have key : ∀ (p : Pic) (v : ℕ), v < 2 ^ 7 → D.Fails p (D.final p (D.comps p ψ) v) →
+  have key : ∀ (p : Pic) (v : ℕ), v < 2 ^ D.w → D.Fails p (D.final p (D.comps p ψ) v) →
       D.IsMalignant ((univ.filter fun l => ψ l ≠ 0).map Fin.valEmbedding) := by
     intro p v hv hFp
     refine ⟨p, v, hv, D.comps p ψ, fun l hl => ?_, fun i hi => ?_, hFp⟩
@@ -174,7 +176,7 @@ theorem isMalignant_support {u : Fin (2 ^ 7) × Fin (2 ^ 7)} {ψ : Fin D.n → �
         (D.final (c.anc a).1 (D.comps (c.anc a).1 ψ) 0)) = 0 at h
       rw [ha] at h hl
       exact (Spec.valAt_final_congr c.struct c.check hl (fun _ _ => rfl) hv
-        (Nat.two_pow_pos 7)).trans h
+        (Nat.two_pow_pos _)).trans h
   by_cases hX : D.Fails .X (D.final .X (D.comps .X ψ) u.1)
   · exact key .X u.1 u.1.isLt hX
   by_cases hZ : D.Fails .Z (D.final .Z (D.comps .Z ψ) u.2)
@@ -183,7 +185,7 @@ theorem isMalignant_support {u : Fin (2 ^ 7) × Fin (2 ^ 7)} {ψ : Fin D.n → �
 
 /-- **Witness property** (Definition 14.7; AGP §8.2): an accepted and incorrect exRec with one
 attempt per ancilla has faults at all locations of a member of the witness family. -/
-theorem exists_witness (u : Fin (2 ^ 7) × Fin (2 ^ 7)) (ψ : Fin D.n → ℕ × ℕ)
+theorem exists_witness (u : Fin (2 ^ D.w) × Fin (2 ^ D.w)) (ψ : Fin D.n → ℕ × ℕ)
     (hacc : ∀ a, c.toPS.acc a ψ) (hout : c.toPS.out u ψ ≠ c.toPS.ideal) :
     ∃ S ∈ D.witnesses, ∀ l ∈ S, ψ l ≠ 0 := by
   classical

@@ -63,6 +63,22 @@ theorem weight_eq_card_support (P : GenPauli ι φ) : P.weight = P.support.card 
 theorem weight_eq_zero {P : GenPauli ι φ} : P.weight = 0 ↔ P = scalar P.phase := by
   rw [weight_def, Symp.weight_eq_zero, toSymp_eq_zero_iff]
 
+/-- The `x` part of an element has at most as many nonzero entries as its weight. -/
+theorem hammingNorm_x_le_weight (P : GenPauli ι φ) : hammingNorm P.x ≤ P.weight :=
+  Symp.hammingNorm_x_le_weight P.toSymp
+
+/-- The `z` part of an element has at most as many nonzero entries as its weight. -/
+theorem hammingNorm_z_le_weight (P : GenPauli ι φ) : hammingNorm P.z ≤ P.weight :=
+  Symp.hammingNorm_z_le_weight P.toSymp
+
+/-- The weight of a product of `X`'s is the Hamming weight of its vector. -/
+theorem weight_ofX (a : ι → K) : (ofX a : GenPauli ι φ).weight = hammingNorm a :=
+  congrArg Finset.card (Finset.ext fun i => by simp [toSymp_ofX])
+
+/-- The weight of a product of `Z`'s is the Hamming weight of its vector. -/
+theorem weight_ofZ (b : ι → K) : (ofZ b : GenPauli ι φ).weight = hammingNorm b :=
+  congrArg Finset.card (Finset.ext fun i => by simp [toSymp_ofZ])
+
 theorem weight_le_card (P : GenPauli ι φ) : P.weight ≤ Fintype.card ι :=
   Symp.weight_le_card _
 

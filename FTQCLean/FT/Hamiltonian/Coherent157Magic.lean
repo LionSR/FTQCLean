@@ -50,19 +50,19 @@ variable {Out : Type} {A : FCircuit Out} {R : Type} [Fintype R] [DecidableEq R]
 /-- **The fault-path operators of the level `n`** (eq. (15.67)): `W' Ω` is the sum of the
 fault-path operators of the level `n + 1` over the fault paths whose bad locations at the level
 `n` are exactly those of `Ω`. -/
-noncomputable def levelJW (M : MagicIn A R) (n : ℕ) {E : Type u} [AddCommMonoid E]
+noncomputable def levelJW {𝓜 : Type} [SMagic 𝓜 A R] (M : 𝓜) (n : ℕ) {E : Type u} [AddCommMonoid E]
     (Wt : Finset (jlevelW M (n + 1)).B.L → E) (Ω : Finset (jlevelW M n).B.L) : E :=
   ∑ Φ with jbadW (jlevelW M n) (jtimeW M n) Φ = Ω, Wt Φ
 
 /-- **Eq. (15.63)**: the operators `W' Ω` sum to the sum of the fault-path operators. -/
-theorem sum_levelJW (M : MagicIn A R) (n : ℕ) {E : Type u} [AddCommMonoid E]
+theorem sum_levelJW {𝓜 : Type} [SMagic 𝓜 A R] (M : 𝓜) (n : ℕ) {E : Type u} [AddCommMonoid E]
     (Wt : Finset (jlevelW M (n + 1)).B.L → E) : ∑ Ω, levelJW M n Wt Ω = ∑ Φ, Wt Φ :=
   sum_fiberwise univ (jbadW (jlevelW M n) (jtimeW M n)) Wt
 
 /-- **Eqs. (15.69)-(15.71)**: the sum of the operators `W' Ω` over the sets containing `S` is
 the sum of the fault-path operators whose bad locations contain `S`. -/
-theorem sum_superset_levelJW (M : MagicIn A R) (n : ℕ) {E : Type u} [AddCommMonoid E]
-    (Wt : Finset (jlevelW M (n + 1)).B.L → E) (S : Finset (jlevelW M n).B.L) :
+theorem sum_superset_levelJW {𝓜 : Type} [SMagic 𝓜 A R] (M : 𝓜) (n : ℕ) {E : Type u}
+    [AddCommMonoid E] (Wt : Finset (jlevelW M (n + 1)).B.L → E) (S : Finset (jlevelW M n).B.L) :
     ∑ Ω with S ⊆ Ω, levelJW M n Wt Ω =
       ∑ Φ with S ⊆ jbadW (jlevelW M n) (jtimeW M n) Φ, Wt Φ := by
   refine Eq.trans ?_ (sum_fiberwise_of_maps_to
@@ -78,9 +78,10 @@ theorem sum_superset_levelJW (M : MagicIn A R) (n : ℕ) {E : Type u} [AddCommMo
 /-- **Eqs. (15.64)-(15.66) for one level, explicit constants**: the rates `(c, ω)` at the level
 `n + 1` give the rates `(a c², (1 + ω) (1 + 259274 c) - 1)` at the level `n`, with
 `a = QHam.rateA`, if `a c ≤ 1`. -/
-theorem isLocallyBounded_levelJW (M : MagicIn A R) {E : Type u} [SeminormedAddCommGroup E]
-    [NormedSpace ℝ E] (n : ℕ) (Wt : Finset (jlevelW M (n + 1)).B.L → E) {c ω : ℝ} (hc : 0 ≤ c)
-    (hω : 0 ≤ ω) (hac : rateA * c ≤ 1)
+theorem isLocallyBounded_levelJW {𝓜 : Type} [SMagic 𝓜 A R] (M : 𝓜) {E : Type u}
+    [SeminormedAddCommGroup E] [NormedSpace ℝ E] (n : ℕ)
+    (Wt : Finset (jlevelW M (n + 1)).B.L → E) {c ω : ℝ} (hc : 0 ≤ c) (hω : 0 ≤ ω)
+    (hac : rateA * c ≤ 1)
     (hW : IsLocallyBounded Wt (rate2 (jlevelW M (n + 1)) c ω)) :
     IsLocallyBounded (levelJW M n Wt)
       (rate2 (jlevelW M n) (rateA * c ^ 2) ((1 + ω) * (1 + 259274 * c) - 1)) :=
@@ -89,7 +90,7 @@ theorem isLocallyBounded_levelJW (M : MagicIn A R) {E : Type u} [SeminormedAddCo
 /-- **Lemma 14.5 for one level with its waits**: the circuit of the record `κ` at the level
 `n + 1`, with Pauli faults confined to `Φ`, has the outcome distribution of the circuit of `κ`
 at the level `n` with Pauli faults confined to the bad locations of `Φ`. -/
-theorem exists_bornLawI_jbadW (M : MagicIn A R) {σ : Matrix (R → F2) (R → F2) ℂ}
+theorem exists_bornLawI_jbadW {𝓜 : Type} [SMagic 𝓜 A R] (M : 𝓜) {σ : Matrix (R → F2) (R → F2) ℂ}
     (hσ : IsDensity σ) (κ : A.C.L → Bool) (n : ℕ) {Φ : Finset (jlevelW M (n + 1)).B.L}
     {F : (jlevelW M (n + 1)).B.L → Fault} (hF : ∀ s, s ∉ Φ → F s = 0) :
     ∃ G : (jlevelW M n).B.L → Fault,
@@ -98,7 +99,7 @@ theorem exists_bornLawI_jbadW (M : MagicIn A R) {σ : Matrix (R → F2) (R → F
           bornLawI (((jlevelW M (n + 1)).toI σ).slice κ) ((jlevelW M (n + 1)).toI σ).inp F := by
   obtain ⟨G₁, hG₁, e₁⟩ :=
     exists_bornLawI_fillW (jlevelW M n).next (isSched_injTime M n) hσ κ F
-  obtain ⟨G₂, hG₂, e₂⟩ := exists_bornLawI_jbad (jlevelW M n) (jgood_levelW M n).toLate hσ κ
+  obtain ⟨G₂, hG₂, e₂⟩ := exists_bornLawI_jbad (jlevelW M n) (SMagic.jgood_levelW M n) hσ κ
     (Φ := Φ.image (wattr (jlevelW M n).next.B.prog ((jlevelW M n).injTime (jtimeW M n))))
     (F := G₁) fun l hl => hG₁ l fun x hx => hF x fun hxΦ => hl (mem_image.mpr ⟨x, hxΦ, hx⟩)
   exact ⟨G₂, hG₂, e₂.trans e₁⟩
@@ -111,7 +112,7 @@ most `m` of them at each location, the operators `W' Ω` of the level `n` sum to
 (eq. (15.63)) and, if `a m η ≤ 1`, are locally bounded with the rates
 `(a (m η)², (1 + m η) (1 + 259274 m η) - 1)` (eqs. (15.64)-(15.66)); see the erratum in the
 module docstring. -/
-theorem FFHamModel.levelReduction_jlevelW (M : MagicIn A R) (n : ℕ)
+theorem FFHamModel.levelReduction_jlevelW {𝓜 : Type} [SMagic 𝓜 A R] (M : 𝓜) (n : ℕ)
     {σ : Matrix (R → F2) (R → F2) ℂ} (hσ : IsDensity σ) {r : ℕ}
     (Mh : FFHamModel ((jlevelW M (n + 1)).toI σ) H r) {η : ℝ} {m : ℕ}
     (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) Mh.steps, ‖Mh.hSB a s‖ ≤ η)
@@ -124,7 +125,7 @@ theorem FFHamModel.levelReduction_jlevelW (M : MagicIn A R) (n : ℕ)
   have hq : 0 ≤ (m : ℝ) * η := by positivity
   refine ⟨(sum_levelJW M n Mh.W).trans Mh.sum_W, ?_⟩
   refine isLocallyBounded_levelJW M n Mh.W hq hq hac (isLocallyBounded_of_le
-    (Mh.isLocallyBounded_W ((jgood_levelW M (n + 1)).igood hσ) hη) (fun l => by positivity)
+    (Mh.isLocallyBounded_W ((SMagic.jgood_levelW M (n + 1)).igood hσ) hη) (fun l => by positivity)
     fun l => ?_)
   have e : rate2 (jlevelW M (n + 1)) (m * η) (m * η) l = m * η := by
     unfold rate2; split_ifs <;> rfl

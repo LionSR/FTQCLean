@@ -101,8 +101,6 @@ theorem invSqrtTwo_mul_self_add : (invSqrtTwo : ℂ) * invSqrtTwo + invSqrtTwo *
   push_cast
   ring
 
-theorem sum_F2_eq (f : F2 → ℂ) : ∑ v, f v = f 0 + f 1 := Fin.sum_univ_two f
-
 theorem star_siteAmp (x : Bool) (u v : F2) : star (siteAmp x u v) = siteAmp x u v := by
   rcases x with _ | _ <;> rcases F2.eq_zero_or_eq_one u with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one v with rfl | rfl <;>
@@ -111,7 +109,7 @@ theorem star_siteAmp (x : Bool) (u v : F2) : star (siteAmp x u v) = siteAmp x u 
 /-- The one-qubit BB84 states of a basis are orthonormal. -/
 theorem sum_siteAmp_mul (x : Bool) (u u' : F2) :
     ∑ v, siteAmp x u v * siteAmp x u' v = if u = u' then 1 else 0 := by
-  rw [sum_F2_eq]
+  rw [F2.sum_univ]
   rcases x with _ | _ <;> rcases F2.eq_zero_or_eq_one u with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one u' with rfl | rfl <;>
     simp [siteAmp, ZMod.val_one, invSqrtTwo_mul_self_add]
@@ -119,7 +117,7 @@ theorem sum_siteAmp_mul (x : Bool) (u u' : F2) :
 /-- The one-qubit BB84 states of a basis are complete. -/
 theorem sum_mul_siteAmp (x : Bool) (v v' : F2) :
     ∑ u, siteAmp x u v * siteAmp x u v' = if v = v' then 1 else 0 := by
-  rw [sum_F2_eq]
+  rw [F2.sum_univ]
   rcases x with _ | _ <;> rcases F2.eq_zero_or_eq_one v with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one v' with rfl | rfl <;>
     simp [siteAmp, ZMod.val_one, invSqrtTwo_mul_self_add]
@@ -391,7 +389,7 @@ theorem sum_vecMulVec_pauliBell_mk (x : ι → F2) :
             (-1) ^ (z ⬝ᵥ a').val else 0) * amp (ι → F2)) =
           amp (ι → F2) * amp (ι → F2) * (-1) ^ (z ⬝ᵥ (a + a')).val := by
         intro z
-        rw [ite_eq_left hb, ite_eq_left hb', dotProduct_add, neg_one_pow_val_add, star_mul',
+        rw [ite_eq_left hb, ite_eq_left hb', dotProduct_add, F2.neg_one_pow_val_add, star_mul',
           star_mul', star_amp, HierarchyTeleportation.star_neg_one_pow_val]
         have h := star_I_pow_mul_self (Pauli.numY (Symp.mk x z))
         linear_combination (amp (ι → F2) * amp (ι → F2) * (-1) ^ (z ⬝ᵥ a).val *

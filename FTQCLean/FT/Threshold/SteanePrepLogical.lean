@@ -27,14 +27,12 @@ noncomputable def eigenphase (a : Axis) (P : Bare.Label) : ℂ :=
 theorem eigenphase_mass (a : Axis) (P : Bare.Label) : Complex.normSq (eigenphase a P) = 1 := by
   cases a <;> simp [eigenphase, Pauli.phaseChar_apply, Complex.normSq_mul]
 
-private theorem bit_sum (f : F2 → ℂ) : ∑ b, f b = f 0 + f 1 := Fin.sum_univ_two f
-
 theorem eigenstate (a : Axis) (P : Bare.Label) :
     Bare.matrix P *ᵥ basisKet a = eigenphase a P • (BareRead.basis a).col (errorBit a P) := by
   funext t
   have cond (u b : F2) : (fun _ : Unit => u) = (fun _ => b) + P.x ↔ u = b + P.x () :=
     ⟨fun h => congrFun h (), fun h => funext fun | () => h⟩
-  simp only [basisKet, Matrix.mulVec, dotProduct, bit_sum, Bare.matrix,
+  simp only [basisKet, Matrix.mulVec, dotProduct, F2.sum_univ, Bare.matrix,
     submatrix_apply, Pauli.toMatrix_apply, cond, Fintype.sum_unique, eigenphase, errorBit,
     Pi.smul_apply, smul_eq_mul, Matrix.col_apply]
   rcases F2.eq_zero_or_eq_one (P.x ()) with hx | hx <;>

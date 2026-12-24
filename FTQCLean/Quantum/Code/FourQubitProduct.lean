@@ -216,7 +216,6 @@ private theorem trace_projMatrix_of_decomposition (C : QCode (Fin 4 → F2))
             ite_true, hT0, trace_one]
           norm_num
 
-
 /-- **From a commuting decomposition to a product basis.** A subspace of four qubits whose
 projector is `¼ ∑_u σ_u ⊗ T_u` with `T_0 = 1` and `T_u` Hermitian and pairwise commuting is
 spanned by four products `β_s ⊗ γ_s`, with `(γ_s)` an orthonormal basis of the second pair (a
@@ -289,12 +288,6 @@ private theorem numY_glue (w w' : Symp (Fin 2) F2) :
   rw [Fin.sum_univ_four, Fin.sum_univ_two, Fin.sum_univ_two, add_assoc]
   rfl
 
-/-- The sign of a sum of bits is the product of the signs. -/
-private theorem neg_one_pow_val_add (a b : F2) :
-    (-1 : ℂ) ^ (a + b).val = (-1) ^ a.val * (-1) ^ b.val := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show ((1 : F2) + 1) = 0 from rfl, ZMod.val_one]
-
 /-- The Pauli matrix of a glued label is the tensor product of the Pauli matrices of its
 halves. -/
 private theorem sigma_glue_apply (w w' : Symp (Fin 2) F2) (x y : Fin 4 → F2) :
@@ -317,7 +310,7 @@ private theorem sigma_glue_apply (w w' : Symp (Fin 2) F2) (x y : Fin 4 → F2) :
   by_cases h1 : ![x 0, x 1] = ![y 0, y 1] + (Pauli.herm w).x
   · by_cases h2 : ![x 2, x 3] = ![y 2, y 3] + (Pauli.herm w').x
     · simp only [h1, h2, and_self, ite_true, Pauli.herm_phase, Pauli.herm_z, hd, hp,
-        neg_one_pow_val_add]
+        F2.neg_one_pow_val_add]
       ring
     · simp only [h2, and_false, ite_false, mul_zero]
   · simp only [h1, false_and, ite_false, zero_mul]
@@ -326,15 +319,11 @@ private theorem sigma_glue_apply (w w' : Symp (Fin 2) F2) (x y : Fin 4 → F2) :
 second one. -/
 private def lab (a b : F2) : Symp (Fin 2) F2 := Sum.elim ![a, 0] ![b, 0]
 
-/-- A sum over one bit. -/
-private theorem sum_F2 {M : Type*} [AddCommMonoid M] (f : F2 → M) : ∑ a, f a = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
 /-- A sum over the four configurations of two qubits. -/
 private theorem sum_two_qubits {M : Type*} [AddCommMonoid M] (f : (Fin 2 → F2) → M) :
     ∑ p, f p = f ![0, 0] + f ![0, 1] + f ![1, 0] + f ![1, 1] := by
   rw [← (piFinTwoEquiv fun _ => F2).symm.sum_comp, Fintype.sum_prod_type]
-  simp only [sum_F2, piFinTwoEquiv_symm_apply, add_assoc]
+  simp only [F2.sum_univ, piFinTwoEquiv_symm_apply, add_assoc]
   rfl
 
 /-- The number of `Y` factors of the labels `X`, `Z`, `Y` on the first qubit of a pair. -/
@@ -381,7 +370,7 @@ private theorem coeffMatrix_mul_conjTranspose_eq (β β' : (Fin 2 → F2) → �
     show ZMod.val (1 : F2) = 1 from rfl] at hX hY hZ
   ext a a'
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one a' with rfl | rfl <;>
-    simp [coeffMatrix, Matrix.mul_apply, sum_F2]
+    simp [coeffMatrix, Matrix.mul_apply, F2.sum_univ]
   · linear_combination (1 / 2 : ℂ) * hZ
   · linear_combination (norm := ring_nf) (1 / 2 : ℂ) * hX - (Complex.I / 2) * hY
     simp only [Complex.I_sq]

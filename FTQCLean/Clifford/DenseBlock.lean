@@ -186,20 +186,10 @@ theorem isBlockDiag_one (e : κ → ι) : IsBlockDiag e (1 : Matrix (ι → F2) 
   rw [← Matrix.diagonal_one]
   exact isBlockDiag_diagonal e _
 
-/-- An entry of a one-qubit gate on a register: it vanishes unless the two basis states agree
-off the qubit `j`, and is then the entry of the one-qubit matrix. -/
-private theorem onSite_apply {ν : Type*} [Fintype ν] [DecidableEq ν] (j : ν)
-    (K : Matrix F2 F2 ℂ) (t s : ν → F2) :
-    Qubit.onSite j K t s = if ∀ i ≠ j, t i = s i then K (t j) (s j) else 0 := by
-  unfold Qubit.onSite
-  rw [Matrix.piKron_update_apply]
-  simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
-    Finset.mem_singleton, mul_ite, mul_one, mul_zero]
-
 /-- A one-qubit gate on a qubit in the range of `e` is block diagonal along `e`. -/
 theorem isBlockDiag_onSite (e : κ → ι) (k : κ) (K : Matrix F2 F2 ℂ) :
     IsBlockDiag e (Qubit.onSite (e k) K) := fun s t hst i hi => by
-  rw [onSite_apply] at hst
+  rw [Qubit.onSite_apply] at hst
   split_ifs at hst with h
   · exact h i (hi k).symm
   · exact absurd rfl hst
@@ -231,7 +221,7 @@ theorem blockAt_one {e : κ → ι} (he : Function.Injective e) (s : ι → F2) 
 theorem blockAt_onSite {e : κ → ι} (he : Function.Injective e) (s : ι → F2) (k : κ)
     (K : Matrix F2 F2 ℂ) : blockAt e s (Qubit.onSite (e k) K) = Qubit.onSite k K := by
   ext x y
-  rw [blockAt_apply, onSite_apply, onSite_apply, glue_apply he, glue_apply he]
+  rw [blockAt_apply, Qubit.onSite_apply, Qubit.onSite_apply, glue_apply he, glue_apply he]
   have hiff : (∀ i ≠ e k, glue e s x i = glue e s y i) ↔ ∀ k' ≠ k, x k' = y k' := by
     refine ⟨fun h k' hk' => ?_, fun h i hi => ?_⟩
     · rw [← glue_apply he s x k', ← glue_apply he s y k']

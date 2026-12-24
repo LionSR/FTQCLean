@@ -3,8 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Hamiltonian.DistGlue
 import FTQCLean.FT.Hamiltonian.DistFactor
+import FTQCLean.FT.Hamiltonian.Listing
+import FTQCLean.FT.Hamiltonian.MagicCausal
+import FTQCLean.FT.Tower.CoherentFeedForwardTower
 
 /-!
 # Families of fault-path operators of a circuit with classical feed-forward
@@ -36,7 +38,11 @@ them (`QHam.FFHamModel.isFFFaultFamily_fam`).
 * `QHam.FFHamModel.isFFFaultFamily_fam`: **Lemma 15.6 with feed-forward**: a Hamiltonian model
   gives such a family.
 * `QHam.outDistQ_dec_ffFam`: causality of the decoded record.
-* `QHam.statDist_ffFam_le_of_qlawW`: the outcome distribution from the laws of the records.
+* `QHam.exists_qlawW_factor`: on good fault paths the law of every record factors through the
+  ideal law of the consumer of the magic states, if the Gram forms of the good fault runs do
+  (`QHam.GramFactors`).
+* `QHam.statDist_ffFam_le_of_qlawW`, `QHam.statDist_ffFam_le`: the outcome distribution from the
+  laws of the records, and from the Gram forms of the good fault runs.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3, Theorem 15.5 and Lemma 15.6 (p. 309), Lemma 15.7 (p. 312), eqs. (15.59)-(15.61);
@@ -116,8 +122,6 @@ structure IsFFFaultFamily (lv : ILevel A) (φ : (lv.B.Q → F2) → ℂ)
 
 section Ham
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-
 /-- **The register `φ` with a state of the bath**, the record clear, as an operator from the
 states of the bath. -/
 noncomputable def regI (L : Type) {Q : Type} [Fintype L] [DecidableEq L] [Fintype Q]
@@ -125,12 +129,73 @@ noncomputable def regI (L : Type) {Q : Type} [Fintype L] [DecidableEq L] [Fintyp
   (PiLp.continuousLinearEquiv 2 ℂ (fun _ : Cfg L Q => H)).symm.toContinuousLinearMap ∘L
     ContinuousLinearMap.pi fun p : Cfg L Q => QRead.cfgOf φ p • ContinuousLinearMap.id ℂ H
 
-omit [CompleteSpace H] in
 theorem regI_apply (L : Type) {Q : Type} [Fintype L] [DecidableEq L] [Fintype Q] [DecidableEq Q]
     (φ : (Q → F2) → ℂ) (h : H) : regI L φ h = vec 0 φ h := by
   rw [QRead.vec_eq_tensV]
   ext p
   simp [regI, tensV_apply]
+
+/-- The register `φ` with a state of the bath, on a normalized register, has norm at most one. -/
+theorem norm_regI_le (L : Type) {Q : Type} [Fintype L] [DecidableEq L] [Fintype Q] [DecidableEq Q]
+    {φ : (Q → F2) → ℂ} (hφ : ∑ y, ‖φ y‖ ^ 2 = 1) :
+    ‖(regI L φ : H →L[ℂ] StateSp (Cfg L Q) H)‖ ≤ 1 := by
+  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun h₀ => ?_
+  have h1 := QRead.norm_vec_zero (L := L) φ h₀
+  rw [hφ, one_mul] at h1
+  rw [regI_apply, one_mul]
+  exact ((pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp h1).le
+
+section Comp
+
+variable {lv : ILevel A} {g : (A.C.L → Bool) → A.C.L → Bool}
+  {U : (A.C.L → Bool) → Finset lv.B.L → CoherentTower.Op (Cfg lv.B.L lv.B.Q) H}
+  {V : Finset lv.B.L → CoherentTower.Op (Cfg lv.B.L lv.B.Q) H}
+
+/-- **Operators on computer and bath that act by the decoded record**: if at every configuration
+`V Φ` is the operator `U (g κ) Φ` of the decoded record `κ`, then on the initial states with the
+register `φ` it is the operator with feed-forward of the family `U`. -/
+theorem ffFam_comp_regI (hV : ∀ Φ Ψ p, V Φ Ψ p =
+      U (g ((lv.withCtrl g).dec (regRec lv.B.prog p.1))) Φ Ψ p) (φ : (lv.B.Q → F2) → ℂ)
+    (Φ : Finset lv.B.L) :
+    ffFam lv g (fun κ Φ => U κ Φ ∘L regI lv.B.L φ) Φ = V Φ ∘L regI lv.B.L φ := by
+  ext h₀ p
+  rw [ffFam_apply]
+  exact (hV Φ (regI lv.B.L φ h₀) p).symm
+
+/-- The total operator with feed-forward of such a family, on the initial states. -/
+theorem sum_ffFam_comp_regI (hV : ∀ Φ Ψ p, V Φ Ψ p =
+      U (g ((lv.withCtrl g).dec (regRec lv.B.prog p.1))) Φ Ψ p) (φ : (lv.B.Q → F2) → ℂ) (h₀ : H) :
+    (∑ Φ, ffFam lv g (fun κ Φ => U κ Φ ∘L regI lv.B.L φ) Φ) h₀ = (∑ Φ, V Φ) (vec 0 φ h₀) := by
+  rw [_root_.sum_apply, _root_.sum_apply]
+  exact sum_congr rfl fun Φ _ => by
+    rw [ffFam_comp_regI hV, ContinuousLinearMap.comp_apply, regI_apply]
+
+/-- **The rates of such a family** are those of the operators `V`, on a normalized register. -/
+theorem isLocallyBounded_ffFam_comp_regI (hV : ∀ Φ Ψ p, V Φ Ψ p =
+      U (g ((lv.withCtrl g).dec (regRec lv.B.prog p.1))) Φ Ψ p) {φ : (lv.B.Q → F2) → ℂ}
+    (hφ : ∑ y, ‖φ y‖ ^ 2 = 1) {q : lv.B.L → ℝ} (hq : IsLocallyBounded V q) :
+    IsLocallyBounded (ffFam lv g fun κ Φ => U κ Φ ∘L regI lv.B.L φ) q := fun S => by
+  have e : ∑ Φ with S ⊆ Φ, ffFam lv g (fun κ Φ => U κ Φ ∘L regI lv.B.L φ) Φ =
+      (∑ Φ with S ⊆ Φ, V Φ) ∘L regI lv.B.L φ := by
+    ext1 h₀
+    rw [ContinuousLinearMap.comp_apply, _root_.sum_apply, _root_.sum_apply]
+    exact sum_congr rfl fun Φ _ => by rw [ffFam_comp_regI hV, ContinuousLinearMap.comp_apply]
+  rw [e]
+  exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
+    ((mul_le_of_le_one_right (norm_nonneg _) (norm_regI_le _ hφ)).trans (hq S))
+
+end Comp
+
+variable [CompleteSpace H]
+
+/-- **The evolution of a model with feed-forward preserves the norm** of a normalized state. -/
+theorem norm_evolution_eq_one {lv : ILevel A} {r : ℕ} (hg : IGood A lv) (Mh : FFHamModel lv H r)
+    {Ψ : StateSp (Cfg lv.B.L lv.B.Q) H} (hΨ : ‖Ψ‖ = 1) : ‖Mh.evolution Ψ‖ = 1 := by
+  rcases subsingleton_or_nontrivial H with hH | hH
+  · have h0 : Ψ = 0 := PiLp.ext fun _ => Subsingleton.elim _ _
+    rw [h0, norm_zero] at hΨ
+    exact absurd hΨ zero_ne_one
+  · rw [ContinuousLinearMap.norm_map_of_mem_unitary (Mh.evolution_mem_unitary hg), hΨ]
 
 /-- **The fault-path operators of a Hamiltonian model with feed-forward**, one family for every
 record, on the initial states of the bath and with the register `φ`. -/
@@ -139,23 +204,25 @@ noncomputable def FFHamModel.fam {lv : ILevel A} {r : ℕ} (M : FFHamModel lv H 
     H →L[ℂ] StateSp (Cfg lv.B.L lv.B.Q) H :=
   (M.slice κ).W Φ ∘L regI lv.B.L φ
 
-/-- **The fault-path operators with feed-forward of the family of a model** are those of the
-model with the controller reading the record through `g`. -/
-theorem FFHamModel.ffFam_fam {lv : ILevel A} (hg : IGood A lv) {r : ℕ} (M : FFHamModel lv H r)
-    (φ : (lv.B.Q → F2) → ℂ) {g : (A.C.L → Bool) → A.C.L → Bool} (hc : IsCausalMap A g)
-    (Φ : Finset lv.B.L) : ffFam lv g (M.fam φ) Φ = (M.withCtrl g hc).W Φ ∘L regI lv.B.L φ := by
-  ext h₀ p
-  rw [ffFam_apply, ContinuousLinearMap.comp_apply,
-    (M.withCtrl g hc).W_apply (igood_withCtrl hg hc)]
-  rfl
-
 /-- The total operator with feed-forward of the family of a model is its evolution. -/
 theorem FFHamModel.sum_ffFam_fam {lv : ILevel A} (hg : IGood A lv) {r : ℕ} (M : FFHamModel lv H r)
     (φ : (lv.B.Q → F2) → ℂ) {g : (A.C.L → Bool) → A.C.L → Bool} (hc : IsCausalMap A g) (h₀ : H) :
     (∑ Φ, ffFam lv g (M.fam φ) Φ) h₀ = (M.withCtrl g hc).evolution (vec 0 φ h₀) := by
-  rw [← (M.withCtrl g hc).sum_W, _root_.sum_apply, _root_.sum_apply]
-  refine sum_congr rfl fun Φ _ => ?_
-  rw [M.ffFam_fam hg φ hc, ContinuousLinearMap.comp_apply, regI_apply]
+  rw [← (M.withCtrl g hc).sum_W]
+  exact sum_ffFam_comp_regI ((M.withCtrl g hc).W_apply (igood_withCtrl hg hc)) φ h₀
+
+/-- **A Hamiltonian model with feed-forward gives a locally bounded family** (Lemma 15.6): with
+coupling terms of norm at most `η` and a normalized register `φ`, the rate of a location is `η`
+times the number of coupling terms there. -/
+theorem FFHamModel.isFFFaultFamily_fam_locCount {lv : ILevel A} (hg : IGood A lv) {r : ℕ}
+    (M : FFHamModel lv H r) {φ : (lv.B.Q → F2) → ℂ} (hφ : ∑ y, ‖φ y‖ ^ 2 = 1) {η : ℝ}
+    (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η) :
+    IsFFFaultFamily lv φ (M.fam φ) fun l => locCount M.cloc M.steps (some l) * η :=
+  ⟨fun κ Φ h₀ => by
+    rw [FFHamModel.fam, ContinuousLinearMap.comp_apply, regI_apply]
+    exact HamModel.W_mem_runSpanF (M.slice κ) Φ φ h₀,
+  fun g hc => isLocallyBounded_ffFam_comp_regI ((M.withCtrl g hc).W_apply (igood_withCtrl hg hc))
+    hφ ((M.withCtrl g hc).isLocallyBounded_W (igood_withCtrl hg hc) hη)⟩
 
 /-- **A Hamiltonian model with feed-forward gives a locally bounded family** (Lemma 15.6): with
 coupling terms of norm at most `η`, at most `m` of them at each location, and a normalized
@@ -166,28 +233,9 @@ theorem FFHamModel.isFFFaultFamily_fam {lv : ILevel A} (hg : IGood A lv) {r : �
     (hm : ∀ l, locCount M.cloc M.steps (some l) ≤ m) :
     IsFFFaultFamily lv φ (M.fam φ) fun _ => m * η := by
   have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
-  refine ⟨fun κ Φ h₀ => ?_, fun g hc S => ?_⟩
-  · rw [FFHamModel.fam, ContinuousLinearMap.comp_apply, regI_apply]
-    exact HamModel.W_mem_runSpanF (M.slice κ) Φ φ h₀
-  · have hI : ‖(regI lv.B.L φ : H →L[ℂ] StateSp (Cfg lv.B.L lv.B.Q) H)‖ ≤ 1 := by
-      refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun h₀ => ?_
-      have h1 := QRead.norm_vec_zero (L := lv.B.L) φ h₀
-      rw [hφ, one_mul] at h1
-      rw [regI_apply, one_mul]
-      exact ((pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp h1).le
-    have e : ∑ Φ with S ⊆ Φ, ffFam lv g (M.fam φ) Φ =
-        (∑ Φ with S ⊆ Φ, (M.withCtrl g hc).W Φ) ∘L regI lv.B.L φ := by
-      ext1 h₀
-      rw [ContinuousLinearMap.comp_apply, _root_.sum_apply, _root_.sum_apply]
-      exact sum_congr rfl fun Φ _ => by rw [M.ffFam_fam hg φ hc, ContinuousLinearMap.comp_apply]
-    rw [e]
-    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans
-      ((mul_le_of_le_one_right (norm_nonneg _) hI).trans ?_)
-    refine ((M.withCtrl g hc).isLocallyBounded_W (igood_withCtrl hg hc) hη S).trans
-      (prod_le_prod₀ (fun _ _ => by positivity) fun l _ => ?_)
-    have : (locCount (M.withCtrl g hc).cloc (M.withCtrl g hc).steps (some l) : ℝ) ≤ m := by
-      exact_mod_cast hm l
-    exact mul_le_mul_of_nonneg_right this hη0
+  have h := M.isFFFaultFamily_fam_locCount hg hφ hη
+  exact ⟨h.mem, fun g hc => isLocallyBounded_of_le (h.bound g hc) (fun _ => by positivity)
+    fun l => mul_le_mul_of_nonneg_right (by exact_mod_cast hm l) hη0⟩
 
 end Ham
 
@@ -258,12 +306,65 @@ end Law
 section Dist
 
 variable {Out Rm : Type} [Fintype Out] [DecidableEq Out] [Fintype Rm] [DecidableEq Rm]
-  {A : FCircuit Out} {M : MagicIn A Rm} {F : Fac} {lv : ILevel (compW A M F)}
+  {A : FCircuit Out} {M : MagicIn A Rm} {F : Fac} {Λ : Listing (compW A M F)}
+  {lv : ILevel (relist (compW A M F) Λ)}
+
+omit [Fintype Out] [DecidableEq Out] in
+/-- **Freezing the consumer's part of the record is causal** in every order of the locations of
+the composite circuit. -/
+theorem isCausalMap_freeze (f : A.C.L → Bool) :
+    IsCausalMap (relist (compW A M F) Λ) (freeze A M F f) := by
+  intro n κ κ' h i hi
+  rcases i with x | x | x
+  · exact h _ hi
+  · exact h _ hi
+  · rfl
+
+/-- **The good fault runs of every record factor through the consumer's law** (the conclusion of
+Lemma 15.7 for the factories): for two fault runs of the record `κ'` on good fault paths, from the
+register `φ`, the Gram form on the logical records with the factory part of `κ'` is the consumer's
+law under the flags of `κ'` times a constant. -/
+def GramFactors (lv : ILevel (relist (compW A M F) Λ)) (φ : (lv.B.Q → F2) → ℂ)
+    (good : Finset lv.B.L → Prop) : Prop :=
+  ∀ (κ' : (compW A M F).C.L → Bool) ⦃Ω Ω' : Finset lv.B.L⦄, good Ω → good Ω' →
+    ∀ ⦃N N' : lv.B.L → Bool → Matrix (lv.B.Q → F2) (lv.B.Q → F2) ℂ⦄,
+      N ∈ Frames (lv.slice κ') Ω → N' ∈ Frames (lv.slice κ') Ω' →
+        ∃ c : ℂ, ∀ κ, fac A M F κ = fac A M F κ' →
+          gramQ (readQ (lv.slice κ')) (QRead.runF (QRead.cfgOf φ) lv.B.prog N)
+              (QRead.runF (QRead.cfgOf φ) lv.B.prog N') κ =
+            c * (pA A M (cons A M F κ') (cons A M F κ) : ℂ)
+
+omit [Fintype Out] [DecidableEq Out] in
+/-- **On the good fault paths the law of every record factors through the ideal law of the
+consumer** (Lemma 15.7 for the factories), for every family of fault-path operators from the
+register `φ`: the law of the good part of the record `κ'`, on the logical records with the factory
+part of `κ'`, is the consumer's law under the flags of `κ'` times a weight. -/
+theorem exists_qlawW_factor {φ : (lv.B.Q → F2) → ℂ}
+    {W : ((compW A M F).C.L → Bool) → Finset lv.B.L → H₀ →L[ℂ] StateSp (Cfg lv.B.L lv.B.Q) H}
+    {p : lv.B.L → ℝ} (hW : IsFFFaultFamily lv φ W p) {good : Finset lv.B.L → Prop}
+    [DecidablePred good] (hF : GramFactors lv φ good) (h₀ : H₀) (κ' : (compW A M F).C.L → Bool) :
+    ∃ a : ℝ, ∀ κ, fac A M F κ = fac A M F κ' →
+      qlawW W good h₀ κ' κ = pA A M (cons A M F κ') (cons A M F κ) * a := by
+  let S : Set (Cfg lv.B.L lv.B.Q → ℂ) := {ξ | ∃ Ω, good Ω ∧ ∃ N ∈ Frames (lv.slice κ') Ω,
+    ξ = QRead.runF (QRead.cfgOf φ) lv.B.prog N}
+  have hv : (∑ Ω with good Ω, W κ' Ω) h₀ ∈
+      Submodule.span ℂ {w | ∃ ξ ∈ S, ∃ h : H, w = tensV ξ h} := by
+    rw [_root_.sum_apply]
+    refine Submodule.sum_mem _ fun Ω hΩ => Submodule.span_mono ?_ (hW.mem κ' Ω h₀)
+    rintro w ⟨ξ, ⟨N, hN, rfl⟩, h, rfl⟩
+    exact ⟨_, ⟨Ω, (mem_filter.mp hΩ).2, N, hN, rfl⟩, h, rfl⟩
+  have hS : ∀ ξ ∈ S, ∀ ξ' ∈ S, ∃ c : ℂ, ∀ κ ∈ {κ | fac A M F κ = fac A M F κ'},
+      gramQ (readQ (lv.slice κ')) ξ ξ' κ =
+        c * (pA A M (cons A M F κ') (cons A M F κ) : ℂ) := by
+    rintro ξ ⟨Ω, hΩ, N, hN, rfl⟩ ξ' ⟨Ω', hΩ', N', hN', rfl⟩
+    exact hF κ' hΩ hΩ' hN hN'
+  obtain ⟨a, ha⟩ := factor_of_gram_on (readQ (lv.slice κ')) {κ | fac A M F κ = fac A M F κ'} hS hv
+  exact ⟨a, fun κ hκ => (ha κ hκ).trans (mul_comm _ _)⟩
 
 omit [Fintype Out] [DecidableEq Out] in
 /-- **The mass of a frozen family**: if the laws of the records factor, the squared norm of the
 good part of the family frozen at the consumer's branch `f` is the total weight of `f`. -/
-theorem norm_sq_ffFam_freeze (hg : IGood (compW A M F) lv)
+theorem norm_sq_ffFam_freeze (hg : IGood (relist (compW A M F) Λ) lv)
     (W : ((compW A M F).C.L → Bool) → Finset lv.B.L → H₀ →L[ℂ] StateSp (Cfg lv.B.L lv.B.Q) H)
     (good : Finset lv.B.L → Prop) [DecidablePred good] (h₀ : H₀)
     (a : ((compW A M F).C.L → Bool) → ℝ)
@@ -271,7 +372,7 @@ theorem norm_sq_ffFam_freeze (hg : IGood (compW A M F) lv)
       qlawW W good h₀ κ' κ = pA A M (cons A M F κ') (cons A M F κ) * a κ') (f : A.C.L → Bool) :
     ‖(∑ Φ with good Φ, ffFam lv (freeze A M F f) W Φ) h₀‖ ^ 2 =
       ∑ x, a ((recSplit A M F).symm (x, f)) := by
-  rw [norm_sq_ffFam_eq_sum_qlawW hg (isCausalMap_freeze A M F f)]
+  rw [norm_sq_ffFam_eq_sum_qlawW hg (isCausalMap_freeze f)]
   have e : ∀ κ, qlawW W good h₀ (freeze A M F f κ) κ =
       pA A M f (cons A M F κ) * a (freeze A M F f κ) := fun κ =>
     hfac (freeze A M F f κ) κ (fac_freeze A M F f κ).symm
@@ -296,11 +397,12 @@ and such that on the records with the factory part of `κ'` the law of the good 
 record `κ'` is the consumer's law of the flags of `κ'` times a weight. Then the outcome
 distribution is within statistical distance `e (2 + 2 e)` of the ideal distribution of the
 consumer on perfect `|T⟩` states. -/
-theorem statDist_ffFam_le_of_qlawW (hg : IGood (compW A M F) lv)
+theorem statDist_ffFam_le_of_qlawW (hg : IGood (relist (compW A M F) Λ) lv)
     (W : ((compW A M F).C.L → Bool) → Finset lv.B.L → H₀ →L[ℂ] StateSp (Cfg lv.B.L lv.B.Q) H)
     (good : Finset lv.B.L → Prop) [DecidablePred good] {h₀ : H₀} {e : ℝ}
-    (hn : ∀ g, IsCausalMap (compW A M F) g → ‖(∑ Φ, ffFam lv g W Φ) h₀‖ = 1)
-    (hbad : ∀ g, IsCausalMap (compW A M F) g → ‖(∑ Φ with ¬ good Φ, ffFam lv g W Φ) h₀‖ ≤ e)
+    (hn : ∀ g, IsCausalMap (relist (compW A M F) Λ) g → ‖(∑ Φ, ffFam lv g W Φ) h₀‖ = 1)
+    (hbad : ∀ g, IsCausalMap (relist (compW A M F) Λ) g →
+      ‖(∑ Φ with ¬ good Φ, ffFam lv g W Φ) h₀‖ ≤ e)
     (hfac : ∀ κ', ∃ a : ℝ, ∀ κ, fac A M F κ = fac A M F κ' →
       qlawW W good h₀ κ' κ = pA A M (cons A M F κ') (cons A M F κ) * a) :
     statDist (outDistQ (fun p => (compW A M F).C.readout (lv.dec (regRec lv.B.prog p.1)))
@@ -314,7 +416,7 @@ theorem statDist_ffFam_le_of_qlawW (hg : IGood (compW A M F) lv)
     rw [sum_comm] at h
     simpa only [sum_ite_eq, mem_univ, ite_true] using h
   have hmass : ∀ f, |∑ y, a ((recSplit A M F).symm (y, f)) - 1| ≤ 2 * e + e ^ 2 := fun f => by
-    have hf := isCausalMap_freeze A M F f
+    have hf := isCausalMap_freeze (Λ := Λ) (M := M) (F := F) f
     rw [← norm_sq_ffFam_freeze hg W good h₀ a ha f]
     exact (norm_filter_bounds _ good (hn _ hf) (hbad _ hf)).2
   set G := (∑ Φ with good Φ, ffFam lv id W Φ) h₀ with hGdef
@@ -374,6 +476,28 @@ theorem statDist_ffFam_le_of_qlawW (hg : IGood (compW A M F) lv)
         gcongr
         exact h1.trans hb
     _ = e * (2 + 2 * e) := by ring
+
+/-- **The outcome distribution of a family of fault-path operators** (Theorem 15.5 from
+Lemma 15.7). Let `W` be a locally bounded family of fault-path operators, from the register `φ`,
+of a level of the composite circuit, and `good` a property of the fault paths for which the good
+fault runs of every record factor through the consumer's law. Suppose that for every controller
+that reads the record through a causal map the total operator has a normalized value at `h₀`,
+`‖h₀‖ ≤ 1`, and the bad part has norm at most `e`. Then the outcome distribution is within
+statistical distance `e (2 + 2 e)` of the ideal distribution of the consumer on perfect `|T⟩`
+states. -/
+theorem statDist_ffFam_le (hg : IGood (relist (compW A M F) Λ) lv) {φ : (lv.B.Q → F2) → ℂ}
+    {W : ((compW A M F).C.L → Bool) → Finset lv.B.L → H₀ →L[ℂ] StateSp (Cfg lv.B.L lv.B.Q) H}
+    {p : lv.B.L → ℝ} (hW : IsFFFaultFamily lv φ W p) {good : Finset lv.B.L → Prop}
+    [hd : DecidablePred good] (hF : GramFactors lv φ good) {h₀ : H₀} (h1 : ‖h₀‖ ≤ 1) {e : ℝ}
+    (hn : ∀ g, IsCausalMap (relist (compW A M F) Λ) g → ‖(∑ Φ, ffFam lv g W Φ) h₀‖ = 1)
+    (hbad : ∀ g, IsCausalMap (relist (compW A M F) Λ) g →
+      ‖∑ Φ with ¬ good Φ, ffFam lv g W Φ‖ ≤ e) :
+    statDist (outDistQ (fun p => (compW A M F).C.readout (lv.dec (regRec lv.B.prog p.1)))
+        ((∑ Φ, ffFam lv id W Φ) h₀)) (A.adaptLaw (embed M.ι sigmaT)) ≤ e * (2 + 2 * e) :=
+  statDist_ffFam_le_of_qlawW hg W good hn
+    (fun g hc => (ContinuousLinearMap.le_opNorm _ _).trans
+      ((mul_le_of_le_one_right (norm_nonneg _) h1).trans (hbad g hc)))
+    fun κ' => exists_qlawW_factor hW hF h₀ κ'
 
 end Dist
 

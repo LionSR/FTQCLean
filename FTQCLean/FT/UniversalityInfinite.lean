@@ -434,10 +434,7 @@ variable [Unique ι]
 
 theorem onSite_apply_unique (K : Matrix F2 F2 ℂ) (t s : ι → F2) :
     Qubit.onSite (default : ι) K t s = K (t default) (s default) := by
-  unfold Qubit.onSite
-  rw [Matrix.piKron_update_apply]
-  simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
-    Finset.mem_singleton, mul_ite, mul_one, mul_zero]
+  rw [Qubit.onSite_apply]
   exact ite_eq_left_of_eq_true _ _ (eq_true fun i hi ↦ absurd (Subsingleton.elim i default) hi)
 
 /-- On a one-qubit register every operator is a single-qubit gate on the qubit. -/

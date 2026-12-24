@@ -199,7 +199,11 @@ location, each with an arity, outcomes, parameters among which the classical con
 (the Pauli of a classically controlled Pauli), and for every parameter a projective instrument
 on the systems of the location. Different parameters give different instruments. Of an outcome
 only its visible part `vis` reaches the classical memory (the bit found by a preparation is not
-visible), and `rep` chooses an outcome with a given visible part. -/
+visible), and `rep` chooses an outcome with a given visible part. Of a basis state of a system
+only the part `rdL` can be read at the end of a circuit: the whole basis state (`Rd = Lb`,
+`rdL = id`) when the final computational-basis readout of a block determines that of its logical
+system, as for the codes of Calderbank, Shor and Steane, or nothing (`Rd = Unit`) for circuits
+whose results are the outcomes of their measurement locations, kept in the classical memory. -/
 structure Alphabet (Lb : Type) [Fintype Lb] [DecidableEq Lb] where
   /-- The shapes of location. -/
   Sh : Type
@@ -222,6 +226,10 @@ structure Alphabet (Lb : Type) [Fintype Lb] [DecidableEq Lb] where
   /-- An outcome with a given visible part. -/
   rep : ∀ σ, Ov σ → O σ
   vis_rep : ∀ σ v, vis σ (rep σ v) = v
+  /-- What the final readout of a system can show. -/
+  Rd : Type
+  /-- The part of a basis state of a system shown by the final readout. -/
+  rdL : Lb → Rd
 
 attribute [instance] Alphabet.instFintypeO Alphabet.instDecEqO
 
@@ -276,8 +284,8 @@ noncomputable def cm0 [Inhabited Lb] (m0 : Mm) : CMCircuit n (V → Lb) Mm Unit 
 end Prog
 
 /-- **A circuit over the alphabet `A`** on the blocks `B` with the classical memory `M`: a
-program, an input state, an initial memory and a readout of the final memory and of the final
-computational-basis readout. -/
+program, an input state, an initial memory and a readout of the final memory and of the readable
+part of the final computational-basis readout. -/
 structure ACircuit (A : Alphabet Lb) (n : ℕ) (B M Out : Type) [Fintype B] [DecidableEq B] where
   /-- The locations. -/
   prog : Prog A B M n
@@ -287,7 +295,7 @@ structure ACircuit (A : Alphabet Lb) (n : ℕ) (B M Out : Type) [Fintype B] [Dec
   /-- The initial memory. -/
   m0 : M
   /-- The readout. -/
-  read : M → (B → Lb) → Out
+  read : M → (B → A.Rd) → Out
 
 namespace ACircuit
 
@@ -296,7 +304,7 @@ variable {A : Alphabet Lb} {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B
 
 /-- The circuit with a noiseless classical memory. -/
 noncomputable def cm : CMCircuit n (B → Lb) M Out :=
-  C.prog.cm C.input C.input_norm C.m0 C.read
+  C.prog.cm C.input C.input_norm C.m0 fun m σ => C.read m (A.rdL ∘ σ)
 
 /-- The blocks of each location. -/
 def blk (j : Fin (n + 2)) : Finset B :=
@@ -318,8 +326,9 @@ open Kit in
 block has the physical systems `W` (workspace included) and syndromes `Rb`, with a classical
 scratch memory `Sc` per block.
 
-* `code`: the code of a block with a unitary \*-decoder; `rdW` reads the logical basis state
-  off a computational-basis readout of the block, as the \*-decoder does (`rdW_dec`).
+* `code`: the code of a block with a unitary \*-decoder; `rdW` reads the readable part of the
+  logical basis state off the readable part of a computational-basis readout of the block, as the
+  \*-decoder does (`rdW_dec`).
 * `ec`: the EC gadget, a program on the systems of one block with the scratch of the block as
   memory.
 * For every shape `σ`: the gadget, `ng σ + 2` locations (`gsh`, `gpos`) on the systems of the
@@ -334,11 +343,11 @@ structure Kit {Lb : Type} [Fintype Lb] [DecidableEq Lb] (A : Kit.Alphabet Lb) (W
     [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] where
   /-- The code of a block, in decoded coordinates. -/
   code : BlockCode (W → Lb) Lb Rb
-  /-- The logical basis state read off a readout of the block. -/
-  rdW : (W → Lb) → Lb
-  rdW_dec : ∀ l, Matrix.diagonal (fun σ : W → Lb => if rdW σ = l then (1 : ℂ) else 0) =
-    code.Dᴴ * (Matrix.diagonal (fun x : Lb => if x = l then (1 : ℂ) else 0) ⊗ₖ
-      (1 : Matrix Rb Rb ℂ)) * code.D
+  /-- The readable part of the logical basis state, read off a readout of the block. -/
+  rdW : (W → A.Rd) → A.Rd
+  /-- A readout of the block on which the \*-decoder has a nonzero amplitude for the logical basis
+  state `l` is read as `l`. -/
+  rdW_dec : ∀ l s σ, code.D (l, s) σ ≠ 0 → rdW (A.rdL ∘ σ) = A.rdL l
   /-- The initial scratch of a block. -/
   s0 : Sc
   /-- The EC gadget has `ne + 2` locations. -/

@@ -16,7 +16,8 @@ The compilation `QSpec.compile` replaces a location by its segment, a gadget fol
 EC gadgets of its blocks, of at most `459` locations. A schedule `τ` of the circuit gives the
 schedule `QSpec.ctime` of the compiled circuit: the location `t` of the segment of `j` runs at
 the step `459 τ j + t`. The segments of the locations of one step of the circuit run in
-parallel; inside a segment the locations run one per step.
+parallel; inside a segment the locations run one per step. More generally, `QSpec.pctime` has
+windows of `P ≥ 459` steps in which the segment of `j` starts at the step `o j`.
 
 The segment of a wait location is seven physical wait locations followed by the EC gadget of
 the block: the storage gadget of Definition 10.5 with its error correction.
@@ -28,13 +29,15 @@ segment. So at most `1835` wait locations precede a location of the compiled cir
 
 ## Main definitions
 
-* `QSpec.ctime`: the schedule of the compiled circuit.
+* `QSpec.pctime`, `QSpec.ctime`: the schedules of the compiled circuit.
 
 ## Main statements
 
-* `QSpec.isSched_compile`: it is a valid schedule.
+* `QSpec.isSched_pctime`, `QSpec.isSched_compile`: they are valid schedules.
 * `segOp_ws_prep_or_earlier`, `segOp_touch_data`: the use of the qubits of a block in a segment.
-* `QSpec.gap_compile_le`, `QSpec.wlen_compile_le`: the bounds `916` and `1836`.
+* `QSpec.gap_pctime_le`, `QSpec.gap_compile_le`: a qubit is idle for at most `2 P - 2` steps, hence
+  at most `916` steps for `P = 459`.
+* `QSpec.wlen_compile_le`: the bound `1836`.
 -/
 
 open Finset
@@ -317,11 +320,6 @@ theorem getLast?_filter_finRange_eq_some_iff {N : ℕ} (P : Fin N → Prop) [Dec
   · exact absurd hP (hmax' i h)
 
 omit [Fintype Q] in
-/-- The qubits of the list of a location are qubits of the location. -/
-theorem QK.mem_supp_of_mem_qs {a : QK Q} {q : Q} (h : q ∈ a.qs) : q ∈ a.supp := by
-  cases a <;> simp_all [QK.qs, QK.supp, QK.op, QOp.supp]
-
-omit [Fintype Q] in
 /-- A reset on a qubit is the preparation of `|0⟩` or of `|A⟩` on it. -/
 theorem QK.eq_reset_of_mem_supp {a : QK Q} {q : Q} (hr : a.IsReset) (hq : q ∈ a.supp) :
     a = .prep q ∨ a = .inj q := by
@@ -345,27 +343,32 @@ theorem locEq_lt_of_lt (A : QSpec Q n Out) {j k : Fin (n + 2)} (t : Fin (A.kind 
   simp only
   omega
 
-/-- **The schedule of the compiled circuit**: the location `t` of the segment of `j` runs at
-the step `459 τ j + t`. -/
-def ctime (A : QSpec Q n Out) (τ : Fin (n + 2) → ℕ) (y : Fin (A.nc + 2)) : ℕ :=
-  459 * τ (A.locEq.symm y).1 + (A.locEq.symm y).2.val
+/-- **The schedule of the compiled circuit in windows of `P` steps**: the location `t` of the
+segment of `j` runs at the step `P τ j + o j + t`. -/
+def pctime (A : QSpec Q n Out) (P : ℕ) (τ o : Fin (n + 2) → ℕ) (y : Fin (A.nc + 2)) : ℕ :=
+  P * τ (A.locEq.symm y).1 + o (A.locEq.symm y).1 + (A.locEq.symm y).2.val
 
-theorem ctime_locEq (A : QSpec Q n Out) (τ : Fin (n + 2) → ℕ) (j : Fin (n + 2))
-    (t : Fin (A.kind j).len) : A.ctime τ (A.locEq ⟨j, t⟩) = 459 * τ j + t.val := by
-  unfold ctime
+theorem pctime_locEq (A : QSpec Q n Out) (P : ℕ) (τ o : Fin (n + 2) → ℕ) (j : Fin (n + 2))
+    (t : Fin (A.kind j).len) : A.pctime P τ o (A.locEq ⟨j, t⟩) = P * τ j + o j + t.val := by
+  unfold pctime
   rw [Equiv.symm_apply_apply]
 
-/-- **The compiled circuit of a scheduled circuit is scheduled** by `ctime`: the segments of
-two locations that may run in either order act on disjoint blocks, read the memory of other
-blocks only through their decoded data slots, and write data slots only when their location
-writes the slot of the block. -/
-theorem isSched_compile {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ} (h : A.IsSched τ) :
-    A.compile.IsSched (A.ctime τ) := by
+/-- **The schedule of the compiled circuit**: the location `t` of the segment of `j` runs at
+the step `459 τ j + t`. -/
+def ctime (A : QSpec Q n Out) (τ : Fin (n + 2) → ℕ) : Fin (A.nc + 2) → ℕ :=
+  A.pctime 459 τ fun _ => 0
+
+/-- **The compiled circuit of a scheduled circuit is scheduled** by `pctime`, if the segment of
+every location fits into its window: the segments of two locations that may run in either order act
+on disjoint blocks, read the memory of other blocks only through their decoded data slots, and write
+data slots only when their location writes the slot of the block. -/
+theorem isSched_pctime {A : QSpec Q n Out} {τ o : Fin (n + 2) → ℕ} (h : A.IsSched τ) {P : ℕ}
+    (ho : ∀ j, o j + 459 ≤ P) : A.compile.IsSched (A.pctime P τ o) := by
   intro y₁ y₂ hlt hle
   obtain ⟨⟨j₁, t₁⟩, rfl⟩ := A.locEq.surjective y₁
   obtain ⟨⟨j₂, t₂⟩, rfl⟩ := A.locEq.surjective y₂
   obtain ⟨hj, ht⟩ := A.locEq_lt hlt
-  rw [ctime_locEq, ctime_locEq] at hle
+  rw [pctime_locEq, pctime_locEq] at hle
   have hj' : j₁ < j₂ := lt_of_le_of_ne hj fun e => by
     subst e
     have := ht rfl
@@ -374,6 +377,10 @@ theorem isSched_compile {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ} (h : A.Is
   have hτ : τ j₂ ≤ τ j₁ := by
     have := t₁.isLt
     have := QK.len_le (A.kind j₁)
+    have := ho j₁
+    by_contra hc
+    have := Nat.mul_le_mul_left P (show τ j₁ + 1 ≤ τ j₂ by omega)
+    rw [Nat.mul_succ] at this
     omega
   obtain ⟨hd, h₁, h₂⟩ := h j₁ j₂ hj' hτ
   simp only [QSpec.blk, compile_kind]
@@ -381,11 +388,16 @@ theorem isSched_compile {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ} (h : A.Is
     (segOp_supp _ _ x hx₂), segOp_readsOn_compl hd h₁ _ _,
     segOp_readsOn_compl hd.symm h₂ _ _⟩
 
-/-- **A qubit of the compiled circuit of a full circuit is idle for at most `916` steps**
+/-- **The compiled circuit of a scheduled circuit is scheduled** by `ctime`. -/
+theorem isSched_compile {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ} (h : A.IsSched τ) :
+    A.compile.IsSched (A.ctime τ) :=
+  isSched_pctime h fun _ => le_rfl
+
+/-- **A qubit of the compiled circuit of a full circuit is idle for at most `2 P - 2` steps**
 before a location acting on it. -/
-theorem gap_compile_le {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ} (hS : A.IsSched τ)
-    (hF : A.IsFull τ) (y : Fin (A.nc + 2)) {x : Q × MQ} (hx : x ∈ A.compile.blk y) :
-    A.compile.gap (A.ctime τ) y x ≤ 916 := by
+theorem gap_pctime_le {A : QSpec Q n Out} {τ o : Fin (n + 2) → ℕ} (hS : A.IsSched τ)
+    (hF : A.IsFull τ) {P : ℕ} (ho : ∀ j, o j + 459 ≤ P) (y : Fin (A.nc + 2)) {x : Q × MQ}
+    (hx : x ∈ A.compile.blk y) : A.compile.gap (A.pctime P τ o) y x ≤ 2 * P - 2 := by
   obtain ⟨⟨j, t⟩, rfl⟩ := A.locEq.surjective y
   obtain ⟨q, μ⟩ := x
   unfold gap
@@ -394,10 +406,11 @@ theorem gap_compile_le {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ} (hS : A.Is
   rcases hp : A.compile.prev (A.locEq ⟨j, t⟩) (q, μ) with _ | y'
   · simp
   obtain ⟨⟨j', t'⟩, rfl⟩ := A.locEq.surjective y'
-  simp only [Option.elim, ctime_locEq]
+  simp only [Option.elim, pctime_locEq]
   obtain ⟨⟨hlt, hx'⟩, hmax⟩ := A.compile.prev_eq_some_iff_forall_not.1 hp
   obtain ⟨hjj, -⟩ := A.locEq_lt hlt
   have htl : t.val < 459 := t.isLt.trans_le (QK.len_le _)
+  have hP := ho j
   rcases lt_or_eq_of_le hjj with hj | rfl
   swap
   · simp only at htl ⊢
@@ -431,25 +444,24 @@ theorem gap_compile_le {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ} (hS : A.Is
     · exact hearly _ h hm₀
   have hτ : τ j' < τ j := lt_of_not_ge fun hle =>
     disjoint_left.1 (hS j' j hj hle).1 (segOp_supp _ _ _ hx') hq
-  have := hF j q hq hnr j' hprev
+  obtain hτ' : τ j = τ j' + 1 := by
+    have := hF j q hq hnr j' hprev
+    omega
+  rw [hτ', Nat.mul_succ]
   omega
+
+/-- **A qubit of the compiled circuit of a full circuit is idle for at most `916` steps**
+before a location acting on it. -/
+theorem gap_compile_le {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ} (hS : A.IsSched τ)
+    (hF : A.IsFull τ) (y : Fin (A.nc + 2)) {x : Q × MQ} (hx : x ∈ A.compile.blk y) :
+    A.compile.gap (A.ctime τ) y x ≤ 916 :=
+  gap_pctime_le hS hF (fun _ => le_rfl) y hx
 
 /-- **At most `1835` wait locations precede a location of the compiled circuit of a full
 circuit.** -/
 theorem wlen_compile_le {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ} (hS : A.IsSched τ)
-    (hF : A.IsFull τ) (y : Fin (A.nc + 2)) : A.compile.wlen (A.ctime τ) y ≤ 1836 := by
-  unfold wlen wcells
-  rw [List.length_flatMap]
-  have hs := List.sum_le_length_nsmul
-    ((A.compile.kind y).qs.map fun q => ((List.range (A.compile.gap (A.ctime τ) y q)).map
-      fun s => (q, A.ctime τ y - A.compile.gap (A.ctime τ) y q + s)).length) 916
-    (fun g hg => by
-      obtain ⟨q, hq, rfl⟩ := List.mem_map.1 hg
-      rw [List.length_map, List.length_range]
-      exact gap_compile_le hS hF y (QK.mem_supp_of_mem_qs hq))
-  have hl := QK.length_qs_le (A.compile.kind y)
-  rw [List.length_map, smul_eq_mul] at hs
-  omega
+    (hF : A.IsFull τ) (y : Fin (A.nc + 2)) : A.compile.wlen (A.ctime τ) y ≤ 1836 :=
+  (A.compile.wlen_le_of_gap_le _ fun _ hq => gap_compile_le hS hF y hq).trans (by norm_num)
 
 end QSpec
 

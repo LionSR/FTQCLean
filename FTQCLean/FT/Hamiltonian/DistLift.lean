@@ -699,27 +699,27 @@ lifts, for any two fault paths of the level `n` whose level-`0` bad sets lie in 
 of the slice `κ'` of the level `n` avoiding both, from the placed register frame
 `X^{u.1} Z^{u.2}`, whose record flip the decoder of the level turns into the record flip of the
 given path. -/
-theorem spath_jlevelW (M : MagicIn A R) (σ : Matrix (R → F2) (R → F2) ℂ) (κ' : A.C.L → Bool)
-    {Ψ₀ : Finset (jlevel M 0).B.L} {u : Fr R} {wf : Fr (jlevel M 0).B.Q}
-    {Fl : (jlevel M 0).B.L → Bool}
-    (hpath : SPath (((jlevel M 0).toI σ).slice κ').basis (((jlevel M 0).toI σ).slice κ').had
-      (((jlevel M 0).toI σ).slice κ').ph Ψ₀ (jlevel M 0).B.prog
-      (ext (jlevel M 0).ι u.1, ext (jlevel M 0).ι u.2) wf Fl) :
+theorem spath_jlevelW {𝓜 : Type} [SMagic 𝓜 A R] (M : 𝓜) (σ : Matrix (R → F2) (R → F2) ℂ)
+    (κ' : A.C.L → Bool) {Ψ₀ : Finset (jlev0 M).B.L} {u : Fr R} {wf : Fr (jlev0 M).B.Q}
+    {Fl : (jlev0 M).B.L → Bool}
+    (hpath : SPath (((jlev0 M).toI σ).slice κ').basis (((jlev0 M).toI σ).slice κ').had
+      (((jlev0 M).toI σ).slice κ').ph Ψ₀ (jlev0 M).B.prog
+      (ext (jlev0 M).ι u.1, ext (jlev0 M).ι u.2) wf Fl) :
     ∀ (n : ℕ) (Φ Φ' : Finset (jlevelW M n).B.L), jbadToW M n Φ ∪ jbadToW M n Φ' ⊆ Ψ₀ →
       ∃ (W' : Fr (jlevelW M n).B.Q) (F' : (jlevelW M n).B.L → Bool),
         SPath (((jlevelW M n).toI σ).slice κ').basis (((jlevelW M n).toI σ).slice κ').had
           (((jlevelW M n).toI σ).slice κ').ph (Φ ∪ Φ') (jlevelW M n).B.prog
           (ext (jlevelW M n).ι u.1, ext (jlevelW M n).ι u.2) W' F' ∧
         ∀ ρ, (jlevelW M n).roK κ' (ρ + regRec (jlevelW M n).B.prog F') =
-          (jlevelW M n).roK κ' ρ + (regRec (jlevel M 0).B.prog Fl : A.C.L → Bool)
+          (jlevelW M n).roK κ' ρ + (regRec (jlev0 M).B.prog Fl : A.C.L → Bool)
   | 0, Φ, Φ', hΦ => by
-    obtain ⟨h, hro⟩ := spath_fillW (jlevel0 M) (isSched_seqTime _) σ κ' hpath
+    obtain ⟨h, hro⟩ := spath_fillW (jlev0 M) (isSched_jtime0 M) σ κ' hpath
       (Φ := Φ) (Φ' := Φ') hΦ
     exact ⟨_, _, h, hro⟩
   | n + 1, Φ, Φ', hΦ => by
     obtain ⟨W, F₁, hs, hro⟩ := spath_jlevelW M σ κ' hpath n
       (jbadW (jlevelW M n) (jtimeW M n) Φ) (jbadW (jlevelW M n) (jtimeW M n) Φ') hΦ
-    obtain ⟨W', F', hs', hro'⟩ := spath_nextW (jgood_levelW M n).toLate (isSched_injTime M n) σ κ'
+    obtain ⟨W', F', hs', hro'⟩ := spath_nextW (SMagic.jgood_levelW M n) (isSched_injTime M n) σ κ'
       hs (Φ := Φ) (Φ' := Φ') subset_rfl
     refine ⟨W', F', hs', fun ρ => ?_⟩
     obtain ⟨ρ', h1, h2⟩ := hro' ρ
@@ -727,48 +727,50 @@ theorem spath_jlevelW (M : MagicIn A R) (σ : Matrix (R → F2) (R → F2) ℂ) 
 
 end Step
 
-variable {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCircuit Out) (M : MagicIn A Rm)
-  (F : Fac)
+namespace SMagic
 
-/-- **The level `n` of the scheduled tower of the composite circuit on perfect `|T⟩` states.** -/
-noncomputable abbrev lvn (n : ℕ) : ILevel (compW A M F) :=
-  (jlevelW (compMagic A M F) n).toI sigmaT
+variable {Out : Type} {A : FCircuit Out} {R : Type} [Fintype R] [DecidableEq R] {𝓜 : Type}
+  [SMagic 𝓜 A R] (M : 𝓜)
 
-/-- **The level `0` of the composite circuit** (without wait fills) on perfect `|T⟩` states:
-the circuit itself, whose logical record is its record. -/
-noncomputable abbrev lv0 : ILevel (compW A M F) :=
-  (jlevel (compMagic A M F) 0).toI sigmaT
+/-- **The level `n` of the scheduled tower on perfect `|T⟩` states.** -/
+noncomputable abbrev lvn (n : ℕ) : ILevel A :=
+  (jlevelW M n).toI sigmaT
 
-/-- **The input waits of the raw magic states** among the locations of the composite circuit. -/
-noncomputable def leafW : Finset (compW A M F).C.L := univ.image Sum.inl
+/-- **The level `0`** (without wait fills) on perfect `|T⟩` states: the circuit itself, whose
+logical record is its record. -/
+noncomputable abbrev lv0 : ILevel A :=
+  (jlev0 M).toI sigmaT
+
+/-- **The leaves**: the first locations on the raw magic qubits, their input waits. -/
+noncomputable def leaves : Finset A.C.L := univ.image (jlev0 M).wl
 
 open scoped Classical in
 /-- **The bad leaves of a fault path of the level `n`**: the raw magic qubits whose input wait
 belongs to the level-`0` bad set of the fault path. -/
-noncomputable def leafBad (n : ℕ) (Φ : Finset (jlevelW (compMagic A M F) n).B.L) :
-    Finset (Rm × F.Lv) :=
-  univ.filter fun x => Sum.inl x ∈ jbadToW (compMagic A M F) n Φ
+noncomputable def leafBad (n : ℕ) (Φ : Finset (jlevelW M n).B.L) :
+    Finset R :=
+  univ.filter fun x => (jlev0 M).wl x ∈ jbadToW M n Φ
 
 /-- **The fault run of the level `n`** with the location operators `N`, from the raw register
 state `ψ` placed in the raw magic qubits of the level. -/
 noncomputable def runW (n : ℕ)
-    (N : (jlevelW (compMagic A M F) n).B.L → Bool →
-      Matrix ((jlevelW (compMagic A M F) n).B.Q → F2)
-        ((jlevelW (compMagic A M F) n).B.Q → F2) ℂ)
-    (ψ : (Rm × F.Lv → F2) → ℂ) :
-    Cfg (jlevelW (compMagic A M F) n).B.L (jlevelW (compMagic A M F) n).B.Q → ℂ :=
-  QRead.runF (QRead.cfgOf (isoM (jlevelW (compMagic A M F) n).ι *ᵥ ψ))
-    (jlevelW (compMagic A M F) n).B.prog N
+    (N : (jlevelW M n).B.L → Bool →
+      Matrix ((jlevelW M n).B.Q → F2)
+        ((jlevelW M n).B.Q → F2) ℂ)
+    (ψ : (R → F2) → ℂ) :
+    Cfg (jlevelW M n).B.L (jlevelW M n).B.Q → ℂ :=
+  QRead.runF (QRead.cfgOf (isoM (jlevelW M n).ι *ᵥ ψ))
+    (jlevelW M n).B.prog N
 
 /-- **The ideal effect of a logical record on the raw register**: the level-`0` effect
 `∑_{m ↦ κ} K_mᴴ K_m` of the record `κ` in the slice `κ'`, pulled back along the placement of
 the raw register. -/
-noncomputable def gR (κ' κ : (compW A M F).C.L → Bool) :
-    Matrix (Rm × F.Lv → F2) (Rm × F.Lv → F2) ℂ :=
-  (isoM (jlevel (compMagic A M F) 0).ι)ᴴ *
-    @id (Matrix ((jlevel (compMagic A M F) 0).B.Q → F2) ((jlevel (compMagic A M F) 0).B.Q → F2) ℂ)
-      (gE ((lv0 A M F).slice κ') κ) *
-    isoM (jlevel (compMagic A M F) 0).ι
+noncomputable def gR (κ' κ : A.C.L → Bool) :
+    Matrix (R → F2) (R → F2) ℂ :=
+  (isoM (jlev0 M).ι)ᴴ *
+    @id (Matrix ((jlev0 M).B.Q → F2) ((jlev0 M).B.Q → F2) ℂ)
+      (gE ((lv0 M).slice κ') κ) *
+    isoM (jlev0 M).ι
 
 /-- **The lift of a leaf-avoiding path to every level of the scheduled tower** (the frame half of
 Lemma 15.7). Let a binary symplectic path of the slice `κ'` of the level `0` avoid a set `Ψ₀` of
@@ -779,54 +781,54 @@ raw magic qubits. Then for any two fault paths of the level `n` whose level-`0` 
 * a path of the slice `κ'` of the level `n` from `W₀` that avoids both fault paths;
 * the record flip `F'` of that path, which the decoder of `κ'` turns into the record flip of
   the level-`0` path. -/
-theorem liftW (κ' : (compW A M F).C.L → Bool) (Ψ₀ : Finset (compW A M F).C.L)
-    (u : Fr (Rm × F.Lv)) (wf : Fr (compW A M F).C.Q) (Fl : (compW A M F).C.L → Bool)
-    (hpath : SPath ((lv0 A M F).slice κ').basis ((lv0 A M F).slice κ').had
-      ((lv0 A M F).slice κ').ph Ψ₀ (lv0 A M F).B.prog
-      (ext (jlevel (compMagic A M F) 0).ι u.1, ext (jlevel (compMagic A M F) 0).ι u.2) wf Fl)
-    (n : ℕ) (Φ Φ' : Finset (jlevelW (compMagic A M F) n).B.L)
-    (hΦ : jbadToW (compMagic A M F) n Φ ∪ jbadToW (compMagic A M F) n Φ' ⊆ Ψ₀) :
-    ∃ (W₀ W' : Fr (jlevelW (compMagic A M F) n).B.Q)
-      (F' : (jlevelW (compMagic A M F) n).B.L → Bool),
-      (∀ ψ, pmat W₀.1 W₀.2 *ᵥ (isoM (jlevelW (compMagic A M F) n).ι *ᵥ ψ) =
-        isoM (jlevelW (compMagic A M F) n).ι *ᵥ (pmat u.1 u.2 *ᵥ ψ)) ∧
-      SPath ((lvn A M F n).slice κ').basis ((lvn A M F n).slice κ').had
-        ((lvn A M F n).slice κ').ph (Φ ∪ Φ') (lvn A M F n).B.prog W₀ W' F' ∧
-      ∀ ρ, (lvn A M F n).roK κ' (ρ + regRec (lvn A M F n).B.prog F') =
-        (lvn A M F n).roK κ' ρ +
-          (regRec (lv0 A M F).B.prog Fl : (compW A M F).C.L → Bool) := by
-  obtain ⟨W', F', hs, hro⟩ := spath_jlevelW (compMagic A M F) sigmaT κ' hpath n Φ Φ' hΦ
-  refine ⟨(ext (jlevelW (compMagic A M F) n).ι u.1, ext (jlevelW (compMagic A M F) n).ι u.2),
+theorem liftW (κ' : A.C.L → Bool) (Ψ₀ : Finset A.C.L)
+    (u : Fr R) (wf : Fr A.C.Q) (Fl : A.C.L → Bool)
+    (hpath : SPath ((lv0 M).slice κ').basis ((lv0 M).slice κ').had
+      ((lv0 M).slice κ').ph Ψ₀ (lv0 M).B.prog
+      (ext (jlev0 M).ι u.1, ext (jlev0 M).ι u.2) wf Fl)
+    (n : ℕ) (Φ Φ' : Finset (jlevelW M n).B.L)
+    (hΦ : jbadToW M n Φ ∪ jbadToW M n Φ' ⊆ Ψ₀) :
+    ∃ (W₀ W' : Fr (jlevelW M n).B.Q)
+      (F' : (jlevelW M n).B.L → Bool),
+      (∀ ψ, pmat W₀.1 W₀.2 *ᵥ (isoM (jlevelW M n).ι *ᵥ ψ) =
+        isoM (jlevelW M n).ι *ᵥ (pmat u.1 u.2 *ᵥ ψ)) ∧
+      SPath ((lvn M n).slice κ').basis ((lvn M n).slice κ').had
+        ((lvn M n).slice κ').ph (Φ ∪ Φ') (lvn M n).B.prog W₀ W' F' ∧
+      ∀ ρ, (lvn M n).roK κ' (ρ + regRec (lvn M n).B.prog F') =
+        (lvn M n).roK κ' ρ +
+          (regRec (lv0 M).B.prog Fl : A.C.L → Bool) := by
+  obtain ⟨W', F', hs, hro⟩ := spath_jlevelW M sigmaT κ' hpath n Φ Φ' hΦ
+  refine ⟨(ext (jlevelW M n).ι u.1, ext (jlevelW M n).ι u.2),
     W', F', fun ψ => ?_, hs, hro⟩
   rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec,
-    pmat_ext_mul_isoM (jgood_levelW (compMagic A M F) n).inj]
+    pmat_ext_mul_isoM (SMagic.jgood_levelW M n).inj]
 
 /-- **A logical Pauli frame through the level `n`.** For a leaf-avoiding path of the slice `κ'`
 of the level `0` from the raw frame `u`, and two fault paths whose level-`0` bad sets lie in the
 avoided set, one monomial symmetry of the configurations of the level `n` does both of:
 * it shifts the decoded record by the record flip of the path;
 * it maps the fault runs on both paths from `ψ` to those from `X^{u.1} Z^{u.2} ψ`. -/
-theorem exists_frame_jlevelW (κ' : (compW A M F).C.L → Bool) {Ψ₀ : Finset (compW A M F).C.L}
-    {u : Fr (Rm × F.Lv)} {wf : Fr (compW A M F).C.Q} {Fl : (compW A M F).C.L → Bool}
-    (hpath : SPath ((lv0 A M F).slice κ').basis ((lv0 A M F).slice κ').had
-      ((lv0 A M F).slice κ').ph Ψ₀ (lv0 A M F).B.prog
-      (ext (jlevel (compMagic A M F) 0).ι u.1, ext (jlevel (compMagic A M F) 0).ι u.2) wf Fl)
-    (n : ℕ) {Φ Φ' : Finset (jlevelW (compMagic A M F) n).B.L}
-    (hΦ : jbadToW (compMagic A M F) n Φ ∪ jbadToW (compMagic A M F) n Φ' ⊆ Ψ₀)
-    {N N' : (jlevelW (compMagic A M F) n).B.L → Bool →
-      Matrix ((jlevelW (compMagic A M F) n).B.Q → F2)
-        ((jlevelW (compMagic A M F) n).B.Q → F2) ℂ}
-    (hN : N ∈ Frames ((lvn A M F n).slice κ') Φ)
-    (hN' : N' ∈ Frames ((lvn A M F n).slice κ') Φ') :
-    ∃ V : PFrame (jlevelW (compMagic A M F) n).B.L (jlevelW (compMagic A M F) n).B.Q,
+theorem exists_frame_jlevelW (κ' : A.C.L → Bool) {Ψ₀ : Finset A.C.L}
+    {u : Fr R} {wf : Fr A.C.Q} {Fl : A.C.L → Bool}
+    (hpath : SPath ((lv0 M).slice κ').basis ((lv0 M).slice κ').had
+      ((lv0 M).slice κ').ph Ψ₀ (lv0 M).B.prog
+      (ext (jlev0 M).ι u.1, ext (jlev0 M).ι u.2) wf Fl)
+    (n : ℕ) {Φ Φ' : Finset (jlevelW M n).B.L}
+    (hΦ : jbadToW M n Φ ∪ jbadToW M n Φ' ⊆ Ψ₀)
+    {N N' : (jlevelW M n).B.L → Bool →
+      Matrix ((jlevelW M n).B.Q → F2)
+        ((jlevelW M n).B.Q → F2) ℂ}
+    (hN : N ∈ Frames ((lvn M n).slice κ') Φ)
+    (hN' : N' ∈ Frames ((lvn M n).slice κ') Φ') :
+    ∃ V : PFrame (jlevelW M n).B.L (jlevelW M n).B.Q,
       (∀ l b, star (V.cph l b) * V.cph l b = 1) ∧
-      (∀ p, readQ ((lvn A M F n).slice κ') (V.shiftE p) =
-        readQ ((lvn A M F n).slice κ') p +
-          (regRec (lv0 A M F).B.prog Fl : (compW A M F).C.L → Bool)) ∧
-      (∀ ψ, runW A M F n N (pmat u.1 u.2 *ᵥ ψ) = V.act (runW A M F n N ψ)) ∧
-      ∀ ψ, runW A M F n N' (pmat u.1 u.2 *ᵥ ψ) = V.act (runW A M F n N' ψ) := by
-  obtain ⟨W₀, W', F', hlog, hs, hdec⟩ := liftW A M F κ' Ψ₀ u wf Fl hpath n Φ Φ' hΦ
-  set D := (lvn A M F n).slice κ'
+      (∀ p, readQ ((lvn M n).slice κ') (V.shiftE p) =
+        readQ ((lvn M n).slice κ') p +
+          (regRec (lv0 M).B.prog Fl : A.C.L → Bool)) ∧
+      (∀ ψ, runW M n N (pmat u.1 u.2 *ᵥ ψ) = V.act (runW M n N ψ)) ∧
+      ∀ ψ, runW M n N' (pmat u.1 u.2 *ᵥ ψ) = V.act (runW M n N' ψ) := by
+  obtain ⟨W₀, W', F', hlog, hs, hdec⟩ := liftW M κ' Ψ₀ u wf Fl hpath n Φ Φ' hΦ
+  set D := (lvn M n).slice κ'
   let U : PFrame D.L D.Q := ⟨0, fun _ _ => 1, ⟨W₀.1, W₀.2, 0⟩⟩
   obtain ⟨V, hV, -, -, hfl⟩ := exists_achain_of_spath D D.prog U W' F' D.nodup
     (fun _ _ => ⟨rfl, rfl⟩) hs
@@ -836,18 +838,18 @@ theorem exists_frame_jlevelW (κ' : (compW A M F).C.L → Bool) {Ψ₀ : Finset 
       fun _ _ => by simp [U]
   have hrun : ∀ {Ψ : Finset D.L} {N : D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ},
       N ∈ Frames D Ψ → Ψ ⊆ Φ ∪ Φ' →
-        ∀ ψ, runW A M F n N (pmat u.1 u.2 *ᵥ ψ) = V.act (runW A M F n N ψ) := by
+        ∀ ψ, runW M n N (pmat u.1 u.2 *ᵥ ψ) = V.act (runW M n N ψ) := by
     intro Ψ N hN hΨ ψ
-    have h := foldl_slotC_act N _ U V (QRead.cfgOf (isoM (jlevelW (compMagic A M F) n).ι *ᵥ ψ))
+    have h := foldl_slotC_act N _ U V (QRead.cfgOf (isoM (jlevelW M n).ι *ᵥ ψ))
       (chain_of_achain D hN hΨ hV hsub)
     rw [act_cfgOf' U rfl fun _ _ => rfl] at h
     unfold runW QRead.runF
     rw [← hlog ψ]
     exact h
   refine ⟨V, hcph, fun p => ?_, hrun hN subset_union_left, hrun hN' subset_union_right⟩
-  have key : ∀ s : D.L → Bool, (lvn A M F n).roK κ' (regRec D.prog (s + V.flip)) =
-      (lvn A M F n).roK κ' (regRec D.prog s) +
-        (regRec (lv0 A M F).B.prog Fl : (compW A M F).C.L → Bool) := fun s => by
+  have key : ∀ s : D.L → Bool, (lvn M n).roK κ' (regRec D.prog (s + V.flip)) =
+      (lvn M n).roK κ' (regRec D.prog s) +
+        (regRec (lv0 M).B.prog Fl : A.C.L → Bool) := fun s => by
     have e : regRec D.prog V.flip = regRec D.prog F' := regRec_congr _ fun y hy => hfl y hy
     rw [regRec_add, e]
     exact hdec _
@@ -857,25 +859,56 @@ theorem exists_frame_jlevelW (κ' : (compW A M F).C.L → Bool) {Ψ₀ : Finset 
 path from the raw frame `u` with record flip `t`, the decoded Gram form at `κ` of the runs from
 `X^{u.1} Z^{u.2} ψ` and `X^{u.1} Z^{u.2} φ` equals the decoded Gram form at `κ + t` of the runs
 from `ψ` and `φ`. -/
-theorem gramW_pmat (κ' : (compW A M F).C.L → Bool) {Ψ₀ : Finset (compW A M F).C.L}
-    {u : Fr (Rm × F.Lv)} {wf : Fr (compW A M F).C.Q} {Fl : (compW A M F).C.L → Bool}
-    (hpath : SPath ((lv0 A M F).slice κ').basis ((lv0 A M F).slice κ').had
-      ((lv0 A M F).slice κ').ph Ψ₀ (lv0 A M F).B.prog
-      (ext (jlevel (compMagic A M F) 0).ι u.1, ext (jlevel (compMagic A M F) 0).ι u.2) wf Fl)
-    (n : ℕ) {Φ Φ' : Finset (jlevelW (compMagic A M F) n).B.L}
-    (hΦ : jbadToW (compMagic A M F) n Φ ∪ jbadToW (compMagic A M F) n Φ' ⊆ Ψ₀)
-    {N N' : (jlevelW (compMagic A M F) n).B.L → Bool →
-      Matrix ((jlevelW (compMagic A M F) n).B.Q → F2)
-        ((jlevelW (compMagic A M F) n).B.Q → F2) ℂ}
-    (hN : N ∈ Frames ((lvn A M F n).slice κ') Φ)
-    (hN' : N' ∈ Frames ((lvn A M F n).slice κ') Φ')
-    (ψ φ : (Rm × F.Lv → F2) → ℂ) (κ : (compW A M F).C.L → Bool) :
-    gramQ (readQ ((lvn A M F n).slice κ')) (runW A M F n N (pmat u.1 u.2 *ᵥ ψ))
-        (runW A M F n N' (pmat u.1 u.2 *ᵥ φ)) κ =
-      gramQ (readQ ((lvn A M F n).slice κ')) (runW A M F n N ψ) (runW A M F n N' φ)
-        (κ + (regRec (lv0 A M F).B.prog Fl : (compW A M F).C.L → Bool)) := by
-  obtain ⟨V, hc, hsh, h1, h2⟩ := exists_frame_jlevelW A M F κ' hpath n hΦ hN hN'
+theorem gramW_pmat (κ' : A.C.L → Bool) {Ψ₀ : Finset A.C.L}
+    {u : Fr R} {wf : Fr A.C.Q} {Fl : A.C.L → Bool}
+    (hpath : SPath ((lv0 M).slice κ').basis ((lv0 M).slice κ').had
+      ((lv0 M).slice κ').ph Ψ₀ (lv0 M).B.prog
+      (ext (jlev0 M).ι u.1, ext (jlev0 M).ι u.2) wf Fl)
+    (n : ℕ) {Φ Φ' : Finset (jlevelW M n).B.L}
+    (hΦ : jbadToW M n Φ ∪ jbadToW M n Φ' ⊆ Ψ₀)
+    {N N' : (jlevelW M n).B.L → Bool →
+      Matrix ((jlevelW M n).B.Q → F2)
+        ((jlevelW M n).B.Q → F2) ℂ}
+    (hN : N ∈ Frames ((lvn M n).slice κ') Φ)
+    (hN' : N' ∈ Frames ((lvn M n).slice κ') Φ')
+    (ψ φ : (R → F2) → ℂ) (κ : A.C.L → Bool) :
+    gramQ (readQ ((lvn M n).slice κ')) (runW M n N (pmat u.1 u.2 *ᵥ ψ))
+        (runW M n N' (pmat u.1 u.2 *ᵥ φ)) κ =
+      gramQ (readQ ((lvn M n).slice κ')) (runW M n N ψ) (runW M n N' φ)
+        (κ + (regRec (lv0 M).B.prog Fl : A.C.L → Bool)) := by
+  obtain ⟨V, hc, hsh, h1, h2⟩ := exists_frame_jlevelW M κ' hpath n hΦ hN hN'
   rw [h1, h2, PFrame.act_eq_mono, PFrame.act_eq_mono]
   exact gramQ_symm _ V.shiftE V.mono (PFrame.star_mul_self_mono hc) _ hsh _ _ κ
+
+end SMagic
+
+variable {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCircuit Out) (M : MagicIn A Rm)
+  (F : Fac)
+
+/-- **The level `n` of the scheduled tower of the composite circuit on perfect `|T⟩` states.** -/
+noncomputable abbrev lvn (n : ℕ) : ILevel (compW A M F) := SMagic.lvn (compMagic A M F) n
+
+/-- **The level `0` of the composite circuit** (without wait fills) on perfect `|T⟩` states. -/
+noncomputable abbrev lv0 : ILevel (compW A M F) := SMagic.lv0 (compMagic A M F)
+
+/-- **The input waits of the raw magic states** among the locations of the composite circuit. -/
+noncomputable abbrev leafW : Finset (compW A M F).C.L := SMagic.leaves (compMagic A M F)
+
+/-- **The bad leaves of a fault path of the level `n`** of the composite circuit. -/
+noncomputable abbrev leafBad (n : ℕ) (Φ : Finset (jlevelW (compMagic A M F) n).B.L) :
+    Finset (Rm × F.Lv) := SMagic.leafBad (compMagic A M F) n Φ
+
+/-- **The fault run of the level `n`** of the composite circuit from the raw register state. -/
+noncomputable abbrev runW (n : ℕ)
+    (N : (jlevelW (compMagic A M F) n).B.L → Bool →
+      Matrix ((jlevelW (compMagic A M F) n).B.Q → F2)
+        ((jlevelW (compMagic A M F) n).B.Q → F2) ℂ)
+    (ψ : (Rm × F.Lv → F2) → ℂ) :
+    Cfg (jlevelW (compMagic A M F) n).B.L (jlevelW (compMagic A M F) n).B.Q → ℂ :=
+  SMagic.runW (compMagic A M F) n N ψ
+
+/-- **The ideal effect of a logical record of the composite circuit on the raw register.** -/
+noncomputable abbrev gR (κ' κ : (compW A M F).C.L → Bool) :
+    Matrix (Rm × F.Lv → F2) (Rm × F.Lv → F2) ℂ := SMagic.gR (compMagic A M F) κ' κ
 
 end QHam

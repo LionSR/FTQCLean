@@ -76,9 +76,9 @@ theorem exists_level0_of_recDistI_posP (M : MagicIn A R) {σ : Matrix (R → F2)
     {F : (jlevelP M n).B.L → Fault} (hF : ∀ s, s ∉ Φ → F s = 0) (ρ : (jlevelP M n).B.L → Bool)
     (h : 0 < recDistI (((jlevelP M n).toI σ).slice (((jlevelP M n).toI σ).dec ρ))
       ((jlevelP M n).toI σ).inp F ρ) :
-    ∃ G : (jlevel M 0).B.L → Fault, (∀ l, l ∉ jbadToW M n Φ.toLeft → G l = 0) ∧
-      0 < bornLawI (((jlevel M 0).toI σ).slice (((jlevelP M n).toI σ).dec ρ))
-        ((jlevel M 0).toI σ).inp G (((jlevelP M n).toI σ).dec ρ) := by
+    ∃ G : (jlev0 M).B.L → Fault, (∀ l, l ∉ jbadToW M n Φ.toLeft → G l = 0) ∧
+      0 < bornLawI (((jlev0 M).toI σ).slice (((jlevelP M n).toI σ).dec ρ))
+        ((jlev0 M).toI σ).inp G (((jlevelP M n).toI σ).dec ρ) := by
   set κ := ((jlevelW M n).toI σ).dec fun l => ρ (Sum.inl l)
   have hg := jgood_levelW M n
   have hrec := recDistI_pfill (((jlevelW M n).toI σ).slice κ) (jtimeW M n) (jlevelW M n).preT
@@ -105,11 +105,11 @@ level `n` with its prewaits: the faults at the prewaits are not counted. -/
 theorem wrongProbFF_le_of_goodP (M : MagicIn A R) (n : ℕ) {ψ : (R → F2) → ℂ}
     (hψ : ∑ τ, ‖ψ τ‖ ^ 2 = 1) {r : ℕ}
     (Mh : FFHamModel ((jlevelP M n).toI (vecMulVec ψ (star ψ))) H r) (ideal : Out → ℝ)
-    (good : Finset (jlevel M 0).B.L → Prop) [DecidablePred good]
-    (hgood : ∀ (κ : A.C.L → Bool) (Ω₀ : Finset (jlevel M 0).B.L)
-      (G : (jlevel M 0).B.L → Fault), good Ω₀ → (∀ l, l ∉ Ω₀ → G l = 0) →
-      0 < bornLawI (((jlevel M 0).toI (vecMulVec ψ (star ψ))).slice κ)
-        ((jlevel M 0).toI (vecMulVec ψ (star ψ))).inp G κ → ideal (A.C.readout κ) ≠ 0)
+    (good : Finset (jlev0 M).B.L → Prop) [DecidablePred good]
+    (hgood : ∀ (κ : A.C.L → Bool) (Ω₀ : Finset (jlev0 M).B.L)
+      (G : (jlev0 M).B.L → Fault), good Ω₀ → (∀ l, l ∉ Ω₀ → G l = 0) →
+      0 < bornLawI (((jlev0 M).toI (vecMulVec ψ (star ψ))).slice κ)
+        ((jlev0 M).toI (vecMulVec ψ (star ψ))).inp G κ → ideal (A.C.readout κ) ≠ 0)
     (h₀ : H) :
     wrongProbFF ideal ((jlevelP M n).toI (vecMulVec ψ (star ψ)))
         (Mh.evolution (vec 0 (isoM (jlevelP M n).ι *ᵥ ψ) h₀)) ≤
@@ -159,15 +159,8 @@ theorem wrongProbFF_le_of_goodP (M : MagicIn A R) (n : ℕ) {ψ : (R → F2) →
     exact sum_eq_zero fun Ω hΩ => hzero p hp Ω (mem_filter.mp hΩ).2
   have hnorm : ‖(vec 0 (isoM (jlevelP M n).ι *ᵥ ψ) h₀ :
       StateSp (Cfg ((jlevelP M n).toI (vecMulVec ψ (star ψ))).B.L
-        ((jlevelP M n).toI (vecMulVec ψ (star ψ))).B.Q) H)‖ ≤ ‖h₀‖ := by
-    have h1 := QRead.norm_vec_zero (L := ((jlevelP M n).toI (vecMulVec ψ (star ψ))).B.L)
-      (isoM (jlevelP M n).ι *ᵥ ψ) h₀
-    have h2 : ∑ y, ‖(isoM (jlevelP M n).ι *ᵥ ψ) y‖ ^ 2 = 1 := by
-      have h3 := (isDensity_embed (jgood_levelP M n).inj hσ).trace_eq
-      rw [embed_vecMulVec, Matrix.trace_vecMulVec] at h3
-      rw [← re_dotProduct_star', h3, Complex.one_re]
-    rw [h2, one_mul] at h1
-    exact ((pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp h1).le
+        ((jlevelP M n).toI (vecMulVec ψ (star ψ))).B.Q) H)‖ ≤ ‖h₀‖ :=
+    (norm_vec_isoM (jgood_levelP M n).inj hσ h₀).le
   unfold wrongProbFF
   refine (sum_congr rfl fun p hp => by rw [hev p (mem_filter.mp hp).2]).trans_le ?_
   refine (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ => by positivity).trans ?_
@@ -181,11 +174,11 @@ grouped by their part at the locations of the level, then by its bad set in the 
 theorem wrongProbFF_le_of_badP (M : MagicIn A R) (n : ℕ) {ψ : (R → F2) → ℂ}
     (hψ : ∑ τ, ‖ψ τ‖ ^ 2 = 1) {r : ℕ}
     (Mh : FFHamModel ((jlevelP M n).toI (vecMulVec ψ (star ψ))) H r) (ideal : Out → ℝ)
-    (q : Finset (jlevel M 0).B.L → Prop) [DecidablePred q]
-    (hgood : ∀ (κ : A.C.L → Bool) (Ω₀ : Finset (jlevel M 0).B.L)
-      (G : (jlevel M 0).B.L → Fault), ¬ q Ω₀ → (∀ l, l ∉ Ω₀ → G l = 0) →
-      0 < bornLawI (((jlevel M 0).toI (vecMulVec ψ (star ψ))).slice κ)
-        ((jlevel M 0).toI (vecMulVec ψ (star ψ))).inp G κ → ideal (A.C.readout κ) ≠ 0)
+    (q : Finset (jlev0 M).B.L → Prop) [DecidablePred q]
+    (hgood : ∀ (κ : A.C.L → Bool) (Ω₀ : Finset (jlev0 M).B.L)
+      (G : (jlev0 M).B.L → Fault), ¬ q Ω₀ → (∀ l, l ∉ Ω₀ → G l = 0) →
+      0 < bornLawI (((jlev0 M).toI (vecMulVec ψ (star ψ))).slice κ)
+        ((jlev0 M).toI (vecMulVec ψ (star ψ))).inp G κ → ideal (A.C.readout κ) ≠ 0)
     (h₀ : H) {b : ℝ} (hb : ‖∑ Ω₀ with q Ω₀, jpushW M n (preW Mh.W) Ω₀‖ ≤ b) :
     wrongProbFF ideal ((jlevelP M n).toI (vecMulVec ψ (star ψ)))
         (Mh.evolution (vec 0 (isoM (jlevelP M n).ι *ᵥ ψ) h₀)) ≤ (b * ‖h₀‖) ^ 2 := by
@@ -259,32 +252,15 @@ theorem exists_wrongProbFF_distillP_le : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤ b ∧
             ((jlevelP (compMagic A M (Fac.depth r)) n).toI sigmaT)
             (Mh.evolution
               (vec 0 (isoM (jlevelP (compMagic A M (Fac.depth r)) n).ι *ᵥ tT) h₀)) ≤
-          (((1 + (Fintype.card (jlevelW (compMagic A M (Fac.depth r)) 0).B.L : ℝ) *
-                (a * (2 * η)) ^ 2 ^ n) ^ Fintype.card (comp A M (Fac.depth r)).C.L *
-              (1 + malCost r (b * (4 * η +
-                (Fintype.card (jlevelW (compMagic A M (Fac.depth r)) 0).B.L : ℝ) *
-                  (a * (2 * η)) ^ 2 ^ n))) ^ Fintype.card Rm - 1) * ‖h₀‖) ^ 2 := by
-  obtain ⟨a, b, ha, hb, hab⟩ := exists_rates_jpushW.{u}
+          (distBound a b A M r n (2 * η) * ‖h₀‖) ^ 2 := by
+  obtain ⟨a, b, ha, hb, hab⟩ := exists_norm_sum_jpushW_malSet_le.{u}
   refine ⟨a, b, ha, hb, fun A M r n k Mh η hη hm h2η ha2 hN h₀ => ?_⟩
-  set N₀ : ℝ := (Fintype.card (jlevelW (compMagic A M (Fac.depth r)) 0).B.L : ℝ)
   have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
-  have h2η0 : 0 ≤ 2 * η := by positivity
-  have hW : IsLocallyBounded (preW Mh.W)
-      (rate2 (jlevelW (compMagic A M (Fac.depth r)) n) (2 * η) (2 * η)) := by
-    refine isLocallyBounded_of_le (isLocallyBounded_preW
+  have hB := hab (Λ := .self _) (S := compMagic A M (Fac.depth r)) ⟨rfl, rfl⟩ n
+    (by positivity) h2η ha2 hN (isLocallyBounded_of_le (isLocallyBounded_preW
       (Mh.isLocallyBounded_W ((jgood_levelP _ n).igood isDensity_sigmaT) hη))
-      (fun l => by positivity) fun l => ?_
-    have e : rate2 (jlevelW (compMagic A M (Fac.depth r)) n) (2 * η) (2 * η) l = 2 * η := by
-      unfold rate2; split_ifs <;> rfl
-    rw [e]
-    exact mul_le_mul_of_nonneg_right (by exact_mod_cast hm l) hη0
-  have hP := hab (compMagic A M (Fac.depth r)) n (preW Mh.W) h2η0 h2η0 h2η ha2 hN hW
-  have hc : 0 ≤ N₀ * (a * (2 * η)) ^ 2 ^ n := by positivity
-  have hω : 0 ≤ b * (2 * η + 2 * η + N₀ * (a * (2 * η)) ^ 2 ^ n) := by positivity
-  have hB := norm_sum_malSet_le A M r hc hω hP
-  have e : 2 * η + 2 * η + N₀ * (a * (2 * η)) ^ 2 ^ n =
-      4 * η + N₀ * (a * (2 * η)) ^ 2 ^ n := by ring
-  rw [e] at hB
+      (fun l => by positivity)
+      fun l => mul_le_mul_of_nonneg_right (by exact_mod_cast hm l) hη0)
   exact @wrongProbFF_le_of_badP _ _ _ _ _ _ _ _ _ (compMagic A M (Fac.depth r)) n tT
     sum_norm_tT _ Mh _
     (fun Φ : Finset (compW A M (Fac.depth r)).C.L => ∃ S ∈ malSet A M (Fac.depth r), S ⊆ Φ)
@@ -323,73 +299,18 @@ theorem exists_threshold_word_hamiltonian_pre : ∃ pT : ℝ, 0 < pT ∧
           η δ := by
   obtain ⟨a, b, ha, hb, hab⟩ := exists_wrongProbFF_distillP_le.{u}
   refine ⟨1 / (13440 * a * b), by positivity, fun H _ _ _ ι _ _ gl η hη0 hηT δ hδ => ?_⟩
-  have hηa : 2 * (a * (2 * η)) ≤ 1 := by
-    rw [lt_div_iff₀ (by positivity)] at hηT
-    nlinarith
-  have hηb : 3360 * (b * (4 * η)) ≤ 1 := by
-    rw [lt_div_iff₀ (by positivity)] at hηT
-    nlinarith
-  have hb0 : 0 < b := by linarith
-  set ε : ℝ := min 1 δ / 9 with hε
-  have hε0 : 0 < ε := by positivity
-  have hε1 : 9 * ε ≤ 1 := by rw [hε]; linarith [min_le_left 1 δ]
-  have hεδ : 9 * ε ≤ δ := by rw [hε]; linarith [min_le_right 1 δ]
-  obtain ⟨r, hr⟩ := exists_one_add_pow_two_pow_le (x := 1 / 2) (a := 210) (by norm_num)
-    (by norm_num) (Fintype.card (TIdx gl.get)) hε0
-  set F := compMagic (ccirc gl.get) (cmag gl.get) (Fac.depth r)
-  set N₀ : ℝ := (Fintype.card (jlevelW F 0).B.L : ℝ)
-  set N := Fintype.card (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r)).C.L
-  have hx0 : 0 ≤ a * (2 * η) := by positivity
-  have hlim : Filter.Tendsto (fun n : ℕ => N₀ * (a * (2 * η)) ^ 2 ^ n) Filter.atTop
-      (nhds 0) := by
-    have h1 : Filter.Tendsto (fun n : ℕ => (a * (2 * η)) ^ 2 ^ n) Filter.atTop (nhds 0) :=
-      (tendsto_pow_atTop_nhds_zero_of_lt_one hx0 (by linarith)).comp
-        (tendsto_pow_atTop_atTop_of_one_lt (by norm_num : (1 : ℕ) < 2))
-    simpa using h1.const_mul N₀
-  have hpow : Filter.Tendsto (fun n : ℕ => (1 + N₀ * (a * (2 * η)) ^ 2 ^ n) ^ N)
-      Filter.atTop (nhds 1) := by
-    simpa using (hlim.const_add 1).pow N
-  obtain ⟨n, ⟨hn1, hn2⟩, hn3⟩ := (((hpow.eventually (ge_mem_nhds (by linarith : 1 < 1 + ε))).and
-    (hlim.eventually (ge_mem_nhds (by positivity : (0 : ℝ) < 1 / (840 * b))))).and
-    (hlim.eventually (ge_mem_nhds (by norm_num : (0 : ℝ) < 1)))).exists
-  refine ⟨r, n, ?_, ?_⟩
-  · refine (card_jlevelW_le F n).trans (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ ?_))
-    have h : Fintype.card (compW (ccirc gl.get) (cmag gl.get) (Fac.depth r)).C.L ≤
-        locB r gl.length (Fintype.card ι) := by
-      have := card_compW_ccirc_le gl.get r
-      omega
-    exact Nat.pow_le_pow_left h 2
+  obtain ⟨r, n, h⟩ := exists_rounds_level_word ha hb (by positivity : 0 ≤ 2 * η)
+    (two_mul_lt_of_lt hηT) hδ gl
+  obtain ⟨hs, h2η, haη, hN, -, he, -⟩ := h n le_rfl
+  refine ⟨r, n, hs, ?_⟩
   intro HB hB hBm hBc g hgs hgm hgc hgη
   obtain ⟨Mh, h1, h2, h3, h4, h5⟩ :=
-    exists_ffHamModelP F isDensity_sigmaT n HB hB hBm hBc g hgs hgm hgc hη0 hgη
+    exists_ffHamModelP (compMagic (ccirc gl.get) (cmag gl.get) (Fac.depth r)) isDensity_sigmaT n
+      HB hB hBm hBc g hgs hgm hgc hη0 hgη
   refine ⟨Mh, h1, h2, h5, fun h₀ hh₀ => ?_⟩
   rw [← adaptLaw_ccirc_word]
-  refine (hab (ccirc gl.get) (cmag gl.get) r n Mh h3 (fun l => h4 (Sum.inl l)) (by nlinarith)
-    (by linarith) hn3 h₀).trans ?_
-  set c := N₀ * (a * (2 * η)) ^ 2 ^ n
-  have hc0 : 0 ≤ c := by positivity
-  have hbc : b * c ≤ 1 / 840 := by
-    rw [le_div_iff₀ (by positivity)] at hn2
-    linarith
-  have hω0 : 0 ≤ b * (4 * η + c) := by positivity
-  have hω : 210 * (b * (4 * η + c)) ≤ 1 / 2 := by nlinarith
-  have hmal := malCost_le r hω0 (by linarith)
-  have hmal0 := malCost_nonneg r hω0
-  have hmal' : malCost r (b * (4 * η + c)) ≤ (1 / 2) ^ 2 ^ r / 210 :=
-    hmal.trans (div_le_div_of_nonneg_right (pow_le_pow_left₀ (by positivity) hω _)
-      (by norm_num))
-  have hQ : (1 + malCost r (b * (4 * η + c))) ^ Fintype.card (TIdx gl.get) ≤ 1 + ε :=
-    (pow_le_pow_left₀ (by linarith) (by linarith) _).trans hr
-  have hP1 : 1 ≤ (1 + c) ^ N := one_le_pow₀ (by linarith)
-  have hQ1 : 1 ≤ (1 + malCost r (b * (4 * η + c))) ^ Fintype.card (TIdx gl.get) :=
-    one_le_pow₀ (by linarith)
-  have hPQ : (1 + c) ^ N * (1 + malCost r (b * (4 * η + c))) ^ Fintype.card (TIdx gl.get) - 1
-      ≤ 3 * ε := by
-    have := mul_le_mul hn1 hQ (by linarith) (by linarith)
-    nlinarith
-  have hPQ0 : 0 ≤ (1 + c) ^ N * (1 + malCost r (b * (4 * η + c))) ^
-      Fintype.card (TIdx gl.get) - 1 := by nlinarith
-  rw [hh₀, mul_one]
-  nlinarith
+  refine (hab (ccirc gl.get) (cmag gl.get) r n Mh h3 (fun l => h4 (Sum.inl l)) h2η haη hN
+    h₀).trans ?_
+  rwa [hh₀, mul_one]
 
 end QHam

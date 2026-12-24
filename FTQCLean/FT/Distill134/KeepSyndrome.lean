@@ -77,7 +77,7 @@ theorem syndromeCorr_mul_projZShift_mulVec (c e : Q15 → F2) :
     diagonal_conjTranspose, magicState]
   simp only [mulVec_diagonal, CSSCode.toMatrix_ofX_mulVec_apply, projZShift_mulVec_apply,
     add_assoc, F2.vec_add_self, add_zero, Pi.smul_apply, QRM15.projZ_mulVec_apply,
-    CSSCode.toMatrix_ofZ_mulVec_apply, dotProduct_add, CSSCode.neg_one_pow_val_add, smul_eq_mul,
+    CSSCode.toMatrix_ofZ_mulVec_apply, dotProduct_add, F2.neg_one_pow_val_add, smul_eq_mul,
     Pi.star_apply, plusState_apply]
   split_ifs
   · linear_combination (-1 : ℂ) ^ (e ⬝ᵥ v).val * (-1 : ℂ) ^ (e ⬝ᵥ c).val * u v *

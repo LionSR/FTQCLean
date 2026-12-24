@@ -125,14 +125,6 @@ private theorem f2_natCast_eq_zero_iff (n : ℕ) : (n : F2) = 0 ↔ Even n := by
 private theorem f2_add_eq_zero_iff (a b : F2) : a + b = 0 ↔ a = b := by
   revert a b; decide
 
-private theorem rank_submatrix_equiv {K m n m' n' : Type*} [Field K] [Finite n] [Finite n']
-    (H : Matrix m n K) (e₁ : m' ≃ m) (e₂ : n' ≃ n) :
-    (H.submatrix e₁ e₂).rank = H.rank := by
-  refine le_antisymm (Matrix.rank_submatrix_le H e₁ e₂) ?_
-  have h := Matrix.rank_submatrix_le (H.submatrix e₁ e₂) e₁.symm e₂.symm
-  simp only [Matrix.submatrix_submatrix, Equiv.self_comp_symm, Matrix.submatrix_id_id] at h
-  exact h
-
 /-- Upper-bounding the `Z`-distance of `CSSCode.ofCheck HX HZ h` by exhibiting a `Z`-logical
 candidate `z ∈ ker HX` and an anticommuting `X`-logical candidate `x ∈ ker HZ` with
 `x ⬝ᵥ z = 1`. -/
@@ -543,10 +535,10 @@ theorem CSSCode.numLogical_liftedProduct_unit {r₁ n₁ r₂ n₂ : Type*}
     (hgpHX H₁ H₂) (hgpHZ H₁ H₂) (hgpHX_mul_hgpHZ_transpose H₁ H₂)
   have hrX : (lpHX (unitLiftMatrix H₁) (unitLiftMatrix H₂ᵀ)).rank = (hgpHX H₁ H₂).rank := by
     rw [lpHX_unit_eq_submatrix_hgpHX]
-    exact rank_submatrix_equiv (hgpHX H₁ H₂) (dropUnitEquiv r₁ n₂) (lpUnitQubitEquiv r₁ n₁ r₂ n₂)
+    exact Matrix.rank_submatrix (hgpHX H₁ H₂) (dropUnitEquiv r₁ n₂) (lpUnitQubitEquiv r₁ n₁ r₂ n₂)
   have hrZ : (lpHZ (unitLiftMatrix H₁) (unitLiftMatrix H₂ᵀ)).rank = (hgpHZ H₁ H₂).rank := by
     rw [lpHZ_unit_eq_submatrix_hgpHZ]
-    exact rank_submatrix_equiv (hgpHZ H₁ H₂) (dropUnitEquiv n₁ r₂) (lpUnitQubitEquiv r₁ n₁ r₂ n₂)
+    exact Matrix.rank_submatrix (hgpHZ H₁ H₂) (dropUnitEquiv n₁ r₂) (lpUnitQubitEquiv r₁ n₁ r₂ n₂)
   have hcard : Fintype.card ((n₁ × n₂ × Unit) ⊕ (r₁ × r₂ × Unit)) =
       Fintype.card ((n₁ × n₂) ⊕ (r₁ × r₂)) :=
     Fintype.card_congr (lpUnitQubitEquiv r₁ n₁ r₂ n₂)

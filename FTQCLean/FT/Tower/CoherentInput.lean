@@ -305,11 +305,8 @@ theorem sum_unit_fun {X M : Type} [Fintype X] [AddCommMonoid M] (g : (Unit → X
   Fintype.sum_equiv (Equiv.funUnique Unit X) _ _ fun f => by
     congr 1
 
-theorem sum_F2 {M : Type} [AddCommMonoid M] (g : F2 → M) : ∑ x, g x = g 0 + g 1 := by
-  rw [show (univ : Finset F2) = {0, 1} from by decide, sum_pair (by decide)]
-
 theorem sum_norm_psiX : ∑ y, ‖psiX y‖ ^ 2 = 1 := by
-  rw [sum_unit_fun, sum_F2]
+  rw [sum_unit_fun, F2.sum_univ]
   simp only [psiX, ↓reduceIte, one_ne_zero]
   rw [norm_inv, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg 2),
     inv_pow, Real.sq_sqrt (by norm_num), Complex.sq_norm, Complex.normSq_apply]
@@ -348,7 +345,7 @@ theorem bornLawI_cX : bornLawI cX (vecMulVec psiX (star psiX)) 0 false = (2 + Re
   simp only [Bool.true_eq_false, ↓reduceIte, zero_add]
   rw [recDistI_cX]
   simp only [bf_false]
-  rw [sum_unit_fun, sum_F2]
+  rw [sum_unit_fun, F2.sum_univ]
   have hX : ∀ x : Unit → F2, (prj (pmat (Pi.single () 1) 0) 0 *ᵥ psiX) x =
       (1 / 2 : ℂ) * (psiX x + psiX (x + Pi.single () 1)) := by
     intro x

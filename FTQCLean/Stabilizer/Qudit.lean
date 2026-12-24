@@ -1061,18 +1061,6 @@ theorem le_cssZDistance_iff {C_X C_Z : LinearCode (ZMod p) ι} {d : ℕ} :
   · rintro h ⟨z, hz, hn⟩
     exact Nat.cast_le.2 (not_lt.1 fun hw => hn (h z hz hw))
 
-private theorem hammingNorm_x_le_weight (v : Symp ι (ZMod p)) :
-    hammingNorm (Symp.x v) ≤ Symp.weight v := by
-  refine Finset.card_le_card fun i hi => ?_
-  rw [Finset.mem_filter] at hi
-  exact Symp.mem_support.2 (Or.inl hi.2)
-
-private theorem hammingNorm_z_le_weight (v : Symp ι (ZMod p)) :
-    hammingNorm (Symp.z v) ≤ Symp.weight v := by
-  refine Finset.card_le_card fun i hi => ?_
-  rw [Finset.mem_filter] at hi
-  exact Symp.mem_support.2 (Or.inr hi.2)
-
 private theorem weight_mk_zero_right (x : ι → ZMod p) :
     Symp.weight (Symp.mk x 0) = hammingNorm x := by
   rw [Symp.weight, Symp.support_mk, hammingNorm]
@@ -1101,8 +1089,8 @@ theorem distGE_ofCSS_iff {C_X C_Z : LinearCode (ZMod p) ι} (h : C_X ≤ C_Z.dua
   · rintro ⟨hx, hz⟩ v hv hw
     obtain ⟨hvx, hvz⟩ := mem_dual_hat_ofCSS.1 hv
     exact mem_hat_ofCSS.2
-      ⟨hx _ hvx (lt_of_le_of_lt (hammingNorm_x_le_weight v) hw),
-       hz _ hvz (lt_of_le_of_lt (hammingNorm_z_le_weight v) hw)⟩
+      ⟨hx _ hvx (lt_of_le_of_lt (Symp.hammingNorm_x_le_weight v) hw),
+       hz _ hvz (lt_of_le_of_lt (Symp.hammingNorm_z_le_weight v) hw)⟩
 
 /-- The distance of a qudit CSS code is the minimum of its `X`-distance and `Z`-distance
 (Gottesman, Section 8.2). -/
@@ -1156,16 +1144,6 @@ noncomputable def projector (S : QuditStabCode p ι) :
     Matrix (ι → ZMod p) (ι → ZMod p) ℂ :=
   (Nat.card S : ℂ)⁻¹ • ∑ P ∈ Finset.univ.filter (· ∈ S), QuditPauli.toMatrix P
 
-private theorem eq_projMatrix_of_isHermitian {n : Type*} [Fintype n] [DecidableEq n]
-    {Q : Submodule ℂ (n → ℂ)} {P : Matrix n n ℂ} (hH : P.IsHermitian)
-    (hmem : ∀ ψ, P *ᵥ ψ ∈ Q) (hfix : ∀ ψ ∈ Q, P *ᵥ ψ = ψ) :
-    P = Q.projMatrix := by
-  apply Matrix.mulVecLin_injective
-  refine LinearMap.ext fun φ => ?_
-  simp only [Matrix.mulVecLin_apply]
-  refine Matrix.eq_of_forall_star_dotProduct_eq (hmem φ) (Q.projMatrix_mulVec_mem φ) fun ψ hψ => ?_
-  rw [Matrix.star_dotProduct_mulVec, hH.eq, hfix ψ hψ, Q.star_dotProduct_projMatrix_mulVec hψ]
-
 /-- The group average of the matrices of a qudit stabilizer is the orthogonal projector onto its
 code space. -/
 theorem projector_eq_projMatrix (S : QuditStabCode p ι) :
@@ -1177,7 +1155,7 @@ theorem projector_eq_projMatrix (S : QuditStabCode p ι) :
   have hcard_ne : (Nat.card S : ℂ) ≠ 0 := by
     rw [S.card_eq]
     exact_mod_cast (pow_pos hp_pos S.rank).ne'
-  refine eq_projMatrix_of_isHermitian ?_ ?_ ?_
+  refine Submodule.eq_projMatrix_of_isHermitian ?_ ?_ ?_
   · rw [projector, Matrix.IsHermitian, Matrix.conjTranspose_smul, Matrix.conjTranspose_sum]
     have hstar : star ((Nat.card S : ℂ)⁻¹) = (Nat.card S : ℂ)⁻¹ := by simp
     rw [hstar]

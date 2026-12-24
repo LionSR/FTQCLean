@@ -69,10 +69,6 @@ theorem LCEquiv.isEquivalent (h : LCEquiv S T) : S.IsEquivalent T := by
       GenPauli.weight_eq_card_support, hφ.isLocal.support_apply]
   · rw [PauliAut.toMulAut_apply, mem_mapAut, PauliAut.inv_apply_apply]
 
-/-- A sum over the two values of a bit. -/
-private theorem sum_F2 (g : F2 → ℂ) : ∑ x : F2, g x = g 0 + g 1 :=
-  Fin.sum_univ_two g
-
 /-- The one-qubit Hadamard matrix is unitary. -/
 private theorem qubit_hadamard_mem_unitaryGroup : Qubit.hadamard ∈ unitaryGroup F2 ℂ := by
   have hstar : star (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
@@ -83,7 +79,7 @@ private theorem qubit_hadamard_mem_unitaryGroup : Qubit.hadamard ∈ unitaryGrou
   rw [mem_unitaryGroup_iff', star_eq_conjTranspose]
   ext a b
   rw [Qubit.hadamard, conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, hstar,
-    hsq, Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply, sum_F2]
+    hsq, Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply, F2.sum_univ]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [conjTranspose_apply, show (1 : F2).val = 1 from rfl] <;>

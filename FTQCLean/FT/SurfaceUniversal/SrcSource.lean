@@ -145,7 +145,7 @@ theorem onPatch_mul_regMat_of_ket (m : ℕ) (x : κ)
     simp only [M, Matrix.of_apply, hsplit, getP_setP, hrest, hk]
     simp [Matrix.mulVec, dotProduct, Finset.sum_mul, mul_assoc]
   rw [hL, hB, Matrix.smul_apply, Matrix.mul_apply, smul_eq_mul]
-  simp only [M, Matrix.of_apply, CompilingEmbedded.onSite_apply_entry', mul_ite, mul_zero]
+  simp only [M, Matrix.of_apply, Qubit.onSite_apply, mul_ite, mul_zero]
   rw [PrepRecords.sum_ite_agree]
   simp only [Pi.smul_apply, Finset.sum_apply, smul_eq_mul, Finset.sum_mul, Finset.mul_sum]
   refine sum_congr rfl fun a _ => ?_
@@ -253,7 +253,7 @@ theorem resetOp_law (s : PrepState) (S : PatchSource m s.vec p β) (x : κ)
   have hK : (LInstr.prep x s).kraus (S.resetBit r) =
       Qubit.onSite x (vecMulVec s.vec (Pi.single (S.resetBit r) 1)) := by
     ext u w
-    rw [CompilingEmbedded.onSite_apply_entry']
+    rw [Qubit.onSite_apply]
     simp only [LInstr.kraus, SurfaceComputation.resetOp, vecMulVec_apply, Pi.single_apply,
       mul_ite, mul_one, mul_zero]
     by_cases h1 : w x = S.resetBit r <;> by_cases h2 : ∀ i, i ≠ x → u i = w i <;>

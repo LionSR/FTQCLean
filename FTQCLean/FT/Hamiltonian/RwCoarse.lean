@@ -15,8 +15,8 @@ the decoded Gram form of their fault runs at the logical record `κ` is
 two paths. The form with `X_i` on the bad leaves of the first path and `Y_i` on those of the
 second is not claimed: it does not follow from support and covariance.
 
-Let `B κ` be the Gram matrix of the runs (`QHam.gBW`) and `B̂ a = ∑_κ χ_a(κ) B κ`.
-* `B̂ a = 0` for a dead character (`QHam.sum_chiR_gBW_dead`).
+Let `B κ` be the Gram matrix of the runs (`QHam.SMagic.gBW`) and `B̂ a = ∑_κ χ_a(κ) B κ`.
+* `B̂ a = 0` for a dead character (`QHam.SMagic.sum_chiR_gBW_dead`).
 * For a live `a` with Heisenberg operator `W_a`, the product `Z_a = B̂ a W_a` acts on `S`: the
   frames off `S` multiply `B̂ a` and `W_a` by the same sign.
 * The live characters form a group on which `a ↦ W_a` is multiplicative. If `W_c` commutes
@@ -27,8 +27,8 @@ Let `B κ` be the Gram matrix of the runs (`QHam.gBW`) and `B̂ a = ∑_κ χ_a(
 
 ## Main statements
 
-* `QHam.heisR_add`: the raw Heisenberg operators are multiplicative on the live characters.
-* `QHam.isLocalMat_sum_chiR_gBW_mul_heisR`: `B̂ a W_a` acts on the union of the bad leaves.
+* `QHam.SMagic.heisR_add`: the raw Heisenberg operators are multiplicative on the live characters.
+* `QHam.SMagic.isLocalMat_sum_chiR_gBW_mul_heisR`: `B̂ a W_a` acts on the union of the bad leaves.
 * `QHam.gram_coarse_rw`: the Gram form with operators on the union of the bad leaves.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
@@ -314,34 +314,36 @@ theorem exists_sum_conj_eq {L : Type} [Fintype L] {S : Finset Q}
 
 end Average
 
-variable {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCircuit Out) (M : MagicIn A Rm)
-  (F : Fac)
+namespace SMagic
+
+variable {Out : Type} {A : FCircuit Out} {R : Type} [Fintype R] [DecidableEq R] {𝓜 : Type}
+  [SMagic 𝓜 A R] (M : 𝓜)
 
 /-! ### The ideal effects and the raw Heisenberg operators -/
 
 /-- The level-`0` bad set of the empty fault path of the level `0` is empty. -/
-theorem jbadToW_zero_empty : jbadToW (compMagic A M F) 0 ∅ = ∅ :=
+theorem jbadToW_zero_empty : jbadToW M 0 ∅ = ∅ :=
   image_empty _
 
 /-- The empty fault path of the level `0` has no bad leaves. -/
-theorem leafBad_zero_empty : leafBad A M F 0 ∅ = ∅ := by
+theorem leafBad_zero_empty : leafBad M 0 ∅ = ∅ := by
   ext r
   simp only [leafBad, mem_filter, mem_univ, true_and, jbadToW_zero_empty]
   exact iff_of_false (notMem_empty _) (notMem_empty _)
 
 /-- **The ideal effects are the Gram matrices of the ideal runs of the level `0`.** -/
-theorem gR_eq_gBW_idealM (κ' κ : (compW A M F).C.L → Bool) :
-    gR A M F κ' κ = gBW A M F κ' 0 (idealM ((lvn A M F 0).slice κ'))
-      (idealM ((lvn A M F 0).slice κ')) κ := by
+theorem gR_eq_gBW_idealM (κ' κ : A.C.L → Bool) :
+    gR M κ' κ = gBW M κ' 0 (idealM ((lvn M 0).slice κ'))
+      (idealM ((lvn M 0).slice κ')) κ := by
   ext y y'
   exact (star_bv_dot_mulVec_bv _ y y').symm.trans (gram_ideal_zero κ' κ (bv y) (bv y')).symm
 
 /-- **A live raw Heisenberg operator multiplies each ideal effect by its character.** -/
-theorem heisR_mul_gR (κ' a : (compW A M F).C.L → Bool)
-    (ha : ((lv0 A M F).slice κ').heis 0 a ≠ none) (κ : (compW A M F).C.L → Bool) :
-    heisR A M F κ' a * gR A M F κ' κ = (chiR a κ : ℂ) • gR A M F κ' κ := by
+theorem heisR_mul_gR (κ' a : A.C.L → Bool)
+    (ha : ((lv0 M).slice κ').heis 0 a ≠ none) (κ : A.C.L → Bool) :
+    heisR M κ' a * gR M κ' κ = (chiR a κ : ℂ) • gR M κ' κ := by
   rw [gR_eq_gBW_idealM]
-  refine heisR_mul_gBW_of_commute A M F κ' 0 (Φ := ∅)
+  refine heisR_mul_gBW_of_commute M κ' 0 (Φ := ∅)
     (by rw [jbadToW_zero_empty]; exact empty_subset _) (idealM_mem_frames _ _) a ha
     (fun P hP => ?_) κ
   have h1 : P.1 = 0 := funext fun r => (hP r (by simp [leafBad_zero_empty])).1
@@ -349,27 +351,27 @@ theorem heisR_mul_gR (κ' a : (compW A M F).C.L → Bool)
   rw [h1, h2, pmat_zero_zero, Matrix.mul_one, Matrix.one_mul]
 
 /-- **The raw Heisenberg operator of a dead character vanishes.** -/
-theorem heisR_eq_zero (κ' a : (compW A M F).C.L → Bool)
-    (hW : ((lv0 A M F).slice κ').heis 0 a = none) : heisR A M F κ' a = 0 := by
+theorem heisR_eq_zero (κ' a : A.C.L → Bool)
+    (hW : ((lv0 M).slice κ').heis 0 a = none) : heisR M κ' a = 0 := by
   unfold heisR
   rw [hW]
   simp [pmatO]
 
 /-- **The raw Heisenberg operator of a live character does not vanish.** -/
-theorem heisR_ne_zero (κ' a : (compW A M F).C.L → Bool)
-    (ha : ((lv0 A M F).slice κ').heis 0 a ≠ none) : heisR A M F κ' a ≠ 0 := by
+theorem heisR_ne_zero (κ' a : A.C.L → Bool)
+    (ha : ((lv0 M).slice κ').heis 0 a ≠ none) : heisR M κ' a ≠ 0 := by
   intro h
-  have h1 := (heisR_live A M F κ' a ha).2.2
+  have h1 := (heisR_live M κ' a ha).2.2
   rw [h, Matrix.zero_mul] at h1
   exact zero_ne_one h1
 
 /-- **The raw Heisenberg operators are multiplicative on the live characters.** -/
-theorem heisR_add (κ' a b : (compW A M F).C.L → Bool)
-    (ha : ((lv0 A M F).slice κ').heis 0 a ≠ none) :
-    heisR A M F κ' (a + b) = heisR A M F κ' a * heisR A M F κ' b := by
-  rw [← sum_chiR_gR A M F κ' (a + b), ← sum_chiR_gR A M F κ' b, Matrix.mul_sum]
+theorem heisR_add (κ' a b : A.C.L → Bool)
+    (ha : ((lv0 M).slice κ').heis 0 a ≠ none) :
+    heisR M κ' (a + b) = heisR M κ' a * heisR M κ' b := by
+  rw [← sum_chiR_gR M κ' (a + b), ← sum_chiR_gR M κ' b, Matrix.mul_sum]
   refine sum_congr rfl fun κ _ => ?_
-  rw [Matrix.mul_smul, heisR_mul_gR A M F κ' a ha κ, smul_smul, chiR_comm (a + b), chiR_add,
+  rw [Matrix.mul_smul, heisR_mul_gR M κ' a ha κ, smul_smul, chiR_comm (a + b), chiR_add,
     chiR_comm κ a, chiR_comm κ b, Complex.ofReal_mul, mul_comm]
 
 /-! ### Covariance off the bad leaves -/
@@ -377,39 +379,39 @@ theorem heisR_add (κ' a b : (compW A M F).C.L → Bool)
 /-- **Covariance of the Gram matrices**: for a path of the level `0` from the raw frame `u`
 avoiding the level-`0` bad sets of both runs, with record flip `t`, conjugating the Gram
 matrix at `κ` by `X^{u.1} Z^{u.2}` gives the Gram matrix at `κ + t`. -/
-theorem conj_gBW (κ' : (compW A M F).C.L → Bool) {Ψ₀ : Finset (compW A M F).C.L}
-    {u : Fr (Rm × F.Lv)} {wf : Fr (compW A M F).C.Q} {Fl : (compW A M F).C.L → Bool}
-    (hpath : SPath ((lv0 A M F).slice κ').basis ((lv0 A M F).slice κ').had
-      ((lv0 A M F).slice κ').ph Ψ₀ (lv0 A M F).B.prog
-      (ext (jlevel (compMagic A M F) 0).ι u.1, ext (jlevel (compMagic A M F) 0).ι u.2) wf Fl)
-    (n : ℕ) {Φ Φ' : Finset (jlevelW (compMagic A M F) n).B.L}
-    (hΦ : jbadToW (compMagic A M F) n Φ ∪ jbadToW (compMagic A M F) n Φ' ⊆ Ψ₀)
-    {N N' : (jlevelW (compMagic A M F) n).B.L → Bool →
-      Matrix ((jlevelW (compMagic A M F) n).B.Q → F2)
-        ((jlevelW (compMagic A M F) n).B.Q → F2) ℂ}
-    (hN : N ∈ Frames ((lvn A M F n).slice κ') Φ)
-    (hN' : N' ∈ Frames ((lvn A M F n).slice κ') Φ') (κ : (compW A M F).C.L → Bool) :
-    (pmat u.1 u.2)ᴴ * gBW A M F κ' n N N' κ * pmat u.1 u.2 =
-      gBW A M F κ' n N N' (κ + (regRec (lv0 A M F).B.prog Fl : (compW A M F).C.L → Bool)) := by
+theorem conj_gBW (κ' : A.C.L → Bool) {Ψ₀ : Finset A.C.L}
+    {u : Fr R} {wf : Fr A.C.Q} {Fl : A.C.L → Bool}
+    (hpath : SPath ((lv0 M).slice κ').basis ((lv0 M).slice κ').had
+      ((lv0 M).slice κ').ph Ψ₀ (lv0 M).B.prog
+      (ext (jlev0 M).ι u.1, ext (jlev0 M).ι u.2) wf Fl)
+    (n : ℕ) {Φ Φ' : Finset (jlevelW M n).B.L}
+    (hΦ : jbadToW M n Φ ∪ jbadToW M n Φ' ⊆ Ψ₀)
+    {N N' : (jlevelW M n).B.L → Bool →
+      Matrix ((jlevelW M n).B.Q → F2)
+        ((jlevelW M n).B.Q → F2) ℂ}
+    (hN : N ∈ Frames ((lvn M n).slice κ') Φ)
+    (hN' : N' ∈ Frames ((lvn M n).slice κ') Φ') (κ : A.C.L → Bool) :
+    (pmat u.1 u.2)ᴴ * gBW M κ' n N N' κ * pmat u.1 u.2 =
+      gBW M κ' n N N' (κ + (regRec (lv0 M).B.prog Fl : A.C.L → Bool)) := by
   ext y y'
-  rw [conj_apply_bv, ← gram_eq_gBW, gramW_pmat A M F κ' hpath n hΦ hN hN']
+  rw [conj_apply_bv, ← gram_eq_gBW, gramW_pmat M κ' hpath n hΦ hN hN']
   rfl
 
 /-- **Covariance of the raw Heisenberg operators**: for a path of the level `0` from the raw
 frame `u` with record flip `t`, conjugating `W_a` by `X^{u.1} Z^{u.2}` multiplies it by
 `χ_a(t)`. -/
-theorem conj_heisR (κ' : (compW A M F).C.L → Bool) {Ψ₀ : Finset (compW A M F).C.L}
-    {u : Fr (Rm × F.Lv)} {wf : Fr (compW A M F).C.Q} {Fl : (compW A M F).C.L → Bool}
-    (hpath : SPath ((lv0 A M F).slice κ').basis ((lv0 A M F).slice κ').had
-      ((lv0 A M F).slice κ').ph Ψ₀ (lv0 A M F).B.prog
-      (ext (jlevel (compMagic A M F) 0).ι u.1, ext (jlevel (compMagic A M F) 0).ι u.2) wf Fl)
-    (a : (compW A M F).C.L → Bool) :
-    (pmat u.1 u.2)ᴴ * heisR A M F κ' a * pmat u.1 u.2 =
-      (chiR a (regRec (lv0 A M F).B.prog Fl) : ℂ) • heisR A M F κ' a := by
-  rw [← sum_chiR_gR A M F κ' a]
+theorem conj_heisR (κ' : A.C.L → Bool) {Ψ₀ : Finset A.C.L}
+    {u : Fr R} {wf : Fr A.C.Q} {Fl : A.C.L → Bool}
+    (hpath : SPath ((lv0 M).slice κ').basis ((lv0 M).slice κ').had
+      ((lv0 M).slice κ').ph Ψ₀ (lv0 M).B.prog
+      (ext (jlev0 M).ι u.1, ext (jlev0 M).ι u.2) wf Fl)
+    (a : A.C.L → Bool) :
+    (pmat u.1 u.2)ᴴ * heisR M κ' a * pmat u.1 u.2 =
+      (chiR a (regRec (lv0 M).B.prog Fl) : ℂ) • heisR M κ' a := by
+  rw [← sum_chiR_gR M κ' a]
   refine conj_sum_chiR _ (fun κ => ?_) a
   rw [gR_eq_gBW_idealM, gR_eq_gBW_idealM]
-  exact conj_gBW A M F κ' hpath 0 (Φ := ∅) (Φ' := ∅)
+  exact conj_gBW M κ' hpath 0 (Φ := ∅) (Φ' := ∅)
     (by rw [jbadToW_zero_empty, union_self]; exact empty_subset _) (idealM_mem_frames _ _)
     (idealM_mem_frames _ _) κ
 
@@ -417,26 +419,26 @@ theorem conj_heisR (κ' : (compW A M F).C.L → Bool) {Ψ₀ : Finset (compW A M
 set_option linter.unusedVariables false in
 /-- **The Fourier coefficient of a live character, times its Heisenberg operator, acts on the
 union of the bad leaves.** -/
-theorem isLocalMat_sum_chiR_gBW_mul_heisR (κ' : (compW A M F).C.L → Bool) (n : ℕ)
-    {Φ Φ' : Finset (jlevelW (compMagic A M F) n).B.L}
-    (hΦ : jbadToW (compMagic A M F) n Φ ⊆ leafW A M F)
-    (hΦ' : jbadToW (compMagic A M F) n Φ' ⊆ leafW A M F)
-    {N N' : (jlevelW (compMagic A M F) n).B.L → Bool →
-      Matrix ((jlevelW (compMagic A M F) n).B.Q → F2)
-        ((jlevelW (compMagic A M F) n).B.Q → F2) ℂ}
-    (hN : N ∈ Frames ((lvn A M F n).slice κ') Φ)
-    (hN' : N' ∈ Frames ((lvn A M F n).slice κ') Φ') (a : (compW A M F).C.L → Bool)
-    (ha : ((lv0 A M F).slice κ').heis 0 a ≠ none) :
-    IsLocalMat (leafBad A M F n Φ ∪ leafBad A M F n Φ')
-      ((∑ κ, (chiR a κ : ℂ) • gBW A M F κ' n N N' κ) * heisR A M F κ' a) := by
+theorem isLocalMat_sum_chiR_gBW_mul_heisR (κ' : A.C.L → Bool) (n : ℕ)
+    {Φ Φ' : Finset (jlevelW M n).B.L}
+    (hΦ : jbadToW M n Φ ⊆ leaves M)
+    (hΦ' : jbadToW M n Φ' ⊆ leaves M)
+    {N N' : (jlevelW M n).B.L → Bool →
+      Matrix ((jlevelW M n).B.Q → F2)
+        ((jlevelW M n).B.Q → F2) ℂ}
+    (hN : N ∈ Frames ((lvn M n).slice κ') Φ)
+    (hN' : N' ∈ Frames ((lvn M n).slice κ') Φ') (a : A.C.L → Bool)
+    (ha : ((lv0 M).slice κ').heis 0 a ≠ none) :
+    IsLocalMat (leafBad M n Φ ∪ leafBad M n Φ')
+      ((∑ κ, (chiR a κ : ℂ) • gBW M κ' n N N' κ) * heisR M κ' a) := by
   refine isLocalMat_of_conj fun u hu => ?_
-  obtain ⟨wf, Fl, hp⟩ := exists_spath_off A M F κ' (union_subset hΦ hΦ') u fun r hr =>
-    hu r (mem_leafBad_union A M F hr)
-  have hB := conj_sum_chiR (pmat u.1 u.2) (fun κ => conj_gBW A M F κ' hp n subset_rfl hN hN' κ) a
-  have hW := conj_heisR A M F κ' hp a
-  calc (pmat u.1 u.2)ᴴ * ((∑ κ, (chiR a κ : ℂ) • gBW A M F κ' n N N' κ) * heisR A M F κ' a) *
-        pmat u.1 u.2 = ((pmat u.1 u.2)ᴴ * (∑ κ, (chiR a κ : ℂ) • gBW A M F κ' n N N' κ) *
-          pmat u.1 u.2) * ((pmat u.1 u.2)ᴴ * heisR A M F κ' a * pmat u.1 u.2) := by
+  obtain ⟨wf, Fl, hp⟩ := exists_spath_off M κ' (union_subset hΦ hΦ') u fun r hr =>
+    hu r (mem_leafBad_union M hr)
+  have hB := conj_sum_chiR (pmat u.1 u.2) (fun κ => conj_gBW M κ' hp n subset_rfl hN hN' κ) a
+  have hW := conj_heisR M κ' hp a
+  calc (pmat u.1 u.2)ᴴ * ((∑ κ, (chiR a κ : ℂ) • gBW M κ' n N N' κ) * heisR M κ' a) *
+        pmat u.1 u.2 = ((pmat u.1 u.2)ᴴ * (∑ κ, (chiR a κ : ℂ) • gBW M κ' n N N' κ) *
+          pmat u.1 u.2) * ((pmat u.1 u.2)ᴴ * heisR M κ' a * pmat u.1 u.2) := by
         simp only [Matrix.mul_assoc]
         rw [← Matrix.mul_assoc (pmat u.1 u.2) (pmat u.1 u.2)ᴴ, pmat_mul_conjTranspose_self,
           Matrix.one_mul]
@@ -449,7 +451,57 @@ leaves). For two fault paths of the level `n` whose level-`0` bad sets are leave
 operators `X_i`, `Y_i` on the raw qubits of the union of their bad leaves such that, for all raw
 inputs and logical records, the decoded Gram form of the runs is
 `∑_i ⟨X_i ψ, gR κ' κ (Y_i φ)⟩`. -/
-theorem gram_coarse_rw (κ' : (compW A M F).C.L → Bool) (n : ℕ)
+theorem gram_coarse_rw (κ' : A.C.L → Bool) (n : ℕ)
+    {Φ Φ' : Finset (jlevelW M n).B.L}
+    (hΦ : jbadToW M n Φ ⊆ leaves M)
+    (hΦ' : jbadToW M n Φ' ⊆ leaves M)
+    {N N' : (jlevelW M n).B.L → Bool →
+      Matrix ((jlevelW M n).B.Q → F2)
+        ((jlevelW M n).B.Q → F2) ℂ}
+    (hN : N ∈ Frames ((lvn M n).slice κ') Φ)
+    (hN' : N' ∈ Frames ((lvn M n).slice κ') Φ') :
+    ∃ (m : ℕ) (X Y : Fin m → Matrix (R → F2) (R → F2) ℂ),
+      (∀ i, IsLocalMat (leafBad M n Φ ∪ leafBad M n Φ') (X i)) ∧
+      (∀ i, IsLocalMat (leafBad M n Φ ∪ leafBad M n Φ') (Y i)) ∧
+      ∀ (ψ φ : (R → F2) → ℂ) (κ : A.C.L → Bool),
+        gramQ (readQ ((lvn M n).slice κ')) (runW M n N ψ) (runW M n N' φ) κ =
+          ∑ i, star (X i *ᵥ ψ) ⬝ᵥ (gR M κ' κ *ᵥ (Y i *ᵥ φ)) := by
+  obtain ⟨m, X, Y, hX, hY, hXY⟩ := exists_sum_conj_eq (W := heisR M κ')
+    (Bh := fun a => ∑ κ, (chiR a κ : ℂ) • gBW M κ' n N N' κ)
+    (fun a b ha => heisR_add M κ' a b fun h => ha (heisR_eq_zero M κ' a h))
+    (fun a ha => (heisR_live M κ' a fun h => ha (heisR_eq_zero M κ' a h)).2.2)
+    (fun a ha => sum_chiR_gBW_dead M κ' n hΦ hΦ' hN hN' a
+      (by_contra fun h => heisR_ne_zero M κ' a h ha))
+    (fun a ha => isLocalMat_sum_chiR_gBW_mul_heisR M κ' n hΦ hΦ' hN hN' a
+      fun h => ha (heisR_eq_zero M κ' a h))
+    (fun u => by
+      obtain ⟨wf, Fl, hs⟩ := exists_spath ((lv0 M).slice κ')
+        (ext (jlev0 M).ι u.1, ext (jlev0 M).ι u.2)
+      exact ⟨_, conj_heisR M κ' hs⟩)
+    (fun a c hc hcomm => by
+      rw [Matrix.mul_sum]
+      refine sum_congr rfl fun κ _ => ?_
+      rw [Matrix.mul_smul, heisR_mul_gBW_of_commute M κ' n hΦ hN c
+        (fun h => hc (heisR_eq_zero M κ' c h))
+        (fun P hP => hcomm P fun r hr => hP r fun h => hr (mem_union_left _ h)) κ, smul_smul,
+        chiR_comm (a + c), chiR_add, chiR_comm κ a, chiR_comm κ c, Complex.ofReal_mul])
+  have hG : ∀ κ, gBW M κ' n N N' κ = ∑ i, (X i)ᴴ * gR M κ' κ * Y i := by
+    refine congrFun (eq_of_chiR_smul fun a => ?_)
+    rw [← hXY a, ← sum_chiR_gR M κ' a]
+    simp only [Matrix.mul_sum, Matrix.sum_mul, Matrix.mul_smul, Matrix.smul_mul, smul_sum]
+    exact sum_comm
+  refine ⟨m, X, Y, hX, hY, fun ψ φ κ => ?_⟩
+  rw [gram_eq_gBW, hG κ, Matrix.sum_mulVec, dotProduct_sum]
+  refine sum_congr rfl fun i _ => ?_
+  rw [← mulVec_mulVec, ← mulVec_mulVec, star_mulVec_dot]
+
+
+end SMagic
+
+/-- **Lemma 15.7 in Gram form for leaf-faulty runs of the composite circuit**
+(`QHam.SMagic.gram_coarse_rw`): the operators act on the union of the bad leaves. -/
+theorem gram_coarse_rw {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCircuit Out)
+    (M : MagicIn A Rm) (F : Fac) (κ' : (compW A M F).C.L → Bool) (n : ℕ)
     {Φ Φ' : Finset (jlevelW (compMagic A M F) n).B.L}
     (hΦ : jbadToW (compMagic A M F) n Φ ⊆ leafW A M F)
     (hΦ' : jbadToW (compMagic A M F) n Φ' ⊆ leafW A M F)
@@ -463,35 +515,7 @@ theorem gram_coarse_rw (κ' : (compW A M F).C.L → Bool) (n : ℕ)
       (∀ i, IsLocalMat (leafBad A M F n Φ ∪ leafBad A M F n Φ') (Y i)) ∧
       ∀ (ψ φ : (Rm × F.Lv → F2) → ℂ) (κ : (compW A M F).C.L → Bool),
         gramQ (readQ ((lvn A M F n).slice κ')) (runW A M F n N ψ) (runW A M F n N' φ) κ =
-          ∑ i, star (X i *ᵥ ψ) ⬝ᵥ (gR A M F κ' κ *ᵥ (Y i *ᵥ φ)) := by
-  obtain ⟨m, X, Y, hX, hY, hXY⟩ := exists_sum_conj_eq (W := heisR A M F κ')
-    (Bh := fun a => ∑ κ, (chiR a κ : ℂ) • gBW A M F κ' n N N' κ)
-    (fun a b ha => heisR_add A M F κ' a b fun h => ha (heisR_eq_zero A M F κ' a h))
-    (fun a ha => (heisR_live A M F κ' a fun h => ha (heisR_eq_zero A M F κ' a h)).2.2)
-    (fun a ha => sum_chiR_gBW_dead A M F κ' n hΦ hΦ' hN hN' a
-      (by_contra fun h => heisR_ne_zero A M F κ' a h ha))
-    (fun a ha => isLocalMat_sum_chiR_gBW_mul_heisR A M F κ' n hΦ hΦ' hN hN' a
-      fun h => ha (heisR_eq_zero A M F κ' a h))
-    (fun u => by
-      obtain ⟨wf, Fl, hs⟩ := exists_spath ((lv0 A M F).slice κ')
-        (ext (jlevel (compMagic A M F) 0).ι u.1, ext (jlevel (compMagic A M F) 0).ι u.2)
-      exact ⟨_, conj_heisR A M F κ' hs⟩)
-    (fun a c hc hcomm => by
-      rw [Matrix.mul_sum]
-      refine sum_congr rfl fun κ _ => ?_
-      rw [Matrix.mul_smul, heisR_mul_gBW_of_commute A M F κ' n hΦ hN c
-        (fun h => hc (heisR_eq_zero A M F κ' c h))
-        (fun P hP => hcomm P fun r hr => hP r fun h => hr (mem_union_left _ h)) κ, smul_smul,
-        chiR_comm (a + c), chiR_add, chiR_comm κ a, chiR_comm κ c, Complex.ofReal_mul])
-  have hG : ∀ κ, gBW A M F κ' n N N' κ = ∑ i, (X i)ᴴ * gR A M F κ' κ * Y i := by
-    refine congrFun (eq_of_chiR_smul fun a => ?_)
-    rw [← hXY a, ← sum_chiR_gR A M F κ' a]
-    simp only [Matrix.mul_sum, Matrix.sum_mul, Matrix.mul_smul, Matrix.smul_mul, smul_sum]
-    exact sum_comm
-  refine ⟨m, X, Y, hX, hY, fun ψ φ κ => ?_⟩
-  rw [gram_eq_gBW, hG κ, Matrix.sum_mulVec, dotProduct_sum]
-  refine sum_congr rfl fun i _ => ?_
-  rw [← mulVec_mulVec, ← mulVec_mulVec, star_mulVec_dot]
-
+          ∑ i, star (X i *ᵥ ψ) ⬝ᵥ (gR A M F κ' κ *ᵥ (Y i *ᵥ φ)) :=
+  SMagic.gram_coarse_rw (compMagic A M F) κ' n hΦ hΦ' hN hN'
 
 end QHam

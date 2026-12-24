@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.DistillTower
 import FTQCLean.FT.LateMagic.Retime
-import FTQCLean.FT.LateMagic.Tower
+import FTQCLean.FT.Hamiltonian.DistLift
+
 /-!
 # The composite of a consumer and its factories, along a schedule
 
@@ -13,11 +13,11 @@ The composite circuit `DistillTower.compW A M F` lists the input waits of all ra
 then all factories, then the consumer. Here the same locations are listed along a schedule `Ts`
 (`LateMagic.Sched`), so that a factory may run just before its output is consumed and a raw
 magic state enters the computer just before its factory (Gottesman, Section 13.3, Theorem 15.5,
-p. 309). Qubits, locations, flags and readout are unchanged, hence so is the ideal law.
+p. 309). Qubits, locations, flags and readout are unchanged.
 
 * `LateMagic.compW`: the composite along a schedule.
 * `LateMagic.compMagic`: its magic register, the leaves with their input waits; no rank is
-  asked of the input waits.
+  asked of the input waits. The tower of Section 14.3 on it is `QHam.jlevelW`.
 -/
 
 open Matrix Finset
@@ -34,7 +34,7 @@ noncomputable abbrev compW : FCircuit Out := retime (DistillTower.compW A M F) T
 
 /-- **The magic register of the composite along a schedule**: its leaves, each with an input
 wait, at the step the schedule gives it. -/
-noncomputable def compMagic : MagicIn (compW A M F Ts) (Rm × F.Lv) where
+noncomputable def compMagic : SReg (compW A M F Ts) (Rm × F.Lv) where
   ι := (DistillTower.compMagic A M F).ι
   wl := (DistillTower.compMagic A M F).wl
   inj := (DistillTower.compMagic A M F).inj
@@ -43,13 +43,8 @@ noncomputable def compMagic : MagicIn (compW A M F Ts) (Rm × F.Lv) where
     ((DistillTower.compMagic A M F).first r)
   wlf := (DistillTower.compMagic A M F).wlf
   wlinj := (DistillTower.compMagic A M F).wlinj
+  time := Ts.t
   sched := isSched_retime _ Ts
-
-/-- **The schedule changes no ideal outcome distribution of the composite.** -/
-theorem adaptLaw_compW [DecidableEq Out]
-    (ρ : Matrix ((DistillTower.compW A M F).C.Q → F2)
-      ((DistillTower.compW A M F).C.Q → F2) ℂ) :
-    (compW A M F Ts).adaptLaw ρ = (DistillTower.compW A M F).adaptLaw ρ :=
-  adaptLaw_retime _ Ts ρ
+  rank _ _ h := h
 
 end LateMagic

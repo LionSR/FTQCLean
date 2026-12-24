@@ -84,30 +84,6 @@ open Finset Matrix Module
 
 /-! ## Helper lemmas -/
 
-private theorem enat_le_of_forall_natCast_le {a b : ℕ∞}
-    (h : ∀ d : ℕ, (d : ℕ∞) ≤ a → (d : ℕ∞) ≤ b) : a ≤ b := by
-  cases b with
-  | top => exact le_top
-  | coe n =>
-    cases a with
-    | top =>
-      have h1 : ((n + 1 : ℕ) : ℕ∞) ≤ (n : ℕ∞) := h (n + 1) le_top
-      exact absurd (Nat.cast_le.1 h1) (by omega)
-    | coe m => exact h m le_rfl
-
-private theorem enat_eq_of_forall_natCast_le_iff {a b : ℕ∞}
-    (h : ∀ d : ℕ, (d : ℕ∞) ≤ a ↔ (d : ℕ∞) ≤ b) : a = b :=
-  le_antisymm (enat_le_of_forall_natCast_le fun d hd => (h d).1 hd)
-    (enat_le_of_forall_natCast_le fun d hd => (h d).2 hd)
-
-private theorem rank_submatrix_equiv {K m n m' n' : Type*} [Field K] [Finite n] [Finite n']
-    (H : Matrix m n K) (e₁ : m' ≃ m) (e₂ : n' ≃ n) :
-    (H.submatrix e₁ e₂).rank = H.rank := by
-  refine le_antisymm (Matrix.rank_submatrix_le H e₁ e₂) ?_
-  have h := Matrix.rank_submatrix_le (H.submatrix e₁ e₂) e₁.symm e₂.symm
-  simp only [Matrix.submatrix_submatrix, Equiv.self_comp_symm, Matrix.submatrix_id_id] at h
-  exact h
-
 /-! ## Part 1: Rotated Surface Code Family `[[(2m + 1)², 1, 2m + 1]]` -/
 
 section RotatedSurfaceCode
@@ -454,7 +430,7 @@ theorem rank_rotHX (m : ℕ) : (rotHX m).rank = (2 * m + 2) * m := by
 
 /-- `rotHZ m` has full row rank `(2m + 2) * m`. -/
 theorem rank_rotHZ (m : ℕ) : (rotHZ m).rank = (2 * m + 2) * m :=
-  (rank_submatrix_equiv (rotHX m) (Equiv.refl _) (gridRot90 m)).trans (rank_rotHX m)
+  (Matrix.rank_submatrix (rotHX m) (Equiv.refl _) (gridRot90 m)).trans (rank_rotHX m)
 
 /-- The rotated surface code `rotatedSurfaceCode m` encodes exactly `k = 1` logical qubit for
 every `m : ℕ`. -/
@@ -810,7 +786,7 @@ theorem rotatedSurfaceCode_zDistGE_iff_xDistGE (m d : ℕ) :
 theorem rotatedSurfaceCode_zDistance (m : ℕ) :
     (rotatedSurfaceCode m).zDistance = 2 * m + 1 := by
   have heq : (rotatedSurfaceCode m).zDistance = (rotatedSurfaceCode m).xDistance := by
-    refine enat_eq_of_forall_natCast_le_iff fun d => ?_
+    refine ENat.eq_of_forall_natCast_le_iff fun d => ?_
     rw [CSSCode.le_zDistance_iff, CSSCode.le_xDistance_iff]
     exact rotatedSurfaceCode_zDistGE_iff_xDistGE m d
   rw [heq, rotatedSurfaceCode_xDistance]

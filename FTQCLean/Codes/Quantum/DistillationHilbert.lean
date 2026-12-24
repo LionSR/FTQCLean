@@ -269,7 +269,7 @@ theorem projector_mulVec_ofZ_mulVec {w : (ι → F2) → ℂ} (hw : w ∈ C.toSt
     intro x hx
     rw [toMatrix_ofZ_mulVec_apply, toMatrix_ofZ_mulVec_apply,
       C.apply_add_of_mem_codeSpace hw (Finset.mem_filter.1 hx).2, dotProduct_add,
-      neg_one_pow_val_add]
+      F2.neg_one_pow_val_add]
     ring
   rw [Finset.sum_congr rfl hterm, ← Finset.sum_mul, sum_filter_neg_one_pow]
   split_ifs with he
@@ -700,7 +700,7 @@ theorem teleport_ofZ {u : (ι → F2) → ℂ} (hu : ∀ x, star (u x) * u x = 1
   funext s
   simp only [tensorBlock, Pi.smul_apply, smul_eq_mul, Matrix.mulVec_diagonal,
     CSSCode.toMatrix_ofZ_mulVec_apply, plusState_apply, dotProduct_add,
-    CSSCode.neg_one_pow_val_add]
+    F2.neg_one_pow_val_add]
   ring
 
 /-- **`r` bad magic states only affect `r` qubits** (Gottesman, Protocol 13.2: "since the
@@ -743,7 +743,7 @@ theorem diagonal_eq_sum_zCoeff (d : (ι → F2) → ℂ) :
       rw [mul_assoc, Finset.sum_mul]
       congr 1
       refine Finset.sum_congr rfl fun y _ => ?_
-      rw [dotProduct_add, CSSCode.neg_one_pow_val_add]
+      rw [dotProduct_add, F2.neg_one_pow_val_add]
       ring
     simp_rw [key]
     rw [← Finset.mul_sum, Finset.sum_comm]
@@ -780,7 +780,7 @@ theorem zCoeff_eq_zero {d : (ι → F2) → ℂ} {E : Finset ι}
     have hdy : d (y + Pi.single j 1) = d y := hd _ _ fun i hi => by
       rw [Pi.add_apply, Pi.single_eq_of_ne (fun h : i = j => hj (h ▸ hi)), add_zero]
     simp only [g]
-    rw [dotProduct_add, CSSCode.neg_one_pow_val_add, hf1, hdy,
+    rw [dotProduct_add, F2.neg_one_pow_val_add, hf1, hdy,
       show (1 : F2).val = 1 from rfl, pow_one]
     ring
   have hS : ∑ y, g y = -∑ y, g y := by

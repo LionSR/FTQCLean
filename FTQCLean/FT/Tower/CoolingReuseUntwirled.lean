@@ -178,14 +178,14 @@ theorem measZ_conj (q : Q) (c : F2) (S : RM Q) :
       rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
       simp [pm1] <;> norm_num
-  simp only [hP, sum_f2]
+  simp only [hP, F2.sum_univ]
   rcases F2.eq_zero_or_eq_one (x q) with h | h <;>
     rcases F2.eq_zero_or_eq_one (y q) with h' | h' <;>
     rcases F2.eq_zero_or_eq_one c with rfl | rfl <;> simp [h, h']
 
 theorem deph_eq (q : Q) (S : RM Q) :
     deph q S = ∑ e : F2, rep1 q (Matrix.single e e 1) e S := by
-  rw [deph, Fintype.sum_bool, sum_f2]
+  rw [deph, Fintype.sum_bool, F2.sum_univ]
   simp only [measZ_conj, bf_true, bf_false]
   rw [add_comm]
 
@@ -194,7 +194,7 @@ unchanged by the unrecorded `Z` measurement. -/
 theorem deph_measZ_conj (q : Q) (c : F2) (S : RM Q) :
     deph q (Pauli.measProj (Pauli.Z q) c * S * (Pauli.measProj (Pauli.Z q) c)ᴴ) =
       Pauli.measProj (Pauli.Z q) c * S * (Pauli.measProj (Pauli.Z q) c)ᴴ := by
-  rw [deph_eq, measZ_conj, sum_f2]
+  rw [deph_eq, measZ_conj, F2.sum_univ]
   have h : ∀ e : F2, rep1 q (Matrix.single e e 1) e (rep1 q (Matrix.single c c 1) c S) =
       if e = c then rep1 q (Matrix.single c c 1) c S else 0 := by
     intro e

@@ -398,14 +398,11 @@ def xOne : Matrix F2 F2 ℂ := Matrix.of fun a b => if a = b + 1 then 1 else 0
 `T̄ X̄ T̄† = e^{-iπ/4} S̄ X̄` of the Steane code (`hU_wOne`). -/
 noncomputable def wOne : Matrix F2 F2 ℂ := omega8 • (phOne (-Complex.I) * xOne)
 
-private theorem sum_F2' (f : F2 → ℂ) : ∑ b, f b = f 0 + f 1 := by
-  rw [show (Finset.univ : Finset F2) = {0, 1} by decide, Finset.sum_pair (by decide)]
-
 theorem wOne_mul_self : wOne * wOne = 1 := by
   have h2 := omega8_sq
   have h11 : (1 : F2) + 1 = 0 := rfl
   ext a b
-  rw [Matrix.mul_apply, sum_F2']
+  rw [Matrix.mul_apply, F2.sum_univ]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [wOne, xOne, phOne, Matrix.mul_apply, Matrix.diagonal_apply, h11] <;>
@@ -416,7 +413,7 @@ theorem hadOne_zOne_hadOne : hadOne * zOne * hadOne = xOne := by
   have h11 : (1 : F2) + 1 = 0 := rfl
   have h1 : (1 : F2) * 1 = 1 := rfl
   ext a b
-  rw [Matrix.mul_apply, sum_F2']
+  rw [Matrix.mul_apply, F2.sum_univ]
   simp only [zOne, phOne, Matrix.mul_diagonal, hadOne, hAmp, Matrix.of_apply, xOne]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>

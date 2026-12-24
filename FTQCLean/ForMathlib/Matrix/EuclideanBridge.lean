@@ -148,6 +148,17 @@ theorem exists_isometry_range_eq (Q : Submodule ℂ (n → ℂ)) :
   · rw [LinearMap.finrank_range_of_inj (mulVec_injective_of_isometry hV), Module.finrank_pi,
       Fintype.card_fin]
 
+/-- A Hermitian matrix that maps every vector into `Q` and fixes every vector of `Q` is the
+orthogonal projection onto `Q`. -/
+theorem eq_projMatrix_of_isHermitian {Q : Submodule ℂ (n → ℂ)} {P : Matrix n n ℂ}
+    (hH : P.IsHermitian) (hmem : ∀ ψ, P *ᵥ ψ ∈ Q) (hfix : ∀ ψ ∈ Q, P *ᵥ ψ = ψ) :
+    P = Q.projMatrix := by
+  apply Matrix.mulVecLin_injective
+  refine LinearMap.ext fun φ ↦ ?_
+  simp only [Matrix.mulVecLin_apply]
+  refine eq_of_forall_star_dotProduct_eq (hmem φ) (Q.projMatrix_mulVec_mem φ) fun ψ hψ ↦ ?_
+  rw [Matrix.star_dotProduct_mulVec, hH.eq, hfix ψ hψ, Q.star_dotProduct_projMatrix_mulVec hψ]
+
 /-- The projection onto the range of an isometry `V` is `V Vᴴ`. -/
 theorem projMatrix_eq_mul_conjTranspose {k : Type*} [Fintype k] [DecidableEq k]
     {Q : Submodule ℂ (n → ℂ)} {V : Matrix n k ℂ} (hV : Vᴴ * V = 1)

@@ -225,7 +225,7 @@ state. -/
 theorem ideal_eq_of_pure [DecidableEq Out] {v₀ : ∀ j, A.Ov (C.prog.sh j)} {ψ : (B → Lb) → ℂ}
     (h₀ : C.runV ∅ v₀ ≤ Submodule.span ℂ {ψ}) (h : ∀ v, v ≠ v₀ → C.runV ∅ v = ⊥) :
     ∃ c : ℝ, ∀ out, C.cm.ideal out = c * ∑ σ with
-      C.read (C.prog.data.memL v₀ (List.finRange (n + 2)) C.m0) σ = out, ‖ψ σ‖ ^ 2 := by
+      C.read (C.prog.data.memL v₀ (List.finRange (n + 2)) C.m0) (A.rdL ∘ σ) = out, ‖ψ σ‖ ^ 2 := by
   set m₀ := C.prog.data.memL v₀ (List.finRange (n + 2)) C.m0 with hm₀
   have hcone : ∀ m, ∀ N ∈ C.runCone (n + 2) m,
       ∃ c : ℝ, N = (c : ℂ) • vecMulVec ψ (star ψ) ∧ (m ≠ m₀ → c = 0) := by
@@ -300,7 +300,8 @@ theorem IsPure.exists_gramQ_eq {C : ACircuit A n B M Out} (hC : C.IsPure)
   by_cases ho : C.visR o = v₀
   · rw [Complex.ofReal_sum, mul_sum, sum_filter]
     refine sum_congr rfl fun σ _ => ?_
-    have hr : C.readR (o, σ) = C.read (C.prog.data.memL v₀ (List.finRange (n + 2)) C.m0) σ := by
+    have hr : C.readR (o, σ) =
+        C.read (C.prog.data.memL v₀ (List.finRange (n + 2)) C.m0) (A.rdL ∘ σ) := by
       rw [← ho]
       rfl
     rw [hr]

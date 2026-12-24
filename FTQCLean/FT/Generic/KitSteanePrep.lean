@@ -336,7 +336,7 @@ theorem reindexY_conj {Y Y' Lb Rb : Type} [Fintype Y] [DecidableEq Y] [Fintype Y
     (Q : BlockCode Y Lb Rb) (e : Y' ≃ Y) (X : Matrix (Lb × Rb) (Lb × Rb) ℂ) :
     (Q.reindexY e).Dᴴ * X * (Q.reindexY e).D = (Q.Dᴴ * X * Q.D).submatrix e e := by
   ext i j
-  simp [reindexY, Matrix.mul_apply, Matrix.submatrix_apply, Matrix.conjTranspose_apply]
+  simp [reindexY, relabel, Matrix.mul_apply, Matrix.submatrix_apply, Matrix.conjTranspose_apply]
 
 /-- **An operator on the data qubits of the block, in the coordinates of the slices.** -/
 theorem place1_eqW (Φ : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ) :

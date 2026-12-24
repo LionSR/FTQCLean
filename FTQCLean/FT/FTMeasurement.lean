@@ -202,7 +202,7 @@ theorem transversalZ_isMCP {H : Matrix ρ ι F2} {t : ℕ} {δ : (ρ → F2) →
     C.C_Z.dual.add_mem (C.C_Z.dual.add_mem x₀.property hlx) (C.orth hmx)
   have hw : hammingNorm (Symp.x f + μ) ≤ t := by
     have := hammingNorm_add_le' (Symp.x f) μ
-    have := hammingNorm_x_le_weight f
+    have := Symp.hammingNorm_x_le_weight f
     change r + hammingNorm μ ≤ t at hrs
     omega
   change (zb : ι → F2) ⬝ᵥ correct H δ ((x₀ : ι → F2) + Symp.x e + μ) =
@@ -232,7 +232,7 @@ theorem transversalX_isMCP {H : Matrix ρ ι F2} {t : ℕ} {δ : (ρ → F2) →
     C.C_X.dual.add_mem (C.C_X.dual.add_mem z₀.property hlz) (C.C_Z_le_C_X_dual hmz)
   have hw : hammingNorm (Symp.z f + μ) ≤ t := by
     have := hammingNorm_add_le' (Symp.z f) μ
-    have := hammingNorm_z_le_weight f
+    have := Symp.hammingNorm_z_le_weight f
     change r + hammingNorm μ ≤ t at hrs
     omega
   change (xb : ι → F2) ⬝ᵥ correct H δ ((z₀ : ι → F2) + Symp.z e + μ) =
@@ -801,9 +801,9 @@ theorem steaneMeas_isNDMCP {H : Matrix ρ ι F2} {t : ℕ} {δ : (ρ → F2) →
       have h1 := hammingNorm_add_le' (Symp.x f + Symp.x a' + Symp.x φ.gateAnc) φ.flip
       have h2 := hammingNorm_add_le' (Symp.x f + Symp.x a') (Symp.x φ.gateAnc)
       have h3 := hammingNorm_add_le' (Symp.x f) (Symp.x a')
-      have h4 := hammingNorm_x_le_weight f
-      have h5 := hammingNorm_x_le_weight a'
-      have h6 := hammingNorm_x_le_weight φ.gateAnc
+      have h4 := Symp.hammingNorm_x_le_weight f
+      have h5 := Symp.hammingNorm_x_le_weight a'
+      have h6 := Symp.hammingNorm_x_le_weight φ.gateAnc
       omega
     change (zb : ι → F2) ⬝ᵥ correct H δ
       ((x₀ : ι → F2) + (Symp.x a + Symp.x e + Symp.x φ.gateAnc) + φ.flip) =

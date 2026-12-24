@@ -3,18 +3,19 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Hamiltonian.MalBound
 import FTQCLean.FT.Hamiltonian.RwCoarse
 import FTQCLean.FT.Hamiltonian.RwFactory
-import FTQCLean.FT.Hamiltonian.DistFactor
+import FTQCLean.FT.Hamiltonian.Univ157Family
 
 /-!
-# The good slices factor through the consumer's law, without a common decoder
+# The good fault runs factor through the consumer's law, without a common decoder
 
-This file proves the factorization of the good part of every slice of the Hamiltonian model
-(`QHam.exists_qlaw_factor_rw`) from the Gram form with operators on the *union* of the bad leaves
-of two fault paths (`QHam.gram_coarse_rw`). The union of the bad leaves of two good paths may
-contain a malignant set of a factory, so the factories need not output `|T⟩` on every branch.
-Two facts replace this.
+This file proves that the Gram form of two good fault runs of a record factors through the law of
+the consumer of the magic states (`QHam.gram_pair_rw`), from the Gram form with operators on the
+*union* of the bad leaves of two fault paths (`QHam.SMagic.gram_coarse_rw`). The union of the bad
+leaves of two good paths may contain a malignant set of a factory, so the factories need not output
+`|T⟩` on every branch. Two facts replace this.
 
 * A fault run vanishes at the logical records whose factory part the bad leaves of its own
   path cannot produce (`QHam.reach_of_runW_ne_zero`, from the support of the run).
@@ -22,14 +23,17 @@ Two facts replace this.
   output `|T⟩` from inputs that are `|T⟩` off the union (`QDistill.facT_facState_of_reach`).
 
 So for two good paths, either the Gram form vanishes on the records with the factory part of
-the slice, or every term of the Gram form is the consumer's law times a constant.
+the slice, or every term of the Gram form is the consumer's law times a constant. The result holds
+for the locations of the composite circuit in any order that gives the same branch operators
+(`QHam.Listing`); then `QHam.exists_qlawW_factor` gives the factorization of the laws of the
+records for every family of fault-path operators.
 
 ## Main statements
 
 * `QHam.reach_of_runW_ne_zero`: the factory records in the support of a run.
 * `QHam.leaf_factor_pair`: leaf faults on the union do not change the consumer's law on the
   records that the first set can produce.
-* `QHam.exists_qlaw_factor_rw`: the factorization of the slices.
+* `QHam.gram_pair_rw`: the Gram form of two good fault runs.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3, Lemma 15.7 (p. 312); Sections 13.4-13.5 (distillation, malignant sets).
@@ -45,30 +49,22 @@ open QCoh QIn CSSTower HTower STower ATower CoherentTower NonMarkovianModel NonM
 variable {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCircuit Out) (M : MagicIn A Rm)
   (F : Fac)
 
-/-- **The factory records in the support of a leaf-faulty run**: if the fault run from perfect
-raw magic states is nonzero at a configuration whose logical record has the factory part of
-the slice `κ'`, then in every factory the bad leaves of the path can produce the record of
-`κ'`. -/
-theorem reach_of_runW_ne_zero (κ' : (compW A M F).C.L → Bool) (n : ℕ)
-    {Φ : Finset (jlevelW (compMagic A M F) n).B.L}
-    (hΦ : jbadToW (compMagic A M F) n Φ ⊆ leafW A M F)
-    {N : (jlevelW (compMagic A M F) n).B.L → Bool →
-      Matrix ((jlevelW (compMagic A M F) n).B.Q → F2)
-        ((jlevelW (compMagic A M F) n).B.Q → F2) ℂ}
-    (hN : N ∈ Frames ((lvn A M F n).slice κ') Φ)
-    (p : Cfg (jlevelW (compMagic A M F) n).B.L (jlevelW (compMagic A M F) n).B.Q)
-    (hp : runW A M F n N tT p ≠ 0)
-    (hκ : fac A M F (readQ ((lvn A M F n).slice κ') p) = fac A M F κ') (r : Rm) :
-    F.Reach (univ.filter fun x => (r, x) ∈ leafBad A M F n Φ)
-      fun l => fac A M F κ' (.inr (r, l)) := by
-  obtain ⟨P, hP, m, hm, hne⟩ := exists_leaf_of_runW_ne_zero A M F κ' n hΦ hN tT p hp
+/-- **The factory records in the support of a leaf Pauli**: if a branch of the level `0` of the
+slice `κ'` whose record has the factory part of `κ'` is nonzero on a Pauli operator on the raw
+magic qubits of `S` applied to perfect raw magic states, then in every factory the leaves of `S`
+can produce the record of `κ'`. -/
+theorem reach_of_lv0Kraus_ne_zero (κ' : (compW A M F).C.L → Bool) {S : Finset (Rm × F.Lv)}
+    {P : Fr (Rm × F.Lv)} (hP : ∀ x, x ∉ S → P.1 x = 0 ∧ P.2 x = 0)
+    {m : (Rm × F.Lv) ⊕ ((Rm × F.L) ⊕ A.C.L) → Bool}
+    (hm : fac A M F (qrec (wBasis A M F) 0 (wProg A M F) m) = fac A M F κ')
+    (hne : lv0Kraus A M F κ' m *ᵥ (isoM (leafQ A M F) *ᵥ (pmat P.1 P.2 *ᵥ tT)) ≠ 0) (r : Rm) :
+    F.Reach (univ.filter fun x => (r, x) ∈ S) fun l => fac A M F κ' (.inr (r, l)) := by
   obtain ⟨mw, mf, mc, rfl⟩ : ∃ (mw : Rm × F.Lv → Bool) (mf : Rm × F.L → Bool)
       (mc : A.C.L → Bool), m = Sum.elim mw (Sum.elim mf mc) :=
     ⟨fun y => m (.inl y), fun rl => m (.inr (.inl rl)), fun j => m (.inr (.inr j)), by
       funext l
       rcases l with y | rl | j <;> rfl⟩
   set ψ := isoM (leafQ A M F) *ᵥ (pmat P.1 P.2 *ᵥ tT)
-  change lv0Kraus A M F κ' (Sum.elim mw (Sum.elim mf mc)) *ᵥ ψ ≠ 0 at hne
   rw [lv0Kraus_elim_mulVec] at hne
   have hmw : mw = 0 := by
     by_contra h
@@ -77,9 +73,7 @@ theorem reach_of_runW_ne_zero (κ' : (compW A M F).C.L → Bool) (n : ℕ)
   have hrec : ∀ r l, fac A M F κ' (.inr (r, l)) =
       qrec (fun _ => false) 0 F.prog (fun l => mf (r, l)) l := by
     intro r l
-    rw [← hκ]
-    change readQ ((lvn A M F n).slice κ') p (.inr (.inl (r, l))) = _
-    rw [← hm]
+    refine (congrFun hm.symm (.inr (r, l))).trans ?_
     change qrec (wBasis A M F) 0 (wProg A M F) (Sum.elim mw (Sum.elim mf mc))
       (.inr (.inl (r, l))) = _
     rw [qrec_lv0_elim]
@@ -89,13 +83,13 @@ theorem reach_of_runW_ne_zero (κ' : (compW A M F).C.L → Bool) (n : ℕ)
   have hfs : facState A M F mf ψ ≠ 0 := fun h => hne (by
     change _ *ᵥ facState A M F mf ψ = 0
     rw [h, mulVec_zero])
-  have hloc : IsLocalMat (leafBad A M F n Φ) (pmat P.1 P.2) :=
+  have hloc : IsLocalMat S (pmat P.1 P.2) :=
     isLocalMat_pmat (mem_supF.mpr fun x hx => (hP x hx).1)
       (mem_supF.mpr fun x hx => (hP x hx).2)
   have := reach_of_foldl_ne_zero F (fun k => gr A M F ((eR (Rm := Rm)).symm k))
     (fun k => gr_injective A M F _)
     (fun k k' a b e => (eR (Rm := Rm)).symm.injective (gr_eq_imp A M F e))
-    (fun k => univ.filter fun x => ((eR (Rm := Rm)).symm k, x) ∈ leafBad A M F n Φ)
+    (fun k => univ.filter fun x => ((eR (Rm := Rm)).symm k, x) ∈ S)
     (fun k l => mf ((eR (Rm := Rm)).symm k, l)) (List.finRange _) (List.nodup_finRange _) ψ
     (eR r) (List.mem_finRange _) (fun x hx => ?_) hfs
   · rw [Equiv.symm_apply_apply] at this
@@ -188,52 +182,107 @@ theorem leaf_factor_pair (hF : F.OutputPair) (κ' : (compW A M F).C.L → Bool)
     simp only [lv0Kraus_elim_mulVec, ite_eq_right hmw, star_zero, zero_dotProduct, ite_self]
   · simp
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+/-! ### The good fault paths of a tower on the composite circuit -/
 
-/-- **Lemma 15.7 for the factories: the good slices factor through the consumer's law.** Let
-the factories be record-conditionally correct. For a Hamiltonian model with feed-forward of the
-level `n` and a bath state `h₀`, consider the good part of every slice `κ'`, started from
-perfect `|T⟩` states. On the logical records with the factory part of `κ'`, its decoded law is
-the consumer's law under the flags of `κ'` times a weight. -/
-theorem exists_qlaw_factor_rw (hF : F.OutputPair) (n : ℕ) {k : ℕ}
-    (Mh : FFHamModel (lvn A M F n) H k) (h₀ : H) (κ' : (compW A M F).C.L → Bool) :
-    ∃ a : ℝ, ∀ κ, fac A M F κ = fac A M F κ' →
-      qlaw Mh (goodW A M F n) (vec 0 (isoM (jlevelW (compMagic A M F) n).ι *ᵥ tT) h₀) κ' κ =
-        pA A M (cons A M F κ') (cons A M F κ) * a := by
+section Good
+
+variable {A M F} {Λ : Listing (compW A M F)} {𝓜 : Type}
+  [SMagic 𝓜 (relist (compW A M F) Λ) (Rm × F.Lv)]
+
+variable {S : 𝓜} (hS : IsLeafReg A M F S)
+
+include hS
+
+/-- The level-`0` bad set of a good fault path consists of leaves. -/
+theorem jbadToW_subset_leaves {n : ℕ} {Ω : Finset (jlevelW S n).B.L}
+    (hΩ : goodW A M F S n Ω) : jbadToW S n Ω ⊆ SMagic.leaves S := by
+  intro l hl
+  rcases l with x | l
+  · exact mem_image.mpr ⟨x, mem_univ x, congrFun hS.wl x⟩
+  · exact absurd ⟨{Sum.inr l}, mem_union_left _ (mem_image_of_mem _ (mem_univ l)),
+      singleton_subset_iff.mpr hl⟩ hΩ
+
+/-- The bad leaves of a good fault path contain no malignant set of a factory. -/
+theorem noMal_leafBad {n : ℕ} {Ω : Finset (jlevelW S n).B.L} (hΩ : goodW A M F S n Ω) :
+    NoMal F (SMagic.leafBad S n Ω) := by
   classical
-  set D := (lvn A M F n).slice κ'
-  set φ := isoM (jlevelW (compMagic A M F) n).ι *ᵥ tT
-  let S : Set (Cfg D.L D.Q → ℂ) := {ξ | ∃ Ω, goodW A M F n Ω ∧ ∃ N ∈ Frames D Ω,
-    ξ = QRead.runF (QRead.cfgOf φ) D.prog N}
-  have hv : (∑ Ω with goodW A M F n Ω, (Mh.slice κ').W Ω) (vec 0 φ h₀) ∈
-      Submodule.span ℂ {w | ∃ ξ ∈ S, ∃ h : H, w = tensV ξ h} := by
-    rw [_root_.sum_apply]
-    refine Submodule.sum_mem _ fun Ω hΩ => Submodule.span_mono ?_
-      (HamModel.W_mem_runSpanF (Mh.slice κ') Ω φ h₀)
-    rintro w ⟨ξ, ⟨N, hN, rfl⟩, h, rfl⟩
-    exact ⟨_, ⟨Ω, (mem_filter.mp hΩ).2, N, hN, rfl⟩, h, rfl⟩
-  have hS : ∀ ξ ∈ S, ∀ ξ' ∈ S, ∃ c : ℂ, ∀ κ ∈ {κ | fac A M F κ = fac A M F κ'},
-      gramQ (readQ D) ξ ξ' κ = c * (pA A M (cons A M F κ') (cons A M F κ) : ℂ) := by
-    rintro ξ ⟨Ω, hΩ, N, hN, rfl⟩ ξ' ⟨Ω', hΩ', N', hN', rfl⟩
-    by_cases hR : ∀ r, F.Reach (univ.filter fun x => (r, x) ∈ leafBad A M F n Ω)
-        fun l => fac A M F κ' (.inr (r, l))
-    · obtain ⟨m, X, Y, hX, hY, hg⟩ := gram_coarse_rw A M F κ' n
-        (jbadToW_subset_leafW A M F hΩ) (jbadToW_subset_leafW A M F hΩ') hN hN'
-      choose c hc using fun i => leaf_factor_pair A M F hF κ' (noMal_leafBad A M F hΩ)
-        (noMal_leafBad A M F hΩ') (hX i) (hY i) hR
-      refine ⟨∑ i, c i, fun κ hκ => ?_⟩
-      rw [sum_mul]
-      exact (hg tT tT κ).trans (sum_congr rfl fun i _ => hc i κ hκ)
-    · refine ⟨0, fun κ hκ => ?_⟩
-      rw [zero_mul]
-      unfold gramQ
-      refine sum_eq_zero fun p hp => ?_
-      have h0 : QRead.runF (QRead.cfgOf φ) D.prog N p = 0 := by
-        by_contra hne
-        exact hR fun r => reach_of_runW_ne_zero A M F κ' n (jbadToW_subset_leafW A M F hΩ) hN
-          p hne (by rw [(mem_filter.mp hp).2]; exact hκ) r
-      rw [h0, star_zero, zero_mul]
-  obtain ⟨a, ha⟩ := factor_of_gram_on (readQ D) {κ | fac A M F κ = fac A M F κ'} hS hv
-  exact ⟨a, fun κ hκ => (ha κ hκ).trans (mul_comm _ _)⟩
+  intro r T hT hall
+  refine hΩ ⟨_, mem_union_right _ (mem_biUnion.mpr ⟨r, mem_univ _, mem_image_of_mem _ hT⟩), ?_⟩
+  intro y hy
+  obtain ⟨v, hv, rfl⟩ := mem_map.mp hy
+  exact Eq.mp (congrArg (· ∈ jbadToW S n Ω) (congrFun hS.wl (r, v))) (mem_filter.mp (hall v hv)).2
+
+/-- **The factory records in the support of a leaf-faulty run**: if the fault run of a good fault
+path from perfect raw magic states is nonzero at a configuration whose logical record has the
+factory part of the slice `κ'`, then in every factory the bad leaves of the path can produce the
+record of `κ'`. -/
+theorem reach_of_runW_ne_zero (κ' : (compW A M F).C.L → Bool) (n : ℕ)
+    {Ω : Finset (jlevelW S n).B.L} (hΩ : goodW A M F S n Ω)
+    {N : (jlevelW S n).B.L → Bool →
+      Matrix ((jlevelW S n).B.Q → F2) ((jlevelW S n).B.Q → F2) ℂ}
+    (hN : N ∈ Frames ((SMagic.lvn S n).slice κ') Ω)
+    (p : Cfg (jlevelW S n).B.L (jlevelW S n).B.Q) (hp : SMagic.runW S n N tT p ≠ 0)
+    (hκ : fac A M F (readQ ((SMagic.lvn S n).slice κ') p) = fac A M F κ') (r : Rm) :
+    F.Reach (univ.filter fun x => (r, x) ∈ SMagic.leafBad S n Ω)
+      fun l => fac A M F κ' (.inr (r, l)) := by
+  obtain ⟨P, hP, m, hm, hne⟩ :=
+    SMagic.exists_leaf_of_runW_ne_zero (A := relist (compW A M F) Λ) S κ' n
+      (jbadToW_subset_leaves hS hΩ) hN tT p hp
+  have hr : ((SMagic.lv0 S).slice κ').qrecord 0 m = qrec (wBasis A M F) 0 (wProg A M F) m :=
+    Λ.qrec_eq 0 m
+  have hk : ((SMagic.lv0 S).slice κ').krausOf 0 m = lv0Kraus A M F κ' m := Λ.skprod_eq _ _ 0 m
+  have hι : (jlev0 S).ι = leafQ A M F := hS.ι
+  refine reach_of_lv0Kraus_ne_zero A M F κ' hP
+    ((congrArg (fac A M F) (hr.symm.trans hm)).trans hκ) (fun h => hne ?_) r
+  rw [hk, hι]
+  exact h
+
+/-- **The ideal effects on the raw magic states do not depend on the order of the locations.** -/
+theorem gR_relist (κ' κ : (relist (compW A M F) Λ).C.L → Bool) :
+    SMagic.gR S κ' κ = gR A M F κ' κ := by
+  have hE : gE ((SMagic.lv0 S).slice κ') κ = gE ((lv0 A M F).slice κ') κ := by
+    unfold gE
+    refine sum_congr rfl fun m _ => ?_
+    have hr : ((SMagic.lv0 S).slice κ').qrecord 0 m = ((lv0 A M F).slice κ').qrecord 0 m :=
+      Λ.qrec_eq 0 m
+    have hk : ((SMagic.lv0 S).slice κ').krausOf 0 m = ((lv0 A M F).slice κ').krausOf 0 m :=
+      Λ.skprod_eq _ _ 0 m
+    rw [hr, hk]
+    rfl
+  have hι : (jlev0 S).ι = (jlev0 (compMagic A M F)).ι := hS.ι
+  unfold gR SMagic.gR
+  rw [hE, hι]
+  rfl
+
+/-- **The Gram form of two good fault runs of the level `n`** (Lemma 15.7 for the factories).
+Let the factories be record-conditionally correct. For two fault runs of the slice `κ'` of the
+level `n` from perfect `|T⟩` states, on good fault paths, the Gram form on the logical records
+with the factory part of `κ'` is the consumer's law under the flags of `κ'` times a constant. -/
+theorem gram_pair_rw (hF : F.OutputPair) (n : ℕ) :
+    GramFactors (SMagic.lvn S n) (isoM (jlevelW S n).ι *ᵥ tT) (goodW A M F S n) := by
+  classical
+  intro κ' Ω Ω' hΩ hΩ' N N' hN hN'
+  by_cases hR : ∀ r, F.Reach (univ.filter fun x => (r, x) ∈ SMagic.leafBad S n Ω)
+      fun l => fac A M F κ' (.inr (r, l))
+  · obtain ⟨m, X, Y, hX, hY, hg⟩ := SMagic.gram_coarse_rw (A := relist (compW A M F) Λ) S κ' n
+      (jbadToW_subset_leaves hS hΩ) (jbadToW_subset_leaves hS hΩ') hN hN'
+    choose c hc using fun i => leaf_factor_pair A M F hF κ' (noMal_leafBad hS hΩ)
+      (noMal_leafBad hS hΩ') (hX i) (hY i) hR
+    refine ⟨∑ i, c i, fun κ hκ => ?_⟩
+    rw [sum_mul]
+    refine (hg tT tT κ).trans (sum_congr rfl fun i _ => ?_)
+    rw [gR_relist hS κ' κ]
+    exact hc i κ hκ
+  · refine ⟨0, fun κ hκ => ?_⟩
+    rw [zero_mul]
+    unfold gramQ
+    refine sum_eq_zero fun p hp => ?_
+    have h0 : SMagic.runW S n N tT p = 0 := by
+      by_contra hne
+      exact hR fun r => reach_of_runW_ne_zero hS κ' n hΩ hN p hne
+        (by rw [(mem_filter.mp hp).2]; exact hκ) r
+    exact (congrArg (fun z : ℂ => star z * _) h0).trans (by rw [star_zero, zero_mul])
+
+end Good
 
 end QHam

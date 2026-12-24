@@ -51,11 +51,6 @@ variable {L : ℕ}
 
 /-! ### Eq. (17.3): the only relations among faces and among stars -/
 
-private theorem rotate_val (i : Fin L) : (finRotate L i).val = (i.val + 1) % L := by
-  have := i.neZero
-  rw [finRotate_apply]
-  simp [Fin.val_add, Nat.add_mod_mod]
-
 /-- A function on the cycle `Fin L` invariant under the rotation is constant. -/
 theorem eq_of_rotate_invariant {β : Type*} (g : Fin L → β) (hg : ∀ j, g (finRotate L j) = g j)
     (j j' : Fin L) : g j = g j' := by
@@ -198,11 +193,6 @@ theorem sector_component_eq_zero (hL : 2 ≤ L) {H : Matrix (Edge L → F2) (Edg
 
 /-! ### Defects come in pairs -/
 
-private theorem sign_add (a b : F2) :
-    (-1 : ℂ) ^ (a + b).val = (-1 : ℂ) ^ a.val * (-1 : ℂ) ^ b.val := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [show (1 + 1 : F2) = 0 from rfl, show (1 : F2).val = 1 from rfl]
-
 /-- A product of commuting checks acts on a joint eigenvector as the product of the signs. -/
 private theorem mulVec_sum_sign {κ : Type*} {Q : (Edge L → F2) → Pauli (Edge L)}
     (hQ0 : Q 0 = 1) (hQ : ∀ a b, Q (a + b) = Q a * Q b) (R : κ → Edge L → F2) (c : κ → F2)
@@ -214,7 +204,7 @@ private theorem mulVec_sum_sign {κ : Type*} {Q : (Edge L → F2) → Pauli (Edg
   | empty => simp [hQ0]
   | insert a t ha ih =>
     rw [Finset.sum_insert ha, Finset.sum_insert ha, hQ, map_mul, ← mulVec_mulVec, ih,
-      mulVec_smul, hR, smul_smul, sign_add, mul_comm]
+      mulVec_smul, hR, smul_smul, F2.neg_one_pow_val_add, mul_comm]
 
 private theorem eq_zero_of_sign_smul {ψ : (Edge L → F2) → ℂ} (hψ : ψ ≠ 0) {c : F2}
     (h : ψ = (-1 : ℂ) ^ c.val • ψ) : c = 0 := by

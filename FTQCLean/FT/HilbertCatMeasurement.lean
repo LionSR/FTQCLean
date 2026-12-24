@@ -995,7 +995,7 @@ theorem catMeasCircuit_realizesStep {Φc : Type*} {Gc : PrepGadget κ Φc}
             exact C.pos_injective hj.symm
           · simp at hj)))
     have c2 : hammingNorm (fun k => M.z (Sum.inr k)) ≤ Φ.toRight.toRight.card :=
-      (hammingNorm_z_le_weight (siteSymp Sum.inr M)).trans (Finset.card_le_card
+      (Symp.hammingNorm_z_le_weight (siteSymp Sum.inr M)).trans (Finset.card_le_card
         (support_siteSymp_lprod_subset hM1 hM2 (by
           intro k q hq j hj
           rw [Finset.mem_singleton] at hq

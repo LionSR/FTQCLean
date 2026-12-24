@@ -13,7 +13,7 @@ circuit over an alphabet act on the blocks of their locations.
 
 ## Main statements
 
-* `Kit.syn0_filt`, `Kit.input_eq`, `Kit.read_dec`, `Kit.gateLocal`.
+* `Kit.syn0_filt`, `Kit.input_eq`, `Kit.read_eq_of_gd_ne_zero`, `Kit.read_dec`, `Kit.gateLocal`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definitions 10.5, 10.6, 14.2, 14.3, Section 14.4.2.
@@ -63,87 +63,45 @@ theorem input_eq :
     Pi.star_apply, Pi.single_apply, star_mul', ACircuit.cm, Prog.cm]
   split_ifs <;> simp
 
-/-- A diagonal operator whose entries factor through `r` is the combination of the diagonal
-projectors on the fibres of `r`. -/
-private theorem diagonal_comp_eq_sum {Y Z : Type} [DecidableEq Y] [Fintype Z] [DecidableEq Z]
-    (r : Y → Z) (f : Z → ℂ) :
-    diagonal (fun y => f (r y)) =
-      ∑ z, f z • diagonal (fun y => if r y = z then (1 : ℂ) else 0) := by
-  ext y y'
-  simp only [Matrix.sum_apply, Matrix.smul_apply, diagonal_apply, smul_eq_mul]
-  by_cases h : y = y' <;> simp [h]
+/-- **The readout of the \*-decoder of the blocks**: a configuration of the register and a decoded
+configuration between which the decoder has a nonzero amplitude give the same readout. -/
+theorem read_eq_of_gd_ne_zero (d : M) {l : B → Lb} {s : B → Rb} {σ : B × W → Lb}
+    (h : gd K.code (Equiv.refl (B × W)) (l, s) σ ≠ 0) :
+    C.read d (fun b => K.rdW fun w => A.rdL (σ (b, w))) = C.read d (A.rdL ∘ l) := by
+  have h1 : gd K.code (Equiv.refl (B × W)) (l, s) σ =
+      ∏ b, K.code.D (l b, s b) fun w => σ (b, w) := rfl
+  rw [h1] at h
+  exact congrArg (C.read d) (funext fun b =>
+    K.rdW_dec _ _ _ (Finset.prod_ne_zero_iff.1 h b (mem_univ b)))
 
-/-- A product operator of diagonal operators is diagonal, with the products of the entries. -/
-private theorem piKron_diagonal {ι : Type} [Fintype ι] {X : ι → Type} [∀ i, DecidableEq (X i)]
-    (d : ∀ i, X i → ℂ) :
-    piKron (fun i => diagonal (d i)) = diagonal fun x => ∏ i, d i (x i) := by
-  ext x y
-  rw [piKron_apply]
-  by_cases hxy : x = y
-  · subst hxy
-    simp
-  · rw [diagonal_apply_ne _ hxy]
-    obtain ⟨i, hi⟩ : ∃ i, x i ≠ y i := by
-      by_contra hne
-      push Not at hne
-      exact hxy (funext hne)
-    exact Finset.prod_eq_zero (Finset.mem_univ i) (diagonal_apply_ne _ hi)
-
-/-- **The projector on a logical basis state, encoded**: conjugated by the \*-decoder of the
-blocks, the projector on the logical basis state `l` of all blocks is the projector on the
-readouts that every block reads as its logical basis state. -/
-theorem gd_conj_single (l : B → Lb) :
-    (gd K.code (Equiv.refl (B × W)))ᴴ *
-        (diagonal (fun x : B → Lb => if x = l then (1 : ℂ) else 0) ⊗ₖ
-          (1 : Matrix (B → Rb) (B → Rb) ℂ)) * gd K.code (Equiv.refl (B × W)) =
-      diagonal (fun σ : B × W → Lb =>
-        if (fun b => K.rdW fun w => σ (b, w)) = l then (1 : ℂ) else 0) := by
-  have h1 : diagonal (fun x : B → Lb => if x = l then (1 : ℂ) else 0) ⊗ₖ
-      (1 : Matrix (B → Rb) (B → Rb) ℂ) =
-      (piKron fun b => diagonal (fun x : Lb => if x = l b then (1 : ℂ) else 0) ⊗ₖ
-        (1 : Matrix Rb Rb ℂ)).submatrix (BlockCode.pairEquiv B Lb Rb).symm
-        (BlockCode.pairEquiv B Lb Rb).symm := by
-    rw [BlockCode.piKron_kronecker_submatrix, piKron_one, piKron_diagonal]
-    refine congrArg (· ⊗ₖ _) (congrArg diagonal (funext fun x => ?_))
-    simp [Finset.prod_boole, funext_iff]
-  have h2 : ∀ Ψ : Matrix ((B → Lb) × (B → Rb)) ((B → Lb) × (B → Rb)) ℂ,
-      (gd K.code (Equiv.refl (B × W)))ᴴ * Ψ * gd K.code (Equiv.refl (B × W)) =
-        ((K.code.gDec B)ᴴ * Ψ * K.code.gDec B).submatrix (cur (Equiv.refl (B × W)) Lb).symm
-          (cur (Equiv.refl (B × W)) Lb).symm := fun Ψ => by
-    ext σ τ
-    simp only [gd, Matrix.mul_apply, submatrix_apply, conjTranspose_apply, id]
-  rw [h2, h1, BlockCode.gDec, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv,
-    submatrix_id_id, piKron_conjTranspose, piKron_mul, piKron_mul]
-  simp_rw [← K.rdW_dec]
-  rw [piKron_diagonal, submatrix_diagonal_equiv]
-  refine congrArg diagonal (funext fun σ => ?_)
-  simp only [Function.comp_apply, Finset.prod_boole, mem_univ, forall_const, funext_iff]
-  rfl
+/-- A diagonal operator is the conjugate by an isometry `D` of another diagonal operator when `D`
+connects equal entries only. -/
+private theorem diagonal_eq_conj {X Y : Type} [Fintype X] [DecidableEq X] [Finite Y]
+    [DecidableEq Y] {D : Matrix X Y ℂ} (hD : Dᴴ * D = 1) {f : X → ℂ} {g : Y → ℂ}
+    (h : ∀ x y, D x y ≠ 0 → f x = g y) : diagonal g = Dᴴ * diagonal f * D := by
+  have := Fintype.ofFinite Y
+  have h1 : diagonal f * D = D * diagonal g := by
+    ext x y
+    rw [diagonal_mul, mul_diagonal, mul_comm]
+    by_cases h0 : D x y = 0
+    · rw [h0, zero_mul, zero_mul]
+    · rw [h x y h0]
+  rw [Matrix.mul_assoc, h1, ← Matrix.mul_assoc, hD, Matrix.one_mul]
 
 /-- The readout of the compiled circuit is the readout of `C` on the decoded register. -/
 theorem read_dec (d : M) (o : Out) [DecidableEq Out] :
     Matrix.diagonal (fun σ : B × W → Lb =>
-        if C.read d (fun b => K.rdW fun w => σ (b, w)) = o then (1 : ℂ) else 0) =
+        if C.read d (fun b => K.rdW fun w => A.rdL (σ (b, w))) = o then (1 : ℂ) else 0) =
       (gd K.code (Equiv.refl (B × W)))ᴴ *
         (Matrix.diagonal (fun σ : B → Lb => if C.cm.read d σ = o then (1 : ℂ) else 0) ⊗ₖ
           (1 : Matrix (B → Rb) (B → Rb) ℂ)) * gd K.code (Equiv.refl (B × W)) := by
-  have hR : Matrix.diagonal (fun σ : B → Lb => if C.cm.read d σ = o then (1 : ℂ) else 0) ⊗ₖ
-      (1 : Matrix (B → Rb) (B → Rb) ℂ) =
-      ∑ l, (if C.read d l = o then (1 : ℂ) else 0) •
-        (diagonal (fun x : B → Lb => if x = l then (1 : ℂ) else 0) ⊗ₖ
-          (1 : Matrix (B → Rb) (B → Rb) ℂ)) := by
-    have e := diagonal_comp_eq_sum (id : (B → Lb) → (B → Lb))
-      (fun l => if C.read d l = o then (1 : ℂ) else 0)
-    simp only [id] at e
-    rw [show C.cm.read = C.read from rfl, e]
-    ext ⟨x, s⟩ ⟨y, s'⟩
-    simp only [kroneckerMap_apply, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
-      Finset.sum_mul, mul_assoc]
-  refine (diagonal_comp_eq_sum (fun σ : B × W → Lb => fun b => K.rdW fun w => σ (b, w))
-    (fun l => if C.read d l = o then (1 : ℂ) else 0)).trans ?_
-  rw [hR, Matrix.mul_sum, Matrix.sum_mul]
-  refine Finset.sum_congr rfl fun l _ => ?_
-  rw [Matrix.mul_smul, Matrix.smul_mul, gd_conj_single]
+  have hD : (gd K.code (Equiv.refl (B × W)))ᴴ * gd K.code (Equiv.refl (B × W)) = 1 := by
+    rw [gd, conjTranspose_submatrix, ← Equiv.coe_refl, submatrix_mul_equiv,
+      BlockCode.gDec_isometry, submatrix_one_equiv]
+  rw [← diagonal_one, diagonal_kronecker_diagonal]
+  refine diagonal_eq_conj hD fun x σ h => ?_
+  rw [mul_one, K.read_eq_of_gd_ne_zero C d h]
+  rfl
 
 /-- The instruments of a circuit over the alphabet act on the blocks of their locations. -/
 theorem gateLocal : C.cm.GateLocal C.layout.blk :=

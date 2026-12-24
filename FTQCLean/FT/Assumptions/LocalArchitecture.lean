@@ -611,6 +611,19 @@ theorem netPerm_walkSwaps [DecidableEq α] (p : α) (qs : List α) :
   | nil => rfl
   | cons q qs ih => rw [walkSwaps, netPerm, Equiv.Perm.mul_apply, Equiv.swap_apply_left, ih]; rfl
 
+/-- The steps of a walk are the pairs of consecutive points. -/
+theorem walkSwaps_eq_zip (p : α) (qs : List α) : walkSwaps p qs = (p :: qs).zip qs := by
+  induction qs generalizing p with
+  | nil => rfl
+  | cons q qs ih => rw [walkSwaps, ih, List.zip_cons_cons]
+
+/-- The end of a walk is its last point. -/
+theorem walkEnd_eq_getLast (p d : α) (qs : List α) :
+    walkEnd p qs = (p :: qs).getLast?.getD d := by
+  induction qs generalizing p with
+  | nil => rfl
+  | cons q qs ih => rw [walkEnd, ih, List.getLast?_cons_cons]
+
 theorem mem_walkSwaps {p : α} {qs : List α} {x : α × α} (h : x ∈ walkSwaps p qs) :
     (x.1 = p ∨ x.1 ∈ qs) ∧ x.2 ∈ qs := by
   induction qs generalizing p with
@@ -727,6 +740,36 @@ theorem length_steps (u v : ℕ) : (steps u v).length = (v - u) + (u - v) := by
   split_ifs with h
   · rw [length_stepsUp]; omega
   · rw [length_stepsDown]; omega
+
+theorem stepsUp_eq_range' (u n : ℕ) : stepsUp u n = List.range' (u + 1) n := by
+  induction n generalizing u with
+  | zero => rfl
+  | succ n ih => rw [stepsUp, ih, List.range'_succ]
+
+theorem stepsDown_eq_range' (u n : ℕ) (h : n ≤ u) :
+    stepsDown u n = (List.range' (u - n) n).reverse := by
+  induction n generalizing u with
+  | zero => rfl
+  | succ n ih =>
+    rw [stepsDown, ih (u - 1) (by omega), List.range'_1_concat, List.reverse_append,
+      List.reverse_singleton, List.singleton_append, show u - 1 - n = u - (n + 1) by omega,
+      show u - (n + 1) + n = u - 1 by omega]
+
+/-- The points of the unit steps from `u` to `v` lie between them, `u` excluded. -/
+theorem mem_steps_iff {u v x : ℕ} : x ∈ steps u v ↔ u < x ∧ x ≤ v ∨ v ≤ x ∧ x < u := by
+  unfold steps
+  split_ifs with h
+  · rw [stepsUp_eq_range', List.mem_range'_1]; omega
+  · rw [stepsDown_eq_range' _ _ (by omega), List.mem_reverse, List.mem_range'_1]; omega
+
+/-- Unit steps in one direction visit no point twice, nor their start again. -/
+theorem nodup_steps (u v : ℕ) : (u :: steps u v).Nodup := by
+  refine List.nodup_cons.2 ⟨fun h => ?_, ?_⟩
+  · have := mem_steps_iff.1 h; omega
+  · unfold steps
+    split_ifs with h
+    · rw [stepsUp_eq_range']; exact List.nodup_range'
+    · rw [stepsDown_eq_range' _ _ (by omega), List.nodup_reverse]; exact List.nodup_range'
 
 /-! ### The one-dimensional layout on two offset lines (Figure 15.3) -/
 
@@ -846,10 +889,43 @@ theorem walkEnd_gridPath (a b : ℕ × ℕ) :
   rw [gridPath, walkEnd, walkEnd_append, walkEnd_map (fun x => (x, 2 * b.2 + 1)),
     walkEnd_steps, walkEnd_map (fun y => (2 * a.1 + 1, y)), walkEnd_steps]
 
+/-- **The path visits no site twice.** -/
+theorem nodup_gridPath (a b : ℕ × ℕ) : (gridPath a b).Nodup := by
+  rw [gridPath, List.nodup_cons, List.nodup_append]
+  refine ⟨?_, (nodup_steps _ _).of_cons.map fun _ _ h => (Prod.mk.inj h).1,
+    (nodup_steps _ _).of_cons.map fun _ _ h => (Prod.mk.inj h).2, ?_⟩
+  · simp only [List.mem_append, List.mem_map, mem_steps_iff, Prod.mk.injEq, not_or, not_exists,
+      not_and]
+    constructor <;> intros <;> omega
+  · intro p hp q hq
+    simp only [List.mem_map, mem_steps_iff] at hp hq
+    obtain ⟨x, hx, rfl⟩ := hp
+    obtain ⟨y, hy, rfl⟩ := hq
+    intro h
+    have := (Prod.mk.inj h).2
+    omega
+
+/-- **The sites of the path** lie in the rectangle of the start and the end of the path. -/
+theorem mem_gridPath_bounds {a b p : ℕ × ℕ} (h : p ∈ gridPath a b) :
+    min (2 * b.1) (2 * a.1 + 1) ≤ p.1 ∧ p.1 ≤ max (2 * b.1) (2 * a.1 + 1) ∧
+      min (2 * a.2) (2 * b.2 + 1) ≤ p.2 ∧ p.2 ≤ max (2 * a.2) (2 * b.2 + 1) ∧
+        (p.2 = 2 * b.2 + 1 ∨ p.1 = 2 * a.1 + 1) := by
+  simp only [gridPath, List.mem_cons, List.mem_append, List.mem_map, mem_steps_iff] at h
+  rcases h with rfl | ⟨x, hx, rfl⟩ | ⟨y, hy, rfl⟩ <;>
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> dsimp only <;> omega
+
+/-- The number of sites of the path. -/
+theorem length_gridPath (a b : ℕ × ℕ) :
+    (gridPath a b).length = 1 + ((2 * a.1 + 1 - 2 * b.1) + (2 * b.1 - (2 * a.1 + 1))) +
+      ((2 * a.2 - (2 * b.2 + 1)) + (2 * b.2 + 1 - 2 * a.2)) := by
+  rw [gridPath, List.length_cons, List.length_append, List.length_map, List.length_map,
+    length_steps, length_steps]
+  omega
+
 theorem odd_of_mem_gridPath {a b q : ℕ × ℕ} (h : q ∈ gridPath a b) :
     q.1 % 2 = 1 ∨ q.2 % 2 = 1 := by
-  rw [gridPath, List.mem_cons, List.mem_append, List.mem_map, List.mem_map] at h
-  rcases h with rfl | ⟨k, -, rfl⟩ | ⟨k, -, rfl⟩ <;> omega
+  have := (mem_gridPath_bounds h).2.2.2.2
+  omega
 
 theorem eq_of_mem_gridRoute {a b : ℕ × ℕ} {x : (ℕ × ℕ) × (ℕ × ℕ)} (hx : x ∈ gridRoute a b)
     {q : ℕ × ℕ} (hq : q = x.1 ∨ q = x.2) :

@@ -64,7 +64,7 @@ noncomputable def level [DecidableEq Out] :
   syn0_trace := K.code.synZeroG_trace
   syn0_filt := K.syn0_filt
   input_eq := K.input_eq C
-  rd d σ := C.read d fun b => K.rdW fun w => σ (b, w)
+  rd d σ := C.read d fun b => K.rdW fun w => A.rdL (σ (b, w))
   read_eq _ _ := rfl
   read_dec d o := K.read_dec C d o
   gateLocal := Kit.gateLocal C

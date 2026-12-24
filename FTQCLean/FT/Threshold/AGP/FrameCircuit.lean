@@ -40,6 +40,9 @@ with its native arithmetic.
 * `FrameCircuit.sweepWith_map`: the sweep commutes with linear maps, so that it can be run on
   the images of the effects under a linear map.
 * `FrameCircuit.tabEval_pair`: the final state of faults at two locations.
+* `FrameCircuit.sweepWith_append`, `FrameCircuit.sweepWith_drop_chain`: the sweep in segments
+  `(L.drop a).take m`, put back together from the end of the list, so that a long sweep is
+  checked in the kernel one segment at a time.
 
 Source: P. Aliferis, D. Gottesman and J. Preskill, *Quantum accuracy threshold for concatenated
 distance-3 codes*, arXiv:quant-ph/0504218, §§6.2 and 8.2; D. Gottesman, *Surviving as a Quantum
@@ -455,5 +458,30 @@ theorem tabEval_one {tab : List (ℕ × List ℕ)}
   rw [List.range_eq_range'] at h
   rw [hφ', tabEval_single_of_labels h]
   simp
+
+/-! ### The sweep in segments -/
+
+/-- **The sweep of a concatenation**: the second part is swept first, and its effects start the
+sweep of the first part. -/
+theorem sweepWith_append (E₀ : List ℕ) (ss ts : List Step) :
+    sweepWith E₀ (ss ++ ts) =
+      ((sweepWith (sweepWith E₀ ts).1 ss).1,
+        (sweepWith (sweepWith E₀ ts).1 ss).2 ++ (sweepWith E₀ ts).2) := by
+  induction ss with
+  | nil => rfl
+  | cons st ss ih =>
+    cases st with
+    | lin i t => simp only [List.cons_append, sweepWith, ih]
+    | fault l qs => simp only [List.cons_append, sweepWith, ih]
+
+/-- **One more segment of a sweep**: the sweep of the steps from `a` on, from the sweep of the
+steps from `a + m` on and the sweep of the `m` steps from `a`; the table of the sweep is the part
+of a list `T` from `b` on. -/
+theorem sweepWith_drop_chain {L : List Step} {T : List (ℕ × List ℕ)} {E₀ E E' : List ℕ}
+    {a m b k : ℕ} (h : sweepWith E₀ (L.drop (a + m)) = (E', T.drop (b + k)))
+    (hc : sweepWith E' ((L.drop a).take m) = (E, (T.drop b).take k)) :
+    sweepWith E₀ (L.drop a) = (E, T.drop b) := by
+  rw [← List.take_append_drop m (L.drop a), sweepWith_append, List.drop_drop, h, hc,
+    ← List.drop_drop, List.take_append_drop]
 
 end FrameCircuit

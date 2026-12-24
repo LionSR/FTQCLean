@@ -125,30 +125,6 @@ private theorem hammingNorm_prod_ite_right {α β γ : Type*} [Fintype α] [Fint
     simp [Ne.symm hb]
   · intro h; exact absurd (Finset.mem_univ b₀) h
 
-private theorem enat_le_of_forall_natCast_le {a b : ℕ∞}
-    (h : ∀ d : ℕ, (d : ℕ∞) ≤ a → (d : ℕ∞) ≤ b) : a ≤ b := by
-  cases b with
-  | top => exact le_top
-  | coe n =>
-    cases a with
-    | top =>
-      have h1 : ((n + 1 : ℕ) : ℕ∞) ≤ (n : ℕ∞) := h (n + 1) le_top
-      exact absurd (Nat.cast_le.1 h1) (by omega)
-    | coe m => exact h m le_rfl
-
-private theorem enat_eq_of_forall_natCast_le_iff {a b : ℕ∞}
-    (h : ∀ d : ℕ, (d : ℕ∞) ≤ a ↔ (d : ℕ∞) ≤ b) : a = b :=
-  le_antisymm (enat_le_of_forall_natCast_le fun d hd => (h d).1 hd)
-    (enat_le_of_forall_natCast_le fun d hd => (h d).2 hd)
-
-private theorem rank_submatrix_equiv {K m n m' n' : Type*} [Field K] [Finite n] [Finite n']
-    (H : Matrix m n K) (e₁ : m' ≃ m) (e₂ : n' ≃ n) :
-    (H.submatrix e₁ e₂).rank = H.rank := by
-  refine le_antisymm (Matrix.rank_submatrix_le H e₁ e₂) ?_
-  have h := Matrix.rank_submatrix_le (H.submatrix e₁ e₂) e₁.symm e₂.symm
-  simp only [Matrix.submatrix_submatrix, Equiv.self_comp_symm, Matrix.submatrix_id_id] at h
-  exact h
-
 /-! ### Hypergraph product check matrices and CSS orthogonality -/
 
 /-- The `X`-check matrix `[ H₁ ⊗ I_{n₂} | I_{r₁} ⊗ H₂ᵀ ]` of the hypergraph product of `H₁` and
@@ -475,7 +451,7 @@ theorem finrank_mul_add_rank_hgpHZ {r₁ n₁ r₂ n₂ : Type*}
   have := Fintype.ofFinite n₂
   have hrank : (hgpHZ H₁ H₂).rank = (hgpHX H₂ H₁).rank := by
     rw [hgpHZ_eq_submatrix_hgpHX]
-    exact rank_submatrix_equiv (hgpHX H₂ H₁) (Equiv.prodComm n₁ r₂) (hgpSwapEquiv r₁ n₁ r₂ n₂)
+    exact Matrix.rank_submatrix (hgpHX H₂ H₁) (Equiv.prodComm n₁ r₂) (hgpSwapEquiv r₁ n₁ r₂ n₂)
   rw [hrank]
   have h := finrank_mul_add_rank_hgpHX H₂ H₁
   rw [mul_comm (Module.finrank F2 (LinearCode.ofCheck H₂ᵀ)), mul_comm (Fintype.card r₂)] at h
@@ -814,7 +790,7 @@ theorem CSSCode.zDistance_hgp_eq_xDistance_swap {r₁ n₁ r₂ n₂ : Type*}
     [DecidableEq r₁] [DecidableEq n₁] [DecidableEq r₂] [DecidableEq n₂]
     (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) :
     (CSSCode.hgp H₁ H₂).zDistance = (CSSCode.hgp H₂ H₁).xDistance := by
-  refine enat_eq_of_forall_natCast_le_iff fun d => ?_
+  refine ENat.eq_of_forall_natCast_le_iff fun d => ?_
   rw [CSSCode.le_zDistance_iff, CSSCode.le_xDistance_iff, CSSCode.zDistGE_hgp_iff]
 
 /-- **Tillich–Zémor `X`-distance lower bound:** `min (d(ker H₂), d(ker H₁ᵀ)) ≤ xDistance`. -/
@@ -825,7 +801,7 @@ theorem CSSCode.min_minDist_le_xDistance_hgp {r₁ n₁ r₂ n₂ : Type*}
     min (ClassicalCode.minDist (LinearCode.ofCheck H₂ : Set (n₂ → F2)))
       (ClassicalCode.minDist (LinearCode.ofCheck H₁ᵀ : Set (r₁ → F2))) ≤
       (CSSCode.hgp H₁ H₂).xDistance := by
-  refine enat_le_of_forall_natCast_le fun d hd => ?_
+  refine ENat.forall_natCast_le_iff_le.1 fun d hd => ?_
   obtain ⟨hd₂, hd₁t⟩ := le_min_iff.1 hd
   rw [CSSCode.le_xDistance_iff, CSSCode.hgp, CSSCode.xDistGE_ofCheck_iff]
   intro v hv hw

@@ -135,26 +135,10 @@ def fac (κ : (compW A M F).C.L → Bool) : (Rm × F.Lv) ⊕ (Rm × F.L) → Boo
 def freeze (f : A.C.L → Bool) (κ : (compW A M F).C.L → Bool) : (compW A M F).C.L → Bool :=
   Sum.elim (fun x => κ (.inl x)) (Sum.elim (fun x => κ (.inr (.inl x))) f)
 
-theorem cons_freeze (f : A.C.L → Bool) (κ : (compW A M F).C.L → Bool) :
-    cons A M F (freeze A M F f κ) = f := rfl
-
 theorem fac_freeze (f : A.C.L → Bool) (κ : (compW A M F).C.L → Bool) :
     fac A M F (freeze A M F f κ) = fac A M F κ := by
   funext x
   rcases x with x | x <;> rfl
-
-/-- A record is determined by its factory part and its consumer's part. -/
-theorem freeze_cons (κ : (compW A M F).C.L → Bool) : freeze A M F (cons A M F κ) κ = κ := by
-  funext x
-  rcases x with x | x | x <;> rfl
-
-/-- **Freezing the consumer's part is causal.** -/
-theorem isCausalMap_freeze (f : A.C.L → Bool) : IsCausalMap (compW A M F) (freeze A M F f) := by
-  intro n κ κ' h i hi
-  rcases i with x | x | x
-  · exact h _ hi
-  · exact h _ hi
-  · rfl
 
 /-- **The splitting of the records of the composite circuit** into the factory part and the
 consumer's part. -/

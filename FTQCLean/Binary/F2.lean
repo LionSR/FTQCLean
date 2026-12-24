@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.ZMod.Basic
@@ -26,6 +27,8 @@ Source: Gottesman, Section 3.1 (phases of Pauli operators), Section 3.4.3 (binar
 ## Main statements
 
 * `F2.toPhase_injective`: the sign `(-1) ^ a` determines the bit `a`.
+* `F2.sum_univ`: a sum over a bit has two terms.
+* `F2.neg_one_pow_val_add`: `(-1) ^ (a + b) = (-1) ^ a (-1) ^ b` for bits.
 -/
 
 /-- The field with two elements, as `ZMod 2`. -/
@@ -52,6 +55,17 @@ theorem eq_zero_or_eq_one (a : F2) : a = 0 ∨ a = 1 := by
 /-- An element of `F2` different from zero is one. -/
 theorem eq_one_of_ne_zero {a : F2} (h : a ≠ 0) : a = 1 :=
   (eq_zero_or_eq_one a).resolve_left h
+
+/-- A sum over a bit is the sum of its two terms. -/
+theorem sum_univ {M : Type*} [AddCommMonoid M] (f : F2 → M) : ∑ a, f a = f 0 + f 1 :=
+  Fin.sum_univ_two f
+
+/-- The sign `(-1) ^ a` of a bit `a` takes sums to products. -/
+theorem neg_one_pow_val_add {R : Type*} [Monoid R] [HasDistribNeg R] (a b : F2) :
+    (-1 : R) ^ (a + b).val = (-1) ^ a.val * (-1) ^ b.val := by
+  rw [← pow_add, ZMod.val_add]
+  conv_rhs => rw [← Nat.mod_add_div (a.val + b.val) 2, pow_add, pow_mul, neg_one_sq, one_pow,
+    mul_one]
 
 /-- The additive map `F2 → ZMod 4` sending `1` to `2`. A phase `i ^ k` is stored as
 `k : ZMod 4`, so this map turns the bit `a` into the sign `(-1) ^ a = i ^ (2a)`. -/

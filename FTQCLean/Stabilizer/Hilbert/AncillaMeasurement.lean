@@ -204,13 +204,6 @@ section Hadamard
 
 variable {κ : Type*} [Fintype κ] [DecidableEq κ]
 
-private theorem onSite_apply' (j : κ) (K : Matrix F2 F2 ℂ) (t s : κ → F2) :
-    Qubit.onSite j K t s = if ∀ i ≠ j, t i = s i then K (t j) (s j) else 0 := by
-  unfold Qubit.onSite
-  rw [Matrix.piKron_update_apply]
-  simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
-    Finset.mem_singleton, mul_ite, mul_one, mul_zero]
-
 omit [Fintype κ] in
 private theorem eq_add_single_iff' (j : κ) (t s : κ → F2) :
     t = s + Pi.single j 1 ↔ (∀ i ≠ j, t i = s i) ∧ t j = s j + 1 := by
@@ -239,7 +232,7 @@ private theorem eq_iff' (j : κ) (t s : κ → F2) :
 theorem hadamard_eq_smul (j : κ) :
     Clifford.hadamard j = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ • (toMatrix (X j) + toMatrix (Z j)) := by
   ext t s
-  rw [Clifford.hadamard, onSite_apply', Matrix.smul_apply, Matrix.add_apply, toMatrix_X_apply,
+  rw [Clifford.hadamard, Qubit.onSite_apply, Matrix.smul_apply, Matrix.add_apply, toMatrix_X_apply,
     toMatrix_Z_apply]
   simp only [eq_add_single_iff' j t s, eq_iff' j t s]
   by_cases h : ∀ i ≠ j, t i = s i
@@ -547,7 +540,6 @@ theorem ancBranch_faultyPauliMeasCircuit {L R : Pauli ι} (hR : R.IsHermitian)
   · ext x
     simp [show (1 : F2).val = 1 from rfl]
 
-
 /-- **Figures 3.1 and 12.1b for `X^{⊗6}`.** Measuring `X^{⊗6}` with one ancilla, a bit flip of
 the ancilla right after the first controlled-`X` leaves the error `X` on the other five data
 qubits: a single fault produces a weight-five data error. -/
@@ -565,7 +557,6 @@ theorem faultyPauliMeasCircuit_ofX_six (ψ : (Fin 6 → F2) → ℂ) :
   exact faultyPauliMeasCircuit_mulVec (by decide) ψ
 
 end OneAncilla
-
 
 /-! ### Parity measurement by CNOTs into ancillas (Figures 2.1 and 5.1) -/
 
@@ -770,7 +761,6 @@ theorem synFilter_unit (l : List (ι × Unit)) (b : F2) (ψ : (ι → F2) → �
 
 end CNOT
 
-
 /-! ### The three-qubit bit-flip code: encoder and syndrome circuit (Figure 2.1) -/
 
 section BitFlip
@@ -893,7 +883,6 @@ theorem bitFlip_syndrome_table :
 
 end BitFlip
 
-
 /-! ### Syndrome measurement discretizes a coherent rotation (eqs. (2.21)–(2.24)) -/
 
 section Discretization
@@ -920,7 +909,7 @@ theorem rot_eq_cos_smul_sub_sin_smul (θ : ℝ) (i : ι) :
         ← Complex.ofReal_sin]
       simp [show (1 : F2).val = 1 from rfl]
       ring
-  rw [Clifford.rot, onSite_apply', Matrix.sub_apply, Matrix.smul_apply, Matrix.smul_apply,
+  rw [Clifford.rot, Qubit.onSite_apply, Matrix.sub_apply, Matrix.smul_apply, Matrix.smul_apply,
     toMatrix_Z_apply, Matrix.one_apply]
   by_cases hts : t = s
   · subst hts

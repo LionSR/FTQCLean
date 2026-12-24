@@ -560,7 +560,7 @@ noncomputable def steaneKit (u : Prop) :
     Kit (alphabet u) MQ (MQ → F2) ((κS → F2) × WS) where
   code := steaneCode
   rdW := rdW
-  rdW_dec := rdW_dec
+  rdW_dec := rdW_of_ne_zero
   s0 := 0
   ne := 224
   ec := ecProg u

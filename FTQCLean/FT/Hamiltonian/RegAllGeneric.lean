@@ -194,16 +194,7 @@ theorem exists_statDist_distillW_le_reg : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤ b ∧
             (Mh.evolution
               (vec 0 (isoM (jlevelW (compMagic A M (Fac.depth r)) n).ι *ᵥ tT) h₀)))
           (A.adaptLaw (embed M.ι sigmaT)) ≤
-          ((1 + (Fintype.card (jlevelW (compMagic A M (Fac.depth r)) 0).B.L : ℝ) *
-                (a * (2 * η)) ^ 2 ^ n) ^ Fintype.card (comp A M (Fac.depth r)).C.L *
-              (1 + malCost r (b * (4 * η +
-                (Fintype.card (jlevelW (compMagic A M (Fac.depth r)) 0).B.L : ℝ) *
-                  (a * (2 * η)) ^ 2 ^ n))) ^ Fintype.card Rm - 1) *
-            (2 + 2 * ((1 + (Fintype.card (jlevelW (compMagic A M (Fac.depth r)) 0).B.L : ℝ) *
-                (a * (2 * η)) ^ 2 ^ n) ^ Fintype.card (comp A M (Fac.depth r)).C.L *
-              (1 + malCost r (b * (4 * η +
-                (Fintype.card (jlevelW (compMagic A M (Fac.depth r)) 0).B.L : ℝ) *
-                  (a * (2 * η)) ^ 2 ^ n))) ^ Fintype.card Rm - 1)) := by
+          distBound a b A M r n (2 * η) * (2 + 2 * distBound a b A M r n (2 * η)) := by
   obtain ⟨a, b, ha, hb, hab⟩ := exists_statDist_distillW_le_rw.{u}
   refine ⟨a, b, ha, hb, ?_⟩
   intro Out _ _ H _ _ _ Rm _ _ A M r n k Mh η hη hm h2η ha2 hN h₀ hh₀
@@ -234,16 +225,7 @@ theorem exists_statDist_distillP_le_reg : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤ b ∧
             (Mh.evolution
               (vec 0 (isoM (jlevelP (compMagic A M (Fac.depth r)) n).ι *ᵥ tT) h₀)))
           (A.adaptLaw (embed M.ι sigmaT)) ≤
-          ((1 + (Fintype.card (jlevelW (compMagic A M (Fac.depth r)) 0).B.L : ℝ) *
-                (a * (2 * η)) ^ 2 ^ n) ^ Fintype.card (comp A M (Fac.depth r)).C.L *
-              (1 + malCost r (b * (4 * η +
-                (Fintype.card (jlevelW (compMagic A M (Fac.depth r)) 0).B.L : ℝ) *
-                  (a * (2 * η)) ^ 2 ^ n))) ^ Fintype.card Rm - 1) *
-            (2 + 2 * ((1 + (Fintype.card (jlevelW (compMagic A M (Fac.depth r)) 0).B.L : ℝ) *
-                (a * (2 * η)) ^ 2 ^ n) ^ Fintype.card (comp A M (Fac.depth r)).C.L *
-              (1 + malCost r (b * (4 * η +
-                (Fintype.card (jlevelW (compMagic A M (Fac.depth r)) 0).B.L : ℝ) *
-                  (a * (2 * η)) ^ 2 ^ n))) ^ Fintype.card Rm - 1)) := by
+          distBound a b A M r n (2 * η) * (2 + 2 * distBound a b A M r n (2 * η)) := by
   obtain ⟨a, b, ha, hb, hab⟩ := exists_statDist_distillP_le_rw.{u}
   refine ⟨a, b, ha, hb, ?_⟩
   intro Out _ _ H _ _ _ Rm _ _ A M r n k Mh η hη hm h2η ha2 hN h₀ hh₀
@@ -270,11 +252,7 @@ theorem exists_wrongProbFF_distillW_le_reg : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤ b 
             ((jlevelW (compMagic A M (Fac.depth r)) n).toI sigmaT)
             (Mh.evolution
               (vec 0 (isoM (jlevelW (compMagic A M (Fac.depth r)) n).ι *ᵥ tT) h₀)) ≤
-          (((1 + (Fintype.card (jlevelW (compMagic A M (Fac.depth r)) 0).B.L : ℝ) *
-                (a * (2 * η)) ^ 2 ^ n) ^ Fintype.card (comp A M (Fac.depth r)).C.L *
-              (1 + malCost r (b * (4 * η +
-                (Fintype.card (jlevelW (compMagic A M (Fac.depth r)) 0).B.L : ℝ) *
-                  (a * (2 * η)) ^ 2 ^ n))) ^ Fintype.card Rm - 1) * ‖h₀‖) ^ 2 := by
+          (distBound a b A M r n (2 * η) * ‖h₀‖) ^ 2 := by
   obtain ⟨a, b, ha, hb, hab⟩ := exists_wrongProbFF_distillW_le.{u}
   refine ⟨a, b, ha, hb, ?_⟩
   intro Out _ _ H _ _ _ Rm _ _ A M r n k Mh η hη hm h2η ha2 hN h₀
@@ -303,11 +281,7 @@ theorem exists_wrongProbFF_distillP_le_reg : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤ b 
             ((jlevelP (compMagic A M (Fac.depth r)) n).toI sigmaT)
             (Mh.evolution
               (vec 0 (isoM (jlevelP (compMagic A M (Fac.depth r)) n).ι *ᵥ tT) h₀)) ≤
-          (((1 + (Fintype.card (jlevelW (compMagic A M (Fac.depth r)) 0).B.L : ℝ) *
-                (a * (2 * η)) ^ 2 ^ n) ^ Fintype.card (comp A M (Fac.depth r)).C.L *
-              (1 + malCost r (b * (4 * η +
-                (Fintype.card (jlevelW (compMagic A M (Fac.depth r)) 0).B.L : ℝ) *
-                  (a * (2 * η)) ^ 2 ^ n))) ^ Fintype.card Rm - 1) * ‖h₀‖) ^ 2 := by
+          (distBound a b A M r n (2 * η) * ‖h₀‖) ^ 2 := by
   obtain ⟨a, b, ha, hb, hab⟩ := exists_wrongProbFF_distillP_le.{u}
   refine ⟨a, b, ha, hb, ?_⟩
   intro Out _ _ H _ _ _ Rm _ _ A M r n k Mh η hη hm h2η ha2 hN h₀

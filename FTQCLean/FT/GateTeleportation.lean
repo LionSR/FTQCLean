@@ -89,9 +89,6 @@ namespace GateTeleportation
 
 /-! ### Computational, `|+⟩`, and magic states -/
 
-private theorem sum_F2 (f : F2 → ℂ) : ∑ x : F2, f x = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
 private theorem star_single_one_dotProduct {α : Type*} [Fintype α] [DecidableEq α] (a : α) :
     star (Pi.single a (1 : ℂ)) ⬝ᵥ Pi.single a (1 : ℂ) = 1 := by
   rw [← Pi.single_star, star_one, single_one_dotProduct, Pi.single_eq_same]
@@ -133,7 +130,7 @@ theorem star_ketOne_dotProduct : star ketOne ⬝ᵥ ketOne = 1 :=
 
 /-- `|+⟩` has unit squared norm. -/
 theorem star_ketPlus_dotProduct : star ketPlus ⬝ᵥ ketPlus = 1 := by
-  rw [dotProduct, sum_F2]
+  rw [dotProduct, F2.sum_univ]
   simp only [Pi.star_apply, ketPlus, star_inv_sqrt_mul_self (by norm_num : (0 : ℝ) ≤ 2)]
   norm_num
 

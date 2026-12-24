@@ -223,21 +223,12 @@ theorem liftM_prj (G : Matrix (Q → F2) (Q → F2) ℂ) (c : F2) :
     liftM e (prj G c) = prj (liftM e G) c := by
   simp only [prj, liftM_smul, liftM_add, liftM_one]
 
-/-- The entries of a one-qubit operator. -/
-theorem onSite_apply_eq {Q₀ : Type} [Fintype Q₀] [DecidableEq Q₀] (j : Q₀) (K : Matrix F2 F2 ℂ)
-    (t s : Q₀ → F2) :
-    Qubit.onSite j K t s = if ∀ i, i ≠ j → t i = s i then K (t j) (s j) else 0 := by
-  unfold Qubit.onSite
-  rw [Matrix.piKron_update_apply]
-  simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
-    Finset.mem_singleton, mul_ite, mul_one, mul_zero]
-
 theorem liftM_onSite (he : Function.Injective e) (q : Q) (K : Matrix F2 F2 ℂ) :
     liftM e (Qubit.onSite q K) = Qubit.onSite (e q) K := by
   funext x y
-  rw [onSite_apply_eq]
+  rw [Qubit.onSite_apply]
   by_cases h : ∀ z, z ∉ Set.range e → x z = y z
-  · rw [liftM_apply_of_agree _ h, onSite_apply_eq]
+  · rw [liftM_apply_of_agree _ h, Qubit.onSite_apply]
     refine if_congr ⟨fun h' z hz => ?_, fun h' i hi => h' (e i) (he.ne hi)⟩ rfl rfl
     by_cases hr : z ∈ Set.range e
     · obtain ⟨q', rfl⟩ := hr

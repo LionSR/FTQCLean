@@ -248,18 +248,10 @@ theorem emb_diagonal (d : V3 → ℂ) :
       simp [hA, hc, h]
     · simp [hA, h]
 
-private theorem onSite_apply' {κ : Type*} [Fintype κ] [DecidableEq κ] (j : κ)
-    (K : Matrix F2 F2 ℂ) (t s : κ → F2) :
-    Qubit.onSite j K t s = if ∀ i ≠ j, t i = s i then K (t j) (s j) else 0 := by
-  unfold Qubit.onSite
-  rw [Matrix.piKron_update_apply]
-  simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
-    Finset.mem_singleton, mul_ite, mul_one, mul_zero]
-
 theorem emb_onSite (he : Function.Injective e) (k : Fin 3) (K : Matrix F2 F2 ℂ) :
     emb e (Qubit.onSite k K) = Qubit.onSite (e k) K := by
   ext s' s
-  simp only [emb, Matrix.of_apply, onSite_apply', Function.comp_apply]
+  simp only [emb, Matrix.of_apply, Qubit.onSite_apply, Function.comp_apply]
   have hiff : (Agree e s' s ∧ ∀ k' ≠ k, s' (e k') = s (e k')) ↔ ∀ i ≠ e k, s' i = s i := by
     constructor
     · rintro ⟨h1, h2⟩ i hi
@@ -434,8 +426,6 @@ theorem conj_r2 : (starRingEnd ℂ) r2 = r2 := star_r2
 theorem r2_mul_r2 : r2 * r2 = 1 / 2 := by
   rw [r2, ← Complex.ofReal_mul, rt_mul_rt]; push_cast; ring
 
-private theorem sum_F2 (f : F2 → ℂ) : ∑ x : F2, f x = f 0 + f 1 := Fin.sum_univ_two f
-
 theorem star_q0 : star q0 = q0 := by funext x; simp [q0]
 theorem star_q1 : star q1 = q1 := by funext x; simp [q1]
 theorem star_qm : star qm = qm := by
@@ -448,7 +438,7 @@ theorem ip_q0_q1 : star q0 ⬝ᵥ q1 = 0 := by simp [dotProduct, q0, q1]
 theorem ip_q1_q0 : star q1 ⬝ᵥ q0 = 0 := by simp [dotProduct, q0, q1]
 theorem ip_q1_q1 : star q1 ⬝ᵥ q1 = 1 := by simp [dotProduct, q1]
 theorem ip_qm_qm : star qm ⬝ᵥ qm = 1 := by
-  simp only [star_qm, dotProduct, sum_F2, qm]
+  simp only [star_qm, dotProduct, F2.sum_univ, qm]
   simp [show (1 : F2).val = 1 from rfl]
   linear_combination 2 * r2_mul_r2
 theorem ip_qm_q1 : star qm ⬝ᵥ q1 = -r2 := by
@@ -1083,7 +1073,7 @@ theorem onSite_eq_piKron3 (k : Fin 3) (M : Matrix F2 F2 ℂ) :
     fin_cases i <;> rfl
 
 theorem ip_qm_qp : star qm ⬝ᵥ qp = 0 := by
-  rw [star_qm, dotProduct, sum_F2]
+  rw [star_qm, dotProduct, F2.sum_univ]
   simp [qm, qp, show (1 : F2).val = 1 from rfl]
 
 theorem Pm_mul_Pp : Pm * Pp = 0 := by

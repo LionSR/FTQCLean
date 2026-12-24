@@ -593,14 +593,6 @@ theorem hammingNorm_le_card_of_forall {w : ι → F2} (U : Finset ι) (h : ∀ i
   by_contra hU
   exact (Finset.mem_filter.1 hi).2 (h i hU)
 
-/-- The `x` part of a symplectic vector vanishes outside its support. -/
-theorem hammingNorm_x_le_weight (v : Symp ι F2) : hammingNorm (Symp.x v) ≤ Symp.weight v :=
-  hammingNorm_le_card_of_forall _ fun _ hi => (x_z_eq_zero_of_notMem hi).1
-
-/-- The `z` part of a symplectic vector vanishes outside its support. -/
-theorem hammingNorm_z_le_weight (v : Symp ι F2) : hammingNorm (Symp.z v) ≤ Symp.weight v :=
-  hammingNorm_le_card_of_forall _ fun _ hi => (x_z_eq_zero_of_notMem hi).2
-
 /-- A classical word is zero off its support. -/
 theorem eq_zero_of_notMem_support {w : ι → F2} {i : ι}
     (h : i ∉ Finset.univ.filter fun j => w j ≠ 0) : w i = 0 := by

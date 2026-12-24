@@ -180,73 +180,18 @@ theorem thm155WordDistance_pre : ∃ pT : ℝ, 0 < pT ∧
           η ε := by
   obtain ⟨a, b, ha, hb, hab⟩ := exists_statDist_distillP_le_rw.{u}
   refine ⟨1 / (13440 * a * b), by positivity, fun H _ _ _ ι _ _ gl η hη0 hηT δ hδ => ?_⟩
-  have hηa : 2 * (a * (2 * η)) ≤ 1 := by
-    rw [lt_div_iff₀ (by positivity)] at hηT
-    nlinarith
-  have hηb : 3360 * (b * (4 * η)) ≤ 1 := by
-    rw [lt_div_iff₀ (by positivity)] at hηT
-    nlinarith
-  have hb0 : 0 < b := by linarith
-  set ε : ℝ := min 1 δ / 9 with hε
-  have hε0 : 0 < ε := by positivity
-  have hε1 : 9 * ε ≤ 1 := by rw [hε]; linarith [min_le_left 1 δ]
-  have hεδ : 9 * ε ≤ δ := by rw [hε]; linarith [min_le_right 1 δ]
-  obtain ⟨r, hr⟩ := exists_one_add_pow_two_pow_le (x := 1 / 2) (a := 210) (by norm_num)
-    (by norm_num) (Fintype.card (TIdx gl.get)) hε0
-  set F := compMagic (ccirc gl.get) (cmag gl.get) (Fac.depth r)
-  set N₀ : ℝ := (Fintype.card (jlevelW F 0).B.L : ℝ)
-  set N := Fintype.card (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r)).C.L
-  have hx0 : 0 ≤ a * (2 * η) := by positivity
-  have hlim : Filter.Tendsto (fun n : ℕ => N₀ * (a * (2 * η)) ^ 2 ^ n) Filter.atTop
-      (nhds 0) := by
-    have h1 : Filter.Tendsto (fun n : ℕ => (a * (2 * η)) ^ 2 ^ n) Filter.atTop (nhds 0) :=
-      (tendsto_pow_atTop_nhds_zero_of_lt_one hx0 (by linarith)).comp
-        (tendsto_pow_atTop_atTop_of_one_lt (by norm_num : (1 : ℕ) < 2))
-    simpa using h1.const_mul N₀
-  have hpow : Filter.Tendsto (fun n : ℕ => (1 + N₀ * (a * (2 * η)) ^ 2 ^ n) ^ N)
-      Filter.atTop (nhds 1) := by
-    simpa using (hlim.const_add 1).pow N
-  obtain ⟨n, ⟨hn1, hn2⟩, hn3⟩ := (((hpow.eventually (ge_mem_nhds (by linarith : 1 < 1 + ε))).and
-    (hlim.eventually (ge_mem_nhds (by positivity : (0 : ℝ) < 1 / (840 * b))))).and
-    (hlim.eventually (ge_mem_nhds (by norm_num : (0 : ℝ) < 1)))).exists
-  refine ⟨r, n, ?_, ?_⟩
-  · refine (card_jlevelW_le F n).trans (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ ?_))
-    have h : Fintype.card (compW (ccirc gl.get) (cmag gl.get) (Fac.depth r)).C.L ≤
-        locB r gl.length (Fintype.card ι) := by
-      have := card_compW_ccirc_le gl.get r
-      omega
-    exact Nat.pow_le_pow_left h 2
+  obtain ⟨r, n, h⟩ := exists_rounds_level_word ha hb (by positivity : 0 ≤ 2 * η)
+    (two_mul_lt_of_lt hηT) hδ gl
+  obtain ⟨hs, h2η, haη, hN, -, -, he⟩ := h n le_rfl
+  refine ⟨r, n, hs, ?_⟩
   intro HB hB hBm hBc g hgs hgm hgc hgη
   obtain ⟨Mh, h1, h2, h3, h4, h5⟩ :=
-    exists_ffHamModelP F isDensity_sigmaT n HB hB hBm hBc g hgs hgm hgc hη0 hgη
+    exists_ffHamModelP (compMagic (ccirc gl.get) (cmag gl.get) (Fac.depth r)) isDensity_sigmaT n
+      HB hB hBm hBc g hgs hgm hgc hη0 hgη
   refine ⟨Mh, h1, h2, h5, fun h₀ hh₀ => ?_⟩
   rw [← adaptLaw_ccirc_word]
-  refine (hab (ccirc gl.get) (cmag gl.get) r n Mh h3 (fun l => h4 (Sum.inl l)) (by nlinarith)
-    (by linarith) hn3 h₀ hh₀).trans ?_
-  set c := N₀ * (a * (2 * η)) ^ 2 ^ n
-  have hc0 : 0 ≤ c := by positivity
-  have hbc : b * c ≤ 1 / 840 := by
-    rw [le_div_iff₀ (by positivity)] at hn2
-    linarith
-  have hω0 : 0 ≤ b * (4 * η + c) := by positivity
-  have hω : 210 * (b * (4 * η + c)) ≤ 1 / 2 := by nlinarith
-  have hmal := malCost_le r hω0 (by linarith)
-  have hmal0 := malCost_nonneg r hω0
-  have hmal' : malCost r (b * (4 * η + c)) ≤ (1 / 2) ^ 2 ^ r / 210 :=
-    hmal.trans (div_le_div_of_nonneg_right (pow_le_pow_left₀ (by positivity) hω _)
-      (by norm_num))
-  have hQ : (1 + malCost r (b * (4 * η + c))) ^ Fintype.card (TIdx gl.get) ≤ 1 + ε :=
-    (pow_le_pow_left₀ (by linarith) (by linarith) _).trans hr
-  have hP1 : 1 ≤ (1 + c) ^ N := one_le_pow₀ (by linarith)
-  have hQ1 : 1 ≤ (1 + malCost r (b * (4 * η + c))) ^ Fintype.card (TIdx gl.get) :=
-    one_le_pow₀ (by linarith)
-  have hPQ : (1 + c) ^ N * (1 + malCost r (b * (4 * η + c))) ^ Fintype.card (TIdx gl.get) - 1
-      ≤ 3 * ε := by
-    have := mul_le_mul hn1 hQ (by linarith) (by linarith)
-    nlinarith
-  have hPQ0 : 0 ≤ (1 + c) ^ N * (1 + malCost r (b * (4 * η + c))) ^
-      Fintype.card (TIdx gl.get) - 1 := by nlinarith
-  nlinarith
+  exact (hab (ccirc gl.get) (cmag gl.get) r n Mh h3 (fun l => h4 (Sum.inl l)) h2η haη hN h₀
+    hh₀).trans he
 
 /-- **Theorem 15.5 for words of Clifford and `T` gates, with the statistical distance, a mixed
 initial state of the bath and every qubit coupled before its first location** (Gottesman,

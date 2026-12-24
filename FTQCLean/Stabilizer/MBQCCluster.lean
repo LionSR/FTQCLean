@@ -291,9 +291,6 @@ registers. -/
 def toF2 (A : Matrix (Fin 2) (Fin 2) ℂ) : Matrix F2 F2 ℂ :=
   Matrix.of fun a b => A ⟨a.val, a.val_lt⟩ ⟨b.val, b.val_lt⟩
 
-private theorem sum_F2' {α : Type*} [AddCommMonoid α] (f : F2 → α) : ∑ a, f a = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
 /-- One measured qubit of the chain, `H R_z(-2φ)`, is the library's `H R_φ` up to a phase. -/
 theorem toF2_hadamard_mul_rz (φ : ℝ) :
     toF2 (hadamard * rz (-2 * φ)) = cexp (φ * I) • (Qubit.hadamard * Qubit.rot φ) := by
@@ -307,14 +304,13 @@ theorem toF2_hadamard_mul_rz (φ : ℝ) :
       cons_val_zero, cons_val_one, show (0 : F2).val = 0 from rfl,
       show (1 : F2).val = 1 from rfl, Fin.zero_eta, Fin.mk_one, mul_one, mul_zero, add_zero,
       zero_add, Qubit.hadamard, smul_of, Qubit.rot, Matrix.smul_apply, Pi.smul_apply, zero_mul,
-      pow_zero, smul_eq_mul, sum_F2', diagonal_apply_eq, pow_one, one_mul, ne_eq, one_ne_zero,
+      pow_zero, smul_eq_mul, F2.sum_univ, diagonal_apply_eq, pow_one, one_mul, ne_eq, one_ne_zero,
       zero_ne_one, not_false_eq_true, diagonal_apply_ne, Nat.reduceAdd, even_two, Even.neg_pow,
       one_pow, mul_neg, neg_inj] <;>
     first
       | linear_combination (-(↑√2 : ℂ)⁻¹) * h1
       | linear_combination ((↑√2 : ℂ)⁻¹) * h1
       | linear_combination (-(↑√2 : ℂ)⁻¹) * h2
-
 
 /-- The rotation about the `X` axis is the rotation about the `Z` axis conjugated by `H`. -/
 theorem hadamard_rot_hadamard (t : ℝ) :

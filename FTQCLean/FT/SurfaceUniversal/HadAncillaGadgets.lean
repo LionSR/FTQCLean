@@ -115,7 +115,7 @@ the qubit `i`. -/
 theorem resetOp_eq_onSite {ι : Type} [Fintype ι] [DecidableEq ι] (i : ι) (φ : F2 → ℂ)
     (b : F2) : resetOp i φ b = Qubit.onSite i (vecMulVec φ (Pi.single b 1)) := by
   ext u w
-  rw [CompilingEmbedded.onSite_apply_entry']
+  rw [Qubit.onSite_apply]
   simp only [resetOp, vecMulVec_apply, Pi.single_apply, mul_ite, mul_one, mul_zero]
   by_cases h1 : w i = b <;> by_cases h2 : ∀ k, k ≠ i → u k = w k <;> simp [h1, h2]
 

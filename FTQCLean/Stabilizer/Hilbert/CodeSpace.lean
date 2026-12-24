@@ -183,16 +183,6 @@ p. 48). It is the orthogonal projector onto the code space, see `projector_eq_pr
 noncomputable def projector (S : StabCode ι) : Matrix (ι → F2) (ι → F2) ℂ :=
   (Nat.card S : ℂ)⁻¹ • ∑ P ∈ Finset.univ.filter (· ∈ S), toMatrix P
 
-private theorem eq_projMatrix_of_isHermitian {n : Type*} [Fintype n] [DecidableEq n]
-    {Q : Submodule ℂ (n → ℂ)} {P : Matrix n n ℂ} (hH : P.IsHermitian)
-    (hmem : ∀ ψ, P *ᵥ ψ ∈ Q) (hfix : ∀ ψ ∈ Q, P *ᵥ ψ = ψ) :
-    P = Q.projMatrix := by
-  apply Matrix.mulVecLin_injective
-  refine LinearMap.ext fun φ => ?_
-  simp only [Matrix.mulVecLin_apply]
-  refine eq_of_forall_star_dotProduct_eq (hmem φ) (Q.projMatrix_mulVec_mem φ) fun ψ hψ => ?_
-  rw [Matrix.star_dotProduct_mulVec, hH.eq, hfix ψ hψ, Q.star_dotProduct_projMatrix_mulVec hψ]
-
 /-- The average of the elements of a stabilizer is the orthogonal projector onto its code space
 (Gottesman, eq. (3.10), p. 48). -/
 theorem projector_eq_projMatrix (S : StabCode ι) : S.projector = S.codeSpace.projMatrix := by
@@ -202,7 +192,7 @@ theorem projector_eq_projMatrix (S : StabCode ι) : S.projector = S.codeSpace.pr
   have hcard_ne : (Nat.card S : ℂ) ≠ 0 := by
     rw [S.card_eq]
     exact_mod_cast (pow_pos two_pos S.rank).ne'
-  refine eq_projMatrix_of_isHermitian ?_ ?_ ?_
+  refine Submodule.eq_projMatrix_of_isHermitian ?_ ?_ ?_
   · rw [projector, Matrix.IsHermitian, Matrix.conjTranspose_smul, Matrix.conjTranspose_sum]
     have hstar : star ((Nat.card S : ℂ)⁻¹) = (Nat.card S : ℂ)⁻¹ := by simp
     rw [hstar]
@@ -297,7 +287,7 @@ theorem IsGeneratedBy.projector_eq_prod {S : StabCode ι} {r : ℕ} {M : Fin r �
       rw [List.prod_cons, ← Matrix.mulVec_mulVec,
         ih (fun C hCL => hB C (List.mem_cons_of_mem B hCL)), hB B List.mem_cons_self]
   rw [S.projector_eq_projMatrix]
-  refine (eq_projMatrix_of_isHermitian ?_ ?_ ?_).symm
+  refine (Submodule.eq_projMatrix_of_isHermitian ?_ ?_ ?_).symm
   · refine isHermitian_prod _ ?_ ?_
     · intro B hB
       obtain ⟨i, rfl⟩ := List.mem_ofFn.1 hB

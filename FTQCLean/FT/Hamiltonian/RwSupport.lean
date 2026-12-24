@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Hamiltonian.DistTwist
+import FTQCLean.FT.Hamiltonian.RawHeisenberg
 
 /-!
 # Support of a leaf-faulty run: the level-`0` branches of a leaf Pauli
@@ -15,15 +15,15 @@ Pauli operator `P` on the bad leaves and some branch of the ideal level-`0` circ
 `κ` have a nonzero amplitude on `P v`. The Pauli operator depends on `v` and on the
 configuration; no single operator serves all inputs, and none is needed.
 
-Two consequences are stated. A live record character whose raw Heisenberg operator commutes
-with the Pauli operators on the bad leaves of the first (second) run multiplies the Gram matrix
-of two runs on the left (right) by its value.
+As a consequence, a live record character whose raw Heisenberg operator commutes with the Pauli
+operators on the bad leaves of the first run multiplies the Gram matrix of two runs on the left by
+its value.
 
 ## Main statements
 
-* `QHam.exists_leaf_of_runW_ne_zero`: the support of a leaf-faulty run.
-* `QHam.heisR_mul_gBW_of_commute`, `QHam.gBW_mul_heisR_of_commute`: the action of the live
-  characters off the bad leaves on the Gram matrices.
+* `QHam.SMagic.exists_leaf_of_runW_ne_zero`: the support of a leaf-faulty run.
+* `QHam.SMagic.heisR_mul_gBW_of_commute`: the action of the live characters off the bad leaves on
+  the Gram matrices.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 14.3, Lemma 14.5; Section 15.8.3, Lemma 15.7 (p. 312).
@@ -88,168 +88,173 @@ theorem bornLawI_toI_pos_iff {Out' R : Type} [Fintype R] [DecidableEq R] {A' : F
   rw [h]
   exact bornLawI_pure_pos_iff ((lv.toI τ).slice κ) _ G x
 
-/-! ### Faulty waits as Pauli operators -/
+/-! ### Faults at first waits as Pauli operators on the input -/
 
-/-- **Faulty waits act as one Pauli operator up to a scalar**: the product of the Kraus operators
-of outcome `0` of waits with Pauli faults is a nonzero multiple of the Pauli operator whose `X`
-and `Z` parts are the sums of those of the faults. -/
-theorem exists_wK_eq_smul_pmat {Lw Q : Type} [Fintype Q] [DecidableEq Q] (E : Lw → Fault) :
-    ∀ P : List (Lw × Op Q), (∀ y ∈ P, ∃ q, y.2 = .wait q) → ∃ c : ℂ, c ≠ 0 ∧ ∀ x,
-      wK E P *ᵥ x = c • (pmat (P.map fun y => toF (faultX y.2 (E y.1))).sum
-        (P.map fun y => toF (faultZ y.2 (E y.1))).sum *ᵥ x)
-  | [], _ => ⟨1, one_ne_zero, fun x => by simp [wK, skprod, pmat_zero_zero]⟩
-  | (l, op) :: P, hP => by
-    obtain ⟨q, hq⟩ := hP (l, op) List.mem_cons_self
-    simp only at hq
-    subst hq
-    obtain ⟨c, hc, h⟩ := exists_wK_eq_smul_pmat E P fun y hy => hP y (List.mem_cons_of_mem _ hy)
-    refine ⟨c * sg ((P.map fun y => toF (faultZ y.2 (E y.1))).sum ⬝ᵥ
-      toF (faultX (.wait q) (E l))), mul_ne_zero hc (left_ne_zero_of_mul_eq_one (sg_mul_self _)),
-      fun x => ?_⟩
-    rw [wK_cons, h, mulVec_mulVec, pmat_mul_pmat, smul_mulVec, smul_smul]
-    simp only [List.map_cons, List.sum_cons, add_comm]
+section FirstWaits
 
-/-- **Fault-free waits of outcome `0` act as the identity.** -/
-theorem wK_fun_zero_mulVec {Lw Q : Type} [Fintype Q] [DecidableEq Q] :
-    ∀ P : List (Lw × Op Q), (∀ y ∈ P, ∃ q, y.2 = .wait q) → ∀ x : (Q → F2) → ℂ,
-      wK (fun _ => (0 : Fault)) P *ᵥ x = x
-  | [], _, x => by simp [wK, skprod]
-  | (l, op) :: P, hP, x => by
-    obtain ⟨q, hq⟩ := hP (l, op) List.mem_cons_self
-    simp only at hq
-    subst hq
-    rw [wK_cons, wK_fun_zero_mulVec P (fun y hy => hP y (List.mem_cons_of_mem _ hy))]
-    simp [faultX, faultZ, pmat_zero_zero]
+variable {Q L : Type} [Fintype Q] [DecidableEq Q]
 
-variable {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCircuit Out) (M : MagicIn A Rm)
-  (F : Fac)
+/-- A matrix on the qubit `q` commutes with the branches of a program not acting on `q`. -/
+theorem mul_skprod_of_notMem (β had ph dg : L → Bool) (F : L → Fault) (m : L → Bool) {q : Q}
+    {N : Matrix (Q → F2) (Q → F2) ℂ} (hN : IsLocalMat {q} N) :
+    ∀ P : List (L × Op Q), (∀ x ∈ P, q ∉ x.2.supp) →
+      N * skprod β had ph dg F P m = skprod β had ph dg F P m * N
+  | [], _ => by simp [skprod]
+  | x :: P, h => by
+    have hd : Disjoint {q} (opSupp x.2) := disjoint_singleton_left.mpr fun h' =>
+      h x List.mem_cons_self ((mem_opSupp_iff_mem_supp _ _).mp h')
+    rw [DistillCircuit.skprod_cons, ← Matrix.mul_assoc,
+      mul_skprod_of_notMem β had ph dg F m hN P fun y hy => h y (List.mem_cons_of_mem _ hy),
+      Matrix.mul_assoc, hN.commute (isLocalMat_skraus_fault _ _ _ _ _ _ _) hd, Matrix.mul_assoc]
 
-/-- **The faulty input waits act on the raw register as a raw Pauli operator** up to a nonzero
-scalar: `X` and `Z` on the raw magic qubit `r` with the bits of the fault at its input wait. -/
-theorem exists_uE_isoM (E : (Rm × F.Lv) ⊕ (comp A M F).C.L → Fault) : ∃ c : ℂ, c ≠ 0 ∧
-    ∀ v : (Rm × F.Lv → F2) → ℂ, uE A M F E *ᵥ (isoM (leafQ A M F) *ᵥ v) =
-      c • (isoM (leafQ A M F) *ᵥ (pmat (fun r => bf (E (.inl r)).1.1.1)
-        (fun r => bf (E (.inl r)).2.1.1) *ᵥ v)) := by
-  have hι := leafQ_injective A M F
-  obtain ⟨c, hc, h⟩ := exists_wK_eq_smul_pmat (fun y => E (.inl y)) (waitList A M F)
-    fun y hy => by
-      obtain ⟨r, -, rfl⟩ := List.mem_map.mp hy
-      exact ⟨_, rfl⟩
-  have key : ∀ t : Rm × F.Lv → Bool, ∑ r, Pi.single (leafQ A M F r) (bf (t r)) =
-      ext (leafQ A M F) (fun r => bf (t r)) := fun t => by
-    funext z
-    rw [Finset.sum_apply]
-    by_cases hz : z ∈ Set.range (leafQ A M F)
-    · obtain ⟨r₀, rfl⟩ := hz
-      rw [sum_eq_single r₀ (fun r _ hr => Pi.single_eq_of_ne (hι.ne hr.symm) _)
-        (fun h => absurd (mem_univ _) h), Pi.single_eq_same]
-      exact (congrFun (ext_comp hι fun r => bf (t r)) r₀).symm
-    · rw [ext_off _ hz]
-      exact sum_eq_zero fun r _ => Pi.single_eq_of_ne (fun h => hz ⟨r, h.symm⟩) _
-  refine ⟨c, hc, fun v => ?_⟩
-  have e1 : ((waitList A M F).map fun y => toF (faultX y.2 (E (.inl y.1)))).sum =
-      ext (leafQ A M F) (fun r => bf (E (.inl r)).1.1.1) := by
-    rw [waitList, List.map_map, sum_map_toList, ← key]
-    exact sum_congr rfl fun r _ => CSSTower.toF_single _ _
-  have e2 : ((waitList A M F).map fun y => toF (faultZ y.2 (E (.inl y.1)))).sum =
-      ext (leafQ A M F) (fun r => bf (E (.inl r)).2.1.1) := by
-    rw [waitList, List.map_map, sum_map_toList, ← key]
-    exact sum_congr rfl fun r _ => CSSTower.toF_single _ _
-  rw [uE, h, e1, e2, mulVec_mulVec, pmat_ext_mul_isoM hι, ← mulVec_mulVec]
+variable [DecidableEq L]
 
-/-- **The branches of the level `0` with faults at the input waits only**: the Kraus operator of
-a branch is that of the composite on its own outcomes, after the faulty input waits on theirs. -/
-theorem krausOf_lv0_mulVec (κ' : (Rm × F.Lv) ⊕ (comp A M F).C.L → Bool)
-    {E : (Rm × F.Lv) ⊕ (comp A M F).C.L → Fault} (hE : ∀ l, E (.inr l) = 0)
-    (m : (Rm × F.Lv) ⊕ (comp A M F).C.L → Bool) (y : ((comp A M F).C.Q → F2) → ℂ) :
-    ((lv0 A M F).slice κ').krausOf E m *ᵥ y =
-      skprod (comp A M F).C.basis ((comp A M F).had (κ' ∘ Sum.inr))
-        ((comp A M F).ph (κ' ∘ Sum.inr)) (comp A M F).C.dg 0 (comp A M F).C.prog
-          (m ∘ Sum.inr) *ᵥ
-        (skprod (fun _ => false) (fun _ => false) (fun _ => false) (fun _ => false)
-          (fun y => E (.inl y)) (waitList A M F) (m ∘ Sum.inl) *ᵥ y) := by
-  have hE' : (fun l => E (Sum.inr l)) = (0 : (comp A M F).C.L → Fault) := funext hE
-  change skprod (wBasis A M F) (Sum.elim (fun _ => false) ((comp A M F).had (κ' ∘ Sum.inr)))
-    (Sum.elim (fun _ => false) ((comp A M F).ph (κ' ∘ Sum.inr)))
-    (Sum.elim (fun _ => false) (comp A M F).C.dg) E (wProg A M F) m *ᵥ y = _
-  rw [wProg, DistillCircuit.skprod_append_mulVec, skprod_mapL Sum.inl, skprod_mapL Sum.inr]
-  simp only [Function.comp_def, wBasis, Sum.elim_inl, Sum.elim_inr, hE']
+/-- **A fault at the first wait on `q` is a Pauli operator on the input.** -/
+theorem skprod_firstOn {P : List (L × Op Q)} {s : L} {q : Q} (hn : (P.map Prod.fst).Nodup)
+    (hf : FirstOn q s P) (β had ph dg : L → Bool) (hh : had s = false) (hp : ph s = false)
+    (F : L → Fault) (m : L → Bool) :
+    skprod β had ph dg F P m = skprod β had ph dg (Function.update F s 0) P m *
+      pmat (toF (faultX (.wait q) (F s))) (toF (faultZ (.wait q) (F s))) := by
+  obtain ⟨P1, P2, rfl, h1⟩ := hf
+  rw [List.map_append, List.nodup_append] at hn
+  obtain ⟨-, hn2, hd⟩ := hn
+  have hs1 : s ∉ P1.map Prod.fst := fun h => hd _ h _ List.mem_cons_self rfl
+  have hs2 : s ∉ P2.map Prod.fst := (List.nodup_cons.mp hn2).1
+  have hN := isLocalMat_pmat (toF_faultX_mem_supF (.wait q) (F s))
+    (toF_faultZ_mem_supF (.wait q) (F s))
+  rw [DistillCircuit.skprod_append, DistillCircuit.skprod_append, DistillCircuit.skprod_cons,
+    DistillCircuit.skprod_cons, skprod_updateF _ _ _ _ _ hs1, skprod_updateF _ _ _ _ _ hs2,
+    Matrix.mul_assoc _ (skprod β had ph dg F P1 m),
+    ← mul_skprod_of_notMem β had ph dg F m hN P1 h1]
+  simp only [Function.update_self, hh, hp]
+  have e : skraus (β s) false false (dg s) (.wait q) (F s) (m s) =
+      skraus (β s) false false (dg s) (.wait q) 0 (m s) *
+        pmat (toF (faultX (.wait q) (F s))) (toF (faultZ (.wait q) (F s))) := by
+    rw [skraus_eq_pmat_mul]
+    cases m s <;> simp [skraus, hkraus, baseH, baseKraus, faultX_zero, faultZ_zero,
+      pmat_zero_zero]
+  rw [e]
+  simp only [Matrix.mul_assoc]
 
-/-- **A branch of the level `0` with an outcome `1` at an input wait vanishes.** -/
-theorem krausOf_lv0_mulVec_of_ne (κ' : (Rm × F.Lv) ⊕ (comp A M F).C.L → Bool)
-    {E : (Rm × F.Lv) ⊕ (comp A M F).C.L → Fault} (hE : ∀ l, E (.inr l) = 0)
-    (m : (Rm × F.Lv) ⊕ (comp A M F).C.L → Bool) (hm : ¬ ∀ r, m (.inl r) = false)
-    (y : ((comp A M F).C.Q → F2) → ℂ) : ((lv0 A M F).slice κ').krausOf E m *ᵥ y = 0 := by
-  rw [krausOf_lv0_mulVec A M F κ' hE,
-    waits_skprod_ne A M F E (m ∘ Sum.inl) fun h => hm fun r => congrFun h r, zero_mulVec,
-    mulVec_zero]
-  rfl
+/-- **Faults at first waits act as one Pauli operator on the input**, up to a nonzero scalar:
+that of the sums of the `X` and `Z` parts of the faults. -/
+theorem exists_skprod_firstOn {K : Type} {P : List (L × Op Q)}
+    (hn : (P.map Prod.fst).Nodup) {site : K → L} (hs : Function.Injective site) {qb : K → Q}
+    (hf : ∀ k, FirstOn (qb k) (site k) P) (β had ph dg : L → Bool)
+    (hfl : ∀ k, had (site k) = false ∧ ph (site k) = false) (F : L → Fault) (m : L → Bool)
+    (S : Finset K) : ∃ c : ℂ, c ≠ 0 ∧ skprod β had ph dg F P m =
+      c • (skprod β had ph dg (fun l => if l ∈ S.image site then 0 else F l) P m *
+        pmat (∑ k ∈ S, toF (faultX (.wait (qb k)) (F (site k))))
+          (∑ k ∈ S, toF (faultZ (.wait (qb k)) (F (site k))))) := by
+  classical
+  induction S using Finset.induction_on with
+  | empty => exact ⟨1, one_ne_zero, by simp [pmat_zero_zero]⟩
+  | insert k S hk ih =>
+    obtain ⟨c, hc, h⟩ := ih
+    have hkS : site k ∉ S.image site := fun h => by
+      obtain ⟨k', hk', e⟩ := mem_image.mp h
+      exact hk (hs e ▸ hk')
+    have hF : Function.update (fun l => if l ∈ S.image site then 0 else F l) (site k) 0 =
+        fun l => if l ∈ (insert k S).image site then 0 else F l := by
+      funext l
+      by_cases hl : l = site k
+      · subst hl
+        simp
+      · rw [Function.update_of_ne hl, image_insert]
+        simp [hl]
+    rw [skprod_firstOn hn (hf k) β had ph dg (hfl k).1 (hfl k).2
+      (fun l => if l ∈ S.image site then 0 else F l), hF, ite_eq_right hkS, Matrix.mul_assoc,
+      pmat_mul_pmat, Matrix.mul_smul, smul_smul] at h
+    rw [sum_insert hk, sum_insert hk]
+    exact ⟨_, mul_ne_zero hc (left_ne_zero_of_mul_eq_one (sg_mul_self _)), h⟩
 
-/-- **A branch of the level `0` with outcomes `0` at the input waits** is the composite on its
-own outcomes after the Pauli errors of the input waits. -/
-theorem krausOf_lv0_mulVec_of_waits (κ' : (Rm × F.Lv) ⊕ (comp A M F).C.L → Bool)
-    {E : (Rm × F.Lv) ⊕ (comp A M F).C.L → Fault} (hE : ∀ l, E (.inr l) = 0)
-    (m : (Rm × F.Lv) ⊕ (comp A M F).C.L → Bool) (hm : ∀ r, m (.inl r) = false)
-    (y : ((comp A M F).C.Q → F2) → ℂ) :
-    ((lv0 A M F).slice κ').krausOf E m *ᵥ y =
-      skprod (comp A M F).C.basis ((comp A M F).had (κ' ∘ Sum.inr))
-        ((comp A M F).ph (κ' ∘ Sum.inr)) (comp A M F).C.dg 0 (comp A M F).C.prog
-          (m ∘ Sum.inr) *ᵥ (uE A M F E *ᵥ y) := by
-  rw [krausOf_lv0_mulVec A M F κ' hE, show m ∘ Sum.inl = 0 from funext hm]
-  rfl
-
-/-- Fault-free input waits act as the identity. -/
-theorem uE_zero_mulVec (y : ((comp A M F).C.Q → F2) → ℂ) : uE A M F 0 *ᵥ y = y :=
-  wK_fun_zero_mulVec _ (fun z hz => by
-    obtain ⟨r, -, rfl⟩ := List.mem_map.mp hz
-    exact ⟨_, rfl⟩) y
-
-/-- **A fault-free branch of the level `0` with outcomes `0` at the input waits** is the
-composite on its own outcomes. -/
-theorem krausOf_lv0_zero_mulVec (κ' : (Rm × F.Lv) ⊕ (comp A M F).C.L → Bool)
-    (m : (Rm × F.Lv) ⊕ (comp A M F).C.L → Bool) (hm : ∀ r, m (.inl r) = false)
-    (y : ((comp A M F).C.Q → F2) → ℂ) :
-    ((lv0 A M F).slice κ').krausOf (0 : (Rm × F.Lv) ⊕ (comp A M F).C.L → Fault) m *ᵥ y =
-      skprod (comp A M F).C.basis ((comp A M F).had (κ' ∘ Sum.inr))
-        ((comp A M F).ph (κ' ∘ Sum.inr)) (comp A M F).C.dg 0 (comp A M F).C.prog
-          (m ∘ Sum.inr) *ᵥ y :=
-  (krausOf_lv0_mulVec_of_waits A M F κ' (fun _ => rfl) m hm y).trans
-    (congrArg _ (uE_zero_mulVec A M F y))
-
-/-- **Faults at the input waits do not change the record** of a branch of the level `0`. -/
-theorem qrecord_lv0 (κ' : (compW A M F).C.L → Bool)
-    {E : (compW A M F).C.L → Fault} (hE : ∀ l, E (.inr l) = 0) (m : (compW A M F).C.L → Bool) :
-    ((lv0 A M F).slice κ').qrecord E m = ((lv0 A M F).slice κ').qrecord 0 m := by
-  refine qrec_eq_of_meas_zero _ _ _ _ _ fun x hx hm => ?_
-  rcases List.mem_append.mp hx with hx | hx
-  · obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
-    obtain ⟨r, -, rfl⟩ := List.mem_map.mp hy
-    simp [isMeas] at hm
-  · obtain ⟨y, -, rfl⟩ := List.mem_map.mp hx
-    exact hE _
+end FirstWaits
 
 /-! ### The support of a leaf-faulty run -/
+
+namespace SMagic
+
+variable {Out : Type} {A : FCircuit Out} {R : Type} [Fintype R] [DecidableEq R] {𝓜 : Type}
+  [SMagic 𝓜 A R] (M : 𝓜)
+
+/-- **The branches of the level `0` with faults at the leaves only**: such faults act as a Pauli
+operator on the raw register, up to a nonzero scalar. -/
+theorem exists_krausOf_lv0 (κ' : A.C.L → Bool) {E : (jlev0 M).B.L → Fault}
+    (hE : ∀ l ∉ leaves M, E l = 0) (m : (jlev0 M).B.L → Bool) : ∃ c : ℂ, c ≠ 0 ∧
+      ∀ v : (R → F2) → ℂ, ((lv0 M).slice κ').krausOf E m *ᵥ (isoM (jlev0 M).ι *ᵥ v) =
+        c • (((lv0 M).slice κ').krausOf 0 m *ᵥ (isoM (jlev0 M).ι *ᵥ
+          (pmat (fun r => bf (E ((jlev0 M).wl r)).1.1.1)
+            (fun r => bf (E ((jlev0 M).wl r)).2.1.1) *ᵥ v))) := by
+  classical
+  have hg := jgood_lev0 M
+  set C := (lv0 M).slice κ'
+  obtain ⟨c, hc, h⟩ := exists_skprod_firstOn C.nodup hg.wlinj hg.first C.basis C.had C.ph C.dg
+    (hg.wlf κ') E m univ
+  have hE0 : (fun l => if l ∈ univ.image (jlev0 M).wl then 0 else E l) = 0 := by
+    funext l
+    split_ifs with hl
+    · rfl
+    · exact hE l hl
+  have key : ∀ t : R → Bool, ∑ r, Pi.single ((jlev0 M).ι r) (bf (t r)) =
+      ext (jlev0 M).ι (fun r => bf (t r)) := fun t => by
+    funext z
+    rw [Finset.sum_apply]
+    by_cases hz : z ∈ Set.range (jlev0 M).ι
+    · obtain ⟨r₀, rfl⟩ := hz
+      rw [sum_eq_single r₀ (fun r _ hr => Pi.single_eq_of_ne (hg.inj.ne hr.symm) _)
+        (fun h => absurd (mem_univ _) h), Pi.single_eq_same]
+      exact (congrFun (ext_comp hg.inj fun r => bf (t r)) r₀).symm
+    · rw [ext_off _ hz]
+      exact sum_eq_zero fun r _ => Pi.single_eq_of_ne (fun h => hz ⟨r, h.symm⟩) _
+  have e1 : ∑ r, toF (faultX (.wait ((jlev0 M).ι r)) (E ((jlev0 M).wl r))) =
+      ext (jlev0 M).ι (fun r => bf (E ((jlev0 M).wl r)).1.1.1) := by
+    rw [← key]
+    exact sum_congr rfl fun r _ => CSSTower.toF_single _ _
+  have e2 : ∑ r, toF (faultZ (.wait ((jlev0 M).ι r)) (E ((jlev0 M).wl r))) =
+      ext (jlev0 M).ι (fun r => bf (E ((jlev0 M).wl r)).2.1.1) := by
+    rw [← key]
+    exact sum_congr rfl fun r _ => CSSTower.toF_single _ _
+  refine ⟨c, hc, fun v => ?_⟩
+  have h' := h.trans (congrArg₂ (fun F P => c • (skprod C.basis C.had C.ph C.dg F C.prog m * P))
+    hE0 (congrArg₂ pmat e1 e2))
+  refine (congrArg (· *ᵥ (isoM (jlev0 M).ι *ᵥ v)) h').trans ?_
+  refine (smul_mulVec _ _ _).trans (congrArg (c • ·) ?_)
+  refine (mulVec_mulVec _ _ _).symm.trans (congrArg (skprod C.basis C.had C.ph C.dg 0 C.prog m *ᵥ ·)
+    ((mulVec_mulVec _ _ _).trans ((congrArg (· *ᵥ v) ?_).trans (mulVec_mulVec _ _ _).symm)))
+  exact pmat_ext_mul_isoM hg.inj _ _
+
+/-- **Faults at the leaves do not change the record** of a branch of the level `0`. -/
+theorem qrecord_lv0 (κ' : A.C.L → Bool) {E : (jlev0 M).B.L → Fault}
+    (hE : ∀ l ∉ leaves M, E l = 0) (m : (jlev0 M).B.L → Bool) :
+    ((lv0 M).slice κ').qrecord E m = ((lv0 M).slice κ').qrecord 0 m := by
+  refine qrec_eq_of_meas_zero _ _ _ _ _ fun x hx hm => hE _ fun hl => ?_
+  obtain ⟨r, -, hr⟩ := mem_image.mp hl
+  obtain ⟨P1, P2, hP, -⟩ := (jgood_lev0 M).first r
+  have hw : ((jlev0 M).wl r, Op.wait ((jlev0 M).ι r)) ∈ (jlev0 M).B.prog :=
+    hP ▸ List.mem_append_right _ List.mem_cons_self
+  rw [← List.inj_on_of_nodup_map (jlev0 M).B.nodup hw hx hr] at hm
+  simp [isMeas] at hm
 
 /-- **Support of a leaf-faulty run** (Lemma 14.5 for one run): if the fault run from the raw
 state `v` is nonzero at the configuration `p`, then for some Pauli operator `X^{P.1} Z^{P.2}`
 on the bad leaves, some branch of the ideal slice `κ'` of the level `0` with the logical record
 of `p` is nonzero on `X^{P.1} Z^{P.2} v`. -/
-theorem exists_leaf_of_runW_ne_zero (κ' : (compW A M F).C.L → Bool) (n : ℕ)
-    {Φ : Finset (jlevelW (compMagic A M F) n).B.L}
-    (hΦ : jbadToW (compMagic A M F) n Φ ⊆ leafW A M F)
-    {N : (jlevelW (compMagic A M F) n).B.L → Bool →
-      Matrix ((jlevelW (compMagic A M F) n).B.Q → F2)
-        ((jlevelW (compMagic A M F) n).B.Q → F2) ℂ}
-    (hN : N ∈ Frames ((lvn A M F n).slice κ') Φ) (v : (Rm × F.Lv → F2) → ℂ)
-    (p : Cfg (jlevelW (compMagic A M F) n).B.L (jlevelW (compMagic A M F) n).B.Q)
-    (hp : runW A M F n N v p ≠ 0) :
-    ∃ P : Fr (Rm × F.Lv), (∀ r, r ∉ leafBad A M F n Φ → P.1 r = 0 ∧ P.2 r = 0) ∧
-      ∃ m, ((lv0 A M F).slice κ').qrecord 0 m = readQ ((lvn A M F n).slice κ') p ∧
-        ((lv0 A M F).slice κ').krausOf 0 m *ᵥ
-          (isoM (jlevel (compMagic A M F) 0).ι *ᵥ (pmat P.1 P.2 *ᵥ v)) ≠ 0 := by
+theorem exists_leaf_of_runW_ne_zero (κ' : A.C.L → Bool) (n : ℕ)
+    {Φ : Finset (jlevelW M n).B.L}
+    (hΦ : jbadToW M n Φ ⊆ leaves M)
+    {N : (jlevelW M n).B.L → Bool →
+      Matrix ((jlevelW M n).B.Q → F2)
+        ((jlevelW M n).B.Q → F2) ℂ}
+    (hN : N ∈ Frames ((lvn M n).slice κ') Φ) (v : (R → F2) → ℂ)
+    (p : Cfg (jlevelW M n).B.L (jlevelW M n).B.Q)
+    (hp : runW M n N v p ≠ 0) :
+    ∃ P : Fr R, (∀ r, r ∉ leafBad M n Φ → P.1 r = 0 ∧ P.2 r = 0) ∧
+      ∃ m, ((lv0 M).slice κ').qrecord 0 m = readQ ((lvn M n).slice κ') p ∧
+        ((lv0 M).slice κ').krausOf 0 m *ᵥ
+          (isoM (jlev0 M).ι *ᵥ (pmat P.1 P.2 *ᵥ v)) ≠ 0 := by
   classical
-  obtain ⟨G, m, hG, hrec, hne⟩ := exists_branch_of_runF_ne_zero ((lvn A M F n).slice κ') hN
-    (isoM (jlevelW (compMagic A M F) n).ι *ᵥ v) hp
+  obtain ⟨G, m, hG, hrec, hne⟩ := exists_branch_of_runF_ne_zero ((lvn M n).slice κ') hN
+    (isoM (jlevelW M n).ι *ᵥ v) hp
   set s : ℝ := ∑ y, ‖v y‖ ^ 2 with hs
   have hv : v ≠ 0 := by
     rintro rfl
@@ -266,89 +271,62 @@ theorem exists_leaf_of_runW_ne_zero (κ' : (compW A M F).C.L → Bool) (n : ℕ)
     simp only [w, Pi.smul_apply, smul_eq_mul, norm_mul, mul_pow, ← mul_sum, c,
       Complex.norm_real, Real.norm_eq_abs, sq_abs, inv_pow, Real.sq_sqrt hs0.le, ← hs]
     exact inv_mul_cancel₀ hs0.ne'
-  obtain ⟨G0, hG0, e⟩ := exists_bornLawI_jbadToW (compMagic A M F) (isDensity_pure hw1) κ' n hG
-  have hpos := (bornLawI_toI_pos_iff (jlevelW (compMagic A M F) n) sigmaT w κ' G
-    (readQ ((lvn A M F n).slice κ') p)).mpr ⟨m, congrArg _ hrec, fun h => hne ?_⟩
+  obtain ⟨G0, hG0, e⟩ := exists_bornLawI_jbadToW M (isDensity_pure hw1) κ' n hG
+  have hpos := (bornLawI_toI_pos_iff (jlevelW M n) sigmaT w κ' G
+    (readQ ((lvn M n).slice κ') p)).mpr ⟨m, congrArg _ hrec, fun h => hne ?_⟩
   swap
   · rw [hw, mulVec_smul, mulVec_smul] at h
     exact congrFun (smul_eq_zero.mp h |>.resolve_left hc) p.2
-  rw [← e, bornLawI_toI_pos_iff (jlevel (compMagic A M F) 0) sigmaT w κ' G0] at hpos
+  rw [← e, bornLawI_toI_pos_iff (jlev0 M) sigmaT w κ' G0] at hpos
   obtain ⟨m0, hm0, hk0⟩ := hpos
-  replace hk0 : ((lv0 A M F).slice κ').krausOf G0 m0 *ᵥ (isoM (leafQ A M F) *ᵥ v) ≠ 0 :=
+  replace hk0 : ((lv0 M).slice κ').krausOf G0 m0 *ᵥ (isoM (jlev0 M).ι *ᵥ v) ≠ 0 :=
     fun h => hk0 (by rw [hw, mulVec_smul, mulVec_smul]; exact smul_eq_zero_of_right c h)
-  have hG0r : ∀ l, G0 (.inr l) = 0 := fun l => hG0 _ fun h => by
-    obtain ⟨y, -, hy⟩ := mem_image.mp (hΦ h)
-    exact Sum.inl_ne_inr hy
-  have hml : ∀ r, m0 (.inl r) = false := by
-    by_contra h
-    exact hk0 (krausOf_lv0_mulVec_of_ne A M F κ' hG0r m0 h _)
-  obtain ⟨a, -, hu⟩ := exists_uE_isoM A M F G0
-  refine ⟨(fun r => bf (G0 (.inl r)).1.1.1, fun r => bf (G0 (.inl r)).2.1.1), fun r hr => ?_, m0,
-    (qrecord_lv0 A M F κ' hG0r m0).symm.trans hm0, fun h => hk0 ?_⟩
-  · have h0 : G0 (.inl r) = 0 := hG0 _ fun h => hr (mem_filter.mpr ⟨mem_univ _, h⟩)
+  have hG0r : ∀ l ∉ leaves M, G0 l = 0 := fun l hl => hG0 l fun h => hl (hΦ h)
+  obtain ⟨a, -, hu⟩ := exists_krausOf_lv0 M κ' hG0r m0
+  refine ⟨(fun r => bf (G0 ((jlev0 M).wl r)).1.1.1, fun r => bf (G0 ((jlev0 M).wl r)).2.1.1),
+    fun r hr => ?_, m0, (qrecord_lv0 M κ' hG0r m0).symm.trans hm0, fun h => hk0 ?_⟩
+  · have h0 : G0 ((jlev0 M).wl r) = 0 := hG0 _ fun h => hr (mem_filter.mpr ⟨mem_univ _, h⟩)
     simp [h0]
-  · have h' := (krausOf_lv0_zero_mulVec A M F κ' m0 hml _).symm.trans h
-    refine ((krausOf_lv0_mulVec_of_waits A M F κ' hG0r m0 hml _).trans
-      (congrArg _ (hu v))).trans ?_
-    rw [mulVec_smul]
-    exact smul_eq_zero_of_right a h'
+  · rw [hu v]
+    exact smul_eq_zero_of_right a h
 
 /-- **Live characters off the bad leaves, left**: a live record character whose raw Heisenberg
 operator commutes with every Pauli operator on the bad leaves of the first run multiplies the
 Gram matrix of the two runs by its value. -/
-theorem heisR_mul_gBW_of_commute (κ' : (compW A M F).C.L → Bool) (n : ℕ)
-    {Φ : Finset (jlevelW (compMagic A M F) n).B.L}
-    (hΦ : jbadToW (compMagic A M F) n Φ ⊆ leafW A M F)
-    {N N' : (jlevelW (compMagic A M F) n).B.L → Bool →
-      Matrix ((jlevelW (compMagic A M F) n).B.Q → F2)
-        ((jlevelW (compMagic A M F) n).B.Q → F2) ℂ}
-    (hN : N ∈ Frames ((lvn A M F n).slice κ') Φ) (a : (compW A M F).C.L → Bool)
-    (ha : ((lv0 A M F).slice κ').heis 0 a ≠ none)
-    (hc : ∀ P : Fr (Rm × F.Lv), (∀ r, r ∉ leafBad A M F n Φ → P.1 r = 0 ∧ P.2 r = 0) →
-      heisR A M F κ' a * pmat P.1 P.2 = pmat P.1 P.2 * heisR A M F κ' a)
-    (κ : (compW A M F).C.L → Bool) :
-    heisR A M F κ' a * gBW A M F κ' n N N' κ = (chiR a κ : ℂ) • gBW A M F κ' n N N' κ := by
-  obtain ⟨hWi, hWh, hWW⟩ := heisR_live A M F κ' a ha
+theorem heisR_mul_gBW_of_commute (κ' : A.C.L → Bool) (n : ℕ)
+    {Φ : Finset (jlevelW M n).B.L}
+    (hΦ : jbadToW M n Φ ⊆ leaves M)
+    {N N' : (jlevelW M n).B.L → Bool →
+      Matrix ((jlevelW M n).B.Q → F2)
+        ((jlevelW M n).B.Q → F2) ℂ}
+    (hN : N ∈ Frames ((lvn M n).slice κ') Φ) (a : A.C.L → Bool)
+    (ha : ((lv0 M).slice κ').heis 0 a ≠ none)
+    (hc : ∀ P : Fr R, (∀ r, r ∉ leafBad M n Φ → P.1 r = 0 ∧ P.2 r = 0) →
+      heisR M κ' a * pmat P.1 P.2 = pmat P.1 P.2 * heisR M κ' a)
+    (κ : A.C.L → Bool) :
+    heisR M κ' a * gBW M κ' n N N' κ = (chiR a κ : ℂ) • gBW M κ' n N N' κ := by
+  obtain ⟨hWi, hWh, hWW⟩ := heisR_live M κ' a ha
   refine mul_eq_smul_of_hproj hWW (chiR_pm a κ) fun μ hμ hr => ?_
   ext y y'
   rw [Matrix.zero_apply, ← star_bv_dot_mulVec_bv
-    (hproj (heisR A M F κ' a) μ * gBW A M F κ' n N N' κ) y y', ← mulVec_mulVec]
+    (hproj (heisR M κ' a) μ * gBW M κ' n N N' κ) y y', ← mulVec_mulVec]
   conv_lhs => rw [← hproj_herm hWh μ]
   rw [← star_mulVec_dot]
-  set x := hproj (heisR A M F κ' a) μ *ᵥ bv y with hx
-  have hv : heisR A M F κ' a *ᵥ x = (μ : ℂ) • x := by
+  set x := hproj (heisR M κ' a) μ *ᵥ bv y with hx
+  have hv : heisR M κ' a *ᵥ x = (μ : ℂ) • x := by
     rw [hx, mulVec_mulVec, mul_hproj hWW (by rcases hμ with rfl | rfl <;> norm_num),
       smul_mulVec]
-  have hk : ∀ p, readQ ((lvn A M F n).slice κ') p = κ → runW A M F n N x p = 0 := by
+  have hk : ∀ p, readQ ((lvn M n).slice κ') p = κ → runW M n N x p = 0 := by
     intro p hpκ
     by_contra hp
-    obtain ⟨P, hP, m, hm, hne⟩ := exists_leaf_of_runW_ne_zero A M F κ' n hΦ hN x p hp
-    exact hne (kraus_eq_zero_of_eigen ((lv0 A M F).slice κ') a hμ
+    obtain ⟨P, hP, m, hm, hne⟩ := exists_leaf_of_runW_ne_zero M κ' n hΦ hN x p hp
+    exact hne (kraus_eq_zero_of_eigen ((lv0 M).slice κ') a hμ
       (mulVec_eigen_of_intertwine hWi (mulVec_eigen_of_intertwine (hc P hP) hv)) hr m
       (hm.trans hpκ))
   rw [← gram_eq_gBW]
   unfold gramQ
   exact sum_eq_zero fun p hp => by rw [hk p (mem_filter.mp hp).2, star_zero, zero_mul]
 
-/-- **Live characters off the bad leaves, right**: a live record character whose raw Heisenberg
-operator commutes with every Pauli operator on the bad leaves of the second run multiplies the
-Gram matrix of the two runs on the right by its value. -/
-theorem gBW_mul_heisR_of_commute (κ' : (compW A M F).C.L → Bool) (n : ℕ)
-    {Φ' : Finset (jlevelW (compMagic A M F) n).B.L}
-    (hΦ' : jbadToW (compMagic A M F) n Φ' ⊆ leafW A M F)
-    {N N' : (jlevelW (compMagic A M F) n).B.L → Bool →
-      Matrix ((jlevelW (compMagic A M F) n).B.Q → F2)
-        ((jlevelW (compMagic A M F) n).B.Q → F2) ℂ}
-    (hN' : N' ∈ Frames ((lvn A M F n).slice κ') Φ') (a : (compW A M F).C.L → Bool)
-    (ha : ((lv0 A M F).slice κ').heis 0 a ≠ none)
-    (hc : ∀ P : Fr (Rm × F.Lv), (∀ r, r ∉ leafBad A M F n Φ' → P.1 r = 0 ∧ P.2 r = 0) →
-      heisR A M F κ' a * pmat P.1 P.2 = pmat P.1 P.2 * heisR A M F κ' a)
-    (κ : (compW A M F).C.L → Bool) :
-    gBW A M F κ' n N N' κ * heisR A M F κ' a = (chiR a κ : ℂ) • gBW A M F κ' n N N' κ := by
-  obtain ⟨-, hWh, -⟩ := heisR_live A M F κ' a ha
-  have h := congrArg conjTranspose
-    (heisR_mul_gBW_of_commute A M F κ' n hΦ' (N' := N) hN' a ha hc κ)
-  rw [conjTranspose_mul, gBW_conjTranspose, hWh, conjTranspose_smul, gBW_conjTranspose] at h
-  rw [h, Complex.star_def, Complex.conj_ofReal]
+end SMagic
 
 end QHam

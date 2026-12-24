@@ -347,14 +347,15 @@ theorem isLocallyBounded_jbad_fillW {Out : Type} {A : FCircuit Out} {R : Type} [
 the rates `(c, ω)` at the level `n + 1` give the rates `(a c², (1 + ω) (1 + 259274 c) - 1)` at
 the level `n`, with `a = QHam.rateA`, if `a c ≤ 1`. -/
 theorem isLocallyBounded_jbadW {Out : Type} {A : FCircuit Out} {R : Type} [Fintype R]
-    [DecidableEq R] (M : MagicIn A R) {E : Type u} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    (n : ℕ) (Wt : Finset (jlevelW M (n + 1)).B.L → E) {c ω : ℝ} (hc : 0 ≤ c) (hω : 0 ≤ ω)
-    (hac : rateA * c ≤ 1) (hW : IsLocallyBounded Wt (rate2 (jlevelW M (n + 1)) c ω)) :
+    [DecidableEq R] {𝓜 : Type} [SMagic 𝓜 A R] (M : 𝓜) {E : Type u} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] (n : ℕ) (Wt : Finset (jlevelW M (n + 1)).B.L → E) {c ω : ℝ}
+    (hc : 0 ≤ c) (hω : 0 ≤ ω) (hac : rateA * c ≤ 1)
+    (hW : IsLocallyBounded Wt (rate2 (jlevelW M (n + 1)) c ω)) :
     IsLocallyBounded
       (fun Ω : Finset (jlevelW M n).B.L =>
         ∑ Φ with jbadW (jlevelW M n) (jtimeW M n) Φ = Ω, Wt Φ)
       (rate2 (jlevelW M n) (rateA * c ^ 2) ((1 + ω) * (1 + 259274 * c) - 1)) :=
-  isLocallyBounded_jbad_fillW (jlevelW M n) (jgood_levelW M n).toLate
+  isLocallyBounded_jbad_fillW (jlevelW M n) (SMagic.jgood_levelW M n)
     ((jlevelW M n).injTime (jtimeW M n)) (fun s F hF => by
       classical
       refine (card_le_card fun x hx => ?_).trans (card_fibre_nextW_le M n s)
@@ -366,7 +367,8 @@ locally bounded with the rate `c` at the ordinary locations and `ω` at the firs
 the register qubits, with `a c ≤ 1`, the operators grouped at the level `n` are locally bounded
 with the rates `a c²` and `(1 + ω) (1 + b c) - 1`. -/
 theorem exists_rates_nextW : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤ b ∧
-    ∀ {Out : Type} {A : FCircuit Out} {R : Type} [Fintype R] [DecidableEq R] (M : MagicIn A R)
+    ∀ {Out : Type} {A : FCircuit Out} {R : Type} [Fintype R] [DecidableEq R]
+      {𝓜 : Type} [SMagic 𝓜 A R] (M : 𝓜)
       {E : Type u} [SeminormedAddCommGroup E] [NormedSpace ℝ E] (n : ℕ)
       (Wt : Finset (jlevelW M (n + 1)).B.L → E) {c ω : ℝ}, 0 ≤ c → 0 ≤ ω → a * c ≤ 1 →
       IsLocallyBounded Wt (rate2 (jlevelW M (n + 1)) c ω) →
@@ -418,14 +420,14 @@ theorem jpushW_step_arith {c ω r b Y : ℝ} (hc : 0 ≤ c) (hω : 0 ≤ ω) (hb
 and `b = 259274` of one level: the rates `(c, ω)` at the level `n` give the rates
 `4 N (a c) ^ (2 ^ n)` and `(1 + ω) (1 + 2 b c) (1 + 4 N (a c) ^ (2 ^ n)) - 1` in the circuit. -/
 theorem isLocallyBounded_jpushW_rateA {Out : Type} {A : FCircuit Out} {R : Type} [Fintype R]
-    [DecidableEq R] (M : MagicIn A R) {E : Type u} [SeminormedAddCommGroup E]
+    [DecidableEq R] {𝓜 : Type} [SMagic 𝓜 A R] (M : 𝓜) {E : Type u} [SeminormedAddCommGroup E]
     [NormedSpace ℝ E] :
     ∀ (n : ℕ) (Wt : Finset (jlevelW M n).B.L → E) {c ω : ℝ}, 0 ≤ c → 0 ≤ ω →
       rateA * c ≤ 1 / 4 →
       (Fintype.card (jlevelW M 0).B.L : ℝ) * (rateA * c) ^ 2 ^ n ≤ 1 / 4 →
       IsLocallyBounded Wt (rate2 (jlevelW M n) c ω) →
       IsLocallyBounded (jpushW M n Wt)
-        (rate2 (jlevel M 0) (4 * (Fintype.card (jlevelW M 0).B.L : ℝ) * (rateA * c) ^ 2 ^ n)
+        (rate2 (jlev0 M) (4 * (Fintype.card (jlevelW M 0).B.L : ℝ) * (rateA * c) ^ 2 ^ n)
           ((1 + ω) * (1 + 2 * 259274 * c) *
             (1 + 4 * (Fintype.card (jlevelW M 0).B.L : ℝ) * (rateA * c) ^ 2 ^ n) - 1)) := by
   have hA : rateA = 543825737170560 := rateA_eq
@@ -434,7 +436,7 @@ theorem isLocallyBounded_jpushW_rateA {Out : Type} {A : FCircuit Out} {R : Type}
   | zero =>
     intro Wt c ω hc hω hrc hN hW
     rw [pow_zero, pow_one] at hN ⊢
-    have h := isLocallyBounded_wattr_fillW (jlevel0 M) (seqTime (jlevel0 M).B)
+    have h := isLocallyBounded_wattr_fillW (jlev0 M) (jtime0 M)
       (K := Fintype.card (jlevelW M 0).B.L) (Wt := Wt) (fun _ F _ => card_le_univ F) hc hω hW
     have h0 : 1 ≤ (1 + c) ^ Fintype.card (jlevelW M 0).B.L := one_le_pow₀ (by linarith)
     have h0' : 1 ≤ (1 + c) ^ (Fintype.card (jlevelW M 0).B.L + 1) := one_le_pow₀ (by linarith)
@@ -482,17 +484,18 @@ fault-path operators of the level `n` are locally bounded with the rates `c` and
 are locally bounded with the rate `N (a c) ^ (2 ^ n)` at the ordinary locations and
 `b (ω + c + N (a c) ^ (2 ^ n))` at the first locations on the register qubits. -/
 theorem exists_rates_jpushW : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤ b ∧
-    ∀ {Out : Type} {A : FCircuit Out} {R : Type} [Fintype R] [DecidableEq R] (M : MagicIn A R)
+    ∀ {Out : Type} {A : FCircuit Out} {R : Type} [Fintype R] [DecidableEq R]
+      {𝓜 : Type} [SMagic 𝓜 A R] (M : 𝓜)
       {E : Type u} [SeminormedAddCommGroup E] [NormedSpace ℝ E] (n : ℕ)
       (Wt : Finset (jlevelW M n).B.L → E) {c ω : ℝ}, 0 ≤ c → 0 ≤ ω → ω ≤ 1 → a * c ≤ 1 →
       (Fintype.card (jlevelW M 0).B.L : ℝ) * (a * c) ^ 2 ^ n ≤ 1 →
       IsLocallyBounded Wt (rate2 (jlevelW M n) c ω) →
       IsLocallyBounded (jpushW M n Wt)
-        (rate2 (jlevel M 0) ((Fintype.card (jlevelW M 0).B.L : ℝ) * (a * c) ^ 2 ^ n)
+        (rate2 (jlev0 M) ((Fintype.card (jlevelW M 0).B.L : ℝ) * (a * c) ^ 2 ^ n)
           (b * (ω + c + (Fintype.card (jlevelW M 0).B.L : ℝ) * (a * c) ^ 2 ^ n))) := by
   have hA : rateA = 543825737170560 := rateA_eq
   refine ⟨16 * rateA, 1037096, by rw [hA]; norm_num, by norm_num, ?_⟩
-  intro Out A R _ _ M E _ _ n Wt c ω hc hω hω1 hac hN hW
+  intro Out A R _ _ 𝓜 _ M E _ _ n Wt c ω hc hω hω1 hac hN hW
   set N : ℝ := (Fintype.card (jlevelW M 0).B.L : ℝ) with hNdef
   have hN0 : 0 ≤ N := Nat.cast_nonneg _
   have hx0 : 0 ≤ rateA * c := by rw [hA]; positivity

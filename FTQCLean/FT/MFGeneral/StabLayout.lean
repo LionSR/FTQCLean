@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.MFGeneral.StabGates
 import FTQCLean.FT.MFGeneral.KitEC
+import FTQCLean.FT.ExRec.StabBlockCode
 /-!
 # The blocks of the gadgets of a stabilizer code (Sections 10.2 and 15.3.1)
 
@@ -64,36 +65,15 @@ def lpass (r : ℕ) (ρ : LR κ ι) : Prop := (errC F ρ.1).weight ≤ r
 /-- The filters are decidable. -/
 instance (r : ℕ) (ρ : LR κ ι) : Decidable (lpass F r ρ) := Nat.decLe _ _
 
-/-- The coordinates of the encoder. -/
-abbrev LI (κ ι : Type) : Type :=
-  ((Unit → F2) × (κ → F2)) × (((Unit → F2) × (κ → F2)) × (Anc ι → F2))
-
-omit [DecidableEq κ] in
-/-- The coordinates of the encoder have decidable equality. -/
-instance instDecidableEqLI : DecidableEq (LI κ ι) := instDecidableEqProd
-
 omit [DecidableEq κ] in
 /-- The syndromes have decidable equality. -/
 instance instDecidableEqLR : DecidableEq (LR κ ι) := instDecidableEqProd
 
-omit [DecidableEq κ] in
-/-- The coordinates of the decoder have decidable equality. -/
-instance instDecidableEqLD : DecidableEq (F2 × LR κ ι) := instDecidableEqProd
-
-/-- The coordinates of the decoder. -/
-def lf : F2 × LR κ ι ≃ LI κ ι where
-  toFun u := ((fun _ => u.1, u.2.1 0), ((fun _ => u.2.2.1, u.2.1 1), u.2.2.2))
-  invFun v := (v.1.1 (), (![v.1.2, v.2.1.2], v.2.1.1 (), v.2.2))
-  left_inv u := by
-    refine Prod.ext rfl (Prod.ext ?_ rfl)
-    funext i
-    fin_cases i <;> rfl
-  right_inv _ := rfl
-
-/-- The coordinates of the qubits of a block. -/
-def lg : (LA ι → F2) ≃ (ι → F2) × ((ι → F2) × (Anc ι → F2)) where
-  toFun q := (fun i => q (.inl (0, i)), (fun i => q (.inl (1, i)), fun v => q (.inr v)))
-  invFun v := Sum.elim (fun p => (![v.1, v.2.1] : Fin 2 → ι → F2) p.1 p.2) v.2.2
+/-- The qubits of a block as those of the data block, of the ancilla block and the other
+ancillas. -/
+def lY : (LA ι → F2) ≃ ((ι → F2) × (ι → F2)) × (Anc ι → F2) where
+  toFun q := ((fun i => q (.inl (0, i)), fun i => q (.inl (1, i))), fun v => q (.inr v))
+  invFun v := Sum.elim (fun p => (![v.1.1, v.1.2] : Fin 2 → ι → F2) p.1 p.2) v.2
   left_inv q := by
     funext v
     rcases v with ⟨i, j⟩ | v
@@ -101,70 +81,41 @@ def lg : (LA ι → F2) ≃ (ι → F2) × ((ι → F2) × (Anc ι → F2)) wher
     · rfl
   right_inv _ := rfl
 
-/-- The encoder of a block as a tensor product. -/
-noncomputable def lW : Matrix ((ι → F2) × ((ι → F2) × (Anc ι → F2))) (LI κ ι) ℂ :=
-  F.embed z₀ ⊗ₖ (F.embed z₀ ⊗ₖ (1 : Matrix (Anc ι → F2) (Anc ι → F2) ℂ))
+/-- The syndrome register of a block as the syndrome of the data block, the logical value and the
+syndrome of the ancilla block, and the values of the other ancillas. -/
+def lR : LR κ ι ≃ ((κ → F2) × ((Unit → F2) × (κ → F2))) × (Anc ι → F2) where
+  toFun ρ := ((ρ.1 0, (fun _ => ρ.2.1, ρ.1 1)), ρ.2.2)
+  invFun v := (![v.1.1, v.1.2.2], v.1.2.1 (), v.2)
+  left_inv ρ := by
+    refine Prod.ext ?_ rfl
+    funext i
+    fin_cases i <;> rfl
+  right_inv _ := rfl
 
-omit [DecidableEq κ] in
-/-- The encoder is an isometry. -/
-theorem lW_isometry : (lW F z₀)ᴴ * lW F z₀ = 1 := by
-  rw [lW, conjTranspose_kronecker, conjTranspose_kronecker, ← mul_kronecker_mul,
-    ← mul_kronecker_mul, F.conjTranspose_embed_mul_embed, conjTranspose_one, Matrix.one_mul,
-    one_kronecker_one, one_kronecker_one]
-
-/-- The encoder is onto. -/
-theorem lW_unitary : lW F z₀ * (lW F z₀)ᴴ = 1 := by
-  rw [lW, conjTranspose_kronecker, conjTranspose_kronecker, ← mul_kronecker_mul,
-    ← mul_kronecker_mul, F.embed_mul_conjTranspose, conjTranspose_one, Matrix.one_mul,
-    one_kronecker_one, one_kronecker_one]
-
-/-- **The code of a block** (Gottesman, Definitions 10.8, 10.9). -/
-noncomputable def lay : BlockCode (LA ι → F2) F2 (LR κ ι) where
-  D := (lW F z₀)ᴴ.submatrix lf lg
-  D_isometry := by
-    rw [conjTranspose_submatrix, conjTranspose_conjTranspose, submatrix_mul_equiv, lW_unitary,
-      submatrix_one_equiv]
-  D_unitary := by
-    rw [conjTranspose_submatrix, conjTranspose_conjTranspose, submatrix_mul_equiv, lW_isometry,
-      submatrix_one_equiv]
-  filt r := diagonal fun ρ => if lpass F r ρ then 1 else 0
-  filt_isHermitian r := by
-    rw [Matrix.IsHermitian, diagonal_conjTranspose]
-    congr 1
-    funext ρ
-    rw [Pi.star_apply]
-    split_ifs
-    · exact star_one ℂ
-    · exact star_zero ℂ
-  filt_mono r r' h := by
-    rw [diagonal_mul_diagonal]
-    congr 1
-    funext ρ
-    by_cases h1 : lpass F r ρ
-    · have h2 : lpass F r' ρ := le_trans h1 h
-      rw [ite_eq_left h1, ite_eq_left h2, mul_one]
-    · rw [ite_eq_right h1, mul_zero]
-  zero := 0
-  filt_zero r := by
-    have h : lpass F r 0 := by
-      have h1 : (errC F (0 : LR κ ι).1).weight = 0 := by
-        rw [weight_errC]
-        refine sum_eq_zero fun b _ => ?_
-        change (F.dec 0).weight = 0
-        rw [F.dec_zero, GenPauli.weight_one]
-      exact h1.le.trans (Nat.zero_le r)
-    funext ρ
-    rw [mulVec_diagonal]
-    by_cases h1 : ρ = 0
-    · rw [h1, ite_eq_left h, one_mul]
-    · rw [Pi.single_eq_of_ne h1, mul_zero]
+/-- **The code of a block** (Gottesman, Definitions 10.8, 10.9): the block code
+`Stab.blockCode F z₀` of the data block, next to an ancilla block of the same code and the other
+ancillas, with the filters of the total weight of the table. -/
+noncomputable def lay : BlockCode (LA ι → F2) F2 (LR κ ι) :=
+  ((((Stab.blockCode F z₀).withAncilla (Stab.blockCode F z₀) 0).envExt (Anc ι → F2) 0).relabel lY
+    (Equiv.funUnique Unit F2).symm lR).withPass (lpass F) (fun _ _ _ h h' => le_trans h' h) 0
+      fun r => by
+        have h1 : (errC F (0 : LR κ ι).1).weight = 0 := by
+          rw [weight_errC]
+          refine sum_eq_zero fun b _ => ?_
+          change (F.dec 0).weight = 0
+          rw [F.dec_zero, GenPauli.weight_one]
+        exact h1.le.trans (Nat.zero_le r)
 
 /-- The entries of the decoder. -/
 theorem lay_D_apply (a : F2) (ρ : LR κ ι) (q : LA ι → F2) :
     (lay F z₀).D (a, ρ) q = star (lcol F z₀ ρ q a) := by
-  change star (F.embed z₀ _ _ * (F.embed z₀ _ _ * (1 : Matrix (Anc ι → F2) _ ℂ) _ _)) = _
-  rw [Matrix.one_apply]
-  rfl
+  change star (enc₁ F z₀ (ρ.1 0) (fun i => q (.inl (0, i))) a) *
+    star (enc₁ F z₀ (ρ.1 1) (fun i => q (.inl (1, i))) ρ.2.1) *
+      (1 : Matrix (Anc ι → F2) (Anc ι → F2) ℂ) ρ.2.2 (fun v => q (.inr v)) = _
+  rw [lcol, star_mul', star_mul', mul_assoc, Matrix.one_apply]
+  by_cases h : (fun v => q (.inr v)) = ρ.2.2
+  · rw [ite_eq_left h, ite_eq_left h.symm, star_one]
+  · rw [ite_eq_right h, ite_eq_right (Ne.symm h), star_zero]
 
 end Code
 

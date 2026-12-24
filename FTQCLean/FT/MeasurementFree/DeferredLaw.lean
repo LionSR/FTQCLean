@@ -58,7 +58,6 @@ theorem keeps_cnot {c t w : Q} (hw : w ≠ t) : Keeps (Clifford.cnot c t) w := b
   intro huv
   exact absurd (by rw [huv, Function.update_of_ne hw]) h
 
-
 /-- A product of matrices that leave `w` unchanged leaves `w` unchanged. -/
 theorem Keeps.mul {M N : Matrix (Q → F2) (Q → F2) ℂ} {w : Q} (hM : Keeps M w)
     (hN : Keeps N w) : Keeps (M * N) w := by
@@ -79,10 +78,7 @@ theorem keeps_pmat {a : Q → F2} (b : Q → F2) {w : Q} (ha : a w = 0) : Keeps 
 /-- A one-qubit matrix on `j` leaves every other qubit unchanged. -/
 theorem keeps_onSite {j w : Q} (hw : w ≠ j) (K : Matrix F2 F2 ℂ) : Keeps (Qubit.onSite j K) w := by
   intro u v h
-  unfold Qubit.onSite
-  rw [piKron_update_apply]
-  refine mul_eq_zero_of_right _ (Finset.prod_eq_zero (i := w) (by simpa using hw) ?_)
-  exact one_apply_ne h
+  rw [Qubit.onSite_apply, ite_eq_right fun hall => h (hall w hw)]
 
 /-- A single-qubit gate on `q` leaves every other qubit unchanged. -/
 theorem keeps_g1 (g : G1) {q w : Q} (hw : w ≠ q) : Keeps (g.mat q) w := by

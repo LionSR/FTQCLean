@@ -134,12 +134,9 @@ theorem pmat_conj_apply (a b : Q → F2) (S : RM Q) (x y : Q → F2) :
     (pmat a b * S * (pmat a b)ᴴ) x y = sg (b ⬝ᵥ (x + a)) * S (x + a) (y + a) * sg (b ⬝ᵥ (y + a)) :=
   by rw [mul_pmat_conjTranspose_apply, pmat_mul_apply]
 
-theorem sum_f2 {M : Type*} [AddCommMonoid M] (f : F2 → M) : ∑ c, f c = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
 /-- `∑_b (-1)^(b u) (-1)^(b v)` is `2` if `u = v` and `0` otherwise. -/
 theorem sum_sg_mul (u v : F2) : ∑ b : F2, sg (b * u) * sg (b * v) = if u = v then 2 else 0 := by
-  rw [sum_f2]
+  rw [F2.sum_univ]
   rcases F2.eq_zero_or_eq_one u with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one v with rfl | rfl <;>
     simp <;> norm_num
@@ -484,7 +481,7 @@ theorem loc1_prepK (q : Q) (β c : Bool) (i j : F2) :
     rw [loc1_mul (isLocalMat_pq q _ _) (isLocalMat_measProjZ q _), loc1_pq, loc1_measProjZ]
     rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one j with rfl | rfl <;> cases c <;>
-      simp [Matrix.mul_apply, sum_f2, pm1, Matrix.one_apply, f2_one_add_one] <;> norm_num
+      simp [Matrix.mul_apply, F2.sum_univ, pm1, Matrix.one_apply, f2_one_add_one] <;> norm_num
   · simp only [prepK, ↓reduceIte]
     rw [loc1_mul (isLocalMat_pq q _ _) (isLocalMat_measProjX q _), loc1_pq, loc1_measProjX]
     rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
@@ -608,7 +605,7 @@ theorem hadamard_thermal (t : ℝ) :
   have hv : (1 : ZMod 2).val = 1 := rfl
   ext i j
   rcases F2.eq_zero_or_eq_one i with rfl | rfl <;> rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
-    simp [Matrix.mul_apply, sum_f2, Qubit.hadamard, thermal, f2_one_add_one, hv]
+    simp [Matrix.mul_apply, F2.sum_univ, Qubit.hadamard, thermal, f2_one_add_one, hv]
   · linear_combination hs
   · linear_combination (2 * (t : ℂ) - 1) * hs
   · linear_combination (2 * (t : ℂ) - 1) * hs
@@ -630,14 +627,14 @@ theorem mix_one (t : ℝ) (β : Bool) (x z : F2) :
       rcases F2.eq_zero_or_eq_one z with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
-      simp [Matrix.mul_apply, sum_f2, pm1, psi, thermal, f2_one_add_one]
+      simp [Matrix.mul_apply, F2.sum_univ, pm1, psi, thermal, f2_one_add_one]
   · simp only [h1, ↓reduceIte, hadamard_thermal, add_zero]
     ext i j
     rcases F2.eq_zero_or_eq_one x with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one z with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one i with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one j with rfl | rfl <;>
-      simp [Matrix.mul_apply, sum_f2, pm1, psi, f2_one_add_one] <;> ring
+      simp [Matrix.mul_apply, F2.sum_univ, pm1, psi, f2_one_add_one] <;> ring
 
 /-- **The reuse of a qubit is a faulty preparation with a stochastic flip** (no twirling of the
 damping is assumed): the reuse map is the preparation of `B` with its fault `f` with probability

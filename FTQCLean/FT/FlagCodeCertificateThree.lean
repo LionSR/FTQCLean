@@ -492,8 +492,8 @@ theorem flagDistinguishable_three_of_codes {V : Submodule F2 (Symp ι F2)} (hS :
   intro L x y hx hy hxy
   obtain ⟨hdx, hdz⟩ := hS.mem_dual _ hxy
   refine (hS.mem _).2 ⟨hlogx _ hdx ?_, hlogz _ hdz ?_⟩
-  · exact code_ne_of_flagErr_three (π := Symp.x) hammingNorm_x_le_weight hεx hFx hUx hCx hx hy
-  · exact code_ne_of_flagErr_three (π := Symp.z) hammingNorm_z_le_weight' hεz hFz hUz hCz hx hy
+  · exact code_ne_of_flagErr_three (π := Symp.x) Symp.hammingNorm_x_le_weight hεx hFx hUx hCx hx hy
+  · exact code_ne_of_flagErr_three (π := Symp.z) Symp.hammingNorm_z_le_weight hεz hFz hUz hCz hx hy
 
 /-- **Flag distinguishability for three faults from codes**, with lists `W` for the sums of the
 parts of a flagged error of one fault and one of two faults of the same event. -/
@@ -516,9 +516,9 @@ theorem flagDistinguishable_three_of_codesW {V : Submodule F2 (Symp ι F2)} (hS 
   intro L x y hx hy hxy
   obtain ⟨hdx, hdz⟩ := hS.mem_dual _ hxy
   refine (hS.mem _).2 ⟨hlogx _ hdx ?_, hlogz _ hdz ?_⟩
-  · exact code_ne_of_flagErr_threeW (π := Symp.x) hammingNorm_x_le_weight hεx hFx hUx hWx hCx
+  · exact code_ne_of_flagErr_threeW (π := Symp.x) Symp.hammingNorm_x_le_weight hεx hFx hUx hWx hCx
       hx hy
-  · exact code_ne_of_flagErr_threeW (π := Symp.z) hammingNorm_z_le_weight' hεz hFz hUz hWz hCz
+  · exact code_ne_of_flagErr_threeW (π := Symp.z) Symp.hammingNorm_z_le_weight hεz hFz hUz hWz hCz
       hx hy
 
 end PauliFrame

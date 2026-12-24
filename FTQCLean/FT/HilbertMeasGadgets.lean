@@ -810,7 +810,7 @@ theorem steaneMeasCircuit_realizesNDMeas (C : CSSCode ι) (H : Matrix ρ ι F2)
           simp only [Finset.mem_insert, Finset.mem_singleton] at hq
           rcases hq with rfl | rfl <;> simp_all)))
     have c2 : hammingNorm (fun i => M.x (Sum.inr i)) ≤ Φ.toRight.toRight.card :=
-      (hammingNorm_x_le_weight (siteSymp Sum.inr M)).trans (Finset.card_le_card
+      (Symp.hammingNorm_x_le_weight (siteSymp Sum.inr M)).trans (Finset.card_le_card
         (support_siteSymp_lprod_subset hM1 hM2 (by
           intro i q hq j hj
           rw [Finset.mem_singleton] at hq
@@ -1187,14 +1187,14 @@ theorem knillMeasCircuit_realizesMeas (S : StabCode ι) (M : κ' → Symp ι F2)
           simp only [Finset.mem_insert, Finset.mem_singleton] at hq
           rcases hq with rfl | rfl <;> simp_all)))
     have c2 : hammingNorm (fun i => Mz.x (Sum.inr i)) ≤ Φ.toRight.toRight.toRight.card :=
-      (hammingNorm_x_le_weight (siteSymp Sum.inr Mz)).trans (Finset.card_le_card
+      (Symp.hammingNorm_x_le_weight (siteSymp Sum.inr Mz)).trans (Finset.card_le_card
         (support_siteSymp_lprod_subset hZ1 hZ2 (by
           intro i q hq j hj
           rw [Finset.mem_singleton] at hq
           subst hq
           simpa using hj.symm)))
     have c3 : hammingNorm (fun i => Mx.z (Sum.inl i)) ≤ Φ.toRight.toRight.toLeft.card :=
-      (hammingNorm_z_le_weight (siteSymp Sum.inl Mx)).trans (Finset.card_le_card
+      (Symp.hammingNorm_z_le_weight (siteSymp Sum.inl Mx)).trans (Finset.card_le_card
         (support_siteSymp_lprod_subset hX1 hX2 (by
           intro i q hq j hj
           rw [Finset.mem_singleton] at hq

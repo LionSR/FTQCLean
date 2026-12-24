@@ -128,21 +128,21 @@ theorem exists_bornLawI_fillW (lv : JLevel A R) {τ : lv.B.L → ℕ} (hτ : IsS
 /-- **Level reduction of one logical record, down the scheduled tower**: the circuit of the
 record `κ` at the level `n` with Pauli faults confined to `Φ` has the outcome distribution of
 the circuit of `κ` with Pauli faults confined to `jbadToW M n Φ`. -/
-theorem exists_bornLawI_jbadToW (M : MagicIn A R) {σ : Matrix (R → F2) (R → F2) ℂ}
+theorem exists_bornLawI_jbadToW {𝓜 : Type} [SMagic 𝓜 A R] (M : 𝓜) {σ : Matrix (R → F2) (R → F2) ℂ}
     (hσ : IsDensity σ) (κ : A.C.L → Bool) (n : ℕ) {Φ : Finset (jlevelW M n).B.L}
     {F : (jlevelW M n).B.L → Fault} (hF : ∀ s, s ∉ Φ → F s = 0) :
-    ∃ G : (jlevel M 0).B.L → Fault, (∀ l, l ∉ jbadToW M n Φ → G l = 0) ∧
-      bornLawI (((jlevel M 0).toI σ).slice κ) ((jlevel M 0).toI σ).inp G =
+    ∃ G : (jlev0 M).B.L → Fault, (∀ l, l ∉ jbadToW M n Φ → G l = 0) ∧
+      bornLawI (((jlev0 M).toI σ).slice κ) ((jlev0 M).toI σ).inp G =
         bornLawI (((jlevelW M n).toI σ).slice κ) ((jlevelW M n).toI σ).inp F := by
   induction n with
   | zero =>
-    obtain ⟨G, hG, e⟩ := exists_bornLawI_fillW (jlevel0 M) (isSched_seqTime (jlevel0 M).B) hσ κ F
+    obtain ⟨G, hG, e⟩ := exists_bornLawI_fillW (jlev0 M) (isSched_jtime0 M) hσ κ F
     refine ⟨G, fun l hl => hG l fun x hx => hF x fun hxΦ => hl ?_, e⟩
     exact mem_image.mpr ⟨x, hxΦ, hx⟩
   | succ n ih =>
     obtain ⟨G₁, hG₁, e₁⟩ :=
       exists_bornLawI_fillW (jlevelW M n).next (isSched_injTime M n) hσ κ F
-    obtain ⟨G₂, hG₂, e₂⟩ := exists_bornLawI_jbad (jlevelW M n) (jgood_levelW M n).toLate hσ κ
+    obtain ⟨G₂, hG₂, e₂⟩ := exists_bornLawI_jbad (jlevelW M n) (SMagic.jgood_levelW M n) hσ κ
       (Φ := Φ.image (wattr (jlevelW M n).next.B.prog ((jlevelW M n).injTime (jtimeW M n))))
       (F := G₁) fun l hl => hG₁ l fun x hx => hF x fun hxΦ => hl (mem_image.mpr ⟨x, hxΦ, hx⟩)
     obtain ⟨G, hG, e⟩ := ih (Φ := jbadW (jlevelW M n) (jtimeW M n) Φ) hG₂
@@ -152,16 +152,17 @@ theorem exists_bornLawI_jbadToW (M : MagicIn A R) {σ : Matrix (R → F2) (R →
 decoded from a physical record `ρ` gives `ρ` positive probability with Pauli faults confined to
 `Φ`, then the circuit of this logical record, with Pauli faults confined to `jbadToW M n Φ`,
 gives the logical record positive probability. -/
-theorem exists_level0_of_recDistI_posW (M : MagicIn A R) {σ : Matrix (R → F2) (R → F2) ℂ}
-    (hσ : IsDensity σ) (n : ℕ) {Φ : Finset (jlevelW M n).B.L} {F : (jlevelW M n).B.L → Fault}
-    (hF : ∀ s, s ∉ Φ → F s = 0) (ρ : (jlevelW M n).B.L → Bool)
+theorem exists_level0_of_recDistI_posW {𝓜 : Type} [SMagic 𝓜 A R] (M : 𝓜)
+    {σ : Matrix (R → F2) (R → F2) ℂ} (hσ : IsDensity σ) (n : ℕ)
+    {Φ : Finset (jlevelW M n).B.L} {F : (jlevelW M n).B.L → Fault} (hF : ∀ s, s ∉ Φ → F s = 0)
+    (ρ : (jlevelW M n).B.L → Bool)
     (h : 0 < recDistI (((jlevelW M n).toI σ).slice (((jlevelW M n).toI σ).dec ρ))
       ((jlevelW M n).toI σ).inp F ρ) :
-    ∃ G : (jlevel M 0).B.L → Fault, (∀ l, l ∉ jbadToW M n Φ → G l = 0) ∧
-      0 < bornLawI (((jlevel M 0).toI σ).slice (((jlevelW M n).toI σ).dec ρ))
-        ((jlevel M 0).toI σ).inp G (((jlevelW M n).toI σ).dec ρ) := by
+    ∃ G : (jlev0 M).B.L → Fault, (∀ l, l ∉ jbadToW M n Φ → G l = 0) ∧
+      0 < bornLawI (((jlev0 M).toI σ).slice (((jlevelW M n).toI σ).dec ρ))
+        ((jlev0 M).toI σ).inp G (((jlevelW M n).toI σ).dec ρ) := by
   set lv := (jlevelW M n).toI σ
-  have hg : IGood A lv := (jgood_levelW M n).igood hσ
+  have hg : IGood A lv := (SMagic.jgood_levelW M n).igood hσ
   obtain ⟨G, hG, e⟩ := exists_bornLawI_jbadToW M hσ (lv.dec ρ) n hF
   refine ⟨G, hG, ?_⟩
   rw [e]
@@ -179,20 +180,20 @@ give a logical record positive probability only if its outcome has nonzero proba
 `ideal`. Then the probability of an outcome of `ideal`-probability zero is at most the squared
 norm of the sum of the fault-path operators of the level `n` whose bad set in the circuit is not
 good, times `‖h₀‖ ^ 2`. -/
-theorem wrongProbFF_le_of_goodW (M : MagicIn A R) (n : ℕ) {ψ : (R → F2) → ℂ}
+theorem wrongProbFF_le_of_goodW {𝓜 : Type} [SMagic 𝓜 A R] (M : 𝓜) (n : ℕ) {ψ : (R → F2) → ℂ}
     (hψ : ∑ τ, ‖ψ τ‖ ^ 2 = 1) {r : ℕ}
     (Mh : FFHamModel ((jlevelW M n).toI (vecMulVec ψ (star ψ))) H r) (ideal : Out → ℝ)
-    (good : Finset (jlevel M 0).B.L → Prop) [DecidablePred good]
-    (hgood : ∀ (κ : A.C.L → Bool) (Ω₀ : Finset (jlevel M 0).B.L)
-      (G : (jlevel M 0).B.L → Fault), good Ω₀ → (∀ l, l ∉ Ω₀ → G l = 0) →
-      0 < bornLawI (((jlevel M 0).toI (vecMulVec ψ (star ψ))).slice κ)
-        ((jlevel M 0).toI (vecMulVec ψ (star ψ))).inp G κ → ideal (A.C.readout κ) ≠ 0)
+    (good : Finset (jlev0 M).B.L → Prop) [DecidablePred good]
+    (hgood : ∀ (κ : A.C.L → Bool) (Ω₀ : Finset (jlev0 M).B.L)
+      (G : (jlev0 M).B.L → Fault), good Ω₀ → (∀ l, l ∉ Ω₀ → G l = 0) →
+      0 < bornLawI (((jlev0 M).toI (vecMulVec ψ (star ψ))).slice κ)
+        ((jlev0 M).toI (vecMulVec ψ (star ψ))).inp G κ → ideal (A.C.readout κ) ≠ 0)
     (h₀ : H) :
     wrongProbFF ideal ((jlevelW M n).toI (vecMulVec ψ (star ψ)))
         (Mh.evolution (vec 0 (isoM (jlevelW M n).ι *ᵥ ψ) h₀)) ≤
       (‖∑ Ω with ¬ good (jbadToW M n Ω), Mh.W Ω‖ * ‖h₀‖) ^ 2 := by
   have hσ := isDensity_pure hψ
-  have hg : IGood A ((jlevelW M n).toI (vecMulVec ψ (star ψ))) := (jgood_levelW M n).igood hσ
+  have hg : IGood A ((jlevelW M n).toI (vecMulVec ψ (star ψ))) := (SMagic.jgood_levelW M n).igood hσ
   have hzero : ∀ p : Cfg ((jlevelW M n).toI (vecMulVec ψ (star ψ))).B.L
         ((jlevelW M n).toI (vecMulVec ψ (star ψ))).B.Q,
       ideal (A.C.readout (((jlevelW M n).toI (vecMulVec ψ (star ψ))).dec
@@ -234,15 +235,8 @@ theorem wrongProbFF_le_of_goodW (M : MagicIn A R) (n : ℕ) {ψ : (R → F2) →
     exact sum_eq_zero fun Ω hΩ => hzero p hp Ω (mem_filter.mp hΩ).2
   have hnorm : ‖(vec 0 (isoM (jlevelW M n).ι *ᵥ ψ) h₀ :
       StateSp (Cfg ((jlevelW M n).toI (vecMulVec ψ (star ψ))).B.L
-        ((jlevelW M n).toI (vecMulVec ψ (star ψ))).B.Q) H)‖ ≤ ‖h₀‖ := by
-    have h1 := QRead.norm_vec_zero (L := ((jlevelW M n).toI (vecMulVec ψ (star ψ))).B.L)
-      (isoM (jlevelW M n).ι *ᵥ ψ) h₀
-    have h2 : ∑ y, ‖(isoM (jlevelW M n).ι *ᵥ ψ) y‖ ^ 2 = 1 := by
-      have h3 := (isDensity_embed (jgood_levelW M n).inj hσ).trace_eq
-      rw [embed_vecMulVec, Matrix.trace_vecMulVec] at h3
-      rw [← re_dotProduct_star', h3, Complex.one_re]
-    rw [h2, one_mul] at h1
-    exact ((pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp h1).le
+        ((jlevelW M n).toI (vecMulVec ψ (star ψ))).B.Q) H)‖ ≤ ‖h₀‖ :=
+    (norm_vec_isoM (SMagic.jgood_levelW M n).inj hσ h₀).le
   unfold wrongProbFF
   refine (sum_congr rfl fun p hp => by rw [hev p (mem_filter.mp hp).2]).trans_le ?_
   refine (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ => by positivity).trans ?_
@@ -256,20 +250,20 @@ locations of the circuit such that Pauli faults confined to a set without `q` gi
 record positive probability in its own circuit only when its outcome has nonzero probability in
 `ideal`. If the grouped fault-path operators with a bad set in `q` sum to an operator of norm at
 most `b`, the probability of an outcome of `ideal`-probability zero is at most `(b ‖h₀‖) ^ 2`. -/
-theorem wrongProbFF_le_of_badW (M : MagicIn A R) (n : ℕ) {ψ : (R → F2) → ℂ}
+theorem wrongProbFF_le_of_badW {𝓜 : Type} [SMagic 𝓜 A R] (M : 𝓜) (n : ℕ) {ψ : (R → F2) → ℂ}
     (hψ : ∑ τ, ‖ψ τ‖ ^ 2 = 1) {r : ℕ}
     (Mh : FFHamModel ((jlevelW M n).toI (vecMulVec ψ (star ψ))) H r) (ideal : Out → ℝ)
-    (q : Finset (jlevel M 0).B.L → Prop) [DecidablePred q]
-    (hgood : ∀ (κ : A.C.L → Bool) (Ω₀ : Finset (jlevel M 0).B.L)
-      (G : (jlevel M 0).B.L → Fault), ¬ q Ω₀ → (∀ l, l ∉ Ω₀ → G l = 0) →
-      0 < bornLawI (((jlevel M 0).toI (vecMulVec ψ (star ψ))).slice κ)
-        ((jlevel M 0).toI (vecMulVec ψ (star ψ))).inp G κ → ideal (A.C.readout κ) ≠ 0)
+    (q : Finset (jlev0 M).B.L → Prop) [DecidablePred q]
+    (hgood : ∀ (κ : A.C.L → Bool) (Ω₀ : Finset (jlev0 M).B.L)
+      (G : (jlev0 M).B.L → Fault), ¬ q Ω₀ → (∀ l, l ∉ Ω₀ → G l = 0) →
+      0 < bornLawI (((jlev0 M).toI (vecMulVec ψ (star ψ))).slice κ)
+        ((jlev0 M).toI (vecMulVec ψ (star ψ))).inp G κ → ideal (A.C.readout κ) ≠ 0)
     (h₀ : H) {b : ℝ} (hb : ‖∑ Ω₀ with q Ω₀, jpushW M n Mh.W Ω₀‖ ≤ b) :
     wrongProbFF ideal ((jlevelW M n).toI (vecMulVec ψ (star ψ)))
         (Mh.evolution (vec 0 (isoM (jlevelW M n).ι *ᵥ ψ) h₀)) ≤ (b * ‖h₀‖) ^ 2 := by
   refine (wrongProbFF_le_of_goodW M n hψ Mh ideal (fun Ω₀ => ¬ q Ω₀) hgood h₀).trans ?_
   have e : ∑ Ω with ¬ ¬ q (jbadToW M n Ω), Mh.W Ω = ∑ Ω₀ with q Ω₀, jpushW M n Mh.W Ω₀ := by
-    refine Eq.trans ?_ (sum_jpushW M n Mh.W q).symm
+    refine Eq.trans ?_ (SMagic.sum_jpushW M n Mh.W q).symm
     exact sum_congr (filter_congr fun Ω _ => not_not) fun _ _ => rfl
   rw [e]
   exact pow_le_pow_left₀ (by positivity) (mul_le_mul_of_nonneg_right hb (norm_nonneg _)) 2

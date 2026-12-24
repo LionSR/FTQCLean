@@ -249,7 +249,7 @@ theorem onPatch_mul_ancMat_of_ket (m : ℕ) (a : Option κ)
     simp only [M, Matrix.of_apply, hsplit, getP_setP, hrest, k, ancKet_ancPatch]
     simp [Matrix.mulVec, dotProduct, Finset.sum_mul, mul_assoc]
   rw [hL, hB, Matrix.smul_apply, Matrix.mul_apply, smul_eq_mul]
-  simp only [M, Matrix.of_apply, CompilingEmbedded.onSite_apply_entry', mul_ite, mul_zero]
+  simp only [M, Matrix.of_apply, Qubit.onSite_apply, mul_ite, mul_zero]
   rw [PrepRecords.sum_ite_agree]
   simp only [Pi.smul_apply, Finset.sum_apply, smul_eq_mul, Finset.sum_mul, Finset.mul_sum]
   refine sum_congr rfl fun b _ => ?_

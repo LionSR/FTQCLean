@@ -259,7 +259,7 @@ theorem runV_mono {Φ Φ' : Finset (Fin (n + 2))} (h : Φ ⊆ Φ') (v : ∀ j, A
 /-- **The readout of a record and a configuration**: the readout of the circuit at the memory
 reached with the outcomes of the record. -/
 def readR (x : C.Rec × (B → Lb)) : Out :=
-  C.read (C.prog.data.memL (C.visR x.1) (List.finRange (n + 2)) C.m0) x.2
+  C.read (C.prog.data.memL (C.visR x.1) (List.finRange (n + 2)) C.m0) (A.rdL ∘ x.2)
 
 end ACircuit
 

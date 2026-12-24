@@ -53,21 +53,6 @@ theorem visR_decR (o' : (K.compile C).Rec) :
     C.visR (K.decR C o') = dvisC ((K.compile C).visR o') :=
   funext fun _ => A.vis_rep _ _
 
-/-- **The readout of the \*-decoder**: a configuration of the register and the decoded
-configurations in which the decoder has a nonzero amplitude give the same readout. -/
-theorem read_eq_of_gd_ne_zero (d : M) {l : B → Lb} {s : B → Rb} {σ : B × W → Lb}
-    (h : gd K.code (Equiv.refl (B × W)) (l, s) σ ≠ 0) :
-    C.read d (fun b => K.rdW fun w => σ (b, w)) = C.read d l := by
-  classical
-  have h1 := congrArg (gd K.code (Equiv.refl (B × W)) * ·) (K.read_dec C d (C.read d l))
-  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, gd_unitary, Matrix.one_mul] at h1
-  have h2 := congrFun (congrFun h1 (l, s)) σ
-  rw [← diagonal_one, diagonal_kronecker_diagonal, mul_diagonal, diagonal_mul] at h2
-  rw [show C.cm.read d l = C.read d l from rfl, ite_eq_left rfl, one_mul, one_mul] at h2
-  by_contra hne
-  rw [ite_eq_right hne, mul_zero] at h2
-  exact h h2.symm
-
 variable (K C)
 
 /-- **The decoder of one level**: the \*-decoder of all blocks at every record, with the decoded
@@ -160,11 +145,11 @@ theorem isSpanDecoder_runDec (hK : K.IsFT t) :
       · rw [Pi.single_eq_of_ne hσ, Pi.single_eq_of_ne fun e => hσ (congrArg Prod.snd e)]
     rw [h0, mulVec_single_one] at h
     have hm := memL_compile_fst (K := K) (C := C) ((K.compile C).visR o')
-    have hr := read_eq_of_gd_ne_zero (C := C)
+    have hr := K.read_eq_of_gd_ne_zero C
       (C.prog.data.memL (dvisC ((K.compile C).visR o')) (List.finRange (n + 2)) C.m0) h
-    change C.read (C.prog.data.memL (C.visR o) (List.finRange (n + 2)) C.m0) l =
+    change C.read (C.prog.data.memL (C.visR o) (List.finRange (n + 2)) C.m0) (A.rdL ∘ l) =
       C.read ((K.compile C).prog.data.memL ((K.compile C).visR o')
-        (List.finRange (K.nc C + 2)) (K.compile C).m0).1 fun b => K.rdW fun w => σ (b, w)
+        (List.finRange (K.nc C + 2)) (K.compile C).m0).1 fun b => K.rdW fun w => A.rdL (σ (b, w))
     rw [hm, hr, ho, visR_decR]
   mem F' ξ hξ := by
     rintro ⟨o', s⟩ o

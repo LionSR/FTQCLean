@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Threshold.AGP.MalignantCheck
+import FTQCLean.FT.Threshold.AGP.MalignantPairs
 
 /-!
 # The malignant pairs of the AGP `CNOT` exRec: `35 235`

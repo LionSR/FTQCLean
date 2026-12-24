@@ -99,9 +99,6 @@ theorem chi_mul_self (a : F2) : chi a * chi a = 1 := by
 theorem star_chi (a : F2) : star (chi a) = chi a := by
   rcases bit_cases a with rfl | rfl <;> simp [chi]
 
-theorem sum_bit {M : Type*} [AddCommMonoid M] (f : F2 → M) : ∑ x : F2, f x = f 0 + f 1 :=
-  Fin.sum_univ_two f
-
 /-- The amplitude `1/√2`. -/
 noncomputable def sh : ℂ := ((Real.sqrt 2)⁻¹ : ℝ)
 

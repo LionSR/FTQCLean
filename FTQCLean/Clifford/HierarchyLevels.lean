@@ -403,21 +403,13 @@ private theorem tof_eq_ctrlBoth (hat : a ≠ t) (hbt : b ≠ t) :
         simp [hta, htb, hab1, hne]
       · simp [hs, hss]
 
-omit [DecidableEq ι] in
-private theorem onSite_apply' [DecidableEq ι] (j : ι) (K : Matrix F2 F2 ℂ) (t s : ι → F2) :
-    Qubit.onSite j K t s = if ∀ i ≠ j, t i = s i then K (t j) (s j) else 0 := by
-  unfold Qubit.onSite
-  rw [Matrix.piKron_update_apply]
-  simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
-    Finset.mem_singleton, mul_ite, mul_one, mul_zero]
-
 /-- A diagonal matrix whose entries do not depend on the bit `j` commutes with every gate acting
 on qubit `j` alone. -/
 theorem diagonal_mul_onSite_of_indep {j : ι} (d : (ι → F2) → ℂ)
     (hd : ∀ s x, d (Function.update s j x) = d s) (K : Matrix F2 F2 ℂ) :
     Matrix.diagonal d * Qubit.onSite j K = Qubit.onSite j K * Matrix.diagonal d := by
   ext s' s
-  rw [Matrix.diagonal_mul, Matrix.mul_diagonal, onSite_apply']
+  rw [Matrix.diagonal_mul, Matrix.mul_diagonal, Qubit.onSite_apply]
   split_ifs with h
   · have hs : s' = Function.update s j (s' j) := by
       funext i

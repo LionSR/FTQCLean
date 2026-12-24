@@ -91,13 +91,6 @@ noncomputable def zMat : Matrix F2 F2 ℂ := diagonal fun b : F2 => (-1 : ℂ) ^
 /-- The single-qubit `X` matrix. -/
 noncomputable def xMat : Matrix F2 F2 ℂ := Matrix.of fun a b : F2 => if a = b then 0 else 1
 
-private theorem onSite_apply_entry (j : ι) (K : Matrix F2 F2 ℂ) (t s : ι → F2) :
-    Qubit.onSite j K t s = if ∀ i ≠ j, t i = s i then K (t j) (s j) else 0 := by
-  unfold Qubit.onSite
-  rw [Matrix.piKron_update_apply]
-  simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
-    Finset.mem_singleton, mul_ite, mul_one, mul_zero]
-
 omit [Fintype ι] [DecidableEq ι] in
 private theorem eq_iff_forall_ne_and (j : ι) (t s : ι → F2) :
     t = s ↔ (∀ i ≠ j, t i = s i) ∧ t j = s j := by
@@ -111,7 +104,7 @@ private theorem eq_iff_forall_ne_and (j : ι) (t s : ι → F2) :
 
 theorem toMatrix_Z_eq_onSite (j : ι) : toMatrix (Z j : Pauli ι) = Qubit.onSite j zMat := by
   ext t s
-  rw [toMatrix_Z_apply, onSite_apply_entry]
+  rw [toMatrix_Z_apply, Qubit.onSite_apply]
   by_cases hts : t = s
   · subst hts
     simp [zMat]
@@ -122,7 +115,7 @@ theorem toMatrix_Z_eq_onSite (j : ι) : toMatrix (Z j : Pauli ι) = Qubit.onSite
 
 theorem toMatrix_X_eq_onSite (j : ι) : toMatrix (X j : Pauli ι) = Qubit.onSite j xMat := by
   ext t s
-  rw [toMatrix_X_apply, onSite_apply_entry]
+  rw [toMatrix_X_apply, Qubit.onSite_apply]
   have hiff : t = s + Pi.single j 1 ↔ (∀ i ≠ j, t i = s i) ∧ t j ≠ s j := by
     constructor
     · rintro rfl
@@ -193,7 +186,7 @@ theorem zMat_conjTranspose : zMatᴴ = zMat := by
 private theorem onSite_add' (j : ι) (A B : Matrix F2 F2 ℂ) :
     Qubit.onSite j (A + B) = Qubit.onSite j A + Qubit.onSite j B := by
   ext t s
-  rw [Matrix.add_apply, onSite_apply_entry, onSite_apply_entry, onSite_apply_entry]
+  rw [Matrix.add_apply, Qubit.onSite_apply, Qubit.onSite_apply, Qubit.onSite_apply]
   split_ifs <;> simp
 
 /-- The Pauli rotation `exp(iθP) = cos θ + i sin θ P` for a Hermitian Pauli operator `P`. -/
@@ -277,7 +270,7 @@ theorem onSite_rotZ_notMem_clifford (j : ι) {θ : ℝ} (hθ : ∀ k : ℤ, θ �
   have hentry := congrFun (congrFun hQ (Pi.single j 1)) 0
   have hcond : ∀ i ≠ j, (Pi.single j (1 : F2) : ι → F2) i = (0 : ι → F2) i := fun i hi => by
     simp [hi]
-  rw [onSite_apply_entry, ite_eq_left hcond, toMatrix_apply] at hentry
+  rw [Qubit.onSite_apply, ite_eq_left hcond, toMatrix_apply] at hentry
   -- the entry of the conjugate
   set w : ℂ := (Real.cos θ : ℂ) - Complex.I * Real.sin θ
   have hval : (rotZ θ * xMat * (rotZ θ)ᴴ) ((Pi.single j (1 : F2) : ι → F2) j)

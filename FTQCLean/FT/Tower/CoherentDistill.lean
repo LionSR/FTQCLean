@@ -623,7 +623,7 @@ theorem sum_norm_aRot (φ : ℝ) : ∑ b, ‖aRot φ b‖ ^ 2 = 1 := by
 /-- **The fidelity amplitude of the over-rotated state** is `cos φ`. -/
 theorem amp_aRot (φ : ℝ) : amp magicStateT (aRot φ) = Real.cos φ := by
   unfold amp aRot
-  rw [sum_F2]
+  rw [F2.sum_univ]
   simp only [ite_true, show (1 : F2) ≠ 0 by decide, ite_false]
   have e : ∀ (z : ℂ) (b : F2), star (magicStateT b) * (z * magicStateT b) = z * 2⁻¹ :=
     fun z b => by rw [← star_mul_magicStateT b]; ring

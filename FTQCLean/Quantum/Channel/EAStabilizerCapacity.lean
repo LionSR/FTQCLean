@@ -324,7 +324,7 @@ theorem sum_star_mul_eq_sum_bobPauli {L : Type} (E : Matrix ((ι ⊕ κ) → F2)
         if_congr HierarchyTeleportation.fn_add_eq_zero_iff.symm rfl rfl,
       ← HierarchyTeleportation.sum_neg_one_pow_dotProduct, Finset.mul_sum]
     refine Finset.sum_congr rfl fun w _ ↦ ?_
-    rw [dotProduct_add, HierarchyTeleportation.neg_one_pow_val_add]
+    rw [dotProduct_add, F2.neg_one_pow_val_add]
     ring
   refine Finset.sum_congr rfl fun y _ ↦ ?_
   simp only [Sum.elim_inr]

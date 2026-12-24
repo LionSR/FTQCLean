@@ -349,7 +349,6 @@ theorem memQ_pair_imJ_imK {s t : ℝ} (hs : s = 1 ∨ s = -1) (ht : t = 1 ∨ t 
   · exact (memQ_negOne.mul (memQ_qX.starQ.mul memQ_j)).congr (by simp only [qX]; quat_rt)
   · exact (memQ_negOne.mul (memQ_qX.mul memQ_j)).congr (by simp only [qX]; quat_rt)
 
-
 end Octahedral2
 
 /-! ### The covering radius of the binary octahedral group -/
@@ -481,7 +480,6 @@ theorem cover_ineq {a b c d : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) 
           h_ad
           ((by ring : (a + b + c + d) ^ 2 = (a + b + c + d) ^ 2).trans_lt hS)
 
-
 /-- The sign `±1` of a real number, with `sgn 0 = 1`. -/
 noncomputable def sgn (v : ℝ) : ℝ := if 0 ≤ v then 1 else -1
 
@@ -581,7 +579,6 @@ theorem exists_memQ_cover (q : ℍ[ℝ]) (hq : normSq q = 1) :
       (by rw [div_pow]; linarith)
 
 end Covering
-
 
 /-! ### Descent: elements of `⟨Ĉ₁, g⟩` arbitrarily close to `±1` -/
 
@@ -1097,13 +1094,6 @@ theorem onSite_mem_clifford_of_mem_cliffordSU2 (j : ι) {W : Matrix.specialUnita
     rw [h]
     exact (Clifford ι).inv_mem hx
 
-private theorem onSite_apply' (j : ι) (K : Matrix F2 F2 ℂ) (t s : ι → F2) :
-    Qubit.onSite j K t s = if ∀ i ≠ j, t i = s i then K (t j) (s j) else 0 := by
-  unfold Qubit.onSite
-  rw [Matrix.piKron_update_apply]
-  simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
-    Finset.mem_singleton, mul_ite, mul_one, mul_zero]
-
 omit [Fintype ι] in
 private theorem comp_swap_comp_swap (a b : ι) (t : ι → F2) :
     (t ∘ Equiv.swap a b) ∘ Equiv.swap a b = t := by
@@ -1134,7 +1124,7 @@ private theorem mul_swap_apply (a b : ι) (M : Matrix (ι → F2) (ι → F2) �
 theorem swap_mul_onSite_mul_swap (a b : ι) (K : Matrix F2 F2 ℂ) :
     Clifford.swap a b * Qubit.onSite a K * Clifford.swap a b = Qubit.onSite b K := by
   ext t s
-  rw [mul_swap_apply, swap_mul_apply, onSite_apply', onSite_apply']
+  rw [mul_swap_apply, swap_mul_apply, Qubit.onSite_apply, Qubit.onSite_apply]
   simp only [Function.comp_apply, Equiv.swap_apply_left]
   congr 1
   apply propext
@@ -1332,7 +1322,6 @@ theorem dense_of_clifford_le_of_onSite
     closure_mono (show (cliffordTSpecialSubgroup ι : Set (Matrix.specialUnitaryGroup (ι → F2) ℂ))
       ⊆ K from fun x hx => hCTK hx) hU
   rwa [hKc.closure_eq] at hsub
-
 
 /-- **Gottesman, Theorem 6.9, single-qubit extra gate, determinant-one form**, with the
 non-Clifford hypothesis stated in the multi-qubit Clifford group: if `G ≤ SU(2^n)` contains

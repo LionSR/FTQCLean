@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Hamiltonian.UnivTower
+import FTQCLean.FT.Hamiltonian.Listing
 import FTQCLean.FT.Tower.CoherentInputGram
 
 /-!
@@ -15,12 +15,12 @@ listed along a schedule `t` (Gottesman, Definition 10.1: a circuit is a set of l
 time steps; Theorem 15.5, p. 309): two locations on a common qubit keep their order, and the
 flags of a location depend on the record of strictly earlier steps only.
 
-* `LateMagic.resort`: a Clifford circuit with its program sorted by the time steps (stably).
+* `LateMagic.sortT`: a program sorted by the time steps (stably).
+* `LateMagic.skprod_sortT`: sorting a scheduled program changes no branch operator.
 * `LateMagic.Sched`: a schedule of a circuit with feed-forward.
-* `LateMagic.retime`: the circuit with feed-forward listed along a schedule, ranked by it. Its
-  qubits, locations, flags and readout are those of the circuit.
-* `LateMagic.krausOf_resort`, `LateMagic.qrecord_resort`: no branch operator and no record
-  changes; hence `LateMagic.adaptLaw_retime`.
+* `LateMagic.Sched.listing`, `LateMagic.retime`: the circuit with feed-forward listed along a
+  schedule, ranked by it (`QHam.Listing`). Its qubits, locations, flags and readout are those of
+  the circuit, so its ideal law is that of the circuit (`QHam.adaptLaw_relist`).
 -/
 
 open Matrix Finset
@@ -63,13 +63,6 @@ theorem sortT_cons {L Q : Type} (t : L → ℕ) (x : L × Op Q) (P : List (L × 
         exact le_total _ _) x P
   exact ⟨A, B, h1, h2, fun y hy => by simpa using h3 y hy⟩
 
-/-- **A Clifford circuit with its program sorted by the time steps.** -/
-abbrev resort (C : STower.Circuit Out) (t : C.L → ℕ) : STower.Circuit Out :=
-  { C with
-    prog := sortT t C.prog
-    nodup := ((sortT_perm t C.prog).map Prod.fst).nodup_iff.mpr C.nodup
-    complete := fun l => ((sortT_perm t C.prog).map Prod.fst).mem_iff.mpr (C.complete l) }
-
 /-- **The sorted program is scheduled**: two of its locations on a common qubit are at
 different steps, in the order of the sorted program. -/
 theorem isSched_sortT {L Q : Type} [DecidableEq Q] {t : L → ℕ} {P : List (L × Op Q)}
@@ -98,32 +91,6 @@ theorem skprod_sortT {L Q : Type} [Fintype Q] [DecidableEq Q] (β had ph dg : L 
       have := hτ.1 y ((sortT_perm t P).subset (h2 ▸ List.mem_append_left B hy)) hd
       have := hA y hy
       omega
-
-/-- **Sorting a scheduled program changes no branch operator.** -/
-theorem krausOf_resort (C : STower.Circuit Out) (t : C.L → ℕ) (h : IsSched C.prog t)
-    (F : C.L → Fault) (m : C.L → Bool) :
-    (resort C t).krausOf F m = C.krausOf F m :=
-  skprod_sortT C.basis C.had C.ph C.dg F t h m
-
-/-- **Sorting a program changes no record.** -/
-theorem qrecord_resort (C : STower.Circuit Out) (t : C.L → ℕ) (F : C.L → Fault)
-    (m : C.L → Bool) : (resort C t).qrecord F m = C.qrecord F m :=
-  qrec_perm C.basis F (sortT_perm t C.prog) (resort C t).nodup m
-
-/-- **Sorting a scheduled program changes no Born probability of a record.** -/
-theorem recDistI_resort (C : STower.Circuit Out) (t : C.L → ℕ) (h : IsSched C.prog t)
-    (ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ) (F : C.L → Fault) (r : C.L → Bool) :
-    recDistI (resort C t) ρ F r = recDistI C ρ F r := by
-  unfold recDistI
-  refine sum_congr rfl fun m _ => ?_
-  rw [qrecord_resort, krausOf_resort C t h]
-
-/-- **Sorting a scheduled program changes no ideal Gram matrix of a record.** -/
-theorem gE_resort (C : STower.Circuit Out) (t : C.L → ℕ) (h : IsSched C.prog t)
-    (r : C.L → Bool) : gE (resort C t) r = gE C r := by
-  unfold gE
-  refine sum_congr rfl fun m _ => ?_
-  rw [qrecord_resort, krausOf_resort C t h]
 
 /-- **Sorting a scheduled program keeps "prepared first".** -/
 theorem prepFirstH_sortT {L Q : Type} [DecidableEq Q] {t : L → ℕ} {P : List (L × Op Q)}
@@ -182,30 +149,22 @@ structure Sched (A : FCircuit Out) where
   flags : ∀ κ κ' s, (∀ j, t j < t s → κ j = κ' j) →
     A.had κ s = A.had κ' s ∧ A.ph κ s = A.ph κ' s
 
-/-- **The circuit with feed-forward listed along a schedule**: the same qubits, locations,
-flags and readout; the program sorted by the time steps, which are the ranks. -/
-abbrev retime (A : FCircuit Out) (T : Sched A) : FCircuit Out where
-  C := resort A.C T.t
-  had := A.had
-  ph := A.ph
+/-- **The listing of a circuit with feed-forward along a schedule**: the program sorted by the time
+steps, which are the ranks. -/
+abbrev Sched.listing {A : FCircuit Out} (T : Sched A) : Listing A where
+  prog := sortT T.t A.C.prog
+  perm := sortT_perm T.t A.C.prog
   rk := T.t
-  causal :=
-    { sorted := sorted_sortT T.t A.C.prog
-      flags := T.flags }
+  sorted := sorted_sortT T.t A.C.prog
+  flags := T.flags
+  skprod_eq had ph F m := skprod_sortT A.C.basis had ph A.C.dg F T.t T.sched m
+
+/-- **The circuit with feed-forward listed along a schedule**: the same qubits, locations, flags
+and readout; the program sorted by the time steps, which are the ranks. -/
+abbrev retime (A : FCircuit Out) (T : Sched A) : FCircuit Out := relist A T.listing
 
 theorem isSched_retime (A : FCircuit Out) (T : Sched A) :
     IsSched (retime A T).C.prog (retime A T).rk :=
   isSched_sortT T.sched
-
-/-- **Listing a circuit with feed-forward along a schedule changes no ideal outcome
-distribution.** -/
-theorem adaptLaw_retime [DecidableEq Out] (A : FCircuit Out) (T : Sched A)
-    (ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ) :
-    (retime A T).adaptLaw ρ = A.adaptLaw ρ := by
-  funext x
-  unfold FCircuit.adaptLaw
-  refine sum_congr rfl fun r _ => ?_
-  congr 1
-  exact recDistI_resort (reflag A.C (A.had r) (A.ph r) A.C.readout) T.t T.sched ρ 0 r
 
 end LateMagic

@@ -24,12 +24,17 @@ Aliferis, Gottesman and Preskill (arXiv:quant-ph/0504218, §8.2), there done by 
 * `MaskCount.span`: the span of a list of vectors over `𝔽₂`.
 * `MaskCount.rowOf`, `MaskCount.bitsOf`, `MaskCount.rowsOr`: the masks.
 * `MaskCount.pairCount`: the number of pairs of entries of a list passing a test.
+* `MaskCount.headCount`: the pairs of a list whose first entry is among the first `m`.
 
 ## Main statements
 
 * `MaskCount.and_rowsOr_bitsOf_ne_zero_iff`: the mask criterion.
 * `MaskCount.and_or_shiftLeft_ne_zero_iff`: two criteria in one mask.
 * `MaskCount.pairCount_eq_card`: the pair count as the cardinality of a set of pairs.
+* `MaskCount.map_drop_chain`, `MaskCount.zipWith_drop_chain`, `MaskCount.all_drop_chain`,
+  `MaskCount.pairCount_drop_chain`, `MaskCount.headCount_drop_chain`: maps, pairings, tests and
+  pair counts in segments `(L.drop a).take m`, put back together from the end of the list, so
+  that a long computation is checked in the kernel one segment at a time.
 -/
 
 namespace MaskCount
@@ -216,5 +221,94 @@ theorem card_filter_range_product_congr {n : ℕ} {P Q : ℕ × ℕ → Prop} [D
   refine congrArg Finset.card (Finset.filter_congr fun q hq => ?_)
   rw [Finset.mem_product, Finset.mem_range, Finset.mem_range] at hq
   exact h q.1 q.2 hq.1 hq.2
+
+/-! ### Lists in segments -/
+
+/-- **One more segment of a map**: the map of the list from `a` on, from the map of the `m`
+entries from `a` and the map of the list from `a + m` on. -/
+theorem map_drop_chain {α β : Type*} {f : α → β} {K : List α} {R : List β} {a m : ℕ}
+    (h : (K.drop (a + m)).map f = R.drop (a + m))
+    (hc : ((K.drop a).take m).map f = (R.drop a).take m) : (K.drop a).map f = R.drop a := by
+  rw [← List.take_append_drop m (K.drop a), List.map_append, hc, List.drop_drop, h,
+    ← List.drop_drop, List.take_append_drop]
+
+/-- **One more segment of a pairing** of two lists entry by entry. -/
+theorem zipWith_drop_chain {α β γ : Type*} {f : α → β → γ} {L : List α} {L' : List β}
+    {M : List γ} {a m : ℕ}
+    (h : List.zipWith f (L.drop (a + m)) (L'.drop (a + m)) = M.drop (a + m))
+    (hc : List.zipWith f ((L.drop a).take m) ((L'.drop a).take m) = (M.drop a).take m) :
+    List.zipWith f (L.drop a) (L'.drop a) = M.drop a := by
+  rw [← List.take_append_drop m (List.zipWith f (L.drop a) (L'.drop a)), List.take_zipWith,
+    List.drop_zipWith, hc, List.drop_drop, List.drop_drop, h, ← List.drop_drop,
+    List.take_append_drop]
+
+/-- **One more segment of a test** of all entries of a list. -/
+theorem all_drop_chain {α : Type*} {p : α → Bool} {L : List α} {a m : ℕ}
+    (h : (L.drop (a + m)).all p = true) (hc : ((L.drop a).take m).all p = true) :
+    (L.drop a).all p = true := by
+  rw [← List.take_append_drop m (L.drop a), List.all_append, hc, List.drop_drop, h]
+  rfl
+
+/-! ### Pairs by their first entry -/
+
+/-- **The number of pairs** `x` before `y` of entries of a list with `g x y` and `x` among the
+first `m` entries. -/
+def headCount {α : Type*} (g : α → α → Bool) : ℕ → List α → ℕ
+  | 0, _ => 0
+  | _ + 1, [] => 0
+  | m + 1, x :: xs => xs.countP (g x) + headCount g m xs
+
+/-- The head count of a list is the number of pairs `a < b` of its indices with `a < m` and
+`g xs[a] xs[b]`. -/
+theorem headCount_eq_card {α : Type*} (g : α → α → Bool) (d : α) (xs : List α) (m : ℕ) :
+    headCount g m xs = ((Finset.range xs.length ×ˢ Finset.range xs.length).filter
+      fun q => q.1 < m ∧ q.1 < q.2 ∧ g (xs.getD q.1 d) (xs.getD q.2 d) = true).card := by
+  rw [Finset.card_filter, Finset.sum_product]
+  induction xs generalizing m with
+  | nil => cases m <;> simp [headCount]
+  | cons x xs ih =>
+    cases m with
+    | zero => simp [headCount]
+    | succ m =>
+      rw [headCount, ih, List.length_cons, Finset.sum_range_succ', Finset.sum_range_succ',
+        countP_eq_sum_range _ d]
+      simp only [Finset.sum_range_succ', lt_self_iff_false, false_and, and_false, ite_false,
+        add_zero, Nat.not_lt_zero, Nat.zero_lt_succ, true_and, List.getD_cons_succ,
+        List.getD_cons_zero, Nat.add_lt_add_iff_right]
+      omega
+
+/-- **The pairs of a list** are those whose first entry is among the first `m`, and those of the
+rest of the list. -/
+theorem pairCount_eq_headCount_add {α : Type*} (g : α → α → Bool) :
+    ∀ (m : ℕ) (xs : List α), pairCount g xs = headCount g m xs + pairCount g (xs.drop m)
+  | 0, xs => by simp [headCount]
+  | _ + 1, [] => rfl
+  | m + 1, x :: xs => by
+    rw [pairCount, pairCount_eq_headCount_add g m xs, headCount, List.drop_succ_cons]
+    omega
+
+/-- The pairs with their first entry among the first `a + b` entries: those among the first `a`,
+and those among the next `b`. -/
+theorem headCount_add {α : Type*} (g : α → α → Bool) :
+    ∀ (a b : ℕ) (xs : List α), headCount g (a + b) xs = headCount g a xs + headCount g b (xs.drop a)
+  | 0, b, xs => by simp [headCount]
+  | a + 1, b, [] => by cases b <;> rfl
+  | a + 1, b, x :: xs => by
+    rw [show a + 1 + b = (a + b) + 1 by omega, headCount, headCount, headCount_add g a b xs,
+      List.drop_succ_cons]
+    omega
+
+/-- **One more segment of a pair count**: the pairs of the list from `a` on, from the pairs with
+their first entry among the `m` entries from `a` and the pairs of the list from `a + m` on. -/
+theorem pairCount_drop_chain {α : Type*} {g : α → α → Bool} {xs : List α} {a m c c' : ℕ}
+    (h : pairCount g (xs.drop (a + m)) = c') (hc : headCount g m (xs.drop a) = c) :
+    pairCount g (xs.drop a) = c + c' := by
+  rw [pairCount_eq_headCount_add g m, hc, List.drop_drop, h]
+
+/-- **One more segment of a head count**. -/
+theorem headCount_drop_chain {α : Type*} {g : α → α → Bool} {xs : List α} {a m n c c' : ℕ}
+    (h : headCount g n (xs.drop (a + m)) = c') (hc : headCount g m (xs.drop a) = c) :
+    headCount g (m + n) (xs.drop a) = c + c' := by
+  rw [headCount_add, hc, List.drop_drop, h]
 
 end MaskCount
