@@ -34,8 +34,11 @@ of the two best corrections of different classes and `δ = γ`.
 
 Chen et al., arXiv:2510.05222, find numerically that postselection raises the logical failure rate
 to a power `b ≥ 2`, and support it with a large-deviation principle that they do not prove. The
-complementary gap is used by Gidney, Newman, Brooks and Jones, arXiv:2312.04522. The theorems here
-are bounds of Peierls type below an explicit rate; they do not give the rate function or the
+complementary gap is used by Gidney, Newman, Brooks and Jones, arXiv:2312.04522. Meister, Pattison
+and Preskill, arXiv:2405.07433, prove both bounds for the repetition code with independent bit flips
+(Theorem 14), with the exponents `(1 + δ) / 2` and `(1 - δ) / 2` in the number of faults. For the
+surface code they prove a bound for one syndrome (Theorem 13), and none for these probabilities. The theorems
+here are bounds of Peierls type below an explicit rate; they do not give the rate function or the
 behaviour close to the threshold. The factor `1 + g` is exact for equal costs in the number of
 faults (`FTQCLean/FT/Postselection/Gap.lean`).
 -/

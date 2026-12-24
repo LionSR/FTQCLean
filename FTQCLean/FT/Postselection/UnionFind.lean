@@ -44,9 +44,13 @@ are added to the witness.
 ## Comparison
 
 For matching the exponent of an accepted failure is `(1 + g) d / 2`
-(`FT/Postselection/GapLDPC.lean`). Whether the cluster gap reaches it is not decided here. Cluster
-gaps are used as confidence signals for decoders in the literature on postselection (see
-arXiv:2510.05222 and its references); we do not know a proof of a bound for them.
+(`FT/Postselection/GapLDPC.lean`). Whether the cluster gap reaches it is not decided here.
+
+The cluster gap is a coarse form of the soft output of Meister, Pattison and Preskill,
+arXiv:2405.07433, Definition 9: here an edge that is grown by one half counts as a full edge. They
+prove the two bounds for postselection for the repetition code and independent bit flips
+(Theorem 14), and give numerical results for the surface code. Here the graph is general and the
+noise is local stochastic, but the constants are far from the observed ones.
 -/
 
 open Finset Peeling
