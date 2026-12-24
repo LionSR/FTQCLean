@@ -97,7 +97,8 @@ theorem stepSim_meas {n t : ℕ} (ht : 2 * t < L + Fintype.card O) (hn : t ≤ n
         · split_ifs at h4 <;> omega
     · obtain ⟨b, hb⟩ := a₃ (by omega)
       have h5 := hbad b
-      refine ⟨c₃ * c₁, B₂, 1, _, ?_, .fault hB₂ (Or.inr ⟨rfl, b, rfl⟩), by omega⟩
+      refine ⟨c₃ * c₁, B₂, 1, _, ?_, .fault (hB₂.mono (subset_spread id _))
+        (Or.inr ⟨rfl, b, rfl⟩), by omega⟩
       simp [smul_smul, mul_comm]
   · rcases h with ⟨p, hp⟩ | ⟨y, hy⟩
     · exact hx _ hp
@@ -207,7 +208,7 @@ theorem compileP_sim {n t : ℕ} (ht : 2 * t < L + Fintype.card O) (hn : t ≤ n
     {B : Matrix (A → F2) (A → F2) ℂ} (hB0 : B ≠ 0)
     (h : WRun (qw w) (compileP w μ n l ks) s z z₁ B) :
     ∃ (c : ℂ) (B' : Matrix (A → F2) (A → F2) ℂ) (s' : ℕ) (r' : ℕ → F2), B = c • B' ∧
-      MRun θ l ks s' r r' B' ∧
+      MRun id θ l ks s' r r' B' ∧
       s' + (bad w μ θ z₁ r' (l + ks.length)).card ≤ s + (bad w μ θ z r l).card ∧
       (∀ i, ¬ (i < l + ks.length ∧ μ i = true) → r' i = 0) ∧
       (∃ M : Finset (Fin L), M.card ≤ s ∧ ∀ b m, m ∉ M → z₁ (w (.c b m)) = z (w (.c b m))) ∧

@@ -15,6 +15,9 @@ satisfy the GPP and the GCP (Definitions 10.10, 10.11): on encoded states with e
 the ideal result with errors on at most `∑ b, r b + s` qubits of every block. The gadget of a
 magic state has this property without fault.
 
+The qubits of a block may be grouped into columns (`cl`), which a fault hits as a whole. The number
+of errors is then the number of the columns that contain one, and the distance counts columns.
+
 ## Main statements
 
 * `cQ`, `cur`: the configurations of the logical qubits as the logical values of the blocks.
@@ -43,7 +46,9 @@ def e₁ {B : Type} (a : B) (h : ∀ b, b = a) : Unit ≃ B where
 
 variable {ι κ lam Lb : Type} [Fintype ι] [DecidableEq ι] [Fintype lam] [DecidableEq lam]
   [Fintype Lb] [DecidableEq Lb] {S : StabCode ι} {F : S.Frame lam κ}
-  {z₀ : F.toLogicalFrame.ZeroState} [Fintype κ] [DecidableEq κ] {t : ℕ} (eL : Lb ≃ (lam → F2))
+  {z₀ : F.toLogicalFrame.ZeroState} [Fintype κ] [DecidableEq κ] {t : ℕ} {U Uc Cl : Type}
+  [Fintype U] [DecidableEq U] [DecidableEq Uc] [DecidableEq Cl] {cl : ι → Cl} {uc : U → Uc} {u₀ : U}
+  (eL : Lb ≃ (lam → F2))
 
 /-! ### The logical qubits of the blocks -/
 
@@ -88,23 +93,26 @@ end Labels
 section Cg
 
 variable {N B Q Bc : Type} [Fintype N] [DecidableEq N] [Fintype B] [DecidableEq B] [Fintype Q]
-  [DecidableEq Q] {eL} {e : N ≃ B} {g : Q ≃ B × lam} {n₀ : N} {x₀ : (Fin 2 × N) × ι} {n : N × lam}
-  {θ : Bc → F2} {s : ℕ} {r' : ℕ → F2} {M : Matrix (B × LA ι → F2) (B × LA ι → F2) ℂ} {r : B → ℕ}
-  {ρ : B → LR κ ι lam}
+  [DecidableEq Q] {eL} {e : N ≃ B} {g : Q ≃ B × lam} {n₀ : N × U} {x₀ : (Fin 2 × N) × ι}
+  {n : N × lam}
+  {θ : Bc → F2} {s : ℕ} {r' : ℕ → F2} {M : Matrix (B × LA ι U → F2) (B × LA ι U → F2) ℂ} {r : B → ℕ}
+  {ρ : B → LR κ ι lam U}
 
 /-- **Rotations and a Pauli operator** on encoded states with errors. -/
-theorem cg_sim (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1))
+theorem cg_sim (hF : F.IsMinCol cl) (hd : S.ColDistGE cl (2 * t + 1))
     {Pls : List (List (Option Bc × Pauli (N × lam)))}
     {C : (ℕ → F2) → (Bc → F2) → Pauli (N × lam)}
     (hP : ∀ Pl ∈ Pls, enV θ Pl * enV θ Pl = 1) {C₀ : Pauli (N × lam)}
     (hC : ∀ r₁, (Pls = [] → r₁ = 0) → C r₁ θ = C₀)
-    (h : MRun θ 0 (cg F (wB e.toEmbedding n₀) t x₀ n Pls C) s 0 r' M) (hs : ∑ b, r b + s ≤ t)
-    (hρ : ∀ b, lpass F (r b) (ρ b)) {𝓛 : Set (Matrix (Q → F2) (Q → F2) ℂ)} {c : ℂ}
+    (h : MRun (Prod.map id (lcl cl uc)) θ 0 (cg F (wB e.toEmbedding n₀) t x₀ n Pls C) s 0 r' M)
+    (hs : ∑ b, r b + s ≤ t)
+    (hρ : ∀ b, lpass cl F (r b) (ρ b)) {𝓛 : Set (Matrix (Q → F2) (Q → F2) ℂ)} {c : ℂ}
     {L : Matrix (Q → F2) (Q → F2) ℂ} (hL : L ∈ 𝓛)
     (he : toMatrix C₀ * rotV θ Pls * tr (eQ e g) = c • (tr (eQ e g) * L)) :
-    M * encCol (lay F z₀ eL) ρ ∈
-      outs (lay F z₀ eL) (lpass F) (fun _ => ∑ b, r b + s) (cur eL g 𝓛) := by
-  refine DS_le_outs e n₀ hF hd hs ?_ (cg_DS hF hd hP hC h hs (encCol_mem_DS e n₀ hρ))
+    M * encCol (lay cl F z₀ eL) ρ ∈
+      outs (lay cl F z₀ eL) (lpass cl F) (fun _ => ∑ b, r b + s) (cur eL g 𝓛) := by
+  refine DS_le_outs e n₀ hF hd hs ?_
+    (cg_DS (spaced_wB cl e.toEmbedding n₀ uc) hF hd hP hC h hs (encCol_mem_DS e n₀ hρ))
   rintro _ ⟨_, rfl, rfl⟩
   refine ⟨c, _, ⟨L, hL, rfl⟩, ?_⟩
   beta_reduce
@@ -117,7 +125,7 @@ section One
 
 variable {B Q Bc : Type} [Fintype B] [DecidableEq B] [Fintype Q] [DecidableEq Q] {eL}
   {g : Q ≃ B × lam} {a : Q} (ha : ∀ b, b = (g a).1) {i₀ : ι} {θ : Bc → F2} {s : ℕ} {r' : ℕ → F2}
-  {M : Matrix (B × LA ι → F2) (B × LA ι → F2) ℂ} {r : B → ℕ} {ρ : B → LR κ ι lam}
+  {M : Matrix (B × LA ι U → F2) (B × LA ι U → F2) ℂ} {r : B → ℕ} {ρ : B → LR κ ι lam U}
 
 include ha
 
@@ -130,12 +138,14 @@ theorem smul_on1_tr (c : ℂ) (U : Matrix F2 F2 ℂ) :
   rw [Matrix.smul_mul, on1_mul_tr, h]
 
 /-- **The Hadamard gate.** -/
-theorem had_sim (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1))
-    (h : MRun θ 0 (prg F t i₀ g (.had a)) s 0 r' M) (hs : ∑ b, r b + s ≤ t)
-    (hρ : ∀ b, lpass F (r b) (ρ b)) (b : F2) : M * encCol (lay F z₀ eL) ρ ∈
-      outs (lay F z₀ eL) (lpass F) (fun _ => ∑ b, r b + s)
+theorem had_sim (hF : F.IsMinCol cl) (hd : S.ColDistGE cl (2 * t + 1))
+    (h : MRun (Prod.map id (lcl cl uc)) θ 0 (prg F t i₀ u₀ g (.had a)) s 0 r' M)
+    (hs : ∑ b, r b + s ≤ t)
+    (hρ : ∀ b, lpass cl F (r b) (ρ b)) (b : F2) : M * encCol (lay cl F z₀ eL) ρ ∈
+      outs (lay cl F z₀ eL) (lpass cl F) (fun _ => ∑ b, r b + s)
         (cur eL g ((MLoc.had a : MLoc Q Bc).logSet θ b)) := by
-  refine cg_sim (e := e₁ (g a).1 ha) (n₀ := ()) (C₀ := 1) (c := -2 * Complex.I * ((√2 : ℝ) : ℂ))
+  refine cg_sim (e := e₁ (g a).1 ha) (n₀ := ((), u₀)) (C₀ := 1)
+    (c := -2 * Complex.I * ((√2 : ℝ) : ℂ))
     (L := on1 a hadM) hF hd ?_ (fun _ _ => rfl) h hs hρ
     ⟨0, ⟨rfl, rfl⟩, fun h => absurd h Bool.false_ne_true⟩ ?_
   · intro Pl hPl
@@ -148,14 +158,16 @@ theorem had_sim (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1))
     exact smul_on1_tr ha _ _
 
 /-- **The preparation of `|0⟩`.** -/
-theorem prep0_sim (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1))
-    (h : MRun θ 0 (prg F t i₀ g (.prep0 a)) s 0 r' M) (hs : ∑ b, r b + s ≤ t)
-    (hρ : ∀ b, lpass F (r b) (ρ b)) (b : F2) : M * encCol (lay F z₀ eL) ρ ∈
-      outs (lay F z₀ eL) (lpass F) (fun _ => ∑ b, r b + s)
+theorem prep0_sim (hF : F.IsMinCol cl) (hd : S.ColDistGE cl (2 * t + 1))
+    (h : MRun (Prod.map id (lcl cl uc)) θ 0 (prg F t i₀ u₀ g (.prep0 a)) s 0 r' M)
+    (hs : ∑ b, r b + s ≤ t)
+    (hρ : ∀ b, lpass cl F (r b) (ρ b)) (b : F2) : M * encCol (lay cl F z₀ eL) ρ ∈
+      outs (lay cl F z₀ eL) (lpass cl F) (fun _ => ∑ b, r b + s)
         (cur eL g ((MLoc.prep0 a : MLoc Q Bc).logSet θ b)) := by
-  obtain ⟨c, hc⟩ := pz_DS (z₀ := z₀) hF hd (w := wB (e₁ (g a).1 ha).toEmbedding ()) h hs
-    (encCol_mem_DS (eL := eL) (e₁ (g a).1 ha) () hρ)
-  refine DS_le_outs (e₁ (g a).1 ha) () hF hd hs ?_ hc
+  obtain ⟨c, hc⟩ := pz_DS (z₀ := z₀)
+    (spaced_wB cl (e₁ (g a).1 ha).toEmbedding ((), u₀) uc) hF hd h hs
+    (encCol_mem_DS (eL := eL) (e₁ (g a).1 ha) ((), u₀) hρ)
+  refine DS_le_outs (e₁ (g a).1 ha) ((), u₀) hF hd hs ?_ hc
   rintro _ ⟨_, rfl, rfl⟩
   refine ⟨2, _, ⟨_, ⟨0, ⟨rfl, c, rfl⟩, fun h => absurd h Bool.false_ne_true⟩, rfl⟩, ?_⟩
   change toMatrix (pw (aX _) c) * ((1 + sgn c • toMatrix (aZ _)) * trB eL _) = _
@@ -167,17 +179,18 @@ omit ha in
 /-- **The logical outcome** of the gadget of a measurement of the logical qubit `j` of a
 block. -/
 noncomputable def prgO (j : lam) (r : ℕ → F2) : F2 :=
-  mzV F (wB (Function.Embedding.refl Unit) ()) t ((0, ()), i₀) ((), j) Empty 0 r
+  mzV F (wB (Function.Embedding.refl Unit) ((), ())) t ((0, ()), i₀) ((), j) Empty 0 r
 
 /-- **The measurement.** -/
-theorem meas_sim (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1))
-    (h : MRun θ 0 (prg F t i₀ g (.meas a)) s 0 r' M) (hs : ∑ b, r b + s ≤ t)
-    (hρ : ∀ b, lpass F (r b) (ρ b)) : M * encCol (lay F z₀ eL) ρ ∈
-      outs (lay F z₀ eL) (lpass F) (fun _ => ∑ b, r b + s)
+theorem meas_sim (hF : F.IsMinCol cl) (hd : S.ColDistGE cl (2 * t + 1))
+    (h : MRun (Prod.map id (lcl cl uc)) θ 0 (prg F t i₀ u₀ g (.meas a)) s 0 r' M)
+    (hs : ∑ b, r b + s ≤ t)
+    (hρ : ∀ b, lpass cl F (r b) (ρ b)) : M * encCol (lay cl F z₀ eL) ρ ∈
+      outs (lay cl F z₀ eL) (lpass cl F) (fun _ => ∑ b, r b + s)
         (cur eL g ((MLoc.meas a : MLoc Q Bc).logSet θ (prgO F t i₀ (g a).2 r'))) := by
-  have hc := mz_DS (z₀ := z₀) hF hd (w := wB (e₁ (g a).1 ha).toEmbedding ()) h hs
-    (encCol_mem_DS (eL := eL) (e₁ (g a).1 ha) () hρ)
-  refine DS_le_outs (e₁ (g a).1 ha) () hF hd hs ?_ hc
+  have hc := mz_DS (z₀ := z₀) (spaced_wB cl (e₁ (g a).1 ha).toEmbedding ((), u₀) uc) hF hd h hs
+    (encCol_mem_DS (eL := eL) (e₁ (g a).1 ha) ((), u₀) hρ)
+  refine DS_le_outs (e₁ (g a).1 ha) ((), u₀) hF hd hs ?_ hc
   rintro _ ⟨_, rfl, rfl⟩
   refine ⟨2, _, ⟨_, ⟨Function.update 0 0 (prgO F t i₀ (g a).2 r'), ⟨_, rfl, rfl⟩, fun _ =>
     Function.update_self _ _ _⟩, rfl⟩, ?_⟩
@@ -187,18 +200,19 @@ theorem meas_sim (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1))
           (cQ eL g) (cQ eL g)) := by
     rw [proj_meas]
     exact mul_trB_eq _ g (smul_on1_tr ha _ _)
-  rw [mzV_indep F _ (wB (Function.Embedding.refl Unit) ()) t _ _ _ _ (Bc' := Empty)]
+  rw [mzV_indep F _ (wB (Function.Embedding.refl Unit) ((), ())) t _ _ _ _ (Bc' := Empty)]
   exact h1
 
 /-- **Powers of the phase gate** under conditions. -/
-theorem ph_sim (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1)) (c : Option Bc) (j : ZMod 4)
+theorem ph_sim (hF : F.IsMinCol cl) (hd : S.ColDistGE cl (2 * t + 1)) (c : Option Bc) (j : ZMod 4)
     {C : (ℕ → F2) → (Bc → F2) → Pauli (Unit × lam)}
     (hC : ∀ r₁, C r₁ θ = pw (aZ ((), (g a).2)) (ev θ c * phC j))
-    (h : MRun θ 0 (cg F (w₁ (g a).1) t ((0, ()), i₀) ((), (g a).2) (phP ((), (g a).2) c j) C)
+    (h : MRun (Prod.map id (lcl cl uc)) θ 0
+      (cg F (w₁ u₀ (g a).1) t ((0, ()), i₀) ((), (g a).2) (phP ((), (g a).2) c j) C)
       s 0 r' M) (hs : ∑ b, r b + s ≤ t)
-    (hρ : ∀ b, lpass F (r b) (ρ b)) {𝓛 : Set (Matrix (Q → F2) (Q → F2) ℂ)}
-    (hL : on1 a (phaseM (if ev θ c = 1 then j else 0)) ∈ 𝓛) : M * encCol (lay F z₀ eL) ρ ∈
-      outs (lay F z₀ eL) (lpass F) (fun _ => ∑ b, r b + s) (cur eL g 𝓛) := by
+    (hρ : ∀ b, lpass cl F (r b) (ρ b)) {𝓛 : Set (Matrix (Q → F2) (Q → F2) ℂ)}
+    (hL : on1 a (phaseM (if ev θ c = 1 then j else 0)) ∈ 𝓛) : M * encCol (lay cl F z₀ eL) ρ ∈
+      outs (lay cl F z₀ eL) (lpass cl F) (fun _ => ∑ b, r b + s) (cur eL g 𝓛) := by
   set n : Unit × lam := ((), (g a).2) with hn
   have hZ : ∀ v : F2, toMatrix (pw (aZ n) v) = on1 n (pauli1 0 v) := fun v => by
     rcases F2.eq_zero_or_eq_one v with rfl | rfl
@@ -252,18 +266,21 @@ theorem ph_sim (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1)) (c : Option Bc) 
           exact h3.symm
       rw [h2, h1, one_mul, ite_eq_left rfl, hZ, WRun.on1_mul, phC, hc', ← smul_on1]
   obtain ⟨c', hc'⟩ := key
-  refine cg_sim (e := e₁ (g a).1 ha) (n₀ := ()) (c := c') hF hd hP (fun r₁ _ => hC r₁) h hs hρ hL ?_
+  refine cg_sim (e := e₁ (g a).1 ha) (n₀ := ((), u₀)) (c := c') hF hd hP
+    (fun r₁ _ => hC r₁) h hs hρ hL ?_
   rw [hc']
   exact smul_on1_tr ha _ _
 
 /-- **The Pauli operators.** -/
-theorem pauli_sim (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1))
+theorem pauli_sim (hF : F.IsMinCol cl) (hd : S.ColDistGE cl (2 * t + 1))
     (f f' : (ℕ → F2) → (Bc → F2) → F2)
-    (h : MRun θ 0 (prg F t i₀ g (.pauli a f f')) s 0 r' M) (hs : ∑ b, r b + s ≤ t)
-    (hρ : ∀ b, lpass F (r b) (ρ b)) (b : F2) : M * encCol (lay F z₀ eL) ρ ∈
-      outs (lay F z₀ eL) (lpass F) (fun _ => ∑ b, r b + s)
+    (h : MRun (Prod.map id (lcl cl uc)) θ 0 (prg F t i₀ u₀ g (.pauli a f f')) s 0 r' M)
+    (hs : ∑ b, r b + s ≤ t)
+    (hρ : ∀ b, lpass cl F (r b) (ρ b)) (b : F2) : M * encCol (lay cl F z₀ eL) ρ ∈
+      outs (lay cl F z₀ eL) (lpass cl F) (fun _ => ∑ b, r b + s)
         (cur eL g ((MLoc.pauli a f f').logSet θ b)) := by
-  refine cg_sim (e := e₁ (g a).1 ha) (n₀ := ()) (c := 1) (L := on1 a (pauli1 (f 0 θ) (f' 0 θ)))
+  refine cg_sim (e := e₁ (g a).1 ha) (n₀ := ((), u₀)) (c := 1)
+    (L := on1 a (pauli1 (f 0 θ) (f' 0 θ)))
     (C₀ := GenPauli.ofX (Pi.single ((), (g a).2) (f 0 θ)) *
       GenPauli.ofZ (Pi.single ((), (g a).2) (f' 0 θ))) hF hd
     (fun _ h => absurd h List.not_mem_nil) (fun r₁ h => by rw [h rfl]) h hs hρ
@@ -272,22 +289,25 @@ theorem pauli_sim (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1))
   exact smul_on1_tr ha _ _
 
 /-- **The preparation of a magic state** without fault. -/
-theorem prepT_sim (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1))
-    (h : MRun θ 0 (prg F t i₀ g (.prepT a)) 0 0 r' M) (hs : ∑ b, r b ≤ t)
-    (hρ : ∀ b, lpass F (r b) (ρ b)) (b : F2) : M * encCol (lay F z₀ eL) ρ ∈
-      outs (lay F z₀ eL) (lpass F) (fun _ => ∑ b, r b)
+theorem prepT_sim (hF : F.IsMinCol cl) (hd : S.ColDistGE cl (2 * t + 1))
+    (h : MRun (Prod.map id (lcl cl uc)) θ 0 (prg F t i₀ u₀ g (.prepT a)) 0 0 r' M)
+    (hs : ∑ b, r b ≤ t)
+    (hρ : ∀ b, lpass cl F (r b) (ρ b)) (b : F2) : M * encCol (lay cl F z₀ eL) ρ ∈
+      outs (lay cl F z₀ eL) (lpass cl F) (fun _ => ∑ b, r b)
         (cur eL g ((MLoc.prepT a : MLoc Q Bc).logSet θ b)) := by
-  have h' : MRun θ 0 (mg F (wB (e₁ (g a).1 ha).toEmbedding ()) t ((0, ()), i₀) ((), (g a).2) Bc)
+  have h' : MRun (Prod.map id (lcl cl uc)) θ 0
+    (mg F (wB (e₁ (g a).1 ha).toEmbedding ((), u₀)) t ((0, ()), i₀) ((), (g a).2) Bc)
     0 0 r' M := h
+  have hw := (spaced_wB cl (e₁ (g a).1 ha).toEmbedding ((), u₀) uc)
   obtain ⟨r₁, M₁, M₂, h1, h2, rfl⟩ := MRun.append_ideal h'
   rw [zero_add] at h2
   obtain ⟨r₂, M₃, M₄, h3, h4, rfl⟩ := MRun.append_ideal h2
-  have k1 := ec_good hF hd h1 (by omega)
-    (encCol_mem_DS (z₀ := z₀) (eL := eL) (e₁ (g a).1 ha) () hρ)
-  obtain ⟨c, k2⟩ := pz_DS (z₀ := z₀) (R := 0) (s := 0) hF hd h3 (Nat.zero_le t) k1
-  have k3 := tg_DS (b := c) (𝓛 := {trB eL (e₁ (g a).1 ha)}) h4 (ES_mono le_rfl ?_ k2)
+  have k1 := ec_good hw hF hd h1 (by omega)
+    (encCol_mem_DS (z₀ := z₀) (eL := eL) (e₁ (g a).1 ha) ((), u₀) hρ)
+  obtain ⟨c, k2⟩ := pz_DS (z₀ := z₀) (R := 0) (s := 0) hw hF hd h3 (Nat.zero_le t) k1
+  have k3 := tg_DS hw (b := c) (𝓛 := {trB eL (e₁ (g a).1 ha)}) h4 (ES_mono le_rfl ?_ k2)
   · rw [Matrix.mul_assoc, Matrix.mul_assoc]
-    refine DS_le_outs (e₁ (g a).1 ha) () hF hd hs ?_
+    refine DS_le_outs (e₁ (g a).1 ha) ((), u₀) hF hd hs ?_
       (ES_mono (Nat.zero_le (∑ b, r b)) Submodule.subset_span k3)
     rintro _ ⟨_, rfl, rfl⟩
     refine ⟨1, _, ⟨_, ⟨0, ⟨rfl, c, rfl⟩, fun h => absurd h Bool.false_ne_true⟩, rfl⟩, ?_⟩
@@ -311,14 +331,16 @@ section Two
 
 variable {B Q Bc : Type} [Fintype B] [DecidableEq B] [Fintype Q] [DecidableEq Q] {eL}
   {g : Q ≃ B × lam} {i₀ : ι} {θ : Bc → F2} {s : ℕ} {r' : ℕ → F2}
-  {M : Matrix (B × LA ι → F2) (B × LA ι → F2) ℂ} {r : B → ℕ} {ρ : B → LR κ ι lam}
+  {M : Matrix (B × LA ι U → F2) (B × LA ι U → F2) ℂ} {r : B → ℕ} {ρ : B → LR κ ι lam U}
 
 /-- **The `CNOT` gate** between two logical qubits of the blocks `e n`. -/
-theorem cnot_sim_aux {N : Type} [Fintype N] [DecidableEq N] {e : N ≃ B} {n₀ : N}
-    {x₀ : (Fin 2 × N) × ι} {n m : N × lam} (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1))
-    (hnm : n ≠ m) (h : MRun θ 0 (cg F (wB e.toEmbedding n₀) t x₀ n (cnP Bc n m) fun _ _ => 1)
-      s 0 r' M) (hs : ∑ b, r b + s ≤ t) (hρ : ∀ b, lpass F (r b) (ρ b)) (b : F2) :
-    M * encCol (lay F z₀ eL) ρ ∈ outs (lay F z₀ eL) (lpass F) (fun _ => ∑ b, r b + s)
+theorem cnot_sim_aux {N : Type} [Fintype N] [DecidableEq N] {e : N ≃ B} {n₀ : N × U}
+    {x₀ : (Fin 2 × N) × ι} {n m : N × lam} (hF : F.IsMinCol cl) (hd : S.ColDistGE cl (2 * t + 1))
+    (hnm : n ≠ m)
+    (h : MRun (Prod.map id (lcl cl uc)) θ 0
+      (cg F (wB e.toEmbedding n₀) t x₀ n (cnP Bc n m) fun _ _ => 1)
+      s 0 r' M) (hs : ∑ b, r b + s ≤ t) (hρ : ∀ b, lpass cl F (r b) (ρ b)) (b : F2) :
+    M * encCol (lay cl F z₀ eL) ρ ∈ outs (lay cl F z₀ eL) (lpass cl F) (fun _ => ∑ b, r b + s)
       (cur eL g ((MLoc.cnot (eQ e g n) (eQ e g m) : MLoc Q Bc).logSet θ b)) := by
   refine cg_sim (C₀ := 1) (c := 2 * (1 + Complex.I))
     (L := DepthOne.permM (cnotMap (eQ e g n) (eQ e g m))) hF hd ?_ (fun _ _ => rfl) h hs hρ
@@ -332,18 +354,18 @@ theorem cnot_sim_aux {N : Type} [Fintype N] [DecidableEq N] {e : N ≃ B} {n₀ 
   · rw [map_one, Matrix.one_mul, cnP, rotV_cnot θ hnm, Matrix.smul_mul, cnot_mul_tr]
 
 /-- **The `CNOT` gate** on two blocks, or on two logical qubits of one block. -/
-theorem cnot_sim (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1)) {a₁ a₂ : Q} (h₁ : a₁ ≠ a₂)
+theorem cnot_sim (hF : F.IsMinCol cl) (hd : S.ColDistGE cl (2 * t + 1)) {a₁ a₂ : Q} (h₁ : a₁ ≠ a₂)
     (hu : ∀ b, b = (g a₁).1 ∨ b = (g a₂).1)
-    (h : MRun θ 0 (prg F t i₀ g (.cnot a₁ a₂)) s 0 r' M)
-    (hs : ∑ b, r b + s ≤ t) (hρ : ∀ b, lpass F (r b) (ρ b)) (b : F2) :
-    M * encCol (lay F z₀ eL) ρ ∈ outs (lay F z₀ eL) (lpass F) (fun _ => ∑ b, r b + s)
+    (h : MRun (Prod.map id (lcl cl uc)) θ 0 (prg F t i₀ u₀ g (.cnot a₁ a₂)) s 0 r' M)
+    (hs : ∑ b, r b + s ≤ t) (hρ : ∀ b, lpass cl F (r b) (ρ b)) (b : F2) :
+    M * encCol (lay cl F z₀ eL) ρ ∈ outs (lay cl F z₀ eL) (lpass cl F) (fun _ => ∑ b, r b + s)
       (cur eL g ((MLoc.cnot a₁ a₂ : MLoc Q Bc).logSet θ b)) := by
   rw [prg] at h
   by_cases h2 : (g a₁).1 = (g a₂).1
   · have h3 : (g a₁).2 ≠ (g a₂).2 := fun h3 => h₁ (g.injective (Prod.ext h2 h3))
     rw [dite_eq_left h2, ite_eq_right h3] at h
     have ha : ∀ b, b = (g a₁).1 := fun b => (hu b).elim id fun h => h.trans h2.symm
-    have h4 := cnot_sim_aux (z₀ := z₀) (eL := eL) (g := g) (e := e₁ (g a₁).1 ha) (n₀ := ())
+    have h4 := cnot_sim_aux (z₀ := z₀) (eL := eL) (g := g) (e := e₁ (g a₁).1 ha) (n₀ := ((), u₀))
       hF hd (fun h' => h3 (congrArg (Prod.snd : Unit × lam → lam) h')) h hs hρ b
     have h5 : eQ (e₁ (g a₁).1 ha) g ((), (g a₁).2) = a₁ := g.symm_apply_apply a₁
     have h6 : eQ (e₁ (g a₁).1 ha) g ((), (g a₂).2) = a₂ :=
@@ -355,20 +377,22 @@ theorem cnot_sim (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1)) {a₁ a₂ : Q
       · exact ⟨0, rfl⟩
       · exact ⟨1, rfl⟩⟩
     have h4 := cnot_sim_aux (z₀ := z₀) (eL := eL) (g := g) (e := Equiv.ofBijective _ hb)
-      (n₀ := 0) hF hd (fun h => zero_ne_one (congrArg Prod.fst h)) h hs hρ b
+      (n₀ := (0, u₀)) hF hd (fun h => zero_ne_one (congrArg Prod.fst h)) h hs hρ b
     have h5 : eQ (Equiv.ofBijective _ hb) g (0, (g a₁).2) = a₁ := g.symm_apply_apply a₁
     have h6 : eQ (Equiv.ofBijective _ hb) g (1, (g a₂).2) = a₂ := g.symm_apply_apply a₂
     rwa [h5, h6] at h4
 
 /-- **The gadgets of a stabilizer code satisfy the GPP and the GCP** (Gottesman,
-Definitions 10.10, 10.11; Sections 12.2.3, 13.3, 13.4): the location `k` acts on logical qubits of
+Definitions 10.10, 10.11; Sections 12.2.3, 13.3, 13.4), for wires held by the registers `lcl cl uc`
+and the weight in the columns `cl`: the location `k` acts on logical qubits of
 all blocks, and `v` is the logical outcome of the gadget if `k` is a measurement. -/
-theorem prg_sim (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1)) (k : MLoc Q Bc) (hk : k.Ok)
+theorem prg_sim (hF : F.IsMinCol cl) (hd : S.ColDistGE cl (2 * t + 1)) (k : MLoc Q Bc) (hk : k.Ok)
     (hi : ∀ b, k ≠ .idle b) (hw : ∀ b, ∃ q ∈ k.wires, (g q).1 = b)
     (hT : (∃ b, k = .prepT b) → s = 0) (hs : ∑ b, r b + s ≤ t)
-    (hρ : ∀ b, lpass F (r b) (ρ b)) (h : MRun θ 0 (prg F t i₀ g k) s 0 r' M) {v : F2}
-    (hv : ∀ a, k = .meas a → v = prgO F t i₀ (g a).2 r') : M * encCol (lay F z₀ eL) ρ ∈
-      outs (lay F z₀ eL) (lpass F) (fun _ => ∑ b, r b + s) (cur eL g (k.logSet θ v)) := by
+    (hρ : ∀ b, lpass cl F (r b) (ρ b))
+    (h : MRun (Prod.map id (lcl cl uc)) θ 0 (prg F t i₀ u₀ g k) s 0 r' M) {v : F2}
+    (hv : ∀ a, k = .meas a → v = prgO F t i₀ (g a).2 r') : M * encCol (lay cl F z₀ eL) ρ ∈
+      outs (lay cl F z₀ eL) (lpass cl F) (fun _ => ∑ b, r b + s) (cur eL g (k.logSet θ v)) := by
   have h1 : ∀ a : Q, (∀ b, ∃ q ∈ ({a} : Finset Q), (g q).1 = b) → ∀ b, b = (g a).1 :=
     fun a h b => by
       obtain ⟨q, hq, rfl⟩ := h b

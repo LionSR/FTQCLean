@@ -37,8 +37,8 @@ distance not smaller (`StabKit.exists_subcode_one`).
   above any number of levels with one.
 * `StabKit.exists_level_statDist_regs_stabCode`: **Theorem 14.7** for circuits on registers.
 
-**Scope restriction (lower levels):** only the blocks of the highest level encode `k` logical
-qubits, those of the levels below encode one.
+In this file the blocks of the levels below the highest encode one qubit each. The concatenation
+with `k` logical qubits in every block at every level is in `FTQCLean.FT.Generic.KitStabTower`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definition 10.5, Sections 12.2.3, 12.4, 13.3, 13.4, Theorems 13.3, 14.7,
@@ -58,96 +58,108 @@ open HilbertStrip Compile QHam KitMeas KitCode SteaneKit CoherentTower NonMarkov
 section Table
 
 variable {ι κ lam : Type} [Fintype ι] [DecidableEq ι] [Fintype lam] [DecidableEq lam]
-  {S : StabCode ι} (F : S.Frame lam κ) (z₀ : F.toLogicalFrame.ZeroState) [Fintype κ]
-  [DecidableEq κ] (t : ℕ) (i₀ : ι) (u : Prop)
+  {S : StabCode ι} {U Uc Cl : Type} [Fintype U] [DecidableEq U] [DecidableEq Uc] [DecidableEq Cl]
+  (cl : ι → Cl) {uc : U → Uc}
+  (F : S.Frame lam κ) (z₀ : F.toLogicalFrame.ZeroState) [Fintype κ]
+  [DecidableEq κ] (t : ℕ) (i₀ : ι) (u₀ : U) (u : Prop)
 
 /-- **The gadget table for all logical qubits of a stabilizer code** (Gottesman, Definition 10.5,
 Sections 12.2.3, 12.4, 13.3, 13.4) for given logical operators, generators and corrections `F`: the
 gadget of a location on registers acts on the logical qubits of the blocks with the numbers of the
 systems of the registers. A readout of the qubits of a block shows nothing about the logical qubits;
-the measurements of the alphabet are gadgets. -/
-noncomputable def frameTable : Kit ((alph u fun _ => ()).reg lam) (alph u fun _ => ()) (LA ι)
-    (Fin (2 * cL ι κ t) → F2) (LR κ ι lam) :=
-  ofTable (A' := (alph u fun _ => ()).reg lam) (fun _ => ()) (lay F z₀ (Equiv.refl (lam → F2)))
-    (fun _ _ => ()) (fun _ _ _ _ => rfl) (2 * cL ι κ t) (ecP := ecL F wA t ((0, ()), i₀))
-    (fun m hm => ⟨(nice_ecL F wA t _ m hm).1, fun a ha =>
-      absurd rfl ((nice_ecL F wA t _ _ (ha ▸ hm)).2 a)⟩)
+the measurements of the alphabet are gadgets. The columns `cl` enter the filters of the code: a
+filter counts the columns of the errors. -/
+noncomputable def frameTable : Kit ((alph u fun _ => ()).reg lam) (alph u fun _ => ()) (LA ι U)
+    (Fin (2 * cL ι κ t) → F2) (LR κ ι lam U) :=
+  ofTable (A' := (alph u fun _ => ()).reg lam) (fun _ => ()) (lay cl F z₀ (Equiv.refl (lam → F2)))
+    (fun _ _ => ()) (fun _ _ _ _ => rfl) (2 * cL ι κ t) (ecP := ecL F (wA u₀) t ((0, ()), i₀))
+    (fun m hm => ⟨(nice_ecL F (wA u₀) t _ m hm).1, fun a ha =>
+      absurd rfl ((nice_ecL F (wA u₀) t _ _ (ha ▸ hm)).2 a)⟩)
     (by
       rw [ecL, List.length_append, length_pau]
       exact (two_le_card_sites i₀ ()).trans (Nat.le_add_left _ _))
-    (sh := fun σ => shQ (prg F t i₀ (Equiv.refl (Fin σ.2.1 × lam))) σ.1 σ.2.2.val)
-    (fun σ => shQ_fits (fun k _ => prg_ok F t i₀ _ k) (prg_prepT F t i₀ _) σ.1 σ.2.2.val)
-    (fun σ => two_le_length_shQ (two_le_length_prg F t i₀ _) σ.1 σ.2.2.val)
-    (fun σ => length_shQ_le (fun k => (length_prg_le F t i₀ _ k).trans (by rw [cL]; omega)) σ.1 _)
-    (fun σ => par σ.1) (fun σ => labQ (prg F t i₀ (Equiv.refl (Fin σ.2.1 × lam)))
+    (sh := fun σ => shQ (prg F t i₀ u₀ (Equiv.refl (Fin σ.2.1 × lam))) σ.1 σ.2.2.val)
+    (fun σ => shQ_fits (fun k _ => prg_ok F t i₀ u₀ _ k) (prg_prepT F t i₀ u₀ _) σ.1 σ.2.2.val)
+    (fun σ => two_le_length_shQ (two_le_length_prg F t i₀ u₀ _) σ.1 σ.2.2.val)
+    (fun σ => length_shQ_le (fun k => (length_prg_le F t i₀ u₀ _ k).trans (by rw [cL]; omega))
+      σ.1 _)
+    (fun σ => par σ.1) (fun σ => labQ (prg F t i₀ u₀ (Equiv.refl (Fin σ.2.1 × lam)))
       (fun q => prgO F t i₀ q.2) σ.1 σ.2.2.val)
     (Alphabet.reg_ar_pos ar_pos) 2 (Alphabet.reg_ar_le ar_le_two)
 
-variable {F z₀ t i₀ u}
+variable {cl F z₀ t i₀ u₀ u}
 
 /-- The gadgets of the locations on the logical qubits satisfy the GPP and the GCP. -/
-theorem prg_progSim (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1)) (a : ℕ) (Bc : Type) :
-    ProgSim (lay F z₀ (Equiv.refl (lam → F2))) (lpass F)
+theorem prg_progSim (hF : F.IsMinCol cl) (hd : S.ColDistGE cl (2 * t + 1)) (a : ℕ) (Bc : Type) :
+    ProgSim (lay cl F z₀ (Equiv.refl (lam → F2))) (lcl cl uc) (lpass cl F)
       (cQ (Equiv.refl (lam → F2)) (Equiv.refl (Fin a × lam))) Prod.fst t
-      (prg F t i₀ (Equiv.refl (Fin a × lam)) (Bc := Bc)) fun q => prgO F t i₀ q.2 :=
+      (prg F t i₀ u₀ (Equiv.refl (Fin a × lam)) (Bc := Bc)) fun q => prgO F t i₀ q.2 :=
   fun k hk hi hw _ _ _ hT hs _ hρ _ _ h _ hv => prg_sim hF hd k hk hi hw hT hs hρ h hv
 
 /-- The gadgets of the shapes satisfy the GPP and the GCP for the operators of the alphabet of
 registers. -/
-theorem shQ_prg_sim (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1))
+theorem shQ_prg_sim (hF : F.IsMinCol cl) (hd : S.ColDistGE cl (2 * t + 1))
     (σ : ((alph u fun _ => ()).reg lam).Sh) (p : ((alph u fun _ => ()).reg lam).P σ)
     (r : Fin σ.2.1 → ℕ) (s : ℕ) (hT : isInj σ.1 = true → s = 0) (hs : ∑ b, r b + s ≤ t)
-    (ρ : Fin σ.2.1 → LR κ ι lam) (hρ : ∀ b, lpass F (r b) (ρ b)) (r' : ℕ → F2)
-    (M : Matrix (Fin σ.2.1 × LA ι → F2) (Fin σ.2.1 × LA ι → F2) ℂ)
-    (h : MRun (par σ.1 p) 0 (shQ (prg F t i₀ (Equiv.refl (Fin σ.2.1 × lam))) σ.1 σ.2.2.val) s 0 r'
-      M) : M * encCol (lay F z₀ (Equiv.refl (lam → F2))) ρ ∈
-        outs (lay F z₀ (Equiv.refl (lam → F2))) (lpass F) (fun _ => ∑ b, r b + s)
-          {((alph u fun _ => ()).reg lam).gate σ p (labQ (prg F t i₀ (Equiv.refl _))
+    (ρ : Fin σ.2.1 → LR κ ι lam U) (hρ : ∀ b, lpass cl F (r b) (ρ b)) (r' : ℕ → F2)
+    (M : Matrix (Fin σ.2.1 × LA ι U → F2) (Fin σ.2.1 × LA ι U → F2) ℂ)
+    (h : MRun (Prod.map id (lcl cl uc)) (par σ.1 p) 0
+      (shQ (prg F t i₀ u₀ (Equiv.refl (Fin σ.2.1 × lam))) σ.1 σ.2.2.val) s 0 r'
+      M) : M * encCol (lay cl F z₀ (Equiv.refl (lam → F2))) ρ ∈
+        outs (lay cl F z₀ (Equiv.refl (lam → F2))) (lpass cl F) (fun _ => ∑ b, r b + s)
+          {((alph u fun _ => ()).reg lam).gate σ p (labQ (prg F t i₀ u₀ (Equiv.refl _))
             (fun q => prgO F t i₀ q.2) σ.1 σ.2.2.val r')} :=
   shQ_sim (prg_progSim hF hd σ.2.1 (Fin 2)) σ.1 σ.2.2.val σ.2.2.property p r s hT hs ρ hρ r' M h
 
 /-- **The gadget table for all logical qubits is fault tolerant** (Gottesman, Definition 10.5,
-Theorem 13.3), the gadgets of the magic states being correct without faults. -/
-theorem frameTable_isFTF (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1)) :
-    (frameTable F z₀ t i₀ u).IsFTF t fun σ => isInj σ.1 :=
-  ofTable_isFTF _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (pass := lpass F) (fun _ => rfl)
+Theorem 13.3), the gadgets of the magic states being correct without faults: a fault acts on the
+registers `lcl cl uc` of the qubits of its location, and the errors of the code are counted in the
+columns `cl`. -/
+theorem frameTable_isFTFOn (hF : F.IsMinCol cl) (hd : S.ColDistGE cl (2 * t + 1)) (uc : U → Uc) :
+    (frameTable cl F z₀ t i₀ u₀ u).IsFTFOn (lcl cl uc) t fun σ => isInj σ.1 :=
+  ofTable_isFTFOn _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (pass := lpass cl F) (fun _ => rfl)
     (fun _ _ _ h h' => le_trans h' h) (shQ_prg_sim hF hd)
-    ((length_ecL_le F wA _).trans (by rw [cL]; omega)) fun s hs _ _ h ρ =>
+    ((length_ecL_le F (wA u₀) _).trans (by rw [cL]; omega)) fun s hs _ _ h ρ =>
       ecL_sim _ hF hd s hs h ρ
 
-/-- **Without the magic state the gadget table for all logical qubits is fault tolerant**
-(Gottesman, Definition 10.5). -/
-theorem frameTable_isFT (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1)) (hu : ¬u) :
-    (frameTable F z₀ t i₀ u).IsFT t :=
-  (frameTable_isFTF hF hd).isFT _ fun σ => isInj_eq_false hu σ.1
+/-- **With one qubit in every register the gadget table for all logical qubits is fault tolerant**
+(Gottesman, Definition 10.5, Theorem 13.3). -/
+theorem frameTable_isFTF (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1)) :
+    (frameTable id F z₀ t i₀ u₀ u).IsFTF t fun σ => isInj σ.1 := by
+  have h := frameTable_isFTFOn (z₀ := z₀) (i₀ := i₀) (u₀ := u₀) (u := u) (F.isMinCol_id.2 hF)
+    (StabCode.colDistGE_id.2 hd) id
+  rw [lcl_id] at h
+  exact h.isFTF
 
-variable (F z₀ t i₀ u) in
+variable (cl F z₀ t i₀ u₀ u) in
 /-- **The magic state is prepared at most once in a gadget**, and only in the gadgets of the magic
 states (Gottesman, Sections 13.3, 13.5). -/
 theorem frameTable_fragLocal :
-    (frameTable F z₀ t i₀ u).FragLocal (fun σ => isInj σ.1) isInj :=
+    (frameTable cl F z₀ t i₀ u₀ u).FragLocal (fun σ => isInj σ.1) isInj :=
   ofTable_fragLocal _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-    (fun a h => (nice_ecL F wA t _ _ h).2 a rfl)
-    (fun σ hσ => prepT_notMem_shQ (prg_prepT F t i₀ _) σ.1 hσ _)
-    (fun σ => shQ_unique (prg_prepT F t i₀ _) (prg_unique F t i₀ _) σ.1 _)
+    (fun a h => (nice_ecL F (wA u₀) t _ _ h).2 a rfl)
+    (fun σ hσ => prepT_notMem_shQ (prg_prepT F t i₀ u₀ _) σ.1 hσ _)
+    (fun σ => shQ_unique (prg_prepT F t i₀ u₀ _) (prg_unique F t i₀ u₀ _) σ.1 _)
+
+variable (cl F z₀ t i₀ u₀ u) in
+/-- **The size of the extended rectangles** of the table: at most `6 L`, `L` the number of copies of
+a bit in the gadgets. -/
+theorem recSize_frameTable_le : (frameTable cl F z₀ t i₀ u₀ u).recSize t ≤ 6 * cL ι κ t := by
+  have h1 := length_ecL_le (Bc := Empty) F (wA u₀) (t := t) ((0, ()), i₀)
+  have h2 : 2 ≤ (ecL (Bc := Empty) F (wA u₀) t ((0, ()), i₀)).length := by
+    rw [ecL, List.length_append, length_pau]
+    exact (two_le_card_sites i₀ ()).trans (Nat.le_add_left _ _)
+  have h3 : 2 * gB ι κ Unit t + 2 * t + 1 ≤ cL ι κ t := by
+    rw [cL]
+    omega
+  change max (2 * 2 * ((ecL F (wA u₀) t ((0, ()), i₀)).length - 2 + 2) + 2 * cL ι κ t) (t + 1) ≤ _
+  exact max_le (by omega) (by omega)
 
 end Table
 
 /-! ### The tables of a stabilizer code -/
 
 variable {ι : Type} [Fintype ι] {S : StabCode ι} {t : ℕ}
-
-/-- **The subcode with one logical qubit** of a stabilizer code with a logical qubit, on the same
-qubits and with a distance not smaller. -/
-theorem exists_subcode_one (hk : 0 < S.numLogical) {d : ℕ} (hd : S.DistGE d) :
-    ∃ S' : StabCode ι, S'.numLogical = 1 ∧ S'.DistGE d := by
-  obtain ⟨n, hn⟩ : ∃ n, S.numLogical = n + 1 := ⟨S.numLogical - 1, by omega⟩
-  clear hk
-  induction n generalizing S with
-  | zero => exact ⟨S, hn, hd⟩
-  | succ n ih =>
-    obtain ⟨T, hT, hTd⟩ := S.exists_subcode (by omega) hd
-    exact ih hTd (by omega)
 
 variable [DecidableEq ι]
 
@@ -160,7 +172,7 @@ noncomputable def stabRegTable (hk : 0 < S.numLogical) (t : ℕ) (u : Prop) :
       (Fin (2 * cL ι (Fin S.rank) t) → F2) (LR (Fin S.rank) ι (Fin S.numLogical)) :=
   haveI : Nonempty (Fin S.numLogical) := ⟨⟨0, hk⟩⟩
   have h := exists_frame_of_card (S := S) (Fintype.card_fin _)
-  frameTable h.choose h.choose_spec.2.1.some t h.choose_spec.2.2.some u
+  frameTable id h.choose h.choose_spec.2.1.some t h.choose_spec.2.2.some () u
 
 /-- **The gadgets for all logical qubits of a stabilizer code of distance at least `2 t + 1` are
 fault tolerant** (Gottesman, Theorem 13.3, Definition 10.5), those of the magic states being correct
@@ -179,7 +191,13 @@ theorem stabRegTable_isFT (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1)) {u
 /-- The magic state is prepared at most once in a gadget. -/
 theorem stabRegTable_fragLocal (hk : 0 < S.numLogical) (t : ℕ) (u : Prop) :
     (stabRegTable hk t u).FragLocal (fun σ => isInj σ.1) isInj :=
-  frameTable_fragLocal _ _ _ _ _
+  frameTable_fragLocal _ _ _ _ _ _ _
+
+/-- The size of the extended rectangles of the table. -/
+theorem recSize_stabRegTable_le (hk : 0 < S.numLogical) (t : ℕ) (u : Prop) :
+    (stabRegTable hk t u).recSize t ≤ 6 * cL ι (Fin S.rank) t :=
+  have : Nonempty (Fin S.numLogical) := ⟨⟨0, hk⟩⟩
+  recSize_frameTable_le (S := S) (lam := Fin S.numLogical) id _ _ _ _ _ _
 
 /-! ### The threshold theorems -/
 

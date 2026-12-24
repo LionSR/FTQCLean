@@ -161,17 +161,18 @@ theorem commute_lop_embedBlock (P : Pauli (B × lam)) (b : B) (k : κ) :
 def synB (E : Pauli (B × ι)) (b : B) : κ → F2 := F.syndrome (blockSlice E b)
 
 omit [Fintype κ] in
-/-- **An error on at most `t` qubits of every block** acts on the code states as the operator of
+/-- **An error in at most `t` columns of every block** acts on the code states as the operator of
 the table for its syndromes (Gottesman, Section 3.4.2 and Theorem 3.5). -/
-theorem exists_mul_encP_zero (hF : F.IsMinWeight) {t : ℕ} (hd : S.DistGE (2 * t + 1))
-    {E : Pauli (B × ι)} (hE : ∀ b, (blockSlice E b).weight ≤ t) :
+theorem exists_mul_encP_zero {Cl : Type} [DecidableEq Cl] {cl : ι → Cl} (hF : F.IsMinCol cl)
+    {t : ℕ} (hd : S.ColDistGE cl (2 * t + 1)) {E : Pauli (B × ι)}
+    (hE : ∀ b, colWt cl (blockSlice E b) ≤ t) :
     ∃ c : ℂ, toMatrix E * encP F z 0 = c • encP F z (synB F E) := by
   have h1 : ∀ b, ∃ c : ℂ, toMatrix (blockSlice E b) * enc₁ F z 0 =
       c • enc₁ F z (synB F E b) := fun b => by
     have h2 := F.mul_dec (blockSlice E b) 0
     rw [F.dec_zero, mul_one, zero_add] at h2
     have h3 : (F.logicalHom (F.transition (blockSlice E b) 0)).toSymp = 0 :=
-      F.logicalAction_toSymp_eq_zero hF hd (hE b)
+      F.logicalAction_toSymp_eq_zero_of_col hF hd (hE b)
     have h4 := F.toMatrix_mul_encoderMatrix z (F.transition (blockSlice E b) 0)
     rw [GenPauli.toSymp_eq_zero_iff.1 h3, toMatrix_scalar, Matrix.mul_smul, Matrix.mul_one,
       ← enc₁_zero] at h4
@@ -190,17 +191,19 @@ theorem exists_mul_encP_zero (hF : F.IsMinWeight) {t : ℕ} (hd : S.DistGE (2 * 
     blockProd_mul_bk, mul_smul, encP, ← bk_smul]
   simp only [Pi.zero_apply, hc]
 
-omit [Fintype κ] [DecidableEq B] [DecidableEq ι] [DecidableEq lam] in
-/-- The weight of the operator of the table. -/
-theorem weight_errC (σ : B → κ → F2) : (errC F σ).weight = ∑ b, (F.dec (σ b)).weight := by
-  rw [weight_eq_sum_blockSlice]
+omit [Fintype κ] [DecidableEq ι] [DecidableEq lam] in
+/-- The weight in columns of the operator of the table. -/
+theorem weight_errC {Cl : Type} [DecidableEq Cl] (cl : ι → Cl) (σ : B → κ → F2) :
+    colWt (Prod.map id cl) (errC F σ) = ∑ b, colWt cl (F.dec (σ b)) := by
+  rw [colWt_blocks]
   rfl
 
-omit [Fintype κ] [DecidableEq B] [DecidableEq ι] [DecidableEq lam] in
+omit [Fintype κ] [DecidableEq ι] [DecidableEq lam] in
 /-- The operator of the table for the syndromes of an error is not larger than the error. -/
-theorem weight_errC_synB_le (hF : F.IsMinWeight) (E : Pauli (B × ι)) :
-    (errC F (synB F E)).weight ≤ E.weight := by
-  rw [weight_errC, weight_eq_sum_blockSlice E]
+theorem weight_errC_synB_le {Cl : Type} [DecidableEq Cl] {cl : ι → Cl} (hF : F.IsMinCol cl)
+    (E : Pauli (B × ι)) :
+    colWt (Prod.map id cl) (errC F (synB F E)) ≤ colWt (Prod.map id cl) E := by
+  rw [weight_errC, colWt_blocks cl E]
   exact sum_le_sum fun b _ => hF _
 
 /-- **The states with all syndromes span the space of the blocks.** -/

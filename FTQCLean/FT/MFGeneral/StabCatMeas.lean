@@ -113,12 +113,13 @@ noncomputable def ro (w : D ⊕ D ⊕ Unit ↪ V) (l : ℕ) : List (MLoc V Bc) :
 def roO (Bc : Type) (w : D ⊕ D ⊕ Unit ↪ V) (ks : List D) (l : ℕ) (r : ℕ → F2) : D → F2 :=
   valE (fun x _ => [MLoc.had (Bc := Bc) (cW w x), .meas (cW w x)]) (fun _ l r => r (l + 1)) ks l r
 
-variable [DecidableEq V] [Fintype V] {θ : Bc → F2} {w : D ⊕ D ⊕ Unit ↪ V}
+variable [DecidableEq V] [Fintype V] {θ : Bc → F2} {w : D ⊕ D ⊕ Unit ↪ V} {C Q : Type}
+  [DecidableEq C] [DecidableEq Q] {p : V → C} {q : D → Q}
 
 omit [Fintype D] in
 /-- **The measurement of the cat qubits without fault.** -/
 theorem ro_ideal {ks : List D} (hks : ks.Nodup) {l : ℕ} {r r' : ℕ → F2}
-    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun θ l
+    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun p θ l
       (forE (fun x _ => [MLoc.had (Bc := Bc) (cW w x), .meas (cW w x)]) ks l) 0 r r' M) :
     ∃ a : ℂ, ∀ (z : V → F2) (f : D → F2) (u : F2) (T : Matrix (D → F2) J ℂ),
       M * ket (dW w) (conf w z f u) T =
@@ -189,7 +190,7 @@ noncomputable def cmV (w : D ⊕ D ⊕ Unit ↪ V) (t : ℕ) (x₀ : D) (en : Li
 /-- **The measurement of a Pauli operator without fault** (Gottesman, Section 12.2.3) applies
 `1 ± Q` with the sign of the outcome. -/
 theorem cm_ideal {t : ℕ} {x₀ : D} {en : List (Option Bc × Pauli D)} {l : ℕ} {r r' : ℕ → F2}
-    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun θ l (cm w t x₀ en l) 0 r r' M) (z : V → F2)
+    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun p θ l (cm w t x₀ en l) 0 r r' M) (z : V → F2)
     (T : Matrix (D → F2) J ℂ) :
     M * ket (dW w) z T ∈ Submodule.span ℂ {N | ∃ z' : V → F2, N = ket (dW w) z'
       ((1 + sgn (cmV w t x₀ en l r') • toMatrix (enV θ en)) * T)} := by
@@ -216,31 +217,29 @@ theorem cm_ideal {t : ℕ} {x₀ : D} {en : List (Option Bc × Pauli D)} {l : �
   exact Submodule.smul_mem _ a (Submodule.subset_span ⟨_, rfl⟩)
 
 /-- **The measurement of a Pauli operator with `s ≤ t` faults** (Gottesman, Section 12.2.3)
-applies `1` or `Q`, up to an error on at most `s` sites. -/
-theorem cm_rough {t : ℕ} {x₀ : D} {en : List (Option Bc × Pauli D)} {l s : ℕ} {r r' : ℕ → F2}
-    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun θ l (cm w t x₀ en l) s r r' M) (hs : s ≤ t)
+applies `1` or `Q`, up to an error in at most `s` columns. -/
+theorem cm_rough (hw : Spaced p q w) {t : ℕ} {x₀ : D} {en : List (Option Bc × Pauli D)} {l s : ℕ}
+    {r r' : ℕ → F2}
+    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun p θ l (cm w t x₀ en l) s r r' M) (hs : s ≤ t)
     (z : V → F2) (T : Matrix (D → F2) J ℂ) :
     M * ket (dW w) z T ∈ Submodule.span ℂ {N | ∃ (z' : V → F2) (b : F2) (E : Pauli D),
-      E.weight ≤ s ∧ N = ket (dW w) z' (toMatrix (E * pw (enV θ en) b) * T)} := by
+      colWt q E ≤ s ∧ N = ket (dW w) z' (toMatrix (E * pw (enV θ en) b) * T)} := by
   obtain ⟨s₁, s₂, r₁, M₁, M₂, h1, h2, rfl, rfl⟩ := MRun.append_inv h
   obtain ⟨s₃, s₄, r₂, M₃, M₄, h3, h4, rfl, rfl⟩ := MRun.append_inv h2
   rw [Matrix.mul_assoc, Matrix.mul_assoc]
-  refine mul_mem_of_span ?_ (mul_mem_of_span ?_ (prepCat_rough h1 (by omega) z T))
+  refine mul_mem_of_span ?_ (mul_mem_of_span ?_ (prepCat_rough hw h1 (by omega) z T))
     (G := {N | ∃ (z' : V → F2) (b : F2) (E : Pauli D),
-      E.weight ≤ s₁ + s₃ ∧ N = ket (dW w) z' (toMatrix (E * pw (enV θ en) b) * T)})
+      colWt q E ≤ s₁ + s₃ ∧ N = ket (dW w) z' (toMatrix (E * pw (enV θ en) b) * T)})
   · rintro _ ⟨z', b, E, hE, rfl⟩
-    refine Submodule.span_mono ?_ (anc_run h4 (fun k hk => ?_) z' _)
+    refine Submodule.span_mono ?_ (anc_run hw h4 (fun k hk => ?_) z' _)
     · rintro _ ⟨z'', rfl⟩
       exact ⟨z'', b, E, by omega, rfl⟩
     · obtain ⟨x, -, l', hx⟩ := mem_forE hk
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-      intro v hv
-      have hv' : v = cW w x := by
-        rcases hx with rfl | rfl <;> exact mem_singleton.1 hv
-      rw [hv']
-      exact mem_anc.2 fun y => (cW_ne_dW w x y).symm
+      refine fun v hv => ⟨x, ?_⟩
+      rcases hx with rfl | rfl <;> exact mem_singleton.1 hv
   · rintro _ ⟨z', b, hz', rfl⟩
-    have h5 := items_run h3 (b := b) (N₀ := univ.filter fun x => z' (cW w x) ≠ b) (z := z')
+    have h5 := items_run hw h3 (b := b) (N₀ := univ.filter fun x => z' (cW w x) ≠ b) (z := z')
       (fun x hx => by
         by_contra hx'
         exact hx (mem_filter.2 ⟨mem_univ x, hx'⟩)) (E₀ := 1) (one_mem _) 1 T
@@ -249,8 +248,7 @@ theorem cm_rough {t : ℕ} {x₀ : D} {en : List (Option Bc × Pauli D)} {l s : 
     refine Submodule.span_mono ?_ h5
     rintro _ ⟨z'', N₁, E, hN, hE, rfl⟩
     refine ⟨z'', b, E, ?_, rfl⟩
-    rw [GenPauli.weight_eq_card_support]
-    refine (card_le_card fun x hx => ?_).trans (hN.trans (Nat.add_le_add_right (?_ : _ ≤ s₁) _))
+    refine (colCard_mono q fun x hx => ?_).trans (hN.trans (Nat.add_le_add_right (?_ : _ ≤ s₁) _))
     · by_contra hx'
       have h6 := GenPauli.mem_supportedOn.1 hE x hx'
       rcases GenPauli.mem_support.1 hx with h7 | h7

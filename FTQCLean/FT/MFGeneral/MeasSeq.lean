@@ -88,7 +88,8 @@ end MLoc
 
 section Run
 
-variable {A Bc : Type} [Fintype A] [DecidableEq A] {θ : Bc → F2} {l₀ : ℕ}
+variable {A Bc C : Type} [Fintype A] [DecidableEq A] [DecidableEq C] {p : A → C} {θ : Bc → F2}
+  {l₀ : ℕ}
 
 /-- Changing the outcome `l₀ + l` changes the outcome `l` of the second program. -/
 theorem update_add (r : ℕ → F2) (l : ℕ) (b : F2) :
@@ -101,8 +102,8 @@ theorem update_add (r : ℕ → F2) (l : ℕ) (b : F2) :
 
 /-- **A location of the second program** with at most one fault. -/
 theorem MStep.of_shift {l : ℕ} {k : MLoc A Bc} {s : ℕ} {r r' : ℕ → F2}
-    {B : Matrix (A → F2) (A → F2) ℂ} (h : MStep θ (l₀ + l) (k.shift l₀) s r r' B) :
-    MStep θ l k s (fun i => r (l₀ + i)) (fun i => r' (l₀ + i)) B := by
+    {B : Matrix (A → F2) (A → F2) ℂ} (h : MStep p θ (l₀ + l) (k.shift l₀) s r r' B) :
+    MStep p θ l k s (fun i => r (l₀ + i)) (fun i => r' (l₀ + i)) B := by
   cases h with
   | ok h =>
     refine .ok ?_
@@ -121,8 +122,8 @@ theorem MStep.of_shift {l : ℕ} {k : MLoc A Bc} {s : ℕ} {r r' : ℕ → F2}
 
 /-- **A run of the second program.** -/
 theorem MRun.of_shift {P : List (MLoc A Bc)} : ∀ {l s : ℕ} {r r' : ℕ → F2}
-    {M : Matrix (A → F2) (A → F2) ℂ}, MRun θ (l₀ + l) (P.map (MLoc.shift l₀)) s r r' M →
-      MRun θ l P s (fun i => r (l₀ + i)) (fun i => r' (l₀ + i)) M := by
+    {M : Matrix (A → F2) (A → F2) ℂ}, MRun p θ (l₀ + l) (P.map (MLoc.shift l₀)) s r r' M →
+      MRun p θ l P s (fun i => r (l₀ + i)) (fun i => r' (l₀ + i)) M := by
   induction P with
   | nil =>
     intro l s r r' M h
@@ -135,9 +136,9 @@ theorem MRun.of_shift {P : List (MLoc A Bc)} : ∀ {l s : ℕ} {r r' : ℕ → F
 /-- **A run of one program after another consists of a run of each**; the outcomes of the first
 are those of the first locations. -/
 theorem MRun.seq_inv {P Q : List (MLoc A Bc)} {s : ℕ} {r' : ℕ → F2}
-    {M : Matrix (A → F2) (A → F2) ℂ} (h : MRun θ 0 (MLoc.seq P Q) s 0 r' M) :
-    ∃ s₁ s₂ M₁ M₂, MRun θ 0 P s₁ 0 (MLoc.cut P.length r') M₁ ∧
-      MRun θ 0 Q s₂ 0 (fun i => r' (P.length + i)) M₂ ∧ s = s₁ + s₂ ∧ M = M₂ * M₁ := by
+    {M : Matrix (A → F2) (A → F2) ℂ} (h : MRun p θ 0 (MLoc.seq P Q) s 0 r' M) :
+    ∃ s₁ s₂ M₁ M₂, MRun p θ 0 P s₁ 0 (MLoc.cut P.length r') M₁ ∧
+      MRun p θ 0 Q s₂ 0 (fun i => r' (P.length + i)) M₂ ∧ s = s₁ + s₂ ∧ M = M₂ * M₁ := by
   obtain ⟨s₁, s₂, r₁, M₁, M₂, h1, h2, hs, hM⟩ := h.append_inv
   rw [Nat.zero_add] at h2
   have e1 : r₁ = MLoc.cut P.length r' := by
@@ -206,35 +207,36 @@ theorem mul_mem_outs {r₁ r₂ : B → ℕ} {𝓛₁ 𝓛₂ : Set (Matrix (B �
 
 /-! ### The gadgets of the locations on the logical qubits of some blocks -/
 
-variable {Q : Type} [Fintype Q] [DecidableEq Q]
+variable {Q C : Type} [Fintype Q] [DecidableEq Q] [DecidableEq C] (p : A → C)
 
 /-- **The GPP and the GCP of the gadgets `prog k` of the locations `k` on the logical qubits `Q`**
 (Gottesman, Definitions 10.10, 10.11): the logical qubit `q` is in the block `π q`, the
 configurations of the logical qubits are the logical values of the blocks by `c`, the location acts
 on logical qubits of every block, and `out a` is the logical outcome of a measurement of `a`. The
-gadget of the preparation of a magic state has the properties without fault. -/
+gadget of the preparation of a magic state has the properties without fault. The wires of a block
+are held by registers, where `p` gives the register of each wire. -/
 def ProgSim (pass : ℕ → Rq → Prop) (c : (B → Lb) ≃ (Q → F2)) (π : Q → B) (t : ℕ) {Bc : Type}
     (prog : MLoc Q Bc → List (MLoc (B × A) Bc)) (out : Q → (ℕ → F2) → F2) : Prop :=
   ∀ k : MLoc Q Bc, k.Ok → (∀ b, k ≠ .idle b) → (∀ b, ∃ q ∈ k.wires, π q = b) →
     ∀ (θ : Bc → F2) (r : B → ℕ) (s : ℕ), ((∃ b, k = .prepT b) → s = 0) → ∑ b, r b + s ≤ t →
       ∀ ρ : B → Rq, (∀ b, pass (r b) (ρ b)) → ∀ (r' : ℕ → F2)
-        (M : Matrix (B × A → F2) (B × A → F2) ℂ), MRun θ 0 (prog k) s 0 r' M →
+        (M : Matrix (B × A → F2) (B × A → F2) ℂ), MRun (Prod.map id p) θ 0 (prog k) s 0 r' M →
           ∀ v : F2, (∀ a, k = .meas a → v = out a r') → M * encCol Cq ρ ∈
             outs Cq pass (fun _ => ∑ b, r b + s) ((fun L => L.submatrix c c) '' k.logSet θ v)
 
-variable {Cq} {c : (B → Lb) ≃ (Q → F2)} {π : Q → B} {t : ℕ} {Bc : Type}
+variable {Cq} {p} {c : (B → Lb) ≃ (Q → F2)} {π : Q → B} {t : ℕ} {Bc : Type}
   {prog : MLoc Q Bc → List (MLoc (B × A) Bc)} {out : Q → (ℕ → F2) → F2}
 
 /-- **The GPP and the GCP of two gadgets on the only block, one after the other** (Gottesman,
 Definitions 10.10, 10.11, Theorem 10.1): the outcomes of the first gadget are those of the first
 locations. Only a run without faults may contain the preparation of a magic state. -/
-theorem ProgSim.seq (H : ProgSim Cq pass c π t prog out) (b₀ : B) (hb : ∀ b, b = b₀)
+theorem ProgSim.seq (H : ProgSim Cq p pass c π t prog out) (b₀ : B) (hb : ∀ b, b = b₀)
     {k₁ k₂ : MLoc Q Bc} (h₁ : k₁.Ok) (h₂ : k₂.Ok) (i₁ : ∀ b, k₁ ≠ .idle b)
     (i₂ : ∀ b, k₂ ≠ .idle b) (w₁ : k₁.wires.Nonempty) (w₂ : k₂.wires.Nonempty) {θ : Bc → F2}
     {r : B → ℕ} {s : ℕ} (hT : ((∃ b, k₁ = .prepT b) ∨ ∃ b, k₂ = .prepT b) → s = 0)
     (hs : ∑ b, r b + s ≤ t) {ρ : B → Rq} (hρ : ∀ b, pass (r b) (ρ b)) {r' : ℕ → F2}
     {M : Matrix (B × A → F2) (B × A → F2) ℂ}
-    (h : MRun θ 0 (MLoc.seq (prog k₁) (prog k₂)) s 0 r' M) {v₁ v₂ : F2}
+    (h : MRun (Prod.map id p) θ 0 (MLoc.seq (prog k₁) (prog k₂)) s 0 r' M) {v₁ v₂ : F2}
     (hv₁ : ∀ a, k₁ = .meas a → v₁ = out a (MLoc.cut (prog k₁).length r'))
     (hv₂ : ∀ a, k₂ = .meas a → v₂ = out a fun i => r' ((prog k₁).length + i)) :
     M * encCol Cq ρ ∈ outs Cq pass (fun _ => ∑ b, r b + s) ((fun L => L.submatrix c c) ''
@@ -271,7 +273,7 @@ end KitCode
 /-- **The gadgets of a kit with one logical qubit in a block satisfy the GPP and the GCP**
 (Gottesman, Definitions 10.10, 10.11). -/
 theorem MeasKit.progSim {t : ℕ} (K : MeasKit t) (B Bc : Type) [Fintype B] [DecidableEq B] :
-    ProgSim K.code K.pass (Equiv.refl (B → F2)) id t (K.prog (Bc := Bc)) fun _ => K.out := by
+    ProgSim K.code id K.pass (Equiv.refl (B → F2)) id t (K.prog (Bc := Bc)) fun _ => K.out := by
   intro k hk hi hw θ r s hT hs ρ hρ r' M h v hv
   have h1 := K.sim k hk hi (eq_univ_of_forall fun b => by
     obtain ⟨q, hq, rfl⟩ := hw b

@@ -119,7 +119,7 @@ structure MeasKit (t : ℕ) where
   sim : ∀ {B Bc : Type} [Fintype B] [DecidableEq B] (k : MLoc B Bc), k.Ok → (∀ b, k ≠ .idle b) →
     k.wires = univ → ∀ (θ : Bc → F2) (r : B → ℕ) (s : ℕ), ((∃ b, k = .prepT b) → s = 0) →
       ∑ b, r b + s ≤ t → ∀ ρ : B → Rq, (∀ b, pass (r b) (ρ b)) →
-        ∀ (r' : ℕ → F2) (M : Matrix (B × A → F2) (B × A → F2) ℂ), MRun θ 0 (prog k) s 0 r' M →
+        ∀ (r' : ℕ → F2) (M : Matrix (B × A → F2) (B × A → F2) ℂ), MRun id θ 0 (prog k) s 0 r' M →
           M * encCol code ρ ∈ outs code pass (fun _ => ∑ b, r b + s) (k.logSet θ (out r'))
   /-- The EC program. -/
   ecP : List (MLoc A Empty)
@@ -131,7 +131,7 @@ structure MeasKit (t : ℕ) where
   ecP_prepT : ∀ a, .prepT a ∉ ecP
   /-- **ECRP and ECCP of the EC program** (Gottesman, Definitions 10.17, 10.18). -/
   ec_sim : ∀ (θ : Empty → F2) (s : ℕ), s ≤ t → ∀ (r' : ℕ → F2) (M : Matrix (A → F2) (A → F2) ℂ),
-    MRun θ 0 ecP s 0 r' M → ∀ ρ, M * enc1 code ρ ∈ outs1 code pass s Set.univ ∧
+    MRun id θ 0 ecP s 0 r' M → ∀ ρ, M * enc1 code ρ ∈ outs1 code pass s Set.univ ∧
       ∀ r, r + s ≤ t → pass r ρ → M * enc1 code ρ ∈ outs1 code pass s {1}
 
 attribute [instance] MeasKit.finA MeasKit.decA MeasKit.finRq MeasKit.decRq MeasKit.decPass

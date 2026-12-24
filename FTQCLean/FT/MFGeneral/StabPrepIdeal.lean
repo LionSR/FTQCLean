@@ -28,7 +28,7 @@ namespace StabKit
 
 open Pauli HilbertStrip SteaneCh Wire
 
-variable {D V J Bc : Type} [DecidableEq V] [Fintype V] {θ : Bc → F2}
+variable {D V J Bc C : Type} [DecidableEq V] [Fintype V] {θ : Bc → F2} [DecidableEq C] {p : V → C}
 variable [Fintype D] [DecidableEq D] {w : D ⊕ D ⊕ Unit ↪ V}
 
 /-- The flip of all cat qubits, as a change of the bits. -/
@@ -129,10 +129,10 @@ theorem Sym.of_ket {T : Matrix (D → F2) J ℂ} {M : Matrix (V → F2) (V → F
 omit [DecidableEq D] in
 /-- The rounds of parity checks without fault commute with the flip of all cat qubits. -/
 theorem chks_sym {t : ℕ} {x₀ : D} {l : ℕ} {r r' : ℕ → F2} {M : Matrix (V → F2) (V → F2) ℂ}
-    (h : MRun θ l (chks w t x₀ l) 0 r r' M) (T : Matrix (D → F2) J ℂ) : Sym w T M := by
+    (h : MRun p θ l (chks w t x₀ l) 0 r r' M) (T : Matrix (D → F2) J ℂ) : Sym w T M := by
   classical
   have key : ∀ (N : ℕ) {r' : ℕ → F2} {M : Matrix (V → F2) (V → F2) ℂ},
-      MRun θ l (rds (chkR w x₀) (Fintype.card D * 4) N l) 0 r r' M → Sym w T M := by
+      MRun p θ l (rds (chkR w x₀) (Fintype.card D * 4) N l) 0 r r' M → Sym w T M := by
     intro N
     induction N with
     | zero =>
@@ -168,7 +168,7 @@ omit [DecidableEq D] in
 /-- The bit flips without fault. -/
 theorem flips_ideal {O : (ℕ → F2) → D → F2} {ks : List D} {l : ℕ} {r r' : ℕ → F2}
     {M : Matrix (V → F2) (V → F2) ℂ}
-    (h : MRun θ l (ks.map fun x => MLoc.pauli (Bc := Bc) (cW w x) (fun r _ => O r x)
+    (h : MRun p θ l (ks.map fun x => MLoc.pauli (Bc := Bc) (cW w x) (fun r _ => O r x)
       fun _ _ => 0) 0 r r' M) (T : Matrix (D → F2) J ℂ) : Sym w T M := by
   classical
   induction ks generalizing l r M with
@@ -207,7 +207,7 @@ theorem flips_ideal {O : (ℕ → F2) → D → F2} {ks : List D} {l : ℕ} {r r
 omit [Fintype D] [DecidableEq D] in
 /-- The preparations of the cat qubits in `|0⟩` without fault. -/
 theorem prep0s_ideal {ks : List D} {l : ℕ} {r r' : ℕ → F2} {M : Matrix (V → F2) (V → F2) ℂ}
-    (h : MRun θ l (ks.map fun x => MLoc.prep0 (Bc := Bc) (cW w x)) 0 r r' M) (z : V → F2)
+    (h : MRun p θ l (ks.map fun x => MLoc.prep0 (Bc := Bc) (cW w x)) 0 r r' M) (z : V → F2)
     (T : Matrix (D → F2) J ℂ) :
     M * ket (dW w) z T ∈ Submodule.span ℂ {N | ∃ z' : V → F2, (∀ x ∈ ks, z' (cW w x) = 0) ∧
       (∀ x ∉ ks, z' (cW w x) = z (cW w x)) ∧ N = ket (dW w) z' T} := by
@@ -245,7 +245,7 @@ omit [Fintype D] [DecidableEq D] in
 /-- The Hadamard gates without fault turn `|0⟩` into a state invariant under `X`. -/
 theorem hads_ideal {ks : List D} (hks : ks.Nodup) {l : ℕ} {r r' : ℕ → F2}
     {M : Matrix (V → F2) (V → F2) ℂ}
-    (h : MRun θ l (ks.map fun x => MLoc.had (Bc := Bc) (cW w x)) 0 r r' M)
+    (h : MRun p θ l (ks.map fun x => MLoc.had (Bc := Bc) (cW w x)) 0 r r' M)
     (T : Matrix (D → F2) J ℂ) :
     (∀ z : V → F2, (∀ x ∈ ks, z (cW w x) = 0) → ∀ x ∈ ks,
       toMatrix (GenPauli.ofX (Pi.single (cW w x) 1) : Pauli V) * (M * ket (dW w) z T) =
@@ -312,11 +312,12 @@ theorem hads_ideal {ks : List D} (hks : ks.Nodup) {l : ℕ} {r r' : ℕ → F2}
 /-- **The preparation of a cat state without fault** (Gottesman, Section 12.2.3): the result is
 `|0…0⟩ + |1…1⟩` on the cat qubits, up to a factor and the states of the other ancillas. -/
 theorem prepCat_ideal {t : ℕ} {x₀ : D} {l : ℕ} {r r' : ℕ → F2}
-    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun θ l (prepCat w t x₀ l) 0 r r' M)
+    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun p θ l (prepCat w t x₀ l) 0 r r' M)
     (z : V → F2) (T : Matrix (D → F2) J ℂ) :
     M * ket (dW w) z T ∈ Submodule.span ℂ {N | ∃ (z' : V → F2) (u : F2),
       N = ket (dW w) (conf w z' 0 u) T + ket (dW w) (conf w z' 1 u) T} := by
-  have hr := prepCat_rough h (Nat.zero_le t) z T
+  have h := h.ideal_id
+  have hr := prepCat_rough (spaced_id w) h (Nat.zero_le t) z T
   have hinv : flipAll w * (M * ket (dW w) z T) = M * ket (dW w) z T := by
     obtain ⟨s₁, s₂, r₁, M₁, M₂, h1, h2, hs, rfl⟩ := h.append_inv
     obtain rfl : s₁ = 0 := by omega
@@ -349,8 +350,8 @@ theorem prepCat_ideal {t : ℕ} {x₀ : D} {l : ℕ} {r r' : ℕ → F2}
       | zero => simp only [Matrix.mul_zero]
       | add a b _ _ ha hb => simp only [Matrix.mul_add, ha, hb]
       | smul c a _ ha => simp only [Matrix.mul_smul, ha]
-    rw [Matrix.mul_assoc, (hS _ (anc_run h1 (fun k hk => plus_anc hk) z T)).2, h5]
-  have key : ∀ v ∈ nearO w T 0 0, (2 : ℂ)⁻¹ • (v + flipAll w * v) ∈
+    rw [Matrix.mul_assoc, (hS _ (anc_run (spaced_id w) h1 (fun k hk => plus_anc hk) z T)).2, h5]
+  have key : ∀ v ∈ nearO id w T 0 0, (2 : ℂ)⁻¹ • (v + flipAll w * v) ∈
       Submodule.span ℂ {N | ∃ (z' : V → F2) (u : F2),
         N = ket (dW w) (conf w z' 0 u) T + ket (dW w) (conf w z' 1 u) T} := by
     intro v hv
@@ -360,7 +361,8 @@ theorem prepCat_ideal {t : ℕ} {x₀ : D} {l : ℕ} {r r' : ℕ → F2}
       obtain ⟨z', b, hz', rfl⟩ := hg
       have h1 : (fun x => z' (cW w x)) = fun _ => b := funext fun x => by
         by_contra hx
-        have h2 := filter_eq_empty_iff.1 (card_eq_zero.1 (Nat.le_zero.1 hz')) (mem_univ x)
+        have h2 := filter_eq_empty_iff.1
+          (card_eq_zero.1 (Nat.le_zero.1 ((colCard_id _).symm.trans_le hz'))) (mem_univ x)
         exact h2 fun h => hx (by rw [h, Pi.zero_apply, zero_add])
       have h2 : ket (dW w) z' T = ket (dW w) (conf w z' (fun _ => b) (z' (qW w))) T := by
         rw [← h1, conf_self]

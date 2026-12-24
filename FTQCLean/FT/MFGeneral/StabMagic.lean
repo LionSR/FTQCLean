@@ -42,13 +42,14 @@ noncomputable def fan (w : D ⊕ D ⊕ Unit ↪ V) (x₀ : D) : List (MLoc V Bc)
     (.prepT (cW w x₀) :: ((sites D).filter fun x => x ≠ x₀).map fun x =>
       .cnot (cW w x₀) (cW w x))
 
-variable [DecidableEq V] [Fintype V] {θ : Bc → F2} {w : D ⊕ D ⊕ Unit ↪ V}
+variable [DecidableEq V] [Fintype V] {θ : Bc → F2} {w : D ⊕ D ⊕ Unit ↪ V} {C : Type}
+  [DecidableEq C] {p : V → C}
 
 omit [Fintype D] in
 /-- The `CNOT` gates copy the value of a cat qubit. -/
 theorem copies_ideal {x₀ : D} {ks : List D} (hnd : ks.Nodup) (hks : x₀ ∉ ks) {l : ℕ}
     {r r' : ℕ → F2} {M : Matrix (V → F2) (V → F2) ℂ}
-    (h : MRun θ l (ks.map fun x => MLoc.cnot (Bc := Bc) (cW w x₀) (cW w x)) 0 r r' M)
+    (h : MRun p θ l (ks.map fun x => MLoc.cnot (Bc := Bc) (cW w x₀) (cW w x)) 0 r r' M)
     (z : V → F2) (f : D → F2) (hf : ∀ x ∈ ks, f x = 0) (u : F2) (T : Matrix (D → F2) J ℂ) :
     M * ket (dW w) (conf w z f u) T =
       ket (dW w) (conf w z (fun x => if x ∈ ks then f x₀ else f x) u) T := by
@@ -77,7 +78,7 @@ theorem copies_ideal {x₀ : D} {ks : List D} (hnd : ks.Nodup) (hks : x₀ ∉ k
 
 /-- **The preparation of the cat qubits without fault.** -/
 theorem fan_ideal {x₀ : D} {l : ℕ} {r r' : ℕ → F2} {M : Matrix (V → F2) (V → F2) ℂ}
-    (h : MRun θ l (fan w x₀) 0 r r' M) (z : V → F2) (T : Matrix (D → F2) J ℂ) :
+    (h : MRun p θ l (fan w x₀) 0 r r' M) (z : V → F2) (T : Matrix (D → F2) J ℂ) :
     M * ket (dW w) z T ∈ Submodule.span ℂ {N | ∃ (z' : V → F2) (u : F2),
       N = ∑ y, MLoc.tAmp y • ket (dW w) (conf w z' (fun _ => y) u) T} := by
   obtain ⟨r₁, M₁, M₂, h1, h2, rfl⟩ := MRun.append_ideal h
@@ -116,8 +117,9 @@ end Fan
 section Magic
 
 variable {ι κ N lam Bc V J : Type} [Fintype ι] [DecidableEq ι] [Fintype N] [DecidableEq N]
-  [Fintype lam] [DecidableEq lam] {S : StabCode ι} (F : S.Frame lam κ)
-  (z₀ : F.toLogicalFrame.ZeroState) (w : ((Fin 2 × N) × ι) ⊕ ((Fin 2 × N) × ι) ⊕ Unit ↪ V)
+  [Fintype lam] [DecidableEq lam] {S : StabCode ι} {Cl : Type} [DecidableEq Cl] {cl : ι → Cl}
+  (F : S.Frame lam κ) (z₀ : F.toLogicalFrame.ZeroState)
+  (w : ((Fin 2 × N) × ι) ⊕ ((Fin 2 × N) × ι) ⊕ Unit ↪ V)
   (x₀ : (Fin 2 × N) × ι) (n : N × lam) (l : ℕ)
 
 /-- **The logical `X` under the control of the cat qubits.** -/
@@ -180,21 +182,22 @@ theorem magic_algebra (n : N) (m b : F2) (L : Matrix (N → F2) J ℂ) :
     simp [Matrix.mul_apply, pauli1, MLoc.ketbra, PauliFrame.ECCircuit.sgn_one]
 
 /-- **The preparation of the logical magic state without fault** (Gottesman, Section 13.4). -/
-theorem tg_DS [DecidableEq V] [Fintype V] {θ : Bc → F2} {r r' : ℕ → F2}
+theorem tg_DS [DecidableEq V] [Fintype V] {C₀ : Type} [DecidableEq C₀] {p : V → C₀}
+    (hw : Spaced p (Prod.map id cl) w) {θ : Bc → F2} {r r' : ℕ → F2}
     {M : Matrix (V → F2) (V → F2) ℂ} {T : Matrix (V → F2) J ℂ}
-    {𝓛 : Set (Matrix (N × lam → F2) J ℂ)} {b : F2} (h : MRun θ l (tg F w x₀ n l) 0 r r' M)
-    (hT : T ∈ DS F z₀ (dW w) 0
+    {𝓛 : Set (Matrix (N × lam → F2) J ℂ)} {b : F2} (h : MRun p θ l (tg F w x₀ n l) 0 r r' M)
+    (hT : T ∈ DS cl F z₀ (dW w) 0
       ((fun L => on1 n (MLoc.ketbra (fun y => if y = 0 then 1 else 0) b) * L) '' 𝓛)) :
-    M * T ∈ DS F z₀ (dW w) 0 ((fun L => on1 n (MLoc.ketbra MLoc.tAmp b) * L) '' 𝓛) := by
+    M * T ∈ DS cl F z₀ (dW w) 0 ((fun L => on1 n (MLoc.ketbra MLoc.tAmp b) * L) '' 𝓛) := by
   obtain ⟨r₁, M₁, M₂, h1, k1, rfl⟩ := MRun.append_ideal h
   obtain ⟨r₂, M₃, M₄, h2, k2, rfl⟩ := MRun.append_ideal k1
   obtain ⟨r₃, M₅, M₆, h3, h4, rfl⟩ := MRun.append_ideal k2
-  change MRun θ (ml F w x₀ n l Bc) _ 0 r₂ r₃ M₅ at h3
+  change MRun p θ (ml F w x₀ n l Bc) _ 0 r₂ r₃ M₅ at h3
   refine mul_mem_of_span ?_ hT
   rintro _ ⟨y₀, E, _, hE, ⟨x, _, ⟨L, hL, rfl⟩, rfl⟩, rfl⟩
   set K := on1 n (MLoc.ketbra (fun y => if y = 0 then 1 else 0) b) * L with hK
   obtain ⟨c, hc⟩ : ∃ c : ℂ, toMatrix E = c • 1 := by
-    rw [GenPauli.weight_eq_zero.1 (Nat.le_zero.1 hE), toMatrix_scalar]
+    rw [colWt_eq_zero.1 (Nat.le_zero.1 hE), toMatrix_scalar]
     exact ⟨_, rfl⟩
   let Z : Matrix ((Fin 2 × N) × ι → F2) ((Fin 2 × N) × lam → F2) ℂ := encP F z₀ 0
   change (M₆ * M₅ * M₃ * M₁) * ket (dW w) y₀ (toMatrix E * (Z * (iot x * K))) ∈ _
@@ -240,13 +243,13 @@ theorem tg_DS [DecidableEq V] [Fintype V] {θ : Bc → F2} {r r' : ℕ → F2}
     ring
   rw [Matrix.mul_assoc, Matrix.mul_assoc, h9, Matrix.mul_smul]
   refine Submodule.smul_mem _ _ ?_
-  have h10 := pau_DS (C := fun r _ => pw (aZ n) (tV F w x₀ n l Bc r)) h4
+  have h10 := pau_DS hw (C := fun r _ => pw (aZ n) (tV F w x₀ n l Bc r)) h4
     (T := ket (dW w) (conf w z' (roO Bc w (sites _) (ml F w x₀ n l Bc) r₃) u)
       (toMatrix 1 * (Z * (iot x *
         ∑ y, (MLoc.tAmp y * sgn (m * y)) • (toMatrix (pw (aX n) y) * K)))))
     (R := 0) (z₀ := z₀)
     (𝓛 := {∑ y, (MLoc.tAmp y * sgn (m * y)) • (toMatrix (pw (aX n) y) * K)})
-    (ket_mem_ES (GenPauli.weight_one).le (Submodule.subset_span ⟨x, _, rfl, rfl⟩))
+    (ket_mem_ES (colWt_one _).le (Submodule.subset_span ⟨x, _, rfl, rfl⟩))
   refine ES_mono le_rfl ?_ h10
   rintro _ ⟨x', _, ⟨_, rfl, rfl⟩, rfl⟩
   refine Submodule.subset_span ⟨x', _, ⟨L, hL, rfl⟩, ?_⟩

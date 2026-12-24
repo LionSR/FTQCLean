@@ -69,9 +69,10 @@ end WRun
 open WRun
 
 /-- The outcomes after a location are those before it, except that of the location. -/
-theorem MStep.eq_of_ne {A Bc : Type} [Fintype A] [DecidableEq A] {θ : Bc → F2} {l : ℕ}
+theorem MStep.eq_of_ne {A Bc C : Type} [Fintype A] [DecidableEq A] [DecidableEq C] {p : A → C}
+    {θ : Bc → F2} {l : ℕ}
     {k : MLoc A Bc} {s : ℕ} {r r' : ℕ → F2} {B : Matrix (A → F2) (A → F2) ℂ}
-    (h : MStep θ l k s r r' B) {i : ℕ} (hi : i ≠ l) : r' i = r i := by
+    (h : MStep p θ l k s r r' B) {i : ℕ} (hi : i ≠ l) : r' i = r i := by
   cases h with
   | ok h =>
     cases k <;> first
@@ -159,7 +160,7 @@ of the location with at most as many faults, wrong views being counted. -/
 def StepSim (w : GWire A Bc O L ↪ V) (μ : ℕ → Bool) (θ : Bc → F2) (l : Fin L) (k : MLoc A Bc)
     (s : ℕ) (z z₁ : V → F2) (r : ℕ → F2) (B : Matrix (A → F2) (A → F2) ℂ) : Prop :=
   (∃ (c : ℂ) (B' : Matrix (A → F2) (A → F2) ℂ) (s' : ℕ) (r' : ℕ → F2), B = c • B' ∧
-    MStep θ l k s' r r' B' ∧
+    MStep id θ l k s' r r' B' ∧
       s' + (bad w μ θ z₁ r' (l.val + 1)).card ≤ s + (bad w μ θ z r l).card) ∧
     (∀ b m, z₁ (w (.c b m)) ≠ z (w (.c b m)) → m = l ∧ 0 < s) ∧
       ∀ x, (∀ y, w y ≠ x) → z₁ x = z x
@@ -194,7 +195,7 @@ theorem stepSim_of_single {l : Fin L} {k : MLoc A Bc} (hk : k.isMeas = false)
     · refine ⟨1, _, 1, r, (one_smul _ _).symm, .fault ?_ (Or.inl rfl), ?_⟩
       · rcases bsl_supp (k₀.fam_local g) hz₁ hz with h0 | h0
         · exact absurd h0 hne
-        · exact h0.2.mono hqs
+        · exact h0.2.mono (hqs.trans (subset_spread id _))
       · have := card_le_card fun p hp => mem_erase.2 (hsub p hp)
         rw [card_erase_of_mem hbad] at this
         have := card_pos.2 ⟨_, hbad⟩
@@ -217,7 +218,8 @@ theorem stepSim_of_single {l : Fin L} {k : MLoc A Bc} (hk : k.isMeas = false)
         · have := w.injective h
           simp only [GWire.c.injEq] at this
           exact hm this.2.symm
-    refine ⟨⟨1, B, 1, r, (one_smul _ _).symm, .fault (hB.mono hqs) (Or.inl rfl), ?_⟩,
+    refine ⟨⟨1, B, 1, r, (one_smul _ _).symm, .fault (hB.mono (hqs.trans (subset_spread id _)))
+      (Or.inl rfl), ?_⟩,
       fun b m h => ⟨by_contra fun hm => h (hc b m hm), Nat.one_pos⟩,
       fun x hx => hoff x fun h' => ?_⟩
     · have := card_le_card fun p (hp : p ∈ bad w μ θ z₁ r (l.val + 1)) =>

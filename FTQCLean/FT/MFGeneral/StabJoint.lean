@@ -155,7 +155,8 @@ theorem jO_congr [Fintype K] {l : ℕ} {r r' : ℕ → F2}
     (fun l r r' h' => jV_congr h') fun i h1 h2 => h i h1 (by rwa [jm, length_rds length_jr])
   rw [jO, h1, ← jO]
 
-variable [DecidableEq V] [Fintype V] {θ : Bc → F2}
+variable [DecidableEq V] [Fintype V] {θ : Bc → F2} {C Q : Type} [DecidableEq C] [DecidableEq Q]
+  {p : V → C} {q : D → Q}
 
 /-- The operators measured. -/
 noncomputable def jA (θ : Bc → F2) (en : K → List (Option Bc × Pauli D)) (k : K) :
@@ -164,7 +165,7 @@ noncomputable def jA (θ : Bc → F2) (en : K → List (Option Bc × Pauli D)) (
 
 /-- **One round without fault** projects onto the eigenspaces of the outcomes. -/
 theorem jr_ideal (hks : ks.Nodup) {l : ℕ} {r r' : ℕ → F2} {M : Matrix (V → F2) (V → F2) ℂ}
-    (h : MRun θ l (jr w t x₀ en ks l) 0 r r' M) (z : V → F2) (T : Matrix (D → F2) J ℂ) :
+    (h : MRun p θ l (jr w t x₀ en ks l) 0 r r' M) (z : V → F2) (T : Matrix (D → F2) J ℂ) :
     M * ket (dW w) z T ∈ Submodule.span ℂ {N | ∃ z' : V → F2,
       N = ket (dW w) z' (Pj (jA θ en) (jV w t x₀ en ks l r') ks * T)} := by
   induction ks generalizing l r M z T with
@@ -192,23 +193,23 @@ theorem jr_ideal (hks : ks.Nodup) {l : ℕ} {r r' : ℕ → F2} {M : Matrix (V �
 
 omit [DecidableEq K] in
 /-- **One round with `s ≤ t` faults** applies products of the operators measured, up to an error
-on at most `s` sites. -/
-theorem jr_rough {l s : ℕ} {r r' : ℕ → F2} {M : Matrix (V → F2) (V → F2) ℂ}
-    (h : MRun θ l (jr w t x₀ en ks l) s r r' M) (hs : s ≤ t) (z : V → F2)
+in at most `s` columns. -/
+theorem jr_rough (hw : Spaced p q w) {l s : ℕ} {r r' : ℕ → F2} {M : Matrix (V → F2) (V → F2) ℂ}
+    (h : MRun p θ l (jr w t x₀ en ks l) s r r' M) (hs : s ≤ t) (z : V → F2)
     (T : Matrix (D → F2) J ℂ) :
-    M * ket (dW w) z T ∈ Submodule.span ℂ {N | ∃ (z' : V → F2) (E g : Pauli D), E.weight ≤ s ∧
+    M * ket (dW w) z T ∈ Submodule.span ℂ {N | ∃ (z' : V → F2) (E g : Pauli D), colWt q E ≤ s ∧
       g ∈ Subgroup.closure (Set.range fun k => enV θ (en k)) ∧
         N = ket (dW w) z' (toMatrix E * (toMatrix g * T))} := by
   induction ks generalizing l s r M z T with
   | nil =>
     cases h
     rw [Matrix.one_mul]
-    exact Submodule.subset_span ⟨z, 1, 1, by simp [GenPauli.weight_eq_card_support,
-      GenPauli.support_def], one_mem _, by rw [map_one, Matrix.one_mul, Matrix.one_mul]⟩
+    exact Submodule.subset_span
+      ⟨z, 1, 1, (colWt_one q).le, one_mem _, by rw [map_one, Matrix.one_mul, Matrix.one_mul]⟩
   | cons k ks ih =>
     obtain ⟨s₁, s₂, r₁, M₁, M₂, h1, h2, rfl, rfl⟩ := MRun.append_inv h
     rw [Matrix.mul_assoc]
-    refine mul_mem_of_span ?_ (cm_rough h1 (by omega) z T)
+    refine mul_mem_of_span ?_ (cm_rough hw h1 (by omega) z T)
     rintro _ ⟨z', b, E, hE, rfl⟩
     refine Submodule.span_le.2 ?_ (ih h2 (by omega) z' (toMatrix (E * pw (enV θ (en k)) b) * T))
     rintro _ ⟨z'', E', g, hE', hg, rfl⟩
@@ -220,7 +221,7 @@ theorem jr_rough {l s : ℕ} {r r' : ℕ → F2} {M : Matrix (V → F2) (V → F
       simp only [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
     rw [h3, ket_smul]
     refine Submodule.smul_mem _ _ (Submodule.subset_span ?_)
-    exact ⟨z'', E' * E, g * pw (enV θ (en k)) b, (GenPauli.weight_mul_le _ _).trans (by omega),
+    exact ⟨z'', E' * E, g * pw (enV θ (en k)) b, (colWt_mul_le q _ _).trans (by omega),
       mul_mem hg (pw_mem (Subgroup.subset_closure (Set.mem_range_self k)) b), rfl⟩
 
 /-! ### The repeated measurement -/
@@ -263,29 +264,28 @@ theorem closure_mul_Pj (hsq : ∀ k, jA θ en k * jA θ en k = 1)
           h2, Matrix.mul_one]
 
 /-- **The repeated measurement with `s ≤ t` faults** (Gottesman, Section 12.2.3) projects onto
-the eigenspaces of the outcomes decided, up to errors on at most `s` sites before and after the
+the eigenspaces of the outcomes decided, up to errors in at most `s` columns before and after the
 projection. -/
-theorem jm_run [Fintype K] (hsq : ∀ k, jA θ en k * jA θ en k = 1)
+theorem jm_run [Fintype K] (hw : Spaced p q w) (hsq : ∀ k, jA θ en k * jA θ en k = 1)
     (hA : ∀ k k', Commute (jA θ en k) (jA θ en k')) (hks : ∀ k, k ∈ ks) (hnd : ks.Nodup)
     {l s : ℕ} {r r' : ℕ → F2} {M : Matrix (V → F2) (V → F2) ℂ}
-    (h : MRun θ l (jm w t x₀ en ks l) s r r' M) (hs : s ≤ t) (z : V → F2)
+    (h : MRun p θ l (jm w t x₀ en ks l) s r r' M) (hs : s ≤ t) (z : V → F2)
     (T : Matrix (D → F2) J ℂ) :
     M * ket (dW w) z T ∈ Submodule.span ℂ {N | ∃ (z' : V → F2) (E₁ E₂ : Pauli D),
-      E₁.weight + E₂.weight ≤ s ∧ N = ket (dW w) z' (toMatrix E₂ *
+      colWt q E₁ + colWt q E₂ ≤ s ∧ N = ket (dW w) z' (toMatrix E₂ *
         (Pj (jA θ en) (jO w t x₀ en ks l r') ks * (toMatrix E₁ * T)))} := by
   let Γ := Subgroup.closure (Set.range fun k => enV θ (en k))
   let P : (K → F2) → Matrix (D → F2) (D → F2) ℂ := fun o => Pj (jA θ en) o ks
   let U : ℕ → Submodule ℂ (Matrix (V → F2) J ℂ) := fun s => Submodule.span ℂ
-    {N | ∃ (z' : V → F2) (E g : Pauli D), E.weight ≤ s ∧ g ∈ Γ ∧
+    {N | ∃ (z' : V → F2) (E g : Pauli D), colWt q E ≤ s ∧ g ∈ Γ ∧
       N = ket (dW w) z' (toMatrix E * (toMatrix g * T))}
   let B : (K → F2) → ℕ → Submodule ℂ (Matrix (V → F2) J ℂ) := fun o s => Submodule.span ℂ
-    {N | ∃ (z' : V → F2) (E₁ E₂ : Pauli D), E₁.weight + E₂.weight ≤ s ∧
+    {N | ∃ (z' : V → F2) (E₁ E₂ : Pauli D), colWt q E₁ + colWt q E₂ ≤ s ∧
       N = ket (dW w) z' (toMatrix E₂ * (P o * (toMatrix E₁ * T)))}
   let R : (K → F2) → Submodule ℂ (Matrix (V → F2) J ℂ) := fun o => Submodule.span ℂ
     {N | ∃ (z' : V → F2) (T' : Matrix (D → F2) J ℂ), (∀ k, jA θ en k * T' = sgn (o k) • T') ∧
       N = ket (dW w) z' T'}
-  have h1 : (1 : Pauli D).weight = 0 := by
-    simp [GenPauli.weight_eq_card_support, GenPauli.support_def]
+  have h1 : colWt q (1 : Pauli D) = 0 := colWt_one q
   have hrun := rounds_of_run (v := jV w t x₀ en ks) length_jr (fun l r r' h => jV_congr h) h
   have h0 : ket (dW w) z T ∈ U 0 := Submodule.subset_span ⟨z, 1, 1, h1.le, one_mem _, by
     rw [map_one, Matrix.one_mul, Matrix.one_mul]⟩
@@ -319,18 +319,18 @@ theorem jm_run [Fintype K] (hsq : ∀ k, jA θ en k * jA θ en k = 1)
   · rintro s' o M s v hs' ⟨l, r, r', h, rfl⟩ hv
     refine mul_mem_of_span ?_ hv
     rintro _ ⟨z, E, g, hE, hg, rfl⟩
-    refine Submodule.span_le.2 ?_ (jr_rough h (by omega) z _)
+    refine Submodule.span_le.2 ?_ (jr_rough hw h (by omega) z _)
     rintro _ ⟨z', E', g', hE', hg', rfl⟩
     obtain ⟨c, hc⟩ := toMatrix_swap g' E
     rw [← Matrix.mul_assoc (toMatrix g'), hc, Matrix.smul_mul, Matrix.mul_smul, ket_smul,
       Matrix.mul_assoc, ← Matrix.mul_assoc (toMatrix E'), ← Matrix.mul_assoc (toMatrix g'),
       ← map_mul, ← map_mul]
     refine Submodule.smul_mem _ _ (Submodule.subset_span ?_)
-    exact ⟨z', _, _, (GenPauli.weight_mul_le _ _).trans (by omega), mul_mem hg' hg, rfl⟩
+    exact ⟨z', _, _, (colWt_mul_le q _ _).trans (by omega), mul_mem hg' hg, rfl⟩
   · rintro s' o M s v a hs' ⟨l, r, r', h, rfl⟩ hv
     refine mul_mem_of_span ?_ hv
     rintro _ ⟨z, E₁, E₂, hE, rfl⟩
-    refine Submodule.span_le.2 ?_ (jr_rough h (by omega) z _)
+    refine Submodule.span_le.2 ?_ (jr_rough hw h (by omega) z _)
     rintro _ ⟨z', E', g', hE', hg', rfl⟩
     obtain ⟨c, hc⟩ := toMatrix_swap g' E₂
     obtain ⟨c', hc', -⟩ := closure_mul_Pj hsq hA hks a hg'
@@ -338,7 +338,7 @@ theorem jm_run [Fintype K] (hsq : ∀ k, jA θ en k * jA θ en k = 1)
       Matrix.mul_assoc, ← Matrix.mul_assoc (toMatrix g'), hc', Matrix.smul_mul, Matrix.mul_smul,
       Matrix.mul_smul, ket_smul, ← Matrix.mul_assoc (toMatrix E'), ← map_mul]
     refine Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (Submodule.subset_span ?_))
-    exact ⟨z', _, _, (Nat.add_le_add_left (GenPauli.weight_mul_le _ _) _).trans (by omega), rfl⟩
+    exact ⟨z', _, _, (Nat.add_le_add_left (colWt_mul_le q _ _) _).trans (by omega), rfl⟩
   · rintro o M v a ⟨l, r, r', h, rfl⟩ hv hne
     obtain ⟨k, hk⟩ := Function.ne_iff.1 hne
     refine (Submodule.mem_bot ℂ).1 (mul_mem_of_span ?_ hv)

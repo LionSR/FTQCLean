@@ -32,7 +32,8 @@ namespace StabKit
 
 open Pauli HilbertStrip SteaneCh Wire
 
-variable {D V J Bc : Type} [DecidableEq V] [Fintype V] {θ : Bc → F2}
+variable {D V J Bc C Q : Type} [DecidableEq V] [Fintype V] {θ : Bc → F2} [DecidableEq C]
+  [DecidableEq Q] {p : V → C} {q : D → Q}
 
 /-- The operator of a location acts on its qubits. -/
 theorem ideal_supported {k : MLoc V Bc} {l : ℕ} {r r' : ℕ → F2} {B : Matrix (V → F2) (V → F2) ℂ}
@@ -56,32 +57,31 @@ theorem ideal_supported {k : MLoc V Bc} {l : ℕ} {r r' : ℕ → F2} {B : Matri
     rw [h.2]
     exact MFGad.isSupportedOn_on1 _ _
 
-/-- The operator of a run acts on the qubits of its locations. -/
+/-- The operator of a run acts on the registers of the qubits of its locations. -/
 theorem run_supported {P : List (MLoc V Bc)} {l s : ℕ} {r r' : ℕ → F2}
-    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun θ l P s r r' M) {S : Finset V}
-    (hS : ∀ k ∈ P, k.wires ⊆ S) : Matrix.IsSupportedOn (X := fun _ : V => F2) M S :=
-  h.isSupportedOn hS fun k hk _ _ _ _ hi => (ideal_supported hi).mono (hS k hk)
+    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun p θ l P s r r' M) {S : Finset V}
+    (hS : ∀ k ∈ P, spread p k.wires ⊆ S) : Matrix.IsSupportedOn (X := fun _ : V => F2) M S :=
+  h.isSupportedOn hS fun k hk _ _ _ _ hi => (ideal_supported hi).mono
+    ((subset_spread p _).trans (hS k hk))
 
 variable [Fintype D] [DecidableEq D] {w : D ⊕ D ⊕ Unit ↪ V}
 
-/-- The ancillas. -/
-def anc (w : D ⊕ D ⊕ Unit ↪ V) : Finset V := (univ.map (dW w))ᶜ
-
-omit [DecidableEq D] in
-/-- The qubits that are not data qubits. -/
-theorem mem_anc {v : V} : v ∈ anc w ↔ ∀ x, dW w x ≠ v := by
-  simp [anc]
-
-omit [DecidableEq D] in
-/-- **Any run on the ancillas** changes their basis states only. -/
-theorem anc_run {P : List (MLoc V Bc)} {l s : ℕ} {r r' : ℕ → F2}
-    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun θ l P s r r' M) (hP : ∀ k ∈ P, k.wires ⊆ anc w)
-    (z : V → F2) (T : Matrix (D → F2) J ℂ) :
+omit [Fintype D] [DecidableEq D] [DecidableEq Q] in
+/-- **Any run on the cat qubits** changes the basis states of the ancillas only. -/
+theorem anc_run [Finite D] (hw : Spaced p q w) {P : List (MLoc V Bc)} {l s : ℕ} {r r' : ℕ → F2}
+    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun p θ l P s r r' M)
+    (hP : ∀ k ∈ P, ∀ v ∈ k.wires, ∃ x, v = cW w x) (z : V → F2) (T : Matrix (D → F2) J ℂ) :
     M * ket (dW w) z T ∈ Submodule.span ℂ {N | ∃ z' : V → F2, N = ket (dW w) z' T} := by
-  refine Submodule.span_mono ?_ (mul_ket_off (run_supported h hP)
-    (fun x hx => mem_anc.1 hx x rfl) z T)
-  rintro _ ⟨z', -, rfl⟩
-  exact ⟨z', rfl⟩
+  classical
+  refine Submodule.span_mono ?_ (mul_ket_off (S := univ.filter fun v => ∃ x, p (cW w x) = p v)
+    (run_supported h fun k hk v hv => ?_) (fun x hx => ?_) z T)
+  · rintro _ ⟨z', -, rfl⟩
+    exact ⟨z', rfl⟩
+  · obtain ⟨a, ha, hav⟩ := mem_spread.1 hv
+    obtain ⟨x, rfl⟩ := hP k hk a ha
+    exact mem_filter.2 ⟨mem_univ v, x, hav⟩
+  · obtain ⟨y, hy⟩ := (mem_filter.1 hx).2
+    exact hw.cat_ne_dat y x hy
 
 /-! ### The decision and the bit flips -/
 
@@ -144,37 +144,37 @@ theorem catO_congr {t : ℕ} {x₀ : D} {l : ℕ} {r r' : ℕ → F2}
       h i h1 (by rwa [chks, length_rds (length_chkR x₀)])
   rw [catO, h1, ← catO]
 
-/-- The states with the parities `o` up to `s` bit flips. -/
-def nearO (w : D ⊕ D ⊕ Unit ↪ V) (T : Matrix (D → F2) J ℂ) (o : D → F2) (s : ℕ) :
+/-- The states with the parities `o` up to bit flips in `s` columns. -/
+def nearO (q : D → Q) (w : D ⊕ D ⊕ Unit ↪ V) (T : Matrix (D → F2) J ℂ) (o : D → F2) (s : ℕ) :
     Submodule ℂ (Matrix (V → F2) J ℂ) :=
   Submodule.span ℂ {N | ∃ (z : V → F2) (b : F2),
-    (univ.filter fun x => z (cW w x) ≠ o x + b).card ≤ s ∧ N = ket (dW w) z T}
+    colCard q (univ.filter fun x => z (cW w x) ≠ o x + b) ≤ s ∧ N = ket (dW w) z T}
 
 omit [Fintype V] [DecidableEq V] [DecidableEq D] in
 /-- A few more changes. -/
 theorem near_mono {o : D → F2} {b : F2} {s s' : ℕ} {z z' : V → F2}
-    (h : (univ.filter fun x => z (cW w x) ≠ o x + b).card ≤ s) (h' : catDist w z z' ≤ s') :
-    (univ.filter fun x => z' (cW w x) ≠ o x + b).card ≤ s + s' := by
-  classical
-  refine (card_le_card fun x hx => ?_).trans ((card_union_le _ _).trans (Nat.add_le_add h h'))
-  rw [mem_union, mem_filter, mem_filter]
+    (h : colCard q (univ.filter fun x => z (cW w x) ≠ o x + b) ≤ s) (h' : catDist q w z z' ≤ s') :
+    colCard q (univ.filter fun x => z' (cW w x) ≠ o x + b) ≤ s + s' := by
+  refine (colCard_le_add q fun x hx => ?_).trans (Nat.add_le_add h h')
+  rw [mem_filter, mem_filter]
   by_cases hz : z' (cW w x) = z (cW w x)
   · exact .inl ⟨mem_univ _, hz ▸ (mem_filter.1 hx).2⟩
   · exact .inr ⟨mem_univ _, hz⟩
 
-/-- **The rounds of parity checks decide the right parities**, up to one bit flip for each
-fault. -/
-theorem chks_rough {t : ℕ} {x₀ : D} {l s : ℕ} {r r' : ℕ → F2} {M : Matrix (V → F2) (V → F2) ℂ}
-    (h : MRun θ l (chks w t x₀ l) s r r' M) (hs : s ≤ t) (T : Matrix (D → F2) J ℂ)
+/-- **The rounds of parity checks decide the right parities**, up to bit flips in one
+column for each fault. -/
+theorem chks_rough (hw : Spaced p q w) {t : ℕ} {x₀ : D} {l s : ℕ} {r r' : ℕ → F2}
+    {M : Matrix (V → F2) (V → F2) ℂ}
+    (h : MRun p θ l (chks w t x₀ l) s r r' M) (hs : s ≤ t) (T : Matrix (D → F2) J ℂ)
     {v : Matrix (V → F2) J ℂ} (hv : v ∈ Submodule.span ℂ {N | ∃ z, N = ket (dW w) z T}) :
-    M * v ∈ nearO w T (catO Bc w t x₀ l r') s := by
+    M * v ∈ nearO q w T (catO Bc w t x₀ l r') s := by
   classical
   have hrun := rounds_of_run (v := chkV (Bc := Bc) w x₀) (length_chkR x₀)
     (fun l r r' h => chkV_congr w (by rwa [length_chkR])) h
-  have hstep : ∀ {s l r r' M}, MRun θ l (chkR w x₀ l) s r r' M → ∀ z,
-      M * ket (dW w) z T ∈ Submodule.span ℂ {N | ∃ z' : V → F2, catDist w z z' ≤ s ∧
-        N = ket (dW w) z' T} := fun h z => quiet_run (fun k hk => quiet_of_mem hk) h z T
-  have h0 : ∀ {l r r' M}, MRun θ l (chkR w x₀ l) 0 r r' M → ∀ z,
+  have hstep : ∀ {s l r r' M}, MRun p θ l (chkR w x₀ l) s r r' M → ∀ z,
+      M * ket (dW w) z T ∈ Submodule.span ℂ {N | ∃ z' : V → F2, catDist q w z z' ≤ s ∧
+        N = ket (dW w) z' T} := fun h z => quiet_run hw (fun k hk => quiet_of_mem hk) h z T
+  have h0 : ∀ {l r r' M}, MRun p θ l (chkR w x₀ l) 0 r r' M → ∀ z,
       M * ket (dW w) z T = 0 ∨ (fun x => z (cW w x₀) + z (cW w x)) = chkV (Bc := Bc) w x₀ l r' ∧
         ∃ (a : ℂ) (u : F2),
           M * ket (dW w) z T = a • ket (dW w) (conf w z (fun x => z (cW w x)) u) T := by
@@ -191,7 +191,7 @@ theorem chks_rough {t : ℕ} {x₀ : D} {l s : ℕ} {r r' : ℕ → F2} {M : Mat
     {N | ∃ z, (fun x => z (cW w x₀) + z (cW w x)) = o ∧ N = ket (dW w) z T}
   have key := hrun.decide_eq (t := t) (s₀ := 0) (v := v)
     (U := fun _ => (Submodule.span ℂ {N | ∃ z, N = ket (dW w) z T} : Set _))
-    (B := fun o s => (nearO w T o s : Set _)) (R := fun o => (R o : Set _)) ?_ ?_ ?_ ?_
+    (B := fun o s => (nearO q w T o s : Set _)) (R := fun o => (R o : Set _)) ?_ ?_ ?_ ?_
     (by omega) hv (length_hist _ _ _ _ _)
   · rcases key with key | ⟨o, ho, key⟩
     · rw [key]
@@ -208,8 +208,7 @@ theorem chks_rough {t : ℕ} {x₀ : D} {l s : ℕ} {r r' : ℕ → F2} {M : Mat
         exact zero_mem _
       · rw [h2]
         refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, z (cW w x₀), ?_, rfl⟩)
-        refine le_of_eq_of_le (card_eq_zero.2 (filter_eq_empty_iff.2 fun x _ h => h ?_))
-          (Nat.zero_le _)
+        refine le_of_eq_of_le (colCard_eq_zero q fun x h => (mem_filter.1 h).2 ?_) (Nat.zero_le _)
         rw [conf_cW, ← h1, add_right_comm, CharTwo.add_self_eq_zero, zero_add]
     · refine mul_mem_of_span ?_ hv
       rintro _ ⟨z, rfl⟩
@@ -240,24 +239,27 @@ theorem chks_rough {t : ℕ} {x₀ : D} {l s : ℕ} {r r' : ℕ → F2} {M : Mat
     · exact (Submodule.mem_bot ℂ).2 h1
     · exact absurd (h1.symm.trans hz) hne
 
-/-- **The bit flips with `s` faults** flip the cat qubits as decided, except for at most `s`. -/
-theorem flips_run_aux {O : (ℕ → F2) → D → F2} {ks : List D} (hks : ks.Nodup) {l s : ℕ}
+/-- **The bit flips with `s` faults** flip the cat qubits as decided, except in at most `s`
+columns. -/
+theorem flips_run_aux (hw : Spaced p q w) {O : (ℕ → F2) → D → F2} {ks : List D} (hks : ks.Nodup)
+    {l s : ℕ}
     {r r' : ℕ → F2} {M : Matrix (V → F2) (V → F2) ℂ}
-    (h : MRun θ l (ks.map fun x => MLoc.pauli (Bc := Bc) (cW w x) (fun r _ => O r x)
+    (h : MRun p θ l (ks.map fun x => MLoc.pauli (Bc := Bc) (cW w x) (fun r _ => O r x)
       fun _ _ => 0) s r r' M) (z : V → F2) (T : Matrix (D → F2) J ℂ) :
     M * ket (dW w) z T ∈ Submodule.span ℂ {N | ∃ z' : V → F2,
-      (univ.filter fun x => z' (cW w x) ≠ z (cW w x) + if x ∈ ks then O r x else 0).card ≤ s ∧
+      colCard q (univ.filter fun x => z' (cW w x) ≠ z (cW w x) + if x ∈ ks then O r x else 0) ≤ s ∧
         N = ket (dW w) z' T} := by
   induction ks generalizing l s r M z with
   | nil =>
     cases h
     rw [Matrix.one_mul]
-    exact Submodule.subset_span ⟨z, by simp, rfl⟩
+    exact Submodule.subset_span ⟨z, (colCard_eq_zero q (by simp)).le, rfl⟩
   | cons k ks ih =>
     obtain ⟨s₁, s₂, r₁, M₁, M₂, h1, h2, rfl, rfl⟩ := h.cons_inv
     have hk := List.nodup_cons.1 hks
     have h3 : r₁ = r ∧ M₁ * ket (dW w) z T ∈ Submodule.span ℂ {N | ∃ z' : V → F2,
-        (univ.filter fun x => z' (cW w x) ≠ z (cW w x) + if x = k then O r k else 0).card ≤ s₁ ∧
+        colCard q (univ.filter fun x => z' (cW w x) ≠
+          z (cW w x) + if x = k then O r k else 0) ≤ s₁ ∧
           N = ket (dW w) z' T} := by
       cases h1 with
       | ok h1 =>
@@ -267,8 +269,8 @@ theorem flips_run_aux {O : (ℕ → F2) → D → F2} {ks : List D} (hks : ks.No
         refine sum_mem fun y _ => ?_
         rw [pauli1, of_apply]
         by_cases hy : y = z (cW w k) + O r₁ k
-        · refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, le_of_eq (card_eq_zero.2
-            (filter_eq_empty_iff.2 fun x _ h => h ?_)), rfl⟩)
+        · refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, le_of_eq (colCard_eq_zero q
+            fun x h => (mem_filter.1 h).2 ?_), rfl⟩)
           by_cases hx : x = k
           · rw [hx, Function.update_self, ite_eq_left rfl, hy]
           · rw [Function.update_of_ne fun h => hx ((cW w).injective h), ite_eq_right hx, add_zero]
@@ -276,24 +278,27 @@ theorem flips_run_aux {O : (ℕ → F2) → D → F2} {ks : List D} (hks : ks.No
           exact zero_mem _
       | fault hB hr =>
         refine ⟨hr.elim id fun h => absurd h.1 Bool.false_ne_true, ?_⟩
-        refine Submodule.span_mono ?_ (mul_ket_off hB (fun x hx =>
-          cW_ne_dW w k x (mem_singleton.1 hx).symm) z T)
-        rintro _ ⟨z', hz', rfl⟩
-        refine ⟨z', (card_le_card (t := {k}) fun x hx => ?_).trans (card_singleton k).le, rfl⟩
-        by_contra hxk
-        rw [mem_singleton] at hxk
-        refine (mem_filter.1 hx).2 ?_
-        rw [ite_eq_right hxk, add_zero]
-        exact hz' _ fun h => hxk ((cW w).injective (mem_singleton.1 h))
+        refine Submodule.span_mono ?_ (mul_ket_off hB (fun x hx => ?_) z T)
+        · rintro _ ⟨z', hz', rfl⟩
+          refine ⟨z', colCard_le_one (q k) fun x hx => ?_, rfl⟩
+          by_contra hxk
+          refine (mem_filter.1 hx).2 ?_
+          rw [ite_eq_right fun h => hxk (by rw [h]), add_zero]
+          refine hz' _ fun h => hxk ?_
+          obtain ⟨a, ha, h⟩ := mem_spread.1 h
+          rw [mem_singleton.1 ha] at h
+          exact (hw.cat h).symm
+        · obtain ⟨a, ha, h⟩ := mem_spread.1 hx
+          rw [mem_singleton.1 ha] at h
+          exact hw.cat_ne_dat k x h
     obtain ⟨rfl, h3⟩ := h3
     rw [Matrix.mul_assoc]
     refine mul_mem_of_span ?_ h3
     rintro _ ⟨z₁, hz₁, rfl⟩
     refine Submodule.span_mono ?_ (ih hk.2 h2 z₁)
     rintro _ ⟨z₂, hz₂, rfl⟩
-    refine ⟨z₂, (card_le_card fun x hx => ?_).trans ((card_union_le _ _).trans
-      (Nat.add_le_add hz₁ hz₂)), rfl⟩
-    rw [mem_union, mem_filter, mem_filter]
+    refine ⟨z₂, (colCard_le_add q fun x hx => ?_).trans (Nat.add_le_add hz₁ hz₂), rfl⟩
+    rw [mem_filter, mem_filter]
     by_contra hcon
     push Not at hcon
     refine (mem_filter.1 hx).2 ?_
@@ -304,32 +309,29 @@ theorem flips_run_aux {O : (ℕ → F2) → D → F2} {ks : List D} (hks : ks.No
     · rw [ite_eq_right hxk, zero_add]
       simp only [List.mem_cons, hxk, false_or]
 
-omit [DecidableEq D] in
-/-- The locations of the preparation of `|+…+⟩` act on the ancillas. -/
-theorem plus_anc {k : MLoc V Bc} (hk : k ∈ plus w) : k.wires ⊆ anc w := by
+omit [DecidableEq D] [Fintype V] in
+/-- The locations of the preparation of `|+…+⟩` act on the cat qubits. -/
+theorem plus_anc {k : MLoc V Bc} (hk : k ∈ plus w) : ∀ v ∈ k.wires, ∃ x, v = cW w x := by
   rw [plus, List.mem_append, List.mem_map, List.mem_map] at hk
-  rcases hk with ⟨x, -, rfl⟩ | ⟨x, -, rfl⟩ <;> intro v hv
-  all_goals
-    rw [mem_singleton.1 hv]
-    exact mem_anc.2 fun y => (cW_ne_dW w x y).symm
+  rcases hk with ⟨x, -, rfl⟩ | ⟨x, -, rfl⟩ <;> exact fun v hv => ⟨x, mem_singleton.1 hv⟩
 
 /-- **The preparation of a cat state with `s ≤ t` faults** (Gottesman, Section 12.2.3): the
-result is a combination of basis states that differ from `0…0` or from `1…1` on at most `s`
-qubits. -/
-theorem prepCat_rough {t : ℕ} {x₀ : D} {l s : ℕ} {r r' : ℕ → F2}
-    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun θ l (prepCat w t x₀ l) s r r' M) (hs : s ≤ t)
-    (z : V → F2) (T : Matrix (D → F2) J ℂ) : M * ket (dW w) z T ∈ nearO w T 0 s := by
+result is a combination of basis states that differ from `0…0` or from `1…1` in at most `s`
+columns. -/
+theorem prepCat_rough (hw : Spaced p q w) {t : ℕ} {x₀ : D} {l s : ℕ} {r r' : ℕ → F2}
+    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun p θ l (prepCat w t x₀ l) s r r' M) (hs : s ≤ t)
+    (z : V → F2) (T : Matrix (D → F2) J ℂ) : M * ket (dW w) z T ∈ nearO q w T 0 s := by
   obtain ⟨s₁, s₂, r₁, M₁, M₂, h1, h2, rfl, rfl⟩ := h.append_inv
   obtain ⟨s₃, s₄, r₂, M₃, M₄, h3, h4, rfl, rfl⟩ := h2.append_inv
-  have h5 := chks_rough h3 (by omega) T (anc_run h1 (fun k hk => plus_anc hk) z T)
+  have h5 := chks_rough hw h3 (by omega) T (anc_run hw h1 (fun k hk => plus_anc hk) z T)
   rw [Matrix.mul_assoc, Matrix.mul_assoc]
   refine mul_mem_of_span ?_ h5
   rintro _ ⟨z₁, b, hz₁, rfl⟩
-  refine Submodule.span_mono ?_ (flips_run_aux nodup_sites h4 z₁ T)
+  refine Submodule.span_mono ?_ (flips_run_aux hw nodup_sites h4 z₁ T)
   rintro _ ⟨z₂, hz₂, rfl⟩
-  refine ⟨z₂, b, (card_le_card fun x hx => ?_).trans ((card_union_le _ _).trans
-    ((Nat.add_le_add hz₁ hz₂).trans (by omega))), rfl⟩
-  rw [mem_union, mem_filter, mem_filter]
+  refine ⟨z₂, b, (colCard_le_add q fun x hx => ?_).trans
+    ((Nat.add_le_add hz₁ hz₂).trans (by omega)), rfl⟩
+  rw [mem_filter, mem_filter]
   by_contra hcon
   push Not at hcon
   refine (mem_filter.1 hx).2 ?_

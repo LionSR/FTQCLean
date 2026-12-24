@@ -24,11 +24,11 @@ locations of the simulation are subject to the noise.
 * `StabKit.exists_level_statDist_top_stabCode`: **Theorem 15.5** for all logical qubits of a code.
 * `StabKit.exists_threshold_regs_stabCode`: one positive threshold for all circuits and accuracies.
 
-**Scope restriction (Clifford circuits, noiseless encoding of the input, lower levels):** as in
+**Scope restriction (Clifford circuits, noiseless encoding of the input):** as in
 `StabKit.exists_level_statDist_stabCode`, the magic state is not in the alphabet, the input state is
 arbitrary and encoded without noise, and the bound of the theorem on the overhead is not proved.
-Only the blocks of the highest level encode `k` logical qubits, those of the levels below encode
-one.
+In this file the blocks of the levels below the highest encode one qubit each;
+`StabKit.exists_level_statDist_tower_regs` has all logical qubits at every level.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definition 10.5, Sections 12.4, 13.4, 15.8.3, Theorem 15.5 (p. 309), Lemmas 15.6

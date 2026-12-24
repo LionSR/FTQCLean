@@ -6,9 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Generic.KitMeasDecode
 import FTQCLean.FT.Generic.KitMeasProgram
 import FTQCLean.FT.Generic.KitMeasSlices
-import FTQCLean.FT.Generic.KitSteaneBridge
-import FTQCLean.FT.Generic.KitSteaneInj
-import FTQCLean.FT.Generic.KitUnivTower
+import FTQCLean.FT.Generic.KitRegroup
 
 /-!
 # The gadget table given by lists of locations (Definition 10.5)
@@ -29,9 +27,8 @@ The scratch memory of a block holds the record of the outcomes of a gadget.
 
 ## Main statements
 
-* `Kit.ofTable_isFTF`: it is fault tolerant, the gadgets of the fragile shapes being correct
-  without faults only (Gottesman, Sections 13.3, 13.5).
-
+* `Kit.ofTable_isFTFOn`: it is fault tolerant for faults on registers of qubits, the gadgets of the
+  fragile shapes being correct without faults only (Gottesman, Sections 13.3, 13.5).
 * `Kit.ofTable_fragLocal`: the magic state is prepared at most once in a gadget.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
@@ -143,27 +140,33 @@ noncomputable def ofTable : Kit A' (alph u rdL) V (Fin L → F2) Rq where
 
 variable {pass : ℕ → Rq → Prop} [∀ r x, Decidable (pass r x)]
   (hf : ∀ r, Cq.filt r = diagonal fun x => if pass r x then 1 else 0)
-  (hm : ∀ r r' x, r ≤ r' → pass r x → pass r' x)
+  (hm : ∀ r r' x, r ≤ r' → pass r x → pass r' x) {C : Type} [DecidableEq C] {p : V → C}
 
 include hf hm in
 /-- **The error correction of the table is fault tolerant** (Gottesman, Definitions 10.17,
-10.18), if the list `ecP` satisfies the ECRP and the ECCP. -/
+10.18), if the list `ecP` satisfies the ECRP and the ECCP; a fault acts on the registers `p` of the
+qubits of its location. -/
 theorem ofTable_ecFT [Inhabited Lb'] (heL : ecP.length ≤ L)
-    (he : ∀ s ≤ t, ∀ (r' : ℕ → F2) (M : Matrix (V → F2) (V → F2) ℂ), MRun 0 0 ecP s 0 r' M → ∀ ρ,
+    (he : ∀ s ≤ t, ∀ (r' : ℕ → F2) (M : Matrix (V → F2) (V → F2) ℂ), MRun p 0 0 ecP s 0 r' M → ∀ ρ,
       M * enc1 Cq ρ ∈ outs1 Cq pass s Set.univ ∧
-        ∀ r, r + s ≤ t → pass r ρ → M * enc1 Cq ρ ∈ outs1 Cq pass s {1}) :
-    (ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).ECFT t := by
-  intro R _ _ F r hloc e₀ s p
-  refine Cq.isECb_envExt e₀ fun e e' => ?_
+        ∀ r, r + s ≤ t → pass r ρ → M * enc1 Cq ρ ∈ outs1 Cq pass s {1})
+    {R : Type} [Fintype R] [DecidableEq R]
+    {F : Finset (Fin ((ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).ne + 2))}
+    (r : (ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).ecC.ViewRealization R F)
+    (hloc : ∀ i m k, RegLocal (r.op i
+      ((ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).ecC.gate i m) k)
+      (spread p ((ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).ec.blk i)))
+    (e e' : R) (s : Fin L → F2) (w : r.PIdx (List.finRange _)) :
+    Cq.IsECb t (esl e e' (r.pOp (List.finRange (ecP.length - 2 + 2)) s w)) #F := by
   have h := esl_pOp_mem (hP := hec) (hn := length_eq_sub_add h2e) (θ := 0)
-    ((length_eq_sub_add h2e).symm.trans_le heL) (stores_block L) r hloc s p e e'
+    ((length_eq_sub_add h2e).symm.trans_le heL) (stores_block L) r hloc s w e e'
   generalize rdN L _ = r' at h
   have hle : ∀ (𝓛 : Set (Matrix Lb' Lb' ℂ)) (ρ : Rq), (∀ s' ≤ #F, ∀ M,
-      MRun 0 0 ecP s' 0 r' M → M * enc1 Cq ρ ∈ outs1 Cq pass s' 𝓛) →
-      esl e e' (r.pOp (List.finRange (ecP.length - 2 + 2)) s p) * enc1 Cq ρ ∈
+      MRun p 0 0 ecP s' 0 r' M → M * enc1 Cq ρ ∈ outs1 Cq pass s' 𝓛) →
+      esl e e' (r.pOp (List.finRange (ecP.length - 2 + 2)) s w) * enc1 Cq ρ ∈
         outs1 Cq pass #F 𝓛 := by
     intro 𝓛 ρ h'
-    refine (Submodule.span_le.2 ?_ : runSpan 0 0 ecP #F 0 r' ≤
+    refine (Submodule.span_le.2 ?_ : runSpan p 0 0 ecP #F 0 r' ≤
       (outs1 Cq pass #F 𝓛).comap (mulRightLinearMap _ ℂ (enc1 Cq ρ))) h
     rintro M ⟨s', hs', hM⟩
     refine (Submodule.span_mono ?_ : outs1 Cq pass s' 𝓛 ≤ outs1 Cq pass #F 𝓛) (h' s' hs' M hM)
@@ -174,23 +177,25 @@ theorem ofTable_ecFT [Inhabited Lb'] (heL : ecP.length ≤ L)
   · exact hle _ ρ fun s' hs' M hM => (he s' (by omega) r' M hM ρ).2 m (by omega) hρ
 
 variable {fr : A'.Sh → Bool}
-  (hg : ∀ (σ : A'.Sh) (p : A'.P σ) (r : Fin (A'.ar σ) → ℕ) (s : ℕ), (fr σ = true → s = 0) →
+  (hg : ∀ (σ : A'.Sh) (q : A'.P σ) (r : Fin (A'.ar σ) → ℕ) (s : ℕ), (fr σ = true → s = 0) →
     ∑ b, r b + s ≤ t → ∀ ρ : Fin (A'.ar σ) → Rq, (∀ b, pass (r b) (ρ b)) → ∀ (r' : ℕ → F2)
       (M : Matrix (Fin (A'.ar σ) × V → F2) (Fin (A'.ar σ) × V → F2) ℂ),
-        MRun (par σ p) 0 (sh σ) s 0 r' M → M * encCol Cq ρ ∈
-          outs Cq pass (fun _ => ∑ b, r b + s) {A'.gate σ p (lab σ r')})
+        MRun (Prod.map id p) (par σ q) 0 (sh σ) s 0 r' M → M * encCol Cq ρ ∈
+          outs Cq pass (fun _ => ∑ b, r b + s) {A'.gate σ q (lab σ r')})
 
 omit [∀ r x, Decidable (pass r x)] in
 include hm hg in
 /-- **The slices of the Kraus operators of a gadget satisfy the GPP and the GCP** (Gottesman,
-Definitions 10.10, 10.11) for the operator of the outcome of the gadget. -/
-theorem ofTable_slices (σ : A'.Sh) (p : A'.P σ) {R : Type} [Fintype R] [DecidableEq R]
+Definitions 10.10, 10.11) for the operator of the outcome of the gadget; a fault acts on the
+registers `p` of the qubits of its location. -/
+theorem ofTable_slices (σ : A'.Sh) (q : A'.P σ) {R : Type} [Fintype R] [DecidableEq R]
     {F : Finset (Fin ((sh σ).length - 2 + 2))}
-    (r : ((ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).gadC σ p).ViewRealization
+    (r : ((ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).gadC σ q).ViewRealization
       R F)
     (hloc : ∀ i m k, RegLocal (r.op i
-      (((ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).gadC σ p).gate i m) k)
-      (((ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).gadAt σ p).blk i))
+      (((ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).gadC σ q).gate i m) k)
+      (spread (Prod.map id p)
+        (((ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).gadAt σ q).blk i)))
     (s : Fin (A'.ar σ) → Fin L → F2) (ρ : Fin (A'.ar σ) → ℕ) (hT : fr σ = true → #F = 0)
     (hρ : ∑ c, ρ c + #F ≤ t) (e e' : R)
     (pth : r.PIdx (List.finRange ((sh σ).length - 2 + 2))) (ρ₁ : Fin (A'.ar σ) → Rq)
@@ -198,66 +203,39 @@ theorem ofTable_slices (σ : A'.Sh) (p : A'.P σ) {R : Type} [Fintype R] [Decida
     (N : Matrix (Fin (A'.ar σ) × V → F2) (Fin (A'.ar σ) × V → F2) ℂ)
     (hN : N = esl e e' (r.pOp (List.finRange ((sh σ).length - 2 + 2)) s pth)) :
     N * encCol Cq ρ₁ ∈
-      outs Cq pass (fun _ => ∑ c, ρ c + #F) {A'.gate σ p (lab σ (rdN L
-        (((ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).gadC σ p).runMem
+      outs Cq pass (fun _ => ∑ c, ρ c + #F) {A'.gate σ q (lab σ (rdN L
+        (((ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).gadC σ q).runMem
           (List.finRange ((sh σ).length - 2 + 2)) s
           (r.pOut (List.finRange ((sh σ).length - 2 + 2)) s pth) ⟨0, h0 σ⟩)))} := by
   subst hN
-  have h := esl_pOp_mem (hP := hsh σ) (hn := length_eq_sub_add (h2 σ)) (θ := par σ p)
+  have h := esl_pOp_mem (hP := hsh σ) (hn := length_eq_sub_add (h2 σ)) (θ := par σ q)
     ((length_eq_sub_add (h2 σ)).symm.trans_le (hL σ)) (stores_blocks (h0 σ) L) r hloc s pth e e'
-  refine (Submodule.span_le.2 ?_ : runSpan (par σ p) 0 (sh σ) #F 0 _ ≤
+  refine (Submodule.span_le.2 ?_ : runSpan (Prod.map id p) (par σ q) 0 (sh σ) #F 0 _ ≤
     (outs Cq pass (fun _ => ∑ c, ρ c + #F) _).comap (mulRightLinearMap _ ℂ (encCol Cq ρ₁))) h
   rintro M ⟨s', hs', hM⟩
   exact outs_mono Cq (fun _ x => hm _ _ x (Nat.add_le_add_left hs' _)) le_rfl
-    (hg σ p ρ s' (fun h => Nat.le_zero.1 (hs'.trans (hT h).le)) (by omega) ρ₁ hρ₁ _ M hM)
+    (hg σ q ρ s' (fun h => Nat.le_zero.1 (hs'.trans (hT h).le)) (by omega) ρ₁ hρ₁ _ M hM)
 
 include hf hm hg in
-/-- **The gadgets of the table are fault tolerant**, except those of the fragile shapes (Gottesman,
-Definitions 10.10, 10.11). -/
-theorem ofTable_gadFT (σ : A'.Sh) (hσ : fr σ = false) (p : A'.P σ) :
-    (ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).GadFTAt t σ p := by
-  apply (ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).gadFTAt_of_slices σ p
-  intro R _ _ F r hloc s ρ hρ
-  refine ⟨fun o => lab σ (rdN L
-    (((ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).gadC σ p).runMem
-      (List.finRange ((sh σ).length - 2 + 2)) s o ⟨0, h0 σ⟩)), fun _ => rfl, fun e e' pth => ?_⟩
-  exact exists_kronecker_of_outs Cq hf (r := ρ) (m := ∑ c, ρ c + #F)
-    fun ρ₁ hρ₁ => ofTable_slices rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har hm hg σ p r
-      hloc s ρ (fun h => absurd h (by rw [hσ]; exact Bool.false_ne_true)) hρ e e' pth ρ₁ hρ₁ _ rfl
-
-include hf hm hg in
-/-- **The gadgets are correct without faults** (Gottesman, Section 13.3). -/
-theorem ofTable_gadFT0 (σ : A'.Sh) (p : A'.P σ) :
-    (ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).GadFT0 t σ p := by
-  apply (ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).gadFT0_of_isGaMB σ p
-  intro R _ _ r hloc s
-  refine ⟨fun o => lab σ (rdN L
-    (((ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).gadC σ p).runMem
-      (List.finRange ((sh σ).length - 2 + 2)) s o ⟨0, h0 σ⟩)), fun _ => rfl, fun e e' pth => ?_⟩
-  have h := fun (ρ : Fin (A'.ar σ) → ℕ) (hρ : ∑ c, ρ c + 0 ≤ t) =>
-    exists_kronecker_of_outs Cq hf (r := ρ) (m := ∑ c, ρ c + 0)
-      fun ρ₁ hρ₁ => ofTable_slices rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har hm hg σ p
-        r hloc s ρ (fun _ => rfl) hρ e e' pth ρ₁ hρ₁ _ rfl
-  refine ⟨Matrix.isSupportedOn_univ _, fun ρ hρ => ?_, fun ρ hρ => ?_⟩
-  · obtain ⟨Y, hY, hG⟩ := h ρ hρ
-    rw [Matrix.mul_assoc]
-    exact (congrArg _ hG).trans ((one_kronecker_mul_of_eq hY _).trans hG.symm)
-  · obtain ⟨Y, -, hG⟩ := h ρ hρ
-    exact ⟨Y, hG⟩
-
-include hf hm hg in
-/-- **The gadget table given by lists of locations is fault tolerant** (Gottesman,
-Definition 10.5), the gadgets of the fragile shapes being correct without faults, if the list `ecP`
-satisfies the ECRP and the ECCP and the lists `sh σ` satisfy the GPP and the GCP. -/
-theorem ofTable_isFTF [Inhabited Lb'] (heL : ecP.length ≤ L)
-    (he : ∀ s ≤ t, ∀ (r' : ℕ → F2) (M : Matrix (V → F2) (V → F2) ℂ), MRun 0 0 ecP s 0 r' M → ∀ ρ,
+/-- **The gadget table given by lists of locations is fault tolerant for faults on registers**
+(Gottesman, Definition 10.5), the gadgets of the fragile shapes being correct without faults, if the
+list `ecP` satisfies the ECRP and the ECCP and the lists `sh σ` satisfy the GPP and the GCP: a fault
+acts on the registers `p` of the qubits of its location. -/
+theorem ofTable_isFTFOn [Inhabited Lb'] (heL : ecP.length ≤ L)
+    (he : ∀ s ≤ t, ∀ (r' : ℕ → F2) (M : Matrix (V → F2) (V → F2) ℂ), MRun p 0 0 ecP s 0 r' M → ∀ ρ,
       M * enc1 Cq ρ ∈ outs1 Cq pass s Set.univ ∧
         ∀ r, r + s ≤ t → pass r ρ → M * enc1 Cq ρ ∈ outs1 Cq pass s {1}) :
-    (ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).IsFTF t fr :=
-  ⟨ofTable_ecFT rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har hf hm heL he,
-    ofTable_gadFT rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har hf hm hg,
-    fun σ _ => ofTable_gadFT0 rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har hf hm hg σ⟩
-
+    (ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).IsFTFOn p t fr where
+  ec r hloc e e' s w :=
+    ofTable_ecFT rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har hf hm heL he r hloc e e' s w
+  gad σ q {R} _ _ {F} r hloc hF s := by
+    refine ⟨fun o => lab σ (rdN L
+      (((ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).gadC σ q).runMem
+        (List.finRange ((sh σ).length - 2 + 2)) s o ⟨0, h0 σ⟩)), fun _ => rfl,
+      fun ρ hρ e e' pth => ?_⟩
+    exact exists_kronecker_of_outs Cq hf (r := ρ) (m := ∑ c, ρ c + #F)
+      fun ρ₁ hρ₁ => ofTable_slices rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har hm hg σ q
+        r hloc s ρ hF hρ e e' pth ρ₁ hρ₁ _ rfl
 
 /-! ### The magic states in the gadgets -/
 

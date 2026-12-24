@@ -255,14 +255,14 @@ end Algebra
 section Program
 
 variable {ι κ N lam Bc V J : Type} [Fintype ι] [DecidableEq ι] [Fintype N] [DecidableEq N]
-  [Fintype lam] [DecidableEq lam] {S : StabCode ι} (F : S.Frame lam κ)
-  (z₀ : F.toLogicalFrame.ZeroState)
+  [Fintype lam] [DecidableEq lam] {S : StabCode ι} {Cl : Type} [DecidableEq Cl] (cl : ι → Cl)
+  (F : S.Frame lam κ) (z₀ : F.toLogicalFrame.ZeroState)
 
-/-- **The encoded data states `𝓛` with errors on at most `R` qubits**, the ancilla blocks being in
+/-- **The encoded data states `𝓛` with errors in at most `R` columns**, the ancilla blocks being in
 encoded basis states. -/
 noncomputable def DS (d : (Fin 2 × N) × ι ↪ V) (R : ℕ) (𝓛 : Set (Matrix (N × lam → F2) J ℂ)) :
     Submodule ℂ (Matrix (V → F2) J ℂ) :=
-  ES F z₀ d R {K | ∃ x, ∃ L ∈ 𝓛, K = iot x * L}
+  ES cl F z₀ d R {K | ∃ x, ∃ L ∈ 𝓛, K = iot x * L}
 
 /-- A product of Pauli operators on the data. -/
 def up (Pl : List (Option Bc × Pauli (N × lam))) :
@@ -327,7 +327,7 @@ noncomputable def rot : List (MLoc V Bc) :=
         pau (dW w) fun r θ => lop F (Fin 2 × N)
           (eb 0 (pw (enV θ Pl) (rB F w t x₀ n Pl l r θ)))))
 
-variable {F z₀ w t x₀ n Pl l}
+variable {cl F z₀ w t x₀ n Pl l}
 
 /-- The logical outcome is read from the locations of the measurement. -/
 theorem lB_congr {Lc : List (Option Bc × Pauli ((Fin 2 × N) × lam))} {P : Pauli ((Fin 2 × N) × lam)}
@@ -339,30 +339,32 @@ theorem lB_congr {Lc : List (Option Bc × Pauli ((Fin 2 × N) × lam))} {P : Pau
 
 variable [DecidableEq V] [Fintype V] {θ : Bc → F2} {s R : ℕ} {r r' : ℕ → F2}
   {M : Matrix (V → F2) (V → F2) ℂ} {T : Matrix (V → F2) J ℂ} {𝓛 : Set (Matrix (N × lam → F2) J ℂ)}
+  {C₀ : Type} [DecidableEq C₀] {p : V → C₀}
 
 /-- **A rotation of the logical data** with `s` faults adds at most `s` errors (Gottesman,
 Section 13.3). -/
-theorem rot_DS (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1)) (hP : enV θ Pl * enV θ Pl = 1)
-    (h : MRun θ l (rot F w t x₀ n Pl l) s r r' M) (hR : R + s ≤ t)
-    (hT : T ∈ DS F z₀ (dW w) R 𝓛) :
-    M * T ∈ DS F z₀ (dW w) (R + s)
+theorem rot_DS (hw : Spaced p (Prod.map id cl) w) (hF : F.IsMinCol cl)
+    (hd : S.ColDistGE cl (2 * t + 1)) (hP : enV θ Pl * enV θ Pl = 1)
+    (h : MRun p θ l (rot F w t x₀ n Pl l) s r r' M) (hR : R + s ≤ t)
+    (hT : T ∈ DS cl F z₀ (dW w) R 𝓛) :
+    M * T ∈ DS cl F z₀ (dW w) (R + s)
       ((fun L => (1 + Complex.I • toMatrix (enV θ Pl)) * L) '' 𝓛) := by
   obtain ⟨s₁, s₂, r₁, M₁, M₂, h1, k1, rfl, rfl⟩ := MRun.append_inv h
   obtain ⟨s₃, s₄, r₂, M₃, M₄, h2, k2, rfl, rfl⟩ := MRun.append_inv k1
   obtain ⟨s₅, s₆, r₃, M₅, M₆, h3, h4, rfl, rfl⟩ := MRun.append_inv k2
-  change MRun θ (rl₁ (Bc := Bc) F w t x₀ n l) _ s₃ r₁ r₂ M₃ at h2
-  change MRun θ (rl₂ F w t x₀ n Pl l) _ s₅ r₂ r₃ M₅ at h3
-  have e1 := lm_ES (z₀ := z₀) hF hd (enV_one θ _)
+  change MRun p θ (rl₁ (Bc := Bc) F w t x₀ n l) _ s₃ r₁ r₂ M₃ at h2
+  change MRun p θ (rl₂ F w t x₀ n Pl l) _ s₅ r₂ r₃ M₅ at h3
+  have e1 := lm_ES (z₀ := z₀) hw hF hd (enV_one θ _)
     (by rw [← map_mul, aZ_sq, map_one]) h1 (by omega) hT
   have hsq : enV θ (mid n Pl) * enV θ (mid n Pl) = 1 := by
     have hc : Commute (eb 0 (enV θ Pl)) (eb 1 (aY n)) :=
       commute_eb _ _
     rw [enV_mid, hc.symm.mul_mul_mul_comm, ← map_mul, ← map_mul, hP, aY_sq, map_one, map_one,
       mul_one]
-  have e2 := lm_ES (z₀ := z₀) hF hd rfl hsq h2 (by omega) e1
-  have e3 := lm_ES (z₀ := z₀) hF hd (enV_one θ _)
+  have e2 := lm_ES (z₀ := z₀) hw hF hd rfl hsq h2 (by omega) e1
+  have e3 := lm_ES (z₀ := z₀) hw hF hd (enV_one θ _)
     (by rw [← map_mul, aX_sq, map_one]) h3 (by omega) e2
-  have e4 := pau_ES h4 e3
+  have e4 := pau_ES hw h4 e3
   rw [Matrix.mul_assoc, Matrix.mul_assoc, Matrix.mul_assoc]
   refine ES_mono (by omega) ?_ e4
   rintro _ ⟨_, ⟨_, ⟨_, ⟨_, ⟨x, L, hL, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩

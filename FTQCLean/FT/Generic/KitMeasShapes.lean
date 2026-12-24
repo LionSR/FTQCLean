@@ -258,6 +258,7 @@ section Sim
 
 variable {A Lb Rq B Q : Type} [Fintype A] [DecidableEq A] [Fintype Lb] [DecidableEq Lb]
   [Fintype Rq] [DecidableEq Rq] [Fintype B] [DecidableEq B] [Fintype Q] [DecidableEq Q]
+  {C : Type} [DecidableEq C] {p' : A → C}
   {Cq : BlockCode (A → F2) Lb Rq} {pass : ℕ → Rq → Prop} {c : (B → Lb) ≃ (Q → F2)} {π : Q → B}
   {t : ℕ} {prog : MLoc Q (Fin 2) → List (MLoc (B × A) (Fin 2))} {out : Q → (ℕ → F2) → F2}
 
@@ -270,11 +271,12 @@ theorem lift_place1_zero (e : Fin 1 ↪ Q) (U : Matrix F2 F2 ℂ) :
 with `s` faults and input filters `r`, `∑ r + s ≤ t`, a run of the gadget of a shape on the
 logical qubits `e`, which are in all the blocks, applies the Kraus operator of its outcome to the
 encoded states and its outputs pass the filter `∑ r + s`. The gadget of the magic state is correct
-without faults. -/
-theorem shQ_sim (H : ProgSim Cq pass c π t prog out) (σ : SSh u) (e : Fin σ.ar ↪ Q)
+without faults. A fault acts on the registers `p'` of the qubits of its location. -/
+theorem shQ_sim (H : ProgSim Cq p' pass c π t prog out) (σ : SSh u) (e : Fin σ.ar ↪ Q)
     (he : ∀ b, ∃ i, π (e i) = b) (p : σ.P) (r : B → ℕ) (s : ℕ) (hT : isInj σ = true → s = 0)
     (hs : ∑ b, r b + s ≤ t) (ρ : B → Rq) (hρ : ∀ b, pass (r b) (ρ b)) (r' : ℕ → F2)
-    (M : Matrix (B × A → F2) (B × A → F2) ℂ) (h : MRun (par σ p) 0 (shQ prog σ e) s 0 r' M) :
+    (M : Matrix (B × A → F2) (B × A → F2) ℂ)
+    (h : MRun (Prod.map id p') (par σ p) 0 (shQ prog σ e) s 0 r' M) :
     M * encCol Cq ρ ∈ outs Cq pass (fun _ => ∑ b, r b + s)
       {(lift e (SSh.gate σ p (labQ prog out σ e r'))).submatrix c c} := by
   have h1 : ∀ (e : Fin 1 ↪ Q), (∀ b, ∃ i, π (e i) = b) → ∀ b, b = π (e 0) := fun e he b => by
@@ -400,7 +402,7 @@ gadget of the magic state is correct without faults. -/
 theorem shP_sim (σ : SSh u) (p : σ.P) (r : Fin σ.ar → ℕ) (s : ℕ) (hT : isInj σ = true → s = 0)
     (hs : ∑ b, r b + s ≤ t) (ρ : Fin σ.ar → K.Rq) (hρ : ∀ b, K.pass (r b) (ρ b)) (r' : ℕ → F2)
     (M : Matrix (Fin σ.ar × K.A → F2) (Fin σ.ar × K.A → F2) ℂ)
-    (h : MRun (par σ p) 0 (shP K σ) s 0 r' M) :
+    (h : MRun (Prod.map id id) (par σ p) 0 (shP K σ) s 0 r' M) :
     M * encCol K.code ρ ∈
       outs K.code K.pass (fun _ => ∑ b, r b + s) {SSh.gate σ p (lab K σ r')} := by
   have h1 := shQ_sim (K.progSim (Fin σ.ar) (Fin 2)) σ (Function.Embedding.refl _)

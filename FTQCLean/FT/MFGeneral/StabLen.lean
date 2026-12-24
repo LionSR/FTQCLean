@@ -144,11 +144,11 @@ section Prg
 
 variable {ι κ lam : Type} [Fintype ι] [DecidableEq ι] [Fintype lam] [DecidableEq lam]
   {S : StabCode ι} (F : S.Frame lam κ) [Fintype κ] [DecidableEq κ] (t : ℕ) (i₀ : ι)
-  {B Q Bc : Type} (g : Q → B × lam)
+  {U : Type} (u₀ : U) {B Q Bc : Type} (g : Q → B × lam)
 
 /-- The wires of a gadget on one block. -/
-def w₁ (b : B) : ((Fin 2 × Unit) × ι) ⊕ ((Fin 2 × Unit) × ι) ⊕ Unit ↪ B × LA ι :=
-  wB ⟨fun _ => b, fun _ _ _ => rfl⟩ ()
+def w₁ (b : B) : ((Fin 2 × Unit) × ι) ⊕ ((Fin 2 × Unit) × ι) ⊕ Unit ↪ B × LA ι U :=
+  wB ⟨fun _ => b, fun _ _ _ => rfl⟩ ((), u₀)
 
 /-- Two different blocks. -/
 def e₂ {a b : B} (h : a ≠ b) : Fin 2 ↪ B where
@@ -182,25 +182,25 @@ def phC (j : ZMod 4) : F2 := if j.val / 2 = 1 then 1 else 0
 open Classical in
 /-- **The gadget of a location** of a circuit on the logical qubits of the blocks of a stabilizer
 code (Gottesman, Sections 12.2.3, 13.3, 13.4): the qubit `a` of the circuit is the logical qubit
-`(g a).2` of the block `(g a).1`. -/
-noncomputable def prg : MLoc Q Bc → List (MLoc (B × LA ι) Bc)
+`(g a).2` of the block `(g a).1`, and `u₀` is the ancilla of the parity checks. -/
+noncomputable def prg : MLoc Q Bc → List (MLoc (B × LA ι U) Bc)
   | .idle _ => []
   | .cnot a b => if h : (g a).1 = (g b).1 then
       if (g a).2 = (g b).2 then [] else
-        cg F (w₁ (g a).1) t ((0, ()), i₀) ((), (g a).2) (cnP Bc ((), (g a).2) ((), (g b).2))
+        cg F (w₁ u₀ (g a).1) t ((0, ()), i₀) ((), (g a).2) (cnP Bc ((), (g a).2) ((), (g b).2))
           fun _ _ => 1
-      else cg F (wB (e₂ h) 0) t ((0, 0), i₀) (0, (g a).2) (cnP Bc (0, (g a).2) (1, (g b).2))
+      else cg F (wB (e₂ h) (0, u₀)) t ((0, 0), i₀) (0, (g a).2) (cnP Bc (0, (g a).2) (1, (g b).2))
         fun _ _ => 1
-  | .had a => cg F (w₁ (g a).1) t ((0, ()), i₀) ((), (g a).2) (hdP Bc ((), (g a).2))
+  | .had a => cg F (w₁ u₀ (g a).1) t ((0, ()), i₀) ((), (g a).2) (hdP Bc ((), (g a).2))
       fun _ _ => 1
-  | .prep0 a => pz F (w₁ (g a).1) t ((0, ()), i₀) ((), (g a).2) 0
-  | .prepT a => mg F (w₁ (g a).1) t ((0, ()), i₀) ((), (g a).2) Bc
-  | .phase a j => cg F (w₁ (g a).1) t ((0, ()), i₀) ((), (g a).2) (phP ((), (g a).2) none j)
+  | .prep0 a => pz F (w₁ u₀ (g a).1) t ((0, ()), i₀) ((), (g a).2) 0
+  | .prepT a => mg F (w₁ u₀ (g a).1) t ((0, ()), i₀) ((), (g a).2) Bc
+  | .phase a j => cg F (w₁ u₀ (g a).1) t ((0, ()), i₀) ((), (g a).2) (phP ((), (g a).2) none j)
       fun _ _ => pw (aZ ((), (g a).2)) (phC j)
-  | .cphase c a j => cg F (w₁ (g a).1) t ((0, ()), i₀) ((), (g a).2)
+  | .cphase c a j => cg F (w₁ u₀ (g a).1) t ((0, ()), i₀) ((), (g a).2)
       (phP ((), (g a).2) (some c) j) fun _ θ => pw (aZ ((), (g a).2)) (θ c * phC j)
-  | .meas a => mz F (w₁ (g a).1) t ((0, ()), i₀) ((), (g a).2) 0
-  | .pauli a f g' => cg F (w₁ (g a).1) t ((0, ()), i₀) ((), (g a).2) [] fun r θ =>
+  | .meas a => mz F (w₁ u₀ (g a).1) t ((0, ()), i₀) ((), (g a).2) 0
+  | .pauli a f g' => cg F (w₁ u₀ (g a).1) t ((0, ()), i₀) ((), (g a).2) [] fun r θ =>
       GenPauli.ofX (Pi.single ((), (g a).2) (f r θ)) *
         GenPauli.ofZ (Pi.single ((), (g a).2) (g' r θ))
 
@@ -212,7 +212,7 @@ theorem phP_le {N : Type} [Fintype N] [DecidableEq N] (n : N) (c : Option Bc) (j
 
 /-- **The number of locations of a gadget.** -/
 theorem length_prg_le (k : MLoc Q Bc) :
-    (prg F t i₀ g k).length ≤ gB ι κ Unit t + gB ι κ (Fin 2) t := by
+    (prg F t i₀ u₀ g k).length ≤ gB ι κ Unit t + gB ι κ (Fin 2) t := by
   have h1 : ∀ m : ℕ, m ≤ gB ι κ Unit t → m ≤ gB ι κ Unit t + gB ι κ (Fin 2) t :=
     fun m hm => hm.trans (Nat.le_add_right _ _)
   cases k with
@@ -233,7 +233,7 @@ theorem length_prg_le (k : MLoc Q Bc) :
   | pauli a f g => exact h1 _ (length_cg_le F _ _ _ (by simp) (by simp) _)
 
 /-- The gadgets of the locations that prepare no magic state. -/
-theorem nice_prg {k : MLoc Q Bc} (hk : ∀ b, k ≠ .prepT b) : Nice (prg F t i₀ g k) := by
+theorem nice_prg {k : MLoc Q Bc} (hk : ∀ b, k ≠ .prepT b) : Nice (prg F t i₀ u₀ g k) := by
   cases k with
   | idle a => exact fun _ h => absurd h List.not_mem_nil
   | cnot a b =>
@@ -251,10 +251,10 @@ theorem nice_prg {k : MLoc Q Bc} (hk : ∀ b, k ≠ .prepT b) : Nice (prg F t i�
   | pauli a f g => exact nice_cg F _ _ _ _ _ _
 
 /-- **The locations of the gadgets are well formed.** -/
-theorem prg_ok (k : MLoc Q Bc) : ∀ m ∈ prg F t i₀ g k, m.Ok := by
+theorem prg_ok (k : MLoc Q Bc) : ∀ m ∈ prg F t i₀ u₀ g k, m.Ok := by
   classical
   by_cases hk : ∀ b, k ≠ .prepT b
-  · exact fun m hm => (nice_prg F t i₀ g hk m hm).1
+  · exact fun m hm => (nice_prg F t i₀ u₀ g hk m hm).1
   · obtain ⟨b, hb⟩ := not_forall_not.1 hk
     subst hb
     intro m hm
@@ -266,20 +266,21 @@ theorem prg_ok (k : MLoc Q Bc) : ∀ m ∈ prg F t i₀ g k, m.Ok := by
       · exact (nice_mg₂ F _ _ _ _ m h).1
 
 /-- **Only the gadget of a magic state prepares a magic state.** -/
-theorem prg_prepT (k : MLoc Q Bc) (hk : ∀ b, k ≠ .prepT b) (a : B × LA ι) :
-    .prepT a ∉ prg F t i₀ g k := fun h => (nice_prg F t i₀ g hk _ h).2 a rfl
+theorem prg_prepT (k : MLoc Q Bc) (hk : ∀ b, k ≠ .prepT b) (a : B × LA ι U) :
+    .prepT a ∉ prg F t i₀ u₀ g k := fun h => (nice_prg F t i₀ u₀ g hk _ h).2 a rfl
 
 /-- **The gadget of a magic state prepares one magic state.** -/
-theorem prg_unique (b : Q) (i j : ℕ) (a a' : B × LA ι)
-    (hi : (prg (Bc := Bc) F t i₀ g (.prepT b))[i]? = some (.prepT a))
-    (hj : (prg (Bc := Bc) F t i₀ g (.prepT b))[j]? = some (.prepT a')) : i = j := by
+theorem prg_unique (b : Q) (i j : ℕ) (a a' : B × LA ι U)
+    (hi : (prg (Bc := Bc) F t i₀ u₀ g (.prepT b))[i]? = some (.prepT a))
+    (hj : (prg (Bc := Bc) F t i₀ u₀ g (.prepT b))[j]? = some (.prepT a')) : i = j := by
   classical
-  have key : ∀ (i : ℕ) (a : B × LA ι), (prg (Bc := Bc) F t i₀ g (.prepT b))[i]? = some (.prepT a) →
-      i = (mg₁ F (w₁ (g b).1) t ((0, ()), i₀) ((), (g b).2) Bc).length := by
+  have key : ∀ (i : ℕ) (a : B × LA ι U), (prg (Bc := Bc) F t i₀ u₀ g (.prepT b))[i]? = some
+    (.prepT a) →
+      i = (mg₁ F (w₁ u₀ (g b).1) t ((0, ()), i₀) ((), (g b).2) Bc).length := by
     intro i a hi
     rw [prg, mg_eq] at hi
     rcases lt_trichotomy i
-      (mg₁ F (w₁ (g b).1) t ((0, ()), i₀) ((), (g b).2) Bc).length with h | h | h
+      (mg₁ F (w₁ u₀ (g b).1) t ((0, ()), i₀) ((), (g b).2) Bc).length with h | h | h
     · rw [List.getElem?_append_left h] at hi
       exact absurd rfl ((nice_mg₁ F _ _ _ _ _ (List.mem_of_getElem? hi)).2 a)
     · exact h
@@ -291,7 +292,7 @@ theorem prg_unique (b : Q) (i j : ℕ) (a a' : B × LA ι)
 
 /-- **The gadget of a Pauli operator measures nothing.** -/
 theorem prg_pauli (b : Q) (f f' : (ℕ → F2) → (Bc → F2) → F2) :
-    ∀ m ∈ prg F t i₀ g (.pauli b f f'), m.isMeas = false := by
+    ∀ m ∈ prg F t i₀ u₀ g (.pauli b f f'), m.isMeas = false := by
   intro m hm
   rw [prg, cg, forE, List.nil_append] at hm
   obtain ⟨x, -, rfl⟩ := List.mem_map.1 hm

@@ -2329,6 +2329,7 @@ import FTQCLean.FT.Tower.GoodExRec
 import FTQCLean.FT.Tower.PhaseKraus
 import FTQCLean.FT.Tower.DistanceOverhead
 import FTQCLean.FT.Tower.LevelDependentTower
+import FTQCLean.FT.Tower.SelectCircuit
 import FTQCLean.Codes.Quantum.PhaseFlip3
 import FTQCLean.Codes.Quantum.Repetition
 import FTQCLean.Codes.Quantum.ShorStates
@@ -2714,6 +2715,7 @@ import FTQCLean.Stabilizer.KunnethCross
 import FTQCLean.Stabilizer.KunnethHomology
 import FTQCLean.Stabilizer.KunnethSystole
 import FTQCLean.Stabilizer.ToricDistance
+import FTQCLean.Stabilizer.ColumnWeight
 import FTQCLean.FT.Hamiltonian.LevelReduction
 import FTQCLean.FT.Lemma135.DerivedCorrection
 import FTQCLean.FT.ExRec.HilbertMalignantF
@@ -2953,6 +2955,13 @@ import FTQCLean.FT.Generic.Lemma157SteaneRuns
 import FTQCLean.FT.Generic.Lemma157SteaneSeg
 import FTQCLean.FT.Generic.Lemma157TailFill
 import FTQCLean.FT.Generic.RegisterAlphabet
+import FTQCLean.FT.Generic.KitRegroup
+import FTQCLean.FT.Generic.KitSeq
+import FTQCLean.FT.Generic.KitSeqThreshold
+import FTQCLean.FT.Generic.KitStabLane
+import FTQCLean.FT.Generic.KitStabTower
+import FTQCLean.FT.Generic.KitStabUniv
+import FTQCLean.FT.Generic.RegisterPlacement
 import FTQCLean.FT.Hamiltonian.Uniform157Lift
 import FTQCLean.FT.Hamiltonian.Uniform157Pauli
 import FTQCLean.FT.Hamiltonian.Uniform157PauliB

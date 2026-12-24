@@ -49,7 +49,7 @@ theorem Pj_mul_eigen {K X J : Type} [Fintype X] [DecidableEq X] {A : K → Matri
 section PauliProgram
 
 variable {D V J Bc : Type} [DecidableEq D] [Fintype D] [DecidableEq V] [Fintype V]
-  {θ : Bc → F2}
+  {θ : Bc → F2} {C₀ Q : Type} [DecidableEq C₀] [DecidableEq Q] {p : V → C₀} {q : D → Q}
 
 /-- Two Pauli operators with the same classes are equal up to a phase. -/
 theorem exists_toMatrix_eq_smul {P Q : Pauli D} (hx : P.x = Q.x) (hz : P.z = Q.z) :
@@ -98,18 +98,19 @@ qubits `d x`.** -/
 noncomputable def pau (d : D ↪ V) (C : (ℕ → F2) → (Bc → F2) → Pauli D) : List (MLoc V Bc) :=
   (sites D).map fun x => .pauli (d x) (fun r θ => (C r θ).x x) fun r θ => (C r θ).z x
 
-/-- **The application of a Pauli operator with `s` faults** gives an error on at most `s`
-qubits. -/
-theorem pau_run {d : D ↪ V} {C : (ℕ → F2) → (Bc → F2) → Pauli D} {l s : ℕ} {r r' : ℕ → F2}
-    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun θ l (pau d C) s r r' M) (z : V → F2)
+/-- **The application of a Pauli operator with `s` faults** gives an error in at most `s`
+columns. -/
+theorem pau_run {d : D ↪ V} (hdq : ∀ x y, p (d x) = p (d y) → q x = q y)
+    {C : (ℕ → F2) → (Bc → F2) → Pauli D} {l s : ℕ} {r r' : ℕ → F2}
+    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun p θ l (pau d C) s r r' M) (z : V → F2)
     (T : Matrix (D → F2) J ℂ) :
-    r' = r ∧ M * ket d z T ∈ Submodule.span ℂ {N | ∃ (z' : V → F2) (E : Pauli D), E.weight ≤ s ∧
+    r' = r ∧ M * ket d z T ∈ Submodule.span ℂ {N | ∃ (z' : V → F2) (E : Pauli D), colWt q E ≤ s ∧
       N = ket d z' (toMatrix E * (toMatrix (C r θ) * T))} := by
   have key : ∀ (xs : List D) {l s : ℕ} {r r' : ℕ → F2} {M : Matrix (V → F2) (V → F2) ℂ},
-      MRun θ l (xs.map fun x => MLoc.pauli (d x) (fun r θ => (C r θ).x x)
+      MRun p θ l (xs.map fun x => MLoc.pauli (d x) (fun r θ => (C r θ).x x)
         fun r θ => (C r θ).z x) s r r' M → ∀ (z : V → F2) (T : Matrix (D → F2) J ℂ),
       r' = r ∧ M * ket d z T ∈ Submodule.span ℂ {N | ∃ (z' : V → F2) (E : Pauli D),
-        E.weight ≤ s ∧ N = ket d z' (toMatrix E * (toMatrix (pt (C r θ) xs) * T))} := by
+        colWt q E ≤ s ∧ N = ket d z' (toMatrix E * (toMatrix (pt (C r θ) xs) * T))} := by
     intro xs
     induction xs with
     | nil =>
@@ -117,7 +118,7 @@ theorem pau_run {d : D ↪ V} {C : (ℕ → F2) → (Bc → F2) → Pauli D} {l 
       cases h
       refine ⟨rfl, ?_⟩
       rw [Matrix.one_mul]
-      exact Submodule.subset_span ⟨z, 1, (GenPauli.weight_one).le, by
+      exact Submodule.subset_span ⟨z, 1, (colWt_one q).le, by
         rw [pt, map_one, Matrix.one_mul, Matrix.one_mul]⟩
     | cons x xs ih =>
       intro l s r r' M h z T
@@ -155,17 +156,18 @@ theorem pau_run {d : D ↪ V} {C : (ℕ → F2) → (Bc → F2) → Pauli D} {l 
           simp only [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
         rw [h5, ket_smul]
         refine Submodule.smul_mem _ _ (Submodule.subset_span ?_)
-        refine ⟨z'', _, (GenPauli.weight_mul_le _ _).trans ?_, rfl⟩
-        have h8 : (E * G⁻¹).weight ≤ 1 := by
-          rw [GenPauli.weight_eq_card_support, card_le_one]
-          have h9 : ∀ y ∈ (E * G⁻¹).support, y = x := by
-            intro y hy
-            by_contra hyx
-            have h10 := hE y fun h => hyx (d.injective (mem_singleton.1 h))
-            rcases GenPauli.mem_support.1 hy with h | h
-            · exact h (by simp [G, h10.1, Pi.single_eq_of_ne hyx])
-            · exact h (by simp [G, h10.2, Pi.single_eq_of_ne hyx])
-          exact fun a ha b hb => (h9 a ha).trans (h9 b hb).symm
+        refine ⟨z'', _, (colWt_mul_le q _ _).trans ?_, rfl⟩
+        have h8 : colWt q (E * G⁻¹) ≤ 1 := by
+          refine colCard_le_one (q x) fun y hy => ?_
+          by_contra hyq
+          have hyx : y ≠ x := fun h => hyq (by rw [h])
+          have h10 := hE y fun h => by
+            obtain ⟨a, ha, h⟩ := mem_spread.1 h
+            rw [mem_singleton.1 ha] at h
+            exact hyq (hdq _ _ h).symm
+          rcases GenPauli.mem_support.1 hy with h | h
+          · exact h (by simp [G, h10.1, Pi.single_eq_of_ne hyx])
+          · exact h (by simp [G, h10.2, Pi.single_eq_of_ne hyx])
         omega
   obtain ⟨h1, h2⟩ := key _ h z T
   refine ⟨h1, Submodule.span_le.2 ?_ h2⟩
@@ -243,7 +245,8 @@ noncomputable def lB (P : Pauli (Λ × lam)) (r : ℕ → F2) : F2 :=
   jO w t x₀ (lEn F Lc) (lK Λ κ) l r none +
     Symp.form (lop F Λ P).toSymp (errC F (lS F w t x₀ Lc l r)).toSymp
 
-variable {F w t x₀ Lc l} [DecidableEq V] [Fintype V] {θ : Bc → F2}
+variable {F w t x₀ Lc l} [DecidableEq V] [Fintype V] {θ : Bc → F2} {C Cl : Type} [DecidableEq C]
+  [DecidableEq Cl] {p : V → C} {cl : ι → Cl}
 
 omit [Fintype κ] [DecidableEq κ] in
 /-- The operators measured are involutions. -/
@@ -324,30 +327,31 @@ theorem Pj_mul_encP {P : Pauli (Λ × lam)} (hP : enV θ Lc = P) (o : Option (Λ
 
 /-- **The measurement on an encoded state with few errors** (Gottesman, Sections 12.2.3 and
 13.3): with at most `R` errors and `s` faults, `R + s ≤ t`, the logical operator `P` is measured
-with the outcome `lB`, and the syndromes are those of an error on at most `R + s` qubits
+with the outcome `lB`, and the syndromes are those of an error in at most `R + s` columns
 together with the errors after the measurement. -/
-theorem lm_good (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1)) {P : Pauli (Λ × lam)}
+theorem lm_good (hw : Spaced p (Prod.map id cl) w) (hF : F.IsMinCol cl)
+    (hd : S.ColDistGE cl (2 * t + 1)) {P : Pauli (Λ × lam)}
     (hP : enV θ Lc = P) (hP2 : P * P = 1) {s : ℕ} {r r' : ℕ → F2}
-    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun θ l (lm F w t x₀ Lc l) s r r' M) {R : ℕ}
-    (hR : R + s ≤ t) {E : Pauli (Λ × ι)} (hE : E.weight ≤ R) (z : V → F2)
+    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun p θ l (lm F w t x₀ Lc l) s r r' M) {R : ℕ}
+    (hR : R + s ≤ t) {E : Pauli (Λ × ι)} (hE : colWt (Prod.map id cl) E ≤ R) (z : V → F2)
     (K : Matrix (Λ × lam → F2) J ℂ) :
     M * ket (dW w) z (toMatrix E * (encP F z₀ 0 * K)) ∈ Submodule.span ℂ
-      {N | ∃ (z' : V → F2) (E' : Pauli (Λ × ι)), E'.weight ≤ s ∧
-        E'.weight + (errC F (lS F w t x₀ Lc l r')).weight ≤ R + s ∧
+      {N | ∃ (z' : V → F2) (E' : Pauli (Λ × ι)), colWt (Prod.map id cl) E' ≤ s ∧
+        colWt (Prod.map id cl) E' + colWt (Prod.map id cl) (errC F (lS F w t x₀ Lc l r')) ≤ R + s ∧
         N = ket (dW w) z' (toMatrix E' * (encP F z₀ (lS F w t x₀ Lc l r') *
           ((1 + sgn (lB F w t x₀ Lc l P r') • toMatrix P) * K)))} := by
   have h0 : enV θ Lc * enV θ Lc = 1 := by rw [hP, hP2]
-  have h1 := jm_run (θ := θ) (en := lEn F Lc) (jA_sq h0) jA_comm mem_lK nodup_lK h (by omega) z
+  have h1 := jm_run hw (θ := θ) (en := lEn F Lc) (jA_sq h0) jA_comm mem_lK nodup_lK h (by omega) z
     (toMatrix E * (encP F z₀ (0 : Λ → κ → F2) * K))
   refine Submodule.span_le.2 ?_ h1
   rintro _ ⟨z', E₁, E₂, hE', rfl⟩
-  have h2 : (E₁ * E).weight ≤ R + E₁.weight :=
-    (GenPauli.weight_mul_le _ _).trans (by omega)
-  have h8 : ∀ b, (blockSlice (E₁ * E) b).weight ≤ t := fun b => by
-    have h9 : (blockSlice (E₁ * E) b).weight ≤ ∑ b, (blockSlice (E₁ * E) b).weight :=
-      single_le_sum (f := fun b => (blockSlice (E₁ * E) b).weight) (fun _ _ => Nat.zero_le _)
+  have h2 : colWt (Prod.map id cl) (E₁ * E) ≤ R + colWt (Prod.map id cl) E₁ :=
+    (colWt_mul_le _ _ _).trans (by omega)
+  have h8 : ∀ b, colWt cl (blockSlice (E₁ * E) b) ≤ t := fun b => by
+    have h9 : colWt cl (blockSlice (E₁ * E) b) ≤ ∑ b, colWt cl (blockSlice (E₁ * E) b) :=
+      single_le_sum (f := fun b => colWt cl (blockSlice (E₁ * E) b)) (fun _ _ => Nat.zero_le _)
         (mem_univ b)
-    rw [← weight_eq_sum_blockSlice] at h9
+    rw [← colWt_blocks] at h9
     omega
   obtain ⟨c, hc⟩ := exists_mul_encP_zero F z₀ hF hd h8
   have h3 : toMatrix E₁ * (toMatrix E * (encP F z₀ (0 : Λ → κ → F2) * K)) =
@@ -367,14 +371,16 @@ theorem lm_good (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1)) {P : Pauli (Λ 
     exact zero_mem _
 
 /-- **The measurement on any state** with `s ≤ t` faults gives a state with the syndromes
-measured, up to an error on `s` qubits. -/
-theorem lm_any (hP2 : enV θ Lc * enV θ Lc = 1) {s : ℕ} {r r' : ℕ → F2}
-    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun θ l (lm F w t x₀ Lc l) s r r' M) (hs : s ≤ t)
+measured, up to an error in `s` columns. -/
+theorem lm_any (hw : Spaced p (Prod.map id cl) w) (hP2 : enV θ Lc * enV θ Lc = 1) {s : ℕ}
+    {r r' : ℕ → F2}
+    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun p θ l (lm F w t x₀ Lc l) s r r' M) (hs : s ≤ t)
     (z : V → F2) (T : Matrix (Λ × ι → F2) J ℂ) :
     M * ket (dW w) z T ∈ Submodule.span ℂ
-      {N | ∃ (z' : V → F2) (E' : Pauli (Λ × ι)) (K : Matrix (Λ × lam → F2) J ℂ), E'.weight ≤ s ∧
+      {N | ∃ (z' : V → F2) (E' : Pauli (Λ × ι)) (K : Matrix (Λ × lam → F2) J ℂ),
+        colWt (Prod.map id cl) E' ≤ s ∧
         N = ket (dW w) z' (toMatrix E' * (encP F z₀ (lS F w t x₀ Lc l r') * K))} := by
-  have h1 := jm_run (θ := θ) (en := lEn F Lc) (jA_sq hP2) jA_comm mem_lK nodup_lK h hs z T
+  have h1 := jm_run hw (θ := θ) (en := lEn F Lc) (jA_sq hP2) jA_comm mem_lK nodup_lK h hs z T
   refine Submodule.span_le.2 ?_ h1
   rintro _ ⟨z', E₁, E₂, hE', rfl⟩
   have h2 : toMatrix E₁ * T = ∑ σ : Λ → κ → F2, encP F z₀ σ * ((encP F z₀ σ)ᴴ *

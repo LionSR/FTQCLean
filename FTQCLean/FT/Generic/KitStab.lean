@@ -37,7 +37,8 @@ qubit, so the readable part of a basis state is trivial (`rdL = fun _ => ()`).
 
 **Scope restriction:** the code has one logical qubit in each block, so the table encodes the qubit
 alphabet in itself and can be iterated. For a code with several logical qubits,
-`StabKit.stabRegTable` is the table of the highest level. Without the magic state the alphabet has
+`StabKit.stabRegTable` is the table of the highest level, and `StabKit.towK` has a table for every
+level with all logical qubits. Without the magic state the alphabet has
 the Clifford gates, the Pauli operators, and the preparations and measurements in the bases of `X`
 and `Z`.
 
@@ -79,8 +80,9 @@ theorem two_le_length_lm {V Bc Λ : Type} [Fintype Λ] [DecidableEq Λ]
 variable [DecidableEq κ]
 
 /-- **The gadgets of a stabilizer code have at least two locations.** -/
-theorem two_le_length_prg {B Q Bc : Type} (g : Q ≃ B × lam) (k : MLoc Q Bc) (hk : k.Ok)
-    (hi : ∀ b, k ≠ .idle b) : 2 ≤ (prg F t i₀ g k).length := by
+theorem two_le_length_prg {U : Type} (u₀ : U) {B Q Bc : Type} (g : Q ≃ B × lam) (k : MLoc Q Bc)
+    (hk : k.Ok)
+    (hi : ∀ b, k ≠ .idle b) : 2 ≤ (prg F t i₀ u₀ g k).length := by
   have h1 := two_le_card_sites i₀ ()
   have h2 := two_le_card_sites i₀ (0 : Fin 2)
   cases k with
@@ -114,7 +116,7 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι] {S : StabCode ι} {t : ℕ}
 theorem two_le_length_stabKit (hk : S.numLogical = 1) (hd : S.DistGE (2 * t + 1)) {B Bc : Type}
     (k : MLoc B Bc) (h : k.Ok) (hi : ∀ b, k ≠ .idle b) :
     2 ≤ ((stabKit hk hd).prog k).length :=
-  two_le_length_prg _ _ _ _ k h hi
+  two_le_length_prg _ _ _ () _ k h hi
 
 /-- The error correction of a stabilizer code has at least two locations. -/
 theorem two_le_length_ecP (hk : S.numLogical = 1) (hd : S.DistGE (2 * t + 1)) :

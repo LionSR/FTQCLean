@@ -26,11 +26,11 @@ open Finset Matrix
 
 namespace HilbertMB
 
-variable {A Bc : Type} [Fintype A] [DecidableEq A] {θ : Bc → F2}
+variable {A Bc C : Type} [Fintype A] [DecidableEq A] [DecidableEq C] {p : A → C} {θ : Bc → F2}
 
 /-- A step changes the outcome of its own location only. -/
 theorem MStep.agree {l : ℕ} {k : MLoc A Bc} {s : ℕ} {r r' : ℕ → F2}
-    {B : Matrix (A → F2) (A → F2) ℂ} (h : MStep θ l k s r r' B) {i : ℕ} (hi : i ≠ l) :
+    {B : Matrix (A → F2) (A → F2) ℂ} (h : MStep p θ l k s r r' B) {i : ℕ} (hi : i ≠ l) :
     r' i = r i := by
   have h1 : ∀ b, Function.update r l b i = r i := fun b => Function.update_of_ne hi _ _
   cases h with
@@ -47,7 +47,7 @@ theorem MStep.agree {l : ℕ} {k : MLoc A Bc} {s : ℕ} {r r' : ℕ → F2}
 
 /-- **A run changes the outcomes of its own locations only.** -/
 theorem MRun.agree {l : ℕ} {P : List (MLoc A Bc)} {s : ℕ} {r r' : ℕ → F2}
-    {M : Matrix (A → F2) (A → F2) ℂ} (h : MRun θ l P s r r' M) {i : ℕ}
+    {M : Matrix (A → F2) (A → F2) ℂ} (h : MRun p θ l P s r r' M) {i : ℕ}
     (hi : i < l ∨ l + P.length ≤ i) : r' i = r i := by
   induction h with
   | nil => rfl
@@ -57,8 +57,8 @@ theorem MRun.agree {l : ℕ} {P : List (MLoc A Bc)} {s : ℕ} {r r' : ℕ → F2
 
 /-- **A run of two programs.** -/
 theorem MRun.append_inv {P Q : List (MLoc A Bc)} {l s : ℕ} {r r' : ℕ → F2}
-    {M : Matrix (A → F2) (A → F2) ℂ} (h : MRun θ l (P ++ Q) s r r' M) :
-    ∃ s₁ s₂ r₁ M₁ M₂, MRun θ l P s₁ r r₁ M₁ ∧ MRun θ (l + P.length) Q s₂ r₁ r' M₂ ∧
+    {M : Matrix (A → F2) (A → F2) ℂ} (h : MRun p θ l (P ++ Q) s r r' M) :
+    ∃ s₁ s₂ r₁ M₁ M₂, MRun p θ l P s₁ r r₁ M₁ ∧ MRun p θ (l + P.length) Q s₂ r₁ r' M₂ ∧
       s = s₁ + s₂ ∧ M = M₂ * M₁ := by
   induction P generalizing l s r M with
   | nil => exact ⟨0, s, r, 1, M, .nil l r, h, (Nat.zero_add _).symm, (Matrix.mul_one _).symm⟩
@@ -73,7 +73,7 @@ theorem MRun.append_inv {P Q : List (MLoc A Bc)} {l s : ℕ} {r r' : ℕ → F2}
 
 /-- A run of one location. -/
 theorem MRun.single_inv {k : MLoc A Bc} {l s : ℕ} {r r' : ℕ → F2}
-    {M : Matrix (A → F2) (A → F2) ℂ} (h : MRun θ l [k] s r r' M) : MStep θ l k s r r' M := by
+    {M : Matrix (A → F2) (A → F2) ℂ} (h : MRun p θ l [k] s r r' M) : MStep p θ l k s r r' M := by
   cases h with
   | cons h hr =>
     cases hr
@@ -81,16 +81,47 @@ theorem MRun.single_inv {k : MLoc A Bc} {l s : ℕ} {r r' : ℕ → F2}
 
 /-- A run of a location followed by a program. -/
 theorem MRun.cons_inv {k : MLoc A Bc} {P : List (MLoc A Bc)} {l s : ℕ} {r r' : ℕ → F2}
-    {M : Matrix (A → F2) (A → F2) ℂ} (h : MRun θ l (k :: P) s r r' M) :
-    ∃ s₁ s₂ r₁ M₁ M₂, MStep θ l k s₁ r r₁ M₁ ∧ MRun θ (l + 1) P s₂ r₁ r' M₂ ∧
+    {M : Matrix (A → F2) (A → F2) ℂ} (h : MRun p θ l (k :: P) s r r' M) :
+    ∃ s₁ s₂ r₁ M₁ M₂, MStep p θ l k s₁ r r₁ M₁ ∧ MRun p θ (l + 1) P s₂ r₁ r' M₂ ∧
       s = s₁ + s₂ ∧ M = M₂ * M₁ := by
   cases h with
   | cons h hr => exact ⟨_, _, _, _, _, h, hr, rfl, rfl⟩
 
-/-- **The operator of a run** on some qubits `S` acts on `S` only. -/
+/-- A run without fault of a location followed by a program. -/
+theorem MRun.cons_ideal {k : MLoc A Bc} {P : List (MLoc A Bc)} {l : ℕ} {r r' : ℕ → F2}
+    {M : Matrix (A → F2) (A → F2) ℂ}
+    (h : MRun p θ l (k :: P) 0 r r' M) : ∃ r₁ M₁ M₂, k.Ideal θ l r r₁ M₁ ∧
+      MRun p θ (l + 1) P 0 r₁ r' M₂ ∧ M = M₂ * M₁ := by
+  obtain ⟨s₁, s₂, r₁, M₁, M₂, h1, h2, hs, rfl⟩ := h.cons_inv
+  obtain rfl : s₁ = 0 := by omega
+  obtain rfl : s₂ = 0 := by omega
+  cases h1 with | ok h1 => exact ⟨r₁, M₁, M₂, h1, h2, rfl⟩
+
+/-- A run without fault of two programs. -/
+theorem MRun.append_ideal {P Q : List (MLoc A Bc)} {l : ℕ} {r r' : ℕ → F2}
+    {M : Matrix (A → F2) (A → F2) ℂ}
+    (h : MRun p θ l (P ++ Q) 0 r r' M) : ∃ r₁ M₁ M₂, MRun p θ l P 0 r r₁ M₁ ∧
+      MRun p θ (l + P.length) Q 0 r₁ r' M₂ ∧ M = M₂ * M₁ := by
+  obtain ⟨s₁, s₂, r₁, M₁, M₂, h1, h2, hs, rfl⟩ := h.append_inv
+  obtain rfl : s₁ = 0 := by omega
+  obtain rfl : s₂ = 0 := by omega
+  exact ⟨r₁, M₁, M₂, h1, h2, rfl⟩
+
+/-- A run without fault does not depend on the registers of the wires. -/
+theorem MRun.ideal_id {P : List (MLoc A Bc)} {l : ℕ} {r r' : ℕ → F2}
+    {M : Matrix (A → F2) (A → F2) ℂ} (h : MRun p θ l P 0 r r' M) : MRun id θ l P 0 r r' M := by
+  induction P generalizing l r M with
+  | nil =>
+    cases h
+    exact .nil _ _
+  | cons k P ih =>
+    obtain ⟨r₁, M₁, M₂, h1, h2, rfl⟩ := h.cons_ideal
+    exact .cons (.ok h1) (ih h2)
+
+/-- **The operator of a run** on some registers `S` acts on `S` only. -/
 theorem MRun.isSupportedOn {P : List (MLoc A Bc)} {l s : ℕ} {r r' : ℕ → F2}
-    {M : Matrix (A → F2) (A → F2) ℂ} (h : MRun θ l P s r r' M) {S : Finset A}
-    (hS : ∀ k ∈ P, k.wires ⊆ S) (hid : ∀ k ∈ P, ∀ l r r' B, k.Ideal θ l r r' B →
+    {M : Matrix (A → F2) (A → F2) ℂ} (h : MRun p θ l P s r r' M) {S : Finset A}
+    (hS : ∀ k ∈ P, spread p k.wires ⊆ S) (hid : ∀ k ∈ P, ∀ l r r' B, k.Ideal θ l r r' B →
       Matrix.IsSupportedOn (X := fun _ : A => F2) B S) :
     Matrix.IsSupportedOn (X := fun _ : A => F2) M S := by
   induction h with
@@ -104,7 +135,7 @@ theorem MRun.isSupportedOn {P : List (MLoc A Bc)} {l s : ℕ} {r r' : ℕ → F2
 
 namespace StabKit
 
-omit [Fintype A] [DecidableEq A]
+omit [Fintype A] [DecidableEq A] [DecidableEq C]
 
 variable {K : Type}
 
@@ -203,14 +234,15 @@ theorem hist_congr {O : Type} {v : ℕ → (ℕ → F2) → O} {n : ℕ}
   rw [Nat.succ_mul] at this
   omega
 
-variable [Fintype A] [DecidableEq A]
+variable [Fintype A] [DecidableEq A] [DecidableEq C]
 
 /-- **A run of the rounds is a sequence of runs of the rounds.** -/
 theorem rounds_of_run {O : Type} {v : ℕ → (ℕ → F2) → O} {R : ℕ → List (MLoc A Bc)} {n : ℕ}
     (hR : ∀ l, (R l).length = n)
     (hv : ∀ l r r', (∀ i, l ≤ i → i < l + n → r i = r' i) → v l r = v l r') {N l s : ℕ}
-    {r r' : ℕ → F2} {M : Matrix (A → F2) (A → F2) ℂ} (h : MRun θ l (rds R n N l) s r r' M) :
-    Rounds (fun s o M => ∃ l r r', MRun θ l (R l) s r r' M ∧ v l r' = o) (hist v n N l r') s M := by
+    {r r' : ℕ → F2} {M : Matrix (A → F2) (A → F2) ℂ} (h : MRun p θ l (rds R n N l) s r r' M) :
+    Rounds (fun s o M => ∃ l r r', MRun p θ l (R l) s r r' M ∧ v l r' = o)
+    (hist v n N l r') s M := by
   induction N generalizing s r' M with
   | zero =>
     cases h

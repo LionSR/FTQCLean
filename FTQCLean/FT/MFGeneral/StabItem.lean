@@ -27,26 +27,6 @@ open Finset Matrix
 
 namespace HilbertMB
 
-/-- A run without fault of a location followed by a program. -/
-theorem MRun.cons_ideal {A Bc : Type} [Fintype A] [DecidableEq A] {θ : Bc → F2} {k : MLoc A Bc}
-    {P : List (MLoc A Bc)} {l : ℕ} {r r' : ℕ → F2} {M : Matrix (A → F2) (A → F2) ℂ}
-    (h : MRun θ l (k :: P) 0 r r' M) : ∃ r₁ M₁ M₂, k.Ideal θ l r r₁ M₁ ∧
-      MRun θ (l + 1) P 0 r₁ r' M₂ ∧ M = M₂ * M₁ := by
-  obtain ⟨s₁, s₂, r₁, M₁, M₂, h1, h2, hs, rfl⟩ := h.cons_inv
-  obtain rfl : s₁ = 0 := by omega
-  obtain rfl : s₂ = 0 := by omega
-  cases h1 with | ok h1 => exact ⟨r₁, M₁, M₂, h1, h2, rfl⟩
-
-/-- A run without fault of two programs. -/
-theorem MRun.append_ideal {A Bc : Type} [Fintype A] [DecidableEq A] {θ : Bc → F2}
-    {P Q : List (MLoc A Bc)} {l : ℕ} {r r' : ℕ → F2} {M : Matrix (A → F2) (A → F2) ℂ}
-    (h : MRun θ l (P ++ Q) 0 r r' M) : ∃ r₁ M₁ M₂, MRun θ l P 0 r r₁ M₁ ∧
-      MRun θ (l + P.length) Q 0 r₁ r' M₂ ∧ M = M₂ * M₁ := by
-  obtain ⟨s₁, s₂, r₁, M₁, M₂, h1, h2, hs, rfl⟩ := h.append_inv
-  obtain rfl : s₁ = 0 := by omega
-  obtain rfl : s₂ = 0 := by omega
-  exact ⟨r₁, M₁, M₂, h1, h2, rfl⟩
-
 namespace StabKit
 
 open Pauli HilbertStrip SteaneCh Wire
@@ -135,7 +115,8 @@ theorem pw_mem {P : Pauli D} {H : Subgroup (Pauli D)} (h : P ∈ H) (b : F2) : p
 
 section Gates
 
-variable [DecidableEq V] [Fintype V] {θ : Bc → F2} {w : D ⊕ D ⊕ Unit ↪ V}
+variable [DecidableEq V] [Fintype V] {θ : Bc → F2} {w : D ⊕ D ⊕ Unit ↪ V} {C Q : Type}
+  [DecidableEq C] [DecidableEq Q] {p : V → C} {q : D → Q}
 
 /-- The operator of a phase gate under a condition. -/
 theorem phG_ideal {A : Type} [Fintype A] [DecidableEq A] {a : A} {j : ZMod 4} {e : Option Bc}
@@ -219,7 +200,7 @@ theorem had_pauli1_had (b : F2) : hadM * (pauli1 0 b * hadM) = pauli1 b 0 := by
 /-- **The controlled `Z` gate without fault** applies `Z` to the data qubit if the condition holds
 and the cat qubit is in the state `1`. -/
 theorem czG_ideal {x : D} {e : Option Bc} {l : ℕ} {r r' : ℕ → F2}
-    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun θ l (czG e (cW w x) (dW w x)) 0 r r' M)
+    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun p θ l (czG e (cW w x) (dW w x)) 0 r r' M)
     (z : V → F2) (T : Matrix (D → F2) J ℂ) :
     M * ket (dW w) z T = ket (dW w) z (toMatrix (pw (GenPauli.ofZ (Pi.single x (ev θ e)))
       (z (cW w x)) : Pauli D) * T) := by
@@ -284,7 +265,7 @@ theorem had_pw_had (x : D) (b c : F2) :
 
 /-- **An item without fault** applies its Pauli operator if the cat qubit is in the state `1`. -/
 theorem Item.ideal {i : Item D Bc} {l : ℕ} {r r' : ℕ → F2} {M : Matrix (V → F2) (V → F2) ℂ}
-    (h : MRun θ l (i.prog w) 0 r r' M) (z : V → F2) (T : Matrix (D → F2) J ℂ) :
+    (h : MRun p θ l (i.prog w) 0 r r' M) (z : V → F2) (T : Matrix (D → F2) J ℂ) :
     M * ket (dW w) z T = ket (dW w) z (toMatrix (pw (i.val θ) (z (cW w i.x))) * T) := by
   have hpw : ∀ (P : F2 → Pauli D) (c : F2), P 0 = 1 → pw (P (ev θ i.e)) c =
       pw (pw (P 1) (ev θ i.e)) c := fun P c h0 => by
@@ -336,7 +317,7 @@ theorem Item.wires_subset {i : Item D Bc} {k : MLoc V Bc} (hk : k ∈ i.prog w) 
 
 /-- **Items without fault** on a state with equal cat qubits. -/
 theorem items_ideal {is : List (Item D Bc)} {l : ℕ} {r r' : ℕ → F2}
-    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun θ l (is.flatMap (Item.prog w)) 0 r r' M)
+    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun p θ l (is.flatMap (Item.prog w)) 0 r r' M)
     {b : F2} {z : V → F2} (hz : ∀ x, z (cW w x) = b) (T : Matrix (D → F2) J ℂ) :
     M * ket (dW w) z T = ket (dW w) z (toMatrix (pw (itV θ is) b) * T) := by
   induction is generalizing l r M T with
@@ -348,15 +329,15 @@ theorem items_ideal {is : List (Item D Bc)} {l : ℕ} {r r' : ℕ → F2}
     rw [Matrix.mul_assoc, Item.ideal h1, ih h2, itV, pw_mul, map_mul, Matrix.mul_assoc, hz]
 
 /-- **Items with `s` faults** (Gottesman, Section 12.2.3): if all cat qubits outside `N₀` are in
-the state `b` and the data has an error on `N₀`, the errors of the result are on `s` more
-sites. -/
-theorem items_run {is : List (Item D Bc)} {l s : ℕ} {r r' : ℕ → F2}
-    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun θ l (is.flatMap (Item.prog w)) s r r' M)
+the state `b` and the data has an error on `N₀`, the errors of the result are in `s` more
+columns. -/
+theorem items_run (hw : Spaced p q w) {is : List (Item D Bc)} {l s : ℕ} {r r' : ℕ → F2}
+    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun p θ l (is.flatMap (Item.prog w)) s r r' M)
     {b : F2} {N₀ : Finset D} {z : V → F2} (hz : ∀ x ∉ N₀, z (cW w x) = b) {E₀ : Pauli D}
     (hE₀ : E₀ ∈ (GenPauli.supportedOn N₀ : Subgroup (Pauli D))) (Q₀ : Pauli D)
     (T : Matrix (D → F2) J ℂ) :
     M * ket (dW w) z (toMatrix (E₀ * pw Q₀ b) * T) ∈ Submodule.span ℂ
-      {N | ∃ (z' : V → F2) (N₁ : Finset D) (E : Pauli D), N₁.card ≤ N₀.card + s ∧
+      {N | ∃ (z' : V → F2) (N₁ : Finset D) (E : Pauli D), colCard q N₁ ≤ colCard q N₀ + s ∧
         E ∈ (GenPauli.supportedOn N₁ : Subgroup (Pauli D)) ∧
         N = ket (dW w) z' (toMatrix (E * pw (itV θ is * Q₀) b) * T)} := by
   induction is generalizing l s r M z N₀ E₀ Q₀ with
@@ -378,11 +359,11 @@ theorem items_run {is : List (Item D Bc)} {l s : ℕ} {r r' : ℕ → F2}
         toMatrix (E * (pw (i.val θ) b)⁻¹ * pw (i.val θ * Q₀) b) := fun E => by
       rw [pw_mul, mul_assoc, inv_mul_cancel_left]
     have key : ∀ (N : Finset D) (z' : V → F2) (E : Pauli D), N₀ ⊆ N → i.x ∈ N →
-        N.card ≤ N₀.card + s₁ → (∀ x ∉ N, z' (cW w x) = b) →
+        colCard q N ≤ colCard q N₀ + s₁ → (∀ x ∉ N, z' (cW w x) = b) →
         E ∈ (GenPauli.supportedOn N : Subgroup (Pauli D)) →
           M₂ * ket (dW w) z' (toMatrix (E * pw Q₀ b) * T) ∈ Submodule.span ℂ
             {N | ∃ (z' : V → F2) (N₁ : Finset D) (E : Pauli D),
-              N₁.card ≤ N₀.card + (s₁ + s₂) ∧
+              colCard q N₁ ≤ colCard q N₀ + (s₁ + s₂) ∧
               E ∈ (GenPauli.supportedOn N₁ : Subgroup (Pauli D)) ∧
               N = ket (dW w) z' (toMatrix (E * pw (itV θ (i :: is) * Q₀) b) * T)} := by
       intro N z' E hN hi hc hz' hE
@@ -410,24 +391,30 @@ theorem items_run {is : List (Item D Bc)} {l s : ℕ} {r r' : ℕ → F2}
         rintro _ ⟨z'', N₁, E', hN₁, hE', rfl⟩
         exact ⟨z'', N₁, E', by omega, hE', by rw [itV, mul_assoc]⟩
     · refine mul_mem_of_span ?_ (mul_ket_mem_span
-        (run_supported h1 fun k hk => Item.wires_subset hk) z _)
+        (run_supported h1 fun k hk => spread_mono p (Item.wires_subset hk)) z _)
       rintro _ ⟨z', E, hz', hE, rfl⟩
       rw [← Matrix.mul_assoc, ← map_mul, ← mul_assoc]
-      refine key (insert i.x N₀) z' _ (subset_insert _ _) (mem_insert_self _ _)
-        ((card_insert_le _ _).trans (by omega)) (fun x hx => ?_)
-        (mul_mem ?_ (hmono (subset_insert _ _) hE₀))
-      · rw [hz', hz x fun h => hx (mem_insert_of_mem h)]
+      have hN : N₀ ⊆ N₀ ∪ univ.filter fun x => q x = q i.x := subset_union_left
+      refine key (N₀ ∪ univ.filter fun x => q x = q i.x) z' _ hN
+        (mem_union_right _ (mem_filter.2 ⟨mem_univ _, rfl⟩)) ?_ (fun x hx => ?_)
+        (mul_mem ?_ (hmono hN hE₀))
+      · refine (colCard_le_add q fun x hx => mem_union.1 hx).trans (Nat.add_le_add_left ?_ _)
+        exact (colCard_le_one (q i.x) fun x hx => (mem_filter.1 hx).2).trans hs
+      · rw [hz', hz x fun h => hx (hN h)]
         intro h
-        rcases mem_insert.1 h with h | h
-        · exact hx (by rw [(cW w).injective h]; exact mem_insert_self _ _)
-        · exact cW_ne_dW w _ _ (mem_singleton.1 h)
+        obtain ⟨a, ha, h⟩ := mem_spread.1 h
+        rcases mem_insert.1 ha with rfl | ha
+        · exact hx (mem_union_right _ (mem_filter.2 ⟨mem_univ _, (hw.cat h).symm⟩))
+        · rw [mem_singleton.1 ha] at h
+          exact hw.cat_ne_dat _ _ h.symm
       · rw [GenPauli.mem_supportedOn]
         intro y hy
         refine hE y fun h => hy ?_
-        rcases mem_insert.1 h with h | h
-        · exact absurd h.symm (cW_ne_dW w _ _)
-        · rw [(dW w).injective (mem_singleton.1 h)]
-          exact mem_insert_self _ _
+        obtain ⟨a, ha, h⟩ := mem_spread.1 h
+        rcases mem_insert.1 ha with rfl | ha
+        · exact absurd h (hw.cat_ne_dat _ _)
+        · rw [mem_singleton.1 ha] at h
+          exact mem_union_right _ (mem_filter.2 ⟨mem_univ _, (hw.dat h).symm⟩)
 
 end Gates
 

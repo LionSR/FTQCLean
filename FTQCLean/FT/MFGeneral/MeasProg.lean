@@ -107,29 +107,56 @@ def Ideal (θ : Bc → F2) (l : ℕ) (r r' : ℕ → F2) (B : Matrix (A → F2) 
 
 end MLoc
 
-/-- **The location `l` of a program with at most one fault**: a faulty location applies an
-arbitrary operator to its qubits, a faulty measurement has an arbitrary outcome. -/
-inductive MStep {A Bc : Type} [Fintype A] [DecidableEq A] (θ : Bc → F2) (l : ℕ)
-    (k : MLoc A Bc) : ℕ → (ℕ → F2) → (ℕ → F2) → Matrix (A → F2) (A → F2) ℂ → Prop
+/-- **The wires held by the same registers as the wires `S`**, where `p` gives the register of each
+wire. For `p = id` these are the wires `S`. -/
+def spread {A C : Type} [Fintype A] [DecidableEq C] (p : A → C) (S : Finset A) : Finset A :=
+  univ.filter fun v => ∃ a ∈ S, p a = p v
+
+theorem mem_spread {A C : Type} [Fintype A] [DecidableEq C] {p : A → C} {S : Finset A} {v : A} :
+    v ∈ spread p S ↔ ∃ a ∈ S, p a = p v := by
+  rw [spread, mem_filter, and_iff_right (mem_univ v)]
+
+/-- With one wire in each register, the wires held by the registers of `S` are `S`. -/
+theorem spread_id {A : Type} [Fintype A] [DecidableEq A] (S : Finset A) : spread id S = S := by
+  ext v
+  simp [mem_spread]
+
+theorem subset_spread {A C : Type} [Fintype A] [DecidableEq C] (p : A → C) (S : Finset A) :
+    S ⊆ spread p S := fun v hv => mem_spread.2 ⟨v, hv, rfl⟩
+
+theorem spread_mono {A C : Type} [Fintype A] [DecidableEq C] (p : A → C) {S T : Finset A}
+    (h : S ⊆ T) : spread p S ⊆ spread p T := fun v hv => by
+  obtain ⟨a, ha, h'⟩ := mem_spread.1 hv
+  exact mem_spread.2 ⟨a, h ha, h'⟩
+
+/-- **The location `l` of a program with at most one fault**, on wires held by registers, where `p`
+gives the register of each wire: a faulty location applies an arbitrary operator to the registers
+of its wires, a faulty measurement has an arbitrary outcome. For `p = id` the wires are qubits
+with independent faults. -/
+inductive MStep {A Bc C : Type} [Fintype A] [DecidableEq A] [DecidableEq C] (p : A → C)
+    (θ : Bc → F2) (l : ℕ) (k : MLoc A Bc) :
+    ℕ → (ℕ → F2) → (ℕ → F2) → Matrix (A → F2) (A → F2) ℂ → Prop
   /-- A location without fault. -/
   | ok {r r' : ℕ → F2} {B : Matrix (A → F2) (A → F2) ℂ} (h : k.Ideal θ l r r' B) :
-      MStep θ l k 0 r r' B
+      MStep p θ l k 0 r r' B
   /-- A faulty location. -/
   | fault {r r' : ℕ → F2} {B : Matrix (A → F2) (A → F2) ℂ}
-      (hB : Matrix.IsSupportedOn (X := fun _ : A => F2) B k.wires)
-      (hr : r' = r ∨ k.isMeas = true ∧ ∃ b, r' = Function.update r l b) : MStep θ l k 1 r r' B
+      (hB : Matrix.IsSupportedOn (X := fun _ : A => F2) B (spread p k.wires))
+      (hr : r' = r ∨ k.isMeas = true ∧ ∃ b, r' = Function.update r l b) : MStep p θ l k 1 r r' B
 
-/-- **A run of a program with measurements** (Gottesman, Definitions 10.10, 10.11): the
+/-- **A run of a program with measurements** (Gottesman, Definitions 10.10, 10.11) on wires held by
+registers, where `p` gives the register of each wire: the
 locations are numbered from `l`; the run has `s` faults, starts with the outcomes `r`, ends with
 the outcomes `r'`, and applies the operator `B` to the qubits. -/
-inductive MRun {A Bc : Type} [Fintype A] [DecidableEq A] (θ : Bc → F2) :
+inductive MRun {A Bc C : Type} [Fintype A] [DecidableEq A] [DecidableEq C] (p : A → C)
+    (θ : Bc → F2) :
     ℕ → List (MLoc A Bc) → ℕ → (ℕ → F2) → (ℕ → F2) → Matrix (A → F2) (A → F2) ℂ → Prop
   /-- The run of no location. -/
-  | nil (l : ℕ) (r : ℕ → F2) : MRun θ l [] 0 r r 1
+  | nil (l : ℕ) (r : ℕ → F2) : MRun p θ l [] 0 r r 1
   /-- A location followed by a run. -/
   | cons {l : ℕ} {k : MLoc A Bc} {L : List (MLoc A Bc)} {s₁ s₂ : ℕ} {r r₁ r' : ℕ → F2}
-      {B₁ B₂ : Matrix (A → F2) (A → F2) ℂ} (h : MStep θ l k s₁ r r₁ B₁)
-      (hr : MRun θ (l + 1) L s₂ r₁ r' B₂) : MRun θ l (k :: L) (s₁ + s₂) r r' (B₂ * B₁)
+      {B₁ B₂ : Matrix (A → F2) (A → F2) ℂ} (h : MStep p θ l k s₁ r r₁ B₁)
+      (hr : MRun p θ (l + 1) L s₂ r₁ r' B₂) : MRun p θ l (k :: L) (s₁ + s₂) r r' (B₂ * B₁)
 
 /-- **The wires of the translation of a program** with at most `L` locations on the qubits `A`,
 with parameter bits `Bc`: the processors are `Fin L ⊕ O`. -/

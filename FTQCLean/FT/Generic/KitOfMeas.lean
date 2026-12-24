@@ -71,8 +71,8 @@ noncomputable def ofMeas :
 /-- **The gadget table of a kit with measurements is fault tolerant** (Gottesman,
 Definition 10.5), the gadget of the magic state being correct without faults. -/
 theorem ofMeas_isFTF : (ofMeas K u rdL rdW hrd h2 h2e).IsFTF t isInj :=
-  ofTable_isFTF _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ K.filt_eq K.pass_mono (shP_sim K)
-    (K.ecP_length.trans (by omega)) (K.ec_sim 0)
+  (ofTable_isFTFOn _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ K.filt_eq K.pass_mono (shP_sim K)
+    (K.ecP_length.trans (by omega)) (K.ec_sim 0)).isFTF
 
 /-- **Without the magic state the gadget table is fault tolerant** (Gottesman,
 Definition 10.5). -/

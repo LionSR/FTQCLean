@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.MFGeneral.StabKet
 import FTQCLean.FT.MFGeneral.StabRun
+import FTQCLean.Stabilizer.ColumnWeight
 /-!
 # The parity checks of a cat state (Section 12.2.3)
 
@@ -70,6 +71,39 @@ theorem qW_ne_dW (y : D) : qW w ≠ dW w y := fun h => by
 /-- A cat qubit is not the ancilla. -/
 theorem cW_ne_qW (x : D) : cW w x ≠ qW w := fun h => by
   simpa using w.injective h
+
+/-- **The registers of the wires**: `p` gives the register of each wire and `q` the column of each
+data qubit. Two wires held by the same register are of the same kind (data, cat state, ancilla)
+and in the same column. -/
+def Spaced {C Q : Type} (p : V → C) (q : D → Q) (w : D ⊕ D ⊕ Unit ↪ V) : Prop :=
+  ∀ a b, p (w a) = p (w b) → Sum.map q (Sum.map q id) a = Sum.map q (Sum.map q id) b
+
+/-- One wire in each register. -/
+theorem spaced_id : Spaced id id w := fun a b h => by rw [w.injective h]
+
+variable {w} {C Q : Type} {p : V → C} {q : D → Q}
+
+/-- Data qubits of the same register are in the same column. -/
+theorem Spaced.dat (hw : Spaced p q w) {x y : D} (h : p (dW w x) = p (dW w y)) : q x = q y := by
+  simpa using hw (.inl x) (.inl y) h
+
+/-- Cat qubits of the same register are in the same column. -/
+theorem Spaced.cat (hw : Spaced p q w) {x y : D} (h : p (cW w x) = p (cW w y)) : q x = q y := by
+  simpa using hw (.inr (.inl x)) (.inr (.inl y)) h
+
+/-- A cat qubit and a data qubit are in different registers. -/
+theorem Spaced.cat_ne_dat (hw : Spaced p q w) (x y : D) : p (cW w x) ≠ p (dW w y) := fun h => by
+  simpa using hw (.inr (.inl x)) (.inl y) h
+
+/-- The ancilla and a data qubit are in different registers. -/
+theorem Spaced.anc_ne_dat (hw : Spaced p q w) (y : D) : p (qW w) ≠ p (dW w y) := fun h => by
+  simpa using hw (.inr (.inr ())) (.inl y) h
+
+/-- A cat qubit and the ancilla are in different registers. -/
+theorem Spaced.cat_ne_anc (hw : Spaced p q w) (x : D) : p (cW w x) ≠ p (qW w) := fun h => by
+  simpa using hw (.inr (.inl x)) (.inr (.inr ())) h
+
+variable (w)
 
 /-- The cat qubits are not among the data qubits. -/
 theorem cW_notMem (x : D) : cW w x ∉ Set.range (dW w) := fun ⟨y, h⟩ => cW_ne_dW w x y h.symm
@@ -142,11 +176,11 @@ Section 12.2.3). -/
 def chk (x₀ x : D) : List (MLoc V Bc) :=
   [.prep0 (qW w), .cnot (cW w x₀) (qW w), .cnot (cW w x) (qW w), .meas (qW w)]
 
-variable {w} {θ : Bc → F2}
+variable {w} {θ : Bc → F2} {C Q : Type} [DecidableEq C] [DecidableEq Q] {p : V → C} {q : D → Q}
 
 /-- **A parity check without fault** on a basis state. -/
 theorem chk_ideal {x₀ x : D} {l : ℕ} {r r' : ℕ → F2} {M : Matrix (V → F2) (V → F2) ℂ}
-    (h : MRun θ l (chk w x₀ x) 0 r r' M) :
+    (h : MRun p θ l (chk w x₀ x) 0 r r' M) :
     ∃ e : F2, ∀ (z : V → F2) (f : D → F2) (u : F2) (T : Matrix (D → F2) J ℂ),
       M * ket (dW w) (conf w z f u) T =
         if u = e ∧ f x₀ + f x = r' (l + 3) then ket (dW w) (conf w z f (f x₀ + f x)) T else 0 := by
@@ -234,7 +268,7 @@ parities are the outcomes. The state of the ancilla after the round is the same 
 states. -/
 theorem chkR_ideal_aux {x₀ : D} (ks : List D) (hks : ks.Nodup) {l : ℕ} {r r' : ℕ → F2}
     {M : Matrix (V → F2) (V → F2) ℂ}
-    (h : MRun θ l (forE (fun x _ => chk w x₀ x) ks l) 0 r r' M) (u : F2) :
+    (h : MRun p θ l (forE (fun x _ => chk w x₀ x) ks l) 0 r r' M) (u : F2) :
     ∃ (a : ℂ) (u' : F2), ∀ (z : V → F2) (f : D → F2) (T : Matrix (D → F2) J ℂ),
       ((∀ x ∈ ks, f x₀ + f x =
           valE (fun x _ => chk (Bc := Bc) w x₀ x) (fun _ m r => r (m + 3)) ks l r' x) →
@@ -279,7 +313,7 @@ theorem chkR_ideal_aux {x₀ : D} (ks : List D) (hks : ks.Nodup) {l : ℕ} {r r'
 
 /-- **A round of the parity checks without fault** on a basis state. -/
 theorem chkR_ideal {x₀ : D} {l : ℕ} {r r' : ℕ → F2} {M : Matrix (V → F2) (V → F2) ℂ}
-    (h : MRun θ l (chkR w x₀ l) 0 r r' M) (u : F2) :
+    (h : MRun p θ l (chkR w x₀ l) 0 r r' M) (u : F2) :
     ∃ (a : ℂ) (u' : F2), ∀ (z : V → F2) (f : D → F2) (T : Matrix (D → F2) J ℂ),
       M * ket (dW w) (conf w z f u) T =
         if (fun x => f x₀ + f x) = chkV (Bc := Bc) w x₀ l r' then
@@ -310,22 +344,21 @@ theorem mul_ket_off {w : D ⊕ D ⊕ Unit ↪ V} [Finite D] {B : Matrix (V → F
   rw [h1, toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, ket_smul]
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨z', hz', rfl⟩)
 
-/-- **The number of cat qubits on which two basis states differ.** -/
-def catDist (w : D ⊕ D ⊕ Unit ↪ V) (z z' : V → F2) : ℕ :=
-  (univ.filter fun x => z' (cW w x) ≠ z (cW w x)).card
+/-- **The number of columns in which two basis states differ on the cat qubits.** -/
+def catDist (q : D → Q) (w : D ⊕ D ⊕ Unit ↪ V) (z z' : V → F2) : ℕ :=
+  colCard q (univ.filter fun x => z' (cW w x) ≠ z (cW w x))
 
 omit [Fintype V] [DecidableEq V] [DecidableEq D] in
 /-- A basis state agrees with itself on the cat qubits. -/
-theorem catDist_self (z : V → F2) : catDist w z z = 0 := by
-  simp [catDist]
+theorem catDist_self (z : V → F2) : catDist q w z z = 0 :=
+  colCard_eq_zero q fun _ h => (mem_filter.1 h).2 rfl
 
 omit [Fintype V] [DecidableEq V] [DecidableEq D] in
 /-- The triangle inequality for the number of different cat qubits. -/
 theorem catDist_triangle (z z' z'' : V → F2) :
-    catDist w z z'' ≤ catDist w z z' + catDist w z' z'' := by
-  classical
-  refine (card_le_card fun x hx => ?_).trans (card_union_le _ _)
-  rw [mem_union, mem_filter, mem_filter]
+    catDist q w z z'' ≤ catDist q w z z' + catDist q w z' z'' := by
+  refine colCard_le_add q fun x hx => ?_
+  rw [mem_filter, mem_filter]
   by_cases h : z' (cW w x) = z (cW w x)
   · exact .inr ⟨mem_univ _, h ▸ (mem_filter.1 hx).2⟩
   · exact .inl ⟨mem_univ _, h⟩
@@ -346,19 +379,21 @@ theorem quiet_of_mem {x₀ : D} {l : ℕ} {k : MLoc V Bc} (h : k ∈ chkR w x₀
   · exact .inr (.inr rfl)
 
 omit [DecidableEq D] in
-/-- One location of the parity checks changes at most one cat qubit, and none without fault. -/
-theorem quiet_step {k : MLoc V Bc} (hk : Quiet w k) {l s : ℕ} {r r' : ℕ → F2}
-    {M : Matrix (V → F2) (V → F2) ℂ} (h : MStep θ l k s r r' M) (z : V → F2)
+/-- One location of the parity checks changes the cat qubits of at most one column, and none without
+fault. -/
+theorem quiet_step (hw : Spaced p q w) {k : MLoc V Bc} (hk : Quiet w k) {l s : ℕ} {r r' : ℕ → F2}
+    {M : Matrix (V → F2) (V → F2) ℂ} (h : MStep p θ l k s r r' M) (z : V → F2)
     (T : Matrix (D → F2) J ℂ) :
-    M * ket (dW w) z T ∈ Submodule.span ℂ {N | ∃ z' : V → F2, catDist w z z' ≤ s ∧
+    M * ket (dW w) z T ∈ Submodule.span ℂ {N | ∃ z' : V → F2, catDist q w z z' ≤ s ∧
       N = ket (dW w) z' T} := by
   classical
   have hq := qW_notMem w
   have hon : ∀ N : Matrix F2 F2 ℂ, on1 (qW w) N * ket (dW w) z T ∈
-      Submodule.span ℂ {N | ∃ z' : V → F2, catDist w z z' ≤ 0 ∧ N = ket (dW w) z' T} := fun N => by
+      Submodule.span ℂ
+      {N | ∃ z' : V → F2, catDist q w z z' ≤ 0 ∧ N = ket (dW w) z' T} := fun N => by
     rw [on1_mul_ket_off hq]
     refine sum_mem fun y _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, ?_, rfl⟩)
-    refine le_of_eq (card_eq_zero.2 (filter_eq_empty_iff.2 fun x _ h => h ?_))
+    refine le_of_eq (colCard_eq_zero q fun x h => (mem_filter.1 h).2 ?_)
     rw [Function.update_of_ne (cW_ne_qW w x)]
   cases h with
   | ok h =>
@@ -367,39 +402,46 @@ theorem quiet_step {k : MLoc V Bc} (hk : Quiet w k) {l s : ℕ} {r r' : ℕ → 
       exact hon _
     · obtain ⟨-, rfl⟩ := h
       rw [cnot_mul_ket_off (cW_ne_qW w x) (cW_notMem w x) hq]
-      refine Submodule.subset_span ⟨_, le_of_eq (card_eq_zero.2
-        (filter_eq_empty_iff.2 fun y _ h => h ?_)), rfl⟩
+      refine Submodule.subset_span ⟨_, le_of_eq (colCard_eq_zero q
+        fun y h => (mem_filter.1 h).2 ?_), rfl⟩
       rw [cnotMap, Function.update_of_ne (cW_ne_qW w y)]
     · obtain ⟨b, -, rfl⟩ := h
       exact hon _
   | fault hB _ =>
-    obtain ⟨X, hX, hkX⟩ : ∃ X : Finset D, X.card ≤ 1 ∧
-        ∀ v ∈ k.wires, v = qW w ∨ ∃ x ∈ X, v = cW w x := by
+    obtain ⟨X, hX, hkX⟩ : ∃ X : Finset D, colCard q X ≤ 1 ∧
+        ∀ v ∈ spread p k.wires, p (qW w) = p v ∨ ∃ x ∈ X, p (cW w x) = p v := by
+      have h0 : ∀ v ∈ spread p {qW w}, p (qW w) = p v ∨ ∃ x ∈ (∅ : Finset D), p (cW w x) = p v :=
+        fun v hv => by
+          obtain ⟨a, ha, h⟩ := mem_spread.1 hv
+          exact .inl (mem_singleton.1 ha ▸ h)
       rcases hk with rfl | ⟨x, rfl⟩ | rfl
-      · exact ⟨∅, Nat.zero_le _, fun v hv => .inl (mem_singleton.1 hv)⟩
-      · refine ⟨{x}, (card_singleton x).le, fun v hv => ?_⟩
-        rcases mem_insert.1 hv with rfl | hv
-        · exact .inr ⟨x, mem_singleton_self x, rfl⟩
-        · exact .inl (mem_singleton.1 hv)
-      · exact ⟨∅, Nat.zero_le _, fun v hv => .inl (mem_singleton.1 hv)⟩
+      · exact ⟨∅, Nat.zero_le _, h0⟩
+      · refine ⟨{x}, colCard_le_one (q x) fun y hy => by rw [mem_singleton.1 hy], fun v hv => ?_⟩
+        obtain ⟨a, ha, h⟩ := mem_spread.1 hv
+        rcases mem_insert.1 ha with rfl | ha
+        · exact .inr ⟨x, mem_singleton_self x, h⟩
+        · exact .inl (mem_singleton.1 ha ▸ h)
+      · exact ⟨∅, Nat.zero_le _, h0⟩
     refine Submodule.span_le.2 ?_ (mul_ket_off hB (fun x hx => ?_) z T)
     · rintro _ ⟨z', hz', rfl⟩
-      refine Submodule.subset_span ⟨z', (card_le_card fun x hx => ?_).trans hX, rfl⟩
+      refine Submodule.subset_span ⟨z', (card_le_card fun c hc => ?_).trans hX, rfl⟩
+      obtain ⟨x, hx, rfl⟩ := mem_image.1 hc
       by_contra hxX
       refine (mem_filter.1 hx).2 (hz' _ fun h => ?_)
       rcases hkX _ h with h | ⟨x', hx', h⟩
-      · exact cW_ne_qW w x h
-      · exact hxX ((cW w).injective h ▸ hx')
+      · exact hw.cat_ne_anc x h.symm
+      · exact hxX (mem_image.2 ⟨x', hx', hw.cat h⟩)
     · rcases hkX _ hx with h | ⟨x', -, h⟩
-      · exact qW_ne_dW w x h.symm
-      · exact cW_ne_dW w x' x h.symm
+      · exact hw.anc_ne_dat x h
+      · exact hw.cat_ne_dat x' x h
 
 omit [DecidableEq D] in
-/-- **The parity checks with `s` faults change at most `s` cat qubits.** -/
-theorem quiet_run {P : List (MLoc V Bc)} (hP : ∀ k ∈ P, Quiet w k) {l s : ℕ} {r r' : ℕ → F2}
-    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun θ l P s r r' M) (z : V → F2)
+/-- **The parity checks with `s` faults change the cat qubits of at most `s` columns.** -/
+theorem quiet_run (hw : Spaced p q w) {P : List (MLoc V Bc)} (hP : ∀ k ∈ P, Quiet w k) {l s : ℕ}
+    {r r' : ℕ → F2}
+    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun p θ l P s r r' M) (z : V → F2)
     (T : Matrix (D → F2) J ℂ) :
-    M * ket (dW w) z T ∈ Submodule.span ℂ {N | ∃ z' : V → F2, catDist w z z' ≤ s ∧
+    M * ket (dW w) z T ∈ Submodule.span ℂ {N | ∃ z' : V → F2, catDist q w z z' ≤ s ∧
       N = ket (dW w) z' T} := by
   induction h generalizing z with
   | nil =>
@@ -407,7 +449,7 @@ theorem quiet_run {P : List (MLoc V Bc)} (hP : ∀ k ∈ P, Quiet w k) {l s : �
     exact Submodule.subset_span ⟨z, (catDist_self z).le, rfl⟩
   | @cons l k L s₁ s₂ r r₁ r' B₁ B₂ h hr ih =>
     rw [Matrix.mul_assoc]
-    refine mul_mem_of_span ?_ (quiet_step (hP k List.mem_cons_self) h z T)
+    refine mul_mem_of_span ?_ (quiet_step hw (hP k List.mem_cons_self) h z T)
     rintro _ ⟨z', hz', rfl⟩
     refine Submodule.span_mono ?_ (ih (fun k hk => hP k (List.mem_cons_of_mem _ hk)) z')
     rintro _ ⟨z'', hz'', rfl⟩
