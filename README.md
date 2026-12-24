@@ -50,7 +50,7 @@ theorem ConcatThreshold.threshold_exists_level {N : ℕ} {ε C p : ℝ}
 ```
 
 - **Gadgets:** verified ancilla and cat-state preparation, Steane, Shor, and Knill error correction, fault-tolerant measurement, transversal gates, gate teleportation, magic-state injection, and distillation.
-- **Threshold schemes:** concatenated towers for Clifford and universal gate sets under stochastic, coherent, and block-local CP noise; the Aharonov–Ben-Or theorem for polynomial codes; Knill's C4/C6 scheme with postselection and flagged decoding; surface-code computation by lattice surgery, patch rotation, and code growth; and constant-overhead fault tolerance (Gottesman 2014). Composable statements are given as statistical distance from the ideal output, in the form of He–Nguyen–Pattison.
+- **Threshold schemes:** concatenated towers for Clifford and universal gate sets under stochastic, coherent, and block-local CP noise; the Aharonov–Ben-Or threshold theorem for every universal gate set (their Theorem 14), also with gates between neighbours on a lattice (Theorem 15), both for source circuits of arbitrary gates on a bounded number of qudits of any dimension, such as the layered circuits of QICLean, with a threshold that depends only on the hardware gate set, and their fault-tolerant procedures for CSS and polynomial codes (Theorems 5 and 6); Knill's C4/C6 scheme with postselection and flagged decoding; surface-code computation by lattice surgery, patch rotation, and code growth; and constant-overhead fault tolerance (Gottesman 2014). Composable statements are given as statistical distance from the ideal output, in the form of He–Nguyen–Pattison.
 - **Circuit-level surface-code threshold** (Fowler, arXiv:1206.0800): the threshold theorem for the printed syndrome-extraction circuit under depolarizing noise on every preparation, wait, gate, and measurement, for both logical operators. The matching graph and the rates of its edges are derived from the circuit. The proved threshold is `p < 1/980 ≈ 1.02 × 10⁻³`, and `1/760` for the circuit with six steps in a round (`FTQCLean/FT/FowlerCircuit/OutputLaw.lean`):
 
 ```lean
@@ -88,7 +88,7 @@ theorem SolovayKitaev.solovayKitaev_specialUnitary {S : Set SU[n]} (hS : IsInvCl
 | `FTQCLean/Codes` | Concrete codes: small codes, Steane, surface and toric codes, magic-state distillation and factories, Knill C4/C6. |
 | `FTQCLean/Circuit` | Flat circuits, detector error models, Kraus marginals, loss, fault histories. |
 | `FTQCLean/Quantum` | Quantum codes and channels, capacities, decoherence-free subspaces, exchange-only universality. |
-| `FTQCLean/FT` | Locations and noise, exRecs, gadgets, thresholds and towers, Aharonov–Ben-Or, Knill, surface-code computation, constant overhead, Solovay–Kitaev. |
+| `FTQCLean/FT` | Locations and noise, exRecs, gadgets, thresholds and towers, Aharonov–Ben-Or, Knill, surface-code computation, constant overhead, dense gate sets, Solovay–Kitaev. Guide to the Aharonov–Ben-Or files: [README](FTQCLean/FT/AharonovBenOr/README.md). |
 | `FTQCLean/Crypto` | QKD, authentication, secret sharing, multiparty computation. |
 | `FTQCLean/Semantics`, `.../Machine`, `.../Cert` | Denotation into QICLean circuits and loss semantics; atom arrays and schedules; kernel-checked certificates. |
 | `tests/` | Regression files for concrete instances (Aharonov–Ben-Or, Steane, surface-code seams, toric code). |

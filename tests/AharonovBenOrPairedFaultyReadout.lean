@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.PairedFaultyReadout
+import FTQCLean.FT.AharonovBenOr.Gadget.Paired.DestructiveReadout
 
 /-! A reported polynomial word carries the logical label, not its corrupted first dit. -/
 

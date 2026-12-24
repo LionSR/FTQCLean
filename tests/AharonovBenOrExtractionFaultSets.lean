@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.ExtractionColumnRecovery
+import FTQCLean.FT.AharonovBenOr.Gadget.Recovery.ExtractionFaults
 
 open FTQCLean.AharonovBenOr
 open FTQCLean.AharonovBenOr.RecoveryFaultLocations
@@ -26,13 +26,20 @@ private def plan : Schedule I where
 private def sumGate (v : I × I) : FeedbackGate Wire 5 := RepeatedExtraction.extractionGate v
 private def shiftGate (s : Wire) (a : ZMod 5) : FeedbackGate Wire 5 := .shift s a
 
+private theorem after_supported {S : Type} [Fintype S] [DecidableEq S]
+    (D : S → Type) [∀ s, Fintype (D s)] [∀ s, DecidableEq (D s)]
+    {i : S} {A : Finset S} {M N : Matrix (∀ s, D s) (∀ s, D s) ℂ}
+    (hi : i ∈ A) (hM : M ∈ ManyBody.supportedOperators D {i})
+    (hN : N ∈ ManyBody.supportedOperators D A) :
+    M * N ∈ ManyBody.supportedOperators D A :=
+  mul_mem (ManyBody.supportedOperators_mono (Finset.singleton_subset_iff.mpr hi) hM) hN
+
 private noncomputable def shiftedSUM (v : I × I) (wire : Wire) (a : ZMod 5)
     (hw : wire ∈ (FeedbackGate.addressed (sumGate v)).ports) : Step5 :=
   let g := FeedbackGate.addressed (sumGate v)
   let G := FeedbackGate.addressed (shiftGate wire a)
   .replaced g (G.op * g.op)
-    (mul_mem (ManyBody.supportedOperators_mono (Finset.singleton_subset_iff.mpr hw) G.supported)
-      g.supported)
+    (after_supported (fun _ : Wire => ZMod 5) hw G.supported g.supported)
 
 private noncomputable def history : ExtractionHistory plan 5 :=
   ⟨[shiftedSUM (0, 0) (none, 0) 1 (by decide),

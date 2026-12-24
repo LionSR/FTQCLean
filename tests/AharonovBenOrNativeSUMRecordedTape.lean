@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.NativeSUMRecordedTape
+import FTQCLean.FT.AharonovBenOr.Gadget.Native.RecordedSchedule
 
 /-! Regression tests for chronological advancement of the full raw tape. -/
 

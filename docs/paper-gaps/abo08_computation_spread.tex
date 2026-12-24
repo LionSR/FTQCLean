@@ -1,0 +1,137 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Adding one fault to an occupied path}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+This note records the quantifiers used for Definitions~16--17
+of Aharonov and Ben-Or~\cite{abo}, pp.~1236--1237, in the
+computation-code development. The Lean names below are in
+\texttt{Network.ComputationCode}.
+
+\section*{The insertion step}
+
+Fix an input, an ideal comparison state, a reference, a set of
+occupied locations \(F\) and a fresh location \(j\). Let \(f\)
+bound the incoming deviation per block. The test in the paper
+is \((f+|F|)\ell\le q-\ell\). Write \(D(N,\rho)\) for equality
+of complementary marginals with the ideal comparison, with at
+most \(N_b\) exceptional sites in block \(b\). The untouched
+reference participates in this equality. If \({\cal F}(F)\)
+denotes the noise choices allowed on \(F\), the formal reading
+of growth by \(\ell\) is
+\[
+  \forall N,\quad
+  \bigl(\forall d\in{\cal F}(F),\ D(N,\rho_d)\bigr)
+  \ \Longrightarrow\
+  \bigl(\forall e\in{\cal F}(F\cup\{j\}),\
+      D(N+\ell,\rho_e)\bigr).
+\]
+Here \(N+\ell\) means addition in every relevant block. The
+exceptional sites can depend on the channel. The bounds are
+uniform on the old occupied path. An enlarged tick can carry
+an arbitrary joint channel on its struck outputs in the sense
+of Definition~8. We impose no independence between its old
+and new channel choices.
+
+This interpretation in \texttt{Grows} is sufficient for the
+induction in \texttt{StepwiseSpread.spread} below. The inductive
+hypothesis provides the
+old bound for all choices. A pointwise proof that retains a
+suitable old choice for each extension also suffices by
+\texttt{Grows.of\_coupling}. This implication does not assume
+that a joint channel factors.
+
+\section*{Counting all faults at once}
+
+Let \(\rho\) be the output with faults at \(F\) and damaged input, and
+let \(\rho_0\) be the output without faults for the same input. The
+condition \texttt{Spread}, which Definition~20 uses in Lean, is
+\[
+  (f+|F|)\ell\le q\ \text{ and }\ D(N,\rho_0)
+  \ \Longrightarrow\ D(N+|F|\ell,\rho).
+\]
+The insertion step implies it by induction on \(|F|\)
+(\texttt{StepwiseSpread.spread}). All theorems of the library about
+computation codes, in particular Theorems~12 and~13, use only this
+condition, so they hold for the printed Definition~20 as well.
+
+The converse is false (\texttt{spread\_not\_stepwise}). The insertion
+step compares the best bound for all noise on \(F\) with the best bound
+for all noise on \(F\cup\{j\}\), and a fault at \(j\) can make an earlier
+harmless one harmful. The following circuit prepares two bits \(00\) from
+nothing. In the first time step two gates prepare the pairs
+\(a_1a_2=00\) and \(c_1c_2=00\). In the second one two gates compute the
+output bits \(a_1\wedge c_1\) and \(a_2\wedge c_2\). Let \(q=2\) and
+\(\ell=1\). A fault at one pair is harmless, because the other pair is
+zero, a fault at an output gate damages one bit, and there are only two
+bits. So the counted condition holds. For the insertion step let \(F\) be
+the gate of the first pair and \(j\) the gate of the second one. All noise
+on \(F\) satisfies the bound zero, but noise on \(F\cup\{j\}\) can change
+the output to \(11\), which has two damaged bits instead of one. This
+separates the two conditions for one circuit. It does not decide whether
+some code satisfies Definition~20 only in the counted sense.
+
+For a decoding procedure we also expect the converse to fail when several
+faults share a time step. This is a sketch; it is not formalized. The
+ideal output is \(\sum_a c_a|a,\dots,a\rangle\), one letter per site. Its
+restriction to fewer than all sites is the mixture of the
+\(|a,\dots,a\rangle\) with weights \(|c_a|^2\). Let \(F\) consist of three
+faults: one can change site 3 arbitrarily, one strikes only a work wire
+of site 1 in the same time step and is harmless alone, and a later one
+can only multiply the state by a phase that depends on the letter at
+site 2. Phases do not change a mixture, so all noise on \(F\) has an
+exceptional set of one site, site 3. Let the new fault \(j\) strike the
+letter and the work wire of site 1 in the time step of the third fault.
+The noise can now measure site 3 in the Fourier basis, record the outcome
+on the work wire, measure site 1 in the same way, and multiply by the
+phase at site 2 that compensates both outcomes. The other sites are then
+in the superposition \(\sum_a c_a|a,\dots,a\rangle\) and not in the
+mixture. Sites 1 and 3 can be reset, so the exceptional set needs three
+sites: one more fault adds two. The counted condition allows four. Whether
+the procedures of the library contain such faults was not examined.
+
+What is proved about the two conditions is the following.
+\begin{itemize}
+\item The polynomial codes with \(3d+1\) sites satisfy Definition~20
+with the counted condition for \(\ell=1\) and every \(q\le d/2\), if \(p>13\)
+(\texttt{polynomialComputationCode}). The procedures are not those of
+the paper.
+\item So do the CSS codes of Section~4 for \(\ell=1\) and every
+\(q\) with distance at least \(2q+1\), over a finite universal gate
+set on five qubits (\texttt{css\_computation\_code}).
+\item For \(q=\ell=1\) the polynomial codes satisfy the printed clauses
+(\texttt{polynomialUnitCode\_stepwise}).
+\item The concatenated codes of \texttt{exists\_code}, with
+\(\ell>1\), satisfy the printed clauses for every number of errors.
+\end{itemize}
+
+\section*{A separating experiment}
+
+An earlier draft tested the bound for a single arbitrary old
+channel even when the extension was free to change the other
+channels. With two wires initially \(aa\), let the first marked
+site reset to \(a\). This gives a bound of zero. Two independent
+resets to \(b\ne a\) would then have to satisfy a bound of one.
+\texttt{BasisCase.pairwise\_false} rules that out by computing
+the actual reduced density matrices. In the uniform version,
+the old family can also reset the first symbol to \(b\), so any
+old bound costs at least one. \texttt{BasisCase.joint\_growth}
+then allows every trace-one joint output on the two wires in
+this reference-free test. The regression checks the path
+quantifiers. An implementation still has to establish the
+growth condition for its own procedures and reference systems.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

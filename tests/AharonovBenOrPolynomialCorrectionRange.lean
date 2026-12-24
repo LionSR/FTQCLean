@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.PolynomialCorrectionRange
+import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.PolynomialCorrection
 
 open scoped Matrix ComplexOrder
 open Matrix FTQCLean.AharonovBenOr

@@ -1,0 +1,118 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Running the protected machine from bits to bits}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+The proof in \texttt{WiringFourteen} combines the three stages of
+Theorem~14, pp.~1273--1275 of Aharonov and Ben-Or~\cite{abo}, with
+the classical controls at both ends. It also gives a direct check
+that the printed file determines the physical wiring.
+
+\section{The operational statement}
+
+Let \(W\) be a universal qubit presentation as in Definition~19,
+p.~1254, with waits, blank and discard. The target fixes a positive
+threshold \(q\). Take a finite algebraic universal source \(K\).
+\texttt{Thirteen.theorem14\_executable} supplies three fixed
+four-stack Boolean Turing programs and a resource budget for this
+pair. It applies to every timed source circuit and positive
+tolerance. The program for the circuit description reads a request
+\(p\) containing the postfix source circuit, both widths and the
+number of accuracy bits. The other two programs read \(p\) and a
+single word, supplied in the order of the circuit pins.
+
+\begin{enumerate}
+\item The printer emits the full protected hardware description.
+Its gate count, clock and terminal assignments are certified by
+\texttt{Execution.schedule}. The time bound for the print job is
+polynomial in the length of \(p\).
+\item The initializer turns an arbitrary logical basis word into
+the exact physical input. It produces \(5\cdot 13^r\) copies of
+each bit at depth \(r\).
+\item The measurement processor accepts any word of the hardware
+output width. It reads consecutive five-bit field digits, contracts
+the \(13\)-site rows using the installed vote \(r\) times, and
+recovers logical bits. It includes the adapter's fallback on
+invalid digit patterns. This realizes the classical part of the
+recursive readout argument on p.~1267 in the encoding used here.
+\end{enumerate}
+
+Both boundary programs have step bounds polynomial in the original
+request size alone. The proof bounds the additional word by
+\(|p|\cdot 5\cdot 13^r\) and uses the integer depth calculation
+from the hardware printer. For a word of \(s\) bits the paired
+input has \(2|p|+4s+2\) bits. The names
+\texttt{before\_fast}, \texttt{after\_fast} and
+\texttt{classical\_endpoints} give the program construction,
+with finite lookup tables for the vote and both adapters. No
+decoder is supplied as a hypothesis.
+
+\section{Why the file fixes the graph}
+
+A parallel tree of equal copies can be assembled in an order
+different from the external pin order. Counting copies or counting
+gates cannot establish which output of a gate is used by its
+successor. We parse by folding \texttt{Wiring.next} over the tokens.
+A stack entry stores the dimensions and a graph construction
+parameterized by a starting address, tick and incoming leads.
+
+Serial composition shifts the second address and time by the size
+and duration of the first entry. Parallel composition shifts the
+address and the input and output offsets. For a routing token, the
+reader inverts the input permutation and looks up the output
+permutation directly. The lemmas \texttt{panel\_pin} and
+\texttt{panel\_gates} prove the formulas at every repeated row.
+The proof includes zero-width gate inputs and outputs.
+
+The correspondence \texttt{Describes} pairs actual occurrences with
+an interval of numeric positions. A disjoint union of panels adds
+these multisets of pairs. A final distinctness proof turns them
+into an assignment under which the event list is a permutation of
+the initial interval. Each decoded record specifies a tick, gate,
+position and predecessor at every pin. The resulting graph also
+records each external output's predecessor. Synchronous clock
+regroupings preserve these data. Thus \texttt{Execution.graph}
+works for every decoded output of the printer.
+\texttt{Execution.same} equates the graphs of any two certified
+realizations, even with different internal occurrence types.
+The conclusion concerns well-formed files emitted by this machine.
+
+\section{Accuracy and assumptions}
+
+The two deterministic boundary programs define unique logical and
+physical words. Their injective encodings make
+\texttt{Execution.accurate} valid for any outputs of the machines.
+Taking the identity report in \texttt{Execution.distribution}
+bounds the entire distribution of the decoded word. The unhalved
+sum of absolute probability errors is at most \(\epsilon\).
+The guarantee holds separately for the positive fault-record law
+with joint faults in a tick, and local post-gate channels within
+the diamond bound. A user may then apply any finite report. No
+running time for that optional report is asserted.
+
+The native instance \texttt{theorem14\_css\_executable} uses the
+qubit hardware of the \(G_2\) construction. A direct unary request
+for \(k\) digits gives error at most \(2^{-k}\).
+\texttt{executable\_mixed} allows fixed finite algebraic Kraus
+source descriptions and nonempty end registers. Its space bound
+uses peak source space. These are per-presentation existence
+theorems. Target calibration is fixed before the job. The proof
+uses the connected polynomial recovery construction and partial
+trace. It makes no product-state restriction on ideal discards
+and does not claim the generic Definition~20 induction or the
+literal published schedule.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,74 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Exponentially decaying correlations}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+Aharonov and Ben-Or~\cite{abo} allow correlated probabilistic noise in the
+section ``Robustness against exponentially decaying correlations''. A fault
+path with \(k\) faults among \(v\) locations has probability at most
+\(c\,\eta^k(1-\eta)^{v-k}\). The section states no numbered theorem. The Lean
+result is \texttt{theorem14\_decaying}. It follows from a statement about any
+noisy circuit of the library, \texttt{CorrelatedNoise.statDist\_out\_le}, and
+\texttt{Lattice.Simulates.statDist\_correlatedNoise} is the same for Theorem~15.
+
+\section*{What is proved}
+
+The threshold is that of Theorem~14 for independent faults, for every
+constant \(c\). The noise of a fault path is the most general one of the
+paper. The adversary adds blank wires, the environment, at the beginning. In
+each time step it applies any trace-preserving completely positive map to the
+environment and the wires struck in that step. The environment and all maps
+may depend on the whole path and on a classical record drawn with it. A circuit that is within \(\varepsilon\) of the ideal
+output for independent faults is within \((2c+1)\varepsilon\) for the
+correlated ones. The compiler is called with tolerance
+\(\varepsilon/(2c+1)\).
+
+\section*{A different proof}
+
+The paper counts the bad fault paths again with the new weights. Here the
+theorem for independent faults is used as it stands. Let \(w(F)\) be the
+independent weight of the path \(F\), let \(P_F\) be the output distribution
+for \(F\) and \(P_0\) the one without faults. Fix an event \(E\) and switch
+the noise off on every path with \(P_F(E)<P_0(E)\). This is again noise of
+the independent model, hence
+\[
+  2\sum_F w(F)\,\max\bigl(P_F(E)-P_0(E),0\bigr)\le 2\varepsilon .
+\]
+The correlated weights are at most \(c\,w(F)\), so the average of
+\(P_F(E)-P_0(E)\) under them is at most \(c\,\varepsilon\). The event \(E\)
+is arbitrary, and \(P_0\) is itself within \(\varepsilon\) of the ideal
+distribution.
+
+\section*{The environment}
+
+The paper does not say why its lemmas on sparse faults hold with an
+environment. The Lean proof uses the following fact. Let
+\(\mathcal U\) and \(\mathcal V\) be the spaces of maps, in the Heisenberg
+picture, that arbitrary linear operators on the struck wires generate in two
+consecutive parts of the computation. Let \(M\) be the map of a run through
+both parts after the environment is traced out, and \(K\) the map of its first
+part. Then
+\[
+  (K,M)\in\operatorname{span}\{(L,\,L\circ R):
+    L\in\mathcal U,\ R\in\mathcal V,\ R(1)=1\}.
+\]
+Without an environment \(M=K\circ R\) for one map \(R\). With an environment
+this fails, but every step of the proof that compares the two parts is linear
+in \(L\) and uses only \(R\in\mathcal V\) and \(R(1)=1\), so it applies to
+each term of the span. The space of the whole run is the same as without an
+environment, because the operators on the struck wires are arbitrary.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

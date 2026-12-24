@@ -1,0 +1,114 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Recovering an arbitrary block with larger spread}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+The main Lean statements are \texttt{reserve\_reset} and
+\texttt{armed\_physical}. Both belong to the namespace
+\begin{center}
+\texttt{Network.ComputationCode.Definition20}.
+\end{center}
+They give a timed construction from the larger-spread clause
+of the computation-code definition in Aharonov and Ben-Or~\cite{abo}.
+The local alphabet is the code's own gate set, with the explicit
+preparation, discard and wait instructions.
+
+\section*{Numerical premise}
+
+Definition~17 on p.~1237 charges a new location only when
+\((f+k)\ell\le q-\ell\), where \(f\) bounds the incoming
+deviation per block and \(k\) counts the old locations. The
+first insertion in the proof of Lemma~9 on p.~1265 need not
+pass this test. For \(q=4,\ell=2,k_{\rm total}=1\), the lemma's
+condition holds but \((q/2)\ell=4>q-\ell=2\).
+The Lean test \texttt{larger\_budget\_gap} checks this arithmetic.
+It gives no counterexample to the threshold conclusion.
+
+Here we allow one occupied location and require
+\[
+  1<\ell,\qquad (\ell+1)\ell\le q .
+\]
+An incoming radius of \(\ell\) and a single new fault then fit
+the stated test. The proof uses the spread of a whole rectangle,
+including the recovery, exactly where Definition~20 supplies it.
+We require no separate spread estimate for a faulty individual
+recovery or for a faulty bare gate.
+
+\section*{Producing a recovery}
+
+Choose a letter \(g\) from the universal family. Its existence
+follows from projective density, since scalar matrices vanish
+off the diagonal and a transposition does not. Inverse closure
+supplies \(g^{-1}\). Split the design's input slots into the
+data slot and a nonempty finite set of other slots. The timed
+circuit does the following.
+\begin{enumerate}
+\item Prepare each other slot with the supplied blank procedure.
+Delay the data block for exactly this interval.
+\item Run the supplied recovery-then-gate rectangle for \(g\)
+on the entire register.
+\item Run the corresponding rectangle for \(g^{-1}\).
+\item Discard the auxiliary blocks, delaying the data through
+the discharge interval.
+\end{enumerate}
+All the waits and all preparations are part of the same ledger.
+Only wire permutations and reassociation are free.
+The split of the count under sequential and parallel composition
+is an equality. No independence of fault probabilities enters
+this proof.
+
+Write \(E\) for the code isometry, \(V_b\) for the span of
+operators acting on \(E\) on at most \(b\) sites, and \(L\)
+for a linear map from the full block to the logical register.
+The result on each branch \(M\) with \(n\le 1\) faults is
+\[
+ M=T L,\qquad T\in V_{n\ell},\qquad
+ \forall U\in V_\ell,\quad L U\in\mathbb C I.
+\]
+The equality is on the full incoming space. This matters when
+a bad child supplies an arbitrary state. The scalar action is
+required only on the indicated correctable sector.
+
+If the fault is in the first two stages, the clean inverse
+rectangle and the release give range in the image of \(E\)
+on every input. For the scalar action, insert an arbitrary
+\(U\in V_\ell\). The first rectangle either corrects the
+allocation error or acts with one new fault on a valid input.
+The inverse then corrects the remaining sector. If the first two
+stages are clean, their full action factors through a logical
+read followed by blank insertion, \(g\) and encoding. The
+later fault is now charged on an encoded register or on the
+closing wait. The proof contracts the auxiliary columns explicitly.
+
+\section*{Active and idle uses}
+
+The idle operation runs this recovery on one block. The active
+operation first runs it in parallel on all operands and then
+runs the requested whole rectangle. The output radius of either
+is bounded by \(n\ell\). In the active case the sum of the radii
+leaving the parallel stage is at most \(\ell\) times the exact
+number of faults charged there. A later fault therefore sees
+clean encoded operands. A clean final stage corrects all the
+earlier output sectors.
+
+The physical version passes from branch generators to every
+Kraus operator of the joint noise acting on each struck row.
+The count, duration and space equations include the parallel
+recovery. This changes the working period on p.~1263. This
+one-level argument does not justify the original one-pass
+schedule or the full numerical range claimed in Lemma~9.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

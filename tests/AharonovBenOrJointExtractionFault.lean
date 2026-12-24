@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.JointExtractionFault
+import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.JointExtractionFault
 
 open FTQCLean.AharonovBenOr FTQCLean.AharonovBenOr.JointExtractionFault
 open FTQCLean.AharonovBenOr.FeedbackGate

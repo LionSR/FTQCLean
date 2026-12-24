@@ -1,0 +1,135 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Projective universality and a timed channel compiler}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+This note concerns Section 6 of the published paper~\cite{abo}.
+The Lean declarations below use the prefix
+\texttt{FTQCLean.AharonovBenOr}. The endpoint is
+\texttt{PolynomialMachine.compile\_channel}.
+
+\section{Which approximation is possible?}
+
+Definition 19 (p.\ 1254) adjoins all scalar unitaries when testing
+density. Theorem 8 on that page prints an operator norm bound
+against the word alone. These quantifiers differ. In
+\texttt{GateDensity}, \texttt{Universal} formalizes the
+inverse closure and the density of the subgroup after adjoining
+phases. The theorem \texttt{finite\_phase\_gap} proves the following
+statement on a data register \(X\) with at least two basis elements
+and one extra field digit. There is a finite universal set \(S\)
+and there are a unitary \(V\) and \(\delta>0\) such that every
+word \(w\) over \(S\) satisfies
+\(\delta\leq\|\prod w-V\|_{\mathrm{op}}\).
+In particular one can take \(X=\mathbb F_{17}\).
+
+The proof chooses a representative of determinant one for each
+letter of the finite set constructed below and adds its inverse.
+This preserves projective density. All words lie in the closed
+determinant-one set. A single sign change has determinant \(-1\).
+This is a gap in the literal phase-free statement. It has no
+effect on conjugation channels.
+
+The corrected conclusion \texttt{Universal.words} gives
+\[
+  \|z\prod w-V\|_{\mathrm{op}}<\delta,\qquad
+  |z|=1,\qquad
+  |w|\leq K\log(1/\delta)^{\kappa(D-1)}
+\]
+for \(0<\delta\leq1/2\), where \(D\) is the dimension and
+\(\kappa(m)=\log(4m+1)/\log(3/2)\).
+The proof lifts the letters and identity into \(SU(D)\). The
+phase saturation of a closed subgroup is compact. Density and
+the identity lifts therefore give density in \(SU(D)\). The
+repository's \texttt{SolovayKitaev.solovayKitaev\_specialUnitary}
+applies. Projecting its words back drops identities and collects
+one global phase. The compiler never installs that scalar as a gate.
+
+\section{The actual alphabet}
+
+Theorem 10 (pp.\ 1257--1261) treats \(\mathcal G_1\) for primes
+greater than three on five qudits. Our result uses the installed
+field \(17\) with initialized and traced auxiliary registers.
+The arity of the data register is arbitrary and fixed during
+approximation. The proof gives a separate construction of
+universality for these circuits. The case of other primes, the
+five-wire restriction without work registers and Theorem 11 for
+\(\mathcal G_2\) are outside this result.
+
+The set in \texttt{gates\_universal} consists of all basis
+permutations of \(X\times\mathbb F_{17}\), individual basis-state
+phase changes by a primitive seventeenth root, a Fourier transform
+on the last digit and the inverses. For the transposition \(R\)
+of \((x,0)\) and \((y,0)\), \(x\ne y\), and that Fourier \(F\),
+the product \(RFRF^{-1}\) has infinite order modulo phases.
+On the difference of the two basis vectors its return test,
+multiplied by \(17^j\), has integer recurrence
+\[
+ a_0=2,\quad a_1=-30,\quad
+ a_{j+2}=-30a_{j+1}-289a_j .
+\]
+Reduction modulo \(17\) excludes a return. Conjugation by \(R\)
+turns the product into its inverse, so a scalar power would force
+a return at twice that exponent.
+
+The closed subgroup tangent theorem in the repository supplies
+a nonzero traceless direction. Mixing, finite differences under
+the single-state phases, and permutation conjugation yield the
+off-diagonal skew matrices. Conjugating by the Fourier and
+subtracting permutation conjugates gives diagonal differences.
+Scalar phases give the remaining central direction.
+\texttt{full\_tangent} and \texttt{dense} finish by exponentiating
+a logarithm defined on the finite spectrum.
+
+\texttt{PolynomialMachine.generator\_line} realizes each letter in
+the timed polynomial alphabet. For a single-state phase, a
+permutation writes its predicate in one fresh digit. A linear
+phase acts on that digit. The inverse permutation restores it
+before the trace. The permutations themselves use the previously
+verified reversible arithmetic. All waits are charged.
+
+\section{Uniform cost including mixed channels}
+
+For any two layouts, even empty ones, there exist integers
+\(w>0,d\geq0\) such that every trace-preserving Kraus family
+between the corresponding registers and every \(0<\epsilon\leq1\)
+admit a timed program with peak space at most \(w\), and with
+both ticks and locations at most
+\[
+ w\bigl(1+\lceil\log(2/\epsilon)\rceil\bigr)^d .
+\]
+The implemented channel differs from the given one by at most
+\(\epsilon\) in stabilized trace norm. The proof bounds the
+difference on all complex matrices with any finite reference.
+\texttt{Network.Diamond.of\_phase} loses a factor two
+in passing from the operator bound to the channel bound.
+
+\texttt{Program.bounded\_environment} factors a Gram matrix of
+entries and keeps one index per input and output basis pair.
+The register size is independent of the original Kraus presentation.
+\texttt{Program.realizes\_environment} uses QICLean's Stinespring
+and unitary extension results on a prescribed work register.
+\texttt{trace\_channel} checks the actual release map, including
+all its branches. The resulting existence theorem gives a word
+and an implementation with size bounds. No time bound for a
+classical Turing machine finding the word is proved. Such a
+claim in Theorems 7--8 also requires specifications for encoding
+the real-valued gates and providing numerical access to them.
+This note covers the local source translation needed by Section 9.
+Synchronization across a circuit and the noisy target translation
+are separate steps.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

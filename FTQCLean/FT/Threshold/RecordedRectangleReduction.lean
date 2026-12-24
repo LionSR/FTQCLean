@@ -109,8 +109,8 @@ theorem disjointUnionBudget_le_product (T : Finset K) (W : K → Finset (Finset 
   let good := fun f : (i : K) → i ∈ T → Finset Loc => ∀ i j : {i // i ∈ T}, i ≠ j →
     Disjoint (f i.val i.property) (f j.val j.property)
   calc _
-      ≤ ∑ f ∈ (T.pi W).filter good, ∏ l ∈ T.attach.biUnion (fun i => f i.val i.property),
-          a.rates l :=
+      ≤ ∑ f ∈ (T.pi W).filter good,
+          ∏ l ∈ T.attach.biUnion (fun i => f i.val i.property), a.rates l :=
         sum_image_le_sum_of_nonneg _ _ (fun S : Finset Loc => ∏ l ∈ S, a.rates l)
           (fun S => prod_nonneg fun l _ =>
           a.stochastic.rate_nonneg l)

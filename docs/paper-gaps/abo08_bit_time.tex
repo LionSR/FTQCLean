@@ -1,0 +1,155 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Turing time for the finite-description compiler}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+This note continues the finite precision analysis of Definition~19
+and Theorems~7 and~8 of Aharonov and Ben-Or~\cite{abo}, p.~1254.
+It also describes the link to the physical resources in Theorem~14
+on p.~1274. Names are relative to \texttt{FTQCLean.AharonovBenOr}.
+The machine proofs live in the namespace
+\texttt{BitTime}.
+
+\section{The checked statement}
+
+Fix a nonempty finite basis \(E\), a bijection from the \(d\) indices
+to \(E\), and \(S\subset U(E)\) inverse closed and dense after
+adjoining scalar phases.
+In this setting,
+\texttt{FinitePrecision.\allowbreak theorem8\_described} constructs fixed data
+including a finite address book, a program \(M\), and a polynomial
+\(P\) with natural coefficients. For each \(V\in U(E)\) and each
+requested precision \(k\), at least one valid finite description
+\(t\) exists. For \emph{every} such description, starting with the
+bit encoding of \(t\), the machine halts within \(P(k)\) steps with
+the bit encoding of a word \(w\) on the output stack. Its addresses
+refer to letters of \(S\) and
+\[
+ |w|\leq B(k+1)^{3f+1},\qquad
+ \exists z\in\mathbb C,\quad |z|=1,\quad
+ \left\|z\prod A[w]-V\right\|_{\mathrm{op}}<2^{-k}.
+\]
+Here \(A\) is the address book and \(B,f\) are the same constants as
+in the finite precision note. The quantifiers permit an infinite
+\(S\). The fixed preparation data include a finite initial cover.
+The proof gives no algorithm for finding such a cover uniformly in
+an arbitrary presentation of \(S\).
+
+The input convention is part of the theorem. It contains \(k\) and
+dyadic descriptions of a special-unitary representative of \(V\)
+and of the finitely many lifted letters. The range of required scales
+is bounded by the polynomial cutoff proved in
+\texttt{FinitePrecision.Data}. The entries may have rounding error
+and redundant signed encodings. The functions \texttt{tape} and
+\texttt{word} are both injective, by \texttt{tape\_inj} and
+\texttt{word\_inj}. For arbitrary typed input, including malformed
+or truncated descriptions, \texttt{compiler\_polytime} gives an
+inhabitant of Mathlib's \texttt{TM2ComputableInPolyTime} type.
+That time bound uses the actual input length. The estimate in
+\(k\) also uses \texttt{packet\_size} and \texttt{packet\_poly}.
+
+\section{Finite machine and cost model}
+
+A \texttt{Block} consists of a finite label type, an entry and
+instructions with a return label. The instructions are Mathlib's
+\texttt{Turing.TM2.Stmt}. The closed machine has four stacks of
+individual bits and one Boolean control variable. Each transition
+performs a bounded number of bit operations. The proof counts
+\texttt{TM2.step} transitions, including a final halt. Both scratch
+stacks and the saved-argument stack finish empty. The output
+occupies the same stack that initially held the input. All four
+alphabets are explicitly Boolean.
+
+The proposition \texttt{Runs} gives bounded execution in every
+enclosing program with the specified code installed. Composition
+identifies the return label of the first block with the entry of the
+second. A loop reuses the same finite labels for all iterations.
+The rule \texttt{Runs.finish} closes the return label with a halt
+and yields Mathlib's \texttt{TM2OutputsInTime}.
+
+For encodings \(a,b\), the predicate \texttt{Fast} requires a fixed
+block with a polynomial time and output length bound, preserving
+any saved caller data. Bits of the first field in a pair are tagged
+with ones and terminated by a zero. This makes the bit length
+of a pair \(2|x|+1+|y|\). List cells add a tag and use this same
+pair encoding. The right field is unchanged, so the length of
+a list is linear in the sum of the field lengths and the item count.
+The pairing proof explicitly copies, exchanges and restores saved
+fields. The iteration rule requires a polynomial bound on the
+size of all its intermediate states. It gives a time bound by
+composing the body polynomial with that bound and multiplying by
+the unary counter. The two fold rules apply this argument to
+variable-length lists.
+
+\section{Arithmetic and search}
+
+Matrix registers are natural numbers encoded in binary, including
+both components of every signed difference. The encoding of \(n\)
+has length \(4\,\mathrm{size}(n)+1\). Precision indices and lengths
+are unary. The proofs construct addition and comparison by aligned
+binary columns, multiplication by shifts and conditional additions,
+and exact scaling with powers of two by binary shifts. These are
+stack programs with bounds on their runs.
+
+The word product proof controls intermediate sizes before dividing
+by the common denominator. If each input register is bounded by
+\(2^s\), then for a word of length \(L\) the two nonnegative
+registers for each real and imaginary part of the product are
+individually bounded by
+\[
+ 2^{(d+2+s)L}.
+\]
+Indeed multiplying two complex digit pairs costs at most four
+products per register, and each matrix entry sums \(d\) such terms.
+The bounds apply to any intermediate suffix. See \texttt{word\_small}
+and \texttt{Fast.product}. Thus cancellation between large positive
+and negative values does not invalidate the time estimate.
+
+All trials, shifts, tests, table accesses and list operations are
+covered by the machine proof. The table storage bounds use the
+fixed cardinalities and the polynomial length of every stored
+word. They apply also on inputs where all tests fail.
+The proofs \texttt{compile\_fast} and \texttt{emit\_fast} then
+compose the two nested recursions and the static address filter.
+
+\section{Physical assembly and scope}
+
+In \texttt{Network.Program}, the theorem
+\texttt{Builder.timed\_polytime} measures the classical time
+to produce precisely the addresses used by the physical program
+\texttt{assemble}. A single polynomial works for all \(V\) and
+all \(\epsilon>0\) with precision
+\(k=2(\lceil\log(2/\epsilon)\rceil_{\mathbb N}+1)\).
+The same result bounds physical space, duration and locations
+and gives diamond error at most \(\epsilon\). It applies to the
+installed field builder and to the arbitrary universal target
+builder in the two synthesis paths used by Theorem~14.
+
+There remain two distinct qualifications to the literal Theorem~8.
+The metric includes global phase. Also, constructing the input tape
+can itself require information unavailable to a Turing machine.
+\texttt{GateNames.no\_computable\_tapes} proves there is a finite
+Definition~19 set for which every correct choice of the fixed
+program data lacks a computable stream of valid tapes for a fixed
+permutation. Otherwise the program, followed by a finite relabeling,
+would contradict \texttt{GateNames.theorem8\_obstruction}.
+Theorem~7(3) asks for efficient computation of an entire circuit
+description. This machine supplies the unitary word step under the
+stated input convention. In particular it does not construct a
+dilation from an arbitrary real description of a noisy mixed gate,
+or serialize all the layers of the recursive physical schedule.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

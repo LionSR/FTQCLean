@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.PolynomialFeedbackCircuit
+import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.PolynomialFeedbackCircuit
 
 open scoped Polynomial Matrix
 open Polynomial FTQCLean.AharonovBenOr
