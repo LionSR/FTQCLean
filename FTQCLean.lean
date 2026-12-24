@@ -299,6 +299,7 @@ import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Existence
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Locality
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.ParallelBranches
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Registers
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.SharedNoise
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.SparseFaults
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Split
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.SpreadOfSteps
@@ -499,6 +500,7 @@ import FTQCLean.FT.AharonovBenOr.Hardware.Universal.Overhead
 import FTQCLean.FT.AharonovBenOr.Hardware.Universal.PolynomialMachine
 import FTQCLean.FT.AharonovBenOr.Hardware.Universal.TargetClock
 import FTQCLean.FT.AharonovBenOr.Hardware.Universal.Threshold
+import FTQCLean.FT.AharonovBenOr.Lattice.Layout
 import FTQCLean.FT.AharonovBenOr.Network.Basis.RepeatedInput
 import FTQCLean.FT.AharonovBenOr.Network.Basis.Threshold
 import FTQCLean.FT.AharonovBenOr.Network.Channel.DiamondNorm

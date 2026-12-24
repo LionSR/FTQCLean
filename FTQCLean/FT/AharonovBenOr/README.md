@@ -61,6 +61,9 @@ Theorem 14 without a code among the hypotheses is in
 The output of the noisy circuit is read by a recursive vote that is fixed before the circuit
 (`VotingRule` in `Bridge/Schedule`). `Computation/Concatenation/Correlations.lean` has the version
 for exponentially decaying correlations (`theorem14_decaying`), with the same threshold.
+`Computation/Concatenation/SharedNoise.lean` states Theorem 14 with the noise model of the rest of
+the library: the noisy circuit is a `NoisyCircuit`, and the noise is any local stochastic `AdvNoise`
+(`theorem14_advNoise`).
 
 ## The computation code
 
