@@ -159,15 +159,15 @@ theorem tendsto_fam_bound {c r : ℕ} (hr : 1 ≤ r) {A β : ℝ} (hA : 0 ≤ A)
 -- The location space is a nested sum of products of `Fin` types.
 set_option synthInstance.maxSize 1024 in
 /-- **A constant-overhead quantum memory with single-shot decoding under circuit noise**
-(Fawzi–Grospellier–Leverrier, Theorem 1). Let `121 ≤ c < r`. There are Gallager codes `H m`
-(bit degree `c`, check degree `r`, length `b_m r`) whose hypergraph products have the following
-properties. Block `m` has `N_m` qubits, a number of logical qubits at least
-`R N_m` with `R = (r - c)² / (r² + c²) > 0`, and both distances greater than `A_m`; and
-`N_m → ∞`. Fix a schedule depth `S`, a rate `0 ≤ p ≤ p_circ(r, S)`, a polynomial `A N^β` and a
-target `ε > 0`. Then for all large `m`, every number `T ≤ A N_m^β` of rounds, every extraction
-schedule `τ`, every stopped small-set-flip decoder `decS`, every local stochastic law `w` of
-rate `p` of the faulty locations and every adversary `ad`, the circuit with Pauli-frame
-single-shot decoding and a final perfect round has logical-error probability at most `ε`. -/
+(a step toward Fawzi–Grospellier–Leverrier, Theorem 1). Let `121 ≤ c < r`. There are Gallager codes
+`H m` (bit degree `c`, check degree `r`, length `b_m r`) whose hypergraph products have the
+following properties. Block `m` has `N_m` qubits, a number of logical qubits at least `R N_m` with
+`R = (r - c)² / (r² + c²) > 0`, and both distances greater than `A_m`; and `N_m → ∞`. Fix a
+schedule depth `S`, a rate `0 ≤ p ≤ p_circ(r, S)`, a polynomial `A N^β` and a target `ε > 0`. Then
+for all large `m`, every number `T ≤ A N_m^β` of rounds, every extraction schedule `τ`, every
+stopped small-set-flip decoder `decS`, every local stochastic law `w` of rate `p` of the faulty
+locations and every adversary `ad`, the circuit with Pauli-frame single-shot decoding and a final
+perfect round has logical-error probability at most `ε`. -/
 theorem exists_single_shot_memory_family {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) :
     ∃ H : ∀ m, Matrix (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) F2,
       (∀ m, (∀ q, #(cn (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r)) ∧

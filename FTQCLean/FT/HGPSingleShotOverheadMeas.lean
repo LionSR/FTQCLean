@@ -95,8 +95,8 @@ def GatesMeasBound {c b r : ℕ} (H : Matrix (Fin c × Fin b) (Fin b × Fin r) F
 set_option synthInstance.maxSize 4096 in
 /-- **Constant-overhead CNOT circuits with noisy measurements and single-shot decoding under
 circuit noise**
-(Fawzi–Grospellier–Leverrier, Theorem 1). Let `121 ≤ c < r`. There are Gallager codes `H m` whose
-hypergraph products have `N_m` data qubits and at least `k_m` logical qubits, with
+(a step toward Fawzi–Grospellier–Leverrier, Theorem 1). Let `121 ≤ c < r`. There are Gallager codes
+`H m` whose hypergraph products have `N_m` data qubits and at least `k_m` logical qubits, with
 `N_m (r - c)² = k_m (r² + c²)`, and both distances greater than `A_m`, such that the following
 holds. Fix gate degrees `a, d ≥ 1`, a schedule depth `S`, a composite-fault structure `(s, K')`, a
 rate `0 ≤ p ≤ min(p_comp(r, a, d, S, s, K'), p_comp(r, d, a, S, s, K'))`, a polynomial `A N^β` and
