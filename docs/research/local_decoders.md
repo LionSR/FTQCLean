@@ -1,0 +1,62 @@
+# Local decoders: optimal time, and the exponent of the distance
+
+Status lines at the end say what is proved in Lean.
+
+## What is known
+
+| Source | Failure | Time | Remark |
+| --- | --- | --- | --- |
+| Lake, arXiv:2506.03266, Thm. "threshold scaling and expected decoding time" | `(p/p_c)^Ω(L^β)`, `β > log_13 2 ≈ 0.27` | mean `O((log L)^η)`, `η < log_2 13 ≈ 3.7` | offline, `2D log₂ L` bits per site, any `p`-bounded noise |
+| same, Prop. "Gerrymandering" | `≥ exp(-O(L^{log_6 5}))` for some `p`-bounded noise | `Ω((log L)^{1.11})` for some `p`-bounded noise | so *that* decoder cannot have `β = η = 1` |
+| same, Prop. in the same section | | `Ω((log L)^{1/D})` for i.i.d. noise, any local automaton | "we conjecture that log(L) is the best one can do for i.i.d noise with a local decoder" |
+| Lake, arXiv:2510.08056; Balasubramanian–Davydova–Lake, arXiv:2412.19803; Selub–Bhardwaj–Lake, arXiv:2609.11457 | `(p/p_c)^Ω(L^β)`, `β` unspecified | | noisy measurements, real time |
+| Yoshida–Lake–Yamasaki, arXiv:2602.20238 | `(p/p_th)^Ω(d^{η/log log d})` | | union-find, not local |
+
+## Statement 1 (lower bound; Lake's conjecture)
+
+A decoder is `T`-local if its correction on an edge depends only on the syndrome within
+`∞`-distance `T` of the edge. This allows unbounded memory and computation. The decoder is not
+assumed translation invariant. A correction is *valid* if it has the measured syndrome. Let
+`λ = p/(1-p) ≤ 1`.
+
+**Theorem.** On the `D`-dimensional torus of size `L ≥ (4T+6) K`, under i.i.d. noise,
+`P(valid) ≤ (1 + λ^(2T+3))^(-K^D)`.
+
+*Proof.* Place `m = K^D` straight chains `c_i` of `2T+3` edges from `a_i` to `b_i`, in cells of side
+`4T+6`. For an error `z` and `S ⊆ [m]` let `z_S = z + Σ_{i∈S} c_i`. At most one `z_S` of a coset
+`{z_S}` is corrected validly. Indeed, if `z_S` and `z_S'` are, and `i ∈ S Δ S'`, let `W` be the
+ball of radius `T+1` about `a_i`. The edges leaving `W` are farther than `T` from every `a_j`, `b_j`,
+so the two corrections agree on them, and the sum of the corrections has even boundary in `W`.
+But its boundary is `Σ_{j ∈ SΔS'} (a_j + b_j)`, which has exactly one point, `a_i`, in `W`.
+The weights satisfy `w(z_S) ≥ λ^{(2T+3)|S|} w(z)`, so
+`P(valid) (1+λ^{2T+3})^m ≤ Σ_{z valid} Σ_S w(z_S) ≤ 1`. ∎
+
+Consequences: (a) `m = 1`: a decoder that runs for a fixed time `T` fails with probability at least
+`λ^{2T+3}/2`; (b) every local decoder, even with a clairvoyant stopping time, needs mean time
+`Ω(log L)`, in every dimension. The footnote of Lake (a matching with all edges of length
+`(log L)^{1/D}` exists) is not contradicted: such a matching cannot be found locally.
+
+## Statement 2 (upper bound: a cellular automaton with exponent 1)
+
+One processor per check. State: a label (about `2 log₂ n` bits), a pointer to an incident edge, two
+bits, one bit per incident half-edge, a clock. Each step reads the neighbours only:
+`lab v := min (id(v)·n) (1 + min lab u)`; pointer to a neighbour of label one less; `y v` := own
+syndrome plus the `y` of the vertices pointing to `v`; `act v := y v` at a root, else `act` of the
+parent. This finds a root and a breadth-first tree in every cluster and the parity of the cluster.
+Every `3R+4` steps the active vertices grow a half-edge. The output is `y` on the pointers.
+
+* If all clusters have depth at most `R`, each phase simulates one round of the union-find growth.
+* By the local primal–dual accounting (`UnionFindWitness.lean`), depth `R` or `3R` rounds need a
+  connected set of `R` edges with a constant fraction of faults: probability `n·r^R`.
+* The automaton runs with a small `R` first, stores the output, then with `R = n`. Failure is
+  `exp(-Ω(d))` always; the output after `O(R²)` steps is already final except with probability
+  `n·r^R`. So the mean decoding time is `O(log² n)`.
+
+New: exponent `β = 1` for **every** local stochastic noise, `η ≤ 2`, both explicit, with the same
+memory `O(log L)` per site. The model is weaker than Lake's in one respect: his definition of "local"
+asks for a bounded number of automaton steps per feedback operation, and here feedback comes after
+`O(log L)` steps.
+
+## Not covered
+
+Noisy measurements in real time; the gap between `log L` and `log² L`; optimized constants.
