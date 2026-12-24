@@ -331,6 +331,52 @@ theorem arun_locs_bits {K' : Type} {mk' : L → Bool → K'} (P : List (L × Op 
     exact ih _ _ (by simp only [exec, hx, hr]) (by simp only [exec, hx, hz, hr])
       (by simp only [exec, hx, hz, hr])
 
+/-- Runs with different faults and tapes agree if every location acts in the same way. -/
+theorem arun_locs_congr {F' : L → Fault} {ω' : L → Bool} (P : List (L × Op Q))
+    (h : ∀ x ∈ P, ∀ s : St Q L K, exec mk β F ω s (.loc x.1 x.2) =
+      exec mk β F' ω' s (.loc x.1 x.2)) (s : St Q L K) :
+    arun mk β F ω (locs P) s = arun mk β F' ω' (locs P) s := by
+  induction P generalizing s with
+  | nil => rfl
+  | cons y P ih =>
+    change arun mk β F ω (locs P) _ = arun mk β F' ω' (locs P) _
+    rw [h y List.mem_cons_self]
+    exact ih (fun x hx => h x (List.mem_cons_of_mem _ hx)) _
+
+/-- **Duality**: exchanging all bases and the two parts of the faults exchanges the pictures. -/
+theorem arun_locs_dual (P : List (L × Op Q)) (s s' : St Q L K) (hx : s'.x = s.z) (hz : s'.z = s.x)
+    (hr : s'.r = s.r) :
+    (arun mk (fun l => !β l) (fun l => ((F l).2, (F l).1)) ω (locs P) s').x =
+        (arun mk β F ω (locs P) s).z ∧
+      (arun mk (fun l => !β l) (fun l => ((F l).2, (F l).1)) ω (locs P) s').z =
+        (arun mk β F ω (locs P) s).x ∧
+      (arun mk (fun l => !β l) (fun l => ((F l).2, (F l).1)) ω (locs P) s').r =
+        (arun mk β F ω (locs P) s).r := by
+  induction P generalizing s s' with
+  | nil => exact ⟨hx, hz, hr⟩
+  | cons y P ih =>
+    obtain ⟨l, op⟩ := y
+    refine ih _ _ ?_ ?_ ?_ <;> cases hb : β l <;> cases op <;>
+      simp [exec, step, kill, hb, hx, hz, hr]
+
+/-- The `X` bits, and the records of the locations with basis `false`, depend only on the `X`
+parts of the faults. -/
+theorem arun_locs_x {F' : L → Fault} (hF : ∀ l, (F l).1 = (F' l).1) (P : List (L × Op Q))
+    (s s' : St Q L K) (hx : s.x = s'.x) (hr : ∀ l, β l = false → s.r l = s'.r l) :
+    (arun mk β F ω (locs P) s).x = (arun mk β F' ω (locs P) s').x ∧
+      ∀ l, β l = false →
+        (arun mk β F ω (locs P) s).r l = (arun mk β F' ω (locs P) s').r l := by
+  induction P generalizing s s' with
+  | nil => exact ⟨hx, hr⟩
+  | cons y P ih =>
+    obtain ⟨l, op⟩ := y
+    refine ih _ _ ?_ fun l' hl' => ?_
+    · cases hb : β l <;> cases op <;> simp [exec, step, kill, hb, hx, hF]
+    · by_cases hll : l' = l
+      · subst hll
+        cases op <;> simp [exec, step, hl', hx, hF, hr _ hl']
+      · cases hb : β l <;> cases op <;> simp [exec, step, hb, hll, hr _ hl']
+
 /-- The wires in use after a location: a preparation puts a wire in use. -/
 def grow (D : Q → Bool) : Op Q → Q → Bool
   | .prep q => Function.update D q true

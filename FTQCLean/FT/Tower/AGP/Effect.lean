@@ -128,6 +128,81 @@ theorem exact_vw_iff (b : Bool) (F : AL → Fault) (ω : AL → Bool) :
   obtain ⟨h1, h2⟩ := (att_tape b ω).2.1
   rw [h, Exact, Exact, syn_add, par_add, h1, h2, add_zero, add_zero]
 
+/-- **The faults of an attempt without the trivial ones**: an `X` error on a qubit prepared in
+`|+⟩` and a `Z` error on a qubit prepared in `|0⟩` do nothing. -/
+def clean (b : Bool) (F : AL → Fault) : AL → Fault
+  | .inl (c, .inl i) => if b ^^ attB (.inl (c, .inl i)) then (0, (F (.inl (c, .inl i))).2) else
+      ((F (.inl (c, .inl i))).1, 0)
+  | x => F x
+
+/-- The tape which has the effect of the trivial faults. -/
+def cleanω (b : Bool) (F : AL → Fault) : AL → Bool
+  | .inl (c, .inl i) => if b ^^ attB (.inl (c, .inl i)) then (F (.inl (c, .inl i))).1.1.1 else
+      (F (.inl (c, .inl i))).2.1.1
+  | _ => 0
+
+theorem attRun_clean {K : Type} (mk : AL → Bool → K) (b : Bool) (F : AL → Fault)
+    (ω : AL → Bool) : attRun mk b F ω = attRun mk b (clean b F) (ω + cleanω b F) := by
+  refine arun_locs_congr _ (fun y hy s => ?_) _
+  obtain ⟨x, -, rfl⟩ := List.mem_map.mp hy
+  rcases x with ⟨c, i | k | k⟩ | ⟨j, i⟩
+  · cases hb : b ^^ attB (.inl (c, .inl i)) <;>
+      simp [exec, step, attOp, clean, cleanω, hb]
+  · simp [exec, clean, cleanω]
+  · simp [exec, clean, cleanω]
+  · simp [exec, clean, cleanω]
+
+theorem aw_clean (b p : Bool) (F : AL → Fault) (ω : AL → Bool) :
+    aw b p F ω = aw b p (clean b F) 0 + aw b p 0 (ω + cleanω b F) := by
+  rw [← aw_tape]
+  unfold aw
+  rw [attRun_clean]
+
+theorem exact_vw_clean (b : Bool) (F : AL → Fault) (ω : AL → Bool) :
+    Exact (vw b F ω) 0 ↔ Exact (vw b (clean b F) 0) 0 := by
+  rw [← exact_vw_iff b (clean b F) (ω + cleanω b F)]
+  unfold vw
+  rw [attRun_clean]
+
+/-- The fault with its two parts exchanged. -/
+def swp (f : Fault) : Fault :=
+  (f.2, f.1)
+
+/-- An attempt to prepare `|+̄⟩` is an attempt to prepare `|0̄⟩` with the pictures exchanged. -/
+theorem attRun_dual (F : AL → Fault) (ω : AL → Bool) (p : Bool) :
+    aw true p F ω = aw false (!p) (fun x => swp (F x)) ω ∧
+      vw true F ω = vw false (fun x => swp (F x)) ω := by
+  obtain ⟨h1, h2, h3⟩ := arun_locs_dual (mk := fun _ _ => ()) (β := fun x => false ^^ attB x)
+    (F := fun x => swp (F x)) (ω := ω) attP St.init St.init rfl rfl rfl
+  have hb : (fun x => !(false ^^ attB x)) = fun x => true ^^ attB x := by
+    funext x
+    cases attB x <;> rfl
+  rw [hb] at h1 h2 h3
+  refine ⟨funext fun i => ?_, funext fun i => congrFun h3 _⟩
+  cases p
+  · exact congrFun h1 _
+  · exact congrFun h2 _
+
+/-- The pictures of an attempt to prepare `|0̄⟩` depend only on their parts of the faults, and the
+verification only on the `X` parts. -/
+theorem attRun_part {F F' : AL → Fault} (ω : AL → Bool) :
+    ((∀ x, (F x).1 = (F' x).1) → aw false false F ω = aw false false F' ω ∧
+      vw false F ω = vw false F' ω) ∧
+    ((∀ x, (F x).2 = (F' x).2) → aw false true F ω = aw false true F' ω) := by
+  constructor
+  · intro h
+    obtain ⟨h1, h2⟩ := arun_locs_x (mk := fun _ _ => ()) (β := fun x => false ^^ attB x) (ω := ω)
+      h attP St.init St.init rfl fun _ _ => rfl
+    exact ⟨funext fun i => congrFun h1 _, funext fun i => h2 _ rfl⟩
+  · intro h
+    have e : ∀ F : AL → Fault, aw false true F ω = aw true false (fun x => swp (F x)) ω :=
+      fun F => ((attRun_dual (fun x => swp (F x)) ω false).1).symm
+    rw [e F, e F']
+    obtain ⟨h1, -⟩ := arun_locs_x (mk := fun _ _ => ()) (β := fun x => true ^^ attB x) (ω := ω)
+      (F := fun x => swp (F x)) (F' := fun x => swp (F' x)) h attP St.init St.init rfl
+      fun _ _ => rfl
+    exact funext fun i => congrFun h1 _
+
 /-! ### An ancilla of the simulation -/
 
 section Ft
@@ -414,7 +489,7 @@ abbrev UE : Type := Bool × (AL ⊕ Bool × Fin 7)
 
 /-- The error of the ancilla of the half `h` in the picture `p`. -/
 def ea (f : UE → Fault) (h p : Bool) : W7 :=
-  aw h p (fun x => f (h, .inl x)) 0
+  aw h p (clean h fun x => f (h, .inl x)) 0
 
 /-- The faults of the couplings on the data (`false`) and the ancilla (`true`). -/
 def ec (f : UE → Fault) (h p c : Bool) : W7 :=
@@ -442,7 +517,7 @@ def eres (p : Bool) (f : UE → Fault) : W7 :=
 
 /-- The outcome of the verification of the half `h`. -/
 def ev (h : Bool) (f : UE → Fault) : W7 :=
-  vw h (fun x => f (h, .inl x)) 0
+  vw h (clean h fun x => f (h, .inl x)) 0
 
 /-- **The correction of a syndrome with an error**: the block becomes a codeword of the value to
 which the word seen by the measurement decodes, plus the error `z` of the syndrome and the error
@@ -545,11 +620,13 @@ theorem arun_ecS (e : L × Bool) (q : Q) (s : St (FQ Q L) (FL L) (FL L × Bool))
   refine ⟨fun p => ?_, fun h t x => ?_, fun h m i => ?_, fun l hl hl' => ?_, b4,
     fun B i hB hB' => ?_⟩
   · set f : UE → Fault := fun u => F (labE e τ u) with hfd
-    have t0 := att_tape false (fun x => ω (att (.inr (e, false)) (τ false) x))
-    have t1 := att_tape true (fun x => ω (att (.inr (e, true)) (τ true) x))
+    set ω' : Bool → AL → Bool := fun h => (fun x => ω (att (.inr (e, h)) (τ h) x)) +
+      cleanω h fun x => f (h, .inl x)
+    have t0 := att_tape false (ω' false)
+    have t1 := att_tape true (ω' true)
     have ha : ∀ h p, awE β F ω (.inr (e, h)) (τ h) p =
-        ea f h p + aw h p 0 (fun x => ω (att (.inr (e, h)) (τ h) x)) := fun h p =>
-      aw_tape h p _ _
+        ea f h p + aw h p 0 (ω' h) := fun h p =>
+      aw_clean h p _ _
     have hc : ∀ h p c, fcp F e h p c = ec f h p c := fun _ _ _ => rfl
     have hm : ∀ h p, fms F e h p = em f h p := fun _ _ => rfl
     simp only [ha, hc, hm, Bool.not_false, Bool.not_true] at a5 a6 b5 b6
