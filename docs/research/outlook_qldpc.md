@@ -68,5 +68,10 @@ gives a family on which the conjecture fails by an unbounded factor:
   `4L`, while the conjecture asserts `L²`; Zhao's proved lower bound `min(d_a, d_b) = L` is
   therefore tight up to a factor 4.
 
+* **LDPC family.** The Ising model on a path of `s³` vertices joined to an `s × s` grid
+  (weight-2 checks, every bit in at most 4 checks, `N = s³ + s²`) has `d = N` and `E ≥ s`; its
+  tensor square has energy barrier at most `2N + s(s² + 3) ≤ 4N`, against `dE ≥ sN = Ω(N^{4/3})`.
+  So the conjecture fails also for LDPC codes, by a factor `Ω(N^{1/3})`.
+
 Lean files: `FTQCLean/Classical/EnergyBarrier/` (see the module docstrings). Status of each claim
 is in the message to the coordinator and in the module docstrings.
