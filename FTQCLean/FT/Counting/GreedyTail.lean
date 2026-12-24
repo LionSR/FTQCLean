@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Binary.GreedyMatching
+import FTQCLean.Binary.GreedyCantor
 import FTQCLean.FT.Noise.LocalStochastic
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecificLimits.Basic
@@ -22,20 +22,24 @@ vertices. Put `K = 2 ^ (3 D + 4) Λ Δ`. For local stochastic noise of rate `p <
   `|V| (K p) ^ ((t/2) ^ log_3 2) / (1 - K p)`; so all distances are
   `O((log |V|) ^ log_2 3)` with high probability (`prob_greedy_jump_le_of_log`).
 
+* `prob_greedy_fail_ge`: conversely, for independent noise of any rate `p` the probability is at
+  least `p ^ (3 (d/2) ^ log_3 2)`, where `d` is the exact distance.
+
 The proof counts the error sets of strands (`GreedyMatching.Strand`). A strand with `n` errors
 from a given vertex is an edge, or two strands with `m + k = n` errors joined by a jump of length
 at most `2 min(m, k) ^ log_2 3`. As this is polynomial in `min(m, k)`, their number `G_n`
 satisfies `G_n ≤ Σ 2 ^ D Λ min(m, k) ^ (2 D) G_m G_k`, and by induction
 `G_n ≤ A K ^ n / n ^ (2 D + 2)` (`card_strands_le`).
 
-## Comparison with the source
+## Comparison with the sources
 
 Yoshida, Lake and Yamasaki, *Proof of a finite threshold for the union-find decoder*,
 arXiv:2602.20238, Theorem 3, prove `(p/p_th)^Ω(d^η)` for the rotated surface code under
 circuit-level local stochastic noise, with an unspecified `η > 0`. Here the exponent is
-`Ω(d ^ log_3 2)`, which is the exponent of the failing errors in their Methods, and the detector
-graph is any graph of polynomial growth. The detector graph of a particular circuit is not derived
-here: its degree and growth are hypotheses. The threshold `1 / K` is not optimized.
+`Ω(d ^ log_3 2)`, which is the best possible one, and the detector graph is any graph of
+polynomial growth. Wootton, arXiv:1310.2393, expected this decay `exp(-α(p) (c L) ^ log_3 2)` for
+the planar code from the least weight of a failing error, and tested it numerically.
+The detector graph of a particular circuit is not derived here: its degree and growth are hypotheses. The threshold `1 / K` is not optimized.
 -/
 
 open Finset Peeling
@@ -386,6 +390,36 @@ def LongJump (t : ℕ) (Φ : Finset E) : Prop :=
   ∃ z A C x y l, univ.filter (z · ≠ 0) ⊆ Φ ∧ Run ends O (defects ends O z, 0) (A, C) ∧
     IsCand ends O A x y l ∧ (∀ x' y' l', IsCand ends O A x' y' l' → l.length ≤ l'.length) ∧
     t < l.length
+
+theorem Fails.mono {S : Submodule F2 (E → F2)} {Φ Ψ : Finset E} (h : Fails ends O S Φ)
+    (hΦ : Φ ⊆ Ψ) : Fails ends O S Ψ := by
+  obtain ⟨z, C, h1, h2, h3⟩ := h
+  exact ⟨z, C, h1.trans hΦ, h2, h3⟩
+
+open Classical in
+/-- **The exponent `log_3 2` cannot be improved.** Let `d` be the least weight of a relative cycle
+outside `S`, and let there be no open vertex or all closed walks be trivial. Under independent
+noise of rate `p`, the greedy decoder fails, on some error inside the set of faults, with
+probability at least `p ^ (3 (d/2) ^ log_3 2)`. -/
+theorem prob_greedy_fail_ge {S : Submodule F2 (E → F2)} {d : ℕ}
+    (hd : ∀ w, relBd ends O w = 0 → #(univ.filter (w · ≠ 0)) < d → w ∈ S)
+    {w : E → F2} (hw : relBd ends O w = 0) (hwd : #(univ.filter (w · ≠ 0)) = d) (hwS : w ∉ S)
+    (hcl : (∀ x, ¬ O x) ∨ ∀ u l, ¬ O u → Walk ends u u l → vec l ∈ S)
+    (hp0 : 0 < p) (hp1 : p ≤ 1) :
+    p ^ (3 * ((d : ℝ) / 2) ^ Real.logb 3 2) ≤
+      ∑ Φ with Fails ends O S Φ, faultWeight (fun _ => p) Φ := by
+  obtain ⟨z, hz, hfail⟩ := exists_error_forall_fail hd hw hwd hwS hcl
+  obtain ⟨C, hC⟩ := exists_decodes (ends := ends) (O := O) z
+  have h1 : Fails ends O S (univ.filter (z · ≠ 0)) := ⟨z, C, Subset.rfl, hC, hfail C hC⟩
+  calc p ^ (3 * ((d : ℝ) / 2) ^ Real.logb 3 2) ≤ p ^ #(univ.filter (z · ≠ 0)) := by
+        rw [← Real.rpow_natCast]
+        exact Real.rpow_le_rpow_of_exponent_ge hp0 hp1 hz
+    _ = ∑ Φ with univ.filter (z · ≠ 0) ⊆ Φ, faultWeight (fun _ => p) Φ := by
+        rw [sum_faultWeight_superset, prod_const]
+    _ ≤ _ := by
+        refine sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ =>
+          faultWeight_nonneg (fun _ => hp0.le) (fun _ => hp1) Φ
+        exact mem_filter.2 ⟨mem_univ _, h1.mono (mem_filter.1 hΦ).2⟩
 
 theorem logb_three_two_pos : 0 < Real.logb 3 2 := Real.logb_pos (by norm_num) (by norm_num)
 

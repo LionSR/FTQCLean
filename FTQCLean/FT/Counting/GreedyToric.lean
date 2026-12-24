@@ -3,7 +3,6 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Binary.GreedyCantor
 import FTQCLean.Codes.Quantum.ToricErasure
 import FTQCLean.FT.Counting.GreedyTail
 
@@ -19,6 +18,8 @@ distance `r ≥ 1`, and the `Z` distance is `L`.
 * `toric_prob_greedy_fail_le`: under local stochastic `Z` errors of rate `p < 1 / 36864`, with
   perfect syndromes, greedy fails with probability at most
   `L ^ 2 (36864 p) ^ ((L/2) ^ log_3 2) / (1 - 36864 p)`.
+* `toric_prob_greedy_fail_ge`: for independent `Z` errors of rate `p` the probability is at least
+  `p ^ (3 (L/2) ^ log_3 2)`.
 
 Compare Yoshida, Lake and Yamasaki, arXiv:2602.20238, Theorem 3, for the rotated surface code
 under circuit-level noise, with an unspecified exponent `η > 0` in place of `log_3 2`. Circuit-level
@@ -102,14 +103,10 @@ theorem toric_mem_of_card_lt (hL : 2 ≤ L) (w : Edge L → F2)
   rw [relBd_toricEnds] at hw
   exact hd w ((mem_dual_xStabilizers_iff hL w).2 hw) h
 
-/-- **The greedy decoder of the toric code has effective distance `Θ(L ^ log_3 2)`**: the least
-weight of a `Z` error on which it can fail lies between `(L/2) ^ log_3 2` and
-`3 (L/2) ^ log_3 2`. -/
-theorem toric_greedyRadius_bounds (hL : 2 ≤ L) :
-    ((L : ℝ) / 2) ^ Real.logb 3 2 ≤
-        greedyRadius toricEnds (fun _ => False) (toricCode L hL).C_Z ∧
-      (greedyRadius toricEnds (fun _ => False) (toricCode L hL).C_Z : ℝ) ≤
-        3 * ((L : ℝ) / 2) ^ Real.logb 3 2 := by
+/-- A shortest nontrivial cycle of the toric code. -/
+theorem exists_logical (hL : 2 ≤ L) : ∃ w : Edge L → F2,
+    relBd toricEnds (fun _ => False) w = 0 ∧ #(univ.filter (w · ≠ 0)) = L ∧
+      w ∉ (toricCode L hL).C_Z := by
   have hnot : ¬ (toricCode L hL).ZDistGE (L + 1) := by
     rw [← CSSCode.le_zDistance_iff, zDistance_toricCode, Nat.cast_le]
     omega
@@ -118,9 +115,18 @@ theorem toric_greedyRadius_bounds (hL : 2 ≤ L) :
   have hw0 : relBd toricEnds (fun _ => False) w = 0 := by
     rw [relBd_toricEnds]
     exact (mem_dual_xStabilizers_iff hL w).1 hw
-  have hcard : #(univ.filter (w · ≠ 0)) = L :=
-    le_antisymm (Nat.lt_succ_iff.1 hwL)
-      (not_lt.1 fun h => hwS (toric_mem_of_card_lt hL w hw0 h))
+  exact ⟨w, hw0, le_antisymm (Nat.lt_succ_iff.1 hwL)
+    (not_lt.1 fun h => hwS (toric_mem_of_card_lt hL w hw0 h)), hwS⟩
+
+/-- **The greedy decoder of the toric code has effective distance `Θ(L ^ log_3 2)`**: the least
+weight of a `Z` error on which it can fail lies between `(L/2) ^ log_3 2` and
+`3 (L/2) ^ log_3 2`. -/
+theorem toric_greedyRadius_bounds (hL : 2 ≤ L) :
+    ((L : ℝ) / 2) ^ Real.logb 3 2 ≤
+        greedyRadius toricEnds (fun _ => False) (toricCode L hL).C_Z ∧
+      (greedyRadius toricEnds (fun _ => False) (toricCode L hL).C_Z : ℝ) ≤
+        3 * ((L : ℝ) / 2) ^ Real.logb 3 2 := by
+  obtain ⟨w, hw0, hcard, hwS⟩ := exists_logical hL
   obtain ⟨-, h1, h2⟩ := greedyRadius_bounds (toric_mem_of_card_lt hL) hw0 hcard hwS
     (Or.inl fun _ h => h)
   exact ⟨h1 fun _ h => h, h2⟩
@@ -138,5 +144,15 @@ theorem toric_prob_greedy_fail_le (hL : 2 ≤ L) {w : Finset (Edge L) → ℝ} {
     (fun u r hr => card_ball_le u hr) h hp0 (by rwa [hK])
   rw [hK] at this
   simpa [sq] using this
+
+open Classical in
+/-- **The exponent is exact**: under independent `Z` errors of rate `p` the greedy decoder fails, on
+some error inside the set of faults, with probability at least `p ^ (3 (L/2) ^ log_3 2)`. -/
+theorem toric_prob_greedy_fail_ge (hL : 2 ≤ L) {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1) :
+    p ^ (3 * ((L : ℝ) / 2) ^ Real.logb 3 2) ≤
+      ∑ Φ with Fails toricEnds (fun _ => False) (toricCode L hL).C_Z Φ,
+        faultWeight (fun _ => p) Φ := by
+  obtain ⟨w, hw0, hcard, hwS⟩ := exists_logical hL
+  exact prob_greedy_fail_ge (toric_mem_of_card_lt hL) hw0 hcard hwS (Or.inl fun _ h => h) hp0 hp1
 
 end Toric

@@ -31,16 +31,26 @@ at most as long as each of them, because both ends of each strand were available
 length at most `m ^ β + n ^ β + min (m ^ β) (n ^ β) ≤ (m + n) ^ β` (`gpow_add_le`). A jump to the
 boundary lengthens a strand without adding errors, at most doubling it; this happens at most
 twice, which is the reason for the constant `4`. It cannot be replaced by `2`: on the planar
-code of distance `4` a single error can have its two defects matched to opposite boundaries.
+code of distance `4` a single error can have its two defects matched to opposite boundaries (this
+example is not formalized).
 
-## Comparison with the source
+## Comparison with the sources
+
+J. R. Wootton, *A simple decoder for topological codes*, arXiv:1310.2393, Entropy 17, 1946 (2015),
+Section "Minimum requirements for logical errors", introduced this decoder for the planar code and
+argued that the least weight of a failing error is `(c L) ^ log_3 2` with `1/4 ≤ c ≤ 1/2`, up to
+`O(1)`. The exponent and the constants `1/4`, `1/2` are thus from that paper. The argument there
+treats clusters built uniformly from equal parts and calls the general case clear; here is a
+complete proof, for every detector graph and every way to break ties.
 
 Yoshida, Lake and Yamasaki, *Proof of a finite threshold for the union-find decoder*,
 arXiv:2602.20238, Theorem 3, prove a logical error rate `(p/p_th)^Ω(d^η)` for the greedy decoder
-with an unspecified `η > 0`. The exponent `log_3 2` here is the one of the failing errors they
-describe in Methods. Without boundary, and up to the constant, the statement about the weight of
-the error also follows from the bound of Reingold and Tarjan, *On a greedy heuristic for complete
-matching*, SIAM J. Comput. 10, 676 (1981), on the length of a greedy matching.
+with an unspecified `η > 0`, and describe failing errors with the exponent `log_3 2` in Methods.
+
+Without boundary, and up to the constant, the statement about the weight of the error should also
+follow from the bound of Reingold and Tarjan, *On a greedy heuristic for complete matching*,
+SIAM J. Comput. 10, 676 (1981), on the length of a greedy matching.
+
 The probabilistic statement is in `FTQCLean/FT/Counting/GreedyTail.lean`.
 -/
 
@@ -869,8 +879,8 @@ theorem le_gpow_card_of_fail [Fintype V]
 
 /-- **Greedy corrects every error of weight less than `(d/4) ^ log_3 2`**, for every detector
 graph with boundary in which all relative cycles of weight less than `d` are stabilizers, for
-every run of the decoder. The exponent is that of the failing errors in Methods of Yoshida, Lake
-and Yamasaki, arXiv:2602.20238. -/
+every run of the decoder. For the planar code this is the lower bound argued by Wootton,
+arXiv:1310.2393. -/
 theorem rpow_le_card_of_fail [Fintype V]
     (hd : ∀ w, relBd ends O w = 0 → #(univ.filter (w · ≠ 0)) < d → w ∈ S)
     {C : E → F2} (h : Decodes ends O z C) (hfail : z + C ∉ S) :
