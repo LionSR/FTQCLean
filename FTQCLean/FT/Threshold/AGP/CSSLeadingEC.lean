@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Threshold.AGP.CSSCompileDecode
 import FTQCLean.FT.Threshold.AGP.CSSDualEC
+import FTQCLean.FT.Threshold.CSSCircuitEnds
 
 /-!
 # The leading EC gadgets of an exRec in the run of `FT(C)`
@@ -26,12 +27,11 @@ run of that EC gadget alone, on the state right after the gadget of `l`
 decoded value of `k` after its EC gadget can be read right before the part replacing `j`
 (`AGP.Compile.decAp_eq_of_le_cons`).
 
-The file also states AGP's condition on the circuit that a measurement is destructive
-(`CSSTower.Circuit.IsMeasDestructive`): a measured qubit is next used only by a preparation.
+AGP's conditions on the circuit (its qubits begin with preparations, end with measurements, and
+are measured destructively) are stated in `FTQCLean.FT.Threshold.CSSCircuitEnds`.
 
 ## Main definitions
 
-* `CSSTower.Circuit.IsMeasDestructive`: measurements are destructive.
 * `AGP.Compile.ecQubits`: the qubits of the EC gadget of a link.
 
 ## Main statements
@@ -42,8 +42,7 @@ The file also states AGP's condition on the circuit that a measurement is destru
 * `AGP.Compile.trackUpto_est_of_lt_cons`, `AGP.Compile.decAp_eq_of_le_cons`: the decoded value of
   a link read at its consumer.
 
-Source: P. Aliferis, D. Gottesman and J. Preskill, arXiv:quant-ph/0504218, §2 (the
-0-measurement "destructively measures a qubit"; source lines 182, 186), §§5, 8.1;
+Source: P. Aliferis, D. Gottesman and J. Preskill, arXiv:quant-ph/0504218, §§5, 8.1;
 D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 31 March 2026),
 Definition 10.6, §14.7.4.
 -/
@@ -51,11 +50,6 @@ Definition 10.6, §14.7.4.
 namespace CSSTower
 
 variable {Q L : Type}
-
-/-- Whether a location is a preparation. -/
-def Op.isPrep : Op Q → Bool
-  | prep _ => true
-  | _ => false
 
 /-- A location acts on some qubit. -/
 theorem Op.supp_ne_nil (op : Op Q) : op.supp ≠ [] := by
@@ -74,23 +68,6 @@ theorem filter_inside_eq_nil (S : Q → Bool) {M : List (L × Op Q)}
 theorem filter_inside_eq_self (S : Q → Bool) {M : List (L × Op Q)}
     (h : ∀ x ∈ M, ∀ a ∈ x.2.supp, S a = true) : M.filter (·.2.inside S) = M :=
   List.filter_eq_self.mpr fun x hx => List.all_eq_true.mpr (h x hx)
-
-namespace Circuit
-
-variable {Out : Type} (C : Circuit Out)
-
-/-- Whether the location labelled `j` is a preparation. -/
-def isPrepAt (j : C.L) : Bool :=
-  (C.locProg j).any fun x => x.2.isPrep
-
-/-- **Measurements are destructive**: a measured qubit is next used only by a preparation. This
-is the circuit model of AGP, whose 0-measurement "destructively measures a qubit in a standard
-basis and records the outcome as a classical bit" (arXiv:quant-ph/0504218, §2, source lines 182
-and 186), a qubit being "discarded and replaced by fresh qubits" (§1, source line 131). -/
-def IsMeasDestructive : Prop :=
-  ∀ k : C.Link, C.isMeasAt k.val.1 = true → C.isPrepAt k.cons = true
-
-end Circuit
 
 end CSSTower
 

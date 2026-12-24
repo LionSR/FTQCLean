@@ -195,7 +195,12 @@ def gadProg (j : L) : List (Site P × CSSTower.Op (CSSTower.FQ P)) :=
   (List.finRange _).map fun g => (DagExRec.Site.gad j g, siteLoc P β zf (DagExRec.Site.gad j g))
 
 /-- **The program of `FT(C)`** (Gottesman, Definition 10.6): every location of `C` replaced by its
-gadget, followed by the EC gadgets of its outgoing links. -/
+gadget, followed by the EC gadgets of its outgoing links. A link from a measurement to a
+preparation, which reuses a measured qubit, also gets an EC gadget. AGP's `FT(C)` has none there:
+its measurement exRec has no trailing EC gadget and its preparation exRec no leading one
+(arXiv:quant-ph/0504218, §5). This EC gadget is harmless overhead beyond AGP's `FT(C)`: the
+preparation overwrites the block, and the decoded value on such a link is taken to be the value
+the measurement puts on it, so no exRec reads it. -/
 def ftProg : List (Site P × CSSTower.Op (CSSTower.FQ P)) :=
   P.flatMap fun x => gadProg P β zf x.1 ++ DagExRec.trailingECs (ecProg P β zf) x.1 x.2.supp
 

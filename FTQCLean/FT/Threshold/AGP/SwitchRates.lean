@@ -31,14 +31,17 @@ the switch exRec):
 | `|0̄⟩`-preparation | `220` | `3` | `4 152` | `4 300 q²` |
 | `|+̄⟩`-preparation | `220` | `3` | `3 648` | `3 800 q²` |
 
-The `CNOT` row is proved with the `CNOT` exRec, in `AGP/CNOTSwitchReduction`
-(`AGP.SwitchRates.rate_cnotS_le`). The `CNOT` exRec dominates, and `47 010 q² ≤ q` for
-`q ≤ 1 / 47010`: the level map has the fixed point `1 / 47010 ≈ 2.127 · 10⁻⁵`. This is below the
-value `1 / 36600 ≈ 2.73 · 10⁻⁵` of AGP's circuit (`AGP.OneBlock.rate_le`,
-`AGP.levelReduces_three`). The cause is the switch locations
-inside every EC gadget, which raise the count of the `CNOT` exRec from `35 235` to `45 701`; the
-switch exRec itself, with its extra EC gadget, stays below the `CNOT` exRec for `N = 3` (for
-`N = 4` it would dominate).
+The `CNOT` row is proved with the `CNOT` exRec whose two leading EC gadgets couple their
+ancillas in opposite orders, in `AGP/CNOTSwitchReduction` (`AGP.SwitchRates.rate_cnotS_le`);
+among the exRecs of this table it dominates, and `47 010 q² ≤ q` for `q ≤ 1 / 47010`. The
+simulation `FT(C)` uses instead the aligned `CNOT` exRec (`AGP.OneBlock.cnotASpec`, every EC gadget
+in the same order), with `49 477` malignant pairs: its rate is at most `50 720 q²` for
+`q ≤ 1 / 50720`, so it sets the threshold of `FT(C)` at `1 / 50720 ≈ 1.97 · 10⁻⁵`
+(`AGP.SwitchRates.rate_exSpec_le`). This is below the value `1 / 36600 ≈ 2.73 · 10⁻⁵` of AGP's
+circuit (`AGP.OneBlock.rate_le`, `AGP.levelReduces_three`). The cause is the switch locations
+inside every EC gadget, which raise the count of the `CNOT` exRec from `35 235` to `45 701`
+(`49 477` aligned); the switch exRec itself, with its extra EC gadget, stays below the `CNOT`
+exRec for `N = 3` (for `N = 4` it would dominate).
 
 **Scope restriction (switch location):** these are the exRecs of AGP's gadgets with a switch
 location after every verification, not AGP's circuit, and the bounds are the rate expressions of
