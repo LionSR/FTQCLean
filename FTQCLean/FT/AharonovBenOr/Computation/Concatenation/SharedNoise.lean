@@ -22,6 +22,19 @@ open ComputationCode Target Entrance SupportedChannel
 
 variable {T : Ports}
 
+/-- A compiled circuit with the estimates of `Launch.Physical` is accurate under every adversarial
+local stochastic noise with rates at most `μ`. -/
+theorem ComputationCode.Launch.Physical.statDist_advNoise {G H : Alphabet T} {A B : Ports}
+    {J : Type} {u : Net G J A B} {z : Seam.Panel H A B} {μ ε : ℝ} (h : Launch.Physical z u μ ε)
+    (x : Wire A T) {O : Type} [Fintype O] [DecidableEq O] (f : Wire B T → O) {I : Type}
+    [Fintype I] (ν : AdvNoise (z.rows.noisyCircuit (x ∘ z.source) (f ∘ z.read)) I)
+    (hν : ∀ l, ν.rate l ≤ μ) : statDist ν.out (expected u x f) ≤ ε := by
+  obtain ⟨d, hd⟩ := z.rows.exists_law _ _ ν
+  have hh := ((h x O f).1 I (z.rows.record ν) hν d).2
+  rw [hd] at hh
+  rw [statDist]
+  exact (mul_le_of_le_one_left (sum_nonneg fun _ _ => abs_nonneg _) (by norm_num)).trans hh
+
 /-- Theorem 14 of Aharonov and Ben-Or, in the noise model of the library: the output law of the
 compiled circuit is within `ε` of the ideal one, in statistical distance, under every adversarial
 local stochastic noise whose rates are at most the threshold `μ`. The bounds on the compiled
@@ -49,12 +62,7 @@ theorem theorem14_advNoise {Y : SetUp T} (hw : Y.Valid) :
   obtain ⟨C, hC⟩ := h L hl
   refine ⟨C, fun J A B u ht ε hε => ?_⟩
   obtain ⟨z, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, hz⟩ := hC J A B u ht ε hε
-  refine ⟨z, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, fun x O _ _ f I _ ν hν => ?_⟩
-  obtain ⟨d, hd⟩ := z.rows.exists_law _ _ ν
-  have hh := ((hz x O f).1 I (z.rows.record ν) hν d).2
-  rw [hd] at hh
-  rw [statDist]
-  exact (mul_le_of_le_one_left (sum_nonneg fun _ _ => abs_nonneg _) (by norm_num)).trans hh
+  exact ⟨z, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, fun x _ _ _ f _ _ => hz.statDist_advNoise x f⟩
 
 end
 

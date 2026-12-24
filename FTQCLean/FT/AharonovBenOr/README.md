@@ -90,7 +90,7 @@ persist through the computation, and in every time step one channel on them and 
 `Threshold/Replay/SharedNoise.lean` connects this to the noise model of the rest of
 the library: the noisy circuit is a `NoisyCircuit`, and the noise is any local stochastic `AdvNoise`
 (`Rows.Accurate.statDist_advNoise`). `theorem14_advNoise` and `Lattice.Simulates.statDist_advNoise` are
-Theorems 14 and 15 in it. `theorem14_threshold` (`Computation/Concatenation/SharedThreshold.lean`) and
+Theorems 14 and 15 in it. `Definition20.theorem12_threshold` and `theorem14_threshold` (`Computation/Concatenation/SharedThreshold.lean`) and
 `Lattice.theorem15_threshold` (`Lattice/SharedThreshold.lean`) state them with the threshold of
 Gottesman, Definition 14.10 (`ProtocolFamily.threshold`): the simulations form a protocol family
 whose threshold is at least a positive number that depends only on the gate set of the hardware,
@@ -161,7 +161,8 @@ except those of Theorem 9 and Lemmas 2 to 5, which start with `FTQCLean`.
 | Theorem 9 | `GateDensity.Universal.extension` in `FT/GateDensity/RegisterExtension` | with the scalar phases |
 | Theorem 10 | `PrimeGates.theorem10` | five qudits |
 | Theorem 11 | `theorem11` in `Gates/CSS/Universality` | |
-| Theorems 12, 13 | `theorem12`, `theorem13` in `Computation/Code/Threshold` | for any supplied code of Definition 20 |
+| Theorems 12, 13 | `Definition20.theorem12_13_selected` in `Computation/Bank/Threshold`, `Definition20.theorem12_13_native` in `Computation/Run/UnitSpread` | the procedures of the supplied code are substituted recursively, with classical input and without input; the code corrects `q ≥ 2ℓ` errors, `ℓ` the spread |
+| Theorems 12, 13 for every `q` | `theorem12`, `theorem13` in `Computation/Code/Threshold` | the gate set of any code of Definition 20 has a threshold; the simulation uses another code, compiled to these gates |
 | Definitions 17, 20 | `StepwiseSpread`, `Spread`, `Definition20`, `Definition20.Stepwise` in `Computation/Code/Definition` | `Definition20` bounds the damage of all faults together. The printed clauses, one fault at a time, are `Stepwise`; they imply the others, and the converse is false for a circuit with spread one and `q = 2` (`spread_not_stepwise` in `Computation/Code/SpreadSeparation`) |
 | Section 7.7 as a level reduction | `Corrects.levelReduction`, `Corrects.levelReduces` in `Computation/Book/SharedLevels` | the recursive simulation is an instance of the library's `LevelReduction`, with ideal decoding at the end |
 | Section 7.6, the threshold of a code | `threshold_condition_iff`, `Corrects.statDist_encoded_thresholdRate` in `Computation/Book/SharedLevels` | the threshold is `(m choose k + 1) ^ (-1 / k)`, the library's `thresholdRate`. The number printed in the arXiv version has the exponent `-k`, which is smaller for `k > 1` (`printed_threshold_le`) |
@@ -172,7 +173,7 @@ except those of Theorem 9 and Lemmas 2 to 5, which start with `FTQCLean`.
 | Theorem 14 | `theorem14` in `Computation/Concatenation/Threshold` | no code among the hypotheses |
 | Section 2, specific noise processes | `theorem14_onWires` in `Computation/Concatenation/PhysicalNoise`; `Lattice.Simulates.statDist_onWires` in `Lattice/Main`; `FTQCLean/Quantum/Channel/NearIdentity` | Theorems 14 and 15 for an arbitrary channel on every wire after every gate, close to the identity in diamond norm; the distance for errors with a probability, wrong unitaries, amplitude damping and fresh environments |
 | Theorem 15 | `theorem15` in `Lattice/Main` | |
-| Theorems 14 and 15 with the threshold of a protocol family (Gottesman, Definition 14.10) | `theorem14_threshold` in `Computation/Concatenation/SharedThreshold`, `Lattice.theorem15_threshold` in `Lattice/SharedThreshold` | the levels of the family are numbered by their accuracy, not by the number of concatenations |
+| Theorems 12, 14 and 15 with the threshold of a protocol family (Gottesman, Definition 14.10) | `Definition20.theorem12_threshold`, `theorem14_threshold` in `Computation/Concatenation/SharedThreshold`, `Lattice.theorem15_threshold` in `Lattice/SharedThreshold` | the levels of the family are numbered by their accuracy, not by the number of concatenations |
 | Lemma 1 | `lemma_one` in `Gadget/Rectangle/FieldGates` | |
 | Lemma 2 | `SubspaceDensity.lemma2` | the printed hypothesis is too weak: `docs/paper-gaps/abo08_dense_subgroups.tex` |
 | Lemmas 3, 4, 5 | `SpecialUnitaryTwo.lemma3`, `SubspaceDensity.lemma4`, `TwoQudits.lemma5` | |

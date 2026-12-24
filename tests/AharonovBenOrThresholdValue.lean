@@ -6,7 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.AharonovBenOr.Lattice.SharedThreshold
 
 /-!
-# Tests for Theorems 14 and 15 with the threshold of a protocol family
+# Tests for Theorems 12, 14 and 15 with the threshold of a protocol family
 -/
 
 namespace FTQCLean.AharonovBenOr.Network
@@ -25,7 +25,8 @@ example {T : Ports} {Y : SetUp T} (hw : Y.Valid) :
     ((half_lt_self hμ).trans_le hz)⟩
 
 run_cmd
-  for n in [``theorem14_threshold, ``Lattice.theorem15, ``Lattice.theorem15_threshold,
+  for n in [``Definition20.theorem12_threshold, ``theorem14_threshold,
+      ``Lattice.theorem15, ``Lattice.theorem15_threshold,
       ``ProtocolFamily.tolerates_ofAccurate] do
     for a in ← Lean.collectAxioms n do
       unless [`propext, `Classical.choice, `Quot.sound].contains a do
