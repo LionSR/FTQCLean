@@ -471,10 +471,6 @@ noncomputable def portWeyl (f : Cut I) (v : PortLabel f p) :
     Matrix (Input I p) (Input I p) ℂ :=
   QuditPauli.toMatrix (GenPauli.ofSymp v.val)
 
-theorem portWeyl_independent (f : Cut I) : LinearIndependent ℂ (portWeyl (p := p) f) :=
-  (GenPauli.linearIndependent_toMatrix_ofSymp (QuditPauli.phaseChar p)
-    (QuditPauli.isPrimitive_phaseChar_id p)).comp Subtype.val Subtype.val_injective
-
 theorem portWeyl_span (f : Cut I) :
     Submodule.span ℂ (Set.range (portWeyl (p := p) f)) =
       (ManyBody.supportedOperators (fun _ : Site I I => ZMod p)

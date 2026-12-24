@@ -242,17 +242,6 @@ abbrev Local :=
 def quiet : Local :=
   fun {_ _} _ _ _ _ g _ => (compute g).weaken fun _ _ h _ => h
 
-/-- An arbitrary complete family may be installed on a marked gate. -/
-def onMark [Fintype I] [DecidableEq I] [Fintype O] [DecidableEq O] (g : Gate I O)
-    (K : KrausFamily (I → Bool) (O → Bool)) (h : K.IsTP) (f : Bool) :
-    SupportedChannel (fun x y => f = false → y = g x) :=
-  if hf : f = false then quiet g f
-  else (arbitrary K h).weaken fun _ _ _ he => (hf he).elim
-
-/-- The basis fanout is also realized by the coherent cat isometry. -/
-def coherentFan (j : Fin m) : SupportedChannel (fun x y => y = fan m x) :=
-  embed ⟨fan m, fun _ _ h => funext fun _ => congrFun h j⟩
-
 abbrev Rows (I : Type) (m r : ℕ) := I × Fin m → Bundle m r (Fin m)
 
 abbrev Votes (I : Type) (m r : ℕ) := I × Fin m → Bundle m r Unit
@@ -308,18 +297,6 @@ def compile (m : ℕ) : (r : ℕ) → {I O : Type} → [Fintype I] → [Decidabl
     refine (U.thenDo (V.thenDo W)).weaken ?_
     rintro x y ⟨u, hu, v, hv, hw⟩
     exact ⟨u, v, fun i j => hu (i, j), fun i j => hv (i, j), hw⟩
-
-/-- A nonzero Kraus matrix element, on its own actual input, propagates
-a sparse disagreement through the complete recursively compiled circuit. -/
-theorem compile_close [Fintype I] [DecidableEq I] [Fintype O] [DecidableEq O]
-    {k : ℕ} (hm : 4 * k < m) (e : I ↪ Fin m) (g : Gate I O)
-    (F : Labels (width m) r) (d : Devices m r) (hf : Labels.Sparse k F)
-    (a : (compile m r e g F d).channel.Index)
-    (x : Bundle m r I) (y : Bundle m r O)
-    (ha : (compile m r e g F d).channel.op a y x ≠ 0)
-    (z : I → Bool) (hx : ∀ i, Labels.SparseDisagreement k (x i) (z i)) :
-    ∀ o, Labels.SparseDisagreement k (y o) (g z o) :=
-  ((compile m r e g F d).support a x y ha).close hm hf hx
 
 end
 
@@ -435,9 +412,6 @@ theorem Steps.near {p : Program n m t} {F : Fin t → Marks n m r} {x y : State 
 adversarially on a marked site, even conditional on the global record. -/
 abbrev Detector :=
   (f : Bool) → SupportedChannel (fun (x y : Bool) => f = false → y = x)
-
-def cleanDetector : Detector :=
-  fun _ => (compute (id : Bool → Bool)).weaken fun _ _ h _ => h
 
 abbrev Detectors (m r : ℕ) := Address (width m) r → Detector
 
@@ -605,9 +579,6 @@ def slide (b : I → Bool) (x : Bundle m r I) : Bundle m r I := fun i => shift (
 theorem slide_involutive (b : I → Bool) :
     Function.Involutive (slide (m := m) (r := r) b) :=
   involutive_pi _ (fun i => shift_involutive (b i))
-
-theorem slide_succ (b : I → Bool) (x : Bundle m (r + 1) I) (i : I) (j : Fin m) :
-    slide b x i j = shift (b i) (x i j) := rfl
 
 end
 
@@ -791,19 +762,12 @@ variable {n m t r : ℕ} {I : Type}
 
 def delta (x y : I → Bool) := flip x y
 
-theorem flip_delta (x y : I → Bool) : flip (delta x y) x = y := by
-  funext i
-  simp only [delta, flip]
-  cases x i <;> cases y i <;> rfl
-
 structure Affine (g : Gate I I) : Prop where
   inj : Function.Injective g
   translate : ∀ x y z, g (flip (delta x y) z) = flip (delta (g x) (g y)) (g z)
 
 theorem Affine.compatible {g : Gate I I} (h : Affine g) (x y : I → Bool) :
     Compatible g (delta x y) (delta (g x) (g y)) := ⟨h.translate x y, .inl h.inj⟩
-
-theorem affine_id : Affine (id : Gate I I) := ⟨Function.injective_id, fun _ _ _ => rfl⟩
 
 def cnot [DecidableEq I] (i j : I) : Gate I I :=
   fun x k => if k = j then x j ^^ x i else x k

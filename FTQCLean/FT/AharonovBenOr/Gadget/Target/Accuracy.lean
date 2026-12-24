@@ -500,10 +500,6 @@ theorem checked_bad_mass (law : FaultRecordLaw A Ω) (η : ℝ)
   exact sum_le_sum fun i _ =>
     law.stochastic.sum_card_inter_le (f.checks c s i) (f.allowance i) (hr i)
 
-theorem supplied_bad_mass (law : FaultRecordLaw A Ω) (η : ℝ) (hr : ∀ a, law.rates a ≤ η) :
-    law.jointEventMass (fun F _ => ¬ f.Certified c s F) ≤ f.loss c s η :=
-  f.checked_bad_mass c s law η (fun _ a _ => hr a)
-
 structure TestRun (F : Finset A) where
   physical : f.Program t c F
   read : ReadDevices s F

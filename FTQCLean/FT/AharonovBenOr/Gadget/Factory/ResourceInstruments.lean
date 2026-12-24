@@ -132,13 +132,6 @@ noncomputable abbrev prepared (α : W) (ha : Function.Injective α) (h₀ : ∀ 
   followMatrix K (FifthPreparation.preparationOp p α ha h₀ e *
     Matrix.basisInclusion (initializeAt p i))
 
-theorem prepared_isTP (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (e : Fin d ↪ I) (i : I) {K : KrausFamily PUnit D} (hK : K.IsTP) :
-    (prepared p α ha h₀ e i K).IsTP := by
-  rw [KrausFamily.isTP_iff_effect_eq_one, followMatrix_effect _
-    (isometry_mul (preparation_isometry p α ha h₀ e) (Matrix.basisInclusion_isIsometry _))]
-  exact KrausFamily.isTP_iff_effect_eq_one.mp hK
-
 /-- Each environment alternative, not merely the sum, keeps its
 original preparation weight through the seed and fill circuit. -/
 theorem prepared_gram (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
@@ -309,29 +302,6 @@ end Attach
 section PhysicalLocation
 
 open FactoryInitialization (Initializer resourceBlock)
-
-/-- Identify the physical birth in the native chronological schedule,
-independently of the supplied environment alternative. -/
-noncomputable def resourceLocation {d : ℕ} (e : Fin d ↪ I)
-    (l : SourceResource ⊕ ProbeResource) (i : I) : Initializer p e := by
-  classical
-  exact if hi : i ∈ Set.range e then .seed l (Classical.choose hi) else .nonseed l i hi
-
-open scoped _root_.Classical in
-theorem resourceLocation_step {d : ℕ} (e : Fin d ↪ I)
-    (l : SourceResource ⊕ ProbeResource) (i : I) :
-    (resourceLocation p e l i).step p =
-      if i ∈ Set.range e then .initializeSeed (resourceBlock l) i
-      else .initializeResource (resourceBlock l) i := by
-  by_cases hi : i ∈ Set.range e
-  · simp [resourceLocation, hi, Initializer.step, Classical.choose_spec hi]
-  · simp [resourceLocation, hi, Initializer.step]
-
-theorem resourceLocation_step_mem (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
-    (l : SourceResource ⊕ ProbeResource) (i : I) :
-    (resourceLocation p e l i).step p ∈ Schedule.nativeSchedule p α ha h₀ e :=
-  Initializer.step_mem p α ha h₀ e (resourceLocation p e l i)
 
 end PhysicalLocation
 
@@ -741,11 +711,6 @@ local instance : Fintype Work := inferInstance
 local instance : DecidableEq Work := FinalFactoryFault.finalDecEqWork p
 local instance : Fintype J := inferInstance
 
-theorem schedule_mem (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (e : Fin d ↪ I) (l : Initializer p e) :
-    l.step p ∈ Schedule.nativeSchedule p α ha h₀ e :=
-  Initializer.step_mem p α ha h₀ e l
-
 /-- All seven classes of physical births return the same output layout
 and keep the exact Kraus label of the initialized dit. -/
 noncomputable def prefixOp (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
@@ -874,26 +839,6 @@ theorem slice_support (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i 
     exact FactoryBirthInstrument.slice_support (R := R) p α ha h₀ e hd (.finalWorkspace i s) K
   | scratch i => exact FactoryBirthInstrument.slice_support (R := R) p α ha h₀ e hd (.scratch i) K
 
-/-- The exact matrix-unit entries are determined by the two native
-amplitudes of the same physical alternative and discarded work. -/
-theorem outcome_matrixUnit (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (e : Fin d ↪ I) (l : Initializer p e) (K : KrausFamily PUnit D)
-    (f : W) (a a' : R) (u v : W × R) :
-    let P := initializerPrefix p α ha h₀ e l K
-    outcome (readFactory P) (readFlag P) (Matrix.single a a' (1 : ℂ)) f u v =
-      ∑ t : K.Index, ∑ j : J,
-        (nativeBranch p α ha h₀ e l (fun x => K.op t x PUnit.unit) f)
-            (layout p (u, j)) a *
-          star ((nativeBranch p α ha h₀ e l (fun x => K.op t x PUnit.unit) f)
-            (layout p (v, j)) a') := by
-  rcases u with ⟨x, r⟩
-  rcases v with ⟨x', r'⟩
-  dsimp only
-  rw [terminal_record_matrixUnit]
-  apply Finset.sum_congr rfl
-  intro t _
-  rw [prefix_branch p α ha h₀ e l K t f]
-
 /-- The selected word from a complementary source block enters the
 dit half after the ideal weighted Fourier. Its decoded interpretation
 is not part of this statement. -/
@@ -920,69 +865,6 @@ word and reference. No new resource state or flag is sampled here. -/
 noncomputable abbrev handoff (P : KrausFamily R Work) (next : W → KrausFamily (W × R) Y) :
     KrausFamily R Y :=
   onOutcome (readFactory P) (readFlag P) next
-
-omit [Fintype Y] in
-theorem handoff_entry (P : KrausFamily R Work) (next : W → KrausFamily (W × R) Y)
-    (t : P.Index) (f : W) (j : J) (s : (next f).Index) (y : Y) (a : R) :
-    (handoff p P next).op ⟨⟨⟨t, f⟩, j⟩, s⟩ y a =
-      ∑ u : W × R, (next f).op s y u *
-        (FinalFactoryFault.projectReport (R := TRef) p f * P.op t) (layout p (u, j)) a := by
-  change ((next f).op s * (readFactory P).op ⟨⟨t, f⟩, j⟩) y a = _
-  rw [Matrix.mul_apply]
-  apply Finset.sum_congr rfl
-  rintro ⟨x, r⟩ _
-  rw [terminal_entry]
-
-omit [Fintype Y] in
-/-- Substitute the exact native initializer amplitudes into a matched
-continuation alternative. This is a fixed physical environment and
-report, not a reconstruction from a normalized conditional state. -/
-theorem initializerHandoff_entry (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (e : Fin d ↪ I) (l : Initializer p e) (K : KrausFamily PUnit D)
-    (next : W → KrausFamily (W × R) Y)
-    (t : K.Index) (f : W) (j : J) (s : (next f).Index) (y : Y) (a : R) :
-    let P := initializerPrefix (R := R) p α ha h₀ e l K
-    (handoff p P next).op ⟨⟨⟨t, f⟩, j⟩, s⟩ y a =
-      ∑ u : W × R, (next f).op s y u *
-        (nativeBranch p α ha h₀ e l (fun x => K.op t x PUnit.unit) f) (layout p (u, j)) a := by
-  let P := initializerPrefix (R := R) p α ha h₀ e l K
-  exact (handoff_entry p P next t f j s y a).trans
-    (congrArg (fun M : Matrix Work R ℂ =>
-      ∑ u : W × R, (next f).op s y u * M (layout p (u, j)) a)
-      (prefix_branch p α ha h₀ e l K t f))
-
-theorem handoff_isTP (P : KrausFamily R Work) (next : W → KrausFamily (W × R) Y)
-    (hP : P.IsTP) (hn : ∀ f, (next f).IsTP) : (handoff p P next).IsTP :=
-  onOutcome_isTP _ _ next (terminal_isTP p P hP) hn
-
-omit [Fintype Y] in
-theorem handoff_outcome (P : KrausFamily R Work) (next : W → KrausFamily (W × R) Y)
-    (ρ : Matrix R R ℂ) (f : W) :
-    outcome (handoff p P next) (fun ks => readFlag P ks.1) ρ f =
-      (next f).map (outcome (readFactory P) (readFlag P) ρ f) :=
-  onOutcome_eq _ _ next ρ f
-
-/-- After a report-dependent filter, the new effect is a pullback on
-the actual retained joint state. No scalar acceptance-rate assumption
-is needed. -/
-theorem handoff_reportEffect (P : KrausFamily R Work) (next : W → KrausFamily (W × R) Y)
-    (f : W) :
-    reportEffect (handoff p P next) (fun ks => readFlag P ks.1) f =
-      ∑ k with readFlag P k = f, ((readFactory P).op k)ᴴ * (next f).effect *
-        (readFactory P).op k :=
-  onOutcome_reportEffect _ _ next f
-
-theorem handoff_reportEffect_of_isTP (P : KrausFamily R Work)
-    (next : W → KrausFamily (W × R) Y) (f : W) (hn : (next f).IsTP) :
-    reportEffect (handoff p P next) (fun ks => readFlag P ks.1) f =
-      reportEffect (readFactory P) (readFlag P) f :=
-  onOutcome_reportEffect_of_isTP _ _ next f hn
-
-theorem handoff_report_trace (P : KrausFamily R Work) (next : W → KrausFamily (W × R) Y)
-    (ρ : Matrix R R ℂ) (f : W) (hn : (next f).IsTP) :
-    (outcome (handoff p P next) (fun ks => readFlag P ks.1) ρ f).trace =
-      (outcome (readFactory P) (readFlag P) ρ f).trace := by
-  rw [handoff_outcome, KrausFamily.trace_map hn]
 
 end Handoff
 

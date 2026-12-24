@@ -412,91 +412,12 @@ theorem Fault.recovered (f : Fault p sX sZ α d) (hα : Function.Injective α)
       exact h
     exact ⟨i, fun rawX rawZ => selectBoth_stitched p rawX rawZ {i} v _ hw⟩
 
-/-- A replacement of a final wait acts *after* the compiled clean
-phase half. The supported initialization used by the faulty and
-arbitrary-input paths produces the same physical bank. -/
-theorem finalWait_eq (hα : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    (hm : Fintype.card I = 3 * d + 1) (bX bZ : W)
-    (ψ : R × ZMod p → ℂ) (site : PrivateReports.Site I p) (F : Matrix Out Out ℂ)
-    (hF : F ∈ ManyBody.supportedOperators (fun _ : PrivateReports.Site I p => ZMod p)
-      (waitGate site).ports) :
-    let v := polynomialJointKet α h₀ d ψ
-    Fault.run p (.inr (.finalWait site F hF) : Fault p sX sZ α d) hα h₀ bX bZ v =
-      outputAction F (run p sX sZ α hα h₀ d bX bZ v) := by
-  intro v
-  let c := polynomialFourierWeights p α hα h₀
-  let B := reedSolomon α (d + 1)
-  let C := reedSolomon α (2 * d + 1)
-  let w := keepEarlierPorts (ditRun p sX B d bX v)
-  have hB : ∀ y, v y ≠ 0 → y.2 ∈ B := polynomialJointKet_support α h₀ d ψ
-  have hC : ∀ y, wordAction (weightedFourierCircuit p c).op v y ≠ 0 → y.2 ∈ C := by
-    simpa only [c, v, C, show Fintype.card I - d = 2 * d + 1 by omega] using
-      polynomial_rotated_support α hα h₀ (d := d) (by omega) ψ
-  have hBX := radius_le_minDist p α hα (k := d + 1) (q := d) (by omega) (by omega)
-  have hCZ := radius_le_minDist p α hα (k := 2 * d + 1) (q := d / 2) (by omega) (by omega)
-  have hw : w = attachEarlier v (idealSpectator B d 0 bX) := by
-    have he : ditRun p sX B d bX v = dataSpectator v (idealSpectator B d 0 bX) := by
-      simpa only [dataWeyl_zero] using ditRun_weyl p sX B d 0 0 bX
-        ((norm_zero p).le.trans (Nat.zero_le d)) hBX v hB
-    change keepEarlierPorts (ditRun p sX B d bX v) = _
-    rw [he]
-    simpa only [dataWeyl_zero] using (keepEarlierPorts_dataWeyl (0 : W) (0 : W) v _)
-  let U := (weightedFourierCircuit p c).op
-  let wC : (R × Env) × C → ℂ := fun y => wordAction U w (y.1, y.2.val)
-  have hrot : ∀ y, wordAction U w y ≠ 0 → y.2 ∈ C := by
-    rw [hw]
-    exact attachEarlier_rotated_support p C c v _ hC
-  have hclean := ditRun_weyl p sZ C (d / 2) 0 0 bZ
-    ((norm_zero p).le.trans (Nat.zero_le _)) hCZ (wordAction U w) hrot
-  simp only [dataWeyl_zero] at hclean
-  have hsmall : ((2 * hammingNorm (0 : W) + 1 : ℕ) : ℕ∞) ≤
-      ClassicalCode.minDist (C : Set W) := by
-    rw [norm_zero p]
-    exact (show ((1 : ℕ) : ℕ∞) ≤ ((2 * (d / 2) + 1 : ℕ) : ℕ∞) by exact_mod_cast (by omega)).trans
-      hCZ
-  have he : weightedFourierPhaseShift p c 0 = 0 := by
-    funext i
-    simp [weightedFourierPhaseShift]
-  change outputAction F (onData (weightedFourierCircuit p c).adjoint.op
-    (runTail C sZ.visits (weightedFourierPhaseShift p c 0) bZ wC
-      (eval (tailGates C (d / 2) sZ.order)))) =
-        outputAction F (onData (weightedFourierCircuit p c).adjoint.op
-          (ditRun p sZ C (d / 2) bZ (wordAction U w)))
-  rw [he, hclean, runTail_ideal C (d / 2) sZ.visits sZ.visits_nodup sZ.all_visits
-    sZ.order sZ.order_nodup sZ.all_lanes 0 bZ ((norm_zero p).le.trans (Nat.zero_le _))
-    hsmall wC, show extendCode C wC = wordAction U w from extendCode_restrict C _ hrot]
-
 /-- A unit shift replacing the final identity at one data wire. -/
 noncomputable def finalShift (i : I) : Fault p sX sZ α d :=
   .inr (.finalWait (i, .inr 0)
     (ManyBody.placeAt (i, .inr 0)
       (Matrix.of fun a b : ZMod p => if a = b + 1 then 1 else 0))
     (ManyBody.placeAt_mem_supportedOperators _ _))
-
-/-- A final data wait can translate the output directly. There is no
-subsequent physical correction in the attachment, and the raw banks
-are untouched by this replacement. -/
-theorem finalShift_apply (hα : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    (hm : Fintype.card I = 3 * d + 1) (bX bZ : W)
-    (ψ : R × ZMod p → ℂ) (i : I) (y : (R × Env) × Out) :
-    let v := polynomialJointKet α h₀ d ψ
-    (finalShift p (sX := sX) (sZ := sZ) (α := α) (d := d) i).run p hα h₀ bX bZ v y =
-      run p sX sZ α hα h₀ d bX bZ v
-        (y.1, Function.update y.2 (i, .inr 0) (y.2 (i, .inr 0) - 1)) := by
-  intro v
-  let site : PrivateReports.Site I p := (i, .inr 0)
-  let K : Matrix (ZMod p) (ZMod p) ℂ := Matrix.of fun a b => if a = b + 1 then 1 else 0
-  have hF : ManyBody.placeAt site K ∈
-      ManyBody.supportedOperators (fun _ : PrivateReports.Site I p => ZMod p)
-        (waitGate site).ports := ManyBody.placeAt_mem_supportedOperators _ _
-  change (Fault.run p (.inr (.finalWait site (ManyBody.placeAt site K) hF) :
-    Fault p sX sZ α d) hα h₀ bX bZ v) y = _
-  rw [finalWait_eq p hα h₀ hm bX bZ ψ site _ hF]
-  change (ManyBody.placeAt site K *ᵥ (fun z => run p sX sZ α hα h₀ d bX bZ v (y.1, z)))
-    y.2 = _
-  rw [ManyBody.placeAt_mulVec_apply]
-  simp only [K, Matrix.of_apply, ← sub_eq_iff_eq_add, ite_mul, one_mul, zero_mul]
-  simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true, site]
 
 end
 
@@ -585,56 +506,6 @@ theorem compiled_lane_output (C : LinearCode (ZMod p) I) (q : ℕ) (order : List
     simp [g, h, coord, RepeatedExtraction.coordinateInputs, input,
       RepeatedExtraction.wordBasis, sub_eq_add_neg]
 
-/-- The same data and reserve with one overwritten stored raw word can
-only change the consumed lane, even if the overwrite flips rejection. -/
-theorem compiled_overwrite_eq_off_lane (C : LinearCode (ZMod p) I) (q : ℕ)
-    (order : List I) (hn : order.Nodup) (hall : ∀ i, i ∈ order)
-    (x reserve : W) (raw raw' : Raw) (bad : I) (hraw : ∀ j ≠ bad, raw' j = raw j) :
-    ∀ j ≠ bad,
-      schedulePerm (PrivateReports.reportAndUse C q order)
-        (PrivateReports.prepared ((x, reserve), raw'))
-        (PrivateReports.recoverySites (j, CoordinateRecovery.Port.data)) =
-      schedulePerm (PrivateReports.reportAndUse C q order)
-        (PrivateReports.prepared ((x, reserve), raw))
-        (PrivateReports.recoverySites (j, CoordinateRecovery.Port.data)) := by
-  intro j hj
-  rw [compiled_lane_output C q order hn hall, compiled_lane_output C q order hn hall, hraw j hj]
-
-/-- The corresponding statement for exactly one corrupted stored raw *dit*.
-The two indices are deliberately distinct in this model. -/
-theorem compiled_rawDit_eq_off_lane (C : LinearCode (ZMod p) I) (q : ℕ)
-    (order : List I) (hn : order.Nodup) (hall : ∀ i, i ∈ order)
-    (x reserve : W) (raw : Raw) (bad column : I) (a : ZMod p) :
-    ∀ j ≠ bad,
-      schedulePerm (PrivateReports.reportAndUse C q order)
-        (PrivateReports.prepared ((x, reserve),
-          Function.update raw bad (Function.update (raw bad) column a)))
-        (PrivateReports.recoverySites (j, CoordinateRecovery.Port.data)) =
-      schedulePerm (PrivateReports.reportAndUse C q order)
-        (PrivateReports.prepared ((x, reserve), raw))
-        (PrivateReports.recoverySites (j, CoordinateRecovery.Port.data)) := by
-  apply compiled_overwrite_eq_off_lane C q order hn hall x reserve _ _ bad
-  intro j hj
-  exact Function.update_of_ne hj _ _
-
-omit [DecidableEq I] in
-/-- Voting takes place on decoded leaders, not on raw words (which may
-differ by any codeword). Under two consistent surviving copies even an
-arbitrary corrupted third copy cannot alter the chosen leader. -/
-theorem vote_leader_of_two (C : LinearCode (ZMod p) I) (a b c e : W)
-    (h : (a - e ∈ C ∧ b - e ∈ C) ∨ (a - e ∈ C ∧ c - e ∈ C) ∨
-      (b - e ∈ C ∧ c - e ∈ C)) :
-    FTQCLean.Classical.StoredControl.vote (correctionLeader C a) (correctionLeader C b)
-      (correctionLeader C c) = correctionLeader C e := by
-  apply FTQCLean.Classical.StoredControl.vote_of_two
-  rcases h with ⟨ha, hb⟩ | ⟨ha, hc⟩ | ⟨hb, hc⟩
-  · exact Or.inl ⟨RecoveryCosetReserve.leader_eq_of_sub_mem C ha,
-      RecoveryCosetReserve.leader_eq_of_sub_mem C hb⟩
-  · exact Or.inr (Or.inl ⟨RecoveryCosetReserve.leader_eq_of_sub_mem C ha,
-      RecoveryCosetReserve.leader_eq_of_sub_mem C hc⟩)
-  · exact Or.inr (Or.inr ⟨RecoveryCosetReserve.leader_eq_of_sub_mem C hb,
-      RecoveryCosetReserve.leader_eq_of_sub_mem C hc⟩)
-
 omit [Fintype I] in
 /-- A guard overwritten before it is broadcast is a common-mode
 fault. At every lane whose data and reserve differ, this change
@@ -649,21 +520,6 @@ theorem shared_guard_broadcast (order : List I) (hn : order.Nodup)
   constructor <;> funext j <;> rw [recoverySchedule_withGuards order hn j (hall j) x _ (hw j)]
   · simp [hfix]
   · rfl
-
-omit [Fintype I] in
-/-- Flipping one private stored guard is confined to its actual consumer,
-not all lanes with the same original true outcome. -/
-theorem storedGuard_eq_off_lane (order : List I) (hn : order.Nodup)
-    (hall : ∀ i, i ∈ order) (x : Basis) (g : I → Bool)
-    (hw : ∀ j, x (j, .work) = 0) (bad : I) (v : Bool) :
-    ∀ j ≠ bad,
-      schedulePerm (CoordinateRecovery.recoverySchedule order)
-        (withGuards x (Function.update g bad v)) (j, .data) =
-      schedulePerm (CoordinateRecovery.recoverySchedule order)
-        (withGuards x g) (j, .data) := by
-  intro j hj
-  rw [recoverySchedule_withGuards order hn j (hall j) x _ (hw j),
-    recoverySchedule_withGuards order hn j (hall j) x _ (hw j), Function.update_of_ne hj]
 
 /-- Updating the stored raw word at one digit is exactly an update
 of the named physical raw port immediately before the private use.
@@ -696,22 +552,5 @@ theorem prepared_rawDit_update (x reserve : W) (raw : Raw) (bad column : I) (a :
       | factor => rfl
       | coefficient => rfl
     · rfl
-
-/-- A false stored symbol at the physical raw address can only
-change one lane's terminal data. No post-use record relabeling is used. -/
-theorem compiled_physicalRawDit_eq_off_lane (C : LinearCode (ZMod p) I) (q : ℕ)
-    (order : List I) (hn : order.Nodup) (hall : ∀ i, i ∈ order)
-    (x reserve : W) (raw : Raw) (bad column : I) (a : ZMod p) :
-    ∀ j ≠ bad,
-      schedulePerm (PrivateReports.reportAndUse C q order)
-        (Function.update (PrivateReports.prepared ((x, reserve), raw))
-          (PrivateReports.rawSite bad column) a)
-        (PrivateReports.recoverySites (j, CoordinateRecovery.Port.data)) =
-      schedulePerm (PrivateReports.reportAndUse C q order)
-        (PrivateReports.prepared ((x, reserve), raw))
-        (PrivateReports.recoverySites (j, CoordinateRecovery.Port.data)) := by
-  intro j hj
-  rw [← prepared_rawDit_update]
-  exact compiled_rawDit_eq_off_lane C q order hn hall x reserve raw bad column a j hj
 
 end FTQCLean.AharonovBenOr.RecoveryStoredReports

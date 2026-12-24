@@ -55,19 +55,6 @@ theorem seedReplacementColumn_eq (e : Fin d ↪ I) (j : Fin d)
   intro i hi
   rw [ite_eq_right (Finset.mem_erase.mp hi).1]
 
-/-- Putting the ideal local gate back recovers the verified seed
-Fourier layer's exact blank-input column. -/
-theorem seedReplacementColumn_ideal (e : Fin d ↪ I) (j : Fin d) (x : Word I p) :
-    seedReplacementColumn p e j (weightedFourier p 1) x =
-      (FifthPreparation.seedFourier p e).op x 0 := by
-  rw [seedReplacementColumn_eq, FifthPreparation.seedFourier, UnitaryCircuit.op_onsite]
-  congr 1
-  funext i
-  by_cases hi : i = e j
-  · subst i
-    simp [show e j ∈ Set.range e from ⟨j, rfl⟩]
-  · rw [ite_eq_right hi]
-
 /-- The actual native fill following the replaced onsite location. -/
 noncomputable def seedReplacementLinear (α : Word I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (j : Fin d) :
@@ -215,16 +202,6 @@ theorem thirdFaultSlice_eigen_of_lt (α : Word I p) (ha : Function.Injective α)
   dsimp only
   rw [factoryClock_sub, zeroLabelFourier_invariant_of_lt p α ha h₀ hd k hk y t ht]
   ring
-
-/-- The shift of the coset center supplies the eigenphase. -/
-theorem thirdFaultSlice_eigen (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (hm : Fintype.card I = 3 * d + 1)
-    (β : Word I p → ℂ) (w y t : Word I p) (ht : t ∈ reedSolomon α (2 * d + 1)) :
-    thirdFaultSlice p α ha h₀ d β w (y - t) =
-      factoryClock p (polynomialFourierWeights p α ha h₀) (-w) t *
-        thirdFaultSlice p α ha h₀ d β w y := by
-  apply thirdFaultSlice_eigen_of_lt (d := d) p α ha h₀ (by omega) β w y t
-  rwa [show Fintype.card I - d = 2 * d + 1 by omega]
 
 /-- The output first ket is shifted by the negative fourth word if
 the preliminary bank enables the coupling. -/
@@ -457,28 +434,6 @@ theorem reference_row_map {O : Type} (B : Matrix O R ℂ) (ρ : Matrix R R ℂ)
     rw [Matrix.conjTranspose_apply, hy, ite_eq_right hj.symm, star_zero, mul_zero]
   · exact fun h => (h (Finset.mem_univ _)).elim
 
-theorem factoryWithThird_map_on_image (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (β : Word I p → ℂ) (ρ : Matrix R R ℂ) (f : Word I p) (x y : TailInput R I p) :
-    let J := coherentImage (R := R) p (zeroLabelCode α h₀ d : Set (Word I p))
-      (reedSolomon α (2 * d + 1) : Set (Word I p))
-    let A := thirdOutputCoefficient p α ha h₀ d β f
-    (KrausFamily.single (factoryWithThird p R α ha h₀ e β f)).map ρ (J x) (J y) =
-      A x * ρ x.1.1.1.1.1 y.1.1.1.1.1 * star (A y) := by
-  dsimp only
-  let J := coherentImage (R := R) p (zeroLabelCode α h₀ d : Set (Word I p))
-    (reedSolomon α (2 * d + 1) : Set (Word I p))
-  let A := thirdOutputCoefficient (R := R) p α ha h₀ d β f
-  let B := factoryWithThird p R α ha h₀ e β f
-  have hB (z : TailInput R I p) (r : R) : B (J z) r =
-      if z.1.1.1.1.1 = r then A z else 0 := by
-    have h := factoryWithThird_on_image p α ha h₀ e hm β (Pi.single r 1) f z
-    rw [Matrix.mulVec_single_one] at h
-    change B (J z) r = _ at h
-    rw [h]
-    by_cases hr : z.1.1.1.1.1 = r <;> simp [A, hr]
-  exact reference_row_map B ρ (J x) (J y) _ _ _ _ (hB x) (hB y)
-
 /-- Everything in the kept branch other than the output first block
 and the reference. In particular the physical probes remain live. -/
 noncomputable def thirdAcceptedProbeCoefficient (α : Word I p) (ha : Function.Injective α)
@@ -701,20 +656,6 @@ theorem preparationFault_fourth_map (α : Word I p) (ha : Function.Injective α)
     (KrausFamily.single (preparationFaultBranch p R α ha h₀ e loc .fourth f K)).map ρ (J x) (J y) =
       A x * ρ x.1.1.1.1.1 y.1.1.1.1.1 * star (A y) :=
   factoryWithFourth_map_on_image p α ha h₀ e hm (locatedPreparation p α ha h₀ e loc K) ρ f x y
-
-/-- Every third preparation cut retains the exact mixed-reference
-entries of the branch, with a separately trackable dit frame. -/
-theorem preparationFault_third_map (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (loc : NativePreparationLocation p α ha h₀ e) (K : Matrix (loc.Local p) (loc.Local p) ℂ)
-    (ρ : Matrix R R ℂ) (f : Word I p) (x y : TailInput R I p) :
-    let J := coherentImage (R := R) p (zeroLabelCode α h₀ d : Set (Word I p))
-      (reedSolomon α (2 * d + 1) : Set (Word I p))
-    let β := locatedPreparation p α ha h₀ e loc K
-    let A := thirdOutputCoefficient p α ha h₀ d β f
-    (KrausFamily.single (preparationFaultBranch p R α ha h₀ e loc .third f K)).map ρ (J x) (J y) =
-      A x * ρ x.1.1.1.1.1 y.1.1.1.1.1 * star (A y) :=
-  factoryWithThird_map_on_image p α ha h₀ e hm (locatedPreparation p α ha h₀ e loc K) ρ f x y
 
 end FTQCLean.AharonovBenOr.PreparedFactory
 
