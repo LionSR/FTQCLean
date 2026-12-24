@@ -39,7 +39,8 @@ circuit-level local stochastic noise, with an unspecified `η > 0`. Here the exp
 `Ω(d ^ log_3 2)`, which is the best possible one, and the detector graph is any graph of
 polynomial growth. Wootton, arXiv:1310.2393, expected this decay `exp(-α(p) (c L) ^ log_3 2)` for
 the planar code from the least weight of a failing error, and tested it numerically.
-The detector graph of a particular circuit is not derived here: its degree and growth are hypotheses. The threshold `1 / K` is not optimized.
+The detector graph of a particular circuit is not derived here: its degree and growth are
+hypotheses. The threshold `1 / K` is not optimized.
 -/
 
 open Finset Peeling
