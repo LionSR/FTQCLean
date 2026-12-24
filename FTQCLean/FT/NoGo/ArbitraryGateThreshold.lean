@@ -58,9 +58,9 @@ input. This is the scheme of Evans and Schulman for classical circuits.
 ## Not proved
 
 * Noise acts on every wire that carries information, classical information included. With noiseless
-  classical memory the input is not forgotten. For the transmission of quantum information, with free
-  classical computation and gates of any fan-in, arXiv:2202.00119 excludes `q > 1/3`; that result
-  is stronger than this one for its task and is not formalized here.
+  classical memory the input is not forgotten. For the transmission of quantum information, with
+  free classical computation and gates of any fan-in, arXiv:2202.00119 excludes `q > 1/3`; that
+  result is stronger than this one for its task and is not formalized here.
 * The noise is depolarizing. The register has a fixed number of qubits; fresh qubits are produced by
   gates that ignore and overwrite some qubits (`IsGate`).
 * The constant is not claimed to be optimal.
@@ -97,14 +97,16 @@ theorem trace_noise (q : ι → ℝ) : ∀ (l : List ι) (X : Op ι), (noise q l
     push_cast
     simp
 
-theorem posSemidef_depolSite {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (i : ι) {M : Op ι}
+omit [Fintype ι] in
+theorem posSemidef_depolSite [Finite ι] {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (i : ι) {M : Op ι}
     (hM : M.PosSemidef) : (depolSite q i M).PosSemidef := by
   rw [depolSite_apply]
   refine (hM.smul ?_).add ((posSemidef_twirl i hM).smul ?_)
   · exact_mod_cast sub_nonneg.2 hq1
   · exact_mod_cast hq0
 
-theorem posSemidef_noise {q : ι → ℝ} (hq0 : ∀ i, 0 ≤ q i) (hq1 : ∀ i, q i ≤ 1) :
+omit [Fintype ι] in
+theorem posSemidef_noise [Finite ι] {q : ι → ℝ} (hq0 : ∀ i, 0 ≤ q i) (hq1 : ∀ i, q i ≤ 1) :
     ∀ (l : List ι) {M : Op ι}, M.PosSemidef → (noise q l M).PosSemidef
   | [], _, hM => hM
   | i :: l, _, hM => posSemidef_noise hq0 hq1 l (posSemidef_depolSite (hq0 i) (hq1 i) i hM)
