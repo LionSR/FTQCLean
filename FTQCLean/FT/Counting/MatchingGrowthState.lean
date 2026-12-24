@@ -18,7 +18,8 @@ overtight, and every blossom is crossed by one matched pair or contains one unma
 the detector graph, and an open vertex is a partner of radius `0` that may be used repeatedly.
 
 These are the standard invariants of the algorithm. That a given implementation maintains them is
-not proved here; a state is *defined* by them.
+not proved here; a state is *defined* by them. States exist at every rational time for rational lengths
+(`FTQCLean/FT/Counting/MatchingGrowthExistence.lean`).
 
 ## Main results
 
@@ -26,7 +27,7 @@ not proved here; a state is *defined* by them.
   `τ` per free vertex, by weak duality, and its free vertices are the unmatched defects.
 * `GrowthState.le_growthTime`: so an unmatched defect at time `τ` implies `τ ≤ growthTime`.
 * `prob_growthState_le`: the probability that some growth state at time `t` has an unmatched defect
-  is at most `(1 + 3 n / (1 - ρ)) exp (-θ t / 2)`.
+  is at most `(1 + 3 κ n / (1 - ρ)) exp (-θ t / 2)`.
 * `GrowthState.cost_path_le`: matched pairs at time `τ` have distance at most `2 τ`.
 -/
 
@@ -549,18 +550,19 @@ theorem GrowthState.le_growthTime (hℓ : ∀ e, 0 ≤ ℓ e) {Φ : Finset E} {�
 
 /-- **At time `t = O(log n)` every defect is matched, with high probability**, in every growth state
 for every error inside the fault set. -/
-theorem prob_growthState_le [DecidableEq E] {w : Finset E → ℝ} {p : E → ℝ} {θ ρ : ℝ}
+theorem prob_growthState_le [DecidableEq E] {w : Finset E → ℝ} {p : E → ℝ} {θ ρ κ : ℝ}
     (hw : IsLocalStochastic w p) (hp0 : ∀ e, 0 ≤ p e)
-    (hℓ : ∀ e, 0 ≤ ℓ e) (hθ : 0 < θ) (hp : ∀ e, p e ≤ Real.exp (-(θ * ℓ e))) (hρ : 0 < ρ)
+    (hℓ : ∀ e, 0 ≤ ℓ e) (hθ : 0 < θ) (hκ : 1 ≤ κ)
+    (hp : ∀ e, p e ≤ openFactor ends O κ e * Real.exp (-(θ * ℓ e))) (hρ : 0 < ρ)
     (hρ1 : ρ < 1)
     (hsum : ∀ v, ¬ O v → ∑ e with (ends e).1 = v ∨ (ends e).2 = v,
       2 * Real.exp (-(θ * ℓ e / 2)) / (ρ + 2 * Real.exp (-(θ * ℓ e / 2))) ≤ 1)
     {t : ℝ} (ht : 0 ≤ t) :
     eventProb w (fun Φ => ∃ z : E → F2, (∀ e, z e ≠ 0 → e ∈ Φ) ∧
         ∃ s : GrowthState ends O ℓ (relBd ends O z) t, s.unmatched.Nonempty) ≤
-      (1 + 3 * Fintype.card V / (1 - ρ)) * Real.exp (-(θ * t / 2)) :=
+      (1 + 3 * κ * Fintype.card V / (1 - ρ)) * Real.exp (-(θ * t / 2)) :=
   (eventProb_mono hw.nonneg fun _ ⟨_, hz, s, hs⟩ => s.le_growthTime hℓ ht hz hs).trans
-    (prob_growthTime_ge_le hw hp0 hℓ hθ hp hρ hρ1 hsum t)
+    (prob_growthTime_ge_le hw hp0 hℓ hθ hκ hp hρ hρ1 hsum t)
 
 end Time
 

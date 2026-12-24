@@ -32,13 +32,16 @@ exponentially in the buffer, so a buffer `O(log n)` suffices for all windows at 
 * `prob_dense_le`: the probability that some connected set of at least `B` edges has a third of its
   length on faults is at most `|E| / (e Δ) · r ^ B / (1 - r)`.
 * `prob_window_inexact_le`: so except with this probability *every* window with buffer `B` is
-  exact, simultaneously.
+  exact, simultaneously; `prob_window_inexact_le_of_log_le` solves for `B = O(log (|E| / δ))`.
+* `sep_of_height`: a window with `B - 1` further rounds on each side of the core has buffer `B`.
 
 ## Comparison with the sources
 
 Dennis–Kitaev–Landahl–Preskill, quant-ph/0110143, propose the overlapping recovery
 method; Skoric et al., arXiv:2209.08552, and Tan et al., arXiv:2209.09219, run windows in parallel
-with buffers of about `d` rounds and support them by simulation. arXiv:2609.12262, Theorem 1,
+with buffers of about `d` rounds and support them by simulation;
+arXiv:2608.27740 compares local with global matching numerically as a function of the buffer.
+arXiv:2609.12262, Theorem 1,
 proves that a parallel sparse blossom on a hierarchy of clusters returns the matching of the
 serial one. The statement here is about the minimization problem, not about one algorithm: any
 minimum-weight decoder may be used in each window. The rate has to be smaller than for the threshold
@@ -360,6 +363,24 @@ theorem lt_card_of_height {h : E → ℤ} (hh : ∀ e f, (edgeGraph ends O).Adj 
   simp only at h1
   omega
 
+omit [DecidableEq V] [Fintype E] [DecidableEq E] [DecidablePred O] in
+/-- **Windows in time.** Let the core `U` have heights in `[a, b]`, and let every edge that is not
+in the deep part of `W` have height at most `a - (B - 1)` or at least `b + (B - 1)`. Then every
+connected set from the core to the frontier has at least `B` edges. -/
+theorem sep_of_height {h : E → ℤ} (hh : ∀ e f, (edgeGraph ends O).Adj e f → h f ≤ h e + 1)
+    {W U : Finset E} {a b : ℤ} {B : ℕ} (hU : ∀ e ∈ U, a ≤ h e ∧ h e ≤ b)
+    (hW : ∀ e, e ∉ deep ends O W → h e ≤ a - (B - 1) ∨ b + (B - 1) ≤ h e) :
+    ∀ T, (edgeGraph ends O).IsConnectedFinset T → (∃ e ∈ T, e ∈ U) →
+      ¬ T ⊆ deep ends O W → B ≤ #T := by
+  rintro T hT ⟨e, he, heU⟩ hdeep
+  obtain ⟨f, hf, hfW⟩ := not_subset.1 hdeep
+  obtain ⟨h1, h2⟩ := hU e heU
+  rcases hW f hfW with h3 | h3
+  · have := lt_card_of_height hh hT hf he h3 h1
+    omega
+  · have := lt_card_of_height hh hT he hf h2 h3
+    omega
+
 end Exact
 
 /-! ### Probabilities -/
@@ -471,6 +492,31 @@ theorem prob_window_inexact_le {Δ B : ℕ} (hℓ : ∀ e, 0 ≤ ℓ e)
     (cW := fun _ => cW) (fun _ _ => hcW) (fun _ _ => hU) (fun i _ j _ h => absurd rfl h)
     (fun _ _ => hsep) hgood
   exact hno ⟨c, hc, h () (mem_singleton_self _)⟩
+
+/-- **The buffer in terms of the failure probability.** With `r = e Δ x < 1`, a buffer
+`B ≥ log (|E| / (e Δ (1 - r) δ)) / log (1 / r)` makes all windows exact except with probability
+`δ`. -/
+theorem prob_window_inexact_le_of_log_le {Δ B : ℕ} (hℓ : ∀ e, 0 ≤ ℓ e)
+    (hΔ : ∀ e, #((edgeGraph ends O).neighborFinset e) ≤ Δ)
+    (hΔ1 : 1 ≤ Δ) (hB : 1 ≤ B) (hw : IsLocalStochastic w p) (hp0 : ∀ e, 0 ≤ p e) (hθ : 0 ≤ θ)
+    (hp : ∀ e, p e ≤ Real.exp (-(θ * ℓ e))) (hx : ∀ e, 2 * Real.exp (-(θ * ℓ e / 3)) ≤ x)
+    (hx0 : 0 < x) (hr : Real.exp 1 * Δ * x < 1) {δ : ℝ} (hδ : 0 < δ)
+    (hlog : Real.log (Fintype.card E / (Real.exp 1 * Δ * (1 - Real.exp 1 * Δ * x) * δ)) ≤
+      B * Real.log (1 / (Real.exp 1 * Δ * x))) :
+    eventProb w (WindowInexact ends O ℓ B) ≤ δ := by
+  refine (prob_window_inexact_le hℓ hΔ hΔ1 hB hw hp0 hθ hp hx hx0.le hr).trans ?_
+  have hΔpos : (0 : ℝ) < Δ := by exact_mod_cast hΔ1
+  set r : ℝ := Real.exp 1 * Δ * x with hrdef
+  have hr0 : 0 < r := by positivity
+  have h1r : 0 < 1 - r := by linarith
+  rcases Nat.eq_zero_or_pos (Fintype.card E) with h0 | hE
+  · simp [h0, hδ.le]
+  have hEpos : (0 : ℝ) < Fintype.card E := by exact_mod_cast hE
+  have hq : 0 < (Fintype.card E : ℝ) / (Real.exp 1 * Δ * (1 - r) * δ) := by positivity
+  rw [← Real.log_pow, Real.log_le_log_iff hq (by positivity), one_div, inv_pow,
+    div_le_iff₀ (by positivity), ← div_eq_inv_mul, le_div_iff₀ (by positivity)] at hlog
+  rw [div_mul_eq_mul_div, div_div, div_le_iff₀ (by positivity)]
+  linarith
 
 end Probability
 

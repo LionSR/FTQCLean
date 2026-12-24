@@ -28,21 +28,23 @@ Let the faults be local stochastic, let the rate of the edge `e` be at most `exp
 the sum of `x e / (ρ + x e)` over the edges at each vertex that is not open is at most `1`. For
 equal lengths and rate `p = exp (-θ ℓ)` in a graph with degrees at most `Δ` this says
 `2 (Δ - 1) √p ≤ ρ`: it is the condition of the usual path-counting proof of a threshold for
-minimum-weight matching, with the same constant.
+minimum-weight matching, with the same constant. The edges at an open vertex may have rates larger
+by a constant factor `κ ≥ 1` (`openFactor`), because a path contains at most one of them.
 
-* `sum_exp_freeTime_le`: `E exp (θ T_v / 2) ≤ 1 + 3 / (1 - ρ)` for the time `T_v` during which a
+* `sum_exp_freeTime_le`: `E exp (θ T_v / 2) ≤ 1 + 3 κ / (1 - ρ)` for the time `T_v` during which a
   given vertex can stay unmatched. The bound does not depend on the size of the graph.
-* `sum_exp_growthTime_le`: `E exp (θ T / 2) ≤ 1 + 3 n / (1 - ρ)` for the whole growth, where `n` is
+* `sum_exp_growthTime_le`: `E exp (θ T / 2) ≤ 1 + 3 κ n / (1 - ρ)` for the whole growth, where
+  `n` is
   the number of vertices.
 * `prob_growthTime_ge_le`, `mean_growthTime_le`: so `T` exceeds `t` with probability at most
-  `(1 + 3 n / (1 - ρ)) exp (-θ t / 2)`, and its mean is at most
-  `(2 / θ) log (1 + 3 n / (1 - ρ)) = O(log n)`.
+  `(1 + 3 κ n / (1 - ρ)) exp (-θ t / 2)`, and its mean is at most
+  `(2 / θ) log (1 + 3 κ n / (1 - ρ)) = O(log n)`.
 
 ## Comparison with the sources
 
 arXiv:2609.12262, Theorem 2, proves a mean parallel running time
 `exp O(log log d · log log log d)` for sparse blossom on the rotated surface code below some
-threshold, from a hierarchy of error clusters. Fowler, arXiv:1307.1740, Section V, argues that the
+threshold, from a hierarchy of error clusters. Fowler, arXiv:1307.1740, argues that the
 mean largest radius explored is `O(log L)` for rates so low that alternating trees form a
 subcritical branching process (his estimate is a stick rate near `10⁻⁵`), and states that locality
 up to the threshold is "highly likely, although not yet proven". The theorems here concern the
@@ -284,12 +286,13 @@ variable [DecidableEq E]
 def gain (ℓ : E → ℝ) (Φ K : Finset E) : ℝ :=
   ∑ e ∈ K with e ∈ Φ, ℓ e - ∑ e ∈ K with e ∉ Φ, ℓ e
 
-/-- If the rate of `e` is at most `exp (-θ ℓ e)`, then
-`E exp (θ gain(K) / 2) ≤ ∏ 2 exp (-θ ℓ e / 2)`. -/
+/-- If the rate of `e` is at most `b e exp (-θ ℓ e)` with `b e ≥ 1`, then
+`E exp (θ gain(K) / 2) ≤ ∏ b e · 2 exp (-θ ℓ e / 2)`. -/
 theorem sum_exp_gain_le {w : Finset E → ℝ} {p : E → ℝ} (hw : IsLocalStochastic w p)
-    (hp0 : ∀ e, 0 ≤ p e) {ℓ : E → ℝ} {θ : ℝ} (hp : ∀ e, p e ≤ Real.exp (-(θ * ℓ e)))
-    (K : Finset E) :
-    ∑ Φ, w Φ * Real.exp (θ / 2 * gain ℓ Φ K) ≤ ∏ e ∈ K, 2 * Real.exp (-(θ * ℓ e / 2)) := by
+    (hp0 : ∀ e, 0 ≤ p e) {ℓ b : E → ℝ} {θ : ℝ} (hb : ∀ e, 1 ≤ b e)
+    (hp : ∀ e, p e ≤ b e * Real.exp (-(θ * ℓ e))) (K : Finset E) :
+    ∑ Φ, w Φ * Real.exp (θ / 2 * gain ℓ Φ K) ≤
+      (∏ e ∈ K, b e) * ∏ e ∈ K, 2 * Real.exp (-(θ * ℓ e / 2)) := by
   set a : Finset E → ℝ := fun A =>
     (∏ e ∈ A, Real.exp (θ * ℓ e / 2)) * ∏ e ∈ K \ A, Real.exp (-(θ * ℓ e / 2)) with ha
   have ha0 : ∀ A, 0 ≤ a A := fun A =>
@@ -319,26 +322,60 @@ theorem sum_exp_gain_le {w : Finset E → ℝ} {p : E → ℝ} (hw : IsLocalStoc
         rw [sum_comm]
         refine sum_congr rfl fun A _ => ?_
         rw [← sum_filter, sum_mul]
-    _ ≤ ∑ A ∈ K.powerset, ∏ e ∈ K, Real.exp (-(θ * ℓ e / 2)) := by
+    _ ≤ ∑ A ∈ K.powerset, (∏ e ∈ K, b e) * ∏ e ∈ K, Real.exp (-(θ * ℓ e / 2)) := by
         refine sum_le_sum fun A hA => ?_
         have hAK := mem_powerset.1 hA
+        have hbA : ∏ e ∈ A, b e ≤ ∏ e ∈ K, b e :=
+          prod_le_prod_of_subset_of_one_le₀ hAK (fun e _ => zero_le_one.trans (hb e))
+            fun e _ _ => hb e
+        have hE : (∏ e ∈ A, Real.exp (-(θ * ℓ e))) * a A = ∏ e ∈ K, Real.exp (-(θ * ℓ e / 2)) := by
+          rw [ha]
+          simp only
+          rw [← mul_assoc, ← prod_mul_distrib, ← prod_sdiff hAK, mul_comm]
+          congr 1
+          refine prod_congr rfl fun e _ => ?_
+          rw [← Real.exp_add]
+          congr 1
+          ring
         calc (∑ Φ with A ⊆ Φ, w Φ) * a A
-            ≤ (∏ e ∈ A, Real.exp (-(θ * ℓ e))) * a A :=
-              mul_le_mul_of_nonneg_right ((hw.sum_superset_le A).trans
-                (prod_le_prod₀ (fun e _ => hp0 e) fun e _ => hp e)) (ha0 A)
-          _ = ∏ e ∈ K, Real.exp (-(θ * ℓ e / 2)) := by
-              rw [ha]
-              simp only
-              rw [← mul_assoc, ← prod_mul_distrib, ← prod_sdiff hAK, mul_comm]
-              congr 1
-              refine prod_congr rfl fun e _ => ?_
-              rw [← Real.exp_add]
-              congr 1
-              ring
-    _ = ∏ e ∈ K, 2 * Real.exp (-(θ * ℓ e / 2)) := by
+            ≤ ((∏ e ∈ A, b e) * ∏ e ∈ A, Real.exp (-(θ * ℓ e))) * a A := by
+              refine mul_le_mul_of_nonneg_right ((hw.sum_superset_le A).trans ?_) (ha0 A)
+              rw [← prod_mul_distrib]
+              exact prod_le_prod₀ (fun e _ => hp0 e) fun e _ => hp e
+          _ = (∏ e ∈ A, b e) * ∏ e ∈ K, Real.exp (-(θ * ℓ e / 2)) := by rw [mul_assoc, hE]
+          _ ≤ _ := mul_le_mul_of_nonneg_right hbA (prod_nonneg fun _ _ => (Real.exp_pos _).le)
+    _ = (∏ e ∈ K, b e) * ∏ e ∈ K, 2 * Real.exp (-(θ * ℓ e / 2)) := by
         rw [sum_const, card_powerset, nsmul_eq_mul, prod_mul_distrib, prod_const]
         push_cast
         ring
+
+variable (ends O) in
+/-- The factor `κ` for the edges at an open vertex and `1` for all others. -/
+def openFactor (κ : ℝ) (e : E) : ℝ := if O (ends e).1 ∨ O (ends e).2 then κ else 1
+
+omit [DecidableEq V] [Fintype E] [DecidableEq E] in
+/-- Only the last edge of a walk can end at an open vertex. -/
+theorem prod_openFactor_le {κ : ℝ} (hκ : 1 ≤ κ) {l : List (E × Bool)} {v w : V}
+    (hl : IsWalk ends O v l w) : (l.map fun j => openFactor ends O κ j.1).prod ≤ κ := by
+  induction l generalizing v with
+  | nil => exact hκ
+  | cons j l ih =>
+    obtain ⟨h1, h2, -, h4⟩ := hl
+    rw [List.map_cons, List.prod_cons]
+    have hj : openFactor ends O κ j.1 = if O (tgt ends j) then κ else 1 := by
+      obtain ⟨e, b⟩ := j
+      unfold openFactor
+      subst h1
+      cases b
+      · exact if_congr (or_iff_right h2) rfl rfl
+      · exact if_congr (or_iff_left h2) rfl rfl
+    rw [hj]
+    split_ifs with ht
+    · cases l with
+      | nil => simp
+      | cons i l => exact absurd ht h4.2.1
+    · rw [one_mul]
+      exact ih h4
 
 end Moment
 
@@ -419,48 +456,63 @@ theorem exp_growthTime_le [DecidableEq E] {ℓ : E → ℝ} (hℓ : ∀ e, 0 ≤
   obtain ⟨l, hl, h⟩ := exists_gain_of_free hℓ hτ hz hc hv
   exact ⟨⟨v, l⟩, mem_sigma.2 ⟨mem_filter.2 ⟨mem_univ _, not_open_of_mem_free hv⟩, hl⟩, h⟩
 
-variable [DecidableEq E] {w : Finset E → ℝ} {p ℓ : E → ℝ} {θ ρ : ℝ}
+variable [DecidableEq E] {w : Finset E → ℝ} {p ℓ : E → ℝ} {θ ρ κ : ℝ}
 
-omit [Fintype V] [DecidablePred O] in
-/-- The walks from a vertex have exponential moments of total at most `3 / (1 - ρ)`. -/
+omit [Fintype V] in
+/-- The walks from a vertex have exponential moments of total at most `3 * κ / (1 - ρ)`. -/
 theorem sum_walks_exp_gain_le (hw : IsLocalStochastic w p) (hp0 : ∀ e, 0 ≤ p e)
-    (hℓ : ∀ e, 0 ≤ ℓ e) (hθ : 0 < θ) (hp : ∀ e, p e ≤ Real.exp (-(θ * ℓ e))) (hρ : 0 < ρ)
+    (hℓ : ∀ e, 0 ≤ ℓ e) (hθ : 0 < θ) (hκ : 1 ≤ κ)
+    (hp : ∀ e, p e ≤ openFactor ends O κ e * Real.exp (-(θ * ℓ e))) (hρ : 0 < ρ)
     (hρ1 : ρ < 1)
     (hsum : ∀ v, ¬ O v → ∑ e with (ends e).1 = v ∨ (ends e).2 = v,
       2 * Real.exp (-(θ * ℓ e / 2)) / (ρ + 2 * Real.exp (-(θ * ℓ e / 2))) ≤ 1)
     {v : V} (hv : ¬ O v) :
     ∑ Φ, w Φ * ∑ l ∈ walksFrom ends O v, Real.exp (θ / 2 * gain ℓ Φ (edgesOf l)) ≤
-      3 / (1 - ρ) := by
+      3 * κ / (1 - ρ) := by
   simp_rw [mul_sum]
   rw [sum_comm]
   calc ∑ l ∈ walksFrom ends O v, ∑ Φ, w Φ * Real.exp (θ / 2 * gain ℓ Φ (edgesOf l))
-      ≤ ∑ l ∈ walksFrom ends O v, (l.map fun j => 2 * Real.exp (-(θ * ℓ j.1 / 2))).prod := by
-        refine sum_le_sum fun l hl => (sum_exp_gain_le hw hp0 hp _).trans_eq ?_
-        rw [edgesOf, List.prod_toFinset _ (mem_walksFrom.1 hl).2.1, List.map_map]
-        rfl
-    _ ≤ (ρ + 2) / (1 - ρ) := by
+      ≤ ∑ l ∈ walksFrom ends O v,
+          κ * (l.map fun j => 2 * Real.exp (-(θ * ℓ j.1 / 2))).prod := by
+        refine sum_le_sum fun l hl => ?_
+        obtain ⟨-, hnd, u, hu⟩ := mem_walksFrom.1 hl
+        refine (sum_exp_gain_le hw hp0 (fun e => ?_) hp _).trans ?_
+        · unfold openFactor; split_ifs <;> [exact hκ; exact le_rfl]
+        · rw [edgesOf, List.prod_toFinset _ hnd, List.prod_toFinset _ hnd, List.map_map,
+            List.map_map]
+          refine mul_le_mul_of_nonneg_right (prod_openFactor_le hκ hu)
+            (List.prod_nonneg fun y hy => ?_)
+          obtain ⟨j, -, rfl⟩ := List.mem_map.1 hy
+          simp only [Function.comp_apply]
+          positivity
+    _ ≤ κ * ((ρ + 2) / (1 - ρ)) := by
+        rw [← mul_sum]
+        refine mul_le_mul_of_nonneg_left ?_ (by linarith)
         refine sum_walksFrom_le (x := fun e => 2 * Real.exp (-(θ * ℓ e / 2)))
           (fun e => by positivity) (fun e => ?_) zero_le_two hρ hρ1 hsum hv
         have : Real.exp (-(θ * ℓ e / 2)) ≤ 1 := Real.exp_le_one_iff.2 (by
           have := mul_nonneg hθ.le (hℓ e); linarith)
         linarith
-    _ ≤ 3 / (1 - ρ) := div_le_div_of_nonneg_right (by linarith) (by linarith)
+    _ ≤ 3 * κ / (1 - ρ) := by
+        rw [← mul_div_assoc]
+        exact div_le_div_of_nonneg_right (by nlinarith) (by linarith)
 
 /-- **A vertex stays unmatched for a time of order one**, with an exponential moment that does not
 depend on the size of the graph. -/
 theorem sum_exp_freeTime_le (hw : IsLocalStochastic w p) (hp0 : ∀ e, 0 ≤ p e)
-    (hℓ : ∀ e, 0 ≤ ℓ e) (hθ : 0 < θ) (hp : ∀ e, p e ≤ Real.exp (-(θ * ℓ e))) (hρ : 0 < ρ)
+    (hℓ : ∀ e, 0 ≤ ℓ e) (hθ : 0 < θ) (hκ : 1 ≤ κ)
+    (hp : ∀ e, p e ≤ openFactor ends O κ e * Real.exp (-(θ * ℓ e))) (hρ : 0 < ρ)
     (hρ1 : ρ < 1)
     (hsum : ∀ v, ¬ O v → ∑ e with (ends e).1 = v ∨ (ends e).2 = v,
       2 * Real.exp (-(θ * ℓ e / 2)) / (ρ + 2 * Real.exp (-(θ * ℓ e / 2))) ≤ 1) (v : V) :
-    ∑ Φ, w Φ * Real.exp (θ / 2 * freeTime ends O ℓ Φ v) ≤ 1 + 3 / (1 - ρ) := by
+    ∑ Φ, w Φ * Real.exp (θ / 2 * freeTime ends O ℓ Φ v) ≤ 1 + 3 * κ / (1 - ρ) := by
   classical
   by_cases hv : O v
   · have h0 : ∀ Φ, freeTime ends O ℓ Φ v = 0 := fun Φ => by
       unfold freeTime
       convert Real.sSup_empty using 2
       exact Set.eq_empty_of_forall_notMem fun τ ⟨_, _, _, _, _, h⟩ => not_open_of_mem_free h hv
-    have : 0 ≤ 3 / (1 - ρ) := div_nonneg (by norm_num) (by linarith)
+    have : 0 ≤ 3 * κ / (1 - ρ) := div_nonneg (by linarith) (by linarith)
     simp_rw [h0, mul_zero, Real.exp_zero, mul_one]
     rw [hw.sum_eq_one]
     linarith
@@ -468,21 +520,22 @@ theorem sum_exp_freeTime_le (hw : IsLocalStochastic w p) (hp0 : ∀ e, 0 ≤ p e
         ≤ ∑ Φ, w Φ * (1 + ∑ l ∈ walksFrom ends O v,
             Real.exp (θ / 2 * gain ℓ Φ (edgesOf l))) :=
           sum_le_sum fun Φ _ => mul_le_mul_of_nonneg_left (exp_freeTime_le hℓ hθ Φ v) (hw.nonneg Φ)
-      _ ≤ 1 + 3 / (1 - ρ) := by
+      _ ≤ 1 + 3 * κ / (1 - ρ) := by
           simp_rw [mul_add, mul_one]
           rw [sum_add_distrib, hw.sum_eq_one]
-          exact add_le_add_right (sum_walks_exp_gain_le hw hp0 hℓ hθ hp hρ hρ1 hsum hv) _
+          exact add_le_add_right (sum_walks_exp_gain_le hw hp0 hℓ hθ hκ hp hρ hρ1 hsum hv) _
 
-/-- **Exponential moment of the growth time**: `E exp (θ T / 2) ≤ 1 + 3 n / (1 - ρ)`. -/
+/-- **Exponential moment of the growth time**: `E exp (θ T / 2) ≤ 1 + 3 κ n / (1 - ρ)`. -/
 theorem sum_exp_growthTime_le (hw : IsLocalStochastic w p) (hp0 : ∀ e, 0 ≤ p e)
-    (hℓ : ∀ e, 0 ≤ ℓ e) (hθ : 0 < θ) (hp : ∀ e, p e ≤ Real.exp (-(θ * ℓ e))) (hρ : 0 < ρ)
+    (hℓ : ∀ e, 0 ≤ ℓ e) (hθ : 0 < θ) (hκ : 1 ≤ κ)
+    (hp : ∀ e, p e ≤ openFactor ends O κ e * Real.exp (-(θ * ℓ e))) (hρ : 0 < ρ)
     (hρ1 : ρ < 1)
     (hsum : ∀ v, ¬ O v → ∑ e with (ends e).1 = v ∨ (ends e).2 = v,
       2 * Real.exp (-(θ * ℓ e / 2)) / (ρ + 2 * Real.exp (-(θ * ℓ e / 2))) ≤ 1) :
     ∑ Φ, w Φ * Real.exp (θ / 2 * growthTime ends O ℓ Φ) ≤
-      1 + 3 * Fintype.card V / (1 - ρ) := by
+      1 + 3 * κ * Fintype.card V / (1 - ρ) := by
   classical
-  have h3 : 0 ≤ 3 / (1 - ρ) := div_nonneg (by norm_num) (by linarith)
+  have h3 : 0 ≤ 3 * κ / (1 - ρ) := div_nonneg (by linarith) (by linarith)
   calc ∑ Φ, w Φ * Real.exp (θ / 2 * growthTime ends O ℓ Φ)
       ≤ ∑ Φ, w Φ * (1 + ∑ v with ¬ O v, ∑ l ∈ walksFrom ends O v,
           Real.exp (θ / 2 * gain ℓ Φ (edgesOf l))) :=
@@ -492,24 +545,25 @@ theorem sum_exp_growthTime_le (hw : IsLocalStochastic w p) (hp0 : ∀ e, 0 ≤ p
         simp_rw [mul_add, mul_one]
         rw [sum_add_distrib, hw.sum_eq_one, sum_comm]
         simp_rw [mul_sum]
-    _ ≤ 1 + ∑ v : V with ¬ O v, 3 / (1 - ρ) :=
+    _ ≤ 1 + ∑ v : V with ¬ O v, 3 * κ / (1 - ρ) :=
         add_le_add_right (sum_le_sum fun v hv =>
-          sum_walks_exp_gain_le hw hp0 hℓ hθ hp hρ hρ1 hsum (mem_filter.1 hv).2) _
-    _ ≤ 1 + ∑ _v : V, 3 / (1 - ρ) :=
+          sum_walks_exp_gain_le hw hp0 hℓ hθ hκ hp hρ hρ1 hsum (mem_filter.1 hv).2) _
+    _ ≤ 1 + ∑ _v : V, 3 * κ / (1 - ρ) :=
         add_le_add_right (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ => h3) _
-    _ = 1 + 3 * Fintype.card V / (1 - ρ) := by
+    _ = 1 + 3 * κ * Fintype.card V / (1 - ρ) := by
         rw [sum_const, card_univ, nsmul_eq_mul]; ring
 
 /-- **The growth stops after a time `O(log n)` with high probability.** -/
 theorem prob_growthTime_ge_le (hw : IsLocalStochastic w p) (hp0 : ∀ e, 0 ≤ p e)
-    (hℓ : ∀ e, 0 ≤ ℓ e) (hθ : 0 < θ) (hp : ∀ e, p e ≤ Real.exp (-(θ * ℓ e))) (hρ : 0 < ρ)
+    (hℓ : ∀ e, 0 ≤ ℓ e) (hθ : 0 < θ) (hκ : 1 ≤ κ)
+    (hp : ∀ e, p e ≤ openFactor ends O κ e * Real.exp (-(θ * ℓ e))) (hρ : 0 < ρ)
     (hρ1 : ρ < 1)
     (hsum : ∀ v, ¬ O v → ∑ e with (ends e).1 = v ∨ (ends e).2 = v,
       2 * Real.exp (-(θ * ℓ e / 2)) / (ρ + 2 * Real.exp (-(θ * ℓ e / 2))) ≤ 1) (t : ℝ) :
     eventProb w (fun Φ => t ≤ growthTime ends O ℓ Φ) ≤
-      (1 + 3 * Fintype.card V / (1 - ρ)) * Real.exp (-(θ * t / 2)) := by
+      (1 + 3 * κ * Fintype.card V / (1 - ρ)) * Real.exp (-(θ * t / 2)) := by
   classical
-  have h := sum_exp_growthTime_le (ends := ends) (O := O) hw hp0 hℓ hθ hp hρ hρ1 hsum
+  have h := sum_exp_growthTime_le (ends := ends) (O := O) hw hp0 hℓ hθ hκ hp hρ hρ1 hsum
   refine le_trans ?_ (mul_le_mul_of_nonneg_right h (Real.exp_pos _).le)
   rw [sum_mul, ← sum_filter_eq_eventProb]
   refine le_trans (sum_le_sum fun Φ hΦ => ?_) (sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
@@ -521,16 +575,18 @@ theorem prob_growthTime_ge_le (hw : IsLocalStochastic w p) (hp0 : ∀ e, 0 ≤ p
 
 /-- **The mean growth time is `O(log n)`.** -/
 theorem mean_growthTime_le (hw : IsLocalStochastic w p) (hp0 : ∀ e, 0 ≤ p e)
-    (hℓ : ∀ e, 0 ≤ ℓ e) (hθ : 0 < θ) (hp : ∀ e, p e ≤ Real.exp (-(θ * ℓ e))) (hρ : 0 < ρ)
+    (hℓ : ∀ e, 0 ≤ ℓ e) (hθ : 0 < θ) (hκ : 1 ≤ κ)
+    (hp : ∀ e, p e ≤ openFactor ends O κ e * Real.exp (-(θ * ℓ e))) (hρ : 0 < ρ)
     (hρ1 : ρ < 1)
     (hsum : ∀ v, ¬ O v → ∑ e with (ends e).1 = v ∨ (ends e).2 = v,
       2 * Real.exp (-(θ * ℓ e / 2)) / (ρ + 2 * Real.exp (-(θ * ℓ e / 2))) ≤ 1) :
     ∑ Φ, w Φ * growthTime ends O ℓ Φ ≤
-      2 / θ * Real.log (1 + 3 * Fintype.card V / (1 - ρ)) := by
-  have h := sum_exp_growthTime_le (ends := ends) (O := O) hw hp0 hℓ hθ hp hρ hρ1 hsum
-  set M := 1 + 3 * (Fintype.card V : ℝ) / (1 - ρ)
+      2 / θ * Real.log (1 + 3 * κ * Fintype.card V / (1 - ρ)) := by
+  have h := sum_exp_growthTime_le (ends := ends) (O := O) hw hp0 hℓ hθ hκ hp hρ hρ1 hsum
+  set M := 1 + 3 * κ * (Fintype.card V : ℝ) / (1 - ρ)
   have hM : 0 < M := by
-    have : 0 ≤ 3 * (Fintype.card V : ℝ) / (1 - ρ) := div_nonneg (by positivity) (by linarith)
+    have : 0 ≤ 3 * κ * (Fintype.card V : ℝ) / (1 - ρ) := div_nonneg (mul_nonneg (by linarith)
+      (Nat.cast_nonneg _)) (by linarith)
     positivity
   -- `y - log M + 1 ≤ exp y / M`
   have h1 : ∀ Φ, w Φ * (θ / 2 * growthTime ends O ℓ Φ - Real.log M + 1) ≤
