@@ -3,36 +3,32 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Binary.UnionFindWitness
+import FTQCLean.FT.Counting.UnionFindLocal
 import FTQCLean.FT.Counting.FractionPeierls
+import Mathlib.Algebra.Order.Field.GeomSum
 
 /-!
 # Exponential suppression and logarithmic growth time of the union-find decoder
 
 The union-find decoder of Delfosse–Nickerson on any detector graph of bounded degree, with open
-vertices, for a mixture of erasures and Pauli errors. Two edges are adjacent in `edgeGraph` if
-they share a vertex that is not open; so the open vertices may have any degree, in particular all
-boundary edges may end in one boundary vertex.
+vertices, for a mixture of erasures and Pauli errors. The connected witnesses for failure and slow
+growth come from `FTQCLean/FT/Counting/UnionFindLocal.lean`; here they are counted. Let `|E|` be the
+number of edges, `Δ ≥ 1` a bound on the degree of `edgeGraph`, and let every relative cycle of
+weight less than `d` be a stabilizer.
 
-The deterministic part uses the local accounting of `FTQCLean/Binary/UnionFindWitness.lean`.
-Write `Φ` for the union of the erasure and the support of the error.
-
-* `exists_witness_of_active`: if some cluster is still odd after `t` rounds of growth by
-  half-edges, there is a connected set `T` of edges with more than `t / 3` edges of which at
-  least a quarter are in `Φ`.
-* `exists_witness_of_fail`: if the decoder fails and every relative cycle outside the stabilizer
-  space has weight at least `d ≥ 2`, there is a connected set `T` of at least `d` edges of which at
-  least one eighth are in `Φ`.
-
-Counting connected sets gives, for local stochastic noise and with `|E|` the number of edges and
-`Δ` the degree of `edgeGraph`,
-
-* `prob_uf_fail_le`: failure probability at most `|E|/(eΔ) · r^d / (1 - r)` with `r = 2eΔ q`, if
-  the rate is at most `q^8`;
-* `prob_uf_rounds_le`: probability that the growth takes more than `t` rounds at most
-  `|E|/(eΔ) · r^(t/3 + 1) / (1 - r)`, if the rate is at most `q^4`.
-
-So the number of rounds is `O(log |E|)` with high probability and in expectation.
+* `prob_uf_fail_optimal_le`: under local stochastic noise with erasure rate at most `y` and error
+  rate at most `y²`, the decoder fails with probability at most `|E|/(eΔ) · ((8eΔ)^10 y)^d`.
+* `prob_uf_fail_errors_le`: under local stochastic errors of rate `p` without erasures it fails with
+  probability at most `|E|/(eΔ) · ((8eΔ)^10 √p)^d`, that is `(p / p_th)^(d/2)` up to the prefactor.
+  The exponent `d/2` cannot be improved for any decoder: a relative cycle of weight `d` that is
+  not a stabilizer has a half that is not corrected.
+* `prob_uf_fail_le`: a bound with a better threshold and a worse exponent,
+  `|E|/(eΔ) · r^d / (1 - r)` with `r = 2eΔ q` for a rate at most `q^6` of erasures and errors
+  together.
+* `prob_uf_rounds_le`: the growth takes more than `t` rounds with probability at most
+  `|E|/(eΔ) · r^(t/2 + 1) / (1 - r)`, if the rate is at most `q^3`.
+* `expected_rounds_le`, `expected_rounds_le_log`: the expected number of rounds is at most
+  `2 log |E| / log (1/r) + 2 + 2r / (1 - r)²`.
 
 ## Comparison with the source
 
@@ -40,310 +36,132 @@ Yoshida, Lake and Yamasaki, *Proof of a finite threshold for the union-find deco
 arXiv:2602.20238, Theorem 1, prove a logical error rate `(p/p_th)^Ω(d^(η / log log d))` for the
 rotated surface code under circuit-level local stochastic noise, and Theorem 2 a mean parallel
 runtime `exp O(log log n · log log log n)`. The statements here are stronger in the exponent
-(`Ω(d)`) and in the number of growth rounds (`O(log n)`), and hold for every bounded-degree
-detector graph and for errors mixed with erasures. They concern the growth by half-edges of
-Algorithm 1 of Delfosse–Nickerson with all edges of the same length. The constants are not
-optimized: the thresholds implied here are far below the values found by simulation. A parallel
-running time is not formalized, only the number of rounds of growth.
+(`d/2`, the best possible) and in the number of growth rounds (`O(log n)`), and hold for every
+bounded-degree detector graph and for errors mixed with erasures. They concern the growth by
+half-edges of Algorithm 1 of Delfosse–Nickerson with all edges of the same length. The constants
+are not optimized: the thresholds implied here are far below the values found by simulation. A
+parallel running time is not formalized, only the number of rounds of growth.
 -/
 
 open Finset Peeling
+
+/-! ### Counting connected sets with two kinds of faults -/
+
+namespace SimpleGraph
+
+variable {E : Type*} [Fintype E] [DecidableEq E]
+
+open Classical in
+/-- The triples `(T, A, B)` of a connected set `T` with two subsets `A`, `B` such that
+`d ≤ |A| + 2 |B|` and `|T| ≤ 10 (|A| + |B|)`. -/
+noncomputable def mixedWitnesses (G : SimpleGraph E) (d : ℕ) :
+    Finset (Finset E × Finset E × Finset E) :=
+  univ.filter fun x => G.IsConnectedFinset x.1 ∧ x.2.1 ⊆ x.1 ∧ x.2.2 ⊆ x.1 ∧
+    d ≤ #x.2.1 + 2 * #x.2.2 ∧ #x.1 ≤ 10 * (#x.2.1 + #x.2.2)
+
+/-- **Weighted count of connected sets with two kinds of faults.** With `a ≤ y` for each element of
+`A` and `b ≤ y²` for each element of `B`, the total weight is at most
+`|E|/(eΔ) · ((8eΔ)^10 y)^d`, if the base is at most `1`. -/
+theorem sum_mixedWitnesses_le (G : SimpleGraph E) [DecidableRel G.Adj] {Δ : ℕ}
+    (hΔ : ∀ v, #(G.neighborFinset v) ≤ Δ) (hΔ1 : 1 ≤ Δ) {a b y : ℝ} (ha0 : 0 ≤ a) (hb0 : 0 ≤ b)
+    (hy0 : 0 ≤ y) (ha : a ≤ y) (hb : b ≤ y ^ 2)
+    (hy : (8 * (Real.exp 1 * (Δ : ℝ))) ^ 10 * y ≤ 1) (d : ℕ) :
+    ∑ x ∈ G.mixedWitnesses d, a ^ #x.2.1 * b ^ #x.2.2 ≤
+      (Fintype.card E : ℝ) / (Real.exp 1 * (Δ : ℝ)) *
+        ((8 * (Real.exp 1 * (Δ : ℝ))) ^ 10 * y) ^ d := by
+  classical
+  have hΔ' : (1 : ℝ) ≤ Δ := by exact_mod_cast hΔ1
+  have he : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp zero_le_one
+  set lam : ℝ := Real.exp 1 * (Δ : ℝ) with hlam
+  have hlam1 : 1 ≤ lam := one_le_mul_of_one_le_of_one_le he hΔ'
+  set κ : ℝ := 8 * lam with hκ
+  have hκ1 : 1 ≤ κ := by linarith
+  have hκ0 : 0 < κ := by linarith
+  set r : ℝ := κ ^ 10 * y with hr
+  have hr0 : 0 ≤ r := by positivity
+  -- one triple
+  have hone : ∀ x ∈ G.mixedWitnesses d,
+      a ^ #x.2.1 * b ^ #x.2.2 ≤ r ^ d * (κ⁻¹) ^ #x.1 := by
+    intro x hx
+    obtain ⟨-, -, -, -, hd, hT⟩ := mem_filter.1 hx
+    calc a ^ #x.2.1 * b ^ #x.2.2 ≤ y ^ #x.2.1 * (y ^ 2) ^ #x.2.2 := by gcongr
+      _ = y ^ (#x.2.1 + 2 * #x.2.2) := by rw [← pow_mul, ← pow_add]
+      _ = r ^ (#x.2.1 + 2 * #x.2.2) * (κ⁻¹) ^ (10 * (#x.2.1 + 2 * #x.2.2)) := by
+          rw [hr, mul_pow, ← pow_mul, inv_pow]
+          field_simp
+      _ ≤ r ^ d * (κ⁻¹) ^ #x.1 := by
+          refine mul_le_mul (pow_le_pow_of_le_one hr0 hy hd)
+            (pow_le_pow_of_le_one (by positivity) (inv_le_one_of_one_le₀ hκ1) (by omega))
+            (by positivity) (by positivity)
+  -- the triples with a given connected set
+  have hfib : ∑ x ∈ G.mixedWitnesses d, (κ⁻¹) ^ #x.1 ≤
+      ∑ T with G.IsConnectedFinset T, ((2 * lam)⁻¹) ^ #T := by
+    calc ∑ x ∈ G.mixedWitnesses d, (κ⁻¹) ^ #x.1
+        = ∑ y ∈ (G.mixedWitnesses d).image
+            (fun x => (⟨x.1, x.2⟩ : Σ _ : Finset E, Finset E × Finset E)), (κ⁻¹) ^ #y.1 := by
+          rw [sum_image fun x _ y _ h => ?_]
+          simp only [Sigma.mk.injEq, heq_eq_eq] at h
+          exact Prod.ext h.1 h.2
+      _ ≤ ∑ y ∈ (univ.filter G.IsConnectedFinset).sigma
+            (fun T => T.powerset ×ˢ T.powerset), (κ⁻¹) ^ #y.1 := by
+          refine sum_le_sum_of_subset_of_nonneg (fun y hy => ?_) fun _ _ _ => by positivity
+          obtain ⟨x, hx, rfl⟩ := mem_image.1 hy
+          obtain ⟨-, h1, h2, h3, -⟩ := mem_filter.1 hx
+          simp [h1, h2, h3]
+      _ = ∑ T with G.IsConnectedFinset T, ((2 * lam)⁻¹) ^ #T := by
+          rw [sum_sigma]
+          refine sum_congr rfl fun T _ => ?_
+          simp only [sum_const, card_product, card_powerset, nsmul_eq_mul]
+          push_cast
+          rw [← mul_pow, ← mul_pow]
+          congr 1
+          rw [hκ]
+          field_simp
+          norm_num
+  -- the count of connected sets
+  have hconn : ∑ T with G.IsConnectedFinset T, ((2 * lam)⁻¹) ^ #T ≤
+      (Fintype.card E : ℝ) / lam := by
+    calc ∑ T with G.IsConnectedFinset T, ((2 * lam)⁻¹) ^ #T
+        = ∑ s ∈ Ico 1 (Fintype.card E + 1),
+            ∑ T ∈ (univ.filter G.IsConnectedFinset).filter (#· = s), ((2 * lam)⁻¹) ^ #T := by
+          refine (sum_fiberwise_of_maps_to (fun T hT => ?_) _).symm
+          exact mem_Ico.2 ⟨card_pos.2 (mem_filter.1 hT).2.nonempty,
+            Nat.lt_succ_of_le (card_le_univ T)⟩
+      _ ≤ ∑ s ∈ Ico 1 (Fintype.card E + 1), (Fintype.card E : ℝ) / lam * (1 / 2) ^ s := by
+          refine sum_le_sum fun s hs => ?_
+          have h1 := G.card_connectedFinset_le hΔ s
+          have h2 : (univ.filter G.IsConnectedFinset).filter (#· = s) =
+              univ.filter fun S : Finset E => #S = s ∧ G.IsConnectedFinset S := by
+            ext S; simp [and_comm]
+          rw [sum_congr h2 fun T hT => by rw [(mem_filter.1 hT).2.1], sum_const, nsmul_eq_mul]
+          refine (mul_le_mul_of_nonneg_right h1 (by positivity)).trans (le_of_eq ?_)
+          obtain ⟨m, rfl⟩ : ∃ m, s = m + 1 := ⟨s - 1, by have := (mem_Ico.1 hs).1; omega⟩
+          have hlam0 : lam ≠ 0 := by positivity
+          have h3 : ((2 * lam)⁻¹ : ℝ) = 1 / 2 * lam⁻¹ := by rw [mul_inv, one_div]
+          rw [Nat.add_sub_cancel, ← hlam, h3, mul_pow (1 / 2 : ℝ), inv_pow, pow_succ lam]
+          generalize ((1 : ℝ) / 2) ^ (m + 1) = c
+          field_simp
+      _ ≤ (Fintype.card E : ℝ) / lam * 1 := by
+          rw [← mul_sum]
+          refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+          refine (geom_sum_Ico_le_of_lt_one (by norm_num) (by norm_num)).trans ?_
+          norm_num
+      _ = _ := mul_one _
+  calc ∑ x ∈ G.mixedWitnesses d, a ^ #x.2.1 * b ^ #x.2.2
+      ≤ ∑ x ∈ G.mixedWitnesses d, r ^ d * (κ⁻¹) ^ #x.1 := sum_le_sum hone
+    _ = r ^ d * ∑ x ∈ G.mixedWitnesses d, (κ⁻¹) ^ #x.1 := (mul_sum _ _ _).symm
+    _ ≤ r ^ d * ((Fintype.card E : ℝ) / lam) :=
+        mul_le_mul_of_nonneg_left (hfib.trans hconn) (by positivity)
+    _ = _ := mul_comm _ _
+
+end SimpleGraph
 
 namespace UnionFind
 
 variable {V E : Type*} [Fintype V] [DecidableEq V] [Fintype E] [DecidableEq E]
 variable {ends : E → V × V} {O : V → Prop} [DecidablePred O]
 
-/-! ### Connected sets of edges -/
-
-section EdgeGraph
-
-/-- Two edges are adjacent if they share a vertex that is not open. -/
-def edgeGraph (ends : E → V × V) (O : V → Prop) : SimpleGraph E where
-  Adj e f := e ≠ f ∧ ∃ w, ¬ O w ∧ Inc ends e w ∧ Inc ends f w
-  symm := ⟨fun _ _ ⟨h, w, hw, h1, h2⟩ => ⟨h.symm, w, hw, h2, h1⟩⟩
-  loopless := ⟨fun _ h => h.1 rfl⟩
-
-omit [Fintype V] [DecidableEq V] [DecidablePred O] in
-theorem isUnionOfComponents_of_isolated {P : E → Prop} [DecidablePred P] {T : Finset E}
-    (h : ∀ e ∈ T, ∀ f ∈ univ.filter P \ T, ¬ (edgeGraph ends O).Adj e f) :
-    IsUnionOfComponents ends O P T := by
-  intro e f w _ hf hw he' hf' heT
-  by_contra hfT
-  exact h e heT f (mem_sdiff.2 ⟨mem_filter.2 ⟨mem_univ _, hf⟩, hfT⟩)
-    ⟨fun h => hfT (h ▸ heT), w, hw, he', hf'⟩
-
-omit [Fintype V] [DecidableEq V] [Fintype E] [DecidableEq E] [DecidablePred O] in
-/-- The connected component of `e₀` among the edges satisfying `P`. -/
-theorem exists_component [Finite E] {P : E → Prop} {e₀ : E} (h₀ : P e₀) :
-    ∃ T : Finset E, (edgeGraph ends O).IsConnectedFinset T ∧ e₀ ∈ T ∧ (∀ e ∈ T, P e) ∧
-      IsUnionOfComponents ends O P T := by
-  classical
-  have := Fintype.ofFinite E
-  obtain ⟨T, hTP, hconn, hiso, hne⟩ :=
-    (edgeGraph ends O).exists_isolated_connected_sum_ne_zero (univ.filter P)
-      (fun e => if e = e₀ then (1 : ℕ) else 0) (by simp [h₀])
-  refine ⟨T, hconn, ?_, fun e he => (mem_filter.1 (hTP he)).2, isUnionOfComponents_of_isolated hiso⟩
-  by_contra h
-  exact hne (sum_eq_zero fun e he => by
-    have : e ≠ e₀ := fun h' => h (h' ▸ he)
-    simp [this])
-
-end EdgeGraph
-
 attribute [local irreducible] ufErasure grownAt
-
-/-! ### Witnesses -/
-
-section Witness
-
-variable {z : E → F2} {ε : Finset E}
-
-/-- The faults: the erased edges and the support of the error. -/
-def faults (z : E → F2) (ε : Finset E) : Finset E := ε ∪ univ.filter (z · ≠ 0)
-
-omit [Fintype V] [DecidableEq V] [DecidablePred O] in
-theorem errors_subset_faults (T : Finset E) :
-    T.filter (z · ≠ 0) \ ε ⊆ T ∩ faults z ε := fun e he => by
-  obtain ⟨h1, -⟩ := mem_sdiff.1 he
-  obtain ⟨h1, h2⟩ := mem_filter.1 h1
-  exact mem_inter.2 ⟨h1, mem_union_right _ (mem_filter.2 ⟨mem_univ _, h2⟩)⟩
-
-variable (ends O z ε) in
-/-- The growth forest realises every boundary realised in the grown erasure, in particular the
-syndrome of the error. -/
-theorem exists_growthForest_realising :
-    ∃ F, IsForest ends O F ∧ F ⊆ ufErasure ends O (relBd ends O z) ε ∧
-      (∀ t, Spans ends O (grownAt ends O (relBd ends O z) ε t)
-        (F ∩ grownAt ends O (relBd ends O z) ε t)) ∧
-      (∀ c ∈ supp (ufErasure ends O (relBd ends O z) ε),
-        ∃ a ∈ supp F, relBd ends O a = relBd ends O c) ∧
-      ∃ C ∈ supp F, relBd ends O C = relBd ends O z := by
-  obtain ⟨F, hF, hFU, hs⟩ := exists_growthForest (ends := ends) (O := O) (relBd ends O z) ε
-  have hreal : ∀ c ∈ supp (ufErasure ends O (relBd ends O z) ε),
-      ∃ a ∈ supp F, relBd ends O a = relBd ends O c := fun c hc => by
-    rw [← grownAt_card] at hc
-    obtain ⟨a, ha, h⟩ := (hs _).2 c hc
-    exact ⟨a, supp_mono inter_subset_left ha, h⟩
-  obtain ⟨c, hc, hcz⟩ := realisable_ufErasure (ends := ends) (O := O) (z := z) ε
-  obtain ⟨C, hC, hCc⟩ := hreal c hc
-  exact ⟨F, hF, hFU, hs, hreal, C, hC, hCc.trans hcz⟩
-
-/-- **Slow growth has a dense connected witness.** If some cluster is odd after `t` rounds, there
-is a connected set `T` of edges, at least a quarter of them faults, with more than `t / 3`
-faults. -/
-theorem exists_witness_of_active {t : ℕ} {v : V}
-    (hact : IsActive O (relBd ends O z) (cluster ends (grownAt ends O (relBd ends O z) ε t) v)) :
-    ∃ T : Finset E, (edgeGraph ends O).IsConnectedFinset T ∧
-      #T ≤ 4 * #(T ∩ faults z ε) ∧ t < 3 * #(T ∩ faults z ε) := by
-  classical
-  obtain ⟨F, hF, hFU, hs, -, C, hC, hCz⟩ := exists_growthForest_realising ends O z ε
-  -- an edge of the correction leaves the odd cluster
-  obtain ⟨f, hf, hCf⟩ : ∃ f, Crosses ends
-      (cluster ends (grownAt ends O (relBd ends O z) ε t) v) f ∧ C f ≠ 0 := by
-    have h1 : ∑ w ∈ cluster ends (grownAt ends O (relBd ends O z) ε t) v,
-        relBd ends O C w = 1 := by rw [hCz]; exact hact.2
-    rw [sum_relBd_eq hact.1] at h1
-    obtain ⟨f, hf, hne⟩ := exists_ne_zero_of_sum_ne_zero (h1.trans_ne one_ne_zero)
-    exact ⟨f, (mem_filter.1 hf).2, hne⟩
-  set L := Linked ends O (grownAt ends O (relBd ends O z) ε) F C 0 with hL
-  obtain ⟨T, hconn, hfT, hTP, hT⟩ := exists_component (ends := ends) (O := O)
-    (P := fun e => L e ∨ z e ≠ 0) (e₀ := f) (Or.inl (.corr hCf))
-  have h1 := two_mul_card_linked_le hF hFU hs hC hCz (Submodule.zero_mem _) (B := ∅)
-    (fun v h => absurd (by simp) h) hT (fun _ h => Or.inl h) (fun _ h => Or.inr h)
-  have h2 := rounds_lt hs hCz hT (fun _ h => Or.inl h) (fun _ h => Or.inr h) hact
-    (mem_linkedIn.2 ⟨hfT, .corr hCf⟩) hf
-  have h3 := card_le_card (errors_subset_faults (z := z) (ε := ε) T)
-  have h4 : T ⊆ (T ∩ faults z ε) ∪ (linkedIn ends O z ε F C 0 T \ ε) := by
-    intro e he
-    by_cases hef : e ∈ faults z ε
-    · exact mem_union_left _ (mem_inter.2 ⟨he, hef⟩)
-    · simp only [faults, mem_union, mem_filter, mem_univ, true_and, not_or] at hef
-      exact mem_union_right _ (mem_sdiff.2
-        ⟨mem_linkedIn.2 ⟨he, (hTP e he).resolve_right hef.2⟩, hef.1⟩)
-  have h5 := (card_le_card h4).trans (card_union_le _ _)
-  rw [card_empty] at h1
-  exact ⟨T, hconn, by omega, by omega⟩
-
-/-- A connected witness around a path of the growth forest: `p` is a vector supported in the
-growth forest whose boundary has at most two vertices, and `T` a component of the linked edges, the
-error and one more edge `e₀`. -/
-theorem card_component_le {F T : Finset E} {C p : E → F2} {e₀ : E} (hF : IsForest ends O F)
-    (hFU : F ⊆ ufErasure ends O (relBd ends O z) ε)
-    (hs : ∀ t, Spans ends O (grownAt ends O (relBd ends O z) ε t)
-      (F ∩ grownAt ends O (relBd ends O z) ε t))
-    (hC : C ∈ supp F) (hCz : relBd ends O C = relBd ends O z) (hp : p ∈ supp F) {B : Finset V}
-    (hB : ∀ v, relBd ends O p v ≠ 0 → v ∈ B) (hB2 : #B ≤ 2)
-    (hTP : ∀ e ∈ T, (Linked ends O (grownAt ends O (relBd ends O z) ε) F C p e ∨ z e ≠ 0) ∨
-      e = e₀)
-    (hT : IsUnionOfComponents ends O (fun e =>
-      (Linked ends O (grownAt ends O (relBd ends O z) ε) F C p e ∨ z e ≠ 0) ∨ e = e₀) T) :
-    #T ≤ 7 * #(T ∩ faults z ε) + 1 := by
-  classical
-  have h1 := two_mul_card_linked_le hF hFU hs hC hCz hp hB hT (fun _ h => Or.inl (Or.inl h))
-    (fun _ h => Or.inl (Or.inr h))
-  have h3 := card_le_card (errors_subset_faults (z := z) (ε := ε) T)
-  have h4 : T ⊆ ((T ∩ faults z ε) ∪ (linkedIn ends O z ε F C p T \ ε)) ∪ {e₀} := by
-    intro e he
-    by_cases hef : e ∈ faults z ε
-    · exact mem_union_left _ (mem_union_left _ (mem_inter.2 ⟨he, hef⟩))
-    · simp only [faults, mem_union, mem_filter, mem_univ, true_and, not_or] at hef
-      rcases hTP e he with (h | h) | h
-      · exact mem_union_left _ (mem_union_right _ (mem_sdiff.2
-          ⟨mem_linkedIn.2 ⟨he, h⟩, hef.1⟩))
-      · exact absurd h hef.2
-      · exact mem_union_right _ (mem_singleton.2 h)
-  have h5 := (card_le_card h4).trans ((card_union_le _ _).trans
-    (Nat.add_le_add_right (card_union_le _ _) _))
-  rw [card_singleton] at h5
-  have h6 : (2 + #B) * (3 * #(T.filter (z · ≠ 0) \ ε)) ≤
-      4 * (3 * #(T.filter (z · ≠ 0) \ ε)) := Nat.mul_le_mul_right _ (by omega)
-  omega
-
-/-- **Failure has a dense connected witness.** Let every relative cycle of weight less than `d`
-lie in the stabilizer space `S`, where `d ≥ 2`. If the union-find decoder fails on the error `z`
-and the erasure `ε`, there is a connected set `T` of at least `d` edges, at least one eighth of
-them faults. -/
-theorem exists_witness_of_fail {S : Submodule F2 (E → F2)} {d : ℕ} (hd2 : 2 ≤ d)
-    (hd : ∀ w, relBd ends O w = 0 → #(univ.filter (w · ≠ 0)) < d → w ∈ S)
-    {F₀ : Finset E} (hF₀ : IsForest ends O F₀)
-    (hs₀ : Spans ends O (ufErasure ends O (relBd ends O z) ε) F₀) {σ' : V → F2} {C₀ : E → F2}
-    (hrun : Run ends O (F₀, relBd ends O z, 0) (∅, σ', C₀)) (hfail : z + C₀ ∉ S) :
-    ∃ T : Finset E, (edgeGraph ends O).IsConnectedFinset T ∧ d ≤ #T ∧
-      #T ≤ 8 * #(T ∩ faults z ε) := by
-  classical
-  obtain ⟨F, hF, hFU, hs, hreal, C, hC, hCz⟩ := exists_growthForest_realising ends O z ε
-  obtain ⟨-, hC₀U, hC₀z⟩ := (uf_consistent hF₀ hs₀).2 σ' C₀ hrun
-  by_cases hres : z + C ∈ S
-  · -- some fundamental cycle of the growth forest is not in `S`
-    choose! π hπF hπ using fun e (he : e ∈ ufErasure ends O (relBd ends O z) ε) =>
-      hreal (Pi.single e 1) (single_mem_supp he 1)
-    have hdec : C₀ = ∑ e ∈ ufErasure ends O (relBd ends O z) ε, C₀ e • Pi.single e (1 : F2) := by
-      funext e
-      rw [Finset.sum_apply]
-      by_cases he : e ∈ ufErasure ends O (relBd ends O z) ε
-      · rw [sum_eq_single_of_mem e he fun b _ hb => by simp [Ne.symm hb]]
-        simp
-      · rw [hC₀U e he]
-        refine (sum_eq_zero fun b hb => ?_).symm
-        have : e ≠ b := fun h => he (h ▸ hb)
-        simp [this]
-    have hCdec : C = ∑ e ∈ ufErasure ends O (relBd ends O z) ε, C₀ e • π e := by
-      refine hF.eq_of_relBd_eq hC
-        (Submodule.sum_mem _ fun e he => Submodule.smul_mem _ _ (hπF e he)) ?_
-      have h1 := congrArg (relBd ends O) hdec
-      rw [hC₀z, map_sum] at h1
-      refine hCz.trans (h1.trans ?_)
-      rw [map_sum]
-      exact sum_congr rfl fun e he => by rw [map_smul, map_smul, hπ e he]
-    obtain ⟨e₀, he₀, hne⟩ : ∃ e ∈ ufErasure ends O (relBd ends O z) ε,
-        Pi.single e (1 : F2) + π e ∉ S := by
-      by_contra h
-      push Not at h
-      have h1 : C₀ + C ∈ S := by
-        have h2 : C₀ + C = ∑ e ∈ ufErasure ends O (relBd ends O z) ε,
-            C₀ e • (Pi.single e (1 : F2) + π e) := by
-          simp only [smul_add, sum_add_distrib]
-          rw [← hdec, ← hCdec]
-        rw [h2]
-        exact Submodule.sum_mem _ fun e he => Submodule.smul_mem _ _ (h e he)
-      refine hfail ?_
-      have h2 : z + C₀ = (z + C) + (C₀ + C) := by
-        calc z + C₀ = z + C₀ + (C + C) := by rw [F2.vec_add_self, add_zero]
-          _ = _ := by abel
-      rw [h2]
-      exact Submodule.add_mem _ hres h1
-    set p := π e₀
-    have hpF : p ∈ supp F := hπF e₀ he₀
-    have hprel : relBd ends O p = relBd ends O (Pi.single e₀ 1) := hπ e₀ he₀
-    set L := Linked ends O (grownAt ends O (relBd ends O z) ε) F C p with hL
-    obtain ⟨T, hconn, he₀T, hTP, hT⟩ := exists_component (ends := ends) (O := O)
-      (P := fun e => (L e ∨ z e ≠ 0) ∨ e = e₀) (e₀ := e₀) (Or.inr rfl)
-    -- the path lies in the component of `e₀`
-    have hpT : (T.piecewise p 0 : E → F2) = p := by
-      refine hF.eq_of_relBd_eq (fun e he => ?_) hpF ?_
-      · by_cases h : e ∈ T <;> simp [h, hpF e he]
-      · rw [relBd_component_eq hT (fun e he => Or.inl (Or.inl (.base he)))
-          (fun e he => Or.inr (by
-            by_contra h
-            exact he (by simp [h]))) hprel, hprel]
-        congr 1
-        funext e
-        by_cases h : e = e₀
-        · subst h; simp [he₀T]
-        · by_cases h' : e ∈ T <;> simp [h, h']
-    have hsub : univ.filter ((Pi.single e₀ (1 : F2) + p : E → F2) · ≠ 0) ⊆ T := by
-      intro e he
-      by_contra heT
-      have h1 : e ≠ e₀ := fun h => heT (h ▸ he₀T)
-      have h2 : p e = 0 := by rw [← hpT]; simp [heT]
-      exact (mem_filter.1 he).2 (by simp [h1, h2])
-    have hdT : d ≤ #T := by
-      refine le_trans ?_ (card_le_card hsub)
-      by_contra h
-      refine hne (hd _ ?_ (not_le.1 h))
-      rw [map_add, hprel, F2.vec_add_self]
-    have h1 := card_component_le (T := T) (e₀ := e₀) hF hFU hs hC hCz hpF
-      (B := {(ends e₀).1, (ends e₀).2}) (fun v hv => by
-        rw [hprel, relBd_eq_ite, bd_single] at hv
-        by_contra h
-        simp only [mem_insert, mem_singleton, not_or] at h
-        exact hv (by simp [EndpointPairing.mark, h.1, h.2])) card_le_two hTP hT
-    exact ⟨T, hconn, hdT, by omega⟩
-  · -- some component of `z + C` is not in `S`
-    set L := Linked ends O (grownAt ends O (relBd ends O z) ε) F C 0 with hL
-    set P : E → Prop := fun e => L e ∨ z e ≠ 0 with hP
-    have hsum : ∀ T : Finset E, ∑ e ∈ T, S.mkQ (Pi.single e ((z + C) e)) =
-        S.mkQ (T.piecewise (z + C) 0) := by
-      intro T
-      rw [← map_sum]
-      congr 1
-      funext e
-      rw [Finset.sum_apply]
-      by_cases he : e ∈ T
-      · rw [sum_eq_single_of_mem e he fun b _ hb => by simp [Ne.symm hb]]
-        simp [he]
-      · rw [sum_eq_zero fun b hb => ?_]
-        · simp [he]
-        · have : e ≠ b := fun h => he (h ▸ hb)
-          simp [this]
-    have hall : ((univ.filter P).piecewise (z + C) 0 : E → F2) = z + C := by
-      funext e
-      by_cases he : P e
-      · simp [he]
-      · have h1 : z e = 0 := by by_contra h; exact he (Or.inr h)
-        have h2 : C e = 0 := by by_contra h; exact he (Or.inl (.corr h))
-        simp [he, h1, h2]
-    obtain ⟨T, hTP, hconn, hiso, hne⟩ :=
-      (edgeGraph ends O).exists_isolated_connected_sum_ne_zero (univ.filter P)
-        (fun e => S.mkQ (Pi.single e ((z + C) e))) (by
-          rw [hsum, hall]
-          exact fun h => hres ((Submodule.Quotient.mk_eq_zero S).1 h))
-    have hT := isUnionOfComponents_of_isolated hiso
-    rw [hsum] at hne
-    have hcyc : relBd ends O (T.piecewise (z + C) 0) = 0 := by
-      have h1 : (T.piecewise (z + C) 0 : E → F2) = T.piecewise z 0 + T.piecewise C 0 := by
-        funext e; by_cases he : e ∈ T <;> simp [he]
-      rw [h1, map_add, relBd_component_eq hT (fun e he => Or.inr he)
-        (fun e he => Or.inl (.corr he)) hCz.symm, F2.vec_add_self]
-    have hdT : d ≤ #T := by
-      by_contra h
-      refine hne ((Submodule.Quotient.mk_eq_zero S).2 (hd _ hcyc (lt_of_le_of_lt ?_ (not_le.1 h))))
-      refine card_le_card fun e he => ?_
-      by_contra heT
-      exact (mem_filter.1 he).2 (by simp [heT])
-    obtain ⟨e₁, he₁⟩ : T.Nonempty := card_pos.1 (by omega)
-    have h1 := card_component_le (T := T) (e₀ := e₁) (p := 0) (B := ∅) hF hFU hs hC hCz
-      (Submodule.zero_mem _) (fun v h => absurd (by simp) h) (by simp)
-      (fun e he => Or.inl (mem_filter.1 (hTP he)).2)
-      (fun e f w he hf hw he' hf' heT => ?_)
-    · exact ⟨T, hconn, hdT, by omega⟩
-    · have hPe : P e := (mem_filter.1 (hTP heT)).2
-      rcases hf with hf | rfl
-      · exact hT e f w hPe hf hw he' hf' heT
-      · exact he₁
-
-end Witness
 
 /-! ### Probabilities -/
 
@@ -384,35 +202,36 @@ theorem exists_isActive_of_grow_ne {σ : V → F2} {ε : Finset E} {t : ℕ}
   unfold grownAt
   exact isOdd_inl_iff.1 (isOdd_congr hv hp)
 
-/-- If the growth takes more than `t` rounds, there is a connected set of more than `t / 3`
-edges, at least a quarter of them faults. -/
+/-- If the growth takes more than `t` rounds, there is a connected set of more than `t / 2`
+edges, at least a third of them faults. -/
 theorem exists_witness_of_lt_rounds {z : E → F2} {ε : Finset E} {t : ℕ}
     (h : t < rounds ends O z ε) :
-    ∃ T : Finset E, t / 3 + 1 ≤ #T ∧ (edgeGraph ends O).IsConnectedFinset T ∧
-      #T ≤ 4 * #(T ∩ faults z ε) := by
+    ∃ T : Finset E, t / 2 + 1 ≤ #T ∧ (edgeGraph ends O).IsConnectedFinset T ∧
+      #T ≤ 3 * #(T ∩ faults z ε) := by
   obtain ⟨v, hv⟩ := exists_isActive_of_grow_ne (fun h' => Nat.notMem_of_lt_sInf h h')
   obtain ⟨T, hconn, h1, h2⟩ := exists_witness_of_active hv
-  have h3 := card_le_card (inter_subset_left (s₁ := T) (s₂ := faults z ε))
+  have h3 := card_le_card ((sdiff_subset (s := T.filter (z · ≠ 0)) (t := ε)).trans
+    (filter_subset _ _))
   exact ⟨T, by omega, hconn, h1⟩
 
 variable [DecidableRel (edgeGraph ends O).Adj]
 
 open Classical in
-/-- **Exponential suppression for the union-find decoder.** Let every edge be adjacent to at most
-`Δ` others through vertices that are not open, and every relative cycle of weight less than
-`d ≥ 2` be a stabilizer. Under local stochastic faults (erasures and errors together) of rate
-`p ≤ q^8` with `r = 2eΔq < 1`, the union-find decoder fails with probability at most
-`|E|/(eΔ) · r^d / (1 - r)`. -/
+/-- **Exponential suppression for the union-find decoder**, with the better threshold. Let every
+edge be adjacent to at most `Δ` others through vertices that are not open, and every relative cycle
+of weight less than `d ≥ 2` be a stabilizer. Under local stochastic faults (erasures and errors
+together) of rate `p ≤ q^6` with `r = 2eΔq < 1`, the union-find decoder fails with probability at
+most `|E|/(eΔ) · r^d / (1 - r)`. -/
 theorem prob_uf_fail_le {S : Submodule F2 (E → F2)} {d Δ : ℕ} (hd2 : 2 ≤ d)
     (hd : ∀ w, relBd ends O w = 0 → #(univ.filter (w · ≠ 0)) < d → w ∈ S)
     (hΔ : ∀ e, #((edgeGraph ends O).neighborFinset e) ≤ Δ) (hΔ1 : 1 ≤ Δ)
     {w : Finset E → ℝ} {p q : ℝ} (h : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p)
-    (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hpq : p ≤ q ^ 8) (hr : 2 * Real.exp 1 * (Δ : ℝ) * q < 1) :
+    (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hpq : p ≤ q ^ 6) (hr : 2 * Real.exp 1 * (Δ : ℝ) * q < 1) :
     ∑ Φ with Fails ends O S Φ, w Φ ≤
       (Fintype.card E : ℝ) / (Real.exp 1 * (Δ : ℝ)) * (2 * Real.exp 1 * (Δ : ℝ) * q) ^ d /
         (1 - 2 * Real.exp 1 * (Δ : ℝ) * q) := by
   refine le_trans (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => h.nonneg Φ)
-    ((edgeGraph ends O).prob_exists_fracFaulty_connected_le (M := 8) (by norm_num) hΔ hΔ1
+    ((edgeGraph ends O).prob_exists_fracFaulty_connected_le (M := 6) (by norm_num) hΔ hΔ1
       (le_trans (by norm_num) hd2) h hp0 hq0 hq1 hpq hr)
   obtain ⟨z, ε, hsub, F₀, σ', C₀, hF₀, hs₀, hrun, hfail⟩ := (mem_filter.1 hΦ).2
   obtain ⟨T, hconn, hdT, hT⟩ := exists_witness_of_fail hd2 hd hF₀ hs₀ hrun hfail
@@ -421,22 +240,227 @@ theorem prob_uf_fail_le {S : Submodule F2 (E → F2)} {d Δ : ℕ} (hd2 : 2 ≤ 
 
 open Classical in
 /-- **The growth stops after `O(log n)` rounds.** Under local stochastic faults of rate
-`p ≤ q^4` with `r = 2eΔq < 1`, the probability that for some error and erasure inside the fault
-set the growth takes more than `t` rounds is at most `|E|/(eΔ) · r^(t/3 + 1) / (1 - r)`. -/
+`p ≤ q^3` with `r = 2eΔq < 1`, the probability that for some error and erasure inside the fault
+set the growth takes more than `t` rounds is at most `|E|/(eΔ) · r^(t/2 + 1) / (1 - r)`. -/
 theorem prob_uf_rounds_le {Δ : ℕ} (hΔ : ∀ e, #((edgeGraph ends O).neighborFinset e) ≤ Δ)
     (hΔ1 : 1 ≤ Δ) {w : Finset E → ℝ} {p q : ℝ} (h : IsLocalStochastic w (fun _ => p))
-    (hp0 : 0 ≤ p) (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hpq : p ≤ q ^ 4)
+    (hp0 : 0 ≤ p) (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hpq : p ≤ q ^ 3)
     (hr : 2 * Real.exp 1 * (Δ : ℝ) * q < 1) (t : ℕ) :
     ∑ Φ with ∃ z ε, faults z ε ⊆ Φ ∧ t < rounds ends O z ε, w Φ ≤
       (Fintype.card E : ℝ) / (Real.exp 1 * (Δ : ℝ)) *
-        (2 * Real.exp 1 * (Δ : ℝ) * q) ^ (t / 3 + 1) / (1 - 2 * Real.exp 1 * (Δ : ℝ) * q) := by
+        (2 * Real.exp 1 * (Δ : ℝ) * q) ^ (t / 2 + 1) / (1 - 2 * Real.exp 1 * (Δ : ℝ) * q) := by
   refine le_trans (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => h.nonneg Φ)
-    ((edgeGraph ends O).prob_exists_fracFaulty_connected_le (M := 4) (by norm_num) hΔ hΔ1
+    ((edgeGraph ends O).prob_exists_fracFaulty_connected_le (M := 3) (by norm_num) hΔ hΔ1
       (Nat.succ_le_succ (Nat.zero_le _)) h hp0 hq0 hq1 hpq hr)
   obtain ⟨z, ε, hsub, ht⟩ := (mem_filter.1 hΦ).2
   obtain ⟨T, hcard, hconn, hT⟩ := exists_witness_of_lt_rounds ht
   exact mem_filter.2 ⟨mem_univ _, T, hcard, hconn,
     hT.trans (Nat.mul_le_mul_left _ (card_le_card (inter_subset_inter_left hsub)))⟩
+
+/-! ### The optimal exponent -/
+
+variable (ends O) in
+/-- The union-find decoder can **fail** on the fault set `Φ` of a circuit with an erasure location
+`inl e` and an error location `inr e` for every edge `e`: some erasure `ε` inside the faulty
+erasure locations and some error `z`, arbitrary on `ε` and supported on faulty error locations
+outside `ε`, are not corrected by some run. -/
+def FailsMixed (S : Submodule F2 (E → F2)) (Φ : Finset (E ⊕ E)) : Prop :=
+  ∃ z ε, (∀ e ∈ ε, .inl e ∈ Φ) ∧ (∀ e, z e ≠ 0 → e ∈ ε ∨ .inr e ∈ Φ) ∧
+    ∃ F₀ σ' C₀, IsForest ends O F₀ ∧ Spans ends O (ufErasure ends O (relBd ends O z) ε) F₀ ∧
+      Run ends O (F₀, relBd ends O z, 0) (∅, σ', C₀) ∧ z + C₀ ∉ S
+
+open Classical in
+/-- **The union-find decoder has a threshold with the optimal exponent.** Let every edge be adjacent
+to at most `Δ` others through vertices that are not open, and every relative cycle of weight less
+than `d ≥ 1` be a stabilizer. Under local stochastic noise with erasure rate `pₑ ≤ y` and error rate
+`p ≤ y²`, where `(8eΔ)^10 y ≤ 1`, the union-find decoder fails with probability at most
+`|E|/(eΔ) · ((8eΔ)^10 y)^d`: every erasure counts once and every error twice towards `d`. -/
+theorem prob_uf_fail_optimal_le {S : Submodule F2 (E → F2)} {d Δ : ℕ} (hd1 : 1 ≤ d)
+    (hd : ∀ w, relBd ends O w = 0 → #(univ.filter (w · ≠ 0)) < d → w ∈ S)
+    (hΔ : ∀ e, #((edgeGraph ends O).neighborFinset e) ≤ Δ) (hΔ1 : 1 ≤ Δ)
+    {w : Finset (E ⊕ E) → ℝ} {pₑ p y : ℝ}
+    (h : IsLocalStochastic w (Sum.elim (fun _ => pₑ) fun _ => p)) (hpₑ0 : 0 ≤ pₑ) (hp0 : 0 ≤ p)
+    (hy0 : 0 ≤ y) (hpₑ : pₑ ≤ y) (hp : p ≤ y ^ 2)
+    (hy : (8 * (Real.exp 1 * (Δ : ℝ))) ^ 10 * y ≤ 1) :
+    ∑ Φ with FailsMixed ends O S Φ, w Φ ≤
+      (Fintype.card E : ℝ) / (Real.exp 1 * (Δ : ℝ)) *
+        ((8 * (Real.exp 1 * (Δ : ℝ))) ^ 10 * y) ^ d := by
+  refine le_trans (h.sum_le_sum_of_exists_subset _
+    (((edgeGraph ends O).mixedWitnesses d).image fun x => x.2.1.disjSum x.2.2) ?_) ?_
+  · rintro Φ ⟨z, ε, hε, hz, F₀, σ', C₀, hF₀, hs₀, hrun, hfail⟩
+    obtain ⟨T, hconn, hdT, hT⟩ := exists_tight_witness_of_fail hd1 hd hF₀ hs₀ hrun hfail
+    refine ⟨_, mem_image_of_mem _ (mem_filter.2 ⟨mem_univ
+      (T, T ∩ ε, T.filter (z · ≠ 0) \ ε), hconn, inter_subset_left,
+      sdiff_subset.trans (filter_subset _ _), hdT, hT⟩), fun l hl => ?_⟩
+    rcases mem_disjSum.1 hl with ⟨e, he, rfl⟩ | ⟨e, he, rfl⟩
+    · exact hε e (mem_inter.1 he).2
+    · obtain ⟨h1, h2⟩ := mem_sdiff.1 he
+      exact (hz e (mem_filter.1 h1).2).resolve_left h2
+  · refine (sum_image_le_sum_of_nonneg _ _ _ fun B => prod_nonneg fun l _ => ?_).trans ?_
+    · cases l <;> assumption
+    · refine le_trans (le_of_eq (sum_congr rfl fun x _ => ?_))
+        ((edgeGraph ends O).sum_mixedWitnesses_le hΔ hΔ1 hpₑ0 hp0 hy0 hpₑ hp hy d)
+      simp [prod_disjSum]
+
+open Classical in
+/-- **Errors without erasures.** Under local stochastic errors of rate `p` with
+`(8eΔ)^10 √p ≤ 1` the union-find decoder fails with probability at most
+`|E|/(eΔ) · ((8eΔ)^10 √p)^d`, that is `(p / p_th)^(d/2)` with `p_th = (8eΔ)^(-20)` up to the
+prefactor. The exponent `d/2` is that of minimum-weight decoding. -/
+theorem prob_uf_fail_errors_le {S : Submodule F2 (E → F2)} {d Δ : ℕ} (hd1 : 1 ≤ d)
+    (hd : ∀ w, relBd ends O w = 0 → #(univ.filter (w · ≠ 0)) < d → w ∈ S)
+    (hΔ : ∀ e, #((edgeGraph ends O).neighborFinset e) ≤ Δ) (hΔ1 : 1 ≤ Δ)
+    {w : Finset E → ℝ} {p : ℝ} (h : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p)
+    (hp : (8 * (Real.exp 1 * (Δ : ℝ))) ^ 10 * √p ≤ 1) :
+    ∑ Φ with ∃ z : E → F2, (∀ e, z e ≠ 0 → e ∈ Φ) ∧ ∃ F₀ σ' C₀, IsForest ends O F₀ ∧
+        Spans ends O (ufErasure ends O (relBd ends O z) ∅) F₀ ∧
+        Run ends O (F₀, relBd ends O z, 0) (∅, σ', C₀) ∧ z + C₀ ∉ S, w Φ ≤
+      (Fintype.card E : ℝ) / (Real.exp 1 * (Δ : ℝ)) *
+        ((8 * (Real.exp 1 * (Δ : ℝ))) ^ 10 * √p) ^ d := by
+  refine le_trans (h.sum_le_sum_of_exists_subset _
+    ((((edgeGraph ends O).mixedWitnesses d).filter (·.2.1 = ∅)).image (·.2.2)) ?_) ?_
+  · rintro Φ ⟨z, hz, F₀, σ', C₀, hF₀, hs₀, hrun, hfail⟩
+    obtain ⟨T, hconn, hdT, hT⟩ := exists_tight_witness_of_fail hd1 hd hF₀ hs₀ hrun hfail
+    refine ⟨_, mem_image_of_mem _ (mem_filter.2 ⟨mem_filter.2 ⟨mem_univ
+      (T, T ∩ ∅, T.filter (z · ≠ 0) \ ∅), hconn, inter_subset_left,
+      sdiff_subset.trans (filter_subset _ _), hdT, hT⟩, inter_empty T⟩), fun e he => ?_⟩
+    exact hz e (mem_filter.1 (mem_sdiff.1 he).1).2
+  · refine (sum_image_le_sum_of_nonneg _ _ _ fun B => prod_nonneg fun l _ => hp0).trans ?_
+    refine le_trans ?_ ((edgeGraph ends O).sum_mixedWitnesses_le hΔ hΔ1 le_rfl hp0
+      (Real.sqrt_nonneg p) (Real.sqrt_nonneg p) (Real.sq_sqrt hp0).ge hp d)
+    refine le_trans (le_of_eq (sum_congr rfl fun x hx => ?_))
+      (sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun x _ _ => by positivity)
+    simp [(mem_filter.1 hx).2]
+
+/-! ### The expected number of rounds -/
+
+variable (ends O) in
+open Classical in
+/-- The largest number of rounds of growth over all erasures and errors inside the fault set. -/
+noncomputable def maxRounds (Φ : Finset E) : ℕ :=
+  ((univ : Finset ((E → F2) × Finset E)).filter fun x => faults x.1 x.2 ⊆ Φ).sup
+    fun x => rounds ends O x.1 x.2
+
+omit [DecidableRel (edgeGraph ends O).Adj] in
+theorem lt_maxRounds {Φ : Finset E} {t : ℕ} :
+    t < maxRounds ends O Φ ↔ ∃ z ε, faults z ε ⊆ Φ ∧ t < rounds ends O z ε := by
+  simp [maxRounds, Finset.lt_sup_iff]
+
+/-- **The expected number of growth rounds.** Under local stochastic faults of rate `p ≤ q^3` with
+`r = 2eΔq < 1`, the expected number of rounds, maximal over the erasures and errors inside the fault
+set, is at most `2k + 2 |E|/(eΔ) · r^(k+1) / (1 - r)²` for every `k`. -/
+theorem expected_rounds_le {Δ : ℕ} (hΔ : ∀ e, #((edgeGraph ends O).neighborFinset e) ≤ Δ)
+    (hΔ1 : 1 ≤ Δ) {w : Finset E → ℝ} {p q : ℝ} (h : IsLocalStochastic w (fun _ => p))
+    (hp0 : 0 ≤ p) (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hpq : p ≤ q ^ 3)
+    (hr : 2 * Real.exp 1 * (Δ : ℝ) * q < 1) (k : ℕ) :
+    ∑ Φ, w Φ * (maxRounds ends O Φ : ℝ) ≤
+      2 * k + 2 * ((Fintype.card E : ℝ) / (Real.exp 1 * (Δ : ℝ))) *
+        (2 * Real.exp 1 * (Δ : ℝ) * q) ^ (k + 1) / (1 - 2 * Real.exp 1 * (Δ : ℝ) * q) ^ 2 := by
+  classical
+  set r : ℝ := 2 * Real.exp 1 * (Δ : ℝ) * q with hrdef
+  set A : ℝ := (Fintype.card E : ℝ) / (Real.exp 1 * (Δ : ℝ)) with hA
+  have hr0 : 0 ≤ r := by positivity
+  have hA0 : 0 ≤ A := by positivity
+  have hr1 : 0 < 1 - r := by linarith
+  set N := (univ : Finset (Finset E)).sup (maxRounds ends O) + k with hN
+  -- the tail formula
+  have htail : ∑ Φ, w Φ * (maxRounds ends O Φ : ℝ) =
+      ∑ t ∈ range (2 * N), ∑ Φ with t < maxRounds ends O Φ, w Φ := by
+    simp only [sum_filter]
+    rw [sum_comm]
+    refine sum_congr rfl fun Φ _ => ?_
+    have h1 : (range (2 * N)).filter (· < maxRounds ends O Φ) = range (maxRounds ends O Φ) := by
+      have := le_sup (f := maxRounds ends O) (mem_univ Φ)
+      ext t
+      simp only [mem_filter, mem_range]
+      omega
+    rw [← sum_filter, h1, sum_const, card_range, nsmul_eq_mul, mul_comm]
+  -- each term
+  let g : ℕ → ℝ := fun m => if m < k then 1 else A * r ^ (m + 1) / (1 - r)
+  have hterm : ∀ t, ∑ Φ with t < maxRounds ends O Φ, w Φ ≤ g (t / 2) := by
+    intro t
+    by_cases htk : t / 2 < k
+    · simp only [g, htk, ite_true]
+      rw [← h.sum_eq_one]
+      exact sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun Φ _ _ => h.nonneg Φ
+    · simp only [g, htk, ite_false]
+      refine le_trans (le_of_eq (sum_congr ?_ fun _ _ => rfl))
+        (prob_uf_rounds_le (ends := ends) (O := O) hΔ hΔ1 h hp0 hq0 hq1 hpq hr t)
+      ext Φ
+      simp only [mem_filter, mem_univ, true_and, lt_maxRounds]
+  have hpair : ∀ M, ∑ t ∈ range (2 * M), g (t / 2) = 2 * ∑ m ∈ range M, g m := by
+    intro M
+    induction M with
+    | zero => simp
+    | succ M ih =>
+      rw [show 2 * (M + 1) = 2 * M + 1 + 1 by ring, sum_range_succ, sum_range_succ, ih,
+        sum_range_succ, show (2 * M + 1) / 2 = M by omega, show 2 * M / 2 = M by omega]
+      ring
+  have hg : ∑ m ∈ range N, g m ≤ k + A * r ^ (k + 1) / (1 - r) ^ 2 := by
+    have hkN : k ≤ N := Nat.le_add_left _ _
+    rw [← sum_range_add_sum_Ico _ hkN]
+    refine add_le_add ?_ ?_
+    · rw [sum_congr rfl fun m hm => by
+        change (if m < k then _ else _) = (1 : ℝ)
+        rw [ite_eq_left (mem_range.1 hm)]]
+      simp
+    · calc ∑ m ∈ Ico k N, g m = ∑ m ∈ Ico k N, A * r / (1 - r) * r ^ m := by
+            refine sum_congr rfl fun m hm => ?_
+            change (if m < k then _ else _) = _
+            rw [ite_eq_right (not_lt.2 (mem_Ico.1 hm).1)]
+            ring
+        _ ≤ A * r / (1 - r) * (r ^ k / (1 - r)) := by
+            rw [← mul_sum]
+            exact mul_le_mul_of_nonneg_left (geom_sum_Ico_le_of_lt_one hr0 hr) (by positivity)
+        _ = _ := by rw [pow_succ]; field_simp
+  rw [htail]
+  calc ∑ t ∈ range (2 * N), ∑ Φ with t < maxRounds ends O Φ, w Φ
+      ≤ ∑ t ∈ range (2 * N), g (t / 2) := sum_le_sum fun t _ => hterm t
+    _ = 2 * ∑ m ∈ range N, g m := hpair N
+    _ ≤ 2 * (k + A * r ^ (k + 1) / (1 - r) ^ 2) := by linarith
+    _ = _ := by ring
+
+/-- **Logarithmic expected growth time.** Under local stochastic faults of rate `p ≤ q^3` with
+`0 < r = 2eΔq < 1`, the expected number of rounds of growth is at most
+`2 log |E| / log (1/r) + 2 + 2r / (1 - r)²`. -/
+theorem expected_rounds_le_log [Nonempty E] {Δ : ℕ}
+    (hΔ : ∀ e, #((edgeGraph ends O).neighborFinset e) ≤ Δ) (hΔ1 : 1 ≤ Δ)
+    {w : Finset E → ℝ} {p q : ℝ} (h : IsLocalStochastic w (fun _ => p))
+    (hp0 : 0 ≤ p) (hq0 : 0 < q) (hq1 : q ≤ 1) (hpq : p ≤ q ^ 3)
+    (hr : 2 * Real.exp 1 * (Δ : ℝ) * q < 1) :
+    ∑ Φ, w Φ * (maxRounds ends O Φ : ℝ) ≤
+      2 * Real.log (Fintype.card E) / Real.log (1 / (2 * Real.exp 1 * (Δ : ℝ) * q)) + 2 +
+        2 * (2 * Real.exp 1 * (Δ : ℝ) * q) / (1 - 2 * Real.exp 1 * (Δ : ℝ) * q) ^ 2 := by
+  set r : ℝ := 2 * Real.exp 1 * (Δ : ℝ) * q with hrdef
+  have hΔ' : (1 : ℝ) ≤ Δ := by exact_mod_cast hΔ1
+  have hr0 : 0 < r := by positivity
+  have hr1 : 0 < 1 - r := by linarith
+  have hE : (1 : ℝ) ≤ Fintype.card E := by exact_mod_cast Fintype.card_pos
+  have hlog : 0 < Real.log (1 / r) := Real.log_pos ((one_lt_div hr0).2 hr)
+  set k := ⌈Real.log (Fintype.card E) / Real.log (1 / r)⌉₊ with hk
+  have hk1 : (k : ℝ) ≤ Real.log (Fintype.card E) / Real.log (1 / r) + 1 :=
+    (Nat.ceil_lt_add_one (div_nonneg (Real.log_nonneg hE) hlog.le)).le
+  have hk2 : (Fintype.card E : ℝ) * r ^ k ≤ 1 := by
+    have h1 : Real.log (Fintype.card E) ≤ k * Real.log (1 / r) :=
+      (div_le_iff₀ hlog).1 (Nat.le_ceil _)
+    rw [← Real.log_pow, Real.log_le_log_iff (by linarith) (by positivity), one_div, inv_pow] at h1
+    rwa [← le_div_iff₀ (by positivity), one_div]
+  have hlam : (1 : ℝ) ≤ Real.exp 1 * (Δ : ℝ) :=
+    one_le_mul_of_one_le_of_one_le (Real.one_le_exp zero_le_one) hΔ'
+  refine (expected_rounds_le (ends := ends) (O := O) hΔ hΔ1 h hp0 hq0.le hq1 hpq hr k).trans ?_
+  have h2 : 2 * ((Fintype.card E : ℝ) / (Real.exp 1 * (Δ : ℝ))) * r ^ (k + 1) / (1 - r) ^ 2 ≤
+      2 * r / (1 - r) ^ 2 := by
+    refine div_le_div_of_nonneg_right ?_ (by positivity)
+    calc 2 * ((Fintype.card E : ℝ) / (Real.exp 1 * (Δ : ℝ))) * r ^ (k + 1)
+        ≤ 2 * (Fintype.card E : ℝ) * r ^ (k + 1) := by
+          gcongr
+          exact div_le_self (by linarith) hlam
+      _ = 2 * r * ((Fintype.card E : ℝ) * r ^ k) := by ring
+      _ ≤ 2 * r * 1 := by gcongr
+      _ = 2 * r := mul_one _
+  have h3 : 2 * (k : ℝ) ≤ 2 * Real.log (Fintype.card E) / Real.log (1 / r) + 2 := by
+    rw [mul_div_assoc]; linarith
+  linarith
 
 end Probability
 
