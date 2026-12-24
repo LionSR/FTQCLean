@@ -109,7 +109,8 @@ the input and `n` faults, where `(f + n) ℓ ≤ q`, the faults damage at most `
 block of the output than the circuit without faults leaves damaged.
 
 The printed condition, `StepwiseSpread`, adds one fault at a time and implies this one
-(`StepwiseSpread.spread`). The threshold theorems use only this condition. -/
+(`StepwiseSpread.spread`), but not conversely (`spread_not_stepwise`). The threshold theorems use
+only this condition. -/
 def Spread (q ℓ : ℕ) (p : A → J) (s : B → O)
     (E : Act Q A X) (u : Script G A B) :=
   ∃ ht : u.Timed,

@@ -154,25 +154,6 @@ theorem Corrects.compiled_branch (hc : Corrects c q v) (hk : ρ ≤ q)
   rwa [show (fun y => Labels.bad k (a y)) = fun _ => false from
     funext fun j => ha j (notMem_empty j)] at h
 
-/-- The operators of a noisy run are spanned by the branches with its number of faults. -/
-theorem operate_histories (u : Script G A B) (ht : u.Timed)
-    (a : Fin u.events.length → Bool) (d : (schedule u ht).Noise a)
-    (i : ((schedule u ht).operate a d).Index) :
-    ((schedule u ht).operate a d).op i ∈ histories u ((schedule u ht).net.fired a) := by
-  let z := schedule u ht
-  let v := Script.place u le_rfl
-  have e : Reorders v z.net := Net.timeline_spec _ _
-  have hk := operated_path z a d i
-  rw [Net.path_eq_span_histories _ _ (schedule_once u ht)] at hk
-  refine Submodule.span_le.mpr ?_ hk
-  rintro _ ⟨N, j, rfl⟩
-  have he := e.run (switch a N)
-  rw [switch_run, switch_run] at he
-  refine channel_span he (fun l => Submodule.subset_span ?_) j
-  have hb := v.run_branch a N l
-  rwa [show v.fired a = z.net.fired a from (e.events.filter a).length_eq,
-    show v.forget = u from Script.place_forget _ _] at hb
-
 end ComputationCode
 
 end

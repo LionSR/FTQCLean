@@ -660,28 +660,38 @@ theorem ledger_count [DecidableEq J] (z : Rows G J A B) (hn : z.net.events.Nodup
 def histories (u : Script G A B) (n : ℕ) : Space Q B A :=
   Submodule.span ℂ {M | Branch u n M}
 
+/-- The paths of the time slices of a circuit are paths of the circuit. -/
+theorem schedule_path (u : Script G A B) (ht : u.Timed) (a : Fin u.events.length → Bool) :
+    (schedule u ht).net.path a ≤ (Script.place u le_rfl).path a := by
+  rw [Net.path_eq_span_histories _ _ (schedule_once u ht)]
+  refine Submodule.span_le.mpr ?_
+  rintro _ ⟨N, j, rfl⟩
+  have e : Reorders (Script.place u le_rfl) (schedule u ht).net := Net.timeline_spec _ _
+  have he := e.run (switch a N)
+  rw [switch_run, switch_run] at he
+  exact channel_span he ((Script.place u le_rfl).run_mem a N) j
+
+/-- The operators of a noisy run are spanned by the branches with its number of faults. -/
+theorem operate_histories (u : Script G A B) (ht : u.Timed)
+    (a : Fin u.events.length → Bool) (d : (schedule u ht).Noise a)
+    (i : ((schedule u ht).operate a d).Index) :
+    ((schedule u ht).operate a d).op i ∈ histories u ((schedule u ht).net.fired a) := by
+  let v := Script.place u le_rfl
+  have e : Reorders v (schedule u ht).net := Net.timeline_spec _ _
+  have hk := schedule_path u ht a (operated_path _ a d i)
+  rw [Net.path_eq_span_histories _ _ (Script.place_once _ _)] at hk
+  refine Submodule.span_le.mpr ?_ hk
+  rintro _ ⟨N, j, rfl⟩
+  have hb := v.run_branch a N j
+  rw [show v.fired a = (schedule u ht).net.fired a from (e.events.filter a).length_eq,
+    show v.forget = u from Script.place_forget _ _] at hb
+  exact Submodule.subset_span hb
+
 theorem operated_branch (u : Script G A B) (ht : u.Timed) :
     let z := schedule u ht
     ∀ (F : Finset z.net.Live) (d : z.Fault F) (i : (z.operate (z.flags F) d).Index),
-    (z.operate (z.flags F) d).op i ∈ histories u F.card := by
-  intro z F d i
-  let v := Script.place u le_rfl
-  have e : Reorders v z.net := Net.timeline_spec _ _
-  let h := z.flags F
-  have hk := operated_path z h d i
-  rw [Net.path_eq_span_histories _ _ (schedule_once u ht)] at hk
-  refine Submodule.span_induction (p := fun M _ => M ∈ histories u F.card)
-    ?_ (Submodule.zero_mem _) (fun _ _ _ _ => Submodule.add_mem _)
-    (fun _ _ _ => Submodule.smul_mem _ _) hk
-  rintro _ ⟨N, j, rfl⟩
-  have he := e.run (switch h N)
-  rw [switch_run, switch_run] at he
-  refine channel_span he (fun a => Submodule.subset_span ?_) j
-  have hlen : v.fired h = F.card :=
-    (e.events.filter h).length_eq.trans (ledger_count z (schedule_once u ht) F)
-  have ha := v.run_branch h N a
-  rw [hlen, show v.forget = u from Script.place_forget _ _] at ha
-  exact ha
+    (z.operate (z.flags F) d).op i ∈ histories u F.card := fun F d i =>
+  ledger_count _ (schedule_once u ht) F ▸ operate_histories u ht _ d i
 
 end
 

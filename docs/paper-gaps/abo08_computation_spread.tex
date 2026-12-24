@@ -62,18 +62,23 @@ The insertion step implies it by induction on \(|F|\)
 computation codes, in particular Theorems~12 and~13, use only this
 condition, so they hold for the printed Definition~20 as well.
 
-We do not know whether the converse holds. The insertion step
-compares the best bound for all noise on \(F\) with the best bound for
-all noise on \(F\cup\{j\}\). Suppose that every fault of a circuit
-damages at most one site, and that the site depends only on the
-location of the fault. Then \(|F|\) faults damage at most \(|F|\)
-sites, which is the counted condition for \(\ell=1\). If the noise on
-\(F\) alone happens to be harmless, however, the bound for \(F\) is
-zero, and two damaged sites after one more fault would contradict the
-insertion step. A proof must exclude that a fault at \(j\) makes an
-earlier harmless one harmful.
+The converse is false (\texttt{spread\_not\_stepwise}). The insertion
+step compares the best bound for all noise on \(F\) with the best bound
+for all noise on \(F\cup\{j\}\), and a fault at \(j\) can make an earlier
+harmless one harmful. The following circuit prepares two bits \(00\) from
+nothing. In the first time step two gates prepare the pairs
+\(a_1a_2=00\) and \(c_1c_2=00\). In the second one two gates compute the
+output bits \(a_1\wedge c_1\) and \(a_2\wedge c_2\). Let \(q=2\) and
+\(\ell=1\). A fault at one pair is harmless, because the other pair is
+zero, a fault at an output gate damages one bit, and there are only two
+bits. So the counted condition holds. For the insertion step let \(F\) be
+the gate of the first pair and \(j\) the gate of the second one. All noise
+on \(F\) satisfies the bound zero, but noise on \(F\cup\{j\}\) can change
+the output to \(11\), which has two damaged bits instead of one. This
+separates the two conditions for one circuit. It does not decide whether
+some code satisfies Definition~20 only in the counted sense.
 
-For a decoding procedure we expect the converse to fail when several
+For a decoding procedure we also expect the converse to fail when several
 faults share a time step. This is a sketch; it is not formalized. The
 ideal output is \(\sum_a c_a|a,\dots,a\rangle\), one letter per site. Its
 restriction to fewer than all sites is the mixture of the

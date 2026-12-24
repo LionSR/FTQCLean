@@ -290,6 +290,7 @@ import FTQCLean.FT.AharonovBenOr.Computation.Code.Correction
 import FTQCLean.FT.AharonovBenOr.Computation.Code.Definition
 import FTQCLean.FT.AharonovBenOr.Computation.Code.Distance
 import FTQCLean.FT.AharonovBenOr.Computation.Code.FaultSpan
+import FTQCLean.FT.AharonovBenOr.Computation.Code.GateNoise
 import FTQCLean.FT.AharonovBenOr.Computation.Code.GateSpread
 import FTQCLean.FT.AharonovBenOr.Computation.Code.LargerSpread
 import FTQCLean.FT.AharonovBenOr.Computation.Code.Marginals
@@ -297,6 +298,7 @@ import FTQCLean.FT.AharonovBenOr.Computation.Code.ParallelFault
 import FTQCLean.FT.AharonovBenOr.Computation.Code.ProgramFault
 import FTQCLean.FT.AharonovBenOr.Computation.Code.RenewedGate
 import FTQCLean.FT.AharonovBenOr.Computation.Code.SingleFault
+import FTQCLean.FT.AharonovBenOr.Computation.Code.SpreadSeparation
 import FTQCLean.FT.AharonovBenOr.Computation.Code.Threshold
 import FTQCLean.FT.AharonovBenOr.Computation.Code.UnitCode
 import FTQCLean.FT.AharonovBenOr.Computation.Code.UnitSpread

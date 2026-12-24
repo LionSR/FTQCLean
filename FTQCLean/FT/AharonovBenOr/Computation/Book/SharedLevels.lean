@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Computation.Book.LevelReduction
+import FTQCLean.FT.GenericThreshold
 import FTQCLean.FT.Threshold.LevelReduction
 
 /-!
@@ -16,7 +17,9 @@ circuit, on encoded inputs and with an ideal decoder at the end, as a `NoisyCirc
 `sourceCircuit` is the circuit itself. `Corrects.levelReduction` is the `LevelReduction` between
 them. The bad locations are the rectangles which are not sparse, and the malignant sets are the
 certificates which Section 7.7 of the paper counts. The rate of a location after the reduction is at
-most `bound m k q r`, the number of Lemma 11 (`Corrects.levelReduces`).
+most `bound m k q r`, the number of Lemma 11 (`Corrects.levelReduces`). So the threshold of the code
+is `thresholdRate (m.choose (k + 1)) k`, the number that the library uses for every family of level
+reductions (`threshold_condition_iff`, `Corrects.statDist_encoded_thresholdRate`).
 
 The noise is general. A realization with faults in `Φ` is any trace-preserving map in the span of
 the two-sided operator paths which are free at the locations of `Φ`. This contains every joint noise
@@ -176,6 +179,41 @@ theorem Corrects.statDist_encoded (hc : Corrects c q v) (hr : RecoveryRange c v)
     statDist ν.out (born f (u.ideal.map σ)) ≤ Fintype.card J * bound m k η r := by
   obtain ⟨ν', he, h⟩ := hc.levelReduces hr hk hp e hw hσ ht f r hη ν hν
   exact he ▸ ν'.statDist_out_ideal_le_card_mul h
+
+/-!
+## The threshold of a code
+-/
+
+/-- The condition of Section 7.6 of the paper, `(m choose k + 1) * η ^ (k + 1) < η`, holds exactly
+below `thresholdRate (m choose k + 1) k`, which is `(m choose k + 1) ^ (-1 / k)`. -/
+theorem threshold_condition_iff {η : ℝ} (hη : 0 < η) (hk₀ : k ≠ 0) (hm : k < m) :
+    (m.choose (k + 1) : ℝ) * η ^ (k + 1) < η ↔ η < thresholdRate (m.choose (k + 1) : ℝ) k := by
+  rw [lt_thresholdRate_iff (Nat.cast_pos.mpr (Nat.choose_pos hm)) hk₀ hη.le, pow_succ,
+    ← mul_assoc]
+  exact mul_lt_iff_lt_one_left hη
+
+/-- The threshold printed in the arXiv version, `(m choose k + 1) ^ (-k)`, is at most the rate of
+`threshold_condition_iff`, and equal to it for `k = 1`. -/
+theorem printed_threshold_le (hk₀ : k ≠ 0) (hm : k < m) :
+    ((m.choose (k + 1) : ℝ) ^ k)⁻¹ ≤ thresholdRate (m.choose (k + 1) : ℝ) k := by
+  have h : (1 : ℝ) ≤ m.choose (k + 1) := Nat.one_le_cast.mpr (Nat.choose_pos hm)
+  have h₀ := zero_lt_one.trans_le h
+  rw [le_thresholdRate_iff h₀ hk₀ (by positivity), inv_pow, ← pow_mul, ← div_eq_mul_inv,
+    div_le_one (by positivity)]
+  exact le_self_pow₀ h (mul_ne_zero hk₀ hk₀)
+
+/-- The threshold of a code with rectangles of at most `m` locations, of which any `k` may be
+faulty. Below the rate `p = (m choose k + 1) ^ (-1 / k)` the error of the `r`-fold substitution is
+at most `|J| * p * (η / p) ^ ((k + 1) ^ r)`. -/
+theorem Corrects.statDist_encoded_thresholdRate (hc : Corrects c q v) (hr : RecoveryRange c v)
+    (hk : ρ ≤ q) (hp : P.LocalRule (cut c ρ) k) (e : Shadow D id o u w) (hw : w.Simple)
+    {σ : Act Q A A} (hσ : σ.PosSemidef) (ht : σ.trace = 1) (f : Wire B Q → O) (r : ℕ)
+    (hk₀ : k ≠ 0) (hm : k < m) {η : ℝ} (hη : 0 ≤ η)
+    (ν : AdvNoise (encodedCircuit hc hr hk hp e hw hσ ht f r) I) (hν : ∀ l, ν.rate l ≤ η) :
+    let p := thresholdRate (m.choose (k + 1) : ℝ) k
+    statDist ν.out (born f (u.ideal.map σ)) ≤ Fintype.card J * (p * (η / p) ^ (k + 1) ^ r) := by
+  refine (hc.statDist_encoded hr hk hp e hw hσ ht f r hη ν hν).trans_eq ?_
+  rw [bound_eq, mul_pow_sum_eq_thresholdRate (Nat.cast_pos.mpr (Nat.choose_pos hm)) hk₀]
 
 end
 
