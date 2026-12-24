@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Generic.KitDistWord
 import FTQCLean.FT.Generic.KitUnivDistill
-import FTQCLean.FT.Universal.LinMeas
+import FTQCLean.FT.Universal.CircuitFamily
 
 /-!
 # The overhead of the tower of a kit
@@ -23,10 +23,12 @@ the gadgets and on the rate.
 
 * `Kit.exists_level_pow_le`: the choice of the level.
 * `Kit.exists_level_statDist_le_and_card_le_polyBound`: **the overhead of the tower of a kit**.
-* `Kit.exists_rl_polyBound`: the choice of the rounds of distillation and of the level together.
+* `Kit.exists_family_level_kit`: the choice of one number for the words, the rounds of distillation
+  and the level together.
+* `Kit.exists_family_level_tower`: the same for an error that decreases exponentially in the level.
 -/
 
-open Finset
+open Finset Filter Topology
 
 namespace HilbertMB
 
@@ -155,102 +157,156 @@ theorem exists_level_statDist_le_and_card_le_polyBound {t : ℕ} {fr : A.Sh → 
 
 end Tower
 
-/-- **The choice of the rounds of distillation and of the level** (Section 14.7.2, eqs. (14.58) to
-(14.60)): for an injection rate `x < 1 / 105`, a contraction ratio `θ < 1` and a growth `G` per
-level there are a constant `B` and an exponent `a` such that for all `k ≤ T`, `T ≥ 1`, and every
-`ε > 0` there are `r` and `l` with, for `ε < 1`, the error of `r` rounds and the error of the level
-at most `ε / 2` for `10⁴ 15 ^ r T` locations, and with the size bound
-`10⁴ 15 ^ r T G ^ l ≤ B T log (2 + T / ε) ^ a`. -/
-theorem exists_rl_polyBound {x θ : ℝ} (hx0 : 0 ≤ x) (hx : 105 * x < 1) (h0 : 0 ≤ θ) (h1 : θ < 1)
-    (G : ℕ) :
-    ∃ (B : ℝ) (a : ℕ), 0 ≤ B ∧ ∀ (k T : ℕ), k ≤ T → 0 < T → ∀ {ε : ℝ}, 0 < ε → ∃ r l : ℕ,
-      (ε < 1 → distErr k x r ≤ ε / 2 ∧ (linN r T : ℝ) * θ ^ (2 ^ l - 1) ≤ ε / 2) ∧
-        (linN r T : ℝ) * (G : ℝ) ^ l ≤ polyBound B a T ε := by
-  obtain ⟨B₁, hB₁, hr⟩ := exists_level_pow_le (θ := 105 * x) (by positivity) hx
-    (G := 15) (a := 4) (by norm_num)
-  obtain ⟨B₂, hB₂, hl⟩ := exists_level_pow_le h0 h1 (Nat.lt_two_pow_self (n := G)).le
-  set C := 10000 * (B₁ * 6 ^ 4) with hC
-  have hC0 : 0 ≤ C := by positivity
-  obtain ⟨B₃, hB₃, hcomp⟩ := polyBound_comp_exp G hB₂ hC0
-  refine ⟨B₃ + 10000 * 2 ^ (G + 4), G + 4, by positivity, fun k T hkT hT ε hε => ?_⟩
-  have hT0 : (0 : ℝ) < T := by exact_mod_cast hT
-  set Λ := Real.log (2 + T / ε) with hΛ
-  have hΛh : 1 / 2 ≤ Λ := half_le_log_two_add (by positivity)
-  have hΛ0 : 0 < Λ := by linarith
-  rcases le_or_gt 1 ε with hε1 | hε1
-  · refine ⟨0, 0, fun h => absurd h (not_lt.mpr hε1), ?_⟩
-    have h2 : 1 ≤ 2 ^ (G + 4) * Λ ^ (G + 4) := by
-      rw [← mul_pow]
-      exact one_le_pow₀ (by linarith)
-    unfold polyBound linN
-    push_cast
-    rw [pow_zero, mul_one, ← hΛ]
-    calc 10000 * (T : ℝ) ≤ 10000 * T * (2 ^ (G + 4) * Λ ^ (G + 4)) :=
-          le_mul_of_one_le_right (by positivity) h2
-      _ ≤ B₃ * T * Λ ^ (G + 4) + 10000 * T * (2 ^ (G + 4) * Λ ^ (G + 4)) :=
-          le_add_of_nonneg_left (by positivity)
-      _ = _ := by ring
-  -- the rounds
-  obtain ⟨r, hr1, hr2⟩ := hr (16 * k / ε ^ 2) (by positivity)
-  have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
-  have hlog : Real.log (2 + 16 * k / ε ^ 2) ≤ 6 * Λ := by
-    have h2 : 2 + 16 * (k : ℝ) / ε ^ 2 ≤ 2 ^ 4 * (2 + T / ε) ^ 2 := by
-      have hkT' : (k : ℝ) ≤ T := by exact_mod_cast hkT
-      have h3 : 16 * (k : ℝ) / ε ^ 2 ≤ 16 * (T / ε) ^ 2 := by
-        rw [div_pow, mul_div_assoc]
-        have hT1 : (1 : ℝ) ≤ T := by exact_mod_cast hT
+/-- The error of distillation in terms of `q ≥ 105 x`. -/
+theorem pow_two_pow_sub_one_mul_le {x q : ℝ} (hx0 : 0 ≤ x) (hx : 105 * x ≤ q) (r : ℕ) :
+    105 ^ (2 ^ r - 1) * x ^ 2 ^ r ≤ q ^ 2 ^ r :=
+  calc 105 ^ (2 ^ r - 1) * x ^ 2 ^ r ≤ 105 ^ 2 ^ r * x ^ 2 ^ r := by
         gcongr
-        nlinarith
-      have h4 : 0 ≤ (T : ℝ) / ε := by positivity
-      nlinarith
-    calc _ ≤ Real.log (2 ^ 4 * (2 + T / ε) ^ 2) := Real.log_le_log (by positivity) h2
-      _ = 4 * Real.log 2 + 2 * Λ := by
-          rw [Real.log_mul (by positivity) (by positivity), Real.log_pow, Real.log_pow, ← hΛ]
-          norm_num
-      _ ≤ 6 * Λ := by
-          have : Real.log 2 ≤ Λ := Real.log_le_log (by norm_num)
-            (by linarith [show 0 ≤ (T : ℝ) / ε by positivity])
-          linarith
-  have h15 : (15 : ℝ) ^ r ≤ B₁ * 6 ^ 4 * Λ ^ 4 := by
-    rw [Nat.cast_ofNat] at hr2
-    refine hr2.trans ?_
-    rw [mul_assoc, ← mul_pow]
+        · norm_num
+        · exact Nat.sub_le _ _
+    _ = (105 * x) ^ 2 ^ r := (mul_pow _ _ _).symm
+    _ ≤ q ^ 2 ^ r := pow_le_pow_left₀ (by positivity) hx _
+
+/-- **The choice of the member of the family of protocols** (Theorem 10.4 with Section 14.7.2,
+eqs. (14.58) to (14.60)): for an injection rate `x < 1 / 105`, a contraction ratio `θ < 1` and a
+growth `G` per level there are a constant `B` and an exponent `b` such that for every `T ≥ 1` and
+`ε > 0` there is an `l₀ ≥ l₁` with the following properties for all sizes `W ≤ D (2 ^ l + 1) ^ 4 T`
+of a word and `N = 10⁴ 15 ^ l W`. For every `l ≥ l₀` and `ε ≤ 1` the error `N C θ ^ (2 ^ l - 1)` of
+the level `l`, the error of `l` rounds for `k ≤ W` magic states and the error `D T 2 ^ (- 2 ^ l)` of
+the words are together at most `ε`; and `N G ^ l ≤ B T log (2 + T / ε) ^ b` for `l = l₀`. -/
+theorem exists_family_level_kit {x θ C D : ℝ} (hx0 : 0 ≤ x) (hx : 105 * x < 1) (h0 : 0 ≤ θ)
+    (h1 : θ < 1) (hC : 0 ≤ C) (hD : 1 ≤ D) (G l₁ : ℕ) :
+    ∃ (B : ℝ) (b : ℕ), 0 ≤ B ∧ ∀ {T : ℕ}, 0 < T → ∀ {ε : ℝ}, 0 < ε → ∃ l₀ : ℕ, l₁ ≤ l₀ ∧
+      (∀ l, l₀ ≤ l → ε ≤ 1 → ∀ {W k : ℕ}, k ≤ W → (W : ℝ) ≤ D * ((2 ^ l : ℕ) + 1 : ℝ) ^ 4 * T →
+        (linN l W : ℝ) * (C * θ ^ (2 ^ l - 1)) + distErr k x l + D * T * (1 / 2) ^ 2 ^ l ≤ ε) ∧
+      ∀ {W : ℕ}, (W : ℝ) ≤ D * ((2 ^ l₀ : ℕ) + 1 : ℝ) ^ 4 * T →
+        (linN l₀ W : ℝ) * (G : ℝ) ^ l₀ ≤ polyBound B b T ε := by
+  set q := max (1 / 2) (max θ (105 * x)) with hq
+  have hq2 : 1 / 2 ≤ q := le_max_left _ _
+  have hqθ : θ ≤ q := (le_max_left _ _).trans (le_max_right _ _)
+  have hqx : 105 * x ≤ q := (le_max_right _ _).trans (le_max_right _ _)
+  have hq0 : 0 < q := by linarith
+  have hD' : D ≤ 2 * (C + 1) * D := le_mul_of_one_le_left (by linarith) (by linarith)
+  obtain ⟨B, hB, h⟩ := exists_family_level hq2 (max_lt (by norm_num) (max_lt h1 hx))
+    (hD.trans hD') (G := G + 1) (Nat.succ_pos G)
+    (Nat.lt_two_pow_self (n := 240 * (G + 1))).le l₁
+  have hWD : ∀ {W l T : ℕ}, (W : ℝ) ≤ D * ((2 ^ l : ℕ) + 1 : ℝ) ^ 4 * T →
+      (W : ℝ) ≤ 2 * (C + 1) * D * ((2 ^ l : ℕ) + 1 : ℝ) ^ 4 * T := fun h => h.trans (by gcongr)
+  refine ⟨B, 240 * (G + 1), hB, fun {T} hT {ε} hε => ?_⟩
+  obtain ⟨l₀, hl, h2, h3⟩ := h hT hε
+  refine ⟨l₀, hl, fun l hl hε1 W k hk hW => ?_, fun hW => ?_⟩
+  · refine le_trans ?_ (h2 l hl hε1 hk (hWD hW)
+      (E := (linN l W : ℝ) * (C * θ ^ (2 ^ l - 1))) ?_
+      (mul_le_mul_of_nonneg_left (pow_two_pow_sub_one_mul_le hx0 hqx l) (Nat.cast_nonneg k)))
+    · exact add_le_add le_rfl (by gcongr)
+    · have h4 : θ ^ (2 ^ l - 1) ≤ 2 * q ^ 2 ^ l := by
+        have e : q ^ 2 ^ l = q ^ (2 ^ l - 1) * q := by
+          rw [← pow_succ, Nat.sub_add_cancel Nat.one_le_two_pow]
+        rw [e]
+        have := pow_le_pow_left₀ h0 hqθ (2 ^ l - 1)
+        nlinarith [pow_pos hq0 (2 ^ l - 1)]
+      have h5 : (linN l W : ℝ) ≤ (linN l W : ℝ) ^ 2 := by
+        exact_mod_cast Nat.le_self_pow two_ne_zero _
+      have h6 : C ≤ (C + 1) * D := by nlinarith
+      calc (linN l W : ℝ) * (C * θ ^ (2 ^ l - 1))
+          ≤ (linN l W : ℝ) ^ 2 * ((C + 1) * D * (2 * q ^ 2 ^ l)) := by gcongr
+        _ = _ := by ring
+  · refine le_trans ?_ (h3 (hWD hW))
     gcongr
-    exact Real.log_nonneg (by linarith [show 0 ≤ 16 * (k : ℝ) / ε ^ 2 by positivity])
-  have hN : (linN r T : ℝ) ≤ polyBound C 4 T (ε / 2) := by
-    unfold linN polyBound
-    push_cast
-    have h5 : Λ ≤ Real.log (2 + T / (ε / 2)) := Real.log_le_log (by positivity) (by
-      gcongr
-      linarith)
-    calc 10000 * (15 : ℝ) ^ r * T ≤ 10000 * (B₁ * 6 ^ 4 * Λ ^ 4) * T := by gcongr
-      _ = C * T * Λ ^ 4 := by rw [hC]; ring
-      _ ≤ _ := by gcongr
-  -- the level
-  obtain ⟨l, hl1, hl2⟩ := hl ((linN r T : ℝ) / (ε / 2)) (by positivity)
-  refine ⟨r, l, fun _ => ⟨?_, ?_⟩, ?_⟩
-  · set X := (k : ℝ) * (105 ^ (2 ^ r - 1) * x ^ 2 ^ r) with hX
-    have hX0 : 0 ≤ X := by positivity
-    have h6 : X ≤ (ε / 4) ^ 2 := by
-      have e1 : (x : ℝ) ^ 2 ^ r = x ^ (2 ^ r - 1) * x := by
-        rw [← pow_succ, Nat.sub_add_cancel Nat.one_le_two_pow]
-      have h7 : X ≤ k * (105 * x) ^ (2 ^ r - 1) := by
-        rw [hX, e1, mul_pow, ← mul_assoc (105 ^ (2 ^ r - 1) : ℝ)]
-        exact mul_le_mul_of_nonneg_left (mul_le_of_le_one_right (by positivity) (by linarith)) hk0
-      rw [div_mul_eq_mul_div, div_le_one (by positivity)] at hr1
-      nlinarith
-    have h8 : √X ≤ ε / 4 := Real.sqrt_le_iff.mpr ⟨by linarith, h6⟩
-    change √X + X / 2 ≤ ε / 2
-    nlinarith
-  · rwa [div_mul_eq_mul_div, div_le_one (by positivity)] at hl1
-  · calc (linN r T : ℝ) * (G : ℝ) ^ l
-        ≤ (linN r T : ℝ) * (B₂ * Real.log (2 + (linN r T : ℝ) / (ε / 2)) ^ G) := by gcongr
-      _ = polyBound B₂ G (linN r T) (ε / 2) := by rw [polyBound]; ring
-      _ ≤ polyBound B₃ (G + 4) T ε := hcomp T _ hT hε hN
-      _ ≤ _ := by
-          unfold polyBound
+    exact Nat.le_succ G
+
+/-- **The choice of the member of the family for an error that decreases exponentially in the
+level** (Theorem 10.4 with Section 14.3): for an injection rate `x < 1 / 105`, a rate `p ≤ 1` and
+`D ≥ 1`, for every `T` and `ε > 0` there is an `L₀` such that for every `L ≥ L₀` the error
+`N p / 2 ^ (L + 1)` of the level `L + 1`, the error of `r = log₂ (L + 1)` rounds of distillation and
+the error `D T 2 ^ (- L)` of the words are together at most `ε`, for `N = 10⁴ 15 ^ r W` and all
+`k ≤ W ≤ D (L + 1) ^ 4 T`. -/
+theorem exists_family_level_tower {x p D : ℝ} (hx0 : 0 ≤ x) (hx : 105 * x < 1) (hp0 : 0 ≤ p)
+    (hp : p ≤ 1) (hD : 1 ≤ D) (T : ℕ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ L₀ : ℕ, ∀ L, L₀ ≤ L → ∀ {W k : ℕ}, k ≤ W → (W : ℝ) ≤ D * ((L : ℝ) + 1) ^ 4 * T →
+      (linN (Nat.log 2 (L + 1)) W : ℝ) * (p / 2 ^ (L + 1)) + distErr k x (Nat.log 2 (L + 1)) +
+        D * T * (1 / 2) ^ L ≤ ε := by
+  set q := max (1 / 2) (105 * x) with hq
+  have hq2 : 1 / 2 ≤ q := le_max_left _ _
+  have hq0 : 0 < q := by linarith
+  have hq1 : q < 1 := max_lt (by norm_num) hx
+  set θ := √q with hθ
+  have hθ0 : 0 < θ := Real.sqrt_pos.mpr hq0
+  have hθ1 : θ < 1 := by rwa [hθ, Real.sqrt_lt' one_pos, one_pow]
+  have hqθ : q = θ ^ 2 := (Real.sq_sqrt hq0.le).symm
+  have hθ2 : 1 / 2 ≤ θ := by nlinarith
+  -- the common bound of the errors
+  set u : ℕ → ℝ := fun L => 10000 * D * T * (((L + 1 : ℕ) : ℝ) ^ 8 * θ ^ (L + 1)) with hu
+  have hu0 : Tendsto u atTop (𝓝 0) := by
+    have h := ((tendsto_pow_const_mul_const_pow_of_abs_lt_one 8
+      (r := θ) (by rwa [abs_of_pos hθ0])).comp (tendsto_add_atTop_nat 1)).const_mul
+        (10000 * D * T)
+    rw [mul_zero] at h
+    exact h
+  have hv : Tendsto (fun L => u L + (√(u L) + u L / 2) + u L) atTop (𝓝 0) := by
+    have h1 : Tendsto (fun L => √(u L)) atTop (𝓝 0) := by
+      simpa using hu0.sqrt
+    simpa using (hu0.add (h1.add (hu0.div_const 2))).add hu0
+  obtain ⟨L₀, hL₀⟩ := eventually_atTop.1 (hv.eventually_le_const hε)
+  refine ⟨L₀, fun L hL W k hk hW => le_trans ?_ (hL₀ L hL)⟩
+  set r := Nat.log 2 (L + 1) with hr
+  have hr1 : 2 ^ r ≤ L + 1 := Nat.pow_log_le_self 2 (Nat.succ_ne_zero L)
+  have hr2 : L + 1 ≤ 2 * 2 ^ r := by
+    have : L + 1 < 2 ^ (r + 1) := Nat.lt_pow_succ_log_self one_lt_two (L + 1)
+    rw [pow_succ] at this
+    omega
+  have hn : (1 : ℝ) ≤ (L : ℝ) + 1 := le_add_of_nonneg_left (Nat.cast_nonneg _)
+  have h15 : (15 : ℝ) ^ r ≤ ((L : ℝ) + 1) ^ 4 := by
+    have h1 : ((2 : ℝ) ^ r) ≤ (L : ℝ) + 1 := by exact_mod_cast hr1
+    calc (15 : ℝ) ^ r ≤ (2 ^ 4) ^ r := by
           gcongr
-          exact le_add_of_nonneg_right (by positivity)
+          norm_num
+      _ = (2 ^ r) ^ 4 := by rw [← pow_mul, ← pow_mul, mul_comm]
+      _ ≤ _ := by gcongr
+  have hT0 : (0 : ℝ) ≤ T := Nat.cast_nonneg T
+  refine add_le_add (add_le_add ?_ ?_) ?_
+  · have h2 : p / 2 ^ (L + 1) ≤ θ ^ (L + 1) := by
+      calc p / 2 ^ (L + 1) ≤ 1 / 2 ^ (L + 1) := by gcongr
+        _ = (1 / 2) ^ (L + 1) := by rw [div_pow, one_pow]
+        _ ≤ _ := by gcongr
+    unfold linN
+    push_cast
+    calc 10000 * (15 : ℝ) ^ r * W * (p / 2 ^ (L + 1))
+        ≤ 10000 * ((L : ℝ) + 1) ^ 4 * (D * ((L : ℝ) + 1) ^ 4 * T) * θ ^ (L + 1) := by gcongr
+      _ = u L := by
+        rw [hu]
+        push_cast
+        ring
+  · have h3 : (k : ℝ) * (105 ^ (2 ^ r - 1) * x ^ 2 ^ r) ≤ u L := by
+      have h4 : q ^ 2 ^ r ≤ θ ^ (L + 1) := by
+        rw [hqθ, ← pow_mul]
+        exact pow_le_pow_of_le_one hθ0.le hθ1.le hr2
+      have h5 : (k : ℝ) ≤ D * ((L : ℝ) + 1) ^ 4 * T := le_trans (by exact_mod_cast hk) hW
+      have h6 : ((L : ℝ) + 1) ^ 4 ≤ 10000 * ((L : ℝ) + 1) ^ 8 :=
+        (pow_le_pow_right₀ hn (by norm_num)).trans (le_mul_of_one_le_left (by positivity)
+          (by norm_num))
+      calc (k : ℝ) * (105 ^ (2 ^ r - 1) * x ^ 2 ^ r)
+          ≤ D * ((L : ℝ) + 1) ^ 4 * T * θ ^ (L + 1) := by
+            gcongr
+            exact (pow_two_pow_sub_one_mul_le hx0 (le_max_right _ _) r).trans h4
+        _ ≤ D * (10000 * ((L : ℝ) + 1) ^ 8) * T * θ ^ (L + 1) := by gcongr
+        _ = u L := by
+          rw [hu]
+          push_cast
+          ring
+    unfold distErr
+    gcongr
+  · calc D * T * (1 / 2) ^ L = D * T * (2 * (1 / 2) ^ (L + 1)) := by
+          rw [pow_succ]
+          ring
+      _ ≤ D * T * (10000 * ((L : ℝ) + 1) ^ 8 * θ ^ (L + 1)) := by
+          have h7 : (1 : ℝ) ≤ ((L : ℝ) + 1) ^ 8 := one_le_pow₀ hn
+          gcongr
+          linarith
+      _ = u L := by
+          rw [hu]
+          push_cast
+          ring
 
 end Kit
 

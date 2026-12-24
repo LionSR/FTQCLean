@@ -16,8 +16,9 @@ flawless classical computations on earlier outcomes choose which of them a locat
 
 The dilated circuit (`CRec.dilC`) has a constant number of ancillas per location, so its size is at
 most a constant times that of the circuit (`CRec.size_dilT_le`), and Theorem 10.4 for adaptive
-circuits of unitary gates (`CRec.threshold_aword_lin`, `CRec.exists_cword`) gives Theorem 10.4 for
-circuits of instruments with the size of the book.
+circuits of unitary gates gives Theorem 10.4 for circuits of instruments with the size of the book.
+The protocols form a family indexed by one number, as in the book: `F_l` has the words `w l`, `l`
+rounds of distillation and the level `l` of the code, for every circuit.
 
 ## Main definitions
 
@@ -28,7 +29,7 @@ circuits of instruments with the size of the book.
 ## Main statements
 
 * `CRec.size_dilT_le`: the size of the dilated circuit.
-* `CRec.exists_word_instrument`: the compiled words of a circuit of instruments.
+* `CRec.exists_word_instrument_family`: one sequence of words for all circuits of instruments.
 * `CRec.threshold_instrument`: **Theorem 10.4 for circuits whose operations are chosen by the
   records.**
 -/
@@ -311,21 +312,50 @@ noncomputable abbrev ftNoisyI [Fintype R] (c : List (List (ILoc κ O A ι R))) (
 
 end Defs
 
-/-- **The compiled words of a circuit of instruments** (Section 15.1.1): for a finite table of
-instruments there are a constant and numbers of ancillas such that every circuit of size `T` and
-every `ε > 0` have words of the controlled unitaries of the dilation whose compiled word in time
-steps has size at most `B T log (2 + T / ε) ^ 4` and outcome law within `ε` of the circuit's. -/
-theorem exists_word_instrument (J : ∀ k, A k → KrausFamily (κ k → F2) (κ k → F2))
-    (hJ : ∀ k a, (J k a).IsTP) (out : ∀ k a, (J k a).Index → O k → F2) :
-    ∃ (m : K → ℕ) (B : ℝ), 0 ≤ B ∧ ∀ {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι]
-      [Fintype R] [DecidableEq R] (c : List (List (ILoc κ O A ι R))) (hc : IsICircuit c) {ε : ℝ},
-      0 < ε → ∃ w : ∀ k, List (RGate ((κ k ⊕ (O k ⊕ Fin (m k))) ⊕ A k)),
-        (awsize (cword (dilT m c hc) w).get (csched (dilT m c hc) w) : ℝ) ≤
-          polyBound B 4 (sizeT ILoc.foot c) ε ∧
-        statDist (awLaw (cword (dilT m c hc) w).get fun x ρ => dRd (cRd x ρ))
-          (iLaw J out c.flatten) ≤ ε := by
+omit [∀ k, DecidableEq (κ k)] [∀ k, Nonempty (κ k)] [∀ k, Fintype (O k)] [∀ k, DecidableEq (O k)]
+  [∀ k, Fintype (A k)] [∀ k, DecidableEq (A k)] [Fintype K] [DecidableEq K] in
+/-- The size of a circuit of instruments on a nonempty register is positive. -/
+theorem size_iLoc_pos {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    (c : List (List (ILoc κ O A ι R))) : 0 < sizeT ILoc.foot c := by
+  have := Fintype.card_pos (α := ι)
+  unfold sizeT
+  omega
+
+omit [Fintype K] [DecidableEq K] [∀ k, DecidableEq (O k)] [∀ k, Fintype (A k)]
+  [∀ k, DecidableEq (A k)] in
+/-- The outcome law of a circuit of instruments is a probability distribution. -/
+theorem isProbDist_iLaw [Finite K] [∀ k, Finite (A k)]
+    {J : ∀ k, A k → KrausFamily (κ k → F2) (κ k → F2)} (hJ : ∀ k a, (J k a).IsTP)
+    (out : ∀ k a, (J k a).Index → O k → F2) {ι R : Type} [Fintype ι] [DecidableEq ι] [Fintype R]
+    [DecidableEq R] (c : List (List (ILoc κ O A ι R))) (hc : IsICircuit c) :
+    IsProbDist (iLaw J out c.flatten) := by
+  classical
+  have := Fintype.ofFinite K
+  have := fun k => Fintype.ofFinite (A k)
   obtain ⟨m, V, hV⟩ := exists_isDilation J hJ out
-  obtain ⟨K₂, hK₂, h₂⟩ := exists_cword V
+  have h := isProbDist_aLaw V (dilT m c hc)
+  have e := funext (iLaw_eq_sum hV (tag c.flatten.length 0 c) (by rwa [map_snd_tag]) (nodup_tag c))
+  simp only [map_snd_tag] at e
+  rw [e]
+  exact ⟨fun y => sum_nonneg fun t _ => h.nonneg t, (sum_fiberwise _ _ _).trans h.sum_eq_one⟩
+
+/-- **One sequence of words for all circuits of instruments** (Section 15.1.1 with Theorem 10.4):
+for a finite table of instruments there are numbers of ancillas, a constant `B` and Clifford + `T`
+words `w n` of the controlled unitaries of the dilation, `n = 0, 1, …`, such that for every circuit
+of size `T` the word compiled with `w n` has size at most `B (n + 1) ^ 4 T` and outcome law within
+`B T 2 ^ (-n)` of the circuit's. The words depend on `n` only: neither on the circuit nor on an
+accuracy. -/
+theorem exists_word_instrument_family (J : ∀ k, A k → KrausFamily (κ k → F2) (κ k → F2))
+    (hJ : ∀ k a, (J k a).IsTP) (out : ∀ k a, (J k a).Index → O k → F2) :
+    ∃ (m : K → ℕ) (B : ℝ) (w : ℕ → ∀ k, List (RGate ((κ k ⊕ (O k ⊕ Fin (m k))) ⊕ A k))), 1 ≤ B ∧
+      ∀ {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype R] [DecidableEq R]
+        (c : List (List (ILoc κ O A ι R))) (hc : IsICircuit c) (n : ℕ),
+        (awsize (cword (dilT m c hc) (w n)).get (csched (dilT m c hc) (w n)) : ℝ) ≤
+          B * ((n : ℝ) + 1) ^ 4 * sizeT ILoc.foot c ∧
+        statDist (awLaw (cword (dilT m c hc) (w n)).get fun x ρ => dRd (cRd x ρ))
+          (iLaw J out c.flatten) ≤ B * sizeT ILoc.foot c * (1 / 2) ^ n := by
+  obtain ⟨m, V, hV⟩ := exists_isDilation J hJ out
+  obtain ⟨B, w, hB, hw⟩ := exists_cword_family V
   set A₀ : ℕ := ∑ k, Fintype.card (κ k)
   have hA : ∀ k, Fintype.card (κ k) ≤ A₀ := fun k =>
     Finset.single_le_sum (f := fun k => Fintype.card (κ k)) (fun _ _ => Nat.zero_le _)
@@ -335,64 +365,72 @@ theorem exists_word_instrument (J : ∀ k, A k → KrausFamily (κ k → F2) (κ
   have hC1 : (1 : ℝ) ≤ C := by
     have : 1 ≤ C := by omega
     exact_mod_cast this
-  have hlC : 0 ≤ Real.log C := Real.log_nonneg hC1
-  refine ⟨m, K₂ * C * (1 + 2 * Real.log C) ^ 4, by positivity,
-    fun {ι R} _ _ _ _ _ c hc ε hε => ?_⟩
-  obtain ⟨w, hsz, hw⟩ := h₂ (dilT m c hc) hε
-  refine ⟨w, hsz.trans (polyBound_le_of_le_mul 4 hK₂ hC1 ?_ hε), ?_⟩
-  · exact_mod_cast size_dilT_le c hc hA
-  · have h3 := statDist_iLaw_le hV (tag c.flatten.length 0 c) (by rwa [map_snd_tag]) (nodup_tag c)
-      cRd (wordB (cword (dilT m c hc) w).get)
-    simp only [map_snd_tag] at h3
-    exact h3.trans hw
+  refine ⟨m, B * C, w, one_le_mul_of_one_le_of_one_le hB hC1,
+    fun {ι R} _ _ _ _ _ c hc n => ?_⟩
+  obtain ⟨h1, h2⟩ := hw (dilT m c hc) n
+  have h3 : ((dilT m c hc).size : ℝ) ≤ C * sizeT ILoc.foot c := by
+    exact_mod_cast size_dilT_le c hc hA
+  refine ⟨h1.trans ?_, ?_⟩
+  · calc B * ((n : ℝ) + 1) ^ 4 * (dilT m c hc).size
+        ≤ B * ((n : ℝ) + 1) ^ 4 * (C * sizeT ILoc.foot c) := by gcongr
+      _ = _ := by ring
+  · have h4 := statDist_iLaw_le hV (tag c.flatten.length 0 c) (by rwa [map_snd_tag]) (nodup_tag c)
+      cRd (wordB (cword (dilT m c hc) (w n)).get)
+    simp only [map_snd_tag] at h4
+    refine (h4.trans h2).trans (mul_le_mul_of_nonneg_right (h3.trans ?_) (by positivity))
+    exact mul_le_mul_of_nonneg_right (le_mul_of_one_le_left (Nat.cast_nonneg _) hB)
+      (Nat.cast_nonneg _)
 
 /-- **The threshold theorem for circuits whose operations are chosen by the records** (Theorem 10.4
 in the basic model of Definition 10.1). Fix a finite set of kinds of locations, the kind `k` a
 finite family of instruments `J k a` on `κ k` qubits with outcomes `out k a` of `O k` bits:
-unitary gates, preparations, general quantum channels and measurements in any basis. Below the
-threshold rate, every circuit in time steps of size `T` of such locations, started on `|0…0⟩` and
+unitary gates, preparations, general quantum channels and measurements in any basis. There is a
+family of fault-tolerant protocols indexed by one number `l`: the fault-tolerant circuit of `c` is
+`F_l(c) = ftI c (w l) l l`, the level `l` of the concatenated code with `l` rounds of distillation
+and with words `w l` of the operations that depend on `l` only. For every rate `p` below the
+threshold, every circuit `c` in time steps of size `T` of such locations, started on `|0…0⟩` and
 ended by the `Z` measurement of every qubit, in which the operation of every location is an
-arbitrary function of the outcomes of the earlier steps, has a fault-tolerant circuit in time steps,
-wait locations included, with no idle qubit, such that adversarial noise of rate at most `p` at
-every location gives an outcome distribution, final measurements and records, within `ε` of the
-circuit's, and whose size is at most `K T log (2 + T / ε) ^ 28`. Records cost nothing.
+arbitrary function of the outcomes of the earlier steps, and every `ε > 0`, there is an `l₀` such
+that
+
+* for every `l ≥ l₀`, `F_l(c)` is a circuit in time steps, wait locations included, with no idle
+  qubit, and adversarial noise of rate at most `p` at every location gives an outcome distribution,
+  final measurements and records, within `ε` of the circuit's;
+* the size of `F_(l₀)(c)` is at most `K T log (2 + T / ε) ^ 28`. Records cost nothing.
 
 The locations and their qubits are those of the circuit, as in Definition 10.1; outcomes control the
 operation done at a location, and a location that the outcomes switch off is the identity of its
 kind.
 
 **Scope restriction** (relative to Theorem 10.4 and Definition 10.1): the code family is the Steane
-code with magic-state distillation, indexed by two numbers `r` and `l` (the book indexes its family
-by one); the faults are block-local CP maps that may see the gate selected by the noiseless
-classical controller (Definition 10.1, item 5, classical computation is flawless); no wait location
-on a qubit before its first location or after its last one. -/
+code with magic-state distillation; the faults are block-local CP maps that may see the gate
+selected by the noiseless classical controller (Definition 10.1, item 5, classical computation is
+flawless); no wait location on a qubit before its first location or after its last one. -/
 theorem threshold_instrument (J : ∀ k, A k → KrausFamily (κ k → F2) (κ k → F2))
     (hJ : ∀ k a, (J k a).IsTP) (out : ∀ k a, (J k a).Index → O k → F2) :
-    ∃ (m : K → ℕ) (Kc : ℝ), ∀ {p : ℝ}, 0 ≤ p → p < wThreshold →
-      ∀ {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype R] [DecidableEq R]
-        (c : List (List (ILoc κ O A ι R))) (hc : IsICircuit c) {ε : ℝ}, 0 < ε →
-          ∃ (w : ∀ k, List (RGate ((κ k ⊕ (O k ⊕ Fin (m k))) ⊕ A k))) (r l : ℕ),
-            (ftI c hc w r l).spec.IsSched (ftI c hc w r l).time ∧
-            (ftI c hc w r l).spec.IsFull (ftI c hc w r l).time ∧
-            (∀ {I : Type} [Fintype I] (ν : AdvNoise (ftNoisyI c hc w r l) I),
-              (∀ L, ν.rate L ≤ p) → statDist ν.out (iLaw J out c.flatten) ≤ ε) ∧
-            (ftSizeI c hc w r l : ℝ) ≤ polyBound Kc 28 (sizeT ILoc.foot c) ε := by
-  obtain ⟨m, K₂, hK₂, h₂⟩ := exists_word_instrument J hJ out
-  obtain ⟨K₁, hK₁, h₁⟩ := threshold_aword_lin
-  obtain ⟨Kc, -, hK⟩ := polyBound_comp_lin hK₁ hK₂
-  refine ⟨m, Kc, fun {p} hp0 hp ι R _ _ _ _ _ c hc ε hε => ?_⟩
-  obtain ⟨w, hsz, hw⟩ := h₂ c hc (half_pos hε)
-  obtain ⟨r, l, hS, hF, herr, hsize⟩ := h₁ hp0 hp (cword (dilT m c hc) w).get
-    (fun x ρ => dRd (cRd x ρ)) (csched (dilT m c hc) w) (slotsInj_cword _ w)
-    (awSched_csched _ w) (half_pos hε)
-  have hT : 0 < sizeT ILoc.foot c := by
-    have := Fintype.card_pos (α := ι)
-    unfold sizeT
-    omega
-  refine ⟨w, r, l, hS, hF, fun ν hν => ?_, hsize.trans (hK _ _ hT hε hsz)⟩
-  have h := (statDist_triangle ν.out (awLaw (cword (dilT m c hc) w).get
-    fun x ρ => dRd (cRd x ρ)) (iLaw J out c.flatten)).trans (add_le_add (herr ν hν) hw)
-  linarith
+    ∃ (m : K → ℕ) (w : ℕ → ∀ k, List (RGate ((κ k ⊕ (O k ⊕ Fin (m k))) ⊕ A k))) (Kc : ℝ),
+      ∀ {p : ℝ}, 0 ≤ p → p < wThreshold →
+        ∀ {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype R] [DecidableEq R]
+          (c : List (List (ILoc κ O A ι R))) (hc : IsICircuit c) {ε : ℝ}, 0 < ε → ∃ l₀ : ℕ,
+            (∀ l, l₀ ≤ l → (ftI c hc (w l) l l).spec.IsSched (ftI c hc (w l) l l).time ∧
+              (ftI c hc (w l) l l).spec.IsFull (ftI c hc (w l) l l).time ∧
+              ∀ {I : Type} [Fintype I] (ν : AdvNoise (ftNoisyI c hc (w l) l l) I),
+                (∀ L, ν.rate L ≤ p) → statDist ν.out (iLaw J out c.flatten) ≤ ε) ∧
+            (ftSizeI c hc (w l₀) l₀ l₀ : ℝ) ≤ polyBound Kc 28 (sizeT ILoc.foot c) ε := by
+  obtain ⟨m, B, w, hB, hw⟩ := exists_word_instrument_family J hJ out
+  obtain ⟨Kc, -, hK⟩ := exists_family_level_errL hB
+  refine ⟨m, fun l => w (2 ^ l), Kc, fun {p} hp0 hp ι R _ _ _ _ _ c hc ε hε => ?_⟩
+  obtain ⟨l₀, h1, h2⟩ := hK (size_iLoc_pos c) hε
+  refine ⟨l₀, fun l hl => ⟨isSched_ftA _ _ (awSched_csched _ _) l l,
+    isFull_ftA _ _ (awSched_csched _ _) l l, fun {I} _ ν hν => ?_⟩,
+    (ftSizeA_le _ _ (awSched_csched _ _) l₀ l₀).trans (h2 (hw c hc _).1)⟩
+  rcases le_or_gt ε 1 with hε1 | hε1
+  · exact ((statDist_triangle ν.out (awLaw (cword (dilT m c hc) (w (2 ^ l))).get
+      fun x ρ => dRd (cRd x ρ)) (iLaw J out c.flatten)).trans (add_le_add
+        (statDist_ftNoisyA_le _ _ (slotsInj_cword _ _) (awSched_csched _ _) l l hp0 hp ν hν)
+          (hw c hc (2 ^ l)).2)).trans
+      (h1 l hl hε1 hp0 hp (length_le_awsize _ _) (hw c hc _).1)
+  · exact (statDist_le_one ν.isProbDist_out (isProbDist_iLaw hJ out c hc)).trans hε1.le
 
 end Threshold
 

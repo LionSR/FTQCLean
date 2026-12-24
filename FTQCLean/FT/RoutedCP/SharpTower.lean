@@ -24,7 +24,10 @@ the injections is at most a constant times `p`.
 
 ## Main statements
 
-* `HilbertMB.MemTower.LevelLayout.sharpClose_tower`: the level reduction with two rates.
+* `HilbertMB.MemTower.of_iterate_fragStep`: the iteration of a level reduction with two rates.
+* `HilbertMB.MemTower.QSpec.SharpClose.compile_attrStep`: the level reduction with a number of
+  locations charged to a location.
+* `HilbertMB.MemTower.LevelLayout.sharpClose_tower`: the level reduction down the tower.
 * `HilbertMB.SteaneKit.cohClose_tower_of_sharpClose`: **the bound at a level of the tower**.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
@@ -61,6 +64,29 @@ theorem sN_nonneg (K G : ℕ) : 0 ≤ sN K G := by
   unfold sN
   positivity
 
+/-- **The iteration of a level reduction with two rates**: if a level `k + 1` has a property at the
+rates `r` when the level `k` has it at `fragStep C N 1 r`, then every level `k` has it at the rates
+`r` when the level `0` has it at the rates iterated `k` times. -/
+theorem of_iterate_fragStep {C N : ℝ} (hC : 0 < C) (hN : 0 ≤ N) {P : ℕ → (Bool → ℝ) → Prop}
+    (hP : ∀ k {r : Bool → ℝ}, 0 ≤ r → C * r false ≤ 1 / 2 →
+      8 * (r true + 2 * (N + 1) * r false) ≤ 1 → P k (fragStep C N 1 r) → P (k + 1) r) :
+    ∀ (k : ℕ) {r : Bool → ℝ}, 0 ≤ r → C * r false ≤ 1 / 2 →
+      8 * (r true + 2 * (N + 1) * r false) ≤ 1 → P 0 ((fragStep C N 1)^[k] r) → P k r
+  | 0, _, _, _, _, h => h
+  | k + 1, r, hr, hc, hω, h => by
+    have hc0 : 0 ≤ r false := hr false
+    have hNc : 0 ≤ N * r false := mul_nonneg hN hc0
+    have h1 : C * r false ^ 2 ≤ r false / 2 := by nlinarith
+    have h2 : 0 ≤ C * r false ^ 2 := by positivity
+    refine hP k hr hc hω
+      (of_iterate_fragStep hC hN hP k (mapsTo_fragStep hC.le hN 1 hr) ?_ ?_ ?_)
+    · simp only [fragStep]
+      nlinarith
+    · simp only [fragStep]
+      rw [show 1 + 1 = 2 from rfl]
+      nlinarith
+    · rwa [← Function.iterate_succ_apply]
+
 namespace QSpec
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type} [DecidableEq Out]
@@ -72,6 +98,32 @@ theorem SharpClose.anti {ρ ρ' : Fin (n + 2) → ℝ} (h : SharpClose.{w} A ρ 
   obtain ⟨𝒢, h1, h2⟩ := h
   exact ⟨𝒢, h1, fun V _ _ W hW => h2 V W fun T =>
     (hW T).trans (prod_le_prod₀ (fun j _ => h0 j) fun j _ => hle j)⟩
+
+/-- **The level reduction with `M` locations charged to a location** (Lemma 15.7): the rates
+`attrStep M r` of the compiled circuit become `fragStep (29702496 (2 M) ^ 2) (5472 (2 M)) 1 r`. -/
+theorem SharpClose.compile_attrStep [Nonempty Q] {M : ℕ} (hM : (1 : ℝ) ≤ M) {r : Bool → ℝ}
+    (hr : 0 ≤ r) (hc : 29702496 * (2 * (M : ℝ)) ^ 2 * r false ≤ 1 / 2) (hω : 8 * r true ≤ 1)
+    (h : SharpClose.{w} A
+      (fun j => fragStep (29702496 * (2 * (M : ℝ)) ^ 2) (5472 * (2 * (M : ℝ))) 1 r
+        (A.injKind j)) ν e) :
+    SharpClose.{w} A.compile (fun y => attrStep M r (A.compile.injKind y)) ν e := by
+  have hc0 : 0 ≤ r false := hr false
+  set x := attrStep M r with hx
+  have hx0 : 0 ≤ x := attrStep_nonneg M hr
+  have hMc : 65424 * (M * r false) ≤ 1 := by
+    have h1 : (M : ℝ) * r false ≤ M ^ 2 * r false :=
+      mul_le_mul_of_nonneg_right (by nlinarith) hc0
+    nlinarith
+  have hx1 : x false ≤ 2 * M * r false := QHam.one_add_pow_sub_one_le M hc0 (by linarith)
+  have hx0' : 0 ≤ x false := hx0 false
+  refine SharpClose.compile hx0 (by linarith) hω (h.anti (fun j => ?_) fun j => ?_)
+  · exact mapsTo_fragStep (by norm_num) (by norm_num) 1 hx0 _
+  · have h2 : x false ^ (1 + 1) ≤ (2 * M) ^ 2 * r false ^ (1 + 1) := by
+      rw [← mul_pow]
+      exact pow_le_pow_left₀ hx0' hx1 2
+    have hxt : x true = r true := rfl
+    change fragStep 29702496 5472 1 x (A.injKind j) ≤ _
+    cases A.injKind j <;> simp only [fragStep] <;> [skip; rw [hxt]] <;> linarith
 
 /-- **The step for a routed circuit with wait locations** with two rates. -/
 theorem SharpClose.routed {S : Type} {τ : Fin (n + 2) → ℕ} {G : ℕ} (hS : A.IsSched τ)
@@ -97,56 +149,26 @@ theorem LevelLayout.sharpClose_next (hS : T.spec.IsSched T.time) (hF : T.spec.Is
     {r : Bool → ℝ} (hr : 0 ≤ r) (hc : sC K G * r false ≤ 1 / 2) (hω : 8 * r true ≤ 1)
     (h : QSpec.SharpClose.{w} T.spec
       (fun j => fragStep (sC K G) (sN K G) 1 r (T.spec.injKind j)) ν e) :
-    QSpec.SharpClose.{w} (E.next T).spec (fun y => r ((E.next T).spec.injKind y)) ν e := by
-  have hM := one_le_sM K G
-  have hc0 : 0 ≤ r false := hr false
-  set M := (7 * K + 1) * rD K G with hMdef
-  unfold sC sN at h
-  unfold sC at hc
-  rw [← hMdef] at hc h
-  set x := attrStep M r with hx
-  have hx0 : 0 ≤ x := attrStep_nonneg M hr
-  have hMc : 65424 * (M * r false) ≤ 1 := by
-    have h1 : (M : ℝ) * r false ≤ M ^ 2 * r false :=
-      mul_le_mul_of_nonneg_right (by nlinarith) hc0
-    nlinarith
-  have hx1 : x false ≤ 2 * M * r false := QHam.one_add_pow_sub_one_le M hc0 (by linarith)
-  have hx0' : 0 ≤ x false := hx0 false
-  refine QSpec.SharpClose.routed (E.isSched_segTime hS) (E.gap_segTime_le hS hF) _ _ hr
-    (QSpec.SharpClose.compile hx0 (by linarith) hω (h.anti (fun j => ?_) fun j => ?_))
-  · exact mapsTo_fragStep (by norm_num) (by norm_num) 1 hx0 _
-  · have h2 : x false ^ (1 + 1) ≤ (2 * M) ^ 2 * r false ^ (1 + 1) := by
-      rw [← mul_pow]
-      exact pow_le_pow_left₀ hx0' hx1 2
-    have hxt : x true = r true := rfl
-    change fragStep 29702496 5472 1 x (T.spec.injKind j) ≤ _
-    cases T.spec.injKind j <;> simp only [fragStep] <;> [skip; rw [hxt]] <;> linarith
+    QSpec.SharpClose.{w} (E.next T).spec (fun y => r ((E.next T).spec.injKind y)) ν e :=
+  QSpec.SharpClose.routed (E.isSched_segTime hS) (E.gap_segTime_le hS hF) _ _ hr
+    (QSpec.SharpClose.compile_attrStep (one_le_sM K G) hr hc hω h)
 
 /-- **The two rates down the tower**: below the stated bounds, the bounds for the level `0` at the
 rates iterated `k` times hold for the level `k`. -/
-theorem LevelLayout.sharpClose_tower (hS : T.spec.IsSched T.time) (hF : T.spec.IsFull T.time) :
-    ∀ (k : ℕ) {r : Bool → ℝ}, 0 ≤ r → sC K G * r false ≤ 1 / 2 →
-      8 * (r true + 2 * (sN K G + 1) * r false) ≤ 1 →
-      QSpec.SharpClose.{w} T.spec
-        (fun j => (fragStep (sC K G) (sN K G) 1)^[k] r (T.spec.injKind j)) ν e →
-      QSpec.SharpClose.{w} (E.tower T k).spec (fun y => r ((E.tower T k).spec.injKind y)) ν e
-  | 0, _, _, _, _, h => h
-  | k + 1, r, hr, hc, hω, h => by
-    have hC := sC_pos K G
-    have hN := sN_nonneg K G
-    have hc0 : 0 ≤ r false := hr false
-    have hNc : 0 ≤ sN K G * r false := mul_nonneg hN hc0
-    have h1 : sC K G * r false ^ 2 ≤ r false / 2 := by nlinarith
-    have h2 : 0 ≤ sC K G * r false ^ 2 := by positivity
-    refine E.sharpClose_next (E.isSched_tower hS k) (E.isFull_tower hS hF k) hr hc (by linarith)
-      (sharpClose_tower hS hF k (mapsTo_fragStep hC.le hN 1 hr) ?_ ?_ ?_)
-    · simp only [fragStep]
-      nlinarith
-    · simp only [fragStep]
-      rw [show 1 + 1 = 2 from rfl]
-      nlinarith
-    · simp only [← Function.iterate_succ_apply]
-      exact h
+theorem LevelLayout.sharpClose_tower (hS : T.spec.IsSched T.time) (hF : T.spec.IsFull T.time)
+    (k : ℕ) {r : Bool → ℝ} (hr : 0 ≤ r) (hc : sC K G * r false ≤ 1 / 2)
+    (hω : 8 * (r true + 2 * (sN K G + 1) * r false) ≤ 1)
+    (h : QSpec.SharpClose.{w} T.spec
+      (fun j => (fragStep (sC K G) (sN K G) 1)^[k] r (T.spec.injKind j)) ν e) :
+    QSpec.SharpClose.{w} (E.tower T k).spec (fun y => r ((E.tower T k).spec.injKind y)) ν e :=
+  of_iterate_fragStep (sC_pos K G) (sN_nonneg K G)
+    (P := fun k r => QSpec.SharpClose.{w} (E.tower T k).spec
+      (fun y => r ((E.tower T k).spec.injKind y)) ν e)
+    (fun k {r} hr hc hω h => E.sharpClose_next (E.isSched_tower hS k) (E.isFull_tower hS hF k) hr
+      hc (by
+        have := mul_nonneg (mul_nonneg zero_le_two (add_nonneg (sN_nonneg K G) zero_le_one))
+          (hr false)
+        linarith) h) k hr hc hω h
 
 end Levels
 

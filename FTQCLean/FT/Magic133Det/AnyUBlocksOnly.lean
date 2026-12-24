@@ -12,7 +12,10 @@ Gottesman, *Surviving as a Quantum Computer in a Classical World*, Theorem 13.3 
 gates of the protocol are the Clifford gates and one gate `U ∈ C₃ ∖ C₂`, for example the Toffoli
 gate. Here `U` acts on the logical qubits of `r` blocks of the code, and no other gate that is not
 a Clifford gate is used. By Theorem 6.9 the gates are universal on every number `N ≥ r` of blocks,
-the numbers of blocks to which `U` can be applied.
+the numbers of blocks to which `U` can be applied. A gate on any `n` logical qubits, of one or of
+several blocks, is a gate on all logical qubits of the blocks that is the identity on the other
+qubits. So the theorem holds for every gate `U ∈ C₃ ∖ C₂` and every stabilizer code with at least
+one logical qubit.
 
 ## Main definitions
 
@@ -23,6 +26,8 @@ the numbers of blocks to which `U` can be applied.
 * `StabProtocol.Multi.Magic133.Det.exists_protocol_only_blockGate`: Theorem 13.3 for every gate
   `U ∈ C₃ ∖ C₂` on the logical qubits of `r` blocks, for every fault-tolerant family of
   error-correction gadgets.
+* `StabProtocol.Multi.Magic133.Det.exists_protocol_only_gate`: **Theorem 13.3 for every gate
+  `U ∈ C₃ ∖ C₂`** on any logical qubits of any number of blocks.
 * `StabProtocol.Multi.Magic133.Det.exists_protocol_toffoli`: the case of the Toffoli gate on three
   blocks of a code with one logical qubit.
 -/
@@ -156,6 +161,31 @@ theorem exists_protocol_only_blockGate (S : StabCode ι) {k : ℕ} [NeZero k]
   exact ⟨hι, F, z, hMin, f, hf, Bs, Bm, B, protocolOnlyBlockGate F z hMin hd 𝔈 m hf Bs B hU hUC,
     Sum.inr (), rfl, rfl, rfl, rfl, rfl,
     (protocolOnlyBlockGate F z hMin hd 𝔈 m hf Bs B hU hUC).universal, fun _ _ => rfl⟩
+
+/-- **Theorem 13.3 (Gottesman) for every gate `U ∈ C₃ ∖ C₂`** and every stabilizer code `S` with
+`k ≥ 1` logical qubits and distance at least `2 t + 1`: let `U` be a gate on the qubits `q` of the
+third level of the Clifford hierarchy that is not a Clifford gate. For every placement `e` of the
+qubits `q` at logical qubits of `r` blocks, for example one qubit in each of `r = |q|` blocks, there
+is a fault-tolerant protocol for `S` whose only gate that is not a Clifford gate is `U` at `e`, as
+in `StabProtocol.Multi.Magic133.Det.exists_protocol_only_blockGate`. -/
+theorem exists_protocol_only_gate (S : StabCode ι) {k : ℕ} [NeZero k] (hk : S.numLogical = k)
+    {t : ℕ} (hd : S.DistGE (2 * t + 1)) (𝔈 : ECFamily t) (m : ℕ) {q : Type} [Fintype q]
+    [DecidableEq q] {U : Matrix.unitaryGroup (q → F2) ℂ} (hU : U ∈ Clifford.hierarchy q 3)
+    (hUC : U ∉ _root_.Clifford q) {r : ℕ} [NeZero r] {e : q → Fin r × Fin k}
+    (he : Function.Injective e) :
+    ∃ (_ : Nonempty ι) (F : S.Frame (Fin k) (Fin S.rank)) (z : F.toLogicalFrame.ZeroState)
+      (hMin : F.IsMinWeight) (f : Fin k → F2)
+      (hf : ∀ j, Pauli.toMatrix (F.zbar j) = sgn (f j) • Matrix.piKron (zWj F j))
+      (Bs : ∀ n, BlockFrame F (n + 1)) (Bm : BlockFrame F r) (B : AncFrame Bm.Fm Bm.zm)
+      (P : FTProtocol S.codeSpace t (Fin k → F2) r) (g : P.Gate) (hg : P.arity g = r),
+        P = protocolOnlyBlockGate F z hMin hd 𝔈 m hf Bs B
+          (Clifford.embU_mem_hierarchy_three he hU)
+          ((Clifford.embU_mem_clifford_iff he).not.2 hUC) ∧
+        P.dec = F.toIdealDecoder z hMin hd ∧ P.ec = 𝔈.gadget S ∧ P.storage = waitGadget ι m ∧
+        IsUniversalFrom r P.gate₁Logical P.arity P.gateLogical ∧
+        ∀ σ τ, P.gateLogical g σ τ = embMat e (U : Matrix (q → F2) (q → F2) ℂ)
+          (fun p => σ (Fin.cast hg.symm p.1) p.2) (fun p => τ (Fin.cast hg.symm p.1) p.2) :=
+  exists_protocol_only_blockGate S hk hd 𝔈 m _ _
 
 /-- **Theorem 13.3 (Gottesman) with the Toffoli gate**: a stabilizer code with one logical qubit and
 distance at least `2 t + 1` has a fault-tolerant protocol whose only gate that is not a Clifford

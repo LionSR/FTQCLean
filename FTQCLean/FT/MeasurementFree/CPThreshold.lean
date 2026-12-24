@@ -154,30 +154,32 @@ noncomputable def mfNoisyC {ι R : Type} [Fintype ι] [DecidableEq ι] [Fintype 
   (ftC c w r l).spec.mfNoisy (resetFirst_ftA _ _ _ r l)
 
 /-- **The threshold theorem without intermediate measurements for ideal adaptive circuits, with
-CP faults** (Section 15.3.1 with Theorem 10.4). As `threshold_adaptive`: below the threshold
-rate every ideal adaptive circuit (measurements at any time, the next gate an arbitrary
-function of the earlier outcomes) has a fault-tolerant circuit whose measurement-free form,
-under every adversarial noise of rate at most `p` at every location with block-local CP faults,
-gives at its final measurement the outcomes and records of the circuit within `ε`, with at most
-`K T log (2 + T / ε) ^ 28` locations.
+CP faults** (Section 15.3.1 with Theorem 10.4). As `threshold_adaptive`, with the same family of
+protocols `F_l(c) = ftC c (w l) l l`: below the threshold rate, for every ideal adaptive circuit
+(measurements at any time, the next gate an arbitrary function of the earlier outcomes) and every
+`ε > 0` there is an `l₀` such that for every `l ≥ l₀` the measurement-free form of `F_l(c)`, under
+every adversarial noise of rate at most `p` at every location with block-local CP faults, gives at
+its final measurement the outcomes and records of the circuit within `ε`, and `F_(l₀)(c)` has at
+most `K T log (2 + T / ε) ^ 28` locations.
 
 **Scope restriction:** as `threshold_adaptive` and `FProg.threshold_gateSet_wait_mf`: the record
 qubits are a noiseless classical register in quantum form, and the controller of the adaptive
 circuit is one coherently controlled gate per decision. -/
 theorem threshold_adaptive_mf (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ) :
-    ∃ Kc : ℝ, ∀ {p : ℝ}, 0 ≤ p → p < wThreshold →
+    ∃ (w : ℕ → ∀ k, List (RGate (κ k ⊕ A k))) (Kc : ℝ), ∀ {p : ℝ}, 0 ≤ p → p < wThreshold →
       ∀ {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype R] [DecidableEq R]
-        (c : ACircuit κ A ι R) {ε : ℝ}, 0 < ε →
-          ∃ (w : ∀ k, List (RGate (κ k ⊕ A k))) (r l : ℕ),
-            (ftC c w r l).spec.IsSched (ftC c w r l).time ∧
-            (ftC c w r l).spec.IsFull (ftC c w r l).time ∧
-            (∀ {I : Type} [Fintype I] (ν : AdvNoise (mfNoisyC c w r l) I),
+        (c : ACircuit κ A ι R) {ε : ℝ}, 0 < ε → ∃ l₀ : ℕ,
+          (∀ l, l₀ ≤ l → (ftC c (w l) l l).spec.IsSched (ftC c (w l) l l).time ∧
+            (ftC c (w l) l l).spec.IsFull (ftC c (w l) l l).time ∧
+            ∀ {I : Type} [Fintype I] (ν : AdvNoise (mfNoisyC c (w l) l l) I),
               (∀ L, ν.rate L ≤ p) → statDist ν.out (aLaw V c) ≤ ε) ∧
-            (ftSizeC c w r l : ℝ) ≤ polyBound Kc 28 c.size ε := by
-  obtain ⟨Kc, hK⟩ := threshold_adaptive V
-  refine ⟨Kc, fun {p} hp0 hp ι R _ _ _ _ _ c ε hε => ?_⟩
-  obtain ⟨w, r, l, hS, hF, herr, hsize⟩ := hK hp0 hp c hε
-  exact ⟨w, r, l, hS, hF,
-    (QSpec.mfNoisy_realizedIn_noisyJoint (resetFirst_ftA _ _ _ r l)).statDist_le herr, hsize⟩
+          (ftSizeC c (w l₀) l₀ l₀ : ℝ) ≤ polyBound Kc 28 c.size ε := by
+  obtain ⟨w, Kc, hK⟩ := threshold_adaptive V
+  refine ⟨w, Kc, fun {p} hp0 hp ι R _ _ _ _ _ c ε hε => ?_⟩
+  obtain ⟨l₀, h, hsize⟩ := hK hp0 hp c hε
+  refine ⟨l₀, fun l hl => ?_, hsize⟩
+  obtain ⟨hS, hF, herr⟩ := h l hl
+  exact ⟨hS, hF,
+    (QSpec.mfNoisy_realizedIn_noisyJoint (resetFirst_ftA _ _ _ l l)).statDist_le herr⟩
 
 end CRec

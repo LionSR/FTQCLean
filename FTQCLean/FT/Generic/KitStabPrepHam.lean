@@ -40,11 +40,14 @@ gives the outcome `o`, and the decoded state without an operator is the superpos
   `StabKit.threshold_hamiltonian_prep_shared_gateSet`: the same with raw magic states that share
   registers.
 
-* `StabKit.exists_towPlace_surjective`: placements as in these theorems.
 
-**Scope restriction (schedule):** the physical locations of the preparation of the qubits come at
-earlier time steps than the others. **Scope restriction (registers):** every register of `k ^ (L+1)`
-logical qubits holds a qubit of the program.
+**The schedule** is that of the book. The circuit starts with the preparation of its qubits: Theorem
+10.4 is for circuits that start with preparation locations, and in Section 15.8.3 the computation
+starts with the state after the preparations, those of qubits that are used later included. The
+time steps of the circuit are simulated one after another, with the gadgets of a time step
+synchronized (Section 15.5.2). So the physical locations of the preparation come at earlier time
+steps than the others. The locations are listed in the order of time, and the hypothesis on the
+schedule in `StabKit.PrepClose` excludes only a time step that contains locations of both kinds.
 
 The classical control is without noise and the records are kept, which is part of Definition 15.2
 and of Definition 10.1.
@@ -258,14 +261,12 @@ theorem prepIdle (j : Fin (3 * Fintype.card (magicSpec gl r).B))
   have h3 := (Nat.le_div_iff_mul_le h2).2 hj
   omega
 
-variable [Fintype V] [Fintype lam] [DecidableEq lam] (hs : ∀ v, ∃ b, (e b).1 = v)
-include hs
+variable [Fintype V] [Fintype lam] [DecidableEq lam]
 
 theorem lt_of_nxt_prep {c : ℕ} (hc : c < 3) (hc' : c ≠ 1) (v : V) (i)
     (hi : ((prepSpec gl r).place e).circ.nxt (c * Fintype.card (WQ gl r)) v = some i) :
     i.val < (c + 1) * Fintype.card (WQ gl r) := by
-  obtain ⟨j, hj, h, -⟩ := exists_nxt_initSpec (rdL := fun _ => ()) hs hc hc' v
-  exact Option.some_inj.1 (hj.symm.trans hi) ▸ h
+  exact (nxt_initSpec (rdL := fun _ => ()) hc hc' hi).1
 
 /-- **On the good fault paths an operator that maps the prepared state to zero leaves no fault
 run.** -/
@@ -279,9 +280,9 @@ theorem prep_eq_zero (hΦ : Φ ∈ prepGood gl r e)
     (Nat.mul_le_mul_right _ (by omega)) (act_ops_initSpec_le (magicSpec gl r)) prepIdle
     (lt_or_le_of_mem_prepGood hΦ)
     (fun v i hi => by
-      have h := lt_of_nxt_prep hs (c := 0) (by omega) (by omega) v i (by rwa [Nat.zero_mul])
+      have h := lt_of_nxt_prep (c := 0) (by omega) (by omega) v i (by rwa [Nat.zero_mul])
       omega)
-    (fun v i hi => lt_of_nxt_prep hs (c := 2) (by omega) (by omega) v i hi) hU hξ
+    (fun v i hi => lt_of_nxt_prep (c := 2) (by omega) (by omega) v i hi) hU hξ
 
 /-- **On the good fault paths the runs with the operator of the outcome `o`** after the preparation
 give the outcome `o`, if the raw magic states are apart from the other qubits. -/
@@ -299,9 +300,9 @@ theorem prep_good {m : ℕ} (he : (magicSpec gl r).Apart e isInj m) (hΦ : Φ �
     (act_ops_initSpec_le (magicSpec gl r)) prepIdle
     (lt_or_le_of_mem_prepGood hΦ)
     (fun v i hi => by
-      have h := lt_of_nxt_prep hs (c := 0) (by omega) (by omega) v i (by rwa [Nat.zero_mul])
+      have h := lt_of_nxt_prep (c := 0) (by omega) (by omega) v i (by rwa [Nat.zero_mul])
       omega)
-    (fun v i hi => lt_of_nxt_prep hs (c := 2) (by omega) (by omega) v i hi) he
+    (fun v i hi => lt_of_nxt_prep (c := 2) (by omega) (by omega) v i hi) he
     (fun i => lt_card_of_isInj gl r)
     (fun i hi => ⟨_, blk_magicSpec gl r (lt_card_of_isInj gl r hi)⟩) (disjoint_blk_magicSpec gl r)
     h1 (magicIn_norm gl r o) hU
@@ -311,28 +312,6 @@ theorem prep_good {m : ℕ} (he : (magicSpec gl r).Apart e isInj m) (hΦ : Φ �
 end Good
 
 /-! ### The simulation -/
-
-/-- **Placements for the preparation of the qubits**: for a code with at least two logical qubits
-the placements of `StabKit.exists_towPlace`, in which all qubits other than the raw magic states
-share one register, may be restricted to the registers that hold a qubit. -/
-theorem exists_towPlace_surjective {k : ℕ} (hk : 2 ≤ k) {u : Prop} {Out : Type}
-    (s : KSpec (alph u fun _ => ()) Out) :
-    ∃ (J : Finset s.B) (L₁ : ℕ), (∀ b, b ∈ J ↔ ∃ i, isInj (s.circ.prog.sh i) = true ∧
-      b ∈ s.circ.prog.blk i) ∧
-        ∀ L ≥ L₁, ∃ (V : Type) (_ : Fintype V) (_ : DecidableEq V) (e : s.B ↪ V × Lam k L),
-          s.Alone e isInj ∧ (∀ v, ∃ b, (e b).1 = v) ∧ Fintype.card V ≤ #J + 1 := by
-  classical
-  obtain ⟨J, L₁, hJ, h⟩ := exists_towPlace hk s
-  refine ⟨J, L₁, hJ, fun L hL => ?_⟩
-  obtain ⟨e, he⟩ := h L hL
-  refine ⟨{v // ∃ b, (e b).1 = v}, inferInstance, inferInstance,
-    ⟨fun b => (⟨(e b).1, b, rfl⟩, (e b).2), fun b b' hb => e.injective ?_⟩,
-    fun i hi a b hab => he i hi a b (congrArg Subtype.val hab),
-    fun ⟨v, b, hb⟩ => ⟨b, Subtype.ext hb⟩, ?_⟩
-  · have h1 := Prod.ext_iff.1 hb
-    exact Prod.ext (congrArg Subtype.val h1.1) h1.2
-  · refine (Fintype.card_subtype_le _).trans ?_
-    simp
 
 /-- **The number of the physical locations of the preparation of the qubits** in the simulation of
 the program by `L + 1` levels: those of the gadgets of the first Pauli location and of the
@@ -345,8 +324,8 @@ noncomputable def prepCut (hk : 0 < S.numLogical) (t : ℕ) (gl : List (RGate κ
 for every Hamiltonian model of Definition 15.2 on the data of the simulation of the program with the
 preparation of its qubits, with terms integrable in time, a bath on any Hilbert space, coupling
 terms of norm at most `η` and at most `m` of them at each location, in which the locations of the
-preparation come at earlier time steps than the others, and for every mixed state of the physical
-qubits and the bath. -/
+preparation come at earlier time steps than the others (Section 15.5.2), and for every mixed state
+of the physical qubits and the bath. -/
 def PrepClose (hk : 0 < S.numLogical) (t : ℕ) (gl : List (RGate κ)) (r L : ℕ) {V : Type} [Fintype V]
     [DecidableEq V] (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L) (η : ℝ) (m : ℕ)
     (τ : (κ → F2) → ℝ) (ε : ℝ) : Prop :=
@@ -375,11 +354,11 @@ theorem exists_level_hamiltonian_prep_of_apart (hk : 0 < S.numLogical)
     (gl : List (RGate κ)) {ε : ℝ} (hε : 0 < ε) :
     ∃ r L₀ : ℕ, ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
       (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L), (magicSpec gl r).Apart e isInj a →
-      (∀ v, ∃ b, (e b).1 = v) → PrepClose.{w} hk t gl r L e η m (wordLaw gl) ε := by
+        PrepClose.{w} hk t gl r L e η m (wordLaw gl) ε := by
   have hp0 : 0 ≤ m * η := by positivity
   obtain ⟨r, L₀, h⟩ := exists_rounds_levels hp0 h0 h1 gl.length
     (fun r => 2 * Fintype.card (WQ gl r) + locU r gl.length (Fintype.card κ)) hε
-  refine ⟨r, L₀, fun L hL V _ _ e he hs H _ _ _ n b Mh hM hη hm hT β ρ =>
+  refine ⟨r, L₀, fun L hL V _ _ e he H _ _ _ n b Mh hM hη hm hT β ρ =>
     statDist_law_le_of_isRegular_of_time (blankI b H).toContinuousLinearMap
       (fun M hM ht' hη hm => ρ.statDist_law_le fun h₀ h2 => ?_) hM hη hm⟩
   obtain ⟨x, hx, hxe⟩ := h L hL
@@ -393,7 +372,7 @@ theorem exists_level_hamiltonian_prep_of_apart (hk : 0 < S.numLogical)
       rw [ht']
       exact hT i j hi hj) M.time_lt
   have hf := fun {c : ℕ} (hc : c < 3) (hc' : c ≠ 1) =>
-    firstIn_initSpec (rdL := fun _ : F2 => ()) (s := magicSpec gl r) hs hc hc'
+    firstIn_initSpec (rdL := fun _ : F2 => ()) (s := magicSpec gl r) (e := e) hc hc'
   have hk2 : 2 * Fintype.card (WQ gl r) ≤ (towPlace (prepSpec gl r) L e).n + 2 := by
     change _ ≤ 3 * Fintype.card (WQ gl r) + (magicSpec gl r).n + 2
     omega
@@ -404,11 +383,11 @@ theorem exists_level_hamiltonian_prep_of_apart (hk : 0 < S.numLogical)
     (hf (c := 2) (by omega) (by omega)) hM hcT hc hη hm
     (fun Wt hW => isLocallyBounded_tower_magic hk ht True (L + 1) _ (by positivity) hle Wt hW) hA
     (U := fun o => idleOp (splitAt e F2) (U o)) (fun o => ?_) (sum_norm_wordVec_sq gl)
-    (fun Φ hΦ ξ hξ => ?_) (fun o Φ hΦ ξ hξ p hp => prep_good hs he hΦ (hU' o) hξ p hp) h2
+    (fun Φ hΦ ξ hξ => ?_) (fun o Φ hΦ ξ hξ p hp => prep_good he hΦ (hU' o) hξ p hp) h2
   · rw [show (fun o => ‖wordVec gl o‖ ^ 2) = wordLaw gl from funext (norm_wordVec_sq gl)] at h4
     exact h4.trans hx
   · exact idleOp_isometry (splitAt e F2) (hU o)
-  · refine prep_eq_zero hs hΦ hU0 ((congrArg (fun U' => ξ ∈
+  · refine prep_eq_zero hΦ hU0 ((congrArg (fun U' => ξ ∈
       (towPlace (prepSpec gl r) L e).circ.cutSpan U' (2 * Fintype.card (WQ gl r)) Φ) ?_).mp hξ)
     exact (idleOp_one_sub_sum (splitAt e F2) (wordVec gl) U).symm
 
@@ -418,17 +397,17 @@ a logical qubit and distance at least `2 t + 1`, `t ≥ 1`, and let `m η ≤ St
 For every Clifford + `T` word and every `ε > 0` there is a number of rounds of distillation such
 that, from some level of concatenation on, for every placement of the qubits of the program at
 logical qubits of blocks of the highest level in which the raw magic states are alone in their
-blocks and every block holds a qubit, the outcome distribution of the simulation of the program with
-the preparation of its qubits is within `ε` of the measurement distribution of the word applied to
-`|0…0⟩`, for every Hamiltonian model and every mixed initial state of the physical qubits and the
-bath as in `StabKit.PrepClose`. All gadgets are subject to the noise, those of the preparation of
+blocks, the outcome distribution of the simulation of the program with the preparation of its qubits
+is within `ε` of the measurement distribution of the word applied to `|0…0⟩`, for every Hamiltonian
+model and every mixed initial state of the physical qubits and the bath as in
+`StabKit.PrepClose`. All gadgets are subject to the noise, those of the preparation of
 the input, of the magic states and of the final measurement included. -/
 theorem threshold_hamiltonian_prep_cliffordT (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
     (ht : 1 ≤ t) {η : ℝ} (hη0 : 0 ≤ η) {m : ℕ} (hle : m * η ≤ towThreshold S t)
     (gl : List (RGate κ)) {ε : ℝ} (hε : 0 < ε) :
     ∃ r L₀ : ℕ, ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
       (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L), (magicSpec gl r).Alone e isInj →
-      (∀ v, ∃ b, (e b).1 = v) → PrepClose.{w} hk t gl r L e η m (wordLaw gl) ε := by
+        PrepClose.{w} hk t gl r L e η m (wordLaw gl) ε := by
   have hp0 : 0 ≤ m * η := by positivity
   obtain ⟨r, L₀, h⟩ := exists_level_hamiltonian_prep_of_apart.{w} hk hd ht hη0 hle (a := 1)
     (by positivity) (magicRate_tower_le hk ht hp0 hle) (by rw [pow_one, pow_one]) gl hε
@@ -445,7 +424,7 @@ theorem threshold_hamiltonian_prep_shared_cliffordT (hk : 0 < S.numLogical)
     (hle : m * η ≤ shareThreshold S t a) (gl : List (RGate κ)) {ε : ℝ} (hε : 0 < ε) :
     ∃ r L₀ : ℕ, ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
       (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L), (magicSpec gl r).Apart e isInj a →
-      (∀ v, ∃ b, (e b).1 = v) → PrepClose.{w} hk t gl r L e η m (wordLaw gl) ε :=
+        PrepClose.{w} hk t gl r L e η m (wordLaw gl) ε :=
   exists_level_hamiltonian_prep_of_apart.{w} hk hd ht hη0 (hle.trans (min_le_left _ _))
     (by norm_num) (by norm_num) (shareRate_le (by positivity) hle) gl hε
 
@@ -470,10 +449,10 @@ theorem threshold_hamiltonian_prep_gateSet (hk : 0 < S.numLogical) (hd : S.DistG
     (c : List (Σ g, θ g ↪ κ)) {ε : ℝ} (hε : 0 < ε) :
     ∃ (gl : List (RGate κ)) (r L₀ : ℕ), ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
       (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L), (magicSpec gl r).Alone e isInj →
-      (∀ v, ∃ b, (e b).1 = v) → PrepClose.{w} hk t gl r L e η m (gateSetLaw U c) ε := by
+        PrepClose.{w} hk t gl r L e η m (gateSetLaw U c) ε := by
   obtain ⟨gl, hgl⟩ := exists_word_statDist_le U c hε
   obtain ⟨r, L₀, h⟩ := threshold_hamiltonian_prep_cliffordT.{w} hk hd ht hη0 hle gl (half_pos hε)
-  exact ⟨gl, r, L₀, fun L hL V _ _ e he hs => (h L hL V e he hs).of_statDist_le hgl⟩
+  exact ⟨gl, r, L₀, fun L hL V _ _ e he => (h L hL V e he).of_statDist_le hgl⟩
 
 /-- **The threshold theorem for Hamiltonian noise and circuits over a finite gate set with an input
 prepared by noisy gadgets and raw magic states that share registers** (Gottesman, Theorem 15.5 with
@@ -488,11 +467,11 @@ theorem threshold_hamiltonian_prep_shared_gateSet (hk : 0 < S.numLogical)
     (c : List (Σ g, θ g ↪ κ)) {ε : ℝ} (hε : 0 < ε) :
     ∃ (gl : List (RGate κ)) (r L₀ : ℕ), ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
       (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L), (magicSpec gl r).Apart e isInj a →
-      (∀ v, ∃ b, (e b).1 = v) → PrepClose.{w} hk t gl r L e η m (gateSetLaw U c) ε := by
+        PrepClose.{w} hk t gl r L e η m (gateSetLaw U c) ε := by
   obtain ⟨gl, hgl⟩ := exists_word_statDist_le U c hε
   obtain ⟨r, L₀, h⟩ := threshold_hamiltonian_prep_shared_cliffordT.{w} hk hd ht hη0 hle gl
     (half_pos hε)
-  exact ⟨gl, r, L₀, fun L hL V _ _ e he hs => (h L hL V e he hs).of_statDist_le hgl⟩
+  exact ⟨gl, r, L₀, fun L hL V _ _ e he => (h L hL V e he).of_statDist_le hgl⟩
 
 end StabKit
 

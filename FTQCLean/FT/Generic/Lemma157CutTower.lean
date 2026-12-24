@@ -133,7 +133,7 @@ variable {K} {fr : ∀ m, (A m).Sh → Bool} {t : ℕ}
 /-- **One decoder of the simulation for all fault paths, all logical operators between two locations
 and all initial states** (Gottesman, Lemma 15.7 and eq. (15.94), with Section 13.5). The shapes `Q`
 idle at every level, and the first location on every system, from the beginning and from the
-location `k` on, has a shape in `Q`. -/
+location `k` on, has a shape in `Q`, if there is one. -/
 theorem exists_seqDec_cut [∀ m, Inhabited (Lb m)] (hK : ∀ m, (K m).IsFTF t (fr (m + 1)))
     (hsz : ∀ m σ, fr (m + 1) σ = true → t + 1 ≤ (K m).ng σ + 2) {Q : ∀ m, (A m).Sh → Prop}
     (hQ : ∀ m σ, Q (m + 1) σ → (K m).Idle (Q m) σ) :
@@ -149,10 +149,8 @@ theorem exists_seqDec_cut [∀ m, Inhabited (Lb m)] (hK : ∀ m, (K m).IsFTF t (
     obtain ⟨J, hJ, Dec, hDec⟩ := exists_seqDec_cut hK hsz hQ L ((K L).ftSpec s)
     refine ⟨(((K L).compile s.circ).Rec × (s.B → Rb L)) × J, inferInstance,
       compDec Dec ((K L).runDec s.circ), fun U k hk h0 hk' => ?_⟩
-    have h0' : s.circ.FirstIn ((K L).Idle (Q L)) 0 := fun b =>
-      (h0 b).imp fun _ h => ⟨h.1, hQ L _ h.2⟩
-    have hk'' : s.circ.FirstIn ((K L).Idle (Q L)) k := fun b =>
-      (hk' b).imp fun _ h => ⟨h.1, hQ L _ h.2⟩
+    have h0' : s.circ.FirstIn ((K L).Idle (Q L)) 0 := fun b j hj => hQ L _ (h0 b j hj)
+    have hk'' : s.circ.FirstIn ((K L).Idle (Q L)) k := fun b j hj => hQ L _ (hk' b j hj)
     have h1 := firstIn_compile h0'
     rw [cutPos, List.take_zero, List.flatMap_nil, List.length_nil] at h1
     exact (hDec _ _ ((K L).cutPos_le s.circ k) h1 (firstIn_compile hk'')).comp

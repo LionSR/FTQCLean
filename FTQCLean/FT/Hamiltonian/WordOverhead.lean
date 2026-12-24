@@ -18,7 +18,8 @@ tower are chosen in closed form (`QHam.exists_rounds_level_le`), and the simulat
 
 The bound is quadratic in `T`: the level `0` of the scheduled tower has one location per time
 step. This falls short of the book's claim of an overhead polylogarithmic in `T / ε`, that is, a
-size linear in `T` up to the polylogarithmic factor.
+size linear in `T` up to the polylogarithmic factor. `FProg.threshold_hamiltonian_lin` in
+`FT.Universal.HamiltonianLin` has that overhead, for circuits in time steps.
 
 ## Main statements
 

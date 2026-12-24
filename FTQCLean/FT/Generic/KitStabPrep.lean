@@ -27,8 +27,7 @@ before the second one.
 ## Main statements
 
 * `StabKit.act_ops_initSpec_le`: the preparations without faults produce `|0…0⟩` from every state.
-* `StabKit.firstIn_initSpec`: the first locations on every register are Pauli locations, if every
-  register holds a qubit of the program.
+* `StabKit.firstIn_initSpec`: the first locations on the registers are Pauli locations.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Definition 10.1, Sections 10.1.4, 12.2.3 and 15.8.3, Theorem 15.5.
@@ -304,13 +303,14 @@ variable {s} {V lam : Type} [Fintype V] [DecidableEq V] [Fintype lam] [Decidable
   {e : s.B ↪ V × lam}
 
 /-- **The first locations on the registers** from the beginning and after the preparations are Pauli
-locations, if every register holds a qubit of the program. -/
-theorem exists_nxt_initSpec (he : ∀ v, ∃ b, (e b).1 = v) {c : ℕ} (hc : c < 3) (hc' : c ≠ 1)
-    (v : V) :
-    ∃ i, ((initSpec rdL s).place e).circ.nxt (c * Fintype.card s.B) v = some i ∧
-      i.val < (c + 1) * Fintype.card s.B ∧ (initSpec rdL s).circ.prog.sh i = SSh.pauli := by
+locations. -/
+theorem nxt_initSpec {c : ℕ} (hc : c < 3) (hc' : c ≠ 1) {v : V}
+    {i : Fin ((initSpec rdL s).n + 2)}
+    (hi : ((initSpec rdL s).place e).circ.nxt (c * Fintype.card s.B) v = some i) :
+    i.val < (c + 1) * Fintype.card s.B ∧ (initSpec rdL s).circ.prog.sh i = SSh.pauli := by
   classical
-  obtain ⟨b, hb⟩ := he v
+  obtain ⟨h5, hv, -⟩ := Kit.nxt_eq_some_iff.1 hi
+  obtain ⟨b, -, hb⟩ := (KSpec.mem_blk_place_iff (initSpec rdL s) e).1 hv
   have hN : 0 < Fintype.card s.B := Fintype.card_pos
   have h1 := (Fintype.equivFin s.B b).isLt
   have h2 : c * Fintype.card s.B + (Fintype.equivFin s.B b).val < 3 * Fintype.card s.B := by
@@ -326,19 +326,18 @@ theorem exists_nxt_initSpec (he : ∀ v, ∃ b, (e b).1 = v) {c : ℕ} (hc : c <
     change (c * Fintype.card s.B + (Fintype.equivFin s.B b).val) % _ = _
     rw [Nat.mul_add_mod_self_right]
     exact Nat.mod_eq_of_lt h1
-  obtain ⟨i, hi, hij⟩ := ACircuit.exists_nxt_le _ (k := c * Fintype.card s.B)
+  obtain ⟨i', hi', hij⟩ := ACircuit.exists_nxt_le _ (k := c * Fintype.card s.B)
     (Nat.le_add_right _ _) h3
+  obtain rfl := Option.some_injective _ (hi.symm.trans hi')
   have h4 : i.val ≤ c * Fintype.card s.B + (Fintype.equivFin s.B b).val := hij
-  have h5 : c * Fintype.card s.B ≤ i.val :=
-    mem_drop_finRange.1 (List.mem_of_find?_eq_some hi)
-  refine ⟨i, hi, by rw [Nat.succ_mul]; omega, sh_initSpec s (by omega) ?_⟩
+  refine ⟨by rw [Nat.succ_mul]; omega, sh_initSpec s (by omega) ?_⟩
   rw [Nat.div_eq_of_lt_le h5 (by rw [Nat.succ_mul]; omega)]
   exact hc'
 
 /-- **The first locations on the registers have the Pauli shapes** of the alphabet of a level. -/
-theorem firstIn_initSpec (he : ∀ v, ∃ b, (e b).1 = v) {c : ℕ} (hc : c < 3) (hc' : c ≠ 1) :
+theorem firstIn_initSpec {c : ℕ} (hc : c < 3) (hc' : c ≠ 1) :
     ((initSpec rdL s).place e).circ.FirstIn (fun σ => σ.1 = SSh.pauli) (c * Fintype.card s.B) :=
-  fun v => (exists_nxt_initSpec he hc hc' v).imp fun _ h => ⟨h.1, h.2.2⟩
+  fun _ _ hi => (nxt_initSpec hc hc' hi).2
 
 end StabKit
 

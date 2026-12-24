@@ -2995,6 +2995,8 @@ import FTQCLean.FT.Universal.InputWord
 import FTQCLean.FT.Universal.CrInstrument
 import FTQCLean.FT.Universal.CrInstrumentCirc
 import FTQCLean.FT.Universal.CrInstrumentFinal
+import FTQCLean.FT.Universal.CircuitFamily
+import FTQCLean.FT.Universal.HamiltonianLin
 import FTQCLean.FT.Coherent.UnitaryNoise
 import FTQCLean.FT.Coherent.UnitaryOverhead
 import FTQCLean.FT.Coherent.UnitaryThreshold

@@ -10,9 +10,9 @@ import FTQCLean.FT.Generic.Lemma157Cut
 
 Gottesman, Section 15.8.3, Lemma 15.7. Let the logical operator `U`, in decoded coordinates of all
 blocks, act on the systems of the simulation between the segments of the locations `k - 1` and `k`
-of the circuit `C`. If the first location after the cut on every block has a shape whose gadget
-can idle (`Kit.Idle`), a fault run of the simulation with this operator is, after the decoder, a
-fault run of `C` with the operator `U` before the location `k`.
+of the circuit `C`. If the first location after the cut on every block, if there is one, has a
+shape whose gadget can idle (`Kit.Idle`), a fault run of the simulation with this operator is, after
+the decoder, a fault run of `C` with the operator `U` before the location `k`.
 
 Before the cut there may be operators on the systems whose next location is faulty. On the blocks
 whose next location is bad they are a part of this location. On a block whose next location is good
@@ -169,6 +169,15 @@ theorem nxt_segL_eq_none {j : Fin (n + 2)} {b : B} (hb : b ∉ univ.map (C.prog.
   · obtain ⟨c, -, hx⟩ := List.mem_flatMap.1 hx
     obtain ⟨_, i, rfl⟩ := mem_ecAtL.1 hx
     exact hb (mem_map.2 ⟨c, mem_univ _, congrArg Prod.fst ha⟩)
+
+/-- If no location of a list acts on a block, no location of the simulation of the list does. -/
+theorem nxt_flatMap_segL_eq_none {l : List (Fin (n + 2))} {b : B}
+    (h : C.prog.data.nxt l b = none) (w : W) :
+    (K.cdata C).nxt (l.flatMap (K.segL C)) (b, w) = none := by
+  refine List.find?_eq_none.2 fun x hx => ?_
+  obtain ⟨j, hj, hx⟩ := List.mem_flatMap.1 hx
+  exact List.find?_eq_none.1 (K.nxt_segL_eq_none C
+    (fun hb => List.find?_eq_none.1 h j hj (decide_eq_true hb)) w) x hx
 
 /-- **The first location of the simulation on a system** is in the gadget of the first location
 on its block, if this gadget acts on the system. -/
@@ -393,7 +402,7 @@ theorem logical_mem_inv {k : ℕ} (U : Matrix (B → Lb') (B → Lb') ℂ)
 
 include hD hK in
 /-- **The step of the simulation across a logical operator.** -/
-theorem maps_cut {k : ℕ} (hQ : ∀ b, ∃ u, C.nxt k b = some u ∧ K.Idle Q (C.prog.sh u))
+theorem maps_cut {k : ℕ} (hQ : ∀ b u, C.nxt k b = some u → K.Idle Q (C.prog.sh u))
     (U : Matrix (B → Lb') (B → Lb') ℂ) (v : ∀ x, A.Ov ((K.cdata C).sh x)) (m : M × (B → Sc))
     {V : Submodule ℂ ((B → Lb') → ℂ)} {J : Submodule ℂ ((B → Lb') × (B → Rb) → ℂ)}
     (hJ : Maps K.code ((K.cdata C).ops (Fc K C F') v (aft K C k) m)
@@ -409,16 +418,32 @@ theorem maps_cut {k : ℕ} (hQ : ∀ b, ∃ u, C.nxt k b = some u ∧ K.Idle Q (
           bdec K.code (N * (K.logOp U * piKron f)) *ᵥ x ∈ J := by
     intro N hN f hf x hx
     set P : Finset B := univ.filter (Pk C D k) with hP
-    have hG : ∀ b ∈ Pᶜ, ∃ u, FU C k b u ∧ u ∉ D ∧ K.Idle Q (C.prog.sh u) := fun b hb => by
-      obtain ⟨u, hu, hI⟩ := hQ b
-      have hu := nxt_eq_some_iff.1 hu
-      exact ⟨u, hu, fun h => (mem_compl.1 hb) (mem_filter.2 ⟨mem_univ _, u, hu, h⟩), hI⟩
+    set G : Finset B := univ.filter fun b => ∃ u, FU C k b u ∧ u ∉ D ∧ K.Idle Q (C.prog.sh u)
+    have hG : ∀ b ∈ G, ∃ u, FU C k b u ∧ u ∉ D ∧ K.Idle Q (C.prog.sh u) := fun b hb =>
+      (mem_filter.1 hb).2
+    -- there is no operator on the blocks on which no location acts
+    have hPG : blkPart Pᶜ f = blkPart G f := funext fun ⟨b, w⟩ => by
+      unfold blkPart
+      cases hu : C.nxt k b with
+      | none =>
+        have h1 : f (b, w) = 1 := by
+          by_contra h
+          obtain ⟨i, hi, -⟩ := hf _ h
+          rw [aft, K.nxt_flatMap_segL_eq_none C hu w] at hi
+          cases hi
+        simp [h1]
+      | some u =>
+        have hu' := nxt_eq_some_iff.1 hu
+        refine if_congr ?_ rfl rfl
+        rw [mem_compl, mem_filter, mem_filter]
+        exact ⟨fun h => ⟨mem_univ _, u, hu', fun hD => h ⟨mem_univ _, u, hu', hD⟩, hQ b u hu⟩,
+          fun ⟨_, u', h1, h2, _⟩ ⟨_, u'', h3, h4⟩ => h2 (h1.unique h3 ▸ h4)⟩
     have hy := mem_inv_of_bad (K := K) (F' := F') f P (fun b hb => (mem_filter.1 hb).2) hx
     have h4 := hJ _ ((K.cdata C).mul_piKron_mem_ops _ v _ m hN
-      (f := blkPart Pᶜ f) fun x hx => hf x fun h => hx (by simp [blkPart, h])) _
+      (f := blkPart G f) fun x hx => hf x fun h => hx (by simp [blkPart, h])) _
         (logical_mem_inv U hy)
-    rw [bdec_mul, ← mulVec_mulVec, ← logical_comm_of_idle hD hK hf Pᶜ hG U hy] at h4
-    rw [bdec_mul, bdec_mul, bdec_logOp, piKron_eq_blkPart P f, bdec_mul, ← mulVec_mulVec,
+    rw [bdec_mul, ← mulVec_mulVec, ← logical_comm_of_idle hD hK hf G hG U hy] at h4
+    rw [bdec_mul, bdec_mul, bdec_logOp, piKron_eq_blkPart P f, hPG, bdec_mul, ← mulVec_mulVec,
       ← mulVec_mulVec, ← mulVec_mulVec]
     exact h4
   have h : (K.cdata C).ops (Fc K C F') v (aft K C k) m *

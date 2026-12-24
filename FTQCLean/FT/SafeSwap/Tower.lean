@@ -199,30 +199,18 @@ variable [DecidableEq Out] {ν : Out → ℝ} {e : ℝ}
 
 /-- **The two rates down the tower**: below the stated bounds, the bounds for the level `0` at the
 rates iterated `l` times hold for the level `l`. -/
-theorem QSpec.SharpClose.safeTower (h : IsLines Adj T N) (hr : IsSwapRule Adj r K) :
-    ∀ (l : ℕ) {ρ : Bool → ℝ}, 0 ≤ ρ → safeC K * ρ false ≤ 1 / 2 →
-      8 * (ρ true + 2 * (safeN K + 1) * ρ false) ≤ 1 →
-      QSpec.SharpClose.{w} T.spec
-        (fun j => (fragStep (safeC K) (safeN K) 1)^[l] ρ (T.spec.injKind j)) ν e →
-      QSpec.SharpClose.{w} (T.safeTower hr N l).spec
-        (fun y => ρ ((T.safeTower hr N l).spec.injKind y)) ν e
-  | 0, _, _, _, _, hs => hs
-  | l + 1, ρ, hρ, hc, hω, hs => by
-    have hC := safeC_pos K
-    have hN := safeN_nonneg K
-    have hc0 : 0 ≤ ρ false := hρ false
-    have hNc : 0 ≤ safeN K * ρ false := mul_nonneg hN hc0
-    have h1 : safeC K * ρ false ^ 2 ≤ ρ false / 2 := by nlinarith
-    have h2 : 0 ≤ safeC K * ρ false ^ 2 := by positivity
-    refine SharpClose.safeNext (h.safeTower hr l) hr hρ hc hω
-      (safeTower h hr l (mapsTo_fragStep hC.le hN 1 hρ) ?_ ?_ ?_)
-    · simp only [fragStep]
-      nlinarith
-    · simp only [fragStep]
-      rw [show 1 + 1 = 2 from rfl]
-      nlinarith
-    · simp only [← Function.iterate_succ_apply]
-      exact hs
+theorem QSpec.SharpClose.safeTower (h : IsLines Adj T N) (hr : IsSwapRule Adj r K) (l : ℕ)
+    {ρ : Bool → ℝ} (hρ : 0 ≤ ρ) (hc : safeC K * ρ false ≤ 1 / 2)
+    (hω : 8 * (ρ true + 2 * (safeN K + 1) * ρ false) ≤ 1)
+    (hs : QSpec.SharpClose.{w} T.spec
+      (fun j => (fragStep (safeC K) (safeN K) 1)^[l] ρ (T.spec.injKind j)) ν e) :
+    QSpec.SharpClose.{w} (T.safeTower hr N l).spec
+      (fun y => ρ ((T.safeTower hr N l).spec.injKind y)) ν e :=
+  of_iterate_fragStep (safeC_pos K) (safeN_nonneg K)
+    (P := fun l ρ => QSpec.SharpClose.{w} (T.safeTower hr N l).spec
+      (fun y => ρ ((T.safeTower hr N l).spec.injKind y)) ν e)
+    (fun l {_} hρ hc hω hs => SharpClose.safeNext (h.safeTower hr l) hr hρ hc hω hs)
+    l hρ hc hω hs
 
 end Tower
 

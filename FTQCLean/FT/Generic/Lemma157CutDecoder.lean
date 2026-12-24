@@ -45,10 +45,11 @@ variable {Lb' Lb : Type} [Fintype Lb'] [DecidableEq Lb'] [Fintype Lb] [Decidable
   {A' : Alphabet Lb'} {A : Alphabet Lb} {W Sc Rb : Type}
   [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb]
 
-/-- **The first location from the time `k` on, on every system, has a shape in `Q`.** -/
+/-- **The first location from the time `k` on, on every system on which there is one, has a shape in
+`Q`.** -/
 def ACircuit.FirstIn {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B]
     (C : ACircuit A n B M Out) (Q : A.Sh → Prop) (k : ℕ) : Prop :=
-  ∀ b, ∃ j, C.nxt k b = some j ∧ Q (C.prog.sh j)
+  ∀ b j, C.nxt k b = some j → Q (C.prog.sh j)
 
 variable (K : Kit A' A W Sc Rb) {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B]
   (C : ACircuit A' n B M Out)
@@ -93,13 +94,26 @@ theorem nxt_compile {k : ℕ} {b : B} {u : Fin (n + 2)} (hu : C.nxt k b = some u
   rw [← h3, Equiv.symm_apply_apply]
   exact hx
 
+/-- If a location of the simulation after a cut acts on a system, a location of the circuit acts on
+its block. -/
+theorem exists_nxt_of_compile {k : ℕ} {b : B} {w : W} {x : Fin (K.nc C + 2)}
+    (hx : (K.compile C).nxt (K.cutPos C k) (b, w) = some x) : ∃ u, C.nxt k b = some u := by
+  refine Option.ne_none_iff_exists'.1 fun hb => ?_
+  have h2 := (K.cdata C).nxt_comap (K.locE C) ((List.finRange (K.nc C + 2)).drop (K.cutPos C k))
+    (b, w)
+  rw [K.drop_cutPos C k, aft, K.nxt_flatMap_segL_eq_none C hb w] at h2
+  have h3 : ((K.cdata C).comap (K.locE C)).nxt
+      ((List.finRange (K.nc C + 2)).drop (K.cutPos C k)) (b, w) = some x := hx
+  rw [h3] at h2
+  cases h2
+
 /-- The first locations of the simulation have shapes that idle, if those of the circuit do. -/
 theorem firstIn_compile {k : ℕ} {Q : A.Sh → Prop} (h : C.FirstIn (K.Idle Q) k) :
     (K.compile C).FirstIn Q (K.cutPos C k) := by
-  rintro ⟨b, w⟩
-  obtain ⟨u, hu, hQ⟩ := h b
-  obtain ⟨i, h1, h2⟩ := nxt_compile hu hQ w
-  refine ⟨_, h1, ?_⟩
+  rintro ⟨b, w⟩ x hx
+  obtain ⟨u, hu⟩ := exists_nxt_of_compile hx
+  obtain ⟨i, h1, h2⟩ := nxt_compile hu (h b u hu) w
+  obtain rfl := Option.some_injective _ (h1.symm.trans hx)
   change Q (K.csh C (K.locE C ((K.locE C).symm (.inl ⟨u, i⟩))))
   rw [Equiv.apply_symm_apply]
   exact h2
@@ -110,8 +124,10 @@ theorem exists_of_mem_startSet {Q : A.Sh → Prop} (h : C.FirstIn (K.Idle Q) 0)
     {x : Fin (K.nc C + 2)} (hx : x ∈ (K.compile C).startSet) :
     ∃ u ∈ C.startSet, ∃ i, K.locE C x = .inl ⟨u, i⟩ := by
   obtain ⟨⟨b, w⟩, hbw⟩ := (mem_filter.1 hx).2
-  obtain ⟨u, hu, hQ⟩ := h b
-  obtain ⟨i, h1, -⟩ := nxt_compile hu hQ w
+  have h0 : K.cutPos C 0 = 0 := by
+    rw [cutPos, List.take_zero, List.flatMap_nil, List.length_nil]
+  obtain ⟨u, hu⟩ := exists_nxt_of_compile (k := 0) (h0.symm ▸ hbw)
+  obtain ⟨i, h1, -⟩ := nxt_compile hu (h b u hu) w
   rw [cutPos, List.take_zero, List.flatMap_nil, List.length_nil, hbw, Option.some_inj] at h1
   exact ⟨u, mem_filter.2 ⟨mem_univ _, b, hu⟩, i, by rw [h1, Equiv.apply_symm_apply]⟩
 
