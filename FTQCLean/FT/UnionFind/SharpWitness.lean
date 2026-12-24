@@ -408,11 +408,14 @@ section Total
 
 variable {z : E → F2} {ε F : Finset E} {C p : E → F2} {P : E → Prop} {Z : Finset E} {e₀ : E}
 
-/-- **The sharp count.** The linked edges of `Z` together with `e₀`, outside the erasure and without
-`e₀` if it is no error, number at most twice the errors of `Z` outside the erasure. The errors among
-them are included. -/
-theorem card_insert_linked_le (hF : IsForest ends O F)
-    (hFU : ∀ e ∈ F, z e = 0 → e ∈ ufErasure ends O (relBd ends O z) ε)
+/-- **The sharp count, with extra edges and errors that are not grown.** The forest `F` may contain
+edges of a set `X` that are neither grown nor errors, and `B` is a set of errors among the linked
+edges that are not grown. Each edge of `X` costs one more edge. An error that is not grown has
+collected activity at most `1`, which saves half an edge. -/
+theorem card_insert_linked_add_le {X B : Finset E} (hF : IsForest ends O F)
+    (hFU : ∀ e ∈ F, z e = 0 → e ∈ ufErasure ends O (relBd ends O z) ε ∨ e ∈ X)
+    (hB : ∀ e ∈ B, z e ≠ 0 ∧ e ∉ ufErasure ends O (relBd ends O z) ε)
+    (hBW : B ⊆ insert e₀ (linkedIn ends O z ε F C p Z))
     (hs : ∀ t, Spans ends O (grownAt ends O (relBd ends O z) ε t)
       (F ∩ grownAt ends O (relBd ends O z) ε t))
     (hC : C ∈ supp F) (hCz : relBd ends O C = relBd ends O z) (hp : p ∈ supp F) (he₀ : e₀ ∉ F)
@@ -421,10 +424,11 @@ theorem card_insert_linked_le (hF : IsForest ends O F)
     (hP : ∀ e, Linked ends O (grownAt ends O (relBd ends O z) ε) F C p e → P e)
     (hPz : ∀ e, z e ≠ 0 → P e) (hGZ : ∀ e ∈ cycleEdges p e₀, e ∈ Z)
     (hopen : (∀ v, ¬ O v) ∨ ∃ g ∈ cycleEdges p e₀, ∃ v, O v ∧ Inc ends g v) :
-    #((insert e₀ (linkedIn ends O z ε F C p Z)) \ ε) ≤ 2 * #(Z.filter (z · ≠ 0) \ ε) + 1 := by
+    2 * #((insert e₀ (linkedIn ends O z ε F C p Z)) \ ε) + #B ≤
+      4 * #(Z.filter (z · ≠ 0) \ ε) + 2 + 2 * #X := by
   classical
-  rw [← grownAt_card] at hFU
-  generalize Fintype.card (E × Bool) = T at hFU
+  rw [← grownAt_card] at hFU hB
+  generalize Fintype.card (E × Bool) = T at hFU hB
   set σ := relBd ends O z with hσ
   set W := linkedIn ends O z ε F C p Z with hW
   set W' := insert e₀ W with hW'
@@ -472,15 +476,17 @@ theorem card_insert_linked_le (hF : IsForest ends O F)
     exact sum_le_sum fun t _ => (sum_activity_insert_le hF hs hC hCz hp he₀ hrel hZ hP hGZ hopen
       t).trans (Nat.mul_le_mul_left 2 (hact t))
   -- completed edges
-  set N := ((W' \ ε).filter (z · = 0)).erase e₀ with hN
+  set N := ((W' \ ε).filter (z · = 0)).erase e₀ \ X with hN
   have hN2 : 2 * #N ≤ ∑ e ∈ N, A e := by
     rw [mul_comm, ← smul_eq_mul, ← sum_const]
     refine sum_le_sum fun e he => ?_
+    obtain ⟨he, heX⟩ := mem_sdiff.1 he
     obtain ⟨hne, he⟩ := mem_erase.1 he
     obtain ⟨he, hze⟩ := mem_filter.1 he
     obtain ⟨heW, heε⟩ := mem_sdiff.1 he
     have heF : e ∈ F := (mem_linkedIn.1 ((mem_insert.1 heW).resolve_left hne)).2.mem_forest hC hp
-    exact two_le_sum_activity (σ := σ) (ε := ε) hF hs heF heε (hFU e heF hze)
+    exact two_le_sum_activity (σ := σ) (ε := ε) hF hs heF heε
+      ((hFU e heF hze).resolve_right heX)
   -- bookkeeping
   have hWZ : W' ⊆ Z := fun e he => by
     rcases mem_insert.1 he with rfl | he
@@ -496,7 +502,7 @@ theorem card_insert_linked_le (hF : IsForest ends O F)
     exact he' (mem_sdiff.2 ⟨he, h⟩)
   have h2 : ∑ e ∈ N, A e + ∑ e ∈ (W' \ ε).filter (z · ≠ 0), A e ≤ ∑ e ∈ W', A e := by
     have h3 : ∑ e ∈ N, A e ≤ ∑ e ∈ (W' \ ε).filter (z · = 0), A e :=
-      sum_le_sum_of_subset (erase_subset _ _)
+      sum_le_sum_of_subset (sdiff_subset.trans (erase_subset _ _))
     have h4 : ∑ e ∈ (W' \ ε).filter (z · = 0), A e + ∑ e ∈ (W' \ ε).filter (z · ≠ 0), A e =
         ∑ e ∈ W' \ ε, A e := sum_filter_add_sum_filter_not _ _ _
     have h5 : ∑ e ∈ W' \ ε, A e ≤ ∑ e ∈ W', A e := sum_le_sum_of_subset sdiff_subset
@@ -505,15 +511,149 @@ theorem card_insert_linked_le (hF : IsForest ends O F)
       ∑ e ∈ M, A e := sum_sdiff hWM
   have h4 : ∑ e ∈ M \ (W' \ ε).filter (z · ≠ 0), A e ≤
       #(M \ (W' \ ε).filter (z · ≠ 0)) * 2 := sum_le_card_nsmul _ _ 2 fun e _ => hA2 e
-  have h5 : ∑ e ∈ (W' \ ε).filter (z · ≠ 0), A e ≤ #((W' \ ε).filter (z · ≠ 0)) * 2 :=
-    sum_le_card_nsmul _ _ 2 fun e _ => hA2 e
+  have hBE : B ⊆ (W' \ ε).filter (z · ≠ 0) := fun e he => by
+    refine mem_filter.2 ⟨mem_sdiff.2 ⟨hBW he, fun h => (hB e he).2 ?_⟩, (hB e he).1⟩
+    exact grownAt_mono (Nat.zero_le T) (by rwa [grownAt_zero])
+  have hB1 : ∑ e ∈ B, A e ≤ #B * 1 := by
+    refine sum_le_card_nsmul _ _ 1 fun e he => ?_
+    have h5 := (sum_activity_le (ends := ends) (O := O) (σ := σ) (ε := ε) T e).trans
+      (halfCount_le_two T e)
+    have h6 := sum_activity_le (ends := ends) (O := O) (σ := σ) (ε := ε) T e
+    have h7 := mt halfCount_eq_two_iff.1 (hB e he).2
+    have h8 := halfCount_le_two (ends := ends) (O := O) (σ := σ) (ε := ε) T e
+    simp only [hA]
+    omega
+  have h5 : ∑ e ∈ (W' \ ε).filter (z · ≠ 0), A e + #B ≤ #((W' \ ε).filter (z · ≠ 0)) * 2 := by
+    have h9 := sum_sdiff hBE (f := A)
+    have h10 : ∑ e ∈ (W' \ ε).filter (z · ≠ 0) \ B, A e ≤
+        #((W' \ ε).filter (z · ≠ 0) \ B) * 2 := sum_le_card_nsmul _ _ 2 fun e _ => hA2 e
+    have h11 := card_sdiff_add_card_eq_card hBE
+    omega
   have h6 : #((W' \ ε).filter (z · = 0)) + #((W' \ ε).filter (z · ≠ 0)) = #(W' \ ε) :=
     card_filter_add_card_filter_not _
   have h7 := card_sdiff_add_card_eq_card hWM
-  have h8 : #((W' \ ε).filter (z · = 0)) ≤ #N + 1 := by
-    rw [hN]
-    exact Nat.sub_le_iff_le_add.1 pred_card_le_card_erase
+  have h8 : #((W' \ ε).filter (z · = 0)) ≤ #N + #X + 1 := by
+    have h9 : #((W' \ ε).filter (z · = 0)) ≤ #(((W' \ ε).filter (z · = 0)).erase e₀) + 1 :=
+      Nat.sub_le_iff_le_add.1 pred_card_le_card_erase
+    have h10 : #(((W' \ ε).filter (z · = 0)).erase e₀) ≤ #N + #X := by
+      rw [hN]
+      exact card_le_card_sdiff_add_card
+    omega
   omega
+
+/-- **The sharp count.** The linked edges of `Z` together with `e₀`, outside the erasure and without
+`e₀` if it is no error, number at most twice the errors of `Z` outside the erasure. The errors among
+them are included. -/
+theorem card_insert_linked_le (hF : IsForest ends O F)
+    (hFU : ∀ e ∈ F, z e = 0 → e ∈ ufErasure ends O (relBd ends O z) ε)
+    (hs : ∀ t, Spans ends O (grownAt ends O (relBd ends O z) ε t)
+      (F ∩ grownAt ends O (relBd ends O z) ε t))
+    (hC : C ∈ supp F) (hCz : relBd ends O C = relBd ends O z) (hp : p ∈ supp F) (he₀ : e₀ ∉ F)
+    (hrel : relBd ends O p = relBd ends O (Pi.single e₀ 1))
+    (hZ : IsUnionOfComponents ends O P Z)
+    (hP : ∀ e, Linked ends O (grownAt ends O (relBd ends O z) ε) F C p e → P e)
+    (hPz : ∀ e, z e ≠ 0 → P e) (hGZ : ∀ e ∈ cycleEdges p e₀, e ∈ Z)
+    (hopen : (∀ v, ¬ O v) ∨ ∃ g ∈ cycleEdges p e₀, ∃ v, O v ∧ Inc ends g v) :
+    #((insert e₀ (linkedIn ends O z ε F C p Z)) \ ε) ≤ 2 * #(Z.filter (z · ≠ 0) \ ε) + 1 := by
+  have h := card_insert_linked_add_le (X := ∅) (B := ∅) hF (fun e he hz => Or.inl (hFU e he hz))
+    (by simp) (empty_subset _) hs hC hCz hp he₀ hrel hZ hP hPz hGZ hopen
+  simp only [card_empty] at h
+  omega
+
+/-- **A sharp connected witness for a nontrivial cycle.** Let `w ∉ S` be a relative cycle on grown
+edges, errors and the edges of `X`. Let every such cycle have at least `β` edges that are neither
+grown nor in `X`. Then there is a connected set `T` of edges with `t` erased edges and `s` errors
+outside the erasure such that `2 d + β ≤ 2 t + 4 s + 2 + 2 |X|`, and `T` has at most
+`2 s + 1 + |X|` further edges. -/
+theorem exists_sharp_witness_of_cycle {S : Submodule F2 (E → F2)} {d β : ℕ} {X : Finset E}
+    (hd : ∀ w, relBd ends O w = 0 → #(univ.filter (w · ≠ 0)) < d → w ∈ S)
+    (hopen : (∀ v, ¬ O v) ∨ ∀ w, relBd ends O w = 0 →
+      (∀ e, w e ≠ 0 → ∀ v, Inc ends e v → ¬ O v) → w ∈ S)
+    {w : E → F2} (hw : w ∈ supp (ufErasure ends O (relBd ends O z) ε ∪ univ.filter (z · ≠ 0) ∪ X))
+    (hw0 : relBd ends O w = 0) (hwS : w ∉ S)
+    (hβ : ∀ w, relBd ends O w = 0 → w ∉ S →
+      β ≤ #((univ.filter (w · ≠ 0) \ ufErasure ends O (relBd ends O z) ε) \ X)) :
+    ∃ T : Finset E, (edgeGraph ends O).IsConnectedFinset T ∧
+      2 * d + β ≤ 2 * #(T ∩ ε) + 4 * #(T.filter (z · ≠ 0) \ ε) + 2 + 2 * #X ∧
+      #((T \ ε).filter (z · = 0)) ≤ 2 * #(T.filter (z · ≠ 0) \ ε) + 1 + #X := by
+  classical
+  obtain ⟨F, hF, hsD, hs⟩ : ∃ F, IsForest ends O F ∧
+      Spans ends O (ufErasure ends O (relBd ends O z) ε ∪ univ.filter (z · ≠ 0) ∪ X) F ∧
+      ∀ t, Spans ends O (grownAt ends O (relBd ends O z) ε t)
+        (F ∩ grownAt ends O (relBd ends O z) ε t) := by
+    obtain ⟨F₁, hF₁, hF₁U, hs₁⟩ := exists_growthForest (ends := ends) (O := O) (relBd ends O z) ε
+    obtain ⟨F, hF₁F, hF, hs⟩ := exists_spans_extending hF₁ (hF₁U.trans
+      ((subset_union_left (s₂ := univ.filter (z · ≠ 0))).trans (subset_union_left (s₂ := X))))
+    refine ⟨F, hF, hs, fun t => ⟨inter_subset_right, fun c hc => ?_⟩⟩
+    obtain ⟨a, ha, h⟩ := (hs₁ t).2 c hc
+    exact ⟨a, supp_mono (inter_subset_inter_right hF₁F) ha, h⟩
+  obtain ⟨C, hC, hCz⟩ := hsD.2 z fun e he => by
+    by_contra h
+    exact he (mem_union_left _ (mem_union_right _ (mem_filter.2 ⟨mem_univ _, h⟩)))
+  have hDU : ∀ e ∈ ufErasure ends O (relBd ends O z) ε ∪ univ.filter (z · ≠ 0) ∪ X, z e = 0 →
+      e ∈ ufErasure ends O (relBd ends O z) ε ∨ e ∈ X := by
+    intro e he hze
+    rcases mem_union.1 he with h | h
+    · rcases mem_union.1 h with h | h
+      · exact Or.inl h
+      · exact absurd hze (mem_filter.1 h).2
+    · exact Or.inr h
+  obtain ⟨e₀, he₀D, he₀F, p, hp, hrel, hne⟩ := exists_cycle_of_notMem hF hsD hw hw0 hwS
+  have hcyc := relBd_cycle hrel
+  have hcycE : univ.filter ((Pi.single e₀ (1 : F2) + p : E → F2) · ≠ 0) = cycleEdges p e₀ := by
+    ext e
+    rw [mem_filter, mem_cycleEdges_iff hp he₀F]
+    simp
+  have hdG : d ≤ #(cycleEdges p e₀) := by
+    by_contra h
+    exact hne (hd _ hcyc (hcycE ▸ not_le.1 h))
+  have hG : (∀ v, ¬ O v) ∨ ∃ g ∈ cycleEdges p e₀, ∃ v, O v ∧ Inc ends g v := by
+    refine hopen.imp id fun h => ?_
+    by_contra hno
+    push Not at hno
+    exact hne (h _ hcyc fun e he v hev hv =>
+      hno e ((mem_cycleEdges_iff hp he₀F).2 he) v hv hev)
+  obtain ⟨T, hconn, he₀T, hTP, hT⟩ := exists_component (ends := ends) (O := O)
+    (P := fun e => Linked ends O (grownAt ends O (relBd ends O z) ε) F C p e ∨ z e ≠ 0 ∨ e = e₀)
+    (e₀ := e₀) (Or.inr (Or.inr rfl))
+  have hGT := cycleEdges_subset
+    (P := fun e => Linked ends O (grownAt ends O (relBd ends O z) ε) F C p e ∨ z e ≠ 0 ∨ e = e₀)
+    hF hp hrel (fun e he => Or.inl (.base he)) (Or.inr (Or.inr rfl)) he₀T hT
+  have hGW : ∀ e ∈ cycleEdges p e₀, e ∈ insert e₀ (linkedIn ends O z ε F C p T) := fun e he => by
+    rcases mem_cycleEdges.1 he with rfl | h
+    · exact mem_insert_self _ _
+    · exact mem_insert_of_mem (mem_linkedIn.2 ⟨hGT e he, .base h⟩)
+  set B := (cycleEdges p e₀ \ ufErasure ends O (relBd ends O z) ε) \ X with hB
+  have hBβ : β ≤ #B := by
+    have h := hβ _ hcyc hne
+    rwa [hcycE] at h
+  have h1 := card_insert_linked_add_le (X := X) (B := B) hF
+    (fun e he hze => hDU e (hsD.1 he) hze) (fun e he => by
+      obtain ⟨he, heX⟩ := mem_sdiff.1 he
+      obtain ⟨he, heU⟩ := mem_sdiff.1 he
+      refine ⟨fun hze => ?_, heU⟩
+      have heD : e ∈ ufErasure ends O (relBd ends O z) ε ∪ univ.filter (z · ≠ 0) ∪ X := by
+        rcases mem_cycleEdges.1 he with rfl | h
+        · exact he₀D
+        · exact hsD.1 (by_contra fun h' => h (hp e h'))
+      exact (hDU e heD hze).elim heU heX)
+    (fun e he => hGW e (mem_sdiff.1 (mem_sdiff.1 he).1).1)
+    hs hC hCz hp he₀F hrel hT (fun _ h => Or.inl h) (fun _ h => Or.inr (Or.inl h)) hGT hG
+  set W' := insert e₀ (linkedIn ends O z ε F C p T)
+  have h2 : (T \ ε).filter (z · = 0) ⊆ W' \ ε := fun e he => by
+    obtain ⟨he, hze⟩ := mem_filter.1 he
+    obtain ⟨heT, heε⟩ := mem_sdiff.1 he
+    refine mem_sdiff.2 ⟨?_, heε⟩
+    rcases hTP e heT with h | h | rfl
+    · exact mem_insert_of_mem (mem_linkedIn.2 ⟨heT, h⟩)
+    · exact absurd hze h
+    · exact mem_insert_self _ _
+  have h3 : cycleEdges p e₀ \ ε ⊆ W' \ ε := sdiff_subset_sdiff hGW Subset.rfl
+  have h4 := card_le_card h2
+  have h5 := card_le_card h3
+  have h6 := card_inter_add_card_sdiff (cycleEdges p e₀) ε
+  have h7 := card_le_card (inter_subset_inter_right (u := ε) hGT)
+  exact ⟨T, hconn, by omega, by omega⟩
 
 /-- **A sharp connected witness for failure.** Let every relative cycle of weight less than `d` lie
 in the stabilizer space `S`, and let there be no open vertices, or let every cycle that avoids the
@@ -531,54 +671,14 @@ theorem exists_sharp_witness_of_fail {S : Submodule F2 (E → F2)} {d : ℕ}
       d ≤ #(T ∩ ε) + 2 * #(T.filter (z · ≠ 0) \ ε) + 1 ∧
       #((T \ ε).filter (z · = 0)) ≤ 2 * #(T.filter (z · ≠ 0) \ ε) + 1 := by
   classical
-  obtain ⟨F, hF, hsD, hs⟩ := exists_growthForest_errors ends O z ε
-  obtain ⟨C, hC, hCz⟩ := hsD.2 z fun e he => by
-    by_contra h
-    exact he (mem_union_right _ (mem_filter.2 ⟨mem_univ _, h⟩))
-  have hFU : ∀ e ∈ F, z e = 0 → e ∈ ufErasure ends O (relBd ends O z) ε := fun e he hze =>
-    (mem_union.1 (hsD.1 he)).resolve_right fun h => (mem_filter.1 h).2 hze
   obtain ⟨w, hw, hw0, hwS⟩ : ∃ w ∈ supp (ufErasure ends O (relBd ends O z) ε ∪
       univ.filter (z · ≠ 0)), relBd ends O w = 0 ∧ w ∉ S := by
     by_contra hno
     push Not at hno
     exact hfail (uf_corrects_of hF₀ hs₀ hno hrun)
-  obtain ⟨e₀, -, he₀F, p, hp, hrel, hne⟩ := exists_cycle_of_notMem hF hsD hw hw0 hwS
-  have hcyc := relBd_cycle hrel
-  have hdG : d ≤ #(cycleEdges p e₀) := by
-    by_contra h
-    refine hne (hd _ hcyc (lt_of_le_of_lt ?_ (not_le.1 h)))
-    exact card_le_card fun e he => (mem_cycleEdges_iff hp he₀F).2 (mem_filter.1 he).2
-  have hG : (∀ v, ¬ O v) ∨ ∃ g ∈ cycleEdges p e₀, ∃ v, O v ∧ Inc ends g v := by
-    refine hopen.imp id fun h => ?_
-    by_contra hno
-    push Not at hno
-    exact hne (h _ hcyc fun e he v hev hv =>
-      hno e ((mem_cycleEdges_iff hp he₀F).2 he) v hv hev)
-  obtain ⟨T, hconn, he₀T, hTP, hT⟩ := exists_component (ends := ends) (O := O)
-    (P := fun e => Linked ends O (grownAt ends O (relBd ends O z) ε) F C p e ∨ z e ≠ 0 ∨ e = e₀)
-    (e₀ := e₀) (Or.inr (Or.inr rfl))
-  have hGT := cycleEdges_subset
-    (P := fun e => Linked ends O (grownAt ends O (relBd ends O z) ε) F C p e ∨ z e ≠ 0 ∨ e = e₀)
-    hF hp hrel (fun e he => Or.inl (.base he)) (Or.inr (Or.inr rfl)) he₀T hT
-  have h1 := card_insert_linked_le hF hFU hs hC hCz hp he₀F hrel hT (fun _ h => Or.inl h)
-    (fun _ h => Or.inr (Or.inl h)) hGT hG
-  set W' := insert e₀ (linkedIn ends O z ε F C p T)
-  have h2 : (T \ ε).filter (z · = 0) ⊆ W' \ ε := fun e he => by
-    obtain ⟨he, hze⟩ := mem_filter.1 he
-    obtain ⟨heT, heε⟩ := mem_sdiff.1 he
-    refine mem_sdiff.2 ⟨?_, heε⟩
-    rcases hTP e heT with h | h | rfl
-    · exact mem_insert_of_mem (mem_linkedIn.2 ⟨heT, h⟩)
-    · exact absurd hze h
-    · exact mem_insert_self _ _
-  have h3 : cycleEdges p e₀ \ ε ⊆ W' \ ε := sdiff_subset_sdiff (fun e he => by
-    rcases mem_cycleEdges.1 he with rfl | h
-    · exact mem_insert_self _ _
-    · exact mem_insert_of_mem (mem_linkedIn.2 ⟨hGT e he, .base h⟩)) Subset.rfl
-  have h4 := card_le_card h2
-  have h5 := card_le_card h3
-  have h6 := card_inter_add_card_sdiff (cycleEdges p e₀) ε
-  have h7 := card_le_card (inter_subset_inter_right (u := ε) hGT)
+  obtain ⟨T, hconn, h1, h2⟩ := exists_sharp_witness_of_cycle (β := 0) (X := ∅) hd hopen
+    (by rwa [union_empty]) hw0 hwS fun _ _ _ => Nat.zero_le _
+  simp only [card_empty] at h1 h2
   exact ⟨T, hconn, by omega, by omega⟩
 
 end Total
