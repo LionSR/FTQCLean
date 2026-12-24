@@ -63,28 +63,11 @@ theorem singleShot_rounds_regime {s D d : ℕ} {lam ε ρ α : ℝ} (hD : 1 ≤ 
         (1 + (s ^ 8 : ℕ) * (96 / (ε * ρ * α) + 128 * D / ε)) * noiseWt (η t) <
       ((s ^ 2 * Fintype.card G / (4 * D) + 1 : ℕ) : ℝ)) :
     ∀ t, ∃ y : Sq A B → F2, x t + y ∈ (code CA CB).C_X ∧ (hammingNorm y : ℝ) ≤ b := by
-  have hDr : (0 : ℝ) < D := by exact_mod_cast hD
-  have hs0 : 0 < s := by
-    have : 0 < 32768 * D ^ 3 := by positivity
-    omega
+  obtain ⟨hDr, hs0, hl2, hδd⟩ := regime_bounds hD hs hd hlam hlamS
   -- the distance
-  have hdist := (CSSCode.distGE_toStabCode_iff.1
+  have hdist' := (mem_of_hammingNorm_lt
     (distGE_linear hD hs hd hΔA.le hΔB.le hlam hlamS hA hB hdA hdB hdA' hdB' hrob hrob' hpunct
       hpunct')).1
-  have hdist' : ∀ x ∈ (code CA CB).C_Z.dual,
-      (hammingNorm x : ℝ) < ((s ^ 2 * Fintype.card G / (4 * D) + 1 : ℕ) : ℝ) →
-      x ∈ (code CA CB).C_X := fun x hx hlt => hdist x hx (by exact_mod_cast hlt)
-  -- the spectral bound `λ² ≤ 4 Δ`
-  have hl2 : lam ^ 2 ≤ 4 * ((s ^ 8 : ℕ) : ℝ) := by
-    push_cast
-    have : lam ^ 2 ≤ (2 * (s : ℝ) ^ 4) ^ 2 := pow_le_pow_left₀ hlam hlamS 2
-    linarith [show (2 * (s : ℝ) ^ 4) ^ 2 = 4 * (s : ℝ) ^ 8 by ring]
-  -- the relative distance `1 / D`
-  have hδd : 1 / (D : ℝ) * ((s ^ 8 : ℕ) : ℝ) ≤ d := by
-    rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ hDr]
-    have : ((s ^ 8 : ℕ) : ℝ) ≤ (D * d : ℕ) := by exact_mod_cast hd
-    push_cast at this ⊢
-    linarith
   have hK : 128 / (ε * (1 / (D : ℝ))) = 128 * D / ε := by field_simp
   refine singleShot_rounds (δ := 1 / (D : ℝ)) (L := 4) hε hε1 hρ hα (by positivity) hpe hΔA hΔB
     (pow_pos hs0 8) hδd hdA hdB (by norm_num) hlam hlam hl2 hl2 hA hB ?_ ?_ ?_ hdist' x η f Lf

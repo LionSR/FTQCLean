@@ -40,21 +40,29 @@ namespace QuantumTanner
 variable {G : Type*} [Group G] [Fintype G] [DecidableEq G] {A B : Finset G}
 variable {CA : LinearCode F2 A} {CB : LinearCode F2 B}
 
+/-! The regime of `distGE_linear`, with the parameters `ε, ρ, α` of the decoder. -/
+
+variable {s D d : ℕ} {lam ε ρ α : ℝ}
+  (hD : 1 ≤ D)
+  (hs : 32768 * D ^ 3 ≤ s) (hd : s ^ 8 ≤ D * d) (hΔA : A.card = s ^ 8) (hΔB : B.card = s ^ 8)
+  (hlam : 0 ≤ lam) (hlamS : lam ≤ 2 * s ^ 4)
+  (hA : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, leftOp A v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
+  (hB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
+  (hdA : ∀ a ∈ CA, a ≠ 0 → d ≤ hammingNorm a) (hdB : ∀ b ∈ CB, b ≠ 0 → d ≤ hammingNorm b)
+  (hdA' : ∀ a ∈ CA.dual, a ≠ 0 → d ≤ hammingNorm a)
+  (hdB' : ∀ b ∈ CB.dual, b ≠ 0 → d ≤ hammingNorm b)
+  (hrob : IsRobust CA CB d d (s ^ 10)) (hrob' : IsRobust CA.dual CB.dual d d (s ^ 10))
+  (hpunct : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ s ^ 7 →
+    IsRobust (CA.puncture A') (CB.puncture B') (d - s ^ 7) (d - s ^ 7) (s ^ 11))
+  (hpunct' : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ s ^ 7 →
+    IsRobust (CA.dual.puncture A') (CB.dual.puncture B') (d - s ^ 7) (d - s ^ 7) (s ^ 11))
+  (hε : 0 < ε) (hε1 : ε < 1) (hρ : 0 < ρ) (hα : 0 < α)
+
+include hD hs hd hΔA hΔB hlam hlamS hA hB hdA hdB hdA' hdB' hrob hrob' hpunct hpunct' hε hε1 hρ hα
+
 /-- **The bit-flip single-shot memory in the linear-distance regime.** -/
-theorem singleShot_memory_stochastic_regime {s D d : ℕ} {lam ε ρ α : ℝ} (hD : 1 ≤ D)
-    (hs : 32768 * D ^ 3 ≤ s) (hd : s ^ 8 ≤ D * d) (hΔA : A.card = s ^ 8) (hΔB : B.card = s ^ 8)
-    (hlam : 0 ≤ lam) (hlamS : lam ≤ 2 * s ^ 4)
-    (hA : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, leftOp A v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
-    (hB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
-    (hdA : ∀ a ∈ CA, a ≠ 0 → d ≤ hammingNorm a) (hdB : ∀ b ∈ CB, b ≠ 0 → d ≤ hammingNorm b)
-    (hdA' : ∀ a ∈ CA.dual, a ≠ 0 → d ≤ hammingNorm a)
-    (hdB' : ∀ b ∈ CB.dual, b ≠ 0 → d ≤ hammingNorm b)
-    (hrob : IsRobust CA CB d d (s ^ 10)) (hrob' : IsRobust CA.dual CB.dual d d (s ^ 10))
-    (hpunct : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ s ^ 7 →
-      IsRobust (CA.puncture A') (CB.puncture B') (d - s ^ 7) (d - s ^ 7) (s ^ 11))
-    (hpunct' : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ s ^ 7 →
-      IsRobust (CA.dual.puncture A') (CB.dual.puncture B') (d - s ^ 7) (d - s ^ 7) (s ^ 11))
-    (hε : 0 < ε) (hε1 : ε < 1) (hρ : 0 < ρ) (hα : 0 < α) (hpe : IsProductExpanding CA CB ρ)
+theorem singleShot_memory_stochastic_regime
+    (hpe : IsProductExpanding CA CB ρ)
     (hαL : 2048 * α ≤ (ε / D) ^ 2) (hαδ : 8 * α ≤ ε / D)
     (hbig : 12288 ≤ (ε * ρ * α) ^ 2 * (s ^ 8 : ℕ))
     {T : ℕ} [DecidableEq (RoundLoc A B)] {w : Finset (Fin T × RoundLoc A B) → ℝ}
@@ -88,25 +96,10 @@ theorem singleShot_memory_stochastic_regime {s D d : ℕ} {lam ε ρ α : ℝ} (
         (Lines.zero CA CB) LF →
       (∀ L', ¬ Step CA CB (mismatch CA CB (locSyn CA CB (x T))) ε ρ LF L') →
       x T + output CA CB (locSyn CA CB (x T)) LF ∈ (code CA CB).C_X := by
-  have hDr : (0 : ℝ) < D := by exact_mod_cast hD
-  have hs0 : 0 < s := by
-    have : 0 < 32768 * D ^ 3 := by positivity
-    omega
-  have hdist := (CSSCode.distGE_toStabCode_iff.1
+  obtain ⟨hDr, hs0, hl2, hδd⟩ := regime_bounds hD hs hd hlam hlamS
+  have hdist' := (mem_of_hammingNorm_lt
     (distGE_linear hD hs hd hΔA.le hΔB.le hlam hlamS hA hB hdA hdB hdA' hdB' hrob hrob' hpunct
       hpunct')).1
-  have hdist' : ∀ x ∈ (code CA CB).C_Z.dual,
-      (hammingNorm x : ℝ) < ((s ^ 2 * Fintype.card G / (4 * D) + 1 : ℕ) : ℝ) →
-      x ∈ (code CA CB).C_X := fun x hx hlt => hdist x hx (by exact_mod_cast hlt)
-  have hl2 : lam ^ 2 ≤ 4 * ((s ^ 8 : ℕ) : ℝ) := by
-    push_cast
-    have : lam ^ 2 ≤ (2 * (s : ℝ) ^ 4) ^ 2 := pow_le_pow_left₀ hlam hlamS 2
-    linarith [show (2 * (s : ℝ) ^ 4) ^ 2 = 4 * (s : ℝ) ^ 8 by ring]
-  have hδd : 1 / (D : ℝ) * ((s ^ 8 : ℕ) : ℝ) ≤ d := by
-    rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ hDr]
-    have : ((s ^ 8 : ℕ) : ℝ) ≤ (D * d : ℕ) := by exact_mod_cast hd
-    push_cast at this ⊢
-    linarith
   have hK : 128 / (ε * (1 / (D : ℝ))) = 128 * D / ε := by field_simp
   refine singleShot_memory_stochastic (δ := 1 / (D : ℝ)) (L := 4) hε hε1 hρ hα (by positivity)
     hpe hΔA hΔB (pow_pos hs0 8) hδd hdA hdB (by norm_num) hlam hlam hl2 hl2 hA hB ?_ ?_ ?_
@@ -120,20 +113,7 @@ theorem singleShot_memory_stochastic_regime {s D d : ℕ} {lam ε ρ α : ℝ} (
     linarith
 
 /-- **The phase-flip single-shot memory in the linear-distance regime.** -/
-theorem singleShot_memory_Z_stochastic_regime {s D d : ℕ} {lam ε ρ α : ℝ} (hD : 1 ≤ D)
-    (hs : 32768 * D ^ 3 ≤ s) (hd : s ^ 8 ≤ D * d) (hΔA : A.card = s ^ 8) (hΔB : B.card = s ^ 8)
-    (hlam : 0 ≤ lam) (hlamS : lam ≤ 2 * s ^ 4)
-    (hA : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, leftOp A v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
-    (hB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
-    (hdA : ∀ a ∈ CA, a ≠ 0 → d ≤ hammingNorm a) (hdB : ∀ b ∈ CB, b ≠ 0 → d ≤ hammingNorm b)
-    (hdA' : ∀ a ∈ CA.dual, a ≠ 0 → d ≤ hammingNorm a)
-    (hdB' : ∀ b ∈ CB.dual, b ≠ 0 → d ≤ hammingNorm b)
-    (hrob : IsRobust CA CB d d (s ^ 10)) (hrob' : IsRobust CA.dual CB.dual d d (s ^ 10))
-    (hpunct : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ s ^ 7 →
-      IsRobust (CA.puncture A') (CB.puncture B') (d - s ^ 7) (d - s ^ 7) (s ^ 11))
-    (hpunct' : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ s ^ 7 →
-      IsRobust (CA.dual.puncture A') (CB.dual.puncture B') (d - s ^ 7) (d - s ^ 7) (s ^ 11))
-    (hε : 0 < ε) (hε1 : ε < 1) (hρ : 0 < ρ) (hα : 0 < α)
+theorem singleShot_memory_Z_stochastic_regime
     (hpe' : IsProductExpanding CA.dual CB.dual ρ)
     (hαL : 2048 * α ≤ (ε / D) ^ 2) (hαδ : 8 * α ≤ ε / D)
     (hbig : 12288 ≤ (ε * ρ * α) ^ 2 * (s ^ 8 : ℕ))
@@ -173,25 +153,10 @@ theorem singleShot_memory_Z_stochastic_regime {s D d : ℕ} {lam ε ρ α : ℝ}
         ε ρ LF L') →
       x T + outputU CA.dual CB.dual (false, false)
         (locSynU CA.dual CB.dual (false, false) (x T)) LF ∈ (code CA CB).C_Z := by
-  have hDr : (0 : ℝ) < D := by exact_mod_cast hD
-  have hs0 : 0 < s := by
-    have : 0 < 32768 * D ^ 3 := by positivity
-    omega
-  have hdist := (CSSCode.distGE_toStabCode_iff.1
+  obtain ⟨hDr, hs0, hl2, hδd⟩ := regime_bounds hD hs hd hlam hlamS
+  have hdist' := (mem_of_hammingNorm_lt
     (distGE_linear hD hs hd hΔA.le hΔB.le hlam hlamS hA hB hdA hdB hdA' hdB' hrob hrob' hpunct
       hpunct')).2
-  have hdist' : ∀ z ∈ (code CA CB).C_X.dual,
-      (hammingNorm z : ℝ) < ((s ^ 2 * Fintype.card G / (4 * D) + 1 : ℕ) : ℝ) →
-      z ∈ (code CA CB).C_Z := fun z hz hlt => hdist z hz (by exact_mod_cast hlt)
-  have hl2 : lam ^ 2 ≤ 4 * ((s ^ 8 : ℕ) : ℝ) := by
-    push_cast
-    have : lam ^ 2 ≤ (2 * (s : ℝ) ^ 4) ^ 2 := pow_le_pow_left₀ hlam hlamS 2
-    linarith [show (2 * (s : ℝ) ^ 4) ^ 2 = 4 * (s : ℝ) ^ 8 by ring]
-  have hδd : 1 / (D : ℝ) * ((s ^ 8 : ℕ) : ℝ) ≤ d := by
-    rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ hDr]
-    have : ((s ^ 8 : ℕ) : ℝ) ≤ (D * d : ℕ) := by exact_mod_cast hd
-    push_cast at this ⊢
-    linarith
   have hK : 128 / (ε * (1 / (D : ℝ))) = 128 * D / ε := by field_simp
   refine singleShot_memory_Z_stochastic (δ := 1 / (D : ℝ)) (L := 4) hε hε1 hρ hα
     (by positivity) hpe' hΔA hΔB (pow_pos hs0 8) hδd hdA' hdB' (by norm_num) hlam hlam hl2 hl2
@@ -212,20 +177,7 @@ probability at most `T · 2^{-(k+1)}`. On every other fault path the memory succ
 sectors. This holds for all bit-flip and phase-flip data errors and syndrome noise supported on
 the faults, and for all runs of the two decoders: after `T` noisy rounds and a final noiseless
 round, the residual bit-flip error lies in `C_X` and the residual phase-flip error in `C_Z`. -/
-theorem singleShot_pauli_memory_regime {s D d : ℕ} {lam ε ρ α : ℝ} (hD : 1 ≤ D)
-    (hs : 32768 * D ^ 3 ≤ s) (hd : s ^ 8 ≤ D * d) (hΔA : A.card = s ^ 8) (hΔB : B.card = s ^ 8)
-    (hlam : 0 ≤ lam) (hlamS : lam ≤ 2 * s ^ 4)
-    (hA : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, leftOp A v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
-    (hB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
-    (hdA : ∀ a ∈ CA, a ≠ 0 → d ≤ hammingNorm a) (hdB : ∀ b ∈ CB, b ≠ 0 → d ≤ hammingNorm b)
-    (hdA' : ∀ a ∈ CA.dual, a ≠ 0 → d ≤ hammingNorm a)
-    (hdB' : ∀ b ∈ CB.dual, b ≠ 0 → d ≤ hammingNorm b)
-    (hrob : IsRobust CA CB d d (s ^ 10)) (hrob' : IsRobust CA.dual CB.dual d d (s ^ 10))
-    (hpunct : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ s ^ 7 →
-      IsRobust (CA.puncture A') (CB.puncture B') (d - s ^ 7) (d - s ^ 7) (s ^ 11))
-    (hpunct' : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ s ^ 7 →
-      IsRobust (CA.dual.puncture A') (CB.dual.puncture B') (d - s ^ 7) (d - s ^ 7) (s ^ 11))
-    (hε : 0 < ε) (hε1 : ε < 1) (hρ : 0 < ρ) (hα : 0 < α)
+theorem singleShot_pauli_memory_regime
     (hpe : IsProductExpanding CA CB ρ) (hpe' : IsProductExpanding CA.dual CB.dual ρ)
     (hαL : 2048 * α ≤ (ε / D) ^ 2) (hαδ : 8 * α ≤ ε / D)
     (hbig : 12288 ≤ (ε * ρ * α) ^ 2 * (s ^ 8 : ℕ))

@@ -281,6 +281,32 @@ theorem distGE_linear {s D d : ℕ} {lam : ℝ} (hD : 1 ≤ D) (hs : 32768 * D ^
   distGE_of_regime hD hs hd hΔA hΔB hlam hlamS hA hB hdA hdB hdA' hdB' hrob hrob' hpunct hpunct'
     (Nat.mul_div_le _ _)
 
+/-- The numerical consequences of the regime of `distGE_linear` used by the decoders: the mixing
+parameter satisfies `λ² ≤ 4 Δ` and the local codes have relative distance `1 / D`, for
+`Δ = s⁸`. -/
+theorem regime_bounds {s D d : ℕ} {lam : ℝ} (hD : 1 ≤ D) (hs : 32768 * D ^ 3 ≤ s)
+    (hd : s ^ 8 ≤ D * d) (hlam : 0 ≤ lam) (hlamS : lam ≤ 2 * s ^ 4) :
+    (0 : ℝ) < D ∧ 0 < s ∧ lam ^ 2 ≤ 4 * ((s ^ 8 : ℕ) : ℝ) ∧
+      1 / (D : ℝ) * ((s ^ 8 : ℕ) : ℝ) ≤ d := by
+  have hDr : (0 : ℝ) < D := by exact_mod_cast hD
+  have hs0 : 0 < 32768 * D ^ 3 := by positivity
+  refine ⟨hDr, by omega, ?_, ?_⟩
+  · push_cast
+    have : lam ^ 2 ≤ (2 * (s : ℝ) ^ 4) ^ 2 := pow_le_pow_left₀ hlam hlamS 2
+    linarith [show (2 * (s : ℝ) ^ 4) ^ 2 = 4 * (s : ℝ) ^ 8 by ring]
+  · rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ hDr]
+    have : ((s ^ 8 : ℕ) : ℝ) ≤ (D * d : ℕ) := by exact_mod_cast hd
+    push_cast at this ⊢
+    linarith
+
+/-- The distance of a quantum Tanner code in the form used by the decoders: a logical operator of
+either type and weight less than `n` is trivial. -/
+theorem mem_of_hammingNorm_lt {n : ℕ} (h : (code CA CB).toStabCode.DistGE n) :
+    (∀ x ∈ (code CA CB).C_Z.dual, (hammingNorm x : ℝ) < n → x ∈ (code CA CB).C_X) ∧
+      ∀ z ∈ (code CA CB).C_X.dual, (hammingNorm z : ℝ) < n → z ∈ (code CA CB).C_Z :=
+  (CSSCode.distGE_toStabCode_iff.1 h).imp (fun h x hx hlt => h x hx (by exact_mod_cast hlt))
+    fun h z hz hlt => h z hz (by exact_mod_cast hlt)
+
 /-- **Local testability in the explicit regime**: the tester of the classical Tanner code
 `T(G₀^□, C_A ⊗ C_B)` satisfies the soundness inequality of `ltc_soundness` with
 `W = s² |G| / (4 D)`. -/

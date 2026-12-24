@@ -69,28 +69,11 @@ theorem decoder_correct_regime {s D d : ℕ} {lam ε ρ α : ℝ} (hD : 1 ≤ D)
         (Lines.zero CA CB) L →
       (∀ L', ¬ Step CA CB (mismatch CA CB (locSyn CA CB e)) ε ρ L L') →
       e + output CA CB (locSyn CA CB e) L ∈ (code CA CB).C_X := by
-  have hDr : (0 : ℝ) < D := by exact_mod_cast hD
-  have hs0 : 0 < s := by
-    have : 0 < 32768 * D ^ 3 := by positivity
-    omega
+  obtain ⟨hDr, hs0, hl2, hδd⟩ := regime_bounds hD hs hd hlam hlamS
   -- the distance
-  have hdist := (CSSCode.distGE_toStabCode_iff.1
+  have hdist' := (mem_of_hammingNorm_lt
     (distGE_linear hD hs hd hΔA.le hΔB.le hlam hlamS hA hB hdA hdB hdA' hdB' hrob hrob' hpunct
       hpunct')).1
-  have hdist' : ∀ x ∈ (code CA CB).C_Z.dual,
-      (hammingNorm x : ℝ) < ((s ^ 2 * Fintype.card G / (4 * D) + 1 : ℕ) : ℝ) →
-      x ∈ (code CA CB).C_X := fun x hx hlt => hdist x hx (by exact_mod_cast hlt)
-  -- the spectral bound `λ² ≤ 4 Δ`
-  have hl2 : lam ^ 2 ≤ 4 * ((s ^ 8 : ℕ) : ℝ) := by
-    push_cast
-    have : lam ^ 2 ≤ (2 * (s : ℝ) ^ 4) ^ 2 := pow_le_pow_left₀ hlam hlamS 2
-    linarith [show (2 * (s : ℝ) ^ 4) ^ 2 = 4 * (s : ℝ) ^ 8 by ring]
-  -- the relative distance `1 / D`
-  have hδd : 1 / (D : ℝ) * ((s ^ 8 : ℕ) : ℝ) ≤ d := by
-    rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ hDr]
-    have : ((s ^ 8 : ℕ) : ℝ) ≤ (D * d : ℕ) := by exact_mod_cast hd
-    push_cast at this ⊢
-    linarith
   refine decoder_correct_of_large_degree (δ := 1 / (D : ℝ)) (L := 4) hε hε1 hρ hα
     (by positivity) hpe hΔA hΔB (pow_pos hs0 8) hδd hdA hdB (by norm_num) hlam hlam hl2 hl2 hA
     hB ?_ ?_ ?_ hdist' e he1 ?_ hX

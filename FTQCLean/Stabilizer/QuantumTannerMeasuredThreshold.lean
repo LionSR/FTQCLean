@@ -115,10 +115,7 @@ theorem singleShot_pauli_memory_measured_threshold {s D d : ℕ} {lam ε ρ α :
       xX T + output CA CB (locSyn CA CB (xX T)) LFX ∈ (code CA CB).C_X ∧
       xZ T + outputU CA.dual CB.dual (false, false)
         (locSynU CA.dual CB.dual (false, false) (xZ T)) LFZ ∈ (code CA CB).C_Z := by
-  have hDr : (0 : ℝ) < D := by exact_mod_cast hD
-  have hs0 : 0 < s := by
-    have : 0 < 32768 * D ^ 3 := by positivity
-    omega
+  obtain ⟨hDr, hs0, hl2, hδd⟩ := regime_bounds hD hs hd hlam hlamS
   have hsr : (0 : ℝ) < s := by exact_mod_cast hs0
   have hn : (0 : ℝ) ≤ Fintype.card G := Nat.cast_nonneg _
   have hc := ssRate_pos hε hε1 hρ hα hD hs0
@@ -129,30 +126,15 @@ theorem singleShot_pauli_memory_measured_threshold {s D d : ℕ} {lam ε ρ α :
     linarith
   obtain ⟨h1, h2, h3, h4, h5, h6⟩ := ssRate_spec hε hε1 hρ hα hD hs0 hn hk
   -- the distances
-  have hdist := CSSCode.distGE_toStabCode_iff.1
+  obtain ⟨hdistX, hdistZ⟩ := mem_of_hammingNorm_lt
     (distGE_linear hD hs hd hΔA.le hΔB.le hlam hlamS hA hB hdA hdB hdA' hdB' hrob hrob' hpunct
       hpunct')
-  have hdistX : ∀ x ∈ (code CA CB).C_Z.dual,
-      (hammingNorm x : ℝ) < ((s ^ 2 * Fintype.card G / (4 * D) + 1 : ℕ) : ℝ) →
-      x ∈ (code CA CB).C_X := fun x hx hlt => hdist.1 x hx (by exact_mod_cast hlt)
-  have hdistZ : ∀ z ∈ (code CA CB).C_X.dual,
-      (hammingNorm z : ℝ) < ((s ^ 2 * Fintype.card G / (4 * D) + 1 : ℕ) : ℝ) →
-      z ∈ (code CA CB).C_Z := fun z hz hlt => hdist.2 z hz (by exact_mod_cast hlt)
   have hdlt : (s : ℝ) ^ 2 * Fintype.card G / (4 * D) <
       ((s ^ 2 * Fintype.card G / (4 * D) + 1 : ℕ) : ℝ) := by
     have := div_lt_natDiv_add_one (s ^ 2 * Fintype.card G) (4 * D) (by omega)
     rw [Nat.cast_add, Nat.cast_one]
     push_cast at this ⊢
     exact this
-  have hl2 : lam ^ 2 ≤ 4 * ((s ^ 8 : ℕ) : ℝ) := by
-    push_cast
-    have : lam ^ 2 ≤ (2 * (s : ℝ) ^ 4) ^ 2 := pow_le_pow_left₀ hlam hlamS 2
-    linarith [show (2 * (s : ℝ) ^ 4) ^ 2 = 4 * (s : ℝ) ^ 8 by ring]
-  have hδd : 1 / (D : ℝ) * ((s ^ 8 : ℕ) : ℝ) ≤ d := by
-    rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ hDr]
-    have : ((s ^ 8 : ℕ) : ℝ) ≤ (D * d : ℕ) := by exact_mod_cast hd
-    push_cast at this ⊢
-    linarith
   have hK : 128 / (ε * (1 / (D : ℝ))) = 128 * D / ε := by field_simp
   have hcast : ((s ^ 8 : ℕ) : ℝ) ^ 2 = (s : ℝ) ^ 16 := by push_cast; ring
   -- the rate condition
