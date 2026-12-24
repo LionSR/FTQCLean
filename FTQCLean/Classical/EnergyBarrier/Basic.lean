@@ -27,7 +27,7 @@ row), as in Zhao, Sec. III.A.
 * `EnergyBarrier.energy_tensor`: the energy of a state of the tensor product code is the sum of
   the energies of its columns in the first code and of its rows in the second.
 * `EnergyBarrier.min_distance_le_barrier_tensor`: the energy barrier of the tensor product code is
-  at least `min(d_a, d_b)`. This is Zhao's Lemma (arXiv:2506.19219, Lemma 9, stated there for
+  at least `min(d_a, d_b)`. This is Zhao's Lemma (arXiv:2506.19219, Lemma 11, stated there for
   `d_a, d_b ≥ 2`); here only `d_b ≥ 2` is assumed. The proof follows Zhao's: look at the first
   state in which some row or column is a nonzero codeword.
 -/
@@ -125,14 +125,34 @@ end Code
 
 section Tensor
 
-variable {α ι β κ : Type*} [Fintype α] [DecidableEq α] [Fintype ι]
-  [Fintype β] [DecidableEq β] [Fintype κ]
+variable {α ι β κ : Type*} [DecidableEq α] [DecidableEq β]
 
 /-- The tensor product code (Zhao, arXiv:2506.19219, Sec. III.A): bits `α × β`; the checks of the
 first code on every column `b` and the checks of the second code on every row `a`. -/
 def tensor (Ha : ι → Finset α) (Hb : κ → Finset β) : ι × β ⊕ α × κ → Finset (α × β)
   | .inl (i, b) => Ha i ×ˢ {b}
   | .inr (a, k) => {a} ×ˢ Hb k
+
+theorem isCodeword_tensor_product {Ha : ι → Finset α} {Hb : κ → Finset β} {Sa : Finset α}
+    {Sb : Finset β} (ha : IsCodeword Ha Sa) (hb : IsCodeword Hb Sb) :
+    IsCodeword (tensor Ha Hb) (Sa ×ˢ Sb) := by
+  rintro (⟨i, b⟩ | ⟨a, k⟩)
+  · change Even ((Ha i ×ˢ {b}) ∩ (Sa ×ˢ Sb)).card
+    rw [product_inter_product, card_product]
+    exact (ha i).mul_right _
+  · change Even (({a} ×ˢ Hb k) ∩ (Sa ×ˢ Sb)).card
+    rw [product_inter_product, card_product]
+    exact (hb k).mul_left _
+
+theorem hasCodeword_tensor {Ha : ι → Finset α} {Hb : κ → Finset β} (ha : HasCodeword Ha)
+    (hb : HasCodeword Hb) : HasCodeword (tensor Ha Hb) := by
+  obtain ⟨Sa, hSa, ha⟩ := ha
+  obtain ⟨Sb, hSb, hb⟩ := hb
+  refine ⟨Sa ×ˢ Sb, ?_, isCodeword_tensor_product ha hb⟩
+  rw [ne_empty_iff_nonempty] at hSa hSb ⊢
+  exact hSa.product hSb
+
+variable [Fintype α] [Fintype β]
 
 /-- Column `b` of a state of the tensor product code. -/
 def col (S : Finset (α × β)) (b : β) : Finset α := univ.filter fun a => (a, b) ∈ S
@@ -182,6 +202,26 @@ theorem card_singleton_prod_inter (a : α) (s : Finset β) (S : Finset (α × β
   · intro b _
     rfl
 
+theorem isCodeword_tensor_iff {Ha : ι → Finset α} {Hb : κ → Finset β} {S : Finset (α × β)} :
+    IsCodeword (tensor Ha Hb) S ↔
+      (∀ b, IsCodeword Ha (col S b)) ∧ ∀ a, IsCodeword Hb (row S a) := by
+  constructor
+  · intro h
+    refine ⟨fun b i => ?_, fun a k => ?_⟩
+    · have := h (.inl (i, b))
+      rwa [tensor, card_prod_singleton_inter] at this
+    · have := h (.inr (a, k))
+      rwa [tensor, card_singleton_prod_inter] at this
+  · rintro ⟨h1, h2⟩ (⟨i, b⟩ | ⟨a, k⟩)
+    · change Even ((Ha i ×ˢ {b}) ∩ S).card
+      rw [card_prod_singleton_inter]
+      exact h1 b i
+    · change Even (({a} ×ˢ Hb k) ∩ S).card
+      rw [card_singleton_prod_inter]
+      exact h2 a k
+
+variable [Fintype ι] [Fintype κ]
+
 /-- The energy of a state of the tensor product code is the sum of the energies of its columns
 in the first code and of its rows in the second. -/
 theorem energy_tensor (Ha : ι → Finset α) (Hb : κ → Finset β) (S : Finset (α × β)) :
@@ -189,38 +229,6 @@ theorem energy_tensor (Ha : ι → Finset α) (Hb : κ → Finset β) (S : Finse
   simp only [energy, card_filter]
   rw [Fintype.sum_sum_type, Fintype.sum_prod_type_right, Fintype.sum_prod_type]
   simp only [tensor, card_prod_singleton_inter, card_singleton_prod_inter]
-
-theorem isCodeword_tensor_iff {Ha : ι → Finset α} {Hb : κ → Finset β} {S : Finset (α × β)} :
-    IsCodeword (tensor Ha Hb) S ↔
-      (∀ b, IsCodeword Ha (col S b)) ∧ ∀ a, IsCodeword Hb (row S a) := by
-  simp only [isCodeword_iff_energy_eq_zero, energy_tensor, Nat.add_eq_zero_iff,
-    Finset.sum_eq_zero_iff, mem_univ, true_implies]
-
-theorem isCodeword_tensor_product {Ha : ι → Finset α} {Hb : κ → Finset β} {Sa : Finset α}
-    {Sb : Finset β} (ha : IsCodeword Ha Sa) (hb : IsCodeword Hb Sb) :
-    IsCodeword (tensor Ha Hb) (Sa ×ˢ Sb) := by
-  rw [isCodeword_tensor_iff]
-  constructor
-  · intro b
-    by_cases h : b ∈ Sb
-    · convert ha using 1
-      ext a; simp [h]
-    · convert (isCodeword_empty (H := Ha)) using 1
-      ext a; simp [h]
-  · intro a
-    by_cases h : a ∈ Sa
-    · convert hb using 1
-      ext b; simp [h]
-    · convert (isCodeword_empty (H := Hb)) using 1
-      ext b; simp [h]
-
-theorem hasCodeword_tensor {Ha : ι → Finset α} {Hb : κ → Finset β} (ha : HasCodeword Ha)
-    (hb : HasCodeword Hb) : HasCodeword (tensor Ha Hb) := by
-  obtain ⟨Sa, hSa, ha⟩ := ha
-  obtain ⟨Sb, hSb, hb⟩ := hb
-  refine ⟨Sa ×ˢ Sb, ?_, isCodeword_tensor_product ha hb⟩
-  rw [ne_empty_iff_nonempty] at hSa hSb ⊢
-  exact hSa.product hSb
 
 end Tensor
 
@@ -345,7 +353,7 @@ theorem min_distance_le_of_barrierLE (hdb : 2 ≤ distance Hb) {e : ℕ}
         · exact hnc b hbj (ne_empty_of_mem (mem_col.2 (mem_row.1 hb)))
     omega
 
-/-- **Zhao's Lemma** (arXiv:2506.19219, Lemma 9): the energy barrier of the tensor product code is
+/-- **Zhao's Lemma** (arXiv:2506.19219, Lemma 11): the energy barrier of the tensor product code is
 at least `min(d_a, d_b)`. Zhao assumes `d_a, d_b ≥ 2`; only `d_b ≥ 2` is needed. -/
 theorem min_distance_le_barrier_tensor (ha : HasCodeword Ha) (hb : HasCodeword Hb)
     (hdb : 2 ≤ distance Hb) : min (distance Ha) (distance Hb) ≤ barrier (tensor Ha Hb) := by
