@@ -17,6 +17,7 @@ import FTQCLean.Quantum.Code.Basic
 import FTQCLean.Quantum.Code.Distance
 import FTQCLean.Quantum.Code.Singleton
 import FTQCLean.Stabilizer.Distance
+import FTQCLean.Stabilizer.FiveRegister
 import FTQCLean.Stabilizer.Hilbert.PauliBridge
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Module.ZMod
@@ -1503,90 +1504,16 @@ weight at most one but `p⁴` syndromes (`FiveQudit513.card_weight_lt_two_lt_car
 
 namespace FiveQudit513
 
+open FiveRegister
+
 variable (p : ℕ) [Fact p.Prime]
-
-/-- The `k`-th cyclic shift (`k : Fin 5`) of the five-qudit generator `X Z Z⁻¹ X⁻¹ I` in the
-symplectic space `Symp (Fin 5) (ZMod p)`. -/
-def genSymp (k : Fin 5) : Symp (Fin 5) (ZMod p) :=
-  Symp.mk
-    (fun i => if i = k then 1 else if i = k + 3 then -1 else 0)
-    (fun i => if i = k + 1 then 1 else if i = k + 2 then -1 else 0)
-
-/-- The four independent generators `genSymp 0, genSymp 1, genSymp 2, genSymp 3`. -/
-def gen4 (k : Fin 4) : Symp (Fin 5) (ZMod p) :=
-  genSymp p k.castSucc
-
-/-- The sum of all five cyclic generators vanishes. -/
-theorem sum_genSymp : ∑ k : Fin 5, genSymp p k = 0 := by
-  apply Symp.ext_xz <;> funext i <;> fin_cases i <;>
-    simp [genSymp, Fin.sum_univ_five]
-
-/-- Any two cyclic generators of the five-qudit code are symplectically orthogonal. -/
-theorem form_genSymp (k l : Fin 5) : Symp.form (genSymp p k) (genSymp p l) = 0 := by
-  fin_cases k <;> fin_cases l <;>
-    simp [genSymp, Symp.form_apply, dotProduct, Fin.sum_univ_five]
-
-/-- The four generators `gen4` are linearly independent over `ZMod p`. -/
-theorem linearIndependent_gen4 : LinearIndependent (ZMod p) (gen4 p) := by
-  rw [Fintype.linearIndependent_iff]
-  intro c hc
-  have h1 : -c 1 = 0 := by
-    have h := congrFun hc (Sum.inl 4)
-    simpa [gen4, genSymp, Fin.sum_univ_four] using h
-  have hc1 : c 1 = 0 := neg_eq_zero.1 h1
-  have h3 : -c 3 = 0 := by
-    have h := congrFun hc (Sum.inr 0)
-    simpa [gen4, genSymp, Fin.sum_univ_four] using h
-  have hc3 : c 3 = 0 := neg_eq_zero.1 h3
-  have hc0 : c 0 = 0 := by
-    have h := congrFun hc (Sum.inr 1)
-    simpa [gen4, genSymp, Fin.sum_univ_four] using h
-  have h2 : -c 2 + c 3 = 0 := by
-    have h := congrFun hc (Sum.inr 4)
-    simpa [gen4, genSymp, Fin.sum_univ_four] using h
-  have hc2 : c 2 = 0 := by
-    rw [hc3, add_zero] at h2
-    exact neg_eq_zero.1 h2
-  intro i
-  fin_cases i <;> assumption
-
-/-- The four-dimensional isotropic symplectic subspace of the `[[5, 1, 3]]_p` code. -/
-def subspace : Submodule (ZMod p) (Symp (Fin 5) (ZMod p)) :=
-  Submodule.span (ZMod p) (Set.range (gen4 p))
-
-/-- All five cyclic generators belong to `subspace p`. -/
-theorem genSymp_mem_subspace (k : Fin 5) : genSymp p k ∈ subspace p := by
-  fin_cases k
-  · exact Submodule.subset_span ⟨0, rfl⟩
-  · exact Submodule.subset_span ⟨1, rfl⟩
-  · exact Submodule.subset_span ⟨2, rfl⟩
-  · exact Submodule.subset_span ⟨3, rfl⟩
-  · have h4 : genSymp p 4 = -(gen4 p 0 + gen4 p 1 + gen4 p 2 + gen4 p 3) := by
-      have hsum := sum_genSymp p
-      rw [Fin.sum_univ_five] at hsum
-      exact eq_neg_of_add_eq_zero_right hsum
-    change genSymp p 4 ∈ subspace p
-    rw [h4]
-    exact neg_mem (add_mem (add_mem (add_mem (Submodule.subset_span ⟨0, rfl⟩)
-      (Submodule.subset_span ⟨1, rfl⟩)) (Submodule.subset_span ⟨2, rfl⟩))
-      (Submodule.subset_span ⟨3, rfl⟩))
-
-/-- The subspace of the `[[5, 1, 3]]_p` code is isotropic over `ZMod p`. -/
-theorem isIsotropic_subspace : Symp.IsIsotropic (subspace p) := by
-  rw [subspace, Symp.IsIsotropic, LinearMap.BilinForm.isTotallyIsotropic_span_iff]
-  rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
-  exact form_genSymp p i.castSucc j.castSucc
-
-/-- The subspace of the `[[5, 1, 3]]_p` code has dimension `4`. -/
-theorem finrank_subspace : Module.finrank (ZMod p) (subspace p) = 4 := by
-  rw [subspace, finrank_span_eq_card (linearIndependent_gen4 p), Fintype.card_fin]
 
 /-- The `[[5, 1, 3]]_p` five-qudit stabilizer code for any odd prime `p`. -/
 noncomputable def code (hp : Odd p) : QuditStabCode p (Fin 5) :=
-  QuditStabCode.ofIsotropic hp (subspace p) (isIsotropic_subspace p)
+  QuditStabCode.ofIsotropic hp (subspace (ZMod p)) (isIsotropic_subspace (ZMod p))
 
-theorem hat_code (hp : Odd p) : (code p hp).hat = subspace p :=
-  QuditStabCode.hat_ofIsotropic hp (subspace p) (isIsotropic_subspace p)
+theorem hat_code (hp : Odd p) : (code p hp).hat = subspace (ZMod p) :=
+  QuditStabCode.hat_ofIsotropic hp _ _
 
 /-- The `[[5, 1, 3]]_p` code has stabilizer rank `4`. -/
 theorem rank_code (hp : Odd p) : (code p hp).rank = 4 := by
@@ -1602,215 +1529,11 @@ theorem numLogical_code (hp : Odd p) : (code p hp).numLogical = 1 := by
 theorem finrank_codeSpace (hp : Odd p) : Module.finrank ℂ (code p hp).codeSpace = p := by
   rw [(code p hp).finrank_codeSpace, numLogical_code, pow_one]
 
-/-- Cyclic coordinate shift on `Symp (Fin 5) (ZMod p)`. -/
-private def rot (d : Fin 5) (v : Symp (Fin 5) (ZMod p)) : Symp (Fin 5) (ZMod p) :=
-  Symp.mk (fun i => Symp.x v (i + d)) (fun i => Symp.z v (i + d))
-
-private theorem rot_genSymp (d k : Fin 5) : rot p d (genSymp p k) = genSymp p (k - d) := by
-  apply Symp.ext_xz <;> funext i
-  · simp only [rot, genSymp, Symp.x_mk]
-    have h1 : i + d = k ↔ i = k - d := eq_sub_iff_add_eq.symm
-    have h2 : i + d = k + 3 ↔ i = k - d + 3 := by
-      rw [sub_add_eq_add_sub, eq_sub_iff_add_eq]
-    simp [h1, h2]
-  · simp only [rot, genSymp, Symp.z_mk]
-    have h1 : i + d = k + 1 ↔ i = k - d + 1 := by
-      rw [sub_add_eq_add_sub, eq_sub_iff_add_eq]
-    have h2 : i + d = k + 2 ↔ i = k - d + 2 := by
-      rw [sub_add_eq_add_sub, eq_sub_iff_add_eq]
-    simp [h1, h2]
-
-private theorem form_rot (d : Fin 5) (u v : Symp (Fin 5) (ZMod p)) :
-    Symp.form (rot p d u) (rot p d v) = Symp.form u v := by
-  simp only [Symp.form_apply, rot, Symp.x_mk, Symp.z_mk, dotProduct]
-  congr 1
-  · exact Fintype.sum_equiv (Equiv.addRight d) _ _ fun _ => rfl
-  · exact Fintype.sum_equiv (Equiv.addRight d) _ _ fun _ => rfl
-
-private theorem rot_mem_dual_subspace (d : Fin 5) {v : Symp (Fin 5) (ZMod p)}
-    (hv : v ∈ Symp.dual (subspace p)) : rot p d v ∈ Symp.dual (subspace p) := by
-  rw [Symp.mem_dual]
-  intro w hw
-  induction hw using Submodule.span_induction with
-  | mem _ h =>
-    obtain ⟨k, rfl⟩ := h
-    have hrot : gen4 p k = rot p d (genSymp p (k.castSucc + d)) := by
-      rw [rot_genSymp, add_sub_cancel_right]; rfl
-    rw [hrot, form_rot]
-    exact hv _ (genSymp_mem_subspace p _)
-  | zero => simp
-  | add _ _ _ _ h1 h2 => rw [map_add, LinearMap.add_apply, h1, h2, add_zero]
-  | smul a _ _ h1 => rw [map_smul, LinearMap.smul_apply, h1, smul_zero]
-
-private theorem eq_zero_of_support_01 {v : Symp (Fin 5) (ZMod p)}
-    (hv : v ∈ Symp.dual (subspace p))
-    (h2 : Symp.x v 2 = 0 ∧ Symp.z v 2 = 0)
-    (h3 : Symp.x v 3 = 0 ∧ Symp.z v 3 = 0)
-    (h4 : Symp.x v 4 = 0 ∧ Symp.z v 4 = 0) : v = 0 := by
-  simp only [Symp.x_apply, Symp.z_apply] at h2 h3 h4
-  have f0 : v (Sum.inl 1) - v (Sum.inr 0) = 0 := by
-    simpa [gen4, genSymp, Symp.form_apply, dotProduct, Fin.sum_univ_five,
-      h2.1, h2.2, h3.1, h3.2, h4.1, h4.2] using hv (gen4 p 0) (Submodule.subset_span ⟨0, rfl⟩)
-  have hz1 : v (Sum.inr 1) = 0 := by
-    simpa [gen4, genSymp, Symp.form_apply, dotProduct, Fin.sum_univ_five,
-      h2.1, h2.2, h3.1, h3.2, h4.1, h4.2] using hv (gen4 p 1) (Submodule.subset_span ⟨1, rfl⟩)
-  have hz0 : v (Sum.inr 0) = 0 := by
-    simpa [gen4, genSymp, Symp.form_apply, dotProduct, Fin.sum_univ_five,
-      h2.1, h2.2, h3.1, h3.2, h4.1, h4.2] using hv (gen4 p 2) (Submodule.subset_span ⟨2, rfl⟩)
-  have f3 : -v (Sum.inl 0) + v (Sum.inr 1) = 0 := by
-    simpa [gen4, genSymp, Symp.form_apply, dotProduct, Fin.sum_univ_five,
-      h2.1, h2.2, h3.1, h3.2, h4.1, h4.2] using hv (gen4 p 3) (Submodule.subset_span ⟨3, rfl⟩)
-  have hx1 : v (Sum.inl 1) = 0 := by linear_combination f0 + hz0
-  have hx0 : v (Sum.inl 0) = 0 := by linear_combination -f3 + hz1
-  apply Symp.ext_xz <;> funext i <;> fin_cases i
-  exacts [hx0, hx1, h2.1, h3.1, h4.1, hz0, hz1, h2.2, h3.2, h4.2]
-
-private theorem eq_zero_of_support_02 {v : Symp (Fin 5) (ZMod p)}
-    (hv : v ∈ Symp.dual (subspace p))
-    (h1 : Symp.x v 1 = 0 ∧ Symp.z v 1 = 0)
-    (h3 : Symp.x v 3 = 0 ∧ Symp.z v 3 = 0)
-    (h4 : Symp.x v 4 = 0 ∧ Symp.z v 4 = 0) : v = 0 := by
-  simp only [Symp.x_apply, Symp.z_apply] at h1 h3 h4
-  have f0 : -v (Sum.inl 2) - v (Sum.inr 0) = 0 := by
-    simpa [gen4, genSymp, Symp.form_apply, dotProduct, Fin.sum_univ_five,
-      h1.1, h1.2, h3.1, h3.2, h4.1, h4.2] using hv (gen4 p 0) (Submodule.subset_span ⟨0, rfl⟩)
-  have hx2 : v (Sum.inl 2) = 0 := by
-    simpa [gen4, genSymp, Symp.form_apply, dotProduct, Fin.sum_univ_five,
-      h1.1, h1.2, h3.1, h3.2, h4.1, h4.2] using hv (gen4 p 1) (Submodule.subset_span ⟨1, rfl⟩)
-  have f2 : -v (Sum.inr 2) + v (Sum.inr 0) = 0 := by
-    simpa [gen4, genSymp, Symp.form_apply, dotProduct, Fin.sum_univ_five,
-      h1.1, h1.2, h3.1, h3.2, h4.1, h4.2] using hv (gen4 p 2) (Submodule.subset_span ⟨2, rfl⟩)
-  have hx0 : v (Sum.inl 0) = 0 := by
-    simpa [gen4, genSymp, Symp.form_apply, dotProduct, Fin.sum_univ_five,
-      h1.1, h1.2, h3.1, h3.2, h4.1, h4.2] using hv (gen4 p 3) (Submodule.subset_span ⟨3, rfl⟩)
-  have hz0 : v (Sum.inr 0) = 0 := by linear_combination -f0 - hx2
-  have hz2 : v (Sum.inr 2) = 0 := by linear_combination -f2 + hz0
-  apply Symp.ext_xz <;> funext i <;> fin_cases i
-  exacts [hx0, h1.1, hx2, h3.1, h4.1, hz0, h1.2, hz2, h3.2, h4.2]
-
-/-- Every vector in `Symp.dual (subspace p)` of weight less than `3` is zero. -/
-theorem eq_zero_of_mem_dual_of_weight_lt_three {v : Symp (Fin 5) (ZMod p)}
-    (hv : v ∈ Symp.dual (subspace p)) (hw : Symp.weight v < 3) : v = 0 := by
-  have hcard : (Symp.support v).card ≤ 2 := Nat.lt_succ_iff.1 hw
-  have hex : ∃ a b : Fin 5, Symp.support v ⊆ {a, b} := by
-    rcases (Symp.support v).eq_empty_or_nonempty with h0 | ⟨a, ha⟩
-    · exact ⟨0, 0, by simp [h0]⟩
-    · rcases ((Symp.support v).erase a).eq_empty_or_nonempty with h1 | ⟨b, hb⟩
-      · refine ⟨a, a, fun x hx => ?_⟩
-        by_contra hxa
-        have : x ∈ (Symp.support v).erase a := Finset.mem_erase.2 ⟨by simpa using hxa, hx⟩
-        rw [h1] at this
-        exact Finset.notMem_empty x this
-      · refine ⟨a, b, fun x hx => ?_⟩
-        by_contra hnot
-        simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnot
-        have hba : b ≠ a := (Finset.mem_erase.1 hb).1
-        have hsub : ({a, b, x} : Finset (Fin 5)) ⊆ Symp.support v := by
-          intro y hy
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hy
-          rcases hy with rfl | rfl | rfl
-          · exact ha
-          · exact (Finset.mem_erase.1 hb).2
-          · exact hx
-        have h3 : ({a, b, x} : Finset (Fin 5)).card = 3 := by
-          rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
-          · simp [Ne.symm hnot.2]
-          · simp [hba.symm, Ne.symm hnot.1]
-        have := Finset.card_le_card hsub
-        omega
-  obtain ⟨a, b, hab⟩ := hex
-  have hzero : ∀ i : Fin 5, i ≠ a → i ≠ b → Symp.x v i = 0 ∧ Symp.z v i = 0 := by
-    intro i hia hib
-    have hi : i ∉ Symp.support v := fun h => by
-      have := hab h
-      simp [hia, hib] at this
-    exact Symp.notMem_support.1 hi
-  have hrot_eq : ∀ d : Fin 5, rot p d v = 0 → v = 0 := fun d h => by
-    apply Symp.ext_xz <;> funext i
-    · have := congrFun (congrArg Symp.x h) (i - d)
-      simpa [rot, sub_add_cancel] using this
-    · have := congrFun (congrArg Symp.z h) (i - d)
-      simpa [rot, sub_add_cancel] using this
-  have hne_pair : ∀ (d s t k x : Fin 5), (x - d = s ∨ x - d = t) → k ≠ s → k ≠ t → k + d ≠ x := by
-    intro d s t k x hx hks hkt h
-    have h' : k = x - d := eq_sub_of_add_eq h
-    rcases hx with hx | hx <;> rw [hx] at h'
-    · exact hks h'
-    · exact hkt h'
-  have hcase : ∀ d : Fin 5, (a - d = 0 ∨ a - d = 1) ∧ (b - d = 0 ∨ b - d = 1) → v = 0 := by
-    rintro d ⟨ha', hb'⟩
-    refine hrot_eq d (eq_zero_of_support_01 p (rot_mem_dual_subspace p d hv) ?_ ?_ ?_)
-    · exact hzero _ (hne_pair d 0 1 2 a ha' (by decide) (by decide))
-        (hne_pair d 0 1 2 b hb' (by decide) (by decide))
-    · exact hzero _ (hne_pair d 0 1 3 a ha' (by decide) (by decide))
-        (hne_pair d 0 1 3 b hb' (by decide) (by decide))
-    · exact hzero _ (hne_pair d 0 1 4 a ha' (by decide) (by decide))
-        (hne_pair d 0 1 4 b hb' (by decide) (by decide))
-  have hcase02 : ∀ d : Fin 5, (a - d = 0 ∨ a - d = 2) ∧ (b - d = 0 ∨ b - d = 2) → v = 0 := by
-    rintro d ⟨ha', hb'⟩
-    refine hrot_eq d (eq_zero_of_support_02 p (rot_mem_dual_subspace p d hv) ?_ ?_ ?_)
-    · exact hzero _ (hne_pair d 0 2 1 a ha' (by decide) (by decide))
-        (hne_pair d 0 2 1 b hb' (by decide) (by decide))
-    · exact hzero _ (hne_pair d 0 2 3 a ha' (by decide) (by decide))
-        (hne_pair d 0 2 3 b hb' (by decide) (by decide))
-    · exact hzero _ (hne_pair d 0 2 4 a ha' (by decide) (by decide))
-        (hne_pair d 0 2 4 b hb' (by decide) (by decide))
-  have hk : ∀ d : Fin 5, d = 0 ∨ d = 1 ∨ d = 2 ∨ d = 3 ∨ d = 4 := by decide
-  rcases hk (b - a) with h | h | h | h | h
-  · exact hcase a ⟨by simp, by rw [h]; exact Or.inl rfl⟩
-  · exact hcase a ⟨by simp, by rw [h]; exact Or.inr rfl⟩
-  · exact hcase02 a ⟨by simp, by rw [h]; exact Or.inr rfl⟩
-  · have hab2 : a - b = 2 := by rw [← neg_sub, h]; decide
-    exact hcase02 b ⟨Or.inr hab2, by simp⟩
-  · have hab1 : a - b = 1 := by rw [← neg_sub, h]; decide
-    exact hcase b ⟨Or.inr hab1, by simp⟩
-
-/-- A weight-3 logical symplectic vector `(1, 0, 1, 0, 0 | -1, 1, -1, 0, 0)` in
-`Symp.dual (subspace p) \ subspace p`. -/
-def logicalSymp : Symp (Fin 5) (ZMod p) :=
-  Symp.mk ![1, 0, 1, 0, 0] ![-1, 1, -1, 0, 0]
-
-theorem logicalSymp_mem_dual : logicalSymp p ∈ Symp.dual (subspace p) := by
-  rw [Symp.mem_dual]
-  intro w hw
-  induction hw using Submodule.span_induction with
-  | mem _ h =>
-    obtain ⟨k, rfl⟩ := h
-    fin_cases k <;>
-      simp [gen4, genSymp, logicalSymp, Symp.form_apply, dotProduct, Fin.sum_univ_five]
-  | zero => simp
-  | add _ _ _ _ h1 h2 => rw [map_add, LinearMap.add_apply, h1, h2, add_zero]
-  | smul a _ _ h1 => rw [map_smul, LinearMap.smul_apply, h1, smul_zero]
-
-theorem logicalSymp_notMem : logicalSymp p ∉ subspace p := by
-  rw [subspace, Submodule.mem_span_range_iff_exists_fun]
-  rintro ⟨c, hc⟩
-  have h1 : -c 1 = 0 := by
-    have h := congrFun hc (Sum.inl 4)
-    simpa [gen4, genSymp, logicalSymp, Fin.sum_univ_four] using h
-  have hc1 : c 1 = 0 := neg_eq_zero.1 h1
-  have h3 : -c 3 = -1 := by
-    have h := congrFun hc (Sum.inr 0)
-    simpa [gen4, genSymp, logicalSymp, Fin.sum_univ_four] using h
-  have hc3 : c 3 = 1 := neg_inj.1 h3
-  have hx1 : c 1 - c 3 = 0 := by
-    have h := congrFun hc (Sum.inl 1)
-    simpa [gen4, genSymp, logicalSymp, Fin.sum_univ_four, sub_eq_add_neg] using h
-  rw [hc1, hc3, zero_sub, neg_eq_zero] at hx1
-  exact one_ne_zero hx1
-
-theorem weight_logicalSymp : Symp.weight (logicalSymp p) = 3 := by
-  have hsupp : Symp.support (logicalSymp p) = {0, 1, 2} := by
-    ext i
-    fin_cases i <;> simp [logicalSymp]
-  rw [Symp.weight, hsupp]
-  decide
-
 /-- The `[[5, 1, 3]]_p` code has distance at least `3` (it corrects every single-qudit error). -/
 theorem distGE_code (hp : Odd p) : (code p hp).DistGE 3 := by
   rw [QuditStabCode.distGE_iff_symp, hat_code]
   intro v hv hw
-  rw [eq_zero_of_mem_dual_of_weight_lt_three p hv hw]
+  rw [eq_zero_of_mem_dual_of_weight_lt_three (ZMod p) hv hw]
   exact zero_mem _
 
 /-- The combinatorial distance of the `[[5, 1, 3]]_p` code is `3`. -/
@@ -1819,8 +1542,8 @@ theorem distance_code (hp : Odd p) : (code p hp).distance = 3 := by
   have hle := iInf_le
     (fun v : {v : Symp (Fin 5) (ZMod p) // v ∈ Symp.dual (code p hp).hat ∧ v ∉ (code p hp).hat} =>
       (Symp.weight v.val : ℕ∞))
-    ⟨logicalSymp p, by rw [hat_code]; exact ⟨logicalSymp_mem_dual p, logicalSymp_notMem p⟩⟩
-  simpa [QuditStabCode.distance, weight_logicalSymp p] using hle
+    ⟨logicalSymp (ZMod p), by rw [hat_code]; exact ⟨logicalSymp_mem_dual _, logicalSymp_notMem _⟩⟩
+  simpa [QuditStabCode.distance, weight_logicalSymp (ZMod p)] using hle
 
 /-- The Hilbert-space distance of the `[[5, 1, 3]]_p` code space is `3`. -/
 theorem distance_codeSpace (hp : Odd p) :
@@ -1830,11 +1553,11 @@ theorem distance_codeSpace (hp : Odd p) :
 /-- The `[[5, 1, 3]]_p` code is nondegenerate for single-qudit errors (`¬ IsDegenerateFor 1`). -/
 theorem not_isDegenerateFor_one (hp : Odd p) : ¬ (code p hp).IsDegenerateFor 1 := by
   rintro ⟨P, hP, hP1, hw⟩
-  have hmem : P.toSymp ∈ Symp.dual (subspace p) := by
+  have hmem : P.toSymp ∈ Symp.dual (subspace (ZMod p)) := by
     rw [← hat_code p hp]
     exact (code p hp).hat_le_dual (QuditStabCode.toSymp_mem_hat hP)
   have h0 : P.toSymp = 0 :=
-    eq_zero_of_mem_dual_of_weight_lt_three p hmem (by rw [← GenPauli.weight_def]; omega)
+    eq_zero_of_mem_dual_of_weight_lt_three (ZMod p) hmem (by rw [← GenPauli.weight_def]; omega)
   exact hP1 ((code p hp).eq_one_of_toSymp_eq_zero hP h0)
 
 /-- The `[[5, 1, 3]]_p` code is nondegenerate. -/
@@ -1843,7 +1566,7 @@ theorem not_isDegenerate (hp : Odd p) : ¬ (code p hp).IsDegenerate := by
   rw [distance_code] at hlt
   have hw : P.weight < 3 := Nat.cast_lt.1 hlt
   have h0 : P.toSymp = 0 :=
-    eq_zero_of_mem_dual_of_weight_lt_three p
+    eq_zero_of_mem_dual_of_weight_lt_three (ZMod p)
       (by rw [← hat_code p hp]; exact (code p hp).hat_le_dual (QuditStabCode.toSymp_mem_hat hP))
       hw
   exact hP1 ((code p hp).eq_one_of_toSymp_eq_zero hP h0)

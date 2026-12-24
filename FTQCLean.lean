@@ -1954,6 +1954,7 @@ import FTQCLean.FT.HilbertGadgets
 import FTQCLean.FT.HilbertLift
 import FTQCLean.FT.UpperBounds
 import FTQCLean.Quantum.Code.QuditEnumerator
+import FTQCLean.Stabilizer.FiveRegister
 import FTQCLean.Stabilizer.EvenField
 import FTQCLean.Stabilizer.GaloisCodewords
 import FTQCLean.Stabilizer.LocalComplementation
