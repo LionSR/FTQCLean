@@ -22,8 +22,10 @@ outputs the ideal logical outcome up to a total-variation error
 where `Δ = memDelta W cX cZ` depends only on the schedule width and the slot degrees of the
 qubits, and `d` is the size of any cut certificate (`FT/CircuitMemory/Distance.lean`). This is
 the circuit-level memory threshold of Dennis–Kitaev–Landahl–Preskill (`quant-ph/0110143`,
-Section IV) and Aliferis–Gottesman–Preskill (`quant-ph/0504218`) for CSS codes with arbitrary
-check schedules, with the hook-error condition stated as a hypothesis on the cuts.
+Section IV), for CSS codes with arbitrary check schedules, with the hook-error condition stated as
+a hypothesis on the cuts. It is a bound for the `Z` sector of a memory experiment, not a
+threshold for computation such as that of Aliferis–Gottesman–Preskill (`quant-ph/0504218`) for
+concatenated distance-3 codes.
 
 ## Main results
 
