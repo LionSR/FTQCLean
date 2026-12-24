@@ -1,6 +1,6 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 13 of the 177 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 15 of the 179 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
@@ -85,6 +85,14 @@ Proved so far: `TotalSyndromeReset.reset_supported`, `CleanPhaseRange.twoPhysica
 *open-gap.* Fault tolerance of the printed cat preparation with adjacent equality checks and check bits (arXiv sections 4.6 and 5.1.3): only basis and coherent identities of its parts were found; the final theorems use another verified ancilla
 
 Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `NativeFlaggedSUM.FeedbackPlan.signed_decode_twoSUM_native_le`, `Cat.Equality.sum_reportedReserveKet_cross`, `PolynomialMachine.verified_source`, `TwoBlockSumBoundary.PolynomialFrame.native_accuracy`, `TwoBlockSumBoundary.PolynomialFrame.Thirteen.general_noise`.
+
+## [agp_cnot_exrec_order](paper-gaps/agp_cnot_exrec_order.tex)
+
+*open-gap.* The order of the syndrome measurements in the threshold of Aliferis, Gottesman and Preskill
+
+## [lz22_expander_hypothesis](paper-gaps/lz22_expander_hypothesis.tex)
+
+*scope-restriction.* The expander hypothesis of the quantum Tanner families: what it asks for, and which routes could discharge it
 
 # Resolved with a remark
 

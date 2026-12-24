@@ -20,7 +20,9 @@ OTHER = {"sorry", "admit", "propext", "Classical.choice", "Quot.sound", "native_
          "bv_decide", "build", "lean", "none", "some", "Sum.inl", "Sum.inr", "main", "LICENSE",
          "Prod.swap", "quantikz", "quantikz2", "DETECTOR", "OBSERVABLE_INCLUDE",
          # planned in the old design documents, named in docs/architecture.md as not built
-         "fteval", "spec.lock", "FTQCLeanCert", "FTQC"}
+         "fteval", "spec.lock", "FTQCLeanCert", "FTQC",
+         # the library in skeleton/, which has no files when nothing is left to prove
+         "FTQCSkel", "FTQCSkel.A.B"}
 SYMBOL = re.compile(r"[A-Za-z]\w?(?:_\w+)?'?$")  # mathematics such as p_Q, K' or Mᵀ
 
 

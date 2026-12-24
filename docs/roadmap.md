@@ -34,20 +34,20 @@
 - 晶格手术的表面码计算（`SurfaceComputation.universal_surgery_threshold_grown`，带一条假设）；
 - 超图积码的常数开销定理（`hgp_constant_overhead_main`）；
 - 并查集解码器的正确性（`UnionFind.uf_corrects`）；
+- Clifford 群加任一非 Clifford 门的普适性（Gottesman 定理 6.9，`Clifford.dense_specialUnitaryGroup`）；
 - Solovay–Kitaev 定理、Eastin–Knill 定理、BB84 的安全性。
 
 ## 3. 接下来
 
 按依赖和价值排列。每项写明完成的标准。
 
-1. **普适性的一般情形**（Gottesman 定理 6.9）。缺 Nebe–Rains–Sloane 关于包含 Clifford 群的有限群的定理，即 `UniversalityInfinite.CliffordMaximal`。完成：`skeleton/` 里最后一个 `sorry` 消失。
-2. **AGP 的阈值 2.73×10⁻⁵**（quant-ph/0504218 定理 3）。现有的最好值是 CSS 线路的 1/206985（`CSSTower.SemMal.towerQ_born_toleratesRate_sem`）。完成：Lean 检查有害故障对的计数，并得到该定理。
-3. **量子 Tanner 码的扩展图**。Cayley 图的存在仍是假设（`QuantumTannerExpanders`）。完成：常数开销定理不再有关于图的假设。
-4. **`dist_spread`**。从带横向门的线路证明有效距离，使 C1 不再有条件。
-5. **常数开销与工厂**。把 `ConstantOverheadTeleport.teleported_computation_threshold` 与 `ConstantOverheadCircuit.constant_overhead_with_factories` 连起来。两者对工厂的噪声假设不同，`ConstantOverheadTeleport.isNearLS_factory` 已把前者的假设从后者的工厂模型推出；缺少的是把线路定理的可靠性假设换成隐形传态的定理，以及一个具体的工厂线路。
-6. **一般 t 的塔**（议题 #166）。现在只有 t = 1 的 Steane 码和 t = 2 的 [[25,1,5]] Bacon–Shor 码。
-7. **蒸馏一轮的晶格手术实现**，去掉 `SurfaceComputation.universal_surgery_threshold_grown` 的假设。
-8. **对数长度的合成**（Gottesman 定理 15.2）。缺范数方程的解的存在性 `CliffordTExact.NormEquationHyp`，这是数论问题。
+1. **AGP 的阈值 2.73×10⁻⁵**（quant-ph/0504218 定理 3）。论文打印的计数 35235 已由 Lean 检查，但它只对一种测量次序成立，不能用于每个门（[agp_cnot_exrec_order](paper-gaps/agp_cnot_exrec_order.tex)）。对所有门用同一次序，已证 CSS 线路的 1/38923（`AGP.statDist_le`）。完成：对通用门集证明该定理。
+2. **量子 Tanner 码的扩展图**。Cayley 图的存在仍是假设（`QuantumTannerExpanders`；度数 s⁸ ≤ Δ ≤ 2s⁸，λ² ≤ 4Δ）。完成：常数开销定理不再有关于图的假设。
+3. **`dist_spread`**。从带横向门的线路证明有效距离，使 C1 不再有条件。
+4. **常数开销与工厂**。把 `ConstantOverheadTeleport.teleported_computation_threshold` 与 `ConstantOverheadCircuit.constant_overhead_with_factories` 连起来。两者对工厂的噪声假设不同，`ConstantOverheadTeleport.isNearLS_factory` 已把前者的假设从后者的工厂模型推出；缺少的是把线路定理的可靠性假设换成隐形传态的定理，以及一个具体的工厂线路。
+5. **一般 t 的塔**（议题 #166）。现在只有 t = 1 的 Steane 码和 t = 2 的 [[25,1,5]] Bacon–Shor 码。
+6. **蒸馏一轮的晶格手术实现**，去掉 `SurfaceComputation.universal_surgery_threshold_grown` 的假设。
+7. **对数长度的合成**（Gottesman 定理 15.2）。缺范数方程的解的存在性 `CliffordTExact.NormEquationHyp`，这是数论问题。
 
 ## 4. 未定的写法
 
