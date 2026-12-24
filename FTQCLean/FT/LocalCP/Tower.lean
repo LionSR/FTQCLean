@@ -7,23 +7,24 @@ import FTQCLean.FT.LocalCP.Walk
 import FTQCLean.FT.RoutedCP.Placed
 
 /-!
-# The tower on two lines
+# The layout on two lines
 
 Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
-Section 15.2.2 (L14262–14355): with qubits on two lines and gates between nearest neighbours only,
-concatenated protocols still work, the blocks of a level sitting side by side and the transversal
-gates done by moving qubits next to each other.
+Section 15.2.2 (L14262–14355), Figure 15.3: with qubits on two lines and gates between nearest
+neighbours only, concatenated protocols still work, the blocks of a level sitting side by side and
+the transversal gates done by moving qubits next to each other.
 
-This is the tower of `FTQCLean.FT.RoutedCP.Tower` for the layout `laneLayout`: the block of a qubit
-occupies `49` columns of the bottom line (`ncol`), the paths are lanes of `147` ancillas on the top
-line, and a step of the level below becomes three phases of `459` steps, a segment running in the
-phase of its smallest site modulo `3` (`lphase`). The qubits of a segment occupy a window of `147`
-columns, and the segments of one phase have disjoint windows.
+This is the layout `laneLayout` of a level of the tower of `FTQCLean.FT.RoutedCP.Tower`: the block
+of a qubit occupies `49` columns of the bottom line (`ncol`), the paths are lanes of `147` ancillas
+on the top line, and a step of the level below becomes three phases of `459` steps, a segment
+running in the phase of its smallest site modulo `3` (`lphase`). The qubits of a segment occupy a
+window of `147` columns, and the segments of one phase have disjoint windows.
 
-A scheduled circuit with sites is **placed on two lines** (`LSpec.Placed`) when every `CNOT` acts on
-neighbours of two lines (`LadderAdj`), and two distinct qubits are never at the same site while both
-are in use (`QSpec.Live`): after the last location of a qubit, or before a preparation that resets
-it, the site may be used by another qubit.
+The threshold theorems for circuits on a line (`FTQCLean.FT.LocalCP.ParallelBook`,
+`FTQCLean.FT.LocalCP.Hamiltonian`) are stated for every layout of sites that contains two lines
+(`LevelLayout.HostsLines`): the level `0` runs on the two lines, the levels above it on all sites.
+The layout on two lines is one; that on the square lattice is `hostsLines_gridLayout`
+(`FTQCLean.FT.GridCP.Levels`).
 
 **Scope restriction (class of noise):** block-local CP faults seeing the selected gate, every
 qubit with its own environment, the lanes of a data qubit its own (see
@@ -31,19 +32,14 @@ qubit with its own environment, the lanes of a data qubit its own (see
 
 ## Main definitions
 
-* `LSpec`, `LSpec.Placed`: scheduled circuits on two lines, and placed ones.
-* `laneLayout`, `LSpec.next`, `ltower`: the layout of a level, one level, the tower.
-* `lbase`: the level `0`, a circuit converted to two lines, one location at a time.
-* `lD`, `lF`, `lC`, `lInj`: waits, size factor, constant of the level reduction, factor of the rate
-  of an injection.
+* `laneLayout`: the layout of a level on two lines.
+* `LevelLayout.HostsLines`: a layout of sites that contains two lines.
 
 ## Main statements
 
-* `placed_lbase`, `LSpec.placed_next`: the level `0` is placed on two lines, and one level keeps a
-  circuit placed.
-* `LSpec.profileReduces_next`: the level reduction of one level.
-* `exists_advNoise_ltower`: noise of rate `p` on the level `l` is noise on the level `0` with
-  the rate `(lC p) ^ (2 ^ l) / lC` at the ordinary locations and `lInj p` at the injections.
+* `fits_laneLayout`, `hostsLines_laneLayout`: the layout keeps a circuit placed.
+* `isSelfSimilar_laneLayout`: the layout is self-similar (Figure 15.3), with
+  `LevelLayout.IsSelfSimilar.site_tower_bounds` for `k` levels.
 -/
 
 open Finset
@@ -55,11 +51,6 @@ namespace MemTower
 open HilbertStrip MemEC
 
 /-! ### The layout -/
-
-/-- **A scheduled circuit on two lines**: a scheduled circuit with a column and a line (`true` the
-top line) for every qubit. -/
-abbrev LSpec (Q : Type) [Fintype Q] [DecidableEq Q] (Out : Type) : Type _ :=
-  SiteSpec (ℕ × Bool) Q Out
 
 /-- **The columns of the compiled qubits**: the block of a qubit at the site `s` occupies the
 columns `49 sIdx s, …, 49 sIdx s + 48` of the bottom line. -/
@@ -155,111 +146,53 @@ theorem fits_laneLayout : laneLayout.Fits LadderAdj where
     unfold ncol at hc hc'
     omega
 
-/-! ### The levels -/
+/-- **The layout on two lines is self-similar** (Figure 15.3): the qubits that replace a qubit at
+the column `x`, data and ancillas, are at columns `x'` with `98 (x - 2) < x' - 1` and
+`x' + 3 ≤ 98 (x + 3)`. -/
+theorem isSelfSimilar_laneLayout : laneLayout.IsSelfSimilar Prod.fst 98 2 3 := by
+  rintro Q s ⟨⟨q, μ⟩, l⟩
+  have h1 := mqIdx_lt μ
+  have h2 : 49 * sIdx (s q) = 98 * (s q).1 + if (s q).2 then 49 else 0 := by
+    unfold sIdx
+    split_ifs <;> omega
+  have h3 : (if (s q).2 then 49 else 0) ≤ 49 := by split_ifs <;> omega
+  rcases l with _ | ⟨_ | _, i⟩
+  · change 98 * (s q).1 + 2 ≤ 49 * sIdx (s q) + mqIdx μ + 2 * 98 ∧
+      49 * sIdx (s q) + mqIdx μ + 3 ≤ 98 * ((s q).1 + 3)
+    omega
+  · have := i.isLt
+    change 98 * (s q).1 + 2 ≤ 49 * sIdx (s q) + mqIdx μ - i.val + 2 * 98 ∧
+      49 * sIdx (s q) + mqIdx μ - i.val + 3 ≤ 98 * ((s q).1 + 3)
+    omega
+  · have := i.isLt
+    change 98 * (s q).1 + 2 ≤ 49 * sIdx (s q) + mqIdx μ + i.val + 2 * 98 ∧
+      49 * sIdx (s q) + mqIdx μ + i.val + 3 ≤ 98 * ((s q).1 + 3)
+    omega
 
-variable {Q : Type} [Fintype Q] [DecidableEq Q] {Out : Type}
+/-! ### Layouts that contain two lines -/
 
-/-- **One level of the tower on two lines**: the Steane compilation in phased windows, converted
-to two lines with lanes of `147` ancillas, filled with wait locations. -/
-noncomputable abbrev LSpec.next (T : LSpec Q Out) : LSpec (LQ (Q × MQ) 147) Out :=
-  laneLayout.next T
+/-- **A layout of sites that contains two lines**: it keeps circuits with `CNOT`s between
+neighbours placed, two lines are embedded into its sites by `e`, and a level multiplies the size by
+at most `2 ^ a`. -/
+structure LevelLayout.HostsLines {S : Type} {R K G : ℕ} (E : LevelLayout S R K G)
+    (Adj : S → S → Prop) (e : ℕ × Bool → S) (a : ℕ) : Prop where
+  /-- The layout keeps a circuit placed. -/
+  fits : E.Fits Adj
+  /-- Distinct sites of the two lines are distinct sites. -/
+  inj : Function.Injective e
+  /-- Neighbours on the two lines are neighbours. -/
+  adj : ∀ u v, LadderAdj u v → Adj (e u) (e v)
+  /-- The size grows by at most `2 ^ a` per level. -/
+  size_le : (rF R K G : ℝ) ≤ 2 ^ a
 
-/-- **The level `0`**: the conversion of `A`, its qubits at the columns `col`, with lanes of `R`
-ancillas, one location at a time, filled with wait locations. -/
-noncomputable abbrev lbase {n : ℕ} (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ) :
-    LSpec (LQ Q R) Out :=
-  A.routed (Routes.lane Q col R) (fun j => j.val) (lsite col)
-
-/-- The qubits of the level `k` of the tower on two lines. -/
-abbrev ltowerQ (Q : Type) : ℕ → Type := rtowerQ 147 Q
-
-/-- **The tower on two lines**: the scheduled circuit on two lines after `k` levels. -/
-noncomputable abbrev ltower (T : LSpec Q Out) (k : ℕ) : LSpec (ltowerQ Q k) Out :=
-  laneLayout.tower T k
-
-/-- **A scheduled circuit placed on two lines** (Section 15.2.2): every `CNOT` acts on
-neighbours, and two distinct qubits in use at the same step are at distinct sites. -/
-def LSpec.Placed (T : LSpec Q Out) : Prop :=
-  SiteSpec.Placed T LadderAdj
-
-/-- **The level `0` is placed on two lines**: the qubits of `A` at distinct columns, lanes long
-enough for its `CNOT`s, one location of `A` at a time. -/
-theorem placed_lbase {n : ℕ} (A : QSpec Q n Out) (col : Q → ℕ) (hcol : Function.Injective col)
-    (R : ℕ) (hR : ∀ j a b, A.kind j = .cx a b → walkDist col a b + 1 ≤ R) :
-    (lbase A col R).Placed :=
-  QSpec.placed_routed (fun _ _ => LadderAdj.symm) (onSites_lane col)
-    (fun j a b h => isWalk_lane col (hR j a b h))
-    (fun _ _ _ hne _ _ h => hne (hcol (congrArg Prod.fst h)))
-    fun _ _ _ _ _ _ hne h => absurd (Fin.ext h) hne
-
-/-- **Columns of the qubits `Q`**: an enumeration of them. -/
-noncomputable def colQ (Q : Type) [Fintype Q] (q : Q) : ℕ :=
-  (Fintype.equivFin Q q).val
-
-omit [DecidableEq Q] in
-/-- Distinct qubits are at distinct columns. -/
-theorem colQ_injective : Function.Injective (colQ Q) :=
-  fun _ _ h => (Fintype.equivFin Q).injective (Fin.ext h)
-
-omit [DecidableEq Q] in
-/-- Lanes as long as the register are long enough for every `CNOT`. -/
-theorem walkDist_colQ_lt (a b : Q) : walkDist (colQ Q) a b + 1 ≤ Fintype.card Q := by
-  have := (Fintype.equivFin Q a).isLt
-  have := (Fintype.equivFin Q b).isLt
-  unfold walkDist colQ
-  omega
-
-/-- **One level keeps the circuit placed on two lines.** -/
-theorem LSpec.placed_next {T : LSpec Q Out} (hS : T.spec.IsSched T.time) (hP : T.Placed) :
-    T.next.Placed :=
-  LevelLayout.placed_next fits_laneLayout hS hP
-
-/-! ### The level reduction -/
-
-/-- **The number of locations a location of the converted circuit stands for**, its waits and
-itself: `2 · 1030 · 2756 + 1`. -/
-def lD : ℕ := rD 147 2754
-
-/-- **The factor of the size per level**: `472770 lD + 14455`. -/
-def lF : ℕ := rF 147 147 2754
-
-/-- **The constant of the level reduction on two lines**: the number of pairs of locations of the
-largest extended rectangle, times the square of the largest number of locations (waits, walk and
-itself) a location stands for, `(1363).choose 2 * (1030 * lD) ^ 2`. -/
-def lC : ℕ := rC 147 2754
-
-/-- **The factor of the rate of an injection on two lines**: `2 (20 · 1030 · lD + 1) + 1`. -/
-def lInj : ℕ := rInj 147 2754
-
-variable [Fintype Out] [DecidableEq Out]
-
-/-- **One level on two lines maps the two rates by `fragStep`** (Theorem 14.6 on two lines):
-noise with the rates `r` on the next level is noise on the level with the rate
-`lC (r false) ^ 2` at the ordinary locations and
-`r true + 20 · 1030 · lD r false + lC (r false) ^ 2` at the injections. -/
-theorem LSpec.profileReduces_next [Nonempty Q] (T : LSpec Q Out)
-    (hS : T.spec.IsSched T.time) (hF : T.spec.IsFull T.time) (I : Type) [Fintype I]
-    {r : Bool → ℝ} (hr : 0 ≤ r) :
-    ProfileReduces I (T.next.spec.circuit.noisyViewAny T.next.spec.layout.blk)
-      (T.spec.circuit.noisyViewAny T.spec.layout.blk) T.next.spec.injKind T.spec.injKind r
-      (fragStep (lC : ℝ) (20 * (1030 * lD)) 1 r) := by
-  have h := laneLayout.profileReduces_next hS hF I hr
-  rwa [show (20 * ((7 * 147 + 1) * rD 147 2754 : ℕ) : ℝ) = 20 * (1030 * lD) by
-    unfold lD; push_cast; ring] at h
-
-/-- **Theorem 10.4 on two lines, level reduction.** If the level `0` is a valid schedule
-without idle steps and `lC p ≤ 1 / 2`, noise of rate `p` on the level `l`, wait locations and
-walks included, is noise on the level `0` with the rate `(lC p) ^ (2 ^ l) / lC` at the ordinary
-locations and `lInj p` at the injections. -/
-theorem exists_advNoise_ltower [Nonempty Q] (T : LSpec Q Out) (hS : T.spec.IsSched T.time)
-    (hF : T.spec.IsFull T.time) {I : Type} [Fintype I] {p : ℝ} (hp0 : 0 ≤ p)
-    (hp : (lC : ℝ) * p ≤ 1 / 2) (l : ℕ)
-    (ν : AdvNoise ((ltower T l).spec.circuit.noisyViewAny (ltower T l).spec.layout.blk) I)
-    (hν : ∀ L, ν.rate L ≤ p) :
-    ∃ ν₀ : AdvNoise (T.spec.circuit.noisyViewAny T.spec.layout.blk) I, ν₀.out = ν.out ∧
-      ∀ L, ν₀.rate L ≤ if T.spec.injKind L = true then (lInj : ℝ) * p
-        else 1 / (lC : ℝ) * ((lC : ℝ) * p) ^ 2 ^ l :=
-  laneLayout.exists_advNoise_tower hS hF hp0 hp l ν hν
+/-- **Two lines**: the constant of the level reduction is
+`rC 147 2754 = C(1363, 2) (1030 (2 · 1030 · 2756 + 1)) ^ 2`, about `3.2 · 10²⁵`, so that the
+threshold `1 / (2 rC 147 2754)` is about `1.6 · 10⁻²⁶`. -/
+theorem hostsLines_laneLayout : laneLayout.HostsLines LadderAdj id 42 where
+  fits := fits_laneLayout
+  inj := Function.injective_id
+  adj _ _ h := h
+  size_le := by norm_num [rF, rD]
 
 end MemTower
 

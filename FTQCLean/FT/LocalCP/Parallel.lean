@@ -20,7 +20,7 @@ other. Here the qubits of a scheduled circuit have columns on a line such that (
 
 Such a circuit runs on two lines at its own steps (`QSpec.lineBase`): its `CNOT`s are routed along
 the lanes of the top line, `H + 1` ancillas long, and the routes of one step do not meet. The cost
-is a factor that depends on `H` only, where the conversion `lbase` runs one location at a time.
+is a factor that depends on `H` only.
 
 A schedule becomes suitable for the line by two changes: a qubit that is only reset can be reset at
 any step (`QSpec.retime`), and every step is stretched to `s` steps, over which its locations are
@@ -218,13 +218,14 @@ theorem OnLine.wfill (h : A.OnLine τ col H) : (A.wfill τ).OnLine (A.wtime τ) 
 /-- **A circuit on a line, on two lines**: filled with wait locations, its `CNOT`s routed along
 lanes of `H + 1` ancillas at its own steps, and filled again. -/
 noncomputable def lineBase (A : QSpec Q n Out) (τ : Fin (n + 2) → ℕ) (col : Q → ℕ) (H : ℕ) :
-    LSpec (LQ Q (H + 1)) Out :=
+    SiteSpec (ℕ × Bool) (LQ Q (H + 1)) Out :=
   (A.wfill τ).routed (Routes.lane Q col (H + 1)) (A.wtime τ) (lsite col)
 
-/-- **The circuit on two lines is placed** (Section 15.2.2): every `CNOT` acts on neighbours of two
-lines, and a site holds one qubit in use at a time. -/
-theorem OnLine.placed_lineBase (h : A.OnLine τ col H) : (A.lineBase τ col H).Placed := by
-  have h := h.wfill
+/-- **A circuit on a line, routed along lanes of `H + 1` ancillas, is placed on two lines**
+(Section 15.2.2): every `CNOT` acts on neighbours of two lines, and a site holds one qubit in use at
+a time. -/
+theorem OnLine.placed_routed (h : A.OnLine τ col H) :
+    (A.routed (Routes.lane Q col (H + 1)) τ (lsite col)).Placed LadderAdj := by
   refine QSpec.placed_routed (fun _ _ => LadderAdj.symm) (onSites_lane col)
     (fun j a b hj => isWalk_lane col (Nat.succ_le_succ (h.near j a b hj)))
     (fun q q' t hne hq hq' he => h.live q q' t hne hq hq' (congrArg Prod.fst he)) ?_
@@ -233,6 +234,11 @@ theorem OnLine.placed_lineBase (h : A.OnLine τ col H) : (A.lineBase τ col H).P
   have h2 := lsite_mem_routePath_le col hm'
   rw [he] at h1
   rcases h.sep j j' a x.1 a' x'.1 hne hτ hj hj' with h3 | h3 <;> omega
+
+/-- **The circuit on two lines is placed** (Section 15.2.2). -/
+theorem OnLine.placed_lineBase (h : A.OnLine τ col H) :
+    (A.lineBase τ col H).Placed LadderAdj :=
+  h.wfill.placed_routed
 
 /-- The circuit on two lines is a circuit in time steps. -/
 theorem isSched_lineBase (h : A.IsSched τ) (col : Q → ℕ) (H : ℕ) :

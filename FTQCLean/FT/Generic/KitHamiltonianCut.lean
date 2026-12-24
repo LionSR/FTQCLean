@@ -132,6 +132,47 @@ theorem cutReachV_le_cutV (hk : k ≤ n + 2) (v : ∀ j, A.Ov (C.prog.sh j)) :
   refine mul_le_mul' (LocData.ops_mono _ h _ _ _) (mul_le_mul' ?_ (LocData.ops_mono _ h _ _ _))
   exact (mul_one _).ge.trans (mul_le_mul' le_rfl (Submodule.one_le.2 (LocData.one_mem_jn _ _ _)))
 
+/-- **An operator on the systems between two locations**: if `U` maps the vectors `R v pre` reached
+before the last locations `l` into `R' v pre`, it maps the amplitudes with the vectors `R` to those
+with the vectors `R'`. -/
+theorem one_kronecker_mulVec_mem_ampR {b : C.Rec} {l : List (Fin (n + 2))}
+    {R R' : (∀ j, A.Ov (C.prog.sh j)) → List (Fin (n + 2)) → Submodule ℂ ((B → Lb) → ℂ)}
+    (h : ∀ v pre, pre ++ l = List.finRange (n + 2) → ∀ x ∈ R v pre, U *ᵥ x ∈ R' v pre)
+    {ξ : C.Rec × (B → Lb) → ℂ} (hξ : ξ ∈ C.ampR b R l) :
+    ((1 : Matrix C.Rec C.Rec ℂ) ⊗ₖ U) *ᵥ ξ ∈ C.ampR b R' l := by
+  intro o
+  have h1 : ∀ q, (((1 : Matrix C.Rec C.Rec ℂ) ⊗ₖ U) *ᵥ ξ) (o, q) =
+      (U *ᵥ fun q => ξ (o, q)) q := fun q => by
+    change ∑ p, _ = ∑ q', _
+    rw [Fintype.sum_prod_type, sum_eq_single o (fun o' _ ho => sum_eq_zero fun q' _ => ?_)
+      (by simp)]
+    · exact sum_congr rfl fun q' _ => by simp [kroneckerMap_apply]
+    · simp [kroneckerMap_apply, Matrix.one_apply_ne ho.symm]
+  refine ⟨fun hk' q => ?_, fun pre hp => ?_⟩
+  · rw [h1, show (fun q => ξ (o, q)) = 0 from funext ((hξ o).1 hk'), mulVec_zero]
+    rfl
+  · rw [funext h1]
+    exact h _ pre hp _ ((hξ o).2 pre hp)
+
+/-- The same for states of the systems and a bath. -/
+theorem matB_one_kronecker_mem_tensSp {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+    {b : C.Rec} {l : List (Fin (n + 2))}
+    {R R' : (∀ j, A.Ov (C.prog.sh j)) → List (Fin (n + 2)) → Submodule ℂ ((B → Lb) → ℂ)}
+    (h : ∀ v pre, pre ++ l = List.finRange (n + 2) → ∀ x ∈ R v pre, U *ᵥ x ∈ R' v pre)
+    {Ψ : StateSp (C.Rec × (B → Lb)) H} (hΨ : Ψ ∈ tensSp H (C.ampR b R l)) :
+    matB ((1 : Matrix C.Rec C.Rec ℂ) ⊗ₖ U) 1 Ψ ∈ tensSp H (C.ampR b R' l) := by
+  refine Submodule.span_induction (p := fun Ψ _ => matB _ _ Ψ ∈ tensSp H (C.ampR b R' l))
+    ?_ ?_ (fun _ _ _ _ h1 h2 => ?_) (fun c _ _ h1 => ?_) hΨ
+  · rintro _ ⟨ξ, hξ, h', rfl⟩
+    rw [matB_tensV]
+    exact tensV_mem_tensSp (one_kronecker_mulVec_mem_ampR h hξ) _
+  · rw [map_zero]
+    exact Submodule.zero_mem _
+  · rw [map_add]
+    exact Submodule.add_mem _ h1 h2
+  · rw [map_smul]
+    exact Submodule.smul_mem _ c h1
+
 theorem cutReachV_mono {Φ' : Finset (Fin (n + 2))} (h : Φ ⊆ Φ') (v : ∀ j, A.Ov (C.prog.sh j)) :
     C.cutReachV U k Φ v pre ≤ C.cutReachV U k Φ' v pre := by
   unfold cutReachV
@@ -238,23 +279,11 @@ theorem IsStepwise.cutW_mem_tensSp_cutSpan (hM : M.IsStepwise)
       lift_mulVec_mem_cutReachV hξ
   · exact Mh.mulVec_mem_ampR hl (fun _ _ h => cutReachV_congr h) lift_mulVec_mem_cutReachV hi hN
       hξ
-  · have h1 : ∀ q, (((1 : Matrix C.Rec C.Rec ℂ) ⊗ₖ U) *ᵥ ξ) (o, q) =
-        (U *ᵥ fun q => ξ (o, q)) q := fun q => by
-      change ∑ p, _ = ∑ q', _
-      rw [Fintype.sum_prod_type, sum_eq_single o (fun o' _ ho => sum_eq_zero fun q' _ => ?_)
-        (by simp)]
-      · exact sum_congr rfl fun q' _ => by simp [kroneckerMap_apply]
-      · simp [kroneckerMap_apply, Matrix.one_apply_ne ho.symm]
-    rw [rest_eq_drop hc] at hξ ⊢
-    refine ⟨fun hk' q => ?_, fun pre hp => ?_⟩
-    · rw [h1, show (fun q => ξ (o, q)) = 0 from funext ((hξ o).1 hk'), mulVec_zero]
-      rfl
-    · have h2 : pre = (List.finRange (n + 2)).take k := List.append_cancel_right
-        (hp.trans (List.take_append_drop k _).symm)
-      have h3 : pre.length = k := by
-        rw [h2, List.length_take, List.length_finRange, min_eq_left hk]
-      rw [funext h1]
-      exact mulVec_mem_cutReachV h3 _ ((hξ o).2 pre hp)
+  · rw [rest_eq_drop hc] at hξ ⊢
+    refine one_kronecker_mulVec_mem_ampR (fun v pre hp x hx => mulVec_mem_cutReachV ?_ v hx) hξ o
+    have h2 : pre = (List.finRange (n + 2)).take k := List.append_cancel_right
+      (hp.trans (List.take_append_drop k _).symm)
+    rw [h2, List.length_take, List.length_finRange, min_eq_left hk]
 
 end HamModel
 

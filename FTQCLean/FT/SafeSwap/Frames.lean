@@ -102,9 +102,6 @@ def slc (e : W ≃ D ⊕ A) (R : Submodule ℂ ((D → F2) → ℂ)) : Submodule
   zero_mem' _ := R.zero_mem
   smul_mem' c _ h z := R.smul_mem c (h z)
 
-theorem mem_slc {e : W ≃ D ⊕ A} {R : Submodule ℂ ((D → F2) → ℂ)} {v : (W → F2) → ℂ} :
-    v ∈ slc e R ↔ ∀ z : A → F2, (fun y => v ((contents e).symm (y, z))) ∈ R := Iff.rfl
-
 theorem slc_mono (e : W ≃ D ⊕ A) {R R' : Submodule ℂ ((D → F2) → ℂ)} (h : R ≤ R') :
     slc e R ≤ slc e R' := fun _ hv z => h (hv z)
 

@@ -12,7 +12,7 @@ import FTQCLean.FT.Universal.ResetFirst
 Gottesman, Sections 10.1.3 and 15.8.3. In a circuit in which every qubit waits at every time step a
 fault at a wait location acts on a qubit between two gates. Such a fault is charged here to the last
 location on this qubit: if that location is faulty, the vectors that the fault runs reach are closed
-under every operator on the qubit (`mulVec_mem_reach`), and a qubit that no location has touched yet
+under every operator on the qubit (`closedAt_reach`), and a qubit that no location has touched yet
 is in an arbitrary state, since the circuit resets it before its first use. So the wait locations of
 a circuit need no bound of their own in the level reduction, whatever their number: they only raise
 the fault rate of the locations before them.
@@ -25,8 +25,8 @@ the fault rate of the locations before them.
 
 ## Main statements
 
-* `HilbertMB.MemTower.QSpec.mulVec_mem_reach`: **an operator on qubits whose last locations are
-  faulty maps reached vectors to reached vectors**.
+* `HilbertMB.MemTower.QSpec.closedAt_reach`: **the reached vectors are closed under every operator
+  on a qubit whose last location is faulty**.
 * `HilbertMB.MemTower.QSpec.reach_le`: **the vectors reached at the end lie in the subspaces in
   which the fault runs end**, for a circuit that resets every qubit before using it.
 
@@ -238,14 +238,6 @@ theorem closedAt_reach {q : Q} : ∀ {l : List (Fin (n + 2))},
         (disjoint_singleton_left.2 hq), ← mulVec_mulVec]
       refine mulVec_mem_reach_cons (closedAt_reach (l := l) (fun y hy => h y ?_) m₀ M hM v hv) o hN
       rwa [lastOn_cons_of_notMem hq]
-
-/-- **An operator on qubits whose last locations are faulty maps reached vectors to reached
-vectors.** -/
-theorem mulVec_mem_reach {l : List (Fin (n + 2))} {S : Finset Q}
-    (h : ∀ q ∈ S, ∀ y, C.lastOn l q = some y → y ∈ Ω) {m : Q → F2}
-    {N : Matrix (Q → F2) (Q → F2) ℂ} (hN : Matrix.IsSupportedOn (X := fun _ : Q => F2) N S)
-    {v : (Q → F2) → ℂ} (hv : v ∈ C.reach Ω l m) : N *ᵥ v ∈ C.reach Ω l m :=
-  ClosedAt.mulVec_mem (fun q hq => closedAt_reach (h q hq) m) hN hv
 
 variable {E : (Q → F2) → Submodule ℂ ((Q → F2) → ℂ)}
 

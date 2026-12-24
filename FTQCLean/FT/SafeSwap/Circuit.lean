@@ -3,8 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.RoutedCP.Placed
+import FTQCLean.FT.RoutedCP.SharpRates
 import FTQCLean.FT.SafeSwap.Plan
-import FTQCLean.FT.RoutedCP.SharpTower
 
 /-!
 # A circuit on two lines with nearest-neighbour gates, by safe SWAPs
@@ -26,11 +27,9 @@ location are faults of this location, and the level reduction needs no new gadge
 
 ## Main statements
 
-* `HilbertMB.MemTower.QSpec.isSched_safeSwap`, `HilbertMB.MemTower.QSpec.isFull_safeSwap`,
-  `HilbertMB.MemTower.QSpec.resetFirst_safeSwap`, `HilbertMB.MemTower.QSpec.placed_safeSwap`: the
-  circuit with safe SWAPs is a valid schedule without idle qubits that resets every qubit first, and
-  it is placed on two lines with nearest-neighbour gates.
-* `HilbertMB.MemTower.QSpec.size_safeSwap_le`: its size.
+* `HilbertMB.MemTower.QSpec.isSched_safeSwap`, `HilbertMB.MemTower.QSpec.resetFirst_safeSwap`,
+  `HilbertMB.MemTower.QSpec.placed_safeSwap`: the circuit with safe SWAPs is a valid schedule that
+  resets every qubit first, and it is placed on two lines with nearest-neighbour gates.
 * `HilbertMB.MemTower.QSpec.SharpClose.safeSwap`: **the bounds for a circuit at the rates of the
   charged faults hold for the circuit with safe SWAPs**.
 
@@ -206,11 +205,6 @@ theorem isSched_safeSwap (h : C.IsRoutable σ col H) :
     (C.safeSwap hσ hr col H N).spec.IsSched (C.safeSwap hσ hr col H N).time :=
   isSched_ofEntries (C.length_safeE σ r K col H N) (valid_of_mem_safeL hr hσ) _ (h.fill hr N)
 
-/-- **The circuit with safe SWAPs has no idle qubits** (Definition 10.1, item 3). -/
-theorem isFull_safeSwap (h : C.IsRoutable σ col H) :
-    (C.safeSwap hσ hr col H N).spec.IsFull (C.safeSwap hσ hr col H N).time :=
-  isFull_ofEntries (C.length_safeE σ r K col H N) (valid_of_mem_safeL hr hσ) _ (h.fill hr N)
-
 /-- **The circuit with safe SWAPs resets every qubit before using it.** -/
 theorem resetFirst_safeSwap (h : C.IsRoutable σ col H) :
     (C.safeSwap hσ hr col H N).spec.ResetFirst :=
@@ -234,12 +228,6 @@ theorem exists_safeSwap (h : C.IsRoutable σ col H) (w : Fin m × Bool) {t : ℕ
       (C.safeSwap hσ hr col H N).time y = t :=
   exists_loc_ofEntries (C.length_safeE σ r K col H N) (valid_of_mem_safeL hr hσ) _
     (h.fill hr N) w ht
-
-/-- **The size of the circuit with safe SWAPs**: one location for every qubit and step. -/
-theorem size_safeSwap_le (h : C.IsRoutable σ col H) :
-    (C.safeSwap hσ hr col H N).n + 2 ≤ (1 + safeLen K H * N) * (m * 2) := by
-  have h1 := length_le_of_fill (C.length_safeE σ r K col H N) (h.fill hr N)
-  rwa [Fintype.card_prod, Fintype.card_fin, Fintype.card_bool] at h1
 
 /-! ### The faults charged to a location -/
 

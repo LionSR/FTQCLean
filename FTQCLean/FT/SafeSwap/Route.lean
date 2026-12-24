@@ -38,7 +38,9 @@ shared by all the wires.
   from the data, and the gadget circuits (`PersistentEnv.SeqGadget`) they form.
 * `IsSafe`, `SafeFrom`: every SWAP touches at most one data qubit.
 * `dropWaits`: a circuit without its wait locations.
-* `triangle`, `routed`: the exchanges and the nearest-neighbour gadget.
+* `IsSwapRule`: a rule for the exchange of neighbouring columns, by safe SWAPs between neighbours,
+  for lines of any length.
+* `triangle`, `routed`: an exchange, and the nearest-neighbour gadget.
 * `IsFTWithWaits`, `Tolerates`: a gadget that is fault tolerant with wait locations, and a gadget
   circuit that is fault tolerant for arbitrary faults, also with a persistent environment.
 
@@ -47,8 +49,10 @@ shared by all the wires.
 * `tolerates_of_safeFrom`: **circuits of safe SWAPs and gates are fault tolerant**.
 * `tolerates_routed`: **safe SWAPs convert fault-tolerant gadgets into fault-tolerant gadgets with
   nearest-neighbour gates**.
-* `strip_gadget`, `grid_gadget`: **the nearest-neighbour gadget on two offset lines and on the
-  square lattice**: its locations act on neighbours, their number, and its fault tolerance.
+* `isSwapRule_triangle`, `isSwapRule_square`: the exchanges through the triangles of two offset
+  lines, and through the squares of two rows of the square lattice.
+* `IsSwapRule.gadget`: **the nearest-neighbour gadget** for a rule of exchange: its locations act on
+  neighbours, their number, and its fault tolerance.
 -/
 
 open Finset Matrix NearestNeighbor PersistentEnv SwapCircuit
@@ -403,19 +407,42 @@ def IsExchange {m : ℕ} (adj : Fin m × Bool → Fin m × Bool → Prop)
       SafeFrom (lines σ τ) ((r x y).map Sum.inl) ∧
       final (lines σ τ) ((r x y).map Sum.inl) = lines ((Equiv.swap x y).trans σ) (T.trans τ)
 
-/-- Neighbours on two lines offset by half a site: the columns of the two lines alternate
-(`Geometry.StripAdj`). -/
-def OnStrip {m : ℕ} (u v : Fin m × Bool) : Prop :=
-  Geometry.StripAdj (2 * u.1.val + u.2.toNat) (2 * v.1.val + v.2.toNat)
+/-- **The site of a wire**: its column and its line. -/
+def wireSite {m : ℕ} (u : Fin m × Bool) : ℕ × Bool := (u.1.val, u.2)
 
-/-- Neighbours on two rows of the square lattice (`Geometry.GridAdj`). -/
-def OnGrid {m : ℕ} (u v : Fin m × Bool) : Prop :=
-  Geometry.GridAdj (u.1.val, u.2.toNat) (v.1.val, v.2.toNat)
+theorem wireSite_injective {m : ℕ} : Function.Injective (wireSite (m := m)) := fun u v h => by
+  obtain ⟨h1, h2⟩ := Prod.mk.inj h
+  exact Prod.ext (Fin.ext h1) h2
+
+/-- The number of a site in the enumeration of two lines column by column. -/
+def sitePos (u : ℕ × Bool) : ℕ := 2 * u.1 + u.2.toNat
+
+/-- Neighbours on two lines offset by half a site (`Geometry.StripAdj`, Figure 15.1a). -/
+def StripNbr (u v : ℕ × Bool) : Prop := Geometry.StripAdj (sitePos u) (sitePos v)
+
+/-- Neighbours on two rows of the square lattice (`Geometry.GridAdj`, Figure 15.1b). -/
+def RowsNbr (u v : ℕ × Bool) : Prop := Geometry.GridAdj (u.1, u.2.toNat) (v.1, v.2.toNat)
+
+/-- A rule that gives SWAPs for two columns of lines of any length. -/
+abbrev SwapRule : Type :=
+  ∀ m : ℕ, Fin m → Fin m → List ((Fin m × Bool) × (Fin m × Bool))
+
+/-- **A rule for the exchange of neighbouring columns** by at most `K` safe SWAPs between
+neighbours for `Adj` in the two columns (`IsExchange`), for a relation `Adj` between sites
+at most two apart in the enumeration column by column, in which neighbouring sites of the bottom
+line are neighbours. -/
+def IsSwapRule (Adj : ℕ × Bool → ℕ × Bool → Prop) (r : SwapRule) (K : ℕ) : Prop :=
+  (∀ m, IsExchange (m := m) (fun u v => Adj (wireSite u) (wireSite v)) (r m)) ∧
+    (∀ m (x y : Fin m), Geometry.LineAdj x.val y.val → (r m x y).length ≤ K ∧
+      ∀ g ∈ r m x y, g.1 ≠ g.2 ∧ (g.1.1 = x ∨ g.1.1 = y) ∧ (g.2.1 = x ∨ g.2.1 = y)) ∧
+    (∀ x y, Geometry.LineAdj x y → Adj (x, false) (y, false)) ∧ (∀ u v, Adj u v → Adj v u) ∧
+      ∀ u v, Adj u v → sitePos u ≤ sitePos v + 2
 
 /-- **The triangles of two offset lines give a safe exchange** (Figure 15.1a), the ancilla the one
 between the two columns. -/
 theorem isExchange_triangle {m : ℕ} :
-    IsExchange (m := m) OnStrip fun x y => triangle x y (min x y) := by
+    IsExchange (m := m) (fun u v => StripNbr (wireSite u) (wireSite v))
+      fun x y => triangle x y (min x y) := by
   intro x y hxy
   have hne : x ≠ y := by
     rintro rfl
@@ -423,7 +450,7 @@ theorem isExchange_triangle {m : ℕ} :
     omega
   refine ⟨?_, 1, rfl, fun σ τ => ⟨?_, ?_⟩⟩
   · intro g hg
-    unfold OnStrip Geometry.StripAdj Geometry.LineAdj at *
+    unfold StripNbr sitePos wireSite Geometry.StripAdj Geometry.LineAdj at *
     have hz : (min x y).val = min x.val y.val := by
       rcases le_total x y with h | h
       · rw [min_eq_left h, min_eq_left (by exact h)]
@@ -442,8 +469,9 @@ theorem isExchange_triangle {m : ℕ} :
     rfl
 
 /-- **The four SWAPs of Figure 15.1b give a safe exchange on the square lattice.** -/
-theorem isExchange_square {m : ℕ} : IsExchange (m := m) OnGrid fun x y =>
-    LocalFrame.SquareSafeSwap.swapsOf (x, false) (y, false) (x, true) (y, true) := by
+theorem isExchange_square {m : ℕ} :
+    IsExchange (m := m) (fun u v => RowsNbr (wireSite u) (wireSite v)) fun x y =>
+      LocalFrame.SquareSafeSwap.swapsOf (x, false) (y, false) (x, true) (y, true) := by
   intro x y hxy
   have hne : x ≠ y := by
     rintro rfl
@@ -451,7 +479,7 @@ theorem isExchange_square {m : ℕ} : IsExchange (m := m) OnGrid fun x y =>
     omega
   refine ⟨?_, Equiv.swap x y, by ext; simp, fun σ τ => ⟨?_, ?_⟩⟩
   · intro g hg
-    unfold OnGrid Geometry.GridAdj
+    unfold RowsNbr wireSite Geometry.GridAdj
     unfold Geometry.LineAdj at hxy
     simp only [LocalFrame.SquareSafeSwap.swapsOf, List.mem_cons, List.not_mem_nil, or_false] at hg
     rcases hg with rfl | rfl | rfl | rfl <;> simp <;> omega
@@ -465,6 +493,50 @@ theorem isExchange_square {m : ℕ} : IsExchange (m := m) OnGrid fun x y =>
       ← swap_true_trans_lines]
     ext w
     rfl
+
+/-- **The safe exchange through the triangles of two offset lines** (Figures 11.2 and 15.1a), three
+SWAPs. -/
+theorem isSwapRule_triangle :
+    IsSwapRule StripNbr (fun _ x y => triangle x y (min x y)) 3 := by
+  refine ⟨fun m => isExchange_triangle, fun m x y h => ⟨le_rfl, fun g hg => ?_⟩, fun x y h => ?_,
+    fun u v h => ?_, fun u v h => ?_⟩
+  · have hne : x ≠ y := by
+      rintro rfl
+      unfold Geometry.LineAdj at h
+      omega
+    simp only [triangle, List.mem_cons, List.not_mem_nil, or_false] at hg
+    rcases hg with rfl | rfl | rfl
+    · exact ⟨by simp, Or.inl rfl, min_choice x y⟩
+    · exact ⟨by simpa using hne, Or.inl rfl, Or.inr rfl⟩
+    · exact ⟨by simp, Or.inr rfl, min_choice x y⟩
+  all_goals
+    unfold StripNbr Geometry.StripAdj Geometry.LineAdj at *
+    simp only [sitePos] at *
+    omega
+
+/-- **The safe exchange through the squares of two rows of the square lattice** (Figure 15.1b),
+four SWAPs. -/
+theorem isSwapRule_square : IsSwapRule RowsNbr (fun _ x y =>
+    LocalFrame.SquareSafeSwap.swapsOf (x, false) (y, false) (x, true) (y, true)) 4 := by
+  refine ⟨fun m => isExchange_square, fun m x y h => ⟨le_rfl, fun g hg => ?_⟩, fun x y h => ?_,
+    fun u v h => ?_, fun u v h => ?_⟩
+  · have hne : x ≠ y := by
+      rintro rfl
+      unfold Geometry.LineAdj at h
+      omega
+    simp only [LocalFrame.SquareSafeSwap.swapsOf, List.mem_cons, List.not_mem_nil, or_false] at hg
+    rcases hg with rfl | rfl | rfl | rfl
+    · exact ⟨by simp, Or.inl rfl, Or.inl rfl⟩
+    · exact ⟨by simpa using hne, Or.inl rfl, Or.inr rfl⟩
+    · exact ⟨by simpa using hne, Or.inl rfl, Or.inr rfl⟩
+    · exact ⟨by simp, Or.inr rfl, Or.inr rfl⟩
+  · exact Or.inr ⟨rfl, h⟩
+  · unfold RowsNbr Geometry.GridAdj at *
+    omega
+  · unfold RowsNbr Geometry.GridAdj sitePos at *
+    have h1 := Bool.toNat_le u.2
+    simp only at h
+    omega
 
 /-! ### The nearest-neighbour gadget -/
 
@@ -574,12 +646,17 @@ theorem stepAdj_route (hr : IsExchange adj r)
     · exact stepAdj_route hr hadj G k a (towards a b) (Or.inl (by omega)) s hs
     · exact hn g hg
 
-theorem length_route {L : ℕ} (hL : ∀ x y, (r x y).length = L) (G : Matrix (F2 × F2) (F2 × F2) ℂ) :
-    ∀ (k : ℕ) (a b : Fin m), (route r k a b G).length = 2 * L * k + 1
-  | 0, _, _ => rfl
-  | k + 1, a, b => by
-    rw [route, List.length_append, List.length_append, List.length_map, hL, length_route hL]
-    ring
+theorem length_route_le {L : ℕ}
+    (hL : ∀ x y : Fin m, Geometry.LineAdj x.val y.val → (r x y).length ≤ L)
+    (G : Matrix (F2 × F2) (F2 × F2) ℂ) : ∀ (k : ℕ) (a b : Fin m),
+      colDist a b = k + 1 ∨ a = b ∧ k = 0 → (route r k a b G).length ≤ 2 * L * k + 1
+  | 0, _, _, _ => le_rfl
+  | k + 1, a, b, h => by
+    obtain ⟨h1, h2, -, -⟩ := towards_spec (a := a) (b := b) (by omega)
+    have h3 := hL b (towards a b) h1
+    have h4 := length_route_le hL G k a (towards a b) (Or.inl (by omega))
+    rw [route, List.length_append, List.length_append, List.length_map, Nat.mul_succ]
+    omega
 
 /-- **The nearest-neighbour gadget is safe, returns every qubit to its place, and is seen from the
 data as the gadget with wait locations.** -/
@@ -595,27 +672,32 @@ theorem routed_spec (hr : IsExchange adj r) : ∀ c : List (Gate2 (Fin m)),
     rw [seenList_append, List.filterMap_append, f1, v1, v2]
     rfl
 
-theorem stepAdj_routed (hr : IsExchange adj r)
-    (hadj : ∀ x y : Fin m, Geometry.LineAdj x.val y.val → adj (x, false) (y, false))
-    (c : List (Gate2 (Fin m))) : ∀ s ∈ routed r c, StepAdj adj s := by
-  intro s hs
-  obtain ⟨g, -, hs⟩ := List.mem_flatMap.mp hs
-  refine stepAdj_route hr hadj g.G _ g.a g.b ?_ s hs
-  by_cases h : colDist g.a g.b = 0
+theorem colDist_cases (a b : Fin m) :
+    colDist a b = colDist a b - 1 + 1 ∨ a = b ∧ colDist a b - 1 = 0 := by
+  by_cases h : colDist a b = 0
   · refine Or.inr ⟨Fin.ext ?_, by omega⟩
     unfold colDist at h
     omega
   · exact Or.inl (by omega)
 
+theorem stepAdj_routed (hr : IsExchange adj r)
+    (hadj : ∀ x y : Fin m, Geometry.LineAdj x.val y.val → adj (x, false) (y, false))
+    (c : List (Gate2 (Fin m))) : ∀ s ∈ routed r c, StepAdj adj s := by
+  intro s hs
+  obtain ⟨g, -, hs⟩ := List.mem_flatMap.mp hs
+  exact stepAdj_route hr hadj g.G _ g.a g.b (colDist_cases g.a g.b) s hs
+
 /-- **The size of the nearest-neighbour gadget**: at most `2 L m` locations per location of a gadget
-on `m` qubits, for exchanges of `L ≥ 1` SWAPs. -/
-theorem length_routed_le {L : ℕ} (hL : ∀ x y, (r x y).length = L) (hL1 : 1 ≤ L) :
+on `m` qubits, for exchanges of at most `L ≥ 1` SWAPs. -/
+theorem length_routed_le {L : ℕ}
+    (hL : ∀ x y : Fin m, Geometry.LineAdj x.val y.val → (r x y).length ≤ L) (hL1 : 1 ≤ L) :
     ∀ c : List (Gate2 (Fin m)), (routed r c).length ≤ 2 * L * m * c.length
   | [] => by simp [routed]
   | g :: c => by
-    rw [routed, List.flatMap_cons, List.length_append, ← routed, length_route hL, List.length_cons,
-      Nat.mul_succ, Nat.add_comm]
-    refine Nat.add_le_add (length_routed_le hL hL1 c) ?_
+    rw [routed, List.flatMap_cons, List.length_append, ← routed, List.length_cons, Nat.mul_succ,
+      Nat.add_comm]
+    refine Nat.add_le_add (length_routed_le hL hL1 c)
+      ((length_route_le hL g.G _ g.a g.b (colDist_cases g.a g.b)).trans ?_)
     have ha := g.a.isLt
     have hb := g.b.isLt
     have hk : colDist g.a g.b - 1 + 1 ≤ m := by
@@ -649,46 +731,28 @@ theorem tolerates_routed (hr : IsExchange adj r) {c : List (Gate2 (Fin m))}
   rw [hf'] at h
   exact h
 
-/-- **Fault-tolerant gadgets on two lines of qubits with nearest-neighbour gates, by the safe SWAP
-through triangles** (Section 15.2.2, Figures 11.2 and 15.1a). Let `c` be a gadget on `m` qubits, a
+/-- **Fault-tolerant gadgets on two lines of qubits with nearest-neighbour gates, by safe SWAPs**
+(Section 15.2.2). Let `r` be a rule that exchanges neighbouring columns by at most `K` safe SWAPs
+between neighbours for `Adj`: through the triangles of two lines offset by half a site
+(`isSwapRule_triangle`, `K = 3`, Figures 11.2 and 15.1a), or through the squares of two rows of the
+square lattice (`isSwapRule_square`, `K = 4`, Figure 15.1b). Let `c` be a gadget on `m` qubits, a
 list of one- and two-qubit locations, that has the property `Sp s` with `s` faults, wait locations
-included. On two lines of `m` columns offset by half a site, the qubits on the bottom line, the
-circuit `routed` runs it with SWAPs through triangles: every location acts on one wire or on
-neighbours, there are at most `6 m` locations for each location of `c`, and with any wait locations
-inserted (for instance one on every idle wire at every time step) the circuit has the property
-`Sp s` with `s` faults, for arbitrary faults, also with a persistent environment, and for every
-state of the ancillas. -/
-theorem strip_gadget {c : List (Gate2 (Fin m))} {J : Matrix (Fin m → F2) X ℂ}
-    {O : Matrix Y (Fin m → F2) ℂ} {Sp : ℕ → Submodule ℂ (Matrix Y X ℂ)}
-    (hc : IsFTWithWaits c J O Sp) :
-    (∀ s ∈ routed (fun x y => triangle x y (min x y)) c, StepAdj OnStrip s) ∧
-      (routed (fun x y => triangle x y (min x y)) c).length ≤ 6 * m * c.length ∧
-      ∀ l : List (Step (Fin m × Bool)), dropWaits l =
-        routed (fun x y => triangle x y (min x y)) c → ∀ φ χ, Tolerates (onLines l J O φ χ) Sp := by
-  refine ⟨stepAdj_routed isExchange_triangle (fun x y h => ?_) c, ?_, fun l hl φ χ =>
-    tolerates_routed isExchange_triangle hc hl φ χ⟩
-  · unfold OnStrip Geometry.StripAdj
-    unfold Geometry.LineAdj at h
-    simp only [Bool.toNat_false]
-    omega
-  · exact length_routed_le (L := 3) (fun _ _ => rfl) (by norm_num) c
-
-/-- **Fault-tolerant gadgets on two rows of the square lattice with nearest-neighbour gates**
-(Section 15.2.2, Figure 15.1b): as `strip_gadget`, each exchange made of four SWAPs through two
-ancillas, with at most `8 m` locations for each location of `c`. -/
-theorem grid_gadget {c : List (Gate2 (Fin m))} {J : Matrix (Fin m → F2) X ℂ}
-    {O : Matrix Y (Fin m → F2) ℂ} {Sp : ℕ → Submodule ℂ (Matrix Y X ℂ)}
-    (hc : IsFTWithWaits c J O Sp) :
-    let r := fun x y : Fin m =>
-      LocalFrame.SquareSafeSwap.swapsOf (x, false) (y, false) (x, true) (y, true)
-    (∀ s ∈ routed r c, StepAdj OnGrid s) ∧ (routed r c).length ≤ 8 * m * c.length ∧
-      ∀ l : List (Step (Fin m × Bool)), dropWaits l = routed r c →
-        ∀ φ χ, Tolerates (onLines l J O φ χ) Sp := by
-  intro r
-  refine ⟨stepAdj_routed isExchange_square (fun x y h => ?_) c, ?_, fun l hl φ χ =>
-    tolerates_routed isExchange_square hc hl φ χ⟩
-  · exact Or.inr ⟨rfl, h⟩
-  · exact length_routed_le (L := 4) (fun _ _ => rfl) (by norm_num) c
+included. On two lines of `m` columns, the qubits on the bottom line, the circuit `routed` runs it
+with these SWAPs: every location acts on one wire or on neighbours, there are at most `2 K m`
+locations for each location of `c`, and with any wait locations inserted (for instance one on every
+idle wire at every time step) the circuit has the property `Sp s` with `s` faults, for arbitrary
+faults, also with a persistent environment, and for every state of the ancillas. -/
+theorem IsSwapRule.gadget {Adj : ℕ × Bool → ℕ × Bool → Prop} {r : SwapRule} {K : ℕ}
+    (hr : IsSwapRule Adj r K) (hK : 1 ≤ K) {c : List (Gate2 (Fin m))}
+    {J : Matrix (Fin m → F2) X ℂ} {O : Matrix Y (Fin m → F2) ℂ}
+    {Sp : ℕ → Submodule ℂ (Matrix Y X ℂ)} (hc : IsFTWithWaits c J O Sp) :
+    (∀ s ∈ routed (r m) c, StepAdj (fun u v => Adj (wireSite u) (wireSite v)) s) ∧
+      (routed (r m) c).length ≤ 2 * K * m * c.length ∧
+      ∀ l : List (Step (Fin m × Bool)), dropWaits l = routed (r m) c →
+        ∀ φ χ, Tolerates (onLines l J O φ χ) Sp :=
+  ⟨stepAdj_routed (hr.1 m) (fun _ _ h => hr.2.2.1 _ _ h) c,
+    length_routed_le (fun x y h => (hr.2.1 m x y h).1) hK c,
+    fun _ hl φ χ => tolerates_routed (hr.1 m) hc hl φ χ⟩
 
 end Route
 

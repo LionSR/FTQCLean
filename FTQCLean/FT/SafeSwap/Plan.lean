@@ -15,17 +15,12 @@ done, and the exchanges are undone. The other locations are done at home.
 
 ## Main definitions
 
-* `HilbertMB.MemTower.IsSwapRule`: a rule for the exchange of neighbouring columns, by safe SWAPs
-  between neighbours, for lines of any length.
 * `HilbertMB.MemTower.home`: the qubits at home.
 * `HilbertMB.MemTower.walkTo`, `HilbertMB.MemTower.walkBack`: the SWAPs before and after a `CNOT`.
 * `HilbertMB.MemTower.QSpec.planOf`: the plan of a circuit.
 
 ## Main statements
 
-* `HilbertMB.MemTower.isSwapRule_triangle`, `HilbertMB.MemTower.isSwapRule_square`: the exchanges
-  through the triangles of two offset lines, and through the squares of two rows of the square
-  lattice.
 * `HilbertMB.MemTower.QSpec.isSafePlan_planOf`: **the plan is safe**.
 * `HilbertMB.MemTower.QSpec.isPlan_planOf`: the plan of a circuit whose `CNOT`s act on qubits less
   than `H` columns apart fits into windows of `6 K H + 1` steps, for exchanges of `K` SWAPs.
@@ -41,83 +36,6 @@ namespace HilbertMB
 open HilbertStrip MemEC BlockCode SafeSwap Geometry
 
 namespace MemTower
-
-/-! ### Exchanges on lines of any length -/
-
-/-- **The site of a wire**: its column and its line. -/
-def wireSite {m : ℕ} (u : Fin m × Bool) : ℕ × Bool := (u.1.val, u.2)
-
-theorem wireSite_injective {m : ℕ} : Function.Injective (wireSite (m := m)) := fun u v h => by
-  obtain ⟨h1, h2⟩ := Prod.mk.inj h
-  exact Prod.ext (Fin.ext h1) h2
-
-/-- The number of a site in the enumeration of two lines column by column. -/
-def sitePos (u : ℕ × Bool) : ℕ := 2 * u.1 + u.2.toNat
-
-/-- Neighbours on two lines offset by half a site (`Geometry.StripAdj`, Figure 15.1a). -/
-def StripNbr (u v : ℕ × Bool) : Prop := StripAdj (sitePos u) (sitePos v)
-
-/-- Neighbours on two rows of the square lattice (`Geometry.GridAdj`, Figure 15.1b). -/
-def RowsNbr (u v : ℕ × Bool) : Prop := GridAdj (u.1, u.2.toNat) (v.1, v.2.toNat)
-
-/-- A rule that gives SWAPs for two columns of lines of any length. -/
-abbrev SwapRule : Type :=
-  ∀ m : ℕ, Fin m → Fin m → List ((Fin m × Bool) × (Fin m × Bool))
-
-/-- **A rule for the exchange of neighbouring columns** by at most `K` safe SWAPs between
-neighbours for `Adj` in the two columns (`SafeSwap.IsExchange`), for a relation `Adj` between sites
-at most two apart in the enumeration column by column, in which neighbouring sites of the bottom
-line are neighbours. -/
-def IsSwapRule (Adj : ℕ × Bool → ℕ × Bool → Prop) (r : SwapRule) (K : ℕ) : Prop :=
-  (∀ m, IsExchange (m := m) (fun u v => Adj (wireSite u) (wireSite v)) (r m)) ∧
-    (∀ m (x y : Fin m), LineAdj x.val y.val → (r m x y).length ≤ K ∧
-      ∀ g ∈ r m x y, g.1 ≠ g.2 ∧ (g.1.1 = x ∨ g.1.1 = y) ∧ (g.2.1 = x ∨ g.2.1 = y)) ∧
-    (∀ x y, LineAdj x y → Adj (x, false) (y, false)) ∧ (∀ u v, Adj u v → Adj v u) ∧
-      ∀ u v, Adj u v → sitePos u ≤ sitePos v + 2
-
-/-- **The safe exchange through the triangles of two offset lines** (Figures 11.2 and 15.1a), three
-SWAPs. -/
-theorem isSwapRule_triangle :
-    IsSwapRule StripNbr (fun _ x y => triangle x y (min x y)) 3 := by
-  refine ⟨fun m => isExchange_triangle, fun m x y h => ⟨le_rfl, fun g hg => ?_⟩, fun x y h => ?_,
-    fun u v h => ?_, fun u v h => ?_⟩
-  · have hne : x ≠ y := by
-      rintro rfl
-      unfold LineAdj at h
-      omega
-    simp only [triangle, List.mem_cons, List.not_mem_nil, or_false] at hg
-    rcases hg with rfl | rfl | rfl
-    · exact ⟨by simp, Or.inl rfl, min_choice x y⟩
-    · exact ⟨by simpa using hne, Or.inl rfl, Or.inr rfl⟩
-    · exact ⟨by simp, Or.inr rfl, min_choice x y⟩
-  all_goals
-    unfold StripNbr StripAdj LineAdj at *
-    simp only [sitePos] at *
-    omega
-
-/-- **The safe exchange through the squares of two rows of the square lattice** (Figure 15.1b),
-four SWAPs. -/
-theorem isSwapRule_square : IsSwapRule RowsNbr (fun _ x y =>
-    LocalFrame.SquareSafeSwap.swapsOf (x, false) (y, false) (x, true) (y, true)) 4 := by
-  refine ⟨fun m => isExchange_square, fun m x y h => ⟨le_rfl, fun g hg => ?_⟩, fun x y h => ?_,
-    fun u v h => ?_, fun u v h => ?_⟩
-  · have hne : x ≠ y := by
-      rintro rfl
-      unfold LineAdj at h
-      omega
-    simp only [LocalFrame.SquareSafeSwap.swapsOf, List.mem_cons, List.not_mem_nil, or_false] at hg
-    rcases hg with rfl | rfl | rfl | rfl
-    · exact ⟨by simp, Or.inl rfl, Or.inl rfl⟩
-    · exact ⟨by simpa using hne, Or.inl rfl, Or.inr rfl⟩
-    · exact ⟨by simpa using hne, Or.inl rfl, Or.inr rfl⟩
-    · exact ⟨by simp, Or.inr rfl, Or.inr rfl⟩
-  · exact Or.inr ⟨rfl, h⟩
-  · unfold RowsNbr GridAdj at *
-    omega
-  · unfold RowsNbr GridAdj sitePos at *
-    have h1 := Bool.toNat_le u.2
-    simp only at h
-    omega
 
 /-! ### The columns between two columns -/
 
@@ -139,10 +57,6 @@ theorem colSpan_subset {S S' : Finset (Fin m)} (h : S ⊆ colSpan S') : colSpan 
   obtain ⟨⟨a', ha', haa⟩, -⟩ := mem_colSpan.1 (h ha)
   obtain ⟨-, b', hb', hbb⟩ := mem_colSpan.1 (h hb)
   exact mem_colSpan.2 ⟨⟨a', ha', haa.trans hax⟩, b', hb', hxb.trans hbb⟩
-
-theorem colDist_comm (a b : Fin m) : colDist a b = colDist b a := by
-  unfold colDist
-  omega
 
 /-- The columns between columns less than `H` apart are less than `H` apart. -/
 theorem colDist_lt_of_mem_colSpan {S : Finset (Fin m)} {H : ℕ}

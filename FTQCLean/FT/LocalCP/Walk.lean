@@ -25,7 +25,7 @@ This is the routed circuit `QSpec.rconv` of `FTQCLean.FT.RoutedCP.Route` for the
 
 The ancillas belong to the target qubit, so that the environment of a lane is part of the
 environment of its owner and the conversion is a refinement of block-local noise
-(`QSpec.exists_real_lconv`). Ancillas shared between data qubits would let a fault carry quantum
+(`QSpec.exists_real_rconv`). Ancillas shared between data qubits would let a fault carry quantum
 information from one block to another, which no block-local fault of the original circuit can do
 (compare `FTQCLean.FT.ExRec.HilbertSharedEnv`).
 
@@ -36,14 +36,11 @@ with its own environment, the lanes of a data qubit its own.
 
 * `lsite`, `LadderAdj`: the sites of the qubits on the two lines, and nearest neighbours.
 * `Routes.lane`: the paths along the lanes.
-* `QSpec.lconv`, `QSpec.lbad`: the conversion of a circuit to two lines, and the locations of the
-  original circuit hit by a fault path.
 
 ## Main statements
 
 * `LadderAdj.stripAdj`, `LadderAdj.gridAdj`: the neighbours are those of `Geometry.StripAdj` and of
   the square lattice.
-* `QSpec.exists_real_lconv`: faults on the converted circuit are faults on the original circuit.
 * `onSites_lane`, `isWalk_lane`: the paths are on distinct sites of the top line, and walks between
   neighbours if the lanes are long enough.
 -/
@@ -269,45 +266,6 @@ theorem lsite_mem_routePath_le (col : Q → ℕ) {a b : Q} {x : LQ Q R}
     rw [lsite_some]
     by_cases hab : col b < col a <;> simp only [hab, decide_true, decide_false, ↓reduceIte,
       Bool.false_eq_true] <;> omega
-
-/-! ### The converted circuit -/
-
-namespace QSpec
-
-variable [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type}
-
-/-- The converted circuit has the locations `0, …, ln + 1`. -/
-noncomputable abbrev ln (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ) : ℕ :=
-  A.rn (Routes.lane Q col R)
-
-/-- **The conversion of a circuit to two lines** (Section 15.2.2): its `CNOT`s are routed along the
-lanes, the qubits at the sites `lsite col`. -/
-noncomputable abbrev lconv (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ) :
-    QSpec (LQ Q R) (A.ln col R) Out :=
-  A.rconv (Routes.lane Q col R)
-
-/-- **The locations of the original circuit hit by a fault path** of the converted circuit. -/
-noncomputable abbrev lbad (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ)
-    (F' : Finset (Fin (A.ln col R + 2))) : Finset (Fin (n + 2)) :=
-  A.rbad (Routes.lane Q col R) F'
-
-variable [DecidableEq Out] in
-/-- **A realization of the circuit on two lines is a realization of the original circuit**
-(Section 15.2.2 as a refinement of block-local noise): the location `j` is the composite of its
-block, regrouped by `lregEquiv`; the environment of a block is `LEb R Eb`; its initial state is
-the effect of the prefix on the lanes in `|0⟩` and the initial environment. A location of the
-original circuit is faulty only if a location of its block is (`lbad`); the faults of the prefix
-are absorbed into the initial state.
-
-**Scope restriction (class of noise):** as the module docstring. -/
-theorem exists_real_lconv (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ)
-    {F' : Finset (Fin (A.ln col R + 2))}
-    (r : (A.lconv col R).circuit.AnyViewRealization (A.lconv col R).blk F') :
-    ∃ r0 : A.circuit.AnyViewRealization A.blk (A.lbad col R F'),
-      r0.real.toViewRealization.out = r.real.toViewRealization.out :=
-  A.exists_real_rconv _ r
-
-end QSpec
 
 end MemTower
 

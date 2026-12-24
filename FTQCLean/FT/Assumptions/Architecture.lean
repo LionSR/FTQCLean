@@ -28,7 +28,7 @@ circuit whose faults they act as. It is a level reduction with singleton maligna
 composes with the level reductions of a concatenated code (`LevelReduction.refine`). When each
 location is refined into at most `A`, the threshold of the concatenated tower drops from
 `p_th = 1 / A₀.choose 2` to at least `p_th / A ^ 2` (`toleratesRate_of_refine_of_lt`); refining
-only the physical level gives `p_th / A` (`accuracy_of_refinement_of_lt`).
+only the physical level gives `p_th / A` (`accuracy_of_refinement`).
 
 **Parallelism (Section 15.5).** If at most `c` qubits can be acted on per time step, some qubit of
 an `n`-qubit computer waits at least `⌈n / c⌉ - 1` time steps; with storage errors of rate
@@ -59,7 +59,7 @@ Section 14.3 for the level reductions.
 * `LocationRefinement.levelReduces`, `LocationRefinement.enumerator_refine_le`: rates of
   refinements.
 * `toleratesRate_of_refine`, `toleratesRate_of_refine_of_lt`: the threshold of a refined tower.
-* `accuracy_of_refinement`, `accuracy_of_refinement_of_lt`: the threshold `p_th / A`.
+* `accuracy_of_refinement`: the threshold `p_th / A`.
 * `reduced_rates_of_less_parallelism`: the effective rates with a fraction `1 / k` of
   parallelism.
 * `NearestNeighbor.circuitMatrix_compile`, `NearestNeighbor.isNN_of_mem_compile`,
@@ -341,23 +341,6 @@ theorem accuracy_of_refinement {LocP : ℕ → Type*} [∀ k, Fintype (LocP k)]
   obtain ⟨ν', hout, hrate⟩ := (F l).levelReduces (I := I) (hA l) hp ν hν
   rw [← hout]
   exact hl₀ l hl ν' hrate
-
-/-- The threshold `p_th / A` in closed form for `t = 1`: if every level of `N` reduces the rate
-`q ≤ A * p` to `c * q ^ 2` and `A * p < 1 / c`, the refinements of the levels of `N` with at most
-`A` locations per location reach every accuracy at the rate `p`. -/
-theorem accuracy_of_refinement_of_lt [Finite (Loc 0)] {LocP : ℕ → Type*}
-    [∀ k, Fintype (LocP k)] [∀ k, DecidableEq (LocP k)] (N : ∀ k, NoisyCircuit (Loc k) Out)
-    (P : ∀ k, NoisyCircuit (LocP k) Out) (F : ∀ k, LocationRefinement (P k) (N k)) {A : ℕ}
-    (hA0 : 0 < A) (hA : ∀ k L, #((F k).fiber L) ≤ A) {c p : ℝ} (hc : 0 < c) (hp : 0 ≤ p)
-    (hred : ∀ k q, 0 ≤ q → q ≤ A * p → LevelReduces I (N (k + 1)) (N k) q (c * q ^ 2))
-    (hlt : p < 1 / c / A) :
-    ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ ν : AdvNoise (P l) I,
-      (∀ x, ν.rate x ≤ p) → statDist ν.out (N 0).ideal ≤ ε := by
-  have hA' : (0 : ℝ) < A := by exact_mod_cast hA0
-  refine accuracy_of_refinement N P F hA hp
-    (toleratesRate_of_levelReduces N (t := 1) hc.le (by positivity) ?_ (by simpa using hred))
-  rw [lt_div_iff₀ hA', lt_div_iff₀ hc] at hlt
-  linarith
 
 /-- **Less parallelism** (Gottesman, Section 15.5.1). Suppose gates can only be performed on a
 fraction `1 / k` of the qubits at a time, so that every location of a circuit `N` with maximal
@@ -694,11 +677,6 @@ theorem mem_support_reindex (e : Equiv.Perm ι) (P : Pauli ι) (x : ι) :
   simp [GenPauli.mem_support]
 
 omit [DecidableEq ι] in
-theorem reindex_reindex (e f : Equiv.Perm ι) (P : Pauli ι) :
-    GenPauli.reindex f (GenPauli.reindex e P) = GenPauli.reindex (e.trans f) P := by
-  ext1 <;> rfl
-
-omit [DecidableEq ι] in
 /-- **SWAP gates move errors without spreading them** (Gottesman, eq. (15.4)): conjugation by an
 ideal SWAP, or by any circuit of SWAP gates, preserves the weight of a Pauli error. -/
 theorem weight_perm (e : Equiv.Perm ι) (P : Pauli ι) :
@@ -756,13 +734,6 @@ theorem safeSwap_single_fault {i j A : ι} (hij : i ≠ j) (hiA : i ≠ A) (hjA 
     rcases this with h | h
     · exact hij h
     · exact hiA h
-
-/-- A fault at a SWAP location followed only by ideal SWAPs leaves an error of weight at most two:
-the weight of the fault itself. -/
-theorem weight_perm_le_two (e : Equiv.Perm ι) {E : Pauli ι} {u v : ι}
-    (hE : E.support ⊆ {u, v}) : (PauliAut.perm e E).weight ≤ 2 := by
-  rw [weight_perm, GenPauli.weight_eq_card_support]
-  exact (card_le_card hE).trans (card_insert_le _ _)
 
 end SafeSwap
 

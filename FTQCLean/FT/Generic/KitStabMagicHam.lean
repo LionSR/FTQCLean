@@ -8,7 +8,7 @@ import FTQCLean.FT.Generic.KitStabSharing
 import FTQCLean.FT.Generic.Lemma157FragileTower
 import FTQCLean.FT.Generic.Lemma157Inputs
 import FTQCLean.FT.Generic.Lemma157RegisterShare
-import FTQCLean.FT.RoutedCP.SharpThreshold
+import FTQCLean.FT.RoutedCP.Rates
 import FTQCLean.FT.Universal.InputWord
 
 /-!

@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Coherent.AdversarialCP
+import FTQCLean.FT.Coherent.RawPreparation
 import FTQCLean.FT.LateMagic.DepthSchedule
 import FTQCLean.FT.LateMagic.SlowSchedule
 import FTQCLean.FT.LateMagic.Word
@@ -20,8 +20,9 @@ under local stochastic Pauli faults. Here:
 * the circuit is run along **any schedule** (`LateMagic.Sched`): gates on different qubits and the
   distillation factories in parallel, every waiting step of an alive qubit being a noisy location;
 * the noise is **adversarial local stochastic with any quantum operations** at the faulty locations
-  and an environment that the adversary keeps (`QHam.cpNoisy` with the shared `AdvNoise`), or
-  independent coherent noise of small amplitude (`QCohU.UNoise`).
+  and an environment that the adversary keeps (`QHam.cpNoisyPrep` with the shared `AdvNoise`), the
+  preparations of the raw magic states being locations as well (Section 13.4), or independent
+  coherent noise of small amplitude (`QCohU.UNoise`).
 
 The circuit is run at half speed along its schedule, so that a step of the circuit without gates
 follows every step with gates. At the level `n` of the scheduled tower a step is `468 ^ n` physical
@@ -45,7 +46,8 @@ known before the gates that depend on it. The delay only raises the level, not t
 
 ## Restrictions
 
-* Perfect raw magic states whose first locations are noisy.
+* For the independent coherent noise (`_unoise`), the noise of a preparation of a raw magic state is
+  counted with that of the first location on its qubit.
 * A classical controller without faults; it is slow, not faulty (Section 15.3.1 treats faults).
 * The threshold, the number of rounds and the level are not in closed form.
 -/
@@ -107,7 +109,8 @@ enough levels `n` of the scheduled tower at half speed
 * never use an outcome earlier than `d + 1` time steps after its measurement
   (`SlowMeas.IsSlowLevel`), and
 * under every adversarial local stochastic noise with quantum operations, an environment `H` and
-  rates at most `p`, give the outcome distribution of `A` on perfect magic states within `δ`.
+  rates at most `p`, on the preparations of the raw magic states too, give the outcome distribution
+  of `A` on perfect magic states within `δ`.
 The threshold depends on neither the schedule nor the delay. -/
 theorem threshold_magic_cp : ∃ pT : ℝ, 0 < pT ∧
     ∀ {Out Rm : Type} [Fintype Out] [DecidableEq Out] [Fintype Rm] [DecidableEq Rm]
@@ -116,23 +119,25 @@ theorem threshold_magic_cp : ∃ pT : ℝ, 0 < pT ∧
         ∃ n₀ : ℕ, ∀ n ≥ n₀, IsSlowLevel (slowReg A M (Fac.depth r) Ts) n d ∧
           ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
             {I : Type} [Fintype I]
-            (ν : AdvNoise (cpNoisy (isLeafReg_slowReg A M (Fac.depth r) Ts) n H) I),
+            (ν : AdvNoise (cpNoisyPrep (isLeafReg_slowReg A M (Fac.depth r) Ts) n H) I),
             (∀ l, ν.rate l ≤ p) → statDist ν.out (A.adaptLaw (embed M.ι sigmaT)) ≤ δ := by
   obtain ⟨a, b, ha, hb, hab⟩ := exists_statDist_cpNoisy_le.{u}
-  refine ⟨(1 / (6720 * a * b)) ^ 2, by positivity, ?_⟩
+  refine ⟨(1 / (6720 * a * b)) ^ 2 / 2, by positivity, ?_⟩
   intro Out Rm _ _ _ _ A M p hp hpT δ hδ
-  have hlt : √p < 1 / (6720 * a * b) := (Real.sqrt_lt' (by positivity)).mpr hpT
-  obtain ⟨h1, h2, h3⟩ := rates_of_lt ha hb (Real.sqrt_nonneg p) hlt
+  have hlt : √(2 * p) < 1 / (6720 * a * b) :=
+    (Real.sqrt_lt' (by positivity)).mpr (by linarith)
+  obtain ⟨h1, h2, h3⟩ := rates_of_lt ha hb (Real.sqrt_nonneg _) hlt
   obtain ⟨r, hr⟩ := exists_rounds_forall_level (by positivity) (by positivity)
-    (Real.sqrt_nonneg p) h2 h3 hδ (Fintype.card Rm)
+    (Real.sqrt_nonneg _) h2 h3 hδ (Fintype.card Rm)
   refine ⟨r, fun Ts d => ?_⟩
   obtain ⟨n₀, hn₀⟩ := hr (Fintype.card (jlevelW (slowReg A M (Fac.depth r) Ts) 0).B.L)
     (Fintype.card (DistillTower.comp A M (Fac.depth r)).C.L)
   refine ⟨max n₀ d, fun n hn => ⟨isSlowLevel_slowReg A M _ Ts ((le_max_right _ _).trans hn), ?_⟩⟩
   intro H _ _ _ I _ ν hν
   obtain ⟨hN, -, -, he⟩ := hn₀ n ((le_max_left _ _).trans hn)
-  exact (hab (isLeafReg_slowReg A M (Fac.depth r) Ts) n ν hp hν h1 (h2.trans (by norm_num)) hN _
-    rfl).trans he
+  obtain ⟨ν', h, hν'⟩ := exists_cpNoisy_of_prep _ n ν hp hν
+  exact h ▸ (hab (isLeafReg_slowReg A M (Fac.depth r) Ts) n ν' (by positivity) hν' h1
+    (h2.trans (by norm_num)) hN _ rfl).trans he
 
 /-- **A threshold for circuits with slow measurements under independent coherent noise, along any
 schedule** (Gottesman, Sections 15.3.2 and 15.8.2): as `SlowMeas.threshold_magic_cp`, for pure
@@ -166,9 +171,9 @@ theorem threshold_magic_unoise : ∃ qT : ℝ, 0 < qT ∧
 
 /-- **A threshold for Clifford + `T` words with slow measurements under adversarial quantum
 operations, along any schedule** (Gottesman, Section 15.3.2, pp. 289-291): the statement of
-`SlowMeas.slow_word_threshold` for parallel circuits, noisy waits included, and for adversarial
-local stochastic noise with quantum operations and an environment. The threshold depends on neither
-the word nor the delay nor the schedule. -/
+`SlowMeas.slow_word_threshold` for parallel circuits, noisy waits and noisy preparations of the raw
+magic states included, and for adversarial local stochastic noise with quantum operations and an
+environment. The threshold depends on neither the word nor the delay nor the schedule. -/
 theorem slow_word_threshold_cp : ∃ pT : ℝ, 0 < pT ∧
     ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (gl : List (RGate ι)) {p : ℝ}, 0 ≤ p → p < pT →
       ∀ {δ : ℝ}, 0 < δ → ∃ r : ℕ,
@@ -176,7 +181,7 @@ theorem slow_word_threshold_cp : ∃ pT : ℝ, 0 < pT ∧
         ∃ n₀ : ℕ, ∀ n ≥ n₀,
           IsSlowLevel (slowReg (ccirc gl.get) (cmag gl.get) (Fac.depth r) Ts) n d ∧
           ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
-            {I : Type} [Fintype I] (ν : AdvNoise (cpNoisy
+            {I : Type} [Fintype I] (ν : AdvNoise (cpNoisyPrep
               (isLeafReg_slowReg (ccirc gl.get) (cmag gl.get) (Fac.depth r) Ts) n H) I),
             (∀ l, ν.rate l ≤ p) → statDist ν.out (FProg.wordLaw gl) ≤ δ := by
   obtain ⟨pT, hpT, h⟩ := threshold_magic_cp.{u}
@@ -213,7 +218,7 @@ theorem slow_word_threshold_parallel : ∃ pT : ℝ, 0 < pT ∧
         IsSlowLevel (slowReg (ccirc gl.get) (cmag gl.get) (Fac.depth r)
           (compSched _ _ _ (wordDepthSched gl.get))) n d ∧
         ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
-          {I : Type} [Fintype I] (ν : AdvNoise (cpNoisy
+          {I : Type} [Fintype I] (ν : AdvNoise (cpNoisyPrep
             (isLeafReg_slowReg (ccirc gl.get) (cmag gl.get) (Fac.depth r)
               (compSched _ _ _ (wordDepthSched gl.get))) n H) I),
           (∀ l, ν.rate l ≤ p) → statDist ν.out (FProg.wordLaw gl) ≤ δ := by
@@ -244,7 +249,7 @@ theorem slow_gateSet_threshold_cp : ∃ pT : ℝ, 0 < pT ∧
         ∃ n₀ : ℕ, ∀ n ≥ n₀,
           IsSlowLevel (slowReg (ccirc gl.get) (cmag gl.get) (Fac.depth r) Ts) n d ∧
           ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
-            {I : Type} [Fintype I] (ν : AdvNoise (cpNoisy
+            {I : Type} [Fintype I] (ν : AdvNoise (cpNoisyPrep
               (isLeafReg_slowReg (ccirc gl.get) (cmag gl.get) (Fac.depth r) Ts) n H) I),
             (∀ l, ν.rate l ≤ p) → statDist ν.out (FProg.gateSetLaw U c) ≤ δ := by
   obtain ⟨pT, hpT, h⟩ := slow_word_threshold_cp.{u}

@@ -11,19 +11,17 @@ import FTQCLean.FT.Tower.Threshold
 
 Gottesman's Sections 15.2.1–15.2.3 make a concatenated protocol local: every gate between two
 qubits is preceded by SWAP gates that bring the qubits together and followed by SWAP gates that
-take them back, and the SWAP gates run through ancillas reserved for them (the safe SWAP of
-Figure 11.2, the second line of Figure 15.3), so that a fault in a SWAP gate damages at most one
-data qubit, which belongs to the gate. The threshold theorems of
-`FTQCLean.FT.Assumptions.LocalArchitecture` (`strip_toleratesRate_localTower`) and
-`FTQCLean.FT.Assumptions.SelfSimilarLayout` (`strip_toleratesRate_selfSimilar`) are stated in the
-additive Pauli-frame model, in which a location acts linearly on frames. In that model an error
-correction with classical feedback is not a location (its correction is a non-linear function of
-the frame), and the level reductions `R k` of those theorems are hypotheses that the library does
-not instantiate. This file proves the local threshold in a circuit model where the level
-reductions are constructed: the bit circuits of `FTQCLean.FT.Tower.Circuit`,
-concatenated with the repetition code of length `2 t + 1` (`BitTower.ft`), whose every level is
-an unconditional `LevelReduction` (`BitTower.levelReduction`). No hypothesis on the levels
-remains.
+take them back, and the SWAP gates run through ancillas reserved for them (the safe SWAP of Figure
+11.2, the second line of Figure 15.3), so that a fault in a SWAP gate damages at most one data
+qubit, which belongs to the gate. The threshold theorem of
+`FTQCLean.FT.Assumptions.LocalArchitecture` (`LocalFrame.Layout.toleratesRate_localTower`) is
+stated in the additive Pauli-frame model, in which a location acts linearly on frames. In that
+model an error correction with classical feedback is not a location (its correction is a non-linear
+function of the frame), and the level reductions `R k` of that theorem are hypotheses that the
+library does not instantiate. This file proves the local threshold in a circuit model where the
+level reductions are constructed: the bit circuits of `FTQCLean.FT.Tower.Circuit`, concatenated
+with the repetition code of length `2 t + 1` (`BitTower.ft`), whose every level is an unconditional
+`LevelReduction` (`BitTower.levelReduction`). No hypothesis on the levels remains.
 
 ## The construction
 

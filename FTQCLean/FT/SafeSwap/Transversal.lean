@@ -18,9 +18,10 @@ gadget: one two-qubit gate `M i` for every position `i` of the code, between the
 blocks `b₁` and `b₂`. With wait locations it satisfies the gate propagation and correctness
 properties (Proposition 11.1): every location lies in one position, so `s` faulty locations change
 the gates of at most `s` positions (`isFTWithWaits_transversal`). So the gate has a fault-tolerant
-realization on two lines of qubits offset by half a site (`transversal_strip`), for every code and
-every arrangement of the blocks on the line, in particular the transversal `CNOT` of every CSS code
-(`transversalCX_strip`), and on two rows of the square lattice (`transversal_grid`).
+realization on two lines of qubits (`IsSwapRule.transversal`), for every code and every arrangement
+of the blocks on the line, in particular the transversal `CNOT` of every CSS code
+(`IsSwapRule.transversalCX`): on two lines offset by half a site (`isSwapRule_triangle`) and on two
+rows of the square lattice (`isSwapRule_square`).
 
 ## Main definitions
 
@@ -30,8 +31,8 @@ every arrangement of the blocks on the line, in particular the transversal `CNOT
 ## Main statements
 
 * `isFTWithWaits_transversal`: a transversal two-block gate with wait locations is fault tolerant.
-* `transversal_strip`, `transversal_grid`, `transversalCX_strip`: **fault-tolerant transversal gates
-  with nearest-neighbour gates**, for arbitrary faults, also with a persistent environment.
+* `IsSwapRule.transversal`, `IsSwapRule.transversalCX`: **fault-tolerant transversal gates with
+  nearest-neighbour gates**, for arbitrary faults, also with a persistent environment.
 -/
 
 open Finset Matrix NearestNeighbor PersistentEnv
@@ -47,11 +48,6 @@ variable {B ι : Type} [Fintype B] [DecidableEq B] [Fintype ι] [DecidableEq ι]
 `col (b, i)`. -/
 def blocksEquiv (col : B × ι ≃ Fin m) : (Fin m → F2) ≃ (B → ι → F2) :=
   (col.symm.arrowCongr (Equiv.refl F2)).trans (Equiv.curry B ι F2)
-
-omit [Fintype B] [DecidableEq B] [Fintype ι] [DecidableEq ι] in
-theorem blocksEquiv_apply (col : B × ι ≃ Fin m) (x : Fin m → F2) (b : B) (i : ι) :
-    blocksEquiv col x b i = x (col (b, i)) :=
-  rfl
 
 /-- **The input map of the blocks**: their qubits put at their columns. -/
 def blocksIn (col : B × ι ≃ Fin m) : Matrix (Fin m → F2) (B → ι → F2) ℂ :=
@@ -341,37 +337,26 @@ theorem isFTWithWaits_transversal (D : C.IdealDecoder t L) (col : B × ι ≃ Fi
     exact mul_eq_one_comm.mp (hM i)
 
 /-- **Fault-tolerant transversal gates with nearest-neighbour gates on two lines of qubits**
-(Sections 15.2.1 and 15.2.2, Figure 15.1a). Let the blocks `B` of a code be stored on a line of `m`
-qubits, in any arrangement `col`, with a second line of ancillas offset by half a site. The
-transversal gate `⨂ i, M i` between two blocks, implementing the logical gate `U`, is done by
-SWAPs through triangles and the gates `M i` on neighbours, in at most `6 m n` locations for a code
-of length `n`. With any wait locations inserted, and `s` faulty locations, the circuit satisfies the
-multi-block gate propagation and correctness properties for `U` (eqs. (10.12), (10.14)), for
-arbitrary faults, also with a persistent environment, and for every state of the ancillas. -/
-theorem transversal_strip (D : C.IdealDecoder t L) (col : B × ι ≃ Fin m) (b₁ b₂ : B)
-    {M : ι → Matrix (F2 × F2) (F2 × F2) ℂ}
+(Sections 15.2.1 and 15.2.2). Let the blocks `B` of a code be stored on a line of `m` qubits, in any
+arrangement `col`, with a second line of ancillas, and let `r` be a rule that exchanges neighbouring
+columns by at most `K` safe SWAPs (`isSwapRule_triangle` on two lines offset by half a site,
+Figure 15.1a; `isSwapRule_square` on two rows of the square lattice, Figure 15.1b). The transversal
+gate `⨂ i, M i` between two blocks, implementing the logical gate `U`, is done by these SWAPs and
+the gates `M i` on neighbours, in at most `2 K m n` locations for a code of length `n`. With any
+wait locations inserted, and `s` faulty locations, the circuit satisfies the multi-block gate
+propagation and correctness properties for `U` (eqs. (10.12), (10.14)), for arbitrary faults, also
+with a persistent environment, and for every state of the ancillas. -/
+theorem IsSwapRule.transversal {Adj : ℕ × Bool → ℕ × Bool → Prop} {r : SwapRule} {K : ℕ}
+    (hr : IsSwapRule Adj r K) (hK : 1 ≤ K) (D : C.IdealDecoder t L) (col : B × ι ≃ Fin m)
+    (b₁ b₂ : B) {M : ι → Matrix (F2 × F2) (F2 × F2) ℂ}
     (hM : ∀ i, (twoSite b₁ b₂ (M i))ᴴ * twoSite b₁ b₂ (M i) = 1) {U : Matrix (B → L) (B → L) ℂ}
     (hU : transversalOp (X := fun _ : ι => F2) (fun i => twoSite b₁ b₂ (M i)) *
       blockEnc D.enc B = blockEnc D.enc B * U) :
-    ∃ l₀ : List (Step (Fin m × Bool)), (∀ s ∈ l₀, StepAdj OnStrip s) ∧
-      l₀.length ≤ 6 * m * Fintype.card ι ∧ ∀ l, dropWaits l = l₀ → ∀ φ χ,
+    ∃ l₀ : List (Step (Fin m × Bool)),
+      (∀ s ∈ l₀, StepAdj (fun u v => Adj (wireSite u) (wireSite v)) s) ∧
+      l₀.length ≤ 2 * K * m * Fintype.card ι ∧ ∀ l, dropWaits l = l₀ → ∀ φ χ,
         Tolerates (onLines l (blocksIn col) (blocksOut col) φ χ) (D.ftBlockGateSpace B U) := by
-  obtain ⟨h1, h2, h3⟩ := strip_gadget (isFTWithWaits_transversal D col b₁ b₂ hM hU
-    (Finset.univ : Finset ι).nodup_toList fun i => Finset.mem_toList.mpr (Finset.mem_univ i))
-  refine ⟨_, h1, h2.trans (le_of_eq ?_), h3⟩
-  rw [transversalGates, List.length_map, Finset.length_toList, Finset.card_univ]
-
-/-- **Fault-tolerant transversal gates with nearest-neighbour gates on two rows of the square
-lattice** (Section 15.2.1, Figure 15.1b): as `transversal_strip`, with at most `8 m n` locations. -/
-theorem transversal_grid (D : C.IdealDecoder t L) (col : B × ι ≃ Fin m) (b₁ b₂ : B)
-    {M : ι → Matrix (F2 × F2) (F2 × F2) ℂ}
-    (hM : ∀ i, (twoSite b₁ b₂ (M i))ᴴ * twoSite b₁ b₂ (M i) = 1) {U : Matrix (B → L) (B → L) ℂ}
-    (hU : transversalOp (X := fun _ : ι => F2) (fun i => twoSite b₁ b₂ (M i)) *
-      blockEnc D.enc B = blockEnc D.enc B * U) :
-    ∃ l₀ : List (Step (Fin m × Bool)), (∀ s ∈ l₀, StepAdj OnGrid s) ∧
-      l₀.length ≤ 8 * m * Fintype.card ι ∧ ∀ l, dropWaits l = l₀ → ∀ φ χ,
-        Tolerates (onLines l (blocksIn col) (blocksOut col) φ χ) (D.ftBlockGateSpace B U) := by
-  obtain ⟨h1, h2, h3⟩ := grid_gadget (isFTWithWaits_transversal D col b₁ b₂ hM hU
+  obtain ⟨h1, h2, h3⟩ := hr.gadget hK (isFTWithWaits_transversal D col b₁ b₂ hM hU
     (Finset.univ : Finset ι).nodup_toList fun i => Finset.mem_toList.mpr (Finset.mem_univ i))
   refine ⟨_, h1, h2.trans (le_of_eq ?_), h3⟩
   rw [transversalGates, List.length_map, Finset.length_toList, Finset.card_univ]
@@ -403,20 +388,23 @@ theorem twoSite_cnot4 {b₁ b₂ : B} (hb : b₁ ≠ b₂) :
     rw [HilbertMB.Stab.blkCXBits, Function.update_self, Function.update_of_ne hb]
 
 /-- **The transversal `CNOT` of every CSS code with nearest-neighbour gates on two lines of qubits
-is a fault-tolerant two-block gate** (Sections 11.3, 15.2.1 and 15.2.2): for every CSS frame of
+is a fault-tolerant two-block gate** (Sections 11.3, 15.2.1 and 15.2.2): for every rule of exchange
+as in `IsSwapRule.transversal`, every CSS frame of
 least weight and distance at least `2 t + 1`, blocks stored in any arrangement on the line, `s`
 faulty locations, arbitrary faults, also with a persistent environment. -/
-theorem transversalCX_strip {lam κ : Type} [Fintype lam] [DecidableEq lam] [Fintype κ]
-    [DecidableEq κ] {C : CSSCode ι} (F : C.toStabCode.Frame lam κ) (z : F.toLogicalFrame.ZeroState)
-    (hMin : F.IsMinWeight) (hd : C.toStabCode.DistGE (2 * t + 1)) {u v : lam → ι → F2}
-    (hu : ∀ j, F.xbar j = Pauli.ofX (u j)) (hv : ∀ j, F.zbar j = Pauli.ofZ (v j))
-    (col : B × ι ≃ Fin m) {b₁ b₂ : B} (hb : b₁ ≠ b₂) :
-    ∃ l₀ : List (Step (Fin m × Bool)), (∀ s ∈ l₀, StepAdj OnStrip s) ∧
-      l₀.length ≤ 6 * m * Fintype.card ι ∧ ∀ l, dropWaits l = l₀ → ∀ φ χ,
+theorem IsSwapRule.transversalCX {Adj : ℕ × Bool → ℕ × Bool → Prop} {r : SwapRule} {K : ℕ}
+    (hr : IsSwapRule Adj r K) (hK : 1 ≤ K) {lam κ : Type} [Fintype lam] [DecidableEq lam]
+    [Fintype κ] [DecidableEq κ] {C : CSSCode ι} (F : C.toStabCode.Frame lam κ)
+    (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) (hd : C.toStabCode.DistGE (2 * t + 1))
+    {u v : lam → ι → F2} (hu : ∀ j, F.xbar j = Pauli.ofX (u j))
+    (hv : ∀ j, F.zbar j = Pauli.ofZ (v j)) (col : B × ι ≃ Fin m) {b₁ b₂ : B} (hb : b₁ ≠ b₂) :
+    ∃ l₀ : List (Step (Fin m × Bool)),
+      (∀ s ∈ l₀, StepAdj (fun u v => Adj (wireSite u) (wireSite v)) s) ∧
+      l₀.length ≤ 2 * K * m * Fintype.card ι ∧ ∀ l, dropWaits l = l₀ → ∀ φ χ,
         Tolerates (onLines l (blocksIn col) (blocksOut col) φ χ)
           ((F.toIdealDecoder z hMin hd).ftBlockGateSpace B
             (HilbertMB.Stab.blkCX b₁ b₂ (lam → F2))) := by
-  refine transversal_strip (F.toIdealDecoder z hMin hd) col b₁ b₂ (M := fun _ => cnot4)
+  refine hr.transversal hK (F.toIdealDecoder z hMin hd) col b₁ b₂ (M := fun _ => cnot4)
     (fun _ => ?_) ?_
   · rw [twoSite_cnot4 hb]
     exact HilbertMB.Stab.blkCX_unitary PauliFrame.f2_add_self hb

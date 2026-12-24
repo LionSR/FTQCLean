@@ -30,8 +30,6 @@ that after `l` levels the rate is `p_T (p / p_T) ^ (2 ^ l)`, `p_T = 1 / C`.
 * `SteaneKit.cohClose_tower`: the levels of a tower.
 * `SteaneKit.cohClose_tower_of_hasOneLaw`: the bound at a level, for a circuit with one outcome
   law.
-* `SteaneKit.exists_level_cohClose_tower`: **below the threshold, some level is within any `ε` of
-  the ideal outcome distribution**, for every coherent family of fault-path operators.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Definition 10.6; Sections 15.2.1-15.2.3; Section 15.8.3, Lemma 15.7 and Theorem 15.5.
@@ -228,40 +226,6 @@ theorem cohClose_tower_of_hasOneLaw (E : LevelLayout S R K G) {A : QSpec Q n Out
   rw [mul_assoc] at h3
   generalize (1 + q) ^ ((n + 2) * ((7 * K₀ + 1) * rD K₀ G₀)) - 1 = e at he0 h3 ⊢
   nlinarith
-
-/-- **The threshold theorem for coherent noise on a tower of routed circuits** (Gottesman,
-Theorem 15.5 with Section 15.2.3). Let the circuit `A` have no injections and one noiseless run, and
-let the level `0` be `A` in a valid schedule, its `CNOT`s routed, filled with wait locations. For
-`p < 1 / rH K G` and `ε > 0`, from some level on, every coherent family of fault-path operators of
-the rate `p` of the level, its locations listed in the order of their time steps, has an outcome
-distribution within `ε` of the ideal one of `A`. -/
-theorem exists_level_cohClose_tower (E : LevelLayout S R K G) {A : QSpec Q n Out} (hA : A.NoInj)
-    (hP : (circOf (u := False) A (injOK_of_noInj hA)).IsPure) {τ : Fin (n + 2) → ℕ}
-    (hS : A.IsSched τ) {R₀ K₀ : ℕ} (rt : Routes Q R₀ K₀) (site : LQ Q R₀ → S) {p : ℝ}
-    (hp : 0 ≤ p) (hlt : p < 1 / rH K G) {ε : ℝ} (hε : 0 < ε) :
-    ∃ L₀, ∀ l ≥ L₀, CohClose.{w} (circOf (u := False) (E.tower (A.routed rt τ site) l).listed.spec
-      (injOK_of_noInj (SiteSpec.noInj_listed (E.noInj_tower (noInj_routed hA rt τ site) l))))
-      p A.circuit.ideal ε := by
-  have hc := rH_pos K G
-  have hle : rH K G * p < 1 := by
-    rw [mul_comm]
-    exact (lt_div_iff₀ hc).1 hlt
-  have hlt' : p < thresholdRate (rH K G) 1 := by
-    rwa [lt_thresholdRate_iff hc one_ne_zero hp, pow_one]
-  obtain ⟨G₀, hG⟩ : ∃ G₀, ∀ j q, q ∈ A.blk j → A.gap τ j q ≤ G₀ :=
-    ⟨univ.sup τ, fun j q _ => (A.gap_le τ j q).trans (le_sup (mem_univ j))⟩
-  have hM : (0 : ℝ) < ((n + 2) * ((7 * K₀ + 1) * rD K₀ G₀) : ℕ) :=
-    Nat.cast_pos.2 (Nat.mul_pos (Nat.succ_pos _) (one_le_rM K₀ G₀))
-  have hP' := hP.hasOneLaw
-  rw [cm_circOf] at hP'
-  have hε' : (0 : ℝ) < min 1 ε / 10 := div_pos (lt_min one_pos hε) (by norm_num)
-  obtain ⟨L₀, hL⟩ := Filter.eventually_atTop.1
-    ((tendsto_towerRate hc one_ne_zero hp hlt').eventually (gt_mem_nhds (div_pos hε' hM)))
-  refine ⟨L₀, fun l hl H₀ H _ _ _ _ Wt hW h₀ h1 hn => ?_⟩
-  refine (cohClose_tower_of_hasOneLaw E hA hP' A.circuit.isProbDist_ideal hS hG rt site hp hle.le
-    (min_le_left 1 ε) ?_ H₀ H Wt hW h₀ h1 hn).trans (min_le_right 1 ε)
-  rw [← towerRate_rH, mul_comm]
-  exact ((lt_div_iff₀ hM).1 (hL l hl)).le
 
 end SteaneKit
 

@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.LocalCP.ParallelTower
 import FTQCLean.FT.SafeSwap.GatePlacement
-import FTQCLean.FT.SafeSwap.Word
+import FTQCLean.FT.SafeSwap.Rates
 
 /-!
 # Words local on a line, run in parallel with safe SWAPs at every level
@@ -17,10 +17,10 @@ the end. Its program with the factories is a circuit in cells of wires
 (`FProg.inWindows_wordProg`), so all gates of one step run at the same time, their qubits moved by
 safe SWAPs on disjoint groups of columns. The level `0` has
 
-`B (15 ^ r) ^ 7 (h + 1) ^ 2 q (D + 1)`
+`B (15 ^ r) ^ 7 (h + 1) q (D + 1)`
 
 locations, linear in the number `q D` of the locations of the word, every qubit counted at every
-step; the program run one location at a time (`FProg.safeW`) gives its fourth power.
+step.
 
 ## Main definitions
 
@@ -57,6 +57,7 @@ end QSpec
 namespace FProg
 
 open HilbertStrip CSSTower MTower MInj DistillTower MagicRealize CDist MemEC QHam CRec Geometry
+  SafeSwap
 
 /-! ### The last step of the program -/
 
@@ -190,6 +191,10 @@ theorem gTime_lt (hσ : ∀ i, σ i < D) (r : ℕ) (j : Fin (lenG gl r + 2)) :
 
 /-! ### The program on the wires -/
 
+/-- **The program of a word resets every qubit before using it.** -/
+theorem resetFirst_wordProg (gl : List (RGate ι)) (r : ℕ) : (wordProg gl r).ResetFirst :=
+  QSpec.resetFirst_ofList_resetKs _ _ _ _ _
+
 variable (gl σ c)
 
 /-- The wire of a qubit of the program of a word on a line. -/
@@ -307,13 +312,13 @@ theorem card_lineWire_le (r : ℕ) :
 def lineC (K : ℕ) : ℕ := 48000 * 2400 ^ 3 * (K + 1)
 
 /-- **The locations charged to the locations of the program, and the size of the level `0`**: with
-`X = B (15 ^ r) ^ 7 (h + 1) ^ 2 q (D + 1)`, at most `X ^ 2` and `X`. -/
+`X = B (15 ^ r) ^ 7 (h + 1) q (D + 1)`, at most `X ^ 2` and `X`. -/
 theorem LineWord.base_le [Nonempty ι] (hg : LineWord c h D gl σ) (K r : ℕ) :
     safeM K (cellW 1 r * (h + 1)) (lineDepth D r) * (lenG gl r + 2) ≤
-        (lineC K * (15 ^ r) ^ 7 * ((h + 1) ^ 2 * (Fintype.card ι * (D + 1)))) ^ 2 ∧
+        (lineC K * (15 ^ r) ^ 7 * ((h + 1) * (Fintype.card ι * (D + 1)))) ^ 2 ∧
       (1 + safeLen K (cellW 1 r * (h + 1)) * lineDepth D r) *
           (2 * #(univ.image (lineWire c gl σ r))) ≤
-        lineC K * (15 ^ r) ^ 7 * ((h + 1) ^ 2 * (Fintype.card ι * (D + 1))) := by
+        lineC K * (15 ^ r) ^ 7 * ((h + 1) * (Fintype.card ι * (D + 1))) := by
   have h1 := cellW_add_one_le one_pos r
   have h2 := card_lineWire_le (gl := gl) (σ := σ) (c := c) r
   have h3 : lenG gl r + 2 ≤ 56 * 15 ^ r * (Fintype.card ι * (D + 1)) := by
@@ -363,16 +368,15 @@ theorem LineWord.base_le [Nonempty ι] (hg : LineWord c h D gl σ) (K r : ℕ) :
     have hx : 1 ≤ x := by omega
     calc _ ≤ 96000 * 2400 ^ 3 * (K + 1) * x ^ 7 * ((h + 1) ^ 2 * (D + 1)) *
           (56 * x * (q * (D + 1))) := Nat.mul_le_mul hM h3
-      _ = (48000 * 2400 ^ 3 * (K + 1) * x ^ 7 * ((h + 1) ^ 2 * (1 * (D + 1)))) *
-          (112 * 1 * x ^ 1 * (1 * (q * (D + 1)))) := by ring
-      _ ≤ (48000 * 2400 ^ 3 * (K + 1) * x ^ 7 * ((h + 1) ^ 2 * (q * (D + 1)))) *
-          (48000 * 2400 ^ 3 * (K + 1) * x ^ 7 * ((h + 1) ^ 2 * (q * (D + 1)))) := by
+      _ = (48000 * 2400 ^ 3 * (K + 1) * x ^ 7 * ((h + 1) * (1 * (D + 1)))) *
+          (112 * 1 * x ^ 1 * ((h + 1) * (q * (D + 1)))) := by ring
+      _ ≤ (48000 * 2400 ^ 3 * (K + 1) * x ^ 7 * ((h + 1) * (q * (D + 1)))) *
+          (48000 * 2400 ^ 3 * (K + 1) * x ^ 7 * ((h + 1) * (q * (D + 1)))) := by
           gcongr
           · exact hq
           · norm_num
           · omega
           · norm_num
-          · exact Nat.one_le_pow _ _ (Nat.succ_pos _)
       _ = _ := by ring
   · calc _ ≤ (2 * (6 * (K + 1) * (W * (h + 1)) * (1000 * (W * (x * (D + 1)))))) *
           (2 * (W * (2 * q))) := by
@@ -381,24 +385,15 @@ theorem LineWord.base_le [Nonempty ι] (hg : LineWord c h D gl σ) (K r : ℕ) :
             Nat.mul_pos (Nat.mul_pos (by omega) (Nat.mul_pos hW1 (Nat.succ_pos _))) (by omega)
           refine Nat.mul_le_mul (by omega) (Nat.mul_le_mul_left _ (h2.trans ?_))
           exact Nat.mul_le_mul (by omega) (by omega)
-      _ = 48000 * 2400 ^ 3 * (K + 1) * x ^ 7 * ((h + 1) ^ 1 * (q * (D + 1))) := by
+      _ = _ := by
           rw [hW]
           ring
-      _ ≤ _ := by
-          gcongr
-          · exact Nat.succ_pos _
-
-/-- The size bound at a fixed fraction of the error. -/
-theorem exists_polyBound_div {C a : ℝ} (hC : 0 ≤ C) (ha : 1 ≤ a) (A : ℕ) : ∃ C' : ℝ, 0 ≤ C' ∧
-    ∀ (T : ℕ) {ε : ℝ}, 0 < ε → polyBound C A T (ε / a) ≤ polyBound C' A T ε := by
-  obtain ⟨C', h0, h⟩ := exists_routedBound_div hC ha 1 A
-  exact ⟨C', h0, fun T {ε} hε => by simpa only [routedBound, polyBound, pow_one] using h T hε⟩
 
 /-- **The choice of the rounds and the level** (Theorem 10.4 with Sections 13.4 and 15.2.3) for
 words local on a line: there is a constant `C` such that for every word of `D` time steps on
 `q ≥ 1` qubits of a line, its `CNOT`s on qubits at most `h` places apart and not crossing in one
 step, and every `ε > 0` there are `r` and `l` for which the circuit `LineWord.ft` has at most
-`C V log (2 + V / ε) ^ 57` locations, `V = (h + 1) ^ 2 q (D + 1)`, and, when `ε < 1`, its good fault
+`C V log (2 + V / ε) ^ 57` locations, `V = (h + 1) q (D + 1)`, and, when `ε < 1`, its good fault
 paths have the outcome law of the word and its bad ones the total amplitude `ε` at the rate
 `safeThreshold K` of every location. -/
 theorem exists_sharpClose_lineWord (hs : IsSwapRule Adj s K) (ha : safeF K ≤ 2 ^ 29) :
@@ -406,7 +401,7 @@ theorem exists_sharpClose_lineWord (hs : IsSwapRule Adj s K) (ha : safeF K ≤ 2
       {gl : List (RGate ι)} {σ : Fin gl.length → ℕ} (hg : LineWord c h D gl σ) {ε : ℝ}, 0 < ε →
         ∃ r l : ℕ, (ε < 1 → QSpec.SharpClose.{w} (hg.ft hs r l).spec (fun _ => safeThreshold K)
           (wordLaw gl) ε) ∧ (((hg.ft hs r l).n + 2 : ℕ) : ℝ) ≤
-            polyBound C 57 ((h + 1) ^ 2 * (Fintype.card ι * (D + 1))) ε := by
+            polyBound C 57 ((h + 1) * (Fintype.card ι * (D + 1))) ε := by
   have hC := safeC_pos K
   obtain ⟨hb1, hb2⟩ := safeC_bounds K
   have hK : (0 : ℝ) ≤ K := K.cast_nonneg
@@ -423,7 +418,7 @@ theorem exists_sharpClose_lineWord (hs : IsSwapRule Adj s K) (ha : safeF K ≤ 2
   have hCp := safeC_mul_safeThreshold K
   have hJp := safeJ_mul_safeThreshold_le K
   have hε₁ : 0 < ε / (20 * safeC K) := by positivity
-  have hV : gl.length + 1 ≤ (h + 1) ^ 2 * (Fintype.card ι * (D + 1)) := by
+  have hV : gl.length + 1 ≤ (h + 1) * (Fintype.card ι * (D + 1)) := by
     have h3 := hg.length_le
     have h4 := Fintype.card_pos (α := ι)
     refine le_trans ?_ (Nat.le_mul_of_pos_left _ (by positivity))

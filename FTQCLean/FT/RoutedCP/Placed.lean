@@ -30,10 +30,13 @@ at distinct sites.
 ## Main definitions
 
 * `LevelLayout.Fits`: the geometric conditions on a layout.
+* `LevelLayout.IsSelfSimilar`: the sites that replace a site scale by a constant factor.
 
 ## Main statements
 
 * `LevelLayout.placed_next`, `LevelLayout.placed_tower`: every level is placed if the level `0` is.
+* `LevelLayout.IsSelfSimilar.site_tower_bounds`: **the self-similar layout after `k` levels**
+  (Figures 15.2 and 15.3).
 -/
 
 open Finset
@@ -154,6 +157,44 @@ theorem placed_tower (hE : E.Fits Adj) {T : SiteSpec S Q Out} (hS : T.spec.IsSch
     (hP : T.Placed Adj) : ∀ k, (E.tower T k).Placed Adj
   | 0 => hP
   | k + 1 => placed_next hE (E.isSched_tower hS k) (placed_tower hE hS hP k)
+
+/-! ### Self-similar layouts -/
+
+/-- **A layout is self-similar in a coordinate `c` of the sites with the factor `b`** (Figures 15.2
+and 15.3): the qubits that replace a qubit at the coordinate `x`, data and ancillas, are at
+coordinates `x'` with `b (x - u) < x' - u + 1` and `x' + v ≤ b (x + v)`. -/
+def IsSelfSimilar (E : LevelLayout S R K G) (c : S → ℕ) (b u v : ℕ) : Prop :=
+  ∀ {Q : Type} (s : Q → S) (X : LQ (Q × MQ) R),
+    b * c (s X.1.1) + u ≤ c (E.site s X) + u * b ∧ c (E.site s X) + v ≤ b * (c (s X.1.1) + v)
+
+/-- **The self-similar layout after `k` levels** (Figures 15.2 and 15.3): the qubits that descend
+from a qubit at the coordinate `x`, in use or not, are at coordinates `x'` with
+`b ^ k (x - u) < x' - u + 1` and `x' + v ≤ b ^ k (x + v)`. So they fill a region whose side grows by
+the factor `b` per level, and a circuit in a region of side `W` becomes one in a region of side
+`b ^ k (W + v)`. -/
+theorem IsSelfSimilar.site_tower_bounds {E : LevelLayout S R K G} {c : S → ℕ} {b u v : ℕ}
+    (hE : E.IsSelfSimilar c b u v) (T : SiteSpec S Q Out) : ∀ (k : ℕ) (X : rtowerQ R Q k),
+    b ^ k * c (T.site (rtowerOwner R Q k X)) + u ≤ c ((E.tower T k).site X) + u * b ^ k ∧
+      c ((E.tower T k).site X) + v ≤ b ^ k * (c (T.site (rtowerOwner R Q k X)) + v)
+  | 0, X => by
+    simp only [pow_zero, one_mul, mul_one]
+    exact ⟨le_rfl, le_rfl⟩
+  | k + 1, X => by
+    obtain ⟨h1, h2⟩ := hE (E.tower T k).site X
+    obtain ⟨i1, i2⟩ := site_tower_bounds hE T k
+      (Prod.fst (Prod.fst (show LQ (rtowerQ R Q k × MQ) R from X)))
+    have key : ∀ {a s s' : ℕ}, b * s + u ≤ s' + u * b → s' + v ≤ b * (s + v) →
+        b ^ k * a + u ≤ s + u * b ^ k → s + v ≤ b ^ k * (a + v) →
+        b ^ (k + 1) * a + u ≤ s' + u * b ^ (k + 1) ∧ s' + v ≤ b ^ (k + 1) * (a + v) := by
+      intro a s s' h1 h2 h3 h4
+      have h5 := Nat.mul_le_mul_left b h3
+      have h6 := Nat.mul_le_mul_left b h4
+      constructor
+      · have e1 : b * (b ^ k * a + u) = b ^ (k + 1) * a + u * b := by ring
+        have e2 : b * (s + u * b ^ k) = b * s + u * b ^ (k + 1) := by ring
+        omega
+      · exact h2.trans (h6.trans (le_of_eq (by ring)))
+    exact key h1 h2 i1 i2
 
 end LevelLayout
 

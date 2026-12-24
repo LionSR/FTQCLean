@@ -57,12 +57,6 @@ theorem contents_apply (e : Q ≃ D ⊕ A) (x : Q → F2) :
     contents e x = (fun d => x (e.symm (Sum.inl d)), fun a => x (e.symm (Sum.inr a))) :=
   rfl
 
-omit [Fintype Q] [DecidableEq Q] [Fintype D] [DecidableEq D] [Fintype A] [DecidableEq A] in
-theorem contents_eq_iff (e : Q ≃ D ⊕ A) (x y : Q → F2) :
-    contents e x = contents e y ↔ (∀ d, x (e.symm (Sum.inl d)) = y (e.symm (Sum.inl d))) ∧
-      ∀ a, x (e.symm (Sum.inr a)) = y (e.symm (Sum.inr a)) := by
-  rw [contents_apply, contents_apply, Prod.mk.injEq, funext_iff, funext_iff]
-
 /-- **The change of coordinates** from the wires to the data and the ancillas they hold. -/
 def relabel (e : Q ≃ D ⊕ A) : Matrix ((D → F2) × (A → F2)) (Q → F2) ℂ :=
   (1 : Matrix ((D → F2) × (A → F2)) ((D → F2) × (A → F2)) ℂ).submatrix id (contents e)

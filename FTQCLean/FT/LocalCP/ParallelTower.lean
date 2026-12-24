@@ -5,7 +5,6 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.LocalCP.WordPlacement
 import FTQCLean.FT.RoutedCP.Rates
-import FTQCLean.FT.GridCP.Levels
 
 /-!
 # The threshold theorem with nearest-neighbour gates and the size `T polylog (T / ε)`
@@ -19,10 +18,8 @@ two lines at its own steps (`QSpec.lineBase`). Its level `0` has
 `B (15 ^ r) ^ 7 b ^ 3 (h + 1) ^ 2 W`
 
 locations and qubits, `W` the size of the word, `b` the number of qubits of a cell and `h` the
-number of cells a `CNOT` spans (`CRec.lineBase_le`): it is linear in the size of the word, where a
-program run one location at a time gives its fourth power. The levels are those of the tower on two
-lines (`laneLayout`), or, with the two lines embedded into the square lattice, those of the tower on
-the square lattice (`gridLayout`).
+number of cells a `CNOT` spans (`CRec.lineBase_le`): it is linear in the size of the word. The
+levels are those of any layout of sites that contains two lines (`LevelLayout.HostsLines`).
 
 ## Main definitions
 
@@ -31,154 +28,12 @@ the square lattice (`gridLayout`).
 
 ## Main statements
 
-* `FProg.exists_rl_powBound`: the choice of the rounds and of the level.
 * `CRec.placed_ftL`: every level is placed.
 * `CRec.threshold_aword_layout`: Theorem 10.4 with gates local on the sites of a layout and size
   `K V log (2 + V / ε) ^ A`, `V = b ^ 3 (h + 1) ^ 2 W`.
 -/
 
 open Finset
-
-namespace HilbertMB.MemTower.FProg
-
-/-- **The rounds of distillation** for `105 J p ≤ 1 / 149` and `V ≥ k + 1`: there is `r` with magic
-states of error `ε / 2` and `15 ^ r ≤ 240 log (2 + V / ε) ^ 4`. -/
-theorem exists_rounds_of_add_one_le {J p ε : ℝ} {k V : ℕ} (hq0 : 0 < 105 * (J * p))
-    (hq : 105 * (J * p) ≤ 1 / 149) (hε : 0 < ε) (h1 : ε < 1) (hkV : k + 1 ≤ V) :
-    ∃ r : ℕ, √(k * (105 ^ (2 ^ r - 1) * (J * p) ^ 2 ^ r)) +
-        k * (105 ^ (2 ^ r - 1) * (J * p) ^ 2 ^ r) / 2 ≤ ε / 2 ∧
-      (15 : ℝ) ^ r ≤ 240 * Real.log (2 + V / ε) ^ 4 := by
-  have hV : (k : ℝ) + 1 ≤ V := by exact_mod_cast hkV
-  have hk : (0 : ℝ) ≤ k := Nat.cast_nonneg k
-  have hVε : 0 ≤ (V : ℝ) / ε := by positivity
-  obtain ⟨r, hr1, hr2⟩ := exists_rounds (k := k) (T := 2 * V) hq0 hq hε h1 (by linarith)
-  have h4 : 2 * V / ε = 2 * (V / ε) := by ring
-  rw [h4] at hr2
-  have h2 : Real.log (2 + 2 * (V / ε)) ≤ 2 * Real.log (2 + V / ε) := by
-    have h3 := Real.log_pow (2 + (V : ℝ) / ε) 2
-    push_cast at h3
-    rw [← h3]
-    exact Real.log_le_log (by positivity) (by nlinarith)
-  have h0 : 0 ≤ Real.log (2 + 2 * (V / ε)) := Real.log_nonneg (by linarith)
-  refine ⟨r, hr1, hr2.trans ?_⟩
-  calc 15 * Real.log (2 + 2 * (V / ε)) ^ 4 ≤ 15 * (2 * Real.log (2 + V / ε)) ^ 4 := by gcongr
-    _ = 240 * Real.log (2 + V / ε) ^ 4 := by ring
-
-/-- **The choice of the rounds and of the level for a level `0` linear in the size**: there is a
-constant `K` such that, for every rate `p` with `C p ≤ 1 / 2`, all `V ≥ k + 1` and `ε > 0`, there
-are `r` and `l` such that a level `0` of `X = B (15 ^ r) ^ e V` locations has, when `ε < 1`, the
-error `X ^ 2 (C p) ^ (2 ^ l) / C` of the levels and that of the magic states together at most `ε`,
-and `F ^ l X` is at most `K V log (2 + V / ε) ^ (a + 4 e)`. -/
-theorem exists_rl_powBound {C J B F : ℝ} {a e : ℕ} (hJ : 0 < J) (hC : 1 ≤ C) (hB : 1 ≤ B)
-    (hF1 : 1 ≤ F) (hCJ : 149 * (105 * J) ≤ 2 * C) (hF : F ≤ 2 ^ a) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ {p : ℝ}, 0 ≤ p → C * p ≤ 1 / 2 → ∀ (k V : ℕ), k + 1 ≤ V →
-      ∀ {ε : ℝ}, 0 < ε → ∃ r l : ℕ,
-        (ε < 1 → (B * (15 ^ r) ^ e * V) ^ 2 * (1 / C * (C * p) ^ 2 ^ l) +
-          (√(k * (105 ^ (2 ^ r - 1) * (J * p) ^ 2 ^ r)) +
-            k * (105 ^ (2 ^ r - 1) * (J * p) ^ 2 ^ r) / 2) ≤ ε) ∧
-        F ^ l * (B * (15 ^ r) ^ e * V) ≤ polyBound K (a + 4 * e) V ε := by
-  have hl2 := Real.log_two_gt_d9
-  set M : ℝ := Real.log (2 * (B * 240 ^ e) ^ 2) with hM
-  have hBe : 1 ≤ B * 240 ^ e := one_le_mul_of_one_le_of_one_le hB (one_le_pow₀ (by norm_num))
-  have hM0 : 0 ≤ M := Real.log_nonneg (by nlinarith)
-  set D : ℝ := M + 8 * e + 2 with hD
-  have hD2 : 2 ≤ D := by
-    have : (0 : ℝ) ≤ e := Nat.cast_nonneg e
-    linarith
-  refine ⟨F * (2 * D) ^ a * (B * 240 ^ e) * 2 ^ (a + 4 * e), by positivity, ?_⟩
-  intro p hp0 hp k V hkV ε hε
-  have hV2 : (k : ℝ) + 1 ≤ V := by exact_mod_cast hkV
-  have hk : (0 : ℝ) ≤ k := Nat.cast_nonneg k
-  have hV0 : (0 : ℝ) < V := by linarith
-  unfold polyBound
-  set Λ := Real.log (2 + V / ε) with hΛ
-  have hVε : 0 ≤ (V : ℝ) / ε := by positivity
-  have hΛ2 : Real.log 2 ≤ Λ := Real.log_le_log (by norm_num) (by linarith)
-  have hΛ0 : 0 < Λ := by linarith
-  have hbase : F ^ 0 * (B * (15 ^ 0) ^ e * V) ≤
-      F * (2 * D) ^ a * (B * 240 ^ e) * 2 ^ (a + 4 * e) * V * Λ ^ (a + 4 * e) := by
-    have hΛA : 1 ≤ (2 * Λ) ^ (a + 4 * e) := one_le_pow₀ (by linarith)
-    have h1 : 1 ≤ F * (2 * D) ^ a := one_le_mul_of_one_le_of_one_le hF1 (one_le_pow₀ (by linarith))
-    have h2 : (1 : ℝ) ≤ 240 ^ e := one_le_pow₀ (by norm_num)
-    calc F ^ 0 * (B * (15 ^ 0) ^ e * V) = 1 * (B * 1 * V) * 1 := by simp
-      _ ≤ (F * (2 * D) ^ a) * (B * 240 ^ e * V) * (2 * Λ) ^ (a + 4 * e) := by gcongr
-      _ = _ := by rw [mul_pow 2 Λ]; ring
-  rcases le_or_gt 1 ε with h1 | h1
-  · exact ⟨0, 0, fun h => absurd h1 (not_le.mpr h), hbase⟩
-  rcases hp0.eq_or_lt with rfl | hp0
-  · refine ⟨0, 0, fun _ => ?_, hbase⟩
-    simp only [mul_zero, pow_zero, pow_one, Real.sqrt_zero, zero_div, add_zero]
-    exact hε.le
-  have hVε' : (V : ℝ) ≤ V / ε := le_div_self hV0.le hε h1.le
-  have hΛ1 : 1 ≤ Λ := by
-    rw [Real.le_log_iff_exp_le (by positivity)]
-    linarith [Real.exp_one_lt_d9]
-  obtain ⟨r, hr1, hr2⟩ := exists_rounds_of_add_one_le (by positivity : 0 < 105 * (J * p))
-    (by nlinarith) hε h1 hkV
-  set X := B * (15 ^ r) ^ e * V with hX
-  set Y := B * 240 ^ e * Λ ^ (4 * e) * V with hY
-  have hY0 : 0 < Y := by positivity
-  have hXY : X ≤ Y := by
-    calc X ≤ B * (240 * Λ ^ 4) ^ e * V := by rw [hX]; gcongr
-      _ = Y := by rw [hY, mul_pow, ← pow_mul]; ring
-  have hc0 : 0 < C * p := by positivity
-  have hx1 : 1 ≤ 2 * D * Λ := by nlinarith
-  obtain ⟨l, hl1, hl2'⟩ := exists_pow_two_pow_le_pow hc0 (by linarith)
-    (by positivity : 0 < C * ε / (2 * Y ^ 2)) hF1 hF hx1 (by
-      have hden : Real.log (C * p) ≤ -Real.log 2 := by
-        rw [← Real.log_inv]
-        exact Real.log_le_log hc0 (by linarith)
-      have hq : 2 * Y ^ 2 / (C * ε) ≤
-          2 * (B * 240 ^ e) ^ 2 * Λ ^ (8 * e) * (2 + V / ε) ^ 2 := by
-        rw [div_le_iff₀ (by positivity)]
-        have hTd : (V : ℝ) ^ 2 ≤ ε * (2 + V / ε) ^ 2 := by
-          have he : (V : ℝ) ^ 2 = ε ^ 2 * (V / ε) ^ 2 := by
-            rw [← mul_pow, mul_div_cancel₀ _ hε.ne']
-          rw [he]
-          have h2 : ε ^ 2 ≤ ε := by nlinarith
-          gcongr
-          linarith
-        calc 2 * Y ^ 2 = 2 * (B * 240 ^ e) ^ 2 * Λ ^ (8 * e) * V ^ 2 := by
-              rw [hY]
-              ring
-          _ ≤ 2 * (B * 240 ^ e) ^ 2 * Λ ^ (8 * e) * (ε * (2 + V / ε) ^ 2) := by gcongr
-          _ ≤ 2 * (B * 240 ^ e) ^ 2 * Λ ^ (8 * e) * (ε * (2 + V / ε) ^ 2) * C :=
-            le_mul_of_one_le_right (by positivity) hC
-          _ = _ := by ring
-      have hlog : Real.log (2 * Y ^ 2 / (C * ε)) ≤ D * Λ := by
-        calc _ ≤ Real.log (2 * (B * 240 ^ e) ^ 2 * Λ ^ (8 * e) * (2 + V / ε) ^ 2) :=
-              Real.log_le_log (by positivity) hq
-          _ = M + 8 * e * Real.log Λ + 2 * Λ := by
-            rw [Real.log_mul (by positivity) (by positivity),
-              Real.log_mul (by positivity) (by positivity), Real.log_pow, Real.log_pow]
-            push_cast
-            rfl
-          _ ≤ M * Λ + 8 * e * Λ + 2 * Λ := by
-            have h3 : Real.log Λ ≤ Λ := (Real.log_le_sub_one_of_pos hΛ0).trans (by linarith)
-            have h4 : M ≤ M * Λ := le_mul_of_one_le_right hM0 hΛ1
-            gcongr
-          _ = _ := by rw [hD]; ring
-      have hnum : -(D * Λ) ≤ Real.log (C * ε / (2 * Y ^ 2)) := by
-        rw [← inv_div, Real.log_inv]
-        linarith
-      rw [div_le_iff_of_neg (by linarith)]
-      have hDΛ : 0 < D * Λ := by positivity
-      nlinarith)
-  refine ⟨r, l, fun _ => ?_, ?_⟩
-  · have h : X ^ 2 * (1 / C * (C * p) ^ 2 ^ l) ≤ ε / 2 := by
-      calc X ^ 2 * (1 / C * (C * p) ^ 2 ^ l) ≤ Y ^ 2 * (1 / C * (C * ε / (2 * Y ^ 2))) := by
-            gcongr
-        _ = ε / 2 := by field_simp
-    linarith
-  · calc F ^ l * X ≤ F * (2 * D * Λ) ^ a * Y := by gcongr
-      _ = F * (2 * D) ^ a * (B * 240 ^ e) * 1 * V * Λ ^ (a + 4 * e) := by
-          rw [hY, mul_pow (2 * D) Λ, pow_add]
-          ring
-      _ ≤ F * (2 * D) ^ a * (B * 240 ^ e) * 2 ^ (a + 4 * e) * V * Λ ^ (a + 4 * e) := by
-          have h2 : (1 : ℝ) ≤ 2 ^ (a + 4 * e) := one_le_pow₀ one_le_two
-          gcongr
-
-end HilbertMB.MemTower.FProg
 
 namespace CRec
 
@@ -207,7 +62,7 @@ noncomputable abbrev laneH (b h r : ℕ) : ℕ :=
 
 /-- **The program of a local adaptive word on two lines**: all gates of a step of the word at once,
 with their factories. -/
-noncomputable def cellBase : LSpec (LQ (AWQ g rd r) (laneH b h r + 1)) Out :=
+noncomputable def cellBase : SiteSpec (ℕ × Bool) (LQ (AWQ g rd r) (laneH b h r + 1)) Out :=
   (auProg g rd r).lineBase (lineTime g rd c idx σ r) (lineCol g rd c idx σ r) (laneH b h r)
 
 variable {g c idx h σ}
@@ -374,13 +229,12 @@ variable {E e}
 
 /-- **The fault-tolerant circuit of a local adaptive word is placed** (Section 15.2.2): every `CNOT`
 acts on neighbouring sites, and a site holds one qubit in use at a time. -/
-theorem placed_ftL {Adj : S → S → Prop} (hE : E.Fits Adj) (he : Function.Injective e)
-    (hA : ∀ u v, LadderAdj u v → Adj (e u) (e v)) (hσ : AWSched g σ)
+theorem placed_ftL {Adj : S → S → Prop} {a : ℕ} (hE : E.HostsLines Adj e a) (hσ : AWSched g σ)
     (hc : Function.Injective fun j => (c j, idx j)) (hloc : WordLocal c h (sh g) σ) (l : ℕ) :
     (ftL g rd c idx h σ r E e l).Placed Adj :=
-  LevelLayout.placed_tower hE (T := (cellBase g rd c idx h σ r).mapSite e)
+  LevelLayout.placed_tower hE.fits (T := (cellBase g rd c idx h σ r).mapSite e)
     (QSpec.isSched_lineBase (isSched_lineTime rd r hσ) _ _)
-    (SiteSpec.Placed.mapSite (onLine_auProg rd r hσ hc hloc).placed_lineBase he hA) l
+    (SiteSpec.Placed.mapSite (onLine_auProg rd r hσ hc hloc).placed_lineBase hE.inj hE.adj) l
 
 /-- **The size at `r` rounds and the level `l`.** -/
 theorem ftL_size_le [Nonempty ι] (hσ : AWSched g σ) (hb : 0 < b) (l : ℕ) :
@@ -445,18 +299,17 @@ end Layout
 
 /-- **The threshold theorem with gates local on the sites of a layout and size `T polylog (T / ε)`**
 (Section 15.2.2 with Theorem 10.4), for a layout `E` of sites with the neighbours `Adj` that
-contains two lines. There is a constant `K` such that, for `C p ≤ 1 / 2`, `C = rC K₁ G₁`, every
-adaptive word `g` in time steps `σ` whose qubits sit in cells of at most `b` qubits on a line, whose
-`CNOT`s span at most `h` cells and, in one step, do not cross (`WordLocal`), and every `ε > 0`,
-there are `r` and `l` such that the fault-tolerant circuit is a circuit in time steps without idle
-qubits, every `CNOT` acts on neighbouring sites, a site holds one qubit in use at a time,
-adversarial noise of rate at most `p` at every location, wait locations included, gives an outcome
-law within `ε` of the word's, and the circuit has at most `K V log (2 + V / ε) ^ (a + 28)`
+contains two lines, such as two lines (`hostsLines_laneLayout`) or the square lattice
+(`hostsLines_gridLayout`). There is a constant `K` such that, for `C p ≤ 1 / 2`, `C = rC K₁ G₁`,
+every adaptive word `g` in time steps `σ` whose qubits sit in cells of at most `b` qubits on a line,
+whose `CNOT`s span at most `h` cells and, in one step, do not cross (`WordLocal`), and every
+`ε > 0`, there are `r` and `l` such that the fault-tolerant circuit is a circuit in time steps
+without idle qubits, every `CNOT` acts on neighbouring sites, a site holds one qubit in use at a
+time, adversarial noise of rate at most `p` at every location, wait locations included, gives an
+outcome law within `ε` of the word's, and the circuit has at most `K V log (2 + V / ε) ^ (a + 28)`
 locations, `V = b ^ 3 (h + 1) ^ 2 W`, `W` the number of locations of the word. -/
 theorem threshold_aword_layout {S : Type} {R₁ K₁ G₁ : ℕ} (E : LevelLayout S R₁ K₁ G₁)
-    {Adj : S → S → Prop} (hE : E.Fits Adj) {e : ℕ × Bool → S} (he : Function.Injective e)
-    (hA : ∀ u v, LadderAdj u v → Adj (e u) (e v)) {a : ℕ}
-    (hCJ : 149 * (105 * (rInj K₁ G₁ : ℝ)) ≤ 2 * rC K₁ G₁) (hF : (rF R₁ K₁ G₁ : ℝ) ≤ 2 ^ a) :
+    {Adj : S → S → Prop} {e : ℕ × Bool → S} {a : ℕ} (hE : E.HostsLines Adj e a) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ {p : ℝ}, 0 ≤ p → (rC K₁ G₁ : ℝ) * p ≤ 1 / 2 →
       ∀ {ι R Out : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype R] [DecidableEq R]
         [Fintype Out] [DecidableEq Out] {k : ℕ} (g : Fin k → ALetter ι R)
@@ -471,10 +324,10 @@ theorem threshold_aword_layout {S : Type} {R₁ K₁ G₁ : ℕ} (E : LevelLayou
           (((ftL g rd c idx h σ r E e l).n + 2 : ℕ) : ℝ) ≤
             polyBound K (a + 28) (b ^ 3 * (h + 1) ^ 2 * awsize g σ) ε := by
   have hJ : (0 : ℝ) < rInj K₁ G₁ := Nat.cast_pos.2 (Nat.succ_pos _)
-  have hF1 : (1 : ℝ) ≤ rF R₁ K₁ G₁ := Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 (by simp [rF]))
   have hC1 : (1 : ℝ) ≤ rC K₁ G₁ := Nat.one_le_cast.2 (Nat.cast_pos.1 (rC_pos K₁ G₁))
   have hB : (1 : ℝ) ≤ lineB := Nat.one_le_cast.2 (by norm_num [lineB])
-  obtain ⟨K, hK0, hK⟩ := exists_rl_powBound (e := 7) hJ hC1 hB hF1 hCJ hF
+  obtain ⟨K, hK0, hK⟩ := exists_rl_powBound (e := 7) hJ hC1 hB (one_le_rF R₁ K₁ G₁)
+    (rInj_le_rC K₁ G₁) hE.size_le
   refine ⟨K, hK0, ?_⟩
   intro p hp0 hp ι R Out _ _ _ _ _ _ _ k g rd σ hg hσ b h c idx hc hloc ε hε
   have hb : 0 < b := (Nat.zero_le _).trans_lt (idx (Classical.arbitrary ι)).isLt
@@ -484,7 +337,7 @@ theorem threshold_aword_layout {S : Type} {R₁ K₁ G₁ : ℕ} (E : LevelLayou
     exact h1.trans (Nat.le_mul_of_pos_left _ (by positivity))
   obtain ⟨r, l, hb', hs⟩ := hK hp0 hp k (lineV g σ b h) hW hε
   refine ⟨r, l, isSched_ftL rd r E e hσ l, isFull_ftL rd r E e hσ l,
-    placed_ftL rd r hE he hA hσ hc hloc l, fun ν hν => ?_, (ftL_size_le rd r hσ hb l).trans hs⟩
+    placed_ftL rd r hE hσ hc hloc l, fun ν hν => ?_, (ftL_size_le rd r hσ hb l).trans hs⟩
   rcases lt_or_ge ε 1 with h1 | h1
   · exact (statDist_ftNoisyL_le rd r hg hσ hb l hp0 hp ν hν).trans (hb' h1)
   · exact (statDist_le_one ν.isProbDist_out (isProbDist_awLaw g rd hg)).trans h1

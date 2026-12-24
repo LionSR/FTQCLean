@@ -389,6 +389,20 @@ theorem rC_pos (K G : ℕ) : (0 : ℝ) < rC K G :=
   Nat.cast_pos.2 (Nat.mul_pos (Nat.choose_pos (by norm_num))
     (pow_pos (Nat.mul_pos (Nat.succ_pos _) (Nat.succ_pos _)) 2))
 
+/-- **The factor of the rate of an injection is small** compared with the constant of the level
+reduction, so that the raw magic states are good enough for the distillation. -/
+theorem rInj_le_rC (K G : ℕ) : 149 * (105 * (rInj K G : ℝ)) ≤ 2 * rC K G := by
+  have hM : 1 ≤ (7 * K + 1) * rD K G := Nat.mul_pos (Nat.succ_pos _) (Nat.succ_pos _)
+  unfold rInj rC
+  generalize (7 * K + 1) * rD K G = M at hM
+  have hc : Nat.choose 1363 2 = 928203 := by rw [Nat.choose_two_right]
+  rw [hc]
+  exact_mod_cast (by nlinarith : 149 * (105 * (2 * (20 * M + 1) + 1)) ≤ 2 * (928203 * M ^ 2))
+
+/-- One level does not shrink the circuit. -/
+theorem one_le_rF (R K G : ℕ) : (1 : ℝ) ≤ rF R K G :=
+  Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 (by simp [rF]))
+
 variable [Fintype Out] [DecidableEq Out]
 
 /-- **One level maps the two rates by `fragStep`** (Theorem 14.6 with routed gates): with

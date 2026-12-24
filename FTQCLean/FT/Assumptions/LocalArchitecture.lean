@@ -51,9 +51,8 @@ The number of locations of the block of a gate is `2 * (route length) + 1`. For 
 gates act within a local block of qubits at distance at most `R` (Section 15.2.2: a constant `N`
 qubits per pair of adjacent logical qubits, at distance `N` in one dimension and `~√N` in two),
 this is at most `A = 2 R + 3` on the strip and `A = 8 R + 7` on the grid, independent of the
-size of the circuit, and the thresholds become `p_th / A ^ 2` for concatenated towers whose every
-level is converted (`Layout.toleratesRate_localTower`) and `p_th / A` for a converted physical
-level (`Layout.accuracy_localize`), as in Section 15.2.3.
+size of the circuit, and the threshold becomes `p_th / A ^ 2` for concatenated towers whose every
+level is converted (`Layout.toleratesRate_localTower`), as in Section 15.2.3.
 
 **Figure 15.1b.** On a square lattice two adjacent data qubits `i`, `j` and the ancillas `A`, `B`
 above them are exchanged by the four SWAPs `(i, A)`, `(i, j)`, `(A, B)`, `(B, j)`: each touches
@@ -84,13 +83,12 @@ Section 15.2.3.
   `LocalFrame.Layout.isNN_localize`: the conversion is a location refinement with blocks of
   `2 * (route length) + 1` locations, made of nearest-neighbour locations.
 * `LocalFrame.Layout.strip_length_route`, `LocalFrame.Layout.grid_length_route_le`: route
-  lengths.
-* `LocalFrame.Layout.toleratesRate_localTower`, `LocalFrame.Layout.accuracy_localize`: local
-  thresholds `p_th / A ^ 2` and `p_th / A`; `LocalFrame.Layout.strip_toleratesRate_localTower`,
-  `LocalFrame.Layout.grid_toleratesRate_localTower`: with `A = 2 R + 3` and `A = 8 R + 7`.
-* `LocalFrame.SquareSafeSwap.netPerm_swaps`, `LocalFrame.SquareSafeSwap.gridAdj_of_mem`,
-  `LocalFrame.SquareSafeSwap.faultTolerant`, `LocalFrame.SquareSafeSwap.absorbs`,
-  `LocalFrame.SquareSafeSwap.readout_prop`: Figure 15.1b.
+  lengths; `LocalFrame.Layout.strip_length_block_le`, `LocalFrame.Layout.grid_length_block_le`:
+  blocks of at most `A = 2 R + 3` and `A = 8 R + 7` locations.
+* `LocalFrame.Layout.toleratesRate_localTower`: the threshold `p_th / A ^ 2` of a tower whose
+  every level is converted, for both layouts.
+* `LocalFrame.SquareSafeSwap.netPerm_swapsOf`, `LocalFrame.SquareSafeSwap.faultTolerant`,
+  `LocalFrame.SquareSafeSwap.absorbs`, `LocalFrame.SquareSafeSwap.readout_prop`: Figure 15.1b.
 -/
 
 open Finset SwapCircuit
@@ -477,11 +475,6 @@ theorem isNN_localize (S : Fin m → Gate2 D G) (obs : (D → G) → Out)
     (x : Σ k : Fin m, Fin (Λ.block (S k)).length) : IsNN Λ.adj ((Λ.localize S obs).op x) :=
   Λ.isNN_of_mem_block (S x.1) (List.get_mem _ _)
 
-/-- The converted circuit implements the same ideal frame action on the data. -/
-theorem ideal_localize (S : Fin m → Gate2 D G) (obs : (D → G) → Out) :
-    (readout Λ.home).comp (Λ.localize S obs).ideal = (source S obs).ideal.comp (readout Λ.home) :=
-  ideal_ofBlocks _ _ _ obs fun _ => readout_prop_routed _ _ _
-
 variable [Fintype Out] [DecidableEq Out]
 
 /-- **The nearest-neighbour conversion is a location refinement** (Gottesman, Sections 15.2.1 and
@@ -496,29 +489,6 @@ noncomputable def refinement (S : Fin m → Gate2 D G) (obs : (D → G) → Out)
 theorem card_fiber_refinement (S : Fin m → Gate2 D G) (obs : (D → G) → Out) (k : Fin m) :
     #((Λ.refinement S obs).fiber k) = 2 * (Λ.route (S k).a (S k).b).length + 1 := by
   exact (LocalFrame.card_fiber_refinement _ _ _ obs _ _ k).trans (Λ.length_block (S k))
-
-/-- **One level of the conversion**: noise of rate `q` on the converted circuit is simulated by
-noise of rate `A * q` on the original circuit, where `A` bounds the sizes of the blocks. -/
-theorem levelReduces (S : Fin m → Gate2 D G) (obs : (D → G) → Out) {A : ℕ}
-    (hA : ∀ k, 2 * (Λ.route (S k).a (S k).b).length + 1 ≤ A) {I : Type*} [Fintype I] {q : ℝ}
-    (hq : 0 ≤ q) : LevelReduces I (Λ.localize S obs).toNoisy (source S obs).toNoisy q (A * q) :=
-  (Λ.refinement S obs).levelReduces (fun k => (Λ.card_fiber_refinement S obs k).trans_le (hA k))
-    hq
-
-/-- **Threshold `p_th / A` for converted physical circuits** (Gottesman, Section 15.2.3): if a
-tower of circuits of gates on the data tolerates the rate `A * p`, where `A` bounds the sizes of
-the blocks of the conversion, then the converted circuits, with nearest-neighbour gates only,
-reach every accuracy at the rate `p`. -/
-theorem accuracy_localize {m : ℕ → ℕ} (S : ∀ l, Fin (m l) → Gate2 D G)
-    (obs : ℕ → (D → G) → Out) {A : ℕ}
-    (hA : ∀ l k, 2 * (Λ.route (S l k).a (S l k).b).length + 1 ≤ A) {I : Type*} [Fintype I]
-    {p : ℝ} (hp : 0 ≤ p)
-    (htol : ToleratesRate I (fun l => (source (S l) (obs l)).toNoisy) (A * p)) :
-    ∀ ε : ℝ, 0 < ε → ∃ l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ ν : AdvNoise (Λ.localize (S l) (obs l)).toNoisy I,
-      (∀ x, ν.rate x ≤ p) → statDist ν.out (source (S 0) (obs 0)).toNoisy.ideal ≤ ε :=
-  accuracy_of_refinement (fun l => (source (S l) (obs l)).toNoisy)
-    (fun l => (Λ.localize (S l) (obs l)).toNoisy) (fun l => Λ.refinement (S l) (obs l))
-    (fun l k => (Λ.card_fiber_refinement (S l) (obs l) k).trans_le (hA l k)) hp htol
 
 end Layout
 
@@ -990,51 +960,6 @@ theorem grid_length_block_le {G : Type*} [AddCommGroup G] (g : Gate2 (ℕ × ℕ
   have := grid_length_route_le g.a g.b
   omega
 
-/-! ### Local thresholds in one and two dimensions -/
-
-section Thresholds
-
-variable {G Out : Type} [AddCommGroup G] [Fintype Out] [DecidableEq Out] (Loc₀ : Type)
-  [Finite Loc₀] [DecidableEq Loc₀] {m : ℕ → ℕ}
-
-/-- **Threshold for nearest-neighbour gates on two lines of qubits** (Gottesman, Sections 15.2.2
-and 15.2.3, Figure 15.3). A tower whose every level `k + 1` is the strip conversion of a
-simulation `S k` of the level `k`, with gates between qubits at distance at most `R` (a local
-block of the code and its ancillas), tolerates every rate `p < p_th / (2 R + 3) ^ 2`, where
-`p_th = 1 / A₀.choose 2` is the threshold of the simulations with arbitrary gates. -/
-theorem strip_toleratesRate_localTower (S : ∀ k, Fin (m k) → Gate2 ℕ G)
-    (M₀ : NoisyCircuit Loc₀ Out) (obs : ℕ → (ℕ → G) → Out)
-    (R : ∀ k, LevelReduction (source (S k) (obs k)).toNoisy (strip.localTower Loc₀ S M₀ obs k))
-    {A₀ : ℕ} (hA₀2 : 2 ≤ A₀) (E : ∀ k, strip.towerLoc Loc₀ S k → Finset (Fin (m k)))
-    (hE : ∀ k L, (R k).malignant L ⊆ (E k L).powersetCard 2) (hA₀ : ∀ k L, #(E k L) ≤ A₀)
-    {r : ℕ} (hr : ∀ k i, ((S k i).a - (S k i).b) + ((S k i).b - (S k i).a) ≤ r)
-    {I : Type*} [Fintype I] {p : ℝ} (hp : 0 ≤ p)
-    (hlt : p < (A₀.choose 2 : ℝ)⁻¹ / ((2 * r + 3 : ℕ) : ℝ) ^ 2) :
-    ToleratesRate I (strip.localTower Loc₀ S M₀ obs) p :=
-  strip.toleratesRate_localTower Loc₀ S M₀ obs R hA₀2 (by omega) E hE hA₀
-    (fun k i => (length_block _ _).symm.trans_le (strip_length_block_le (S k i) (hr k i))) hp hlt
-
-/-- **Threshold for nearest-neighbour gates in two dimensions** (Gottesman, Sections 15.2.2 and
-15.2.3, Figure 15.2). A tower whose every level `k + 1` is the grid conversion of a simulation
-`S k` of the level `k`, with gates between qubits whose coordinates differ by at most `R`,
-tolerates every rate `p < p_th / (8 R + 7) ^ 2`. For a local block of `N` qubits arranged in a
-square, `R ≤ 2 √N` (`Geometry.square_block`). -/
-theorem grid_toleratesRate_localTower (S : ∀ k, Fin (m k) → Gate2 (ℕ × ℕ) G)
-    (M₀ : NoisyCircuit Loc₀ Out) (obs : ℕ → (ℕ × ℕ → G) → Out)
-    (R : ∀ k, LevelReduction (source (S k) (obs k)).toNoisy (grid.localTower Loc₀ S M₀ obs k))
-    {A₀ : ℕ} (hA₀2 : 2 ≤ A₀) (E : ∀ k, grid.towerLoc Loc₀ S k → Finset (Fin (m k)))
-    (hE : ∀ k L, (R k).malignant L ⊆ (E k L).powersetCard 2) (hA₀ : ∀ k L, #(E k L) ≤ A₀)
-    {r : ℕ} (hr1 : ∀ k i, ((S k i).a.1 - (S k i).b.1) + ((S k i).b.1 - (S k i).a.1) ≤ r)
-    (hr2 : ∀ k i, ((S k i).a.2 - (S k i).b.2) + ((S k i).b.2 - (S k i).a.2) ≤ r)
-    {I : Type*} [Fintype I] {p : ℝ} (hp : 0 ≤ p)
-    (hlt : p < (A₀.choose 2 : ℝ)⁻¹ / ((8 * r + 7 : ℕ) : ℝ) ^ 2) :
-    ToleratesRate I (grid.localTower Loc₀ S M₀ obs) p :=
-  grid.toleratesRate_localTower Loc₀ S M₀ obs R hA₀2 (by omega) E hE hA₀
-    (fun k i => (length_block _ _).symm.trans_le
-      (grid_length_block_le (S k i) (hr1 k i) (hr2 k i))) hp hlt
-
-end Thresholds
-
 end Layout
 
 /-! ### Figure 15.1b: the safe SWAP on a square lattice -/
@@ -1045,10 +970,6 @@ namespace SquareSafeSwap
 `2 = A` (the ancilla next to `i`) and `3 = B` (the extra ancilla, next to `A` and `j`): in
 order `(i, A)`, `(i, j)`, `(A, B)`, `(B, j)`. -/
 def swapsFin : List (Fin 4 × Fin 4) := [(0, 2), (0, 1), (2, 3), (3, 1)]
-
-/-- Figure 15.1b exchanges the data qubits, and exchanges the two ancillas. -/
-theorem netPerm_swapsFin : netPerm swapsFin = Equiv.swap 0 1 * Equiv.swap 2 3 := by
-  decide
 
 /-- **A single fault in the safe SWAP of Figure 15.1b damages at most one data qubit**
 (Gottesman, Section 15.2.1): with one faulty SWAP, the errors at the end of the circuit touch at
@@ -1065,14 +986,6 @@ theorem faultTolerant (t : ℕ) :
     rw [h, propagate_noFault]
     simp
 
-/-- With a single faulty SWAP, `r` errors on the four wires become at most `r + 1` errors on the
-data, as the fault-tolerance conditions of a gadget require. -/
-theorem card_data_le (t : ℕ) (A : Finset (Fin 4)) :
-    #((propagate (singleFault swapsFin t) A).filter fun w => w = 0 ∨ w = 1) ≤ #A + 1 := by
-  rw [propagate_eq_image_union, filter_union]
-  refine (card_union_le _ _).trans (Nat.add_le_add ?_ (faultTolerant t))
-  exact (card_filter_le _ _).trans card_image_le
-
 section General
 
 variable {α : Type*} [DecidableEq α]
@@ -1087,23 +1000,6 @@ theorem netPerm_swapsOf {i j A B : α} (hij : i ≠ j) (hiA : i ≠ A) (hiB : i 
   ext x
   simp only [swapsOf, netPerm, one_mul, Equiv.Perm.mul_apply, Equiv.swap_apply_def]
   split_ifs <;> simp_all
-
-/-- Figure 15.1b on the square lattice: the data qubits at `(x, y)` and `(x + 1, y)`, the
-ancillas at `(x, y + 1)` and `(x + 1, y + 1)`. -/
-def gridSwaps (x y : ℕ) : List ((ℕ × ℕ) × (ℕ × ℕ)) :=
-  swapsOf (x, y) (x + 1, y) (x, y + 1) (x + 1, y + 1)
-
-/-- Every SWAP of Figure 15.1b on the square lattice is between nearest neighbours: the extra
-ancilla replaces the triangle that the lattice lacks (`Geometry.not_hasTriangle_grid`). -/
-theorem gridAdj_of_mem {x y : ℕ} {z : (ℕ × ℕ) × (ℕ × ℕ)} (hz : z ∈ gridSwaps x y) :
-    Geometry.GridAdj z.1 z.2 := by
-  simp only [gridSwaps, swapsOf, List.mem_cons, List.not_mem_nil, or_false] at hz
-  unfold Geometry.GridAdj
-  rcases hz with rfl | rfl | rfl | rfl <;> simp
-
-theorem netPerm_gridSwaps (x y : ℕ) :
-    netPerm (gridSwaps x y) = Equiv.swap (x, y) (x + 1, y) * Equiv.swap (x, y + 1) (x + 1, y + 1) :=
-  netPerm_swapsOf (by simp) (by simp) (by simp) (by simp) (by simp) (by simp)
 
 variable {D G : Type*} [AddCommGroup G] [DecidableEq D]
 

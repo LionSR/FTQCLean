@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SlowMeas.Word
+import FTQCLean.FT.Tower.RawPreparation
+
 /-!
 # A threshold for Clifford + `T` circuits with slow measurements
 
@@ -17,14 +19,18 @@ error correction while waiting, and apply the conditional operation when the out
 slow measurements for a consumer circuit that is assumed to be time stamped with a latency
 (`DRec.distill_slow_statDist_le`), and exhibits one `T` gate with latency `2`. This file removes
 the assumption: **every** Clifford + `T` word and **every** delay `d + 1` have such a consumer
-(`SlowMeas.sccirc`, built on `SlowMeas.dcirc`), so the threshold `p_th / 2` holds for universal
-circuits whatever the (fixed) delay of the measurements.
+(`SlowMeas.sccirc`, built on `SlowMeas.dcirc`), so a threshold holds for universal circuits whatever
+the (fixed) delay of the measurements. The raw magic states are prepared at noisy locations
+(`MInj.prepNoisy`, Section 13.4), one more location before the wait at the input of every injection
+encoder; so the threshold is `p_th / 4`, half of that for perfect raw states.
 
 ## Main definitions
 
 * `SlowMeas.spcirc g d`, `SlowMeas.sccirc g d`, `SlowMeas.scmag g d`: the consumer of the word
   `g` with slow measurements (`|0⟩` prepared on the register, an input wait on every magic
   qubit, then `SlowMeas.dcirc g d`) and its magic register.
+* `SlowMeas.slevNoisy`: the levels of the tower of a word with slow measurements and noisy
+  preparations of the raw magic states, as noisy circuits.
 
 ## Main statements
 
@@ -35,15 +41,14 @@ circuits whatever the (fixed) delay of the measurements.
   to latency `d + 1`, the controller reads at a physical location only the outcomes of the
   locations at least `d + 1` positions earlier.
 * `SlowMeas.slow_word_statDist_le` (explicit bound) and `SlowMeas.slow_word_threshold`
-  (**Section 15.3.2**: for every word, every delay and every `p < p_th / 2`, any accuracy).
+  (**Section 15.3.2**: for every word, every delay and every `p < p_th / 4`, any accuracy).
 
 ## Restrictions
 
 As in `DRec.distill_slow_statDist_le`: local stochastic Pauli faults fixed in advance; sequential
 circuits, so that the delay counts locations and idle noise acts at the wait locations (those of
-the waiting time of every injection, on the whole register, and those of the factories); the raw
-magic states `|T⟩` at the inputs of the injection encoders are exact. Parallel circuits, with the
-delay in time steps, and quantum operations at the faulty locations are in
+the waiting time of every injection, on the whole register, and those of the factories). Parallel
+circuits, with the delay in time steps, and quantum operations at the faulty locations are in
 `FTQCLean.FT.SlowMeas.CPThreshold`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
@@ -255,47 +260,57 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 noncomputable abbrev slev (gl : List (RGate ι)) (d r n : ℕ) :=
   dlv (sccirc gl.get d) (scmag gl.get d) ((Fac.depth r).pad (d + 1) d.succ_pos) n
 
+/-- **The level `n` of the tower of a word with slow measurements and noisy preparations of its raw
+magic states**, as a noisy circuit: the locations are those of the level, the waits of the waiting
+register included, and one preparation of `|T⟩` for every raw magic state of the factories. -/
+noncomputable abbrev slevNoisy (gl : List (RGate ι)) (d r n : ℕ) :=
+  prepNoisy (jgood_level (compMagic (sccirc gl.get d) (scmag gl.get d)
+    ((Fac.depth r).pad (d + 1) d.succ_pos)) n).toLate isDensity_sigmaT
+
 /-- **The threshold theorem for a Clifford + `T` word with slow measurements, explicit bound**
 (Gottesman, Section 15.3.2, with Sections 13.4 and 14.7). For every word `gl`, every delay
 `d + 1`, every number `r` of rounds of distillation and every level `n`: the controller of the
 level `n` reads, at a physical location, only the outcomes of the locations at least `d + 1`
-positions earlier, and under every local stochastic Pauli noise of rate `p ≤ p_th / 2` on all
-the locations (the waits of the waiting register included) the outcome distribution is within
-`DRec.dBound` of the measurement distribution of the word applied to `|0…0⟩`. -/
+positions earlier, and under every local stochastic Pauli noise of rate `p ≤ p_th / 4` on all
+the locations (the waits of the waiting register and the preparations of the raw magic states
+included) the outcome distribution is within `DRec.dBound` at the rate `2 p` of the measurement
+distribution of the word applied to `|0…0⟩`. -/
 theorem slow_word_statDist_le (gl : List (RGate ι)) (d r n : ℕ) {I : Type} [Fintype I]
-    (ν : AdvNoise (snoisy (slev gl d r n).B) I) {p : ℝ} (hp0 : 0 ≤ p)
-    (hp : p ≤ towerThreshold / 2) (hν : ∀ L, ν.rate L ≤ p) :
+    (ν : AdvNoise (slevNoisy gl d r n) I) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p ≤ towerThreshold / 4) (hν : ∀ L, ν.rate L ≤ p) :
     PosLatent (slev gl d r n).B (fun ρ => (slev gl d r n).hadK ((slev gl d r n).dec ρ))
         (fun ρ => (slev gl d r n).phK ((slev gl d r n).dec ρ)) (d + 1) ∧
-      statDist (fun x => ∑ i, ν.w i * (slev gl d r n).physLaw (ν.real i).val x)
+      statDist ν.out
           (born (circuitOut (gl.reverse.map RGate.mat).prod (EuclideanSpace.single 0 1))) ≤
-        dBound (sccirc gl.get d) (scmag gl.get d) ((Fac.depth r).pad (d + 1) d.succ_pos) n p := by
+        dBound (sccirc gl.get d) (scmag gl.get d) ((Fac.depth r).pad (d + 1) d.succ_pos) n
+          (2 * p) := by
   refine ⟨posLatent_slow gl.get d _ n, ?_⟩
-  rw [← adaptLaw_sccirc_word (d := d)]
-  exact distill_le _ _ _ n ν hp0 hp hν
+  obtain ⟨ν', h, hν'⟩ := exists_snoisy_of_prep _ _ ν hp0 hν
+  rw [← h, ← adaptLaw_sccirc_word (d := d)]
+  exact distill_le _ _ _ n ν' (by linarith) (by linarith) hν'
 
 /-- **A threshold for a general protocol with slow measurements** (Gottesman, Section 15.3.2,
 pp. 289–291). For every Clifford + `T` word `gl` on a register, every delay `d + 1` of the
-measurement outcomes, every `p < p_th / 2 = 1 / 655290` and every `ε > 0` there are a number `r`
+measurement outcomes, every `p < p_th / 4 = 1 / 1310580` and every `ε > 0` there are a number `r`
 of rounds of distillation and a level `n` such that the level `n` of the tower of the word with
 slow measurements
 * never uses an outcome earlier than `d + 1` locations after its measurement (the correction of
   every injection waits, the register being kept under error correction meanwhile), and
-* under every local stochastic Pauli noise of rate at most `p` reproduces the measurement
-  distribution of the word applied to `|0…0⟩` within `ε`.
+* under every local stochastic Pauli noise of rate at most `p`, on the preparations of the raw
+  magic states too, reproduces the measurement distribution of the word applied to `|0…0⟩` within
+  `ε`.
 The threshold does not depend on the delay. -/
 theorem slow_word_threshold (gl : List (RGate ι)) (d : ℕ) {p ε : ℝ} (hp0 : 0 ≤ p)
-    (hp : p < towerThreshold / 2) (hε : 0 < ε) :
+    (hp : p < towerThreshold / 4) (hε : 0 < ε) :
     ∃ r n : ℕ,
       PosLatent (slev gl d r n).B (fun ρ => (slev gl d r n).hadK ((slev gl d r n).dec ρ))
         (fun ρ => (slev gl d r n).phK ((slev gl d r n).dec ρ)) (d + 1) ∧
-      ∀ {I : Type} [Fintype I] (ν : AdvNoise (snoisy (slev gl d r n).B) I),
-        (∀ L, ν.rate L ≤ p) →
-        statDist (fun x => ∑ i, ν.w i * (slev gl d r n).physLaw (ν.real i).val x)
+      ∀ {I : Type} [Fintype I] (ν : AdvNoise (slevNoisy gl d r n) I), (∀ L, ν.rate L ≤ p) →
+        statDist ν.out
           (born (circuitOut (gl.reverse.map RGate.mat).prod (EuclideanSpace.single 0 1))) < ε := by
   obtain ⟨r, n, h⟩ := exists_depth_level (Rm := TIdx gl.get)
     (fun r => Fintype.card (compW (sccirc gl.get d) (scmag gl.get d)
-      ((Fac.depth r).pad (d + 1) d.succ_pos)).C.L) hp0 hp hε
+      ((Fac.depth r).pad (d + 1) d.succ_pos)).C.L) (p := 2 * p) (by linarith) (by linarith) hε
   refine ⟨r, n, posLatent_slow gl.get d _ n, fun ν hν =>
     (slow_word_statDist_le gl d r n ν hp0 hp.le hν).2.trans_lt ?_⟩
   unfold dBound

@@ -22,17 +22,25 @@ For an outcome `o` let `U o` be a unitary operator that maps `|0…0⟩` to the 
 to `|o⟩`. The logical operator of `U o` is inserted in the evolution after the preparation. The
 decoder of Lemma 15.7 does not depend on `U o`; on the good fault paths the decoded state with `U o`
 gives the outcome `o`, and the decoded state without an operator is the superposition of those with
-`U o`, with the amplitudes of the state of the word (`Kit.statDist_le_of_cut_of_hamModel`).
+`U o`, with the amplitudes of the state of the word (`Kit.cutClose_levSeq`).
+
+The theorems are proved for all coherent families of fault-path operators; Hamiltonian noise is an
+instance. Independent coherent errors are another (`FTQCLean.FT.Generic.KitStabCoherent`).
 
 ## Main definitions
 
 * `StabKit.prepSpec`: the program of a word after the preparation of its qubits.
 * `StabKit.prepCut`: the number of physical locations of the preparation.
+* `StabKit.PrepCohClose`: the outcome distributions of all coherent families of the simulation are
+  close to a distribution.
 * `StabKit.PrepClose`: the outcome distributions of all Hamiltonian models of the simulation, from
   all initial states, are close to a distribution.
 
 ## Main statements
 
+* `StabKit.threshold_prep_cliffordT`, `StabKit.threshold_prep_gateSet`,
+  `StabKit.threshold_prep_shared_cliffordT`, `StabKit.threshold_prep_shared_gateSet`: **the
+  threshold theorems for all coherent families.**
 * `StabKit.threshold_hamiltonian_prep_cliffordT`, `StabKit.threshold_hamiltonian_prep_gateSet`:
   **Theorem 15.5 with the preparation of the input by noisy gadgets**, for Clifford + `T` words and
   for circuits over a finite gate set.
@@ -343,53 +351,147 @@ def PrepClose (hk : 0 < S.numLogical) (t : ℕ) (gl : List (RGate κ)) (r L : �
         (levSeq (towK hk t True) (L + 1) (towPlace (prepSpec gl r) L e)).circ.readR
           (Mh.evolution (blankI b H h))) τ ≤ ε
 
-/-- **Theorem 15.5 with the preparation of the input by noisy gadgets, for a given rate `ω'`**: the
-statement of `StabKit.threshold_hamiltonian_prep_shared_cliffordT` for every rate `ω' ≤ 1 / 420`
-with `(1 + ω) ^ a ≤ 1 + ω' ^ a`, `ω` the rate at the preparations of the raw magic states and `a`
-the number of raw magic states in one register. -/
-theorem exists_level_hamiltonian_prep_of_apart (hk : 0 < S.numLogical)
-    (hd : S.DistGE (2 * t + 1)) (ht : 1 ≤ t) {η : ℝ} (hη0 : 0 ≤ η) {m : ℕ}
-    (hle : m * η ≤ towThreshold S t) {a : ℕ} {ω' : ℝ} (h0 : 0 ≤ ω') (h1 : 210 * ω' ≤ 1 / 2)
-    (ha : (1 + 9 * (6 * cL ι (Fin S.rank) t) * (m * η)) ^ a ≤ 1 + ω' ^ a)
-    (gl : List (RGate κ)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ r L₀ : ℕ, ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
-      (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L), (magicSpec gl r).Apart e isInj a →
-        PrepClose.{w} hk t gl r L e η m (wordLaw gl) ε := by
-  have hp0 : 0 ≤ m * η := by positivity
-  obtain ⟨r, L₀, h⟩ := exists_rounds_levels hp0 h0 h1 gl.length
-    (fun r => 2 * Fintype.card (WQ gl r) + locU r gl.length (Fintype.card κ)) hε
-  refine ⟨r, L₀, fun L hL V _ _ e he H _ _ _ n b Mh hM hη hm hT β ρ =>
-    statDist_law_le_of_isRegular_of_time (blankI b H).toContinuousLinearMap
-      (fun M hM ht' hη hm => ρ.statDist_law_le fun h₀ h2 => ?_) hM hη hm⟩
-  obtain ⟨x, hx, hxe⟩ := h L hL
-  have hA := ampLE_prep.{w} gl r he (q := m * η / 2 ^ (L + 1))
-    (ω := 9 * (6 * cL ι (Fin S.rank) t) * (m * η)) (by positivity) (by positivity) h0
-    (by linarith) ha
-  rw [hxe] at hA
-  obtain ⟨U, hU, hU', hU0⟩ := exists_magicIn_op gl r
+/-- **The coherent families of the simulation are within `ε` of `τ`**, from all initial states:
+every family of fault-path operators of the simulation of the program with the preparation of its
+qubits, with the rate `p`, that allows a logical operator after the preparation
+(`Kit.ACircuit.CutClose`). -/
+abbrev PrepCohClose (hk : 0 < S.numLogical) (t : ℕ) (gl : List (RGate κ)) (r L : ℕ) {V : Type}
+    [Fintype V] [DecidableEq V] (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L) (p : ℝ)
+    (τ : (κ → F2) → ℝ) (ε : ℝ) : Prop :=
+  (levSeq (towK hk t True) (L + 1) (towPlace (prepSpec gl r) L e)).circ.CutClose.{w}
+    (prepCut hk t gl r L e) p τ ε
+
+theorem two_mul_card_le (gl : List (RGate κ)) (r L : ℕ) {k : ℕ} {V : Type} [Fintype V]
+    [DecidableEq V] (e : (magicSpec gl r).B ↪ V × Lam k L) :
+    2 * Fintype.card (WQ gl r) ≤ (towPlace (prepSpec gl r) L e).n + 2 := by
+  change _ ≤ 3 * Fintype.card (WQ gl r) + (magicSpec gl r).n + 2
+  omega
+
+/-- **From the coherent families to Hamiltonian noise.** -/
+theorem PrepCohClose.prepClose {hk : 0 < S.numLogical} {gl : List (RGate κ)} {r L : ℕ} {V : Type}
+    [Fintype V] [DecidableEq V] {e : (magicSpec gl r).B ↪ V × Lam S.numLogical L} {η : ℝ} {m : ℕ}
+    {τ : (κ → F2) → ℝ} {ε : ℝ} (h : PrepCohClose.{w} hk t gl r L e (m * η) τ ε) :
+    PrepClose.{w} hk t gl r L e η m τ ε := by
+  intro H _ _ _ n b Mh hM hη hm hT β ρ
+  refine statDist_law_le_of_isRegular_of_time (blankI b H).toContinuousLinearMap
+    (fun M hM ht' hη hm => ρ.statDist_law_le fun h₀ h2 => ?_) hM hη hm
   obtain ⟨c, hc, hcT⟩ := exists_time_cut (time := M.time) (k := prepCut hk t gl r L e)
     (T := M.steps) (fun i j hi hj => by
       rw [ht']
       exact hT i j hi hj) M.time_lt
+  exact h.statDist_of_hamModel hM hcT hc
+    (cutSeq_le _ _ (towPlace (prepSpec gl r) L e) (two_mul_card_le gl r L e)) hη hm h2
+
+/-- **Theorem 15.5 with the preparation of the input by noisy gadgets, for a given rate `ω'`**: the
+statement of `StabKit.threshold_prep_shared_cliffordT` for every rate `ω' ≤ 1 / 420` with
+`(1 + ω) ^ a ≤ 1 + ω' ^ a`, `ω` the rate at the preparations of the raw magic states and `a` the
+number of raw magic states in one register. -/
+theorem exists_level_prep_of_apart (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
+    (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p) (hle : p ≤ towThreshold S t) {a : ℕ} {ω' : ℝ}
+    (h0 : 0 ≤ ω') (h1 : 210 * ω' ≤ 1 / 2)
+    (ha : (1 + 9 * (6 * cL ι (Fin S.rank) t) * p) ^ a ≤ 1 + ω' ^ a)
+    (gl : List (RGate κ)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ r L₀ : ℕ, ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
+      (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L), (magicSpec gl r).Apart e isInj a →
+        PrepCohClose.{w} hk t gl r L e p (wordLaw gl) ε := by
+  obtain ⟨r, L₀, h⟩ := exists_rounds_levels hp0 h0 h1 gl.length
+    (fun r => 2 * Fintype.card (WQ gl r) + locU r gl.length (Fintype.card κ)) hε
+  refine ⟨r, L₀, fun L hL V _ _ e he => ?_⟩
+  obtain ⟨x, hx, hxe⟩ := h L hL
+  have hA := ampLE_prep.{w} gl r he (q := p / 2 ^ (L + 1))
+    (ω := 9 * (6 * cL ι (Fin S.rank) t) * p) (by positivity) (by positivity) h0
+    (by linarith) ha
+  rw [hxe] at hA
+  obtain ⟨U, hU, hU', hU0⟩ := exists_magicIn_op gl r
   have hf := fun {c : ℕ} (hc : c < 3) (hc' : c ≠ 1) =>
     firstIn_initSpec (rdL := fun _ : F2 => ()) (s := magicSpec gl r) (e := e) hc hc'
-  have hk2 : 2 * Fintype.card (WQ gl r) ≤ (towPlace (prepSpec gl r) L e).n + 2 := by
-    change _ ≤ 3 * Fintype.card (WQ gl r) + (magicSpec gl r).n + 2
-    omega
-  have h4 := statDist_le_of_cut_of_hamModel (s := towPlace (prepSpec gl r) L e)
+  have h4 := cutClose_levSeq.{w} (s := towPlace (prepSpec gl r) L e)
     (towK_isFTF hk hd True) (succ_le_ng_towK hk t True) (towK_idle hk t True)
-    (k := 2 * Fintype.card (WQ gl r)) hk2
+    (k := 2 * Fintype.card (WQ gl r)) (two_mul_card_le gl r L e)
     ((congrArg (ACircuit.FirstIn _ _) (Nat.zero_mul _)).mp (hf (c := 0) (by omega) (by omega)))
-    (hf (c := 2) (by omega) (by omega)) hM hcT hc hη hm
-    (fun Wt hW => isLocallyBounded_tower_magic hk ht True (L + 1) _ (by positivity) hle Wt hW) hA
+    (hf (c := 2) (by omega) (by omega))
+    (fun E _ _ Wt hW => isLocallyBounded_tower_magic hk ht True (L + 1) _ hp0 hle Wt hW) hA
     (U := fun o => idleOp (splitAt e F2) (U o)) (fun o => ?_) (sum_norm_wordVec_sq gl)
-    (fun Φ hΦ ξ hξ => ?_) (fun o Φ hΦ ξ hξ p hp => prep_good he hΦ (hU' o) hξ p hp) h2
+    (fun Φ hΦ ξ hξ => ?_) (fun o Φ hΦ ξ hξ p hp => prep_good he hΦ (hU' o) hξ p hp)
   · rw [show (fun o => ‖wordVec gl o‖ ^ 2) = wordLaw gl from funext (norm_wordVec_sq gl)] at h4
-    exact h4.trans hx
+    exact h4.of_statDist_le fun P hP => hP.trans hx
   · exact idleOp_isometry (splitAt e F2) (hU o)
   · refine prep_eq_zero hΦ hU0 ((congrArg (fun U' => ξ ∈
       (towPlace (prepSpec gl r) L e).circ.cutSpan U' (2 * Fintype.card (WQ gl r)) Φ) ?_).mp hξ)
     exact (idleOp_one_sub_sum (splitAt e F2) (wordVec gl) U).symm
+
+/-- **The threshold theorem for coherent families and Clifford + `T` words with an input prepared by
+noisy gadgets** (Gottesman, Theorem 15.5 with Lemma 15.7 and Sections 13.3-13.5 and 15.8.2). Let `S`
+be a stabilizer code with a logical qubit and distance at least `2 t + 1`, `t ≥ 1`, and let
+`0 ≤ p ≤ StabKit.towThreshold S t`. For every Clifford + `T` word and every `ε > 0` there is a
+number of rounds of distillation such that, from some level of concatenation on, for every placement
+of the qubits of the program at logical qubits of blocks of the highest level in which the raw magic
+states are alone in their blocks, every coherent family of the simulation of the program with the
+preparation of its qubits, with the rate `p`, gives an outcome distribution within `ε` of the
+measurement distribution of the word applied to `|0…0⟩`, from every initial state. All gadgets are
+subject to the noise, those of the preparation of the input, of the magic states and of the final
+measurement included. -/
+theorem threshold_prep_cliffordT (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
+    (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p) (hle : p ≤ towThreshold S t) (gl : List (RGate κ))
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ r L₀ : ℕ, ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
+      (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L), (magicSpec gl r).Alone e isInj →
+        PrepCohClose.{w} hk t gl r L e p (wordLaw gl) ε := by
+  obtain ⟨r, L₀, h⟩ := exists_level_prep_of_apart.{w} hk hd ht hp0 hle (a := 1) (by positivity)
+    (magicRate_tower_le hk ht hp0 hle) (by rw [pow_one, pow_one]) gl hε
+  exact ⟨r, L₀, fun L hL V _ _ e he => h L hL V e
+    (he.apart fun i hi => ⟨_, blk_magicSpec gl r (lt_card_of_isInj gl r hi)⟩)⟩
+
+/-- **The threshold theorem for coherent families and Clifford + `T` words with an input prepared by
+noisy gadgets and raw magic states that share registers**: the statement of
+`StabKit.threshold_prep_cliffordT` for the placements and the threshold of
+`StabKit.threshold_hamiltonian_tower_shared_cliffordT`, with at most `a` raw magic states in one
+block. -/
+theorem threshold_prep_shared_cliffordT (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
+    (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p) {a : ℕ} (hle : p ≤ shareThreshold S t a)
+    (gl : List (RGate κ)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ r L₀ : ℕ, ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
+      (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L), (magicSpec gl r).Apart e isInj a →
+        PrepCohClose.{w} hk t gl r L e p (wordLaw gl) ε :=
+  exists_level_prep_of_apart.{w} hk hd ht hp0 (hle.trans (min_le_left _ _)) (by norm_num)
+    (by norm_num) (shareRate_le hp0 hle) gl hε
+
+/-- **The threshold theorem for coherent families and circuits over a finite gate set with an input
+prepared by noisy gadgets** (Gottesman, Theorem 15.5 with Sections 13.3-13.5, 15.1.1, 15.8.2 and
+Theorem 15.1): under the hypotheses of `StabKit.threshold_prep_cliffordT`, for every finite family
+of unitary gates, every circuit `c` of gates of the family and every `ε > 0` there are a word over
+`H`, `T`, `T†` and `CNOT`, a number of rounds and a number of levels from which on the outcome
+distribution of the simulation of the program of the word, with the preparation of its qubits, is
+within `ε` of the measurement distribution of `c` on `|0…0⟩`. -/
+theorem threshold_prep_gateSet (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
+    (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p) (hle : p ≤ towThreshold S t)
+    {G : Type} [Finite G] {θ : G → Type} [∀ g, Fintype (θ g)] [∀ g, DecidableEq (θ g)]
+    [∀ g, Nonempty (θ g)] (U : ∀ g, Matrix.unitaryGroup (θ g → F2) ℂ)
+    (c : List (Σ g, θ g ↪ κ)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (gl : List (RGate κ)) (r L₀ : ℕ), ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
+      (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L), (magicSpec gl r).Alone e isInj →
+        PrepCohClose.{w} hk t gl r L e p (gateSetLaw U c) ε := by
+  obtain ⟨gl, hgl⟩ := exists_word_statDist_le U c hε
+  obtain ⟨r, L₀, h⟩ := threshold_prep_cliffordT.{w} hk hd ht hp0 hle gl (half_pos hε)
+  exact ⟨gl, r, L₀, fun L hL V _ _ e he => (h L hL V e he).of_statDist_le hgl⟩
+
+/-- **The threshold theorem for coherent families and circuits over a finite gate set with an input
+prepared by noisy gadgets and raw magic states that share registers**: the statement of
+`StabKit.threshold_prep_gateSet` for the placements and the threshold of
+`StabKit.threshold_prep_shared_cliffordT`. -/
+theorem threshold_prep_shared_gateSet (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
+    (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p) {a : ℕ} (hle : p ≤ shareThreshold S t a)
+    {G : Type} [Finite G] {θ : G → Type} [∀ g, Fintype (θ g)] [∀ g, DecidableEq (θ g)]
+    [∀ g, Nonempty (θ g)] (U : ∀ g, Matrix.unitaryGroup (θ g → F2) ℂ)
+    (c : List (Σ g, θ g ↪ κ)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (gl : List (RGate κ)) (r L₀ : ℕ), ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
+      (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L), (magicSpec gl r).Apart e isInj a →
+        PrepCohClose.{w} hk t gl r L e p (gateSetLaw U c) ε := by
+  obtain ⟨gl, hgl⟩ := exists_word_statDist_le U c hε
+  obtain ⟨r, L₀, h⟩ := threshold_prep_shared_cliffordT.{w} hk hd ht hp0 hle gl (half_pos hε)
+  exact ⟨gl, r, L₀, fun L hL V _ _ e he => (h L hL V e he).of_statDist_le hgl⟩
+
+/-! ### Hamiltonian noise -/
 
 /-- **The threshold theorem for Hamiltonian noise and Clifford + `T` words with an input prepared by
 noisy gadgets** (Gottesman, Theorem 15.5 with Sections 13.3-13.5). Let `S` be a stabilizer code with
@@ -408,11 +510,8 @@ theorem threshold_hamiltonian_prep_cliffordT (hk : 0 < S.numLogical) (hd : S.Dis
     ∃ r L₀ : ℕ, ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
       (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L), (magicSpec gl r).Alone e isInj →
         PrepClose.{w} hk t gl r L e η m (wordLaw gl) ε := by
-  have hp0 : 0 ≤ m * η := by positivity
-  obtain ⟨r, L₀, h⟩ := exists_level_hamiltonian_prep_of_apart.{w} hk hd ht hη0 hle (a := 1)
-    (by positivity) (magicRate_tower_le hk ht hp0 hle) (by rw [pow_one, pow_one]) gl hε
-  exact ⟨r, L₀, fun L hL V _ _ e he => h L hL V e
-    (he.apart fun i hi => ⟨_, blk_magicSpec gl r (lt_card_of_isInj gl r hi)⟩)⟩
+  obtain ⟨r, L₀, h⟩ := threshold_prep_cliffordT.{w} hk hd ht (by positivity) hle gl hε
+  exact ⟨r, L₀, fun L hL V _ _ e he => (h L hL V e he).prepClose⟩
 
 /-- **The threshold theorem for Hamiltonian noise and Clifford + `T` words with an input prepared by
 noisy gadgets and raw magic states that share registers** (Gottesman, Theorem 15.5 with Sections
@@ -424,16 +523,9 @@ theorem threshold_hamiltonian_prep_shared_cliffordT (hk : 0 < S.numLogical)
     (hle : m * η ≤ shareThreshold S t a) (gl : List (RGate κ)) {ε : ℝ} (hε : 0 < ε) :
     ∃ r L₀ : ℕ, ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
       (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L), (magicSpec gl r).Apart e isInj a →
-        PrepClose.{w} hk t gl r L e η m (wordLaw gl) ε :=
-  exists_level_hamiltonian_prep_of_apart.{w} hk hd ht hη0 (hle.trans (min_le_left _ _))
-    (by norm_num) (by norm_num) (shareRate_le (by positivity) hle) gl hε
-
-/-- A distribution at distance `δ` from the target may be replaced by it. -/
-theorem PrepClose.of_statDist_le {hk : 0 < S.numLogical} {gl : List (RGate κ)} {r L : ℕ} {V : Type}
-    [Fintype V] [DecidableEq V] {e : (magicSpec gl r).B ↪ V × Lam S.numLogical L} {η : ℝ} {m : ℕ}
-    {τ τ' : (κ → F2) → ℝ} {ε ε' : ℝ} (h : PrepClose.{w} hk t gl r L e η m τ ε)
-    (h' : ∀ P, statDist P τ ≤ ε → statDist P τ' ≤ ε') : PrepClose.{w} hk t gl r L e η m τ' ε' :=
-  fun H _ _ _ _ b Mh hM hη hm hT _ ρ => h' _ (h H b Mh hM hη hm hT ρ)
+        PrepClose.{w} hk t gl r L e η m (wordLaw gl) ε := by
+  obtain ⟨r, L₀, h⟩ := threshold_prep_shared_cliffordT.{w} hk hd ht (by positivity) hle gl hε
+  exact ⟨r, L₀, fun L hL V _ _ e he => (h L hL V e he).prepClose⟩
 
 /-- **The threshold theorem for Hamiltonian noise and circuits over a finite gate set with an input
 prepared by noisy gadgets** (Gottesman, Theorem 15.5 with Sections 13.3-13.5, 15.1.1 and
@@ -450,9 +542,8 @@ theorem threshold_hamiltonian_prep_gateSet (hk : 0 < S.numLogical) (hd : S.DistG
     ∃ (gl : List (RGate κ)) (r L₀ : ℕ), ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
       (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L), (magicSpec gl r).Alone e isInj →
         PrepClose.{w} hk t gl r L e η m (gateSetLaw U c) ε := by
-  obtain ⟨gl, hgl⟩ := exists_word_statDist_le U c hε
-  obtain ⟨r, L₀, h⟩ := threshold_hamiltonian_prep_cliffordT.{w} hk hd ht hη0 hle gl (half_pos hε)
-  exact ⟨gl, r, L₀, fun L hL V _ _ e he => (h L hL V e he).of_statDist_le hgl⟩
+  obtain ⟨gl, r, L₀, h⟩ := threshold_prep_gateSet.{w} hk hd ht (by positivity) hle U c hε
+  exact ⟨gl, r, L₀, fun L hL V _ _ e he => (h L hL V e he).prepClose⟩
 
 /-- **The threshold theorem for Hamiltonian noise and circuits over a finite gate set with an input
 prepared by noisy gadgets and raw magic states that share registers** (Gottesman, Theorem 15.5 with
@@ -468,10 +559,8 @@ theorem threshold_hamiltonian_prep_shared_gateSet (hk : 0 < S.numLogical)
     ∃ (gl : List (RGate κ)) (r L₀ : ℕ), ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
       (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L), (magicSpec gl r).Apart e isInj a →
         PrepClose.{w} hk t gl r L e η m (gateSetLaw U c) ε := by
-  obtain ⟨gl, hgl⟩ := exists_word_statDist_le U c hε
-  obtain ⟨r, L₀, h⟩ := threshold_hamiltonian_prep_shared_cliffordT.{w} hk hd ht hη0 hle gl
-    (half_pos hε)
-  exact ⟨gl, r, L₀, fun L hL V _ _ e he => (h L hL V e he).of_statDist_le hgl⟩
+  obtain ⟨gl, r, L₀, h⟩ := threshold_prep_shared_gateSet.{w} hk hd ht (by positivity) hle U c hε
+  exact ⟨gl, r, L₀, fun L hL V _ _ e he => (h L hL V e he).prepClose⟩
 
 end StabKit
 

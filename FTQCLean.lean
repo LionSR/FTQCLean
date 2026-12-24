@@ -835,14 +835,10 @@ import FTQCLean.FT.MFGeneral.SteaneKit
 import FTQCLean.FT.MFGeneral.WireRun
 import FTQCLean.FT.MFGeneral.WireStep
 import FTQCLean.FT.MFGeneral.MeasSeq
-import FTQCLean.FT.GridCP.Book
-import FTQCLean.FT.GridCP.Extent
 import FTQCLean.FT.GridCP.Layout
 import FTQCLean.FT.GridCP.Levels
-import FTQCLean.FT.GridCP.Hamiltonian
 import FTQCLean.FT.RoutedCP.Live
 import FTQCLean.FT.RoutedCP.Placed
-import FTQCLean.FT.RoutedCP.Program
 import FTQCLean.FT.RoutedCP.Rates
 import FTQCLean.FT.RoutedCP.Real
 import FTQCLean.FT.RoutedCP.Realize
@@ -856,9 +852,7 @@ import FTQCLean.FT.RoutedCP.Hamiltonian
 import FTQCLean.FT.RoutedCP.HamiltonianExists
 import FTQCLean.FT.RoutedCP.Listed
 import FTQCLean.FT.RoutedCP.SharpRates
-import FTQCLean.FT.RoutedCP.SharpSteps
-import FTQCLean.FT.RoutedCP.SharpThreshold
-import FTQCLean.FT.RoutedCP.SharpTower
+import FTQCLean.FT.RoutedCP.SharpFill
 import FTQCLean.FT.ClusterGadgets
 import FTQCLean.FT.AngleTeleportation
 import FTQCLean.FT.BravyiKitaevAngles
@@ -2276,7 +2270,6 @@ import FTQCLean.Stabilizer.GraphMeasurement
 import FTQCLean.Stabilizer.LCEquivalence
 import FTQCLean.Stabilizer.MBQCCluster
 import FTQCLean.FT.Assumptions.ErrorClass
-import FTQCLean.FT.Assumptions.SelfSimilarLayout
 import FTQCLean.FT.Assumptions.SpreadGadgets
 import FTQCLean.Quantum.Channel.Capacity
 import FTQCLean.Quantum.Channel.NoCloningCapacity
@@ -2660,6 +2653,7 @@ import FTQCLean.FT.Tower.LevelDependentTower
 import FTQCLean.FT.Tower.SelectCircuit
 import FTQCLean.FT.Tower.CoherentTruncatedFrag
 import FTQCLean.FT.Tower.SelectWiring
+import FTQCLean.FT.Tower.RawPreparation
 import FTQCLean.Codes.Quantum.PhaseFlip3
 import FTQCLean.Codes.Quantum.Repetition
 import FTQCLean.Codes.Quantum.ShorStates
@@ -2945,6 +2939,7 @@ import FTQCLean.FT.Threshold.AGP.CSSLiveWords
 import FTQCLean.FT.Threshold.AGP.CSSDecodeTape
 import FTQCLean.FT.Threshold.CSSLiftRun
 import FTQCLean.FT.Threshold.SelectRunLift
+import FTQCLean.FT.Threshold.SelectFixed
 import FTQCLean.FT.Threshold.AGP.CSSAttemptsLocal
 import FTQCLean.FT.Threshold.AGP.CSSAttempts
 import FTQCLean.FT.Threshold.AGP.CSSAttemptsAcc
@@ -2972,6 +2967,7 @@ import FTQCLean.FT.Threshold.AGP.CSSExRecLevel
 import FTQCLean.FT.Threshold.PostSelectExRec
 import FTQCLean.FT.Threshold.PostSelectWiring
 import FTQCLean.FT.Threshold.PostSelectDag
+import FTQCLean.FT.Threshold.PostSelectTransport
 import FTQCLean.FT.Threshold.TapeAverage
 import FTQCLean.FT.Threshold.CSSDag
 import FTQCLean.FT.Threshold.CSSDagAffine
@@ -2982,6 +2978,7 @@ import FTQCLean.FT.Threshold.LevelOverhead
 import FTQCLean.FT.Threshold.NPConcatThreshold
 import FTQCLean.FT.Threshold.CSSRestrict
 import FTQCLean.FT.Threshold.CSSCircuitEnds
+import FTQCLean.FT.Threshold.ChargedNoise
 import FTQCLean.FT.Universal.MalLin
 import FTQCLean.FT.Universal.MalPar
 import FTQCLean.FT.Universal.MalTower
@@ -3010,11 +3007,9 @@ import FTQCLean.FT.Hamiltonian.PreThreshold
 import FTQCLean.FT.Hamiltonian.PreTowerS
 import FTQCLean.FT.Hamiltonian.PreUnivLevel
 import FTQCLean.FT.Hamiltonian.PreUnivThreshold
-import FTQCLean.FT.LocalCP.Book
 import FTQCLean.FT.LocalCP.Tower
 import FTQCLean.FT.LocalCP.Walk
 import FTQCLean.FT.LocalCP.Hamiltonian
-import FTQCLean.FT.LocalCP.Extent
 import FTQCLean.FT.LocalCP.Parallel
 import FTQCLean.FT.LocalCP.WordPlacement
 import FTQCLean.FT.LocalCP.ParallelTower
@@ -3109,6 +3104,7 @@ import FTQCLean.FT.Hamiltonian.Coherent157
 import FTQCLean.FT.Hamiltonian.Coherent157Magic
 import FTQCLean.FT.Coherent.LinearInject
 import FTQCLean.FT.Coherent.AdversarialCP
+import FTQCLean.FT.Coherent.RawPreparation
 import FTQCLean.FT.Generic.ConcatProtocol
 import FTQCLean.FT.Generic.DecGadget
 import FTQCLean.FT.Generic.DecSim
@@ -3369,6 +3365,11 @@ import FTQCLean.FT.Generic.KitPrefix
 import FTQCLean.FT.Generic.KitHamiltonianPrep
 import FTQCLean.FT.Generic.KitStabPrep
 import FTQCLean.FT.Generic.KitStabPrepHam
+import FTQCLean.FT.Generic.Lemma157CutClose
+import FTQCLean.FT.Generic.KitIndependentOps
+import FTQCLean.FT.Generic.KitIndependentLaw
+import FTQCLean.FT.Generic.KitIndependentClose
+import FTQCLean.FT.Generic.KitStabCoherent
 import FTQCLean.FT.Hamiltonian.Uniform157Lift
 import FTQCLean.FT.Hamiltonian.Uniform157Pauli
 import FTQCLean.FT.Hamiltonian.Uniform157PauliB
@@ -3503,11 +3504,9 @@ import FTQCLean.FT.SafeSwap.Circuit
 import FTQCLean.FT.SafeSwap.Relist
 import FTQCLean.FT.SafeSwap.Level
 import FTQCLean.FT.SafeSwap.Tower
-import FTQCLean.FT.SafeSwap.Word
-import FTQCLean.FT.SafeSwap.Book
-import FTQCLean.FT.SafeSwap.Hamiltonian
 import FTQCLean.FT.SafeSwap.Reuse
 import FTQCLean.FT.SafeSwap.Wires
 import FTQCLean.FT.SafeSwap.GatePlacement
 import FTQCLean.FT.SafeSwap.ParallelTower
 import FTQCLean.FT.SafeSwap.ParallelBook
+import FTQCLean.FT.SafeSwap.Rates

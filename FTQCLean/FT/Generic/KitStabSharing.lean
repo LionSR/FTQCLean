@@ -6,7 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Generic.AmplitudeClasses
 import FTQCLean.FT.Generic.KitStabUniv
 import FTQCLean.FT.Generic.RegisterSharing
-import FTQCLean.FT.RoutedCP.SharpThreshold
+import FTQCLean.FT.RoutedCP.Rates
 
 /-!
 # Universal computation with several qubits of the program in one register

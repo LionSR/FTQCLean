@@ -24,8 +24,7 @@ and locations in progress at the same time do not meet.
   time, and side by side.
 * `HilbertMB.MemTower.QSpec.fill_safeL`: **the circuit with safe SWAPs fills all wires at all
   times**.
-* `HilbertMB.MemTower.QSpec.isSched_ofEntries`, `HilbertMB.MemTower.QSpec.isFull_ofEntries`: such a
-  circuit is a valid schedule without idle steps.
+* `HilbertMB.MemTower.QSpec.isSched_ofEntries`: such a circuit is a valid schedule.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Definition 10.1, Section 15.2.2.
@@ -518,32 +517,6 @@ theorem exists_loc_ofEntries (hL : L.length = n' + 2) (hv : ∀ x ∈ L, x.1.Val
   obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 hx
   exact ⟨⟨i, hL ▸ hi⟩, h1, h2⟩
 
-/-- **The circuit of entries that fill all wires has no idle steps** (Definition 10.1, item 3). -/
-theorem isFull_ofEntries (hL : L.length = n' + 2) (hv : ∀ x ∈ L, x.1.Valid)
-    (read : (W → F2) → (W → F2) → Out) (h : Fill univ 0 b L) :
-    (ofEntries L hL hv read).IsFull (timeOf L hL) := by
-  have hS := isSched_ofEntries hL hv read h
-  have hb : ∀ i, timeOf L hL i < b := fun i => (h.1 _ (L.get_mem _)).2.2
-  intro j q hq _ i hi
-  obtain ⟨hij, hqi, hmax⟩ := (prev_eq_some_iff _).1 hi
-  have h1 : timeOf L hL i < timeOf L hL j := by
-    by_contra hle
-    exact Finset.disjoint_left.1 (hS i j hij (not_lt.1 hle)).1 hqi hq
-  by_contra hne
-  obtain ⟨k, hk, htk⟩ := exists_loc_ofEntries hL hv read h q
-    (t := timeOf L hL i + 1) (by have := hb j; omega)
-  have hki : i < k := by
-    rcases lt_trichotomy i k with h2 | rfl | h2
-    · exact h2
-    · omega
-    · exact absurd hqi (Finset.disjoint_left.1 (hS k i h2 (by omega)).1 hk)
-  have hkj : k < j := by
-    rcases lt_trichotomy k j with h2 | rfl | h2
-    · exact h2
-    · omega
-    · exact absurd hk (Finset.disjoint_left.1 (hS j k h2 (by omega)).1 hq)
-  exact absurd (hmax k hkj hk) (not_le.2 hki)
-
 /-- **The circuit resets every wire first**, if it does so at the step `0`. -/
 theorem resetFirst_ofEntries (hL : L.length = n' + 2) (hv : ∀ x ∈ L, x.1.Valid)
     (read : (W → F2) → (W → F2) → Out) {V : Finset W} (h : Fill V 0 b L)
@@ -585,14 +558,6 @@ theorem card_le_of_fill (hL : L.length = n' + 2) {V : Finset W} (h : Fill V a b 
   rcases lt_or_gt_of_ne hne with hlt | hlt
   · exact key h1 h2 hlt
   · exact key h1.symm h2.symm hlt
-
-/-- **The size of the circuit**: at most one location for every wire and step. -/
-theorem length_le_of_fill (hL : L.length = n' + 2) (h : Fill univ 0 b L) :
-    n' + 2 ≤ b * Fintype.card W := by
-  have h1 := card_le_of_fill hL h (I := univ) (T := range b ×ˢ univ) fun i _ => by
-    obtain ⟨w, hw⟩ := QK.supp_nonempty (L.get (i.cast hL.symm)).1
-    exact ⟨w, hw, mem_product.2 ⟨mem_range.2 (h.1 _ (L.get_mem _)).2.2, mem_univ w⟩⟩
-  rwa [card_product, card_range, card_univ, card_univ, Fintype.card_fin] at h1
 
 end QSpec
 

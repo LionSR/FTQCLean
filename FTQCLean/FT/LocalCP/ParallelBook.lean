@@ -5,7 +5,6 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.LocalCP.ParallelTower
 import FTQCLean.FT.Universal.CrInstrumentFinal
-import FTQCLean.FT.GridCP.Book
 
 /-!
 # The threshold theorem for circuits local on a line, with the size `T polylog (T / ε)`
@@ -18,13 +17,10 @@ one step on several qubits lie next to each other (`CRec.ACircuit.LineLocal`); f
 qubit or two neighbouring qubits this holds with `h = 1` (`CRec.lineLocal_of_neighbours`). The
 compiled word of such a circuit is local on a line of cells (`CRec.wordLocal_cword`), a cell holding
 a qubit and its control qubits. So `CRec.threshold_aword_layout` gives the threshold theorem with
-gates between nearest neighbours of two lines, or of the square lattice, and at most
-
-`K T log (2 + T / ε) ^ A`
-
-locations: the size of Theorem 10.4, where the conversions of `FProg.threshold_gateSet_local` and
-`FProg.threshold_gateSet_grid`, which run the logical program one location at a time, give
-`T ^ 4 polylog`.
+gates between nearest neighbours on every layout of sites that contains two lines
+(`LevelLayout.HostsLines`), such as two lines (`hostsLines_laneLayout`) or the square lattice
+(`hostsLines_gridLayout`), and at most `K T log (2 + T / ε) ^ A` locations: the size of
+Theorem 10.4.
 
 ## Main definitions
 
@@ -34,12 +30,9 @@ locations: the size of Theorem 10.4, where the conversions of `FProg.threshold_g
 ## Main statements
 
 * `CRec.wordLocal_cword`: the compiled word is local on a line of cells.
-* `CRec.threshold_adaptive_local`, `CRec.threshold_adaptive_grid`: the threshold theorem on two
-  lines, and on the square lattice.
-* `CRec.threshold_neighbours_local`, `CRec.threshold_neighbours_grid`: for gates on one qubit or two
-  neighbouring qubits of a line.
-* `CRec.threshold_adaptive_general_local`, `CRec.threshold_adaptive_general_grid`: for arbitrary
-  ideal circuits, with the factor `n ^ 3` of Proposition 15.3.
+* `CRec.threshold_adaptive_layout`: the threshold theorem for circuits local on a line.
+* `CRec.threshold_adaptive_general_layout`: for arbitrary ideal circuits, with the factor `n ^ 3` of
+  Proposition 15.3.
 -/
 
 open Finset
@@ -165,15 +158,6 @@ theorem wordLocal_cword [Fintype K] (c : ACircuit κ A ι R)
 
 /-! ### The threshold theorems -/
 
-/-- **The lanes of two lines in the square lattice**: the bottom line in the row `0`, the top line
-in the row `1`. -/
-def ladderGrid (u : ℕ × Bool) : ℕ × ℕ :=
-  (u.1, if u.2 then 1 else 0)
-
-theorem ladderGrid_injective : Function.Injective ladderGrid := by
-  rintro ⟨i, s⟩ ⟨i', s'⟩ h
-  cases s <;> cases s' <;> simp_all [ladderGrid]
-
 variable [Fintype K] [DecidableEq K]
 
 section Threshold
@@ -200,12 +184,27 @@ end Threshold
 variable [∀ k, DecidableEq (κ k)]
 
 omit [DecidableEq ι] in
-/-- **The threshold theorem for ideal circuits local on a line, on the sites of a layout** that
-contains two lines (`CRec.threshold_aword_layout` with Section 15.1.1). -/
+/-- **The threshold theorem with nearest-neighbour gates and the size of Theorem 10.4**
+(Section 15.2.2), on a layout `E` of sites that contains two lines: two lines
+(`hostsLines_laneLayout`, `a = 42`) or the square lattice (`hostsLines_gridLayout`, `a = 37`). Fix a
+finite set of gate kinds, the kind `k` a family of unitaries `V k a` on `κ k` qubits indexed by a
+finite type `A k`. There is a constant `K` such that, for every rate `p ≤ 1 / (2 rC K₁ G₁)`, every
+ideal adaptive circuit in time steps of size `T` whose qubits are on a line, with gates on qubits at
+most `h` places apart and the gates of one step on several qubits next to each other
+(`ACircuit.LineLocal`), and every `ε > 0`, there is a fault-tolerant circuit in time steps without
+idle qubits, every `CNOT` of which acts on neighbouring sites, a site holding one qubit in use at a
+time, such that adversarial noise of rate at most `p` at every location, wait locations included,
+gives an outcome distribution, final measurements and records, within `ε` of the circuit's, and
+which has at most `K T' log (2 + T' / ε) ^ (a + 32)` locations, `T' = (h + 1) ^ 2 T`. Gates may
+depend on the outcomes of earlier measurements. For gates on one qubit or two neighbouring qubits of
+the line, `h = 1` (`lineLocal_of_neighbours`).
+
+**Scope restriction** (relative to Section 15.2.2 and Definition 10.1): as `CRec.threshold_adaptive`
+for the code family, the faults and the ideal circuits, with every qubit of the fault-tolerant
+circuit, the ancillas used to move a qubit included, its own environment. The ideal circuit is local
+on a line; for an arbitrary circuit see `threshold_adaptive_general_layout`. -/
 theorem threshold_adaptive_layout {S : Type} {R₁ K₁ G₁ : ℕ} (E : LevelLayout S R₁ K₁ G₁)
-    {Adj : S → S → Prop} (hE : E.Fits Adj) {e : ℕ × Bool → S} (he : Function.Injective e)
-    (hA : ∀ u v, LadderAdj u v → Adj (e u) (e v)) {a : ℕ}
-    (hCJ : 149 * (105 * (rInj K₁ G₁ : ℝ)) ≤ 2 * rC K₁ G₁) (hF : (rF R₁ K₁ G₁ : ℝ) ≤ 2 ^ a)
+    {Adj : S → S → Prop} {e : ℕ × Bool → S} {a : ℕ} (hE : E.HostsLines Adj e a)
     (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ) :
     ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {p : ℝ}, 0 ≤ p → (rC K₁ G₁ : ℝ) * p ≤ 1 / 2 →
       ∀ {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype R] [DecidableEq R]
@@ -219,7 +218,7 @@ theorem threshold_adaptive_layout {S : Type} {R₁ K₁ G₁ : ℕ} (E : LevelLa
               (∀ L, ν.rate L ≤ p) → statDist ν.out (aLaw V c) ≤ ε) ∧
             (((ftLineC c w pos h r E e l).n + 2 : ℕ) : ℝ) ≤
               polyBound Kc (a + 32) ((h + 1) ^ 2 * c.size) ε := by
-  obtain ⟨K₁, hK₁, h₁⟩ := threshold_aword_layout E hE he hA hCJ hF
+  obtain ⟨K₁, hK₁, h₁⟩ := threshold_aword_layout E hE
   obtain ⟨K₂, hK₂, h₂⟩ := exists_cword V
   have hB0 : (0 : ℝ) ≤ (cqB A : ℝ) ^ 3 := by positivity
   obtain ⟨Kc, hK0, hK⟩ := polyBound_comp_exp (a + 28) hK₁ (mul_nonneg hB0 hK₂)
@@ -253,146 +252,6 @@ theorem threshold_adaptive_layout {S : Type} {R₁ K₁ G₁ : ℕ} (E : LevelLa
       _ = (cqB A : ℝ) ^ 3 * K₂ * ((h + 1) ^ 2 * c.size : ℕ) *
           Real.log (2 + c.size / (ε / 2)) ^ 4 := by push_cast; ring
       _ ≤ _ := by gcongr
-
-/-- **The threshold theorem on two lines with nearest-neighbour gates and the size of Theorem 10.4**
-(Section 15.2.2). Fix a finite set of gate kinds, the kind `k` a family of unitaries `V k a` on `κ
-k` qubits indexed by a finite type `A k`. There is a constant `K` such that, for every rate `p`
-below `p_T = 1 / (2 lC)`, every ideal adaptive circuit in time steps of size `T` whose qubits are on
-a line, with gates on qubits at most `h` places apart and the gates of one step on several qubits
-next to each other (`ACircuit.LineLocal`), and every `ε > 0`, there is a fault-tolerant circuit in
-time steps without idle qubits, every `CNOT` of which acts on neighbours of two lines, a site
-holding one qubit in use at a time, such that adversarial noise of rate at most `p` at every
-location, wait locations included, gives an outcome distribution, final measurements and records,
-within `ε` of the circuit's, and which has at most `K (h + 1) ^ 2 T log (2 + T' / ε) ^ 74`
-locations, `T' = (h + 1) ^ 2 T`. Gates may depend on the outcomes of earlier measurements.
-
-**Scope restriction** (relative to Section 15.2.2 and Definition 10.1): as `CRec.threshold_adaptive`
-for the code family, the faults and the ideal circuits, with every qubit of the fault-tolerant
-circuit, the ancillas used to move a qubit included, its own environment. The ideal circuit is local
-on a line; for an arbitrary circuit see `threshold_adaptive_general_local`. -/
-theorem threshold_adaptive_local (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ) :
-    ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {p : ℝ}, 0 ≤ p → p < lThreshold →
-      ∀ {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype R] [DecidableEq R]
-        (c : ACircuit κ A ι R) {pos : ι → ℕ}, Function.Injective pos → ∀ {h : ℕ},
-        c.LineLocal pos h → ∀ {ε : ℝ}, 0 < ε →
-          ∃ (w : ∀ k, List (RGate (κ k ⊕ A k))) (r l : ℕ),
-            (ftLineC c w pos h r laneLayout id l).spec.IsSched
-              (ftLineC c w pos h r laneLayout id l).time ∧
-            (ftLineC c w pos h r laneLayout id l).spec.IsFull
-              (ftLineC c w pos h r laneLayout id l).time ∧
-            (ftLineC c w pos h r laneLayout id l).Placed LadderAdj ∧
-            (∀ {I : Type} [Fintype I] (ν : AdvNoise (ftNoisyLineC c w pos h r laneLayout id l) I),
-              (∀ L, ν.rate L ≤ p) → statDist ν.out (aLaw V c) ≤ ε) ∧
-            (((ftLineC c w pos h r laneLayout id l).n + 2 : ℕ) : ℝ) ≤
-              polyBound Kc 74 ((h + 1) ^ 2 * c.size) ε := by
-  have hC : (rC 147 2754 : ℝ) = _ := lC_eq
-  have hJ : (rInj 147 2754 : ℝ) = _ := congrArg Nat.cast lInj_eq
-  have hF : (rF 147 147 2754 : ℝ) = _ := congrArg Nat.cast lF_eq
-  obtain ⟨Kc, hK0, hK⟩ := threshold_adaptive_layout laneLayout fits_laneLayout
-    Function.injective_id (fun _ _ h => h) (a := 42) (by rw [hC, hJ]; norm_num)
-    (by rw [hF]; norm_num) V
-  refine ⟨Kc, hK0, fun {p} hp0 hp => hK hp0 ?_⟩
-  rw [lThreshold, lC_eq, lt_div_iff₀ (by norm_num)] at hp
-  rw [hC]
-  linarith
-
-/-- **The threshold theorem on the square lattice with nearest-neighbour gates and the size of
-Theorem 10.4** (Section 15.2.2). As `threshold_adaptive_local`, for the rates below
-`p_T = 1 / (2 gC)`, the qubits of the fault-tolerant circuit on the square lattice and every `CNOT`
-on neighbours there, with at most `K (h + 1) ^ 2 T log (2 + T' / ε) ^ 69` locations.
-
-**Scope restriction:** as `threshold_adaptive_local`; the ideal circuit is local on a line of the
-lattice. -/
-theorem threshold_adaptive_grid (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ) :
-    ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {p : ℝ}, 0 ≤ p → p < gThreshold →
-      ∀ {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype R] [DecidableEq R]
-        (c : ACircuit κ A ι R) {pos : ι → ℕ}, Function.Injective pos → ∀ {h : ℕ},
-        c.LineLocal pos h → ∀ {ε : ℝ}, 0 < ε →
-          ∃ (w : ∀ k, List (RGate (κ k ⊕ A k))) (r l : ℕ),
-            (ftLineC c w pos h r gridLayout ladderGrid l).spec.IsSched
-              (ftLineC c w pos h r gridLayout ladderGrid l).time ∧
-            (ftLineC c w pos h r gridLayout ladderGrid l).spec.IsFull
-              (ftLineC c w pos h r gridLayout ladderGrid l).time ∧
-            (ftLineC c w pos h r gridLayout ladderGrid l).Placed GridAdj ∧
-            (∀ {I : Type} [Fintype I]
-              (ν : AdvNoise (ftNoisyLineC c w pos h r gridLayout ladderGrid l) I),
-              (∀ L, ν.rate L ≤ p) → statDist ν.out (aLaw V c) ≤ ε) ∧
-            (((ftLineC c w pos h r gridLayout ladderGrid l).n + 2 : ℕ) : ℝ) ≤
-              polyBound Kc 69 ((h + 1) ^ 2 * c.size) ε := by
-  have hC : (rC 41 916 : ℝ) = _ := gC_eq
-  have hJ : (rInj 41 916 : ℝ) = _ := congrArg Nat.cast gInj_eq
-  have hF : (rF 882 41 916 : ℝ) = _ := congrArg Nat.cast gF_eq
-  obtain ⟨Kc, hK0, hK⟩ := threshold_adaptive_layout gridLayout fits_gridLayout
-    ladderGrid_injective (fun _ _ h => h.gridAdj) (a := 37) (by rw [hC, hJ]; norm_num)
-    (by rw [hF]; norm_num) V
-  refine ⟨Kc, hK0, fun {p} hp0 hp => hK hp0 ?_⟩
-  rw [gThreshold, gC_eq, lt_div_iff₀ (by norm_num)] at hp
-  rw [hC]
-  linarith
-
-/-- The size bound of a circuit of nearest-neighbour gates. -/
-theorem polyBound_four_mul {Kc : ℝ} (hK : 0 ≤ Kc) (n T : ℕ) {ε : ℝ} (hε : 0 < ε) :
-    polyBound Kc n ((1 + 1) ^ 2 * T) ε ≤
-      polyBound (Kc * 4 * (1 + 2 * Real.log 4) ^ n) n T ε :=
-  polyBound_le_of_le_mul n hK (by norm_num) (by push_cast; norm_num) hε
-
-/-- **The threshold theorem on two lines for circuits of nearest-neighbour gates, with the size
-`T polylog (T / ε)`** (Section 15.2.2 with Theorem 10.4): as `threshold_adaptive_local`, for every
-ideal adaptive circuit in time steps whose instructions act on one qubit or on two neighbouring
-qubits of a line, with at most `K T log (2 + T / ε) ^ 74` locations.
-
-**Scope restriction:** as `threshold_adaptive_local`. -/
-theorem threshold_neighbours_local (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ) :
-    ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {p : ℝ}, 0 ≤ p → p < lThreshold →
-      ∀ {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype R] [DecidableEq R]
-        (c : ACircuit κ A ι R) {pos : ι → ℕ}, Function.Injective pos →
-        (∀ L ∈ c.layers, ∀ a ∈ L, ∃ i, ∀ x ∈ a.foot, pos x = i ∨ pos x = i + 1) →
-        ∀ {ε : ℝ}, 0 < ε → ∃ (w : ∀ k, List (RGate (κ k ⊕ A k))) (r l : ℕ),
-          (ftLineC c w pos 1 r laneLayout id l).spec.IsSched
-            (ftLineC c w pos 1 r laneLayout id l).time ∧
-          (ftLineC c w pos 1 r laneLayout id l).spec.IsFull
-            (ftLineC c w pos 1 r laneLayout id l).time ∧
-          (ftLineC c w pos 1 r laneLayout id l).Placed LadderAdj ∧
-          (∀ {I : Type} [Fintype I] (ν : AdvNoise (ftNoisyLineC c w pos 1 r laneLayout id l) I),
-            (∀ L, ν.rate L ≤ p) → statDist ν.out (aLaw V c) ≤ ε) ∧
-          (((ftLineC c w pos 1 r laneLayout id l).n + 2 : ℕ) : ℝ) ≤ polyBound Kc 74 c.size ε := by
-  obtain ⟨Kc, hK0, hK⟩ := threshold_adaptive_local V
-  have hlog : 0 ≤ Real.log 4 := Real.log_nonneg (by norm_num)
-  refine ⟨Kc * 4 * (1 + 2 * Real.log 4) ^ 74, by positivity,
-    fun {p} hp0 hp ι R _ _ _ _ _ c pos hpos hc ε hε => ?_⟩
-  obtain ⟨w, r, l, hS, hF, hP, herr, hs⟩ :=
-    hK hp0 hp c hpos (lineLocal_of_neighbours c hpos hc) hε
-  exact ⟨w, r, l, hS, hF, hP, herr, hs.trans (polyBound_four_mul hK0 74 c.size hε)⟩
-
-/-- **The threshold theorem on the square lattice for circuits of nearest-neighbour gates on a line,
-with the size `T polylog (T / ε)`** (Section 15.2.2 with Theorem 10.4): as
-`threshold_neighbours_local`, for the rates below `gThreshold`, with every `CNOT` on neighbours of
-the square lattice and at most `K T log (2 + T / ε) ^ 69` locations.
-
-**Scope restriction:** as `threshold_adaptive_grid`. -/
-theorem threshold_neighbours_grid (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ) :
-    ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {p : ℝ}, 0 ≤ p → p < gThreshold →
-      ∀ {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype R] [DecidableEq R]
-        (c : ACircuit κ A ι R) {pos : ι → ℕ}, Function.Injective pos →
-        (∀ L ∈ c.layers, ∀ a ∈ L, ∃ i, ∀ x ∈ a.foot, pos x = i ∨ pos x = i + 1) →
-        ∀ {ε : ℝ}, 0 < ε → ∃ (w : ∀ k, List (RGate (κ k ⊕ A k))) (r l : ℕ),
-          (ftLineC c w pos 1 r gridLayout ladderGrid l).spec.IsSched
-            (ftLineC c w pos 1 r gridLayout ladderGrid l).time ∧
-          (ftLineC c w pos 1 r gridLayout ladderGrid l).spec.IsFull
-            (ftLineC c w pos 1 r gridLayout ladderGrid l).time ∧
-          (ftLineC c w pos 1 r gridLayout ladderGrid l).Placed GridAdj ∧
-          (∀ {I : Type} [Fintype I]
-            (ν : AdvNoise (ftNoisyLineC c w pos 1 r gridLayout ladderGrid l) I),
-            (∀ L, ν.rate L ≤ p) → statDist ν.out (aLaw V c) ≤ ε) ∧
-          (((ftLineC c w pos 1 r gridLayout ladderGrid l).n + 2 : ℕ) : ℝ) ≤
-            polyBound Kc 69 c.size ε := by
-  obtain ⟨Kc, hK0, hK⟩ := threshold_adaptive_grid V
-  have hlog : 0 ≤ Real.log 4 := Real.log_nonneg (by norm_num)
-  refine ⟨Kc * 4 * (1 + 2 * Real.log 4) ^ 69, by positivity,
-    fun {p} hp0 hp ι R _ _ _ _ _ c pos hpos hc ε hε => ?_⟩
-  obtain ⟨w, r, l, hS, hF, hP, herr, hs⟩ :=
-    hK hp0 hp c hpos (lineLocal_of_neighbours c hpos hc) hε
-  exact ⟨w, r, l, hS, hF, hP, herr, hs.trans (polyBound_four_mul hK0 69 c.size hε)⟩
 
 /-! ### Arbitrary ideal circuits -/
 
@@ -456,64 +315,34 @@ noncomputable abbrev ftSerial [Fintype ι] [DecidableEq R] {S : Type} {R₁ K₁
     (E : LevelLayout S R₁ K₁ G₁) (e : ℕ × Bool → S) (l : ℕ) :=
   ftLineC c.serial w (linePos ι) (Fintype.card ι - 1) r E e l
 
-/-- **The threshold theorem on two lines for arbitrary ideal circuits** (Section 15.2.2 with
-Proposition 15.3 and Theorem 10.4). As `threshold_adaptive_local`, for every ideal adaptive circuit
-of `T` locations on `n ≥ 1` qubits, its gates on any qubits: the fault-tolerant circuit has at most
-`K n ^ 3 T log (2 + n ^ 3 T / ε) ^ 74` locations.
+/-- **The threshold theorem with nearest-neighbour gates for arbitrary ideal circuits**
+(Section 15.2.2 with Proposition 15.3 and Theorem 10.4). As `threshold_adaptive_layout`, for every
+ideal adaptive circuit of `T` locations on `n ≥ 1` qubits, its gates on any qubits: the
+fault-tolerant circuit has at most `K T' log (2 + T' / ε) ^ (a + 32)` locations, `T' = n ^ 3 T`.
 
-**Scope restriction:** as `threshold_adaptive_local` for the code family and the faults. -/
-theorem threshold_adaptive_general_local (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ) :
-    ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {p : ℝ}, 0 ≤ p → p < lThreshold →
+**Scope restriction:** as `threshold_adaptive_layout` for the code family and the faults. -/
+theorem threshold_adaptive_general_layout {S : Type} {R₁ K₁ G₁ : ℕ} (E : LevelLayout S R₁ K₁ G₁)
+    {Adj : S → S → Prop} {e : ℕ × Bool → S} {a : ℕ} (hE : E.HostsLines Adj e a)
+    (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ) :
+    ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {p : ℝ}, 0 ≤ p → (rC K₁ G₁ : ℝ) * p ≤ 1 / 2 →
       ∀ {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype R] [DecidableEq R]
         (c : ACircuit κ A ι R) {ε : ℝ}, 0 < ε →
           ∃ (w : ∀ k, List (RGate (κ k ⊕ A k))) (r l : ℕ),
-            (ftSerial c w r laneLayout id l).spec.IsSched
-              (ftSerial c w r laneLayout id l).time ∧
-            (ftSerial c w r laneLayout id l).spec.IsFull
-              (ftSerial c w r laneLayout id l).time ∧
-            (ftSerial c w r laneLayout id l).Placed LadderAdj ∧
+            (ftSerial c w r E e l).spec.IsSched (ftSerial c w r E e l).time ∧
+            (ftSerial c w r E e l).spec.IsFull (ftSerial c w r E e l).time ∧
+            (ftSerial c w r E e l).Placed Adj ∧
             (∀ {I : Type} [Fintype I]
-              (ν : AdvNoise (ftNoisyLineC c.serial w (linePos ι) (Fintype.card ι - 1) r laneLayout
-                id l) I), (∀ L, ν.rate L ≤ p) → statDist ν.out (aLaw V c) ≤ ε) ∧
-            (((ftSerial c w r laneLayout id l).n + 2 : ℕ) : ℝ) ≤
-              polyBound Kc 74 (Fintype.card ι ^ 3 * c.size) ε := by
-  obtain ⟨Kc, hK0, hK⟩ := threshold_adaptive_local V
+              (ν : AdvNoise (ftNoisyLineC c.serial w (linePos ι) (Fintype.card ι - 1) r E e l) I),
+              (∀ L, ν.rate L ≤ p) → statDist ν.out (aLaw V c) ≤ ε) ∧
+            (((ftSerial c w r E e l).n + 2 : ℕ) : ℝ) ≤
+              polyBound Kc (a + 32) (Fintype.card ι ^ 3 * c.size) ε := by
+  obtain ⟨Kc, hK0, hK⟩ := threshold_adaptive_layout E hE V
   have hlog : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
-  refine ⟨Kc * 2 * (1 + 2 * Real.log 2) ^ 74, by positivity,
+  refine ⟨Kc * 2 * (1 + 2 * Real.log 2) ^ (a + 32), by positivity,
     fun {p} hp0 hp ι R _ _ _ _ _ c ε hε => ?_⟩
   obtain ⟨w, r, l, hS, hF, hP, herr, hs⟩ :=
     hK hp0 hp c.serial (linePos_injective ι) c.lineLocal_serial hε
   refine ⟨w, r, l, hS, hF, hP, fun ν hν => aLaw_serial V c ▸ herr ν hν, hs.trans ?_⟩
-  exact polyBound_le_of_le_mul 74 hK0 (by norm_num) (by exact_mod_cast c.size_serial_le) hε
-
-/-- **The threshold theorem on the square lattice for arbitrary ideal circuits** (Section 15.2.2
-with Proposition 15.3 and Theorem 10.4). As `threshold_adaptive_general_local`, for the rates below
-`gThreshold`, with every `CNOT` on neighbours of the square lattice and at most `K n ^ 3 T log (2 +
-n ^ 3 T / ε) ^ 69` locations.
-
-**Scope restriction:** as `threshold_adaptive_general_local`. -/
-theorem threshold_adaptive_general_grid (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ) :
-    ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {p : ℝ}, 0 ≤ p → p < gThreshold →
-      ∀ {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype R] [DecidableEq R]
-        (c : ACircuit κ A ι R) {ε : ℝ}, 0 < ε →
-          ∃ (w : ∀ k, List (RGate (κ k ⊕ A k))) (r l : ℕ),
-            (ftSerial c w r gridLayout ladderGrid l).spec.IsSched
-              (ftSerial c w r gridLayout ladderGrid l).time ∧
-            (ftSerial c w r gridLayout ladderGrid l).spec.IsFull
-              (ftSerial c w r gridLayout ladderGrid l).time ∧
-            (ftSerial c w r gridLayout ladderGrid l).Placed GridAdj ∧
-            (∀ {I : Type} [Fintype I]
-              (ν : AdvNoise (ftNoisyLineC c.serial w (linePos ι) (Fintype.card ι - 1) r gridLayout
-                ladderGrid l) I), (∀ L, ν.rate L ≤ p) → statDist ν.out (aLaw V c) ≤ ε) ∧
-            (((ftSerial c w r gridLayout ladderGrid l).n + 2 : ℕ) : ℝ) ≤
-              polyBound Kc 69 (Fintype.card ι ^ 3 * c.size) ε := by
-  obtain ⟨Kc, hK0, hK⟩ := threshold_adaptive_grid V
-  have hlog : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
-  refine ⟨Kc * 2 * (1 + 2 * Real.log 2) ^ 69, by positivity,
-    fun {p} hp0 hp ι R _ _ _ _ _ c ε hε => ?_⟩
-  obtain ⟨w, r, l, hS, hF, hP, herr, hs⟩ :=
-    hK hp0 hp c.serial (linePos_injective ι) c.lineLocal_serial hε
-  refine ⟨w, r, l, hS, hF, hP, fun ν hν => aLaw_serial V c ▸ herr ν hν, hs.trans ?_⟩
-  exact polyBound_le_of_le_mul 69 hK0 (by norm_num) (by exact_mod_cast c.size_serial_le) hε
+  exact polyBound_le_of_le_mul _ hK0 (by norm_num) (by exact_mod_cast c.size_serial_le) hε
 
 end CRec
