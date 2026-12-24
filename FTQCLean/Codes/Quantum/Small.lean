@@ -1153,41 +1153,27 @@ def cyclicTransversalX : Pauli (Fin 5) :=
 def cyclicTransversalZ : Pauli (Fin 5) :=
   Pauli.ofZ 1
 
-theorem cyclicLogicalX_mem_normalizer : cyclicLogicalX ∈ cyclic.normalizer := by
+/-- A Pauli operator commuting with the four generators lies in the normalizer. -/
+private theorem mem_normalizer_cyclic {P : Pauli (Fin 5)}
+    (h : ∀ i, Symp.form (cyclicGenerators i).toSymp P.toSymp = 0) : P ∈ cyclic.normalizer := by
   rw [StabCode.mem_normalizer_iff_toSymp, cyclic_isBasis.isGeneratedBy.hat_eq, Symp.mem_dual]
   intro v hv
   induction hv using Submodule.span_induction with
   | mem _ h =>
     obtain ⟨i, rfl⟩ := h
-    revert i
-    decide
+    exact h i
   | zero => simp
   | add _ _ _ _ h1 h2 => simp [h1, h2]
   | smul _ _ _ h => simp [h]
 
-theorem cyclicLogicalZ_mem_normalizer : cyclicLogicalZ ∈ cyclic.normalizer := by
-  rw [StabCode.mem_normalizer_iff_toSymp, cyclic_isBasis.isGeneratedBy.hat_eq, Symp.mem_dual]
-  intro v hv
-  induction hv using Submodule.span_induction with
-  | mem _ h =>
-    obtain ⟨i, rfl⟩ := h
-    revert i
-    decide
-  | zero => simp
-  | add _ _ _ _ h1 h2 => simp [h1, h2]
-  | smul _ _ _ h => simp [h]
+theorem cyclicLogicalX_mem_normalizer : cyclicLogicalX ∈ cyclic.normalizer :=
+  mem_normalizer_cyclic (by decide)
 
-theorem cyclicTransversalX_mem_normalizer : cyclicTransversalX ∈ cyclic.normalizer := by
-  rw [StabCode.mem_normalizer_iff_toSymp, cyclic_isBasis.isGeneratedBy.hat_eq, Symp.mem_dual]
-  intro v hv
-  induction hv using Submodule.span_induction with
-  | mem _ h =>
-    obtain ⟨i, rfl⟩ := h
-    revert i
-    decide
-  | zero => simp
-  | add _ _ _ _ h1 h2 => simp [h1, h2]
-  | smul _ _ _ h => simp [h]
+theorem cyclicLogicalZ_mem_normalizer : cyclicLogicalZ ∈ cyclic.normalizer :=
+  mem_normalizer_cyclic (by decide)
+
+theorem cyclicTransversalX_mem_normalizer : cyclicTransversalX ∈ cyclic.normalizer :=
+  mem_normalizer_cyclic (by decide)
 
 theorem cyclicTransversalZ_eq_cyclicLogicalZ : cyclicTransversalZ = cyclicLogicalZ := by
   decide
