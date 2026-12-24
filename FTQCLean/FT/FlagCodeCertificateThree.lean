@@ -371,6 +371,24 @@ theorem NatTree.mem_toList {t : NatTree} {n : ℕ} (h : t.mem n = true) : n ∈ 
     · exact Or.inr (Or.inr (hr h))
     · exact Or.inr (Or.inl (by omega))
 
+/-- A key found in a binary search tree whose keys, in order, are the list `L` is in `L`.
+With `t.toList = L` checked once, a lookup in `t` replaces a scan of `L`. -/
+theorem NatTree.mem_of_toList_eq {t : NatTree} {L : List ℕ} (hL : t.toList = L) {n : ℕ}
+    (h : t.mem n = true) : n ∈ L :=
+  hL ▸ NatTree.mem_toList h
+
+/-- No code `a ^^^ b ^^^ T`, for `a ∈ A` and `b ∈ B`, is in the list `C`. -/
+def notMemCheck (T : ℕ) (A B C : List ℕ) : Bool :=
+  A.all fun a => B.all fun b => !C.contains (a ^^^ b ^^^ T)
+
+theorem notMem_of_notMemCheck {T : ℕ} {A B C : List ℕ} (h : notMemCheck T A B C = true) :
+    ∀ a ∈ A, ∀ b ∈ B, a ^^^ b ^^^ T ∉ C := by
+  intro a ha b hb hc
+  simp only [notMemCheck, List.all_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true] at h
+  have := h a ha b hb
+  rw [List.contains_eq_any_beq, List.any_eq_false] at this
+  exact this _ hc (by simp)
+
 /-- No sum `a ^^^ b`, for `a ∈ A` and `b ∈ B`, is `T`. -/
 def neCheck (T : ℕ) (A B : List ℕ) : Bool :=
   A.all fun a => B.all fun b => !(a ^^^ b).beq T

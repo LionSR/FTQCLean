@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.FlagGolay
+import FTQCLean.Cert.FastDecide
 
 /-!
 # Flag fault-tolerant error correction of the `[[23, 1, 7]]` Golay code: the circuits
@@ -28,6 +29,7 @@ namespace PauliFrame
 namespace GolayFlag
 
 open Matrix FlagSchedule FourFlagEight
+open scoped FastDecide
 
 /-! ### The circuits -/
 
@@ -694,23 +696,143 @@ def dataTab2 : ℕ → ℕ → List ℕ
   | 10, 15 => [0, 549, 3072, 3220, 3232, 3328, 3658, 3877, 3986, 4041]
   | _, _ => []
 
-set_option maxHeartbeats 0 in
--- The kernel computes the codes of the tabulated patterns on the checks in a range.
+/-! ### Fast checks of the tables -/
+
+/-- A list of numbers as the set bits of one number, for fast membership tests. -/
+private def bitsOf (l : List ℕ) : ℕ := List.rec 0 (fun a _ r => Nat.lor (Nat.pow 2 a) r) l
+
+private theorem testBit_bitsOf (l : List ℕ) (x : ℕ) : (bitsOf l).testBit x = true ↔ x ∈ l := by
+  induction l with
+  | nil => simp [bitsOf]
+  | cons a l ih =>
+    change (2 ^ a ||| bitsOf l).testBit x = true ↔ _
+    rw [Nat.testBit_lor, Nat.testBit_two_pow, Bool.or_eq_true, ih, List.mem_cons,
+      decide_eq_true_iff, eq_comm]
+
+/-- `List.all` by the recursor, which the kernel evaluates faster. -/
+private def allR {α : Type} (l : List α) (p : α → Bool) : Bool :=
+  List.rec true (fun a _ r => p a && r) l
+
+private theorem of_allR {α : Type} {l : List α} {p : α → Bool} (h : allR l p = true) :
+    ∀ a ∈ l, p a = true := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    change (p a && allR l p) = true at h
+    rw [Bool.and_eq_true] at h
+    intro x hx
+    rcases List.mem_cons.1 hx with rfl | hx
+    exacts [h.1, ih h.2 x hx]
+
+/-- The bit `x` of `C` is not set, written with operations the kernel evaluates directly. -/
+private def bitOff (C x : ℕ) : Bool := Nat.beq (Nat.land 1 (Nat.shiftRight C x)) 0
+
+private theorem bitOff_eq (C x : ℕ) : bitOff C x = !C.testBit x := by
+  change Nat.beq (Nat.land 1 (Nat.shiftRight C x)) 0 = !(Nat.land 1 (Nat.shiftRight C x) != 0)
+  cases Nat.land 1 (Nat.shiftRight C x) <;> rfl
+
+/-- `xorOver` by the recursor, which the kernel evaluates faster. -/
+private def xorR (m : ℕ) (g : ℕ → ℕ) (w : ℕ) : ℕ :=
+  Nat.rec 0 (fun k r => r ^^^ if m.testBit k then g k else 0) w
+
+private theorem xorOver_eq_xorR (m : ℕ) (g : ℕ → ℕ) (w : ℕ) : xorOver m g w = xorR m g w := by
+  induction w with
+  | zero => rfl
+  | succ w ih => rw [xorOver, ih]; rfl
+
+private theorem xorOver_congr {m w : ℕ} {g g' : ℕ → ℕ} (h : ∀ k < w, g k = g' k) :
+    xorOver m g w = xorOver m g' w := by
+  induction w with
+  | zero => rfl
+  | succ w ih => rw [xorOver, xorOver, ih fun k hk => h k (by omega), h w (by omega)]
+
+/-- The codes of the qubits of the checks. -/
+private def codeTab : List (List ℕ) :=
+  [[2049, 2051, 2055, 2063, 2079, 2297, 4041, 3877],
+    [2051, 2055, 2063, 2079, 2110, 2546, 3986, 3658],
+    [2055, 2063, 2079, 2110, 2172, 3044, 3877, 3220],
+    [2063, 2079, 2110, 2172, 2297, 4041, 3658, 2344],
+    [2079, 2110, 2172, 2297, 2546, 3986, 3220, 2640],
+    [2110, 2172, 2297, 2546, 3044, 3877, 2344, 3232],
+    [2172, 2297, 2546, 3044, 4041, 3658, 2640, 2368],
+    [2297, 2546, 3044, 4041, 3986, 3220, 3232, 2688],
+    [2546, 3044, 4041, 3986, 3877, 2344, 2368, 3328],
+    [3044, 4041, 3986, 3877, 3658, 2640, 2688, 2560],
+    [4041, 3986, 3877, 3658, 3220, 3232, 3328, 3072]]
+
+private theorem codeTab_eq : ∀ f : Fin 11, ∀ k : Fin 8,
+    (codeTab.getD f []).getD k 0 = colCode (pos f k) := by
+  decide +kernel
+
+/-- `patCode` with the codes of the qubits read from `codeTab`. -/
+private def patCodeT (f n : ℕ) : ℕ := xorR n (fun k => (codeTab.getD f []).getD k 0) 8
+
+private theorem patCode_eq {f : ℕ} (hf : f < 11) (n : ℕ) : patCode (pos f) n = patCodeT f n := by
+  rw [patCode, patCodeT, ← xorOver_eq_xorR]
+  refine xorOver_congr fun k hk => ?_
+  rw [gt, dite_eq_left hk]
+  exact (codeTab_eq ⟨f, hf⟩ ⟨k, hk⟩).symm
+
+/-- The set bits of `m` below `w`, by the recursor. -/
+private def setBits (m w : ℕ) : List ℕ :=
+  Nat.rec [] (fun k r => cond (bitOff m k) r (k :: r)) w
+
+private theorem mem_setBits {m n w : ℕ} (hn : n < w) (h : m.testBit n = true) :
+    n ∈ setBits m w := by
+  induction w with
+  | zero => omega
+  | succ w ih =>
+    change n ∈ cond (bitOff m w) (setBits m w) (w :: setBits m w)
+    rw [bitOff_eq]
+    rcases Nat.lt_succ_iff_lt_or_eq.1 hn with hn | rfl
+    · cases m.testBit w <;> simp [ih hn]
+    · simp [h]
+
+/-- The codes of the patterns `n` of the mask `mask fc` on check `f` lie in `tab f fc`, for all
+checks `f` and flags `fc`: the bits of the codes are among the bits of the table. -/
+private def tabCheck (mask : ℕ → ℕ) (tab : ℕ → ℕ → List ℕ) : Bool :=
+  allR (List.range 11) fun f => allR (List.range 16) fun fc =>
+    Nat.beq (Nat.lor (bitsOf ((setBits (mask fc) 256).map (patCodeT f))) (bitsOf (tab f fc)))
+      (bitsOf (tab f fc))
+
+private theorem of_tabCheck {mask : ℕ → ℕ} {tab : ℕ → ℕ → List ℕ}
+    (h : tabCheck mask tab = true) (f : Fin 11) (fc : Fin 16) (n : Fin 256)
+    (hn : (mask fc).testBit n = true) : patCode (pos f) n ∈ tab f fc := by
+  have h1 := Nat.eq_of_beq_eq_true (of_allR (of_allR h f (List.mem_range.2 f.isLt)) fc
+    (List.mem_range.2 fc.isLt))
+  have h2 := (testBit_bitsOf _ (patCodeT f n)).2
+    (List.mem_map_of_mem (mem_setBits n.isLt hn))
+  rw [patCode_eq f.isLt, ← testBit_bitsOf, ← h1]
+  change Nat.testBit (_ ||| _) _ = true
+  rw [Nat.testBit_lor, h2, Bool.true_or]
+
+private theorem hook_table1_all : ∀ f : Fin 11, ∀ fc : Fin 16, ∀ n : Fin 256,
+    (hookMask1 fc).testBit n = true → patCode (pos f) n ∈ hookTab1 f fc :=
+  of_tabCheck (by decide +kernel)
+
+private theorem data_table1_all : ∀ f : Fin 11, ∀ fc : Fin 16, ∀ n : Fin 256,
+    (dataMask1 fc).testBit n = true → patCode (pos f) n ∈ dataTab1 f fc :=
+  of_tabCheck (by decide +kernel)
+
+private theorem hook_table2_all : ∀ f : Fin 11, ∀ fc : Fin 16, ∀ n : Fin 256,
+    (hookMask2 fc).testBit n = true → patCode (pos f) n ∈ hookTab2 f fc :=
+  of_tabCheck (by decide +kernel)
+
+private theorem data_table2_all : ∀ f : Fin 11, ∀ fc : Fin 16, ∀ n : Fin 256,
+    (dataMask2 fc).testBit n = true → patCode (pos f) n ∈ dataTab2 f fc :=
+  of_tabCheck (by decide +kernel)
+
 theorem hook_table1_0 : ∀ f : Fin 11, 0 ≤ f.val → f.val < 4 → ∀ fc : Fin 16, ∀ n : Fin 256,
-    (hookMask1 fc).testBit n = true → patCode (pos f) n ∈ hookTab1 f fc := by
-  decide +kernel
+    (hookMask1 fc).testBit n = true → patCode (pos f) n ∈ hookTab1 f fc :=
+  fun f _ _ => hook_table1_all f
 
-set_option maxHeartbeats 0 in
--- The kernel computes the codes of the tabulated patterns on the checks in a range.
 theorem hook_table1_1 : ∀ f : Fin 11, 4 ≤ f.val → f.val < 8 → ∀ fc : Fin 16, ∀ n : Fin 256,
-    (hookMask1 fc).testBit n = true → patCode (pos f) n ∈ hookTab1 f fc := by
-  decide +kernel
+    (hookMask1 fc).testBit n = true → patCode (pos f) n ∈ hookTab1 f fc :=
+  fun f _ _ => hook_table1_all f
 
-set_option maxHeartbeats 0 in
--- The kernel computes the codes of the tabulated patterns on the checks in a range.
 theorem hook_table1_2 : ∀ f : Fin 11, 8 ≤ f.val → f.val < 11 → ∀ fc : Fin 16, ∀ n : Fin 256,
-    (hookMask1 fc).testBit n = true → patCode (pos f) n ∈ hookTab1 f fc := by
-  decide +kernel
+    (hookMask1 fc).testBit n = true → patCode (pos f) n ∈ hookTab1 f fc :=
+  fun f _ _ => hook_table1_all f
 
 theorem hook_table1 : ∀ f : Fin 11, ∀ fc : Fin 16, ∀ n : Fin 256,
     (hookMask1 fc).testBit n = true → patCode (pos f) n ∈ hookTab1 f fc := by
@@ -721,23 +843,17 @@ theorem hook_table1 : ∀ f : Fin 11, ∀ fc : Fin 16, ∀ n : Fin 256,
   · exact hook_table1_1 f (by omega) h2
   · exact hook_table1_2 f (by omega) f.isLt
 
-set_option maxHeartbeats 0 in
--- The kernel computes the codes of the tabulated patterns on the checks in a range.
 theorem data_table1_0 : ∀ f : Fin 11, 0 ≤ f.val → f.val < 4 → ∀ fc : Fin 16, ∀ n : Fin 256,
-    (dataMask1 fc).testBit n = true → patCode (pos f) n ∈ dataTab1 f fc := by
-  decide +kernel
+    (dataMask1 fc).testBit n = true → patCode (pos f) n ∈ dataTab1 f fc :=
+  fun f _ _ => data_table1_all f
 
-set_option maxHeartbeats 0 in
--- The kernel computes the codes of the tabulated patterns on the checks in a range.
 theorem data_table1_1 : ∀ f : Fin 11, 4 ≤ f.val → f.val < 8 → ∀ fc : Fin 16, ∀ n : Fin 256,
-    (dataMask1 fc).testBit n = true → patCode (pos f) n ∈ dataTab1 f fc := by
-  decide +kernel
+    (dataMask1 fc).testBit n = true → patCode (pos f) n ∈ dataTab1 f fc :=
+  fun f _ _ => data_table1_all f
 
-set_option maxHeartbeats 0 in
--- The kernel computes the codes of the tabulated patterns on the checks in a range.
 theorem data_table1_2 : ∀ f : Fin 11, 8 ≤ f.val → f.val < 11 → ∀ fc : Fin 16, ∀ n : Fin 256,
-    (dataMask1 fc).testBit n = true → patCode (pos f) n ∈ dataTab1 f fc := by
-  decide +kernel
+    (dataMask1 fc).testBit n = true → patCode (pos f) n ∈ dataTab1 f fc :=
+  fun f _ _ => data_table1_all f
 
 theorem data_table1 : ∀ f : Fin 11, ∀ fc : Fin 16, ∀ n : Fin 256,
     (dataMask1 fc).testBit n = true → patCode (pos f) n ∈ dataTab1 f fc := by
@@ -748,23 +864,17 @@ theorem data_table1 : ∀ f : Fin 11, ∀ fc : Fin 16, ∀ n : Fin 256,
   · exact data_table1_1 f (by omega) h2
   · exact data_table1_2 f (by omega) f.isLt
 
-set_option maxHeartbeats 0 in
--- The kernel computes the codes of the tabulated patterns on the checks in a range.
 theorem hook_table2_0 : ∀ f : Fin 11, 0 ≤ f.val → f.val < 4 → ∀ fc : Fin 16, ∀ n : Fin 256,
-    (hookMask2 fc).testBit n = true → patCode (pos f) n ∈ hookTab2 f fc := by
-  decide +kernel
+    (hookMask2 fc).testBit n = true → patCode (pos f) n ∈ hookTab2 f fc :=
+  fun f _ _ => hook_table2_all f
 
-set_option maxHeartbeats 0 in
--- The kernel computes the codes of the tabulated patterns on the checks in a range.
 theorem hook_table2_1 : ∀ f : Fin 11, 4 ≤ f.val → f.val < 8 → ∀ fc : Fin 16, ∀ n : Fin 256,
-    (hookMask2 fc).testBit n = true → patCode (pos f) n ∈ hookTab2 f fc := by
-  decide +kernel
+    (hookMask2 fc).testBit n = true → patCode (pos f) n ∈ hookTab2 f fc :=
+  fun f _ _ => hook_table2_all f
 
-set_option maxHeartbeats 0 in
--- The kernel computes the codes of the tabulated patterns on the checks in a range.
 theorem hook_table2_2 : ∀ f : Fin 11, 8 ≤ f.val → f.val < 11 → ∀ fc : Fin 16, ∀ n : Fin 256,
-    (hookMask2 fc).testBit n = true → patCode (pos f) n ∈ hookTab2 f fc := by
-  decide +kernel
+    (hookMask2 fc).testBit n = true → patCode (pos f) n ∈ hookTab2 f fc :=
+  fun f _ _ => hook_table2_all f
 
 theorem hook_table2 : ∀ f : Fin 11, ∀ fc : Fin 16, ∀ n : Fin 256,
     (hookMask2 fc).testBit n = true → patCode (pos f) n ∈ hookTab2 f fc := by
@@ -775,23 +885,17 @@ theorem hook_table2 : ∀ f : Fin 11, ∀ fc : Fin 16, ∀ n : Fin 256,
   · exact hook_table2_1 f (by omega) h2
   · exact hook_table2_2 f (by omega) f.isLt
 
-set_option maxHeartbeats 0 in
--- The kernel computes the codes of the tabulated patterns on the checks in a range.
 theorem data_table2_0 : ∀ f : Fin 11, 0 ≤ f.val → f.val < 4 → ∀ fc : Fin 16, ∀ n : Fin 256,
-    (dataMask2 fc).testBit n = true → patCode (pos f) n ∈ dataTab2 f fc := by
-  decide +kernel
+    (dataMask2 fc).testBit n = true → patCode (pos f) n ∈ dataTab2 f fc :=
+  fun f _ _ => data_table2_all f
 
-set_option maxHeartbeats 0 in
--- The kernel computes the codes of the tabulated patterns on the checks in a range.
 theorem data_table2_1 : ∀ f : Fin 11, 4 ≤ f.val → f.val < 8 → ∀ fc : Fin 16, ∀ n : Fin 256,
-    (dataMask2 fc).testBit n = true → patCode (pos f) n ∈ dataTab2 f fc := by
-  decide +kernel
+    (dataMask2 fc).testBit n = true → patCode (pos f) n ∈ dataTab2 f fc :=
+  fun f _ _ => data_table2_all f
 
-set_option maxHeartbeats 0 in
--- The kernel computes the codes of the tabulated patterns on the checks in a range.
 theorem data_table2_2 : ∀ f : Fin 11, 8 ≤ f.val → f.val < 11 → ∀ fc : Fin 16, ∀ n : Fin 256,
-    (dataMask2 fc).testBit n = true → patCode (pos f) n ∈ dataTab2 f fc := by
-  decide +kernel
+    (dataMask2 fc).testBit n = true → patCode (pos f) n ∈ dataTab2 f fc :=
+  fun f _ _ => data_table2_all f
 
 theorem data_table2 : ∀ f : Fin 11, ∀ fc : Fin 16, ∀ n : Fin 256,
     (dataMask2 fc).testBit n = true → patCode (pos f) n ∈ dataTab2 f fc := by
@@ -803,30 +907,94 @@ theorem data_table2 : ∀ f : Fin 11, ∀ fc : Fin 16, ∀ n : Fin 256,
   · exact data_table2_2 f (by omega) f.isLt
 
 
-set_option maxHeartbeats 0 in
--- The kernel computes the code of every pattern on every check.
+/-- The keys of `t` lie in `[lo, hi)` and are ordered as in a search tree. -/
+private noncomputable def bstB (t : NatTree) : ℕ → ℕ → Bool :=
+  NatTree.rec (fun _ _ => true)
+    (fun _ k _ fl fr lo hi => Nat.ble lo k && Nat.blt k hi && fl lo k && fr (k + 1) hi) t
+
+/-- In a search tree, the lookup finds every key. -/
+private theorem mem_of_bstB {t : NatTree} {lo hi : ℕ} (h : bstB t lo hi = true) :
+    ∀ x ∈ t.toList, lo ≤ x ∧ x < hi ∧ t.mem x = true := by
+  induction t generalizing lo hi with
+  | leaf => simp [NatTree.toList]
+  | node l k r hl hr =>
+    change (Nat.ble lo k && Nat.blt k hi && bstB l lo k && bstB r (k + 1) hi) = true at h
+    simp only [Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at h
+    obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
+    intro x hx
+    rw [NatTree.toList, List.mem_append, List.mem_cons] at hx
+    rw [NatTree.mem]
+    rcases hx with hx | rfl | hx
+    · obtain ⟨hx1, hx2, hx3⟩ := hl h3 x hx
+      exact ⟨hx1, by omega, by rw [ite_eq_left hx2]; exact hx3⟩
+    · exact ⟨h1, h2, by simp⟩
+    · obtain ⟨hx1, hx2, hx3⟩ := hr h4 x hx
+      exact ⟨by omega, hx2, by rw [ite_eq_right (by omega), ite_eq_left (by omega)]; exact hx3⟩
+
+/-- The members of `L` are members of `M`, tested on bits. -/
+private def subCheck (L M : List ℕ) : Bool := Nat.beq (Nat.lor (bitsOf L) (bitsOf M)) (bitsOf M)
+
+private theorem mem_of_subCheck {L M : List ℕ} (h : subCheck L M = true) {x : ℕ} (hx : x ∈ L) :
+    x ∈ M := by
+  rw [← testBit_bitsOf, ← Nat.eq_of_beq_eq_true h]
+  change Nat.testBit (_ ||| _) _ = true
+  rw [Nat.testBit_lor, (testBit_bitsOf L x).2 hx, Bool.true_or]
+
+/-- The sums of the subsets of `g 0, ..., g (w - 1)`. -/
+private def spanR (g : ℕ → ℕ) (w : ℕ) : List ℕ :=
+  Nat.rec [0] (fun k r => r ++ r.map (· ^^^ g k)) w
+
+private theorem xorR_mem_spanR (m : ℕ) (g : ℕ → ℕ) (w : ℕ) : xorR m g w ∈ spanR g w := by
+  induction w with
+  | zero => exact List.mem_singleton_self 0
+  | succ w ih =>
+    change xorR m g w ^^^ (if m.testBit w then g w else 0) ∈ spanR g w ++ (spanR g w).map _
+    split_ifs
+    · exact List.mem_append_right _ (List.mem_map_of_mem ih)
+    · rw [Nat.xor_zero]
+      exact List.mem_append_left _ ih
+
 theorem faceTree_mem : ∀ f : Fin 11, ∀ n : Fin 256, faceTree.mem (patCode (pos f) n) = true := by
-  decide +kernel
+  have hb : bstB faceTree 0 4096 = true := by decide +kernel
+  have h : subCheck ((List.range 11).flatMap fun f =>
+      spanR (fun k => (codeTab.getD f []).getD k 0) 8) faceTree.toList = true := by
+    decide +kernel
+  intro f n
+  rw [patCode_eq f.isLt]
+  exact (mem_of_bstB hb _ (mem_of_subCheck h (List.mem_flatMap.2 ⟨f, List.mem_range.2 f.isLt,
+    xorR_mem_spanR _ _ _⟩))).2.2
 
 theorem faceCodes_mem (f : Fin 11) (n : Fin 256) : patCode (pos f) n ∈ faceCodes :=
   NatTree.mem_toList (faceTree_mem f n)
 
+/-- Every sum `a ^^^ b` of `a ∈ A f k` and `b ∈ B f k` is a set bit of `M`, for all checks `f`
+and flags `k`. -/
+private def closedCheck (M : ℕ) (A B : ℕ → ℕ → List ℕ) : Bool :=
+  allR (List.range 11) fun f => allR (List.range 16) fun k =>
+    allR (A f k) fun a => allR (B f k) fun b => !bitOff M (a ^^^ b)
+
+private theorem of_closedCheck {t : NatTree} {A B : ℕ → ℕ → List ℕ} (hb : bstB t 0 4096 = true)
+    (h : closedCheck (bitsOf t.toList) A B = true) (f : Fin 11) (k : Fin 16) :
+    ∀ a ∈ A f k, ∀ b ∈ B f k, t.mem (a ^^^ b) = true := by
+  intro a ha b hb'
+  have := of_allR (of_allR (of_allR (of_allR h f (List.mem_range.2 f.isLt)) k
+    (List.mem_range.2 k.isLt)) a ha) b hb'
+  rw [bitOff_eq, Bool.not_not] at this
+  exact (mem_of_bstB hb _ ((testBit_bitsOf _ _).1 this)).2.2
+
 theorem tab_closed1 : ∀ f : Fin 11, ∀ k : Fin 16,
     (∀ a ∈ hookTab1 f k, ∀ b ∈ hookTab1 f k, oneTree.mem (a ^^^ b) = true) ∧
-    (∀ a ∈ dataTab1 f k, ∀ b ∈ dataTab1 f k, oneTree.mem (a ^^^ b) = true) := by
-  decide +kernel
+    (∀ a ∈ dataTab1 f k, ∀ b ∈ dataTab1 f k, oneTree.mem (a ^^^ b) = true) := fun f k =>
+  ⟨of_closedCheck (by decide +kernel) (by decide +kernel) f k,
+    of_closedCheck (by decide +kernel) (by decide +kernel) f k⟩
 
-set_option maxHeartbeats 0 in
--- The kernel looks up the sums of the codes of one and of at most two faults.
 theorem tab_closed2_hook : ∀ f : Fin 11, ∀ k : Fin 16,
-    ∀ a ∈ hookTab1 f k, ∀ b ∈ hookTab2 f k, twoTree.mem (a ^^^ b) = true := by
-  decide +kernel
+    ∀ a ∈ hookTab1 f k, ∀ b ∈ hookTab2 f k, twoTree.mem (a ^^^ b) = true :=
+  of_closedCheck (by decide +kernel) (by decide +kernel)
 
-set_option maxHeartbeats 0 in
--- The kernel looks up the sums of the codes of one and of at most two faults.
 theorem tab_closed2_data : ∀ f : Fin 11, ∀ k : Fin 16,
-    ∀ a ∈ dataTab1 f k, ∀ b ∈ dataTab2 f k, twoTree.mem (a ^^^ b) = true := by
-  decide +kernel
+    ∀ a ∈ dataTab1 f k, ∀ b ∈ dataTab2 f k, twoTree.mem (a ^^^ b) = true :=
+  of_closedCheck (by decide +kernel) (by decide +kernel)
 
 /-! ### The protocol data -/
 

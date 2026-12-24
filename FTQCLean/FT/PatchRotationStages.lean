@@ -67,8 +67,6 @@ variable {L : ℕ}
 
 /-! ### The data parts after the splits -/
 
-set_option maxHeartbeats 1000000 in
--- case analysis over the boxes of the region and the sites of the strings
 theorem D1_encodesOne (hL : 2 ≤ L) : EncodesOneIn (W L) (H L) (D1 L) L := by
   refine encodesOneIn_of (fun x y h => by reg_simp; omega)
     (D1_diag hL) (chi_D1 hL) false true true false ?_ ?_
@@ -78,15 +76,13 @@ theorem D1_encodesOne (hL : 2 ≤ L) : EncodesOneIn (W L) (H L) (D1 L) L := by
   · intro x y h _; box_pick
   · intro j hj u v h; box_pick
   · intro i hi u v h; box_pick
-  · intro j hj x y h hc; par_omega
-  · intro i hi x y h hc; par_omega
+  · intro j hj x y h hc; par_runs
+  · intro i hi x y h hc; par_runs
   · intro i hi j hj hij x y h1 h2; reg_simp; omega
   · intro i hi j hj hij x y h1 h2; reg_simp; omega
   · intro i hi; cross_tac (a L - 1) (b L + 2 * i)
   · intro j hj; cross_tac (a L + 2 * j - 1) (b L)
 
-set_option maxHeartbeats 1000000 in
--- case analysis over the boxes of the region and the sites of the strings
 theorem D2_encodesOne (hL : 2 ≤ L) : EncodesOneIn (W L) (H L) (D2 L) L := by
   refine encodesOneIn_of (fun x y h => by reg_simp; omega)
     (D2_diag hL) (chi_D2 hL) false true true true ?_ ?_
@@ -96,15 +92,13 @@ theorem D2_encodesOne (hL : 2 ≤ L) : EncodesOneIn (W L) (H L) (D2 L) L := by
   · intro x y h _; box_pick
   · intro j hj u v h; box_pick
   · intro i hi u v h; box_pick
-  · intro j hj x y h hc; par_omega
-  · intro i hi x y h hc; par_omega
+  · intro j hj x y h hc; par_runs
+  · intro i hi x y h hc; par_runs
   · intro i hi j hj hij x y h1 h2; reg_simp; omega
   · intro i hi j hj hij x y h1 h2; reg_simp; omega
   · intro i hi; cross_tac (a L - 1) (b L + 2 * i)
   · intro j hj; cross_tac (a L + 2 * j - 1) (b L)
 
-set_option maxHeartbeats 1000000 in
--- case analysis over the boxes of the region and the sites of the strings
 theorem D3_encodesOne (hL : 2 ≤ L) : EncodesOneIn (W L) (H L) (D3 L) L := by
   refine encodesOneIn_of (fun x y h => by reg_simp; omega)
     (D3_diag hL) (chi_D3 hL) false true true true ?_ ?_
@@ -114,15 +108,13 @@ theorem D3_encodesOne (hL : 2 ≤ L) : EncodesOneIn (W L) (H L) (D3 L) L := by
   · intro x y h _; box_pick
   · intro j hj u v h; box_pick
   · intro i hi u v h; box_pick
-  · intro j hj x y h hc; par_omega
-  · intro i hi x y h hc; par_omega
+  · intro j hj x y h hc; par_runs
+  · intro i hi x y h hc; par_runs
   · intro i hi j hj hij x y h1 h2; reg_simp; omega
   · intro i hi j hj hij x y h1 h2; reg_simp; omega
   · intro i hi; cross_tac (a L - 1) (b L + 2 * i)
   · intro j hj; cross_tac (a L + 2 * j - 1) (b L)
 
-set_option maxHeartbeats 1000000 in
--- case analysis over the boxes of the region and the sites of the strings
 theorem patchDRot_encodesOne (hL : 2 ≤ L) : EncodesOneIn (W L) (H L) (patchDRot L) L := by
   refine encodesOneIn_of (fun x y h => by reg_simp; omega) patchDRot_diag
     (chi_patchDRot hL) true true true true ?_ ?_
@@ -132,8 +124,8 @@ theorem patchDRot_encodesOne (hL : 2 ≤ L) : EncodesOneIn (W L) (H L) (patchDRo
   · intro x y h _; box_pick
   · intro j hj u v h; box_pick
   · intro i hi u v h; box_pick
-  · intro j hj x y h hc; par_omega
-  · intro i hi x y h hc; par_omega
+  · intro j hj x y h hc; par_runs
+  · intro i hi x y h hc; par_runs
   · intro i hi j hj hij x y h1 h2; reg_simp; omega
   · intro i hi j hj hij x y h1 h2; reg_simp; omega
   · intro i hi; cross_tac (a L - 1) (b L + 2 * i)

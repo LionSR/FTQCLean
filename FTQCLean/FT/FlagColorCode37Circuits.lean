@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.FlagColorCode37
+import FTQCLean.Cert.FastDecide
 
 /-!
 # Flag fault-tolerant error correction of the `[[37, 1, 7]]` color code: the circuits
@@ -25,6 +26,7 @@ namespace PauliFrame
 namespace Tri37Flag
 
 open ColorCode2D Matrix
+open scoped FastDecide
 
 /-! ### The circuits -/
 

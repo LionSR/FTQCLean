@@ -676,6 +676,192 @@ theorem code_sum_eq_xorOver (hε : ∀ u v, ε (u + v) = ε u ^^^ ε v) {w : ℕ
 
 end Codes
 
+/-! ### The checks in a form that the kernel evaluates fast
+
+The kernel unfolds recursors and the operations of `Nat` on numerals faster than functions
+defined by structural recursion, cardinalities of `Finset`s and arithmetic through instances.
+The checks are restated with `List.rec`, `Nat.rec` and `Nat.add`, `Nat.xor`, …; the core check
+also counts the gates of the ancilla faults first, draws the masks of the flag gates from the
+list for the remaining budget, and skips the flag faults when the hook count is already at most
+the number of ancilla faults on flag gates. -/
+
+namespace FlagSchedule
+
+/-- `List.all` by the recursor. -/
+private def allR {α : Type} (l : List α) (p : α → Bool) : Bool :=
+  List.rec true (fun a _ r => p a && r) l
+
+private theorem all_eq_allR {α : Type} : @List.all α = allR := by
+  funext l p
+  induction l with
+  | nil => rfl
+  | cons a l ih => rw [List.all_cons, ih]; rfl
+
+private theorem one_land_shiftRight (m k : ℕ) :
+    Nat.land 1 (Nat.shiftRight m k) = if m.testBit k then 1 else 0 := by
+  change 1 &&& m >>> k = _
+  rw [Nat.one_and_eq_mod_two, Nat.testBit_eq_decide_div_mod_eq, Nat.shiftRight_eq_div_pow]
+  rcases Nat.mod_two_eq_zero_or_one (m / 2 ^ k) with h | h <;> simp [h]
+
+/-- `popc` by the recursor. -/
+private def popcF (n m : ℕ) : ℕ :=
+  Nat.rec (motive := fun _ => ℕ) 0 (fun k r => Nat.add r (Nat.land 1 (Nat.shiftRight m k))) n
+
+private theorem popc_eq_popcF : popc = popcF := by
+  funext n m
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    change popc (n + 1) m = popcF n m + Nat.land 1 (Nat.shiftRight m n)
+    rw [← ih, one_land_shiftRight, popc, popc, range_add_one, filter_insert]
+    split_ifs with h
+    · rw [card_insert_of_notMem (by simp)]
+    · rfl
+
+private theorem countN_eq_popcF (w tt h : ℕ) : countN w tt h = popcF w (h ^^^ (h &&& tt)) := by
+  rw [← popc_eq_popcF, countN, popc]
+  congr 1
+  ext i
+  simp only [mem_filter, Nat.testBit_xor, Nat.testBit_and]
+  cases h.testBit i <;> cases tt.testBit i <;> simp
+
+/-- The gates outside `tt` are counted by `countN` for `h` or for its complement. -/
+private theorem countN_add_countN (w tt h : ℕ) :
+    countN w tt h + countN w tt (h ^^^ (2 ^ w - 1)) + popc w tt = w := by
+  have e : countN w tt (h ^^^ (2 ^ w - 1)) =
+      (((range w).filter fun i => ¬ tt.testBit i).filter fun i => ¬ h.testBit i).card := by
+    rw [countN, filter_filter]
+    congr 1
+    refine filter_congr fun i hi => ?_
+    rw [mem_range] at hi
+    simp only [Nat.testBit_xor, Nat.testBit_two_pow_sub_one, hi, decide_true, Bool.xor_true]
+    cases h.testBit i <;> cases tt.testBit i <;> simp
+  have e' : countN w tt h =
+      (((range w).filter fun i => ¬ tt.testBit i).filter fun i => h.testBit i).card := by
+    rw [countN, filter_filter]
+    congr 1
+    exact filter_congr fun i _ => and_comm
+  have h1 := card_filter_add_card_filter_not (s := (range w).filter fun i => ¬ tt.testBit i)
+    fun i => h.testBit i = true
+  have h2 := card_filter_add_card_filter_not (s := range w) fun i => tt.testBit i = true
+  rw [card_range] at h2
+  rw [e, e', popc]
+  omega
+
+/-- `xorOver` by the recursor. -/
+private def xorF (m : ℕ) (f : ℕ → ℕ) (n : ℕ) : ℕ :=
+  Nat.rec (motive := fun _ => ℕ) 0
+    (fun k r => Nat.xor r (Nat.mul (Nat.land 1 (Nat.shiftRight m k)) (f k))) n
+
+private theorem xorOver_eq_xorF : xorOver = xorF := by
+  funext m f n
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    change _ = xorF m f n ^^^ Nat.land 1 (Nat.shiftRight m n) * f n
+    rw [xorOver, ih, one_land_shiftRight]
+    split_ifs <;> simp
+
+/-- `small` with `popcF`. -/
+private def smallF (n k : ℕ) : List ℕ :=
+  (List.range (2 ^ n)).filter fun x => Nat.ble (popcF n x) k
+
+private theorem small_eq_smallF : small = smallF := by
+  funext n k
+  rw [small, smallF, popc_eq_popcF]
+  congr 1
+
+private theorem mem_smallF {n k x : ℕ} : x ∈ smallF n k ↔ x < 2 ^ n ∧ popcF n x ≤ k := by
+  rw [smallF, List.mem_filter, List.mem_range, Nat.ble_eq]
+
+variable {w nf nc : ℕ} (σ : FlagSchedule w nf nc)
+
+/-- `flagN` with `xorF`. -/
+private def flagF (tt a b : ℕ) : ℕ :=
+  Nat.xor (Nat.xor (xorF tt σ.gateFlag w) (xorF a σ.cAFlag nc)) (xorF b σ.cFFlag nc)
+
+private theorem flagN_eq_flagF : σ.flagN = flagF σ := by
+  funext tt a b
+  rw [flagN, xorOver_eq_xorF]
+  rfl
+
+/-- `hookN` with `xorF`. -/
+private def hookF (tt a : ℕ) : ℕ :=
+  Nat.xor (xorF tt (tailN w) w) (xorF a (fun c => tailN w (gt σ.slot c)) nc)
+
+private theorem hookN_eq_hookF : σ.hookN = hookF σ := by
+  funext tt a
+  rw [hookN, xorOver_eq_xorF]
+  rfl
+
+/-- `coreN`, with the ancilla faults `tt` after gates counted first (`i`), the faults `a` on flag
+gates drawn from the masks within the remaining budget, the count of the complement of the
+hook pattern outside `tt` obtained from the count of the hook pattern, and the flag faults
+skipped when the smaller count is at most the number of faults in `a`. -/
+private def coreF (t : ℕ) : Bool :=
+  allR (List.range (t + 1)) fun i =>
+  allR (smallF w t) fun tt => cond (Nat.beq (popcF w tt) i)
+  (allR (smallF nc (t - i)) fun a =>
+    (let h := hookF σ tt a
+    let x := popcF w (h ^^^ (h &&& tt))
+    let c := min x (w - i - x)
+    Nat.ble c (popcF nc a) || allR (subs nc a) fun b =>
+      (let m := Nat.add (popcF nc a) (popcF nf (flagF σ tt a b))
+      !(Nat.ble (Nat.add i m) t) || Nat.ble c m))) true
+
+private theorem coreN_of_coreF {t : ℕ} (hF : coreF σ t = true) : σ.coreN t = true := by
+  simp only [coreF, ← all_eq_allR, List.all_eq_true, List.mem_range] at hF
+  rw [coreN, small_eq_smallF, popc_eq_popcF, List.all_eq_true]
+  intro tt htt
+  rw [List.all_eq_true]
+  intro a ha
+  rw [mem_smallF] at htt ha
+  split_ifs with hta
+  · have h1 := hF (popcF w tt) (by omega) tt (mem_smallF.2 htt)
+    rw [Nat.beq_refl, Bool.cond_true, List.all_eq_true] at h1
+    have h2 := h1 a (mem_smallF.2 ⟨ha.1, by omega⟩)
+    dsimp only at h2 ⊢
+    rw [List.all_eq_true]
+    intro b hb
+    have hc := countN_add_countN w tt (σ.hookN tt a)
+    rw [countN_eq_popcF, popc_eq_popcF] at hc
+    rw [countN_eq_popcF, hookN_eq_hookF, flagN_eq_flagF, decide_eq_true_eq]
+    rw [hookN_eq_hookF] at hc
+    intro hle
+    rw [Bool.or_eq_true, Nat.ble_eq] at h2
+    rcases h2 with h2 | h2
+    · omega
+    · rw [List.all_eq_true] at h2
+      have h3 := h2 b hb
+      simp only [Bool.or_eq_true, Bool.not_eq_true', Nat.ble_eq, Nat.add_eq] at h3
+      rcases h3 with h | h
+      · rw [Nat.ble_eq_true_of_le hle] at h
+        exact absurd h (by decide)
+      · omega
+  · rfl
+
+/-- `tableR` with `allR`, `popcF`, `smallF`, `flagF` and `hookF`. -/
+private def tableF (v : ℕ) (hm dm : ℕ → ℕ) (lo hi : ℕ) : Bool :=
+  allR (smallF w v) fun s => if lo ≤ s ∧ s < hi then
+  allR (smallF nc v) fun e => if popcF w s + popcF nc e ≤ v then
+  allR (subs w s) fun tt => allR (subs w s) fun d =>
+  allR (subs nc e) fun a => allR (subs nc e) fun b => if a ||| b = e then
+  allR (smallF nf v) fun p => if popcF w s + popcF nc e + popcF nf p ≤ v then
+  allR (smallF nf v) fun q =>
+    if popcF w s + popcF nc e + popcF nf p + popcF nf q ≤ v ∧
+        flagF σ tt a b ^^^ p ^^^ q ≠ 0 then
+      (hm (flagF σ tt a b ^^^ p ^^^ q)).testBit (hookF σ tt a ^^^ d) &&
+        (dm (flagF σ tt a b ^^^ p ^^^ q)).testBit d
+    else true
+    else true else true else true else true
+
+private theorem tableR_eq_tableF (v : ℕ) (hm dm : ℕ → ℕ) (lo hi : ℕ) :
+    tableR σ v hm dm lo hi = tableF σ v hm dm lo hi := by
+  rw [tableR, tableF, all_eq_allR, small_eq_smallF, popc_eq_popcF, flagN_eq_flagF,
+    hookN_eq_hookF]
+
+end FlagSchedule
+
 /-! ### Concrete schedules -/
 
 /-- Three flags on eight gates: flag `j` is opened after gate `j` and closed after gate
@@ -690,8 +876,8 @@ def threeFlagEight : FlagSchedule 8 3 6 where
 
 set_option maxHeartbeats 0 in
 -- The kernel runs the check on all fault configurations of at most two locations.
-theorem threeFlagEight_coreN : threeFlagEight.coreN 2 = true := by
-  decide +kernel
+theorem threeFlagEight_coreN : threeFlagEight.coreN 2 = true :=
+  FlagSchedule.coreN_of_coreF threeFlagEight (by decide +kernel)
 
 /-- **Three flags make eight gates a `2`-flag gadget.** -/
 theorem threeFlagEight_core : threeFlagEight.Core 2 :=
@@ -710,8 +896,8 @@ def threeFlagSix : FlagSchedule 6 3 6 where
 
 set_option maxHeartbeats 0 in
 -- The kernel runs the check on all fault configurations of at most three locations.
-theorem threeFlagSix_coreN : threeFlagSix.coreN 3 = true := by
-  decide +kernel
+theorem threeFlagSix_coreN : threeFlagSix.coreN 3 = true :=
+  FlagSchedule.coreN_of_coreF threeFlagSix (by decide +kernel)
 
 /-- **Three flags make six gates a `3`-flag gadget.** -/
 theorem threeFlagSix_core : threeFlagSix.Core 3 :=
@@ -730,8 +916,8 @@ def fourFlagEight : FlagSchedule 8 4 8 where
 
 set_option maxHeartbeats 0 in
 -- The kernel runs the check on all fault configurations of at most three locations.
-theorem fourFlagEight_coreN : fourFlagEight.coreN 3 = true := by
-  decide +kernel
+theorem fourFlagEight_coreN : fourFlagEight.coreN 3 = true :=
+  FlagSchedule.coreN_of_coreF fourFlagEight (by decide +kernel)
 
 /-- **Four flags make eight gates a `3`-flag gadget.** -/
 theorem fourFlagEight_core : fourFlagEight.Core 3 :=
@@ -749,8 +935,8 @@ def fiveFlagEight : FlagSchedule 8 5 10 where
 
 set_option maxHeartbeats 0 in
 -- The kernel runs the check on all fault configurations of at most four locations.
-theorem fiveFlagEight_coreN : fiveFlagEight.coreN 4 = true := by
-  decide +kernel
+theorem fiveFlagEight_coreN : fiveFlagEight.coreN 4 = true :=
+  FlagSchedule.coreN_of_coreF fiveFlagEight (by decide +kernel)
 
 /-- **Five flags make eight gates a `4`-flag gadget.** -/
 theorem fiveFlagEight_core : fiveFlagEight.Core 4 :=
@@ -830,42 +1016,49 @@ def dataMask2 : ℕ → ℕ
 set_option maxHeartbeats 0 in
 -- The kernel enumerates the fault configurations of at most one location.
 theorem table1 : fourFlagEight.tableN 1 hookMask1 dataMask1 = true := by
+  rw [tableN, tableR_eq_tableF]
   decide +kernel
 
 set_option maxHeartbeats 0 in
 -- The kernel enumerates the fault configurations of at most two locations with faulty gates in a
 -- range.
 theorem table2_0 : fourFlagEight.tableR 2 hookMask2 dataMask2 0 (8) = true := by
+  rw [tableR_eq_tableF]
   decide +kernel
 
 set_option maxHeartbeats 0 in
 -- The kernel enumerates the fault configurations of at most two locations with faulty gates in a
 -- range.
 theorem table2_1 : fourFlagEight.tableR 2 hookMask2 dataMask2 8 (16) = true := by
+  rw [tableR_eq_tableF]
   decide +kernel
 
 set_option maxHeartbeats 0 in
 -- The kernel enumerates the fault configurations of at most two locations with faulty gates in a
 -- range.
 theorem table2_2 : fourFlagEight.tableR 2 hookMask2 dataMask2 16 (32) = true := by
+  rw [tableR_eq_tableF]
   decide +kernel
 
 set_option maxHeartbeats 0 in
 -- The kernel enumerates the fault configurations of at most two locations with faulty gates in a
 -- range.
 theorem table2_3 : fourFlagEight.tableR 2 hookMask2 dataMask2 32 (64) = true := by
+  rw [tableR_eq_tableF]
   decide +kernel
 
 set_option maxHeartbeats 0 in
 -- The kernel enumerates the fault configurations of at most two locations with faulty gates in a
 -- range.
 theorem table2_4 : fourFlagEight.tableR 2 hookMask2 dataMask2 64 (128) = true := by
+  rw [tableR_eq_tableF]
   decide +kernel
 
 set_option maxHeartbeats 0 in
 -- The kernel enumerates the fault configurations of at most two locations with faulty gates in a
 -- range.
 theorem table2_5 : fourFlagEight.tableR 2 hookMask2 dataMask2 128 (2 ^ 8) = true := by
+  rw [tableR_eq_tableF]
   decide +kernel
 
 theorem table2 : fourFlagEight.tableN 2 hookMask2 dataMask2 = true :=

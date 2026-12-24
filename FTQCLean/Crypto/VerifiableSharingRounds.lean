@@ -140,7 +140,7 @@ theorem ancCombo_eq_update (b : Fin k × ι → F) (c : Fin k → F) (l : Fin k)
   rw [Fintype.sum_eq_add_sum_compl l, Fintype.sum_eq_add_sum_compl l (fun j =>
     Function.update c l 0 j • ancRow b j), Function.update_self, zero_smul, zero_add,
     add_comm]
-  congr 1
+  with_reducible congr 1
   refine Finset.sum_congr rfl fun j hj => ?_
   rw [Function.update_of_ne (by simpa using hj)]
 
@@ -359,6 +359,7 @@ theorem average_afterRounds_bad_le (C : Submodule F (ι → F)) (H : Finset ι)
           (by positivity)
     _ = ((Fintype.card F : ℝ) ^ m)⁻¹ * (diagProj bad * ρ).trace.re := by
         push_cast
+        generalize (diagProj bad * ρ).trace.re = t
         field_simp
         ring
 
@@ -420,7 +421,7 @@ theorem fourierFrameK_apply_multiPhaseShift (ψ : AddChar F ℂ) (s : Fin k → 
   have h : ψ (y ⬝ᵥ (x - ancCombo b s)) * ψ (c ⬝ᵥ b) =
       ψ (y ⬝ᵥ x) * ψ ((c - liftShift s y) ⬝ᵥ b) := by
     rw [← AddChar.map_add_eq_mul, ← AddChar.map_add_eq_mul]
-    congr 1
+    with_reducible congr 1
     rw [dotProduct_sub, sub_dotProduct, dotProduct_ancCombo]
     ring
   linear_combination BellPair.amp (ι → F) * BellPair.amp (Fin k × ι → F) *
@@ -527,7 +528,7 @@ theorem sum_fourierBadK_phaseChecks_le {ψ : AddChar F ℂ} (hψ : ψ ≠ 1)
   refine le_trans (sum_re_trace_bad_pass_le bad pass
     (fun ω hω => ?_) hσ') (le_of_eq ?_)
   · convert card_forall_agreesOn_le_one hω (fun l => ancRow ω.1.2 l) using 3
-  congr 1
+  with_reducible congr 1
   calc (diagProj bad * (T * σ * Tᴴ)).trace = ((diagProj bad * T * σ) * Tᴴ).trace := by
         simp only [Matrix.mul_assoc]
     _ = (Tᴴ * (diagProj bad * T * σ)).trace := trace_mul_comm _ _
@@ -556,8 +557,9 @@ theorem average_afterRounds_fourierBad_le {ψ : AddChar F ℂ} (hψ : ψ ≠ 1)
     intro r
     calc ∑ s : Fin k → F, (fourierBadDataK ψ CZ H *
           afterRounds CX H (fourierPassProjK ψ CZ H) r s ρ).trace.re
-        ≤ (fourierBadDataK ψ CZ H * σ r).trace.re :=
-          sum_fourierBadK_phaseChecks_le hψ CZ H (hσ r)
+        ≤ (fourierBadDataK ψ CZ H * σ r).trace.re := by
+          unfold afterRounds
+          exact sum_fourierBadK_phaseChecks_le hψ CZ H (hσ r)
       _ = (diagProj (fun ω : RegistersK F ι E m k => ¬ AgreesOn CZ H ω.1.1) *
             (T * σ r * Tᴴ)).trace.re := by
           rw [fourierBadDataK]
@@ -580,6 +582,7 @@ theorem average_afterRounds_fourierBad_le {ψ : AddChar F ℂ} (hψ : ψ ≠ 1)
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_prod,
     Fintype.card_fun, Fintype.card_fin, Fintype.card_fin, nsmul_eq_mul]
   push_cast
+  generalize ρ.trace.re = t
   field_simp
   ring
 

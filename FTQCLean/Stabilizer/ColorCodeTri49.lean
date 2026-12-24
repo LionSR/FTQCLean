@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.ColorCode
-import FTQCLean.Stabilizer.SyndromeSearch
+import FTQCLean.Stabilizer.ColorCodeCluster
 
 /-!
 # The `[[49, 1, 9]]` `4.8.8` triangular color code
@@ -12,10 +12,11 @@ import FTQCLean.Stabilizer.SyndromeSearch
 The fourth member of the `4.8.8` family after `[[7, 1, 3]]`, `[[17, 1, 5]]` and `[[31, 1, 7]]`:
 six octagons and eighteen faces of weight four.
 
-The qubits are numbered along the lattice, so that every face closes early in the search
-`SyndromeSearch.search` over the codes (syndrome and parity) of the vectors of weight at most `7`,
-which visits about `3.7 · 10⁴` nodes; the logical operators have odd weight, which gives the weight
-`8`. A logical operator of weight `9` gives the upper bound.
+The search `ClusterSearch.grow` grows the clusters of flipped faces from every qubit in turn
+(`ColorComplex2D.xDistGE_of_grow`); it visits 4841 nodes and shows that the logical
+operators have weight at least `8`. They have odd weight, which gives `9`
+(`ColorComplex2D.xDistGE_succ_of_even`), and a logical operator of weight `9` gives the upper
+bound. The tables of the search are written by `tools/color_cluster_search.py`.
 
 ## Main statements
 
@@ -81,8 +82,8 @@ def tri49RightInverse : Matrix (Fin 49) (Fin 24) F2 :=
   Matrix.of fun v f => if Nat.testBit (tri49RightInverseMask f) v.val then 1 else 0
 
 theorem tri49_checkMatrix_mul_rightInverse : tri49.checkMatrix * tri49RightInverse = 1 := by
-  rw [tri49_checkMatrix_eq, tri49RightInverse, SyndromeSearch.bitMatrix_mul]
-  decide +kernel
+  rw [tri49_checkMatrix_eq, tri49RightInverse]
+  exact SyndromeSearch.bitMatrix_mul_eq_one _ _ (by decide +kernel)
 
 theorem tri49_finrank_C_X : Module.finrank F2 tri49.toCSSCode.C_X = 24 :=
   (LinearCode.finrank_ofGenerator_of_mul_eq_one tri49_checkMatrix_mul_rightInverse).trans
@@ -99,113 +100,79 @@ namespace Tri49
 
 open Matrix
 
-/-! ### The code of a vector: syndrome and parity -/
-
-/-- The 24 checks and the all-ones row. -/
-def rowK : Matrix (Fin 25) (Fin 49) F2 :=
-  Matrix.of fun r i => if h : r.val < 24 then tri49.checkMatrix ⟨r.val, h⟩ i else 1
-
-/-- The code of a vector: its syndrome (24 bits) and its parity (bit `24`), in binary. -/
-def code (u : Fin 49 → F2) : ℕ := (SyndromePacking.bitmask 25).enc (rowK *ᵥ u)
-
-theorem code_add (u v : Fin 49 → F2) : code (u + v) = code u ^^^ code v := by
-  rw [code, Matrix.mulVec_add, ← (SyndromePacking.bitmask 25).add_enc]
-  rfl
-
-theorem rowK_mulVec_eq_zero {c : Fin 49 → F2} (hc : c ∈ tri49.toCSSCode.C_X) :
-    rowK *ᵥ c = 0 := by
-  have hdual : c ∈ tri49.toCSSCode.C_Z.dual := tri49.toCSSCode.orth hc
-  rw [ColorComplex2D.toCSSCode_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck] at hdual
-  have hone := tri49.one_mem_dual_C_X
-  rw [LinearCode.mem_dual] at hone
-  funext r
-  by_cases hr : r.val < 24
-  · have := congrFun hdual ⟨r.val, hr⟩
-    simpa [rowK, mulVec, hr, dotProduct] using this
-  · have := hone c hc
-    simpa [rowK, mulVec, hr, dotProduct] using this
-
-theorem code_one : code 1 = 16777216 := by
-  rw [code, rowK, tri49_checkMatrix_eq]
-  decide +kernel
-
-/-- **The logical operators**: a vector of the dual outside the stabilizer is the sum of a
-stabilizer and the all-ones vector; its code is `2 ^ 24` and its weight is odd. -/
-theorem code_eq_and_odd (u : Fin 49 → F2) (hu : u ∈ tri49.toCSSCode.C_Z.dual)
-    (hX : u ∉ tri49.toCSSCode.C_X) : code u = 16777216 ∧ hammingNorm u % 2 = 1 := by
-  rw [tri49.C_Z_dual_eq_sup_one (by decide) tri49_numLogical, Submodule.mem_sup] at hu
-  obtain ⟨c, hcX, z, hz, rfl⟩ := hu
-  obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hz
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl
-  · exact absurd (by simpa using hcX) hX
-  · have h0 : code c = 0 := by
-      rw [code, rowK_mulVec_eq_zero hcX]
-      decide
-    refine ⟨by rw [one_smul, code_add, h0, code_one]; rfl, ?_⟩
-    have heven := tri49.even_hammingNorm_C_X hcX
-    have hsum : ∑ v, (c + (1 : F2) • (1 : Fin 49 → F2)) v = 1 := by
-      have hc0 : ∑ v, c v = 0 := by
-        have := LinearCode.mem_dual.1 tri49.one_mem_dual_C_X c hcX
-        simpa [dotProduct] using this
-      simp only [one_smul, Pi.add_apply, Pi.one_apply, Finset.sum_add_distrib, hc0, zero_add,
-        Finset.sum_const, Finset.card_univ, Fintype.card_fin]
-      decide +kernel
-    rw [sum_zmod_two_eq_hammingNorm] at hsum
-    have := congrArg ZMod.val hsum
-    rwa [ZMod.val_natCast, ZMod.val_one] at this
-
 /-! ### The search -/
 
-/-- The codes of the single qubits. -/
-def colCode : Fin 49 → ℕ :=
-  ![16777220, 16777219, 16777221, 16777235, 16777237, 16777226, 16777242, 16777236, 16777480,
-    16777496, 16777744, 16777376, 16777504, 16777552, 16777808, 16781472, 16781600, 16785728,
-    16785984, 16778368, 16782464, 16783616, 16787712, 16785920, 16778240, 16782336, 16848896,
-    16852992, 16916480, 16797696, 16863232, 16883712, 16949248, 17055744, 17121280, 17924096,
-    17989632, 17629184, 18415616, 17956864, 17563648, 18350080, 22020096, 19922944, 24117248,
-    27262976, 31457280, 29360128, 25165824]
+/-- The codes of the qubits under `clusterMatrix`, `25` bits each. -/
+def colTable : ℕ :=
+  ClusterSearch.ofDigits256
+    [0x00000000000001000001800001c00001e00000b00000e800006400002a000031,
+     0x00003080002440002620001610001488000c44000a820004410005408002c040,
+     0x02a02001401000440800a4040062020050010020008022004025002013001012,
+     0x8008090004091002050801048800828400429000215000104800082800042100,
+     0x023100011080009400005600002a00001a80000e400006800003800001200000]
 
-theorem code_single (i : Fin 49) : code (Pi.single i 1) = colCode i := by
-  rw [code, Matrix.mulVec_single_one, rowK, tri49_checkMatrix_eq]
+/-- The code of a qubit: its faces, in the opposite order, and its parity. -/
+def col (q : ℕ) : ℕ := (colTable >>> (25 * q)) % 2 ^ 25
+
+theorem matrixCode_single (i : Fin 49) :
+    ClusterSearch.matrixCode tri49.clusterMatrix (Pi.single i 1) = col i := by
+  rw [ClusterSearch.matrixCode, Matrix.mulVec_single_one, ColorComplex2D.clusterMatrix,
+    tri49_checkMatrix_eq]
   revert i
   decide +kernel
 
-/-- The masks of the search: the checks whose qubits all come before the qubit. -/
-def searchMasks : Fin 49 → ℕ :=
-  ![0, 0, 0, 0, 0, 1, 0, 2, 4, 0, 8, 0, 0, 0, 0, 16, 0, 32, 0, 64, 0, 128, 0, 256, 512, 0, 1024, 0,
-    2048, 0, 0, 4096, 0, 8192, 0, 16384, 0, 32768, 0, 65536, 131072, 262144, 524288, 0, 0, 1048576,
-    0, 2097152, 4194304]
-
-/-- The qubits of the search: masks and codes. -/
-def searchList : List (ℕ × ℕ) :=
-  [(0, 16777220), (0, 16777219), (0, 16777221), (0, 16777235), (0, 16777237), (1, 16777226),
-    (0, 16777242), (2, 16777236), (4, 16777480), (0, 16777496), (8, 16777744), (0, 16777376),
-    (0, 16777504), (0, 16777552), (0, 16777808), (16, 16781472), (0, 16781600), (32, 16785728),
-    (0, 16785984), (64, 16778368), (0, 16782464), (128, 16783616), (0, 16787712), (256, 16785920),
-    (512, 16778240), (0, 16782336), (1024, 16848896), (0, 16852992), (2048, 16916480),
-    (0, 16797696), (0, 16863232), (4096, 16883712), (0, 16949248), (8192, 17055744), (0, 17121280),
-    (16384, 17924096), (0, 17989632), (32768, 17629184), (0, 18415616), (65536, 17956864),
-    (131072, 17563648), (262144, 18350080), (524288, 22020096), (0, 19922944), (0, 24117248),
-    (1048576, 27262976), (0, 31457280), (2097152, 29360128), (4194304, 25165824)]
-
-theorem searchList_eq :
-    searchList = List.ofFn fun i => (searchMasks i, code (Pi.single i 1)) := by
-  simp only [code_single]
+theorem maskCode_one : ClusterSearch.maskCode col 49 (2 ^ 49 - 1) = 2 ^ 24 := by
   decide +kernel
 
-theorem searchList_valid : SyndromeSearch.Valid searchList = true := by decide +kernel
+/-- The qubits of the faces, in the opposite order, a byte each, `8` per face. -/
+def nbrTable : ℕ :=
+  ClusterSearch.ofDigits256
+    [0xffffffff04030201ffffffff06050301ffffffff07040200ffffffff09080605,
+     0x0e0d0a0907060403ffffffff100f0c0bffffffff12110e0dffffffff14130f0b,
+     0x161511100d0c0908ffffffff17120e0affffffff19181413ffffffff1b1a1615,
+     0x1e1d1a191514100f201f1c1b17161211ffffffff22211e1dffffffff2423201f,
+     0x262523221f1e1b1affffffff2724201cffffffff28252221ffffffff29282625,
+     0x2c2b2a2927262423ffffffff2e2d2c2bffffffff2f2e2c2affffffff302f2e2d]
 
-set_option maxHeartbeats 0 in
--- The kernel runs the search over the vectors of weight at most 7.
-theorem search_7 : SyndromeSearch.search searchList 0 7 [16777216] = true := by
-  rw [← SyndromeSearch.searchOne_eq]
+/-- The qubits of a face of the search. -/
+def nbr (c : ℕ) : List ℕ :=
+  let x := nbrTable >>> (64 * c)
+  [x % 256, (x >>> 8) % 256, (x >>> 16) % 256, (x >>> 24) % 256, (x >>> 32) % 256, (x >>> 40) % 256,
+    (x >>> 48) % 256, (x >>> 56) % 256].filter (· < 49)
+
+theorem nbr_spec : ∀ (i : Fin 49) (c : Fin 24), (col i).testBit c = true → i.val ∈ nbr c := by
   decide +kernel
 
-/-- **No logical operator of weight below 9.** -/
+theorem pop_col_le : ∀ i : Fin 49, SyndromeSearch.pop 24 (col i &&& (2 ^ 24 - 1)) ≤ 3 := by
+  decide +kernel
+
+/-- The open nodes of the search 0 levels below the qubits. -/
+def frontier : List (ℕ × ℕ × ℕ) :=
+  ClusterSearch.expandBranch (ClusterSearch.expand col nbr (2 ^ 24 - 1) 3 0 6) col
+    (List.range 49) 0
+
+theorem frontier_drop : frontier.drop 49 = [] := by
+  decide +kernel
+
+/-- The open nodes `0` to `48` (4841 nodes). -/
+theorem search0 : ∀ x ∈ (frontier.drop 0).take (49 - 0),
+    ClusterSearch.grow col nbr (2 ^ 24 - 1) 3 x.1 x.2.1 x.2.2 = true := by
+  decide +kernel
+
+theorem grow_frontier : ∀ x ∈ frontier,
+    ClusterSearch.grow col nbr (2 ^ 24 - 1) 3 x.1 x.2.1 x.2.2 = true :=
+  SyndromeSearch.forall_mem_of_chunks (F := frontier) (a := 0)
+    (P := fun x : ℕ × ℕ × ℕ => ClusterSearch.grow col nbr (2 ^ 24 - 1) 3 x.1 x.2.1 x.2.2 = true)
+    (bs := [49])
+    ⟨search0, frontier_drop⟩
+
+/-- **No logical operator of weight below 9**: the search shows weight at least 8, and the
+logical operators have odd weight. -/
 theorem xDistGE : tri49.toCSSCode.XDistGE 9 :=
-  SyndromeSearch.xDistGE_of_search_odd _ code_add
-    (fun u hu hX => List.mem_singleton.2 (code_eq_and_odd u hu hX).1)
-    (fun u hu hX => (code_eq_and_odd u hu hX).2) searchList_eq rfl searchList_valid search_7
+  tri49.xDistGE_succ_of_even (by rw [Fintype.card_fin]; decide) tri49_numLogical ⟨4, rfl⟩
+    (tri49.xDistGE_of_grow tri49_numLogical (D := 6) matrixCode_single maskCode_one
+      (fun i c hc h => nbr_spec i ⟨c, hc⟩ h) pop_col_le
+      (ClusterSearch.branch_grow_of_expand (D := 0) grow_frontier))
 
 /-- A logical operator of weight 9. -/
 def lightWord : Fin 49 → F2 :=
