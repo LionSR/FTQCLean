@@ -76,9 +76,10 @@ of a verified preparation, `FTQCLean.FT.KnillVerifiedBell`).
 
 ## Restrictions
 
-* The layout is a hypothesis: that Knill's circuits (`FTQCLean.FT.KnillComputation` run
-  recursively, each level-`m` operation implemented by level-`(m - 1)` gadgets) satisfy it is not
-  derived; it is derived for one level (`KnillConcat.compLayout`), where the marks are physical.
+* The layout is a hypothesis of this file. A layout of the whole recursive scheme that satisfies
+  the dynamic conditions `KnillConcat.RecLayout.SoundD` is constructed in
+  `FTQCLean.FT.KnillTopComputation` (`KnillConcat.Top.layout_soundD`). Here it is derived for one
+  level (`KnillConcat.compLayout`), where the marks are physical.
   Records of the same step are not covered by `KnillConcat.prob_records_fail_le`: the location of
   the transversal `CNOT` of a step and position is in the windows of all blocks. Two points of
   the recursive circuit model are not shown to fit the separation of regions: the overlap of

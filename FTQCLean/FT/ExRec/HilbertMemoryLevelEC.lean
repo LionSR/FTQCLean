@@ -845,7 +845,8 @@ compiler, in decoded coordinates, in the memory model): for every realization of
 circuit with block-local faults seeing the selected gate and every location `j` good for
 Procedure 14.1, a correct good rectangle (`CMCircuit.GoodLoc`) of the decoded rectangles for the
 truncation of Procedure 14.1, whose filter is the filter of the leading EC gadgets of the blocks
-of `j`. **This is the hypothesis that remains.** -/
+of `j`. It is a hypothesis of this file, proved as `HilbertMB.MemTower.QSpec.rectsOK` in
+`FTQCLean.FT.ExRec.HilbertMemoryMPRects`. -/
 def RectsOK : Prop :=
   ∀ (Eb : Type) [Fintype Eb] [DecidableEq Eb] (e₀ : EM Eb) (F' : Finset (Fin (A.nc + 2)))
     (r : A.compile.circuit.ViewLocalRealization A.compile.blk Eb F') (j : Fin (n + 2)),

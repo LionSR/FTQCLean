@@ -13,7 +13,7 @@ import FTQCLean.Semantics.CircuitBridge
 
 This file formalizes Roadmap A2 (compilation soundness for neutral-atom schedules against
 `QICLean`'s `QuantumCircuit.Circuit` semantics) following `docs/definitions.md` §3.8 and
-`docs/roadmap.md` Phase 3 / A2:
+`docs/roadmap.md` A2:
 
 1. **Part 1 — Moment Circuits, Disjoint-Support Commutation, and `MomentEquiv`**:
    defines `CircuitInstr.support`, moments `Moment Q`, conflict-free moments `Moment.IsDisjoint`,
@@ -56,7 +56,7 @@ Sources:
 * D. Bluvstein et al., *Logical quantum processor based on reconfigurable atom arrays*, Nature
   626 (2024), arXiv:2312.03982v1; *Fault-tolerant quantum computation with neutral atoms*,
   arXiv:2506.20661v1.
-* `docs/definitions.md` §3.8 and `docs/roadmap.md` Phase 3 / A2.
+* `docs/definitions.md` §3.8 and `docs/roadmap.md` A2.
 
 ## Main definitions
 
@@ -1160,7 +1160,7 @@ theorem endTime_le_totalDur (M : Machine) (c₀ : M.Conf) (σ : Schedule M) {tr 
   conv_rhs => rw [← List.take_append_drop (k.val + 1) (stepDurs M c₀ σ), List.sum_append]
   exact Nat.le_add_right _ _
 
-/-- **Conflict time-separation theorem** (`docs/roadmap.md` Phase 3.2): on a machine whose valid
+/-- **Conflict time-separation theorem** (`docs/definitions.md` §3.8): on a machine whose valid
 operations emit conflict-free moments, any two distinct emitted instructions whose supports overlap
 execute in strictly separated time intervals (`endTime k₁ ≤ startTime k₂` or
 `endTime k₂ ≤ startTime k₁`). -/
@@ -1678,7 +1678,7 @@ private theorem emitRydberg_isDisjoint {pairs : List (Q × Q)}
     subst hbq'
     exact (List.pairwise_cons.1 hpw).1 q hq
 
-/-- **Conflict-separation theorem for `AtomArray.Machine`** (`docs/roadmap.md` Phase 3.2):
+/-- **Conflict-separation theorem for `AtomArray.Machine`** (`docs/definitions.md` §3.8):
 every valid primitive operation of `AtomArray.Machine` emits a conflict-free (`Moment.IsDisjoint`)
 moment. -/
 theorem Machine.emit_isDisjoint {c : Conf Q} {op : Op Q}
