@@ -1649,6 +1649,8 @@ import FTQCLean.FT.Tower.CoolingReuseUntwirled
 import FTQCLean.FT.Tower.PhaseCodeAdaptive
 import FTQCLean.FT.Tower.PhaseCodeQGadget
 import FTQCLean.FT.Tower.PhaseCodeSGadget
+import FTQCLean.FT.ConstantOverheadMemory
+import FTQCLean.FT.ConstantOverheadProtocol
 import FTQCLean.FT.ConstantOverheadSpace
 import FTQCLean.FT.ConstantOverheadTeleport
 import FTQCLean.FT.ConstantOverheadTeleportNoise

@@ -20,7 +20,7 @@ memory. This file extends the theorem to such a register.
 * `RegStep`, `regRun`: a step applies a Pauli error to the whole register and then teleports a gate
   on a part, which may differ from step to step.
 * `regRun_eq`: if every step decodes the error that its part has collected since the start, the
-  register is in the ideal state up to a scalar and a Pauli error, and this error is known: on the
+  register is in the ideal state up to a scalar and an explicit Pauli error: on the
   part it is that of the output block of the teleportation, elsewhere it is the collected error.
 
 ## Restrictions
@@ -298,7 +298,8 @@ def regFrame (steps : ℕ → RegStep S) : ℕ → Symp Q F2
 fault layers have the right supports, and let every step decode the error that its part carries
 (`Step.Decodes`, for the error collected since the part was last teleported). Then after `n` steps
 the register is `z • P(f_n)` times the ideal state, for a scalar `z` and the Pauli error
-`f_n = regFrame steps n`. The blocks may be entangled, in the initial state and by the gates. -/
+`f_n = regFrame steps n`, which the noise determines and the controller does not know.
+The blocks may be entangled, in the initial state and by the gates. -/
 theorem regRun_eq (steps : ℕ → RegStep S) {Ψ₀ : (Q → F2) → ℂ} (hΨ₀ : Ψ₀ ∈ S.codeSpace)
     (hU : ∀ t, ∀ χ ∈ (steps t).T.codeSpace, (steps t).step.U *ᵥ χ ∈ (steps t).T.codeSpace)
     (hF : ∀ t, FaultSupports (steps t).step.G (steps t).step.Mx (steps t).step.Mz

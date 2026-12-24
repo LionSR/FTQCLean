@@ -1286,7 +1286,8 @@ conclusion and are not derived here from a circuit:
 The existence of factories of this size and quality (`hfact`, `hN`) is a hypothesis as well.
 Soundness of teleportation is proved in a separate model, with other noise assumptions, in
 `ConstantOverheadTeleport.run_eq_of_good` and
-`ConstantOverheadTeleport.teleported_computation_threshold`; the two are not connected. -/
+`ConstantOverheadTeleport.teleported_computation_threshold`; the two are not connected.
+`ConstantOverheadProtocol.constant_overhead_teleported` has neither of the two premises. -/
 theorem constant_overhead_with_factories {F : ConstantOverhead.GoodLDPCFamily}
     [∀ m, DecidableEq (F.Con m)] (T S : ℕ) {C_c : ℝ}
     (hC_c : 0 ≤ C_c) (hcon : ∀ m, (Fintype.card (F.Con m) : ℝ) ≤ C_c * F.n m) {κ : ℕ}
