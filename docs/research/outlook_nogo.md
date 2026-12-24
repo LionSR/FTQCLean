@@ -158,6 +158,34 @@ Paper analysis only; nothing here is proved in Lean and no numerical search was 
   sets covering the graph up to `C`. The families that come from first cohomology classes violate
   the expansion rule, and those that come from codes only give `|C| ≥ k`.
 
+### Weight-4 codes, conjecture of arXiv:2601.19848 (Wei, Han, He, Li, Liu): not settled
+
+Statement: every `[[n,k,d;4]]` stabilizer code with `k ≥ 1` has `d = O(√n)` (Section "Distance
+limitations at low weight"). Prior partial result: Wang et al., arXiv:2601.15446, prove `kd² = O(n)`
+for CSS codes in which every qubit is in exactly two `X` and two `Z` checks (they are generalized
+surface codes). No proof of the general case was found (arXiv search, web search).
+
+Proved in Lean (`FTQCLean/FT/NoGo/LevelBound.lean`, standard axioms only):
+* `StabCode.exists_level_card_ge`: for a code encoding a qubit, every function that changes by at
+  most `1` across each generator has a level set of at least `d` qubits.
+* `StabCode.sq_le_of_level_growth`: if the level sets grow by at most `C` per step, `d² ≤ 2Cn + C²`.
+These are general lemmas of the Bravyi–Terhal kind. The conjecture would follow from linear growth of
+spheres in the connectivity graph of a reduced weight-4 code, which is not proved.
+
+Paper analysis of the CSS case in which every qubit is in exactly two `X` checks (the `X` checks
+are the vertices of a graph of degree at most `4`, the `Z` checks are cycles of length at most `4`),
+not formalized and not checked by computer:
+* An edge in exactly one face can be collapsed together with that face; the distances change by a
+  bounded factor.
+* After all collapses, every edge is in at least two faces. The link of a vertex is then a graph on at
+  most four vertices of minimum degree at least `2`. Without triangles or bigons in the link
+  (non-positive curvature) the only possibility is the `4`-cycle, so the complex is a surface and the
+  result of Wang et al. applies. Links with triangles or bigons are positively curved and still have
+  to be handled.
+* This suggests that, in this case, unbounded `Z`-degree brings no branching. The general CSS case
+  needs the reductions of the coordinating session (merging qubits joined by weight-2 `X`
+  stabilizers, which bounds the degrees) and a curvature argument that is not written.
+
 ### Limits of A1
 
 For the transmission of *quantum* information Fawzi, Müller-Hermes and Shayeghi (2202.00119)
