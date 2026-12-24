@@ -664,8 +664,6 @@ theorem sq_z (t : Bool) (q : Q) : (sq t q).z = if t then Pi.single q 1 else 0 :=
 
 theorem boolOf_zero : boolOf (0 : F2) = false := rfl
 
-theorem boolOf_one : boolOf (1 : F2) = true := rfl
-
 variable {L : Type} [DecidableEq L]
 
 /-- **The symplectic shadow of a frame step** (uniqueness). -/
@@ -713,8 +711,6 @@ theorem sstep_of_fstep {β h p d : Bool} {op : Op Q} {l : L} {U W : PFrame L Q}
     refine ⟨ha, ?_⟩
     rw [h1, h2]
     exact hxz
-
-theorem bf_eq_ite (b : Bool) : bf b = if b then 1 else 0 := rfl
 
 omit [DecidableEq Q] in
 theorem ite_mul_x (γ : Bool) (A B : Pauli Q) (j : Q) :

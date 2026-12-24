@@ -888,37 +888,6 @@ theorem exists_recovery_traceOut_iff_detects {Q : QCode (∀ i, X i)} {k : Type}
       Detects Q (supportedOperators X S) := by
   rw [exists_recovery_traceOut_iff U S, detects_supportedOperators_iff_reducedOn]
 
-/-- **Complementary sets of sites cannot both be erased** (no-cloning; Gottesman, Section 9.3,
-the discussion after Definition 9.5: if the environment knows about the state of a system, the
-information cannot be quantum): if a code detects every operator supported on `S` and every
-operator supported on its complement, then it has dimension at most one. -/
-theorem finrank_le_one_of_detects_compl {Q : QCode (∀ i, X i)} {S : Finset ι}
-    (h₁ : Detects Q (supportedOperators X S)) (h₂ : Detects Q (supportedOperators X Sᶜ)) :
-    Module.finrank ℂ Q ≤ 1 := by
-  by_contra hK
-  push Not at hK
-  obtain ⟨ρS, hρS⟩ := exists_reducedOn_vecMulVec_eq h₁
-  obtain ⟨ρT, hρT⟩ := exists_reducedOn_vecMulVec_eq h₂
-  obtain ⟨V, hV, hQV⟩ := Submodule.exists_isometry_range_eq Q
-  have hmem : ∀ x, V *ᵥ x ∈ Q := fun x ↦ hQV.le (LinearMap.mem_range_self V.mulVecLin x)
-  let j₀ : Fin (Module.finrank ℂ Q) := ⟨0, by omega⟩
-  let j₁ : Fin (Module.finrank ℂ Q) := ⟨1, by omega⟩
-  have hj : j₀ ≠ j₁ := by simp [j₀, j₁, Fin.ext_iff]
-  have hinner : ∀ j j' : Fin (Module.finrank ℂ Q),
-      star (V *ᵥ Pi.single j 1) ⬝ᵥ (V *ᵥ Pi.single j' 1) = if j = j' then 1 else 0 := by
-    intro j j'
-    rw [star_mulVec_dotProduct_mulVec_of_isometry hV]
-    by_cases hjj : j = j'
-    · subst hjj
-      simp [Pi.single_apply, dotProduct]
-    · simp [hjj, Ne.symm hjj, Pi.single_apply, dotProduct]
-  have h0 := eq_zero_of_reducedOn_eq S (φ := V *ᵥ Pi.single j₀ 1) (ψ := V *ᵥ Pi.single j₁ 1)
-    (by rw [hρS _ (hmem _) _ (hmem _), hinner]; simp [hj.symm])
-    (by rw [hρT _ (hmem _) _ (hmem _), hρT _ (hmem _) _ (hmem _), hinner, hinner]; simp)
-  have h1 := hinner j₀ j₀
-  rw [h0] at h1
-  simp at h1
-
 /-- **No-cloning for erasures**: an encoder of at least two logical states cannot be restored
 both from the sites outside `S` and from the sites of `S`. -/
 theorem not_exists_recovery_traceOut_and_compl {Q : QCode (∀ i, X i)} {k : Type} [Fintype k]

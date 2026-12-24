@@ -23,8 +23,7 @@ argument.
 
 ## Main results
 
-* `LinearCode.colSpace`, `LinearCode.rowSpace`.
-* `LinearCode.finrank_map_rowComb_dual`: `dim (uᵀ x : u ∈ C₁^⊥) + dim (C₁ ∩ X) = dim X`.
+* `LinearCode.rowSpace`.
 * `LinearCode.finrank_colSpace_le`, `LinearCode.finrank_rowSpace_le`.
 * `LinearCode.not_generic`: the two halving conditions are incompatible.
 
@@ -40,24 +39,9 @@ namespace LinearCode
 
 variable {K ι₁ ι₂ : Type*} [Field K] [Fintype ι₁] [Fintype ι₂]
 
-/-- The span of the columns of an array. -/
-def colSpace (x : ι₁ × ι₂ → K) : LinearCode K ι₁ :=
-  LinearMap.range (Matrix.mulVecLin (Matrix.of fun i j => x (i, j)))
-
 /-- The span of the rows of an array. -/
 def rowSpace (x : ι₁ × ι₂ → K) : LinearCode K ι₂ :=
   LinearMap.range (rowComb x)
-
-omit [Fintype ι₁] in
-theorem colSpace_eq_span (x : ι₁ × ι₂ → K) :
-    colSpace x = Submodule.span K (Set.range (col x)) := by
-  rw [colSpace, Matrix.range_mulVecLin]
-  rfl
-
-omit [Fintype ι₁] in
-theorem col_mem_colSpace (x : ι₁ × ι₂ → K) (j : ι₂) : col x j ∈ colSpace x := by
-  rw [colSpace_eq_span]
-  exact Submodule.subset_span ⟨j, rfl⟩
 
 omit [Fintype ι₂] in
 theorem rowComb_eq_vecMul (x : ι₁ × ι₂ → K) (u : ι₁ → K) :
@@ -86,44 +70,6 @@ omit [Fintype ι₂] in
 theorem row_mem_rowSpace (x : ι₁ × ι₂ → K) (i : ι₁) : row x i ∈ rowSpace x := by
   rw [rowSpace_eq_span]
   exact Submodule.subset_span ⟨i, rfl⟩
-
-/-- The kernel of `u ↦ uᵀ x` is the dual of the column space. -/
-theorem ker_rowComb (x : ι₁ × ι₂ → K) : LinearMap.ker (rowComb x) = (colSpace x).dual := by
-  classical
-  set M : Matrix ι₁ ι₂ K := Matrix.of fun i j => x (i, j)
-  ext u
-  rw [LinearMap.mem_ker, mem_dual]
-  constructor
-  · rintro hu _ ⟨y, rfl⟩
-    rw [dotProduct_comm, Matrix.mulVecLin_apply, Matrix.dotProduct_mulVec]
-    have : u ᵥ* M = rowComb x u := rfl
-    rw [this, hu, zero_dotProduct]
-  · intro hu
-    funext j
-    have := hu _ ⟨Pi.single j 1, rfl⟩
-    rw [dotProduct_comm, Matrix.mulVecLin_apply, Matrix.dotProduct_mulVec,
-      dotProduct_single, mul_one] at this
-    exact this
-
-/-- **Rank of `C₁^⊥`-combinations of rows.** -/
-theorem finrank_map_rowComb_dual (C₁ : LinearCode K ι₁) (x : ι₁ × ι₂ → K) :
-    finrank K (C₁.dual.map (rowComb x)) + finrank K (C₁ ⊓ colSpace x : LinearCode K ι₁) =
-      finrank K (colSpace x) := by
-  set P := colSpace x
-  have hrn := LinearMap.finrank_range_add_finrank_ker ((rowComb x).domRestrict C₁.dual)
-  rw [LinearMap.range_domRestrict] at hrn
-  have hk : finrank K (LinearMap.ker ((rowComb x).domRestrict C₁.dual)) =
-      finrank K (C₁.dual ⊓ P.dual : LinearCode K ι₁) := by
-    rw [LinearMap.ker_domRestrict, ker_rowComb, ← Submodule.map_comap_subtype]
-    exact (Submodule.equivMapOfInjective _ C₁.dual.injective_subtype _).finrank_eq
-  rw [hk] at hrn
-  have hdual : (C₁.dual ⊓ P.dual : LinearCode K ι₁) = (C₁ ⊔ P).dual := by
-    rw [← dual_dual (C₁.dual ⊓ P.dual), dual_inf, dual_dual, dual_dual]
-  rw [hdual] at hrn
-  have e1 := finrank_dual_add_finrank C₁
-  have e2 := finrank_dual_add_finrank (C₁ ⊔ P)
-  have e3 := Submodule.finrank_sup_add_finrank_inf_eq C₁ P
-  omega
 
 /-- **Kalachev–Panteleev, Lemma 8 (one-sided).** For `x ∈ C₁ ⊞ C₂`,
 `dim X ≤ dim (X ∩ C₁) + dim (Y ∩ C₂)`. -/

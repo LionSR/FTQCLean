@@ -178,13 +178,6 @@ noncomputable def exRecSize {Gt : Type} [Fintype Gt] (Le Lp Lm : Type) (Lg : Gt 
     (max (Finset.univ.sup fun g => 2 * Fintype.card Le + Fintype.card (Lg g))
       (Fintype.card Le + Fintype.card Lm))
 
-theorem exRecSizeLE_exRecSize {Gt : Type} [Fintype Gt] (Le Lp Lm : Type) (Lg : Gt → Type)
-    [Fintype Le] [Fintype Lp] [Fintype Lm] [∀ g, Fintype (Lg g)] :
-    ExRecSizeLE Le Lp Lm Lg (exRecSize Le Lp Lm Lg) :=
-  ⟨le_max_left _ _, fun g => (le_sup (f := fun g => 2 * Fintype.card Le + Fintype.card (Lg g))
-    (mem_univ g)).trans ((le_max_left _ _).trans (le_max_right _ _)),
-    (le_max_right _ _).trans (le_max_right _ _)⟩
-
 /-- The ideal decoder of the stabilizer space `V` used in the proofs (Definition 10.8): all of
 `V` as generators and the minimum-weight decoder. It is a proof device: nothing in the noisy
 circuits uses it. -/

@@ -168,30 +168,22 @@ theorem chainR_threshold_optimal_depol (d k : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0
                 (patchZ d k) (patchZ_le_dual_bot d k)))) := by
   have hw := isLocalStochastic_depolWeight (S := rectSched (chainR d k) d) (T := 3 * d) hp0 hp1
   have hM := windows_ghz d k
-  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
-    (fun _ _ => mem_dual_bot_chain _)
+  have hW := chainW_detCond_bot hd hM
   have hdist : (memDemTM (chS d k) (chE d k) (chW d k)).DistGE d := by
     have h := distGE_chainJoint hd hM
     rwa [show min d (d + 1) = d by omega] at h
-  have e : (fun o => dataZ (S := rectSched (chainR d k) d) (T := 3 * d)
-      (dReg (S := chS d k) (chW d k o) 0)) = fun o => dataZ (chainLog d k o) :=
-    funext fun o => by rw [dReg_chainW_zero hd hM]
+  have e := dataZ_dReg_chainW hd hM
   obtain ⟨d₀, hup, hlow⟩ := tvR_threshold_optimal (patchZ d k) (patchZ_le_dual_bot d k)
     cut_isSub (chE d k) cut_constAt
-    (cut_detCond (patchZ d k).dual fun b hb _ => by
-      rw [LinearCode.dual_dual]; exact Submodule.subset_span ⟨b, hb, rfl⟩) _
+    chainE_detCond _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le hd hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
   refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec => ?_⟩
   · have h := hup hψ hnorm hw hp0 hp
     rwa [e] at h
-  · have ho : dReg (S := chS d k) (chW d k (.inr 0)) 0 ⬝ᵥ F2.indicator (patchCol d k) ≠ 0 := by
-      rw [indicator_patchCol, dReg_chainW_zero hd hM]
-      simp only [chainLog, Fin.val_zero, zero_mul]
-      rw [zrow_dotProduct_xcolLow (by change 0 < k * (d + 1) + d; omega) (by omega) (by omega)]
-      exact one_ne_zero
+  · have ho := dReg_chainW_dot_patchCol hd hM
     have h := hlow dec (X := patchCol d k)
-      (by rw [indicator_patchCol]; exact xcolLow_mem_dual_patchZ d k) ho
+      (indicator_patchCol_mem_dual d k) ho
       (k := d / 2 + 1) (by rw [card_patchCol d k hd]; omega) hw
     rw [e] at h
     exact (le_sum_min_depolWeight (S := chS d k) (card_patchCol d k hd) hp0 hp1).trans h

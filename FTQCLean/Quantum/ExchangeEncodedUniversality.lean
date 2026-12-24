@@ -257,20 +257,24 @@ theorem smul_mem_unitaryGroup {n : Type} [Fintype n] [DecidableEq n] {u : Matrix
     Complex.conj_mul', hc]
   simp
 
-/-- **Every encoded single-qubit unitary is realized up to a phase.** -/
-theorem phaseRealizes_blockGate (b : Bool) {u : Matrix (ZMod 2) (ZMod 2) ℂ}
-    (hu : u ∈ Matrix.unitaryGroup (ZMod 2) ℂ) : PhaseRealizes (blockGate b u) := by
+/-- A one-qubit unitary has determinant `1` after multiplication by a phase. -/
+theorem exists_smul_mem_specialUnitaryGroup {u : Matrix (ZMod 2) (ZMod 2) ℂ}
+    (hu : u ∈ Matrix.unitaryGroup (ZMod 2) ℂ) :
+    ∃ c : ℂ, ‖c‖ = 1 ∧ c • u ∈ Matrix.specialUnitaryGroup (ZMod 2) ℂ := by
   obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq u.det (show 0 < 2 by norm_num)
   have hμn : ‖μ‖ = 1 := by
     have h : ‖μ‖ ^ 2 = 1 := by rw [← norm_pow, hμ, norm_det_of_mem_unitaryGroup hu]
     exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) (by norm_num)).mp h
   have hμ0 : μ ≠ 0 := fun h ↦ by simp [h] at hμn
   have hn : ‖μ⁻¹‖ = 1 := by rw [norm_inv, hμn, inv_one]
-  have hv : μ⁻¹ • u ∈ Matrix.specialUnitaryGroup (ZMod 2) ℂ := by
-    rw [Matrix.mem_specialUnitaryGroup_iff]
-    refine ⟨smul_mem_unitaryGroup hu hn, ?_⟩
-    rw [Matrix.det_smul, ZMod.card, ← hμ, ← mul_pow, inv_mul_cancel₀ hμ0, one_pow]
-  refine ⟨μ⁻¹, hn, ?_⟩
+  refine ⟨μ⁻¹, hn, Matrix.mem_specialUnitaryGroup_iff.2 ⟨smul_mem_unitaryGroup hu hn, ?_⟩⟩
+  rw [Matrix.det_smul, ZMod.card, ← hμ, ← mul_pow, inv_mul_cancel₀ hμ0, one_pow]
+
+/-- **Every encoded single-qubit unitary is realized up to a phase.** -/
+theorem phaseRealizes_blockGate (b : Bool) {u : Matrix (ZMod 2) (ZMod 2) ℂ}
+    (hu : u ∈ Matrix.unitaryGroup (ZMod 2) ℂ) : PhaseRealizes (blockGate b u) := by
+  obtain ⟨c, hn, hv⟩ := exists_smul_mem_specialUnitaryGroup hu
+  refine ⟨c, hn, ?_⟩
   rw [← blockGate_smul]
   exact realizes_blockGate b ⟨_, hv⟩
 

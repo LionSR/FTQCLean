@@ -6,7 +6,10 @@ Authors: FTQCLean contributors
 import FTQCLean.Classical.Certificate
 import FTQCLean.Codes.Quantum.Small
 import FTQCLean.Codes.Quantum.TransversalCCZ
+import FTQCLean.Pauli.Matrix.Intertwine
 import FTQCLean.Stabilizer.HGP
+import FTQCLean.Stabilizer.Trellis
+import Mathlib.Combinatorics.Colex
 
 /-!
 # 2D and 3D Color Codes
@@ -191,136 +194,30 @@ theorem four_dvd_hammingNorm_of_span {ι : Type*} [Fintype ι] {S : Set (ι → 
     · simp
     · simpa using iha
 
-/-! #### Verified bitmask minimum-weight checker for binary cosets -/
-
-/-- Population count of the lowest `n` binary digits of a natural number `m`. -/
-def popcountN : ℕ → ℕ → ℕ
-  | 0, _ => 0
-  | n + 1, m => (if m % 2 = 1 then 1 else 0) + popcountN n (m / 2)
-
-/-- `popcountN n` of the bitmask encoding of `v : Fin n → F2` equals `hammingNorm v`. -/
-theorem popcountN_bitmask_enc : ∀ {n : ℕ} (v : Fin n → F2),
-    popcountN n ((SyndromePacking.bitmask n).enc v) = hammingNorm v
-  | 0, v => by
-    have hv : v = 0 := funext fun i => Fin.elim0 i
-    subst hv
-    simp [popcountN, hammingNorm]
-  | n + 1, v => by
-    have henc : (SyndromePacking.bitmask (n + 1)).enc v =
-        (v 0).val + 2 * (SyndromePacking.bitmask n).enc (fun i : Fin n => v i.succ) := by
-      change (∑ i : Fin (n + 1), (v i).val * 2 ^ (i : ℕ)) =
-        (v 0).val + 2 * ∑ i : Fin n, (v i.succ).val * 2 ^ (i : ℕ)
-      rw [Fin.sum_univ_succ, Fin.val_zero, pow_zero, mul_one, Finset.mul_sum]
-      congr 1
-      refine Finset.sum_congr rfl fun i _ => ?_
-      simp only [Fin.val_succ, pow_succ']
-      ring
-    have hv0 : (v 0).val < 2 := ZMod.val_lt _
-    have hmod : ((v 0).val + 2 * (SyndromePacking.bitmask n).enc (fun i => v i.succ)) % 2 =
-        (v 0).val := by
-      omega
-    have hdiv : ((v 0).val + 2 * (SyndromePacking.bitmask n).enc (fun i => v i.succ)) / 2 =
-        (SyndromePacking.bitmask n).enc (fun i => v i.succ) := by
-      omega
-    rw [henc, popcountN, hmod, hdiv, popcountN_bitmask_enc, hammingNorm_fin_succ]
-    congr 1
-    rcases F2.eq_zero_or_eq_one (v 0) with h | h <;> simp [h, show (1 : F2).val = 1 from rfl]
-
-/-- Depth-first check verifying that every vector obtained by XORing `acc` with any subset of the
-bitmasks in `rows` has `n`-bit popcount at least `d`. -/
-def allCosetWeightGE (n d : ℕ) : List ℕ → ℕ → Bool
-  | [], acc => decide (d ≤ popcountN n acc)
-  | r :: rs, acc => allCosetWeightGE n d rs acc && allCosetWeightGE n d rs (Nat.xor acc r)
-
-/-- Soundness and completeness of `allCosetWeightGE`: it returns `true` iff every linear
-combination of `rows` added to `u` has Hamming weight at least `d`. -/
-theorem allCosetWeightGE_eq_true_iff (n d : ℕ) (rows : List (Fin n → F2)) (u : Fin n → F2) :
-    allCosetWeightGE n d (rows.map (SyndromePacking.bitmask n).enc)
-        ((SyndromePacking.bitmask n).enc u) = true ↔
-      ∀ c : Fin rows.length → F2,
-        d ≤ hammingNorm (u + ∑ i : Fin rows.length, c i • rows.get i) := by
-  induction rows generalizing u with
-  | nil =>
-    simp only [List.map_nil, allCosetWeightGE, decide_eq_true_eq, popcountN_bitmask_enc,
-      List.length_nil]
-    constructor
-    · intro h c
-      simpa using h
-    · intro h
-      simpa using h (fun i => Fin.elim0 i)
-  | cons r rs ih =>
-    simp only [List.map_cons, allCosetWeightGE, Bool.and_eq_true]
-    have hxor : Nat.xor ((SyndromePacking.bitmask n).enc u)
-        ((SyndromePacking.bitmask n).enc r) = (SyndromePacking.bitmask n).enc (u + r) :=
-      (SyndromePacking.bitmask n).add_enc u r
-    rw [hxor, ih u, ih (u + r)]
-    constructor
-    · rintro ⟨h0, h1⟩ c
-      have hsum : ∑ i : Fin (r :: rs).length, c i • (r :: rs).get i =
-          c 0 • r + ∑ i : Fin rs.length, c i.succ • rs.get i := by
-        simpa [List.length_cons] using
-          Fin.sum_univ_succ (fun i : Fin (rs.length + 1) => c i • (r :: rs).get i)
-      rw [hsum]
-      rcases F2.eq_zero_or_eq_one (c 0) with hc | hc
-      · rw [hc, zero_smul, zero_add]
-        exact h0 (fun i => c i.succ)
-      · rw [hc, one_smul, ← add_assoc]
-        exact h1 (fun i => c i.succ)
-    · intro h
-      refine ⟨fun c => ?_, fun c => ?_⟩
-      · have h' := h (Fin.cons (α := fun _ => F2) 0 c)
-        have hsum : ∑ i : Fin (r :: rs).length,
-            (Fin.cons (α := fun _ => F2) 0 c) i • (r :: rs).get i =
-            ∑ i : Fin rs.length, c i • rs.get i := by
-          have hs := Fin.sum_univ_succ
-            (fun i : Fin (rs.length + 1) =>
-              (Fin.cons (α := fun _ => F2) 0 c) i • (r :: rs).get i)
-          simpa [List.length_cons] using hs
-        rw [hsum] at h'
-        exact h'
-      · have h' := h (Fin.cons (α := fun _ => F2) 1 c)
-        have hsum : ∑ i : Fin (r :: rs).length,
-            (Fin.cons (α := fun _ => F2) 1 c) i • (r :: rs).get i =
-            r + ∑ i : Fin rs.length, c i • rs.get i := by
-          have hs := Fin.sum_univ_succ
-            (fun i : Fin (rs.length + 1) =>
-              (Fin.cons (α := fun _ => F2) 1 c) i • (r :: rs).get i)
-          simpa [List.length_cons] using hs
-        rw [hsum, ← add_assoc] at h'
-        exact h'
-
-/-- Bitmask certificate for a lower bound on the minimum weight of the coset `u + ofGenerator H`. -/
-theorem coset_hammingNorm_ge_of_allCosetWeightGE {r n d : ℕ} (H : Matrix (Fin r) (Fin n) F2)
-    (u : Fin n → F2) {masks : List ℕ} {um : ℕ}
-    (hmasks : masks = List.ofFn fun i : Fin r => (SyndromePacking.bitmask n).enc (H.row i))
-    (hum : um = (SyndromePacking.bitmask n).enc u)
-    (hcheck : allCosetWeightGE n d masks um = true) :
-    ∀ y ∈ LinearCode.ofGenerator H, d ≤ hammingNorm (u + y) := by
-  subst hmasks hum
-  have hmap : (List.ofFn fun i : Fin r => (SyndromePacking.bitmask n).enc (H.row i)) =
-      (List.ofFn fun i : Fin r => H.row i).map (SyndromePacking.bitmask n).enc := by
-    rw [List.map_ofFn]
-    rfl
-  rw [hmap, allCosetWeightGE_eq_true_iff] at hcheck
-  intro y hy
-  rw [LinearCode.mem_ofGenerator] at hy
-  obtain ⟨c, rfl⟩ := hy
-  let e : Fin (List.ofFn fun i : Fin r => H.row i).length ≃ Fin r :=
-    finCongr List.length_ofFn
-  have hc := hcheck (c ∘ e)
-  have hsum : ∑ i : Fin (List.ofFn fun i : Fin r => H.row i).length,
-      (c ∘ e) i • (List.ofFn fun i : Fin r => H.row i).get i = c ᵥ* H := by
-    have h1 : ∑ i : Fin (List.ofFn fun i : Fin r => H.row i).length,
-        (c ∘ e) i • (List.ofFn fun i : Fin r => H.row i).get i =
-        ∑ i : Fin r, c i • H.row i := by
-      refine Equiv.sum_comp e (fun i : Fin r => c i • H.row i) |>.symm.trans ?_ |>.symm
-      refine Finset.sum_congr rfl fun i _ => ?_
-      simp [e]
-      rfl
-    rw [h1]
-    funext j
-    simp [Matrix.vecMul, dotProduct, Matrix.row]
-  rwa [hsum] at hc
+/-- **The dual of `C_Z` for one logical qubit.** If `k = 1`, then `C_Z.dual` is spanned by `C_X`
+and any one of its words outside `C_X`. -/
+theorem CSSCode.C_Z_dual_eq_sup_span {V : Type*} [Fintype V] (C : CSSCode V)
+    (hk : C.toStabCode.numLogical = 1) {w : V → F2} (hmem : w ∈ C.C_Z.dual) (hw : w ∉ C.C_X) :
+    C.C_Z.dual = C.C_X ⊔ Submodule.span F2 {w} := by
+  have hne : w ≠ 0 := fun h0 => hw (h0 ▸ C.C_X.zero_mem)
+  have hle : C.C_X ⊔ Submodule.span F2 {w} ≤ C.C_Z.dual :=
+    sup_le C.orth ((Submodule.span_singleton_le_iff_mem _ _).2 hmem)
+  have hinf : C.C_X ⊓ Submodule.span F2 {w} = ⊥ := by
+    refine eq_bot_iff.2 fun v hv => ?_
+    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hv.2
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl
+    · simp
+    · rw [one_smul] at hv
+      exact absurd hv.1 hw
+  have hadd1 := C.numLogical_toStabCode_add
+  have hadd2 := LinearCode.finrank_dual_add_finrank C.C_Z
+  have hsup := Submodule.finrank_sup_add_finrank_inf_eq C.C_X
+    (Submodule.span F2 {w})
+  rw [hinf, finrank_bot, add_zero, finrank_span_singleton hne] at hsup
+  have hfr : Module.finrank F2 ↥(C.C_X ⊔ Submodule.span F2 {w}) =
+      Module.finrank F2 C.C_Z.dual := by
+    omega
+  exact (Submodule.eq_of_le_of_finrank_eq hle hfr).symm
 
 end Helpers
 
@@ -483,26 +380,7 @@ theorem C_Z_dual_eq_sup_one (K : ColorComplex2D V F) (hodd : Odd (Fintype.card V
     obtain ⟨m, hm⟩ := hodd
     obtain ⟨r, hr⟩ := heven
     omega
-  have h1ne : (1 : V → F2) ≠ 0 := fun h0 => h1not (h0 ▸ K.toCSSCode.C_X.zero_mem)
-  have hle : K.toCSSCode.C_X ⊔ Submodule.span F2 {(1 : V → F2)} ≤ K.toCSSCode.C_Z.dual :=
-    sup_le K.toCSSCode.orth ((Submodule.span_singleton_le_iff_mem _ _).2 h1mem)
-  have hinf : K.toCSSCode.C_X ⊓ Submodule.span F2 {(1 : V → F2)} = ⊥ := by
-    refine eq_bot_iff.2 fun v hv => ?_
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hv.2
-    rcases F2.eq_zero_or_eq_one c with rfl | rfl
-    · simp
-    · rw [one_smul] at hv
-      exact absurd hv.1 h1not
-  have hadd1 := K.toCSSCode.numLogical_toStabCode_add
-  have hadd2 := LinearCode.finrank_dual_add_finrank K.toCSSCode.C_Z
-  have hsup := Submodule.finrank_sup_add_finrank_inf_eq K.toCSSCode.C_X
-    (Submodule.span F2 {(1 : V → F2)})
-  rw [hinf, finrank_bot, add_zero, finrank_span_singleton h1ne] at hsup
-  have hk' : K.toCSSCode.toStabCode.numLogical = 1 := hk
-  have hfr : Module.finrank F2 ↥(K.toCSSCode.C_X ⊔ Submodule.span F2 {(1 : V → F2)}) =
-      Module.finrank F2 K.toCSSCode.C_Z.dual := by
-    omega
-  exact (Submodule.eq_of_le_of_finrank_eq hle hfr).symm
+  exact CSSCode.C_Z_dual_eq_sup_span K.toCSSCode hk h1mem h1not
 
 /-- For an odd-length `k = 1` 2D color code, `XDistGE d` holds iff every vector in the single
 nontrivial logical coset `1 + C_X` has Hamming weight at least `d`. -/
@@ -537,6 +415,95 @@ theorem xDistGE_iff_one_add (K : ColorComplex2D V F) (hodd : Odd (Fintype.card V
       have hge := h y hy
       rw [one_smul, add_comm] at hlt
       omega
+
+/-! #### Checked certificates for the parameters of a triangular color code -/
+
+/-- **The rank from peeling**: if the faces have ranks `r` such that every face has a vertex on no
+other face of the same or lower rank, the faces are independent. -/
+theorem finrank_C_X_of_peel (K : ColorComplex2D V F) (r : F → ℕ)
+    (h : ∀ f, ∃ v ∈ K.face f, ∀ g ≠ f, r g ≤ r f → v ∉ K.face g) :
+    Module.finrank F2 K.toCSSCode.C_X = Fintype.card F := by
+  rw [toCSSCode_C_X, LinearCode.ofGenerator, finrank_span_eq_card]
+  refine Fintype.linearIndependent_iff.2 fun c hc => ?_
+  by_contra! hne
+  -- a face of highest rank with a nonzero coefficient, at its own vertex
+  obtain ⟨f, hf, hmax⟩ := (univ.filter fun f => c f ≠ 0).exists_max_image r
+    (by simpa [Finset.Nonempty] using hne)
+  obtain ⟨v, hv, hvg⟩ := h f
+  have hcv := congrFun hc v
+  rw [Finset.sum_apply, Finset.sum_eq_single_of_mem f (mem_univ f)] at hcv
+  · exact (mem_filter.1 hf).2 (by simpa [hv] using hcv)
+  · intro g _ hgf
+    by_cases h0 : c g = 0
+    · simp [h0]
+    · simp [hvg g hgf (hmax g (by simpa using h0))]
+
+/-- A color code with `m` independent faces on `2 * m + 1` qubits encodes one logical qubit. -/
+theorem numLogical_eq_one_of_peel (K : ColorComplex2D V F)
+    (hcard : Fintype.card V = 2 * Fintype.card F + 1) (r : F → ℕ)
+    (h : ∀ f, ∃ v ∈ K.face f, ∀ g ≠ f, r g ≤ r f → v ∉ K.face g) :
+    K.toStabCode.numLogical = 1 := by
+  have h1 := K.toCSSCode.numLogical_toStabCode_add
+  rw [← K.isSelfDual, K.finrank_C_X_of_peel r h, hcard] at h1
+  change K.toStabCode.numLogical + _ + _ = _ at h1
+  omega
+
+/-- **The distance from a logical operator**: a set of `d` qubits, `d` odd, that meets every face
+in an even number of qubits supports a logical operator. -/
+theorem xDistance_eq_of_xDistGE (K : ColorComplex2D V F) {s : Finset V}
+    (hs : ∀ f, 2 ∣ (K.face f ∩ s).card) (hodd : ¬ 2 ∣ s.card)
+    (h : K.toCSSCode.XDistGE s.card) : K.toCSSCode.xDistance = s.card := by
+  refine le_antisymm ?_ (K.toCSSCode.le_xDistance_iff.2 h)
+  have hmem : colorIndicator s ∈ K.toCSSCode.C_Z.dual := by
+    rw [toCSSCode_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
+    exact funext fun f => (dotProduct_colorIndicator_eq_zero_iff _ _).2 (hs f)
+  have hnot : colorIndicator s ∉ K.toCSSCode.C_X := fun hX =>
+    hodd (hammingNorm_colorIndicator s ▸ K.even_hammingNorm_C_X hX)
+  exact (iInf_le (fun x : {x : V → F2 // x ∈ K.toCSSCode.C_Z.dual ∧ x ∉ K.toCSSCode.C_X} =>
+    (hammingNorm x.val : ℕ∞)) ⟨_, hmem, hnot⟩).trans_eq (by simp [hammingNorm_colorIndicator])
+
+/-- The set of the qubits of a face as a bit mask. -/
+def faceMask {n : ℕ} (K : ColorComplex2D (Fin n) F) (f : F) : ℕ := ∑ v ∈ K.face f, 2 ^ v.val
+
+theorem testBit_faceMask {n : ℕ} (K : ColorComplex2D (Fin n) F) (f : F) (v : Fin n) :
+    (K.faceMask f).testBit v = true ↔ v ∈ K.face f := by
+  have h : K.faceMask f = ∑ i ∈ (K.face f).map Fin.valEmbedding, 2 ^ i := by
+    rw [faceMask, sum_map]
+    rfl
+  rw [← Nat.mem_bitIndices, ← List.mem_toFinset, h, Finset.toFinset_bitIndices_sum_two_pow]
+  simp [Fin.val_inj]
+
+/-- **The distance from a trellis**: for an odd color code with one logical qubit, the vectors of
+the dual code outside the code are those with odd overlap with the all-ones row. The slots
+`0, …, b - 1` are given to the faces by `slot`, and the slot `b` to the all-ones row. -/
+theorem xDistGE_of_trellis {n m : ℕ} (K : ColorComplex2D (Fin n) (Fin m)) (hn : Odd n)
+    (hk : K.toStabCode.numLogical = 1) {b e d : ℕ} (slot : Fin m → ℕ)
+    (hc : Trellis.Check n (b + 1) e d b (2 ^ n - 1) (List.ofFn K.faceMask)
+      (Trellis.steps n b (2 ^ n - 1) (List.ofFn fun f => (K.faceMask f, slot f))) = true) :
+    K.toCSSCode.XDistGE (d + 1) := by
+  rw [K.xDistGE_iff_one_add (by simpa using hn) hk]
+  intro y hy
+  refine Trellis.lt_hammingNorm_of_check hc (fun m hm => ?_) ?_
+  · obtain ⟨f, rfl⟩ := (List.mem_ofFn' _ _).1 hm
+    have h1 : (1 : Fin n → F2) + y ∈ K.toCSSCode.C_Z.dual :=
+      add_mem K.one_mem_dual_C_X (K.toCSSCode.orth hy)
+    rw [toCSSCode_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck] at h1
+    have h2 := congrFun h1 f
+    simpa [Matrix.mulVec, dotProduct, testBit_faceMask] using h2
+  · have h0 : ∑ i, y i = 0 := by
+      simpa [dotProduct] using LinearCode.mem_dual.1 K.one_mem_dual_C_X y hy
+    have h1 : ((n : ℕ) : F2) = 1 := ZMod.natCast_eq_one_iff_odd.2 hn
+    simp [Nat.testBit_two_pow_sub_one, sum_add_distrib, h0, h1]
+
+/-- The `Z`-distance of a color code is its `X`-distance. -/
+theorem zDistance_eq_xDistance (K : ColorComplex2D V F) :
+    K.toCSSCode.zDistance = K.toCSSCode.xDistance :=
+  K.isSelfDual.xDistance_eq_zDistance.symm
+
+/-- The distance of a color code is its `X`-distance. -/
+theorem distance_eq_xDistance (K : ColorComplex2D V F) :
+    K.toStabCode.distance = K.toCSSCode.xDistance :=
+  K.isSelfDual.distance_toStabCode
 
 end ColorComplex2D
 
@@ -661,131 +628,6 @@ theorem transversalAltS_ofX_of_zmod4_eq_one (bip : ι → Bool) {u : ι → F2}
   · simp
   · simp [hu]
 
-section NoncommProd
-
-variable [DecidableEq ι]
-
-private theorem inv_phaseGate_apply (j : ι) (P : Pauli ι) :
-    (phaseGate j)⁻¹ P = phaseInvFun j P :=
-  rfl
-
-private def siteAltS (bip : ι → Bool) (i : ι) : PauliAut ι :=
-  if bip i then (phaseGate i)⁻¹ else phaseGate i
-
-private theorem siteAltS_X (bip : ι → Bool) (j : ι) :
-    siteAltS bip j (X j) = if bip j then -(Y j) else Y j := by
-  unfold siteAltS
-  cases bip j
-  · simpa using phaseGate_X j
-  · simp only [↓reduceIte, inv_phaseGate_apply]
-    ext k
-    · rfl
-    · by_cases hk : k = j <;> simp [phaseInvFun, hk, GenPauli.X_def, Y]
-    · simp only [phaseInvFun, GenPauli.X_x, Pi.single_eq_same, GenPauli.X_phase, zero_sub,
-        GenPauli.neg_phase, Y_phase]
-      decide
-
-private theorem siteAltS_Z (bip : ι → Bool) (j : ι) : siteAltS bip j (Z j) = Z j := by
-  unfold siteAltS
-  cases bip j
-  · simpa using phaseGate_Z j
-  · simp only [↓reduceIte, inv_phaseGate_apply]
-    ext k
-    · rfl
-    · by_cases hk : k = j <;> simp [phaseInvFun, hk, GenPauli.Z_def]
-    · simp [phaseInvFun]
-
-private theorem siteAltS_apply_of_eq_zero (bip : ι → Bool) (a : ι) {P : Pauli ι}
-    (hx : P.x a = 0) : siteAltS bip a P = P := by
-  unfold siteAltS
-  cases bip a
-  · exact phaseGate_apply_of_eq_zero a hx
-  · simp only [↓reduceIte, inv_phaseGate_apply]
-    ext k
-    · rfl
-    · by_cases hk : k = a <;> simp [phaseInvFun, hk, hx]
-    · simp [phaseInvFun, hx]
-
-private theorem pairwise_commute_siteAltS (bip : ι → Bool) :
-    ((Finset.univ : Finset ι) : Set ι).Pairwise fun i j =>
-      Commute (siteAltS bip i) (siteAltS bip j) := by
-  intro i _ j _ hij
-  refine ext fun P => ?_
-  have hstep : ∀ (a : ι) (Q : Pauli ι),
-      siteAltS bip a Q =
-        ⟨Q.x, Function.update Q.z a (Q.z a + Q.x a),
-          Q.phase + if bip a then -((Q.x a).val : ZMod 4) else ((Q.x a).val : ZMod 4)⟩ := by
-    intro a Q
-    unfold siteAltS
-    cases bip a
-    · simp only [Bool.false_eq_true, ↓reduceIte, phaseGate_apply]
-      rfl
-    · simp only [↓reduceIte, inv_phaseGate_apply, phaseInvFun, sub_eq_add_neg]
-  ext k
-  · simp [mul_apply, hstep]
-  · simp only [mul_apply, hstep, Function.update_of_ne hij, Function.update_of_ne hij.symm]
-    exact congrFun (Function.update_comm hij.symm (P.z j + P.x j) (P.z i + P.x i) P.z) k
-  · simp only [mul_apply, hstep]
-    abel
-
-/-- `PauliAut.transversalAltS bip` equals the commuting product of `S_i` (`bip i = false`) and
-`S_i†` (`bip i = true`) over all sites `i : ι`. -/
-theorem transversalAltS_eq_noncommProd (bip : ι → Bool) :
-    transversalAltS bip =
-      Finset.univ.noncommProd (siteAltS bip) (pairwise_commute_siteAltS bip) := by
-  have hX : ∀ (s : Finset ι) (hs) (j : ι),
-      (s.noncommProd (siteAltS bip) hs) (X j) =
-        if j ∈ s then (if bip j then -(Y j) else Y j) else X j := by
-    intro s hs j
-    induction s using Finset.induction with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.noncommProd_insert_of_notMem s a _ _ ha, mul_apply, ih]
-      by_cases hja : j = a
-      · subst hja
-        simp only [Finset.mem_insert, true_or, ↓reduceIte, ha]
-        exact siteAltS_X bip j
-      · simp only [Finset.mem_insert, hja, false_or]
-        split_ifs
-        · exact siteAltS_apply_of_eq_zero bip a (by simp [hja])
-        · exact siteAltS_apply_of_eq_zero bip a (by simp [hja])
-        · exact siteAltS_apply_of_eq_zero bip a (by simp [hja])
-  have hZ : ∀ (s : Finset ι) (hs) (j : ι),
-      (s.noncommProd (siteAltS bip) hs) (Z j) = Z j := by
-    intro s hs j
-    induction s using Finset.induction with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.noncommProd_insert_of_notMem s a _ _ ha, mul_apply, ih]
-      by_cases hja : j = a
-      · subst hja; exact siteAltS_Z bip j
-      · exact siteAltS_apply_of_eq_zero bip a (by simp)
-  refine ext_gen (fun j => ?_) (fun j => ?_)
-  · rw [hX, ite_eq_left (Finset.mem_univ j), GenPauli.X_def, transversalAltS_ofX]
-    have hsw : bipSignedWeight bip (Pi.single j (1 : F2)) = if bip j then -1 else 1 := by
-      unfold bipSignedWeight
-      rw [Finset.sum_eq_single j]
-      · simp [show (1 : F2).val = 1 from rfl]
-      · intro i _ hij
-        simp [hij]
-      · intro habs
-        exact absurd (Finset.mem_univ j) habs
-    cases hb : bip j
-    · simp only [Bool.false_eq_true, ↓reduceIte]
-      ext1
-      · simp [Y]
-      · simp [Y]
-      · simp [hsw, hb, Y_phase]
-    · simp only [↓reduceIte]
-      ext1
-      · simp [Y]
-      · simp [Y]
-      · simp only [hsw, hb, ↓reduceIte, Int.cast_neg, Int.cast_one, GenPauli.neg_phase, Y_phase]
-        decide
-  · rw [hZ, GenPauli.Z_def, transversalAltS_ofZ]
-
-end NoncommProd
-
 end PauliAut
 
 namespace Clifford
@@ -799,127 +641,57 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 noncomputable def transversalAltS (bip : ι → Bool) : Matrix (ι → F2) (ι → F2) ℂ :=
   Matrix.piKron fun i => Qubit.rot (if bip i then -(Real.pi / 4) else Real.pi / 4)
 
-private theorem qubit_rot_mem_unitary (θ : ℝ) : Qubit.rot θ ∈ Matrix.unitaryGroup F2 ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Qubit.rot,
-    Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal]
-  convert Matrix.diagonal_one with a
-  change star (Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I)) *
-      Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I) = 1
-  rw [Complex.star_def, ← Complex.exp_conj, ← Complex.exp_add]
-  simp [Complex.conj_ofReal, Complex.conj_I]
-
 /-- `Clifford.transversalAltS bip` is unitary. -/
 theorem transversalAltS_mem_unitaryGroup (bip : ι → Bool) :
     transversalAltS bip ∈ Matrix.unitaryGroup (ι → F2) ℂ :=
-  FT.transversal1_mem_unitaryGroup fun _ => qubit_rot_mem_unitary _
+  FT.transversal1_mem_unitaryGroup fun _ => qubit_rot_mem_unitaryGroup _
 
 /-- `Clifford.transversalAltS bip` is a single-block transversal unitary and preserves operator
 weights exactly (zero error spread). -/
 theorem opWeight_conj_transversalAltS (bip : ι → Bool)
     (E : Matrix (ι → F2) (ι → F2) ℂ) :
     Matrix.opWeight (transversalAltS bip * E * (transversalAltS bip)ᴴ) = Matrix.opWeight E :=
-  FT.opWeight_conj_transversal1 (fun _ => qubit_rot_mem_unitary _) E
+  FT.opWeight_conj_transversal1 (fun _ => qubit_rot_mem_unitaryGroup _) E
 
-private theorem rot_neg_pi_div_four_mul_toMatrix (j : ι) (Q : Pauli ι) :
-    rot (-(Real.pi / 4)) j * toMatrix Q =
-      toMatrix ((PauliAut.phaseGate j)⁻¹ Q) * rot (-(Real.pi / 4)) j := by
-  have h1 : rot (-(Real.pi / 4)) j * phaseGate j = 1 := by
-    rw [phaseGate, rot_mul_rot, neg_add_cancel, rot_eq_diagonal]
-    convert Matrix.diagonal_one with s
-    simp
-  have h2 : phaseGate j * rot (-(Real.pi / 4)) j = 1 := by
-    rw [phaseGate, rot_mul_rot, add_neg_cancel, rot_eq_diagonal]
-    convert Matrix.diagonal_one with s
-    simp
-  have hph := phaseGate_mul_toMatrix j ((PauliAut.phaseGate j)⁻¹ Q)
-  simp only [PauliAut.apply_inv_apply] at hph
-  calc rot (-(Real.pi / 4)) j * toMatrix Q
-      = rot (-(Real.pi / 4)) j * (toMatrix Q * (phaseGate j * rot (-(Real.pi / 4)) j)) := by
-        rw [h2, Matrix.mul_one]
-    _ = rot (-(Real.pi / 4)) j * ((toMatrix Q * phaseGate j) * rot (-(Real.pi / 4)) j) := by
-        simp only [Matrix.mul_assoc]
-    _ = rot (-(Real.pi / 4)) j *
-          ((phaseGate j * toMatrix ((PauliAut.phaseGate j)⁻¹ Q)) * rot (-(Real.pi / 4)) j) := by
-        rw [hph]
-    _ = (rot (-(Real.pi / 4)) j * phaseGate j) *
-          toMatrix ((PauliAut.phaseGate j)⁻¹ Q) * rot (-(Real.pi / 4)) j := by
-        simp only [Matrix.mul_assoc]
-    _ = toMatrix ((PauliAut.phaseGate j)⁻¹ Q) * rot (-(Real.pi / 4)) j := by
-        rw [h1, Matrix.one_mul]
-
-private theorem piKron_eq_noncommProd_onSite' (U : ι → Matrix F2 F2 ℂ)
-    (hcomm : ((Finset.univ : Finset ι) : Set ι).Pairwise fun i j =>
-      Commute (Qubit.onSite i (U i)) (Qubit.onSite j (U j))) :
-    Matrix.piKron U = Finset.univ.noncommProd (fun i => Qubit.onSite i (U i)) hcomm := by
-  have hstep : ∀ (s : Finset ι)
-      (hs : (s : Set ι).Pairwise fun i j =>
-        Commute (Qubit.onSite i (U i)) (Qubit.onSite j (U j))),
-      s.noncommProd (fun i => Qubit.onSite i (U i)) hs =
-        Matrix.piKron fun i => if i ∈ s then U i else 1 := by
-    intro s hs
-    induction s using Finset.induction with
-    | empty => simp [Matrix.piKron_one]
-    | insert a s ha ih =>
-      rw [Finset.noncommProd_insert_of_notMem s a _ _ ha, ih]
-      unfold Qubit.onSite
-      rw [Matrix.piKron_mul]
-      congr 1
-      funext i
-      by_cases hia : i = a
-      · subst hia; simp [ha]
-      · simp [hia]
-  rw [hstep]
-  congr 1
-  funext i
-  simp
-
-private theorem pairwise_commute_onSite' (U : ι → Matrix F2 F2 ℂ) :
-    ((Finset.univ : Finset ι) : Set ι).Pairwise fun i j =>
-      Commute (Qubit.onSite i (U i)) (Qubit.onSite j (U j)) := by
-  intro i _ j _ hij
-  change Qubit.onSite i (U i) * Qubit.onSite j (U j) = Qubit.onSite j (U j) * Qubit.onSite i (U i)
-  unfold Qubit.onSite
-  rw [Matrix.piKron_mul, Matrix.piKron_mul]
-  congr 1
-  funext k
-  by_cases hki : k = i
-  · subst hki; simp [hij]
-  · by_cases hkj : k = j
-    · subst hkj; simp [hij.symm]
-    · simp [hki, hkj]
+/-- The rotation `R_{±π/2}` times `X j` is `±Y j`, written as `i^{±1} X Z` at `j`. -/
+private theorem toMatrix_rot_mul_X (b : Bool) (j : ι) :
+    toMatrix (⟨Pi.single j 1, Pi.single j 1, if b then -1 else 1⟩ : Pauli ι) =
+      rot (2 * if b then -(Real.pi / 4) else Real.pi / 4) j * toMatrix (X j) := by
+  have e1 : Complex.exp (Real.pi / 2 * Complex.I) = Complex.I := by
+    rw [Complex.exp_mul_I, Complex.cos_pi_div_two, Complex.sin_pi_div_two]; ring
+  have e2 : Complex.exp (-(Real.pi / 2 * Complex.I)) = -Complex.I := by
+    rw [Complex.exp_neg, e1, Complex.inv_I]
+  have h3 : Complex.I ^ (-1 : ZMod 4).val = -Complex.I := Complex.I_pow_three
+  have h4 : Complex.I ^ (1 : ZMod 4).val = Complex.I := pow_one _
+  have h5 : 2 * ((Real.pi : ℂ) / 4) = Real.pi / 2 := by ring
+  ext t s
+  rw [rot_eq_diagonal, Matrix.diagonal_mul, toMatrix_X_apply, toMatrix_apply]
+  by_cases hts : t = s + Pi.single j 1
+  · subst hts
+    simp only [Pi.add_apply, Pi.single_eq_same, single_dotProduct, one_mul, ↓reduceIte, mul_one]
+    cases b <;> rcases F2.eq_zero_or_eq_one (s j) with h | h <;>
+      simp only [h, zero_add, show (1 : F2) + 1 = 0 from rfl] <;>
+      norm_num [show (1 : F2).val = 1 from rfl, h3, h4, h5, e1, e2]
+  · simp [hts]
 
 /-- `Clifford.transversalAltS bip` conjugates every Pauli matrix according to
 `PauliAut.transversalAltS bip`. -/
 theorem transversalAltS_mul_toMatrix (bip : ι → Bool) (P : Pauli ι) :
     transversalAltS bip * toMatrix P =
       toMatrix (PauliAut.transversalAltS bip P) * transversalAltS bip := by
-  let U : ι → Matrix F2 F2 ℂ := fun i =>
-    Qubit.rot (if bip i then -(Real.pi / 4) else Real.pi / 4)
-  rw [transversalAltS, piKron_eq_noncommProd_onSite' U (pairwise_commute_onSite' U),
-    PauliAut.transversalAltS_eq_noncommProd]
-  have hstep : ∀ (s : Finset ι) (hf) (hφ) (Q : Pauli ι),
-      s.noncommProd (fun i => Qubit.onSite i (U i)) hf * toMatrix Q =
-        toMatrix ((s.noncommProd (PauliAut.siteAltS bip) hφ) Q) *
-          s.noncommProd (fun i => Qubit.onSite i (U i)) hf := by
-    intro s hf hφ Q
-    induction s using Finset.induction generalizing Q with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.noncommProd_insert_of_notMem s a _ _ ha,
-        Finset.noncommProd_insert_of_notMem s a _ _ ha, PauliAut.mul_apply,
-        Matrix.mul_assoc,
-        ih (hf.mono (Finset.subset_insert a s)) (hφ.mono (Finset.subset_insert a s)) Q,
-        ← Matrix.mul_assoc]
-      have ha_mul : ∀ R : Pauli ι,
-          Qubit.onSite a (U a) * toMatrix R =
-            toMatrix (PauliAut.siteAltS bip a R) * Qubit.onSite a (U a) := by
-        intro R
-        dsimp only [U, PauliAut.siteAltS]
-        cases bip a
-        · simpa [phaseGate, rot] using phaseGate_mul_toMatrix a R
-        · simpa [rot] using rot_neg_pi_div_four_mul_toMatrix a R
-      rw [ha_mul, Matrix.mul_assoc]
-  exact hstep Finset.univ _ _ P
+  refine (toMatrix_map_mul_of_generators
+    (PauliAut.toMulAut (PauliAut.transversalAltS bip) : Pauli ι ≃* Pauli ι).toMonoidHom
+    (PauliAut.apply_scalar _ _) (fun j => ?_) (fun j => ?_) P).symm
+  · have hw : bipSignedWeight bip (Pi.single j (1 : F2)) = if bip j then -1 else 1 := by
+      rw [bipSignedWeight, Finset.sum_eq_single_of_mem j (Finset.mem_univ j)
+        fun i _ hij => by simp [hij]]
+      simp [show (1 : F2).val = 1 from rfl]
+    rw [transversalAltS, piKron_rot_mul_toMatrix_X, ← toMatrix_rot_mul_X, MulEquiv.coe_toMonoidHom,
+      PauliAut.toMulAut_apply, GenPauli.X_def, PauliAut.transversalAltS_ofX, hw]
+    congr 3
+    split_ifs <;> simp
+  · rw [transversalAltS, piKron_rot_mul_toMatrix_Z, MulEquiv.coe_toMonoidHom,
+      PauliAut.toMulAut_apply, GenPauli.Z_def, PauliAut.transversalAltS_ofZ]
 
 /-- `Clifford.transversalAltS bip` belongs to the Clifford group. -/
 theorem transversalAltS_mem_clifford (bip : ι → Bool) :
@@ -1137,85 +909,41 @@ theorem tri17_isDoublyEvenFaces : tri17.IsDoublyEvenFaces := by
 theorem tri17_isDoublyEven : tri17.toCSSCode.IsDoublyEven :=
   tri17.isDoublyEven tri17_isDoublyEvenFaces
 
-/-- Sparse right inverse of `tri17.checkMatrix`, certifying full rank `8`. -/
-def tri17RightInverse : Matrix (Fin 17) (Fin 8) F2 :=
-  Matrix.of fun v f =>
-    match v.val with
-    | 0 => ![1, 0, 0, 0, 0, 0, 0, 0] f
-    | 8 => ![1, 0, 1, 0, 0, 0, 0, 0] f
-    | 10 => ![0, 0, 0, 0, 0, 0, 1, 0] f
-    | 11 => ![1, 1, 1, 0, 0, 0, 1, 0] f
-    | 12 => ![0, 0, 0, 0, 0, 1, 0, 0] f
-    | 13 => ![0, 0, 0, 1, 0, 1, 0, 0] f
-    | 15 => ![0, 0, 0, 0, 1, 0, 0, 0] f
-    | 16 => ![0, 0, 0, 0, 1, 0, 0, 1] f
-    | _ => 0
+/-- A rank of the faces of `tri17` for which each has a vertex of its own. -/
+def tri17Rank : Fin 8 → ℕ := ![0, 1, 0, 1, 0, 0, 0, 1]
 
-theorem tri17_checkMatrix_mul_rightInverse : tri17.checkMatrix * tri17RightInverse = 1 := by
+theorem tri17_exists_mem_face : ∀ f, ∃ v ∈ tri17.face f, ∀ g ≠ f, tri17Rank g ≤ tri17Rank f →
+    v ∉ tri17.face g := by
   decide
 
 theorem tri17_card : Fintype.card (Fin 17) = 17 := Fintype.card_fin 17
 
 /-- `tri17.toCSSCode.C_X` has dimension `8`. -/
 theorem tri17_finrank_C_X : Module.finrank F2 tri17.toCSSCode.C_X = 8 :=
-  (LinearCode.finrank_ofGenerator_of_mul_eq_one tri17_checkMatrix_mul_rightInverse).trans
-    (Fintype.card_fin 8)
+  (tri17.finrank_C_X_of_peel tri17Rank tri17_exists_mem_face).trans (Fintype.card_fin 8)
 
 /-- `tri17` has stabilizer rank `16`. -/
 theorem tri17_rank : tri17.toStabCode.rank = 16 := by
   rw [ColorComplex2D.toStabCode, CSSCode.rank_toStabCode, ← tri17.isSelfDual, tri17_finrank_C_X]
 
 /-- `tri17` encodes exactly `1` logical qubit. -/
-theorem tri17_numLogical : tri17.toStabCode.numLogical = 1 := by
-  have h := tri17.toCSSCode.numLogical_toStabCode_add
-  rw [← tri17.isSelfDual, tri17_finrank_C_X, tri17_card] at h
-  change tri17.toStabCode.numLogical + 8 + 8 = 17 at h
-  omega
+theorem tri17_numLogical : tri17.toStabCode.numLogical = 1 :=
+  tri17.numLogical_eq_one_of_peel (by simp) tri17Rank tri17_exists_mem_face
 
-/-- A minimum-weight (weight-5) logical operator on the Red boundary `{12, 13, 14, 15, 16}` of
-`tri17`. -/
-def tri17LightWord : Fin 17 → F2 :=
-  colorIndicator ({12, 13, 14, 15, 16} : Finset (Fin 17))
-
-theorem tri17LightWord_mem_dual : tri17LightWord ∈ tri17.toCSSCode.C_Z.dual := by
-  rw [ColorComplex2D.toCSSCode_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
-  decide
-
-theorem tri17LightWord_notMem_C_X : tri17LightWord ∉ tri17.toCSSCode.C_X := by
-  intro hmem
-  have heven := tri17.even_hammingNorm_C_X hmem
-  have hw : hammingNorm tri17LightWord = 5 := by decide
-  rw [hw] at heven
-  omega
-
-private def tri17Masks : List ℕ :=
-  List.ofFn fun i : Fin 8 => (SyndromePacking.bitmask 17).enc (tri17.checkMatrix.row i)
-
-private theorem tri17_allCosetWeightGE :
-    allCosetWeightGE 17 5 tri17Masks ((SyndromePacking.bitmask 17).enc 1) = true := by
-  decide
-
-/-- The `X`-distance of the `[[17, 1, 5]]` `4.8.8` triangular color code is `5`. -/
-theorem tri17_xDistance : tri17.toCSSCode.xDistance = 5 := by
-  refine le_antisymm ?_ ?_
-  · have hle := iInf_le
-      (fun x : {x : Fin 17 → F2 // x ∈ tri17.toCSSCode.C_Z.dual ∧ x ∉ tri17.toCSSCode.C_X} =>
-        (hammingNorm x.val : ℕ∞))
-      ⟨tri17LightWord, tri17LightWord_mem_dual, tri17LightWord_notMem_C_X⟩
-    have h5 : hammingNorm tri17LightWord = 5 := by decide
-    simpa [CSSCode.xDistance, h5] using hle
-  · rw [show (5 : ℕ∞) = ((5 : ℕ) : ℕ∞) from rfl, CSSCode.le_xDistance_iff,
-      tri17.xDistGE_iff_one_add (by decide) tri17_numLogical 5]
-    exact coset_hammingNorm_ge_of_allCosetWeightGE tri17.checkMatrix 1 rfl rfl
-      tri17_allCosetWeightGE
+/-- The `X`-distance of the `[[17, 1, 5]]` `4.8.8` triangular color code is `5`: a logical
+operator of weight `5` is supported on `{12, 13, 14, 15, 16}`. -/
+theorem tri17_xDistance : tri17.toCSSCode.xDistance = 5 :=
+  tri17.xDistance_eq_of_xDistGE (s := {12, 13, 14, 15, 16}) (by decide) (by decide)
+    (tri17.xDistGE_of_trellis (b := 7) (e := 3) (d := 4) (by decide) tri17_numLogical
+      ![0, 0, 1, 2, 4, 3, 6, 5] (by decide +kernel))
 
 /-- The `Z`-distance of the `[[17, 1, 5]]` `4.8.8` triangular color code is `5`. -/
-theorem tri17_zDistance : tri17.toCSSCode.zDistance = 5 := by
-  rw [← tri17.isSelfDual.xDistance_eq_zDistance, tri17_xDistance]
+theorem tri17_zDistance : tri17.toCSSCode.zDistance = 5 :=
+  tri17.zDistance_eq_xDistance.trans tri17_xDistance
 
 /-- The quantum distance of the `[[17, 1, 5]]` `4.8.8` triangular color code is `5`. -/
-theorem tri17_distance : tri17.toStabCode.distance = 5 := by
-  rw [ColorComplex2D.toStabCode, tri17.isSelfDual.distance_toStabCode, tri17_xDistance]
+theorem tri17_distance : tri17.toStabCode.distance = 5 :=
+  tri17.distance_eq_xDistance.trans tri17_xDistance
 
 /-- Transversal `CNOT` preserves the two-block code space of `tri17` (`[[17, 1, 5]]`). -/
 theorem tri17_transversalCNOT :
@@ -1276,85 +1004,38 @@ theorem tri19_not_isDoublyEven : ¬ tri19.toCSSCode.IsDoublyEven := by
   rw [h6] at h0
   omega
 
-/-- Sparse right inverse of `tri19.checkMatrix`, certifying full rank `9`. -/
-def tri19RightInverse : Matrix (Fin 19) (Fin 9) F2 :=
-  Matrix.of fun v f =>
-    match v.val with
-    | 5 => ![1, 0, 0, 0, 0, 0, 0, 0, 0] f
-    | 8 => ![0, 1, 0, 0, 0, 0, 0, 0, 0] f
-    | 11 => ![0, 0, 1, 0, 0, 0, 0, 0, 0] f
-    | 13 => ![0, 0, 0, 1, 0, 0, 0, 0, 0] f
-    | 14 => ![0, 0, 0, 0, 1, 0, 0, 0, 0] f
-    | 15 => ![0, 0, 0, 0, 0, 1, 0, 0, 0] f
-    | 16 => ![1, 0, 0, 1, 0, 0, 1, 0, 0] f
-    | 17 => ![0, 1, 0, 0, 1, 0, 0, 1, 0] f
-    | 18 => ![0, 0, 1, 0, 0, 1, 0, 0, 1] f
-    | _ => 0
-
-theorem tri19_checkMatrix_mul_rightInverse : tri19.checkMatrix * tri19RightInverse = 1 := by
+theorem tri19_exists_mem_face : ∀ f, ∃ v ∈ tri19.face f, ∀ g ≠ f, Fin.val g ≤ Fin.val f →
+    v ∉ tri19.face g := by
   decide
 
 theorem tri19_card : Fintype.card (Fin 19) = 19 := Fintype.card_fin 19
 
 /-- `tri19.toCSSCode.C_X` has dimension `9`. -/
 theorem tri19_finrank_C_X : Module.finrank F2 tri19.toCSSCode.C_X = 9 :=
-  (LinearCode.finrank_ofGenerator_of_mul_eq_one tri19_checkMatrix_mul_rightInverse).trans
-    (Fintype.card_fin 9)
+  (tri19.finrank_C_X_of_peel Fin.val tri19_exists_mem_face).trans (Fintype.card_fin 9)
 
 /-- `tri19` has stabilizer rank `18`. -/
 theorem tri19_rank : tri19.toStabCode.rank = 18 := by
   rw [ColorComplex2D.toStabCode, CSSCode.rank_toStabCode, ← tri19.isSelfDual, tri19_finrank_C_X]
 
 /-- `tri19` encodes exactly `1` logical qubit. -/
-theorem tri19_numLogical : tri19.toStabCode.numLogical = 1 := by
-  have h := tri19.toCSSCode.numLogical_toStabCode_add
-  rw [← tri19.isSelfDual, tri19_finrank_C_X, tri19_card] at h
-  change tri19.toStabCode.numLogical + 9 + 9 = 19 at h
-  omega
+theorem tri19_numLogical : tri19.toStabCode.numLogical = 1 :=
+  tri19.numLogical_eq_one_of_peel (by simp) Fin.val tri19_exists_mem_face
 
-/-- A minimum-weight (weight-5) logical operator `{8, 9, 15, 17, 18}` of `tri19`. -/
-def tri19LightWord : Fin 19 → F2 :=
-  colorIndicator ({8, 9, 15, 17, 18} : Finset (Fin 19))
-
-theorem tri19LightWord_mem_dual : tri19LightWord ∈ tri19.toCSSCode.C_Z.dual := by
-  rw [ColorComplex2D.toCSSCode_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
-  decide
-
-theorem tri19LightWord_notMem_C_X : tri19LightWord ∉ tri19.toCSSCode.C_X := by
-  intro hmem
-  have heven := tri19.even_hammingNorm_C_X hmem
-  have hw : hammingNorm tri19LightWord = 5 := by decide
-  rw [hw] at heven
-  omega
-
-private def tri19Masks : List ℕ :=
-  List.ofFn fun i : Fin 9 => (SyndromePacking.bitmask 19).enc (tri19.checkMatrix.row i)
-
-private theorem tri19_allCosetWeightGE :
-    allCosetWeightGE 19 5 tri19Masks ((SyndromePacking.bitmask 19).enc 1) = true := by
-  decide
-
-/-- The `X`-distance of the `[[19, 1, 5]]` `6.6.6` triangular color code is `5`. -/
-theorem tri19_xDistance : tri19.toCSSCode.xDistance = 5 := by
-  refine le_antisymm ?_ ?_
-  · have hle := iInf_le
-      (fun x : {x : Fin 19 → F2 // x ∈ tri19.toCSSCode.C_Z.dual ∧ x ∉ tri19.toCSSCode.C_X} =>
-        (hammingNorm x.val : ℕ∞))
-      ⟨tri19LightWord, tri19LightWord_mem_dual, tri19LightWord_notMem_C_X⟩
-    have h5 : hammingNorm tri19LightWord = 5 := by decide
-    simpa [CSSCode.xDistance, h5] using hle
-  · rw [show (5 : ℕ∞) = ((5 : ℕ) : ℕ∞) from rfl, CSSCode.le_xDistance_iff,
-      tri19.xDistGE_iff_one_add (by decide) tri19_numLogical 5]
-    exact coset_hammingNorm_ge_of_allCosetWeightGE tri19.checkMatrix 1 rfl rfl
-      tri19_allCosetWeightGE
+/-- The `X`-distance of the `[[19, 1, 5]]` `6.6.6` triangular color code is `5`: a logical
+operator of weight `5` is supported on `{8, 9, 15, 17, 18}`. -/
+theorem tri19_xDistance : tri19.toCSSCode.xDistance = 5 :=
+  tri19.xDistance_eq_of_xDistGE (s := {8, 9, 15, 17, 18}) (by decide) (by decide)
+    (tri19.xDistGE_of_trellis (b := 7) (e := 3) (d := 4) (by decide) tri19_numLogical
+      ![0, 1, 2, 3, 4, 5, 6, 0, 1] (by decide +kernel))
 
 /-- The `Z`-distance of the `[[19, 1, 5]]` `6.6.6` triangular color code is `5`. -/
-theorem tri19_zDistance : tri19.toCSSCode.zDistance = 5 := by
-  rw [← tri19.isSelfDual.xDistance_eq_zDistance, tri19_xDistance]
+theorem tri19_zDistance : tri19.toCSSCode.zDistance = 5 :=
+  tri19.zDistance_eq_xDistance.trans tri19_xDistance
 
 /-- The quantum distance of the `[[19, 1, 5]]` `6.6.6` triangular color code is `5`. -/
-theorem tri19_distance : tri19.toStabCode.distance = 5 := by
-  rw [ColorComplex2D.toStabCode, tri19.isSelfDual.distance_toStabCode, tri19_xDistance]
+theorem tri19_distance : tri19.toStabCode.distance = 5 :=
+  tri19.distance_eq_xDistance.trans tri19_xDistance
 
 /-- Transversal `CNOT` preserves the two-block code space of `tri19` (`[[19, 1, 5]]`). -/
 theorem tri19_transversalCNOT :
@@ -2592,26 +2273,7 @@ theorem C_Z_dual_eq_sup_one (K : ColorComplex3D V C F) (hface : ∀ f, 2 ∣ (K.
     obtain ⟨m, hm⟩ := hodd
     obtain ⟨r, hr⟩ := h8
     omega
-  have h1ne : (1 : V → F2) ≠ 0 := fun h0 => h1not (h0 ▸ K.toCSSCode.C_X.zero_mem)
-  have hle : K.toCSSCode.C_X ⊔ Submodule.span F2 {(1 : V → F2)} ≤ K.toCSSCode.C_Z.dual :=
-    sup_le K.toCSSCode.orth ((Submodule.span_singleton_le_iff_mem _ _).2 h1mem)
-  have hinf : K.toCSSCode.C_X ⊓ Submodule.span F2 {(1 : V → F2)} = ⊥ := by
-    refine eq_bot_iff.2 fun v hv => ?_
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hv.2
-    rcases F2.eq_zero_or_eq_one c with rfl | rfl
-    · simp
-    · rw [one_smul] at hv
-      exact absurd hv.1 h1not
-  have hadd1 := K.toCSSCode.numLogical_toStabCode_add
-  have hadd2 := LinearCode.finrank_dual_add_finrank K.toCSSCode.C_Z
-  have hsup := Submodule.finrank_sup_add_finrank_inf_eq K.toCSSCode.C_X
-    (Submodule.span F2 {(1 : V → F2)})
-  rw [hinf, finrank_bot, add_zero, finrank_span_singleton h1ne] at hsup
-  have hk' : K.toCSSCode.toStabCode.numLogical = 1 := hk
-  have hfr : Module.finrank F2 ↥(K.toCSSCode.C_X ⊔ Submodule.span F2 {(1 : V → F2)}) =
-      Module.finrank F2 K.toCSSCode.C_Z.dual := by
-    omega
-  exact (Submodule.eq_of_le_of_finrank_eq hle hfr).symm
+  exact CSSCode.C_Z_dual_eq_sup_span K.toCSSCode hk h1mem h1not
 
 /-- **Automatic trilinear-form criterion for `k = 1` 3D color codes**: every `k = 1` 3D color code
 with even-weight faces on an odd number of qubits unconditionally satisfies

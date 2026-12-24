@@ -826,7 +826,7 @@ theorem link_facts (hP : (P.map Prod.fst).Nodup) {pre rest : List (L × Op Q)} {
   refine ⟨fun q => ?_, ?_, hnd.2.1.1⟩
   · rw [← hpre, skel_append, skel_cons]
     exact BitTower.nextUse_append _ hlpre q
-  · rw [← hpre, skel_append, skel_cons, BitTower.outs_append _ hlpre, Op.supp_toBit]
+  · rw [← hpre, skel_append, skel_cons, BitTower.outs_append _ hlpre, Op.hasSupp_toBit]
 
 omit [Fintype L] in
 theorem link_of (hP : (P.map Prod.fst).Nodup) {pre rest : List (L × Op Q)} {l : L} {op : Op Q}
@@ -1287,23 +1287,6 @@ theorem trGad_reg_self (b : Bool) (l : L) (r : Site P → Bool) (tr : TrSt Q L) 
   | _ => cases b <;> rfl
 
 omit [Fintype L] in
-theorem mem_ecsOf_of {l : L} {qs : List Q} {k : Lnk P} (hk : k.val.1 = l) (hq : k.val.2 ∈ qs)
-    (a : Bool × HLoc) : (DagExRec.Site.ec k a : Site P) ∈ (ecsOf P l qs).map Prod.fst := by
-  obtain ⟨⟨l', q⟩, hkl⟩ := k
-  simp only at hk hq
-  subst hk
-  have hs : (DagExRec.Site.ec (⟨(l', q), hkl⟩ : Lnk P) a : Site P) ∈
-      (ecProg P ⟨(l', q), hkl⟩).map Prod.fst := by
-    rw [ecProg_fst, List.mem_append]
-    obtain ⟨h, g⟩ := a
-    cases h
-    · exact Or.inl (List.mem_map.mpr ⟨g, mem_hLabels g, rfl⟩)
-    · exact Or.inr (List.mem_map.mpr ⟨g, mem_hLabels g, rfl⟩)
-  obtain ⟨y, hy, hye⟩ := List.mem_map.mp hs
-  refine List.mem_map.mpr ⟨y, List.mem_flatMap.mpr ⟨q, hq, ?_⟩, hye⟩
-  rw [dite_eq_left hkl]
-  exact hy
-
 variable (o) in
 /-- The records of the block of a location are valid. -/
 def ValidBlock (x : L × Op Q) (r : Site P → Bool) : Prop :=

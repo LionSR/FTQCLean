@@ -34,6 +34,7 @@ B. W. Reichardt, Phys. Rev. Lett. 121, 050502 (2018), arXiv:1705.02329.
 -/
 
 open Finset
+open BitCheck
 
 namespace PauliFrame
 
@@ -388,22 +389,6 @@ private def codeSingle : List ℕ :=
 
 private theorem code_single_eq : ∀ i : Fin 17, code (Pi.single i 1) = codeSingle.getD i 0 := by
   decide +kernel
-
-/-- A list of numbers as the set bits of one number, for fast membership tests. -/
-private def bitsOf (l : List ℕ) : ℕ := List.rec 0 (fun a _ r => Nat.lor (Nat.pow 2 a) r) l
-
-private theorem testBit_bitsOf (l : List ℕ) (x : ℕ) : (bitsOf l).testBit x = true ↔ x ∈ l := by
-  induction l with
-  | nil => simp [bitsOf]
-  | cons a l ih =>
-    change (2 ^ a ||| bitsOf l).testBit x = true ↔ _
-    rw [Nat.testBit_lor, Nat.testBit_two_pow, Bool.or_eq_true, ih, List.mem_cons,
-      decide_eq_true_iff, eq_comm]
-
-private theorem notMem_of_bitsOf {l : List ℕ} {x : ℕ} (h : (!(bitsOf l).testBit x) = true) :
-    x ∉ l := fun hx => by
-  rw [(testBit_bitsOf l x).2 hx] at h
-  exact absurd h (by decide)
 
 theorem code_single_mem_yOne : ∀ i : Fin 17, code (Pi.single i (1 : F2)) ∈ yOne := by
   simp only [code_single_eq]

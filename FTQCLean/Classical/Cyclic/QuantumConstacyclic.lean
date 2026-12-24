@@ -318,49 +318,6 @@ theorem exists_code [DecidableEq L] (hL : finrank K L = 2) {lam : L} (hlam : lam
   have := hgZ _ (hcons j hj)
   simpa only [zeta, pow_val_natCast hα] using this
 
-/-- **Quantum constacyclic codes from root conditions, odd characteristic**: if every nonzero
-word vanishing on `ζ(Z)` has weight at least `δ`, there is a `[[n, n - 2|Z|, ≥ δ]]_q` code. -/
-theorem exists_fieldStabCode_of_roots {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) K] (hp : Odd p)
-    [DecidableEq K] [DecidableEq L] (hL : finrank K L = 2) {lam : L} (hlam : lam ≠ 0)
-    (hα : IsPrimitiveRoot α n) (hβ : β ^ n = algebraMap L M lam) {s : ℕ}
-    (hs : β ^ (Fintype.card K + 1) = α ^ s) (Z : Finset (ZMod n))
-    (hZfrob : ∀ k ∈ Z, ∃ k' ∈ Z, zeta α β k' = zeta α β k ^ Fintype.card L)
-    (hZdisj : ∀ k ∈ Z, -(s : ZMod n) - (Fintype.card K : ZMod n) * k ∉ Z) {δ : ℕ}
-    (hdist : ∀ y : ZMod n → L, y ≠ 0 → (∀ k ∈ Z, aeval (zeta α β k) (toPoly L y) = 0) →
-      δ ≤ hammingNorm y) :
-    ∃ (S : FieldStabCode p K (ZMod n)) (hS : S.IsTrue),
-      S.numLogicalF hS + 2 * #Z = n ∧ S.DistGE δ := by
-  classical
-  obtain ⟨A, hA, hdim, -, hroots⟩ := exists_code_roots hL hlam hα hβ hs Z hZfrob hZdisj
-  obtain ⟨β', hβ'⟩ := ReedSolomon.exists_frob_ne hL
-  obtain ⟨S, hS, h1, h2⟩ := Hermitian.exists_fieldStabCode (ReedSolomon.frob (K := K)) hp
-    (ReedSolomon.frob_frob hL) hβ' hL A hA (d := δ)
-    fun y hy hyA => hdist y (fun h => hyA (h ▸ A.zero_mem)) (hroots y hy)
-  refine ⟨S, hS, ?_, h2⟩
-  rw [hdim, ZMod.card] at h1
-  exact h1
-
-/-- **Quantum constacyclic codes from root conditions, characteristic two**. -/
-theorem exists_evenFieldStabCode_of_roots [Algebra (ZMod 2) K] [DecidableEq K] [DecidableEq L]
-    (hL : finrank K L = 2) {lam : L} (hlam : lam ≠ 0)
-    (hα : IsPrimitiveRoot α n) (hβ : β ^ n = algebraMap L M lam) {s : ℕ}
-    (hs : β ^ (Fintype.card K + 1) = α ^ s) (Z : Finset (ZMod n))
-    (hZfrob : ∀ k ∈ Z, ∃ k' ∈ Z, zeta α β k' = zeta α β k ^ Fintype.card L)
-    (hZdisj : ∀ k ∈ Z, -(s : ZMod n) - (Fintype.card K : ZMod n) * k ∉ Z) {δ : ℕ}
-    (hdist : ∀ y : ZMod n → L, y ≠ 0 → (∀ k ∈ Z, aeval (zeta α β k) (toPoly L y) = 0) →
-      δ ≤ hammingNorm y) :
-    ∃ (S : EvenFieldStabCode K (ZMod n)) (hS : S.IsTrue),
-      S.numLogicalF hS + 2 * #Z = n ∧ S.DistGE δ := by
-  classical
-  obtain ⟨A, hA, hdim, -, hroots⟩ := exists_code_roots hL hlam hα hβ hs Z hZfrob hZdisj
-  obtain ⟨β', hβ'⟩ := ReedSolomon.exists_frob_ne hL
-  obtain ⟨S, hS, h1, h2⟩ := Hermitian.exists_evenFieldStabCode (ReedSolomon.frob (K := K))
-    (ReedSolomon.frob_frob hL) hβ' hL A hA (d := δ)
-    fun y hy hyA => hdist y (fun h => hyA (h ▸ A.zero_mem)) (hroots y hy)
-  refine ⟨S, hS, ?_, h2⟩
-  rw [hdim, ZMod.card] at h1
-  exact h1
-
 /-- **Quantum constacyclic codes, odd characteristic**: a `[[n, n - 2|Z|, ≥ δ]]_q` code. -/
 theorem exists_fieldStabCode {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) K] (hp : Odd p)
     [DecidableEq K] (hL : finrank K L = 2) {lam : L} (hlam : lam ≠ 0)
@@ -373,13 +330,8 @@ theorem exists_fieldStabCode {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) K] (hp :
       S.numLogicalF hS + 2 * #Z = n ∧ S.DistGE δ := by
   classical
   obtain ⟨A, hA, hdim, hd⟩ := exists_code hL hlam hα hβ hs Z hZfrob hZdisj hcons
-  obtain ⟨β', hβ'⟩ := ReedSolomon.exists_frob_ne hL
-  obtain ⟨S, hS, h1, h2⟩ := Hermitian.exists_fieldStabCode (ReedSolomon.frob (K := K)) hp
-    (ReedSolomon.frob_frob hL) hβ' hL A hA (d := δ)
-    fun y hy hyA => hd y hy fun h => hyA (h ▸ A.zero_mem)
-  refine ⟨S, hS, ?_, h2⟩
-  rw [hdim, ZMod.card] at h1
-  exact h1
+  have h := ReedSolomon.exists_fieldStabCode_of_hermitianDual hp hL A hA hd
+  rwa [hdim, ZMod.card] at h
 
 /-- **Quantum constacyclic codes, characteristic two**: a `[[n, n - 2|Z|, ≥ δ]]_q` code. -/
 theorem exists_evenFieldStabCode [Algebra (ZMod 2) K] [DecidableEq K]
@@ -393,13 +345,8 @@ theorem exists_evenFieldStabCode [Algebra (ZMod 2) K] [DecidableEq K]
       S.numLogicalF hS + 2 * #Z = n ∧ S.DistGE δ := by
   classical
   obtain ⟨A, hA, hdim, hd⟩ := exists_code hL hlam hα hβ hs Z hZfrob hZdisj hcons
-  obtain ⟨β', hβ'⟩ := ReedSolomon.exists_frob_ne hL
-  obtain ⟨S, hS, h1, h2⟩ := Hermitian.exists_evenFieldStabCode (ReedSolomon.frob (K := K))
-    (ReedSolomon.frob_frob hL) hβ' hL A hA (d := δ)
-    fun y hy hyA => hd y hy fun h => hyA (h ▸ A.zero_mem)
-  refine ⟨S, hS, ?_, h2⟩
-  rw [hdim, ZMod.card] at h1
-  exact h1
+  have h := ReedSolomon.exists_evenFieldStabCode_of_hermitianDual hL A hA hd
+  rwa [hdim, ZMod.card] at h
 
 end Main
 

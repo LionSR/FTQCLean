@@ -478,9 +478,6 @@ def cbad (C : BitCircuit Out) : (m : ℕ) → Finset (tower t C m).L → Finset 
 @[simp]
 theorem cbad_zero (C : BitCircuit Out) (Φ : Finset (tower t C 0).L) : cbad t C 0 Φ = Φ := rfl
 
-theorem cbad_succ (C : BitCircuit Out) (m : ℕ) (Φ : Finset (tower t C (m + 1)).L) :
-    cbad t C (m + 1) Φ = cbad t C m (ubadSet t (tower t C m) Φ) := rfl
-
 /-- **Correctness of the good part of the tower** (Theorem 14.2 and Lemma 14.5, iterated): if
 the level-`0` fault path of `Φ` is empty, every run of the level-`m` simulation with faults
 confined to `Φ`, whatever the faulty locations output, has the ideal outcome of `C`. -/

@@ -24,7 +24,6 @@ than `k` faults in some round have probability at most `T · 2^{-(k+1)}`.
 
 * `QuantumTanner.hX_mulVec_apply`, `QuantumTanner.measSynX_hX_add`: the `X`-checks.
 * `QuantumTanner.singleShot_memory_Z_measured_of_faults`.
-* `QuantumTanner.hammingNorm_add_le_of_disjoint`: weights of errors on disjoint location sets.
 * `QuantumTanner.singleShot_pauli_memory_measured_stochastic`: the Pauli memory with faults on
   qubits and on the measured bits of both types of checks.
 -/
@@ -71,39 +70,19 @@ theorem measSynX_hX_add (e : Sq A B → F2) (ζ : XRow CA CB → F2) :
     measSynX CA CB (hX CA CB *ᵥ e + ζ) =
       noisySynU CA.dual CB.dual (false, false) e (liftNoiseX CA CB ζ) := by
   funext v
-  simp only [measSynX, noisySynU, liftNoiseX]
-  rw [Submodule.Quotient.eq]
-  have hfun : (fun i => (hX CA CB *ᵥ e + ζ) (v, i)) =
-      pairing (xLoc CA CB) (ckVw (false, false) e v) + fun i => ζ (v, i) := by
-    funext i
-    simp only [Pi.add_apply, hX_mulVec_apply]
-  rw [hfun, lift_add]
-  have : lift (xLoc CA CB) (pairing (xLoc CA CB) (ckVw (false, false) e v)) +
-      lift (xLoc CA CB) (fun i => ζ (v, i)) -
-      (ckVw (false, false) e v + lift (xLoc CA CB) fun i => ζ (v, i)) =
-      ckVw (false, false) e v +
-        lift (xLoc CA CB) (pairing (xLoc CA CB) (ckVw (false, false) e v)) := by
-    rw [sub_eq_iff_eq_add]
-    rw [show ckVw (false, false) e v +
-          lift (xLoc CA CB) (pairing (xLoc CA CB) (ckVw (false, false) e v)) +
-        (ckVw (false, false) e v + lift (xLoc CA CB) fun i => ζ (v, i)) =
-        lift (xLoc CA CB) (pairing (xLoc CA CB) (ckVw (false, false) e v)) +
-        lift (xLoc CA CB) (fun i => ζ (v, i)) +
-          (ckVw (false, false) e v + ckVw (false, false) e v) by abel,
-      add_self_F2, add_zero]
-  rw [this, dualTensor_eq_dual_productCode, dual_dual, dual_dual]
-  exact add_lift_pairing_mem_dual _ _
+  have h : (fun i => (hX CA CB *ᵥ e + ζ) (v, i)) =
+      pairing (xLoc CA CB) (ckVw (false, false) e v) + fun i => ζ (v, i) :=
+    funext fun i => congrArg (· + ζ (v, i)) (hX_mulVec_apply e v i)
+  rw [measSynX, noisySynU, Submodule.Quotient.eq, dualTensor_eq_dual_productCode, dual_dual,
+    dual_dual, h]
+  exact lift_pairing_add_sub_mem_dual _ _ _
 
 omit [Group G] [DecidableEq G] in
 /-- The syndrome noise of flipped measured bits of the `X`-checks has weight at most `|A| |B|` per
 flipped bit. -/
 theorem noiseWt_liftNoiseX_le (ζ : XRow CA CB → F2) :
-    noiseWt (liftNoiseX CA CB ζ) ≤ A.card * B.card * hammingNorm ζ := by
-  rw [noiseWt, ← sum_hammingNorm_curry, Finset.mul_sum]
-  refine Finset.sum_le_sum fun v _ => ?_
-  have := hammingNorm_lift_le (xLoc CA CB) fun i => ζ (v, i)
-  rw [Fintype.card_prod, Fintype.card_coe, Fintype.card_coe] at this
-  exact this.trans (le_of_eq (Nat.mul_comm _ _))
+    noiseWt (liftNoiseX CA CB ζ) ≤ A.card * B.card * hammingNorm ζ :=
+  noiseWt_lift_le (xLoc CA CB) ζ
 
 /-- **A phase-flip single-shot memory read from measured bits.** -/
 theorem singleShot_memory_Z_measured_of_faults {ε α δ L lamA lamB : ℝ} {d : ℕ} (hε : 0 < ε)
@@ -162,36 +141,6 @@ theorem singleShot_memory_Z_measured_of_faults {ε α δ L lamA lamB : ℝ} {d :
 
 /-! ### The Pauli memory on one fault path -/
 
-/-- Errors supported on two disjoint sets of locations of round `t` have total weight at most the
-number of faults of that round. -/
-theorem hammingNorm_add_le_of_disjoint {Loc X Y : Type*} [Fintype X] [Fintype Y]
-    {T : ℕ} (Φ : Finset (Fin T × Loc)) (t : Fin T) (i : X → Loc)
-    (j : Y → Loc) (hi : Function.Injective i) (hj : Function.Injective j)
-    (hij : ∀ x y, i x ≠ j y) (f : X → F2) (g : Y → F2)
-    (hf : ∀ x, f x ≠ 0 → (t, i x) ∈ Φ) (hg : ∀ y, g y ≠ 0 → (t, j y) ∈ Φ) :
-    hammingNorm f + hammingNorm g ≤ #(Φ.filter (·.1 = t)) := by
-  classical
-  set S1 : Finset X := {x | f x ≠ 0}
-  set S2 : Finset Y := {y | g y ≠ 0}
-  let e1 : X ↪ Fin T × Loc := ⟨fun x => (t, i x), fun a b h => hi (by simpa using h)⟩
-  let e2 : Y ↪ Fin T × Loc := ⟨fun y => (t, j y), fun a b h => hj (by simpa using h)⟩
-  have hsub : S1.map e1 ∪ S2.map e2 ⊆ Φ.filter (·.1 = t) := by
-    intro z hz
-    rcases Finset.mem_union.1 hz with h | h
-    · obtain ⟨x, hx, rfl⟩ := Finset.mem_map.1 h
-      exact Finset.mem_filter.2 ⟨hf x (Finset.mem_filter.1 hx).2, rfl⟩
-    · obtain ⟨y, hy, rfl⟩ := Finset.mem_map.1 h
-      exact Finset.mem_filter.2 ⟨hg y (Finset.mem_filter.1 hy).2, rfl⟩
-  have hdisj : Disjoint (S1.map e1) (S2.map e2) := by
-    refine Finset.disjoint_left.2 fun z hz1 hz2 => ?_
-    obtain ⟨x, -, rfl⟩ := Finset.mem_map.1 hz1
-    obtain ⟨y, -, h⟩ := Finset.mem_map.1 hz2
-    have h' : ((t, j y) : Fin T × Loc) = (t, i x) := h
-    exact hij x y (Prod.ext_iff.1 h').2.symm
-  have := Finset.card_le_card hsub
-  rw [Finset.card_union_of_disjoint hdisj, Finset.card_map, Finset.card_map] at this
-  exact this
-
 variable (CA CB) in
 /-- The locations of a round of the Pauli memory: a qubit, a measured bit of a `Z`-check or a
 measured bit of an `X`-check. -/
@@ -201,14 +150,8 @@ omit [Group G] [DecidableEq G] in
 /-- A round of the Pauli memory has at most `5 |G| Δ²` locations. -/
 theorem card_roundLocP_le (hA : A.card = Δ) (hB : B.card = Δ) :
     Fintype.card (RoundLocP CA CB) ≤ 5 * Fintype.card G * Δ ^ 2 := by
-  have hP : Module.finrank F2 (zLoc CA CB) ≤ Δ ^ 2 := by
-    refine (Submodule.finrank_le _).trans (le_of_eq ?_)
-    rw [Module.finrank_fintype_fun_eq_card, Fintype.card_prod, Fintype.card_coe,
-      Fintype.card_coe, hA, hB, sq]
-  have hP' : Module.finrank F2 (xLoc CA CB) ≤ Δ ^ 2 := by
-    refine (Submodule.finrank_le _).trans (le_of_eq ?_)
-    rw [Module.finrank_fintype_fun_eq_card, Fintype.card_prod, Fintype.card_coe,
-      Fintype.card_coe, hA, hB, sq]
+  have hP := finrank_loc_le (zLoc CA CB) hA hB
+  have hP' := finrank_loc_le (xLoc CA CB) hA hB
   simp only [RoundLocP, ZRow, XRow, Fintype.card_sum, Fintype.card_prod, Fintype.card_coe, hA,
     hB, Fintype.card_bool, Fintype.card_fin]
   nlinarith [Nat.zero_le (Fintype.card G)]
@@ -283,38 +226,22 @@ theorem singleShot_pauli_memory_measured_stochastic {ε α δ L lamA lamB : ℝ}
       xX T + output CA CB (locSyn CA CB (xX T)) LFX ∈ (code CA CB).C_X ∧
       xZ T + outputU CA.dual CB.dual (false, false)
         (locSynU CA.dual CB.dual (false, false) (xZ T)) LFZ ∈ (code CA CB).C_Z := by
-  have hΔ1 : (1 : ℝ) ≤ Δ ^ 2 := by
-    have : (1 : ℝ) ≤ Δ := by exact_mod_cast hΔ
-    nlinarith
-  refine ⟨?_, fun Φ hΦ xX xZ ζZ ζX fX fZ LX LZ LFX LFZ hf hζZ hζX hrX hfX hxX hrZ hfZ hxZ hX0
-    hZ0 hrFX hfFX hrFZ hfFZ => ⟨?_, ?_⟩⟩
-  · refine (sum_bad_le hw k).trans (mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _))
-    have hc : ((Fintype.card (RoundLocP CA CB)).choose (k + 1) : ℝ) ≤
-        ((5 * Fintype.card G * Δ ^ 2).choose (k + 1) : ℝ) := by
-      exact_mod_cast Nat.choose_le_choose (k + 1) (card_roundLocP_le hA hB)
-    refine (mul_le_mul_of_nonneg_right hc (pow_nonneg hp0 _)).trans ?_
-    exact choose_mul_pow_le_half_pow _ _ (Nat.succ_pos k) hp0 (by push_cast at hp ⊢; linarith)
-  · refine singleShot_memory_measured_of_faults hε hε1 hρ hα hδ hpe hA hB hΔ hδd hdA hdB hL
+  refine ⟨sum_bad_le_half_pow hw hp0 (card_roundLocP_le hA hB) k hp,
+    fun Φ hΦ xX xZ ζZ ζX fX fZ LX LZ LFX LFZ hf hζZ hζX hrX hfX hxX hrZ hfZ hxZ hX0 hZ0 hrFX hfFX
+      hrFZ hfFZ => ⟨?_, ?_⟩⟩
+  · exact singleShot_memory_measured_of_faults hε hε1 hρ hα hδ hpe hA hB hΔ hδd hdA hdB hL
       hlamA hlamB hlA hlB hspA hspB hαL hαδ hbig hdistX T xX ζZ fX LX hrX hfX hxX hX0
-      (fun t ht => ?_) hbk hn1 hn2 hXd hb1 hb2 hbX LFX hrFX hfFX
-    have h := hammingNorm_add_le_of_disjoint Φ ⟨t, ht⟩ (Sum.inl : Sq A B → RoundLocP CA CB)
-      (fun r => Sum.inr (Sum.inl r)) Sum.inl_injective
-      (fun a b h => by simpa using h) (fun _ _ h => by simp at h) (fX t) (ζZ t)
-      (fun q hq => hf ⟨t, ht⟩ q (Or.inl hq)) (fun r hr => hζZ ⟨t, ht⟩ r hr)
-    have h' : (hammingNorm (fX t) : ℝ) + hammingNorm (ζZ t) ≤ k := by
-      exact_mod_cast h.trans (hΦ ⟨t, ht⟩)
-    have hf0 : (0 : ℝ) ≤ hammingNorm (fX t) := Nat.cast_nonneg _
-    nlinarith
-  · refine singleShot_memory_Z_measured_of_faults hε hε1 hρ hα hδ hpe' hA hB hΔ hδd hdA' hdB' hL
+      (fun t ht => add_sq_mul_le hΔ ((hammingNorm_add_le_of_disjoint Φ ⟨t, ht⟩ Sum.inl
+        (fun r => Sum.inr (Sum.inl r)) Sum.inl_injective
+        (Sum.inr_injective.comp Sum.inl_injective) (fun _ _ => Sum.inl_ne_inr) (fX t) (ζZ t)
+        (fun q hq => hf ⟨t, ht⟩ q (Or.inl hq)) (hζZ ⟨t, ht⟩)).trans (hΦ ⟨t, ht⟩)))
+      hbk hn1 hn2 hXd hb1 hb2 hbX LFX hrFX hfFX
+  · exact singleShot_memory_Z_measured_of_faults hε hε1 hρ hα hδ hpe' hA hB hΔ hδd hdA' hdB' hL
       hlamA hlamB hlA hlB hspA hspB hαL hαδ hbig hdistZ T xZ ζX fZ LZ hrZ hfZ hxZ hZ0
-      (fun t ht => ?_) hbk hn1 hn2 hXd hb1 hb2 hbX LFZ hrFZ hfFZ
-    have h := hammingNorm_add_le_of_disjoint Φ ⟨t, ht⟩ (Sum.inl : Sq A B → RoundLocP CA CB)
-      (fun r => Sum.inr (Sum.inr r)) Sum.inl_injective
-      (fun a b h => by simpa using h) (fun _ _ h => by simp at h) (fZ t) (ζX t)
-      (fun q hq => hf ⟨t, ht⟩ q (Or.inr hq)) (fun r hr => hζX ⟨t, ht⟩ r hr)
-    have h' : (hammingNorm (fZ t) : ℝ) + hammingNorm (ζX t) ≤ k := by
-      exact_mod_cast h.trans (hΦ ⟨t, ht⟩)
-    have hf0 : (0 : ℝ) ≤ hammingNorm (fZ t) := Nat.cast_nonneg _
-    nlinarith
+      (fun t ht => add_sq_mul_le hΔ ((hammingNorm_add_le_of_disjoint Φ ⟨t, ht⟩ Sum.inl
+        (fun r => Sum.inr (Sum.inr r)) Sum.inl_injective
+        (Sum.inr_injective.comp Sum.inr_injective) (fun _ _ => Sum.inl_ne_inr) (fZ t) (ζX t)
+        (fun q hq => hf ⟨t, ht⟩ q (Or.inr hq)) (hζX ⟨t, ht⟩)).trans (hΦ ⟨t, ht⟩)))
+      hbk hn1 hn2 hXd hb1 hb2 hbX LFZ hrFZ hfFZ
 
 end QuantumTanner

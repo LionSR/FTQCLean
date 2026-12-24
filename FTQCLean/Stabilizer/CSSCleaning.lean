@@ -134,6 +134,19 @@ theorem exists_clean [DecidableEq ι] {W H : LinearCode K ι} (hHW : H ≤ W.dua
 
 end LinearCode
 
+/-- For `U ≤ V`, the count `dim (V ∩ A) - dim (U ∩ A)` vanishes exactly when `V ∩ A ≤ U`. -/
+theorem Submodule.finrank_inf_sub_finrank_inf_eq_zero_iff {K M : Type*} [Field K]
+    [AddCommGroup M] [Module K M] [FiniteDimensional K M] {U V : Submodule K M} (h : U ≤ V)
+    (A : Submodule K M) :
+    Module.finrank K (V ⊓ A : Submodule K M) - Module.finrank K (U ⊓ A : Submodule K M) = 0 ↔
+      V ⊓ A ≤ U := by
+  rw [Nat.sub_eq_zero_iff_le]
+  constructor
+  · intro h'
+    rw [← Submodule.eq_of_le_of_finrank_le (inf_le_inf_right A h) h']
+    exact inf_le_left
+  · exact fun h' => Submodule.finrank_mono fun v hv => ⟨h' hv, hv.2⟩
+
 namespace CSSCode
 
 open LinearCode
@@ -175,30 +188,14 @@ theorem zCount_add_xCount_compl (A : Finset ι) :
 omit [DecidableEq ι] in
 /-- No nontrivial `X`-type logical operator is supported on `A` exactly when `xCount A = 0`. -/
 theorem xCount_eq_zero_iff (A : Finset ι) :
-    C.xCount A = 0 ↔ C.C_Z.dual ⊓ supp (A : Set ι) ≤ C.C_X := by
-  rw [xCount, Nat.sub_eq_zero_iff_le]
-  have hle : C.C_X ⊓ supp (A : Set ι) ≤ C.C_Z.dual ⊓ supp (A : Set ι) :=
-    inf_le_inf_right _ C.orth
-  constructor
-  · intro h
-    rw [← Submodule.eq_of_le_of_finrank_le hle h]
-    exact inf_le_left
-  · intro h
-    exact Submodule.finrank_mono fun v hv => ⟨h hv, hv.2⟩
+    C.xCount A = 0 ↔ C.C_Z.dual ⊓ supp (A : Set ι) ≤ C.C_X :=
+  Submodule.finrank_inf_sub_finrank_inf_eq_zero_iff C.orth _
 
 omit [DecidableEq ι] in
 /-- No nontrivial `Z`-type logical operator is supported on `A` exactly when `zCount A = 0`. -/
 theorem zCount_eq_zero_iff (A : Finset ι) :
-    C.zCount A = 0 ↔ C.C_X.dual ⊓ supp (A : Set ι) ≤ C.C_Z := by
-  rw [zCount, Nat.sub_eq_zero_iff_le]
-  have hle : C.C_Z ⊓ supp (A : Set ι) ≤ C.C_X.dual ⊓ supp (A : Set ι) :=
-    inf_le_inf_right _ C.C_Z_le_C_X_dual
-  constructor
-  · intro h
-    rw [← Submodule.eq_of_le_of_finrank_le hle h]
-    exact inf_le_left
-  · intro h
-    exact Submodule.finrank_mono fun v hv => ⟨h hv, hv.2⟩
+    C.zCount A = 0 ↔ C.C_X.dual ⊓ supp (A : Set ι) ≤ C.C_Z :=
+  Submodule.finrank_inf_sub_finrank_inf_eq_zero_iff C.C_Z_le_C_X_dual _
 
 /-- If no nontrivial `X`-type logical operator is supported on `A`, all `k` `Z`-type logical
 operators are supported on `Aᶜ`. -/

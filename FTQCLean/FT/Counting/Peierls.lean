@@ -748,6 +748,14 @@ theorem two_mul_exp_mul_sqrt_lt_one_of_lt_inv_sq {Δ : ℕ} {p : ℝ} (hΔ1 : 1 
     linarith
   nlinarith [mul_nonneg hc_pos.le (Real.sqrt_nonneg p)]
 
+/-- Below the convergence condition of the Peierls bound the error rate is at most `1`. -/
+theorem le_one_of_two_mul_exp_mul_sqrt_lt_one {Δ : ℕ} {p : ℝ} (hΔ1 : 1 ≤ Δ)
+    (hr : 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p < 1) : p ≤ 1 := by
+  have hΔ : (1 : ℝ) ≤ Δ := by exact_mod_cast hΔ1
+  have he : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp zero_le_one
+  have hc : (1 : ℝ) ≤ 2 * Real.exp 1 * (Δ : ℝ) := by nlinarith
+  exact Real.sqrt_le_one.1 ((le_mul_of_one_le_left (Real.sqrt_nonneg p) hc).trans hr.le)
+
 namespace SimpleGraph
 
 variable {V : Type*} [Fintype V]
@@ -763,7 +771,8 @@ theorem mem_connectedClustersGE {G : SimpleGraph V} {d : ℕ}
     C ∈ G.connectedClustersGE d ↔ d ≤ C.card ∧ G.IsConnectedFinset C := by
   simp [connectedClustersGE]
 
-private lemma card_connectedClustersGE_filter_card_le (G : SimpleGraph V) [DecidableRel G.Adj]
+/-- The connected clusters of size exactly `s ≥ d` number at most `|V| / (e Δ) (e Δ)^s`. -/
+theorem card_connectedClustersGE_filter_card_le (G : SimpleGraph V) [DecidableRel G.Adj]
     {Δ d : ℕ} (hΔ : ∀ v, (G.neighborFinset v).card ≤ Δ) (hΔ1 : 1 ≤ Δ) (hd1 : 1 ≤ d)
     [DecidablePred G.IsConnectedFinset] {s : ℕ} (hds : d ≤ s) :
     (#((G.connectedClustersGE d).filter fun C => C.card = s) : ℝ) ≤
@@ -820,15 +829,7 @@ theorem prob_exists_halfFaulty_connected_le [DecidableEq V] (G : SimpleGraph V)
       (Fintype.card V : ℝ) / (Real.exp 1 * (Δ : ℝ)) *
         (2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) ^ d /
         (1 - 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p) := by
-  have hp1 : p ≤ 1 := by
-    by_cases hp0 : 0 ≤ p
-    · have hexp1 : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp zero_le_one
-      have hΔ_ge1 : (1 : ℝ) ≤ Δ := by exact_mod_cast hΔ1
-      have hcoef : (1 : ℝ) ≤ 2 * Real.exp 1 * (Δ : ℝ) := by nlinarith
-      have hsqrt_le : Real.sqrt p ≤ 1 := by nlinarith [Real.sqrt_nonneg p]
-      have hsq : (Real.sqrt p) ^ 2 ≤ 1 ^ 2 := by nlinarith [Real.sqrt_nonneg p]
-      rwa [Real.sq_sqrt hp0, one_pow] at hsq
-    · linarith
+  have hp1 := le_one_of_two_mul_exp_mul_sqrt_lt_one hΔ1 hr
   have hmul :
       2 * (Real.exp 1 * (Δ : ℝ)) * Real.sqrt p = 2 * Real.exp 1 * (Δ : ℝ) * Real.sqrt p := by
     ring

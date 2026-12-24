@@ -608,13 +608,6 @@ theorem randUpdate_cost_le (T : SimTableau n) (P : Pauli (Fin n)) (p : Fin n) (b
   have h2 := Costed.pi_cost_le _ (h T.stab (signed b P))
   nlinarith
 
-private theorem isHermitian_signed {b : F2} {P : Pauli (Fin n)} (hP : P.IsHermitian) :
-    (signed b P).IsHermitian := by
-  rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  · simpa using hP
-  · rw [signed_one, GenPauli.isHermitian_iff_mul_self, neg_mul_neg]
-    exact GenPauli.isHermitian_iff_mul_self.1 hP
-
 theorem toSymp_adj (M P R : Pauli (Fin n)) :
     (adj M P R).toSymp = R.toSymp + Symp.form R.toSymp P.toSymp • M.toSymp := by
   unfold adj

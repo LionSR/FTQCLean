@@ -96,25 +96,11 @@ theorem exists_zyablov [Fintype K] (φ : K ≃ₗ[F2] (Fin m → F2)) (hK : Fint
     rw [← pow_succ']; congr 1; omega
   have hcard : Fintype.card (K × (Fin 2 × Fin m)) = 2 * m * 2 ^ m := by
     simp only [Fintype.card_prod, Fintype.card_fin, hK]; ring
-  have hk1 : 1 ≤ 2 ^ (m - 1) := Nat.one_le_two_pow
   have hkn : 2 ^ (m - 1) ≤ Fintype.card K := by rw [hK]; omega
   refine ⟨a, hcard, ?_, ?_⟩
   · rw [Concatenated.finrank_concat _ (encoder_injective φ a), hKm,
       finrank_reedSolomon injective_id hkn, hcard, hm1]
     ring
-  · refine Concatenated.le_minDist ?_ ha
-    have hRS := minDist_reedSolomon (injective_id (α := K)) hk1 hkn
-    have hne : ClassicalCode.minDist (↑(reedSolomon (id : K → K) (2 ^ (m - 1))) : Set (K → K))
-        ≠ ⊤ := by
-      intro h
-      rw [h] at hRS
-      simp only [top_add] at hRS
-      have : (⊤ : ℕ∞) = ((Fintype.card K + 1 : ℕ) : ℕ∞) := by exact_mod_cast hRS
-      exact ENat.top_ne_natCast _ this
-    lift ClassicalCode.minDist (↑(reedSolomon (id : K → K) (2 ^ (m - 1))) : Set (K → K)) to ℕ
-      using hne with D hDe
-    rw [hK] at hRS
-    have : D + 2 ^ (m - 1) = 2 ^ m + 1 := by exact_mod_cast hRS
-    exact_mod_cast (by omega : 2 ^ (m - 1) + 1 ≤ D)
+  · exact Concatenated.le_minDist (Concatenated.le_minDist_reedSolomon_half hK (by omega)) ha
 
 end Wozencraft

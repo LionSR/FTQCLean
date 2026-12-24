@@ -449,8 +449,6 @@ def phHom (β : L → Bool) : (PSite P → Bool) →+ (L → Bool) where
     simp only [phT, Pi.add_apply]
     split_ifs <;> abel
 
-theorem phHom_apply (β : L → Bool) (ω : PSite P → Bool) : phHom P β ω = phT P β ω := rfl
-
 theorem phHom_surjective (β : L → Bool) : Function.Surjective (phHom P β) := by
   intro τ
   refine ⟨fun s => decide (s = pg P (owner P s) 2) && τ (owner P s), ?_⟩

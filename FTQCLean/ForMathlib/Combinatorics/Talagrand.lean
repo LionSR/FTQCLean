@@ -84,44 +84,6 @@ theorem T_le_split (i : Fin n) (f : (Fin n → Bool) → ℝ) (d : ℕ) :
       exact div_le_div_of_nonneg_left hf2 hd this
   · simp [h]
 
-/-- The level choice of KKL: for `δ ∈ (0, 1)` with `L = log(1/δ)`, some level `d` has
-`3^d √δ ≤ 3/L` and `1/(d+1) ≤ 5/L`. -/
-theorem exists_level {δ : ℝ} (hδ0 : 0 < δ) (hL : 0 < log (1 / δ)) :
-    ∃ d : ℕ, 3 ^ d * √δ ≤ 3 / log (1 / δ) ∧ 1 / ((d : ℝ) + 1) ≤ 5 / log (1 / δ) := by
-  set L := log (1 / δ)
-  have hl3 : 0 < log 3 := log_pos (by norm_num)
-  set d := ⌊L / (4 * log 3)⌋₊
-  have hd : (d : ℝ) ≤ L / (4 * log 3) := Nat.floor_le (by positivity)
-  have hd1 : L / (4 * log 3) < d + 1 := Nat.lt_floor_add_one _
-  have hδL : δ = exp (-L) := by
-    rw [show -L = log δ by simp [L], exp_log hδ0]
-  have h9 : (9 : ℝ) ^ d ≤ exp (L / 2) := by
-    rw [← exp_log (show (0 : ℝ) < 9 ^ d by positivity), log_pow]
-    refine exp_le_exp.2 ?_
-    have : log (9 : ℝ) = 2 * log 3 := by
-      rw [show (9 : ℝ) = 3 ^ 2 by norm_num, log_pow]; norm_num
-    rw [this]
-    have := (le_div_iff₀ (by positivity : (0 : ℝ) < 4 * log 3)).1 hd
-    nlinarith
-  have hexp : L ^ 2 / 8 ≤ exp (L / 2) := by
-    have := quadratic_le_exp_of_nonneg (show 0 ≤ L / 2 by positivity)
-    nlinarith
-  refine ⟨d, ?_, ?_⟩
-  · have hsq : (3 ^ d * √δ) ^ 2 ≤ (3 / L) ^ 2 := by
-      rw [mul_pow, sq_sqrt hδ0.le, ← pow_mul, mul_comm d 2, pow_mul, div_pow]
-      norm_num
-      calc (9 : ℝ) ^ d * δ ≤ exp (L / 2) * exp (-L) := by
-            rw [hδL]; exact mul_le_mul_of_nonneg_right h9 (exp_pos _).le
-        _ = 1 / exp (L / 2) := by
-            rw [eq_div_iff (exp_pos _).ne', mul_assoc, ← exp_add, ← exp_add]
-            rw [show L / 2 + (-L + L / 2) = 0 by ring, exp_zero]
-        _ ≤ 1 / (L ^ 2 / 8) := one_div_le_one_div_of_le (by positivity) hexp
-        _ ≤ 9 / L ^ 2 := by rw [one_div_div]; gcongr; norm_num
-    exact (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).1 hsq
-  · rw [div_le_div_iff₀ (by positivity) hL]
-    have := (div_lt_iff₀ (by positivity : (0 : ℝ) < 4 * log 3)).1 hd1
-    nlinarith [log_three_le]
-
 theorem inf_le_one {f : (Fin n → Bool) → ℝ} (hf : IsBool f) (i : Fin n) : inf i f ≤ 1 := by
   rw [inf_eq, ← sum_fhat_sq hf]
   exact sum_le_sum fun y _ => by split_ifs <;> simp [sq_nonneg]

@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.LinearAlgebra.SylvesterCriterion
 import Mathlib.Analysis.Matrix.Order
-import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.Data.Matrix.Basis
 import Mathlib.Algebra.Order.Star.Real
 
@@ -14,7 +14,7 @@ import Mathlib.Algebra.Order.Star.Real
 **Theorem** (`Oppenheim.det_mul_prod_le_det_hadamard`). For real positive semidefinite `A, B`,
 `det A · ∏ᵢ Bᵢᵢ ≤ det (A ⊙ B)`.
 
-With `A = 1` this is Hadamard's inequality for `B`; with `B` the all-ones matrix it is an
+With `B = 1` this is Hadamard's inequality for `A`; with `B` the all-ones matrix it is an
 equality.
 
 **Proof** (Horn–Johnson). If `A` is singular the left side is `0` and `A ⊙ B ⪰ 0` (Schur product
@@ -58,53 +58,6 @@ theorem det_add_single {R : Type*} [CommRing R] {n : ℕ} (M : Matrix (Fin (n + 
   · intro j hj
     rw [single_apply_of_col_ne _ _ (Ne.symm hj), mul_zero, zero_mul]
 
-/-- A real symmetric matrix whose leading `n × n` block is positive definite and whose
-determinant is nonnegative is positive semidefinite. -/
-theorem posSemidef_of_det_nonneg {n : ℕ} {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (hA : A.IsHermitian) (hlead : (A.submatrix Fin.castSucc Fin.castSucc).PosDef)
-    (hdet : 0 ≤ A.det) : A.PosSemidef := by
-  let e : Fin n ⊕ Fin 1 ≃ Fin (n + 1) := finSumFinEquiv
-  set M := A.submatrix e e with hMdef
-  have hM : M.IsHermitian := hA.submatrix e
-  set B := M.toBlocks₁₁
-  set C := M.toBlocks₁₂
-  set D := M.toBlocks₂₂
-  have hB : B = A.submatrix Fin.castSucc Fin.castSucc := by
-    ext i j
-    rfl
-  have hBpd : B.PosDef := by rw [hB]; exact hlead
-  have hC : M.toBlocks₂₁ = Cᴴ := by
-    ext i j
-    have := hM.apply (Sum.inr i) (Sum.inl j)
-    simp only [toBlocks₂₁, toBlocks₁₂, conjTranspose_apply, of_apply, C] at this ⊢
-    exact this.symm
-  have hMblocks : M = fromBlocks B C Cᴴ D := by
-    rw [← hC]; exact (fromBlocks_toBlocks M).symm
-  have hdetB : B.det ≠ 0 := (hBpd.det_pos).ne'
-  let _ : Invertible B := ((isUnit_iff_isUnit_det B).2 (isUnit_iff_ne_zero.2 hdetB)).invertible
-  have hdetM : M.det = A.det := det_submatrix_equiv_self e A
-  have hschur : M.det = B.det * (D - Cᴴ * B⁻¹ * C).det := by
-    rw [hMblocks, det_fromBlocks₁₁, invOf_eq_nonsing_inv]
-  have hS : 0 ≤ (D - Cᴴ * B⁻¹ * C) 0 0 := by
-    rw [hdetM, det_fin_one] at hschur
-    have hBpos := hBpd.det_pos
-    by_contra hlt
-    push Not at hlt
-    have := mul_neg_of_pos_of_neg hBpos hlt
-    linarith
-  have hpsd : M.PosSemidef := by
-    rw [hMblocks]
-    refine (PosDef.fromBlocks₁₁ C D hBpd).2 ?_
-    refine PosSemidef.of_dotProduct_mulVec_nonneg ?_ fun x => ?_
-    · ext i j
-      rw [Subsingleton.elim i 0, Subsingleton.elim j 0]
-      simp
-    · simp only [dotProduct, mulVec, Fin.sum_univ_one, star_trivial]
-      rw [Subsingleton.elim (0 : Fin 1) 0]
-      nlinarith [mul_self_nonneg (x 0)]
-  have := hpsd.submatrix e.symm
-  simpa [M] using this
-
 /-- Oppenheim's inequality for positive definite `A`. -/
 theorem det_mul_prod_le_of_posDef : ∀ {n : ℕ} {A B : Matrix (Fin n) (Fin n) ℝ}, A.PosDef →
     B.PosSemidef → A.det * ∏ i, B i i ≤ (A ⊙ B).det
@@ -129,7 +82,7 @@ theorem det_mul_prod_le_of_posDef : ∀ {n : ℕ} {A B : Matrix (Fin n) (Fin n) 
       change (single (Fin.last n) (Fin.last n) (-s))ᴴ = _
       rw [conjTranspose_single, star_trivial]
     have hA₀ : A₀.PosSemidef :=
-      posSemidef_of_det_nonneg hherm (by rw [hlead]; exact hA') hdet0.ge
+      SylvesterCriterion.posSemidef_of_det_nonneg hherm (by rw [hlead]; exact hA') hdet0.ge
     have hsplit : A ⊙ B =
         A₀ ⊙ B + single (Fin.last n) (Fin.last n) (s * B (Fin.last n) (Fin.last n)) := by
       ext i j

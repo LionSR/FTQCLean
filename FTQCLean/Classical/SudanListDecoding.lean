@@ -174,34 +174,45 @@ theorem card_list_le (hα : Injective α) {D ℓ κ : ℕ}
   rw [mem_roots hQ, IsRoot.def]
   exact eval_interpolant_eq_zero hα hc (hL f hf).1 (hL f hf).2
 
+/-- A bound on lists of polynomials gives the same bound on lists `L` of Reed–Solomon codewords: `L`
+corresponds to a list of polynomials of degree at most `κ`, each agreeing with the received word in
+the places where its codeword does. -/
+theorem card_list_le_of_polynomials {κ ℓ : ℕ} (y : ι → K) (L : Finset (ι → K))
+    (hL : ∀ x ∈ L, x ∈ reedSolomon α (κ + 1))
+    (h : ∀ P : Finset K[X], (∀ f ∈ P, f.natDegree ≤ κ ∧ ∃ x ∈ L,
+      #{i | f.eval (α i) = y i} + hammingDist x y = Fintype.card ι) → #P ≤ ℓ) : #L ≤ ℓ := by
+  classical
+  choose! F hFdeg hFx using fun x (hx : x ∈ L) => mem_reedSolomon.1 (hL x hx)
+  have hinj : Set.InjOn F L := by
+    intro x hx x' hx' h
+    funext i
+    rw [← hFx x hx i, ← hFx x' hx' i, h]
+  rw [← card_image_of_injOn hinj]
+  refine h _ fun f hf => ?_
+  obtain ⟨x, hx, rfl⟩ := mem_image.1 hf
+  refine ⟨?_, x, hx, ?_⟩
+  · by_cases h0 : F x = 0
+    · simp [h0]
+    · have := (natDegree_lt_iff_degree_lt h0).2 (hFdeg x hx)
+      omega
+  · have hsplit := card_filter_add_card_filter_not (s := (univ : Finset ι))
+      (fun i => (F x).eval (α i) = y i)
+    rw [card_univ] at hsplit
+    rw [← hsplit]
+    simp only [hammingDist, hFx x hx]
+
 /-- **Reed–Solomon codes are list-decodable** (Sudan). If `n < |M(D, ℓ, κ)|`, every Hamming ball
 of radius less than `n - D` contains at most `ℓ` codewords of the Reed–Solomon code of dimension
 `κ + 1`. -/
 theorem card_codeword_list_le (hα : Injective α) {D ℓ κ : ℕ}
     (hM : Fintype.card ι < #(monomials D ℓ κ)) (y : ι → K) (L : Finset (ι → K))
     (hL : ∀ x ∈ L, x ∈ reedSolomon α (κ + 1) ∧ hammingDist x y + D < Fintype.card ι) :
-    #L ≤ ℓ := by
-  classical
-  choose! F hFdeg hFx using fun x (hx : x ∈ L) => mem_reedSolomon.1 (hL x hx).1
-  have hinj : Set.InjOn F L := by
-    intro x hx x' hx' h
-    funext i
-    rw [← hFx x hx i, ← hFx x' hx' i, h]
-  rw [← card_image_of_injOn hinj]
-  refine card_list_le hα hM y _ fun f hf => ?_
-  obtain ⟨x, hx, rfl⟩ := mem_image.1 hf
-  refine ⟨?_, ?_⟩
-  · by_cases h0 : F x = 0
-    · simp [h0]
-    · have := (natDegree_lt_iff_degree_lt h0).2 (hFdeg x hx)
-      omega
-  · have hd := (hL x hx).2
-    have hsplit := card_filter_add_card_filter_not (s := (univ : Finset ι))
-      (fun i => (F x).eval (α i) = y i)
-    rw [card_univ] at hsplit
-    have hdist : #{i | ¬ (F x).eval (α i) = y i} = hammingDist x y := by
-      simp only [hammingDist, hFx x hx]
-    omega
+    #L ≤ ℓ :=
+  card_list_le_of_polynomials y L (fun x hx => (hL x hx).1) fun P hP =>
+    card_list_le hα hM y P fun f hf => ⟨(hP f hf).1, by
+      obtain ⟨x, hx, hf⟩ := (hP f hf).2
+      have := (hL x hx).2
+      omega⟩
 
 /-- **Lists of size two beyond half the distance.** Every Hamming ball of radius less than
 `n - n / 3 - 2 κ` contains at most two codewords of the Reed–Solomon code of dimension `κ + 1`.
