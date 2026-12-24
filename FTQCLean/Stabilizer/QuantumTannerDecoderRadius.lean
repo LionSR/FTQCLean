@@ -22,7 +22,9 @@ The number of qubits is `n = |G| Δ²`, so the radius is linear in `n / Δ`.
 
 ## Main results
 
-* `QuantumTanner.decoder_correct_of_large_degree`.
+* `QuantumTanner.decoderU_correct_of_large_degree`: any pair of check types, and any error
+  equivalent to a small one.
+* `QuantumTanner.decoder_correct_of_large_degree`: bit flips.
 -/
 
 open Finset LinearCode
@@ -74,6 +76,85 @@ theorem hK_of_large_degree {ε ρ α δ L lamA lamB : ℝ} {Δ : ℕ} (hε : 0 <
     _ < 3 / 4 * W * M + M / 4 * W := by nlinarith
     _ = W * M := by ring
 
+/-- The degree condition of the noisy decoder implies that of the noiseless one. -/
+theorem lt_of_large_degree {ε ρ α L : ℝ} {Δ : ℕ} (hε : 0 < ε) (hρ : 0 < ρ) (hα : 0 < α)
+    (hΔ : 0 < Δ) (hbig : 768 * L ^ 2 ≤ (ε * ρ * α) ^ 2 * Δ) :
+    64 * L ^ 2 < (ε * ρ * α) ^ 2 * Δ := by
+  have hΔr : (0 : ℝ) < Δ := by exact_mod_cast hΔ
+  have : 0 < (ε * ρ * α) ^ 2 * Δ := by positivity
+  linarith
+
+/-- **The sequential decoder for check types `τ₀`, `diag τ₀` at large degree.** Let `S` be a space
+of errors with trivial syndromes that contains every such error of weight below `dS`. If `x` is
+equivalent modulo `S` to an error `y` of weight `Θ(Δ |G|)`, then at every state where the decoder
+stops on the syndromes of `x`, `x + ê ∈ S`. -/
+theorem decoderU_correct_of_large_degree (τ₀ : Bool × Bool) {ε ρ α δ L lamA lamB : ℝ}
+    {Δ d : ℕ} (hε : 0 < ε)
+    (hε1 : ε < 1) (hρ : 0 < ρ) (hα : 0 < α) (hδ : 0 < δ) (hpe : IsProductExpanding CA CB ρ)
+    (hA : A.card = Δ) (hB : B.card = Δ) (hΔ : 0 < Δ) (hδd : δ * Δ ≤ d)
+    (hdA : ∀ x ∈ CA, x ≠ 0 → d ≤ hammingNorm x) (hdB : ∀ x ∈ CB, x ≠ 0 → d ≤ hammingNorm x)
+    (hL : 0 ≤ L) (hlamA : 0 ≤ lamA) (hlamB : 0 ≤ lamB) (hlA : lamA ^ 2 ≤ L * Δ)
+    (hlB : lamB ^ 2 ≤ L * Δ)
+    (hspA : ∀ w : G → ℝ, ∑ g, w g = 0 → ∑ g, leftOp A w g ^ 2 ≤ lamA ^ 2 * ∑ g, w g ^ 2)
+    (hspB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lamB ^ 2 * ∑ g, v g ^ 2)
+    (hαL : 512 * L * α ≤ (ε * δ) ^ 2) (hαδ : 4 * α ≤ ε * δ)
+    (hbig : 64 * L ^ 2 < (ε * ρ * α) ^ 2 * Δ)
+    {S : Submodule F2 (Sq A B → F2)} {dS : ℝ}
+    (hS : ∀ z ∈ S, ∀ g, vw τ₀ g z ∈ dualTensor CA CB ∧ vw (diag τ₀) g z ∈ dualTensor CA CB)
+    (hdist : ∀ z : Sq A B → F2,
+      (∀ g, vw τ₀ g z ∈ dualTensor CA CB ∧ vw (diag τ₀) g z ∈ dualTensor CA CB) →
+      (hammingNorm z : ℝ) < dS → z ∈ S)
+    {x y : Sq A B → F2} (hxy : x + y ∈ S)
+    (he1 : 32 * hammingNorm y ≤ ε * (1 - ε) * ρ ^ 2 * α * Δ * Fintype.card G)
+    (he2 : 64 * hammingNorm y ≤ ε * (1 - ε) * ρ * δ * Δ * Fintype.card G)
+    (hX : 2 * hammingNorm y + 8 * hammingNorm y / ((1 - ε) * ρ) < dS) {Lf : Lines CA CB}
+    (hreach : Relation.ReflTransGen (Step CA CB (mismatchU CA CB τ₀ (locSynU CA CB τ₀ x)) ε ρ)
+      (Lines.zero CA CB) Lf)
+    (hfinal : ∀ L', ¬ Step CA CB (mismatchU CA CB τ₀ (locSynU CA CB τ₀ x)) ε ρ Lf L') :
+    x + outputU CA CB τ₀ (locSynU CA CB τ₀ x) Lf ∈ S := by
+  have hsyn : locSynU CA CB τ₀ x = locSynU CA CB τ₀ y := by
+    rw [← noisySynU_zero, ← noisySynU_zero, noisySynU_eq_of_views τ₀ 0 (hS _ hxy)]
+  rw [hsyn] at hreach hfinal ⊢
+  have hΔr : (0 : ℝ) < Δ := by exact_mod_cast hΔ
+  have hG : (0 : ℝ) < Fintype.card G := by exact_mod_cast Fintype.card_pos
+  have h1ε : 0 < 1 - ε := by linarith
+  set E := (hammingNorm y : ℝ) with hE
+  have hE0 : 0 ≤ E := Nat.cast_nonneg _
+  have hN : 4 * E / (ρ * Δ) + 4 * E / ((1 - ε) * ρ * Δ) =
+      4 * E * (2 - ε) / ((1 - ε) * ρ * Δ) := by
+    field_simp
+    ring
+  have hm : ε * δ * Δ / 4 ≤ ε * d / 2 - α * Δ := by
+    have h1 : ε * (δ * Δ) ≤ ε * d := mul_le_mul_of_nonneg_left hδd hε.le
+    have h2 : 4 * α * Δ ≤ ε * δ * Δ := mul_le_mul_of_nonneg_right hαδ hΔr.le
+    nlinarith
+  have hNw : 2 * ((Δ : ℝ) ^ 2 / Fintype.card G) * (4 * E / (ρ * Δ) + 4 * E / ((1 - ε) * ρ * Δ)) ≤
+      ε * ρ * α * Δ ^ 2 / 2 := by
+    rw [hN]
+    have e1 : 2 * ((Δ : ℝ) ^ 2 / Fintype.card G) * (4 * E * (2 - ε) / ((1 - ε) * ρ * Δ)) =
+        8 * Δ * E * (2 - ε) / ((1 - ε) * ρ * Fintype.card G) := by
+      field_simp
+      ring
+    rw [e1, div_le_iff₀ (by positivity)]
+    have h3 := mul_le_mul_of_nonneg_left he1 (by positivity : (0 : ℝ) ≤ Δ / 2)
+    have h4 : 0 ≤ Δ * E * ε := by positivity
+    nlinarith
+  have hNm : 2 * ((Δ : ℝ) / Fintype.card G) * (4 * E / (ρ * Δ) + 4 * E / ((1 - ε) * ρ * Δ)) ≤
+      ε * δ * Δ / 4 := by
+    rw [hN]
+    have e1 : 2 * ((Δ : ℝ) / Fintype.card G) * (4 * E * (2 - ε) / ((1 - ε) * ρ * Δ)) =
+        8 * E * (2 - ε) / ((1 - ε) * ρ * Fintype.card G) := by
+      field_simp
+      ring
+    rw [e1, div_le_iff₀ (by positivity)]
+    have h4 : 0 ≤ E * ε := by positivity
+    nlinarith
+  obtain ⟨-, hall⟩ := decoderU_correct τ₀ hε hε1 hρ hα hpe hA hB hΔ hdA hdB hlamA hlamB hspA hspB
+    (by positivity) hm (hK_of_large_degree hε hρ hα hδ hΔ hL hlA hlB hαL hbig) y hNw hNm
+  obtain ⟨hviews, hwt⟩ := hall Lf hreach hfinal
+  have hmem := Submodule.add_mem _ hxy (hdist _ hviews (hwt.trans_lt hX))
+  rwa [add_assoc, ← add_assoc y y, add_self_F2, zero_add] at hmem
+
 /-- **The sequential decoder corrects errors of weight `Θ(Δ |G|)` for large degree.** -/
 theorem decoder_correct_of_large_degree {ε ρ α δ L lamA lamB : ℝ} {Δ d : ℕ} (hε : 0 < ε)
     (hε1 : ε < 1) (hρ : 0 < ρ) (hα : 0 < α) (hδ : 0 < δ) (hpe : IsProductExpanding CA CB ρ)
@@ -98,37 +179,11 @@ theorem decoder_correct_of_large_degree {ε ρ α δ L lamA lamB : ℝ} {Δ d : 
         (Lines.zero CA CB) L →
       (∀ L', ¬ Step CA CB (mismatch CA CB (locSyn CA CB e)) ε ρ L L') →
       e + output CA CB (locSyn CA CB e) L ∈ (code CA CB).C_X := by
-  have hΔr : (0 : ℝ) < Δ := by exact_mod_cast hΔ
-  have hG : (0 : ℝ) < Fintype.card G := by exact_mod_cast Fintype.card_pos
-  have h1ε : 0 < 1 - ε := by linarith
-  set E := (hammingNorm e : ℝ) with hE
-  have hE0 : 0 ≤ E := Nat.cast_nonneg _
-  have hN : 4 * E / (ρ * Δ) + 4 * E / ((1 - ε) * ρ * Δ) =
-      4 * E * (2 - ε) / ((1 - ε) * ρ * Δ) := by
-    field_simp
-    ring
-  refine decoder_correct (m := ε * δ * Δ / 4) hε hε1 hρ hα hpe hA hB hΔ hdA hdB hlamA hlamB
-    hspA hspB (by positivity) ?_ (hK_of_large_degree hε hρ hα hδ hΔ hL hlA hlB hαL hbig)
-    hdist e ?_ ?_ hX
-  · have h1 : ε * (δ * Δ) ≤ ε * d := mul_le_mul_of_nonneg_left hδd hε.le
-    have h2 : 4 * α * Δ ≤ ε * δ * Δ := mul_le_mul_of_nonneg_right hαδ hΔr.le
-    nlinarith
-  · rw [hN]
-    have e1 : 2 * ((Δ : ℝ) ^ 2 / Fintype.card G) * (4 * E * (2 - ε) / ((1 - ε) * ρ * Δ)) =
-        8 * Δ * E * (2 - ε) / ((1 - ε) * ρ * Fintype.card G) := by
-      field_simp
-      ring
-    rw [e1, div_le_iff₀ (by positivity)]
-    have h3 := mul_le_mul_of_nonneg_left he1 (by positivity : (0 : ℝ) ≤ Δ / 2)
-    have h4 : 0 ≤ Δ * E * ε := by positivity
-    nlinarith
-  · rw [hN]
-    have e1 : 2 * ((Δ : ℝ) / Fintype.card G) * (4 * E * (2 - ε) / ((1 - ε) * ρ * Δ)) =
-        8 * E * (2 - ε) / ((1 - ε) * ρ * Fintype.card G) := by
-      field_simp
-      ring
-    rw [e1, div_le_iff₀ (by positivity)]
-    have h4 : 0 ≤ E * ε := by positivity
-    nlinarith
+  simp only [mismatch_eq_mismatchU, locSyn_eq_locSynU, output_eq_outputU]
+  exact ⟨exists_final hε1 _, fun Lf hreach hfinal => decoderU_correct_of_large_degree (true, false)
+    hε hε1 hρ hα hδ hpe hA hB hΔ hδd hdA hdB hL hlamA hlamB hlA hlB hspA hspB hαL hαδ hbig
+    (fun z hz => (mem_dual_C_Z_iff z).1 ((code CA CB).orth hz))
+    (fun z hz => hdist z ((mem_dual_C_Z_iff z).2 hz))
+    (y := e) (by rw [add_self_F2]; exact Submodule.zero_mem _) he1 he2 hX hreach hfinal⟩
 
 end QuantumTanner
