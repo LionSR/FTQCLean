@@ -18,7 +18,7 @@ open GateTeleportation (tensorBlock)
 
 namespace Steane713.Syndrome.CNOT
 
-abbrev Encoded := css.twoBlock.toStabCode.codeSpace
+noncomputable abbrev Encoded := css.twoBlock.toStabCode.codeSpace
 abbrev EndBlock := Ket →ₗ[ℂ] Ket
 abbrev EndPair := State →ₗ[ℂ] State
 abbrev U := Clifford.transversalCNOT Wire
