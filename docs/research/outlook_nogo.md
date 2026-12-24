@@ -1,0 +1,94 @@
+# Open statements on the fundamental limits of fault tolerance
+
+Survey of the "Outlook", "Discussion", "Open problems" and theorem statements of papers on
+lower bounds for overhead, upper bounds for thresholds, Eastin–Knill, locality and noisy circuits.
+The arXiv sources were searched for such passages; the papers were not all read in full. Quotes are
+verbatim up to TeX markup. "Impact" and "provability" (by a short argument, in Lean, with this
+library) are judgements: high / medium / low.
+
+Notation: depolarizing noise of strength `q` replaces a qubit by `I/2` with probability `q`, and
+`λ = 1 - q`.
+
+## A. Thresholds: how much noise makes a circuit useless
+
+| # | Statement | Source | Best known | Impact | Provability |
+| --- | --- | --- | --- | --- | --- |
+| A1 | Is the threshold for **arbitrary** `k`-qubit operations `1 - Θ(1/√k)`? "On one hand, his result is stronger than ours as it allows arbitrary `k`-qubit gates and not just mixtures of unitaries. […] Hence the two results are incomparable." And: `1 - Θ(1/√k)` "matches what is known for classical circuits, and therefore probably represents the correct asymptotic behavior." | Kempe, Regev, Unger, de Wolf, arXiv:0802.1464, Sec. 1 | arbitrary operations: `1 - 1/k` (Razborov, quant-ph/0310136, Thm. on `𝒢_k`); mixtures of unitaries and free one-qubit gates: `1 - √(2^{1/k} - 1)` (0802.1464, Thm. 1). Fawzi et al., 2202.00119, Sec. 1, still list the two as "not quite comparable" | high | **high; chosen** |
+| A2 | Contraction coefficient of the depolarizing channel with quantum side information: `η̂_D(D_p) ≤ 1 - p` "based on the Doeblin upper bound. An improvement over this would also improve the upper bound in the above example." | arXiv:2608.27171, Sec. "Contraction of mutual information in networks" | `1 - p`; without side information `(1-p)²` | medium | high for a `χ²` divergence, medium for relative entropy |
+| A3 | "it remains an open problem to conclusively show whether these three coefficients [conditional, complete, mutual information] are different or indeed the same." | arXiv:2608.27171, Sec. "Separations between the coefficients" | numerical separation from `(1-p)²` only | low | low (unbounded reference) |
+| A4 | "A finer analysis of the Pauli coefficients might improve the bounds we achieve here" (35.7 % for `k = 2`, 29.3 % for CNOT). | arXiv:0802.1464, Sec. 1 | 35.7 %, 29.3 % | medium | medium |
+| A5 | "We leave it as an interesting open question to determine the precise value" of the noise making a one-qubit gate useless next to perfect Clifford gates. | Buhrman et al., quant-ph/0604141 | 45.3 % for the best gate | medium | low |
+| A6 | "Introducing such noise in a toy example suggests that the present approach can be optimised further to yield tighter bounds" for Clifford-based schemes. | Plenio, Virmani, 0810.4340, abstract | table in the paper | low | medium |
+| A7 | "such full optimization is likely to be difficult, we leave it to another occasion": least noise making CNOT bi-entangling. | Virmani, Huelga, Plenio, quant-ph/0408076 | 67 % | low | medium |
+| A8 | "finding the exact noise threshold for the propagation of classical information and entanglement in an infinite tree remains an open question." | Yadavalli, Marvian, 2306.14294, "Future Directions" | code-dependent bounds | medium | low |
+
+## B. Space, time and space–time overhead
+
+| # | Statement | Source | Best known | Impact | Provability |
+| --- | --- | --- | --- | --- | --- |
+| B1 | "what is the fundamental limit on the space overhead for quantum fault-tolerance as a function of the noise model? This question still remains open." | Fawzi, Müller-Hermes, Shayeghi, 2202.00119, Sec. 1 | `max(n / Q(N), α_N log T)`, Thm. 2 | high | low |
+| B2 | Value of `α_N`, i.e. of the lifetime of `n` noisy qubits: "`T ≥ (2/p)^{2n}`" suffices to lose a qubit, with an unspecified constant `p(N)`. | 2202.00119, Thm. 1 | not optimized | medium | high for depolarizing noise (corollary of A1) |
+| B3 | "Can we improve FTQC overhead lower bounds? […] We conjecture that our result in Thm. 1.1 is optimal up to sub-polylog factors." | Nguyen, Pattison, 2411.03632, "Outlook" | space `Ω(1)`; no quantum time lower bound | high | low |
+| B4 | "the optimal exponent, which we conjecture is 1 as in the classical case". | 2411.03632, Sec. 1 | constant space, `log^{1+o(1)}` time | high | low |
+| B5 | "can one actually propose an error correction scheme that is local, yet achieves `m/k ∼ √f` […], or can our bound be tightened?" | Baspin, Fawzi, Shayeghi, 2302.04317, "Open questions" | lower `√f`, local codes `f²` | high | low |
+| B6 | "Can one find an intuitive explanation for this difference?" (`k√d = O(n)` against `k d² = O(n)`). | 2302.04317, "Open questions" | – | low | low |
+| B7 | "It is not clear if there is a cleverer approach which allows exponentially long computations in one dimension with non-unital noise." | Ben-Or, Gottesman, Hassidim, 1301.1995 | – | medium | low |
+| B8 | "Can noisy quantum circuits be made noise resistance with only a constant blow-up in depth?" (no fresh qubits). | Aharonov et al., quant-ph/9611028, "Open Question" | between `QNC¹` and quasi-polynomial | high | low |
+| B9 | "it would be interesting to study the maximal storage times of quantum memories" with superactivated zero-error capacity. | 2202.00119, Sec. 1 | – | low | medium |
+| B10 | "Tightening of the converse bounds for an error correction framework with more modest error correction capabilities is left for future work." | 2410.04156 | coherent-information bound | low | medium |
+| B11 | "we would like to combine our approach with techniques developed in [Razborov, Kempe et al., Fawzi et al.] for tightening the bound". | Uthirakalyani, Nayak, Chatterjee, 2211.00697, Sec. 6 | `g / I_c(N^{⊗g})` | medium | medium |
+| B12 | "It would be an interesting open question whether a polylogarithmic time overhead or even a sub-polylogarithmic time overhead is achievable within the constant space overhead". | Yamasaki, Koashi, 2207.08826 | answered by 2411.03632 up to `o(1)` | – | – |
+| B13 | "We leave open the question whether such 'uniform' threshold theorems also hold for the classical and quantum capacity". | Christandl, Müller-Hermes, 2009.07161, Sec. 6 | cq-channels | medium | low |
+
+## C. Locality and syndrome extraction
+
+| # | Statement | Source | Best known | Impact | Provability |
+| --- | --- | --- | --- | --- | --- |
+| C1 | Graph conjecture: a graph with separation profile `s_G(r) ≤ β r^c` has a partition `A ⊔ B ⊔ C` with `A`, `B` `d`-correctable and `|C| ≤ α n / d^{2(1-c)/c}`; it implies `k = O(n / d^{2(1-c)/c})`. | Baspin, Guruswami, Krishna, Li, 2307.03283, Conj. `graph` | weaker exponent, Thm. 1 | high | medium; a refutation needs a clever graph |
+| C2 | "We conjecture that the `log(n)` factors in the length of the edges is suboptimal." | Baspin, Krishna, 2109.10982 | removed by Dai, Li, 2409.15203 | – | – |
+| C3 | "Can we prove a stronger bound for qLDPC codes?" (interaction length beyond Bravyi–Poulin–Terhal). | 2409.15203, "future directions" | `max((k d²/n)^{1/4}, d/√n)` | medium | medium |
+| C4 | "can we prove stronger limitations of locality for codes in the stacked architecture?" | 2409.15203 | – | medium | medium |
+| C5 | "We leave the case of unitary circuits with unconstrained classical communication open." | Delfosse, Beverland, Tremblay, 2109.14599 | Clifford circuits, no free communication | medium | medium |
+| C6 | "Whether the Bravyi–Terhal bound is tight for `D ≥ 3` remains open." | Pastawski, Yoshida, 1408.1720 | since settled for stabilizer codes up to logarithms | – | – |
+| C7 | "Can we distinguish sufficient and insufficient connectivity through another graph metric?" | Baspin, Krishna, 2106.00765 | separator bounds | low | low |
+
+## D. Gates: Eastin–Knill, transversality, non-Clifford resources
+
+| # | Statement | Source | Best known | Impact | Provability |
+| --- | --- | --- | --- | --- | --- |
+| D1 | "It remains open whether the lower bound can be strengthened or the constructions can be improved" (`U(d_L)`-covariant codes). | Faist et al., 1902.07714 | `ε ≳ 1/n` | medium | medium |
+| D2 | "it is not known, whether the HKS condition, which was shown to be sufficient for the non-existence of perfect covariant QEC codes, is also necessary." | Zhou, Liu, Jiang, 2005.11918, "outlook" | – | medium | medium |
+| D3 | "extend our results to provide constraints on transversal implementations of non-universal gatesets". | 2505.00427, "Outlook" | – | medium | medium |
+| D4 | "challenging open problem to find efficient methods to compute (or approximate) the disjointness for an arbitrary stabilizer code." | Jochym-O'Connor, Kubica, Yoder, 1710.07256 | – | medium | low |
+| D5 | "find subsystem codes with growing distance which achieve the bound" on the level of the Clifford hierarchy. | 1408.1720 | – | low | low |
+| D6 | "It would be interesting to extend the unavoidably lossy resource inter-conversion results to the inexact setting" (qubits). | Beverland et al., 1904.01124 | exact conversion | medium | low |
+| D7 | "It would be interesting to further explore both the possible limitations as well as good code constructions for QEC with discrete symmetries". | 2111.06360 | – | low | medium |
+
+## E. Noisy circuits without fault tolerance
+
+| # | Statement | Source | Best known | Impact | Provability |
+| --- | --- | --- | --- | --- | --- |
+| E1 | "it is still generally elusive to rigorously show the exponential contraction of the relative entropy for non-unital channels." | Takagi, Tajima, Gu, 2208.09178 | progress in the contraction literature | medium | medium |
+| E2 | "It seems plausible that the previous assumption on the depth `L ≥ Ω(n)` is an artifact of our proof technique". | Mele et al., 2403.13927 | `L ≥ Ω(n)` | medium | low |
+| E3 | "it remains unclear whether" circuits with non-unital dissipation "can be efficiently learned"; "whether it is possible to construct circuits with higher tolerance to nonunital noise". | 2411.04819 | low concatenated threshold | medium | low |
+| E4 | "is it possible to devise analogous classical algorithms for continuous-time dynamics instead of quantum circuits?" | Schuster et al., 2407.12768, "Outlook" | – | low | low |
+| E5 | "it is not known whether the opposite directions might also hold" (less noisy ⇒ completely less noisy ⇒ degradable). | Hirche, Rouzé, França, 2011.05949 | – | medium | medium, by a counterexample |
+| E6 | "The optimal vertex ratio `r_t` as `t` increases tends to `r_t = 2`" (fault-tolerant cat states). | 2603.05391, conjecture | small `t` | low | medium |
+| E7 | "We conjecture that the unmasked distance is tight in the absence of measurement errors." | Fu, Gottesman, 2403.04163 | – | medium | medium |
+
+## Ranking
+
+1. **A1.** Two theorems published in 2004 and 2008 are incomparable: one has the general gates, the
+   other has the right power of `k`. The Hilbert–Schmidt distance used for the second is not
+   monotone under non-unital operations. A `χ²` divergence is monotone under every channel and still
+   contracts quadratically in `λ`.
+2. **A2, B2.** Consequences of the same one-qubit inequality.
+3. **C1.** The strongest purely combinatorial conjecture of the list.
+4. **E5.** Finite-dimensional search for a counterexample.
+
+### Limits of A1
+
+For the transmission of *quantum* information Fawzi, Müller-Hermes and Shayeghi (2202.00119)
+already exclude `q > 1/3` for all fan-ins, even with free classical computation. A1 concerns the
+stronger conclusion of Razborov and of Kempe et al., that the output forgets its input altogether,
+classical information included. That conclusion needs noise on classical information too.
