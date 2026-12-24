@@ -129,7 +129,7 @@ theorem mem_ft (hc : ∀ l : L, l ∈ P.map Prod.fst)
     obtain ⟨⟨l', op⟩, hmem', he⟩ := List.mem_map.mp hmem
     simp only [Prod.mk.injEq] at he
     obtain ⟨rfl, rfl⟩ := he
-    rw [Op.supp_toBit] at hq
+    rw [Op.hasSupp_toBit] at hq
     refine ⟨(k.val.1, op), hmem', ?_⟩
     rw [block, List.map_append, List.mem_append]
     exact .inr (B.mem_ecs.mpr ⟨k, e, rfl, hq, rfl⟩)

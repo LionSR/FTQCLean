@@ -237,7 +237,7 @@ theorem kindAt_ft_ec (o : Bool) (D : Circuit Out) (k : Lnk D.prog) (a : Bool × 
   obtain ⟨⟨l', op⟩, hmem', he⟩ := List.mem_map.mp hmem
   simp only [Prod.mk.injEq] at he
   obtain ⟨rfl, rfl⟩ := he
-  rw [Op.supp_toBit] at hq
+  rw [Op.hasSupp_toBit] at hq
   obtain ⟨h, g⟩ := a
   have hE : ((Sum.inl (⟨(l', q), hk⟩, (h, g)) : Site D.prog),
       ecOp q (⟨(l', q), hk⟩ : Lnk D.prog) h g) ∈ ecProg D.prog ⟨(l', q), hk⟩ := by
