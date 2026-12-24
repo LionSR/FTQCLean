@@ -1294,9 +1294,6 @@ than `t` bits are `1`. -/
 def majority (t : ℕ) {n : ℕ} (x : Fin n → ZMod 2) : ZMod 2 :=
   if t < #(univ.filter fun i => x i = 1) then 1 else 0
 
-private theorem zmod_two_eq_zero_iff_ne_one (a : ZMod 2) : a = 0 ↔ a ≠ 1 := by
-  rcases Matrix.zmod_two_cases a with rfl | rfl <;> decide
-
 /-- **The phase repetition code corrects up to `t` phase errors.** In the repetition code of
 length `2 t + 1` for phase errors (Gottesman, Section 15.7.2, p. 301, with the 3-qubit code of
 Section 2.2.3 for `t = 1`), the `X` measurement outcomes of the qubits are the copies `b` of

@@ -254,41 +254,6 @@ theorem bound_eq (m k : Nat) (η : ℝ) (r : Nat) :
       (∑ j ∈ range r, (k + 1) ^ j) := by
   rw [bound_eq_iterate, iterate_mul_pow]
 
-theorem normalized_bound (m k : Nat) (η : ℝ) (r : Nat) :
-    (m.choose (k + 1) : ℝ) * bound m k η r ^ k =
-      ((m.choose (k + 1) : ℝ) * η ^ k) ^ ((k + 1) ^ r) := by
-  rw [bound_eq_iterate, mul_iterate_mul_pow_pow]
-
-theorem bound_tendsto_zero {m k : Nat} {η : ℝ} (hη : 0 ≤ η)
-    (hsmall : (m.choose (k + 1) : ℝ) * η ^ k < 1) :
-    Filter.Tendsto (bound m k η) Filter.atTop (nhds 0) := by
-  have hnonneg : 0 ≤ (m.choose (k + 1) : ℝ) * η ^ k :=
-    mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hη _)
-  have ht := (tendsto_pow_sum_range_pow hnonneg hsmall k).const_mul η
-  rw [show bound m k η = (fun r => η * ((m.choose (k + 1) : ℝ) * η ^ k) ^
-    ∑ j ∈ range r, (k + 1) ^ j) from funext (bound_eq m k η)]
-  simpa only [mul_zero] using ht
-
-/-- Uniform in the original fault law and in the circuit locations, provided
-the number of top-level rectangles is fixed. It is not a statement about
-the quantum behavior of good paths. -/
-theorem eventually_badMass_le {m k v : Nat} {η ε : ℝ} (hη : 0 ≤ η)
-    (hsmall : (m.choose (k + 1) : ℝ) * η ^ k < 1) (hε : 0 < ε) :
-    ∃ r₀ : Nat, ∀ r ≥ r₀, ∀ {L : Type} [Fintype L] [DecidableEq L]
-      (loc : Fin v → Address m r ↪ L) {w : Finset L → ℝ}
-      (_h : IsLocalStochastic w (fun _ => η)),
-      eventMass w (fun φ => ∃ j,
-        Labels.bad k (Address.faultLabels (loc j) φ) = true) ≤ ε := by
-  have ht := (bound_tendsto_zero hη hsmall).const_mul (v : ℝ)
-  rw [mul_zero] at ht
-  have he := (tendsto_order.mp ht).2 ε hε
-  obtain ⟨r₀, hr₀⟩ := Filter.eventually_atTop.mp he
-  refine ⟨r₀, ?_⟩
-  intro r hr L _ _ loc w h
-  have hb := badMass_of_stochastic (k := k) loc h
-  rw [Fintype.card_fin] at hb
-  exact hb.trans (hr₀ r hr).le
-
 /-!
 ## Number of levels and numerical overhead for the probabilistic argument
 
@@ -335,27 +300,6 @@ theorem targetLevel_overhead {k : Nat} (hk : 0 < k)
     _ ≤ (B * x ^ Real.logb (k + 1 : ℝ) B) * B :=
       mul_le_mul_of_nonneg_right (pow_natCeil_logb_le hb hB hx) (zero_le_one.trans hB)
     _ = _ := by ring
-
-/-- An explicit finite-volume error guarantee, under uniform local stochastic bounds on
-physical locations and no independence assumption. -/
-theorem volume_bound_at_target {m k v : Nat} (hk : 0 < k) {η ε x : ℝ}
-    (hη : 0 < η) (hε : 0 < ε) (hv : 0 < v) (hx : 1 ≤ x)
-    (hθ0 : 0 < (m.choose (k + 1) : ℝ) * η ^ k)
-    (hθ1 : (m.choose (k + 1) : ℝ) * η ^ k < 1)
-    (htarget : Real.log (ε / ((v : ℝ) * η)) /
-        Real.log ((m.choose (k + 1) : ℝ) * η ^ k) ≤ x) :
-    (v : ℝ) * bound m k η (targetLevel k x) ≤ ε := by
-  let r := targetLevel k x
-  let θ : ℝ := (m.choose (k + 1) : ℝ) * η ^ k
-  let δ : ℝ := ε / ((v : ℝ) * η)
-  have hvη : 0 < (v : ℝ) * η := mul_pos (by exact_mod_cast hv) hη
-  have he : Real.log δ / Real.log θ ≤ (∑ j ∈ range r, (k + 1) ^ j : Nat) := by
-    calc
-      _ ≤ x := htarget
-      _ ≤ _ := by simpa only [Nat.cast_sum, Nat.cast_pow] using exponent_le_geometric hk hx
-  have hpow := pow_le_of_log_div_log_le hθ0 hθ1 (div_pos hε hvη) he
-  rw [bound_eq, ← mul_assoc, ← le_div_iff₀' hvη]
-  exact hpow
 
 end FTQCLean.AharonovBenOr
 

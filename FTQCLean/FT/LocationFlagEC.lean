@@ -91,6 +91,17 @@ structure LocationFlagGadget.IsFlagStep {Φ : Type*} (G : LocationFlagGadget ι 
   single : ∀ e φ, G.faults φ ≤ 1 → ∃ (a : F2) (g : Symp ι F2), G.out e φ = e + a • M + g ∧
     (G.flag φ = 0 → Symp.weight g ≤ G.faults φ) ∧ (G.flag φ ≠ 0 → g ∈ H)
 
+/-- A flagged gadget, forgetting the flag, as a step of a round of bare measurements. -/
+def LocationFlagGadget.toStep {Φ : Type*} (G : LocationFlagGadget ι Φ) : StepGadget ι Φ :=
+  ⟨G.out, G.bit, G.faults⟩
+
+/-- A flagged gadget, forgetting the flag, is a measurement step without faults. -/
+theorem LocationFlagGadget.IsFlagStep.isMeasStep_toStep {Φ : Type*} {G : LocationFlagGadget ι Φ}
+    {M : Symp ι F2} {H : Set (Symp ι F2)} (hG : G.IsFlagStep M H) : G.toStep.IsMeasStep M 0 := by
+  intro e ψ hψ
+  obtain ⟨⟨a, ha⟩, hb, -⟩ := hG.clean e ψ (Nat.le_zero.1 hψ)
+  exact ⟨⟨a, 0, by simp, by rw [add_zero]; exact ha⟩, fun _ => hb⟩
+
 variable {Ψ Ψ' : ℕ → Type*}
 
 /-- The data frames during the flagged round: step `j` measures generator `j` with the flagged

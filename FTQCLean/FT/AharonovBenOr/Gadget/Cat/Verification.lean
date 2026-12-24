@@ -39,29 +39,6 @@ theorem branch_mulVec (edges : Addresses I K) (r : Record K p)
     (branch p edges r *ᵥ φ) y = if diff p edges y = r then φ y else 0 := by
   rw [branch, Matrix.mulVec_diagonal, ite_mul, one_mul, zero_mul]
 
-omit [DecidableEq K] in
-/-- Common shifts preserve every pairwise difference. Consequently
-the phases of that shift and the equality records can be checked in
-either order, on the same candidate basis. -/
-theorem branch_commutes_phase (edges : Addresses I K) (r : Record K p) (s : ZMod p) :
-    branch p edges r * Probe.branch p s = Probe.branch p s * branch p edges r := by
-  ext y x
-  rw [branch, Matrix.diagonal_mul, Matrix.mul_diagonal]
-  have off (hd : diff p edges y ≠ diff p edges x) : Probe.branch p s y x = 0 := by
-    have hnone (a : ZMod p) : Probe.backShift p a y ≠ x := by
-      intro h
-      apply hd
-      rw [← h]
-      funext k
-      simp only [diff, Probe.backShift]
-      ring
-    simp only [Probe.branch, ite_eq_right (hnone _), Finset.sum_const_zero, mul_zero]
-  by_cases hy : diff p edges y = r <;> by_cases hx : diff p edges x = r
-  · simp [hy, hx]
-  · simp [hy, hx, off (fun h => hx (h.symm.trans hy))]
-  · simp [hy, hx, off (fun h => hy (h.trans hx))]
-  · simp [hy, hx]
-
 section Reference
 
 variable {R : Type} [Fintype R] [DecidableEq R]
@@ -171,13 +148,6 @@ theorem adjacent_accepts_phase_state (s : Cat.Site (Fin n)) (z : ZMod p) :
   · rw [ite_eq_left h]
   · simp [h, shiftedCat, catKet, partialCat]
 
-theorem accepting_clean :
-    accepting (n := n) p *ᵥ catKet p = catKet p := by
-  rw [accepting, ← Matrix.mulVec_mulVec, ← shiftedCat_zero p (none : Cat.Site (Fin n)),
-    adjacent_accepts_phase_state, shiftedCat_zero]
-  funext y
-  rw [Probe.branch_on_sector p 0 0 _ (Probe.clean_cat_sector p), neg_zero, ite_eq_left rfl]
-
 /-- A nonzero incoming single-wire phase survives the equality check
 but is rejected by the physical phase report zero. -/
 theorem accepting_phase (s : Cat.Site (Fin n)) {z : ZMod p} (hz : z ≠ 0) :
@@ -232,15 +202,6 @@ theorem physical_accepting (ks : List (Fin n)) (hkn : ks.Nodup) (hka : ∀ k, k 
     Probe.physicalBranch p is qp * physicalBranch p (adjacent n) ks qd = accepting p := by
   rw [Probe.physicalBranch_eq p is hin hia, physicalBranch_eq p (adjacent n) ks hkn hka, hd, hp]
   rfl
-
-/-- With no leaves, the single-wire cat is uniform on that wire.
-A dit shift already fixes this state, explaining the two-wire
-hypothesis of the rejection theorem. -/
-theorem one_wire_shift_eq_cat (s : Cat.Site (Fin 0)) (e : ZMod p) :
-    Probe.ditFault p s e (catKet p) = catKet p := by
-  have h (A : Finset (Fin 0)) (x : Word (Fin 0) p) : onSupport p A x := fun i => Fin.elim0 i
-  funext x
-  simp [Probe.ditFault, catKet, partialCat, h]
 
 end Adjacent
 
@@ -585,12 +546,6 @@ theorem catAccept_idem (ψ : (I → ZMod p) → ℂ) :
   funext x
   by_cases hx : CatConstant p x <;> simp [catAccept, hx]
 
-omit [Fintype I] [Fact (Nat.Prime p)] in
-theorem catAccept_smul (c : ℂ) (ψ : (I → ZMod p) → ℂ) :
-    catAccept p (c • ψ) = c • catAccept p ψ := by
-  funext x
-  by_cases hx : CatConstant p x <;> simp [catAccept, hx]
-
 open scoped Classical in
 /-- The accepted cut either passes the entire Pauli history or kills it.
 It never separates different values of the original cat coordinate. -/
@@ -657,16 +612,6 @@ theorem catCompareLeaf_commonShift [DecidableEq I] (j : I) (c : ZMod p)
   rw [catCompareLeaf_zero, catAccept_preFourierSyndromeCat,
     ite_eq_left (show CatConstant p (fun _ : I => c) from fun _ _ => rfl),
     preFourierSyndromeCat_commonShift]
-
-/-- Uniform translations remain an exact scalar through the physical
-Fourier, with the original phase fault still shifting its syndrome. -/
-theorem catWordFourier_mulVec_accepted_commonShift [DecidableEq I] (j : I)
-    (c : ZMod p) (v : I → ZMod p) :
-    catWordFourier p *ᵥ
-        catCompareLeaf p j 0 (preFourierSyndromeCat p (fun _ : I => c) v) =
-      phaseChar p (-c * ∑ i : I, v i) •
-        (catWordFourier p *ᵥ preFourierSyndromeCat p 0 v) := by
-  rw [catCompareLeaf_commonShift, Matrix.mulVec_smul]
 
 /-- At the zero comparison tape a nonuniform translation has no
 amplitude at any subsequent Fourier word, not just at a valid report. -/

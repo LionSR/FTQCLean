@@ -412,34 +412,6 @@ theorem scratch_slice_support (α : W) (ha : Function.Injective α) (h₀ : ∀ 
   exact RecoveryComplementaryBirth.support p α ha h₀ e hd (.scratch i)
     (fun x => K.op t x PUnit.unit) ψ b
 
-theorem scratch_decoded_isTP (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d) (e : Fin d ↪ I)
-    (i : I) {K : KrausFamily PUnit D} (hK : K.IsTP) :
-    (decode p α ha h₀ d (terminal p (scratchPrefix (R := R) p α ha h₀ e i K))).IsTP :=
-  (terminal_decoded_isTP_iff p α ha h₀ hm hd _
-    (scratch_slice_support p α ha h₀ e (by omega) i K)).mpr
-      (scratchPrefix_isTP p α ha h₀ e i hK)
-
-theorem scratch_report_trace (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d) (e : Fin d ↪ I)
-    (i : I) (K : KrausFamily PUnit D) (ρ : Matrix R R ℂ) (f : W) :
-    let P := scratchPrefix p α ha h₀ e i K
-    let T := terminal p P
-    (outcome (decode p α ha h₀ d T) (report p P) ρ f).trace =
-      (outcome T (report p P) ρ f).trace :=
-  decode_outcome_trace p α ha h₀ hm hd _ _ ρ f fun j _ =>
-    scratch_slice_support p α ha h₀ e (by omega) i K j
-
-theorem scratch_outcome_zero (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d) (e : Fin d ↪ I)
-    (i : I) (K : KrausFamily PUnit D) (ρ : Matrix R R ℂ) (f : W) :
-    let P := scratchPrefix p α ha h₀ e i K
-    let Q := decode p α ha h₀ d (terminal p P)
-    outcome Q (report p P) ρ f =
-      Matrix.single 0 0 (1 : ℂ) ⊗ₖ outcome (restrictLabel Q 0) (report p P) ρ f := by
-  apply FactoryDecodedInstrument.outcome_zero p α ha h₀ hm hd
-  exact fun j _ => scratch_slice_support p α ha h₀ e (by omega) i K j
-
 section DitTarget
 
 /-- The physical weighted Fourier on selected data, with the reference held live. -/
@@ -762,34 +734,6 @@ theorem workspace_slice_support (α : W) (ha : Function.Injective α)
   rw [funext fun f => workspacePrefix_branch p α ha h₀ e lane s K t f]
   exact RecoveryComplementaryBirth.support p α ha h₀ e hd (.finalWorkspace lane s)
     (fun x => K.op t x PUnit.unit) ψ b
-
-theorem workspace_decoded_isTP (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (e : Fin d ↪ I) (lane : I) (s : S) {K : KrausFamily PUnit D} (hK : K.IsTP) :
-    (decode p α ha h₀ d (terminal p (workspacePrefix (R := R) p α ha h₀ e lane s K))).IsTP :=
-  (terminal_decoded_isTP_iff p α ha h₀ hm hd _
-    (workspace_slice_support p α ha h₀ e (by omega) lane s K)).mpr
-      (workspacePrefix_isTP p α ha h₀ e lane s hK)
-
-theorem workspace_report_trace (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (e : Fin d ↪ I) (lane : I) (s : S) (K : KrausFamily PUnit D) (ρ : Matrix R R ℂ) (f : W) :
-    let P := workspacePrefix p α ha h₀ e lane s K
-    let T := terminal p P
-    (outcome (decode p α ha h₀ d T) (report p P) ρ f).trace =
-      (outcome T (report p P) ρ f).trace :=
-  decode_outcome_trace p α ha h₀ hm hd _ _ ρ f fun j _ =>
-    workspace_slice_support p α ha h₀ e (by omega) lane s K j
-
-theorem workspace_outcome_zero (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (e : Fin d ↪ I) (lane : I) (s : S) (K : KrausFamily PUnit D) (ρ : Matrix R R ℂ) (f : W) :
-    let P := workspacePrefix p α ha h₀ e lane s K
-    let Q := decode p α ha h₀ d (terminal p P)
-    outcome Q (report p P) ρ f =
-      Matrix.single 0 0 (1 : ℂ) ⊗ₖ outcome (restrictLabel Q 0) (report p P) ρ f := by
-  apply FactoryDecodedInstrument.outcome_zero p α ha h₀ hm hd
-  exact fun j _ => workspace_slice_support p α ha h₀ e (by omega) lane s K j
 
 /-- The complementary source goes through the ideal weighted Fourier
 gate after the real private predicate birth and recorded terminal. -/

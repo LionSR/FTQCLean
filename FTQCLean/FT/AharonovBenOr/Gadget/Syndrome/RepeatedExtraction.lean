@@ -699,10 +699,6 @@ def region (D : Finset I) : Finset (Wire I) := univ.filter (fun t => t.2 ∈ D)
 theorem region_mono {D E : Finset I} (h : D ⊆ E) : region D ⊆ region E :=
   fun _ ht => (mem_region _ _).mpr (h ((mem_region _ _).mp ht))
 
-theorem region_union (D E : Finset I) : region (D ∪ E) = region D ∪ region E := by
-  ext t
-  simp
-
 private theorem pauli_zero_off {D : Finset I} {P : QuditPauli p (Wire I)}
     (hP : P.support ⊆ region D) {t : Wire I} (ht : t.2 ∉ D) :
     P.x t = 0 ∧ P.z t = 0 := by
@@ -914,19 +910,6 @@ theorem History.mem_handoff {R : Type} {order : List I} (H : History order p)
   obtain ⟨E, hE, h⟩ := H.factor
   rw [h, onPair_mul]
   exact physical_mul_mem D H.faultColumns _ E hE (sum_mem order D ψ hu)
-
-/-- An arbitrary coherent incoming error frame on the encoded pair
-becomes a supported frame on the ideal logical-SUM output. No extra
-correction is inserted between the gate and this boundary. -/
-theorem History.encoded_handoff {R : Type} [Finite R]
-    {order : List I} (H : History order p) (hn : order.Nodup) (hall : ∀ i, i ∈ order)
-    (D : Finset I) (α : RepeatedExtraction.Word I p) (hα₀ : ∀ i, α i ≠ 0) (d : ℕ)
-    (ψ : R × (ZMod p × ZMod p) → ℂ) {u : R × W → ℂ}
-    (hu : u ∈ pairSpan D (encodedPair α hα₀ d ψ)) :
-    onPair (evalHistory H.steps) u ∈ pairSpan (D ∪ H.faultColumns)
-      (encodedPair α hα₀ d (fun x => ψ (x.1, (x.2.1, x.2.2 - x.2.1)))) := by
-  have h := H.mem_handoff D (encodedPair α hα₀ d ψ) hu
-  rwa [sum_encodedPair order hn hall α hα₀ d ψ] at h
 
 end FTQCLean.AharonovBenOr.TwoBlockSumBoundary
 
