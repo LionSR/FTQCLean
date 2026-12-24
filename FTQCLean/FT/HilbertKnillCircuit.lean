@@ -377,21 +377,36 @@ theorem card_knillLoc (Φ : Finset (KnillLoc ι Lb)) :
   have h4 := Φ.toRight.toRight.toRight.card_toLeft_add_card_toRight
   omega
 
-/-- **The Pauli branches of the Knill EC circuit realize the frame Knill gadget.** Let the
-generators `M` lie in the stabilizer space of the code `S`, let the decoder `δ` correct the
-trivial syndrome by a stabilizer, and let the Pauli branches of the Bell-pair preparation circuit
-`Pb` realize a frame preparation gadget `Gb` of the encoded Bell pair. Then for every Bell record
-`(mx | mz)`, every Pauli branch of the Knill circuit on a fault path `Φ` realizes the frame gadget
-`knillEC S.hat M δ Gb` with `#Φ` faults. -/
-theorem knillCircuit_realizesEC (S : StabCode ι) (M : κ' → Symp ι F2)
-    (δ : (κ' → F2) → Symp ι F2) {Φb : Type*} {Gb : TwoPrepGadget ι Φb}
-    {Pb : LocGadget (Fin 2 × ι) Lb ((Fin 2 × ι → F2) → ℂ)} (hM : ∀ j, M j ∈ S.hat)
-    (hδ0 : δ 0 ∈ S.hat)
+/-- **The layers of a Pauli branch.** Let the Pauli branches of the preparation circuit `Pb`
+realize a frame preparation gadget `Gb` of the ancilla `Γ`. Then every Pauli branch, on a fault path
+`Φ`, of the transversal Bell measurement followed by the correction `R` is described by a branch
+`φb` of the ancilla preparation, an amplitude `cb` and the layers `G`, `Mx`, `Mz`, `Cf` of faults,
+each supported on its blocks, with at most `#Φ` faults in all. The Knill circuit and the
+gate-teleportation circuit are the cases `R = knillCorr M δ mx mz` and
+`R = teleCorr M δ w mx mz`. -/
+theorem exists_layers_of_isPauliFault {Φb : Type*} {Gb : TwoPrepGadget ι Φb}
+    {Pb : LocGadget (Fin 2 × ι) Lb ((Fin 2 × ι → F2) → ℂ)} {Γ : (Fin 2 × ι → F2) → ℂ}
     (hPb : ∀ (Ψ : Finset Lb) (Pf : Lb → Pauli (Fin 2 × ι)), Pb.IsPauliFault Ψ Pf →
-      RealizesTwoPrep Gb Ψ.card (bellState S) (Pb.pauliBranch Pf))
-    (mx mz : ι → F2) {Φ : Finset (KnillLoc ι Lb)} {Pf : KnillLoc ι Lb → Pauli (Fin 3 × ι)}
-    (hPf : (knillCircuit M δ Pb mx mz).IsPauliFault Φ Pf) :
-    RealizesEC S (knillEC S.hat M δ Gb) Φ.card ((knillCircuit M δ Pb mx mz).pauliBranch Pf) := by
+      RealizesTwoPrep Gb Ψ.card Γ (Pb.pauliBranch Pf))
+    (R : Pauli (Fin 3 × ι)) (mx mz : ι → F2) {Φ : Finset (KnillLoc ι Lb)}
+    {Pf : KnillLoc ι Lb → Pauli (Fin 3 × ι)}
+    (hPf : (ecCircuit (knillSupp Pb) (knillAnc Pb) (knillBody (Pauli.toMatrix R))
+      (contract (knillEquiv ι) mz mx)).IsPauliFault Φ Pf) :
+    ∃ (φb : Φb) (G Mx Mz Cf : Pauli (Fin 3 × ι)) (cb : ℂ),
+      Gb.faults φb + (gateCount (blkSymp 0 G) (blkSymp 1 G) +
+        hammingNorm (fun i => Mz.x (1, i)) + hammingNorm (fun i => Mx.z (0, i))) +
+        Symp.weight (blkSymp 2 Cf) ≤ Φ.card ∧
+      (∀ i, G.x (2, i) = 0 ∧ G.z (2, i) = 0) ∧
+      (∀ i, (Mx.x (1, i) = 0 ∧ Mx.z (1, i) = 0) ∧ (Mx.x (2, i) = 0 ∧ Mx.z (2, i) = 0)) ∧
+      (∀ i, (Mz.x (0, i) = 0 ∧ Mz.z (0, i) = 0) ∧ (Mz.x (2, i) = 0 ∧ Mz.z (2, i) = 0)) ∧
+      (∀ i, (Cf.x (0, i) = 0 ∧ Cf.z (0, i) = 0) ∧ (Cf.x (1, i) = 0 ∧ Cf.z (1, i) = 0)) ∧
+      ∀ ψ : (ι → F2) → ℂ,
+        (ecCircuit (knillSupp Pb) (knillAnc Pb) (knillBody (Pauli.toMatrix R))
+          (contract (knillEquiv ι) mz mx)).pauliBranch Pf *ᵥ ψ =
+          cb • (contract (knillEquiv ι) mz mx *ᵥ (Pauli.toMatrix Cf *ᵥ (Pauli.toMatrix R *ᵥ
+            (Pauli.toMatrix Mz *ᵥ (Pauli.toMatrix Mx *ᵥ (Pauli.toMatrix G *ᵥ (cnotMat 0 1 *ᵥ
+              tensor (dataAncEquiv ι) ψ (Pauli.toMatrix (glueP (pairEquiv ι)
+                (GenPauli.ofSymp (Gb.out φb).1) (GenPauli.ofSymp (Gb.out φb).2)) *ᵥ Γ)))))))) := by
   obtain ⟨hPf1, hPf2⟩ := hPf
   have he : Function.Injective fun p : Fin 2 × ι => ((p.1.succ, p.2) : Fin 3 × ι) := by
     rintro ⟨a, i⟩ ⟨b, j⟩ h
@@ -434,18 +449,11 @@ theorem knillCircuit_realizesEC (S : StabCode ι) (M : κ' → Symp ι F2)
         rw [Finset.mem_singleton] at hq
         subst hq
         simp)
-  have hG : ∀ i, G.x (2, i) = 0 ∧ G.z (2, i) = 0 := fun i => L1.eq_zero (Or.inr (by decide))
-  have hMx : ∀ i, (Mx.x (1, i) = 0 ∧ Mx.z (1, i) = 0) ∧ (Mx.x (2, i) = 0 ∧ Mx.z (2, i) = 0) :=
-    fun i => ⟨L2.eq_zero (Or.inr (by decide)), L2.eq_zero (Or.inr (by decide))⟩
-  have hMz : ∀ i, (Mz.x (0, i) = 0 ∧ Mz.z (0, i) = 0) ∧ (Mz.x (2, i) = 0 ∧ Mz.z (2, i) = 0) :=
-    fun i => ⟨L3.eq_zero (Or.inr (by decide)), L3.eq_zero (Or.inr (by decide))⟩
-  have hCf : ∀ i, (Cf.x (0, i) = 0 ∧ Cf.z (0, i) = 0) ∧ (Cf.x (1, i) = 0 ∧ Cf.z (1, i) = 0) :=
-    fun i => ⟨L4.eq_zero (Or.inr (by decide)), L4.eq_zero (Or.inr (by decide))⟩
-  -- the number of faults of the frame branch
-  have hcount : ∀ ρ₀, (knillEC S.hat M δ Gb).faults (knillFaults S φb G Mx Mz Cf ρ₀) ≤
-      Φ.card := by
-    intro ρ₀
-    have c1 : gateCount (blkSymp 0 G) (blkSymp 1 G) ≤ Φ.toRight.toLeft.card :=
+  refine ⟨φb, G, Mx, Mz, Cf, cb, ?_, fun i => L1.eq_zero (Or.inr (by decide)),
+    fun i => ⟨L2.eq_zero (Or.inr (by decide)), L2.eq_zero (Or.inr (by decide))⟩,
+    fun i => ⟨L3.eq_zero (Or.inr (by decide)), L3.eq_zero (Or.inr (by decide))⟩,
+    fun i => ⟨L4.eq_zero (Or.inr (by decide)), L4.eq_zero (Or.inr (by decide))⟩, fun ψ => ?_⟩
+  · have c1 : gateCount (blkSymp 0 G) (blkSymp 1 G) ≤ Φ.toRight.toLeft.card :=
       L1.gateCount_le 0 1
     have c2 : hammingNorm (fun i => Mx.z (0, i)) ≤ Φ.toRight.toRight.toLeft.card :=
       (L2.hammingNorm_le 0).2
@@ -454,10 +462,39 @@ theorem knillCircuit_realizesEC (S : StabCode ι) (M : κ' → Symp ι F2)
     have c4 : Symp.weight (blkSymp 2 Cf) ≤ Φ.toRight.toRight.toRight.toRight.card :=
       L4.weight_le 2
     have hc := card_knillLoc Φ
-    change Gb.faults φb + (gateCount (blkSymp 0 G) (blkSymp 1 G) +
-      hammingNorm (fun i => Mz.x (1, i)) + hammingNorm (fun i => Mx.z (0, i))) +
-      Symp.weight (blkSymp 2 Cf) ≤ Φ.card
     omega
+  · have hanc : knillAnc Pb (fun l => Pauli.toMatrix (Pf (Sum.inl l))) =
+        cb • (Pauli.toMatrix (glueP (pairEquiv ι) (GenPauli.ofSymp (Gb.out φb).1)
+          (GenPauli.ofSymp (Gb.out φb).2)) *ᵥ Γ) := by
+      rw [← hb]
+      exact congrArg Pb.eval hrb
+    have hbody : knillBody (Pauli.toMatrix R) (fun l => Pauli.toMatrix (Pf (Sum.inr l))) =
+        Pauli.toMatrix Cf * Pauli.toMatrix R * (Pauli.toMatrix Mz * 1) *
+          (Pauli.toMatrix Mx * 1) * (Pauli.toMatrix G * cnotMat 0 1) :=
+      knillBody_pauli _ _
+    rw [ecCircuit_pauliBranch, hbody, hanc, map_smul, Matrix.mul_smul,
+      Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, embedLin_mulVec]
+    simp only [Matrix.mul_one, ← Matrix.mulVec_mulVec]
+
+/-- **The Pauli branches of the Knill EC circuit realize the frame Knill gadget.** Let the
+generators `M` lie in the stabilizer space of the code `S`, let the decoder `δ` correct the
+trivial syndrome by a stabilizer, and let the Pauli branches of the Bell-pair preparation circuit
+`Pb` realize a frame preparation gadget `Gb` of the encoded Bell pair. Then for every Bell record
+`(mx | mz)`, every Pauli branch of the Knill circuit on a fault path `Φ` realizes the frame gadget
+`knillEC S.hat M δ Gb` with `#Φ` faults. -/
+theorem knillCircuit_realizesEC (S : StabCode ι) (M : κ' → Symp ι F2)
+    (δ : (κ' → F2) → Symp ι F2) {Φb : Type*} {Gb : TwoPrepGadget ι Φb}
+    {Pb : LocGadget (Fin 2 × ι) Lb ((Fin 2 × ι → F2) → ℂ)} (hM : ∀ j, M j ∈ S.hat)
+    (hδ0 : δ 0 ∈ S.hat)
+    (hPb : ∀ (Ψ : Finset Lb) (Pf : Lb → Pauli (Fin 2 × ι)), Pb.IsPauliFault Ψ Pf →
+      RealizesTwoPrep Gb Ψ.card (bellState S) (Pb.pauliBranch Pf))
+    (mx mz : ι → F2) {Φ : Finset (KnillLoc ι Lb)} {Pf : KnillLoc ι Lb → Pauli (Fin 3 × ι)}
+    (hPf : (knillCircuit M δ Pb mx mz).IsPauliFault Φ Pf) :
+    RealizesEC S (knillEC S.hat M δ Gb) Φ.card ((knillCircuit M δ Pb mx mz).pauliBranch Pf) := by
+  obtain ⟨φb, G, Mx, Mz, Cf, cb, hcard, hG, hMx, hMz, hCf, hval⟩ :=
+    exists_layers_of_isPauliFault hPb (knillCorr M δ mx mz) mx mz hPf
+  have hcount : ∀ ρ₀, (knillEC S.hat M δ Gb).faults (knillFaults S φb G Mx Mz Cf ρ₀) ≤
+      Φ.card := fun _ => hcard
   -- the value of the branch
   have hbranch : ∀ E : Pauli ι, ∀ χ : (ι → F2) → ℂ,
       (knillCircuit M δ Pb mx mz).pauliBranch Pf *ᵥ (Pauli.toMatrix E *ᵥ χ) =
@@ -469,20 +506,7 @@ theorem knillCircuit_realizesEC (S : StabCode ι) (M : κ' → Symp ι F2)
               (knillTotal G Mx Mz Cf (knillCorr M δ mx mz) E (Gb.out φb).1
                 (Gb.out φb).2))) *ᵥ χ))) := by
     intro E χ
-    have hanc : knillAnc Pb (fun l => Pauli.toMatrix (Pf (Sum.inl l))) =
-        cb • (Pauli.toMatrix (glueP (pairEquiv ι) (GenPauli.ofSymp (Gb.out φb).1)
-          (GenPauli.ofSymp (Gb.out φb).2)) *ᵥ bellState S) := by
-      rw [← hb]
-      exact congrArg Pb.eval hrb
-    have hbody : knillBody (Pauli.toMatrix (knillCorr M δ mx mz))
-        (fun l => Pauli.toMatrix (Pf (Sum.inr l))) =
-        Pauli.toMatrix Cf * Pauli.toMatrix (knillCorr M δ mx mz) * (Pauli.toMatrix Mz * 1) *
-          (Pauli.toMatrix Mx * 1) * (Pauli.toMatrix G * cnotMat 0 1) :=
-      knillBody_pauli _ _
-    rw [knillCircuit, ecCircuit_pauliBranch, hbody, hanc, map_smul, Matrix.mul_smul,
-      Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, embedLin_mulVec]
-    simp only [Matrix.mul_one, ← Matrix.mulVec_mulVec]
-    rw [knill_chain, smul_smul]
+    rw [knillCircuit, hval, knill_chain, smul_smul]
   intro E
   by_cases hρ : knillRecord mx mz (knillTotal G Mx Mz Cf (knillCorr M δ mx mz) E (Gb.out φb).1
     (Gb.out φb).2) ∈ Symp.dual S.hat
