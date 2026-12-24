@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import Mathlib.Algebra.IsPrimePow
 import Mathlib.Data.Nat.Prime.Basic
+import Mathlib.NumberTheory.Bertrand
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 
@@ -17,12 +18,15 @@ by `2`, which forces `t = 3`.
 
 Consequence: `s⁸ - 1 = (s⁴)² - 1` is never a prime power for `s ≥ 2`. The Ramanujan Cayley graphs
 of Lubotzky–Phillips–Sarnak and Morgenstern have degree `q + 1` with `q` a prime power, so none of
-them has degree `s⁸` (`Nat.pow_eight_ne_succ_of_isPrimePow`).
+them has degree `s⁸` (`Nat.pow_eight_ne_succ_of_isPrimePow`). By Bertrand's postulate, every
+window `[s⁸, 2 s⁸)` does contain a degree `p + 1` with `p` an odd prime
+(`Nat.exists_odd_prime_succ_mem_pow_eight`).
 
 ## Main results
 
 * `Nat.not_isPrimePow_sq_sub_one`: `t² - 1` is not a prime power for `t ≥ 4`.
 * `Nat.pow_eight_ne_succ_of_isPrimePow`: `q + 1 ≠ s⁸` for every prime power `q` and `s ≥ 2`.
+* `Nat.exists_odd_prime_succ_mem_pow_eight`: an odd prime `p` with `s⁸ ≤ p + 1 < 2 s⁸`.
 -/
 
 namespace Nat
@@ -88,5 +92,15 @@ theorem pow_eight_ne_succ_of_isPrimePow {s q : ℕ} (hs : 2 ≤ s) (hq : IsPrime
   apply not_isPrimePow_pow_eight_sub_one hs
   rw [← h, Nat.add_sub_cancel]
   exact hq
+
+/-- **Degrees `p + 1` in the window `[s⁸, 2 s⁸)`** (Bertrand's postulate): for `s ≥ 2` there is an
+odd prime `p` with `s⁸ ≤ p + 1 < 2 s⁸`. -/
+theorem exists_odd_prime_succ_mem_pow_eight {s : ℕ} (hs : 2 ≤ s) :
+    ∃ p, p.Prime ∧ Odd p ∧ s ^ 8 ≤ p + 1 ∧ p + 1 < 2 * s ^ 8 := by
+  have h8 : 256 ≤ s ^ 8 :=
+    calc 256 = 2 ^ 8 := by norm_num
+      _ ≤ s ^ 8 := Nat.pow_le_pow_left hs 8
+  obtain ⟨p, hp, h1, h2⟩ := Nat.exists_prime_lt_and_le_two_mul (s ^ 8 - 1) (by omega)
+  refine ⟨p, hp, hp.eq_two_or_odd'.resolve_left (by omega), by omega, by omega⟩
 
 end Nat
