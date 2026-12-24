@@ -529,26 +529,6 @@ private theorem preCopy_birth_scope (α : W) (ha : Function.Injective α) (h₀ 
   · obtain ⟨q, hq, he⟩ := List.mem_map.mp h
     exact .inr ⟨q, hq, he.symm⟩
 
-/-- Beginning of the preliminary copy-target initializer list. -/
-noncomputable def preCopyStart (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) : ℕ :=
-  (preCopySlice p (nativeSegments p α ha h₀ e)).prior.length
-
-/-- Every actual position in this native interval has a local
-offset in the preliminary copy initializer list. -/
-theorem preCopy_occurrence_exists (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (j : Occurrence p (nativeSchedule p α ha h₀ e))
-    (lo : preCopyStart p α ha h₀ e ≤ j.val)
-    (hi : j.val < preCopyStart p α ha h₀ e + (PrivateRejectionFlags.visits I).length) :
-    ∃ t : Fin (FactoryCopyAllocationClock.targets (PrivateRejectionFlags.visits I)).length,
-      occurrence p α ha h₀ e (.inl (.copy t)) = j := by
-  refine ⟨⟨j.val - preCopyStart p α ha h₀ e, ?_⟩, ?_⟩
-  · rw [FactoryCopyAllocationClock.targets, List.length_map]
-    omega
-  · apply Fin.ext
-    change preCopyStart p α ha h₀ e + (j.val - preCopyStart p α ha h₀ e) = j.val
-    omega
-
 /-- Complete reverse lift for every live disjoint wait during raw
 preliminary allocation, including a source, a partially resident
 copy lane, or another already prepared resource word. -/

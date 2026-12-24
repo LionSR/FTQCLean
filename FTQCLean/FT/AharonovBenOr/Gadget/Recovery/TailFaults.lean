@@ -76,12 +76,6 @@ theorem dataSpectator_weyl_mem {R : Type} (D : Finset I)
     dataSpectator (dataWeyl a z ψ) η ∈ weylSetSpan D ψ :=
   Submodule.subset_span ⟨a, z, ha, hz, η, rfl⟩
 
-theorem weylSetSpan_mono {R : Type} {D E : Finset I} (h : D ⊆ E) (ψ : R × W → ℂ) :
-    weylSetSpan D ψ ≤ weylSetSpan E ψ := by
-  refine Submodule.span_le.mpr ?_
-  rintro w ⟨a, z, ha, hz, η, rfl⟩
-  exact dataSpectator_weyl_mem E ψ a z (ha.trans h) (hz.trans h) η
-
 omit [DecidableEq I] in
 /-- Exact multiplication in the convention that each Weyl phases
 before translating. Its commutation scalar is kept in the branch. -/
@@ -595,12 +589,6 @@ additive disturbance confined to `D`. Overlap with the incoming word
 is counted once. -/
 def phaseBudget (D : Finset I) (z : W) : ℕ := (wordSupport z \ D).card + D.card
 
-theorem phaseBudget_le_sum (D : Finset I) (z : W) :
-    phaseBudget D z ≤ hammingNorm z + D.card := by
-  unfold phaseBudget
-  rw [hammingNorm_eq_support_card]
-  exact Nat.add_le_add_right (Finset.card_le_card Finset.sdiff_subset) _
-
 private theorem support_union_outside_card (D : Finset I) (z : W) :
     (D ∪ (wordSupport z \ D)).card = phaseBudget D z := by
   have hd : Disjoint D (wordSupport z \ D) :=
@@ -642,24 +630,6 @@ theorem hammingNorm_add_le_phaseBudget (D : Finset I) (z t : W)
       ((mem_wordSupport _ _).mp hi) (by rw [Pi.add_apply, ht', hz, add_zero]))
     exact Finset.mem_union_right _ (Finset.mem_sdiff.mpr ⟨hz, h⟩)
 
-/-- Every lane may attain its worst-case contribution: fill the final
-phase with one on `D` and leave the incoming word unchanged outside.
-This is tight over the supported labels, independent of a particular
-history's coefficients. -/
-theorem phaseBudget_attained (D : Finset I) (z : W) :
-    ∃ t : W, wordSupport t ⊆ D ∧ hammingNorm (t + z) = phaseBudget D z := by
-  let t : W := fun i => if i ∈ D then 1 - z i else 0
-  refine ⟨t, ?_, ?_⟩
-  · intro i hi
-    by_contra hn
-    exact ((mem_wordSupport _ _).mp hi) (ite_eq_right hn)
-  · rw [hammingNorm_eq_support_card, ← support_union_outside_card]
-    congr 1
-    ext i
-    by_cases hi : i ∈ D
-    · simp [t, hi, sub_add_cancel]
-    · simp [t, hi]
-
 /-- Output with only shifts of the indicated data coordinates. This
 stronger span distinguishes the effect of the ideal phase correction
 from the incoming phase headroom it uses. -/
@@ -667,12 +637,6 @@ noncomputable def shiftSetSpan {R : Type} (D : Finset I) (ψ : R × W → ℂ) :
     Submodule ℂ (R × Output I p → ℂ) :=
   Submodule.span ℂ {w | ∃ a : W, wordSupport a ⊆ D ∧
     ∃ η : OtherPorts I p → ℂ, w = dataSpectator (dataWeyl a 0 ψ) η}
-
-theorem shiftSetSpan_le_weylSetSpan {R : Type} (D : Finset I) (ψ : R × W → ℂ) :
-    shiftSetSpan D ψ ≤ weylSetSpan D ψ := by
-  refine Submodule.span_le.mpr ?_
-  rintro _ ⟨a, ha, η, rfl⟩
-  exact dataSpectator_weyl_mem D ψ a 0 ha (by simp [wordSupport]) η
 
 /-- An ideal phase correction applied after a faulty dit stage removes
 both the surviving input phase and all phase labels the fault set
@@ -853,24 +817,6 @@ noncomputable def stitchedWeylSpan {R : Type} (D : Finset I) (ψ : R × W → �
   Submodule.span ℂ {w | ∃ a z : W, wordSupport a ⊆ D ∧ wordSupport z ⊆ D ∧
     ∃ η : Env × Env → ℂ, w = bothSpectators (dataWeyl a z ψ) η}
 
-theorem stitchedWeylSpan_mono {R : Type} {D E : Finset I} (h : D ⊆ E) (ψ : R × W → ℂ) :
-    stitchedWeylSpan D ψ ≤ stitchedWeylSpan E ψ := by
-  refine Submodule.span_le.mpr ?_
-  rintro _ ⟨a, z, ha, hz, η, rfl⟩
-  exact Submodule.subset_span ⟨a, z, ha.trans h, hz.trans h, η, rfl⟩
-
-/-- A coherent sum of histories with a common coordinate bound stays
-in the same span, using their original complex coefficients. -/
-theorem coherent_sum_stitched {R J : Type} (D : Finset I)
-    (ψ : R × W → ℂ) (histories : Finset J) (sites : J → Finset I)
-    (coeff : J → ℂ) (branches : J → (R × Env) × Output I p → ℂ)
-    (hs : ∀ j ∈ histories, sites j ⊆ D)
-    (hb : ∀ j ∈ histories, branches j ∈ stitchedWeylSpan (sites j) ψ) :
-    (∑ j ∈ histories, coeff j • branches j) ∈ stitchedWeylSpan D ψ := by
-  apply Submodule.sum_mem
-  intro j hj
-  exact Submodule.smul_mem _ _ (stitchedWeylSpan_mono (hs j hj) ψ (hb j hj))
-
 private theorem attached_span_le_stitched {R : Type} (D : Finset I) (ψ : R × W → ℂ)
     (η : Env → ℂ) : weylSetSpan D (attachEarlier ψ η) ≤ stitchedWeylSpan D ψ := by
   refine Submodule.span_le.mpr ?_
@@ -906,96 +852,6 @@ theorem branch_after_weylSetSpan {R : Type} {C : LinearCode (ZMod p) I}
   rw [hp, dataWeyl_phase_dataWeyl]
   exact attached_span_le_stitched _ ψ η
     (hL a t ha ht _ (attachEarlier_rotated_support C c ψ η hψ))
-
-/-- Apply the second faulty tail to a whole first-stage Weyl span,
-preserving the earlier spectator as part of the reference. The
-incoming phase margin charges the first fault set. The residual data
-support charges the union of both fault sets. -/
-theorem TailHistory.after_weylSetSpan {R : Type} {C : LinearCode (ZMod p) I} {q : ℕ}
-    {s : Schedule I} {waits : List Ports} (H : TailHistory C q s.order waits)
-    (c : I → (ZMod p)ˣ) (z b : W) (D : Finset I)
-    (hz : phaseBudget D z ≤ q)
-    (hd : ((2 * q + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    (ψ : R × W → ℂ) (hψ : ∀ y, wordAction (weightedFourierCircuit p c).op ψ y ≠ 0 → y.2 ∈ C)
-    (w : R × Output I p → ℂ) (hw : w ∈ weylSetSpan D (dataWeyl 0 z ψ))
-    (raw : Raw I p) :
-    selectRaw raw (H.phaseRun c b (keepEarlierPorts w)) ∈
-      stitchedWeylSpan (D ∪ H.coordinates) ψ := by
-  let L := (selectRaw (R := R × Env) raw).comp (H.phaseRun c b)
-  apply branch_after_weylSetSpan c z D (D ∪ H.coordinates) ψ hψ L _ w hw
-  intro a t ha ht v hv
-  have h := (hammingNorm_add_le_phaseBudget D z t ht).trans hz
-  have hn : 2 * hammingNorm (t + z) + 1 ≤ 2 * q + 1 := by omega
-  have hcast : ((2 * hammingNorm (t + z) + 1 : ℕ) : ℕ∞) ≤ ((2 * q + 1 : ℕ) : ℕ∞) := by
-    exact_mod_cast hn
-  exact H.phaseRun_weyl c b a (t + z) D ha h (hcast.trans hd) v hv raw
-
-/-- Simultaneous arbitrary replacements in both actual compiled tails.
-The first ordinary dit correction removes the incoming shift. The
-second extraction uses the sharp supported-label phase budget of
-the first history. Faults in its own later tail increase only the
-union of output error coordinates. The statement holds on every pair
-of actual raw outcomes, with both spectator banks and a live reference. -/
-theorem stitched_tail_histories {R : Type}
-    {B C : LinearCode (ZMod p) I} {qX qZ : ℕ} {sX sZ : Schedule I}
-    {waitsX waitsZ : List Ports}
-    (HX : TailHistory B qX sX.order waitsX) (HZ : TailHistory C qZ sZ.order waitsZ)
-    (c : I → (ZMod p)ˣ) (e z bX bZ : W) (he : hammingNorm e ≤ qX)
-    (hX : ((2 * hammingNorm e + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (B : Set W))
-    (hz : phaseBudget HX.coordinates z ≤ qZ)
-    (hZ : ((2 * qZ + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    (ψ : R × W → ℂ) (hψ : ∀ y, ψ y ≠ 0 → y.2 ∈ B)
-    (hF : ∀ y, wordAction (weightedFourierCircuit p c).op ψ y ≠ 0 → y.2 ∈ C)
-    (rawX rawZ : Raw I p) :
-    let ψ' : R × B → ℂ := fun y => dataWeyl 0 z ψ (y.1, y.2.val)
-    let w := selectRaw rawX (runTail B sX.visits e bX ψ' (evalHistory HX.steps))
-    selectRaw rawZ (HZ.phaseRun c bZ (keepEarlierPorts w)) ∈
-      stitchedWeylSpan (HX.coordinates ∪ HZ.coordinates) ψ := by
-  intro ψ' w
-  apply HZ.after_weylSetSpan c z bZ HX.coordinates hz hZ ψ hF w _ rawZ
-  have hψz : ∀ y, dataWeyl 0 z ψ y ≠ 0 → y.2 ∈ B := by
-    rintro ⟨r, x⟩ hx
-    apply hψ (r, x)
-    intro h
-    apply hx
-    simp [dataWeyl, h]
-  have h := HX.recovered e bX he hX ψ' rawX
-  rwa [show extendCode B ψ' = _ from extendCode_restrict B _ hψz] at h
-
-/-- At the published length, instantiate both actual noisy tails on
-the polynomial logical/reference ket, with radii `d` and `d / 2`
-and the published weighted Fourier layers. -/
-theorem stitched_polynomial_tails {R : Type}
-    (α : W) (hα : Function.Injective α) (hα₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
-    {sX sZ : Schedule I} {waitsX waitsZ : List Ports}
-    (HX : TailHistory (reedSolomon α (d + 1)) d sX.order waitsX)
-    (HZ : TailHistory (reedSolomon α (2 * d + 1)) (d / 2) sZ.order waitsZ)
-    (e z bX bZ : W) (he : hammingNorm e ≤ d) (hz : phaseBudget HX.coordinates z ≤ d / 2)
-    (ψ : R × ZMod p → ℂ) (rawX rawZ : Raw I p) :
-    let c := polynomialFourierWeights p α hα hα₀
-    let v := polynomialJointKet α hα₀ d ψ
-    let ψ' : R × reedSolomon α (d + 1) → ℂ := fun y => dataWeyl 0 z v (y.1, y.2.val)
-    let w := selectRaw rawX (runTail (reedSolomon α (d + 1)) sX.visits e bX ψ'
-      (evalHistory HX.steps))
-    selectRaw rawZ (HZ.phaseRun c bZ (keepEarlierPorts w)) ∈
-      stitchedWeylSpan (HX.coordinates ∪ HZ.coordinates) v := by
-  intro c v ψ' w
-  have hX : ((2 * hammingNorm e + 1 : ℕ) : ℕ∞) ≤
-      ClassicalCode.minDist (reedSolomon α (d + 1) : Set W) :=
-    reedSolomon_correctable_radius α hα (by omega) (by omega) (by omega)
-  have hZ : ((2 * (d / 2) + 1 : ℕ) : ℕ∞) ≤
-      ClassicalCode.minDist (reedSolomon α (2 * d + 1) : Set W) := by
-    have hh := minDist_reedSolomon (k := 2 * d + 1) hα (by omega) (by omega)
-    have hcast : ((2 * (d / 2) + 1 : ℕ) : ℕ∞) + ((2 * d + 1 : ℕ) : ℕ∞) ≤
-        Fintype.card I + 1 := by
-      exact_mod_cast (show 2 * (d / 2) + 1 + (2 * d + 1) ≤ Fintype.card I + 1 by omega)
-    exact (ENat.add_le_add_iff_right (ENat.natCast_ne_top (2 * d + 1))).mp (hh ▸ hcast)
-  exact stitched_tail_histories HX HZ c e z bX bZ he hX hz hZ v
-    (polynomialJointKet_support α hα₀ d ψ)
-    (by simpa only [show Fintype.card I - d = 2 * d + 1 by omega] using
-      polynomial_rotated_support α hα hα₀ (d := d) (by omega) ψ)
-    rawX rawZ
 
 end
 

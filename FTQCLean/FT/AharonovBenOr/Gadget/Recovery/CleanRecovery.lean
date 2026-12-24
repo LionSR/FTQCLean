@@ -135,36 +135,6 @@ theorem cleanWeylKet_dataWeyl {R : Type} (B C : LinearCode (ZMod p) I) (qX qZ : 
   funext ⟨⟨r, u⟩, y⟩
   exact mul_assoc _ _ _
 
-/-- The set of kets that preserve a prescribed data/reference state,
-allowing arbitrary coherent amplitudes in the two physical banks. -/
-def bothSpectatorLinear {R : Type} (ψ : R × W → ℂ) :
-    (Env × Env → ℂ) →ₗ[ℂ] ((R × Env) × Output I p → ℂ) where
-  toFun := bothSpectators ψ
-  map_add' _ _ := by
-    funext y
-    exact mul_add _ _ _
-  map_smul' _ _ := by
-    funext y
-    exact mul_left_comm _ _ _
-
-/-- Trace-respecting selection of actual raw records does not touch
-the logical factor of an already factored ket. -/
-theorem selectBothFinal_bothSpectators {R : Type} (rX rZ : Raw I p)
-    (ψ : R × W → ℂ) (η : Env × Env → ℂ) :
-    selectBothFinal rX rZ (bothSpectators ψ η) =
-      bothSpectators ψ (fun u =>
-        if earlierRaw u.1 = rX ∧ earlierRaw u.2 = rZ then η u else 0) := by
-  funext ⟨⟨r, u⟩, y⟩
-  have hy : earlierRaw (outputSplit y).2 = PrivateReports.readRaw y := by
-    exact (earlierRaw_split (outputSplit y).1 (outputSplit y).2).symm.trans
-      (congrArg PrivateReports.readRaw (outputSplit.symm_apply_apply y))
-  change (if earlierRaw u = rX ∧ PrivateReports.readRaw y = rZ
-    then ψ (r, readData y) * η (u, (outputSplit y).2) else 0) =
-    ψ (r, readData y) * (if earlierRaw u = rX ∧ earlierRaw (outputSplit y).2 = rZ
-      then η (u, (outputSplit y).2) else 0)
-  rw [hy]
-  split_ifs <;> simp
-
 /-- Move both earlier physical workspaces into the live reference
 without altering their joint amplitudes. -/
 def keepBothEarlier {R : Type} :

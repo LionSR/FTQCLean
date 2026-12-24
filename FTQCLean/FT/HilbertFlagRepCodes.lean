@@ -185,6 +185,7 @@ end Rot
 section QRM
 
 open FlagQRM15
+open FlagReedMuller (cs)
 
 /-- **Repeated flag error correction for the `[[15, 1, 3]]` quantum Reed–Muller code in Hilbert
 space**, with two extra qubits, at least four rounds, under arbitrary CP faults. -/

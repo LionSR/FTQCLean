@@ -62,11 +62,6 @@ def localPerm (g : ZMod p) : Equiv.Perm (Port → ZMod p) where
     funext s
     cases s <;> simp
 
-theorem localPerm_apply (g : ZMod p) (x : Port → ZMod p) :
-    localPerm p g x .data = x .data ∧ localPerm p g x .reject = x .reject ∧
-      localPerm p g x .target = x .target + increment p g (x .reject) (x .data) := by
-  simp [localPerm]
-
 /-- The cell contains distinct data, flag, and target ports at coordinate `i`. -/
 abbrev geometry (I : Type) [DecidableEq I] : Geometry (Site I) where
   Cell := I
@@ -377,18 +372,6 @@ noncomputable def phaseBranch (R : Type) [Fintype R] [DecidableEq R]
         (1 : Matrix (Word I p) (Word I p) ℂ)) *
       nativeCoherent p R g ((weightedFourierCircuit p c).op *ᵥ ψ) * U)
 
-theorem phaseBranch_eq (c : I → (ZMod p)ˣ) (g : Word I p) (ψ : Word I p → ℂ)
-    (r : Word I p) :
-    phaseBranch p R c g ψ r =
-      let U := referenceWeightedFourier (R := R × Word I p) c
-      let φ := (weightedFourierCircuit p c).op *ᵥ ψ
-      Uᴴ * Matrix.diagonal (fun a => φ (r - jointOffset p g a)) * U := by
-  unfold phaseBranch
-  dsimp only
-  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, recordSlice_mul_kronecker_one,
-    Matrix.mul_assoc _ _ (nativeCoherent p R g _),
-    ← dualBranch, dualBranch_eq, referenceWeightedFourier_adjoint]
-
 /-- In the dual basis the joint matrix keeps both input coherences and
 physical raw amplitudes, even between different flag words. -/
 theorem dualBranch_map_apply (g : Word I p) (φ : Word I p → ℂ) (r : Word I p)
@@ -397,35 +380,6 @@ theorem dualBranch_map_apply (g : Word I p) (φ : Word I p → ℂ) (r : Word I 
       φ (r - jointOffset p g a) * ρ a b * star (φ (r - jointOffset p g b)) := by
   rw [KrausFamily.map_single, dualBranch_eq, Matrix.diagonal_conjTranspose,
     Matrix.mul_diagonal, Matrix.diagonal_mul, Pi.star_apply]
-
-/-- The unit-gain instance consumed by the published phase check with a
-supplied degree-`d` zero-label candidate. The interpolation weights live
-in the Fourier layers and the supplied target rotates to the degree-`2d` code state. -/
-theorem published_phaseBranch (α : I → ZMod p) (hα : Function.Injective α)
-    (hα₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
-    (r : Word I p) :
-    phaseBranch p R (polynomialFourierWeights p α hα hα₀) 1
-        (polynomialLabelKet α hα₀ d 0) r =
-      let c := polynomialFourierWeights p α hα hα₀
-      let U := referenceWeightedFourier (R := R × Word I p) c
-      Uᴴ * syndromeBranch (jointOffset p 1) (reedSolomon α (2 * d + 1)).toAddSubgroup r * U := by
-  rw [phaseBranch_eq]
-  dsimp only
-  rw [polynomialFourier_zeroLabel_eq_twiceDegree_target α hα hα₀ hm]
-  congr 2
-  ext a b
-  rw [Matrix.diagonal_apply, syndromeBranch_apply]
-
-/-- Exact unnormalized channel branch in the original data basis, with a
-supplied target state and the actual weighted Fourier coefficients. -/
-theorem phaseBranch_map (c : I → (ZMod p)ˣ) (g : Word I p) (ψ : Word I p → ℂ) (r : Word I p)
-    (ρ : Matrix (Joint R I p) (Joint R I p) ℂ) :
-    (KrausFamily.single (phaseBranch p R c g ψ r)).map ρ =
-      let U := referenceWeightedFourier (R := R × Word I p) c
-      let φ := (weightedFourierCircuit p c).op *ᵥ ψ
-      let K := Uᴴ * Matrix.diagonal (fun a => φ (r - jointOffset p g a)) * U
-      K * ρ * Kᴴ := by
-  rw [KrausFamily.map_single, phaseBranch_eq]
 
 end Branch
 
@@ -479,31 +433,6 @@ theorem weightedFourier_ditShift (c : I → (ZMod p)ˣ) (e : Word I p) :
   dsimp only [u, v]
   ring
 
-/-- After the data/candidate Fourier rotation, a target Weyl fault
-acts by local shift followed by local clock. -/
-noncomputable def targetWeyl (i : I) (z b : ZMod p)
-    (φ : Word I p → ℂ) (y : Word I p) : ℂ :=
-  QuditPauli.phaseChar p (z * y i) * φ (y - Pi.single i b)
-
-/-- An original-basis target shift on one coordinate produces precisely
-the local rotated-basis clock consumed by the conditional branch theorem. -/
-theorem weightedFourier_coordinateShift (c : I → (ZMod p)ˣ) (i : I) (e : ZMod p)
-    (ψ : Word I p → ℂ) :
-    (weightedFourierCircuit p c).op *ᵥ
-      (forwardMatrix (Equiv.addRight (Pi.single i e : Word I p)) *ᵥ ψ) =
-      targetWeyl p i ((c i : ZMod p) * e) 0 ((weightedFourierCircuit p c).op *ᵥ ψ) := by
-  rw [Matrix.mulVec_mulVec, weightedFourier_ditShift, ← Matrix.mulVec_mulVec]
-  funext y
-  rw [syndromePhaseError, Matrix.mulVec_diagonal]
-  have h : (∏ j, QuditPauli.phaseChar p (((c j : ZMod p) * (Pi.single i e : Word I p) j) * y j)) =
-      QuditPauli.phaseChar p (((c i : ZMod p) * e) * y i) := by
-    rw [Fintype.prod_eq_single i]
-    · rw [Pi.single_eq_same]
-    · intro j hj
-      simp [Pi.single_eq_of_ne hj]
-  rw [h]
-  simp [targetWeyl]
-
 /-- Local phase back-action on the live flag and data at the addressed
 coordinate. A rejecting flag at that site cancels the back-action. -/
 noncomputable def backPhase (R : Type) [DecidableEq R] (g : Word I p) (i : I) (z : ZMod p) :
@@ -515,28 +444,6 @@ theorem backPhase_rejected (g : Word I p) (i : I) (z : ZMod p) (a : Joint R I p)
     (h : a.1.2 i = 1) : backPhase p R g i z a a = 1 := by
   rw [backPhase, Matrix.diagonal_apply_eq]
   simp [jointOffset, offset, increment, h]
-
-/-- A local target Weyl changes a single raw dit and induces a phase
-depending only on the two controls in the same cell. The factor on the
-record is a global branch phase, including for coherent flags. -/
-theorem dualBranch_targetWeyl (g : Word I p) (i : I) (z b : ZMod p)
-    (φ : Word I p → ℂ) (r : Word I p) :
-    dualBranch p R g (targetWeyl p i z b φ) r =
-      QuditPauli.phaseChar p (z * r i) •
-        (backPhase p R g i z * dualBranch p R g φ (r - Pi.single i b)) := by
-  rw [dualBranch_eq, dualBranch_eq, backPhase]
-  ext a a'
-  rw [Matrix.diagonal_apply, Matrix.smul_apply, Matrix.diagonal_mul, Matrix.diagonal_apply,
-    smul_eq_mul]
-  by_cases h : a = a'
-  · simp only [h, eq_self, ite_true, targetWeyl]
-    have hr : r - jointOffset p g a' - Pi.single i b =
-        r - Pi.single i b - jointOffset p g a' := by abel
-    rw [hr, ← mul_assoc, ← AddChar.map_add_eq_mul]
-    congr 2
-    change z * (r i - jointOffset p g a' i) = z * r i + -(z * jointOffset p g a' i)
-    ring
-  · simp [h]
 
 end FTQCLean.AharonovBenOr.FlaggedCoupling
 

@@ -153,7 +153,7 @@ theorem exists_conj_upperTriangular [IsAlgClosed K] {n : ℕ} {A B : Matrix (Fin
       b.toMatrix e * M * e.toMatrix b = LinearMap.toMatrix b b (Matrix.toLin' M) := fun M => by
     have := basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix (b := b) (c := b)
       (b' := e) (c' := e) (Matrix.toLin' M)
-    rwa [LinearMap.toMatrix_eq_toMatrix', 
+    rwa [LinearMap.toMatrix_eq_toMatrix',
       show LinearMap.toMatrix' (Matrix.toLin' M) = M from Matrix.toMatrix'_mulVecLin M] at this
   refine ⟨P, ?_, ?_⟩
   · change (b.toMatrix e * A * e.toMatrix b).IsUpperTriangular

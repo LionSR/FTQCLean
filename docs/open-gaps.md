@@ -1,6 +1,6 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 15 of the 179 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 14 of the 178 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
@@ -73,12 +73,6 @@ Proved so far: `PreparedFactory.simultaneousPreparation_distance_three`.
 *local-correction.* Lemma 9 itself for spread l>1 with the printed condition 2kl<=q and k>1 allowed faults, and with the printed one-pass schedule (Section 7.2). Theorems 12 and 13 do not need it: proved for 2l<=q with one allowed fault per rectangle and another schedule.
 
 Proved so far: `published_budget_not_sufficient`, `ComputationCode.Definition20.theorem12_13_selected`, `Thirteen.theorem12`.
-
-## [abo42_total_syndrome_reset](paper-gaps/abo42_total_syndrome_reset.tex)
-
-*open-gap.* The recursive clause as printed: for an arbitrary density matrix and an (r,k)-sparse fault path the state is (r,d)-deviated from some code word. The library has its one-level form and replaces the induction by replaced_channel, which starts from encoded inputs
-
-Proved so far: `TotalSyndromeReset.reset_supported`, `CleanPhaseRange.twoPhysicalHalves_coded`, `TwoBlockSumBoundary.PolynomialFrame.liveRepair_reset`, `TwoBlockSumBoundary.PolynomialFrame.doubleRepair_handoff`, `Network.ComputationCode.Corrects.replaced_channel`.
 
 ## [abo7_paired_sum_instrument](paper-gaps/abo7_paired_sum_instrument.tex)
 

@@ -139,7 +139,7 @@ theorem exists_conj_blockTriangular [IsAlgClosed K] {n : ℕ} (A : Matrix (Fin n
   refine ⟨P, ?_⟩
   have key := basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix (b := b) (c := b)
     (b' := e) (c' := e) (Matrix.toLin' A)
-  rw [LinearMap.toMatrix_eq_toMatrix', 
+  rw [LinearMap.toMatrix_eq_toMatrix',
     show LinearMap.toMatrix' (Matrix.toLin' A) = A from Matrix.toMatrix'_mulVecLin A] at key
   change (b.toMatrix e * A * e.toMatrix b).IsUpperTriangular
   rw [key]

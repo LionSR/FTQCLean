@@ -1670,15 +1670,6 @@ private theorem pauliX_mul_pauliX : pauliX * pauliX = 1 := by
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     (rw [Matrix.mul_apply, sum_F2]; simp [pauliX, show (1 : F2) + 1 = 0 by decide])
 
-private theorem pauliX_mem_unitaryGroup : pauliX ∈ Matrix.unitaryGroup F2 ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose]
-  have hH : pauliXᴴ = pauliX := by
-    ext a b
-    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
-      rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-      simp [pauliX, Matrix.conjTranspose_apply, show (1 : F2) + 1 = 0 by decide]
-  rw [hH, pauliX_mul_pauliX]
-
 private theorem pauliX_mul_rotAxis_ez_mul_pauliX (t : ℝ) :
     pauliX * rotAxis ez t * pauliX = rotAxis ez (-t) := by
   ext a b

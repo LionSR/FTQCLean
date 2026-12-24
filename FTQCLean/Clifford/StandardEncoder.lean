@@ -242,12 +242,6 @@ def czs (c : Fin n) (P : Pauli (Fin n)) : CliffordCircuit (Fin n) :=
 theorem nodup_filter_finRange (p : Fin n → Bool) : ((List.finRange n).filter p).Nodup :=
   (List.nodup_finRange n).filter p
 
-private theorem f2_add_add_self (a b : F2) : a + (b + a) = b := by
-  revert a b; decide
-
-private theorem f2_add_self (a : F2) : a + a = 0 := by
-  revert a; decide
-
 theorem apply_map_mkCNOT (c : Fin n) (L : List (Fin n)) (hL : ∀ t ∈ L, c < t) (hnd : L.Nodup)
     (P : Pauli (Fin n)) :
     (CliffordCircuit.apply (L.map (mkCNOT c)) P).x =

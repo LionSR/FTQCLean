@@ -80,9 +80,6 @@ theorem zmod_two_cases (a : ZMod 2) : a = 0 ∨ a = 1 := by
 private theorem zmod_two_one_add_one : (1 : ZMod 2) + 1 = 0 :=
   rfl
 
-private theorem zmod_two_zero_ne_one : (0 : ZMod 2) ≠ 1 := by
-  decide
-
 /-- The Pauli matrix `X` is unitary. -/
 theorem pauliX_conjTranspose_mul_self : pauliXᴴ * pauliX = 1 := by
   ext a b

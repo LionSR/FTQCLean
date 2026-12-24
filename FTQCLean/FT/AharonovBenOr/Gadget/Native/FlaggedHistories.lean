@@ -52,25 +52,6 @@ structure LocalFamily (g : Gate X) (O : Type) [Fintype O] where
 
 namespace LocalFamily
 
-/-- Weighted port-supported unitaries, including addressed Paulis,
-give a scalar jump effect without any assumption of distinct outcomes. -/
-noncomputable def ofWeightedUnitary (g : Gate X) (V : O → M) (w : O → ℝ)
-    (hw : ∀ o, 0 ≤ w o) (hcap : ∑ o, w o ≤ 1)
-    (hV : ∀ o, (V o)ᴴ * V o = 1)
-    (hSupport : ∀ o, V o ∈ ManyBody.supportedOperators X g.ports) : LocalFamily g O where
-  jump o := (Real.sqrt (w o) : ℂ) • V o
-  mass := ∑ o, w o
-  nonneg := sum_nonneg fun o _ => hw o
-  le_one := hcap
-  effect := by
-    have h (o : O) : (((Real.sqrt (w o) : ℂ) • V o)ᴴ) *
-        ((Real.sqrt (w o) : ℂ) • V o) = w o • (1 : M) := by
-      rw [conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, hV o, smul_smul,
-        Complex.star_def, Complex.conj_ofReal, ← Complex.ofReal_mul, Real.mul_self_sqrt (hw o)]
-      rfl
-    simp_rw [h, sum_smul]
-  supported o := SMulMemClass.smul_mem _ (hSupport o)
-
 variable {g : Gate X} (L : LocalFamily g O)
 
 /-- Exactly one physical gate, followed by either its scalar no-jump
@@ -224,14 +205,6 @@ noncomputable def nativePattern (L : ∀ i : Fin gs.length, LocalFamily gs[i] (K
   replacement i := (L i).replacement
   supported i := (L i).replacement_supported
   complete i _ := (L i).replacement_complete
-
-/-- The no-jump label at a marked location does not erase the mark
-when checking support against an outer physical draw. -/
-theorem nativePattern_faultPorts (L : ∀ i : Fin gs.length, LocalFamily gs[i] (K i))
-    (marked : Fin gs.length → Bool) (outcome : (nativePattern L marked).Outcome) (s : S) :
-    s ∈ faultPorts ((nativePattern L marked).steps outcome) ↔
-      ∃ i : Fin gs.length, marked i = true ∧ s ∈ gs[i].ports :=
-  (nativePattern L marked).steps_faultPorts outcome s
 
 /-- Use actual internal outcomes of the chosen hybrid. The no-jump
 label may be shared across two hybrids, without identifying their kets. -/

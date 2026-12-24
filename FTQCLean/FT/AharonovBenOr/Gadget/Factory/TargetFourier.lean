@@ -311,29 +311,6 @@ theorem dit_held_scalar {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
   rw [hc, fourierLayer_forward, ← labelZero_eq,
     polynomialFourier_zeroLabel_twiceDegree_eq_target α ha h₀ hm]
 
-/-- The degree-d source gives the complementary phase target under the
-same circuit, with no error on its selected word from a held operator. -/
-theorem phase_held_scalar {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
-    (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
-    (j : Tick I) (E : Matrix OnHold OnHold ℂ) (ψ : R → ℂ) (t : FactoryOutputRecord R I p) :
-    ∃ c : ℂ, branchSlice p (fun f => run p .forward (polynomialFourierWeights p α ha h₀) j E *
-      nativeFactoryBranch p R α ha h₀ e 0 f) ψ t =
-        c • syndromeTarget (reedSolomon α (2 * d + 1)).toAddSubgroup := by
-  let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  rw [branchSlice_eq_fiber, ← Matrix.mulVec_mulVec, run_eq]
-  have h (v : Complement) : ∃ c : ℂ,
-      fiber p (nativeFactoryBranch p R α ha h₀ e 0 t.report *ᵥ ψ)
-        v = c • syndromeTarget C := by
-    obtain ⟨c, hc⟩ := ideal_selectedScalar p α ha h₀ e hm ψ (withRecord p t.report v)
-    change branchSlice p (nativeFactoryBranch p R α ha h₀ e 0) ψ
-      (withRecord p t.report v) = _ at hc
-    rw [branchSlice_eq_fiber, record_withRecord] at hc
-    exact ⟨c, hc⟩
-  obtain ⟨c, hc⟩ := rotated_fiber_scalar p _ E _ _ h (record p t)
-  refine ⟨c, ?_⟩
-  rw [hc, fourierLayer_forward, ← labelZero_eq,
-    polynomialFourier_zeroLabel_eq_twiceDegree_target α ha h₀ hm]
-
 open FactoryWireClock
 open ElementaryReplacement (coordinates)
 
@@ -450,16 +427,6 @@ theorem dit_wait_complete {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
     rw [ditBranch, hc]
     exact SelectedSupport.clean p _ c
 
-/-- At source degree `d` and length `3d + 1`, recompiling with the
-complementary dimension leaves the whole phase factory clock unchanged. -/
-theorem phase_clock_eq {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
-    (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) :
-    (RecoveryComplementaryFactory.nativeSegments p α ha h₀ e).steps p =
-      Schedule.nativeSchedule p α ha h₀ e := by
-  have hdim : Fintype.card I - d = 2 * d + 1 := by omega
-  simp only [RecoveryComplementaryFactory.nativeSegments, hdim]
-  rfl
-
 /-- Exact phase-target output slice, with the degree-`d` native
 resource factory and the actual physical wait in the Fourier schedule. -/
 noncomputable def phaseBranch {d : ℕ}
@@ -471,28 +438,6 @@ noncomputable def phaseBranch {d : ℕ}
       RecoveryVerifiedTarget.cleanSlice p α ha h₀ e ψ t
   | .held j a => branchSlice p (fun f => run p .forward w j (a.op (R := R) p K) *
       nativeFactoryBranch p R α ha h₀ e 0 f) ψ t
-
-/-- Every live disjoint wire in the phase-target Fourier layer is
-covered on the original phase clock, including the unmeasured
-spectators. No fault is added to the clean incoming factory. -/
-theorem phase_wait_complete {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
-    (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
-    (j : Tick I) (w : Wire p I)
-    (hw : IsWaitAt p (Schedule.nativeSchedule p α ha h₀ e) j w) (K : DitOp) :
-    ∃ q : Wait p I, q.tick p = j ∧ q.wire p = w ∧
-      ∀ (ψ : R → ℂ) (t : FactoryOutputRecord R I p),
-        SelectedSupport p (syndromeTarget (reedSolomon α (2 * d + 1)).toAddSubgroup)
-          (phaseBranch p α ha h₀ e q K ψ t) := by
-  rw [← phase_clock_eq p hm α ha h₀ e] at hw
-  obtain ⟨q, hq, hw'⟩ :=
-    wait_at_tick p (RecoveryComplementaryFactory.terminalPrefix p α ha h₀ e) j w hw
-  refine ⟨q, hq, hw', fun ψ t => ?_⟩
-  cases q with
-  | selected s => exact RecoveryTargetFourierWait.phase_support p hm α ha h₀ e s K ψ t
-  | held i a =>
-    obtain ⟨c, hc⟩ := phase_held_scalar p hm α ha h₀ e i (a.op p K) ψ t
-    rw [phaseBranch, hc]
-    exact SelectedSupport.clean p _ c
 
 end FTQCLean.AharonovBenOr.RecoveryTargetHeldFourier
 
@@ -536,11 +481,6 @@ def split (J : Finset I) : In ≃ (W × Live J) × Rest J :=
   wordBasis.trans ((Equiv.prodCongr (Equiv.refl W)
     (Equiv.piEquivPiSubtypeProd (fun j => j ∈ J) (fun _ => W))).trans
     (Equiv.prodAssoc W (Live J) (Rest J)).symm)
-
-omit [Fintype I] [Fact p.Prime] in
-theorem split_apply (J : Finset I) (x : In) :
-    split J x = (((wordBasis x).1, fun j => (wordBasis x).2 j.val),
-      fun j => (wordBasis x).2 j.val) := rfl
 
 /-- The allocated part is independent of the marked quantum payload;
 there is no independence requirement within the marked payload. -/
