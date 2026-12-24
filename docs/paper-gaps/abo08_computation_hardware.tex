@@ -78,6 +78,19 @@ normalization of the retained response at that input. This
 avoids assuming trace preservation of an input-specific
 intermediate expression on unrelated states.
 
+\section*{Circuits given as layers}
+
+The statement \texttt{theorem14\_bounded} takes source gates on at most \(b\)
+qudits whose letters are those of the hardware; the space of the simulation is
+counted against the space of the source circuit. The statements
+\texttt{theorem14\_layeredCircuit} and \texttt{theorem14\_unitaryCircuit} take the
+source circuit as a list of layers of trace-preserving gates on disjoint cells,
+each cell that a layer uses having between \(1\) and \(w+1\) qudits; one layer is
+one time step, and the gates do not depend on earlier measurement outcomes except
+through the qudits. The ideal output law is
+\(y\mapsto\langle y|E(|x\rangle\langle x|)|y\rangle\), where \(E\) is the channel
+of the circuit.
+
 \section*{Noise and overhead}
 
 The good-path identity \texttt{Corrects.selected\_hardware}

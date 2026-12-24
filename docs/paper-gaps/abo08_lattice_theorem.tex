@@ -63,6 +63,17 @@ it is a recursive vote whose finite data depend on the gate set of the hardware 
 alphabet of the simulated circuit, and only the number of its levels depends on the circuit. So no part of the
 computation is done by the classical reading.
 
+\section{Circuits given as layers}
+
+The source describes the simulated circuit as a sequence of time steps of gates on
+disjoint sets of qubits. The statements \leanid{Lattice.theorem15_layeredCircuit}
+and \leanid{Lattice.theorem15_unitaryCircuit} take it in this form: a list of layers,
+each made of trace-preserving gates (unitaries, measurements, resets or noise) on
+disjoint cells. Every cell that a layer uses is a set of at most $w+1$ consecutive
+sites of a line, and one layer is one time step, so a circuit of $L$ layers has
+$L+1$ time steps with the final readout. The gates of a layer do not depend on the
+outcomes of earlier measurements, except through the qudits.
+
 \begin{thebibliography}{9}
 \bibitem{AharonovBenOr2008}
 D. Aharonov and M. Ben-Or.
