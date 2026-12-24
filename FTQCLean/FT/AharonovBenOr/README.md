@@ -21,10 +21,11 @@ start a module for one lemma.
 | `Gadget/` | Gadgets for CSS and polynomial codes: syndromes, cats, recovery, verified ancilla factories, targets, native rectangles, repetition codes | partly |
 | `PolynomialMachine/` | The timed gate library of the polynomial code, from primitive programs to its thresholds | yes |
 | `CSSMachine/` | The gate library of the CSS codes from punctured doubly-even self-dual codes (Theorem 5) | yes |
-| `Density/` | Density of finite gate sets in the projective unitary group | no |
+| `Density/` | Density of finite gate sets in the projective unitary group; dense subgroups of the unitary group from subspaces (Lemmas 2 to 5) | no |
+| `Codes/` | From basic errors to general errors, and the codes of cosets of linear codes (Theorems 2, 3 and 4) | no |
 | `Compiler/` | Finite-precision Solovay–Kitaev, dilation and compilation of a circuit gate by gate | no |
 | `Hardware/` | Change of local dimension; compilation to any finite universal gate set | no |
-| `Gates/` | Universality of the paper's CSS and prime-field gate sets (Theorems 10 and 11); effectivity of gate descriptions | yes |
+| `Gates/` | Universality of the paper's CSS and prime-field gate sets (Theorems 10 and 11, Lemmas 6 to 8); effectivity of gate descriptions | yes |
 | `Threshold/` | Thresholds for stochastic and general local noise on one circuit, with repeated classical inputs | yes |
 | `BitMachine/` | Closure properties of polynomial-time Turing-machine functions, and a machine for the compiler | no |
 | `Numbers/` | Polynomial-time computable and algebraic matrix entries, and printing of approximating circuits (Theorems 7 and 8) | no |
@@ -111,6 +112,36 @@ The code must tolerate as many faults in one procedure as a faulty SWAP gate can
 5. `SpreadOfSteps`, `TowerCode`: the spread conditions, and `Level.towerCode : Definition20 …`.
 
 To use another code, give its `Level` and apply `Level.exists_code`.
+
+## Statement by statement
+
+The numbers are those of the journal. In the arXiv version Theorems 2 to 6 are Theorems 1 to 5, and
+Lemmas 2 to 13 are Lemmas 1 to 12. All names start with `FTQCLean.AharonovBenOr`.
+
+| Paper | Lean | Remarks |
+|---|---|---|
+| Theorem 2 | `BasicErrors.theorem2`; `corrects_noise` for any spanning family | qudits of prime dimension |
+| Theorem 3 | `BasicErrors.theorem3`, `finrank_cosetCode` | with the printed procedure, over any prime field |
+| Theorem 4 | `BasicErrors.theorem4` | |
+| Theorem 5 | `gate_procedure` and the other procedures in `CSSMachine/Procedures` | distance at least three; another ancilla |
+| Theorem 6 | the same names in `PolynomialMachine/Library/Procedures` | degree at least two |
+| Theorem 7 | `theorem7_*` in `Numbers/Printing/TheoremSeven`, `Printer/Wiring/TheoremFourteen` | the running time needs computable gate entries: `theorem7_obstruction` |
+| Theorem 8 | `theorem8_polytime` in `Numbers/Computable/Compiler` | up to a phase, and with computable entries: `phase_gap`, `theorem8_obstruction` |
+| Theorem 9 | `PolynomialDensity.Universal.extension` | with the scalar phases |
+| Theorem 10 | `PrimeGates.theorem10` | five qudits |
+| Theorem 11 | `theorem11` in `Gates/CSS/Universality` | |
+| Theorems 12, 13 | `theorem12`, `theorem13` in `Computation/Code/Threshold` | for any supplied code of Definition 20 |
+| Theorem 14 | `theorem14` in `Computation/Concatenation/Threshold` | no code among the hypotheses |
+| Theorem 15 | `theorem15` in `Lattice/Main` | |
+| Lemma 1 | `lemma_one` in `Gadget/Rectangle/FieldGates` | |
+| Lemma 2 | `SubspaceDensity.lemma2` | the printed hypothesis is too weak: `docs/paper-gaps/abo08_dense_subgroups.tex` |
+| Lemmas 3, 4, 5 | `SpecialUnitaryTwo.lemma3`, `SubspaceDensity.lemma4`, `TwoQudits.lemma5` | |
+| Lemmas 6, 7, 8 | `PrimeCommutators.lemma6`, `lemma7`, `lemma8` | Lemma 8 by a different proof |
+| Lemma 9 | `Corrects.masked` in `Computation/Response/LogicalReadout` | the output distribution under sparse faults; not the sparse deviation of the state, nor the schedule of Section 7.2 |
+| Lemma 10 | `decodedLaw_eq_of_clean_marginal`, `decodedBorn_eq_of_partialTrace_diagonal` | |
+| Lemma 11 | `badMass_le`, `bound_eq` | |
+| Lemma 12 | `SignedClock.signed_bad_at_depth` | the bad part |
+| Lemma 13 | `Corrects.coherent_error` in `Computation/Response/LogicalReadout` | as a bound on the distance to the output distribution of the ideal circuit |
 
 ## What is not proved
 

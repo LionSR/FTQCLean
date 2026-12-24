@@ -31,11 +31,11 @@ Source: Aharonov and Ben-Or, SIAM J. Comput. 38 (2008), Section 6, Lemmas 6, 7 a
 
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.PrimeGates
+namespace FTQCLean.AharonovBenOr.PrimeCommutators
 
 noncomputable section
 
-open PolynomialDensity LevelReduction ClosedSubgroupTangent SubspaceDensity
+open PrimeGates PolynomialDensity LevelReduction ClosedSubgroupTangent SubspaceDensity
 open TwoBlockSumBoundary.PolynomialFrame
 
 variable {p : ℕ} [Fact p.Prime]
@@ -376,4 +376,4 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.PrimeGates
+end FTQCLean.AharonovBenOr.PrimeCommutators
