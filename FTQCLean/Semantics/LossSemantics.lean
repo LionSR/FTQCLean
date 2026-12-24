@@ -117,6 +117,11 @@ theorem embedBit_toBit {x : Fin 3} (hx : x ≠ 2) : embedBit (toBit x) = x := by
   · rfl
   · exact absurd rfl hx
 
+theorem embedBit_eq_iff {a : F2} {x : Fin 3} : embedBit a = x ↔ x ≠ 2 ∧ a = toBit x := by
+  constructor
+  · rintro rfl; exact ⟨embedBit_ne_two a, (toBit_embedBit a).symm⟩
+  · rintro ⟨h, rfl⟩; exact embedBit_toBit h
+
 theorem fin3_eq_two_or_exists_embedBit (x : Fin 3) : x = 2 ∨ ∃ b : F2, x = embedBit b := by
   fin_cases x
   · exact Or.inr ⟨0, rfl⟩
@@ -750,6 +755,54 @@ theorem sectorLift3_smul (L : Finset Q) (c : ℂ) (M : Matrix (Q → F2) (Q → 
     sectorLift3 L (c • M) = c • sectorLift3 L M := by
   simp [sectorLift3, Matrix.reducedOn_smul, Matrix.mul_smul, Matrix.smul_mul]
 
+/-- The partial trace over `L` of the matrix unit `|u⟩⟨v|`. -/
+theorem reducedOn_compl_single (L : Finset Q) (u v : Q → F2)
+    (a b : RegionConfig (QubitSystem Q) Lᶜ) :
+    Matrix.reducedOn (X := QubitSystem Q) Lᶜ (Matrix.single u v 1) a b =
+      if (∀ q ∈ L, u q = v q) ∧ (∀ q : {q // q ∈ Lᶜ}, u q = a q) ∧
+        ∀ q : {q // q ∈ Lᶜ}, v q = b q then 1 else 0 := by
+  rw [Matrix.reducedOn_apply]
+  simp_rw [Matrix.single_apply, ← Equiv.symm_apply_eq, Equiv.symm_symm, Prod.ext_iff]
+  rw [Finset.sum_eq_single (Register.cut (QubitSystem Q) Lᶜ u).2
+    (fun y _ hy => ite_eq_right fun h => hy h.1.2.symm)
+    (fun h => absurd (Finset.mem_univ _) h)]
+  refine if_congr ?_ rfl rfl
+  simp only [funext_iff, Subtype.forall, Register.cut_apply_fst, Register.cut_apply_snd,
+    Finset.mem_compl, not_not, and_true]
+  constructor
+  · exact fun h => ⟨fun q hq => (h.2.2 q hq).symm, h.1, h.2.1⟩
+  · exact fun h => ⟨h.2.1, h.2.2, fun q hq => (h.1 q hq).symm⟩
+
+/-- One tensor factor of `sectorLift3 L |u⟩⟨v|`: `δ_ab |2⟩⟨2|` at a lost atom, and
+`|a⟩⟨b|` at a surviving one. -/
+noncomputable def siteSector (l : Prop) [Decidable l] (a b : F2) : Matrix (Fin 3) (Fin 3) ℂ :=
+  if l then (if a = b then (1 : ℂ) else 0) • Matrix.single 2 2 1 else
+    Matrix.single (embedBit a) (embedBit b) 1
+
+/-- The sector embedding of a matrix unit is a product operator. -/
+theorem sectorLift3_single (L : Finset Q) (u v : Q → F2) :
+    sectorLift3 L (Matrix.single u v 1) =
+      (piKronecker fun q => siteSector (q ∈ L) (u q) (v q) :
+        Matrix (Config (LossSystem Q)) (Config (LossSystem Q)) ℂ) := by
+  ext τ σ
+  have hsite : ∀ q, siteSector (q ∈ L) (u q) (v q) (τ q) (σ q) =
+      if (τ q = 2 ↔ q ∈ L) ∧ (σ q = 2 ↔ q ∈ L) ∧
+        (q ∈ L → u q = v q) ∧ (q ∉ L → u q = toBit (τ q) ∧ v q = toBit (σ q)) then 1 else 0 := by
+    intro q
+    by_cases hq : q ∈ L
+    · by_cases huv : u q = v q <;>
+        simp [siteSector, hq, huv, Matrix.single_apply, eq_comm (a := (2 : Fin 3))]
+    · simp only [siteSector, hq, ↓reduceIte, Matrix.single_apply, embedBit_eq_iff]
+      exact if_congr (by tauto) rfl rfl
+  have hred : Matrix.reducedOn (X := QubitSystem Q) Lᶜ (Matrix.single u v 1)
+        (fun q => toBit (τ q.val)) (fun q => toBit (σ q.val)) =
+      if (∀ q ∈ L, u q = v q) ∧ ∀ q ∉ L, u q = toBit (τ q) ∧ v q = toBit (σ q) then 1 else 0 := by
+    rw [reducedOn_compl_single]
+    exact if_congr (by simp only [Subtype.forall, Finset.mem_compl, forall_and]) rfl rfl
+  rw [sectorLift3_apply, piKronecker_apply, hred, Finset.prod_congr rfl fun q _ => hsite q,
+    Fintype.prod_boole, ← ite_and]
+  exact if_congr (by simp only [forall_and, Finset.ext_iff, mem_lostSet, and_assoc]) rfl rfl
+
 theorem trace_sectorLift3 (L : Finset Q) (M : Matrix (Q → F2) (Q → F2) ℂ) :
     (sectorLift3 L M).trace = M.trace := by
   calc (sectorLift3 L M).trace
@@ -1367,7 +1420,18 @@ theorem outcomeProb_comp_measZ3
 
 /-! ### Exact Sector-Tracing / Depolarization Mixture Theorem -/
 
-set_option linter.longDeclaration false in
+/-- Loss acts on one factor of a sector matrix unit: a lost atom stays lost, and a surviving one is
+lost with probability `p`. -/
+theorem siteLoss_siteSector {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (l : Prop) [Decidable l]
+    (a b : F2) :
+    (siteLossKraus p).map (siteSector l a b) =
+      if l then siteSector l a b else
+        ((1 - p : ℝ) : ℂ) • siteSector False a b + (p : ℂ) • siteSector True a b := by
+  by_cases hl : l
+  · simp only [siteSector, hl, ↓reduceIte, map_smul, siteLossKraus_map_lost hp0 hp1]
+  · simp only [siteSector, hl, ↓reduceIte, siteLossKraus_map_matrixUnit hp0 hp1, smul_smul]
+    simp
+
 /-- Applying the parallel single-site atom-loss layer `siteLossLayer p` to a state in loss sector
 `L` (`sectorLift3 L M`) yields the exact binomial mixture over newly lost subsets `ΔL ⊆ Lᶜ`,
 tracing out `ΔL` (equivalently depolarizing `ΔL`) and moving `ΔL` into `|2⟩`. -/
@@ -1382,441 +1446,47 @@ theorem siteLossLayer_map_sectorLift3 {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     rw [← sectorLift3_pauliDepolarize (L ∪ ΔL) (pauliDepolarize ΔL M), pauliDepolarize_comp,
       show (L ∪ ΔL) ∪ ΔL = L ∪ ΔL by ext q; simp, sectorLift3_pauliDepolarize]
   rw [Finset.sum_congr rfl fun ΔL hΔL => congrArg _ (hdepol ΔL hΔL)]
-  rw [Circuit.map_ofLayer]
-  have hunit : ∀ (x y τ σ : Config (LossSystem Q)),
-      ((siteLossLayer (Q := Q) p).krausFamily KrausGate.ev).map (Matrix.single x y 1) τ σ =
-        ∏ q : Q, (siteLossKraus p).map (Matrix.single (x q) (y q) 1) (τ q) (σ q) := by
-    intro x y τ σ
-    rw [Layer.map_matrixUnit_apply]
-    have hcells : (∏ b : (siteLossLayer (Q := Q) p).cells,
-        ((siteLossLayer (Q := Q) p).gateFamily KrausGate.ev b).map
-          (Matrix.single (fun v => x v) (fun v => y v) 1) (fun v => τ v) (fun v => σ v)) = 1 :=
-      Finset.prod_eq_one fun b _ => False.elim (Finset.notMem_empty _ b.property)
-    rw [hcells, one_mul]
-    let e : (siteLossLayer (Q := Q) p).Free ≃ Q :=
-      { toFun := fun s => s.val
-        invFun := fun q => ⟨q, by simp [siteLossLayer, Layer.ofOnsite]⟩
-        left_inv := fun _ => rfl
-        right_inv := fun _ => rfl }
-    exact Fintype.prod_equiv e _ _ fun _ => rfl
-  have hlin : ∀ (A : Matrix (Config (LossSystem Q)) (Config (LossSystem Q)) ℂ)
-      (τ σ : Config (LossSystem Q)),
-      ((siteLossLayer (Q := Q) p).krausFamily KrausGate.ev).map A τ σ =
-        ∑ x : Config (LossSystem Q), ∑ y : Config (LossSystem Q),
-          A x y * ∏ q : Q, (siteLossKraus p).map (Matrix.single (x q) (y q) 1) (τ q) (σ q) := by
-    intro A τ σ
-    conv_lhs => rw [Matrix.matrix_eq_sum_single A]
-    rw [map_sum, Matrix.sum_apply]
-    refine Finset.sum_congr rfl fun x _ => ?_
-    rw [map_sum, Matrix.sum_apply]
-    refine Finset.sum_congr rfl fun y _ => ?_
-    rw [show Matrix.single x y (A x y) = A x y • Matrix.single x y (1 : ℂ) by
-      rw [Matrix.smul_single, smul_eq_mul, mul_one], map_smul, Matrix.smul_apply, smul_eq_mul,
-      hunit]
-  ext τ σ
-  rw [hlin, Matrix.sum_apply]
-  -- Reduce the double sum over x, y to a, b on Lᶜ via sectorConfig L
-  have hsum_ab :
-      (∑ x : Config (LossSystem Q), ∑ y : Config (LossSystem Q),
-          sectorLift3 L M x y *
-            ∏ q : Q, (siteLossKraus p).map (Matrix.single (x q) (y q) 1) (τ q) (σ q)) =
-        ∑ a : RegionConfig (QubitSystem Q) Lᶜ, ∑ b : RegionConfig (QubitSystem Q) Lᶜ,
-          Matrix.reducedOn (X := QubitSystem Q) Lᶜ M a b *
-            ∏ q : Q, (siteLossKraus p).map
-              (Matrix.single (sectorConfig L a q) (sectorConfig L b q) 1) (τ q) (σ q) := by
-    let f : Config (LossSystem Q) → Config (LossSystem Q) → ℂ := fun x y =>
-      sectorLift3 L M x y *
-        ∏ q : Q, (siteLossKraus p).map (Matrix.single (x q) (y q) 1) (τ q) (σ q)
-    change ∑ x, ∑ y, f x y = _
-    rw [← Fintype.sum_prod_type', ← Fintype.sum_prod_type']
-    refine (Finset.sum_bij_ne_zero (fun ab _ _ => (sectorConfig L ab.1, sectorConfig L ab.2))
-      (fun _ _ _ => Finset.mem_univ _)
-      (fun ab₁ _ _ ab₂ _ _ h => Prod.ext ((sectorConfig L).injective (congrArg Prod.fst h))
-        ((sectorConfig L).injective (congrArg Prod.snd h))) ?_ ?_).symm
-    · rintro ⟨x, y⟩ _ hxy
-      have hsec : lostSet x = L ∧ lostSet y = L := by
-        by_contra hnot
-        apply hxy
-        simp [f, sectorLift3_apply, hnot]
-      set a : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (x q.val)
-      set b : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (y q.val)
-      have hx : x = sectorConfig L a := eq_sectorConfig_of_lostSet_eq hsec.1
-      have hy : y = sectorConfig L b := eq_sectorConfig_of_lostSet_eq hsec.2
-      refine ⟨(a, b), Finset.mem_univ _, ?_, Prod.ext hx.symm hy.symm⟩
-      intro h0
-      apply hxy
-      rw [hx, hy]
-      simpa [f, sectorLift3_apply, lostSet_sectorConfig, toBit_embedBit] using h0
-    · rintro ⟨a, b⟩ _ _
-      simp [f, sectorLift3_apply, lostSet_sectorConfig, toBit_embedBit]
-  rw [hsum_ab]
-  -- Evaluate the site-wise product on L and Lᶜ
-  have hprod_split : ∀ (a b : RegionConfig (QubitSystem Q) Lᶜ),
-      (∏ q : Q, (siteLossKraus p).map
-          (Matrix.single (sectorConfig L a q) (sectorConfig L b q) 1) (τ q) (σ q)) =
-        (if ∀ q ∈ L, τ q = 2 ∧ σ q = 2 then (1 : ℂ) else 0) *
-        ∏ q ∈ Lᶜ, (siteLossKraus p).map
-          (Matrix.single (sectorConfig L a q) (sectorConfig L b q) 1) (τ q) (σ q) := fun a b => by
-    rw [← Finset.prod_mul_prod_compl L]
+  clear hdepol
+  induction M using Matrix.induction_on' with
+  | h_zero =>
+    have h0 : ∀ L : Finset Q, sectorLift3 L 0 = 0 := fun L => by
+      simpa using sectorLift3_smul L 0 0
+    simp only [h0, map_zero, smul_zero, Finset.sum_const_zero]
+  | h_add M N hM hN => 
+    simp only [sectorLift3_add, map_add, hM, hN, smul_add, Finset.sum_add_distrib]
+  | h_std_basis u v c =>
+    rw [← mul_one c, ← smul_eq_mul, ← Matrix.smul_single]
+    simp only [sectorLift3_smul, map_smul, smul_comm _ c, ← Finset.smul_sum]
     congr 1
-    have hL : ∀ q ∈ L, (siteLossKraus p).map
-        (Matrix.single (sectorConfig L a q) (sectorConfig L b q) 1) (τ q) (σ q) =
-        if τ q = 2 ∧ σ q = 2 then (1 : ℂ) else 0 := fun q hq => by
-      rw [sectorConfig_of_mem L a hq, sectorConfig_of_mem L b hq, siteLossKraus_map_lost hp0 hp1,
-        Matrix.single_apply]
-      exact if_congr (and_congr eq_comm eq_comm) rfl rfl
-    rw [Finset.prod_congr rfl hL]
-    by_cases hall : ∀ q ∈ L, τ q = 2 ∧ σ q = 2
-    · rw [ite_eq_left hall]
-      exact Finset.prod_eq_one fun q hq => ite_eq_left (hall q hq)
-    · rw [ite_eq_right hall]
-      push Not at hall
-      obtain ⟨q, hq, hne⟩ := hall
-      refine Finset.prod_eq_zero hq (ite_eq_right ?_)
-      rintro ⟨h1, h2⟩
-      exact hne h1 h2
-  simp_rw [hprod_split]
-  by_cases hvalid : lostSet τ = lostSet σ ∧ L ⊆ lostSet τ
-  · rcases hvalid with ⟨hτσ, hLsub⟩
-    set L' := lostSet τ
-    set Δ := L' \ L
-    have hΔsub : Δ ⊆ Lᶜ := by
+    rw [siteLossLayer, sectorLift3_single]
+    rw [Circuit.map_ofLayer, Layer.map_krausFamily_ofOnsite]
+    refine (map_prodFamily_piKronecker _ _).trans ?_
+    simp_rw [sectorLift3_single, siteLoss_siteSector hp0 hp1]
+    ext τ σ
+    rw [Matrix.sum_apply, piKronecker_apply]
+    rw [← Finset.prod_mul_prod_compl L, Finset.prod_congr rfl fun q (hq : q ∈ Lᶜ) => by
+      rw [ite_eq_right (Finset.mem_compl.1 hq), Matrix.add_apply, add_comm], Finset.prod_add,
+      Finset.mul_sum]
+    refine Finset.sum_congr rfl fun ΔL hΔL => ?_
+    have hsub := Finset.mem_powerset.1 hΔL
+    rw [Matrix.smul_apply, piKronecker_apply, ← Finset.prod_mul_prod_compl L,
+      ← Finset.prod_sdiff hsub, ← Finset.card_sdiff_of_subset hsub]
+    simp only [Matrix.smul_apply, smul_eq_mul, Finset.prod_mul_distrib, Finset.prod_const]
+    have e1 : ∀ q ∈ L, siteSector (q ∈ L ∪ ΔL) (u q) (v q) = siteSector (q ∈ L) (u q) (v q) := by
+      intro q hq; simp [siteSector, hq]
+    have e2 : ∀ q ∈ ΔL, siteSector (q ∈ L ∪ ΔL) (u q) (v q) = siteSector True (u q) (v q) := by
+      intro q hq; simp [siteSector, hq]
+    have e3 : ∀ q ∈ Lᶜ \ ΔL,
+        siteSector (q ∈ L ∪ ΔL) (u q) (v q) = siteSector False (u q) (v q) := by
       intro q hq
-      exact Finset.mem_compl.mpr (Finset.mem_sdiff.mp hq).2
-    have hLunion : L ∪ Δ = L' := Finset.union_sdiff_of_subset hLsub
-    have hL2 : ∀ q ∈ L, τ q = 2 ∧ σ q = 2 := fun q hq =>
-      ⟨mem_lostSet.mp (hLsub hq), mem_lostSet.mp (hτσ ▸ hLsub hq)⟩
-    -- RHS simplifies to the single term Δ ∈ Lᶜ.powerset
-    have hrhs :
-        (∑ ΔL ∈ Lᶜ.powerset,
-            (((p ^ ΔL.card * (1 - p) ^ (Lᶜ.card - ΔL.card) : ℝ) : ℂ) •
-              sectorLift3 (L ∪ ΔL) M) τ σ) =
-          ((p ^ Δ.card * (1 - p) ^ (Lᶜ.card - Δ.card) : ℝ) : ℂ) *
-            Matrix.reducedOn (X := QubitSystem Q) L'ᶜ M
-              (fun q => toBit (τ q.val)) (fun q => toBit (σ q.val)) := by
-      rw [Finset.sum_eq_single Δ]
-      · rw [Matrix.smul_apply, smul_eq_mul, hLunion, sectorLift3_apply,
-          ite_eq_left ⟨rfl, hτσ.symm⟩]
-      · intro ΔL hΔL hne
-        rw [Matrix.smul_apply, smul_eq_mul, sectorLift3_apply]
-        have hneU : L' ≠ L ∪ ΔL := fun h => hne <| by
-          have hdisj : Disjoint L ΔL := Finset.disjoint_right.mpr fun q hq =>
-            Finset.mem_compl.mp (Finset.mem_powerset.mp hΔL hq)
-          have := congrArg (· \ L) h
-          simpa [Δ, Finset.union_sdiff_cancel_left hdisj] using this.symm
-        simp [L', hneU]
-      · intro h; exact absurd (Finset.mem_powerset.mpr hΔsub) h
-    rw [hrhs]
-    -- LHS: split Lᶜ into Δ and L'ᶜ
-    have hcompl_part : Lᶜ = Δ ∪ L'ᶜ := by
-      ext q
-      by_cases hqL : q ∈ L <;> by_cases hqL' : q ∈ L'
-      · simp [Δ, hqL, hqL']
-      · exact absurd (hLsub hqL) hqL'
-      · simp [Δ, hqL, hqL']
-      · simp [Δ, hqL, hqL']
-    have hdisj_Δ : Disjoint Δ L'ᶜ := by
-      rw [Finset.disjoint_left]
-      intro q hq hqc
-      exact Finset.mem_compl.mp hqc (Finset.mem_sdiff.mp hq).1
-    have hcard_L'c : L'ᶜ.card = Lᶜ.card - Δ.card := by
-      have hsum : Δ.card + L'ᶜ.card = Lᶜ.card := by
-        rw [← Finset.card_union_of_disjoint hdisj_Δ, ← hcompl_part]
-      omega
-    have hprod_Lc : ∀ (a b : RegionConfig (QubitSystem Q) Lᶜ),
-        (∏ q ∈ Lᶜ, (siteLossKraus p).map
-            (Matrix.single (sectorConfig L a q) (sectorConfig L b q) 1) (τ q) (σ q)) =
-          if (∀ q : {q // q ∈ L'ᶜ},
-              a ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ = toBit (τ q.val)) ∧
-             (∀ q : {q // q ∈ L'ᶜ},
-              b ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ = toBit (σ q.val)) ∧
-             (∀ q : {q // q ∈ Δ}, a ⟨q.val, hΔsub q.property⟩ = b ⟨q.val, hΔsub q.property⟩) then
-            ((p ^ Δ.card * (1 - p) ^ (Lᶜ.card - Δ.card) : ℝ) : ℂ)
-          else 0 := fun a b => by
-      rw [Finset.prod_congr hcompl_part fun _ _ => rfl, Finset.prod_union hdisj_Δ]
-      have hΔfac :
-          (∏ q ∈ Δ, (siteLossKraus p).map
-              (Matrix.single (sectorConfig L a q) (sectorConfig L b q) 1) (τ q) (σ q)) =
-            if ∀ q : {q // q ∈ Δ}, a ⟨q.val, hΔsub q.property⟩ = b ⟨q.val, hΔsub q.property⟩ then
-              ((p ^ Δ.card : ℝ) : ℂ)
-            else 0 := by
-        by_cases hall : ∀ q : {q // q ∈ Δ},
-          a ⟨q.val, hΔsub q.property⟩ = b ⟨q.val, hΔsub q.property⟩
-        · rw [ite_eq_left hall]
-          have hconst : ∀ q ∈ Δ, (siteLossKraus p).map
-              (Matrix.single (sectorConfig L a q) (sectorConfig L b q) 1) (τ q) (σ q) =
-              (p : ℂ) := by
-            intro q hq
-            have hqLc : q ∈ Lᶜ := hΔsub hq
-            have hqτ : τ q = 2 := mem_lostSet.mp (Finset.mem_sdiff.mp hq).1
-            have hqσ : σ q = 2 := mem_lostSet.mp (hτσ ▸ (Finset.mem_sdiff.mp hq).1)
-            rw [sectorConfig_of_mem_compl L a hqLc, sectorConfig_of_mem_compl L b hqLc,
-              siteLossKraus_map_matrixUnit hp0 hp1, Matrix.add_apply, Matrix.smul_apply,
-              Matrix.smul_apply, Matrix.single_apply, Matrix.single_apply, hqτ, hqσ,
-              hall ⟨q, hq⟩]
-            simp [embedBit_ne_two]
-          rw [Finset.prod_congr rfl hconst, Finset.prod_const]
-          push_cast; rfl
-        · rw [ite_eq_right hall]
-          push Not at hall
-          obtain ⟨⟨q, hq⟩, hne⟩ := hall
-          refine Finset.prod_eq_zero hq ?_
-          have hqLc : q ∈ Lᶜ := hΔsub hq
-          have hqτ : τ q = 2 := mem_lostSet.mp (Finset.mem_sdiff.mp hq).1
-          have hqσ : σ q = 2 := mem_lostSet.mp (hτσ ▸ (Finset.mem_sdiff.mp hq).1)
-          rw [sectorConfig_of_mem_compl L a hqLc, sectorConfig_of_mem_compl L b hqLc,
-            siteLossKraus_map_matrixUnit hp0 hp1, Matrix.add_apply, Matrix.smul_apply,
-            Matrix.smul_apply, Matrix.single_apply, Matrix.single_apply, hqτ, hqσ]
-          simp [embedBit_ne_two, hne]
-      have hL'cfac :
-          (∏ q ∈ L'ᶜ, (siteLossKraus p).map
-              (Matrix.single (sectorConfig L a q) (sectorConfig L b q) 1) (τ q) (σ q)) =
-            if (∀ q : {q // q ∈ L'ᶜ},
-                a ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ = toBit (τ q.val)) ∧
-               (∀ q : {q // q ∈ L'ᶜ},
-                b ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ = toBit (σ q.val)) then
-              (((1 - p) ^ L'ᶜ.card : ℝ) : ℂ)
-            else 0 := by
-        by_cases hall :
-            (∀ q : {q // q ∈ L'ᶜ},
-              a ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ = toBit (τ q.val)) ∧
-            (∀ q : {q // q ∈ L'ᶜ},
-              b ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ = toBit (σ q.val))
-        · rw [ite_eq_left hall]
-          have hconst : ∀ q ∈ L'ᶜ, (siteLossKraus p).map
-              (Matrix.single (sectorConfig L a q) (sectorConfig L b q) 1) (τ q) (σ q) =
-              ((1 - p : ℝ) : ℂ) := by
-            intro q hq
-            have hqLc : q ∈ Lᶜ := Finset.compl_subset_compl.mpr hLsub hq
-            have hqτ : τ q ≠ 2 := fun h2 => Finset.mem_compl.mp hq (mem_lostSet.mpr h2)
-            have hqσ : σ q ≠ 2 := fun h2 => Finset.mem_compl.mp hq (hτσ ▸ mem_lostSet.mpr h2)
-            rw [sectorConfig_of_mem_compl L a hqLc, sectorConfig_of_mem_compl L b hqLc,
-              siteLossKraus_map_matrixUnit hp0 hp1, Matrix.add_apply, Matrix.smul_apply,
-              Matrix.smul_apply, Matrix.single_apply, Matrix.single_apply,
-              hall.1 ⟨q, hq⟩, hall.2 ⟨q, hq⟩, embedBit_toBit hqτ, embedBit_toBit hqσ]
-            simp [Ne.symm hqτ]
-          rw [Finset.prod_congr rfl hconst, Finset.prod_const]
-          push_cast; rfl
-        · rw [ite_eq_right hall]
-          have hex : ∃ q : {q // q ∈ L'ᶜ},
-              a ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ ≠ toBit (τ q.val) ∨
-              b ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ ≠ toBit (σ q.val) := by
-            by_contra hnot
-            push Not at hnot
-            exact hall ⟨fun q => (hnot q).1, fun q => (hnot q).2⟩
-          obtain ⟨⟨q, hq⟩, hne⟩ := hex
-          refine Finset.prod_eq_zero hq ?_
-          have hqLc : q ∈ Lᶜ := Finset.compl_subset_compl.mpr hLsub hq
-          have hqτ : τ q ≠ 2 := fun h2 => Finset.mem_compl.mp hq (mem_lostSet.mpr h2)
-          have hqσ : σ q ≠ 2 := fun h2 => Finset.mem_compl.mp hq (hτσ ▸ mem_lostSet.mpr h2)
-          rw [sectorConfig_of_mem_compl L a hqLc, sectorConfig_of_mem_compl L b hqLc,
-            siteLossKraus_map_matrixUnit hp0 hp1, Matrix.add_apply, Matrix.smul_apply,
-            Matrix.smul_apply, Matrix.single_apply, Matrix.single_apply]
-          have hnot2 : ¬ ((2 : Fin 3) = τ q ∧ (2 : Fin 3) = σ q) := fun h => hqτ h.1.symm
-          have hnotab : ¬ (embedBit (a ⟨q, hqLc⟩) = τ q ∧ embedBit (b ⟨q, hqLc⟩) = σ q) := by
-            rintro ⟨ha, hb⟩
-            rcases hne with hne | hne
-            · exact hne (by rw [← ha, toBit_embedBit])
-            · exact hne (by rw [← hb, toBit_embedBit])
-          simp [hnot2, hnotab]
-      rw [hΔfac, hL'cfac, hcard_L'c]
-      clear hunit hlin hsum_ab hprod_split hrhs hdepol hΔfac hL'cfac
-      split_ifs <;> simp_all
-    simp_rw [ite_eq_left hL2, one_mul, hprod_Lc]
-    -- Collapse the sum over a, b into the partial trace over Δ of reducedOn Lᶜ M = reducedOn L'ᶜ M
-    let cutLc : RegionConfig (QubitSystem Q) Lᶜ ≃
-        RegionConfig (QubitSystem Q) L'ᶜ × RegionConfig (QubitSystem Q) Δ :=
-      { toFun := fun a =>
-          (fun q => a ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩,
-           fun q => a ⟨q.val, hΔsub q.property⟩)
-        invFun := fun p q =>
-          if h : q.val ∈ L'ᶜ then p.1 ⟨q.val, h⟩
-          else p.2 ⟨q.val, Finset.mem_sdiff.mpr
-            ⟨Finset.notMem_compl.mp h, Finset.mem_compl.mp q.property⟩⟩
-        left_inv := fun a => funext fun q => by
-          by_cases h : q.val ∈ L'ᶜ <;> simp [h]
-        right_inv := fun ⟨p₁, p₂⟩ => Prod.ext
-          (funext fun q => by simp [q.property])
-          (funext fun q => by
-            have hnot : q.val ∉ L'ᶜ := Finset.notMem_compl.mpr (Finset.mem_sdiff.mp q.property).1
-            simp [hnot]) }
-    have hcut_L'c : ∀ (p : RegionConfig (QubitSystem Q) L'ᶜ × RegionConfig (QubitSystem Q) Δ)
-        (q : {q // q ∈ L'ᶜ}),
-        cutLc.symm p ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ = p.1 q :=
-      fun ⟨p₁, p₂⟩ q => dite_eq_left q.property
-    have hcut_Δ : ∀ (p : RegionConfig (QubitSystem Q) L'ᶜ × RegionConfig (QubitSystem Q) Δ)
-        (q : {q // q ∈ Δ}),
-        cutLc.symm p ⟨q.val, hΔsub q.property⟩ = p.2 q := fun ⟨p₁, p₂⟩ q =>
-      dite_eq_right (Finset.notMem_compl.mpr (Finset.mem_sdiff.mp q.property).1)
-    set a₀ : RegionConfig (QubitSystem Q) L'ᶜ := fun q => toBit (τ q.val)
-    set b₀ : RegionConfig (QubitSystem Q) L'ᶜ := fun q => toBit (σ q.val)
-    rw [← Equiv.sum_comp cutLc.symm]
-    simp_rw [← Equiv.sum_comp cutLc.symm]
-    rw [Fintype.sum_prod_type]
-    simp_rw [Fintype.sum_prod_type]
-    rw [Finset.sum_eq_single a₀]
-    · have hinner : ∀ z₁ : RegionConfig (QubitSystem Q) Δ,
-          (∑ b₁ : RegionConfig (QubitSystem Q) L'ᶜ, ∑ z₂ : RegionConfig (QubitSystem Q) Δ,
-              Matrix.reducedOn (X := QubitSystem Q) Lᶜ M (cutLc.symm (a₀, z₁))
-                  (cutLc.symm (b₁, z₂)) *
-                (if (∀ q : {q // q ∈ L'ᶜ},
-                      cutLc.symm (a₀, z₁) ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ =
-                         a₀ q) ∧
-                    (∀ q : {q // q ∈ L'ᶜ},
-                      cutLc.symm (b₁, z₂) ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ =
-                         b₀ q) ∧
-                    (∀ q : {q // q ∈ Δ},
-                      cutLc.symm (a₀, z₁) ⟨q.val, hΔsub q.property⟩ =
-                        cutLc.symm (b₁, z₂) ⟨q.val, hΔsub q.property⟩)
-                 then ((p ^ Δ.card * (1 - p) ^ (Lᶜ.card - Δ.card) : ℝ) : ℂ) else 0)) =
-            Matrix.reducedOn (X := QubitSystem Q) Lᶜ M (cutLc.symm (a₀, z₁))
-                (cutLc.symm (b₀, z₁)) *
-              ((p ^ Δ.card * (1 - p) ^ (Lᶜ.card - Δ.card) : ℝ) : ℂ) := fun z₁ => by
-        rw [Finset.sum_eq_single b₀]
-        · rw [Finset.sum_eq_single z₁]
-          · have hc1 : ∀ q : {q // q ∈ L'ᶜ},
-                cutLc.symm (a₀, z₁) ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ =
-                   a₀ q :=
-              fun q => hcut_L'c (a₀, z₁) q
-            have hc2 : ∀ q : {q // q ∈ L'ᶜ},
-                cutLc.symm (b₀, z₁) ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ =
-                   b₀ q :=
-              fun q => hcut_L'c (b₀, z₁) q
-            have hc3 : ∀ q : {q // q ∈ Δ},
-                cutLc.symm (a₀, z₁) ⟨q.val, hΔsub q.property⟩ =
-                   cutLc.symm (b₀, z₁) ⟨q.val, hΔsub q.property⟩ :=
-              fun q => by rw [hcut_Δ, hcut_Δ]
-            rw [ite_eq_left ⟨hc1, hc2, hc3⟩]
-          · intro z₂ _ hz₂
-            have hnot : ¬ ∀ q : {q // q ∈ Δ},
-                cutLc.symm (a₀, z₁) ⟨q.val, hΔsub q.property⟩ =
-                   cutLc.symm (b₀, z₂) ⟨q.val, hΔsub q.property⟩ := by
-              intro h
-              apply hz₂
-              funext q
-              have hq := h q
-              rw [hcut_Δ, hcut_Δ] at hq
-              exact hq.symm
-            rw [ite_eq_right (fun hc => hnot hc.2.2), mul_zero]
-          · intro h; exact absurd (Finset.mem_univ _) h
-        · intro b₁ _ hb₁
-          refine Finset.sum_eq_zero fun z₂ _ => ?_
-          have hnot : ¬ ∀ q : {q // q ∈ L'ᶜ},
-              cutLc.symm (b₁, z₂) ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ =
-                 b₀ q := by
-            intro h
-            apply hb₁
-            funext q
-            have hq := h q
-            rw [hcut_L'c] at hq
-            exact hq
-          rw [ite_eq_right (fun hc => hnot hc.2.1), mul_zero]
-        · intro h; exact absurd (Finset.mem_univ _) h
-      rw [Finset.sum_congr rfl fun z₁ _ => hinner z₁]
-      rw [← Finset.sum_mul, mul_comm]
-      congr 1
-      -- Show ∑ z₁, reducedOn Lᶜ M (a₀, z₁) (b₀, z₁) = reducedOn L'ᶜ M a₀ b₀
-      simp only [Matrix.reducedOn_apply]
-      let eOut : (∀ i : {i // i ∉ L'ᶜ}, QubitSystem Q i) ≃
-          (RegionConfig (QubitSystem Q) Δ × (∀ i : {i // i ∉ Lᶜ}, QubitSystem Q i)) :=
-        { toFun := fun y =>
-            (fun q => y ⟨q.val, Finset.notMem_compl.mpr (Finset.mem_sdiff.mp q.property).1⟩,
-             fun q => y ⟨q.val,
-               Finset.notMem_compl.mpr (hLsub (Finset.notMem_compl.mp q.property))⟩)
-          invFun := fun p q =>
-            if h : q.val ∈ L then p.2 ⟨q.val, Finset.notMem_compl.mpr h⟩
-            else p.1 ⟨q.val, Finset.mem_sdiff.mpr ⟨Finset.notMem_compl.mp q.property, h⟩⟩
-          left_inv := fun y => funext fun q => by
-            by_cases h : q.val ∈ L <;> simp [h]
-          right_inv := fun ⟨y₁, y₂⟩ => Prod.ext
-            (funext fun q => by
-              have hnot : q.val ∉ L := (Finset.mem_sdiff.mp q.property).2
-              simp [hnot])
-            (funext fun q => by
-              have hL : q.val ∈ L := Finset.notMem_compl.mp q.property
-              simp [hL]) }
-      rw [← Fintype.sum_prod_type', ← Equiv.sum_comp eOut]
-      refine Finset.sum_congr rfl fun y _ => ?_
-      congr 1 <;> funext q <;> by_cases hqL' : q ∈ L'ᶜ
-      · have hqL : q ∈ Lᶜ := Finset.compl_subset_compl.mpr hLsub hqL'
-        rw [Register.cut_symm_apply_of_mem _ _ hqL, Register.cut_symm_apply_of_mem _ _ hqL']
-        exact hcut_L'c (a₀, (eOut y).1) ⟨q, hqL'⟩
-      · by_cases hqL : q ∈ L
-        · have hqLc : q ∉ Lᶜ := Finset.notMem_compl.mpr hqL
-          rw [Register.cut_symm_apply_of_notMem _ _ hqLc,
-            Register.cut_symm_apply_of_notMem _ _ hqL']
-          rfl
-        · have hqLc : q ∈ Lᶜ := Finset.mem_compl.mpr hqL
-          have hqΔ : q ∈ Δ := Finset.mem_sdiff.mpr ⟨Finset.notMem_compl.mp hqL', hqL⟩
-          rw [Register.cut_symm_apply_of_mem _ _ hqLc, Register.cut_symm_apply_of_notMem _ _ hqL']
-          exact hcut_Δ (a₀, (eOut y).1) ⟨q, hqΔ⟩
-      · have hqL : q ∈ Lᶜ := Finset.compl_subset_compl.mpr hLsub hqL'
-        rw [Register.cut_symm_apply_of_mem _ _ hqL, Register.cut_symm_apply_of_mem _ _ hqL']
-        exact hcut_L'c (b₀, (eOut y).1) ⟨q, hqL'⟩
-      · by_cases hqL : q ∈ L
-        · have hqLc : q ∉ Lᶜ := Finset.notMem_compl.mpr hqL
-          rw [Register.cut_symm_apply_of_notMem _ _ hqLc,
-            Register.cut_symm_apply_of_notMem _ _ hqL']
-          rfl
-        · have hqLc : q ∈ Lᶜ := Finset.mem_compl.mpr hqL
-          have hqΔ : q ∈ Δ := Finset.mem_sdiff.mpr ⟨Finset.notMem_compl.mp hqL', hqL⟩
-          rw [Register.cut_symm_apply_of_mem _ _ hqLc, Register.cut_symm_apply_of_notMem _ _ hqL']
-          exact hcut_Δ (b₀, (eOut y).1) ⟨q, hqΔ⟩
-    · intro a₁ _ ha₁
-      refine Finset.sum_eq_zero fun z₁ _ => Finset.sum_eq_zero fun b₁ _ =>
-        Finset.sum_eq_zero fun z₂ _ => ?_
-      have hnot : ¬ ∀ q : {q // q ∈ L'ᶜ},
-          cutLc.symm (a₁, z₁) ⟨q.val, Finset.compl_subset_compl.mpr hLsub q.property⟩ = a₀ q := by
-        intro h
-        apply ha₁
-        funext q
-        have hq := h q
-        rw [hcut_L'c] at hq
-        exact hq
-      rw [ite_eq_right (fun hc => hnot hc.1), mul_zero]
-    · intro h; exact absurd (Finset.mem_univ _) h
-  · -- Either lostSet τ ≠ lostSet σ or ¬ (L ⊆ lostSet τ): both sides are 0!
-    have hrhs0 : (∑ ΔL ∈ Lᶜ.powerset,
-        (((p ^ ΔL.card * (1 - p) ^ (Lᶜ.card - ΔL.card) : ℝ) : ℂ) •
-          sectorLift3 (L ∪ ΔL) M) τ σ) = 0 :=
-      Finset.sum_eq_zero fun ΔL _ => by
-        rw [Matrix.smul_apply, smul_eq_mul, sectorLift3_apply]
-        have hnot : ¬ (lostSet τ = L ∪ ΔL ∧ lostSet σ = L ∪ ΔL) := fun ⟨h1, h2⟩ =>
-          hvalid ⟨h1.trans h2.symm, h1 ▸ Finset.subset_union_left⟩
-        simp [hnot]
-    rw [hrhs0]
-    refine Finset.sum_eq_zero fun a _ => Finset.sum_eq_zero fun b _ => ?_
-    by_cases hLsub : L ⊆ lostSet τ
-    · have hτσ : lostSet τ ≠ lostSet σ := fun h => hvalid ⟨h, hLsub⟩
-      have hex : ∃ q : Q, (τ q = 2 ∧ σ q ≠ 2) ∨ (τ q ≠ 2 ∧ σ q = 2) := by
-        by_contra hnot
-        push Not at hnot
-        apply hτσ
-        ext q
-        have hq := hnot q
-        by_cases h1 : τ q = 2
-        · simp [h1, hq.1 h1]
-        · simp [h1, hq.2 h1]
-      obtain ⟨q, hq⟩ := hex
-      by_cases hqL : q ∈ L
-      · have hnotL : ¬ ∀ q' ∈ L, τ q' = 2 ∧ σ q' = 2 := fun hall => by
-          rcases hq with ⟨_, hne⟩ | ⟨hne, _⟩
-          · exact hne (hall q hqL).2
-          · exact hne (hall q hqL).1
-        simp [hnotL]
-      · have hqLc : q ∈ Lᶜ := Finset.mem_compl.mpr hqL
-        have hzero : (siteLossKraus p).map
-            (Matrix.single (sectorConfig L a q) (sectorConfig L b q) 1) (τ q) (σ q) = 0 := by
-          rw [sectorConfig_of_mem_compl L a hqLc, sectorConfig_of_mem_compl L b hqLc,
-            siteLossKraus_map_matrixUnit hp0 hp1, Matrix.add_apply, Matrix.smul_apply,
-            Matrix.smul_apply, Matrix.single_apply, Matrix.single_apply]
-          rcases hq with ⟨hτ2, hσ2⟩ | ⟨hτ2, hσ2⟩
-          · simp [hτ2, Ne.symm hσ2, embedBit_ne_two]
-          · simp [hσ2, Ne.symm hτ2, embedBit_ne_two]
-        rw [Finset.prod_eq_zero hqLc hzero, mul_zero, mul_zero]
-    · have hnotL : ¬ ∀ q ∈ L, τ q = 2 ∧ σ q = 2 := fun hall =>
-        hLsub fun q hq => mem_lostSet.mpr (hall q hq).1
-      simp [hnotL]
+      have := Finset.mem_sdiff.1 hq
+      simp [siteSector, this.2, Finset.mem_compl.1 this.1]
+    rw [Finset.prod_congr rfl fun q hq => congrFun (congrFun (e1 q hq) (τ q)) (σ q),
+      Finset.prod_congr rfl fun q hq => congrFun (congrFun (e2 q hq) (τ q)) (σ q),
+      Finset.prod_congr rfl fun q hq => congrFun (congrFun (e3 q hq) (τ q)) (σ q),
+      Finset.prod_congr rfl fun q (hq : q ∈ L) => by rw [ite_eq_left hq]]
+    push_cast
+    ring
 
 /-- **Exact Sector-Tracing / Depolarization Mixture Lemma**: applying independent single-site
 atom loss `siteLossLayer p` to an embedded computational state `embedMatrix3 ρ` equals the exact
@@ -2862,114 +2532,48 @@ theorem reloadToQubitLayer_map_sectorLift3 (L : Finset Q) (M : Matrix (Q → F2)
     rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
       simp [hhalf]
-  have hunit : ∀ (x y : Config (LossSystem Q)) (t s : Q → F2),
-      ((reloadToQubitLayer (Q := Q)).krausFamily KrausGate.ev).map (Matrix.single x y 1) t s =
-        ∏ q : Q, reloadToQubitKraus.map (Matrix.single (x q) (y q) 1) (t q) (s q) := by
-    intro x y t s
-    rw [Layer.map_matrixUnit_apply]
-    have hcells : (∏ b : (reloadToQubitLayer (Q := Q)).cells,
-        ((reloadToQubitLayer (Q := Q)).gateFamily KrausGate.ev b).map
-          (Matrix.single (fun v => x v) (fun v => y v) 1) (fun v => t v) (fun v => s v)) = 1 :=
-      Finset.prod_eq_one fun b _ => False.elim (Finset.notMem_empty _ b.property)
-    rw [hcells, one_mul]
-    let e : (reloadToQubitLayer (Q := Q)).Free ≃ Q :=
-      { toFun := fun s => s.val
-        invFun := fun q => ⟨q, by simp [reloadToQubitLayer]⟩
-        left_inv := fun _ => rfl
-        right_inv := fun _ => rfl }
-    exact Fintype.prod_equiv e _ _ fun _ => rfl
-  rw [Circuit.map_ofLayer, pauliDepolarize_eq_partialTrace_tensor_id]
-  ext t s
-  conv_lhs => rw [Matrix.matrix_eq_sum_single (sectorLift3 L M)]
-  rw [map_sum, Matrix.sum_apply, Matrix.smul_apply, Matrix.placeOn_apply, smul_eq_mul]
-  have hlin :
-      (∑ x : Config (LossSystem Q),
-          (((reloadToQubitLayer (Q := Q)).krausFamily KrausGate.ev).map
-            (∑ y : Config (LossSystem Q), Matrix.single x y (sectorLift3 L M x y))) t s) =
-        ∑ a : RegionConfig (QubitSystem Q) Lᶜ, ∑ b : RegionConfig (QubitSystem Q) Lᶜ,
-          Matrix.reducedOn (X := QubitSystem Q) Lᶜ M a b *
-            ∏ q : Q, reloadToQubitKraus.map
-              (Matrix.single (sectorConfig L a q) (sectorConfig L b q) 1) (t q) (s q) := by
-    have hstep1 : ∀ x,
-        (((reloadToQubitLayer (Q := Q)).krausFamily KrausGate.ev).map
-          (∑ y : Config (LossSystem Q), Matrix.single x y (sectorLift3 L M x y))) t s =
-        ∑ y : Config (LossSystem Q),
-          sectorLift3 L M x y *
-            ∏ q : Q, reloadToQubitKraus.map (Matrix.single (x q) (y q) 1) (t q) (s q) := fun x => by
-      rw [map_sum, Matrix.sum_apply]
-      refine Finset.sum_congr rfl fun y _ => ?_
-      rw [show Matrix.single x y (sectorLift3 L M x y) =
-          sectorLift3 L M x y • Matrix.single x y (1 : ℂ) by
-        rw [Matrix.smul_single, smul_eq_mul, mul_one], map_smul, Matrix.smul_apply, smul_eq_mul,
-        hunit]
-    simp_rw [hstep1]
-    rw [← Fintype.sum_prod_type', ← Fintype.sum_prod_type']
-    refine (Finset.sum_bij_ne_zero (fun ab _ _ => (sectorConfig L ab.1, sectorConfig L ab.2))
-      (fun _ _ _ => Finset.mem_univ _)
-      (fun ab₁ _ _ ab₂ _ _ h => Prod.ext ((sectorConfig L).injective (congrArg Prod.fst h))
-        ((sectorConfig L).injective (congrArg Prod.snd h))) ?_ ?_).symm
-    · rintro ⟨x, y⟩ _ hxy
-      have hsec : lostSet x = L ∧ lostSet y = L := by
-        by_contra hnot; apply hxy; simp [sectorLift3_apply, hnot]
-      set a : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (x q.val)
-      set b : RegionConfig (QubitSystem Q) Lᶜ := fun q => toBit (y q.val)
-      have hx : x = sectorConfig L a := eq_sectorConfig_of_lostSet_eq hsec.1
-      have hy : y = sectorConfig L b := eq_sectorConfig_of_lostSet_eq hsec.2
-      refine ⟨(a, b), Finset.mem_univ _, ?_, Prod.ext hx.symm hy.symm⟩
-      intro h0; apply hxy; rw [hx, hy]
-      simpa [sectorLift3_apply, lostSet_sectorConfig, toBit_embedBit] using h0
-    · rintro ⟨a, b⟩ _ _
-      simp [sectorLift3_apply, lostSet_sectorConfig, toBit_embedBit]
-  rw [hlin]
-  have hprod : ∀ (a b : RegionConfig (QubitSystem Q) Lᶜ),
-      (∏ q : Q, reloadToQubitKraus.map
-          (Matrix.single (sectorConfig L a q) (sectorConfig L b q) 1) (t q) (s q)) =
-        (if ∀ v ∉ Lᶜ, t v = s v then ((2 : ℂ) ^ L.card)⁻¹ else 0) *
-        (if a = (fun v => t v.val) ∧ b = (fun v => s v.val) then 1 else 0) := fun a b => by
-    rw [← Finset.prod_mul_prod_compl L]
+  rw [pauliDepolarize_eq_partialTrace_tensor_id]
+  induction M using Matrix.induction_on' with
+  | h_zero =>
+    have h0 : sectorLift3 L 0 = 0 := by simpa using sectorLift3_smul L 0 0
+    have h1 := Matrix.reducedOn_smul (X := QubitSystem Q) Lᶜ 0 0
+    rw [zero_smul, zero_smul] at h1
+    ext t s
+    simp [h0, h1, Matrix.placeOn_apply]
+  | h_add M N hM hN =>
+    rw [sectorLift3_add, map_add, hM, hN, ← smul_add, Matrix.reducedOn_add]
     congr 1
-    · by_cases hts : ∀ v ∉ Lᶜ, t v = s v
-      · rw [ite_eq_left hts]
-        have hconst : ∀ q ∈ L, reloadToQubitKraus.map
-            (Matrix.single (sectorConfig L a q) (sectorConfig L b q) 1) (t q) (s q) =
-            (2 : ℂ)⁻¹ := fun q hq => by
-          rw [sectorConfig_of_mem L a hq, sectorConfig_of_mem L b hq, hsite_lost,
-            hts q (Finset.notMem_compl.mpr hq), ite_eq_left rfl]
-        rw [Finset.prod_congr rfl hconst, Finset.prod_const, inv_pow]
-      · rw [ite_eq_right hts]
-        push Not at hts
-        obtain ⟨q, hqc, hne⟩ := hts
-        have hq : q ∈ L := Finset.notMem_compl.mp hqc
-        refine Finset.prod_eq_zero hq ?_
-        rw [sectorConfig_of_mem L a hq, sectorConfig_of_mem L b hq, hsite_lost, ite_eq_right hne]
-    · by_cases hab : a = (fun v => t v.val) ∧ b = (fun v => s v.val)
-      · rw [ite_eq_left hab]
-        refine Finset.prod_eq_one fun q hq => ?_
-        rw [sectorConfig_of_mem_compl L a hq, sectorConfig_of_mem_compl L b hq, hsite_comp,
-          hab.1, hab.2]
-        simp
-      · rw [ite_eq_right hab]
-        have hex : ∃ q : {q // q ∈ Lᶜ}, t q.val ≠ a q ∨ s q.val ≠ b q := by
-          by_contra hnot
-          push Not at hnot
-          exact hab ⟨funext fun q => (hnot q).1.symm, funext fun q => (hnot q).2.symm⟩
-        obtain ⟨⟨q, hq⟩, hne⟩ := hex
-        refine Finset.prod_eq_zero hq ?_
-        rw [sectorConfig_of_mem_compl L a hq, sectorConfig_of_mem_compl L b hq, hsite_comp]
-        rcases hne with hne | hne <;> simp [hne]
-  simp_rw [hprod]
-  by_cases hts : ∀ v ∉ Lᶜ, t v = s v
-  · simp_rw [ite_eq_left hts]
-    rw [Finset.sum_eq_single (fun v : {v // v ∈ Lᶜ} => t v.val)]
-    · rw [Finset.sum_eq_single (fun v : {v // v ∈ Lᶜ} => s v.val)]
-      · simp [mul_comm]
-      · intro b _ hb; simp [hb]
-      · intro h; exact absurd (Finset.mem_univ _) h
-    · intro a _ ha
-      exact Finset.sum_eq_zero fun b _ => by simp [ha]
-    · intro h; exact absurd (Finset.mem_univ _) h
-  · simp_rw [ite_eq_right hts]
-    simp
+    ext t s
+    simp only [Matrix.add_apply, Matrix.placeOn_apply]
+    split_ifs <;> simp
+  | h_std_basis u v c =>
+    rw [← mul_one c, ← smul_eq_mul, ← Matrix.smul_single, sectorLift3_smul, map_smul,
+      Matrix.reducedOn_smul, sectorLift3_single, Circuit.map_ofLayer]
+    ext t s
+    rw [show (reloadToQubitLayer (Q := Q)) = Layer.ofOnsite fun _ => reloadToQubitKraus from rfl,
+      Layer.map_krausFamily_ofOnsite]
+    rw [Matrix.smul_apply, congrFun (congrFun (map_prodFamily_piKronecker _ _) t) s,
+      piKronecker_apply]
+    have hsite : ∀ q, reloadToQubitKraus.map (siteSector (q ∈ L) (u q) (v q)) (t q) (s q) =
+        (if q ∈ L then (2 : ℂ)⁻¹ else 1) * if (q ∈ L → u q = v q ∧ t q = s q) ∧
+          (q ∉ L → u q = t q ∧ v q = s q) then 1 else 0 := by
+      intro q
+      by_cases hq : q ∈ L
+      · by_cases huv : u q = v q <;>
+          simp [siteSector, hq, huv, hsite_lost]
+      · simp [siteSector, hq, hsite_comp, eq_comm]
+    rw [Finset.prod_congr rfl fun q _ => hsite q, Finset.prod_mul_distrib, Fintype.prod_boole]
+    rw [Matrix.smul_apply, Matrix.placeOn_apply]
+    have hpow : (∏ q, if q ∈ L then (2 : ℂ)⁻¹ else 1) = ((2 : ℂ) ^ L.card)⁻¹ := by
+      rw [Finset.prod_ite_mem, Finset.univ_inter, Finset.prod_const, inv_pow]
+    rw [hpow]
+    simp only [Matrix.smul_apply, reducedOn_compl_single, smul_eq_mul, Finset.mem_compl, not_not,
+      Subtype.forall, forall_and]
+    by_cases hts : ∀ q ∈ L, t q = s q
+    · rw [ite_eq_left hts]
+      simp only [eq_true hts, and_true]
+      ring
+    · simp [hts]
 
 /-- Full 3-level delayed-loss circuit followed by maximally-mixed reload to `QubitSystem Q` and a
 subsequent 2-level Clifford unitary `V : Clifford Q` (e.g., syndrome extraction / decoding). -/
