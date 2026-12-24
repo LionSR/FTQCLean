@@ -29,7 +29,7 @@ matrix is tied to the library's abstract code or DEM by an entrywise bridge (`CS
 
 Sources:
 * `docs/definitions.md` §3.1 (`PMat`, `PMat.toMatrix`, `PMat.mul_sound`);
-* `docs/architecture.md` §5.3 (Certificate Formats 1–6);
+* `docs/architecture.md` §4 (certificate formats 1–6);
 * `docs/roadmap.md` B1–B2 (kernel-checked code and DEM fault-distance certification);
 * D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 7 May 2024),
   Sections 4.2, 5.1;

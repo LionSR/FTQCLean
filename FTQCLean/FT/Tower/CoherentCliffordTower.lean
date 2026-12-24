@@ -50,7 +50,9 @@ threshold only for stochastic Pauli noise (`STower.towerS_born_statDist_le`).
   good part of the final state is a coherent superposition of Pauli-fault circuits sharing the
   bath, and only its support is controlled; a statistical-distance bound for random ideal outcomes
   would need the decoded good part to be the ideal state tensored with junk (the book's ideal
-  decoder), which is not proved here.
+  decoder), which is not proved here. The statistical-distance bound, for isometric noise with
+  outcome-independent ideal bath dynamics, is `QCoh.exists_level_polylog_statDist_clifford`
+  (`FTQCLean.FT.Tower.CoherentCliffordPolylog`).
 * The Steane code (`t = 1`), Clifford circuits whose locations act on prepared qubits
   (`HTower.PrepFirstH`), all qubits starting in `|0⟩`, a pure initial bath state `h₀`; the tower is
   `STower.towerS` (waits on unprepared qubits turned into preparations).

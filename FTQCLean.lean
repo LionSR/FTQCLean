@@ -3,6 +3,7 @@ import FTQCLean.Binary.F2
 import FTQCLean.Binary.Peeling
 import FTQCLean.Binary.SpanningForest
 import FTQCLean.Binary.PeelingML
+import FTQCLean.Binary.ClusterRadius
 import FTQCLean.Binary.ErasureML
 import FTQCLean.Binary.ClusterParity
 import FTQCLean.Binary.UnionFind
@@ -1197,6 +1198,7 @@ import FTQCLean.FT.UniversalityGeneral
 import FTQCLean.Quantum.Channel.DiamondBounds
 import FTQCLean.Clifford.QuditGenerationAll
 import FTQCLean.FT.AncillaFactory
+import FTQCLean.FT.AncillaFactoryNoise
 import FTQCLean.FT.HilbertGadgets
 import FTQCLean.FT.HilbertLift
 import FTQCLean.FT.UpperBounds
@@ -1650,6 +1652,8 @@ import FTQCLean.FT.Tower.PhaseCodeSGadget
 import FTQCLean.FT.ConstantOverheadSpace
 import FTQCLean.FT.ConstantOverheadTeleport
 import FTQCLean.FT.ConstantOverheadTeleportNoise
+import FTQCLean.FT.ConstantOverheadTeleportRegister
+import FTQCLean.FT.ConstantOverheadTeleportFactory
 import FTQCLean.FT.Tower.CoherentFeedForward
 import FTQCLean.FT.Tower.CoherentFeedForwardTower
 import FTQCLean.FT.ExRec.HilbertMemoryECBase

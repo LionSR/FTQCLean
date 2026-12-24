@@ -34,8 +34,9 @@ tasks:
     paper: arxiv/math/0001038
     url: https://github.com/LionSR/FTQCLean/blob/main/skeleton/FTQCSkel/Clifford/Matrix/Universality.lean
     summary: >-
-      Prove Theorem 6.9 of Gottesman's book for every non-Clifford gate. The library has it for Pauli rotations and the
-      Toffoli gate. The general case needs the result of Nebe, Rains and Sloane on finite groups that contain the Clifford group.
+      Prove Theorem 6.9 of Gottesman's book for every non-Clifford gate. The library has it for Pauli rotations, the
+      Toffoli gate, and every group that contains the Clifford group and is infinite modulo phases.
+      The rest needs the result of Nebe, Rains and Sloane on finite groups that contain the Clifford group.
       Done when: the last sorry in skeleton/ is gone.
     why: Every scheme that adds one gate to the Clifford group relies on it.
     adds: The finite groups that contain the Clifford group.
@@ -46,7 +47,8 @@ tasks:
     url: https://github.com/LionSR/FTQCLean/issues/166
     summary: >-
       Prove Theorem 3, a threshold of at least 2.73 × 10⁻⁵ for the seven-qubit code. It rests on a computer count of the
-      harmful pairs of faults. The library counts all pairs and gets about 3 × 10⁻⁶.
+      harmful pairs of faults. The library leaves out some harmless pairs and gets 1/206985, about 4.8 × 10⁻⁶,
+      for circuits of CSS gates.
       Done when: Lean checks the count and the theorem.
     why: The standard threshold proof for concatenated codes. Its number comes from a computer count that Lean can check.
     adds: A verified count of harmful fault pairs, for any small code.
@@ -56,8 +58,8 @@ tasks:
     paper: arxiv/1206.0800
     url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/FT/FowlerCircuit/Threshold.lean
     summary: >-
-      Derive the error rate of each edge of the matching graph from the circuit that measures the checks.
-      Proved, for both logical operators and a decoder that weights the edges by their rates. The rate assumed in the paper
+      Done. The error rate of each edge of the matching graph is derived from the circuit that measures the checks,
+      for both logical operators and a decoder that weights the edges by their rates. The rate assumed in the paper
       does not hold for the printed circuit (docs/paper-gaps/fowler_line_rates.tex).
       Done when: the threshold holds for the circuit in the paper with no assumption on the edges.
     why: A proof that matching works at an error rate of 1.02 × 10⁻³.
@@ -94,7 +96,8 @@ tasks:
     paper: arxiv/2604.16209
     url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/Stabilizer/PermLift.lean
     summary: >-
-      The paper gives only an upper bound of 12, and the library proves that the distance is at least 4.
+      The paper gives only an upper bound of 12. The library builds a code with the geometry of the paper's code and proves
+      that it has at least 580 logical qubits and distance at least 4.
       Done when: Lean checks a better lower bound, or a logical operator of weight below 12 is found.
     why: More than half of the qubits are logical, and the code was designed for atom arrays.
   - id: ftqc-composable-aft
@@ -108,12 +111,12 @@ tasks:
       Done when: there is a gadget and a threshold theorem that uses it.
     why: It would let one proof combine this fast scheme with other codes and with distillation.
   - id: ftqc-realistic-threshold
-    title: A proven surface-code threshold above 10⁻³
+    title: A larger proven surface-code threshold
     kind: open problem
     uses: [ftqc-fowler-circuit]
     summary: >-
       Fowler's proof gives 7.4 × 10⁻⁴, while simulations give about 10⁻². Close part of the gap with a finite computation that
       Lean can check. Proved so far: 1/980 for Fowler's circuit and 1/760 for its version with six steps in a round, by a
       count of weighted paths. Next: a larger value, for example with a better count or with correlated errors.
-      Done when: Lean proves a threshold above 10⁻³ for a stated circuit and noise model.
+      Done when: Lean proves a threshold above 1/760 for a stated circuit and noise model.
     why: Present experiments work above the error rates that proofs cover.

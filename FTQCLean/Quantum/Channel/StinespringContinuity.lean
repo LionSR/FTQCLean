@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Quantum.Channel.DiamondNorm
 import FTQCLean.Quantum.Channel.IndependentNoise
 import FTQCLean.FT.Assumptions.NonMarkovianModel
+import QICLean.Analysis.Exponential.HermitianDilation
 import QICLean.Analysis.TraceNorm.OptimizedPureStateTraceError
 
 /-!
@@ -35,6 +36,10 @@ a hypothesis and treats single-qubit locations. This file supplies both missing 
   `U ⊗ |w⟩` (`exists_purification_close`): eq. (15.33) with `ε_purif = √(2 ^ m ε)` for a location
   on `m` qubits.
 
+* **Unitaries** (`exists_unitary_purification_close`): the isometry `V` extends to the unitary
+  `[[0, V†], [V, 1 - V V†]]` (`unitaryExtension`), so the noisy and the ideal location have unitary
+  purifications within `3 √(d ε)`.
+
 ## Multi-qubit locations
 
 * The ideal part of an operator on a location `S` and its environment is `I ⊗ tr_S M / |S|`
@@ -43,13 +48,13 @@ a hypothesis and treats single-qubit locations. This file supplies both missing 
   with `c = 2` for every location size, instead of the Pauli-by-Pauli `4 ^ m - 1`.
 * `isLocallyBounded_purified`: the purified independent model with locations of any size, the
   Pauli fault-path operators locally bounded with the rate `2 ε` (eqs. (15.34)-(15.38)).
+* `exists_isLocallyBounded_purified`: the same from the diamond distances of the locations, with the
+  rate `6 √(d ε)`.
 
 ## Remarks
 
 The dimension factor `d` in `√(d ε)` is harmless for locations of bounded size; the
-Kretschmann-Schlingemann-Werner theorem removes it, but is not needed here. The isometries map
-the system into system and environment; turning them into unitaries of system and environment
-(as `isLocallyBounded_purified` takes them) is the standard extension and is not formalized.
+Kretschmann-Schlingemann-Werner theorem removes it, but is not needed here.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.2, eqs. (15.33)-(15.38); R. T. Powers and E. Størmer, *Free states of the canonical
@@ -68,7 +73,8 @@ anticommutation relations*, Comm. Math. Phys. 16 (1970), Lemma 4.1.
 * `StinespringContinuity.stinespring_isometry`, `StinespringContinuity.map_eq_sum_stinespring`,
   `StinespringContinuity.norm_stinespring_sub_sq_le`,
   `StinespringContinuity.exists_stinespring_close`,
-  `StinespringContinuity.exists_purification_close`: Stinespring continuity.
+  `StinespringContinuity.exists_purification_close`,
+  `StinespringContinuity.exists_unitary_purification_close`: Stinespring continuity.
 -/
 
 open Finset Matrix
@@ -617,6 +623,154 @@ theorem exists_purification_close {K : KrausFamily k k} (hK : K.IsTP) {U : Matri
   refine ⟨V, V_U, h1, h2, h3, fun X o o' => ?_, h5.trans (Real.sqrt_le_sqrt ?_)⟩
   · rw [← h4 X o o', KrausFamily.map_single]
   · exact mul_le_mul_of_nonneg_left hε (Nat.cast_nonneg _)
+
+/-! ### Unitary purifications -/
+
+/-- **The unitary extension of an isometry** `V : k → P`, on `k ⊕ P`: `[[0, V†], [V, 1 - V V†]]`. It
+maps `(a, 0)` to `(0, V a)`. -/
+def unitaryExtension {P : Type} [DecidableEq P] (V : Matrix P k ℂ) : Matrix (k ⊕ P) (k ⊕ P) ℂ :=
+  fromBlocks 0 Vᴴ V (1 - V * Vᴴ)
+
+theorem unitaryExtension_mem {P : Type} [Fintype P] [DecidableEq P] {V : Matrix P k ℂ}
+    (hV : Vᴴ * V = 1) : unitaryExtension V ∈ Matrix.unitaryGroup (k ⊕ P) ℂ := by
+  have h1 : V * Vᴴ * V = V := by rw [Matrix.mul_assoc, hV, Matrix.mul_one]
+  have h2 : Vᴴ * (V * Vᴴ) = Vᴴ := by rw [← Matrix.mul_assoc, hV, Matrix.one_mul]
+  have h3 : V * Vᴴ * (V * Vᴴ) = V * Vᴴ := by rw [← Matrix.mul_assoc, h1]
+  have hH : (unitaryExtension V)ᴴ = unitaryExtension V := by
+    simp [unitaryExtension, fromBlocks_conjTranspose]
+  rw [Matrix.mem_unitaryGroup_iff, star_eq_conjTranspose, hH, unitaryExtension,
+    fromBlocks_multiply, ← fromBlocks_one]
+  congr 1
+  · simp [hV]
+  · simp [Matrix.mul_sub, h2]
+  · simp [Matrix.sub_mul, h1]
+  · simp [Matrix.mul_sub, Matrix.sub_mul, h3]
+
+/-- Close isometries have close unitary extensions. -/
+theorem norm_unitaryExtension_sub_le {P : Type} [Fintype P] [DecidableEq P] {V V' : Matrix P k ℂ}
+    (hV : Vᴴ * V = 1) (hV' : V'ᴴ * V' = 1) :
+    ‖unitaryExtension V - unitaryExtension V'‖ ≤ 3 * ‖V - V'‖ := by
+  have hnorm : ∀ {W : Matrix P k ℂ}, Wᴴ * W = 1 → ‖W‖ ≤ 1 := by
+    intro W hW
+    have h := l2_opNorm_conjTranspose_mul_self W
+    have h1 : ‖(1 : Matrix k k ℂ)‖ ≤ 1 := l2_opNorm_unitary_le_one (one_mem _)
+    rw [hW] at h
+    nlinarith [norm_nonneg W]
+  have hsplit : unitaryExtension V - unitaryExtension V' =
+      hermitianDilation (V - V')ᴴ + fromBlocks 0 0 0 (V' * V'ᴴ - V * Vᴴ) := by
+    simp only [unitaryExtension, hermitianDilation, sub_eq_add_neg, fromBlocks_neg,
+      fromBlocks_add, conjTranspose_add, conjTranspose_neg, conjTranspose_conjTranspose]
+    congr 1 <;> abel
+  have hblock : ‖(fromBlocks 0 0 0 (V' * V'ᴴ - V * Vᴴ) : Matrix (k ⊕ P) (k ⊕ P) ℂ)‖ ≤
+      2 * ‖V - V'‖ := by
+    rw [l2_opNorm_fromBlocks_zero_zero, norm_zero, max_eq_right (norm_nonneg _),
+      show V' * V'ᴴ - V * Vᴴ = -((V - V') * V'ᴴ + V * (V - V')ᴴ) by
+        rw [conjTranspose_sub, Matrix.sub_mul, Matrix.mul_sub]; abel, norm_neg]
+    refine (norm_add_le _ _).trans ?_
+    have h1 := l2_opNorm_mul (V - V') V'ᴴ
+    have h2 := l2_opNorm_mul V (V - V')ᴴ
+    rw [l2_opNorm_conjTranspose] at h1 h2
+    nlinarith [hnorm hV, hnorm hV', norm_nonneg (V - V')]
+  rw [hsplit]
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_hermitianDilation, l2_opNorm_conjTranspose]
+  linarith
+
+/-- The system `k` with an environment of one blank state `inl ()` and the environment `E`. -/
+def blankEquiv (E : Type) : k ⊕ (k × E) ≃ k × (Unit ⊕ E) :=
+  (Equiv.sumCongr (Equiv.prodPUnit k).symm (Equiv.refl _)).trans
+    (Equiv.prodSumDistrib k Unit E).symm
+
+/-- `W` **purifies** the map `Φ` on the system `k`: `W` acts on the system and an environment that
+starts in the state `e₀`, and `Φ X` is the reduced state of the system. -/
+def IsPurification {E : Type} [Fintype E] [DecidableEq E] (e₀ : E)
+    (W : Matrix (k × E) (k × E) ℂ) (Φ : Matrix k k ℂ → Matrix k k ℂ) : Prop :=
+  ∀ (X : Matrix k k ℂ) (o o' : k), Φ X o o' =
+    ∑ e, (W * (X ⊗ₖ (Matrix.single e₀ e₀ 1 : Matrix E E ℂ)) * Wᴴ : Matrix (k × E) (k × E) ℂ)
+      (o, e) (o', e)
+
+theorem isPurification_unitaryExtension {E : Type} [Fintype E] [DecidableEq E]
+    {V : Matrix (k × E) k ℂ} {Φ : Matrix k k ℂ → Matrix k k ℂ}
+    (h : ∀ X o o', Φ X o o' = ∑ e, (V * X * Vᴴ) (o, e) (o', e)) :
+    IsPurification (Sum.inl () : Unit ⊕ E)
+      (reindex (blankEquiv E) (blankEquiv E) (unitaryExtension V)) Φ := by
+  intro X o o'
+  have hX : X ⊗ₖ Matrix.single (Sum.inl () : Unit ⊕ E) (Sum.inl ()) (1 : ℂ) =
+      reindex (blankEquiv E) (blankEquiv E) (fromBlocks X 0 0 0) := by
+    ext ⟨a, e⟩ ⟨b, f⟩
+    rcases e with ⟨⟩ | e <;> rcases f with ⟨⟩ | f <;>
+      simp [blankEquiv, Matrix.single, Equiv.prodSumDistrib]
+  have hW : (reindex (blankEquiv E) (blankEquiv E) (unitaryExtension V)) *
+      (X ⊗ₖ Matrix.single (Sum.inl () : Unit ⊕ E) (Sum.inl ()) (1 : ℂ)) *
+      (reindex (blankEquiv E) (blankEquiv E) (unitaryExtension V))ᴴ =
+      reindex (blankEquiv E) (blankEquiv E) (fromBlocks 0 0 0 (V * X * Vᴴ)) := by
+    rw [hX, conjTranspose_reindex]
+    simp only [reindex_apply, submatrix_mul_equiv]
+    congr 1
+    simp [unitaryExtension, fromBlocks_multiply, fromBlocks_conjTranspose]
+  rw [hW, h X o o', Fintype.sum_sum_type]
+  simp [blankEquiv, Equiv.prodSumDistrib]
+
+/-- **Eq. (15.33) with unitaries.** If the channel `K` of a noisy location is within `ε` of the
+unitary channel `X ↦ U X U†` in diamond norm, both have purifications by unitaries `W` and `W_U` on
+the system and one common environment, which starts in the same blank state, and
+`‖W - W_U‖ ≤ 3 √(d ε)`. This gives the unitaries that `isLocallyBounded_purified` takes. -/
+theorem exists_unitary_purification_close {K : KrausFamily k k} (hK : K.IsTP) {U : Matrix k k ℂ}
+    (hU : U ∈ Matrix.unitaryGroup k ℂ) {ε : ℝ}
+    (hε : IndependentNoise.diamondNorm (K.map - (KrausFamily.single U).map) ≤ ε) :
+    ∃ W W_U : Matrix (k × (Unit ⊕ k × k)) (k × (Unit ⊕ k × k)) ℂ,
+      W ∈ Matrix.unitaryGroup _ ℂ ∧ W_U ∈ Matrix.unitaryGroup _ ℂ ∧
+      IsPurification (Sum.inl ()) W K.map ∧
+      IsPurification (Sum.inl ()) W_U (fun X => U * X * Uᴴ) ∧
+      ‖W - W_U‖ ≤ 3 * Real.sqrt (Fintype.card k * ε) := by
+  obtain ⟨V, V_U, h1, h2, h3, h4, h5⟩ := exists_purification_close hK hU hε
+  have hun : ∀ {A : Matrix (k ⊕ k × (k × k)) (k ⊕ k × (k × k)) ℂ},
+      A ∈ Matrix.unitaryGroup _ ℂ →
+        reindex (blankEquiv (k × k)) (blankEquiv (k × k)) A ∈ Matrix.unitaryGroup _ ℂ := by
+    intro A hA
+    rw [Matrix.mem_unitaryGroup_iff, star_eq_conjTranspose] at hA ⊢
+    rw [conjTranspose_reindex]
+    simp only [reindex_apply, submatrix_mul_equiv, hA, submatrix_one_equiv]
+  refine ⟨_, _, hun (unitaryExtension_mem h1), hun (unitaryExtension_mem h2),
+    isPurification_unitaryExtension h3, isPurification_unitaryExtension h4, ?_⟩
+  have hsub : reindex (blankEquiv (k × k)) (blankEquiv (k × k)) (unitaryExtension V) -
+      reindex (blankEquiv (k × k)) (blankEquiv (k × k)) (unitaryExtension V_U) =
+      reindex (blankEquiv (k × k)) (blankEquiv (k × k))
+        (unitaryExtension V - unitaryExtension V_U) := rfl
+  rw [hsub]
+  exact (l2_opNorm_reindex_le _ _ _).trans
+    ((norm_unitaryExtension_sub_le h1 h2).trans (by gcongr))
+
+/-- **The independent coherent error model, from the diamond distances of the locations** (eqs.
+(15.33)-(15.38)). Every location `j` is a trace-preserving channel `K j` on a system of dimension at
+most `d`, within `ε` of the unitary channel of `U j` in diamond norm. Then the noisy and the ideal
+locations have unitary purifications `V j` and `W j` for which the operators of the fault
+paths are locally bounded with the rate `6 √(d ε)`, wherever the locations are placed in a
+circuit. -/
+theorem exists_isLocallyBounded_purified {J : Type*} [Fintype J] [DecidableEq J] {S : J → Type}
+    [∀ j, Fintype (S j)] [∀ j, DecidableEq (S j)] [∀ j, Nonempty (S j)]
+    {K : ∀ j, KrausFamily (S j) (S j)} (hK : ∀ j, (K j).IsTP) {U : ∀ j, Matrix (S j) (S j) ℂ}
+    (hU : ∀ j, U j ∈ Matrix.unitaryGroup (S j) ℂ) {ε : ℝ} {d : ℕ}
+    (hd : ∀ j, Fintype.card (S j) ≤ d) (hε0 : 0 ≤ ε)
+    (hε : ∀ j, IndependentNoise.diamondNorm ((K j).map - (KrausFamily.single (U j)).map) ≤ ε) :
+    ∃ V W : ∀ j, Matrix (S j × (Unit ⊕ S j × S j)) (S j × (Unit ⊕ S j × S j)) ℂ,
+      (∀ j, V j ∈ Matrix.unitaryGroup _ ℂ ∧ IsPurification (Sum.inl ()) (V j) (K j).map) ∧
+      (∀ j, W j ∈ Matrix.unitaryGroup _ ℂ ∧
+        IsPurification (Sum.inl ()) (W j) (fun X => U j * X * (U j)ᴴ)) ∧
+      ∀ {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [NormOneClass A]
+        (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A), (∀ y, ‖M y‖ ≤ ∏ j, ‖y j‖) →
+        ∀ ι : ∀ j, Matrix (S j × (Unit ⊕ S j × S j)) (S j × (Unit ⊕ S j × S j)) ℂ →ₗ[ℂ] A,
+        (∀ j x, ‖ι j x‖ ≤ ‖x‖) →
+        (∑ Ω : Finset J, M (Ω.piecewise (fun j => ι j (faultPart (V j * (W j)ᴴ)))
+            fun j => ι j (idealPart (V j * (W j)ᴴ)))) = M (fun j => ι j (V j * (W j)ᴴ)) ∧
+          IsLocallyBounded (fun Ω : Finset J => M (Ω.piecewise
+            (fun j => ι j (faultPart (V j * (W j)ᴴ))) fun j => ι j (idealPart (V j * (W j)ᴴ))))
+            fun _ => 6 * Real.sqrt (d * ε) := by
+  choose V W hV hW hVK hWU hVW using fun j => exists_unitary_purification_close (hK j) (hU j) (hε j)
+  refine ⟨V, W, fun j => ⟨hV j, hVK j⟩, fun j => ⟨hW j, hWU j⟩, fun M hM ι hι => ?_⟩
+  have h := isLocallyBounded_purified M hM ι hι W V hW hV (ε := 3 * Real.sqrt (d * ε)) fun j =>
+    (hVW j).trans (by gcongr; exact hd j)
+  rwa [show 2 * (3 * Real.sqrt (d * ε)) = 6 * Real.sqrt (d * ε) by ring] at h
 
 end Choi
 
