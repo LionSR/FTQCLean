@@ -134,7 +134,7 @@ theorem sum_adj_quad (M : Matrix V V ℝ) :
   simp only [← mul_sum, sum_adj_b_mul]
   rw [trace, mul_sum]
   refine sum_congr rfl fun i _ => ?_
-  rw [diag_apply, mul_apply, mul_sum]
+  rw [diag_apply, Matrix.mul_apply, mul_sum]
   refine sum_congr rfl fun j _ => ?_
   rw [lap_apply]
   by_cases hij : i = j
@@ -147,11 +147,10 @@ omit [DecidableEq V] in
 theorem trace_eq_rank_of_idem {P : Matrix V V ℝ} (h : P * P = P) :
     P.trace = P.rank := by
   classical
-  have hf : IsIdempotentElem (Matrix.toLin' P) := by
-    rw [IsIdempotentElem, Module.End.mul_eq_comp, ← Matrix.toLin'_mul, h]
-  rw [← Matrix.trace_toLin'_eq, ((LinearMap.isProj_range_iff_isIdempotentElem _).2 hf).trace,
-    Matrix.rank]
-  rfl
+  have hf : IsIdempotentElem P.mulVecLin := by
+    rw [IsIdempotentElem, Module.End.mul_eq_comp, ← Matrix.mulVecLin_mul, h]
+  rw [← Matrix.trace_mulVecLin_eq, ((LinearMap.isProj_range_iff_isIdempotentElem _).2 hf).trace,
+    Matrix.finrank_range_mulVecLin]
 
 /-- **Foster's theorem** for a generalised inverse `M` of the Laplacian (`L M L = L`):
 `∑_{(u, v) adjacent} (e_u - e_v)ᵀ M (e_u - e_v) = 2 rank L`. -/
@@ -178,11 +177,11 @@ theorem rank_lap_connected (hconn : G.Connected) :
     refine ⟨G.connectedComponentMk v, fun c => ?_⟩
     induction c using ConnectedComponent.ind with
     | h w => exact ConnectedComponent.eq.2 (hconn.preconnected w v)
-  have hker := G.card_connectedComponent_eq_finrank_ker_toLin'_lapMatrix
-  have hrn := LinearMap.finrank_range_add_finrank_ker (Matrix.toLin' (G.lapMatrix ℝ))
+  have hker := G.card_connectedComponent_eq_finrank_ker_mulVecLin_lapMatrix
+  have hrn := LinearMap.finrank_range_add_finrank_ker (G.lapMatrix ℝ).mulVecLin
   rw [Module.finrank_fintype_fun_eq_card, ← hker, hcard] at hrn
-  have : (G.lapMatrix ℝ).rank = Module.finrank ℝ (LinearMap.range (Matrix.toLin' (G.lapMatrix ℝ)))
-    := rfl
+  have : (G.lapMatrix ℝ).rank = Module.finrank ℝ (LinearMap.range (G.lapMatrix ℝ).mulVecLin) :=
+    (Matrix.finrank_range_mulVecLin _).symm
   omega
 
 /-- **Foster's theorem**: in a connected graph the effective resistances of the edges sum to

@@ -62,7 +62,7 @@ theorem geom_sum_eq' {δ : ℝ} (hδ : 0 < δ) (n : ℕ) :
 
 /-- `(1 + δ)^n ≤ e^{nδ}`. -/
 theorem one_add_pow_le_exp {δ : ℝ} (hδ : 0 ≤ δ) (n : ℕ) : (1 + δ) ^ n ≤ exp (n * δ) := by
-  rw [show exp (n * δ) = exp δ ^ n by rw [← exp_nat_mul]]
+  rw [show exp (n * δ) = exp δ ^ n by rw [← exp_natCast_mul]]
   have h1 : 1 + δ ≤ exp δ := by linarith [add_one_le_exp δ]
   exact pow_le_pow_left₀ (by linarith) h1 n
 

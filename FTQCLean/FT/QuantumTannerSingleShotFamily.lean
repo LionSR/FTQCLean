@@ -192,7 +192,7 @@ theorem tendsto_failBound (T : ℕ) :
 
 /-- `(1/2)^N = exp (-(log 2) N)`. -/
 theorem half_pow_eq_exp (N : ℕ) : (1 / 2 : ℝ) ^ N = Real.exp (-(Real.log 2 * N)) := by
-  rw [show -(Real.log 2 * N) = N * (-Real.log 2) by ring, Real.exp_nat_mul, Real.exp_neg,
+  rw [show -(Real.log 2 * N) = N * (-Real.log 2) by ring, Real.exp_natCast_mul, Real.exp_neg,
     Real.exp_log two_pos, one_div]
 
 /-- **Polynomially many rounds**: if the number of rounds `T m` at size `m` is at most

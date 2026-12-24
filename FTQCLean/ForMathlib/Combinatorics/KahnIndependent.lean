@@ -121,15 +121,15 @@ theorem ent_pair_pi_le (hr : ∀ ω, 0 ≤ r ω) (hr1 : ∑ ω, r ω = 1) (K : �
     | empty =>
       rw [sum_empty, add_zero]
       refine le_of_eq (ent_eq_of_factor hr
-        (fun u => (u, fun i => (notMem_empty _ i.2).elim)) Prod.fst
-        (fun ω => Prod.ext rfl (funext fun i => (notMem_empty _ i.2).elim)) fun _ => rfl)
+        (fun u => (u, fun i => (notMem_empty _ i.property).elim)) Prod.fst
+        (fun ω => Prod.ext rfl (funext fun i => (notMem_empty _ i.property).elim)) fun _ => rfl)
     | insert b s hb ih =>
       have hfac : ent r (fun ω => (K ω, res (insert b s) (Y ω))) =
           ent r (fun ω => (K ω, res s (Y ω), Y ω b)) := by
         refine ent_eq_of_factor hr
-          (fun t => (t.1, fun i => if h : i.1 = b then t.2.2
-            else t.2.1 ⟨i, (mem_insert.1 i.2).resolve_left h⟩))
-          (fun t => (t.1, fun i => t.2 ⟨i, mem_insert_of_mem i.2⟩,
+          (fun t => (t.1, fun i => if h : i.val = b then t.2.2
+            else t.2.1 ⟨i, (mem_insert.1 i.property).resolve_left h⟩))
+          (fun t => (t.1, fun i => t.2 ⟨i, mem_insert_of_mem i.property⟩,
             t.2 ⟨b, mem_insert_self b s⟩))
           (fun ω => Prod.ext rfl (funext fun i => ?_)) fun _ => rfl
         simp only
@@ -212,7 +212,7 @@ theorem card_indep_pow_le (N : B → Finset A) (d : ℕ) (hN : ∀ b, #(N b) = d
           apply hz
           funext a
           simpa [z0, res] using hall a
-        exact hind b a a.2 ha
+        exact hind b a a.property ha
     have hTpos : ∀ z, (0 : ℝ) < #(T z) := fun z => by
       exact_mod_cast card_pos.2 (by unfold T; split_ifs <;> simp)
     have hL1 := ent_pair_le_of_mem hr hr1 (fun ω => res (N b) ω.1) (fun ω => ω.2 b) T hT

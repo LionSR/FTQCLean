@@ -80,7 +80,7 @@ theorem abs_Q_sub_le (V W : S → ℝ) (s : S) (a : A) :
       M.γ * (∑ t, M.P s a t * V t - ∑ t, M.P s a t * W t) := by
     simp only [Q]; ring
   rw [h, abs_mul, NNReal.abs_eq]
-  exact mul_le_mul_of_nonneg_left (abs_expect_sub_le M V W s a) M.γ.2
+  exact mul_le_mul_of_nonneg_left (abs_expect_sub_le M V W s a) M.γ.property
 
 theorem abs_sup'_sub_le {ι : Type*} {s : Finset ι} (hs : s.Nonempty) (f g : ι → ℝ) {c : ℝ}
     (h : ∀ i ∈ s, |f i - g i| ≤ c) : |s.sup' hs f - s.sup' hs g| ≤ c := by
@@ -149,7 +149,7 @@ theorem le_zero_of_le_discounted (π : S → A) (D : S → ℝ)
       _ = D m := by rw [← sum_mul, M.P_sum, one_mul]
   have hγ : (M.γ : ℝ) < 1 := M.γ_lt_one
   have h3 : (M.γ : ℝ) * ∑ t, M.P m (π m) t * D t ≤ M.γ * D m :=
-    mul_le_mul_of_nonneg_left h1 M.γ.2
+    mul_le_mul_of_nonneg_left h1 M.γ.property
   have h4 : (M.γ : ℝ) * D m < 1 * D m := mul_lt_mul_of_pos_right hγ hpos
   linarith [h m]
 

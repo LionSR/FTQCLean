@@ -40,7 +40,7 @@ abbrev KSet (n k : ℕ) := {S : Finset (Fin n) // #S = k}
 
 /-- The Kneser graph: disjoint `k`-sets are adjacent. -/
 def graph (n k : ℕ) : SimpleGraph (KSet n k) where
-  Adj S T := S ≠ T ∧ Disjoint S.1 T.1
+  Adj S T := S ≠ T ∧ Disjoint S.val T.val
   symm := ⟨fun _ _ h => ⟨h.1.symm, h.2.symm⟩⟩
   loopless := ⟨fun _ h => h.1 rfl⟩
 
@@ -48,32 +48,32 @@ variable {n k : ℕ}
 
 /-- **Kneser.** `KG(n, k)` is `(n - 2k + 2)`-colourable. -/
 theorem colorable (hk : 1 ≤ k) (hn : 2 * k ≤ n) : (graph n k).Colorable (n - 2 * k + 2) := by
-  have hne : ∀ S : KSet n k, S.1.Nonempty := fun S => card_pos.1 (by rw [S.2]; omega)
-  let col : KSet n k → ℕ := fun S => min (S.1.min' (hne S)).val (n - 2 * k + 1)
+  have hne : ∀ S : KSet n k, S.val.Nonempty := fun S => card_pos.1 (by rw [S.property]; omega)
+  let col : KSet n k → ℕ := fun S => min (S.val.min' (hne S)).val (n - 2 * k + 1)
   refine (SimpleGraph.colorable_iff_exists_bdd_nat_coloring _).2
     ⟨SimpleGraph.Coloring.mk col ?_, fun S =>
       show col S < _ from lt_of_le_of_lt (min_le_right _ _) (by omega)⟩
   rintro S T ⟨-, hST⟩ hcol
   simp only [col] at hcol
-  by_cases hS : (S.1.min' (hne S)).val < n - 2 * k + 1
-  · by_cases hT : (T.1.min' (hne T)).val < n - 2 * k + 1
+  by_cases hS : (S.val.min' (hne S)).val < n - 2 * k + 1
+  · by_cases hT : (T.val.min' (hne T)).val < n - 2 * k + 1
     · rw [min_eq_left hS.le, min_eq_left hT.le] at hcol
-      have heq : S.1.min' (hne S) = T.1.min' (hne T) := Fin.ext hcol
+      have heq : S.val.min' (hne S) = T.val.min' (hne T) := Fin.ext hcol
       exact disjoint_left.1 hST (min'_mem _ _) (by rw [heq]; exact min'_mem _ _)
     · rw [min_eq_left hS.le, min_eq_right (not_lt.1 hT)] at hcol
       omega
   · -- both sets lie in the last `2k - 1` elements
-    have hT : ¬ (T.1.min' (hne T)).val < n - 2 * k + 1 := by
+    have hT : ¬ (T.val.min' (hne T)).val < n - 2 * k + 1 := by
       intro hT
       rw [min_eq_right (not_lt.1 hS), min_eq_left hT.le] at hcol
       omega
     have hlt : n - 2 * k + 1 < n := by omega
     set a : Fin n := ⟨n - 2 * k + 1, hlt⟩
-    have hsub : ∀ U : KSet n k, ¬ (U.1.min' (hne U)).val < n - 2 * k + 1 → U.1 ⊆ Ici a :=
+    have hsub : ∀ U : KSet n k, ¬ (U.val.min' (hne U)).val < n - 2 * k + 1 → U.val ⊆ Ici a :=
       fun U hU x hx => mem_Ici.2 (Fin.le_iff_val_le_val.2
         ((not_lt.1 hU).trans (Fin.le_iff_val_le_val.1 (min'_le _ _ hx))))
     have hc := card_le_card (union_subset (hsub S hS) (hsub T hT))
-    rw [card_union_of_disjoint hST, S.2, T.2, Fin.card_Ici] at hc
+    rw [card_union_of_disjoint hST, S.property, T.property, Fin.card_Ici] at hc
     simp only [a] at hc
     omega
 
@@ -90,14 +90,14 @@ theorem card_class_le (hk : 1 ≤ k) (hn : 2 * k ≤ n) {c : ℕ} (C : (graph n 
     obtain ⟨T, hT, rfl⟩ := hB
     by_cases hST : S = T
     · subst hST
-      have : S.1.Nonempty := card_pos.1 (by rw [S.2]; omega)
+      have : S.val.Nonempty := card_pos.1 (by rw [S.property]; omega)
       exact this.ne_empty (disjoint_self.1 hAB)
     · exact C.valid ⟨hST, hAB⟩ (hS.trans hT.symm)
   · intro A hA
     simp only [coe_map, Set.mem_image, mem_coe, mem_filter, mem_univ, true_and,
       Function.Embedding.coeFn_mk] at hA
     obtain ⟨S, -, rfl⟩ := hA
-    exact S.2
+    exact S.property
 
 /-- `C(n, k) ≤ c C(n - 1, k - 1)` for a proper `c`-colouring. -/
 theorem choose_le_mul (hk : 1 ≤ k) (hn : 2 * k ≤ n) {c : ℕ} (h : (graph n k).Colorable c) :

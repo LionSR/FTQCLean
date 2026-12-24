@@ -84,7 +84,7 @@ theorem exists_dir [Finite ι] {A : Finset (Finset ι)} {V : Finset ι} (hAV : #
   classical
   cases nonempty_fintype ι
   let Φ : (ι → ℝ) →ₗ[ℝ] ({S // S ∈ A} → ℝ) × ({i // i ∈ Vᶜ} → ℝ) :=
-    { toFun := fun y => (fun S => ∑ i ∈ S.1, y i, fun i => y i.1)
+    { toFun := fun y => (fun S => ∑ i ∈ S.val, y i, fun i => y i.val)
       map_add' := fun y z => by ext <;> simp [sum_add_distrib]
       map_smul' := fun c y => by ext <;> simp [mul_sum] }
   have hdim : Module.finrank ℝ (({S // S ∈ A} → ℝ) × ({i // i ∈ Vᶜ} → ℝ)) <

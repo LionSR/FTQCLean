@@ -75,7 +75,7 @@ theorem lt_card_filter_mem (hv : 2 ≤ Fintype.card X) (hlam : 1 ≤ lam)
   exact hB (this ▸ hbB)
 
 /-- The row of the incidence matrix at `x`. -/
-def row (B : Finset (Finset X)) (x : X) : B → ℚ := fun b => if x ∈ b.1 then 1 else 0
+def row (B : Finset (Finset X)) (x : X) : B → ℚ := fun b => if x ∈ b.val then 1 else 0
 
 /-- **The quadratic form of the incidence matrix.** -/
 theorem sum_sq_eq (hpair : ∀ x y, x ≠ y → #(B.filter fun b => x ∈ b ∧ y ∈ b) = lam)

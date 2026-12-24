@@ -34,7 +34,7 @@ lemma pow_apply_eigenvector (k : ℕ) (j : Fin n) :
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [pow_succ', Module.End.mul_apply, ih, map_smul, hT.apply_eigenvectorBasis, smul_smul,
+    rw [pow_succ', mul_apply_eq_comp, ih, map_smul, hT.apply_eigenvectorBasis, smul_smul,
       pow_succ]
 
 /-- `re tr(Tᵏ) = ∑ⱼ λⱼᵏ`. -/

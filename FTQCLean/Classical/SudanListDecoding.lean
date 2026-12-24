@@ -83,23 +83,23 @@ variable {K ι : Type*} [Field K] [Fintype ι]
 
 /-- The interpolation map: the coefficients `c` of `Q` to the values `Q(α i, y i)`. -/
 def interp (α y : ι → K) (M : Finset (ℕ × ℕ)) : (M → K) →ₗ[K] (ι → K) where
-  toFun c i := ∑ p : M, c p * (α i ^ p.1.1 * y i ^ p.1.2)
+  toFun c i := ∑ p : M, c p * (α i ^ p.val.1 * y i ^ p.val.2)
   map_add' c c' := by ext i; simp [add_mul, sum_add_distrib]
   map_smul' a c := by ext i; simp [mul_sum, mul_assoc]
 
 /-- The bivariate polynomial with coefficients `c`, as a polynomial in `Y` over `K[X]`. -/
 noncomputable def poly {M : Finset (ℕ × ℕ)} (c : M → K) : K[X][X] :=
-  ∑ p : M, monomial p.1.2 (monomial p.1.1 (c p))
+  ∑ p : M, monomial p.val.2 (monomial p.val.1 (c p))
 
 theorem coeff_coeff_poly {M : Finset (ℕ × ℕ)} (c : M → K) (q : M) :
-    ((poly c).coeff q.1.2).coeff q.1.1 = c q := by
+    ((poly c).coeff q.val.2).coeff q.val.1 = c q := by
   classical
-  simp only [poly, finsetSum_coeff, coeff_monomial]
+  simp only [poly, finsetSum_coeff, coeff_monomial, Finsupp.single_apply]
   rw [sum_eq_single q]
   · simp
   · intro p _ hpq
     split_ifs with h
-    · rw [coeff_monomial]
+    · rw [coeff_monomial, Finsupp.single_apply]
       exact ite_eq_right_of_eq_false _ _ (eq_false fun h' => hpq (Subtype.ext (Prod.ext h' h)))
     · rfl
   · simp
@@ -114,7 +114,7 @@ theorem poly_ne_zero {M : Finset (ℕ × ℕ)} {c : M → K} (hc : c ≠ 0) : po
 theorem natDegree_poly_le {D ℓ κ : ℕ} (c : monomials D ℓ κ → K) :
     (poly c).natDegree ≤ ℓ := by
   refine natDegree_sum_le_of_forall_le _ _ fun p _ => ?_
-  exact (natDegree_monomial_le _).trans (mem_monomials.1 p.2).1
+  exact (natDegree_monomial_le _).trans (mem_monomials.1 p.property).1
 
 /-- **Interpolation.** If there are more monomials than points, a nonzero `Q` vanishes at every
 point `(α i, y i)`. -/
@@ -127,7 +127,7 @@ theorem exists_interpolant (α y : ι → K) {M : Finset (ℕ × ℕ)} (hM : Fin
   exact ⟨c, hc0, hc⟩
 
 theorem eval_poly {M : Finset (ℕ × ℕ)} (c : M → K) (f : K[X]) :
-    (poly c).eval f = ∑ p : M, C (c p) * X ^ p.1.1 * f ^ p.1.2 := by
+    (poly c).eval f = ∑ p : M, C (c p) * X ^ p.val.1 * f ^ p.val.2 := by
   simp [poly, eval_finsetSum, eval_monomial, C_mul_X_pow_eq_monomial]
 
 variable [DecidableEq K] {α : ι → K}
@@ -143,11 +143,11 @@ theorem eval_interpolant_eq_zero (hα : Injective α) {D ℓ κ : ℕ} {y : ι �
     rw [show g = _ from eval_poly c f]
     refine natDegree_sum_le_of_forall_le _ _ fun p _ => ?_
     refine (natDegree_mul_le).trans ?_
-    have h1 := natDegree_C_mul_le (c p) (X ^ p.1.1 : K[X])
+    have h1 := natDegree_C_mul_le (c p) (X ^ p.val.1 : K[X])
     rw [natDegree_X_pow] at h1
-    have h2 : (f ^ p.1.2).natDegree ≤ p.1.2 * κ :=
+    have h2 : (f ^ p.val.2).natDegree ≤ p.val.2 * κ :=
       (natDegree_pow_le).trans (Nat.mul_le_mul_left _ hf)
-    have := (mem_monomials.1 p.2).2
+    have := (mem_monomials.1 p.property).2
     omega
   by_contra hg0
   have hroots := card_filter_eval_eq_zero_le_natDegree hα hg0

@@ -306,7 +306,7 @@ theorem gallager (hW0 : ∀ a b, 0 ≤ W a b) (hW1 : ∀ a, ∑ b, W a b = 1) (h
     rw [exp_mul]
     exact rpow_le_rpow (by linarith) (by linarith) hρ0
   have h2 : gSum W Q ρ ^ Fintype.card ι = exp (-(Fintype.card ι * E0 W Q ρ)) := by
-    rw [E0, mul_neg, neg_neg, exp_nat_mul, exp_log hpos]
+    rw [E0, mul_neg, neg_neg, exp_natCast_mul, exp_log hpos]
   rw [h2]
   calc ((Fintype.card M : ℝ) - 1) ^ ρ * exp (-(Fintype.card ι * E0 W Q ρ))
       ≤ exp (Fintype.card ι * R * ρ) * exp (-(Fintype.card ι * E0 W Q ρ)) :=

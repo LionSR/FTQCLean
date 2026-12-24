@@ -20,8 +20,8 @@ corrects them all.
 This file instantiates the flag protocols for the five-qubit code, with the gates of each
 generator in the order of its support:
 
-* `PauliFrame.FlagFive.fiveFlagEC_isECCP`: the Chao–Reichardt protocol (`FTQCLean.FT.LocationFlagEC`)
-  satisfies the error-correction correctness property for one fault;
+* `PauliFrame.FlagFive.fiveFlagEC_isECCP`: the Chao–Reichardt protocol
+  (`FTQCLean.FT.LocationFlagEC`) satisfies the error-correction correctness property for one fault;
 * `PauliFrame.FlagFive.fiveFTEC_isFTEC`: with repeated flagged rounds (`FTQCLean.FT.FlagFTEC`)
   the gadget satisfies ECRP and ECCP for `t = 1`.
 

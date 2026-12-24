@@ -214,7 +214,7 @@ theorem inv_exp_le (d : ℕ) : Real.exp (-1) ≤ ((d : ℝ) / (d + 1)) ^ d := by
     have := Real.add_one_le_exp (1 / (d : ℝ))
     calc (1 + 1 / (d : ℝ)) ^ d ≤ Real.exp (1 / d) ^ d :=
           pow_le_pow_left₀ (by positivity) (by linarith) d
-      _ = Real.exp 1 := by rw [← Real.exp_nat_mul]; field_simp
+      _ = Real.exp 1 := by rw [← Real.exp_natCast_mul]; field_simp
   have h2 : ((d : ℝ) / (d + 1)) ^ d = 1 / (1 + 1 / (d : ℝ)) ^ d := by
     rw [one_div, ← inv_pow]
     congr 1

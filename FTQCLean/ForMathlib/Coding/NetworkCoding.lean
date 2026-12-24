@@ -57,18 +57,18 @@ variable {E : Type*} [Fintype E] (tl hd : E → ℕ) (s h : ℕ)
 def gv (hlt : ∀ e, tl e < hd e) {R : Type*} [CommSemiring R] (k : Var E h → R) (e : E)
     (i : Fin h) : R :=
   (if tl e = s then k (Sum.inr (i, e)) else 0) +
-    ∑ e' : {e' : E // hd e' = tl e}, k (Sum.inl (e'.1, e)) * gv hlt k e'.1 i
+    ∑ e' : {e' : E // hd e' = tl e}, k (Sum.inl (e'.val, e)) * gv hlt k e'.val i
 termination_by tl e
 decreasing_by
-  have := hlt e'.1
-  rw [e'.2] at this
+  have := hlt e'.val
+  rw [e'.property] at this
   exact this
 
 variable (hlt : ∀ e, tl e < hd e)
 
 theorem gv_eq {R : Type*} [CommSemiring R] (k : Var E h → R) (e : E) (i : Fin h) :
     gv tl hd s h hlt k e i = (if tl e = s then k (Sum.inr (i, e)) else 0) +
-      ∑ e' : {e' : E // hd e' = tl e}, k (Sum.inl (e'.1, e)) * gv tl hd s h hlt k e'.1 i := by
+      ∑ e' : {e' : E // hd e' = tl e}, k (Sum.inl (e'.val, e)) * gv tl hd s h hlt k e'.val i := by
   rw [gv]
 
 /-- The symbol carried by edge `e` when the source sends `x`. -/
@@ -79,7 +79,7 @@ def sym {R : Type*} [CommSemiring R] (k : Var E h → R) (x : Fin h → R) (e : 
 the source symbols (if `e` leaves the source) and of the symbols entering the tail of `e`. -/
 theorem sym_eq {R : Type*} [CommSemiring R] (k : Var E h → R) (x : Fin h → R) (e : E) :
     sym tl hd s h hlt k x e = (if tl e = s then ∑ j, k (Sum.inr (j, e)) * x j else 0) +
-      ∑ e' : {e' : E // hd e' = tl e}, k (Sum.inl (e'.1, e)) * sym tl hd s h hlt k x e'.1 := by
+      ∑ e' : {e' : E // hd e' = tl e}, k (Sum.inl (e'.val, e)) * sym tl hd s h hlt k x e'.val := by
   simp only [sym]
   simp_rw [gv_eq tl hd s h hlt k e, add_mul, sum_add_distrib, sum_mul, mul_sum]
   congr 1
@@ -95,7 +95,7 @@ theorem map_gv {R R' : Type*} [CommSemiring R] [CommSemiring R'] (φ : R →+* R
     rw [gv_eq, gv_eq, map_add, map_sum, apply_ite φ, map_zero]
     congr 1
     refine sum_congr rfl fun e' _ => ?_
-    rw [map_mul, ih (tl e'.1) ((lt_of_lt_of_eq (hlt e'.1) e'.2).trans_eq hn) e'.1 rfl]
+    rw [map_mul, ih (tl e'.val) ((lt_of_lt_of_eq (hlt e'.val) e'.property).trans_eq hn) e'.val rfl]
     rfl
 
 theorem totalDegree_gv_le {F : Type*} [Field F] (e : E) (i : Fin h) :
@@ -108,8 +108,8 @@ theorem totalDegree_gv_le {F : Type*} [Field F] (e : E) (i : Fin h) :
       · rw [totalDegree_X]; omega
       · rw [totalDegree_zero]; omega
     · refine totalDegree_finsetSum_le fun e' _ => (totalDegree_mul _ _).trans ?_
-      have hlt' : tl e'.1 < n := (lt_of_lt_of_eq (hlt e'.1) e'.2).trans_eq hn
-      have := ih (tl e'.1) hlt' e'.1 rfl
+      have hlt' : tl e'.val < n := (lt_of_lt_of_eq (hlt e'.val) e'.property).trans_eq hn
+      have := ih (tl e'.val) hlt' e'.val rfl
       rw [totalDegree_X]
       omega
 
@@ -146,8 +146,8 @@ theorem gv_route [DecidableEq E] {F : Type*} [Field F] {t : ℕ} (P : PathSystem
   induction hn : tl e using Nat.strong_induction_on generalizing e with
   | _ n ih =>
     rw [gv_eq]
-    have hsum : ∑ e' : {e' : E // hd e' = tl e}, route (F := F) P (Sum.inl (e'.1, e)) *
-        gv tl hd s h hlt (route P) e'.1 j =
+    have hsum : ∑ e' : {e' : E // hd e' = tl e}, route (F := F) P (Sum.inl (e'.val, e)) *
+        gv tl hd s h hlt (route P) e'.val j =
         match P.pred e with
         | none => 0
         | some e₀ => if P.lab e₀ = some j then 1 else 0 := by
@@ -159,7 +159,7 @@ theorem gv_route [DecidableEq E] {F : Type*} [Field F] {t : ℕ} (P : PathSystem
         · simp only [route, hp, ↓reduceIte, one_mul]
           exact ih (tl e₀) (((hlt e₀).trans_eq hhd).trans_eq hn) e₀ rfl
         · intro e' he'
-          have : P.pred e ≠ some e'.1 := by
+          have : P.pred e ≠ some e'.val := by
             rw [hp]; intro h'; exact he' (Subtype.ext (Option.some_injective _ h').symm)
           simp [route, this]
     rw [hsum]

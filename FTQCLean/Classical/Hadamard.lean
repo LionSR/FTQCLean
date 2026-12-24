@@ -372,7 +372,7 @@ noncomputable def paley2 (p : ℕ) [Fact p.Prime] :
 order `2 (p + 1)`. -/
 theorem isHadamard_paley2 (hp : p % 4 = 1) : IsHadamard (paley2 p) := by
   refine ⟨fun ⟨i, k⟩ ⟨j, l⟩ => ?_, ?_⟩
-  · simp only [paley2, Matrix.add_apply, kroneckerMap_apply, one_apply]
+  · simp only [paley2, Matrix.add_apply, kroneckerMap_apply, Matrix.one_apply]
     by_cases hij : i = j
     · subst hij
       simp only [conf_self, zero_mul, ite_true, one_mul, zero_add]

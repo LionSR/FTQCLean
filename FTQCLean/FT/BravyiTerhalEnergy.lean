@@ -200,7 +200,7 @@ theorem exists_logical_on_slab (hD : 1 ≤ D) (G : Set (Pauli (Fin D → Fin L))
     have := BPT.numLogical_eq_zero_of_correctsErasure_union (h 0 (by omega)) (h 1 le_rfl) hcover
     omega
   rw [StabCode.correctsErasure_iff_symp] at hnot
-  obtain ⟨v, hv, hvS⟩ := IsConcreteLE.not_le_iff_exists.mp hnot
+  obtain ⟨v, hv, hvS⟩ := not_le_iff_exists_mem_notMem.mp hnot
   obtain ⟨hvD, hvA⟩ := Submodule.mem_inf.mp hv
   -- split `v` into its pieces on the individual slabs
   set A := (Finset.range L).biUnion (F o)

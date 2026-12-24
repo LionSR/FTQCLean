@@ -110,7 +110,7 @@ theorem amplify {p : ℝ} {t n : ℕ} (hp1 : p ≤ 1) (hn : 0 < n)
     (ht : log n ≤ p * t) : (1 - p) ^ t ≤ 1 / n := by
   have h1 : 1 - p ≤ exp (-p) := by linarith [add_one_le_exp (-p)]
   calc (1 - p) ^ t ≤ exp (-p) ^ t := pow_le_pow_left₀ (by linarith) h1 t
-    _ = exp (-(p * t)) := by rw [← exp_nat_mul]; ring_nf
+    _ = exp (-(p * t)) := by rw [← exp_natCast_mul]; ring_nf
     _ ≤ exp (-log n) := exp_le_exp.2 (by linarith)
     _ = 1 / n := by rw [exp_neg, exp_log (by exact_mod_cast hn), one_div]
 

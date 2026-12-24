@@ -44,7 +44,7 @@ theorem hamming_bound (V : Submodule K (Symp ι K)) {t : ℕ}
   classical
   set b := Module.finBasis K V
   let f : {v : Symp ι K // weight v < t + 1} → (Fin (finrank K V) → K) :=
-    fun v i => form (b i : Symp ι K) v.1
+    fun v i => form (b i : Symp ι K) v.val
   have hf : Function.Injective f := by
     rintro ⟨v, hv⟩ ⟨w, hw⟩ hvw
     have hvw' : v - w ∈ dual V := by

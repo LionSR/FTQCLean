@@ -45,7 +45,7 @@ variable {A N : Type*} [Fintype A] [DecidableEq A]
 
 /-- Lift the alternatives of `S` above all others, keeping all other relative orders. -/
 def liftSet (P : Pref A) (S : Finset A) : Pref A :=
-  ⟨fun x => if x ∈ S then P.1 x + 2 * T P else P.1 x, by
+  ⟨fun x => if x ∈ S then P.val x + 2 * T P else P.val x, by
     intro x y h
     have hx := lt_T P x
     have hx' := neg_T_lt P x
@@ -53,10 +53,10 @@ def liftSet (P : Pref A) (S : Finset A) : Pref A :=
     have hy' := neg_T_lt P y
     by_cases hxS : x ∈ S <;> by_cases hyS : y ∈ S <;>
       simp only [hxS, hyS, ite_true, ite_false] at h
-    · exact P.2 (by linarith)
+    · exact P.property (by linarith)
     · linarith
     · linarith
-    · exact P.2 h⟩
+    · exact P.property h⟩
 
 variable {P : Pref A} {S : Finset A} {x y : A}
 
@@ -66,7 +66,7 @@ lemma prefers_lift_in_out (hx : x ∈ S) (hy : y ∉ S) : Prefers (liftSet P S) 
   linarith [lt_T P y, neg_T_lt P x]
 
 lemma prefers_lift_same (h : x ∈ S ↔ y ∈ S) : Prefers (liftSet P S) x y ↔ Prefers P x y := by
-  change (if y ∈ S then _ else _) < (if x ∈ S then _ else _) ↔ P.1 y < P.1 x
+  change (if y ∈ S then _ else _) < (if x ∈ S then _ else _) ↔ P.val y < P.val x
   by_cases hx : x ∈ S
   · simp only [hx, h.mp hx, ↓reduceIte]
     constructor <;> intro <;> linarith

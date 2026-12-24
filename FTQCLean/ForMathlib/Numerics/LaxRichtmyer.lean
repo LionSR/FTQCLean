@@ -98,7 +98,7 @@ theorem pow_le_exp {L Δt : ℝ} (hL : 0 ≤ L * Δt) (k : ℕ) :
     have := Real.add_one_le_exp (L * Δt); linarith
   calc (1 + L * Δt) ^ k ≤ Real.exp (L * Δt) ^ k :=
         pow_le_pow_left₀ (by linarith) h1 k
-    _ = Real.exp (L * (k * Δt)) := by rw [← Real.exp_nat_mul]; ring_nf
+    _ = Real.exp (L * (k * Δt)) := by rw [← Real.exp_natCast_mul]; ring_nf
 
 /-- **A near-contraction is stable**: `‖S x‖ ≤ (1 + L Δt) ‖x‖` gives
 `‖S^k x‖ ≤ exp(L T) ‖x‖` for `k ≤ N`, `N Δt ≤ T`. -/

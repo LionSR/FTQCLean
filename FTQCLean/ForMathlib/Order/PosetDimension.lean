@@ -141,13 +141,13 @@ theorem isLinExt_stdExt (i : Fin n) : IsLinExt (stdExt i) := by
     · rename_i j k
       have hjk : j ≠ k := hle
       simp only [stdExt]
-      have := j.2
+      have := j.isLt
       split_ifs with h1 h2 h2 <;> subst_vars <;> omega
     · exact hle.elim
     · exact absurd (congrArg Sum.inr (hle : _ = _)) hne
   refine ⟨fun x y hxy => ?_, hmono⟩
   cases x <;> cases y <;> rename_i j k <;> simp only [stdExt] at hxy <;>
-    have := j.2 <;> have := k.2 <;> split_ifs at hxy with h1 h2 <;> subst_vars <;>
+    have := j.isLt <;> have := k.isLt <;> split_ifs at hxy with h1 h2 <;> subst_vars <;>
     first | rfl | omega | exact congrArg _ (Fin.ext hxy) | exact congrArg _ (Fin.ext (by omega))
 
 /-- **`dim Sₙ ≤ n`** for `n ≥ 2`: the extensions `stdExt i` realize `Sₙ`. -/
@@ -159,7 +159,7 @@ theorem isRealizer_std (hn : 2 ≤ n) : IsRealizer (stdExt (n := n)) := by
   · -- `aⱼ`, `aₖ` with `j ≠ k`
     have hjk : j ≠ k := hxy
     have h1 := h j
-    have := k.2
+    have := k.isLt
     simp only [stdExt] at h1
     split_ifs at h1 <;> subst_vars <;> omega
   · -- `aⱼ`, `bⱼ`
@@ -174,7 +174,7 @@ theorem isRealizer_std (hn : 2 ≤ n) : IsRealizer (stdExt (n := n)) := by
       · exact ⟨⟨1, by omega⟩, fun h => by rw [← h] at hk; simp at hk⟩
       · exact ⟨⟨0, by omega⟩, fun h => hk (by rw [← h])⟩
     have h1 := h i
-    have := k.2
+    have := k.isLt
     simp only [stdExt] at h1
     split_ifs at h1 <;> subst_vars <;> omega
   · -- `bⱼ`, `bₖ` with `j ≠ k`

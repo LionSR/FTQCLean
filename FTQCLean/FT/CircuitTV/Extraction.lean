@@ -106,7 +106,7 @@ theorem getElem_circT_code (σ : Slot V S.sh T) (h : code σ < (circT S).length)
 
 theorem exists_code_eq (i : ℕ) (hi : i < (circT S).length) :
     ∃ σ : Slot V S.sh T, code σ = i ∧ (circT S)[i] = slotInstr σ :=
-  ⟨slotEquiv.symm ⟨i, by simpa using hi⟩, by simp [code], getElem_circT i hi⟩
+  ⟨slotEquiv.symm ⟨i, by simpa using hi⟩, by simp [CSSExtraction.code], getElem_circT i hi⟩
 
 omit [Fintype V] in
 theorem isZInstr_slotInstr (σ : Slot V S.sh T) : (slotInstr σ).IsZInstr := by

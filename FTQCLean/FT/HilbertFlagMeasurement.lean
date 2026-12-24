@@ -10,12 +10,12 @@ import FTQCLean.FT.HilbertCatMeasurement
 /-!
 # The flagged measurement circuit in Hilbert space
 
-`FTQCLean.FT.LocationFlagCircuit` describes the flagged measurement circuit of Chao and Reichardt by the
-effects of its single location faults, and `FTQCLean.FT.FlagPropagation` derives these effects
+`FTQCLean.FT.LocationFlagCircuit` describes the flagged measurement circuit of Chao and Reichardt by
+the effects of its single location faults, and `FTQCLean.FT.FlagPropagation` derives these effects
 from its gates in the Pauli-frame model. This file builds the circuit as a concrete Hilbert-space
 circuit with locations and proves that its Pauli branches realize the frame gadget
-`LocationFlagCircuit.gadget`, so that its fault-tolerance properties hold under arbitrary faults at the
-locations of a fault path (Theorem 10.1, Corollary 10.2 of Gottesman,
+`LocationFlagCircuit.gadget`, so that its fault-tolerance properties hold under arbitrary faults at
+the locations of a fault path (Theorem 10.1, Corollary 10.2 of Gottesman,
 `LocGadget.krausOp_mem_of_forall_pauli`).
 
 ## The model
@@ -40,10 +40,10 @@ locations of a fault path (Theorem 10.1, Corollary 10.2 of Gottesman,
 The proof pushes all Pauli operators of a Pauli branch through the gates to the measurements
 (`FlagHilbert.opProd_mul_sympMat`): the resulting frame is the noisy run of the frame model
 (`FlagHilbert.foldV_emb`), whose data error, outcome flip and flag are those of
-`LocationFlagCircuit.gadget` (`LocationFlagCircuit.noisyRun_eq_gadget`). The ideal circuit maps `χ ⊗ |+⟩ ⊗ |0⟩`
-to `χ ⊗ |00⟩ + M χ ⊗ |10⟩` with `M` the measured operator, the product of the controlled
-operators (`FlagHilbert.idealProd_mulVec_inState`), and the measurements return the projection of
-`χ` onto an eigenspace of `M`.
+`LocationFlagCircuit.gadget` (`LocationFlagCircuit.noisyRun_eq_gadget`). The ideal circuit maps
+`χ ⊗ |+⟩ ⊗ |0⟩` to `χ ⊗ |00⟩ + M χ ⊗ |10⟩` with `M` the measured operator, the product of the
+controlled operators (`FlagHilbert.idealProd_mulVec_inState`), and the measurements return the
+projection of `χ` onto an eigenspace of `M`.
 
 ## Main statements
 
@@ -384,7 +384,7 @@ theorem opProd_update_smul {N : FLoc w → Matrix (ι ⊕ Fin 2 → F2) (ι ⊕ 
 /-- **The circuit body as a multilinear map** of the fault operators: every location occurs
 exactly once in the schedule. -/
 noncomputable def bodyML (hS : ScheduleOK w) :
-    MultilinearMap ℂ (fun _ : FLoc w => Matrix (ι ⊕ Fin 2 → F2) (ι ⊕ Fin 2 → F2) ℂ)
+    MultilinearMap (RingHom.id ℂ) (fun _ : FLoc w => Matrix (ι ⊕ Fin 2 → F2) (ι ⊕ Fin 2 → F2) ℂ)
       (Matrix (ι ⊕ Fin 2 → F2) (ι ⊕ Fin 2 → F2) ℂ) where
   toFun N := H.opProd N (FLoc.events w)
   map_update_add' _ L x y := H.opProd_update_add hS.nodup (hS.mem L) x y
@@ -875,7 +875,7 @@ theorem flagMeas_chain (hS : ScheduleOK w) (o r : F2) {Φ : Finset (FLoc w)}
     ((2 * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (if r + Vf.xf = 0 then 1 else 0) *
       (if o + Vf.za = 0 then 1 else 0)) • χ))) = _
   rw [hrun.1, hrun.2.1, hrun.2.2, Matrix.mulVec_smul, smul_smul, smul_smul, smul_smul, frameState]
-  congr 1
+  refine congrArg₂ HSMul.hSMul ?_ rfl
   ring
 
 /-- **The flagged measurement circuit realizes the frame gadget.** On states fixed by the

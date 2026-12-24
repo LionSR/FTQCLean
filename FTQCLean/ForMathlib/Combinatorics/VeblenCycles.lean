@@ -131,7 +131,7 @@ theorem decomposition_aux (n : ℕ) : ∀ (H : SimpleGraph V) [DecidableRel H.Ad
   by_cases hE : H.edgeSet = ∅
   · refine ⟨[], by simp, by simp, fun e => ?_⟩
     simp [hE]
-  obtain ⟨e, he⟩ := Set.nonempty_iff_ne_empty.2 hE
+  obtain ⟨e, he⟩ := Set.ne_empty_iff_nonempty.1 hE
   induction e using Sym2.ind with
   | _ u v =>
   have h2 : ∀ v, H.degree v ≠ 0 → 2 ≤ H.degree v := by

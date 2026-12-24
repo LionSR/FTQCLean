@@ -115,7 +115,7 @@ noncomputable def omega : ℂ := Complex.exp (Real.pi / 4 * Complex.I)
 theorem omega_ne_zero : omega ≠ 0 := Complex.exp_ne_zero _
 
 theorem omega_sq : omega ^ 2 = Complex.I := by
-  rw [omega, ← Complex.exp_nat_mul, show ((2 : ℕ) : ℂ) * (Real.pi / 4 * Complex.I) =
+  rw [omega, ← Complex.exp_natCast_mul, show ((2 : ℕ) : ℂ) * (Real.pi / 4 * Complex.I) =
     Real.pi / 2 * Complex.I by push_cast; ring, Complex.exp_pi_div_two_mul_I]
 
 theorem star_omega : star omega = omega⁻¹ := by

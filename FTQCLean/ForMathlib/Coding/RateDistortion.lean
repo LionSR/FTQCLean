@@ -42,7 +42,7 @@ theorem one_sub_mul_pow_le {a b : ℝ} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (hb1 : b 
     calc (1 - b) ^ n ≤ (exp (-b)) ^ n :=
           pow_le_pow_left₀ (by linarith) (by linarith [add_one_le_exp (-b)]) n
       _ = exp (-(b * n)) := by
-          rw [← exp_nat_mul]
+          rw [← exp_natCast_mul]
           congr 1
           ring
   have h3 : a * (1 - b) ^ n ≤ (1 - b) ^ n :=

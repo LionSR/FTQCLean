@@ -52,9 +52,9 @@ theorem fixed_zmultiples {k : ZMod n} {c : Coloring n α} (hc : k +ᵥ c = c) (x
 /-- Fixed colorings of the rotation `k` ↔ colorings of the cosets of `⟨k⟩`. -/
 def fixed_equiv (k : ZMod n) :
     fixedBy (Coloring n α) k ≃ (ZMod n ⧸ AddSubgroup.zmultiples k → α) where
-  toFun c := Quotient.lift c.1 fun x y hxy => by
+  toFun c := Quotient.lift c.val fun x y hxy => by
     obtain ⟨m, hm⟩ := AddSubgroup.mem_zmultiples_iff.mp (QuotientAddGroup.leftRel_apply.mp hxy)
-    have := fixed_zmultiples (show k +ᵥ c.1 = c.1 from c.2) x m
+    have := fixed_zmultiples (show k +ᵥ c.val = c.val from c.property) x m
     rw [hm, add_neg_cancel_left] at this
     exact this.symm
   invFun f := ⟨show Coloring n α from fun x => f (QuotientAddGroup.mk x), by
@@ -65,7 +65,7 @@ def fixed_equiv (k : ZMod n) :
     rw [QuotientAddGroup.eq, show -(x + k) + x = -k by abel]
     exact neg_mem (AddSubgroup.mem_zmultiples k)⟩
   left_inv c := rfl
-  right_inv f := funext fun q => Quotient.inductionOn' q fun _ => rfl
+  right_inv f := funext fun q => Quotient.inductionOn q fun _ => rfl
 
 theorem card_quotient [NeZero n] (k : ZMod n) :
     Nat.card (ZMod n ⧸ AddSubgroup.zmultiples k) = n.gcd k.val := by

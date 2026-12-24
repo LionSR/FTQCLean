@@ -160,7 +160,7 @@ theorem IsLogical.preserves_conjTranspose {A : Op ι} (hA : IsLogical Q A) :
   obtain ⟨φ, hφ⟩ := hsurj ⟨ψ, hψ⟩
   have h' : A *ᵥ (φ : (ι → F2) → ℂ) = ψ := congrArg Subtype.val hφ
   rw [← h', mulVec_mulVec, hAA, one_mulVec]
-  exact φ.2
+  exact φ.property
 
 theorem IsLogical.conjTranspose {A : Op ι} (hA : IsLogical Q A) : IsLogical Q Aᴴ :=
   ⟨by rw [← Matrix.star_eq_conjTranspose]; exact Unitary.star_mem hA.unitary,

@@ -112,7 +112,7 @@ variable (P : Finset (ℝ × ℝ))
 
 open Classical in
 /-- The unit-distance neighbours of `x` within `P`. -/
-noncomputable def N (x : P) : Finset P := univ.filter fun y => sq x.1 y.1 = 1
+noncomputable def N (x : P) : Finset P := univ.filter fun y => sq x.val y.val = 1
 
 /-- The number of ordered pairs of points of `P` at distance `1`. -/
 noncomputable def D : ℕ := ∑ x : P, #(N P x)
@@ -127,7 +127,7 @@ theorem free (T : Finset P) (hT : #T = 2) : #(KovariSosTuran.common (N P) T) < 3
     (two_lt_card (s := KovariSosTuran.common (N P) {a, b})).mp (by omega)
   simp only [KovariSosTuran.common, N, mem_filter, mem_univ, true_and, insert_subset_iff,
     singleton_subset_iff] at hx hy hz
-  refine not_three_common (r := 1) (s := 1) (a := a.1) (b := b.1) (fun h => hab (Subtype.ext h))
+  refine not_three_common (r := 1) (s := 1) (a := a.val) (b := b.val) (fun h => hab (Subtype.ext h))
     (fun h => hxy (Subtype.ext h)) (fun h => hxz (Subtype.ext h)) (fun h => hyz (Subtype.ext h))
     ?_ ?_ ?_ ?_ ?_ ?_
   · exact hx.1

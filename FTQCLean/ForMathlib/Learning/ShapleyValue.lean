@@ -286,7 +286,7 @@ theorem unanimity_value (hψ : Axioms ψ) (T : Finset N) (i : N) :
     have h2 : ∑ j, ψ (unanimity T) j = #T * ψ (unanimity T) i := by
       rw [← sum_add_sum_compl T, sum_congr rfl hsym, sum_const, nsmul_eq_mul,
         sum_congr rfl fun j hj => hnull j (mem_compl.mp hj), sum_const_zero, add_zero]
-    have hTpos : (0 : ℝ) < #T := by exact_mod_cast card_pos.mpr (nonempty_iff_ne_empty.mpr hT)
+    have hTpos : (0 : ℝ) < #T := by exact_mod_cast card_pos.mpr (ne_empty_iff_nonempty.mp hT)
     rw [eq_div_iff hTpos.ne', mul_comm]
     linarith
   · simp only [hi, ↓reduceIte]

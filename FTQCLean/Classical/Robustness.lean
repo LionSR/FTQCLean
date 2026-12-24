@@ -60,7 +60,7 @@ theorem exists_lift {C : LinearCode K ι} {T : Finset ι}
   have hinj : LinearMap.ker π = ⊥ := by
     refine eq_bot_iff.2 fun v hv => ?_
     have hv' : (v : ι → K) ∈ C ⊓ supp ((Tᶜ : Finset ι) : Set ι) := by
-      refine ⟨v.2, fun i hi => ?_⟩
+      refine ⟨v.property, fun i hi => ?_⟩
       have := congrFun (LinearMap.mem_ker.1 hv) i
       simp only [π, LinearMap.coe_comp, Function.comp_apply, Submodule.coe_subtype, mask,
         LinearMap.coe_mk, AddHom.coe_mk, Pi.zero_apply] at this
@@ -69,7 +69,7 @@ theorem exists_lift {C : LinearCode K ι} {T : Finset ι}
     rw [hT] at hv'
     exact (Submodule.mem_bot K).2 (Subtype.ext ((Submodule.mem_bot K).1 hv'))
   obtain ⟨g, hg⟩ := LinearMap.exists_leftInverse_of_injective π hinj
-  refine ⟨C.subtype ∘ₗ g ∘ₗ mask T, fun y => (g (mask T y)).2, fun v hv y hy => ?_⟩
+  refine ⟨C.subtype ∘ₗ g ∘ₗ mask T, fun y => (g (mask T y)).property, fun v hv y hy => ?_⟩
   have hm : mask T y = π ⟨v, hv⟩ := by
     funext i
     simp only [π, LinearMap.coe_comp, Function.comp_apply, Submodule.coe_subtype, mask,

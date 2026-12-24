@@ -127,8 +127,8 @@ theorem vcDim_le [FiniteDimensional ℝ E] (v : α → E) : (trace v).vcDim ≤ 
   obtain ⟨φ, b, hφ⟩ := mem_trace.1 hu
   refine ⟨φ, b, fun i => ?_⟩
   rw [← hφ]
-  have : i.1 ∈ s ∩ u ↔ i.1 ∈ s.filter fun a => ∃ h : a ∈ s, (⟨a, h⟩ : s) ∈ I := by rw [hsu]
-  simp only [mem_inter, mem_filter, i.2, true_and, Subtype.coe_eta, exists_prop] at this
+  have : i.val ∈ s ∩ u ↔ i.val ∈ s.filter fun a => ∃ h : a ∈ s, (⟨a, h⟩ : s) ∈ I := by rw [hsu]
+  simp only [mem_inter, mem_filter, i.property, true_and, Subtype.coe_eta, exists_prop] at this
   exact this
 
 /-- **The bound is attained**: on the standard simplex of `ℝ^d` the trace of the halfspaces has

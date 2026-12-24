@@ -159,9 +159,9 @@ theorem exists_poly_vanish [Fintype σ] (K : Finset (σ → F)) (d : ℕ)
   refine ⟨Kakeya.poly c, fun h0 => hs (by rw [← Kakeya.coeff_poly c s, h0]; simp), ?_,
     fun x hx => congrFun (LinearMap.mem_ker.mp hc) ⟨x, hx⟩⟩
   refine totalDegree_finsetSum_le fun u _ => (totalDegree_monomial_le _ _).trans ?_
-  have := Kakeya.mem_monos.mp u.2
+  have := Kakeya.mem_monos.mp u.property
   rw [Finsupp.degree_apply] at this
-  change u.1.sum (fun _ => id) ≤ _
+  change u.val.sum (fun _ => id) ≤ _
   rw [Finsupp.sum]
   simp only [id]
   omega

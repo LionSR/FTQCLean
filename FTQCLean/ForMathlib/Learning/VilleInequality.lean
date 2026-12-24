@@ -129,8 +129,8 @@ theorem freedman_uniform (hπ0 : ∀ h a, 0 ≤ P h a) (hπ1 : ∀ h, ∑ a, P h
   have hQ : ∀ y, (t ≤ pathSum g y ∧ Freedman.pathVar P g y ≤ v) → exp (l * t - κ * v) ≤ Z y :=
     fun y hy => exp_le_exp.mpr (by
       nlinarith [mul_le_mul_of_nonneg_left hy.1 hl.le, mul_le_mul_of_nonneg_left hy.2 hκ])
-  refine (ville hπ0 hπ1 (fun _ => (exp_pos _).le) hZ hc hQ n).trans (le_of_eq ?_)
-  simp only [pathSum, Freedman.pathVar, mul_zero, sub_zero, exp_zero]
+  refine (ville (Z := Z) hπ0 hπ1 (fun _ => (exp_pos _).le) hZ hc hQ n).trans (le_of_eq ?_)
+  simp only [Z, pathSum, Freedman.pathVar, mul_zero, sub_zero, exp_zero]
   rw [one_div, ← exp_neg]
   congr 1
   have h1 : 1 - l * b / 3 = v / D := by
@@ -179,12 +179,12 @@ theorem azuma_maximal (hπ0 : ∀ h a, 0 ≤ P h a) (hπ1 : ∀ h, ∑ a, P h a 
     have hmono : ∑ k ∈ range y.length, c k ^ 2 ≤ S :=
       sum_le_sum_of_subset_of_nonneg (range_subset_range.mpr hy.2) fun k _ _ => sq_nonneg _
     nlinarith [mul_le_mul_of_nonneg_left hy.1 hl, mul_le_mul_of_nonneg_left hmono (sq_nonneg l)]
-  have hv := ville hπ0 hπ1 (fun _ => (exp_pos _).le) hZ hcpos hQ n
+  have hv := ville (Z := Z) hπ0 hπ1 (fun _ => (exp_pos _).le) hZ hcpos hQ n
   rw [ev_congr n [] fun x hx => by
     simp only [List.length_nil, zero_add] at hx
     rw [ever_congr n x hx.le fun y hy => (and_iff_left hy).symm]]
   refine hv.trans (le_of_eq ?_)
-  simp only [pathSum, List.length_nil, range_zero, sum_empty, mul_zero, zero_div, sub_zero,
+  simp only [Z, pathSum, List.length_nil, range_zero, sum_empty, mul_zero, zero_div, sub_zero,
     exp_zero]
   rw [one_div, ← exp_neg]
   congr 1

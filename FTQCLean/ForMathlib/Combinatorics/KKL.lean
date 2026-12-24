@@ -324,7 +324,7 @@ theorem lowInf_sq_le {f : (Fin n → Bool) → ℝ} (hf : IsBool f) (i : Fin n) 
       _ ≤ _ := this
   have h3 : (∑ x, g x ^ 2 * L x ^ 2) ^ 2 ≤ (∑ x, g x ^ 4) * ∑ x, L x ^ 2 := by
     have := sum_mul_sq_le_sq_mul_sq univ (fun x => g x ^ 2) (fun x => L x ^ 2)
-    simp only [← pow_mul] at this
+    simp only [← pow_mul, Nat.reduceMul] at this
     calc (∑ x, g x ^ 2 * L x ^ 2) ^ 2 ≤ (∑ x, g x ^ 4) * ∑ x, L x ^ 4 := this
       _ = _ := by simp only [hL4]
   have h4 := bonami_sum (isDeg_trunc d L)

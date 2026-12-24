@@ -80,7 +80,7 @@ theorem sum_min_ge (hp : ∀ i, 0 < p i) (hq : ∀ i, 0 < q i) (hsp : ∑ i, p i
   rw [hsumm] at hcs
   have hm0 : 0 ≤ ∑ i, min (p i) (q i) := sum_nonneg fun i _ => le_min (hp i).le (hq i).le
   have hexp : Real.exp (-kl p q) = Real.exp (-kl p q / 2) ^ 2 := by
-    rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
   have hb0 : 0 ≤ Real.exp (-kl p q / 2) := (Real.exp_pos _).le
   have : Real.exp (-kl p q / 2) ^ 2 ≤ (∑ i, Real.sqrt (p i * q i)) ^ 2 := by gcongr
   rw [hexp]

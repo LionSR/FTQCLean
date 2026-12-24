@@ -116,7 +116,7 @@ theorem card_sgn_ge (d : Fin m → ℝ) (hd : ∀ i, d i ^ 2 ≤ 1) {t : ℝ} (h
         mul_le_mul_of_nonneg_left (prod_le_prod₀ (fun i _ => by positivity) fun i _ => hcosh i)
           (exp_pos _).le
     _ = 2 ^ m * exp (-(t ^ 2 / (2 * m))) := by
-        rw [prod_const, card_univ, Fintype.card_fin, mul_pow, ← exp_nat_mul, mul_left_comm,
+        rw [prod_const, card_univ, Fintype.card_fin, mul_pow, ← exp_natCast_mul, mul_left_comm,
           ← exp_add]
         congr 2
         rw [hl]
@@ -353,7 +353,7 @@ theorem vc_inequality (hr0 : ∀ a, 0 ≤ r a) (hr1 : ∑ a, r a = 1) (𝒜 : Fi
             m * ∑ a ∈ A, r a| < ε * m / 2 then 1 else 0) ≤
           ∑ y : Fin m → α, iid r y * (if E2 𝒜 (ε * m / 2) (x, y) then 1 else 0) := by
         refine sum_le_sum fun y _ => mul_le_mul_of_nonneg_left ?_ (iid_nonneg hr0 y)
-        split_ifs with h1 h2 <;> try norm_num
+        split_ifs with h1 h2 <;> norm_num
         refine h2 ⟨A, hA, ?_⟩
         have habs := abs_sub_abs_le_abs_sub
           ((#(univ.filter fun i => x i ∈ A) : ℝ) - m * ∑ a ∈ A, r a)

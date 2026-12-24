@@ -81,12 +81,12 @@ lemma G_nonneg {s : ℝ} (hs : s ∈ Ico (0 : ℝ) 1) : 0 ≤ G s := by
         rw [show (1 : ℝ) = √1 by simp]; exact Real.sqrt_le_sqrt (by nlinarith)
       have hd : HasDerivAt G ((1 * w - x * (-x / w)) / w ^ 2 -
           (1 / (1 + x) - (-1) / (1 - x)) / 2) x := by
-        refine HasDerivAt.sub ((hasDerivAt_id x).div (hasDerivAt_sqrt_one_sub h1) hw.ne') ?_
-        refine HasDerivAt.div_const (HasDerivAt.sub ?_ ?_) 2
-        · have := ((hasDerivAt_id x).const_add 1).log h2.ne'
-          simpa using this
-        · have := ((hasDerivAt_id x).const_sub 1).log h3.ne'
-          simpa using this
+        have e1 : HasDerivAt (fun s => log (1 + s)) (1 / (1 + x)) x := by
+          simpa using ((hasDerivAt_id x).const_add 1).log h2.ne'
+        have e2 : HasDerivAt (fun s => log (1 - s)) (-1 / (1 - x)) x := by
+          simpa using ((hasDerivAt_id x).const_sub 1).log h3.ne'
+        exact ((hasDerivAt_id x).div (hasDerivAt_sqrt_one_sub h1) hw.ne').sub
+          ((e1.sub e2).div_const 2)
       rw [hd.deriv]
       have e : (1 * w - x * (-x / w)) / w ^ 2 - (1 / (1 + x) - (-1) / (1 - x)) / 2 =
           (1 - w) / w ^ 3 := by

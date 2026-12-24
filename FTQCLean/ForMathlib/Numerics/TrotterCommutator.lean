@@ -127,7 +127,7 @@ theorem trotter_error (A B : 𝔸) {n : ℕ} (hn : 0 < n) (hS : ‖A‖ + ‖B�
   rw [hcomm, hs] at hloc
   have hS0 : 0 ≤ S := by positivity
   have hMm : M ^ m ≤ Real.exp S := by
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     refine Real.exp_le_exp.2 ?_
     rw [mul_div_assoc']
     refine div_le_of_le_mul₀ hn'.le hS0 ?_

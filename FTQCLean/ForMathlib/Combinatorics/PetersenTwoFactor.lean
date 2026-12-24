@@ -158,7 +158,7 @@ theorem exists_balanced_aux (hG : ∀ v, Even (G.degree v)) :
         rw [hfull] at this
         exact notMem_empty _ this
     exact ⟨D, hS ▸ hD, hbal⟩
-  obtain ⟨e, he⟩ := nonempty_iff_ne_empty.2 hfull
+  obtain ⟨e, he⟩ := ne_empty_iff_nonempty.1 hfull
   rw [mem_sdiff, mem_edgeFinset] at he
   induction e using Sym2.ind with
   | _ x y =>
@@ -220,7 +220,7 @@ theorem exists_balanced_aux (hG : ∀ v, Even (G.degree v)) :
       · exact mem_union_left _ (hD.mem p h)
       · obtain ⟨d, hd, rfl⟩ := mem_dartSet.1 h
         have hde : d.edge ∈ q.edges := List.mem_map_of_mem hd
-        exact mem_union_right _ (by simpa [Dart.edge] using hde)
+        exact mem_union_right _ (show d.edge ∈ hq.edgesFinset from hde)
     · rcases mem_union.1 he' with h | h
       · obtain ⟨p, hp, rfl⟩ := hD.cover e' h
         exact ⟨p, mem_union_left _ hp, rfl⟩

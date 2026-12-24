@@ -170,22 +170,22 @@ theorem vecMul_submatrix {r : V} (x : V → ℤ) (hx : x r = 0) {ι : Type*} (g 
   rw [← sum_mul_inc, ← Fintype.sum_subtype_add_sum_subtype (fun v => v ≠ r)
     (fun v => x v * inc tl hd v (g j))]
   have h0 : ∑ v : {v // ¬v ≠ r}, x v * inc tl hd v (g j) = 0 :=
-    sum_eq_zero fun v _ => by rw [not_not.1 v.2, hx, zero_mul]
+    sum_eq_zero fun v _ => by rw [not_not.1 v.property, hx, zero_mul]
   rw [h0, add_zero]
 
 /-- **Nonsingular square submatrices of `N_r` are spanning trees.** -/
 theorem det_ne_zero_iff (r : V) (S : CauchyBinet.Subsets {v // v ≠ r} E) :
-    det ((inc tl hd).submatrix Subtype.val (CauchyBinet.emb S)) ≠ 0 ↔ Spanning tl hd S.1 r := by
+    det ((inc tl hd).submatrix Subtype.val (CauchyBinet.emb S)) ≠ 0 ↔ Spanning tl hd S.val r := by
   classical
   rw [Ne, ← exists_vecMul_eq_zero_iff]
-  have hS : ∀ e ∈ S.1, ∃ j, CauchyBinet.emb S j = e := fun e he => by
+  have hS : ∀ e ∈ S.val, ∃ j, CauchyBinet.emb S j = e := fun e he => by
     rw [← CauchyBinet.image_emb S] at he
     obtain ⟨j, -, hj⟩ := mem_image.1 he
     exact ⟨j, hj⟩
   constructor
   · intro hno v
     by_contra hv
-    let x : V → ℤ := fun w => if Relation.ReflTransGen (Adj tl hd S.1) r w then 0 else 1
+    let x : V → ℤ := fun w => if Relation.ReflTransGen (Adj tl hd S.val) r w then 0 else 1
     have hxr : x r = 0 := by simp [x, Relation.ReflTransGen.refl]
     have hvr : v ≠ r := by
       rintro rfl
@@ -195,12 +195,12 @@ theorem det_ne_zero_iff (r : V) (S : CauchyBinet.Subsets {v // v ≠ r} E) :
       simp [x, hv] at this
     · rw [vecMul_submatrix tl hd x hxr]
       funext j
-      have hadj : Adj tl hd S.1 (tl (CauchyBinet.emb S j)) (hd (CauchyBinet.emb S j)) :=
+      have hadj : Adj tl hd S.val (tl (CauchyBinet.emb S j)) (hd (CauchyBinet.emb S j)) :=
         ⟨_, CauchyBinet.emb_mem S j, Or.inl ⟨rfl, rfl⟩⟩
-      have hadj' : Adj tl hd S.1 (hd (CauchyBinet.emb S j)) (tl (CauchyBinet.emb S j)) :=
+      have hadj' : Adj tl hd S.val (hd (CauchyBinet.emb S j)) (tl (CauchyBinet.emb S j)) :=
         ⟨_, CauchyBinet.emb_mem S j, Or.inr ⟨rfl, rfl⟩⟩
-      have hiff : Relation.ReflTransGen (Adj tl hd S.1) r (tl (CauchyBinet.emb S j)) ↔
-          Relation.ReflTransGen (Adj tl hd S.1) r (hd (CauchyBinet.emb S j)) :=
+      have hiff : Relation.ReflTransGen (Adj tl hd S.val) r (tl (CauchyBinet.emb S j)) ↔
+          Relation.ReflTransGen (Adj tl hd S.val) r (hd (CauchyBinet.emb S j)) :=
         ⟨fun h => h.tail hadj, fun h => h.tail hadj'⟩
       simp only [x, hiff, Pi.zero_apply]
       split_ifs <;> norm_num
@@ -209,9 +209,9 @@ theorem det_ne_zero_iff (r : V) (S : CauchyBinet.Subsets {v // v ≠ r} E) :
     have hxr : x r = 0 := by simp [x]
     have hyx : y = fun w : {v // v ≠ r} => x w := by
       funext w
-      simp [x, w.2]
+      simp [x, w.property]
     rw [hyx, vecMul_submatrix tl hd x hxr] at hy
-    have hedge : ∀ e ∈ S.1, x (tl e) = x (hd e) := fun e he => by
+    have hedge : ∀ e ∈ S.val, x (tl e) = x (hd e) := fun e he => by
       obtain ⟨j, rfl⟩ := hS e he
       have := congrFun hy j
       simp only [Pi.zero_apply] at this
@@ -238,11 +238,11 @@ theorem det_lap [Fintype E] (r : V) :
       (inc tl hd).submatrix (Subtype.val : {v // v ≠ r} → V) id *
         ((inc tl hd).submatrix (Subtype.val : {v // v ≠ r} → V) id)ᵀ := by
     ext a b
-    simp [lap, mul_apply]
+    simp [lap, Matrix.mul_apply]
   rw [h1, CauchyBinet.det_mul_transpose]
   have hterm : ∀ S : CauchyBinet.Subsets {v // v ≠ r} E,
       det (((inc tl hd).submatrix Subtype.val id).submatrix id (CauchyBinet.emb S)) ^ 2 =
-        if Spanning tl hd S.1 r then 1 else 0 := fun S => by
+        if Spanning tl hd S.val r then 1 else 0 := fun S => by
     rw [submatrix_submatrix]
     change det ((inc tl hd).submatrix Subtype.val (CauchyBinet.emb S)) ^ 2 = _
     have hdet := det_mem_of_colProp ((colProp_inc tl hd).submatrix Subtype.val_injective
@@ -268,8 +268,8 @@ section Cayley
 abbrev KE (n : ℕ) := {p : Fin n × Fin n // p.1 < p.2}
 
 theorem lap_complete {n : ℕ} (u v : Fin n) :
-    lap (fun e : KE n => e.1.1) (fun e => e.1.2) u v = if u = v then (n - 1 : ℤ) else -1 := by
-  simp only [lap, mul_apply, transpose_apply, inc]
+    lap (fun e : KE n => e.val.1) (fun e => e.val.2) u v = if u = v then (n - 1 : ℤ) else -1 := by
+  simp only [lap, Matrix.mul_apply, transpose_apply, inc]
   rw [← sum_subtype (univ.filter fun p : Fin n × Fin n => p.1 < p.2) (by simp)
     (fun p => ((if u = p.1 then (1 : ℤ) else 0) - (if u = p.2 then 1 else 0)) *
       ((if v = p.1 then 1 else 0) - (if v = p.2 then 1 else 0)))]
@@ -293,7 +293,7 @@ theorem lap_complete {n : ℕ} (u v : Fin n) :
     simp only [sum_add_distrib, ite_and, sum_ite_irrel, sum_const_zero, sum_ite_eq', mem_univ,
       ↓reduceIte]
     rw [sum_boole, sum_boole, filter_lt_eq_Ioi, filter_gt_eq_Iio, Fin.card_Ioi, Fin.card_Iio]
-    have := u.2
+    have := u.isLt
     rw [← Nat.cast_add, show n - 1 - (u : ℕ) + u = n - 1 by omega, Nat.cast_sub (by omega : 1 ≤ n),
       Nat.cast_one]
   · simp only [sum_neg_distrib, sum_add_distrib, ite_and]
@@ -302,11 +302,11 @@ theorem lap_complete {n : ℕ} (u v : Fin n) :
     · simp [h, h.not_gt]
 
 theorem det_reduced_complete {n : ℕ} (r : Fin n) :
-    det ((lap (fun e : KE n => e.1.1) (fun e => e.1.2)).submatrix
+    det ((lap (fun e : KE n => e.val.1) (fun e => e.val.2)).submatrix
       (Subtype.val : {v // v ≠ r} → Fin n) Subtype.val) = (n : ℤ) ^ (n - 2) := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by have := r.2; omega⟩
+  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by have := r.isLt; omega⟩
   set M : Matrix {v // v ≠ r} {v // v ≠ r} ℤ := of fun a b => if a = b then (k : ℤ) else -1
-  have hM : (lap (fun e : KE (k + 1) => e.1.1) (fun e => e.1.2)).submatrix
+  have hM : (lap (fun e : KE (k + 1) => e.val.1) (fun e => e.val.2)).submatrix
       (Subtype.val : {v // v ≠ r} → Fin (k + 1)) Subtype.val = M := by
     ext a b
     by_cases hab : a = b
@@ -326,10 +326,10 @@ theorem det_reduced_complete {n : ℕ} (r : Fin n) :
     ext a b
     by_cases hab : a = b
     · subst hab
-      simp [M, mul_apply]
+      simp [M, Matrix.mul_apply]
       field_simp
       ring
-    · simp [M, mul_apply, one_apply, hab]
+    · simp [M, Matrix.mul_apply, hab]
       field_simp
   rw [hmap, det_smul, det_one_add_replicateCol_mul_replicateRow, card_ne]
   simp only [Fintype.card_fin, add_tsub_cancel_right, dotProduct, mul_neg,
@@ -345,9 +345,9 @@ theorem det_reduced_complete {n : ℕ} (r : Fin n) :
 /-- **Cayley's formula**: the complete graph on `n` vertices has `n^{n-2}` spanning trees. -/
 theorem cayley {n : ℕ} (r : Fin n) :
     Nat.card {S : Finset (KE n) //
-      #S = n - 1 ∧ Spanning (fun e : KE n => e.1.1) (fun e => e.1.2) S r} =
+      #S = n - 1 ∧ Spanning (fun e : KE n => e.val.1) (fun e => e.val.2) S r} =
       n ^ (n - 2) := by
-  have h := det_lap (fun e : KE n => e.1.1) (fun e => e.1.2) r
+  have h := det_lap (fun e : KE n => e.val.1) (fun e => e.val.2) r
   rw [det_reduced_complete, Fintype.card_fin] at h
   exact_mod_cast h.symm
 
@@ -357,23 +357,23 @@ variable {n : ℕ}
 
 /-- The simple graph on `Fin n` with edge set `S`. -/
 def toGraph (S : Finset (KE n)) : SimpleGraph (Fin n) where
-  Adj := Adj (fun e : KE n => e.1.1) (fun e => e.1.2) S
+  Adj := Adj (fun e : KE n => e.val.1) (fun e => e.val.2) S
   symm := ⟨fun _ _ ⟨e, he, h⟩ => ⟨e, he, h.symm⟩⟩
   loopless := ⟨fun _ ⟨e, _, h⟩ => by
     rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp only at h1 h2 <;>
-      exact absurd e.2 (by rw [h1, h2]; exact lt_irrefl _)⟩
+      exact absurd e.property (by rw [h1, h2]; exact lt_irrefl _)⟩
 
-theorem sym2_injective : Function.Injective fun e : KE n => s(e.1.1, e.1.2) := by
+theorem sym2_injective : Function.Injective fun e : KE n => s(e.val.1, e.val.2) := by
   intro e f h
   rcases Sym2.eq_iff.1 h with ⟨h1, h2⟩ | ⟨h1, h2⟩
   · exact Subtype.ext (Prod.ext h1 h2)
-  · have := e.2
-    have := f.2
+  · have := e.property
+    have := f.property
     rw [h1, h2] at *
-    exact absurd (this.trans ‹f.1.2 < f.1.1›) (lt_irrefl _)
+    exact absurd (this.trans ‹f.val.2 < f.val.1›) (lt_irrefl _)
 
 theorem edgeSet_toGraph (S : Finset (KE n)) :
-    (toGraph S).edgeSet = (fun e : KE n => s(e.1.1, e.1.2)) '' (S : Set (KE n)) := by
+    (toGraph S).edgeSet = (fun e : KE n => s(e.val.1, e.val.2)) '' (S : Set (KE n)) := by
   ext x
   induction x using Sym2.ind with
   | _ a b =>
@@ -395,7 +395,7 @@ theorem card_edgeSet_toGraph (S : Finset (KE n)) : Nat.card (toGraph S).edgeSet 
     Set.ncard_coe_finset]
 
 theorem connected_toGraph_iff (S : Finset (KE n)) (r : Fin n) :
-    (toGraph S).Connected ↔ Spanning (fun e : KE n => e.1.1) (fun e => e.1.2) S r := by
+    (toGraph S).Connected ↔ Spanning (fun e : KE n => e.val.1) (fun e => e.val.2) S r := by
   constructor
   · intro h v
     exact (SimpleGraph.reachable_iff_reflTransGen r v).1 (h.preconnected r v)
@@ -406,10 +406,11 @@ theorem connected_toGraph_iff (S : Finset (KE n)) (r : Fin n) :
     exact ⟨fun u v => (hr u).symm.trans (hr v)⟩
 
 theorem isTree_toGraph_iff (S : Finset (KE n)) (r : Fin n) :
-    (toGraph S).IsTree ↔ #S = n - 1 ∧ Spanning (fun e : KE n => e.1.1) (fun e => e.1.2) S r := by
+    (toGraph S).IsTree ↔
+      #S = n - 1 ∧ Spanning (fun e : KE n => e.val.1) (fun e => e.val.2) S r := by
   rw [SimpleGraph.isTree_iff_connected_and_card, connected_toGraph_iff S r, card_edgeSet_toGraph,
     Nat.card_eq_fintype_card, Fintype.card_fin]
-  have := r.2
+  have := r.isLt
   constructor
   · rintro ⟨h1, h2⟩
     exact ⟨by omega, h1⟩
@@ -419,14 +420,14 @@ theorem isTree_toGraph_iff (S : Finset (KE n)) (r : Fin n) :
 /-- The edge set of a simple graph on `Fin n`, oriented upwards. -/
 noncomputable def ofGraph (T : SimpleGraph (Fin n)) : Finset (KE n) :=
   haveI := Classical.decRel T.Adj
-  univ.filter fun e => T.Adj e.1.1 e.1.2
+  univ.filter fun e => T.Adj e.val.1 e.val.2
 
 theorem toGraph_ofGraph (T : SimpleGraph (Fin n)) : toGraph (ofGraph T) = T := by
   ext a b
   change Adj _ _ _ a b ↔ _
   constructor
   · rintro ⟨e, he, h⟩
-    have he' : T.Adj e.1.1 e.1.2 := by simpa [ofGraph] using he
+    have he' : T.Adj e.val.1 e.val.2 := by simpa [ofGraph] using he
     rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · rwa [← h1, ← h2]
     · rw [← h1, ← h2]
@@ -444,10 +445,10 @@ theorem ofGraph_toGraph (S : Finset (KE n)) : ofGraph (toGraph S) = S := by
   · rintro ⟨f, hf, h⟩
     rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp only at h1 h2
     · rwa [← Subtype.ext (Prod.ext h1 h2)]
-    · have := e.2
-      have := f.2
+    · have := e.property
+      have := f.property
       rw [h1, h2] at this
-      exact absurd (this.trans ‹e.1.1 < e.1.2›) (lt_irrefl _)
+      exact absurd (this.trans ‹e.val.1 < e.val.2›) (lt_irrefl _)
   · intro he
     exact ⟨e, he, Or.inl ⟨rfl, rfl⟩⟩
 
@@ -456,11 +457,11 @@ theorem card_isTree (hn : 0 < n) :
     Nat.card {T : SimpleGraph (Fin n) // T.IsTree} = n ^ (n - 2) := by
   rw [← cayley (⟨0, hn⟩ : Fin n)]
   refine Nat.card_congr
-    { toFun := fun T => ⟨ofGraph T.1,
-        (isTree_toGraph_iff _ _).1 (by rw [toGraph_ofGraph]; exact T.2)⟩
-      invFun := fun S => ⟨toGraph S.1, (isTree_toGraph_iff _ _).2 S.2⟩
-      left_inv := fun T => Subtype.ext (toGraph_ofGraph T.1)
-      right_inv := fun S => Subtype.ext (ofGraph_toGraph S.1) }
+    { toFun := fun T => ⟨ofGraph T.val,
+        (isTree_toGraph_iff _ _).1 (by rw [toGraph_ofGraph]; exact T.property)⟩
+      invFun := fun S => ⟨toGraph S.val, (isTree_toGraph_iff _ _).2 S.property⟩
+      left_inv := fun T => Subtype.ext (toGraph_ofGraph T.val)
+      right_inv := fun S => Subtype.ext (ofGraph_toGraph S.val) }
 
 end Trees
 

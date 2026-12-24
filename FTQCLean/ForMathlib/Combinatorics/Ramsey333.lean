@@ -39,7 +39,7 @@ written as `4`-bit numbers. -/
 def cls : Fin 16 → Fin 3 := ![0, 0, 1, 1, 2, 2, 2, 1, 0, 2, 0, 1, 0, 1, 2, 0]
 
 /-- The Greenwood–Gleason colouring of `K₁₆`: colour `{x, y}` by the class of `x + y`. -/
-def col (x y : Fin 16) : Fin 3 := cls ⟨x.val ^^^ y.val, Nat.xor_lt_two_pow (n := 4) x.2 y.2⟩
+def col (x y : Fin 16) : Fin 3 := cls ⟨x.val ^^^ y.val, Nat.xor_lt_two_pow (n := 4) x.isLt y.isLt⟩
 
 theorem no_mono : ∀ x y z : Fin 16, x ≠ y → y ≠ z → x ≠ z →
     ¬ (col x y = col y z ∧ col y z = col x z) := by

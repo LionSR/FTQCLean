@@ -92,7 +92,7 @@ theorem exists_odd_cycle {u : V} (p : G.Walk u u) (hp : Odd p.length) :
 theorem isBipartite_iff_forall_cycle_even :
     G.IsBipartite ↔ ∀ x (c : G.Walk x x), c.IsCycle → Even c.length := by
   classical
-  rw [IsBipartite, two_colorable_iff_forall_loop_even]
+  rw [isBipartite_iff_forall_walk_even_length]
   refine ⟨fun h x c _ => h x c, fun h u w => ?_⟩
   by_contra hw
   obtain ⟨x, c, hc, hodd⟩ := exists_odd_cycle w (Nat.not_even_iff_odd.1 hw)

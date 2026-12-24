@@ -133,7 +133,7 @@ theorem greedy_cover (U : Finset α) (hU : U.Nonempty) {F : Finset ι} (hF : U �
         have h0 : 0 ≤ 1 - 1 / (#F : ℝ) := by
           rw [sub_nonneg, div_le_one hk']; exact_mod_cast hk
         calc (1 - 1 / (#F : ℝ)) ^ j ≤ exp (-(1 / #F)) ^ j := pow_le_pow_left₀ h0 h1 j
-          _ = exp (-(j / #F)) := by rw [← exp_nat_mul]; ring_nf
+          _ = exp (-(j / #F)) := by rw [← exp_natCast_mul]; ring_nf
       have hjF : log #U < j / #F := by
         rw [lt_div_iff₀ hk']
         have := Nat.lt_floor_add_one ((#F : ℝ) * log #U)

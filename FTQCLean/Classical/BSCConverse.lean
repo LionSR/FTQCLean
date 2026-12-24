@@ -135,9 +135,9 @@ theorem log_pow_mul_pow {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) {r N : ℕ} (hr : 
     p ^ r * (1 - p) ^ (N - r) = Real.exp (-(N * Real.binEntropy p) +
       (p * N - r) * (Real.log (1 - p) - Real.log p)) := by
   have hq : 0 < 1 - p := by linarith
-  have e1 : p ^ r = Real.exp (r * Real.log p) := by rw [Real.exp_nat_mul, Real.exp_log hp0]
+  have e1 : p ^ r = Real.exp (r * Real.log p) := by rw [Real.exp_natCast_mul, Real.exp_log hp0]
   have e2 : (1 - p) ^ (N - r) = Real.exp (((N - r : ℕ) : ℝ) * Real.log (1 - p)) := by
-    rw [Real.exp_nat_mul, Real.exp_log hq]
+    rw [Real.exp_natCast_mul, Real.exp_log hq]
   rw [e1, e2, ← Real.exp_add, Nat.cast_sub hr]
   congr 1
   simp only [Real.binEntropy, Real.log_inv]
@@ -229,7 +229,7 @@ theorem success_le {p R η : ℝ} (hp0 : 0 < p) (hp : p < 1 / 2)
   have h2 : (2 : ℝ) ^ N * (p ^ r * (1 - p) ^ (N - r)) ≤ η / 2 * Fintype.card M := by
     rw [log_pow_mul_pow hp0 (by linarith) hrN]
     have h2N : (2 : ℝ) ^ N = Real.exp (N * Real.log 2) := by
-      rw [Real.exp_nat_mul, Real.exp_log two_pos]
+      rw [Real.exp_natCast_mul, Real.exp_log two_pos]
     have hM' : Real.exp (R * N * Real.log 2) ≤ Fintype.card M := by
       rw [Real.rpow_def_of_pos two_pos] at hM
       rwa [show R * N * Real.log 2 = Real.log 2 * (R * N) by ring]

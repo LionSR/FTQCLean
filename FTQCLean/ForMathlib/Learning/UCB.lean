@@ -117,7 +117,7 @@ theorem regret_le {a : ℕ → Fin K} {m : Fin K → ℕ → ℝ} {μ : Fin K �
     simp only [mem_filter, mem_range, mem_singleton]
     constructor
     · rintro ⟨hs, hsj⟩; rw [hinit s hs] at hsj; rw [← hsj]
-    · rintro rfl; exact ⟨j.2, by rw [hinit j j.2]⟩
+    · rintro rfl; exact ⟨j.isLt, by rw [hinit j j.isLt]⟩
   have hpos : ∀ t, K ≤ t → ∀ j, 0 < N a j t := by
     intro t ht j
     have : N a j K ≤ N a j t := card_le_card (filter_subset_filter _ (range_mono ht))

@@ -37,14 +37,14 @@ variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
 
 omit [Fintype n] [DecidableEq n] in
 theorem gram_eq (A : Matrix m n ℝ) (j k : n) : gram A j k = (Aᵀ * A) j k := by
-  simp [gram, mul_apply]
+  simp [gram, Matrix.mul_apply]
 
 omit [DecidableEq n] in
 /-- `‖AᵀA‖_F² = ‖AAᵀ‖_F²`. -/
 theorem sum_sq_gram_eq (A : Matrix m n ℝ) :
     ∑ j, ∑ k, gram A j k ^ 2 = ∑ i, ∑ i', ((A * Aᵀ) i i') ^ 2 := by
   have h1 : ∑ j, ∑ k, gram A j k ^ 2 = trace ((Aᵀ * A) * (Aᵀ * A)) := by
-    simp only [trace, Matrix.diag, mul_apply, gram_eq]
+    simp only [trace, Matrix.diag, Matrix.mul_apply, gram_eq]
     refine sum_congr rfl fun j _ => sum_congr rfl fun k _ => ?_
     rw [sq]
     congr 1
@@ -53,11 +53,11 @@ theorem sum_sq_gram_eq (A : Matrix m n ℝ) :
   have h2 : ∑ i, ∑ i', ((A * Aᵀ) i i') ^ 2 = trace ((A * Aᵀ) * (A * Aᵀ)) := by
     simp only [trace, Matrix.diag]
     refine sum_congr rfl fun i _ => ?_
-    rw [mul_apply]
+    rw [Matrix.mul_apply]
     refine sum_congr rfl fun i' _ => ?_
     rw [sq]
     congr 1
-    simp only [mul_apply, transpose_apply]
+    simp only [Matrix.mul_apply, transpose_apply]
     exact sum_congr rfl fun j _ => by ring
   rw [h1, h2, Matrix.mul_assoc, trace_mul_comm, Matrix.mul_assoc, Matrix.mul_assoc,
     Matrix.mul_assoc]
@@ -68,7 +68,7 @@ theorem sum_sq_gram_ge (A : Matrix m n ℝ) (hdiag : ∀ j, gram A j j = 1) :
   rw [sum_sq_gram_eq]
   have htr : ∑ i, (A * Aᵀ) i i = (Fintype.card n : ℝ) := by
     have : ∑ i, (A * Aᵀ) i i = ∑ j, gram A j j := by
-      simp only [mul_apply, transpose_apply, gram]
+      simp only [Matrix.mul_apply, transpose_apply, gram]
       rw [sum_comm]
     rw [this]; simp [hdiag]
   have hcs := sq_sum_le_card_mul_sum_sq (s := univ) (f := fun i => (A * Aᵀ) i i)

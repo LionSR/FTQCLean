@@ -147,12 +147,12 @@ theorem complete (S : Finset V) :
     have hall : ∀ C ∈ F, C = ∅ := by
       intro C hC
       by_contra hne
-      obtain ⟨ℓ, hℓ⟩ := nonempty_iff_ne_empty.mpr hne
+      obtain ⟨ℓ, hℓ⟩ := ne_empty_iff_nonempty.mp hne
       have := hF (mem_biUnion.mpr ⟨C, hC, mem_image.mpr ⟨ℓ, hℓ, rfl⟩⟩)
       simp at this
     by_cases hFe : F = ∅
     · exact absurd (fun C hC => by simp [hFe] at hC) (hunsat fun _ => false)
-    · obtain ⟨C, hC⟩ := nonempty_iff_ne_empty.mpr hFe
+    · obtain ⟨C, hC⟩ := ne_empty_iff_nonempty.mp hFe
       rw [← hall C hC]
       exact Derives.ax hC
   | insert x S _ ih =>

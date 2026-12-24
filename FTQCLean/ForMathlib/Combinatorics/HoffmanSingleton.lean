@@ -44,10 +44,10 @@ variable {V : Type*} [Fintype V]
 /-- **The trace of an idempotent real matrix is a natural number** (its rank). -/
 theorem exists_nat_trace_of_idem {P : Matrix V V ℝ} (h : P * P = P) : ∃ r : ℕ, P.trace = r := by
   classical
-  have hf : IsIdempotentElem (Matrix.toLin' P) := by
-    rw [IsIdempotentElem, Module.End.mul_eq_comp, ← Matrix.toLin'_mul, h]
+  have hf : IsIdempotentElem P.mulVecLin := by
+    rw [IsIdempotentElem, Module.End.mul_eq_comp, ← Matrix.mulVecLin_mul, h]
   exact ⟨_, by
-    rw [← Matrix.trace_toLin'_eq, ((LinearMap.isProj_range_iff_isIdempotentElem _).2 hf).trace]⟩
+    rw [← Matrix.trace_mulVecLin_eq, ((LinearMap.isProj_range_iff_isIdempotentElem _).2 hf).trace]⟩
 
 /-- The all-ones matrix. -/
 def J : Matrix V V ℝ := of fun _ _ => 1

@@ -178,29 +178,29 @@ theorem f_eq_zero {L : Finset ℕ} {F : Finset (Finset ι)}
 /-- **The polynomials `f_A` are linearly independent.** -/
 theorem linearIndependent {L : Finset ℕ} {F : Finset (Finset ι)}
     (hF : ∀ A ∈ F, ∀ B ∈ F, A ≠ B → #(A ∩ B) ∈ L) :
-    LinearIndependent ℚ fun A : F => f L A.1 := by
+    LinearIndependent ℚ fun A : F => f L A.val := by
   rw [Fintype.linearIndependent_iff]
   intro g hg
   by_contra hne
   push Not at hne
-  obtain ⟨A, hA, hmin⟩ := exists_min_image (univ.filter fun A : F => g A ≠ 0) (fun A => #A.1)
+  obtain ⟨A, hA, hmin⟩ := exists_min_image (univ.filter fun A : F => g A ≠ 0) (fun A => #A.val)
     (let ⟨A, hA⟩ := hne; ⟨A, by simp [hA]⟩)
   have hA0 : g A ≠ 0 := (mem_filter.1 hA).2
-  have hev := congrFun hg A.1
+  have hev := congrFun hg A.val
   simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hev
   rw [sum_eq_single A (fun B _ hBA => ?_) (by simp)] at hev
-  · exact mul_ne_zero hA0 (f_self_ne_zero L A.1) hev
+  · exact mul_ne_zero hA0 (f_self_ne_zero L A.val) hev
   · by_cases hgB : g B = 0
     · rw [hgB, zero_mul]
     · have hle := hmin B (by simp [hgB])
-      rw [f_eq_zero hF B.2 A.2 (fun h => hBA (Subtype.ext h)) hle, mul_zero]
+      rw [f_eq_zero hF B.property A.property (fun h => hBA (Subtype.ext h)) hle, mul_zero]
 
 /-- **The Frankl–Wilson bound:** an `L`-intersecting family has at most `#{S : |S| ≤ |L|}`
 members. -/
 theorem card_le [Fintype ι] {L : Finset ℕ} {F : Finset (Finset ι)}
     (hF : ∀ A ∈ F, ∀ B ∈ F, A ≠ B → #(A ∩ B) ∈ L) :
     #F ≤ #(univ.filter fun S : Finset ι => #S ≤ #L) := by
-  have hli : LinearIndependent ℚ fun A : F => (⟨f L A.1, f_mem L A.1⟩ : V ℚ ι #L) :=
+  have hli : LinearIndependent ℚ fun A : F => (⟨f L A.val, f_mem L A.val⟩ : V ℚ ι #L) :=
     LinearIndependent.of_comp (V ℚ ι #L).subtype (linearIndependent hF)
   have h1 := hli.fintype_card_le_finrank
   rw [Fintype.card_coe] at h1
@@ -263,48 +263,49 @@ theorem card_le_choose [Fintype ι] {L : Finset ℕ} {F : Finset (Finset ι)} {k
     filter_true_of_mem fun l hl => by rw [hk A hA]; exact hL l hl
   -- the family `f_A` (`A ∈ F`) and `g_S` (`S ∈ Small`) inside `V s`
   let v : F ⊕ Small → V ℚ ι s := Sum.elim
-    (fun A => ⟨f L A.1, f_mem L A.1⟩)
-    (fun S => ⟨g k S.1, V_mono (by have := (mem_filter.1 S.2).2; omega) (g_mem k S.1)⟩)
+    (fun A => ⟨f L A.val, f_mem L A.val⟩)
+    (fun S => ⟨g k S.val, V_mono (by have := (mem_filter.1 S.property).2; omega) (g_mem k S.val)⟩)
   have hli : LinearIndependent ℚ v := by
     rw [Fintype.linearIndependent_iff]
     intro c hc
-    have hc' : ∑ A : F, c (Sum.inl A) • f L A.1 + ∑ S : Small, c (Sum.inr S) • g k S.1 = 0 := by
+    have hc' : ∑ A : F, c (Sum.inl A) • f L A.val + ∑ S : Small, c (Sum.inr S) • g k S.val = 0 := by
       have := congrArg Subtype.val hc
       simpa [v, Fintype.sum_sum_type] using this
     -- the coefficients of the `f_A` vanish: evaluate at `A`
     have hcA : ∀ A : F, c (Sum.inl A) = 0 := by
       intro A
-      have hev := congrFun hc' A.1
+      have hev := congrFun hc' A.val
       simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hev
-      have hg0 : ∀ S : Small, g k S.1 A.1 = 0 := fun S => by
-        simp [g, hk A.1 A.2]
+      have hg0 : ∀ S : Small, g k S.val A.val = 0 := fun S => by
+        simp [g, hk A.val A.property]
       simp only [hg0, mul_zero, sum_const_zero, add_zero] at hev
       rw [sum_eq_single A (fun B _ hBA => ?_) (by simp)] at hev
-      · exact (mul_eq_zero.1 hev).resolve_right (f_self_ne_zero L A.1)
-      · have hBA' : B.1 ≠ A.1 := fun h => hBA (Subtype.ext h)
-        simp only [f, hfilter B.1 B.2]
-        rw [prod_eq_zero (i := #(B.1 ∩ A.1)) (hF B.1 B.2 A.1 A.2 hBA') (sub_self _), mul_zero]
+      · exact (mul_eq_zero.1 hev).resolve_right (f_self_ne_zero L A.val)
+      · have hBA' : B.val ≠ A.val := fun h => hBA (Subtype.ext h)
+        simp only [f, hfilter B.val B.property]
+        rw [prod_eq_zero (i := #(B.val ∩ A.val)) (hF B.val B.property A.val A.property hBA')
+          (sub_self _), mul_zero]
     -- the coefficients of the `g_S` vanish: evaluate at a smallest `S`
     have hcS : ∀ S : Small, c (Sum.inr S) = 0 := by
-      have hc'' : ∑ S : Small, c (Sum.inr S) • g k S.1 = 0 := by
+      have hc'' : ∑ S : Small, c (Sum.inr S) • g k S.val = 0 := by
         simpa [hcA] using hc'
       by_contra hne
       push Not at hne
       obtain ⟨S, hS, hmin⟩ := exists_min_image (univ.filter fun S : Small => c (Sum.inr S) ≠ 0)
-        (fun S => #S.1) (let ⟨S, hS⟩ := hne; ⟨S, by simp [hS]⟩)
+        (fun S => #S.val) (let ⟨S, hS⟩ := hne; ⟨S, by simp [hS]⟩)
       have hS0 : c (Sum.inr S) ≠ 0 := (mem_filter.1 hS).2
-      have hev := congrFun hc'' S.1
+      have hev := congrFun hc'' S.val
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hev
       rw [sum_eq_single S (fun T _ hTS => ?_) (by simp)] at hev
-      · have hSs : #S.1 < s := (mem_filter.1 S.2).2
-        have hgS : g k S.1 S.1 ≠ 0 := by
+      · have hSs : #S.val < s := (mem_filter.1 S.property).2
+        have hgS : g k S.val S.val ≠ 0 := by
           simp only [g, mono, subset_refl, ite_true, mul_one]
-          exact sub_ne_zero.2 (by exact_mod_cast (show #S.1 ≠ k by omega))
+          exact sub_ne_zero.2 (by exact_mod_cast (show #S.val ≠ k by omega))
         exact mul_ne_zero hS0 hgS hev
       · by_cases hcT : c (Sum.inr T) = 0
         · rw [hcT, zero_mul]
         · have hle := hmin T (by simp [hcT])
-          have hnot : ¬ T.1 ⊆ S.1 := fun hsub =>
+          have hnot : ¬ T.val ⊆ S.val := fun hsub =>
             hTS (Subtype.ext (eq_of_subset_of_card_le hsub hle))
           simp [g, mono, hnot]
     intro x
@@ -339,8 +340,8 @@ theorem card_le_choose [Fintype ι] {L : Finset ℕ} {F : Finset (Finset ι)} {k
 members. -/
 theorem oddtown [Fintype ι] {F : Finset (Finset ι)} (hodd : ∀ A ∈ F, #A % 2 = 1)
     (heven : ∀ A ∈ F, ∀ B ∈ F, A ≠ B → #(A ∩ B) % 2 = 0) : #F ≤ Fintype.card ι := by
-  let v : F → ι → ZMod 2 := fun A i => if i ∈ A.1 then 1 else 0
-  have hdot : ∀ A B : F, ∑ i, v A i * v B i = ((#(A.1 ∩ B.1) : ℕ) : ZMod 2) := by
+  let v : F → ι → ZMod 2 := fun A i => if i ∈ A.val then 1 else 0
+  have hdot : ∀ A B : F, ∑ i, v A i * v B i = ((#(A.val ∩ B.val) : ℕ) : ZMod 2) := by
     intro A B
     simp only [v, ite_zero_mul_ite_zero, mul_one]
     rw [sum_boole]
@@ -357,13 +358,13 @@ theorem oddtown [Fintype ι] {F : Finset (Finset ι)} (hodd : ∀ A ∈ F, #A % 
     rw [sum_comm] at h
     simp only [mul_assoc, ← mul_sum, hdot] at h
     rw [sum_eq_single A (fun B _ hBA => ?_) (by simp)] at h
-    · have : ((#(A.1 ∩ A.1) : ℕ) : ZMod 2) = 1 := by
+    · have : ((#(A.val ∩ A.val) : ℕ) : ZMod 2) = 1 := by
         rw [inter_self, show (1 : ZMod 2) = ((1 : ℕ) : ZMod 2) by simp,
           ZMod.natCast_eq_natCast_iff']
-        simpa using hodd A.1 A.2
+        simpa using hodd A.val A.property
       rwa [this, mul_one] at h
     · rw [(ZMod.natCast_eq_zero_iff _ _).2 (Nat.dvd_of_mod_eq_zero
-        (heven B.1 B.2 A.1 A.2 fun h => hBA (Subtype.ext h))), mul_zero]
+        (heven B.val B.property A.val A.property fun h => hBA (Subtype.ext h))), mul_zero]
   have := hli.fintype_card_le_finrank
   rwa [Module.finrank_fintype_fun_eq_card, Fintype.card_coe] at this
 
@@ -379,21 +380,22 @@ theorem card_le_modular [Fintype ι] {p : ℕ} [Fact p.Prime] {L : Finset (ZMod 
     #F ≤ ∑ i ∈ range (#L + 1), (Fintype.card ι).choose i := by
   set fM : Finset ι → Finset ι → ZMod p :=
     fun A X => ∏ l ∈ L, (((#(A ∩ X) : ℕ) : ZMod p) - id l)
-  have hli0 : LinearIndependent (ZMod p) fun A : F => fM A.1 := by
+  have hli0 : LinearIndependent (ZMod p) fun A : F => fM A.val := by
     rw [Fintype.linearIndependent_iff]
     intro g hg A
-    have hev := congrFun hg A.1
+    have hev := congrFun hg A.val
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hev
     rw [sum_eq_single A (fun B _ hBA => ?_) (by simp)] at hev
-    · have : fM A.1 A.1 ≠ 0 := by
+    · have : fM A.val A.val ≠ 0 := by
         simp only [fM, inter_self, id]
-        exact prod_ne_zero_iff.2 fun l hl => sub_ne_zero.2 fun h => hA A.1 A.2 (h ▸ hl)
+        exact prod_ne_zero_iff.2 fun l hl => sub_ne_zero.2 fun h => hA A.val A.property (h ▸ hl)
       exact (mul_eq_zero.1 hev).resolve_right this
-    · have hBA' : B.1 ≠ A.1 := fun h => hBA (Subtype.ext h)
+    · have hBA' : B.val ≠ A.val := fun h => hBA (Subtype.ext h)
       simp only [fM, id]
-      rw [prod_eq_zero (hF B.1 B.2 A.1 A.2 hBA') (sub_self _), mul_zero]
+      rw [prod_eq_zero (hF B.val B.property A.val A.property hBA')
+          (sub_self _), mul_zero]
   have hli : LinearIndependent (ZMod p)
-      fun A : F => (⟨fM A.1, prod_mem A.1 L id⟩ : V (ZMod p) ι #L) :=
+      fun A : F => (⟨fM A.val, prod_mem A.val L id⟩ : V (ZMod p) ι #L) :=
     LinearIndependent.of_comp (V (ZMod p) ι #L).subtype hli0
   have h1 := hli.fintype_card_le_finrank
   rw [Fintype.card_coe] at h1

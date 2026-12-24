@@ -59,17 +59,17 @@ theorem compactness (Γ : Set (Formula α))
     ∃ x : α → Bool, ∀ φ ∈ Γ, φ.eval x = true := by
   classical
   obtain ⟨x, -, hx⟩ := isCompact_univ.inter_iInter_nonempty
-    (fun φ : Γ => {x : α → Bool | φ.1.eval x = true}) (fun φ => isClosed_models φ.1) fun u => by
+    (fun φ : Γ => {x : α → Bool | φ.val.eval x = true}) (fun φ => isClosed_models φ.val) fun u => by
       obtain ⟨x, hx⟩ := h (u.map (Function.Embedding.subtype _)) (by
         intro φ hφ
         simp only [Finset.coe_map, Function.Embedding.coe_subtype, Set.mem_image,
           Finset.mem_coe] at hφ
         obtain ⟨ψ, -, rfl⟩ := hφ
-        exact ψ.2)
+        exact ψ.property)
       refine ⟨x, Set.mem_univ _, ?_⟩
       simp only [Set.mem_iInter, Set.mem_ofPred_eq]
       intro φ hφ
-      exact hx φ.1 (Finset.mem_map_of_mem _ hφ)
+      exact hx φ.val (Finset.mem_map_of_mem _ hφ)
   simp only [Set.mem_iInter, Set.mem_ofPred_eq] at hx
   exact ⟨x, fun φ hφ => hx ⟨φ, hφ⟩⟩
 

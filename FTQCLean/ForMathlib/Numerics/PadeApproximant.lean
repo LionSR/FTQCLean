@@ -56,7 +56,7 @@ theorem exists_isPadeForm (f : PowerSeries K) (m n : ℕ) : ∃ P Q, IsPadeForm 
     rw [(degreeLTEquiv K (n + 1)).finrank_eq]
     simp
   obtain ⟨Q, hQ, hQ0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker
-  have hQdeg : (Q : K[X]).degree < (n + 1 : ℕ) := mem_degreeLT.mp Q.2
+  have hQdeg : (Q : K[X]).degree < (n + 1 : ℕ) := mem_degreeLT.mp Q.property
   refine ⟨PowerSeries.trunc (m + 1) ((Q : K[X]) * f), Q, ?_, ?_, ?_, ?_⟩
   · exact Nat.lt_succ_iff.mp (PowerSeries.natDegree_trunc_lt _ m)
   · have := natDegree_lt_iff_degree_lt (p := (Q : K[X])) (n := n + 1)
@@ -98,33 +98,34 @@ theorem IsPadeForm.unique {f : PowerSeries K} {m n : ℕ} {P Q P' Q' : K[X]}
   rw [← sub_eq_zero]
   refine eq_zero_of_coeff (N := m + n) ?_ ?_
   · refine (natDegree_sub_le _ _).trans (max_le ?_ ?_)
-    · exact natDegree_mul_le.trans (by have := h.1; have := h'.2; omega)
-    · exact natDegree_mul_le.trans (by have := h'.1; have := h.2; omega)
+    · exact natDegree_mul_le.trans (by have := h.natDegree_num; have := h'.natDegree_den; omega)
+    · exact natDegree_mul_le.trans (by have := h'.natDegree_num; have := h.natDegree_den; omega)
   · have key : ((P * Q' - P' * Q : K[X]) : PowerSeries K) =
         (Q : PowerSeries K) * ((Q' : PowerSeries K) * f - (P' : PowerSeries K)) -
           (Q' : PowerSeries K) * ((Q : PowerSeries K) * f - (P : PowerSeries K)) := by
       rw [Polynomial.coe_sub, Polynomial.coe_mul, Polynomial.coe_mul]
       ring
     intro k hk
-    rw [key, map_sub, coeff_mul_eq_zero h'.4 k hk, coeff_mul_eq_zero h.4 k hk, sub_zero]
+    rw [key, map_sub, coeff_mul_eq_zero h'.coeff_eq_zero k hk,
+      coeff_mul_eq_zero h.coeff_eq_zero k hk, sub_zero]
 
 /-- The `[m/0]` Padé forms are the nonzero constant multiples of the Taylor polynomial. -/
 theorem isPadeForm_zero_iff {f : PowerSeries K} {m : ℕ} {P Q : K[X]} :
     IsPadeForm f m 0 P Q ↔ ∃ c ≠ 0, Q = C c ∧ P = C c * PowerSeries.trunc (m + 1) f := by
   constructor
   · intro h
-    have hQ : Q = C (Q.coeff 0) := eq_C_of_natDegree_le_zero h.2
-    have hc : Q.coeff 0 ≠ 0 := fun h0 => h.3 (by rw [hQ, h0, C_0])
+    have hQ : Q = C (Q.coeff 0) := eq_C_of_natDegree_le_zero h.natDegree_den
+    have hc : Q.coeff 0 ≠ 0 := fun h0 => h.den_ne_zero (by rw [hQ, h0, C_0])
     refine ⟨Q.coeff 0, hc, hQ, ?_⟩
     ext k
     rw [coeff_C_mul, PowerSeries.coeff_trunc]
     by_cases hk : k < m + 1
-    · have := h.4 k (by omega)
+    · have := h.coeff_eq_zero k (by omega)
       rw [hQ, map_sub, Polynomial.coe_C, PowerSeries.coeff_C_mul, Polynomial.coeff_coe,
         sub_eq_zero] at this
       simp only [hk, ↓reduceIte, this]
     · simp only [hk, ↓reduceIte, mul_zero]
-      exact coeff_eq_zero_of_natDegree_lt (by have := h.1; omega)
+      exact coeff_eq_zero_of_natDegree_lt (by have := h.natDegree_num; omega)
   · rintro ⟨c, hc, rfl, rfl⟩
     refine ⟨?_, by rw [natDegree_C], fun h0 => hc (C_eq_zero.mp h0), ?_⟩
     · exact natDegree_C_mul_le _ _ |>.trans

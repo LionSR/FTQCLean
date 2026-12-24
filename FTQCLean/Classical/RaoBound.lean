@@ -51,25 +51,26 @@ Hamming ball of radius `⌊t/2⌋`. -/
 theorem card_ball_le {A : Finset (ι → ZMod 2)} {t : ℕ} (hA : IsBalanced A t) (hne : A.Nonempty) :
     #(univ.filter fun v : ι → ZMod 2 => hammingNorm v ≤ t / 2) ≤ #A := by
   set Ball := univ.filter fun v : ι → ZMod 2 => hammingNorm v ≤ t / 2
-  let w : Ball → A → ℂ := fun v a => sgn (a.1 ⬝ᵥ v.1)
+  let w : Ball → A → ℂ := fun v a => sgn (a.val ⬝ᵥ v.val)
   have horth : ∀ u v : Ball, ∑ a : A, w u a * w v a = if u = v then (#A : ℂ) else 0 := by
     intro u v
     simp only [w, ← sgn_add, ← dotProduct_add]
-    rw [sum_coe_sort A (fun a => sgn (a ⬝ᵥ (u.1 + v.1)))]
+    rw [sum_coe_sort A (fun a => sgn (a ⬝ᵥ (u.val + v.val)))]
     split_ifs with huv
     · subst huv
-      have : ∀ a ∈ A, sgn (a ⬝ᵥ (u.1 + u.1)) = 1 := fun a _ => by
+      have : ∀ a ∈ A, sgn (a ⬝ᵥ (u.val + u.val)) = 1 := fun a _ => by
         rw [dotProduct_add, sgn_add, sgn_mul_self]
       rw [sum_congr rfl this, sum_const, nsmul_eq_mul, mul_one]
     · refine hA _ (fun h => huv (Subtype.ext ?_)) ?_
       · funext i
         have := congrFun h i
         simp only [Pi.add_apply, Pi.zero_apply] at this
-        rcases zmod2_cases (u.1 i) with h1 | h1 <;> rcases zmod2_cases (v.1 i) with h2 | h2 <;>
+        rcases zmod2_cases (u.val i) with h1 | h1 <;> rcases zmod2_cases (v.val i) with h2 | h2 <;>
           simp_all
-      · have hu := (mem_filter.1 u.2).2
-        have hv := (mem_filter.1 v.2).2
-        calc hammingNorm (u.1 + v.1) ≤ hammingNorm u.1 + hammingNorm v.1 := hammingNorm_add_le _ _
+      · have hu := (mem_filter.1 u.property).2
+        have hv := (mem_filter.1 v.property).2
+        calc hammingNorm (u.val + v.val) ≤ hammingNorm u.val + hammingNorm v.val :=
+              hammingNorm_add_le _ _
           _ ≤ t := by omega
   have hli : LinearIndependent ℂ w := by
     rw [Fintype.linearIndependent_iff]

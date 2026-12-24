@@ -148,7 +148,7 @@ theorem Z_eq (hy : ∀ i, y i ^ 2 = 1) (hh : ∀ t i, h t i ^ 2 = 1) {d : ι →
   have hA : 0 < A := exp_pos _
   have hr : 0 < (1 - ε) / ε := div_pos (by linarith) he0
   have hA2 : A ^ 2 = (1 - ε) / ε := by
-    rw [← exp_nat_mul, alpha]
+    rw [← exp_natCast_mul, alpha]
     push_cast
     rw [mul_div_cancel₀ _ (two_ne_zero), exp_log hr]
   have hinv : exp (-alpha y h d t) = A⁻¹ := by rw [exp_neg]
@@ -179,7 +179,7 @@ theorem trainErr_le_exp [Nonempty ι] (hy : ∀ i, y i ^ 2 = 1) (hh : ∀ t i, h
   set ε := err y h (D y h t) t
   -- `4 ε (1 - ε) = 1 - 4 (½ - ε)² ≤ 1 - 4 γ² ≤ exp(-4 γ²)`
   have hq : 4 * (ε * (1 - ε)) ≤ exp (-2 * γ t ^ 2) ^ 2 := by
-    rw [← exp_nat_mul]
+    rw [← exp_natCast_mul]
     have hg : γ t ≤ 1 / 2 - ε := by linarith [he t]
     have hg2 : γ t ^ 2 ≤ (1 / 2 - ε) ^ 2 := pow_le_pow_left₀ (hγ0 t) hg 2
     have := add_one_le_exp (-(4 * γ t ^ 2))

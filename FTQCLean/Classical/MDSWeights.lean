@@ -50,7 +50,7 @@ theorem mem_vanishOff {T : Finset ι} {c : ι → K} : c ∈ vanishOff T ↔ ∀
 theorem finrank_vanishOff (T : Finset ι) : finrank K (vanishOff (K := K) T) = #T := by
   classical
   let e : vanishOff (K := K) T ≃ₗ[K] (T → K) :=
-    { toFun := fun w i => w.1 i
+    { toFun := fun w i => w.val i
       invFun := fun f => ⟨fun i => if h : i ∈ T then f ⟨i, h⟩ else 0, fun i hi => by simp [hi]⟩
       map_add' := fun _ _ => rfl
       map_smul' := fun _ _ => rfl
@@ -58,7 +58,7 @@ theorem finrank_vanishOff (T : Finset ι) : finrank K (vanishOff (K := K) T) = #
         ext i
         by_cases hi : i ∈ T
         · simp [hi]
-        · simp [hi, w.2 i hi]
+        · simp [hi, w.property i hi]
       right_inv := fun f => by
         funext i
         simp }
@@ -100,9 +100,9 @@ theorem finrank_inf_vanishOff (C : LinearCode K ι)
         (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
           (by rw [finrank_coord, hS])).1 hinj
       obtain ⟨c, hc⟩ := hsurj fun i => y i
-      have hy : y = c.1 + (y - c.1) := by abel
+      have hy : y = c.val + (y - c.val) := by abel
       rw [hy]
-      refine Submodule.add_mem_sup c.2 fun i hi => ?_
+      refine Submodule.add_mem_sup c.property fun i hi => ?_
       have hiS : i ∈ S := hTS (mem_compl.2 hi)
       have := congrFun hc ⟨i, hiS⟩
       simp only [restrictTo_apply] at this

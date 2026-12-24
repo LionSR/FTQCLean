@@ -64,7 +64,8 @@ theorem apply_eq_of_rel {g : G} {c : X → C} (h : ∀ x, c (g • x) = c x) {a 
 
 /-- Colorings fixed by `g` are colorings of the cycles of `g`. -/
 def fixedEquiv (g : G) : fixedBy (X → C) g ≃ (Cycles g X → C) where
-  toFun c := Quotient.lift c.1 fun _ _ hab => apply_eq_of_rel ((fixed_iff g c.1).1 c.2) hab
+  toFun c := Quotient.lift c.val fun _ _ hab =>
+    apply_eq_of_rel ((fixed_iff g c.val).1 c.property) hab
   invFun f := ⟨fun x => f (Quotient.mk'' x), by
     change g • _ = _
     rw [fixed_iff]
@@ -74,7 +75,7 @@ def fixedEquiv (g : G) : fixedBy (X → C) g ≃ (Cycles g X → C) where
   left_inv c := rfl
   right_inv f := by
     funext q
-    induction q using Quotient.inductionOn' with
+    induction q using Quotient.inductionOn with
     | h x => rfl
 
 /-- The number of colorings fixed by `g` is `|C| ^ (#cycles of g)`. -/

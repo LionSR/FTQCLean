@@ -76,7 +76,7 @@ theorem least_change (B A : Matrix n n ℝ) {s : n → ℝ} (hs : s ⬝ᵥ s ≠
   have hy : y - B *ᵥ s = (A - B) *ᵥ s := by rw [sub_mulVec, hA]
   have hrow : ∀ i, ∑ j, (update B s y - B) i j ^ 2 = ((A - B) *ᵥ s) i ^ 2 / (s ⬝ᵥ s) := by
     intro i
-    simp only [update, add_sub_cancel_left, smul_apply, vecMulVec_apply, smul_eq_mul, hy]
+    simp only [update, add_sub_cancel_left, Matrix.smul_apply, vecMulVec_apply, smul_eq_mul, hy]
     have : ∀ j, ((s ⬝ᵥ s)⁻¹ * (((A - B) *ᵥ s) i * s j)) ^ 2 =
         ((A - B) *ᵥ s) i ^ 2 / (s ⬝ᵥ s) ^ 2 * (s j * s j) := by
       intro j; field_simp

@@ -30,7 +30,8 @@ theorem det_smul_one_add_smul {n : Type*} [Fintype n] [DecidableEq n] {Q : Matri
   set U := hQ.eigenvectorUnitary
   have hs := hQ.spectral_theorem
   rw [Unitary.conjStarAlgAut_apply] at hs
-  have hU : (U : Matrix n n ℝ) * star (U : Matrix n n ℝ) = 1 := Unitary.mul_star_self_of_mem U.2
+  have hU : (U : Matrix n n ℝ) * star (U : Matrix n n ℝ) = 1 :=
+    Unitary.mul_star_self_of_mem U.property
   have h1 : c • (1 : Matrix n n ℝ) + d • Q = (U : Matrix n n ℝ) *
       diagonal (fun i => c + d * hQ.eigenvalues i) * star (U : Matrix n n ℝ) := by
     have hd : diagonal (fun i => c + d * hQ.eigenvalues i) =
@@ -42,7 +43,7 @@ theorem det_smul_one_add_smul {n : Type*} [Fintype n] [DecidableEq n] {Q : Matri
     rw [hd, mul_add, add_mul, mul_smul_comm, smul_mul_assoc, mul_one, hU, mul_smul_comm,
       smul_mul_assoc, ← hs]
   rw [h1, det_mul, det_mul, det_diagonal, mul_comm, ← mul_assoc, ← det_mul,
-    Unitary.star_mul_self_of_mem U.2, det_one, one_mul]
+    Unitary.star_mul_self_of_mem U.property, det_one, one_mul]
 
 /-- The case `A = 1`: `det Q ^ (1 - t) ≤ det (t • 1 + (1 - t) • Q)`. -/
 theorem rpow_le_det_convex_one {n : Type*} [Fintype n] [DecidableEq n] {Q : Matrix n n ℝ}

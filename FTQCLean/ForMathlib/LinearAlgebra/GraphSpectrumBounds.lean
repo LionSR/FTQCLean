@@ -43,7 +43,7 @@ lemma norm_sq_basis (i : V) :
     ‖(G.adjMatrix ℝ).toEuclideanLin (EuclideanSpace.basisFun V ℝ i)‖ ^ 2 = G.degree i := by
   rw [EuclideanSpace.norm_sq_eq]
   simp only [EuclideanSpace.basisFun_apply]
-  simp only [ofLp_toLpLin, PiLp.ofLp_single, toLin'_apply, SimpleGraph.adjMatrix_mulVec_apply,
+  simp only [ofLp_toLpLin, PiLp.ofLp_single, SimpleGraph.adjMatrix_mulVec_apply,
     sum_pi_single', SimpleGraph.mem_neighborFinset, Real.norm_eq_abs, sq_abs, ite_pow, one_pow,
     ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, sum_boole, Nat.cast_inj]
   rw [← G.card_neighborFinset_eq_degree, G.neighborFinset_eq_filter]
@@ -94,7 +94,7 @@ theorem eigenvalue_last_le (hpos : 0 < n) :
   rw [← add_sum_erase _ _ (mem_univ z)] at hs
   have hle : ∑ j ∈ univ.erase z, l ⟨n - 1, by omega⟩ ≤ ∑ j ∈ univ.erase z, l j :=
     sum_le_sum fun j _ => hG.eigenvalues_antitone hn
-      (Fin.le_iff_val_le_val.2 (by have := j.2; simp only; omega))
+      (Fin.le_iff_val_le_val.2 (by have := j.isLt; simp only; omega))
   simp only [sum_const, card_erase_of_mem (mem_univ z), card_univ, Fintype.card_fin,
     nsmul_eq_mul] at hle
   have hn1 : ((n - 1 : ℕ) : ℝ) = n - 1 := by

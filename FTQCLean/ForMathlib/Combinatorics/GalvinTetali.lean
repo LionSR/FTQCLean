@@ -146,7 +146,7 @@ theorem card_homs_pow_le (N : B → Finset A) (d : ℕ) (hN : ∀ b, #(N b) = d)
         rw [hrdef, unif_eq_zero h] at hω
         exact lt_irrefl _ hω
       have hhom := (mem_filter.1 hmem).2
-      exact mem_filter.2 ⟨mem_univ _, fun a => hhom b a a.2⟩
+      exact mem_filter.2 ⟨mem_univ _, fun a => hhom b a a.property⟩
     have hL1 := ent_pair_le_of_mem hr hr1 (fun ω => res (N b) ω.1) (fun ω => ω.2 b)
       (common adj) hT
     have hL2 := ent_add_mul_le_log' hr hr1 (fun ω => res (N b) ω.1)
@@ -175,7 +175,7 @@ theorem card_homs_pow_le (N : B → Finset A) (d : ℕ) (hN : ∀ b, #(N b) = d)
   have hMpos : 0 < M := by
     obtain ⟨ω, hω⟩ := hne
     have hz : ω.2 b₀ ∈ common adj (res (N b₀) ω.1) :=
-      mem_filter.2 ⟨mem_univ _, fun a => (mem_filter.1 hω).2 b₀ a a.2⟩
+      mem_filter.2 ⟨mem_univ _, fun a => (mem_filter.1 hω).2 b₀ a a.property⟩
     have h1 : 1 ≤ homKdd adj d := by
       rw [← sum_common_pow adj (ι := N b₀) (by rw [Fintype.card_coe, hN b₀])]
       exact le_trans (Nat.one_le_pow d _ (card_pos.2 ⟨_, hz⟩))
