@@ -1028,6 +1028,7 @@ import FTQCLean.Classical.RandomRobust
 import FTQCLean.Classical.RandomRobustPuncture
 import FTQCLean.Classical.RandomSparseGeneric
 import FTQCLean.Classical.RandomProductExpansion
+import FTQCLean.Classical.RandomLinearRobust
 import FTQCLean.Classical.RandomLocalCodes
 import FTQCLean.Classical.RandomLocalCodesExist
 import FTQCLean.Classical.RandomLocalCodesPE
