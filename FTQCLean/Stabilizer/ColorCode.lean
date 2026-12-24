@@ -194,6 +194,31 @@ theorem four_dvd_hammingNorm_of_span {ι : Type*} [Fintype ι] {S : Set (ι → 
     · simp
     · simpa using iha
 
+/-- **The dual of `C_Z` for one logical qubit.** If `k = 1`, then `C_Z.dual` is spanned by `C_X`
+and any one of its words outside `C_X`. -/
+theorem CSSCode.C_Z_dual_eq_sup_span {V : Type*} [Fintype V] (C : CSSCode V)
+    (hk : C.toStabCode.numLogical = 1) {w : V → F2} (hmem : w ∈ C.C_Z.dual) (hw : w ∉ C.C_X) :
+    C.C_Z.dual = C.C_X ⊔ Submodule.span F2 {w} := by
+  have hne : w ≠ 0 := fun h0 => hw (h0 ▸ C.C_X.zero_mem)
+  have hle : C.C_X ⊔ Submodule.span F2 {w} ≤ C.C_Z.dual :=
+    sup_le C.orth ((Submodule.span_singleton_le_iff_mem _ _).2 hmem)
+  have hinf : C.C_X ⊓ Submodule.span F2 {w} = ⊥ := by
+    refine eq_bot_iff.2 fun v hv => ?_
+    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hv.2
+    rcases F2.eq_zero_or_eq_one c with rfl | rfl
+    · simp
+    · rw [one_smul] at hv
+      exact absurd hv.1 hw
+  have hadd1 := C.numLogical_toStabCode_add
+  have hadd2 := LinearCode.finrank_dual_add_finrank C.C_Z
+  have hsup := Submodule.finrank_sup_add_finrank_inf_eq C.C_X
+    (Submodule.span F2 {w})
+  rw [hinf, finrank_bot, add_zero, finrank_span_singleton hne] at hsup
+  have hfr : Module.finrank F2 ↥(C.C_X ⊔ Submodule.span F2 {w}) =
+      Module.finrank F2 C.C_Z.dual := by
+    omega
+  exact (Submodule.eq_of_le_of_finrank_eq hle hfr).symm
+
 end Helpers
 
 /-! ### Part 1: General 2D Color Codes and Automatic Transversal Full Clifford Group -/
@@ -355,26 +380,7 @@ theorem C_Z_dual_eq_sup_one (K : ColorComplex2D V F) (hodd : Odd (Fintype.card V
     obtain ⟨m, hm⟩ := hodd
     obtain ⟨r, hr⟩ := heven
     omega
-  have h1ne : (1 : V → F2) ≠ 0 := fun h0 => h1not (h0 ▸ K.toCSSCode.C_X.zero_mem)
-  have hle : K.toCSSCode.C_X ⊔ Submodule.span F2 {(1 : V → F2)} ≤ K.toCSSCode.C_Z.dual :=
-    sup_le K.toCSSCode.orth ((Submodule.span_singleton_le_iff_mem _ _).2 h1mem)
-  have hinf : K.toCSSCode.C_X ⊓ Submodule.span F2 {(1 : V → F2)} = ⊥ := by
-    refine eq_bot_iff.2 fun v hv => ?_
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hv.2
-    rcases F2.eq_zero_or_eq_one c with rfl | rfl
-    · simp
-    · rw [one_smul] at hv
-      exact absurd hv.1 h1not
-  have hadd1 := K.toCSSCode.numLogical_toStabCode_add
-  have hadd2 := LinearCode.finrank_dual_add_finrank K.toCSSCode.C_Z
-  have hsup := Submodule.finrank_sup_add_finrank_inf_eq K.toCSSCode.C_X
-    (Submodule.span F2 {(1 : V → F2)})
-  rw [hinf, finrank_bot, add_zero, finrank_span_singleton h1ne] at hsup
-  have hk' : K.toCSSCode.toStabCode.numLogical = 1 := hk
-  have hfr : Module.finrank F2 ↥(K.toCSSCode.C_X ⊔ Submodule.span F2 {(1 : V → F2)}) =
-      Module.finrank F2 K.toCSSCode.C_Z.dual := by
-    omega
-  exact (Submodule.eq_of_le_of_finrank_eq hle hfr).symm
+  exact CSSCode.C_Z_dual_eq_sup_span K.toCSSCode hk h1mem h1not
 
 /-- For an odd-length `k = 1` 2D color code, `XDistGE d` holds iff every vector in the single
 nontrivial logical coset `1 + C_X` has Hamming weight at least `d`. -/
@@ -2267,26 +2273,7 @@ theorem C_Z_dual_eq_sup_one (K : ColorComplex3D V C F) (hface : ∀ f, 2 ∣ (K.
     obtain ⟨m, hm⟩ := hodd
     obtain ⟨r, hr⟩ := h8
     omega
-  have h1ne : (1 : V → F2) ≠ 0 := fun h0 => h1not (h0 ▸ K.toCSSCode.C_X.zero_mem)
-  have hle : K.toCSSCode.C_X ⊔ Submodule.span F2 {(1 : V → F2)} ≤ K.toCSSCode.C_Z.dual :=
-    sup_le K.toCSSCode.orth ((Submodule.span_singleton_le_iff_mem _ _).2 h1mem)
-  have hinf : K.toCSSCode.C_X ⊓ Submodule.span F2 {(1 : V → F2)} = ⊥ := by
-    refine eq_bot_iff.2 fun v hv => ?_
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hv.2
-    rcases F2.eq_zero_or_eq_one c with rfl | rfl
-    · simp
-    · rw [one_smul] at hv
-      exact absurd hv.1 h1not
-  have hadd1 := K.toCSSCode.numLogical_toStabCode_add
-  have hadd2 := LinearCode.finrank_dual_add_finrank K.toCSSCode.C_Z
-  have hsup := Submodule.finrank_sup_add_finrank_inf_eq K.toCSSCode.C_X
-    (Submodule.span F2 {(1 : V → F2)})
-  rw [hinf, finrank_bot, add_zero, finrank_span_singleton h1ne] at hsup
-  have hk' : K.toCSSCode.toStabCode.numLogical = 1 := hk
-  have hfr : Module.finrank F2 ↥(K.toCSSCode.C_X ⊔ Submodule.span F2 {(1 : V → F2)}) =
-      Module.finrank F2 K.toCSSCode.C_Z.dual := by
-    omega
-  exact (Submodule.eq_of_le_of_finrank_eq hle hfr).symm
+  exact CSSCode.C_Z_dual_eq_sup_span K.toCSSCode hk h1mem h1not
 
 /-- **Automatic trilinear-form criterion for `k = 1` 3D color codes**: every `k = 1` 3D color code
 with even-weight faces on an odd number of qubits unconditionally satisfies
