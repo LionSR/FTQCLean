@@ -23,7 +23,7 @@ OTHER = {"sorry", "admit", "propext", "Classical.choice", "Quot.sound", "native_
          "fteval", "spec.lock", "FTQCLeanCert", "FTQC",
          # the library in skeleton/, which has no files when nothing is left to prove
          "FTQCSkel", "FTQCSkel.A.B"}
-SYMBOL = re.compile(r"[A-Za-z]\w?(?:_\w+)?'?$")  # mathematics such as p_Q, K' or Mᵀ
+SYMBOL = re.compile(r"[A-Za-z]\w?(?:_\w+)?'?(?:\.[12])?$")  # mathematics such as p_Q, K' or m.1
 
 
 def main():
