@@ -951,35 +951,8 @@ theorem xzzxGenerators_bulk (m : ℕ) (r c : Fin (2 * m))
       by_cases hr' : r'.val = r.val ∨ r'.val = r.val + 1 <;>
         by_cases hc' : c'.val = c.val ∨ c'.val = c.val + 1 <;> simp [hr', hc']
     rw [hHX]
-    constructor
-    · by_cases h1 : (r', c') = (⟨r.val, by omega⟩, ⟨c.val, by omega⟩) ∨
-          (r', c') = (⟨r.val + 1, by omega⟩, ⟨c.val + 1, by omega⟩)
-      · simp only [h1, ↓reduceIte]
-        simp only [Prod.mk.injEq, Fin.ext_iff] at h1
-        have hpar' : (r'.val + c'.val) % 2 ≠ 1 := by omega
-        have hbox : (r'.val = r.val ∨ r'.val = r.val + 1) ∧
-            (c'.val = c.val ∨ c'.val = c.val + 1) := by omega
-        simp [hpar', hbox]
-      · simp only [h1, ↓reduceIte]
-        simp only [Prod.mk.injEq, Fin.ext_iff, not_or] at h1
-        split_ifs with hp hb
-        · rfl
-        · exfalso; omega
-        · rfl
-    · by_cases h1 : (r', c') = (⟨r.val, by omega⟩, ⟨c.val + 1, by omega⟩) ∨
-          (r', c') = (⟨r.val + 1, by omega⟩, ⟨c.val, by omega⟩)
-      · simp only [h1, ↓reduceIte]
-        simp only [Prod.mk.injEq, Fin.ext_iff] at h1
-        have hpar' : (r'.val + c'.val) % 2 = 1 := by omega
-        have hbox : (r'.val = r.val ∨ r'.val = r.val + 1) ∧
-            (c'.val = c.val ∨ c'.val = c.val + 1) := by omega
-        simp [hpar', hbox]
-      · simp only [h1, ↓reduceIte]
-        simp only [Prod.mk.injEq, Fin.ext_iff, not_or] at h1
-        split_ifs with hp hb
-        · exfalso; omega
-        · rfl
-        · rfl
+    constructor <;> simp only [Prod.mk.injEq, Fin.ext_iff] <;> split_ifs <;>
+      first | rfl | (exfalso; omega)
   · simp only [bulkCheckIdx, hpar, ↓reduceIte]
     rw [xzzxGenerators_inr_x, xzzxGenerators_inr_z]
     have hHZ : rotHZ m (⟨c.val + 1, by omega⟩, ⟨(2 * m - 1 - r.val) / 2, by omega⟩) (r', c') =
@@ -997,35 +970,8 @@ theorem xzzxGenerators_bulk (m : ℕ) (r c : Fin (2 * m))
       by_cases hr' : r'.val = r.val ∨ r'.val = r.val + 1 <;>
         by_cases hc' : c'.val = c.val ∨ c'.val = c.val + 1 <;> simp [hr', hc']
     rw [hHZ]
-    constructor
-    · by_cases h1 : (r', c') = (⟨r.val, by omega⟩, ⟨c.val, by omega⟩) ∨
-          (r', c') = (⟨r.val + 1, by omega⟩, ⟨c.val + 1, by omega⟩)
-      · simp only [h1, ↓reduceIte]
-        simp only [Prod.mk.injEq, Fin.ext_iff] at h1
-        have hpar' : (r'.val + c'.val) % 2 = 1 := by omega
-        have hbox : (r'.val = r.val ∨ r'.val = r.val + 1) ∧
-            (c'.val = c.val ∨ c'.val = c.val + 1) := by omega
-        simp [hpar', hbox]
-      · simp only [h1, ↓reduceIte]
-        simp only [Prod.mk.injEq, Fin.ext_iff, not_or] at h1
-        split_ifs with hp hb
-        · exfalso; omega
-        · rfl
-        · rfl
-    · by_cases h1 : (r', c') = (⟨r.val, by omega⟩, ⟨c.val + 1, by omega⟩) ∨
-          (r', c') = (⟨r.val + 1, by omega⟩, ⟨c.val, by omega⟩)
-      · simp only [h1, ↓reduceIte]
-        simp only [Prod.mk.injEq, Fin.ext_iff] at h1
-        have hpar' : (r'.val + c'.val) % 2 ≠ 1 := by omega
-        have hbox : (r'.val = r.val ∨ r'.val = r.val + 1) ∧
-            (c'.val = c.val ∨ c'.val = c.val + 1) := by omega
-        simp [hpar', hbox]
-      · simp only [h1, ↓reduceIte]
-        simp only [Prod.mk.injEq, Fin.ext_iff, not_or] at h1
-        split_ifs with hp hb
-        · rfl
-        · exfalso; omega
-        · rfl
+    constructor <;> simp only [Prod.mk.injEq, Fin.ext_iff] <;> split_ifs <;>
+      first | rfl | (exfalso; omega)
 
 /-! ### Biased-noise 1D repetition decoupling for pure-`Z` and pure-`X` errors -/
 
