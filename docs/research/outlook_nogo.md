@@ -106,6 +106,24 @@ Novelty search: arXiv listings, a web search, the Delphi index and the sources o
 arbitrary gates was found. F. Unger's thesis (Amsterdam, 2008) could not be opened from here and
 should be checked by hand.
 
+### Conjecture suggested by numerics (A2, not proved)
+
+The contraction coefficient of the relative entropy with quantum side information for the qubit
+depolarizing channel is `2λ²/(1+λ)`. A local search over pairs of states
+(`relative_entropy_ratio.py`, 40 s per case) found the best ratios
+
+| side system | `λ` | best ratio found | `2λ²/(1+λ)` |
+| --- | --- | --- | --- |
+| dimension 1 | 0.5 | 0.2500 | (without side information: `λ²` = 0.25) |
+| dimension 2 | 0.5 | 0.3333 | 0.3333 |
+| dimension 2 | 0.25 | 0.1000 | 0.1000 |
+| dimension 3 | 0.5 | 0.3328 | 0.3333 |
+
+The value is approached by two Bell states mixed with nearly equal weights, a commuting family, so
+it is a lower bound for every `f`-divergence with a `χ²` expansion (computed by hand, not in Lean).
+The search is not an upper bound. If the conjecture holds, the threshold bound for arbitrary
+two-qubit operations improves from `0.3925` to `0.3597`, and `1/√(3k)` to `1/√(2k)`.
+
 ### Limits of A1
 
 For the transmission of *quantum* information Fawzi, Müller-Hermes and Shayeghi (2202.00119)
