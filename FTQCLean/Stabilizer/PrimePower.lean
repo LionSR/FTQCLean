@@ -536,87 +536,23 @@ open Classical in
 def projector (S : FieldStabCode p F ι) : Matrix (ι → F) (ι → F) ℂ :=
   (Nat.card S : ℂ)⁻¹ • ∑ P ∈ Finset.univ.filter (· ∈ S), FieldPauli.toMatrix P
 
-private theorem eq_projMatrix_of_isHermitian {n : Type*} [Fintype n] [DecidableEq n]
-    {Q : Submodule ℂ (n → ℂ)} {P : Matrix n n ℂ} (hH : P.IsHermitian)
-    (hmem : ∀ ψ, P *ᵥ ψ ∈ Q) (hfix : ∀ ψ ∈ Q, P *ᵥ ψ = ψ) :
-    P = Q.projMatrix := by
-  apply Matrix.mulVecLin_injective
-  refine LinearMap.ext fun φ => ?_
-  simp only [Matrix.mulVecLin_apply]
-  refine Matrix.eq_of_forall_star_dotProduct_eq (hmem φ) (Q.projMatrix_mulVec_mem φ) fun ψ hψ => ?_
-  rw [Matrix.star_dotProduct_mulVec, hH.eq, hfix ψ hψ, Q.star_dotProduct_projMatrix_mulVec hψ]
-
 /-- The group average of a `GF(q)` stabilizer is the orthogonal projector onto its code
 space. -/
 theorem projector_eq_projMatrix (S : FieldStabCode p F ι) :
     S.projector = S.codeSpace.projMatrix := by
   classical
-  have hcard_eq : (Finset.univ.filter (· ∈ S)).card = Nat.card S := by
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  refine eq_projMatrix_of_isHermitian ?_ ?_ ?_
-  · rw [projector, Matrix.IsHermitian, Matrix.conjTranspose_smul, Matrix.conjTranspose_sum]
-    have hstar : star ((Nat.card S : ℂ)⁻¹) = (Nat.card S : ℂ)⁻¹ := by simp
-    rw [hstar]
-    refine congrArg _ (Finset.sum_bij (fun P _ => P⁻¹) ?_ ?_ ?_ ?_)
-    · intro P hP
-      exact Finset.mem_filter.2 ⟨Finset.mem_univ _, inv_mem (Finset.mem_filter.1 hP).2⟩
-    · intro _ _ _ _ h
-      exact inv_injective h
-    · intro R hR
-      exact ⟨R⁻¹, Finset.mem_filter.2 ⟨Finset.mem_univ _, inv_mem (Finset.mem_filter.1 hR).2⟩,
-        inv_inv R⟩
-    · intro P _
-      exact FieldPauli.conjTranspose_toMatrix P
-  · intro ψ Q hQ
-    have hmul : FieldPauli.toMatrix Q * S.projector = S.projector := by
-      rw [projector, Matrix.mul_smul, Matrix.mul_sum]
-      congr 1
-      refine Finset.sum_bij (fun P _ => Q * P) ?_ ?_ ?_ ?_
-      · intro P hP
-        exact Finset.mem_filter.2 ⟨Finset.mem_univ _, mul_mem hQ (Finset.mem_filter.1 hP).2⟩
-      · intro _ _ _ _ h
-        exact mul_left_cancel h
-      · intro R hR
-        exact ⟨Q⁻¹ * R, Finset.mem_filter.2
-          ⟨Finset.mem_univ _, mul_mem (inv_mem hQ) (Finset.mem_filter.1 hR).2⟩, by simp⟩
-      · intro P _
-        rw [map_mul]
-    rw [Matrix.mulVec_mulVec, hmul]
-  · intro ψ hψ
-    rw [projector, Matrix.smul_mulVec, Matrix.sum_mulVec]
-    have hsum : ∑ P ∈ Finset.univ.filter (· ∈ S), FieldPauli.toMatrix P *ᵥ ψ =
-        (Nat.card S : ℂ) • ψ := by
-      calc ∑ P ∈ Finset.univ.filter (· ∈ S), FieldPauli.toMatrix P *ᵥ ψ
-          = ∑ _P ∈ Finset.univ.filter (· ∈ S), ψ :=
-            Finset.sum_congr rfl fun P hP => hψ P (Finset.mem_filter.1 hP).2
-        _ = (Finset.univ.filter (· ∈ S)).card • ψ := Finset.sum_const _
-        _ = (Nat.card S : ℂ) • ψ := by rw [hcard_eq, Nat.cast_smul_eq_nsmul]
-    rw [hsum, smul_smul, inv_mul_cancel₀ S.card_ne_zero, one_smul]
+  exact Matrix.groupAverage_eq_projMatrix (S := S.toSubgroup) FieldPauli.conjTranspose_toMatrix
+    fun _ => Iff.rfl
 
 /-- **Dimension of the code space**: `dim T(S) * |S| = q ^ n` (Gottesman, Proposition 8.5 and
 the remark after Definition 8.6, p. 132). -/
 theorem finrank_codeSpace_mul_card (S : FieldStabCode p F ι) :
     Module.finrank ℂ S.codeSpace * Nat.card S = Fintype.card F ^ Fintype.card ι := by
-  classical
-  have htr := congrArg Matrix.trace S.projector_eq_projMatrix
-  rw [Submodule.trace_projMatrix, projector, Matrix.trace_smul, smul_eq_mul, Matrix.trace_sum]
-    at htr
-  have hsum : ∑ P ∈ Finset.univ.filter (· ∈ S), (FieldPauli.toMatrix P).trace =
-      (Fintype.card F : ℂ) ^ Fintype.card ι := by
-    rw [Finset.sum_eq_single (1 : FieldPauli p F ι)]
-    · rw [map_one, Matrix.trace_one, Fintype.card_fun, Nat.cast_pow]
-    · intro P hP hP1
+  have h := Matrix.finrank_mul_card_of_trace_eq_zero (S := S.toSubgroup) (Q := S.codeSpace)
+    FieldPauli.conjTranspose_toMatrix (fun _ => Iff.rfl) fun P hP hP1 => by
       rw [FieldPauli.trace_toMatrix, ite_eq_right]
-      intro h0
-      exact hP1 (S.eq_one_of_toSymp_eq_zero (Finset.mem_filter.1 hP).2 h0)
-    · intro h1
-      exact absurd (Finset.mem_filter.2 ⟨Finset.mem_univ _, one_mem S⟩) h1
-  rw [hsum] at htr
-  have hmul : (Module.finrank ℂ S.codeSpace : ℂ) * (Nat.card S : ℂ) =
-      (Fintype.card F : ℂ) ^ Fintype.card ι := by
-    rw [← htr, mul_comm ((Nat.card S : ℂ)⁻¹), mul_assoc, inv_mul_cancel₀ S.card_ne_zero,
-      mul_one]
-  exact_mod_cast hmul
+      exact fun h0 => hP1 (S.eq_one_of_toSymp_eq_zero hP h0)
+  rwa [Fintype.card_fun] at h
 
 /-- The code space of a `GF(q)` stabilizer is nonzero. -/
 theorem codeSpace_ne_bot (S : FieldStabCode p F ι) : S.codeSpace ≠ ⊥ := by
@@ -682,52 +618,15 @@ pp. 132-133). -/
 theorem toMatrix_mem_detectable_iff {S : FieldStabCode p F ι} {P : FieldPauli p F ι} :
     FieldPauli.toMatrix P ∈ QCode.detectable S.codeSpace ↔
       (P ∈ S.normalizer → P.toSymp ∈ S.hat) := by
-  classical
   constructor
   · rintro ⟨c, hc⟩ hP
-    have hact : ∀ φ ∈ S.codeSpace, FieldPauli.toMatrix P *ᵥ φ = c • φ := fun φ hφ =>
-      Matrix.eq_of_forall_star_dotProduct_eq (toMatrix_mulVec_mem_codeSpace hP hφ)
-        (S.codeSpace.smul_mem c hφ) fun ψ hψ => by
-          rw [hc ψ hψ φ hφ, dotProduct_smul, smul_eq_mul]
-    have hc_ne : c ≠ 0 := by
-      intro hc0
-      obtain ⟨ψ₀, hψ₀, hψ₀_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot S.codeSpace_ne_bot
-      have h0 : FieldPauli.toMatrix P *ᵥ ψ₀ = 0 := by rw [hact ψ₀ hψ₀, hc0, zero_smul]
-      have h1 : ψ₀ = 0 := by
-        calc ψ₀ = FieldPauli.toMatrix (P⁻¹ * P) *ᵥ ψ₀ := by
-              rw [inv_mul_cancel, map_one, one_mulVec]
-          _ = FieldPauli.toMatrix P⁻¹ *ᵥ (FieldPauli.toMatrix P *ᵥ ψ₀) := by
-              rw [map_mul, ← Matrix.mulVec_mulVec]
-          _ = 0 := by rw [h0, Matrix.mulVec_zero]
-      exact hψ₀_ne h1
-    have hmul : FieldPauli.toMatrix P * S.projector = c • S.projector := by
-      apply Matrix.mulVecLin_injective
-      refine LinearMap.ext fun ψ => ?_
-      simp only [Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec, Matrix.smul_mulVec]
-      exact hact _ (S.projector_eq_projMatrix ▸ S.codeSpace.projMatrix_mulVec_mem ψ)
-    by_contra hnot
-    have htr := congrArg Matrix.trace hmul
-    rw [Matrix.trace_smul, smul_eq_mul] at htr
-    conv_rhs at htr => rw [S.projector_eq_projMatrix, Submodule.trace_projMatrix]
-    have htr0 : (FieldPauli.toMatrix P * S.projector).trace = 0 := by
-      rw [projector, Matrix.mul_smul, Matrix.mul_sum, Matrix.trace_smul, smul_eq_mul,
-        Matrix.trace_sum]
-      have hsum0 : ∑ Q ∈ Finset.univ.filter (· ∈ S),
-          (FieldPauli.toMatrix P * FieldPauli.toMatrix Q).trace = 0 := by
-        refine Finset.sum_eq_zero fun Q hQ => ?_
-        rw [← map_mul, FieldPauli.trace_toMatrix, ite_eq_right]
-        intro hsymp
-        have hP_eq : P.toSymp = Q⁻¹.toSymp := by
-          rw [GenPauli.toSymp_mul] at hsymp
-          rw [GenPauli.toSymp_inv]
-          exact eq_neg_of_add_eq_zero_left hsymp
-        exact hnot (hP_eq ▸ toSymp_mem_hat (inv_mem (Finset.mem_filter.1 hQ).2))
-      rw [hsum0, mul_zero]
-    rw [htr0] at htr
-    have hdim : (Module.finrank ℂ S.codeSpace : ℂ) ≠ 0 := by
-      rw [Nat.cast_ne_zero]
-      exact fun h0 => S.codeSpace_ne_bot (Submodule.finrank_eq_zero.1 h0)
-    exact mul_ne_zero hc_ne hdim htr.symm
+    obtain ⟨Q, hQ, htr⟩ := Matrix.exists_trace_ne_zero_of_compression_eq_smul (S := S.toSubgroup)
+      FieldPauli.conjTranspose_toMatrix (fun _ => Iff.rfl) S.codeSpace_ne_bot
+      (fun Q hQ => (GenPauli.toMatrix_commute _ (hP Q hQ)).eq) hc
+    rw [FieldPauli.trace_toMatrix, ne_eq, ite_eq_right_iff, Classical.not_imp,
+      GenPauli.toSymp_mul] at htr
+    rw [eq_neg_of_add_eq_zero_left htr.1, ← GenPauli.toSymp_inv]
+    exact toSymp_mem_hat (inv_mem hQ)
   · intro h
     by_cases hP : P ∈ S.normalizer
     · obtain ⟨a, ha⟩ := toSymp_mem_hat_iff.1 (h hP)
@@ -747,26 +646,8 @@ theorem toMatrix_mem_detectable_iff {S : FieldStabCode p F ι} {P : FieldPauli p
           (h1.trans (AddChar.map_zero_eq_one (QuditPauli.phaseChar p)).symm))
       refine ⟨0, fun ψ hψ φ hφ => ?_⟩
       rw [zero_mul]
-      have hQpsi : (FieldPauli.toMatrix Q)ᴴ *ᵥ ψ = ψ := by
-        rw [FieldPauli.conjTranspose_toMatrix]
-        exact hψ Q⁻¹ (inv_mem hQ)
-      have heq : star ψ ⬝ᵥ (FieldPauli.toMatrix P *ᵥ φ) =
-          ω * (star ψ ⬝ᵥ (FieldPauli.toMatrix P *ᵥ φ)) := by
-        calc star ψ ⬝ᵥ (FieldPauli.toMatrix P *ᵥ φ)
-            = star ((FieldPauli.toMatrix Q)ᴴ *ᵥ ψ) ⬝ᵥ (FieldPauli.toMatrix P *ᵥ φ) := by
-                rw [hQpsi]
-          _ = star ψ ⬝ᵥ (FieldPauli.toMatrix Q *ᵥ (FieldPauli.toMatrix P *ᵥ φ)) :=
-                (Matrix.star_dotProduct_mulVec _ _ _).symm
-          _ = star ψ ⬝ᵥ ((FieldPauli.toMatrix Q * FieldPauli.toMatrix P) *ᵥ φ) := by
-                rw [Matrix.mulVec_mulVec]
-          _ = star ψ ⬝ᵥ ((ω • (FieldPauli.toMatrix P * FieldPauli.toMatrix Q)) *ᵥ φ) := by
-                rw [GenPauli.toMatrix_mul_comm]; rfl
-          _ = ω * (star ψ ⬝ᵥ (FieldPauli.toMatrix P *ᵥ (FieldPauli.toMatrix Q *ᵥ φ))) := by
-                rw [Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, dotProduct_smul, smul_eq_mul]
-          _ = ω * (star ψ ⬝ᵥ (FieldPauli.toMatrix P *ᵥ φ)) := by rw [hφ Q hQ]
-      have hsub : (ω - 1) * (star ψ ⬝ᵥ (FieldPauli.toMatrix P *ᵥ φ)) = 0 := by
-        rw [sub_mul, one_mul, ← heq, sub_self]
-      exact (mul_eq_zero.1 hsub).resolve_left (sub_ne_zero.2 hω_ne)
+      exact Matrix.star_dotProduct_mulVec_eq_zero_of_phase hω_ne (GenPauli.toMatrix_mul_comm _ Q P)
+        (by rw [FieldPauli.conjTranspose_toMatrix]; exact hψ Q⁻¹ (inv_mem hQ)) (hφ Q hQ)
 
 /-- The Hilbert-space distance predicate of `T(S)` agrees with `S.DistGE`. -/
 theorem distGE_codeSpace_iff {S : FieldStabCode p F ι} {d : ℕ} :

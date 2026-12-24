@@ -1503,6 +1503,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.RichardsonIteration
 import FTQCLean.ForMathlib.LinearAlgebra.GraphWalks
 import FTQCLean.ForMathlib.Matrix.EuclideanBridge
 import FTQCLean.ForMathlib.Matrix.FlatteningRank
+import FTQCLean.ForMathlib.Matrix.GroupAverage
 import FTQCLean.ForMathlib.Matrix.StarDotProduct
 import FTQCLean.ForMathlib.Probability.BooleanMoebius
 import FTQCLean.ForMathlib.Probability.DecodeMarginal

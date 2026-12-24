@@ -50,39 +50,13 @@ theorem toMatrix_mem_detectable_iff {P : Pauli ι} :
     toMatrix P ∈ QCode.detectable S.codeSpace ↔ (P ∈ S.normalizer → P.toSymp ∈ S.hat) := by
   constructor
   · rintro ⟨c, hc⟩ hP
-    have hact : ∀ φ ∈ S.codeSpace, toMatrix P *ᵥ φ = c • φ := fun φ hφ =>
-      Matrix.eq_of_forall_star_dotProduct_eq (toMatrix_mulVec_mem_codeSpace hP hφ)
-        (S.codeSpace.smul_mem c hφ) fun ψ hψ => by
-          rw [hc ψ hψ φ hφ, dotProduct_smul, smul_eq_mul]
-    obtain ⟨ψ₀, hψ₀, hψ₀_ne⟩ :=
-      Submodule.exists_mem_ne_zero_of_ne_bot S.codeSpace_ne_bot
-    have hsq : toMatrix (P * P) *ᵥ ψ₀ = (c * c) • ψ₀ := by
-      rw [map_mul, ← Matrix.mulVec_mulVec, hact ψ₀ hψ₀, Matrix.mulVec_smul, hact ψ₀ hψ₀,
-        smul_smul]
-    have hcc : c * c = 1 ∨ c * c = -1 := by
-      rcases Pauli.mul_self_eq_one_or P with h1 | h1
-      · rw [h1, map_one, Matrix.one_mulVec] at hsq
-        exact Or.inl (smul_left_injective ℂ hψ₀_ne (by dsimp only; rwa [one_smul])).symm
-      · rw [h1, toMatrix_neg, map_one, Matrix.neg_mulVec, Matrix.one_mulVec] at hsq
-        exact Or.inr (smul_left_injective ℂ hψ₀_ne (by dsimp only; rwa [neg_one_smul])).symm
-    have hphase : ∃ a : ZMod 4, Complex.I ^ a.val * c = 1 := by
-      rcases hcc with h1 | h1
-      · rcases mul_self_eq_one_iff.1 h1 with rfl | rfl
-        · exact ⟨0, by simp⟩
-        · exact ⟨2, by rw [show (2 : ZMod 4).val = 2 from rfl, Complex.I_sq]; ring⟩
-      · have hI : (c - Complex.I) * (c + Complex.I) = 0 := by
-          linear_combination h1 - Complex.I_mul_I
-        rcases mul_eq_zero.1 hI with h2 | h2
-        · have hcI : c = Complex.I := sub_eq_zero.1 h2
-          exact ⟨3, by rw [hcI, show (3 : ZMod 4).val = 3 from rfl, Complex.I_pow_three]; simp⟩
-        · have hcI : c = -Complex.I := eq_neg_of_add_eq_zero_left h2
-          exact ⟨1, by rw [hcI, show (1 : ZMod 4).val = 1 from rfl, pow_one]; simp⟩
-    obtain ⟨a, ha⟩ := hphase
-    refine toSymp_mem_hat_iff.2 ⟨a, ?_⟩
-    rw [← mem_toSubgroup, ← S.pauliStabilizer_codeSpace]
-    intro φ hφ
-    rw [map_mul, toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_mulVec, hact φ hφ,
-      smul_smul, ha, one_smul]
+    obtain ⟨Q, hQ, htr⟩ := Matrix.exists_trace_ne_zero_of_compression_eq_smul (S := S.toSubgroup)
+      conjTranspose_toMatrix (fun _ => Iff.rfl) S.codeSpace_ne_bot
+      (fun Q hQ => (GenPauli.toMatrix_commute _ (hP Q hQ)).eq) hc
+    rw [Pauli.trace_toMatrix, ne_eq, ite_eq_right_iff, Classical.not_imp, GenPauli.toSymp_mul]
+      at htr
+    rw [eq_neg_of_add_eq_zero_left htr.1, ← GenPauli.toSymp_inv]
+    exact toSymp_mem_hat (inv_mem hQ)
   · intro h
     by_cases hP : P ∈ S.normalizer
     · obtain ⟨a, ha⟩ := toSymp_mem_hat_iff.1 (h hP)

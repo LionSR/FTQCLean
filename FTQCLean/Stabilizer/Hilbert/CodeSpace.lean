@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.ForMathlib.Matrix.EuclideanBridge
+import FTQCLean.ForMathlib.Matrix.GroupAverage
 import FTQCLean.Pauli.Matrix.Qubit
 import FTQCLean.Pauli.Matrix.Tensor
 import FTQCLean.Quantum.Code.Basic
@@ -183,56 +183,12 @@ p. 48). It is the orthogonal projector onto the code space, see `projector_eq_pr
 noncomputable def projector (S : StabCode ι) : Matrix (ι → F2) (ι → F2) ℂ :=
   (Nat.card S : ℂ)⁻¹ • ∑ P ∈ Finset.univ.filter (· ∈ S), toMatrix P
 
-private theorem eq_projMatrix_of_isHermitian {n : Type*} [Fintype n] [DecidableEq n]
-    {Q : Submodule ℂ (n → ℂ)} {P : Matrix n n ℂ} (hH : P.IsHermitian)
-    (hmem : ∀ ψ, P *ᵥ ψ ∈ Q) (hfix : ∀ ψ ∈ Q, P *ᵥ ψ = ψ) :
-    P = Q.projMatrix := by
-  apply Matrix.mulVecLin_injective
-  refine LinearMap.ext fun φ => ?_
-  simp only [Matrix.mulVecLin_apply]
-  refine eq_of_forall_star_dotProduct_eq (hmem φ) (Q.projMatrix_mulVec_mem φ) fun ψ hψ => ?_
-  rw [Matrix.star_dotProduct_mulVec, hH.eq, hfix ψ hψ, Q.star_dotProduct_projMatrix_mulVec hψ]
-
 /-- The average of the elements of a stabilizer is the orthogonal projector onto its code space
 (Gottesman, eq. (3.10), p. 48). -/
 theorem projector_eq_projMatrix (S : StabCode ι) : S.projector = S.codeSpace.projMatrix := by
   classical
-  have hcard_eq : (Finset.univ.filter (· ∈ S)).card = Nat.card S := by
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  have hcard_ne : (Nat.card S : ℂ) ≠ 0 := by
-    rw [S.card_eq]
-    exact_mod_cast (pow_pos two_pos S.rank).ne'
-  refine eq_projMatrix_of_isHermitian ?_ ?_ ?_
-  · rw [projector, Matrix.IsHermitian, Matrix.conjTranspose_smul, Matrix.conjTranspose_sum]
-    have hstar : star ((Nat.card S : ℂ)⁻¹) = (Nat.card S : ℂ)⁻¹ := by simp
-    rw [hstar]
-    refine congrArg _ (Finset.sum_congr rfl fun P hP => ?_)
-    exact (isHermitian_toMatrix_iff.2 (S.isHermitian (Finset.mem_filter.1 hP).2)).eq
-  · intro ψ Q hQ
-    have hmul : toMatrix Q * S.projector = S.projector := by
-      rw [projector, Matrix.mul_smul, Matrix.mul_sum]
-      congr 1
-      refine Finset.sum_bij (fun P _ => Q * P) ?_ ?_ ?_ ?_
-      · intro P hP
-        exact Finset.mem_filter.2 ⟨Finset.mem_univ _, mul_mem hQ (Finset.mem_filter.1 hP).2⟩
-      · intro P₁ _ P₂ _ h
-        exact mul_left_cancel h
-      · intro R hR
-        refine ⟨Q⁻¹ * R, Finset.mem_filter.2
-          ⟨Finset.mem_univ _, mul_mem (inv_mem hQ) (Finset.mem_filter.1 hR).2⟩, ?_⟩
-        simp
-      · intro P _
-        rw [map_mul]
-    rw [Matrix.mulVec_mulVec, hmul]
-  · intro ψ hψ
-    rw [projector, Matrix.smul_mulVec, Matrix.sum_mulVec]
-    have hsum : ∑ P ∈ Finset.univ.filter (· ∈ S), toMatrix P *ᵥ ψ = (Nat.card S : ℂ) • ψ := by
-      calc ∑ P ∈ Finset.univ.filter (· ∈ S), toMatrix P *ᵥ ψ
-          = ∑ _P ∈ Finset.univ.filter (· ∈ S), ψ :=
-            Finset.sum_congr rfl fun P hP => hψ P (Finset.mem_filter.1 hP).2
-        _ = (Finset.univ.filter (· ∈ S)).card • ψ := Finset.sum_const _
-        _ = (Nat.card S : ℂ) • ψ := by rw [hcard_eq, Nat.cast_smul_eq_nsmul]
-    rw [hsum, smul_smul, inv_mul_cancel₀ hcard_ne, one_smul]
+  exact Matrix.groupAverage_eq_projMatrix (S := S.toSubgroup) conjTranspose_toMatrix
+    fun _ => Iff.rfl
 
 /-- The projector onto the code space is the product of the projectors `(1 + M i) / 2` over a
 generating family (Gottesman, eq. (3.9), p. 48). The family need not be independent. -/
@@ -297,7 +253,7 @@ theorem IsGeneratedBy.projector_eq_prod {S : StabCode ι} {r : ℕ} {M : Fin r �
       rw [List.prod_cons, ← Matrix.mulVec_mulVec,
         ih (fun C hCL => hB C (List.mem_cons_of_mem B hCL)), hB B List.mem_cons_self]
   rw [S.projector_eq_projMatrix]
-  refine (eq_projMatrix_of_isHermitian ?_ ?_ ?_).symm
+  refine (Submodule.eq_projMatrix_of_isHermitian ?_ ?_ ?_).symm
   · refine isHermitian_prod _ ?_ ?_
     · intro B hB
       obtain ⟨i, rfl⟩ := List.mem_ofFn.1 hB
@@ -328,27 +284,11 @@ theorem IsGeneratedBy.projector_eq_prod {S : StabCode ι} {r : ℕ} {M : Fin r �
 (Gottesman, Proposition 3.3, p. 48, without subtraction). -/
 theorem finrank_codeSpace_mul_card (S : StabCode ι) :
     finrank ℂ S.codeSpace * Nat.card S = 2 ^ Fintype.card ι := by
-  classical
-  have htr := congrArg Matrix.trace S.projector_eq_projMatrix
-  rw [Submodule.trace_projMatrix, projector, Matrix.trace_smul, smul_eq_mul, Matrix.trace_sum]
-    at htr
-  have hsum : ∑ P ∈ Finset.univ.filter (· ∈ S), (toMatrix P).trace =
-      (2 : ℂ) ^ Fintype.card ι := by
-    rw [Finset.sum_eq_single (1 : Pauli ι)]
-    · rw [map_one, Matrix.trace_one, Fintype.card_fun, ZMod.card, Nat.cast_pow, Nat.cast_ofNat]
-    · intro P hP hP1
-      rw [Pauli.trace_toMatrix, ite_eq_right]
-      intro h0
-      exact hP1 (S.eq_one_of_toSymp_eq_zero (Finset.mem_filter.1 hP).2 h0)
-    · intro h1
-      exact absurd (Finset.mem_filter.2 ⟨Finset.mem_univ _, one_mem S⟩) h1
-  rw [hsum] at htr
-  have hcard_ne : (Nat.card S : ℂ) ≠ 0 := by
-    rw [S.card_eq]
-    exact_mod_cast (pow_pos two_pos S.rank).ne'
-  have hmul : (finrank ℂ S.codeSpace : ℂ) * (Nat.card S : ℂ) = (2 : ℂ) ^ Fintype.card ι := by
-    rw [← htr, mul_comm ((Nat.card S : ℂ)⁻¹), mul_assoc, inv_mul_cancel₀ hcard_ne, mul_one]
-  exact_mod_cast hmul
+  have h := Matrix.finrank_mul_card_of_trace_eq_zero (S := S.toSubgroup) (Q := S.codeSpace)
+    conjTranspose_toMatrix (fun _ => Iff.rfl) fun P hP hP1 => by
+      rw [trace_toMatrix, ite_eq_right]
+      exact fun h0 => hP1 (S.eq_one_of_toSymp_eq_zero hP h0)
+  rwa [Fintype.card_fun, ZMod.card] at h
 
 /-- The code space of a stabilizer on `n` qubits with `r` independent generators has dimension
 `2 ^ k`, where `r + k = n` (Gottesman, Proposition 3.3, p. 48). -/
