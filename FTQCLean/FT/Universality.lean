@@ -309,19 +309,27 @@ theorem continuous_su2OfAxis :
   · have h : (fun p : ℝ × ℝ × ℝ × ℝ => (⟨p.1, -p.2.2.2⟩ : ℂ)) =
         fun p => (p.1 : ℂ) + ((-p.2.2.2 : ℝ) : ℂ) * Complex.I := by
       funext p; apply Complex.ext <;> simp
-    rw [h]; fun_prop
+    rw [h]
+    exact (Complex.continuous_ofReal.comp' continuous_fst).add
+      ((Complex.continuous_ofReal.comp' continuous_snd.snd.snd.neg).mul continuous_const)
   · have h : (fun p : ℝ × ℝ × ℝ × ℝ => (⟨-p.2.2.1, -p.2.1⟩ : ℂ)) =
         fun p => ((-p.2.2.1 : ℝ) : ℂ) + ((-p.2.1 : ℝ) : ℂ) * Complex.I := by
       funext p; apply Complex.ext <;> simp
-    rw [h]; fun_prop
+    rw [h]
+    exact (Complex.continuous_ofReal.comp' continuous_snd.snd.fst.neg).add
+      ((Complex.continuous_ofReal.comp' continuous_snd.fst.neg).mul continuous_const)
   · have h : (fun p : ℝ × ℝ × ℝ × ℝ => (⟨p.2.2.1, -p.2.1⟩ : ℂ)) =
         fun p => (p.2.2.1 : ℂ) + ((-p.2.1 : ℝ) : ℂ) * Complex.I := by
       funext p; apply Complex.ext <;> simp
-    rw [h]; fun_prop
+    rw [h]
+    exact (Complex.continuous_ofReal.comp' continuous_snd.snd.fst).add
+      ((Complex.continuous_ofReal.comp' continuous_snd.fst.neg).mul continuous_const)
   · have h : (fun p : ℝ × ℝ × ℝ × ℝ => (⟨p.1, p.2.2.2⟩ : ℂ)) =
         fun p => (p.1 : ℂ) + (p.2.2.2 : ℂ) * Complex.I := by
       funext p; apply Complex.ext <;> simp
-    rw [h]; fun_prop
+    rw [h]
+    exact (Complex.continuous_ofReal.comp' continuous_fst).add
+      ((Complex.continuous_ofReal.comp' continuous_snd.snd.snd).mul continuous_const)
 
 instance instIsTopologicalGroupSpecialUnitaryGroup {n : Type*} [Fintype n] [DecidableEq n] :
     IsTopologicalGroup (Matrix.specialUnitaryGroup n ℂ) where
