@@ -178,6 +178,7 @@ import FTQCLean.FT.AharonovBenOr.Hardware.Dimension.VotingRule
 import FTQCLean.FT.AharonovBenOr.Lattice.SharedThreshold
 import FTQCLean.FT.Threshold.AccuracyFamily
 import FTQCLean.FT.Threshold.CorrelatedNoise
+import FTQCLean.FT.Threshold.CorrelatedThreshold
 import FTQCLean.ForMathlib.Probability.DominatedMixture
 import FTQCLean.Stabilizer.FieldSingleton
 import FTQCLean.Stabilizer.FieldPropagation
