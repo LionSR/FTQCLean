@@ -60,20 +60,20 @@ noncomputable def round₂ (B : Ws →ₗ[ℂ] Wc →ₗ[ℂ] Matrix (∀ i, X i
 def IsCleanAt {V : Type} [Zero V] (Γp : ZMod r → V) (Λp : ZMod r → ZMod r → V) : Prop :=
   ∀ x y, Λp x y = if x = y then Γp y else 0
 
-/-- **A fault-tolerant gadget for the logical operator `Ū` of order `r` with gates selected by
-cat qudits** (Gottesman, proof of Lemma 13.5, last part). `Γs p a`, `Γc p a` are the operators of
-the locations at the cat value `a`, and `locS p`, `locC p` the spaces of operators of the
-locations. With arbitrary operators of the locations of `As`, `Ac` in place of the selected ones,
-the gadget is a fault-tolerant gate gadget for `Ū^a` with `s₀ + #As + #Ac` faults (`s₀` counts
-the faults of the parts of the gadget that do not depend on the cat). When `s₀ = 0`, the
-fault-free gadgets act on the code as `λ Ū^a`, the scalar `λ` being the same for all `a`. -/
+/-- **A fault-tolerant gadget for the powers of the logical operator `Ū` with gates selected by
+cat qudits with `r` values** (Gottesman, proof of Lemma 13.5, last part). `Γs p a`, `Γc p a` are
+the operators of the locations at the cat value `a`, and `locS p`, `locC p` the spaces of
+operators of the locations. With arbitrary operators of the locations of `As`, `Ac` in place of
+the selected ones, the gadget is a fault-tolerant gate gadget for `Ū^a` with `s₀ + #As + #Ac`
+faults (`s₀` counts the faults of the parts of the gadget that do not depend on the cat). When
+`s₀ = 0`, the fault-free gadgets act on the code as `λ Ū^a`, the scalar `λ` being the same for
+all `a`. -/
 structure IsMuxFT (D : IdealDecoder C t L) (Ubar : Matrix L L ℂ)
     (B : Ws →ₗ[ℂ] Wc →ₗ[ℂ] Matrix (∀ i, X i) (∀ i, X i) ℂ)
     (Ψs : MultilinearMap (RingHom.id ℂ) (fun _ : Ls => Vs) Ws)
     (Ψc : MultilinearMap (RingHom.id ℂ) (fun _ : Lc => Vc) Wc)
     (Γs : Ls → ZMod r → Vs) (Γc : Lc → ZMod r → Vc)
     (locS : Ls → Submodule ℂ Vs) (locC : Lc → Submodule ℂ Vc) (s₀ : ℕ) : Prop where
-  pow_eq_one : Ubar ^ r = 1
   mem_s : ∀ p a, Γs p a ∈ locS p
   mem_c : ∀ p a, Γc p a ∈ locC p
   clean : s₀ = 0 → ∃ lam : ℂ, ∀ a : ZMod r,
@@ -193,7 +193,7 @@ theorem exists_map_readout_eq_smul {P V W : Type} [Fintype P] [DecidableEq P] [A
 /-- **A round of a fault-tolerant gadget with selected gates, with errors `⨂ N p` on the cat
 qudits of `S`** and faults at `T`, is a round of the measurement of `Ū` with `s₀ + #S + #T`
 faults reporting `∑ m`. -/
-theorem IsMuxFT.round₂_piKron_catVec_isMeasRound [Nonempty L]
+theorem IsMuxFT.round₂_piKron_catVec_isMeasRound [Nonempty L] (hpow : Ubar ^ r = 1)
     (hI : IsMuxFT (r := r) D Ubar B Ψs Ψc Γs Γc locS locC s₀) (m : Ls ⊕ Lc → ZMod r)
     {S : Finset (Ls ⊕ Lc)} (N : Ls ⊕ Lc → Matrix (ZMod r) (ZMod r) ℂ) (hN : ∀ p ∉ S, N p = 1)
     {T : Finset (Ls ⊕ Lc)} {Λs : Ls → ZMod r → ZMod r → Vs} {Λc : Lc → ZMod r → ZMod r → Vc}
@@ -227,7 +227,7 @@ theorem IsMuxFT.round₂_piKron_catVec_isMeasRound [Nonempty L]
     refine Finset.sum_congr rfl fun a _ => ?_
     rw [hRs a, hRc a, map_smul, map_smul, LinearMap.smul_apply, smul_smul, mul_comm]
   have hP : ∀ a c : ZMod r, zpowMod Ubar a * eigProj Ubar c = ω (a * c) • eigProj Ubar c :=
-    CliffordMeasurement.zpowMod_mul_eigProj hI.pow_eq_one
+    CliffordMeasurement.zpowMod_mul_eigProj hpow
   have hcard : As.card + Ac.card ≤ S.card + T.card :=
     (Finset.card_toLeft_add_card_toRight).trans_le (Finset.card_union_le _ _)
   refine ⟨fun w hw G hG c => ?_, fun hs c hc => ?_⟩
@@ -266,7 +266,7 @@ theorem IsMuxFT.round₂_piKron_catVec_isMeasRound [Nonempty L]
 locations `T`, is a round of the measurement of `Ū` with `s₀ + s + #T` faults reporting `∑ m`:
 an error of a cat qudit reaches the gadget through the location of that qudit only, as a fault
 of that location would. -/
-theorem IsMuxFT.round₂_isMeasRound [Nonempty L]
+theorem IsMuxFT.round₂_isMeasRound [Nonempty L] (hpow : Ubar ^ r = 1)
     (hI : IsMuxFT (r := r) D Ubar B Ψs Ψc Γs Γc locS locC s₀) (m : Ls ⊕ Lc → ZMod r) {s : ℕ}
     {γ : (Ls ⊕ Lc → ZMod r) → ℂ}
     (hγ : γ ∈ filterSpace (X := fun _ : Ls ⊕ Lc => ZMod r) (QuditCat.catCode r (Ls ⊕ Lc)) s)
@@ -292,7 +292,7 @@ theorem IsMuxFT.round₂_isMeasRound [Nonempty L]
     refine iSup_le fun S => ?_
     rw [supportedOperators_eq_span_piKron, Submodule.span_le]
     rintro _ ⟨N, rfl⟩
-    exact (hI.round₂_piKron_catVec_isMeasRound m (S := S.val)
+    exact (hI.round₂_piKron_catVec_isMeasRound hpow m (S := S.val)
       (fun p => if p ∈ S.val then N p else 1) (fun p hp => by simp [hp]) hΛs hΛsT hΛc
       hΛcT).mono (by have := S.property; omega)
   have hle : filterSpace (X := fun _ : Ls ⊕ Lc => ZMod r)

@@ -121,8 +121,8 @@ theorem n_exSpec : (exSpec b op).n =
   rw [← Spec.length_ops, exSpec_ops]
   simp [length_ecRow, Nat.add_assoc]
 
-variable {Out : Type} {C : CSSTower.Circuit Out} (hPI : C.IsPrepInit) (hMF : C.IsMeasFinal)
-  {j : C.L} {op : CSSTower.Op C.Q} (hj : (j, op) ∈ C.prog)
+variable {Out : Type} {C : CSSTower.Circuit Out} {j : C.L} (hPI : C.PrepInitAt j)
+  (hMF : C.MeasFinalAt j) {op : CSSTower.Op C.Q} (hj : (j, op) ∈ C.prog)
 
 /-- **The qubits of the exRec of `j`** in `FT(C)`: the data blocks of the gadget of `j` and the
 ancilla blocks of the EC gadgets of its links. -/

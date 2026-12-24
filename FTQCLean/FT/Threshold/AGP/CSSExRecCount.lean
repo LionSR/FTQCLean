@@ -268,27 +268,28 @@ end Inst
 
 /-! ### The enumerators -/
 
-variable (hPI : C.IsPrepInit) (hMF : C.IsMeasFinal) (hMD : C.IsMeasDestructive)
+variable (hMD : C.IsMeasDestructive) (W : C.L → Bool)
+  (hPI : ∀ j, W j = false → C.PrepInitAt j) (hMF : ∀ j, W j = false → C.MeasFinalAt j)
+  (hW : ∀ j, W j = true → C.isMeasAt j = false ∧ ∀ k : C.Link, k.val.1 ≠ j)
 
 /-- **The enumerator of every location of `C`** in the level reduction of the simulation `FT(C)`
 with `M + 1 ≥ 3` attempts per ancilla is at most `50 720 q²` for `q ≤ 1 / 50720` (Gottesman,
-eq. (14.33)). -/
-theorem enumerator_psft_le {M : ℕ} (hM : 2 ≤ M) {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ 1 / 50720)
+eq. (14.33)), with idle locations `W`: an idle location has no malignant set, and only the term of
+its ancillas that fail every attempt. -/
+theorem enumerator_psftOn_le {M : ℕ} (hM : 2 ≤ M) {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ 1 / 50720)
     (j : C.L) :
-    ((psft hPI hMF hMD).levelReduction (M + 1)).enumerator j q ≤ 50720 * q ^ 2 := by
+    ((psftOn hMD W hPI hMF hW).levelReduction (M + 1)).enumerator j q ≤ 50720 * q ^ 2 := by
   classical
   obtain ⟨op, hx⟩ : ∃ op, (j, op) ∈ C.prog := by
     obtain ⟨⟨j', op⟩, hx, e⟩ := List.mem_map.mp (C.complete j)
     simp only at e
     subst e
     exact ⟨op, hx⟩
-  have h1 := PSWiring.sum_liftFam_le ecAnc (gadAnc C.prog) C.wiring (mal hPI hMF) j hq0
+  have h1 := PSWiring.sum_liftFam_le ecAnc (gadAnc C.prog) C.wiring (malOn W hPI hMF) j hq0
     (N := M + 1) (fun p => card_att_le (M + 1) p)
-  change ∑ S ∈ PSWiring.liftFam (N := M + 1) ecAnc (gadAnc C.prog) C.wiring (mal hPI hMF) j,
+  change ∑ S ∈ PSWiring.liftFam (N := M + 1) ecAnc (gadAnc C.prog) C.wiring (malOn W hPI hMF) j,
     q ^ #S ≤ _
   refine h1.trans ?_
-  rw [mal_eq hPI hMF hx]
-  have hP := sum_malOf_le hPI hMF hx hq0
   have hm := card_instFull_le hx
   have hR := rate_mInst_le (C.basis j) op (N := M + 1) (by omega) hq0 hq
   have hQ : 0 ≤ ((50 : ℕ) : ℝ) * q := mul_nonneg (Nat.cast_nonneg _) hq0
@@ -297,6 +298,20 @@ theorem enumerator_psft_le {M : ℕ} (hM : 2 ≤ M) {q : ℝ} (hq0 : 0 ≤ q) (h
   have hge1 : 1 ≤ 1 / (1 - ((50 : ℕ) : ℝ) * q) := by
     rw [le_div_iff₀ hpos]
     linarith
+  have hB : (#(PSWiring.instFull C.wiring j : Finset (AInst C.prog)) : ℝ) *
+      (((50 : ℕ) : ℝ) * q) ^ (M + 1) ≤ mInst op * (50 * q) ^ (M + 1) := by
+    push_cast
+    exact mul_le_mul_of_nonneg_right (by exact_mod_cast hm) (pow_nonneg (by linarith) _)
+  cases hWj : W j
+  swap
+  · simp only [malOn, hWj, ↓reduceDIte, sum_empty, zero_mul, zero_add]
+    refine hB.trans (le_trans ?_ hR)
+    refine le_add_of_nonneg_left (div_nonneg (by positivity) (pow_nonneg ?_ _))
+    linarith
+  have hPIj := hPI j hWj
+  have hMFj := hMF j hWj
+  rw [malOn_of_eq_false W hPI hMF hWj, mal_eq hPIj hMFj hx]
+  have hP := sum_malOf_le hPIj hMFj hx hq0
   have hprod : ∏ _x ∈ (PSWiring.instFull C.wiring j : Finset (AInst C.prog)),
       ∑ i ∈ range (M + 1), (((50 : ℕ) : ℝ) * q) ^ i ≤
         (1 / (1 - ((50 : ℕ) : ℝ) * q)) ^ mInst op := by
@@ -304,25 +319,29 @@ theorem enumerator_psft_le {M : ℕ} (hM : 2 ≤ M) {q : ℝ} (hq0 : 0 ≤ q) (h
       fun _ _ => PostSelect.geom_sum_le_inv hQ hCq (M + 1)).trans ?_
     rw [prod_const]
     exact pow_le_pow_right₀ hge1 hm
-  have hS0 : 0 ≤ ∑ M ∈ malOf hPI hMF hx, q ^ #M := sum_nonneg fun _ _ => pow_nonneg hq0 _
-  have hA : (∑ M ∈ malOf hPI hMF hx, q ^ #M) * ∏ _x ∈ (PSWiring.instFull C.wiring j :
+  have hS0 : 0 ≤ ∑ M ∈ malOf hPIj hMFj hx, q ^ #M := sum_nonneg fun _ _ => pow_nonneg hq0 _
+  have hA : (∑ M ∈ malOf hPIj hMFj hx, q ^ #M) * ∏ _x ∈ (PSWiring.instFull C.wiring j :
       Finset (AInst C.prog)), ∑ i ∈ range (M + 1), (((50 : ℕ) : ℝ) * q) ^ i ≤
       ((#((range (exSpec (C.basis j) op).n ×ˢ range (exSpec (C.basis j) op).n).filter fun x =>
         x.1 < x.2 ∧ (exSpec (C.basis j) op).IsMalignant {x.1, x.2}) : ℝ) * q ^ 2 +
         ((exSpec (C.basis j) op).n.choose 3 : ℝ) * q ^ 3) / (1 - 50 * q) ^ mInst op := by
-    calc _ ≤ (∑ M ∈ malOf hPI hMF hx, q ^ #M) * (1 / (1 - ((50 : ℕ) : ℝ) * q)) ^ mInst op :=
+    calc _ ≤ (∑ M ∈ malOf hPIj hMFj hx, q ^ #M) * (1 / (1 - ((50 : ℕ) : ℝ) * q)) ^ mInst op :=
           mul_le_mul_of_nonneg_left hprod hS0
       _ ≤ _ * (1 / (1 - ((50 : ℕ) : ℝ) * q)) ^ mInst op :=
           mul_le_mul_of_nonneg_right hP (pow_nonneg (by positivity) _)
       _ = _ := by
           push_cast
           rw [one_div_pow, ← div_eq_mul_one_div]
-  have hB : (#(PSWiring.instFull C.wiring j : Finset (AInst C.prog)) : ℝ) *
-      (((50 : ℕ) : ℝ) * q) ^ (M + 1) ≤ mInst op * (50 * q) ^ (M + 1) := by
-    push_cast
-    exact mul_le_mul_of_nonneg_right (by exact_mod_cast hm) (pow_nonneg (by linarith) _)
   calc _ ≤ _ + _ := add_le_add hA hB
     _ ≤ 50720 * q ^ 2 := hR
+
+/-- **The enumerator of every location of `C`** in the level reduction of the simulation `FT(C)`
+with `M + 1 ≥ 3` attempts per ancilla is at most `50 720 q²` for `q ≤ 1 / 50720` (Gottesman,
+eq. (14.33)). -/
+theorem enumerator_psft_le (hPI : C.IsPrepInit) (hMF : C.IsMeasFinal) {M : ℕ} (hM : 2 ≤ M)
+    {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ 1 / 50720) (j : C.L) :
+    ((psft hMD hPI hMF).levelReduction (M + 1)).enumerator j q ≤ 50720 * q ^ 2 :=
+  enumerator_psftOn_le hMD _ _ _ _ hM hq0 hq j
 
 end Compile
 

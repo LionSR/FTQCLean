@@ -165,17 +165,16 @@ theorem CliffBranch.isFTGate (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroStat
 
 /-! ### The teleported measurements -/
 
-/-- **The data of the teleported measurement of a logical Clifford involution `C`** in the block
+/-- **The data of the teleported measurement of a logical Clifford operator `C`** in the block
 with the frame `F`, with a reset gate mapping the encoded Bell pair to the ancilla of `C`. -/
-noncomputable def _root_.Magic133Det.TeleData.ofInvolution (F : S.Frame lam κ)
+noncomputable def _root_.Magic133Det.TeleData.ofClifford (F : S.Frame lam κ)
     (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) (hd : S.DistGE (2 * t + 1))
-    (C : _root_.Clifford lam) (hCC : C * C = 1) : TeleData S lam κ t where
+    (C : _root_.Clifford lam) : TeleData S lam κ t where
   F := F
   z := z
   hMin := hMin
   hd := hd
   C := C
-  hCC := hCC
   V := (exists_resetGate F z (C : Matrix.unitaryGroup (lam → F2) ℂ).property
     (encodedGate_mul_encoderMatrix F z _)).choose
   hVu := (exists_resetGate F z (C : Matrix.unitaryGroup (lam → F2) ℂ).property
@@ -187,7 +186,7 @@ noncomputable def _root_.Magic133Det.TeleData.ofInvolution (F : S.Frame lam κ)
 noncomputable def StateData.teleData (A : StateData lam) (F : S.Frame lam κ)
     (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) (hd : S.DistGE (2 * t + 1)) (a : ℕ) :
     TeleData S lam κ t :=
-  TeleData.ofInvolution F z hMin hd (A.meas a) (A.meas_mul_self a)
+  TeleData.ofClifford F z hMin hd (A.meas a)
 
 /-- The readout gates of the ancilla pair that is not used in a round of the measurement of
 `U_a`. -/
@@ -207,8 +206,13 @@ theorem StateData.isMeasRound_foldRound (A : StateData lam) (F : S.Frame lam κ)
   have h1 : (A.teleData F z hMin hd a).dec = F.toIdealDecoder z hMin hd := rfl
   have h2 : (A.teleData F z hMin hd a).UL =
       conjOps (A.V : Matrix (lam → F2) (lam → F2) ℂ) A.genSeq a := A.coe_meas a
+  have h3 : (A.teleData F z hMin hd a).UL ^ 2 = 1 := by
+    change ((A.meas a : Matrix.unitaryGroup (lam → F2) ℂ) : Matrix (lam → F2) (lam → F2) ℂ) ^ 2 = 1
+    simpa [sq] using congrArg (fun g : _root_.Clifford lam =>
+      ((g : Matrix.unitaryGroup (lam → F2) ℂ) : Matrix (lam → F2) (lam → F2) ℂ))
+      (A.meas_mul_self a)
   rw [← h1, ← h2]
-  exact b.isMeasRound
+  exact b.isMeasRound h3
 
 /-! ### Lemma 13.5 -/
 

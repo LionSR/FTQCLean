@@ -131,8 +131,8 @@ instance (b : Bool) (op : CSSTower.Op Q) : NeZero (exSpec b op).n :=
 
 end Layout
 
-variable {Out : Type} {C : CSSTower.Circuit Out} (hPI : C.IsPrepInit) (hMF : C.IsMeasFinal)
-  {j : C.L} {op : CSSTower.Op C.Q} (hj : (j, op) ∈ C.prog)
+variable {Out : Type} {C : CSSTower.Circuit Out} {j : C.L} (hPI : C.PrepInitAt j)
+  (hMF : C.MeasFinalAt j) {op : CSSTower.Op C.Q} (hj : (j, op) ∈ C.prog)
 
 /-- **The qubits of the exRec of `j` in `FT(C)` are distinct.** -/
 theorem injOn_exI : Set.InjOn (exI hPI hMF hj) (exQubits op) :=

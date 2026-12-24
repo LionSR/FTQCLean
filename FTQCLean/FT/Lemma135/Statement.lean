@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Magic133Det.ShorLemma
+import FTQCLean.FT.Magic133Det.StairRound
 
 /-!
 # Lemma 13.5
@@ -27,8 +28,8 @@ Theorem 13.2, which need no hypothesis.
 * `CtrlGadget.lemma135_postselected_of_isFTCtrl`: the post-selected clause, for any code and
   commuting operators of any finite order.
 * `CtrlGadget.lemma135_deterministic_of_isFTCtrl`: the deterministic clause, for any code.
-* `Magic133Det.lemma135_postselected_of_involutions`: the post-selected clause for every
-  stabilizer code and commuting Clifford involutions, with teleported measurements.
+* `Magic133Det.lemma135_postselected_of_stabCode`: the post-selected clause for every stabilizer
+  code and commuting Clifford operators of any finite order, with teleported measurements.
 * `StabProtocol.Multi.Magic133.Det.StateBranch.isFTPrep` (in
   `FTQCLean.FT.Magic133Det.ShorLemma`): the deterministic clause for every stabilizer code.
 * `Staircase.isFTCtrl`: a transversal implementation is a gadget of the kind assumed here.
@@ -53,9 +54,7 @@ which the circuits with switched-off gates are fault-tolerant too; it holds for 
 of finite order, which exists for every Clifford operator
 (`CliffordMeasurement.exists_rephase_pow_eq_one`) and has the same eigenvectors. Gadgets with
 measurements and classical processing, which the book converts to unitary gadgets in
-Section 15.3, are not treated. For a stabilizer code, the teleported measurement is formalized
-for Clifford involutions only, so the post-selected clause for Clifford operators of higher order
-assumes `CtrlGadget.IsFTCtrl`.
+Section 15.3, are not treated.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Lemma 13.5 and its proof, Theorem 13.2, Section 12.1.3, Definitions 10.10–10.12.
@@ -268,32 +267,32 @@ theorem isFTCtrl {S : StabCode ι} (F : S.Frame lam κ) (z : F.toLogicalFrame.Ze
 
 end Staircase
 
-/-! ### Clifford involutions of a stabilizer code, with teleported measurements -/
+/-! ### Clifford operators of a stabilizer code, with teleported measurements -/
 
 namespace Magic133Det
 
 variable {ι lam κ : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype lam]
   [DecidableEq lam] [Fintype κ] [DecidableEq κ] {S : StabCode ι} {t : ℕ}
 
-/-- **Lemma 13.5 (Gottesman), post-selected clause, for every stabilizer code and Clifford
-involutions.** Let `v` be, up to a scalar, the only logical state with the eigenvalues `±1`
-(`ω^{c_a}`) under the commuting logical Clifford involutions `C_0, …, C_{k-1}` of a stabilizer
-code of distance at least `2 t + 1`. Start from an EC branch on any input and measure
-`C_0, …, C_{k-1}` in sequence, each by `2 t + 1` rounds of the teleported measurement
-(`FoldRound`: ancillas from verified cat states, the selected circuits controlled by a verified
-cat state) interleaved with EC branches. When the reported values are `c_0, …, c_{k-1}`, the
-output is a fault-tolerant preparation of `v` (Definition 10.12) with as many faults as the
-branch has. No implementation of the `C_a` is assumed: the teleported gadgets of Theorem 13.2
-exist for every stabilizer code. The commutation of the `C_a` is the correction recorded at
-`CtrlGadget.lemma135_postselected_of_isFTCtrl`. -/
-theorem lemma135_postselected_of_involutions (F : S.Frame lam κ)
-    (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) (hd : S.DistGE (2 * t + 1)) {k : ℕ}
-    {Cl : ℕ → _root_.Clifford lam} (hCC : ∀ a, Cl a * Cl a = 1)
-    (hcomm : ∀ a < k, ∀ b < k, Commute (Cl a) (Cl b)) {v : (lam → F2) → ℂ} {c : ℕ → ZMod 2}
+/-- **Lemma 13.5 (Gottesman), post-selected clause, for every stabilizer code.** Let `v` be, up to
+a scalar, the only logical state with the eigenvalues `ω^{c_a}` under the commuting logical
+Clifford operators `C_0, …, C_{k-1}` (`C_a^r = 1`) of a stabilizer code of distance at least
+`2 t + 1`. Start from an EC branch on any input and measure `C_0, …, C_{k-1}` in sequence, each by
+`2 t + 1` rounds of the teleported measurement with a verified cat state of qudits of dimension
+`r` (`StairRound`, in `n ≥ r - 1` teleported steps) interleaved with EC branches. When the
+reported values are `c_0, …, c_{k-1}`, the output is a fault-tolerant preparation of `v`
+(Definition 10.12) with as many faults as the branch has. No implementation of the `C_a` is
+assumed: the teleported gadgets of Theorem 13.2 exist for every stabilizer code. The commutation
+of the `C_a` is the correction recorded at `CtrlGadget.lemma135_postselected_of_isFTCtrl`. -/
+theorem lemma135_postselected_of_stabCode (F : S.Frame lam κ)
+    (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) (hd : S.DistGE (2 * t + 1))
+    {r n k : ℕ} [NeZero r] [NeZero n] (hn : r ≤ n + 1) {Cl : ℕ → _root_.Clifford lam}
+    (hr : ∀ a < k, Cl a ^ r = 1) (hcomm : ∀ a < k, ∀ b < k, Commute (Cl a) (Cl b))
+    {v : (lam → F2) → ℂ} {c : ℕ → ZMod r}
     (hv : ∀ y, (∀ a < k, ((Cl a : Matrix.unitaryGroup (lam → F2) ℂ) :
       Matrix (lam → F2) (lam → F2) ℂ) *ᵥ y = ω (c a) • y) → ∃ s : ℂ, y = s • v)
-    (rd : ∀ a, ResetData S (TeleData.ofInvolution F z hMin hd (Cl a) (hCC a)).Ubar)
-    (b : ∀ a, ℕ → FoldRound (TeleData.ofInvolution F z hMin hd (Cl a) (hCC a)) (rd a))
+    (rd : ∀ a, ResetData S (TeleData.ofClifford F z hMin hd (Cl a)).Ubar)
+    (b : ∀ a, ℕ → StairRound (TeleData.ofClifford F z hMin hd (Cl a)) (rd a) n r)
     (hm : ∀ a < k, (qmaj t fun i => (b a i).outcome) = c a)
     {B : ℕ → ℕ → Matrix (ι → F2) (ι → F2) ℂ} {sB : ℕ → ℕ → ℕ}
     (hB : ∀ a < k, ∀ j < 2 * t, (F.toIdealDecoder z hMin hd).IsFTEC (B a j) (sB a j))
@@ -304,17 +303,16 @@ theorem lemma135_postselected_of_involutions (F : S.Frame lam κ)
       (f₀ + IdealDecoder.blockFaults (fun a i => (b a i).faults) sB t k) := by
   set U : ℕ → Matrix (lam → F2) (lam → F2) ℂ := fun a =>
     ((Cl a : Matrix.unitaryGroup (lam → F2) ℂ) : Matrix (lam → F2) (lam → F2) ℂ)
-  have hr : ∀ a < k, U a ^ 2 = 1 := fun a _ => by
-    rw [pow_two]
-    exact congrArg (fun x : _root_.Clifford lam =>
-      ((x : Matrix.unitaryGroup (lam → F2) ℂ) : Matrix (lam → F2) (lam → F2) ℂ)) (hCC a)
+  have hU : ∀ a < k, U a ^ r = 1 := fun a ha => by
+    simpa [U] using congrArg (fun x : _root_.Clifford lam =>
+      ((x : Matrix.unitaryGroup (lam → F2) ℂ) : Matrix (lam → F2) (lam → F2) ℂ)) (hr a ha)
   have hc : ∀ a < k, ∀ b < k, Commute (U a) (U b) := fun a ha b hb => by
     have h := congrArg (fun x : _root_.Clifford lam =>
       ((x : Matrix.unitaryGroup (lam → F2) ℂ) : Matrix (lam → F2) (lam → F2) ℂ))
       (hcomm a ha b hb).eq
     exact h
-  exact IdealDecoder.measBlocks_isFTPrep_of_isMeasRound (Ubar := U) hr
-    (fun a _ i _ => (b a i).isMeasRound) hB hB₀
-    (IdealDecoder.blockProjQ_mulVec_mem_span hr hc hv hm) ψ
+  exact IdealDecoder.measBlocks_isFTPrep_of_isMeasRound (Ubar := U) hU
+    (fun a ha i _ => (b a i).isMeasRound (hU a ha) hn) hB hB₀
+    (IdealDecoder.blockProjQ_mulVec_mem_span hU hc hv hm) ψ
 
 end Magic133Det

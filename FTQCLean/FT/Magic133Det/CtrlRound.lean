@@ -89,7 +89,7 @@ theorem zpowMod_two {n : Type*} [Fintype n] [DecidableEq n] (U : Matrix n n ℂ)
   · exact pow_zero U
   · exact pow_one U
 
-/-- **The data of the teleported measurement of a logical Clifford involution** `C` of a
+/-- **The data of the teleported measurement of a logical Clifford operator** `C` of a
 stabilizer code of distance at least `2 t + 1`: a frame of least weight and a reset gate of the
 spare ancilla pair (which exists by `exists_resetGate`). -/
 structure TeleData (S : StabCode ι) (lam κ : Type) [Fintype lam] [DecidableEq lam] [Fintype κ]
@@ -104,8 +104,6 @@ structure TeleData (S : StabCode ι) (lam κ : Type) [Fintype lam] [DecidableEq 
   hd : S.DistGE (2 * t + 1)
   /-- The measured logical Clifford operator. -/
   C : Clifford lam
-  /-- The measured operator is an involution. -/
-  hCC : C * C = 1
   /-- The reset gate of the spare pair. -/
   V : Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ
   /-- The reset gate is unitary. -/
@@ -169,11 +167,7 @@ theorem isMuxFT {Γ₀ Γ₁ : (Fin 2 × ι → F2) → ℂ} {s₀ s₁ : ℕ}
     MuxRound.IsMuxFT (r := 2) d.dec d.UL (teleBil mx mz Nb)
       ((selLin Γ₀ Γ₁ b).compMultilinearMap (selML ι)) (prodML (CorrLoc ι) (Op3 ι))
       (selGate d.V) (d.corr mx mz) selLoc corrLoc (s₀ + s₁ + Φ.card) := by
-  have hU2 : d.UL ^ 2 = 1 := by
-    simpa [UL, sq] using congrArg
-      (fun g : Clifford lam => ((g : Matrix.unitaryGroup (lam → F2) ℂ) :
-        Matrix (lam → F2) (lam → F2) ℂ)) d.hCC
-  refine ⟨hU2, selGate_mem_selLoc d.V, fun p a => corrGate_mem_corrLoc _ _ _ _ _ _ p a,
+  refine ⟨selGate_mem_selLoc d.V, fun p a => corrGate_mem_corrLoc _ _ _ _ _ _ p a,
     fun h0 => ?_, fun As Ac a Rs Rc hRs hRsA hRc hRcA => ?_⟩
   · obtain rfl : s₀ = 0 := by omega
     obtain rfl : s₁ = 0 := by omega
@@ -269,10 +263,10 @@ def faults (tv : ℕ) (b : TeleRound d n) : ℕ :=
 
 /-- **A round of the teleported measurement is a round of the measurement of the logical
 Clifford involution** (Lemma 13.5): whatever the code, with as many faults as the branch has. -/
-theorem isMeasRound (e : Fin (n + 1) ≃ SelLoc ι ⊕ CorrLoc ι) (tv : ℕ) (b : TeleRound d n) :
-    d.dec.IsMeasRound d.UL (b.faults tv) b.outcome (b.op e tv) := by
+theorem isMeasRound (hpow : d.UL ^ 2 = 1) (e : Fin (n + 1) ≃ SelLoc ι ⊕ CorrLoc ι) (tv : ℕ)
+    (b : TeleRound d n) : d.dec.IsMeasRound d.UL (b.faults tv) b.outcome (b.op e tv) := by
   by_cases h : b.s₀ ≤ t ∧ b.s₁ ≤ t
-  · exact (d.isMuxFT (b.hΓ₀ h.1) (b.hΓ₁ h.2) b.b b.mx b.mz b.hNb).round₂_isMeasRound b.m
+  · exact (d.isMuxFT (b.hΓ₀ h.1) (b.hΓ₁ h.2) b.b b.mx b.mz b.hNb).round₂_isMeasRound hpow b.m
       (QuditVerifiedCat.reindex_mem_filterSpace e (b.cat.mem_filterSpace tv)) b.hΛs b.hΛsT
       b.hΛc b.hΛcT
   · refine ⟨fun w hw => ?_, fun hs => ?_⟩ <;> simp only [faults] at * <;> omega

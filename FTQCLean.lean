@@ -3192,6 +3192,7 @@ import FTQCLean.FT.Magic133Det.AnyUMagic
 import FTQCLean.FT.Magic133Det.AnyUProtocol
 import FTQCLean.FT.Magic133Det.AnyUBlocks
 import FTQCLean.FT.Magic133Det.AnyUBlocksOnly
+import FTQCLean.FT.Magic133Det.StairRound
 import FTQCLean.FT.Synthesis.NormEquation
 import FTQCLean.FT.Synthesis.RunningTime
 import FTQCLean.FT.Synthesis.Statement

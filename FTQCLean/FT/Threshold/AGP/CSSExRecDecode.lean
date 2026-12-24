@@ -53,9 +53,10 @@ theorem trGad_cnot_est {Q L : Type} [DecidableEq Q] [DecidableEq L] (P : List (L
   cases q <;> cases b <;>
     simp [trGad, blkQ, src, Pic.basis, hac, Ne.symm hac]
 
-variable {Out : Type} {C : CSSTower.Circuit Out} (hPI : C.IsPrepInit) (hMF : C.IsMeasFinal)
-  {j : C.L} {op : CSSTower.Op C.Q} (hj : (j, op) ∈ C.prog) {i : ℕ} (hi : i < C.prog.length)
-  (hji : C.prog[i] = (j, op)) (ψ : Site C.prog → Fault) (ω : Site C.prog → Bool) (p : Pic)
+variable {Out : Type} {C : CSSTower.Circuit Out} {j : C.L} (hPI : C.PrepInitAt j)
+  (hMF : C.MeasFinalAt j) {op : CSSTower.Op C.Q} (hj : (j, op) ∈ C.prog) {i : ℕ}
+  (hi : i < C.prog.length) (hji : C.prog[i] = (j, op)) (ψ : Site C.prog → Fault)
+  (ω : Site C.prog → Bool) (p : Pic)
 include hi hji
 
 /-- The location of the links into `j` comes before `j`, and `j` is at position `i`. -/

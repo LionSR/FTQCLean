@@ -34,8 +34,8 @@ namespace Compile
 
 open CSSTower OneBlock
 
-variable {Out : Type} {C : CSSTower.Circuit Out} (hPI : C.IsPrepInit) (hMF : C.IsMeasFinal)
-  {j : C.L} {op : CSSTower.Op C.Q} (hj : (j, op) ∈ C.prog)
+variable {Out : Type} {C : CSSTower.Circuit Out} {j : C.L} (hPI : C.PrepInitAt j)
+  (hMF : C.MeasFinalAt j) {op : CSSTower.Op C.Q} (hj : (j, op) ∈ C.prog)
 
 /-- The EC gadgets of two links on different qubits are apart: distinct sites, disjoint
 qubits. -/
@@ -61,7 +61,7 @@ theorem run_trailingECs_eq (hm : op.isMeas = false) (β : Site C.prog → Bool)
     run β (DagExRec.trailingECs (ecProg C.prog C.basis (fun _ => true)) j op.supp ++ R) G ω s =
       run β (trailProg hPI hMF hj ++ R) G ω s := by
   have hlink : ∀ q ∈ op.supp, BitTower.IsLink (skel C.prog) (j, q) := fun q hq =>
-    C.isLink_of_isMeasAt_eq_false hMF hj (by rw [isMeasAt_of_mem hj, hm]) hq
+    C.isLink_of_measFinalAt hMF hj (by rw [isMeasAt_of_mem hj, hm]) hq
   have hex : ∀ t < nOut op, exLink hPI hMF hj (nIn op + t) =
       ⟨(j, blkQ (C.basis j) op t), hlink _ (blkQ_mem_supp _ _ _)⟩ := fun t ht => by
     apply Subtype.ext

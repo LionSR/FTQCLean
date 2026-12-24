@@ -77,8 +77,8 @@ theorem exists_ecBlk_eq_eb {L Lk : Type} (q : Q) (k : Lk) {m : ℕ} (h2 : 2 ≤ 
     ∃ h c, ecBlk (L := L) q k m = CSSTower.eb k h c := by
   interval_cases m <;> exact ⟨_, _, rfl⟩
 
-variable {Out : Type} {C : CSSTower.Circuit Out} (hPI : C.IsPrepInit) (hMF : C.IsMeasFinal)
-  {j : C.L} {op : CSSTower.Op C.Q} (hj : (j, op) ∈ C.prog)
+variable {Out : Type} {C : CSSTower.Circuit Out} {j : C.L} (hPI : C.PrepInitAt j)
+  (hMF : C.MeasFinalAt j) {op : CSSTower.Op C.Q} (hj : (j, op) ∈ C.prog)
 
 /-- **A data qubit of the exRec of `j`** is the qubit of its data block. -/
 theorem exI_data {t c : ℕ} (ht : t < arity op) (hc : c < 7) :

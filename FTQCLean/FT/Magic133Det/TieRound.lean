@@ -81,7 +81,7 @@ namespace TeleData
 
 variable {S : StabCode ι} {t : ℕ} (d : TeleData S lam κ t)
 
-/-- **Readout gates exist** for the ancilla of every logical Clifford involution: the Bell pair
+/-- **Readout gates exist** for the ancilla of every logical Clifford operator: the Bell pair
 and the ancilla are stabilizer states of the same norm. -/
 theorem nonempty_resetData : Nonempty (ResetData S d.Ubar) := by
   have hζ₀ : cliffordAncState S d.Ubar ≠ 0 :=
@@ -121,11 +121,7 @@ theorem isMuxFT_reset (rd : ResetData S d.Ubar) {Γ₀ Γ₁ : (Fin 2 × ι → 
     MuxRound.IsMuxFT (r := 2) d.dec d.UL (teleBil mx mz Nb)
       ((selLin Γ₀ Γ₁ b).compMultilinearMap (rselML ι)) (prodML (CorrLoc ι) (Op3 ι))
       (rselGate rd.W) (d.rcorr rd b mx mz) rselLoc corrLoc (s₀ + s₁ + Φ.card) := by
-  have hU2 : d.UL ^ 2 = 1 := by
-    simpa [UL, sq] using congrArg
-      (fun g : Clifford lam => ((g : Matrix.unitaryGroup (lam → F2) ℂ) :
-        Matrix (lam → F2) (lam → F2) ℂ)) d.hCC
-  refine ⟨hU2, rselGate_mem_rselLoc rd.W, fun p a => corrGate_mem_corrLoc _ _ _ _ _ _ p a,
+  refine ⟨rselGate_mem_rselLoc rd.W, fun p a => corrGate_mem_corrLoc _ _ _ _ _ _ p a,
     fun h0 => ?_, fun As Ac a Rs Rc hRs hRsA hRc hRcA => ?_⟩
   · obtain rfl : s₀ = 0 := by omega
     obtain rfl : s₁ = 0 := by omega
@@ -239,8 +235,8 @@ noncomputable def faults (tv : ℕ) (b : TieRound d rd n) : ℕ :=
 /-- **A round of the teleported measurement with prepared ancillas is a round of the
 measurement of the logical Clifford involution** (Lemma 13.5): whatever the code, with as many
 faults as the branch has. -/
-theorem isMeasRound (e : Fin (n + 1) ≃ RSelLoc ι ⊕ CorrLoc ι) (tv : ℕ) (b : TieRound d rd n) :
-    d.dec.IsMeasRound d.UL (b.faults tv) b.outcome (b.op e tv) := by
+theorem isMeasRound (hpow : d.UL ^ 2 = 1) (e : Fin (n + 1) ≃ RSelLoc ι ⊕ CorrLoc ι) (tv : ℕ)
+    (b : TieRound d rd n) : d.dec.IsMeasRound d.UL (b.faults tv) b.outcome (b.op e tv) := by
   by_cases h : b.p₀.faults ≤ t ∧ b.p₁.faults ≤ t
   · have hΓ₀ := verShorPrep_op_mem_nearSpace (bellState_ne_zero S)
       (isStateHat_stateStab_bellState S) b.p₀.1 b.p₀.2 h.1
@@ -250,7 +246,7 @@ theorem isMeasRound (e : Fin (n + 1) ≃ RSelLoc ι ⊕ CorrLoc ι) (tv : ℕ) (
       (isStateHat_stateStab_cliffordAncState (implementsAction_encodedGate d.F d.z d.C)
         (cliffordAncState_encodedGate_ne_zero d.F d.z
           (d.C : Matrix.unitaryGroup (lam → F2) ℂ).property)) b.p₁.1 b.p₁.2 h.2
-    exact (d.isMuxFT_reset rd hΓ₀ hΓ₁ b.b b.mx b.mz b.hNb).round₂_isMeasRound b.m
+    exact (d.isMuxFT_reset rd hΓ₀ hΓ₁ b.b b.mx b.mz b.hNb).round₂_isMeasRound hpow b.m
       (QuditVerifiedCat.reindex_mem_filterSpace e (b.cat.mem_filterSpace tv)) b.hΛs b.hΛsT
       b.hΛc b.hΛcT
   · refine ⟨fun w hw => ?_, fun hs => ?_⟩ <;> simp only [faults] at * <;> omega

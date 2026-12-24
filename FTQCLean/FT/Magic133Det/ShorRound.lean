@@ -101,7 +101,7 @@ theorem isMuxFT_fold (hφ : φ ≠ 0) (hΓ : ∀ a, Γc (Sum.inr ()) a = selPhas
     split_ifs
     · rw [smul_smul, inv_mul_cancel₀ (selPhase_ne_zero hφ a), one_smul]
     · rw [one_smul, one_smul]
-  refine ⟨h.pow_eq_one, h.mem_s, hmem, fun h0 => ?_,
+  refine ⟨h.mem_s, hmem, fun h0 => ?_,
     fun As Ac a Rs Rc hRs hRsA hRc hRcA => ?_⟩
   · obtain ⟨μ, hμ⟩ := h.clean h0
     refine ⟨μ, fun a => ?_⟩
@@ -241,7 +241,8 @@ noncomputable def faults (b : FoldRound d rd) : ℕ :=
 /-- **A round of the teleported measurement with a transversal correction is a round of the
 measurement of the logical Clifford involution** (Lemma 13.5), for every stabilizer code, with as
 many faults as the branch has. -/
-theorem isMeasRound (b : FoldRound d rd) : d.dec.IsMeasRound d.UL b.faults b.outcome b.op := by
+theorem isMeasRound (hpow : d.UL ^ 2 = 1) (b : FoldRound d rd) :
+    d.dec.IsMeasRound d.UL b.faults b.outcome b.op := by
   by_cases h : b.p₀.faults ≤ t ∧ b.p₁.faults ≤ t
   · have hζ := cliffordAncState_encodedGate_ne_zero d.F d.z
       (d.C : Matrix.unitaryGroup (lam → F2) ℂ).property
@@ -249,7 +250,7 @@ theorem isMeasRound (b : FoldRound d rd) : d.dec.IsMeasRound d.UL b.faults b.out
       (isStateHat_stateStab_bellState S) b.p₀.1 b.p₀.2 h.1
     have hΓ₁ := verShorPrep_op_mem_nearSpace hζ (isStateHat_stateStab_cliffordAncState
       (implementsAction_encodedGate d.F d.z d.C) hζ) b.p₁.1 b.p₁.2 h.2
-    exact (d.isMuxFT_fcorr rd hΓ₀ hΓ₁ b.b b.mx b.mz b.hNb).round₂_isMeasRound b.m
+    exact (d.isMuxFT_fcorr rd hΓ₀ hΓ₁ b.b b.mx b.mz b.hNb).round₂_isMeasRound hpow b.m
       (QuditVerifiedCat.reindex_mem_filterSpace (catPlace ι) (b.cat.mem_filterSpace t)) b.hΛs
       b.hΛsT b.hΛc b.hΛcT
   · refine ⟨fun w hw => ?_, fun hs => ?_⟩ <;> simp only [faults] at * <;> omega

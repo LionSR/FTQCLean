@@ -81,7 +81,7 @@ theorem isFTPrep (e : Fin (n + 1) ≃ RSelLoc (Fin 2 × ι) ⊕ CorrLoc (Fin 2 �
     (b : TiePrepBranch dd rd n) : dd.td.dec.IsFTPrep magicL (b.state e tv) (b.faults tv) := by
   have hpow : dd.td.UL ^ 2 = 1 := by
     have h := congrArg (fun x : Clifford (Fin 1) =>
-      ((x : Matrix.unitaryGroup (Fin 1 → F2) ℂ) : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ)) dd.td.hCC
+      ((x : Matrix.unitaryGroup (Fin 1 → F2) ℂ) : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ)) dd.hCC
     simpa [TeleData.UL, sq] using h
   have hC : dd.td.dec.IsFTGate (if b.outcome = 0 then 1 else dd.Lc)
       (b.eb.E * FT.transversal1 (if b.outcome = 0 then fun _ => 1 else dd.Wc)) b.eb.s := by
@@ -109,7 +109,7 @@ theorem isFTPrep (e : Fin (n + 1) ≃ RSelLoc (Fin 2 × ι) ⊕ CorrLoc (Fin 2 �
     fun B => VerKnillBranch.isFTEC dd.td.F dd.td.z dd.td.hMin dd.td.hd B
   exact IdealDecoder.measBlocks_correct_isFTPrep_of_isMeasRound (k := 1)
     (Ubar := fun _ => dd.td.UL) (oA := fun _ i => (b.rounds i).outcome) (fun _ _ => hpow)
-    (fun _ _ i _ => (b.rounds i).isMeasRound e tv) (fun _ _ j _ => hB (b.ecs j)) hC
+    (fun _ _ i _ => (b.rounds i).isMeasRound hpow e tv) (fun _ _ j _ => hB (b.ecs j)) hC
     (hB b.ec₀) hv b.ψ
 
 omit [Fintype κ] [DecidableEq κ] in

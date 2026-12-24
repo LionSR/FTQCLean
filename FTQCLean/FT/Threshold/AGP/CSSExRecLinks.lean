@@ -11,11 +11,15 @@ import FTQCLean.FT.Threshold.AGP.CSSExRecJoin
 The exRec of a location `j` of a CSS circuit `C` in the simulation `FT(C)` (`AGP.Compile.ft`) has
 an EC gadget on every link into `j` (its leading EC gadgets, when `j` is not a preparation) and on
 every link out of `j` (its trailing EC gadgets, when `j` is not a measurement), in the order of the
-data blocks of `j` (`AGP.Compile.blkQ`). When every qubit of `C` begins with a preparation and ends
-with a measurement (`CSSTower.Circuit.IsPrepInit`, `CSSTower.Circuit.IsMeasFinal`; AGP,
-arXiv:quant-ph/0504218, §2, source line 315), these links exist
-(`CSSTower.Circuit.exists_link_cons`, `CSSTower.Circuit.isLink_of_isMeasAt_eq_false`), and the
-link of the EC gadget of index `e` is `AGP.Compile.exLink`.
+data blocks of `j` (`AGP.Compile.blkQ`). When the qubits of `j` begin with a preparation and end
+with a measurement where they do at `j` (`CSSTower.Circuit.PrepInitAt`,
+`CSSTower.Circuit.MeasFinalAt`, the conditions `CSSTower.Circuit.IsPrepInit` and
+`CSSTower.Circuit.IsMeasFinal` at the one location `j`; AGP, arXiv:quant-ph/0504218, §2, source
+line 315), these links exist (`CSSTower.Circuit.exists_link_cons_of_prepInitAt`,
+`CSSTower.Circuit.isLink_of_measFinalAt`), and the link of the EC gadget of index `e` is
+`AGP.Compile.exLink`. The conditions are asked at `j` only, so that the exRecs of a circuit whose
+qubits may also begin or end with a rest elsewhere, such as the placeholders of a circuit with
+selected attempts, are laid out the same way.
 
 The links of the EC gadgets are distinct (`AGP.Compile.injOn_exLink`): two links into `j` or two
 links out of `j` are on different qubits, and a link into `j` leaves a location before `j`. So the
@@ -23,6 +27,8 @@ blocks of the exRec in `FT(C)` are distinct (`AGP.Compile.injOn_exBlk_ft`).
 
 ## Main definitions
 
+* `CSSTower.Circuit.PrepInitAt`, `CSSTower.Circuit.MeasFinalAt`: the end conditions at one
+  location.
 * `AGP.Compile.blkQ`: the qubit of a data block of a location.
 * `AGP.Compile.exLink`: the link of the EC gadget of index `e` of the exRec of `j`.
 
@@ -36,6 +42,67 @@ Source: P. Aliferis, D. Gottesman and J. Preskill, arXiv:quant-ph/0504218, §2, 
 D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 31 March 2026),
 Definition 10.6, Section 14.7.4.
 -/
+
+namespace CSSTower
+
+namespace Circuit
+
+variable {Out : Type} (C : Circuit Out)
+
+/-- **The qubits first used at `j` are prepared there**: the condition `IsPrepInit` at the one
+location `j`. -/
+def PrepInitAt (j : C.L) : Prop :=
+  ∀ q, BitTower.firstUse (skel C.prog) q = some j → C.isPrepAt j = true
+
+/-- **The qubits last used at `j` are measured there**: the condition `IsMeasFinal` at the one
+location `j`. -/
+def MeasFinalAt (j : C.L) : Prop :=
+  ∀ q, q ∈ BitTower.outs (skel C.prog) j → BitTower.nextUse (skel C.prog) j q = none →
+    C.isMeasAt j = true
+
+variable {C}
+
+/-- Every qubit begins with a preparation at every location. -/
+theorem IsPrepInit.prepInitAt (h : C.IsPrepInit) (j : C.L) : C.PrepInitAt j :=
+  fun q => h q j
+
+/-- Every qubit ends with a measurement at every location. -/
+theorem IsMeasFinal.measFinalAt (h : C.IsMeasFinal) (j : C.L) : C.MeasFinalAt j :=
+  h j
+
+/-- **The link into a location on each of its qubits**, when its qubits begin with a preparation
+where they do at it and it is not a preparation. -/
+theorem exists_link_cons_of_prepInitAt {j : C.L} (hC : C.PrepInitAt j) {op : Op C.Q}
+    (hj : (j, op) ∈ C.prog) (hp : C.isPrepAt j = false) {q : C.Q} (hq : q ∈ op.supp) :
+    ∃ k : C.Link, k.cons = j ∧ k.val.2 = q := by
+  have hf : BitTower.firstUse (skel C.prog) q ≠ some j := fun h => by
+    rw [hC q h] at hp
+    simp at hp
+  obtain ⟨l, hl1, hl2⟩ := BitTower.exists_nextUse_of_firstUse_ne C.nodup_skel (mem_skel hj)
+    (by rwa [Op.supp_toBit]) hf
+  have hlink : BitTower.IsLink (skel C.prog) (l, q) := ⟨hl1, by simp [hl2]⟩
+  refine ⟨⟨(l, q), hlink⟩, ?_, rfl⟩
+  exact Option.some.inj ((BitTower.Link.nextUse_eq (P := skel C.prog) ⟨(l, q), hlink⟩).symm.trans
+    hl2)
+
+/-- **The link out of a location on each of its qubits**, when its qubits end with a measurement
+where they do at it and it is not a measurement. -/
+theorem isLink_of_measFinalAt {j : C.L} (hC : C.MeasFinalAt j) {op : Op C.Q}
+    (hj : (j, op) ∈ C.prog) (hm : C.isMeasAt j = false) {q : C.Q} (hq : q ∈ op.supp) :
+    BitTower.IsLink (skel C.prog) (j, q) := by
+  have hout : q ∈ BitTower.outs (skel C.prog) j := by
+    rw [BitTower.outs_eq_of_mem C.nodup_skel (mem_skel hj), Op.supp_toBit]
+    exact hq
+  refine ⟨hout, ?_⟩
+  cases h : BitTower.nextUse (skel C.prog) j q with
+  | none =>
+    rw [hC q hout h] at hm
+    simp at hm
+  | some _ => rfl
+
+end Circuit
+
+end CSSTower
 
 namespace AGP
 
@@ -117,23 +184,23 @@ theorem isMeasAt_of_mem {j : C.L} {op : CSSTower.Op C.Q} (hj : (j, op) ∈ C.pro
   obtain ⟨pre, rest, h⟩ := List.append_of_mem hj
   exact CSSTower.Circuit.isMeasAt_eq h
 
-variable (hPI : C.IsPrepInit) (hMF : C.IsMeasFinal) {j : C.L} {op : CSSTower.Op C.Q}
+variable {j : C.L} (hPI : C.PrepInitAt j) (hMF : C.MeasFinalAt j) {op : CSSTower.Op C.Q}
   (hj : (j, op) ∈ C.prog)
 
 /-- **The link into `j` on the data block `t`**, for a location that is not a preparation. -/
 noncomputable def inLink (hp : op.isPrep = false) (t : ℕ) : C.Link :=
-  (C.exists_link_cons hPI hj (by rw [isPrepAt_of_mem hj]; exact hp)
+  (C.exists_link_cons_of_prepInitAt hPI hj (by rw [isPrepAt_of_mem hj]; exact hp)
     (blkQ_mem_supp (C.basis j) op t)).choose
 
 /-- The link into `j` on the data block `t` enters `j` on the qubit of that block. -/
 theorem inLink_spec (hp : op.isPrep = false) (t : ℕ) :
     (inLink hPI hj hp t).cons = j ∧ (inLink hPI hj hp t).val.2 = blkQ (C.basis j) op t :=
-  (C.exists_link_cons hPI hj (by rw [isPrepAt_of_mem hj]; exact hp)
+  (C.exists_link_cons_of_prepInitAt hPI hj (by rw [isPrepAt_of_mem hj]; exact hp)
     (blkQ_mem_supp (C.basis j) op t)).choose_spec
 
 /-- **The link out of `j` on the data block `t`**, for a location that is not a measurement. -/
 def outLink (hm : op.isMeas = false) (t : ℕ) : C.Link :=
-  ⟨(j, blkQ (C.basis j) op t), C.isLink_of_isMeasAt_eq_false hMF hj
+  ⟨(j, blkQ (C.basis j) op t), C.isLink_of_measFinalAt hMF hj
     (by rw [isMeasAt_of_mem hj]; exact hm) (blkQ_mem_supp (C.basis j) op t)⟩
 
 /-- **The link of the EC gadget of index `e`** of the exRec of `j`: the link into `j` on the data

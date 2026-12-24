@@ -175,6 +175,8 @@ structure DetData (F : S.Frame (Fin k) κ) (z : F.toLogicalFrame.ZeroState) (j :
     (t : ℕ) where
   /-- The data of the teleported measurement over the code of the magic ancilla. -/
   td : TeleData (magicCode F z j) (Fin 1) (Fin (magicCode F z j).rank) t
+  /-- The measured operator is an involution. -/
+  hCC : td.C * td.C = 1
   /-- The factor of the encoded `T|+⟩`. -/
   c : ℂ
   /-- The factor is nonzero. -/
@@ -211,8 +213,8 @@ theorem nonempty_detData (F : S.Frame (Fin k) κ) (z : F.toLogicalFrame.ZeroStat
       F₁.encoderMatrix z₁ * Pauli.toMatrix (Pauli.Z 0 : Pauli (Fin 1)) := by
     have h := F₁.toLogicalFrame.toMatrix_toHom_mul_encoderMatrix z₁ (Pauli.Z 0)
     rwa [StabCode.LogicalFrame.toHom_Z] at h
-  refine ⟨⟨⟨F₁, z₁, hMin₁, distGE_magicCode F z j hd, tConjXOne, tConjXOne_mul_self, V, hVu, hV⟩,
-    c, hc0, hc, fun y => ?_, zWj F₁ 0, fun _ => siteHerm_mem_unitaryGroup _ _,
+  refine ⟨⟨⟨F₁, z₁, hMin₁, distGE_magicCode F z j hd, tConjXOne, V, hVu, hV⟩,
+    tConjXOne_mul_self, c, hc0, hc, fun y => ?_, zWj F₁ 0, fun _ => siteHerm_mem_unitaryGroup _ _,
     sgn (f 0) • Pauli.toMatrix (Pauli.Z 0 : Pauli (Fin 1)), ?_, fun y => ?_⟩⟩
   · simpa only [TeleData.UL, coe_tConjXOne] using exists_eigProj_tConjX_zero y
   · rw [show Matrix.piKron (zWj F₁ 0) = sgn (f 0) • Pauli.toMatrix (F₁.zbar 0) by
@@ -266,7 +268,7 @@ theorem isFTPrep (e : Fin (n + 1) ≃ SelLoc (Fin 2 × ι) ⊕ CorrLoc (Fin 2 ×
     (b : DetPrepBranch dd n) : dd.td.dec.IsFTPrep magicL (b.state e tv) (b.faults tv) := by
   have hpow : dd.td.UL ^ 2 = 1 := by
     have h := congrArg (fun x : Clifford (Fin 1) =>
-      ((x : Matrix.unitaryGroup (Fin 1 → F2) ℂ) : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ)) dd.td.hCC
+      ((x : Matrix.unitaryGroup (Fin 1 → F2) ℂ) : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ)) dd.hCC
     simpa [TeleData.UL, sq] using h
   have hC : dd.td.dec.IsFTGate (if b.outcome = 0 then 1 else dd.Lc)
       (b.eb.E * FT.transversal1 (if b.outcome = 0 then fun _ => 1 else dd.Wc)) b.eb.s := by
@@ -294,7 +296,7 @@ theorem isFTPrep (e : Fin (n + 1) ≃ SelLoc (Fin 2 × ι) ⊕ CorrLoc (Fin 2 ×
     fun B => VerKnillBranch.isFTEC dd.td.F dd.td.z dd.td.hMin dd.td.hd B
   exact IdealDecoder.measBlocks_correct_isFTPrep_of_isMeasRound (k := 1)
     (Ubar := fun _ => dd.td.UL) (oA := fun _ i => (b.rounds i).outcome) (fun _ _ => hpow)
-    (fun _ _ i _ => (b.rounds i).isMeasRound e tv) (fun _ _ j _ => hB (b.ecs j)) hC
+    (fun _ _ i _ => (b.rounds i).isMeasRound hpow e tv) (fun _ _ j _ => hB (b.ecs j)) hC
     (hB b.ec₀) hv b.ψ
 
 omit [Fintype κ] [DecidableEq κ] in

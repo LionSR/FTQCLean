@@ -502,7 +502,7 @@ theorem exists_corrPhase_of_mem_hat {S : StabCode ι} {M : κ' → Symp ι F2}
 variable [Fintype κ] [DecidableEq κ]
 
 /-- **Theorem 13.2 for the teleportation with a selected correction.** Let `Ū` implement the
-logical involution `U_L` and act on the Pauli frame by `w`. For the cat value `a`, with an
+logical operator `U_L` and act on the Pauli frame by `w`. For the cat value `a`, with an
 ancilla within `s` Pauli errors of the ancilla of `Ū^a`, faults of the body on `Φ` and arbitrary
 operators of the correction locations `A` in place of the selected gates, the circuit satisfies
 the gate properties for `U_L^a` with `s + #Φ + #A` faults. -/

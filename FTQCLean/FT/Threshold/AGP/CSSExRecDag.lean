@@ -120,7 +120,7 @@ theorem res_dagWith (ω : C.L → Bool) (x : C.Link → Bool × Bool) :
   rw [CSSTower.Circuit.locSt_eq hs, CSSTower.Circuit.locSt_eq hs]
   cases C.basis j <;> simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] <;> rfl
 
-variable (hPI : C.IsPrepInit) (hMF : C.IsMeasFinal)
+variable (hPI : C.PrepInitAt j) (hMF : C.MeasFinalAt j)
 
 /-- **The link into `j` of a leading EC gadget** carries the bit of its data block. -/
 theorem inSt_v_exLink {e : ℕ} (he : e < nIn op) (y : C.Link → Bool) :

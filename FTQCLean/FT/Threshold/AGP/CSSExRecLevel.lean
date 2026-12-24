@@ -167,10 +167,10 @@ of `C` and the malignant sets are those of the decoded semantics (`PSDag.PSFT.le
 `AGP.Compile.psft`); a realization of `FT(C)` on a fault path has the outcome distribution of a
 run of `C` with faults on its bad locations. -/
 noncomputable def levelReductionFT (M : ℕ) : LevelReduction (ftLaw C M) (CSSTower.noisy C) where
-  bad := ((psft hPI hMF hMD).levelReduction (M + 1)).bad
-  malignant := ((psft hPI hMF hMD).levelReduction (M + 1)).malignant
+  bad := ((psft hMD hPI hMF).levelReduction (M + 1)).bad
+  malignant := ((psft hMD hPI hMF).levelReduction (M + 1)).malignant
   sim {Φ} φ := by
-    obtain ⟨r', hr'⟩ := ((psft hPI hMF hMD).levelReduction (M + 1)).sim (Φ := Φ) φ
+    obtain ⟨r', hr'⟩ := ((psft hMD hPI hMF).levelReduction (M + 1)).sim (Φ := Φ) φ
     set ψ : Site C.prog → Fault :=
       PSWiring.Acc.pull φ.val ((accS C.prog C.basis fun _ => true).used φ.val) with hψ
     change PostSelect.dirac (fun l => C.isMeasAt l && r'.val.2 l) =
@@ -183,7 +183,7 @@ noncomputable def levelReductionFT (M : ℕ) : LevelReduction (ftLaw C M) (CSSTo
     have el := congrFun e l
     simp only [hm, Bool.true_and] at el
     rw [hG l hm, el]
-  exists_disjoint_witness := ((psft hPI hMF hMD).levelReduction (M + 1)).exists_disjoint_witness
+  exists_disjoint_witness := ((psft hMD hPI hMF).levelReduction (M + 1)).exists_disjoint_witness
 
 include hPI hMF hMD in
 /-- **One level for `FT(C)` with attempts, on the locations of its attempts**: noise of rate
@@ -192,7 +192,7 @@ ancilla (Gottesman, Theorem 14.6 and eq. (14.33)). -/
 theorem levelReduces_ftLaw {M : ℕ} (hM : 2 ≤ M) {q : ℝ} (hq0 : 0 ≤ q) (hq : q ≤ 1 / 50720)
     (I : Type*) [Fintype I] : LevelReduces I (ftLaw C M) (CSSTower.noisy C) q (50720 * q ^ 2) :=
   (levelReductionFT hPI hMF hMD M).levelReduces fun j =>
-    enumerator_psft_le hPI hMF hMD hM hq0 hq j
+    enumerator_psft_le hMD hPI hMF hM hq0 hq j
 
 include hPI hMF hMD in
 /-- **One level of the threshold theorem for the noisy simulation `FT(C)` with attempts**

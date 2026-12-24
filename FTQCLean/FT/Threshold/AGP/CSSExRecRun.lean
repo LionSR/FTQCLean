@@ -50,8 +50,8 @@ namespace Compile
 
 open CSSTower OneBlock
 
-variable {Out : Type} {C : CSSTower.Circuit Out} (hPI : C.IsPrepInit) (hMF : C.IsMeasFinal)
-  {j : C.L} {op : CSSTower.Op C.Q} (hj : (j, op) ∈ C.prog)
+variable {Out : Type} {C : CSSTower.Circuit Out} {j : C.L} (hPI : C.PrepInitAt j)
+  (hMF : C.MeasFinalAt j) {op : CSSTower.Op C.Q} (hj : (j, op) ∈ C.prog)
 
 /-- The leading EC gadgets of the exRec of `j`: those of its links into `j`. -/
 noncomputable def leadProg : List (Site C.prog × CSSTower.Op (CSSTower.FQ C.prog)) :=

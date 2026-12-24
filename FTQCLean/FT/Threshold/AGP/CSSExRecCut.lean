@@ -165,7 +165,7 @@ theorem acc_cutFaults_inr {j : C.L}
     exact absurd hb (by simp)
   · exact (cutFaults_of_cutSite rfl).symm
 
-variable (hPI : C.IsPrepInit) (hMF : C.IsMeasFinal) {j : C.L} {op : CSSTower.Op C.Q}
+variable {j : C.L} (hPI : C.PrepInitAt j) (hMF : C.MeasFinalAt j) {op : CSSTower.Op C.Q}
   (hj : (j, op) ∈ C.prog)
 
 section Decode
@@ -328,14 +328,14 @@ open scoped Classical in
 noncomputable def mal : Finset (Finset (Site C.prog)) :=
   if h : ∃ op, (j, op) ∈ C.prog then malOf hPI hMF h.choose_spec else ∅
 
-theorem mal_eq : mal hPI hMF j = malOf hPI hMF hj := by
+theorem mal_eq : mal j hPI hMF = malOf hPI hMF hj := by
   have h : ∃ op, (j, op) ∈ C.prog := ⟨op, hj⟩
   simp only [mal, h, ↓reduceDIte]
   exact malOf_congr hPI hMF _ hj
 
 variable (j) in
 /-- A malignant set of a location is not empty. -/
-theorem empty_notMem_mal : ∅ ∉ mal hPI hMF j := by
+theorem empty_notMem_mal : ∅ ∉ mal j hPI hMF := by
   unfold mal
   split_ifs with h
   · exact empty_notMem_malOf hPI hMF h.choose_spec

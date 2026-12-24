@@ -142,8 +142,8 @@ theorem psDecA_of_isPrepAt (hMD : C.IsMeasDestructive) (ψ : Site C.prog → Fau
     exact absurd hk (by decide)
 
 /-- The location of a link out of a location is that location. -/
-theorem cutSite_exLab_of_lt (cut : C.Link → Bool) (hPI : C.IsPrepInit) (hMF : C.IsMeasFinal)
-    {j : C.L} {op : CSSTower.Op C.Q} (hj : (j, op) ∈ C.prog) {a : ℕ}
+theorem cutSite_exLab_of_lt (cut : C.Link → Bool) {j : C.L} (hPI : C.PrepInitAt j)
+    (hMF : C.MeasFinalAt j) {op : CSSTower.Op C.Q} (hj : (j, op) ∈ C.prog) {a : ℕ}
     (ha : a < 156 * nIn op + (gadOps (C.basis j) op).length) :
     cutSite j cut (exLab hPI hMF hj a) = false := by
   rw [← gadLen_lookup hj] at ha
@@ -158,17 +158,18 @@ theorem cutSite_exLab_of_lt (cut : C.Link → Bool) (hPI : C.IsPrepInit) (hMF : 
   · rfl
   · omega
 
-variable (hPI : C.IsPrepInit) (hMF : C.IsMeasFinal) (hMD : C.IsMeasDestructive)
+variable (hMD : C.IsMeasDestructive)
 
 include hMD in
 /-- **Theorem 14.1 for the exRecs of `FT(C)`, truncated** (Gottesman, Procedure 14.1): if every
 ancilla of the exRec of `j` truncated by `cut` is accepted and its faults contain no malignant set
 of `j`, the decoded values on the uncut links out of `j` and the decoded record of `j` are those
 that `j` produces from its decoded inputs. -/
-theorem correct_psDec (j : C.L) (cut : C.Link → Bool) (ψ : Site C.prog → Fault)
+theorem correct_psDec (j : C.L) (hPI : C.PrepInitAt j) (hMF : C.MeasFinalAt j)
+    (cut : C.Link → Bool) (ψ : Site C.prog → Fault)
     (hacc : ∀ x, PSWiring.instIn C.wiring j cut x = true →
       (accS C.prog C.basis (fun _ => true)).acc x ψ)
-    (hmal : ∀ M ∈ mal hPI hMF j, ¬ ∀ l ∈ M, ψ l ≠ 0 ∧ C.wiring.inExRec j cut l = true) :
+    (hmal : ∀ M ∈ mal j hPI hMF, ¬ ∀ l ∈ M, ψ l ≠ 0 ∧ C.wiring.inExRec j cut l = true) :
     (∀ k, C.wiring.prod k = j →
       (if cut k then psDecB C ψ k else psDecA C ψ k) = (C.dagAt 0).act j (psDecA C ψ) k) ∧
       psDecR C ψ j = (C.dagAt 0).res j (psDecA C ψ) := by
@@ -327,9 +328,46 @@ theorem correct_psDec (j : C.L) (cut : C.Link → Bool) (ψ : Site C.prog → Fa
       unfold decR decRp readPic
       cases C.basis j <;> rfl
 
+/-- **An idle location is correct**: at a location that does not measure and from which no link
+leaves, such as a placeholder of a circuit with selected attempts, there is no decoded value out
+of it to check, and its decoded record and its record are both empty. -/
+theorem correct_psDec_of_idle {j : C.L} (hW : C.isMeasAt j = false ∧ ∀ k : C.Link, k.val.1 ≠ j)
+    (cut : C.Link → Bool) (ψ : Site C.prog → Fault) :
+    (∀ k, C.wiring.prod k = j →
+      (if cut k then psDecB C ψ k else psDecA C ψ k) = (C.dagAt 0).act j (psDecA C ψ) k) ∧
+      psDecR C ψ j = (C.dagAt 0).res j (psDecA C ψ) := by
+  refine ⟨fun k hk => absurd hk (hW.2 k), ?_⟩
+  rw [psDecR, CSSTower.Circuit.dagAt, res_dagWith_of_isMeasAt 0 hW.1,
+    res_dagWith_of_isMeasAt 0 hW.1, decR_of_isMeasAt ψ _ hW.1]
+  rfl
+
+variable (W : C.L → Bool) (hPI : ∀ j, W j = false → C.PrepInitAt j)
+  (hMF : ∀ j, W j = false → C.MeasFinalAt j)
+
+variable (j) in
+/-- **The malignant sets of a location of `C` with idle locations `W`**: none at an idle
+location, those of its exRec in `FT(C)` elsewhere. -/
+noncomputable def malOn : Finset (Finset (Site C.prog)) :=
+  if h : W j = true then ∅
+  else mal j (hPI j (Bool.eq_false_iff.mpr h)) (hMF j (Bool.eq_false_iff.mpr h))
+
+/-- Off the idle locations the malignant sets are those of the exRec. -/
+theorem malOn_of_eq_false {j : C.L} (h : W j = false) :
+    malOn W hPI hMF j = mal j (hPI j h) (hMF j h) := by
+  simp only [malOn, h, Bool.false_eq_true, ↓reduceDIte]
+
+variable (j) in
+/-- A malignant set of a location is not empty. -/
+theorem empty_notMem_malOn : ∅ ∉ malOn W hPI hMF j := by
+  unfold malOn
+  split_ifs with h
+  · exact notMem_empty _
+  · exact empty_notMem_mal _ _ _
+
 /-- **The simulation `FT(C)` with verified ancillas** (Gottesman, Theorem 14.1 and Lemma 14.5 for
-`FT(C)`; AGP §8.3), for a CSS circuit `C` whose qubits begin with preparations and end with
-measurements, and whose measurements are destructive:
+`FT(C)`; AGP §8.3), for a CSS circuit `C` with *idle* locations `W`, which do not measure and from
+which no link leaves, whose other locations have qubits that begin with a preparation and end with
+a measurement where they do at them, and whose measurements are destructive:
 
 * an ancilla is accepted when its verifier word, run alone with its faults and without tape, lies
   in the simplex code (`AGP.Compile.accS`);
@@ -338,19 +376,34 @@ measurements, and whose measurements are destructive:
   value of a link before its EC gadget is the value its location puts on it
   (`AGP.Compile.psDecB`);
 * the malignant sets of a location are those of its exRec in `FT(C)` (`AGP.Compile.mal`): the
-  malignant pairs of its certificate and all sets of three of its locations.
+  malignant pairs of its certificate and all sets of three of its locations; an idle location has
+  none (`AGP.Compile.malOn`).
 
 The simulated circuit is `C` at the tape `0`, reading its measurement records
-(`AGP.Compile.dagRec`). -/
-noncomputable def psft :
+(`AGP.Compile.dagRec`). The idle locations are the placeholders of the circuits with selected
+attempts of the tower, which are rests on discarded qubits. -/
+noncomputable def psftOn (hW : ∀ j, W j = true → C.isMeasAt j = false ∧ ∀ k : C.Link, k.val.1 ≠ j) :
     PSDag.PSFT C.wiring ecAnc (gadAnc C.prog) (dagRec C) CSSTower.Fault where
   toAcc := accS C.prog C.basis fun _ => true
   decA := psDecA C
   decB := psDecB C
   decR := psDecR C
-  mal := mal hPI hMF
-  mal_ne := empty_notMem_mal hPI hMF
-  correct j cut ψ hacc hmal := correct_psDec hPI hMF hMD j cut ψ hacc hmal
+  mal := malOn W hPI hMF
+  mal_ne := empty_notMem_malOn W hPI hMF
+  correct j cut ψ hacc hmal := by
+    cases h : W j
+    · rw [malOn_of_eq_false W hPI hMF h] at hmal
+      exact correct_psDec hMD j (hPI j h) (hMF j h) cut ψ hacc hmal
+    · exact correct_psDec_of_idle (hW j h) cut ψ
+
+/-- **The simulation `FT(C)` with verified ancillas** (Gottesman, Theorem 14.1 and Lemma 14.5 for
+`FT(C)`; AGP §8.3), for a CSS circuit `C` whose qubits begin with preparations and end with
+measurements, and whose measurements are destructive: `AGP.Compile.psftOn` without idle
+locations. -/
+noncomputable def psft (hPI : C.IsPrepInit) (hMF : C.IsMeasFinal) :
+    PSDag.PSFT C.wiring ecAnc (gadAnc C.prog) (dagRec C) CSSTower.Fault :=
+  psftOn hMD (fun _ => false) (fun j _ => hPI.prepInitAt j) (fun j _ => hMF.measFinalAt j)
+    fun _ h => absurd h Bool.false_ne_true
 
 end Compile
 
