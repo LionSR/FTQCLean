@@ -35,15 +35,6 @@ theorem SameOps.trans {α β : Type} {K L M : KrausFamily α β} (h : SameOps K 
   obtain ⟨f, hf⟩ := h'
   exact ⟨e.trans f, fun i => (hf (e i)).trans (he i)⟩
 
-theorem SameOps.symm {α β : Type} {K L : KrausFamily α β} (h : SameOps K L) : SameOps L K := by
-  obtain ⟨e, he⟩ := h
-  exact ⟨e.symm, fun i => (he _).symm.trans (congrArg _ (e.apply_symm_apply i))⟩
-
-/-- A family with one operator. -/
-theorem SameOps.single {α β : Type} {K : KrausFamily α β} [Unique K.Index] {U : Matrix β α ℂ}
-    (h : ∀ i, K.op i = U) : SameOps (KrausFamily.single U) K :=
-  ⟨Equiv.ofUnique Unit K.Index, fun _ => h _⟩
-
 /-- A circuit of exactly `t` time steps, whose wires start and end at the sites `p` and whose gates
 have the placements `σ`, has the Kraus operators of `K`. -/
 def Computes (σ : Shape G X) (p : A → X) (t : ℕ) (K : Device Q A A) : Prop :=
