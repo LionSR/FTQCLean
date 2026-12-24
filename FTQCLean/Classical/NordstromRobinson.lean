@@ -288,7 +288,7 @@ theorem exists_nordstromRobinson :
       (f (puncture O c')) = hammingDist (puncture O c) (puncture O c') := by
     intro c c'
     unfold hammingDist
-    refine card_bij (fun k _ => (e k).1) (fun k hk => ?_) (fun k _ k' _ h => ?_)
+    refine card_bij (fun k _ => (e k).val) (fun k hk => ?_) (fun k _ k' _ h => ?_)
       (fun i hi => ?_)
     · simp only [mem_filter, mem_univ, true_and, f] at hk ⊢
       exact hk

@@ -53,7 +53,7 @@ lemma pow_apply_single (i : ℕ) (u v : V) :
     ((G.adjMatrix ℝ).toEuclideanLin ^ i) (EuclideanSpace.single v 1) u =
       (G.adjMatrix ℝ ^ i) u v := by
   rw [← GraphWalks.toEuclideanLin_pow]
-  simp only [ofLp_toLpLin, PiLp.ofLp_single, toLin'_apply, mulVec_single, MulOpposite.op_one,
+  simp only [ofLp_toLpLin, PiLp.ofLp_single, mulVec_single, MulOpposite.op_one,
     Pi.smul_apply, col_apply, one_smul]
 
 lemma pow_apply_eq_zero {i : ℕ} {u v : V} (hi : i < G.dist v u) : (G.adjMatrix ℝ ^ i) v u = 0 := by

@@ -251,7 +251,7 @@ theorem four_mul_card_le [Nonempty X] [Nonempty Y]
 variable {K : Type*} [Field K]
 
 /-- The local view of a word at the vertex `x` of the side `f`. -/
-def view (f : E → X) (w : E → K) (x : X) : {e // f e = x} → K := fun e => w e.1
+def view (f : E → X) (w : E → K) (x : X) : {e // f e = x} → K := fun e => w e.val
 
 /-- One half-step of Zémor's decoder: every vertex of the side `f` replaces its local view by the
 output of its local decoder. -/
@@ -313,10 +313,10 @@ theorem sum_hammingNorm_view (f : E → X) (w : E → K) :
   rw [Finset.card_eq_sum_card_fiberwise (f := f) (t := Finset.univ)
     (fun _ _ => Finset.mem_coe.2 (Finset.mem_univ _))]
   refine Finset.sum_congr rfl fun x _ => ?_
-  refine Finset.card_bij (fun e _ => e.1) ?_ ?_ ?_
+  refine Finset.card_bij (fun e _ => e.val) ?_ ?_ ?_
   · intro e he
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he ⊢
-    exact ⟨he, e.2⟩
+    exact ⟨he, e.property⟩
   · intro e _ e' _ h
     exact Subtype.ext h
   · intro e he
@@ -364,11 +364,11 @@ theorem card_supp_halfStep_le_edges {f : E → X} {g : E → Y} {C : ∀ x, Line
     have h2 : hammingNorm (view f (w - c) (f e)) ≤
         #{e' | f e' = f e ∧ g e' ∈ supp g (w - c)} := by
       unfold hammingNorm
-      refine Finset.card_le_card_of_injOn (fun e' => e'.1) ?_ ?_
+      refine Finset.card_le_card_of_injOn (fun e' => e'.val) ?_ ?_
       · intro e' he'
         simp only [Finset.coe_filter, Finset.mem_univ, true_and] at he'
         simp only [Finset.coe_filter, Finset.mem_univ, true_and]
-        exact ⟨e'.2, mem_supp_of_ne he'⟩
+        exact ⟨e'.property, mem_supp_of_ne he'⟩
       · intro e₁ _ e₂ _ h
         exact Subtype.ext h
     omega

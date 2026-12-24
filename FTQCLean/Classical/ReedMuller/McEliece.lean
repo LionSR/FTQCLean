@@ -100,7 +100,7 @@ theorem exists_sum_of_mem {r : ℕ} {c : (Fin m → ZMod 2) → ZMod 2} (hc : c 
       c = ∑ i ∈ I, reedMullerMonomial (S i) := by
   classical
   obtain ⟨n, f, g, hfg⟩ := Submodule.mem_span_set'.1 hc
-  choose S hS hSg using fun i => (g i).2
+  choose S hS hSg using fun i => (g i).property
   refine ⟨n, univ.filter fun i => f i ≠ 0, S, hS, ?_⟩
   rw [← hfg, sum_filter]
   refine sum_congr rfl fun i _ => ?_

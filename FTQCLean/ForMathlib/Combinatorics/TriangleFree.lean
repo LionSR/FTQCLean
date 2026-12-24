@@ -41,18 +41,18 @@ namespace TriangleFree
 variable {n : ℕ}
 
 /-- The endpoints of an edge. -/
-def ends (e : Edge n) : Finset (Fin n) := {e.1.1, e.1.2}
+def ends (e : Edge n) : Finset (Fin n) := {e.val.1, e.val.2}
 
-theorem card_ends (e : Edge n) : (ends e).card = 2 := card_pair e.2.ne
+theorem card_ends (e : Edge n) : (ends e).card = 2 := card_pair e.property.ne
 
 theorem ends_injective : Function.Injective (ends (n := n)) := by
   intro p q h
-  have h1 : p.1.1 ∈ ends q := h ▸ mem_insert_self _ _
-  have h2 : p.1.2 ∈ ends q := h ▸ mem_insert_of_mem (mem_singleton_self _)
-  have h3 : q.1.1 ∈ ends p := h.symm ▸ mem_insert_self _ _
+  have h1 : p.val.1 ∈ ends q := h ▸ mem_insert_self _ _
+  have h2 : p.val.2 ∈ ends q := h ▸ mem_insert_of_mem (mem_singleton_self _)
+  have h3 : q.val.1 ∈ ends p := h.symm ▸ mem_insert_self _ _
   simp only [ends, mem_insert, mem_singleton] at h1 h2 h3
-  have hp := p.2
-  have hq := q.2
+  have hp := p.property
+  have hq := q.property
   rw [Fin.lt_def] at hp hq
   apply Subtype.ext
   ext <;> rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> rcases h3 with h3 | h3 <;>
@@ -138,7 +138,7 @@ theorem card_tri : Fintype.card (Tri n) = n.choose 3 := by
     card_univ, Fintype.card_fin]
 
 /-- The edge sets of the triangles. -/
-def triEdges (t : Tri n) : Finset (Edge n) := inside t.1
+def triEdges (t : Tri n) : Finset (Edge n) := inside t.val
 
 theorem pr_congr {V : Type*} [Fintype V] [DecidableEq V] {p : V → ℝ}
     {E F : (V → Bool) → Prop} [DecidablePred E] [DecidablePred F] (h : ∀ x, E x ↔ F x) :
@@ -152,16 +152,16 @@ theorem pr_congr {V : Type*} [Fintype V] [DecidableEq V] {p : V → ℝ}
 variable {p : ℝ}
 
 theorem pr_hit_tri (t : Tri n) : pr (fun _ => p) (hit triEdges t) = p ^ 3 := by
-  rw [pr_hit, prod_const, triEdges, card_inside, t.2]
+  rw [pr_hit, prod_const, triEdges, card_inside, t.property]
   rfl
 
 theorem pr_hit_hit {t t' : Tri n} (hne : t ≠ t') (hd : ¬Disjoint (triEdges t) (triEdges t')) :
     pr (fun _ => p) (fun x => hit triEdges t x ∧ hit triEdges t' x) = p ^ 5 := by
-  have hne' : t.1 ≠ t'.1 := fun h => hne (Subtype.ext h)
+  have hne' : t.val ≠ t'.val := fun h => hne (Subtype.ext h)
   rw [pr_congr (E := fun x => hit triEdges t x ∧ hit triEdges t' x)
     (F := hit (fun _ : Unit => triEdges t ∪ triEdges t') ()) fun x => by
       simp only [hit, forall_mem_union]]
-  rw [pr_hit, prod_const, triEdges, triEdges, card_inside_union t.2 t'.2 hne' hd]
+  rw [pr_hit, prod_const, triEdges, triEdges, card_inside_union t.property t'.property hne' hd]
 
 /-- **Janson's bound for triangles.** -/
 theorem pr_triangleFree_le (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
@@ -183,12 +183,12 @@ theorem pr_triangleFree_le (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
       _ ≤ (3 * (n - 3 : ℕ)) * p ^ 5 := by
           rw [sum_const, nsmul_eq_mul]
           refine mul_le_mul_of_nonneg_right ?_ (pow_nonneg hp0 5)
-          have := card_neighbours_le t.2
+          have := card_neighbours_le t.property
             ((univ.filter fun t' : Tri n => t ≠ t' ∧ ¬Disjoint (triEdges t) (triEdges t')).map
               (Function.Embedding.subtype _)) (fun t' ht' => by
                 obtain ⟨u, hu, rfl⟩ := mem_map.1 ht'
                 rw [mem_filter] at hu
-                exact ⟨u.2, fun h => hu.2.1 (Subtype.ext h), hu.2.2⟩)
+                exact ⟨u.property, fun h => hu.2.1 (Subtype.ext h), hu.2.2⟩)
           rw [card_map] at this
           exact_mod_cast this
   have := sum_le_sum fun t (_ : t ∈ univ) => hD t

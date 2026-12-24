@@ -66,7 +66,7 @@ theorem rsDecodeEE_eq {α : ι → K} (hα : Injective α) {k : ℕ} {x : ι →
     refine card_le_card_of_injOn Subtype.val (fun i' hi' => ?_) Subtype.val_injective.injOn
     simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hi'
     simp only [coe_filter, mem_compl, Set.mem_ofPred_eq]
-    exact ⟨i'.2, by rwa [hfx] at hi'⟩
+    exact ⟨i'.property, by rwa [hfx] at hi'⟩
   have hdec := BerlekampWelch.decode_eq (α := fun i' : {i // i ∉ F} => α i')
     (fun a b hab => Subtype.ext (hα hab)) hf (y := fun i' => u i')
     (e := (Fintype.card ι - #F - k) / 2) (herr.trans (by omega)) (by rw [hcard]; omega)

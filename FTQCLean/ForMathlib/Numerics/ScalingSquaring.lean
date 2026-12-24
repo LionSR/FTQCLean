@@ -85,7 +85,7 @@ theorem scaling_squaring (m : ℕ) (x : 𝔸) {N : ℕ} (hN : 0 < N) :
   have htel := TrotterError.norm_pow_sub_pow_le (TrotterError.norm_exp_le y) (norm_taylor_le m y) k
   have hloc := norm_exp_sub_taylor_le m y
   have hMk : M ^ k * M = Real.exp ‖x‖ := by
-    rw [← pow_succ, ← Real.exp_nat_mul, hy]; congr 1; field_simp
+    rw [← pow_succ, ← Real.exp_natCast_mul, hy]; congr 1; field_simp
   have hf : (0 : ℝ) < (m + 1) ! := by exact_mod_cast factorial_pos _
   calc ‖exp y ^ (k + 1) - taylor m y ^ (k + 1)‖
       ≤ (k + 1) * M ^ k * ‖exp y - taylor m y‖ := htel

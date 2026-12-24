@@ -81,7 +81,7 @@ variable {n : ℕ} (hn : n ≤ Fintype.card H)
 include hn
 
 theorem avail_nonempty {k : ℕ} (hk : k < n) : (univ \ taken U k).Nonempty := by
-  rw [nonempty_iff_ne_empty, Ne, sdiff_eq_empty_iff_subset]
+  rw [← ne_empty_iff_nonempty, Ne, sdiff_eq_empty_iff_subset]
   intro h
   have := card_le_card h
   rw [card_univ] at this

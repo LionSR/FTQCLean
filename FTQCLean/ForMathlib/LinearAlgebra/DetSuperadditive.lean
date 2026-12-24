@@ -38,7 +38,8 @@ theorem det_one_add_eq_prod {n : Type*} [Fintype n] [DecidableEq n] {Q : Matrix 
   set U := hQ.eigenvectorUnitary
   have hs := hQ.spectral_theorem
   rw [Unitary.conjStarAlgAut_apply] at hs
-  have hU : (U : Matrix n n ℝ) * star (U : Matrix n n ℝ) = 1 := Unitary.mul_star_self_of_mem U.2
+  have hU : (U : Matrix n n ℝ) * star (U : Matrix n n ℝ) = 1 :=
+    Unitary.mul_star_self_of_mem U.property
   have h1 : 1 + Q = (U : Matrix n n ℝ) *
       diagonal (fun i => 1 + hQ.eigenvalues i) * star (U : Matrix n n ℝ) := by
     have hd : diagonal (fun i => 1 + hQ.eigenvalues i) =
@@ -47,7 +48,7 @@ theorem det_one_add_eq_prod {n : Type*} [Fintype n] [DecidableEq n] {Q : Matrix 
       rfl
     rw [hd, mul_add, add_mul, mul_one, hU, ← hs]
   rw [h1, det_mul, det_mul, det_diagonal, mul_comm, ← mul_assoc, ← det_mul,
-    Unitary.star_mul_self_of_mem U.2, det_one, one_mul]
+    Unitary.star_mul_self_of_mem U.property, det_one, one_mul]
 
 /-- `1 + det Q ≤ det (1 + Q)` for positive semidefinite `Q` (of positive size). -/
 theorem one_add_det_le_det_one_add {n : Type*} [Fintype n] [DecidableEq n] [Nonempty n]

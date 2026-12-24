@@ -1,0 +1,117 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Polynomial circuits with discarded outputs}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+The declaration
+\texttt{TwoBlockSumBoundary.PolynomialFrame.Thirteen.}\\
+\texttt{stochastic\_threshold} extends the earlier retained-output
+result in the timed polynomial library. All declarations in this
+note are relative to \texttt{FTQCLean.AharonovBenOr}.
+We use the numbering of the published article \cite{abo}.
+
+\section{What is proved}
+
+Fix the thirteen-site degree-four code over \(\mathbb F_{17}\) and
+the timed library of the preceding note. Let \(A\) be the number of
+available slots in the largest recipe, \(W\) the common duration and
+\(P\) the workspace bound. For any timed circuit \(u\) in this alphabet
+with no open inputs, exactly one distinct name per occurrence and
+a finite classical report, put \(v=|u.\mathrm{events}|\).
+For every \(\epsilon>0\) choose the depth from \(v,\epsilon\).
+At physical occurrence rates at most
+\[
+ \eta_*=\frac{1}{2\left(1+\binom{A}{2}\right)}
+\]
+the final report has a probability law at total variation distance
+at most \(\epsilon\) from the ideal one. The same constants, depth
+function and bounds on time, space and volume apply when a register
+is discarded in the middle of a computation.
+\texttt{machine\_total\_uniform} uses a common depth for every circuit
+in a family with the same location type.
+
+The finite distribution is on the actual occurrences of the compiled
+net and a side record. For each set \(S\) the probability of marking
+all its members is bounded by the product of their rates. Conditional
+on that record each marked vertex can use an arbitrary local channel
+of the right input and output dimensions.
+
+\section{Why a trace needs another argument}
+
+The Kraus rows of a discard are linearly independent on two different
+letters. This is \texttt{Network.trace\_not\_line}.
+A proof that all output operators belong to the linear span of
+the ideal Kraus family can therefore leave the probabilities
+undetermined. For example, even on a one-dimensional input the span
+of two different basis vectors permits arbitrary reweighting.
+
+We use an auxiliary circuit with pure source vertices, retaining all
+discarded wires. For a map \(i\) identifying the visible ports, let
+\[
+ \mathcal E_i(M)_{x,y}
+    = M_{x\circ i,y\circ i}
+       \prod_{b\notin\mathrm{im}(i)}[x_b=y_b].
+\]
+The operation is linear, respects reindexing and tensor products,
+and takes diagonal event tests to the tests on the visible letters.
+The relation \texttt{Network.Extension} compares a circuit
+\(u\) with a larger circuit \(v\). For an input map \(i\)
+and an output map \(o\) the channels obey
+\[
+  v^*\mathcal E_o(M) = \mathcal E_i(u^* M).
+\]
+For a terminal component with no outputs, every observable is
+scalar and the equality follows from trace preservation.
+For parallel components the proof uses all joint matrix units.
+
+The structural relation is preserved by each substitution
+(\texttt{Extension.compile}). Pulling back the event test gives
+equality of the measured outputs at every fixed fault record
+(\texttt{Extension.output}). This uses the fact that the recursive
+decoder of a block is local to that block, so it commutes with
+projecting onto the visible ports.
+
+In \texttt{polynomial\_retainable} the auxiliary circuit is built
+from an idle in place of a discard, spare blanks and separate
+idles on old unobserved registers. The names used in this
+comparison may repeat. Only equality on sparse records is obtained
+from the auxiliary circuit. The stochastic estimate and the resource
+bounds are applied to the original net, which has no extra vertices.
+The regression \texttt{AharonovBenOrPolynomialTrace.lean} uses
+a Fourier transform and a sum, a trace on one output, and a shift
+on the other. It checks both failure of the pure-vertex condition
+and applicability of the new theorem.
+
+\section{Relation to the published noise and endpoint conventions}
+
+Definitions 5--7 give the independent physical law
+\(\eta^{|F|}(1-\eta)^{|F^c|}\) for a fault path \(F\).
+The file \texttt{ReductionIndependent} instantiates this law
+on occupied locations and composes a post-gate channel after each
+faulty vertex. The choice of these channels can use all of \(F\).
+Definition 8 allows a single joint superoperator on the faulty
+locations of a time step. The trace-preservation argument for a
+separate hidden component does not by itself give that model.
+
+The scope here still uses charged preparation in the source, two
+passes of recovery, and classical block labels on ideal terminal
+reports. Section 7.2 uses repeated classical inputs and a physical
+reading circuit followed by recursive majority. The generic
+computation code in Definition 20, joint per-step faults, and the
+additional conclusions of Theorems 13 and 14 require separate
+arguments. This note records the precise scope of the Lean theorem.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

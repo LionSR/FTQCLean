@@ -154,7 +154,7 @@ theorem expsLE_eq_exps {m r : ℕ} (hr : m * (Fintype.card K - 1) ≤ r) :
 
 omit [Fintype K] in
 theorem range_mon {m : ℕ} (s : Finset (Fin m → ℕ)) :
-    Set.range (fun e : s => (mon e.1 : (Fin m → K) → K)) = mon '' (s : Set (Fin m → ℕ)) := by
+    Set.range (fun e : s => (mon e.val : (Fin m → K) → K)) = mon '' (s : Set (Fin m → ℕ)) := by
   ext y
   constructor
   · rintro ⟨⟨e, he⟩, rfl⟩
@@ -165,7 +165,7 @@ theorem range_mon {m : ℕ} (s : Finset (Fin m → ℕ)) :
 /-- **The monomial basis**: the evaluation vectors of the `q^m` reduced monomials are linearly
 independent. -/
 theorem linearIndependent_mon (m : ℕ) :
-    LinearIndependent K fun e : (exps (Fintype.card K) m) => (mon e.1 : (Fin m → K) → K) := by
+    LinearIndependent K fun e : (exps (Fintype.card K) m) => (mon e.val : (Fin m → K) → K) := by
   classical
   refine linearIndependent_of_top_le_span_of_card_eq_finrank ?_ ?_
   · have h := map_restrict_dom_evalₗ K (Fin m)
@@ -186,7 +186,7 @@ theorem linearIndependent_mon (m : ℕ) :
 /-- **The dimension of `RM_q(r, m)`**: the number of reduced exponents of degree at most `r`. -/
 theorem finrank_code (m r : ℕ) : finrank K (code K m r) = #(expsLE (Fintype.card K) m r) := by
   have hli := (linearIndependent_mon (K := K) m).comp
-    (fun e : (expsLE (Fintype.card K) m r) => (⟨e.1, (mem_filter.1 e.2).1⟩ :
+    (fun e : (expsLE (Fintype.card K) m r) => (⟨e.val, (mem_filter.1 e.property).1⟩ :
       (exps (Fintype.card K) m))) (fun a b h => Subtype.ext (by simpa using congrArg Subtype.val h))
   have := finrank_span_eq_card hli
   rw [Fintype.card_coe] at this

@@ -277,8 +277,8 @@ theorem pathSystem_of_flow [Finite E] (hlt : ∀ e, tl e < hd e) {s t h : ℕ} (
   have hnet : ∀ u, net tl hd F u = #(Out u) - #(In u) := fun u => rfl
   have hOs : h ≤ #(Out s) := by have := hval; rw [hnet] at this; omega
   obtain ⟨Fs, hFsOut, hFs⟩ := exists_subset_card_eq hOs
-  set fst : Fin h → E := fun i => (Fs.equivFin.symm (Fin.cast hFs.symm i)).1 with hfst_def
-  have hfst_mem : ∀ i, fst i ∈ Fs := fun i => (Fs.equivFin.symm _).2
+  set fst : Fin h → E := fun i => (Fs.equivFin.symm (Fin.cast hFs.symm i)).val with hfst_def
+  have hfst_mem : ∀ i, fst i ∈ Fs := fun i => (Fs.equivFin.symm _).property
   have hfst_inj : Function.Injective fst := fun i j hij =>
     (Fin.cast_inj _).1 (Fs.equivFin.symm.injective (Subtype.ext hij))
   have htl_fst : ∀ i, tl (fst i) = s := fun i => (mem_filter.1 (hFsOut (hfst_mem i))).2
@@ -299,16 +299,16 @@ theorem pathSystem_of_flow [Finite E] (hlt : ∀ e, tl e < hd e) {s t h : ℕ} (
     · exact ⟨id, fun h => absurd hut h⟩
     obtain ⟨emb⟩ : Nonempty (↥(In u) ↪ ↥(Out u \ Fsu u)) :=
       Function.Embedding.nonempty_of_card_le (by simpa only [Fintype.card_coe] using hcard u hut)
-    refine ⟨fun e => if he : e ∈ In u then (emb ⟨e, he⟩).1 else e, fun _ => ⟨?_, ?_⟩⟩
+    refine ⟨fun e => if he : e ∈ In u then (emb ⟨e, he⟩).val else e, fun _ => ⟨?_, ?_⟩⟩
     · intro a ha b hb hab
       simp only [mem_coe] at ha hb
-      have hab' : (emb ⟨a, ha⟩).1 = (emb ⟨b, hb⟩).1 := by
+      have hab' : (emb ⟨a, ha⟩).val = (emb ⟨b, hb⟩).val := by
         simpa only [ha, hb, ↓reduceDIte] using hab
       exact congrArg Subtype.val (emb.injective (Subtype.ext hab'))
     · intro a ha
       simp only [mem_coe] at ha
       simp only [ha, ↓reduceDIte]
-      have := (emb ⟨a, ha⟩).2
+      have := (emb ⟨a, ha⟩).property
       rw [mem_sdiff] at this
       exact ⟨mem_coe.2 this.1, fun h' => this.2 (mem_coe.1 h')⟩
   choose g hg using hg
@@ -435,16 +435,16 @@ theorem gv_mem_span_cut [Fintype E] (hlt : ∀ e, tl e < hd e) {s h : ℕ}
   | _ n ih =>
     have hes : tl e ≠ s := fun h' => he (h' ▸ hs)
     have hvec : gv tl hd s h hlt k e =
-        ∑ e' : {e' : E // hd e' = tl e}, k (Sum.inl (e'.1, e)) • gv tl hd s h hlt k e'.1 := by
+        ∑ e' : {e' : E // hd e' = tl e}, k (Sum.inl (e'.val, e)) • gv tl hd s h hlt k e'.val := by
       funext i
       rw [gv_eq]
       simp only [hes, ↓reduceIte, zero_add, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
     rw [hvec]
     refine Submodule.sum_mem _ fun e' _ => Submodule.smul_mem _ _ ?_
-    by_cases h' : tl e'.1 ∈ U
-    · refine Submodule.subset_span ⟨e'.1, mem_coe.2 ?_, rfl⟩
-      exact mem_filter.2 ⟨mem_univ _, h', by rw [e'.2]; exact he⟩
-    · exact ih (tl e'.1) ((lt_of_lt_of_eq (hlt e'.1) e'.2).trans_eq hn) e'.1 h' rfl
+    by_cases h' : tl e'.val ∈ U
+    · refine Submodule.subset_span ⟨e'.val, mem_coe.2 ?_, rfl⟩
+      exact mem_filter.2 ⟨mem_univ _, h', by rw [e'.property]; exact he⟩
+    · exact ih (tl e'.val) ((lt_of_lt_of_eq (hlt e'.val) e'.property).trans_eq hn) e'.val h' rfl
 
 /-- **Min-cut is an upper bound.**  If a sink can decode all `h` source symbols from the
 symbols on `h` of its incoming edges, every cut separating it from the source is crossed by

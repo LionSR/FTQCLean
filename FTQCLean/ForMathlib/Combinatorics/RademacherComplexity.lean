@@ -82,8 +82,9 @@ theorem massart_aux (A : Finset (Fin m → ℝ)) (hA : A.Nonempty) {R : ℝ}
     obtain ⟨a, ha, hMa⟩ := exists_mem_eq_sup' hA (fun a => ∑ i, sgn T i * a i)
     change exp (l * A.sup' hA _) ≤ _
     rw [hMa]
-    exact single_le_sum (f := fun a => exp (l * ∑ i, sgn T i * a i))
+    have h := single_le_sum (f := fun a : Fin m → ℝ => exp (l * ∑ i, sgn T i * a i))
       (fun a _ => (exp_pos _).le) ha
+    exact h
   have hsum : ∀ a ∈ A, ∑ T : Finset (Fin m), exp (l * ∑ i, sgn T i * a i) ≤
       2 ^ m * exp (l ^ 2 * R ^ 2 / 2) := by
     intro a ha

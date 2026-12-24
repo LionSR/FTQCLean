@@ -42,9 +42,9 @@ theorem card_triangles_eq_trace :
   rw [TriangleCount.triangles, card_filter, Fintype.sum_prod_type, Matrix.trace, pow_three]
   push_cast
   refine sum_congr rfl fun u _ => ?_
-  rw [Fintype.sum_prod_type, diag_apply, mul_apply]
+  rw [Fintype.sum_prod_type, diag_apply, Matrix.mul_apply]
   refine sum_congr rfl fun v _ => ?_
-  rw [mul_apply, mul_sum]
+  rw [Matrix.mul_apply, mul_sum]
   refine sum_congr rfl fun w _ => ?_
   simp only [SimpleGraph.adjMatrix_apply]
   by_cases h1 : G.Adj u v <;> by_cases h2 : G.Adj u w <;> by_cases h3 : G.Adj v w <;>

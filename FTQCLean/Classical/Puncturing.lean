@@ -119,7 +119,7 @@ theorem exists_section (C : LinearCode K ι) (T : Finset ι) :
   have hp : Submodule.projectionOnto _ Q hQ y = ⟨y, hy⟩ :=
     Submodule.projectionOnto_apply_left hQ ⟨y, hy⟩
   simp only [LinearMap.coe_comp, Function.comp_apply, hp, Submodule.coe_subtype]
-  refine ⟨(g ⟨y, hy⟩).2, ?_⟩
+  refine ⟨(g ⟨y, hy⟩).property, ?_⟩
   have := congrArg Subtype.val (LinearMap.congr_fun hg ⟨y, hy⟩)
   exact this
 
@@ -217,14 +217,14 @@ theorem exists_close_of_puncture {C₁ : LinearCode K ι₁} {C₂ : LinearCode 
   set c₁ : T₁ × T₂ → K := fun p => a p.2 p.1 with hc₁
   set r₁ : T₁ × T₂ → K := fun p => b p.1 p.2 with hr₁
   have hc₁m : c₁ ∈ productCode (C₁.puncture T₁) ⊤ :=
-    ⟨fun _ => Submodule.mem_top, fun j => restrict_mem_puncture (ha j j.2) T₁⟩
+    ⟨fun _ => Submodule.mem_top, fun j => restrict_mem_puncture (ha j j.property) T₁⟩
   have hr₁m : r₁ ∈ productCode ⊤ (C₂.puncture T₂) :=
-    ⟨fun i => restrict_mem_puncture (hb i i.2) T₂, fun _ => Submodule.mem_top⟩
+    ⟨fun i => restrict_mem_puncture (hb i i.property) T₂, fun _ => Submodule.mem_top⟩
   have hdc : hammingNorm (z' - c₁) ≤ T₂.card * κ := by
     rw [hammingNorm_eq_sum_cols]
     calc ∑ j, hammingNorm (col (z' - c₁) j) ≤ ∑ _j : T₂, κ := by
           refine Finset.sum_le_sum fun j _ => ?_
-          refine le_trans ?_ (hda j j.2)
+          refine le_trans ?_ (hda j j.property)
           have : col (z' - c₁) j = restrictWord T₁ (col z j - a j) := by
             funext i; simp [col, z', c₁]
           rw [this]
@@ -234,7 +234,7 @@ theorem exists_close_of_puncture {C₁ : LinearCode K ι₁} {C₂ : LinearCode 
     rw [hammingNorm_eq_sum_rows]
     calc ∑ i, hammingNorm (row (z' - r₁) i) ≤ ∑ _i : T₁, κ := by
           refine Finset.sum_le_sum fun i _ => ?_
-          refine le_trans ?_ (hdb i i.2)
+          refine le_trans ?_ (hdb i i.property)
           have : row (z' - r₁) i = restrictWord T₂ (row z i - b i) := by
             funext j; simp [row, z', r₁]
           rw [this]

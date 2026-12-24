@@ -105,8 +105,8 @@ theorem fiedler_cut (h2 : 2 ≤ n) (S : Finset V) :
   · subst hS; simp only [card_empty, Nat.cast_zero, mul_zero, zero_mul]; positivity
   by_cases hSc : Sᶜ = ∅
   · rw [hSc]; simp only [card_empty, Nat.cast_zero, mul_zero]; positivity
-  obtain ⟨i, hi⟩ := nonempty_iff_ne_empty.2 hS
-  obtain ⟨j, hj⟩ := nonempty_iff_ne_empty.2 hSc
+  obtain ⟨i, hi⟩ := ne_empty_iff_nonempty.1 hS
+  obtain ⟨j, hj⟩ := ne_empty_iff_nonempty.1 hSc
   rw [mem_compl] at hj
   set W := Submodule.span ℝ {vec S 1 1, vec S 1 0}
   have hli : LinearIndependent ℝ ![vec S 1 1, vec S 1 0] := by

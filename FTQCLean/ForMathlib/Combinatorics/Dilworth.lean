@@ -281,7 +281,7 @@ theorem exists_antichain_partition (S : Finset α) (k : ℕ)
   | zero =>
     have hS : S = ∅ := by
       by_contra h
-      obtain ⟨x, hx⟩ := nonempty_iff_ne_empty.mpr h
+      obtain ⟨x, hx⟩ := ne_empty_iff_nonempty.mp h
       have := hk {x} (singleton_subset_iff.mpr hx) (by simp [IsChain])
       simp at this
     subst hS

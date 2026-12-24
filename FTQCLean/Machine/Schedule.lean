@@ -881,7 +881,7 @@ theorem FlatCircuit.measHermitian_iff_forall_mem (c : FlatCircuit Q) :
         exact ⟨h P₀ (Or.inl rfl), fun P hmem => h P (Or.inr hmem)⟩
 
 omit [DecidableEq Q] in
-theorem FlatCircuit.measHermitian_append (c₁ c₂ : FlatCircuit Q) :
+theorem FlatCircuit.measHermitian_append_iff (c₁ c₂ : FlatCircuit Q) :
     FlatCircuit.MeasHermitian (c₁ ++ c₂) ↔ c₁.MeasHermitian ∧ c₂.MeasHermitian := by
   simp only [FlatCircuit.measHermitian_iff_forall_mem, List.mem_append]
   constructor
@@ -898,8 +898,8 @@ theorem momentEquiv_measHermitian_iff {M₁ M₂ : MomentCircuit Q} (h : MomentE
   induction h with
   | nil => rfl
   | @cons m₁ m₂ M₁ M₂ hm hM ih =>
-    rw [MomentCircuit.flatten_cons, MomentCircuit.flatten_cons, FlatCircuit.measHermitian_append,
-      FlatCircuit.measHermitian_append, ih]
+    rw [MomentCircuit.flatten_cons, MomentCircuit.flatten_cons,
+      FlatCircuit.measHermitian_append_iff, FlatCircuit.measHermitian_append_iff, ih]
     have hmem : FlatCircuit.MeasHermitian m₁ ↔ FlatCircuit.MeasHermitian m₂ := by
       simp only [FlatCircuit.measHermitian_iff_forall_mem]
       exact ⟨fun hP P hmem => hP P (hm.2.2.mem_iff.2 hmem),

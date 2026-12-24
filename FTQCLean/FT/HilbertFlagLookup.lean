@@ -181,14 +181,14 @@ theorem rot_circ_mem (j : ℕ) : (circ j).pauli ∈ rotV := by
 of its stabilizer. -/
 theorem exists_rot_flagHCircuits :
     ∃ H : ℕ → FlagHCircuit (Fin (2 * 1 + 1) × Fin (2 * 1 + 1)) 4, (∀ j, (H j).C = circ j) ∧
-      ∀ j, (H j).measOp ∈ code :=
+      ∀ j, (H j).measOp ∈ FlagRotatedSurface.code :=
   exists_flagHCircuits circ fun j => hat_code ▸ rot_circ_mem j
 
 /-- **Flag error correction for the distance-three rotated surface code in Hilbert space, round 3
 skipped**, with two extra qubits, under arbitrary CP faults. -/
 theorem rotFlag2_hilbert_isFTECH {κs : Type*} [Fintype κs] [DecidableEq κs] {lam : Type*}
     [Fintype lam] [DecidableEq lam] {H : ℕ → FlagHCircuit (Fin (2 * 1 + 1) × Fin (2 * 1 + 1)) 4}
-    (hHC : ∀ j, (H j).C = circ j) (hM : ∀ j, (H j).measOp ∈ code)
+    (hHC : ∀ j, (H j).C = circ j) (hM : ∀ j, (H j).measOp ∈ FlagRotatedSurface.code)
     (F : code.Frame lam κs) (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight)
     {o r : ℕ → ℕ → F2} (hskip : FlagSkip 8 o r)
     {Φ : Finset ((SeqLoc (FLoc 4) 8 ⊕ SeqLoc (FLoc 4) 8) ⊕ (Fin (2 * 1 + 1) × Fin (2 * 1 + 1)))}
@@ -208,7 +208,7 @@ theorem rotFlag2_hilbert_isFTECH {κs : Type*} [Fintype κs] [DecidableEq κs] {
 run.** -/
 theorem rotFlag3_hilbert_isFTECH {κs : Type*} [Fintype κs] [DecidableEq κs] {lam : Type*}
     [Fintype lam] [DecidableEq lam] {H : ℕ → FlagHCircuit (Fin (2 * 1 + 1) × Fin (2 * 1 + 1)) 4}
-    (hHC : ∀ j, (H j).C = circ j) (hM : ∀ j, (H j).measOp ∈ code)
+    (hHC : ∀ j, (H j).C = circ j) (hM : ∀ j, (H j).measOp ∈ FlagRotatedSurface.code)
     (F : code.Frame lam κs) (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight)
     {o r : ℕ → ℕ → F2} (hrun : ¬ FlagSkip 8 o r)
     {Φ : Finset (((SeqLoc (FLoc 4) 8 ⊕ SeqLoc (FLoc 4) 8) ⊕ SeqLoc (FLoc 4) 8) ⊕

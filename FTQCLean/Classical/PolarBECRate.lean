@@ -102,7 +102,7 @@ def combine {n₀ n₁ : ℕ} (v : Fin n₁ → Bool) (u : Fin n₀ → Bool) : 
 theorem first_combine {n₀ n₁ : ℕ} (v : Fin n₁ → Bool) (u : Fin n₀ → Bool) :
     first (combine v u) = v := by
   funext i
-  simp [first, combine, i.2]
+  simp [first, combine, i.isLt]
 
 theorem last_combine {n₀ n₁ : ℕ} (v : Fin n₁ → Bool) (u : Fin n₀ → Bool) :
     last (combine v u) = u := by

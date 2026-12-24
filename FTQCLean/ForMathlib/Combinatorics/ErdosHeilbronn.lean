@@ -73,7 +73,7 @@ theorem coeff_top {a b : ℕ} (ha : 2 ≤ a) (hb : 2 ≤ b) :
     ((X 0 - X 1) * (X 0 + X 1) ^ (a + b - 3) : MvPolynomial (Fin 2) (ZMod p)).coeff
       (Finsupp.single 0 (a - 1) + Finsupp.single 1 (b - 1)) =
       (a + b - 3).choose (a - 2) - (a + b - 3).choose (a - 1) := by
-  rw [sub_mul, coeff_sub]
+  rw [sub_mul, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply]
   have h0 : Finsupp.single (0 : Fin 2) (a - 1) + Finsupp.single 1 (b - 1) =
       Finsupp.single 0 1 + (Finsupp.single 0 (a - 2) + Finsupp.single 1 (b - 1)) := by
     rw [← add_assoc, ← Finsupp.single_add]; congr 2; omega
@@ -208,7 +208,7 @@ theorem card_le_card_restrictedSum {A B : Finset (ZMod p)} (ha : 2 ≤ #A) (hb :
       omega
     · refine (totalDegree_mul _ _).trans ?_
       omega
-  obtain ⟨s, hs, hne⟩ := combinatorial_nullstellensatz_exists_eval_nonzero f t hcoeff htot
+  obtain ⟨s, hs, hne⟩ := combinatorial_nullstellensatz_exists_eval_ne_zero f t hcoeff htot
     ![A, B] (by
       intro i; fin_cases i <;> simp [t] <;> omega)
   have hs0 : s 0 ∈ A := hs 0

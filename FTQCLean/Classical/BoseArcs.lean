@@ -316,7 +316,7 @@ theorem card_le_of_mds_three (C : LinearCode K ι) (hk : finrank K C = 3)
   rw [triple_product_eq_det] at h0
   obtain ⟨m, hm0, hm⟩ := Matrix.exists_mulVec_eq_zero_iff.2 h0
   set x : ι → K := ∑ l, m l • (b l : ι → K) with hx
-  have hxC : x ∈ C := C.sum_mem fun l _ => C.smul_mem _ (b l).2
+  have hxC : x ∈ C := C.sum_mem fun l _ => C.smul_mem _ (b l).property
   have hx0 : x ≠ 0 := by
     intro h
     apply hm0
@@ -437,7 +437,7 @@ theorem card_le_of_mds_odd (C : LinearCode K ι) (hk : 3 ≤ finrank K C)
     have h := hammingNorm_eq_restrict_add T c
     have h0 : restrictWord Tᶜ c = 0 := by
       funext i
-      have hi : (i : ι) ∈ S := by simpa [hT] using i.2
+      have hi : (i : ι) ∈ S := by simpa [hT] using i.property
       exact (mem_van.1 (Submodule.mem_inf.1 hc).2) i hi
     rw [h0, hammingNorm_zero, add_zero] at h
     exact h.symm
@@ -447,8 +447,8 @@ theorem card_le_of_mds_odd (C : LinearCode K ι) (hk : 3 ≤ finrank K C)
       rw [Submodule.eq_bot_iff]
       intro x hx
       apply Subtype.ext
-      have h1 := hwt x.1 x.2
-      rw [show restrictWord T x.1 = 0 from hx, hammingNorm_zero] at h1
+      have h1 := hwt x.val x.property
+      rw [show restrictWord T x.val = 0 from hx, hammingNorm_zero] at h1
       exact hammingNorm_eq_zero.1 h1.symm
     rw [hker, finrank_bot, add_zero, LinearMap.range_domRestrict] at h
     exact h

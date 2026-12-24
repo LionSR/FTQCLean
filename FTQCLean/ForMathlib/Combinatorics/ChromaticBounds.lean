@@ -111,7 +111,7 @@ noncomputable def chi (s : Finset V) : ℕ := sInf {k | Col G s k}
 variable {G}
 
 theorem col_card [Fintype V] (s : Finset V) : Col G s (Fintype.card V) :=
-  ⟨fun v => Fintype.equivFin V v, fun v _ => (Fintype.equivFin V v).2,
+  ⟨fun v => Fintype.equivFin V v, fun v _ => (Fintype.equivFin V v).isLt,
     fun _ _ _ _ h heq => G.ne_of_adj h ((Fintype.equivFin V).injective (Fin.ext heq))⟩
 
 theorem col_chi [Finite V] (s : Finset V) : Col G s (chi G s) := by

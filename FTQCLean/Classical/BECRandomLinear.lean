@@ -86,7 +86,7 @@ theorem card_filter_restrict_eq {k : ℕ} {c : Fin k → K} (hc : c ≠ 0) (E : 
   obtain ⟨i, hi⟩ := Function.ne_iff.1 hc
   rw [Pi.zero_apply] at hi
   obtain ⟨x, hx⟩ : ∃ x : P → K, ∀ p : {p // E p = false}, x p = y p :=
-    ⟨fun p => if h : E p = false then y ⟨p, h⟩ else 0, fun p => by simp [p.2]⟩
+    ⟨fun p => if h : E p = false then y ⟨p, h⟩ else 0, fun p => by simp [p.property]⟩
   set M : Matrix (Fin k) P K := Matrix.of fun i' j => if i' = i then (c i)⁻¹ * x j else 0
   have hM : c ᵥ* M = x := by
     ext j

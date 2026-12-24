@@ -323,11 +323,11 @@ theorem card_le (π : Equiv.Perm (Fin k)) (n : ℕ) (M : Finset (ℕ × ℕ))
   · -- `k ≤ 1`: the pattern is a single cell or empty, so `M` is empty.
     have hM0 : M = ∅ := by
       by_contra hne
-      obtain ⟨p, hp⟩ := nonempty_iff_ne_empty.2 hne
+      obtain ⟨p, hp⟩ := ne_empty_iff_nonempty.1 hne
       apply hπ
       refine ⟨fun _ => p.1, fun _ => p.2, fun i j hij => ?_, fun i j hij => ?_, fun _ => hp⟩
-      · exact absurd hij (by have := i.2; have := j.2; omega)
-      · exact absurd hij (by have := i.2; have := j.2; omega)
+      · exact absurd hij (by have := i.isLt; have := j.isLt; omega)
+      · exact absurd hij (by have := i.isLt; have := j.isLt; omega)
     simp [hM0]
   have hs : 2 ≤ k ^ 2 := by nlinarith
   set s := k ^ 2

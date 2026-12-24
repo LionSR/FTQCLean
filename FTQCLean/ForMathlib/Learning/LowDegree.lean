@@ -134,7 +134,7 @@ theorem prob_bad {f : (Fin n → Bool) → ℝ} (hf : IsBool f) (hm : 0 < m) {γ
       ≤ ∑ s, iid unif s * ((if γ ≤ est f s y - fhat f y then 1 else 0) +
           (if γ ≤ -est f s y - -fhat f y then 1 else 0)) := by
         refine sum_le_sum fun s _ => mul_le_mul_of_nonneg_left ?_ (iid_nonneg unif_nonneg s)
-        split_ifs with h h1 h2 h2 <;> try norm_num
+        split_ifs with h h1 h2 h2 <;> norm_num
         rcases le_abs'.1 h with h3 | h3
         · exact h2 (by linarith)
         · exact h1 h3
@@ -248,7 +248,7 @@ theorem low_degree_influence {f : (Fin n → Bool) → ℝ} (hf : IsBool f) (hm 
     (iid_nonneg unif_nonneg s)) (low_degree hf hm d hγ)
   have htail : ∑ y, (if wt y ≤ d then 0 else fhat f y ^ 2) ≤ K / (d + 1) :=
     (tail_le_totalInf f d).trans (div_le_div_of_nonneg_right hK (by positivity))
-  split_ifs with h1 h2 h2 <;> try norm_num
+  split_ifs with h1 h2 h2 <;> norm_num
   exact h2 (lt_of_le_of_lt (mul_le_mul_of_nonneg_left (by linarith) (by positivity)) h1)
 
 end LowDegree

@@ -1,0 +1,118 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{A clocked universal source for the polynomial machine}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+Theorems 7 and 14 of Aharonov and Ben-Or~\cite{abo} use a local
+approximation to compile an entire source circuit. This note
+covers the source substitution and the recursive noisy polynomial
+computation. All Lean names have the prefix
+\texttt{FTQCLean.AharonovBenOr}. The source file
+\texttt{Hardware/Universal/PolynomialMachine.lean} proves
+\texttt{Thirteen.universal\_source} in the namespace
+\texttt{TwoBlockSumBoundary.PolynomialFrame}.
+
+\section{Statement}
+
+The source alphabet can be infinite. Its symbols act on field-17
+registers and give arbitrary finite trace-preserving Kraus families.
+For a fixed bound \(b\), the maximum of the input and output arities
+of each operation lies between \(1\) and \(b\). This admits both
+allocation and discard. The complete net has a nonempty input and a
+nonempty output. Its syntax gives equal elapsed time to parallel
+branches. A waiting wire has paid locations. A gate identifier can
+be reused arbitrarily many times.
+
+The theorem chooses two positive noise thresholds independently of
+\(b\). It then chooses synthesis constants \(w,d\) for \emph{all}
+such alphabets of arity at most \(b\). For every timed source net
+\(u\) with \(v\) locations and every \(\epsilon>0\), it supplies a
+numbered field-17 polynomial net \(z\), a recursion depth \(r\) and
+the proof \texttt{Network.Entrance.Simulation}. The whole
+noisy implementation is \texttt{Entrance.physical} at that depth.
+The theorem fixes these before the input word, reported observable
+and noise. The input word is repeated over \(13^r\) physical sites
+per symbol. The output uses the installed decoder followed by a
+classical vote on repeated results.
+
+There are two separate conclusions. A positive local-stochastic
+fault law permits an arbitrary joint operation of each tick on the
+faulty locations and an environment that persists between ticks,
+conditional on the whole record. The second conclusion permits separate local CPTP replacements at
+each occurrence within the prescribed stabilized trace norm.
+At the corresponding rates each output is a probability law
+within total variation \(\epsilon\) of the original ideal source.
+No probability is assigned to signed perturbations. The second
+conclusion does not cover an environment with memory.
+
+\section{Composition and precision}
+
+In the namespace \texttt{Network}, the theorem
+\texttt{machine\_complete} applies the proved channel compiler.
+The proof of \texttt{Script.Complete.libraries} reindexes
+finitely many pairs of arities and takes common constants.
+The key synchronization step \texttt{Script.Menu.clocked} pads
+each replacement to a fixed duration with actual holds on the
+input or output bus. At least one bus must be occupied. The
+renumbering and padding preserve the channel and charge all idles.
+
+Write \(e=\min(1,\epsilon)\) and
+\(L=1+\lceil\log(2(v+1)/e)\rceil\). Each local approximation
+has error at most \(e/(v+1)\). The full clocked translation
+in \texttt{Entrance.translate} has diamond error at most \(e\),
+hence report error at most \(e/2\) for every supplied word.
+The time multiplier is \(wL^d\). Space increases by at most a
+factor \(w\). Locations increase by at most \((w+w^2)L^d\).
+The source error is charged only once. The stochastic recursive
+bound is used at \(e/4\), and the local signed bound at \(e/2\).
+These choices give the same recursion depth.
+
+\section{Overhead in original source units}
+
+Write \(P=7(w+w^2)+1\) and
+\(C=1+(4P+1+d)/\log 2\). If \(m\) is the padded count used in
+the recursive bound, then \(m\le vPL^d\).
+\texttt{Entrance.log\_bound} shows that the maximum of \(1\)
+and \(\log_2(4(m+1)/e)\) is at most \(CL\).
+For each resource of the original net with count \(n\) and
+one-level multiplier \(a\), \texttt{Entrance.resources} bounds
+the corresponding physical count by
+\[
+  n P a^2 C^{\log_2 a} L^{d+\log_2 a}.
+\]
+The five counts are input width, output width, locations, elapsed
+time and peak workspace. For the widths \(a=13\). The other
+multipliers come from the installed recipe, loader and reader.
+In a mixed circuit the workspace bound refers to original peak
+space. An input-width bound for total workspace would also need
+a relation between these two source parameters.
+
+\section{Scope of the result}
+
+This establishes the approximation and size conclusions of
+Theorem 7 (p.\ 1254) for this target and the first two stages
+of Theorem 14 (pp.\ 1274--1275). No assumption of an available
+synthesizer enters the public theorem. Classical running time
+for finding the words is separate from their length. The phase
+qualification for Theorem 8 is detailed in the projective synthesis
+note. Theorem 14 also calls for a change to the requested noisy
+target alphabet. This theorem retains field-17 physical gates.
+It does not change the source or target local dimension. The
+fixed computation code and schedule differences from Definition
+20 and Sections 4 and 7 are as in the repeated input and recursive
+field library notes.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

@@ -74,16 +74,16 @@ geodesic ray from every vertex. -/
 theorem exists_geodesic_ray [G.LocallyFinite] [Infinite V] (hconn : G.Connected) (v : V) :
     ∃ f : ℕ → V, f 0 = v ∧ (∀ n, G.Adj (f n) (f (n + 1))) ∧ ∀ n, G.dist v (f n) = n := by
   have step : ∀ u : {u // Good G v u}, ∃ x : {x // Good G v x},
-      G.Adj u.1 x.1 ∧ G.dist v x.1 = G.dist v u.1 + 1 := fun u => by
-    obtain ⟨x, h1, h2, h3⟩ := exists_good_succ hconn u.2
+      G.Adj u.val x.val ∧ G.dist v x.val = G.dist v u.val + 1 := fun u => by
+    obtain ⟨x, h1, h2, h3⟩ := exists_good_succ hconn u.property
     exact ⟨⟨x, h3⟩, h1, h2⟩
   choose g hg using step
   let s : ℕ → {u // Good G v u} := fun n => Nat.rec ⟨v, good_self v⟩ (fun _ u => g u) n
-  refine ⟨fun n => (s n).1, rfl, fun n => (hg (s n)).1, fun n => ?_⟩
+  refine ⟨fun n => (s n).val, rfl, fun n => (hg (s n)).1, fun n => ?_⟩
   induction n with
   | zero => exact dist_self
   | succ n ih =>
-    change G.dist v (g (s n)).1 = n + 1
+    change G.dist v (g (s n)).val = n + 1
     rw [(hg (s n)).2, ih]
 
 /-- **Kőnig's infinity lemma**: an infinite, connected, locally finite graph contains an

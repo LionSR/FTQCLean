@@ -117,7 +117,7 @@ theorem abs_R₄_pow_sub_exp_le {z : ℝ} (h1 : -1 ≤ z) (h2 : z ≤ 0) (n : �
   have hR := R₄_stable (by linarith) h2
   have he : |exp z| ≤ 1 := by
     rw [abs_of_pos (exp_pos z)]; exact exp_le_one_iff.mpr h2
-  rw [show exp (n * z) = exp z ^ n by rw [← exp_nat_mul]]
+  rw [show exp (n * z) = exp z ^ n by rw [← exp_natCast_mul]]
   calc _ ≤ n * |R₄ z - exp z| := abs_pow_sub_pow_le hR he n
     _ ≤ n * (|z| ^ 5 / 100) := by
         gcongr; rw [abs_sub_comm]; exact abs_exp_sub_R₄_le hz

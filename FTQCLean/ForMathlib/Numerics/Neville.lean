@@ -106,8 +106,8 @@ theorem eq_nev (hx : Function.Injective x) {k i : ℕ} {p : ℝ[X]} (hp : p.natD
     have := hx h; exact Fin.ext (by omega)
   have h0 := eq_zero_of_natDegree_lt_card_of_eval_eq_zero (p - nev x f k i) hinj
     (fun l => by
-      simp only [eval_sub, hint l (Nat.lt_succ_iff.1 l.2), eval_nev f hx k i l
-        (Nat.lt_succ_iff.1 l.2), sub_self])
+      simp only [eval_sub, hint l (Nat.lt_succ_iff.1 l.isLt), eval_nev f hx k i l
+        (Nat.lt_succ_iff.1 l.isLt), sub_self])
     (by
       simp only [Fintype.card_fin]
       have := natDegree_sub_le p (nev x f k i)

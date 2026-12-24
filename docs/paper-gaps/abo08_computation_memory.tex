@@ -1,0 +1,108 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Storing raw symbols until a scheduled use}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+The input stage on p.~1263 of Aharonov and Ben-Or \cite{abo}
+uses a transversal controlled operation. A possible alternative
+is to prepare a bank of candidate codewords and select a candidate
+for each input wire. This requires a memory that supplies a classical
+control at a prescribed tick. The result below solves that storage
+problem for a finite gate menu. It does not assert that a supplied
+code implements the transversal operation or that the bank is
+already connected.
+
+\section*{The measured statement}
+
+In \texttt{Network.ComputationCode.Stored}, fix a nonempty
+finite alphabet \(Q\), a default for ties, and any \(t>0\).
+The theorem \texttt{stored\_symbols} constructs a synchronized
+circuit for any nonempty finite set \(S\) of positions. Position
+\(i\) receives copies of the basis symbol \(b_i\) at time zero.
+The number of input pins, the peak workspace, and the number of
+actual locations are each bounded by \(5|S|t^4\).
+The output has one pin per position at time exactly \(t\).
+For every \(b\in Q^S\), every \(T\subseteq S\), and
+\(0\leq\delta\leq 1/(4\cdot 4^{55})\),
+the measured word \(Y\) satisfies
+\[
+  \Pr[\forall i\in T,\ Y_i\ne b_i]\ \leq\ (128\delta)^{|T|}.
+\]
+This holds separately for a local stochastic draw with side record
+and joint damage on struck outputs in each tick, and for fixed
+local channels within diamond distance \(\delta\) of their intended
+channels. The latter is a local product model. The occupation list
+is injective and contains the waits. The stochastic law is on actual
+occurrences. Unused addresses contribute no transition.
+
+\section*{Construction}
+
+An elementary operation copies a measured basis value five times,
+votes on five measured values, or measures and repeats one value.
+These channels are defined only for classical storage. The input
+guarantee concerns basis data. No quantum copying is used.
+The durations obey the recursion \(t=3n+j\), \(1\leq j\leq3\).
+For \(n=0\) the circuit has \(j\) elementary waits. Otherwise
+each location of the \(n\)-tick circuit is replaced by three ticks.
+Fan out each of the five old values, transpose the five-by-five
+array, and vote independently down its columns. Apply the specified
+operation to each repaired coordinate. The circuit ends with a
+vote and \(j-1\) waits.
+
+\newpage
+One old coordinate of each certified input can be arbitrary.
+A single faulty fanout can deprive each vote of one more correct
+input. Three certified inputs still remain. A faulty vote or final
+operation can spoil one output coordinate per block.
+The lemma \texttt{one\_level} proves the assertion simultaneously
+on every branch of the path space, including coherent sums.
+The local address count is at most \(55\), the width factor is
+at most \(25\), and the terminal address count is at most three.
+The polynomial estimate follows from
+\(55\cdot 5n^4+3\leq 5(3n+j)^4\).
+
+\section*{Signed sums and many memories}
+
+A mark is promoted if at least two of the 55 addresses are marked.
+The terminal test includes every last vote and wait. For a gauge
+\(g\) and a weight \(W_F\) in an additive group assume
+\[
+  g\Bigl(\sum_{F\supseteq D} W_F\Bigr)\leq
+      b\,\delta^{|D|}.
+\]
+The restricted inclusion--exclusion estimate of the signed clock
+gives \(4^{55}\delta^2\leq\delta/4\) after promotion and at most
+\(64\delta\) for the terminal test. If the two bounds are \(p,q\),
+the bound for their union is \(p+q+pq\), since the intersection
+must be subtracted and can have either sign.
+Consequently \(128\delta\) suffices at every duration.
+The test file gives signed total mass one with two marginal sums
+\(1/2\) and signed union \(5/4\).
+
+The theorem \texttt{Family.parallel} proves a product bound for
+tests using disjoint address sets on a common record. Each step
+keeps arbitrary outstanding inclusive requests on the other
+coordinates. There is no factorization of \(W\).
+\texttt{Relay.alarm\_charge} also includes a single following use
+of each stored symbol, at cost \(256\delta\).
+The actual readout proofs \texttt{Relay.stochastic} and
+\texttt{Relay.coherent} use different final arguments.
+The first sums the conditional Born distributions against the
+physical draw. The second cancels all coefficients for which
+a tested position is certified on every subdraw.
+These estimates apply before any postselection.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

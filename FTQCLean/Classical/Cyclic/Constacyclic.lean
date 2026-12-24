@@ -67,7 +67,7 @@ theorem monic_modulus (lam : K) : (modulus n lam).Monic :=
   monic_X_pow_sub_C lam (NeZero.ne n)
 
 omit [NeZero n] in
-theorem natDegree_modulus (lam : K) : (modulus n lam).natDegree = n := natDegree_X_pow_sub_C
+theorem natDegree_modulus (lam : K) : (modulus n lam).natDegree = n := natDegree_X_pow_sub_C lam
 
 theorem degree_modulus (lam : K) : (modulus n lam).degree = n := by
   rw [degree_eq_natDegree (monic_modulus lam).ne_zero, natDegree_modulus]
@@ -242,7 +242,7 @@ theorem finrank_gen {lam : K} {g : K[X]} (hg : g.Monic) (hdvd : g ∣ modulus n 
     by_contra hne
     have hf0 : (f : K[X]) ≠ 0 := fun h => hne (Subtype.ext h)
     have hdf : (f : K[X]).natDegree < m :=
-      (natDegree_lt_iff_degree_lt hf0).2 (mem_degreeLT.1 f.2)
+      (natDegree_lt_iff_degree_lt hf0).2 (mem_degreeLT.1 f.property)
     have hgf : (g * f).natDegree < n := by
       rw [natDegree_mul hg.ne_zero hf0]
       omega

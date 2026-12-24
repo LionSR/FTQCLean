@@ -249,7 +249,7 @@ variable (G) in
 /-- The symbols a word on the edges of `G` puts on the edges at `v`, indexed by the
 neighbours of `v`. -/
 def localView (x : G.edgeSet → K) (v : V) : G.neighborSet v → K :=
-  fun u => x ⟨s(v, u), (SimpleGraph.mem_edgeSet G).2 u.2⟩
+  fun u => x ⟨s(v, u), (SimpleGraph.mem_edgeSet G).2 u.property⟩
 
 /-- The Tanner code of a graph and local codes: the words on the edges whose local view at
 every vertex `v` lies in `C v`. -/
@@ -341,7 +341,7 @@ theorem sum_hammingNorm_localView (x : G.edgeSet → K) :
     · rw [mul_comm, ← smul_eq_mul, ← Finset.sum_const]
       refine Finset.sum_congr rfl fun e he => ?_
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he
-      rw [Finset.filter_filter, ← G.dart_edge_fiber_card e.1 e.2]
+      rw [Finset.filter_filter, ← G.dart_edge_fiber_card e.val e.property]
       congr 1
       ext d
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
@@ -375,7 +375,7 @@ theorem le_hammingNorm [Nonempty V] {d : ℕ} (hd : G.IsRegularOfDegree d) (hd0 
     · rfl
     · rw [not_not.1 h, hammingNorm_zero]
   have hW0 : W.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro h
     rw [h, Finset.sum_empty] at hsumW
     exact hx0 (hammingNorm_eq_zero.1 (by omega))
@@ -389,14 +389,14 @@ theorem le_hammingNorm [Nonempty V] {d : ℕ} (hd : G.IsRegularOfDegree d) (hd0 
     have h1 := hloc w hw
     have h2 : hammingNorm (localView G x w) ≤ (G.neighborFinset w ∩ W).card := by
       unfold hammingNorm
-      refine Finset.card_le_card_of_injOn (fun u => u.1) ?_ ?_
+      refine Finset.card_le_card_of_injOn (fun u => u.val) ?_ ?_
       · intro u hu
         simp only [Finset.coe_filter, Finset.mem_univ, true_and] at hu
         simp only [Finset.coe_inter, Set.mem_inter_iff, SimpleGraph.coe_neighborFinset,
           Finset.mem_coe, W, Finset.mem_filter, Finset.mem_univ, true_and]
-        refine ⟨u.2, ?_⟩
+        refine ⟨u.property, ?_⟩
         intro h0
-        have : localView G x u.1 ⟨w, G.adj_symm u.2⟩ = 0 := by rw [h0]; rfl
+        have : localView G x u.val ⟨w, G.adj_symm u.property⟩ = 0 := by rw [h0]; rfl
         apply hu
         rw [← this]
         unfold localView

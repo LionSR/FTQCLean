@@ -151,9 +151,9 @@ theorem exists_perm_map_eq {Q : Type*} [Finite Q] {T T' : Finset Q} (h : #T = #T
     intro a
     by_cases ha : a ∈ T
     · have : τ a = e ⟨a, ha⟩ := by simp [τ, Equiv.subtypeCongr, ha]
-      rw [this]; exact iff_of_true (e ⟨a, ha⟩).2 ha
+      rw [this]; exact iff_of_true (e ⟨a, ha⟩).property ha
     · have : τ a = f ⟨a, ha⟩ := by simp [τ, Equiv.subtypeCongr, ha]
-      rw [this]; exact iff_of_false (f ⟨a, ha⟩).2 ha
+      rw [this]; exact iff_of_false (f ⟨a, ha⟩).property ha
   refine ⟨τ, ?_⟩
   ext q
   rw [mem_map_equiv, ← hτ, Equiv.apply_symm_apply]

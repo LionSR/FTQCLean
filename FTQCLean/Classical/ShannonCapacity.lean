@@ -316,26 +316,27 @@ theorem card_le_haemers {F V : Type*} [Field F] (conf : V → V → Prop) {r : �
     (hS : IsZeroErrorCode conf S) : #S ≤ r ^ k := by
   classical
   set M : V → V → F := fun v w => ∑ j, A v j * B j w
-  set w : S → (Fin k → Fin r) → F := fun y a => ∏ i, B (a i) (y.1 i)
+  set w : S → (Fin k → Fin r) → F := fun y a => ∏ i, B (a i) (y.val i)
   have hcontr : ∀ (x : Fin k → V) (y : S),
-      ∑ a : Fin k → Fin r, (∏ i, A (x i) (a i)) * w y a = ∏ i, M (x i) (y.1 i) := by
+      ∑ a : Fin k → Fin r, (∏ i, A (x i) (a i)) * w y a = ∏ i, M (x i) (y.val i) := by
     intro x y
     simp only [w, M, ← prod_mul_distrib]
     rw [prod_univ_sum, Fintype.piFinset_univ]
-  have hM : ∀ x y : S, ∏ i, M (x.1 i) (y.1 i) = if x = y then ∏ i, M (x.1 i) (x.1 i) else 0 := by
+  have hM : ∀ x y : S,
+      ∏ i, M (x.val i) (y.val i) = if x = y then ∏ i, M (x.val i) (x.val i) else 0 := by
     intro x y
     split_ifs with hxy
     · rw [hxy]
-    · obtain ⟨i, hi⟩ := hS x.1 x.2 y.1 y.2 fun h => hxy (Subtype.ext h)
+    · obtain ⟨i, hi⟩ := hS x.val x.property y.val y.property fun h => hxy (Subtype.ext h)
       exact prod_eq_zero (mem_univ i) (hoff _ _ hi)
   have hli : LinearIndependent F w := by
     rw [Fintype.linearIndependent_iff]
     intro c hc x
-    have h0 : ∑ a : Fin k → Fin r, (∏ i, A (x.1 i) (a i)) * (∑ y, c y • w y) a = 0 := by
+    have h0 : ∑ a : Fin k → Fin r, (∏ i, A (x.val i) (a i)) * (∑ y, c y • w y) a = 0 := by
       rw [hc]; simp
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_sum] at h0
     rw [sum_comm] at h0
-    have h1 : ∑ y, c y * ∏ i, M (x.1 i) (y.1 i) = 0 := by
+    have h1 : ∑ y, c y * ∏ i, M (x.val i) (y.val i) = 0 := by
       rw [← h0]
       refine sum_congr rfl fun y _ => ?_
       rw [← hcontr, mul_sum]

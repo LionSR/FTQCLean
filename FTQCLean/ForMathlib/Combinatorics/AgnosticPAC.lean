@@ -107,7 +107,7 @@ theorem erm {r : α × Bool → ℝ} (hr0 : ∀ p, 0 ≤ r p) (hr1 : ∑ p, r p 
     · exact Nat.cast_pos.2 h
   refine le_trans (sum_le_sum fun x _ => mul_le_mul_of_nonneg_left ?_ (iid_nonneg hr0 x))
     (UniformConvergence.vc_inequality hr0 hr1 (𝒞.image loss) ((vcDim_loss_le 𝒞).trans hd) hε hm)
-  split_ifs with h1 h2 <;> try norm_num
+  split_ifs with h1 h2 <;> norm_num
   obtain ⟨h, hh, h', hh', hmin, hrisk⟩ := h1
   push Not at h2
   have dev : ∀ g ∈ 𝒞, |(empLoss x g : ℝ) - m * risk r g| < ε * m := fun g hg =>

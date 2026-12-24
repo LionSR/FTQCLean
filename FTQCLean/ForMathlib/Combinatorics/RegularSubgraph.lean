@@ -68,12 +68,12 @@ theorem exists_dvd (p : ℕ) [hp : Fact p.Prime] (inc : V → Finset E)
     have := hp.out.two_le
     omega
   obtain ⟨y, hy⟩ := Fintype.exists_ne_of_one_lt_card hcard z
-  set x := y.1
+  set x := y.val
   have hx0 : x ≠ 0 := fun h => hy (Subtype.ext h)
   refine ⟨univ.filter (x · ≠ 0), ?_, fun v => ?_⟩
   · obtain ⟨e, he⟩ := Function.ne_iff.mp hx0
     exact ⟨e, mem_filter.mpr ⟨mem_univ _, he⟩⟩
-  · have hv := y.2 v
+  · have hv := y.property v
     simp only [f, map_sum, map_pow, eval_X] at hv
     have hsum : ∑ e ∈ inc v, x e ^ (p - 1) = (#(inc v ∩ univ.filter (x · ≠ 0)) : ZMod p) := by
       have h1 : ∑ e ∈ (inc v).filter (x · ≠ 0), x e ^ (p - 1) =

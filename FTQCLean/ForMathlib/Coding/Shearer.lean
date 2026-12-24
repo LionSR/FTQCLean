@@ -155,13 +155,13 @@ noncomputable def hent (r : Ω → ℝ) (X : Ω → ι → α) (A : Finset ι) :
 omit [Fintype ι] in
 theorem hent_mono (hr : ∀ ω, 0 ≤ r ω) (X : Ω → ι → α) {A B : Finset ι} (hAB : A ⊆ B) :
     hent r X A ≤ hent r X B :=
-  ent_le_of_factor hr (fun y i => y ⟨i, hAB i.2⟩) fun _ => rfl
+  ent_le_of_factor hr (fun y i => y ⟨i, hAB i.property⟩) fun _ => rfl
 
 omit [Fintype ι] in
 theorem hent_empty (hr : ∀ ω, 0 ≤ r ω) (hr1 : ∑ ω, r ω = 1) (X : Ω → ι → α) :
     hent r X ∅ = 0 := by
   have : Subsingleton ((∅ : Finset ι) → α) :=
-    ⟨fun f g => funext fun i => (notMem_empty _ i.2).elim⟩
+    ⟨fun f g => funext fun i => (notMem_empty _ i.property).elim⟩
   exact ent_subsingleton hr hr1 _
 
 omit [Fintype ι] in
@@ -171,19 +171,20 @@ theorem hent_submod (hr : ∀ ω, 0 ≤ r ω) (hr1 : ∑ ω, r ω = 1) (X : Ω �
   have hW : hent r X (A ∪ B) =
       ent r (fun ω => (res (A ∩ B) (X ω), res A (X ω), res B (X ω))) := by
     refine ent_eq_of_factor hr
-      (fun t i => if hi : i.1 ∈ A then t.2.1 ⟨i, hi⟩
-        else t.2.2 ⟨i, (mem_union.1 i.2).resolve_left hi⟩)
-      (fun y => (fun i => y ⟨i, inter_subset_union i.2⟩,
-        fun i => y ⟨i, subset_union_left i.2⟩, fun i => y ⟨i, subset_union_right i.2⟩))
+      (fun t i => if hi : i.val ∈ A then t.2.1 ⟨i, hi⟩
+        else t.2.2 ⟨i, (mem_union.1 i.property).resolve_left hi⟩)
+      (fun y => (fun i => y ⟨i, inter_subset_union i.property⟩,
+        fun i => y ⟨i, subset_union_left i.property⟩,
+        fun i => y ⟨i, subset_union_right i.property⟩))
       (fun x => ?_) fun _ => rfl
     funext i
     simp only
     split <;> rfl
   have hA : hent r X A = ent r (fun ω => (res (A ∩ B) (X ω), res A (X ω))) :=
-    ent_eq_of_factor hr (fun t => t.2) (fun y => (fun i => y ⟨i, inter_subset_left i.2⟩, y))
+    ent_eq_of_factor hr (fun t => t.2) (fun y => (fun i => y ⟨i, inter_subset_left i.property⟩, y))
       (fun _ => rfl) fun _ => rfl
   have hB : hent r X B = ent r (fun ω => (res (A ∩ B) (X ω), res B (X ω))) :=
-    ent_eq_of_factor hr (fun t => t.2) (fun y => (fun i => y ⟨i, inter_subset_right i.2⟩, y))
+    ent_eq_of_factor hr (fun t => t.2) (fun y => (fun i => y ⟨i, inter_subset_right i.property⟩, y))
       (fun _ => rfl) fun _ => rfl
   rw [hW, hA, hB]
   exact ent_submod hr hr1 _ _ _

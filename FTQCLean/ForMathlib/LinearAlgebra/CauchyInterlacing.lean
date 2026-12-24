@@ -53,7 +53,7 @@ theorem isSymmetric_compress (U : Submodule 𝕜 E) {T : E →ₗ[𝕜] E} (hT :
 variable {n m : ℕ} (hn : finrank 𝕜 E = n) (U : Submodule 𝕜 E) (hm : finrank 𝕜 U = m)
   {T : E →ₗ[𝕜] E} (hT : T.IsSymmetric)
 
-lemma k_lt (hmn : m ≤ n) (k : Fin m) : (k : ℕ) < n := lt_of_lt_of_le k.2 hmn
+lemma k_lt (hmn : m ≤ n) (k : Fin m) : (k : ℕ) < n := lt_of_lt_of_le k.isLt hmn
 
 /-- **Upper interlacing**: `λ_k(T_U) ≤ λ_k(T)`. -/
 theorem eigenvalues_compress_le (hmn : m ≤ n) (k : Fin m) :
@@ -74,7 +74,7 @@ theorem eigenvalues_compress_le (hmn : m ≤ n) (k : Fin m) :
   exact le_of_mul_le_mul_right this hy0
 
 lemma kd_lt (hmn : m ≤ n) (k : Fin m) : (k : ℕ) + (n - m) < n := by
-  have := k.2; omega
+  have := k.isLt; omega
 
 /-- **Lower interlacing**: `λ_{k + (n - m)}(T) ≤ λ_k(T_U)`. -/
 theorem le_eigenvalues_compress (hmn : m ≤ n) (k : Fin m) :
@@ -87,7 +87,7 @@ theorem le_eigenvalues_compress (hmn : m ≤ n) (k : Fin m) :
   obtain ⟨x, hxW, hxB, hx0⟩ := exists_mem_inf_ne_zero hn W (B'.map U.subtype) (by
     rw [Submodule.finrank_map_subtype_eq, finrank_span, finrank_span, Fin.card_Ici, Fin.card_Iic]
     dsimp only
-    have := k.2
+    have := k.isLt
     omega)
   obtain ⟨y, hy, rfl⟩ := Submodule.mem_map.1 hxB
   have h1 := le_of_mem_top hn hT _ hxW

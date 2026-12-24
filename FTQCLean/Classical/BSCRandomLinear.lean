@@ -282,7 +282,7 @@ theorem exists_linear_code {p R η : ℝ} (h0 : 0 ≤ p) (hp : p < 1 / 2) (hR0 :
     rw [Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ hpos]
     linarith [mul_le_mul_of_nonneg_left h1 (by positivity : (0 : ℝ) ≤ η / 2)]
   have h2pow : ∀ n : ℕ, (2 : ℝ) ^ n = Real.exp (n * Real.log 2) := fun n => by
-    rw [Real.exp_nat_mul, Real.exp_log two_pos]
+    rw [Real.exp_natCast_mul, Real.exp_log two_pos]
   have hvol : (2 : ℝ) ^ k * hammingBallCard 2 N r / 2 ^ N ≤ η / 2 := by
     rw [div_le_iff₀ (by positivity)]
     calc (2 : ℝ) ^ k * hammingBallCard 2 N r

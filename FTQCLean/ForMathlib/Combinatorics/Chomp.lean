@@ -39,12 +39,12 @@ lemma card_move_lt {P : Finset (ℕ × ℕ)} {c : ℕ × ℕ} (hc : c ∈ P) : (
 def Win (P : Finset (ℕ × ℕ)) : Prop :=
   ∃ c : P, (c : ℕ × ℕ) ≠ (0, 0) ∧ ¬ Win (move P c)
 termination_by P.card
-decreasing_by exact card_move_lt c.2
+decreasing_by exact card_move_lt c.property
 
 lemma win_iff (P : Finset (ℕ × ℕ)) :
     Win P ↔ ∃ c ∈ P, c ≠ (0, 0) ∧ ¬ Win (move P c) := by
   rw [Win]
-  exact ⟨fun ⟨c, h⟩ => ⟨c, c.2, h⟩, fun ⟨c, hc, h⟩ => ⟨⟨c, hc⟩, h⟩⟩
+  exact ⟨fun ⟨c, h⟩ => ⟨c, c.property, h⟩, fun ⟨c, hc, h⟩ => ⟨⟨c, hc⟩, h⟩⟩
 
 /-- Eating `c` after `k ≥ c` was eaten is the same as eating `c` directly. -/
 lemma move_move {P : Finset (ℕ × ℕ)} {k c : ℕ × ℕ} (hck : c.1 ≤ k.1 ∧ c.2 ≤ k.2) :

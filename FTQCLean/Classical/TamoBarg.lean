@@ -105,8 +105,8 @@ theorem natDegree_poly_le (hg : g.natDegree = r + 1) (a : Fin t → Fin r → F)
   by_cases hc : a p.1 p.2 = 0
   · simp [hc]
   · rw [natDegree_term hg hc]
-    have h1 : (p.1 : ℕ) ≤ t - 1 := by have := p.1.2; omega
-    have h2 : (p.2 : ℕ) ≤ r - 1 := by have := p.2.2; omega
+    have h1 : (p.1 : ℕ) ≤ t - 1 := by have := p.1.isLt; omega
+    have h2 : (p.2 : ℕ) ≤ r - 1 := by have := p.2.isLt; omega
     have := Nat.mul_le_mul_right (r + 1) h1
     omega
 
@@ -174,7 +174,7 @@ theorem hasLocality (hα : Function.Injective α)
     refine lt_of_le_of_lt (natDegree_sum_le_of_forall_le _ _ (n := r - 1) fun i _ => ?_) ?_
     · refine (natDegree_C_mul_le _ _).trans ?_
       rw [natDegree_X_pow]
-      have := i.2
+      have := i.isLt
       omega
     · omega
   have h0 : h = 0 := by
@@ -224,25 +224,25 @@ elements. -/
 omit [Fintype ι] in
 theorem card_fibre_pow [Fintype F] {ζ : F} (hζ : IsPrimitiveRoot ζ (r + 1))
     (l : {x : F // x ≠ 0}) :
-    #{l' : {x : F // x ≠ 0} | (X ^ (r + 1) : F[X]).eval l'.1 =
-      (X ^ (r + 1) : F[X]).eval l.1} = r + 1 := by
+    #{l' : {x : F // x ≠ 0} | (X ^ (r + 1) : F[X]).eval l'.val =
+      (X ^ (r + 1) : F[X]).eval l.val} = r + 1 := by
   refine (Finset.card_bij (t := nthRootsFinset (r + 1) (1 : F))
-    (fun a _ => a.1 / l.1) ?_ ?_ ?_).trans hζ.card_nthRootsFinset
+    (fun a _ => a.val / l.val) ?_ ?_ ?_).trans hζ.card_nthRootsFinset
   · intro a ha
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, eval_pow, eval_X] at ha
-    rw [mem_nthRootsFinset (by omega : 0 < r + 1), div_pow, ha, div_self (pow_ne_zero _ l.2)]
+    rw [mem_nthRootsFinset (by omega : 0 < r + 1), div_pow, ha, div_self (pow_ne_zero _ l.property)]
   · intro a _ b _ h
-    exact Subtype.ext ((div_left_inj' l.2).1 h)
+    exact Subtype.ext ((div_left_inj₀ l.property).1 h)
   · intro z hz
     rw [mem_nthRootsFinset (by omega : 0 < r + 1)] at hz
     have hz0 : z ≠ 0 := by
       rintro rfl
       simp at hz
-    refine ⟨⟨z * l.1, mul_ne_zero hz0 l.2⟩, ?_, ?_⟩
+    refine ⟨⟨z * l.val, mul_ne_zero hz0 l.property⟩, ?_, ?_⟩
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and, eval_pow, eval_X]
       rw [mul_pow, hz, one_mul]
     · simp only
-      rw [mul_div_assoc, div_self l.2, mul_one]
+      rw [mul_div_assoc, div_self l.property, mul_one]
 
 omit [Fintype ι] in
 /-- **Optimal Tamo–Barg codes over `F^×`.** If `r + 1 ∣ q - 1` then there is a linear code of

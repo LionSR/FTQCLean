@@ -184,15 +184,15 @@ theorem ex_mul_of_indep (P : V → Prop) {F G : (V → Bool) → ℝ}
   set e := Equiv.piEquivPiSubtypeProd P (fun _ => Bool) with he
   set FA : ({v // P v} → Bool) → ℝ := fun y => F (e.symm (y, fun _ => false))
   set GB : ({v // ¬P v} → Bool) → ℝ := fun z => G (e.symm (fun _ => false, z))
-  set wA : ({v // P v} → Bool) → ℝ := fun y => ∏ v : {v // P v}, q p v.1 (y v) with hwA
-  set wB : ({v // ¬P v} → Bool) → ℝ := fun z => ∏ v : {v // ¬P v}, q p v.1 (z v) with hwB
+  set wA : ({v // P v} → Bool) → ℝ := fun y => ∏ v : {v // P v}, q p v.val (y v) with hwA
+  set wB : ({v // ¬P v} → Bool) → ℝ := fun z => ∏ v : {v // ¬P v}, q p v.val (z v) with hwB
   have hwt : ∀ y z, wt p (e.symm (y, z)) = wA y * wB z := by
     intro y z
     rw [wt, ← Fintype.prod_subtype_mul_prod_subtype P]
     rw [hwA, hwB]
     congr 1
-    · exact Fintype.prod_congr _ _ fun v : {v // P v} => by simp [he, v.2]
-    · exact Fintype.prod_congr _ _ fun v : {v // ¬P v} => by simp [he, v.2]
+    · exact Fintype.prod_congr _ _ fun v : {v // P v} => by simp [he, v.property]
+    · exact Fintype.prod_congr _ _ fun v : {v // ¬P v} => by simp [he, v.property]
   have hFe : ∀ y z, F (e.symm (y, z)) = FA y := fun y z =>
     hF _ _ fun v hv => by simp [he, hv]
   have hGe : ∀ y z, G (e.symm (y, z)) = GB z := fun y z =>

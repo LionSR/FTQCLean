@@ -177,7 +177,7 @@ theorem etemadi (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1) (φ : Fin n → 
         (if a ≤ |S φ k x| then 1 else 0) := by
       intro x
       simp only [B]
-      split_ifs with h1 h2 h3 <;> try norm_num
+      split_ifs with h1 h2 h3 <;> norm_num
       exfalso
       have := abs_sub (S φ n x) (S φ k x)
       linarith

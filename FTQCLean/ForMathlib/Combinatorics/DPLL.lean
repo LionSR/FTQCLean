@@ -100,7 +100,7 @@ theorem sat_iff_empty {F : Finset (Finset (V × Bool))} (hF : vars F ⊆ ∅) :
   constructor
   · rintro ⟨a, ha⟩
     by_contra hne
-    obtain ⟨C, hC⟩ := nonempty_iff_ne_empty.2 hne
+    obtain ⟨C, hC⟩ := ne_empty_iff_nonempty.1 hne
     obtain ⟨ℓ, hℓ, -⟩ := ha C hC
     have : ℓ.1 ∈ vars F := mem_biUnion.2 ⟨C, hC, mem_image.2 ⟨ℓ, hℓ, rfl⟩⟩
     simpa using hF this

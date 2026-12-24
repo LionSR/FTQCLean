@@ -162,7 +162,7 @@ theorem exists_dominating_log {δ : ℕ} (hδ : ∀ v, δ ≤ G.degree v) : ∃ 
     calc (1 - p) ^ (δ + 1) ≤ Real.exp (-p) ^ (δ + 1) :=
           pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (-p)]) _
       _ = Real.exp (-(p * d)) := by
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
           congr 1
           simp [d]
           ring

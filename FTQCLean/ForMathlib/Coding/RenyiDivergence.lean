@@ -177,7 +177,7 @@ theorem renyi_two (hp : ∀ i, 0 < p i) (hq : ∀ i, 0 < q i) :
   rw [renyi, F, M, show (2 : ℝ) - 1 = 1 by norm_num, div_one]
   congr 1
   refine sum_congr rfl fun i _ => ?_
-  rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, exp_nat_mul, exp_log (div_pos (hp i) (hq i))]
+  rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, exp_natCast_mul, exp_log (div_pos (hp i) (hq i))]
   field_simp [(hq i).ne']
 
 end RenyiDivergence

@@ -48,7 +48,7 @@ theorem disjoint_insert (ha : a ∉ s) : Disjoint (s \ T) (insert a T) := by
 
 theorem sup_insert_eq (hT : T ⊆ s) : s \ T ⊔ insert a T = insert a s := by
   ext x
-  simp only [sup_eq_union, mem_union, mem_sdiff, mem_insert]
+  simp only [mem_union, mem_sdiff, mem_insert]
   constructor
   · rintro (⟨h, -⟩ | rfl | h)
     · exact Or.inr h

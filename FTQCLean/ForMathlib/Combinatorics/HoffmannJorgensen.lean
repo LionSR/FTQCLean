@@ -82,7 +82,7 @@ theorem hoffmann_jorgensen (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1) (φ :
     intro k hk
     refine E_mono hr0 fun x => ?_
     simp only [D]
-    split_ifs with h1 h2 <;> try norm_num
+    split_ifs with h1 h2 <;> norm_num
     exfalso
     obtain ⟨j, hkj, hjn, hj⟩ := h1
     have := abs_sub (S φ j x) (S φ k x)

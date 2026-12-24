@@ -78,7 +78,7 @@ theorem exists_lift [CharP L ℓ] (hα : α ^ p = 1) (hℓp : ℓ ≠ p) (hℓ :
     ∃ g : (ZMod ℓ)[X], g.map (algebraMap (ZMod ℓ) L) = QR.qrPoly p α := by
   refine (mem_lifts _).1 ((lifts_iff_coeff_lifts _).2 fun n => ?_)
   have hx : ((QR.qrPoly p α).coeff n) ^ ℓ = (QR.qrPoly p α).coeff n := by
-    have := congrArg (coeff · n) (map_frobenius_qrPoly hα hℓp hℓ)
+    have := congrArg (fun q => q.coeff n) (map_frobenius_qrPoly hα hℓp hℓ)
     simpa [coeff_map, frobenius_def] using this
   exact QuditBCH.exists_algebraMap_eq_of_pow_eq hx
 

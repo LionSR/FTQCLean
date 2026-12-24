@@ -72,18 +72,18 @@ theorem card_avoid {α ι κ : Type*} [Fintype α] [DecidableEq α] [Fintype ι]
       {T : α → Bool // ∀ i, ∃ j, T (p (i, j)) ≠ b (i, j)} :=
     Φ.subtypeEquiv (fun y => by simp only [Q, hΦ])
   have e3 : {y : ((ι × κ) → Bool) × (R → Bool) // Q y.1} ≃ {f // Q f} × (R → Bool) :=
-    { toFun := fun y => (⟨y.1.1, y.2⟩, y.1.2)
-      invFun := fun z => ⟨(z.1.1, z.2), z.1.2⟩
+    { toFun := fun y => (⟨y.val.1, y.property⟩, y.val.2)
+      invFun := fun z => ⟨(z.1.val, z.2), z.1.property⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
   have e4 : {f // Q f} ≃ ((i : ι) → {g : κ → Bool // g ≠ fun j => b (i, j)}) :=
-    { toFun := fun f i => ⟨fun j => f.1 (i, j), fun h => by
-        obtain ⟨j, hj⟩ := f.2 i
+    { toFun := fun f i => ⟨fun j => f.val (i, j), fun h => by
+        obtain ⟨j, hj⟩ := f.property i
         exact hj (congrFun h j)⟩
-      invFun := fun F => ⟨fun x => (F x.1).1 x.2, fun i => by
+      invFun := fun F => ⟨fun x => (F x.1).val x.2, fun i => by
         by_contra h
         push Not at h
-        exact (F i).2 (funext h)⟩
+        exact (F i).property (funext h)⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
   rw [← Fintype.card_congr e2, Fintype.card_congr e3, Fintype.card_prod, Fintype.card_congr e4,
@@ -105,7 +105,7 @@ instance (T : Tour n) (S : Finset (Fin n)) : Decidable (Dominated T S) := by
 
 /-- The pairs between `S` and its complement. -/
 def crossPair (S : Finset (Fin n)) (x : {v // v ∉ S} × {s // s ∈ S}) : Pair n :=
-  pair x.1.1 x.2.1 (ne_of_mem_notMem x.1.2 x.2.2)
+  pair x.1.val x.2.val (ne_of_mem_notMem x.1.property x.2.property)
 
 theorem crossPair_injective (S : Finset (Fin n)) : Function.Injective (crossPair S) := by
   rintro ⟨⟨v, hv⟩, ⟨s, hs⟩⟩ ⟨⟨v', hv'⟩, ⟨s', hs'⟩⟩ h
@@ -121,7 +121,7 @@ theorem card_not_dominated (S : Finset (Fin n)) :
   have hι : Fintype.card {v // v ∉ S} = n - #S := by
     rw [Fintype.card_subtype_compl, Fintype.card_coe, Fintype.card_fin]
   rw [← hι, ← hκ, ← card_avoid (crossPair S) (crossPair_injective S)
-    (fun x => decide (x.1.1 < x.2.1)), ← Fintype.card_subtype]
+    (fun x => decide (x.1.val < x.2.val)), ← Fintype.card_subtype]
   apply Fintype.card_congr
   apply Equiv.subtypeEquivRight
   intro T

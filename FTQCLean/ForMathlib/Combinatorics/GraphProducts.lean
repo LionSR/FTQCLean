@@ -188,9 +188,9 @@ theorem le_indepNum_strongProd [Finite α] [Finite β] :
   obtain ⟨t, ht⟩ := H.exists_isNIndepSet_indepNum
   have hst : (strongProd G H).IsIndepSet ((s ×ˢ t : Finset (α × β)) : Set (α × β)) := by
     rw [coe_product]
-    exact isIndepSet_strongProd hs.1 ht.1
+    exact isIndepSet_strongProd hs.isIndepSet ht.isIndepSet
   have := hst.card_le_indepNum
-  rwa [card_product, hs.2, ht.2] at this
+  rwa [card_product, hs.card_eq, ht.card_eq] at this
 
 /-- **`ω(G ⊠ H) ≥ ω(G) ω(H)`**. -/
 theorem le_cliqueNum_strongProd [Finite α] [Finite β] :
@@ -200,7 +200,7 @@ theorem le_cliqueNum_strongProd [Finite α] [Finite β] :
   obtain ⟨t, ht⟩ := H.maximumClique_exists
   have hst : (strongProd G H).IsClique ((s ×ˢ t : Finset (α × β)) : Set (α × β)) := by
     rw [coe_product]
-    exact isClique_strongProd hs.1 ht.1
+    exact isClique_strongProd hs.isClique ht.isClique
   have := hst.card_le_cliqueNum
   rwa [card_product, G.maximumClique_card_eq_cliqueNum s hs,
     H.maximumClique_card_eq_cliqueNum t ht] at this

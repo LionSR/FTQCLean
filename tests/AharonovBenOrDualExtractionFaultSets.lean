@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.CleanRecoveryIsometry
+import FTQCLean.FT.AharonovBenOr.Gadget.Recovery.CleanRecovery
 
 /-! Regressions for two physical recovery bases with marked extraction and report faults. -/
 

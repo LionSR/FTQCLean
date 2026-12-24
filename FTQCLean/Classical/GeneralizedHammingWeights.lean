@@ -66,15 +66,15 @@ theorem finrank_supported (I : Finset ι) :
     finrank K (supported I : Submodule K (ι → K)) = #I := by
   classical
   let e : (supported I : Submodule K (ι → K)) ≃ₗ[K] (I → K) :=
-    { toFun := fun x i => x.1 i
+    { toFun := fun x i => x.val i
       invFun := fun y => ⟨fun i => if h : i ∈ I then y ⟨i, h⟩ else 0, fun i hi => by simp [hi]⟩
       map_add' := fun _ _ => rfl
       map_smul' := fun _ _ => rfl
       left_inv := fun x => Subtype.ext (funext fun i => by
         by_cases hi : i ∈ I
         · simp [hi]
-        · simp [hi, x.2 i hi])
-      right_inv := fun y => funext fun i => by simp [i.2] }
+        · simp [hi, x.property i hi])
+      right_inv := fun y => funext fun i => by simp [i.property] }
   rw [e.finrank_eq, Module.finrank_fintype_fun_eq_card, Fintype.card_coe]
 
 variable [Fintype ι]

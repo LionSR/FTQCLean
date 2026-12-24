@@ -78,7 +78,7 @@ theorem restrict_surjective {D : LinearCode (ZMod 2) ι} {R : Finset ι}
       simp only [dotProduct, hu]
       rw [← sum_subset (subset_univ R) fun i _ hi => by simp [hi], ← sum_attach R,
         univ_eq_attach]
-      exact sum_congr rfl fun x _ => by simp [x.2]
+      exact sum_congr rfl fun x _ => by simp [x.property]
     have humem : u ∈ D.dual := by
       rw [mem_dual]
       intro c hc
@@ -95,7 +95,7 @@ theorem restrict_surjective {D : LinearCode (ZMod 2) ι} {R : Finset ι}
       omega
     funext x
     have := congrFun hu0 x
-    simpa [hu, x.2] using this
+    simpa [hu, x.property] using this
   have hfin := finrank_dual_add_finrank E
   rw [hbot, finrank_bot, zero_add] at hfin
   have htop : E = ⊤ := Submodule.eq_top_of_finrank_eq (by
@@ -152,7 +152,7 @@ theorem two_pow_mul_card_filter {D : LinearCode (ZMod 2) ι} {R : Finset ι}
   constructor
   · intro h
     funext x
-    exact h x x.2
+    exact h x x.property
   · intro h i hi
     exact congrFun h ⟨i, hi⟩
 

@@ -219,17 +219,17 @@ lemma mem_annihilator {Λ : Finset (Fin n → ZMod 2)} {x : Fin n → ZMod 2} :
 lemma two_pow_le_card_annihilator (Λ : Finset (Fin n → ZMod 2)) :
     2 ^ n ≤ 2 ^ #Λ * Nat.card (annihilator Λ) := by
   classical
-  set ψ : (Fin n → ZMod 2) → (Λ → ZMod 2) := fun x v => dotProduct v.1 x
+  set ψ : (Fin n → ZMod 2) → (Λ → ZMod 2) := fun x v => dotProduct v.val x
   have hfib : ∀ w : Λ → ZMod 2, #{x | ψ x = w} ≤ Nat.card (annihilator Λ) := by
     intro w
     rw [Nat.card_eq_fintype_card, ← Fintype.card_coe]
     rcases (filter (fun x => ψ x = w) univ).eq_empty_or_nonempty with h | ⟨x₀, hx₀⟩
     · rw [h]; simp
     · have hx₀' : ψ x₀ = w := (mem_filter.mp hx₀).2
-      refine Fintype.card_le_of_injective (fun x => ⟨x.1 - x₀, ?_⟩) ?_
+      refine Fintype.card_le_of_injective (fun x => ⟨x.val - x₀, ?_⟩) ?_
       · rw [mem_annihilator]
         intro v hv
-        have h1 : ψ x.1 = w := (mem_filter.mp x.2).2
+        have h1 : ψ x.val = w := (mem_filter.mp x.property).2
         have e1 := congrFun h1 ⟨v, hv⟩
         have e2 := congrFun hx₀' ⟨v, hv⟩
         simp only [ψ] at e1 e2

@@ -34,7 +34,7 @@ def leftFun (f : IncidenceAlgebra 𝕜 α) (a : α) : α → 𝕜
     if a = b then Ring.inverse (f a a)
     else
       -(∑ x ∈ (Ico a b).attach,
-          let h := mem_Ico.1 x.2
+          let h := mem_Ico.1 x.property
           have : #(Icc a x) < #(Icc a b) :=
             card_lt_card (Icc_ssubset_Icc_right (h.1.trans h.2.le) le_rfl h.2)
           leftFun f a x * f x b) * Ring.inverse (f b b)
@@ -44,7 +44,6 @@ lemma leftFun_apply (f : IncidenceAlgebra 𝕜 α) (a b : α) :
     leftFun f a b = if a = b then Ring.inverse (f a a)
       else -(∑ x ∈ Ico a b, leftFun f a x * f x b) * Ring.inverse (f b b) := by
   rw [leftFun]
-  congr 1
   rw [← sum_attach (Ico a b) (fun x => leftFun f a x * f x b)]
 
 /-- The left inverse of `f` in the incidence algebra. -/
@@ -82,7 +81,7 @@ def rightFun (f : IncidenceAlgebra 𝕜 α) (b : α) : α → 𝕜
     if a = b then Ring.inverse (f a a)
     else
       -(Ring.inverse (f a a) * ∑ x ∈ (Ioc a b).attach,
-          let h := mem_Ioc.1 x.2
+          let h := mem_Ioc.1 x.property
           have : #(Icc ↑x b) < #(Icc a b) :=
             card_lt_card (Icc_ssubset_Icc_left (h.1.le.trans h.2) h.1 le_rfl)
           f a x * rightFun f b x)
@@ -92,7 +91,6 @@ lemma rightFun_apply (f : IncidenceAlgebra 𝕜 α) (a b : α) :
     rightFun f b a = if a = b then Ring.inverse (f a a)
       else -(Ring.inverse (f a a) * ∑ x ∈ Ioc a b, f a x * rightFun f b x) := by
   rw [rightFun]
-  congr 1
   rw [← sum_attach (Ioc a b) (fun x => f a x * rightFun f b x)]
 
 /-- The right inverse of `f` in the incidence algebra. -/

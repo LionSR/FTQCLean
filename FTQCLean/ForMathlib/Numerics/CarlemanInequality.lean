@@ -113,7 +113,7 @@ lemma one_add_inv_pow_le (k : ℕ) : c k / ((k : ℝ) + 1) ≤ exp 1 := by
         refine pow_le_pow_left₀ (by positivity) ?_ _
         linarith [add_one_le_exp (1 / ((k : ℝ) + 1))]
     _ = exp 1 := by
-        rw [← exp_nat_mul]; congr 1; push_cast; field_simp
+        rw [← exp_natCast_mul]; congr 1; push_cast; field_simp
 
 /-- **Carleman's inequality**: `∑_{n<N} (a₀ ⋯ aₙ)^{1/(n+1)} ≤ e ∑_{n<N} aₙ`. -/
 theorem carleman (a : ℕ → ℝ) (ha : ∀ k, 0 ≤ a k) (N : ℕ) :

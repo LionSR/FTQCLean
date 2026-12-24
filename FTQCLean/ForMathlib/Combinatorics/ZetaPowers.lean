@@ -30,7 +30,7 @@ variable {𝕜 α : Type*}
 lemma zeta_pow_succ_apply [Semiring 𝕜] [Preorder α] [LocallyFiniteOrder α] [DecidableEq α]
     [DecidableLE α] (k : ℕ) (a b : α) :
     (zeta 𝕜 ^ (k + 1) : IncidenceAlgebra 𝕜 α) a b = ∑ x ∈ Icc a b, (zeta 𝕜 ^ k) a x := by
-  rw [pow_succ, mul_apply]
+  rw [pow_succ, IncidenceAlgebra.mul_apply]
   refine sum_congr rfl fun x hx => ?_
   rw [zeta_of_le (mem_Icc.1 hx).2, mul_one]
 

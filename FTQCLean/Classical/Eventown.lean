@@ -79,8 +79,8 @@ theorem card_le (F : Finset (Finset ι)) (h : ∀ A ∈ F, ∀ B ∈ F, Even #(A
   calc #F = #(F.image ind) := (card_image_of_injective _ ind_injective).symm
     _ = Fintype.card (F.image ind) := (Fintype.card_coe _).symm
     _ ≤ Fintype.card W := Fintype.card_le_of_injective
-        (fun x => ⟨x.1, Submodule.subset_span (by
-          obtain ⟨A, hA, hx⟩ := mem_image.mp x.2
+        (fun x => ⟨x.val, Submodule.subset_span (by
+          obtain ⟨A, hA, hx⟩ := mem_image.mp x.property
           exact ⟨A, hA, hx⟩)⟩)
         (fun x y hxy => Subtype.ext (congrArg Subtype.val hxy :))
     _ = 2 ^ finrank (ZMod 2) W := by rw [Module.card_eq_pow_finrank (K := ZMod 2), ZMod.card]

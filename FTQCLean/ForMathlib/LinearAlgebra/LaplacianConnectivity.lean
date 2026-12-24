@@ -76,12 +76,12 @@ theorem eigenvalues_nonneg (j : Fin n) : 0 ≤ hL.eigenvalues hn j := by
   rw [h]
   positivity
 
-/-- The kernel of the Euclidean Laplacian has the same dimension as that of `toLin'`. -/
+/-- The kernel of the Euclidean Laplacian has the same dimension as that of `mulVecLin`. -/
 lemma finrank_ker_euclidean :
     finrank ℝ (LinearMap.ker (G.lapMatrix ℝ).toEuclideanLin) =
-      finrank ℝ (LinearMap.ker (G.lapMatrix ℝ).toLin') := by
+      finrank ℝ (LinearMap.ker (G.lapMatrix ℝ).mulVecLin) := by
   have : LinearMap.ker (G.lapMatrix ℝ).toEuclideanLin =
-      (LinearMap.ker (G.lapMatrix ℝ).toLin').map
+      (LinearMap.ker (G.lapMatrix ℝ).mulVecLin).map
         (WithLp.linearEquiv 2 ℝ (V → ℝ)).symm.toLinearMap := by
     ext x
     rw [Submodule.mem_map_equiv, LinearMap.mem_ker, LinearMap.mem_ker]
@@ -100,7 +100,7 @@ include hL in
 /-- **The multiplicity of the Laplacian eigenvalue `0` is the number of components.** -/
 theorem card_zero_eigenvalues :
     #(univ.filter fun j => hL.eigenvalues hn j = 0) = Fintype.card G.ConnectedComponent := by
-  rw [SimpleGraph.card_connectedComponent_eq_finrank_ker_toLin'_lapMatrix,
+  rw [SimpleGraph.card_connectedComponent_eq_finrank_ker_mulVecLin_lapMatrix,
     ← finrank_ker_euclidean, finrank_ker_eq hn hL]
 
 include hL in
@@ -113,7 +113,7 @@ theorem eigenvalue_last_eq_zero [Nonempty V] (hpos : 0 < n) :
   obtain ⟨j, hj⟩ := card_pos.1 this
   have hj0 := (mem_filter.1 hj).2
   have hle : hL.eigenvalues hn ⟨n - 1, by omega⟩ ≤ hL.eigenvalues hn j :=
-    hL.eigenvalues_antitone hn (Fin.le_iff_val_le_val.2 (by have := j.2; simp only; omega))
+    hL.eigenvalues_antitone hn (Fin.le_iff_val_le_val.2 (by have := j.isLt; simp only; omega))
   linarith [eigenvalues_nonneg G hn hL ⟨n - 1, by omega⟩]
 
 include hL in
@@ -147,7 +147,7 @@ theorem connected_iff (hn2 : 2 ≤ n) : G.Connected ↔ 0 < hL.eigenvalues hn �
       by_contra hne
       have hjle : j ≤ ⟨n - 2, by omega⟩ := by
         rw [Fin.le_iff_val_le_val]
-        have := j.2
+        have := j.isLt
         have : (j : ℕ) ≠ n - 1 := fun h => hne (Fin.ext h)
         simp only; omega
       have := hL.eigenvalues_antitone hn hjle

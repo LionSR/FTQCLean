@@ -75,10 +75,10 @@ variable [Fintype V]
 theorem mul_transpose_eq_lapMatrix (ht : ∀ e ∈ G.edgeSet, t e ∈ e) :
     orientedIncMatrix G R t * (orientedIncMatrix G R t)ᵀ = G.lapMatrix R := by
   ext u w
-  rw [mul_apply]
+  rw [Matrix.mul_apply]
   simp only [transpose_apply, mul_apply_mul ht]
   have hinc := congrFun (congrFun (G.incMatrix_mul_transpose (R := R)) u) w
-  rw [mul_apply] at hinc
+  rw [Matrix.mul_apply] at hinc
   simp only [transpose_apply, of_apply] at hinc
   rw [lapMatrix, Matrix.sub_apply, degMatrix, adjMatrix_apply, diagonal_apply]
   by_cases huw : u = w

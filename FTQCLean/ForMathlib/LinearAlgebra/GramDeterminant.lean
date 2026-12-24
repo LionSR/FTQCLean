@@ -66,7 +66,7 @@ theorem inner_b_b {m i j : ℕ} (hi : i < m) (hj : j < m) :
 theorem gram_eq (m : ℕ) :
     gram b m = Mf b m * diagonal (fun j : Fin m => ‖gs b j‖ ^ 2) * (Mf b m)ᵀ := by
   ext i j
-  rw [gram, inner_b_b b i.2 j.2, mul_apply]
+  rw [gram, inner_b_b b i.isLt j.isLt, Matrix.mul_apply]
   simp only [mul_diagonal, transpose_apply, Mf]
   rw [← Fin.sum_univ_eq_sum_range (fun a => Mc b i a * Mc b j a * ‖gs b a‖ ^ 2)]
   refine sum_congr rfl fun a _ => ?_

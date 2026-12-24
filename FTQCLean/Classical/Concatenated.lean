@@ -99,7 +99,7 @@ theorem exists_inner [Finite K] {d : ℕ} (C : LinearCode F2 P) (hCk : finrank F
   let e : K ≃ₗ[F2] C := LinearEquiv.ofFinrankEq _ _ hCk.symm
   refine ⟨C.subtype.comp e.toLinearMap, Subtype.val_injective.comp e.injective, fun x hx => ?_⟩
   rw [LinearCode.natCast_le_minDist_iff] at hCd
-  exact hCd _ (e x).2 fun h => hx (e.injective (Subtype.ext (by simpa using h)))
+  exact hCd _ (e x).property fun h => hx (e.injective (Subtype.ext (by simpa using h)))
 
 /-- The inner Gilbert–Varshamov code of rate `1/2`: in `𝔽₂^{2m}` there is a code of dimension `m`
 and distance more than `m / 8`. -/

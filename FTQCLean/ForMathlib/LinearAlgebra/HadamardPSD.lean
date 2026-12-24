@@ -93,6 +93,6 @@ theorem det_gram_le {m n : ℕ} (M : Matrix (Fin m) (Fin n) ℝ) :
     simpa using this
   refine (det_le_prod_diag hpsd).trans_eq ?_
   refine Finset.prod_congr rfl fun j _ => ?_
-  simp [mul_apply, sq]
+  simp [Matrix.mul_apply, sq]
 
 end HadamardPSD

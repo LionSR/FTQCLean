@@ -186,7 +186,7 @@ theorem finrank_productCode [Finite ι₁] [Finite ι₂] (C₁ : LinearCode K �
   let β : (Fin k → K) →ₗ[K] (ι₂ → K) := C₂.subtype ∘ₗ e.toLinearMap
   have hβinj : Function.Injective β :=
     C₂.injective_subtype.comp e.injective
-  have hβrange : ∀ y, β y ∈ C₂ := fun y => (e y).2
+  have hβrange : ∀ y, β y ∈ C₂ := fun y => (e y).property
   have hβsurj : ∀ b ∈ C₂, ∃ y, β y = b := fun b hb => ⟨e.symm ⟨b, hb⟩, by simp [β]⟩
   obtain ⟨g, hg⟩ := LinearMap.exists_leftInverse_of_injective β
     (LinearMap.ker_eq_bot.2 hβinj)
@@ -225,7 +225,7 @@ theorem finrank_productCode [Finite ι₁] [Finite ι₂] (C₁ : LinearCode K �
           simp only [map_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
           exact Finset.sum_congr rfl fun q _ => mul_comm _ _
         rw [this]
-        exact C₁.sum_mem fun q _ => C₁.smul_mem _ (c q).2
+        exact C₁.sum_mem fun q _ => C₁.smul_mem _ (c q).property
     · intro x hx
       -- the coordinates of every row, read off with `g`, are columns of `C₁`
       let c : Fin k → C₁ := fun q => ⟨fun i => g (row x i) q, by

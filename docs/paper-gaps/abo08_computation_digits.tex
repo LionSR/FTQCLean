@@ -1,0 +1,100 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Two physical alphabets at the two-spread bound}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+The theorem \texttt{Definition20.theorem14\_two\_spread} covers
+the second substitution in Theorem~14 of Aharonov and
+Ben-Or~\cite{abo}. Fix a finite self-recursive book with a
+specified two-site control for the chosen input labels.
+Assume \(\ell>0\) and \(2\ell\le q\). The source and final
+hardware share a local dimension, which may differ from
+that of the supplied computation code. The hardware can be
+any family with the stated universality property.
+
+The target rate is positive and fixed independently of the source
+arity, word, observed function and requested error. The resource
+constants are fixed for each arity bound. For a timed bounded
+source and a positive tolerance the same physical circuit and
+vote work on all repeated basis inputs. The repetition, selection,
+two digit maps and ballot in the theorem specify what is
+received and reported. The estimates cover the actual number of
+operations, clock time, live space and both boundary sizes.
+
+\section*{Why the single input matters}
+
+A first occupied gate performs the input conversion and can itself
+fail. Given a fixed basis input, replacing this gate produces a
+pull on the converted circuit. That pull may have normalization
+only at the selected input. Strengthening it to a trace-preserving
+channel on every state would change the argument.
+
+The proof of \texttt{Retains.point} uses the retained simple
+circuit of the panel comparison. A projection passing at the
+input gives a scalar multiple of the ideal pull after preparation
+and quantum comparison. The scalar is determined by testing the
+identity at the selected word alone. The extra digit decoder
+is trace preserving, so this test forces the scalar to be one.
+The physical gate labels of the prefix survive the restriction
+to visible occurrences. The terminal test supplies the complementary
+identity at the same word. Together the two identities prove
+\texttt{selected\_joint} for the full marked circuit.
+
+\section*{Two bounds on a single implementation}
+
+In the stochastic proof a physical fault has the unique owner
+given by its implementation slot. Auxiliary coins account for
+the calibrated substitution. Push the joint law forward by the
+owner map and apply the two projection bounds to that one law.
+The effective rate is at most \(s\eta+\delta\) for \(s\) slots
+per implementation, physical strength \(\eta\) and calibration
+error \(\delta\). Correlation in the physical law and its side
+record is allowed under the stated inclusive bounds.
+
+For local post-gate noise, evaluate the shorter circuit on exactly
+the names of the executed prefix. Its last operation in the proof
+is the channel obtained by grouping the digits, unpacking them
+and applying the ideal quantum comparison. The channel can change
+dimension. Its trace preservation keeps the signed norm bound.
+\texttt{digit\_read} handles the two possible terminal forms,
+including a decoder of zero length, and \texttt{digit\_compare}
+uses only the input projection. The identities hold on all
+subdraws of their respective passing sets. This proves cancellation
+without assigning a probability to a signed term.
+
+\section*{Calibration and scope}
+
+Put \(m\) for the actual number of slots of the code and \(w\)
+for the number of rows used by a decision. Write
+\(\lambda(j)=1/(2\cdot4^j)\). Choose the implementation for
+the accuracy index \(j=2wm+1\). Then
+\[
+  \lambda(j)\le\lambda(wm)^2 .
+\]
+This covers both the stochastic rate after charging to owners and
+the local diamond rate after the second compilation.
+\texttt{charged\_bill} keeps \(m\) in the address and cost
+recurrences. The index \(j\) concerns calibration only.
+The translation and both physical comparisons fit the total
+error by the estimates of the measured-threshold note.
+
+This construction uses the modified recovery schedule and the
+input equation just stated. It supplies no all-state coherent
+noise theorem beyond the stated local model. The real-parameter
+existence result here is distinct from the separate machine
+proofs for effectively specified gates.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

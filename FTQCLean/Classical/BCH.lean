@@ -74,7 +74,7 @@ theorem mem_code {β : ι → K} {s : ℕ} {c : ι → F2} :
     obtain ⟨k, rfl⟩ : ∃ k, i = k + 1 := ⟨i - 1, by omega⟩
     exact h ⟨k, by omega⟩
   · intro h i
-    exact h _ (by omega) i.2
+    exact h _ (by omega) i.isLt
 
 /-- The checks annihilate every polynomial of degree at most `s` without constant term. -/
 theorem sum_mul_eval_eq_zero {β : ι → K} {s : ℕ} {c : ι → F2} (hc : c ∈ code β s) {p : K[X]}
@@ -201,7 +201,8 @@ theorem primitive [Fintype K] [DecidableEq K] {m : ℕ} (hK : Fintype.card K = 2
     have := Module.card_eq_pow_finrank (K := F2) (V := K)
     rw [hK, ZMod.card] at this
     exact (Nat.pow_right_injective le_rfl this).symm
-  refine ⟨hcard, ?_, le_minDist Subtype.val_injective (fun x : {x : K // x ≠ 0} => x.2) (2 * t)⟩
+  refine ⟨hcard, ?_, le_minDist Subtype.val_injective
+    (fun x : {x : K // x ≠ 0} => x.property) (2 * t)⟩
   have := card_le_finrank_add (Subtype.val : {x : K // x ≠ 0} → K) (2 * t)
   rw [hcard, hm, show (2 * t + 1) / 2 = t by omega] at this
   exact this

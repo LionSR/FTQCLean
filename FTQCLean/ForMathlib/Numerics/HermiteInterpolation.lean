@@ -109,12 +109,12 @@ noncomputable def dataMap (x : ι → K) :
 
 lemma dataMap_apply (p : degreeLT K (∑ i, μ i)) (ik : Σ i, Fin (μ i)) :
     dataMap μ x p ik = (derivative^[ik.2] (p : K[X])).eval (x ik.1) := by
-  simp [dataMap, Module.End.pow_apply]
+  simp [dataMap, pow_apply_eq_iterate]
 
 theorem dataMap_injective [CharZero K] (hx : Injective x) : Injective (dataMap μ x) := by
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   intro p hp
-  have hdeg : (p : K[X]).degree < (∑ i, μ i : ℕ) := mem_degreeLT.mp p.2
+  have hdeg : (p : K[X]).degree < (∑ i, μ i : ℕ) := mem_degreeLT.mp p.property
   refine Subtype.ext (eq_zero_of_dvd μ hx hdeg fun i => pow_dvd_iff.mpr fun k hk => ?_)
   have := congrFun hp ⟨i, ⟨k, hk⟩⟩
   rwa [dataMap_apply] at this
@@ -135,7 +135,7 @@ theorem existsUnique_deriv [CharZero K] (hx : Injective x) (y : (i : ι) → Fin
     ∃! p : K[X], p.degree < (∑ i, μ i : ℕ) ∧
       ∀ i (k : Fin (μ i)), (derivative^[k] p).eval (x i) = y i k := by
   obtain ⟨p, hp⟩ := (dataMap_bijective μ hx).2 fun ik => y ik.1 ik.2
-  refine ⟨p, ⟨mem_degreeLT.mp p.2, fun i k => ?_⟩, ?_⟩
+  refine ⟨p, ⟨mem_degreeLT.mp p.property, fun i k => ?_⟩, ?_⟩
   · rw [← dataMap_apply μ p ⟨i, k⟩, hp]
   · rintro q ⟨hq, hqy⟩
     have := (dataMap_bijective μ hx).1 (a₁ := ⟨q, mem_degreeLT.mpr hq⟩) (a₂ := p) (by

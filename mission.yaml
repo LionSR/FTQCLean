@@ -54,12 +54,13 @@ tasks:
     title: Fowler's surface-code threshold, from the circuit
     kind: formal
     paper: arxiv/1206.0800
-    url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/FT/FowlerThreshold.lean
+    url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/FT/FowlerCircuit/Threshold.lean
     summary: >-
-      The library proves the counting argument and assumes the error rate of each edge of the matching graph. Derive these
-      rates from the circuit that measures the checks.
+      Derive the error rate of each edge of the matching graph from the circuit that measures the checks.
+      Proved, for both logical operators and a decoder that weights the edges by their rates. The rate assumed in the paper
+      does not hold for the printed circuit (docs/paper-gaps/fowler_line_rates.tex).
       Done when: the threshold holds for the circuit in the paper with no assumption on the edges.
-    why: A proof that matching works at an error rate of 7.4 × 10⁻⁴.
+    why: A proof that matching works at an error rate of 1.02 × 10⁻³.
     adds: The matching graph of a circuit, with its edge rates.
   - id: ftqc-expanders
     title: Quantum Tanner codes without assumptions
@@ -112,6 +113,7 @@ tasks:
     uses: [ftqc-fowler-circuit]
     summary: >-
       Fowler's proof gives 7.4 × 10⁻⁴, while simulations give about 10⁻². Close part of the gap with a finite computation that
-      Lean can check.
+      Lean can check. Proved so far: 1/980 for Fowler's circuit and 1/760 for its version with six steps in a round, by a
+      count of weighted paths. Next: a larger value, for example with a better count or with correlated errors.
       Done when: Lean proves a threshold above 10⁻³ for a stated circuit and noise model.
     why: Present experiments work above the error rates that proofs cover.

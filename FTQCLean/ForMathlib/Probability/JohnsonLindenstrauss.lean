@@ -81,7 +81,7 @@ theorem card_upper_le (a : Fin n → ℝ) (hσ : 0 < ∑ i, a i ^ 2) {ε : ℝ} 
   have hmgf := RademacherMGF.mgf_sq_le a ht0 (by rw [hts]; linarith)
   have hpow : (∑ x, exp (t * S a x ^ 2)) ^ k ≤ (2 ^ n * exp (t * s + 8 * (t * s) ^ 2)) ^ k :=
     pow_le_pow_left₀ (sum_nonneg fun _ _ => (exp_pos _).le) hmgf k
-  rw [mul_pow, ← exp_nat_mul, ← pow_mul, hts] at hpow
+  rw [mul_pow, ← exp_natCast_mul, ← pow_mul, hts] at hpow
   have hexp : 0 < exp (t * ((1 + ε) * k * s)) := exp_pos _
   rw [← le_div_iff₀ hexp] at hM
   refine hM.trans ?_
@@ -112,7 +112,7 @@ theorem card_lower_le (a : Fin n → ℝ) (hσ : 0 < ∑ i, a i ^ 2) {ε : ℝ} 
   have hpow : (∑ x, exp (-t * S a x ^ 2)) ^ k ≤
       (2 ^ n * exp (-(t * s) + 3 / 2 * (t * s) ^ 2)) ^ k :=
     pow_le_pow_left₀ (sum_nonneg fun _ _ => (exp_pos _).le) hmgf' k
-  rw [mul_pow, ← exp_nat_mul, ← pow_mul, hts] at hpow
+  rw [mul_pow, ← exp_natCast_mul, ← pow_mul, hts] at hpow
   have hexp : 0 < exp (-t * ((1 - ε) * k * s)) := exp_pos _
   rw [← le_div_iff₀ hexp] at hM
   refine hM.trans ?_

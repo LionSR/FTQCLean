@@ -120,7 +120,7 @@ omit [DecidableEq V] in
 /-- **Mantel.** A graph with more than `n² / 4` edges has a triangle. -/
 theorem triangles_nonempty (h : Fintype.card V ^ 2 < 4 * #G.edgeFinset) :
     (triangles G).Nonempty := by
-  rw [nonempty_iff_ne_empty]
+  rw [← ne_empty_iff_nonempty]
   intro h0
   have := card_triangles_ge G
   rw [h0, card_empty, mul_zero, zero_add] at this

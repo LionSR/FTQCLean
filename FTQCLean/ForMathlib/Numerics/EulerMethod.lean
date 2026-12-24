@@ -54,7 +54,7 @@ theorem geom_le {L h : ℝ} (hL : 0 < L) (hh : 0 < h) (N : ℕ) :
   rw [this, div_mul_cancel₀ _ hLh.ne']
   have h1 : 1 + L * h ≤ Real.exp (L * h) := by linarith [Real.add_one_le_exp (L * h)]
   have h2 : (1 + L * h) ^ N ≤ Real.exp (L * h) ^ N := pow_le_pow_left₀ (by linarith) h1 N
-  rw [← Real.exp_nat_mul] at h2
+  rw [← Real.exp_natCast_mul] at h2
   have : (N : ℝ) * (L * h) = L * (N * h) := by ring
   rw [this] at h2
   linarith

@@ -38,11 +38,11 @@ variable {ι n R : Type*} [Fintype ι] [CommRing R]
 /-- The `|ι|`-element subsets of `n`. -/
 abbrev Subsets (ι n : Type*) [Fintype ι] := {S : Finset n // #S = Fintype.card ι}
 
-theorem card_eq (S : Subsets ι n) : Fintype.card ι = Fintype.card S.1 := by
-  rw [Fintype.card_coe, S.2]
+theorem card_eq (S : Subsets ι n) : Fintype.card ι = Fintype.card S.val := by
+  rw [Fintype.card_coe, S.property]
 
 /-- A fixed bijection between `ι` and an `|ι|`-element subset. -/
-noncomputable def equiv (S : Subsets ι n) : ι ≃ S.1 := Fintype.equivOfCardEq (card_eq S)
+noncomputable def equiv (S : Subsets ι n) : ι ≃ S.val := Fintype.equivOfCardEq (card_eq S)
 
 /-- The fixed enumeration `ι → n` of an `|ι|`-element subset. -/
 noncomputable def emb (S : Subsets ι n) (i : ι) : n := (equiv S i : n)
@@ -50,20 +50,20 @@ noncomputable def emb (S : Subsets ι n) (i : ι) : n := (equiv S i : n)
 theorem emb_injective (S : Subsets ι n) : Function.Injective (emb S) :=
   Subtype.val_injective.comp (equiv S).injective
 
-theorem emb_mem (S : Subsets ι n) (i : ι) : emb S i ∈ S.1 := (equiv S i).2
+theorem emb_mem (S : Subsets ι n) (i : ι) : emb S i ∈ S.val := (equiv S i).property
 
-theorem image_emb [DecidableEq n] (S : Subsets ι n) : univ.image (emb S) = S.1 := by
+theorem image_emb [DecidableEq n] (S : Subsets ι n) : univ.image (emb S) = S.val := by
   refine eq_of_subset_of_card_le (fun a ha => ?_) ?_
   · obtain ⟨i, -, rfl⟩ := mem_image.1 ha
     exact emb_mem S i
-  · rw [card_image_of_injective _ (emb_injective S), card_univ, S.2]
+  · rw [card_image_of_injective _ (emb_injective S), card_univ, S.property]
 
 /-- The expansion of `det (A B)` over all maps `p : ι → n`. -/
 theorem det_mul_eq_sum [DecidableEq ι] [Fintype n] (A : Matrix ι n R) (B : Matrix n ι R) :
     det (A * B) = ∑ p : ι → n, (∏ i, B (p i) i) * det (A.submatrix id p) := by
   have h : det (A * B) =
       ∑ p : ι → n, ∑ σ : Perm ι, ((Perm.sign σ : ℤ) : R) * ∏ i, A (σ i) (p i) * B (p i) i := by
-    simp only [det_apply', mul_apply, prod_univ_sum, mul_sum, Fintype.piFinset_univ]
+    simp only [det_apply', Matrix.mul_apply, prod_univ_sum, mul_sum, Fintype.piFinset_univ]
     rw [Finset.sum_comm]
   rw [h]
   refine sum_congr rfl fun p _ => ?_
@@ -84,21 +84,21 @@ theorem bijective_comp [DecidableEq n] (S : Subsets ι n) :
       (⟨⟨emb S ∘ τ, (emb_injective S).comp τ.injective⟩, by
         classical
         apply Subtype.ext
-        change univ.image (emb S ∘ τ) = S.1
+        change univ.image (emb S ∘ τ) = S.val
         rw [← image_image, image_univ_equiv, image_emb]⟩ :
         {p : {p : ι → n // Function.Injective p} //
-          (⟨univ.image p.1, by rw [card_image_of_injective _ p.2, card_univ]⟩ : Subsets ι n) =
-            S}) := by
+          (⟨univ.image p.val, by rw [card_image_of_injective _ p.property, card_univ]⟩ :
+            Subsets ι n) = S}) := by
   refine ⟨fun τ₁ τ₂ h => ?_, fun ⟨⟨p, hp⟩, hS⟩ => ?_⟩
-  · have h' := congrArg (fun q => q.1.1) h
+  · have h' := congrArg (fun q => q.val.val) h
     exact Equiv.ext fun i => (emb_injective S) (congrFun h' i)
-  · have hmem : ∀ i, p i ∈ S.1 := fun i => by
+  · have hmem : ∀ i, p i ∈ S.val := fun i => by
       rw [← congrArg Subtype.val hS]
       exact mem_image_of_mem _ (mem_univ i)
     let f : ι → ι := fun i => (equiv S).symm ⟨p i, hmem i⟩
     have hf : Function.Injective f := by
       intro i j hij
-      have := congrArg (fun x => ((equiv S x : S.1) : n)) hij
+      have := congrArg (fun x => ((equiv S x : S.val) : n)) hij
       simp only [f, Equiv.apply_symm_apply] at this
       exact hp this
     refine ⟨Equiv.ofBijective f (Finite.injective_iff_bijective.1 hf), ?_⟩
@@ -114,14 +114,14 @@ theorem det_mul [DecidableEq ι] [Fintype n] (A : Matrix ι n R) (B : Matrix n �
   classical
   set G : (ι → n) → R := fun p => (∏ i, B (p i) i) * det (A.submatrix id p)
   have hzero : ∑ p : {p : ι → n // ¬Function.Injective p}, G p = 0 :=
-    sum_eq_zero fun p _ => by simp only [G, det_submatrix_eq_zero p.2, mul_zero]
+    sum_eq_zero fun p _ => by simp only [G, det_submatrix_eq_zero p.property, mul_zero]
   rw [det_mul_eq_sum, ← Fintype.sum_subtype_add_sum_subtype (fun p => Function.Injective p),
     hzero, add_zero]
   let img : {p : ι → n // Function.Injective p} → Subsets ι n :=
-    fun p => ⟨univ.image p.1, by rw [card_image_of_injective _ p.2, card_univ]⟩
+    fun p => ⟨univ.image p.val, by rw [card_image_of_injective _ p.property, card_univ]⟩
   rw [← Fintype.sum_fiberwise img]
   refine sum_congr rfl fun S _ => ?_
-  rw [← Fintype.sum_bijective _ (bijective_comp S) (fun τ => G (emb S ∘ τ)) (fun p => G p.1.1)
+  rw [← Fintype.sum_bijective _ (bijective_comp S) (fun τ => G (emb S ∘ τ)) (fun p => G p.val.val)
     fun τ => rfl]
   have hA : ∀ τ : Perm ι, det (A.submatrix id (emb S ∘ τ)) =
       ((Perm.sign τ : ℤ) : R) * det (A.submatrix id (emb S)) := fun τ => by

@@ -189,7 +189,7 @@ theorem exists_subcode (S : StabCode ι) (hk : 1 ≤ S.numLogical) {d : ℕ} (hS
     refine lt_of_le_of_ne (Symp.isIsotropic_iff_le_dual.1 S.isIsotropic_hat) fun h => ?_
     rw [← h] at hdim
     omega
-  obtain ⟨L, hL, hLS⟩ := IsConcreteLE.exists_of_lt hlt
+  obtain ⟨L, hL, hLS⟩ := exists_mem_notMem_of_lt hlt
   set V := S.hat ⊔ Submodule.span F2 {L}
   have hVdual : Symp.dual V ≤ Symp.dual S.hat := Symp.dual_le_dual le_sup_left
   have hV : Symp.IsIsotropic V := by

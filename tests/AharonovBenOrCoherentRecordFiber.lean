@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.CoherentRecordFiber
+import FTQCLean.FT.AharonovBenOr.Gadget.Recovery.CoherentRecords
 
 /-! Local record fibers and phase-sensitive suffix controls. -/
 

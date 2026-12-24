@@ -730,12 +730,13 @@ theorem faceSets_card_lt : ∀ S ∈ faceSets, #S < 4 := by decide
 /-- The seven monomials of `faceSets` are linearly independent, so `faceSpan` has dimension
 `7`. -/
 theorem finrank_faceSpan : Module.finrank F2 faceSpan = 7 := by
-  have hli : LinearIndependent F2 (fun S : faceSets => puncturedMonomial (m := 4) S.1) :=
+  have hli : LinearIndependent F2 (fun S : faceSets => puncturedMonomial (m := 4) S.val) :=
     (linearIndependent_puncturedMonomial_lt 4).comp
-      (fun S : faceSets => (⟨S.1, faceSets_card_lt S.1 S.2⟩ : {S : Finset (Fin 4) // #S < 4}))
-      (fun S T h => Subtype.ext (congrArg (fun x : {S : Finset (Fin 4) // #S < 4} => x.1) h))
+      (fun S : faceSets => (⟨S.val, faceSets_card_lt S.val S.property⟩ :
+        {S : Finset (Fin 4) // #S < 4}))
+      (fun S T h => Subtype.ext (congrArg (fun x : {S : Finset (Fin 4) // #S < 4} => x.val) h))
   have hspan :
-      faceSpan = Submodule.span F2 (Set.range fun S : faceSets => puncturedMonomial S.1) := by
+      faceSpan = Submodule.span F2 (Set.range fun S : faceSets => puncturedMonomial S.val) := by
     rw [faceSpan, Set.image_eq_range]
     rfl
   rw [hspan, finrank_span_eq_card hli]
@@ -781,7 +782,7 @@ theorem zDistance_faceCode : faceCode.zDistance = 3 := by
   refine le_antisymm ?_ ?_
   · have hle : faceCode.zDistance ≤ (hammingNorm faceLogical : ℕ∞) :=
       iInf_le (fun w : {w : {x : Fin 4 → ZMod 2 // x ≠ 0} → F2 //
-        w ∈ faceCode.C_X.dual ∧ w ∉ faceCode.C_Z} => (hammingNorm w.1 : ℕ∞))
+        w ∈ faceCode.C_X.dual ∧ w ∉ faceCode.C_Z} => (hammingNorm w.val : ℕ∞))
         ⟨faceLogical, faceLogical_mem_dual, faceLogical_notMem⟩
     simpa [hammingNorm_faceLogical] using hle
   · rw [show (3 : ℕ∞) = ((3 : ℕ) : ℕ∞) from rfl, CSSCode.le_zDistance_iff]

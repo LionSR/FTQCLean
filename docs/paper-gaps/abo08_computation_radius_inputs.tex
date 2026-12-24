@@ -1,0 +1,102 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Repeated inputs and universal hardware for positive spread}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+The Lean results in this note are in
+\texttt{Network.ComputationCode.}\allowbreak\texttt{Definition20}.
+Use the finite self-recursive code and the bound
+\((\ell+1)\ell\le q\) of the radius note. Add the timed two-site
+control and its equation on the labeled blank from the input note.
+Both results use a single physical circuit and a single readout
+for all inputs. Both charge the width of the two boundaries in
+addition to the internal resources.
+
+\section*{Implementing the input step on page 1263}
+
+Aharonov and Ben-Or~\cite{abo} prepare a blank, apply a controlled
+shift transversally, and discard the controls. Our
+\texttt{loader\_scaled} starts with a symbol \(a\) whose copies
+are corrupted on \(s\) sites. Let \(p\) count faulty locations in
+the blank preparation and \(v\) those in the waits, shift and
+release. The blank contributes at most \(p\ell\) damaged sites.
+Only the support of the control errors and the other faulty sites
+must be added, since the transfer is pointwise. Thus the bound is
+\[
+  s+p\ell+v\le(s+p+v)\ell.
+\]
+The shared input numbering makes \(s+p+v\le1\) on a good
+child panel. The formal loader includes both the wait through
+blank preparation and the wait through discard.
+
+With \(k=1\) and radius \(\ell\), \texttt{radius\_verified}
+derives together the instruction rule, agreement on retained
+outputs, the input rule and the terminal vote. For unit spread
+the construction selects the earlier supplied library.
+The regression exercises the distinct parameters \(q=6,\ell=2\).
+It also checks the hardware endpoint with symbolic positive spread.
+
+\section*{Theorems 12 and 13}
+
+The result \texttt{theorem12\_13\_external} uses the supplied
+physical library for timed circuits with external basis inputs
+and nonempty outputs. The threshold is strictly positive and the
+depth is calculated from the original circuit volume and the
+requested error. A recursive vote follows the physical decoder.
+The independent fault experiment allows a joint channel on each
+struck row. The second experiment uses a local postgate channel
+with a diamond-norm bound, as in the signed expansion of
+Section~8. The proof of the latter does not interpret signed
+terms as a probability distribution.
+
+\section*{Theorem 14}
+
+The result \texttt{theorem14\_radius} carries the modified
+input and output proofs through all three stages on pp.~1273--1274.
+It translates the bounded-arity source into the installed finite
+library, recursively protects that circuit, and implements the
+protected instructions on a target containing a universal family.
+The target local dimension may differ from the code's dimension.
+The compiler uses the proved approximation library and the
+hardware adapter from the hardware note. The site radius changes
+the local correctness arguments. The threshold calculations use
+one bad child as before. In particular the rate is fixed before
+the bound on source arity.
+
+For each arity bound the constants are uniform. The circuit uses
+space, time and location count at most the corresponding source
+quantity times a polylogarithmic factor in the volume and inverse
+tolerance, with the small-argument conventions of
+\texttt{Entrance.Budget}. The bound on physical copies is linear
+in the relevant register size times a polylogarithmic factor.
+The output bound applies to each final classical observable.
+The stochastic statement allows a local-stochastic law with
+a correlated record. The separate coherent statement uses local
+postgate channels.
+
+\section*{Remaining distinctions}
+
+The action on the labeled blank still matters. The relabeling
+test in the input note rules out deducing it for a proposed
+physical shift just from preservation of the code projector and
+blank. The target need only approximate its implementation.
+The procedure for the computation code itself must provide the
+declared exact control. The wider-spread schedule and its
+stronger numerical premise remain as in the radius note.
+No step infers the full assertion of Lemma~9 from the arithmetic
+on p.~1265.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

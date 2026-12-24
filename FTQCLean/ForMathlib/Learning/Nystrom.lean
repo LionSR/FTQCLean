@@ -53,7 +53,7 @@ def proj [DecidableEq n] : Matrix n (m ⊕ n) ℝ :=
 omit [Fintype m] [DecidableEq m] in
 theorem fromBlocks_zero_eq [Fintype n] [DecidableEq n] (S : Matrix n n ℝ) :
     fromBlocks (0 : Matrix m m ℝ) 0 0 S = (proj (m := m))ᴴ * S * proj := by
-  ext (i | i) (j | j) <;> simp [proj, Matrix.mul_apply, Finset.sum_ite_eq']
+  ext (i | i) (j | j) <;> simp [proj, Matrix.mul_apply, Function.swap, Finset.sum_ite_eq']
 
 omit [Fintype m] [DecidableEq m] in
 theorem posSemidef_fromBlocks_zero [Finite m] [Finite n] {S : Matrix n n ℝ} (hS : S.PosSemidef) :

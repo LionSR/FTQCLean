@@ -63,7 +63,7 @@ theorem exists_bound (k : ℕ) (κ : Type*) [Finite κ] :
     have h2 : ∑ i, (l ⟨k - 1, hmem⟩ i : ℕ) ≤ ∑ _i : ι, (k - 1) := by
       apply Finset.sum_le_sum
       intro i _
-      have := mem_range.1 (l ⟨k - 1, hmem⟩ i).2
+      have := mem_range.1 (l ⟨k - 1, hmem⟩ i).property
       omega
     rw [Finset.sum_const, Finset.card_univ, smul_eq_mul] at h2
     dsimp only at h1

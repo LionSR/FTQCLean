@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.StitchedRecoveryLocations
+import FTQCLean.FT.AharonovBenOr.Gadget.Recovery.FourierFaults
 
 open FTQCLean.AharonovBenOr
 open FTQCLean.AharonovBenOr.RecoveryFaultLocations

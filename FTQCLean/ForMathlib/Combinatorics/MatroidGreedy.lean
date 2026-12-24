@@ -124,7 +124,7 @@ theorem G_max (hher : ∀ A B, A ⊆ B → Indep B → Indep A) :
       have hiG' : i ∉ G Indep k := fun h => hiG (G_subset_succ k h)
       exact G_max hher k i (by simp [P, hlt]) hiG'
         (hher _ _ (insert_subset_insert i (G_subset_succ k)) hI)
-    · have hk : k < N := heq ▸ i.2
+    · have hk : k < N := heq ▸ i.isLt
       have hi' : i = ⟨k, hk⟩ := Fin.ext heq
       subst hi'
       rw [G_succ_of_lt hk] at hiG ⊢
@@ -165,7 +165,7 @@ theorem weight_eq (w : Fin N → ℝ) (S : Finset (Fin N)) :
   have h1 : ∀ i : Fin N, w i =
       ∑ k ∈ range N, (if (i : ℕ) ≤ k then W w k - W w (k + 1) else 0) := by
     intro i
-    rw [sum_tele (W w) i.2.le]
+    rw [sum_tele (W w) i.isLt.le]
     simp [W]
   simp only [h1]
   rw [sum_comm]

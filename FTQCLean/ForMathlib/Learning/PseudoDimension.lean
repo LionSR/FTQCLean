@@ -197,24 +197,24 @@ theorem PShatters.card_le_finrank {F : Submodule ℝ (X → ℝ)} [FiniteDimensi
   have hpos : 0 < ∑ i : S, b i * (f i - r i) := by
     refine sum_pos' (fun i _ => ?_) ⟨i₀, mem_univ _, ?_⟩
     · rcases lt_or_ge 0 (b i) with h | h
-      · have := (hfT i i.2).2 (mem_filter.2 ⟨i.2, i.2, h⟩)
+      · have := (hfT i i.property).2 (mem_filter.2 ⟨i.property, i.property, h⟩)
         exact mul_nonneg h.le (by linarith)
-      · have := mt (hfT i i.2).1 fun hm => by
+      · have := mt (hfT i i.property).1 fun hm => by
           obtain ⟨_, _, h'⟩ := mem_filter.1 hm
           linarith
         push Not at this
         exact mul_nonneg_of_nonpos_of_nonpos h (by linarith)
-    · have := (hfT i₀ i₀.2).2 (mem_filter.2 ⟨i₀.2, i₀.2, hb0⟩)
+    · have := (hfT i₀ i₀.property).2 (mem_filter.2 ⟨i₀.property, i₀.property, hb0⟩)
       exact mul_pos hb0 (by linarith)
   have hneg : ∑ i : S, b i * (g i - r i) ≤ 0 := by
     refine sum_nonpos fun i _ => ?_
     rcases lt_or_ge 0 (b i) with h | h
-    · have := mt (hgT i i.2).1 fun hm => by
+    · have := mt (hgT i i.property).1 fun hm => by
         obtain ⟨_, _, h'⟩ := mem_filter.1 hm
         linarith
       push Not at this
       exact mul_nonpos_of_nonneg_of_nonpos h.le (by linarith)
-    · have := (hgT i i.2).2 (mem_filter.2 ⟨i.2, i.2, h⟩)
+    · have := (hgT i i.property).2 (mem_filter.2 ⟨i.property, i.property, h⟩)
       exact mul_nonpos_of_nonpos_of_nonneg h (by linarith)
   have e1 : ∑ i : S, b i * (f i - r i) = -∑ i : S, b i * r i := by
     simp only [mul_sub, sum_sub_distrib, hbz f hf, zero_sub]

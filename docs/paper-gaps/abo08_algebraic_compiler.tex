@@ -1,0 +1,177 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Printing algebraic quantum circuits in polynomial time}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+The input of a classical compiler matters in Definition~19 and
+Theorems~7 and~8 of Aharonov and Ben-Or~\cite{abo}, p.~1254.
+Here the source alphabet is fixed, finite and algebraic. Both its
+symbol codes and the target codes are fixed before the first job.
+We prove the classical time bound for a whole timed translation
+and use one such translation as \(M_0\) on p.~1274. Names in this
+note are relative to \texttt{FTQCLean.AharonovBenOr}.
+
+\section{What is given to the machine}
+
+For a nonempty finite basis \(E\), let \(S\subseteq U(E)\) satisfy
+the inverse and projective density conditions of Definition~19.
+Assume its entries are algebraic over the integers.
+\texttt{FinitePrecision.\allowbreak theorem8\_algebraic} selects a finite address
+book and constants \(B,f\). For any fixed finite list \(V\) of
+algebraic unitaries on \(E\), it constructs one four-stack Turing
+machine and a polynomial \(P\) with natural coefficients. For every
+index \(i\) of \(V\) and every unary precision \(k\), it halts in at
+most \(P(k)\) steps on the encoded pair \((i,k)\) with a word \(w\).
+Every selected letter belongs to \(S\), and
+\[
+ |w|\le B(k+1)^f,\qquad
+ \exists z\in\mathbb C,\quad |z|=1,\quad
+ \big\|z\prod A[w]-V_i\big\|_{\mathrm{op}}<2^{-k}.
+\]
+There is no real oracle or auxiliary approximation tape in this
+input. This strengthens the earlier machine that accepted a full
+finite tape by supplying a polynomial-time generator for that tape.
+
+Here are the main steps in the namespace
+\texttt{BitTime}.
+\begin{enumerate}
+\item For any real algebraic \(x\), \texttt{isolating} repeatedly
+differentiates a nonzero integer polynomial until the root becomes
+simple. Choose the sign so that in a neighborhood of \(x\) we have
+\(p(y)\le 0\) exactly when \(y\le x\). The neighborhood and a
+finite prefix can be chosen once for each fixed entry.
+\item For \(0\le x\le1\), \texttt{trunc\_fast} produces
+\(\lfloor 2^k x\rfloor\) in binary. At each step
+\texttt{fast\_sign} tests the cleared integer polynomial at the
+dyadic midpoint. Equality takes the upper half. Signed arithmetic
+and complex conjugation yield both parts of the rounded entries.
+The recurrence controls all intermediate bit lengths.
+\item \texttt{describe\_fast} supplies the matrices at every scale
+used inside the synthesis recursion. Determinants are algebraic,
+and special unitary representatives are obtained using roots of
+algebraic numbers. Thus one fixed choice of the finitely many
+lifts suffices at every precision.
+\end{enumerate}
+Theorems \texttt{CSSGates.theorem8\_css} and
+\texttt{PrimeGates.theorem8\_prime} apply this to the five-site
+presentations of the two universal families. A presentation can
+include inverses, placements or padded gates. The passage to native
+gates is a separate resource argument in the native gate notes.
+
+\section{A whole circuit, including wiring and waits}
+
+Work in \texttt{Network.CircuitCode}. For each source
+symbol, \texttt{Source} requires positive maximum port count and
+algebraic Kraus entries. A timed circuit may have arbitrary serial
+and synchronized parallel composition, output or input permutations,
+and changes in register size. Every occurrence costs one location.
+\texttt{theorem7\_algebraic} allows any algebraic universal hardware
+with the auxiliary operations of the model. The special case
+\texttt{theorem7\_installed} uses the exact connected polynomial
+alphabet over the field of seventeen elements.
+\texttt{theorem7\_universal} takes a finite algebraic Definition~19
+source. None of these takes a synthesizer as an input.
+
+For example, let \(u\) have \(v\) locations and set
+\(L=\log(v/\min(\epsilon,1/2))\). The conclusion
+\texttt{Efficient} has a single program, polynomial and constants
+\(w>0,d\) before \(u\) and \(\epsilon>0\). With \(k\) the unary
+precision \texttt{Program.request} for \(\epsilon\), the program
+takes at most
+\[
+ P(2k+1+\text{bit length of the input circuit file})
+\]
+steps. The bit length counts the actual wiring description.
+The output is the file of a timed circuit \(v'\) satisfying
+\begin{align*}
+ \operatorname{space}(v') &\le w\operatorname{space}(u),\\
+ \operatorname{ticks}(v') &\le \operatorname{ticks}(u)\,w(20L)^d,\\
+ \#\operatorname{locations}(v') &\le v(1+w)w(20L)^d .
+\end{align*}
+The output channel is within \(\epsilon\) in diamond norm. For
+every basis input and final classical readout, the sum of the
+absolute probability differences is at most \(\epsilon\), using
+the convention on p.~1223. The bounds apply to the very same
+\(v'\) as the machine output.
+
+The postfix file contains each gate name, composition node and port
+map. The order of the two parts of a parallel operation is recorded
+at both ends. The proofs \texttt{file\_inj}, \texttt{parse},
+\texttt{unique} and \texttt{portMap\_inj} recover the ordered tree
+and distinguish different permutations. Internal proof labels for
+faults are absent. Numbering the live locations has no effect on
+the file.
+
+To obtain a mixed operation, \texttt{Program.algebraic\_environment}
+uses the actual Kraus columns in a unitary dilation. If the current
+and desired unit columns are \(x,y\) with \(x\ne y\), write
+\(a=x-y\). Left multiplication by
+\[
+ I-\frac{aa^\dagger}{a^\dagger x}
+\]
+takes \(x\) to \(y\), fixes the previously aligned columns and
+preserves algebraicity. Equal columns use the identity. The proof
+\texttt{Column.unitary} iterates this step, and partial trace gives
+the desired channel. This uses the mixed-state convention that an
+environment may be traced out even when entangled. A requirement
+to return a pure, independent workspace would change this step.
+
+The compiler counts the source occurrences from the file, increases
+the precision by the binary length of that count, and expands each
+gate by the library at that precision. All bodies have a common
+period after padding with charged waits. The library is selected
+using finiteness of the source alphabet. Even for infinite algebraic
+hardware only fixed finite sublibraries are needed in the machine.
+
+\section{The noisy endpoint and its scope}
+
+In \texttt{TwoBlockSumBoundary.PolynomialFrame.Thirteen},
+\texttt{printed\_mixed} fixes the backend and its positive rate
+before any finite algebraic source. The operation called
+\texttt{launched} protects exactly the printed field circuit,
+converts its registers, maps the repeated inputs inside their first
+operations and clocks the chosen backend.
+\texttt{theorem14\_printed} specializes this to a finite algebraic
+universal source, with any valid universal target, explicit repeats
+of the external basis letters and nonempty input and output registers.
+It bounds space, time and locations by the input count, ticks and
+locations respectively times fixed powers of \(L\) with constant
+coefficients. The same schedule gives both the recorded stochastic
+law with joint channels on the damaged outputs of each row and the
+local post-gate diamond model. The latter uses the signed expansion
+separately. Both probability statements use the unhalved convention.
+
+The classical machine here takes the file of the digit-expanded
+input and a unary local precision bounded by \(28L\). It returns
+the full field circuit before recursive protection. The physical
+bounds include all subsequent steps. A bit running time for printing
+the protected hardware file would require an additional encoding
+argument for the iterated changes of register size.
+
+There are three distinct qualifications to the printed paper claims.
+The norm in Theorem~8 needs a free scalar under Definition~19.
+Without effective gate descriptions even projective synthesis can
+fail, as witnessed by \texttt{GateNames.theorem8\_obstruction}.
+Algebraicity is a sufficient restriction here and the existential
+choice of a fixed machine does not give an algorithm to install it
+from an arbitrary presentation of \(S\). Finally, for the circuit
+claims we include blank preparation, waits and discard as in the
+resource model and the discussion on p.~1273. The proof uses the
+connected recovery library of this branch. The literal generic
+induction for Definition~20 and the published gate schedule retain
+the qualifications in their respective notes.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}
