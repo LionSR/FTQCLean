@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Circuit.Loss
+import FTQCLean.Codes.Quantum.LocalCodeGrid
 import FTQCLean.Stabilizer.CSS
 import FTQCLean.Stabilizer.Equivalence
 import FTQCLean.Stabilizer.GraphState
@@ -2073,93 +2073,36 @@ theorem IsSeparated.symm {L r : ℕ} {U V : Finset (Fin L × Fin L)}
   · exact Or.inr (Or.inr (Or.inr h3))
   · exact Or.inr (Or.inr (Or.inl h4))
 
-/-- A generator of range `r` cannot meet two `r`-separated regions simultaneously. -/
-private theorem disjoint_or_disjoint_of_isSeparated {L r : ℕ}
-    {g : Pauli (Fin L × Fin L)} {U V : Finset (Fin L × Fin L)}
-    (hg : ∀ p ∈ g.support, ∀ q ∈ g.support, p.1.val < q.1.val + r ∧ p.2.val < q.2.val + r)
-    (hsep : IsSeparated r U V) :
-    Disjoint g.support U ∨ Disjoint g.support V := by
-  by_contra h
-  rw [not_or, Finset.not_disjoint_iff, Finset.not_disjoint_iff] at h
-  obtain ⟨⟨p, hpg, hpU⟩, ⟨q, hqg, hqV⟩⟩ := h
-  have h1 := hg p hpg q hqg
-  have h2 := hg q hqg p hpg
-  have h3 := hsep p hpU q hqV
-  omega
+/-- The `L_∞`-distance of the grid `Fin L × Fin L`. -/
+def dist2D {L : ℕ} (p q : Fin L × Fin L) : ℕ :=
+  max (LocalCode.ad p.1.val q.1.val) (LocalCode.ad p.2.val q.2.val)
 
-/-- Membership in `Symp.dual S.hat` can be checked against any generating set `G` of `S`. -/
-private theorem mem_dual_hat_of_closure {ι : Type*} [Fintype ι] {S : StabCode ι}
-    {G : Set (Pauli ι)} (hG : Subgroup.closure G = S.toSubgroup) {v : Symp ι F2}
-    (hv : ∀ g ∈ G, Symp.form g.toSymp v = 0) : v ∈ Symp.dual S.hat := by
-  rintro _ ⟨P, hP, rfl⟩
-  have hP' : P ∈ Subgroup.closure G := by rwa [hG]
-  clear hP
-  induction hP' using Subgroup.closure_induction with
-  | mem g hg => exact hv g hg
-  | one => simp
-  | mul P Q _ _ ihP ihQ =>
-    rw [GenPauli.toSymp_mul, map_add, LinearMap.add_apply, ihP, ihQ, add_zero]
-  | inv P _ ihP =>
-    rw [GenPauli.toSymp_inv, map_neg, LinearMap.neg_apply, ihP, neg_zero]
+theorem isLocal2D_iff {L r : ℕ} {S : StabCode (Fin L × Fin L)} :
+    IsLocal2D L r S ↔ LocalCode.IsLocal dist2D r S := by
+  refine exists_congr fun G => and_congr_right fun _ => forall₂_congr fun g _ => ?_
+  constructor <;> intro h p hp q hq
+  · have h1 := h p hp q hq
+    have h2 := h q hq p hp
+    simp only [dist2D, LocalCode.ad]
+    omega
+  · have h1 := h p hp q hq
+    simp only [dist2D, LocalCode.ad] at h1
+    omega
+
+theorem isSeparated_iff {L r : ℕ} {U V : Finset (Fin L × Fin L)} :
+    IsSeparated r U V ↔ LocalCode.IsSeparated dist2D r U V := by
+  refine forall₂_congr fun p _ => forall₂_congr fun q _ => ?_
+  simp only [dist2D, LocalCode.ad]
+  omega
 
 /-- **BPT Separated-Union Lemma**: if `U` and `V` are `r`-separated correctable erasure regions of
 a range-`r` 2D local code `S`, then `U ∪ V` is also correctable. -/
 theorem correctsErasure_union_of_separated {L r : ℕ} {S : StabCode (Fin L × Fin L)}
     (hloc : IsLocal2D L r S) (hr : 1 ≤ r) {U V : Finset (Fin L × Fin L)}
     (hU : S.CorrectsErasure U) (hV : S.CorrectsErasure V) (hsep : IsSeparated r U V) :
-    S.CorrectsErasure (U ∪ V) := by
-  obtain ⟨G, hG, hbox⟩ := hloc
-  have hdisj : Disjoint U V := hsep.disjoint hr
-  rw [StabCode.correctsErasure_iff_symp]
-  intro v ⟨hvD, hvUV⟩
-  let vU : Symp (Fin L × Fin L) F2 := Symp.restrict (U : Set (Fin L × Fin L)) v
-  let vV : Symp (Fin L × Fin L) F2 := Symp.restrict (V : Set (Fin L × Fin L)) v
-  have hv_split : v = vU + vV := by
-    apply Symp.ext_xz <;> funext p
-    · change v (Sum.inl p) = (if p ∈ U then v (Sum.inl p) else 0) +
-        (if p ∈ V then v (Sum.inl p) else 0)
-      by_cases hpU : p ∈ U
-      · have hpV : p ∉ V := Finset.disjoint_left.1 hdisj hpU
-        simp [hpU, hpV]
-      · by_cases hpV : p ∈ V
-        · simp [hpU, hpV]
-        · have hpUV : p ∉ ((U ∪ V : Finset _) : Set _) := by simp [hpU, hpV]
-          simp [hpU, hpV, (hvUV p hpUV).1]
-    · change v (Sum.inr p) = (if p ∈ U then v (Sum.inr p) else 0) +
-        (if p ∈ V then v (Sum.inr p) else 0)
-      by_cases hpU : p ∈ U
-      · have hpV : p ∉ V := Finset.disjoint_left.1 hdisj hpU
-        simp [hpU, hpV]
-      · by_cases hpV : p ∈ V
-        · simp [hpU, hpV]
-        · have hpUV : p ∉ ((U ∪ V : Finset _) : Set _) := by simp [hpU, hpV]
-          simp [hpU, hpV, (hvUV p hpUV).2]
-  have hvU_D : vU ∈ Symp.dual S.hat := by
-    refine mem_dual_hat_of_closure hG fun g hg => ?_
-    have hgS : g ∈ S := by
-      rw [← StabCode.mem_toSubgroup, ← hG]
-      exact Subgroup.subset_closure hg
-    have hgv : Symp.form g.toSymp v = 0 := hvD g.toSymp (StabCode.toSymp_mem_hat hgS)
-    rcases disjoint_or_disjoint_of_isSeparated (hbox g hg) hsep with hdgU | hdgV
-    · refine Symp.form_eq_zero_of_disjoint (s := (g.support : Set _)) (t := (U : Set _))
-        (Finset.disjoint_coe.2 hdgU) ?_ (Symp.restrict_mem_supported _ _)
-      exact Symp.mem_supported_iff.2 subset_rfl
-    · have hgvV : Symp.form g.toSymp vV = 0 :=
-        Symp.form_eq_zero_of_disjoint (s := (g.support : Set _)) (t := (V : Set _))
-          (Finset.disjoint_coe.2 hdgV) (Symp.mem_supported_iff.2 subset_rfl)
-          (Symp.restrict_mem_supported _ _)
-      rw [hv_split, map_add, hgvV, add_zero] at hgv
-      exact hgv
-  have hvU_S : vU ∈ S.hat :=
-    StabCode.correctsErasure_iff_symp.1 hU ⟨hvU_D, Symp.restrict_mem_supported _ _⟩
-  have hvV_D : vV ∈ Symp.dual S.hat := by
-    have : vV = v - vU := by rw [hv_split]; abel
-    rw [this]
-    exact sub_mem hvD (S.hat_le_dual hvU_S)
-  have hvV_S : vV ∈ S.hat :=
-    StabCode.correctsErasure_iff_symp.1 hV ⟨hvV_D, Symp.restrict_mem_supported _ _⟩
-  rw [hv_split]
-  exact add_mem hvU_S hvV_S
+    S.CorrectsErasure (U ∪ V) :=
+  LocalCode.correctsErasure_union_of_separated (by simp [dist2D]) (isLocal2D_iff.1 hloc) hr hU hV
+    (isSeparated_iff.1 hsep)
 
 /-- Multi-region separated union: any finite family of pairwise `r`-separated correctable regions
 has a correctable union. -/
@@ -2168,28 +2111,9 @@ theorem correctsErasure_biUnion_of_separated {α : Type*}
     (I : Finset α) (F : α → Finset (Fin L × Fin L))
     (hcorr : ∀ i ∈ I, S.CorrectsErasure (F i))
     (hsep : ∀ i ∈ I, ∀ j ∈ I, i ≠ j → IsSeparated r (F i) (F j)) :
-    S.CorrectsErasure (I.biUnion F) := by
-  classical
-  induction I using Finset.induction_on with
-  | empty =>
-    rw [Finset.biUnion_empty, StabCode.correctsErasure_iff_symp]
-    intro v ⟨_, hv⟩
-    rw [Finset.coe_empty, Symp.supported_empty, SetLike.mem_coe, Submodule.mem_bot] at hv
-    rw [hv]
-    exact zero_mem _
-  | insert a I ha ih =>
-    rw [Finset.biUnion_insert]
-    have hFa : S.CorrectsErasure (F a) := hcorr a (Finset.mem_insert_self a I)
-    have hFI : S.CorrectsErasure (I.biUnion F) :=
-      ih (fun i hi => hcorr i (Finset.mem_insert_of_mem hi))
-        (fun i hi j hj hij => hsep i (Finset.mem_insert_of_mem hi) j
-          (Finset.mem_insert_of_mem hj) hij)
-    have hsep' : IsSeparated r (F a) (I.biUnion F) := by
-      intro p hp q hq
-      obtain ⟨j, hjI, hqj⟩ := Finset.mem_biUnion.1 hq
-      exact hsep a (Finset.mem_insert_self a I) j (Finset.mem_insert_of_mem hjI)
-        (fun h => ha (h ▸ hjI)) p hp q hqj
-    exact correctsErasure_union_of_separated hloc hr hFa hFI hsep'
+    S.CorrectsErasure (I.biUnion F) :=
+  LocalCode.correctsErasure_biUnion_of_separated (by simp [dist2D]) (isLocal2D_iff.1 hloc) hr I F
+    hcorr fun i hi j hj hij => isSeparated_iff.1 (hsep i hi j hj hij)
 
 /-- **Bravyi–Poulin–Terhal Expansion Lemma** (PRL 104, 050503 (2010), Lemma 2): if `M₁` is
 correctable, `M₂` is correctable, and `M₂` forms a width-`r` collar separating `M₁` from
@@ -2198,70 +2122,9 @@ theorem correctsErasure_union_of_collar {L r : ℕ} {S : StabCode (Fin L × Fin 
     (hloc : IsLocal2D L r S) {M₁ M₂ : Finset (Fin L × Fin L)}
     (hM₁ : S.CorrectsErasure M₁) (hM₂ : S.CorrectsErasure M₂)
     (hcollar : IsSeparated r M₁ (M₁ ∪ M₂)ᶜ) :
-    S.CorrectsErasure (M₁ ∪ M₂) := by
-  obtain ⟨G, hG, hbox⟩ := hloc
-  have hclean₂ : Symp.dual S.hat ≤ S.hat ⊔ Symp.supported (M₂ : Set (Fin L × Fin L))ᶜ := by
-    have h1 := Symp.dual_le_dual (StabCode.correctsErasure_iff_symp.1 hM₂)
-    rwa [Symp.dual_inf, Symp.dual_dual, Symp.dual_supported] at h1
-  rw [StabCode.correctsErasure_iff_symp]
-  intro v ⟨hvD, hvM⟩
-  rw [← Symp.dual_dual S.hat]
-  intro w hwD
-  -- Clean `w` off the collar `M₂`
-  obtain ⟨s, hs, w', hw'M₂, hsw⟩ := Submodule.mem_sup.1 (hclean₂ hwD)
-  have hw'D : w' ∈ Symp.dual S.hat := by
-    have : w' = w - s := by rw [← hsw]; abel
-    rw [this]
-    exact sub_mem hwD (S.hat_le_dual hs)
-  let w₁ : Symp (Fin L × Fin L) F2 := Symp.restrict (M₁ : Set (Fin L × Fin L)) w'
-  let wOut : Symp (Fin L × Fin L) F2 :=
-    Symp.restrict (((M₁ ∪ M₂)ᶜ : Finset (Fin L × Fin L)) : Set (Fin L × Fin L)) w'
-  have hw'_split : w' = w₁ + wOut := by
-    apply Symp.ext_xz <;> funext p
-    · change w' (Sum.inl p) = (if p ∈ M₁ then w' (Sum.inl p) else 0) +
-        (if p ∈ (M₁ ∪ M₂)ᶜ then w' (Sum.inl p) else 0)
-      by_cases hp₂ : p ∈ M₂
-      · have h0 := (hw'M₂ p (Set.notMem_compl_iff.2 hp₂)).1
-        simp [h0, hp₂]
-      · by_cases hp₁ : p ∈ M₁
-        · simp [hp₁]
-        · simp [hp₁, hp₂]
-    · change w' (Sum.inr p) = (if p ∈ M₁ then w' (Sum.inr p) else 0) +
-        (if p ∈ (M₁ ∪ M₂)ᶜ then w' (Sum.inr p) else 0)
-      by_cases hp₂ : p ∈ M₂
-      · have h0 := (hw'M₂ p (Set.notMem_compl_iff.2 hp₂)).2
-        simp [h0, hp₂]
-      · by_cases hp₁ : p ∈ M₁
-        · simp [hp₁]
-        · simp [hp₁, hp₂]
-  have hw₁_D : w₁ ∈ Symp.dual S.hat := by
-    refine mem_dual_hat_of_closure hG fun g hg => ?_
-    have hgS : g ∈ S := by
-      rw [← StabCode.mem_toSubgroup, ← hG]
-      exact Subgroup.subset_closure hg
-    have hgw' : Symp.form g.toSymp w' = 0 := hw'D g.toSymp (StabCode.toSymp_mem_hat hgS)
-    rcases disjoint_or_disjoint_of_isSeparated (hbox g hg) hcollar with hdg₁ | hdgOut
-    · exact Symp.form_eq_zero_of_disjoint (s := (g.support : Set _)) (t := (M₁ : Set _))
-        (Finset.disjoint_coe.2 hdg₁) (Symp.mem_supported_iff.2 subset_rfl)
-        (Symp.restrict_mem_supported _ _)
-    · have hgwOut : Symp.form g.toSymp wOut = 0 :=
-        Symp.form_eq_zero_of_disjoint (s := (g.support : Set _))
-          (t := (((M₁ ∪ M₂)ᶜ : Finset _) : Set _))
-          (Finset.disjoint_coe.2 hdgOut) (Symp.mem_supported_iff.2 subset_rfl)
-          (Symp.restrict_mem_supported _ _)
-      rw [hw'_split, map_add, hgwOut, add_zero] at hgw'
-      exact hgw'
-  have hw₁_S : w₁ ∈ S.hat :=
-    StabCode.correctsErasure_iff_symp.1 hM₁ ⟨hw₁_D, Symp.restrict_mem_supported _ _⟩
-  have hform_s : Symp.form s v = 0 := hvD s hs
-  have hform_w₁ : Symp.form w₁ v = 0 := hvD w₁ hw₁_S
-  have hform_wOut : Symp.form wOut v = 0 :=
-    Symp.form_eq_zero_of_disjoint (s := (((M₁ ∪ M₂)ᶜ : Finset _) : Set _))
-      (t := ((M₁ ∪ M₂ : Finset _) : Set _))
-      (Finset.disjoint_coe.2 disjoint_compl_left)
-      (Symp.restrict_mem_supported _ _) hvM
-  rw [← hsw, map_add, LinearMap.add_apply, hform_s, zero_add, hw'_split, map_add,
-    LinearMap.add_apply, hform_w₁, hform_wOut, add_zero]
+    S.CorrectsErasure (M₁ ∪ M₂) :=
+  LocalCode.correctsErasure_union_of_collar (isLocal2D_iff.1 hloc) hM₁ hM₂
+    (isSeparated_iff.1 hcollar)
 
 /-! ### Bravyi–Terhal 2D Distance Bound `d ≤ r * L` -/
 
