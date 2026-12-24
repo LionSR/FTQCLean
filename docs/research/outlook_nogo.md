@@ -186,6 +186,19 @@ not formalized and not checked by computer:
   needs the reductions of the coordinating session (merging qubits joined by weight-2 `X`
   stabilizers, which bounds the degrees) and a curvature argument that is not written.
 
+### Weight-4 codes, graph case (proved in Lean, with stated hypotheses)
+
+`WeightFour.sq_le_of_graph` (`FTQCLean/FT/NoGo/WeightFourGraph.lean`, standard axioms only). Assume the
+qubits are the edges of a connected multigraph of degree at most `4`, every edge is linked at each of
+its ends to two other edges (consecutive on a closed walk of length at most `4`), and every generator
+acts on the edges at one vertex or on a closed walk of length at most `4`. Then a code encoding a
+qubit has `d² ≤ 128 n + 384`. The argument was proposed by the coordinating session: a breadth-first
+search in which single-parent vertices have at most one single-parent child, so spheres grow by at most
+`4` per step. In the formal proof the link of the parent edge is used.
+
+Not covered: edges linked to fewer than two others (the merging reduction), qubits in one or in three
+or more `X` checks, `Z` generators that are two disjoint `2`-cycles, disconnected graphs.
+
 ### Limits of A1
 
 For the transmission of *quantum* information Fawzi, Müller-Hermes and Shayeghi (2202.00119)

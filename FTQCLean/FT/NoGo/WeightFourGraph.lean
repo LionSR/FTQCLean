@@ -4,9 +4,19 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.NoGo.LevelBound
+import Mathlib.Combinatorics.SimpleGraph.Metric
 
 /-!
-# doc
+# Codes of weight 4 on a graph: `d = O(√n)`
+
+The main theorem is `WeightFour.sq_le_of_graph`; see its docstring for the hypotheses and for its
+relation to the conjecture of Wei, Han, He, Li and Liu (arXiv:2601.19848) that every code with
+generators of weight at most `4` has `d = O(√n)`.
+
+The qubits are the edges of a multigraph of degree at most `4`. A breadth-first search from a vertex
+`o` has spheres that grow by at most `4` per step when every edge is linked to two others at each of
+its ends (`card_sphere_succ_le`); the level lemma `StabCode.exists_level_card_ge` turns this into a
+distance bound.
 -/
 
 open Finset
@@ -132,10 +142,11 @@ theorem exists_par_ne (hst : ∀ e, s e ≠ t e) (h : IsBFS s t D o) {v : V} {a 
 
 omit [Fintype ι] [DecidableEq V] in
 /-- Five distinct elements do not fit in a set of at most four. -/
-theorem false_of_five {A : Finset ι} [DecidableEq ι] (hA : A.card ≤ 4) {a b c d e : ι}
+theorem false_of_five {A : Finset ι} (hA : A.card ≤ 4) {a b c d e : ι}
     (ha : a ∈ A) (hb : b ∈ A) (hc : c ∈ A) (hd : d ∈ A) (he : e ∈ A) (hab : a ≠ b) (hac : a ≠ c)
     (had : a ≠ d) (hae : a ≠ e) (hbc : b ≠ c) (hbd : b ≠ d) (hbe : b ≠ e) (hcd : c ≠ d)
     (hce : c ≠ e) (hde : d ≠ e) : False := by
+  classical
   have hsub : ({a, b, c, d, e} : Finset ι) ⊆ A := by
     intro x hx
     simp only [mem_insert, mem_singleton] at hx
@@ -151,10 +162,10 @@ theorem mem_star_of_mem_par {w : V} {e : ι} (he : e ∈ par s t D w) : e ∈ st
 theorem mem_star_of_mem_chi {w : V} {e : ι} (he : e ∈ chi s t D w) : e ∈ star s t w :=
   (mem_filter.1 he).1
 
-variable [DecidableEq ι]
 
 theorem card_par_add_card_chi_le (hdeg : ∀ v, (star s t v).card ≤ 4) (v : V) :
     (par s t D v).card + (chi s t D v).card ≤ 4 := by
+  classical
   have hdisj : Disjoint (par s t D v) (chi s t D v) := by
     refine disjoint_left.2 fun e h1 h2 => ?_
     simp only [par, chi, mem_filter] at h1 h2
@@ -168,6 +179,7 @@ theorem card_par_eq_one_of_child (hst : ∀ e, s e ≠ t e) (h : IsBFS s t D o)
     (hlink : ∀ v, ∀ e ∈ star s t v, ∃ a b, a ≠ b ∧ Linked s t v e a ∧ Linked s t v e b)
     {w : V} {f : ι} (hw : par s t D w = {f}) (hv : 0 < D (other s t f w)) :
     (par s t D (other s t f w)).card = 1 := by
+  classical
   set v := other s t f w
   have hf : f ∈ par s t D w := by rw [hw]; exact mem_singleton_self f
   have hfw : f ∈ star s t w := mem_star_of_mem_par hf
@@ -208,6 +220,7 @@ theorem eq_of_single_children (hst : ∀ e, s e ≠ t e) (h : IsBFS s t D o)
     {v : V} {e f f' : ι} (hv : par s t D v = {e}) (hf : f ∈ chi s t D v) (hf' : f' ∈ chi s t D v)
     (hw : par s t D (other s t f v) = {f}) (hw' : par s t D (other s t f' v) = {f'}) :
     f = f' := by
+  classical
   have he : e ∈ par s t D v := by rw [hv]; exact mem_singleton_self e
   obtain ⟨a, b, hab, hla, hlb⟩ := hlink v e (mem_star_of_mem_par he)
   have hDe : D (other s t e v) + 1 ≤ D v := (mem_filter.1 he).2.le
@@ -230,7 +243,6 @@ theorem eq_of_single_children (hst : ∀ e, s e ≠ t e) (h : IsBFS s t D o)
 
 /-! ## Linear growth of spheres -/
 
-omit [DecidableEq ι] in
 theorem joins_of_mem_star (hst : ∀ e, s e ≠ t e) {e : ι} {w : V} (he : e ∈ star s t w) :
     Joins s t e (other s t e w) w ∧ other s t e (other s t e w) = w :=
   ⟨(joins_other he).symm, other_eq_of_joins hst (joins_other he).symm⟩
@@ -244,16 +256,14 @@ def sphere (D : V → ℕ) (r : ℕ) : Finset V := univ.filter fun v => D v = r
 def single (s t : ι → V) (D : V → ℕ) (r : ℕ) : Finset V :=
   (sphere D r).filter fun w => (par s t D w).card = 1
 
-omit [Fintype ι] [DecidableEq ι] [DecidableEq V] in
+omit [Fintype ι] [DecidableEq V] in
 theorem mem_sphere {r : ℕ} {v : V} : v ∈ sphere D r ↔ D v = r := by simp [sphere]
 
-omit [DecidableEq ι] in
 theorem sphere_zero (h : IsBFS s t D o) : sphere D 0 = {o} := by
   ext v
   simp only [mem_sphere, mem_singleton]
   exact ⟨h.eq_of_zero v, fun hv => hv ▸ h.zero⟩
 
-omit [DecidableEq ι] in
 theorem card_sphere_one_le (hst : ∀ e, s e ≠ t e) (h : IsBFS s t D o)
     (hdeg : ∀ v, (star s t v).card ≤ 4) : (sphere D 1).card ≤ 4 := by
   have hsub : sphere D 1 ⊆ (star s t o).image fun e => other s t e o := by
@@ -270,12 +280,13 @@ theorem card_single_succ_le (hst : ∀ e, s e ≠ t e) (h : IsBFS s t D o)
     (hdeg : ∀ v, (star s t v).card ≤ 4)
     (hlink : ∀ v, ∀ e ∈ star s t v, ∃ a b, a ≠ b ∧ Linked s t v e a ∧ Linked s t v e b)
     {r : ℕ} (hr : 0 < r) : (single s t D (r + 1)).card ≤ (single s t D r).card := by
+  classical
   let φ : V → V := fun w => if hne : (par s t D w).Nonempty then other s t hne.choose w else w
   have hφ {w : V} {f : ι} (hw : par s t D w = {f}) : φ w = other s t f w := by
     have hne : (par s t D w).Nonempty := by rw [hw]; exact singleton_nonempty f
     have hc : ∀ hne' : (par s t D w).Nonempty, hne'.choose = f := fun hne' =>
       mem_singleton.1 ((Finset.ext_iff.1 hw hne'.choose).1 hne'.choose_spec)
-    show (if hne : (par s t D w).Nonempty then other s t hne.choose w else w) = _
+    simp only [φ]
     rw [dite_eq_left_of_eq_true (eq_true hne), hc]
   have hsingle {w : V} {r' : ℕ} (hw : w ∈ (single s t D r' : Set V)) :
       D w = r' ∧ ∃ f, par s t D w = {f} := by
@@ -300,7 +311,8 @@ theorem card_single_succ_le (hst : ∀ e, s e ≠ t e) (h : IsBFS s t D o)
     have hD2 := (mem_filter.1 hf2p).2
     set v := other s t f1 w1
     rw [← h12] at hj2 ho2 hD2
-    have hv1 : (par s t D v).card = 1 := card_par_eq_one_of_child hst h hdeg hlink hf1 (show 0 < D v by omega)
+    have hv1 : (par s t D v).card = 1 :=
+      card_par_eq_one_of_child hst h hdeg hlink hf1 (show 0 < D v by omega)
     obtain ⟨e, he⟩ := card_eq_one.1 hv1
     have hc1 : f1 ∈ chi s t D v := mem_filter.2 ⟨mem_star_of_joins hj1, by rw [ho1]; omega⟩
     have hc2 : f2 ∈ chi s t D v := mem_filter.2 ⟨mem_star_of_joins hj2, by rw [ho2]; omega⟩
@@ -317,10 +329,10 @@ theorem card_single_le_four (hst : ∀ e, s e ≠ t e) (h : IsBFS s t D o)
   | r + 2, _ => (card_single_succ_le hst h hdeg hlink (by omega)).trans
       (card_single_le_four hst h hdeg hlink (r + 1) (by omega))
 
-omit [DecidableEq ι] in
 /-- Both sides count the edges between the spheres `r` and `r + 1`. -/
 theorem sum_card_par_eq (hst : ∀ e, s e ≠ t e) (r : ℕ) :
     ∑ w ∈ sphere D (r + 1), (par s t D w).card = ∑ v ∈ sphere D r, (chi s t D v).card := by
+  classical
   have h1 (w : V) (hw : w ∈ sphere D (r + 1)) : (par s t D w).card =
       ∑ v ∈ sphere D r, ((par s t D w).filter fun e => other s t e w = v).card :=
     card_eq_sum_card_fiberwise fun e he => by
@@ -353,6 +365,7 @@ theorem card_sphere_succ_le (hst : ∀ e, s e ≠ t e) (h : IsBFS s t D o)
     (hdeg : ∀ v, (star s t v).card ≤ 4)
     (hlink : ∀ v, ∀ e ∈ star s t v, ∃ a b, a ≠ b ∧ Linked s t v e a ∧ Linked s t v e b)
     (r : ℕ) : (sphere D (r + 1)).card ≤ (sphere D r).card + 4 := by
+  classical
   rcases Nat.eq_zero_or_pos r with rfl | hr
   · exact (card_sphere_one_le hst h hdeg).trans (Nat.le_add_left _ _)
   have hpar (w : V) (hw : 0 < D w) : 1 ≤ (par s t D w).card := by
@@ -376,6 +389,214 @@ theorem card_sphere_succ_le (hst : ∀ e, s e ≠ t e) (h : IsBFS s t D o)
   rw [sum_card_par_eq hst r] at hA
   omega
 
+/-- `|V| ≤ n + 1`: every vertex other than `o` has a parent edge, and different vertices have
+different parent edges. -/
+theorem card_vertices_le (h : IsBFS s t D o) : Fintype.card V ≤ Fintype.card ι + 1 := by
+  let up : ι → V := fun e => if D (s e) ≤ D (t e) then t e else s e
+  have hsub : univ.erase o ⊆ univ.image up := by
+    intro w hw
+    have hwo : w ≠ o := ne_of_mem_erase hw
+    have hpos : 0 < D w := Nat.pos_of_ne_zero fun h0 => hwo (h.eq_of_zero w h0)
+    obtain ⟨e, he, hDe⟩ := h.parent w hpos
+    refine mem_image.2 ⟨e, mem_univ e, ?_⟩
+    simp only [star, mem_filter, mem_univ, true_and] at he
+    simp only [up, other] at hDe ⊢
+    rcases he with hs | ht
+    · rw [ite_eq_left hs] at hDe
+      rw [hs, ite_eq_right (by omega)]
+    · by_cases hs : s e = w
+      · rw [ite_eq_left hs] at hDe
+        rw [hs, ite_eq_right (by rw [ht] at hDe; omega)]
+      · rw [ite_eq_right hs] at hDe
+        rw [ht, ite_eq_left (by omega)]
+  have := card_le_card hsub
+  rw [card_erase_of_mem (mem_univ o), card_univ] at this
+  have h2 := card_image_le (s := (univ : Finset ι)) (f := up)
+  rw [card_univ] at h2
+  omega
+
+omit [Fintype ι] [DecidableEq V] in
+theorem sum_card_sphere_le (j : ℕ) :
+    ∑ i ∈ range (j + 1), (sphere D i).card ≤ Fintype.card V := by
+  classical
+  have hdisj : (range (j + 1) : Set ℕ).PairwiseDisjoint (sphere D) := by
+    intro i _ i' _ hii'
+    refine disjoint_left.2 fun p hp hp' => hii' ?_
+    rw [mem_sphere] at hp hp'
+    rw [← hp, ← hp']
+  rw [← card_biUnion hdisj, ← card_univ]
+  exact card_le_card (subset_univ _)
+
+/-- The level of an edge: the distance of its nearer end. -/
+def edgeLevel (s t : ι → V) (D : V → ℕ) (e : ι) : ℕ := min (D (s e)) (D (t e))
+
+omit [Fintype ι] [Fintype V] [DecidableEq V] in
+theorem edgeLevel_of_joins {e : ι} {x y : V} (hj : Joins s t e x y) :
+    edgeLevel s t D e = min (D x) (D y) := by
+  rcases hj with ⟨hs, ht⟩ | ⟨hs, ht⟩
+  · rw [edgeLevel, hs, ht]
+  · rw [edgeLevel, hs, ht, min_comm]
+
+theorem card_level_le (hdeg : ∀ v, (star s t v).card ≤ 4) (j : ℕ) :
+    (StabCode.level (edgeLevel s t D) j).card ≤ 4 * (sphere D j).card := by
+  classical
+  have hsub : StabCode.level (edgeLevel s t D) j ⊆ (sphere D j).biUnion (star s t) := by
+    intro e he
+    have he' : edgeLevel s t D e = j := by simpa [StabCode.level] using he
+    rw [edgeLevel] at he'
+    refine mem_biUnion.2 ?_
+    by_cases hle : D (s e) ≤ D (t e)
+    · rw [min_eq_left hle] at he'
+      exact ⟨s e, mem_sphere.2 he', by simp [star]⟩
+    · rw [min_eq_right (by omega)] at he'
+      exact ⟨t e, mem_sphere.2 he', by simp [star]⟩
+  calc _ ≤ _ := card_le_card hsub
+    _ ≤ ∑ v ∈ sphere D j, (star s t v).card := card_biUnion_le
+    _ ≤ ∑ _v ∈ sphere D j, 4 := sum_le_sum fun v _ => hdeg v
+    _ = 4 * (sphere D j).card := by rw [sum_const, smul_eq_mul, mul_comm]
+
+/-! ## Generators on stars and short closed walks -/
+
+/-- `x` and `y` are equal or joined by an edge. -/
+def Near (s t : ι → V) (x y : V) : Prop := x = y ∨ ∃ e, Joins s t e x y
+
+/-- The set `A` of edges lies on a closed walk `w₀ w₁ w₂ w₃ w₀` of length at most `4` (steps
+between equal vertices are allowed, so cycles of length `2` and `3` are included). -/
+def OnShortWalk (s t : ι → V) (A : Finset ι) : Prop :=
+  ∃ w₀ w₁ w₂ w₃ : V, Near s t w₀ w₁ ∧ Near s t w₁ w₂ ∧ Near s t w₂ w₃ ∧ Near s t w₃ w₀ ∧
+    ∀ e ∈ A, Joins s t e w₀ w₁ ∨ Joins s t e w₁ w₂ ∨ Joins s t e w₂ w₃ ∨ Joins s t e w₃ w₀
+
+omit [Fintype V] in
+theorem IsBFS.near (h : IsBFS s t D o) {x y : V} (hn : Near s t x y) :
+    D x ≤ D y + 1 ∧ D y ≤ D x + 1 := by
+  rcases hn with rfl | ⟨e, he⟩
+  · omega
+  · exact h.joins he
+
+omit [Fintype V] in
+/-- **The edge level changes by at most one across every generator** acting on the edges at one
+vertex or on the edges of a closed walk of length at most `4`. -/
+theorem isLevelFunction_edgeLevel (h : IsBFS s t D o) {G : Set (Pauli ι)}
+    (hgen : ∀ g ∈ G, (∃ v, g.support ⊆ star s t v) ∨ OnShortWalk s t g.support) :
+    StabCode.IsLevelFunction G (edgeLevel s t D) := by
+  intro g hg p hp q hq
+  rcases hgen g hg with ⟨v, hv⟩ | ⟨w₀, w₁, w₂, w₃, n₀, n₁, n₂, n₃, hw⟩
+  · have hjp := joins_other (hv hp)
+    have hjq := joins_other (hv hq)
+    rw [edgeLevel_of_joins hjp, edgeLevel_of_joins hjq]
+    have := h.joins hjp
+    have := h.joins hjq
+    omega
+  · have c₀ := h.near n₀
+    have c₁ := h.near n₁
+    have c₂ := h.near n₂
+    have c₃ := h.near n₃
+    rcases hw p hp with h1 | h1 | h1 | h1 <;> rcases hw q hq with h2 | h2 | h2 | h2 <;>
+      rw [edgeLevel_of_joins h1, edgeLevel_of_joins h2] <;> omega
+
 end BFS
+
+/-! ## Breadth-first search in a connected multigraph -/
+
+section Graph
+
+variable [Fintype ι] [DecidableEq V]
+
+/-- The simple graph of the multigraph: two vertices are adjacent when an edge joins them. -/
+def graph (s t : ι → V) : SimpleGraph V := SimpleGraph.fromRel fun x y => ∃ e, s e = x ∧ t e = y
+
+omit [Fintype ι] [DecidableEq V] in
+theorem exists_adj_dist_le {W : Type*} {Γ : SimpleGraph W} {u v : W} (q : Γ.Walk u v)
+    (huv : u ≠ v) : ∃ x, Γ.Adj u x ∧ Γ.dist x v + 1 ≤ q.length := by
+  cases q with
+  | nil => exact absurd rfl huv
+  | cons hadj q' =>
+    refine ⟨_, hadj, ?_⟩
+    rw [SimpleGraph.Walk.length_cons]
+    exact Nat.succ_le_succ (SimpleGraph.dist_le q')
+
+omit [Fintype ι] [DecidableEq V] in
+theorem joins_of_adj {x y : V} (hadj : (graph s t).Adj x y) : ∃ e, Joins s t e x y := by
+  rw [graph, SimpleGraph.fromRel_adj] at hadj
+  rcases hadj.2 with ⟨e, h1, h2⟩ | ⟨e, h1, h2⟩
+  · exact ⟨e, Or.inl ⟨h1, h2⟩⟩
+  · exact ⟨e, Or.inr ⟨h1, h2⟩⟩
+
+/-- **The graph distance from `o` is a breadth-first distance.** -/
+theorem isBFS_dist (hst : ∀ e, s e ≠ t e) (hconn : (graph s t).Connected) (o : V) :
+    IsBFS s t (fun v => (graph s t).dist o v) o := by
+  refine ⟨SimpleGraph.dist_self, fun v hv => ?_, fun e => ?_, fun w hw => ?_⟩
+  · rcases SimpleGraph.dist_eq_zero_iff_eq_or_not_reachable.1 hv with h | h
+    · exact h.symm
+    · exact absurd (hconn.preconnected o v) h
+  · have hadj : (graph s t).Adj (s e) (t e) := by
+      rw [graph, SimpleGraph.fromRel_adj]
+      exact ⟨hst e, Or.inl ⟨e, rfl, rfl⟩⟩
+    have := hadj.diff_dist_adj (u := o)
+    omega
+  · have hwo : w ≠ o := fun h => by rw [h, SimpleGraph.dist_self] at hw; omega
+    obtain ⟨p, -, hp⟩ := hconn.exists_path_of_dist o w
+    obtain ⟨x, hadj, hx⟩ := exists_adj_dist_le p.reverse hwo
+    rw [SimpleGraph.Walk.length_reverse, hp, SimpleGraph.dist_comm] at hx
+    obtain ⟨e, hj⟩ := joins_of_adj hadj
+    have := hadj.diff_dist_adj (u := o)
+    refine ⟨e, mem_star_of_joins hj, ?_⟩
+    rw [other_eq_of_joins hst hj]
+    omega
+
+end Graph
+
+/-! ## The distance bound -/
+
+/-- **Weight-4 codes on a graph have `d = O(√n)`.** Let the qubits `ι` be the edges of a connected
+multigraph on the vertices `V` (`s e ≠ t e` are the two ends of `e`), with at most `4` edges at
+every vertex. Suppose every edge `e` at every vertex `v` is linked at `v` (`Linked`: consecutive on
+a closed walk of length at most `4`) to two different edges, and every generator of the code acts on
+the edges at one vertex or on the edges of a closed walk of length at most `4`. If the code encodes
+a qubit and has distance at least `d`, then `d² ≤ 128 n + 384`.
+
+The proof: in a breadth-first search, a vertex with one parent edge has at most one child with one
+parent edge, and a vertex with several parent edges has none (`card_single_succ_le`). So the spheres
+grow by at most `4` per step (`card_sphere_succ_le`), and `StabCode.exists_level_card_ge` applied to
+the distance of the nearer end of each edge concludes. The argument was proposed by the coordinating
+session of this project; the formal version uses the link of the parent edge.
+
+**Relation to the conjecture** of Wei, Han, He, Li and Liu (arXiv:2601.19848, Section "Distance
+limitations at low weight"), that every code with generators of weight at most `4` has `d = O(√n)`.
+In a CSS code with checks of weight at most `4` in which every qubit lies in exactly two `X` checks,
+the `X` checks are the vertices of such a multigraph, and a `Z` check of weight at most `4` meets
+every vertex in an even number of edges, so it is a closed walk of length at most `4` or two
+disjoint cycles of length `2`. This theorem covers that case under three further hypotheses: the
+graph is connected, the `Z` generators are single closed walks, and every edge is linked to two
+others at each end. Codes with edges linked to fewer than two others (which can be reduced by
+merging qubits) and qubits in fewer or more than two `X` checks are not covered. The class of Wang
+et al. (arXiv:2601.15446: every qubit in exactly two `X` and two `Z` checks) is the case of
+surfaces, where the link of a vertex is a cycle. -/
+theorem sq_le_of_graph {ι V : Type*} [Fintype ι] [Finite V] [DecidableEq V]
+    {S : StabCode ι} {G : Set (Pauli ι)} (hG : Subgroup.closure G = S.toSubgroup) {d : ℕ}
+    (hd : S.DistGE d) (hk : 0 < S.numLogical) (s t : ι → V) (hst : ∀ e, s e ≠ t e)
+    (hconn : (graph s t).Connected) (hdeg : ∀ v, (star s t v).card ≤ 4)
+    (hlink : ∀ v, ∀ e ∈ star s t v, ∃ a b, a ≠ b ∧ Linked s t v e a ∧ Linked s t v e b)
+    (hgen : ∀ g ∈ G, (∃ v, g.support ⊆ star s t v) ∨ OnShortWalk s t g.support) :
+    (d : ℝ) ^ 2 ≤ 128 * Fintype.card ι + 384 := by
+  classical
+  have := Fintype.ofFinite V
+  obtain ⟨o⟩ := hconn.nonempty
+  have h := isBFS_dist hst hconn o
+  set D : V → ℕ := fun v => (graph s t).dist o v
+  obtain ⟨j, hj⟩ := StabCode.exists_level_card_ge hG hd hk (isLevelFunction_edgeLevel h hgen)
+  have hdj : (d : ℝ) ≤ 4 * (sphere D j).card := by
+    exact_mod_cast hj.trans (card_level_le (D := D) hdeg j)
+  have hgr := StabCode.sq_sub_le_of_growth (C := 4) (by norm_num)
+    (a := fun i => ((sphere D i).card : ℝ)) (fun i => by positivity)
+    (by rw [sphere_zero h, card_singleton]; norm_num)
+    (fun i => by exact_mod_cast card_sphere_succ_le hst h hdeg hlink i) j ((d : ℝ) / 4)
+    (by positivity) (by linarith)
+  have hsum : ∑ i ∈ range (j + 1), ((sphere D i).card : ℝ) ≤ Fintype.card ι + 1 := by
+    have h1 := sum_card_sphere_le (D := D) j
+    have h2 := card_vertices_le h
+    have : ∑ i ∈ range (j + 1), (sphere D i).card ≤ Fintype.card ι + 1 := h1.trans h2
+    exact_mod_cast this
+  nlinarith
 
 end WeightFour
