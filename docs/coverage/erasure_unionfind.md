@@ -22,7 +22,7 @@ A graph is `ends : E → V × V` (parallel edges and loops allowed), as in
 `BoundedSurface.Cellulation`; a set of open vertices `O` stands for the open boundary vertices
 of DZ's "Surfaces with boundaries" (they carry no `X_v`). A `Z` error is `z : E → F2`, its
 syndrome the relative boundary `Peeling.relBd ends O z`. `O = ∅` is the closed-surface case.
-The `X` part is the same statement on the dual graph; no file instantiates the dual yet.
+The `X` part is the same statement on the dual graph; the instances are `Toric.toric_peeling_isML_X` and `Cellulation.surface_peeling_isML_X`.
 
 ## DZ, arXiv:1703.01517v1
 
