@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Classical.Certificate
 import FTQCLean.Codes.Quantum.Small
 import FTQCLean.Codes.Quantum.TransversalCCZ
+import FTQCLean.Pauli.Matrix.Intertwine
 import FTQCLean.Stabilizer.HGP
 import FTQCLean.Stabilizer.Trellis
 import Mathlib.Combinatorics.Colex
@@ -621,131 +622,6 @@ theorem transversalAltS_ofX_of_zmod4_eq_one (bip : ι → Bool) {u : ι → F2}
   · simp
   · simp [hu]
 
-section NoncommProd
-
-variable [DecidableEq ι]
-
-private theorem inv_phaseGate_apply (j : ι) (P : Pauli ι) :
-    (phaseGate j)⁻¹ P = phaseInvFun j P :=
-  rfl
-
-private def siteAltS (bip : ι → Bool) (i : ι) : PauliAut ι :=
-  if bip i then (phaseGate i)⁻¹ else phaseGate i
-
-private theorem siteAltS_X (bip : ι → Bool) (j : ι) :
-    siteAltS bip j (X j) = if bip j then -(Y j) else Y j := by
-  unfold siteAltS
-  cases bip j
-  · simpa using phaseGate_X j
-  · simp only [↓reduceIte, inv_phaseGate_apply]
-    ext k
-    · rfl
-    · by_cases hk : k = j <;> simp [phaseInvFun, hk, GenPauli.X_def, Y]
-    · simp only [phaseInvFun, GenPauli.X_x, Pi.single_eq_same, GenPauli.X_phase, zero_sub,
-        GenPauli.neg_phase, Y_phase]
-      decide
-
-private theorem siteAltS_Z (bip : ι → Bool) (j : ι) : siteAltS bip j (Z j) = Z j := by
-  unfold siteAltS
-  cases bip j
-  · simpa using phaseGate_Z j
-  · simp only [↓reduceIte, inv_phaseGate_apply]
-    ext k
-    · rfl
-    · by_cases hk : k = j <;> simp [phaseInvFun, hk, GenPauli.Z_def]
-    · simp [phaseInvFun]
-
-private theorem siteAltS_apply_of_eq_zero (bip : ι → Bool) (a : ι) {P : Pauli ι}
-    (hx : P.x a = 0) : siteAltS bip a P = P := by
-  unfold siteAltS
-  cases bip a
-  · exact phaseGate_apply_of_eq_zero a hx
-  · simp only [↓reduceIte, inv_phaseGate_apply]
-    ext k
-    · rfl
-    · by_cases hk : k = a <;> simp [phaseInvFun, hk, hx]
-    · simp [phaseInvFun, hx]
-
-private theorem pairwise_commute_siteAltS (bip : ι → Bool) :
-    ((Finset.univ : Finset ι) : Set ι).Pairwise fun i j =>
-      Commute (siteAltS bip i) (siteAltS bip j) := by
-  intro i _ j _ hij
-  refine ext fun P => ?_
-  have hstep : ∀ (a : ι) (Q : Pauli ι),
-      siteAltS bip a Q =
-        ⟨Q.x, Function.update Q.z a (Q.z a + Q.x a),
-          Q.phase + if bip a then -((Q.x a).val : ZMod 4) else ((Q.x a).val : ZMod 4)⟩ := by
-    intro a Q
-    unfold siteAltS
-    cases bip a
-    · simp only [Bool.false_eq_true, ↓reduceIte, phaseGate_apply]
-      rfl
-    · simp only [↓reduceIte, inv_phaseGate_apply, phaseInvFun, sub_eq_add_neg]
-  ext k
-  · simp [mul_apply, hstep]
-  · simp only [mul_apply, hstep, Function.update_of_ne hij, Function.update_of_ne hij.symm]
-    exact congrFun (Function.update_comm hij.symm (P.z j + P.x j) (P.z i + P.x i) P.z) k
-  · simp only [mul_apply, hstep]
-    abel
-
-/-- `PauliAut.transversalAltS bip` equals the commuting product of `S_i` (`bip i = false`) and
-`S_i†` (`bip i = true`) over all sites `i : ι`. -/
-theorem transversalAltS_eq_noncommProd (bip : ι → Bool) :
-    transversalAltS bip =
-      Finset.univ.noncommProd (siteAltS bip) (pairwise_commute_siteAltS bip) := by
-  have hX : ∀ (s : Finset ι) (hs) (j : ι),
-      (s.noncommProd (siteAltS bip) hs) (X j) =
-        if j ∈ s then (if bip j then -(Y j) else Y j) else X j := by
-    intro s hs j
-    induction s using Finset.induction with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.noncommProd_insert_of_notMem s a _ _ ha, mul_apply, ih]
-      by_cases hja : j = a
-      · subst hja
-        simp only [Finset.mem_insert, true_or, ↓reduceIte, ha]
-        exact siteAltS_X bip j
-      · simp only [Finset.mem_insert, hja, false_or]
-        split_ifs
-        · exact siteAltS_apply_of_eq_zero bip a (by simp [hja])
-        · exact siteAltS_apply_of_eq_zero bip a (by simp [hja])
-        · exact siteAltS_apply_of_eq_zero bip a (by simp [hja])
-  have hZ : ∀ (s : Finset ι) (hs) (j : ι),
-      (s.noncommProd (siteAltS bip) hs) (Z j) = Z j := by
-    intro s hs j
-    induction s using Finset.induction with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.noncommProd_insert_of_notMem s a _ _ ha, mul_apply, ih]
-      by_cases hja : j = a
-      · subst hja; exact siteAltS_Z bip j
-      · exact siteAltS_apply_of_eq_zero bip a (by simp)
-  refine ext_gen (fun j => ?_) (fun j => ?_)
-  · rw [hX, ite_eq_left (Finset.mem_univ j), GenPauli.X_def, transversalAltS_ofX]
-    have hsw : bipSignedWeight bip (Pi.single j (1 : F2)) = if bip j then -1 else 1 := by
-      unfold bipSignedWeight
-      rw [Finset.sum_eq_single j]
-      · simp [show (1 : F2).val = 1 from rfl]
-      · intro i _ hij
-        simp [hij]
-      · intro habs
-        exact absurd (Finset.mem_univ j) habs
-    cases hb : bip j
-    · simp only [Bool.false_eq_true, ↓reduceIte]
-      ext1
-      · simp [Y]
-      · simp [Y]
-      · simp [hsw, hb, Y_phase]
-    · simp only [↓reduceIte]
-      ext1
-      · simp [Y]
-      · simp [Y]
-      · simp only [hsw, hb, ↓reduceIte, Int.cast_neg, Int.cast_one, GenPauli.neg_phase, Y_phase]
-        decide
-  · rw [hZ, GenPauli.Z_def, transversalAltS_ofZ]
-
-end NoncommProd
-
 end PauliAut
 
 namespace Clifford
@@ -759,127 +635,57 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 noncomputable def transversalAltS (bip : ι → Bool) : Matrix (ι → F2) (ι → F2) ℂ :=
   Matrix.piKron fun i => Qubit.rot (if bip i then -(Real.pi / 4) else Real.pi / 4)
 
-private theorem qubit_rot_mem_unitary (θ : ℝ) : Qubit.rot θ ∈ Matrix.unitaryGroup F2 ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Qubit.rot,
-    Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal]
-  convert Matrix.diagonal_one with a
-  change star (Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I)) *
-      Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I) = 1
-  rw [Complex.star_def, ← Complex.exp_conj, ← Complex.exp_add]
-  simp [Complex.conj_ofReal, Complex.conj_I]
-
 /-- `Clifford.transversalAltS bip` is unitary. -/
 theorem transversalAltS_mem_unitaryGroup (bip : ι → Bool) :
     transversalAltS bip ∈ Matrix.unitaryGroup (ι → F2) ℂ :=
-  FT.transversal1_mem_unitaryGroup fun _ => qubit_rot_mem_unitary _
+  FT.transversal1_mem_unitaryGroup fun _ => qubit_rot_mem_unitaryGroup _
 
 /-- `Clifford.transversalAltS bip` is a single-block transversal unitary and preserves operator
 weights exactly (zero error spread). -/
 theorem opWeight_conj_transversalAltS (bip : ι → Bool)
     (E : Matrix (ι → F2) (ι → F2) ℂ) :
     Matrix.opWeight (transversalAltS bip * E * (transversalAltS bip)ᴴ) = Matrix.opWeight E :=
-  FT.opWeight_conj_transversal1 (fun _ => qubit_rot_mem_unitary _) E
+  FT.opWeight_conj_transversal1 (fun _ => qubit_rot_mem_unitaryGroup _) E
 
-private theorem rot_neg_pi_div_four_mul_toMatrix (j : ι) (Q : Pauli ι) :
-    rot (-(Real.pi / 4)) j * toMatrix Q =
-      toMatrix ((PauliAut.phaseGate j)⁻¹ Q) * rot (-(Real.pi / 4)) j := by
-  have h1 : rot (-(Real.pi / 4)) j * phaseGate j = 1 := by
-    rw [phaseGate, rot_mul_rot, neg_add_cancel, rot_eq_diagonal]
-    convert Matrix.diagonal_one with s
-    simp
-  have h2 : phaseGate j * rot (-(Real.pi / 4)) j = 1 := by
-    rw [phaseGate, rot_mul_rot, add_neg_cancel, rot_eq_diagonal]
-    convert Matrix.diagonal_one with s
-    simp
-  have hph := phaseGate_mul_toMatrix j ((PauliAut.phaseGate j)⁻¹ Q)
-  simp only [PauliAut.apply_inv_apply] at hph
-  calc rot (-(Real.pi / 4)) j * toMatrix Q
-      = rot (-(Real.pi / 4)) j * (toMatrix Q * (phaseGate j * rot (-(Real.pi / 4)) j)) := by
-        rw [h2, Matrix.mul_one]
-    _ = rot (-(Real.pi / 4)) j * ((toMatrix Q * phaseGate j) * rot (-(Real.pi / 4)) j) := by
-        simp only [Matrix.mul_assoc]
-    _ = rot (-(Real.pi / 4)) j *
-          ((phaseGate j * toMatrix ((PauliAut.phaseGate j)⁻¹ Q)) * rot (-(Real.pi / 4)) j) := by
-        rw [hph]
-    _ = (rot (-(Real.pi / 4)) j * phaseGate j) *
-          toMatrix ((PauliAut.phaseGate j)⁻¹ Q) * rot (-(Real.pi / 4)) j := by
-        simp only [Matrix.mul_assoc]
-    _ = toMatrix ((PauliAut.phaseGate j)⁻¹ Q) * rot (-(Real.pi / 4)) j := by
-        rw [h1, Matrix.one_mul]
-
-private theorem piKron_eq_noncommProd_onSite' (U : ι → Matrix F2 F2 ℂ)
-    (hcomm : ((Finset.univ : Finset ι) : Set ι).Pairwise fun i j =>
-      Commute (Qubit.onSite i (U i)) (Qubit.onSite j (U j))) :
-    Matrix.piKron U = Finset.univ.noncommProd (fun i => Qubit.onSite i (U i)) hcomm := by
-  have hstep : ∀ (s : Finset ι)
-      (hs : (s : Set ι).Pairwise fun i j =>
-        Commute (Qubit.onSite i (U i)) (Qubit.onSite j (U j))),
-      s.noncommProd (fun i => Qubit.onSite i (U i)) hs =
-        Matrix.piKron fun i => if i ∈ s then U i else 1 := by
-    intro s hs
-    induction s using Finset.induction with
-    | empty => simp [Matrix.piKron_one]
-    | insert a s ha ih =>
-      rw [Finset.noncommProd_insert_of_notMem s a _ _ ha, ih]
-      unfold Qubit.onSite
-      rw [Matrix.piKron_mul]
-      congr 1
-      funext i
-      by_cases hia : i = a
-      · subst hia; simp [ha]
-      · simp [hia]
-  rw [hstep]
-  congr 1
-  funext i
-  simp
-
-private theorem pairwise_commute_onSite' (U : ι → Matrix F2 F2 ℂ) :
-    ((Finset.univ : Finset ι) : Set ι).Pairwise fun i j =>
-      Commute (Qubit.onSite i (U i)) (Qubit.onSite j (U j)) := by
-  intro i _ j _ hij
-  change Qubit.onSite i (U i) * Qubit.onSite j (U j) = Qubit.onSite j (U j) * Qubit.onSite i (U i)
-  unfold Qubit.onSite
-  rw [Matrix.piKron_mul, Matrix.piKron_mul]
-  congr 1
-  funext k
-  by_cases hki : k = i
-  · subst hki; simp [hij]
-  · by_cases hkj : k = j
-    · subst hkj; simp [hij.symm]
-    · simp [hki, hkj]
+/-- The rotation `R_{±π/2}` times `X j` is `±Y j`, written as `i^{±1} X Z` at `j`. -/
+private theorem toMatrix_rot_mul_X (b : Bool) (j : ι) :
+    toMatrix (⟨Pi.single j 1, Pi.single j 1, if b then -1 else 1⟩ : Pauli ι) =
+      rot (2 * if b then -(Real.pi / 4) else Real.pi / 4) j * toMatrix (X j) := by
+  have e1 : Complex.exp (Real.pi / 2 * Complex.I) = Complex.I := by
+    rw [Complex.exp_mul_I, Complex.cos_pi_div_two, Complex.sin_pi_div_two]; ring
+  have e2 : Complex.exp (-(Real.pi / 2 * Complex.I)) = -Complex.I := by
+    rw [Complex.exp_neg, e1, Complex.inv_I]
+  have h3 : Complex.I ^ (-1 : ZMod 4).val = -Complex.I := Complex.I_pow_three
+  have h4 : Complex.I ^ (1 : ZMod 4).val = Complex.I := pow_one _
+  have h5 : 2 * ((Real.pi : ℂ) / 4) = Real.pi / 2 := by ring
+  ext t s
+  rw [rot_eq_diagonal, Matrix.diagonal_mul, toMatrix_X_apply, toMatrix_apply]
+  by_cases hts : t = s + Pi.single j 1
+  · subst hts
+    simp only [Pi.add_apply, Pi.single_eq_same, single_dotProduct, one_mul, ↓reduceIte, mul_one]
+    cases b <;> rcases F2.eq_zero_or_eq_one (s j) with h | h <;>
+      simp only [h, zero_add, show (1 : F2) + 1 = 0 from rfl] <;>
+      norm_num [show (1 : F2).val = 1 from rfl, h3, h4, h5, e1, e2]
+  · simp [hts]
 
 /-- `Clifford.transversalAltS bip` conjugates every Pauli matrix according to
 `PauliAut.transversalAltS bip`. -/
 theorem transversalAltS_mul_toMatrix (bip : ι → Bool) (P : Pauli ι) :
     transversalAltS bip * toMatrix P =
       toMatrix (PauliAut.transversalAltS bip P) * transversalAltS bip := by
-  let U : ι → Matrix F2 F2 ℂ := fun i =>
-    Qubit.rot (if bip i then -(Real.pi / 4) else Real.pi / 4)
-  rw [transversalAltS, piKron_eq_noncommProd_onSite' U (pairwise_commute_onSite' U),
-    PauliAut.transversalAltS_eq_noncommProd]
-  have hstep : ∀ (s : Finset ι) (hf) (hφ) (Q : Pauli ι),
-      s.noncommProd (fun i => Qubit.onSite i (U i)) hf * toMatrix Q =
-        toMatrix ((s.noncommProd (PauliAut.siteAltS bip) hφ) Q) *
-          s.noncommProd (fun i => Qubit.onSite i (U i)) hf := by
-    intro s hf hφ Q
-    induction s using Finset.induction generalizing Q with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.noncommProd_insert_of_notMem s a _ _ ha,
-        Finset.noncommProd_insert_of_notMem s a _ _ ha, PauliAut.mul_apply,
-        Matrix.mul_assoc,
-        ih (hf.mono (Finset.subset_insert a s)) (hφ.mono (Finset.subset_insert a s)) Q,
-        ← Matrix.mul_assoc]
-      have ha_mul : ∀ R : Pauli ι,
-          Qubit.onSite a (U a) * toMatrix R =
-            toMatrix (PauliAut.siteAltS bip a R) * Qubit.onSite a (U a) := by
-        intro R
-        dsimp only [U, PauliAut.siteAltS]
-        cases bip a
-        · simpa [phaseGate, rot] using phaseGate_mul_toMatrix a R
-        · simpa [rot] using rot_neg_pi_div_four_mul_toMatrix a R
-      rw [ha_mul, Matrix.mul_assoc]
-  exact hstep Finset.univ _ _ P
+  refine (toMatrix_map_mul_of_generators
+    (PauliAut.toMulAut (PauliAut.transversalAltS bip) : Pauli ι ≃* Pauli ι).toMonoidHom
+    (PauliAut.apply_scalar _ _) (fun j => ?_) (fun j => ?_) P).symm
+  · have hw : bipSignedWeight bip (Pi.single j (1 : F2)) = if bip j then -1 else 1 := by
+      rw [bipSignedWeight, Finset.sum_eq_single_of_mem j (Finset.mem_univ j)
+        fun i _ hij => by simp [hij]]
+      simp [show (1 : F2).val = 1 from rfl]
+    rw [transversalAltS, piKron_rot_mul_toMatrix_X, ← toMatrix_rot_mul_X, MulEquiv.coe_toMonoidHom,
+      PauliAut.toMulAut_apply, GenPauli.X_def, PauliAut.transversalAltS_ofX, hw]
+    congr 3
+    split_ifs <;> simp
+  · rw [transversalAltS, piKron_rot_mul_toMatrix_Z, MulEquiv.coe_toMonoidHom,
+      PauliAut.toMulAut_apply, GenPauli.Z_def, PauliAut.transversalAltS_ofZ]
 
 /-- `Clifford.transversalAltS bip` belongs to the Clifford group. -/
 theorem transversalAltS_mem_clifford (bip : ι → Bool) :
