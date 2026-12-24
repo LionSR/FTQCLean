@@ -276,10 +276,12 @@ theorem zeroState_mem_pptOutputs : zeroState ι ∈ pptOutputs ι := by
   refine ⟨dephasing ι, zeroState ι, isPPTPauli_dephasing, isState_zeroState, ?_⟩
   rw [pauliChannel_dephasing]
   ext t s
-  simp [zeroState, Matrix.single_apply, diagonal_apply]
   by_cases h : t = s
-  · subst h; simp
-  · simp only [h, ite_false]; split_ifs with h1 <;> [exact absurd (h1.1.symm.trans h1.2) h; rfl]
+  · subst h; rw [diagonal_apply_eq]
+  · rw [diagonal_apply_ne _ h]; simp only [zeroState, Matrix.single_apply]
+    split_ifs with h1
+    · exact absurd (h1.1.symm.trans h1.2) h
+    · rfl
 
 /-- The pure stabilizer states: Clifford images of the all-zero state. -/
 def pureStab (ι : Type*) [Fintype ι] [DecidableEq ι] : Set (Op ι) :=
