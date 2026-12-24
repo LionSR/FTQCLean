@@ -102,20 +102,22 @@ theorem computes_cell {X A : Ports} {w : ℕ} {Z : Type} {p : A → Z} (hp : p.I
 
 /-- **Theorem 14 of Aharonov and Ben-Or for the layered circuits of `QICLean`.** Every universal
 gate set `Y` has a threshold `μ > 0` such that a circuit of `L` layers `Ls` of arbitrary
-trace-preserving gates on cells of `1` to `w + 1` qudits has, for every `ε > 0`, a fault-tolerant
-circuit over `Y` with polylogarithmic overhead over `n` qudits, `t = L + 1` time steps and `n t`
-locations. On every input word `x`, under every adversarial local stochastic noise with rates at
-most `μ`, its output law is within `ε` in statistical distance of the distribution
-`y ↦ ⟨y| E(|x⟩⟨x|) |y⟩`, where `E` is the channel of the circuit; under noise with exponentially
-decaying correlations of constant `c` and rates at most `μ`, within `(2 c + 1) ε`; and in variation
-distance within `ε` when after every gate a channel at diamond distance at most `δ` from the
-identity acts on every output wire, with `maxPorts Y * δ < μ` (`theorem14_onWires`). -/
+trace-preserving gates, each on a cell of `1` to `w + 1` qudits, has, for every `ε > 0`, a
+fault-tolerant circuit over `Y` with polylogarithmic overhead over `n` qudits, `t = L + 1` time
+steps and `n t` locations. On every input word `x`, under every adversarial local stochastic
+noise with rates at most `μ`, its output law is within `ε` in statistical distance of the
+distribution `y ↦ ⟨y| E(|x⟩⟨x|) |y⟩`, where `E` is the channel of the circuit; under noise with
+exponentially decaying correlations of constant `c` and rates at most `μ`, within `(2 c + 1) ε`;
+and in variation distance within `ε` when after every gate a channel at diamond distance at most
+`δ` from the identity acts on every output wire, with `maxPorts Y * δ < μ`
+(`theorem14_onWires`). -/
 theorem theorem14_layeredCircuit {Y : SetUp T} (hw : Y.Valid) :
     ∃ (μ : ℝ) (R : VotingRule T T), 0 < μ ∧ ∀ w : ℕ, ∃ C : Launch.Cost,
-      ∀ (V : Type) [Fintype V] [DecidableEq V] [Nonempty V] (Γ : Geometry V),
-      (∀ b, 0 < (Γ.cell b).card ∧ (Γ.cell b).card ≤ w + 1) →
-      ∀ (Ls : List (Layer Γ KrausGate (fun _ => (T : Type)) fun _ => (T : Type))),
-      (∀ L ∈ Ls, L.Forall KrausGate.ev KrausFamily.IsTP) → ∀ ε : ℝ, 0 < ε →
+      ∀ (V : Type) [Fintype V] [DecidableEq V] [Nonempty V] (Γ : Geometry V)
+        (Ls : List (Layer Γ KrausGate (fun _ => (T : Type)) fun _ => (T : Type))),
+      (∀ L ∈ Ls, L.Forall KrausGate.ev KrausFamily.IsTP) →
+      (∀ L ∈ Ls, ∀ b ∈ L.cells, 0 < (Γ.cell b).card ∧ (Γ.cell b).card ≤ w + 1) →
+      ∀ ε : ℝ, 0 < ε →
         let n := Fintype.card V
         let t := Ls.length + 1
         ∃ z : Seam.Panel (alphabet Y) (Ports.of V) (Ports.of V),
@@ -143,16 +145,15 @@ theorem theorem14_layeredCircuit {Y : SetUp T} (hw : Y.Valid) :
   obtain ⟨μ, R, hμ, h⟩ := theorem14_bounded hw
   refine ⟨μ, R, hμ, fun w => ?_⟩
   obtain ⟨C, hC⟩ := h (w + 1)
-  refine ⟨C, fun V _ _ _ Γ hΓ Ls hL ε hε => ?_⟩
+  refine ⟨C, fun V _ _ _ Γ Ls hL hΓ ε hε => ?_⟩
   intro n t
   have : Nonempty (Ports.of V) := ‹Nonempty V›
   obtain ⟨u, ht, hs, hk, hv, -, hb⟩ := Computes.circuit (σ := Cells.anywhere T w V)
-    Function.injective_id (fun b K hK => computes_cell (Subtype.val_injective)
-      ((Fintype.card_coe (Γ.cell b)).symm ▸ (hΓ b).1)
-      ((Fintype.card_coe (Γ.cell b)).symm ▸ (hΓ b).2) hK)
-    (fun v K hK => computes_cell (fun _ _ _ => rfl) Fintype.card_pos (by
+    Function.injective_id (fun v K hK => computes_cell (fun _ _ _ => rfl) Fintype.card_pos (by
       change Fintype.card Unit ≤ w + 1
-      simp) hK) Ls hL
+      simp) hK) Ls hL fun L hL b hb K hK => computes_cell Subtype.val_injective
+      ((Fintype.card_coe (Γ.cell b)).symm ▸ (hΓ L hL b hb).1)
+      ((Fintype.card_coe (Γ.cell b)).symm ▸ (hΓ L hL b hb).2) hK
   rw [one_mul] at hk hv
   obtain ⟨z, h₈, hc, hz⟩ := hC (cells T w) (cells_bounded T w) Unit _ _ u ht ε hε
   have hm (P : Entrance.Polylog) : P.cost u.events.length ε ≤ P.cost (n * t) ε :=
@@ -180,19 +181,20 @@ theorem theorem14_layeredCircuit {Y : SetUp T} (hw : Y.Valid) :
   exact ⟨h₁, hl ▸ h₂⟩
 
 /-- **Theorem 14 of Aharonov and Ben-Or for the unitary circuits of `QICLean`.** Every universal
-gate set `Y` has a threshold `μ > 0` such that a circuit `c` of `L` layers of arbitrary unitaries on
-cells of `1` to `w + 1` qudits has, for every `ε > 0`, a fault-tolerant circuit over `Y` with
-polylogarithmic overhead over `n` qudits, `t = L + 1` time steps and `n t` locations. On every
-input word `x`, under every adversarial local stochastic noise with rates at most `μ`, its output
-law is within `ε` in statistical distance of the distribution `y ↦ ‖⟨y| c |x⟩‖ ^ 2`; under noise
-with exponentially decaying correlations of constant `c` and rates at most `μ`, within
-`(2 c + 1) ε`; and in variation distance within `ε` under noise on every wire, as in
-`theorem14_layeredCircuit`. -/
+gate set `Y` has a threshold `μ > 0` such that a circuit `c` of `L` layers of arbitrary
+unitaries, each on a cell of `1` to `w + 1` qudits, has, for every `ε > 0`, a fault-tolerant
+circuit over `Y` with polylogarithmic overhead over `n` qudits, `t = L + 1` time steps and `n t`
+locations. On every input word `x`, under every adversarial local stochastic noise with rates at
+most `μ`, its output law is within `ε` in statistical distance of the distribution `y ↦ ‖⟨y| c
+|x⟩‖ ^ 2`; under noise with exponentially decaying correlations of constant `c` and rates at
+most `μ`, within `(2 c + 1) ε`; and in variation distance within `ε` under noise on every wire,
+as in `theorem14_layeredCircuit`. -/
 theorem theorem14_unitaryCircuit {Y : SetUp T} (hw : Y.Valid) :
     ∃ (μ : ℝ) (R : VotingRule T T), 0 < μ ∧ ∀ w : ℕ, ∃ C : Launch.Cost,
-      ∀ (V : Type) [Fintype V] [DecidableEq V] [Nonempty V] (Γ : Geometry V),
-      (∀ b, 0 < (Γ.cell b).card ∧ (Γ.cell b).card ≤ w + 1) →
-      ∀ (c : UnitaryCircuit Γ fun _ => (T : Type)) (ε : ℝ), 0 < ε →
+      ∀ (V : Type) [Fintype V] [DecidableEq V] [Nonempty V] (Γ : Geometry V)
+        (c : UnitaryCircuit Γ fun _ => (T : Type)),
+      (∀ L ∈ c.layers, ∀ b ∈ L.cells, 0 < (Γ.cell b).card ∧ (Γ.cell b).card ≤ w + 1) →
+      ∀ ε : ℝ, 0 < ε →
         let n := Fintype.card V
         let t := c.layers.length + 1
         ∃ z : Seam.Panel (alphabet Y) (Ports.of V) (Ports.of V),
@@ -219,9 +221,9 @@ theorem theorem14_unitaryCircuit {Y : SetUp T} (hw : Y.Valid) :
   obtain ⟨μ, R, hμ, h⟩ := theorem14_layeredCircuit hw
   refine ⟨μ, R, hμ, fun w => ?_⟩
   obtain ⟨C, h⟩ := h w
-  refine ⟨C, fun V _ _ _ Γ hΓ c ε hε => ?_⟩
+  refine ⟨C, fun V _ _ _ Γ c hΓ ε hε => ?_⟩
   obtain ⟨z, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉⟩ :=
-    h V Γ hΓ c.layers (fun L hL => (c.isUnitary L hL).mono fun _ hK => hK.isTP) ε hε
+    h V Γ c.layers (fun L hL => (c.isUnitary L hL).mono fun _ hK => hK.isTP) hΓ ε hε
   refine ⟨z, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, fun x => ?_⟩
   have hl := ((law_eq_map _ x).symm).trans (funext fun y => law_unitaryCircuit c y x)
   refine ⟨fun I _ ν hν => (congrArg (statDist ν.out) hl).symm.trans_le ((h₉ x).1 I ν hν),

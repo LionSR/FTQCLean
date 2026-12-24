@@ -308,14 +308,15 @@ theorem Computes.layers {V : Type} [Fintype V] [DecidableEq V] {Γ : Geometry V}
     exact hh.of_same ⟨(Equiv.sigmaEquivProd _ _).trans (Equiv.prodComm _ _), fun _ => rfl⟩
 
 /-- A circuit of `L` layers of trace-preserving gates takes `L + 1` time steps, when every
-trace-preserving gate on a cell, and on a single site, takes one. -/
+trace-preserving gate on a cell of a layer, and on a single site, takes one. -/
 theorem Computes.circuit {V : Type} [Fintype V] [DecidableEq V] [Nonempty V] {Γ : Geometry V}
     {p : V → X} (hp : p.Injective)
-    (hc : ∀ (b : Γ.Cell) (K : Device Q (Ports.of (Γ.cell b)) (Ports.of (Γ.cell b))), K.IsTP →
-      Computes σ (fun v : Γ.cell b => p v.val) 1 K)
     (hs : ∀ (v : V) (K : Device Q one one), K.IsTP → Computes σ (fun _ : one => p v) 1 K)
     (Ls : List (Layer Γ KrausGate (fun _ => (Q : Type)) fun _ => (Q : Type)))
-    (hL : ∀ L ∈ Ls, L.Forall KrausGate.ev KrausFamily.IsTP) :
+    (hL : ∀ L ∈ Ls, L.Forall KrausGate.ev KrausFamily.IsTP)
+    (hc : ∀ L ∈ Ls, ∀ b ∈ L.cells,
+      ∀ K : Device Q (Ports.of (Γ.cell b)) (Ports.of (Γ.cell b)), K.IsTP →
+        Computes σ (fun v : Γ.cell b => p v.val) 1 K) :
     Computes (A := Ports.of V) σ p (1 * Ls.length + 1)
       ((Circuit.seq Ls).krausFamily KrausGate.ev) := by
   have : Nonempty (Ports.of V) := ‹Nonempty V›
@@ -328,7 +329,7 @@ theorem Computes.circuit {V : Type} [Fintype V] [DecidableEq V] [Nonempty V] {Γ
   refine (Computes.wires (LayerBlocks.equiv L) (Computes.blocks (LayerBlocks.ports L) _
     (hp.comp (LayerBlocks.equiv L).symm.injective) _ ?_)).of_same (LayerBlocks.sameOps L)
   rintro (b | s)
-  · exact hc b.val _ (ht (.inl b))
+  · exact hc L hm b.val b.property _ (ht (.inl b))
   exact hs s.val _ (ht (.inr s))
 
 /-- The law of the measured output of a Kraus family on a basis state. -/

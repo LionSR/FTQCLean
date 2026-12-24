@@ -135,8 +135,8 @@ theorem computes_layers [Nonempty V] (h : OnLines Γ pos w)
     (hL : ∀ L ∈ Ls, L.Forall KrausGate.ev KrausFamily.IsTP) :
     Computes (A := Ports.of V) (segmentLines X d w).shape pos (1 * Ls.length + 1)
       ((Circuit.seq Ls).krausFamily KrausGate.ev) := by
-  refine Computes.circuit h.injective (fun b K hK => ?_) (fun v _ hK => computes_site (pos v) hK)
-    Ls hL
+  refine Computes.circuit h.injective (fun v _ hK => computes_site (pos v) hK) Ls hL
+    fun _ _ b _ K hK => ?_
   obtain ⟨x, μ, k, hk, hb⟩ := h.cells b
   refine computes_segment (x := x) (μ := μ) (h.injective.comp Subtype.val_injective) hk ?_ hK
   exact (Set.range_comp pos (Subtype.val : Γ.cell b → V)).trans
