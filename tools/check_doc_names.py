@@ -21,7 +21,7 @@ OTHER = {"sorry", "admit", "propext", "Classical.choice", "Quot.sound", "native_
          "Prod.swap", "quantikz", "quantikz2", "DETECTOR", "OBSERVABLE_INCLUDE",
          # planned in the old design documents, named in docs/architecture.md as not built
          "fteval", "spec.lock", "FTQCLeanCert", "FTQC"}
-SYMBOL = re.compile(r"[A-Za-z]\w?(?:_\w+)?'?$")  # mathematics such as p_Q, K' or Mᵀ
+SYMBOL = re.compile(r"[A-Za-z]\w?(?:_\w+)?'?(?:\.[12])?$")  # mathematics such as p_Q, K' or m.1
 
 
 def main():
