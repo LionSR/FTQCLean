@@ -145,6 +145,45 @@ theorem family_disjoint {i j : B} (h : i ≠ j) {s t : Finset (B × Address m r)
   obtain ⟨y, _, he⟩ := mem_map.mp hl'
   exact h (congrArg Prod.fst he.symm)
 
+/-- The bad rectangles of a fault set have pairwise disjoint certificates in it. -/
+theorem classify_witness (k : ℕ) (S : Finset (B × Address m r)) :
+    ∃ g : B → Finset (B × Address m r),
+      (∀ i ∈ classify k S, g i ∈ family m r k i ∧ g i ⊆ S) ∧
+        ∀ i ∈ classify k S, ∀ j ∈ classify k S, i ≠ j → Disjoint (g i) (g j) := by
+  classical
+  have h (i : B) (hi : i ∈ classify k S) : ∃ s ∈ family m r k i, s ⊆ S := by
+    obtain ⟨c, hc⟩ := Certificate.exists_contained (mem_filter.mp hi).2
+    exact ⟨_, mem_image.mpr ⟨c, mem_univ _, rfl⟩, (Address.support_subset_iff _ _ _).mpr hc⟩
+  choose g hg using h
+  let G (i : B) := if hi : i ∈ classify k S then g i hi else ∅
+  have hG (i : B) (hi : i ∈ classify k S) : G i ∈ family m r k i ∧ G i ⊆ S := by
+    simpa only [G, dite_eq_left hi] using hg i hi
+  exact ⟨G, hG, fun i hi j hj hij => family_disjoint hij (hG i hi).1 (hG j hj).1⟩
+
+/-- Without faults no rectangle is bad. -/
+theorem classify_empty (m r k : ℕ) : classify k (∅ : Finset (B × Address m r)) = ∅ := by
+  refine eq_empty_of_forall_notMem fun i hi => ?_
+  obtain ⟨g, hg, -⟩ := classify_witness k (∅ : Finset (B × Address m r))
+  obtain ⟨h, he⟩ := hg i hi
+  obtain ⟨c, _, hc⟩ := mem_image.mp h
+  have h₁ := congrArg card (hc.trans (subset_empty.mp he))
+  rw [Address.support_card, Certificate.mask_weight, card_empty] at h₁
+  exact absurd h₁ (pow_pos k.succ_pos r).ne'
+
+omit [Fintype B] in
+/-- The certificates of one rectangle, weighted by the error rate. -/
+theorem family_mass (m r k : ℕ) (i : B) {q : ℝ} (hq : 0 ≤ q) :
+    ∑ s ∈ family m r k i, q ^ s.card ≤ bound m k q r := by
+  calc
+    _ = ∑ _s ∈ family m r k i, q ^ ((k + 1) ^ r) := by
+      refine sum_congr rfl fun s hs => ?_
+      obtain ⟨c, _, rfl⟩ := mem_image.mp hs
+      rw [Address.support_card, Certificate.mask_weight]
+    _ ≤ bound m k q r := by
+      rw [sum_const, nsmul_eq_mul, bound]
+      exact mul_le_mul_of_nonneg_right
+        (Nat.cast_le.mpr (card_image_le.trans card_univ.le)) (pow_nonneg hq _)
+
 theorem classify_stochastic (law : FaultRecordLaw (B × Address m r) Ω)
     (k : ℕ) {q : ℝ} (hq : 0 ≤ q) (hr : ∀ l, law.rates l ≤ q) :
     IsLocalStochastic (fun T => ∑ o, law.pushJoint (fun S _ => classify k S) T o)
@@ -152,26 +191,12 @@ theorem classify_stochastic (law : FaultRecordLaw (B × Address m r) Ω)
   classical
   apply law.pushJoint_localStochastic _ (fun _ => family m r k)
   · intro T S _ _ hT
-    have hex (i : B) (hi : i ∈ T) : ∃ s ∈ family m r k i, s ⊆ S := by
-      obtain ⟨c, hc⟩ := Certificate.exists_contained (mem_filter.mp (hT hi)).2
-      exact ⟨_, mem_image.mpr ⟨c, mem_univ _, rfl⟩, (Address.support_subset_iff _ _ _).mpr hc⟩
-    choose g hg using hex
-    let G (i : B) := if hi : i ∈ T then g i hi else ∅
-    have hG (i : B) (hi : i ∈ T) : G i ∈ family m r k i ∧ G i ⊆ S := by
-      simpa only [G, dite_eq_left hi] using hg i hi
-    exact ⟨G, hG, fun i hi j hj hij => family_disjoint hij (hG i hi).1 (hG j hj).1⟩
+    obtain ⟨g, hg, hd⟩ := classify_witness k S
+    exact ⟨g, fun i hi => hg i (hT hi), fun i hi j hj => hd i (hT hi) j (hT hj)⟩
   · intro _ i _
-    calc
-      _ ≤ ∑ _s ∈ family m r k i, q ^ ((k + 1) ^ r) := by
-        apply sum_le_sum
-        intro s hs
-        obtain ⟨c, _, rfl⟩ := mem_image.mp hs
-        apply (prod_le_prod₀ (fun l _ => law.stochastic.rate_nonneg l) (fun l _ => hr l)).trans
-        rw [prod_const, Address.support_card, Certificate.mask_weight]
-      _ ≤ bound m k q r := by
-        rw [sum_const, nsmul_eq_mul, bound]
-        exact mul_le_mul_of_nonneg_right
-          (Nat.cast_le.mpr (card_image_le.trans card_univ.le)) (pow_nonneg hq _)
+    refine (sum_le_sum fun s _ => ?_).trans (family_mass m r k i hq)
+    exact (prod_le_prod₀ (fun l _ => law.stochastic.rate_nonneg l) (fun l _ => hr l)).trans_eq
+      (prod_const _)
 
 /-- The actual coarse draw. This is a deterministic function of the
 one microscopic draw, including every repeated use of a location. -/
