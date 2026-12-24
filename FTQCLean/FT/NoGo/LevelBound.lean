@@ -64,9 +64,11 @@ theorem parityLevels_eq_biUnion (f : ι → ℕ) (b : Bool) :
   · rintro ⟨i, ⟨-, hi⟩, rfl⟩
     exact hi
 
+omit [DecidableEq ι] in
 theorem correctsErasure_parityLevels (hG : Subgroup.closure G = S.toSubgroup) {d : ℕ}
     (hd : S.DistGE d) {f : ι → ℕ} (hf : IsLevelFunction G f)
     (hsmall : ∀ i, (level f i).card < d) (b : Bool) : S.CorrectsErasure (parityLevels f b) := by
+  classical
   rw [parityLevels_eq_biUnion]
   refine correctsErasure_biUnion_of_unlinked hG _ _
     (fun i _ => correctsErasure_of_card_lt hd (hsmall i)) fun i hi j hj hij => ?_
@@ -79,11 +81,13 @@ theorem correctsErasure_parityLevels (hG : Subgroup.closure G = S.toSubgroup) {d
   · right
     cases hi2 : i % 2 == 1 <;> cases hj2 : j % 2 == 1 <;> simp_all <;> omega
 
+omit [DecidableEq ι] in
 /-- **A large level.** For a code encoding a qubit with distance at least `d`, every level function
 has a level with at least `d` qubits. -/
 theorem exists_level_card_ge (hG : Subgroup.closure G = S.toSubgroup) {d : ℕ} (hd : S.DistGE d)
     (hk : 0 < S.numLogical) {f : ι → ℕ} (hf : IsLevelFunction G f) :
     ∃ i, d ≤ (level f i).card := by
+  classical
   by_contra h
   push Not at h
   have hc : (parityLevels f false)ᶜ = parityLevels f true := by
@@ -113,6 +117,7 @@ theorem sq_sub_le_of_growth {C : ℝ} (hC : 0 ≤ C) {a : ℕ → ℝ} (ha : ∀
         (by linarith [hstep j])
       nlinarith
 
+omit [DecidableEq ι] in
 /-- **Linear growth of levels gives `d = O(√n)`.** If the level `0` has at most `C` qubits and each
 level has at most `C` more qubits than the previous one, a code encoding a qubit with distance at
 least `d` has `d² ≤ 2 C n + C²`. -/
@@ -120,6 +125,7 @@ theorem sq_le_of_level_growth (hG : Subgroup.closure G = S.toSubgroup) {d : ℕ}
     (hk : 0 < S.numLogical) {f : ι → ℕ} (hf : IsLevelFunction G f) {C : ℕ}
     (h0 : (level f 0).card ≤ C) (hstep : ∀ i, (level f (i + 1)).card ≤ (level f i).card + C) :
     (d : ℝ) ^ 2 ≤ 2 * C * Fintype.card ι + C ^ 2 := by
+  classical
   obtain ⟨j, hj⟩ := exists_level_card_ge hG hd hk hf
   have h := sq_sub_le_of_growth (C := C) (by positivity) (a := fun i => ((level f i).card : ℝ))
     (fun i => by positivity) (by exact_mod_cast h0) (fun i => by exact_mod_cast hstep i) j d
