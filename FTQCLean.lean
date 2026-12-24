@@ -6,6 +6,7 @@ import FTQCLean.Binary.PeelingML
 import FTQCLean.Binary.ErasureML
 import FTQCLean.Binary.ClusterParity
 import FTQCLean.Binary.UnionFind
+import FTQCLean.Binary.UnionFindDistance
 import FTQCLean.Binary.UnionFindGrowth
 import FTQCLean.Binary.CycleGeneration
 import FTQCLean.Binary.UnionFindRadius
@@ -743,6 +744,7 @@ import FTQCLean.FT.Counting.ToricMatchingThreshold
 import FTQCLean.FT.Counting.ToricPauliFailure
 import FTQCLean.FT.Counting.ToricReadoutMatching
 import FTQCLean.FT.Counting.ToricReadoutThreshold
+import FTQCLean.FT.Counting.UnionFindLocal
 import FTQCLean.FT.Counting.UnionFindTail
 import FTQCLean.FT.Counting.WeightedMatching
 import FTQCLean.FT.EastinKnill
