@@ -20,10 +20,8 @@ whatever the weight of `e` within the decoding radius.
 
 ## Main results
 
-* `QuantumTanner.mismatch_noisySyn_eq`: the noisy mismatch is a sum of placed local dual-tensor
-  words plus the placed noise.
-* `QuantumTanner.residual_mem`: at any state, the residual error, corrected by the column and row
-  parts of a decomposition and by the placed noise, lies in `C_Z^⊥`.
+* `QuantumTanner.singleShotU_round`, `QuantumTanner.singleShotU_round_of_equiv`: one round for
+  either pair of check types, in terms of local views.
 * `QuantumTanner.singleShot_round`: one round of single-shot decoding.
 -/
 

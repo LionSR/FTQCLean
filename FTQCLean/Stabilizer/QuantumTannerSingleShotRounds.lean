@@ -17,8 +17,7 @@ of rounds is unbounded: one noisy syndrome measurement per round suffices.
 
 ## Main results
 
-* `QuantumTanner.noisySyn_add_of_mem_dual_C_Z`: the noisy syndromes depend on the error only
-  modulo `C_Z^⊥`.
+* `QuantumTanner.exists_equiv_of_rounds`: a bound on one round propagates over all rounds.
 * `QuantumTanner.singleShot_round_of_equiv`: one round for an error equivalent to a small one.
 * `QuantumTanner.singleShot_rounds`: the accumulated error stays bounded over all rounds.
 -/
