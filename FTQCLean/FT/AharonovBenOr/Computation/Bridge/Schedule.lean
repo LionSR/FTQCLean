@@ -133,17 +133,6 @@ theorem lifted (u : Net G J A B) (h : J → Bool)
   change M 1 (a.load x) (a.load x) = 1
   rw [← he, pull_one _ hk.tp, Matrix.one_apply_eq]
 
-theorem later (u : Net G J B B) (h : J → Bool)
-    {K : Device T (grid B E) (grid B E)}
-    (hk : ((a.expand u).primeInputs none).Supports ((InputMap.alphabet (a.gates G)).intact _)
-      h K) :
-    gather K.adjoint.map ∈ (u.guard a).full ((G.guard a).intact _) h ∧
-      gather K.adjoint.map 1 = 1 := by
-  have hm := hk.mem
-  rw [Net.prime_none] at hm
-  refine ⟨Net.unroll_full h (u.guard a) hm, ?_⟩
-  rw [gather_one, pull_one _ hk.tp, blocks, Matrix.submatrix_one_equiv]
-
 end
 
 /-!
@@ -185,13 +174,21 @@ theorem Probe.digits (h : Probe a u d' D x f g ideal first last)
     have hc := h.compare E he _ hm h₁ z
     rw [a.lowerPull_apply, a.pack_pull] at hc
     exact (extract_at a D x f y hM z).trans hc
-  intro E he X Y hx hy'
-  obtain ⟨M, hM, hm, _⟩ := lifted a u _ p y x hy hx
-  obtain ⟨hn, h₁⟩ := later a d' _ hy'
-  rw [← KrausFamily.map_comp, matched_outcome a x g y (matched_extend a x y hM Y),
-    gather_chain, repack_born]
-  funext z
-  rw [Point.outcome, LinearMap.comp_apply, h.read E he _ hm _ hn h₁, extract_at a D x f y hM]
+  intro F' he L hl R hr h₁ z
+  obtain ⟨M, hm, hM⟩ := Net.prime_full _ p _ y hl
+  rw [hy] at hM
+  rw [Net.prime_none] at hr
+  have hn : gather R 1 = 1 := by
+    rw [gather_one, h₁, blocks, Matrix.submatrix_one_equiv]
+  have ht : test (g ∘ a.read) z =
+      (test (g ∘ a.output) z).submatrix (collect B E T) (collect B E T) := by
+    change test ((g ∘ a.output) ∘ collect B E T) z = _
+    ext i j
+    simp [test, Matrix.diagonal_apply]
+  have hh := h.read F' he (gather M) (Net.unroll_full _ (u.guard a) hm) (gather R)
+    (Net.unroll_full _ (d'.guard a) hr) hn z
+  rw [repack, mixed_adjoint, inject_test, extract_pull, hM, hM, ht]
+  exact congrArg (fun Z : Act (words E T) C C => Z (a.input x) (a.input x)) hh
 
 end
 
@@ -364,7 +361,7 @@ theorem Probe.deploy (l : Chain m w r U) (s : Chain m w r V)
     (p : InputMap.Plan T (grid C E)) (y : Wire (grid C E) T)
     (hy : InputMap.value p y = a.load x) (hb : limit n ≤ δ)
     (Z : JointBackend (InputMap.alphabet (a.gates G)) Y n)
-    (b : Z.compiler.Schedule (adapt a (u.thenDo d') p).packed true) :
+    (b : Z.compiler.Schedule (adapt a (u.thenDo d') p).packed) :
     b.rows.Accurate y (g ∘ a.read) ideal Z.threshold (2 * amount m w r (Fintype.card I)) ∧
     b.rows.net.LocalOutput y (g ∘ a.read) ideal Z.threshold
       (2 * amount m w r (Fintype.card I)) := by
@@ -423,7 +420,7 @@ theorem install_sizes (u : Net G J C B) (j : C → grid A X) :
 
 def display (u : Net G J C B) (j : C → grid A X) (f : Wire B Q → Wire (grid F X) Q)
     (Z : JointBackend (InputMap.alphabet (g.gates G)) Y n)
-    (q : Z.compiler.Schedule (install g a u j) true) : Seam.Panel Y A F :=
+    (q : Z.compiler.Schedule (install g a u j)) : Seam.Panel Y A F :=
   ⟨_, _, Ports.of _, q.rows, pins E j, a.read ∘ f ∘ g.read⟩
 
 end
@@ -453,7 +450,7 @@ def schedule (r : ℕ) [DecidableEq (sites m r (J ⊕ grid B X))]
   install g a (bundle P u p x r d') (fromPin S _ r (cold P r u (grid B X) x))
 
 def panel (Z : JointBackend (InputMap.alphabet (g.gates (menu G x))) Y n)
-    (q : Z.compiler.Schedule (schedule g a P u p x r d') true) : Seam.Panel Y A B :=
+    (q : Z.compiler.Schedule (schedule g a P u p x r d')) : Seam.Panel Y A B :=
   display g a (bundle P u p x r d') (fromPin S _ r (cold P r u (grid B X) x))
     (R.ballot r (grid B X)) Z q
 
@@ -480,7 +477,7 @@ theorem panel_report (hr : RecoveryRange c v)
     (hm : (original (bankOut P r u (grid B X)) (receiving P r p) d').events.Nodup)
     (ha : (tail P R r (u.thenDo p)).body = some d')
     (Z : JointBackend (InputMap.alphabet (g.gates (menu G x))) Y n)
-    (q : Z.compiler.Schedule (schedule g a P u p x r d') true)
+    (q : Z.compiler.Schedule (schedule g a P u p x r d'))
     (b : Wire A T) (f : Wire B T → O)
     (h : StrongTests c v P R (front (chosenRun u x (a.load b) p))
       (Release.leaf J (grid B X)) w r)
@@ -529,7 +526,7 @@ theorem panel_cost (hs : P.Schedule d b)
     (hn : (u.thenDo p).events.Nodup) (ht : (u.thenDo p).Timed)
     (ha : (tail P R r (u.thenDo p)).body = some d')
     (Z : JointBackend (InputMap.alphabet (g.gates (menu G x))) Y n)
-    (q : Z.compiler.Schedule (schedule g a P u p x r d') true) :
+    (q : Z.compiler.Schedule (schedule g a P u p x r d')) :
     charges S E r m d (max b R.body.space) (d + R.body.ticks)
       Z.slots Z.width Z.ticks u p (panel g a P R u p x Z q) := by
   let _ := occupied (A := grid A X) (S := S) r
@@ -667,7 +664,7 @@ def OnHardware (D : Backend Z g Y) (a : Adapter T (words X Q)) (r : ℕ)
     (p : Net (alphabet W).clocked J (grid Q (grid A X)) (grid B X))
     (z : Seam.Panel Y A B) :=
   ∃ d', (Release.tail Z.code.book Z.code.reader r (u.thenDo p)).body = some d' ∧
-    ∃ b : D.compiler.Schedule (schedule g a Z.code.book u p W.blank r d') true,
+    ∃ b : D.compiler.Schedule (schedule g a Z.code.book u p W.blank r d'),
       z = panel g a Z.code.book Z.code.reader u p W.blank D b
 
 def Costed (D : Backend Z g Y) (r : ℕ)

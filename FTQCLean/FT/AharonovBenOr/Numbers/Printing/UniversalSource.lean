@@ -296,7 +296,7 @@ def physicalAccuracy {T A B : Ports} {H : Alphabet T} [DecidableEq I]
     {O : Type} [Fintype O] [DecidableEq O] (f : LevelReduction.Wire B T → O)
     (ideal : O → ℝ) (q ε : ℝ) :=
   (∀ (Ω : Type) [Fintype Ω] (p : FaultRecordLaw z.net.Live Ω),
-    (∀ i, p.rates i ≤ q) → ∀ d : ∀ F, Ω → z.Fault F,
+    (∀ i, p.rates i ≤ q) → ∀ d : ∀ F, Ω → z.Strategy F,
     let out := z.law x f p d
     IsProbDist out ∧ Entrance.variation out ideal ≤ ε) ∧
   (∀ η : ℝ, 0 ≤ η → η < q →

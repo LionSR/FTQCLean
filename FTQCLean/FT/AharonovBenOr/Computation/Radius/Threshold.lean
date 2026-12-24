@@ -316,7 +316,7 @@ theorem Definition20.theorem12_13_radius
       z.rows.net.events.Nodup ∧ z.rows.net.Timed ∧ C.Holds u z.rows.net u.space ε ∧
       ∀ (O : Type) [Fintype O] [DecidableEq O] (f : Wire B Q → O)
         (η : ℝ), 0 ≤ η → η < μ →
-      (∀ d : ∀ F, z.rows.Fault F,
+      (∀ d : ∀ F, z.rows.Strategy F,
         let out := z.rows.sampled z.blank (f ∘ z.vote) η d
         IsProbDist out ∧ variation out (u.expected f) ≤ ε) ∧
       (∀ d : PostGate (alphabet W).clocked z.names, d.Within η →
@@ -486,7 +486,7 @@ theorem Definition20.theorem12_13_external
       (Fintype.card (region S z.level B) : ℝ) ≤ Fintype.card B * E.cost u.events.length ε ∧
       ∀ (x : Wire A Q) (O : Type) [Fintype O] [DecidableEq O] (f : Wire B Q → O)
         (η : ℝ), 0 ≤ η → η < μ →
-      (∀ d : ∀ F, z.rows.Fault F,
+      (∀ d : ∀ F, z.rows.Strategy F,
         let out := z.rows.sampled (repetition S z.level x) (f ∘ z.vote) η d
         IsProbDist out ∧ variation out (expected u x f) ≤ ε) ∧
       (∀ d : PostGate (alphabet W).clocked z.names, d.Within η →
@@ -541,7 +541,7 @@ theorem Definition20.theorem14_radius
           let x' := Entrance.copies S T Q r x
           let f' := f ∘ a.read ∘ Y.reader.ballot r (grid B T) ∘ g.read
           (∀ (Ω : Type) [Fintype Ω] (p : FaultRecordLaw z.net.Live Ω),
-            (∀ i, p.rates i ≤ μ) → ∀ d : ∀ F, Ω → z.Fault F,
+            (∀ i, p.rates i ≤ μ) → ∀ d : ∀ F, Ω → z.Strategy F,
             let out := z.law x' f' p d
             IsProbDist out ∧ variation out (expected u x f) ≤ ε) ∧
           (∀ η : ℝ, 0 ≤ η → η < μ →

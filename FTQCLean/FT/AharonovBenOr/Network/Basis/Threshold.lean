@@ -163,22 +163,20 @@ variable [Fintype J] [DecidableEq J] [DecidableEq O]
 
 abbrev Joint (r : ℕ) (u : Net G J A B) (ht : (executed P L R r u).Timed)
     (F : Finset (Occurrence P L R r u)) :=
-  (fullTimeline P L R r u ht).Noise (flags P L R u F)
+  (fullTimeline P L R r u ht).Adversary (flags P L R u F)
 
 def conditional (r : ℕ) (u : Net G J A B) (ht : (executed P L R r u).Timed)
     (a : Wire A Q) (f : Wire B Q → O)
     (F : Finset (Occurrence P L R r u)) (d : Joint P L R r u ht F) : O → ℝ :=
   SupportedChannel.born (f ∘ R.ballot r B)
-    (((fullTimeline P L R r u ht).operate (flags P L R u F) d).map (density (repetition S r a)))
+    (d.channel.map (density (repetition S r a)))
 
 theorem conditional_dist [Fintype O] (r : ℕ) (u : Net G J A B)
     (ht : (executed P L R r u).Timed) (a : Wire A Q) (f : Wire B Q → O)
     (F : Finset (Occurrence P L R r u)) (d : Joint P L R r u ht F) :
     IsProbDist (conditional P L R r u ht a f F d) := by
-  let M := (fullTimeline P L R r u ht).operate (flags P L R u F) d
-  have hm : M.IsTP := (fullTimeline P L R r u ht).operate_tp (flags P L R u F) d
-  refine SupportedChannel.born_dist _ (M.map_posSemidef (density_psd _)) ?_
-  rw [KrausFamily.trace_map hm, density_trace, Complex.one_re]
+  refine SupportedChannel.born_dist _ (d.channel.map_posSemidef (density_psd _)) ?_
+  rw [KrausFamily.trace_map d.channel_tp, density_trace, Complex.one_re]
 
 theorem conditional_eq [Finite O] {D : Companion G} (l : P.LocalRule c.cut k)
     (hc : c.Margin) (hl : L.Writes c k) (hr : R.Correct c k) (hp : P.Aligned D)

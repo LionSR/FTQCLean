@@ -490,7 +490,7 @@ def LaidOut (Z : Installation W S H) (r : ℕ)
     (u : Net (alphabet W).clocked J start (grid Q A))
     (p : Net (alphabet W).clocked J (grid Q A) B) (z : Seam.Panel H A B) :=
   ∃ a, (Release.tail Z.code.book Z.code.reader r (u.thenDo p)).body = some a ∧
-    ∃ b : Z.device.compiler.Schedule (beforeGates Z.code.book u p W.blank r a) true,
+    ∃ b : Z.device.compiler.Schedule (beforeGates Z.code.book u p W.blank r a),
       z = Seam.layout Z.code.book Z.code.reader u p W.blank Z.device b
 
 omit [Fintype J] in

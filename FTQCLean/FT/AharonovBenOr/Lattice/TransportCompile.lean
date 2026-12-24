@@ -237,11 +237,11 @@ theorem LaidOut.physical [DecidableEq J] (hP : P.LaidOn t σ σ) (hL : L.LaidOn 
 /-- The time steps of the physical circuit: the simulation of a circuit laid out on `R`, with each
 symbol written in digits and each gate compiled into the hardware, runs on the tiles of the
 iterated tiles of `R`. -/
-theorem LaidOut.schedule [DecidableEq J] {b : Bool} {a : Adapter Q (words F T)}
+theorem LaidOut.schedule [DecidableEq J] {a : Adapter Q (words F T)}
     {U : Implementation (a.gates G) H s} {t' : Tiles X F Y} {σ' : Shape H Y}
     (hP : P.LaidOn t σ σ) (hL : L.LaidOn t σ) (hW : W.LaidOn t σ) (hU : U.LaidOn t' σ σ')
     (r : ℕ) (h : LaidOut σ u R p q)
-    (Z : U.Schedule (a.expand (Entrance.physical P L W r u)) b) :
+    (Z : U.Schedule (a.expand (Entrance.physical P L W r u))) :
     LaidOut σ' Z.rows.net (t'.cover (t.covers r R)) (t'.place (t.places r p))
       (t'.place (t.places r q)) := Z.laidOn hU (h.physical hP hL hW r)
 

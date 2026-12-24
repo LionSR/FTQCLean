@@ -554,11 +554,11 @@ theorem Observes.point [Finite O] [DecidableEq O] (hv : Observes w u h D g)
       have hi : (1 : Act Q B B) ∈ Submodule.span ℂ {(1 : Act Q B B)} :=
         Submodule.subset_span (Set.mem_singleton _)
       exact cross_mem hi hi) rfl hb (b.full_le _ hm.mem) z
-  obtain ⟨K, hk, L, hl, he, rfl⟩ := hm.cut
-  refine ⟨K, hk, ?_, fun z => hv.before_loader (t.full_le _ hl) he hb (b.full_le _ hk) z⟩
-  have hh := hm.norm
-  rw [LinearMap.comp_apply, he] at hh
-  exact hh
+  obtain ⟨K, hk, hc⟩ := hm.cut
+  refine ⟨K, hk, ?_, fun z => cut_value hc fun _ hl _ hr h₁ =>
+    hv.before_loader (t.full_le _ hr) h₁ hb (b.full_le _ hl) z⟩
+  rw [← cut_one hc]
+  exact hm.norm
 
 end
 

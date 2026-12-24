@@ -336,15 +336,15 @@ theorem exact_state (h : Logical c v P u t) (g : Visible c v P R u o s)
     let a := flatten m r (marks F)
     let T := (Terminal.root G o).compile P R r
     let b := P.compile r u
-    ∀ (hn : (T.finish b).Timed) (d : (T.timeline b hn).Noise a),
-      born (f ∘ R.ballot r B) (((T.timeline b hn).operate a d).map
-        ((repeatedEncode c r A).map ρ)) = born f (u.ideal.map ρ) := by
+    ∀ (hn : (T.finish b).Timed) (d : (T.timeline b hn).Adversary a),
+      born (f ∘ R.ballot r B) (d.channel.map ((repeatedEncode c r A).map ρ)) =
+        born f (u.ideal.map ρ) := by
   intro a T b hn d
-  obtain ⟨K, Y, hK, hY, hK', hY', he⟩ := T.factor b hn a d
-  have hh := (g F hs O f).pull_complete hY' (pull_one _ hY) (b.response_le _ hK')
-  rw [he, ← h.mass ht hK (.inl hK') ρ f]
+  obtain ⟨K, hK, hK', hm⟩ := T.factor b hn a d
+  rw [← h.mass ht hK (.inl hK') ρ f]
   funext z
-  rw [born, born, Terminal.Records.mass_at, Terminal.Records.mass_at, pull_comp, hh,
+  rw [born, born, Terminal.Records.mass_at, Terminal.Records.mass_at,
+    cut_value hm fun _ hl _ hr h₁ => (g F hs O f).pull_complete hr h₁ (b.response_le _ hl) z,
     K.trace_map_mul]
 
 end
@@ -736,7 +736,7 @@ theorem Definition20.theorem12_13_encoded
         let M := (repeatedEncode h.code z.level A).map ρ
         let p := born f (u.ideal.map ρ)
         (∀ (Ω : Type) [Fintype Ω] (law : FaultRecordLaw z.rows.net.Live Ω),
-          (∀ i, law.rates i ≤ μ) → ∀ d : ∀ F, Ω → z.rows.Fault F,
+          (∀ i, law.rates i ≤ μ) → ∀ d : ∀ F, Ω → z.rows.Strategy F,
           let out := Seam.stateLaw z.rows M (f ∘ z.vote) law d
           IsProbDist out ∧ variation out p ≤ ε) ∧
         (∀ η : ℝ, 0 ≤ η → η ≤ μ →

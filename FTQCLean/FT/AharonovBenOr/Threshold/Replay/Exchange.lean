@@ -65,23 +65,6 @@ theorem swapIn_tp (a : A → Bool) (b : B → Bool) (x : Wire A Q)
     {L R : Device Q A B} (hl : L.IsTP) (hr : R.IsTP) : (swapIn a b x L R).IsTP :=
   (leave_tp b Q).comp (((hl.prod hr).reindex _ _).comp (KrausFamily.isTP_embed _))
 
-theorem trace_pull {U V : Type} [Fintype U] [DecidableEq U] [Fintype V] [DecidableEq V]
-    (X : Matrix U U ℂ) :
-    (KrausFamily.traceRight U V).adjoint.map X = X ⊗ₖ (1 : Matrix V V ℂ) := by
-  ext ⟨i,j⟩ ⟨k,l⟩
-  change (∑ t : V, ((Matrix.basisInclusion (Function.Embedding.sectL U t))ᴴ)ᴴ * X *
-    (((Matrix.basisInclusion (Function.Embedding.sectL U t))ᴴ)ᴴ)ᴴ) (i,j) (k,l) = _
-  simp only [Matrix.conjTranspose_conjTranspose, Matrix.sum_apply, Matrix.kroneckerMap_apply]
-  rw [Finset.sum_eq_single j]
-  · rw [show ((i,j) : U × V) = Function.Embedding.sectL U j i from rfl,
-      Matrix.mul_assoc, Matrix.basisInclusion_mul_apply_self]
-    simp [Matrix.mul_apply, ite_and, Matrix.basisInclusion, Matrix.one_apply,
-      eq_comm]
-  · intro t _ ht
-    rw [Matrix.mul_assoc]
-    exact Matrix.basisInclusion_mul_apply_of_notMem _ _ (by simpa using ht) _
-  · simp
-
 def send (b : B → Bool) (X : Act Q B B) : Act Q (side B B) (side B B) :=
   (X ⊗ₖ (1 : Act Q B B)).submatrix (route b Q) (route b Q)
 
@@ -93,13 +76,8 @@ theorem leave_pull (b : B → Bool) (X : Act Q B B) :
   exact e
 
 theorem enter_pull (a : A → Bool) (x : Wire A Q) (X : Act Q (side A A) (side A A)) :
-    (KrausFamily.embed (enter a x)).adjoint.map X = X.submatrix (enter a x) (enter a x) := by
-  ext i j
-  change (∑ _ : Unit, (Matrix.basisInclusion (enter a x))ᴴ * X *
-    ((Matrix.basisInclusion (enter a x))ᴴ)ᴴ) i j = _
-  simp only [Fintype.sum_unique, Matrix.conjTranspose_conjTranspose,
-    Matrix.mul_basisInclusion_apply, Matrix.conjTranspose_basisInclusion_mul_apply]
-  rfl
+    (KrausFamily.embed (enter a x)).adjoint.map X = X.submatrix (enter a x) (enter a x) :=
+  embed_pull _ _
 
 /-!
 ## Pullbacks for the exchange of a clean port
@@ -414,12 +392,6 @@ The rule is stable under bilinear composition on disjoint ledgers.
 All comparisons concern channel maps so equivalent Kraus choices
 produce the same result.
 -/
-
-theorem map_of_pull {M N : Device Q A B} (h : M.adjoint.map = N.adjoint.map) :
-    M.map = N.map := by
-  apply LinearMap.ext
-  intro X
-  exact Matrix.ext_iff_trace_mul_right.mpr fun _ => by rw [M.trace_map_mul, N.trace_map_mul, h]
 
 structure SiteLinear (s : List J) (f : Hardware G J → Pull Q A B) : Prop where
   congr : ∀ {d e : Hardware G J},

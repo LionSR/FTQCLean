@@ -49,19 +49,16 @@ theorem Corrects.loaded_joint
     (x : Wire A Q) (f : Wire B Q → O) (ha : ∀ j, Labels.Sparse k (a j)) :
     let t := (Terminal.root G o).compile P R r
     let b := compile P L r e u
-    ∀ (ht : (t.finish b).Timed) (d : (t.timeline b ht).Noise (flatten m r a)),
-      born (f ∘ R.ballot r B) (((t.timeline b ht).operate (flatten m r a) d).map
-        (density (repetition S r x))) = expected u x f := by
+    ∀ (ht : (t.finish b).Timed) (d : (t.timeline b ht).Adversary (flatten m r a)),
+      born (f ∘ R.ballot r B) (d.channel.map (density (repetition S r x))) = expected u x f := by
   intro t b ht d
-  obtain ⟨K, T, hK, hT, hK', hT', he⟩ := t.factor b ht _ d
+  obtain ⟨K, hK, hK', hm⟩ := t.factor b ht _ d
   have hv := sparse_observation hc hr hk hp hd u o f ha
   have hb := compile_prefixed P L r e u (flatten m r a)
   obtain ⟨_, _, _, hw, hs⟩ := hu
-  rw [he]
   refine hc.loaded_output hr (by omega : radius ≤ q) hp hl hw hs ha hK
     (lifted_joint hs hp' hK') f _ (fun z => ?_) x
-  rw [pull_comp]
-  exact hv.before_loader hT' (pull_one _ hT) hb (b.response_le _ hK') z
+  exact cut_value hm fun _ hl _ hr h₁ => hv.before_loader hr h₁ hb (b.response_le _ hl) z
 
 theorem Corrects.loaded_replaced
     (hc : Corrects c q v) (hr : RecoveryRange c v) (hk : radius + 1 ≤ q)

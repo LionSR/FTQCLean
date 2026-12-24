@@ -96,11 +96,11 @@ example (hp : 3 < p) :
         ∀ (x : LevelReduction.Wire A Σₚ) (O : Type) [Fintype O] [DecidableEq O]
           (f : LevelReduction.Wire B Σₚ → O),
         (∀ (Ω : Type) [Fintype Ω] (law : FaultRecordLaw z.net.Live Ω),
-          (∀ i, law.rates i ≤ q) → ∀ d : ∀ mask, Ω → z.Fault mask,
+          (∀ i, law.rates i ≤ q) → ∀ d : ∀ mask, Ω → z.Strategy mask,
           let out := z.law (Entrance.copies Sites Σₚ Q₁ r x) (f ∘ readQudits g a r B) law d
           IsProbDist out ∧ Entrance.variation out (Entrance.expected u x f) ≤ ε) ∧
         (∀ η : ℝ, 0 ≤ η → η ≤ 1 → η < q →
-          ∀ d : ∀ mask, z.Fault mask,
+          ∀ d : ∀ mask, z.Strategy mask,
           let out := z.sampled (Entrance.copies Sites Σₚ Q₁ r x) (f ∘ readQudits g a r B) η d
           IsProbDist out ∧ Entrance.variation out (Entrance.expected u x f) ≤ ε) ∧
         (∀ η : ℝ, 0 ≤ η → η < q →

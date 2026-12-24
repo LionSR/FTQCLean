@@ -537,7 +537,7 @@ theorem shield_file (c : ℕ) (u : Net G J A B) (k : ℕ) :
   exact he
 
 theorem scheduled_file (c : ℕ) (u : Net G J A B) (k : ℕ)
-    (z : Z.Schedule (g.expand (protectedNet a R P D L' c u k)) true) :
+    (z : Z.Schedule (g.expand (protectedNet a R P D L' c u k))) :
     Scheduled z.rows
       (hardwareOrder X S Y (rounds c k u.events.length) A)
       (hardwareOrder X S Y (rounds c k u.events.length) B)

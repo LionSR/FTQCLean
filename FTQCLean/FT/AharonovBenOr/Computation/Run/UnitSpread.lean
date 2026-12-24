@@ -379,14 +379,14 @@ variable {z : Execution W S B} {u : Net (alphabet W).clocked J start B}
 
 theorem Execution.Simulates.recorded (h : z.Simulates u C μ ε) (f : Wire B Q → O)
     {Ω : Type} [Fintype Ω] (law : FaultRecordLaw z.rows.net.Live Ω)
-    (hp : ∀ i, law.rates i ≤ μ) (d : ∀ F, Ω → z.rows.Fault F) :
+    (hp : ∀ i, law.rates i ≤ μ) (d : ∀ F, Ω → z.rows.Strategy F) :
     let out := z.rows.law z.blank (f ∘ z.vote) law d
     IsProbDist out ∧ variation out (u.expected f) ≤ ε :=
   (h.output O f).1.recorded law hp d
 
 theorem Execution.Simulates.experiments (h : z.Simulates u C μ ε) (f : Wire B Q → O)
     (hμ : μ ≤ 1) (h₀ : 0 ≤ η) (hη : η < μ) :
-    (∀ d : ∀ F, z.rows.Fault F,
+    (∀ d : ∀ F, z.rows.Strategy F,
       let out := z.rows.sampled z.blank (f ∘ z.vote) η d
       IsProbDist out ∧ variation out (u.expected f) ≤ ε) ∧
     (∀ d : PostGate (alphabet W).clocked z.names, d.Within η →
@@ -415,7 +415,7 @@ theorem Definition20.theorem12_13_native
       z.rows.net.events.Nodup ∧ z.rows.net.Timed ∧ C.Holds u z.rows.net u.space ε ∧
       ∀ (O : Type) [Fintype O] [DecidableEq O] (f : Wire B Q → O)
         (η : ℝ), 0 ≤ η → η < μ →
-      (∀ d : ∀ F, z.rows.Fault F,
+      (∀ d : ∀ F, z.rows.Strategy F,
         let out := z.rows.sampled z.blank (f ∘ z.vote) η d
         IsProbDist out ∧ variation out (u.expected f) ≤ ε) ∧
       (∀ d : PostGate (alphabet W).clocked z.names, d.Within η →

@@ -84,7 +84,7 @@ example [DecidableEq J] {O : Type} [Fintype O] [DecidableEq O]
     {z : Rows H J X Y} {x : LevelReduction.Wire X Q} {f : LevelReduction.Wire Y Q → O}
     {a : O → ℝ} {q ε : ℝ} (h : physicalAccuracy z x f a q ε)
     {Ω : Type} [Fintype Ω] (p : FaultRecordLaw z.net.Live Ω)
-    (hp : ∀ i, p.rates i ≤ q) (d : ∀ F, Ω → z.Fault F)
+    (hp : ∀ i, p.rates i ≤ q) (d : ∀ F, Ω → z.Strategy F)
     (η : ℝ) (h₀ : 0 ≤ η) (h₁ : η < q) (c : PostGate H J) (hc : c.Within η) :
     Entrance.variation (z.law x f p d) a ≤ ε ∧
     Entrance.variation (z.net.noisy c.after (Entrance.density x) f) a ≤ ε :=

@@ -383,8 +383,8 @@ variable [DecidableEq J] [Fintype J] [DecidableEq (sites m r J)] [Fintype O] [De
 
 def stateLaw [DecidableEq I] {Ω : Type} [Fintype Ω] (z : Rows G I A B)
     (ρ : Act Q A A) (f : Wire B Q → O)
-    (p : FaultRecordLaw z.net.Live Ω) (d : ∀ F, Ω → z.Fault F) : O → ℝ :=
-  mix p fun y => born f ((z.operate (z.flags y.1) (d y.1 y.2)).map ρ)
+    (p : FaultRecordLaw z.net.Live Ω) (d : ∀ F, Ω → z.Strategy F) : O → ℝ :=
+  mix p fun y => born f ((d y.1 y.2).channel.map ρ)
 
 def StateBound [DecidableEq I] (z : Rows G I A B)
     (ρ : Act Q A A) (f : Wire B Q → O) (ideal : O → ℝ) (q ε : ℝ) : Prop :=
@@ -395,25 +395,24 @@ theorem state_mixture (t : Chain m w r U) (s : Chain m w r V) (z : Rows G (sites
     (ρ : Act Q A A) (hp : ρ.PosSemidef) (ht : ρ.trace.re = 1)
     (f : Wire B Q → O) {ideal : O → ℝ} (hi : IsProbDist ideal)
     (hs : ∀ F, t.project F = ∅ → s.project F = ∅ →
-      ∀ d : z.Noise (flatten m r (marks F)),
-      born f ((z.operate (flatten m r (marks F)) d).map ρ) = ideal) :
+      ∀ d : z.Adversary (flatten m r (marks F)),
+      born f (d.channel.map ρ) = ideal) :
     StateBound z ρ f ideal (strength m w) (2 * amount m w r (Fintype.card J)) := by
   classical
   intro Ω _ law hq d
   let out := fun y : Finset z.net.Live × Ω =>
-    born f ((z.operate (z.flags y.1) (d y.1 y.2)).map ρ)
+    born f ((d y.1 y.2).channel.map ρ)
   have hd (y) : IsProbDist (out y) := by
-    let M := z.operate (z.flags y.1) (d y.1 y.2)
-    refine born_dist _ (M.map_posSemidef hp) ?_
-    rw [KrausFamily.trace_map (z.operate_tp _ _), ht]
+    refine born_dist _ ((d y.1 y.2).channel.map_posSemidef hp) ?_
+    rw [KrausFamily.trace_map (d y.1 y.2).channel_tp, ht]
   refine ⟨mix_isProbDist law out hd, ?_⟩
   refine le_trans ?_ (t.failures s _ (rowLocation_once z) law hq)
   refine statDist_mixture_le (fun _ => law.joint_nonneg _ _)
     (by rw [Fintype.sum_prod_type]; exact law.stochastic.sum_eq_one) hd hi _ ?_
   intro y hy
   rw [not_or, not_nonempty_iff_eq_empty, not_nonempty_iff_eq_empty] at hy
-  suffices ∀ T : z.Noise (z.flags y.1),
-      born f ((z.operate (z.flags y.1) T).map ρ) = ideal from
+  suffices ∀ T : z.Adversary (z.flags y.1),
+      born f (T.channel.map ρ) = ideal from
     this (d y.1 y.2)
   rw [row_marked z y.1]
   exact hs _ hy.1 hy.2
@@ -421,8 +420,8 @@ theorem state_mixture (t : Chain m w r U) (s : Chain m w r V) (z : Rows G (sites
 theorem mixture (t : Chain m w r U) (s : Chain m w r V) (z : Rows G (sites m r J) A B)
     (x : Wire A Q) (f : Wire B Q → O) {ideal : O → ℝ} (hi : IsProbDist ideal)
     (hs : ∀ F, t.project F = ∅ → s.project F = ∅ →
-      ∀ d : z.Noise (flatten m r (marks F)),
-      born f ((z.operate (flatten m r (marks F)) d).map (Entrance.density x)) = ideal) :
+      ∀ d : z.Adversary (flatten m r (marks F)),
+      born f (d.channel.map (Entrance.density x)) = ideal) :
     z.Accurate x f ideal (strength m w) (2 * amount m w r (Fintype.card J)) :=
   state_mixture t s z (Entrance.density x) (Entrance.density_psd x)
     (by rw [Entrance.density_trace, Complex.one_re]) f hi hs
@@ -543,7 +542,7 @@ theorem Definition20.theorem12_13_spread
       (Fintype.card (region S z.level B) : ℝ) ≤ Fintype.card B * E.cost u.events.length ε ∧
       ∀ (x : Wire A Q) (O : Type) [Fintype O] [DecidableEq O] (f : Wire B Q → O),
         (∀ (Ω : Type) [Fintype Ω] (law : FaultRecordLaw z.rows.net.Live Ω),
-          (∀ i, law.rates i ≤ μ) → ∀ d : ∀ F, Ω → z.rows.Fault F,
+          (∀ i, law.rates i ≤ μ) → ∀ d : ∀ F, Ω → z.rows.Strategy F,
           let out := z.rows.law (repetition S z.level x) (f ∘ z.vote) law d
           IsProbDist out ∧ variation out (expected u x f) ≤ ε) ∧
         (∀ η : ℝ, 0 ≤ η → η < μ →
@@ -588,7 +587,7 @@ theorem Definition20.theorem14_spread
       (Fintype.card (region S z.level B) : ℝ) ≤ Fintype.card B * E.cost u.events.length ε ∧
       ∀ (x : Wire A Q) (O : Type) [Fintype O] [DecidableEq O] (f : Wire B Q → O),
         (∀ (Ω : Type) [Fintype Ω] (law : FaultRecordLaw z.rows.net.Live Ω),
-          (∀ i, law.rates i ≤ μ) → ∀ d : ∀ F, Ω → z.rows.Fault F,
+          (∀ i, law.rates i ≤ μ) → ∀ d : ∀ F, Ω → z.rows.Strategy F,
           let out := z.rows.law (repetition S z.level x) (f ∘ z.vote) law d
           IsProbDist out ∧ variation out (expected u x f) ≤ ε) ∧
         (∀ η : ℝ, 0 ≤ η → η < μ →

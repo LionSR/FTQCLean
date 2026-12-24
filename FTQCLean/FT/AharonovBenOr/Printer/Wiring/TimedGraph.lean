@@ -208,6 +208,18 @@ theorem SameChannel.seq {u : Device Q B S} {v : Device Q D T} {p : S ≃ T}
   intro M
   rw [KrausFamily.map_comp, KrausFamily.map_comp, h, g]
 
+theorem SameChannel.of_ops (e : k.Index ≃ l.Index)
+    (h : ∀ j x y, k.op j x y = l.op (e j) (move Q o x) (move Q i y)) : SameChannel k l i o := by
+  refine SameChannel.of_components (fun a b x y => ?_)
+  rw [component, component, KrausFamily.map_matrixUnit_apply, KrausFamily.map_matrixUnit_apply]
+  exact Fintype.sum_equiv e _ _ fun j => by rw [h, h]
+
+theorem SameChannel.entries (h : SameChannel k l i o) (a b : Wire A Q) (x y : Wire B Q) :
+    component k a b x y =
+      component l (move Q i a) (move Q i b) (move Q o x) (move Q o y) := by
+  have he := congrFun (congrFun (h (Matrix.single (move Q i a) (move Q i b) 1)) x) y
+  rwa [Matrix.submatrix_single_equiv, Equiv.symm_apply_apply, Equiv.symm_apply_apply] at he
+
 end
 
 /-!
@@ -640,6 +652,34 @@ theorem joint_transfer (h : ∀ j, s j = r (i j)) (d : SliceFault Q r) :
   refine sum_congr rfl fun j _ => ?_
   rw [he, he]
 
+/-- The wires of the computation move by `i`, the environment stays. -/
+def withEnvironment (i : A ≃ B) (Z : Ports) : side A Z ≃ side B Z :=
+  Equiv.sumCongr i (Equiv.refl Z)
+
+open Environment in
+theorem interact_transfer {Z : Ports} (h : ∀ j, s j = r (i j))
+    (d : {K : Device Q (side (active r) Z) (side (active r) Z) // K.IsTP}) :
+    ∃ u : {K : Device Q (side (active s) Z) (side (active s) Z) // K.IsTP},
+      SameChannel (interact s u.val) (interact r d.val)
+        (withEnvironment i Z) (withEnvironment i Z) := by
+  let e := move Q (withEnvironment (activeRoute h) Z)
+  let v := move Q (inactiveRoute h)
+  refine ⟨⟨d.val.reindex e e, d.property.reindex e e⟩, .of_ops (Equiv.refl _) fun j x y => ?_⟩
+  have h₁ (x : Wire (side A Z) Q) :
+      (sort r Q Z (move Q (withEnvironment i Z) x)).1 = e (sort s Q Z x).1 := by
+    funext j
+    cases j <;> rfl
+  have h₂ (x : Wire (side A Z) Q) :
+      (sort r Q Z (move Q (withEnvironment i Z) x)).2 = v (sort s Q Z x).2 := rfl
+  change d.val.op j.1 (e (sort s Q Z x).1) (e (sort s Q Z y).1) *
+      (1 : Act Q (inactive s) (inactive s)) (sort s Q Z x).2 (sort s Q Z y).2 =
+    d.val.op j.1 (sort r Q Z (move Q (withEnvironment i Z) x)).1
+      (sort r Q Z (move Q (withEnvironment i Z) y)).1 *
+      (1 : Act Q (inactive r) (inactive r)) (sort r Q Z (move Q (withEnvironment i Z) x)).2
+        (sort r Q Z (move Q (withEnvironment i Z) y)).2
+  rw [h₁, h₁, h₂, h₂]
+  simp only [Matrix.one_apply, v.injective.eq_iff]
+
 end
 
 /-!
@@ -667,6 +707,77 @@ theorem Synchronized.operate (h : Synchronized f g u v i o)
     obtain ⟨p, hp⟩ := ih (fun _ he => ha _ (List.mem_append_right _ he))
       (fun _ he => hb _ (List.mem_append_right _ he)) d.2
     exact ⟨(c, p), ((k.run false (G.intact ℕ)).seq hc).seq hp⟩
+
+section
+
+open Environment
+
+variable {Z : Ports}
+
+theorem SameChannel.beside {k : Device Q A B} {l : Device Q C D} (h : SameChannel k l i o) :
+    SameChannel (tensorDevice k (still Q Z)) (tensorDevice l (still Q Z))
+      (withEnvironment i Z) (withEnvironment o Z) := by
+  refine .of_components fun a b x y => ?_
+  rw [component_tensor, component_tensor, h.entries]
+  rfl
+
+theorem attach_transfer (z : Wire Z Q) :
+    SameChannel (attach A z) (attach C z) i (withEnvironment i Z) := by
+  refine .of_ops (Equiv.refl _) fun j x y => ?_
+  change (1 : Act Q (side A Z) (side A Z)) x (insertAt A z y) =
+    (1 : Act Q (side C Z) (side C Z)) (move Q (withEnvironment i Z) x) (insertAt C z (move Q i y))
+  have he : insertAt C z (move Q i y) = move Q (withEnvironment i Z) (insertAt A z y) := by
+    funext j
+    cases j <;> rfl
+  rw [he]
+  simp only [Matrix.one_apply, (move Q (withEnvironment i Z)).injective.eq_iff]
+
+theorem release_transfer :
+    SameChannel (release (Q := Q) B Z) (release D Z) (withEnvironment o Z) o := by
+  refine .of_ops (Equiv.refl _) fun j x y => ?_
+  change star ((1 : Matrix (Wire B Q × Wire Z Q) (Wire B Q × Wire Z Q) ℂ)
+      (split B Z Q y) (x, j)) =
+    star ((1 : Matrix (Wire D Q × Wire Z Q) (Wire D Q × Wire Z Q) ℂ)
+      (split D Z Q (move Q (withEnvironment o Z) y)) (move Q o x, j))
+  have he : split D Z Q (move Q (withEnvironment o Z) y) =
+      (move Q o (split B Z Q y).1, (split B Z Q y).2) := rfl
+  rw [he]
+  congr 1
+  rw [Matrix.one_apply, Matrix.one_apply]
+  refine if_congr ?_ rfl rfl
+  rw [Prod.ext_iff, Prod.ext_iff]
+  exact and_congr_left' (move Q o).injective.eq_iff.symm
+
+/-- The run on the computation and the environment, on two schedules of one timed graph. -/
+theorem Synchronized.couple (h : Synchronized f g u v i o)
+    (m : ℕ → Bool) (a : J → Bool) (b : I → Bool)
+    (ha : ∀ j ∈ u.net.events, m (f j) = a j)
+    (hb : ∀ j ∈ v.net.events, m (g j) = b j) (d : v.Coupling Z b) :
+    ∃ c : u.Coupling Z a, SameChannel (u.couple Z a c) (v.couple Z b d)
+      (withEnvironment i Z) (withEnvironment o Z) := by
+  induction h with
+  | last k =>
+    obtain ⟨c, hc⟩ := interact_transfer (k.strikes m a b ha hb) d
+    exact ⟨c, (k.run false (G.intact ℕ)).beside.seq hc⟩
+  | cons k _ ih =>
+    have h₀ := k.strikes m a b (fun _ he => ha _ (List.mem_append_left _ he))
+      (fun _ he => hb _ (List.mem_append_left _ he))
+    obtain ⟨c, hc⟩ := interact_transfer h₀ d.1
+    obtain ⟨p, hp⟩ := ih (fun _ he => ha _ (List.mem_append_right _ he))
+      (fun _ he => hb _ (List.mem_append_right _ he)) d.2
+    exact ⟨(c, p), ((k.run false (G.intact ℕ)).beside.seq hc).seq hp⟩
+
+/-- An adversary with memory on one schedule acts as one on every synchronized schedule. -/
+theorem Synchronized.adversary (h : Synchronized f g u v i o)
+    (m : ℕ → Bool) (a : J → Bool) (b : I → Bool)
+    (ha : ∀ j ∈ u.net.events, m (f j) = a j)
+    (hb : ∀ j ∈ v.net.events, m (g j) = b j) (d : v.Adversary b) :
+    ∃ c : u.Adversary a, SameChannel c.channel d.channel i o := by
+  obtain ⟨c, hc⟩ := h.couple m a b ha hb d.act
+  exact ⟨⟨d.environment, d.blank, c⟩,
+    ((attach_transfer d.blank).seq hc).seq release_transfer⟩
+
+end
 
 theorem Numbering.full {a : A → ℕ} (ha : Numbering (A := A) a) :
     Set.range a = Set.Iio (Fintype.card A) := by

@@ -67,7 +67,7 @@ theorem Trial.deploy (t : Chain m w r U) (s : Chain m w r V)
       (fun E => s.coarse wire (φ E) = ∅))
     (hc : Converts φ δ (strength m w)) (hu : (u.thenDo a).Numbered)
     (hd : D.IsTP) (hi : IsProbDist ideal) (hn : limit n ≤ δ)
-    (Y : JointBackend G H n) (p : Y.compiler.Schedule (u.thenDo a) true) :
+    (Y : JointBackend G H n) (p : Y.compiler.Schedule (u.thenDo a)) :
     p.rows.Accurate y g ideal Y.threshold (2 * amount m w r (Fintype.card L)) ∧
     p.rows.net.LocalOutput y g ideal Y.threshold (2 * amount m w r (Fintype.card L)) := by
   have hp := jointLimit_pos n
@@ -227,8 +227,8 @@ theorem StrongTests.bank
   refine ⟨t, U, s, ?_, ?_⟩
   · intro E he X hx
     exact ht.compare _ he X ⟨hx.tp, chosen_full P r u p x b _ hx.mem⟩
-  intro E he X Y hx hy
-  exact ht.read _ he X Y ⟨hx.tp, chosen_full P r u p x b _ hx.mem⟩ hy
+  intro E he L hl R hr
+  exact ht.read _ he L (chosen_full P r u p x b _ hl) R hr
 
 end
 
@@ -257,7 +257,7 @@ theorem Trial.connected (t : Chain m w r U) (s : Chain m w r V)
     (hn : limit n ≤ tolerance Q k (strength m w)) (Y : JointBackend (menu G x) H n) :
     let z := memory x u.ticks u.ticks_pos
     let j := Sum.elim (z.coding S b) y
-    ∀ q : Y.compiler.Schedule (finished z u p a).packed true,
+    ∀ q : Y.compiler.Schedule (finished z u p a).packed,
       q.rows.Accurate j g ideal Y.threshold (2 * amount m w r (Fintype.card I)) ∧
       q.rows.net.LocalOutput j g ideal Y.threshold (2 * amount m w r (Fintype.card I)) := by
   let _ := Fintype.ofFinite J
@@ -414,7 +414,7 @@ def beforeGates (r : ℕ) [DecidableEq (sites m r (J ⊕ B))]
   (finished (cold P r u B x) (bankOut P r u B) (receiving P r p) a).packed
 
 def layout (Y : JointBackend (menu G x) H n)
-    (q : Y.compiler.Schedule (beforeGates P u p x r a) true) : Panel H A B :=
+    (q : Y.compiler.Schedule (beforeGates P u p x r a)) : Panel H A B :=
   ⟨_, _, Ports.of _, q.rows, fromPin S A r (cold P r u B x), R.ballot r B⟩
 
 omit [DecidableEq J] [Nonempty B] [Fintype J] in
@@ -457,7 +457,7 @@ theorem layout_report (hr : RecoveryRange c v)
     (ht : (original (bankOut P r u B) (receiving P r p) a).Timed)
     (ha : (tail P R r (u.thenDo p)).body = some a)
     (Y : JointBackend (menu G x) H n)
-    (q : Y.compiler.Schedule (beforeGates P u p x r a) true)
+    (q : Y.compiler.Schedule (beforeGates P u p x r a))
     (b : Wire A Q) (f : Wire B Q → O)
     (h : StrongTests c v P R (front (chosenRun u x b p)) (Release.leaf J B) w r) :
     (layout P R u p x Y q).Gives b f ((chosenRun u x b p).expected f) Y.threshold
@@ -507,7 +507,7 @@ theorem layout_cost (hs : P.Schedule d b)
     (hn : (u.thenDo p).events.Nodup) (ht : (u.thenDo p).Timed)
     (ha : (tail P R r (u.thenDo p)).body = some a)
     (Y : JointBackend (menu G x) H n)
-    (q : Y.compiler.Schedule (beforeGates P u p x r a) true) :
+    (q : Y.compiler.Schedule (beforeGates P u p x r a)) :
     selectionCost S r m d (max b R.body.space) (d + R.body.ticks)
       Y.slots Y.width Y.ticks u p (layout P R u p x Y q) := by
   let _ := occupied (A := A) (S := S) r

@@ -273,15 +273,13 @@ theorem prime_full (u : Net G J A B) (p : Plan Q A) (h : J → Bool) (x : Wire A
 /-!
 ## Retaining the cut before the terminal reader
 
-Only the prefix is tested at one basis point. The later channel
-must preserve trace on all inputs, as needed by the readout lemma.
+Only the first part is tested at one basis point.
 -/
 
 def ReaderCut (h : J → Bool) :
     {A B : Ports} → Net G J A B → Pull Q A B → Prop
   | _, _, .thenDo u v, L =>
-    ∃ X ∈ u.full (G.intact _) h, ∃ Y ∈ v.full (G.intact _) h,
-      Y 1 = 1 ∧ L = X.comp Y
+    ∃ X ∈ u.full (G.intact _) h, (X, L) ∈ cutPairs (u.full (G.intact _) h) (v.full (G.intact _) h)
   | _, _, .gate _ _, _ => True
   | _, _, .both _ _, _ => True
   | _, _, .wires _ _ _, _ => True
@@ -292,6 +290,27 @@ structure AtInput (u : Net G J A B) (h : J → Bool) (x : Wire A Q) (L : Pull Q 
   norm : L 1 x x = 1
   cut : u.ReaderCut h L
 
+/-- Every pair on a cut agrees at one basis input with a pair for the original first gates. -/
+theorem prime_cut (u : Net G J A B) (v : Net G J B C) (p : Plan Q A) (h : J → Bool)
+    (x : Wire A Q) {K : Pull Q A B} {M : Pull Q A C}
+    (hm : (K, M) ∈ cutPairs ((u.primeInputs p).full ((alphabet G).intact _) h)
+      (v.full (G.intact _) h)) :
+    ∃ K' M', (K', M') ∈ cutPairs (u.full (G.intact _) h) (v.full (G.intact _) h) ∧
+      Point.Matches x (value p x) K K' ∧ Point.Matches x (value p x) M M' := by
+  refine Submodule.span_induction (p := fun q _ => ∃ K' M',
+    (K', M') ∈ cutPairs (u.full (G.intact _) h) (v.full (G.intact _) h) ∧
+      Point.Matches x (value p x) q.1 K' ∧ Point.Matches x (value p x) q.2 M') ?_ ?_ ?_ ?_ hm
+  · rintro _ ⟨L, hl, R, hr, h₁, rfl⟩
+    obtain ⟨T, ht, he⟩ := prime_full u p h x hl
+    exact ⟨T, _, cut_mem ht hr h₁, he, fun X => he (R X)⟩
+  · exact ⟨0, 0, Submodule.zero_mem _, fun _ => rfl, fun _ => rfl⟩
+  · rintro q q' _ _ ⟨K, M, hm, h₁, h₂⟩ ⟨K', M', hm', h₁', h₂'⟩
+    exact ⟨_, _, Submodule.add_mem _ hm hm', fun X => congrArg₂ (· + ·) (h₁ X) (h₁' X),
+      fun X => congrArg₂ (· + ·) (h₂ X) (h₂' X)⟩
+  · rintro a q _ ⟨K, M, hm, h₁, h₂⟩
+    exact ⟨_, _, Submodule.smul_mem _ a hm, fun X => congrArg (a * ·) (h₁ X),
+      fun X => congrArg (a * ·) (h₂ X)⟩
+
 theorem at_input (u : Net G J A B) (p : Plan Q A) (x : Wire A Q) {h : J → Bool}
     {M : Device Q A B} (ha : (u.primeInputs p).Accounts ((alphabet G).intact _) h M) :
     ∃ R, u.AtInput h (value p x) R ∧ Point.Matches x (value p x) M.adjoint.map R := by
@@ -301,15 +320,11 @@ theorem at_input (u : Net G J A B) (p : Plan Q A) (x : Wire A Q) {h : J → Bool
   obtain ⟨R, hr, he⟩ := prime_full u p h x ha.mem
   cases u with
   | thenDo u v =>
-    obtain ⟨X, Y, hx, hy, rfl⟩ := ha.stages
-    obtain ⟨T, ht, he'⟩ := prime_full u p h x hx.mem
-    have hm := hy.mem
+    obtain ⟨X, hx, hm⟩ := ha.stages
+    change _ ∈ cutPairs _ ((v.primeInputs none).full _ h) at hm
     rw [prime_none] at hm
-    have eq : Point.Matches x (value p x) (Y.comp X).adjoint.map (T.comp Y.adjoint.map) := by
-      intro Z
-      rw [pull_comp]
-      exact he' _
-    exact ⟨_, ⟨full_seq ht hm, hn _ eq, T, ht, _, hm, pull_one _ hy.tp, rfl⟩, eq⟩
+    obtain ⟨K, M', hc, _, eq⟩ := prime_cut u v p h x hm
+    exact ⟨M', ⟨(cut_full hc).2, hn _ eq, K, (cut_full hc).1, hc⟩, eq⟩
   | _ => exact ⟨R, ⟨hr, hn R he, True.intro⟩, he⟩
 
 end Net
@@ -320,10 +335,6 @@ end Net
 The test point and the observables use opposite directions of the
 same digit equivalence. Occurrence numbers do not change.
 -/
-
-theorem gather_one (M : Pull Q (grid A S) (grid B S)) :
-    gather M 1 = blocks (M 1) := by
-  rw [gather_apply, Matrix.submatrix_one_equiv]
 
 namespace Net
 
@@ -336,10 +347,9 @@ theorem unroll_point {L : Alphabet (words S Q)} {u : Net L J A B} {h : J → Boo
     exact hu.norm
   cases u with
   | thenDo u v =>
-    obtain ⟨X, hx, Y, hy, he, rfl⟩ := hu.cut
-    refine ⟨gather X, unroll_full _ _ hx, gather Y, unroll_full _ _ hy, ?_, rfl⟩
-    rw [gather_one, he]
-    exact Matrix.submatrix_one_equiv _
+    obtain ⟨X, hx, hm⟩ := hu.cut
+    exact ⟨gather X, unroll_full _ _ hx, gather_cut (cut_mono (unroll_full _ _)
+      (unroll_full _ _) hm)⟩
   | _ => exact True.intro
 
 theorem index_point (u : Net G J A B) (i : J → O) (a : O → Bool) (b : J → Bool)
@@ -348,12 +358,12 @@ theorem index_point (u : Net G J A B) (i : J → O) (a : O → Bool) (b : J → 
   refine ⟨by rw [← full_index u i a b he]; exact hu.mem, hu.norm, ?_⟩
   cases u with
   | thenDo u v =>
-    obtain ⟨X, hx, Y, hy, he', rfl⟩ := hu.cut
-    refine ⟨X, ?_, Y, ?_, he', rfl⟩
-    · rw [← full_index u i a b (fun j hj => he j (by simp [events, hj]))]
-      exact hx
-    rw [← full_index v i a b (fun j hj => he j (by simp [events, hj]))]
-    exact hy
+    obtain ⟨X, hx, hm⟩ := hu.cut
+    have hu' := full_index u i a b fun j hj => he j (by simp [events, hj])
+    have hv' := full_index v i a b fun j hj => he j (by simp [events, hj])
+    refine ⟨X, hu' ▸ hx, ?_⟩
+    rw [← hu', ← hv']
+    exact hm
   | _ => exact True.intro
 
 end Net
@@ -458,14 +468,13 @@ theorem Terminal.point_before [Finite O] [DecidableEq O]
       simp [KrausFamily.map_single]
     rw [hd] at he
     rw [Point.outcome, Point.outcome, he]
-  obtain ⟨K, hk, D, hd, he, rfl⟩ := hm.cut
+  obtain ⟨K, hk, hc⟩ := hm.cut
   refine ⟨K, hk, ?_, ?_⟩
-  · have hh := hm.norm
-    rw [LinearMap.comp_apply, he] at hh
-    exact hh
+  · rw [← cut_one hc]
+    exact hm.norm
   funext b
-  rw [Point.outcome, Point.outcome, LinearMap.comp_apply,
-    hv.complete_before (t.full_le _ hd) he hu (w.full_le _ hk)]
+  rw [Point.outcome, Point.outcome, cut_value hc fun _ hl _ hr h₁ =>
+    hv.complete_before (t.full_le _ hr) h₁ hu (w.full_le _ hl) b]
 
 end
 

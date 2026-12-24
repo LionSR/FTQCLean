@@ -87,10 +87,10 @@ example :
           (ports big r A) (ports big r B)),
         z.net.events.Nodup ∧ z.net.Timed ∧ C.Holds u z.net (Fintype.card A) ε ∧
         ∀ (x : Wire A big) (η : ℝ), 0 ≤ η → η < q → η ≤ 1 →
-        ∀ d : ∀ F, z.Fault F,
+        ∀ d : ∀ F, z.Strategy F,
         let out := fun y => ∑ F : Finset z.net.Live, η ^ F.card * (1 - η) ^ Fᶜ.card *
           SupportedChannel.born (readQudits a g r B)
-            ((z.operate (z.flags F) (d F)).map
+            ((d F).channel.map
               (Entrance.density (Entrance.copies Sites big FieldLetter r x))) y
         IsProbDist out ∧ (∑ y, |out y - Entrance.expected u x id y|) ≤ ε := by
   obtain ⟨a, g, q, hq, hs⟩ := theorem12_13 _ kit valid (target_letters _)

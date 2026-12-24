@@ -409,7 +409,7 @@ theorem theorem12_13 {T : Ports} (G : Alphabet T) (W : Target.SetUp T)
         ∀ η : ℝ, 0 ≤ η → η < q →
           let y := Entrance.copies Sites T Q₁ r x
           let report := f ∘ readQudits g a r B
-          (η ≤ 1 → ∀ d : ∀ F, z.Fault F,
+          (η ≤ 1 → ∀ d : ∀ F, z.Strategy F,
             let out := z.sampled y report η d
             IsProbDist out ∧ Entrance.variation out (Entrance.expected u x f) ≤ ε) ∧
           (∀ d : PostGate G.clocked I, d.Within η →
@@ -472,7 +472,7 @@ theorem theorem12 {T S : Ports} {e ℓ : ℕ} (G : Alphabet T) (W : Target.SetUp
         ∀ η : ℝ, 0 ≤ η → η < q →
           let y := Entrance.copies Sites T Q₁ r x
           let report := f ∘ readQudits g a r B
-          η ≤ 1 → ∀ d : ∀ F, z.Fault F,
+          η ≤ 1 → ∀ d : ∀ F, z.Strategy F,
             let out := z.sampled y report η d
             IsProbDist out ∧ Entrance.variation out (Entrance.expected u x f) ≤ ε := by
   obtain ⟨g, a, q, hq, hs⟩ := theorem12_13 G W c.universal c.uses hb c.clean

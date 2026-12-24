@@ -78,10 +78,10 @@ example :
         (z.net.ticks : ℝ) ≤ u.ticks * C.time.cost u.events.length ε ∧
         (z.net.events.length : ℝ) ≤ u.events.length * C.size.cost u.events.length ε ∧
         ∀ (x : Wire A bit) (η : ℝ), 0 ≤ η → η ≤ 1 → η < q →
-        ∀ d : ∀ F, z.Fault F,
+        ∀ d : ∀ F, z.Strategy F,
         let out := fun y => ∑ F : Finset z.net.Live, η ^ F.card * (1 - η) ^ Fᶜ.card *
           SupportedChannel.born (tallyBits r B)
-            ((z.operate (z.flags F) (d F)).map (Entrance.density (supply r x))) y
+            ((d F).channel.map (Entrance.density (supply r x))) y
         IsProbDist out ∧ (∑ y, |out y - Entrance.expected u x id y|) ≤ ε := by
   obtain ⟨q, C, hq, hs⟩ := theorem12_qubits hardware valid
   refine ⟨q, C, hq, ?_⟩
@@ -99,7 +99,7 @@ example (K : Target.SetUp bit) (hk : K.Valid) :
         ∀ (x : Wire A bit) (O : Type) [Fintype O] [DecidableEq O]
           (f : Wire B bit → O),
         (∀ (Ω : Type) [Fintype Ω] (p : FaultRecordLaw z.net.Live Ω),
-          (∀ i, p.rates i ≤ q) → ∀ d : ∀ F, Ω → z.Fault F,
+          (∀ i, p.rates i ≤ q) → ∀ d : ∀ F, Ω → z.Strategy F,
           let out := z.law (supply r x) (f ∘ tallyBits r B) p d
           IsProbDist out ∧ Entrance.variation out (Entrance.expected u x f) ≤ ε) ∧
         (∀ η : ℝ, 0 ≤ η → η < q →

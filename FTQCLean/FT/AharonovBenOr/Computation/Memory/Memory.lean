@@ -473,22 +473,22 @@ theorem ordered : Reorders (z.net S) (z.rows S).net :=
 theorem stochastic (hz : Charge z.bad δ (128 * δ)) (hδ : 0 ≤ δ)
     (b : Wire S Q) (T : Finset S) {Ω : Type} [Fintype Ω]
     (law : FaultRecordLaw (z.rows S).net.Live Ω) (hb : ∀ i, law.rates i ≤ δ)
-    (d : ∀ F, Ω → (z.rows S).Fault F) :
+    (d : ∀ F, Ω → (z.rows S).Strategy F) :
     IsProbDist ((z.rows S).law (z.coding S b) (wrong b T) law d) ∧
     (z.rows S).law (z.coding S b) (wrong b T) law d true ≤ (128 * δ) ^ T.card := by
   let r := z.rows S
   let out (y : Finset r.net.Live × Ω) := born (wrong b T)
-    ((r.operate (r.flags y.1) (d y.1 y.2)).map (density (z.coding S b)))
+    ((d y.1 y.2).channel.map (density (z.coding S b)))
   have hd (y) : IsProbDist (out y) := by
     refine born_dist _ (KrausFamily.map_posSemidef _ (density_psd _)) ?_
-    rw [KrausFamily.trace_map (r.operate_tp _ _), density_trace, Complex.one_re]
+    rw [KrausFamily.trace_map (d y.1 y.2).channel_tp, density_trace, Complex.one_re]
   refine ⟨mix_isProbDist law out hd,
     (z.tests S).actual (fun _ => hz) hδ (by positivity) law r.ledger
       (injective_rate law r.ledger hδ hb) out hd T true ?_⟩
   intro y hy
   rw [← map_eq_image] at hy
   exact z.report S b (fun _ hi => of_decide_eq_true hi) hy
-    ((z.net S).response_le _ ((z.ordered S).response _ (r.operate_mem _ _)))
+    ((z.net S).response_le _ ((z.ordered S).response _ (d y.1 y.2).channel_mem))
 
 end Relay
 

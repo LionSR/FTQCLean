@@ -150,9 +150,9 @@ theorem through_exact {M : Device Q C F}
 variable [DecidableEq I]
 
 def averageMap {Ω : Type} [Fintype Ω] (E : Device Q A C) (D : Device Q F B)
-    (x : Rows G I C F) (p : FaultRecordLaw x.net.Live Ω) (d : ∀ s, Ω → x.Fault s) :=
+    (x : Rows G I C F) (p : FaultRecordLaw x.net.Live Ω) (d : ∀ s, Ω → x.Strategy s) :=
   combine (fun y : Finset x.net.Live × Ω => p.joint y.1 y.2)
-    fun y => through E D (x.operate (x.flags y.1) (d y.1 y.2))
+    fun y => through E D (d y.1 y.2).channel
 
 structure Channel (E : Device Q A C) (D : Device Q F B) (x : Rows G I C F)
     (u : Net K J A B) (μ ε : ℝ) : Prop where
@@ -380,16 +380,16 @@ theorem Agrees.joint_bound (h : Agrees E D u b t) (he : E.IsTP) (hd : D.IsTP)
         (2 * amount m w r (Fintype.card J)) := by
   intro z p hq d
   let L := fun y : Finset z.net.Live × Ω =>
-    through E D (z.operate (z.flags y.1) (d y.1 y.2))
-  have hl (y) : Diamond (L y) 1 := through_bound he hd (z.operate_tp _ _)
+    through E D (d y.1 y.2).channel
+  have hl (y) : Diamond (L y) 1 := through_bound he hd (d y.1 y.2).channel_tp
   have hv (y : Finset z.net.Live × Ω)
       (hy : ¬(t.coarse (rowLocation z) y.1).Nonempty) : L y = u.ideal.map := by
-    suffices ∀ T : z.Noise (z.flags y.1),
-        through E D (z.operate (z.flags y.1) T) = u.ideal.map from this (d y.1 y.2)
+    suffices ∀ T : z.Adversary (z.flags y.1),
+        through E D T.channel = u.ideal.map from this (d y.1 y.2)
     rw [row_marked z y.1]
     intro T
     exact h (pull (rowLocation z) y.1) (not_nonempty_iff_eq_empty.mp hy) _
-      (z.operate_tp _ T) (.inl (b.adversarial_mem ht _ T))
+      T.channel_tp (.inl ((b.timeline_spec ht).response _ T.channel_mem))
   have hh := except_diamond (p := fun y : Finset z.net.Live × Ω => p.joint y.1 y.2)
     (fun _ => p.joint_nonneg _ _) (by rw [Fintype.sum_prod_type]; exact p.stochastic.sum_eq_one)
     hl (Diamond.tp u.ideal_tp) (fun y => (t.coarse (rowLocation z) y.1).Nonempty) hv
@@ -758,7 +758,7 @@ theorem Definition20.theorem14_closed
       (Fintype.card (region S z.level B) : ℝ) ≤ Fintype.card B * E.cost u.events.length ε ∧
       ∀ (O : Type) [Fintype O] [DecidableEq O] (f : Wire B Q → O),
         (∀ (Ω : Type) [Fintype Ω] (law : FaultRecordLaw z.rows.net.Live Ω),
-          (∀ i, law.rates i ≤ μ) → ∀ d : ∀ F, Ω → z.rows.Fault F,
+          (∀ i, law.rates i ≤ μ) → ∀ d : ∀ F, Ω → z.rows.Strategy F,
           let out := z.rows.law z.blank (f ∘ z.vote) law d
           IsProbDist out ∧ variation out (u.expected f) ≤ ε) ∧
         (∀ η : ℝ, 0 ≤ η → η ≤ μ →

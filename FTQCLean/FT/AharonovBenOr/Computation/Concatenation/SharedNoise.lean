@@ -29,16 +29,17 @@ variable [Nonempty T] [Fintype O] [DecidableEq O]
 
 /-- A compiled circuit on a classical input, with a function `f` of its output, as a noisy
 circuit. Its locations are the gates and waits. The noise of a fault path is one arbitrary joint
-channel on the struck wires in every time step. -/
+channel on the struck wires and an environment in every time step. The environment is blank at the
+start and persists between the time steps. -/
 def ComputationCode.Seam.Panel.noisyCircuit (z : Seam.Panel H A B) (x : Wire A T)
     (f : Wire B T → O) :
     NoisyCircuit z.rows.net.Live O where
-  Real F := z.rows.Fault F
-  out {F} d := born (f ∘ z.read) ((z.rows.operate (z.rows.flags F) d).map (density (x ∘ z.source)))
+  Real F := z.rows.Strategy F
+  out {F} d := born (f ∘ z.read) (d.channel.map (density (x ∘ z.source)))
   ideal := born (f ∘ z.read) (z.rows.net.ideal.map (density (x ∘ z.source)))
-  isProbDist_out d := d.output_dist _ _
+  isProbDist_out d := Rows.Strategy.output_dist _ _ d
   isProbDist_ideal := expected_dist z.rows.net _ _
-  out_empty d := by rw [quiet_map z.rows d]
+  out_empty d := by rw [quiet_channel z.rows d.channel_tp d.channel_mem]
 
 variable [Fintype I]
 
@@ -59,10 +60,10 @@ def ComputationCode.Seam.Panel.record (z : Seam.Panel H A B) {x : Wire A T} {f :
 theorem ComputationCode.Seam.Panel.exists_law (z : Seam.Panel H A B) (x : Wire A T)
     (f : Wire B T → O)
     (ν : AdvNoise (z.noisyCircuit x f) I) :
-    ∃ d : ∀ F, I → z.rows.Fault F,
+    ∃ d : ∀ F, I → z.rows.Strategy F,
       z.rows.law (x ∘ z.source) (f ∘ z.read) (z.record ν) d = ν.out := by
-  let d (F) (i : I) : z.rows.Fault F :=
-    if h : ν.path i = F then h ▸ ν.real i else z.rows.idle _
+  let d (F) (i : I) : z.rows.Strategy F :=
+    if h : ν.path i = F then h ▸ ν.real i else z.rows.passive _
   refine ⟨d, funext fun o => ?_⟩
   rw [Rows.law, PhysicalClock.mix, Fintype.sum_prod_type, sum_comm]
   refine sum_congr rfl fun i _ => ?_

@@ -84,7 +84,7 @@ variable [DecidableEq J] [Fintype J] [DecidableEq O] [Fintype O]
 
 theorem replay_pair (t : Chain m w r U) (t' : Chain m w r V)
     (c : L.Calibration δ)
-    (p : L.Schedule u true) (hu : u.Numbered)
+    (p : L.Schedule u) (hu : u.Numbered)
     (x : Wire A Q) (f : Wire B Q → O) {ideal : O → ℝ} (hi : IsProbDist ideal)
     (wire : I × Address m r → Option J) (hw : ReuseLE wire 1)
     (hgood : ∀ F : Finset J, t.coarse wire F = ∅ → t'.coarse wire F = ∅ →
@@ -103,7 +103,7 @@ theorem replay_pair (t : Chain m w r U) (t' : Chain m w r V)
   let b := Draw.withCoins a J δ hδ h₁
   let w (y : Finset (p.rows.net.Live ⊕ J) × Ω) := out (z y) y.1.toRight
   have ho (y) : IsProbDist (w y) := by
-    have ht := ((p.replay _ (d (z y).1 (z y).2)).support (c.virtual y.1.toRight)).tp
+    have ht := ((p.replay _ (d (z y).1 (z y).2)).accounts (c.virtual y.1.toRight)).tp
     refine born_dist _ ((M (z y) y.1.toRight).map_posSemidef (Entrance.density_psd x)) ?_
     rw [KrausFamily.trace_map ht, Entrance.density_trace, Complex.one_re]
   have ha : p.rows.law x f a d = mix b w := by
@@ -224,7 +224,7 @@ theorem compiled_joint {u : Net K J A B} {v : Net G I A B}
     {g : Adapter Q (words F T)}
     (Y : JointBackend (InputMap.alphabet (g.gates G)) V (accuracyIndex m a))
     (j : InputMap.Plan T (grid (region S r A) F)) (y : Wire (grid (region S r A) F) T)
-    (z : Y.compiler.Schedule ((g.expand (physical P L R r v)).primeInputs j) true)
+    (z : Y.compiler.Schedule ((g.expand (physical P L R r v)).primeInputs j))
     (x : Wire A Q) (f : Wire B Q → O)
     (hy : InputMap.value j y = g.load (repetition S r x)) :
     z.rows.Accurate y (f ∘ R.ballot r B ∘ g.read)
@@ -296,7 +296,7 @@ variable {u : Net U J A B} {z : Net G I C D}
 
 theorem charged_bill (j : InputMap.Plan T (grid C F))
     (Y : JointBackend (InputMap.alphabet (g.gates G)) V k)
-    (P : Y.compiler.Schedule ((g.expand z).primeInputs j) true)
+    (P : Y.compiler.Schedule ((g.expand z).primeInputs j))
     (hn : z.events.Nodup) (ht : z.Timed)
     (h : Resources (a.expand u) z w d s m t p ε) :
     P.rows.net.events.Nodup ∧ P.rows.net.Timed ∧
@@ -337,7 +337,7 @@ theorem compiled_copies {u : Net U J A B} {v : Net G I (grid A E) (grid B E)}
     (he : 0 < ε)
     (Y : JointBackend (InputMap.alphabet (g.gates G)) V (accuracyIndex m l))
     (P' : Y.compiler.Schedule
-      ((g.expand (physical P L R r v)).primeInputs (selection S r A a g)) true) :
+      ((g.expand (physical P L R r v)).primeInputs (selection S r A a g))) :
     JointCompiled u P'.rows
       (copies S E F r)
       (a.read ∘ R.ballot r (grid B E) ∘ g.read)
@@ -498,7 +498,7 @@ theorem Definition20.theorem14_two_spread
           let x' := Entrance.copies S T Q r x
           let f' := f ∘ a.read ∘ Y.reader.ballot r (grid B T) ∘ g.read
           (∀ (Ω : Type) [Fintype Ω] (p : FaultRecordLaw z.net.Live Ω),
-            (∀ i, p.rates i ≤ μ) → ∀ d : ∀ F, Ω → z.Fault F,
+            (∀ i, p.rates i ≤ μ) → ∀ d : ∀ F, Ω → z.Strategy F,
             let out := z.law x' f' p d
             IsProbDist out ∧ variation out (expected u x f) ≤ ε) ∧
           (∀ η : ℝ, 0 ≤ η → η < μ →

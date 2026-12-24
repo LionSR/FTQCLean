@@ -67,6 +67,17 @@ theorem full_seq {v : Net G J B C} {R : Pull Q B C}
     (hl : L ∈ u.full d h) (hr : R ∈ v.full d h) : L.comp R ∈ (u.thenDo v).full d h :=
   paired_mem cascade hl hr
 
+theorem cut_full {v : Net G J B C} {d : Hardware G J} {h : J → Bool} {K : Pull Q A B}
+    {u : Net G J A B} {M : Pull Q A C}
+    (hm : (K, M) ∈ cutPairs (u.full d h) (v.full d h)) :
+    K ∈ u.full d h ∧ M ∈ (u.thenDo v).full d h := by
+  have hh : cutPairs (u.full d h) (v.full d h) ≤
+      (u.full d h).prod ((u.thenDo v).full d h) := by
+    apply Submodule.span_le.mpr
+    rintro _ ⟨L, hl, R, hr, _, rfl⟩
+    exact ⟨hl, full_seq hl hr⟩
+  exact hh hm
+
 theorem full_both {v : Net G J C D} {R : Pull Q C D}
     (hl : L ∈ u.full d h) (hr : R ∈ v.full d h) : pullPair L R ∈ (u.both v).full d h :=
   paired_mem weaving hl hr
@@ -182,6 +193,26 @@ theorem full_ideal (h : J → Bool) (u : Net G J A B) :
   | wires u i o hu =>
     rw [← show u.ideal.reindex (move Q i) (move Q o) = (u.wires i o).ideal from rfl,
       ← realign_pull]
+    exact full_wires i o hu
+
+theorem full_powered (d : Hardware G J) (h : J → Bool) (u : Net G J A B) :
+    (u.run (fun _ => true) d).adjoint.map ∈ u.full d h := by
+  induction u with
+  | gate j g =>
+    rw [full]
+    split
+    · exact Submodule.mem_top
+    exact Submodule.subset_span rfl
+  | thenDo u v hu hv =>
+    have he : ((v.run (fun _ => true) d).comp (u.run (fun _ => true) d)).adjoint.map =
+        (u.run (fun _ => true) d).adjoint.map.comp (v.run (fun _ => true) d).adjoint.map :=
+      LinearMap.ext (pull_comp _ _)
+    exact he.symm ▸ full_seq hu hv
+  | both u v hu hv =>
+    rw [run, ← pullPair_pull]
+    exact full_both hu hv
+  | wires u i o hu =>
+    rw [run, ← realign_pull]
     exact full_wires i o hu
 
 end Net
@@ -352,12 +383,11 @@ end Entrance
 end
 
 /-!
-## A complete channel on each side of a cut
+## The two parts of a cut run
 
-The span alone allows trace to be exchanged between the prefix and
-the voter. At a sequential cut require both stages to be trace
-preserving. The cut sits outside a parallel layer so no factorization
-between the gates in a layer is needed.
+A run of two consecutive circuits comes with a channel for the first part. The pair of the two lies
+in the space `cutPairs`. For memoryless noise the second part is a channel of its own
+(`Supports.seq`). With an environment that crosses the cut it is not (`Environment.cut_slice`).
 -/
 
 namespace Net
@@ -372,7 +402,8 @@ structure Supports (d : Hardware G J) (h : J → Bool) (u : Net G J A B)
 
 def Separate (d : Hardware G J) (h : J → Bool) :
     {A B : Ports} → Net G J A B → Device Q A B → Prop
-  | _, _, .thenDo u v, M => ∃ X Y, Supports d h u X ∧ Supports d h v Y ∧ M = Y.comp X
+  | _, _, .thenDo u v, M => ∃ X, Supports d h u X ∧
+    (X.adjoint.map, M.adjoint.map) ∈ cutPairs (full d h u) (full d h v)
   | _, _, .gate _ _, _ => True
   | _, _, .both _ _, _ => True
   | _, _, .wires _ _ _, _ => True
@@ -385,7 +416,9 @@ theorem Supports.seq (hu : u.Supports d h M) (hv : v.Supports d h N) :
     (u.thenDo v).Accounts d h (N.comp M) := by
   have he : (N.comp M).adjoint.map = M.adjoint.map.comp N.adjoint.map :=
     LinearMap.ext (pull_comp _ _)
-  exact ⟨⟨hv.tp.comp hu.tp, he.symm ▸ full_seq hu.mem hv.mem⟩, M, N, hu, hv, rfl⟩
+  refine ⟨⟨hv.tp.comp hu.tp, he.symm ▸ full_seq hu.mem hv.mem⟩, M, hu, ?_⟩
+  rw [he]
+  exact cut_mem hu.mem hv.mem (pull_one _ hv.tp)
 
 theorem Supports.widen (hu : u.Supports d h M)
     (hl : ∀ j, k j = false → h j = false)
@@ -399,8 +432,8 @@ theorem Accounts.widen (hu : u.Accounts d h M)
   refine ⟨hu.toSupports.widen hl he, ?_⟩
   cases u with
   | thenDo u v =>
-    obtain ⟨X, Y, hx, hy, rfl⟩ := hu.stages
-    exact ⟨X, Y, hx.widen hl he, hy.widen hl he, rfl⟩
+    obtain ⟨X, hx, hm⟩ := hu.stages
+    exact ⟨X, hx.widen hl he, cut_mono (full_widen hl he _) (full_widen hl he _) hm⟩
   | _ => exact True.intro
 
 theorem full_index {I : Type} (u : Net G J A B) (e : J → I) (a : I → Bool) (b : J → Bool)
@@ -419,12 +452,12 @@ theorem index_accounts (u : Net G J A B) (i : J → O) (a : O → Bool) (b : J �
   refine ⟨⟨hu.tp, by rw [← full_index u i a b he]; exact hu.mem⟩, ?_⟩
   cases u with
   | thenDo u v =>
-    obtain ⟨X, Y, hx, hy, rfl⟩ := hu.stages
-    refine ⟨X, Y, ⟨hx.tp, ?_⟩, ⟨hy.tp, ?_⟩, rfl⟩
-    · rw [← full_index u i a b (fun j hj => he j (by simp [events, hj]))]
-      exact hx.mem
-    rw [← full_index v i a b (fun j hj => he j (by simp [events, hj]))]
-    exact hy.mem
+    obtain ⟨X, hx, hm⟩ := hu.stages
+    have hu' := full_index u i a b fun j hj => he j (by simp [events, hj])
+    have hv' := full_index v i a b fun j hj => he j (by simp [events, hj])
+    refine ⟨X, ⟨hx.tp, hu' ▸ hx.mem⟩, ?_⟩
+    rw [← hu', ← hv']
+    exact hm
   | _ => exact True.intro
 
 end Net
@@ -458,9 +491,8 @@ theorem Terminal.full_before {v : Terminal G J B} {u w : Net G J A B}
     rw [KrausFamily.map_comp, show D = KrausFamily.single (1 : Act Q B B) from rfl,
       KrausFamily.map_single, Matrix.conjTranspose_one, Matrix.one_mul, Matrix.mul_one] at he
     exact ⟨M, hm.toSupports, he⟩
-  obtain ⟨K, D, hk, hd, rfl⟩ := hm.stages
-  exact ⟨K, hk, hv.output_before (K := K) (D := D) hu (w.full_le _ hk.mem)
-    (t.full_le _ hd.mem) hd.tp X⟩
+  obtain ⟨K, hk, hp⟩ := hm.stages
+  exact ⟨K, hk, hv.output_cut hu (cut_mono (w.full_le _) (t.full_le _) hp) X⟩
 
 namespace Entrance
 
@@ -516,6 +548,10 @@ def gather : Pull Q (grid A S) (grid B S) →ₗ[ℂ] Pull (words S Q) A B where
 theorem gather_apply (M : Pull Q (grid A S) (grid B S)) (X : Act (words S Q) B B) :
     gather M X = blocks (M (X.submatrix (collect B S Q) (collect B S Q))) := rfl
 
+theorem gather_one (M : Pull Q (grid A S) (grid B S)) :
+    gather M 1 = blocks (M 1) := by
+  rw [gather_apply, Matrix.submatrix_one_equiv]
+
 theorem gather_pull (M : Device Q (grid A S) (grid B S)) :
     gather M.adjoint.map = (regroup M).adjoint.map := by
   apply LinearMap.ext
@@ -535,6 +571,15 @@ theorem gather_both (M : Pull Q (grid A S) (grid B S)) (N : Pull Q (grid C S) (g
     (rename (splitGrid B D S) (splitGrid B D S) (beside U V))) = _
   rw [realign_eq, pullPair_apply, pullPair_apply]
   rfl
+
+theorem gather_cut {U : PullSpace (words S Q) A B} {V : PullSpace (words S Q) B C}
+    {K : Pull Q (grid A S) (grid B S)} {M : Pull Q (grid A S) (grid C S)}
+    (hm : (K, M) ∈ cutPairs (U.comap gather) (V.comap gather)) :
+    (gather K, gather M) ∈ cutPairs U V := by
+  refine cut_map gather gather hm fun L hl R hr h₁ => ?_
+  refine cut_mem (L := gather L) (R := gather R) hl hr ?_
+  rw [gather_one, h₁]
+  exact Matrix.submatrix_one_equiv _
 
 namespace Net
 
@@ -578,8 +623,10 @@ theorem unroll_accounts {h : J → Bool} {u : Net L J A B}
   refine ⟨unroll_supports hu.toSupports, ?_⟩
   cases u with
   | thenDo u v =>
-    obtain ⟨X, Y, hx, hy, rfl⟩ := hu.stages
-    exact ⟨_, _, unroll_supports hx, unroll_supports hy, regroup_comp Y X⟩
+    obtain ⟨X, hx, hm⟩ := hu.stages
+    refine ⟨_, unroll_supports hx, ?_⟩
+    rw [← gather_pull, ← gather_pull]
+    exact gather_cut (cut_mono (unroll_full _ _) (unroll_full _ _) hm)
   | _ => exact True.intro
 
 end Net

@@ -382,44 +382,13 @@ theorem output (hv : v.Records u h f g) {K : Device Q A B} {D : Device Q B B}
   funext z
   rw [born, born, trace_dual, trace_dual, pull_comp, hv.pull_complete hd (pull_one _ ht) hk]
 
+/-- The same law for the two parts of a cut run. -/
+theorem pull_cut (hv : v.Records u h f g) {K M : Pull Q A B}
+    (hm : (K, M) ∈ cutPairs (u.response h) (cross (v.directions h))) (z : O) :
+    M (test g z) = K (test f z) :=
+  cut_value hm fun _ hl _ hr h₁ => hv.pull_complete hr h₁ (u.response_le _ hl) z
+
 end Terminal.Records
-
-/-!
-## One joint noise draw per actual time step
-
-The cut before the first decoder separates two consecutive sets
-of time steps. Each step still admits one arbitrary joint channel
-on every struck output in the step. There is no product assumption
-on the selected locations or on the choice of the channels.
--/
-
-namespace Rows
-
-def append : {A B : Ports} → Rows G J A B → Rows G J B C → Rows G J A C
-  | _, _, .last s ht, v => .cons s ht v
-  | _, _, .cons s ht t, v => .cons s ht (append t v)
-
-theorem append_spec (t : Rows G J A B) (v : Rows G J B C) :
-    Reorders (t.net.thenDo v.net) (t.append v).net := by
-  induction t with
-  | last => exact .refl _
-  | cons s _ t ih => exact (Reorders.assoc s t.net v.net).trans ((Reorders.refl s).seq (ih v))
-
-theorem append_cut (t : Rows G J A B) (v : Rows G J B C)
-    (h : J → Bool) (d : (t.append v).Noise h) :
-    ∃ (a : t.Noise h) (b : v.Noise h), ∀ M,
-      ((t.append v).operate h d).map M =
-        (v.operate h b).map ((t.operate h a).map M) := by
-  induction t with
-  | last s ht =>
-    exact ⟨d.1, d.2, KrausFamily.map_comp _ _⟩
-  | cons s ht t ih =>
-    obtain ⟨a, b, he⟩ := ih v d.2
-    refine ⟨(d.1, a), b, ?_⟩
-    intro M
-    simp only [append, operate, KrausFamily.map_comp, he]
-
-end Rows
 
 namespace Terminal
 
@@ -440,33 +409,35 @@ namespace Terminal
 /-!
 ## Exact readout for sparse joint faults
 
-Every draw of the physical time-slice channels has a complete
-operation before and after the cut. Neither the time-slice law
-nor the product path distribution is used in this step.
+Every adversary, with an environment that persists between the time
+slices, is followed across the cut before the readers. Neither the
+time-slice law nor the product path distribution is used in this step.
 -/
 
 section
 
-theorem timeline_cut (v : Terminal G J B) (u : Net G J A B) (ht : (v.finish u).Timed)
-    (h : J → Bool) (d : (v.timeline u ht).Noise h) :
-    ∃ (K : Device Q A B) (D : Device Q B B), K.IsTP ∧ D.IsTP ∧
-      K.adjoint.map ∈ u.response h ∧ D.adjoint.map ∈ cross (v.directions h) ∧
-        ((v.timeline u ht).operate h d).map 1 = (D.comp K).map 1 := by
+/-- The run of a circuit with its terminal readers, cut before the readers. The environment of the
+adversary crosses the cut. -/
+theorem factor (v : Terminal G J B) (u : Net G J A B) (ht : (v.finish u).Timed)
+    (h : J → Bool) (d : (v.timeline u ht).Adversary h) :
+    ∃ K : Device Q A B, K.IsTP ∧ K.adjoint.map ∈ u.response h ∧
+      (K.adjoint.map, d.channel.adjoint.map) ∈
+        cutPairs (u.response h) (cross (v.directions h)) := by
   rcases v with ⟨_ | t, e⟩
-  · let D := KrausFamily.single (1 : Act Q B B)
-    refine ⟨u.adversarial ht h d, D, u.adversarial_tp _ _ _, Coding.identity_tp _ _,
-      u.adversarial_mem _ _ _, cross_pull D ?_, ?_⟩
-    · intro i
-      exact Submodule.subset_span (Set.mem_singleton _)
-    rw [KrausFamily.map_comp, show D = KrausFamily.single (1 : Act Q B B) from rfl,
-      KrausFamily.map_single, Matrix.conjTranspose_one, Matrix.one_mul, Matrix.mul_one]
-    rfl
-  obtain ⟨a, b, he⟩ := (u.timeline ht.1).append_cut (t.timeline ht.2) h d
-  refine ⟨u.adversarial ht.1 h a, t.adversarial ht.2 h b,
-    u.adversarial_tp _ _ _, t.adversarial_tp _ _ _, u.adversarial_mem _ _ _,
-    t.response_le h (t.adversarial_mem _ _ _), ?_⟩
-  rw [KrausFamily.map_comp]
-  exact he 1
+  · have hm := (u.timeline_spec ht).response h d.channel_mem
+    refine ⟨d.channel, d.channel_tp, hm, ?_⟩
+    let D := KrausFamily.single (1 : Act Q B B)
+    have hd : D.adjoint.map = LinearMap.id := by
+      apply LinearMap.ext
+      intro M
+      change (KrausFamily.single (1 : Act Q B B)ᴴ).map M = M
+      simp [KrausFamily.map_single]
+    have hc := cut_mem hm (cross_pull D fun _ => Submodule.subset_span (Set.mem_singleton _))
+      (pull_one D (Coding.identity_tp _ _))
+    rwa [hd, LinearMap.comp_id] at hc
+  obtain ⟨K, hk, hm, hc⟩ := Rows.Adversary.cut (t := u.timeline ht.1) (v := t.timeline ht.2) d
+  exact ⟨K, hk, (u.timeline_spec ht.1).response h hm, cut_mono ((u.timeline_spec ht.1).response h)
+    (((t.timeline_spec ht.2).response h).trans (t.response_le h)) hc⟩
 
 variable [Nonempty S] [Nonempty B] [Finite O] [DecidableEq O]
     {R : Reader G S m} {D : Companion G}
@@ -479,14 +450,15 @@ theorem sparse_joint (l : P.LocalRule c.cut k) (hc : c.Margin) (hr : R.Correct c
     {a : J → Labels m r} (ha : ∀ j, Labels.Sparse k (a j)) :
     let v := (root G e).compile P R r
     let b := P.compile r u
-    ∀ (ht : (v.finish b).Timed) (d : (v.timeline b ht).Noise (flatten m r a)),
-      born (f ∘ R.ballot r B) (((v.timeline b ht).operate (flatten m r a) d).map 1) =
+    ∀ (ht : (v.finish b).Timed) (d : (v.timeline b ht).Adversary (flatten m r a)),
+      born (f ∘ R.ballot r B) (d.channel.map 1) =
         u.expected f := by
   intro v b ht d
-  obtain ⟨K, T, hk, ht', hk', hm, he⟩ := v.timeline_cut b ht _ d
+  obtain ⟨K, hk, hk', hm⟩ := v.factor b ht _ d
   have hv := sparse l hc hr u e f ha
-  rw [he, hv.output (b.response_le _ hk') hm ht']
-  exact l.joint_output hp hu ha hk hk' f
+  rw [← l.joint_output hp hu ha hk hk' f]
+  funext z
+  rw [born, born, trace_dual, trace_dual, hv.pull_cut hm]
 
 end
 

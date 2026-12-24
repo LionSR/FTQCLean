@@ -478,7 +478,7 @@ theorem Cost.Holds.half {u : Net G J A B} {z : Seam.Panel H A B} {C : Cost}
 def Physical (z : Seam.Panel H A B) (u : Net G J A B) (μ ε : ℝ) :=
   ∀ (x : Wire A Q) (O : Type) [Fintype O] [DecidableEq O] (f : Wire B Q → O),
     (∀ (Ω : Type) [Fintype Ω] (p : FaultRecordLaw z.rows.net.Live Ω),
-      (∀ i, p.rates i ≤ μ) → ∀ d : ∀ F, Ω → z.rows.Fault F,
+      (∀ i, p.rates i ≤ μ) → ∀ d : ∀ F, Ω → z.rows.Strategy F,
       let out := z.rows.law (x ∘ z.source) (f ∘ z.read) p d
       IsProbDist out ∧ variation out (expected u x f) ≤ ε) ∧
     (∀ η : ℝ, 0 ≤ η → η < μ →
@@ -565,7 +565,7 @@ theorem Definition20.theorem14_selected
           C.Holds u z ε ∧
           ∀ (x : Wire A Q) (O : Type) [Fintype O] [DecidableEq O] (f : Wire B Q → O),
             (∀ (Ω : Type) [Fintype Ω] (p : FaultRecordLaw z.rows.net.Live Ω),
-              (∀ i, p.rates i ≤ Z.device.threshold) → ∀ d : ∀ F, Ω → z.rows.Fault F,
+              (∀ i, p.rates i ≤ Z.device.threshold) → ∀ d : ∀ F, Ω → z.rows.Strategy F,
               let out := z.rows.law (x ∘ z.source) (f ∘ z.read) p d
               IsProbDist out ∧ variation out (expected u x f) ≤ ε) ∧
             (∀ η : ℝ, 0 ≤ η → η < Z.device.threshold →

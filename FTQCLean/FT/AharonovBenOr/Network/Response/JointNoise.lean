@@ -372,9 +372,9 @@ theorem sandwich_right (M : Act Q B B) {N : Act Q B B}
     Submodule.span_le.mpr fun Y hy => h Y hy
   exact he hn
 
-theorem Net.post_joint (h : J → Bool) (u : Net G J A B) (ht : u.ticks = 1)
-    (K : Device Q (active (u.struck h)) (active (u.struck h))) :
-    u.ideal.adjoint.map.comp (jointLift (u.struck h) K).adjoint.map ∈ u.response h := by
+theorem Net.post_mask (h : J → Bool) (u : Net G J A B) (ht : u.ticks = 1) {R : Pull Q B B}
+    (hr : R ∈ cross (onMask (u.struck h) Q)) :
+    u.ideal.adjoint.map.comp R ∈ u.response h := by
   have he : cross (onMask (u.struck h) Q) ≤ (u.response h).comap (cascade u.ideal.adjoint.map) := by
     apply Submodule.span_le.mpr
     rintro _ ⟨M, hm, N, hn, rfl⟩
@@ -384,7 +384,12 @@ theorem Net.post_joint (h : J → Bool) (u : Net G J A B) (ht : u.ticks = 1)
     refine sandwich_right (bank X) ?_ hn
     rintro _ ⟨Y, hy, rfl⟩
     exact u.post_product h ht X Y hx hy
-  exact he (joint_cross _ K)
+  exact he hr
+
+theorem Net.post_joint (h : J → Bool) (u : Net G J A B) (ht : u.ticks = 1)
+    (K : Device Q (active (u.struck h)) (active (u.struck h))) :
+    u.ideal.adjoint.map.comp (jointLift (u.struck h) K).adjoint.map ∈ u.response h :=
+  u.post_mask h ht (joint_cross _ K)
 
 end
 
@@ -428,6 +433,35 @@ theorem operate_mem (h : J → Bool) (t : Rows G J A B) (d : t.Noise h) :
   | cons s ht t ih =>
     rw [operate, he, he]
     exact Net.response_seq (s.post_joint h ht d.1.val) (ih d.2)
+
+/-!
+Two consecutive runs. The noise of the whole is the noise of the first run followed by the noise of
+the second.
+-/
+
+def append : {A B : Ports} → Rows G J A B → Rows G J B C → Rows G J A C
+  | _, _, .last s ht, v => .cons s ht v
+  | _, _, .cons s ht t, v => .cons s ht (append t v)
+
+theorem append_spec (t : Rows G J A B) (v : Rows G J B C) :
+    Reorders (t.net.thenDo v.net) (t.append v).net := by
+  induction t with
+  | last => exact .refl _
+  | cons s _ t ih => exact (Reorders.assoc s t.net v.net).trans ((Reorders.refl s).seq (ih v))
+
+theorem append_cut (t : Rows G J A B) (v : Rows G J B C)
+    (h : J → Bool) (d : (t.append v).Noise h) :
+    ∃ (a : t.Noise h) (b : v.Noise h), ∀ M,
+      ((t.append v).operate h d).map M =
+        (v.operate h b).map ((t.operate h a).map M) := by
+  induction t with
+  | last s ht =>
+    exact ⟨d.1, d.2, KrausFamily.map_comp _ _⟩
+  | cons s ht t ih =>
+    obtain ⟨a, b, he⟩ := ih v d.2
+    refine ⟨(d.1, a), b, ?_⟩
+    intro M
+    simp only [append, operate, KrausFamily.map_comp, he]
 
 end Rows
 

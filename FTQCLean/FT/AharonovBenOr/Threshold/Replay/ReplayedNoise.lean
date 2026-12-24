@@ -27,29 +27,34 @@ variable {Q A B C D E F S : Ports} {G H K : Alphabet Q} {J O : Type}
 /-!
 ## Varying the clean transitions of a noisy history
 
-A replay evaluates to the actual physical channel at the installed
-choice. Each changed occurrence acts linearly, preserves trace and
-stays in the stated replacement space. When requested it also keeps a
-sequential cut between two complete channels.
+A track follows a run on the computation and its environment `Z`. It evaluates to the actual channel
+at the installed choice of the clean transitions. Each changed occurrence acts linearly, preserves
+trace and stays in the stated replacement space. A replay is a track closed at both ends. On two
+consecutive circuits it keeps the cut.
 -/
 
 namespace Net
 
-variable {u v : Net G J A B} {w : Net G J B C} {M : Device Q A B}
-    {N : Device Q B C} {d : Hardware G J} {h : J → Bool} {b c : Bool}
+open Environment
 
-structure Replay (u : Net G J A B) (d : Hardware G J) (h : J → Bool) (M : Device Q A B)
-    (keep : Bool) where
+variable {u v : Net G J A B} {w : Net G J B C} {Z : Ports} {d : Hardware G J} {h : J → Bool}
+    {M : Device Q (side A Z) (side B Z)} {N : Device Q (side B Z) (side C Z)}
+
+structure Track (u : Net G J A B) (d : Hardware G J) (h : J → Bool) (Z : Ports)
+    (M : Device Q (side A Z) (side B Z)) where
+  run : Hardware G J → Device Q (side A Z) (side B Z)
+  original : (run d).map = M.map
+  linear : SiteLinear u.events (fun e => (run e).map)
+  tp : ∀ e, (run e).IsTP
+  mem : ∀ e, (run e).adjoint.map ∈ ambient Z (u.full e h)
+
+structure Replay (u : Net G J A B) (d : Hardware G J) (h : J → Bool) (M : Device Q A B) where
   run : Hardware G J → Device Q A B
   original : (run d).map = M.map
   linear : SiteLinear u.events (fun e => (run e).map)
-  support : ∀ e, u.Supports e h (run e)
-  split : keep = true → ∀ e, u.Separate e h (run e)
+  accounts : ∀ e, u.Accounts e h (run e)
 
-theorem Replay.accounts (r : u.Replay d h M true) (e : Hardware G J) :
-    u.Accounts e h (r.run e) := ⟨r.support e, r.split rfl e⟩
-
-def Replay.back (r : v.Replay d h M b) (hr : Reorders u v) : u.Replay d h M false where
+def Track.back (r : v.Track d h Z M) (hr : Reorders u v) : u.Track d h Z M where
   run := r.run
   original := r.original
   linear := by
@@ -59,51 +64,144 @@ def Replay.back (r : v.Replay d h M b) (hr : Reorders u v) : u.Replay d h M fals
       exact r.linear.congr fun k hk => hh k (p.mpr hk)
     intro i hi
     exact r.linear.blend (p.mp hi)
-  support e := ⟨(r.support e).tp, hr.full e h (r.support e).mem⟩
-  split := by simp
+  tp := r.tp
+  mem e := ambient_mono (hr.full e h) (r.mem e)
 
-def Replay.chain (r : u.Replay d h M b) (s : w.Replay d h N c)
-    (hn : (u.thenDo w).events.Nodup) {P : Device Q A C}
-    (he : ∀ X, P.map X = N.map (M.map X)) : (u.thenDo w).Replay d h P true where
+def Track.chain (r : u.Track d h Z M) (s : w.Track d h Z N) (hn : (u.thenDo w).events.Nodup)
+    {P : Device Q (side A Z) (side C Z)} (he : P.map = N.map.comp M.map) :
+    (u.thenDo w).Track d h Z P where
   run e := (s.run e).comp (r.run e)
   original := by
-    apply LinearMap.ext
-    intro X
-    rw [KrausFamily.map_comp, s.original, r.original, he]
+    rw [he, ← s.original, ← r.original]
+    exact LinearMap.ext (KrausFamily.map_comp _ _)
   linear := by
     have eq (e) : ((s.run e).comp (r.run e)).map =
         (s.run e).map.comp (r.run e).map := LinearMap.ext (KrausFamily.map_comp _ _)
     simp only [eq]
     exact r.linear.pair s.linear (List.nodup_append.mp hn).2.2 cascade.flip
-  support e := ((r.support e).seq (s.support e)).toSupports
-  split _ e := ⟨_, _, r.support e, s.support e, rfl⟩
+  tp e := (s.tp e).comp (r.tp e)
+  mem e := by
+    have eq : ((s.run e).comp (r.run e)).adjoint.map =
+        (r.run e).adjoint.map.comp (s.run e).adjoint.map := LinearMap.ext (pull_comp _ _)
+    rw [eq]
+    exact ambient_comp (r.mem e) (s.mem e)
 
-def replayLayer (x : Wire A Q) (ht : u.ticks = 1) (hn : u.events.Nodup)
-    (hm : u.Supports d h M) : u.Replay d h M false where
-  run e := Switch.swapIn (u.incoming h) (u.struck h) x M (u.powered e)
+section
+
+variable (u) (h) (q : Q)
+
+/-- The run `M` of one layer, with the wires away from its noise taken from a clean copy at the
+transitions `e`. The environment stays with the noisy copy. -/
+def swapped (M : Device Q (side A Z) (side B Z)) (e : Hardware G J) :
+    Device Q (side A Z) (side B Z) :=
+  Switch.swapIn (Switch.stripe (u.incoming h) (fun _ : Z => true))
+    (Switch.stripe (u.struck h) (fun _ : Z => true)) (fun _ => q) M
+    (tensorDevice (u.powered e) (still Q Z))
+
+/-- The exchange as a linear map on observables. -/
+def swapPull (e : Hardware G J) :
+    Pull Q (side A Z) (side B Z) →ₗ[ℂ] Pull Q (side A Z) (side B Z) :=
+  (Switch.splice (Switch.stripe (u.incoming h) (fun _ : Z => true))
+    (Switch.stripe (u.struck h) (fun _ : Z => true)) (fun _ => q)).flip
+      (pullPair (u.powered e).adjoint.map (still Q Z).adjoint.map)
+
+theorem swapped_pull (e : Hardware G J) :
+    (u.swapped h q M e).adjoint.map = u.swapPull h q e M.adjoint.map := by
+  rw [swapped, Switch.swapIn_pull, ← pullPair_pull]
+  rfl
+
+theorem swapPull_pair (e : Hardware G J) (L : Pull Q A B) (R : Pull Q Z Z) :
+    u.swapPull h q e (pullPair L R) = pullPair (u.exchange h (fun _ => q) e L) R := by
+  have he := Switch.splice_both (u.incoming h) (u.struck h) (fun _ : Z => true)
+    (fun _ : Z => true) (fun _ => q) L (u.powered e).adjoint.map R (still Q Z).adjoint.map
+  rw [Switch.hit _ _ _ (pull_one _ still_tp)] at he
+  exact he
+
+end
+
+theorem swapped_mem (q : Q) (ht : u.ticks = 1) (hu : M.adjoint.map ∈ ambient Z (u.full d h))
+    (e : Hardware G J) : (u.swapped h q M e).adjoint.map ∈ ambient Z (u.full e h) := by
+  rw [swapped_pull]
+  have h₁ : ambient Z (u.full d h) ≤ (ambient Z (u.full e h)).comap (u.swapPull h q e) := by
+    refine paired_le fun L hl R _ => ?_
+    change u.swapPull h q e (pullPair L R) ∈ ambient Z (u.full e h)
+    rw [swapPull_pair]
+    exact ambient_mem (u.full_carries h ht _ d e hl).1 _
+  exact h₁ hu
+
+theorem swapped_self (q : Q) (ht : u.ticks = 1) (hu : M.adjoint.map ∈ ambient Z (u.full d h)) :
+    (u.swapped h q M d).adjoint.map = M.adjoint.map := by
+  rw [swapped_pull]
+  have h₂ : ambient Z (u.full d h) ≤ LinearMap.eqLocus (u.swapPull h q d) LinearMap.id := by
+    refine paired_le fun L hl R _ => ?_
+    change u.swapPull h q d (pullPair L R) = pullPair L R
+    rw [swapPull_pair, (u.full_carries h ht _ d d hl).2 rfl]
+  exact h₂ hu
+
+theorem swapped_linear (q : Q) (hn : u.events.Nodup) :
+    SiteLinear u.events fun e => (u.swapped h q M e).map := by
+  let L := (KrausFamily.embed (Switch.enter
+    (Switch.stripe (u.incoming h) (fun _ : Z => true)) ((fun _ => q : Wire (side A Z) Q)))).map
+  let R := (Switch.leave (Switch.stripe (u.struck h) (fun _ : Z => true)) Q).map
+  let P : Pull Q (side B Z) (side A Z) →ₗ[ℂ] Pull Q (side B Z) (side A Z) :=
+    (cascade R).comp ((cascade.flip L).comp (weaving M.map))
+  have eq (e : Hardware G J) : (u.swapped h q M e).map =
+      P (weaving.flip (still Q Z).map (u.powered e).map) := by
+    apply LinearMap.ext
+    intro X
+    change _ = R (pullPair M.map (pullPair (u.powered e).map (still Q Z).map) (L X))
+    rw [swapped, Switch.swapIn, KrausFamily.map_comp, KrausFamily.map_comp, forward_product,
+      forward_product]
+  simp only [eq]
+  exact (powered_linear hn).post (P.comp (weaving.flip (still Q Z).map))
+
+/-- Exchange the clean transitions of one layer. -/
+def trackLayer (q : Q) (ht : u.ticks = 1) (hn : u.events.Nodup)
+    (hm : M.IsTP) (hu : M.adjoint.map ∈ ambient Z (u.full d h)) : u.Track d h Z M where
+  run := u.swapped h q M
+  original := map_of_pull (swapped_self q ht hu)
+  linear := swapped_linear q hn
+  tp e := Switch.swapIn_tp _ _ _ hm (((u.powered_tp e).prod still_tp).reindex _ _)
+  mem := swapped_mem q ht hu
+
+theorem closed_mem (z : Wire Z Q) (hu : M.adjoint.map ∈ ambient Z (u.full d h)) :
+    ((release B Z).comp (M.comp (attach A z))).adjoint.map ∈ u.full d h := by
+  rw [closed_pull]
+  exact slice_mem hu _ _ _
+
+/-- Close a track with blank environment wires at the start. -/
+def Track.close (r : u.Track d h Z M) (z : Wire Z Q)
+    (hs : ∀ e, u.Separate e h ((release B Z).comp ((r.run e).comp (attach A z)))) :
+    u.Replay d h ((release B Z).comp (M.comp (attach A z))) where
+  run e := (release B Z).comp ((r.run e).comp (attach A z))
   original := by
-    apply map_of_pull
-    rw [Switch.swapIn_pull]
-    exact (u.full_carries h ht x d d hm.mem).2 rfl
+    apply LinearMap.ext
+    intro X
+    simp only [KrausFamily.map_comp, r.original]
   linear := by
-    let L := (KrausFamily.embed (Switch.enter (u.incoming h) x)).map
-    let R := (Switch.leave (u.struck h) Q).map
-    let P : Pull Q B A →ₗ[ℂ] Pull Q B A :=
-      (cascade R).comp ((cascade.flip L).comp (weaving M.map))
-    have eq (e : Hardware G J) :
-        (Switch.swapIn (u.incoming h) (u.struck h) x M (u.powered e)).map =
-          P (u.powered e).map := by
+    have eq (e) : ((release B Z).comp ((r.run e).comp (attach A z))).map =
+        (cascade (release B Z).map).comp (cascade.flip (attach A z).map) (r.run e).map := by
       apply LinearMap.ext
       intro X
-      change _ = R (pullPair M.map (u.powered e).map (L X))
-      rw [Switch.swapIn, KrausFamily.map_comp, KrausFamily.map_comp, forward_product]
+      simp only [KrausFamily.map_comp]
+      rfl
     simp only [eq]
-    exact (powered_linear hn).post P
-  support e := by
-    refine ⟨Switch.swapIn_tp _ _ _ hm.tp (u.powered_tp _), ?_⟩
-    rw [Switch.swapIn_pull]
-    exact (u.full_carries h ht x d e hm.mem).1
-  split := by simp
+    exact r.linear.post _
+  accounts e := ⟨⟨closed_tp z (r.tp e), closed_mem z (r.mem e)⟩, hs e⟩
+
+/-- Two consecutive tracks with the same environment, closed at both ends. -/
+def Track.join (r : u.Track d h Z M) (s : w.Track d h Z N) (hn : (u.thenDo w).events.Nodup)
+    {P : Device Q (side A Z) (side C Z)} (he : P.map = N.map.comp M.map) (z : Wire Z Q) :
+    (u.thenDo w).Replay d h ((release C Z).comp (P.comp (attach A z))) :=
+  (r.chain s hn he).close z fun e => by
+    refine ⟨(release B Z).comp ((r.run e).comp (attach A z)),
+      ⟨closed_tp z (r.tp e), closed_mem z (r.mem e)⟩, ?_⟩
+    have eq : ((s.run e).comp (r.run e)).adjoint.map =
+        (r.run e).adjoint.map.comp (s.run e).adjoint.map := LinearMap.ext (pull_comp _ _)
+    change (_, ((release C Z).comp (((s.run e).comp (r.run e)).comp _)).adjoint.map) ∈ _
+    rw [closed_pull, closed_pull, eq]
+    exact cut_slice z (r.mem e) (s.mem e) (pull_one _ (s.tp e))
+      (w.full_powered e h) (pull_one _ (w.powered_tp e))
 
 end Net
 
@@ -204,68 +302,83 @@ variable {L : Implementation G H s}
 section
 
 variable {u v : Net G J A B} {z : Net G J B C}
-    {c d : Bool}
 
-structure Schedule (L : Implementation G H s) (u : Net G J A B) (keep : Bool) where
+/-- Physical time steps for a circuit. Every noise on them, with any environment, can be tracked. -/
+structure Timeline (L : Implementation G H s) (u : Net G J A B) where
   rows : Rows H (J × Fin s) A B
   orders : Reorders (L.expand u) rows.net
-  replay : ∀ (h : J × Fin s → Bool) (f : rows.Noise h),
-    u.Replay (L.blocks J) (damage h) (rows.operate h f) keep
+  track : ∀ (Z : Ports) (h : J × Fin s → Bool) (f : rows.Coupling Z h),
+    u.Track (L.blocks J) (damage h) Z (rows.couple Z h f)
 
-def Schedule.layer (q : Q) (hl : L.Fits t w) (ht : u.Timed) (hc : u.ticks = 1)
-    (hn : u.events.Nodup) : L.Schedule u false where
+/-- Physical time steps for a circuit. The channel under every adversary with memory can be
+replayed, and keeps the last cut of the circuit. -/
+structure Schedule (L : Implementation G H s) (u : Net G J A B) where
+  rows : Rows H (J × Fin s) A B
+  orders : Reorders (L.expand u) rows.net
+  replay : ∀ (h : J × Fin s → Bool) (f : rows.Adversary h),
+    u.Replay (L.blocks J) (damage h) f.channel
+
+def Timeline.layer (q : Q) (hl : L.Fits t w) (ht : u.Timed) (hc : u.ticks = 1)
+    (hn : u.events.Nodup) : L.Timeline u where
   rows := (L.expand u).timeline (hl.timed_expand u ht)
   orders := Net.timeline_spec _ _
-  replay h f := Net.replayLayer (fun _ => q) hc hn
-    ⟨Net.adversarial_tp (L.expand u) _ h f,
-      L.response_blocks u h (Net.adversarial_mem (L.expand u) _ h f)⟩
+  track _ h f := Net.trackLayer q hc hn (Rows.couple_tp _ f)
+    (Environment.ambient_mono (L.response_blocks u h)
+      (Environment.ambient_mono ((Net.timeline_spec _ _).response h) (Rows.couple_mem _ f)))
 
-def Schedule.chain (l : L.Schedule u c) (r : L.Schedule z d)
-    (hn : (u.thenDo z).events.Nodup) : L.Schedule (u.thenDo z) true where
+def Timeline.chain (l : L.Timeline u) (r : L.Timeline z) (hn : (u.thenDo z).events.Nodup) :
+    L.Timeline (u.thenDo z) where
   rows := l.rows.append r.rows
   orders := (l.orders.seq r.orders).trans (l.rows.append_spec r.rows)
-  replay h f := by
-    classical
-    let a := (l.rows.append_cut r.rows h f).choose
-    let b := (l.rows.append_cut r.rows h f).choose_spec.choose
-    exact (l.replay h a).chain (r.replay h b) hn
-      (l.rows.append_cut r.rows h f).choose_spec.choose_spec
+  track Z h f :=
+    let a := (l.rows.couple_append r.rows f).choose
+    let b := (l.rows.couple_append r.rows f).choose_spec.choose
+    (l.track Z h a).chain (r.track Z h b) hn (l.rows.couple_append r.rows f).choose_spec.choose_spec
 
-def Schedule.back (p : L.Schedule v c) (hl : L.Fits t w) (e : Reorders u v) :
-    L.Schedule u false where
+def Timeline.back (p : L.Timeline v) (hl : L.Fits t w) (e : Reorders u v) : L.Timeline u where
   rows := p.rows
   orders := (expand_reorders hl e).trans p.orders
-  replay h f := (p.replay h f).back e
+  track _ h f := (p.track _ h f).back e
 
-def Schedule.keep (p : L.Schedule u c)
+def Timeline.join (l : L.Timeline u) (r : L.Timeline z) (hn : (u.thenDo z).events.Nodup) :
+    L.Schedule (u.thenDo z) where
+  rows := l.rows.append r.rows
+  orders := (l.orders.seq r.orders).trans (l.rows.append_spec r.rows)
+  replay h f :=
+    let a := (l.rows.couple_append r.rows f.act).choose
+    let b := (l.rows.couple_append r.rows f.act).choose_spec.choose
+    (l.track _ h a).join (r.track _ h b) hn
+      (l.rows.couple_append r.rows f.act).choose_spec.choose_spec f.blank
+
+def Timeline.close (p : L.Timeline u)
     (hs : ∀ (e : Hardware G J) (h : J → Bool) (M : Device Q A B), u.Separate e h M) :
-    L.Schedule u true where
+    L.Schedule u where
   rows := p.rows
   orders := p.orders
-  replay h f := { p.replay h f with split := fun _ e => hs e _ _ }
+  replay h f := (p.track _ h f.act).close f.blank fun e => hs e _ _
 
 end
 
 def planRows (q : Q) (hl : L.Fits t w) (r : Rows G J A B) (ht : r.net.Timed)
-    (hn : r.net.events.Nodup) : L.Schedule r.net false := by
+    (hn : r.net.events.Nodup) : L.Timeline r.net := by
   induction r with
-  | last a ha => exact Schedule.layer q hl ht ha hn
+  | last a ha => exact Timeline.layer q hl ht ha hn
   | cons a ha b ih =>
     obtain ⟨hu, hv, _⟩ := List.nodup_append.mp hn
-    exact ((Schedule.layer q hl ht.1 ha hu).chain (ih ht.2 hv) hn).back hl (.refl _)
+    exact (Timeline.layer q hl ht.1 ha hu).chain (ih ht.2 hv) hn
 
 def planNet (q : Q) (hl : L.Fits t w) (u : Net G J A B) (ht : u.Timed)
-    (hn : u.events.Nodup) : L.Schedule u false :=
+    (hn : u.events.Nodup) : L.Timeline u :=
   let e := u.timeline_spec ht
   (planRows q hl (u.timeline ht) (e.timed ht) (e.events.nodup_iff.mp hn)).back hl e
 
 def plan (q : Q) (hl : L.Fits t w) (u : Net G J A B) (ht : u.Timed)
-    (hn : u.events.Nodup) : L.Schedule u true := by
+    (hn : u.events.Nodup) : L.Schedule u := by
   cases u with
   | thenDo u v =>
     obtain ⟨hu, hv, _⟩ := List.nodup_append.mp hn
-    exact (planNet q hl u ht.1 hu).chain (planNet q hl v ht.2 hv) hn
-  | _ => exact (planNet q hl _ ht hn).keep fun _ _ _ => True.intro
+    exact (planNet q hl u ht.1 hu).join (planNet q hl v ht.2 hv) hn
+  | _ => exact (planNet q hl _ ht hn).close fun _ _ _ => True.intro
 
 end Implementation
 
@@ -310,7 +423,7 @@ def Calibration.virtual (c : L.Calibration δ) (F : Finset J) : Hardware G J :=
   (G.intact J).choose (c.alternate J) F
 
 theorem Calibration.average [DecidableEq O] (c : L.Calibration δ) (hu : u.Numbered)
-    (r : u.Replay (L.blocks J) h M true) (f : Wire B Q → O) (X : Act Q A A) (o : O) :
+    (r : u.Replay (L.blocks J) h M) (f : Wire B Q → O) (X : Act Q A A) (o : O) :
     born f (M.map X) o = ∑ F : Finset J,
       faultWeight (fun _ => δ) F * born f ((r.run (c.virtual F)).map X) o := by
   have he := r.linear.expand (d := L.blocks J) (e := G.intact J) (k := c.alternate J)
@@ -506,11 +619,15 @@ def ledger : r.net.Live ↪ J := ⟨Subtype.val, Subtype.val_injective⟩
 
 def flags (F : Finset r.net.Live) (j : J) := decide (j ∈ F.map r.ledger)
 
+/-- One trace-preserving map per time step on the wires struck by the faults `F`. -/
 abbrev Fault (F : Finset r.net.Live) := r.Noise (r.flags F)
 
+/-- The same with an environment that persists between the time steps. -/
+abbrev Strategy (F : Finset r.net.Live) := r.Adversary (r.flags F)
+
 def law {Ω : Type} [Fintype Ω] [DecidableEq O] (x : Wire A Q) (f : Wire B Q → O)
-    (p : FaultRecordLaw r.net.Live Ω) (d : ∀ F, Ω → r.Fault F) : O → ℝ :=
-  mix p fun y => born f ((r.operate (r.flags y.1) (d y.1 y.2)).map (Entrance.density x))
+    (p : FaultRecordLaw r.net.Live Ω) (d : ∀ F, Ω → r.Strategy F) : O → ℝ :=
+  mix p fun y => born f ((d y.1 y.2).channel.map (Entrance.density x))
 
 def Accurate [Fintype O] [DecidableEq O] (x : Wire A Q) (f : Wire B Q → O)
     (ideal : O → ℝ) (q ε : ℝ) : Prop :=
@@ -523,8 +640,8 @@ namespace Implementation
 
 variable [DecidableEq J] {L : Implementation G H s} {u : Net G J A B}
 
-theorem Calibration.charged (c : L.Calibration δ) (p : L.Schedule u true)
-    (F : Finset (p.rows.net.Live ⊕ J)) (d : p.rows.Fault F.toLeft) :
+theorem Calibration.charged (c : L.Calibration δ) (p : L.Schedule u)
+    (F : Finset (p.rows.net.Live ⊕ J)) (d : p.rows.Strategy F.toLeft) :
     u.Accounts (G.intact J) (fun j => decide (j ∈ F.image (Draw.parent p.rows.ledger)))
       ((p.replay (p.rows.flags F.toLeft) d).run (c.virtual F.toRight)) := by
   refine ((p.replay _ d).accounts _).widen ?_ ?_
@@ -563,7 +680,7 @@ variable [DecidableEq J] [Fintype J] [DecidableEq O] [Fintype O]
     {L : Implementation G H s} {u : Net G J A B} {I : Type} [Fintype I] [DecidableEq I]
 
 theorem Calibration.transfer (c : L.Calibration δ)
-    (p : L.Schedule u true) (hu : u.Numbered)
+    (p : L.Schedule u) (hu : u.Numbered)
     (x : Wire A Q) (f : Wire B Q → O) {ideal : O → ℝ} (hi : IsProbDist ideal)
     (wire : I × Address m r → Option J) (hw : ReuseLE wire 1) (k : ℕ)
     (hgood : ∀ F : Finset J, coarse wire k F = ∅ → ∀ M : Device Q A B,
@@ -581,7 +698,7 @@ theorem Calibration.transfer (c : L.Calibration δ)
   let b := Draw.withCoins a J δ hδ h₁
   let w (y : Finset (p.rows.net.Live ⊕ J) × Ω) := out (z y) y.1.toRight
   have ho (y) : IsProbDist (w y) := by
-    have ht := ((p.replay _ (d (z y).1 (z y).2)).support (c.virtual y.1.toRight)).tp
+    have ht := ((p.replay _ (d (z y).1 (z y).2)).accounts (c.virtual y.1.toRight)).tp
     refine born_dist _ ((M (z y) y.1.toRight).map_posSemidef (Entrance.density_psd x)) ?_
     rw [KrausFamily.trace_map ht, Entrance.density_trace, Complex.one_re]
   have ha : p.rows.law x f a d = mix b w := by

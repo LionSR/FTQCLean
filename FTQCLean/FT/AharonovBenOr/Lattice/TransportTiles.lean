@@ -270,15 +270,15 @@ theorem LaidOut.implement_same {G H : Alphabet Q} {L : Implementation G H s} {σ
 
 /-- The rows of a schedule are laid out as the expanded circuit. -/
 theorem Implementation.Schedule.laidOut {G H : Alphabet Q} {L : Implementation G H s}
-    {u : Net G J A B} {b : Bool} (P : L.Schedule u b) {σ : Shape H X} {R : Set X} {p : A → X}
+    {u : Net G J A B} (P : L.Schedule u) {σ : Shape H X} {R : Set X} {p : A → X}
     {q : B → X} (h : LaidOut σ (L.expand u) R p q) : LaidOut σ P.rows.net R p q :=
   h.reorder P.orders
 
 /-- The rows of the schedule of the compiled digits of a circuit laid out on `R` are laid out on
 the tiles of `R`. -/
 theorem Implementation.Schedule.laidOn {G : Alphabet Q} {H : Alphabet T}
-    {a : Adapter Q (words S T)} {L : Implementation (a.gates G) H s} {u : Net G J A B} {b : Bool}
-    (P : L.Schedule (a.expand u) b) {t : Tiles X S Y} {σ : Shape G X} {σ' : Shape H Y}
+    {a : Adapter Q (words S T)} {L : Implementation (a.gates G) H s} {u : Net G J A B}
+    (P : L.Schedule (a.expand u)) {t : Tiles X S Y} {σ : Shape G X} {σ' : Shape H Y}
     (hL : L.LaidOn t σ σ') {R : Set X} {p : A → X} {q : B → X} (h : LaidOut σ u R p q) :
     LaidOut σ' P.rows.net (t.cover R) (t.place p) (t.place q) := P.laidOut (h.expand hL)
 

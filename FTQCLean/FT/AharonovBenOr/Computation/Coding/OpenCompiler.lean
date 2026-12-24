@@ -308,7 +308,7 @@ theorem combine_report {I : Type} [Fintype I] (p : I → ℝ)
 
 omit [Fintype O] in
 theorem averaged_report {Ω : Type} [Fintype Ω] (c : Coding Q S)
-    (p : FaultRecordLaw z.net.Live Ω) (d : ∀ s, Ω → z.Fault s)
+    (p : FaultRecordLaw z.net.Live Ω) (d : ∀ s, Ω → z.Strategy s)
     (ρ : Act Q A A) (f : Wire B Q → O) :
     born f (averageMap (c.load r A) (c.unpack r B) z p d ρ) =
       stateLaw z ((c.load r A).map ρ) (f ∘ c.outcome r B) p d := by
@@ -324,15 +324,14 @@ theorem averaged_report {Ω : Type} [Fintype Ω] (c : Coding Q S)
 theorem Channel.stochastic (h : Channel (c.load r A) (c.unpack r B) z u μ ε)
     {ρ : Act Q A A} (hp : ρ.PosSemidef) (ht : ρ.trace.re = 1)
     (f : Wire B Q → O) {Ω : Type} [Fintype Ω] (p : FaultRecordLaw z.net.Live Ω)
-    (hq : ∀ i, p.rates i ≤ μ) (d : ∀ s, Ω → z.Fault s) :
+    (hq : ∀ i, p.rates i ≤ μ) (d : ∀ s, Ω → z.Strategy s) :
     let out := stateLaw z ((c.load r A).map ρ) (f ∘ c.outcome r B) p d
     IsProbDist out ∧ Entrance.variation out (born f (u.ideal.map ρ)) ≤ ε := by
   intro out
   constructor
   · refine mix_isProbDist _ _ fun i => ?_
-    let M := z.operate (z.flags i.1) (d i.1 i.2)
-    refine born_dist _ (M.map_posSemidef ((c.load r A).map_posSemidef hp)) ?_
-    rw [KrausFamily.trace_map (z.operate_tp _ _), KrausFamily.trace_map (c.load_tp _ _), ht]
+    refine born_dist _ ((d i.1 i.2).channel.map_posSemidef ((c.load r A).map_posSemidef hp)) ?_
+    rw [KrausFamily.trace_map (d i.1 i.2).channel_tp, KrausFamily.trace_map (c.load_tp _ _), ht]
   have he := report_bound (h.joint Ω p hq d) hp ht f
   rwa [averaged_report] at he
 
@@ -458,7 +457,7 @@ theorem theorem14_open_measured :
         let p := born f (u.ideal.map ρ)
         let g := f ∘ comparison.outcome r B
         (∀ (Ω : Type) [Fintype Ω] (law : FaultRecordLaw z.net.Live Ω),
-          (∀ i, law.rates i ≤ channelRate) → ∀ d : ∀ F, Ω → z.Fault F,
+          (∀ i, law.rates i ≤ channelRate) → ∀ d : ∀ F, Ω → z.Strategy F,
           let out := Seam.stateLaw z M g law d
           IsProbDist out ∧ Entrance.variation out p ≤ ε) ∧
         (∀ η : ℝ, 0 ≤ η → η ≤ channelRate →

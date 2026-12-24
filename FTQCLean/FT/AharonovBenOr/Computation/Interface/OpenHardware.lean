@@ -111,7 +111,7 @@ theorem virtual_maps (p : FaultRecordLaw J Ω)
     Complex.ofReal_mul, mul_smul]
 
 theorem calibrated_maps (c : P.Calibration δ) (hn : b.Numbered)
-    {h : J → Bool} {N : Device T C F} (p : b.Replay (P.blocks J) h N true) :
+    {h : J → Bool} {N : Device T C F} (p : b.Replay (P.blocks J) h N) :
     bridgeMap E D N.map =
       combine (faultWeight fun _ => δ) fun S => bridgeMap E D (p.run (c.virtual S)).map := by
   have he := p.linear.expand (d := P.blocks J) (e := W.intact J) (k := c.alternate J)
@@ -185,9 +185,9 @@ variable [DecidableEq I]
 
 def averageBoundary (E : KrausFamily (Wire A Q) (Wire C T))
     (D : KrausFamily (Wire F T) (Wire B Q)) (x : Rows W I C F)
-    {Ω : Type} [Fintype Ω] (p : FaultRecordLaw x.net.Live Ω) (d : ∀ s, Ω → x.Fault s) :=
+    {Ω : Type} [Fintype Ω] (p : FaultRecordLaw x.net.Live Ω) (d : ∀ s, Ω → x.Strategy s) :=
   combine (fun y : Finset x.net.Live × Ω => p.joint y.1 y.2)
-    fun y => bridgeMap E D (x.operate (x.flags y.1) (d y.1 y.2)).map
+    fun y => bridgeMap E D (d y.1 y.2).channel.map
 
 structure Implemented (E : KrausFamily (Wire A Q) (Wire C T))
     (D : KrausFamily (Wire F T) (Wire B Q)) (x : Rows W I C F)
@@ -224,10 +224,10 @@ variable [DecidableEq J] [Fintype J] [DecidableEq I] [Fintype I] {Ω : Type} [Fi
 
 theorem Respects.joint_bound (h : Respects E D u b t wire) (hw : ReuseLE wire 1)
     (he : E.IsTP) (hd : D.IsTP) (hn : b.Numbered)
-    (c : P.Calibration δ) (p : P.Schedule b true) (hδ : 0 ≤ δ) (h₁ : δ ≤ 1) (hη : 0 ≤ η)
+    (c : P.Calibration δ) (p : P.Schedule b) (hδ : 0 ≤ δ) (h₁ : δ ≤ 1) (hη : 0 ≤ η)
     (hq : s * η + δ ≤ strength m w)
     (a : FaultRecordLaw p.rows.net.Live Ω) (hr : ∀ i, a.rates i ≤ η)
-    (d : ∀ S, Ω → p.rows.Fault S) :
+    (d : ∀ S, Ω → p.rows.Strategy S) :
     Diamond (averageBoundary E D p.rows a d - u.ideal.map)
       (2 * amount m w r (Fintype.card I)) := by
   let M (y : Finset p.rows.net.Live × Ω) (V : Finset J) :=
@@ -238,7 +238,7 @@ theorem Respects.joint_bound (h : Respects E D u b t wire) (hw : ReuseLE wire 1)
   let R (y : Finset (p.rows.net.Live ⊕ J) × Ω) := out (z y) y.1.toRight
   have ho (y) : Diamond (R y) 1 :=
     bridgeMap_bound he hd (Diamond.tp
-      ((p.replay _ (d (z y).1 (z y).2)).support (c.virtual y.1.toRight)).tp) zero_le_one
+      ((p.replay _ (d (z y).1 (z y).2)).accounts (c.virtual y.1.toRight)).tp) zero_le_one
   have ha : averageBoundary E D p.rows a d =
       combine (fun y : Finset (p.rows.net.Live ⊕ J) × Ω => L.joint y.1 y.2) R := by
     refine Eq.trans ?_ (virtual_maps a hδ h₁ out).symm
@@ -301,7 +301,7 @@ theorem contraction_budget (Y : JointBackend W Z (accuracyIndex m w)) :
 
 theorem Respects.transfer (h : Respects E D u b t wire) (hw : ReuseLE wire 1)
     (he : E.IsTP) (hd : D.IsTP) (hn : b.Numbered) (ht : b.Timed)
-    (Y : JointBackend W Z (accuracyIndex m w)) (p : Y.compiler.Schedule b true) :
+    (Y : JointBackend W Z (accuracyIndex m w)) (p : Y.compiler.Schedule b) :
     Implemented E D p.rows u Y.threshold (2 * amount m w r (Fintype.card I)) := by
   have hp := jointLimit_pos (accuracyIndex m w)
   have h₁ := jointLimit_le (accuracyIndex m w)
@@ -389,7 +389,7 @@ theorem bridgeMap_comp (E : KrausFamily (Wire A Q) (Wire C T))
 variable [DecidableEq I] {x : Rows W I C F}
 
 theorem average_comp {Ω : Type} [Fintype Ω] (p : FaultRecordLaw x.net.Live Ω)
-    (d : ∀ s, Ω → x.Fault s) :
+    (d : ∀ s, Ω → x.Strategy s) :
     bridgeMap e f (averageBoundary E D x p d) =
       averageBoundary (E.comp e) (f.comp D) x p d := by
   simp only [averageBoundary, combine, map_sum, map_smul, bridgeMap_comp]

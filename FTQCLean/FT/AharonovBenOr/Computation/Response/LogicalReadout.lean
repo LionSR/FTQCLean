@@ -515,15 +515,15 @@ theorem Corrects.sparse_joint [Nonempty Q] [Nonempty B]
     {a : J → Labels m r} (ha : ∀ j, Labels.Sparse k (a j)) :
     let w := (Terminal.root G e).compile P R r
     let b := P.compile r u
-    ∀ (ht : (w.finish b).Timed) (d : (w.timeline b ht).Noise (flatten m r a)),
-      born (f ∘ R.ballot r B) (((w.timeline b ht).operate (flatten m r a) d).map 1) =
+    ∀ (ht : (w.finish b).Timed) (d : (w.timeline b ht).Adversary (flatten m r a)),
+      born (f ∘ R.ballot r B) (d.channel.map 1) =
         u.expected f := by
   intro w b ht d
-  obtain ⟨K, T, hK, hT, hK', hT', he⟩ := w.timeline_cut b ht _ d
+  obtain ⟨K, hK, hK', hm⟩ := w.factor b ht _ d
   have hw := sparse_observation hc hr hk hp hd u e f ha
   funext z
-  rw [he, born, Net.expected, born, trace_dual, trace_dual, pull_comp,
-    hw.pull_complete hT' (pull_one _ hT) (b.response_le _ hK'),
+  rw [born, Net.expected, born, trace_dual, trace_dual, cut_value hm fun _ hl _ hr' h₁ =>
+      hw.pull_complete hr' h₁ (b.response_le _ hl) z,
     hc.mixed_mass hr (by omega : ρ ≤ q) hp hc' hu ha hK',
     pull_one _ hK, region_identity, one_mul]
 

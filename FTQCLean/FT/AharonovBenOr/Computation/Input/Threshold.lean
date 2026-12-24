@@ -374,7 +374,7 @@ variable {z : LoadedRun W S A B} {u : Net K J A B}
 theorem LoadedRun.Simulates.recorded (h : z.Simulates u C E μ ε)
     (x : Wire A Q) (f : Wire B Q → O)
     {Ω : Type} [Fintype Ω] (law : FaultRecordLaw z.rows.net.Live Ω)
-    (hp : ∀ i, law.rates i ≤ μ) (d : ∀ F, Ω → z.rows.Fault F) :
+    (hp : ∀ i, law.rates i ≤ μ) (d : ∀ F, Ω → z.rows.Strategy F) :
     let out := z.rows.law (repetition S z.level x) (f ∘ z.vote) law d
     IsProbDist out ∧ variation out (expected u x f) ≤ ε :=
   (h.output x O f).1.recorded law hp d
@@ -382,7 +382,7 @@ theorem LoadedRun.Simulates.recorded (h : z.Simulates u C E μ ε)
 theorem LoadedRun.Simulates.experiments (h : z.Simulates u C E μ ε)
     (x : Wire A Q) (f : Wire B Q → O)
     (hμ : μ ≤ 1) (h₀ : 0 ≤ η) (hη : η < μ) :
-    (∀ d : ∀ F, z.rows.Fault F,
+    (∀ d : ∀ F, z.rows.Strategy F,
       let out := z.rows.sampled (repetition S z.level x) (f ∘ z.vote) η d
       IsProbDist out ∧ variation out (expected u x f) ≤ ε) ∧
     (∀ d : PostGate (alphabet W).clocked z.names, d.Within η →
@@ -516,7 +516,7 @@ theorem Definition20.theorem12_13_repeated
       (Fintype.card (region S z.level B) : ℝ) ≤ Fintype.card B * E.cost u.events.length ε ∧
       ∀ (x : Wire A Q) (O : Type) [Fintype O] [DecidableEq O] (f : Wire B Q → O)
         (η : ℝ), 0 ≤ η → η < μ →
-      (∀ d : ∀ F, z.rows.Fault F,
+      (∀ d : ∀ F, z.rows.Strategy F,
         let out := z.rows.sampled (repetition S z.level x) (f ∘ z.vote) η d
         IsProbDist out ∧ variation out (expected u x f) ≤ ε) ∧
       (∀ d : PostGate (alphabet W).clocked z.names, d.Within η →
@@ -552,7 +552,7 @@ theorem Definition20.theorem14_repeated
       (Fintype.card (region S z.level B) : ℝ) ≤ Fintype.card B * E.cost u.events.length ε ∧
       ∀ (x : Wire A Q) (O : Type) [Fintype O] [DecidableEq O] (f : Wire B Q → O)
         (η : ℝ), 0 ≤ η → η < μ →
-      (∀ d : ∀ F, z.rows.Fault F,
+      (∀ d : ∀ F, z.rows.Strategy F,
         let out := z.rows.sampled (repetition S z.level x) (f ∘ z.vote) η d
         IsProbDist out ∧ variation out (expected u x f) ≤ ε) ∧
       (∀ d : PostGate (alphabet W).clocked z.names, d.Within η →

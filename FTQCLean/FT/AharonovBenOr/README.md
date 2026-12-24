@@ -75,6 +75,9 @@ Theorem 14 without a code among the hypotheses is in
 The output of the noisy circuit is read by a recursive vote that is fixed before the circuit
 (`VotingRule` in `Bridge/Schedule`). `Computation/Concatenation/Correlations.lean` has the version
 for exponentially decaying correlations (`theorem14_decaying`), with the same threshold.
+In these theorems the noise of a fault path is a `Rows.Adversary`: blank environment wires that
+persist through the computation, and in every time step one channel on them and the struck wires
+(`Network/Response/Environment.lean`).
 `Computation/Concatenation/SharedNoise.lean` states Theorem 14 with the noise model of the rest of
 the library: the noisy circuit is a `NoisyCircuit`, and the noise is any local stochastic `AdvNoise`
 (`theorem14_advNoise`).
@@ -113,6 +116,4 @@ To use another code, give its `Level` and apply `Level.exists_code`.
 
 - That the codes of the paper are quantum computation codes of spread one in the sense of
   Definition 17. The instance in `Computation/` has larger spread and uses the concatenated code.
-- Correlated noise with a quantum environment that lasts from one time step to the next. The noise here is
-  one joint channel in every time step, conditional on the whole fault path.
 - The schedule of Section 7.2 as printed. The procedures here have other depths and constants.

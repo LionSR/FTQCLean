@@ -658,40 +658,24 @@ theorem output_before (hv : v.Records u h f g) {K : Device Q A B} {D : Device Q 
   rw [born, born, mass_at, mass_at, pull_comp,
     hv.complete_before hd (pull_one _ ht) hu hk]
 
+/-- The same law for the two parts of a cut run. -/
+theorem output_cut (hv : v.Records u h f g) {K M : Device Q A B}
+    (hu : U ≤ serial (u.path h) ⊤)
+    (hm : (K.adjoint.map, M.adjoint.map) ∈ cutPairs (cross U) (cross (v.directions h)))
+    (X : Act Q A A) : born g (M.map X) = born f (K.map X) := by
+  funext z
+  rw [born, born, mass_at, mass_at,
+    cut_value hm fun _ hl _ hr h₁ => hv.complete_before hr h₁ hu hl z]
+
 end Terminal.Records
 
 /-!
-## Physical cut with a general input
+## Marked local replacements with a general input
 
-A time-slice history splits at the boundary into two complete
-channels. For marked local replacements we need the analogous
-matrix identity even when the locations are selected adversarially.
+The locations may be selected adversarially.
 -/
 
 namespace Terminal
-
-theorem factor (v : Terminal G J B) (u : Net G J A B) (ht : (v.finish u).Timed)
-    (h : J → Bool) (d : (v.timeline u ht).Noise h) :
-    ∃ (K : Device Q A B) (D : Device Q B B), K.IsTP ∧ D.IsTP ∧
-      K.adjoint.map ∈ u.response h ∧ D.adjoint.map ∈ cross (v.directions h) ∧
-        ∀ M, ((v.timeline u ht).operate h d).map M = (D.comp K).map M := by
-  rcases v with ⟨_ | t, e⟩
-  · let D := KrausFamily.single (1 : Act Q B B)
-    refine ⟨u.adversarial ht h d, D, u.adversarial_tp _ _ _, Coding.identity_tp _ _,
-      u.adversarial_mem _ _ _, cross_pull D ?_, ?_⟩
-    · intro i
-      exact Submodule.subset_span (Set.mem_singleton _)
-    intro M
-    rw [KrausFamily.map_comp, show D = KrausFamily.single (1 : Act Q B B) from rfl,
-      KrausFamily.map_single, Matrix.conjTranspose_one, Matrix.one_mul, Matrix.mul_one]
-    rfl
-  obtain ⟨a, b, he⟩ := (u.timeline ht.1).append_cut (t.timeline ht.2) h d
-  refine ⟨u.adversarial ht.1 h a, t.adversarial ht.2 h b,
-    u.adversarial_tp _ _ _, t.adversarial_tp _ _ _, u.adversarial_mem _ _ _,
-    t.response_le h (t.adversarial_mem _ _ _), ?_⟩
-  intro M
-  rw [KrausFamily.map_comp]
-  exact he M
 
 theorem replaced_before [Finite O] [DecidableEq O]
     {v : Terminal G J B} {u w : Net G J A B} {f g : Wire B Q → O} {h : J → Bool}
@@ -740,14 +724,13 @@ theorem sparse_joint (l : P.LocalRule c.cut k)
     {a : J → Labels m r} (ha : ∀ j, Labels.Sparse k (a j)) :
     let v := (Terminal.root G o).compile P R r
     let b := compile P L r e u
-    ∀ (ht : (v.finish b).Timed) (d : (v.timeline b ht).Noise (flatten m r a)),
-      born (f ∘ R.ballot r B) (((v.timeline b ht).operate (flatten m r a) d).map
-        (density (repetition S r x))) = expected u x f := by
+    ∀ (ht : (v.finish b).Timed) (d : (v.timeline b ht).Adversary (flatten m r a)),
+      born (f ∘ R.ballot r B) (d.channel.map (density (repetition S r x))) = expected u x f := by
   intro v b ht d
-  obtain ⟨K, T, hk, ht', hk', hm, he⟩ := v.factor b ht _ d
+  obtain ⟨K, hk, hk', hm⟩ := v.factor b ht _ d
   have hv := Terminal.sparse l hc hr u o f ha
   have hb := compile_prefixed P L r e u (flatten m r a)
-  rw [he, hv.output_before hb (b.response_le _ hk') hm ht']
+  rw [hv.output_cut hb (cut_mono (b.response_le _) le_rfl hm)]
   obtain ⟨_, _, _, hw, hs⟩ := hu
   exact (lifted_joint hs hp hk').output l hl hw ha hk hs x f
 

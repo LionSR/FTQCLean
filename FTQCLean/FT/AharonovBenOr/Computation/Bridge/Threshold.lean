@@ -313,7 +313,7 @@ theorem Definition20.theorem14_selected_hardware
             C.Holds u z ε ∧
             ∀ (x : Wire A T) (O : Type) [Fintype O] [DecidableEq O] (f : Wire B T → O),
               (∀ (Ω : Type) [Fintype Ω] (p : FaultRecordLaw z.rows.net.Live Ω),
-                (∀ i, p.rates i ≤ D.threshold) → ∀ d : ∀ F, Ω → z.rows.Fault F,
+                (∀ i, p.rates i ≤ D.threshold) → ∀ d : ∀ F, Ω → z.rows.Strategy F,
                 let out := z.rows.law (x ∘ z.source) (f ∘ z.read) p d
                 IsProbDist out ∧ variation out (expected u x f) ≤ ε) ∧
               (∀ η : ℝ, 0 ≤ η → η < D.threshold →

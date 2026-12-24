@@ -290,7 +290,7 @@ theorem Simulation.joint_inputs {u : Net K J A B} {v : Net G I A B}
     (ha : P.Aligned Z) (hv : Completed Z (front v)) (he : 0 < ε)
     {g : Adapter Q (words F T)} (Y : JointBackend (InputMap.alphabet (g.gates G)) V m)
     (j : InputMap.Plan T (grid (region S r A) F)) (y : Wire (grid (region S r A) F) T)
-    (z : Y.compiler.Schedule ((g.expand (physical P L R r v)).primeInputs j) true)
+    (z : Y.compiler.Schedule ((g.expand (physical P L R r v)).primeInputs j))
     (x : Wire A Q) (f : Wire B Q → O)
     (hy : InputMap.value j y = g.load (repetition S r x)) :
     z.rows.Accurate y (f ∘ R.ballot r B ∘ g.read)
@@ -384,7 +384,7 @@ variable {u : Net U J A B} {z : Net G I C D}
 
 theorem primed_bill (j : InputMap.Plan T (grid C F))
     (Y : JointBackend (InputMap.alphabet (g.gates G)) V m)
-    (P : Y.compiler.Schedule ((g.expand z).primeInputs j) true)
+    (P : Y.compiler.Schedule ((g.expand z).primeInputs j))
     (hn : z.events.Nodup) (ht : z.Timed)
     (h : Resources (a.expand u) z w d s m t p ε) :
     P.rows.net.events.Nodup ∧ P.rows.net.Timed ∧
@@ -417,7 +417,7 @@ theorem Simulation.deploy_copies {u : Net U J A B} {v : Net G I (grid A E) (grid
     (ha : P.Aligned Z) (hv : Completed Z (front v)) (he : 0 < ε)
     (Y : JointBackend (InputMap.alphabet (g.gates G)) V m)
     (P' : Y.compiler.Schedule
-      ((g.expand (physical P L R r v)).primeInputs (selection S r A a g)) true) :
+      ((g.expand (physical P L R r v)).primeInputs (selection S r A a g))) :
     JointCompiled u P'.rows
       (copies S E F r)
       (a.read ∘ R.ballot r (grid B E) ∘ g.read)
@@ -653,7 +653,7 @@ theorem theorem14_qudits {T : Ports} (K W : Target.SetUp T) (hk : K.Valid) (hw :
         ∀ (x : LevelReduction.Wire A T) (O : Type) [Fintype O] [DecidableEq O]
           (f : LevelReduction.Wire B T → O),
         (∀ (Ω : Type) [Fintype Ω] (p : FaultRecordLaw z.net.Live Ω),
-          (∀ i, p.rates i ≤ q) → ∀ d : ∀ F, Ω → z.Fault F,
+          (∀ i, p.rates i ≤ q) → ∀ d : ∀ F, Ω → z.Strategy F,
           let out := z.law (Entrance.copies Sites T Q₁ r x) (f ∘ readQudits g a r B) p d
           IsProbDist out ∧ Entrance.variation out (Entrance.expected u x f) ≤ ε) ∧
         (∀ η : ℝ, 0 ≤ η → η < q →
@@ -710,7 +710,7 @@ theorem theorem14_native {T : Ports} {m k : ℕ} (K W : Target.SetUp T)
         ∀ (x : LevelReduction.Wire A T) (O : Type) [Fintype O] [DecidableEq O]
           (f : LevelReduction.Wire B T → O),
         (∀ (Ω : Type) [Fintype Ω] (p : FaultRecordLaw z.net.Live Ω),
-          (∀ i, p.rates i ≤ q) → ∀ d : ∀ F, Ω → z.Fault F,
+          (∀ i, p.rates i ≤ q) → ∀ d : ∀ F, Ω → z.Strategy F,
           let out := z.law (Entrance.copies Sites T Q₁ r x) (f ∘ readQudits g a r B) p d
           IsProbDist out ∧ Entrance.variation out (Entrance.expected u x f) ≤ ε) ∧
         (∀ η : ℝ, 0 ≤ η → η < q →
@@ -772,11 +772,11 @@ theorem prime_mixed (hp : 3 < p) :
         ∀ (x : LevelReduction.Wire A Σₚ) (O : Type) [Fintype O] [DecidableEq O]
           (f : LevelReduction.Wire B Σₚ → O),
         (∀ (Ω : Type) [Fintype Ω] (law : FaultRecordLaw z.net.Live Ω),
-          (∀ i, law.rates i ≤ q) → ∀ d : ∀ F, Ω → z.Fault F,
+          (∀ i, law.rates i ≤ q) → ∀ d : ∀ F, Ω → z.Strategy F,
           let out := z.law (Entrance.copies Sites Σₚ Q₁ r x) (f ∘ readQudits g a r B) law d
           IsProbDist out ∧ Entrance.variation out (Entrance.expected u x f) ≤ ε) ∧
         (∀ η : ℝ, 0 ≤ η → η ≤ 1 → η < q →
-          ∀ d : ∀ F, z.Fault F,
+          ∀ d : ∀ F, z.Strategy F,
           let out := z.sampled (Entrance.copies Sites Σₚ Q₁ r x) (f ∘ readQudits g a r B) η d
           IsProbDist out ∧ Entrance.variation out (Entrance.expected u x f) ≤ ε) ∧
         (∀ η : ℝ, 0 ≤ η → η < q →
@@ -836,11 +836,11 @@ theorem theorem14_prime (hp : 3 < p) (K : Target.SetUp Σₚ) (hk : K.Valid) :
         ∀ (x : LevelReduction.Wire A Σₚ) (O : Type) [Fintype O] [DecidableEq O]
           (f : LevelReduction.Wire B Σₚ → O),
         (∀ (Ω : Type) [Fintype Ω] (law : FaultRecordLaw z.net.Live Ω),
-          (∀ i, law.rates i ≤ q) → ∀ d : ∀ F, Ω → z.Fault F,
+          (∀ i, law.rates i ≤ q) → ∀ d : ∀ F, Ω → z.Strategy F,
           let out := z.law (Entrance.copies Sites Σₚ Q₁ r x) (f ∘ readQudits g a r B) law d
           IsProbDist out ∧ Entrance.variation out (Entrance.expected u x f) ≤ ε) ∧
         (∀ η : ℝ, 0 ≤ η → η ≤ 1 → η < q →
-          ∀ d : ∀ F, z.Fault F,
+          ∀ d : ∀ F, z.Strategy F,
           let out := z.sampled (Entrance.copies Sites Σₚ Q₁ r x) (f ∘ readQudits g a r B) η d
           IsProbDist out ∧ Entrance.variation out (Entrance.expected u x f) ≤ ε) ∧
         (∀ η : ℝ, 0 ≤ η → η < q →

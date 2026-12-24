@@ -84,21 +84,20 @@ theorem row_bound (z : Rows G (sites m r J) A B)
     (hi : IsProbDist ideal) {ε : ℝ} (hε : 0 < ε) (hk : 0 < k)
     (he : r = depth k (Fintype.card J) ε)
     (hs : ∀ a : J → Labels m r, (∀ j, Labels.Sparse k (a j)) →
-      ∀ d : z.Noise (flatten m r a),
-      born f ((z.operate (flatten m r a) d).map (Entrance.density x)) = ideal) :
+      ∀ d : z.Adversary (flatten m r a),
+      born f (d.channel.map (Entrance.density x)) = ideal) :
     z.Accurate x f ideal (cap m k) ε := by
   classical
   intro Ω _ law hq d
   let out := fun y : Finset z.net.Live × Ω =>
-    born f ((z.operate (z.flags y.1) (d y.1 y.2)).map (Entrance.density x))
+    born f ((d y.1 y.2).channel.map (Entrance.density x))
   have hd (y) : IsProbDist (out y) := by
-    let M := z.operate (z.flags y.1) (d y.1 y.2)
-    refine born_dist _ (M.map_posSemidef (Entrance.density_psd x)) ?_
-    rw [KrausFamily.trace_map (z.operate_tp _ _), Entrance.density_trace, Complex.one_re]
+    refine born_dist _ ((d y.1 y.2).channel.map_posSemidef (Entrance.density_psd x)) ?_
+    rw [KrausFamily.trace_map (d y.1 y.2).channel_tp, Entrance.density_trace, Complex.one_re]
   have hu (y : Finset z.net.Live × Ω) (hy : coarse (rowLocation z) k y.1 = ∅) :
       out y = ideal := by
-    suffices ∀ T : z.Noise (z.flags y.1),
-        born f ((z.operate (z.flags y.1) T).map (Entrance.density x)) = ideal from
+    suffices ∀ T : z.Adversary (z.flags y.1),
+        born f (T.channel.map (Entrance.density x)) = ideal from
       this (d y.1 y.2)
     rw [row_marked z y.1]
     exact hs _ ((classified _).mp hy)

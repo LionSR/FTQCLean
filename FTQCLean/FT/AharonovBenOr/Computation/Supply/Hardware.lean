@@ -90,7 +90,7 @@ theorem SupplyPlan.joint_inputs {u : Net K J A B} {v : Net G I A B}
     (ha : P.Aligned Z) (hv : Completed Z (front v)) (he : 0 < ε)
     {g : Adapter Q (words F T)} (Y : JointBackend (InputMap.alphabet (g.gates G)) V m)
     (j : InputMap.Plan T (grid (region S r A) F)) (y : Wire (grid (region S r A) F) T)
-    (z : Y.compiler.Schedule ((g.expand (physical P L R r v)).primeInputs j) true)
+    (z : Y.compiler.Schedule ((g.expand (physical P L R r v)).primeInputs j))
     (x : Wire A Q) (f : Wire B Q → O)
     (hy : InputMap.value j y = g.load (repetition S r x)) :
     z.rows.Accurate y (f ∘ R.ballot r B ∘ g.read)
@@ -174,7 +174,7 @@ theorem SupplyPlan.deploy_copies {u : Net U J A B} {v : Net G I (grid A E) (grid
     (ha : P.Aligned Z) (hv : Completed Z (front v)) (he : 0 < ε)
     (Y : JointBackend (InputMap.alphabet (g.gates G)) V m)
     (P' : Y.compiler.Schedule
-      ((g.expand (physical P L R r v)).primeInputs (selection S r A a g)) true) :
+      ((g.expand (physical P L R r v)).primeInputs (selection S r A a g))) :
     JointCompiled u P'.rows
       (copies S E F r)
       (a.read ∘ R.ballot r (grid B E) ∘ g.read)
@@ -356,7 +356,7 @@ theorem Definition20.theorem14_hardware
           let x' := Entrance.copies S T Q r x
           let f' := f ∘ a.read ∘ Y.reader.ballot r (grid B T) ∘ g.read
           (∀ (Ω : Type) [Fintype Ω] (p : FaultRecordLaw z.net.Live Ω),
-            (∀ i, p.rates i ≤ μ) → ∀ d : ∀ F, Ω → z.Fault F,
+            (∀ i, p.rates i ≤ μ) → ∀ d : ∀ F, Ω → z.Strategy F,
             let out := z.law x' f' p d
             IsProbDist out ∧ variation out (expected u x f) ≤ ε) ∧
           (∀ η : ℝ, 0 ≤ η → η < μ →

@@ -69,7 +69,7 @@ example :
       ∃ (r : ℕ) (I : Ports) (z : Rows G₂ I (bundle r A) (bundle r B)),
         z.net.events.Nodup ∧ z.net.Timed ∧ C.Holds u z.net u.space ε ∧
         ∀ (x : Wire A bit) (O : Type) [Fintype O] [DecidableEq O] (f : Wire B bit → O),
-          ∀ η : ℝ, 0 ≤ η → η ≤ 1 → η < q → ∀ d : ∀ F, z.Fault F,
+          ∀ η : ℝ, 0 ≤ η → η ≤ 1 → η < q → ∀ d : ∀ F, z.Strategy F,
             let out := z.sampled (supply r x) (f ∘ tallyBits r B) η d
             IsProbDist out ∧ Entrance.variation out (Entrance.expected u x f) ≤ ε := by
   obtain ⟨q, hq, hs⟩ := css_mixed

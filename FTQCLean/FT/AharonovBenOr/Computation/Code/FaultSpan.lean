@@ -240,15 +240,13 @@ change the channel. The one-dimensional response space fixes it up to
 a scalar and trace preservation fixes the scalar.
 -/
 
-theorem quiet_map [Nonempty Q] [DecidableEq J] (z : Rows G J A B) (d : z.Fault ∅) :
-    (z.operate (z.flags ∅) d).map = z.net.ideal.map := by
-  let K := z.operate (z.flags ∅) d
-  have hk : K.IsTP := z.operate_tp _ _
+theorem quiet_channel [Nonempty Q] [DecidableEq J] (z : Rows G J A B) {K : Device Q A B}
+    (hk : K.IsTP) (hm : K.adjoint.map ∈ z.net.response (z.flags ∅)) :
+    K.map = z.net.ideal.map := by
   have hf : z.flags ∅ = fun _ => false := by
     funext j
     simp [Rows.flags]
-  have hr : K.adjoint.map ∈ z.net.response (fun _ => false) :=
-    hf ▸ (show K.adjoint.map ∈ z.net.response (z.flags ∅) from z.operate_mem _ _)
+  have hr : K.adjoint.map ∈ z.net.response (fun _ => false) := hf ▸ hm
   obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp (z.net.response_clean hr)
   have he := LinearMap.congr_fun ha 1
   rw [LinearMap.smul_apply, pull_one _ z.net.ideal_tp, pull_one _ hk] at he
@@ -257,6 +255,10 @@ theorem quiet_map [Nonempty Q] [DecidableEq J] (z : Rows G J A B) (d : z.Fault �
   rw [Matrix.smul_apply, smul_eq_mul, Matrix.one_apply_eq, mul_one] at hv
   rw [hv, one_smul] at ha
   exact map_of_pull ha.symm
+
+theorem quiet_map [Nonempty Q] [DecidableEq J] (z : Rows G J A B) (d : z.Fault ∅) :
+    (z.operate (z.flags ∅) d).map = z.net.ideal.map :=
+  quiet_channel z (z.operate_tp _ d) (z.operate_mem _ d)
 
 theorem schedule_ideal {u : Script G A B} (ht : u.Timed) :
     (schedule u ht).net.ideal.map = u.ideal.map := by

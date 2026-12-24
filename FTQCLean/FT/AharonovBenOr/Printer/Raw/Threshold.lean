@@ -88,7 +88,7 @@ variable [Nonempty A] [Nonempty B]
 theorem raw_scheduled (c : ℕ) {s q : ℕ} (ht : Z.Fits s q)
     (u : Net U' J A B) (k : ℕ)
     (z : Z.Schedule ((g.expand (protectedNet a D P L R c u k)).primeInputs
-      (selection S (rounds c k u.events.length) A a g)) true)
+      (selection S (rounds c k u.events.length) A a g)))
     (hn : z.rows.net.events.Nodup) :
     ∃ p : Wiring W, p.Parses (rawFile a g D P L R Z c (query u k)) ∧
       Indexed z.rows.net

@@ -145,7 +145,7 @@ theorem Implementation.Calibration.close {L : Implementation G H s}
   exact hp.mono (by rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hd]; linarith)
 
 theorem Implementation.Schedule.local_output {L : Implementation G H s}
-    {u : Net G J A B} (p : L.Schedule u true)
+    {u : Net G J A B} (p : L.Schedule u)
     (hl : L.Fits t w) (c : L.Calibration δ) (hd : 0 ≤ δ)
     [Fintype O] [DecidableEq O] {x : Wire A Q} {f : Wire B Q → O} {ideal : O → ℝ}
     (h : u.LocalOutput x f ideal q ε) :
@@ -214,9 +214,9 @@ theorem stochastic : Y.slots * Y.threshold + jointLimit m / 4 ≤ cap m 1 := by
 variable {u : Net G J A B}
 
 def clock (u : Net G J A B) (ht : u.Timed) (hn : u.events.Nodup) :
-    Y.compiler.Schedule u true := Implementation.plan Y.blank Y.schedule u ht hn
+    Y.compiler.Schedule u := Implementation.plan Y.blank Y.schedule u ht hn
 
-theorem costs (p : Y.compiler.Schedule u true) (hn : u.events.Nodup) (ht : u.Timed) :
+theorem costs (p : Y.compiler.Schedule u) (hn : u.events.Nodup) (ht : u.Timed) :
     p.rows.net.events.Nodup ∧ p.rows.net.Timed ∧
     p.rows.net.ticks = u.ticks * Y.ticks ∧ p.rows.net.space ≤ u.space * Y.width ∧
     p.rows.net.events.length ≤ u.events.length * Y.slots :=
@@ -226,7 +226,7 @@ theorem costs (p : Y.compiler.Schedule u true) (hn : u.events.Nodup) (ht : u.Tim
     p.orders.space.trans (Y.schedule.space_expand u),
     p.orders.events.length_eq.symm.trans_le (Y.schedule.volume u)⟩
 
-theorem coherent [Fintype O] [DecidableEq O] (p : Y.compiler.Schedule u true)
+theorem coherent [Fintype O] [DecidableEq O] (p : Y.compiler.Schedule u)
     {x : Wire A Q} {f : Wire B Q → O} {ideal : O → ℝ}
     (h : u.LocalOutput x f ideal (SignedClock.limit m) ε) :
     p.rows.net.LocalOutput x f ideal Y.threshold ε := by
@@ -318,7 +318,7 @@ theorem Simulation.joint_digits {u : Net K J A B} {v : Net G I A B}
     (l : P.LocalRule c.cut 1) (hc : c.Margin) (hl : L.Writes c 1) (hr : R.Correct c 1)
     (ha : P.Aligned Z) (hv : Completed Z (front v)) (he : 0 < ε)
     {g : Adapter Q (words F T)} (Y : JointBackend (g.gates G) V m)
-    (z : Y.compiler.Schedule (g.expand (physical P L R r v)) true)
+    (z : Y.compiler.Schedule (g.expand (physical P L R r v)))
     (x : Wire A Q) (f : Wire B Q → O) :
     z.rows.Accurate (g.load (repetition S r x)) (f ∘ R.ballot r B ∘ g.read)
       (expected u x f) Y.threshold ε := by
@@ -378,7 +378,7 @@ variable {U : Alphabet X} {V : Alphabet T} {I : Type}
 variable {u : Net U J A B} {z : Net G I C D}
 
 theorem joint_bill (Y : JointBackend (g.gates G) V m)
-    (P : Y.compiler.Schedule (g.expand z) true)
+    (P : Y.compiler.Schedule (g.expand z))
     (hn : z.events.Nodup) (ht : z.Timed)
     (h : Resources (a.expand u) z w d s m t p ε) :
     P.rows.net.events.Nodup ∧ P.rows.net.Timed ∧
@@ -410,7 +410,7 @@ theorem Simulation.deploy_both {u : Net U J A B} {v : Net G I (grid A E) (grid B
     (l : P.LocalRule c.cut 1) (hc : c.Margin) (hl : L.Writes c 1) (hr : R.Correct c 1)
     (ha : P.Aligned Z) (hv : Completed Z (front v)) (he : 0 < ε)
     (Y : JointBackend (g.gates G) V m)
-    (P' : Y.compiler.Schedule (g.expand (physical P L R r v)) true) :
+    (P' : Y.compiler.Schedule (g.expand (physical P L R r v))) :
     JointCompiled u P'.rows
       (g.load ∘ repetition S r ∘ a.load)
       (a.read ∘ R.ballot r (grid B E) ∘ g.read)
@@ -446,20 +446,20 @@ namespace Rows
 variable [DecidableEq J] [DecidableEq O] (z : Rows G J A B)
 
 def sampled (x : Wire A Q) (f : Wire B Q → O) (η : ℝ)
-    (d : ∀ F, z.Fault F) : O → ℝ :=
-  independent η fun F => born f ((z.operate (z.flags F) (d F)).map (Entrance.density x))
+    (d : ∀ F, z.Strategy F) : O → ℝ :=
+  independent η fun F => born f ((d F).channel.map (Entrance.density x))
 
 variable [Fintype O] {z} {x : Wire A Q} {f : Wire B Q → O} {ideal : O → ℝ}
 
 theorem Accurate.recorded (h : z.Accurate x f ideal q (ε / 2))
     {Ω : Type} [Fintype Ω] (p : FaultRecordLaw z.net.Live Ω)
-    (hp : ∀ i, p.rates i ≤ q) (d : ∀ F, Ω → z.Fault F) :
+    (hp : ∀ i, p.rates i ≤ q) (d : ∀ F, Ω → z.Strategy F) :
     IsProbDist (z.law x f p d) ∧ Entrance.variation (z.law x f p d) ideal ≤ ε := by
   obtain ⟨ho, he⟩ := h Ω p hp d
   exact ⟨ho, Entrance.variation_le he⟩
 
 theorem Accurate.sampled (h : z.Accurate x f ideal q (ε / 2))
-    (h₀ : 0 ≤ η) (h₁ : η ≤ 1) (hr : η < q) (d : ∀ F, z.Fault F) :
+    (h₀ : 0 ≤ η) (h₁ : η ≤ 1) (hr : η < q) (d : ∀ F, z.Strategy F) :
     IsProbDist (z.sampled x f η d) ∧ Entrance.variation (z.sampled x f η d) ideal ≤ ε := by
   rw [Rows.sampled, independent_eq h₀ h₁]
   exact h.recorded (coins _ η h₀ h₁) (fun _ => hr.le) (fun F _ => d F)
@@ -726,7 +726,8 @@ end
 ## One end-to-end simulation for probabilistic and general noise
 
 The first conclusion allows any recorded locally stochastic law and
-one arbitrary joint channel on the struck outputs of each tick.
+one arbitrary joint channel of each tick on the struck outputs and an
+environment that persists between ticks.
 The second uses the tensor product model of Section 8. The hardware
 letters, waits, fresh blanks and discards are those of Section 9.
 -/
@@ -754,7 +755,7 @@ theorem theorem14_joint (K W : Target.SetUp bit) (hk : K.Valid) (hw : W.Valid) :
         ∀ (x : LevelReduction.Wire A bit) (O : Type) [Fintype O] [DecidableEq O]
           (f : LevelReduction.Wire B bit → O),
         (∀ (Ω : Type) [Fintype Ω] (p : FaultRecordLaw z.net.Live Ω),
-          (∀ i, p.rates i ≤ q) → ∀ d : ∀ F, Ω → z.Fault F,
+          (∀ i, p.rates i ≤ q) → ∀ d : ∀ F, Ω → z.Strategy F,
           let out := z.law (supply r x) (f ∘ tallyBits r B) p d
           IsProbDist out ∧ Entrance.variation out (Entrance.expected u x f) ≤ ε) ∧
         (∀ η : ℝ, 0 ≤ η → η < q →
@@ -786,7 +787,7 @@ theorem theorem12_qubits (K : Target.SetUp bit) (hk : K.Valid) :
         ∀ (x : LevelReduction.Wire A bit) (O : Type) [Fintype O] [DecidableEq O]
           (f : LevelReduction.Wire B bit → O),
         ∀ η : ℝ, 0 ≤ η → η ≤ 1 → η < q →
-        ∀ d : ∀ F, z.Fault F,
+        ∀ d : ∀ F, z.Strategy F,
           let out := z.sampled (supply r x) (f ∘ tallyBits r B) η d
           IsProbDist out ∧ Entrance.variation out (Entrance.expected u x f) ≤ ε := by
   obtain ⟨q, C, hq, hs⟩ := theorem14_joint K K hk hk
@@ -833,11 +834,11 @@ theorem css_mixed :
         ∀ (x : LevelReduction.Wire A bit) (O : Type) [Fintype O] [DecidableEq O]
           (f : LevelReduction.Wire B bit → O),
         (∀ (Ω : Type) [Fintype Ω] (p : FaultRecordLaw z.net.Live Ω),
-          (∀ i, p.rates i ≤ q) → ∀ d : ∀ F, Ω → z.Fault F,
+          (∀ i, p.rates i ≤ q) → ∀ d : ∀ F, Ω → z.Strategy F,
           let out := z.law (supply r x) (f ∘ tallyBits r B) p d
           IsProbDist out ∧ Entrance.variation out (Entrance.expected u x f) ≤ ε) ∧
         (∀ η : ℝ, 0 ≤ η → η ≤ 1 → η < q →
-          ∀ d : ∀ F, z.Fault F,
+          ∀ d : ∀ F, z.Strategy F,
           let out := z.sampled (supply r x) (f ∘ tallyBits r B) η d
           IsProbDist out ∧ Entrance.variation out (Entrance.expected u x f) ≤ ε) ∧
         (∀ η : ℝ, 0 ≤ η → η < q →
@@ -890,11 +891,11 @@ theorem theorem14_css (K : Target.SetUp bit) (hk : K.Valid) :
         ∀ (x : LevelReduction.Wire A bit) (O : Type) [Fintype O] [DecidableEq O]
           (f : LevelReduction.Wire B bit → O),
         (∀ (Ω : Type) [Fintype Ω] (p : FaultRecordLaw z.net.Live Ω),
-          (∀ i, p.rates i ≤ q) → ∀ d : ∀ F, Ω → z.Fault F,
+          (∀ i, p.rates i ≤ q) → ∀ d : ∀ F, Ω → z.Strategy F,
           let out := z.law (supply r x) (f ∘ tallyBits r B) p d
           IsProbDist out ∧ Entrance.variation out (Entrance.expected u x f) ≤ ε) ∧
         (∀ η : ℝ, 0 ≤ η → η ≤ 1 → η < q →
-          ∀ d : ∀ F, z.Fault F,
+          ∀ d : ∀ F, z.Strategy F,
           let out := z.sampled (supply r x) (f ∘ tallyBits r B) η d
           IsProbDist out ∧ Entrance.variation out (Entrance.expected u x f) ≤ ε) ∧
         (∀ η : ℝ, 0 ≤ η → η < q →

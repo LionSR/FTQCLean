@@ -258,17 +258,16 @@ variable [DecidableEq I] [DecidableEq J]
 
 theorem pin_mixture (h : Exchange u v i o f g n)
     {Ω : Type} [Fintype Ω] (P : FaultRecordLaw v.net.Live Ω)
-    (hr : ∀ j, P.rates j ≤ μ) (d : ∀ F, Ω → v.Fault F) :
-    ∃ (R : FaultRecordLaw u.net.Live Ω) (c : ∀ F, Ω → u.Fault F),
+    (hr : ∀ j, P.rates j ≤ μ) (d : ∀ F, Ω → v.Strategy F) :
+    ∃ (R : FaultRecordLaw u.net.Live Ω) (c : ∀ F, Ω → u.Strategy F),
       (∀ j, R.rates j ≤ μ) ∧ averageBoundary E D u R c =
         averageBoundary (inputPins E i) (outputPins D o) v P d := by
   obtain ⟨e, hk⟩ := h.locations
   obtain ⟨r, hb⟩ := event_inverse h.right
   have copy (F : Finset u.net.Live) (a : Ω) :
-      ∃ c : u.Fault F, SameChannel (u.operate (u.flags F) c)
-        (v.operate (v.flags (e.finsetCongr F)) (d (e.finsetCongr F) a)) i o := by
+      ∃ c : u.Strategy F, SameChannel c.channel (d (e.finsetCongr F) a).channel i o := by
     let b := v.flags (e.finsetCongr F)
-    exact h.sync.operate (b ∘ r) (u.flags F) b (same_flags e hk hb F)
+    exact h.sync.adversary (b ∘ r) (u.flags F) b (same_flags e hk hb F)
       (fun j hj => congrArg b (hb j hj)) _
   choose c hc using copy
   refine ⟨pullLaw e P, c, fun j => hr (e j), ?_⟩

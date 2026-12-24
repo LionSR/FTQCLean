@@ -46,7 +46,7 @@ example (h : EncodedMap x c v u μ ε) (d : Hardware G I) (hd : d.Close μ)
 
 example (h : EncodedMap x c v u μ ε) {Ω : Type} [Fintype Ω]
     (p : FaultRecordLaw x.net.Live Ω) (hp : ∀ i, p.rates i ≤ μ)
-    (d : ∀ F, Ω → x.Fault F) :
+    (d : ∀ F, Ω → x.Strategy F) :
     Diamond (averageMap (repeatedEncode c r A) (repeatedRead c v r B) x p d - u.ideal.map) ε :=
   h.joint Ω p hp d
 

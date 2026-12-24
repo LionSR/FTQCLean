@@ -198,18 +198,17 @@ variable [DecidableEq J] [DecidableEq O]
 
 /-- Two possible comparisons on the same record. The first removes
 the measured terminal. The second removes the protected computation.
-The only operators accepted are channels in the marked replacement
-spaces of the two consecutive segments. -/
+The second comparison is linear in the two consecutive segments. It
+therefore also holds when an environment crosses the cut. -/
 structure Trial (u : Net G J C B) (a : Net G J B B) (D : Device Q B F) (y : Wire C Q)
     (f : Wire F Q → O) (g : Wire B Q → O) (ideal : O → ℝ)
     (first last : Finset J → Prop) : Prop where
   compare : ∀ E, first E → ∀ X, u.Supports (G.intact J) (fun j => decide (j ∈ E)) X →
     born f (D.map (X.map (Entrance.density y))) = ideal
-  read : ∀ E, last E → ∀ X Y,
-    u.Supports (G.intact J) (fun j => decide (j ∈ E)) X →
-    a.Supports (G.intact J) (fun j => decide (j ∈ E)) Y →
-    born g (Y.map (X.map (Entrance.density y))) =
-      born f (D.map (X.map (Entrance.density y)))
+  read : ∀ E, last E →
+    ∀ L ∈ u.full (G.intact J) (fun j => decide (j ∈ E)),
+    ∀ R ∈ a.full (G.intact J) (fun j => decide (j ∈ E)), R 1 = 1 →
+      ∀ z, L (R (test g z)) y y = L (D.adjoint.map (test f z)) y y
 
 omit [DecidableEq J] [DecidableEq O] in
 theorem terminal_body [Nonempty S] [Nonempty B] (P : Book G S m) (R : Reader G S m)
@@ -263,17 +262,14 @@ theorem StrongTests.trial (h : StrongTests c v P R u o w r)
     rw [Net.expected, empty_density y, ← repeated_closed c r, born, born,
       Terminal.Records.mass_at, Terminal.Records.mass_at, X.trace_map_mul,
       (repeatedEncode c r start).trace_map_mul, hp]
-  intro E he X Y hx hy
-  rw [← slot_record E] at hx hy
-  have hh := hs _ he O f
-  have hY : Y.adjoint.map ∈ LevelReduction.cross
+  intro E he L hl M hm h₁ z
+  rw [← slot_record E] at hl hm
+  have hM : M ∈ LevelReduction.cross
       (((Terminal.root G o).compile P R r).directions
         (flatten m r (marks (pull (slotsWire m r J) E)))) := by
     rw [Terminal.directions, ha]
-    exact a.full_le _ hy.mem
-  funext z
-  rw [born, born, Terminal.Records.mass_at, Terminal.Records.mass_at, X.trace_map_mul,
-    X.trace_map_mul, hh.pull_complete hY (pull_one _ hy.tp) (Net.full_le _ _ hx.mem)]
+    exact a.full_le _ hm
+  rw [(hs _ he O f).pull_complete hM h₁ (Net.full_le _ _ hl)]
 
 end
 
@@ -313,19 +309,23 @@ theorem Trial.packed (h : Trial u a D y f g ideal first last) :
       (fun i hi => he E i (List.mem_append.mpr (.inl hi)))]
     exact hx.mem
   refine ⟨fun E hE X hx => h.compare _ hE X (hp E _ hx), ?_⟩
-  intro E hE X Y hx hy
-  refine h.read _ hE X Y (hp E _ hx) ⟨hy.tp, ?_⟩
-  rw [← Net.full_index a b.enumerate (fun i => decide (i ∈ E)) _
-    (fun i hi => he E i (List.mem_append.mpr (.inr hi)))]
-  exact hy.mem
+  intro E hE L hl R hr h₁ z
+  rw [Net.full_index u b.enumerate (fun i => decide (i ∈ E)) _
+    (fun i hi => he E i (List.mem_append.mpr (.inl hi)))] at hl
+  rw [Net.full_index a b.enumerate (fun i => decide (i ∈ E)) _
+    (fun i hi => he E i (List.mem_append.mpr (.inr hi)))] at hr
+  exact h.read _ hE L hl R hr h₁ z
 
 omit [Fintype J] in
 theorem Trial.together (h : Trial u a D y f g ideal first last) (E : Finset J)
     (ht : first E) (hs : last E) (M)
     (hm : (u.thenDo a).Accounts (G.intact _) (fun i => decide (i ∈ E)) M) :
     born g (M.map (Entrance.density y)) = ideal := by
-  obtain ⟨X, Y, hx, hy, rfl⟩ := hm.stages
-  rw [KrausFamily.map_comp, h.read E hs X Y hx hy, h.compare E ht X hx]
+  obtain ⟨X, hx, hp⟩ := hm.stages
+  rw [← h.compare E ht X hx, ← KrausFamily.map_comp, Point.observed, Point.observed]
+  funext z
+  rw [Point.outcome, Point.outcome, pull_comp, cut_entry y hp fun L hl R hr h₁ =>
+    h.read E hs L hl R hr h₁ z]
 
 end
 
@@ -350,10 +350,8 @@ theorem Trial.selected (h : Trial (chosenRun u x b p) a D y f g ideal first last
   · intro E he X hx
     have hh := h.compare _ he _ (supported z u hg hu b (hi E) p hx)
     rwa [KrausFamily.map_comp, feed_density] at hh
-  intro E he X Y hx hy
-  have hh := h.read _ he _ Y (supported z u hg hu b (hi E) p hx)
-    ⟨hy.tp, follow z u hg hu (hi E) a hy.mem⟩
-  rwa [KrausFamily.map_comp, feed_density] at hh
+  intro E he L hl R hr h₁
+  exact h.read _ he _ (run_full z u hg hu b (hi E) p hl) R (follow z u hg hu (hi E) a hr) h₁
 
 end
 
@@ -378,8 +376,11 @@ theorem Trial.mask_read (h : Trial u a D y f g ideal first last) (d : Hardware G
     (hp : last P) (he : E ⊆ P) :
     (u.thenDo a).reports d (Entrance.density y) g (mask (active J) E) =
       measuredAfter u d (Entrance.density y) D f (mask (active J) E) := by
-  rw [Net.reports, Net.run, KrausFamily.map_comp]
-  exact h.read _ hp _ _ (run_inside u d he) (run_inside a d he)
+  have hr := run_inside a d he
+  rw [Net.reports, Net.run, measuredAfter, ← KrausFamily.map_comp, Point.observed, Point.observed]
+  funext z
+  rw [Point.outcome, Point.outcome, pull_comp, pull_comp,
+    h.read _ hp _ (run_inside u d he).mem _ hr.mem (pull_one _ hr.tp) z]
 
 theorem Trial.mask_compare (h : Trial u a D y f g ideal first last) (d : Hardware G J)
     (hp : first P) (he : E ⊆ P) :
@@ -453,7 +454,7 @@ theorem Trial.replay (t : Chain m w r U) (s : Chain m w r V)
     (h : Trial u a D y f g ideal (fun E => t.coarse wire (φ E) = ∅)
       (fun E => s.coarse wire (φ E) = ∅))
     (hc : Converts φ μ (strength m w))
-    (c : K.Calibration δ) (p : K.Schedule (u.thenDo a) true) (hu : (u.thenDo a).Numbered)
+    (c : K.Calibration δ) (p : K.Schedule (u.thenDo a)) (hu : (u.thenDo a).Numbered)
     (hi : IsProbDist ideal) (hδ : 0 ≤ δ) (h₁ : δ ≤ 1) (hη : 0 ≤ η)
     (he : k * η + δ ≤ μ) :
     p.rows.Accurate y g ideal η (2 * amount m w r (Fintype.card L)) := by
@@ -466,7 +467,7 @@ theorem Trial.replay (t : Chain m w r U) (s : Chain m w r V)
   let b := Draw.withCoins a J δ hδ h₁
   let w (ω : Finset (p.rows.net.Live ⊕ J) × Ω) := out (z ω) ω.1.toRight
   have ho (ω) : IsProbDist (w ω) := by
-    have ht := ((p.replay _ (d (z ω).1 (z ω).2)).support (c.virtual ω.1.toRight)).tp
+    have ht := ((p.replay _ (d (z ω).1 (z ω).2)).accounts (c.virtual ω.1.toRight)).tp
     refine born_dist _ ((M (z ω) ω.1.toRight).map_posSemidef (Entrance.density_psd y)) ?_
     rw [KrausFamily.trace_map ht, Entrance.density_trace, Complex.one_re]
   have ha : p.rows.law y g a d = mix b w := by

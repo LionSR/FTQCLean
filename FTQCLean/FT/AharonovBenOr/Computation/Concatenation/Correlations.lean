@@ -16,9 +16,11 @@ faults, and only the error grows with `c`.
 The paper bounds the weight of the bad fault paths again. Here the result follows from the
 theorem for independent faults, applied to noise that is switched off on chosen fault paths.
 
-**Scope restriction (environment):** the noise of a fault path is one joint channel in every
-time step. The environment that the paper lets the adversary keep between time steps is not
-covered; see `docs/paper-gaps/abo08_correlated_noise.tex`.
+The noise of a fault path is the most general one of that section. The adversary adds blank wires,
+the environment, at the start. In every time step it applies one trace-preserving map to the
+environment and the wires struck in that step (`Rows.Adversary`). The fault path and a classical
+record drawn with it may decide the environment and all maps. The remarks on the proof are in
+`docs/paper-gaps/abo08_correlated_noise.tex`.
 -/
 
 open Matrix Finset
@@ -172,6 +174,13 @@ theorem Rows.operate_idle (h k : J → Bool) (z : Rows G J A B) (ρ : Act Q A A)
   | last s _ => simp only [operate, idle, KrausFamily.map_comp, jointLift_one]
   | cons s _ t ih => simp only [operate, idle, KrausFamily.map_comp, jointLift_one, ih]
 
+/-- The adversary that does nothing. -/
+def Rows.passive (h : J → Bool) (z : Rows G J A B) : z.Adversary h := (z.idle h).adversary
+
+theorem Rows.channel_passive (h k : J → Bool) (z : Rows G J A B) (ρ : Act Q A A) :
+    (z.passive h).channel.map ρ = (z.passive k).channel.map ρ := by
+  rw [passive, passive, Noise.channel_map, Noise.channel_map, z.operate_idle h k]
+
 end
 
 /-!
@@ -203,17 +212,17 @@ theorem DecayingLaw.one_le {c η : ℝ} (p : DecayingLaw L Ω c η) : 1 ≤ c :=
 
 variable [DecidableEq J] {H : Alphabet T} {A B : Ports} {O : Type} [DecidableEq O]
 
-/-- The law of the output when the fault path and its record follow `p`. The noise of a path is
-one joint channel on the struck wires in every time step. -/
+/-- The law of the output when the fault path and its record follow `p`. The noise of a path acts
+in every time step on the struck wires and an environment that persists. -/
 def Rows.decaying (z : Rows H J A B) (x : Wire A T) (f : Wire B T → O) {c η : ℝ}
-    (p : DecayingLaw z.net.Live Ω c η) (d : ∀ F, Ω → z.Fault F) (o : O) : ℝ :=
-  ∑ F, ∑ ω, p.joint F ω * born f ((z.operate (z.flags F) (d F ω)).map (density x)) o
+    (p : DecayingLaw z.net.Live Ω c η) (d : ∀ F, Ω → z.Strategy F) (o : O) : ℝ :=
+  ∑ F, ∑ ω, p.joint F ω * born f ((d F ω).channel.map (density x)) o
 
-theorem Rows.Fault.output_dist [Fintype O] {z : Rows H J A B} (x : Wire A T) (f : Wire B T → O)
-    {F : Finset z.net.Live} (d : z.Fault F) :
-    IsProbDist (born f ((z.operate (z.flags F) d).map (density x))) := by
-  refine born_dist _ ((z.operate (z.flags F) d).map_posSemidef (density_psd x)) ?_
-  rw [KrausFamily.trace_map (z.operate_tp _ d), density_trace, Complex.one_re]
+theorem Rows.Strategy.output_dist [Fintype O] {z : Rows H J A B} (x : Wire A T)
+    (f : Wire B T → O) {F : Finset z.net.Live} (d : z.Strategy F) :
+    IsProbDist (born f (d.channel.map (density x))) := by
+  refine born_dist _ (d.channel.map_posSemidef (density_psd x)) ?_
+  rw [KrausFamily.trace_map d.channel_tp, density_trace, Complex.one_re]
 
 omit [DecidableEq J] in
 /-- A simulation within `ε` under independent faults is one within `(2 * c + 1) * ε` under
@@ -221,15 +230,15 @@ correlated faults, at every rate below the same threshold. -/
 theorem ComputationCode.Launch.Physical.decaying [Fintype O] {z : Seam.Panel H A B} {G : Alphabet T}
     {u : Net G J A B} {μ ε : ℝ} (h : Launch.Physical z u μ ε) (x : Wire A T) (f : Wire B T → O)
     {c η : ℝ} (h₀ : 0 ≤ η) (h₁ : η ≤ 1) (hη : η < μ)
-    (p : DecayingLaw z.rows.net.Live Ω c η) (d : ∀ F, Ω → z.rows.Fault F) :
+    (p : DecayingLaw z.rows.net.Live Ω c η) (d : ∀ F, Ω → z.rows.Strategy F) :
     let out := z.rows.decaying (x ∘ z.source) (f ∘ z.read) p d
     IsProbDist out ∧ variation out (expected u x f) ≤ (2 * c + 1) * ε := by
   intro out
-  let law (F) (e : z.rows.Fault F) := born (f ∘ z.read)
-    ((z.rows.operate (z.rows.flags F) e).map (density (x ∘ z.source)))
-  have hd (F) (e : z.rows.Fault F) : IsProbDist (law F e) := e.output_dist _ _
+  let law (F) (e : z.rows.Strategy F) := born (f ∘ z.read)
+    (e.channel.map (density (x ∘ z.source)))
+  have hd (F) (e : z.rows.Strategy F) : IsProbDist (law F e) := Rows.Strategy.output_dist _ _ e
   let k : z.names → Bool := z.rows.flags ∅
-  let e := law ∅ (z.rows.idle k)
+  let e := law ∅ (z.rows.passive k)
   refine ⟨⟨fun o => sum_nonneg fun F _ => sum_nonneg fun ω _ =>
     mul_nonneg (p.nonneg F ω) ((hd F _).nonneg o), ?_⟩, ?_⟩
   · change ∑ o, ∑ F, ∑ ω, p.joint F ω * law F (d F ω) o = 1
@@ -242,16 +251,16 @@ theorem ComputationCode.Launch.Physical.decaying [Fintype O] {z : Seam.Panel H A
     (zero_le_one.trans p.one_le) p.decay (fun F ω => (hd F _).sum_eq_one) (hd _ _).sum_eq_one
     (expected_dist u x f).sum_eq_one fun a => ?_
   have hh := ((h x O f).1 Unit (coins _ η h₀ h₁) (fun _ => hη.le)
-    fun F _ => (a F).elim (z.rows.idle _) (d F)).2
+    fun F _ => (a F).elim (z.rows.passive _) (d F)).2
   rw [Rows.law, ← independent_eq h₀ h₁
-    (fun F => law F ((a F).elim (z.rows.idle _) (d F)))] at hh
+    (fun F => law F ((a F).elim (z.rows.passive _) (d F)))] at hh
   convert hh using 2
   funext o
   refine sum_congr rfl fun F _ => congrArg _ ?_
   have eq (b : Option Ω) :
-      b.elim e (fun ω => law F (d F ω)) o = law F (b.elim (z.rows.idle _) (d F)) o := by
+      b.elim e (fun ω => law F (d F ω)) o = law F (b.elim (z.rows.passive _) (d F)) o := by
     cases b with
-    | none => exact congrArg (fun ρ => born (f ∘ z.read) ρ o) (z.rows.operate_idle _ _ _)
+    | none => exact congrArg (fun ρ => born (f ∘ z.read) ρ o) (z.rows.channel_passive _ _ _)
     | some ω => rfl
   exact eq (a F)
 
@@ -276,7 +285,7 @@ theorem theorem14_decaying {Y : SetUp T} (hw : Y.Valid) :
           ∀ (x : Wire A T) (O : Type) [Fintype O] [DecidableEq O] (f : Wire B T → O) (η : ℝ),
             0 ≤ η → η ≤ 1 → η < μ →
           ∀ (Ω : Type) [Fintype Ω] (p : DecayingLaw z.rows.net.Live Ω c η)
-            (d : ∀ F, Ω → z.rows.Fault F),
+            (d : ∀ F, Ω → z.rows.Strategy F),
             let out := z.rows.decaying (x ∘ z.source) (f ∘ z.read) p d
             IsProbDist out ∧ variation out (expected u x f) ≤ ε := by
   obtain ⟨μ, V, hμ, h⟩ := theorem14 hw

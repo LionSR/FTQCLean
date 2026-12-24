@@ -569,17 +569,16 @@ theorem joint_exact (h : Compares c v P L u e t)
     let a := flatten m r (marks F)
     let T := (Terminal.root G o).compile P R r
     let b := Entrance.compile P L r e u
-    ∀ (hn : (T.finish b).Timed) (d : (T.timeline b hn).Noise a),
-      born (f ∘ R.ballot r B) (((T.timeline b hn).operate a d).map
-        (density (repetition S r x))) = expected u x f := by
+    ∀ (hn : (T.finish b).Timed) (d : (T.timeline b hn).Adversary a),
+      born (f ∘ R.ballot r B) (d.channel.map (density (repetition S r x))) = expected u x f := by
   intro a T b hn d
-  obtain ⟨K, Y, hK, hY, hK', hY', he⟩ := T.factor b hn a d
+  obtain ⟨K, hK, hK', hm⟩ := T.factor b hn a d
   have hv := g.report hs f
   have hb := compile_prefixed P L r e u a
-  rw [he, expected, density, density, ← KrausFamily.map_comp, ← KrausFamily.map_comp]
+  rw [expected, density, density, ← KrausFamily.map_comp, ← KrausFamily.map_comp]
   funext z
-  have hp := hv.before_loader hY' (pull_one _ hY) hb (b.response_le _ hK') z
-  rw [born, born, trace_dual, trace_dual, pull_comp, pull_comp, pull_comp, hp,
+  have hp := cut_value hm fun _ hl _ hr h₁ => hv.before_loader hr h₁ hb (b.response_le _ hl) z
+  rw [born, born, trace_dual, trace_dual, pull_comp, pull_comp, hp,
     h F ht K hK (.inl hK') x]
 
 /-!

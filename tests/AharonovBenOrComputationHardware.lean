@@ -51,7 +51,7 @@ example
           let x' := copies S T Q r x
           let f' := f ∘ a.read ∘ Y.reader.ballot r (grid B T) ∘ g.read
           (∀ (Ω : Type) [Fintype Ω] (p : FaultRecordLaw z.net.Live Ω),
-            (∀ i, p.rates i ≤ μ) → ∀ d : ∀ F, Ω → z.Fault F,
+            (∀ i, p.rates i ≤ μ) → ∀ d : ∀ F, Ω → z.Strategy F,
             let out := z.law x' f' p d
             IsProbDist out ∧ variation out (expected u x f) ≤ ε) ∧
           (∀ η : ℝ, 0 ≤ η → η < μ →

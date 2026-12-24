@@ -221,11 +221,25 @@ theorem measured (b : Wire S Q) (hd : Hits F h) (v : Net G J (grid Q S) B)
     ∃ M, ((chosenRun u x b v).thenDo a).Accounts
       (G.intact J) (fun j => decide (j ∈ project z u hg hu F)) M ∧
         ∀ ρ, M.map ρ = K.map ((feed C (z.coding S b)).map ρ) := by
-  obtain ⟨X, Y, hx, hy, rfl⟩ := hk.stages
-  have hy' : a.Supports (G.intact J) (fun j => decide (j ∈ project z u hg hu F)) Y :=
-    ⟨hy.tp, follow z u hg hu hd a hy.mem⟩
-  refine ⟨_, (supported z u hg hu b hd v hx).seq hy', fun ρ => ?_⟩
-  rw [KrausFamily.map_comp, KrausFamily.map_comp, KrausFamily.map_comp]
+  obtain ⟨X, hx, hp⟩ := hk.stages
+  have hc {T : Ports} (Y : Device Q (side (grid z.pins S) C) T) :
+      (Y.comp (feed C (z.coding S b))).adjoint.map =
+        (atWords C (z.coding S b) (z.coding S b)).comp Y.adjoint.map := by
+    apply LinearMap.ext
+    intro M
+    rw [pull_comp, feed_pull, LinearMap.comp_apply]
+  have hm : ((X.comp (feed C (z.coding S b))).adjoint.map,
+      (K.comp (feed C (z.coding S b))).adjoint.map) ∈
+        cutPairs ((chosenRun u x b v).full (G.intact J)
+          (fun j => decide (j ∈ project z u hg hu F)))
+          (a.full (G.intact J) (fun j => decide (j ∈ project z u hg hu F))) := by
+    rw [hc, hc]
+    exact cut_map (cascade (atWords C (z.coding S b) (z.coding S b)))
+      (cascade (atWords C (z.coding S b) (z.coding S b))) hp fun L hl R hr h₁ =>
+        cut_mem (run_full z u hg hu b hd v hl) (follow z u hg hu hd a hr) h₁
+  exact ⟨K.comp (feed C (z.coding S b)),
+    ⟨⟨hk.tp.comp (feed_tp _ _), (Net.cut_full hm).2⟩, _, supported z u hg hu b hd v hx, hm⟩,
+    KrausFamily.map_comp _ _⟩
 
 theorem measured_basis (b : Wire S Q) (hd : Hits F h) (v : Net G J (grid Q S) B)
     (a : Net G J B R) {K : Device Q (side (grid z.pins S) C) R}

@@ -79,7 +79,7 @@ example [Nonempty B] (u : Net (alphabet W).clocked J start B)
     D.budget.Holds u z.rows.net u.space ε ∧
     ∀ (O : Type) [Fintype O] [DecidableEq O] (f : Wire B Q → O)
       (Ω : Type) [Fintype Ω] (law : FaultRecordLaw z.rows.net.Live Ω),
-    (∀ i, law.rates i ≤ D.rate) → ∀ d : ∀ F, Ω → z.rows.Fault F,
+    (∀ i, law.rates i ≤ D.rate) → ∀ d : ∀ F, Ω → z.rows.Strategy F,
     let out := z.rows.law z.blank (f ∘ z.vote) law d
     IsProbDist out ∧ Entrance.variation out (u.expected f) ≤ ε := by
   have hs := h.protect_spec hf hk hq u ht hε
