@@ -68,6 +68,12 @@ theorem card_roZSet (b : Fin S.sh.nZ) (R : Finset (Fin (T + 1))) :
   card_image_of_injective _ (roZ_injective b)
 
 omit [Fintype V] in
+/-- The readout errors of a check in the rounds `m0, …, m1` are `m1 + 1 - m0` faults. -/
+theorem card_roZSet_window (b : Fin S.sh.nZ) {m0 m1 : ℕ} (hm1 : m1 ≤ T) :
+    (roZSet S b (window T m0 m1)).card = m1 + 1 - m0 := by
+  rw [card_roZSet, card_window hm1]
+
+omit [Fintype V] in
 theorem mechLoc_injOn_roZSet (b : Fin S.sh.nZ) (R : Finset (Fin (T + 1))) :
     Set.InjOn (mechLoc (S := S.sh) (T := T))
       (roZSet S b R : Set (Mech V S.sh.nX S.sh.nZ S.sh.W T)) := by

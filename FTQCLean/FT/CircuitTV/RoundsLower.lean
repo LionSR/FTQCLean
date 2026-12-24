@@ -766,44 +766,21 @@ theorem memory_rounds (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p) (hp1 
                 (patchZ d 0) (patchZ_le_dual_bot d 0)))) := by
   have hw := isLocalStochastic_depolWeight (S := rectSched (chainR d 0) d) (T := T) hp0 hp1
   have hM : Windows 0 T (fun _ => 0) (fun _ => 0) d := fun _ h1 h2 => absurd h2 (by omega)
-  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
-    (fun _ _ => mem_dual_bot_chain _)
+  have hW := chainW_detCond_bot hd hM
   have hdist := distGE_chainJoint hd hM
   rw [min_self] at hdist
-  have e : (fun o => dataZ (S := rectSched (chainR d 0) d) (T := T)
-      (dReg (S := memSch d T) (memWs d T o) 0)) =
-      fun o => dataZ (chainLog d 0 o) :=
-    funext fun o => by rw [dReg_chainW_zero hd hM]
-  have hdet : ∀ c ∉ memEs d T, DetCond (S := memSch d T) (patchZ d 0).dual (detRow c) :=
-    cut_detCond (patchZ d 0).dual fun b hb _ => by
-      rw [LinearCode.dual_dual]; exact Submodule.subset_span ⟨b, hb, rfl⟩
+  have e := dataZ_dReg_chainW hd hM
   obtain ⟨d₀, hup, hlow⟩ := tvR_threshold_depol_rounds (patchZ d 0) (patchZ_le_dual_bot d 0)
-    cut_isSub (memEs d T) cut_constAt hdet _
+    cut_isSub (memEs d T) cut_constAt chainE_detCond _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le hd hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
   refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec k hk hkd => ?_⟩
   · have h := hup hψ hnorm hw hp0 hp
     rwa [e] at h
-  · have hXZ : ∀ r b, (memSch d T).hZ r b ⬝ᵥ F2.indicator (patchCol d 0) = 0 := by
-      intro r b
-      rw [indicator_patchCol, cut_hZ]
-      split_ifs
-      · exact zero_dotProduct _
-      · obtain ⟨⟨r', c⟩, rfl⟩ := finProdFinEquiv.surjective b
-        exact hZ_dotProduct_xcolLow r' c 0 (Or.inr (by simp [chainR]))
-    have hWr : ∀ o (r : Fin (T + 1)), dReg (S := memSch d T) (memWs d T o) r.val =
-        dReg (memWs d T o) 0 := by
-      rintro (j | j) r
-      · exact j.elim0
-      · simp only [memWs, chainW, dReg_obsRow]
-    have ho : dReg (S := memSch d T) (memWs d T (.inr 0)) 0 ⬝ᵥ
-        F2.indicator (patchCol d 0) ≠ 0 := by
-      rw [indicator_patchCol, dReg_chainW_zero hd hM]
-      simp only [chainLog, Fin.val_zero, zero_mul]
-      rw [zrow_dotProduct_xcolLow (by change 0 < 0 * (d + 1) + d; omega) (by omega) (by omega)]
-      exact one_ne_zero
+  · have ho := dReg_chainW_dot_patchCol hd hM
     have hcard : (patchCol d 0).card = d := card_patchCol d 0 hd
-    have h := hlow dec hXZ hWr ho (k := k) (by rw [hcard]; omega) (by rw [hcard]; omega) hp0 hp1
+    have h := hlow dec (memSch_hZ_dot_patchCol d T) (dReg_memWs d T) ho (k := k)
+      (by rw [hcard]; omega) (by rw [hcard]; omega) hp0 hp1
     rw [e, hcard] at h
     exact h
 
@@ -895,44 +872,21 @@ theorem memoryX_rounds (d T : ℕ) (hd : 1 ≤ d) {p : ℝ} (hp0 : 0 ≤ p) (hp1
               (chainLog d 0 o)) (plusInput (rectSched (chainR d 0) d) T))) := by
   have hw := isLocalStochastic_depolWeight (S := rectSched (chainR d 0) d) (T := T) hp0 hp1
   have hM : Windows 0 T (fun _ => 0) (fun _ => 0) d := fun _ h1 h2 => absurd h2 (by omega)
-  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
-    (fun _ _ => mem_dual_bot_chain _)
+  have hW := chainW_detCond_bot hd hM
   have hdist := distGE_chainJoint hd hM
   rw [min_self] at hdist
-  have e : (fun o => dataZ (S := rectSched (chainR d 0) d) (T := T)
-      (dReg (S := memSch d T) (memWs d T o) 0)) =
-      fun o => dataZ (chainLog d 0 o) :=
-    funext fun o => by rw [dReg_chainW_zero hd hM]
-  have hdet : ∀ c ∉ memEs d T, DetCond (S := memSch d T) (patchZ d 0).dual (detRow c) :=
-    cut_detCond (patchZ d 0).dual fun b hb _ => by
-      rw [LinearCode.dual_dual]; exact Submodule.subset_span ⟨b, hb, rfl⟩
+  have e := dataZ_dReg_chainW hd hM
   obtain ⟨d₀, hup, hlow⟩ := tvRH_threshold_depol_rounds (patchZ d 0) (patchZ_le_dual_bot d 0)
-    cut_isSub (memEs d T) cut_constAt hdet _
+    cut_isSub (memEs d T) cut_constAt chainE_detCond _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le hd hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
   refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec k hk hkd => ?_⟩
   · have h := hup hψ hnorm hw hp0 hp
     rwa [e] at h
-  · have hXZ : ∀ r b, (memSch d T).hZ r b ⬝ᵥ F2.indicator (patchCol d 0) = 0 := by
-      intro r b
-      rw [indicator_patchCol, cut_hZ]
-      split_ifs
-      · exact zero_dotProduct _
-      · obtain ⟨⟨r', c⟩, rfl⟩ := finProdFinEquiv.surjective b
-        exact hZ_dotProduct_xcolLow r' c 0 (Or.inr (by simp [chainR]))
-    have hWr : ∀ o (r : Fin (T + 1)), dReg (S := memSch d T) (memWs d T o) r.val =
-        dReg (memWs d T o) 0 := by
-      rintro (j | j) r
-      · exact j.elim0
-      · simp only [memWs, chainW, dReg_obsRow]
-    have ho : dReg (S := memSch d T) (memWs d T (.inr 0)) 0 ⬝ᵥ
-        F2.indicator (patchCol d 0) ≠ 0 := by
-      rw [indicator_patchCol, dReg_chainW_zero hd hM]
-      simp only [chainLog, Fin.val_zero, zero_mul]
-      rw [zrow_dotProduct_xcolLow (by change 0 < 0 * (d + 1) + d; omega) (by omega) (by omega)]
-      exact one_ne_zero
+  · have ho := dReg_chainW_dot_patchCol hd hM
     have hcard : (patchCol d 0).card = d := card_patchCol d 0 hd
-    have h := hlow dec hXZ hWr ho (k := k) (by rw [hcard]; omega) (by rw [hcard]; omega) hp0 hp1
+    have h := hlow dec (memSch_hZ_dot_patchCol d T) (dReg_memWs d T) ho (k := k)
+      (by rw [hcard]; omega) (by rw [hcard]; omega) hp0 hp1
     rw [e, hcard] at h
     exact h
 
