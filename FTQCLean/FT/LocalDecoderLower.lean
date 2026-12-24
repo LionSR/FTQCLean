@@ -10,9 +10,9 @@ import FTQCLean.FT.Noise.LocalStochastic
 # Local decoders need time `Ω(log L)`: the packing bound
 
 A decoder is *local* with windows `N e` if its correction on the edge `e` depends only on the
-syndrome on `N e`. No other restriction is made: memory and computation are unbounded, and the rule
-may depend on the place. After `T` steps of any automaton with bounded signal speed the correction is
-local with windows the balls of radius `O(T)`.
+syndrome on `N e`. No other restriction is made: memory and computation are unbounded, and the
+rule may depend on the place. After `T` steps of any automaton with bounded signal speed the
+correction is local with windows the balls of radius `O(T)`.
 
 A correction is *valid* for the fault set `Φ` if it has the syndrome of `Φ`; a decoder that does not
 return a valid correction has not returned to the code space.
@@ -75,12 +75,13 @@ structure Packing (N : E → Set V) (ℓ : ℕ) {ι : Type*} (c : ι → Finset 
   avoid : ∀ i j, i ≠ j → ∀ v ∈ W i, relBd ends O (chi (c j)) v = 0
   window : ∀ i j e, Crosses ends (W i) e → ∀ v ∈ N e, relBd ends O (chi (c j)) v = 0
 
-variable {ends O} {N : E → Set V} {ℓ : ℕ} {ι : Type*} [DecidableEq ι] {c : ι → Finset E}
+variable {ends O} {N : E → Set V} {ℓ : ℕ} {ι : Type*} {c : ι → Finset E}
   {W : ι → Finset V}
 
 omit [DecidableEq V] [Fintype E] in
 theorem chi_biUnion (hc : ∀ i j, i ≠ j → Disjoint (c i) (c j)) (S : Finset ι) :
     chi (S.biUnion c) = ∑ i ∈ S, chi (c i) := by
+  classical
   induction S using Finset.induction_on with
   | empty => funext e; simp [chi]
   | insert i S hi ih =>
@@ -95,6 +96,7 @@ theorem chi_biUnion (hc : ∀ i j, i ≠ j → Disjoint (c i) (c j)) (S : Finset
 theorem eq_of_valid (hP : Packing ends O N ℓ c W) {D : (V → F2) → E → F2} (hD : IsLocal N D)
     {Φ : Finset E} {S : Finset ι} (h0 : Valid ends O D Φ)
     (h1 : Valid ends O D (symmDiff Φ (S.biUnion c))) : S = ∅ := by
+  classical
   by_contra hne
   obtain ⟨i, hi⟩ := ne_empty_iff_nonempty.1 hne
   have hbd : relBd ends O (chi (symmDiff Φ (S.biUnion c))) =
