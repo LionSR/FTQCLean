@@ -15,8 +15,9 @@ argument derives this from a diameter bound, which does not suffice
 (`docs/paper-gaps/dn_cluster_diameter.tex`). This file states the correct sufficient condition:
 a centre in each component of `D = ufErasure ∪ supp z` from which every edge `{u, v}` of `D` has
 `dist(c, u) + dist(c, v) + 1 < d` and open vertices of one component have
-`dist(c, o) + dist(c, o') < d` (`uf_corrects_of_dist`). What remains for Theorem 1 is to show
-that the cluster growth produces such centres when `t + 2s < d`.
+`dist(c, o) + dist(c, o') < d` (`uf_corrects_of_dist`). Theorem 1 itself is
+`UnionFind.uf_corrects` in `FTQCLean/Binary/UnionFindTheorem.lean`, with centres in the
+subdivided graph, where a centre may be the midpoint of an edge.
 
 Source: N. Delfosse and N. H. Nickerson, arXiv:1709.06218v3, Theorem 1 (the reduction is not a
 statement of the source).
