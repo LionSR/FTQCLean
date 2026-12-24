@@ -47,8 +47,11 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The space of the states fixed by every Pauli operator of the set `T` (Gottesman,
 Definition 3.4, p. 46, for an arbitrary set of Pauli operators). -/
-noncomputable def fixedSpace (T : Set (Pauli ι)) : QCode (ι → F2) :=
-  GenPauli.fixedSpace phaseChar T
+def fixedSpace (T : Set (Pauli ι)) : QCode (ι → F2) where
+  carrier := {ψ | ∀ P ∈ T, toMatrix P *ᵥ ψ = ψ}
+  add_mem' := (GenPauli.fixedSpace phaseChar T).add_mem'
+  zero_mem' := (GenPauli.fixedSpace phaseChar T).zero_mem'
+  smul_mem' := (GenPauli.fixedSpace phaseChar T).smul_mem'
 
 theorem mem_fixedSpace {T : Set (Pauli ι)} {ψ : (ι → F2) → ℂ} :
     ψ ∈ fixedSpace T ↔ ∀ P ∈ T, toMatrix P *ᵥ ψ = ψ :=
@@ -80,8 +83,11 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The stabilizer `S(Q)` of a subspace: the Pauli operators that fix every state of `Q`
 (Gottesman, Definition 3.3, p. 46). -/
-noncomputable def pauliStabilizer (Q : QCode (ι → F2)) : Subgroup (Pauli ι) :=
-  GenPauli.stabilizer Pauli.phaseChar _ Q
+def pauliStabilizer (Q : QCode (ι → F2)) : Subgroup (Pauli ι) where
+  carrier := {P | ∀ ψ ∈ Q, Pauli.toMatrix P *ᵥ ψ = ψ}
+  mul_mem' := (GenPauli.stabilizer Pauli.phaseChar _ Q).mul_mem'
+  one_mem' := (GenPauli.stabilizer Pauli.phaseChar _ Q).one_mem'
+  inv_mem' := (GenPauli.stabilizer Pauli.phaseChar _ Q).inv_mem'
 
 theorem mem_pauliStabilizer {Q : QCode (ι → F2)} {P : Pauli ι} :
     P ∈ pauliStabilizer Q ↔ ∀ ψ ∈ Q, Pauli.toMatrix P *ᵥ ψ = ψ :=
@@ -107,7 +113,7 @@ theorem neg_one_mem_pauliStabilizer_iff {Q : QCode (ι → F2)} :
     rw [(Submodule.mem_bot ℂ).1 hψ, Matrix.mulVec_zero]
 
 /-- The stabilizer of a nonzero subspace, as a stabilizer (Gottesman, Proposition 3.1, p. 46). -/
-noncomputable def stabCode (Q : QCode (ι → F2)) (hQ : Q ≠ ⊥) : StabCode ι :=
+def stabCode (Q : QCode (ι → F2)) (hQ : Q ≠ ⊥) : StabCode ι :=
   ⟨pauliStabilizer Q, fun h => hQ (neg_one_mem_pauliStabilizer_iff.1 h)⟩
 
 @[simp] theorem mem_stabCode {Q : QCode (ι → F2)} {hQ : Q ≠ ⊥} {P : Pauli ι} :
@@ -124,7 +130,7 @@ variable {ι κ : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The code space `T(S)` of a stabilizer: the states fixed by every element of `S`
 (Gottesman, Definition 3.4, p. 46). -/
-noncomputable def codeSpace (S : StabCode ι) : QCode (ι → F2) :=
+def codeSpace (S : StabCode ι) : QCode (ι → F2) :=
   fixedSpace (S : Set (Pauli ι))
 
 theorem mem_codeSpace {S : StabCode ι} {ψ : (ι → F2) → ℂ} :

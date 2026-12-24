@@ -203,8 +203,11 @@ theorem span_toMatrix_weight_le (t : ℕ) :
   GenPauli.span_toMatrix_weight_le (phaseChar p) (isPrimitive_phaseChar_id p) t
 
 /-- The space of states fixed by every qudit Pauli operator in the set `T`. -/
-noncomputable def fixedSpace (T : Set (QuditPauli p ι)) : QCode (ι → ZMod p) :=
-  GenPauli.fixedSpace (QuditPauli.phaseChar p) T
+def fixedSpace (T : Set (QuditPauli p ι)) : QCode (ι → ZMod p) where
+  carrier := {ψ | ∀ P ∈ T, toMatrix P *ᵥ ψ = ψ}
+  add_mem' := (GenPauli.fixedSpace (QuditPauli.phaseChar p) T).add_mem'
+  zero_mem' := (GenPauli.fixedSpace (QuditPauli.phaseChar p) T).zero_mem'
+  smul_mem' := (GenPauli.fixedSpace (QuditPauli.phaseChar p) T).smul_mem'
 
 theorem mem_fixedSpace {T : Set (QuditPauli p ι)} {ψ : (ι → ZMod p) → ℂ} :
     ψ ∈ fixedSpace T ↔ ∀ P ∈ T, toMatrix P *ᵥ ψ = ψ :=
@@ -259,9 +262,12 @@ theorem distGE_iff_quditPauli {Q : QCode (ι → ZMod p)} {d : ℕ} :
 
 /-- The qudit Pauli stabilizer of a subspace `Q`: the subgroup of qudit Pauli operators fixing
 every state of `Q`. -/
-noncomputable def quditPauliStabilizer (p : ℕ) [Fact p.Prime] (Q : QCode (ι → ZMod p)) :
-    Subgroup (QuditPauli p ι) :=
-  GenPauli.stabilizer (QuditPauli.phaseChar p) _ Q
+def quditPauliStabilizer (p : ℕ) [Fact p.Prime] (Q : QCode (ι → ZMod p)) :
+    Subgroup (QuditPauli p ι) where
+  carrier := {P | ∀ ψ ∈ Q, QuditPauli.toMatrix P *ᵥ ψ = ψ}
+  mul_mem' := (GenPauli.stabilizer (QuditPauli.phaseChar p) _ Q).mul_mem'
+  one_mem' := (GenPauli.stabilizer (QuditPauli.phaseChar p) _ Q).one_mem'
+  inv_mem' := (GenPauli.stabilizer (QuditPauli.phaseChar p) _ Q).inv_mem'
 
 theorem mem_quditPauliStabilizer {Q : QCode (ι → ZMod p)} {P : QuditPauli p ι} :
     P ∈ quditPauliStabilizer p Q ↔ ∀ ψ ∈ Q, QuditPauli.toMatrix P *ᵥ ψ = ψ :=
@@ -294,7 +300,7 @@ structure QuditStabCode (p : ℕ) [Fact p.Prime] (ι : Type*) [Fintype ι] where
 namespace QCode
 
 /-- The qudit Pauli stabilizer of a nonzero subspace, packaged as a `QuditStabCode`. -/
-noncomputable def quditStabCode (p : ℕ) [Fact p.Prime] {ι : Type*} [Fintype ι] [DecidableEq ι]
+def quditStabCode (p : ℕ) [Fact p.Prime] {ι : Type*} [Fintype ι] [DecidableEq ι]
     (Q : QCode (ι → ZMod p)) (hQ : Q ≠ ⊥) : QuditStabCode p ι where
   toSubgroup := quditPauliStabilizer p Q
   trivial_scalar := GenPauli.phaseFree_stabilizer (QuditPauli.phaseChar_injective p) hQ
@@ -942,7 +948,7 @@ variable [DecidableEq ι]
 
 /-- The code space of a qudit stabilizer: the states fixed by every `QuditPauli.toMatrix P` with
 `P ∈ S` (Gottesman, Section 8.1.2, p. 127). -/
-noncomputable def codeSpace (S : QuditStabCode p ι) : QCode (ι → ZMod p) :=
+def codeSpace (S : QuditStabCode p ι) : QCode (ι → ZMod p) :=
   QuditPauli.fixedSpace (S : Set (QuditPauli p ι))
 
 theorem mem_codeSpace {S : QuditStabCode p ι} {ψ : (ι → ZMod p) → ℂ} :
