@@ -27,12 +27,14 @@ statement of each pair allows heralded erasures.
 ## Comparison
 
 For minimum-weight matching the library proves the threshold `1/980 ≈ 1.0 · 10⁻³` for the same
-circuit and noise (`FowlerCircuit.eightStep_logicalFail_le`). The value here is smaller by a factor
-of about `440`. There are two reasons. A failure of matching has a path in which half of the links
-are faults; for union-find the witness is a connected set with branches, and only a third of its
-links need to be faults. Yoshida, Lake and Yamasaki (arXiv:2602.20238, Remark in the supplement)
-state the bound `6.6 · 10⁻²⁶` for the threshold in their Theorem 1, for the rotated code and local
-stochastic noise. Simulations give thresholds of the order of `10⁻²` for union-find.
+circuit and noise (`FowlerCircuit.eightStep_logicalFail_le`), with the exponent `d` of the same base
+`√(p / p_th)`. The value here is smaller by a factor of about `440`. A failure of matching has a
+path in which half of the cost lies on faults. For union-find the witness is a connected set with
+branches, and only a third of its links need to be faults. This ratio cannot be improved for the
+witness used here: in numerical tests on small lattices it is attained. A threshold closer to that
+of matching needs a different witness. Yoshida, Lake and Yamasaki (arXiv:2602.20238, Remark in the
+supplement) estimate the threshold of their Theorem 1 from below by `6.6 · 10⁻²⁶`, for the rotated
+code and local stochastic noise. All these values are far below the thresholds found by simulation.
 -/
 
 open Finset Matrix QuantumCircuit ComposableFT
