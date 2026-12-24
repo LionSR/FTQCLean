@@ -350,6 +350,7 @@ import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.TowerCode
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.TowerGadgets
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.TowerProcedures
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.TowerRecovery
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.LocalCircuits
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.UnitaryCircuits
 import FTQCLean.FT.AharonovBenOr.Computation.DigitPress.Compiler
 import FTQCLean.FT.AharonovBenOr.Computation.DigitPress.Files

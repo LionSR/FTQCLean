@@ -85,6 +85,37 @@ theorem SameOps.of_isUnitary {α : Type} [Fintype α] [DecidableEq α] {K : Krau
   exact ⟨⟨K.op default, mem_unitaryGroup_iff'.mpr (h _).1⟩, Equiv.ofUnique K.Index Unit,
     fun i => congrArg K.op (Subsingleton.elim _ _)⟩
 
+theorem SameOps.refl {α β : Type} (K : KrausFamily α β) : SameOps K K :=
+  ⟨Equiv.refl _, fun _ => rfl⟩
+
+theorem SameOps.reindex {α β α' β' : Type} {K L : KrausFamily α β} (h : SameOps K L)
+    (e : α' ≃ α) (f : β' ≃ β) : SameOps (K.reindex e f) (L.reindex e f) := by
+  obtain ⟨g, hg⟩ := h
+  exact ⟨g, fun i => congrArg (Matrix.submatrix · f e) (hg i)⟩
+
+theorem SameOps.comp {α β γ : Type} [Fintype β] {K K' : KrausFamily β γ}
+    {L L' : KrausFamily α β} (hK : SameOps K K') (hL : SameOps L L') :
+    SameOps (K.comp L) (K'.comp L') := by
+  obtain ⟨e, he⟩ := hK
+  obtain ⟨f, hf⟩ := hL
+  exact ⟨e.prodCongr f, fun i => congrArg₂ (· * ·) (he i.1) (hf i.2)⟩
+
+theorem SameOps.comp_single {α β γ : Type} [Fintype β] (M : Matrix γ β ℂ) (N : Matrix β α ℂ) :
+    SameOps ((KrausFamily.single M).comp (KrausFamily.single N)) (KrausFamily.single (M * N)) :=
+  ⟨Equiv.prodUnique Unit Unit, fun _ => rfl⟩
+
+theorem joined_one {I : Type} [Fintype I] {A : I → Ports} :
+    joined (Q := Q) (fun i => (1 : Act Q (A i) (A i))) = 1 := by
+  rw [joined, piKronecker_one]
+  exact Matrix.submatrix_one (fun (y : (Σ i, A i) → Q) (i : I) (a : A i) => y ⟨i, a⟩)
+    fun y z h => funext fun a => congrFun (congrFun h a.1) a.2
+
+theorem joined_smul {I : Type} [Fintype I] {A : I → Ports} (θ : I → ℂ)
+    (U : ∀ i, Act Q (A i) (A i)) : joined (fun i => θ i • U i) = (∏ i, θ i) • joined U := by
+  ext y x
+  simp only [joined, Matrix.submatrix_apply, piKronecker_apply, Matrix.smul_apply, smul_eq_mul]
+  exact Finset.prod_mul_distrib
+
 namespace Computes
 
 theorem of_same {p : A → X} {K L : Device Q A A} (hK : Computes σ p t K) (h : SameOps L K) :
@@ -222,7 +253,22 @@ theorem idle [Nonempty A] {p : A → X} (hp : p.Injective)
   exact (Matrix.submatrix_one (fun (y : A → Q) (a : A) (_ : Unit) => y a) fun y z h =>
     funext fun a => congrFun (congrFun h a) ()).symm
 
+/-- Waiting longer. -/
+theorem pad [Nonempty A] {p : A → X} (hp : p.Injective)
+    (h₁ : ∀ i, ComputesMatrix σ (fun _ : one => p i) 1 (1 : Act Q one one)) {U : Act Q A A}
+    (hu : ComputesMatrix σ p t U) : ∀ m, ComputesMatrix σ p (t + m) U
+  | 0 => hu
+  | m + 1 => ((pad hp h₁ hu m).mul (idle (t := 1) hp h₁)).of_eq (Matrix.one_mul U).symm
+
 end ComputesMatrix
+
+/-- The matrices of a sequence of layers, the first on the right. -/
+theorem SameOps.seq {V : Type} [Fintype V] [DecidableEq V] {Γ : Geometry V}
+    (L : Layer Γ KrausGate (fun _ => (Q : Type)) fun _ => (Q : Type))
+    (Ls : List (Layer Γ KrausGate (fun _ => (Q : Type)) fun _ => (Q : Type))) :
+    SameOps ((Circuit.seq (L :: Ls)).krausFamily KrausGate.ev)
+      (((Circuit.seq Ls).krausFamily KrausGate.ev).comp (L.krausFamily KrausGate.ev)) :=
+  ⟨(Equiv.sigmaEquivProd _ _).trans (Equiv.prodComm _ _), fun _ => rfl⟩
 
 /-- The output law of a circuit is the sum of the laws of its Kraus operators. -/
 theorem SameOps.expected {u : Script G A A} {K : Device Q A A} (h : SameOps K u.ideal)
