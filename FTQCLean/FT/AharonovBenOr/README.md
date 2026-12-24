@@ -23,14 +23,14 @@ start a module for one lemma.
 | `CSSMachine/` | The gate library of the CSS codes from punctured doubly-even self-dual codes (Theorem 5) | yes |
 | `Codes/` | From basic errors to general errors, and the codes of cosets of linear codes (Theorems 2, 3 and 4); one fault in the arXiv version's preparation of the encoded zero | no |
 | `Compiler/` | Finite-precision Solovay–Kitaev, dilation and compilation of a circuit gate by gate | no |
-| `Hardware/` | Change of local dimension; compilation to any finite universal gate set | no |
-| `Gates/` | Universality of the paper's CSS and prime-field gate sets (Theorems 10 and 11, Lemmas 6 to 8) and of a gate set with one Fourier gate; effectivity of gate descriptions | yes |
+| `Hardware/` | Change of local dimension; compilation to any finite universal gate set; universality of a gate set with one Fourier gate | no |
+| `Gates/` | Universality of the paper's CSS and prime-field gate sets (Theorems 10 and 11, Lemmas 6 to 8); effectivity of gate descriptions | yes |
 | `Threshold/` | Thresholds for stochastic and general local noise on one circuit, with repeated classical inputs | yes |
 | `BitMachine/` | Integer and matrix arithmetic in polynomial time, and a machine for the compiler | no |
 | `Numbers/` | Polynomial-time computable and algebraic matrix entries, and printing of approximating circuits (Theorems 7 and 8) | no |
 | `Printer/` | Polynomial-time machines that print the fault-tolerant circuit, and the reader of the printed file | yes |
 | `Computation/` | Quantum computation codes (Definitions 17 and 20) and the theorems for a supplied code (Theorems 12–14) | yes |
-| `Lattice/` | Circuits laid out on a set of sites, routing by SWAP gates, and the threshold on a lattice (Theorem 15) | partly |
+| `Lattice/` | Routing by SWAP gates, and the threshold on a lattice (Theorem 15) | partly |
 
 The density of gate sets does not belong to this paper alone and is in `FTQCLean/FT/GateDensity`: a
 criterion for a dense subgroup of the unitary group, projective universality and Solovay–Kitaev up to
@@ -46,12 +46,14 @@ From the bottom up:
 |---|---|
 | `Post`, `Code`, `Procedure` | The definition of a computation code; correction, spread, and the noisy one-pass rectangle |
 | `Book`, `Response`, `Run`, `Input` | Recursive substitution of the procedures, responses to sparse faults, one timed run, raw classical inputs |
+| `Layout` | Circuits laid out on a set of sites; the layers of a circuit of `QICLean` as timed circuits |
 | `Reserve`, `Supply`, `Radius`, `Seam` | Procedures of larger spread, and the padding needed at their joins |
 | `Charge`, `Memory`, `Pulse`, `Exposure` | Signed fault weights at spread two, and noisy readout |
 | `Quantum`, `Reference`, `Coding`, `Digits`, `Interface` | Encoded inputs, reference systems, digit readout and quantum interfaces |
 | `Printer`, `Selector`, `Selection`, `Bank` | Circuits chosen by the classical input, and their machines |
 | `Press`, `Bridge`, `DigitPress`, `Recast` | The final resource statements: polynomial time, input width, and codes given over another gate set |
 | `Concatenation` | A computation code from a one-level book by concatenation (see below); `Base` has the one-level data of the polynomial code over a universal gate set |
+| `Direct` | The polynomial and CSS codes of the paper as computation codes, with spread one |
 
 The main theorems:
 
@@ -166,7 +168,7 @@ except those of Theorem 9 and Lemmas 2 to 5, which start with `FTQCLean`.
 | Theorem 11 | `theorem11` in `Gates/CSS/Universality` | |
 | Theorems 12, 13 | `Definition20.theorem12_13_selected` in `Computation/Bank/Threshold`, `Definition20.theorem12_13_native` in `Computation/Run/UnitSpread` | the procedures of the supplied code are substituted recursively, with classical input and without input; the code corrects `q ≥ 2ℓ` errors, `ℓ` the spread |
 | Theorems 12, 13 for every `q` | `theorem12`, `theorem13` in `Computation/Code/Threshold` | the gate set of any code of Definition 20 has a threshold; the simulation uses another code, compiled to these gates |
-| Definitions 17, 20 | `StepwiseSpread`, `Spread`, `Definition20`, `Definition20.Stepwise` in `Computation/Code/Definition` | `Definition20` bounds the damage of all faults together. The printed clauses, one fault at a time, are `Stepwise`; they imply the others, and the converse is false for a circuit with spread one and `q = 2` (`spread_not_stepwise` in `Computation/Code/SpreadSeparation`) |
+| Definitions 17, 20 | `StepwiseSpread`, `Spread`, `Definition20`, `Definition20.Stepwise` in `Computation/Code/Definition` | `Definition20` bounds the damage of all faults together. The printed clauses, one fault at a time, are `Stepwise`; they imply the others, and the converse is false for a circuit with spread one and `q = 2` (`spread_not_stepwise` in `Computation/Direct/SpreadSeparation`) |
 | Section 7.7 as a level reduction | `Corrects.levelReduction`, `Corrects.levelReduces` in `Computation/Book/SharedLevels` | the recursive simulation is an instance of the library's `LevelReduction`, with ideal decoding at the end |
 | Section 7.6, the threshold of a code | `threshold_condition_iff`, `Corrects.statDist_encoded_thresholdRate` in `Computation/Book/SharedLevels` | the threshold is `(m choose k + 1) ^ (-1 / k)`, the library's `thresholdRate`. The number printed in the arXiv version has the exponent `-k`, which is smaller for `k > 1` (`printed_threshold_le`) |
 | Computation codes as error-correcting codes | `Definition20.distGE`, `Corrects.isQECCWith`, `Corrects.idealDecoder` in `Computation/Code/Distance` | a code of Definition 20 for `q` errors has distance at least `2q + 1` in the sense of `QCode.DistGE`, and recovery decodes it in the sense of `IsQECCWith`, so it is a code with an ideal decoder (`QCode.IdealDecoder`) |

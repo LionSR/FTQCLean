@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.CSSMachine.Procedures
-import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Library.CodeLibrary
+import FTQCLean.FT.AharonovBenOr.CSSMachine.CodeLibrary
 
 /-!
 # A timed library for the CSS codes of Section 4 of Aharonov and Ben-Or

@@ -173,10 +173,10 @@ import FTQCLean.Classical.Cyclic.HartmannTzeng
 import FTQCLean.Classical.Cyclic.KeyEquation
 import FTQCLean.Classical.Cyclic.Sugiyama
 import FTQCLean.Classical.QuantumReedSolomon
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.ParallelFault
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.SharedThreshold
 import FTQCLean.FT.AharonovBenOr.Hardware.Dimension.VotingRule
 import FTQCLean.FT.AharonovBenOr.Lattice.LayeredCircuits
-import FTQCLean.FT.AharonovBenOr.Lattice.Layers
 import FTQCLean.FT.AharonovBenOr.Lattice.SharedThreshold
 import FTQCLean.FT.Threshold.AccuracyFamily
 import FTQCLean.FT.Threshold.CorrelatedNoise
@@ -273,6 +273,7 @@ import FTQCLean.FT.AharonovBenOr.BitMachine.Compiler
 import FTQCLean.FT.AharonovBenOr.CSSMachine.Ancilla
 import FTQCLean.FT.AharonovBenOr.CSSMachine.Calibration
 import FTQCLean.FT.AharonovBenOr.CSSMachine.Code
+import FTQCLean.FT.AharonovBenOr.CSSMachine.CodeLibrary
 import FTQCLean.FT.AharonovBenOr.CSSMachine.Correction
 import FTQCLean.FT.AharonovBenOr.CSSMachine.Golay
 import FTQCLean.FT.AharonovBenOr.CSSMachine.Library
@@ -303,14 +304,10 @@ import FTQCLean.FT.AharonovBenOr.Computation.Code.GateNoise
 import FTQCLean.FT.AharonovBenOr.Computation.Code.GateSpread
 import FTQCLean.FT.AharonovBenOr.Computation.Code.LargerSpread
 import FTQCLean.FT.AharonovBenOr.Computation.Code.Marginals
-import FTQCLean.FT.AharonovBenOr.Computation.Code.ParallelFault
 import FTQCLean.FT.AharonovBenOr.Computation.Code.ProgramFault
-import FTQCLean.FT.AharonovBenOr.Computation.Code.RenewedGate
 import FTQCLean.FT.AharonovBenOr.Computation.Code.SingleFault
-import FTQCLean.FT.AharonovBenOr.Computation.Code.SpreadSeparation
 import FTQCLean.FT.AharonovBenOr.Computation.Code.Threshold
-import FTQCLean.FT.AharonovBenOr.Computation.Code.UnitCode
-import FTQCLean.FT.AharonovBenOr.Computation.Code.UnitSpread
+import FTQCLean.FT.AharonovBenOr.Computation.Direct.RenewedGate
 import FTQCLean.FT.AharonovBenOr.Computation.Coding.OpenCompiler
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.BlockEncoder
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.CSSCode
@@ -366,12 +363,17 @@ import FTQCLean.FT.AharonovBenOr.Computation.Direct.PolynomialCodes
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.Programs
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.Restore
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.Sources
+import FTQCLean.FT.AharonovBenOr.Computation.Direct.SpreadOneCode
+import FTQCLean.FT.AharonovBenOr.Computation.Direct.SpreadSeparation
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.UnitCode
+import FTQCLean.FT.AharonovBenOr.Computation.Direct.UnitSpread
 import FTQCLean.FT.AharonovBenOr.Computation.Exposure.Threshold
 import FTQCLean.FT.AharonovBenOr.Computation.Input.NoiseExpansion
 import FTQCLean.FT.AharonovBenOr.Computation.Input.Response
 import FTQCLean.FT.AharonovBenOr.Computation.Input.Threshold
 import FTQCLean.FT.AharonovBenOr.Computation.Interface.OpenHardware
+import FTQCLean.FT.AharonovBenOr.Computation.Layout.Layers
+import FTQCLean.FT.AharonovBenOr.Computation.Layout.Sites
 import FTQCLean.FT.AharonovBenOr.Computation.Memory.Memory
 import FTQCLean.FT.AharonovBenOr.Computation.Memory.Rack
 import FTQCLean.FT.AharonovBenOr.Computation.Memory.Reduction
@@ -540,7 +542,6 @@ import FTQCLean.FT.AharonovBenOr.Gadget.Target.NativeAccuracy
 import FTQCLean.FT.AharonovBenOr.Gadget.Target.SuppliedRecovery
 import FTQCLean.FT.AharonovBenOr.Gadget.Target.WaitCompleteness
 import FTQCLean.FT.AharonovBenOr.Gates.CSS.Universality
-import FTQCLean.FT.AharonovBenOr.Gates.Fourier
 import FTQCLean.FT.AharonovBenOr.Gates.Names.Obstructions
 import FTQCLean.FT.AharonovBenOr.Gates.Prime.Classical
 import FTQCLean.FT.AharonovBenOr.Gates.Prime.Commutators
@@ -548,6 +549,7 @@ import FTQCLean.FT.AharonovBenOr.Gates.Prime.Placement
 import FTQCLean.FT.AharonovBenOr.Gates.Prime.Universality
 import FTQCLean.FT.AharonovBenOr.Hardware.Dimension.Digits
 import FTQCLean.FT.AharonovBenOr.Hardware.Dimension.Threshold
+import FTQCLean.FT.AharonovBenOr.Hardware.Universal.Fourier
 import FTQCLean.FT.AharonovBenOr.Hardware.Universal.Overhead
 import FTQCLean.FT.AharonovBenOr.Hardware.Universal.PolynomialMachine
 import FTQCLean.FT.AharonovBenOr.Hardware.Universal.TargetClock
@@ -555,7 +557,6 @@ import FTQCLean.FT.AharonovBenOr.Hardware.Universal.Threshold
 import FTQCLean.FT.AharonovBenOr.Lattice.Backend
 import FTQCLean.FT.AharonovBenOr.Lattice.Cell
 import FTQCLean.FT.AharonovBenOr.Lattice.CodeBook
-import FTQCLean.FT.AharonovBenOr.Lattice.Layout
 import FTQCLean.FT.AharonovBenOr.Lattice.Library
 import FTQCLean.FT.AharonovBenOr.Lattice.Main
 import FTQCLean.FT.AharonovBenOr.Lattice.Release
@@ -600,9 +601,9 @@ import FTQCLean.FT.AharonovBenOr.Numbers.Computable.Numbers
 import FTQCLean.FT.AharonovBenOr.Numbers.Printing.Substitution
 import FTQCLean.FT.AharonovBenOr.Numbers.Printing.TheoremSeven
 import FTQCLean.FT.AharonovBenOr.Numbers.Printing.UniversalSource
-import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Library.CodeLibrary
 import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Library.Library
 import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Library.Procedures
+import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Library.Teleportation
 import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Preparation.Candidates
 import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Preparation.Verification
 import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Program.BlockPrograms
@@ -610,7 +611,6 @@ import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Program.Fourier
 import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Program.Primitives
 import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Program.PrivateDecisions
 import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Program.Simulation
-import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Program.Teleportation
 import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Script.Rectangles
 import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Threshold.RepeatedInput
 import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Threshold.Threshold

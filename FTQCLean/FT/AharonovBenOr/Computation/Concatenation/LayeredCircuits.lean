@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.PhysicalNoise
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.SharedNoise
-import FTQCLean.FT.AharonovBenOr.Lattice.Layers
+import FTQCLean.FT.AharonovBenOr.Computation.Layout.Layers
 
 /-!
 # Theorem 14 for layered circuits of arbitrary gates

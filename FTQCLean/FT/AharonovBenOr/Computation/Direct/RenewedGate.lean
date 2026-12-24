@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.Computation.Code.ParallelFault
-import FTQCLean.FT.AharonovBenOr.Computation.Code.UnitSpread
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.ParallelFault
+import FTQCLean.FT.AharonovBenOr.Computation.Direct.UnitSpread
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.PolynomialCode
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.SparseFaults
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.TowerProcedures

@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Compiler.Circuit.Compiler
 import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Threshold.RepeatedInput
-import FTQCLean.FT.AharonovBenOr.Gates.Fourier
+import FTQCLean.FT.AharonovBenOr.Hardware.Universal.Fourier
 import FTQCLean.FT.GateDensity.RegisterExtension
 
 /-!

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Hardware.Universal.PolynomialMachine
-import FTQCLean.FT.AharonovBenOr.Gates.Fourier
+import FTQCLean.FT.AharonovBenOr.Hardware.Universal.Fourier
 
 /-!
 # Projective universality and the installed channel compiler

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Lattice.Main
-import FTQCLean.FT.AharonovBenOr.Lattice.Layers
+import FTQCLean.FT.AharonovBenOr.Computation.Layout.Layers
 import QICLean.Circuit.Geometry.Graph
 
 /-!

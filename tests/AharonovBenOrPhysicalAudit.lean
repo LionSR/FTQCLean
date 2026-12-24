@@ -25,7 +25,7 @@ import FTQCLean.FT.AharonovBenOr.Network.Release.Discard
 import FTQCLean.FT.AharonovBenOr.Network.Response.JointNoise
 import FTQCLean.FT.AharonovBenOr.Network.Implementation.GateReplacement
 import FTQCLean.FT.AharonovBenOr.Hardware.Universal.PolynomialMachine
-import FTQCLean.FT.AharonovBenOr.Gates.Fourier
+import FTQCLean.FT.AharonovBenOr.Hardware.Universal.Fourier
 import FTQCLean.FT.AharonovBenOr.Hardware.Universal.Threshold
 import FTQCLean.FT.AharonovBenOr.Gates.Prime.Universality
 import FTQCLean.FT.AharonovBenOr.Threshold.Backend.Threshold
