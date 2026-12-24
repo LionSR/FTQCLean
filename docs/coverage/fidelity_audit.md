@@ -39,7 +39,7 @@ findings are listed in the second table and left for those branches.
 | FGL, Lemma 18 / Algorithm 2 | `HGPSSF.key40`, `SingleShot.Adm` | `39/40` expansion (about `δ < 1/80`) against `δ < 1/16`; flips with `\|F\| ≤ 5 \|σ(F)\|` and drop `β = 1/2`, a larger set than the paper's |
 | FGL, Theorem 17 | `HGPGallagerSingleShot` | Cites "Theorem 17", which does not exist (Proposition 14 and Corollary 16) |
 | LTZ, Theorem 2 | `HGPGallagerSSF` | Special case `c ≥ 14`; `X` errors only; no running time |
-| Leverrier–Zémor, Lemma 31 | `RobustCover.exists_small_cover` | The docstring says Lemma 31 is false; its counterexample is covered by `d - 1` rows, more than the `d_A/2` that Lemma 31 assumes, so Lemma 31 stands. The Lean statement has `D - |S|` in place of `D` |
+| Leverrier–Zémor, Lemma 31 | `RobustCover.exists_small_cover` | The docstring says Lemma 31 is false; its counterexample is covered by `d - 1` rows, more than the `d_A/2` that Lemma 31 assumes, so Lemma 31 stands. The Lean statement has `D - \|S\|` in place of `D` |
 | Leverrier–Zémor | `QuantumTannerOverhead` | Rate `≥ 1/s^16` stated though `k ≥ n/4` is available |
 | Leverrier–Zémor, §4.4 eqs. (12)–(13) | `QuantumTannerLTC.ltc_soundness` | Constant `Δ²(1 + Δ²)` reported against the paper's; not checked here |
 | Leverrier–Zémor | `QuantumTannerMismatch` | Lemma 17: first inequality only |
