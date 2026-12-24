@@ -264,8 +264,8 @@ theorem inv_step_s {β had ph : L → Bool} {F : Site P → Fault} (hF : ∀ s, 
         cases sCx.v q₀ <;> cases sCz.v q₀ <;> cases Dz <;> rfl
   · refine ⟨0, fun _ => rfl, ?_, ?_, hjs⟩
     · rw [hfs]
-      refine finish_goodH (o := false) (ω := 0) hFX hG hGX hpre hl hix (fun q' hq' => ?_) hix.1
-        (fun q₀ hq₀ => ?_) (fun hΦ q₀ hq₀ => ?_) hrx
+      refine And.left (finish_goodH (o := false) (ω := 0) hFX hG hGX hpre hl hix
+        (fun q' hq' => ?_) hix.1 (fun q₀ hq₀ => ?_) (fun hΦ q₀ hq₀ => ?_) hrx)
       · have hne : q' ≠ q := by simpa [Op.supp] using hq'
         exact ⟨(g1 q' hne).1, rfl, by simp [hne]⟩
       · simp only [Op.supp, List.mem_singleton] at hq₀
@@ -279,8 +279,8 @@ theorem inv_step_s {β had ph : L → Bool} {F : Site P → Fault} (hF : ∀ s, 
         subst hq₀
         exact hix.2.2 hΦ q₀
     · rw [hfs]
-      refine finish_goodH (o := true) (ω := 0) hFZ hG hGZ hpre hl hiz (fun q' hq' => ?_) hiz.1
-        (fun q₀ hq₀ => ?_) (fun hΦ q₀ hq₀ => ?_) hrz
+      refine And.left (finish_goodH (o := true) (ω := 0) hFZ hG hGZ hpre hl hiz
+        (fun q' hq' => ?_) hiz.1 (fun q₀ hq₀ => ?_) (fun hΦ q₀ hq₀ => ?_) hrz)
       · have hne : q' ≠ q := by simpa [Op.supp] using hq'
         exact ⟨(g1 q' hne).2, by simp [trGz, hne], by simp [hne]⟩
       · simp only [Op.supp, List.mem_singleton] at hq₀

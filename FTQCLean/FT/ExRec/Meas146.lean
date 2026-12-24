@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.ExRec.Meas146Lead
-import FTQCLean.FT.ExRec.Meas146Rect
+import FTQCLean.FT.ExRec.Meas146Base
+import FTQCLean.FT.Generic.CompileRect
 /-!
 # Theorem 14.6 with measurement gadgets
 
@@ -25,6 +25,8 @@ the measured blocks. The \*-decoder is the unitary one of Section 14.4.2.
 
 * `SegLevel.IsFTF.isFTM`: the earlier hypothesis (every gadget outputs filtered states on all
   its blocks) implies the present one.
+* `SegLevel.chanIdeal_meas_of_kraus`: the hypothesis `SegLevel.IsFTM.gad` at a measurement
+  location from the MCP for every Kraus operator of the gadget.
 * `SegLevel.correctAt_meas`, `SegLevel.decSim_correctBy_meas` (**Theorem 14.1**): the exRecs
   with at most `t` faults are correct, measurement exRecs included.
 * `SegLevel.exists_reduced_noise_meas` (**Theorem 14.6**, eq. (14.42)): the reduced noise, its
@@ -114,15 +116,56 @@ theorem IsFTF.isFTM {H : SegLevel C Λ C' blk' W Le Lg Rb} (hft : H.IsFT t) : H.
     (hft.gad r e₀ j m ρ (fun _ ha => absurd ha (Finset.notMem_empty _)) h).mono_out
       (BlockCode.gFilt_mul_gFilt_of_subset _ (Λ.outBlk_subset j) fun _ _ => le_rfl)
 
+omit [Fintype Out] [Fintype M] [DecidableEq M] [Fintype M'] [DecidableEq M'] in
+/-- The gadget of `j` acts on the blocks of `j` and their syndrome registers. -/
+theorem isBlockLocal_dconj_gad (j : Fin (n + 2)) (m : M')
+    (p : r.toViewRealization.PIdx (gadList H.e j)) :
+    IsBlockLocal (dconj H.code H.eb e₀ (r.toViewRealization.pOp (gadList H.e j) m p))
+      (Λ.blk j) := by
+  refine isBlockLocal_dconj H.code H.eb e₀ (T' := univ.filter fun q => (H.eb q).1 ∈ Λ.blk j)
+    (fun q hq => (Finset.mem_filter.1 hq).2) (r.isBlockLocal_pOp _ (fun x hx q hq => ?_) m p)
+  rw [gadList, List.mem_filter, decide_eq_true_eq] at hx
+  exact Finset.mem_filter.2 ⟨Finset.mem_univ _, H.fb_gad x j hx.2 (H.blk_sub x q hq)⟩
+
+open scoped Classical in
+omit [Fintype Out] [Fintype M] [DecidableEq M] [Fintype M'] [DecidableEq M'] in
+/-- **The measurement gadget hypothesis from the MCP of every Kraus operator** (Gottesman,
+Definition 10.15 in decoded coordinates): at a location `j` with no outgoing link, if every
+Kraus operator of the gadget of `j` acts, on the inputs passing the filters `ρ` of the blocks
+of `j`, as the Kraus operator of `j` of its decoded outcome times an operator on the syndrome
+registers, the gadget acts as an ideal location in the sense of `SegLevel.IsFTM.gad`, for every
+number `N` in the output filter (there is no output filter). -/
+theorem chanIdeal_meas_of_kraus {j : Fin (n + 2)} (hj : ∀ k, Λ.W.prod k ≠ j) (m : M')
+    (ρ : B → ℕ) (N : ℕ)
+    (hmcp : ∀ p : r.toViewRealization.PIdx (gadList H.e j),
+      ∃ A : Matrix (B → Rb × (W → Eb)) (B → Rb × (W → Eb)) ℂ,
+        dconj H.code H.eb e₀ (r.toViewRealization.pOp (gadList H.e j) m p) *
+            ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ
+              (H.code.envExt (W → Eb) e₀).gFilt (Λ.blk j) ρ) =
+          C.gate j (H.mdec m) (H.dlab j (r.toViewRealization.pOut (gadList H.e j) m p)) ⊗ₖ A) :
+    ChanIdeal C Λ j (H.mdec m) ((H.code.envExt (W → Eb) e₀).gFilt (Λ.blk j) ρ)
+      ((H.code.envExt (W → Eb) e₀).gFilt (Λ.outBlk j) fun _ => N)
+      (fun p => dconj H.code H.eb e₀ (r.toViewRealization.pOp (gadList H.e j) m p))
+      (fun p => r.toViewRealization.pOut (gadList H.e j) m p) (H.dlab j) := by
+  choose A hA using hmcp
+  set Φ := H.code.envExt (W → Eb) e₀
+  have hFo : Φ.gFilt (Λ.outBlk j) (fun _ => N) = 1 := by
+    rw [Λ.outBlk_eq_empty hj, BlockCode.gFilt]
+    simp
+  refine chanIdeal_of_kraus H.gateLocal (Φ.gFilt_isHermitian _ _) (Φ.gFilt_mul_self _ _)
+    (Matrix.isSupportedOn_piKron_ite (Λ.blk j) fun b => Φ.filt (ρ b))
+    (sum_dconj_conjTranspose_mul H.code H.eb e₀ _
+      (r.toViewRealization.sum_pOp_conjTranspose_mul _ _))
+    (H.isBlockLocal_dconj_gad r e₀ j m) A hA fun p => ?_
+  rw [hFo, one_kronecker_one, Matrix.one_mul]
+
 omit [Fintype Out] in
 /-- **Theorem 14.1 for a level with measurement gadgets** (Gottesman, Theorem 14.1): the
 rectangle of a location that Procedure 14.1 leaves good is correct. -/
 theorem correctAt_meas (hft : H.IsFTM t) {j : Fin (n + 2)} (hj : j ∉ H.bad t F') :
-    (H.decWitness r e₀ (H.bad t F')).CorrectAt j := by
-  obtain ⟨G, hG⟩ := H.exists_goodLoc_meas r e₀ hft hj
-  refine ⟨G, fun m => ?_⟩
-  rw [hG]
-  exact H.decRect_state_filt_ec r e₀ hft.ec hj m
+    (H.decWitness r e₀ (H.bad t F')).CorrectAt j :=
+  H.correctAt_of r e₀ hj subset_rfl (fun k _ _ => hft.ec r e₀ k) (fun m => hft.gad r e₀ j m _)
+    fun k _ hk _ => ⟨Λ.mem_outBlk.2 ⟨k, hk, rfl⟩, hft.ec r e₀ k⟩
 
 omit [Fintype Out] in
 /-- **Theorem 14.1 for the decoded simulation of a level with measurement gadgets**

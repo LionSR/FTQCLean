@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.Shared146KitCut
-import FTQCLean.FT.Generic.KitUnivFrag
+import FTQCLean.FT.Generic.KitEmbed
 
 /-!
 # The levels compiled from a fault-tolerant kit are fault tolerant with environment blocks
@@ -122,21 +122,6 @@ private noncomputable def decCut :
       ((α → Lb') × ((α → Rb) × ((α × W → Eb) × (Z → Eb)))) ×
       (({v // v ∉ univ.map ι₀} → Lb') × (({v // v ∉ univ.map ι₀} → Rb) × (Off ι κ hd → Eb))) :=
   (Equiv.prodCongr (cutE ι₀ Lb') (synCut eb ι₀ ι κ hd)).trans (Equiv.prodProdProdComm _ _ _ _)
-
-/-- **An operator on the syndromes and environments of a gadget with a shared environment,
-tensored with the identity** on the other syndromes and environments. -/
-private noncomputable def sliftE
-    (M : Matrix ((α → Rb) × ((α × W → Eb) × (Z → Eb))) ((α → Rb) × ((α × W → Eb) × (Z → Eb))) ℂ) :
-    Matrix (V → Rb × (W → Eb)) (V → Rb × (W → Eb)) ℂ :=
-  klift (synCut eb ι₀ ι κ hd) M
-
-/-- **An operator of a gadget with a shared environment in decoded coordinates, tensored with
-the identity** on the other blocks and environments. -/
-private noncomputable def dliftE
-    (M : Matrix ((α → Lb') × ((α → Rb) × ((α × W → Eb) × (Z → Eb))))
-      ((α → Lb') × ((α → Rb) × ((α × W → Eb) × (Z → Eb)))) ℂ) :
-    Matrix ((V → Lb') × (V → Rb × (W → Eb))) ((V → Lb') × (V → Rb × (W → Eb))) ℂ :=
-  klift (decCut eb ι₀ ι κ hd) M
 
 omit [DecidableEq α] in
 /-- A product over the blocks split into the blocks `ι₀ α` and the rest. -/
@@ -377,28 +362,6 @@ private theorem isSupportedOn_klift_synCut (hι : ∀ a, eb (ι a) = (ι₀ a.1,
     exact congrArg _ (if_congr ⟨hsnd σ τ σ' τ' h1 h2 h4, hsnd σ' τ' σ τ (fun v hv => (h1 v hv).symm)
       (fun v hv => (h2 v hv).symm) h3⟩ rfl rfl)
 
-/-- Tensoring with the identity on the other blocks and environments is multiplicative. -/
-private theorem dliftE_mul (M M' : Matrix ((α → Lb') × ((α → Rb) × ((α × W → Eb) × (Z → Eb))))
-    ((α → Lb') × ((α → Rb) × ((α × W → Eb) × (Z → Eb)))) ℂ) :
-    dliftE eb ι₀ ι κ hd (M * M') = dliftE eb ι₀ ι κ hd M * dliftE eb ι₀ ι κ hd M' :=
-  klift_mul _ _ _
-
-omit [Fintype Lb'] [Fintype Rb] [Fintype Eb] [DecidableEq W] [DecidableEq α] [DecidableEq Z] in
-/-- The zero operator tensored with the identity on the other blocks and environments is zero. -/
-private theorem dliftE_zero : dliftE (Lb' := Lb') (Rb := Rb) (Eb := Eb) eb ι₀ ι κ hd 0 = 0 := by
-  unfold dliftE
-  exact klift_zero _
-
-omit [Fintype Lb'] [Fintype Rb] [Fintype Eb] [DecidableEq W] [DecidableEq α] [DecidableEq Z] in
-/-- **A logical operator times an operator on the syndromes and environments of a gadget with a
-shared environment, tensored with the identity**, is the logical operator placed times the
-other one tensored with the identity. -/
-private theorem dliftE_kronecker (U : Matrix (α → Lb') (α → Lb') ℂ)
-    (A' : Matrix ((α → Rb) × ((α × W → Eb) × (Z → Eb)))
-      ((α → Rb) × ((α × W → Eb) × (Z → Eb))) ℂ) :
-    dliftE eb ι₀ ι κ hd (U ⊗ₖ A') = lift ι₀ U ⊗ₖ sliftE eb ι₀ ι κ hd A' :=
-  klift_decCut_kronecker eb ι₀ ι κ hd U A'
-
 omit [DecidableEq Z] in
 /-- **The filters of a code with environments on the blocks `ι₀ α`**, with the identity on the
 logical systems, are the filters of the code on the blocks `α`, with the identity on the logical
@@ -406,41 +369,46 @@ systems and the environments of the gadget, tensored with the identity on the re
 private theorem one_kronecker_envExt_gFilt_map (Q : BlockCode (W → Lb) Lb' Rb) (e₀ : W → Eb)
     (τ : V → ℕ) :
     (1 : Matrix (V → Lb') (V → Lb') ℂ) ⊗ₖ (Q.envExt (W → Eb) e₀).gFilt (univ.map ι₀) τ =
-      dliftE eb ι₀ ι κ hd ((1 : Matrix (α → Lb') (α → Lb') ℂ) ⊗ₖ
+      klift (decCut eb ι₀ ι κ hd) ((1 : Matrix (α → Lb') (α → Lb') ℂ) ⊗ₖ
         (Q.gFilt univ (fun c => τ (ι₀ c)) ⊗ₖ
           (1 : Matrix ((α × W → Eb) × (Z → Eb)) ((α × W → Eb) × (Z → Eb)) ℂ))) := by
-  rw [dliftE_kronecker, lift_eq_klift, klift_one, envExt_gFilt_map eb ι₀ ι κ hd]
-  rfl
+  rw [klift_decCut_kronecker, lift_eq_klift, klift_one, envExt_gFilt_map eb ι₀ ι κ hd]
 
-/-- **The isometry condition of a family of operators on the syndromes and environments of a
-gadget with a shared environment** survives tensoring with the identity on the rest. -/
-private theorem sum_sliftE_conjTranspose_mul {I : Type} (s : Finset I)
-    (A' : I → Matrix ((α → Rb) × ((α × W → Eb) × (Z → Eb)))
-      ((α → Rb) × ((α × W → Eb) × (Z → Eb))) ℂ)
-    (h : ∑ k ∈ s, (A' k)ᴴ * A' k = 1) :
-    ∑ k ∈ s, (sliftE eb ι₀ ι κ hd (A' k))ᴴ * sliftE eb ι₀ ι κ hd (A' k) = 1 := by
-  simp only [sliftE, klift_conjTranspose, ← klift_mul, ← klift_sum]
-  rw [h, klift_one]
-
-/-- **Two Kraus sums of gadget operators agreeing on the Hermitian inputs passing a filter agree,
-tensored with the identity on the other blocks and environments**, on the Hermitian inputs
-passing the filter tensored with the identity. -/
-private theorem sum_dliftE_conj_eq {I J : Type}
-    {P : Matrix ((α → Lb') × ((α → Rb) × ((α × W → Eb) × (Z → Eb))))
-      ((α → Lb') × ((α → Rb) × ((α × W → Eb) × (Z → Eb)))) ℂ} (hP : P.IsHermitian)
-    {K' : I → Matrix ((α → Lb') × ((α → Rb) × ((α × W → Eb) × (Z → Eb))))
-      ((α → Lb') × ((α → Rb) × ((α × W → Eb) × (Z → Eb)))) ℂ}
-    {G' : J → Matrix ((α → Lb') × ((α → Rb) × ((α × W → Eb) × (Z → Eb))))
-      ((α → Lb') × ((α → Rb) × ((α × W → Eb) × (Z → Eb)))) ℂ} (s : Finset I) (s' : Finset J)
-    (h : ∀ σ, P * σ = σ → σ.IsHermitian →
-      ∑ k ∈ s, K' k * σ * (K' k)ᴴ = ∑ i ∈ s', G' i * σ * (G' i)ᴴ)
-    {σ : Matrix ((V → Lb') × (V → Rb × (W → Eb))) ((V → Lb') × (V → Rb × (W → Eb))) ℂ}
-    (h1 : dliftE eb ι₀ ι κ hd P * σ = σ) (h2 : σ.IsHermitian) :
-    ∑ k ∈ s, dliftE eb ι₀ ι κ hd (K' k) * σ * (dliftE eb ι₀ ι κ hd (K' k))ᴴ =
-      ∑ i ∈ s', dliftE eb ι₀ ι κ hd (G' i) * σ * (dliftE eb ι₀ ι κ hd (G' i))ᴴ := by
-  simp only [dliftE] at h1 ⊢
-  rw [sum_klift_conj, sum_klift_conj,
-    sum_conj_kron_one hP _ _ h (klift_mul_eq h1) (h2.submatrix _)]
+/-- **A gadget with a shared environment that acts alone as an ideal instrument acts as an ideal
+location** when it is placed on the blocks `ι₀ α` and on the environments of the systems `κ Z`, in
+decoded coordinates. -/
+private theorem GadIdeal.chanIdeal_decCut {n : ℕ} {M Out Lk Ov I X I₁ X₁ : Type} [Fintype I]
+    [DecidableEq X] [Fintype I₁] [DecidableEq X₁] {C : CMCircuit n (V → Lb') M Out}
+    {Λ : Layout n V Lk} {j : Fin (n + 2)} {d : M}
+    {g : C.O j → Matrix (α → Lb') (α → Lb') ℂ} {vis : C.O j → Ov} {Q : BlockCode (W → Lb) Lb' Rb}
+    {τ : V → ℕ} {u u' : ℕ}
+    {G' : I → Matrix ((α → Lb') × ((α → Rb) × ((α × W → Eb) × (Z → Eb))))
+      ((α → Lb') × ((α → Rb) × ((α × W → Eb) × (Z → Eb)))) ℂ} {gbr' : I → X} {lab' : X → Ov}
+    (h : GadIdeal g vis (Q.gFilt univ (fun c => τ (ι₀ c)) ⊗ₖ
+        (1 : Matrix ((α × W → Eb) × (Z → Eb)) ((α × W → Eb) × (Z → Eb)) ℂ))
+      (Q.gFilt univ (fun _ => u) ⊗ₖ
+        (1 : Matrix ((α × W → Eb) × (Z → Eb)) ((α × W → Eb) × (Z → Eb)) ℂ)) G' gbr' lab')
+    (hι : ∀ a, eb (ι a) = (ι₀ a.1, a.2)) (h₀ : univ.map ι₀ ⊆ Λ.blk j)
+    (hκ : ∀ z, (eb (κ z)).1 ∈ Λ.blk j) (e₀ : W → Eb) (hg : ∀ a, C.gate j d a = lift ι₀ (g a))
+    (hu : u' = u) {G : I₁ → Matrix ((V → Lb') × (V → Rb × (W → Eb)))
+      ((V → Lb') × (V → Rb × (W → Eb))) ℂ} {gbr : I₁ → X₁} {lab : X₁ → C.O j}
+    (f : I₁ ≃ I) (ψ : X₁ ≃ X) (hG : ∀ q, G q = klift (decCut eb ι₀ ι κ hd) (G' (f q)))
+    (hbr : ∀ q, gbr' (f q) = ψ (gbr q))
+    (hlab : ∀ a x d₂, vis a = lab' (ψ x) → C.upd j d₂ a = C.upd j d₂ (lab x)) :
+    ChanIdeal C Λ j d ((Q.envExt (W → Eb) e₀).gFilt (univ.map ι₀) τ)
+      ((Q.envExt (W → Eb) e₀).gFilt (univ.map ι₀) fun _ => u') G gbr lab := by
+  subst hu
+  exact h.chanIdeal
+    (by rw [IsHermitian, conjTranspose_kronecker, conjTranspose_one, (Q.gFilt_isHermitian _ _).eq])
+    (decCut eb ι₀ ι κ hd) (lL := lift ι₀) (lS := klift (synCut eb ι₀ ι κ hd))
+    (klift_decCut_kronecker eb ι₀ ι κ hd)
+    (fun U N => isBlockLocal_kronecker ((isSupportedOn_lift ι₀ _).mono h₀)
+      (isSupportedOn_klift_synCut eb ι₀ ι κ hd hι h₀ hκ _))
+    (fun s N hN => by
+      simp only [klift_conjTranspose, ← klift_mul, ← klift_sum]
+      rw [hN, klift_one])
+    hg (one_kronecker_envExt_gFilt_map eb ι₀ ι κ hd Q e₀ τ)
+    (one_kronecker_envExt_gFilt_map eb ι₀ ι κ hd Q e₀ fun _ => u') f ψ hG hbr hlab
 
 end DecCut
 
@@ -511,82 +479,17 @@ private theorem gad_env {t : ℕ} {Eb : Type} [Fintype Eb] [DecidableEq Eb]
   have hρ' : ∑ c, ρ (ι₀ c) + #F ≤ t := by
     rw [hF, ← hsum]
     exact hρ
-  obtain ⟨hfilt, Ik, hIk, hIk', Kk, outc, kbr, ⟨Ak, hAk, hAs⟩, hKf, hKnone, hKvis, hKsum⟩ :=
-    K.gadIdeal_of_or hK rs hF.symm hloc (fun c => m.2 (C.prog.pos j c)) (fun c => ρ (ι₀ c)) hρ'
-  have hG : ∀ q, dconj K.code eb e₀ (r.toViewRealization.pOp (gadList (K.ce C) j) m q) =
-      dliftE eb ι₀ ι κ hd
-        (K.gdec (rs.pOp (List.finRange (K.ng (C.prog.sh j) + 2))
-          (fun c => m.2 (C.prog.pos j c)) (f q))) := fun q => by
-    rw [show r.toViewRealization.pOp (gadList (K.ce C) j) m q = _ from hop q,
-      dconj_placeEnv eb ι₀ ι κ hd K.code e₀ hι, Kit.gdec, dliftE]
-  have hFi : (1 : Matrix (B ⊕ X → Lb') (B ⊕ X → Lb') ℂ) ⊗ₖ
-      (K.code.envExt (W → Eb) e₀).gFilt (univ.map ι₀) ρ =
-      dliftE eb ι₀ ι κ hd ((1 : Matrix (Fin (A'.ar (C.prog.sh j)) → Lb') _ ℂ) ⊗ₖ
-        (K.code.gFilt univ (fun c => ρ (ι₀ c)) ⊗ₖ
-          (1 : Matrix ((Fin (A'.ar (C.prog.sh j)) × W → Eb) × ({y // y ∈ S} → Eb)) _ ℂ))) :=
-    one_kronecker_envExt_gFilt_map eb ι₀ ι κ hd K.code e₀ ρ
-  have hFo : (1 : Matrix (B ⊕ X → Lb') (B ⊕ X → Lb') ℂ) ⊗ₖ
-      (K.code.envExt (W → Eb) e₀).gFilt (univ.map ι₀)
-        (fun _ => ∑ b ∈ univ.map ι₀, ρ b + nFaults F' (gadList (K.ce C) j)) =
-      dliftE eb ι₀ ι κ hd ((1 : Matrix (Fin (A'.ar (C.prog.sh j)) → Lb') _ ℂ) ⊗ₖ
-        (K.code.gFilt univ (fun _ => ∑ c, ρ (ι₀ c) + #F) ⊗ₖ
-          (1 : Matrix ((Fin (A'.ar (C.prog.sh j)) × W → Eb) × ({y // y ∈ S} → Eb)) _ ℂ))) := by
-    rw [one_kronecker_envExt_gFilt_map eb ι₀ ι κ hd, hF, hsum]
-  have hP : ((1 : Matrix (Fin (A'.ar (C.prog.sh j)) → Lb') _ ℂ) ⊗ₖ
-      (K.code.gFilt univ (fun c => ρ (ι₀ c)) ⊗ₖ
-        (1 : Matrix ((Fin (A'.ar (C.prog.sh j)) × W → Eb) × ({y // y ∈ S} → Eb)) _
-          ℂ))).IsHermitian := by
-    rw [IsHermitian, conjTranspose_kronecker, conjTranspose_kronecker, conjTranspose_one,
-      conjTranspose_one, (K.code.gFilt_isHermitian _ _).eq]
-  refine ⟨fun q => ?_, Ik, hIk, hIk', fun k => dliftE eb ι₀ ι κ hd (Kk k), outc,
-    fun k => (kbr k).map ψ.symm, ⟨fun k => sliftE eb ι₀ ι κ hd (Ak k), fun k => ?_,
-      fun o => sum_sliftE_conjTranspose_mul eb ι₀ ι κ hd _ Ak (hAs o)⟩, fun k => ?_,
-    fun k => ?_, fun k hk => ?_, fun k x' hk d₂ _ => ?_, fun x' σ' h1 h2 => ?_⟩
-  · dsimp only
-    rw [hG, hFi, hFo, ← dliftE_mul, ← dliftE_mul, hfilt]
-  · have hA := hAk k
-    dsimp only at hA ⊢
-    rw [hA, dliftE_kronecker, hι₀, lift_trans]
-    rfl
-  · have hA := hAk k
-    dsimp only at hA ⊢
-    rw [hA, dliftE_kronecker]
-    exact isBlockLocal_kronecker ((isSupportedOn_lift ι₀ _).mono h₀)
-      (isSupportedOn_klift_synCut eb ι₀ ι κ hd hι h₀ hκ _)
-  · rw [hFi, hFo, ← dliftE_mul, ← dliftE_mul, hKf k]
-  · rw [hFi, ← dliftE_mul, hKnone k (Option.map_eq_none_iff.1 hk), dliftE_zero]
-  · obtain ⟨a, ha, rfl⟩ := Option.map_eq_some_iff.1 hk
-    have hv : A'.vis (C.prog.sh j) (outc k) = A'.vis (C.prog.sh j)
-        (K.dlab C j ((K.compile C).cm.opathOfEnv (gadList (K.ce C) j) (ψ.symm a))) := by
-      rw [hKvis k a ha, ← hfin, Equiv.apply_symm_apply]
-    change C.prog.upd j d₂ (A'.vis _ (outc k)) = C.prog.upd j d₂ (A'.vis _ _)
-    rw [hv]
-    rfl
-  · classical
-    have hL : (univ.filter fun k => (kbr k).map ψ.symm = some x') =
-        univ.filter fun k => kbr k = some (ψ x') := by
-      refine Finset.filter_congr fun k _ => ?_
-      rw [Option.map_eq_some_iff]
-      constructor
-      · rintro ⟨a, ha, rfl⟩
-        rw [ha, Equiv.apply_symm_apply]
-      · exact fun h => ⟨ψ x', h, ψ.symm_apply_apply x'⟩
-    have hR : ∑ i ∈ univ.filter fun i => r.toViewRealization.pOut (gadList (K.ce C) j) m i = x',
-        dconj K.code eb e₀ (r.toViewRealization.pOp (gadList (K.ce C) j) m i) * σ' *
-          (dconj K.code eb e₀ (r.toViewRealization.pOp (gadList (K.ce C) j) m i))ᴴ =
-        ∑ i ∈ univ.filter fun i =>
-            rs.pOut (List.finRange (K.ng (C.prog.sh j) + 2)) (fun c => m.2 (C.prog.pos j c)) i =
-              ψ x',
-          dliftE eb ι₀ ι κ hd (K.gdec (rs.pOp (List.finRange (K.ng (C.prog.sh j) + 2))
-            (fun c => m.2 (C.prog.pos j c)) i)) * σ' *
-          (dliftE eb ι₀ ι κ hd (K.gdec (rs.pOp
-            (List.finRange (K.ng (C.prog.sh j) + 2)) (fun c => m.2 (C.prog.pos j c)) i)))ᴴ := by
-      refine Finset.sum_equiv f (fun i => ?_) fun i _ => by rw [hG]
-      simp only [mem_filter, mem_univ, true_and, hout, ψ.apply_eq_iff_eq]
-    rw [hFi] at h1
-    simp only [hL]
-    rw [hR]
-    exact sum_dliftE_conj_eq eb ι₀ ι κ hd hP _ _ (hKsum (ψ x')) h1 h2
+  have h := K.gadIdeal_of_or hK rs hF.symm hloc (fun c => m.2 (C.prog.pos j c))
+    (fun c => ρ (ι₀ c)) hρ'
+  classical
+  refine GadIdeal.chanIdeal_decCut eb ι₀ ι κ hd h hι h₀ hκ (C := C.cm.addEnv X φ hφ)
+    (Λ := C.layout.addEnv X T) (d := m.1) e₀ (fun _ => by rw [hι₀, lift_trans]; rfl)
+    (by rw [hF, hsum]) f ψ (fun q => ?_) hout fun a x d₂ ha => ?_
+  · rw [show r.toViewRealization.pOp (gadList (K.ce C) j) m q = _ from hop q,
+      dconj_placeEnv eb ι₀ ι κ hd K.code e₀ hι, Kit.gdec]
+  · change C.prog.upd j d₂ (A'.vis _ a) = C.prog.upd j d₂ (A'.vis _ (K.dlab C j
+      ((K.compile C).cm.opathOfEnv (gadList (K.ce C) j) x)))
+    rw [ha, hfin]
 
 /-- **A kit fault tolerant with fragile shapes compiles every circuit into a level that is fault
 tolerant with environment blocks and fragile locations** (Gottesman, Definitions 10.5, 10.6,

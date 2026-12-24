@@ -220,10 +220,8 @@ the decoded coordinates of all the blocks, inside every realization of `C'` with
 faults seeing the selected gate that reach the systems of the blocks of `En` through their
 environments only).
 
-* `ec` (ECRP and ECCP): for a link on a block outside `En`, every Kraus operator of its EC
-  gadget with `s ≤ t` faults outputs states passing the `s`-filter of its block, and on the
-  inputs passing the `r`-filter of its block, `r + s ≤ t`, it is the logical identity times an
-  operator on the syndrome registers.
+* `ec` (ECRP and ECCP): `SegLevel.ECMeets` for the EC gadget of every link on a block outside
+  `En`.
 * `gad` (GPP and GCP, PPP and PCP, MCP): the Kraus operators of the gadget of `j` with `s`
   faults, on the inputs passing the filters `ρ b` of the blocks of `j` outside `En` with
   `∑ b, ρ b + s ≤ t`, act as an ideal location of `j`, branch by branch of the outcomes of the
@@ -235,18 +233,7 @@ them (Section 13.5; the preparation of a magic state without a fault-tolerant ga
 structure IsFTEF (t : ℕ) (frag : Fin (n + 2) → Finset Lg) (En : Finset B) : Prop where
   ec : ∀ {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (n' + 2))}
     (r : C'.EnvRealization blk' (H.envSys En) Eb F') (e₀ : W → Eb) (k : Lk),
-    Λ.lblk k ∉ En → ∀ (m : M') (p : r.toViewRealization.PIdx (ecList H.e k)),
-    (nFaults F' (ecList H.e k) ≤ t →
-      ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ BlockCode.place1 (Λ.lblk k)
-          ((H.code.envExt (W → Eb) e₀).filt (nFaults F' (ecList H.e k)))) *
-        dconj H.code H.eb e₀ (r.toViewRealization.pOp (ecList H.e k) m p) =
-      dconj H.code H.eb e₀ (r.toViewRealization.pOp (ecList H.e k) m p)) ∧
-    ∀ r₀, r₀ + nFaults F' (ecList H.e k) ≤ t →
-      ∃ A : Matrix (B → Rb × (W → Eb)) (B → Rb × (W → Eb)) ℂ,
-      dconj H.code H.eb e₀ (r.toViewRealization.pOp (ecList H.e k) m p) *
-          ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ BlockCode.place1 (Λ.lblk k)
-            ((H.code.envExt (W → Eb) e₀).filt r₀)) =
-        (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ A
+    Λ.lblk k ∉ En → H.ECMeets r.toViewLocalRealization e₀ t k
   gad : ∀ {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (n' + 2))}
     (r : C'.EnvRealization blk' (H.envSys En) Eb F') (e₀ : W → Eb) (j : Fin (n + 2)) (m : M')
     (ρ : B → ℕ),
@@ -269,7 +256,7 @@ omit [Fintype Out] [Fintype M] [DecidableEq M] [Fintype M'] [DecidableEq M'] in
 /-- **Without environment blocks the hypothesis is that of `SegLevel.IsFTM`**: a level with
 fault-tolerant gadgets is fault tolerant with no environment block. -/
 theorem IsFTM.isFTE {t : ℕ} (hft : H.IsFTM t) : H.IsFTE t ∅ where
-  ec r e₀ k _ m p := hft.ec r.toViewLocalRealization e₀ k m p
+  ec r e₀ k _ := hft.ec r.toViewLocalRealization e₀ k
   gad r e₀ j m ρ _ h := by
     simp only [sdiff_empty] at h ⊢
     exact hft.gad r.toViewLocalRealization e₀ j m ρ h

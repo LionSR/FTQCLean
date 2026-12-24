@@ -248,59 +248,6 @@ variable {Q L : Type} [DecidableEq Q] [DecidableEq L] [Fintype L] {P : List (L �
   {hP : (P.map Prod.fst).Nodup} {β : L → Bool} {o : Bool} {Φ : Finset (Site P)}
   {F : Site P → PF} {ω : Site P → Bool}
 
-/-- **The end of one step of Lemma 14.5 at a good location, in one picture**, when what the
-gadget does is known only under cleanliness in both pictures (`Gf` is nonzero where the full fault
-is): `CSSTower.finish_good` with the stronger hypothesis. -/
-theorem finish_goodH (hF : ∀ s, s ∉ Φ → F s = 0) {Gf : Site P → PF}
-    (hG : ∀ s, s ∉ Φ → Gf s = 0) (hFG : ∀ s, Gf s = 0 → F s = 0) {pre rest : List (L × Op Q)}
-    {l : L} {op : Op Q} (hpre : pre ++ (l, op) :: rest = P) (hl : l ∉ badX hP Φ)
-    {sC sC' : PSt Q L} {sF sG : PSt (FQ P) (Site P)} {tr trG : TrSt Q L} {r' : Site P → Bool}
-    (hinv : Inv hP β Φ F ((l, op) :: rest) sC sF tr)
-    (hloc : ∀ q, q ∉ op.supp → bw sG q = bw sF q ∧ trG.est q = tr.est q ∧ sC'.v q = sC.v q)
-    (hreg : ∀ l', β l' = false → sC'.r l' = trG.reg l')
-    (hword : ∀ q ∈ op.supp, Near (bw sG q + trG.est q) (sC'.v q) ∧
-      (Clean Gf (gs P l) → (∀ q', LeadClean Gf l q') →
-        Exact (bw sG q + trG.est q) (sC'.v q)))
-    (hideal : Φ = ∅ → ∀ q ∈ op.supp, trG.est q = 0)
-    (hr : ∀ (k : Lnk P) a, k.val.1 = l → k.val.2 ∈ op.supp → r' (DagExRec.Site.ec k a) =
-      (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG).r (DagExRec.Site.ec k a)) :
-    Inv hP β Φ F rest sC' (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG)
-        (trEcs P o l r' trG op.supp) := by
-  obtain ⟨E1, E2, -, E4⟩ := ecs_x (β := β) (o := o) (F := F) (ω := ω) l op.supp op.supp_nodup
-    sG trG r' hr
-  have hclean : Φ = ∅ → ∀ s, Gf s = 0 := fun hΦ s => hG s (by simp [hΦ])
-  have hgood : Φ = ∅ → ∀ q ∈ op.supp, Exact (bw sG q) (sC'.v q) := fun hΦ q hq => by
-    have := (hword q hq).2 (fun g => hclean hΦ _) fun q' k _ _ a => hclean hΦ _
-    rwa [hideal hΦ q hq, add_zero] at this
-  refine ⟨fun l' hl' => by rw [E2, hreg l' hl'], fun q j hj hjg => ?_, fun hΦ q => ?_⟩
-  · by_cases hq : q ∈ op.supp
-    · obtain ⟨hk, hkc⟩ := link_of hP hpre hq hj
-      obtain ⟨c1, c2⟩ := E4 q hq hk
-      obtain ⟨n1, n2⟩ := hword q hq
-      have hlc : LeadClean F j q ↔ ECClean F ⟨(l, q), hk⟩ := by
-        rw [← hkc]
-        exact BitTower.leadClean_iff (nodup_skel' hP)
-      by_cases hec : ECClean F ⟨(l, q), hk⟩
-      · have hx := (c1 hec).1
-        rw [n1] at hx
-        exact ⟨hx.near, fun _ => hx⟩
-      · have hec' : ¬ECClean Gf ⟨(l, q), hk⟩ := fun h => hec fun a => hFG _ (h a)
-        obtain ⟨hgc, hlc'⟩ := (goodX hG).trail_faulty hl rfl (hkc ▸ hjg) hec'
-        exact ⟨c2 ((goodX hF).trail_single hl rfl (hkc ▸ hjg)) _ (n2 hgc hlc'),
-          fun h => absurd (hlc.mp h) hec⟩
-    · obtain ⟨g1, g2, g3⟩ := hloc q hq
-      obtain ⟨e1, e2⟩ := E1 q (Or.inl hq)
-      rw [e1, e2, g1, g2, g3]
-      have hfu : BitTower.firstUse (skel ((l, op) :: rest)) q = some j := by
-        simp [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, hq, hj]
-      exact hinv.2.1 q j hfu hjg
-  · by_cases hq : q ∈ op.supp
-    · by_cases hk : BitTower.IsLink (skel P) (l, q)
-      · exact (((E4 q hq hk).1 fun a => hFG _ (hclean hΦ _)).2 (hideal hΦ q hq)
-          ⟨_, hgood hΦ q hq⟩).1
-      · rw [(E1 q (Or.inr hk)).2, hideal hΦ q hq]
-    · rw [(E1 q (Or.inl hq)).2, (hloc q hq).2.1, hinv.2.2 hΦ q]
-
 omit [Fintype L] in
 theorem leadClean_mono {Gf Fo : Site P → PF} (h : ∀ s, Gf s = 0 → Fo s = 0) {l : L} {q : Q}
     (hl : LeadClean Gf l q) : LeadClean Fo l q :=
@@ -444,8 +391,8 @@ theorem inv_step_had (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest : List (L × O
         cases sCx.v q₀ <;> cases Dz <;> rfl
   · refine ⟨0, fun _ => rfl, ?_, ?_⟩
     · rw [hfs]
-      refine finish_goodH (o := false) (ω := 0) hFX hG hGX hpre hl hix (fun q' hq' => ?_) hix.1
-        (fun q₀ hq₀ => ?_) (fun hΦ q₀ hq₀ => ?_) hrx
+      refine And.left (finish_goodH (o := false) (ω := 0) hFX hG hGX hpre hl hix
+        (fun q' hq' => ?_) hix.1 (fun q₀ hq₀ => ?_) (fun hΦ q₀ hq₀ => ?_) hrx)
       · have hne : q' ≠ q := by simpa [Op.supp] using hq'
         exact ⟨(g1 q' hne).1, by simp [trGx, hne], by simp [hne]⟩
       · simp only [Op.supp, List.mem_singleton] at hq₀
@@ -461,8 +408,8 @@ theorem inv_step_had (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest : List (L × O
         simp only [trGx, Function.update_self]
         exact hiz.2.2 hΦ q₀
     · rw [hfs]
-      refine finish_goodH (o := true) (ω := 0) hFZ hG hGZ hpre hl hiz (fun q' hq' => ?_) hiz.1
-        (fun q₀ hq₀ => ?_) (fun hΦ q₀ hq₀ => ?_) hrz
+      refine And.left (finish_goodH (o := true) (ω := 0) hFZ hG hGZ hpre hl hiz
+        (fun q' hq' => ?_) hiz.1 (fun q₀ hq₀ => ?_) (fun hΦ q₀ hq₀ => ?_) hrz)
       · have hne : q' ≠ q := by simpa [Op.supp] using hq'
         exact ⟨(g1 q' hne).2, by simp [trGz, hne], by simp [hne]⟩
       · simp only [Op.supp, List.mem_singleton] at hq₀

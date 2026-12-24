@@ -77,13 +77,13 @@ theorem correctAt_of_kraus (w : DecWitness C blk out) (hgate : C.GateLocal blk)
 variable {Y : Type} [Fintype Y] [DecidableEq Y]
 
 /-- **The filter invariant** (Gottesman, proof of Theorem 14.1, from the ECRP of the leading EC
-gadgets): let every block `b` of the location `j` either be acted on by no earlier location, the
-initial state passing its `s b`-filter, or be last acted on by an earlier location `j₀` all of
-whose rectangle's Kraus operators land in the range of its `s b`-filter. Then the decoded state
-before `j` passes the filters of all the blocks of `j`. -/
+gadgets): let every block `b` of a set `T` (such as the blocks of `j`) either be acted on by no
+location before `j`, the initial state passing its `s b`-filter, or be last acted on before `j` by
+a location `j₀` all of whose rectangle's Kraus operators land in the range of its `s b`-filter.
+Then the decoded state before `j` passes the filters of all the blocks of `T`. -/
 theorem mul_state_of_lead (w : DecWitness C blk out) (Q : HilbertMB.BlockCode Y Lb w.S)
-    (j : Fin (n + 2)) (s : B → ℕ)
-    (hlead : ∀ b ∈ blk j,
+    (j : Fin (n + 2)) (T : Finset B) (s : B → ℕ)
+    (hlead : ∀ b ∈ T,
       ((∀ j₀ : Fin (n + 2), j₀ < j → b ∉ blk j₀) ∧
         ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ HilbertMB.BlockCode.place1 b (Q.filt (s b))) *
           (C.inState ⊗ₖ w.env0) = C.inState ⊗ₖ w.env0) ∨
@@ -91,9 +91,9 @@ theorem mul_state_of_lead (w : DecWitness C blk out) (Q : HilbertMB.BlockCode Y 
         ∀ m p, ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ HilbertMB.BlockCode.place1 b (Q.filt (s b))) *
           w.R.op j₀ m p = w.R.op j₀ m p)
     (m : M) :
-    ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt (blk j) s) *
+    ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt T s) *
         w.R.state (C.inState ⊗ₖ w.env0) j.val m = w.R.state (C.inState ⊗ₖ w.env0) j.val m := by
-  refine HilbertMB.MemTower.gFilt_mul_eq Q (blk j) s _ fun b hb => ?_
+  refine HilbertMB.MemTower.gFilt_mul_eq Q T s _ fun b hb => ?_
   set P := (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ HilbertMB.BlockCode.place1 b (Q.filt (s b))
   have hPl : HilbertMB.IsBlockLocal P {b} := HilbertMB.isBlockLocal_kronecker
     (Matrix.isSupportedOn_one _) (HilbertMB.BlockCode.isSupportedOn_place1 b _)
@@ -127,7 +127,7 @@ theorem correctAt_of_blockCode (w : DecWitness C blk out) (hgate : C.GateLocal b
       C.gate j m (w.R.lab j p) ⊗ₖ A m p) :
     w.CorrectAt j :=
   w.correctAt_of_kraus hgate j (Q.gFilt_isHermitian _ _) (Q.gFilt_mul_self _ _)
-    (Matrix.isSupportedOn_piKron_ite _ _) A hA (w.mul_state_of_lead Q j s hlead)
+    (Matrix.isSupportedOn_piKron_ite _ _) A hA (w.mul_state_of_lead Q j (blk j) s hlead)
 
 end DecWitness
 

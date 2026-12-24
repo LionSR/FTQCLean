@@ -281,6 +281,7 @@ theorem inv_congr {β β' : L → Bool} {F F' : BS5Tower.Site P → PF} {pre res
         rwa [← hF k (prod_mem_pre hP hpre hc hq hj) e]
       · obtain ⟨k, e, hc, hq, rfl⟩ := h2
         rwa [hF k (prod_mem_pre hP hpre hc hq hj) e]
+    unfold BlockOK
     rw [e]
 
 /-- The bases and faults of `FT(C)` and the records agree on the block of `x`. -/

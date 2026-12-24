@@ -12,11 +12,13 @@ A level of a tower of CSS circuits is proved in four steps: a step lemma keeps a
 the run of the circuit `C`, the run of its simulation `FT(C)` and a classical decoder; the
 induction along the circuit gives the decoded record of one picture; the linearity of the runs
 separates the faults from the random tape; and the X and Z pictures together give the outcome. Only
-the invariant and its step depend on the code. This file proves the other three steps.
+what the gadgets do to the blocks depends on the code. This file proves the rest.
 
 ## Main statements
 
 * `CSSTower.exists_run_gen`: the induction along the circuit, for any invariant.
+* `CSSTower.WireInv.step`: one step of Lemma 14.5, for any code: a good location is ideal in `C`, a
+  bad one gets the decoded outputs as its fault.
 * `CSSTower.decoded_r_eq`: the frame decomposition of the decoded record in one picture.
 * `CSSTower.Circuit.sim_of_pictures`, `CSSTower.Circuit.exists_sim_of_pictures`: the outcome of
   the simulation from its two pictures.
@@ -122,6 +124,210 @@ theorem exists_run_gen {Qf Lf T : Type} [DecidableEq Qf] [DecidableEq Lf]
       · simp [(hw hI).1]
       · simp only [Function.update_of_ne (hne y hy)]
         exact (hid hI).1 y hy
+
+/-! ### One step of Lemma 14.5 -/
+
+section Step
+
+variable {P : List (L × Op Q)}
+
+theorem link_facts (hP : (P.map Prod.fst).Nodup) {pre rest : List (L × Op Q)} {l : L}
+    {op : Op Q} (hpre : pre ++ (l, op) :: rest = P) :
+    (∀ q, BitTower.nextUse (skel P) l q = BitTower.firstUse (skel rest) q) ∧
+      BitTower.outs (skel P) l = op.supp ∧ l ∉ rest.map Prod.fst := by
+  have hnd : ((pre ++ (l, op) :: rest).map Prod.fst).Nodup := hpre ▸ hP
+  rw [List.map_append, List.nodup_append, List.map_cons, List.nodup_cons] at hnd
+  have hlpre : l ∉ (skel pre).map Prod.fst := by
+    rw [map_fst_skel]
+    exact fun h => hnd.2.2 l h l (by simp) rfl
+  refine ⟨fun q => ?_, ?_, hnd.2.1.1⟩
+  · rw [← hpre, skel_append, skel_cons]
+    exact BitTower.nextUse_append _ hlpre q
+  · rw [← hpre, skel_append, skel_cons, BitTower.outs_append _ hlpre, Op.supp_toBit]
+
+theorem link_of (hP : (P.map Prod.fst).Nodup) {pre rest : List (L × Op Q)} {l : L} {op : Op Q}
+    (hpre : pre ++ (l, op) :: rest = P) {q : Q} {j : L} (hq : q ∈ op.supp)
+    (hj : BitTower.firstUse (skel rest) q = some j) :
+    ∃ hk : BitTower.IsLink (skel P) (l, q),
+      BitTower.Link.cons (⟨(l, q), hk⟩ : BitTower.Link (skel P)) = j := by
+  obtain ⟨hn, ho, -⟩ := link_facts hP hpre
+  have hk : BitTower.IsLink (skel P) (l, q) := ⟨by rw [ho]; exact hq, by simp [hn, hj]⟩
+  refine ⟨hk, Option.some_inj.mp ?_⟩
+  rw [← BitTower.Link.nextUse_eq ⟨(l, q), hk⟩]
+  exact (hn q).trans hj
+
+/-- A bad location of `C` can be given any outputs by a fault. -/
+theorem exists_fault (b : Bool) (l : L) (op : Op Q) (w : Bool) (s : PSt Q L) (dv : Q → Bool)
+    (dr : Bool) : ∃ f : PF, (∀ q ∈ op.supp, (step b l op f w s).v q = dv q) ∧
+      ∀ q, op = .meas q → b = false → (step b l op f w s).r l = dr := by
+  cases op with
+  | prep q =>
+    refine ⟨((dv q + (if b then w else 0), 0), 0), fun q' hq => ?_, fun _ h => by cases h⟩
+    simp only [Op.supp, List.mem_singleton] at hq
+    subst hq
+    simp only [step, Function.update_self]
+    grind
+  | cnot a c h =>
+    cases b
+    · refine ⟨((dv a + s.v a, dv c + s.v c + s.v a), 0), fun q' hq => ?_, fun _ h => by cases h⟩
+      simp only [Op.supp, List.mem_cons, List.not_mem_nil, or_false] at hq
+      rcases hq with rfl | rfl
+      · simp only [step, Bool.false_eq_true, ↓reduceIte, Function.update_of_ne h,
+          Function.update_self]
+        grind
+      · simp only [step, Bool.false_eq_true, ↓reduceIte, Function.update_self]
+        grind
+    · refine ⟨((dv a + s.v a + s.v c, dv c + s.v c), 0), fun q' hq => ?_, fun _ h => by cases h⟩
+      simp only [Op.supp, List.mem_cons, List.not_mem_nil, or_false] at hq
+      rcases hq with rfl | rfl
+      · simp only [step, ↓reduceIte, Function.update_of_ne h, Function.update_self]
+        grind
+      · simp only [step, ↓reduceIte, Function.update_self]
+        grind
+  | meas q =>
+    cases b
+    · refine ⟨((dv q + s.v q, 0), dr + s.v q), fun q' hq => ?_, fun _ _ _ => ?_⟩
+      · simp only [Op.supp, List.mem_singleton] at hq
+        subst hq
+        simp only [step, Bool.false_eq_true, ↓reduceIte, Function.update_self]
+        grind
+      · simp only [step, Bool.false_eq_true, ↓reduceIte, Function.update_self]
+        grind
+    · refine ⟨((dv q + s.v q + w, 0), 0), fun q' hq => ?_, fun _ _ h => by cases h⟩
+      simp only [Op.supp, List.mem_singleton] at hq
+      subst hq
+      simp only [step, ↓reduceIte, Function.update_self]
+      grind
+  | wait q =>
+    refine ⟨((dv q + s.v q, 0), 0), fun q' hq => ?_, fun _ h => by cases h⟩
+    simp only [Op.supp, List.mem_singleton] at hq
+    subst hq
+    simp only [step, Function.update_self]
+    grind
+
+theorem step_r_self (b : Bool) (l : L) (op : Op Q) (f : PF) (w : Bool) (s : PSt Q L)
+    (h : ∀ q, op = .meas q → b = true) : (step b l op f w s).r l = s.r l := by
+  cases op with
+  | meas q =>
+    rw [h q rfl]
+    rfl
+  | _ => cases b <;> rfl
+
+omit [DecidableEq L] in
+/-- The first use of a qubit from a location on: that location if it acts on the qubit. -/
+theorem firstUse_skel_cons (l : L) (op : Op Q) (P' : List (L × Op Q)) (q : Q) :
+    BitTower.firstUse (skel ((l, op) :: P')) q =
+      if q ∈ op.supp then some l else BitTower.firstUse (skel P') q := by
+  rw [skel_cons, BitTower.firstUse_cons, Op.supp_toBit]
+
+/-- **The invariant of Lemma 14.5 on the record and on the wires**, before the locations `rest`,
+in the picture where the locations of basis `false` are the `Z` measurements: the decoded record
+`reg` is the record of `C`, and on every qubit `q` whose next location `j` is not in `B` the block
+of `q` has the bit of `C` in the sense `R j q`. -/
+def WireInv (β : L → Bool) (B : Finset L) (R : L → Q → Bool → Prop) (reg : L → Bool)
+    (rest : List (L × Op Q)) (sC : PSt Q L) : Prop :=
+  (∀ l, β l = false → sC.r l = reg l) ∧
+    ∀ q j, BitTower.firstUse (skel rest) q = some j → j ∉ B → R j q (sC.v q)
+
+variable {β : L → Bool} {B : Finset L} {R R' : L → Q → Bool → Prop} {reg reg' : L → Bool}
+  {pre rest : List (L × Op Q)} {l : L} {op : Op Q} {sC sC' : PSt Q L}
+
+/-- **The records after a location**: if the records agree before it, and the new decoded record is
+the old one except at a measurement in the basis `false`, where it is the record of `C`, then they
+agree after it. -/
+theorem step_reg {f : PF} {w : Bool} (h0 : ∀ l', β l' = false → sC.r l' = reg l')
+    (hreg : ∀ l', l' ≠ l → reg' l' = reg l')
+    (hself : (∀ q, op = .meas q → β l = true) → reg' l = reg l)
+    (hm : ∀ q, op = .meas q → β l = false → (step (β l) l op f w sC).r l = reg' l) :
+    ∀ l', β l' = false → (step (β l) l op f w sC).r l' = reg' l' := by
+  intro l' hl'
+  by_cases hll : l' = l
+  · subst hll
+    by_cases h : ∃ q, op = .meas q
+    · obtain ⟨q, hq⟩ := h
+      exact hm q hq hl'
+    · have h' : ∀ q, op = .meas q → β l' = true := fun q hq => absurd ⟨q, hq⟩ h
+      rw [step_r_self _ _ _ _ _ _ h', hself h', h0 l' hl']
+  · rw [step_r_of_ne hll, hreg l' hll, h0 l' hl']
+
+/-- **The end of one step of Lemma 14.5**: the invariant is kept if the blocks on which the
+location does not act keep their meaning, the records agree, and the blocks of the outgoing links
+into the locations outside `B` have the new bits of `C`. -/
+theorem WireInv.finish (hinv : WireInv β B R reg ((l, op) :: rest) sC)
+    (hP : (P.map Prod.fst).Nodup) (hpre : pre ++ (l, op) :: rest = P)
+    (hloc : ∀ q, q ∉ op.supp → sC'.v q = sC.v q ∧ ∀ j x, R j q x → R' j q x)
+    (hreg : ∀ l', β l' = false → sC'.r l' = reg' l')
+    (hout : ∀ q ∈ op.supp, ∀ hk : BitTower.IsLink (skel P) (l, q),
+      BitTower.Link.cons (⟨(l, q), hk⟩ : BitTower.Link (skel P)) ∉ B →
+        R' (BitTower.Link.cons (⟨(l, q), hk⟩ : BitTower.Link (skel P))) q (sC'.v q)) :
+    WireInv β B R' reg' rest sC' := by
+  refine ⟨hreg, fun q j hj hjB => ?_⟩
+  by_cases hq : q ∈ op.supp
+  · obtain ⟨hk, rfl⟩ := link_of hP hpre hq hj
+    exact hout q hq hk hjB
+  · obtain ⟨h1, h2⟩ := hloc q hq
+    rw [h1]
+    exact h2 j _ (hinv.2 q j (by rw [firstUse_skel_cons, ite_eq_right hq, hj]) hjB)
+
+/-- **One step of Lemma 14.5, for any code**: let the simulation of the location `l` keep the
+meaning of the other blocks and the decoded records of the other locations. If `l` is outside `B`
+and, from blocks with the bits of `C`, its simulation gives the outgoing blocks the bits that `l`
+gives to `C` without fault and with a fresh bit `w`, then `C` is given no fault there; if `l` is in
+`B` and the outgoing blocks have some bits, then `C` is given a fault that produces them. In both
+cases the invariant is kept. The predicate `X` records what is known of the fresh bit. -/
+theorem WireInv.step (hinv : WireInv β B R reg ((l, op) :: rest) sC)
+    (hP : (P.map Prod.fst).Nodup) (hpre : pre ++ (l, op) :: rest = P)
+    (hloc : ∀ q, q ∉ op.supp → ∀ j x, R j q x → R' j q x)
+    (hreg : ∀ l', l' ≠ l → reg' l' = reg l')
+    (hself : (∀ q, op = .meas q → β l = true) → reg' l = reg l) {X : Bool → Prop}
+    (hbad : l ∈ B → (∃ w, X w) ∧ ∃ d : Q → Bool, ∀ q ∈ op.supp,
+      ∀ hk : BitTower.IsLink (skel P) (l, q),
+        BitTower.Link.cons (⟨(l, q), hk⟩ : BitTower.Link (skel P)) ∉ B →
+          R' (BitTower.Link.cons (⟨(l, q), hk⟩ : BitTower.Link (skel P))) q (d q))
+    (hgood : l ∉ B → (∀ q ∈ op.supp, R l q (sC.v q)) → ∃ w, X w ∧
+      (∀ q, op = .meas q → β l = false → reg' l = sC.v q) ∧ ∀ q ∈ op.supp,
+      ∀ hk : BitTower.IsLink (skel P) (l, q),
+        BitTower.Link.cons (⟨(l, q), hk⟩ : BitTower.Link (skel P)) ∉ B →
+          R' (BitTower.Link.cons (⟨(l, q), hk⟩ : BitTower.Link (skel P))) q
+            ((step (β l) l op 0 w sC).v q)) :
+    ∃ (f : PF) (w : Bool), (l ∉ B → f = 0) ∧ X w ∧
+      WireInv β B R' reg' rest (step (β l) l op f w sC) := by
+  have hv : ∀ f w q, q ∉ op.supp → (CSSTower.step (β l) l op f w sC).v q = sC.v q ∧
+      ∀ j x, R j q x → R' j q x := fun f w q hq => ⟨step_v_of_notMem hq, hloc q hq⟩
+  by_cases hl : l ∈ B
+  · obtain ⟨⟨w, hw⟩, d, hd⟩ := hbad hl
+    obtain ⟨f, hf1, hf2⟩ := exists_fault (β l) l op w sC d (reg' l)
+    exact ⟨f, w, fun h => absurd hl h, hw,
+      hinv.finish hP hpre (hv f w) (step_reg hinv.1 hreg hself hf2)
+      fun q hq hk hc => by
+        rw [hf1 q hq]
+        exact hd q hq hk hc⟩
+  · obtain ⟨w, hw, hm, ho⟩ := hgood hl fun q hq =>
+      hinv.2 q l (by rw [firstUse_skel_cons, ite_eq_left hq]) hl
+    refine ⟨0, w, fun _ => rfl, hw, hinv.finish hP hpre (hv 0 w)
+      (step_reg hinv.1 hreg hself fun q hq hb => ?_) ho⟩
+    rw [hm q hq hb, hq, hb]
+    simp [CSSTower.step]
+
+end Step
+
+/-! ### The decoders of a sum of records -/
+
+/-- **A relation between three decoders kept by every step** at the locations where the records of
+the third are valid is kept along the circuit. -/
+theorem AllV.foldl_rel {T X : Type} {V : T → X → Prop} {R : T → T → T → Prop}
+    {sA sB sC : T → X → T} (h : ∀ x A B C, R A B C → V C x → R (sA A x) (sB B x) (sC C x)) :
+    ∀ {xs : List X} {A B C : T}, R A B C → AllV V sC xs C →
+      R (xs.foldl sA A) (xs.foldl sB B) (xs.foldl sC C)
+  | [], _, _, _, hr, _ => hr
+  | x :: xs, _, _, _, hr, hv => AllV.foldl_rel (xs := xs) h (h x _ _ _ hr hv.1) hv.2
+
+/-- A property of all locations holds at every location of the list, whatever the decoder. -/
+theorem allV_of_forall_mem {T X : Type} {V : X → Prop} {trS : T → X → T} :
+    ∀ {xs : List X} (t : T), (∀ x ∈ xs, V x) → AllV (fun _ x => V x) trS xs t
+  | [], _, _ => trivial
+  | _ :: _, _, h => ⟨h _ List.mem_cons_self,
+      allV_of_forall_mem _ fun y hy => h y (List.mem_cons_of_mem _ hy)⟩
 
 /-! ### The faults and the tape separated in one picture -/
 

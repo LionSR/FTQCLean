@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.ExRec.Shared146Rect
+import FTQCLean.FT.Generic.CompileRect
 import FTQCLean.FT.ExRec.Shared146View
 /-!
 # Theorem 14.6 with an environment shared by the gadgets
@@ -69,11 +69,11 @@ theorem correctAt_env {frag : Fin (n + 2) → Finset Lg} (hft : H.IsFTEF t frag 
     (hlay : H.IsEnvLayout En) {F' : Finset (Fin (n' + 2))}
     (r : C'.AnyEnvRealization blk' (H.envSys En) F') {j : Fin (n + 2)} (hj : j ∉ H.bad t F')
     (hfr : ∀ a ∈ frag j, ∀ x ∈ F', H.e x ≠ DagExRec.Site.gad (Lg := fun _ => Lg) j a) :
-    (H.decSim.dec r.toAny (H.bad t F')).CorrectAt j := by
-  obtain ⟨G, hG⟩ := H.exists_goodLoc_env r.real _ hft hlay hj hfr
-  refine ⟨G, fun m => ?_⟩
-  rw [hG]
-  exact H.decRect_state_filt_env r.real _ hft hj m
+    (H.decSim.dec r.toAny (H.bad t F')).CorrectAt j :=
+  H.correctAt_of r.real.toViewLocalRealization _ hj sdiff_subset
+    (fun k _ hk => hft.ec r.real _ k (mem_sdiff.1 hk).2) (fun m => hft.gad r.real _ j m _ hfr)
+    fun k x hk hx => ⟨mem_sdiff.2 ⟨Λ.mem_outBlk.2 ⟨k, hk, rfl⟩, hlay.no_ec x k hx⟩,
+      hft.ec r.real _ k (hlay.no_ec x k hx)⟩
 
 omit [Fintype Out] in
 /-- **Theorem 14.1 for a level with environment blocks** (Gottesman, Theorem 14.1 with

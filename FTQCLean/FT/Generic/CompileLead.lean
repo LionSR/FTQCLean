@@ -187,7 +187,7 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out]
   {W Le Lg Rb : Type} [Fintype W] [DecidableEq W] [Fintype Le] [DecidableEq Le] [Fintype Lg]
   [DecidableEq Lg] [Fintype Rb] [DecidableEq Rb] (H : SegLevel C Λ C' blk' W Le Lg Rb)
   {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (n' + 2))}
-  (r : C'.ViewLocalRealization blk' Eb F') (e₀ : W → Eb) {t : ℕ} {frag : Fin (n + 2) → Finset Lg}
+  (r : C'.ViewLocalRealization blk' Eb F') (e₀ : W → Eb) {t : ℕ}
 
 /-- **The bad locations of Procedure 14.1** for the fault path `F'` of the compiled circuit,
 an exRec being bad when it has more than `t` faults (Definition 14.4). -/
@@ -290,7 +290,7 @@ omit [Fintype Out] [Fintype M] [Fintype M'] [DecidableEq M'] in
 the EC gadget of the link `k` stays with its producer and has at most `t` faults, every Kraus
 operator of the decoded rectangle of the producer outputs states passing, on the block of `k`,
 the filter of the number of faults of this EC gadget. -/
-theorem rectOp_filt_of_link (hft : H.IsFTF t frag) (Bd : Finset (Fin (n + 2))) (k : Lk)
+theorem rectOp_filt_of_link (Bd : Finset (Fin (n + 2))) {k : Lk} (hec : H.ECMeets r e₀ t k)
     (hk : Λ.W.cons k ∉ Bd) (hs : nFaults F' (ecList H.e k) ≤ t) (d : M)
     (q : M × r.toViewRealization.PIdx (rectList H.e Λ Bd (Λ.W.prod k))) :
     ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ BlockCode.place1 (Λ.lblk k)
@@ -326,16 +326,18 @@ theorem rectOp_filt_of_link (hft : H.IsFTF t frag) (Bd : Finset (Fin (n + 2))) (
     obtain ⟨m₁, p₃, p₄, h₂⟩ := r.toViewRealization.exists_pOp_append _ _ m p₁
     rw [h₁, h₂, dconj_mul, dconj_mul, ← Matrix.mul_assoc,
       H.commute_dconj_pOp r e₀ _ K₂ hoff, Matrix.mul_assoc, ← Matrix.mul_assoc _ (dconj _ _ _ _),
-      (hft.ec r e₀ k m₁ p₄).1 hs]
+      (hec m₁ p₄).1 hs]
   exact key _ (by rw [rectList, hkept']; simp only [List.append_assoc]) _ _
 
 omit [Fintype Out] [Fintype M'] [DecidableEq M'] in
 /-- **The decoded state before a good location passes the filters of its leading EC gadgets**
-(Gottesman, Definitions 10.7, 10.17, in the proof of Theorem 14.1). -/
-theorem decRect_state_filt (hft : H.IsFTF t frag) {j : Fin (n + 2)} (hj : j ∉ H.bad t F')
-    (d : M) :
+(Gottesman, Definitions 10.7, 10.17, in the proof of Theorem 14.1) on every set `T` of its blocks
+whose leading EC gadgets satisfy the ECRP. -/
+theorem decRect_state_filt {j : Fin (n + 2)} (hj : j ∉ H.bad t F') {T : Finset B}
+    (hT : T ⊆ Λ.blk j)
+    (hec : ∀ k, Λ.W.cons k = j → Λ.lblk k ∈ T → H.ECMeets r e₀ t k) (d : M) :
     ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ
-        (H.code.envExt (W → Eb) e₀).gFilt (Λ.blk j) (H.leadRho F' j)) *
+        (H.code.envExt (W → Eb) e₀).gFilt T (H.leadRho F' j)) *
       (H.decRect r e₀ (H.bad t F')).state (C.inState ⊗ₖ H.env0 r) j.val d =
       (H.decRect r e₀ (H.bad t F')).state (C.inState ⊗ₖ H.env0 r) j.val d := by
   let w : CMCircuit.DecWitness C Λ.blk fun o => ∑ m, ∑ x with C.read m x = o, ∑ s,
@@ -347,11 +349,11 @@ theorem decRect_state_filt (hft : H.IsFTF t frag) {j : Fin (n + 2)} (hj : j ∉ 
       env0_psd := H.env0_psd r
       env0_trace := H.env0_trace r
       out_eq := fun _ => rfl }
-  refine w.mul_state_of_lead (H.code.envExt (W → Eb) e₀) j (H.leadRho F' j) (fun b hb => ?_) d
+  refine w.mul_state_of_lead (H.code.envExt (W → Eb) e₀) j T (H.leadRho F' j) (fun b hb => ?_) d
   have hsum := H.nFaults_exRec_le hj
   have hle : H.leadRho F' j b ≤ t :=
-    (single_le_sum (fun _ _ => Nat.zero_le _) hb).trans (by omega)
-  rcases H.fed j b hb with ⟨k, hk, rfl⟩ | hfr
+    (single_le_sum (fun _ _ => Nat.zero_le _) (hT hb)).trans (by omega)
+  rcases H.fed j b (hT hb) with ⟨k, hk, rfl⟩ | hfr
   · subst hk
     have hρ : H.leadRho F' (Λ.W.cons k) (Λ.lblk k) = nFaults F' (ecList H.e k) := by
       rw [leadRho, Finset.sum_eq_single_of_mem k (mem_filter.mpr ⟨mem_univ _, rfl, rfl⟩)]
@@ -361,7 +363,7 @@ theorem decRect_state_filt (hft : H.IsFTF t frag) {j : Fin (n + 2)} (hj : j ∉ 
     refine Or.inr ⟨Λ.W.prod k, Λ.prod_lt_cons k, fun j₁ h1 h2 => Λ.lblk_between k j₁ h1 h2,
       fun m p => ?_⟩
     rw [hρ]
-    exact H.rectOp_filt_of_link r e₀ hft (H.bad t F') k hj (hρ ▸ hle) m p
+    exact H.rectOp_filt_of_link r e₀ (H.bad t F') (hec k rfl hb) hj (hρ ▸ hle) m p
   · refine Or.inl ⟨fun j₀ h => hfr j₀ h, ?_⟩
     have hρ : H.leadRho F' j b = 0 := by
       refine sum_eq_zero fun k hk => absurd hfr ?_

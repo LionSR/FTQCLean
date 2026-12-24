@@ -1514,6 +1514,7 @@ import FTQCLean.ForMathlib.Learning.SequentialTest
 import FTQCLean.ForMathlib.Probability.MedianOfMeans
 import FTQCLean.ForMathlib.Probability.BallsIntoBins
 import FTQCLean.ForMathlib.Order.RadonInequality
+import FTQCLean.ForMathlib.Order.MinWeight
 import FTQCLean.ForMathlib.Numerics.CopsonInequality
 import FTQCLean.ForMathlib.Probability.UStatisticVariance
 import FTQCLean.ForMathlib.Combinatorics.AlonTarsi
@@ -1646,6 +1647,7 @@ import FTQCLean.Stabilizer.ConcatDecoding
 import FTQCLean.Stabilizer.Concatenation
 import FTQCLean.Stabilizer.Convolutional
 import FTQCLean.Stabilizer.Distance
+import FTQCLean.Stabilizer.GenDistance
 import FTQCLean.Stabilizer.EAQECC
 import FTQCLean.Stabilizer.LogicalCounting
 import FTQCLean.Stabilizer.SubsystemCleaning
@@ -1701,6 +1703,7 @@ import FTQCLean.Stabilizer.HGPGallagerSingleShot
 import FTQCLean.Stabilizer.HGPSingleShot
 import FTQCLean.Stabilizer.HGPSmallSetFlip
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
+import FTQCLean.Stabilizer.Hilbert.GenCodeSpace
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.Decomposition
 import FTQCLean.Stabilizer.Hilbert.Detection
@@ -2784,6 +2787,7 @@ import FTQCLean.FT.Generic.CompileBase
 import FTQCLean.FT.Generic.CompileDecode
 import FTQCLean.FT.Generic.CompileFibre
 import FTQCLean.FT.Generic.CompileLead
+import FTQCLean.FT.Generic.CompilePaths
 import FTQCLean.FT.Generic.CompileProtocol
 import FTQCLean.FT.Generic.CompileRect
 import FTQCLean.FT.Generic.CompileReorder
@@ -2827,8 +2831,6 @@ import FTQCLean.FT.Synthesis.Statement
 import FTQCLean.FT.Synthesis.ZOmegaEuclid
 import FTQCLean.FT.Hamiltonian.Uniform157Algebra
 import FTQCLean.FT.ExRec.Meas146
-import FTQCLean.FT.ExRec.Meas146Lead
-import FTQCLean.FT.ExRec.Meas146Rect
 import FTQCLean.FT.Generic.KitBase
 import FTQCLean.FT.Generic.KitCopy
 import FTQCLean.FT.Generic.KitDecoded
@@ -2869,7 +2871,6 @@ import FTQCLean.FT.MFUniversal.WireSpec
 import FTQCLean.FT.ExRec.Env146Order
 import FTQCLean.FT.ExRec.Shared146
 import FTQCLean.FT.ExRec.Shared146Base
-import FTQCLean.FT.ExRec.Shared146Rect
 import FTQCLean.FT.ExRec.Shared146View
 import FTQCLean.FT.Generic.KitSteaneAlphabet
 import FTQCLean.FT.Generic.KitSteaneBridge

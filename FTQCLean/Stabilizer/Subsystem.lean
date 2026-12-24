@@ -3,8 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.ForMathlib.Order.MinWeight
 import FTQCLean.ForMathlib.Symplectic.Basis
 import FTQCLean.Stabilizer.CSS
+import FTQCLean.Stabilizer.GenDistance
 import Mathlib.LinearAlgebra.Quotient.Basic
 
 /-!
@@ -507,26 +509,13 @@ theorem dressedDistGE_iff_gauge {C : SubsystemCode ι} {d : ℕ} :
 
 /-- The dressed distance condition in the symplectic space. -/
 theorem dressedDistGE_iff_symp {C : SubsystemCode ι} {d : ℕ} :
-    C.DressedDistGE d ↔ ∀ v ∈ Symp.dual C.stab.hat, Symp.weight v < d → v ∈ C.gaugeHat := by
-  constructor
-  · intro h v hv hw
-    have h1 := h (Pauli.ofSymp v)
-      (StabCode.mem_normalizer_iff_toSymp.2 (by rwa [GenPauli.toSymp_ofSymp]))
-      (by rwa [GenPauli.weight_def, GenPauli.toSymp_ofSymp])
-    rwa [GenPauli.toSymp_ofSymp] at h1
-  · intro h P hP hw
-    exact h _ (StabCode.mem_normalizer_iff_toSymp.1 hP) hw
+    C.DressedDistGE d ↔ ∀ v ∈ Symp.dual C.stab.hat, Symp.weight v < d → v ∈ C.gaugeHat :=
+  GenPauli.forall_weight_lt_iff StabCode.mem_normalizer_iff_toSymp
 
 /-- `d ≤ C.dressedDistance` if and only if `C.DressedDistGE d`. -/
 theorem le_dressedDistance_iff {C : SubsystemCode ι} {d : ℕ} :
-    (d : ℕ∞) ≤ C.dressedDistance ↔ C.DressedDistGE d := by
-  rw [dressedDistance, le_iInf_iff, dressedDistGE_iff_symp]
-  constructor
-  · intro h v hv hw
-    by_contra hn
-    exact absurd (Nat.cast_le.1 (h ⟨v, hv, hn⟩)) (not_le.2 hw)
-  · rintro h ⟨v, hv, hn⟩
-    exact Nat.cast_le.2 (not_lt.1 fun hw => hn (h v hv hw))
+    (d : ℕ∞) ≤ C.dressedDistance ↔ C.DressedDistGE d :=
+  ENat.natCast_le_iInf_and_not_iff.trans dressedDistGE_iff_symp.symm
 
 theorem DressedDistGE.anti {C : SubsystemCode ι} {d e : ℕ} (h : C.DressedDistGE e) (hde : d ≤ e) :
     C.DressedDistGE d :=
@@ -617,26 +606,13 @@ noncomputable def bareDistance (C : SubsystemCode ι) : ℕ∞ :=
 
 /-- The bare distance condition in the symplectic space. -/
 theorem bareDistGE_iff_symp {C : SubsystemCode ι} {d : ℕ} :
-    C.BareDistGE d ↔ ∀ v ∈ Symp.dual C.gaugeHat, Symp.weight v < d → v ∈ C.stab.hat := by
-  constructor
-  · intro h v hv hw
-    have h1 := h (Pauli.ofSymp v)
-      (mem_bareNormalizer_iff_toSymp.2 (by rwa [GenPauli.toSymp_ofSymp]))
-      (by rwa [GenPauli.weight_def, GenPauli.toSymp_ofSymp])
-    rwa [GenPauli.toSymp_ofSymp] at h1
-  · intro h P hP hw
-    exact h _ (mem_bareNormalizer_iff_toSymp.1 hP) hw
+    C.BareDistGE d ↔ ∀ v ∈ Symp.dual C.gaugeHat, Symp.weight v < d → v ∈ C.stab.hat :=
+  GenPauli.forall_weight_lt_iff mem_bareNormalizer_iff_toSymp
 
 /-- `d ≤ C.bareDistance` if and only if `C.BareDistGE d`. -/
 theorem le_bareDistance_iff {C : SubsystemCode ι} {d : ℕ} :
-    (d : ℕ∞) ≤ C.bareDistance ↔ C.BareDistGE d := by
-  rw [bareDistance, le_iInf_iff, bareDistGE_iff_symp]
-  constructor
-  · intro h v hv hw
-    by_contra hn
-    exact absurd (Nat.cast_le.1 (h ⟨v, hv, hn⟩)) (not_le.2 hw)
-  · rintro h ⟨v, hv, hn⟩
-    exact Nat.cast_le.2 (not_lt.1 fun hw => hn (h v hv hw))
+    (d : ℕ∞) ≤ C.bareDistance ↔ C.BareDistGE d :=
+  ENat.natCast_le_iInf_and_not_iff.trans bareDistGE_iff_symp.symm
 
 /-- The bare distance is `⊤` if and only if `k = 0`. -/
 theorem bareDistance_eq_top_iff {C : SubsystemCode ι} :

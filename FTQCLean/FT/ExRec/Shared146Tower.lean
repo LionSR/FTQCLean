@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.ExRec.Shared146
 import FTQCLean.FT.ExRec.Shared146KitFTE
 import FTQCLean.FT.Generic.KitProtocol
+import FTQCLean.FT.Generic.KitUnivFrag
 
 /-!
 # Theorem 14.7 with an environment shared by the gadgets of all levels

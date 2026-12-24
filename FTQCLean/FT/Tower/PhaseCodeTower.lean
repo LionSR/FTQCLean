@@ -88,8 +88,7 @@ variable (β B) in
 and on every qubit whose next location is good the parity of the data block is the bit of `D`. -/
 def InvX (rest : List (L × Op Q)) (sC : PSt Q L) (sF : PSt (PQ P) (PSite P)) (reg : L → Bool) :
     Prop :=
-  (∀ l, β l = false → sC.r l = reg l) ∧
-  (∀ q j, BitTower.firstUse (skel rest) q = some j → j ∉ B → par3 (bw sF q) = sC.v q)
+  WireInv β B (fun _ q x => par3 (bw sF q) = x) reg rest sC
 
 theorem trGadX_reg_ne (b : Bool) {l l' : L} (r : PSite P → Bool) (reg : L → Bool) (op : Op Q)
     (h : l' ≠ l) : trGadX P b l r reg op l' = reg l' := by
@@ -159,71 +158,27 @@ theorem inv_step_x (hG : GoodX hP B F) {pre rest : List (L × Op Q)} {l : L} {op
       BitTower.Link.cons (⟨(l, q), hk⟩ : Lnk P) ∉ B →
       par3 (bw (run (ftBasis P β) (ecsOf P l op.supp) F ω sG) q) = par3 (bw sG q) :=
     fun q hq hk hc => E3 q hq hk fun e => hG _ hc _ (BitTower.inTrunc_lead rfl e)
-  have hloc : ∀ q, q ∉ op.supp → bw (run (ftBasis P β) (ecsOf P l op.supp) F ω sG) q =
-      bw sF q := fun q hq => by rw [E1 q (Or.inl hq), gad_bw_of_notMem l _ _ hq sF]
-  have hfin : ∀ {sC' : PSt Q L} {reg' : L → Bool},
-      (∀ q, q ∉ op.supp → sC'.v q = sC.v q) → (∀ l', β l' = false → sC'.r l' = reg' l') →
-      (∀ q ∈ op.supp, ∀ hk : BitTower.IsLink (skel P) (l, q),
-        BitTower.Link.cons (⟨(l, q), hk⟩ : Lnk P) ∉ B →
-        par3 (bw (run (ftBasis P β) (ecsOf P l op.supp) F ω sG) q) = sC'.v q) →
-      InvX β B rest sC' (run (ftBasis P β) (ecsOf P l op.supp) F ω sG) reg' := by
-    intro sC' reg' hv hreg hw
-    refine ⟨hreg, fun q j hj hjg => ?_⟩
-    by_cases hq : q ∈ op.supp
-    · obtain ⟨hk, hkc⟩ := link_of hP hpre hq hj
-      exact hw q hq hk (hkc ▸ hjg)
-    · rw [hloc q hq, hv q hq]
-      have hfu : BitTower.firstUse (skel ((l, op) :: rest)) q = some j := by
-        simp [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, hq, hj]
-      exact hinv.2 q j hfu hjg
-  have htr : trStepX P β r' reg (l, op) = trGadX P (β l) l r' reg op := rfl
-  rw [htr]
-  by_cases hl : l ∈ B
-  · obtain ⟨f, hf1, hf2⟩ := exists_fault (β l) l op (phT P β ω l) sC
-      (fun q => par3 (bw (run (ftBasis P β) (ecsOf P l op.supp) F ω sG) q))
-      (trGadX P (β l) l r' reg op l)
-    refine ⟨f, phT P β ω l, fun h => absurd hl h, fun _ => ⟨rfl, trivial⟩,
-      hfin (fun q hq => step_v_of_notMem hq) (fun l' hl' => ?_) fun q hq _ _ => (hf1 q hq).symm⟩
-    by_cases hll : l' = l
-    · rw [hll]
-      by_cases hm : ∃ q, op = .meas q ∧ β l = false
-      · obtain ⟨q, hq, hb⟩ := hm
-        exact hf2 q hq hb
-      · have hm' : ∀ q, op = .meas q → β l = true := fun q hq => by
-          by_contra hb
-          exact hm ⟨q, hq, by simpa using hb⟩
-        rw [step_r_self _ _ _ _ _ _ hm', trGadX_reg_self _ _ _ _ _ hm', hinv.1 l (hll ▸ hl')]
-    · rw [step_r_of_ne hll, trGadX_reg_ne _ _ _ _ hll, hinv.1 l' hl']
-  · have hc : ∀ g, F (pg P l g) = 0 := fun g => hG l hl _ (BitTower.inTrunc_gad _ _)
-    have hin : ∀ q ∈ op.supp, par3 (bw sF q) = sC.v q := fun q hq => by
-      have hfu : BitTower.firstUse (skel ((l, op) :: rest)) q = some l := by
-        simp [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, hq]
-      exact hinv.2 q l hfu hl
-    have hg := gad_x_good (β := β) (ω := ω) hc op hin
-    refine ⟨0, phT P β ω l, fun _ => rfl, fun _ => ⟨rfl, trivial⟩,
-      hfin (fun q hq => step_v_of_notMem hq) (fun l' hl' => ?_)
-        fun q hq hk hcons => by rw [hpost q hq hk hcons, hg q hq]⟩
-    by_cases hll : l' = l
-    · rw [hll]
-      by_cases hm : ∃ q, op = .meas q
-      · obtain ⟨q, rfl⟩ := hm
-        have hb : β l = false := hll ▸ hl'
-        have h6 : r' (pg P l 6) = sG.r (pg P l 6) := by
-          rw [hrB _ (by
-            rw [blockProg_fst, List.mem_append]
-            exact Or.inl (List.mem_map.mpr ⟨_, List.mem_finRange _, rfl⟩)) (by
-            change gBasis (β l) 6 = false
-            simp [gBasis, hb])]
-          exact E2 _ fun k e _ _ => (DagExRec.Site.ec_ne_gad _ _ _ _).symm
-        have e1 : (step (β l) l (.meas q) 0 (phT P β ω l) sC).r l = sC.v q := by
-          simp [step, hb]
-        have e2 : trGadX P (β l) l r' reg (.meas q) l = r' (pg P l 6) := by
-          simp [trGadX, hb]
-        rw [e1, e2, h6, (gad_meas_x (βf := ftBasis P β) (b := β l) (fun g => rfl) hc q sF).2 hb,
-          hin q (by simp [Op.supp])]
-      · have hm' : ∀ q, op = .meas q → β l = true := fun q hq => absurd ⟨q, hq⟩ hm
-        rw [step_r_self _ _ _ _ _ _ hm', trGadX_reg_self _ _ _ _ _ hm', hinv.1 l (hll ▸ hl')]
-    · rw [step_r_of_ne hll, trGadX_reg_ne _ _ _ _ hll, hinv.1 l' hl']
+  rw [show trStepX P β r' reg (l, op) = trGadX P (β l) l r' reg op from rfl]
+  refine WireInv.step (R := fun _ q x => par3 (bw sF q) = x)
+    (R' := fun _ q x => par3 (bw (run (ftBasis P β) (ecsOf P l op.supp) F ω sG) q) = x)
+    (reg' := trGadX P (β l) l r' reg op) hinv hP hpre (X := fun w => True → w = phT P β ω l ∧ True)
+    (fun q hq _ x h => by rw [E1 q (Or.inl hq), gad_bw_of_notMem l _ _ hq sF, h])
+    (fun l' h => trGadX_reg_ne _ _ _ _ h) (fun h => trGadX_reg_self _ _ _ _ _ h)
+    (fun _ => ⟨⟨_, fun _ => ⟨rfl, trivial⟩⟩, _, fun _ _ _ _ => rfl⟩) fun hl hin => ?_
+  have hc : ∀ g, F (pg P l g) = 0 := fun g => hG l hl _ (BitTower.inTrunc_gad _ _)
+  refine ⟨phT P β ω l, fun _ => ⟨rfl, trivial⟩, ?_, fun q hq hk hcons => by
+    rw [hpost q hq hk hcons, gad_x_good (β := β) (ω := ω) hc op hin q hq]⟩
+  rintro q rfl hb
+  have h6 : r' (pg P l 6) = sG.r (pg P l 6) := by
+    rw [hrB _ (by
+      rw [blockProg_fst, List.mem_append]
+      exact Or.inl (List.mem_map.mpr ⟨_, List.mem_finRange _, rfl⟩)) (by
+      change gBasis (β l) 6 = false
+      simp [gBasis, hb])]
+    exact E2 _ fun k e _ _ => (DagExRec.Site.ec_ne_gad _ _ _ _).symm
+  have e2 : trGadX P (β l) l r' reg (.meas q) l = r' (pg P l 6) := by simp [trGadX, hb]
+  rw [e2, h6, (gad_meas_x (βf := ftBasis P β) (b := β l) (fun g => rfl) hc q sF).2 hb,
+    hin q (by simp [Op.supp])]
 
 /-- **Lemma 14.5 along the circuit in the X picture**: the run of `D` with faults at the bad
 locations only and the tape `phT ω` has the decoded record of `PFT(D)` as its record of `Z`

@@ -364,25 +364,14 @@ variable {C : CMCircuit n (B → Lb) M Out} {Λ : Layout n B Lk}
   {W Le Lg Rb : Type} [Fintype W] [DecidableEq W] [Fintype Le] [DecidableEq Le] [Fintype Lg]
   [DecidableEq Lg] [Fintype Rb] [DecidableEq Rb] (H : SegLevel C Λ C' blk' W Le Lg Rb)
 
-open scoped Classical in
-/-- **The gadgets of the level are fault tolerant for a code correcting `t` errors, outside the
-fragile gadget locations `frag`** (Gottesman, Definitions 10.10–10.18 in the decoded coordinates
-of all the blocks, inside every realization of `C'` with block-local faults seeing the selected
-gate, the number `s` of faults of a gadget being the number of its faulty locations).
-
-* `ec` (ECRP and ECCP, Definitions 10.17, 10.18): every Kraus operator of the EC gadget of a
-  link with `s ≤ t` faults outputs states passing the `s`-filter of its block, and on the
-  inputs passing the `r`-filter of its block, `r + s ≤ t`, it is the logical identity times an
-  operator on the syndrome registers.
-* `gad` (GPP and GCP, PPP and PCP, MCP): the Kraus operators of the gadget of `j` with `s`
-  faults, none at a fragile location, on the inputs passing the filters `ρ b` of the blocks of
-  `j` with `∑ b, ρ b + s ≤ t`, act as an ideal location of `j` with outputs passing the
-  `(∑ b, ρ b + s)`-filters, branch by branch of the outcomes of the gadget
-  (`Compile.ChanIdeal`). -/
-structure IsFTF (t : ℕ) (frag : Fin (n + 2) → Finset Lg) : Prop where
-  ec : ∀ {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (n' + 2))}
-    (r : C'.ViewLocalRealization blk' Eb F') (e₀ : W → Eb) (k : Lk) (m : M')
-    (p : r.toViewRealization.PIdx (ecList H.e k)),
+/-- **The ECRP and the ECCP of the EC gadget of the link `k` inside the realization `r`**, for a
+code correcting `t` errors (Gottesman, Definitions 10.17, 10.18, in the decoded coordinates of
+all the blocks): every Kraus operator of the EC gadget with `s ≤ t` faults outputs states passing
+the `s`-filter of its block, and on the inputs passing the `r₀`-filter of its block,
+`r₀ + s ≤ t`, it is the logical identity times an operator on the syndrome registers. -/
+def ECMeets {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (n' + 2))}
+    (r : C'.ViewLocalRealization blk' Eb F') (e₀ : W → Eb) (t : ℕ) (k : Lk) : Prop :=
+  ∀ (m : M') (p : r.toViewRealization.PIdx (ecList H.e k)),
     (nFaults F' (ecList H.e k) ≤ t →
       ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ BlockCode.place1 (Λ.lblk k)
           ((H.code.envExt (W → Eb) e₀).filt (nFaults F' (ecList H.e k)))) *
@@ -394,6 +383,23 @@ structure IsFTF (t : ℕ) (frag : Fin (n + 2) → Finset Lg) : Prop where
           ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ BlockCode.place1 (Λ.lblk k)
             ((H.code.envExt (W → Eb) e₀).filt r₀)) =
         (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ A
+
+open scoped Classical in
+/-- **The gadgets of the level are fault tolerant for a code correcting `t` errors, outside the
+fragile gadget locations `frag`** (Gottesman, Definitions 10.10–10.18 in the decoded coordinates
+of all the blocks, inside every realization of `C'` with block-local faults seeing the selected
+gate, the number `s` of faults of a gadget being the number of its faulty locations).
+
+* `ec` (ECRP and ECCP, Definitions 10.17, 10.18): `SegLevel.ECMeets` for the EC gadget of every
+  link.
+* `gad` (GPP and GCP, PPP and PCP, MCP): the Kraus operators of the gadget of `j` with `s`
+  faults, none at a fragile location, on the inputs passing the filters `ρ b` of the blocks of
+  `j` with `∑ b, ρ b + s ≤ t`, act as an ideal location of `j` with outputs passing the
+  `(∑ b, ρ b + s)`-filters, branch by branch of the outcomes of the gadget
+  (`Compile.ChanIdeal`). -/
+structure IsFTF (t : ℕ) (frag : Fin (n + 2) → Finset Lg) : Prop where
+  ec : ∀ {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (n' + 2))}
+    (r : C'.ViewLocalRealization blk' Eb F') (e₀ : W → Eb) (k : Lk), H.ECMeets r e₀ t k
   gad : ∀ {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (n' + 2))}
     (r : C'.ViewLocalRealization blk' Eb F') (e₀ : W → Eb) (j : Fin (n + 2)) (m : M')
     (ρ : B → ℕ),

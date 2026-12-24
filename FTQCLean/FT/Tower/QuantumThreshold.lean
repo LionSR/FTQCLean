@@ -662,6 +662,12 @@ variable {Q L : Type} [DecidableEq Q] [DecidableEq L] [Fintype L] {P : List (L �
   {hP : (P.map Prod.fst).Nodup} {β : L → Bool} {o : Bool} {Φ : Finset (Site P)}
   {F : Site P → PF} {ω : Site P → Bool}
 
+/-- The data block of `q`, corrected by the tracked frame, decodes to the bit `x`, and is exactly a
+codeword of it when the leading EC gadget of the location `j` on `q` is fault-free. -/
+def BlockBit (F : Site P → PF) (sF : PSt (FQ P) (Site P)) (tr : TrSt Q L) (j : L) (q : Q)
+    (x : Bool) : Prop :=
+  Near (bw sF q + tr.est q) x ∧ (LeadClean F j q → Exact (bw sF q + tr.est q) x)
+
 variable (hP β Φ F) in
 /-- **The invariant of Lemma 14.5** (X picture), between the run of `C` (state `sC`), the run of
 `FT(C)` (state `sF`) and the tracker (`tr`), before the locations `rest`: the decoded record is
@@ -672,35 +678,61 @@ def Inv (rest : List (L × Op Q)) (sC : PSt Q L) (sF : PSt (FQ P) (Site P)) (tr 
     Prop :=
   (∀ l, β l = false → sC.r l = tr.reg l) ∧
   (∀ q j, BitTower.firstUse (skel rest) q = some j → j ∉ badX hP Φ →
-    Near (bw sF q + tr.est q) (sC.v q) ∧
-      (LeadClean F j q → Exact (bw sF q + tr.est q) (sC.v q))) ∧
+    BlockBit F sF tr j q (sC.v q)) ∧
   (Φ = ∅ → ∀ q, tr.est q = 0)
 
-omit [Fintype L] in
-theorem link_facts (hP : (P.map Prod.fst).Nodup) {pre rest : List (L × Op Q)} {l : L}
-    {op : Op Q} (hpre : pre ++ (l, op) :: rest = P) :
-    (∀ q, BitTower.nextUse (skel P) l q = BitTower.firstUse (skel rest) q) ∧
-      BitTower.outs (skel P) l = op.supp ∧ l ∉ rest.map Prod.fst := by
-  have hnd : ((pre ++ (l, op) :: rest).map Prod.fst).Nodup := hpre ▸ hP
-  rw [List.map_append, List.nodup_append, List.map_cons, List.nodup_cons] at hnd
-  have hlpre : l ∉ (skel pre).map Prod.fst := by
-    rw [map_fst_skel]
-    exact fun h => hnd.2.2 l h l (by simp) rfl
-  refine ⟨fun q => ?_, ?_, hnd.2.1.1⟩
-  · rw [← hpre, skel_append, skel_cons]
-    exact BitTower.nextUse_append _ hlpre q
-  · rw [← hpre, skel_append, skel_cons, BitTower.outs_append _ hlpre, Op.supp_toBit]
-
-omit [Fintype L] in
-theorem link_of (hP : (P.map Prod.fst).Nodup) {pre rest : List (L × Op Q)} {l : L} {op : Op Q}
-    (hpre : pre ++ (l, op) :: rest = P) {q : Q} {j : L} (hq : q ∈ op.supp)
-    (hj : BitTower.firstUse (skel rest) q = some j) :
-    ∃ hk : BitTower.IsLink (skel P) (l, q), BitTower.Link.cons (⟨(l, q), hk⟩ : Lnk P) = j := by
-  obtain ⟨hn, ho, -⟩ := link_facts hP hpre
-  have hk : BitTower.IsLink (skel P) (l, q) := ⟨by rw [ho]; exact hq, by simp [hn, hj]⟩
-  refine ⟨hk, Option.some_inj.mp ?_⟩
-  rw [← BitTower.Link.nextUse_eq ⟨(l, q), hk⟩]
-  exact (hn q).trans hj
+/-- **The end of one step of Lemma 14.5 at a good location**, when what the gadget does is known
+exactly only where `Gf` vanishes (at a Hadamard gate or a phase gate, `Gf` is nonzero where one of
+the two pictures of the fault is): from what the gadget does to the data blocks (`hword`), the EC
+gadgets of the outgoing links restore the invariant, and without faults their records are valid. -/
+theorem finish_goodH (hF : ∀ s, s ∉ Φ → F s = 0) {Gf : Site P → PF}
+    (hG : ∀ s, s ∉ Φ → Gf s = 0) (hFG : ∀ s, Gf s = 0 → F s = 0) {pre rest : List (L × Op Q)}
+    {l : L} {op : Op Q} (hpre : pre ++ (l, op) :: rest = P) (hl : l ∉ badX hP Φ)
+    {sC sC' : PSt Q L} {sF sG : PSt (FQ P) (Site P)} {tr trG : TrSt Q L} {r' : Site P → Bool}
+    (hinv : Inv hP β Φ F ((l, op) :: rest) sC sF tr)
+    (hloc : ∀ q, q ∉ op.supp → bw sG q = bw sF q ∧ trG.est q = tr.est q ∧ sC'.v q = sC.v q)
+    (hreg : ∀ l', β l' = false → sC'.r l' = trG.reg l')
+    (hword : ∀ q ∈ op.supp, Near (bw sG q + trG.est q) (sC'.v q) ∧
+      (Clean Gf (gs P l) → (∀ q', LeadClean Gf l q') →
+        Exact (bw sG q + trG.est q) (sC'.v q)))
+    (hideal : Φ = ∅ → ∀ q ∈ op.supp, trG.est q = 0)
+    (hr : ∀ (k : Lnk P) a, k.val.1 = l → k.val.2 ∈ op.supp → r' (DagExRec.Site.ec k a) =
+      (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG).r (DagExRec.Site.ec k a)) :
+    Inv hP β Φ F rest sC' (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG)
+        (trEcs P o l r' trG op.supp) ∧
+      (Φ = ∅ → ∀ q ∈ op.supp, ∀ hk, ValidEC o ⟨(l, q), hk⟩ r') := by
+  obtain ⟨E1, E2, -, E4⟩ := ecs_x (β := β) (o := o) (F := F) (ω := ω) l op.supp op.supp_nodup
+    sG trG r' hr
+  have hclean : Φ = ∅ → ∀ s, Gf s = 0 := fun hΦ s => hG s (by simp [hΦ])
+  have hgood : Φ = ∅ → ∀ q ∈ op.supp, Exact (bw sG q) (sC'.v q) := fun hΦ q hq => by
+    have := (hword q hq).2 (fun g => hclean hΦ _) fun q' k _ _ a => hclean hΦ _
+    rwa [hideal hΦ q hq, add_zero] at this
+  have hw := WireInv.finish (B := badX hP Φ) (R := BlockBit F sF tr) (sC' := sC')
+    (R' := BlockBit F (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG)
+      (trEcs P o l r' trG op.supp)) (reg' := (trEcs P o l r' trG op.supp).reg)
+    ⟨hinv.1, hinv.2.1⟩ hP hpre (fun q hq => ?_) (fun l' hl' => by rw [E2, hreg l' hl'])
+    fun q hq hk hjg => ?_
+  · refine ⟨⟨hw.1, hw.2, fun hΦ q => ?_⟩, fun hΦ q hq hk =>
+      (((E4 q hq hk).1 fun a => hFG _ (hclean hΦ _)).2 (hideal hΦ q hq) ⟨_, hgood hΦ q hq⟩).2⟩
+    by_cases hq : q ∈ op.supp
+    · by_cases hk : BitTower.IsLink (skel P) (l, q)
+      · exact (((E4 q hq hk).1 fun a => hFG _ (hclean hΦ _)).2 (hideal hΦ q hq)
+          ⟨_, hgood hΦ q hq⟩).1
+      · rw [(E1 q (Or.inr hk)).2, hideal hΦ q hq]
+    · rw [(E1 q (Or.inl hq)).2, (hloc q hq).2.1, hinv.2.2 hΦ q]
+  · obtain ⟨g1, g2, g3⟩ := hloc q hq
+    obtain ⟨e1, e2⟩ := E1 q (Or.inl hq)
+    exact ⟨g3, fun j x h => by rwa [BlockBit, e1, e2, g1, g2]⟩
+  · obtain ⟨c1, c2⟩ := E4 q hq hk
+    obtain ⟨n1, n2⟩ := hword q hq
+    by_cases hec : ECClean F ⟨(l, q), hk⟩
+    · have hx := (c1 hec).1
+      rw [n1] at hx
+      exact ⟨hx.near, fun _ => hx⟩
+    · have hec' : ¬ECClean Gf ⟨(l, q), hk⟩ := fun h => hec fun a => hFG _ (h a)
+      obtain ⟨hgc, hlc'⟩ := (goodX hG).trail_faulty hl rfl hjg hec'
+      exact ⟨c2 ((goodX hF).trail_single hl rfl hjg) _ (n2 hgc hlc'),
+        fun h => absurd ((BitTower.leadClean_iff (nodup_skel' hP)).mp h) hec⟩
 
 /-- **The end of one step of Lemma 14.5 at a good location**: from what the gadget does to the
 data blocks (`hword`: they decode to the new bits of `C`, exactly when nothing before has a
@@ -719,41 +751,8 @@ theorem finish_good (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest : List (L × Op
       (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG).r (DagExRec.Site.ec k a)) :
     Inv hP β Φ F rest sC' (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG)
         (trEcs P o l r' trG op.supp) ∧
-      (Φ = ∅ → ∀ q ∈ op.supp, ∀ hk, ValidEC o ⟨(l, q), hk⟩ r') := by
-  obtain ⟨E1, E2, -, E4⟩ := ecs_x (β := β) (o := o) (F := F) (ω := ω) l op.supp op.supp_nodup
-    sG trG r' hr
-  have hclean : Φ = ∅ → ∀ s, F s = 0 := fun hΦ s => hF s (by simp [hΦ])
-  have hgood : Φ = ∅ → ∀ q ∈ op.supp, Exact (bw sG q) (sC'.v q) := fun hΦ q hq => by
-    have := (hword q hq).2 (fun g => hclean hΦ _) fun q' k _ _ a => hclean hΦ _
-    rwa [hideal hΦ q hq, add_zero] at this
-  refine ⟨⟨fun l' hl' => by rw [E2, hreg l' hl'], fun q j hj hjg => ?_, fun hΦ q => ?_⟩,
-    fun hΦ q hq hk => ?_⟩
-  · by_cases hq : q ∈ op.supp
-    · obtain ⟨hk, hkc⟩ := link_of hP hpre hq hj
-      obtain ⟨c1, c2⟩ := E4 q hq hk
-      obtain ⟨n1, n2⟩ := hword q hq
-      have hlc : LeadClean F j q ↔ ECClean F ⟨(l, q), hk⟩ := by
-        rw [← hkc]
-        exact BitTower.leadClean_iff (nodup_skel' hP)
-      by_cases hec : ECClean F ⟨(l, q), hk⟩
-      · have hx := (c1 hec).1
-        rw [n1] at hx
-        exact ⟨hx.near, fun _ => hx⟩
-      · obtain ⟨hgc, hlc'⟩ := (goodX hF).trail_faulty hl rfl (hkc ▸ hjg) hec
-        exact ⟨c2 ((goodX hF).trail_single hl rfl (hkc ▸ hjg)) _ (n2 hgc hlc'),
-          fun h => absurd (hlc.mp h) hec⟩
-    · obtain ⟨g1, g2, g3⟩ := hloc q hq
-      obtain ⟨e1, e2⟩ := E1 q (Or.inl hq)
-      rw [e1, e2, g1, g2, g3]
-      have hfu : BitTower.firstUse (skel ((l, op) :: rest)) q = some j := by
-        simp [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, hq, hj]
-      exact hinv.2.1 q j hfu hjg
-  · by_cases hq : q ∈ op.supp
-    · by_cases hk : BitTower.IsLink (skel P) (l, q)
-      · exact (((E4 q hq hk).1 fun a => hclean hΦ _).2 (hideal hΦ q hq) ⟨_, hgood hΦ q hq⟩).1
-      · rw [(E1 q (Or.inr hk)).2, hideal hΦ q hq]
-    · rw [(E1 q (Or.inl hq)).2, (hloc q hq).2.1, hinv.2.2 hΦ q]
-  · exact (((E4 q hq hk).1 fun a => hclean hΦ _).2 (hideal hΦ q hq) ⟨_, hgood hΦ q hq⟩).2
+      (Φ = ∅ → ∀ q ∈ op.supp, ∀ hk, ValidEC o ⟨(l, q), hk⟩ r') :=
+  finish_goodH hF hF (fun _ h => h) hpre hl hinv hloc hreg hword hideal hr
 
 /-- **The end of one step of Lemma 14.5 at a bad location**: `C` is given the decoded output
 (`hval`), and the EC gadgets of the outgoing links restore the invariant. -/
@@ -772,26 +771,22 @@ theorem finish_bad {pre rest : List (L × Op Q)} {l : L} {op : Op Q}
       (trEcs P o l r' trG op.supp) := by
   obtain ⟨E1, E2, -, E4⟩ := ecs_x (β := β) (o := o) (F := F) (ω := ω) l op.supp op.supp_nodup
     sG trG r' hr
-  refine ⟨fun l' hl' => by rw [E2, hreg l' hl'], fun q j hj hjg => ?_, fun hΦ => ?_⟩
-  · by_cases hq : q ∈ op.supp
-    · obtain ⟨hk, hkc⟩ := link_of hP hpre hq hj
-      rw [hval q hq hk]
-      refine ⟨rfl, fun hlc => ?_⟩
-      have hec : ECClean F ⟨(l, q), hk⟩ := by
-        rw [← hkc] at hlc
-        exact (BitTower.leadClean_iff (nodup_skel' hP)).mp hlc
-      have hx := ((E4 q hq hk).1 hec).1
-      rwa [dec_of_syn hx.1, hx.2]
-    · obtain ⟨g1, g2, g3⟩ := hloc q hq
-      obtain ⟨e1, e2⟩ := E1 q (Or.inl hq)
-      rw [e1, e2, g1, g2, g3]
-      have hfu : BitTower.firstUse (skel ((l, op) :: rest)) q = some j := by
-        simp [skel_cons, BitTower.firstUse_cons, Op.supp_toBit, hq, hj]
-      exact hinv.2.1 q j hfu hjg
-  · subst hΦ
-    have h0 : badX hP (∅ : Finset (Site P)) = ∅ := (wir hP).bad_empty 1
-    rw [h0] at hl
+  have hw := WireInv.finish (B := badX hP Φ) (R := BlockBit F sF tr) (sC' := sC')
+    (R' := BlockBit F (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG)
+      (trEcs P o l r' trG op.supp)) (reg' := (trEcs P o l r' trG op.supp).reg)
+    ⟨hinv.1, hinv.2.1⟩ hP hpre (fun q hq => ?_) (fun l' hl' => by rw [E2, hreg l' hl'])
+    fun q hq hk _ => ?_
+  · refine ⟨hw.1, hw.2, fun hΦ => ?_⟩
+    subst hΦ
+    rw [show badX hP (∅ : Finset (Site P)) = ∅ from (wir hP).bad_empty 1] at hl
     exact absurd hl (Finset.notMem_empty l)
+  · obtain ⟨g1, g2, g3⟩ := hloc q hq
+    obtain ⟨e1, e2⟩ := E1 q (Or.inl hq)
+    exact ⟨g3, fun j x h => by rwa [BlockBit, e1, e2, g1, g2]⟩
+  · rw [hval q hq hk]
+    refine ⟨rfl, fun hlc => ?_⟩
+    have hx := ((E4 q hq hk).1 ((BitTower.leadClean_iff (nodup_skel' hP)).mp hlc)).1
+    rwa [dec_of_syn hx.1, hx.2]
 
 /-! ### The gadget phase at a good location -/
 
@@ -1082,65 +1077,6 @@ theorem good_meas (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badX hP
       refine ⟨by rw [hrec]; exact h3.trans hsyn, by rw [hprec]; exact h4, by rw [hprec]; exact h5⟩
 
 omit [Fintype L] in
-/-- A bad location of `C` can be given any outputs by a fault. -/
-theorem exists_fault (b : Bool) (l : L) (op : Op Q) (w : Bool) (s : PSt Q L) (dv : Q → Bool)
-    (dr : Bool) : ∃ f : PF, (∀ q ∈ op.supp, (step b l op f w s).v q = dv q) ∧
-      ∀ q, op = .meas q → b = false → (step b l op f w s).r l = dr := by
-  cases op with
-  | prep q =>
-    refine ⟨((dv q + (if b then w else 0), 0), 0), fun q' hq => ?_, fun _ h => by cases h⟩
-    simp only [Op.supp, List.mem_singleton] at hq
-    subst hq
-    simp only [step, Function.update_self]
-    grind
-  | cnot a c h =>
-    cases b
-    · refine ⟨((dv a + s.v a, dv c + s.v c + s.v a), 0), fun q' hq => ?_, fun _ h => by cases h⟩
-      simp only [Op.supp, List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl
-      · simp only [step, Bool.false_eq_true, ↓reduceIte, Function.update_of_ne h,
-          Function.update_self]
-        grind
-      · simp only [step, Bool.false_eq_true, ↓reduceIte, Function.update_self]
-        grind
-    · refine ⟨((dv a + s.v a + s.v c, dv c + s.v c), 0), fun q' hq => ?_, fun _ h => by cases h⟩
-      simp only [Op.supp, List.mem_cons, List.not_mem_nil, or_false] at hq
-      rcases hq with rfl | rfl
-      · simp only [step, ↓reduceIte, Function.update_of_ne h, Function.update_self]
-        grind
-      · simp only [step, ↓reduceIte, Function.update_self]
-        grind
-  | meas q =>
-    cases b
-    · refine ⟨((dv q + s.v q, 0), dr + s.v q), fun q' hq => ?_, fun _ _ _ => ?_⟩
-      · simp only [Op.supp, List.mem_singleton] at hq
-        subst hq
-        simp only [step, Bool.false_eq_true, ↓reduceIte, Function.update_self]
-        grind
-      · simp only [step, Bool.false_eq_true, ↓reduceIte, Function.update_self]
-        grind
-    · refine ⟨((dv q + s.v q + w, 0), 0), fun q' hq => ?_, fun _ _ h => by cases h⟩
-      simp only [Op.supp, List.mem_singleton] at hq
-      subst hq
-      simp only [step, ↓reduceIte, Function.update_self]
-      grind
-  | wait q =>
-    refine ⟨((dv q + s.v q, 0), 0), fun q' hq => ?_, fun _ h => by cases h⟩
-    simp only [Op.supp, List.mem_singleton] at hq
-    subst hq
-    simp only [step, Function.update_self]
-    grind
-
-omit [Fintype L] in
-theorem step_r_self (b : Bool) (l : L) (op : Op Q) (f : PF) (w : Bool) (s : PSt Q L)
-    (h : ∀ q, op = .meas q → b = true) : (step b l op f w s).r l = s.r l := by
-  cases op with
-  | meas q =>
-    rw [h q rfl]
-    rfl
-  | _ => cases b <;> rfl
-
-omit [Fintype L] in
 theorem trGad_reg_self (b : Bool) (l : L) (r : Site P → Bool) (tr : TrSt Q L) (op : Op Q)
     (h : ∀ q, op = .meas q → b = true) : (trGad P b l r tr op).reg l = tr.reg l := by
   cases op with
@@ -1224,18 +1160,9 @@ theorem inv_step (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest : List (L × Op Q)
       | wait q₀ =>
         have hq' : q ≠ q₀ := by simpa [Op.supp] using hq
         exact ⟨(gad_wait_x (β := β) (o := o) (F := F) (ω := ω) l q₀ sF tr r').1 q hq', rfl⟩
-    refine finish_bad hpre hl hinv (fun q hq => ⟨(hlocG q hq).1, (hlocG q hq).2,
-      step_v_of_notMem hq⟩) (fun l' hl' => ?_) (fun q hq _ => hf1 q hq) hr
-    · by_cases hll : l' = l
-      · subst hll
-        by_cases hm : ∃ q, op = .meas q ∧ β l' = false
-        · obtain ⟨q, hq, hb⟩ := hm
-          exact hf2 q hq hb
-        · have hm' : ∀ q, op = .meas q → β l' = true := fun q hq => by
-            by_contra hb
-            exact hm ⟨q, hq, by simpa using hb⟩
-          rw [step_r_self _ _ _ _ _ _ hm', trGad_reg_self _ _ _ _ _ hm', hreg0 l' hl']
-      · rw [step_r_of_ne hll, trGad_reg_ne _ _ _ _ _ hll, hreg0 l' hl']
+    exact finish_bad hpre hl hinv (fun q hq => ⟨(hlocG q hq).1, (hlocG q hq).2,
+      step_v_of_notMem hq⟩) (step_reg hreg0 (fun l' h => trGad_reg_ne _ _ _ _ _ h)
+      (fun h => trGad_reg_self _ _ _ _ _ h) hf2) (fun q hq _ => hf1 q hq) hr
   · -- a good location: `C` is ideal
     have hin : Input F l op sC sF tr := fun q hq => by
       have hfu : BitTower.firstUse (skel ((l, op) :: rest)) q = some l := by
@@ -1420,19 +1347,9 @@ theorem trEcs_rel (l : L) (φ ρ : Site P → Bool) :
 run, it tracks the frames of `φ` and decodes the sum of the decoded records. -/
 theorem track_add (φ ρ : Site P → Bool) (hv : ∀ x ∈ P, ValidBlock (β := β) o x ρ) :
     (track P β o (φ + ρ)).reg = (track P β o φ).reg + (track P β o ρ).reg := by
-  have key : ∀ (xs : List (L × Op Q)), (∀ x ∈ xs, ValidBlock (β := β) o x ρ) →
-      ∀ {A B C : TrSt Q L}, TrRel A B C → TrRel (xs.foldl (trStep P β o (φ + ρ)) A)
-        (xs.foldl (trStep P β o φ) B) (xs.foldl (trStep P β o ρ) C) := by
-    intro xs
-    induction xs with
-    | nil => exact fun _ _ _ _ h => h
-    | cons x xs ih =>
-      intro hx A B C hr
-      simp only [List.foldl_cons]
-      refine ih (fun y hy => hx y (List.mem_cons_of_mem _ hy)) ?_
-      obtain ⟨hg, he⟩ := hx x List.mem_cons_self
-      exact trEcs_rel x.1 φ ρ x.2.supp he (trGad_rel _ _ _ φ ρ hg hr)
-  exact (key P hv ⟨rfl, rfl, by funext l; simp⟩).2.2
+  exact (AllV.foldl_rel (V := fun _ x => ValidBlock (β := β) o x ρ) (R := TrRel)
+    (fun x _ _ _ hr hx => trEcs_rel x.1 φ ρ x.2.supp hx.2 (trGad_rel _ _ _ φ ρ hx.1 hr))
+    ⟨rfl, rfl, by funext l; simp⟩ (allV_of_forall_mem _ hv)).2.2
 
 /-- The decoder of the X picture reads only the records of the `Z` measurements of `FT(C)`. -/
 theorem track_congr {r r' : Site P → Bool} (h : ∀ s, ftBasis P β o s = false → r s = r' s) :
@@ -1519,7 +1436,7 @@ theorem inv_init (hP : (P.map Prod.fst).Nodup) (β : L → Bool) (Φ : Finset (S
   have h0 : ∀ q, bw (0 : PSt (FQ P) (Site P)) q + (0 : Q → W7) q = 0 := fun q => by
     funext i; rfl
   refine ⟨fun _ _ => rfl, fun q j _ _ => ?_, fun _ _ => rfl⟩
-  rw [h0]
+  rw [BlockBit, h0]
   exact ⟨exact_zero.near, fun _ => exact_zero⟩
 
 variable (P) in

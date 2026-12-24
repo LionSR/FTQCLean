@@ -114,25 +114,11 @@ variable {Out : Type} [DecidableEq Out]
 open scoped Classical in
 /-- **The EC gadgets of the level satisfy the ECRP and the ECCP for a code correcting `t`
 errors** (Gottesman, Definitions 10.17, 10.18, in the decoded coordinates of all the blocks,
-inside every realization of `C'` with block-local faults seeing the selected gate): every Kraus
-operator of the EC gadget of a link with `s ≤ t` faults outputs states passing the `s`-filter
-of its block, and on the inputs passing the `r`-filter of its block, `r + s ≤ t`, it is the
-logical identity times an operator on the syndrome registers. -/
+inside every realization of `C'` with block-local faults seeing the selected gate):
+`SegLevel.ECMeets` for the EC gadget of every link. -/
 def IsECFT (t : ℕ) : Prop :=
   ∀ {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (n' + 2))}
-    (r : C'.ViewLocalRealization blk' Eb F') (e₀ : W → Eb) (k : Lk) (m : M')
-    (p : r.toViewRealization.PIdx (ecList H.e k)),
-    (nFaults F' (ecList H.e k) ≤ t →
-      ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ BlockCode.place1 (Λ.lblk k)
-          ((H.code.envExt (W → Eb) e₀).filt (nFaults F' (ecList H.e k)))) *
-        dconj H.code H.eb e₀ (r.toViewRealization.pOp (ecList H.e k) m p) =
-      dconj H.code H.eb e₀ (r.toViewRealization.pOp (ecList H.e k) m p)) ∧
-    ∀ r₀, r₀ + nFaults F' (ecList H.e k) ≤ t →
-      ∃ A : Matrix (B → Rb × (W → Eb)) (B → Rb × (W → Eb)) ℂ,
-      dconj H.code H.eb e₀ (r.toViewRealization.pOp (ecList H.e k) m p) *
-          ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ BlockCode.place1 (Λ.lblk k)
-            ((H.code.envExt (W → Eb) e₀).filt r₀)) =
-        (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ A
+    (r : C'.ViewLocalRealization blk' Eb F') (e₀ : W → Eb) (k : Lk), H.ECMeets r e₀ t k
 
 open scoped Classical in
 /-- **The gadgets of the level are fault tolerant for a code correcting `t` errors, measurement
@@ -164,7 +150,7 @@ variable {H}
 /-- The EC gadgets of a level with fault-tolerant gadgets satisfy the ECRP and the ECCP. -/
 theorem IsFTF.isECFT {t : ℕ} {frag : Fin (n + 2) → Finset Lg} (hft : H.IsFTF t frag) :
     H.IsECFT t :=
-  fun r e₀ k m p => hft.ec r e₀ k m p
+  hft.ec
 
 end SegLevel
 
