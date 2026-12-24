@@ -82,6 +82,39 @@ theorem full_tangent (hg : AllPhases K) (hp : AllPerm K) (he : AllEdges K)
 end
 
 /-!
+## Commutators of tangent directions
+
+Differentiating conjugation keeps the new direction inside the real
+submodule. This proof works even if the generated subgroup is not closed.
+-/
+
+section
+
+open scoped Matrix.Norms.L2Operator
+
+theorem tangent_bracket {X Y : Mat} (hx : X ∈ lieAlgebra K) (hy : Y ∈ lieAlgebra K) :
+    X * Y - Y * X ∈ lieAlgebra K := by
+  have _ : CompleteSpace Mat := FiniteDimensional.completeSpace ℂ Mat
+  let u : Mat → ℝ → Mat := fun Z t => NormedSpace.exp (t • Z)
+  have hu (Z : Mat) : HasDerivAt (u Z) Z 0 := by
+    simpa [u, NormedSpace.exp_zero] using hasDerivAt_exp_smul_const (𝕂 := ℝ) Z 0
+  let f : ℝ → Mat := fun t => u X t * Y * u (-X) t
+  have hf : HasDerivAt f (X * Y - Y * X) 0 := by
+    simpa [f, u, Pi.mul_def, NormedSpace.exp_zero, sub_eq_add_neg] using!
+      ((hu X).mul_const Y).mul (hu (-X))
+  have hm (t : ℝ) : f t ∈ lieAlgebra K := by
+    obtain ⟨hs, h⟩ := mem_lieAlgebra_iff.mp hx
+    obtain ⟨g, hg, e⟩ := h t
+    have h' := conj_mem_lieAlgebra hg hy
+    rw [e, ← Matrix.exp_conjTranspose, Matrix.conjTranspose_smul, star_trivial, hs] at h'
+    exact h'
+  exact (lieAlgebra K).isClosed_of_finiteDimensional.mem_of_tendsto hf.tendsto_slope_zero
+    (Filter.Eventually.of_forall fun t =>
+      (lieAlgebra K).smul_mem _ ((lieAlgebra K).sub_mem (hm _) (hm _)))
+
+end
+
+/-!
 ## Density from a mixing Fourier gate and exact classical controls
 
 In finite dimension the spectrum is finite, so the argument

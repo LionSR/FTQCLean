@@ -364,6 +364,9 @@ import FTQCLean.FT.AharonovBenOr.Computation.Supply.Hardware
 import FTQCLean.FT.AharonovBenOr.Density.Binary.Reflections
 import FTQCLean.FT.AharonovBenOr.Density.Polynomial.ProjectiveDensity
 import FTQCLean.FT.AharonovBenOr.Density.Polynomial.TangentDirections
+import FTQCLean.FT.AharonovBenOr.Density.Subspaces.Bridge
+import FTQCLean.FT.AharonovBenOr.Density.Subspaces.SpecialUnitaryTwo
+import FTQCLean.FT.AharonovBenOr.Density.Subspaces.TwoQudits
 import FTQCLean.FT.AharonovBenOr.Density.Universal.LocalUniversality
 import FTQCLean.FT.AharonovBenOr.Foundation.BadRectangles
 import FTQCLean.FT.AharonovBenOr.Foundation.Majority
