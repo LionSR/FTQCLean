@@ -22,11 +22,16 @@ circuit are listed in the order of their time steps (`SiteSpec.listed`).
 * `HilbertMB.MemTower.FProg.threshold_hamiltonian_cliffordT_local_safeSwap`,
   `HilbertMB.MemTower.FProg.threshold_hamiltonian_gateSet_local_safeSwap`: **the threshold theorem
   for Hamiltonian noise on two offset lines**.
+* `HilbertMB.MemTower.FProg.threshold_hamiltonian_cliffordT_grid_safeSwap`,
+  `HilbertMB.MemTower.FProg.threshold_hamiltonian_gateSet_grid_safeSwap`: **the threshold theorem
+  for Hamiltonian noise on two rows of the square lattice**.
 
 **Scope restriction:** that of `FTQCLean.FT.RoutedCP.SharpThreshold`: the ideal circuit is a word
 applied to `|0…0⟩` and followed by the measurement of every qubit; the terms of the model are
 continuous during each time step. The size is quartic in the size of the ideal circuit up to
-logarithms.
+logarithms; `FProg.threshold_hamiltonian_layers_local_safeSwap` and
+`FProg.threshold_hamiltonian_layers_grid_safeSwap` have the size `T polylog` for ideal circuits
+local on a line.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Definition 10.1; Sections 13.4, 15.2.2, 15.2.3; Section 15.8.3, Definition 15.2, Lemma 15.7 and
@@ -140,6 +145,63 @@ theorem threshold_hamiltonian_gateSet_local_safeSwap {G : Type} [Finite G] {κ :
         (((safeW isSwapRule_triangle gl r l).listed.n + 2 : ℕ) : ℝ) ≤
           routedBound C 4 61 (c.length + 2 * Fintype.card ι) ε := by
   obtain ⟨C₁, hC₁, h₁⟩ := threshold_hamiltonian_cliffordT_local_safeSwap.{w}
+  obtain ⟨C₂, hC₂, h₂⟩ := exists_word_approx U
+  obtain ⟨C, hC0, hC⟩ := routedBound_comp hC₁ hC₂ 4 45
+  refine ⟨C, hC0, fun {η} hη {m} hlt {ι} _ _ _ c {ε} hε hε1 => ?_⟩
+  obtain ⟨gl, hlen, hgl⟩ := h₂ c (half_pos hε)
+  obtain ⟨r, l, hM, hS, hF, hP, herr, hsize⟩ := h₁ hη hlt gl (half_pos hε) (by linarith)
+  refine ⟨gl, r, l, hM, hS, hF, hP, ?_,
+    hsize.trans (hC c.length gl.length (Fintype.card ι) Fintype.card_pos hε hlen)⟩
+  exact add_halves ε ▸ herr.trans hgl
+
+/-- **The threshold theorem for Hamiltonian noise on two rows of the square lattice with safe SWAPs
+at every level, for Clifford + `T` words** (Gottesman, Theorem 15.5 with Sections 13.4, 15.2.1 and
+15.2.2): `threshold_hamiltonian_cliffordT_safeSwap` for the safe SWAPs through a unit square, at
+`m η ≤ safeThreshold 4`.
+
+**Scope restriction:** as the module docstring. -/
+theorem threshold_hamiltonian_cliffordT_grid_safeSwap : ∃ C : ℝ, 0 ≤ C ∧
+    ∀ {η : ℝ}, 0 ≤ η → ∀ {m : ℕ}, m * η ≤ safeThreshold 4 →
+      ∀ {ι : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] (gl : List (RGate ι)) {ε : ℝ},
+      0 < ε → ε ≤ 1 → ∃ r l : ℕ,
+        Monotone (safeW isSwapRule_square gl r l).listed.time ∧
+        (safeW isSwapRule_square gl r l).listed.spec.IsSched
+          (safeW isSwapRule_square gl r l).listed.time ∧
+        (safeW isSwapRule_square gl r l).listed.spec.IsFull
+          (safeW isSwapRule_square gl r l).listed.time ∧
+        (safeW isSwapRule_square gl r l).listed.Placed RowsNbr ∧
+        SiteSpec.HamClose.{w} (u := True) (safeW isSwapRule_square gl r l).listed
+          (fun _ => injOK_true _) η m (wordLaw gl) ε ∧
+        (((safeW isSwapRule_square gl r l).listed.n + 2 : ℕ) : ℝ) ≤
+          routedBound C 4 45 (gl.length + 2 * Fintype.card ι) ε :=
+  threshold_hamiltonian_cliffordT_safeSwap isSwapRule_square
+    (by norm_num [safeF, safeLen])
+
+/-- **The threshold theorem for Hamiltonian noise on two rows of the square lattice with safe SWAPs
+at every level**, for circuits over a finite gate set (Gottesman, Theorem 15.5 with Sections 13.4,
+15.2.1 and 15.2.2). As
+`threshold_hamiltonian_cliffordT_grid_safeSwap`, for every circuit `c` of `n` gates of a finite
+family applied to `|0…0⟩` and followed by the measurement of every qubit, with at most
+`C T ^ 4 log (2 + T / ε) ^ 61` locations, `T = n + 2 q`.
+
+**Scope restriction:** as the module docstring. -/
+theorem threshold_hamiltonian_gateSet_grid_safeSwap {G : Type} [Finite G] {κ : G → Type}
+    [∀ g, Fintype (κ g)] [∀ g, DecidableEq (κ g)] [∀ g, Nonempty (κ g)]
+    (U : ∀ g, Matrix.unitaryGroup (κ g → F2) ℂ) : ∃ C : ℝ, 0 ≤ C ∧
+    ∀ {η : ℝ}, 0 ≤ η → ∀ {m : ℕ}, m * η ≤ safeThreshold 4 →
+      ∀ {ι : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] (c : List (Σ g, κ g ↪ ι)) {ε : ℝ},
+      0 < ε → ε ≤ 1 → ∃ (gl : List (RGate ι)) (r l : ℕ),
+        Monotone (safeW isSwapRule_square gl r l).listed.time ∧
+        (safeW isSwapRule_square gl r l).listed.spec.IsSched
+          (safeW isSwapRule_square gl r l).listed.time ∧
+        (safeW isSwapRule_square gl r l).listed.spec.IsFull
+          (safeW isSwapRule_square gl r l).listed.time ∧
+        (safeW isSwapRule_square gl r l).listed.Placed RowsNbr ∧
+        SiteSpec.HamClose.{w} (u := True) (safeW isSwapRule_square gl r l).listed
+          (fun _ => injOK_true _) η m (gateSetLaw U c) ε ∧
+        (((safeW isSwapRule_square gl r l).listed.n + 2 : ℕ) : ℝ) ≤
+          routedBound C 4 61 (c.length + 2 * Fintype.card ι) ε := by
+  obtain ⟨C₁, hC₁, h₁⟩ := threshold_hamiltonian_cliffordT_grid_safeSwap.{w}
   obtain ⟨C₂, hC₂, h₂⟩ := exists_word_approx U
   obtain ⟨C, hC0, hC⟩ := routedBound_comp hC₁ hC₂ 4 45
   refine ⟨C, hC0, fun {η} hη {m} hlt {ι} _ _ _ c {ε} hε hε1 => ?_⟩

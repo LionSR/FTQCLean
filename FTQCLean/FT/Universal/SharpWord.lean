@@ -29,6 +29,7 @@ the injections is suppressed doubly exponentially in `r`.
 
 * `FProg.ampLE_goodPaths`: the total amplitude of the bad fault paths.
 * `FProg.sharpOn_wordProg`: the outcome law of all superpositions of good fault paths.
+* `FProg.confined_wordProg`: the final states of the good fault paths.
 * `FProg.sharpClose_wordProg`: both together.
 -/
 
@@ -203,62 +204,74 @@ theorem sum_norm_wordVec_sq (gl : List (RGate ι)) : ∑ x, ‖wordVec gl x‖ ^
   simp only [norm_wordVec_sq]
   exact (isProbDist_wordLaw gl).sum_eq_one
 
+/-- The register qubits of the program of a word. -/
+def gReg (gl : List (RGate ι)) (r : ℕ) (i : ι) : GQ gl r :=
+  (.inl (.inl (.inl i)) : UQ (gword gl r))
+
+theorem gReg_injective (gl : List (RGate ι)) (r : ℕ) : Function.Injective (gReg gl r) :=
+  fun _ _ h => Sum.inl_injective (Sum.inl_injective (Sum.inl_injective h))
+
+/-- **The final states of the good fault paths**: the state of the word on the register, in a
+product with the other qubits. -/
+theorem confined_wordProg (gl : List (RGate ι)) (r : ℕ) {Φ : Finset (Fin (lenG gl r + 2))}
+    (hΦ : Φ ∈ goodPaths (gcons gl.get) (gmag gl.get) (Fac.depth r)) :
+    (wordProg gl r).Confined Φ fun _ => prodSub (gReg gl r) (wordVec gl) := by
+  classical
+  let reg : ι → UQ (gword gl r) := gReg gl r
+  refine confined_of_branches (gword gl r) (plain_gword gl r)
+    (leafSet (gcons gl.get) (gmag gl.get) (Fac.depth r)) (fun _ x i => x (.inl (.inl (.inl i))))
+    (fun j hj => (isInj_kindOfList_progKs_iff _ _ _).1 (hΦ.1 j hj)) fun ψ hz hT m c => ?_
+  obtain ⟨w, hw⟩ := exists_consK_gword gl r (ψ := ψ)
+    (fun i => univ.filter fun x => leafLoc (gcons gl.get) (gmag gl.get) (Fac.depth r) i x ∈ Φ)
+    (fun i S hS hS' => hΦ.2 i S hS fun j hj => by
+      obtain ⟨x, hx, rfl⟩ := mem_map.1 hj
+      exact (mem_filter.1 (hS' hx)).2)
+    (fun i x hx => hT _ (mem_image_of_mem _ (mem_univ (i, x))) fun j hj e => hx
+      (mem_filter.2 ⟨mem_univ _, by rwa [show leafLoc (gcons gl.get) (gmag gl.get)
+        (Fac.depth r) i x = j from Fin.ext e.symm]⟩))
+    (fun q hq => hz _ fun hm => by
+      obtain ⟨⟨i, y⟩, -, hy⟩ := Finset.mem_image.mp hm
+      simp only [leafQ, gr] at hy
+      split_ifs at hy
+      exact hq i (Sum.inl_injective hy)) m
+  rw [hw]
+  refine Set.mem_of_eq_of_mem ?_ (mem_prodSub (reg := reg) (φ := wordVec gl)
+    (w := fun τ => if τ ∘ Sum.inr = c then
+      w (Sum.elim (fun i => τ (.inl (.inl (.inr i)))) fun i => τ (.inl (.inr i))) else 0)
+    fun τ τ' h => ?_)
+  · funext τ
+    simp only [liftR]
+    split_ifs
+    · rfl
+    · exact (mul_zero _).symm
+  · have h1 : τ ∘ Sum.inr = τ' ∘ Sum.inr := funext fun q => h _ fun i => Sum.inl_ne_inr
+    have h2 : (Sum.elim (fun i => τ (.inl (.inl (.inr i)))) fun i => τ (.inl (.inr i)) :
+        Fin gl.length ⊕ (TIdx gl.get × (Fac.depth r).Q) → F2) =
+        Sum.elim (fun i => τ' (.inl (.inl (.inr i)))) fun i => τ' (.inl (.inr i)) := by
+      funext q
+      rcases q with i | i
+      · exact h _ fun j e => Sum.inl_ne_inr (Sum.inl_injective (Sum.inl_injective e))
+      · exact h _ fun j e => Sum.inl_ne_inr (Sum.inl_injective e)
+    simp only [h1, h2]
+
 /-- **The outcome law of the superpositions of good fault paths** is that of the word. -/
 theorem sharpOn_wordProg (gl : List (RGate ι)) (r : ℕ) :
     (wordProg gl r).SharpOn (goodPaths (gcons gl.get) (gmag gl.get) (Fac.depth r))
       (wordLaw gl) := by
   classical
-  let reg : ι → UQ (gword gl r) := fun i => .inl (.inl (.inl i))
-  have hreg : Function.Injective reg := fun i i' h =>
-    Sum.inl_injective (Sum.inl_injective (Sum.inl_injective h))
-  refine ⟨fun _ => prodSub reg (wordVec gl), ?_, fun Φ hΦ => ?_⟩
-  · rw [show wordLaw gl = fun x => ‖wordVec gl x‖ ^ 2 from
-      funext fun x => (norm_wordVec_sq gl x).symm]
-    exact hasLaw_prodSub _ hreg (fun _ _ => rfl) (sum_norm_wordVec_sq gl)
-  · refine confined_of_branches (gword gl r) (plain_gword gl r)
-      (leafSet (gcons gl.get) (gmag gl.get) (Fac.depth r)) (fun _ x i => x (.inl (.inl (.inl i))))
-      (fun j hj => (isInj_kindOfList_progKs_iff _ _ _).1 (hΦ.1 j hj)) fun ψ hz hT m c => ?_
-    obtain ⟨w, hw⟩ := exists_consK_gword gl r (ψ := ψ)
-      (fun i => univ.filter fun x => leafLoc (gcons gl.get) (gmag gl.get) (Fac.depth r) i x ∈ Φ)
-      (fun i S hS hS' => hΦ.2 i S hS fun j hj => by
-        obtain ⟨x, hx, rfl⟩ := mem_map.1 hj
-        exact (mem_filter.1 (hS' hx)).2)
-      (fun i x hx => hT _ (mem_image_of_mem _ (mem_univ (i, x))) fun j hj e => hx
-        (mem_filter.2 ⟨mem_univ _, by rwa [show leafLoc (gcons gl.get) (gmag gl.get)
-          (Fac.depth r) i x = j from Fin.ext e.symm]⟩))
-      (fun q hq => hz _ fun hm => by
-        obtain ⟨⟨i, y⟩, -, hy⟩ := Finset.mem_image.mp hm
-        simp only [leafQ, gr] at hy
-        split_ifs at hy
-        exact hq i (Sum.inl_injective hy)) m
-    rw [hw]
-    refine Set.mem_of_eq_of_mem ?_ (mem_prodSub (reg := reg) (φ := wordVec gl)
-      (w := fun τ => if τ ∘ Sum.inr = c then
-        w (Sum.elim (fun i => τ (.inl (.inl (.inr i)))) fun i => τ (.inl (.inr i))) else 0)
-      fun τ τ' h => ?_)
-    · funext τ
-      simp only [liftR]
-      split_ifs
-      · rfl
-      · exact (mul_zero _).symm
-    · have h1 : τ ∘ Sum.inr = τ' ∘ Sum.inr := funext fun q => h _ fun i => Sum.inl_ne_inr
-      have h2 : (Sum.elim (fun i => τ (.inl (.inl (.inr i)))) fun i => τ (.inl (.inr i)) :
-          Fin gl.length ⊕ (TIdx gl.get × (Fac.depth r).Q) → F2) =
-          Sum.elim (fun i => τ' (.inl (.inl (.inr i)))) fun i => τ' (.inl (.inr i)) := by
-        funext q
-        rcases q with i | i
-        · exact h _ fun j e => Sum.inl_ne_inr (Sum.inl_injective (Sum.inl_injective e))
-        · exact h _ fun j e => Sum.inl_ne_inr (Sum.inl_injective e)
-      simp only [h1, h2]
+  refine ⟨fun _ => prodSub (gReg gl r) (wordVec gl), ?_, fun Φ hΦ => confined_wordProg gl r hΦ⟩
+  rw [show wordLaw gl = fun x => ‖wordVec gl x‖ ^ 2 from
+    funext fun x => (norm_wordVec_sq gl x).symm]
+  exact hasLaw_prodSub _ (gReg_injective gl r) (fun _ _ => rfl) (sum_norm_wordVec_sq gl)
 
-/-- **The program of a Clifford + `T` word under coherent faults**: with the rate `ω` at the
-injections and `c` at the other locations, the good fault paths have the outcome law of the word,
-the bad ones the total amplitude `(1 + c) ^ N (1 + malCost r ω) ^ k - 1`, for a word of `k` gates
-and a program of `N` locations. -/
-theorem sharpClose_wordProg (gl : List (RGate ι)) (r : ℕ) {c ω : ℝ} (hc : 0 ≤ c) (hω : 0 ≤ ω) :
-    (wordProg gl r).SharpClose (fun j => if (wordProg gl r).injKind j = true then ω else c)
-      (wordLaw gl) ((1 + c) ^ (lenG gl r + 2) * (1 + malCost r ω) ^ gl.length - 1) := by
-  refine ⟨_, sharpOn_wordProg gl r, fun V _ _ W hW => ?_⟩
+/-- **The total amplitude of the bad fault paths of the program of a word**, with the rate `ω` at
+the injections and `c` at the other locations: `(1 + c) ^ N (1 + malCost r ω) ^ k - 1`, for a word
+of `k` gates and a program of `N` locations. -/
+theorem ampLE_wordProg (gl : List (RGate ι)) (r : ℕ) {c ω : ℝ} (hc : 0 ≤ c) (hω : 0 ≤ ω) :
+    AmpLE (L := Fin (lenG gl r + 2)) (goodPaths (gcons gl.get) (gmag gl.get) (Fac.depth r))
+      (fun j => if (wordProg gl r).injKind j = true then ω else c)
+      ((1 + c) ^ (lenG gl r + 2) * (1 + malCost r ω) ^ gl.length - 1) := by
+  intro V _ _ W hW
   have hρ : (fun j => if (wordProg gl r).injKind j = true then ω else c) =
       fun j : Fin _ => if (kindOfList (.inr none) (progKs (gword gl r)
         (leafSet (gcons gl.get) (gmag gl.get) (Fac.depth r))) j).IsInj then ω else c := by
@@ -268,6 +281,15 @@ theorem sharpClose_wordProg (gl : List (RGate ι)) (r : ℕ) {c ω : ℝ} (hc : 
   have h0 := malCost_nonneg r hω
   exact (ampLE_goodPaths _ _ r hc hω V W hW).trans (sub_le_sub_right (mul_le_mul_of_nonneg_left
     (pow_le_pow_right₀ (by linarith) (card_TIdx_le gl.get)) (by positivity)) _)
+
+/-- **The program of a Clifford + `T` word under coherent faults**: with the rate `ω` at the
+injections and `c` at the other locations, the good fault paths have the outcome law of the word,
+the bad ones the total amplitude `(1 + c) ^ N (1 + malCost r ω) ^ k - 1`, for a word of `k` gates
+and a program of `N` locations. -/
+theorem sharpClose_wordProg (gl : List (RGate ι)) (r : ℕ) {c ω : ℝ} (hc : 0 ≤ c) (hω : 0 ≤ ω) :
+    (wordProg gl r).SharpClose (fun j => if (wordProg gl r).injKind j = true then ω else c)
+      (wordLaw gl) ((1 + c) ^ (lenG gl r + 2) * (1 + malCost r ω) ^ gl.length - 1) :=
+  ⟨_, sharpOn_wordProg gl r, ampLE_wordProg gl r hc hω⟩
 
 end Word
 

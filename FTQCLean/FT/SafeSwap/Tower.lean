@@ -22,6 +22,7 @@ own faults and `5474 (2 M ρ)`. The bounds are for the total amplitude of the ba
 * `HilbertMB.MemTower.safeC`, `HilbertMB.MemTower.safeN`, `HilbertMB.MemTower.safeJ`,
   `HilbertMB.MemTower.safeF`: the constants of the level reduction and of the size.
 * `HilbertMB.MemTower.SiteSpec.safeTower`: **the tower with safe SWAPs at every level**.
+* `HilbertMB.MemTower.QSpec.safeRouted`: the tower over a circuit run in given steps.
 * `HilbertMB.MemTower.QSpec.safeBase`: the level `0`, a circuit run one location at a time.
 
 ## Main statements
@@ -29,8 +30,9 @@ own faults and `5474 (2 M ρ)`. The bounds are for the total amplitude of the ba
 * `HilbertMB.MemTower.IsLines.safeTower`: every level is a circuit on two lines.
 * `HilbertMB.MemTower.QSpec.SharpClose.safeNext`, `HilbertMB.MemTower.QSpec.SharpClose.safeTower`:
   **the level reduction** and the rates down the tower.
-* `HilbertMB.MemTower.QSpec.SharpClose.safeBase_tower`: the bounds for every level of the tower over
-  a circuit.
+* `HilbertMB.MemTower.QSpec.SharpClose.safeRouted`: the bounds for every level of the tower over a
+  circuit; `HilbertMB.MemTower.QSpec.SharpClose.safeBase_tower`: for a circuit run one location at a
+  time.
 * `HilbertMB.MemTower.size_safeTower_le`: the size of the levels.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
@@ -224,6 +226,76 @@ theorem QSpec.SharpClose.safeTower (h : IsLines Adj T N) (hr : IsSwapRule Adj r 
 
 end Tower
 
+/-! ### The tower over a routed circuit -/
+
+section Routed
+
+variable {D : Type} [Fintype D] [DecidableEq D] [Nonempty D] {n : ℕ} {A : QSpec D n Out}
+  {σ : Fin (n + 2) → ℕ} {col : D ≃ Fin m} {H : ℕ} [NeZero m]
+
+/-- **The tower over a routed circuit**: the level `l` of the tower over the circuit `A`, run in the
+steps `σ` with safe SWAPs, its qubits at the columns `col` of the bottom line, its `CNOT`s on
+qubits less than `H` columns apart. -/
+noncomputable def QSpec.safeRouted (A : QSpec D n Out) (hσ : Monotone σ) (hr : IsSwapRule Adj r K)
+    (col : D ≃ Fin m) (H N l : ℕ) : SiteSpec (ℕ × Bool) (Fin (safeWidth m l) × Bool) Out :=
+  (A.safeSwap hσ hr col H N).safeTower hr (1 + safeLen K H * N) l
+
+/-- **Every level over a routed circuit is a circuit on two lines with nearest-neighbour
+`CNOT`s.** -/
+theorem QSpec.IsRoutable.isLines_safeRouted (h : A.IsRoutable σ col H) (hσ : Monotone σ)
+    (hr : IsSwapRule Adj r K) (N l : ℕ) :
+    IsLines Adj (A.safeRouted hσ hr col H N l) (safeSteps K (1 + safeLen K H * N) l) :=
+  (h.isLines hσ hr N).safeTower hr l
+
+/-- **The size of the levels over a routed circuit** of `N` steps on `m` columns. -/
+theorem QSpec.IsRoutable.size_safeRouted_le (h : A.IsRoutable σ col H) (hσ : Monotone σ)
+    (hr : IsSwapRule Adj r K) (N l : ℕ) :
+    (A.safeRouted hσ hr col H N l).n + 2 ≤
+      safeF K ^ l * ((1 + safeLen K H * N) * (2 * m)) :=
+  size_safeTower_le (h.isLines hσ hr N) hr (Nat.le_add_right 1 _) l
+
+variable [DecidableEq Out] {ν : Out → ℝ} {e : ℝ}
+
+/-- **The bounds at a level of the tower over a routed circuit** (Theorem 10.4 with
+Section 15.2.3). Let `p` satisfy `safeC K p ≤ 1 / 2` and `8 safeJ K p ≤ 1`. If the good fault paths
+of a circuit `A` that resets every qubit first have the outcome law `ν` and its bad ones the
+amplitude `e` at the rate `(1 + y) ^ M - 1` of an ordinary location and
+`(1 + safeJ K p) (1 + y) ^ M - 1` of an injection, `y = (C p) ^ (2 ^ l) / C`, `C = safeC K`,
+`M = safeM K H N` for `N` steps and `CNOT`s on qubits less than `H` columns apart, then the same
+holds for the level `l` at the rate `p` of every location. -/
+theorem QSpec.SharpClose.safeRouted (h : A.IsRoutable σ col H) (hσ : Monotone σ)
+    (hN : ∀ j, σ j < N) (hA : A.ResetFirst) (hr : IsSwapRule Adj r K) {p : ℝ}
+    (hp : 0 ≤ p) (hc : safeC K * p ≤ 1 / 2) (hJ : 8 * (safeJ K * p) ≤ 1) (l : ℕ)
+    (hs : QSpec.SharpClose.{w} A (fun j => safeStep (safeM K H N)
+      (fun b => if b then safeJ K * p else 1 / safeC K * (safeC K * p) ^ 2 ^ l) (A.injKind j))
+        ν e) : QSpec.SharpClose.{w} (A.safeRouted hσ hr col H N l).spec (fun _ => p) ν e := by
+  have hC := safeC_pos K
+  have hN' := safeN_nonneg K
+  have hp' : (0 : Bool → ℝ) ≤ fun _ => p := fun _ => hp
+  have hJ' : 8 * (p + 2 * (safeN K + 1) * p) ≤ 1 := by
+    unfold safeJ at hJ
+    linarith
+  have hit := (mapsTo_fragStep (N := safeN K) hC.le hN' 1).iterate l hp'
+  refine SharpClose.safeTower (ρ := fun _ => p) (h.isLines hσ hr N) hr l hp' hc hJ'
+    (SharpClose.safeSwap (G := N) h (fun _ _ _ _ h1 h2 => absurd h1 (by omega)) hN hA hit
+      (hs.anti (fun j => safeStep_nonneg _ hit _) fun j => ?_))
+  set z := (fragStep (safeC K) (safeN K) 1)^[l] fun _ => p with hz
+  have h0 : z false = 1 / safeC K * (safeC K * p) ^ 2 ^ l := iterate_fragStep_false hC.ne' _ _
+  have h1 : z true ≤ safeJ K * p := (iterate_fragStep_true_le hC hN' hp' hc l).trans (le_of_eq (by
+    unfold safeJ
+    ring))
+  have h2 : 0 ≤ z false := hit false
+  cases A.injKind j with
+  | false =>
+    simp only [safeStep, Bool.false_eq_true, ite_false]
+    rw [h0]
+  | true =>
+    simp only [safeStep, Bool.false_eq_true, ite_false, ite_true]
+    rw [← h0]
+    exact sub_le_sub_right (mul_le_mul_of_nonneg_right (by linarith) (by positivity)) _
+
+end Routed
+
 /-! ### The level `0` -/
 
 section Base
@@ -241,10 +313,6 @@ theorem QSpec.isRoutable_val :
   have h2 := (Fintype.equivFin D b).isLt
   unfold colDist
   omega
-
-omit [Nonempty D] in
-theorem QSpec.isDense_val : A.IsDense (fun j => j.val) (n + 2) (n + 2) := fun _ _ _ _ h1 h2 =>
-  absurd h1 (by omega)
 
 /-- **The level `0`**: the circuit `A` run one location at a time on two lines, its qubits at the
 columns `0, 1, …` of the bottom line, its `CNOT`s performed with safe SWAPs. -/
@@ -283,31 +351,8 @@ theorem QSpec.SharpClose.safeBase_tower (hA : A.ResetFirst) (hr : IsSwapRule Adj
     (hp : 0 ≤ p) (hc : safeC K * p ≤ 1 / 2) (hJ : 8 * (safeJ K * p) ≤ 1) (l : ℕ)
     (hs : QSpec.SharpClose.{w} A (fun j => safeStep (safeM K (Fintype.card D) (n + 2))
       (fun b => if b then safeJ K * p else 1 / safeC K * (safeC K * p) ^ 2 ^ l) (A.injKind j))
-        ν e) : QSpec.SharpClose.{w} (A.safeFT hr l).spec (fun _ => p) ν e := by
-  have hC := safeC_pos K
-  have hN := safeN_nonneg K
-  have hp' : (0 : Bool → ℝ) ≤ fun _ => p := fun _ => hp
-  have hJ' : 8 * (p + 2 * (safeN K + 1) * p) ≤ 1 := by
-    unfold safeJ at hJ
-    linarith
-  have hit := (mapsTo_fragStep (N := safeN K) hC.le hN 1).iterate l hp'
-  refine SharpClose.safeTower (ρ := fun _ => p) (A.isLines_safeBase hr) hr l hp' hc hJ'
-    (SharpClose.safeSwap A.isRoutable_val A.isDense_val (fun j => j.isLt) hA hit
-      (hs.anti (fun j => safeStep_nonneg _ hit _) fun j => ?_))
-  set z := (fragStep (safeC K) (safeN K) 1)^[l] fun _ => p with hz
-  have h0 : z false = 1 / safeC K * (safeC K * p) ^ 2 ^ l := iterate_fragStep_false hC.ne' _ _
-  have h1 : z true ≤ safeJ K * p := (iterate_fragStep_true_le hC hN hp' hc l).trans (le_of_eq (by
-    unfold safeJ
-    ring))
-  have h2 : 0 ≤ z false := hit false
-  cases A.injKind j with
-  | false =>
-    simp only [safeStep, Bool.false_eq_true, ite_false]
-    rw [h0]
-  | true =>
-    simp only [safeStep, Bool.false_eq_true, ite_false, ite_true]
-    rw [← h0]
-    exact sub_le_sub_right (mul_le_mul_of_nonneg_right (by linarith) (by positivity)) _
+        ν e) : QSpec.SharpClose.{w} (A.safeFT hr l).spec (fun _ => p) ν e :=
+  SharpClose.safeRouted A.isRoutable_val (fun _ _ h => h) (fun j => j.isLt) hA hr hp hc hJ l hs
 
 end Base
 

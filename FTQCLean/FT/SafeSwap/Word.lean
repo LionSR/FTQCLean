@@ -25,6 +25,8 @@ total amplitude for suitable `r` and `l`, with a size polynomial in the size of 
 
 * `HilbertMB.MemTower.FProg.isLines_safeW`: it is a circuit on two lines with nearest-neighbour
   `CNOT`s.
+* `HilbertMB.MemTower.FProg.sharpClose_safeStep`: the rates of the charged faults at the threshold
+  rate.
 * `HilbertMB.MemTower.FProg.exists_sharpClose_safeW`: **the choice of the rounds and the level**:
   good fault paths with the outcome law of the word, bad ones with the total amplitude `ε`, and the
   size.
@@ -121,6 +123,88 @@ theorem safeThreshold_pos (K : ℕ) : 0 < safeThreshold K := by
   unfold safeThreshold
   positivity
 
+theorem safeC_mul_safeThreshold (K : ℕ) : safeC K * safeThreshold K = 1 / 2 := by
+  have := (safeC_pos K).ne'
+  unfold safeThreshold
+  field_simp
+
+theorem one_le_safeJ (K : ℕ) : 1 ≤ safeJ K := by
+  have := safeN_nonneg K
+  unfold safeJ
+  linarith
+
+/-- The rate of an injection at the threshold rate is small. -/
+theorem safeJ_mul_safeThreshold_le (K : ℕ) : 10 ^ 8 * (safeJ K * safeThreshold K) ≤ 1 / 2 := by
+  rw [← safeC_mul_safeThreshold K, ← mul_assoc]
+  exact mul_le_mul_of_nonneg_right (safeC_bounds K).1 (safeThreshold_pos K).le
+
+/-- **The rates of the charged faults at the threshold rate** `p`: let the good fault paths of a
+circuit `A` of `N` locations have the outcome law `ν` and its bad ones the amplitude
+`(1 + a) ^ N (1 + malCost r ω) ^ k - 1` at the rates `ω` of the injections and `a` of the other
+locations. If `M N y + k malCost r (2 safeJ K p) ≤ ε / (20 safeC K)`, then with `M` faults of rate
+`y` charged to every location and one of rate `safeJ K p` to every injection the amplitude is at
+most `ε`. -/
+theorem sharpClose_safeStep {Q Out : Type} [Fintype Q] [DecidableEq Q] [DecidableEq Out] {n : ℕ}
+    {A : QSpec Q n Out} {ν : Out → ℝ} {r k M : ℕ}
+    (hA : ∀ {a ω : ℝ}, 0 ≤ a → 0 ≤ ω → QSpec.SharpClose.{w} A
+      (fun j => if A.injKind j = true then ω else a) ν
+        ((1 + a) ^ (n + 2) * (1 + malCost r ω) ^ k - 1))
+    {ε y : ℝ} (hε : 0 < ε) (hε1 : ε < 1) (hy0 : 0 ≤ y)
+    (h : ((M * (n + 2) : ℕ) : ℝ) * y + k * malCost r (2 * safeJ K * safeThreshold K) ≤
+      ε / (20 * safeC K)) :
+    QSpec.SharpClose.{w} A (fun j => safeStep M
+      (fun b => if b then safeJ K * safeThreshold K else y) (A.injKind j)) ν ε := by
+  have hC := safeC_pos K
+  have hp0 := safeThreshold_pos K
+  have hJp := safeJ_mul_safeThreshold_le K
+  have hJp0 : safeThreshold K ≤ safeJ K * safeThreshold K :=
+    le_mul_of_one_le_left hp0.le (one_le_safeJ K)
+  have hp : safeThreshold K / 10 = 1 / (20 * safeC K) := by
+    rw [safeThreshold]
+    field_simp
+    norm_num
+  set p := safeThreshold K
+  have hC1 : 1 ≤ 20 * safeC K := by
+    have hK : (0 : ℝ) ≤ K := K.cast_nonneg
+    linarith [(safeC_bounds K).2]
+  set ε₁ := ε / (20 * safeC K) with hε₁'
+  have hε₁ε : ε₁ ≤ ε / 20 := by
+    have : 1 ≤ safeC K := by
+      have hK : (0 : ℝ) ≤ K := K.cast_nonneg
+      linarith [(safeC_bounds K).2]
+    rw [hε₁', div_le_div_iff_of_pos_left hε (by positivity) (by norm_num)]
+    linarith
+  have hε₁p : ε₁ ≤ p / 10 := by
+    rw [hp, hε₁']
+    gcongr
+  have hJ1 := one_le_safeJ K
+  have hω0 : 0 ≤ 2 * safeJ K * p := by positivity
+  have hY0 := malCost_nonneg r hω0
+  have hk0 : 0 ≤ k * malCost r (2 * safeJ K * p) := by positivity
+  have hDy1 : M * y ≤ ε₁ := by
+    refine (mul_le_mul_of_nonneg_right ?_ hy0).trans (by linarith :
+      ((M * (n + 2) : ℕ) : ℝ) * y ≤ ε₁)
+    exact Nat.cast_le.2 (Nat.le_mul_of_pos_right _ (Nat.succ_pos _))
+  have hc1 : (1 + y) ^ M - 1 ≤ 2 * M * y := QHam.one_add_pow_sub_one_le M hy0 (by linarith)
+  have hc0 : 0 ≤ (1 + y) ^ M - 1 := sub_nonneg.2 (one_le_pow₀ (le_add_of_nonneg_right hy0))
+  have hsharp := hA hc0 hω0
+  rw [add_sub_cancel, ← pow_mul] at hsharp
+  refine (hsharp.anti (fun j => safeStep_nonneg _ ?_ _) fun j => ?_).mono_right ?_
+  · rintro (_ | _)
+    · exact hy0
+    · exact hp0.le.trans hJp0
+  · cases A.injKind j with
+    | false => exact le_rfl
+    | true =>
+      simp only [safeStep, Bool.false_eq_true, ite_false, ite_true]
+      have h4 : safeJ K * p * ((1 + y) ^ M - 1) ≤ (1 + y) ^ M - 1 :=
+        mul_le_of_le_one_left hc0 (by linarith)
+      have h5 : (1 + safeJ K * p) * (1 + y) ^ M - 1 =
+          safeJ K * p + ((1 + y) ^ M - 1) + safeJ K * p * ((1 + y) ^ M - 1) := by ring
+      rw [h5]
+      linarith
+  · exact (one_add_pow_mul_sub_one_le hy0 hY0 h (by linarith)).trans (by linarith)
+
 /-- The locations charged to the locations of the program of a word, and the size of the level `0`:
 at most `100 (K + 1) U ^ 4` for the `U = locU r k m` locations of the program. -/
 theorem base_le (K : ℕ) (gl : List (RGate ι)) (r : ℕ) :
@@ -168,12 +252,9 @@ theorem exists_sharpClose_safeW (hs : IsSwapRule Adj s K) (ha : safeF K ≤ 2 ^ 
         (((safeW hs gl r l).n + 2 : ℕ) : ℝ) ≤
           routedBound C 4 45 (gl.length + 2 * Fintype.card ι) ε := by
   have hC := safeC_pos K
-  have hN := safeN_nonneg K
   obtain ⟨hb1, hb2⟩ := safeC_bounds K
   have hK : (0 : ℝ) ≤ K := K.cast_nonneg
-  have hJ1 : 1 ≤ safeJ K := by
-    unfold safeJ
-    linarith
+  have hJ1 := one_le_safeJ K
   have hC1 : 1 ≤ 20 * safeC K := by linarith
   have hF1 : (1 : ℝ) ≤ safeF K := Nat.one_le_cast.2 (Nat.mul_pos (Nat.succ_pos _) (by norm_num))
   obtain ⟨C₁, hC₁, h₁⟩ := exists_rl_routedBound (C := safeC K) (J := 2 * (2 * safeJ K))
@@ -182,73 +263,27 @@ theorem exists_sharpClose_safeW (hs : IsSwapRule Adj s K) (ha : safeF K ≤ 2 ^ 
   obtain ⟨C, hC0, h₂⟩ := exists_routedBound_div hC₁ hC1 4 45
   refine ⟨C, hC0, fun {ι} _ _ _ gl {ε} hε => ?_⟩
   have hp0 := safeThreshold_pos K
-  have hCp : safeC K * safeThreshold K = 1 / 2 := by
-    unfold safeThreshold
-    field_simp
-  set p := safeThreshold K with hp
+  have hCp := safeC_mul_safeThreshold K
+  have hJp := safeJ_mul_safeThreshold_le K
   have hε₁ : 0 < ε / (20 * safeC K) := by positivity
   obtain ⟨r, l, herr, hsize⟩ := h₁ hp0.le hCp.le gl.length (Fintype.card ι) Fintype.card_pos hε₁
   obtain ⟨hB1, hB2⟩ := base_le K gl r
   refine ⟨r, l, fun h1 => ?_, ?_⟩
-  · -- the rates of the charged faults at the level `0`
-    set ε₁ := ε / (20 * safeC K) with hε₁'
-    have hε₁ε : ε₁ ≤ ε / 20 := by
-      rw [hε₁', div_le_div_iff_of_pos_left hε (by positivity) (by norm_num)]
-      linarith
-    have hε₁p : ε₁ ≤ p / 10 := by
-      have h3 : p / 10 = 1 / (20 * safeC K) := by
-        rw [hp, safeThreshold]
-        field_simp
-        norm_num
-      rw [h3, hε₁']
-      gcongr
-    have hJp : 10 ^ 8 * (safeJ K * p) ≤ 1 / 2 := by
-      rw [← hCp, ← mul_assoc]
-      exact mul_le_mul_of_nonneg_right hb1 hp0.le
-    have hJp0 : p ≤ safeJ K * p := le_mul_of_one_le_left hp0.le hJ1
-    set y := 1 / safeC K * (safeC K * p) ^ 2 ^ l with hy
-    have hy0 : 0 ≤ y := by positivity
-    set D := safeM K (Fintype.card (GQ gl r)) (lenG gl r + 2) with hD
+  · set p := safeThreshold K with hp
+    have hy0 : 0 ≤ 1 / safeC K * (safeC K * p) ^ 2 ^ l := by positivity
     have hω0 : 0 ≤ 2 * safeJ K * p := by positivity
     have hmal : gl.length * malCost r (2 * safeJ K * p) ≤ _ :=
       mul_malCost_le r gl.length hω0 (by linarith)
-    have herr' := herr (by linarith)
+    have herr' := herr ((div_le_self hε.le hC1).trans_lt h1)
     unfold errRouted at herr'
     have hsqrt := Real.sqrt_nonneg (gl.length *
       (105 ^ (2 ^ r - 1) * (2 * (2 * safeJ K) * p) ^ 2 ^ r))
-    have hDy : ((D * (lenG gl r + 2) : ℕ) : ℝ) * y ≤
-        100 * (K + 1) * (locU r gl.length (Fintype.card ι) : ℝ) ^ 4 * y :=
-      mul_le_mul_of_nonneg_right (by exact_mod_cast hB1) hy0
-    have hY0 := malCost_nonneg r hω0
-    have hk0 : 0 ≤ gl.length * malCost r (2 * safeJ K * p) := by positivity
-    have hsum : ((D * (lenG gl r + 2) : ℕ) : ℝ) * y +
-        gl.length * malCost r (2 * safeJ K * p) ≤ ε₁ := by linarith
-    have hDy1 : D * y ≤ ε₁ := by
-      refine (mul_le_mul_of_nonneg_right ?_ hy0).trans (by linarith :
-        ((D * (lenG gl r + 2) : ℕ) : ℝ) * y ≤ ε₁)
-      exact Nat.cast_le.2 (Nat.le_mul_of_pos_right _ (Nat.succ_pos _))
-    have hc1 : (1 + y) ^ D - 1 ≤ 2 * D * y :=
-      QHam.one_add_pow_sub_one_le D hy0 (by linarith)
-    have hc0 : 0 ≤ (1 + y) ^ D - 1 :=
-      sub_nonneg.2 (one_le_pow₀ (le_add_of_nonneg_right hy0))
-    have hsharp := sharpClose_wordProg.{w} gl r hc0 hω0
-    rw [add_sub_cancel, ← pow_mul] at hsharp
-    refine (QSpec.SharpClose.safeBase_tower (resetFirst_wordProg gl r) hs hp0.le hCp.le
-      (by linarith) l (hsharp.anti (fun j => safeStep_nonneg _ ?_ _) fun j => ?_)).mono_right ?_
-    · rintro (_ | _)
-      · exact hy0
-      · exact hp0.le.trans hJp0
-    · cases (wordProg gl r).injKind j with
-      | false => exact le_rfl
-      | true =>
-        simp only [safeStep, Bool.false_eq_true, ite_false, ite_true]
-        have h4 : safeJ K * p * ((1 + y) ^ D - 1) ≤ (1 + y) ^ D - 1 :=
-          mul_le_of_le_one_left hc0 (by linarith)
-        have h5 : (1 + safeJ K * p) * (1 + y) ^ D - 1 =
-            safeJ K * p + ((1 + y) ^ D - 1) + safeJ K * p * ((1 + y) ^ D - 1) := by ring
-        rw [h5]
-        linarith
-    · exact (one_add_pow_mul_sub_one_le hy0 hY0 hsum (by linarith)).trans (by linarith)
+    have hDy := mul_le_mul_of_nonneg_right (Nat.cast_le (α := ℝ).2 hB1) hy0
+    push_cast at hDy
+    refine QSpec.SharpClose.safeBase_tower (resetFirst_wordProg gl r) hs hp0.le hCp.le
+      (by linarith) l (sharpClose_safeStep (sharpClose_wordProg.{w} gl r) hε h1 hy0 ?_)
+    push_cast
+    linarith
   · refine le_trans ?_ (hsize.trans (h₂ _ hε))
     have h3 := (size_safeTower_le ((wordProg gl r).isLines_safeBase hs) hs
       (Nat.le_add_right 1 _) l).trans (Nat.mul_le_mul_left _ hB2)

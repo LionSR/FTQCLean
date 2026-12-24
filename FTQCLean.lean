@@ -2983,6 +2983,10 @@ import FTQCLean.FT.LocalCP.Tower
 import FTQCLean.FT.LocalCP.Walk
 import FTQCLean.FT.LocalCP.Hamiltonian
 import FTQCLean.FT.LocalCP.Extent
+import FTQCLean.FT.LocalCP.Parallel
+import FTQCLean.FT.LocalCP.WordPlacement
+import FTQCLean.FT.LocalCP.ParallelTower
+import FTQCLean.FT.LocalCP.ParallelBook
 import FTQCLean.FT.LineCP.LineAmplitude
 import FTQCLean.FT.LineCP.SpreadAmplitude
 import FTQCLean.FT.MeasurementFree.CPModel
@@ -3461,3 +3465,8 @@ import FTQCLean.FT.SafeSwap.Tower
 import FTQCLean.FT.SafeSwap.Word
 import FTQCLean.FT.SafeSwap.Book
 import FTQCLean.FT.SafeSwap.Hamiltonian
+import FTQCLean.FT.SafeSwap.Reuse
+import FTQCLean.FT.SafeSwap.Wires
+import FTQCLean.FT.SafeSwap.GatePlacement
+import FTQCLean.FT.SafeSwap.ParallelTower
+import FTQCLean.FT.SafeSwap.ParallelBook

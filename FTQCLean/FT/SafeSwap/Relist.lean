@@ -20,8 +20,8 @@ resets.
 
 ## Main statements
 
-* `HilbertMB.MemTower.QSpec.SharpRuns.relist`: the outcome law of the fault runs on a family of
-  fault paths.
+* `HilbertMB.MemTower.QSpec.RunsIn.relist`, `HilbertMB.MemTower.QSpec.SharpRuns.relist`: the fault
+  runs, and their outcome law on a family of fault paths.
 * `HilbertMB.MemTower.QSpec.SharpClose.relist`: **the bounds for a circuit hold for the new list**.
 * `HilbertMB.MemTower.QSpec.ResetFirst.relist`: the new list resets every qubit before using it.
 
@@ -54,13 +54,12 @@ theorem ResetFirst.relist (h : S.IsSched τ) (hσ : Monotone (τ ∘ σ)) (hR : 
   change q ∈ (S.kind (σ j)).supp
   rcases hj with hj | hj <;> rw [hj] <;> exact mem_singleton_self q
 
-/-- **The fault runs of the new list are those of the circuit**: the outcome law of the fault runs
-on a family of fault paths holds for the paths of the new list at the same locations. -/
-theorem SharpRuns.relist [DecidableEq Out] (h : S.IsSched τ) (hσ : Monotone (τ ∘ σ))
-    {𝒢 : Set (Finset (Fin (n + 2)))} {ν : Out → ℝ} (hS : S.SharpRuns 𝒢 ν) :
-    (S.relist σ).SharpRuns {Φ | Φ.map σ.toEmbedding ∈ 𝒢} ν := by
-  obtain ⟨E, hE, hr⟩ := hS
-  refine ⟨E, hE, fun Φ hΦ oo N hN => ?_⟩
+/-- **The fault runs of the new list are those of the circuit**: the fault runs on the path of the
+new list at the same locations end in the same subspaces. -/
+theorem RunsIn.relist (h : S.IsSched τ) (hσ : Monotone (τ ∘ σ))
+    {Φ : Finset (Fin (n + 2))} {E : (Q → F2) → Submodule ℂ ((Q → F2) → ℂ)}
+    (hr : S.RunsIn (Φ.map σ.toEmbedding) E) : (S.relist σ).RunsIn Φ E := by
+  intro oo N hN
   have hex : ∀ y, ∃ o : (S.kind y).op.O,
       (S.kind y).op.bit o = ((S.relist σ).kind (σ.symm y)).op.bit (oo (σ.symm y)) := by
     intro y
@@ -81,13 +80,22 @@ theorem SharpRuns.relist [DecidableEq Out] (h : S.IsSched τ) (hσ : Monotone (�
   rw [hl] at hN ⊢
   rw [h2] at hN
   rw [h1]
-  exact hr _ hΦ oo' N hN
+  exact hr oo' N hN
 
-/-- **The bounds for a circuit hold for the new list**, at the rates of its locations. -/
-theorem SharpClose.relist [DecidableEq Out] (h : S.IsSched τ) (hσ : Monotone (τ ∘ σ))
-    {ρ : Fin (n + 2) → ℝ} (hρ : ∀ j, 0 ≤ ρ j) {ν : Out → ℝ} {e : ℝ}
-    (hS : SharpClose.{w} S ρ ν e) : SharpClose.{w} (S.relist σ) (fun j => ρ (σ j)) ν e := by
-  refine hS.step (fun Φ => Φ.map σ.toEmbedding) (fun 𝒢 hg => (hg.sharpRuns.relist h hσ).sharpOn)
+/-- **The outcome law of the fault runs on a family of fault paths** holds for the paths of the new
+list at the same locations. -/
+theorem SharpRuns.relist [DecidableEq Out] (h : S.IsSched τ) (hσ : Monotone (τ ∘ σ))
+    {𝒢 : Set (Finset (Fin (n + 2)))} {ν : Out → ℝ} (hS : S.SharpRuns 𝒢 ν) :
+    (S.relist σ).SharpRuns {Φ | Φ.map σ.toEmbedding ∈ 𝒢} ν := by
+  obtain ⟨E, hE, hr⟩ := hS
+  exact ⟨E, hE, fun Φ hΦ => (hr _ hΦ).relist h hσ⟩
+
+/-- **The amplitude of the bad fault paths of a circuit is that of the new list**, at the rates of
+its locations. -/
+theorem _root_.HilbertMB.AmpLE.relist {𝒢 : Set (Finset (Fin (n + 2)))} {ρ : Fin (n + 2) → ℝ}
+    (hρ : ∀ j, 0 ≤ ρ j) {e : ℝ} (h : AmpLE.{w} 𝒢 ρ e) :
+    AmpLE.{w} {Φ | Φ.map σ.toEmbedding ∈ 𝒢} (fun j => ρ (σ j)) e := by
+  refine h.comap (fun Φ => Φ.map σ.toEmbedding)
     fun V _ _ W hW => AmplitudeRep.isLocallyBounded_attr (fun y => some (σ y))
       (fun Φ j => by
         simp only [mem_map, Option.some_inj]
@@ -97,6 +105,13 @@ theorem SharpClose.relist [DecidableEq Out] (h : S.IsSched τ) (hσ : Monotone (
     rw [mem_filter, mem_singleton, Option.some_inj, Equiv.eq_symm_apply]
     exact ⟨fun h => h.2, fun h => ⟨mem_univ _, h⟩⟩
   rw [h1, prod_singleton, σ.apply_symm_apply]
+
+/-- **The bounds for a circuit hold for the new list**, at the rates of its locations. -/
+theorem SharpClose.relist [DecidableEq Out] (h : S.IsSched τ) (hσ : Monotone (τ ∘ σ))
+    {ρ : Fin (n + 2) → ℝ} (hρ : ∀ j, 0 ≤ ρ j) {ν : Out → ℝ} {e : ℝ}
+    (hS : SharpClose.{w} S ρ ν e) : SharpClose.{w} (S.relist σ) (fun j => ρ (σ j)) ν e := by
+  obtain ⟨𝒢, hg, hA⟩ := hS
+  exact ⟨_, (hg.sharpRuns.relist h hσ).sharpOn, hA.relist hρ⟩
 
 end QSpec
 

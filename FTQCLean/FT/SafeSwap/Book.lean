@@ -48,6 +48,8 @@ no fault of one gate damages both. The two lines are
   own environment;
 * the size is `K T ^ 4 log (2 + T / ε) ^ 61`, not `T polylog`: the logical program runs one location
   at a time, its `CNOT`s on qubits up to the size of the register apart;
+  `FProg.threshold_layers_local_safeSwap` and `FProg.threshold_layers_grid_safeSwap` run it in
+  parallel, with the size `T polylog` for ideal circuits local on a line;
 * the ideal circuits have no intermediate measurements; the protocols use the concatenated Steane
   code with distilled magic states (two parameters `r` and `l`).
 -/

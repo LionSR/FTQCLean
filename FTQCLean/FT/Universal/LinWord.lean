@@ -35,6 +35,7 @@ whose size `wsize` is `O(L T)`.
 ## Main statements
 
 * `FProg.wSched_layerSched`, `FProg.wsize_layerSched_le`: the compiled word in time steps.
+* `FProg.exists_layerWord_approx`: the words of the gates.
 * `FProg.exists_word_sched`: compilation of a circuit in time steps over a finite gate set.
 -/
 
@@ -131,6 +132,28 @@ theorem sum_card_stepsOn_le (foot : α → Finset ι) (c : List (List α)) {A : 
     _ ≤ ∑ t ∈ range c.length, A * (c.getD t []).length :=
         Finset.sum_le_sum fun t _ => card_filter_exists_mem_le foot hA _
     _ = A * c.flatten.length := by rw [← Finset.mul_sum, sum_range_length_getD]
+
+/-- **A circuit of `D` time steps on `q` qubits** whose instructions act on at least one qubit has
+at most `2 q (D + 1)` locations. -/
+theorem sizeT_le {foot : α → Finset ι}
+    {c : List (List α)} (hc : LayersDisj foot c) (hf : ∀ a, (foot a).Nonempty) :
+    sizeT foot c ≤ 2 * (Fintype.card ι * (c.length + 1)) := by
+  choose f hf using hf
+  have h1 : c.flatten.length ≤ c.length * Fintype.card ι := by
+    rw [List.length_flatten, ← List.length_map (f := List.length), ← smul_eq_mul]
+    refine List.sum_le_length_nsmul _ _ fun n hn => ?_
+    obtain ⟨L, hL, rfl⟩ := List.mem_map.1 hn
+    have : (L.map f).Nodup := List.pairwise_map.2 ((hc L hL).imp fun {a b} h (e : f a = f b) =>
+      Finset.disjoint_left.1 h (hf a) (e ▸ hf b))
+    simpa using this.length_le_card
+  have h2 : ∑ q, waitsOn foot c q ≤ Fintype.card ι * c.length := by
+    refine (Finset.sum_le_card_nsmul _ _ c.length fun q _ => ?_).trans_eq
+      (by rw [Finset.card_univ, smul_eq_mul])
+    exact (Finset.card_filter_le _ _).trans_eq (Finset.card_range _)
+  unfold sizeT
+  rw [mul_comm] at h1
+  rw [mul_add, mul_one]
+  omega
 
 end Layers
 
@@ -400,37 +423,18 @@ theorem prod_reverse_layerWord [Fintype ι] [DecidableEq ι] [∀ g, DecidableEq
   simp only [List.map_reverse, List.map_map]
   exact congrArg _ (congrArg _ (List.map_congr_left fun a _ => mat_rmap x.2 a))
 
-/-- The empty word in time steps has the size of its register. -/
-theorem wsize_nil [Fintype ι] [DecidableEq ι] (σ : Fin ([] : List (RGate ι)).length → ℕ) :
-    wsize ([] : List (RGate ι)) σ = Fintype.card ι := by
-  simp [wsize, wspan, gatesOn]
-
-/-- **The size bound is at least the number of locations** for a constant at least `16`. -/
-theorem le_polyBound {K : ℝ} (hK : 16 ≤ K) (T : ℕ) {ε : ℝ} (hε : 0 < ε) :
-    (T : ℝ) ≤ polyBound K 4 T ε := by
-  unfold polyBound
-  have hT : (0 : ℝ) ≤ T := Nat.cast_nonneg T
-  have hΛ : 1 / 2 ≤ Real.log (2 + T / ε) := by
-    have h0 : (0 : ℝ) ≤ T / ε := by positivity
-    have h2 := Real.log_le_log (by norm_num) (show (2 : ℝ) ≤ 2 + T / ε by linarith)
-    linarith [Real.log_two_gt_d9]
-  have h4 : (1 / 2 : ℝ) ^ 4 ≤ Real.log (2 + T / ε) ^ 4 := pow_le_pow_left₀ (by norm_num) hΛ 4
-  have hK4 : 1 ≤ K * Real.log (2 + T / ε) ^ 4 := by nlinarith
-  calc (T : ℝ) ≤ T * (K * Real.log (2 + T / ε) ^ 4) := le_mul_of_one_le_right hT hK4
-    _ = K * T * Real.log (2 + T / ε) ^ 4 := by ring
-
 open scoped Matrix.Norms.L2Operator in
-/-- **Compilation of a circuit in time steps over a finite gate set** (Section 15.1.1): there is
-a constant `K` such that every circuit in time steps `c` of gates of the family `U` and every
-`ε > 0` have a Clifford + `T` word in time steps of size at most `K T log (2 + T / ε) ^ 4`,
-`T = sizeT gFoot c` its number of locations, whose measurement distribution on `|0…0⟩` is
-within `ε` of that of `c`. -/
-theorem exists_word_sched [Finite G] [∀ g, DecidableEq (κ g)] [∀ g, Nonempty (κ g)]
+/-- **The words of the gates of a circuit in time steps** (Section 15.1.1): there is a constant `K`
+such that for every circuit in time steps `c` of gates of the family `U` and every `ε > 0` there are
+Clifford + `T` words `w g` of length at most `L ≤ K log (2 + T / ε) ^ 4 - 1` for the gates,
+`T = sizeT gFoot c` the number of locations of `c`, such that the measurement distribution of the
+word `layerWord w c` on `|0…0⟩` is within `ε` of that of `c`. -/
+theorem exists_layerWord_approx [Finite G] [∀ g, DecidableEq (κ g)] [∀ g, Nonempty (κ g)]
     (U : ∀ g, Matrix.unitaryGroup (κ g → F2) ℂ) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (c : List (List (Σ g, κ g ↪ ι))),
-      LayersDisj gFoot c → ∀ {ε : ℝ}, 0 < ε → ∃ (gl : List (RGate ι)) (σ : Fin gl.length → ℕ),
-        WSched gl.get σ ∧ (wsize gl σ : ℝ) ≤ polyBound K 4 (sizeT gFoot c) ε ∧
-        statDist (wordLaw gl) (gateSetLaw U c.flatten) ≤ ε := by
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (c : List (List (Σ g, κ g ↪ ι)))
+      {ε : ℝ}, 0 < ε → ∃ (w : ∀ g, List (RGate (κ g))) (L : ℕ), (∀ g, (w g).length ≤ L) ∧
+        (L : ℝ) + 1 ≤ K * Real.log (2 + sizeT gFoot c / ε) ^ 4 ∧
+        statDist (wordLaw (layerWord w c)) (gateSetLaw U c.flatten) ≤ ε := by
   have := Fintype.ofFinite G
   choose Kg hK using fun g => CompilingMultiQubit.exists_cliffordT_register_approx (κ g)
   set K' : ℝ := ∑ g, max (Kg g) 0 with hK'
@@ -438,32 +442,25 @@ theorem exists_word_sched [Finite G] [∀ g, DecidableEq (κ g)] [∀ g, Nonempt
   have hKg : ∀ g, Kg g ≤ K' := fun g =>
     (le_max_left _ _).trans (Finset.single_le_sum (f := fun g => max (Kg g) 0)
       (fun g _ => le_max_right _ _) (Finset.mem_univ g))
-  set A : ℕ := ∑ g, Fintype.card (κ g) with hA'
-  have hA : ∀ g, Fintype.card (κ g) ≤ A := fun g =>
-    Finset.single_le_sum (f := fun g => Fintype.card (κ g)) (fun _ _ => Nat.zero_le _)
-      (Finset.mem_univ g)
   set B : ℝ := 16 * Fintype.card G * K' + 16 with hB
   have hB16 : 16 ≤ B := by
     have := mul_nonneg (Nat.cast_nonneg (α := ℝ) (Fintype.card G)) hK'0
     rw [hB]
     linarith
-  have h16 : 16 ≤ B * (A + 1) :=
-    hB16.trans (le_mul_of_one_le_right (by linarith) (by simp))
-  refine ⟨B * (A + 1), by linarith, fun {ι} _ _ c hc {ε} hε => ?_⟩
-  have hnil : ∀ σ : Fin ([] : List (RGate ι)).length → ℕ, WSched ([] : List (RGate ι)).get σ ∧
-      (wsize [] σ : ℝ) ≤ polyBound (B * (A + 1)) 4 (sizeT gFoot c) ε := fun σ =>
-    ⟨fun i => i.elim0, by
-      rw [wsize_nil]
-      refine le_trans ?_ (le_polyBound h16 _ hε)
-      exact_mod_cast (show Fintype.card ι ≤ sizeT gFoot c by unfold sizeT; omega)⟩
+  refine ⟨B, by linarith, fun {ι} _ _ c {ε} hε => ?_⟩
+  have hnil : ((0 : ℕ) : ℝ) + 1 ≤ B * Real.log (2 + sizeT gFoot c / ε) ^ 4 := by
+    have h0 : (0 : ℝ) ≤ sizeT gFoot c / ε := by positivity
+    have h2 := Real.log_le_log (by norm_num) (show (2 : ℝ) ≤ 2 + sizeT gFoot c / ε by linarith)
+    have h4 : (1 / 2 : ℝ) ^ 4 ≤ Real.log (2 + sizeT gFoot c / ε) ^ 4 :=
+      pow_le_pow_left₀ (by norm_num) (by linarith [Real.log_two_gt_d9]) 4
+    push_cast
+    nlinarith
   rcases le_or_gt 1 ε with hε1 | hε1
-  · obtain ⟨h1, h2⟩ := hnil fun _ => 0
-    exact ⟨[], fun _ => 0, h1, h2,
+  · exact ⟨fun _ => [], 0, fun _ => le_rfl, hnil,
       (statDist_le_one (isProbDist_wordLaw _) (isProbDist_gateSetLaw _ _)).trans hε1⟩
   rcases eq_or_ne c.flatten [] with hF | hF
-  · obtain ⟨h1, h2⟩ := hnil fun _ => 0
-    refine ⟨[], fun _ => 0, h1, h2, ?_⟩
-    rw [hF]
+  · refine ⟨fun _ => [], 0, fun _ => le_rfl, hnil, ?_⟩
+    rw [layerWord, hF]
     simp [wordLaw, gateSetLaw, gateSetMat, statDist_self, hε.le]
   set F := c.flatten with hFdef
   set n := F.reverse.length with hn'
@@ -483,7 +480,7 @@ theorem exists_word_sched [Finite G] [∀ g, DecidableEq (κ g)] [∀ g, Nonempt
   have hw : ∀ g, (w g).length ≤ Lw := fun g =>
     Finset.single_le_sum (f := fun g => (w g).length) (fun _ _ => Nat.zero_le _)
       (Finset.mem_univ g)
-  refine ⟨layerWord w c, layerSched w Lw c, wSched_layerSched hc hw, ?_, ?_⟩
+  refine ⟨w, Lw, hw, ?_, ?_⟩
   · have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
     have hnT' : (n : ℝ) ≤ sizeT gFoot c := by exact_mod_cast hnT
     set T := sizeT gFoot c
@@ -511,14 +508,9 @@ theorem exists_word_sched [Finite G] [∀ g, DecidableEq (κ g)] [∀ g, Nonempt
             (hlen' g).trans (by gcongr)
         _ = _ := by simp
     have hΛ4 : 1 ≤ Λ ^ 4 := one_le_pow₀ (hΛ1.trans hΛnΛ)
-    have hsz : (wsize (layerWord w c) (layerSched w Lw c) : ℝ) ≤ (Lw + 1) * (A + 1) * T := by
-      exact_mod_cast wsize_layerSched_le c hw hA
-    calc (wsize (layerWord w c) (layerSched w Lw c) : ℝ) ≤ (Lw + 1) * (A + 1) * T := hsz
-      _ ≤ (B * Λ ^ 4) * (A + 1) * T := by
-          gcongr
-          rw [hB]
-          nlinarith
-      _ = polyBound (B * (A + 1)) 4 T ε := by unfold polyBound; ring
+    calc (Lw : ℝ) + 1 ≤ Fintype.card G * (K' * (16 * Λ ^ 4)) + 16 * Λ ^ 4 :=
+          add_le_add hLw (by linarith)
+      _ = B * Λ ^ 4 := by rw [hB]; ring
   · set X : Fin n → Σ g, κ g ↪ ι := fun i => F.reverse.get i with hX
     have he : ∀ i, Function.Injective (X i).2 := fun i => (X i).2.injective
     set V : Fin n → Matrix.unitaryGroup (ι → F2) ℂ := fun i =>
@@ -563,6 +555,33 @@ theorem exists_word_sched [Finite G] [∀ g, DecidableEq (κ g)] [∀ g, Nonempt
     rw [wordLaw, ← MagicRealize.born_circuitOut_smul hph
       ((layerWord w c).reverse.map RGate.mat).prod, ← hword, gateSetLaw, hmat]
     linarith
+
+/-- **Compilation of a circuit in time steps over a finite gate set** (Section 15.1.1): there is
+a constant `K` such that every circuit in time steps `c` of gates of the family `U` and every
+`ε > 0` have a Clifford + `T` word in time steps of size at most `K T log (2 + T / ε) ^ 4`,
+`T = sizeT gFoot c` its number of locations, whose measurement distribution on `|0…0⟩` is
+within `ε` of that of `c`. -/
+theorem exists_word_sched [Finite G] [∀ g, DecidableEq (κ g)] [∀ g, Nonempty (κ g)]
+    (U : ∀ g, Matrix.unitaryGroup (κ g → F2) ℂ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (c : List (List (Σ g, κ g ↪ ι))),
+      LayersDisj gFoot c → ∀ {ε : ℝ}, 0 < ε → ∃ (gl : List (RGate ι)) (σ : Fin gl.length → ℕ),
+        WSched gl.get σ ∧ (wsize gl σ : ℝ) ≤ polyBound K 4 (sizeT gFoot c) ε ∧
+        statDist (wordLaw gl) (gateSetLaw U c.flatten) ≤ ε := by
+  have := Fintype.ofFinite G
+  obtain ⟨B, hB, h⟩ := exists_layerWord_approx U
+  set A : ℕ := ∑ g, Fintype.card (κ g) with hA'
+  have hA : ∀ g, Fintype.card (κ g) ≤ A := fun g =>
+    Finset.single_le_sum (f := fun g => Fintype.card (κ g)) (fun _ _ => Nat.zero_le _)
+      (Finset.mem_univ g)
+  refine ⟨B * (A + 1), by positivity, fun {ι} _ _ c hc {ε} hε => ?_⟩
+  obtain ⟨w, L, hw, hL, herr⟩ := h c hε
+  refine ⟨layerWord w c, layerSched w L c, wSched_layerSched hc hw, ?_, herr⟩
+  have hsz : (wsize (layerWord w c) (layerSched w L c) : ℝ) ≤
+      (L + 1) * (A + 1) * sizeT gFoot c := by
+    exact_mod_cast wsize_layerSched_le c hw hA
+  calc (wsize (layerWord w c) (layerSched w L c) : ℝ) ≤ (L + 1) * (A + 1) * sizeT gFoot c := hsz
+    _ ≤ (B * Real.log (2 + sizeT gFoot c / ε) ^ 4) * (A + 1) * sizeT gFoot c := by gcongr
+    _ = polyBound (B * (A + 1)) 4 (sizeT gFoot c) ε := by unfold polyBound; ring
 
 end Compile
 

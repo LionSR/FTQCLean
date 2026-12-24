@@ -45,9 +45,12 @@ at a time.
   to the next one placed there is not covered;
 * the size is `K T ^ 4 log (2 + T / ε) ^ 80`, not `T polylog`: the logical program runs one
   location at a time on one line, its `CNOT`s on qubits up to the size of the register apart;
+  `CRec.threshold_neighbours_local` runs it in parallel, with the size `T polylog` for ideal
+  circuits of nearest-neighbour gates, and `CRec.threshold_adaptive_general_local` gives
+  `n ^ 3 T polylog` for arbitrary ones;
 * the protocols and the ideal circuits are those of `FProg.threshold_gateSet_wait` (concatenated
   Steane code with distilled magic states, two parameters `r` and `l`; no intermediate
-  measurements in the ideal circuit).
+  measurements in the ideal circuit, which the theorems just named have).
 
 The single line of qubits with a code of distance `5` (the last paragraph of Section 15.2.2) and
 the numerical thresholds of Section 15.2.3 are not formalized here.

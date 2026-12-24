@@ -47,9 +47,11 @@ neighbouring sites, and a site holds one qubit in use at a time.
   to the next one placed there is not covered;
 * the size is `K T ^ 3 log (2 + T / ε) ^ 61`, not `T polylog`: the logical program runs one
   location at a time, its `CNOT`s on qubits up to the side of the register apart;
+  `CRec.threshold_neighbours_grid` runs it in parallel, with the size `T polylog` for ideal circuits
+  of nearest-neighbour gates on a line of the lattice;
 * the protocols and the ideal circuits are those of `FProg.threshold_gateSet_wait` (concatenated
   Steane code with distilled magic states, two parameters `r` and `l`; no intermediate
-  measurements in the ideal circuit).
+  measurements in the ideal circuit, which the theorem just named has).
 -/
 
 namespace HilbertMB
