@@ -7,8 +7,8 @@ arXiv:2609.17706 (Chan et al.), arXiv:2603.05429 and arXiv:2410.02213 (gauging m
 
 A check measures `M = ∏ U_q X_q U_q†` (`U_q = T` or `T†`) on an encoded `T` state with a cat state.
 arXiv:2611.24852 proves the full fault distance at every code distance `d` for a cat verified
-`d - 1` times (Corollary 29) and certifies single verifications by integer programs up to `d = 9`
-(Proposition 10). It leaves open whether one verification is enough at every distance.
+`d - 1` times (Corollary 37) and certifies single verifications by integer programs up to `d = 9`
+(Proposition 12). It leaves open whether one verification is enough at every distance.
 
 ## Result
 
@@ -43,9 +43,9 @@ The gadget is not fault tolerant in the sense of Shor: few faults can leave many
 
 ## Not proved
 
-* The input is an ideal code state, as in Theorem 9 of arXiv:2611.24852. Preparation and growth are
+* The input is an ideal code state, as in Theorem 4 of arXiv:2611.24852. Preparation and growth are
   not covered.
-* The ladder and path circuits of Proposition 10 use fewer parities; they are not decided at `d > 9`.
+* The ladder and path circuits of Proposition 12 use fewer parities; they are not decided at `d > 9`.
 * No layout on a square grid. The parities are between qubits of a common generator, so they are
   local when the code is.
 * The library has no family of color codes with unbounded distance; the theorems take the distance

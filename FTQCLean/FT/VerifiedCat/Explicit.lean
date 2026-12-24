@@ -21,7 +21,7 @@ For the self-dual, doubly even color codes the check of the encoded `T` state is
 `H_XY^{⊗ n} = T^{⊗ n} X^{⊗ n} T†^{⊗ n}`, with real `T` gates (`VerifiedCat.colorCode_check`). We
 state the instances of distance `3`, `5` and `9`.
 
-The bound on the number of parities is linear in `n`. The check of Corollary 29 of arXiv:2611.24852
+The bound on the number of parities is linear in `n`. The check of Corollary 37 of arXiv:2611.24852
 measures `(d - 1) (n - 1)` parities.
 
 ## Main statements

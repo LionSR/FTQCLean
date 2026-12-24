@@ -12,7 +12,7 @@ A check of magic state cultivation measures a logical operator `M = ∏ U_q X_q 
 `T†` gates `U_q` on the physical qubits. With a cat state that is not verified, a single fault can
 spread `X` errors over many data qubits, and with real `T` gates the check loses distance (Chan et
 al.; Balada Gaggioli and Mareček, arXiv:2611.24852, Corollary 6). The known remedy at every
-distance `d` verifies the cat `d - 1` times (loc. cit., Corollary 29).
+distance `d` verifies the cat `d - 1` times (loc. cit., Corollary 37).
 
 We prove that **one verification is enough, at every distance**, if it measures the parities of the
 right pairs: all pairs of qubits that lie in a common stabilizer generator. For a code with
@@ -30,7 +30,7 @@ both. In particular many `X` errors may be left on the data, much more than the 
 so the gadget is not fault tolerant in the sense of Shor. What the verification guarantees is that
 such a spread is harmless for the code.
 
-The circuits of loc. cit., Proposition 10, which verify a cat once and are certified by an integer
+The circuits of loc. cit., Proposition 12, which verify a cat once and are certified by an integer
 program at distances up to nine, use other parities. Whether they keep the full distance at every
 distance is not decided here.
 
@@ -390,7 +390,7 @@ pair of qubits in a common generator). If fewer than `d` locations are faulty, t
 outcome of the measurements the data that pass the ideal decoder are in the state `ψ`: the
 projection of the final data state onto the code space is a multiple of `ψ`.
 
-Stronger than Corollary 29 of arXiv:2611.24852, which verifies the cat `d - 1` times. The faults are
+Stronger than Corollary 37 of arXiv:2611.24852, which verifies the cat `d - 1` times. The faults are
 arbitrary operators on the qubits of a location. The input `ψ` has no error, as in loc. cit. -/
 theorem full_distance {ι : Type} [Fintype ι] [DecidableEq ι] {S : StabCode ι}
     (hk : S.numLogical = 1) {d : ℕ} (hd : S.DistGE d) {gens : Set (Symp ι F2)}
