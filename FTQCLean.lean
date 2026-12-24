@@ -175,6 +175,8 @@ import FTQCLean.Classical.Cyclic.Sugiyama
 import FTQCLean.Classical.QuantumReedSolomon
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.SharedThreshold
 import FTQCLean.FT.AharonovBenOr.Hardware.Dimension.VotingRule
+import FTQCLean.FT.AharonovBenOr.Lattice.LayeredCircuits
+import FTQCLean.FT.AharonovBenOr.Lattice.Layers
 import FTQCLean.FT.AharonovBenOr.Lattice.SharedThreshold
 import FTQCLean.FT.Threshold.AccuracyFamily
 import FTQCLean.FT.Threshold.CorrelatedNoise
@@ -569,8 +571,6 @@ import FTQCLean.FT.AharonovBenOr.Lattice.Transport
 import FTQCLean.FT.AharonovBenOr.Lattice.TransportCompile
 import FTQCLean.FT.AharonovBenOr.Lattice.TransportLattice
 import FTQCLean.FT.AharonovBenOr.Lattice.TransportTiles
-import FTQCLean.FT.AharonovBenOr.Lattice.UnitaryCircuits
-import FTQCLean.FT.AharonovBenOr.Lattice.UnitaryLayers
 import FTQCLean.FT.AharonovBenOr.Network.Basis.RepeatedInput
 import FTQCLean.FT.AharonovBenOr.Network.Basis.Threshold
 import FTQCLean.FT.AharonovBenOr.Network.Channel.DiamondNorm

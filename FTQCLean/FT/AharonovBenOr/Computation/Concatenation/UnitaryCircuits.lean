@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.SharedNoise
-import FTQCLean.FT.AharonovBenOr.Lattice.UnitaryLayers
+import FTQCLean.FT.AharonovBenOr.Lattice.Layers
 
 /-!
 # The threshold theorem for unitary circuits on qudits
@@ -51,44 +51,38 @@ variable {X : Type} {p : A → X} (hp : p.Injective)
 include hp
 
 theorem gate_of_card (h : Fintype.card A = 2) (g : Matrix.unitaryGroup (Wire A Q) ℂ) :
-    Computes (anywhere q X) p 1 g.val := by
+    ComputesMatrix (anywhere q X) p 1 g.val := by
   let e : A ≃ Ports.of Bool := Fintype.equivOfCardEq (h.trans Fintype.card_bool.symm)
   let f : Wire (Ports.of Bool) Q ≃ Wire A Q := move Q e.symm
   let u : Script (source (allPairs q)) (Ports.of Bool) (Ports.of Bool) :=
     Net.gate (G := source (allPairs q)) () (some ⟨GateDensity.relabel f g, Set.mem_univ _⟩)
   have hq := hp.comp e.symm.injective
-  have hu : Computes (anywhere q X) (p ∘ e.symm) 1 (GateDensity.relabel f g).val := by
+  have hu : ComputesMatrix (anywhere q X) (p ∘ e.symm) 1 (GateDensity.relabel f g).val := by
     refine ⟨u, trivial, (max_self _).le, rfl, ?_,
       ⟨trivial, hq, hq, Set.mem_range_self, Set.mem_range_self⟩,
-      fun M hM => ?_⟩
-    · change 1 ≤ Fintype.card Bool * 1
-      simp
-    rcases hM with ⟨_, _, rfl⟩ | h
-    · rfl
-    cases h
+      Equiv.refl _, fun _ => rfl⟩
+    change 1 ≤ Fintype.card Bool * 1
+    simp
   refine (hu.wires e).of_eq ?_
   rw [GateDensity.relabel_apply]
   ext y x
   exact congrArg₂ g.val (f.apply_symm_apply y).symm (f.apply_symm_apply x).symm
 
 theorem wait_of_card (h : Fintype.card A = 1) :
-    Computes (anywhere q X) p 1 (1 : Act Q A A) := by
+    ComputesMatrix (anywhere q X) p 1 (1 : Act Q A A) := by
   let e : A ≃ one := Fintype.equivOfCardEq (h.trans Fintype.card_unit.symm)
   let u : Script (source (allPairs q)) one one := Net.gate (G := source (allPairs q)) () none
   have hq := hp.comp e.symm.injective
-  have hu : Computes (anywhere q X) (p ∘ e.symm) 1 (1 : Act Q one one) := by
+  have hu : ComputesMatrix (anywhere q X) (p ∘ e.symm) 1 (1 : Act Q one one) := by
     refine ⟨u, trivial, (max_self _).le, rfl, ?_,
       ⟨trivial, hq, hq, Set.mem_range_self, Set.mem_range_self⟩,
-      fun M hM => ?_⟩
-    · change 1 ≤ Fintype.card Unit * 1
-      simp
-    rcases hM with ⟨_, _, rfl⟩ | h
-    · rfl
-    cases h
+      Equiv.refl _, fun _ => rfl⟩
+    change 1 ≤ Fintype.card Unit * 1
+    simp
   exact (hu.wires e).of_eq (Matrix.submatrix_one_equiv _).symm
 
-theorem idle [Nonempty A] : Computes (anywhere q X) p 1 (1 : Act Q A A) :=
-  Computes.idle hp fun _ => wait_of_card (A := one) (fun _ _ _ => rfl) rfl
+theorem idle [Nonempty A] : ComputesMatrix (anywhere q X) p 1 (1 : Act Q A A) :=
+  ComputesMatrix.idle hp fun _ => wait_of_card (A := one) (fun _ _ _ => rfl) rfl
 
 omit hp in
 /-- Gates on the single wires. -/
@@ -99,12 +93,12 @@ theorem tensor_mul (u v : A → Matrix.unitaryGroup Q ℂ) : tensor u * tensor v
   piKronecker_mul _ _
 
 theorem two_of_three (u : A → Matrix.unitaryGroup Q ℂ) (e : A ≃ side (Ports.of Bool) one)
-    (hu : u (e.symm (.inr ())) = 1) : Computes (anywhere q X) p 1 (tensor u) := by
+    (hu : u (e.symm (.inr ())) = 1) : ComputesMatrix (anywhere q X) p 1 (tensor u) := by
   have hq := hp.comp e.symm.injective
   have hg := gate_of_card (q := q) (A := Ports.of Bool) (hq.comp Sum.inl_injective) rfl
     ⟨tensor fun i => u (e.symm (.inl i)),
       piKronecker_mem_unitaryGroup fun i => (u (e.symm (.inl i))).property⟩
-  refine (Computes.wires e (Computes.beside hq hg
+  refine (ComputesMatrix.wires e (ComputesMatrix.beside hq hg
     (wait_of_card (A := one) (hq.comp Sum.inr_injective) rfl))).of_eq ?_
   ext y x
   refine (Equiv.prod_comp e.symm fun a => (u a).val (y a) (x a)).symm.trans ?_
@@ -117,7 +111,7 @@ theorem two_of_three (u : A → Matrix.unitaryGroup Q ℂ) (e : A ≃ side (Port
 omit hp in
 /-- Any gates on single wires take two time steps, if there are at least two wires. -/
 theorem singles : ∀ (n : ℕ) (A : Ports) (p : A → X) (_ : p.Injective), Fintype.card A = n →
-    2 ≤ n → ∀ u : A → Matrix.unitaryGroup Q ℂ, Computes (anywhere q X) p 2 (tensor u)
+    2 ≤ n → ∀ u : A → Matrix.unitaryGroup Q ℂ, ComputesMatrix (anywhere q X) p 2 (tensor u)
   | 0, _, _, _, _, h, _ => absurd h (by norm_num)
   | 1, _, _, _, _, h, _ => absurd h (by norm_num)
   | 2, A, p, hp, hA, _, u => by
@@ -154,7 +148,7 @@ theorem singles : ∀ (n : ℕ) (A : Ports) (p : A → X) (_ : p.Injective), Fin
       fun i => u (e.symm (.inl i))
     have h₂ := singles (n + 2) (Ports.of (Fin (n + 2))) _ (hq.comp Sum.inr_injective)
       (Fintype.card_fin _) (by omega) fun i => u (e.symm (.inr i))
-    refine (Computes.wires e (Computes.beside hq h₁ h₂)).of_eq ?_
+    refine (ComputesMatrix.wires e (ComputesMatrix.beside hq h₁ h₂)).of_eq ?_
     ext y x
     refine (Equiv.prod_comp e.symm fun a => (u a).val (y a) (x a)).symm.trans ?_
     exact Fintype.prod_sum_type _
@@ -165,11 +159,11 @@ theorem blocks {I : Type} [Fintype I] [DecidableEq I] (A : I → Ports)
     (hA : ∀ i, Fintype.card (A i) = 1 ∨ Fintype.card (A i) = 2)
     (h : 2 ≤ Fintype.card (Σ i, A i)) {p : (Σ i, A i) → X} (hp : p.Injective)
     (U : ∀ i, Matrix.unitaryGroup (Wire (A i) Q) ℂ) :
-    Computes (A := Ports.of (Σ i, A i)) (anywhere q X) p 3 (joined fun i => (U i).val) := by
+    ComputesMatrix (A := Ports.of (Σ i, A i)) (anywhere q X) p 3 (joined fun i => (U i).val) := by
   have : Nonempty I := (Fintype.card_pos_iff.mp (by omega : 0 < Fintype.card (Σ i, A i))).map
     Sigma.fst
   have hs : ∀ i, ∃ (M : Act Q (A i) (A i)) (w : Matrix.unitaryGroup Q ℂ),
-      Computes (anywhere q X) (fun a => p ⟨i, a⟩) 1 M ∧
+      ComputesMatrix (anywhere q X) (fun a => p ⟨i, a⟩) 1 M ∧
         (U i).val = tensor (fun _ : A i => w) * M := by
     intro i
     have hq : (fun a => p ⟨i, a⟩).Injective := hp.comp sigma_mk_injective
@@ -187,7 +181,7 @@ theorem blocks {I : Type} [Fintype I] [DecidableEq I] (A : I → Ports)
         one_mul])⟩
   choose M w hM hw using hs
   have hN := singles (q := q) _ (Ports.of (Σ i, A i)) p hp rfl h fun a => w a.1
-  refine ((Computes.blocks A p hp M hM).mul hN).of_eq ?_
+  refine ((ComputesMatrix.blocks A p hp M hM).mul hN).of_eq ?_
   rw [show (fun i => (U i).val) = fun i => tensor (fun _ : A i => w i) * M i from funext hw,
     ← joined_mul]
   refine congrArg (· * joined M) ?_
@@ -200,14 +194,17 @@ steps. -/
 theorem of_layers {V : Type} [Fintype V] [DecidableEq V] {Γ : Geometry V}
     (hV : 2 ≤ Fintype.card V) (hΓ : ∀ b, (Γ.cell b).card = 1 ∨ (Γ.cell b).card = 2)
     (Ls : List (Layer Γ KrausGate (fun _ => (Q : Type)) fun _ => (Q : Type)))
-    (hL : ∀ L ∈ Ls, L.Forall KrausGate.ev KrausFamily.IsUnitary) (i : (Circuit.seq Ls).Index) :
+    (hL : ∀ L ∈ Ls, L.Forall KrausGate.ev KrausFamily.IsUnitary) :
     Computes (A := Ports.of V) (anywhere q V) id (3 * Ls.length + 1)
-      ((Circuit.seq Ls).kraus KrausGate.ev i) := by
+      ((Circuit.seq Ls).krausFamily KrausGate.ev) := by
   have : Nonempty (Ports.of V) := Fintype.card_pos_iff.mp (two_pos.trans_le hV)
-  refine Computes.layers (idle Function.injective_id) (fun L hL i => ?_) Ls hL i
-  refine (Computes.wires (LayerBlocks.equiv L) (blocks (LayerBlocks.ports L) ?_
+  refine Computes.layers (idle Function.injective_id) Ls fun L h => ?_
+  choose U hU using fun j => SameOps.of_isUnitary (LayerBlocks.family_unitary L (hL L h) j)
+  refine (Computes.wires (LayerBlocks.equiv L) (((blocks (LayerBlocks.ports L) ?_
     (hV.trans_eq (Fintype.card_congr (LayerBlocks.equiv L)))
-    (LayerBlocks.equiv L).symm.injective _)).of_eq (LayerBlocks.kraus_eq hL i)
+    (LayerBlocks.equiv L).symm.injective U).of_same (L := joinedFamily fun j =>
+      KrausFamily.single (U j).val) ⟨Equiv.ofUnique (∀ _, Unit) Unit, fun _ => rfl⟩).of_same
+        (.joined hU))).of_same (LayerBlocks.sameOps L)
   rintro (b | s)
   · exact (hΓ b).imp (Fintype.card_coe _).trans (Fintype.card_coe _).trans
   exact .inl rfl
@@ -244,9 +241,8 @@ theorem theorem14_unitaryCircuit {Y : SetUp Q} (hw : Y.Valid) :
   obtain ⟨C, hC⟩ := h (allPairs Y.blank) (allPairs_valid _)
   refine ⟨μ, R, C, hμ, fun V _ _ Γ hV hΓ c ε hε => ?_⟩
   intro n t
-  let p : c.toCircuit.Index := default
   obtain ⟨u, ht, -, hk, hv, -, hb⟩ :=
-    PairGates.of_layers (q := Y.blank) hV hΓ c.layers c.isUnitary p
+    PairGates.of_layers (q := Y.blank) hV hΓ c.layers c.isUnitary
   obtain ⟨z, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, hz⟩ := hC Unit _ _ u ht ε hε
   have hm (P : Entrance.Polylog) : P.cost u.events.length ε ≤ P.cost (n * t) ε :=
     P.cost_mono u.events_pos hv hε
@@ -258,7 +254,8 @@ theorem theorem14_unitaryCircuit {Y : SetUp Q} (hw : Y.Valid) :
   · have hn : (u.events.length : ℝ) ≤ (n * t : ℕ) := by exact_mod_cast hv
     exact h₅.trans (mul_le_mul hn (hm _) (Entrance.Polylog.cost_nonneg _ u.events_pos hε)
       (Nat.cast_nonneg _))
-  exact (congrArg (statDist ν.out) (expected_unitaryCircuit c p hb x)).symm.trans_le
+  exact (congrArg (statDist ν.out) ((hb.expected x).trans (funext fun y =>
+    law_unitaryCircuit c y x))).symm.trans_le
     (hz x (V → Q) id I ν hν)
 
 end
