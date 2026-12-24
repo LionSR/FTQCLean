@@ -199,3 +199,6 @@ except those of Theorem 9 and Lemmas 2 to 5, which start with `FTQCLean`.
 - That the procedures of the paper for its own codes have spread one. The procedures here are others.
 - Definition 20 for the polynomial codes over the fields of 11 and 13 elements that correct one error.
 - The schedule of Section 7.2 as printed. The procedures here have other depths and constants.
+- Theorem 14 for the circuits of `QICLean` with gates that are not unitary, such as measurements and
+  resets. Theorem 15 covers them, for gates on consecutive sites of a lattice
+  (`Lattice.theorem15_layeredCircuit`).
