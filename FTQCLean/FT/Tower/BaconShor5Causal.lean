@@ -237,47 +237,6 @@ section Local
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
 
-omit [DecidableEq Q] in
-theorem outs_append_of_notMem {K : Type} {pre R : List (L × BitTower.Instr Q K)} {l : L}
-    (hl : l ∉ pre.map Prod.fst) : BitTower.outs (pre ++ R) l = BitTower.outs R l := by
-  induction pre with
-  | nil => rfl
-  | cons x pre ih =>
-    obtain ⟨l', ins⟩ := x
-    simp only [List.map_cons, List.mem_cons, not_or] at hl
-    simp only [List.cons_append, BitTower.outs, Ne.symm hl.1, ↓reduceIte]
-    exact ih hl.2
-
-theorem nextUse_append_of_notMem {K : Type} {pre R : List (L × BitTower.Instr Q K)} {l : L}
-    (hl : l ∉ pre.map Prod.fst) (q : Q) :
-    BitTower.nextUse (pre ++ R) l q = BitTower.nextUse R l q := by
-  induction pre with
-  | nil => rfl
-  | cons x pre ih =>
-    obtain ⟨l', ins⟩ := x
-    simp only [List.map_cons, List.mem_cons, not_or] at hl
-    simp only [List.cons_append, BitTower.nextUse, Ne.symm hl.1, ↓reduceIte]
-    exact ih hl.2
-
-/-- **The producer of the link entering the first use of a qubit in `rest` is before `rest`.** -/
-theorem prod_mem_pre_of (hP : (P.map Prod.fst).Nodup) {pre rest : List (L × Op Q)}
-    (hpre : pre ++ rest = P) {l : L} {q : Q} {j : L}
-    (hn : BitTower.nextUse (skel P) l q = some j) (ho : q ∈ BitTower.outs (skel P) l)
-    (hj : BitTower.firstUse (skel rest) q = some j) : l ∈ pre.map Prod.fst := by
-  by_contra hl
-  have hl' : l ∉ (skel pre).map Prod.fst := by rwa [map_fst_skel]
-  rw [← hpre, skel_append] at hn ho
-  rw [nextUse_append_of_notMem hl'] at hn
-  rw [outs_append_of_notMem hl'] at ho
-  have hnd : ((skel rest).map Prod.fst).Nodup := by
-    rw [map_fst_skel]
-    have h := hpre ▸ hP
-    rw [List.map_append] at h
-    exact (List.nodup_append.mp h).2.1
-  have h1 := BitTower.lpos_lt_of_nextUse hnd hn
-  have h2 := BitTower.lpos_firstUse_le hnd hj ho
-  omega
-
 theorem prod_mem_pre (hP : (P.map Prod.fst).Nodup) {pre rest : List (L × Op Q)}
     (hpre : pre ++ rest = P) {k : Lnk P} {q : Q} {j : L} (hc : k.cons = j) (hq : k.val.2 = q)
     (hj : BitTower.firstUse (skel rest) q = some j) : k.val.1 ∈ pre.map Prod.fst := by
@@ -650,11 +609,6 @@ theorem bornLawI_injD [DecidableEq Out] {wl : C.Q → C.L} (hok : InjOK C R wl)
     Fintype.card_fun, Fintype.card_bool, nsmul_eq_mul]
   push_cast
   field_simp
-
-theorem simF_reb {O : Type} (b : C.L → Bool) (ro : (C.L → Bool) → O) (wl : C.Q → C.L)
-    (F : IL C R → Fault) : simF (reb C b ro) R wl F = simF C R wl F := by
-  funext s
-  rfl
 
 end Circ
 

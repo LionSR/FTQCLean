@@ -88,19 +88,6 @@ open HilbertStrip MemEC BlockCode SteaneCh PauliFrame.TInjection
 
 /-! ### Reindexing a memory-controlled instrument -/
 
-theorem CKFam.step_uni_congr {X M I J : Type} [Fintype X] [Fintype M] [DecidableEq M]
-    [Fintype I] [Fintype J] (e : I ≃ J) {op : M → I → Matrix X X ℂ} {nxt : M → I → M}
-    {op' : M → J → Matrix X X ℂ} {nxt' : M → J → M} (hop : ∀ m i, op' m (e i) = op m i)
-    (hnxt : ∀ m i, nxt' m (e i) = nxt m i) :
-    (CKFam.uni I op nxt).step = (CKFam.uni J op' nxt').step := by
-  funext ρ m''
-  simp only [CKFam.step]
-  refine Finset.sum_congr rfl fun m _ => ?_
-  change ∑ i : I, (if nxt m i = m'' then op m i * ρ m * (op m i)ᴴ else 0) =
-    ∑ i : J, (if nxt' m i = m'' then op' m i * ρ m * (op' m i)ᴴ else 0)
-  rw [← e.sum_comp]
-  simp only [hop, hnxt]
-
 /-! ### Summing the memory over the fibres of a projection -/
 
 section Fibre

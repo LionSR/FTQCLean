@@ -151,12 +151,6 @@ theorem pauliM_mul_ket0bra (o : F2) : pauliM o 0 * ket0bra o = hZ o := by
   rcases f2_cases a with rfl | rfl <;> rcases f2_cases b with rfl | rfl <;>
     rcases f2_cases o with rfl | rfl <;> simp
 
-theorem ket0bra_mul_projF2 (x : F2) : ket0bra x * projF2 x = ket0bra x := by
-  ext a b
-  simp only [Matrix.mul_apply, ket0bra, projF2, Matrix.of_apply, diagonal_apply]
-  rcases f2_cases a with rfl | rfl <;> rcases f2_cases b with rfl | rfl <;>
-    rcases f2_cases x with rfl | rfl <;> simp
-
 theorem projF2_mul_self (a : F2) : projF2 a * projF2 a = projF2 a := by
   rw [projF2, diagonal_mul_diagonal]
   congr 1
