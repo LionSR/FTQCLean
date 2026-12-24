@@ -239,6 +239,24 @@ theorem ofGenerators_isBasis (M : κ → Pauli ι) (hH : ∀ i, (M i).IsHermitia
     (ofGenerators M hH hc hi).IsBasis M :=
   ⟨rfl, hi⟩
 
+/-- Every isotropic subspace of the symplectic space is the space of classes of some
+stabilizer: choose a basis and lift it to commuting Hermitian Paulis. -/
+theorem exists_hat_eq {V : Submodule F2 (Symp ι F2)} (hV : Symp.IsIsotropic V) :
+    ∃ S : StabCode ι, S.hat = V := by
+  let b := Module.finBasis F2 V
+  let M : Fin (Module.finrank F2 V) → Pauli ι := fun i => Pauli.herm (b i).val
+  have hH : ∀ i, (M i).IsHermitian := fun i => Pauli.isHermitian_herm _
+  have hc : ∀ i j, Commute (M i) (M j) := fun i j => by
+    rw [Pauli.commute_iff, Pauli.toSymp_herm, Pauli.toSymp_herm]
+    exact Symp.isIsotropic_iff.1 hV _ (b i).property _ (b j).property
+  have hfun : (fun i => (M i).toSymp) = V.subtype ∘ b := funext fun i => Pauli.toSymp_herm _
+  have hi : GenPauli.IsIndependent M := by
+    rw [GenPauli.isIndependent_iff, hfun]
+    exact b.linearIndependent.map' V.subtype V.ker_subtype
+  refine ⟨ofGenerators M hH hc hi, ?_⟩
+  rw [(ofGenerators_isBasis M hH hc hi).isGeneratedBy.hat_eq, hfun, Set.range_comp,
+    Submodule.span_image, b.span_eq, Submodule.map_top, Submodule.range_subtype]
+
 /-- Every stabilizer has a basis, with `r` members (Gottesman, Section 3.3, p. 47). -/
 theorem exists_isBasis (S : StabCode ι) : ∃ M : Fin S.rank → Pauli ι, S.IsBasis M := by
   have b : Basis (Fin S.rank) F2 S.hat := Module.finBasis F2 S.hat

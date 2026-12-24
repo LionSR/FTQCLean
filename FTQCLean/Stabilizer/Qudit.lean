@@ -18,6 +18,7 @@ import FTQCLean.Quantum.Code.Distance
 import FTQCLean.Quantum.Code.Singleton
 import FTQCLean.Stabilizer.Distance
 import FTQCLean.Stabilizer.FiveRegister
+import FTQCLean.Symplectic.GilbertVarshamov
 import FTQCLean.Stabilizer.Hilbert.PauliBridge
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Module.ZMod
@@ -180,23 +181,7 @@ Pauli operators of weight `j` (Gottesman, eq. (7.12), p. 111, for qudits). -/
 theorem card_symp_weight_eq (p : ℕ) [Fact p.Prime] (j : ℕ) :
     Nat.card {v : Symp ι (ZMod p) // Symp.weight v = j} =
       (Fintype.card ι).choose j * (p ^ 2 - 1) ^ j := by
-  classical
-  let e : Symp ι (ZMod p) ≃ (ι → ZMod p × ZMod p) :=
-    { toFun := fun v i => (v (Sum.inl i), v (Sum.inr i))
-      invFun := fun f => Sum.elim (fun i => (f i).1) (fun i => (f i).2)
-      left_inv := fun v => funext fun x => by cases x <;> rfl
-      right_inv := fun _ => funext fun _ => rfl }
-  have hw : ∀ v : Symp ι (ZMod p), Symp.weight v = hammingNorm (e v) := fun v => by
-    simp only [Symp.weight, Symp.support, hammingNorm]
-    congr 1
-    ext i
-    by_cases h1 : v (Sum.inl i) = 0 <;> simp [e, h1]
-  have e' :
-      {v : Symp ι (ZMod p) // Symp.weight v = j} ≃
-        {y : ι → ZMod p × ZMod p // hammingNorm y = j} :=
-    Equiv.subtypeEquiv e fun v => by rw [hw v]
-  rw [Nat.card_congr e', Nat.card_eq_fintype_card, Fintype.card_subtype, card_hammingNorm_eq,
-    Fintype.card_prod, ZMod.card, ← sq, mul_comm]
+  simpa using Symp.card_weight_eq_of_field (ι := ι) (K := ZMod p) j
 
 /-- On `n` qudits of prime dimension `p`, there are `∑ j < d, n.choose j * (p ^ 2 - 1) ^ j`
 classes of Pauli operators of weight less than `d`. -/
@@ -204,16 +189,8 @@ theorem card_symp_weight_lt (p : ℕ) [Fact p.Prime] (d : ℕ) :
     Nat.card {v : Symp ι (ZMod p) // Symp.weight v < d} =
       ∑ j ∈ Finset.range d, (Fintype.card ι).choose j * (p ^ 2 - 1) ^ j := by
   classical
-  rw [Nat.card_eq_fintype_card, Fintype.card_subtype,
-    card_eq_sum_card_fiberwise (f := Symp.weight) (t := Finset.range d)
-      (fun v hv => by simpa using hv)]
-  refine Finset.sum_congr rfl fun j hj => ?_
-  rw [← card_symp_weight_eq (ι := ι) p j, Nat.card_eq_fintype_card, Fintype.card_subtype,
-    Finset.filter_filter]
-  congr 1
-  ext v
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_range] at hj ⊢
-  omega
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simpa using Symp.card_weight_lt_of_field (ι := ι) (K := ZMod p) d
 
 section MatrixBridge
 

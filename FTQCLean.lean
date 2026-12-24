@@ -1863,6 +1863,7 @@ import FTQCLean.Stabilizer.ShadowEnumerator
 import FTQCLean.Stabilizer.Subsystem
 import FTQCLean.Stabilizer.Syndrome
 import FTQCLean.Symplectic.Basic
+import FTQCLean.Symplectic.GilbertVarshamov
 import FTQCLean.Symplectic.Reindex
 import FTQCLean.Symplectic.Weight
 import FTQCLean.Codes.Quantum.Distillation
