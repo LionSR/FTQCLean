@@ -11,8 +11,8 @@ import QICLean.Circuit.Geometry.Graph
 # Theorem 15 for layered circuits on a lattice
 
 Theorem 15 of Aharonov and Ben-Or, for the circuits of `QICLean`: layers of arbitrary gates on
-disjoint cells, where the qudits are sites of a lattice and every cell is a set of consecutive sites
-on a line. The gates are trace-preserving Kraus families, for example unitaries, measurements,
+disjoint cells, where the qudits are sites of a lattice and every cell of a layer is a set of
+consecutive sites on a line. The gates are trace-preserving Kraus families, for example unitaries, measurements,
 resets and noise. One layer is one time step. The gates of a layer do not depend on earlier
 measurement outcomes, except through the qudits.
 -/
