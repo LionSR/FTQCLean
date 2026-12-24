@@ -165,22 +165,29 @@ theorem CliffBranch.isFTGate (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroStat
 
 /-! ### The teleported measurements -/
 
-/-- **The data of the teleported measurement of `U_a`** in the block with the frame `F`. -/
-noncomputable def StateData.teleData (A : StateData lam) (F : S.Frame lam κ)
-    (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) (hd : S.DistGE (2 * t + 1)) (a : ℕ) :
-    TeleData S lam κ t where
+/-- **The data of the teleported measurement of a logical Clifford involution `C`** in the block
+with the frame `F`, with a reset gate mapping the encoded Bell pair to the ancilla of `C`. -/
+noncomputable def _root_.Magic133Det.TeleData.ofInvolution (F : S.Frame lam κ)
+    (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) (hd : S.DistGE (2 * t + 1))
+    (C : _root_.Clifford lam) (hCC : C * C = 1) : TeleData S lam κ t where
   F := F
   z := z
   hMin := hMin
   hd := hd
-  C := A.meas a
-  hCC := A.meas_mul_self a
-  V := (exists_resetGate F z (A.meas a : Matrix.unitaryGroup (lam → F2) ℂ).property
+  C := C
+  hCC := hCC
+  V := (exists_resetGate F z (C : Matrix.unitaryGroup (lam → F2) ℂ).property
     (encodedGate_mul_encoderMatrix F z _)).choose
-  hVu := (exists_resetGate F z (A.meas a : Matrix.unitaryGroup (lam → F2) ℂ).property
+  hVu := (exists_resetGate F z (C : Matrix.unitaryGroup (lam → F2) ℂ).property
     (encodedGate_mul_encoderMatrix F z _)).choose_spec.1
-  hV := (exists_resetGate F z (A.meas a : Matrix.unitaryGroup (lam → F2) ℂ).property
+  hV := (exists_resetGate F z (C : Matrix.unitaryGroup (lam → F2) ℂ).property
     (encodedGate_mul_encoderMatrix F z _)).choose_spec.2
+
+/-- **The data of the teleported measurement of `U_a`** in the block with the frame `F`. -/
+noncomputable def StateData.teleData (A : StateData lam) (F : S.Frame lam κ)
+    (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) (hd : S.DistGE (2 * t + 1)) (a : ℕ) :
+    TeleData S lam κ t :=
+  TeleData.ofInvolution F z hMin hd (A.meas a) (A.meas_mul_self a)
 
 /-- The readout gates of the ancilla pair that is not used in a round of the measurement of
 `U_a`. -/

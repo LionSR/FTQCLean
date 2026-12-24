@@ -55,10 +55,8 @@ syndrome `s` of the reported values, choose a Pauli `Q(s)` of syndrome `s`, and 
 * `Lemma135Derived.measBlocksQ_derived_isFTPrep`: **Lemma 13.5, deterministic, with derived
   correction**: no `U_c`, no `hv`; the measured operators only need fault-tolerant gate gadgets
   (any `IsLogicalOrder`, for example non-transversal ones through `of_isFTGate`).
-* `Lemma135Derived.lemma135_deterministic`: the full statement. For `V ∈ C₃`, a basis `P_a` of
-  the stabilizer of `|ξ⟩` and a code with fault-tolerant gadgets for every Clifford gate, there is
-  a Pauli `Q` of the observed syndrome, `V Q V†` is Clifford, and the gadget with its correction
-  prepares `V |ξ⟩` fault-tolerantly.
+* The statements of Lemma 13.5 with the measurement rounds constructed from gadgets are in
+  `FTQCLean.FT.Lemma135.Statement`.
 * `SteaneDerived.tPlus_derived_isFTPrep`: the deterministic Steane `T|+⟩` of
   `SteaneMagicDet.tPlus_isFTPrep`, now with `V = T̄`, `P = X̄`, `ξ = |+⟩` and the correction
   derived (`Q = Z` for the outcome `1`).
@@ -727,38 +725,6 @@ theorem measBlocksQ_derived_isFTPrep {V : Matrix (lam → F2) (lam → F2) ℂ}
       (f₀ + (IdealDecoder.blockFaults sA sB t k + sC)) :=
   IdealDecoder.measBlocksQ_correct_isFTPrep hU hA hB hC hB₀
     (fun y => correction_mulVec hV hM hS hξ hξ0 oA hQ y) ψ
-
-/-- **Lemma 13.5 (Gottesman), deterministic form, in full.** Let `V ∈ C₃`, let
-`P_0, …, P_{k-1}` be a basis of the stabilizer of a stabilizer state `|ξ⟩`, and let the code have
-a fault-tolerant gate branch `gad W` (with `sC` faults) for **every** logical Clifford gate `W`.
-Measure the Clifford operators `U_a = V P_a V†` as in `measBlocksQ_derived_isFTPrep`. Then for the
-reported values there is a Pauli `Q` with that syndrome, the correction `V Q V†` is a Clifford gate
-(as are the `U_a`), and applying its gadget prepares `V |ξ⟩` fault-tolerantly. -/
-theorem lemma135_deterministic {V : Matrix.unitaryGroup (lam → F2) ℂ}
-    (hV3 : V ∈ Clifford.hierarchy lam 3) {S : StabCode lam} {k : ℕ} {M : ℕ → Pauli lam}
-    (hM : S.IsBasis fun i : Fin k => M i) (hS : S.numLogical = 0) {ξ : (lam → F2) → ℂ}
-    (hξ : ξ ∈ S.codeSpace) (hξ0 : ξ ≠ 0)
-    (gad : Matrix.unitaryGroup (lam → F2) ℂ → Matrix (∀ i, X i) (∀ i, X i) ℂ) {sC : ℕ}
-    (hgad : ∀ W ∈ Clifford lam, D.IsFTGate (W : Matrix (lam → F2) (lam → F2) ℂ) (gad W) sC)
-    {U : ℕ → Matrix (∀ i, X i) (∀ i, X i) ℂ}
-    (hU : ∀ a < k, D.IsLogicalOrder 2 (U a) (conjOps (V : Matrix (lam → F2) (lam → F2) ℂ) M a))
-    {A B : ℕ → ℕ → Matrix (∀ i, X i) (∀ i, X i) ℂ} {sA sB : ℕ → ℕ → ℕ} {oA : ℕ → ℕ → ZMod 2}
-    (hA : ∀ a < k, ∀ i ≤ 2 * t, IsQuditRound (U a) (sA a i) (oA a i) (A a i))
-    (hB : ∀ a < k, ∀ j < 2 * t, D.IsFTEC (B a j) (sB a j)) {B₀ : Matrix (∀ i, X i) (∀ i, X i) ℂ}
-    {f₀ : ℕ} (hB₀ : D.IsFTEC B₀ f₀) (ψ : (∀ i, X i) → ℂ) :
-    (∀ a, teleportCorr V (M a) ∈ Clifford lam) ∧
-      ∃ Q : Pauli lam, Pauli.syndrome (fun i : Fin k => M i) Q = (fun i : Fin k => qmaj t (oA i)) ∧
-        teleportCorr V Q ∈ Clifford lam ∧
-        D.IsFTPrep ((V : Matrix (lam → F2) (lam → F2) ℂ) *ᵥ ξ)
-          (gad (teleportCorr V Q) *ᵥ (IdealDecoder.measBlocks A B t k *ᵥ (B₀ *ᵥ ψ)))
-          (f₀ + (IdealDecoder.blockFaults sA sB t k + sC)) := by
-  refine ⟨fun a => teleportCorr_mem_clifford hV3 (M a), ?_⟩
-  obtain ⟨Q, hQ⟩ := hM.exists_syndrome_eq fun i : Fin k => qmaj t (oA i)
-  have hcl := teleportCorr_mem_clifford hV3 Q
-  refine ⟨Q, hQ, hcl, ?_⟩
-  have hC := hgad _ hcl
-  rw [coe_teleportCorr] at hC
-  exact measBlocksQ_derived_isFTPrep V.property hM.isGeneratedBy hS hξ hξ0 hU hA hB hQ hC hB₀ ψ
 
 end Lemma135Derived
 

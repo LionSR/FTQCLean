@@ -2696,6 +2696,7 @@ import FTQCLean.FT.Lemma135.MagicCode
 import FTQCLean.FT.Lemma135.MagicPrep
 import FTQCLean.FT.Lemma135.MeasRound
 import FTQCLean.FT.Lemma135.QuditVerifiedCat
+import FTQCLean.FT.Lemma135.Statement
 import FTQCLean.FT.ExRec.HilbertMemoryInjLevel
 import FTQCLean.FT.ExRec.HilbertMemoryInjRect
 import FTQCLean.FT.Universal.AnyInput
@@ -3094,7 +3095,6 @@ import FTQCLean.Stabilizer.KunnethSystole
 import FTQCLean.Stabilizer.ToricDistance
 import FTQCLean.Stabilizer.ColumnWeight
 import FTQCLean.FT.Hamiltonian.LevelReduction
-import FTQCLean.FT.Lemma135.DerivedCorrection
 import FTQCLean.FT.ExRec.HilbertMalignantF
 import FTQCLean.FT.Hamiltonian.GateSetThreshold
 import FTQCLean.FT.Coherent.InjectOverhead
@@ -3135,7 +3135,6 @@ import FTQCLean.FT.Magic133Det.CtrlRound
 import FTQCLean.FT.Magic133Det.CtrlTeleport
 import FTQCLean.FT.Magic133Det.DetMagic
 import FTQCLean.FT.Magic133Det.MuxRound
-import FTQCLean.FT.Magic133Det.OrderR
 import FTQCLean.FT.Magic133Det.Selection
 import FTQCLean.Clifford.DenseBlock
 import FTQCLean.Clifford.DenseDiagonal
