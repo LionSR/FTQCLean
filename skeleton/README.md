@@ -5,7 +5,8 @@ designed: the core definitions as real Lean, and the target statements of the it
 reference as theorems whose proofs are still `sorry`.
 
 There are no target statements here at present: the last one, Gottesman's Theorem 6.9, is proved in
-`FTQCLean/Clifford/Matrix/Universality.lean`.
+`FTQCLean/Clifford/Matrix/Universality.lean`. While there is none, `lake build FTQCSkel` reports a
+missing directory; `lake build` is not affected.
 
 - It is a separate Lake library, `FTQCSkel` (`skeleton/FTQCSkel/A/B.lean` is the module
   `FTQCSkel.A.B`). It is not part of `FTQCLean`, is not built by `lake build`, and never imports
