@@ -135,24 +135,12 @@ theorem computes_layers [Nonempty V] (h : OnLines Γ pos w)
     (hL : ∀ L ∈ Ls, L.Forall KrausGate.ev KrausFamily.IsTP) :
     Computes (A := Ports.of V) (segmentLines X d w).shape pos (1 * Ls.length + 1)
       ((Circuit.seq Ls).krausFamily KrausGate.ev) := by
-  have : Nonempty (Ports.of V) := ‹Nonempty V›
-  have h₁ : (KrausFamily.single (1 : Act X one one)).IsTP := by
-    rw [KrausFamily.isTP_iff_effect_eq_one, KrausFamily.effect_single, conjTranspose_one, one_mul]
-  refine Computes.layers (ComputesMatrix.idle h.injective fun v => computes_site (pos v) h₁)
-    Ls fun L hm => ?_
-  have : Nonempty (L.cells ⊕ L.Free) :=
-    ((LayerBlocks.equiv L).nonempty_congr.mp this).map Sigma.fst
-  have ht := LayerBlocks.family_tp L (hL L hm)
-  refine (Computes.wires (LayerBlocks.equiv L) (Computes.blocks (LayerBlocks.ports L) _
-    (h.injective.comp (LayerBlocks.equiv L).symm.injective) _ ?_)).of_same
-    (LayerBlocks.sameOps L)
-  rintro (b | s)
-  · obtain ⟨x, μ, k, hk, hb⟩ := h.cells b
-    refine computes_segment (x := x) (μ := μ) (h.injective.comp Subtype.val_injective) hk ?_
-      (ht (.inl b))
-    exact (Set.range_comp pos (Subtype.val : Γ.cell b → V)).trans
-      ((congrArg (pos '' ·) Subtype.range_coe).trans hb)
-  exact computes_site (pos s) (ht (.inr s))
+  refine Computes.circuit h.injective (fun b K hK => ?_) (fun v _ hK => computes_site (pos v) hK)
+    Ls hL
+  obtain ⟨x, μ, k, hk, hb⟩ := h.cells b
+  refine computes_segment (x := x) (μ := μ) (h.injective.comp Subtype.val_injective) hk ?_ hK
+  exact (Set.range_comp pos (Subtype.val : Γ.cell b → V)).trans
+    ((congrArg (pos '' ·) Subtype.range_coe).trans hb)
 
 /-- **Theorem 15 of Aharonov and Ben-Or for the layered circuits of `QICLean`**, on lattices of
 dimension `d + 1`. The qudits of the circuit are at the sites `pos` of the lattice. Its layers `Ls`

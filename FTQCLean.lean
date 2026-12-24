@@ -328,6 +328,7 @@ import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Cone
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.CorrectedStep
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.DeepRecovery
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Existence
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.LayeredCircuits
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Locality
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.ManyFaults
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.ManyFaultsCoding
@@ -350,8 +351,6 @@ import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.TowerCode
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.TowerGadgets
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.TowerProcedures
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.TowerRecovery
-import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.LocalCircuits
-import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.UnitaryCircuits
 import FTQCLean.FT.AharonovBenOr.Computation.DigitPress.Compiler
 import FTQCLean.FT.AharonovBenOr.Computation.DigitPress.Files
 import FTQCLean.FT.AharonovBenOr.Computation.Digits.Comparison

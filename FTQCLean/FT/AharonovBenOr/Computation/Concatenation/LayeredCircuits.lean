@@ -1,0 +1,197 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.SharedNoise
+import FTQCLean.FT.AharonovBenOr.Lattice.Layers
+
+/-!
+# Theorem 14 for layered circuits of arbitrary gates
+
+Theorem 14 of Aharonov and Ben-Or for source circuits of any alphabet of gates on a bounded
+number of qudits, and for the circuits of `QICLean`: layers of arbitrary trace-preserving gates on
+disjoint cells of at most `w + 1` qudits, for example unitaries, measurements, resets and noise.
+One layer is one time step. The gates of a layer do not depend on earlier measurement outcomes,
+except through the qudits. Unitary circuits are the special case `theorem14_unitaryCircuit`.
+-/
+
+open Matrix Finset QuantumCircuit ManyBody
+
+namespace FTQCLean.AharonovBenOr.Network
+
+noncomputable section
+
+open ComputationCode Target
+
+attribute [local instance] TwoBlockSumBoundary.PolynomialFrame.Thirteen.prime
+
+variable {T : Ports}
+
+/-- **Theorem 14 of Aharonov and Ben-Or for every bounded source alphabet.** Every universal gate
+set `Y` has a threshold `μ > 0` and a reading rule `V` such that, for every bound `b`, the circuits
+of any alphabet `K` of gates on fewer than `b` qudits have simulations over `Y` with
+polylogarithmic overhead, whose output is within `ε` of the ideal one for noise of strength at most
+`μ`. The space is counted against the space of the source circuit. -/
+theorem theorem14_bounded {Y : SetUp T} (hw : Y.Valid) :
+    ∃ (μ : ℝ) (V : VotingRule T T), 0 < μ ∧ ∀ b : ℕ, ∃ C : Launch.Cost,
+      ∀ K : Alphabet T, K.Bounded b →
+      ∀ (J : Type) (A B : Ports) [Nonempty A] [Nonempty B] (u : Net K J A B), u.Timed →
+      ∀ ε : ℝ, 0 < ε →
+        ∃ z : Seam.Panel (alphabet Y) A B,
+          (∃ r, V.Reads r z.read) ∧ C.Holds u z ε ∧ Launch.Physical z u μ ε := by
+  obtain ⟨_, _, _, h, _⟩ := PolynomialBase.Thirteen.exists_code two_pos
+  let _ := h.sites
+  let _ := hw.alphabet_size
+  obtain ⟨Z, _, hz⟩ := h.theorem14_selected_hardware PolynomialBase.letters_finite le_rfl
+  obtain ⟨g, a, D, hp, hall⟩ := hz T _ (Alphabet.universal_target hw)
+  refine ⟨D.threshold, Transit.rule Z g a, hp, fun b => ?_⟩
+  obtain ⟨w, d, C, ha⟩ := hall b
+  refine ⟨C, fun K hK J A B _ _ u ht ε he => ?_⟩
+  obtain ⟨⟨z, hb⟩, hh⟩ := ha K hK J A B u ht ε he
+  obtain ⟨hc, hm⟩ := hh z hb
+  exact ⟨z, hb.reads, hc, hm⟩
+
+/-- All trace-preserving gates on at most `w + 1` wires. -/
+def cells (X : Ports) (w : ℕ) : Alphabet X where
+  Symbol := Σ k : Fin (w + 1),
+    Σ r : ℕ, { K : Fin r → Act X (Ports.of (Fin (k.val + 1))) (Ports.of (Fin (k.val + 1))) //
+      Kraus.IsTP K }
+  input g := Ports.of (Fin (g.1.val + 1))
+  output g := Ports.of (Fin (g.1.val + 1))
+  gate g := ⟨Fin g.2.1, g.2.2.val⟩
+  complete g := g.2.2.property
+
+theorem cells_bounded (X : Ports) (w : ℕ) : (cells X w).Bounded (w + 1) := fun g => by
+  change 0 < arity (Ports.of (Fin (g.1.val + 1))) (Ports.of (Fin (g.1.val + 1))) ∧
+    arity (Ports.of (Fin (g.1.val + 1))) (Ports.of (Fin (g.1.val + 1))) ≤ w + 1
+  rw [arity, max_self]
+  change 0 < Fintype.card (Fin (g.1.val + 1)) ∧ Fintype.card (Fin (g.1.val + 1)) ≤ w + 1
+  rw [Fintype.card_fin]
+  have := g.1.isLt
+  omega
+
+/-- Gates of `cells` at any sites. -/
+abbrev Cells.anywhere (X : Ports) (w : ℕ) (Z : Type) : Shape (cells X w) Z := fun _ _ _ => True
+
+/-- A trace-preserving gate on at most `w + 1` wires takes one time step. -/
+theorem computes_cell {X A : Ports} {w : ℕ} {Z : Type} {p : A → Z} (hp : p.Injective)
+    (hA : 0 < Fintype.card A) (hw : Fintype.card A ≤ w + 1) {K : Device X A A} (hK : K.IsTP) :
+    Computes (Cells.anywhere X w Z) p 1 K := by
+  set k := Fintype.card A - 1
+  let e : A ≃ Ports.of (Fin (k + 1)) := Fintype.equivFinOfCardEq (by omega)
+  let f : Wire (Ports.of (Fin (k + 1))) X ≃ Wire A X := move X e.symm
+  let a := Fintype.equivFin K.Index
+  let g : (cells X w).Symbol := ⟨⟨k, by omega⟩, Fintype.card K.Index,
+    fun i => (K.reindex f f).op (a.symm i),
+    (Equiv.sum_comp a.symm fun i => ((K.reindex f f).op i)ᴴ * (K.reindex f f).op i).trans
+      (hK.reindex f f)⟩
+  let u : Script (cells X w) (Ports.of (Fin (k + 1))) (Ports.of (Fin (k + 1))) :=
+    Net.gate (G := cells X w) () g
+  have hq := hp.comp e.symm.injective
+  have hu : Computes (Cells.anywhere X w Z) (p ∘ e.symm) 1 (K.reindex f f) := by
+    refine ⟨u, trivial, (max_self _).le, rfl, ?_,
+      ⟨trivial, hq, hq, Set.mem_range_self, Set.mem_range_self⟩, a,
+      fun i => congrArg (K.reindex f f).op (a.symm_apply_apply i)⟩
+    change 1 ≤ Fintype.card (Fin (k + 1)) * 1
+    simp
+  refine (hu.wires e).of_same ⟨Equiv.refl _, fun i => ?_⟩
+  ext y z
+  exact congrArg₂ (K.op i) (f.apply_symm_apply y) (f.apply_symm_apply z)
+
+/-- **Theorem 14 of Aharonov and Ben-Or for the layered circuits of `QICLean`.** Every universal
+gate set `Y` has a threshold `μ > 0` such that a circuit of `L` layers `Ls` of arbitrary
+trace-preserving gates on cells of `1` to `w + 1` qudits has, for every `ε > 0`, a fault-tolerant
+circuit over `Y` with polylogarithmic overhead over `n` qudits, `t = L + 1` time steps and `n t`
+locations. On every input word `x`, under every adversarial local stochastic noise with rates at
+most `μ`, its output law is within `ε` in statistical distance of the distribution
+`y ↦ ⟨y| E(|x⟩⟨x|) |y⟩`, where `E` is the channel of the circuit. -/
+theorem theorem14_layeredCircuit {Y : SetUp T} (hw : Y.Valid) :
+    ∃ (μ : ℝ) (R : VotingRule T T), 0 < μ ∧ ∀ w : ℕ, ∃ C : Launch.Cost,
+      ∀ (V : Type) [Fintype V] [DecidableEq V] [Nonempty V] (Γ : Geometry V),
+      (∀ b, 0 < (Γ.cell b).card ∧ (Γ.cell b).card ≤ w + 1) →
+      ∀ (Ls : List (Layer Γ KrausGate (fun _ => (T : Type)) fun _ => (T : Type))),
+      (∀ L ∈ Ls, L.Forall KrausGate.ev KrausFamily.IsTP) → ∀ ε : ℝ, 0 < ε →
+        let n := Fintype.card V
+        let t := Ls.length + 1
+        ∃ z : Seam.Panel (alphabet Y) (Ports.of V) (Ports.of V),
+          z.rows.net.events.Nodup ∧ z.rows.net.Timed ∧
+          (z.rows.net.space : ℝ) ≤ n * C.program.space.cost (n * t) ε ∧
+          (z.rows.net.ticks : ℝ) ≤ t * C.program.time.cost (n * t) ε ∧
+          (z.rows.net.events.length : ℝ) ≤ (n * t : ℕ) * C.program.size.cost (n * t) ε ∧
+          (Fintype.card z.pins : ℝ) ≤ n * C.input.cost (n * t) ε ∧
+          (Fintype.card z.outputs : ℝ) ≤ n * C.output.cost (n * t) ε ∧
+          (∃ r, R.Reads r z.read) ∧
+          ∀ (x : V → T) (I : Type) [Fintype I]
+            (ν : AdvNoise (z.rows.noisyCircuit (x ∘ z.source) z.read) I),
+            (∀ l, ν.rate l ≤ μ) → statDist ν.out (fun y =>
+              (((Circuit.seq Ls).krausFamily KrausGate.ev).map (single x x 1) y y).re) ≤ ε := by
+  obtain ⟨μ, R, hμ, h⟩ := theorem14_bounded hw
+  refine ⟨μ, R, hμ, fun w => ?_⟩
+  obtain ⟨C, hC⟩ := h (w + 1)
+  refine ⟨C, fun V _ _ _ Γ hΓ Ls hL ε hε => ?_⟩
+  intro n t
+  have : Nonempty (Ports.of V) := ‹Nonempty V›
+  obtain ⟨u, ht, hs, hk, hv, -, hb⟩ := Computes.circuit (σ := Cells.anywhere T w V)
+    Function.injective_id (fun b K hK => computes_cell (Subtype.val_injective)
+      ((Fintype.card_coe (Γ.cell b)).symm ▸ (hΓ b).1)
+      ((Fintype.card_coe (Γ.cell b)).symm ▸ (hΓ b).2) hK)
+    (fun v K hK => computes_cell (fun _ _ _ => rfl) Fintype.card_pos (by
+      change Fintype.card Unit ≤ w + 1
+      simp) hK) Ls hL
+  rw [one_mul] at hk hv
+  obtain ⟨z, h₈, hc, hz⟩ := hC (cells T w) (cells_bounded T w) Unit _ _ u ht ε hε
+  have hm (P : Entrance.Polylog) : P.cost u.events.length ε ≤ P.cost (n * t) ε :=
+    P.cost_mono u.events_pos hv hε
+  have h₀ (P : Entrance.Polylog) : 0 ≤ P.cost u.events.length ε := P.cost_nonneg u.events_pos hε
+  have hs : (u.space : ℝ) ≤ n := by exact_mod_cast hs
+  have hv : (u.events.length : ℝ) ≤ (n * t : ℕ) := by exact_mod_cast hv
+  refine ⟨z, hc.once, hc.timed,
+    hc.work.space.trans (mul_le_mul hs (hm _) (h₀ _) (Nat.cast_nonneg _)), ?_,
+    hc.work.size.trans (mul_le_mul hv (hm _) (h₀ _) (Nat.cast_nonneg _)),
+    hc.pins.trans (mul_le_mul_of_nonneg_left (hm _) (Nat.cast_nonneg _)),
+    hc.endPins.trans (mul_le_mul_of_nonneg_left (hm _) (Nat.cast_nonneg _)), h₈,
+    fun x I _ ν hν => ?_⟩
+  · have hh := hc.work.time
+    rw [hk] at hh
+    exact hh.trans (mul_le_mul_of_nonneg_left (hm _) (Nat.cast_nonneg _))
+  exact (congrArg (statDist ν.out) ((hb.expected x).trans (law_eq_map _ x))).symm.trans_le
+    (hz.statDist_advNoise x id ν hν)
+
+/-- **Theorem 14 of Aharonov and Ben-Or for the unitary circuits of `QICLean`.** Every universal
+gate set `Y` has a threshold `μ > 0` such that a circuit `c` of `L` layers of arbitrary unitaries on
+cells of `1` to `w + 1` qudits has, for every `ε > 0`, a fault-tolerant circuit over `Y` with
+polylogarithmic overhead over `n` qudits, `t = L + 1` time steps and `n t` locations. On every
+input word `x`, under every adversarial local stochastic noise with rates at most `μ`, its output
+law is within `ε` in statistical distance of the distribution `y ↦ ‖⟨y| c |x⟩‖ ^ 2`. -/
+theorem theorem14_unitaryCircuit {Y : SetUp T} (hw : Y.Valid) :
+    ∃ (μ : ℝ) (R : VotingRule T T), 0 < μ ∧ ∀ w : ℕ, ∃ C : Launch.Cost,
+      ∀ (V : Type) [Fintype V] [DecidableEq V] [Nonempty V] (Γ : Geometry V),
+      (∀ b, 0 < (Γ.cell b).card ∧ (Γ.cell b).card ≤ w + 1) →
+      ∀ (c : UnitaryCircuit Γ fun _ => (T : Type)) (ε : ℝ), 0 < ε →
+        let n := Fintype.card V
+        let t := c.layers.length + 1
+        ∃ z : Seam.Panel (alphabet Y) (Ports.of V) (Ports.of V),
+          z.rows.net.events.Nodup ∧ z.rows.net.Timed ∧
+          (z.rows.net.space : ℝ) ≤ n * C.program.space.cost (n * t) ε ∧
+          (z.rows.net.ticks : ℝ) ≤ t * C.program.time.cost (n * t) ε ∧
+          (z.rows.net.events.length : ℝ) ≤ (n * t : ℕ) * C.program.size.cost (n * t) ε ∧
+          (Fintype.card z.pins : ℝ) ≤ n * C.input.cost (n * t) ε ∧
+          (Fintype.card z.outputs : ℝ) ≤ n * C.output.cost (n * t) ε ∧
+          (∃ r, R.Reads r z.read) ∧
+          ∀ (x : V → T) (I : Type) [Fintype I]
+            (ν : AdvNoise (z.rows.noisyCircuit (x ∘ z.source) z.read) I),
+            (∀ l, ν.rate l ≤ μ) → statDist ν.out (fun y => ‖c.op y x‖ ^ 2) ≤ ε := by
+  obtain ⟨μ, R, hμ, h⟩ := theorem14_layeredCircuit hw
+  refine ⟨μ, R, hμ, fun w => ?_⟩
+  obtain ⟨C, h⟩ := h w
+  refine ⟨C, fun V _ _ _ Γ hΓ c ε hε => ?_⟩
+  obtain ⟨z, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉⟩ :=
+    h V Γ hΓ c.layers (fun L hL => (c.isUnitary L hL).mono fun _ hK => hK.isTP) ε hε
+  refine ⟨z, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, fun x I _ ν hν => ?_⟩
+  exact (congrArg (statDist ν.out) (((law_eq_map _ x).symm).trans (funext fun y =>
+    law_unitaryCircuit c y x))).symm.trans_le (h₉ x I ν hν)
+
+end
+
+end FTQCLean.AharonovBenOr.Network
