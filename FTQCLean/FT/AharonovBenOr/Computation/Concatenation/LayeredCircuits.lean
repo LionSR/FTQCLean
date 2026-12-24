@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.PhysicalNoise
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.SharedNoise
 import FTQCLean.FT.AharonovBenOr.Lattice.Layers
 
@@ -22,7 +23,7 @@ namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
-open ComputationCode Target
+open ComputationCode Target Entrance SupportedChannel
 
 attribute [local instance] TwoBlockSumBoundary.PolynomialFrame.Thirteen.prime
 
@@ -106,7 +107,9 @@ circuit over `Y` with polylogarithmic overhead over `n` qudits, `t = L + 1` time
 locations. On every input word `x`, under every adversarial local stochastic noise with rates at
 most `μ`, its output law is within `ε` in statistical distance of the distribution
 `y ↦ ⟨y| E(|x⟩⟨x|) |y⟩`, where `E` is the channel of the circuit; under noise with exponentially
-decaying correlations of constant `c` and rates at most `μ`, within `(2 c + 1) ε`. -/
+decaying correlations of constant `c` and rates at most `μ`, within `(2 c + 1) ε`; and in variation
+distance within `ε` when after every gate a channel at diamond distance at most `δ` from the
+identity acts on every output wire, with `maxPorts Y * δ < μ` (`theorem14_onWires`). -/
 theorem theorem14_layeredCircuit {Y : SetUp T} (hw : Y.Valid) :
     ∃ (μ : ℝ) (R : VotingRule T T), 0 < μ ∧ ∀ w : ℕ, ∃ C : Launch.Cost,
       ∀ (V : Type) [Fintype V] [DecidableEq V] [Nonempty V] (Γ : Geometry V),
@@ -127,10 +130,16 @@ theorem theorem14_layeredCircuit {Y : SetUp T} (hw : Y.Valid) :
             (((Circuit.seq Ls).krausFamily KrausGate.ev).map (single x x 1) y y).re
           (∀ (I : Type) [Fintype I] (ν : AdvNoise (z.rows.noisyCircuit (x ∘ z.source) z.read) I),
             (∀ l, ν.rate l ≤ μ) → statDist ν.out law ≤ ε) ∧
-          ∀ (I : Type) [Fintype I] (c : ℝ) (p : z.rows.net.Live → ℝ)
+          (∀ (I : Type) [Fintype I] (c : ℝ) (p : z.rows.net.Live → ℝ)
             (ν : CorrelatedNoise (z.rows.noisyCircuit (x ∘ z.source) z.read) I c p),
             (∀ l, 0 ≤ p l) → (∀ l, p l ≤ 1) → (∀ l, p l ≤ μ) →
-            statDist ν.out law ≤ (2 * c + 1) * ε := by
+            statDist ν.out law ≤ (2 * c + 1) * ε) ∧
+          ∀ (K : z.names → ∀ g : (alphabet Y).Symbol, (alphabet Y).output g → KrausFamily T T)
+            (hK : ∀ j g b, (K j g b).IsTP) (δ : ℝ), 0 ≤ δ → maxPorts Y * δ < μ →
+            (∀ j g b, IndependentNoise.diamondNorm ((K j g b).map - LinearMap.id) ≤ δ) →
+            let out := z.rows.net.noisy (PostGate.onWires K hK).after (density (x ∘ z.source))
+              z.read
+            IsProbDist out ∧ variation out law ≤ ε := by
   obtain ⟨μ, R, hμ, h⟩ := theorem14_bounded hw
   refine ⟨μ, R, hμ, fun w => ?_⟩
   obtain ⟨C, hC⟩ := h (w + 1)
@@ -156,14 +165,19 @@ theorem theorem14_layeredCircuit {Y : SetUp T} (hw : Y.Valid) :
     hc.work.size.trans (mul_le_mul hv (hm _) (h₀ _) (Nat.cast_nonneg _)),
     hc.pins.trans (mul_le_mul_of_nonneg_left (hm _) (Nat.cast_nonneg _)),
     hc.endPins.trans (mul_le_mul_of_nonneg_left (hm _) (Nat.cast_nonneg _)), h₈,
-    fun x => ⟨fun I _ ν hν => ?_, fun I _ c p ν hp₀ hp₁ hp => ?_⟩⟩
+    fun x => ⟨fun I _ ν hν => ?_, fun I _ c p ν hp₀ hp₁ hp => ?_,
+      fun K hK δ hδ hδμ hd => ?_⟩⟩
   · have hh := hc.work.time
     rw [hk] at hh
     exact hh.trans (mul_le_mul_of_nonneg_left (hm _) (Nat.cast_nonneg _))
-  · exact (congrArg (statDist ν.out) ((hb.expected x).trans (law_eq_map _ x))).symm.trans_le
-      (hz.statDist_advNoise x id ν hν)
-  exact (congrArg (statDist ν.out) ((hb.expected x).trans (law_eq_map _ x))).symm.trans_le
-    (hz.statDist_correlatedNoise x id ν hp₀ hp₁ hp)
+  all_goals have hl := (hb.expected x).trans (law_eq_map _ x)
+  · exact (congrArg (statDist ν.out) hl).symm.trans_le (hz.statDist_advNoise x id ν hν)
+  · exact (congrArg (statDist ν.out) hl).symm.trans_le
+      (hz.statDist_correlatedNoise x id ν hp₀ hp₁ hp)
+  have hh := (hz x (V → T) id).2 (maxPorts Y * δ) (by positivity) hδμ _
+    (PostGate.onWires_within hK hδ hd (output_card_le Y))
+  obtain ⟨h₁, h₂⟩ := hh
+  exact ⟨h₁, hl ▸ h₂⟩
 
 /-- **Theorem 14 of Aharonov and Ben-Or for the unitary circuits of `QICLean`.** Every universal
 gate set `Y` has a threshold `μ > 0` such that a circuit `c` of `L` layers of arbitrary unitaries on
@@ -172,7 +186,8 @@ polylogarithmic overhead over `n` qudits, `t = L + 1` time steps and `n t` locat
 input word `x`, under every adversarial local stochastic noise with rates at most `μ`, its output
 law is within `ε` in statistical distance of the distribution `y ↦ ‖⟨y| c |x⟩‖ ^ 2`; under noise
 with exponentially decaying correlations of constant `c` and rates at most `μ`, within
-`(2 c + 1) ε`. -/
+`(2 c + 1) ε`; and in variation distance within `ε` under noise on every wire, as in
+`theorem14_layeredCircuit`. -/
 theorem theorem14_unitaryCircuit {Y : SetUp T} (hw : Y.Valid) :
     ∃ (μ : ℝ) (R : VotingRule T T), 0 < μ ∧ ∀ w : ℕ, ∃ C : Launch.Cost,
       ∀ (V : Type) [Fintype V] [DecidableEq V] [Nonempty V] (Γ : Geometry V),
@@ -191,10 +206,16 @@ theorem theorem14_unitaryCircuit {Y : SetUp T} (hw : Y.Valid) :
           ∀ x : V → T,
           (∀ (I : Type) [Fintype I] (ν : AdvNoise (z.rows.noisyCircuit (x ∘ z.source) z.read) I),
             (∀ l, ν.rate l ≤ μ) → statDist ν.out (fun y => ‖c.op y x‖ ^ 2) ≤ ε) ∧
-          ∀ (I : Type) [Fintype I] (κ : ℝ) (p : z.rows.net.Live → ℝ)
+          (∀ (I : Type) [Fintype I] (κ : ℝ) (p : z.rows.net.Live → ℝ)
             (ν : CorrelatedNoise (z.rows.noisyCircuit (x ∘ z.source) z.read) I κ p),
             (∀ l, 0 ≤ p l) → (∀ l, p l ≤ 1) → (∀ l, p l ≤ μ) →
-            statDist ν.out (fun y => ‖c.op y x‖ ^ 2) ≤ (2 * κ + 1) * ε := by
+            statDist ν.out (fun y => ‖c.op y x‖ ^ 2) ≤ (2 * κ + 1) * ε) ∧
+          ∀ (K : z.names → ∀ g : (alphabet Y).Symbol, (alphabet Y).output g → KrausFamily T T)
+            (hK : ∀ j g b, (K j g b).IsTP) (δ : ℝ), 0 ≤ δ → maxPorts Y * δ < μ →
+            (∀ j g b, IndependentNoise.diamondNorm ((K j g b).map - LinearMap.id) ≤ δ) →
+            let out := z.rows.net.noisy (PostGate.onWires K hK).after (density (x ∘ z.source))
+              z.read
+            IsProbDist out ∧ variation out (fun y => ‖c.op y x‖ ^ 2) ≤ ε := by
   obtain ⟨μ, R, hμ, h⟩ := theorem14_layeredCircuit hw
   refine ⟨μ, R, hμ, fun w => ?_⟩
   obtain ⟨C, h⟩ := h w
@@ -203,9 +224,12 @@ theorem theorem14_unitaryCircuit {Y : SetUp T} (hw : Y.Valid) :
     h V Γ hΓ c.layers (fun L hL => (c.isUnitary L hL).mono fun _ hK => hK.isTP) ε hε
   refine ⟨z, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, fun x => ?_⟩
   have hl := ((law_eq_map _ x).symm).trans (funext fun y => law_unitaryCircuit c y x)
-  exact ⟨fun I _ ν hν => (congrArg (statDist ν.out) hl).symm.trans_le ((h₉ x).1 I ν hν),
+  refine ⟨fun I _ ν hν => (congrArg (statDist ν.out) hl).symm.trans_le ((h₉ x).1 I ν hν),
     fun I _ κ p ν hp₀ hp₁ hp => (congrArg (statDist ν.out) hl).symm.trans_le
-      ((h₉ x).2 I κ p ν hp₀ hp₁ hp)⟩
+      ((h₉ x).2.1 I κ p ν hp₀ hp₁ hp), fun K hK δ hδ hδμ hd => ?_⟩
+  have hh := (h₉ x).2.2 K hK δ hδ hδμ hd
+  obtain ⟨h₁, h₂⟩ := hh
+  exact ⟨h₁, hl ▸ h₂⟩
 
 end
 
