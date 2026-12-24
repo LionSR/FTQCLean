@@ -797,11 +797,9 @@ theorem hierarchy_finite_mod_phase (k : ℕ) :
 /-- The adjoint of `R_θ` is `R_{-θ}`. -/
 theorem rot_conjTranspose (θ : ℝ) (j : ι) : (rot θ j)ᴴ = rot (-θ) j := by
   rw [rot_eq_diagonal, rot_eq_diagonal, Matrix.diagonal_conjTranspose]
-  congr 1
-  funext s
-  simp only [Pi.star_apply]
-  rw [Complex.star_def, ← Complex.exp_conj]
-  congr 1
+  refine congrArg Matrix.diagonal (funext fun s => ?_)
+  rw [Pi.star_apply, Complex.star_def, ← Complex.exp_conj]
+  refine congrArg Complex.exp ?_
   rcases F2_cases (s j) with h | h <;>
     simp [h, show (1 : F2).val = 1 from rfl, map_mul, Complex.conj_ofReal]
 

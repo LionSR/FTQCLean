@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Quantum.ExchangeOnlyUniversality
 import Mathlib.Algebra.Lie.Subalgebra
 import Mathlib.Algebra.Lie.OfAssociative
+import FTQCLean.Cert.FastDecide
 
 /-!
 # A subsystem entangler for two three-qubit DFS blocks in the exchange Lie algebra
@@ -74,6 +75,8 @@ last computation with the exponential is not formalized).
 * I. Marvian, *Restrictions on realizable unitary operations imposed by symmetry and locality*,
   Nature Physics 18, 283 (2022).
 -/
+
+open scoped FastDecide
 
 open Matrix
 open scoped Kronecker

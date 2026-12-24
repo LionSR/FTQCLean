@@ -2108,11 +2108,11 @@ theorem not_distGE_strip {L r : ℕ} {S : StabCode (Fin L × Fin L)}
     rcases Nat.lt_or_gt_of_ne hne' with hlt | hgt
     · have h2 : k₁.val + 2 ≤ k₂.val := by omega
       have hmul : (k₁.val + 2) * r ≤ k₂.val * r := Nat.mul_le_mul_right r h2
-      have : p.1.val + r ≤ q.1.val := by nlinarith
+      have : p.1.val + r ≤ q.1.val := by linarith
       exact Or.inr (Or.inl this)
     · have h2 : k₂.val + 2 ≤ k₁.val := by omega
       have hmul : (k₂.val + 2) * r ≤ k₁.val * r := Nat.mul_le_mul_right r h2
-      have : q.1.val + r ≤ p.1.val := by nlinarith
+      have : q.1.val + r ≤ p.1.val := by linarith
       exact Or.inl this
   let Ieven : Finset (Fin (L / r + 1)) := Finset.univ.filter fun k => k.val % 2 = 0
   let Iodd : Finset (Fin (L / r + 1)) := Finset.univ.filter fun k => k.val % 2 = 1
@@ -2547,14 +2547,15 @@ theorem bpt_tradeoff {L r d : ℕ} {S : StabCode (Fin L × Fin L)}
       have h := S.rank_add_numLogical
       rw [Fintype.card_prod, Fintype.card_fin, ← sq] at h
       omega
-    have hd2 : d ^ 2 ≤ 256 * r ^ 4 := by nlinarith
+    have hd2 : d ^ 2 ≤ 256 * r ^ 4 := (Nat.pow_le_pow_left hd_small 2).trans_eq (by ring)
     calc S.numLogical * d ^ 2
         ≤ L ^ 2 * (256 * r ^ 4) := Nat.mul_le_mul hk_le hd2
       _ = 256 * r ^ 4 * L ^ 2 := by ring
-      _ ≤ 500 * r ^ 4 * L ^ 2 := by nlinarith
+      _ ≤ 500 * r ^ 4 * L ^ 2 :=
+        Nat.mul_le_mul_right (L ^ 2) (Nat.mul_le_mul_right (r ^ 4) (by norm_num))
   · push Not at hd_small
     set T := (d - 1) / (8 * r ^ 2) with hT_def
-    have hr2_pos : 0 < 8 * r ^ 2 := by nlinarith
+    have hr2_pos : 0 < 8 * r ^ 2 := Nat.mul_pos (by norm_num) (pow_pos hr 2)
     have hT2 : 2 ≤ T := by
       rw [hT_def, Nat.le_div_iff_mul_le hr2_pos]
       have : 2 * (8 * r ^ 2) = 16 * r ^ 2 := by ring
@@ -2570,10 +2571,11 @@ theorem bpt_tradeoff {L r d : ℕ} {S : StabCode (Fin L × Fin L)}
       have hdiv : d - 1 < (T + 1) * (8 * r ^ 2) := by
         have hdm := Nat.div_add_mod (d - 1) (8 * r ^ 2)
         have hmod := Nat.mod_lt (d - 1) hr2_pos
-        nlinarith
+        rw [← hT_def] at hdm
+        linarith
       have hpoly : (T + 1) * (8 * r ^ 2) ≤ 5 * r * P := by
         rw [hP_def, hs_def]
-        nlinarith
+        linarith [Nat.mul_le_mul_right (r ^ 2) hT2, Nat.zero_le (r ^ 2)]
       omega
     by_cases hLs : L ≤ s
     · have huniv : (Finset.univ : Finset (Fin L × Fin L)) =
