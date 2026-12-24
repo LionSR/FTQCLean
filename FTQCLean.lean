@@ -1585,6 +1585,7 @@ import FTQCLean.ForMathlib.Combinatorics.GallaiIdentity
 import FTQCLean.ForMathlib.Combinatorics.Camion
 import FTQCLean.ForMathlib.Combinatorics.TutteBerge
 import FTQCLean.ForMathlib.Combinatorics.Moon
+import FTQCLean.ForMathlib.Order.ENatInfimum
 import FTQCLean.ForMathlib.Order.M3N5
 import FTQCLean.ForMathlib.Combinatorics.SpernerEquality
 import FTQCLean.ForMathlib.Combinatorics.OrderShatter
@@ -1714,6 +1715,7 @@ import FTQCLean.Pauli.Matrix.Qudit
 import FTQCLean.Pauli.Matrix.Tensor
 import FTQCLean.Pauli.Matrix.Trace
 import FTQCLean.Pauli.Matrix.Weyl
+import FTQCLean.Pauli.PhaseFree
 import FTQCLean.Pauli.Qubit
 import FTQCLean.Pauli.Qudit
 import FTQCLean.Pauli.Tensor
@@ -1848,6 +1850,7 @@ import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.Decomposition
 import FTQCLean.Stabilizer.Hilbert.Detection
 import FTQCLean.Stabilizer.Hilbert.Encoder
+import FTQCLean.Stabilizer.Hilbert.FixedSpace
 import FTQCLean.Stabilizer.Hilbert.GaugeFixing
 import FTQCLean.Stabilizer.Hilbert.PauliBridge
 import FTQCLean.Stabilizer.Hilbert.Sectors

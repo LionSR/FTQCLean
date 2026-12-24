@@ -327,10 +327,6 @@ theorem card_eq [Finite F] (S : EvenFieldStabCode F ι) : Nat.card S = 2 ^ S.ran
       fun ⟨_, P, hP, h⟩ => ⟨⟨P, hP⟩, Subtype.ext h⟩⟩
   rw [Nat.card_congr e, Module.natCard_eq_pow_finrank (K := ZMod 2), Nat.card_zmod, rank]
 
-theorem card_ne_zero [Finite F] (S : EvenFieldStabCode F ι) : (Nat.card S : ℂ) ≠ 0 := by
-  rw [S.card_eq]
-  exact_mod_cast (pow_pos two_pos S.rank).ne'
-
 /-- `N(S)` corresponds to the orthogonal of `S.hat` for the trace form. -/
 theorem mem_normalizer_iff_toSymp {S : EvenFieldStabCode F ι} {P : EvenFieldPauli F ι} :
     P ∈ S.normalizer ↔ P.toSymp ∈ Symp.traceDual 2 S.hat := by

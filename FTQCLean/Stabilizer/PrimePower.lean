@@ -384,10 +384,6 @@ namespace FieldStabCode
 variable {p : ℕ} [Fact p.Prime] {F : Type*} [Field F] [Algebra (ZMod p) F] {ι : Type*}
   [Fintype ι]
 
-theorem card_ne_zero [Finite F] (S : FieldStabCode p F ι) : (Nat.card S : ℂ) ≠ 0 := by
-  rw [S.card_eq]
-  exact_mod_cast (pow_pos (Fact.out : p.Prime).pos S.rank).ne'
-
 /-- `N(S)` corresponds to the orthogonal of `S.hat` for the trace form. -/
 theorem mem_normalizer_iff_toSymp {S : FieldStabCode p F ι} {P : FieldPauli p F ι} :
     P ∈ S.normalizer ↔ P.toSymp ∈ Symp.traceDual p S.hat := by
