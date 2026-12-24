@@ -120,7 +120,8 @@ The spread of these codes is larger than one. `shieldedCode` in `Concatenation/S
 that every block code `C` with exact circuits is a computation code of spread one:
 
 1. `BlockCircuits` is the input: circuits for `C`, exact without faults, that correct `q` errors, encode,
-   decode and copy a letter. A `Level` for another code over the same gates is needed too.
+   decode and copy a letter. For the code of an encoder of one letter, `Base/BlockEncoder.lean`
+   has the last three. A `Level` for another code over the same gates is needed too.
 2. `CircuitRows`, `SiteEncoding`: circuits that encode every site of a register into a concatenated code
    and decode it again, with no interaction between the sites.
 3. `ShieldedCircuit`: a circuit between these two, in its fault-tolerant version. With `n` faults at most

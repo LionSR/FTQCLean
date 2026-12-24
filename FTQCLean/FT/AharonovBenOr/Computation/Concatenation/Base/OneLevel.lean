@@ -3,9 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.Decoder
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.PolynomialCircuits
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.PrimeExchange
-import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.BlockCircuits
 import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Threshold.Threshold
 
 /-!
@@ -110,28 +109,20 @@ def recoverBlock : Script (hardware p) (positionsOf I) (positionsOf I) :=
 theorem recoverBlock_timed : (recoverBlock f).Timed :=
   (physical_fits p).script_timed (recovery_timed f)
 
-/-- Fault-free recovery corrects an arbitrary channel on at most `budget` sites. -/
-theorem recoverBlock_corrects (hd : 0 < f.degree) (hk : 0 < f.budget) :
-    Corrects (polynomialCode f hd) f.budget (recoverBlock f) :=
-  (recovery_corrects f hd hk).transfer ((physical_exact p).script_ideal _)
+/-- Without faults the recovery corrects as many errors as the distance allows. -/
+theorem recoverBlock_corrects (hd : 0 < f.degree) {q : ℕ} (hq : 2 * q ≤ f.degree) :
+    Corrects (polynomialCode f hd) q (recoverBlock f) :=
+  (recovery_corrects f hd hq).transfer ((physical_exact p).script_ideal _)
 
 /-- Fault-free recovery sends every state to a code word. -/
 theorem recoverBlock_range (hd : 0 < f.degree) :
     RecoveryRange (polynomialCode f hd) (recoverBlock f) :=
   (recovery_range f hd).transfer ((physical_exact p).script_ideal _)
 
-/-- The coherent reader over the target hardware. -/
-def readBlock : Script (hardware p) (positionsOf I) (positionsOf I) :=
-  (physical p).script (reader f)
-
-theorem readBlock_timed : (readBlock f).Timed :=
-  (physical_fits p).script_timed (reader_timed f)
-
-/-- The reader decodes a block exactly and copies the letter to all sites, coherently. -/
-theorem readBlock_performs (hd : 0 < f.degree) :
-    Performs (readBlock f) (polynomialCode f hd).embed
-      (Code.repeat (fieldPorts p) (positionsOf I)) :=
-  (reader_performs f hd).transfer ((physical_exact p).script_ideal _)
+/-- The circuits of the polynomial code over the target hardware. -/
+def hardwareCircuits (hd : 0 < f.degree) {q : ℕ} (hq : 2 * q ≤ f.degree) :
+    BlockCircuits (hardware p) (polynomialCode f hd) q :=
+  (polynomialCircuits f hd hq).implement (physical_exact p) (physical_fits p)
 
 section Library
 
@@ -164,9 +155,9 @@ theorem one_level : ∃ (m t w : ℕ) (c : Code (fieldPorts p) (positionsOf I))
         Performs d c.embed (Code.repeat (fieldPorts p) (positionsOf I)) ∧
           P.LocalRule (cut c 1) 1 ∧ P.Schedule t w :=
   have hk : 0 < f.budget := hb ▸ Nat.one_pos
-  ⟨_, _, _, polynomialCode f hd, recoverBlock f, readBlock f, hardwareBook f hd hk hb,
-    recoverBlock_timed f, hb ▸ recoverBlock_corrects f hd hk, recoverBlock_range f hd,
-    readBlock_timed f, readBlock_performs f hd, hardwareBook_rule f hd hk hb,
+  let K := hardwareCircuits f hd (q := 1) (by have := f.room; omega)
+  ⟨_, _, _, polynomialCode f hd, K.recovery, K.copy, hardwareBook f hd hk hb, K.recovery_timed,
+    K.corrects, K.range, K.copy_timed, K.copy_performs, hardwareBook_rule f hd hk hb,
     hardwareBook_schedule f hd hk hb⟩
 
 end Library

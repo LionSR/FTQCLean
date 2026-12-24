@@ -211,19 +211,20 @@ attribute [local instance] prime
 theorem exists_library (k : ℕ) :
     ∃ (S : Ports) (c : Coding (fieldPorts 17) S), Tolerates (primeSetUp 17) k S c := by
   have hk : 0 < frame.budget := Thirteen.single ▸ Nat.one_pos
+  let K := hardwareCircuits frame positive (q := 1) (by have := frame.room; omega)
   let L : Level (hardware 17) (polynomialCode frame positive) _ :=
     { book := hardwareBook frame positive hk Thirteen.single
       rule := hardwareBook_rule frame positive hk Thirteen.single
       time := _
       width := _
       schedule := hardwareBook_schedule frame positive hk Thirteen.single
-      recovery := recoverBlock frame
-      timed := recoverBlock_timed frame
-      corrects := Thirteen.single ▸ recoverBlock_corrects frame positive hk
-      range := recoverBlock_range frame positive }
+      recovery := K.recovery
+      timed := K.recovery_timed
+      corrects := K.corrects
+      range := K.range }
   let _ : Nonempty (positionsOf (Fin 13)) := ⟨(0 : Fin 13)⟩
   refine L.exists_library setUp_valid primeSetUp_letters (fresh_timed 17) (fun M => ?_)
-    (readBlock_timed frame) (readBlock_performs frame positive)
+    K.copy_timed K.copy_performs
     (play := play) (fun g => play_timed g) (fun g M => ?_) (polynomial_separates frame positive)
     (adding 17) (polynomial_shift frame positive)
     (fun a => ⟨1, (shift_blank a).trans (one_smul ℂ _).symm⟩) k

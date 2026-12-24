@@ -34,20 +34,14 @@ variable {I : Type} [Fintype I] [DecidableEq I] [Nonempty I]
 /-- Copy the letter of one site coherently to all sites of a block. -/
 def cssFan (I : Type) [Fintype I] [DecidableEq I] [Nonempty I] :
     Script cssAlphabet one (positionsOf I) :=
-  (PolynomialBase.spreadLetter 2 I).adjoin.net
+  (spreadLetter 2 I).adjoin.net
 
-theorem cssFan_timed : (cssFan I).Timed := (PolynomialBase.spreadLetter 2 I).adjoin.timed
+theorem cssFan_timed : (cssFan I).Timed := (spreadLetter 2 I).adjoin.timed
 
 /-- Without faults `cssFan` sends the bit `a` to `|a, a, …, a⟩` coherently. -/
 theorem cssFan_performs : Performs (cssFan I) (1 : Act (fieldPorts 2) one one)
-    (Code.repeat (fieldPorts 2) (positionsOf I)) := by
-  have : Nonempty (positionsOf I) := inferInstanceAs (Nonempty I)
-  refine exact_channel (cssFan I).ideal_tp (by simp) (PolynomialBase.repeat_gram _ _) fun i =>
-    Submodule.mem_span_singleton.mpr ?_
-  obtain ⟨z, hz⟩ := PolynomialBase.spreadLetter_line _
-    (Program.adjoin_act ⟨_, ideal_branch (cssFan I) i, rfl⟩)
-  exact ⟨z, ((Matrix.mul_one _).trans (congrArg (fun T : Matrix (I → ZMod 2) (ZMod 2) ℂ =>
-    T.submatrix (Equiv.refl _) (oneBasis (fieldPorts 2))) hz)).symm⟩
+    (Code.repeat (fieldPorts 2) (positionsOf I)) :=
+  performs_fan fun _ h => spreadLetter_line _ (Program.adjoin_act h)
 
 /-- The circuits of a CSS code: recovery, encoding, decoding and copying of a bit. -/
 def cssCircuits (C : DoublyEvenCode I) {q : ℕ}

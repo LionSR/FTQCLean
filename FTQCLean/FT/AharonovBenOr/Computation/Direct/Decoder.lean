@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.PolynomialCode
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.Programs
 
 /-!
@@ -329,18 +330,6 @@ variable {p : ℕ} [Fact p.Prime] {I : Type} [Fintype I] [DecidableEq I] (f : Po
 local notation "κ" => ZMod p
 local notation "Wd" => (I → ZMod p)
 local notation "Letters" => Layout.many I (cell p)
-
-omit [DecidableEq I] in
-theorem encodeWord_translate (x : Wd) (a : κ) :
-    f.encodeWord (x + fun _ => a) a = f.encodeWord x 0 := by
-  classical
-  have hd : f.degree < Fintype.card I := by rw [f.length]; omega
-  change polynomialLabelKet f.points f.nz f.degree a _ =
-    polynomialLabelKet f.points f.nz f.degree 0 x
-  rw [f.label_entry hd, f.label_entry hd]
-  refine ite_congr (propext (and_congr (Submodule.add_mem_iff_left _ (f.const_rs _ _)) ?_))
-    (fun _ => rfl) fun _ => rfl
-  rw [f.eval_add, f.eval_const, add_eq_right]
 
 /-- The decoder reads the letter `a` from every word close to the support of the encoded `a`. -/
 theorem reportWord_near {x c : Wd} {a : κ} (hx : f.encodeWord x a ≠ 0) {s : Finset I}

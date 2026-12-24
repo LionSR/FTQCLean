@@ -196,6 +196,15 @@ theorem read_logical [Nonempty Q] {M : Act Q one F} (hM : Branch K.read 0 M) :
   rw [K.range.logical_eq i, ← Matrix.mul_assoc, ← hz, Matrix.smul_mul, Matrix.one_mul]
   exact Submodule.smul_mem _ z (Submodule.subset_span ⟨i, rfl⟩)
 
+/-- Decode a block and copy its letter onto all sites, without a correction. -/
+def copy : Script G F F := K.unload.thenDo K.fan
+
+theorem copy_timed : K.copy.Timed := ⟨K.unload_timed, K.fan_timed⟩
+
+/-- Without faults `copy` sends the encoded letter `a` to `|a, a, …, a⟩` coherently. -/
+theorem copy_performs : Performs K.copy c.embed (Code.repeat Q F) := fun M =>
+  (KrausFamily.map_comp _ _ _).trans ((congrArg _ (K.unloads M)).trans (K.fans M))
+
 /-- Correct a block and copy its letter onto all sites. -/
 def decode : Script G F F := K.read.thenDo K.fan
 

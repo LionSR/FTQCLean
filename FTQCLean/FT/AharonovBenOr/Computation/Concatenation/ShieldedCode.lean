@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.Decoder
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.BlockEncoder
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.BlockCircuits
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.ShieldedCircuit
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.TowerCode
@@ -27,7 +27,7 @@ open Matrix Finset
 
 namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 
-open Target PolynomialBase
+open Target
 
 noncomputable section
 

@@ -302,11 +302,12 @@ import FTQCLean.FT.AharonovBenOr.Computation.Code.Threshold
 import FTQCLean.FT.AharonovBenOr.Computation.Code.UnitCode
 import FTQCLean.FT.AharonovBenOr.Computation.Code.UnitSpread
 import FTQCLean.FT.AharonovBenOr.Computation.Coding.OpenCompiler
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.BlockEncoder
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.CSSCode
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.CSSExchange
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.CSSLetters
-import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.Decoder
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.OneLevel
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.PolynomialCircuits
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.PolynomialCode
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.PrimeExchange
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.PrimeLetters
@@ -347,7 +348,6 @@ import FTQCLean.FT.AharonovBenOr.Computation.Direct.CSSCodes
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.Decoder
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.Expectation
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.Feed
-import FTQCLean.FT.AharonovBenOr.Computation.Direct.LoadLetter
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.OneFault
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.Pass
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.PolynomialCodes

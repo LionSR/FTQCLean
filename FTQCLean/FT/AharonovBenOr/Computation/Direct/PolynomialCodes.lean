@@ -5,7 +5,6 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Existence
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.ShieldedCode
-import FTQCLean.FT.AharonovBenOr.Computation.Direct.LoadLetter
 
 /-!
 # The polynomial codes are computation codes of spread one
@@ -33,34 +32,6 @@ noncomputable section
 
 variable {p : ℕ} [Fact p.Prime] {I : Type} [Fintype I] [DecidableEq I] (f : PolynomialFrame I p)
 
-/-- Without faults the recovery circuit corrects as many errors as the distance of the code allows.
-It does not depend on the error budget of the frame. -/
-theorem recoverBlock_corrects_all [Nonempty I] (hd : 0 < f.degree) {q : ℕ}
-    (hq : 2 * q ≤ f.degree) : Corrects (polynomialCode f hd) q (recoverBlock f) := by
-  refine Corrects.transfer (u := recovery f) (corrects_of_sector fun i T ht => ?_)
-    ((physical_exact p).script_ideal _)
-  obtain ⟨z, hz⟩ := f.sector_zero (f.repair_sector (n := 0) hq (Nat.zero_le 1)
-    (recovery_act f (ideal_branch _ i)) ((sector_iff f hd _ T).mp ht))
-  exact ⟨z, output_injective ((output_mul _ T).trans (hz.trans
-    (congrArg (z • ·) (embed_block f hd).symm)))⟩
-
-/-- The circuits of a polynomial code: recovery, encoding, decoding and copying of a letter. -/
-def polynomialCircuits [Nonempty I] (hd : 0 < f.degree) {q : ℕ} (hq : 2 * q ≤ f.degree) :
-    BlockCircuits (hardware p) (polynomialCode f hd) q where
-  recovery := recoverBlock f
-  recovery_timed := recoverBlock_timed f
-  corrects := recoverBlock_corrects_all f hd hq
-  range := recoverBlock_range f hd
-  load := loadBlock f
-  load_timed := loadBlock_timed f
-  loads := loadBlock_performs f hd
-  unload := unloadBlock f
-  unload_timed := unloadBlock_timed f
-  unloads := unloadBlock_performs f hd
-  fan := fanBlock p I
-  fan_timed := fanBlock_timed p I
-  fans := fanBlock_performs p I
-
 /-- The points `1, …, 3d + 1` in a field with more elements. -/
 def segment (d k : ℕ) (hk : 4 * k ≤ d) (hp : 3 * d + 1 < p) :
     PolynomialFrame (Fin (3 * d + 1)) p where
@@ -84,7 +55,7 @@ def polynomialComputationCode (hp : 13 < p) (hd : 0 < f.degree) {q : ℕ} (hq : 
   have : Nonempty I := Fintype.card_pos_iff.mp (by rw [f.length]; omega)
   let s : PolynomialFrame (Fin 13) p := segment 4 1 le_rfl hp
   shieldedCode (r := q) (primeSetUp_valid (by omega)) primeSetUp_letters
-    (polynomialCircuits f hd hq) (polynomialCircuits s four_pos (by change 2 * 1 ≤ 4; decide))
+    (hardwareCircuits f hd hq) (hardwareCircuits s four_pos (by change 2 * 1 ≤ 4; decide))
     (hardwareBook_rule s four_pos one_pos rfl)
     (hardwareBook_schedule s four_pos one_pos rfl) (fresh_timed p)
     (fun M => by
