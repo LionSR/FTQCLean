@@ -156,7 +156,8 @@ theorem TSpec.profileReduces_next [Nonempty Q] (T : TSpec Q Out)
   obtain ⟨ν₁, h1, hν₁⟩ := T.spec.compile.profileReduces_wfill (T.spec.ctime T.time)
     (D := 1836) (QSpec.wlen_compile_le hS hF) I hr ν hν
   obtain ⟨ν₀, h0, hν₀⟩ := T.spec.cmLevelF.profileReduces (A := 1363) (N := 20)
-    (fun j => T.spec.card_exRec_le j _) T.spec.compile.injKind T.spec.injKind
+    (fun j => (T.spec.cmLevelF.card_exRecPre_le j).trans (T.spec.card_exRec_le j _))
+    T.spec.compile.injKind T.spec.injKind
     (fun _ hj => T.spec.cmLevelF_frag_eq_empty hj) (fun _ _ hx hxf => T.spec.cmLevelF_ord hx hxf)
     T.spec.card_fragPre_inj_le T.spec.card_fragPre_ord_le I hr' ν₁ hν₁
   refine ⟨ν₀, h0.trans h1, fun L => (hν₀ L).trans_eq ?_⟩

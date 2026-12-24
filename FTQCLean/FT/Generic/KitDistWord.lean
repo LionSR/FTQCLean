@@ -27,9 +27,11 @@ at every injection rate below `1 / 105`.
 
 ## Main statements
 
-* `SteaneKit.fragTol_cliffordTSpec`: the program tolerates injection faults of rate `x` up to
-  `distErr k x r`.
-* `SteaneKit.tendsto_distErr`: the error tends to `0` for `105 x < 1`.
+* `SteaneKit.sharedTol_cliffordTSpec`, `SteaneKit.fragTol_cliffordTSpec`: the program tolerates
+  injection faults of rate `x` up to `distErr k x r`, with one environment shared by all locations
+  or an environment per system.
+* `SteaneKit.tendsto_distErr`, `SteaneKit.exists_sharedTol_cliffordTSpec`: the error tends to `0`
+  for `105 x < 1`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Sections 13.3–13.5, eq. (14.59).
@@ -79,16 +81,40 @@ noncomputable def cliffordTSpec (gl : List (RGate ι)) (r : ℕ) :
     KSpec (alphabet True) (ι → F2) :=
   ofQSpec (uProg gl r)
 
+/-- **The program of a Clifford + `T` word tolerates injection faults, with one environment shared
+by all its locations** (Gottesman, Sections 13.4, 13.5, eq. (14.59) and Definition 14.1): with `r`
+rounds of distillation, noise of rate at most `x` at the injections and at most `q` at the other
+locations gives an outcome distribution within `N q + √X + X / 2` of the measurement distribution of
+the word, `N` the number of locations and `X = k 105 ^ (2 ^ r - 1) x ^ (2 ^ r)` for a word of `k`
+gates. -/
+theorem sharedTol_cliffordTSpec (gl : List (RGate ι)) (r : ℕ) {x : ℝ} (hx : 0 ≤ x) :
+    (cliffordTSpec gl r).SharedTol isInj x (distErr gl.length x r) (wordLaw gl) := by
+  refine sharedTol_ofQSpec (uProg gl r) fun I _ q hq ν hν => ?_
+  exact statDist_prog_depth_le_shared (ccirc gl.get) (cmag gl.get) r (plain_wordCirc gl r)
+    (adaptLaw_ccirc_word gl) (card_TIdx_le gl.get) hx hq ν hν
+
 /-- **The program of a Clifford + `T` word tolerates injection faults** (Gottesman,
 Sections 13.4, 13.5 and eq. (14.59)): with `r` rounds of distillation, noise of rate at most
 `x` at the injections and at most `q` at the other locations gives an outcome distribution
 within `N q + √X + X / 2` of the measurement distribution of the word, `N` the number of
 locations and `X = k 105 ^ (2 ^ r - 1) x ^ (2 ^ r)` for a word of `k` gates. -/
 theorem fragTol_cliffordTSpec (gl : List (RGate ι)) (r : ℕ) {x : ℝ} (hx : 0 ≤ x) :
-    (cliffordTSpec gl r).FragTol isInj x (distErr gl.length x r) (wordLaw gl) := by
-  refine fragTol_ofQSpec (uProg gl r) fun I _ q hq ν hν => ?_
-  exact statDist_prog_depth_le (ccirc gl.get) (cmag gl.get) r (plain_wordCirc gl r)
-    (adaptLaw_ccirc_word gl) (card_TIdx_le gl.get) hx hq ν hν
+    (cliffordTSpec gl r).FragTol isInj x (distErr gl.length x r) (wordLaw gl) :=
+  (sharedTol_cliffordTSpec gl r hx).fragTol
+
+/-- **Enough rounds of distillation make the error of a Clifford + `T` word small**, for every
+injection rate below `1 / 105` and with one environment shared by all locations (Gottesman,
+Sections 13.3–13.5 and Definition 14.1). -/
+theorem exists_sharedTol_cliffordTSpec (gl : List (RGate ι)) {x : ℝ} (hx : 105 * x < 1) {ε : ℝ}
+    (hε : 0 < ε) : ∃ r, (cliffordTSpec gl r).SharedTol isInj x ε (wordLaw gl) := by
+  have hx' : 105 * max x 0 < 1 := by
+    rcases le_total x 0 with h | h
+    · rw [max_eq_right h]; norm_num
+    · rwa [max_eq_left h]
+  obtain ⟨r, hr⟩ := ((tendsto_distErr gl.length (le_max_right x 0) hx').eventually_le_const
+    hε).exists
+  exact ⟨r, NoisyCircuit.KindTol.mono (sharedTol_cliffordTSpec gl r (le_max_right x 0))
+    (le_max_left _ _) hr⟩
 
 /-- **The distillation programs of a Clifford + `T` word** (Gottesman, Sections 13.3–13.5):
 for every injection rate `x < 1 / 105` the programs of the word with `r` rounds of

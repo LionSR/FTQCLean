@@ -228,9 +228,8 @@ end Fragile
 
 section Level
 
-variable {Out : Type} [Fintype Out] [DecidableEq Out]
-  {n : ℕ} {B Lb M : Type} [Fintype B] [DecidableEq B] [Fintype Lb] [DecidableEq Lb] [Fintype M]
-  [DecidableEq M] {Lk Le Lg : Type} [Fintype Lk] [DecidableEq Lk] [Fintype Le] [DecidableEq Le]
+variable {Out : Type} [Fintype Out]
+  {n : ℕ} {Lk Le Lg : Type} [Fintype Lk] [DecidableEq Lk] [Fintype Le] [DecidableEq Le]
   [Fintype Lg] [DecidableEq Lg]
 
 /-- **The locations with a faulty fragile gadget location**: the locations `j` of `C` such that
@@ -240,72 +239,66 @@ def fragBad {n' : ℕ} (e : Fin (n' + 2) ↪ Site n Lk Le Lg) (frag : Fin (n + 2
   univ.filter fun j => ∃ a ∈ frag j, DagExRec.Site.gad (Lg := fun _ => Lg) j a ∈ F'.map e
 
 /-- **One level of a tower with fragile gadget locations** (Gottesman, Sections 13.5, 14.3):
-as `CMLevelV`, with a set `frag j` of gadget locations of every location `j` of `C`, and the
-simulation confined to the bad locations of Procedure 14.1 together with the locations one of
-whose fragile gadget locations is faulty. -/
-structure CMLevelF {n' : ℕ} {B' Lb' M' : Type} [Fintype B'] [DecidableEq B'] [Fintype Lb']
-    [DecidableEq Lb'] [Fintype M'] [DecidableEq M'] (C' : CMCircuit n' (B' → Lb') M' Out)
-    (blk' : Fin (n' + 2) → Finset B') (C : CMCircuit n (B → Lb) M Out) (Λ : Layout n B Lk)
+as `CMLevelV`, with a set `frag j` of gadget locations of every location `j` of the simulated
+circuit, and the simulation confined to the bad locations of Procedure 14.1 together with the
+locations one of whose fragile gadget locations is faulty. The two noisy circuits `𝒩'` and `𝒩` are
+parameters: `CMCircuit.noisyViewAny` for block-local noise, `CMCircuit.noisyEnvAny` for noise with
+environment blocks. -/
+structure CMLevelF {n' : ℕ} (𝒩' : NoisyCircuit.{0, 0, 1} (Fin (n' + 2)) Out)
+    (𝒩 : NoisyCircuit.{0, 0, 1} (Fin (n + 2)) Out) (Wr : DagExRec.Wiring (Fin (n + 2)) Lk)
     (t : ℕ) (Le Lg : Type) [Fintype Le] [DecidableEq Le] [Fintype Lg] [DecidableEq Lg] where
   /-- The location of `FT(C)` of each location of `C'`. -/
   e : Fin (n' + 2) ↪ Site n Lk Le Lg
   /-- The fragile gadget locations of each location of `C`. -/
   frag : Fin (n + 2) → Finset Lg
   /-- Lemma 14.5 into the class, the locations with a faulty fragile location counted bad. -/
-  sim : ∀ {F' : Finset (Fin (n' + 2))} (r : C'.AnyViewRealization blk' F'),
-    ∃ r0 : C.AnyViewRealization Λ.blk
-      (Λ.W.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t) (F'.map e) ∪
-        fragBad e frag F'),
-      r0.real.toViewRealization.out = r.real.toViewRealization.out
+  sim : ∀ {F' : Finset (Fin (n' + 2))} (r : 𝒩'.Real F'),
+    ∃ r0 : 𝒩.Real (Wr.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
+        (F'.map e) ∪ fragBad e frag F'), 𝒩.out r0 = 𝒩'.out r
 
 namespace CMLevelF
 
-variable {n' : ℕ} {B' Lb' M' : Type} [Fintype B'] [DecidableEq B'] [Fintype Lb'] [DecidableEq Lb']
-  [Fintype M'] [DecidableEq M'] {C' : CMCircuit n' (B' → Lb') M' Out}
-  {blk' : Fin (n' + 2) → Finset B'} {C : CMCircuit n (B → Lb) M Out} {Λ : Layout n B Lk}
-  {t : ℕ}
+variable {n' : ℕ} {𝒩' : NoisyCircuit.{0, 0, 1} (Fin (n' + 2)) Out}
+  {𝒩 : NoisyCircuit.{0, 0, 1} (Fin (n + 2)) Out} {Wr : DagExRec.Wiring (Fin (n + 2)) Lk} {t : ℕ}
 
-/-- The locations of `C'` in the exRec of the location `j` of `C`. -/
-def exRecPre (H : CMLevelF C' blk' C Λ t Le Lg) (j : Fin (n + 2)) : Finset (Fin (n' + 2)) :=
-  univ.filter fun x => H.e x ∈ Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false
+/-- The locations of the noisy circuit `𝒩'` in the exRec of the location `j` of `𝒩`. -/
+def exRecPre (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) (j : Fin (n + 2)) : Finset (Fin (n' + 2)) :=
+  univ.filter fun x => H.e x ∈ Wr.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false
 
-/-- The locations of `C'` at the fragile gadget locations of the location `j` of `C`. -/
-def fragPre (H : CMLevelF C' blk' C Λ t Le Lg) (j : Fin (n + 2)) : Finset (Fin (n' + 2)) :=
+/-- The locations of `𝒩'` at the fragile gadget locations of the location `j` of `𝒩`. -/
+def fragPre (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) (j : Fin (n + 2)) : Finset (Fin (n' + 2)) :=
   univ.filter fun x => ∃ a ∈ H.frag j, H.e x = DagExRec.Site.gad (Lg := fun _ => Lg) j a
 
-omit [Fintype Out] in
 /-- The fragile locations of `j` lie in its exRec. -/
-theorem fragPre_subset_exRecPre (H : CMLevelF C' blk' C Λ t Le Lg) (j : Fin (n + 2)) :
+theorem fragPre_subset_exRecPre (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) (j : Fin (n + 2)) :
     H.fragPre j ⊆ H.exRecPre j := by
   intro x hx
   obtain ⟨a, -, ha⟩ := (mem_filter.1 hx).2
   refine mem_filter.2 ⟨mem_univ _, ?_⟩
   rw [ha, DagExRec.Wiring.mem_exRec, DagExRec.Wiring.inExRec_gad]
 
-omit [Fintype Out] in
-/-- The exRec of `j` has at most as many locations of `C'` as locations of `FT(C)`. -/
-theorem card_exRecPre_le (H : CMLevelF C' blk' C Λ t Le Lg) (j : Fin (n + 2)) :
-    #(H.exRecPre j) ≤ #(Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false) :=
+/-- The exRec of `j` has at most as many locations of `𝒩'` as locations of `FT(C)`. -/
+theorem card_exRecPre_le (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) (j : Fin (n + 2)) :
+    #(H.exRecPre j) ≤ #(Wr.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false) :=
   card_le_card_of_injOn H.e (fun _ hx => (mem_filter.1 hx).2) H.e.injective.injOn
 
 /-- **The malignant sets of a location**: the sets of `t + 1` non-fragile locations of its
 exRec, and the singletons of its fragile locations. -/
-def malignant (H : CMLevelF C' blk' C Λ t Le Lg) (j : Fin (n + 2)) :
+def malignant (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) (j : Fin (n + 2)) :
     Finset (Finset (Fin (n' + 2))) :=
   (H.exRecPre j \ H.fragPre j).powersetCard (t + 1) ∪ (H.fragPre j).image fun x => {x}
 
-omit [Fintype Out] in
 /-- A fragile location of `j` lies in the exRec of `j'` only when `j' = j`. -/
-theorem eq_of_mem_fragPre_of_mem_exRecPre (H : CMLevelF C' blk' C Λ t Le Lg)
+theorem eq_of_mem_fragPre_of_mem_exRecPre (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg)
     {j j' : Fin (n + 2)} {x : Fin (n' + 2)} (hx : x ∈ H.fragPre j) (hx' : x ∈ H.exRecPre j') :
     j' = j := by
   obtain ⟨a, -, ha⟩ := (mem_filter.1 hx).2
   have h := (mem_filter.1 hx').2
   rwa [ha, DagExRec.Wiring.mem_exRec, DagExRec.Wiring.inExRec_gad, eq_comm] at h
 
-omit [Fintype Out] [Fintype Lk] in
+omit [Fintype Lk] in
 /-- A location is in `fragBad` exactly when the fault path meets its fragile locations. -/
-theorem mem_fragBad_iff (H : CMLevelF C' blk' C Λ t Le Lg) (F' : Finset (Fin (n' + 2)))
+theorem mem_fragBad_iff (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) (F' : Finset (Fin (n' + 2)))
     (j : Fin (n + 2)) : j ∈ fragBad H.e H.frag F' ↔ ∃ x ∈ F', x ∈ H.fragPre j := by
   simp only [fragBad, fragPre, mem_filter, mem_univ, true_and, mem_map]
   constructor
@@ -314,20 +307,19 @@ theorem mem_fragBad_iff (H : CMLevelF C' blk' C Λ t Le Lg) (F' : Finset (Fin (n
   · rintro ⟨x, hx, a, ha, hxa⟩
     exact ⟨a, ha, x, hx, hxa⟩
 
-omit [Fintype Out] in
 /-- **The bad locations have pairwise disjoint malignant witnesses in the fault path**
 (Procedure 14.1 with fragile locations). -/
-theorem exists_disjoint_witness (H : CMLevelF C' blk' C Λ t Le Lg)
+theorem exists_disjoint_witness (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg)
     (F' : Finset (Fin (n' + 2))) :
     ∃ g : Fin (n + 2) → Finset (Fin (n' + 2)),
-      (∀ j ∈ Λ.W.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
+      (∀ j ∈ Wr.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
           (F'.map H.e) ∪ fragBad H.e H.frag F', g j ∈ H.malignant j ∧ g j ⊆ F') ∧
-        ∀ j ∈ Λ.W.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
+        ∀ j ∈ Wr.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
             (F'.map H.e) ∪ fragBad H.e H.frag F',
-          ∀ j' ∈ Λ.W.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
+          ∀ j' ∈ Wr.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
               (F'.map H.e) ∪ fragBad H.e H.frag F', j ≠ j' → Disjoint (g j) (g j') := by
   classical
-  obtain ⟨g0, hg0, hd0⟩ := Λ.W.exists_disjoint_witness_full (Le := Le) (Lg := fun _ => Lg)
+  obtain ⟨g0, hg0, hd0⟩ := Wr.exists_disjoint_witness_full (Le := Le) (Lg := fun _ => Lg)
     (t := t) (F'.map H.e)
   obtain ⟨g, hg, hd⟩ := exists_disjoint_fragile_witness (F := F') H.fragPre_subset_exRecPre
     H.eq_of_mem_fragPre_of_mem_exRecPre
@@ -346,9 +338,9 @@ theorem exists_disjoint_witness (H : CMLevelF C' blk' C Λ t Le Lg)
 
 /-- **The level reduction of one level with fragile locations** (Gottesman, Lemma 14.5,
 Theorem 14.6, Procedure 14.1). -/
-noncomputable def levelReduction (H : CMLevelF C' blk' C Λ t Le Lg) :
-    LevelReduction (C'.noisyViewAny blk') (C.noisyViewAny Λ.blk) where
-  bad F' := Λ.W.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
+noncomputable def levelReduction (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) :
+    LevelReduction 𝒩' 𝒩 where
+  bad F' := Wr.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
     (F'.map H.e) ∪ fragBad H.e H.frag F'
   malignant := H.malignant
   sim r := H.sim r
@@ -357,8 +349,8 @@ noncomputable def levelReduction (H : CMLevelF C' blk' C Λ t Le Lg) :
 /-- **The rate of a simulated location** (Gottesman, Theorem 14.6): at most
 `C(A, t + 1) q ^ (t + 1)` plus the rates of its fragile locations, `q` a bound of the rates of
 the non-fragile locations of its exRec, of at most `A` locations. -/
-theorem rate_le (H : CMLevelF C' blk' C Λ t Le Lg) {A : ℕ}
-    (hA : ∀ j, #(Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false) ≤ A)
+theorem rate_le (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) {A : ℕ}
+    (hA : ∀ j, #(H.exRecPre j) ≤ A)
     {p : Fin (n' + 2) → ℝ} {q : ℝ} (hp0 : ∀ x, 0 ≤ p x) (hq0 : 0 ≤ q) (j : Fin (n + 2))
     (hq : ∀ x ∈ H.exRecPre j, x ∉ H.fragPre j → p x ≤ q) :
     H.levelReduction.rate p j ≤ A.choose (t + 1) * q ^ (t + 1) + ∑ x ∈ H.fragPre j, p x := by
@@ -366,7 +358,7 @@ theorem rate_le (H : CMLevelF C' blk' C Λ t Le Lg) {A : ℕ}
   refine sum_prod_union_singletons_le ?_ hp0 hq0 fun S hS => ?_
   · rw [card_powersetCard]
     exact Nat.choose_le_choose _
-      ((card_le_card sdiff_subset).trans ((H.card_exRecPre_le j).trans (hA j)))
+      ((card_le_card sdiff_subset).trans (hA j))
   · obtain ⟨hS, hc⟩ := mem_powersetCard.1 hS
     exact ⟨hc, fun x hx => hq x (mem_sdiff.1 (hS hx)).1 (mem_sdiff.1 (hS hx)).2⟩
 
@@ -374,15 +366,15 @@ theorem rate_le (H : CMLevelF C' blk' C Λ t Le Lg) {A : ℕ}
 locations): when the locations without fragile part are the ordinary ones, the non-fragile
 locations of every exRec are ordinary, and the fragile locations of a location are at most one
 injection and `N` ordinary locations. -/
-theorem profileReduces (H : CMLevelF C' blk' C Λ t Le Lg) {A N : ℕ}
-    (hA : ∀ j, #(Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false) ≤ A)
+theorem profileReduces (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) {A N : ℕ}
+    (hA : ∀ j, #(H.exRecPre j) ≤ A)
     (kind' : Fin (n' + 2) → Bool) (kind : Fin (n + 2) → Bool)
     (hfrag : ∀ j, kind j = false → H.frag j = ∅)
     (hord : ∀ j, ∀ x ∈ H.exRecPre j, x ∉ H.fragPre j → kind' x = false)
     (hone : ∀ j, #((H.fragPre j).filter fun x => kind' x = true) ≤ 1)
     (hN : ∀ j, #((H.fragPre j).filter fun x => kind' x = false) ≤ N)
     (I : Type*) [Fintype I] {r : Bool → ℝ} (hr : 0 ≤ r) :
-    ProfileReduces I (C'.noisyViewAny blk') (C.noisyViewAny Λ.blk) kind' kind r
+    ProfileReduces I 𝒩' 𝒩 kind' kind r
       (fragStep (A.choose (t + 1)) N t r) := by
   classical
   refine H.levelReduction.profileReduces fun j => ?_
@@ -412,7 +404,8 @@ the level `l` is simulated by noise on the level `0` whose ordinary locations ha
 `(C(A, 2) p) ^ (2 ^ l) / C(A, 2)` and whose injections have the rate `(2 N + 3) p`. -/
 theorem exists_advNoise_zero_cmTowerF (C : ∀ k, CMCircuit (n k) (B k → Lb k) (M k) Out)
     (Λ : ∀ k, Layout (n k) (B k) (Lk k))
-    (H : ∀ k, CMLevelF (C (k + 1)) (Λ (k + 1)).blk (C k) (Λ k) 1 (Le k) (Lg k))
+    (H : ∀ k, CMLevelF ((C (k + 1)).noisyViewAny (Λ (k + 1)).blk)
+      ((C k).noisyViewAny (Λ k).blk) (Λ k).W 1 (Le k) (Lg k))
     (kind : ∀ k, Fin (n k + 2) → Bool)
     (hfrag : ∀ k j, kind k j = false → (H k).frag j = ∅)
     (hord : ∀ k j, ∀ x ∈ (H k).exRecPre j, x ∉ (H k).fragPre j → kind (k + 1) x = false)
@@ -431,8 +424,9 @@ theorem exists_advNoise_zero_cmTowerF (C : ∀ k, CMCircuit (n k) (B k → Lb k)
   obtain ⟨ν₀, hout, hrate⟩ := exists_advNoise_zero_of_profileReduces
     (N := fun k => (C k).noisyViewAny (Λ k).blk) (I := I) (kind := kind)
     (F := fragStep (A.choose 2) N 1) (mapsTo_fragStep hC.le (Nat.cast_nonneg N) 1)
-    (fun k r hr => (H k).profileReduces (hA k) (kind (k + 1)) (kind k) (hfrag k) (hord k)
-      (hone k) (hN k) I hr) l (fun _ => p) hx ν hν
+    (fun k r hr => (H k).profileReduces
+      (fun j => ((H k).card_exRecPre_le j).trans (hA k j)) (kind (k + 1)) (kind k) (hfrag k)
+      (hord k) (hone k) (hN k) I hr) l (fun _ => p) hx ν hν
   refine ⟨ν₀, hout, fun L => (hrate L).trans ?_⟩
   split_ifs with hk
   · rw [hk]

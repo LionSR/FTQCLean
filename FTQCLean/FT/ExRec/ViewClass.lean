@@ -31,6 +31,8 @@ outcome distribution.
 * `ViewRealization.Meets`, `ViewRealization.toUniv`, `ViewRealization.ofMeets`.
 * `CMCircuit.FinEnv`, `CMCircuit.noisyMeets`: the noisy circuit of a class, environments of any
   finite type.
+* `CMCircuit.regCond`, `CMCircuit.noisySharedAny`: the noise with one environment shared by all
+  locations.
 
 ## Main statements
 
@@ -39,12 +41,39 @@ outcome distribution.
 * `CMCircuit.noisyMeets_mono`: a stronger condition gives a smaller class.
 * `CMCircuit.noisyViewAny_realizedIn`, `CMCircuit.viewClass_realizedIn`: block-local noise seeing
   the selected gate is the class of `idealCond` and `blockCond`.
+* `CMCircuit.noisyViewAny_realizedIn_noisySharedAny`: block-local noise is noise with one shared
+  environment.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definitions 10.1–10.3, 14.1.
 -/
 
 open Finset Matrix
+
+namespace HilbertMB
+
+/-- **The slices of a block-local operator**: between two configurations of the environments of the
+blocks, an operator on the blocks of `S` and their environments acts on the registers of `S`. -/
+theorem IsBlockLocal.isSupportedOn_slice {B Lb Eb : Type}
+    {N : Matrix ((B → Lb) × (B → Eb)) ((B → Lb) × (B → Eb)) ℂ} {S : Finset B}
+    (h : IsBlockLocal N S) (u u' : B → Eb) :
+    Matrix.IsSupportedOn (X := fun _ : B => Lb) (fun σ τ => N (σ, u) (τ, u')) S := by
+  refine ⟨fun σ τ ⟨v, hv, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
+  · exact h.1 (fun b => (σ b, u b)) (fun b => (τ b, u' b))
+      ⟨v, hv, fun he => hne (congrArg Prod.fst he)⟩
+  · by_cases hu : ∀ v ∉ S, u v = u' v
+    · exact h.2 (fun b => (σ b, u b)) (fun b => (τ b, u' b)) (fun b => (σ' b, u b))
+        (fun b => (τ' b, u' b)) (fun v hv => congrArg (·, u v) (h1 v hv))
+        (fun v hv => congrArg (·, u' v) (h2 v hv)) (fun v hv => Prod.ext (h3 v hv) (hu v hv))
+        fun v hv => Prod.ext (h4 v hv) (hu v hv)
+    · push Not at hu
+      obtain ⟨v, hv, hne⟩ := hu
+      exact (h.1 (fun b => (σ b, u b)) (fun b => (τ b, u' b))
+        ⟨v, hv, fun he => hne (congrArg Prod.snd he)⟩).trans
+        (h.1 (fun b => (σ' b, u b)) (fun b => (τ' b, u' b))
+          ⟨v, hv, fun he => hne (congrArg Prod.snd he)⟩).symm
+
+end HilbertMB
 
 namespace HilbertStrip
 
@@ -68,6 +97,14 @@ def idealCond (R : Type) [Fintype R] [DecidableEq R] : C.LocCond R :=
 /-- No condition. -/
 def anyCond (R : Type) : C.LocCond R :=
   fun _ _ _ _ => True
+
+/-- **The location acting on the registers of its blocks**: every slice of a Kraus operator,
+between two states of the environment, acts on the registers of the blocks of the location only.
+The environment is one system `R`, which every location may reach (Definition 14.1). -/
+def regCond {B Lb : Type} [Fintype B] [DecidableEq B] [Fintype Lb] [DecidableEq Lb]
+    (C : CMCircuit n (B → Lb) M Out) (blk : Fin (n + 2) → Finset B) (R : Type) : C.LocCond R :=
+  fun j _ K _ => ∀ k, ∀ u u' : R,
+    Matrix.IsSupportedOn (X := fun _ : B => Lb) (fun σ τ => K.op k (σ, u) (τ, u')) (blk j)
 
 /-- **The block-local location**: every Kraus operator acts on the blocks of the location and
 their environments only. -/
@@ -207,6 +244,24 @@ theorem noisyViewAny_realizedIn : (C.noisyViewAny blk).RealizedIn (C.viewClass b
 other realization. -/
 theorem viewClass_realizedIn : (C.viewClass blk).RealizedIn (C.noisyViewAny blk) :=
   fun _ r => ⟨AnyViewRealization.ofClass r, rfl⟩
+
+/-! ### One environment shared by all locations -/
+
+/-- **The noise with one environment shared by all locations** (Gottesman, Definition 14.1): the
+locations outside the fault path are ideal, every location acts on the registers of its blocks and
+on one persistent environment of any finite type, and sees the selected gate. -/
+noncomputable def noisySharedAny : NoisyCircuit.{0, 0, 1} (Fin (n + 2)) Out :=
+  C.noisyMeets (fun i => i.1) (fun _ => C.idealCond _) (fun i => C.regCond blk i.1)
+    fun _ r hr => r.out_eq_ideal_of_meets hr
+
+/-- **Block-local noise is noise with one shared environment**, the environments of all the
+blocks. -/
+theorem noisyViewAny_realizedIn_noisySharedAny :
+    (C.noisyViewAny blk).RealizedIn (C.noisySharedAny blk) :=
+  fun _ (r : C.AnyViewRealization blk _) =>
+    ⟨⟨⟨B → r.Eb, inferInstance, inferInstance⟩, r.real.toViewRealization.toUniv,
+      fun j hj m => r.real.ideal j hj m,
+      fun j m k => (r.real.loc_local j m k).isSupportedOn_slice⟩, rfl⟩
 
 end Local
 

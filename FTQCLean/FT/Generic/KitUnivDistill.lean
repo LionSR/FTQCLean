@@ -20,8 +20,10 @@ tolerated by distillation.
 
 ## Main definitions
 
-* `Kit.KSpec.FragTol`: a circuit over the alphabet tolerates fragile faults of rate `x` up to
-  the error `η`, for a target distribution.
+* `NoisyCircuit.KindTol`: a noisy circuit tolerates faults of rate `x` at the locations of a kind
+  up to the error `η`, for a target distribution.
+* `Kit.KSpec.FragTol`, `Kit.KSpec.SharedTol`: a circuit over the alphabet tolerates fragile faults,
+  for block-local noise and for noise with one environment shared by all locations.
 * `Kit.Distills`: distillation programs for a target distribution at the fragile rate `x`.
 * `Kit.univThreshold`: the threshold of a kit with fragile shapes, for distillation tolerating
   the fragile rates below `xD`.
@@ -30,6 +32,8 @@ tolerated by distillation.
 
 * `Kit.KSpec.fragTol_of_confined`: it suffices to tolerate faults confined to the fragile
   locations.
+* `Kit.exists_level_of_kindTol`: noise with the rates of Theorem 14.7 for a high level reaches the
+  error of the circuit.
 * `Kit.statDist_towerF_le`: the error of the level `l` of the tower of a circuit tolerating
   fragile faults.
 * `Kit.threshold_of_distills`, `Kit.threshold_of_distills_lt`: **Theorem 14.7 for a kit with a
@@ -56,28 +60,78 @@ variable {Lb : Type} [Fintype Lb] [DecidableEq Lb] {A : Alphabet Lb} {Out : Type
 
 /-! ### Circuits tolerating fragile faults -/
 
+/-- **The noisy circuit `N` tolerates faults of rate `x` at the locations of the given kind up to
+the error `η`** for the target distribution `τ` (Gottesman, Section 13.5): under noise of rate at
+most `x` at these locations and at most `q` at the other locations, its outcome distribution is
+within `n q + η` of `τ`, `n` the number of locations. -/
+def _root_.NoisyCircuit.KindTol {n : ℕ} (N : NoisyCircuit.{0, 0, 1} (Fin n) Out)
+    (kind : Fin n → Bool) (x η : ℝ) (τ : Out → ℝ) : Prop :=
+  ∀ (I : Type) [Fintype I] (q : ℝ), 0 ≤ q → ∀ ν : AdvNoise N I,
+    (∀ L, ν.rate L ≤ if kind L = true then x else q) → statDist ν.out τ ≤ (n : ℝ) * q + η
+
+section KindTol
+
+variable {n : ℕ} {N N' : NoisyCircuit.{0, 0, 1} (Fin n) Out} {kind : Fin n → Bool}
+  {x x' η η' : ℝ} {τ : Out → ℝ}
+
+omit [DecidableEq Out] in
+/-- Faults of a rate are tolerated if those of a larger rate are. -/
+theorem _root_.NoisyCircuit.KindTol.mono (h : N.KindTol kind x η τ) (hx : x' ≤ x) (hη : η ≤ η') :
+    N.KindTol kind x' η' τ := fun I _ q hq ν hν =>
+  (h I q hq ν fun L => (hν L).trans (by split_ifs <;> simp [hx])).trans (by gcongr)
+
+omit [DecidableEq Out] in
+/-- **A noisy circuit whose realizations are realizations of `N` tolerates what `N` tolerates.** -/
+theorem _root_.NoisyCircuit.KindTol.of_realizedIn (h : N.KindTol kind x η τ)
+    (hN : N'.RealizedIn N) : N'.KindTol kind x η τ := fun I _ q hq ν hν => by
+  obtain ⟨ν', ho, hr⟩ := hN.exists_advNoise ν
+  rw [← ho]
+  exact h I q hq ν' fun L => (congrFun hr L).trans_le (hν L)
+
+omit [DecidableEq Out] in
+/-- **Without locations of the kind there is no error**, for the ideal outcome distribution. -/
+theorem _root_.NoisyCircuit.kindTol_ideal (N : NoisyCircuit.{0, 0, 1} (Fin n) Out)
+    (h : ∀ L, kind L = false) (x : ℝ) : N.KindTol kind x 0 N.ideal :=
+  fun I _ q _ ν hν => by
+    have := ν.statDist_out_ideal_le_card_mul (q := q) fun L => by simpa [h L] using hν L
+    simpa using this
+
+end KindTol
+
 /-- **The circuit `s` tolerates fragile faults of rate `x` up to the error `η`** for the
 target distribution `τ` (Gottesman, Section 13.5): under block-local CP noise of rate at most
 `x` at the locations of fragile shape and at most `q` at the other locations, its outcome
 distribution is within `N q + η` of `τ`, `N` the number of locations. -/
 def KSpec.FragTol (s : KSpec A Out) (fr : A.Sh → Bool) (x η : ℝ) (τ : Out → ℝ) : Prop :=
-  ∀ (I : Type) [Fintype I] (q : ℝ), 0 ≤ q → ∀ ν : AdvNoise s.noisy I,
-    (∀ L, ν.rate L ≤ if fr (s.circ.prog.sh L) = true then x else q) →
-    statDist ν.out τ ≤ ((s.n + 2 : ℕ) : ℝ) * q + η
+  s.noisy.KindTol (fun L => fr (s.circ.prog.sh L)) x η τ
+
+/-- **The circuit `s` tolerates fragile faults of rate `x` up to the error `η` with one environment
+shared by all its locations** (Gottesman, Definition 14.1 with Section 13.5). -/
+def KSpec.SharedTol (s : KSpec A Out) (fr : A.Sh → Bool) (x η : ℝ) (τ : Out → ℝ) : Prop :=
+  s.noisyShared.KindTol (fun L => fr (s.circ.prog.sh L)) x η τ
 
 /-- A circuit tolerating fragile faults of a rate tolerates those of a smaller rate. -/
 theorem KSpec.FragTol.mono {s : KSpec A Out} {fr : A.Sh → Bool} {x x' η η' : ℝ}
     {τ : Out → ℝ} (h : s.FragTol fr x η τ) (hx : x' ≤ x) (hη : η ≤ η') :
-    s.FragTol fr x' η' τ := fun I _ q hq ν hν =>
-  (h I q hq ν fun L => (hν L).trans (by split_ifs <;> simp [hx])).trans (by gcongr)
+    s.FragTol fr x' η' τ :=
+  NoisyCircuit.KindTol.mono h hx hη
+
+/-- Tolerance with one shared environment is tolerance of block-local noise. -/
+theorem KSpec.SharedTol.fragTol {s : KSpec A Out} {fr : A.Sh → Bool} {x η : ℝ} {τ : Out → ℝ}
+    (h : s.SharedTol fr x η τ) : s.FragTol fr x η τ :=
+  NoisyCircuit.KindTol.of_realizedIn h s.noisy_realizedIn_noisyShared
+
+/-- **A circuit without fragile location tolerates fragile faults without error with one shared
+environment**, for its ideal outcome distribution. -/
+theorem KSpec.sharedTol_ideal (s : KSpec A Out) {fr : A.Sh → Bool}
+    (h : ∀ L, fr (s.circ.prog.sh L) = false) (x : ℝ) : s.SharedTol fr x 0 s.noisy.ideal :=
+  s.noisyShared.kindTol_ideal h x
 
 /-- **A circuit without fragile location tolerates fragile faults without error**, for its
 ideal outcome distribution. -/
 theorem KSpec.fragTol_ideal (s : KSpec A Out) {fr : A.Sh → Bool}
     (h : ∀ L, fr (s.circ.prog.sh L) = false) (x : ℝ) : s.FragTol fr x 0 s.noisy.ideal :=
-  fun I _ q _ ν hν => by
-    have := ν.statDist_out_ideal_le_card_mul (q := q) fun L => by simpa [h L] using hν L
-    simpa using this
+  (s.sharedTol_ideal h x).fragTol
 
 /-- **It suffices to tolerate faults confined to the fragile locations** (Gottesman,
 eq. (14.59)): if the outcome distribution of `s` is within `η` of `τ` under every block-local
@@ -152,6 +206,37 @@ theorem statDist_towerF_le {t : ℕ} {fr : A.Sh → Bool} (hK : K.IsFTF t fr)
   rw [← ho]
   exact hs I _ (mul_nonneg hp0 (pow_nonneg (K.fragRatio_nonneg t hp0) _)) ν₀ hr
 
+omit [DecidableEq Out] [Inhabited Lb] [Nonempty W] [Fintype Sc] [DecidableEq Sc] in
+/-- **High levels reach the error of the circuit they simulate** (Gottesman, Theorem 14.7 with
+Section 13.5): let `p` be below the threshold of the kit. For every number `n` and every `ε > 0`
+there is a level `l₀` such that, for every `l ≥ l₀` and every noisy circuit `N` with `n` locations
+that tolerates faults of the rate `p (1 + (glen + 1) / (1 - θ))` at the locations of a kind up to
+the error `η` for `τ`, noise with this rate at the locations of the kind and
+`p θ ^ (∑_{j < l} (t + 1) ^ j)` at the other locations gives an outcome distribution within `η + ε`
+of `τ`. -/
+theorem exists_level_of_kindTol {t : ℕ} (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p < K.fragThreshold t) (n : ℕ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ (N : NoisyCircuit.{0, 0, 1} (Fin n) Out) (kind : Fin n → Bool)
+      {η : ℝ} {τ : Out → ℝ}, N.KindTol kind (K.injRate t p) η τ → ∀ (I : Type) [Fintype I]
+      (ν : AdvNoise N I), (∀ L, ν.rate L ≤ if kind L = true then K.injRate t p
+        else p * K.fragRatio t p ^ ∑ j ∈ range l, (t + 1) ^ j) → statDist ν.out τ ≤ η + ε := by
+  have hθ0 := K.fragRatio_nonneg t hp0
+  have hθ1 := K.fragRatio_lt_one ht hp0 hp
+  have hlim : Tendsto (fun l : ℕ => (n : ℝ) * p * K.fragRatio t p ^ l) atTop (𝓝 0) := by
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hθ0 hθ1).const_mul ((n : ℝ) * p)
+  obtain ⟨l₀, hl₀⟩ := eventually_atTop.mp ((tendsto_order.mp hlim).2 ε hε)
+  refine ⟨l₀, fun l hl N kind η τ hs I _ ν hν => ?_⟩
+  have hG : l ≤ ∑ j ∈ range l, (t + 1) ^ j :=
+    calc l = ∑ _j ∈ range l, 1 := by simp
+      _ ≤ _ := sum_le_sum fun j _ => Nat.one_le_pow _ _ (Nat.succ_pos t)
+  have hpow := pow_le_pow_of_le_one hθ0 hθ1.le hG
+  calc statDist ν.out τ ≤ (n : ℝ) * (p * K.fragRatio t p ^ ∑ j ∈ range l, (t + 1) ^ j) + η :=
+        hs I _ (mul_nonneg hp0 (pow_nonneg hθ0 _)) ν hν
+    _ ≤ n * p * K.fragRatio t p ^ l + η := by
+        rw [mul_assoc]
+        gcongr
+    _ ≤ η + ε := by linarith [(hl₀ l hl).le]
+
 /-- **High levels of the tower reach the error of the circuit**: below the threshold of the
 kit, for every `ε > 0` all sufficiently high levels of the tower of a circuit tolerating
 fragile faults up to the error `η` have an outcome distribution within `η + ε` of the target. -/
@@ -161,24 +246,11 @@ theorem exists_level_statDist_le {t : ℕ} {fr : A.Sh → Bool} (hK : K.IsFTF t 
     {ε : ℝ} (hε : 0 < ε) :
     ∃ l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ (I : Type) [Fintype I] (ν : AdvNoise (K.towerF s l).noisy I),
       (∀ L, ν.rate L ≤ p) → statDist ν.out τ ≤ η + ε := by
-  have hθ0 := K.fragRatio_nonneg t hp0
-  have hθ1 := K.fragRatio_lt_one ht hp0 hp
-  set c : ℝ := ((s.n + 2 : ℕ) : ℝ) * p with hc
-  have hlim : Tendsto (fun l : ℕ => c * K.fragRatio t p ^ l) atTop (𝓝 0) := by
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hθ0 hθ1).const_mul c
-  obtain ⟨l₀, hl₀⟩ := eventually_atTop.mp ((tendsto_order.mp hlim).2 ε hε)
+  obtain ⟨l₀, h⟩ := K.exists_level_of_kindTol (Out := Out) ht hp0 hp (s.n + 2) hε
   refine ⟨l₀, fun l hl I _ ν hν => ?_⟩
-  have hG : l ≤ ∑ j ∈ range l, (t + 1) ^ j :=
-    calc l = ∑ _j ∈ range l, 1 := by simp
-      _ ≤ _ := sum_le_sum fun j _ => Nat.one_le_pow _ _ (Nat.succ_pos t)
-  have hpow := pow_le_pow_of_le_one hθ0 hθ1.le hG
-  calc statDist ν.out τ
-      ≤ ((s.n + 2 : ℕ) : ℝ) * (p * K.fragRatio t p ^ ∑ j ∈ range l, (t + 1) ^ j) + η :=
-        K.statDist_towerF_le hK hF ht hp0 hp hs l ν hν
-    _ ≤ c * K.fragRatio t p ^ l + η := by
-        rw [hc, mul_assoc]
-        gcongr
-    _ ≤ η + ε := by linarith [(hl₀ l hl).le]
+  obtain ⟨ν₀, ho, hr⟩ := K.exists_advNoise_zero_towerF hK hF ht s hp0 hp l ν hν
+  rw [← ho]
+  exact h l hl _ _ hs I ν₀ hr
 
 /-- **Theorem 14.7 for a kit with a universal gate set by injection, given distillation
 programs** (Gottesman, Theorems 10.4 and 14.7 with Section 13.5): let the kit be fault

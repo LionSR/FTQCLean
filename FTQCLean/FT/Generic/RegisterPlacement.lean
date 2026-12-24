@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.ExRec.IdleRegister
 import FTQCLean.FT.Generic.KitSteaneCode
 import FTQCLean.FT.Generic.KitUnivDistill
 import FTQCLean.FT.Generic.Lemma157Terminal
@@ -25,15 +26,17 @@ over the alphabet of registers (`Kit.Distills.toReg`).
 
 ## Main definitions
 
-* `Kit.KSpec.toReg`: the circuit on registers; `Kit.ofRegReal`: its realizations as
-  realizations of the given circuit.
+* `Kit.KSpec.toReg`: the circuit on registers.
 * `Kit.Distills.toReg`: the distillation programs on registers.
 
 ## Main statements
 
+* `Kit.KSpec.toReg_realizedIn`, `Kit.KSpec.toReg_realizedIn_shared`: the realizations of the
+  circuit on registers, with an environment per system or one environment shared by all locations,
+  as realizations of the given circuit.
 * `Kit.KSpec.exists_advNoise_of_toReg`: noise on the circuit on registers.
 * `Kit.KSpec.ideal_toReg`: its ideal outcome distribution.
-* `Kit.KSpec.FragTol.toReg`: its tolerance of fragile faults.
+* `Kit.KSpec.FragTol.toReg`, `Kit.KSpec.SharedTol.toReg`: its tolerance of fragile faults.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Sections 3.4, 13.5, Definitions 10.1, 10.2, 10.3.
@@ -74,35 +77,12 @@ def splitReg (Lb : Type) (j₀ : lam) : (lam → Lb) ≃ Lb × Unused Lb j₀ wh
 def splitRegs (B Lb : Type) (j₀ : lam) : (B → lam → Lb) ≃ (B → Lb) × (B → Unused Lb j₀) :=
   (Equiv.piCongrRight fun _ => splitReg Lb j₀).trans (Equiv.arrowProdEquivProdArrow B _ _)
 
-/-- The unused places counted to the environments of the systems. -/
-def splitEnv (B Lb Eb : Type) (j₀ : lam) :
-    (B → Lb) × (B → Unused Lb j₀ × Eb) ≃ (B → lam → Lb) × (B → Eb) where
-  toFun x := ((splitRegs B Lb j₀).symm (x.1, fun b => (x.2 b).1), fun b => (x.2 b).2)
-  invFun x := (((splitRegs B Lb j₀) x.1).1, fun b => (((splitRegs B Lb j₀) x.1).2 b, x.2 b))
-  left_inv x := by
-    simp
-  right_inv x := by
-    simp
-
 variable [Fintype B] [DecidableEq B]
 
 /-- An operator on the places `j₀` of the registers. -/
 def onPlace (j₀ : lam) (N : Matrix (B → Lb) (B → Lb) ℂ) :
     Matrix (B → lam → Lb) (B → lam → Lb) ℂ :=
-  (N ⊗ₖ (1 : Matrix (B → Unused Lb j₀) (B → Unused Lb j₀) ℂ)).submatrix (splitRegs B Lb j₀)
-    (splitRegs B Lb j₀)
-
-omit [Fintype Lb] [DecidableEq B] in
-/-- An operator on the places `j₀` and an operator on the environment. -/
-theorem onPlace_kronecker (j₀ : lam) {Eb : Type} (N : Matrix (B → Lb) (B → Lb) ℂ)
-    (X : Matrix (B → Eb) (B → Eb) ℂ) :
-    (onPlace j₀ N ⊗ₖ X).submatrix (splitEnv B Lb Eb j₀) (splitEnv B Lb Eb j₀) =
-      N ⊗ₖ ((1 : Matrix (B → Unused Lb j₀) (B → Unused Lb j₀) ℂ) ⊗ₖ X).submatrix
-        (Equiv.arrowProdEquivProdArrow B _ _) (Equiv.arrowProdEquivProdArrow B _ _) := by
-  ext x y
-  simp only [onPlace, splitEnv, submatrix_apply, kroneckerMap_apply, Equiv.coe_fn_mk,
-    Equiv.apply_symm_apply, mul_assoc]
-  rfl
+  CMCircuit.idleOp (splitRegs B Lb j₀) N
 
 /-! ### The circuit on registers -/
 
@@ -204,167 +184,58 @@ noncomputable def KSpec.toReg (s : KSpec A Out) (j₀ : lam) : KSpec (A.reg lam)
 
 section Real
 
-variable {n : ℕ} {M : Type} (C : ACircuit A n B M Out) (j₀ : lam) {Eb : Type} [Fintype Eb]
-  [DecidableEq Eb] {F : Finset (Fin (n + 2))}
+variable {n : ℕ} {M : Type} (C : ACircuit A n B M Out) (j₀ : lam)
 
-/-- The gates of the circuit on registers. -/
-theorem gate_toReg (i : Fin (n + 2)) (m : M) :
-    (C.toReg j₀).cm.gate i m = fun o => onPlace j₀ (C.cm.gate i m o) :=
-  funext fun o => lift_toReg C.prog j₀ i m o
+/-- The state of the unused places. -/
+theorem unusedKet_norm (j₀ : lam) : star (fun u : B → Unused Lb j₀ =>
+    if u = fun _ _ => default then (1 : ℂ) else 0) ⬝ᵥ
+      (fun u => if u = fun _ _ => default then (1 : ℂ) else 0) = 1 := by
+  simp [dotProduct]
 
-/-- The initial state of the environments of the systems: the default basis state of the unused
-places. -/
-noncomputable def unusedEnv (j₀ : lam) (E : Matrix (B → Eb) (B → Eb) ℂ) :
-    Matrix (B → Unused Lb j₀ × Eb) (B → Unused Lb j₀ × Eb) ℂ :=
-  (vecMulVec (Pi.single (fun _ _ => default) 1) (star (Pi.single (fun _ _ => default) 1)) ⊗ₖ
-    E).submatrix (Equiv.arrowProdEquivProdArrow B _ _) (Equiv.arrowProdEquivProdArrow B _ _)
+/-- **The circuit on registers is the given circuit next to an idle register**, the unused places
+of all registers. -/
+theorem cm_toReg : (C.toReg j₀).cm = C.cm.addIdle (splitRegs B Lb j₀) (unusedKet_norm j₀) :=
+  C.cm.mk_eq_addIdle (splitRegs B Lb j₀) (unusedKet_norm j₀) (gate := (C.toReg j₀).cm.gate)
+    (lift_toReg C.prog j₀) (C.toReg j₀).cm.gate_proj (input := (C.toReg j₀).cm.input)
+    (fun _ => rfl) (C.toReg j₀).cm.input_norm (read := (C.toReg j₀).cm.read) fun _ _ => rfl
 
 variable {C j₀}
 
-/-- **A realization of the circuit on registers as a realization of the given circuit** (Gottesman,
-Definitions 10.2 and 10.3): the unused places of a register belong to the environment of its
-system. -/
-noncomputable def ofRegReal (r : (C.toReg j₀).cm.ViewLocalRealization C.blk Eb F) :
-    C.cm.ViewLocalRealization C.blk (Unused Lb j₀ × Eb) F where
-  env := unusedEnv j₀ r.env
-  env_psd := ((posSemidef_vecMulVec_self_star _).kronecker r.env_psd).submatrix _
-  env_trace := by
-    rw [unusedEnv, trace_submatrix_equiv, trace_kronecker, r.env_trace, mul_one]
-    simp [trace, vecMulVec_apply, Pi.single_apply]
-  I := r.I
-  op i g k := (r.op i (fun o => onPlace j₀ (g o)) k).submatrix (splitEnv B Lb Eb j₀)
-    (splitEnv B Lb Eb j₀)
-  outc i g k := r.outc i (fun o => onPlace j₀ (g o)) k
-  tp i m := by
-    have h := (congrArg (fun g => ∑ k, (r.op i g k)ᴴ * r.op i g k) (gate_toReg C j₀ i m)).symm.trans
-      (r.tp i m)
-    simp only [conjTranspose_submatrix, submatrix_mul_equiv]
-    refine Eq.trans ?_ ((congrArg (fun N => N.submatrix (splitEnv B Lb Eb j₀)
-      (splitEnv B Lb Eb j₀)) h).trans (submatrix_one_equiv _))
-    ext x y
-    simp only [Matrix.sum_apply, submatrix_apply]
-    rfl
-  ideal i hi m := by
-    obtain ⟨X, hX, hs⟩ := (congrArg (fun g => IdealCM ((C.toReg j₀).cm.gateK i m)
-      ⟨r.I i, r.op i g⟩ (r.outc i g)) (gate_toReg C j₀ i m)).mp (r.ideal i hi m)
-    refine ⟨fun k => ((1 : Matrix (B → Unused Lb j₀) (B → Unused Lb j₀) ℂ) ⊗ₖ X k).submatrix
-      (Equiv.arrowProdEquivProdArrow B _ _) (Equiv.arrowProdEquivProdArrow B _ _), fun k => ?_,
-      fun o => ?_⟩
-    · refine (congrArg (fun N => N.submatrix (splitEnv B Lb Eb j₀) (splitEnv B Lb Eb j₀))
-        ((hX k).trans (congrArg (fun g => g (r.outc i (fun o => onPlace j₀ (C.cm.gate i m o)) k) ⊗ₖ
-          X k) (gate_toReg C j₀ i m)))).trans ?_
-      exact onPlace_kronecker j₀ _ _
-    · refine Eq.trans ?_ ((congrArg (fun N => ((1 : Matrix (B → Unused Lb j₀) (B → Unused Lb j₀) ℂ)
-        ⊗ₖ N).submatrix (Equiv.arrowProdEquivProdArrow B _ _)
-          (Equiv.arrowProdEquivProdArrow B _ _)) (hs o)).trans ?_)
-      · ext x y
-        simp only [conjTranspose_submatrix, submatrix_mul_equiv, conjTranspose_kronecker,
-          conjTranspose_one, ← mul_kronecker_mul, one_mul, Matrix.sum_apply, submatrix_apply,
-          kroneckerMap_apply, mul_sum]
-        rfl
-      · rw [one_kronecker_one, submatrix_one_equiv]
-  loc_local i m k := by
-    have h := (congrArg (fun g => ∀ k, IsBlockLocal (r.op i g k) (C.blk i))
-      (gate_toReg C j₀ i m)).mp (r.loc_local i m) k
-    exact BlockCode.isSupportedOn_submatrix_blkRel h
-      (((splitReg Lb j₀).prodCongr (Equiv.refl Eb)).trans (Equiv.prodAssoc _ _ _))
+omit [Fintype Lb] [DecidableEq Lb] [Fintype B] [DecidableEq B] [Inhabited Lb] [Fintype lam] in
+/-- An operator on the registers of the systems of `S`, between two basis states of the unused
+places, acts on the systems of `S`. -/
+theorem isSupportedOn_splitRegs {N : Matrix (B → lam → Lb) (B → lam → Lb) ℂ} {S : Finset B}
+    (h : Matrix.IsSupportedOn (X := fun _ : B => lam → Lb) N S) (u u' : B → Unused Lb j₀) :
+    Matrix.IsSupportedOn (X := fun _ : B => Lb) (fun σ τ =>
+      N ((splitRegs B Lb j₀).symm (σ, u)) ((splitRegs B Lb j₀).symm (τ, u'))) S :=
+  IsBlockLocal.isSupportedOn_slice (N := N.submatrix (splitRegs B Lb j₀).symm
+    (splitRegs B Lb j₀).symm) (BlockCode.isSupportedOn_submatrix_blkRel h (splitReg Lb j₀)) u u'
 
-variable [Fintype M] [DecidableEq M] (r : (C.toReg j₀).cm.ViewLocalRealization C.blk Eb F)
+variable [Fintype M] [DecidableEq M] [Fintype Out] [DecidableEq Out]
+  (C₀ : CMCircuit n (B → Lb) M Out) (blk : Fin (n + 2) → Finset B) (j₀)
 
-/-- One location of the realization of the given circuit. -/
-theorem step_ofRegReal (i : Fin (n + 2)) (ρ : M → Matrix ((B → lam → Lb) × (B → Eb))
-    ((B → lam → Lb) × (B → Eb)) ℂ) (m' : M) :
-    ((ofRegReal r).loc i).step (fun m => (ρ m).submatrix (splitEnv B Lb Eb j₀)
-      (splitEnv B Lb Eb j₀)) m' =
-        ((r.loc i).step ρ m').submatrix (splitEnv B Lb Eb j₀) (splitEnv B Lb Eb j₀) := by
-  have h : ∀ m, ∑ k : r.I i, (if C.cm.upd i m (r.outc i ((C.toReg j₀).cm.gate i m) k) = m' then
-      (r.op i ((C.toReg j₀).cm.gate i m) k).submatrix (splitEnv B Lb Eb j₀) (splitEnv B Lb Eb j₀) *
-        (ρ m).submatrix (splitEnv B Lb Eb j₀) (splitEnv B Lb Eb j₀) *
-          ((r.op i ((C.toReg j₀).cm.gate i m) k).submatrix (splitEnv B Lb Eb j₀)
-            (splitEnv B Lb Eb j₀))ᴴ else 0) =
-      (∑ k : r.I i, if C.cm.upd i m (r.outc i ((C.toReg j₀).cm.gate i m) k) = m' then
-        r.op i ((C.toReg j₀).cm.gate i m) k * ρ m * (r.op i ((C.toReg j₀).cm.gate i m) k)ᴴ
-          else 0).submatrix (splitEnv B Lb Eb j₀) (splitEnv B Lb Eb j₀) := fun m => by
-    ext x y
-    rw [submatrix_apply, Matrix.sum_apply, Matrix.sum_apply]
-    refine sum_congr rfl fun k _ => ?_
-    split_ifs
-    · rw [conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv, submatrix_apply]
-    · rfl
-  have h2 : ((r.loc i).step ρ m').submatrix (splitEnv B Lb Eb j₀) (splitEnv B Lb Eb j₀) =
-      ∑ m, (∑ k : r.I i, if C.cm.upd i m (r.outc i ((C.toReg j₀).cm.gate i m) k) = m' then
-        r.op i ((C.toReg j₀).cm.gate i m) k * ρ m * (r.op i ((C.toReg j₀).cm.gate i m) k)ᴴ
-          else 0).submatrix (splitEnv B Lb Eb j₀) (splitEnv B Lb Eb j₀) := by
-    ext x y
-    rw [Matrix.sum_apply]
-    exact Matrix.sum_apply _ _ _ _
-  rw [h2]
-  refine sum_congr rfl fun m _ => ?_
-  rw [← h m, gate_toReg]
-  rfl
+/-- **A realization of a circuit next to the unused places** as a realization of the circuit: the
+unused places of a register belong to the environment of its system. -/
+theorem noisyViewAny_addIdle_realizedIn :
+    ((C₀.addIdle (splitRegs B Lb j₀) (unusedKet_norm j₀)).noisyViewAny blk).RealizedIn
+      (C₀.noisyViewAny blk) := fun F (r : AnyViewRealization _ blk F) =>
+  ⟨(⟨Unused Lb j₀ × r.Eb, { r.real.toViewRealization.absorbIdle
+      (Equiv.arrowProdEquivProdArrow B (fun _ => Unused Lb j₀) fun _ => r.Eb) with
+    loc_local := fun i m k => BlockCode.isSupportedOn_submatrix_blkRel (r.real.loc_local i m k)
+      (((splitReg Lb j₀).prodCongr (Equiv.refl r.Eb)).trans (Equiv.prodAssoc _ _ _)) }⟩ :
+    C₀.AnyViewRealization blk F), ViewRealization.out_absorbIdle _ _⟩
 
-/-- The states of the realization of the given circuit. -/
-theorem state_ofRegReal : ∀ (k : ℕ) (m : M),
-    (ofRegReal r).toRealization.state k m =
-      (r.toRealization.state k m).submatrix (splitEnv B Lb Eb j₀) (splitEnv B Lb Eb j₀)
-  | 0, m => by
-    change (CKFam.one : CKFam _ M).step (Pi.single C.m0 (ofRegReal r).toRealization.initState) m =
-      ((CKFam.one : CKFam _ M).step (Pi.single C.m0 r.toRealization.initState) m).submatrix _ _
-    rw [CKFam.step_one, CKFam.step_one]
-    by_cases h : m = C.m0
-    · subst h
-      rw [Pi.single_eq_same, Pi.single_eq_same]
-      ext x y
-      change C.input x.1 * star (C.input y.1) * (_ * _) =
-        regInput j₀ C.input _ * star (regInput j₀ C.input _) * r.env _ _
-      simp only [regInput, splitEnv, Equiv.coe_fn_mk, Equiv.apply_symm_apply, vecMulVec_apply,
-        Pi.star_apply, Pi.single_apply, star_mul']
-      ring_nf
-      rfl
-    · rw [Pi.single_eq_of_ne h, Pi.single_eq_of_ne h]
-      rfl
-  | k + 1, m => by
-    rw [CMCircuit.Realization.state_succ, CMCircuit.Realization.state_succ]
-    have ih : (ofRegReal r).toRealization.state k = fun m =>
-        (r.toRealization.state k m).submatrix (splitEnv B Lb Eb j₀) (splitEnv B Lb Eb j₀) :=
-      funext (state_ofRegReal k)
-    rw [ih]
-    by_cases hk : k < n + 2
-    · have h1 : (ofRegReal r).toRealization.locN k = (ofRegReal r).loc ⟨k, hk⟩ := dite_eq_left hk
-      have h2 : r.toRealization.locN k = r.loc ⟨k, hk⟩ := dite_eq_left hk
-      rw [h1, h2]
-      exact step_ofRegReal r ⟨k, hk⟩ _ m
-    · have h1 : (ofRegReal r).toRealization.locN k = CKFam.one := dite_eq_right hk
-      have h2 : r.toRealization.locN k = CKFam.one := dite_eq_right hk
-      rw [h1, h2]
-      exact (congrFun (CKFam.step_one (M := M) _) m).trans
-        (congrArg (fun N => N.submatrix (splitEnv B Lb Eb j₀) (splitEnv B Lb Eb j₀))
-          (congrFun (CKFam.step_one (M := M) _) m).symm)
-
-/-- **The outcome distribution is unchanged.** -/
-theorem out_ofRegReal [DecidableEq Out] : (ofRegReal r).out = r.out := by
-  funext o
-  have key : ∀ {X R : Type} [Fintype X] [Fintype R] (p : X → Prop) [DecidablePred p]
-      (f : X × R → ℝ), ∑ x with p x, ∑ e, f (x, e) = ∑ z, if p z.1 then f z else 0 := by
-    intro X R _ _ p _ f
-    rw [sum_filter, Fintype.sum_prod_type]
-    refine sum_congr rfl fun x _ => ?_
-    split_ifs
-    · rfl
-    · simp
-  refine sum_congr rfl fun m _ => ?_
-  refine (key _ fun z => ((ofRegReal r).toRealization.state (n + 2) m z z).re).trans
-    (Eq.trans ?_ (key _ fun z => (r.toRealization.state (n + 2) m z z).re).symm)
-  rw [← (splitEnv B Lb Eb j₀).sum_comp]
-  refine sum_congr rfl fun z _ => ?_
-  refine if_congr (Eq.congr (congrArg (C.cm.read m) (Prod.ext_iff.1
-    ((splitRegs B Lb j₀).apply_symm_apply (z.1, fun b => (z.2 b).1))).1.symm) rfl) ?_ rfl
-  exact congrArg (fun N : Matrix _ _ ℂ => (N z z).re) (state_ofRegReal r (n + 2) m)
-
-/-- A realization with any environment. -/
-noncomputable def ofRegAny (r : (C.toReg j₀).cm.AnyViewRealization C.blk F) :
-    C.cm.AnyViewRealization C.blk F :=
-  ⟨Unused Lb j₀ × r.Eb, ofRegReal r.real⟩
+/-- **A realization of a circuit next to the unused places, with an environment shared by all
+locations**, as a realization of the circuit with such an environment. -/
+theorem noisySharedAny_addIdle_realizedIn :
+    ((C₀.addIdle (splitRegs B Lb j₀) (unusedKet_norm j₀)).noisySharedAny blk).RealizedIn
+      (C₀.noisySharedAny blk) := by
+  rintro F ⟨E, r, hr⟩
+  let r' := (r.ofMeets hr).absorbIdle (Equiv.refl ((B → Unused Lb j₀) × E.1))
+  exact ⟨⟨⟨(B → Unused Lb j₀) × E.1, inferInstance, inferInstance⟩, r'.toUniv,
+    fun j hj m => r'.ideal j hj m, fun j m k u u' =>
+      isSupportedOn_splitRegs (hr.2 j m k u.2 u'.2) u.1 u'.1⟩,
+    ViewRealization.out_absorbIdle _ _⟩
 
 end Real
 
@@ -374,36 +245,35 @@ section Noise
 
 variable [Fintype Out] [DecidableEq Out] (s : KSpec A Out) (j₀ : lam)
 
-/-- The outcome distribution of a realization with any environment. -/
-theorem out_ofReg {F : Finset (Fin (s.n + 2))} (r : (s.toReg j₀).noisy.Real F) :
-    s.noisy.out (Φ := F) (ofRegAny r) = (s.toReg j₀).noisy.out r :=
-  letI := AnyViewRealization.instFintype r
-  letI := AnyViewRealization.instDecEq r
-  out_ofRegReal (AnyViewRealization.real r)
+/-- **A realization of the circuit on registers as a realization of the given circuit** (Gottesman,
+Definitions 10.2 and 10.3): the unused places of a register belong to the environment of its
+system. -/
+theorem KSpec.toReg_realizedIn : (s.toReg j₀).noisy.RealizedIn s.noisy :=
+  (congrArg (fun C' : CMCircuit s.n (s.B → lam → Lb) s.M Out =>
+    (C'.noisyViewAny s.circ.layout.blk).RealizedIn s.noisy) (cm_toReg s.circ j₀)).mpr
+      (noisyViewAny_addIdle_realizedIn j₀ s.circ.cm s.circ.layout.blk)
+
+/-- **A realization of the circuit on registers with an environment shared by all locations**
+(Gottesman, Definition 14.1) as a realization of the given circuit with such an environment, to
+which the unused places belong. -/
+theorem KSpec.toReg_realizedIn_shared : (s.toReg j₀).noisyShared.RealizedIn s.noisyShared :=
+  (congrArg (fun C' : CMCircuit s.n (s.B → lam → Lb) s.M Out =>
+    (C'.noisySharedAny s.circ.layout.blk).RealizedIn s.noisyShared) (cm_toReg s.circ j₀)).mpr
+      (noisySharedAny_addIdle_realizedIn j₀ s.circ.cm s.circ.layout.blk)
 
 /-- **Block-local noise on the circuit on registers is block-local noise on the given circuit**
 (Gottesman, Definitions 10.2, 10.3 and 14.1), with the same rates and the same outcome
 distribution. -/
 theorem KSpec.exists_advNoise_of_toReg {I : Type} [Fintype I] (ν : AdvNoise (s.toReg j₀).noisy I) :
     ∃ ν' : AdvNoise s.noisy I, ν'.out = ν.out ∧ ν'.rate = ν.rate :=
-  ⟨{  w := ν.w
-      w_nonneg := ν.w_nonneg
-      w_sum := ν.w_sum
-      path := ν.path
-      real := fun i => ofRegAny (ν.real i)
-      rate := ν.rate
-      sum_superset_le := ν.sum_superset_le },
-    funext fun o => sum_congr rfl fun i _ =>
-      congrArg (ν.w i * ·) (congrFun (out_ofReg s j₀ (ν.real i)) o), rfl⟩
+  (s.toReg_realizedIn j₀).exists_advNoise ν
 
 /-- **The ideal outcome distribution of the circuit on registers** is that of the given circuit. -/
 theorem KSpec.ideal_toReg : (s.toReg j₀).noisy.ideal = s.noisy.ideal := by
   let r : (s.toReg j₀).noisy.Real ∅ :=
     ⟨Unit, CMCircuit.trivialViewLocalRealization (gateLocal (s.toReg j₀).circ) Unit fun _ => ()⟩
-  have h1 : (s.toReg j₀).noisy.out r = (s.toReg j₀).noisy.ideal := (s.toReg j₀).noisy.out_empty r
-  have h2 : s.noisy.out (Φ := ∅) (ofRegAny r) = s.noisy.ideal := s.noisy.out_empty _
-  rw [← h1, ← h2]
-  exact (out_ofReg s j₀ r).symm
+  obtain ⟨r', hr'⟩ := s.toReg_realizedIn j₀ r
+  exact ((s.toReg j₀).noisy.out_empty r).symm.trans (hr'.symm.trans (s.noisy.out_empty r'))
 
 variable {s} {fr : A.Sh → Bool} {τ : Out → ℝ}
 
@@ -415,11 +285,14 @@ theorem isTerminal_toReg (h : s.circ.IsTerminal) (j₀ : lam) : (s.toReg j₀).c
 /-- **The circuit on registers tolerates the fragile faults that the given circuit tolerates**
 (Gottesman, Section 13.5). -/
 theorem KSpec.FragTol.toReg {x η : ℝ} (h : s.FragTol fr x η τ) (j₀ : lam) :
-    (s.toReg j₀).FragTol (fun σ => fr σ.1) x η τ := by
-  intro I _ q hq ν hν
-  obtain ⟨ν', ho, hr⟩ := s.exists_advNoise_of_toReg j₀ ν
-  rw [← ho]
-  exact h I q hq ν' fun L => (congrFun hr L).trans_le (hν L)
+    (s.toReg j₀).FragTol (fun σ => fr σ.1) x η τ :=
+  h.of_realizedIn (s.toReg_realizedIn j₀)
+
+/-- **The circuit on registers tolerates the fragile faults that the given circuit tolerates**, for
+one environment shared by all locations (Gottesman, Definition 14.1 with Section 13.5). -/
+theorem KSpec.SharedTol.toReg {x η : ℝ} (h : s.SharedTol fr x η τ) (j₀ : lam) :
+    (s.toReg j₀).SharedTol (fun σ => fr σ.1) x η τ :=
+  h.of_realizedIn (s.toReg_realizedIn_shared j₀)
 
 /-- **Distillation programs on registers** (Gottesman, Section 13.5) from distillation programs over
 the given alphabet: every system is placed in its own register. -/

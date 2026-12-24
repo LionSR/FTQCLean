@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.ExRec.ViewClass
 import FTQCLean.FT.Universal.Program
 
 /-!
@@ -12,18 +13,19 @@ Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 13.5 
 states are prepared by physical locations; a faulty preparation leaves its qubit in any state,
 possibly entangled with the environment) and Definition 10.2.
 
-A program that begins with a reset of every qubit is run by a realization with block-local
-faults. After the resets the memory is still `0` and the reduced state of the register is a
-mixture of vectors which, at every qubit whose reset is not faulty, are `|0⟩` (after a
+A program that begins with a reset of every qubit is run by a realization whose locations act on
+the registers of their qubits and on one environment, shared by all the locations; block-local
+faults are a case. After the resets the memory is still `0` and the reduced state of the register
+is a mixture of vectors which, at every qubit whose reset is not faulty, are `|0⟩` (after a
 preparation) or `|A⟩` (after a preparation of the magic state) times a vector of the other
 qubits, whatever the faults at the other resets do.
 
 ## Main statements
 
-* `HilbertMB.MemTower.zeroAtE_mulVec`, `facTE_mulVec`: a block-local operator on other qubits
-  keeps the factor at a qubit.
+* `HilbertMB.MemTower.zeroAtE_mulVec`, `facTE_mulVec`: an operator on the registers of other qubits
+  and the environment keeps the factor at a qubit.
 * `zeroAtE_prep`, `facTE_inj`: an ideal reset produces the factor.
-* `exists_resetState`: the reduced state after the resets.
+* `exists_resetState_shared`, `exists_resetState`: the reduced state after the resets.
 -/
 
 open Finset Matrix
@@ -35,63 +37,53 @@ namespace MemTower
 
 open HilbertStrip MemEC BlockCode
 
-variable {Q : Type} [Fintype Q] [DecidableEq Q] {Eb : Type} [Fintype Eb]
+variable {Q : Type} [Fintype Q] [DecidableEq Q] {E : Type} [Fintype E]
 
 /-- The qubit `q` of a vector of the register and the environment is in `|0⟩`, whatever the
-configuration of the environment. -/
-def ZeroAtE (Φ : (Q → F2) × (Q → Eb) → ℂ) (q : Q) : Prop :=
+state of the environment. -/
+def ZeroAtE (Φ : (Q → F2) × E → ℂ) (q : Q) : Prop :=
   ∀ e, DistillTower.ZeroAt (fun τ => Φ (τ, e)) q
 
 /-- The qubit `q` of a vector of the register and the environment is in the magic state,
-whatever the configuration of the environment. -/
-def FacTE (Φ : (Q → F2) × (Q → Eb) → ℂ) (q : Q) : Prop :=
+whatever the state of the environment. -/
+def FacTE (Φ : (Q → F2) × E → ℂ) (q : Q) : Prop :=
   ∀ e, DistillTower.FacT (fun τ => Φ (τ, e)) q
 
-omit [Fintype Q] [DecidableEq Q] [Fintype Eb] in
-/-- The entries of a block-local operator vanish between configurations whose values at a qubit
-outside the support differ. -/
-theorem isBlockLocal_apply_eq_zero {K : Matrix ((Q → F2) × (Q → Eb)) ((Q → F2) × (Q → Eb)) ℂ}
-    {S : Finset Q} (hK : IsBlockLocal K S) {q : Q} (hq : q ∉ S) {τ τ' : Q → F2}
-    (hne : τ q ≠ τ' q) (e e' : Q → Eb) : K (τ, e) (τ', e') = 0 :=
-  hK.1 (fun b => (τ b, e b)) (fun b => (τ' b, e' b)) ⟨q, hq, fun h => hne (congrArg Prod.fst h)⟩
-
-omit [Fintype Q] [Fintype Eb] in
-/-- The entries of a block-local operator do not depend on a common value at a qubit outside the
-support. -/
-theorem isBlockLocal_apply_update {K : Matrix ((Q → F2) × (Q → Eb)) ((Q → F2) × (Q → Eb)) ℂ}
-    {S : Finset Q} (hK : IsBlockLocal K S) {q : Q} (hq : q ∉ S) (τ τ' : Q → F2) (e e' : Q → Eb)
+omit [Fintype Q] in
+/-- The entries of an operator on the registers of `S` do not depend on a common value at a qubit
+outside `S`. -/
+theorem isSupportedOn_apply_update {K : Matrix (Q → F2) (Q → F2) ℂ} {S : Finset Q}
+    (hK : Matrix.IsSupportedOn (X := fun _ : Q => F2) K S) {q : Q} (hq : q ∉ S) (τ τ' : Q → F2)
     (a b : F2) :
-    K (Function.update τ q a, e) (Function.update τ' q a, e') =
-      K (Function.update τ q b, e) (Function.update τ' q b, e') := by
+    K (Function.update τ q a) (Function.update τ' q a) =
+      K (Function.update τ q b) (Function.update τ' q b) := by
   have hS : ∀ v ∈ S, v ≠ q := fun v hv h => hq (h ▸ hv)
-  refine Matrix.IsSupportedOn.apply_eq (X := fun _ : Q => F2 × Eb) hK
-    (σ := fun v => (Function.update τ q a v, e v))
-    (τ := fun v => (Function.update τ' q a v, e' v))
-    (σ' := fun v => (Function.update τ q b v, e v))
-    (τ' := fun v => (Function.update τ' q b v, e' v))
-    (fun v hv => ?_) (fun v hv => ?_) (fun v _ => ?_)
+  refine Matrix.IsSupportedOn.apply_eq (X := fun _ : Q => F2) hK (fun v hv => ?_) (fun v hv => ?_)
+    (fun v _ => ?_)
   · simp [Function.update_of_ne (hS v hv)]
   · simp [Function.update_of_ne (hS v hv)]
   · by_cases hv : v = q
     · subst hv; simp
     · simp [Function.update_of_ne hv]
 
-/-- A block-local operator on other qubits keeps the qubit `q` in `|0⟩`. -/
-theorem zeroAtE_mulVec {K : Matrix ((Q → F2) × (Q → Eb)) ((Q → F2) × (Q → Eb)) ℂ}
-    {S : Finset Q} (hK : IsBlockLocal K S) {q : Q} (hq : q ∉ S)
-    {Φ : (Q → F2) × (Q → Eb) → ℂ} (h : ZeroAtE Φ q) : ZeroAtE (K *ᵥ Φ) q := by
+/-- An operator on the registers of other qubits and the environment keeps the qubit `q` in
+`|0⟩`. -/
+theorem zeroAtE_mulVec {K : Matrix ((Q → F2) × E) ((Q → F2) × E) ℂ} {S : Finset Q}
+    (hK : ∀ u u', Matrix.IsSupportedOn (X := fun _ : Q => F2) (fun σ τ => K (σ, u) (τ, u')) S)
+    {q : Q} (hq : q ∉ S) {Φ : (Q → F2) × E → ℂ} (h : ZeroAtE Φ q) : ZeroAtE (K *ᵥ Φ) q := by
   intro e τ hτ
   simp only [mulVec, dotProduct]
   refine Finset.sum_eq_zero fun p _ => ?_
   obtain ⟨τ', e'⟩ := p
   by_cases h' : τ' q = 0
-  · rw [isBlockLocal_apply_eq_zero hK hq (by rwa [h']) e e', zero_mul]
+  · rw [show K (τ, e) (τ', e') = 0 from (hK e e').apply_eq_zero hq (by rwa [h']), zero_mul]
   · rw [show Φ (τ', e') = 0 from h e' τ' h', mul_zero]
 
-/-- A block-local operator on other qubits keeps the qubit `q` in the magic state. -/
-theorem facTE_mulVec {K : Matrix ((Q → F2) × (Q → Eb)) ((Q → F2) × (Q → Eb)) ℂ}
-    {S : Finset Q} (hK : IsBlockLocal K S) {q : Q} (hq : q ∉ S)
-    {Φ : (Q → F2) × (Q → Eb) → ℂ} (h : FacTE Φ q) : FacTE (K *ᵥ Φ) q := by
+/-- An operator on the registers of other qubits and the environment keeps the qubit `q` in the
+magic state. -/
+theorem facTE_mulVec {K : Matrix ((Q → F2) × E) ((Q → F2) × E) ℂ} {S : Finset Q}
+    (hK : ∀ u u', Matrix.IsSupportedOn (X := fun _ : Q => F2) (fun σ τ => K (σ, u) (τ, u')) S)
+    {q : Q} (hq : q ∉ S) {Φ : (Q → F2) × E → ℂ} (h : FacTE Φ q) : FacTE (K *ᵥ Φ) q := by
   intro e τ
   let f : (Q → F2) ≃ (Q → F2) := Function.Involutive.toPerm
     (fun τ' => Function.update τ' q (τ' q + 1)) fun τ' => by
@@ -112,16 +104,18 @@ theorem facTE_mulVec {K : Matrix ((Q → F2) × (Q → Eb)) ((Q → F2) × (Q �
   · have hτ' : τ' = Function.update τ' q 0 := by rw [← h0]; simp
     rw [h0, zero_add]
     conv_rhs => rw [hτ']
-    rw [mul_assoc, h e' τ', ← mul_assoc, isBlockLocal_apply_update hK hq τ τ' e e' 1 0,
+    rw [mul_assoc, h e' τ', ← mul_assoc, show K (Function.update τ q 1, e)
+      (Function.update τ' q 1, e') = _ from isSupportedOn_apply_update (hK e e') hq τ τ' 1 0,
       mul_assoc]
   · have h1 : (1 : F2) + 1 = 0 := by decide
-    rw [h0, h1, isBlockLocal_apply_eq_zero hK hq (by simp) e e',
-      isBlockLocal_apply_eq_zero hK hq (τ' := τ') (by simp [h0]) e e']
+    have h2 : ∀ σ σ' : Q → F2, σ q ≠ σ' q → K (σ, e) (σ', e') = 0 := fun σ σ' hne =>
+      (hK e e').apply_eq_zero hq hne
+    rw [h0, h1, h2 _ _ (by simp), h2 _ τ' (by simp [h0])]
     ring
 
 /-- An ideal preparation of `|0⟩` leaves its qubit in `|0⟩`, on every vector. -/
-theorem zeroAtE_prep (q : Q) (x : F2) (A : Matrix (Q → Eb) (Q → Eb) ℂ)
-    (Φ : (Q → F2) × (Q → Eb) → ℂ) :
+theorem zeroAtE_prep (q : Q) (x : F2) (A : Matrix E E ℂ)
+    (Φ : (Q → F2) × E → ℂ) :
     ZeroAtE ((place1 q (ket0bra x) ⊗ₖ A) *ᵥ Φ) q := by
   intro e τ hτ
   refine Finset.sum_eq_zero fun p _ => ?_
@@ -130,12 +124,12 @@ theorem zeroAtE_prep (q : Q) (x : F2) (A : Matrix (Q → Eb) (Q → Eb) ℂ)
 
 /-- An ideal preparation of the magic state leaves its qubit in the magic state, on every
 vector. -/
-theorem facTE_inj (q : Q) (x : F2) (A : Matrix (Q → Eb) (Q → Eb) ℂ)
-    (Φ : (Q → F2) × (Q → Eb) → ℂ) :
+theorem facTE_inj (q : Q) (x : F2) (A : Matrix E E ℂ)
+    (Φ : (Q → F2) × E → ℂ) :
     FacTE ((place1 q (ketAbra x) ⊗ₖ A) *ᵥ Φ) q := by
   intro e τ
   have key : ∀ c, ((place1 q (ketAbra x) ⊗ₖ A) *ᵥ Φ) (Function.update τ q c, e) =
-      magicAmp c * ∑ p : (Q → F2) × (Q → Eb),
+      magicAmp c * ∑ p : (Q → F2) × E,
         (if (∀ c', c' ≠ q → τ c' = p.1 c') ∧ p.1 q = x then A e p.2 * Φ p else 0) := by
     intro c
     simp only [mulVec, dotProduct, Finset.mul_sum]
@@ -202,14 +196,14 @@ theorem getElem_resetLoc (q : Q) :
 
 /-- An ideal preparation of `|0⟩`, read as a location of a list. -/
 theorem zeroAtE_gate_prep {a : QK Q} {q : Q} (h : a = .prep q) (m : Q → F2) (o : a.op.O)
-    (A : Matrix (Q → Eb) (Q → Eb) ℂ) (Φ : (Q → F2) × (Q → Eb) → ℂ) :
+    (A : Matrix E E ℂ) (Φ : (Q → F2) × E → ℂ) :
     ZeroAtE ((a.op.gate m o ⊗ₖ A) *ᵥ Φ) q := by
   subst h
   exact zeroAtE_prep q o A Φ
 
 /-- An ideal preparation of the magic state, read as a location of a list. -/
 theorem facTE_gate_inj {a : QK Q} {q : Q} (h : a = .inj q) (m : Q → F2) (o : a.op.O)
-    (A : Matrix (Q → Eb) (Q → Eb) ℂ) (Φ : (Q → F2) × (Q → Eb) → ℂ) :
+    (A : Matrix E E ℂ) (Φ : (Q → F2) × E → ℂ) :
     FacTE ((a.op.gate m o ⊗ₖ A) *ᵥ Φ) q := by
   subst h
   exact facTE_inj q o A Φ
@@ -222,19 +216,22 @@ theorem mul_vecMulVec_star_mul_conjTranspose {X : Type} [Fintype X] (M : Matrix 
 
 variable {Out : Type}
 
-/-- **The reduced state after the resets** (Gottesman, Section 13.5): for a realization with
-block-local faults of a program beginning with a reset of every qubit, after the resets the
-memory is `0` and the reduced state of the register is a mixture of vectors `ψ k` of total
-weight `1`; at every qubit whose reset is not faulty, every `ψ k` has the factor `|0⟩` (reset
-by a preparation) or the magic state (reset by an injection). -/
-theorem exists_resetState (q₀ : Q) (J : Finset Q) (body : List (QK Q))
+/-- **The reduced state after the resets** (Gottesman, Section 13.5): for a realization
+of a program beginning with a reset of every qubit whose locations act on the registers of their
+qubits and on one environment shared by all of them, after the resets the memory is `0` and the
+reduced state of the register is a mixture of vectors `ψ k` of total weight `1`; at every qubit
+whose reset is not faulty, every `ψ k` has the factor `|0⟩` (reset by a preparation) or the magic
+state (reset by an injection). -/
+theorem exists_resetState_shared (q₀ : Q) (J : Finset Q) (body : List (QK Q))
     (hv : ∀ a ∈ resetKs J ++ body, a.Valid) (read : (Q → F2) → (Q → F2) → Out)
-    [DecidableEq Eb] {F : Finset (Fin ((resetKs J ++ body).length + 2))}
-    (r : (QSpec.ofList q₀ (resetKs J ++ body) hv read).circuit.ViewLocalRealization
-      (QSpec.ofList q₀ (resetKs J ++ body) hv read).layout.blk Eb F) :
+    [DecidableEq E] {F : Finset (Fin ((resetKs J ++ body).length + 2))}
+    (r : (QSpec.ofList q₀ (resetKs J ++ body) hv read).circuit.ViewRealization E F)
+    (hr : ∀ j m k, ∀ u u' : E, Matrix.IsSupportedOn (X := fun _ : Q => F2) (fun σ τ =>
+      r.op j ((QSpec.ofList q₀ (resetKs J ++ body) hv read).circuit.gate j m) k (σ, u) (τ, u'))
+        ((QSpec.ofList q₀ (resetKs J ++ body) hv read).layout.blk j)) :
     ∃ (n : ℕ) (ψ : Fin n → (Q → F2) → ℂ),
       (fun m : Q → F2 => partialTraceRight
-        (r.toViewRealization.toRealization.state (Fintype.card Q) m)) =
+        (r.toRealization.state (Fintype.card Q) m)) =
         (Pi.single (0 : Q → F2) (∑ k, vecMulVec (ψ k) (star (ψ k))) :
           (Q → F2) → Matrix (Q → F2) (Q → F2) ℂ) ∧
       ∑ k, ∑ τ, ‖ψ k τ‖ ^ 2 = 1 ∧
@@ -242,13 +239,13 @@ theorem exists_resetState (q₀ : Q) (J : Finset Q) (body : List (QK Q))
         (q ∉ J → ∀ k, DistillTower.ZeroAt (ψ k) q) ∧
         (q ∈ J → ∀ k, DistillTower.FacT (ψ k) q) := by
   let A := QSpec.ofList q₀ (resetKs J ++ body) hv read
-  set R := r.toViewRealization.toRealization with hR
+  set R := r.toRealization with hR
   have hlen : (Finset.univ : Finset Q).toList.length = Fintype.card Q := by simp
   have inv : ∀ t ≤ Fintype.card Q, ∃ (ι : Type) (_ : Fintype ι)
-      (Φ : ι → (Q → F2) × (Q → Eb) → ℂ),
+      (Φ : ι → (Q → F2) × E → ℂ),
       (∀ m : Q → F2, R.state t m =
         (Pi.single (0 : Q → F2) (∑ i, vecMulVec (Φ i) (star (Φ i))) :
-          (Q → F2) → Matrix ((Q → F2) × (Q → Eb)) ((Q → F2) × (Q → Eb)) ℂ) m) ∧
+          (Q → F2) → Matrix ((Q → F2) × E) ((Q → F2) × E) ℂ) m) ∧
       ∀ q, resetLoc q < t → (∀ j ∈ F, (j : ℕ) ≠ resetLoc q) →
         (q ∉ J → ∀ i, ZeroAtE (Φ i) q) ∧ (q ∈ J → ∀ i, FacTE (Φ i) q) := by
     intro t ht
@@ -284,7 +281,7 @@ theorem exists_resetState (q₀ : Q) (J : Finset Q) (body : List (QK Q))
         fun m k => upd_op_of_reset (by rw [hkind]; exact resetK_eq J _) m _
       refine ⟨r.I j × ι, inferInstance, fun p => r.op j (A.circuit.gate j 0) p.1 *ᵥ Φ p.2,
         fun m' => ?_, fun q hq hF => ?_⟩
-      · rw [R.state_succ, show R.locN t = r.toViewRealization.loc j from dite_eq_left hlt]
+      · rw [R.state_succ, show R.locN t = r.loc j from dite_eq_left hlt]
         change ∑ m : Q → F2, ∑ k : r.I j,
           (if A.circuit.upd j m (r.outc j (A.circuit.gate j m) k) = m' then
             r.op j (A.circuit.gate j m) k * R.state t m * (r.op j (A.circuit.gate j m) k)ᴴ
@@ -307,8 +304,8 @@ theorem exists_resetState (q₀ : Q) (J : Finset Q) (body : List (QK Q))
             rw [resetLoc_getElem htQ] at hq
             exact lt_irrefl _ hq
           obtain ⟨h1, h2⟩ := hP q hq hF
-          exact ⟨fun hJ p => zeroAtE_mulVec (r.loc_local j 0 p.1) hqne (h1 hJ p.2),
-            fun hJ p => facTE_mulVec (r.loc_local j 0 p.1) hqne (h2 hJ p.2)⟩
+          exact ⟨fun hJ p => zeroAtE_mulVec (hr j 0 p.1) hqne (h1 hJ p.2),
+            fun hJ p => facTE_mulVec (hr j 0 p.1) hqne (h2 hJ p.2)⟩
         · have hjF : j ∉ F := fun hjF => hF j hjF hq.symm
           obtain ⟨Aenv, hAenv, -⟩ := r.ideal j hjF 0
           have hqq : (Finset.univ : Finset Q).toList[t] = q := by
@@ -326,8 +323,8 @@ theorem exists_resetState (q₀ : Q) (J : Finset Q) (body : List (QK Q))
             rw [e p]
             exact facTE_gate_inj (by rw [hk, resetK, ite_eq_left hJ]) 0 _ _ _
   obtain ⟨ι, _, Φ, hst, hP⟩ := inv _ le_rfl
-  let eq := Fintype.equivFin (ι × (Q → Eb))
-  let ψ : Fin (Fintype.card (ι × (Q → Eb))) → (Q → F2) → ℂ :=
+  let eq := Fintype.equivFin (ι × E)
+  let ψ : Fin (Fintype.card (ι × E)) → (Q → F2) → ℂ :=
     fun k τ => Φ (eq.symm k).1 (τ, (eq.symm k).2)
   have hpt : partialTraceRight (∑ i, vecMulVec (Φ i) (star (Φ i))) =
       ∑ k, vecMulVec (ψ k) (star (ψ k)) := by
@@ -358,6 +355,26 @@ theorem exists_resetState (q₀ : Q) (J : Finset Q) (body : List (QK Q))
   · obtain ⟨h1, h2⟩ := hP q (resetLoc_lt q) hF
     exact ⟨fun hJ k => h1 hJ (eq.symm k).1 (eq.symm k).2,
       fun hJ k => h2 hJ (eq.symm k).1 (eq.symm k).2⟩
+
+/-- **The reduced state after the resets, block-local faults** (Gottesman, Section 13.5):
+`exists_resetState_shared` for the environments of all the qubits. -/
+theorem exists_resetState (q₀ : Q) (J : Finset Q) (body : List (QK Q))
+    (hv : ∀ a ∈ resetKs J ++ body, a.Valid) (read : (Q → F2) → (Q → F2) → Out)
+    {Eb : Type} [Fintype Eb] [DecidableEq Eb]
+    {F : Finset (Fin ((resetKs J ++ body).length + 2))}
+    (r : (QSpec.ofList q₀ (resetKs J ++ body) hv read).circuit.ViewLocalRealization
+      (QSpec.ofList q₀ (resetKs J ++ body) hv read).layout.blk Eb F) :
+    ∃ (n : ℕ) (ψ : Fin n → (Q → F2) → ℂ),
+      (fun m : Q → F2 => partialTraceRight
+        (r.toViewRealization.toRealization.state (Fintype.card Q) m)) =
+        (Pi.single (0 : Q → F2) (∑ k, vecMulVec (ψ k) (star (ψ k))) :
+          (Q → F2) → Matrix (Q → F2) (Q → F2) ℂ) ∧
+      ∑ k, ∑ τ, ‖ψ k τ‖ ^ 2 = 1 ∧
+      ∀ q, (∀ j ∈ F, (j : ℕ) ≠ resetLoc q) →
+        (q ∉ J → ∀ k, DistillTower.ZeroAt (ψ k) q) ∧
+        (q ∈ J → ∀ k, DistillTower.FacT (ψ k) q) :=
+  exists_resetState_shared q₀ J body hv read r.toViewRealization fun j m k u u' =>
+    (r.loc_local j m k).isSupportedOn_slice u u'
 
 end MemTower
 

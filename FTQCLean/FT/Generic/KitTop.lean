@@ -33,6 +33,8 @@ the levels below it encode one letter of the alphabet `A` in each block.
   the levels of `K`.
 * `Kit.exists_level_statDist_top`: **Theorem 15.5** for unitary circuits over the alphabet of
   registers with a terminal measurement by gadgets, below the threshold of `K`.
+* `Kit.exists_level_top_of_kindTol`: one level of a kit above high levels of another one, for any
+  noisy circuits.
 * `Kit.exists_level_statDist_top_le`, `Kit.exists_level_statDist_top_of_isFT`: **Theorem 14.7** for
   block-local CP noise, with and without fragile shapes.
 
@@ -223,6 +225,68 @@ theorem exists_level_statDist_top [Fintype Out] {K₁ : Kit A' A W₁ Sc₁ Rb�
 
 variable [Fintype Out]
 
+omit [Nonempty W₁] [Fintype Sc₁] [DecidableEq Sc₁] [Nonempty W] [Fintype Sc] [DecidableEq Sc]
+  [DecidableEq Out] [Inhabited Lb] in
+/-- **One level of a kit above high levels of another one reaches the error of the circuit**
+(Gottesman, Theorem 14.7 with Section 13.5): let `p` be below the threshold of `K`, and let the
+bound of `K` on the rate of the fragile locations be less than `x`. For every number `n` and every
+`ε > 0` there is a level `l₀` such that the following holds for every `l ≥ l₀`. Let the noisy
+circuit `N` with `n` locations tolerate faults of the rate `x` at the locations of a kind up to the
+error `η` for `τ`, and let noise on `N₁` be noise on `N` with the rates of one level of `K₁`. Then
+noise on `N₁` with the rates of the level `l` of `K` gives an outcome distribution within `η + ε`
+of `τ`. -/
+theorem exists_level_top_of_kindTol (K₁ : Kit A' A W₁ Sc₁ Rb₁) (K : Kit A A W Sc Rb)
+    (t₁ : ℕ) {t : ℕ} (ht : 1 ≤ t) {p x : ℝ} (hp0 : 0 ≤ p) (hp : p < K.fragThreshold t)
+    (hx : K.injRate t p < x) (n : ℕ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ (N : NoisyCircuit.{0, 0, 1} (Fin n) Out) (kind : Fin n → Bool)
+      {η : ℝ} {τ : Out → ℝ}, N.KindTol kind x η τ → ∀ {m : ℕ}
+      (N₁ : NoisyCircuit.{0, 0, 1} (Fin m) Out) (kind₁ : Fin m → Bool) (I : Type) [Fintype I],
+      (∀ r : Bool → ℝ, 0 ≤ r →
+        ProfileReduces I N₁ N kind₁ kind r (fragStep (K₁.exC t₁) K₁.glen t₁ r)) →
+      ∀ ν : AdvNoise N₁ I, (∀ L, ν.rate L ≤ if kind₁ L = true then K.injRate t p
+        else p * K.fragRatio t p ^ ∑ j ∈ range l, (t + 1) ^ j) → statDist ν.out τ ≤ η + ε := by
+  have hθ0 := K.fragRatio_nonneg t hp0
+  have hθ1 := K.fragRatio_lt_one ht hp0 hp
+  have hC := K₁.exC_nonneg t₁
+  have hq : Tendsto (fun l : ℕ => p * K.fragRatio t p ^ l) atTop (𝓝 0) := by
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hθ0 hθ1).const_mul p
+  have hC1 : Tendsto (fun l : ℕ => K₁.exC t₁ * (p * K.fragRatio t p ^ l) ^ (t₁ + 1)) atTop
+      (𝓝 0) := by
+    simpa using (hq.pow (t₁ + 1)).const_mul (K₁.exC t₁)
+  have hx1 : Tendsto (fun l : ℕ => K.injRate t p + K₁.glen * (p * K.fragRatio t p ^ l) +
+      K₁.exC t₁ * (p * K.fragRatio t p ^ l) ^ (t₁ + 1)) atTop (𝓝 (K.injRate t p)) := by
+    simpa using ((hq.const_mul (K₁.glen : ℝ)).const_add (K.injRate t p)).add hC1
+  have hN : Tendsto (fun l : ℕ => (n : ℝ) *
+      (K₁.exC t₁ * (p * K.fragRatio t p ^ l) ^ (t₁ + 1))) atTop (𝓝 0) := by
+    simpa using hC1.const_mul (n : ℝ)
+  obtain ⟨l₀, hl₀⟩ := eventually_atTop.1
+    ((hx1.eventually_le_const hx).and (hN.eventually_le_const hε))
+  refine ⟨l₀, fun l hl N kind η τ hs m N₁ kind₁ I _ h₁ ν₀ hr => ?_⟩
+  obtain ⟨h1, h2⟩ := hl₀ l hl
+  have hG : l ≤ ∑ j ∈ range l, (t + 1) ^ j :=
+    calc l = ∑ _j ∈ range l, 1 := by simp
+      _ ≤ _ := sum_le_sum fun j _ => Nat.one_le_pow _ _ (Nat.succ_pos t)
+  have hpow := mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hθ0 hθ1.le hG) hp0
+  have hq0 : 0 ≤ p * K.fragRatio t p ^ l := mul_nonneg hp0 (pow_nonneg hθ0 _)
+  have hi0 : 0 ≤ K.injRate t p := by
+    rw [injRate, injLimit]
+    exact mul_nonneg hp0 (add_nonneg zero_le_one
+      (div_nonneg (by positivity) (sub_nonneg.2 hθ1.le)))
+  let r : Bool → ℝ := fun b => if b = true then K.injRate t p else p * K.fragRatio t p ^ l
+  have hr0 : 0 ≤ r := fun b => by cases b <;> simpa [r]
+  obtain ⟨ν₁, ho₁, hr₁⟩ := h₁ r hr0 ν₀ fun L => (hr L).trans (by
+    change _ ≤ if kind₁ L = true then _ else _
+    split_ifs
+    · exact le_rfl
+    · exact hpow)
+  rw [← ho₁]
+  refine (hs I (K₁.exC t₁ * (p * K.fragRatio t p ^ l) ^ (t₁ + 1))
+    (mul_nonneg hC (pow_nonneg hq0 _)) ν₁ fun L => (hr₁ L).trans ?_).trans ?_
+  · cases h : kind L
+    · exact le_rfl
+    · exact h1
+  · linarith
+
 /-- **Theorem 14.7 with registers at the top level** (Gottesman, Theorem 14.7 with Section 13.5).
 Let the kit `K` over `A` be fault tolerant with the fragile shapes `fr` for a code correcting
 `t ≥ 1` errors, and the kit `K₁` from the alphabet of registers to `A` be fault tolerant with the
@@ -240,51 +304,12 @@ theorem exists_level_statDist_top_le (K₁ : Kit A' A W₁ Sc₁ Rb₁) (K : Kit
     ∃ l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ (I : Type) [Fintype I]
       (ν : AdvNoise (K.towerF (K₁.ftSpec s) l).noisy I),
       (∀ L, ν.rate L ≤ p) → statDist ν.out τ ≤ η + ε := by
-  have hθ0 := K.fragRatio_nonneg t hp0
-  have hθ1 := K.fragRatio_lt_one ht hp0 hp
-  have hC := K₁.exC_nonneg t₁
-  have hq : Tendsto (fun l : ℕ => p * K.fragRatio t p ^ l) atTop (𝓝 0) := by
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hθ0 hθ1).const_mul p
-  have hC1 : Tendsto (fun l : ℕ => K₁.exC t₁ * (p * K.fragRatio t p ^ l) ^ (t₁ + 1)) atTop
-      (𝓝 0) := by
-    simpa using (hq.pow (t₁ + 1)).const_mul (K₁.exC t₁)
-  have hx1 : Tendsto (fun l : ℕ => K.injRate t p + K₁.glen * (p * K.fragRatio t p ^ l) +
-      K₁.exC t₁ * (p * K.fragRatio t p ^ l) ^ (t₁ + 1)) atTop (𝓝 (K.injRate t p)) := by
-    simpa using ((hq.const_mul (K₁.glen : ℝ)).const_add (K.injRate t p)).add hC1
-  have hN : Tendsto (fun l : ℕ => ((s.n + 2 : ℕ) : ℝ) *
-      (K₁.exC t₁ * (p * K.fragRatio t p ^ l) ^ (t₁ + 1))) atTop (𝓝 0) := by
-    simpa using hC1.const_mul ((s.n + 2 : ℕ) : ℝ)
-  obtain ⟨l₀, hl₀⟩ := eventually_atTop.1
-    ((hx1.eventually_le_const hx).and (hN.eventually_le_const hε))
+  obtain ⟨l₀, h⟩ := exists_level_top_of_kindTol (Out := Out) K₁ K t₁ ht hp0 hp hx (s.n + 2) hε
   refine ⟨l₀, fun l hl I _ ν hν => ?_⟩
-  obtain ⟨h1, h2⟩ := hl₀ l hl
   obtain ⟨ν₀, ho, hr⟩ := K.exists_advNoise_zero_towerF hK hF ht (K₁.ftSpec s) hp0 hp l ν hν
-  have hG : l ≤ ∑ j ∈ range l, (t + 1) ^ j :=
-    calc l = ∑ _j ∈ range l, 1 := by simp
-      _ ≤ _ := sum_le_sum fun j _ => Nat.one_le_pow _ _ (Nat.succ_pos t)
-  have hpow := mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hθ0 hθ1.le hG) hp0
-  have hq0 : 0 ≤ p * K.fragRatio t p ^ l := mul_nonneg hp0 (pow_nonneg hθ0 _)
-  have hi0 : 0 ≤ K.injRate t p := by
-    rw [injRate, injLimit]
-    exact mul_nonneg hp0 (add_nonneg zero_le_one
-      (div_nonneg (by positivity) (sub_nonneg.2 hθ1.le)))
-  let r : Bool → ℝ := fun b => if b = true then K.injRate t p else p * K.fragRatio t p ^ l
-  have hr0 : 0 ≤ r := fun b => by cases b <;> simpa [r]
-  obtain ⟨ν₁, ho₁, hr₁⟩ := K₁.profileReducesF s.circ hK₁ hF₁.ec hF₁.gad hF₁.one I hr0 ν₀
-    fun L => (hr L).trans (by
-      change _ ≤ if fr ((K₁.ftSpec s).circ.prog.sh L) = true then _ else _
-      split_ifs
-      · exact le_rfl
-      · exact hpow)
-  have e : ν₁.out = ν.out := ho₁.trans ho
-  rw [← e]
-  refine (hs I (K₁.exC t₁ * (p * K.fragRatio t p ^ l) ^ (t₁ + 1))
-    (mul_nonneg hC (pow_nonneg hq0 _)) ν₁ fun L => (hr₁ L).trans ?_).trans ?_
-  · beta_reduce
-    cases h : fr' (s.circ.prog.sh L)
-    · exact le_rfl
-    · exact h1
-  · linarith
+  rw [← ho]
+  exact h l hl _ _ hs _ _ I (fun r hr =>
+    K₁.profileReducesF s.circ hK₁ hF₁.ec hF₁.gad hF₁.one I hr) ν₀ hr
 
 /-- **Theorem 14.7 with registers at the top level, given distillation programs** (Gottesman,
 Theorems 10.4 and 14.7 with Section 13.5): given distillation programs for `τ` over the alphabet of

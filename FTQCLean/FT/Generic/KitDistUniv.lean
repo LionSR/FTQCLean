@@ -16,6 +16,7 @@ threshold is explicit.
 
 ## Main statements
 
+* `exists_word_statDist_le`: a word for a circuit over a finite gate set.
 * `Kit.threshold_cliffordT`: **Theorem 14.7 for a kit over the qubit alphabet, Clifford + `T`
   words**.
 * `Kit.threshold_gateSet`: the same for circuits over a finite gate set, by the
@@ -33,6 +34,20 @@ open Finset Matrix
 namespace HilbertMB
 
 open HilbertStrip MemEC MemTower FProg SteaneKit MagicRealize
+
+/-- **A word for a circuit over a finite gate set** (Gottesman, Section 15.1.1 with Theorem 15.1):
+for every circuit `c` of gates of a finite family and every `ε > 0` there is a word over `H`, `T`,
+`T†` and `CNOT` such that every distribution within `ε / 2` of the measurement distribution of the
+word on `|0…0⟩` is within `ε` of that of `c`. -/
+theorem exists_word_statDist_le {ι : Type} [Fintype ι] [DecidableEq ι] {G : Type} [Finite G]
+    {κ : G → Type} [∀ g, Fintype (κ g)] [∀ g, DecidableEq (κ g)] [∀ g, Nonempty (κ g)]
+    (U : ∀ g, Matrix.unitaryGroup (κ g → F2) ℂ) (c : List (Σ g, κ g ↪ ι)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ gl : List (RGate ι), ∀ d, statDist d (wordLaw gl) ≤ ε / 2 →
+      statDist d (gateSetLaw U c) ≤ ε := by
+  obtain ⟨K₂, -, h₂⟩ := exists_word_approx U
+  obtain ⟨gl, -, hgl⟩ := h₂ c (half_pos hε)
+  exact ⟨gl, fun d hd => (statDist_triangle d (wordLaw gl) (gateSetLaw U c)).trans
+    ((add_le_add hd hgl).trans (add_halves ε).le)⟩
 
 namespace Kit
 
@@ -83,13 +98,9 @@ theorem threshold_gateSet {t : ℕ} (hK : K.IsFTF t isInj) (hF : K.FragLocal isI
     ∃ (gl : List (RGate ι)) (r l₀ : ℕ), ∀ l, l₀ ≤ l → ∀ (I : Type) [Fintype I]
       (ν : AdvNoise (K.towerF (cliffordTSpec gl r) l).noisy I),
       (∀ L, ν.rate L ≤ p) → statDist ν.out (gateSetLaw U c) ≤ ε := by
-  obtain ⟨K₂, -, h₂⟩ := exists_word_approx U
-  obtain ⟨gl, -, hgl⟩ := h₂ c (half_pos hε)
+  obtain ⟨gl, hgl⟩ := exists_word_statDist_le U c hε
   obtain ⟨r, l₀, h⟩ := K.threshold_cliffordT hK hF ht hp0 hp gl (half_pos hε)
-  refine ⟨gl, r, l₀, fun l hl I _ ν hν => ?_⟩
-  have h3 := (statDist_triangle ν.out (wordLaw gl) (gateSetLaw U c)).trans
-    (add_le_add (h l hl I ν hν) hgl)
-  linarith
+  exact ⟨gl, r, l₀, fun l hl I _ ν hν => hgl _ (h l hl I ν hν)⟩
 
 end Kit
 
@@ -139,13 +150,9 @@ theorem steane_threshold_gateSet {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 52500
     ∃ (gl : List (RGate ι)) (r l₀ : ℕ), ∀ l, l₀ ≤ l → ∀ (I : Type) [Fintype I]
       (ν : AdvNoise ((steaneKit True).towerF (cliffordTSpec gl r) l).noisy I),
       (∀ L, ν.rate L ≤ p) → statDist ν.out (gateSetLaw U c) ≤ ε := by
-  obtain ⟨K₂, -, h₂⟩ := exists_word_approx U
-  obtain ⟨gl, -, hgl⟩ := h₂ c (half_pos hε)
+  obtain ⟨gl, hgl⟩ := exists_word_statDist_le U c hε
   obtain ⟨r, l₀, h⟩ := steane_threshold_cliffordT hp0 hp gl (half_pos hε)
-  refine ⟨gl, r, l₀, fun l hl I _ ν hν => ?_⟩
-  have h3 := (statDist_triangle ν.out (wordLaw gl) (gateSetLaw U c)).trans
-    (add_le_add (h l hl I ν hν) hgl)
-  linarith
+  exact ⟨gl, r, l₀, fun l hl I _ ν hν => hgl _ (h l hl I ν hν)⟩
 
 end SteaneKit
 

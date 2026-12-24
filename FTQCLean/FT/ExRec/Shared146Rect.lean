@@ -8,7 +8,7 @@ import FTQCLean.FT.ExRec.Shared146Base
 # Theorem 14.6 with an environment shared by the gadgets: the good rectangles
 
 Theorem 14.1 for a level compiled from gadgets with environment blocks
-(`SegLevel.IsFTE`): inside a realization that reaches the environment blocks through their
+(`SegLevel.IsFTEF`): inside a realization that reaches the environment blocks through their
 environments only, the decoded state before a location that Procedure 14.1 leaves good passes
 the filters of the leading EC gadgets on the blocks outside the environment blocks, and the
 rectangle of the location is an ideal location on the inputs passing these filters. The
@@ -24,7 +24,8 @@ with the filters of the environment blocks left out.
   location.
 * `SegLevel.eccp_ecs_env`, `SegLevel.kept_eccp_env`: the kept EC gadgets are the logical
   identity on filtered inputs.
-* `SegLevel.exists_goodLoc_env`: a good rectangle is an ideal location on filtered inputs.
+* `SegLevel.exists_goodLoc_env`: a good rectangle none of whose fragile gadget locations is faulty
+  is an ideal location on filtered inputs.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definitions 10.5, 10.7, 10.10–10.18, 14.1, 14.4–14.8, Procedure 14.1,
@@ -100,6 +101,7 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out]
   [DecidableEq Lg] [Fintype Rb] [DecidableEq Rb] (H : SegLevel C Λ C' blk' W Le Lg Rb)
   {En : Finset B} {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (n' + 2))}
   (r : C'.EnvRealization blk' (H.envSys En) Eb F') (e₀ : W → Eb) {t : ℕ}
+  {frag : Fin (n + 2) → Finset Lg}
 
 omit [Fintype Out] [Fintype M] [Fintype M'] [DecidableEq M'] in
 /-- **The ECRP in the rectangle of the producer of a link** (Gottesman, Definition 10.17) on a
@@ -107,7 +109,7 @@ block outside the environment blocks: if the EC gadget of the link `k` stays wit
 and has at most `t` faults, every Kraus operator of the decoded rectangle of the producer
 outputs states passing, on the block of `k`, the filter of the number of faults of this EC
 gadget. -/
-theorem rectOp_filt_of_link_env (hft : H.IsFTE t En) (Bd : Finset (Fin (n + 2))) (k : Lk)
+theorem rectOp_filt_of_link_env (hft : H.IsFTEF t frag En) (Bd : Finset (Fin (n + 2))) (k : Lk)
     (hkE : Λ.lblk k ∉ En) (hk : Λ.W.cons k ∉ Bd) (hs : nFaults F' (ecList H.e k) ≤ t) (d : M)
     (q : M × r.toViewRealization.PIdx (rectList H.e Λ Bd (Λ.W.prod k))) :
     ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ BlockCode.place1 (Λ.lblk k)
@@ -151,7 +153,7 @@ omit [Fintype Out] [Fintype M'] [DecidableEq M'] in
 /-- **The decoded state before a good location passes the filters of its leading EC gadgets**
 on the blocks outside the environment blocks (Gottesman, Definitions 10.7, 10.17, in the proof
 of Theorem 14.1). -/
-theorem decRect_state_filt_env (hft : H.IsFTE t En) {j : Fin (n + 2)} (hj : j ∉ H.bad t F')
+theorem decRect_state_filt_env (hft : H.IsFTEF t frag En) {j : Fin (n + 2)} (hj : j ∉ H.bad t F')
     (d : M) :
     ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ
         (H.code.envExt (W → Eb) e₀).gFilt (Λ.blk j \ En) (H.leadRho F' j)) *
@@ -198,7 +200,7 @@ omit [Fintype Out] [Fintype M] [DecidableEq M] [Fintype M'] [DecidableEq M'] in
 are the logical identity on filtered inputs** (Gottesman, Definition 10.18): with `r₀` errors
 in each block of a set `S` containing the blocks of these links and `r₀` plus their faults at
 most `t`, every Kraus operator of their paths acts on the syndrome registers only. -/
-theorem eccp_ecs_env (hft : H.IsFTE t En) (j : Fin (n + 2)) (S : Finset B) (Ks : Finset Lk)
+theorem eccp_ecs_env (hft : H.IsFTEF t frag En) (j : Fin (n + 2)) (S : Finset B) (Ks : Finset Lk)
     (hKs : ∀ k ∈ Ks, Λ.W.prod k = j) (hS : ∀ k ∈ Ks, Λ.lblk k ∈ S)
     (hE : ∀ k ∈ Ks, Λ.lblk k ∉ En) (l : List (Fin (n' + 2)))
     (hl : l = (List.finRange (n' + 2)).filter fun x => decide (∃ k ∈ Ks, IsEC H.e x k))
@@ -315,7 +317,7 @@ theorem eccp_ecs_env (hft : H.IsFTE t En) (j : Fin (n + 2)) (S : Finset B) (Ks :
 omit [Fintype Out] [Fintype M] [DecidableEq M] [Fintype M'] [DecidableEq M'] in
 /-- **The kept EC gadgets of a rectangle are the logical identity on the inputs filtered on the
 blocks that go on** outside the environment blocks (Gottesman, Definition 10.18). -/
-theorem kept_eccp_env (hft : H.IsFTE t En) (hlay : H.IsEnvLayout En)
+theorem kept_eccp_env (hft : H.IsFTEF t frag En) (hlay : H.IsEnvLayout En)
     (Bd : Finset (Fin (n + 2))) (j : Fin (n + 2)) (m : M') (r₀ : ℕ)
     (hr : r₀ + nFaults F' (keptList H.e Λ Bd j) ≤ t)
     (p : r.toViewRealization.PIdx (keptList H.e Λ Bd j)) :
@@ -338,10 +340,12 @@ theorem kept_eccp_env (hft : H.IsFTE t En) (hlay : H.IsEnvLayout En)
 omit [Fintype Out] [Fintype M'] [DecidableEq M'] in
 /-- **A good rectangle is an ideal location on the inputs passing the filters of its leading EC
 gadgets** on the blocks outside the environment blocks (Gottesman, Definitions 14.5–14.8 with
-the properties of Definitions 10.10–10.18): for a location that Procedure 14.1 leaves good,
-inside a realization that reaches the environment blocks through their environments only. -/
-theorem exists_goodLoc_env (hft : H.IsFTE t En) (hlay : H.IsEnvLayout En) {j : Fin (n + 2)}
-    (hj : j ∉ H.bad t F') :
+the properties of Definitions 10.10–10.18): for a location that Procedure 14.1 leaves good and
+none of whose fragile gadget locations is faulty, inside a realization that reaches the environment
+blocks through their environments only. -/
+theorem exists_goodLoc_env (hft : H.IsFTEF t frag En) (hlay : H.IsEnvLayout En)
+    {j : Fin (n + 2)} (hj : j ∉ H.bad t F')
+    (hfr : ∀ a ∈ frag j, ∀ x ∈ F', H.e x ≠ DagExRec.Site.gad (Lg := fun _ => Lg) j a) :
     ∃ G : CMCircuit.GoodLoc (H.decRect r.toViewLocalRealization e₀ (H.bad t F')) j,
       G.Pf = (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ
         (H.code.envExt (W → Eb) e₀).gFilt (Λ.blk j \ En) (H.leadRho F' j) := by
@@ -349,7 +353,7 @@ theorem exists_goodLoc_env (hft : H.IsFTE t En) (hlay : H.IsEnvLayout En) {j : F
   have hbud := H.nFaults_exRec_le hj
   have hsub : ∑ b ∈ Λ.blk j \ En, H.leadRho F' j b ≤ ∑ b ∈ Λ.blk j, H.leadRho F' j b :=
     sum_le_sum_of_subset sdiff_subset
-  have hci := fun d : M => hft.gad r e₀ j (H.canon d) (H.leadRho F' j) (by omega)
+  have hci := fun d : M => hft.gad r e₀ j (H.canon d) (H.leadRho F' j) hfr (by omega)
   choose Ik hIkF hIkD K outc kbr hK using fun d => (hci d).2
   set Φ := H.code.envExt (W → Eb) e₀
   set s := ∑ b ∈ Λ.blk j \ En, H.leadRho F' j b + nFaults F' (gadList H.e j)

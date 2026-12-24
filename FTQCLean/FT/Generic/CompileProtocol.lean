@@ -162,10 +162,11 @@ realization of the compiled circuit is simulated by a realization of `C` whose f
 confined to the bad locations of Procedure 14.1 and the locations one of whose fragile gadget
 locations is faulty. -/
 noncomputable def cmLevelF [Nonempty B'] {t : ℕ} {frag : Fin (n + 2) → Finset Lg}
-    (hft : H.IsFTF t frag) : CMLevelF C' blk' C Λ t Le Lg where
+    (hft : H.IsFTF t frag) :
+    CMLevelF (C'.noisyViewAny blk') (C.noisyViewAny Λ.blk) Λ.W t Le Lg where
   e := H.e
   frag := frag
-  sim {F'} r :=
+  sim {F'} (r : C'.AnyViewRealization blk' F') :=
     (H.decWitness r.real (fun _ => Classical.choice (Compile.nonempty_of_trace_pi
       r.real.env_trace)) (H.bad t F')).exists_view _ fun _ hj =>
       H.correctAt r.real _ hft (fun h => hj (mem_union_left _ h))

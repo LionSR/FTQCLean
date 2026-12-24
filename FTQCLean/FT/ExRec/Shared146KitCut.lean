@@ -717,16 +717,17 @@ private theorem pOp_realMapEnv (r : G.ViewRealization R F) (e : R ≃ R') :
 
 end MapEnv
 
-variable {A : Alphabet Lb} {W Sc Rb : Type} [Fintype W] [DecidableEq W] [Fintype Rb]
-  [DecidableEq Rb] (K : Kit A A W Sc Rb) [Inhabited Lb]
-  {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A n B M Out)
+variable {Lb' : Type} [Fintype Lb'] [DecidableEq Lb'] {A' : Alphabet Lb'} {A : Alphabet Lb}
+  {W Sc Rb : Type} [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb]
+  (K : Kit A' A W Sc Rb) [Inhabited Lb]
+  {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A' n B M Out)
   {Y : Type} [Fintype Y] [DecidableEq Y] {φ : (Y → Lb) → ℂ} {hφ : star φ ⬝ᵥ φ = 1}
   {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (K.nc C + 2))}
   {blk₁ : Fin (K.nc C + 2) → Finset (B × W ⊕ Y)}
 
 /-- The systems of the gadget of `j` among the systems of the compiled circuit with the idle
 systems `Y`. -/
-def gadEmb (j : Fin (n + 2)) : Fin (A.ar (C.prog.sh j)) × W ↪ B × W ⊕ Y :=
+def gadEmb (j : Fin (n + 2)) : Fin (A'.ar (C.prog.sh j)) × W ↪ B × W ⊕ Y :=
   ((C.prog.pos j).prodMap (Function.Embedding.refl W)).trans Function.Embedding.inl
 
 /-- The systems of the block of the link `k` among the systems of the compiled circuit with
@@ -801,7 +802,7 @@ theorem exists_alone_gad_env {En : Finset (B × W ⊕ Y)}
     (hS : S.map Function.Embedding.inr ⊆ En) (m : M × (B → Sc)) :
     ∃ (F : Finset (Fin (K.ng (C.prog.sh j) + 2)))
       (rs : (K.gadC (C.prog.sh j) (C.prog.sel j m.1)).ViewRealization
-        ((Fin (A.ar (C.prog.sh j)) × W → Eb) × ({y // y ∈ S} → Eb)) F)
+        ((Fin (A'.ar (C.prog.sh j)) × W → Eb) × ({y // y ∈ S} → Eb)) F)
       (f : r.toViewRealization.PIdx (gadList (K.ce C) j) ≃
         rs.PIdx (List.finRange (K.ng (C.prog.sh j) + 2)))
       (ψ : ((K.compile C).cm.addEnv Y φ hφ).OPath (gadList (K.ce C) j) ≃
@@ -819,8 +820,8 @@ theorem exists_alone_gad_env {En : Finset (B × W ⊕ Y)}
         ψ (r.toViewRealization.pOut (gadList (K.ce C) j) m pth)) ∧
       ∀ o, K.fin (C.prog.sh j) ((K.gadC (C.prog.sh j) (C.prog.sel j m.1)).runMem
           (List.finRange (K.ng (C.prog.sh j) + 2)) (fun c => m.2 (C.prog.pos j c)) (ψ o)) =
-        A.vis (C.prog.sh j) (K.dlab C j ((K.compile C).cm.opathOfEnv _ o)) := by
-  have : Nonempty (Fin (A.ar (C.prog.sh j)) → Sc) := ⟨fun _ => K.s0⟩
+        A'.vis (C.prog.sh j) (K.dlab C j ((K.compile C).cm.opathOfEnv _ o)) := by
+  have : Nonempty (Fin (A'.ar (C.prog.sh j)) → Sc) := ⟨fun _ => K.s0⟩
   obtain ⟨e⟩ := nonempty_of_trace_eq_one r.toViewRealization.env_trace
   let D : CopyE ((K.compile C).cm.addEnv Y φ hφ) _ blk₁
       (K.gadAt (C.prog.sh j) (C.prog.sel j m.1)).blk {y // y ∈ S} :=
@@ -841,7 +842,7 @@ theorem exists_alone_gad_env {En : Finset (B × W ⊕ Y)}
   have hm : D.ext (fun c => m.2 (C.prog.pos j c)) = m :=
     Prod.ext rfl (extend_comp_self (C.prog.pos j).injective m.2)
   have hl := List.pairwise_lt_finRange (K.ng (C.prog.sh j) + 2)
-  let e₀ : (Fin (A.ar (C.prog.sh j)) × W → Eb) × ({y // y ∈ S} → Eb) :=
+  let e₀ : (Fin (A'.ar (C.prog.sh j)) × W → Eb) × ({y // y ∈ S} → Eb) :=
     (fun c => e (D.ι c), fun z => e (D.κ z))
   simp only [dlab, Alphabet.vis_rep]
   rw [K.gadList_eq C j]

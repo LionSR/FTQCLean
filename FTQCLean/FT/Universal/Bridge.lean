@@ -20,7 +20,8 @@ distribution within `N δ + √X + X / 2` of the ideal law of the consumer on pe
 `N` the number of locations and `X = |R| 105 ^ (2 ^ r - 1) q ^ (2 ^ r)` the bound of `r` rounds
 of distillation. The faults outside the injections are removed by a union bound; the faulty
 injections leave raw magic states entangled with the environment, which the distillation
-analysis `QEnt.comp_statDist_le_mix` covers.
+analysis `QEnt.comp_statDist_le_mix` covers. One persistent environment may be shared by all the
+locations (Definition 14.1, `CMCircuit.noisySharedAny`); block-local faults are a case.
 
 ## Main statements
 
@@ -28,8 +29,9 @@ analysis `QEnt.comp_statDist_le_mix` covers.
 * `FProg.exists_out_eq_adaptLaw`: a realization with faults at injections only.
 * `FProg.wgt_eq_zero_of_facT`: a leaf in `|T⟩` has no weight out of `|T⟩`.
 * `FProg.statDist_prog_comp_le`: the bound.
-* `FProg.statDist_prog_depth_le`, `FProg.statDist_prog_of_profileReduces`: the bound with `r`
-  rounds of distillation, for the noise on the program and for the noise on a circuit that
+* `FProg.statDist_prog_depth_le_shared`, `FProg.statDist_prog_depth_le`,
+  `FProg.statDist_prog_of_profileReduces`: the bound with `r` rounds of distillation, for the noise
+  on the program, with one shared environment or block-local, and for the noise on a circuit that
   reduces to it.
 -/
 
@@ -150,22 +152,24 @@ theorem sum_norm_sq_liftQ (B : FCircuit Out) (ψ : (B.C.Q → F2) → ℂ) :
     simp [hc]
   · simp
 
-/-- **A realization of the program whose faults are all at injections** has the outcome
+/-- **A realization of the program whose faults are all at injections**, with one environment shared
+by all locations, has the outcome
 distribution of the circuit on a mixture of vectors of total weight `1`, with every qubit
 outside `J` in `|0⟩` and every qubit of `J` whose injection is not faulty in the magic state. -/
 theorem exists_out_eq_adaptLaw [DecidableEq Out] (B : FCircuit Out) (hB : Plain B)
-    (J : Finset B.C.Q) {Eb : Type} [Fintype Eb] [DecidableEq Eb]
-    {F : Finset (Fin ((progKs B J).length + 2))}
-    (r : (prog B J).circuit.ViewLocalRealization (prog B J).layout.blk Eb F)
+    (J : Finset B.C.Q) {E : Type} [Fintype E] [DecidableEq E]
+    {F : Finset (Fin ((progKs B J).length + 2))} (r : (prog B J).circuit.ViewRealization E F)
+    (hr : ∀ j m k, ∀ u u' : E, Matrix.IsSupportedOn (X := fun _ : UQ B => F2)
+      (fun σ τ => r.op j ((prog B J).circuit.gate j m) k (σ, u) (τ, u')) ((prog B J).layout.blk j))
     (hF : ∀ j ∈ F, (prog B J).injKind j = true) :
     ∃ (n : ℕ) (ψ : Fin n → (B.C.Q → F2) → ℂ),
-      r.toViewRealization.out = B.adaptLaw (∑ k, vecMulVec (ψ k) (star (ψ k))) ∧
+      r.out = B.adaptLaw (∑ k, vecMulVec (ψ k) (star (ψ k))) ∧
       ∑ k, ∑ τ, ‖ψ k τ‖ ^ 2 = 1 ∧
       (∀ q ∉ J, ∀ k, ZeroAt (ψ k) q) ∧
       ∀ q ∈ J, (∀ j ∈ F, (j : ℕ) ≠ resetLoc (Sum.inl q : UQ B)) → ∀ k, FacT (ψ k) q := by
   set J' : Finset (UQ B) := J.map ⟨Sum.inl, Sum.inl_injective⟩ with hJ'
-  obtain ⟨n, ψ', hst, hn, hψ'⟩ := exists_resetState (Sum.inr none) J' (bodyKs B)
-    (valid_progKs B J) (fun m _ => B.C.readout (recOf B m)) r
+  obtain ⟨n, ψ', hst, hn, hψ'⟩ := exists_resetState_shared (Sum.inr none) J' (bodyKs B)
+    (valid_progKs B J) (fun m _ => B.C.readout (recOf B m)) r hr
   have hfault : ∀ j ∈ F, ∃ q ∈ J, (j : ℕ) = resetLoc (Sum.inl q : UQ B) :=
     fun j hj => (injKind_prog_iff B J j).1 (hF j hj)
   have hfree : ∀ x : UQ B, x ∉ J' → ∀ j ∈ F, (j : ℕ) ≠ resetLoc x := by
@@ -192,7 +196,7 @@ theorem exists_out_eq_adaptLaw [DecidableEq Out] (B : FCircuit Out) (hB : Plain 
       exact hzero (Sum.inr b) (by simp [hJ']) k τ hb
   refine ⟨n, ψ, ?_, ?_, ?_, ?_⟩
   · have ht := QSpec.out_ofList_of_tail (Sum.inr none) (progKs B J) (valid_progKs B J)
-      (fun m _ => B.C.readout (recOf B m)) r.toViewRealization (Fintype.card (UQ B)) (by
+      (fun m _ => B.C.readout (recOf B m)) r (Fintype.card (UQ B)) (by
         intro j hj
         obtain ⟨q, -, e⟩ := hfault j hj
         rw [e]
@@ -200,7 +204,7 @@ theorem exists_out_eq_adaptLaw [DecidableEq Out] (B : FCircuit Out) (hB : Plain 
     have hd : (progKs B J).drop (Fintype.card (UQ B)) = bodyKs B :=
       List.drop_left' (length_resetKs J')
     obtain ⟨f, hf, hout⟩ : ∃ f, f = Pi.single (0 : UQ B → F2) (∑ k, pureM (ψ' k)) ∧
-        r.toViewRealization.out =
+        r.out =
           lawK (fun m _ => B.C.readout (recOf B m))
             (runK ((progKs B J).drop (Fintype.card (UQ B))) f) :=
       ⟨_, hst, ht⟩
@@ -285,10 +289,11 @@ variable {Rm : Type} [Fintype Rm] [DecidableEq Rm] [Fintype Out] [DecidableEq Ou
 the consumer `A` with a factory `F` on every magic qubit, adversarial noise of rate at most `q`
 at the preparations of the raw magic states and at most `δ` at the other locations gives an
 outcome distribution within `N δ + √X + X / 2` of the law of `A` on perfect magic states, `N`
-the number of locations and `X = |R| 105 ^ (2 ^ r - 1) q ^ (2 ^ r)`, `r = F.dep`. -/
+the number of locations and `X = |R| 105 ^ (2 ^ r - 1) q ^ (2 ^ r)`, `r = F.dep`. The faults act on
+one environment shared by all locations (Definition 14.1). -/
 theorem statDist_prog_comp_le (A : FCircuit Out) (M : MagicIn A Rm) (F : Fac)
     (hP : Plain (comp A M F)) {I : Type} [Fintype I] {q δ : ℝ} (hq : 0 ≤ q) (hδ : 0 ≤ δ)
-    (ν : AdvNoise ((prog (comp A M F) (leafSet A M F)).circuit.noisyViewAny
+    (ν : AdvNoise ((prog (comp A M F) (leafSet A M F)).circuit.noisySharedAny
       (prog (comp A M F) (leafSet A M F)).layout.blk) I)
     (hν : ∀ L, ν.rate L ≤
       if (prog (comp A M F) (leafSet A M F)).injKind L = true then q else δ) :
@@ -298,8 +303,8 @@ theorem statDist_prog_comp_le (A : FCircuit Out) (M : MagicIn A Rm) (F : Fac)
           Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * q ^ 2 ^ F.dep) / 2) := by
   let S : Finset (Fin ((progKs (comp A M F) (leafSet A M F)).length + 2)) :=
     univ.filter fun L => (prog (comp A M F) (leafSet A M F)).injKind L = true
-  let r₀ : ((prog (comp A M F) (leafSet A M F)).circuit.noisyViewAny
-      (prog (comp A M F) (leafSet A M F)).layout.blk).Real ∅ :=
+  obtain ⟨r₀, -⟩ := CMCircuit.noisyViewAny_realizedIn_noisySharedAny
+    (prog (comp A M F) (leafSet A M F)).circuit (prog (comp A M F) (leafSet A M F)).layout.blk
     ⟨Unit, CMCircuit.trivialViewLocalRealization (prog (comp A M F) (leafSet A M F)).gateLocal
       Unit fun _ => ()⟩
   obtain ⟨ν', hpath, hrate, hd⟩ := AdvNoise.exists_confined ν S r₀
@@ -315,7 +320,8 @@ theorem statDist_prog_comp_le (A : FCircuit Out) (M : MagicIn A Rm) (F : Fac)
           Finset.sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ => hδ
       _ = _ := by simp
   have hex := fun i => @exists_out_eq_adaptLaw Out _ (comp A M F) hP (leafSet A M F)
-    (ν'.real i).Eb (ν'.real i).instFintype (ν'.real i).instDecEq _ (ν'.real i).real
+    (ν'.real i).1.1 _ _ _ ((ν'.real i).2.val.ofMeets (ν'.real i).2.property)
+    (fun j m k => (ν'.real i).2.property.2 j m k)
     (fun j hj => by simpa [S] using hpath i hj)
   choose n ψ hout hnorm hzero hfac using hex
   let e := Fintype.equivFin (Σ i, Fin (n i))
@@ -423,13 +429,15 @@ theorem statDist_prog_comp_le (A : FCircuit Out) (M : MagicIn A Rm) (F : Fac)
 whose law on perfect magic states is `D`: noise of rate at most `q` at the preparations of the raw
 magic states and at most `δ` at the other locations of the program gives an outcome distribution
 within `N δ + √X + X / 2` of `D`, `N` the number of locations and
-`X = k 105 ^ (2 ^ r - 1) q ^ (2 ^ r)`. -/
-theorem statDist_prog_depth_le (A : FCircuit Out) (M : MagicIn A Rm) (r : ℕ)
+`X = k 105 ^ (2 ^ r - 1) q ^ (2 ^ r)`. The faults act on one environment shared by all locations
+(Definition 14.1). -/
+theorem statDist_prog_depth_le_shared (A : FCircuit Out) (M : MagicIn A Rm) (r : ℕ)
     (hP : Plain (comp A M (Fac.depth r))) {D : Out → ℝ}
     (hD : A.adaptLaw (embed M.ι sigmaT) = D) {k : ℕ} (hk : Fintype.card Rm ≤ k)
     {I : Type} [Fintype I] {q δ : ℝ} (hq : 0 ≤ q) (hδ : 0 ≤ δ)
-    (ν : AdvNoise ((prog (comp A M (Fac.depth r)) (leafSet A M (Fac.depth r))).circuit.noisyViewAny
-      (prog (comp A M (Fac.depth r)) (leafSet A M (Fac.depth r))).layout.blk) I)
+    (ν : AdvNoise
+      ((prog (comp A M (Fac.depth r)) (leafSet A M (Fac.depth r))).circuit.noisySharedAny
+        (prog (comp A M (Fac.depth r)) (leafSet A M (Fac.depth r))).layout.blk) I)
     (hν : ∀ L, ν.rate L ≤
       if (prog (comp A M (Fac.depth r)) (leafSet A M (Fac.depth r))).injKind L = true then q
         else δ) :
@@ -443,6 +451,29 @@ theorem statDist_prog_depth_le (A : FCircuit Out) (M : MagicIn A Rm) (r : ℕ)
   refine h.trans (add_le_add le_rfl (add_le_add
     (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_right hk' hc)) ?_))
   exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hk' hc) zero_le_two
+
+/-- **The bound with `r` rounds of distillation, block-local faults**, for a consumer with at most
+`k` magic qubits whose law on perfect magic states is `D`: noise of rate at most `q` at the
+preparations of the raw magic states and at most `δ` at the other locations of the program gives an
+outcome distribution within `N δ + √X + X / 2` of `D`, `N` the number of locations and
+`X = k 105 ^ (2 ^ r - 1) q ^ (2 ^ r)`. -/
+theorem statDist_prog_depth_le (A : FCircuit Out) (M : MagicIn A Rm) (r : ℕ)
+    (hP : Plain (comp A M (Fac.depth r))) {D : Out → ℝ}
+    (hD : A.adaptLaw (embed M.ι sigmaT) = D) {k : ℕ} (hk : Fintype.card Rm ≤ k)
+    {I : Type} [Fintype I] {q δ : ℝ} (hq : 0 ≤ q) (hδ : 0 ≤ δ)
+    (ν : AdvNoise ((prog (comp A M (Fac.depth r)) (leafSet A M (Fac.depth r))).circuit.noisyViewAny
+      (prog (comp A M (Fac.depth r)) (leafSet A M (Fac.depth r))).layout.blk) I)
+    (hν : ∀ L, ν.rate L ≤
+      if (prog (comp A M (Fac.depth r)) (leafSet A M (Fac.depth r))).injKind L = true then q
+        else δ) :
+    statDist ν.out D ≤
+      (((progKs (comp A M (Fac.depth r)) (leafSet A M (Fac.depth r))).length + 2 : ℕ) : ℝ) * δ +
+        (√(k * (105 ^ (2 ^ r - 1) * q ^ 2 ^ r)) + k * (105 ^ (2 ^ r - 1) * q ^ 2 ^ r) / 2) := by
+  obtain ⟨ν', ho, hr⟩ := (CMCircuit.noisyViewAny_realizedIn_noisySharedAny _ _).exists_advNoise ν
+  rw [← ho]
+  exact statDist_prog_depth_le_shared A M r hP hD hk hq hδ ν' fun L => by
+    rw [hr]
+    exact hν L
 
 /-- **The bound for a circuit that reduces to the program**, for instance the program with wait
 locations, or its routed form: if noise on `N₀` is noise on the program with the same rate at the

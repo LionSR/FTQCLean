@@ -27,10 +27,15 @@ any level.
 
 * `toleratesRate_envTower`: a tower of levels with environment blocks, fault tolerant inside
   the realizations of the class, tolerates every rate below the threshold of eq. (14.61).
-* `Kit.ESpec`, `Kit.eft`, `Kit.elevel`, `Kit.envLvl`: the circuits over an alphabet with
-  environment blocks, and the tower compiled from a kit.
+* `Kit.ESpec`, `Kit.ESpec.noisy`: the circuits over an alphabet with environment blocks, and their
+  noise.
+* `Kit.eft`, `Kit.elevel`, `Kit.envLvl`: the simulation by a kit between two alphabets, and the
+  tower compiled from a kit.
 * `Kit.toleratesRate_shared`: **Theorem 14.7** for a fault-tolerant kit and the noise with an
   environment shared by the gadget locations of all levels.
+
+Sequences of kits, fragile shapes and the explicit thresholds are in
+`FTQCLean.FT.Generic.KitSharedThreshold` and `FTQCLean.FT.Generic.KitSharedUniv`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definitions 10.5, 14.1, Lemma 14.5, Theorems 14.6, 14.7, eq. (14.61).
@@ -161,21 +166,44 @@ def layout :
     Layout e.spec.n (e.spec.B ⊕ e.X) (Layout.ULink e.spec.circ.blk ⊕ EnvLink e.T e.X) :=
   e.spec.circ.layout.addEnv e.X e.T
 
+/-- **A circuit with environment blocks under the noise of the class** (Gottesman,
+Definition 14.1): every location acts on its systems and their environments, and the locations of
+`T` also on the environments of all the environment blocks, one environment shared by them. -/
+noncomputable def noisy [Fintype Out] [DecidableEq Out] :
+    NoisyCircuit.{0, 0, 1} (Fin (e.spec.n + 2)) Out :=
+  e.circ.noisyEnvAny e.layout.blk (univ.map Function.Embedding.inr)
+
 end ESpec
 
-variable {A : Alphabet Lb} {W Sc Rb : Type} [Fintype W] [DecidableEq W] [Fintype Rb]
+section Level
+
+variable {Lb' : Type} [Fintype Lb'] [DecidableEq Lb'] {A' : Alphabet Lb'} {A : Alphabet Lb}
+  {W Sc Rb : Type} [Fintype W] [DecidableEq W] [Fintype Rb]
   [DecidableEq Rb] [Inhabited Lb] [Nonempty W] [Fintype Sc] [DecidableEq Sc]
-  (K : Kit A A W Sc Rb) {Out : Type} [Fintype Out] [DecidableEq Out] {t : ℕ}
+  (K : Kit A' A W Sc Rb) {Out : Type} [Fintype Out] [DecidableEq Out] {t : ℕ}
 
 /-- **The simulation of a circuit with environment blocks**: the circuit compiled from the
 kit, with the physical systems of the environment blocks in the encoded state, reached by the
 locations of the gadgets of the locations that reach the environment blocks. -/
-noncomputable def eft (e : ESpec A Out) : ESpec A Out where
+noncomputable def eft (e : ESpec A' Out) : ESpec A Out where
   spec := K.ftSpec e.spec
   X := e.X × W
   φ := encEnv K.code e.X e.φ
   hφ := encEnv_norm K.code e.hφ
   T := gadT (K.ce e.spec.circ) e.T
+
+/-- **The simulation of a circuit with environment blocks is a level with environment
+blocks.** -/
+noncomputable def envLvl (e : ESpec A' Out) :
+    SegLevel e.circ e.layout (K.eft e).circ (K.eft e).layout.blk W (Fin (K.ne + 2))
+      (Fin K.glen) Rb :=
+  (K.level e.spec.circ).addEnv e.X e.φ e.hφ e.T
+
+end Level
+
+variable {A : Alphabet Lb} {W Sc Rb : Type} [Fintype W] [DecidableEq W] [Fintype Rb]
+  [DecidableEq Rb] [Inhabited Lb] [Nonempty W] [Fintype Sc] [DecidableEq Sc]
+  (K : Kit A A W Sc Rb) {Out : Type} [Fintype Out] [DecidableEq Out] {t : ℕ}
 
 /-- The level `k` of concatenation of a circuit with environment blocks. -/
 noncomputable def elevel (e : ESpec A Out) : ℕ → ESpec A Out
@@ -186,13 +214,6 @@ omit [Inhabited Lb] [Fintype Out] [DecidableEq Out] in
 /-- The level `k + 1` is the simulation of the level `k`. -/
 theorem elevel_succ (e : ESpec A Out) (k : ℕ) : K.elevel e (k + 1) = K.eft (K.elevel e k) :=
   rfl
-
-/-- **The simulation of a circuit with environment blocks is a level with environment
-blocks.** -/
-noncomputable def envLvl (e : ESpec A Out) :
-    SegLevel e.circ e.layout (K.eft e).circ (K.eft e).layout.blk W (Fin (K.ne + 2))
-      (Fin K.glen) Rb :=
-  (K.level e.spec.circ).addEnv e.X e.φ e.hφ e.T
 
 /-- **Theorem 14.7 for a fault-tolerant kit, with an environment shared by the gadget
 locations of all levels** (Gottesman, Theorem 14.7, p. 274, with the noise of Definition 14.1
@@ -214,19 +235,7 @@ theorem toleratesRate_shared (hK : K.IsFT t) (ht : 1 ≤ t) (e : ESpec A Out) (I
     (hp : p < MalignantEnumerator.fixedThreshold
       (fun r => ((2 * K.amax * (K.ne + 2) + K.glen).choose r : ℝ)) t
       (2 * K.amax * (K.ne + 2) + K.glen)) :
-    ToleratesRate I
-      (fun k => (K.elevel e k).circ.noisyEnvAny (K.elevel e k).layout.blk
-        (univ.map Function.Embedding.inr)) p := by
-  have hA : ∀ (s : KSpec A Out) (j : Fin (s.n + 2)),
-      #(s.circ.layout.W.exRec (Le := Fin (K.ne + 2)) (Lg := fun _ => Fin K.glen) j
-        fun _ => false) ≤ 2 * K.amax * (K.ne + 2) + K.glen := fun s j => by
-    have hm : ∀ j, #(s.circ.layout.blk j) ≤ K.amax := fun j => by
-      change #(univ.map (s.circ.prog.pos j)) ≤ _
-      rw [card_map, card_univ, Fintype.card_fin]
-      exact K.ar_le _
-    have h := s.circ.layout.card_exRec_le_of_card_blk (Le := Fin (K.ne + 2))
-      (Lg := Fin K.glen) hm j fun _ => false
-    rwa [Fintype.card_fin, Fintype.card_fin] at h
+    ToleratesRate I (fun k => (K.elevel e k).noisy) p := by
   have : ∀ k, Nonempty ((K.elevel e (k + 1)).spec.B ⊕ (K.elevel e (k + 1)).X) :=
     fun k => ⟨Sum.inl (Classical.arbitrary _)⟩
   exact toleratesRate_envTower (n := fun k => (K.elevel e k).spec.n)
@@ -240,7 +249,8 @@ theorem toleratesRate_shared (hK : K.IsFT t) (ht : 1 ≤ t) (e : ESpec A Out) (I
     (fun k => SegLevel.envSys_addEnv _ _ _ _ _) ht
     (fun k => K.isFTE_level_addEnv _ _ _ _ _ hK)
     (fun k => SegLevel.isEnvLayout_addEnv _ _ _ _ _)
-    (fun k j => ((K.level _).card_filter_envE_exRec_le j).trans (hA _ j)) I hp0 hp
+    (fun k j => ((K.level _).card_filter_envE_exRec_le j).trans (K.card_exRec_layout_le _ j))
+    I hp0 hp
 
 end Kit
 

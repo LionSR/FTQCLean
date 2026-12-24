@@ -228,6 +228,22 @@ end Rates
 variable [∀ m, Nonempty (W m)] [∀ m, Fintype (Sc m)] [∀ m, DecidableEq (Sc m)] [Fintype Out]
   [DecidableEq Out] [∀ m, Inhabited (Lb m)] {fr : ∀ m, (A m).Sh → Bool}
 
+omit [∀ m, Nonempty (W m)] [∀ m, Fintype (Sc m)] [∀ m, DecidableEq (Sc m)] [DecidableEq Out]
+  [∀ m, Inhabited (Lb m)] in
+/-- **Noise with the rates after `L` levels** on a noisy circuit that tolerates faults of a rate
+`x ≥ 4 a p` at the locations of a kind up to the error `η` for `τ` gives an outcome distribution
+within `N p / 2 ^ L + η` of `τ`, `N` the number of locations. -/
+theorem statDist_le_of_fragSeq (ht : 1 ≤ t) (ha : 1 ≤ a) (hg : 1 ≤ g)
+    (hsz : ∀ m, ((K m).recSize t : ℝ) ≤ a * g ^ m) (hp0 : 0 ≤ p) (hp : p ≤ seqThreshold a g t)
+    {n L : ℕ} {N : NoisyCircuit.{0, 0, 1} (Fin n) Out} {kind : Fin n → Bool} {x η : ℝ}
+    {τ : Out → ℝ} (hs : N.KindTol kind x η τ) (hx : 4 * a * p ≤ x) {I : Type} [Fintype I]
+    (ν : AdvNoise N I) (hν : ∀ l, ν.rate l ≤ fragSeq K t p L (kind l)) :
+    statDist ν.out τ ≤ (n : ℝ) * (p / 2 ^ L) + η := by
+  refine hs I _ (by positivity) ν fun l => (hν l).trans ?_
+  cases h : kind l
+  · exact (fragSeq_false_le ht ha hg hsz hp0 hp L).trans (seq_le_div_two_pow hg hp0 L)
+  · exact (fragSeq_true_le ht ha hg hsz hp0 hp L).trans hx
+
 /-- **Theorem 14.7 for a sequence of gadget tables** (Gottesman, Theorem 14.7 with Section 13.5):
 let the tables be fault tolerant with fragile shapes for codes correcting `t ≥ 1` errors, the
 gadgets using fragile shapes only in the gadgets of fragile shapes, at most once, and let the
@@ -245,10 +261,7 @@ theorem statDist_levSeq_le (hK : ∀ m, (K m).IsFTF t (fr (m + 1)))
     statDist ν.out τ ≤ ((s.n + 2 : ℕ) : ℝ) * (p / 2 ^ L) + η := by
   obtain ⟨ν₀, ho, hr⟩ := exists_advNoise_levSeq hK hF hp0 L s ν hν
   rw [← ho]
-  refine hs I _ (by positivity) ν₀ fun l => (hr l).trans ?_
-  cases h : fr L (s.circ.prog.sh l)
-  · exact (fragSeq_false_le ht ha hg hsz hp0 hp L).trans (seq_le_div_two_pow hg hp0 L)
-  · exact (fragSeq_true_le ht ha hg hsz hp0 hp L).trans hx
+  exact statDist_le_of_fragSeq ht ha hg hsz hp0 hp hs hx ν₀ hr
 
 /-- **Theorem 14.7 for a sequence of fault-tolerant gadget tables** (Gottesman, Theorem 14.7): the
 outcome distribution of the simulation of a circuit with `N` locations by `L` levels is within

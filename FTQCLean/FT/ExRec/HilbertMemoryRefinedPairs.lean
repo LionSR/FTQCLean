@@ -59,86 +59,80 @@ open HilbertStrip
 
 section Level
 
-variable {Out : Type} [Fintype Out] [DecidableEq Out]
-  {n : ℕ} {B Lb M : Type} [Fintype B] [DecidableEq B] [Fintype Lb] [DecidableEq Lb] [Fintype M]
-  [DecidableEq M] {Lk Le Lg : Type} [Fintype Lk] [DecidableEq Lk] [Fintype Le] [DecidableEq Le]
+variable {Out : Type} [Fintype Out]
+  {n : ℕ} {Lk Le Lg : Type} [Fintype Lk] [DecidableEq Lk] [Fintype Le] [DecidableEq Le]
   [Fintype Lg] [DecidableEq Lg]
 
 namespace CMLevelF
 
-variable {n' : ℕ} {B' Lb' M' : Type} [Fintype B'] [DecidableEq B'] [Fintype Lb'] [DecidableEq Lb']
-  [Fintype M'] [DecidableEq M'] {C' : CMCircuit n' (B' → Lb') M' Out}
-  {blk' : Fin (n' + 2) → Finset B'} {C : CMCircuit n (B → Lb) M Out} {Λ : Layout n B Lk}
-  {t : ℕ}
+variable {n' : ℕ} {𝒩' : NoisyCircuit.{0, 0, 1} (Fin (n' + 2)) Out}
+  {𝒩 : NoisyCircuit.{0, 0, 1} (Fin (n + 2)) Out} {Wr : DagExRec.Wiring (Fin (n + 2)) Lk} {t : ℕ}
 
-/-- The locations of `C'` at the EC gadget of the link `k` of `C`. -/
-def ecPre (H : CMLevelF C' blk' C Λ t Le Lg) (k : Lk) : Finset (Fin (n' + 2)) :=
+/-- The locations of `𝒩'` at the EC gadget of the link `k` of `𝒩`. -/
+def ecPre (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) (k : Lk) : Finset (Fin (n' + 2)) :=
   univ.filter fun x => ∃ a, H.e x = DagExRec.Site.ec (Lg := fun _ => Lg) k a
 
 /-- **The refined sets of `t + 1` faults of a location** (Theorem 14.7, Section 14.4.1): the
 sets of `t + 1` non-fragile locations of the exRec of `j` that do not lie in the EC gadget of
 one output link of `j`. -/
-def refPairs (H : CMLevelF C' blk' C Λ t Le Lg) (j : Fin (n + 2)) :
+def refPairs (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) (j : Fin (n + 2)) :
     Finset (Finset (Fin (n' + 2))) :=
   ((H.exRecPre j \ H.fragPre j).powersetCard (t + 1)).filter fun S =>
-    ∀ k, Λ.W.prod k = j → ¬ S ⊆ H.ecPre k
+    ∀ k, Wr.prod k = j → ¬ S ⊆ H.ecPre k
 
 /-- **The refined malignant sets of a location**: the refined sets of `t + 1` faults and the
 singletons of its fragile locations. -/
-def refMal (H : CMLevelF C' blk' C Λ t Le Lg) (j : Fin (n + 2)) :
+def refMal (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) (j : Fin (n + 2)) :
     Finset (Finset (Fin (n' + 2))) :=
   H.refPairs j ∪ (H.fragPre j).image fun x => {x}
 
-omit [Fintype Out] in
 /-- Membership in the refined sets of `t + 1` faults of `j`. -/
-theorem mem_refPairs (H : CMLevelF C' blk' C Λ t Le Lg) {j : Fin (n + 2)}
+theorem mem_refPairs (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) {j : Fin (n + 2)}
     {S : Finset (Fin (n' + 2))} :
     S ∈ H.refPairs j ↔ S ∈ (H.exRecPre j \ H.fragPre j).powersetCard (t + 1) ∧
-      ∀ k, Λ.W.prod k = j → ¬ S ⊆ H.ecPre k :=
+      ∀ k, Wr.prod k = j → ¬ S ⊆ H.ecPre k :=
   mem_filter
 
-omit [Fintype Out] in
 /-- The refined malignant sets are malignant sets of the level reduction `levelReduction`. -/
-theorem refMal_subset_malignant (H : CMLevelF C' blk' C Λ t Le Lg) (j : Fin (n + 2)) :
+theorem refMal_subset_malignant (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) (j : Fin (n + 2)) :
     H.refMal j ⊆ H.malignant j :=
   union_subset_union (filter_subset _ _) subset_rfl
 
-omit [Fintype Out] in
 /-- **The bad locations have pairwise disjoint refined witnesses in the fault path**
 (Procedure 14.1 with fragile locations, Section 14.4.1): as `exists_disjoint_witness`, with
 witnesses of `t + 1` faults never inside one trailing EC gadget. -/
-theorem exists_disjoint_witness_ref (H : CMLevelF C' blk' C Λ t Le Lg)
+theorem exists_disjoint_witness_ref (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg)
     (F' : Finset (Fin (n' + 2))) :
     ∃ g : Fin (n + 2) → Finset (Fin (n' + 2)),
-      (∀ j ∈ Λ.W.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
+      (∀ j ∈ Wr.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
           (F'.map H.e) ∪ fragBad H.e H.frag F', g j ∈ H.refMal j ∧ g j ⊆ F') ∧
-        ∀ j ∈ Λ.W.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
+        ∀ j ∈ Wr.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
             (F'.map H.e) ∪ fragBad H.e H.frag F',
-          ∀ j' ∈ Λ.W.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
+          ∀ j' ∈ Wr.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
               (F'.map H.e) ∪ fragBad H.e H.frag F', j ≠ j' → Disjoint (g j) (g j') := by
   classical
-  set T := Λ.W.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t) (F'.map H.e)
-  obtain ⟨g0, hg0, hd0⟩ := Λ.W.exists_disjoint_witness (Le := Le) (Lg := fun _ => Lg)
+  set T := Wr.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t) (F'.map H.e)
+  obtain ⟨g0, hg0, hd0⟩ := Wr.exists_disjoint_witness (Le := Le) (Lg := fun _ => Lg)
     (t := t) (F'.map H.e) (T := T) subset_rfl
   have hG : ∀ j ∈ T, (F'.filter fun x => H.e x ∈ g0 j) ∈ (H.exRecPre j).powersetCard (t + 1) ∧
-      ∀ k, Λ.W.prod k = j → ¬ (F'.filter fun x => H.e x ∈ g0 j) ⊆ H.ecPre k := by
+      ∀ k, Wr.prod k = j → ¬ (F'.filter fun x => H.e x ∈ g0 j) ⊆ H.ecPre k := by
     intro j hj
     obtain ⟨hsub, hcard⟩ := mem_powersetCard.1 (hg0 j hj).1
     have hc : #(F'.filter fun x => H.e x ∈ g0 j) = t + 1 := by
       rw [← card_map H.e, map_filter_mem_of_subset H.e (hg0 j hj).2, hcard]
     refine ⟨mem_powersetCard.2 ⟨fun x hx => mem_filter.2 ⟨mem_univ _,
-      Λ.W.exRec_anti (fun _ h => absurd h (by simp)) (hsub (mem_filter.1 hx).2)⟩, hc⟩,
+      Wr.exRec_anti (fun _ h => absurd h (by simp)) (hsub (mem_filter.1 hx).2)⟩, hc⟩,
       fun k hk hS => ?_⟩
     obtain ⟨x, hx⟩ : (F'.filter fun x => H.e x ∈ g0 j).Nonempty := card_pos.1 (by omega)
     obtain ⟨a, ha⟩ := (mem_filter.1 (hS hx)).2
-    have hin := Λ.W.mem_exRec.1 (hsub (mem_filter.1 hx).2)
+    have hin := Wr.mem_exRec.1 (hsub (mem_filter.1 hx).2)
     rw [ha, DagExRec.Wiring.inExRec_ec] at hin
     rcases hin with hc' | ⟨-, hcut⟩
-    · have := Λ.W.rk_lt k
+    · have := Wr.rk_lt k
       rw [hk, hc'] at this
       exact lt_irrefl _ this
-    · have hbadk : Λ.W.cons k ∈ T := by
-        refine Λ.W.mem_bad_iff.2 ?_
+    · have hbadk : Wr.cons k ∈ T := by
+        refine Wr.mem_bad_iff.2 ?_
         rw [← hcard]
         refine card_le_card fun y hy => ?_
         obtain ⟨z, hz, rfl⟩ := mem_map.1 ((hg0 j hj).2 hy)
@@ -166,9 +160,9 @@ theorem exists_disjoint_witness_ref (H : CMLevelF C' blk' C Λ t Le Lg)
 
 /-- **The level reduction with the refined malignant sets** (Gottesman, Lemma 14.5,
 Theorem 14.6, Procedure 14.1, Theorem 14.7). -/
-noncomputable def levelReductionRef (H : CMLevelF C' blk' C Λ t Le Lg) :
-    LevelReduction (C'.noisyViewAny blk') (C.noisyViewAny Λ.blk) where
-  bad F' := Λ.W.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
+noncomputable def levelReductionRef (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) :
+    LevelReduction 𝒩' 𝒩 where
+  bad F' := Wr.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
     (F'.map H.e) ∪ fragBad H.e H.frag F'
   malignant := H.refMal
   sim r := H.sim r
@@ -177,7 +171,7 @@ noncomputable def levelReductionRef (H : CMLevelF C' blk' C Λ t Le Lg) :
 /-- **The rate of a simulated location, refined count** (Gottesman, Theorems 14.6, 14.7): at
 most `c q ^ (t + 1)` plus the rates of its fragile locations, `c` a bound of the number of refined
 sets of `j` and `q` a bound of the rates of the non-fragile locations of its exRec. -/
-theorem rate_le_ref (H : CMLevelF C' blk' C Λ t Le Lg) {c : ℕ} {j : Fin (n + 2)}
+theorem rate_le_ref (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) {c : ℕ} {j : Fin (n + 2)}
     (hc : #(H.refPairs j) ≤ c) {p : Fin (n' + 2) → ℝ} {q : ℝ} (hp0 : ∀ x, 0 ≤ p x)
     (hq0 : 0 ≤ q) (hq : ∀ x ∈ H.exRecPre j, x ∉ H.fragPre j → p x ≤ q) :
     H.levelReductionRef.rate p j ≤ c * q ^ (t + 1) + ∑ x ∈ H.fragPre j, p x := by
@@ -189,14 +183,14 @@ theorem rate_le_ref (H : CMLevelF C' blk' C Λ t Le Lg) {c : ℕ} {j : Fin (n + 
 /-- **One level maps the two rates by `fragStep`, refined count** (Theorem 14.6 with two kinds
 of location, Theorem 14.7): as `profileReduces`, with the number `C(A, t + 1)` of sets of
 `t + 1` faults replaced by a bound `c` of the number of refined sets. -/
-theorem profileReduces_ref (H : CMLevelF C' blk' C Λ t Le Lg) {c N : ℕ}
+theorem profileReduces_ref (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) {c N : ℕ}
     (hc : ∀ j, #(H.refPairs j) ≤ c) (kind' : Fin (n' + 2) → Bool) (kind : Fin (n + 2) → Bool)
     (hfrag : ∀ j, kind j = false → H.frag j = ∅)
     (hord : ∀ j, ∀ x ∈ H.exRecPre j, x ∉ H.fragPre j → kind' x = false)
     (hone : ∀ j, #((H.fragPre j).filter fun x => kind' x = true) ≤ 1)
     (hN : ∀ j, #((H.fragPre j).filter fun x => kind' x = false) ≤ N)
     (I : Type*) [Fintype I] {r : Bool → ℝ} (hr : 0 ≤ r) :
-    ProfileReduces I (C'.noisyViewAny blk') (C.noisyViewAny Λ.blk) kind' kind r
+    ProfileReduces I 𝒩' 𝒩 kind' kind r
       (fragStep c N t r) := by
   classical
   refine H.levelReductionRef.profileReduces fun j => ?_
@@ -204,17 +198,16 @@ theorem profileReduces_ref (H : CMLevelF C' blk' C Λ t Le Lg) {c N : ℕ}
     rw [hord j x hx hx']).trans ?_
   exact add_sum_le_fragStep hr _ t (fun hk => by simp [fragPre, hfrag j hk]) (hone j) (hN j)
 
-omit [Fintype Out] in
 /-- **The number of refined sets** (Theorem 14.7, Section 14.4.1): at most the number of sets of
 `t + 1` locations of the untruncated exRec of `j`, less those inside the EC gadget of one output
 link of `j`. -/
-theorem card_refPairs_le_choose (H : CMLevelF C' blk' C Λ t Le Lg) (j : Fin (n + 2)) :
+theorem card_refPairs_le_choose (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) (j : Fin (n + 2)) :
     #(H.refPairs j) ≤
-      (#(Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false)).choose (t + 1) -
-        #(univ.filter fun k => Λ.W.prod k = j) * (Fintype.card Le).choose (t + 1) := by
+      (#(Wr.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false)).choose (t + 1) -
+        #(univ.filter fun k => Wr.prod k = j) * (Fintype.card Le).choose (t + 1) := by
   classical
-  set E := Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false
-  set Kout := univ.filter fun k => Λ.W.prod k = j
+  set E := Wr.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false
+  set Kout := univ.filter fun k => Wr.prod k = j
   let ecS : Lk → Finset (Site n Lk Le Lg) := fun k => (univ : Finset Le).map
     ⟨fun a => DagExRec.Site.ec k a, fun _ _ h => (DagExRec.Site.ec_injective2 h).2⟩
   set R := Kout.biUnion fun k => (ecS k).powersetCard (t + 1)
@@ -224,7 +217,7 @@ theorem card_refPairs_le_choose (H : CMLevelF C' blk' C Λ t Le Lg) (j : Fin (n 
     obtain ⟨hSk, hc⟩ := mem_powersetCard.1 hS
     refine mem_powersetCard.2 ⟨fun x hx => ?_, hc⟩
     obtain ⟨a, -, rfl⟩ := mem_map.1 (hSk hx)
-    exact Λ.W.mem_exRec.2 ((Λ.W.inExRec_ec _ _ k a).2 (Or.inr ⟨(mem_filter.1 hk).2, rfl⟩))
+    exact Wr.mem_exRec.2 ((Wr.inExRec_ec _ _ k a).2 (Or.inr ⟨(mem_filter.1 hk).2, rfl⟩))
   have hRcard : #R = #Kout * (Fintype.card Le).choose (t + 1) := by
     rw [card_biUnion]
     · rw [sum_congr rfl fun k _ => by rw [card_powersetCard, card_map, card_univ], sum_const,

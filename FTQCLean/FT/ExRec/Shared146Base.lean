@@ -37,8 +37,9 @@ The filters of the code are not asked of the environment blocks.
 * `SegLevel.envSys`: the physical systems of the environment blocks.
 * `SegLevel.IsEnvLayout`: no EC gadget on an environment block; the ideal gates of the simulated
   circuit do not act on the environment blocks.
-* `SegLevel.IsFTE`: the gadgets are fault tolerant for a code correcting `t` errors, inside
-  every realization of the class, the filters being those of the blocks outside `En`;
+* `SegLevel.IsFTEF`, `SegLevel.IsFTE`: the gadgets are fault tolerant for a code correcting `t`
+  errors, with or without fragile locations, inside every realization of the class, the filters
+  being those of the blocks outside `En`;
   `SegLevel.IsFTM.isFTE`: for `En = ∅` it follows from `SegLevel.IsFTM`.
 * `SegLevel.EMalAt`, `SegLevel.eMinMal`, `SegLevel.eBadMal`, `SegLevel.ECorrectBy`: malignant
   sets (Definition 14.7), bad locations and Theorem 14.1 for the realizations of the class.
@@ -229,8 +230,9 @@ environments only).
   gadget, with outputs passing the `(∑ b, ρ b + s)`-filters of the blocks outside `En` leaving
   `j` through a link. Nothing is asked of the state of the environment blocks.
 
-For `En = ∅` this is `SegLevel.IsFTM`. -/
-structure IsFTE (t : ℕ) (En : Finset B) : Prop where
+The gadget locations `frag j` are fragile: `gad` is only required of the fault paths that avoid
+them (Section 13.5; the preparation of a magic state without a fault-tolerant gadget). -/
+structure IsFTEF (t : ℕ) (frag : Fin (n + 2) → Finset Lg) (En : Finset B) : Prop where
   ec : ∀ {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (n' + 2))}
     (r : C'.EnvRealization blk' (H.envSys En) Eb F') (e₀ : W → Eb) (k : Lk),
     Λ.lblk k ∉ En → ∀ (m : M') (p : r.toViewRealization.PIdx (ecList H.e k)),
@@ -248,6 +250,7 @@ structure IsFTE (t : ℕ) (En : Finset B) : Prop where
   gad : ∀ {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (n' + 2))}
     (r : C'.EnvRealization blk' (H.envSys En) Eb F') (e₀ : W → Eb) (j : Fin (n + 2)) (m : M')
     (ρ : B → ℕ),
+    (∀ a ∈ frag j, ∀ x ∈ F', H.e x ≠ DagExRec.Site.gad (Lg := fun _ => Lg) j a) →
     ∑ b ∈ Λ.blk j \ En, ρ b + nFaults F' (gadList H.e j) ≤ t →
     ChanIdeal C Λ j (H.mdec m) ((H.code.envExt (W → Eb) e₀).gFilt (Λ.blk j \ En) ρ)
       ((H.code.envExt (W → Eb) e₀).gFilt (Λ.outBlk j \ En)
@@ -255,13 +258,19 @@ structure IsFTE (t : ℕ) (En : Finset B) : Prop where
       (fun p => dconj H.code H.eb e₀ (r.toViewRealization.pOp (gadList H.e j) m p))
       (fun p => r.toViewRealization.pOut (gadList H.e j) m p) (H.dlab j)
 
+/-- **The gadgets of the level are fault tolerant for a code correcting `t` errors, the blocks
+of `En` being environment blocks**: `SegLevel.IsFTEF` without fragile location. For `En = ∅` this
+is `SegLevel.IsFTM`. -/
+def IsFTE (t : ℕ) (En : Finset B) : Prop :=
+  H.IsFTEF t (fun _ => ∅) En
+
 variable {H} in
 omit [Fintype Out] [Fintype M] [DecidableEq M] [Fintype M'] [DecidableEq M'] in
 /-- **Without environment blocks the hypothesis is that of `SegLevel.IsFTM`**: a level with
 fault-tolerant gadgets is fault tolerant with no environment block. -/
 theorem IsFTM.isFTE {t : ℕ} (hft : H.IsFTM t) : H.IsFTE t ∅ where
   ec r e₀ k _ m p := hft.ec r.toViewLocalRealization e₀ k m p
-  gad r e₀ j m ρ h := by
+  gad r e₀ j m ρ _ h := by
     simp only [sdiff_empty] at h ⊢
     exact hft.gad r.toViewLocalRealization e₀ j m ρ h
 

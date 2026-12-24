@@ -67,24 +67,32 @@ noncomputable def KSpec.withRd (s : KSpec A Out) (rdL : Lb → Rd) (f : s.M → 
       m0 := s.circ.m0
       read := f }
 
-variable [Fintype Out] [DecidableEq Out]
-
-/-- A circuit with an equal readout is the same noisy circuit. -/
-theorem KSpec.noisy_withRd (s : KSpec A Out) (rdL : Lb → Rd) (f : s.M → (s.B → Rd) → Out)
+/-- A circuit with an equal readout is the same circuit. -/
+theorem KSpec.cm_withRd (s : KSpec A Out) (rdL : Lb → Rd) (f : s.M → (s.B → Rd) → Out)
     (h : ∀ m x, f m (rdL ∘ x) = s.circ.read m (A.rdL ∘ x)) :
-    (s.withRd rdL f).noisy = s.noisy :=
-  congrArg (fun rd => (s.circ.prog.cm s.circ.input s.circ.input_norm s.circ.m0 rd).noisyViewAny
-    s.circ.layout.blk) (funext fun m => funext fun x => h m x)
+    (s.withRd rdL f).circ.cm = s.circ.cm :=
+  congrArg (s.circ.prog.cm s.circ.input s.circ.input_norm s.circ.m0)
+    (funext fun m => funext fun x => h m x)
+
+variable [Fintype Out] [DecidableEq Out]
 
 /-- A circuit with an equal readout tolerates the same fragile faults. -/
 theorem KSpec.FragTol.withRd {s : KSpec A Out} {fr : A.Sh → Bool} {τ : Out → ℝ} {x η : ℝ}
     (hs : s.FragTol fr x η τ) (rdL : Lb → Rd) (f : s.M → (s.B → Rd) → Out)
     (h : ∀ m x, f m (rdL ∘ x) = s.circ.read m (A.rdL ∘ x)) :
-    (s.withRd rdL f).FragTol (A := A.withRd rdL) fr x η τ := by
-  intro I _ q hq ν hν
-  obtain ⟨ν', ho, hr, -⟩ := AdvNoise.exists_of_eq (s.noisy_withRd rdL f h) ν
-  rw [← ho]
-  exact hs I q hq ν' fun L => (congrFun hr L).trans_le (hν L)
+    (s.withRd rdL f).FragTol (A := A.withRd rdL) fr x η τ :=
+  (congrArg (fun C : CMCircuit s.n (s.B → Lb) s.M Out => (C.noisyViewAny s.circ.layout.blk).KindTol
+    (fun L => fr (s.circ.prog.sh L)) x η τ) (s.cm_withRd rdL f h)).mpr hs
+
+/-- A circuit with an equal readout tolerates the same fragile faults with one environment shared by
+all locations. -/
+theorem KSpec.SharedTol.withRd {s : KSpec A Out} {fr : A.Sh → Bool} {τ : Out → ℝ} {x η : ℝ}
+    (hs : s.SharedTol fr x η τ) (rdL : Lb → Rd) (f : s.M → (s.B → Rd) → Out)
+    (h : ∀ m x, f m (rdL ∘ x) = s.circ.read m (A.rdL ∘ x)) :
+    (s.withRd rdL f).SharedTol (A := A.withRd rdL) fr x η τ :=
+  (congrArg (fun C : CMCircuit s.n (s.B → Lb) s.M Out =>
+    (C.noisySharedAny s.circ.layout.blk).KindTol (fun L => fr (s.circ.prog.sh L)) x η τ)
+      (s.cm_withRd rdL f h)).mpr hs
 
 end Kit
 
@@ -111,6 +119,14 @@ noncomputable def distillsWordMem (gl : List (RGate κ)) {x : ℝ} (hx : 105 * x
   err := (distillsWord gl hx).err
   tol r := ((distillsWord gl hx).tol r).withRd _ _ fun _ _ => rfl
   err_lim := (distillsWord gl hx).err_lim
+
+/-- **Enough rounds of distillation make the error of a Clifford + `T` word small** over the qubit
+alphabet that shows nothing in the final readout, with one environment shared by all locations
+(Gottesman, Sections 13.3–13.5 and Definition 14.1). -/
+theorem exists_sharedTol_wordSpec (gl : List (RGate κ)) {x : ℝ} (hx : 105 * x < 1) {ε : ℝ}
+    (hε : 0 < ε) : ∃ r, (wordSpec gl r).SharedTol isInj x ε (wordLaw gl) := by
+  obtain ⟨r, hr⟩ := exists_sharedTol_cliffordTSpec gl hx hε
+  exact ⟨r, hr.withRd _ _ fun _ _ => rfl⟩
 
 /-- **The distillation programs of a Clifford + `T` word on registers** (Gottesman,
 Sections 13.3–13.5), every qubit being the place `j₀` of its own register. -/
@@ -163,13 +179,9 @@ theorem threshold_regs_stabCode_gateSet (hk : 0 < S.numLogical) (hd : S.DistGE (
       (ν : AdvNoise ((stabTable hk' hd' True).towerF
         ((stabRegTable hk t True).ftSpec ((wordSpec gl r).toReg j₀)) l).noisy I),
       (∀ L, ν.rate L ≤ p) → statDist ν.out (gateSetLaw U c) ≤ ε := by
-  obtain ⟨K₂, -, h₂⟩ := exists_word_approx U
-  obtain ⟨gl, -, hgl⟩ := h₂ c (half_pos hε)
+  obtain ⟨gl, hgl⟩ := exists_word_statDist_le U c hε
   obtain ⟨r, l₀, h⟩ := threshold_regs_stabCode_cliffordT hk hd hk' ht hd' hp0 hp j₀ gl (half_pos hε)
-  refine ⟨gl, r, l₀, fun l hl I _ ν hν => ?_⟩
-  have h3 := (statDist_triangle ν.out (wordLaw gl) (gateSetLaw U c)).trans
-    (add_le_add (h l hl I ν hν) hgl)
-  linarith
+  exact ⟨gl, r, l₀, fun l hl I _ ν hν => hgl _ (h l hl I ν hν)⟩
 
 /-! ### Registers at every level -/
 
@@ -273,13 +285,9 @@ theorem threshold_tower_regs_gateSet (hk : 0 < S.numLogical) (hd : S.DistGE (2 *
     ∃ (gl : List (RGate κ)) (r L₀ : ℕ), ∀ L ≥ L₀, ∀ (j₀ : Lam S.numLogical L) (I : Type) [Fintype I]
       (ν : AdvNoise (levSeq (towK hk t True) (L + 1) (towSpec (wordSpec gl r) L j₀)).noisy I),
       (∀ l, ν.rate l ≤ p) → statDist ν.out (gateSetLaw U c) ≤ ε := by
-  obtain ⟨K₂, -, h₂⟩ := exists_word_approx U
-  obtain ⟨gl, -, hgl⟩ := h₂ c (half_pos hε)
+  obtain ⟨gl, hgl⟩ := exists_word_statDist_le U c hε
   obtain ⟨r, L₀, h⟩ := threshold_tower_regs_cliffordT hk hd ht hp0 hp gl (half_pos hε)
-  refine ⟨gl, r, L₀, fun L hL j₀ I _ ν hν => ?_⟩
-  have h3 := (statDist_triangle ν.out (wordLaw gl) (gateSetLaw U c)).trans
-    (add_le_add (h L hL j₀ I ν hν) hgl)
-  linarith
+  exact ⟨gl, r, L₀, fun L hL j₀ I _ ν hν => hgl _ (h L hL j₀ I ν hν)⟩
 
 end StabKit
 

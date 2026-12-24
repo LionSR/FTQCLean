@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.ExRec.ViewClass
 import FTQCLean.FT.Generic.KitProtocol
 import FTQCLean.FT.Threshold.TwoTypeFixedPoint
 import FTQCLean.FT.GenericThreshold
@@ -18,8 +19,9 @@ physical rate.
 
 ## Main definitions
 
-* `Kit.KSpec.noisy`, `Kit.KSpec.kind`: a circuit over the alphabet under block-local CP noise,
-  and the kind (ordinary or fragile) of its locations.
+* `Kit.KSpec.noisy`, `Kit.KSpec.noisyShared`, `Kit.KSpec.kind`: a circuit over the alphabet under
+  block-local CP noise, under noise with one environment shared by all locations, and the kind
+  (ordinary or fragile) of its locations.
 * `Kit.towerF`: the tower of compiled circuits of a kit.
 * `Kit.FragLocal`: the gadgets of the kit use fragile shapes only in the gadgets of fragile
   shapes, at most once.
@@ -55,6 +57,18 @@ its blocks and their environments, and see the gate chosen by the classical cont
 noncomputable def KSpec.noisy [Fintype Out] [DecidableEq Out] (s : KSpec A Out) :
     NoisyCircuit.{0, 0, 1} (Fin (s.n + 2)) Out :=
   s.circ.cm.noisyViewAny s.circ.layout.blk
+
+/-- **A circuit over the alphabet under noise with one environment shared by all locations**
+(Gottesman, Definition 14.1): the faults of a location act on its blocks and on one persistent
+environment, and see the gate chosen by the classical controller. -/
+noncomputable def KSpec.noisyShared [Fintype Out] [DecidableEq Out] (s : KSpec A Out) :
+    NoisyCircuit.{0, 0, 1} (Fin (s.n + 2)) Out :=
+  s.circ.cm.noisySharedAny s.circ.layout.blk
+
+/-- **Block-local noise is noise with one shared environment.** -/
+theorem KSpec.noisy_realizedIn_noisyShared [Fintype Out] [DecidableEq Out] (s : KSpec A Out) :
+    s.noisy.RealizedIn s.noisyShared :=
+  CMCircuit.noisyViewAny_realizedIn_noisySharedAny _ _
 
 /-- **The kind of a location** of a circuit over the alphabet: `true` when its shape is
 fragile. -/

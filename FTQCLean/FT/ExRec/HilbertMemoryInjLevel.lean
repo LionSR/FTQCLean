@@ -34,25 +34,22 @@ namespace CMLevelF
 
 open HilbertStrip
 
-variable {Out : Type} [DecidableEq Out] {n n' : ℕ} {B Lb M B' Lb' M' : Type}
-  [Fintype B] [DecidableEq B] [Fintype Lb] [DecidableEq Lb] [Fintype M] [DecidableEq M]
-  [Fintype B'] [DecidableEq B'] [Fintype Lb'] [DecidableEq Lb'] [Fintype M'] [DecidableEq M']
-  {Lk Le Lg : Type} [Fintype Lk] [DecidableEq Lk] [Fintype Le] [DecidableEq Le] [Fintype Lg]
-  [DecidableEq Lg]
-  {C' : CMCircuit n' (B' → Lb') M' Out} {blk' : Fin (n' + 2) → Finset B'}
-  {C : CMCircuit n (B → Lb) M Out} {Λ : Layout n B Lk} {t : ℕ}
+variable {Out : Type} [Fintype Out] {n n' : ℕ} {Lk Le Lg : Type} [Fintype Lk] [DecidableEq Lk]
+  [Fintype Le] [DecidableEq Le] [Fintype Lg] [DecidableEq Lg]
+  {𝒩' : NoisyCircuit.{0, 0, 1} (Fin (n' + 2)) Out}
+  {𝒩 : NoisyCircuit.{0, 0, 1} (Fin (n + 2)) Out} {Wr : DagExRec.Wiring (Fin (n + 2)) Lk} {t : ℕ}
 
 omit [Fintype Lk] in
 /-- Membership in the fragile locations of `j`. -/
-theorem mem_fragPre_iff (H : CMLevelF C' blk' C Λ t Le Lg) {j : Fin (n + 2)}
+theorem mem_fragPre_iff (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) {j : Fin (n + 2)}
     {x : Fin (n' + 2)} :
     x ∈ H.fragPre j ↔ ∃ a ∈ H.frag j, H.e x = DagExRec.Site.gad (Lg := fun _ => Lg) j a := by
   simp [fragPre]
 
 /-- Membership in the exRec of `j`. -/
-theorem mem_exRecPre_iff (H : CMLevelF C' blk' C Λ t Le Lg) {j : Fin (n + 2)}
+theorem mem_exRecPre_iff (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) {j : Fin (n + 2)}
     {x : Fin (n' + 2)} :
-    x ∈ H.exRecPre j ↔ H.e x ∈ Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false := by
+    x ∈ H.exRecPre j ↔ H.e x ∈ Wr.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false := by
   simp [exRecPre]
 
 end CMLevelF
@@ -93,10 +90,11 @@ theorem exists_simI [DecidableEq Out] {Eb : Type} [Fintype Eb] [DecidableEq Eb] 
 
 /-- One level of the tower with the encoder locations of the injections fragile. -/
 noncomputable def cmLevelF [Nonempty Q] [Fintype Out] [DecidableEq Out] :
-    CMLevelF A.compile.circuit A.compile.blk A.circuit A.layout 1 (Fin 226) (Fin 459) where
+    CMLevelF (A.compile.circuit.noisyViewAny A.compile.blk) (A.circuit.noisyViewAny A.layout.blk)
+      A.layout.W 1 (Fin 226) (Fin 459) where
   e := A.siteE
   frag := A.fragSites
-  sim {F'} r := by
+  sim {F'} (r : A.compile.circuit.AnyViewRealization A.compile.blk F') := by
     obtain ⟨f⟩ := DepthOne.nonempty_of_trace_eq_one r.real.toViewRealization.env_trace
     obtain ⟨q₀⟩ := ‹Nonempty Q›
     let e₀ : EM r.Eb := (0, fun _ => f (q₀, dq 0))

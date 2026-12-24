@@ -27,7 +27,8 @@ locations of Procedure 14.1 have a nonzero rate, and they cannot reproduce the r
 
 ## Main statements
 
-* `SegLevel.eCorrectBy` (**Theorem 14.1**): the exRecs with at most `t` faults are correct.
+* `SegLevel.correctAt_env`, `SegLevel.eCorrectBy` (**Theorem 14.1**): the exRecs with at most `t`
+  faults, none of them at a fragile gadget location, are correct.
 * `SegLevel.exists_envView`, `SegLevel.envLevelReduction` (**Lemma 14.5, Procedure 14.1**).
 * `SegLevel.exists_reduced_noise_shared` (**Theorem 14.6, eq. (14.42)**).
 * `SegLevel.EMalAt.card_filter_ec_le`: a malignant set has at most `t` locations in the EC
@@ -60,15 +61,26 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out]
   {En : Finset B} {t : ℕ} [Nonempty B']
 
 omit [Fintype Out] in
-/-- **Theorem 14.1 for a level with environment blocks** (Gottesman, Theorem 14.1 with
-Definition 10.5): inside every realization that reaches the environment blocks through their
-environments only, the exRecs with at most `t` faults are correct. -/
-theorem eCorrectBy (hft : H.IsFTE t En) (hlay : H.IsEnvLayout En) : H.ECorrectBy En t := by
-  intro F' r j hj
-  obtain ⟨G, hG⟩ := H.exists_goodLoc_env r.real _ hft hlay hj
+/-- **Theorem 14.1 for a level with environment blocks and fragile locations** (Gottesman,
+Theorem 14.1 with Definition 10.5 and Section 13.5): inside every realization that reaches the
+environment blocks through their environments only, the exRec of a location is correct when it
+has at most `t` faults and none of the fragile gadget locations is faulty. -/
+theorem correctAt_env {frag : Fin (n + 2) → Finset Lg} (hft : H.IsFTEF t frag En)
+    (hlay : H.IsEnvLayout En) {F' : Finset (Fin (n' + 2))}
+    (r : C'.AnyEnvRealization blk' (H.envSys En) F') {j : Fin (n + 2)} (hj : j ∉ H.bad t F')
+    (hfr : ∀ a ∈ frag j, ∀ x ∈ F', H.e x ≠ DagExRec.Site.gad (Lg := fun _ => Lg) j a) :
+    (H.decSim.dec r.toAny (H.bad t F')).CorrectAt j := by
+  obtain ⟨G, hG⟩ := H.exists_goodLoc_env r.real _ hft hlay hj hfr
   refine ⟨G, fun m => ?_⟩
   rw [hG]
   exact H.decRect_state_filt_env r.real _ hft hj m
+
+omit [Fintype Out] in
+/-- **Theorem 14.1 for a level with environment blocks** (Gottesman, Theorem 14.1 with
+Definition 10.5): inside every realization that reaches the environment blocks through their
+environments only, the exRecs with at most `t` faults are correct. -/
+theorem eCorrectBy (hft : H.IsFTE t En) (hlay : H.IsEnvLayout En) : H.ECorrectBy En t :=
+  fun r _ hj => H.correctAt_env hft hlay r hj fun a ha => absurd ha (notMem_empty a)
 
 omit [Fintype Out] in
 /-- **Lemma 14.5 into the class with environment blocks**: if the decoded rectangles, for a

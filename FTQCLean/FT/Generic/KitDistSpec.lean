@@ -11,9 +11,10 @@ import FTQCLean.FT.Generic.KitUnivSteane
 A circuit `MemTower.QSpec` of the qubit family (preparations of `|0⟩` and of the magic state,
 Hadamard, `CNOT`, measurements, classically controlled Paulis and phase gates) is a circuit over
 the qubit alphabet `SteaneKit.alphabet True` on the same qubits with the same memory. The two
-circuits with a noiseless classical memory are equal, so block-local CP noise on one is
-block-local CP noise on the other, and a bound with two rates on the circuit of the family, one
-for the injections, says that the circuit over the alphabet tolerates fragile faults.
+circuits with a noiseless classical memory are equal, so noise on one is noise on the other, with
+an environment per system or with one environment shared by all locations, and a bound with two
+rates on the circuit of the family, one for the injections, says that the circuit over the alphabet
+tolerates fragile faults.
 
 ## Main definitions
 
@@ -23,14 +24,14 @@ for the injections, says that the circuit over the alphabet tolerates fragile fa
 
 * `HilbertStrip.CMCircuit.eq_of_cast`: two circuits with the same instruments and updates up to
   an identification of their outcome types are equal.
-* `SteaneKit.cm_ofQSpec`, `SteaneKit.noisy_ofQSpec`: the circuit over the alphabet is the
-  circuit of the family, also under noise.
+* `SteaneKit.cm_ofQSpec`, `SteaneKit.noisy_ofQSpec`, `SteaneKit.noisyShared_ofQSpec`: the circuit
+  over the alphabet is the circuit of the family, also under noise.
 * `SteaneKit.isInj_sh_ofQSpec`: its fragile locations are the injections.
-* `SteaneKit.fragTol_ofQSpec`: a bound with two rates on the circuit of the family is the
+* `SteaneKit.sharedTol_ofQSpec`: a bound with two rates on the circuit of the family is the
   tolerance of fragile faults of the circuit over the alphabet.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
-31 March 2026), Definition 10.1, Section 13.5, eq. (14.59).
+31 March 2026), Definitions 10.1, 14.1, Section 13.5, eq. (14.59).
 -/
 
 open Finset Matrix
@@ -70,15 +71,6 @@ end HilbertStrip
 namespace HilbertMB
 
 open HilbertStrip
-
-/-- **Noise on a noisy circuit is noise on an equal noisy circuit**, with the same outcome
-distribution, fault paths and rates. -/
-theorem AdvNoise.exists_of_eq {Loc Out : Type} [DecidableEq Loc] [Fintype Out]
-    {N N' : NoisyCircuit.{0, 0, 1} Loc Out} (h : N = N') {I : Type} [Fintype I]
-    (ν : AdvNoise N I) :
-    ∃ ν' : AdvNoise N' I, ν'.out = ν.out ∧ ν'.rate = ν.rate ∧ ν'.path = ν.path := by
-  subst h
-  exact ⟨ν, rfl, rfl, rfl⟩
 
 namespace SteaneKit
 
@@ -201,6 +193,13 @@ theorem noisy_ofQSpec [Fintype Out] [DecidableEq Out] :
   rw [KSpec.noisy, cm_ofQSpec, blk_ofQSpec]
   rfl
 
+/-- **The circuit over the alphabet under noise with one environment shared by all locations is the
+circuit of the family under this noise.** -/
+theorem noisyShared_ofQSpec [Fintype Out] [DecidableEq Out] :
+    (ofQSpec S).noisyShared = S.circuit.noisySharedAny S.layout.blk := by
+  rw [KSpec.noisyShared, cm_ofQSpec, blk_ofQSpec]
+  rfl
+
 /-- **The fragile locations of the circuit over the alphabet are the injections.** -/
 theorem isInj_sh_ofQSpec (L : Fin (n + 2)) :
     isInj ((ofQSpec S).circ.prog.sh L) = S.injKind L := by
@@ -208,22 +207,17 @@ theorem isInj_sh_ofQSpec (L : Fin (n + 2)) :
   exact isInj_shOf_iff _ _
 
 /-- **A bound with two rates on a circuit of the qubit family is the tolerance of fragile
-faults of the circuit over the alphabet** (Gottesman, Section 13.5): if block-local CP noise
-of rate at most `x` at the injections and at most `q` at the other locations gives an outcome
-distribution within `N q + η` of `τ`, for every `q ≥ 0`, the circuit over the alphabet
-tolerates fragile faults of rate `x` up to the error `η` for `τ`. -/
-theorem fragTol_ofQSpec [Fintype Out] [DecidableEq Out] {x η : ℝ} {τ : Out → ℝ}
-    (h : ∀ (I : Type) [Fintype I] (q : ℝ), 0 ≤ q →
-      ∀ ν : AdvNoise (S.circuit.noisyViewAny S.layout.blk) I,
-      (∀ L, ν.rate L ≤ if S.injKind L = true then x else q) →
-      statDist ν.out τ ≤ ((n + 2 : ℕ) : ℝ) * q + η) :
-    (ofQSpec S).FragTol isInj x η τ := by
-  intro I _ q hq ν hν
-  obtain ⟨ν', ho, hr, -⟩ := AdvNoise.exists_of_eq (noisy_ofQSpec S) ν
-  rw [← ho]
-  refine h I q hq ν' fun L => ?_
-  rw [hr, ← isInj_sh_ofQSpec]
-  exact hν L
+faults of the circuit over the alphabet** (Gottesman, Section 13.5 with Definition 14.1): the
+injections are the fragile locations, and the faults act on one environment shared by all
+locations. -/
+theorem sharedTol_ofQSpec [Fintype Out] [DecidableEq Out] {x η : ℝ} {τ : Out → ℝ}
+    (h : (S.circuit.noisySharedAny S.layout.blk).KindTol S.injKind x η τ) :
+    (ofQSpec S).SharedTol isInj x η τ := by
+  have h1 : (fun L => isInj ((ofQSpec S).circ.prog.sh L)) = S.injKind :=
+    funext (isInj_sh_ofQSpec S)
+  unfold KSpec.SharedTol
+  rw [noisyShared_ofQSpec, h1]
+  exact h
 
 end OfQSpec
 

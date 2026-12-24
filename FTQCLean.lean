@@ -2973,6 +2973,8 @@ import FTQCLean.FT.Generic.RegisterPlacement
 import FTQCLean.FT.Generic.Lemma157Confined
 import FTQCLean.FT.Generic.Lemma157Law
 import FTQCLean.FT.Generic.SharpCompile
+import FTQCLean.FT.Generic.KitSharedThreshold
+import FTQCLean.FT.Generic.KitSharedUniv
 import FTQCLean.FT.Hamiltonian.Uniform157Lift
 import FTQCLean.FT.Hamiltonian.Uniform157Pauli
 import FTQCLean.FT.Hamiltonian.Uniform157PauliB
@@ -2999,6 +3001,8 @@ import FTQCLean.FT.ExRec.CodeBlocks
 import FTQCLean.FT.ExRec.ColumnGadgets
 import FTQCLean.FT.ExRec.CompiledIndex
 import FTQCLean.FT.ExRec.HilbertCompiledECGad
+import FTQCLean.FT.ExRec.IdleRegister
+import FTQCLean.FT.ExRec.Shared146Frag
 import FTQCLean.FT.MFUniversal.FragLevel
 import FTQCLean.FT.MFUniversal.FragReal
 import FTQCLean.FT.MFUniversal.FragSim
