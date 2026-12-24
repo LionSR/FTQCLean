@@ -80,7 +80,7 @@ theorem SolovayKitaev.solovayKitaev_specialUnitary {S : Set SU[n]} (hS : IsInvCl
 
 | Path | Contents |
 | --- | --- |
-| `FTQCLean/ForMathlib` | Mathlib candidates: connected-set counting, binomial tails, Krawtchouk polynomials, statistical distance, GF(4), symplectic bases; also general combinatorics, information theory, spectral graph theory, concentration bounds and Trotter errors, which the library does not use yet. |
+| `FTQCLean/ForMathlib` | Mathlib candidates: connected-set counting, binomial tails, Krawtchouk polynomials, statistical distance, GF(4), symplectic bases; also some information theory, concentration bounds and matrix inequalities, which the library does not use yet. |
 | `FTQCLean/Binary` | Linear algebra over F₂, Edmonds' blossom algorithm, matching duality and certificates. |
 | `FTQCLean/Symplectic`, `.../Pauli`, `.../Clifford` | Symplectic spaces, qubit and qudit Pauli groups, the Clifford group, tableaux, synthesis, and the Clifford hierarchy. |
 | `FTQCLean/Classical` | Classical linear codes and their bounds. |

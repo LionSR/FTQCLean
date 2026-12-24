@@ -2240,6 +2240,9 @@ theorem correctsErasure_union_of_collar {L r : ℕ} {S : StabCode (Fin L × Fin 
   let w₁ : Symp (Fin L × Fin L) F2 := Symp.restrict (M₁ : Set (Fin L × Fin L)) w'
   let wOut : Symp (Fin L × Fin L) F2 :=
     Symp.restrict (((M₁ ∪ M₂)ᶜ : Finset (Fin L × Fin L)) : Set (Fin L × Fin L)) w'
+  have hw₁M := Symp.restrict_mem_supported ((M₁ : Finset (Fin L × Fin L)) : Set (Fin L × Fin L)) w'
+  have hwOutM := Symp.restrict_mem_supported
+    (((M₁ ∪ M₂)ᶜ : Finset (Fin L × Fin L)) : Set (Fin L × Fin L)) w'
   have hw'_split : w' = w₁ + wOut := by
     apply Symp.ext_xz <;> funext p
     · change w' (Sum.inl p) = (if p ∈ M₁ then w' (Sum.inl p) else 0) +
@@ -2266,24 +2269,21 @@ theorem correctsErasure_union_of_collar {L r : ℕ} {S : StabCode (Fin L × Fin 
     have hgw' : Symp.form g.toSymp w' = 0 := hw'D g.toSymp (StabCode.toSymp_mem_hat hgS)
     rcases disjoint_or_disjoint_of_isSeparated (hbox g hg) hcollar with hdg₁ | hdgOut
     · exact Symp.form_eq_zero_of_disjoint (s := (g.support : Set _)) (t := (M₁ : Set _))
-        (Finset.disjoint_coe.2 hdg₁) (Symp.mem_supported_iff.2 subset_rfl)
-        (Symp.restrict_mem_supported _ _)
+        (Finset.disjoint_coe.2 hdg₁) (Symp.mem_supported_iff.2 subset_rfl) hw₁M
     · have hgwOut : Symp.form g.toSymp wOut = 0 :=
         Symp.form_eq_zero_of_disjoint (s := (g.support : Set _))
           (t := (((M₁ ∪ M₂)ᶜ : Finset _) : Set _))
-          (Finset.disjoint_coe.2 hdgOut) (Symp.mem_supported_iff.2 subset_rfl)
-          (Symp.restrict_mem_supported _ _)
+          (Finset.disjoint_coe.2 hdgOut) (Symp.mem_supported_iff.2 subset_rfl) hwOutM
       rw [hw'_split, map_add, hgwOut, add_zero] at hgw'
       exact hgw'
   have hw₁_S : w₁ ∈ S.hat :=
-    StabCode.correctsErasure_iff_symp.1 hM₁ ⟨hw₁_D, Symp.restrict_mem_supported _ _⟩
+    StabCode.correctsErasure_iff_symp.1 hM₁ ⟨hw₁_D, hw₁M⟩
   have hform_s : Symp.form s v = 0 := hvD s hs
   have hform_w₁ : Symp.form w₁ v = 0 := hvD w₁ hw₁_S
   have hform_wOut : Symp.form wOut v = 0 :=
     Symp.form_eq_zero_of_disjoint (s := (((M₁ ∪ M₂)ᶜ : Finset _) : Set _))
       (t := ((M₁ ∪ M₂ : Finset _) : Set _))
-      (Finset.disjoint_coe.2 disjoint_compl_left)
-      (Symp.restrict_mem_supported _ _) hvM
+      (Finset.disjoint_coe.2 disjoint_compl_left) hwOutM hvM
   rw [← hsw, map_add, LinearMap.add_apply, hform_s, zero_add, hw'_split, map_add,
     LinearMap.add_apply, hform_w₁, hform_wOut, add_zero]
 
@@ -2351,11 +2351,11 @@ theorem not_distGE_strip {L r : ℕ} {S : StabCode (Fin L × Fin L)}
     rcases Nat.lt_or_gt_of_ne hne' with hlt | hgt
     · have h2 : k₁.val + 2 ≤ k₂.val := by omega
       have hmul : (k₁.val + 2) * r ≤ k₂.val * r := Nat.mul_le_mul_right r h2
-      have : p.1.val + r ≤ q.1.val := by nlinarith
+      have : p.1.val + r ≤ q.1.val := by linarith
       exact Or.inr (Or.inl this)
     · have h2 : k₂.val + 2 ≤ k₁.val := by omega
       have hmul : (k₂.val + 2) * r ≤ k₁.val * r := Nat.mul_le_mul_right r h2
-      have : q.1.val + r ≤ p.1.val := by nlinarith
+      have : q.1.val + r ≤ p.1.val := by linarith
       exact Or.inl this
   let Ieven : Finset (Fin (L / r + 1)) := Finset.univ.filter fun k => k.val % 2 = 0
   let Iodd : Finset (Fin (L / r + 1)) := Finset.univ.filter fun k => k.val % 2 = 1
@@ -2790,14 +2790,15 @@ theorem bpt_tradeoff {L r d : ℕ} {S : StabCode (Fin L × Fin L)}
       have h := S.rank_add_numLogical
       rw [Fintype.card_prod, Fintype.card_fin, ← sq] at h
       omega
-    have hd2 : d ^ 2 ≤ 256 * r ^ 4 := by nlinarith
+    have hd2 : d ^ 2 ≤ 256 * r ^ 4 := (Nat.pow_le_pow_left hd_small 2).trans_eq (by ring)
     calc S.numLogical * d ^ 2
         ≤ L ^ 2 * (256 * r ^ 4) := Nat.mul_le_mul hk_le hd2
       _ = 256 * r ^ 4 * L ^ 2 := by ring
-      _ ≤ 500 * r ^ 4 * L ^ 2 := by nlinarith
+      _ ≤ 500 * r ^ 4 * L ^ 2 :=
+        Nat.mul_le_mul_right (L ^ 2) (Nat.mul_le_mul_right (r ^ 4) (by norm_num))
   · push Not at hd_small
     set T := (d - 1) / (8 * r ^ 2) with hT_def
-    have hr2_pos : 0 < 8 * r ^ 2 := by nlinarith
+    have hr2_pos : 0 < 8 * r ^ 2 := Nat.mul_pos (by norm_num) (pow_pos hr 2)
     have hT2 : 2 ≤ T := by
       rw [hT_def, Nat.le_div_iff_mul_le hr2_pos]
       have : 2 * (8 * r ^ 2) = 16 * r ^ 2 := by ring
@@ -2813,10 +2814,11 @@ theorem bpt_tradeoff {L r d : ℕ} {S : StabCode (Fin L × Fin L)}
       have hdiv : d - 1 < (T + 1) * (8 * r ^ 2) := by
         have hdm := Nat.div_add_mod (d - 1) (8 * r ^ 2)
         have hmod := Nat.mod_lt (d - 1) hr2_pos
-        nlinarith
+        rw [← hT_def] at hdm
+        linarith
       have hpoly : (T + 1) * (8 * r ^ 2) ≤ 5 * r * P := by
         rw [hP_def, hs_def]
-        nlinarith
+        linarith [Nat.mul_le_mul_right (r ^ 2) hT2, Nat.zero_le (r ^ 2)]
       omega
     by_cases hLs : L ≤ s
     · have huniv : (Finset.univ : Finset (Fin L × Fin L)) =

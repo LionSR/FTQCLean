@@ -601,29 +601,21 @@ def xD2 (L : ℕ) : Region := vrun (a L - 1) (b L - 2 * L) (b L + 2 * L - 2)
 /-- `X̄` of the rotated patch: its leftmost column. -/
 def xRot (L : ℕ) : Region := vrun (a L - 1) (b L) (b L + 2 * L - 2)
 
-set_option maxHeartbeats 1000000 in
--- case analysis over the boxes of the region and the sites of the string
 theorem zM1_par (x y : ℕ) (h : merged1 L x y = true) (hc : isCheck true x y = true) :
     nbP (zM1 L) x y = 0 := by
-  simp only [zM1]; par_omega
+  simp only [zM1]; par_runs
 
-set_option maxHeartbeats 1000000 in
--- case analysis over the boxes of the region and the sites of the string
 theorem xD_par (x y : ℕ) (h : patchD L x y = true) (hc : isCheck false x y = true) :
     nbP (xD L) x y = 0 := by
-  simp only [xD]; par_omega
+  simp only [xD]; par_runs
 
-set_option maxHeartbeats 1000000 in
--- case analysis over the boxes of the region and the sites of the string
 theorem xM2_par (x y : ℕ) (h : merged2 L x y = true) (hc : isCheck false x y = true) :
     nbP (xM2 L) x y = 0 := by
-  simp only [xM2]; par_omega
+  simp only [xM2]; par_runs
 
-set_option maxHeartbeats 1000000 in
--- case analysis over the boxes of the region and the sites of the string
 theorem zM3_par (x y : ℕ) (h : merged3 L x y = true) (hc : isCheck true x y = true) :
     nbP (zM3 L) x y = 0 := by
-  simp only [zM3]; par_omega
+  simp only [zM3]; par_runs
 
 set_option maxHeartbeats 1000000 in
 -- case analysis over the boxes of the region and the sites of the string
@@ -638,29 +630,21 @@ def zD1 (L : ℕ) : Region := zRow L (a L + 4 * L - 1) 0
 /-- `Z̄` of the data part after the lower split: the row `b`. -/
 def zD3 (L : ℕ) : Region := zRow L (a L + 2 * L - 3) 0
 
-set_option maxHeartbeats 1000000 in
--- case analysis over the boxes of the region and the sites of the string
 theorem zD1_par (x y : ℕ) (h : D1 L x y = true) (hc : isCheck true x y = true) :
     nbP (zD1 L) x y = 0 := by
-  simp only [zD1]; par_omega
+  simp only [zD1]; par_runs
 
-set_option maxHeartbeats 1000000 in
--- case analysis over the boxes of the region and the sites of the string
 theorem xD2_par (x y : ℕ) (h : D2 L x y = true) (hc : isCheck false x y = true) :
     nbP (xD2 L) x y = 0 := by
-  simp only [xD2]; par_omega
+  simp only [xD2]; par_runs
 
-set_option maxHeartbeats 1000000 in
--- case analysis over the boxes of the region and the sites of the string
 theorem zD3_par (x y : ℕ) (h : D3 L x y = true) (hc : isCheck true x y = true) :
     nbP (zD3 L) x y = 0 := by
-  simp only [zD3]; par_omega
+  simp only [zD3]; par_runs
 
-set_option maxHeartbeats 1000000 in
--- case analysis over the boxes of the region and the sites of the string
 theorem xRot_par (x y : ℕ) (h : patchDRot L x y = true) (hc : isCheck false x y = true) :
     nbP (xRot L) x y = 0 := by
-  simp only [xRot]; par_omega
+  simp only [xRot]; par_runs
 
 /-! #### The strings lie in their regions -/
 
@@ -730,6 +714,10 @@ noncomputable abbrev rotMerge4 (t : Bool) :=
   trProblem L T (merged4 L) (merged4 L) t (fun p => t || !seamL L p.1 p.2)
     (bif t then xM4 L 0 else zM3 L)
 
+/-- A union agrees with its first part where the second part is empty. -/
+theorem uni_eq_left {A B : Region} {u v : ℕ} (h : B u v = false) : uni A B u v = A u v := by
+  simp [uni, h]
+
 theorem rotMerge1_distGE (hL : 2 ≤ L) (t : Bool) : (rotMerge1 L T t).DistGE L := by
   cases t
   · exact trProblem_distGE_same merged1_le (merged1_encodesOne hL) zM1_sub zM1_par
@@ -738,7 +726,7 @@ theorem rotMerge1_distGE (hL : 2 ≤ L) (t : Bool) : (rotMerge1 L T t).DistGE L 
       fun x y h hc => ⟨by simp [merged1, uni, h], ?_, fun u v hq ha => ?_⟩
     · simp only [Bool.not_true, Bool.false_or]
       reg_simp; omega
-    · rw [Bool.eq_iff_iff]; reg_simp; omega
+    · rw [merged1]; exact uni_eq_left (by reg_simp; omega)
 
 theorem rotMerge2_distGE (hL : 2 ≤ L) (t : Bool) : (rotMerge2 L T t).DistGE L := by
   cases t
@@ -746,7 +734,7 @@ theorem rotMerge2_distGE (hL : 2 ≤ L) (t : Bool) : (rotMerge2 L T t).DistGE L 
       fun x y h hc => ⟨by simp [merged2, uni, h], ?_, fun u v hq ha => ?_⟩
     · simp only [Bool.false_or]
       reg_simp; omega
-    · rw [Bool.eq_iff_iff]; reg_simp; omega
+    · rw [merged2]; exact uni_eq_left (by reg_simp; omega)
   · exact trProblem_distGE_same merged2_le (merged2_encodesOne hL) (xM2_sub hL) xM2_par
       fun x y h _ => ⟨h, rfl, fun _ _ _ _ => rfl⟩
 
@@ -758,17 +746,15 @@ theorem rotMerge3_distGE (hL : 2 ≤ L) (t : Bool) : (rotMerge3 L T t).DistGE L 
       fun x y h hc => ⟨by simp [merged3, uni, h], ?_, fun u v hq ha => ?_⟩
     · simp only [Bool.not_true, Bool.false_or]
       reg_simp; omega
-    · rw [Bool.eq_iff_iff]; reg_simp; omega
+    · rw [merged3]; exact uni_eq_left (by reg_simp; omega)
 
-set_option maxHeartbeats 1000000 in
--- `omega` over the boxes of the cross
 theorem rotMerge4_distGE (hL : 2 ≤ L) (t : Bool) : (rotMerge4 L T t).DistGE L := by
   cases t
   · refine trProblem_distGE_same merged3_le (merged3_encodesOne hL) (zM3_sub hL) zM3_par
       fun x y h hc => ⟨by simp [merged4, uni, h], ?_, fun u v hq ha => ?_⟩
     · simp only [Bool.false_or]
       reg_simp; omega
-    · rw [Bool.eq_iff_iff]; reg_simp; omega
+    · rw [merged4]; exact uni_eq_left (by reg_simp; omega)
   · exact trProblem_distGE_same (R := merged4 L) (S := merged4 L) (fun _ _ h => h)
       (merged4_encodesOne hL) (xM4_sub 0 (by omega)) (xM4_par 0 (by omega))
       fun x y h _ => ⟨h, rfl, fun _ _ _ _ => rfl⟩
