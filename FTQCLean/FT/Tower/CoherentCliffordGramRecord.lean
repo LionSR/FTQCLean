@@ -47,24 +47,16 @@ support form on the decoded records, and the Fourier structure of Clifford recor
 * `QCoh.recGram_zero`, `QCoh.gramPeriodic_zero`, `QCoh.gramPeriodic_of_period_eq_zero`: the
   translation form at level `0` for every circuit, and at every level for deterministic records.
 
-## What remains, and why it is not a statement about frames
+## What later files prove
 
-`QCoh.GramPeriodic C L` for `L ≥ 1` and records with a nontrivial period. It cannot be derived
-from the Pauli-frame or outcome-distribution facts of the library alone: two Pauli-fault branches
-of the *same* outcome distribution can differ by a phase that depends on the decoded record (for
-instance a `Z` fault right after a `Z` measurement multiplies the branch with outcome `b` by
-`(-1)^b`), and then their Gram form is `(-1)^r P(r)`, not proportional to `P`. For good fault
-paths such cross terms must be killed by the junk (syndromes and the uncorrected parts of raw
-outcomes), which is information carried by amplitudes, not by frames. The intended proof is the
-symmetry criterion: a period `t` of the ideal records is the record shift of a Pauli `τ` that
-stabilizes the ideal state where it is inserted (for example `X` after a preparation of `|+⟩`);
-its level-`L` lift, a transversal logical Pauli at the corresponding point of the level-`L`
-circuit, chosen (as a representative modulo the code stabilizers) to avoid the supports of the
-errors left by the two good fault paths, maps both good runs to themselves (by the frame push of
-the insertion to the end) and shifts the decoded records by `t`. Formalizing it needs the
-amplitude-level frame push of Pauli insertions through Clifford locations, the stabilizer of the
-ideal level-`L` state at intermediate times (a lift of `STower.lift_suffixS` from record characters
-to qubit Paulis), and the error support of good fault paths at a time slice of the tower.
+`QCoh.GramPeriodic C L` for `L ≥ 1` and records with a nontrivial period is not proved in this
+file. It is not a statement about Pauli frames: two Pauli-fault branches of the *same* outcome
+distribution can differ by a phase that depends on the decoded record (a `Z` fault right after a
+`Z` measurement multiplies the branch with outcome `b` by `(-1)^b`), and then their Gram form is
+`(-1)^r P(r)`, not proportional to `P`. `FTQCLean.FT.Tower.CoherentCliffordStabilizer` proves it
+from the lift of ideal stabilizers (`gramPeriodic_of_liftStab`), the lift is proved for the Steane
+tower (`liftSymp_towerS`), and `FTQCLean.FT.Tower.CoherentCliffordPolylog` draws the conclusion,
+the bound on the statistical distance (`QCoh.exists_level_polylog_statDist_clifford`).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3 (Theorem 15.5, Lemma 15.7, eq. (15.67)), Lemma 14.5, Theorem 14.6, Section 2.3

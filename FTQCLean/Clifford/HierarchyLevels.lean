@@ -403,21 +403,13 @@ private theorem tof_eq_ctrlBoth (hat : a ≠ t) (hbt : b ≠ t) :
         simp [hta, htb, hab1, hne]
       · simp [hs, hss]
 
-omit [DecidableEq ι] in
-private theorem onSite_apply' [DecidableEq ι] (j : ι) (K : Matrix F2 F2 ℂ) (t s : ι → F2) :
-    Qubit.onSite j K t s = if ∀ i ≠ j, t i = s i then K (t j) (s j) else 0 := by
-  unfold Qubit.onSite
-  rw [Matrix.piKron_update_apply]
-  simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
-    Finset.mem_singleton, mul_ite, mul_one, mul_zero]
-
 /-- A diagonal matrix whose entries do not depend on the bit `j` commutes with every gate acting
 on qubit `j` alone. -/
 theorem diagonal_mul_onSite_of_indep {j : ι} (d : (ι → F2) → ℂ)
     (hd : ∀ s x, d (Function.update s j x) = d s) (K : Matrix F2 F2 ℂ) :
     Matrix.diagonal d * Qubit.onSite j K = Qubit.onSite j K * Matrix.diagonal d := by
   ext s' s
-  rw [Matrix.diagonal_mul, Matrix.mul_diagonal, onSite_apply']
+  rw [Matrix.diagonal_mul, Matrix.mul_diagonal, Qubit.onSite_apply]
   split_ifs with h
   · have hs : s' = Function.update s j (s' j) := by
       funext i
@@ -707,13 +699,6 @@ private theorem sq_sq_eq_of_sq_smul {c d : ℂ} {A : Matrix (ι → F2) (ι → 
   obtain ⟨δ, hδ, h2⟩ := hd'
   exact key ε δ hε hδ h1 h2
 
-private theorem coe_conj_unitary (U : Matrix.unitaryGroup (ι → F2) ℂ) (P : Pauli ι) :
-    ((U * Pauli.toUnitary P * U⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) :
-      Matrix (ι → F2) (ι → F2) ℂ) =
-      (U : Matrix (ι → F2) (ι → F2) ℂ) * Pauli.toMatrix P * (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ := by
-  change (U : Matrix (ι → F2) (ι → F2) ℂ) * Pauli.toMatrix P * star (U : Matrix _ _ ℂ) = _
-  rw [Matrix.star_eq_conjTranspose]
-
 /-- The statement that the set `F` represents `C_k` modulo phases. -/
 private def RepModPhase (k : ℕ) (F : Set (Matrix.unitaryGroup (ι → F2) ℂ)) : Prop :=
   ∀ U ∈ hierarchy ι k, ∃ V ∈ F, ∃ c : ℂ,
@@ -733,7 +718,7 @@ private theorem finite_mod_phase_succ (k : ℕ) {F' : Set (Matrix.unitaryGroup (
       (U : M) * Pauli.toMatrix P * (U : M)ᴴ ∈ W := by
     intro U hU P
     obtain ⟨V, hV, c, hc⟩ := hrep _ (hU P)
-    rw [coe_conj_unitary] at hc
+    rw [coe_conj_toUnitary] at hc
     have hUU : (U : M)ᴴ * (U : M) = 1 := conjTranspose_mul_self U
     have hsq : c ^ 2 • ((V : M) * V) = 1 ∨ c ^ 2 • ((V : M) * V) = -1 := by
       have e : c ^ 2 • ((V : M) * V) =

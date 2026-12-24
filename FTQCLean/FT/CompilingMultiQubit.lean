@@ -266,17 +266,10 @@ open scoped Matrix.Norms.L2Operator
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-private theorem onSite_apply_entry (j : ι) (K : Matrix F2 F2 ℂ) (t s : ι → F2) :
-    Qubit.onSite j K t s = if ∀ i ≠ j, t i = s i then K (t j) (s j) else 0 := by
-  unfold Qubit.onSite
-  rw [Matrix.piKron_update_apply]
-  simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
-    Finset.mem_singleton, mul_ite, mul_one, mul_zero]
-
 theorem onSite_add (j : ι) (A B : Matrix F2 F2 ℂ) :
     Qubit.onSite j (A + B) = Qubit.onSite j A + Qubit.onSite j B := by
   ext t s
-  rw [Matrix.add_apply, onSite_apply_entry, onSite_apply_entry, onSite_apply_entry]
+  rw [Matrix.add_apply, Qubit.onSite_apply, Qubit.onSite_apply, Qubit.onSite_apply]
   split_ifs <;> simp
 
 /-- `Qubit.onSite j` as a star algebra homomorphism `M₂(ℂ) → M_{2^n}(ℂ)`. -/

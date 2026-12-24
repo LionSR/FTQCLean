@@ -357,66 +357,22 @@ theorem exists_hgp_blocks_gates_meas_threshold {b r c A : ℕ} (hc121 : 121 ≤ 
   simp only [CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff] at hdist'
   have hcn' : ∀ j, #(cn H j) ≤ r := fun j => (hcn j).trans_le hc
   have hrn' : ∀ i, #(rn H i) ≤ r := fun i => (hrn i).le
-  set q₀ := thrQ₀ r
-  set σ := gateSigma r a
-  set q := gateQ r a d
-  have hq₀0 : 0 < q₀ := thrQ₀_pos hr
-  have hq₀1 : q₀ ≤ 1 := thrQ₀_le_one hr
-  have hσ0 : 0 < σ := gateSigma_pos hr ha1
-  have hσ1 : σ ≤ 1 := gateSigma_le_one hr ha1
-  have hq0 : 0 < q := gateQ_pos hr ha1
-  have hqq₀ : q ≤ q₀ := min_le_left _ _
-  have hq1 : q ≤ 1 := hqq₀.trans hq₀1
-  have hx₀ : 2 * Real.exp 1 * (degG r : ℝ) * q₀ = 1 / 2 := two_e_deg_thrQ₀ hr
-  have hx : 2 * Real.exp 1 * (degG r : ℝ) * q ≤ 1 / 2 := by
-    rw [← hx₀]
-    gcongr
-  have hx0 : 0 ≤ 2 * Real.exp 1 * (degG r : ℝ) * q := by positivity
-  have hpth0 : 0 < pthGate r a d := pthGate_pos hr ha1
-  have hqM : 0 ≤ q₀ ^ expM r / 2 := by positivity
+  have B := gateBounds (d := d) hr ha1
   have hpQ : ∀ s x, p (s, .inl x) ≤ pthGate r a d := fun s x => hp _
   have hpD : ∀ s k, p (s, .inr k) ≤ pthGate r a d := fun s k => hp _
-  have hsq : q₀ ^ (2 * expM r) / 4 = (q₀ ^ expM r / 2) ^ 2 := by ring
-  have hpthQ : Real.sqrt (pthGate r a d) ≤ q₀ ^ expM r / 2 :=
-    sqrt_le_of_le_sq hqM (hsq ▸ min_le_left _ _)
-  have hpthD : Real.sqrt (pthGate r a d) ≤ q ^ 101 := by
-    refine sqrt_le_of_le_sq (by positivity) ?_
-    rw [← pow_mul]
-    exact min_le_right _ _
-  have haσ : Real.sqrt ((a : ℝ) * σ) ≤ q₀ ^ expM r / 2 := by
-    refine sqrt_le_of_le_sq hqM (le_of_eq ?_)
-    have : (0 : ℝ) < a := by exact_mod_cast ha1
-    simp only [σ, gateSigma]
-    field_simp
-    ring
-  have hρσ : 2 * Real.exp 1 * q / (1 - 2 * Real.exp 1 * (degG r : ℝ) * q) ≤ σ ^ d := by
-    have hden : 1 / 2 ≤ 1 - 2 * Real.exp 1 * (degG r : ℝ) * q := by linarith
-    have hq' : q ≤ σ ^ d / (4 * Real.exp 1) := min_le_right _ _
-    have he : 0 < Real.exp 1 := Real.exp_pos 1
-    calc 2 * Real.exp 1 * q / (1 - 2 * Real.exp 1 * (degG r : ℝ) * q)
-        ≤ 2 * Real.exp 1 * q / (1 / 2) := by gcongr
-      _ = 4 * Real.exp 1 * q := by ring
-      _ ≤ 4 * Real.exp 1 * (σ ^ d / (4 * Real.exp 1)) := by gcongr
-      _ = σ ^ d := by field_simp
-  have eD : degG r = r * (r + r) + r * (r + r) + r + (r + r) := rfl
-  have eM : expM r = (1 + 2 * 5) * (1 + r) := by unfold expM; ring
-  rw [eD] at hx₀ hx hρσ
-  rw [eM] at haσ hpthQ
-  have hq₀M : 0 ≤ q₀ ^ ((1 + 2 * 5) * (1 + r)) := by positivity
   have ht' : (1 + 2 * 5 * (r + 1)) * t ≤ A + 1 := by
     have : 1 + 2 * 5 * (r + 1) = 11 + 10 * r := by ring
     rw [this]
     exact ht
-  have hG1 : 1 ≤ r * (r + r) + r * (r + r) + r + (r + r) := by
-    have := degG_pos hr
-    rwa [eD] at this
-  have hbound := blocks_memory_gates_meas (K := 5) (Δ := r)
+  have hbound := blocks_memory_gates_meas (K := 5) (Δ := r) (ΔG := degG r)
     (fun z hz => hgpHX_mulVec_of_mem_stab hz) hdist' (key40 hUA40 hUB40)
-    (card_nbr_hgpHX_le hcn' hrn') ht' ht1 (card_neighborFinset_hgp_le hcn' hrn') hG1 decS hdecS
-    decS₁ hdecS₁ Ms ha1 hd1 ha hd Meas hMeas h hpth0.le hpth0.le hpQ hpD hq₀0.le hq₀1
-    (by linarith) hq0.le hq1 (by linarith) hσ0.le hσ1 hρσ (by linarith) (by linarith) hpthD
+    (card_nbr_hgpHX_le hcn' hrn') ht' ht1 (card_neighborFinset_hgp_le hcn' hrn')
+    (degG_pos hr) decS hdecS
+    decS₁ hdecS₁ Ms ha1 hd1 ha hd Meas hMeas h B.p_nonneg B.p_nonneg hpQ hpD
+    B.q₀_nonneg B.q₀_le B.q₀_lt B.q_nonneg B.q_le B.q_lt B.σ_nonneg B.σ_le B.residual
+    B.gate_add B.sqrt_p_le B.sqrt_p_le_q
   refine hbound.trans_eq ?_
-  rw [eD, hx₀]
+  rw [two_e_deg_thrQ₀ hr]
   ring
 
 end HGPSSF

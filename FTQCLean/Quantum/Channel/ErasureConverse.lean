@@ -677,8 +677,7 @@ theorem erasedState_eq_reindexHom [NeZero M] (S : Finset (Fin n)) :
 theorem trace_erasedState [NeZero M] (henc : enc.IsTP) (S : Finset (Fin n)) :
     (erasedState enc S).trace = 1 := by
   rw [erasedState, trace_blockExt_of_isTP (KrausFamily.isTP_traceOut S),
-    trace_blockExt_of_isTP henc, maxEntState_fin_eq_omegaProj,
-    trace_omegaProj (Nat.pos_of_ne_zero (NeZero.ne M))]
+    trace_blockExt_of_isTP henc, trace_maxEntState_fin]
 
 omit [DecidableEq α] in
 /-- The purified code state is a unit vector. -/
@@ -798,8 +797,7 @@ theorem neg_refCondEntropy_erasureChannel_le [NeZero M] {p : ℝ} (hp : 0 ≤ p)
     rw [maxEntState]
     exact posSemidef_self_mul_conjTranspose _
   have htr : (blockExt enc.map (Fin M) (maxEntState (Fin M))).trace = 1 := by
-    rw [trace_blockExt_of_isTP henc, maxEntState_fin_eq_omegaProj,
-      trace_omegaProj (Nat.pos_of_ne_zero (NeZero.ne M))]
+    rw [trace_blockExt_of_isTP henc, trace_maxEntState_fin]
   rw [refCondEntropy_blockExt_erasureChannel hp (by linarith) hτ htr]
   have h : ∀ S : Finset (Fin n), refCondEntropy
       (blockExt (KrausFamily.traceOut (X := fun _ : Fin n ↦ α) S).map (Fin M)
@@ -822,19 +820,18 @@ theorem CapacityCode.log_le_erasureChannel [Nonempty α] [NeZero M] {p : ℝ} (h
   have h2 := neg_refCondEntropy_erasureChannel_le hp hp2 C.isTP_enc
   linarith
 
-/-- **The converse for the erasure channel** (Bennett–DiVincenzo–Smolin 1997): for
-`0 ≤ p ≤ 1/2` every achievable rate of `E_p` on a `d`-dimensional system is at most
-`(1 - 2p) log₂ d`. A code of rate `R` and fidelity `1 - ε` has
-`(1 - 2√ε)(R - ε) n log 2 ≤ (1 - 2p) n log d + 3`; let `n → ∞` and `ε → 0`. -/
-theorem IsAchievableQRate.le_erasureChannel [Nonempty α] {p : ℝ} (hp : 0 ≤ p)
-    (hp2 : p ≤ 1 / 2) {R : ℝ} (hR : IsAchievableQRate (erasureChannel α p) R) :
-    R ≤ (1 - 2 * p) * Real.logb 2 (Fintype.card α) := by
-  set c := (1 - 2 * p) * Real.logb 2 (Fintype.card α) with hc
-  have hd1 : (1 : ℝ) ≤ Fintype.card α := by exact_mod_cast Fintype.card_pos
-  have hc0 : 0 ≤ c := mul_nonneg (by linarith) (Real.logb_nonneg (by norm_num) hd1)
+/-- **From one-code bounds to a rate bound.** Suppose that for every `ε > 0` and all large `n`
+there are a dimension `M` with `log₂ M / n ≥ R - ε` and a fidelity `F ≥ 1 - ε` such that
+`(1 - 2 √(1 - F)) log M ≤ n L + 3` whenever `M ≥ 1`, for a constant `L ≥ 0`. Then
+`R ≤ L / log 2`. -/
+theorem le_div_log_two_of_code_bound {L R : ℝ} (hL : 0 ≤ L)
+    (hR : ∀ ε > 0, ∃ n₀ : ℕ, ∀ n ≥ n₀, ∃ M : ℕ, R - ε ≤ Real.logb 2 M / n ∧
+      ∃ F : ℝ, 1 - ε ≤ F ∧ (0 < M → (1 - 2 * √(1 - F)) * Real.log M ≤ n * L + 3)) :
+    R ≤ L / Real.log 2 := by
   have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have hclog : c * Real.log 2 = (1 - 2 * p) * Real.log (Fintype.card α) := by
-    rw [hc, Real.logb, mul_assoc, div_mul_cancel₀ _ hlog2.ne']
+  set c := L / Real.log 2 with hc
+  have hc0 : 0 ≤ c := div_nonneg hL hlog2.le
+  have hclog : c * Real.log 2 = L := by rw [hc, div_mul_cancel₀ _ hlog2.ne']
   by_contra hRc
   push Not at hRc
   set gap := R - c with hgap
@@ -848,7 +845,6 @@ theorem IsAchievableQRate.le_erasureChannel [Nonempty α] {p : ℝ} (hp : 0 ≤ 
     exact this
   set ε := s ^ 2 with hε
   have hε0 : 0 < ε := by positivity
-  -- small rates contradict `R > c ≥ 0`
   have hsmall : ¬ R ≤ ε := by
     intro h
     have hR0 : 0 ≤ R := by linarith
@@ -857,14 +853,14 @@ theorem IsAchievableQRate.le_erasureChannel [Nonempty α] {p : ℝ} (hp : 0 ≤ 
     rw [habs] at hsg
     nlinarith
   obtain ⟨n₀, hn₀⟩ := hR ε hε0
-  set N := n₀ + ⌈3 / (ε * Real.log 2)⌉₊ + 1 with hN
-  obtain ⟨M, hrate, C, hF⟩ := hn₀ N (by omega)
-  have hNpos : (0 : ℝ) < N := by positivity
-  have hN3 : 3 ≤ ε * Real.log 2 * N := by
-    have h1 : 3 / (ε * Real.log 2) ≤ N := by
+  set n := n₀ + ⌈3 / (ε * Real.log 2)⌉₊ + 1 with hn
+  obtain ⟨M, hrate, F, hF, hcode⟩ := hn₀ n (by omega)
+  have hnpos : (0 : ℝ) < n := by positivity
+  have hn3 : 3 ≤ ε * Real.log 2 * n := by
+    have h1 : 3 / (ε * Real.log 2) ≤ n := by
       have := Nat.le_ceil (3 / (ε * Real.log 2))
-      have : (⌈3 / (ε * Real.log 2)⌉₊ : ℝ) ≤ N := by
-        rw [hN]
+      have : (⌈3 / (ε * Real.log 2)⌉₊ : ℝ) ≤ n := by
+        rw [hn]
         push_cast
         linarith [(Nat.cast_nonneg n₀ : (0 : ℝ) ≤ n₀)]
       linarith
@@ -874,39 +870,55 @@ theorem IsAchievableQRate.le_erasureChannel [Nonempty α] {p : ℝ} (hp : 0 ≤ 
   · subst hM
     simp only [Nat.cast_zero, Real.logb_zero, zero_div, sub_nonpos] at hrate
     exact hsmall hrate
-  · have : NeZero M := ⟨hM.ne'⟩
-    have hcode := C.log_le_erasureChannel hp hp2
+  · have hcode' := hcode hM
     have hlogM : 0 ≤ Real.log M := Real.log_nonneg (by exact_mod_cast hM)
-    have hsqrt : √(1 - C.fidelity) ≤ s := by
+    have hsqrt : √(1 - F) ≤ s := by
       rw [show s = √ε by rw [hε, Real.sqrt_sq hs0.le]]
       exact Real.sqrt_le_sqrt (by linarith)
-    have hlogM2 : (R - ε) * N * Real.log 2 ≤ Real.log M := by
-      have h := (le_div_iff₀ hNpos).1 hrate
+    have hlogM2 : (R - ε) * n * Real.log 2 ≤ Real.log M := by
+      have h := (le_div_iff₀ hnpos).1 hrate
       rw [Real.logb, le_div_iff₀ hlog2] at h
       linarith
     have hRε : 0 < R - ε := by
       by_contra h
       push Not at h
       exact hsmall (by linarith)
-    -- `(1 - 2s)(R - ε) N log 2 ≤ c N log 2 + 3`
-    have hkey : (1 - 2 * s) * ((R - ε) * N * Real.log 2) ≤ c * N * Real.log 2 + 3 := by
-      have h1 : (1 - 2 * s) * Real.log M ≤ (1 - 2 * √(1 - C.fidelity)) * Real.log M := by
+    have hkey : (1 - 2 * s) * ((R - ε) * n * Real.log 2) ≤ c * n * Real.log 2 + 3 := by
+      have h1 : (1 - 2 * s) * Real.log M ≤ (1 - 2 * √(1 - F)) * Real.log M := by
         gcongr
-      have h2 : (1 - 2 * s) * ((R - ε) * N * Real.log 2) ≤ (1 - 2 * s) * Real.log M := by
+      have h2 : (1 - 2 * s) * ((R - ε) * n * Real.log 2) ≤ (1 - 2 * s) * Real.log M := by
         gcongr
         linarith
-      have h3 : c * N * Real.log 2 = (1 - 2 * p) * N * Real.log (Fintype.card α) := by
+      have h3 : c * n * Real.log 2 = n * L := by
         rw [mul_right_comm, hclog]
         ring
       linarith
     have hkey2 : (1 - 2 * s) * (R - ε) ≤ c + ε := by
-      have hpos : 0 < N * Real.log 2 := by positivity
-      have : (1 - 2 * s) * (R - ε) * (N * Real.log 2) ≤ (c + ε) * (N * Real.log 2) := by
+      have hpos : 0 < n * Real.log 2 := by positivity
+      have : (1 - 2 * s) * (R - ε) * (n * Real.log 2) ≤ (c + ε) * (n * Real.log 2) := by
         nlinarith
       exact le_of_mul_le_mul_right this hpos
     have hRabs : -|R| ≤ R := neg_abs_le R
     have hss : s ^ 2 ≤ s := by nlinarith
     nlinarith [abs_nonneg R, le_abs_self R]
+
+/-- **The converse for the erasure channel** (Bennett–DiVincenzo–Smolin 1997): for
+`0 ≤ p ≤ 1/2` every achievable rate of `E_p` on a `d`-dimensional system is at most
+`(1 - 2p) log₂ d`. A code of rate `R` and fidelity `1 - ε` has
+`(1 - 2√ε)(R - ε) n log 2 ≤ (1 - 2p) n log d + 3`; let `n → ∞` and `ε → 0`. -/
+theorem IsAchievableQRate.le_erasureChannel [Nonempty α] {p : ℝ} (hp : 0 ≤ p)
+    (hp2 : p ≤ 1 / 2) {R : ℝ} (hR : IsAchievableQRate (erasureChannel α p) R) :
+    R ≤ (1 - 2 * p) * Real.logb 2 (Fintype.card α) := by
+  have hd1 : (1 : ℝ) ≤ Fintype.card α := by exact_mod_cast Fintype.card_pos
+  rw [Real.logb, ← mul_div_assoc]
+  refine le_div_log_two_of_code_bound (mul_nonneg (by linarith) (Real.log_nonneg hd1))
+    fun ε hε => ?_
+  obtain ⟨n₀, hn₀⟩ := hR ε hε
+  refine ⟨n₀, fun n hn => ?_⟩
+  obtain ⟨M, hrate, C, hF⟩ := hn₀ n hn
+  refine ⟨M, hrate, C.fidelity, hF, fun hM => ?_⟩
+  have : NeZero M := ⟨hM.ne'⟩
+  linarith [C.log_le_erasureChannel hp hp2]
 
 /-- **The quantum capacity of the erasure channel is at most `(1 - 2p) log₂ d`** for
 `p ≤ 1/2`. -/

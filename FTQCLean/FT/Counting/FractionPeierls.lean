@@ -147,30 +147,9 @@ theorem prob_exists_fracFaulty_connected_le [DecidableEq V] (G : SimpleGraph V)
     simp only [mem_filter, mem_univ, true_and, mem_connectedClustersGE, and_assoc]
   rw [hsum_eq, ← hmul]
   have hΔpos : (0 : ℝ) < Δ := by exact_mod_cast hΔ1
-  have hcount : ∀ s, d ≤ s →
-      (#((G.connectedClustersGE d).filter fun C => C.card = s) : ℝ) ≤
-        (Fintype.card V : ℝ) / (Real.exp 1 * (Δ : ℝ)) * (Real.exp 1 * (Δ : ℝ)) ^ s := by
-    intro s hds
-    have hfilt : ((G.connectedClustersGE d).filter fun C => C.card = s) =
-        Finset.univ.filter fun C : Finset V => C.card = s ∧ G.IsConnectedFinset C := by
-      ext C
-      simp only [mem_filter, mem_connectedClustersGE, mem_univ, true_and]
-      constructor
-      · rintro ⟨⟨_, hconn⟩, hcard⟩
-        exact ⟨hcard, hconn⟩
-      · rintro ⟨hcard, hconn⟩
-        exact ⟨⟨hcard.symm ▸ hds, hconn⟩, hcard⟩
-    rw [hfilt]
-    have hpow :
-        (Fintype.card V : ℝ) / (Real.exp 1 * (Δ : ℝ)) * (Real.exp 1 * (Δ : ℝ)) ^ s =
-          (Fintype.card V : ℝ) * (Real.exp 1 * (Δ : ℝ)) ^ (s - 1) := by
-      have hs1 : 1 ≤ s := le_trans hd1 hds
-      conv_lhs => rw [← Nat.sub_add_cancel hs1, pow_succ']
-      field_simp
-    rw [hpow]
-    exact G.card_connectedFinset_le hΔ s
   exact BadFamily.prob_exists_fracFaulty_le hM h (G.connectedClustersGE d) hp0 hq0 hq1 hpq
-    (by positivity) (by positivity) (hmul.symm ▸ hr) hcount
+    (by positivity) (by positivity) (hmul.symm ▸ hr)
+    (fun _ hs => G.card_connectedClustersGE_filter_card_le hΔ hΔ1 hd1 hs)
     (fun C hC => (mem_connectedClustersGE.1 hC).1)
 
 end SimpleGraph

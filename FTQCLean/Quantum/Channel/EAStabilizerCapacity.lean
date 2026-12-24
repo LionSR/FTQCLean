@@ -697,13 +697,8 @@ theorem eaCapacity_pauliChannel {p : Fin 4 → ℝ} (hp : ∀ i, 0 ≤ p i) (hp1
 theorem eaCapacity_depolarizingChannel {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     eaCapacity (depolarizingChannel p) =
       1 - (Real.binEntropy p + p * Real.log 3) / (2 * Real.log 2) := by
-  have hw : ∀ i, 0 ≤ (![1 - p, p / 3, p / 3, p / 3] : Fin 4 → ℝ) i := fun i ↦ by
-    fin_cases i <;> simp <;> linarith
-  have hs : ∑ i, (![1 - p, p / 3, p / 3, p / 3] : Fin 4 → ℝ) i = 1 := by
-    simp only [Fin.sum_univ_four]
-    simp
-    ring
-  rw [depolarizingChannel, eaCapacity_pauliChannel hw hs, sum_negMulLog_depolarizing']
+  rw [depolarizingChannel, eaCapacity_pauliChannel (depolarizing_weight_nonneg hp0 hp1)
+    (sum_depolarizing_weight p), sum_negMulLog_depolarizing]
 
 end EAHashing
 

@@ -51,11 +51,6 @@ variable {L : ℕ}
 
 /-! ### Eq. (17.3): the only relations among faces and among stars -/
 
-private theorem rotate_val (i : Fin L) : (finRotate L i).val = (i.val + 1) % L := by
-  have := i.neZero
-  rw [finRotate_apply]
-  simp [Fin.val_add, Nat.add_mod_mod]
-
 /-- A function on the cycle `Fin L` invariant under the rotation is constant. -/
 theorem eq_of_rotate_invariant {β : Type*} (g : Fin L → β) (hg : ∀ j, g (finRotate L j) = g j)
     (j j' : Fin L) : g j = g j' := by
@@ -288,20 +283,6 @@ theorem even_hammingNorm_of_mem_sector (hL : 2 ≤ L) {s : Site L ⊕ Site L →
     (even_hammingNorm _ (sum_faces_eq_zero_of_mem_sector hL hφ h0))
 
 /-! ### The Hamiltonian of Eq. (17.5) -/
-
-private theorem half_sub_sign {ι : Type*} (c : F2) (φ : ι → ℂ) :
-    (1 / 2 : ℂ) • (φ - ((-1 : ℂ) ^ c.val) • φ) = (c.val : ℂ) • φ := by
-  rcases F2.eq_zero_or_eq_one c with rfl | rfl
-  · simp
-  · ext t
-    simp [show (1 : F2).val = 1 from rfl]
-    ring
-
-private theorem sum_val_eq_hammingNorm {α : Type*} [Fintype α] (p : α → F2) :
-    ∑ i, ((p i).val : ℂ) = (hammingNorm p : ℂ) := by
-  rw [hammingNorm, Finset.card_filter, Nat.cast_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rcases F2.eq_zero_or_eq_one (p i) with h | h <;> simp [h, show (1 : F2).val = 1 from rfl]
 
 theorem hamiltonian_eq (hL : 2 ≤ L) : hamiltonian hL =
     ∑ f : Site L, (1 / 2 : ℂ) • (1 - Pauli.toMatrix (checks hL (.inr f))) +

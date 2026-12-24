@@ -15,7 +15,7 @@
 
 **FTQCLean** is a [Lean 4](https://lean-lang.org/) library built on [Mathlib](https://github.com/leanprover-community/mathlib4) (Lean `v4.37.0-rc2`) and the companion quantum-information library [QICLean](https://github.com/LionSR/QICLean). It formalizes quantum error-correcting codes, stabilizer and Clifford theory, circuit-level noise models, fault-tolerant gadgets, and threshold theorems: concatenated thresholds and their overhead, the Aharonov–Ben-Or theorem for polynomial codes, Knill's C4/C6 scheme, surface-code computation by lattice surgery, and constant-overhead fault tolerance. Much of the fault-tolerance material follows D. Gottesman's book draft *Surviving as a Quantum Computer in a Classical World*.
 
-FTQCLean is the third library in the family with QICLean and [TNLean](https://github.com/LionSR/TNLean) and uses the same conventions: docstrings cite the source theorem they formalize, hypotheses match the cited statement, and discrepancies found against cited sources are written up in [`docs/paper-gaps/`](docs/paper-gaps/). It imports QICLean but not TNLean. The library has about 1,100 modules and contains no `sorry`; unfinished target statements live in the separate `FTQCSkel` library under [`skeleton/`](skeleton/). The entire library loads as a single import:
+FTQCLean is the third library in the family with QICLean and [TNLean](https://github.com/LionSR/TNLean) and uses the same conventions: docstrings cite the source theorem they formalize, hypotheses match the cited statement, and discrepancies found against cited sources are written up in [`docs/paper-gaps/`](docs/paper-gaps/). It imports QICLean but not TNLean. The library has about 1,950 modules and contains no `sorry`; some theorems keep an unproved fact as an explicit hypothesis, and [`docs/assumptions.md`](docs/assumptions.md) lists them; unfinished target statements go in the separate `FTQCSkel` library under [`skeleton/`](skeleton/), which is empty at present. The entire library loads as a single import:
 
 ```lean
 import FTQCLean
@@ -63,7 +63,7 @@ theorem FowlerCircuit.eightStep_tvDist_memoryLaw_le {m T : ℕ} {b : CheckBasis}
       5 * (T + 2) * (m + 1) * √(p * 980) ^ (m + 1) / (1 - √(p * 980))
 ```
 
-- **Universality and synthesis:** the Solovay–Kitaev theorem for `SU(D)` with its running time, exact synthesis, Eastin–Knill, and encoded universality from exchange interactions (`FTQCLean/FT/SolovayKitaev/SpecialUnitary.lean`):
+- **Universality and synthesis:** the Solovay–Kitaev theorem for `SU(D)` with its running time, exact synthesis, the density of the Clifford group with any one non-Clifford gate (Gottesman's Theorem 6.9, `FTQCLean/Clifford/Matrix/Universality.lean`), Eastin–Knill, and encoded universality from exchange interactions (`FTQCLean/FT/SolovayKitaev/SpecialUnitary.lean`):
 
 ```lean
 theorem SolovayKitaev.solovayKitaev_specialUnitary {S : Set SU[n]} (hS : IsInvClosed S)
@@ -95,7 +95,7 @@ theorem SolovayKitaev.solovayKitaev_specialUnitary {S : Set SU[n]} (hS : IsInvCl
 | `FTQCLean/Semantics`, `.../Machine`, `.../Cert` | Denotation into QICLean circuits and loss semantics; atom arrays and schedules; kernel-checked certificates. |
 | `tests/` | Regression files for concrete instances (Aharonov–Ben-Or, Steane, surface-code seams, toric code). |
 | `skeleton/` | `FTQCSkel`: target statements with `sorry` proofs, not built by `lake build`; see [`skeleton/README.md`](skeleton/README.md). |
-| `docs/` | Design documents and paper-gap notes. |
+| `docs/` | Documents, coverage tables, and paper-gap notes. |
 
 ## Building
 
@@ -124,17 +124,21 @@ The distances of the bivariate bicycle codes `[[90, 8, 10]]`, `[[108, 8, 10]]` a
 
 - Theorems depend only on the three standard axioms: no `sorry`, `admit`, new axioms, `native_decide`, or `bv_decide`. `sorry` is allowed only in `skeleton/`.
 - No hypothesis is added that the cited statement does not have; inequalities are transcribed as printed; restricted versions are stated separately; cases the source does not cover are recorded in `docs/paper-gaps/`.
+- Every note in `docs/paper-gaps/` has a kind and a status. `tools/gaps.py` lists the open ones, and `tools/gaps.py --check` tests the table and [`docs/open-gaps.md`](docs/open-gaps.md). `tools/check_doc_names.py` tests that the Lean names in the documents exist.
 
-## Design documents
+## Documents
 
-The design documents (in Chinese) were written before the code. Their status paragraphs and directory trees describe the planned library; where they disagree with the source, the source is current.
+The first four documents are in Chinese. They were rewritten or checked against the source in December 2026; where they disagree with the source, the source is current.
 
 | Document | Covers |
 | --- | --- |
-| [`docs/architecture.md`](docs/architecture.md) | Scope, invariants, layers and import rules, trust levels |
-| [`docs/definitions.md`](docs/definitions.md) | Core definitions as Lean sketches |
-| [`docs/roadmap.md`](docs/roadmap.md) | Theorem targets, build order, open questions |
+| [`docs/architecture.md`](docs/architecture.md) | Scope, decisions that still hold, certificates |
+| [`docs/definitions.md`](docs/definitions.md) | The core definitions, where they are, and conventions |
+| [`docs/roadmap.md`](docs/roadmap.md) | The original targets, what is proved, what comes next |
 | [`docs/references.md`](docs/references.md) | Primary sources pinned to arXiv versions, conventions, declaration-to-source map |
+| [`docs/assumptions.md`](docs/assumptions.md) | Theorems that keep a declared assumption |
+| [`docs/open-gaps.md`](docs/open-gaps.md) | Open paper gaps, written by `tools/gaps.py` |
+| [`docs/coverage/`](docs/coverage/) | Theorem-by-theorem coverage of single papers |
 
 ## References
 

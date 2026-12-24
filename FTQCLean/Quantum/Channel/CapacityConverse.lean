@@ -243,6 +243,17 @@ theorem trace_blockExt_of_isTP {l R : Type} [Fintype l] [Fintype R]
   rw [IndependentNoise.trace_blockExt, IndependentNoise.trace_eq_sum_blk Y]
   exact Finset.sum_congr rfl fun r _ ↦ KrausFamily.trace_map hK _
 
+/-- The maximally entangled state is positive semidefinite. -/
+theorem maxEntState_posSemidef (k : Type) [Fintype k] [DecidableEq k] :
+    (maxEntState k).PosSemidef := by
+  rw [maxEntState]
+  exact posSemidef_self_mul_conjTranspose _
+
+/-- The maximally entangled state has trace one. -/
+theorem trace_maxEntState_fin (M : ℕ) [NeZero M] : (maxEntState (Fin M)).trace = 1 := by
+  rw [maxEntState_fin_eq_omegaProj]
+  exact trace_omegaProj (Nat.pos_of_ne_zero (NeZero.ne M))
+
 end MaxEnt
 
 /-! ### Continuity -/
@@ -309,9 +320,7 @@ theorem CapacityCode.log_le [Nonempty α] {N : KrausFamily α β} (hN : N.IsTP) 
   set τ := blockExt C.enc.map (Fin M) Φ with hτdef
   set ω := blockExt (N.tensorPow n).map (Fin M) τ with hωdef
   set σ := blockExt C.dec.map (Fin M) ω with hσdef
-  have hΦ : Φ.PosSemidef := by
-    rw [hΦdef, maxEntState]
-    exact posSemidef_self_mul_conjTranspose _
+  have hΦ : Φ.PosSemidef := maxEntState_posSemidef _
   have hτ : τ.PosSemidef := IndependentNoise.posSemidef_blockExt _ hΦ
   have hω : ω.PosSemidef := IndependentNoise.posSemidef_blockExt _ hτ
   have hσ : σ.PosSemidef := IndependentNoise.posSemidef_blockExt _ hω
@@ -320,9 +329,7 @@ theorem CapacityCode.log_le [Nonempty α] {N : KrausFamily α β} (hN : N.IsTP) 
   have hM : (0 : ℝ) < M := Nat.cast_pos.mpr (Nat.pos_of_ne_zero (NeZero.ne M))
   have hM1 : (1 : ℝ) ≤ M := by exact_mod_cast Nat.one_le_iff_ne_zero.2 (NeZero.ne M)
   have hlogM : 0 ≤ Real.log M := Real.log_nonneg hM1
-  have htrΦ : Φ.trace = 1 := by
-    rw [hΦdef, maxEntState_fin_eq_omegaProj]
-    exact trace_omegaProj (Nat.pos_of_ne_zero (NeZero.ne M))
+  have htrΦ : Φ.trace = 1 := trace_maxEntState_fin M
   have htrσ : σ.trace = 1 := by
     rw [hσdef, trace_blockExt_of_isTP C.isTP_dec, hωdef,
       trace_blockExt_of_isTP (KrausFamily.isTP_tensorPow hN n), hτdef,

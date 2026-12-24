@@ -151,6 +151,10 @@ def toBit : Op Q → BitTower.Instr Q Unit
 theorem supp_toBit (op : Op Q) : op.toBit.supp = op.supp := by
   cases op <;> rfl
 
+/-- `supp_toBit` for the wiring of `BitTower`, which takes the bits from `BitTower.HasSupp`. -/
+theorem hasSupp_toBit (op : Op Q) : BitTower.HasSupp.supp op.toBit = op.supp :=
+  op.supp_toBit
+
 end Op
 
 /-- The skeleton of a program: its locations as bit-circuit locations, for the wiring. -/

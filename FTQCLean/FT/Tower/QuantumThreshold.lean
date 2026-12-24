@@ -826,7 +826,7 @@ theorem link_facts (hP : (P.map Prod.fst).Nodup) {pre rest : List (L × Op Q)} {
   refine ⟨fun q => ?_, ?_, hnd.2.1.1⟩
   · rw [← hpre, skel_append, skel_cons]
     exact BitTower.nextUse_append _ hlpre q
-  · rw [← hpre, skel_append, skel_cons, BitTower.outs_append _ hlpre, Op.supp_toBit]
+  · rw [← hpre, skel_append, skel_cons, BitTower.outs_append _ hlpre, Op.hasSupp_toBit]
 
 omit [Fintype L] in
 theorem link_of (hP : (P.map Prod.fst).Nodup) {pre rest : List (L × Op Q)} {l : L} {op : Op Q}

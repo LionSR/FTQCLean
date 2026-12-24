@@ -188,28 +188,9 @@ theorem prod_siteQuad_of_mixed {N : ℕ} {r r' : ι → F} (hr : IsRecombination
     {κ : B → ℕ} (hκ : ∀ b, κ b ≤ N) (hκκ : ∀ b b', A b b' ≠ 0 → κ b + κ b' - 1 ≤ N)
     {s : B → F} {x : B → ι → F} (h : ∀ b, IsShare α (κ b) (s b) (x b)) :
     ∏ i, siteQuad χ A β (r i) (r' i) (fun b => x b i) =
-      χ (∑ b, ∑ b', A b b' * s b * s b' + ∑ b, β b * s b) := by
-  simp only [siteQuad]
-  rw [← addChar_sum]
-  congr 1
-  rw [Finset.sum_add_distrib]
-  congr 1
-  · rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun b _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun b' _ => ?_
-    by_cases hA : A b b' = 0
-    · simp [hA]
-    rw [mul_assoc (A b b'), ← (((h b).mul (h b')).mono (hκκ b b' hA)).sum_mul_eq hr',
-      Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    simp only [Pi.mul_apply]
-    ring
-  · rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun b _ => ?_
-    rw [← ((h b).mono (hκ b)).sum_mul_eq hr, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    ring
+      χ (∑ b, ∑ b', A b b' * s b * s b' + ∑ b, β b * s b) :=
+  prod_siteQuad_of_sum_mul_eq χ A β (fun b => ((h b).mono (hκ b)).sum_mul_eq hr)
+    fun b b' hA => (((h b).mul (h b')).mono (hκκ b b' hA)).sum_mul_eq hr'
 
 /-- **Magic-state injection on mixed-threshold sharings, honest players.** Suppose that on the
 logical level, injecting the magic state `w` with outcome `m` and correcting by

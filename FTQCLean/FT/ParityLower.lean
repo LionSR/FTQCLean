@@ -299,52 +299,7 @@ theorem parity_lower (q : Site → Option Loc → ℝ) (hq0 : ∀ s a, 0 ≤ q s
 
 /-- **The pair mass under exclusive noise.** With rate `r ≤ 1` per mechanism and total rate at
 most `p ≤ 1` per site, the pair mass of a block `G` at distinct sites is at least
-`C(|G|, k) r^k (1 - p)^k` for every `k` with `|G| < 2k ≤ 2|G|`. -/
-theorem choose_mul_le_pairMass {G : Finset Loc} (hG : Set.InjOn σ G) {k : ℕ}
-    (hk : G.card < 2 * k) (hkG : k ≤ G.card) {r p : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1)
-    (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hq : ∀ s, ∑ l with σ l = s, r ≤ p) :
-    (G.card.choose k : ℝ) * (r ^ k * (1 - p) ^ k) ≤
-      pairMass σ (siteProb σ fun _ => r) G := by
-  have hq1 : ∀ s, ∑ l with σ l = s, r ≤ 1 := fun s => (hq s).trans hp1
-  have h1p : 0 ≤ 1 - p := by linarith
-  set A := univ.filter (fun c : Site → Option Loc =>
-    (∀ g ∈ G, c (σ g) = none ∨ c (σ g) = some g) ∧ (onSet σ G c).card = k)
-  have hlow : ∀ c ∈ A, r ^ k * (1 - p) ^ k * offProd σ r G c ≤
-      min (wt (siteProb σ fun _ => r) c) (wt (siteProb σ fun _ => r) (toggle σ G c)) := by
-    intro c hc
-    obtain ⟨hcol, hcard⟩ := (mem_filter.1 hc).2
-    have hoff := offProd_nonneg hr0 hq1 G c
-    refine le_min ?_ ?_
-    · simp only [wt]
-      rw [prod_siteProb_eq hG]
-      refine mul_le_mul_of_nonneg_right (le_trans ?_ (le_prod_col hr0 hp1 hq hcol)) hoff
-      rw [hcard]
-      exact mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one h1p (by linarith) (by omega))
-        (pow_nonneg hr0 _)
-    · simp only [wt]
-      rw [prod_siteProb_eq hG, offProd_toggle]
-      refine mul_le_mul_of_nonneg_right
-        (le_trans ?_ (le_prod_col hr0 hp1 hq (isCol_toggle hG c))) hoff
-      rw [onSet_toggle hG hcol, card_sdiff_of_subset (onSet_subset G c), hcard,
-        show G.card - (G.card - k) = k by omega]
-      exact mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one hr0 hr1 (by omega))
-        (pow_nonneg h1p _)
-  have hsub : A ⊆ univ.filter (IsCol σ G) := fun c hc =>
-    mem_filter.2 ⟨mem_univ _, (mem_filter.1 hc).2.1⟩
-  have hnn : ∀ c, 0 ≤ min (wt (siteProb σ fun _ => r) c)
-      (wt (siteProb σ fun _ => r) (toggle σ G c)) := fun c =>
-    le_min (wt_nonneg (fun s a => siteProb_nonneg (fun _ => hr0) hq1 s a) c)
-      (wt_nonneg (fun s a => siteProb_nonneg (fun _ => hr0) hq1 s a) _)
-  calc (G.card.choose k : ℝ) * (r ^ k * (1 - p) ^ k)
-      = ∑ c ∈ A, r ^ k * (1 - p) ^ k * offProd σ r G c := by
-        rw [← mul_sum, sum_offProd_eq_choose hG k]; ring
-    _ ≤ ∑ c ∈ A, min (wt (siteProb σ fun _ => r) c)
-          (wt (siteProb σ fun _ => r) (toggle σ G c)) := sum_le_sum hlow
-    _ ≤ pairMass σ (siteProb σ fun _ => r) G :=
-        sum_le_sum_of_subset_of_nonneg hsub fun c _ _ => hnn c
-
-/-- **The pair mass under exclusive noise, half-splits included.** As `choose_mul_le_pairMass`,
-for every `k` with `|G| ≤ 2k ≤ 2|G|`: for even `|G|`, the splits into two halves count too. -/
+`C(|G|, k) r^k (1 - p)^k` for every `k` with `|G| ≤ 2k ≤ 2|G|`. -/
 theorem choose_mul_le_pairMass_of_le {G : Finset Loc} (hG : Set.InjOn σ G) {k : ℕ}
     (hk : G.card ≤ 2 * k) (hkG : k ≤ G.card) {r p : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1)
     (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hq : ∀ s, ∑ l with σ l = s, r ≤ p) :
@@ -388,6 +343,13 @@ theorem choose_mul_le_pairMass_of_le {G : Finset Loc} (hG : Set.InjOn σ G) {k :
     _ ≤ pairMass σ (siteProb σ fun _ => r) G :=
         sum_le_sum_of_subset_of_nonneg hsub fun c _ _ => hnn c
 
+/-- **The pair mass under exclusive noise**, for the splits into two unequal parts. -/
+theorem choose_mul_le_pairMass {G : Finset Loc} (hG : Set.InjOn σ G) {k : ℕ}
+    (hk : G.card < 2 * k) (hkG : k ≤ G.card) {r p : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1)
+    (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hq : ∀ s, ∑ l with σ l = s, r ≤ p) :
+    (G.card.choose k : ℝ) * (r ^ k * (1 - p) ^ k) ≤
+      pairMass σ (siteProb σ fun _ => r) G :=
+  choose_mul_le_pairMass_of_le hG hk.le hkG hr0 hr1 hp0 hp1 hq
 
 end Exclusive
 

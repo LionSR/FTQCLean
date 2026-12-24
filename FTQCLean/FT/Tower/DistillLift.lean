@@ -198,7 +198,7 @@ include hg in
 theorem liftM_onSite (q : Q) (M : Matrix F2 F2 ℂ) :
     liftM g (Qubit.onSite q M) = Qubit.onSite (g q) M := by
   ext σ τ
-  simp only [liftM, Matrix.of_apply, CompilingEmbedded.onSite_apply_entry', Function.comp_apply]
+  simp only [liftM, Matrix.of_apply, Qubit.onSite_apply, Function.comp_apply]
   have key : (Off g σ τ ∧ ∀ i ≠ q, σ (g i) = τ (g i)) ↔ ∀ x ≠ g q, σ x = τ x := by
     constructor
     · rintro ⟨h1, h2⟩ x hx

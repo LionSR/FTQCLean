@@ -521,7 +521,7 @@ theorem mem_supp_of_mem_outs {Q L : Type} [DecidableEq L] {P : List (L × Op Q)}
   simp only [Prod.mk.injEq] at he
   obtain ⟨rfl, rfl⟩ := he
   obtain rfl : op' = op := congrArg Prod.snd (List.inj_on_of_nodup_map hP hmem' hj rfl)
-  rwa [Op.supp_toBit] at hq
+  rwa [Op.hasSupp_toBit] at hq
 
 /-- At most `|supp op|` links enter a location. -/
 theorem card_in_le_supp (D : CSSTower.Circuit Out) {j : D.L} {op : Op D.Q}

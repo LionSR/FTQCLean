@@ -15,10 +15,10 @@ qubit is in at most `2 Δ²` checks of each type. By König's theorem
 common clock of depth `4 Δ²` (`QuantumTanner.exists_isProperCSS`): on every qubit, and on every
 ancilla, the gates are at distinct time steps.
 
-For a `SingleShotTannerFamily` (`Δ = s⁸`), the circuit-level memory
-`SingleShotTannerFamily.singleShot_memory` therefore runs with schedules of depth `S = 4 s¹⁶` at
+For a `SingleShotTannerFamily` the circuit-level memory
+`SingleShotTannerFamily.singleShot_memory` therefore runs with schedules of depth `S = 4 Δ²` at
 every size (`SingleShotTannerFamily.exists_isProperCSS`). Its threshold is the explicit positive
-constant `SingleShotTannerFamily.threshold (4 s¹⁶)`, which depends only on `s, D, ε, ρ, α`.
+constant `SingleShotTannerFamily.threshold (4 Δ²)`, which depends only on `s, D, Δ, ε, ρ, α`.
 
 ## Main results
 
@@ -55,18 +55,18 @@ open QuantumTanner
 
 variable (Fam : SingleShotTannerFamily)
 
-/-- **Proper schedules of depth `4 s¹⁶` at every size.** -/
+/-- **Proper schedules of depth `4 Δ²` at every size.** -/
 theorem exists_isProperCSS (m : ℕ) :
     ∃ (τX : XRow (Fam.CA m) (Fam.CB m) → Sq (Fam.A m) (Fam.B m) →
-        Fin (4 * (Fam.s ^ 8 * Fam.s ^ 8)))
+        Fin (4 * (Fam.Δ * Fam.Δ)))
       (τZ : ZRow (Fam.CA m) (Fam.CB m) → Sq (Fam.A m) (Fam.B m) →
-        Fin (4 * (Fam.s ^ 8 * Fam.s ^ 8))),
+        Fin (4 * (Fam.Δ * Fam.Δ))),
       IsProperCSS (hX (Fam.CA m) (Fam.CB m)) (hZ (Fam.CA m) (Fam.CB m)) τX τZ :=
-  QuantumTanner.exists_isProperCSS (Fam.cardA m) (Fam.cardB m) (pow_pos Fam.s_pos 8)
+  QuantumTanner.exists_isProperCSS (Fam.cardA m) (Fam.cardB m) Fam.Δ_pos
 
 /-- **The threshold for proper schedules is an explicit positive constant**, independent of the
 size. -/
-theorem scheduledThreshold_pos : 0 < Fam.threshold (4 * (Fam.s ^ 8 * Fam.s ^ 8)) :=
+theorem scheduledThreshold_pos : 0 < Fam.threshold (4 * (Fam.Δ * Fam.Δ)) :=
   Fam.threshold_pos _
 
 end SingleShotTannerFamily

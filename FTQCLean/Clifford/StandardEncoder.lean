@@ -329,9 +329,6 @@ theorem apply_swap {a b : Fin n} (hab : a ≠ b) (P : Pauli (Fin n)) :
         decide
       · simp [hpa, hpb]
 
-private theorem f2_eq_one_of_ne_zero {a : F2} (h : a ≠ 0) : a = 1 :=
-  (F2.eq_zero_or_eq_one a).resolve_left h
-
 private theorem f2_eq_zero_of_ne_one {a : F2} (h : a ≠ 1) : a = 0 :=
   (F2.eq_zero_or_eq_one a).resolve_right h
 
@@ -462,7 +459,7 @@ theorem stageGates_spec (c : Fin n) (P : Pauli (Fin n))
         · rw [h0] at h; exact absurd h (by decide)
         · exact h
       · simp only [h0, ↓reduceIte, circ_apply_nil]
-        exact f2_eq_one_of_ne_zero h0
+        exact F2.eq_one_of_ne_zero h0
     generalize CliffordCircuit.apply (if P.x (pivot c P) = 0 then
         [CliffordGate.H (pivot c P)] else []) P = P1 at hx1
     by_cases hqc : pivot c P = c
@@ -944,7 +941,7 @@ theorem pauli_apply_Z (m : Fin n → F2) (q : Fin n) :
     simp [GenPauli.toSymp_ofX]
   split_ifs with h
   · exact PauliAut.inner_apply_of_form_eq_zero (by rw [hform, h])
-  · exact PauliAut.inner_apply_of_form_eq_one (by rw [hform]; exact f2_eq_one_of_ne_zero h)
+  · exact PauliAut.inner_apply_of_form_eq_one (by rw [hform]; exact F2.eq_one_of_ne_zero h)
 
 /-! ### The encoder of Procedure 6.6 -/
 

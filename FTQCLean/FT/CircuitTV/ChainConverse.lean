@@ -103,6 +103,29 @@ theorem card_patchCol (d k : ℕ) (hd : 1 ≤ d) : (patchCol d k).card = d := by
       exact ⟨h1, by rw [← ha]; exact a.isLt⟩
   rw [e, card_product, card_map, card_univ, Fintype.card_fin, card_singleton, mul_one]
 
+theorem indicator_patchCol_mem_dual (d k : ℕ) :
+    F2.indicator (patchCol d k) ∈ (patchZ d k).dual := by
+  rw [indicator_patchCol]; exact xcolLow_mem_dual_patchZ d k
+
+/-- The first column of the first patch flips the logical `Z` of that patch. -/
+theorem dReg_chainW_dot_patchCol {d k T : ℕ} {m0 m1 : ℕ → ℕ} (hd : 1 ≤ d) {M : ℕ}
+    (hM : Windows k T m0 m1 M) :
+    dReg (S := chainSched d k T m0 m1) (chainW d k T m0 m1 (.inr 0)) 0 ⬝ᵥ
+      F2.indicator (patchCol d k) ≠ 0 := by
+  rw [indicator_patchCol, dReg_chainW_zero hd hM]
+  simp only [chainLog, Fin.val_zero, zero_mul]
+  rw [zrow_dotProduct_xcolLow (by change 0 < k * (d + 1) + d; omega) (by omega) (by omega)]
+  exact one_ne_zero
+
+/-- **The spacelike logical of the chain**: idle `X` faults on the first column of the first patch
+trigger no detector and flip the logical `Z` of that patch. -/
+theorem isLogical_idleSet_patchCol {d k T : ℕ} {m0 m1 : ℕ → ℕ} (hd : 1 ≤ d) {M : ℕ}
+    (hM : Windows k T m0 m1 M) :
+    (memDemTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1)).IsLogical
+      (F2.indicator (idleSet (chainSched d k T m0 m1) (patchCol d k))) :=
+  isLogical_idleSet (patchZ d k) _ chainE_detCond _ (fun o => (chainW_detCond_bot hd hM o).1)
+    (indicator_patchCol_mem_dual d k) (dReg_chainW_dot_patchCol hd hM)
+
 /-- The chain schedule with the standard windows. -/
 abbrev chS (d k : ℕ) : TSched (RQ (chainR d k) d) (3 * d) :=
   chainSched d k (3 * d) (fun _ => d) (fun _ => 2 * d)
@@ -159,30 +182,22 @@ theorem chainR_born_two_sided (d k : ℕ) (hd : 1 ≤ d) :
               (chainLog d k o)) (zeroInput (S := rectSched (chainR d k) d) (T := 3 * d)
                 (patchZ d k) (patchZ_le_dual_bot d k)))) := by
   have hM := windows_ghz d k
-  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
-    (fun _ _ => mem_dual_bot_chain _)
+  have hW := chainW_detCond_bot hd hM
   have hdist : (memDemTM (chS d k) (chE d k) (chW d k)).DistGE d := by
     have h := distGE_chainJoint hd hM
     rwa [show min d (d + 1) = d by omega] at h
-  have e : (fun o => dataZ (S := rectSched (chainR d k) d) (T := 3 * d)
-      (dReg (S := chS d k) (chW d k o) 0)) = fun o => dataZ (chainLog d k o) :=
-    funext fun o => by rw [dReg_chainW_zero hd hM]
+  have e := dataZ_dReg_chainW hd hM
   obtain ⟨d₀, hup, hlow⟩ := tvR_born_two_sided (patchZ d k) (patchZ_le_dual_bot d k) cut_isSub
     (chE d k) cut_constAt
-    (cut_detCond (patchZ d k).dual fun b hb _ => by
-      rw [LinearCode.dual_dual]; exact Submodule.subset_span ⟨b, hb, rfl⟩) _
+    chainE_detCond _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le hd hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
   refine ⟨d₀, fun {ψ} hψ hnorm {w p} hw hp0 hp => ?_, fun {w q} hw => ?_⟩
   · have h := hup hψ hnorm hw hp0 hp
     rwa [e] at h
-  · have ho : dReg (S := chS d k) (chW d k (.inr 0)) 0 ⬝ᵥ F2.indicator (patchCol d k) ≠ 0 := by
-      rw [indicator_patchCol, dReg_chainW_zero hd hM]
-      simp only [chainLog, Fin.val_zero, zero_mul]
-      rw [zrow_dotProduct_xcolLow (by change 0 < k * (d + 1) + d; omega) (by omega) (by omega)]
-      exact one_ne_zero
+  · have ho := dReg_chainW_dot_patchCol hd hM
     have h := hlow (X := patchCol d k)
-      (by rw [indicator_patchCol]; exact xcolLow_mem_dual_patchZ d k) ho hw
+      (indicator_patchCol_mem_dual d k) ho hw
     rwa [e] at h
 
 /-- **The two-sided threshold bound for chain lattice surgery under depolarizing noise.** For the
