@@ -1622,6 +1622,7 @@ import FTQCLean.Stabilizer.CodeCounting
 import FTQCLean.Stabilizer.GottesmanFamily
 import FTQCLean.Stabilizer.PropagationRules
 import FTQCLean.Stabilizer.ColorCode
+import FTQCLean.Stabilizer.ColorCodeCluster
 import FTQCLean.Stabilizer.SyndromeSearch
 import FTQCLean.Stabilizer.ColorCodeTri49
 import FTQCLean.Stabilizer.ColorCodeTri61
