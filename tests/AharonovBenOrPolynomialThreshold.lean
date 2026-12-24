@@ -49,11 +49,11 @@ example {a b A B} (ha : frame.physicalRepair.act a A) (hb : frame.physicalRepair
   frame.two_repair_handoff radius ha hb hn
 
 example : Moves frame.physicalRaise 1 frame.encodeWord frame.highEncoding :=
-  frame.physical_raise_moves radius
+  frame.physical_raise_moves (by decide)
 
 example : Moves frame.physicalToffoli 1 frame.tripleCode
     (frame.tripleCode * ReversibleArithmetic.forwardMatrix (tripleAdd 17)) :=
-  frame.toffoli_moves radius
+  frame.toffoli_moves (by decide)
 
 example (U : Space Q₁₇ one one) :
     (1 : Act (words Sites Q₁₇) one one) ∉

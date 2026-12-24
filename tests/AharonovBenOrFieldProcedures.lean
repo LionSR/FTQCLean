@@ -33,9 +33,8 @@ local notation "Sites" => positionsOf (Fin 13)
 private theorem room : 0 < frame.budget := by rw [Thirteen.single]; decide
 
 example {b : Bool} (g : FieldGate 17 b) :
-    Encodes (frame.polynomialCoding positive room)
-      (fun i => (frame.angles g i).matrix) g.matrix :=
-  frame.lemma_one positive room g
+    Encodes frame.encoder (fun i => (frame.angles g i).matrix) g.matrix :=
+  frame.lemma_one g
 
 example : FieldGate.matrix (FieldGate.plus : FieldGate 17 true) = sumOnWires 17 :=
   FieldGate.plus_matrix
