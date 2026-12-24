@@ -82,7 +82,12 @@ intermediate expression on unrelated states.
 
 The statement \texttt{theorem14\_bounded} takes source gates on at most \(b\)
 qudits whose letters are those of the hardware; the space of the simulation is
-counted against the space of the source circuit. The statements
+counted against the space of the source circuit. For source qudits with other
+letters \(X\), \texttt{theorem14\_dimensions} and
+\texttt{theorem14\_layeredCircuit\_dimensions} encode each letter of \(X\) by \(|X|\)
+letters of the hardware, by one encoding chosen before the circuit, and decode each
+output letter separately; the encoding keeps the ideal output law exactly
+(\texttt{Adapter.expected}), and the threshold does not depend on \(X\). The statements
 \texttt{theorem14\_layeredCircuit} and \texttt{theorem14\_unitaryCircuit} take the
 source circuit as a list of layers of trace-preserving gates on disjoint cells,
 each cell that a layer uses having between \(1\) and \(w+1\) qudits; one layer is
