@@ -19,6 +19,8 @@ finite matrix group that are congruent to the identity form a `2`-group.
 
 * `ValuationSubring.exists_valuation_natCast_lt_one`: every field of characteristic zero has a
   valuation at which a given prime has value less than one.
+* `Valuation.map_sub_one_lt_of_pow_two_pow_eq_one`: elements of order a power of two are
+  congruent to one if `v 2 < 1`.
 * `Valuation.matrix_mul_le`, `Valuation.matrix_mul_lt_of_le_of_lt`,
   `Valuation.matrix_mul_lt_of_lt_of_le`: the entries of a product.
 * `Valuation.matrix_eq_one_of_pow_eq_one`: a matrix congruent to the identity whose odd power is
@@ -53,6 +55,25 @@ variable {K Γ₀ l m n : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀
 theorem map_eq_one_of_pow_eq_one {x : K} {k : ℕ} (hk : k ≠ 0) (hx : x ^ k = 1) : v x = 1 := by
   have h : v x ^ k = 1 := by rw [← map_pow, hx, map_one]
   exact (pow_eq_one_iff_of_nonneg zero_le hk).mp h
+
+/-- If `v 2 < 1`, an element whose order is a power of two is congruent to one. -/
+theorem map_sub_one_lt_of_pow_two_pow_eq_one (h2 : v 2 < 1) (a : ℕ) {x : K}
+    (hx : x ^ 2 ^ a = 1) : v (x - 1) < 1 := by
+  induction a generalizing x with
+  | zero => simp_all
+  | succ a ih =>
+    have hx1 : v x = 1 := v.map_eq_one_of_pow_eq_one (pow_ne_zero _ two_ne_zero) hx
+    have h1 : v (x ^ 2 - 1) < 1 := ih (by rw [← pow_mul, ← pow_succ', hx])
+    have h3 : v (x - 1) ≤ 1 := v.map_sub_le hx1.le v.map_one.le
+    have h4 : v ((x - 1) ^ 2) < 1 := by
+      rw [show (x - 1) ^ 2 = (x ^ 2 - 1) - 2 * (x - 1) by ring]
+      refine v.map_sub_lt h1 ?_
+      rw [v.map_mul]
+      exact (mul_le_of_le_one_right' h3).trans_lt h2
+    by_contra h
+    rw [le_antisymm h3 (not_lt.mp h) |> fun h => (v.map_pow (x - 1) 2).trans (by rw [h, one_pow])]
+      at h4
+    exact h4.false
 
 /-- The entries of a product of two matrices are bounded by the product of the bounds. -/
 theorem matrix_mul_le [Fintype m] {A : Matrix l m K} {B : Matrix m n K} {a b : Γ₀}

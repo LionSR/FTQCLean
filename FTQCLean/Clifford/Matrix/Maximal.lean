@@ -11,7 +11,7 @@ import Mathlib.GroupTheory.Nilpotent
 
 open Matrix Pauli
 
-namespace CliffordMaximal
+namespace BarnesWall
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -496,4 +496,307 @@ theorem val_bw_le_one (h2 : v 2 < 1) {G : Subgroup (Matrix.unitaryGroup (ι → 
 
 end Integral
 
-end CliffordMaximal
+/-! ### Unitaries that are Pauli matrices up to phases -/
+
+/-- The unitaries that are a Pauli matrix times a phase. -/
+def phasePauli (ι : Type*) [Fintype ι] [DecidableEq ι] :
+    Subgroup (Matrix.unitaryGroup (ι → F2) ℂ) where
+  carrier := {U | ∃ (c : ℂ) (Q : Pauli ι), (U : Matrix (ι → F2) (ι → F2) ℂ) = c • toMatrix Q}
+  one_mem' := ⟨1, 1, by simp⟩
+  mul_mem' := by
+    rintro U V ⟨c, Q, hU⟩ ⟨d, R, hV⟩
+    exact ⟨c * d, Q * R, by
+      rw [Submonoid.coe_mul, hU, hV, Matrix.smul_mul, Matrix.mul_smul, smul_smul, map_mul]⟩
+  inv_mem' := by
+    rintro U ⟨c, Q, hU⟩
+    refine ⟨star c, Q⁻¹, ?_⟩
+    change (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ = _
+    rw [hU, Matrix.conjTranspose_smul, conjTranspose_toMatrix]
+
+theorem mem_phasePauli {U : Matrix.unitaryGroup (ι → F2) ℂ} : U ∈ phasePauli ι ↔
+    ∃ (c : ℂ) (Q : Pauli ι), (U : Matrix (ι → F2) (ι → F2) ℂ) = c • toMatrix Q := Iff.rfl
+
+/-- A unitary that conjugates a multiple of every Hermitian Pauli matrix to a Pauli matrix up to
+a phase is a Clifford unitary. -/
+theorem mem_clifford_of_conj_mem_phasePauli {U : Matrix.unitaryGroup (ι → F2) ℂ}
+    (h : ∀ w : Symp ι F2, ∃ (c : ℂ) (W : Matrix.unitaryGroup (ι → F2) ℂ),
+      (W : Matrix (ι → F2) (ι → F2) ℂ) = c • toMatrix (herm w) ∧ U * W * U⁻¹ ∈ phasePauli ι) :
+    U ∈ Clifford ι := by
+  refine Clifford.mem_iff.mpr fun P => ?_
+  obtain ⟨c, W, hW, d, Q, hQ⟩ := h P.toSymp
+  have hU2 : (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ * (U : Matrix (ι → F2) (ι → F2) ℂ) = 1 :=
+    Clifford.conjTranspose_mul_self U
+  have hU1 : (U : Matrix (ι → F2) (ι → F2) ℂ) * (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ = 1 :=
+    Clifford.mul_conjTranspose_self U
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    have h1 := Clifford.mul_conjTranspose_self W
+    rw [hW, zero_smul, Matrix.zero_mul] at h1
+    exact zero_ne_one h1
+  -- `U σ U† = e R` for a phase `e` and a Hermitian Pauli matrix `R`
+  have hscal : ∀ R : Pauli ι, toMatrix R =
+      Complex.I ^ (R.phase - numY R.toSymp).val • toMatrix (herm R.toSymp) := by
+    intro R
+    rw [← Matrix.one_mul (toMatrix (herm R.toSymp)), ← Matrix.smul_mul, ← toMatrix_scalar,
+      ← map_mul]
+    congr 1
+    rw [GenPauli.scalar_mul_eq]
+    exact GenPauli.ext rfl rfl (by simp)
+  set σ := toMatrix (herm P.toSymp) with hσ
+  set R := toMatrix (herm Q.toSymp) with hR
+  set e := c⁻¹ * d * Complex.I ^ (Q.phase - numY Q.toSymp).val with he
+  have hconj : (U : Matrix (ι → F2) (ι → F2) ℂ) * σ * (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ =
+      e • R := by
+    have h1 : (U : Matrix (ι → F2) (ι → F2) ℂ) * (W : Matrix (ι → F2) (ι → F2) ℂ) *
+        (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ = d • toMatrix Q := hQ
+    rw [hW, Matrix.mul_smul, Matrix.smul_mul, hscal Q, smul_smul] at h1
+    rw [(eq_inv_smul_iff₀ hc0).mpr h1, smul_smul, ← mul_assoc]
+  have hσ2 : σ * σ = 1 := toMatrix_mul_self_of_isHermitian (isHermitian_herm _)
+  have hR2 : R * R = 1 := toMatrix_mul_self_of_isHermitian (isHermitian_herm _)
+  have hee : e * e = 1 := by
+    have h1 : (e • R) * (e • R) = 1 := by
+      rw [← hconj]
+      calc _ = (U : Matrix (ι → F2) (ι → F2) ℂ) * σ * ((U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ *
+            (U : Matrix (ι → F2) (ι → F2) ℂ)) * σ * (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ := by
+            simp only [Matrix.mul_assoc]
+        _ = 1 := by rw [hU2, Matrix.mul_one, Matrix.mul_assoc _ σ σ, hσ2, Matrix.mul_one, hU1]
+    rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, hR2] at h1
+    simpa using congrFun (congrFun h1 0) 0
+  obtain ⟨S, hS⟩ : ∃ S : Pauli ι, toMatrix S = e • R := by
+    rcases mul_self_eq_one_iff.mp hee with h1 | h1
+    · exact ⟨herm Q.toSymp, by rw [h1, one_smul]⟩
+    · exact ⟨-herm Q.toSymp, by rw [h1, toMatrix_neg, neg_one_smul]⟩
+  refine ⟨scalar (P.phase - numY P.toSymp) * S, ?_⟩
+  rw [hscal P, Matrix.mul_smul, Matrix.smul_mul, hconj, map_mul, toMatrix_scalar, Matrix.smul_mul,
+    Matrix.one_mul, hS]
+
+/-- A group that contains the Hadamard and phase gates of every qubit up to phases contains
+every Pauli matrix up to a phase. -/
+theorem exists_mem_eq_smul_toMatrix {G : Subgroup (Matrix.unitaryGroup (ι → F2) ℂ)}
+    (hH : ∀ j, ∃ c : ℂ, ∃ U ∈ G,
+      (U : Matrix (ι → F2) (ι → F2) ℂ) = c • Clifford.hadamard j)
+    (hS : ∀ j, ∃ c : ℂ, ∃ U ∈ G,
+      (U : Matrix (ι → F2) (ι → F2) ℂ) = c • Clifford.phaseGate j) (P : Pauli ι) :
+    ∃ c : ℂ, ∃ U ∈ G, (U : Matrix (ι → F2) (ι → F2) ℂ) = c • toMatrix P := by
+  have hmul : ∀ {A B : Matrix (ι → F2) (ι → F2) ℂ},
+      (∃ c : ℂ, ∃ U ∈ G, (U : Matrix (ι → F2) (ι → F2) ℂ) = c • A) →
+      (∃ c : ℂ, ∃ U ∈ G, (U : Matrix (ι → F2) (ι → F2) ℂ) = c • B) →
+      ∃ c : ℂ, ∃ U ∈ G, (U : Matrix (ι → F2) (ι → F2) ℂ) = c • (A * B) := by
+    rintro A B ⟨c, U, hU, hA⟩ ⟨d, V, hV, hB⟩
+    exact ⟨c * d, U * V, G.mul_mem hU hV, by
+      rw [Submonoid.coe_mul, hA, hB, Matrix.smul_mul, Matrix.mul_smul, smul_smul]⟩
+  let T : Subgroup (Pauli ι) :=
+    { carrier := {P | ∃ c : ℂ, ∃ U ∈ G, (U : Matrix (ι → F2) (ι → F2) ℂ) = c • toMatrix P}
+      one_mem' := ⟨1, 1, G.one_mem, by simp⟩
+      mul_mem' := fun {P Q} hP hQ => by
+        have h := hmul hP hQ
+        rwa [← map_mul] at h
+      inv_mem' := by
+        rintro P ⟨c, U, hU, hP⟩
+        refine ⟨star c, U⁻¹, G.inv_mem hU, ?_⟩
+        change (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ = _
+        rw [hP, Matrix.conjTranspose_smul, conjTranspose_toMatrix] }
+  have hZ : ∀ j, Z j ∈ T := by
+    intro j
+    obtain ⟨c, U, hU, h⟩ := hmul (hS j) (hS j)
+    refine ⟨-Complex.I * c, U, hU, ?_⟩
+    have hZj : Clifford.phaseGate j * Clifford.phaseGate j =
+        (-Complex.I) • toMatrix (Z j : Pauli ι) := by
+      have h1 : toMatrix (Z j : Pauli ι) = Qubit.onSite j (site 0 1) := by
+        rw [toMatrix_eq_smul_piKron, Qubit.onSite]
+        rw [show (Z j : Pauli ι).phase.val = 0 from rfl, pow_zero, one_smul]
+        congr 1
+        funext i
+        by_cases hi : i = j
+        · subst hi; simp
+        · rw [Function.update_of_ne hi]
+          apply ext_F2 <;> simp [site, hi]
+      rw [h1, Clifford.phaseGate, Clifford.rot_mul_rot, Clifford.rot, Qubit.onSite,
+        Qubit.onSite, ← piKron_update_smul]
+      congr 2
+      have h2 : Complex.exp ((Real.pi / 4 + Real.pi / 4) * Complex.I) = Complex.I :=
+        (congrArg Complex.exp (by ring)).trans Complex.exp_pi_div_two_mul_I
+      have h3 : Complex.exp ((-(Real.pi / 4) + -(Real.pi / 4)) * Complex.I) = -Complex.I :=
+        (congrArg Complex.exp (by ring)).trans Complex.exp_neg_pi_div_two_mul_I
+      apply ext_F2 <;> simp [Qubit.rot, site, ZMod.val_one, h2, h3]
+    rw [h, hZj, smul_smul, mul_comm]
+  have hX : ∀ j, X j ∈ T := by
+    intro j
+    have h := hmul (hmul (hH j) (hZ j)) (hH j)
+    rwa [Clifford.hadamard_mul_toMatrix, PauliAut.hadamard_Z, Matrix.mul_assoc,
+      Clifford.hadamard_mul_self, Matrix.mul_one] at h
+  have hT : T = ⊤ := by
+    rw [← top_le_iff, ← closure_generators, Subgroup.closure_le]
+    rintro P ((rfl | ⟨j, rfl⟩) | ⟨j, rfl⟩)
+    · refine ⟨-Complex.I, 1, G.one_mem, ?_⟩
+      rw [toMatrix_scalar, smul_smul, show (1 : ZMod 4).val = 1 from rfl, pow_one, neg_mul,
+        Complex.I_mul_I, neg_neg, one_smul]
+      rfl
+    · exact hX j
+    · exact hZ j
+  have hP : P ∈ T := hT ▸ Subgroup.mem_top P
+  exact hP
+
+/-! ### Maximality -/
+
+/-- **A finite group of unitaries that contains the Hadamard and phase gates of every qubit, up
+to phases, consists of Clifford unitaries.** -/
+theorem _root_.Clifford.le_of_finite {G : Subgroup (Matrix.unitaryGroup (ι → F2) ℂ)} [Finite G]
+    (hH : ∀ j, ∃ c : ℂ, ∃ U ∈ G,
+      (U : Matrix (ι → F2) (ι → F2) ℂ) = c • Clifford.hadamard j)
+    (hS : ∀ j, ∃ c : ℂ, ∃ U ∈ G,
+      (U : Matrix (ι → F2) (ι → F2) ℂ) = c • Clifford.phaseGate j) :
+    G ≤ Clifford ι := by
+  obtain ⟨B, h2⟩ := ValuationSubring.exists_valuation_natCast_lt_one ℂ Nat.prime_two
+  set v := B.valuation
+  rw [Nat.cast_ofNat] at h2
+  have hint : ∀ {U}, U ∈ G → ∀ x y, v (bw (U : Matrix (ι → F2) (ι → F2) ℂ) x y) ≤ 1 :=
+    fun hU => val_bw_le_one h2 hH hS hU
+  have hinv : ∀ U : Matrix.unitaryGroup (ι → F2) ℂ,
+      bw (U : Matrix (ι → F2) (ι → F2) ℂ) *
+        bw ((U⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ) = 1 := fun U => by
+    rw [← map_mul, ← Submonoid.coe_mul, mul_inv_cancel, Submonoid.coe_one, map_one]
+  have hltmul : ∀ {A B : Matrix (ι → F2) (ι → F2) ℂ}, (∀ x y, v (A x y) < 1) →
+      (∀ x y, v (B x y) ≤ 1) → ∀ x y, v ((A * B) x y) < 1 := fun hA hB x y =>
+    (v.matrix_mul_lt_of_lt_of_le one_ne_zero one_ne_zero hA hB x y).trans_eq (one_mul _)
+  have hmullt : ∀ {A B : Matrix (ι → F2) (ι → F2) ℂ}, (∀ x y, v (A x y) ≤ 1) →
+      (∀ x y, v (B x y) < 1) → ∀ x y, v ((A * B) x y) < 1 := fun hA hB x y =>
+    (v.matrix_mul_lt_of_le_of_lt one_ne_zero one_ne_zero hA hB x y).trans_eq (one_mul _)
+  -- the elements of `G` that are congruent to the identity
+  let N : Subgroup (Matrix.unitaryGroup (ι → F2) ℂ) :=
+    { carrier := {U | U ∈ G ∧ ∀ x y, v ((bw (U : Matrix (ι → F2) (ι → F2) ℂ) - 1) x y) < 1}
+      one_mem' := ⟨G.one_mem, by simp⟩
+      mul_mem' := by
+        rintro U V ⟨hU, hU1⟩ ⟨hV, hV1⟩
+        refine ⟨G.mul_mem hU hV, fun x y => ?_⟩
+        rw [Submonoid.coe_mul, map_mul, show ∀ A B : Matrix (ι → F2) (ι → F2) ℂ,
+          A * B - 1 = (A - 1) * B + (B - 1) from fun A B => by rw [sub_mul, one_mul]; abel]
+        exact v.map_add_lt (hltmul hU1 (hint hV) x y) (hV1 x y)
+      inv_mem' := by
+        rintro U ⟨hU, hU1⟩
+        refine ⟨G.inv_mem hU, fun x y => ?_⟩
+        have h := hltmul hU1 (hint (G.inv_mem hU)) x y
+        rwa [sub_mul, hinv, one_mul, ← neg_sub, Matrix.neg_apply, v.map_neg] at h }
+  have hNG : N ≤ G := fun U hU => hU.1
+  have : Finite N := Finite.of_injective _ (Subgroup.inclusion_injective hNG)
+  have hNconj : ∀ {U V}, U ∈ G → V ∈ N → U * V * U⁻¹ ∈ N := by
+    rintro U V hU ⟨hV, hV1⟩
+    refine ⟨G.mul_mem (G.mul_mem hU hV) (G.inv_mem hU), ?_⟩
+    have h := hltmul (hmullt (hint hU) hV1) (hint (G.inv_mem hU))
+    rw [mul_sub, mul_one, sub_mul, hinv] at h
+    rwa [Submonoid.coe_mul, Submonoid.coe_mul, map_mul, map_mul]
+  -- `N` is a `2`-group
+  have hodd : ∀ U ∈ N, ∀ q : ℕ, Odd q → U ^ q = 1 → U = 1 := by
+    rintro U ⟨-, hU1⟩ q hq hpow
+    refine Subtype.ext (bw_injective ?_)
+    rw [Submonoid.coe_one, map_one]
+    refine v.matrix_eq_one_of_pow_eq_one h2 hU1 hq ?_
+    rw [← map_pow, ← SubmonoidClass.coe_pow, hpow, Submonoid.coe_one, map_one]
+  have hpgroup : IsPGroup 2 N := by
+    intro U
+    obtain ⟨k, q, hq, hk⟩ := Nat.exists_eq_two_pow_mul_odd (orderOf_pos U).ne'
+    refine ⟨k, Subtype.ext (hodd _ (U ^ 2 ^ k).2 q hq ?_)⟩
+    rw [← Subgroup.coe_pow, ← pow_mul, ← hk, pow_orderOf_eq_one, Subgroup.coe_one]
+  have : Group.IsNilpotent N := hpgroup.isNilpotent
+  -- `N` contains every Hermitian Pauli matrix up to a phase
+  have hpauli : ∀ w : Symp ι F2, ∃ c : ℂ, ∃ W ∈ N,
+      (W : Matrix (ι → F2) (ι → F2) ℂ) = c • toMatrix (herm w) := by
+    intro w
+    obtain ⟨c, W, hW, hc⟩ := exists_mem_eq_smul_toMatrix hH hS (herm w)
+    have hsq : toMatrix (herm w) ^ 2 = 1 := by
+      rw [sq]
+      exact toMatrix_mul_self_of_isHermitian (isHermitian_herm w)
+    obtain ⟨k, hk, hck⟩ := exists_pow_eq_one_of_eq_smul hW hc two_ne_zero hsq
+    obtain ⟨a, q, hq, rfl⟩ := Nat.exists_eq_two_pow_mul_odd hk
+    have hqpow : toMatrix (herm w) ^ q = toMatrix (herm w) := by
+      obtain ⟨m, rfl⟩ := hq
+      rw [pow_succ, pow_mul, hsq, one_pow, one_mul]
+    have hWq : ((W ^ q : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ) =
+        c ^ q • toMatrix (herm w) := by
+      rw [SubmonoidClass.coe_pow, hc, smul_pow, hqpow]
+    -- the phase `c ^ q` has order a power of two, so it is congruent to one
+    have hcq : v (c ^ q - 1) < 1 :=
+      v.map_sub_one_lt_of_pow_two_pow_eq_one h2 a (by rw [← pow_mul, mul_comm, hck])
+    have hcq1 : v (c ^ q) = 1 :=
+      v.map_eq_one_of_pow_eq_one (pow_ne_zero a two_ne_zero) (by rw [← pow_mul, mul_comm, hck])
+    refine ⟨c ^ q, W ^ q, ⟨G.pow_mem hW q, fun x y => ?_⟩, hWq⟩
+    rw [hWq, map_smul, show ∀ (c : ℂ) (M : Matrix (ι → F2) (ι → F2) ℂ),
+      c • M - 1 = c • (M - 1) + (c - 1) • 1 by
+        intro c M; rw [smul_sub, sub_smul, one_smul]; abel]
+    refine v.map_add_lt ?_ ?_
+    · rw [Matrix.smul_apply, smul_eq_mul, v.map_mul, hcq1, one_mul]
+      exact (val_bw_toMatrix_sub_one_le h2 _ _ _).trans_lt (val_sqrt_two_lt_one h2)
+    · rw [Matrix.smul_apply, smul_eq_mul, v.map_mul]
+      exact (mul_le_mul' le_rfl (val_one_apply_le _ _)).trans_lt (by rwa [mul_one])
+  -- a Clifford unitary in `N` is a Pauli matrix up to a phase
+  have hNC : ∀ U ∈ N, U ∈ Clifford ι → U ∈ phasePauli ι := by
+    rintro U ⟨hU, hU1⟩ hUC
+    refine (Clifford.mem_ker_toSymplectic (U := ⟨U, hUC⟩)).mp ?_
+    rw [MonoidHom.mem_ker, Clifford.toSymplectic, MonoidHom.comp_apply,
+      PauliAut.toSymplectic_eq_one_iff]
+    intro P
+    set Q := Clifford.conjAut ⟨U, hUC⟩ P with hQ
+    have hQm : toMatrix Q = (U : Matrix (ι → F2) (ι → F2) ℂ) * toMatrix P *
+        (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ := Clifford.toMatrix_conjAut _ _
+    have hle : ∀ (R : Pauli ι) x y, v (bw (toMatrix R) x y) ≤ 1 := fun R x y => by
+      have h := v.map_add_le ((val_bw_toMatrix_sub_one_le h2 R x y).trans
+        (val_sqrt_two_lt_one h2).le) (val_one_apply_le (v := v) x y)
+      rwa [← Matrix.add_apply, sub_add_cancel] at h
+    have hcomm : bw (toMatrix (Q * P⁻¹)) - 1 =
+        ((bw (U : Matrix (ι → F2) (ι → F2) ℂ) - 1) * (bw (toMatrix P) - 1) -
+          (bw (toMatrix P) - 1) * (bw (U : Matrix (ι → F2) (ι → F2) ℂ) - 1)) *
+        (bw ((U⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ) *
+          bw (toMatrix P⁻¹)) := by
+      have hPP : bw (toMatrix P) * bw (toMatrix P⁻¹) = 1 := by
+        rw [← map_mul, ← map_mul, mul_inv_cancel, map_one, map_one]
+      have h3 : bw (toMatrix (Q * P⁻¹)) = bw (U : Matrix (ι → F2) (ι → F2) ℂ) *
+          bw (toMatrix P) *
+          bw ((U⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ) *
+          bw (toMatrix P⁻¹) := by
+        rw [map_mul toMatrix, hQm, map_mul, map_mul, map_mul]
+        rfl
+      have h4 : bw (toMatrix P) * bw (U : Matrix (ι → F2) (ι → F2) ℂ) *
+          (bw ((U⁻¹ : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ) *
+            bw (toMatrix P⁻¹)) = 1 := by
+        rw [Matrix.mul_assoc, ← Matrix.mul_assoc _ _ (bw (toMatrix P⁻¹)), hinv, one_mul, hPP]
+      rw [show ∀ A B : Matrix (ι → F2) (ι → F2) ℂ,
+        (A - 1) * (B - 1) - (B - 1) * (A - 1) = A * B - B * A from fun A B => by
+          simp only [sub_mul, mul_sub, one_mul, mul_one]; abel, sub_mul, h4, h3]
+      simp only [Matrix.mul_assoc]
+    have h0 := val_sqrt_two_ne_zero (v := v)
+    have hlt : ∀ x y, v ((bw (toMatrix (Q * P⁻¹)) - 1) x y) < v ((Real.sqrt 2 : ℝ) : ℂ) := by
+      intro x y
+      rw [hcomm]
+      refine (v.matrix_mul_lt_of_lt_of_le h0 one_ne_zero (fun x y => ?_)
+        (fun x y => (v.matrix_mul_le (hint (G.inv_mem hU)) (hle P⁻¹) x y).trans_eq (one_mul 1))
+        x y).trans_eq (mul_one _)
+      refine v.map_sub_lt ?_ ?_
+      · exact (v.matrix_mul_lt_of_lt_of_le one_ne_zero h0 hU1
+          (val_bw_toMatrix_sub_one_le h2 P) x y).trans_eq (one_mul _)
+      · exact (v.matrix_mul_lt_of_le_of_lt h0 one_ne_zero
+          (val_bw_toMatrix_sub_one_le h2 P) hU1 x y).trans_eq (mul_one _)
+    obtain ⟨hx, hz⟩ := toSymp_eq_zero_of_val_lt hlt
+    have hQP : (Q * P⁻¹).toSymp = 0 := by
+      rw [GenPauli.toSymp, hx, hz, Symp.mk_zero]
+    rwa [GenPauli.toSymp_mul, GenPauli.toSymp_inv, ← sub_eq_add_neg, sub_eq_zero] at hQP
+  -- the Pauli matrices are self-normalizing in the nilpotent group `N`, so they are all of `N`
+  have hNP : ∀ U ∈ N, U ∈ phasePauli ι := by
+    have htop : (phasePauli ι).subgroupOf N = ⊤ := by
+      refine normalizerCondition_iff_only_full_group_self_normalizing.mp
+        Group.normalizerCondition_of_isNilpotent _ (le_antisymm ?_ Subgroup.le_normalizer)
+      intro U hU
+      rw [Subgroup.mem_subgroupOf]
+      refine hNC U U.2 (mem_clifford_of_conj_mem_phasePauli fun w => ?_)
+      obtain ⟨c, W, hW, hc⟩ := hpauli w
+      exact ⟨c, W, hc, (Subgroup.mem_normalizer_iff.mp hU ⟨W, hW⟩).mp
+        (Subgroup.mem_subgroupOf.mpr ⟨c, _, hc⟩)⟩
+    intro U hU
+    have h : (⟨U, hU⟩ : N) ∈ (phasePauli ι).subgroupOf N := htop ▸ Subgroup.mem_top _
+    exact h
+  -- `G` normalizes `N`
+  intro U hU
+  refine mem_clifford_of_conj_mem_phasePauli fun w => ?_
+  obtain ⟨c, W, hW, hc⟩ := hpauli w
+  exact ⟨c, W, hc, hNP _ (hNconj hU hW)⟩
+
+end BarnesWall
