@@ -23,7 +23,14 @@ the single-shot decoders use this property.
 So the constant-overhead theorem for quantum Tanner codes
 (`QuantumTannerFamily.quantumTanner_constant_overhead`) now rests only on the existence of
 left-right Cayley complexes with Ramanujan-like expansion `λ ≤ 2 s⁴` and generator sets of size
-`s⁸` (Leverrier–Zémor take the PSL₂ Cayley graphs of Lubotzky–Phillips–Sarnak and Margulis).
+`s⁸`.
+
+No known family satisfies `QuantumTannerExpanders` as stated. Leverrier–Zémor take the
+Ramanujan complexes over `PSL₂(q^i)` of degree `q + 1`, `q` an odd prime power, and `s⁸ - 1` is
+never a prime power (`Nat.pow_eight_ne_succ_of_isPrimePow`). Moving `r` generators costs up to
+`r` in `λ`, while every set has `λ² (|G| - 1) ≥ Δ (|G| - Δ)`
+(`QuantumTanner.card_mul_le_sq_of_spectral`), so there is no room to adjust the degree. The routes
+and the decisions they need are in `docs/paper-gaps/lz22_expander_hypothesis.tex`.
 
 ## References
 

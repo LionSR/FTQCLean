@@ -20,8 +20,11 @@ distance larger than `s² |G| / (4 D)`. Gottesman's constant-overhead theorem wi
 and hook errors then applies (`QuantumTannerFamily.quantumTanner_constant_overhead`).
 
 The existence of such families is the probabilistic part of Leverrier–Zémor: random local codes
-are robust and resistant to puncturing with high probability, and Ramanujan Cayley graphs exist.
-That part is a hypothesis here, recorded as the fields of `QuantumTannerFamily`.
+are robust and resistant to puncturing with high probability, and Ramanujan Cayley complexes
+exist. That part is a hypothesis here, recorded as the fields of `QuantumTannerFamily`. The local
+codes are constructed in `FTQCLean.FT.QuantumTannerRandomLocal`; the expanders are not, and with
+generator sets of size exactly `s⁸` no known family qualifies
+(`docs/paper-gaps/lz22_expander_hypothesis.tex`).
 
 ## Main results
 
