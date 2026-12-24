@@ -606,22 +606,6 @@ noncomputable def recoveredAmplitude (C D : LinearCode (ZMod p) I) (qX qZ : ℕ)
     QuditPauli.phaseChar p ((Pi.single l z : W) ⬝ᵥ x)) *
     syndromeTarget C.toAddSubgroup (rX - e) * syndromeTarget D.toAddSubgroup (rZ - f)
 
-omit [DecidableEq I] in
-/-- Two nonzero raw coefficients in the correctable radius have the
-same error label. This uses the code distance, not agreement of copies. -/
-theorem same_label_of_raw (C : LinearCode (ZMod p) I) (raw e e' : W)
-    (he : ((2 * hammingNorm e + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    (he' : ((2 * hammingNorm e' + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    (hn : syndromeTarget C.toAddSubgroup (raw - e) ≠ 0)
-    (hn' : syndromeTarget C.toAddSubgroup (raw - e') ≠ 0) : e = e' := by
-  have hmem (v : W) (h : syndromeTarget C.toAddSubgroup (raw - v) ≠ 0) :
-      raw - v ∈ C := by
-    by_contra hh
-    apply h
-    exact ite_eq_right (show raw - v ∉ C.toAddSubgroup from hh)
-  exact (correctionLeader_eq_error C raw e (hmem e hn) he).symm.trans
-    (correctionLeader_eq_error C raw e' (hmem e' hn') he')
-
 /-- At length `3*d+1`, ideal trailing correction removes both errors
 on every raw branch of the codified component. The logical input is
 unchanged; the reference transfer is kept as a linear map. -/

@@ -730,22 +730,6 @@ theorem faultyCandidate_of_output (edges : Addresses (Wire J) K) (pre post : Lis
       ite_true, Pi.smul_apply, smul_eq_mul, Coupling.residualCat, mul_assoc, phase_constant]
   · simp [hr]
 
-/-- At most one candidate shift, phases confined to two endpoints, and
-the complete exact unnormalized branch for every verifier report. -/
-theorem faultyCandidate_clean (edges : Addresses (Wire J) K) (pre post : List K)
-    (b : K × Bool) (P : Error (Wire J) K p)
-    (hP : ∀ s ∉ pair edges b, P.x s = 0 ∧ P.z s = 0)
-    (hn : (pre ++ b.1 :: post).Nodup) (hall : ∀ k, k ∈ pre ++ b.1 :: post) :
-    ∃ Q : Error (Wire J) K p, Confined p edges b.1 Q ∧
-      (∀ i, Sum.inl i ≠ control edges b → candidateX p Q i = 0) ∧
-      ∀ r, faultyCandidateBranch p edges pre post b P r *ᵥ catKet p =
-        if r = verifierX p Q then
-          QuditPauli.phaseChar p Q.phase • Coupling.residualCat p (candidateX p Q) (candidateZ p Q)
-        else 0 := by
-  obtain ⟨Q, hc, hx, he⟩ := contained_suffix p edges b post P hP
-  exact ⟨Q, hc, fun i hi => (hx i).trans (hP (.inl i) (by simp [hi, target])).1,
-    faultyCandidate_of_output p edges pre post b P Q he hn hall⟩
-
 end FTQCLean.AharonovBenOr.Cat.Equality
 
 end
@@ -770,41 +754,9 @@ noncomputable def localPhase (R : Type) [DecidableEq R] (i : Site I) (e : ZMod p
     Matrix (R × Word I p) (R × Word I p) ℂ :=
   Matrix.diagonal fun a => QuditPauli.phaseChar p (-(a.2 i * e))
 
-omit [DecidableEq I] in
-theorem dataPhase_local (R : Type) [DecidableEq R] (u : Word I p) (i : Site I)
-    (h : ∀ j ≠ i, u j = 0) :
-    dataPhase p (Prod.snd : R × Word I p → Word I p) u = localPhase p R i (u i) := by
-  unfold dataPhase localPhase
-  congr 1
-  funext a
-  have he : pairing p a.2 u = a.2 i * u i := by
-    unfold pairing
-    exact Finset.sum_eq_single i (fun j _ hj => by rw [h j hj, mul_zero])
-      (fun hi => False.elim (hi (Finset.mem_univ i)))
-  rw [he]
-
-private theorem nativeBranch_smul (R : Type) [Fintype R] [DecidableEq R]
-    (c : ℂ) (φ : Word I p → ℂ) (r : Word I p) :
-    nativeBranch p R (c • φ) r = c • nativeBranch p R φ r := by
-  rw [nativeBranch_eq, nativeBranch_eq]
-  ext a b
-  rw [branch_apply, Matrix.mulVec_smul, Matrix.smul_apply, branch_apply]
-  by_cases hab : a = b <;> simp [hab]
-
-private theorem nativeBranch_zero (R : Type) [Fintype R] [DecidableEq R] (r : Word I p) :
-    nativeBranch p R (0 : Word I p → ℂ) r = 0 := by
-  rw [nativeBranch_eq]
-  ext a b
-  rw [branch_apply, Matrix.mulVec_zero]
-  simp
-
 section SingleComparison
 
 variable {K : Type} [Fintype K] [DecidableEq K]
-
-/-- The candidate address of the particular faulty interaction. -/
-def candidateAddress (edges : Equality.Addresses (Site I) K) (b : K × Bool) : Site I :=
-  if b.2 then (edges b.1).2 else (edges b.1).1
 
 end SingleComparison
 

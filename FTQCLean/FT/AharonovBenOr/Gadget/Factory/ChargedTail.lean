@@ -116,16 +116,6 @@ def chargedLanes {sX s : Schedule I} {C : LinearCode Dit I} {q : ℕ}
   | .clean => H.coordinates ∪ T.coordinates
   | .replaced _ _ _ _ => ∅
 
-theorem chargedLanes_card {sX s : Schedule I} {C : LinearCode Dit I} {q : ℕ}
-    {waits : List (PrivateReports.Site I p)}
-    (E : EarlierDitBranch sX p) (H : ExtractionHistory s p) (T : TailHistory C q s.order waits)
-    (h : E.charge + appendCharge H T ≤ 1) : (chargedLanes E H T).card ≤ 1 := by
-  cases E with
-  | clean =>
-    exact (card_union_coordinates_le_appendCharge H T).trans (by
-      simpa [EarlierDitBranch.charge] using h)
-  | replaced f hs F hF => simp [chargedLanes]
-
 /-- A single total occurrence either leaves a located sector in the
 appended circuit or gives a scalar times the original ket when the
 earlier SUM is repaired by the clean appended circuit. The independent
@@ -174,29 +164,6 @@ theorem chargedBranch_shift_mem_dataSector {sX s : Schedule I} {qX qZ q k : ℕ}
 the same reference-and-data ket. This keeps the earlier margin explicit. -/
 noncomputable def incomingDitSector (qX : ℕ) (v : Joint) : Submodule ℂ Joint :=
   Submodule.span ℂ {w | ∃ e : W, hammingNorm e + 1 ≤ qX ∧ w = dataWeyl e 0 v}
-
-/-- Interference among allowable incoming shifts does not weaken the
-physical outgoing bound. The common output sector is fixed before
-taking the linear combination, not chosen separately per input term. -/
-theorem chargedBranch_incomingDitSector_le {sX s : Schedule I} {qX qZ q k : ℕ}
-    {waits : List (PrivateReports.Site I p)} (α : W) (ha : Function.Injective α)
-    (E : EarlierDitBranch sX p) (H : ExtractionHistory s p)
-    (T : TailHistory (reedSolomon α k) q s.order waits)
-    (sZ : Schedule I) (D : LinearCode Dit I) (c : I → Ditˣ)
-    (bX bZ b : W) (u : Banks) (w : Env)
-    (hbudget : E.charge + appendCharge H T ≤ 1)
-    (hk : 1 ≤ k) (hkm : k ≤ Fintype.card I)
-    (hmargin : 2 * qX ≤ Fintype.card I - k) (hqZ : 1 ≤ qZ) (hq : 1 ≤ q)
-    (hC : ((2 * q + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (reedSolomon α k : Set W))
-    (hD : ((2 * qZ + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (D : Set W))
-    (v : Joint) (hv : ∀ y, v y ≠ 0 → y.2 ∈ reedSolomon α k)
-    (hvF : ∀ y, wordAction (weightedFourierCircuit p c).op v y ≠ 0 → y.2 ∈ D) :
-    incomingDitSector qX v ≤ (dataSector (chargedLanes E H T) v).comap
-      (chargedBranch E H T sZ D qX qZ c bX bZ b u w) := by
-  refine Submodule.span_le.mpr ?_
-  rintro _ ⟨e, he, rfl⟩
-  exact chargedBranch_shift_mem_dataSector α ha E H T sZ D c bX bZ b e u w hbudget
-    hk hkm he hmargin hqZ hq hC hD v hv hvF
 
 end FTQCLean.AharonovBenOr.FactoryChargedDitTail
 
@@ -339,10 +306,6 @@ def earlierPhaseLanes {sX : Schedule I} : EarlierDitBranch sX p → Finset I
   | .clean => ∅
   | .replaced f _ _ _ => {f.wire}
 
-theorem earlierPhaseLanes_card {sX : Schedule I} (E : EarlierDitBranch sX p) :
-    (earlierPhaseLanes E).card = E.charge := by
-  cases E <;> simp [earlierPhaseLanes, EarlierDitBranch.charge]
-
 set_option maxHeartbeats 850000 in
 -- Physical raw terms combine the code-word restriction with two bank projections.
 /-- Evaluate one raw Weyl term on a phase-twisted input without changing
@@ -479,25 +442,6 @@ noncomputable def incomingWeylSector (qX qZ charge : ℕ) (D : Finset I) (v : Jo
     Submodule ℂ Joint :=
   Submodule.span ℂ {w | ∃ e z : W, hammingNorm e + charge ≤ qX ∧
     phaseBudget D z ≤ qZ ∧ w = dataWeyl e z v}
-
-theorem chargedBranch_incomingWeylSector_le {sX s : Schedule I} {qX qZ q k : ℕ}
-    {waits : List (PrivateReports.Site I p)} (α : W) (ha : Function.Injective α)
-    (E : EarlierDitBranch sX p) (H : ExtractionHistory s p)
-    (T : TailHistory (reedSolomon α k) q s.order waits)
-    (sZ : Schedule I) (D : LinearCode Dit I) (c : I → Ditˣ)
-    (bX bZ b : W) (u : Banks) (w : Env)
-    (hbudget : E.charge + appendCharge H T ≤ 1) (hk : 1 ≤ k)
-    (hkm : k ≤ Fintype.card I) (hmargin : 2 * qX ≤ Fintype.card I - k) (hq : 1 ≤ q)
-    (hC : ((2 * q + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (reedSolomon α k : Set W))
-    (hD : ((2 * qZ + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (D : Set W))
-    (v : Joint) (hv : ∀ y, v y ≠ 0 → y.2 ∈ reedSolomon α k)
-    (hvF : ∀ y, wordAction (weightedFourierCircuit p c).op v y ≠ 0 → y.2 ∈ D) :
-    incomingWeylSector qX qZ E.charge (earlierPhaseLanes E) v ≤
-      (dataSector (chargedLanes E H T) v).comap (chargedBranch E H T sZ D qX qZ c bX bZ b u w) := by
-  refine Submodule.span_le.mpr ?_
-  rintro _ ⟨e, z, he, hz, rfl⟩
-  exact chargedBranch_weyl_mem_dataSector α ha E H T sZ D c bX bZ b e z u w hbudget
-    hk hkm he hmargin hz hq hC hD v hv hvF
 
 end FTQCLean.AharonovBenOr.FactoryChargedWeylTail
 

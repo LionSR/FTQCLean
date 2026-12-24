@@ -719,27 +719,6 @@ the possibility that the incoming support already fills it. -/
 def twoSUMWitnesses (f : Finset P) (D : Finset I) (m : ℕ) : List (Finset Slot) :=
   OccurrenceCover.slotWitnesses (twoSUMFreshFoot c₀ c₁ hd f D) (m - D.card + 1)
 
-theorem twoSUMWitnesses_nonempty (f : Finset P) (D : Finset I) (m : ℕ) :
-    ∅ ∉ twoSUMWitnesses c₀ c₁ hd f D m :=
-  OccurrenceCover.empty_not_mem_slotWitnesses _ (Nat.zero_lt_succ _)
-
-theorem twoSUM_witnessFree_iff (f : Finset P) (D : Finset I) (m : ℕ)
-    (hD : D.card ≤ m) (G : Finset Slot) :
-    let sub := physicalSubdraw c₀ c₁ hd ord f G
-    G ∈ witnessFree (twoSUMWitnesses c₀ c₁ hd f D m) ↔
-      ((D ∪ sumDrawColumns c₀ sub) ∪ sumDrawColumns c₁ sub).card ≤ m := by
-  dsimp only
-  rw [twoSUMWitnesses,
-    OccurrenceCover.witnessFree_slotWitnesses_iff _ (twoSUMFreshFoot_card_le c₀ c₁ hd f D),
-    twoSUM_freshColumns]
-  let A := sumDrawColumns c₀ (physicalSubdraw c₀ c₁ hd ord f G)
-  let B := sumDrawColumns c₁ (physicalSubdraw c₀ c₁ hd ord f G)
-  change ((A ∪ B) \ D).card < m - D.card + 1 ↔ ((D ∪ A) ∪ B).card ≤ m
-  have hc : ((A ∪ B) \ D).card + D.card = ((D ∪ A) ∪ B).card := by
-    rw [card_sdiff_add_card]
-    ac_rfl
-  omega
-
 open NativeCleanStack NativeEncodedCut CleanPhaseRange CleanRawSyndromeInstrument
 open HermitianRecordChronology RecordChronology KrausRecordTraceNorm
 open NativeSUMRawAlphabet NativeSUMSignedCut FTQCLean.Location.DecodedCutSpan QuantumCircuit
@@ -767,18 +746,6 @@ variable {R : Type} [Fintype R]
 
 local notation "Out" => U × (R × U)
 local notation "Q" => ZMod p × ZMod p
-
-/-- An ideal SUM preserves the incoming norm, including the reference.
-The proof uses the real addressed circuit, not an assumption about the
-normalization of each logical branch. -/
-theorem sumLabels_trace (order : List I) (hn : order.Nodup) (ha : ∀ i, i ∈ order)
-    (α : U) (hα : ∀ i, α i ≠ 0) (d : ℕ) (ψ : R × Q → ℂ) :
-    (dyad (encodedPair α hα d (sumLabels ψ)) (encodedPair α hα d (sumLabels ψ))).trace =
-      (dyad (encodedPair α hα d ψ) (encodedPair α hα d ψ)).trace := by
-  change (dyad (encodedPair α hα d (fun x => ψ (x.1, (x.2.1, x.2.2 - x.2.1))))
-    (encodedPair α hα d (fun x => ψ (x.1, (x.2.1, x.2.2 - x.2.1))))).trace = _
-  rw [trace_dyad_jointPair, ← sum_encodedPair order hn ha α hα d ψ,
-    idealSUM_jointPair, ← trace_dyad_jointPair]
 
 variable [DecidableEq R]
   {K₀ : SUMClock I p order₀ → Type} [∀ i, Fintype (K₀ i)]

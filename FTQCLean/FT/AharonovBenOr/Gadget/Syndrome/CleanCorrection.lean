@@ -42,18 +42,6 @@ def shiftBack (e : W) (ρ : Matrix (W × R) (W × R) ℂ) :
   ext u v
   simp [shiftBack]
 
-/-- At fixed raw record, the repeated physical SUM amplitude is one
-scalar on the entire input coset, even before tracing any register. -/
-theorem raw_amplitude_on_coset (c : ℂ) (raw : B → W) (e : W)
-    (ψ : W × R → ℂ) (hψ : ∀ u, check u.1 ≠ check e → ψ u = 0)
-    (u : W × R) :
-    rawMultiplier check c raw u.1 * ψ u =
-      rawMultiplier check c raw e * ψ u := by
-  classical
-  by_cases hu : check u.1 = check e
-  · simp only [rawMultiplier_eq, hu]
-  · simp [hψ u hu]
-
 /-- The matching scalar acts on both indices of the entire joint operator,
 including coherences between distinct codewords. -/
 theorem branch_on_coset (c : ℂ) (raw : B → W) (e : W)
@@ -244,30 +232,6 @@ theorem conjData_adjoint_left_inverse {A E : Type*}
     _ = (Vᴴ * V) * ρ * (Vᴴ * V) := by simp only [Matrix.mul_assoc]
     _ = _ := by simp [hv]
 
-/-- In a clean phase half, zero-label invariance of the incoming joint
-operator guarantees that all physical reports preserve it in aggregate,
-with the native forward and inverse layers executed. -/
-theorem sum_phaseBranch_preserves [Finite R]
-    (α : I → ZMod p) (hα : Function.Injective α)
-    (hα₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
-    (check : W →+ S) (hker : ∀ w, check w = 0 ↔ w ∈ reedSolomon α (2 * d + 1))
-    (q : ℕ) (order : List I) (hn : order.Nodup) (hall : ∀ j, j ∈ order)
-    (c : ℂ) (j : I) (reserve : W → ℂ)
-    (hv : ∑ w : W, reserve w * star (reserve w) = 1)
-    (hc : ∑ w : W, target check c w * star (target check c w) = 1)
-    {D : ℕ} (hD : (D : ℕ∞) ≤ ClassicalCode.minDist (reedSolomon α (2 * d + 1) : Set W))
-    (hq : q < D) (ρ : Matrix (W × R) (W × R) ℂ)
-    (hρ : ShiftFixed (zeroLabelCode α hα₀ d).toAddSubgroup ρ) :
-    let U := weightedFourierCircuit p (polynomialFourierWeights p α hα hα₀)
-    conjData U.adjoint.op (∑ raw : I → W,
-      physicalBranch check (reedSolomon α (2 * d + 1)) q order c raw reserve
-        (conjData U.op ρ)) = ρ := by
-  dsimp only
-  rw [sum_physicalBranch_kernel check _ hker q order hn hall c j reserve hv
-    hD hq hc _ (rotated_supported α hα hα₀ hm hρ), UnitaryCircuit.op_adjoint]
-  apply conjData_adjoint_left_inverse
-  exact Matrix.mem_unitaryGroup_iff'.mp (weightedFourierCircuit p _).op_mem_unitaryGroup
-
 end Phase
 
 end FTQCLean.AharonovBenOr.CleanLogicalPreservation
@@ -344,22 +308,6 @@ theorem branch_cross_cosets_zero {B : Type*} [Fintype B] [Nonempty B]
       simpa only [Matrix.zero_apply] using branch_support check c raw ρ j hreport
     · simp [branch, hρ u v (Or.inr hv)]
   · simp [branch, hρ u v (Or.inl hu)]
-
-omit [AddCommGroup W] in
-/-- Conjugation of the data register is linear in the joint operator,
-including an unnormalized postmeasurement branch. -/
-theorem conjData_smul [Fintype W] (U : Matrix W W ℂ) (a : ℂ)
-    (ρ : Matrix (W × R) (W × R) ℂ) :
-    conjData U (a • ρ) = a • conjData U ρ := by
-  ext u v
-  change (∑ x : W, ∑ y : W, U u.1 x * (a * ρ (x, u.2) (y, v.2)) * star (U v.1 y)) =
-    a * ∑ x : W, ∑ y : W, U u.1 x * ρ (x, u.2) (y, v.2) * star (U v.1 y)
-  simp only [Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro x _
-  apply Finset.sum_congr rfl
-  intro y _
-  ring
 
 end Translation
 

@@ -348,10 +348,6 @@ theorem sharedRecoveryTag_eq (clock : Time ↪ A) (j : Bool) (x : (b j).Clock) :
     (pairedIncoming (pipePost (firstWindow clock))).tag j x =
       (pairedIncoming (pipePre (secondWindow clock))).tag j x := rfl
 
-theorem sharedMasks_eq [DecidableEq A] (clock : Time ↪ A) (j : Bool) (f : Finset A) :
-    incomingMasks (pipePost (firstWindow clock)) j f =
-      incomingMasks (pipePre (secondWindow clock)) j f := rfl
-
 section Physical
 
 open RepeatedExtraction AddressedFaultSupport QuantumCircuit
@@ -416,16 +412,6 @@ replace the physical middle instrument by a clean one. -/
 def TruncatedJointBad (clock : Time ↪ A) (f : Finset A) : Prop :=
   PipeBad (firstWindow clock) (f ∩ firstOnly clock) ∧
     PipeBad (secondWindow clock) (f ∩ secondRegion clock)
-
-theorem truncatedJointBad_counts (clock : Time ↪ A) {r s : ℕ}
-    (h₁ : PipeHeadroom a b r) (h₂ : PipeHeadroom b c s) {f : Finset A}
-    (h : TruncatedJointBad clock f) :
-    r + 1 ≤ (f ∩ firstOnly clock).card ∧ s + 1 ≤ (f ∩ secondRegion clock).card := by
-  constructor
-  · exact Nat.succ_le_of_lt (Nat.lt_of_not_ge
-      (fun hf => not_pipeBad_of_card_le (firstWindow clock) h₁ hf h.1))
-  · exact Nat.succ_le_of_lt (Nat.lt_of_not_ge
-      (fun hf => not_pipeBad_of_card_le (secondWindow clock) h₂ hf h.2))
 
 end Charging
 

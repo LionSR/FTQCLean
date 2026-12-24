@@ -154,10 +154,6 @@ theorem spectatorPush_shiftFixed [AddCommGroup W] (A : Matrix B B ℂ) (K : AddS
     intro r _
     rw [hρ.right k hk (x.1, l) (y.1, r)]
 
-/-- Slicewise linear action on the spectator half, with no partial trace. -/
-noncomputable def spectatorAct (A : Matrix B B ℂ) (v : W × B → ℂ) (x : W × B) : ℂ :=
-  ∑ l, A x.2 l * v (x.1, l)
-
 theorem spectatorPush_one [DecidableEq B] (ρ : Matrix (W × B) (W × B) ℂ) :
     spectatorPush (1 : Matrix B B ℂ) ρ = ρ := by
   funext x y

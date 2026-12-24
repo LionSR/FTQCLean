@@ -236,29 +236,6 @@ theorem degreeReduction_amplitude [Fintype K] [DecidableEq K]
     simp [reducedTarget, add_assoc]
   simpa only [F, hg, permuteAmplitude] using h
 
-/-- The transformation does not depend on the representative polynomial
-of a fixed source label; it acts coherently on arbitrary input amplitudes
-in that fiber. The same proof also applies when those amplitudes are the
-columns of a reference-entangled state. -/
-theorem degreeReduction_coherent_source [Fintype K] [DecidableEq K]
-    (α : I → K) (hα : Function.Injective α) (β : J → K) {dSource : Nat}
-    (hdeg : dSource < Fintype.card I) (d : Nat) (a b : K)
-    (amplitude : PolyFiber K dSource a → ℂ) :
-    permuteAmplitude (degreeReductionPerm (zeroWeight α))
-      (∑ f, amplitude f • reductionAmplitude α β f.poly d b) =
-      ∑ f, amplitude f • reductionAmplitude α β f.poly d (b + a) := by
-  classical
-  funext x
-  simp only [permuteAmplitude, Finset.sum_apply, Pi.smul_apply]
-  apply Finset.sum_congr rfl
-  intro f _
-  have hf : f.poly.degree < Fintype.card I :=
-    (degree_le_of_natDegree_le f.natDegree_le).trans_lt (by exact_mod_cast hdeg)
-  have he := congrFun (degreeReduction_amplitude α hα β f.poly hf d b) x
-  rw [PolyFiber.eval_zero] at he
-  simp only [permuteAmplitude] at he
-  rw [he]
-
 end FTQCLean.AharonovBenOr
 
 end

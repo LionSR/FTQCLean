@@ -333,13 +333,6 @@ private theorem sourceBranchWithPredicate_mulVec (α : W) (ha : Function.Injecti
   have hφ : M *ᵥ ψ = φ ∘ tailLayout p := by simp [φ, Function.comp_assoc]
   exact elementaryTail_mulVec p _ D M ψ φ hφ f
 
-/-- Run the physical paired predicate bank and elementary swap on the
-factory supplied with these first, second and spare kets. -/
-noncomputable def sourceBranch (R : Type) [Fintype R] [DecidableEq R]
-    (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
-    (a b spare : W → ℂ) (f : W) : Matrix (TailOutput R I p) R ℂ :=
-  sourceBranchWithPredicate p R α ha h₀ e (reedSolomon α (2 * d + 1)) a b spare f
-
 /-- Exact unnormalized branch at each actual output record. The
 physical image includes the computed swap whether flags accept or reject. -/
 theorem sourceBranchWithPredicate_on_image (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)

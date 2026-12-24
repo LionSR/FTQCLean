@@ -333,49 +333,6 @@ theorem ownedSelectedFamily_mul_weyl (j : Bool)
     (M.phaseExtract x k.1 k.2.1.1) (M.phaseTail x k.1 k.2.1.2)
     weights e z bX bZ k.2.2.1 k.2.2.2
 
-set_option maxHeartbeats 800000 in
--- Both native schedules and the paired dependent outcomes are elaborated.
-/-- Export a noisy physical pair handoff at a good draw of the outgoing
-clock. The previous support must fit each scheduled input mask; the
-resulting budget is the union of the two new terminal masks. -/
-theorem appendOwnedRecovery_recordedSpan [DecidableEq A]
-    {order : List I} (clock : PairedClock s order ↪ A)
-    (M : ∀ j, OwnedRecoveryInstrument (s j) A Ω H T₀ J V)
-    (hM : ∀ j, (M j).MatchesDraw s (incomingEmbedding clock) j)
-    (weights : Bool → I → (ZMod p)ˣ) (bX bZ : Bool → U)
-    (α : U) (hα₀ : ∀ i, α i ≠ 0) (degree : ℕ)
-    (hdX : ∀ j, ((2 * (s j).ditRadius + 1 : ℕ) : ℕ∞) ≤
-      ClassicalCode.minDist ((s j).ditCode : Set U))
-    (hdZ : ∀ j, ((2 * (s j).phaseRadius + 1 : ℕ) : ℕ∞) ≤
-      ClassicalCode.minDist ((s j).phaseCode : Set U))
-    (hC : ∀ j (y : ZMod p × U), polynomialLabelKet α hα₀ degree y.1 y.2 ≠ 0 →
-      y.2 ∈ (s j).ditCode)
-    (hFourier : ∀ j (y : ZMod p × U),
-      JointPhaseExtractionFault.wordAction
-        (weightedFourierCircuit p (weights j)).op
-        (fun a => polynomialLabelKet α hα₀ degree a.1 a.2) y ≠ 0 →
-      y.2 ∈ (s j).phaseCode)
-    (ψ : R × (ZMod p × ZMod p) → ℂ) {u : (R × F) × W → ℂ}
-    {D : Finset I} (hu : RecordedPairSpan D (encodedPair α hα₀ degree ψ) u)
-    (hX : ∀ j, D ⊆ (s j).ditInput) (hZ : ∀ j, D ⊆ (s j).phaseInput)
-    {budget : ℕ} {x : Finset A × Ω} (hx : ¬ PairedBad clock budget x.1) (k l : Label) :
-    RecordedPairSpan ((incomingMasks clock false x.1).terminal ∪
-        (incomingMasks clock true x.1).terminal) (encodedPair α hα₀ degree ψ)
-      (appendPairRecovery
-        (ownedSelectedFamily (M false) (weights false) 0 0 (bX false) (bZ false) x k)
-        (ownedSelectedFamily (M true) (weights true) 0 0 (bX true) (bZ true) x l) u) := by
-  apply appendPairRecovery_recordedSpan _ _ hu
-  apply applyLocalPair_spanGenerator
-  intro a z b t ha hz hb ht
-  rw [ownedSelectedFamily_mul_weyl, ownedSelectedFamily_mul_weyl]
-  have hc := ownedSelectedFamily_response clock false (M false) (hM false) (weights false)
-    a z (bX false) (bZ false) (ha.trans (hX false)) (hz.trans (hZ false)) (hdX false) (hdZ false)
-    (polynomialLabelKet α hα₀ degree) (hC false) (hFourier false) hx k
-  have hd := ownedSelectedFamily_response clock true (M true) (hM true) (weights true)
-    b t (bX true) (bZ true) (hb.trans (hX true)) (ht.trans (hZ true)) (hdX true) (hdZ true)
-    (polynomialLabelKet α hα₀ degree) (hC true) (hFourier true) hx l
-  exact pairedSpan_of_ownedResponses α hα₀ degree hc hd ψ
-
 end NativeRecords
 
 end
@@ -662,31 +619,6 @@ theorem pipeBadMass_le {O : Type} [Fintype O] (a : FTQCLean.FaultRecordLaw A O)
   refine (a.jointEventMass_le_marginal _ (PipeBad clock) (fun _ _ _ h => h)).trans ?_
   exact a.stochastic.sum_le_sum_of_exists_subset _ _
     (fun f h => (pipeBad_iff_witness clock f).mp h)
-
-/-- If the concrete schedule rules out failure before the d-th marked
-occurrence, the witness estimate starts at degree d. No such schedule
-claim is assumed as a theorem of this module. -/
-theorem pipeBadMass_le_card_mul_pow {O : Type} [Fintype O] (a : FTQCLean.FaultRecordLaw A O)
-    (clock : Clock ↪ A) (d : ℕ) (η : ℝ) (hη : 0 ≤ η) (hη1 : η ≤ 1)
-    (hr : ∀ l, a.rates l ≤ η) (hsafe : ∀ f : Finset A, f.card < d → ¬ PipeBad clock f) :
-    a.jointEventMass (fun f _ => PipeBad clock f) ≤ (pipeWitnesses clock).card * η ^ d := by
-  apply (pipeBadMass_le a clock).trans
-  classical
-  calc
-    _ ≤ ∑ _w ∈ pipeWitnesses clock, η ^ d := by
-      apply Finset.sum_le_sum
-      intro w hw
-      have hd : d ≤ w.card := by
-        by_contra! h
-        exact hsafe w h (mem_filter.mp hw).2.1
-      calc
-        _ ≤ η ^ w.card := by
-          rw [← Finset.prod_const]
-          exact Finset.prod_le_prod₀ (fun l _ => a.stochastic.rate_nonneg l) (fun l _ => hr l)
-        _ ≤ η ^ d := by
-          rw [show w.card = d + (w.card - d) by omega, pow_add]
-          exact mul_le_of_le_one_right (pow_nonneg hη _) (pow_le_one₀ hη hη1)
-    _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
 
 end Pipeline
 

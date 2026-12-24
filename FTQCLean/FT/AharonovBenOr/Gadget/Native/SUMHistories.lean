@@ -229,49 +229,6 @@ open NativeEncodedCut CleanPhaseRange CleanRawSyndromeInstrument
 local instance prefixWordHist : Fintype (WordHist I p) :=
   instFintypeProd (α := ((HalfHist I p × Unit) × HalfHist I p)) (β := Unit)
 
-set_option maxHeartbeats 550000 in
--- The native stack and both coherent trace legs elaborate together.
-/-- Discharge the fixed-decoder hypotheses with the native two-word
-stack. The witness or other support proof is still responsible for the
-four radius inequalities on the common outer span. -/
-theorem nativePairStack_on_common_span {S T : Type} [AddCommGroup S] [AddCommGroup T]
-    (α : U) (hα : Function.Injective α) (hα₀ : ∀ i, α i ≠ 0)
-    (d : ℕ) (hm : Fintype.card I = 3 * d + 1)
-    (checkDit : U →+ S) (checkPhase : U →+ T)
-    (hd : ∀ w, checkDit w = 0 ↔ w ∈ reedSolomon α (d + 1))
-    (hz : ∀ w, checkPhase w = 0 ↔ w ∈ reedSolomon α (2 * d + 1))
-    (qx qz : ℕ) (order : List I) (hn : order.Nodup) (hall : ∀ k, k ∈ order)
-    (cx cz : ℂ) (j : I) (reserveDit reservePhase : U → ℂ)
-    (hvD : ∑ w : U, reserveDit w * star (reserveDit w) = 1)
-    (hvZ : ∑ w : U, reservePhase w * star (reservePhase w) = 1)
-    (hcD : ∑ w : U, target checkDit cx w * star (target checkDit cx w) = 1)
-    (hcZ : ∑ w : U, target checkPhase cz w * star (target checkPhase cz w) = 1)
-    {DX DZ : ℕ}
-    (hDX : (DX : ℕ∞) ≤ ClassicalCode.minDist (reedSolomon α (d + 1) : Set U))
-    (hDZ : (DZ : ℕ∞) ≤ ClassicalCode.minDist (reedSolomon α (2 * d + 1) : Set U))
-    (D : Finset I) (hbudget : CutHeadroom D.card qx qz DX DZ)
-    (ψ : R × Q → ℂ)
-    (hψ : (dyad (encodedPair α hα₀ d ψ) (encodedPair α hα₀ d ψ)).trace = 1) :
-    let out := pairCutKet true α hα₀ d ψ
-    let M := (pairStack (R := R) α hα hα₀ d checkDit checkPhase qx qz
-      cx cz j reserveDit reservePhase).comp firstCut
-    (dyad out out).trace = 1 ∧
-      (∀ u v, (crossGram (M u) (M v)).trace = (dyad u v).trace) ∧
-      ∀ u ∈ pairSpan D (encodedPair α hα₀ d ψ), M u ∈ ray out := by
-  intro out M
-  have hout : (dyad out out).trace = 1 := (pairCutKet_true_trace α hα₀ d ψ).trans hψ
-  obtain ⟨k, hk⟩ := exists_nonzero_of_trace_dyad out hout
-  refine ⟨hout, ?_, ?_⟩
-  · intro u v
-    dsimp only [M, LinearMap.comp_apply]
-    rw [pairStack_trace α hα hα₀ d checkDit checkPhase hd hz qx qz order hn hall
-      cx cz j reserveDit reservePhase hvD hvZ hcD hcZ, firstCut_trace]
-  · intro u hu
-    dsimp only [M, out, LinearMap.comp_apply]
-    exact pairStack_coherent_ray α hα hα₀ hm checkDit checkPhase hd hz qx qz order hn hall
-      cx cz j reserveDit reservePhase hvD hvZ hcD hcZ hDX hDZ D
-      hbudget.dit hbudget.phase hbudget.ditStrict hbudget.phaseStrict ψ k hk u hu
-
 end
 
 end FTQCLean.AharonovBenOr.TwoBlockSumBoundary
@@ -520,30 +477,6 @@ variable {k : ℕ} {Record : ℕ → Type} {d : ℕ → ℕ}
 
 variable (route : ∀ i : Fin k, Record i.val → Raw i → Record (i.val + 1))
 
-/-- A complete amplitude decoder supplies the contractivity leg of the
-signed bound without requiring contractivity to be separately assumed
-for each native cut. Native evaluation still supplies the good identities
-and one whole-column deviation estimate per physical occurrence. -/
-theorem signed_decoded_le
-    (x : RecordedState Record d 0)
-    (M : (Fin (d k) → ℂ) →ₗ[ℂ] (Fin n × E → ℂ))
-    (hM : ∀ u v, (crossGram (M u) (M v)).trace = (dyad u v).trace)
-    (actual ideal : PhysicalSchedule Raw Record d) (ε : Fin k → ℝ)
-    (hε : ∀ i, 0 ≤ ε i)
-    (hA : ∀ i h, ∑ o, (actual i h o)ᴴ * actual i h o = 1)
-    (hDev : RawBudget actual ideal ε)
-    (ws : List (Finset (Fin k))) (h0 : ∅ ∉ ws)
-    (hgood : ∀ F ∈ witnessFree ws, decodeRecord M (eval (RecordedState Record d) k x
-        (F.piecewise (scheduledStep route actual) (scheduledStep route ideal))) =
-      decodeRecord M (eval (RecordedState Record d) k x (scheduledStep route ideal))) :
-    (traceGauge n).size
-        (decodeRecord M (eval (RecordedState Record d) k x (scheduledStep route actual)) -
-          decodeRecord M (eval (RecordedState Record d) k x (scheduledStep route ideal))) ≤
-      (∑ S : Finset (Fin k), (witnessCoefficients ws S).natAbs * ∏ i ∈ S, ε i) *
-        (cutGauge Record d 0).size x := by
-  exact signed_routed_decoded_le route (traceGauge n) x (decodeRecord M)
-    actual ideal ε hε hA hDev ws h0 hgood (decodeRecord_contracts M hM)
-
 end Schedule
 
 end
@@ -667,23 +600,6 @@ theorem pad_bind [MulZeroClass V] (e : H ↪ U) (d : ∀ h, C h ↪ T)
     rintro ⟨⟨h, _⟩, he⟩
     exact hu ⟨h, congrArg Prod.fst he⟩
 
-/-- The second slot is complete even on unreachable records, which
-the arbitrary signed input norm bound must still be able to test. -/
-theorem paddedTail_complete [Fintype T] [∀ h, Fintype (C h)]
-    {A B : Type} [Fintype B] [DecidableEq A]
-    (e : H ↪ U) (d : ∀ h, C h ↪ T) (L : ∀ h, C h → Matrix B A ℂ)
-    (fallback : T → Matrix B A ℂ)
-    (hL : ∀ h, ∑ v, (L h v)ᴴ * L h v = 1)
-    (hf : ∑ t, (fallback t)ᴴ * fallback t = 1)
-    (u : U) :
-    ∑ t, (paddedTail e d L fallback u t)ᴴ * paddedTail e d L fallback u t = 1 := by
-  classical
-  by_cases hu : ∃ i, e i = u
-  · obtain ⟨i, rfl⟩ := hu
-    simp only [paddedTail_hit]
-    exact pad_complete (d i) (L i) (hL i)
-  · simpa only [paddedTail, dite_eq_right hu] using hf
-
 /-- A single identity column is a complete fallback for an unreachable
 history. It is not a postselection rule for reachable records. -/
 def identityTail {A : Type} [DecidableEq A] (t₀ : T) (t : T) : Matrix A A ℂ := by
@@ -749,18 +665,6 @@ def twoHistoryEmbedding (P : NativeKrausPattern (addressedSUM (p := p) order₀)
     (B : P.Outcome → NativeKrausPattern (addressedSUM (p := p) order₁) K₁) :
     (Σ u, (B u).Outcome) ↪ RawHistory K₀ × RawHistory K₁ :=
   bindEmbedding (historyEmbedding P) (fun u => historyEmbedding (B u))
-
-/-- On every raw outcome, the operator is exactly the adaptive product
-of the two padded physical slots. -/
-theorem sequentialSUM_pad_eq (P : NativeKrausPattern (addressedSUM (p := p) order₀) K₀)
-    (B : P.Outcome → NativeKrausPattern (addressedSUM (p := p) order₁) K₁)
-    (fallback : RawHistory K₁ → Matrix (WordPair I p) (WordPair I p) ℂ)
-    (u : RawHistory K₀) (v : RawHistory K₁) :
-    pad (twoHistoryEmbedding P B) (sequentialSUMOperator P B) (u, v) =
-      paddedTail (historyEmbedding P) (fun h => historyEmbedding (B h))
-        (fun h => (B h).operator) fallback u v * pad (historyEmbedding P) P.operator u :=
-  pad_bind (historyEmbedding P) (fun h => historyEmbedding (B h)) P.operator
-    (fun h => (B h).operator) fallback u v
 
 open NativeCleanStack NativeSUMSignedCut
 

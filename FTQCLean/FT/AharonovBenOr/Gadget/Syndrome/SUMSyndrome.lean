@@ -135,15 +135,6 @@ noncomputable def syndromeCosetProjector (word : A → W) (C : AddSubgroup W) (r
     Matrix A A ℂ :=
   Matrix.diagonal fun a => if r - word a ∈ C then 1 else 0
 
-theorem syndromeBranch_eq_smul_projector (word : A → W) (C : AddSubgroup W) (r : W) :
-    syndromeBranch word C r = syndromeAmplitude C • syndromeCosetProjector word C r := by
-  ext a b
-  rw [syndromeBranch_apply]
-  by_cases hab : a = b
-  · subst b
-    by_cases h : r - word a ∈ C <;> simp [syndromeTarget, syndromeCosetProjector, h]
-  · simp [hab, syndromeCosetProjector]
-
 private theorem syndromeBranch_eq_diagonal (word : A → W) (C : AddSubgroup W) (r : W) :
     syndromeBranch word C r =
       Matrix.diagonal (fun a => syndromeTarget C (r - word a)) := by
@@ -182,45 +173,9 @@ theorem syndromeBranch_on_coset (word : A → W) (C : AddSubgroup W) (e r : W)
   · by_cases hr : r - e ∈ C <;> simp [hr, h]
   · by_cases hr : r - e ∈ C <;> simp [hmem a (hρ a b h).1, hmem b (hρ a b h).2, hr]
 
-/-- A permutation of the data and a shift by `b` on the target immediately
-after SUM shift the raw record by `b` and leave the data permutation at the
-output. Choosing translations at one coordinate gives the joint dit-flip
-fault on the two outputs of that coordinate gate. -/
-theorem syndromeBranch_after_output_shift (word : A → W) (C : AddSubgroup W)
-    (e : Equiv.Perm A) (b r : W) :
-    (KrausFamily.traceRight A W).op r *
-      (forwardMatrix (e.prodCongr (Equiv.addRight b)) * coherentSyndromeOp word C) =
-      forwardMatrix e * syndromeBranch word C (r - b) := by
-  ext a x
-  rw [KrausFamily.traceRight_op, Matrix.conjTranspose_basisInclusion_mul_apply]
-  change ((forwardMatrix (e.prodCongr (Equiv.addRight b))).mulVec
-    (fun z => coherentSyndromeOp word C z x)) (a, r) =
-      (forwardMatrix e).mulVec (fun z => syndromeBranch word C (r - b) z x) a
-  rw [forwardMatrix_mulVec, forwardMatrix_mulVec]
-  change coherentSyndromeOp word C (e.symm a, (Equiv.addRight b).symm r) x =
-    syndromeBranch word C (r - b) (e.symm a) x
-  simp only [Equiv.addRight_symm_apply, ← sub_eq_add_neg, coherentSyndromeOp_apply,
-    syndromeBranch_apply]
-
 /-- The complete raw-readout family. Its indices include impossible records. -/
 noncomputable def syndromeReadout (word : A → W) (C : AddSubgroup W) : KrausFamily A A :=
   ⟨W, syndromeBranch word C⟩
-
-theorem syndromeReadout_isTP (word : A → W) (C : AddSubgroup W) :
-    (syndromeReadout word C).IsTP := by
-  let V := coherentSyndromeOp word C
-  rw [KrausFamily.isTP_iff_effect_eq_one]
-  change ∑ r : W, ((KrausFamily.traceRight A W).op r * V)ᴴ *
-    ((KrausFamily.traceRight A W).op r * V) = 1
-  calc
-    _ = Vᴴ * (KrausFamily.traceRight A W).effect * V := by
-      rw [KrausFamily.effect, Matrix.mul_sum, Matrix.sum_mul]
-      apply Finset.sum_congr rfl
-      intro r _
-      simp only [Matrix.conjTranspose_mul, Matrix.mul_assoc]
-    _ = 1 := by
-      rw [KrausFamily.isTP_iff_effect_eq_one.mp KrausFamily.isTP_traceRight,
-        Matrix.mul_one, coherentSyndromeOp_isometry]
 
 end Syndrome
 

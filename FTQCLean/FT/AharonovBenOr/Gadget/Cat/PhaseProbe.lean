@@ -575,16 +575,6 @@ theorem leaf_ditFault_ne_cat (i : J) {e : ZMod p} (he : e ≠ 0) :
     ite_eq_right noSupport, ite_eq_left yesSupport] at hzero
   exact hamp hzero.symm
 
-/-- Any nonzero single-wire phase after preparation is rejected by the
-otherwise ideal physical probe. No amplitude survives a zero report. -/
-theorem phase_fault_rejected (js : List (Site J)) (hn : js.Nodup) (hall : ∀ i, i ∈ js)
-    (i : Site J) {z : ZMod p} (hz : z ≠ 0)
-    (q : (schedule p js).Index) (hr : outcome p js q = 0) :
-    physicalBranch p js q *ᵥ shiftedCat p i z = 0 := by
-  funext y
-  rw [physicalBranch_eq p js hn hall, hr, branch_on_sector p 0 z _ (phase_cat_sector p i z)]
-  exact ite_eq_right (by simpa [eq_comm] using hz)
-
 /-- A concrete undetected corruption at the same input cut. The
 accepted branch retains the changed candidate. -/
 theorem leaf_ditFault_accepted (js : List (Site J)) (hn : js.Nodup) (hall : ∀ i, i ∈ js)

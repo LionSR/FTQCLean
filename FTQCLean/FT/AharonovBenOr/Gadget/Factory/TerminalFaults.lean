@@ -418,22 +418,6 @@ theorem inverseResidual_comp_ideal (c : Ditˣ) (B : Matrix Dit Dit ℂ) :
   change B * U * Uᴴ = B
   rw [Matrix.mul_assoc, h, Matrix.mul_one]
 
-/-- Passing to the post-layer representation retains the very same
-Kraus index type, without adding one alternative for each column. -/
-noncomputable abbrev inverseResidualFamily (c : Ditˣ) (N : KrausFamily Dit Dit) :
-    KrausFamily Dit Dit :=
-  ⟨N.Index, fun n => inverseResidual c (N.op n)⟩
-
-/-- On the compiled output layout the post-layer factor is placed on
-the actual data port, with every other port and the reference untouched. -/
-theorem inverseReplacement_outputAction (c : I → Ditˣ) (i : I)
-    (F : Matrix Dit Dit ℂ) (v : R × Out → ℂ) :
-    onData (fourierReplacement .inverse c i F) v =
-      outputAction (ManyBody.placeAt (dataAddress (p := p) i) (inverseResidual (c i) F))
-        (onData (weightedFourierCircuit p c).adjoint.op v) := by
-  rw [fourierReplacement_post, fourierLayer_inverse, onData_mul, onData_placeAt]
-  rfl
-
 /-- Only the inverse Fourier layer contains a replacement. The
 first Fourier layer, syndrome extraction and its feedback are ideal. -/
 noncomputable def inverseReplacementPhaseBranch (c : I → Ditˣ)
@@ -544,67 +528,7 @@ theorem oneSiteWeyl_recovered (α : W) (ha : Function.Injective α)
     simp [forwardPhase]
   simp only [hzero, zero_dotProduct, AddChar.map_zero_eq_one, one_mul, smul_smul, mul_assoc]
 
-/-- A coherent one-site residual is corrected without choosing a
-different scalar for each logical state. The logical input may be
-entangled with the reference throughout both recovery pairs. -/
-theorem oneSiteResidual_recovered (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (rX rZ : W) (i : I) (M : Matrix W W ℂ)
-    (hM : M ∈ ManyBody.supportedOperators (fun _ : I => Dit) {i}) :
-    let C := reedSolomon α (d + 1)
-    let D := reedSolomon α (2 * d + 1)
-    let c := polynomialFourierWeights p α ha h₀
-    ∃ γ : ℂ, ∀ ψ : R × Dit → ℂ,
-      idealPhaseBranch c D rZ (idealDitBranch C rX
-        (wordAction M (polynomialJointKet α h₀ d ψ))) =
-      γ • polynomialJointKet α h₀ d ψ := by
-  intro C D c
-  obtain ⟨β, hβ⟩ := terminalMatrix_span i M hM
-  let w (t : Dit × Dit × Dit) : ℂ :=
-    QuditPauli.phaseChar p t.2.2 * syndromeTarget C.toAddSubgroup (rX - Pi.single i t.1) *
-      syndromeTarget D.toAddSubgroup (rZ - weightedFourierPhaseShift p c (Pi.single i t.2.1))
-  refine ⟨∑ t, β t * w t, fun ψ => ?_⟩
-  let enc := polynomialJointKet α h₀ d ψ
-  change idealPhaseBranch c D rZ (idealDitBranch C rX (terminalAction enc M)) = _
-  rw [hβ, map_sum, map_sum, map_sum]
-  simp only [map_smul]
-  have h (t : Dit × Dit × Dit) :
-      idealPhaseBranch c D rZ (idealDitBranch C rX
-        (terminalAction enc (terminalMatrix i t.1 t.2.1 t.2.2))) = w t • enc :=
-    oneSiteWeyl_recovered α ha h₀ hm hd rX rZ i t.1 t.2.1 t.2.2 ψ
-  simp only [h, smul_smul, Finset.sum_smul]
-  rfl
-
 variable [Fintype R] [DecidableEq R]
-
-/-- For the actual native prefix and physical wait, replacing one
-active inverse-Fourier gate in the freshly appended pair leaves exactly
-one addressed residual after the previously certified encoded branch.
-The same reference matrix works for every replacement at this site. -/
-theorem native_inverseReplacement_residual (sX sZ : Schedule I) (α : W)
-    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ}
-    (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (e₁ e₂ : Fin (2 * d) ↪ I) (l₁ : Initializer p e₁) (l₂ : Initializer p e₂)
-    (K : KrausFamily PUnit Dit) (j k l i : I) (hjk : j ≠ k)
-    (i₁ : (nativeSource (R := R) α ha h₀ e₁ l₁ K).Index)
-    (i₂ : (nativeSource (R := R) α ha h₀ e₂ l₂ (KrausFamily.prepare 0)).Index)
-    (bX bZ rX rZ : W) (u : Env × Env) (M : Matrix Dit Dit ℂ) :
-    ∃ A : Matrix R R ℂ, ∀ (F : Matrix Dit Dit ℂ) (ψ : R × Dit → ℂ),
-      inverseReplacementRecovery α ha h₀ d rX rZ u l i M F
-        (polynomialPrefix sX sZ α ha h₀ d e₁ e₂ l₁ l₂ K
-          j k hjk bX bZ ψ (i₁, i₂)) =
-      wordAction (ManyBody.placeAt i
-        (inverseResidual (polynomialFourierWeights p α ha h₀ i) F))
-        (polynomialJointKet α h₀ d (referenceAction A ψ)) := by
-  let L : Matrix W W ℂ := ManyBody.placeAt (X := fun _ : I => Dit) l M
-  have hL : L ∈ ManyBody.supportedOperators (fun _ : I => Dit) {l} :=
-    ManyBody.placeAt_mem_supportedOperators (X := fun _ : I => Dit) l M
-  obtain ⟨A, hA⟩ := FactoryTerminalWeylBudget.native_terminal_referenceOnly
-    (R := R) sX sZ α ha h₀ hm hd e₁ e₂ l₁ l₂ K j k l hjk i₁ i₂ bX bZ rX rZ u L hL
-  refine ⟨A, fun F ψ => ?_⟩
-  rw [inverseReplacementRecovery_eq, addressedDataRecovery_eq]
-  exact congrArg (wordAction (ManyBody.placeAt i
-    (inverseResidual (polynomialFourierWeights p α ha h₀ i) F))) (hA ψ)
 
 end Polynomial
 

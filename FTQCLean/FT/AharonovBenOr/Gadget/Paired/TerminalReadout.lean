@@ -188,22 +188,6 @@ theorem readoutCopyOutside_report_support
   exact Prod.ext (hb none q.1 (left_ne_zero_of_mul hc)).symm
     (hb (some ()) q.2 (right_ne_zero_of_mul hc)).symm
 
-/-- All coherent terms may share a record. The radius is imposed on
-each term before summing, never on the union of different terms. -/
-theorem coherentReadoutResponse_support {S J : Type} [Fintype J]
-    (α : U) (hi : Function.Injective α) (hα : ∀ i, α i ≠ 0)
-    {d : ℕ} (hd : d < Fintype.card I) {E : Finset I}
-    (k : PairReportKernel (p := p) E)
-    (D : S → J → Finset I) (M : S → J → Matrix W W ℂ)
-    (hD : ∀ s j, 2 * (D s j ∪ E).card ≤ Fintype.card I - (d + 1))
-    (hM : ∀ s j, ReadoutCopyOutside (D s j) (M s j))
-    (s : S) (raw report : W) (hk : k.weight raw report ≠ 0)
-    (q : Q) (hq : q ≠ reportedPairLabel α d report) :
-    ((∑ j, M s j) * readoutCode α hα d) raw q = 0 := by
-  rw [Matrix.sum_mul, Matrix.sum_apply]
-  exact sum_eq_zero fun j _ =>
-    readoutCopyOutside_report_support α hi hα hd (hD s j) k _ (hM s j) hk q hq
-
 end
 
 end FTQCLean.AharonovBenOr.TwoBlockSumBoundary
@@ -270,30 +254,6 @@ theorem terminalHistory_copy_of_faultPorts (steps : List (Step X)) {D : Finset I
       have hs := readoutCopyOutside_mul (ih hr hrest)
         (readoutCopyOutside_of_supported hF hhead)
       simpa only [evalHistory, Step.op, union_self] using hs
-
-/-- A fully summed native replacement pattern, followed by a correlated
-classical report kernel, implements exact destructive logical readout
-whenever its addressed support lies within the decoding radius. No
-completeness or copy hypothesis is imposed separately on each outcome. -/
-theorem nativeTerminal_eq_ideal {R : Type} {gs : List (Gate X)} {K : Fin gs.length → Type}
-    [∀ i, Fintype (K i)] (P : NativeKrausPattern gs K)
-    (α : U) (hi : Function.Injective α) (hα : ∀ i, α i ≠ 0)
-    {d : ℕ} (hd : d < Fintype.card I) {D E : Finset I}
-    (k : PairReportKernel (p := p) E)
-    (hg : ∀ g ∈ gs, ReadoutCopyOutside (∅ : Finset I) g.op)
-    (hf : ∀ u, faultPorts (P.steps u) ⊆ region D)
-    (hcard : 2 * (D ∪ E).card ≤ Fintype.card I - (d + 1))
-    (ψ : R × Q → ℂ) (q : Q) :
-    decodedReferenceBlock α d k
-      (applyReadoutResponse (fun u => P.operator u * readoutCode α hα d) ψ) q =
-      idealOutput (fun r => ψ (r, q)) := by
-  apply decodedReferenceBlock_eq_ideal_of_support
-  · intro u raw report hk v hv
-    apply readoutCopyOutside_report_support α hi hα hd hcard k _ _ hk v hv
-    exact terminalHistory_copy_of_faultPorts (P.steps u)
-      (by simpa only [P.steps_schedule] using hg) (hf u)
-  · exact readoutBasisComplete_of_encoded_kraus _ (readoutCode_isometry α hi hα hd)
-      P.operator P.operator_complete
 
 /-- Charge original marked locations once, then project their physical
 ports to paired report columns. Idle locations are not erased. -/

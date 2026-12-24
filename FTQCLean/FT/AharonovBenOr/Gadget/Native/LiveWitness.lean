@@ -324,12 +324,6 @@ theorem successorColumns_eq_cover (clock : PairedClock s post ↪ A) (f : Finset
       · exact Or.inr ⟨u, h, hi⟩
     · simp [successorFoot] at hi
 
-theorem successorColumns_card_le_draw (clock : PairedClock s post ↪ A) (f : Finset A) :
-    (successorColumns clock f).card ≤ f.card := by
-  rw [successorColumns_eq_cover]
-  simpa only [one_mul] using OccurrenceCover.card_columns_le clock (successorFoot clock) f 1
-    (successorFoot_card_le_one clock)
-
 theorem successorColumns_mono_draw (clock : PairedClock s post ↪ A)
     {f g : Finset A} (h : f ⊆ g) : successorColumns clock f ⊆ successorColumns clock g := by
   rw [successorColumns_eq_cover, successorColumns_eq_cover]

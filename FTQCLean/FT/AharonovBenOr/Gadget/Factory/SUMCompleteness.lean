@@ -610,45 +610,6 @@ theorem nativeDitSUM_sum_dot (sX sZ tX tZ : Schedule I) (α : W)
       kraus_sum_dot T (physicalPrefix_isTP sX sZ α ha h₀ e₁ e₂ l₁ l₂ hK bX bZ j k hjk) _ _
     _ = _ := polynomialJoint_dot α ha h₀ (by omega) _ _
 
-/-- Keeping an arbitrary function of the actual fine record gives a
-reference instrument that is complete when outcomes are ignored. -/
-theorem nativeDitSUM_referenceTP {G : Type} [DecidableEq G]
-    (sX sZ tX tZ : Schedule I) (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (e₁ e₂ : Fin (2 * d) ↪ I) (l₁ : Initializer p e₁) (l₂ : Initializer p e₂)
-    {K : KrausFamily PUnit Dit} (hK : K.IsTP) (bX bZ aX aZ : W) (j k : I) (hjk : j ≠ k)
-    (f : Cut I) (hf : f.visits = tX.visits) {N : KrausFamily (Ports f p) (Ports f p)}
-    (hN : N.IsTP)
-    (report : (physicalPrefix (R := R) sX sZ α ha h₀ e₁ e₂ l₁ l₂ K bX bZ j k hjk).Index ×
-      Banks × N.Index × Banks × W → G) :
-    let E := (physicalPrefix (R := R) sX sZ α ha h₀ e₁ e₂ l₁ l₂ K bX bZ j k hjk).Index ×
-      Banks × N.Index × Banks × W
-    let B := nativeDitSUMBranch (R := R) sX sZ tX tZ α ha h₀ e₁ e₂ l₁ l₂ K
-      bX bZ aX aZ j k hjk f N
-    ∃ A : E → Matrix R R ℂ, (⟨E, A⟩ : KrausFamily R R).IsTP ∧ ∀ g : G,
-      reportedColumns B report g = reportedReference A report g := by
-  intro E B
-  have hs (i : E) : ∃ A : Matrix R R ℂ, ∀ ψ, B i ψ = referenceTensor A *ᵥ ψ := by
-    rcases i with ⟨t, u, n, b, x⟩
-    obtain ⟨A, hA⟩ := native_replacedDit_referenceOnly (R := R) sX sZ tX tZ α ha h₀ hm hd
-      e₁ e₂ l₁ l₂ K j k hjk t.1 t.2 bX bZ aX aZ u b x f hf
-      (sumPort f (N.op n)) (sumPort_supported f (N.op n))
-    refine ⟨A, fun ψ => ?_⟩
-    change decodedDitSUM sX sZ tX tZ α ha h₀ e₁ e₂ l₁ l₂ K j k hjk t.1 t.2
-      bX bZ aX aZ u b x f (sumPort f (N.op n)) ψ = _
-    dsimp only [decodedDitSUM]
-    rw [hA ψ, referenceTensor_mulVec]
-    funext ⟨r, l⟩
-    exact congrFun (decodeLabel_polynomialJointKet α ha h₀ (by omega) (referenceAction A ψ) r) l
-  choose A hA using hs
-  refine ⟨A, ?_, fun g => reportedColumns_eq_reference B A hA report g⟩
-  apply reference_isTP_of_joint_dot (0 : Dit)
-  intro v w
-  have h := nativeDitSUM_sum_dot sX sZ tX tZ α ha h₀ hm hd e₁ e₂ l₁ l₂ hK
-    bX bZ aX aZ j k hjk f hf hN v w
-  change (∑ i, star (B i v) ⬝ᵥ B i w) = star v ⬝ᵥ w at h
-  simpa only [hA] using h
-
 end Native
 
 end FTQCLean.AharonovBenOr.FactoryDitSUMCompleteness

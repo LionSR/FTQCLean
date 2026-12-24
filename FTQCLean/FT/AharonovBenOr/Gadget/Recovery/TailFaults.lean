@@ -823,12 +823,6 @@ noncomputable def stitchedWeylSpan {R : Type} (D : Finset I) (ψ : R × W → �
   Submodule.span ℂ {w | ∃ a z : W, wordSupport a ⊆ D ∧ wordSupport z ⊆ D ∧
     ∃ η : Env × Env → ℂ, w = bothSpectators (dataWeyl a z ψ) η}
 
-theorem stitchedWeylSpan_mono {R : Type} {D E : Finset I} (h : D ⊆ E) (ψ : R × W → ℂ) :
-    stitchedWeylSpan D ψ ≤ stitchedWeylSpan E ψ := by
-  refine Submodule.span_le.mpr ?_
-  rintro _ ⟨a, z, ha, hz, η, rfl⟩
-  exact Submodule.subset_span ⟨a, z, ha.trans h, hz.trans h, η, rfl⟩
-
 private theorem attached_span_le_stitched {R : Type} (D : Finset I) (ψ : R × W → ℂ)
     (η : Env → ℂ) : weylSetSpan D (attachEarlier ψ η) ≤ stitchedWeylSpan D ψ := by
   refine Submodule.span_le.mpr ?_
@@ -887,38 +881,6 @@ theorem TailHistory.after_weylSetSpan {R : Type} {C : LinearCode (ZMod p) I} {q 
   have hcast : ((2 * hammingNorm (t + z) + 1 : ℕ) : ℕ∞) ≤ ((2 * q + 1 : ℕ) : ℕ∞) := by
     exact_mod_cast hn
   exact H.phaseRun_weyl c b a (t + z) D ha h (hcast.trans hd) v hv raw
-
-/-- Simultaneous arbitrary replacements in both actual compiled tails.
-The first ordinary dit correction removes the incoming shift. The
-second extraction uses the sharp supported-label phase budget of
-the first history. Faults in its own later tail increase only the
-union of output error coordinates. The statement holds on every pair
-of actual raw outcomes, with both spectator banks and a live reference. -/
-theorem stitched_tail_histories {R : Type}
-    {B C : LinearCode (ZMod p) I} {qX qZ : ℕ} {sX sZ : Schedule I}
-    {waitsX waitsZ : List Ports}
-    (HX : TailHistory B qX sX.order waitsX) (HZ : TailHistory C qZ sZ.order waitsZ)
-    (c : I → (ZMod p)ˣ) (e z bX bZ : W) (he : hammingNorm e ≤ qX)
-    (hX : ((2 * hammingNorm e + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (B : Set W))
-    (hz : phaseBudget HX.coordinates z ≤ qZ)
-    (hZ : ((2 * qZ + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    (ψ : R × W → ℂ) (hψ : ∀ y, ψ y ≠ 0 → y.2 ∈ B)
-    (hF : ∀ y, wordAction (weightedFourierCircuit p c).op ψ y ≠ 0 → y.2 ∈ C)
-    (rawX rawZ : Raw I p) :
-    let ψ' : R × B → ℂ := fun y => dataWeyl 0 z ψ (y.1, y.2.val)
-    let w := selectRaw rawX (runTail B sX.visits e bX ψ' (evalHistory HX.steps))
-    selectRaw rawZ (HZ.phaseRun c bZ (keepEarlierPorts w)) ∈
-      stitchedWeylSpan (HX.coordinates ∪ HZ.coordinates) ψ := by
-  intro ψ' w
-  apply HZ.after_weylSetSpan c z bZ HX.coordinates hz hZ ψ hF w _ rawZ
-  have hψz : ∀ y, dataWeyl 0 z ψ y ≠ 0 → y.2 ∈ B := by
-    rintro ⟨r, x⟩ hx
-    apply hψ (r, x)
-    intro h
-    apply hx
-    simp [dataWeyl, h]
-  have h := HX.recovered e bX he hX ψ' rawX
-  rwa [show extendCode B ψ' = _ from extendCode_restrict B _ hψz] at h
 
 end
 

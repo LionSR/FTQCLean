@@ -174,26 +174,6 @@ noncomputable def seedFaultBank (α : W) (hα : Function.Injective α)
   ∏ r, if r = copy then (targetPrepare α hα h₀ s *ᵥ seedInitializationKet p (s j) a) (t r)
     else targetPrepare α hα h₀ s (t r) 0
 
-/-- The fault matrix passed to the common resource budget for a native
-seed initializer. Its physical site is the original seed, in that bank. -/
-noncomputable def seedLoad (α : W) (s : Fin k ↪ I) (copy : I) (j : Fin k) (a : ZMod p → ℂ) :
-    LoadFault I p :=
-  .target copy (s j) (Matrix.diagonal (seedMultiplier α (s j) a))
-
-theorem seedFaultBank_eq (α : W) (hα : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (s : Fin k ↪ I) (copy : I) (j : Fin k) (a : ZMod p → ℂ)
-    (t : Raw I p) :
-    seedFaultBank α hα h₀ s copy j a t =
-      seedMultiplier α (s j) a (t copy (s j)) * uniformBank (reedSolomon α k) t := by
-  classical
-  rw [seedFaultBank, uniformBank,
-    ← Finset.mul_prod_erase _ _ (Finset.mem_univ copy),
-    ← Finset.mul_prod_erase (Finset.univ : Finset I) _ (Finset.mem_univ copy),
-    ite_eq_left rfl, targetPrepare_seedInitialization, mul_assoc]
-  congr 2
-  exact Finset.prod_congr rfl (fun r hr => by
-    rw [ite_eq_right (Finset.mem_erase.mp hr).1, targetPrepare_zero])
-
 end FTQCLean.AharonovBenOr.RecoveryResourceBoundary
 
 section
@@ -296,47 +276,6 @@ noncomputable def nativeRun (sX sZ : Schedule I) (α : W) (hα : Function.Inject
       (nativeTargetBank α hα h₀ seedsZ)
       (wordAction (weightedFourierCircuit p c).op (keepEarlierPorts first)))
 
-/-- Two distinct checks combine incoming errors and resource locations.
-A target disturbance consumes the same coordinate budget as the
-incoming shift. An earlier tail disturbance enters the later phase
-budget. The last tail affects only the outgoing residual. -/
-theorem nativeRun_recovered (sX sZ : Schedule I) (α : W) (hα : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
-    (seedsX : Fin (d + 1) ↪ I) (seedsZ : Fin (2 * d + 1) ↪ I)
-    (fX fZ : LoadFault I p) (bX bZ e z : W)
-    (hx : phaseBudget fX.targetSites e ≤ d)
-    (hz : phaseBudget ((fX.targetSites ∪ fX.tailSites) ∪ fZ.targetSites) z ≤ d / 2)
-    (ψ : R × ZMod p → ℂ) (rawX rawZ : Raw I p) :
-    let v := polynomialJointKet α h₀ d ψ
-    selectBoth p rawX rawZ (nativeRun sX sZ α hα h₀ seedsX seedsZ fX fZ bX bZ
-      (dataWeyl e z v)) ∈
-        stitchedWeylSpan (((fX.targetSites ∪ fX.tailSites) ∪ fZ.targetSites) ∪ fZ.tailSites) v := by
-  intro v
-  let c := polynomialFourierWeights p α hα h₀
-  let B := reedSolomon α (d + 1)
-  let C := reedSolomon α (2 * d + 1)
-  let D := fX.targetSites ∪ fX.tailSites
-  let E := (D ∪ fZ.targetSites) ∪ fZ.tailSites
-  have hB : ∀ y, v y ≠ 0 → y.2 ∈ B := polynomialJointKet_support α h₀ d ψ
-  have hC : ∀ y, wordAction (weightedFourierCircuit p c).op v y ≠ 0 → y.2 ∈ C := by
-    simpa only [c, v, C, show Fintype.card I - d = 2 * d + 1 by omega] using
-      polynomial_rotated_support α hα h₀ (d := d) (by omega) ψ
-  have hX := radius_le_minDist p α hα (k := d + 1) (q := d) (by omega) (by omega)
-  have hZ := radius_le_minDist p α hα (k := 2 * d + 1) (q := d / 2) (by omega) (by omega)
-  change selectBoth p rawX rawZ (nativeRun sX sZ α hα h₀ seedsX seedsZ fX fZ bX bZ
-    (dataWeyl e z v)) ∈ stitchedWeylSpan E v
-  apply selectBoth_stitched
-  unfold nativeRun
-  dsimp only
-  rw [← fX.run_native sX α hα h₀ seedsX, ← fZ.run_native sZ α hα h₀ seedsZ]
-  let w := fX.run sX B d bX (dataWeyl e z v)
-  let L := rotateRun (R := R × Env) p c (fZ.run sZ C (d / 2) bZ)
-  change L (keepEarlierPorts w) ∈ stitchedWeylSpan E v
-  refine branch_after_weylSetSpan c z D E v hC L ?_ w (fX.run_weyl sX B d bX e z hx hX v hB)
-  intro a t ha ht v' hv'
-  exact rotated_run_weyl fZ sZ C (d / 2) c bZ a (t + z) D ha
-    ((phaseBudget_add_le_union D fZ.targetSites z t ht).trans hz) hZ v' hv'
-
 /-- A preparation fault can be in the first or the second half.
 Each constructor keeps its own originally addressed initializer. -/
 abbrev OneLoadFault (I : Type) (p : ℕ) [Fintype I] [Fact p.Prime] :=
@@ -426,46 +365,10 @@ theorem loadedHalf_oneTarget_local (s : Schedule I) (C : LinearCode (ZMod p) I)
   apply congrArg (ψ (r, x) * ·)
   exact Finset.sum_congr rfl fun v _ => by rw [hright, mul_assoc]
 
-/-- Report j directly drives the jth correction or reserve exchange.
-There is no report-majority step in this compiled circuit. -/
-theorem terminal_data_apply (s : Schedule I) (C : LinearCode (ZMod p) I) (q : ℕ)
-    (b : W) (x : In) (j : I) :
-    readData (terminal C q s.order b x) j =
-      if hammingNorm (correctionLeader C (fun i => x (some j, i))) ≤ q then
-        x (none, j) - correctionLeader C (fun i => x (some j, i)) j else b j := by
-  let z := coordinateInputs C q x b
-  let e := correctionLeader C (fun i => x (some j, i))
-  have h := congrFun
-    (PrivateReports.reportAndUse_terminal C q s.order s.order_nodup s.all_lanes x b)
-    (j, .data)
-  change readData (terminal C q s.order b x) j =
-    schedulePerm (CoordinateRecovery.recoverySchedule s.order) z (j, .data) at h
-  rw [h, CoordinateRecovery.recoverySchedule_apply s.order s.order_nodup j (s.all_lanes j)]
-  by_cases ha : hammingNorm e ≤ q
-  · have hr : z (j, .reject) = 0 := ite_eq_right (not_lt_of_ge ha)
-    rw [CoordinateRecovery.laneSchedule_accept j z hr rfl, Function.update_self, ite_eq_left ha]
-    exact (sub_eq_add_neg _ _).symm
-  · have hr : z (j, .reject) = 1 := ite_eq_left (Nat.lt_of_not_ge ha)
-    rw [CoordinateRecovery.laneSchedule_reject j z hr rfl, Function.update_of_ne (by simp),
-      Function.update_self, ite_eq_right ha]
-    rfl
-
 /-- The injective physical routing of the entire input basis. -/
 noncomputable def basisOutput (s : Schedule I) (C : LinearCode (ZMod p) I) (q : ℕ) (b : W)
     (x : In) : Out :=
   terminal C q s.order b (schedulePerm (extractionSchedule s.visits) x)
-
-theorem basisOutput_injective (s : Schedule I) (C : LinearCode (ZMod p) I) (q : ℕ) (b : W) :
-    Function.Injective (basisOutput s C q b) := by
-  intro x y h
-  apply (schedulePerm (extractionSchedule s.visits)).injective
-  let v := schedulePerm (extractionSchedule s.visits) x
-  let w := schedulePerm (extractionSchedule s.visits) y
-  have he := (schedulePerm (PrivateReports.reportAndUse C q s.order)).injective h
-  funext ⟨a, i⟩
-  cases a with
-  | none => exact congrFun he (i, .inr 0)
-  | some j => exact congrFun he (PrivateReports.rawSite j i)
 
 private theorem basisOutput_entry (s : Schedule I) (C : LinearCode (ZMod p) I)
     (q : ℕ) (b : W) (x : In) (y : Out) :
@@ -631,24 +534,6 @@ noncomputable def unscaleReplacement (α : W) (h₀ : ∀ i, α i ≠ 0) (i : I)
   Matrix.piKronecker (Function.update
     (fun j => Qudit.permMatrix (Equiv.divRight₀ (α j) (h₀ j))) i K)
 
-theorem unscaleReplacement_post (α : W) (h₀ : ∀ i, α i ≠ 0) (i : I)
-    (K : Matrix (ZMod p) (ZMod p) ℂ) :
-    unscaleReplacement α h₀ i K =
-      ManyBody.placeAt i (K * (Qudit.permMatrix (Equiv.divRight₀ (α i) (h₀ i)))ᴴ) *
-        nodeUnscale α h₀ := by
-  rw [unscaleReplacement, nodeUnscale, ManyBody.placeAt_eq_piKronecker, piKronecker_mul]
-  congr 1
-  funext j
-  by_cases h : j = i
-  · subst j
-    have hU : (Qudit.permMatrix (Equiv.divRight₀ (α i) (h₀ i)))ᴴ *
-        Qudit.permMatrix (Equiv.divRight₀ (α i) (h₀ i)) = 1 :=
-      Matrix.mem_unitaryGroup_iff'.mp
-        (Qudit.permMatrix_mem_unitaryGroup (Equiv.divRight₀ (α i) (h₀ i)))
-    simp only [Function.update_self]
-    rw [Matrix.mul_assoc, hU, mul_one]
-  · simp only [Function.update_of_ne h, one_mul]
-
 /-- The three preparation cuts retain their original gate or
 initializer; only one block is prepared by this faulty program. -/
 inductive TargetFault (α : W) (hα : Function.Injective α)
@@ -721,59 +606,6 @@ private theorem nonseed_column (α : W) (hα : Function.Injective α)
   exact (seedFourier_nonseed_column seeds i b (F.symm y)).trans
     ((congrArg (fun t : W => U t 0) hv).symm.trans
       (congrArg (fun t : W => U (F.symm t) 0) hscale).symm)
-
-/-- A changed nonseed blank yields the indicated coherent sum of
-single-coordinate translations of the uniform prepared target. Its
-translation survives the complete native fill because that wire is
-never a control. The terminal scaling rescales the displacement. -/
-theorem TargetFault.nonseed_ket (α : W) (hα : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (seeds : Fin k ↪ I) (i : Outside seeds) (a : ZMod p → ℂ) (x : W) :
-    (TargetFault.nonseed i a : TargetFault α hα h₀ seeds).ket x =
-      ∑ b : ZMod p, a b *
-        syndromeTarget (reedSolomon α k).toAddSubgroup (x - Pi.single i.val (b / α i.val)) := by
-  classical
-  have hseed : seedInitializationKet p i.val a =
-      ∑ b : ZMod p, a b • (Pi.single (Pi.single i.val b : W) 1 : W → ℂ) := by
-    funext y
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.single_apply, mul_ite, mul_one,
-      mul_zero]
-    by_cases hy : ∀ j ≠ i.val, y j = 0
-    · have h (b : ZMod p) : y = Pi.single i.val b ↔ b = y i.val := by
-        constructor
-        · intro he
-          exact (by simpa using (congrFun he i.val).symm)
-        · rintro rfl
-          funext j
-          by_cases hj : j = i.val
-          · subst j
-            simp
-          · rw [hy j hj, Pi.single_eq_of_ne hj]
-      have hprod := Finset.mul_prod_erase (Finset.univ : Finset I)
-        (fun j => if j = i.val then a (y j) else (Pi.single (0 : ZMod p) 1 : ZMod p → ℂ) (y j))
-        (Finset.mem_univ i.val)
-      rw [seedInitializationKet, ← hprod, ite_eq_left rfl]
-      have h1 : (∏ j ∈ Finset.univ.erase i.val,
-          if j = i.val then a (y j) else (Pi.single (0 : ZMod p) 1 : ZMod p → ℂ) (y j)) = 1 := by
-        apply Finset.prod_eq_one
-        intro j hj
-        have hn := (Finset.mem_erase.mp hj).1
-        simp [hn, hy j hn]
-      rw [h1, mul_one]
-      simp only [h, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-    · push Not at hy
-      obtain ⟨j, hj, hz⟩ := hy
-      have hprod : seedInitializationKet p i.val a y = 0 := by
-        exact Finset.prod_eq_zero (Finset.mem_univ j) (by simp [hj, hz])
-      rw [hprod, eq_comm]
-      apply Finset.sum_eq_zero
-      intro b _
-      exact ite_eq_right (fun h => hz (by simpa [Pi.single_eq_of_ne hj] using congrFun h j))
-  change (targetPrepare α hα h₀ seeds *ᵥ seedInitializationKet p i.val a) x = _
-  rw [hseed, Matrix.mulVec_sum]
-  simp only [Finset.sum_apply, Matrix.mulVec_smul, Matrix.mulVec_single_one, Pi.smul_apply,
-    Matrix.col_apply, smul_eq_mul]
-  exact Finset.sum_congr rfl fun b _ => by
-    rw [nonseed_column α hα h₀ seeds i b x, targetPrepare_zero]
 
 /-- Prepare every actual copy target, with one marked location in
 one target circuit. Its boundary ket can enter the existing recovery

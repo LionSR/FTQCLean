@@ -512,38 +512,6 @@ private theorem exists_placeAt {i : I} {E : Matrix W W ℂ}
   ext x y
   simp [Matrix.submatrix_apply, e]
 
-/-- Every coherent one-site-error operator on the marked input word
-survives the two scheduled halves in the shift-only span. Uniform
-one-unit headroom is sufficient even when the fault coordinate
-differs between summands. No fixed site is inferred for their sum. -/
-theorem run_siteErrors (sX sZ : Schedule I) (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
-    (bX bZ e z : W) (j : I) (E : Matrix W W ℂ)
-    (hE : E ∈ siteErrors (fun _ : I => ZMod p) 1)
-    (hx : hammingNorm e + 1 ≤ d) (hz : hammingNorm z + 1 ≤ d / 2)
-    (ψ : R × ZMod p → ℂ) (rawX rawZ : Raw I p) :
-    let v := polynomialJointKet α h₀ d ψ
-    let S := syndromeTarget (reedSolomon α (d + 1)).toAddSubgroup
-    selectBoth p rawX rawZ (run p sX sZ α ha h₀ d bX bZ j
-      (targetInput p (dataWeyl e z v) S E)) ∈ oneSiteShifted p v := by
-  intro v S
-  apply selectBoth_oneSiteShifted
-  let L := (run p sX sZ α ha h₀ d bX bZ j).comp (targetInput p (dataWeyl e z v) S)
-  change E ∈ (oneSiteShifted p v).comap L
-  rw [siteErrors_eq_span] at hE
-  refine (Submodule.span_le.mpr ?_) hE
-  intro A hA
-  have : Nonempty I := ⟨j⟩
-  obtain ⟨i, hi⟩ := Finset.card_le_one_iff_subset_singleton.mp
-    (show A.opSupport.card ≤ 1 from hA)
-  obtain ⟨B, rfl⟩ := exists_placeAt p ((isSupportedOn_opSupport A).mono hi)
-  have he : phaseBudget {i} e ≤ d :=
-    ((phaseBudget_le_sum {i} e).trans (by simpa only [Finset.card_singleton] using hx))
-  have hz' : phaseBudget {i} z ≤ d / 2 :=
-    ((phaseBudget_le_sum {i} z).trans (by simpa only [Finset.card_singleton] using hz))
-  exact Submodule.mem_iSup_of_mem i
-    (run_site p sX sZ α ha h₀ hm bX bZ e z j i B he hz' ψ)
-
 omit [DecidableEq I] in
 /-- Two radius-one labels compatible with the same translated raw
 record must agree. This is a fixed incoming frame statement. -/
@@ -615,32 +583,6 @@ theorem finish_generator_phaseCoset (s : Schedule I) (C : LinearCode (ZMod p) I)
   rw [hr] at h
   exact h
 
-omit [DecidableEq I] in
-/-- At fixed incoming shifts, the claimed cosets of the two raw
-records can identify at most one radius-one shift/phase pair. No
-orthogonality is inferred across distinct incoming frames. -/
-theorem twoCosets_identify (C₁ C₂ : LinearCode (ZMod p) I) (c : I → (ZMod p)ˣ)
-    (e z r₁ r₂ a a' t t' : W)
-    (hd₁ : (3 : ℕ∞) ≤ ClassicalCode.minDist (C₁ : Set W))
-    (hd₂ : (3 : ℕ∞) ≤ ClassicalCode.minDist (C₂ : Set W))
-    (ha : hammingNorm a ≤ 1) (ha' : hammingNorm a' ≤ 1)
-    (ht : hammingNorm t ≤ 1) (ht' : hammingNorm t' ≤ 1)
-    (h₁ : r₁ - e - a ∈ C₁) (h₁' : r₁ - e - a' ∈ C₁)
-    (h₂ : r₂ - weightedFourierPhaseShift p c z - weightedFourierPhaseShift p c t ∈ C₂)
-    (h₂' : r₂ - weightedFourierPhaseShift p c z - weightedFourierPhaseShift p c t' ∈ C₂) :
-    (a, t) = (a', t') := by
-  have hA := oneSite_coset_unique p C₁ e r₁ a a' hd₁ ha ha' h₁ h₁'
-  have hT := oneSite_coset_unique p C₂ (weightedFourierPhaseShift p c z) r₂
-    (weightedFourierPhaseShift p c t) (weightedFourierPhaseShift p c t') hd₂
-    (by simpa only [hammingNorm_weightedFourierPhaseShift] using ht)
-    (by simpa only [hammingNorm_weightedFourierPhaseShift] using ht') h₂ h₂'
-  refine Prod.ext hA (funext fun i => ?_)
-  have hi := congrFun hT i
-  change -t i / (c i : ZMod p) = -t' i / (c i : ZMod p) at hi
-  apply neg_injective
-  simpa only [div_mul_cancel₀ _ (c i).ne_zero] using
-    congrArg (fun a : ZMod p => a * (c i : ZMod p)) hi
-
 end FTQCLean.AharonovBenOr.RecoveryCoherentMarkedTarget
 
 end
@@ -699,42 +641,11 @@ theorem supply_gram (K : KrausFamily R (W × R)) (j : K.Index) :
 
 variable {F : Type} [DecidableEq F]
 
-omit [DecidableEq R] in
-/-- The actual source report effect acts on the factory input tensor
-the data identity. The result does not assume independence of inputs. -/
-theorem supply_reportEffect (K : KrausFamily R (W × R)) (report₀ : K.Index → F) (f : F) :
-    reportEffect (supply p K) report₀ f =
-      reportEffect K report₀ f ⊗ₖ (1 : Matrix W W ℂ) := by
-  ext ⟨r, x⟩ ⟨r', x'⟩
-  simp only [reportEffect, Matrix.sum_apply, Matrix.kronecker_apply]
-  rw [Finset.sum_mul]
-  apply Finset.sum_congr rfl
-  intro k _
-  exact congrArg (fun M : Matrix (R × W) (R × W) ℂ => M (r, x) (r', x'))
-    (supply_gram p K k)
-
 /-- The exact rotated source family. Rotation preserves the effect
 of each source alternative separately. -/
 noncomputable abbrev rotateSource (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     (K : KrausFamily R (W × R)) : KrausFamily R (W × R) :=
   replaceOps K (fun j => fourierWithReference (R := R) p α ha h₀ * K.op j)
-
-theorem rotateSource_reportEffect (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    (K : KrausFamily R (W × R)) (report₀ : K.Index → F) (f : F) :
-    reportEffect (rotateSource p α ha h₀ K) report₀ f = reportEffect K report₀ f := by
-  apply reportEffect_of_gram
-  intro j _
-  rw [gram_mul, fourierWithReference_isometry p α ha h₀, Matrix.mul_one]
-
-/-- Feed the rotated native word into the actual named target copy
-of the addressed dit correction. Keep the original and later records
-as separate alternatives. -/
-noncomputable abbrev ditFromFactory (s : Schedule I) (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin (2 * d) ↪ I) (l : Initializer p e)
-    (K : KrausFamily PUnit D) (b : W) (j : I) : KrausFamily (R × W) Physical :=
-  let P : KrausFamily R Work := FactoryInitializerInstrument.initializerPrefix p α ha h₀ e l K
-  append s (reedSolomon α (d + 1)) d b j (supply p (rotateSource p α ha h₀ (readFactory P)))
-    (rpt P)
 
 end FTQCLean.AharonovBenOr.FactoryMarkedTarget
 
@@ -914,41 +825,6 @@ noncomputable abbrev nativeSource (α : W) (ha : Function.Injective α) (h₀ : 
     (K : KrausFamily PUnit (ZMod p)) : KrausFamily R (W × R) :=
   let P : KrausFamily R Work := FactoryInitializerInstrument.initializerPrefix p α ha h₀ e l K
   rotateSource p α ha h₀ (terminal p P)
-
-/-- At fixed native alternatives, the marked pair lies in the span
-of products of its two one-site target error spaces. The actual
-coefficients are a coherent sum over one shared intermediate reference,
-not two unrelated marginals and not a probabilistic mixture. -/
-theorem native_pair_column (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ}
-    (hm : Fintype.card I = 3 * d + 1) (hd : 1 ≤ d)
-    (e₁ e₂ : Fin (2 * d) ↪ I) (l₁ : Initializer p e₁) (l₂ : Initializer p e₂)
-    (K₁ K₂ : KrausFamily PUnit (ZMod p)) (j k : I) (hjk : j ≠ k)
-    (i : (nativeSource (R := R) α ha h₀ e₁ l₁ K₁).Index)
-    (l : (nativeSource (R := R) α ha h₀ e₂ l₂ K₂).Index)
-    (a r : R) (x y : W) :
-    let V₁ : KrausFamily R (W × R) := nativeSource α ha h₀ e₁ l₁ K₁
-    let V₂ : KrausFamily R (W × R) := nativeSource α ha h₀ e₂ l₂ K₂
-    let S := syndromeTarget (reedSolomon α (d + 1)).toAddSubgroup
-    let M := prepare j k hjk (supply p V₁) (fun _ => ()) (fun _ => V₂)
-    ∃ f g : R → W → ℂ, (∀ t, SelectedSupport p S (f t)) ∧
-      (∀ t, SelectedSupport p S (g t)) ∧ ∀ u v : W,
-      M.op ⟨i, l⟩ ((r, y), pairWords j k hjk (u, v)) (a, x) =
-        (1 : Matrix W W ℂ) y x * ∑ t, f t u * g t v := by
-  intro V₁ V₂ S M
-  refine ⟨fun t u => V₁.op i (u, t) a, fun t v => V₂.op l (v, r) t, ?_, ?_, ?_⟩
-  · intro t
-    exact FactoryInitializerInstrument.dit_slice_support p α ha h₀ hm hd e₁ l₁ K₁ i a t
-  · intro t
-    exact FactoryInitializerInstrument.dit_slice_support p α ha h₀ hm hd e₂ l₂ K₂ l t r
-  · intro u v
-    change (prepare j k hjk (supply p V₁) (fun _ => ()) (fun _ => V₂)).op
-      ⟨i, l⟩ ((r, y), pairWords j k hjk (u, v)) (a, x) = _
-    rw [prepare_op_apply, Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro t _
-    change V₂.op l (v, r) t * (V₁.op i (u, t) a * (1 : Matrix W W ℂ) y x) =
-      (1 : Matrix W W ℂ) y x * (V₁.op i (u, t) a * V₂.op l (v, r) t)
-    ring
 
 end Native
 

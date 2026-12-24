@@ -198,40 +198,12 @@ theorem nativeTerminal_sum_eq_ideal_of_record [Finite X] (i : X ≃ R × W) (c d
   rw [sum_encodedPair order hn ha α hα degree ψ]
   exact nativeTerminalBranch_factor i c d P α hα degree hn ha ψ D hc hd hv k
 
-/-- Exact replacement at a certified boundary: decoding both blocks
-early and applying the ideal gate equals allowing the actual noisy gate
-to run and decoding late. The comparison includes the reference and the
-unconditional weight of the old record. It makes no claim for a boundary
-whose remaining support cannot be corrected by the replacement decoder. -/
-theorem moveTerminal_past_nativeSUM [Finite X] (i : X ≃ R × W)
-    (c₀ d₀ c₁ d₁ : TerminalBlock I p)
-    (P : NativeKrausPattern (addressedSUM (p := p) order) K)
-    (α : U) (hα : ∀ x, α x ≠ 0) (degree : ℕ)
-    (hn : order.Nodup) (ha : ∀ x, x ∈ order)
-    (ψ : R × (ZMod p × ZMod p) → ℂ)
-    (hψ : jointPair (encodedPair α hα degree ψ) (encodedPair α hα degree ψ) = 1)
-    (D : Finset I)
-    (hc₀ : c₀.Fits D (Cket α hα degree)) (hd₀ : d₀.Fits D (Cket α hα degree))
-    (hc₁ : c₁.Fits (D ∪ nativeSUMColumns P) (Cket α hα degree))
-    (hd₁ : d₁.Fits (D ∪ nativeSUMColumns P) (Cket α hα degree))
-    {v : (R × F) × W → ℂ} (hv : RecordedPairSpan D (encodedPair α hα degree ψ) v) :
-    (∑ k, nativeTerminalBranch i c₁ d₁ P v k) =
-      terminalForwardReduced i c₀ d₀ (eval (addressedSUM order)) v := by
-  rw [nativeTerminal_sum_eq_ideal_of_record i c₁ d₁ P α hα degree hn ha ψ hψ D hc₁ hd₁ hv]
-  exact (terminalForward_eq_ideal_of_record i c₀ d₀ _ hc₀ hd₀ ψ hψ hv).symm
-
 section SharedClock
 
 variable {a b c : Bool → OwnedRecovery.NativeSchedule I p} {l n : List I}
   {A : Type} [DecidableEq A]
 
 local notation "Clock" => PairedClock a l ⊕ (PairedClock b order ⊕ PairedClock c n)
-
-/-- The exact residual columns retained at the actual incoming-to-SUM
-interface of the shared stage. No earlier correction is run a second time. -/
-def sharedTerminalColumns (clock : Clock ↪ A) (f : Finset A) : Finset I :=
-  (incomingMasks (pipePost (firstWindow clock)) false f).terminal ∪
-    (incomingMasks (pipePost (firstWindow clock)) true f).terminal
 
 end SharedClock
 
@@ -372,18 +344,6 @@ def pauliSectorProbe {S J : Type} [Fintype J] (α : U) (hα : ∀ i, α i ≠ 0)
   fun x => (∑ j : J, w x.1.2 j • onPair (QuditPauli.toMatrix (P x.1.2 j))
     (encodedPair α hα degree (identityProbe p))) (x.1.1, x.2)
 
-theorem pauliSectorProbe_recordedSpan {S J : Type} [Fintype J]
-    (α : U) (hα : ∀ i, α i ≠ 0) (degree : ℕ)
-    (P : S → J → QuditPauli p (Wire I)) (w : S → J → ℂ) (D : Finset I)
-    (hP : ∀ s j, (P s j).support ⊆ region D) :
-    RecordedPairSpan D (encodedPair α hα degree (identityProbe p))
-      (pauliSectorProbe α hα degree P w) := by
-  intro s
-  change (∑ j : J, w s j • onPair (QuditPauli.toMatrix (P s j))
-    (encodedPair α hα degree (identityProbe p))) ∈ _
-  refine Submodule.sum_mem _ fun j _ => Submodule.smul_mem _ _ ?_
-  exact generator_mem _ _ (hP s j)
-
 section Native
 
 variable {S : Type} {order : List I}
@@ -437,22 +397,6 @@ theorem nativePhysicalChoi_factor (α : U) (hi : Function.Injective α)
     simp [ψ, identityProbe, eq_comm]
   rw [hp, mul_right_comm, mul_div_cancel_right₀ _ hs]
   split <;> simp_all
-
-/-- One mixed syndrome probe has zero logical leakage for this native
-gate-plus-recovery instrument. The admitted span and the actual
-terminal correction budgets are checked as separate premises. -/
-theorem nativePhysicalChoi_zero [Fintype S] (τ : S → ℝ)
-    (α : U) (hi : Function.Injective α) (hα : ∀ i, α i ≠ 0)
-    {degree : ℕ} (hdeg : degree < Fintype.card I)
-    (c d : TerminalBlock I p) (P : NativeKrausPattern (addressedSUM (p := p) order) K)
-    (hn : order.Nodup) (ha : ∀ i, i ∈ order) (D : Finset I)
-    (hc : c.Fits (D ∪ nativeSUMColumns P) (polynomialLabelKet α hα degree))
-    (hd : d.Fits (D ∪ nativeSUMColumns P) (polynomialLabelKet α hα degree))
-    {v : (A × S) × W → ℂ}
-    (hv : RecordedPairSpan D (encodedPair α hα degree (identityProbe p)) v) :
-    probeLeak τ (nativePhysicalChoi α hα degree c d P v) = 0 := by
-  obtain ⟨B, hB⟩ := nativePhysicalChoi_factor α hi hα hdeg c d P hn ha D hc hd hv
-  rw [hB, probeLeak_product]
 
 end Native
 

@@ -69,12 +69,6 @@ theorem fold_compareStep (x r : Nat → Bool) (ks : List Nat) (hn : ks.Nodup) (i
       simp [hn.1, compareStep]
     · simp [compareStep, h]
 
-theorem fold_compareStep_edgeOrder (n : Nat) (x r : Nat → Bool) (i : Nat) :
-    (edgeOrder n).foldl (compareStep x) r i =
-      if i < n then compareTarget (x i) (x (i + 1)) (r i) else r i := by
-  rw [fold_compareStep _ _ _ (edgeOrder_nodup n)]
-  simp only [mem_edgeOrder]
-
 /-- Fresh check-target value for one copy, before any perturbation.
 The full tape retained by the reversible circuit is not erased by this read. -/
 def cleanCheck (n : Nat) (x : Nat → Bool) : Bool :=
@@ -86,38 +80,10 @@ def checkLayer {I : Type} (n : Nat) (tape : I → Nat → Bool) (q : I → Bool)
     I → Bool :=
   fun i => Bool.xor (q i) ((edgeOrder n).all (tape i))
 
-theorem checkLayer_eq_of_tape_eq {I : Type} (n : Nat)
-    (tape tape' : I → Nat → Bool) (q : I → Bool) (i : I)
-    (h : ∀ k < n, tape i k = tape' i k) :
-    checkLayer n tape q i = checkLayer n tape' q i := by
-  have ha : (edgeOrder n).all (tape i) = (edgeOrder n).all (tape' i) := by
-    apply Bool.eq_iff_iff.mpr
-    simp only [List.all_eq_true]
-    constructor
-    · intro ht k hk
-      rw [← h k (mem_edgeOrder.mp hk)]
-      exact ht k hk
-    · intro ht k hk
-      rw [h k (mem_edgeOrder.mp hk)]
-      exact ht k hk
-  simp [checkLayer, ha]
-
 /-- Local controlled-X step on data (one basis-level instance of the
 paper's per-site controlled syndrome operations). -/
 def routeX {I : Type} (check mask data : I → Bool) : I → Bool :=
   fun i => toffoliTarget (check i) (mask i) (data i)
-
-theorem routeX_eq_of_check_eq {I : Type} (check check' mask data : I → Bool)
-    (i : I) (h : check i = check' i) :
-    routeX check mask data i = routeX check' mask data i := by
-  simp [routeX, h]
-
-/-- Fresh identical comparisons in every tape produce one check bit per
-data site, each equal to the full-chain check. -/
-theorem checkLayer_fresh {I : Type} (n : Nat) (x : Nat → Bool) (i : I) :
-    checkLayer n (fun _ k => compareTarget (x k) (x (k + 1)) false)
-      (fun _ : I => false) i = cleanCheck n x := by
-  simp [checkLayer, cleanCheck]
 
 /-!
 ## Shared cat history with copy-addressed comparison records
@@ -210,20 +176,6 @@ def StableSample (events : List (Event I)) (j : I) (e : Nat) : Prop :=
     (∀ ev ∈ post, ev.avoidsTape (j, e)) ∧
     (∀ ev ∈ events, ev.avoidsCat e) ∧ (∀ ev ∈ events, ev.avoidsCat (e + 1))
 
-theorem stableSample_final_eq_iff (s : State I) (events : List (Event I)) (j : I) (e : Nat)
-    (h : StableSample events j e) (hzero : s.tape (j, e) = false) :
-    (run s events).tape (j, e) = true ↔ (run s events).cat e = (run s events).cat (e + 1) := by
-  obtain ⟨pre, post, hsplit, hp, hq, hl, hr⟩ := h
-  have hpre (i : Nat) (hi : ∀ ev ∈ events, ev.avoidsCat i) :
-      ∀ ev ∈ pre, ev.avoidsCat i := by
-    intro ev hev
-    exact hi ev (hsplit ▸ List.mem_append_left _ hev)
-  have hc := run_sample s pre post j e hp hq
-  rw [run_cat_of_avoids _ _ _ (hpre e hl), run_cat_of_avoids _ _ _ (hpre (e + 1) hr),
-    hzero, compareTarget_eq] at hc
-  rw [run_cat_of_avoids _ _ _ hl, run_cat_of_avoids _ _ _ hr, hsplit, hc]
-  simp
-
 end History
 
 /-!
@@ -250,14 +202,6 @@ theorem compareTarget_xor_controls (u v a b t : Bool) :
       Bool.xor (compareTarget u v t) (Bool.xor a b) := by
   cases u <;> cases v <;> cases a <;> cases b <;> cases t <;> rfl
 
-theorem pairShift_same_parity_outside {k i : Nat}
-    (h : i + 1 < k ∨ k + 1 < i) (a b : Bool) :
-    Bool.xor (pairShift k a b i) (pairShift k a b (i + 1)) = false := by
-  have ha := pairShift_eq_false (k := k) (i := i) (by omega) (by omega) a b
-  have hb := pairShift_eq_false (k := k) (i := i + 1) (by omega) (by omega) a b
-  rw [ha, hb]
-  rfl
-
 /-- Sample the old word in the prefix and the changed word in the suffix.
 Both pieces target the same scratch tape at disjoint addresses. -/
 def runCompareCut (pre post : List Nat) (x e r : Nat → Bool) : Nat → Bool :=
@@ -277,26 +221,6 @@ theorem runCompareCut_apply (pre post : List Nat) (hn : (pre ++ post).Nodup)
   · have hnot : i ∉ pre := fun hi => hd i hi i h rfl
     simp [h, hnot, compareTarget_xor_controls]
   · simp [h]
-
-/-- For a previously constant cat, every check on a suffix edge must see
-equal shift bits. An edge read exclusively before the fault is unconstrained. -/
-theorem all_runCompareCut_iff (pre post : List Nat) (hn : (pre ++ post).Nodup)
-    (x e : Nat → Bool) (hx : ∀ i ∈ pre ++ post, x i = x (i + 1)) :
-    (pre ++ post).all (runCompareCut pre post x e (fun _ => false)) = true ↔
-      ∀ i ∈ post, e i = e (i + 1) := by
-  rw [List.all_eq_true]
-  constructor
-  · intro h i hi
-    have him : i ∈ pre ++ post := List.mem_append_right _ hi
-    have he := h i him
-    rw [runCompareCut_apply _ _ hn] at he
-    simpa [hi, hx i him, compareTarget_eq] using he
-  · intro h i hi
-    rw [runCompareCut_apply _ _ hn]
-    by_cases hpost : i ∈ post
-    · simp [hpost, compareTarget_eq, hx i hi, h i hpost]
-    · have hpre : i ∈ pre := (List.mem_append.mp hi).resolve_right hpost
-      simp [hpost, hpre, compareTarget_eq, hx i hi]
 
 /-!
 ## X shifts between the two native comparison gates
@@ -343,13 +267,6 @@ def sampledToggle (s x : Wires) : Bool :=
   if x.left then
     if x.right then false else s.left
   else if x.right then s.right else s.left == s.right
-
-theorem compareSplit_eq (s x : Wires) :
-    compareSplit s x =
-      ⟨s.left ^^ x.left, s.right ^^ x.right, (s.tape ^^ x.tape) ^^ sampledToggle s x⟩ := by
-  cases s with
-  | mk l r t => cases x with
-    | mk a b z => cases l <;> cases r <;> cases t <;> cases a <;> cases b <;> cases z <;> rfl
 
 theorem compareSplit_control (s x : Wires) :
     (compareSplit s x).left = (translate s x).left ∧
@@ -473,25 +390,6 @@ theorem gateCut_zero (w : Wires) (k : Nat) :
 
 def cleanSlot (k : Nat) (p : I × Nat) : Slot I :=
   ⟨p.1, p.2, k, ⟨false, false, false⟩⟩
-
-theorem step_cleanSlot (s : History.State I) (k : Nat) (p : I × Nat) :
-    step s (cleanSlot k p) = History.step s (.sample p.1 p.2) := by
-  simp only [step, cleanSlot, gateCut_zero, History.step, SplitX.compare, positive, negative, getWires,
-    putWires, compareTarget]
-  congr 1
-  funext i
-  split
-  · rename_i h
-    rw [h]
-  · split
-    · rename_i h
-      rw [h]
-    · rfl
-  · funext key
-    split
-    · rename_i h
-      rw [h]
-    · rfl
 
 /-- An isolated addressed record survives every other comparator slot,
 even if those slots touch its cat controls. -/
@@ -621,15 +519,6 @@ theorem run_cat_of_not_mem (s : History.State I) (xs : List (Slot I)) (i : Nat)
 def controlPacketCount (xs : List (Slot I)) : Nat :=
   (xs.filter fun a => a.packet.left || a.packet.right).length
 
-omit [DecidableEq I] in
-theorem flipLedger_length_le (xs : List (Slot I)) :
-    (flipLedger xs).length ≤ 2 * controlPacketCount xs := by
-  induction xs with
-  | nil => exact Nat.zero_le _
-  | cons a xs ih =>
-    cases h₁ : a.packet.left <;> cases h₂ : a.packet.right <;>
-      simp [flipLedger, flipSites, controlPacketCount, h₁, h₂] at ih ⊢ <;> omega
-
 /-- The mask reports actual surviving changes, not all exposures. It can
 be empty even if multiple comparators had nonzero control packets. -/
 def survivingSites (xs : List (Slot I)) : List Nat :=
@@ -740,20 +629,6 @@ def NativeX.controlFlags (f : NativeX) : List Bool :=
 
 def NativeX.controlFaultCount (f : NativeX) : Nat :=
   (f.controlFlags.filter id).length
-
-theorem NativeX.no_control_faults (f : NativeX) (h : f.controlFaultCount = 0) :
-    f.leftShift = false ∧ f.rightShift = false ∧ f.leakBit = false := by
-  have hn : true ∉ f.controlFlags := by
-    intro ht
-    have hm : true ∈ f.controlFlags.filter id := List.mem_filter.mpr ⟨ht, rfl⟩
-    have hz : f.controlFlags.filter id = [] := List.length_eq_zero_iff.mp h
-    simp [hz] at hm
-  rcases f with ⟨⟨a, b, t⟩, c, d, ⟨e, g, u⟩, h, i⟩
-  simp only [NativeX.controlFlags, List.mem_cons, List.not_mem_nil, or_false] at hn
-  simp only [NativeX.leftShift, NativeX.rightShift, NativeX.leakBit]
-  rename_i after
-  cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> cases g <;> cases after <;>
-    cases i <;> simp_all
 
 def NativeX.outputChangeCount (f : NativeX) : Nat :=
   (if f.leftShift then 1 else 0) + (if f.rightShift then 1 else 0)

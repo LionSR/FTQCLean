@@ -545,45 +545,6 @@ theorem inverse_coded {R : Type*} (α : I → ZMod p) (hα : Function.Injective 
     rw [inverseFourier_entry, inverseFourier_entry, weightedPair_comm c (u + k) x,
       weightedPair_add_right, weightedPair_comm c x k, hz, add_zero, weightedPair_comm c x u]
 
-/-- For an original-frame dit-supported state the actual clean phase
-branch, including both native Fourier layers, returns to the original
-two code conditions. Each raw tuple has its own output. -/
-theorem phaseBranch_unrotated_coded {S R : Type*} [AddCommGroup S]
-    (α : I → ZMod p) (hα : Function.Injective α) (hα₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (check : W →+ S)
-    (hker : ∀ w, check w = 0 ↔ w ∈ reedSolomon α (2 * d + 1))
-    (q : ℕ) (order : List I) (hn : order.Nodup) (hall : ∀ j, j ∈ order)
-    (c : ℂ) (raw : I → W) (j : I) (reserve : W → ℂ)
-    (hnorm : ∑ w, reserve w * star (reserve w) = 1)
-    (hcode : ∀ w, check w ≠ 0 → reserve w = 0)
-    (hr : ∀ k ∈ zeroLabelCode α hα₀ (2 * d), ∀ w, reserve (w + k) = reserve w)
-    {ρ : Matrix (W × R) (W × R) ℂ}
-    (hρ : Supported (reedSolomon α (d + 1) : Set W) ρ) :
-    let U := weightedFourierCircuit p (polynomialFourierWeights p α hα hα₀)
-    let τ := conjData U.adjoint.op (physicalBranch check (reedSolomon α (2 * d + 1))
-      q order c raw reserve (conjData U.op ρ))
-    Supported (reedSolomon α (d + 1) : Set W) τ ∧
-      ShiftFixed (zeroLabelCode α hα₀ d).toAddSubgroup τ := by
-  obtain ⟨he, hk⟩ :=
-    phaseBranch_coded α hα hα₀ hm check hker q order hn hall c raw j reserve hnorm hcode hr hρ
-  exact inverse_coded α hα hα₀ hm he hk
-
-/-- The first clean physical dit branch supplies exactly the hypothesis
-needed by the attached phase half. No original code support is assumed. -/
-theorem ditBranch_supported {S R : Type*} [AddCommGroup S]
-    (C : LinearCode (ZMod p) I) (check : W →+ S) (hker : ∀ w, check w = 0 ↔ w ∈ C)
-    (q : ℕ) (order : List I) (hn : order.Nodup) (hall : ∀ j, j ∈ order)
-    (c : ℂ) (raw : I → W) (j : I) (reserve : W → ℂ)
-    (hnorm : ∑ w, reserve w * star (reserve w) = 1)
-    (hcode : ∀ w, check w ≠ 0 → reserve w = 0)
-    (ρ : Matrix (W × R) (W × R) ℂ) :
-    Supported (C : Set W) (physicalBranch check C q order c raw reserve ρ) := by
-  intro u v huv
-  exact physicalBranch_coded check C hker q order hn hall c j reserve hnorm hcode raw ρ <|
-    by
-      change u.1 ∉ C ∨ v.1 ∉ C at huv
-      exact huv.imp (fun hu hz => hu ((hker _).mp hz)) (fun hv hz => hv ((hker _).mp hz))
-
 end Physical
 
 end FTQCLean.AharonovBenOr.CleanPhaseRange

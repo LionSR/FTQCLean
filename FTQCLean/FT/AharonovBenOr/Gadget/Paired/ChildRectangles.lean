@@ -79,24 +79,6 @@ theorem card_coarseDraw {B : Type} {n r : ℕ} (addr : Fin n ↪ B) (k : ℕ)
     (coarseDraw addr k child draw).card = tally fun i => Labels.bad k (read draw (child i)) := by
   rw [coarseDraw, card_map, tally_eq_card_filter]
 
-/-- More microscopic faults can only mark additional coarse addresses.
-This preserves monotonicity but does not imply a stochastic law on
-those addresses. -/
-theorem bad_read_mono {r k : ℕ} (t : ChildClock m A r) {f g : Finset A} (h : f ⊆ g)
-    (ht : Labels.bad k (read f t) = true) : Labels.bad k (read g t) = true := by
-  induction r with
-  | zero =>
-    cases t with
-    | none => simp [read, Labels.bad] at ht
-    | some a =>
-      simp only [read, Labels.bad, decide_eq_true_eq] at ht ⊢
-      exact h ht
-  | succ r ih =>
-    change decide (k < tally fun i => Labels.bad k (read f (t i))) = true at ht
-    change decide (k < tally fun i => Labels.bad k (read g (t i))) = true
-    rw [decide_eq_true_eq] at ht ⊢
-    exact ht.trans_le (tally_mono fun i hi => ih (t i) hi)
-
 /-- In a uniform tree the ordinary parent `Sparse` test is precisely
 the cardinality test for the coarsened draw, not a second notion of bad. -/
 theorem sparse_read_iff {B : Type} {r : ℕ} (addr : Fin m ↪ B) (k : ℕ)
@@ -178,26 +160,6 @@ theorem liveInputFits_of_sparseChildren {A₀ : Type} [DecidableEq A₀] {m r : 
   intro f
   have hc : f.card ≤ k := (ChildClock.sparse_read_iff addr k child physical).mp hs
   exact liveInputFits_of_cutColumns clock f j hD (hc.trans hX) (hc.trans hZ)
-
-/-- Join the live support from a previous actual owned instrument to
-the new native selectors. Only the occurrence flags at the shared
-recovery are identified. The new SUM and new recovery remain distinct. -/
-theorem liveInputFits_of_sharedSparseChildren {A₀ : Type} [DecidableEq A₀] {m r : ℕ}
-    {oldOrder : List I} (old : PairedClock b oldOrder ↪ A)
-    (clock : Clock ↪ A) (addr : Fin m ↪ A) (child : ChildClock m A₀ (r + 1))
-    (physical : Finset A₀) (k : ℕ) (j : Bool) (f : Finset A)
-    (hs : Labels.Sparse k (ChildClock.read physical child))
-    (h : ∀ j' (u : (b j').Clock), (pairedIncoming old).tag j' u ∈ f ↔
-      (pairedIncoming (pipePre clock)).tag j' u ∈ ChildClock.coarseDraw addr k child physical)
-    (hX : k ≤ (s j).ditRadius) (hZ : k ≤ (s j).phaseRadius) :
-    let g := ChildClock.coarseDraw addr k child physical
-    (incomingMasks (pipePost clock) j g).InputFits
-      (successorColumns old f ∪ sumDrawColumns (pipePre clock) g) (s j).ditRadius
-      (s j).phaseRadius := by
-  intro g
-  apply liveInputFits_of_sparseChildren clock addr child physical k j hs _ hX hZ
-  change successorColumns old f ⊆ _
-  rw [successorColumns_eq_of_sharedRecovery old (pipePre clock) f g h]
 
 section NativeContinuation
 

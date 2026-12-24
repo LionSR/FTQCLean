@@ -671,34 +671,6 @@ theorem reference_isTP_of_joint_dot {E L : Type} [Fintype E] [Fintype L] [Decida
       (Finset.sum_congr rfl fun e _ => referenceTensor_dot_on_label a (A e) v w).symm
     _ = _ := (h (lift v) (lift w)).trans he
 
-/-- The fault-dependent reported reference operators form a normalized
-instrument on the canonical record space. The reported joint map
-acts as the same instrument on each logical block. -/
-theorem nativeDecoded_referenceTP {F : Type} [DecidableEq F]
-    (sX sZ : Schedule I) (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (e₁ e₂ : Fin (2 * d) ↪ I) (l₁ : Initializer p e₁) (l₂ : Initializer p e₂)
-    {K : KrausFamily PUnit Dit} (hK : K.IsTP) (bX bZ : W) (j k l : I) (hjk : j ≠ k)
-    {N : KrausFamily Dit Dit} (hN : N.IsTP)
-    (report : (physicalPrefix (R := R) sX sZ α ha h₀ e₁ e₂ l₁ l₂ K bX bZ j k hjk).Index ×
-      N.Index × (Env × Env) × W × W → F) :
-    let E := (physicalPrefix (R := R) sX sZ α ha h₀ e₁ e₂ l₁ l₂ K bX bZ j k hjk).Index ×
-      N.Index × (Env × Env) × W × W
-    let B := nativeDecodedBranch (R := R) sX sZ α ha h₀ e₁ e₂ l₁ l₂ K bX bZ j k l hjk N
-    ∃ A : E → Matrix R R ℂ, (⟨E, A⟩ : KrausFamily R R).IsTP ∧ ∀ f : F,
-      reportedColumns B report f = reportedReference A report f := by
-  intro E B
-  have hs (i : E) : ∃ A : Matrix R R ℂ, ∀ ψ, B i ψ = referenceTensor A *ᵥ ψ :=
-    decodedWaitBranch_referenceOnly sX sZ α ha h₀ hm hd e₁ e₂ l₁ l₂ K j k l hjk
-      i.1.1 i.1.2 bX bZ i.2.2.2.1 i.2.2.2.2 i.2.2.1 (N.op i.2.1)
-  choose A hA using hs
-  refine ⟨A, ?_, fun f => reportedColumns_eq_reference B A hA report f⟩
-  apply reference_isTP_of_joint_dot (0 : Dit)
-  intro v w
-  have h := nativeDecoded_sum_dot sX sZ α ha h₀ hm hd e₁ e₂ l₁ l₂ hK bX bZ j k l hjk hN v w
-  change (∑ i, star (B i v) ⬝ᵥ B i w) = star v ⬝ᵥ w at h
-  simpa only [hA] using h
-
 end Native
 
 end FTQCLean.AharonovBenOr.FactoryDecodedTailCompleteness

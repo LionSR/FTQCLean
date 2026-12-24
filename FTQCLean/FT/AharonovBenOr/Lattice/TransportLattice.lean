@@ -124,12 +124,6 @@ theorem ncard_iUnion_tile (M : ℕ) (R : Set (Lattice d)) :
     Prod.ext (stretch_inj h).1 (stretch_inj h).2, Set.ncard_prod, Set.ncard_univ,
     Nat.card_fin, mul_comm]
 
-theorem finite_cover (hM : 0 < M) (e : S ↪ Fin M) {R : Set (Lattice d)} (h : R.Finite) :
-    ((tiles M hM e).cover R).Finite := finite_iUnion_tile M h
-
-theorem ncard_cover (hM : 0 < M) (e : S ↪ Fin M) (R : Set (Lattice d)) :
-    ((tiles M hM e).cover R).ncard = M * R.ncard := ncard_iUnion_tile M R
-
 /-- The position of a physical symbol in the iterated tile of its original symbol. -/
 def digits (e : S ↪ Fin M) : (r : ℕ) → {A : Ports} → region S r A → ℕ
   | 0, _, _ => 0

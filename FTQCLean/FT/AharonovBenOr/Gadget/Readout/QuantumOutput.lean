@@ -169,69 +169,13 @@ def chainReadoutOperators {gs : List (Gate X)} {K' : Fin gs.length → Type} [�
     (t : Sigma (chainLaterRecords P) × B.Outcome) : Matrix W Q ℂ :=
   B.operator t.2 * (recordedRecoveryChain P m n t.1 * F)
 
-theorem chainReadoutOperators_complete {gs : List (Gate X)}
-    {K' : Fin gs.length → Type} [∀ j, Fintype (K' j)]
-    (B : NativeKrausPattern gs K')
-    (P : Label → Label → NativeKrausPattern (addressedSUM (p := p) pre) K)
-    (m n : Bool → Label → Matrix ((Env × Env) × U) U ℂ)
-    (hm : ∀ j, ∑ l, (m j l)ᴴ * m j l = 1)
-    (hn : ∀ j, ∑ l, (n j l)ᴴ * n j l = 1) (F : Matrix W Q ℂ) (hF : Fᴴ * F = 1) :
-    (∑ t, (chainReadoutOperators B P m n F t)ᴴ * chainReadoutOperators B P m n F t) = 1 := by
-  let C := recordedRecoveryChain P m n
-  have hC : ∑ a, (C a)ᴴ * C a = 1 := recordedRecoveryChain_complete P m n hm hn
-  rw [Fintype.sum_prod_type, ← hF]
-  calc
-    _ = ∑ a, (C a * F)ᴴ * (∑ k, (B.operator k)ᴴ * B.operator k) * (C a * F) := by
-      apply sum_congr rfl
-      intro a _
-      rw [Matrix.mul_sum, Matrix.sum_mul]
-      apply sum_congr rfl
-      intro k _
-      simp only [chainReadoutOperators, C, conjTranspose_mul, Matrix.mul_assoc]
-    _ = Fᴴ * (∑ a, (C a)ᴴ * C a) * F := by
-      rw [Matrix.mul_sum, Matrix.sum_mul]
-      apply sum_congr rfl
-      intro a _
-      simp only [B.operator_complete, Matrix.mul_one, conjTranspose_mul, Matrix.mul_assoc]
-    _ = _ := by rw [hC, Matrix.mul_one]
-
 /-- Pull a ket back along logical SUM. The decoded classical label is
 the output label, so both normalization and ideal blocks use this
 same inverse permutation. -/
 def logicalSUMInput (ψ : R × Q → ℂ) (a : R × Q) : ℂ :=
   ψ (a.1, (a.2.1, a.2.2 - a.2.1))
 
-theorem logicalSUMInput_totalMass [Fintype R] (ψ : R × Q → ℂ) :
-    (∑ r, ∑ q : Q, logicalSUMInput ψ (r, q) * star (logicalSUMInput ψ (r, q))) =
-      ∑ r, ∑ q : Q, ψ (r, q) * star (ψ (r, q)) := by
-  let e : Q ≃ Q := {
-    toFun := fun q => (q.1, q.2 - q.1)
-    invFun := fun q => (q.1, q.2 + q.1)
-    left_inv := fun q => by simp
-    right_inv := fun q => by simp }
-  apply sum_congr rfl
-  intro r _
-  exact Equiv.sum_comp e (fun q => ψ (r, q) * star (ψ (r, q)))
-
 local notation "Draw" => (Finset A × Ω)
-
-/-- Run the physical recovery and terminal readout, with the original
-classical report kernel and with no filtering or postselection. -/
-def ownedReadoutCQDraw [Fintype R] {kOut : ℕ}
-    (i : Fin kOut ≃ R × Q)
-    (M : ∀ j, OwnedRecoveryInstrument (b j) A Ω H T₀ J V)
-    (N : ∀ j, OwnedRecoveryInstrument (s j) A Ω H T₀ J V)
-    (w₀ w₁ : Bool → I → (ZMod p)ˣ) (e z bX bZ uX uZ : Bool → U)
-    (α : U) (hα : ∀ i, α i ≠ 0) (d : ℕ) (x : Draw)
-    (P : Label → Label → NativeKrausPattern (addressedSUM (p := p) pre) K)
-    {gs : List (Gate X)} {K' : Fin gs.length → Type} [∀ j, Fintype (K' j)]
-    (B : NativeKrausPattern gs K') {E : Finset I} (k : PairReportKernel (p := p) E)
-    (ψ : R × Q → ℂ) : Matrix (Fin kOut) (Fin kOut) ℂ :=
-  let m j := ownedSelectedFamily (M j) (w₀ j) (e j) (z j) (bX j) (bZ j) x
-  let n j := ownedSelectedFamily (N j) (w₁ j) 0 0 (uX j) (uZ j) x
-  let F := chainReadoutOperators B P m n (preSUMCode α hα d)
-  readoutCQ i (decodedReferenceBlock α d k
-    (applyReadoutResponse (fun t => F t) (logicalSUMInput ψ)))
 
 section Error
 
@@ -341,24 +285,6 @@ def IdealDiagonal (mask : ι → Labels m r)
     (ρ₀ : Matrix (OutputBasis mask) (OutputBasis mask) ℂ) (p : (ι → Bool) → ℝ) : Prop :=
   ∀ a, (ρ₀ a a).re = eventMass p (fun b => basisPartition mask (repeated r b) = a)
 
-/-- Equal reduced density matrices on the clean wires give equal
-decoded output laws. This applies to coherent states; only the ideal
-terminal repetition diagonal is prescribed. -/
-theorem decodedBorn_eq_of_partialTrace_eq (hradius : 2 * k < m)
-    {mask : ι → Labels m r} (hs : ∀ i, Labels.Sparse k (mask i))
-    {ρ ρ₀ : Matrix (OutputBasis mask) (OutputBasis mask) ℂ} (hρ : ρ.PosSemidef)
-    {p : (ι → Bool) → ℝ} (hdiag : IdealDiagonal mask ρ₀ p)
-    (htrace : ρ.partialTraceRight = ρ₀.partialTraceRight) (b : ι → Bool) :
-    decodedBorn mask ρ b = p b := by
-  apply decodedBorn_eq_of_partialTrace_diagonal hradius hs hρ _ b
-  intro c
-  rw [htrace, ← eventMass_fst]
-  have hw : (fun a : OutputBasis mask => (ρ₀ a a).re) =
-      fun a => eventMass p (fun b => basisPartition mask (repeated r b) = a) :=
-    funext hdiag
-  rw [hw]
-  exact eventMass_fiberwise p (fun b => basisPartition mask (repeated r b)) (fun a => a.1 = c)
-
 end
 
 /-!
@@ -404,9 +330,6 @@ structure TerminalState (ι : Type) [Fintype ι] [DecidableEq ι] (m r : Nat) wh
 
 noncomputable def TerminalState.out (s : TerminalState ι m r) : (ι → Bool) → ℝ :=
   decodedBorn s.mask s.ρ
-
-theorem TerminalState.out_isProbDist (s : TerminalState ι m r) : IsProbDist s.out :=
-  decodedBorn_isProbDist s.mask s.positive s.trace_one
 
 variable {L ν : Type} [Fintype L] [DecidableEq L] [Fintype ν]
 

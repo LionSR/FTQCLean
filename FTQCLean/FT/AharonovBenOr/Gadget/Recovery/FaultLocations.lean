@@ -488,24 +488,6 @@ noncomputable def addressedWaitDifference (s : Site) (d : Fin n ≃ ZMod p)
   waitLocalOp s d e (mainWait L) * X * (waitLocalOp s d e (mainWait L))ᴴ +
     (∑ o, waitLocalOp s d e (L o) * X * (waitLocalOp s d e (L o))ᴴ) - X
 
-/-- When the environment does not expose jump flags, summing them out
-still gives a linear signed bound for the actual physical superoperator. -/
-theorem addressed_wait_hidden_deviation_le (s : Site) (d : Fin n ≃ ZMod p)
-    (e : Fin u ≃ R × Config) (L : O → Matrix (Fin n) (Fin n) ℂ)
-    {r : ℝ} (hr₀ : 0 ≤ r) (hr₁ : r ≤ 1) (hL : ∑ o, (L o)ᴴ * L o ≤ r • 1)
-    (X : Matrix (Fin u) (Fin u) ℂ) (hX : X.IsHermitian) :
-    traceNorm (addressedWaitDifference s d e L X) ≤ 2 * r * traceNorm X :=
-  (forget_jump_norm_le _ X _).trans (addressed_wait_deviation_le s d e L hr₀ hr₁ hL X hX)
-
-omit [Finite R] in
-theorem addressedWaitDifference_isHermitian (s : Site) (d : Fin n ≃ ZMod p)
-    (e : Fin u ≃ R × Config) (L : O → Matrix (Fin n) (Fin n) ℂ)
-    (X : Matrix (Fin u) (Fin u) ℂ) (hX : X.IsHermitian) :
-    (addressedWaitDifference s d e L X).IsHermitian := by
-  change (addressedWaitDifference s d e L X)ᴴ = _
-  simp only [addressedWaitDifference, conjTranspose_sub, conjTranspose_add, conjTranspose_sum,
-    conjTranspose_mul, conjTranspose_conjTranspose, hX.eq, Matrix.mul_assoc]
-
 variable {H T : Type} [Fintype H] [Fintype T] {v w : ℕ}
 
 end FTQCLean.AharonovBenOr.RecoveryFaultLocations

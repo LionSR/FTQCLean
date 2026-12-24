@@ -480,12 +480,6 @@ variable {L M}
 def scratch (U : Program G₁ (L.pair M) (L.pair M)) : Program G₁ L L :=
   ((allocate L M).seq U).seq (release L M)
 
-omit [DecidableEq X] [DecidableEq Y] in
-theorem scratch_time (U : Program G₁ (L.pair M) (L.pair M)) :
-    (scratch U).time = U.time + 2 := by
-  rw [scratch, Program.seq_time, Program.seq_time, allocate_time, release_time]
-  omega
-
 theorem scratch_perm
     {U : Program G₁ (L.pair M) (L.pair M)} {u : Equiv.Perm (X × Y)}
     (h : U.Line (forwardMatrix u)) (a : Equiv.Perm X)
@@ -613,14 +607,6 @@ def listProgram [Nonempty I] (h : 4 ≤ Fintype.card I) :
     List (FeedbackGate I p) → Program G₁ (Wₚ I) (Wₚ I)
   | [] => hold _
   | g :: gs => (tick h g).seq (listProgram h gs)
-
-theorem list_time [Nonempty I] (h : 4 ≤ Fintype.card I) (gs : List (FeedbackGate I p)) :
-    (listProgram h gs).time = gs.length + 1 := by
-  induction gs with
-  | nil => exact hold_time _
-  | cons g gs ih =>
-    rw [listProgram, Program.seq_time, tick_time, ih, List.length_cons]
-    omega
 
 theorem list_exact [Nonempty I] (h : 4 ≤ Fintype.card I) (gs : List (FeedbackGate I p)) :
     (listProgram h gs).Exact (forwardMatrix (schedulePerm gs)) := by

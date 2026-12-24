@@ -207,26 +207,6 @@ theorem LoadFault.tail_supported (b : W) (f : LoadFault I p) :
       (Finset.mem_singleton_self s.val.1))
   | clean | target => exact one_mem _
 
-/-- On every actual incoming raw record and data word, the selected
-resource address has its specified reserved basis value or zero. -/
-theorem tailResource_value (s : TailResource I p) (b : W) (x : In) :
-    attachTail b x s.val = if s.val.2 = .inr 1 then b s.val.1 else 0 := by
-  rcases s with ⟨⟨i, s⟩, hd, hr⟩
-  rcases s with s | k
-  · cases s with
-    | raw j =>
-      cases j with
-      | none => rfl
-      | some j => exact (hr i j rfl).elim
-    | data j => rfl
-    | product j => rfl
-    | factor => rfl
-    | coefficient => rfl
-  · fin_cases k
-    · exact (hd rfl).elim
-    · rfl
-    · rfl
-
 /-- A target replacement changes the ket at the specified copy
 address. The data word and all other target entries stay live. -/
 theorem targetLoad_apply (j i : I) (K : Matrix (ZMod p) (ZMod p) ℂ)

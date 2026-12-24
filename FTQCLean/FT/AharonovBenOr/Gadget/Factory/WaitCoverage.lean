@@ -158,20 +158,6 @@ noncomputable def occurrenceWithin (α : W) (ha : Function.Injective α)
     rw [hs, resource_labels p α ha h₀ e, List.length_map]
     exact q.position_lt _⟩
 
-/-- Transport preserves both the occurrence number and the addressed label. -/
-theorem occurrenceWithin_eq (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (s : NativeSegments p I)
-    (hs : s.resources = (nativeSegments p α ha h₀ e).resources)
-    (b : BlockTick) (t : RStep p e (Fill p α ha h₀ e)) :
-    (occurrenceWithin p α ha h₀ e s hs b t).val = (occurrence p α ha h₀ e b t).val ∧
-      operation p (occurrenceWithin p α ha h₀ e s hs b t) =
-        operation p (occurrence p α ha h₀ e b t) := by
-  constructor
-  · simp only [occurrenceWithin, occurrence, Slice.at, resourceSlice]
-  · simp only [occurrenceWithin, occurrence, nativeSchedule]
-    rw [Slice.operation_at, Slice.operation_at]
-    simp only [operation, List.getElem_of_eq hs]
-
 def IsResource (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin d ↪ I) (t : Occurrence p (nativeSchedule p α ha h₀ e)) : Prop :=
   (resourceSlice p (nativeSegments p α ha h₀ e)).Contains p t

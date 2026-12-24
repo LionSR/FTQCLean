@@ -96,19 +96,6 @@ theorem expect_insert (rate : L → A) {sites : Finset L} {i : L} (hi : i ∉ si
     intro s hs
     rw [weight_insert_marked rate hi (Finset.mem_powerset.mp hs), mul_assoc]
 
-/-- Specialization to the complement-product law already used by the
-local-stochastic API. -/
-theorem weight_univ [Fintype L] (rate : L → ℝ) (marked : Finset L) :
-    weight rate Finset.univ marked = faultWeight rate marked := by
-  rfl
-
-/-- A ring homomorphism transports the exact computation, in particular
-from rational rates to the real scalar used by physical probabilities. -/
-theorem map_expect {B : Type*} [CommRing B] (φ : A →+* B)
-    (rate : L → A) (sites : Finset L) (f : Finset L → A) :
-    φ (expect rate sites f) = expect (fun i => φ (rate i)) sites (fun s => φ (f s)) := by
-  simp [expect, weight, map_sum, map_prod]
-
 end OccurrenceMass
 
 end FTQCLean.AharonovBenOr
@@ -230,35 +217,6 @@ omit [DecidableEq L] in
 @[simp] theorem ofOccurrences_empty (foot : L → RecoveryMasks I) :
     ofOccurrences foot ∅ = empty := by
   simp [ofOccurrences, empty]
-
-/-- No remaining occurrences: check the current mask. -/
-theorem fitsMass_empty [CommRing A] (rate : L → A) (foot : L → RecoveryMasks I)
-    (m : RecoveryMasks I) (u v : Finset I) (qX qZ : ℕ) :
-    fitsMass rate foot ∅ m u v qX qZ = if m.Fits u v qX qZ then 1 else 0 := by
-  simp [fitsMass, OccurrenceMass.expect_empty]
-
-/-- Exact weighted two-way recurrence. The same location is charged
-once even if its footprint updates all four components. -/
-theorem fitsMass_insert [CommRing A] (rate : L → A) (foot : L → RecoveryMasks I)
-    {sites : Finset L} {i : L} (hi : i ∉ sites) (m : RecoveryMasks I)
-    (u v : Finset I) (qX qZ : ℕ) :
-    fitsMass rate foot (insert i sites) m u v qX qZ =
-      (1 - rate i) * fitsMass rate foot sites m u v qX qZ +
-        rate i * fitsMass rate foot sites (m.join (foot i)) u v qX qZ := by
-  simp only [fitsMass, OccurrenceMass.expect_insert rate hi, ofOccurrences_insert, join_assoc]
-
-theorem fitsMass_eq_zero_of_not_fits [CommRing A] (rate : L → A)
-    (foot : L → RecoveryMasks I) (sites : Finset L) (m : RecoveryMasks I)
-    (u v : Finset I) (qX qZ : ℕ) (h : ¬ m.Fits u v qX qZ) :
-    fitsMass rate foot sites m u v qX qZ = 0 := by
-  unfold fitsMass OccurrenceMass.expect
-  apply Finset.sum_eq_zero
-  intro s _
-  have hbad : ¬ (m.join (ofOccurrences foot s)).Fits u v qX qZ := by
-    intro hgood
-    exact h (hgood.mono Finset.subset_union_left Finset.subset_union_left
-      Finset.subset_union_left Finset.subset_union_left)
-  simp only [hbad, ite_false, mul_zero]
 
 /-- Evaluate the exact mask recurrence on an ordered list, pruning
 overflows as soon as they occur. Reuse or cache identical pairs of a

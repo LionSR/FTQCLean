@@ -346,45 +346,6 @@ theorem nativeCompiledDit_sum_dot (sX sZ tX tZ s : Schedule I) (α : W)
       kraus_sum_dot T (physicalPrefix_isTP sX sZ α ha h₀ e₁ e₂ l₁ l₂ hK bX bZ j k hjk) _ _
     _ = _ := polynomialJoint_dot α ha h₀ (by omega) _ _
 
-/-- Keeping an arbitrary function of the actual fine record gives a
-reference instrument that is complete when outcomes are ignored. -/
-theorem nativeCompiledDit_referenceTP {G : Type} [DecidableEq G]
-    (sX sZ tX tZ s : Schedule I) (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (e₁ e₂ : Fin (2 * d) ↪ I) (l₁ : Initializer p e₁) (l₂ : Initializer p e₂)
-    {K : KrausFamily PUnit Dit} (hK : K.IsTP) (bX bZ aX aZ bFinal : W) (j k : I) (hjk : j ≠ k)
-    (f : Cut I) (hf : f.visits = tX.visits) {N : KrausFamily (Ports f p) (Ports f p)}
-    (hN : N.IsTP)
-    (report : (physicalPrefix (R := R) sX sZ α ha h₀ e₁ e₂ l₁ l₂ K bX bZ j k hjk).Index ×
-      Banks × N.Index × Banks × Env → G) :
-    let E := (physicalPrefix (R := R) sX sZ α ha h₀ e₁ e₂ l₁ l₂ K bX bZ j k hjk).Index ×
-      Banks × N.Index × Banks × Env
-    let B := nativeCompiledDitBranch (R := R) sX sZ tX tZ s α ha h₀ e₁ e₂ l₁ l₂ K
-      bX bZ aX aZ bFinal j k hjk f N
-    ∃ A : E → Matrix R R ℂ, (⟨E, A⟩ : KrausFamily R R).IsTP ∧ ∀ g : G,
-      reportedColumns B report g = reportedReference A report g := by
-  intro E B
-  have hs (i : E) : ∃ A : Matrix R R ℂ, ∀ ψ, B i ψ = referenceTensor A *ᵥ ψ := by
-    rcases i with ⟨t, u, n, b, x⟩
-    obtain ⟨A, hA⟩ := native_compiledDit_referenceOnly (R := R) sX sZ tX tZ s α ha h₀ hm hd
-      e₁ e₂ l₁ l₂ K j k hjk t.1 t.2 bX bZ aX aZ bFinal u b x f hf
-      (sumPort f (N.op n)) (sumPort_supported f (N.op n))
-    refine ⟨A, fun ψ => ?_⟩
-    change decodedCompiledDit sX sZ tX tZ s α ha h₀ e₁ e₂ l₁ l₂ K j k hjk t.1 t.2
-      bX bZ aX aZ bFinal u b x f (sumPort f (N.op n)) ψ = _
-    dsimp only [decodedCompiledDit]
-    rw [hA ψ, referenceTensor_mulVec]
-    funext ⟨r, l⟩
-    exact congrFun (decodeLabel_polynomialJointKet α ha h₀ (by omega) (referenceAction A ψ) r) l
-  choose A hA using hs
-  refine ⟨A, ?_, fun g => reportedColumns_eq_reference B A hA report g⟩
-  apply reference_isTP_of_joint_dot (0 : Dit)
-  intro v w
-  have h := nativeCompiledDit_sum_dot sX sZ tX tZ s α ha h₀ hm hd e₁ e₂ l₁ l₂ hK
-    bX bZ aX aZ bFinal j k hjk f hf hN v w
-  change (∑ i, star (B i v) ⬝ᵥ B i w) = star v ⬝ᵥ w at h
-  simpa only [hA] using h
-
 end Native
 
 end FTQCLean.AharonovBenOr.FactoryCompiledDitTail
@@ -538,25 +499,6 @@ theorem appendedHistory_mem_weylSetSpan {C : LinearCode Dit I} {s : Schedule I} 
     cleanPrefixBank_eq sX sZ C D qX qZ c bX bZ u hX hZ v hv hvF, map_smul]
   exact (weylSetSpan _ v).smul_mem _ (historyDit_mem_weylSetSpan H T b hH hC v hv)
 
-/-- No raw transcript is assumed correct: this projects the actual bank,
-not the bank predicted by the fault-free circuit. -/
-theorem appendedHistory_bank_mem_dataSector {C : LinearCode Dit I} {s : Schedule I} {q : ℕ}
-    {waits : List (PrivateReports.Site I p)}
-    (H : ExtractionHistory s p) (T : TailHistory C q s.order waits)
-    (sX sZ : Schedule I) (D : LinearCode Dit I) (qX qZ : ℕ) (c : I → Ditˣ)
-    (bX bZ b : W) (u : Banks) (w : Env)
-    (hH : H.coordinates.card ≤ q)
-    (hC : ((2 * q + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    (hX : ((2 * qX + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    (hZ : ((2 * qZ + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (D : Set W))
-    (v : Joint) (hv : ∀ y, v y ≠ 0 → y.2 ∈ C)
-    (hvF : ∀ y, wordAction (weightedFourierCircuit p c).op v y ≠ 0 → y.2 ∈ D) :
-    ditBank w (appendedHistory H T sX sZ D qX qZ c bX bZ b u v) ∈
-      dataSector (H.coordinates ∪ T.coordinates) v :=
-  ditBank_mem_dataSector _ v w _
-    (appendedHistory_mem_weylSetSpan H T sX sZ D qX qZ c bX bZ b u
-      hH hC hX hZ v hv hvF)
-
 /-- Attaching a prepared reserve is an input isometry. It restricts
 columns, not rows, of each actual terminal operator. -/
 noncomputable def reserveColumns (b : W) (T : KrausFamily Out Out) : KrausFamily In Out :=
@@ -624,35 +566,6 @@ theorem runHalfInput_conditional_sum_dot (C : LinearCode Dit I) (b : W)
         (kraus_sum_dot A hA (l v r) (l w r)).trans (loadTargets_dot p C v w r))
     _ = _ := (Fintype.sum_prod_type (fun z : R × W => star (v z) * w z)).symm
 
-/-- Independently of the sector bound, keeping every bank alternative gives
-a complete mixed Gram instrument for the clean prefix and both sets of
-physical Kraus alternatives. An earlier bank can select the actual
-channel, but that channel must be complete at that bank. -/
-theorem appendedBanks_conditional_sum_dot (sX sZ : Schedule I) (C D : LinearCode Dit I)
-    (qX qZ : ℕ) (c : I → Ditˣ) (bX bZ b : W)
-    (A : Banks → KrausFamily In In) (hA : ∀ u, (A u).IsTP)
-    (T : ∀ u, (A u).Index → KrausFamily Out Out) (hT : ∀ u a, (T u a).IsTP)
-    (v w : Joint) :
-    let B := fun (u : Banks) (a : (A u).Index) (t : (T u a).Index) (z : Env) (v₀ : Joint) =>
-      ditBank z (runHalfInput C b ((A u).op a) ((T u a).op t)
-        (cleanPrefixBank sX sZ C D qX qZ c bX bZ u v₀))
-    (∑ u : Banks, ∑ a : (A u).Index, ∑ t : (T u a).Index, ∑ z : Env,
-      star (B u a t z v) ⬝ᵥ B u a t z w) = star v ⬝ᵥ w := by
-  intro B
-  let P := fun u : Banks => cleanPrefixBank (R := R) sX sZ C D qX qZ c bX bZ u
-  calc
-    _ = ∑ u : Banks, star (P u v) ⬝ᵥ P u w := by
-      apply Finset.sum_congr rfl
-      intro u _
-      change (∑ a : (A u).Index, ∑ t : (T u a).Index, ∑ z : Env,
-        star (ditBank z (runHalfInput C b ((A u).op a) ((T u a).op t) (P u v))) ⬝ᵥ
-          ditBank z (runHalfInput C b ((A u).op a) ((T u a).op t) (P u w))) = _
-      simp_rw [ditBank_sum_dot]
-      exact runHalfInput_conditional_sum_dot C b (A u) (hA u) (T u) (hT u) (P u v) (P u w)
-    _ = star (ditRun p sX C qX bX v) ⬝ᵥ ditRun p sX C qX bX w :=
-      FactoryDitSUMCompleteness.phaseBank_sum_dot sZ D qZ c bZ _ _
-    _ = _ := ditRun_dot p sX C qX bX v w
-
 end Gram
 
 /-- Evaluation certificates tie the complete families to the specified
@@ -680,16 +593,5 @@ noncomputable def AppendedHistories.branch {s : Schedule I} {C : LinearCode Dit 
   (ditBank z).comp
     ((runHalfInput C b ((L.extraction u).op a) ((L.terminal u a).op t)).comp
       (cleanPrefixBank sX sZ C D qX qZ c bX bZ u))
-
-theorem AppendedHistories.branch_certified {s : Schedule I} {C : LinearCode Dit I} {q : ℕ}
-    {waits : List (PrivateReports.Site I p)} (L : AppendedHistories s C q waits)
-    (sX sZ : Schedule I) (D : LinearCode Dit I) (qX qZ : ℕ) (c : I → Ditˣ)
-    (bX bZ b : W) (u : Banks) (a : (L.extraction u).Index)
-    (t : (L.terminal u a).Index) (z : Env) (v : Joint) :
-    L.branch sX sZ D qX qZ c bX bZ b u a t z v =
-      ditBank z (appendedHistory (L.extractHistory u a) (L.terminalHistory u a t)
-        sX sZ D qX qZ c bX bZ b u v) := by
-  simp only [branch, LinearMap.comp_apply, L.extract_eval, L.terminal_eval,
-    appendedHistory, historyDit]
 
 end FTQCLean.AharonovBenOr.FactoryNoisyCompiledDitTail

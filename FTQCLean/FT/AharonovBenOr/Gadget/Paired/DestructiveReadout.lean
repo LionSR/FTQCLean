@@ -496,23 +496,6 @@ theorem decodedReferenceBlock_eq_ideal_of_support {R S : Type} [Fintype S]
     star_mul]
   ring
 
-/-- Exact decoded classical/quantum instrument. Individual raw
-reports and recovery histories are not declared independent. The
-absolute coefficients follow from completeness, not postselection. -/
-theorem decodedReferenceBlock_eq_ideal {R S : Type} [Fintype S]
-    (α : U) (hi : Function.Injective α) (hα : ∀ i, α i ≠ 0)
-    {d : ℕ} (hd : d < Fintype.card I) {D E : Finset I}
-    (hcard : 2 * (D ∪ E).card ≤ Fintype.card I - (d + 1))
-    (k : PairReportKernel (p := p) E) (a : S → W → Q → ℂ)
-    (ha : RecordedPairSpan D (encodedPair α hα d (identityProbe p))
-      (applyReadoutResponse a (identityProbe p)))
-    (hn : ReadoutBasisComplete a) (ψ : R × Q → ℂ) (q : Q) :
-    decodedReferenceBlock α d k (applyReadoutResponse a ψ) q =
-      idealOutput (fun r => ψ (r, q)) :=
-  decodedReferenceBlock_eq_ideal_of_support α d k a
-    (fun s _ _ hk v hv => readoutResponse_support α hi hα hd hcard k a ha s hk v hv)
-    hn ψ q
-
 end
 
 end FTQCLean.AharonovBenOr.TwoBlockSumBoundary

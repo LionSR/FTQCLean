@@ -413,9 +413,6 @@ adversarially on a marked site, even conditional on the global record. -/
 abbrev Detector :=
   (f : Bool) → SupportedChannel (fun (x y : Bool) => f = false → y = x)
 
-def cleanDetector : Detector :=
-  fun _ => (compute (id : Bool → Bool)).weaken fun _ _ h _ => h
-
 abbrev Detectors (m r : ℕ) := Address (width m) r → Detector
 
 /-- A terminal readout uses just the last m of the padded child slots. -/

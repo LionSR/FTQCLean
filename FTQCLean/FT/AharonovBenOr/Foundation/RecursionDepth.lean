@@ -254,16 +254,6 @@ theorem bound_eq (m k : Nat) (η : ℝ) (r : Nat) :
       (∑ j ∈ range r, (k + 1) ^ j) := by
   rw [bound_eq_iterate, iterate_mul_pow]
 
-theorem bound_tendsto_zero {m k : Nat} {η : ℝ} (hη : 0 ≤ η)
-    (hsmall : (m.choose (k + 1) : ℝ) * η ^ k < 1) :
-    Filter.Tendsto (bound m k η) Filter.atTop (nhds 0) := by
-  have hnonneg : 0 ≤ (m.choose (k + 1) : ℝ) * η ^ k :=
-    mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hη _)
-  have ht := (tendsto_pow_sum_range_pow hnonneg hsmall k).const_mul η
-  rw [show bound m k η = (fun r => η * ((m.choose (k + 1) : ℝ) * η ^ k) ^
-    ∑ j ∈ range r, (k + 1) ^ j) from funext (bound_eq m k η)]
-  simpa only [mul_zero] using ht
-
 /-!
 ## Number of levels and numerical overhead for the probabilistic argument
 

@@ -457,15 +457,6 @@ private theorem read_reported (C : LinearCode (ZMod p) I) (q : ℕ) (b : W) (raw
   funext j i
   rfl
 
-private theorem outputBank_injective (C : LinearCode (ZMod p) I) (q : ℕ) (b : W) :
-    Function.Injective
-      (fun raw : Raw => (outputSplit (PrivateReports.reported C q ((0, b), raw))).2) := by
-  intro x y he
-  have hh : outputSplit (PrivateReports.reported C q ((0, b), x)) =
-      outputSplit (PrivateReports.reported C q ((0, b), y)) := Prod.ext rfl he
-  have h := congrArg PrivateReports.readRaw (outputSplit.injective hh)
-  simpa only [read_reported] using h
-
 /-- Any nonzero bank amplitude pins the raw word of every copy to
 its own translated code. This is a support statement, not a Born law. -/
 theorem markedBank_coset (C : LinearCode (ZMod p) I) (q : ℕ) (b e : W)
@@ -676,32 +667,6 @@ theorem finish_marked_local_mem (sX sZ : Schedule I)
     ((hammingNorm_add_le_phaseBudget {i} z _ (support_single i (-t))).trans hz)
     hdX hdZ v hv hF rawX rawZ
 
-/-- The diagonal-only conclusion at the actual polynomial-code
-parameters, for arbitrary operator and arbitrary logical/reference ket. -/
-theorem run_polynomial_marked_local_mem (sX sZ : Schedule I) (α : W)
-    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
-    (bX bZ e z : W) (j i : I) (K : Matrix (ZMod p) (ZMod p) ℂ)
-    (he : phaseBudget {i} e ≤ d) (hz : phaseBudget {i} z ≤ d / 2)
-    (ψ : R × ZMod p → ℂ) (rawX rawZ : Raw) :
-    let v := polynomialJointKet α h₀ d ψ
-    let S := syndromeTarget (reedSolomon α (d + 1)).toAddSubgroup
-    selectBoth p rawX rawZ (run p sX sZ α ha h₀ d bX bZ j
-      (fun y => dataWeyl e z v y.1 * (ManyBody.placeAt i K *ᵥ S) y.2)) ∈
-      shifted p (if j = i then {i} else ∅) v := by
-  intro v S
-  let c := polynomialFourierWeights p α ha h₀
-  let C₁ := reedSolomon α (d + 1)
-  let C₂ := reedSolomon α (2 * d + 1)
-  have h₁ : ∀ y, v y ≠ 0 → y.2 ∈ C₁ := polynomialJointKet_support α h₀ d ψ
-  have h₂ : ∀ y, wordAction (weightedFourierCircuit p c).op v y ≠ 0 → y.2 ∈ C₂ := by
-    simpa only [v, c, C₂, show Fintype.card I - d = 2 * d + 1 by omega] using
-      polynomial_rotated_support α ha h₀ (d := d) (by omega) ψ
-  exact finish_marked_local_mem sX sZ C₁ C₂ d (d / 2) c bX bZ e z j i K he hz
-    (radius_le_minDist p α ha (k := d + 1) (q := d) (by omega) (by omega))
-    (radius_le_minDist p α ha (k := 2 * d + 1) (q := d / 2) (by omega) (by omega))
-    v h₁ h₂ rawX rawZ
-
 /-- The undisplaced sector consists of a single clean joint
 data/reference ket tensored with an arbitrary two-bank ket. -/
 noncomputable def tensorBanks (v : R × W → ℂ) :
@@ -709,34 +674,6 @@ noncomputable def tensorBanks (v : R × W → ℂ) :
   toFun := bothSpectators v
   map_add' _ _ := funext fun _ => mul_add _ _ _
   map_smul' _ _ := funext fun _ => mul_left_comm _ _ _
-
-theorem shifted_empty_eq_range (v : R × W → ℂ) :
-    shifted p ∅ v = LinearMap.range (tensorBanks v) := by
-  apply le_antisymm
-  · apply Submodule.span_le.mpr
-    rintro _ ⟨a, ha, η, rfl⟩
-    have hz : a = 0 := by
-      funext i
-      by_contra hn
-      exact Finset.notMem_empty i (ha ((mem_wordSupport a i).mpr hn))
-    rw [hz, dataWeyl_zero]
-    exact ⟨η, rfl⟩
-  · rintro _ ⟨η, rfl⟩
-    apply Submodule.subset_span
-    exact ⟨0, by simp [wordSupport], η, by simp only [dataWeyl_zero]; rfl⟩
-
-private theorem hamming_single_le (i : I) (a : ZMod p) :
-    hammingNorm (Pi.single i a : W) ≤ 1 := by
-  by_cases ha : a = 0
-  · simp [ha, Pi.single_zero]
-  · rw [hammingNorm_single i ha]
-
-omit [Fintype I] [DecidableEq I] in
-private theorem weightedShift_add (c : I → (ZMod p)ˣ) (z t : W) :
-    weightedFourierPhaseShift p c (z + t) =
-      weightedFourierPhaseShift p c z + weightedFourierPhaseShift p c t := by
-  funext k
-  simp only [weightedFourierPhaseShift, Pi.add_apply, neg_add, add_div]
 
 end TwoHalves
 

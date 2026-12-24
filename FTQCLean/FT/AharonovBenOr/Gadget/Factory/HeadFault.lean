@@ -272,21 +272,6 @@ private theorem basisInclusion_nonzero_witness {A B : Type} [Fintype A] [Decidab
   rw [Matrix.basisInclusion, Matrix.submatrix_apply]
   exact Matrix.one_apply_ne h
 
-/-- The real replicated preliminary predicates leave all physical
-rejection flags zero after any charged initial SUM or forward rotation. -/
-theorem nativeHeadWithFault_preliminary_flags_zero_of_lt (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
-    (j : I) (fault : HeadGateFault p) (ψ : R → ℂ) (o : WithPreBank R I p)
-    (ho : (PrivateRejectionFlags.prepare p
-          (PrivateRejectionFlags.LiveData (Spectators R I p) I p) (zeroLabelCode α h₀ d) *ᵥ
-        (nativeHeadWithFault p R α ha h₀ e j fault *ᵥ ψ)) o ≠ 0) :
-    PrivateRejectionFlags.flags p o.2 = 0 := by
-  rw [PrivateRejectionFlags.prepare_eq] at ho
-  obtain ⟨x, he, hψ⟩ := basisInclusion_nonzero_witness _ _ _ ho
-  rw [he, PrivateRejectionFlags.prepared_flags,
-    nativeHeadWithFault_fourth_passes_of_lt p α ha h₀ e hd j fault ψ x hψ]
-  rfl
-
 /-- The genuinely controlled third word and the second word pass the
 paired test. Their edits from the clean codes share the charged site. -/
 theorem nativeHeadWithFault_controlled_probes_pass_of_lt (α : W) (ha : Function.Injective α)

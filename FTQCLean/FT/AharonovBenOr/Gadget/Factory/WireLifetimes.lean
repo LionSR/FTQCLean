@@ -637,12 +637,6 @@ theorem retired_append (xs ys : List (Step I p)) :
     retired p (xs ++ ys) = retired p xs ∪ retired p ys := by
   simp [retired, List.filterMap_append, List.toFinset_append]
 
-theorem live_snoc (xs : List (Step I p)) (g : Step I p) :
-    live p (xs ++ [g]) = (allocated p xs ∪ (birth p g).toFinset) \
-      (retired p xs ∪ (retirement p g).toFinset) := by
-  rw [live, allocated_append, retired_append]
-  cases hb : birth p g <;> cases hr : retirement p g <;> simp [allocated, retired, hb, hr]
-
 theorem no_retirement_of_mem {xs : List (Step I p)} {w : Wire p I}
     (hw : ∀ i, w ≠ pairedFlag p i) : w ∉ retired p xs := by
   rintro h

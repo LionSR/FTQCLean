@@ -219,17 +219,6 @@ theorem liveSpan_onPair_preSUM {D : Finset I} (α : U) (hα : ∀ i, α i ≠ 0)
   rw [he, contractLiveProbe_onPair, contractLiveProbe_preSUM] at hc
   exact hc
 
-/-- Use ordinary input labels at the interface seen by the next rectangle.
-The ideal output ket carries the inverse SUM on its coefficient labels. -/
-theorem liveSpan_onPair_logicalSUM {D : Finset I} (α : U) (hα : ∀ i, α i ≠ 0) (d : ℕ)
-    (C : Matrix W W ℂ) (ψ : R × Q → ℂ)
-    (h : (fun y : Q × W => (C * preSUMCode α hα d) y.2 y.1) ∈
-      pairSpan D (encodedPair α hα d (identityProbe p))) :
-    onPair C (encodedPair α hα d ψ) ∈ pairSpan D
-      (encodedPair α hα d (fun y => ψ (y.1, (y.2.1, y.2.2 - y.2.1)))) := by
-  simpa only [add_sub_cancel_right] using
-    liveSpan_onPair_preSUM α hα d C (fun y => ψ (y.1, (y.2.1, y.2.2 - y.2.1))) h
-
 set_option maxHeartbeats 2600000 in
 -- Elaborates both physical recovery schedules and the conditional outcome family.
 /-- Before measuring the output, each actual record of the two owned recovery
@@ -579,20 +568,6 @@ theorem nativeSuccessor_outcomeTraceNorm_le {n : ℕ} (e : Fin n ≃ R × W)
 
 variable [Fintype F]
 
-/-- At the input of the suffix, there is a separate Hermitian
-quantum-reference block for each actual prefix history. Each block
-undergoes one native continuation, with no reset of that history. -/
-theorem nativeSuccessor_allPrefixTraceNorm_le {n : ℕ} (e : Fin n ≃ R × W)
-    (P : F → NativeKrausPattern (addressedSUM (p := p) order) K)
-    (N : Bool → Label → Matrix ((Env × Env) × U) U ℂ)
-    (hN : ∀ j, ∑ l, (N j l)ᴴ * N j l = 1)
-    (X : F → Matrix (Fin n) (Fin n) ℂ) (hX : ∀ a, (X a).IsHermitian) :
-    (∑ a, ∑ t : (P a).Outcome × Label × Label × (Env × Env) × (Env × Env),
-      let L := referenced e e (successorOperator (P a) (fun _ => N false) (fun _ => N true) t)
-      traceNorm (L * X a * Lᴴ)) ≤ ∑ a, traceNorm (X a) :=
-  sum_le_sum fun a _ => nativeSuccessor_outcomeTraceNorm_le e (P a) _ _
-    (fun _ => hN false) (fun _ => hN true) (X a) (hX a)
-
 end
 
 end FTQCLean.AharonovBenOr.TwoBlockSumBoundary
@@ -633,28 +608,6 @@ noncomputable local instance liveDeviationEnv : Fintype Env := inferInstance
 noncomputable local instance liveDeviationEnvPair : Fintype (Env × Env) := inferInstance
 
 noncomputable local instance liveDeviationLabel : Fintype Label := inferInstance
-
-/-- Compare the two native recovery pairs at one existing live prefix.
-No classical outcome is erased or independently redrawn. -/
-theorem nativeSuccessor_outcomeTraceNorm_deviation_le {n : ℕ} (e : Fin n ≃ R × W)
-    (P : NativeKrausPattern (addressedSUM (p := p) order) K)
-    (M N M₀ N₀ : P.Outcome → Label → Matrix ((Env × Env) × U) U ℂ)
-    (hM : ∀ a, ∑ j, (M a j)ᴴ * M a j = 1) (hN : ∀ a, ∑ j, (N a j)ᴴ * N a j = 1)
-    (hM₀ : ∀ a, ∑ j, (M₀ a j)ᴴ * M₀ a j = 1)
-    (hN₀ : ∀ a, ∑ j, (N₀ a j)ᴴ * N₀ a j = 1)
-    {δ : ℝ} (hδ : 0 ≤ δ)
-    (hGram : (∑ t : P.Outcome × Label × Label × (Env × Env) × (Env × Env),
-      (successorOperator P M N t - successorOperator P M₀ N₀ t)ᴴ *
-        (successorOperator P M N t - successorOperator P M₀ N₀ t)) ≤
-      ((δ ^ 2 : ℝ) : ℂ) • 1)
-    (X : Matrix (Fin n) (Fin n) ℂ) (hX : X.IsHermitian) :
-    (∑ t : P.Outcome × Label × Label × (Env × Env) × (Env × Env),
-      let A := referenced e e (successorOperator P M N t)
-      let B := referenced e e (successorOperator P M₀ N₀ t)
-      traceNorm (A * X * Aᴴ - B * X * Bᴴ)) ≤ 2 * δ * traceNorm X :=
-  referenced_sum_outcome_traceNorm_deviation_le _ _
-    (successorOperator_complete P M N hM hN) (successorOperator_complete P M₀ N₀ hM₀ hN₀)
-    hδ hGram e e X hX
 
 variable [Fintype F]
 
@@ -752,33 +705,9 @@ private theorem word_delta_traceNorm {n : ℕ} (a : Matrix (Fin n) (Fin n) ℂ)
   simp_rw [bucket_clean, traceNorm_smul, Complex.norm_real, Real.norm_eq_abs]
   rw [← sum_mul, sum_abs_signed _ _ k.nonneg k.complete]
 
-/-- End-to-end variation in the *actual* native reader from changing
-only its classical report kernel. The coefficient is charged to
-the unnormalized reference mass for that same true word. -/
-theorem decodedReferenceBlock_reader_traceNorm {n : ℕ} {S : Type} [Fintype S]
-    (α : U) (d : ℕ) {E : Finset I} (k : PairReportKernel (p := p) E)
-    (w : (Fin n × S) × W → ℂ) :
-    ∑ q, traceNorm (decodedReferenceBlock α d k w q -
-        decodedReferenceBlock α d (cleanPairReport (I := I) (p := p)) w q) ≤
-      ∑ raw, (2 * wrongMass (reportedPairLabel α d) (reportedPairLabel α d) k.weight raw) *
-        traceNorm (rawWordReference w raw) := by
-  classical
-  simp_rw [decodedReferenceBlock_eq_bucket, ← sum_sub_distrib, ← sub_smul, ← Complex.ofReal_sub]
-  exact (sum_le_sum fun _ _ => traceNorm_sum_le _).trans_eq
-    (sum_comm.trans (sum_congr rfl fun raw _ => word_delta_traceNorm _ α d k raw))
-
 theorem rawWordReference_posSemidef {n : ℕ} {S D : Type} [Fintype S]
     (w : (Fin n × S) × D → ℂ) (raw : D) : (rawWordReference w raw).PosSemidef :=
   recoveryReduced_posSemidef _
-
-/-- The trace-norm mass of every true word is its positive Born mass.
-The reference block is not renormalized after measurement. -/
-theorem rawWordReference_traceNorm {n : ℕ} {S D : Type} [Fintype S]
-    (w : (Fin n × S) × D → ℂ) (raw : D) :
-    traceNorm (rawWordReference w raw) =
-      (∑ i, ∑ s, w ((i, s), raw) * star (w ((i, s), raw))).re := by
-  rw [recoveryTraceNorm_of_posSemidef _ (rawWordReference_posSemidef w raw)]
-  simp only [rawWordReference, recoveryReduced_trace, mul_comm]
 
 end
 

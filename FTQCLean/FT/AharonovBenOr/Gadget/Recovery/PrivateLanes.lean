@@ -129,29 +129,6 @@ noncomputable def branchData {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
-theorem branchData_atRaw {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
-    (b : Word I p) (raw : Raw I p) (ψ : R × Word I p → ℂ) :
-    branchData C q b raw (atRaw C q b raw ψ) = ψ := by
-  funext ⟨r, x⟩
-  change (if PrivateReports.reported C q ((x, b), raw) =
-    PrivateReports.reported C q ((x, b), raw) then ψ (r, x) else 0) = ψ (r, x)
-  rw [ite_eq_left rfl]
-
-/-- With the dit half ideal, its exact first raw coefficient is carried
-as part of the ket into the faulty phase half. This direction needs
-phase headroom and the ordinary dit radius. -/
-theorem idealDit_then_phase_input {R : Type} (c : I → (ZMod p)ˣ)
-    (C : LinearCode (ZMod p) I) (raw e z : Word I p) (ψ : R × Word I p → ℂ)
-    (hψ : ∀ y, ψ y ≠ 0 → y.2 ∈ C)
-    (he : ((2 * hammingNorm e + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set (Word I p))) :
-    let ψ' := syndromeTarget C.toAddSubgroup (raw - e) • ψ
-    wordAction (weightedFourierCircuit p c).op (idealDitBranch C raw (dataWeyl e z ψ)) =
-      wordAction (forwardMatrix (Equiv.addRight (weightedFourierPhaseShift p c z)))
-        (wordAction (weightedFourierCircuit p c).op ψ') := by
-  intro ψ'
-  rw [idealDitBranch_dataWeyl C raw e z ψ hψ he, ← phase_dataWeyl,
-    ← map_smul (wordAction (syndromePhaseError p z)), forwardFourier_phaseInput]
-
 end FTQCLean.AharonovBenOr.JointPhaseExtractionFault
 
 end

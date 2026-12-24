@@ -372,18 +372,6 @@ noncomputable def phaseBranch (R : Type) [Fintype R] [DecidableEq R]
         (1 : Matrix (Word I p) (Word I p) ℂ)) *
       nativeCoherent p R g ((weightedFourierCircuit p c).op *ᵥ ψ) * U)
 
-theorem phaseBranch_eq (c : I → (ZMod p)ˣ) (g : Word I p) (ψ : Word I p → ℂ)
-    (r : Word I p) :
-    phaseBranch p R c g ψ r =
-      let U := referenceWeightedFourier (R := R × Word I p) c
-      let φ := (weightedFourierCircuit p c).op *ᵥ ψ
-      Uᴴ * Matrix.diagonal (fun a => φ (r - jointOffset p g a)) * U := by
-  unfold phaseBranch
-  dsimp only
-  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, recordSlice_mul_kronecker_one,
-    Matrix.mul_assoc _ _ (nativeCoherent p R g _),
-    ← dualBranch, dualBranch_eq, referenceWeightedFourier_adjoint]
-
 /-- In the dual basis the joint matrix keeps both input coherences and
 physical raw amplitudes, even between different flag words. -/
 theorem dualBranch_map_apply (g : Word I p) (φ : Word I p → ℂ) (r : Word I p)
@@ -444,12 +432,6 @@ theorem weightedFourier_ditShift (c : I → (ZMod p)ˣ) (e : Word I p) :
   congr 2
   dsimp only [u, v]
   ring
-
-/-- After the data/candidate Fourier rotation, a target Weyl fault
-acts by local shift followed by local clock. -/
-noncomputable def targetWeyl (i : I) (z b : ZMod p)
-    (φ : Word I p → ℂ) (y : Word I p) : ℂ :=
-  QuditPauli.phaseChar p (z * y i) * φ (y - Pi.single i b)
 
 /-- Local phase back-action on the live flag and data at the addressed
 coordinate. A rejecting flag at that site cancels the back-action. -/

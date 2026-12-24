@@ -174,21 +174,6 @@ noncomputable def selectedIdleFault (j : I) (K : Matrix (ZMod p) (ZMod p) ℂ) (
     W → ℂ :=
   placeAt j K *ᵥ a
 
-/-- The selected-data idle can damage one dit. Correcting the resulting
-slice preserves the logical-zero fiber with the syndrome kets live. -/
-theorem selectedIdleFault_corrected (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (j : I) (K : Matrix (ZMod p) (ZMod p) ℂ) (c : ℂ) :
-    let S := syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup
-    ∃ η : W × W → ℂ, correctSlice p α ha h₀ d (selectedIdleFault p j K (c • S)) =
-      fun out => S out.1.1 * η (out.1.2, out.2) := by
-  have h : (placeAt j K : Matrix W W ℂ).IsSupportedOn {j} :=
-    (ManyBody.mem_supportedOperators_iff (X := fun _ : I => ZMod p)).mp
-      (placeAt_mem_supportedOperators (X := fun _ : I => ZMod p) j K)
-  dsimp only [selectedIdleFault]
-  rw [Matrix.mulVec_smul, ← Matrix.smul_mulVec]
-  exact correctSlice_siteErrors p α ha h₀ hm hd _ ((h.smul c).mem_siteErrors (by simp))
-
 /-- A fixed-environment operator on one final flag dit, followed by a
 computational-basis read. The surviving record and reference are indexed
 by R. All other flag digits are resolved by their ideal readouts. -/
@@ -407,21 +392,6 @@ theorem zeroLabel_nonzero_weight (α : Word I p) (ha : Function.Injective α)
     simp [h₀ i]
   rw [hw]
   exact card_lt_hammingNorm_add_of_mem_reedSolomon ha hv hvn
-
-private theorem twoPortWord_weight (s t : I) (hst : s ≠ t) :
-    hammingNorm ((Pi.single s 1 + Pi.single t 1) : Word I p) = 2 := by
-  classical
-  let u : Word I p := Pi.single s 1 + Pi.single t 1
-  have h : Finset.univ.filter (fun i => u i ≠ 0) = {s, t} := by
-    ext i
-    rcases eq_or_ne i s with rfl | hs
-    · simp [u, Pi.single_eq_of_ne hst]
-    rcases eq_or_ne i t with rfl | ht
-    · simp [u, Pi.single_eq_of_ne hst.symm]
-    · simp [u, hs, ht]
-  change (Finset.univ.filter fun i => u i ≠ 0).card = 2
-  rw [h]
-  simp [hst]
 
 /-- Opposite supported displacements at the same native cut in
 both preparations. The actual suffix transports the two displacements

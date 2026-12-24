@@ -33,11 +33,6 @@ variable {W S B R : Type*} [AddCommGroup W] [AddCommGroup S]
 
 variable (check : W →+ S)
 
-/-- Pointwise action of the clean controlled addition on a data wavefunction
-with a product target. The input target label is raw minus data. -/
-def sumAmplitude (target : W → ℂ) (ψ : W × R → ℂ) (raw : W) (x : W × R) : ℂ :=
-  target (raw - x.1) * ψ x
-
 open Classical in
 /-- Uniform target on the kernel of the classical check. -/
 noncomputable def target (c : ℂ) (x : W) : ℂ :=
@@ -278,21 +273,6 @@ theorem trace_output [Fintype R] (reject : Bool) (l : W) (v : W → ℂ)
         simp only [← Finset.mul_sum, ← Finset.sum_mul, hv, one_mul, Matrix.trace, Matrix.diag]
       _ = _ := trace_referenceMarginal ρ
 
-/-- Accept and reject preserve positivity without any product assumption on
-the incoming data and reference. Only the newly supplied reserve is separate. -/
-theorem output_posSemidef (reject : Bool) (l : W) (v : W → ℂ)
-    (hv : ∑ z : W, v z * star (v z) = 1) {ρ : Matrix (W × R) (W × R) ℂ}
-    (hρ : ρ.PosSemidef) [Finite R] : (output reject l v ρ).PosSemidef := by
-  cases reject
-  · convert hρ.submatrix (fun i : W × R => (i.1 + l, i.2)) using 1
-    ext i j
-    exact output_accept l v ρ hv i j
-  · have hh := Matrix.PosSemidef.kronecker (reserveDensity_posSemidef v)
-      (referenceMarginal_posSemidef hρ)
-    convert hh using 1
-    ext i j
-    exact output_reject l v ρ i j
-
 section Reports
 
 open CleanRawSyndromeInstrument
@@ -401,16 +381,6 @@ theorem accepted_eq_error (C : LinearCode (ZMod p) I) {D q : ℕ}
   exact (Nat.not_lt_of_ge (accepted_nonzero_residual_bound C hD h ha (fun h => hn h.symm))) hb
 
 omit [DecidableEq I] in
-/-- A thin shell beyond q is guaranteed to flag only when it is
-strictly separated from every other codeword's accepting ball. -/
-theorem reject_of_separated (C : LinearCode (ZMod p) I) {D q : ℕ}
-    (hD : (D : ℕ∞) ≤ ClassicalCode.minDist (C : Set W)) {r e : W}
-    (h : r - e ∈ C) (he : q < hammingNorm e) (hb : hammingNorm e + q < D) :
-    q < hammingNorm (correctionLeader C r) := by
-  by_contra! hle
-  exact (Nat.not_lt_of_ge (accepted_eq_error C hD h hle hb ▸ hle)) he
-
-omit [DecidableEq I] in
 /-- Minimum-distance boundary collision. A short error and a
 different physical error with the same coset give the same reports. -/
 theorem accepted_collision (C : LinearCode (ZMod p) I) {q : ℕ} {v e ℓ : W}
@@ -496,20 +466,6 @@ local notation "W" => I → ZMod p
 def terminalWords (y : PrivateReports.Basis I p) : W × W :=
   (fun j => y (PrivateReports.recoverySites (j, .data)),
     fun j => y (PrivateReports.recoverySites (j, .replacement)))
-
-/-- Apply the inverse actual SUM circuit to a fixed raw tuple. The
-reference may already include arbitrary private spectators. -/
-theorem native_raw_amplitude {R : Type} {S : Type*} [Fintype R] [DecidableEq R] [AddCommGroup S]
-    (check : W →+ S) (c : ℂ) (visits : List (I × I)) (hn : visits.Nodup)
-    (hall : ∀ a, a ∈ visits) (ψ : W × R → ℂ) (r : R) (x : W) (raw : I → W) :
-    (((1 : Matrix R R ℂ) ⊗ₖ eval (RepeatedExtraction.addressedExtraction visits)).mulVec
-      (fun z =>
-        let y := RepeatedExtraction.wordBasis z.2
-        (∏ j : I, target check c (y.2 j)) * ψ (y.1, z.1)))
-      (r, RepeatedExtraction.wordBasis.symm (x, raw)) =
-      rawMultiplier check c raw x * ψ (x, r) :=
-  RepeatedExtraction.extraction_raw_branch (R := R) visits hn hall
-    (fun z => (∏ j : I, target check c (z.2.2 j)) * ψ (z.2.1, z.1)) r x raw
 
 /-- At each private lane the scheduled terminal circuit performs the
 same shift or exchange. On rejection the discarded block holds the old

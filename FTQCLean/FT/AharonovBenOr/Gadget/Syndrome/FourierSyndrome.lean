@@ -249,11 +249,6 @@ theorem fourierSyndromeBranch_on_coset (c : I → (ZMod p)ˣ)
   split_ifs <;>
     simp only [Matrix.mul_smul, Matrix.smul_mul, hinverse, Matrix.mul_zero, Matrix.zero_mul]
 
-/-- The unconditional instrument has one index for each raw word. -/
-noncomputable def fourierSyndromeReadout (c : I → (ZMod p)ˣ) (C : AddSubgroup (I → ZMod p)) :
-    KrausFamily (R × (I → ZMod p)) (R × (I → ZMod p)) :=
-  ⟨I → ZMod p, fourierSyndromeBranch c C⟩
-
 end PhaseSyndrome
 
 end FTQCLean.AharonovBenOr

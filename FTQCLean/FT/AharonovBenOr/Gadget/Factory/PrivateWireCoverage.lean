@@ -529,11 +529,6 @@ private theorem preCopy_birth_scope (α : W) (ha : Function.Injective α) (h₀ 
   · obtain ⟨q, hq, he⟩ := List.mem_map.mp h
     exact .inr ⟨q, hq, he.symm⟩
 
-/-- Beginning of the preliminary copy-target initializer list. -/
-noncomputable def preCopyStart (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) : ℕ :=
-  (preCopySlice p (nativeSegments p α ha h₀ e)).prior.length
-
 /-- Complete reverse lift for every live disjoint wait during raw
 preliminary allocation, including a source, a partially resident
 copy lane, or another already prepared resource word. -/

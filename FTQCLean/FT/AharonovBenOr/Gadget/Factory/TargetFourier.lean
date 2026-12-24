@@ -311,29 +311,6 @@ theorem dit_held_scalar {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
   rw [hc, fourierLayer_forward, ← labelZero_eq,
     polynomialFourier_zeroLabel_twiceDegree_eq_target α ha h₀ hm]
 
-/-- The degree-d source gives the complementary phase target under the
-same circuit, with no error on its selected word from a held operator. -/
-theorem phase_held_scalar {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
-    (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
-    (j : Tick I) (E : Matrix OnHold OnHold ℂ) (ψ : R → ℂ) (t : FactoryOutputRecord R I p) :
-    ∃ c : ℂ, branchSlice p (fun f => run p .forward (polynomialFourierWeights p α ha h₀) j E *
-      nativeFactoryBranch p R α ha h₀ e 0 f) ψ t =
-        c • syndromeTarget (reedSolomon α (2 * d + 1)).toAddSubgroup := by
-  let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  rw [branchSlice_eq_fiber, ← Matrix.mulVec_mulVec, run_eq]
-  have h (v : Complement) : ∃ c : ℂ,
-      fiber p (nativeFactoryBranch p R α ha h₀ e 0 t.report *ᵥ ψ)
-        v = c • syndromeTarget C := by
-    obtain ⟨c, hc⟩ := ideal_selectedScalar p α ha h₀ e hm ψ (withRecord p t.report v)
-    change branchSlice p (nativeFactoryBranch p R α ha h₀ e 0) ψ
-      (withRecord p t.report v) = _ at hc
-    rw [branchSlice_eq_fiber, record_withRecord] at hc
-    exact ⟨c, hc⟩
-  obtain ⟨c, hc⟩ := rotated_fiber_scalar p _ E _ _ h (record p t)
-  refine ⟨c, ?_⟩
-  rw [hc, fourierLayer_forward, ← labelZero_eq,
-    polynomialFourier_zeroLabel_eq_twiceDegree_target α ha h₀ hm]
-
 open FactoryWireClock
 open ElementaryReplacement (coordinates)
 
@@ -449,16 +426,6 @@ theorem dit_wait_complete {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
     obtain ⟨c, hc⟩ := dit_held_scalar p hm α ha h₀ e i (a.op p K) ψ t
     rw [ditBranch, hc]
     exact SelectedSupport.clean p _ c
-
-/-- At source degree `d` and length `3d + 1`, recompiling with the
-complementary dimension leaves the whole phase factory clock unchanged. -/
-theorem phase_clock_eq {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
-    (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) :
-    (RecoveryComplementaryFactory.nativeSegments p α ha h₀ e).steps p =
-      Schedule.nativeSchedule p α ha h₀ e := by
-  have hdim : Fintype.card I - d = 2 * d + 1 := by omega
-  simp only [RecoveryComplementaryFactory.nativeSegments, hdim]
-  rfl
 
 /-- Exact phase-target output slice, with the degree-`d` native
 resource factory and the actual physical wait in the Fourier schedule. -/

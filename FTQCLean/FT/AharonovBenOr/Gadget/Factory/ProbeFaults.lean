@@ -752,14 +752,6 @@ region. The region may be larger than a single gate's ports. -/
 def NearRegion (C : AddSubgroup (Word I p)) (S : Finset I) (z : Word I p) : Prop :=
   ∃ c ∈ C, ∀ i ∉ S, z i = c i
 
-omit [DecidableEq I] in
-theorem nearRegion_hamming (C : AddSubgroup (Word I p)) (S : Finset I) (z : Word I p)
-    (hz : NearRegion p C S z) : ∃ c ∈ C, hammingDist z c ≤ S.card := by
-  obtain ⟨c, hc, he⟩ := hz
-  refine ⟨c, hc, ?_⟩
-  rw [hammingDist_eq_hammingNorm_sub]
-  exact hammingNorm_le_card_of_forall_notMem (fun i hi => sub_eq_zero.mpr (he i hi))
-
 private theorem firstAfterProbes_zero_off_region (C : AddSubgroup (Word I p))
     (S : Finset I) (w z a : Word I p) (hz : NearRegion p C S z)
     (ha : ¬ NearRegion p C S a) : firstAfterProbes p C w z a = 0 := by

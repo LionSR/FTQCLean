@@ -605,26 +605,6 @@ namespace FTQCLean.SignedExpansion
 
 variable {Out : Type} [Fintype Out] [DecidableEq Out] {n : Nat}
 
-/-- If the original and ideal outputs are normalized, the trace norm
-of the signed bad output bounds the total variation of the decoded
-readouts. The exact good-path premise is made on genuine physical
-histories, not on their signed linear combinations. -/
-theorem statDist_decodedDiagonal_le_bad_traceNorm
-    {Loc : Type} [Fintype Loc] [DecidableEq Loc]
-    {Slot : Loc → Type} [∀ l, AddCommGroup (Slot l)] [∀ l, Module ℝ (Slot l)]
-    (eval : MultilinearMap (RingHom.id ℝ) Slot (Matrix (Fin n) (Fin n) ℂ))
-    (decode : Fin n → Out) (scale : Loc → ℝ) (ideal actual : ∀ l, Slot l)
-    (good : Finset (Finset Loc)) (p : Out → ℝ)
-    (hp : IsProbDist p) (htrace : (eval actual).trace.re = 1)
-    (hdown : ∀ F ∈ good, ∀ S ⊆ F, S ∈ good)
-    (hgood : ∀ S ∈ good, decodedDiagonal decode (eval (S.piecewise actual ideal)) = p) :
-    statDist (decodedDiagonal decode (eval actual)) p ≤
-      (∑ F ∈ goodᶜ, eval (markedInput scale ideal actual F)).traceNorm := by
-  have htotal : ∑ o, decodedDiagonal decode (eval actual) o = 1 :=
-    (decodedDiagonal_sum decode _).trans htrace
-  exact (statDist_le_observed_bad_sum eval (decodedDiagonal decode) scale ideal actual good
-    p hp htotal hdown hgood).trans (sum_abs_decodedDiagonal_le_traceNorm decode _)
-
 end FTQCLean.SignedExpansion
 
 end

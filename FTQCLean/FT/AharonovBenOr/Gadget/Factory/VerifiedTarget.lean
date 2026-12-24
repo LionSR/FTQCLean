@@ -599,11 +599,6 @@ variable {R : Type}
 
 local notation "W" => I → ZMod p
 
-/-- A single independently prepared verifier word is a one-lane
-instance of the addressed recovery SUM program. -/
-noncomputable def comparisonVisits (I : Type) [Fintype I] : List (Unit × I) :=
-  Finset.univ.toList
-
 /-- Fixed computational readout of the verifier word after the SUMs.
 The live reference can be entangled with the incoming candidate. -/
 noncomputable def comparison (β : W → ℂ) (report : W) (ψ : R × W → ℂ) : R × W → ℂ :=

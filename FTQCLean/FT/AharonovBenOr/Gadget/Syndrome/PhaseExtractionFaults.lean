@@ -195,12 +195,6 @@ def outputSplit : Output I p ≃ Word I p × OtherPorts I p where
     · funext s
       exact dite_eq_right s.property
 
-private theorem outputSplit_setData (y : Output I p) (x : Word I p) :
-    outputSplit (setData y x) = (x, (outputSplit y).2) := by
-  apply Prod.ext (readData_setData y x)
-  funext s
-  exact ite_eq_right s.property
-
 /-- Reading a retained raw record commutes with an arbitrary data matrix. -/
 theorem selectRaw_onData {R : Type} (M : Matrix (Word I p) (Word I p) ℂ)
     (raw : Raw I p) (ψ : R × Output I p → ℂ) :
@@ -466,46 +460,6 @@ theorem forwardFourier_phaseInput {R : Type} (c : I → (ZMod p)ˣ) (z : Word I 
         (wordAction (weightedFourierCircuit p c).op ψ) := by
   rw [← wordAction_mul, ← wordAction_mul, weightedFourierCircuit_phaseError]
 
-/-- One arbitrary physical replacement inside the Fourier-conjugate
-repeated recovery. The raw record is retained through both layers.
-The supplied targets and reserve are the same resident resources as in
-dit recovery, in the rotated basis. -/
-theorem phase_replacement_raw_recovered {R : Type} (f : Cut I)
-    (F : Matrix (Input I p) (Input I p) ℂ)
-    (hF : F ∈ ManyBody.supportedOperators (fun _ : RepeatedExtraction.Site I I => ZMod p) f.ports)
-    (hn : f.visits.Nodup) (hall : ∀ v, v ∈ f.visits)
-    (α : Word I p) (hα : Function.Injective α) {k q : ℕ}
-    (hk : 1 ≤ k) (hkm : k ≤ Fintype.card I) (hq : 2 * q ≤ Fintype.card I - k)
-    (c : I → (ZMod p)ˣ) (z b : Word I p) (hz : hammingNorm z + 1 ≤ q)
-    (order : List I) (ho : order.Nodup) (hoa : ∀ j, j ∈ order)
-    (ψ : R × Word I p → ℂ)
-    (hψ : ∀ y, wordAction (weightedFourierCircuit p c).op ψ y ≠ 0 →
-      y.2 ∈ reedSolomon α k) (raw : Raw I p) :
-    let C := reedSolomon α k
-    let g := FeedbackGate.addressed (RepeatedExtraction.extractionGate (p := p) (f.report, f.wire))
-    let e := weightedFourierPhaseShift p c z
-    let ψ' : R × C → ℂ := fun y => wordAction (weightedFourierCircuit p c).op ψ (y.1, y.2.val)
-    onData (weightedFourierCircuit p c).adjoint.op
-      (selectRaw raw (faultMap C q order e b f ψ' (F * g.opᴴ))) ∈
-      recordedDataSpan C q b raw f.wire ψ := by
-  classical
-  intro C g e ψ'
-  apply inverseFourier_recordedDataSpan
-  have he : hammingNorm e + 1 ≤ q := by
-    simpa [e, hammingNorm_weightedFourierPhaseShift] using hz
-  have h := replacement_raw_recovered f F hF hn hall α hα hk hkm hq e b he order ho hoa ψ' raw
-  change selectRaw raw (faultMap C q order e b f ψ' (F * g.opᴴ)) ∈
-    Submodule.span ℂ (Set.range fun az : ZMod p × ZMod p =>
-      rawContribution C q b f.wire ψ' raw az.1 az.2) at h
-  have hspan : (Set.range fun az : ZMod p × ZMod p =>
-      rawContribution C q b f.wire ψ' raw az.1 az.2) ⊆
-      recordedDataSpan C q b raw f.wire (wordAction (weightedFourierCircuit p c).op ψ) := by
-    rintro _ ⟨⟨a, s⟩, rfl⟩
-    change rawContribution C q b f.wire ψ' raw a s ∈ _
-    rw [rawContribution_atRaw, show extendCode C ψ' = _ from extendCode_restrict C _ hψ]
-    exact Submodule.subset_span ⟨(a, s), rfl⟩
-  exact (Submodule.span_le.mpr hspan) h
-
 /-- The actual polynomial weights rotate encoded logical/reference kets
 into the complementary evaluation code. This uses the exact evaluated
 Fourier amplitudes of each logical basis ket. -/
@@ -597,22 +551,6 @@ theorem factored_product (check : W →+ S) (c : ℂ) (raw a : B → W)
   classical
   simp only [sub_eq_add_neg, hχ, amp, Finset.prod_mul_distrib]
 
-/-- The factor even holds when the input word lies outside the coset,
-where the amplitudes on both sides are zero. -/
-theorem factored_on_coset (check : W →+ S) (c : ℂ) (raw a : B → W)
-    (χ : B → W → ℂ) (hχ : ∀ j x y, χ j (x + y) = χ j x * χ j y)
-    (e : W) (ψ : W × R → ℂ) (hψ : ∀ u, check u.1 ≠ check e → ψ u = 0)
-    (x : W) (r : R) :
-    (∏ j, χ j (raw j - x) * target check c (raw j - x - a j)) * ψ (x, r) =
-      ((∏ j, χ j (raw j)) * amp check c raw a e) *
-        ((∏ j, χ j (-x)) * ψ (x, r)) := by
-  rw [factored_product check c raw a χ hχ]
-  by_cases hx : check x = check e
-  · rw [amp_eq check c raw a hx]
-    ring
-  · have hz := hψ (x, r) hx
-    simp [hz]
-
 /-- Cross-syndrome raw branches can be discarded only when the total
 syndromes differ on some bank. The two fault paths may share a report. -/
 theorem shifted_cross_zero (check : W →+ S) (c₁ c₂ : ℂ) (raw a b : B → W)
@@ -691,27 +629,6 @@ theorem shared_radius (A : Finset I) (e a : W)
     hammingNorm (e + a) ≤ A.card := by
   exact hammingNorm_le_card_of_forall_notMem fun i hi => by
     simp [he i hi, ha i hi]
-
-/-- If the data and that bank have no extra shift on coordinate j, the
-true terminal circuit restores the original coordinate under the shared
-radius budget, without requiring the observed words to be equal. -/
-theorem native_clean_coordinate (check : W →+ S) (C : LinearCode (ZMod p) I)
-    (hker : ∀ w, check w = 0 ↔ w ∈ C)
-    (c : ℂ) {q D : ℕ} (hD : (D : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    (order : List I) (hn : order.Nodup) (hall : ∀ j, j ∈ order)
-    {raw a : I → W} {e d : W} (hm : amp check c raw a e ≠ 0)
-    (x b : W) (j : I) (hw : hammingNorm (e + a j) ≤ q)
-    (hb : hammingNorm (e + a j) + q < D) (ha : a j j = 0) (hd : d j = 0) :
-    let out := terminalWords (schedulePerm (PrivateReports.reportAndUse C q order)
-      (PrivateReports.prepared ((x + e + d, b), raw)))
-    out.1 j = x j ∧ out.2 j = b j := by
-  have hl := bank_leader check C hker c hD hm j hw hb
-  have hr : hammingNorm (correctionLeader C (raw j)) ≤ q := hl.symm ▸ hw
-  obtain ⟨hlane, hreserve⟩ :=
-    native_lane_accept C q order hn hall (x + e + d) b raw j hr
-  refine ⟨hlane.trans ?_, hreserve⟩
-  rw [hl]
-  simp [ha, hd]
 
 end Native
 

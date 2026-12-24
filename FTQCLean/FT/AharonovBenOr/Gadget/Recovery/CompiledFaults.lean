@@ -473,31 +473,6 @@ noncomputable def finalShift (i : I) : Fault p sX sZ α d :=
       (Matrix.of fun a b : ZMod p => if a = b + 1 then 1 else 0))
     (ManyBody.placeAt_mem_supportedOperators _ _))
 
-/-- A final data wait can translate the output directly. There is no
-subsequent physical correction in the attachment, and the raw banks
-are untouched by this replacement. -/
-theorem finalShift_apply (hα : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    (hm : Fintype.card I = 3 * d + 1) (bX bZ : W)
-    (ψ : R × ZMod p → ℂ) (i : I) (y : (R × Env) × Out) :
-    let v := polynomialJointKet α h₀ d ψ
-    (finalShift p (sX := sX) (sZ := sZ) (α := α) (d := d) i).run p hα h₀ bX bZ v y =
-      run p sX sZ α hα h₀ d bX bZ v
-        (y.1, Function.update y.2 (i, .inr 0) (y.2 (i, .inr 0) - 1)) := by
-  intro v
-  let site : PrivateReports.Site I p := (i, .inr 0)
-  let K : Matrix (ZMod p) (ZMod p) ℂ := Matrix.of fun a b => if a = b + 1 then 1 else 0
-  have hF : ManyBody.placeAt site K ∈
-      ManyBody.supportedOperators (fun _ : PrivateReports.Site I p => ZMod p)
-        (waitGate site).ports := ManyBody.placeAt_mem_supportedOperators _ _
-  change (Fault.run p (.inr (.finalWait site (ManyBody.placeAt site K) hF) :
-    Fault p sX sZ α d) hα h₀ bX bZ v) y = _
-  rw [finalWait_eq p hα h₀ hm bX bZ ψ site _ hF]
-  change (ManyBody.placeAt site K *ᵥ (fun z => run p sX sZ α hα h₀ d bX bZ v (y.1, z)))
-    y.2 = _
-  rw [ManyBody.placeAt_mulVec_apply]
-  simp only [K, Matrix.of_apply, ← sub_eq_iff_eq_add, ite_mul, one_mul, zero_mul]
-  simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true, site]
-
 end
 
 end FTQCLean.AharonovBenOr.CompiledRecoveryAttachment
@@ -599,23 +574,6 @@ theorem compiled_overwrite_eq_off_lane (C : LinearCode (ZMod p) I) (q : ℕ)
         (PrivateReports.recoverySites (j, CoordinateRecovery.Port.data)) := by
   intro j hj
   rw [compiled_lane_output C q order hn hall, compiled_lane_output C q order hn hall, hraw j hj]
-
-/-- The corresponding statement for exactly one corrupted stored raw *dit*.
-The two indices are deliberately distinct in this model. -/
-theorem compiled_rawDit_eq_off_lane (C : LinearCode (ZMod p) I) (q : ℕ)
-    (order : List I) (hn : order.Nodup) (hall : ∀ i, i ∈ order)
-    (x reserve : W) (raw : Raw) (bad column : I) (a : ZMod p) :
-    ∀ j ≠ bad,
-      schedulePerm (PrivateReports.reportAndUse C q order)
-        (PrivateReports.prepared ((x, reserve),
-          Function.update raw bad (Function.update (raw bad) column a)))
-        (PrivateReports.recoverySites (j, CoordinateRecovery.Port.data)) =
-      schedulePerm (PrivateReports.reportAndUse C q order)
-        (PrivateReports.prepared ((x, reserve), raw))
-        (PrivateReports.recoverySites (j, CoordinateRecovery.Port.data)) := by
-  apply compiled_overwrite_eq_off_lane C q order hn hall x reserve _ _ bad
-  intro j hj
-  exact Function.update_of_ne hj _ _
 
 omit [Fintype I] in
 /-- A guard overwritten before it is broadcast is a common-mode

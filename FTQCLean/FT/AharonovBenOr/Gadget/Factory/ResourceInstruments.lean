@@ -303,13 +303,6 @@ section PhysicalLocation
 
 open FactoryInitialization (Initializer resourceBlock)
 
-/-- Identify the physical birth in the native chronological schedule,
-independently of the supplied environment alternative. -/
-noncomputable def resourceLocation {d : ℕ} (e : Fin d ↪ I)
-    (l : SourceResource ⊕ ProbeResource) (i : I) : Initializer p e := by
-  classical
-  exact if hi : i ∈ Set.range e then .seed l (Classical.choose hi) else .nonseed l i hi
-
 end PhysicalLocation
 
 section NativePrefix
@@ -884,31 +877,6 @@ theorem handoff_entry (P : KrausFamily R Work) (next : W → KrausFamily (W × R
   apply Finset.sum_congr rfl
   rintro ⟨x, r⟩ _
   rw [terminal_entry]
-
-omit [Fintype Y] in
-/-- Substitute the exact native initializer amplitudes into a matched
-continuation alternative. This is a fixed physical environment and
-report, not a reconstruction from a normalized conditional state. -/
-theorem initializerHandoff_entry (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (e : Fin d ↪ I) (l : Initializer p e) (K : KrausFamily PUnit D)
-    (next : W → KrausFamily (W × R) Y)
-    (t : K.Index) (f : W) (j : J) (s : (next f).Index) (y : Y) (a : R) :
-    let P := initializerPrefix (R := R) p α ha h₀ e l K
-    (handoff p P next).op ⟨⟨⟨t, f⟩, j⟩, s⟩ y a =
-      ∑ u : W × R, (next f).op s y u *
-        (nativeBranch p α ha h₀ e l (fun x => K.op t x PUnit.unit) f) (layout p (u, j)) a := by
-  let P := initializerPrefix (R := R) p α ha h₀ e l K
-  exact (handoff_entry p P next t f j s y a).trans
-    (congrArg (fun M : Matrix Work R ℂ =>
-      ∑ u : W × R, (next f).op s y u * M (layout p (u, j)) a)
-      (prefix_branch p α ha h₀ e l K t f))
-
-omit [Fintype Y] in
-theorem handoff_outcome (P : KrausFamily R Work) (next : W → KrausFamily (W × R) Y)
-    (ρ : Matrix R R ℂ) (f : W) :
-    outcome (handoff p P next) (fun ks => readFlag P ks.1) ρ f =
-      (next f).map (outcome (readFactory P) (readFlag P) ρ f) :=
-  onOutcome_eq _ _ next ρ f
 
 end Handoff
 

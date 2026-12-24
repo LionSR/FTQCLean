@@ -116,12 +116,6 @@ noncomputable def coherentDitCorrectionFromTarget (C : LinearCode (ZMod p) I)
       (KrausFamily.attach (R × Word) (fun _ : Unit => target)).op ()
   forwardMatrix (correctionFeedback C) * V
 
-theorem coherentDitCorrection_eq_circuit (C : LinearCode (ZMod p) I) :
-    coherentDitCorrection (R := R) C =
-      coherentDitCorrectionFromTarget C (syndromeTarget C.toAddSubgroup) := by
-  rw [coherentDitCorrection, coherentSyndromeOp_eq_circuit]
-  rfl
-
 open scoped Classical in
 private theorem sumHalfRound_apply (C : LinearCode (ZMod p) I) (ψ : R × Word → ℂ)
     (z : R × Word) (raw : Word) :
@@ -879,21 +873,6 @@ abbrev ToffoliBasis (K I J : Type) :=
 /-- Transversal multiplication-add into the scratch word. -/
 def multiplyIntoScratch : ToffoliBasis K I J ≃ ToffoliBasis K I J :=
   ReversibleArithmetic.controlledAddWithRest (fun xy i => xy.1 i * xy.2 i)
-
-/-- Compute the product, add its degree-reduced word into the target,
-and uncompute the multiplication. -/
-noncomputable def polynomialToffoliPerm (c : I → K) :
-    ToffoliBasis K I J ≃ ToffoliBasis K I J :=
-  multiplyIntoScratch.trans
-    ((Equiv.prodCongr (Equiv.refl _) (degreeReductionPerm c)).trans multiplyIntoScratch.symm)
-
-/-- Build a physical basis label from a polynomial for each register
-and each opening column. The scratch polynomial can have higher degree
-than the outgoing target. -/
-def toffoliWord (α : I → K) (β : J → K) (x y w : K[X])
-    (a : I → K[X]) (z : K[X]) : ToffoliBasis K I J :=
-  ((fun i => x.eval (α i), fun i => y.eval (α i)), fun i => w.eval (α i),
-    fun i j => (a j).eval (β i), fun i => z.eval (β i))
 
 /-- The logical target undergoes Toffoli when the scratch and opening
 columns initially have label zero. -/

@@ -203,14 +203,6 @@ theorem cellSteps_at (i j : I) (x : Basis I p) (s : Wire) :
 def steps (coords : List I) : List (GateSpec (Site I) p) :=
   coords.flatMap (cellSteps p)
 
-omit [DecidableEq I] [Fact p.Prime] in
-theorem steps_length (coords : List I) : (steps p coords).length = 11 * coords.length := by
-  induction coords with
-  | nil => rfl
-  | cons i coords ih =>
-    change (cellSteps p i ++ steps p coords).length = _
-    rw [List.length_append, cellSteps_length, ih, List.length_cons, Nat.mul_succ, Nat.add_comm 11]
-
 theorem steps_at (coords : List I) (hn : coords.Nodup) (x : Basis I p) (i : I) (s : Wire) :
     schedulePerm p (steps p coords) x (i, s) =
       if i ∈ coords then cellImage p (fun t => x (i, t)) s else x (i, s) := by

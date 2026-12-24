@@ -160,70 +160,6 @@ theorem clean_factory_joint {R : Type} [Fintype R] [DecidableEq R]
   funext ⟨t, x⟩
   exact congrFun (hc t) x
 
-/-- Budget B at the factory boundary. All original factory locations
-are ideal and exactly one declared location in the attachment is
-replaced. Both raw correction records remain unnormalized. -/
-theorem correction_fault_selected {R : Type} [Fintype R] [DecidableEq R]
-    (sX sZ : Schedule I) (α : W) (hα : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
-    (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d) (bX bZ : W)
-    (f : Fault p sX sZ α d) (ψ : R → ℂ) :
-    let v : FactoryOutputRecord R I p × W → ℂ := fun y =>
-      branchSlice p (nativeFactoryBranch p R α hα h₀ e 0) ψ y.1 y.2
-    ∃ i : I, ∀ rawX rawZ, selectBoth p rawX rawZ (f.run p hα h₀ bX bZ v) ∈
-      stitchedWeylSpan {i} v := by
-  intro v
-  obtain ⟨c, hc⟩ := clean_factory_joint p α hα h₀ e hm ψ
-  change v = _ at hc
-  rw [hc]
-  exact f.recovered p hα h₀ hm hd bX bZ _
-
-/-- A fixed joint output configuration of a one-lane Weyl span is
-a one-site error operator on encoded zero. This conclusion keeps the
-coherent complex amplitude at that configuration. -/
-theorem zero_span_slice {T : Type} (S : W → ℂ) (c : T → ℂ) (i : I)
-    (w : (T × Env) × JointExtractionFault.Output I p → ℂ)
-    (hw : w ∈ stitchedWeylSpan {i} (fun y => c y.1 * S y.2)) (t : T) (u : Env × Env) :
-    SelectedSupport p S (dataSlice p w t u) := by
-  let M : Matrix W W ℂ →ₗ[ℂ] (W → ℂ) :=
-    { toFun := fun E => E *ᵥ S
-      map_add' := fun E F => Matrix.add_mulVec E F S
-      map_smul' := fun g E => Matrix.smul_mulVec g E S }
-  let P : ((T × Env) × JointExtractionFault.Output I p → ℂ) →ₗ[ℂ] (W → ℂ) :=
-    { toFun := fun v => dataSlice p v t u
-      map_add' := fun _ _ => rfl
-      map_smul' := fun _ _ => rfl }
-  let N := (siteErrors (fun _ : I => ZMod p) 1).map M
-  suffices h : P w ∈ N by
-    obtain ⟨E, hE, hEq⟩ := h
-    exact ⟨E, hE, hEq.symm⟩
-  change w ∈ N.comap P
-  refine (Submodule.span_le.mpr ?_) hw
-  rintro _ ⟨a, z, ha, hz, η, rfl⟩
-  let Q : QuditPauli p I := ⟨a, z, 0⟩
-  have hQ : Q.support ⊆ {i} := by
-    intro j hj
-    rcases GenPauli.mem_support.mp hj with hj | hj
-    · exact ha (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩)
-    · exact hz (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩)
-  refine ⟨(c t * η u) • QuditPauli.toMatrix Q, ?_, ?_⟩
-  · apply Submodule.smul_mem
-    exact ((GenPauli.isSupportedOn_toMatrix (QuditPauli.phaseChar p) Q).mono hQ).mem_siteErrors
-      (by simp)
-  · funext x
-    change (((c t * η u) • QuditPauli.toMatrix Q) *ᵥ S) x =
-      bothSpectators (dataWeyl a z (fun y => c y.1 * S y.2)) η
-        ((t, u.1), outputSplit.symm (x, u.2))
-    rw [Matrix.smul_mulVec]
-    have he := (outputSplit (I := I) (p := p)).apply_symm_apply (x, u.2)
-    change _ = dataWeyl a z (fun y => c y.1 * S y.2)
-      (t, (outputSplit (outputSplit.symm (x, u.2))).1) *
-        η (u.1, (outputSplit (outputSplit.symm (x, u.2))).2)
-    rw [he]
-    simp only [Pi.smul_apply, smul_eq_mul, pauli_mulVec, dataWeyl, Q,
-      AddChar.map_zero_eq_one, one_mul]
-    ring
-
 end FTQCLean.AharonovBenOr.FactoryCompiledRecovery
 
 end
@@ -371,18 +307,6 @@ noncomputable abbrev continuation (sX sZ : Schedule I) (α : W)
     KrausFamily (W × R) (D × (R × Banks)) :=
   ⟨Tags, fun tag => LinearMap.toMatrix' (continuationLin p sX sZ α ha h₀ d bX bZ tag)⟩
 
-/-- Applying the continuation entry to the preserved quantum column
-agrees with actual matrix multiplication in a composed instrument. -/
-theorem decode_eq_bind (sX sZ : Schedule I) (α : W)
-    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (bX bZ : W)
-    (K : KrausFamily R (W × R)) (j : K.Index) (tag : Tags) (y : D × (R × Banks)) (a : R) :
-    (decode p sX sZ α ha h₀ d bX bZ K).op (j, tag) y a =
-      ((continuation (R := R) p sX sZ α ha h₀ d bX bZ).op tag * K.op j) y a := by
-  change continuationLin p sX sZ α ha h₀ d bX bZ tag (fun x => K.op j x a) y = _
-  change _ = (LinearMap.toMatrix' (continuationLin p sX sZ α ha h₀ d bX bZ tag)
-    *ᵥ (fun x => K.op j x a)) y
-  rw [LinearMap.toMatrix'_mulVec]
-
 variable {F : Type} [DecidableEq F]
 
 omit [DecidableEq R] in
@@ -497,32 +421,6 @@ theorem continuation_dot_on_support (sX sZ : Schedule I) (α : W)
   rw [hdec, ← hrun]
   exact (run_dot p sX sZ α ha h₀ d bX bZ V W').trans
     (Equiv.sum_comp (Equiv.prodComm R W) (fun z => star (v z) * w z))
-
-omit [DecidableEq R] in
-/-- The exact upstream effect for each factory report is unchanged
-when both correction outcomes are summed. No scalar model for a
-fixed correction outcome is used. -/
-theorem reportEffect_decode (sX sZ : Schedule I) (α : W)
-    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ}
-    (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (bX bZ : W) (K : KrausFamily R (W × R)) {F : Type} [DecidableEq F]
-    (report₀ : K.Index → F) (f : F)
-    (hs : ∀ k, report₀ k = f → ∀ a r, SelectedSupport p
-      (syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup) (fun x => K.op k (x, r) a)) :
-    reportEffect (decode p sX sZ α ha h₀ d bX bZ K) (fun i => report₀ i.1) f =
-      reportEffect K report₀ f := by
-  classical
-  ext a b
-  simp only [reportEffect, Matrix.sum_apply, Finset.sum_filter,
-    Matrix.mul_apply, Matrix.conjTranspose_apply]
-  rw [Fintype.sum_prod_type]
-  apply Finset.sum_congr rfl
-  intro k _
-  by_cases h : report₀ k = f
-  · simp only [h, ite_true]
-    exact continuation_dot_on_support p sX sZ α ha h₀ hm hd bX bZ
-      (fun x => K.op k x a) (fun x => K.op k x b) (hs k h a) (hs k h b)
-  · simp [h]
 
 local notation "TRef" => TailReference R I p
 

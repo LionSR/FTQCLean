@@ -204,30 +204,6 @@ theorem runHalf_fixedRaw_weyl_mem {R : Type}
   · rw [dite_eq_right h]
     exact Submodule.zero_mem _
 
-/-- The compatible span contains the fixed-record amplitude for any
-column-supported operator, with the full complex-linear coefficients. -/
-theorem runHalf_fixedRaw_columnFactor {R : Type}
-    (C : LinearCode (ZMod p) I) (q : ℕ) (s : Schedule I)
-    (D : Finset I) (E : Matrix (Input I p) (Input I p) ℂ)
-    (hE : E ∈ ManyBody.supportedOperators (fun _ : Wire => ZMod p) (columns D))
-    (e b : W) (he : phaseBudget D e ≤ q)
-    (hd : ((2 * q + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    (ψ : R × C → ℂ) (raw : Record) :
-    selectRaw raw (runHalf C e b ψ (E * eval (addressedExtraction s.visits))
-      (eval (tailGates C q s.order))) ∈ compatibleRecordSpan C q D e b ψ raw := by
-  let L : Matrix (Input I p) (Input I p) ℂ →ₗ[ℂ] (R × Output I p → ℂ) :=
-    (selectRaw raw).comp ((runHalfLinear C e b ψ (eval (tailGates C q s.order))).comp
-      (LinearMap.mulRight ℂ (eval (addressedExtraction (p := p) s.visits))))
-  have hspan := GenPauli.span_toMatrix_support_subset (QuditPauli.phaseChar p)
-    (QuditPauli.isPrimitive_phaseChar_id p) (columns D)
-  have hmem : E ∈ Submodule.span ℂ ((fun P : Pauli => QuditPauli.toMatrix P) ''
-      {P | P.support ⊆ columns D}) := by
-    rwa [hspan]
-  change E ∈ (compatibleRecordSpan C q D e b ψ raw).comap L
-  refine (Submodule.span_le.mpr ?_) hmem
-  rintro _ ⟨P, hP, rfl⟩
-  exact runHalf_fixedRaw_weyl_mem C q s D P hP e b he hd ψ raw
-
 /-- Finite Weyl labels permitted by a set of extraction columns. -/
 abbrev ColumnLabel (D : Finset I) := {P : Pauli // P.support ⊆ columns D}
 
@@ -690,35 +666,6 @@ theorem dualHalfRun_recordFiber {C : LinearCode (ZMod p) I} {q : ℕ}
   rw [hT, runHalfInput_tail_mul, selectRaw_onData,
     private_predecessor_decomposition _ E hE, map_sum]
   rfl
-
-open Classical in
-/-- Evaluate both actual halves at two final records. The coefficient
-of the first extraction is shared across every record pair. The first
-precursor sum goes through the entire next circuit, before any tracing. -/
-theorem stitched_extractionTail_recordFiber {R : Type}
-    {B C : LinearCode (ZMod p) I} {qX qZ : ℕ} {sX sZ : Schedule I}
-    {waitsX waitsZ : List Ports}
-    (HX : ExtractionHistory sX p) (TX : TailHistory B qX sX.order waitsX)
-    (HZ : ExtractionHistory sZ p) (TZ : TailHistory C qZ sZ.order waitsZ)
-    (c : I → (ZMod p)ˣ) (e bX bZ : W)
-    (he : phaseBudget HX.coordinates e ≤ qX)
-    (hd : ((2 * qX + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (B : Set W))
-    (ψ : R × B → ℂ) :
-    ∃ (E : Matrix (Output I p) (Output I p) ℂ)
-      (k : ColumnLabel (p := p) HX.coordinates → ℂ),
-      E ∈ ManyBody.supportedOperators (fun _ : Ports => ZMod p) (laneRegion TX.coordinates) ∧
-      ∀ rX rZ : Record,
-        selectBothFinal rX rZ
-          (dualHalfRun HZ TZ c bZ (keepEarlierPorts
-            (runHalf B e bX ψ (evalHistory HX.steps) (evalHistory TX.steps)))) =
-        ∑ u : TX.coordinates → W, ∑ i : ColumnLabel (p := p) HX.coordinates, k i •
-          selectRaw rZ (dualHalfRun HZ TZ c bZ (keepEarlierPorts
-            (selectRaw rX (outputAction E
-              (fixedWeylKet B qX i.val e bX ψ (plugRecord TX.coordinates rX u)))))) := by
-  obtain ⟨E, k, hE, hk⟩ := extractionTail_recordFiber B qX HX TX e bX he hd ψ
-  refine ⟨E, k, hE, fun rX rZ => ?_⟩
-  rw [selectBothFinal_dualHalfRun, hk rX]
-  simp only [map_sum, map_smul]
 
 end RecoveryFaultSets
 

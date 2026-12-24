@@ -447,28 +447,6 @@ theorem reference_row_map {O : Type} (B : Matrix O R ℂ) (ρ : Matrix R R ℂ)
     rw [Matrix.conjTranspose_apply, hy, ite_eq_right hj.symm, star_zero, mul_zero]
   · exact fun h => (h (Finset.mem_univ _)).elim
 
-theorem factoryWithThird_map_on_image (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (β : Word I p → ℂ) (ρ : Matrix R R ℂ) (f : Word I p) (x y : TailInput R I p) :
-    let J := coherentImage (R := R) p (zeroLabelCode α h₀ d : Set (Word I p))
-      (reedSolomon α (2 * d + 1) : Set (Word I p))
-    let A := thirdOutputCoefficient p α ha h₀ d β f
-    (KrausFamily.single (factoryWithThird p R α ha h₀ e β f)).map ρ (J x) (J y) =
-      A x * ρ x.1.1.1.1.1 y.1.1.1.1.1 * star (A y) := by
-  dsimp only
-  let J := coherentImage (R := R) p (zeroLabelCode α h₀ d : Set (Word I p))
-    (reedSolomon α (2 * d + 1) : Set (Word I p))
-  let A := thirdOutputCoefficient (R := R) p α ha h₀ d β f
-  let B := factoryWithThird p R α ha h₀ e β f
-  have hB (z : TailInput R I p) (r : R) : B (J z) r =
-      if z.1.1.1.1.1 = r then A z else 0 := by
-    have h := factoryWithThird_on_image p α ha h₀ e hm β (Pi.single r 1) f z
-    rw [Matrix.mulVec_single_one] at h
-    change B (J z) r = _ at h
-    rw [h]
-    by_cases hr : z.1.1.1.1.1 = r <;> simp [A, hr]
-  exact reference_row_map B ρ (J x) (J y) _ _ _ _ (hB x) (hB y)
-
 /-- Everything in the kept branch other than the output first block
 and the reference. In particular the physical probes remain live. -/
 noncomputable def thirdAcceptedProbeCoefficient (α : Word I p) (ha : Function.Injective α)

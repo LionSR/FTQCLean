@@ -205,65 +205,6 @@ theorem badMass_le {clock : Clock ↪ A} {gs : List (Gate X)}
 
 end ReadoutOccurrenceLedger
 
-set_option maxHeartbeats 2600000 in
--- Instantiate the same physical draw at all stages of the instrument.
-/-- A draw with sufficient physical headroom implements exact logical
-readout, even if a single origin participates in several stages. -/
-theorem ownedRecoveryChainReadout_eq_onLedger
-    (clock : Clock ↪ A)
-    (M : ∀ j, OwnedRecoveryInstrument (b j) A Ω H T₀ J V)
-    (N : ∀ j, OwnedRecoveryInstrument (s j) A Ω H T₀ J V)
-    (hM : ∀ j, (M j).MatchesDraw b (incomingEmbedding (pipePre clock)) j)
-    (hN : ∀ j, (N j).MatchesDraw s (incomingEmbedding (postClock clock)) j)
-    (w₀ w₁ : Bool → I → (ZMod p)ˣ) (e z bX bZ uX uZ : Bool → U)
-    (he : ∀ j, wordSupport (e j) ⊆ (b j).ditInput)
-    (hz : ∀ j, wordSupport (z j) ⊆ (b j).phaseInput)
-    (α : U) (hi : Function.Injective α) (hα : ∀ i, α i ≠ 0)
-    {d : ℕ} (hd : d < Fintype.card I)
-    (h₀X : ∀ j, ((2 * (b j).ditRadius + 1 : ℕ) : ℕ∞) ≤
-      ClassicalCode.minDist ((b j).ditCode : Set U))
-    (h₀Z : ∀ j, ((2 * (b j).phaseRadius + 1 : ℕ) : ℕ∞) ≤
-      ClassicalCode.minDist ((b j).phaseCode : Set U))
-    (h₁X : ∀ j, ((2 * (s j).ditRadius + 1 : ℕ) : ℕ∞) ≤
-      ClassicalCode.minDist ((s j).ditCode : Set U))
-    (h₁Z : ∀ j, ((2 * (s j).phaseRadius + 1 : ℕ) : ℕ∞) ≤
-      ClassicalCode.minDist ((s j).phaseCode : Set U))
-    (h₀C : ∀ j (y : ZMod p × U), polynomialLabelKet α hα d y.1 y.2 ≠ 0 →
-      y.2 ∈ (b j).ditCode)
-    (h₀F : ∀ j (y : ZMod p × U),
-      wordAction (weightedFourierCircuit p (w₀ j)).op
-        (fun a => polynomialLabelKet α hα d a.1 a.2) y ≠ 0 → y.2 ∈ (b j).phaseCode)
-    (h₁C : ∀ j (y : ZMod p × U), polynomialLabelKet α hα d y.1 y.2 ≠ 0 →
-      y.2 ∈ (s j).ditCode)
-    (h₁F : ∀ j (y : ZMod p × U),
-      wordAction (weightedFourierCircuit p (w₁ j)).op
-        (fun a => polynomialLabelKet α hα d a.1 a.2) y ≠ 0 → y.2 ∈ (s j).phaseCode)
-    (hn : pre.Nodup) (hall : ∀ i, i ∈ pre)
-    (x : Finset A × Ω)
-    (P : Label → Label → NativeKrausPattern (addressedSUM (p := p) pre) K)
-    (hP : ∀ j l k, (P j l).marked k = true ↔ sumEmbedding (pipePre clock) k ∈ x.1)
-    {gs : List (Gate X)} {K' : Fin gs.length → Type} [∀ i, Fintype (K' i)]
-    (L : Ledger clock gs)
-    (B : NativeKrausPattern gs K')
-    (hB : ∀ j, B.marked j = true ↔ L.terminalOrigin j ∈ x.1)
-    (k : PairReportKernel (p := p) (L.reporterColumns x.1))
-    (hg : ∀ g ∈ gs, ReadoutCopyOutside (∅ : Finset I) g.op)
-    (hx : ¬ L.Bad d x.1)
-    (ψ : R × Q → ℂ) (q : Q) :
-    let m j := ownedSelectedFamily (M j) (w₀ j) (e j) (z j) (bX j) (bZ j) x
-    let n j := ownedSelectedFamily (N j) (w₁ j) 0 0 (uX j) (uZ j) x
-    let C a := recordedRecoveryChain P m n a
-    decodedReferenceBlock α d k
-      (applyReadoutResponse
-        (fun (t : Sigma (chainLaterRecords P) × B.Outcome)
-          raw v => (B.operator t.2 * (C t.1 * preSUMCode α hα d)) raw v)
-        (fun y => ψ (y.1, (y.2.1, y.2.2 - y.2.1)))) q =
-      idealOutput (fun r => ψ (r, (q.1, q.2 - q.1))) := by
-  exact ownedRecoveryChainReadout_eq (p := p) clock M N hM hN w₀ w₁ e z bX bZ uX uZ he hz
-    α hi hα hd h₀X h₀Z h₁X h₁Z h₀C h₀F h₁C h₁F hn hall x
-    (fun hb => hx (Or.inl hb)) P hP B k hg (L.markedPorts_subset x.1 B hB)
-    (L.readout_headroom_of_budget x.1 (Nat.le_of_not_gt fun hf => hx (Or.inr hf))) ψ q
-
 end
 
 end FTQCLean.AharonovBenOr.TwoBlockSumBoundary
@@ -371,41 +312,6 @@ noncomputable def decodedReportBlock (tag : O → A) [DecidableEq A] (V : Matrix
     (ψ : R × A → ℂ) (a : A) : Matrix R R ℂ :=
   fun r r' => ∑ o with tag o = a,
     (V *ᵥ fun b => ψ (r, b)) o * star ((V *ᵥ fun b => ψ (r', b)) o)
-
-/-- Coherent amplitudes supported in the correct bucket give the exact
-unnormalized conditional reference matrix. The completeness hypothesis
-is on the physical dilation, not on any selected good outcome. -/
-theorem decodedReportBlock_eq_ideal [DecidableEq A]
-    (tag : O → A) (V : Matrix O A ℂ) (hv : Vᴴ * V = 1)
-    (hs : ∀ o b, b ≠ tag o → V o b = 0)
-    (ψ : R × A → ℂ) (a : A) :
-    decodedReportBlock tag V ψ a = idealOutput (fun r => ψ (r, a)) := by
-  classical
-  have hn : (∑ o, V o a * star (V o a)) = 1 := by
-    have h := congrArg (fun M : Matrix A A ℂ => M a a) hv
-    simpa only [Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply_eq,
-      mul_comm] using h
-  have hmass : (∑ o with tag o = a, V o a * star (V o a)) = 1 := by
-    rw [← hn, sum_filter]
-    apply sum_congr rfl
-    intro o _
-    by_cases h : tag o = a
-    · simp [h]
-    · simp [h, hs o a (Ne.symm h)]
-  have he (r : R) (o : O) (ho : tag o = a) :
-      (V *ᵥ fun b => ψ (r, b)) o = V o a * ψ (r, a) := by
-    rw [Matrix.mulVec, dotProduct, sum_eq_single a]
-    · intro b _ hb
-      rw [hs o b (ho.symm ▸ hb), zero_mul]
-    · simp
-  ext r r'
-  change _ = ψ (r, a) * star (ψ (r', a))
-  rw [← one_mul (ψ (r, a) * star (ψ (r', a))), ← hmass, sum_mul]
-  apply sum_congr rfl
-  intro o ho
-  have htag := (mem_filter.mp ho).2
-  rw [he r o htag, he r' o htag, star_mul]
-  ring
 
 end Instrument
 
@@ -578,15 +484,6 @@ def encodeRepetition (mask : ι → Labels m r) (b : ι → α) : QuditOutputBas
 def decodeReadout (alphabet : List α) (fallback : α) (mask : ι → Labels m r)
     (a : QuditOutputBasis mask α) : ι → α :=
   fun i => majority alphabet fallback ((basisSplit α mask).symm a i)
-
-theorem decodeReadout_of_clean_eq
-    (alphabet : List α) (fallback : α) (mask : ι → Labels m r)
-    (hradius : 2 * k < m) (hm : ∀ i, Labels.Sparse k (mask i))
-    (hall : ∀ a, a ∈ alphabet) (a : QuditOutputBasis mask α) (b : ι → α)
-    (hview : a.1 = (encodeRepetition mask b).1) :
-    decodeReadout alphabet fallback mask a = b := by
-  apply majority_of_basisSplit_clean_eq alphabet fallback mask hradius hm (fun i => hall (b i))
-  rwa [Equiv.apply_symm_apply]
 
 variable [Fintype ι] [DecidableEq ι] [Fintype α]
 

@@ -36,13 +36,6 @@ def tally : {n : Nat} → (Fin n → Bool) → Nat
   | 0, _ => 0
   | n + 1, f => tally (fun i : Fin n => f i.castSucc) + (if f (Fin.last n) then 1 else 0)
 
-theorem tally_le_size {n : Nat} (f : Fin n → Bool) : tally f ≤ n := by
-  induction n with
-  | zero => exact Nat.le_refl _
-  | succ n ih =>
-      have h := ih (fun i => f i.castSucc)
-      cases hlast : f (Fin.last n) <;> simp [tally, hlast] <;> omega
-
 theorem tally_false (n : Nat) : tally (fun _ : Fin n => false) = 0 := by
   induction n with
   | zero => rfl
@@ -180,14 +173,6 @@ theorem sumNat_indicator {n a : Nat} (flags : Fin n → Bool) :
   | zero => simp [tally, sumNat]
   | succ n ih =>
       cases hl : flags (Fin.last n) <;> simp [sumNat, tally, ih, hl, Nat.add_mul]
-
-theorem tally_prefix (n a : Nat) :
-    tally (fun i : Fin n => decide (i.val < a)) = min n a := by
-  induction n with
-  | zero => simp [tally]
-  | succ n ih =>
-      simp only [tally, Fin.val_castSucc, Fin.val_last, ih, decide_eq_true_eq]
-      split <;> omega
 
 namespace Labels
 
@@ -642,15 +627,6 @@ theorem hasLocalBound_of_stochastic {L : Type} [Fintype L] [DecidableEq L]
   intro s
   simpa [eventMass, ← Address.support_subset_iff loc s] using
     h.sum_superset_le (Address.support loc s)
-
-/-- The circuit bound uses the original fault set law directly and applies
-to a correlated family of rectangles. -/
-theorem badMass_of_stochastic {L ι : Type} [Fintype L] [DecidableEq L] [Fintype ι]
-    {m k r : Nat} (loc : ι → Address m r ↪ L) {w : Finset L → ℝ} {η : ℝ}
-    (h : IsLocalStochastic w (fun _ => η)) :
-    eventMass w (fun φ => ∃ i, Labels.bad k (Address.faultLabels (loc i) φ) = true) ≤
-      Fintype.card ι * bound m k η r :=
-  circuitBadMass_le h.nonneg (fun i => hasLocalBound_of_stochastic (loc i) h)
 
 end FTQCLean.AharonovBenOr
 

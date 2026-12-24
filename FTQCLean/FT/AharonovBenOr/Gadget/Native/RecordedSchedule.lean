@@ -436,38 +436,6 @@ variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime]
   {K₁ : SUMClock I p order₁ → Type} [∀ i, Fintype (K₁ i)]
   {R : Type} [Finite R] [DecidableEq R] {m : ℕ}
 
-/-- The first tape can be noisy and change the feedback distribution.
-The tail bound is uniform over the raw labels of the first tape, so
-the first-slot discrepancy need not be paid again through feedback.
-The costs here are indexed by execution slots, before any proof that
-they inject into a common physical occurrence ledger. -/
-theorem runRecord_sub_le (F : FeedbackPlan (K₀ := K₀) (K₁ := K₁))
-    (a : SUMClock I p order₀ → Bool) (b : SUMClock I p order₁ → Bool)
-    (e : Fin m ≃ R × WordPair I p) (X : Hermitian m)
-    (c₀ : SUMClock I p order₀ → ℝ) (c₁ : SUMClock I p order₁ → ℝ)
-    (hc₀ : ∀ i, (if a i then 2 * (F.first i).mass else 0) ≤ c₀ i)
-    (hc₁ : ∀ u i, (if b i then 2 * (F.next u i).mass else 0) ≤ c₁ i) :
-    (∑ uv, (traceGauge m).size
-      (F.runRecord a b e X uv - F.runRecord (fun _ => false) (fun _ => false) e X uv)) ≤
-      ((∑ i, c₀ i) + (∑ i, c₁ i)) * (traceGauge m).size X := by
-  rw [Fintype.sum_prod_type]
-  simp only [runRecord, runTape_sandwich]
-  have h₁ (i : SUMClock I p order₁) : 0 ≤ c₁ i := by
-    let u : RawHistory K₀ := fun _ => none
-    apply le_trans _ (hc₁ u i)
-    split
-    · exact mul_nonneg (by norm_num) (F.next u i).nonneg
-    · exact le_rfl
-  exact bind_column_sub_le (rawTapeColumn F.first a e)
-    (rawTapeColumn F.first (fun _ => false) e)
-    (fun u => rawTapeColumn (F.next u) b e)
-    (fun u => rawTapeColumn (F.next u) (fun _ => false) e) _ _
-    (sum_nonneg fun i _ => h₁ i)
-    (rawTapeColumn_contracts F.first _ e)
-    (fun u => rawTapeColumn_contracts (F.next u) b e)
-    (fun V => rawTapeColumn_sub_le F.first a e V c₀ hc₀)
-    (fun u V => rawTapeColumn_sub_le (F.next u) b e V c₁ (hc₁ u)) X
-
 open RecoveryFaultSets
 
 end FeedbackPlan

@@ -127,37 +127,6 @@ theorem terminal_sum_trace (K : KrausFamily R Work) (hK : K.IsTP) (ρ : Matrix R
     ∑ f, (outcome (terminal p K) (report p K) ρ f).trace = ρ.trace :=
   sum_trace_outcome _ _ (terminal_isTP p K hK) ρ
 
-/-- Each matrix unit of the input reference contributes one first-column
-amplitude and the conjugate of the other. In particular this formula is
-not a sum of squared amplitudes unless both output coordinates coincide. -/
-theorem terminal_record_matrixUnit (K : KrausFamily R Work) (f : W) (a a' : R)
-    (x x' : W) (r r' : R) :
-    outcome (terminal p K) (report p K) (Matrix.single a a' (1 : ℂ)) f (x, r) (x', r') =
-      ∑ k : K.Index, ∑ j : J,
-        (FinalFactoryFault.projectReport (R := TailReference R I p) p f * K.op k)
-            (layout p ((x, r), j)) a *
-          star ((FinalFactoryFault.projectReport (R := TailReference R I p) p f * K.op k)
-            (layout p ((x', r'), j)) a') := by
-  rw [outcome_entry]
-  simp only [sum_filter]
-  change (∑ u : Σ _ : Σ _ : K.Index, W, J,
-    if u.1.2 = f then branch (terminal p K) (Matrix.single a a' 1) u (x, r) (x', r')
-      else 0) = _
-  rw [Fintype.sum_sigma, Fintype.sum_sigma]
-  apply sum_congr rfl
-  intro k _
-  rw [sum_eq_single f]
-  · apply sum_congr rfl
-    intro j _
-    simp only [ite_true]
-    exact (branch_matrixUnit (terminal p K) ⟨⟨k, f⟩, j⟩ a a' (x, r) (x', r')).trans
-      (congrArg₂ (fun u v : ℂ => u * star v) (terminal_entry p K k f j x r a)
-        (terminal_entry p K k f j x' r' a'))
-  · intro b _ hb
-    simp [hb]
-  · intro hf
-    exact (hf (mem_univ _)).elim
-
 end FTQCLean.AharonovBenOr.FactoryInstrumentBoundary
 
 end
@@ -404,23 +373,6 @@ theorem terminalFault_isTP (α : W) (ha : Function.Injective α)
     (terminal p (terminalFaultPrefix (R := R) p α ha h₀ e q fault)).IsTP :=
   terminal_isTP p _ (terminalFaultPrefix_isTP p α ha h₀ e q hF)
 
-/-- The total Born mass of the honest reports equals the input mass. -/
-theorem terminalFault_sum_trace (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (q : Tick I)
-    {fault : KrausFamily D D} (hF : fault.IsTP) (ρ : Matrix R R ℂ) :
-    let K := terminalFaultPrefix p α ha h₀ e q fault
-    ∑ f, (outcome (terminal p K) (report p K) ρ f).trace = ρ.trace :=
-  terminal_sum_trace p _ (terminalFaultPrefix_isTP p α ha h₀ e q hF) ρ
-
-/-- Any law of physical Kraus alternatives at this fixed port produces
-positive report branches for positive input operators. -/
-theorem terminalFault_outcome_posSemidef (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (q : Tick I)
-    (fault : KrausFamily D D) {ρ : Matrix R R ℂ} (hρ : ρ.PosSemidef) (f : W) :
-    let K := terminalFaultPrefix p α ha h₀ e q fault
-    (outcome (terminal p K) (report p K) ρ f).PosSemidef :=
-  outcome_posSemidef _ _ hρ f
-
 end FTQCLean.AharonovBenOr.FactoryDecodedInstrument
 
 end
@@ -609,16 +561,6 @@ theorem terminalFault_slice (α : W) (ha : Function.Injective α) (h₀ : ∀ i,
   rw [funext he]
   exact RecoveryComplementaryFactory.terminal_support p α ha h₀ e (by omega) q
     (fault.op k) ψ t
-
-/-- The physical terminal replacement followed by the actual ideal
-decoder is trace preserving, although the label adjoint alone is not. -/
-theorem terminalFault_decoded_isTP (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (e : Fin d ↪ I) (q : Tick I) {fault : KrausFamily L L} (hF : fault.IsTP) :
-    (decode p α ha h₀ d (terminal p (terminalFaultPrefix (R := R) p α ha h₀ e q fault))).IsTP := by
-  exact (terminal_decoded_isTP_iff p α ha h₀ hm hd _
-    (terminalFault_slice p α ha h₀ hm e q fault)).mpr
-      (terminalFaultPrefix_isTP p α ha h₀ e q hF)
 
 end FTQCLean.AharonovBenOr.FactoryDecodedInstrument
 
