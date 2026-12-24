@@ -529,29 +529,6 @@ theorem recordBranch_terminal (α : W) (ha : Function.Injective α)
       refOutOp p E * nativeFactoryBranch p R α ha h₀ e 0 f :=
   recordBranchWithPredicate_terminal p α ha h₀ e cut E _ f
 
-/-- Changing a terminal record can mix its amplitudes, but at every
-fixed output record the selected data still has the clean zero-label
-ket. The statement keeps the unnormalized branch throughout. -/
-theorem recordBranch_selectedScalar (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (cut : Cut I) (E : Matrix TRef TRef ℂ) (ψ : R → ℂ) (t : FactoryOutputRecord R I p) :
-    ∃ c : ℂ, (fun x => (recordBranch p α ha h₀ e cut E t.report *ᵥ ψ)
-      (selectedOutputRow p t.reference t.other t.probes t.bank t.scratch x)) =
-        c • syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup := by
-  classical
-  choose c hc using fun s : TRef =>
-    ideal_selectedScalar p α ha h₀ e hm ψ { t with reference := s }
-  refine ⟨∑ s, E t.reference s * c s, ?_⟩
-  funext x
-  rw [recordBranch_terminal, ← Matrix.mulVec_mulVec, ElementaryReplacement.refOutOp_mulVec]
-  change (∑ s : TRef, E t.reference s * (nativeFactoryBranch p R α ha h₀ e 0 t.report *ᵥ ψ)
-    (selectedOutputRow p s t.other t.probes t.bank t.scratch x)) = _
-  simp only [Pi.smul_apply, smul_eq_mul, Finset.sum_mul]
-  apply Finset.sum_congr rfl
-  intro s _
-  rw [congrFun (hc s) x]
-  simp only [Pi.smul_apply, smul_eq_mul, mul_assoc]
-
 -- Unlike reference-side operators, these are still active at the
 -- paired copy or selection stages. Preserve the labelled probe pair.
 /-- Extend an operator on the spare and paired probe words over the inverse complement. -/

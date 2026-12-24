@@ -108,15 +108,6 @@ theorem onRows_acts [Nonempty A] {u : Script G F C} {δ : grid A F → Bool} {E 
   ext x y
   exact prod_mul_distrib.symm
 
-theorem tensorRows_gram {T : Act Q F C} (hT : Tᴴ * T = 1) :
-    (tensorRows (A := A) fun _ => T)ᴴ * tensorRows (A := A) (fun _ => T) = 1 := by
-  have h : (tensorRows (A := A) fun _ => T)ᴴ = tensorRows fun _ => Tᴴ := by
-    ext x y
-    exact star_prod _ _
-  rw [h, tensorRows_mul, funext fun _ => hT]
-  refine (congrArg tensorRows (funext fun _ => bank_one.symm)).trans
-    ((tensorRows_bank fun _ _ => 1).trans bank_one)
-
 /-! ### Rewiring -/
 
 theorem Acts.wires {u : Script G A B} {δ : A → Bool} {E : Act Q A X} {V : Act Q B X}

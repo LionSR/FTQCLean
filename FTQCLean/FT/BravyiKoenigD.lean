@@ -93,23 +93,6 @@ theorem card_nearSet_le (s t : ℕ) (p : Fin D → Fin L) : (nearSet L s t p).ca
 
 /-! ### Arithmetic of the hyperplanes -/
 
-/-- Two distinct multiples of `s` are at least `s` apart. -/
-theorem sep_of_mod {s x x' : ℕ} (hx : x % s = 0) (hx' : x' % s = 0) (hne : x ≠ x') :
-    x + s ≤ x' ∨ x' + s ≤ x := by
-  have e1 := Nat.div_add_mod x s
-  have e2 := Nat.div_add_mod x' s
-  rw [hx, add_zero] at e1
-  rw [hx', add_zero] at e2
-  rcases Nat.lt_or_gt_of_ne (fun h : x / s = x' / s => hne (by rw [← e1, ← e2, h])) with h | h
-  · left
-    have := Nat.mul_le_mul_left s (Nat.succ_le_of_lt h)
-    rw [Nat.mul_succ] at this
-    omega
-  · right
-    have := Nat.mul_le_mul_left s (Nat.succ_le_of_lt h)
-    rw [Nat.mul_succ] at this
-    omega
-
 /-- A point within `α` of the hyperplane `g ≡ 0` has `(x + α) / s = g / s` when `2 α < s`. -/
 theorem add_div_eq_of_near {s α x g : ℕ} (hgs : g % s = 0) (hxg : ad x g ≤ α)
     (hs : 2 * α < s) : (x + α) / s = g / s := by
@@ -183,7 +166,7 @@ theorem le_gridDist_of_idx_ne {p q : Fin D → Fin L} (hp : p ∈ region L s k �
       obtain ⟨g', hg', hgs', hqg'⟩ := mem_nearSet.mp hiI'
       rw [add_div_eq_of_near hgs hpg (by omega), add_div_eq_of_near hgs' hqg' (by omega)] at hi
       have hgg : g ≠ g' := fun h => hi (by rw [h])
-      have := sep_of_mod hgs hgs' hgg
+      have := Grid.sep_of_mod hgs hgs' hgg
       unfold ad at hpg hqg' ⊢
       omega
     · have hiI' : i ∉ nearSet L s α q := hI ▸ hiI

@@ -578,11 +578,6 @@ theorem Diamond.test (h : Diamond L q) (R : Type) [Fintype R] [DecidableEq R]
   (IndependentNoise.rectangularTraceNorm_blockExt_le L M).trans
     (mul_le_mul_of_nonneg_right h (rectangularTraceNorm_nonneg M))
 
-theorem Diamond.of_tests (hq : 0 ≤ q)
-    (h : ∀ (R : Type) [Fintype R] [DecidableEq R] (M : Matrix (X × R) (X × R) ℂ),
-      rectangularTraceNorm (tensorMapIdLM L M) ≤ q * rectangularTraceNorm M) : Diamond L q :=
-  IndependentNoise.diamondNorm_le hq (h X)
-
 theorem Diamond.comp [Fintype Z] [DecidableEq Z] {H : Process Y Z}
     (h : Diamond H a) (g : Diamond L b) (ha : 0 ≤ a) :
     Diamond (H.comp L) (a * b) :=

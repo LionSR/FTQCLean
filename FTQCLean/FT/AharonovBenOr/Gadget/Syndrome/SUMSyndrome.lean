@@ -130,20 +130,6 @@ theorem syndromeBranch_apply (word : A → W) (C : AddSubgroup W) (r : W) (a b :
     coherentSyndromeOp_apply]
   rfl
 
-/-- Project onto data whose coset agrees with the raw record. -/
-noncomputable def syndromeCosetProjector (word : A → W) (C : AddSubgroup W) (r : W) :
-    Matrix A A ℂ :=
-  Matrix.diagonal fun a => if r - word a ∈ C then 1 else 0
-
-theorem syndromeBranch_eq_smul_projector (word : A → W) (C : AddSubgroup W) (r : W) :
-    syndromeBranch word C r = syndromeAmplitude C • syndromeCosetProjector word C r := by
-  ext a b
-  rw [syndromeBranch_apply]
-  by_cases hab : a = b
-  · subst b
-    by_cases h : r - word a ∈ C <;> simp [syndromeTarget, syndromeCosetProjector, h]
-  · simp [hab, syndromeCosetProjector]
-
 private theorem syndromeBranch_eq_diagonal (word : A → W) (C : AddSubgroup W) (r : W) :
     syndromeBranch word C r =
       Matrix.diagonal (fun a => syndromeTarget C (r - word a)) := by
@@ -181,57 +167,6 @@ theorem syndromeBranch_on_coset (word : A → W) (C : AddSubgroup W) (e r : W)
   by_cases h : ρ a b = 0
   · by_cases hr : r - e ∈ C <;> simp [hr, h]
   · by_cases hr : r - e ∈ C <;> simp [hmem a (hρ a b h).1, hmem b (hρ a b h).2, hr]
-
-/-- A permutation of the data and a shift by `b` on the target immediately
-after SUM shift the raw record by `b` and leave the data permutation at the
-output. Choosing translations at one coordinate gives the joint dit-flip
-fault on the two outputs of that coordinate gate. -/
-theorem syndromeBranch_after_output_shift (word : A → W) (C : AddSubgroup W)
-    (e : Equiv.Perm A) (b r : W) :
-    (KrausFamily.traceRight A W).op r *
-      (forwardMatrix (e.prodCongr (Equiv.addRight b)) * coherentSyndromeOp word C) =
-      forwardMatrix e * syndromeBranch word C (r - b) := by
-  ext a x
-  rw [KrausFamily.traceRight_op, Matrix.conjTranspose_basisInclusion_mul_apply]
-  change ((forwardMatrix (e.prodCongr (Equiv.addRight b))).mulVec
-    (fun z => coherentSyndromeOp word C z x)) (a, r) =
-      (forwardMatrix e).mulVec (fun z => syndromeBranch word C (r - b) z x) a
-  rw [forwardMatrix_mulVec, forwardMatrix_mulVec]
-  change coherentSyndromeOp word C (e.symm a, (Equiv.addRight b).symm r) x =
-    syndromeBranch word C (r - b) (e.symm a) x
-  simp only [Equiv.addRight_symm_apply, ← sub_eq_add_neg, coherentSyndromeOp_apply,
-    syndromeBranch_apply]
-
-/-- The complete raw-readout family. Its indices include impossible records. -/
-noncomputable def syndromeReadout (word : A → W) (C : AddSubgroup W) : KrausFamily A A :=
-  ⟨W, syndromeBranch word C⟩
-
-theorem syndromeReadout_isTP (word : A → W) (C : AddSubgroup W) :
-    (syndromeReadout word C).IsTP := by
-  let V := coherentSyndromeOp word C
-  rw [KrausFamily.isTP_iff_effect_eq_one]
-  change ∑ r : W, ((KrausFamily.traceRight A W).op r * V)ᴴ *
-    ((KrausFamily.traceRight A W).op r * V) = 1
-  calc
-    _ = Vᴴ * (KrausFamily.traceRight A W).effect * V := by
-      rw [KrausFamily.effect, Matrix.mul_sum, Matrix.sum_mul]
-      apply Finset.sum_congr rfl
-      intro r _
-      simp only [Matrix.conjTranspose_mul, Matrix.mul_assoc]
-    _ = 1 := by
-      rw [KrausFamily.isTP_iff_effect_eq_one.mp KrausFamily.isTP_traceRight,
-        Matrix.mul_one, coherentSyndromeOp_isometry]
-
-/-- Discarding the coherent target sums all raw readout branches on the
-joint input matrix, including any reference. -/
-theorem partialTrace_coherentSyndromeOp (word : A → W) (C : AddSubgroup W)
-    (ρ : Matrix A A ℂ) :
-    Matrix.partialTraceRight
-        (coherentSyndromeOp word C * ρ * (coherentSyndromeOp word C)ᴴ) =
-      (syndromeReadout word C).map ρ := by
-  rw [← KrausFamily.map_traceRight, KrausFamily.map_apply, KrausFamily.map_apply]
-  simp only [syndromeReadout, syndromeBranch, Matrix.conjTranspose_mul, Matrix.mul_assoc]
-  rfl
 
 end Syndrome
 
@@ -502,31 +437,10 @@ theorem weightedSyndromeCircuit_zeroSumLeaf (R : Type) [Fintype R] [DecidableEq 
   · simp [hab, syndromeTarget, weightedSyndromeWord, Finset.sum_sub_distrib, sub_eq_zero]
   · simp [hab]
 
-/-- A target translation after the addressed weighted row pulls the actual
-raw record back by that translation. The data permutation, including any
-operation on the reference, remains outside the fixed-record map. -/
-theorem weightedSyndromeCircuit_shiftedRawLeaf (R : Type) [Fintype R] [DecidableEq R]
-    (C : AddSubgroup (I → ZMod p))
-    (e : Equiv.Perm (R × (I → ZMod p))) (δ r : I → ZMod p) :
-    (KrausFamily.traceRight (R × (I → ZMod p)) (I → ZMod p)).op r *
-      (forwardMatrix (e.prodCongr (Equiv.addRight δ)) *
-        (weightedSyndromeSumWithReference p h R *
-          (KrausFamily.attach (R × (I → ZMod p))
-            (fun _ : Unit => syndromeTarget C)).op ())) =
-      forwardMatrix e *
-        syndromeBranch
-          (weightedSyndromeWord p h ∘ (Prod.snd : R × (I → ZMod p) → I → ZMod p)) C (r - δ) := by
-  rw [← weightedCoherentSyndromeOp_eq_circuit]
-  exact syndromeBranch_after_output_shift _ C e δ r
-
 /-- The former unweighted circuit is the all-one specialization. -/
 noncomputable def syndromeSumCircuit :
     UnitaryCircuit (syndromeGeometry I) (fun _ => ZMod p) :=
   weightedSyndromeSumCircuit (I := I) p (fun _ => 1)
-
-theorem syndromeSumCircuit_gateCount :
-    (syndromeSumCircuit (I := I) p).gateCount = Fintype.card I :=
-  weightedSyndromeSumCircuit_gateCount p (fun _ => 1)
 
 theorem syndromeSumCircuit_op (y x : I × Bool → ZMod p) :
     (syndromeSumCircuit (I := I) p).op y x =
@@ -544,13 +458,6 @@ theorem syndromeSumWithReference_eq (R : Type) [DecidableEq R] :
   have hw : weightedSyndromeWord (I := I) p (fun _ => 1) = id := funext (weightedSyndromeWord_one p)
   rw [syndromeSumWithReference, weightedSyndromeSumWithReference_eq, hw]
   rfl
-
-theorem coherentSyndromeOp_eq_circuit (R : Type) [Fintype R] [DecidableEq R]
-    (C : AddSubgroup (I → ZMod p)) :
-    coherentSyndromeOp (Prod.snd : R × (I → ZMod p) → I → ZMod p) C =
-      syndromeSumWithReference p R *
-        (KrausFamily.attach (R × (I → ZMod p)) (fun _ : Unit => syndromeTarget C)).op () := by
-  rw [syndromeSumWithReference_eq, coherentSyndromeOp]
 
 end FTQCLean.AharonovBenOr
 

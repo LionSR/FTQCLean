@@ -42,18 +42,6 @@ def shiftBack (e : W) (ρ : Matrix (W × R) (W × R) ℂ) :
   ext u v
   simp [shiftBack]
 
-/-- At fixed raw record, the repeated physical SUM amplitude is one
-scalar on the entire input coset, even before tracing any register. -/
-theorem raw_amplitude_on_coset (c : ℂ) (raw : B → W) (e : W)
-    (ψ : W × R → ℂ) (hψ : ∀ u, check u.1 ≠ check e → ψ u = 0)
-    (u : W × R) :
-    rawMultiplier check c raw u.1 * ψ u =
-      rawMultiplier check c raw e * ψ u := by
-  classical
-  by_cases hu : check u.1 = check e
-  · simp only [rawMultiplier_eq, hu]
-  · simp [hψ u hu]
-
 /-- The matching scalar acts on both indices of the entire joint operator,
 including coherences between distinct codewords. -/
 theorem branch_on_coset (c : ℂ) (raw : B → W) (e : W)
@@ -72,13 +60,6 @@ theorem branch_on_coset (c : ℂ) (raw : B → W) (e : W)
       ring
     · simp [branch, hρ u v (Or.inr hv)]
   · simp [branch, hρ u v (Or.inl hu)]
-
-/-- A tuple of bank words can depend on the input coset, but not on an
-individual data word within that coset. -/
-theorem raw_amplitude_translate (c : ℂ) (raw : B → W) (e x : W)
-    (hx : check x = 0) :
-    rawMultiplier check c raw (x + e) = rawMultiplier check c raw e := by
-  rw [add_comm, rawMultiplier_shift check c raw e x hx]
 
 end Raw
 
@@ -112,22 +93,6 @@ theorem physical_leader_of_multiplier
   have hh : check (raw i - e) = 0 := common_coset_of_ne_zero check hm i
   have hcos := (hker _).mp hh
   exact accepted_eq_error C hD hcos ((leader_weight_le C hcos).trans he) hb
-
-/-- Branch factorization holds at the amplitude of the actual addressed
-SUM schedule, before a physical trace erases off-diagonal bank entries. -/
-theorem native_extraction_coset_amplitude {R₀ : Type} [Fintype R₀] [DecidableEq R₀]
-    (check : W →+ S) (c : ℂ) (visits : List (I × I)) (hn : visits.Nodup)
-    (hall : ∀ a, a ∈ visits) (e : W) (ψ : W × R₀ → ℂ)
-    (hψ : ∀ u, check u.1 ≠ check e → ψ u = 0)
-    (r : R₀) (x : W) (raw : I → W) :
-    (((1 : Matrix R₀ R₀ ℂ) ⊗ₖ eval (RepeatedExtraction.addressedExtraction visits)).mulVec
-      (fun z =>
-        let y := RepeatedExtraction.wordBasis z.2
-        (∏ i : I, target check c (y.2 i)) * ψ (y.1, z.1)))
-      (r, RepeatedExtraction.wordBasis.symm (x, raw)) =
-      rawMultiplier check c raw e * ψ (x, r) := by
-  rw [native_raw_amplitude check c visits hn hall]
-  exact raw_amplitude_on_coset check c raw e ψ hψ (x, r)
 
 include hker hn hall j hv in
 /-- Each clean addressed output branch is an input-independent scalar
@@ -173,24 +138,6 @@ theorem sum_physicalBranch_correctable
   simp_rw [physicalBranch_correctable check C hker q order hn hall c j reserve hv
     hD he hb _ ρ hρ]
   rw [← Finset.sum_smul, total_multiplier_norm check c e hc, one_smul]
-
-include hker hn hall j hv in
-/-- In particular, a clean half fixes every reference-extended operator
-supported on its classical extraction code. -/
-theorem sum_physicalBranch_kernel
-    {D : ℕ} (hD : (D : ℕ∞) ≤ ClassicalCode.minDist (C : Set W)) (hq : q < D)
-    (hc : ∑ w : W, target check c w * star (target check c w) = 1)
-    (ρ : Matrix (W × R) (W × R) ℂ)
-    (hρ : Supported (C : Set W) ρ) :
-    (∑ raw : I → W, physicalBranch check C q order c raw reserve ρ) = ρ := by
-  have hs : Supported {x | check x = check (0 : W)} ρ := by
-    intro u v h
-    apply hρ
-    change u.1 ∉ C ∨ v.1 ∉ C
-    exact h.imp (fun hu huC => hu ((hker _).mpr huC |>.trans (map_zero check).symm))
-      (fun hv' hvC => hv' ((hker _).mpr hvC |>.trans (map_zero check).symm))
-  simpa only [shiftBack_zero] using sum_physicalBranch_correctable check C hker q
-    order hn hall c j reserve hv hD (e := 0) (by simp) (by simpa using hq) hc ρ hs
 
 end Physical
 
@@ -266,66 +213,6 @@ theorem conjData_adjoint_left_inverse {A E : Type*}
   calc
     _ = (Vᴴ * V) * ρ * (Vᴴ * V) := by simp only [Matrix.mul_assoc]
     _ = _ := by simp [hv]
-
-/-- In a clean phase half, zero-label invariance of the incoming joint
-operator guarantees that all physical reports preserve it in aggregate,
-with the native forward and inverse layers executed. -/
-theorem sum_phaseBranch_preserves [Finite R]
-    (α : I → ZMod p) (hα : Function.Injective α)
-    (hα₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
-    (check : W →+ S) (hker : ∀ w, check w = 0 ↔ w ∈ reedSolomon α (2 * d + 1))
-    (q : ℕ) (order : List I) (hn : order.Nodup) (hall : ∀ j, j ∈ order)
-    (c : ℂ) (j : I) (reserve : W → ℂ)
-    (hv : ∑ w : W, reserve w * star (reserve w) = 1)
-    (hc : ∑ w : W, target check c w * star (target check c w) = 1)
-    {D : ℕ} (hD : (D : ℕ∞) ≤ ClassicalCode.minDist (reedSolomon α (2 * d + 1) : Set W))
-    (hq : q < D) (ρ : Matrix (W × R) (W × R) ℂ)
-    (hρ : ShiftFixed (zeroLabelCode α hα₀ d).toAddSubgroup ρ) :
-    let U := weightedFourierCircuit p (polynomialFourierWeights p α hα hα₀)
-    conjData U.adjoint.op (∑ raw : I → W,
-      physicalBranch check (reedSolomon α (2 * d + 1)) q order c raw reserve
-        (conjData U.op ρ)) = ρ := by
-  dsimp only
-  rw [sum_physicalBranch_kernel check _ hker q order hn hall c j reserve hv
-    hD hq hc _ (rotated_supported α hα hα₀ hm hρ), UnitaryCircuit.op_adjoint]
-  apply conjData_adjoint_left_inverse
-  exact Matrix.mem_unitaryGroup_iff'.mp (weightedFourierCircuit p _).op_mem_unitaryGroup
-
-/-- The two clean halves correct a fixed dit coset and preserve the
-resulting encoded/reference operator, when there is no remaining phase
-error. The syndrome sums are unconditional; the reserves are not used
-on any branch with nonzero weight. -/
-theorem sum_twoPhysicalHalves_correct_dit {T : Type} [AddCommGroup T]
-    [Finite R]
-    (α : I → ZMod p) (hα : Function.Injective α)
-    (hα₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
-    (checkDit : W →+ S) (checkPhase : W →+ T)
-    (hdit : ∀ w, checkDit w = 0 ↔ w ∈ reedSolomon α (d + 1))
-    (hphase : ∀ w, checkPhase w = 0 ↔ w ∈ reedSolomon α (2 * d + 1))
-    (qx qz : ℕ) (order : List I) (hn : order.Nodup) (hall : ∀ j, j ∈ order) (j : I)
-    (cx cz : ℂ) (reserveDit reservePhase : W → ℂ)
-    (hreserveDit : ∑ w : W, reserveDit w * star (reserveDit w) = 1)
-    (hreservePhase : ∑ w : W, reservePhase w * star (reservePhase w) = 1)
-    (hcx : ∑ w : W, target checkDit cx w * star (target checkDit cx w) = 1)
-    (hcz : ∑ w : W, target checkPhase cz w * star (target checkPhase cz w) = 1)
-    {DX DZ : ℕ}
-    (hDX : (DX : ℕ∞) ≤ ClassicalCode.minDist (reedSolomon α (d + 1) : Set W))
-    (hDZ : (DZ : ℕ∞) ≤ ClassicalCode.minDist (reedSolomon α (2 * d + 1) : Set W))
-    {e : W} (he : hammingNorm e ≤ qx) (hb : hammingNorm e + qx < DX) (hqz : qz < DZ)
-    (ρ : Matrix (W × R) (W × R) ℂ)
-    (hρ : Supported {x | checkDit x = checkDit e} ρ)
-    (hphaseInput : ShiftFixed (zeroLabelCode α hα₀ d).toAddSubgroup (shiftBack e ρ)) :
-    let U := weightedFourierCircuit p (polynomialFourierWeights p α hα hα₀)
-    let σ := ∑ raw : I → W,
-      physicalBranch checkDit (reedSolomon α (d + 1)) qx order cx raw reserveDit ρ
-    conjData U.adjoint.op (∑ raw : I → W,
-      physicalBranch checkPhase (reedSolomon α (2 * d + 1)) qz order cz raw reservePhase
-        (conjData U.op σ)) = shiftBack e ρ := by
-  dsimp only
-  rw [sum_physicalBranch_correctable checkDit _ hdit qx order hn hall cx j reserveDit
-    hreserveDit hDX he hb hcx ρ hρ]
-  exact sum_phaseBranch_preserves α hα hα₀ hm checkPhase hphase qz order hn hall
-    cz j reservePhase hreservePhase hcz hDZ hqz _ hphaseInput
 
 end Phase
 
@@ -404,22 +291,6 @@ theorem branch_cross_cosets_zero {B : Type*} [Fintype B] [Nonempty B]
     · simp [branch, hρ u v (Or.inr hv)]
   · simp [branch, hρ u v (Or.inl hu)]
 
-omit [AddCommGroup W] in
-/-- Conjugation of the data register is linear in the joint operator,
-including an unnormalized postmeasurement branch. -/
-theorem conjData_smul [Fintype W] (U : Matrix W W ℂ) (a : ℂ)
-    (ρ : Matrix (W × R) (W × R) ℂ) :
-    conjData U (a • ρ) = a • conjData U ρ := by
-  ext u v
-  change (∑ x : W, ∑ y : W, U u.1 x * (a * ρ (x, u.2) (y, v.2)) * star (U v.1 y)) =
-    a * ∑ x : W, ∑ y : W, U u.1 x * ρ (x, u.2) (y, v.2) * star (U v.1 y)
-  simp only [Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro x _
-  apply Finset.sum_congr rfl
-  intro y _
-  ring
-
 end Translation
 
 section Fourier
@@ -436,25 +307,6 @@ noncomputable def phaseModulate (c : I → (ZMod p)ˣ) (z : W)
     (ρ : Matrix (W × R) (W × R) ℂ) :
     Matrix (W × R) (W × R) ℂ :=
   modulate (fun x => QuditPauli.phaseChar p (weightedPair c z x)) ρ
-
-/-- The modulation is the joint operator conjugation by the physical
-phase-error matrix, with onsite exponents obtained by the Fourier weights. -/
-theorem phaseModulate_eq_phaseError (c : I → (ZMod p)ˣ) (z : W)
-    (ρ : Matrix (W × R) (W × R) ℂ) :
-    phaseModulate c z ρ =
-      conjData (syndromePhaseError p (fun i => (c i : ZMod p) * z i)) ρ := by
-  classical
-  have hc (x : W) :
-      QuditPauli.phaseChar p (weightedPair c z x) =
-        ∏ i, QuditPauli.phaseChar p (((c i : ZMod p) * z i) * x i) := by
-    rw [weightedPair, AddChar.map_sum_eq_prod]
-    apply Finset.prod_congr rfl
-    intro i _
-    congr 1
-    ring
-  ext u v
-  simp [phaseModulate, modulate, conjData, syndromePhaseError, Matrix.diagonal_apply,
-    hc, apply_ite, ite_mul]
 
 /-- The weighted Fourier kernel is symmetric; the coefficients are
 local field scalars in both arguments. -/
@@ -521,34 +373,6 @@ theorem rotated_modulation_coset
     exact hh u v (huv.imp (fun hu huC => hu ((hker _).mpr huC))
       (fun hv hvC => hv ((hker _).mpr hvC)))
   simpa only [neg_neg] using shifted_kernel_coset check (-z) hk
-
-/-- Even when the raw phase report is retained, the reduced output on
-a correctable fixed Weyl sector is proportional to the original
-logical/reference operator. The proportionality factor depends on the
-sector and the raw record, not on the logical input. -/
-theorem phaseBranch_correct_modulation [Finite R]
-    (α : I → ZMod p) (hα : Function.Injective α) (hα₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
-    (check : W →+ S) (hker : ∀ w, check w = 0 ↔ w ∈ reedSolomon α (2 * d + 1))
-    (q : ℕ) (order : List I) (hn : order.Nodup) (hall : ∀ j, j ∈ order)
-    (c : ℂ) (j : I) (reserve : W → ℂ)
-    (hreserve : ∑ w : W, reserve w * star (reserve w) = 1)
-    {D : ℕ} (hD : (D : ℕ∞) ≤ ClassicalCode.minDist (reedSolomon α (2 * d + 1) : Set W))
-    {z : W} (hz : hammingNorm (-z) ≤ q) (hb : hammingNorm (-z) + q < D)
-    (raw : I → W) (ρ : Matrix (W × R) (W × R) ℂ)
-    (hρ : ShiftFixed (zeroLabelCode α hα₀ d).toAddSubgroup ρ) :
-    let w := polynomialFourierWeights p α hα hα₀
-    let U := weightedFourierCircuit p w
-    conjData U.adjoint.op (physicalBranch check (reedSolomon α (2 * d + 1))
-      q order c raw reserve (conjData U.op (phaseModulate w z ρ))) =
-      (rawMultiplier check c raw (-z) * star (rawMultiplier check c raw (-z))) • ρ := by
-  dsimp only
-  rw [physicalBranch_correctable check _ hker q order hn hall c j reserve hreserve
-    hD hz hb raw _ (rotated_modulation_coset α hα hα₀ hm check hker z hρ),
-    forward_phaseModulate, shiftBack_comp, neg_add_cancel, shiftBack_zero, conjData_smul,
-    UnitaryCircuit.op_adjoint,
-    conjData_adjoint_left_inverse _ (Matrix.mem_unitaryGroup_iff'.mp
-      (weightedFourierCircuit p _).op_mem_unitaryGroup)]
 
 /-- The nonzero rotated coset is corrected by the same native
 minimum-leader circuit as an ordinary dit error. All raw outcomes are

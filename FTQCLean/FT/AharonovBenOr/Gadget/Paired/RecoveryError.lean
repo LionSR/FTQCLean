@@ -103,29 +103,6 @@ theorem recoveryTraceNorm_of_goodEvent {d : ℕ} {P : Type*}
   rw [← hs, add_comm B, show (g : ℂ) = 1 - ((1 - g : ℝ) : ℂ) by push_cast; ring]
   exact recoveryTraceNorm_of_bad ρ B hρ hρtr hB (1 - g) hBt
 
-/-- Trace normalization controls the coefficient of an exact ideal
-term even when the remaining contribution is a signed operator.
-The error bound here uses its trace norm, not its trace mass. -/
-theorem recoveryTraceNorm_of_signedRemainder {d : ℕ} (F ρ B : Matrix (Fin d) (Fin d) ℂ)
-    (hρ : ρ.PosSemidef) (hρtr : ρ.trace = 1) (hFtr : F.trace = 1)
-    (a : ℂ) (hF : F = a • ρ + B) : traceNorm (F - ρ) ≤ 2 * traceNorm B := by
-  have ht : 1 = a + B.trace := by rw [← hFtr, hF, trace_add, trace_smul, hρtr, smul_eq_mul, mul_one]
-  have hc : a - 1 = -B.trace := by rw [ht]; ring
-  have htrace : ‖B.trace‖ ≤ traceNorm B := by
-    have H := norm_trace_conjTranspose_mul_unitary_le B (U := 1) (one_mem _)
-    rw [Matrix.mul_one, trace_conjTranspose] at H
-    simpa using H
-  have hrepr : F - ρ = (a - 1) • ρ + B := by
-    rw [hF, sub_smul, one_smul]
-    abel
-  rw [hrepr]
-  calc
-    _ ≤ traceNorm ((a - 1) • ρ) + traceNorm B := traceNorm_add_le _ _
-    _ = ‖B.trace‖ + traceNorm B := by
-      rw [traceNorm_smul, recoveryTraceNorm_of_posSemidef ρ hρ, hρtr, Complex.one_re,
-        hc, norm_neg, mul_one]
-    _ ≤ _ := by linarith
-
 end
 
 end FTQCLean.AharonovBenOr
@@ -431,20 +408,6 @@ def MatchesDraw : Prop :=
       (M.phaseExtract x kl mu.1) (M.phaseTail x kl mu.2) =
       RecoveryMasks.ofOccurrences ((own).footprint j) ((own).draw j x.1)
 
-omit [Fintype K] [Fintype L] [Fintype Ω] in
-/-- The source of the support equality is the four restricted marks;
-no condition on the numerical values of the raw reports is involved. -/
-theorem matches_of_selected
-    (marked : (Finset L × Ω) → A × T → B × U → Finset (S j).Clock)
-    (hmark : ∀ x kl mu, marked x kl mu = (own).draw j x.1)
-    (hledger : ∀ x kl mu,
-      historyMasks (M.ditExtract x kl.1) (M.ditTail x kl.2)
-        (M.phaseExtract x kl mu.1) (M.phaseTail x kl mu.2) =
-      RecoveryMasks.ofOccurrences ((own).footprint j) (marked x kl mu)) :
-    M.MatchesDraw S clock j := by
-  intro x kl mu
-  rw [hledger, hmark]
-
 omit [Fintype L] [Fintype Ω] in
 /-- A successful owned clock suffices for every step label in an
 instrument with the exact native coverage. -/
@@ -586,10 +549,6 @@ def sumEmbedding (clock : PairedClock s order ↪ L) : SUMClock I p order ↪ L 
 noncomputable def pairedIncoming (clock : PairedClock s order ↪ L) :
     OwnedRecovery (fun j => (s j).Clock) L I :=
   OwnedRecovery.ofNativeEmbedding s (incomingEmbedding clock)
-
-theorem incoming_tag (clock : PairedClock s order ↪ L) (j : Bool) (u : (s j).Clock) :
-    (pairedIncoming clock).tag j u = clock (Sum.inl ⟨j, u⟩) :=
-  rfl
 
 theorem input_sum_ne (clock : PairedClock s order ↪ L) (j : Bool) (u : (s j).Clock)
     (v : SUMClock I p order) : (pairedIncoming clock).tag j u ≠ sumEmbedding clock v := by

@@ -168,43 +168,12 @@ variable (p : ℕ) [Fact p.Prime]
 
 local notation "W" => I → ZMod p
 
-/-- An arbitrary one-dit replacement of one selected-data identity
-slot, applied after the coherent switch has decided the selected block. -/
-noncomputable def selectedIdleFault (j : I) (K : Matrix (ZMod p) (ZMod p) ℂ) (a : W → ℂ) :
-    W → ℂ :=
-  placeAt j K *ᵥ a
-
-theorem selectedIdleFault_ideal (j : I) (a : W → ℂ) :
-    selectedIdleFault p j 1 a = a := by
-  simp [selectedIdleFault, placeAt_one]
-
-/-- The selected-data idle can damage one dit. Correcting the resulting
-slice preserves the logical-zero fiber with the syndrome kets live. -/
-theorem selectedIdleFault_corrected (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (j : I) (K : Matrix (ZMod p) (ZMod p) ℂ) (c : ℂ) :
-    let S := syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup
-    ∃ η : W × W → ℂ, correctSlice p α ha h₀ d (selectedIdleFault p j K (c • S)) =
-      fun out => S out.1.1 * η (out.1.2, out.2) := by
-  have h : (placeAt j K : Matrix W W ℂ).IsSupportedOn {j} :=
-    (ManyBody.mem_supportedOperators_iff (X := fun _ : I => ZMod p)).mp
-      (placeAt_mem_supportedOperators (X := fun _ : I => ZMod p) j K)
-  dsimp only [selectedIdleFault]
-  rw [Matrix.mulVec_smul, ← Matrix.smul_mulVec]
-  exact correctSlice_siteErrors p α ha h₀ hm hd _ ((h.smul c).mem_siteErrors (by simp))
-
 /-- A fixed-environment operator on one final flag dit, followed by a
 computational-basis read. The surviving record and reference are indexed
 by R. All other flag digits are resolved by their ideal readouts. -/
 noncomputable def flagReadoutFault (j : I) (K : Matrix (ZMod p) (ZMod p) ℂ)
     (a : W → R → W → ℂ) (report : W) (r : R) : W → ℂ :=
   fun x => ∑ b, K (report j) b * a (Function.update report j b) r x
-
-omit [Fintype I] in
-theorem flagReadoutFault_ideal (j : I) (a : W → R → W → ℂ) (report : W) (r : R) :
-    flagReadoutFault p j 1 a report r = a report r := by
-  funext x
-  simp [flagReadoutFault, Matrix.one_apply, ite_mul]
 
 /-- The reported flag may differ from the flag used in selection.
 A local readout operator combines entire earlier branch kets, and
@@ -418,21 +387,6 @@ theorem zeroLabel_nonzero_weight (α : Word I p) (ha : Function.Injective α)
   rw [hw]
   exact card_lt_hammingNorm_add_of_mem_reedSolomon ha hv hvn
 
-private theorem twoPortWord_weight (s t : I) (hst : s ≠ t) :
-    hammingNorm ((Pi.single s 1 + Pi.single t 1) : Word I p) = 2 := by
-  classical
-  let u : Word I p := Pi.single s 1 + Pi.single t 1
-  have h : Finset.univ.filter (fun i => u i ≠ 0) = {s, t} := by
-    ext i
-    rcases eq_or_ne i s with rfl | hs
-    · simp [u, Pi.single_eq_of_ne hst]
-    rcases eq_or_ne i t with rfl | ht
-    · simp [u, Pi.single_eq_of_ne hst.symm]
-    · simp [u, hs, ht]
-  change (Finset.univ.filter fun i => u i ≠ 0).card = 2
-  rw [h]
-  simp [hst]
-
 /-- Opposite supported displacements at the same native cut in
 both preparations. The actual suffix transports the two displacements
 with opposite signs before the physical factory runs. -/
@@ -480,34 +434,6 @@ theorem oppositeWord_exact_distance (α : Word I p) (ha : Function.Injective α)
       have hmin := zeroLabel_nonzero_weight p α ha h₀ hc hcz
       omega
   · exact ⟨0, (zeroLabelCode α h₀ d).zero_mem, by simp [hammingNorm_neg]⟩
-
-/-- Exact physical counterexample with an independent local
-replacement at the last native SUM of each probe preparation.
-The accepted first row is at distance two from the code. -/
-theorem simultaneousPreparation_accepted_counterexample (α : Word I p)
-    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
-    (hd : 0 < d) (hm : Fintype.card I = 3 * d + 1) :
-    ∃ (loc : NativePreparationLocation p α ha h₀ e)
-      (K₃ K₄ : Matrix (loc.Local p) (loc.Local p) ℂ) (o : TailOutput Unit I p),
-      (∀ c ∈ zeroLabelCode α h₀ d, 1 < hammingDist o.1.1.1.1.2 c) ∧
-      (∃ c ∈ zeroLabelCode α h₀ d, hammingDist o.1.1.1.1.2 c = 2) ∧
-      simultaneousPreparationBranch p Unit α ha h₀ e loc loc K₃ K₄ 0 o () ≠ 0 := by
-  let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  obtain ⟨before, g, s, t, hst, cut, hg⟩ := nativeFill_lastSUM p α ha h₀ e hd hm
-  let u : Word I p := Pi.single s 1 + Pi.single t 1
-  have hweight : hammingNorm u = 2 := twoPortWord_weight p s t hst
-  have hport (i : I) (hi : i ∉ g.ports) : u i = 0 := by
-    have hne : i ≠ s ∧ i ≠ t := by
-      simpa [hg, FeedbackGate.ports] using hi
-    simp [u, Pi.single_eq_of_ne hne.1, Pi.single_eq_of_ne hne.2]
-  obtain ⟨K₃, K₄, o, ho, hn⟩ := oppositeFill_accepted_word p α ha h₀ e hm before [] g cut u hport
-  change o.1.1.1.1.2 = -u at ho
-  obtain ⟨hlo, hhi⟩ := oppositeWord_exact_distance p α ha h₀ hm u (by omega)
-  rw [hweight] at hlo hhi
-  refine ⟨.fill before [] g cut, K₃, K₄, o, ?_, ?_, hn⟩
-  · rw [ho]
-    exact fun c hc => lt_of_lt_of_le (by decide : 1 < 2) (hlo c hc)
-  · rwa [ho]
 
 end FTQCLean.AharonovBenOr.PreparedFactory
 

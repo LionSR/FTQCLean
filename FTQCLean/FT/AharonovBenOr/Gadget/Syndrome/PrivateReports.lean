@@ -345,12 +345,6 @@ def laneSites (i : I) : Finset (Site I p) :=
 @[simp] theorem mem_laneSites (i : I) (s : Site I p) : s ∈ laneSites i ↔ s.1 = i := by
   simp [laneSites]
 
-/-- A lane meets the kept physical bank at a single data site. -/
-theorem lane_kept (i : I) :
-    (laneSites (p := p) i).filter (fun s => s.2 = .inr 0) = {(i, .inr 0)} := by
-  ext ⟨j, t⟩
-  simp
-
 private theorem disjoint_laneSites {i j : I} (h : i ≠ j) :
     Disjoint (laneSites (p := p) i) (laneSites j) := by
   apply Finset.disjoint_left.mpr
@@ -414,19 +408,6 @@ theorem reportAndUse_one_fault (C : LinearCode (ZMod p) I) (q : ℕ) (order : Li
     (forward_subset_of_closed after hlocal hclosed) hE, ?_⟩
   rw [hsplit]
   exact he
-
-/-- A pre-existing error contained in one report lane stays in that
-lane. In particular this can be used for a single erroneous raw copy.
-The hypothesis is on the *joint* support of the input operator. -/
-theorem reportAndUse_input_support (C : LinearCode (ZMod p) I) (q : ℕ) (order : List I)
-    (i : I) (E : Matrix (Basis I p) (Basis I p) ℂ)
-    (hE : E ∈ ManyBody.supportedOperators (fun _ : Site I p => ZMod p) (laneSites i)) :
-    let U := eval ((reportAndUse C q order).map addressed)
-    U * E * Uᴴ ∈ ManyBody.supportedOperators (fun _ : Site I p => ZMod p) (laneSites i) :=
-  ManyBody.supportedOperators_mono
-    (forward_subset_of_closed _ (Finset.Subset.refl _)
-      (reportAndUse_closed C q order i _ fun _ h => h))
-    (eval_conj_mem_forward _ hE)
 
 
 private theorem terminal_preserves_raw (order : List I) (x : Basis I p) (j i : I) :
@@ -542,31 +523,6 @@ theorem reportAndUse_raw_phase_discard {R : Type} [Fintype R] [DecidableEq R]
   rw [hket]
   exact raw_phase_partialTrace φ (fun a => hphase _) κ
 
-/-- The dit-shift recovery guarantee from repeated extraction now
-uses the actual bounded-arity private report and terminal circuits.
-Each target word is still a supplied codeword. -/
-theorem compiled_shiftAtCut_recovery (before after : List (I × I)) (j₀ i₀ : I)
-    (a b : ZMod p) (hn : (before ++ after).Nodup) (hall : ∀ v, v ∈ before ++ after)
-    (α : Word I p) (hα : Function.Injective α) {k q : ℕ}
-    (hk : 1 ≤ k) (hkm : k ≤ Fintype.card I) (hq : 2 * q ≤ Fintype.card I - k)
-    (c e replacement : Word I p) (targets : Raw I p)
-    (hc : c ∈ reedSolomon α k) (ht : ∀ j, targets j ∈ reedSolomon α k)
-    (he : hammingNorm e + 1 ≤ q) (order : List I) (ho : order.Nodup) (hoa : ∀ j, j ∈ order) :
-    let extracted := schedulePerm (RepeatedExtraction.shiftAtCut before after j₀ i₀ a b)
-      (RepeatedExtraction.wordBasis.symm (c + e, targets))
-    let x := ((fun i => extracted (none, i), replacement), fun j i => extracted (some j, i))
-    ∀ j ≠ i₀, schedulePerm (reportAndUse (reedSolomon α k) q order) (prepared x)
-      (recoverySites (j, .data)) = c j := by
-  dsimp only
-  intro j hj
-  have heval := congrFun (reportAndUse_terminal (reedSolomon α k) q order ho hoa
-    (schedulePerm (RepeatedExtraction.shiftAtCut before after j₀ i₀ a b)
-      (RepeatedExtraction.wordBasis.symm (c + e, targets))) replacement) (j, .data)
-  rw [show schedulePerm (reportAndUse (reedSolomon α k) q order) _
-    (recoverySites (j, .data)) = _ from heval]
-  exact (RepeatedExtraction.shiftAtCut_coordinateRecovery before after j₀ i₀ a b hn hall α hα
-    hk hkm hq c e replacement targets hc ht he order ho hoa).2 j hj
-
 /-- The two live word ports. Every other port is report or scratch. -/
 def wordPort (s : Site I p) : Prop :=
   s.2 = Sum.inr 0 ∨ s.2 = Sum.inr 1
@@ -649,16 +605,6 @@ theorem reportAndUse_reported (C : LinearCode (ZMod p) I) (q : ℕ)
     rcases hs with rfl | rfl <;> simp [reported, extra]
   · rw [reportAndUse_off_words C q order hn hall a raw s hs]
     exact reported_off_words C q raw _ _ s hs
-
-/-- The complete addressed report and terminal schedule on an allocated
-input, before tracing any physical register. -/
-theorem reportAndUse_amplitude {R : Type} [Fintype R] [DecidableEq R]
-    (C : LinearCode (ZMod p) I) (q : ℕ) (order : List I)
-    (ψ : R × Payload I p → ℂ) (r : R) (y : Basis I p) :
-    (withReference R (reportAndUse C q order)).mulVec (preparedKet ψ) (r, y) =
-      ∑ x : Payload I p,
-        if y = schedulePerm (reportAndUse C q order) (prepared x) then ψ (r, x) else 0 :=
-  addressed_prepared_branch _ _ _ _
 
 end PrivateReports
 end FTQCLean.AharonovBenOr
