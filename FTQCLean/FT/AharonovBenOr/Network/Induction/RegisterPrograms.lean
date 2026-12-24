@@ -179,22 +179,6 @@ theorem Line.par {P : Program G L M} {R : Program G U V}
   obtain ⟨w, rfl⟩ := hb _ eb
   exact ⟨z * w, by rw [Matrix.smul_kronecker, Matrix.kronecker_smul, smul_smul]⟩
 
-theorem Line.left_fault [Fintype Y] {P : Program G L M} {R : Program G M N}
-    {B : Matrix Z Y ℂ} (hb : R.Line B) {F : Matrix Z X ℂ}
-    (h : (P.seq R).act 1 F) :
-    (∃ A w, P.act 1 A ∧ F = (w : ℂ) • (B * A)) ∨
-    (∃ A C, P.act 0 A ∧ R.act 1 C ∧ F = C * A) := by
-  obtain ⟨a, b, A, C, e, ha, hc, rfl⟩ := seq_act h
-  by_cases h0 : b = 0
-  · subst b
-    obtain ⟨w, rfl⟩ := hb C hc
-    have h' : a = 1 := by omega
-    exact Or.inl ⟨A, w, h' ▸ ha, Matrix.smul_mul _ _ _⟩
-  have h' : a = 0 := by omega
-  have h'' : b = 1 := by omega
-  subst a b
-  exact Or.inr ⟨_, _, ha, hc, rfl⟩
-
 end Program
 
 /-!

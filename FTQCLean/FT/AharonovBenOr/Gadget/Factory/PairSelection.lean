@@ -109,29 +109,6 @@ theorem ideal_selectedScalar (α : W) (ha : Function.Injective α)
   simpa only [hdim, nativeFactoryBranch, afterTail, ElementaryReplacement.publishedBranch,
     elementaryTail] using h
 
-/-- A single explicit identity slot on the selected output, with ideal
-earlier locations and the ordinary flag readout. -/
-theorem selectedIdle_logicalZero (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (j : I) (K : Matrix (ZMod p) (ZMod p) ℂ) (ψ : R → ℂ) :
-    ∃ junk : FactoryOutputRecord R I p → W × W → ℂ,
-      ∀ t x z y, correctSlice p α ha h₀ d
-        (selectedIdleFault p j K (fun a => (nativeFactoryBranch p R α ha h₀ e 0 t.report *ᵥ ψ)
-          (selectedOutputRow p t.reference t.other t.probes t.bank t.scratch a))) ((x, z), y) =
-        polynomialLabelKet α h₀ d 0 x * junk t (z, y) := by
-  classical
-  have h (t : FactoryOutputRecord R I p) : ∃ η : W × W → ℂ, ∀ x z y,
-      correctSlice p α ha h₀ d
-        (selectedIdleFault p j K (fun a => (nativeFactoryBranch p R α ha h₀ e 0 t.report *ᵥ ψ)
-          (selectedOutputRow p t.reference t.other t.probes t.bank t.scratch a))) ((x, z), y) =
-        polynomialLabelKet α h₀ d 0 x * η (z, y) := by
-    obtain ⟨c, hc⟩ := ideal_selectedScalar p α ha h₀ e hm ψ t
-    obtain ⟨η, hη⟩ := selectedIdleFault_corrected p α ha h₀ hm hd j K c
-    rw [hc, hη, FactoryProbes.labelZero_eq p α h₀ d]
-    exact ⟨η, fun _ _ _ => rfl⟩
-  choose junk hjunk using h
-  exact ⟨junk, hjunk⟩
-
 /-- The record seen by a terminal readout leaves the flag digits free
 and keeps the actual nonflag scratch and the other data block. -/
 structure BeforeFlagReadout (R I : Type) [Fintype I] (p : ℕ) [Fact p.Prime] where

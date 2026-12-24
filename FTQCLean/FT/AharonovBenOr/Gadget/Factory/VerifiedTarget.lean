@@ -599,29 +599,10 @@ variable {R : Type}
 
 local notation "W" => I → ZMod p
 
-/-- A single independently prepared verifier word is a one-lane
-instance of the addressed recovery SUM program. -/
-noncomputable def comparisonVisits (I : Type) [Fintype I] : List (Unit × I) :=
-  Finset.univ.toList
-
 /-- Fixed computational readout of the verifier word after the SUMs.
 The live reference can be entangled with the incoming candidate. -/
 noncomputable def comparison (β : W → ℂ) (report : W) (ψ : R × W → ℂ) : R × W → ℂ :=
   fun y => ψ y * β (report - y.2)
-
-theorem comparison_physical [Fintype R] [DecidableEq R]
-    (β : W → ℂ) (report : W) (ψ : R × W → ℂ) (r : R) (x : W) :
-    (((1 : Matrix R R ℂ) ⊗ₖ
-      AddressedFaultSupport.eval (RepeatedExtraction.addressedExtraction
-        (p := p) (comparisonVisits I))).mulVec
-        (fun y => ψ (y.1, (RepeatedExtraction.wordBasis y.2).1) *
-          β ((RepeatedExtraction.wordBasis y.2).2 ())))
-      (r, RepeatedExtraction.wordBasis.symm (x, fun _ : Unit => report)) =
-      comparison β report ψ (r, x) := by
-  classical
-  exact RepeatedExtraction.extraction_raw_branch (comparisonVisits I)
-    (Finset.nodup_toList _) (fun _ => Finset.mem_toList.mpr (Finset.mem_univ _))
-    (fun y => ψ (y.1, y.2.1) * β (y.2.2 ())) r x (fun _ => report)
 
 /-- The two comparisons with an actual weighted Fourier between them.
 Final amplitudes are in the rotated basis, ready for use as a target. -/
@@ -642,50 +623,6 @@ private theorem comparison_clean (C : AddSubgroup W) (report : W) (hr : report �
       simpa using C.sub_mem hr h
     · exact C.sub_mem hr
   simp [comparison, syndromeTarget, h, mul_ite, mul_comm]
-
-open scoped _root_.Classical in
-/-- The ideal two comparisons project arbitrary incoming amplitudes
-onto the required uniform word. Every accepting pair of records is
-handled separately. The coefficient still depends on the reference. -/
-theorem ideal_verification (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {k : ℕ} (hk : k < Fintype.card I) :
-    let C := (zeroLabelCode α h₀ k).toAddSubgroup
-    let D := (reedSolomon α (Fintype.card I - k)).toAddSubgroup
-    let c := polynomialFourierWeights p α ha h₀
-    ∀ a ∈ C, ∀ b ∈ D, ∀ ψ : R × W → ℂ,
-      verification c (syndromeTarget C) (syndromeTarget D) a b ψ =
-        fun y => ((weightedFourierCircuit p c).op 0 0 *
-          ∑ x ∈ Finset.univ.filter (· ∈ C), syndromeAmplitude C * ψ (y.1, x)) *
-            syndromeTarget D y.2 := by
-  classical
-  intro C D c a ha' b hb' ψ
-  let U := (weightedFourierCircuit p c).op
-  have hU (x y : W) (hx : x ∈ C) (hy : y ∈ D) : U y x = U 0 0 := by
-    have hann := (weightedAnnihilator_iff_reedSolomon α ha h₀ hk y).mpr hy x hx
-    change (∑ i, x i * ((c i : ZMod p) * y i)) = 0 at hann
-    have he : (∑ i, y i * ((c i : ZMod p) * x i)) = 0 := by
-      rw [← hann]
-      exact Finset.sum_congr rfl fun i _ => by ring
-    change (weightedFourierCircuit p c).op y x = (weightedFourierCircuit p c).op 0 0
-    simp only [weightedFourierCircuit_op, Finset.prod_mul_distrib, ← AddChar.map_sum_eq_prod,
-      he, AddChar.map_zero_eq_one, Pi.zero_apply, mul_zero, Finset.prod_const_one]
-  simp only [verification, comparison_clean C a ha', comparison_clean D b hb']
-  funext y
-  by_cases hy : y.2 ∈ D
-  · rw [ite_eq_left hy, syndromeTarget, ite_eq_left hy]
-    change syndromeAmplitude D *
-      (U *ᵥ (fun x => if x ∈ C then syndromeAmplitude C * ψ (y.1, x) else 0)) y.2 = _
-    rw [Matrix.mulVec, dotProduct]
-    simp only [mul_ite, mul_zero]
-    rw [← Finset.sum_filter]
-    rw [show (∑ x ∈ Finset.univ.filter (· ∈ C),
-        U y.2 x * (syndromeAmplitude C * ψ (y.1, x))) =
-        U 0 0 * ∑ x ∈ Finset.univ.filter (· ∈ C), syndromeAmplitude C * ψ (y.1, x)
-      from by
-        rw [Finset.mul_sum]
-        exact Finset.sum_congr rfl fun x hx => by rw [hU x y.2 (Finset.mem_filter.mp hx).2 hy]]
-    exact mul_comm _ _
-  · simp [hy, syndromeTarget]
 
 omit [DecidableEq I] in
 private theorem comparison_phased (C : AddSubgroup W) (z : W) (report : W)
