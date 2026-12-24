@@ -18,8 +18,8 @@ overtight, and every blossom is crossed by one matched pair or contains one unma
 the detector graph, and an open vertex is a partner of radius `0` that may be used repeatedly.
 
 These are the standard invariants of the algorithm. That a given implementation maintains them is
-not proved here; a state is *defined* by them. States exist at every rational time for rational lengths
-(`FTQCLean/FT/Counting/MatchingGrowthExistence.lean`).
+not proved here; a state is *defined* by them. States exist at every rational time for rational
+lengths (`FTQCLean/FT/Counting/MatchingGrowthExistence.lean`).
 
 ## Main results
 
