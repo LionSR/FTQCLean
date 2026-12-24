@@ -11,6 +11,7 @@ Status lines at the end say what is proved in Lean.
 | same, Prop. in the same section | | `Ω((log L)^{1/D})` for i.i.d. noise, any local automaton | "we conjecture that log(L) is the best one can do for i.i.d noise with a local decoder" |
 | Lake, arXiv:2510.08056; Balasubramanian–Davydova–Lake, arXiv:2412.19803; Selub–Bhardwaj–Lake, arXiv:2609.11457 | `(p/p_c)^Ω(L^β)`, `β` unspecified | | noisy measurements, real time |
 | Yoshida–Lake–Yamasaki, arXiv:2602.20238 | `(p/p_th)^Ω(d^{η/log log d})` | | union-find, not local |
+| Chan–Benjamin, arXiv:2305.18534 (Actis) | none proved | `O(d³)` worst case, mean by simulation | strictly local union-find, same parity scheme as below |
 
 ## Statement 1 (lower bound; Lake's conjecture)
 
@@ -52,7 +53,7 @@ Every `3R+4` steps the active vertices grow a half-edge. The output is `y` on th
   `exp(-Ω(d))` always; the output after `O(R²)` steps is already final except with probability
   `n·r^R`. So the mean decoding time is `O(log² n)`.
 
-New: exponent `β = 1` for **every** local stochastic noise, `η ≤ 2`, both explicit, with the same
+The automaton is a simplified Actis; the architecture is not new. New: the proofs, that is, exponent `β = 1` for **every** local stochastic noise, `η ≤ 2`, both explicit, with the same
 memory `O(log L)` per site. The model is weaker than Lake's in one respect: his definition of "local"
 asks for a bounded number of automaton steps per feedback operation, and here feedback comes after
 `O(log L)` steps.
@@ -60,3 +61,14 @@ asks for a bounded number of automaton steps per feedback operation, and here fe
 ## Not covered
 
 Noisy measurements in real time; the gap between `log L` and `log² L`; optimized constants.
+
+## Status
+
+* Statement 1: proved. `FTQCLean/FT/LocalDecoderLower.lean`, `FTQCLean/FT/LocalDecoderTorus.lean`
+  (`prob_valid_le`, `prob_not_valid_ge`, `exists_log_le_mean_time`).
+* Statement 2: proved. `FTQCLean/Binary/ClusterAutomaton.lean`,
+  `FTQCLean/Binary/UnionFindAutomaton.lean`, `FTQCLean/FT/Counting/UnionFindAutomatonTail.lean`,
+  `FTQCLean/FT/LocalDecoderTorusAutomaton.lean` (`decoder_isLocal`, `decoder_bounds`).
+* Numerical checks: the automaton was simulated on `L = 8, 12` (130 samples, always a valid
+  correction, and the short epoch agreed with the long one whenever its parameters sufficed); the
+  packing bound was compared with all `0`-local rules on a ring of 12 edges.

@@ -31,7 +31,9 @@ E. Lake, *Fast offline decoding with local message-passing automata*, arXiv:2506
 decoder. Here the exponent of the distance is `1` for all such noise, and the mean time is
 `O(log² L)`, with labels of about `2 log₂ |V|` bits, as in the source. The automaton is of a
 different kind: it changes the correction only after `O(log L)` steps of communication, which the
-source does not count as local, and it uses a common clock. Measurement errors are covered only in
+source does not count as local, and it uses a common clock. The strictly local union-find
+decoder of T. Chan and S. C. Benjamin, arXiv:2305.18534, has worst-case time `O(d³)` and a mean time found
+by simulation; no bound on its failure probability or mean time is proved there. Measurement errors are covered only in
 the sense that the detector graph may be a space-time graph, decoded afterwards.
 -/
 

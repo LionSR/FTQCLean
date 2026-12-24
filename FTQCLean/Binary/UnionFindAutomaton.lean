@@ -34,9 +34,12 @@ epochs: a short one, and a long one whose parameters `|V|` and `2|E|` suffice fo
 The common clock is an assumption: the instruction is a function of the number of steps.
 
 Sources: N. Delfosse and N. H. Nickerson, arXiv:1709.06218v3, Algorithm 1, for the decoder.
-Distributed versions of the union-find decoder were proposed by N. Liyanage, Y. Wu, A. Deters and
-L. Zhong, arXiv:2301.08419; that flooding identity numbers finds the clusters is standard. The
-statements proved here are not in these sources.
+Strictly local implementations exist: T. Chan and S. C. Benjamin, *Actis: a strictly local
+union-find decoder*, arXiv:2305.18534, also flood identity numbers and send the syndrome along
+pointers to the root of each cluster; N. Liyanage, Y. Wu, A. Deters and L. Zhong, arXiv:2301.08419,
+use a central controller. Their running times are worst-case bounds and simulations. The machine
+here is a simplified version made for proofs, and the statements proved about it are not in these
+sources.
 -/
 
 open Finset Peeling
