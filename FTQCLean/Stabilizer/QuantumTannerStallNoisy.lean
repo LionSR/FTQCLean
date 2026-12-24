@@ -195,7 +195,7 @@ theorem stall_own_noisy (hs : Stalled CA CB (W + N) ε) {τ : Bool × Bool} {h :
 
 /-- A vertex that is neither heavy nor noisy carries fewer than `α Δ` lines; here
 `w = ε ρ α Δ² / 4`. -/
-theorem lnorm_lt_of_light_noisy (hD : D.IsMin) (hs : Stalled CA CB (W + N) ε) (hε : 0 < ε)
+theorem lnorm_lt_of_light_noisy (hD : D.IsLocMin) (hs : Stalled CA CB (W + N) ε) (hε : 0 < ε)
     (hρ : 0 < ρ) (hα : 0 < α) (hpe : IsProductExpanding CA CB ρ) (hA : A.card = Δ)
     (hB : B.card = Δ) (hΔ : 0 < Δ) {σ : Bool × Bool} {h : G}
     (hh : h ∉ D.heavy (ε * ρ * α * Δ ^ 2 / 4) σ)
@@ -519,7 +519,7 @@ theorem card_lightRow_le_noisy (E : Bool × Bool → Finset G)
 omit [DecidableEq G] in
 /-- A minimum-norm decomposition has at most `2 Δ` lines at each active vertex of types `00` and
 `11`, and none elsewhere. -/
-theorem norm_le_card_act (hD : D.IsMin) (hA : A.card = Δ) (hB : B.card = Δ) :
+theorem norm_le_card_act (hD : D.IsLocMin) (hA : A.card = Δ) (hB : B.card = Δ) :
     D.norm ≤ 2 * Δ * (#(D.act (false, false)) + #(D.act (true, true))) := by
   have hl : ∀ τ, ∑ h, D.lnorm τ h ≤ 2 * Δ * #(D.act τ) := fun τ => by
     calc ∑ h, D.lnorm τ h = ∑ h ∈ D.act τ, D.lnorm τ h :=
@@ -548,7 +548,7 @@ variable {lamA lamB : ℝ}
 minimum-norm decomposition of small norm, then each active set is bounded by a multiple of `|N|`.
 Here `w = ε ρ α Δ² / 4` bounds the heavy and the noisy vertices, `κ` the noisy columns and rows,
 and `m ≤ ε d / 2 - α Δ - κ`. With `N = 0` and `K < w² m²` this gives `W = 0`. -/
-theorem mul_card_act_le_of_stalled_noisy (hD : D.IsMin) (hs : Stalled CA CB (W + N) ε)
+theorem mul_card_act_le_of_stalled_noisy (hD : D.IsLocMin) (hs : Stalled CA CB (W + N) ε)
     (hε : 0 < ε) (hρ : 0 < ρ) (hα : 0 < α) (hpe : IsProductExpanding CA CB ρ) (hA : A.card = Δ)
     (hB : B.card = Δ) (hΔ : 0 < Δ) {d : ℕ} (hdA : ∀ x ∈ CA, x ≠ 0 → d ≤ hammingNorm x)
     (hdB : ∀ x ∈ CB, x ≠ 0 → d ≤ hammingNorm x) (hlamA : 0 ≤ lamA) (hlamB : 0 ≤ lamB)
@@ -664,7 +664,7 @@ theorem mul_card_act_le_of_stalled_noisy (hD : D.IsMin) (hs : Stalled CA CB (W +
 
 /-- **Leverrier–Zémor, Theorem 12, with noise, in norm form**: the minimum norm of a decomposition
 of `W` is at most `4 Δ C |N| / (w² m² - K)`. -/
-theorem norm_le_of_stalled_noisy (hD : D.IsMin) (hs : Stalled CA CB (W + N) ε)
+theorem norm_le_of_stalled_noisy (hD : D.IsLocMin) (hs : Stalled CA CB (W + N) ε)
     (hε : 0 < ε) (hρ : 0 < ρ) (hα : 0 < α) (hpe : IsProductExpanding CA CB ρ) (hA : A.card = Δ)
     (hB : B.card = Δ) (hΔ : 0 < Δ) {d : ℕ} (hdA : ∀ x ∈ CA, x ≠ 0 → d ≤ hammingNorm x)
     (hdB : ∀ x ∈ CB, x ≠ 0 → d ≤ hammingNorm x) (hlamA : 0 ≤ lamA) (hlamB : 0 ≤ lamB)
@@ -750,7 +750,7 @@ variable {W N : Sq A B → F2} (D : Decomp CA CB W) {ε ρ α : ℝ} {Δ : ℕ}
 /-- **Single-shot form of Theorem 12.** For large degree, if the decoder is stalled on `W + N` and
 the minimum norm of a decomposition of `W` is below a constant fraction of `|G|`, then it is at
 most `(96 / (ε ρ α) + 128 / (ε δ)) |N|`, independently of the degree. -/
-theorem norm_le_of_stalled_noisy_large_degree {δ L lamA lamB : ℝ} (hD : D.IsMin)
+theorem norm_le_of_stalled_noisy_large_degree {δ L lamA lamB : ℝ} (hD : D.IsLocMin)
     (hs : Stalled CA CB (W + N) ε) (hε : 0 < ε) (hρ : 0 < ρ) (hα : 0 < α) (hδ : 0 < δ)
     (hpe : IsProductExpanding CA CB ρ) (hA : A.card = Δ) (hB : B.card = Δ) (hΔ : 0 < Δ) {d : ℕ}
     (hδd : δ * Δ ≤ d) (hdA : ∀ x ∈ CA, x ≠ 0 → d ≤ hammingNorm x)

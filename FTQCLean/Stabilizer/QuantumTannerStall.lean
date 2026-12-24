@@ -172,7 +172,7 @@ noncomputable def heavy (w : ℝ) (σ : Bool × Bool) : Finset G :=
 variable {ε ρ α : ℝ} {Δ : ℕ}
 
 /-- A vertex that is not heavy carries fewer than `α Δ` lines. -/
-theorem lnorm_lt_of_not_heavy (hD : D.IsMin) (hs : Stalled CA CB Z ε) (hε : 0 < ε) (hρ : 0 < ρ)
+theorem lnorm_lt_of_not_heavy (hD : D.IsLocMin) (hs : Stalled CA CB Z ε) (hε : 0 < ε) (hρ : 0 < ρ)
     (hα : 0 < α) (hpe : IsProductExpanding CA CB ρ) (hA : A.card = Δ) (hB : B.card = Δ)
     (hΔ : 0 < Δ) {σ : Bool × Bool} {h : G} (hh : h ∉ D.heavy (ε * ρ * α * Δ ^ 2 / 2) σ) :
     (D.lnorm σ h : ℝ) < α * Δ := by
@@ -553,7 +553,7 @@ theorem eq_zero_of_act_empty (h0 : ∀ σ, D.act σ = ∅) : Z = 0 := by
 /-- **Leverrier–Zémor, Theorem 12.** If the decoder is stalled and the mismatch has a line
 decomposition of small norm, the mismatch vanishes. Here `ρ` is the product-expansion constant,
 `d` a lower bound on both local distances, `w = ε ρ α Δ² / 2`, and `m ≤ ε d / 2 - α Δ`. -/
-theorem eq_zero_of_stalled (hD : D.IsMin) (hs : Stalled CA CB Z ε) (hε : 0 < ε) (hρ : 0 < ρ)
+theorem eq_zero_of_stalled (hD : D.IsLocMin) (hs : Stalled CA CB Z ε) (hε : 0 < ε) (hρ : 0 < ρ)
     (hα : 0 < α) (hpe : IsProductExpanding CA CB ρ) (hA : A.card = Δ) (hB : B.card = Δ)
     (hΔ : 0 < Δ) {d : ℕ} (hdA : ∀ x ∈ CA, x ≠ 0 → d ≤ hammingNorm x)
     (hdB : ∀ x ∈ CB, x ≠ 0 → d ≤ hammingNorm x) (hlamA : 0 ≤ lamA) (hlamB : 0 ≤ lamB)

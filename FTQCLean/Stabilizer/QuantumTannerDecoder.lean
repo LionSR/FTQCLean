@@ -649,7 +649,8 @@ theorem decoder_correct {α lamA lamB : ℝ} {d : ℕ} (hε : 0 < ε) (hε1 : ε
     linarith
   have hG : (0 : ℝ) ≤ Fintype.card G := Nat.cast_nonneg _
   -- Theorem 12 at the stall
-  have h0 := D.eq_zero_of_stalled hDmin (stalled_of_final hpe hfinal) hε hρ hα hpe hA hB hΔ hdA
+  have h0 := D.eq_zero_of_stalled hDmin.isLocMin (stalled_of_final hpe hfinal)
+      hε hρ hα hpe hA hB hΔ hdA
     hdB hlamA hlamB hspA hspB hm0 hm
     ((mul_le_mul_of_nonneg_left hDn (by positivity)).trans hNw)
     ((mul_le_mul_of_nonneg_left hDn (by positivity)).trans hNm) hK

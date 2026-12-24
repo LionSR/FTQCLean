@@ -273,7 +273,8 @@ theorem decoderU_correct (τ₀ : Bool × Bool) {α lamA lamB : ℝ} {d : ℕ} (
     have : (D.norm : ℝ) ≤ DZ.norm + L.norm := by exact_mod_cast this
     linarith
   have hG : (0 : ℝ) ≤ Fintype.card G := Nat.cast_nonneg _
-  have h0 := D.eq_zero_of_stalled hDmin (stalled_of_final hpe hfinal) hε hρ hα hpe hA hB hΔ hdA
+  have h0 := D.eq_zero_of_stalled hDmin.isLocMin (stalled_of_final hpe hfinal)
+      hε hρ hα hpe hA hB hΔ hdA
     hdB hlamA hlamB hspA hspB hm0 hm
     ((mul_le_mul_of_nonneg_left hDn (by positivity)).trans hNw)
     ((mul_le_mul_of_nonneg_left hDn (by positivity)).trans hNm) hK
