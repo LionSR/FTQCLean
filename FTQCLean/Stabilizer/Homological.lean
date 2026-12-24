@@ -1193,15 +1193,6 @@ abbrev normalForm (b r : ℕ → ℕ) : BasedComplex where
     rcases mid with m | m | m <;> rcases row with i | i | i <;>
       first | exact zero_mul _ | exact mul_zero _
 
-private theorem normalForm_d_apply (b r : ℕ → ℕ) (n : ℕ)
-    (row : (normalForm b r).Cell n) (col : (normalForm b r).Cell (n + 1)) :
-    (normalForm b r).d n row col =
-      Sum.elim (fun _ => 0)
-        (Sum.elim (fun i => Sum.elim (fun _ => 0)
-          (Sum.elim (fun _ => 0) (fun j => if i = (j : Fin (r n)) then 1 else 0)) col)
-          (fun _ => 0)) row :=
-  rfl
-
 private theorem normalFormD_mulVec_H (b r : ℕ → ℕ) (n : ℕ)
     (v : (Fin (b (n + 1)) ⊕ Fin (r (n + 1)) ⊕ Fin (r n)) → F2) (i : Fin (b n)) :
     (normalFormD b r n *ᵥ v) (Sum.inl i) = 0 := by

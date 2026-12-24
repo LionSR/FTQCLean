@@ -349,7 +349,7 @@ theorem liftS_encF (cur : Q → Fin 7) (w : Fr Q) :
     LiftS (P := P) (false, fun q => tb (w.1 q), fun q => tb (w.2 q))
       (false, fun y => tb ((encF P cur w).1 y), fun y => tb ((encF P cur w).2 y)) := by
   refine ⟨rfl, fun q => ⟨syn_sc_lw (w.1 q) (cur q), par_sc_lw (w.1 q) (cur q),
-    syn_sc_lw (w.2 q) (cur q), par_sc_lw (w.2 q) (cur q)⟩, 
+    syn_sc_lw (w.2 q) (cur q), par_sc_lw (w.2 q) (cur q)⟩,
     fun b i => ⟨by simp [encF, tb], by simp [encF, tb]⟩⟩
 
 omit [Fintype L] [DecidableEq L] in

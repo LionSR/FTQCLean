@@ -74,7 +74,7 @@ theorem diamondNorm_mixture_sub_id_le {κ : Type} [Fintype κ] {w : κ → ℝ}
   refine (diamondNorm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => ?_)
   rw [diamondNorm_smul, Complex.norm_real, Real.norm_of_nonneg (hw i), mul_comm]
   refine mul_le_mul_of_nonneg_right ((diamondNorm_sub_le _ _).trans ?_) (hw i)
-  have := (diamondNorm_sandwich_le (U i) (U i)).trans 
+  have := (diamondNorm_sandwich_le (U i) (U i)).trans
     ((mul_le_of_le_one_left (norm_nonneg _) (hU i)).trans (hU i))
   linarith [diamondNorm_id_le (k := k)]
 
