@@ -20,6 +20,7 @@ start a module for one lemma.
 | `Network/` | Timed noisy circuits as finite networks: substitution, channels and pullbacks, level reduction, responses to faults, implementation by another gate set | no |
 | `Gadget/` | Gadgets for CSS and polynomial codes: syndromes, cats, recovery, verified ancilla factories, targets, native rectangles, repetition codes | partly |
 | `PolynomialMachine/` | The timed gate library of the polynomial code, from primitive programs to its thresholds | yes |
+| `CSSMachine/` | The gate library of the CSS codes from punctured doubly-even self-dual codes (Theorem 5) | yes |
 | `Density/` | Density of finite gate sets in the projective unitary group | no |
 | `Compiler/` | Finite-precision Solovay–Kitaev, dilation and compilation of a circuit gate by gate | no |
 | `Hardware/` | Change of local dimension; compilation to any finite universal gate set | no |
@@ -63,6 +64,12 @@ Theorem 6, the fault-tolerant procedures for polynomial codes of degree at least
 `FaultTolerant` in `PolynomialMachine/Program/Simulation.lean`: an error is a combination of
 operators on one letter of every block.
 
+Theorem 5, the same for the CSS codes of Section 4 with distance at least three, is in
+`CSSMachine/Procedures.lean`, under the same names. One fault affects one bit of every block; the paper
+allows four. The two theorems share the general part of `PolynomialMachine/Library/Procedures.lean`
+(`gate_procedures`), which takes the encoder of any block code. The construction of the ancilla for the
+Toffoli gate differs from the paper: see `docs/paper-gaps/abo08_css_ancilla.tex`.
+
 Theorem 14 without a code among the hypotheses is in
 `Computation/Concatenation/Threshold.lean` (`theorem14`, `theorem14_programs`).
 The output of the noisy circuit is read by a recursive vote that is fixed before the circuit
@@ -104,7 +111,6 @@ To use another code, give its `Level` and apply `Level.exists_code`.
 
 ## What is not proved
 
-- Theorem 5, the fault-tolerant procedures for CSS codes.
 - That the codes of the paper are quantum computation codes of spread one in the sense of
   Definition 17. The instance in `Computation/` has larger spread and uses the concatenated code.
 - Correlated noise with a quantum environment that lasts from one time step to the next. The noise here is

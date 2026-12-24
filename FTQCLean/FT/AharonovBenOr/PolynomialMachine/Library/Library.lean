@@ -121,14 +121,15 @@ def paired (U : Matrix (I → X) J ℂ) (V : Matrix (I → Y) K ℂ) :
     Matrix (I → X × Y) (J × K) ℂ :=
   zipped (U.submatrix id Prod.fst) (V.submatrix id Prod.snd)
 
-def together (C : Matrix (I → X) (I → X) ℂ) (D : Matrix (I → Y) (I → Y) ℂ) :
-    Matrix (I → X × Y) (I → X × Y) ℂ :=
+def together {X' Y' : Type} (C : Matrix (I → X') (I → X) ℂ) (D : Matrix (I → Y') (I → Y) ℂ) :
+    Matrix (I → X' × Y') (I → X × Y) ℂ :=
   Matrix.of fun x y => C (fun i => (x i).1) (fun i => (y i).1) *
     D (fun i => (x i).2) (fun i => (y i).2)
 
 variable [Fintype I] [DecidableEq I] [Fintype X] [Fintype Y]
 
-theorem paired_mul (C : Matrix (I → X) (I → X) ℂ) (D : Matrix (I → Y) (I → Y) ℂ)
+theorem paired_mul {X' Y' : Type} (C : Matrix (I → X') (I → X) ℂ)
+    (D : Matrix (I → Y') (I → Y) ℂ)
     (U : Matrix (I → X) J ℂ) (V : Matrix (I → Y) K ℂ) :
     together C D * paired U V = paired (C * U) (D * V) := by
   ext x j
@@ -179,18 +180,21 @@ memory gate per tick of the target operation.
 
 section
 
-variable {K : Type} [Fintype I] [DecidableEq I]
+variable {K X' Y' : Type} [Fintype I] [DecidableEq I]
   {L : Layout (fieldPorts p) X} {M : Layout (fieldPorts p) Y}
-  {P : Program (polynomialAlphabet p) (L.many I) (L.many I)}
-  {R : Program (polynomialAlphabet p) (M.many I) (M.many I)}
+  {L' : Layout (fieldPorts p) X'} {M' : Layout (fieldPorts p) Y'}
+  {P : Program (polynomialAlphabet p) (L.many I) (L'.many I)}
+  {R : Program (polynomialAlphabet p) (M.many I) (M'.many I)}
 
-def inParallel (P : Program G₁ (L.many I) (L.many I))
-    (R : Program G₁ (M.many I) (M.many I)) (ht : P.time = R.time) :
-    Program G₁ ((L.pair M).many I) ((L.pair M).many I) :=
-  (P.par R ht).route (Wiring.separate L M I) (Wiring.separate L M I)
+def inParallel (P : Program G₁ (L.many I) (L'.many I))
+    (R : Program G₁ (M.many I) (M'.many I)) (ht : P.time = R.time) :
+    Program G₁ ((L.pair M).many I) ((L'.pair M').many I) :=
+  (P.par R ht).route (Wiring.separate L M I) (Wiring.separate L' M' I)
 
 variable [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
-  {U A : Matrix (I → X) J ℂ} {V B : Matrix (I → Y) K ℂ} {k : ℕ}
+  [Fintype X'] [DecidableEq X'] [Fintype Y'] [DecidableEq Y']
+  {U : Matrix (I → X) J ℂ} {A : Matrix (I → X') J ℂ}
+  {V : Matrix (I → Y) K ℂ} {B : Matrix (I → Y') K ℂ} {k : ℕ}
 
 theorem Moves.parallel (hp : Moves P k U A) (hr : Moves R k V B) (ht : P.time = R.time) :
     Moves (inParallel P R ht) k (paired U V) (paired A B) := by
@@ -201,7 +205,7 @@ theorem Moves.parallel (hp : Moves P k U A) (hr : Moves R k V B) (ht : P.time = 
   obtain ⟨t, ht', ht''⟩ := hr (by omega) hd
   refine ⟨s ∪ t, (card_union_le _ _).trans (Nat.add_le_add hs ht'), ?_⟩
   intro d T hn' hT
-  let shift : Matrix (I → X × Y) (J × K) ℂ →ₗ[ℂ] Matrix (I → X × Y) (J × K) ℂ :=
+  let shift : Matrix (I → X × Y) (J × K) ℂ →ₗ[ℂ] Matrix (I → X' × Y') (J × K) ℂ :=
     { toFun := fun F => together C D * F
       map_add' := fun F G => Matrix.mul_add _ F G
       map_smul' := fun z F => Matrix.mul_smul _ _ _ }
@@ -219,14 +223,24 @@ def spectators (L : Layout Σp X) [Occupied L] (R : Program G₁ (M.many I) (M.m
   inParallel (delay L I R.time) (R.seq (delay M I 0)) (by
     rw [delay_time, Program.seq_time, delay_time])
 
-theorem Moves.spectators (L : Layout Σp X) [Occupied L] (U : Matrix (I → X) J ℂ)
-    (hr : Moves R k V B) :
-    Moves (PolynomialMachine.spectators L R) k (paired U V) (paired U B) := by
-  intro n Z hn h
-  exact Moves.parallel (delay_moves (L := L) R.time U) (Moves.seq hr (delay_moves (L := M) 0 B))
-    (by rw [delay_time, Program.seq_time, delay_time]) hn h
+theorem Moves.spectators {R : Program G₁ (M.many I) (M.many I)} {B : Matrix (I → Y) K ℂ}
+    (L : Layout Σp X) [Occupied L] (U : Matrix (I → X) J ℂ) (hr : Moves R k V B) :
+    Moves (PolynomialMachine.spectators L R) k (paired U V) (paired U B) :=
+  Moves.parallel (delay_moves (L := L) R.time U) (Moves.seq hr (delay_moves (L := M) 0 B))
+    (by rw [delay_time, Program.seq_time, delay_time])
 
 end
+
+/-- Three registers encoded in three blocks. -/
+theorem three_encoded [Fintype I] [DecidableEq I]
+    (E : Mat (words (Ports.of I) (fieldPorts p)) (fieldPorts p)) :
+    (threeCells p).encoded (I := I) E = paired (paired (I := I) (X := κ) (Y := κ) E E) E := by
+  ext x a
+  let X := ((threeCells p).byColumn I).symm x
+  let A := (threeCells p).unpack.symm a
+  change (∏ j : Option Unit ⊕ Unit, E (X j) (A j)) = _
+  rw [Fintype.prod_sum_type, Fintype.prod_option, Fintype.prod_unique, Fintype.prod_unique]
+  rfl
 
 /-!
 ## Synchronizing a protected operation with charged waits
@@ -689,13 +703,8 @@ local notation "Triple" => Layout.many I (threeCells p)
 
 omit [Nonempty I] in
 theorem triple_encoded :
-    (threeCells p).encoded (I := I) (show Mat Ωb Σp from f.encodeWord) = f.tripleCode := by
-  ext x a
-  let X := ((threeCells p).byColumn I).symm x
-  let A := (threeCells p).unpack.symm a
-  change (∏ j : Option Unit ⊕ Unit, f.encodeWord (X j) (A j)) = _
-  rw [Fintype.prod_sum_type, Fintype.prod_option, Fintype.prod_unique, Fintype.prod_unique]
-  rfl
+    (threeCells p).encoded (I := I) (show Mat Ωb Σp from f.encodeWord) = f.tripleCode :=
+  three_encoded _
 
 theorem triple_gate :
     Layout.readGate (threeCells p) (threeCells p) (forwardMatrix (productShift p)) =

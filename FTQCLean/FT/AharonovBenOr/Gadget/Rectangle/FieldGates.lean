@@ -163,20 +163,29 @@ end FieldGate
 end
 
 /-!
-## Polynomial cosets under affine and permutation gates
+## Encoders by cosets
 
-Prove the first five clean gate identities of §4.4 entry by entry
-on arbitrary encoder columns, using the same SUM convention as the
-physical two-block circuit.
+Let `K` be a linear code. The column `a` of `cosetEncoder K` is the uniform superposition over the
+coset `a + K` of the constant word `a`. The affine gates and the exchange are the same gates in
+every column. If the form `∑ i, w i * x i * y i` has the value `a * b` on the words of `a + K` and
+`b + K`, then the phase gates are phase gates in every column, with angles multiplied by the weights
+`w i`.
 -/
 
 section
 
 open FieldGate ReversibleArithmetic
 
-omit [DecidableEq I] in
-theorem shift_fiber (a c : Q) (x : W) :
-    f.encodeWord (fun i => x i + -c) a = f.encodeWord x (a + c) := by
+variable (K : LinearCode (ZMod p) I)
+
+/-- The encoder of a letter by a coset. -/
+def cosetEncoder : Matrix (I → Q) Q ℂ := Matrix.of fun x a =>
+  syndromeTarget K.toAddSubgroup (x - fun _ => a)
+
+local notation "E" => cosetEncoder K
+
+omit [Fintype I] [DecidableEq I] in
+theorem coset_shift (a c : Q) (x : I → Q) : E (fun i => x i + -c) a = E x (a + c) := by
   change syndromeTarget _ ((fun i => x i + -c) - fun _ => a) =
     syndromeTarget _ (x - fun _ => a + c)
   congr 1
@@ -184,113 +193,160 @@ theorem shift_fiber (a c : Q) (x : W) :
   change x i + -c - a = x i - (a + c)
   abel
 
-omit [DecidableEq I] in
-theorem scale_fiber (a : Q) (c : Qˣ) (x : W) :
-    f.encodeWord (fun i => (↑c⁻¹ : Q) * x i) a = f.encodeWord x (↑c * a) := by
+omit [Fintype I] [DecidableEq I] in
+theorem coset_scale (a : Q) (c : Qˣ) (x : I → Q) :
+    E (fun i => (↑c⁻¹ : Q) * x i) a = E x (↑c * a) := by
   classical
-  let C := zeroLabelCode f.points f.nz f.degree
   have hw : (fun i => (↑c⁻¹ : Q) * x i) - (fun _ => a) =
       (↑c⁻¹ : Q) • (x - fun _ => ↑c * a) := by
     funext i
     change _ - a = (↑c⁻¹ : Q) * (x i - ↑c * a)
     rw [mul_sub, c.inv_mul_cancel_left]
-  have he : (↑c⁻¹ : Q) • (x - fun _ => ↑c * a) ∈ C ↔ (x - fun _ => ↑c * a) ∈ C := by
-    refine ⟨fun h => ?_, fun h => C.smul_mem _ h⟩
-    have ht := C.smul_mem (c : Q) h
+  have he : (↑c⁻¹ : Q) • (x - fun _ => ↑c * a) ∈ K ↔ (x - fun _ => ↑c * a) ∈ K := by
+    refine ⟨fun h => ?_, fun h => K.smul_mem _ h⟩
+    have ht := K.smul_mem (c : Q) h
     rwa [smul_smul, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_smul] at ht
-  change syndromeTarget C.toAddSubgroup ((fun i => (↑c⁻¹ : Q) * x i) - fun _ => a) =
-    syndromeTarget C.toAddSubgroup (x - fun _ => ↑c * a)
+  change syndromeTarget K.toAddSubgroup ((fun i => (↑c⁻¹ : Q) * x i) - fun _ => a) =
+    syndromeTarget K.toAddSubgroup (x - fun _ => ↑c * a)
   rw [hw]
   exact ite_congr (propext he) (fun _ => rfl) (fun _ => rfl)
 
-/-- The encoder as a map between words of the alphabet. -/
-abbrev encoder : Mat (words (positionsOf I) (fieldPorts p)) (fieldPorts p) := f.encodeWord
+omit [Fintype I] [DecidableEq I] in
+theorem coset_sum (a b : Q) (x y : I → Q) : E x a * E (y - x) b = E x a * E y (b + a) := by
+  classical
+  by_cases hx : x - (fun _ => a) ∈ K
+  · have hw : (y - x) - (fun _ => b) = (y - fun _ => b + a) - (x - fun _ => a) := by
+      funext i
+      change y i - x i - b = y i - (b + a) - (x i - a)
+      abel
+    have hm : (y - fun _ => b + a) - (x - fun _ => a) ∈ K.toAddSubgroup ↔
+        (y - fun _ => b + a) ∈ K.toAddSubgroup :=
+      K.sub_mem_iff_left hx
+    refine congrArg (E x a * ·) ?_
+    change syndromeTarget K.toAddSubgroup _ = syndromeTarget K.toAddSubgroup _
+    rw [hw]
+    exact ite_congr (propext hm) (fun _ => rfl) (fun _ => rfl)
+  · rw [show E x a = 0 from ite_eq_right hx, zero_mul, zero_mul]
 
-theorem unary_fibers (e : Equiv.Perm Q)
-    (h : ∀ (x : W) (a : Q), f.encodeWord (fun i => e.symm (x i)) a = f.encodeWord x (e a)) :
-    Encodes f.encoder (fun _ => forwardMatrix (onOne e))
-      (forwardMatrix (onOne e)) := by
+omit [Fintype I] [DecidableEq I] in
+theorem coset_of_nonzero {x : I → Q} {a : Q} (h : E x a ≠ 0) : (x - fun _ => a) ∈ K :=
+  of_not_not fun hn => h (ite_eq_right hn)
+
+/-- A map from letters to words, as a map between the words of the alphabet. -/
+abbrev blockEncoder (T : Matrix (I → Q) Q ℂ) : Mat (words Γi Σp) Σp := T
+
+theorem unary_fibers {T : Matrix (I → Q) Q ℂ} (e : Equiv.Perm Q)
+    (h : ∀ (x : I → Q) (a : Q), T (fun i => e.symm (x i)) a = T x (e a)) :
+    Encodes (blockEncoder T) (fun _ => forwardMatrix (onOne e)) (forwardMatrix (onOne e)) := by
   apply encodes_forward
   intro x y
-  change (∏ a : Unit, f.encodeWord
-    (byColumn (S := Γi) (fun _ => (onOne e).symm) x a) (y a)) =
-      ∏ a : Unit, f.encodeWord (x a) (onOne e y a)
+  change (∏ a : Unit, T (byColumn (S := Γi) (fun _ => (onOne e).symm) x a) (y a)) =
+      ∏ a : Unit, T (x a) (onOne e y a)
   rw [Fintype.prod_unique, Fintype.prod_unique]
   exact h _ _
 
-theorem binary_fibers (e : Equiv.Perm Log)
-    (h : ∀ (x y : W) (a b : Q),
-      f.encodeWord (fun i => (e.symm (x i, y i)).1) a *
-        f.encodeWord (fun i => (e.symm (x i, y i)).2) b =
-      f.encodeWord x (e (a, b)).1 * f.encodeWord y (e (a, b)).2) :
-    Encodes f.encoder (fun _ => forwardMatrix (onTwo e))
-      (forwardMatrix (onTwo e)) := by
+theorem binary_fibers {T : Matrix (I → Q) Q ℂ} (e : Equiv.Perm Log)
+    (h : ∀ (x y : I → Q) (a b : Q),
+      T (fun i => (e.symm (x i, y i)).1) a * T (fun i => (e.symm (x i, y i)).2) b =
+        T x (e (a, b)).1 * T y (e (a, b)).2) :
+    Encodes (blockEncoder T) (fun _ => forwardMatrix (onTwo e)) (forwardMatrix (onTwo e)) := by
   apply encodes_forward
   intro x y
-  change (∏ a : Option Unit, f.encodeWord
-    (byColumn (S := Γi) (fun _ => (onTwo e).symm) x a) (y a)) =
-      ∏ a : Option Unit, f.encodeWord (x a) (onTwo e y a)
+  change (∏ a : Option Unit, T (byColumn (S := Γi) (fun _ => (onTwo e).symm) x a) (y a)) =
+      ∏ a : Option Unit, T (x a) (onTwo e y a)
   rw [Fintype.prod_option, Fintype.prod_option, Fintype.prod_unique, Fintype.prod_unique]
   exact h _ _ _ _
 
-theorem encodes_shift (c : Q) :
-    Encodes f.encoder (fun _ => matrix (.shift c)) (matrix (.shift c)) :=
-  f.unary_fibers (Equiv.addRight c) fun x a => f.shift_fiber a c x
+omit [DecidableEq I] in
+/-- The linear form is the value of the bilinear one at the constant word `1`. -/
+theorem coset_linear {w : I → Q}
+    (h : ∀ x y a b, E x a ≠ 0 → E y b ≠ 0 → ∑ i, w i * (x i * y i) = a * b) {x : I → Q} {a : Q}
+    (hx : E x a ≠ 0) : ∑ i, w i * x i = a := by
+  have h₁ : E (fun _ => 1) 1 ≠ 0 := by
+    have h₀ : syndromeTarget K.toAddSubgroup 0 ≠ 0 := by
+      rw [syndromeTarget, ite_eq_left (zero_mem _)]
+      intro h₂
+      have h₃ := syndromeAmplitude_star_mul K.toAddSubgroup
+      rw [h₂, mul_zero, eq_comm, inv_eq_zero] at h₃
+      exact (Nat.cast_ne_zero.mpr (Nat.card_pos (α := K.toAddSubgroup)).ne') h₃
+    have h₄ : ((fun _ : I => (1 : Q)) - fun _ => 1) = 0 := sub_self _
+    change syndromeTarget K.toAddSubgroup ((fun _ : I => (1 : Q)) - fun _ => 1) ≠ 0
+    rwa [h₄]
+  have h₂ := h x (fun _ => 1) a 1 hx h₁
+  simpa only [mul_one] using h₂
 
-theorem encodes_scale (c : Qˣ) :
-    Encodes f.encoder (fun _ => matrix (.scale c)) (matrix (.scale c)) :=
-  f.unary_fibers c.mulLeft fun x a => f.scale_fiber a c x
+private theorem encoded_id {D S A : Ports} (c : Mat (words S D) D) :
+    Encodes c (fun _ => (1 : Act D A A)) 1 := by
+  refine ⟨fun _ => by simp, ?_⟩
+  rw [weave_one, LevelReduction.blocks, Matrix.submatrix_one_equiv,
+    Matrix.one_mul, Matrix.mul_one]
 
-theorem encodes_plus :
-    Encodes f.encoder (fun _ => sumOnWires p) (sumOnWires p) := by
-  rw [← plus_matrix]
-  exact f.binary_fibers (controlledAdd id) fun x y a b =>
-    polynomialLabels_sum_pullback f.points f.nz f.degree a b x y
-
-theorem encodes_minus :
-    Encodes f.encoder (fun _ => (FieldGate.minus : FieldGate p true).matrix)
-      (FieldGate.minus : FieldGate p true).matrix := by
-  apply f.binary_fibers (controlledAdd id).symm
-  intro x y a b
-  have ht := polynomialLabels_sum_pullback f.points f.nz f.degree a (b - a) x (y + x)
-  rw [add_sub_cancel_right, sub_add_cancel] at ht
-  exact ht.symm
-
-theorem encodes_reflect :
-    Encodes f.encoder (fun _ => (FieldGate.reflect : FieldGate p true).matrix)
-      (FieldGate.reflect : FieldGate p true).matrix := by
-  apply f.binary_fibers (reflected p)
-  intro x y a b
-  have he : f.encodeWord (x - y) b = f.encodeWord (y - x) (-b) := by
-    have h := f.scale_fiber b (-1) (y - x)
-    simpa only [inv_neg, inv_one, Units.val_neg, Units.val_one, neg_one_mul,
-      ← Pi.neg_def, neg_sub] using h
-  change f.encodeWord x a * f.encodeWord (x - y) b =
-    f.encodeWord x a * f.encodeWord y (a - b)
-  rw [he, sub_eq_add_neg a b, add_comm a]
-  exact polynomialLabels_sum_pullback f.points f.nz f.degree a (-b) x y
-
-theorem encodes_swap :
-    Encodes f.encoder (fun _ => (FieldGate.swap : FieldGate p true).matrix)
-      (FieldGate.swap : FieldGate p true).matrix :=
-  f.binary_fibers (Equiv.prodComm _ _) fun x y a b =>
-    mul_comm (f.encodeWord y a) (f.encodeWord x b)
+/-- The gates of a field on the blocks of a coset encoder: apply the gate, with its angle multiplied
+by the weight, in every column. -/
+theorem encodes_gate {w : I → Q}
+    (h : ∀ x y a b, E x a ≠ 0 → E y b ≠ 0 → ∑ i, w i * (x i * y i) = a * b) {b : Bool} :
+    ∀ g : FieldGate p b, Encodes (blockEncoder E) (fun i => (weighted (w i) g).matrix) g.matrix
+  | .idle => encoded_id (D := Σp) (S := Γi) (A := one) (blockEncoder E)
+  | .shift c => unary_fibers (Equiv.addRight c) fun x a => coset_shift K a c x
+  | .scale c => unary_fibers c.mulLeft fun x a => coset_scale K a c x
+  | .plus => binary_fibers (controlledAdd id) fun x y a b => coset_sum K a b x y
+  | .minus => by
+    refine binary_fibers (controlledAdd id).symm fun x y a b => ?_
+    have ht := coset_sum K a (b - a) x (y + x)
+    rw [add_sub_cancel_right, sub_add_cancel] at ht
+    exact ht.symm
+  | .reflect => by
+    refine binary_fibers (reflected p) fun x y a b => ?_
+    have he : E (x - y) b = E (y - x) (-b) := by
+      have h := coset_scale K b (-1) (y - x)
+      simpa only [inv_neg, inv_one, Units.val_neg, Units.val_one, neg_one_mul,
+        ← Pi.neg_def, neg_sub] using h
+    change E x a * E (x - y) b = E x a * E y (a - b)
+    rw [he, sub_eq_add_neg a b, add_comm a]
+    exact coset_sum K a (-b) x y
+  | .swap => binary_fibers (Equiv.prodComm _ _) fun x y a b => mul_comm (E y a) (E x b)
+  | .phase c => by
+    refine encodes_diagonal _ _ _ (fun _ _ => phase_norm _) fun x y hx => ?_
+    have h₁ := coset_linear K h (hx ())
+    change ∏ i, QuditPauli.phaseChar p (c * w i * letter (x () i)) =
+      QuditPauli.phaseChar p (c * letter (y ()))
+    rw [← AddChar.map_sum_eq_prod]
+    refine congrArg _ ((Finset.sum_congr rfl fun i _ => mul_assoc _ _ _).trans ?_)
+    rw [← Finset.mul_sum]
+    exact congrArg (c * ·) h₁
+  | .coupled c => by
+    refine encodes_diagonal _ _ _ (fun _ _ => phase_norm _) fun x y hx => ?_
+    have h₁ := h _ _ _ _ (hx none) (hx (some ()))
+    change ∏ i, QuditPauli.phaseChar p (c * w i * (letter (x none i) * letter (x (some ()) i))) =
+      QuditPauli.phaseChar p (c * (letter (y none) * letter (y (some ()))))
+    rw [← AddChar.map_sum_eq_prod]
+    refine congrArg _ ((Finset.sum_congr rfl fun i _ => mul_assoc _ _ _).trans ?_)
+    rw [← Finset.mul_sum]
+    exact congrArg (c * ·) h₁
 
 end
 
-section
-
-open FieldGate
-
 /-!
-## Semitransversal phases of §4.4
+## The polynomial code
 
-The physical angle at site i uses the interpolation coefficient at
-the actual node i. The logical two-letter phase follows from the
-strict product-degree inequality.
+Its words are the values of polynomials, and the weights are the interpolation coefficients.
 -/
 
 section
+
+omit [DecidableEq I] in
+theorem shift_fiber (a c : Q) (x : W) :
+    f.encodeWord (fun i => x i + -c) a = f.encodeWord x (a + c) :=
+  coset_shift (zeroLabelCode f.points f.nz f.degree) a c x
+
+omit [DecidableEq I] in
+theorem scale_fiber (a : Q) (c : Qˣ) (x : W) :
+    f.encodeWord (fun i => (↑c⁻¹ : Q) * x i) a = f.encodeWord x (↑c * a) :=
+  coset_scale (zeroLabelCode f.points f.nz f.degree) a c x
+
+/-- The encoder as a map between words of the alphabet. -/
+abbrev encoder : Mat (words (positionsOf I) (fieldPorts p)) (fieldPorts p) :=
+  blockEncoder f.encodeWord
 
 omit [DecidableEq I] in
 theorem fiber_of_nonzero {x : W} {a : Q} (h : f.encodeWord x a ≠ 0) :
@@ -298,50 +354,22 @@ theorem fiber_of_nonzero {x : W} {a : Q} (h : f.encodeWord x a ≠ 0) :
   apply (mem_polynomialLabelFiber_iff f.points f.nz _ _ _).mp
   exact of_not_not fun hn => h (ite_eq_right hn)
 
-theorem linear_fiber (c : Q) {x : W} {a : Q} (h : f.encodeWord x a ≠ 0) :
-    (∏ i, QuditPauli.phaseChar p (c * (f.weights i : Q) * x i)) =
-      QuditPauli.phaseChar p (c * a) := by
-  obtain ⟨g, hg⟩ := f.fiber_of_nonzero h
-  have hd : g.poly.degree < Fintype.card I :=
-    (Polynomial.degree_le_of_natDegree_le g.natDegree_le).trans_lt
-      (by exact_mod_cast (show f.degree < Fintype.card I by rw [f.length]; omega))
-  have he : (∑ i, (f.weights i : Q) * x i) = a := by
-    have hh := sum_zeroWeight_eval f.points f.inj _ hd
-    simp only [hg, PolyFiber.eval_zero] at hh
-    exact hh
-  rw [← AddChar.map_sum_eq_prod]
-  simp only [mul_assoc, ← Finset.mul_sum, he]
-
-theorem quadratic_fiber (c : Q) {x y : W} {a b : Q}
+theorem quadratic_fiber {x y : W} {a b : Q}
     (h : f.encodeWord x a ≠ 0) (k : f.encodeWord y b ≠ 0) :
-    (∏ i, QuditPauli.phaseChar p (c * (f.weights i : Q) * (x i * y i))) =
-      QuditPauli.phaseChar p (c * (a * b)) := by
+    ∑ i, (f.weights i : Q) * (x i * y i) = a * b := by
   obtain ⟨g, hg⟩ := f.fiber_of_nonzero h
   obtain ⟨r, hr⟩ := f.fiber_of_nonzero k
   have hd := poly_mul_in_range (I := I) g.natDegree_le r.natDegree_le
     (by rw [f.length]; omega)
-  have he : (∑ i, (f.weights i : Q) * (x i * y i)) = a * b := by
-    have hh := polynomialFourierWeights_pairing p f.points f.inj f.nz _ _ hd
-    simp only [hg, hr, PolyFiber.eval_zero] at hh
-    exact hh
-  rw [← AddChar.map_sum_eq_prod]
-  simp only [mul_assoc, ← Finset.mul_sum, he]
-
-theorem encodes_phase (a : Q) :
-    Encodes f.encoder (fun i => Matrix.diagonal (linear (a * f.weights i)))
-      (Matrix.diagonal (linear a)) := by
-  apply encodes_diagonal _ _ _ (fun _ _ => phase_norm _)
-  intro x y h
-  exact f.linear_fiber a (h ())
-
-theorem encodes_coupled (a : Q) :
-    Encodes f.encoder (fun i => Matrix.diagonal (quadratic (a * f.weights i)))
-      (Matrix.diagonal (quadratic a)) := by
-  apply encodes_diagonal _ _ _ (fun _ _ => phase_norm _)
-  intro x y h
-  exact f.quadratic_fiber a (h none) (h (some ()))
+  have hh := polynomialFourierWeights_pairing p f.points f.inj f.nz _ _ hd
+  simp only [hg, hr, PolyFiber.eval_zero] at hh
+  exact hh
 
 end
+
+section
+
+open FieldGate
 
 /-!
 ## Charged field procedures for the recursive compiler
@@ -358,27 +386,10 @@ variable {b : Bool}
 
 def angles (g : FieldGate p b) (i : I) := weighted (f.weights i) g
 
-private theorem encoded_id {D S A : Ports} (c : Mat (words S D) D) :
-    Encodes c (fun _ => (1 : Act D A A)) 1 := by
-  refine ⟨fun _ => by simp, ?_⟩
-  rw [weave_one, LevelReduction.blocks, Matrix.submatrix_one_equiv,
-    Matrix.one_mul, Matrix.mul_one]
-
 theorem lemma_one (g : FieldGate p b) :
-    Encodes f.encoder (fun i => (f.angles g i).matrix) g.matrix := by
-  cases g with
-  | idle => exact encoded_id (A := one) f.encoder
-  | shift a => exact f.encodes_shift a
-  | scale a => exact f.encodes_scale a
-  | plus =>
-    have he := f.encodes_plus
-    rw [← plus_matrix] at he
-    exact he
-  | minus => exact f.encodes_minus
-  | reflect => exact f.encodes_reflect
-  | swap => exact f.encodes_swap
-  | phase a => exact f.encodes_phase a
-  | coupled a => exact f.encodes_coupled a
+    Encodes f.encoder (fun i => (f.angles g i).matrix) g.matrix :=
+  encodes_gate (zeroLabelCode f.points f.nz f.degree)
+    (fun _ _ _ _ hx hy => f.quadratic_fiber hx hy) g
 
 variable [Nonempty I] (hp : 0 < f.degree) (hk : 0 < f.budget)
 variable (G : Alphabet (fieldPorts p)) {m : ℕ}

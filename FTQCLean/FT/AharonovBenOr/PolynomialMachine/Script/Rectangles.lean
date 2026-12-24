@@ -419,7 +419,7 @@ variable {p : ℕ} [Fact p.Prime] {n : ℕ} {H : Layout (fieldPorts p) X}
 
 theorem Encodes.moves {D : Ports.of I → Act (fieldPorts p) H.ports H.ports}
     {V : Act (fieldPorts p) H.ports H.ports}
-    (h : Encodes E D V) {P : I → Program (polynomialAlphabet p) H H}
+    (h : Encodes E D V) {G : Alphabet (fieldPorts p)} {P : I → Program G H H}
     (b : Program.Batch P n) (hp : ∀ i, (P i).Line (H.readGate H (D i))) :
     Moves b.program 1 (H.encoded E) (H.encoded E * H.readGate H V) := by
   rw [← Encodes.packed (L := H) h]
@@ -698,11 +698,10 @@ local notation "Γi" => positionsOf I
 local notation "Ωb" => words Γi Σp
 
 omit [Nonempty I] in
-theorem cell_encoded :
-    (cell p).encoded (I := I) (show Mat Ωb Σp from f.encodeWord) = f.encodeWord := by
+theorem cell_encoded {E : Mat Ωb Σp} : (cell p).encoded (I := I) E = E := by
   exact congrArg (fun R : Matrix (LevelReduction.Wire one Ωb) (LevelReduction.Wire one Σp) ℂ =>
     R.submatrix ((cell p).byColumn I).symm (cell p).unpack.symm)
-    (one_bank (show Mat Ωb Σp from f.encodeWord))
+    (one_bank E)
 
 theorem cell_carries {P : LevelReduction.Program G₁ Letters Letters}
     {V : Act Σp one one} {U : Space Σp one one} (hv : V ∈ U)
