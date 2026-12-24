@@ -14,7 +14,9 @@ Aharonov and Ben-Or~\cite{abo} allow correlated probabilistic noise in the
 section ``Robustness against exponentially decaying correlations''. A fault
 path with \(k\) faults among \(v\) locations has probability at most
 \(c\,\eta^k(1-\eta)^{v-k}\). The section states no numbered theorem. The Lean
-result is \texttt{theorem14\_decaying}.
+result is \texttt{theorem14\_decaying}. It follows from a statement about any
+noisy circuit of the library, \texttt{CorrelatedNoise.statDist\_out\_le}, and
+\texttt{Lattice.Simulates.statDist\_correlatedNoise} is the same for Theorem~15.
 
 \section*{What is proved}
 

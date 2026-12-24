@@ -177,6 +177,8 @@ import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.SharedThreshold
 import FTQCLean.FT.AharonovBenOr.Hardware.Dimension.VotingRule
 import FTQCLean.FT.AharonovBenOr.Lattice.SharedThreshold
 import FTQCLean.FT.Threshold.AccuracyFamily
+import FTQCLean.FT.Threshold.CorrelatedNoise
+import FTQCLean.ForMathlib.Probability.DominatedMixture
 import FTQCLean.Stabilizer.FieldSingleton
 import FTQCLean.Stabilizer.FieldPropagation
 import FTQCLean.Stabilizer.QuantumMDSLength
@@ -321,7 +323,6 @@ import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.BrokenInput
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.CircuitRows
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Cone
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.CorrectedStep
-import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Correlations
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.DeepRecovery
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Existence
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Locality

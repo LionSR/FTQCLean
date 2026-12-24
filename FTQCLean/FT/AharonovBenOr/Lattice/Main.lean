@@ -66,6 +66,21 @@ theorem Simulates.statDist_advNoise {X A B A' B' : Ports} {J I : Type} [Decidabl
     statDist ν.out (expected u x f) ≤ ε :=
   (h.robust x O f).1.statDist_advNoise ν hν
 
+/-- The simulations of Theorem 15 tolerate exponentially decaying correlations: a fault path has
+probability at most `c` times its probability under independent faults with rates `r l ≤ η`. The
+error grows by the factor `2 * c + 1`. -/
+theorem Simulates.statDist_correlatedNoise {X A B A' B' : Ports} {J I : Type} [DecidableEq I]
+    {K : Alphabet X} {u : Net K J A B} {R : Set (Lattice d)} {p : A → Lattice d}
+    {q : B → Lattice d} {V : SetUp T} {z : Rows (latticeAlphabet V d) I A' B'} {N : ℕ}
+    {p' : A' → Lattice d} {q' : B' → Lattice d} {load : Wire A X → Wire A' T}
+    {read : Wire B' T → Wire B X} {η ε c : ℝ}
+    (h : Simulates u R p q z N p' q' load read η ε) (x : Wire A X) {O : Type} [Fintype O]
+    [DecidableEq O] (f : Wire B X → O) {Ω : Type} [Fintype Ω] {r : z.net.Live → ℝ}
+    (ν : CorrelatedNoise (z.noisyCircuit (load x) (f ∘ read)) Ω c r) (h₀ : ∀ l, 0 ≤ r l)
+    (h₁ : ∀ l, r l ≤ 1) (hr : ∀ l, r l ≤ η) :
+    statDist ν.out (expected u x f) ≤ (2 * c + 1) * ε :=
+  (h.robust x O f).1.statDist_correlatedNoise (expected_dist u x f) ν h₀ h₁ hr
+
 /-- The gates of the lattice have at most `spread V` output sites. -/
 theorem output_card_le_spread (V : SetUp T) (d : ℕ) (g : (latticeAlphabet V d).Symbol) :
     Fintype.card ((latticeAlphabet V d).output g) ≤ spread V := by

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Threshold.Replay.ReplayedNoise
-import FTQCLean.FT.Threshold.NoisyCircuit
+import FTQCLean.FT.Threshold.CorrelatedNoise
 
 /-!
 # Timed circuits in the library's noise model
@@ -14,7 +14,8 @@ adversarial local stochastic noise with a hidden variable (Gottesman, Definition
 circuit on a classical input, with a function of its output, is such a noisy circuit
 (`Rows.noisyCircuit`). A circuit which is `Rows.Accurate` is accurate for all these noises
 (`Rows.Accurate.statDist_advNoise`), so every threshold theorem of Aharonov and Ben-Or for
-probabilistic noise holds in this model.
+probabilistic noise holds in this model. The same is true for exponentially decaying correlations
+(`Rows.Accurate.statDist_correlatedNoise`).
 -/
 
 open Matrix Finset
@@ -151,6 +152,15 @@ theorem Accurate.statDist_advNoise {z : Rows G J A B} {x : Wire A Q} {f : Wire B
     statDist ν.out ideal ≤ ε := by
   obtain ⟨d, hd⟩ := z.exists_law x f ν
   exact hd ▸ (h I (z.record ν) hν d).2
+
+/-- An accurate circuit is accurate under noise with exponentially decaying correlations: a fault
+path with `k` faults among `v` locations has probability at most `c * η ^ k * (1 - η) ^ (v - k)`, or
+the same with different rates `p l ≤ q` for the locations. -/
+theorem Accurate.statDist_correlatedNoise {z : Rows G J A B} {x : Wire A Q} {f : Wire B Q → O}
+    {ideal : O → ℝ} {q ε c : ℝ} {p : z.net.Live → ℝ} (h : z.Accurate x f ideal q ε)
+    (hi : IsProbDist ideal) (ν : CorrelatedNoise (z.noisyCircuit x f) I c p) (hp₀ : ∀ l, 0 ≤ p l)
+    (hp₁ : ∀ l, p l ≤ 1) (hp : ∀ l, p l ≤ q) : statDist ν.out ideal ≤ (2 * c + 1) * ε :=
+  ν.statDist_out_le hp₀ hp₁ ⟨z.passive _⟩ hi fun μ hμ => h.statDist_advNoise μ (by rwa [hμ])
 
 end Rows
 

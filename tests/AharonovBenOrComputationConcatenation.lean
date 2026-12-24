@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Correlations
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.SharedNoise
 
 /-!
 # Tests for the threshold theorem without a code hypothesis
@@ -17,13 +17,11 @@ noncomputable section
 
 open ComputationCode
 
-/-- Independent faults are the case `c = 1` of decaying correlations. -/
-example {L : Type} [Fintype L] [DecidableEq L] {η : ℝ} (h₀ : 0 ≤ η) (h₁ : η ≤ 1) :
-    DecayingLaw L Unit 1 η where
-  joint F _ := η ^ F.card * (1 - η) ^ Fᶜ.card
-  nonneg _ _ := mul_nonneg (pow_nonneg h₀ _) (pow_nonneg (sub_nonneg.mpr h₁) _)
-  total := by simpa using sum_independent
-  decay _ := by simp
+/-- With `c = 1` the correlated noise of rates `p` contains the independent one. -/
+example {L O : Type} [Fintype L] [DecidableEq L] [Fintype O] (N : NoisyCircuit L O) {η : ℝ}
+    (h₀ : 0 ≤ η) (h₁ : η ≤ 1) (r : ∀ F, N.Real F) :
+    CorrelatedNoise N (Finset L) 1 fun _ => η :=
+  .ofIndependent N (fun _ => h₀) (fun _ => h₁) r
 
 /-- Two wires of different output letters: the first letter does not see the second. -/
 example {T : Ports} (V : VotingRule T T) (r : ℕ) {B : Ports} {b c : B} (h : c ≠ b)
