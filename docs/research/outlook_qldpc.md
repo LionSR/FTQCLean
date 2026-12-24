@@ -68,5 +68,15 @@ gives a family on which the conjecture fails by an unbounded factor:
   `4L`, while the conjecture asserts `L²`; Zhao's proved lower bound `min(d_a, d_b) = L` is
   therefore tight up to a factor 4.
 
+* **LDPC family.** The Ising model on a path of `s³` vertices joined to an `s × s` grid
+  (weight-2 checks, every bit in at most 4 checks, `N = s³ + s²`) has `d = N` and `E ≥ s`; its
+  tensor square has energy barrier at most `2N + s(s² + 3) ≤ 4N`, against `dE ≥ sN = Ω(N^{4/3})`.
+  So the conjecture fails also for LDPC codes, by a factor `Ω(N^{1/3})`.
+
+* **3D hypergraph products.** Zhao's conditional bound `Δ(L_Z) ≥ min_{ℓ≠m} d_ℓ E_m` for 3D
+  hypergraph product codes (stated after Theorem 16) also fails: for three copies of the comb code,
+  `Δ(L_Z) ≤ 4N < dE`. A Z error on one slice of the first block has the energy of a state of the
+  tensor product code, and is a nontrivial logical when the slice index lies in a cycle of `δ_a`.
+
 Lean files: `FTQCLean/Classical/EnergyBarrier/` (see the module docstrings). Status of each claim
 is in the message to the coordinator and in the module docstrings.
