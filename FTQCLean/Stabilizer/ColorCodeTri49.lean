@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Stabilizer.ColorCode
-import FTQCLean.Stabilizer.SyndromeSearch
 
 /-!
 # The `[[49, 1, 9]]` `4.8.8` triangular color code
@@ -12,10 +11,9 @@ import FTQCLean.Stabilizer.SyndromeSearch
 The fourth member of the `4.8.8` family after `[[7, 1, 3]]`, `[[17, 1, 5]]` and `[[31, 1, 7]]`:
 six octagons and eighteen faces of weight four.
 
-The qubits are numbered along the lattice, so that every face closes early in the search
-`SyndromeSearch.search` over the codes (syndrome and parity) of the vectors of weight at most `7`,
-which visits about `3.7 · 10⁴` nodes; the logical operators have odd weight, which gives the weight
-`8`. A logical operator of weight `9` gives the upper bound.
+The qubits are numbered along the lattice, so that at most six faces are open at a time, and the
+lower bound for the distance is a trellis (`Trellis.Check`) with one slot for each open face and one
+for the parity. A logical operator of weight `9` gives the upper bound.
 
 ## Main statements
 
@@ -60,191 +58,38 @@ def tri49 : ColorComplex2D (Fin 49) (Fin 24) where
   even_face := by decide +kernel
   even_inter := by decide +kernel
 
-/-- The faces as bit masks of qubits. -/
-def tri49FaceMask : Fin 24 → ℕ :=
-  ![30, 106, 149, 864, 26328, 104448, 417792, 1607680, 6501120, 8668160, 51904512, 207618048,
-    1714520064, 6858080256, 27380416512, 109521666048, 467279020032, 623038693376, 1262720385024,
-    3710851743744, 33913061769216, 131941395333120, 233096465088512, 527765581332480]
-
-theorem tri49_checkMatrix_eq : tri49.checkMatrix =
-    Matrix.of fun f v => if Nat.testBit (tri49FaceMask f) v.val then 1 else 0 := by
-  decide +kernel
-
-/-- The columns of a right inverse of `tri49.checkMatrix`, as bit masks of qubits. -/
-def tri49RightInverseMask : Fin 24 → ℕ :=
-  ![5, 7, 1, 39, 10, 4391, 8493, 6439, 295, 1034, 530727, 2132263, 34816, 139274, 536905728,
-    2216829229, 69206311, 268574730, 9126840320, 146635000103, 36507361290, 8832600383498,
-    4434553872394, 44016972472330]
-
-/-- A right inverse of `tri49.checkMatrix`, certifying full rank `24`. -/
-def tri49RightInverse : Matrix (Fin 49) (Fin 24) F2 :=
-  Matrix.of fun v f => if Nat.testBit (tri49RightInverseMask f) v.val then 1 else 0
-
-theorem tri49_checkMatrix_mul_rightInverse : tri49.checkMatrix * tri49RightInverse = 1 := by
-  rw [tri49_checkMatrix_eq, tri49RightInverse, SyndromeSearch.bitMatrix_mul]
+theorem tri49_exists_mem_face : ∀ f, ∃ v ∈ tri49.face f, ∀ g ≠ f, Fin.val g ≤ Fin.val f →
+    v ∉ tri49.face g := by
   decide +kernel
 
 theorem tri49_finrank_C_X : Module.finrank F2 tri49.toCSSCode.C_X = 24 :=
-  (LinearCode.finrank_ofGenerator_of_mul_eq_one tri49_checkMatrix_mul_rightInverse).trans
-    (Fintype.card_fin 24)
+  (tri49.finrank_C_X_of_peel Fin.val tri49_exists_mem_face).trans (Fintype.card_fin 24)
 
 /-- `tri49` encodes exactly `1` logical qubit. -/
-theorem tri49_numLogical : tri49.toStabCode.numLogical = 1 := by
-  have h := tri49.toCSSCode.numLogical_toStabCode_add
-  rw [← tri49.isSelfDual, tri49_finrank_C_X, Fintype.card_fin] at h
-  change tri49.toStabCode.numLogical + 24 + 24 = 49 at h
-  omega
+theorem tri49_numLogical : tri49.toStabCode.numLogical = 1 :=
+  tri49.numLogical_eq_one_of_peel (by simp) Fin.val tri49_exists_mem_face
 
-namespace Tri49
+/-- The slots of the faces in the trellis: at most 6 faces are open at a time. -/
+def tri49Slot : Fin 24 → ℕ :=
+  ![1, 2, 0, 1, 3, 2, 5, 4, 0, 1, 5, 4, 3, 2, 4, 3, 0, 1, 2, 3, 4, 1, 0, 2]
 
-open Matrix
+/-- **No logical operator has weight less than `9`**, from a trellis with `2 ^ 7` states. -/
+theorem tri49_xDistGE : tri49.toCSSCode.XDistGE 9 :=
+  tri49.xDistGE_of_trellis (b := 6) (e := 4) (d := 8) (by decide) tri49_numLogical tri49Slot
+    (by decide +kernel)
 
-/-! ### The code of a vector: syndrome and parity -/
-
-/-- The 24 checks and the all-ones row. -/
-def rowK : Matrix (Fin 25) (Fin 49) F2 :=
-  Matrix.of fun r i => if h : r.val < 24 then tri49.checkMatrix ⟨r.val, h⟩ i else 1
-
-/-- The code of a vector: its syndrome (24 bits) and its parity (bit `24`), in binary. -/
-def code (u : Fin 49 → F2) : ℕ := (SyndromePacking.bitmask 25).enc (rowK *ᵥ u)
-
-theorem code_add (u v : Fin 49 → F2) : code (u + v) = code u ^^^ code v := by
-  rw [code, Matrix.mulVec_add, ← (SyndromePacking.bitmask 25).add_enc]
-  rfl
-
-theorem rowK_mulVec_eq_zero {c : Fin 49 → F2} (hc : c ∈ tri49.toCSSCode.C_X) :
-    rowK *ᵥ c = 0 := by
-  have hdual : c ∈ tri49.toCSSCode.C_Z.dual := tri49.toCSSCode.orth hc
-  rw [ColorComplex2D.toCSSCode_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck] at hdual
-  have hone := tri49.one_mem_dual_C_X
-  rw [LinearCode.mem_dual] at hone
-  funext r
-  by_cases hr : r.val < 24
-  · have := congrFun hdual ⟨r.val, hr⟩
-    simpa [rowK, mulVec, hr, dotProduct] using this
-  · have := hone c hc
-    simpa [rowK, mulVec, hr, dotProduct] using this
-
-theorem code_one : code 1 = 16777216 := by
-  rw [code, rowK, tri49_checkMatrix_eq]
-  decide +kernel
-
-/-- **The logical operators**: a vector of the dual outside the stabilizer is the sum of a
-stabilizer and the all-ones vector; its code is `2 ^ 24` and its weight is odd. -/
-theorem code_eq_and_odd (u : Fin 49 → F2) (hu : u ∈ tri49.toCSSCode.C_Z.dual)
-    (hX : u ∉ tri49.toCSSCode.C_X) : code u = 16777216 ∧ hammingNorm u % 2 = 1 := by
-  rw [tri49.C_Z_dual_eq_sup_one (by decide) tri49_numLogical, Submodule.mem_sup] at hu
-  obtain ⟨c, hcX, z, hz, rfl⟩ := hu
-  obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hz
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl
-  · exact absurd (by simpa using hcX) hX
-  · have h0 : code c = 0 := by
-      rw [code, rowK_mulVec_eq_zero hcX]
-      decide
-    refine ⟨by rw [one_smul, code_add, h0, code_one]; rfl, ?_⟩
-    have heven := tri49.even_hammingNorm_C_X hcX
-    have hsum : ∑ v, (c + (1 : F2) • (1 : Fin 49 → F2)) v = 1 := by
-      have hc0 : ∑ v, c v = 0 := by
-        have := LinearCode.mem_dual.1 tri49.one_mem_dual_C_X c hcX
-        simpa [dotProduct] using this
-      simp only [one_smul, Pi.add_apply, Pi.one_apply, Finset.sum_add_distrib, hc0, zero_add,
-        Finset.sum_const, Finset.card_univ, Fintype.card_fin]
-      decide +kernel
-    rw [sum_zmod_two_eq_hammingNorm] at hsum
-    have := congrArg ZMod.val hsum
-    rwa [ZMod.val_natCast, ZMod.val_one] at this
-
-/-! ### The search -/
-
-/-- The codes of the single qubits. -/
-def colCode : Fin 49 → ℕ :=
-  ![16777220, 16777219, 16777221, 16777235, 16777237, 16777226, 16777242, 16777236, 16777480,
-    16777496, 16777744, 16777376, 16777504, 16777552, 16777808, 16781472, 16781600, 16785728,
-    16785984, 16778368, 16782464, 16783616, 16787712, 16785920, 16778240, 16782336, 16848896,
-    16852992, 16916480, 16797696, 16863232, 16883712, 16949248, 17055744, 17121280, 17924096,
-    17989632, 17629184, 18415616, 17956864, 17563648, 18350080, 22020096, 19922944, 24117248,
-    27262976, 31457280, 29360128, 25165824]
-
-theorem code_single (i : Fin 49) : code (Pi.single i 1) = colCode i := by
-  rw [code, Matrix.mulVec_single_one, rowK, tri49_checkMatrix_eq]
-  revert i
-  decide +kernel
-
-/-- The masks of the search: the checks whose qubits all come before the qubit. -/
-def searchMasks : Fin 49 → ℕ :=
-  ![0, 0, 0, 0, 0, 1, 0, 2, 4, 0, 8, 0, 0, 0, 0, 16, 0, 32, 0, 64, 0, 128, 0, 256, 512, 0, 1024, 0,
-    2048, 0, 0, 4096, 0, 8192, 0, 16384, 0, 32768, 0, 65536, 131072, 262144, 524288, 0, 0, 1048576,
-    0, 2097152, 4194304]
-
-/-- The qubits of the search: masks and codes. -/
-def searchList : List (ℕ × ℕ) :=
-  [(0, 16777220), (0, 16777219), (0, 16777221), (0, 16777235), (0, 16777237), (1, 16777226),
-    (0, 16777242), (2, 16777236), (4, 16777480), (0, 16777496), (8, 16777744), (0, 16777376),
-    (0, 16777504), (0, 16777552), (0, 16777808), (16, 16781472), (0, 16781600), (32, 16785728),
-    (0, 16785984), (64, 16778368), (0, 16782464), (128, 16783616), (0, 16787712), (256, 16785920),
-    (512, 16778240), (0, 16782336), (1024, 16848896), (0, 16852992), (2048, 16916480),
-    (0, 16797696), (0, 16863232), (4096, 16883712), (0, 16949248), (8192, 17055744), (0, 17121280),
-    (16384, 17924096), (0, 17989632), (32768, 17629184), (0, 18415616), (65536, 17956864),
-    (131072, 17563648), (262144, 18350080), (524288, 22020096), (0, 19922944), (0, 24117248),
-    (1048576, 27262976), (0, 31457280), (2097152, 29360128), (4194304, 25165824)]
-
-theorem searchList_eq :
-    searchList = List.ofFn fun i => (searchMasks i, code (Pi.single i 1)) := by
-  simp only [code_single]
-  decide +kernel
-
-theorem searchList_valid : SyndromeSearch.Valid searchList = true := by decide +kernel
-
-set_option maxHeartbeats 0 in
--- The kernel runs the search over the vectors of weight at most 7.
-theorem search_7 : SyndromeSearch.search searchList 0 7 [16777216] = true := by
-  rw [← SyndromeSearch.searchOne_eq]
-  decide +kernel
-
-/-- **No logical operator of weight below 9.** -/
-theorem xDistGE : tri49.toCSSCode.XDistGE 9 :=
-  SyndromeSearch.xDistGE_of_search_odd _ code_add
-    (fun u hu hX => List.mem_singleton.2 (code_eq_and_odd u hu hX).1)
-    (fun u hu hX => (code_eq_and_odd u hu hX).2) searchList_eq rfl searchList_valid search_7
-
-/-- A logical operator of weight 9. -/
-def lightWord : Fin 49 → F2 :=
-  ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0,
-    0, 0, 1, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 1]
-
-theorem lightWord_mem_dual : lightWord ∈ tri49.toCSSCode.C_Z.dual := by
-  rw [ColorComplex2D.toCSSCode_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck,
-    tri49_checkMatrix_eq]
-  decide +kernel
-
-theorem lightWord_notMem_C_X : lightWord ∉ tri49.toCSSCode.C_X := by
-  intro hmem
-  have heven := tri49.even_hammingNorm_C_X hmem
-  have hw : hammingNorm lightWord = 9 := by decide +kernel
-  rw [hw] at heven
-  omega
-
-end Tri49
-
-open Tri49 in
 /-- **The `X`-distance of `tri49` is `9`.** -/
-theorem tri49_xDistance : tri49.toCSSCode.xDistance = 9 := by
-  refine le_antisymm ?_ ?_
-  · have hle := iInf_le
-      (fun x : {x : Fin 49 → F2 //
-          x ∈ tri49.toCSSCode.C_Z.dual ∧ x ∉ tri49.toCSSCode.C_X} => (hammingNorm x.val : ℕ∞))
-      ⟨lightWord, lightWord_mem_dual, lightWord_notMem_C_X⟩
-    have hw : hammingNorm lightWord = 9 := by decide +kernel
-    simpa [CSSCode.xDistance, hw] using hle
-  · rw [show (9 : ℕ∞) = ((9 : ℕ) : ℕ∞) from rfl, CSSCode.le_xDistance_iff]
-    exact xDistGE
+theorem tri49_xDistance : tri49.toCSSCode.xDistance = 9 :=
+  tri49.xDistance_eq_of_xDistGE
+    (s := {24, 25, 30, 34, 40, 41, 44, 46, 48})
+    (by decide +kernel) (by decide +kernel) tri49_xDistGE
 
 /-- The `Z`-distance of `tri49` is `9`. -/
-theorem tri49_zDistance : tri49.toCSSCode.zDistance = 9 := by
-  rw [← tri49.isSelfDual.xDistance_eq_zDistance, tri49_xDistance]
+theorem tri49_zDistance : tri49.toCSSCode.zDistance = 9 :=
+  tri49.zDistance_eq_xDistance.trans tri49_xDistance
 
 /-- **The distance of `tri49` is `9`.** -/
-theorem tri49_distance : tri49.toStabCode.distance = 9 := by
-  rw [ColorComplex2D.toStabCode, tri49.isSelfDual.distance_toStabCode, tri49_xDistance]
+theorem tri49_distance : tri49.toStabCode.distance = 9 :=
+  tri49.distance_eq_xDistance.trans tri49_xDistance
 
 end ColorCode2D

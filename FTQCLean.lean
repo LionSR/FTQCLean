@@ -1781,6 +1781,7 @@ import FTQCLean.Stabilizer.GottesmanFamily
 import FTQCLean.Stabilizer.PropagationRules
 import FTQCLean.Stabilizer.ColorCode
 import FTQCLean.Stabilizer.SyndromeSearch
+import FTQCLean.Stabilizer.Trellis
 import FTQCLean.Stabilizer.ColorCodeTri49
 import FTQCLean.Stabilizer.ColorCodeTri61
 import FTQCLean.Stabilizer.ColorCodeTri91

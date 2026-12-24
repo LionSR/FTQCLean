@@ -7,6 +7,8 @@ import FTQCLean.Classical.Certificate
 import FTQCLean.Codes.Quantum.Small
 import FTQCLean.Codes.Quantum.TransversalCCZ
 import FTQCLean.Stabilizer.HGP
+import FTQCLean.Stabilizer.Trellis
+import Mathlib.Combinatorics.Colex
 
 /-!
 # 2D and 3D Color Codes
@@ -190,137 +192,6 @@ theorem four_dvd_hammingNorm_of_span {ι : Type*} [Fintype ι] {S : Set (ι → 
     rcases F2.eq_zero_or_eq_one c with rfl | rfl
     · simp
     · simpa using iha
-
-/-! #### Verified bitmask minimum-weight checker for binary cosets -/
-
-/-- Population count of the lowest `n` binary digits of a natural number `m`. -/
-def popcountN : ℕ → ℕ → ℕ
-  | 0, _ => 0
-  | n + 1, m => (if m % 2 = 1 then 1 else 0) + popcountN n (m / 2)
-
-/-- `popcountN n` of the bitmask encoding of `v : Fin n → F2` equals `hammingNorm v`. -/
-theorem popcountN_bitmask_enc : ∀ {n : ℕ} (v : Fin n → F2),
-    popcountN n ((SyndromePacking.bitmask n).enc v) = hammingNorm v
-  | 0, v => by
-    have hv : v = 0 := funext fun i => Fin.elim0 i
-    subst hv
-    simp [popcountN, hammingNorm]
-  | n + 1, v => by
-    have henc : (SyndromePacking.bitmask (n + 1)).enc v =
-        (v 0).val + 2 * (SyndromePacking.bitmask n).enc (fun i : Fin n => v i.succ) := by
-      change (∑ i : Fin (n + 1), (v i).val * 2 ^ (i : ℕ)) =
-        (v 0).val + 2 * ∑ i : Fin n, (v i.succ).val * 2 ^ (i : ℕ)
-      rw [Fin.sum_univ_succ, Fin.val_zero, pow_zero, mul_one, Finset.mul_sum]
-      congr 1
-      refine Finset.sum_congr rfl fun i _ => ?_
-      simp only [Fin.val_succ, pow_succ']
-      ring
-    have hv0 : (v 0).val < 2 := ZMod.val_lt _
-    have hmod : ((v 0).val + 2 * (SyndromePacking.bitmask n).enc (fun i => v i.succ)) % 2 =
-        (v 0).val := by
-      omega
-    have hdiv : ((v 0).val + 2 * (SyndromePacking.bitmask n).enc (fun i => v i.succ)) / 2 =
-        (SyndromePacking.bitmask n).enc (fun i => v i.succ) := by
-      omega
-    rw [henc, popcountN, hmod, hdiv, popcountN_bitmask_enc, hammingNorm_fin_succ]
-    congr 1
-    rcases F2.eq_zero_or_eq_one (v 0) with h | h <;> simp [h, show (1 : F2).val = 1 from rfl]
-
-/-- Depth-first check verifying that every vector obtained by XORing `acc` with any subset of the
-bitmasks in `rows` has `n`-bit popcount at least `d`. -/
-def allCosetWeightGE (n d : ℕ) : List ℕ → ℕ → Bool
-  | [], acc => decide (d ≤ popcountN n acc)
-  | r :: rs, acc => allCosetWeightGE n d rs acc && allCosetWeightGE n d rs (Nat.xor acc r)
-
-/-- Soundness and completeness of `allCosetWeightGE`: it returns `true` iff every linear
-combination of `rows` added to `u` has Hamming weight at least `d`. -/
-theorem allCosetWeightGE_eq_true_iff (n d : ℕ) (rows : List (Fin n → F2)) (u : Fin n → F2) :
-    allCosetWeightGE n d (rows.map (SyndromePacking.bitmask n).enc)
-        ((SyndromePacking.bitmask n).enc u) = true ↔
-      ∀ c : Fin rows.length → F2,
-        d ≤ hammingNorm (u + ∑ i : Fin rows.length, c i • rows.get i) := by
-  induction rows generalizing u with
-  | nil =>
-    simp only [List.map_nil, allCosetWeightGE, decide_eq_true_eq, popcountN_bitmask_enc,
-      List.length_nil]
-    constructor
-    · intro h c
-      simpa using h
-    · intro h
-      simpa using h (fun i => Fin.elim0 i)
-  | cons r rs ih =>
-    simp only [List.map_cons, allCosetWeightGE, Bool.and_eq_true]
-    have hxor : Nat.xor ((SyndromePacking.bitmask n).enc u)
-        ((SyndromePacking.bitmask n).enc r) = (SyndromePacking.bitmask n).enc (u + r) :=
-      (SyndromePacking.bitmask n).add_enc u r
-    rw [hxor, ih u, ih (u + r)]
-    constructor
-    · rintro ⟨h0, h1⟩ c
-      have hsum : ∑ i : Fin (r :: rs).length, c i • (r :: rs).get i =
-          c 0 • r + ∑ i : Fin rs.length, c i.succ • rs.get i := by
-        simpa [List.length_cons] using
-          Fin.sum_univ_succ (fun i : Fin (rs.length + 1) => c i • (r :: rs).get i)
-      rw [hsum]
-      rcases F2.eq_zero_or_eq_one (c 0) with hc | hc
-      · rw [hc, zero_smul, zero_add]
-        exact h0 (fun i => c i.succ)
-      · rw [hc, one_smul, ← add_assoc]
-        exact h1 (fun i => c i.succ)
-    · intro h
-      refine ⟨fun c => ?_, fun c => ?_⟩
-      · have h' := h (Fin.cons (α := fun _ => F2) 0 c)
-        have hsum : ∑ i : Fin (r :: rs).length,
-            (Fin.cons (α := fun _ => F2) 0 c) i • (r :: rs).get i =
-            ∑ i : Fin rs.length, c i • rs.get i := by
-          have hs := Fin.sum_univ_succ
-            (fun i : Fin (rs.length + 1) =>
-              (Fin.cons (α := fun _ => F2) 0 c) i • (r :: rs).get i)
-          simpa [List.length_cons] using hs
-        rw [hsum] at h'
-        exact h'
-      · have h' := h (Fin.cons (α := fun _ => F2) 1 c)
-        have hsum : ∑ i : Fin (r :: rs).length,
-            (Fin.cons (α := fun _ => F2) 1 c) i • (r :: rs).get i =
-            r + ∑ i : Fin rs.length, c i • rs.get i := by
-          have hs := Fin.sum_univ_succ
-            (fun i : Fin (rs.length + 1) =>
-              (Fin.cons (α := fun _ => F2) 1 c) i • (r :: rs).get i)
-          simpa [List.length_cons] using hs
-        rw [hsum, ← add_assoc] at h'
-        exact h'
-
-/-- Bitmask certificate for a lower bound on the minimum weight of the coset `u + ofGenerator H`. -/
-theorem coset_hammingNorm_ge_of_allCosetWeightGE {r n d : ℕ} (H : Matrix (Fin r) (Fin n) F2)
-    (u : Fin n → F2) {masks : List ℕ} {um : ℕ}
-    (hmasks : masks = List.ofFn fun i : Fin r => (SyndromePacking.bitmask n).enc (H.row i))
-    (hum : um = (SyndromePacking.bitmask n).enc u)
-    (hcheck : allCosetWeightGE n d masks um = true) :
-    ∀ y ∈ LinearCode.ofGenerator H, d ≤ hammingNorm (u + y) := by
-  subst hmasks hum
-  have hmap : (List.ofFn fun i : Fin r => (SyndromePacking.bitmask n).enc (H.row i)) =
-      (List.ofFn fun i : Fin r => H.row i).map (SyndromePacking.bitmask n).enc := by
-    rw [List.map_ofFn]
-    rfl
-  rw [hmap, allCosetWeightGE_eq_true_iff] at hcheck
-  intro y hy
-  rw [LinearCode.mem_ofGenerator] at hy
-  obtain ⟨c, rfl⟩ := hy
-  let e : Fin (List.ofFn fun i : Fin r => H.row i).length ≃ Fin r :=
-    finCongr List.length_ofFn
-  have hc := hcheck (c ∘ e)
-  have hsum : ∑ i : Fin (List.ofFn fun i : Fin r => H.row i).length,
-      (c ∘ e) i • (List.ofFn fun i : Fin r => H.row i).get i = c ᵥ* H := by
-    have h1 : ∑ i : Fin (List.ofFn fun i : Fin r => H.row i).length,
-        (c ∘ e) i • (List.ofFn fun i : Fin r => H.row i).get i =
-        ∑ i : Fin r, c i • H.row i := by
-      refine Equiv.sum_comp e (fun i : Fin r => c i • H.row i) |>.symm.trans ?_ |>.symm
-      refine Finset.sum_congr rfl fun i _ => ?_
-      simp [e]
-      rfl
-    rw [h1]
-    funext j
-    simp [Matrix.vecMul, dotProduct, Matrix.row]
-  rwa [hsum] at hc
 
 end Helpers
 
@@ -537,6 +408,95 @@ theorem xDistGE_iff_one_add (K : ColorComplex2D V F) (hodd : Odd (Fintype.card V
       have hge := h y hy
       rw [one_smul, add_comm] at hlt
       omega
+
+/-! #### Checked certificates for the parameters of a triangular color code -/
+
+/-- **The rank from peeling**: if the faces have ranks `r` such that every face has a vertex on no
+other face of the same or lower rank, the faces are independent. -/
+theorem finrank_C_X_of_peel (K : ColorComplex2D V F) (r : F → ℕ)
+    (h : ∀ f, ∃ v ∈ K.face f, ∀ g ≠ f, r g ≤ r f → v ∉ K.face g) :
+    Module.finrank F2 K.toCSSCode.C_X = Fintype.card F := by
+  rw [toCSSCode_C_X, LinearCode.ofGenerator, finrank_span_eq_card]
+  refine Fintype.linearIndependent_iff.2 fun c hc => ?_
+  by_contra! hne
+  -- a face of highest rank with a nonzero coefficient, at its own vertex
+  obtain ⟨f, hf, hmax⟩ := (univ.filter fun f => c f ≠ 0).exists_max_image r
+    (by simpa [Finset.Nonempty] using hne)
+  obtain ⟨v, hv, hvg⟩ := h f
+  have hcv := congrFun hc v
+  rw [Finset.sum_apply, Finset.sum_eq_single_of_mem f (mem_univ f)] at hcv
+  · exact (mem_filter.1 hf).2 (by simpa [hv] using hcv)
+  · intro g _ hgf
+    by_cases h0 : c g = 0
+    · simp [h0]
+    · simp [hvg g hgf (hmax g (by simpa using h0))]
+
+/-- A color code with `m` independent faces on `2 * m + 1` qubits encodes one logical qubit. -/
+theorem numLogical_eq_one_of_peel (K : ColorComplex2D V F)
+    (hcard : Fintype.card V = 2 * Fintype.card F + 1) (r : F → ℕ)
+    (h : ∀ f, ∃ v ∈ K.face f, ∀ g ≠ f, r g ≤ r f → v ∉ K.face g) :
+    K.toStabCode.numLogical = 1 := by
+  have h1 := K.toCSSCode.numLogical_toStabCode_add
+  rw [← K.isSelfDual, K.finrank_C_X_of_peel r h, hcard] at h1
+  change K.toStabCode.numLogical + _ + _ = _ at h1
+  omega
+
+/-- **The distance from a logical operator**: a set of `d` qubits, `d` odd, that meets every face
+in an even number of qubits supports a logical operator. -/
+theorem xDistance_eq_of_xDistGE (K : ColorComplex2D V F) {s : Finset V}
+    (hs : ∀ f, 2 ∣ (K.face f ∩ s).card) (hodd : ¬ 2 ∣ s.card)
+    (h : K.toCSSCode.XDistGE s.card) : K.toCSSCode.xDistance = s.card := by
+  refine le_antisymm ?_ (K.toCSSCode.le_xDistance_iff.2 h)
+  have hmem : colorIndicator s ∈ K.toCSSCode.C_Z.dual := by
+    rw [toCSSCode_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
+    exact funext fun f => (dotProduct_colorIndicator_eq_zero_iff _ _).2 (hs f)
+  have hnot : colorIndicator s ∉ K.toCSSCode.C_X := fun hX =>
+    hodd (hammingNorm_colorIndicator s ▸ K.even_hammingNorm_C_X hX)
+  exact (iInf_le (fun x : {x : V → F2 // x ∈ K.toCSSCode.C_Z.dual ∧ x ∉ K.toCSSCode.C_X} =>
+    (hammingNorm x.val : ℕ∞)) ⟨_, hmem, hnot⟩).trans_eq (by simp [hammingNorm_colorIndicator])
+
+/-- The set of the qubits of a face as a bit mask. -/
+def faceMask {n : ℕ} (K : ColorComplex2D (Fin n) F) (f : F) : ℕ := ∑ v ∈ K.face f, 2 ^ v.val
+
+theorem testBit_faceMask {n : ℕ} (K : ColorComplex2D (Fin n) F) (f : F) (v : Fin n) :
+    (K.faceMask f).testBit v = true ↔ v ∈ K.face f := by
+  have h : K.faceMask f = ∑ i ∈ (K.face f).map Fin.valEmbedding, 2 ^ i := by
+    rw [faceMask, sum_map]
+    rfl
+  rw [← Nat.mem_bitIndices, ← List.mem_toFinset, h, Finset.toFinset_bitIndices_sum_two_pow]
+  simp [Fin.val_inj]
+
+/-- **The distance from a trellis**: for an odd color code with one logical qubit, the vectors of
+the dual code outside the code are those with odd overlap with the all-ones row. The slots
+`0, …, b - 1` are given to the faces by `slot`, and the slot `b` to the all-ones row. -/
+theorem xDistGE_of_trellis {n m : ℕ} (K : ColorComplex2D (Fin n) (Fin m)) (hn : Odd n)
+    (hk : K.toStabCode.numLogical = 1) {b e d : ℕ} (slot : Fin m → ℕ)
+    (hc : Trellis.Check n (b + 1) e d b (2 ^ n - 1) (List.ofFn K.faceMask)
+      (Trellis.steps n b (2 ^ n - 1) (List.ofFn fun f => (K.faceMask f, slot f))) = true) :
+    K.toCSSCode.XDistGE (d + 1) := by
+  rw [K.xDistGE_iff_one_add (by simpa using hn) hk]
+  intro y hy
+  refine Trellis.lt_hammingNorm_of_check hc (fun m hm => ?_) ?_
+  · obtain ⟨f, rfl⟩ := (List.mem_ofFn' _ _).1 hm
+    have h1 : (1 : Fin n → F2) + y ∈ K.toCSSCode.C_Z.dual :=
+      add_mem K.one_mem_dual_C_X (K.toCSSCode.orth hy)
+    rw [toCSSCode_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck] at h1
+    have h2 := congrFun h1 f
+    simpa [Matrix.mulVec, dotProduct, testBit_faceMask] using h2
+  · have h0 : ∑ i, y i = 0 := by
+      simpa [dotProduct] using LinearCode.mem_dual.1 K.one_mem_dual_C_X y hy
+    have h1 : ((n : ℕ) : F2) = 1 := ZMod.natCast_eq_one_iff_odd.2 hn
+    simp [Nat.testBit_two_pow_sub_one, sum_add_distrib, h0, h1]
+
+/-- The `Z`-distance of a color code is its `X`-distance. -/
+theorem zDistance_eq_xDistance (K : ColorComplex2D V F) :
+    K.toCSSCode.zDistance = K.toCSSCode.xDistance :=
+  K.isSelfDual.xDistance_eq_zDistance.symm
+
+/-- The distance of a color code is its `X`-distance. -/
+theorem distance_eq_xDistance (K : ColorComplex2D V F) :
+    K.toStabCode.distance = K.toCSSCode.xDistance :=
+  K.isSelfDual.distance_toStabCode
 
 end ColorComplex2D
 
@@ -1137,85 +1097,41 @@ theorem tri17_isDoublyEvenFaces : tri17.IsDoublyEvenFaces := by
 theorem tri17_isDoublyEven : tri17.toCSSCode.IsDoublyEven :=
   tri17.isDoublyEven tri17_isDoublyEvenFaces
 
-/-- Sparse right inverse of `tri17.checkMatrix`, certifying full rank `8`. -/
-def tri17RightInverse : Matrix (Fin 17) (Fin 8) F2 :=
-  Matrix.of fun v f =>
-    match v.val with
-    | 0 => ![1, 0, 0, 0, 0, 0, 0, 0] f
-    | 8 => ![1, 0, 1, 0, 0, 0, 0, 0] f
-    | 10 => ![0, 0, 0, 0, 0, 0, 1, 0] f
-    | 11 => ![1, 1, 1, 0, 0, 0, 1, 0] f
-    | 12 => ![0, 0, 0, 0, 0, 1, 0, 0] f
-    | 13 => ![0, 0, 0, 1, 0, 1, 0, 0] f
-    | 15 => ![0, 0, 0, 0, 1, 0, 0, 0] f
-    | 16 => ![0, 0, 0, 0, 1, 0, 0, 1] f
-    | _ => 0
+/-- A rank of the faces of `tri17` for which each has a vertex of its own. -/
+def tri17Rank : Fin 8 → ℕ := ![0, 1, 0, 1, 0, 0, 0, 1]
 
-theorem tri17_checkMatrix_mul_rightInverse : tri17.checkMatrix * tri17RightInverse = 1 := by
+theorem tri17_exists_mem_face : ∀ f, ∃ v ∈ tri17.face f, ∀ g ≠ f, tri17Rank g ≤ tri17Rank f →
+    v ∉ tri17.face g := by
   decide
 
 theorem tri17_card : Fintype.card (Fin 17) = 17 := Fintype.card_fin 17
 
 /-- `tri17.toCSSCode.C_X` has dimension `8`. -/
 theorem tri17_finrank_C_X : Module.finrank F2 tri17.toCSSCode.C_X = 8 :=
-  (LinearCode.finrank_ofGenerator_of_mul_eq_one tri17_checkMatrix_mul_rightInverse).trans
-    (Fintype.card_fin 8)
+  (tri17.finrank_C_X_of_peel tri17Rank tri17_exists_mem_face).trans (Fintype.card_fin 8)
 
 /-- `tri17` has stabilizer rank `16`. -/
 theorem tri17_rank : tri17.toStabCode.rank = 16 := by
   rw [ColorComplex2D.toStabCode, CSSCode.rank_toStabCode, ← tri17.isSelfDual, tri17_finrank_C_X]
 
 /-- `tri17` encodes exactly `1` logical qubit. -/
-theorem tri17_numLogical : tri17.toStabCode.numLogical = 1 := by
-  have h := tri17.toCSSCode.numLogical_toStabCode_add
-  rw [← tri17.isSelfDual, tri17_finrank_C_X, tri17_card] at h
-  change tri17.toStabCode.numLogical + 8 + 8 = 17 at h
-  omega
+theorem tri17_numLogical : tri17.toStabCode.numLogical = 1 :=
+  tri17.numLogical_eq_one_of_peel (by simp) tri17Rank tri17_exists_mem_face
 
-/-- A minimum-weight (weight-5) logical operator on the Red boundary `{12, 13, 14, 15, 16}` of
-`tri17`. -/
-def tri17LightWord : Fin 17 → F2 :=
-  colorIndicator ({12, 13, 14, 15, 16} : Finset (Fin 17))
-
-theorem tri17LightWord_mem_dual : tri17LightWord ∈ tri17.toCSSCode.C_Z.dual := by
-  rw [ColorComplex2D.toCSSCode_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
-  decide
-
-theorem tri17LightWord_notMem_C_X : tri17LightWord ∉ tri17.toCSSCode.C_X := by
-  intro hmem
-  have heven := tri17.even_hammingNorm_C_X hmem
-  have hw : hammingNorm tri17LightWord = 5 := by decide
-  rw [hw] at heven
-  omega
-
-private def tri17Masks : List ℕ :=
-  List.ofFn fun i : Fin 8 => (SyndromePacking.bitmask 17).enc (tri17.checkMatrix.row i)
-
-private theorem tri17_allCosetWeightGE :
-    allCosetWeightGE 17 5 tri17Masks ((SyndromePacking.bitmask 17).enc 1) = true := by
-  decide
-
-/-- The `X`-distance of the `[[17, 1, 5]]` `4.8.8` triangular color code is `5`. -/
-theorem tri17_xDistance : tri17.toCSSCode.xDistance = 5 := by
-  refine le_antisymm ?_ ?_
-  · have hle := iInf_le
-      (fun x : {x : Fin 17 → F2 // x ∈ tri17.toCSSCode.C_Z.dual ∧ x ∉ tri17.toCSSCode.C_X} =>
-        (hammingNorm x.val : ℕ∞))
-      ⟨tri17LightWord, tri17LightWord_mem_dual, tri17LightWord_notMem_C_X⟩
-    have h5 : hammingNorm tri17LightWord = 5 := by decide
-    simpa [CSSCode.xDistance, h5] using hle
-  · rw [show (5 : ℕ∞) = ((5 : ℕ) : ℕ∞) from rfl, CSSCode.le_xDistance_iff,
-      tri17.xDistGE_iff_one_add (by decide) tri17_numLogical 5]
-    exact coset_hammingNorm_ge_of_allCosetWeightGE tri17.checkMatrix 1 rfl rfl
-      tri17_allCosetWeightGE
+/-- The `X`-distance of the `[[17, 1, 5]]` `4.8.8` triangular color code is `5`: a logical
+operator of weight `5` is supported on `{12, 13, 14, 15, 16}`. -/
+theorem tri17_xDistance : tri17.toCSSCode.xDistance = 5 :=
+  tri17.xDistance_eq_of_xDistGE (s := {12, 13, 14, 15, 16}) (by decide) (by decide)
+    (tri17.xDistGE_of_trellis (b := 7) (e := 3) (d := 4) (by decide) tri17_numLogical
+      ![0, 0, 1, 2, 4, 3, 6, 5] (by decide +kernel))
 
 /-- The `Z`-distance of the `[[17, 1, 5]]` `4.8.8` triangular color code is `5`. -/
-theorem tri17_zDistance : tri17.toCSSCode.zDistance = 5 := by
-  rw [← tri17.isSelfDual.xDistance_eq_zDistance, tri17_xDistance]
+theorem tri17_zDistance : tri17.toCSSCode.zDistance = 5 :=
+  tri17.zDistance_eq_xDistance.trans tri17_xDistance
 
 /-- The quantum distance of the `[[17, 1, 5]]` `4.8.8` triangular color code is `5`. -/
-theorem tri17_distance : tri17.toStabCode.distance = 5 := by
-  rw [ColorComplex2D.toStabCode, tri17.isSelfDual.distance_toStabCode, tri17_xDistance]
+theorem tri17_distance : tri17.toStabCode.distance = 5 :=
+  tri17.distance_eq_xDistance.trans tri17_xDistance
 
 /-- Transversal `CNOT` preserves the two-block code space of `tri17` (`[[17, 1, 5]]`). -/
 theorem tri17_transversalCNOT :
@@ -1276,85 +1192,38 @@ theorem tri19_not_isDoublyEven : ¬ tri19.toCSSCode.IsDoublyEven := by
   rw [h6] at h0
   omega
 
-/-- Sparse right inverse of `tri19.checkMatrix`, certifying full rank `9`. -/
-def tri19RightInverse : Matrix (Fin 19) (Fin 9) F2 :=
-  Matrix.of fun v f =>
-    match v.val with
-    | 5 => ![1, 0, 0, 0, 0, 0, 0, 0, 0] f
-    | 8 => ![0, 1, 0, 0, 0, 0, 0, 0, 0] f
-    | 11 => ![0, 0, 1, 0, 0, 0, 0, 0, 0] f
-    | 13 => ![0, 0, 0, 1, 0, 0, 0, 0, 0] f
-    | 14 => ![0, 0, 0, 0, 1, 0, 0, 0, 0] f
-    | 15 => ![0, 0, 0, 0, 0, 1, 0, 0, 0] f
-    | 16 => ![1, 0, 0, 1, 0, 0, 1, 0, 0] f
-    | 17 => ![0, 1, 0, 0, 1, 0, 0, 1, 0] f
-    | 18 => ![0, 0, 1, 0, 0, 1, 0, 0, 1] f
-    | _ => 0
-
-theorem tri19_checkMatrix_mul_rightInverse : tri19.checkMatrix * tri19RightInverse = 1 := by
+theorem tri19_exists_mem_face : ∀ f, ∃ v ∈ tri19.face f, ∀ g ≠ f, Fin.val g ≤ Fin.val f →
+    v ∉ tri19.face g := by
   decide
 
 theorem tri19_card : Fintype.card (Fin 19) = 19 := Fintype.card_fin 19
 
 /-- `tri19.toCSSCode.C_X` has dimension `9`. -/
 theorem tri19_finrank_C_X : Module.finrank F2 tri19.toCSSCode.C_X = 9 :=
-  (LinearCode.finrank_ofGenerator_of_mul_eq_one tri19_checkMatrix_mul_rightInverse).trans
-    (Fintype.card_fin 9)
+  (tri19.finrank_C_X_of_peel Fin.val tri19_exists_mem_face).trans (Fintype.card_fin 9)
 
 /-- `tri19` has stabilizer rank `18`. -/
 theorem tri19_rank : tri19.toStabCode.rank = 18 := by
   rw [ColorComplex2D.toStabCode, CSSCode.rank_toStabCode, ← tri19.isSelfDual, tri19_finrank_C_X]
 
 /-- `tri19` encodes exactly `1` logical qubit. -/
-theorem tri19_numLogical : tri19.toStabCode.numLogical = 1 := by
-  have h := tri19.toCSSCode.numLogical_toStabCode_add
-  rw [← tri19.isSelfDual, tri19_finrank_C_X, tri19_card] at h
-  change tri19.toStabCode.numLogical + 9 + 9 = 19 at h
-  omega
+theorem tri19_numLogical : tri19.toStabCode.numLogical = 1 :=
+  tri19.numLogical_eq_one_of_peel (by simp) Fin.val tri19_exists_mem_face
 
-/-- A minimum-weight (weight-5) logical operator `{8, 9, 15, 17, 18}` of `tri19`. -/
-def tri19LightWord : Fin 19 → F2 :=
-  colorIndicator ({8, 9, 15, 17, 18} : Finset (Fin 19))
-
-theorem tri19LightWord_mem_dual : tri19LightWord ∈ tri19.toCSSCode.C_Z.dual := by
-  rw [ColorComplex2D.toCSSCode_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
-  decide
-
-theorem tri19LightWord_notMem_C_X : tri19LightWord ∉ tri19.toCSSCode.C_X := by
-  intro hmem
-  have heven := tri19.even_hammingNorm_C_X hmem
-  have hw : hammingNorm tri19LightWord = 5 := by decide
-  rw [hw] at heven
-  omega
-
-private def tri19Masks : List ℕ :=
-  List.ofFn fun i : Fin 9 => (SyndromePacking.bitmask 19).enc (tri19.checkMatrix.row i)
-
-private theorem tri19_allCosetWeightGE :
-    allCosetWeightGE 19 5 tri19Masks ((SyndromePacking.bitmask 19).enc 1) = true := by
-  decide
-
-/-- The `X`-distance of the `[[19, 1, 5]]` `6.6.6` triangular color code is `5`. -/
-theorem tri19_xDistance : tri19.toCSSCode.xDistance = 5 := by
-  refine le_antisymm ?_ ?_
-  · have hle := iInf_le
-      (fun x : {x : Fin 19 → F2 // x ∈ tri19.toCSSCode.C_Z.dual ∧ x ∉ tri19.toCSSCode.C_X} =>
-        (hammingNorm x.val : ℕ∞))
-      ⟨tri19LightWord, tri19LightWord_mem_dual, tri19LightWord_notMem_C_X⟩
-    have h5 : hammingNorm tri19LightWord = 5 := by decide
-    simpa [CSSCode.xDistance, h5] using hle
-  · rw [show (5 : ℕ∞) = ((5 : ℕ) : ℕ∞) from rfl, CSSCode.le_xDistance_iff,
-      tri19.xDistGE_iff_one_add (by decide) tri19_numLogical 5]
-    exact coset_hammingNorm_ge_of_allCosetWeightGE tri19.checkMatrix 1 rfl rfl
-      tri19_allCosetWeightGE
+/-- The `X`-distance of the `[[19, 1, 5]]` `6.6.6` triangular color code is `5`: a logical
+operator of weight `5` is supported on `{8, 9, 15, 17, 18}`. -/
+theorem tri19_xDistance : tri19.toCSSCode.xDistance = 5 :=
+  tri19.xDistance_eq_of_xDistGE (s := {8, 9, 15, 17, 18}) (by decide) (by decide)
+    (tri19.xDistGE_of_trellis (b := 7) (e := 3) (d := 4) (by decide) tri19_numLogical
+      ![0, 1, 2, 3, 4, 5, 6, 0, 1] (by decide +kernel))
 
 /-- The `Z`-distance of the `[[19, 1, 5]]` `6.6.6` triangular color code is `5`. -/
-theorem tri19_zDistance : tri19.toCSSCode.zDistance = 5 := by
-  rw [← tri19.isSelfDual.xDistance_eq_zDistance, tri19_xDistance]
+theorem tri19_zDistance : tri19.toCSSCode.zDistance = 5 :=
+  tri19.zDistance_eq_xDistance.trans tri19_xDistance
 
 /-- The quantum distance of the `[[19, 1, 5]]` `6.6.6` triangular color code is `5`. -/
-theorem tri19_distance : tri19.toStabCode.distance = 5 := by
-  rw [ColorComplex2D.toStabCode, tri19.isSelfDual.distance_toStabCode, tri19_xDistance]
+theorem tri19_distance : tri19.toStabCode.distance = 5 :=
+  tri19.distance_eq_xDistance.trans tri19_xDistance
 
 /-- Transversal `CNOT` preserves the two-block code space of `tri19` (`[[19, 1, 5]]`). -/
 theorem tri19_transversalCNOT :
