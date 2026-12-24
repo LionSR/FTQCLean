@@ -21,7 +21,7 @@ noncomputable section
 
 section
 
-open FinitePrecision.BitTime
+open BitTime
 open Turing
 
 variable {Q T S X Y A B C D U V : Ports} {G H : Alphabet Q} {K : Alphabet T}
@@ -348,7 +348,7 @@ theorem quotient_fast (d : ℕ) (hd : 0 < d) : Fast unary unary (fun x => x / d)
   · intro x i _
     simpa only [f, decide_eq_true_eq] using quotient_step hd i
   intro x i hi
-  rw [unary_length, FinitePrecision.BitTime.length, unary_length]
+  rw [unary_length, BitTime.length, unary_length]
   exact (Nat.div_le_self _ _).trans hi
 
 theorem indices_size (n : ℕ) :
@@ -541,7 +541,7 @@ end
 
 section
 
-open FinitePrecision.BitTime
+open BitTime
 open Turing
 
 variable {Q T S X Y A B C D U V : Ports} {G H : Alphabet Q} {K : Alphabet T}

@@ -19,7 +19,9 @@ open Matrix Finset
 ## Countability of effective entry values follows from machine determinism
 -/
 
-namespace FTQCLean.AharonovBenOr.FinitePrecision.BitTime
+namespace FTQCLean.BitTime
+
+open AharonovBenOr AharonovBenOr.FinitePrecision
 
 noncomputable section
 
@@ -68,7 +70,7 @@ theorem countable_numbers : Countable {z : ℂ // PolyNumber z} := by
 
 end
 
-end FTQCLean.AharonovBenOr.FinitePrecision.BitTime
+end FTQCLean.BitTime
 
 /-!
 ## Theorem 7 from bit algorithms for fixed source and target entries
@@ -78,7 +80,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
 
 noncomputable section
 
-open FinitePrecision FinitePrecision.BitTime
+open FinitePrecision BitTime
 open Turing
 
 variable {Q A B C D : Ports} {G H : Alphabet Q} {I J E F : Type}
@@ -115,7 +117,7 @@ namespace FTQCLean.AharonovBenOr.GateNames
 
 noncomputable section
 
-open Turing StateTransition FinitePrecision.BitTime
+open Turing StateTransition BitTime
 
 variable {α β L J : Type} {n m k : ℕ}
 
@@ -239,7 +241,7 @@ namespace Thirteen
 attribute [local instance] prime jrjoint2321Inst1 jrjoint34one jrjoint34five
 attribute [local irreducible] SignedClock.limit
 
-open CircuitCode Turing FinitePrecision.BitTime
+open CircuitCode Turing BitTime
 
 local notation "U" => LevelReduction.one
 local notation "Sites" => positionsOf (Fin 13)

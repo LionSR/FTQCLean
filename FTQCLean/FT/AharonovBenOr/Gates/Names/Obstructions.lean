@@ -30,7 +30,7 @@ variable {K : Subgroup (Matrix.unitaryGroup N ℂ)} {i j k : N}
 
 open ClosedSubgroupTangent
 open scoped Matrix.Norms.L2Operator
-open PolynomialDensity Filter Topology
+open GateDensity Filter Topology
 
 variable {Γ : Type} {G : Γ → Matrix.unitaryGroup N ℂ}
 

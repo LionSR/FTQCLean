@@ -101,7 +101,7 @@ def printedRegister (q w d n j i : ℕ) :=
 
 section
 
-open FinitePrecision.BitTime Turing
+open BitTime Turing
 
 /-!
 ## Relate a logical translation and its printed spelling to the same physical rows
@@ -569,7 +569,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
 
 noncomputable section
 
-open FinitePrecision.BitTime
+open BitTime
 open Turing
 
 variable {Q T S X Y A B C D U V : Ports} {G H : Alphabet Q} {K : Alphabet T}
@@ -623,7 +623,7 @@ local notation "Q₁" => fieldPorts 17
 local notation "Sites" => positionsOf (Fin 13)
 local notation "Count" => frame.boundarySlots positive radius Thirteen.single
 
-open Turing CircuitCode PhysicalClock FinitePrecision.BitTime
+open Turing CircuitCode PhysicalClock BitTime
 
 variable {T : Ports} {K W : Alphabet T} {w d k : ℕ}
 

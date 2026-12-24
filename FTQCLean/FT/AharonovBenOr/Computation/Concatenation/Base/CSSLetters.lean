@@ -28,7 +28,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode.CSSBase
 noncomputable section
 
 open Target TwoBlockSumBoundary.PolynomialFrame PrimeGates ReversibleArithmetic CSSMachine
-open PolynomialDensity (permutation permutation_mul permutation_inv located factor factor_entry
+open GateDensity (permutation permutation_mul permutation_inv located factor factor_entry
   relabel relabel_apply Universal ScalarSet cut)
 
 local notation "κ" => ZMod 2

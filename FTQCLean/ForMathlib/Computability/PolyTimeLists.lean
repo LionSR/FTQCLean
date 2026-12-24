@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.BitMachine.Machine
+import FTQCLean.ForMathlib.Computability.StackMachine
 
 /-!
 # Folds, iteration and lists in polynomial time
@@ -12,7 +12,7 @@ Polynomial-time closure under left and right folds, mapping, concatenation, case
 projections and iterations of bounded number.
 -/
 
-namespace FTQCLean.AharonovBenOr.FinitePrecision.BitTime
+namespace FTQCLean.BitTime
 
 noncomputable section
 
@@ -746,4 +746,4 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.FinitePrecision.BitTime
+end FTQCLean.BitTime

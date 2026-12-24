@@ -21,7 +21,7 @@ noncomputable section
 
 section
 
-open FinitePrecision.BitTime
+open BitTime
 open Turing
 
 variable {Q T S X Y A B C D U V : Ports} {G H : Alphabet Q} {K : Alphabet T}
@@ -46,7 +46,7 @@ theorem internal_growth [Fintype G.Symbol] (l : List (Token G.Symbol)) (i : ℕ)
 
 theorem internal_fast {b : E → Bits} {j : E → ℕ} {u : E → List (Token G.Symbol)}
     (hu : Fast b (file (symbol e)) u) (hj : Fast b unary j)
-    (hp : Bound (FinitePrecision.BitTime.length b) fun x => 2 ^ j x) :
+    (hp : Bound (BitTime.length b) fun x => 2 ^ j x) :
     Fast b (file (symbol e)) fun x => (growFile P)^[j x] (u x) := by
   let := Fintype.ofEquiv (Fin n) e.symm
   let k := multiplier P (symbol e) + 1
@@ -108,8 +108,8 @@ theorem restricted_token {S : Set E} {a : E → Bits} (ha : Set.InjOn a S)
     both_inj unary_inj (both_inj (lists_inj unary_inj) (lists_inj unary_inj))
   rcases x with i | i <;> rcases y with j | j
   · exact congrArg Sum.inl (ha (hx i rfl) (hy j rfl) (List.cons.inj he).2)
-  · simp [tokenCode, FinitePrecision.BitTime.union] at he
-  · simp [tokenCode, FinitePrecision.BitTime.union] at he
+  · simp [tokenCode, BitTime.union] at he
+  · simp [tokenCode, BitTime.union] at he
   exact congrArg Sum.inr (hr (List.cons.inj he).2)
 
 theorem restricted_file {S : Set E} {a : E → Bits} (ha : Set.InjOn a S) :
@@ -142,7 +142,7 @@ structure Printer (G : Alphabet Q) (K : Alphabet T) where
   read : G.Symbol → Bits
   write : K.Symbol → Bits
   menu : Set K.Symbol
-  program : FinitePrecision.BitTime.Block
+  program : BitTime.Block
   cost : Polynomial ℕ
   request_unique : Function.Injective (input read)
   finite : menu.Finite
@@ -397,7 +397,7 @@ end
 
 section
 
-open FinitePrecision.BitTime
+open BitTime
 open Turing
 
 variable {Q T S X Y A B C D U V : Ports} {G H : Alphabet Q} {K : Alphabet T}

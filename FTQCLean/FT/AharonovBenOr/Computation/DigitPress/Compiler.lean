@@ -28,7 +28,7 @@ open scoped ComplexOrder
 
 namespace DigitPress
 
-open CircuitCode FinitePrecision.BitTime
+open CircuitCode BitTime
 
 variable {E : Ports} {x : Q} {ε μ : ℝ} {W : Target.SetUp Q}
 

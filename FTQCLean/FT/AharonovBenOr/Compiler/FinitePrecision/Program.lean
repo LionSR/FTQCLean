@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Compiler.FinitePrecision.Resources
-import FTQCLean.FT.AharonovBenOr.Density.Universal.LocalUniversality
+import FTQCLean.FT.GateDensity.TensorFactor
 import Mathlib.Computability.PartrecCode
 
 /-!
@@ -589,7 +589,7 @@ local notation "SU" => Matrix.specialUnitaryGroup (Fin d) ℂ
 local notation "FMat" => Matrix (Fin d) (Fin d) ℂ
 
 open scoped Matrix.Norms.L2Operator
-open SolovayKitaev PolynomialDensity
+open SolovayKitaev GateDensity
 
 variable {S : Set (Matrix.unitaryGroup E ℂ)} {e : Fin d ≃ E}
     {g : Fin m → Matrix.specialUnitaryGroup (Fin d) ℂ} {q : Data (Fin m) d}

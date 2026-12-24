@@ -37,7 +37,7 @@ def Wiring.expose (L : Layout Q X) : Wiring L (Script.bus Q L.ports) :=
 /-- Split the sites of a register in two parts. -/
 def Wiring.divide {n : Ports} {C : Ports} (e : n ≃ A ⊕ C) :
     Wiring (Script.bus Q n) ((Script.bus Q A).pair (Script.bus Q C)) :=
-  ⟨e.symm, PolynomialDensity.cut Q e, fun x i => by cases i <;> rfl⟩
+  ⟨e.symm, GateDensity.cut Q e, fun x i => by cases i <;> rfl⟩
 
 namespace Target
 
@@ -88,7 +88,7 @@ end Target
 namespace ComputationCode.PolynomialBase
 
 open Target TwoBlockSumBoundary.PolynomialFrame PrimeGates ReversibleArithmetic
-open PolynomialDensity (permutation located factor factor_entry Universal ScalarSet cut)
+open GateDensity (permutation located factor factor_entry Universal ScalarSet cut)
 open PolynomialMachine (registers cell threeCells)
 
 variable {p : ℕ} [Fact p.Prime]

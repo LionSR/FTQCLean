@@ -26,7 +26,7 @@ local notation "T" => (ZMod p × ZMod p) × ZMod p
 
 open Equiv
 
-open PolynomialDensity ClosedSubgroupTangent LevelReduction
+open GateDensity ClosedSubgroupTangent LevelReduction
 
 local notation "U₂" => Matrix.unitaryGroup (ZMod p × ZMod p) ℂ
 local notation "U₃" => Matrix.unitaryGroup ((ZMod p × ZMod p) × ZMod p) ℂ

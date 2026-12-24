@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.Density.Binary.Reflections
+import FTQCLean.FT.GateDensity.RelativePhases
 import FTQCLean.FT.AharonovBenOr.Gadget.Rectangle.FieldGates
-import FTQCLean.FT.AharonovBenOr.Density.Universal.LocalUniversality
+import FTQCLean.FT.GateDensity.TensorFactor
 import Mathlib.GroupTheory.GroupAction.Jordan
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.Lagrange
@@ -91,7 +91,7 @@ end
 
 section
 
-open PolynomialDensity ClosedSubgroupTangent LevelReduction
+open GateDensity ClosedSubgroupTangent LevelReduction
 
 local notation "U₂" => Matrix.unitaryGroup (ZMod p × ZMod p) ℂ
 local notation "U₃" => Matrix.unitaryGroup ((ZMod p × ZMod p) × ZMod p) ℂ
@@ -472,7 +472,7 @@ identically on every branch.
 
 section
 
-open PolynomialDensity ClosedSubgroupTangent LevelReduction
+open GateDensity ClosedSubgroupTangent LevelReduction ReversibleArithmetic
 
 local notation "U₂" => Matrix.unitaryGroup (ZMod p × ZMod p) ℂ
 local notation "U₃" => Matrix.unitaryGroup ((ZMod p × ZMod p) × ZMod p) ℂ

@@ -24,7 +24,7 @@ noncomputable section
 variable {Q A B C D E F S : Ports} {G H K : Alphabet Q} {J O : Type}
     {s t w d m k r b : ℕ} {μ η ε δ q : ℝ}
 
-open PolynomialDensity TwoBlockSumBoundary.PolynomialFrame
+open GateDensity TwoBlockSumBoundary.PolynomialFrame
 open TwoBlockSumBoundary.PolynomialFrame.Thirteen
 
 attribute [local instance] TwoBlockSumBoundary.PolynomialFrame.Thirteen.prime

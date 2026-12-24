@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.BitMachine.Indices
+import FTQCLean.ForMathlib.Computability.PolyTimeBinary
 import FTQCLean.FT.AharonovBenOr.Compiler.FinitePrecision.Program
 
 /-!
@@ -13,7 +13,9 @@ Polynomial-time addition, multiplication and signed comparison of binary integer
 numbers that occur, and products and comparisons of integer matrices.
 -/
 
-namespace FTQCLean.AharonovBenOr.FinitePrecision.BitTime
+namespace FTQCLean.BitTime
+
+open AharonovBenOr AharonovBenOr.FinitePrecision
 
 noncomputable section
 
@@ -574,4 +576,4 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.FinitePrecision.BitTime
+end FTQCLean.BitTime

@@ -17,7 +17,9 @@ for algebraic gate sets.
 ## Algebraic entries under relabeling, inverse and determinant
 -/
 
-namespace FTQCLean.AharonovBenOr.FinitePrecision.BitTime
+namespace FTQCLean.BitTime
+
+open AharonovBenOr AharonovBenOr.FinitePrecision
 
 noncomputable section
 
@@ -27,7 +29,7 @@ variable {α β γ δ ι : Type} {i j k l m n r t : ℕ}
 
 variable {a : α → Bits} {b : β → Bits} {c : γ → Bits} {d : ℕ}
 
-open PolynomialDensity
+open GateDensity
 
 namespace Algebraic
 
@@ -92,7 +94,7 @@ end Algebraic
 
 end
 
-end FTQCLean.AharonovBenOr.FinitePrecision.BitTime
+end FTQCLean.BitTime
 
 section
 
@@ -113,7 +115,7 @@ local notation "SU" => Matrix.specialUnitaryGroup (Fin d) ℂ
 local notation "FMat" => Matrix (Fin d) (Fin d) ℂ
 
 open scoped Matrix.Norms.L2Operator
-open SolovayKitaev PolynomialDensity
+open SolovayKitaev GateDensity
 
 variable {S : Set (Matrix.unitaryGroup E ℂ)} {e : Fin d ≃ E}
     {g : Fin m → Matrix.specialUnitaryGroup (Fin d) ℂ} {q : Data (Fin m) d}
@@ -264,7 +266,7 @@ end
 
 section
 
-open PolynomialDensity BitTime
+open GateDensity BitTime
 
 /-!
 ## Algebraic implementation matrices for arbitrary placements
@@ -298,7 +300,7 @@ theorem AlgebraicSet.placed {Q : Type} [Fintype Q] [DecidableEq Q]
 theorem algebraic_perm (e : Equiv.Perm N) : Algebraic (permutation e).val := by
   intro i j
   change IsAlgebraic ℤ (ReversibleArithmetic.forwardMatrix e i j)
-  rw [LevelReduction.forward_entry]
+  rw [ReversibleArithmetic.forward_entry]
   split
   · exact isAlgebraic_one
   exact isAlgebraic_zero
@@ -371,7 +373,7 @@ theorem algebraic_basic {N : Type} [Fintype N] [DecidableEq N] (i : Core N) :
   exact algebraic_tensor (Algebraic.one N) (algebraic_weighted (1 : (ZMod 17)ˣ))
 
 theorem algebraic_gates (N : Type) [Fintype N] [DecidableEq N] :
-    AlgebraicSet (PolynomialDensity.gates N) :=
+    AlgebraicSet (GateDensity.gates N) :=
   algebraic_generators (f := basic N) algebraic_basic
 
 end
@@ -393,7 +395,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.Program
 
 noncomputable section
 
-open PolynomialDensity FinitePrecision
+open GateDensity FinitePrecision
 
 variable {Q : Ports} {G : Alphabet Q} {X : Type} [Fintype X] [DecidableEq X]
   {L : Layout Q X} {S : Set (Matrix.unitaryGroup X ℂ)} {w k d : ℕ} {ε : ℝ}
@@ -401,7 +403,7 @@ variable {Q : Ports} {G : Alphabet Q} {X : Type} [Fintype X] [DecidableEq X]
 local notation "Mat" => Matrix X X ℂ
 local notation "Un" => Matrix.unitaryGroup X ℂ
 
-open Turing FinitePrecision.BitTime
+open Turing BitTime
 
 namespace Builder
 
@@ -483,7 +485,7 @@ local notation "D" => ZMod p × ZMod p
 local notation "T" => (ZMod p × ZMod p) × ZMod p
 
 open Equiv
-open PolynomialDensity ClosedSubgroupTangent LevelReduction
+open GateDensity ClosedSubgroupTangent LevelReduction
 
 local notation "U₂" => Matrix.unitaryGroup (ZMod p × ZMod p) ℂ
 local notation "U₃" => Matrix.unitaryGroup ((ZMod p × ZMod p) × ZMod p) ℂ
@@ -499,7 +501,7 @@ local notation "C₁" => cell p
 local notation "C₂" => Layout.pair (cell p) (cell p)
 local notation "C₃" => Layout.pair (Layout.pair (cell p) (cell p)) (cell p)
 
-open FinitePrecision FinitePrecision.BitTime
+open FinitePrecision BitTime
 
 theorem algebraic_primitive (s : Basic p) : Algebraic (primitive s).val := by
   cases s with
@@ -533,7 +535,9 @@ end FTQCLean.AharonovBenOr.PrimeGates
 ## Matrix operations over a conjugation-closed subfield
 -/
 
-namespace FTQCLean.AharonovBenOr.FinitePrecision.BitTime
+namespace FTQCLean.BitTime
+
+open AharonovBenOr AharonovBenOr.FinitePrecision
 
 noncomputable section
 
@@ -578,9 +582,11 @@ theorem algebraicField_star : ∀ z ∈ algebraicField, star z ∈ algebraicFiel
 
 end
 
-end FTQCLean.AharonovBenOr.FinitePrecision.BitTime
+end FTQCLean.BitTime
 
-namespace FTQCLean.AharonovBenOr.FinitePrecision.BitTime.Column
+namespace FTQCLean.BitTime.Column
+
+open AharonovBenOr AharonovBenOr.FinitePrecision
 
 noncomputable section
 
@@ -780,7 +786,7 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.FinitePrecision.BitTime.Column
+end FTQCLean.BitTime.Column
 
 /-!
 ## Subfield-preserving Stinespring dilation on the actual work layout
@@ -790,7 +796,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.Program
 
 noncomputable section
 
-open FinitePrecision FinitePrecision.BitTime
+open FinitePrecision BitTime
 
 variable {Q : Ports} {G : Alphabet Q} {X Y Z : Type} [Fintype X] [Fintype Y] [Fintype Z]
     [DecidableEq X] [DecidableEq Y] [DecidableEq Z]
@@ -876,7 +882,7 @@ local notation "C₁" => cell p
 local notation "∅ₚ" => vacuum p
 local notation "Wₚ" => registers p
 
-open PolynomialDensity
+open GateDensity
 
 attribute [local instance] prime17
 
@@ -891,9 +897,9 @@ variable [Fintype X] [DecidableEq X] (L : Layout (fieldPorts 17) X) [Occupied L]
 local notation "Wide" => L.pair (cell 17)
 
 theorem effective_builder [Nontrivial X] :
-    ∃ (w : ℕ) (B : Program.Builder G₁₇ Wide (PolynomialDensity.gates X) w),
+    ∃ (w : ℕ) (B : Program.Builder G₁₇ Wide (GateDensity.gates X) w),
       0 < w ∧ B.Effective := by
-  have h : Program.Available G₁₇ Wide (insert 1 (PolynomialDensity.gates X)) := by
+  have h : Program.Available G₁₇ Wide (insert 1 (GateDensity.gates X)) := by
     rintro v (rfl | hv)
     · exact ⟨hold Wide, (hold_exact Wide).line⟩
     exact generator_line L v hv
@@ -912,14 +918,14 @@ namespace FTQCLean.AharonovBenOr.CSSGates
 
 noncomputable section
 
-open PolynomialDensity
+open GateDensity
 open ClosedSubgroupTangent
 
 local notation "U₁" => Matrix.unitaryGroup Bool ℂ
 local notation "U₂" => Matrix.unitaryGroup (Bool × Bool) ℂ
 local notation "U₃" => Matrix.unitaryGroup ((Bool × Bool) × Bool) ℂ
 
-open FinitePrecision FinitePrecision.BitTime
+open FinitePrecision BitTime
 
 theorem algebraic_hadamard : Algebraic hadamard := by
   have h : IsAlgebraic ℤ Complex.invSqrtTwo := by

@@ -319,16 +319,6 @@ open ReversibleArithmetic
 
 variable {S : Ports}
 
-theorem forward_entry {Z : Type} [DecidableEq Z] (e : Equiv.Perm Z) (x y : Z) :
-    forwardMatrix e x y = if e.symm x = y then 1 else 0 := by
-  simp only [forwardMatrix, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply,
-    Equiv.toPEquiv_apply, Option.mem_def, Option.some.injEq]
-
-theorem forward_gram {Z : Type} [DecidableEq Z] [Fintype Z] (e : Equiv.Perm Z) :
-    (forwardMatrix e)ᴴ * forwardMatrix e = 1 := by
-  simp only [forwardMatrix, Matrix.conjTranspose_permMatrix, ← Matrix.permMatrix_mul,
-    mul_inv_cancel, Matrix.permMatrix_one]
-
 def byColumn (f : S → Wire A Q → Wire A Q) (x : Wire A (words S Q)) :
     Wire A (words S Q) := fun a i => f i (fun b => x b i) a
 

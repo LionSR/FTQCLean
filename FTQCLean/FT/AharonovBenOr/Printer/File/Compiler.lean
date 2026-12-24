@@ -468,7 +468,7 @@ namespace FTQCLean.AharonovBenOr.CSSGates
 
 noncomputable section
 
-open PolynomialDensity FinitePrecision FinitePrecision.BitTime
+open GateDensity FinitePrecision BitTime
 open LevelReduction LevelReduction.CircuitCode
 
 theorem unary_algebraic (g : Unary) : Algebraic (unary g).val := by

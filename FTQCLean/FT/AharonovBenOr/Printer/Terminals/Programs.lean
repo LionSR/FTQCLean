@@ -23,7 +23,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
 
 noncomputable section
 
-open FinitePrecision.BitTime
+open BitTime
 open Turing
 
 variable {Q T S X Y A B C D U V : Ports} {G H : Alphabet Q} {K : Alphabet T}
@@ -53,7 +53,7 @@ def wordCapacity (T : Ports) (a : E → Bits) (c : ℕ) (p : Request E) :=
   (input a p).length * Fintype.card T * 13 ^ levels c p * 17
 
 theorem word_capacity (T : Ports) (a : E → Bits) (c : ℕ) :
-    Bound (FinitePrecision.BitTime.length (input a)) (wordCapacity T a c) :=
+    Bound (BitTime.length (input a)) (wordCapacity T a c) :=
   (((Bound.same _).mul (Bound.const _ (Fintype.card T))).mul
     (fixed_exp 13 (height_bound a c))).mul (Bound.const _ 17)
 
@@ -61,7 +61,7 @@ theorem word_processor (T : Ports) (a : E → Bits) (c : ℕ)
     {f : Request E × List T → List T} (h : Fast (wordInput T a) (lists (letterCode T)) f) :
     ∃ P : Processor, ∀ p (s : List T), s.length ≤ wordCapacity T a c p →
       P.applies (T := T) a p s (f (p, s)) := by
-  have hd := (Bound.affine (FinitePrecision.BitTime.length (input a)) 2 1).add
+  have hd := (Bound.affine (BitTime.length (input a)) 2 1).add
     (((word_capacity T a c).mul (Bound.const _ (stride (letterCode T)))).succ)
   obtain ⟨q, hq⟩ := hd
   obtain ⟨_, M, _, ⟨r, hr⟩, hf⟩ := h
@@ -100,7 +100,7 @@ local notation "Q₁" => fieldPorts 17
 local notation "Sites" => positionsOf (Fin 13)
 local notation "Count" => frame.boundarySlots positive radius Thirteen.single
 
-open Turing CircuitCode PhysicalClock FinitePrecision.BitTime
+open Turing CircuitCode PhysicalClock BitTime
 
 variable {T : Ports} {K W : Alphabet T} {w d k : ℕ}
 
@@ -163,7 +163,7 @@ section
 variable {E : Type} (b : E → Bits) (c : ℕ)
 
 theorem word_height (T : Ports) :
-    Bound (FinitePrecision.BitTime.length (wordInput T b))
+    Bound (BitTime.length (wordInput T b))
       (fun p => 2 ^ levels c p.1) := by
   have h : Fast (wordInput T b) (input b) Prod.fst := Fast.fst
   exact h.size.trans ((height_bound b c).pull Prod.fst)

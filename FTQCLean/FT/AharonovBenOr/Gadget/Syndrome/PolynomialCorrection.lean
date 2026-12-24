@@ -766,18 +766,13 @@ private theorem isometry_kronecker_one {A B E : Type} [Fintype A] [DecidableEq B
   rw [Matrix.conjTranspose_kronecker, Matrix.conjTranspose_one, ← Matrix.mul_kronecker_mul,
     hU, Matrix.one_mul, Matrix.one_kronecker_one]
 
-private theorem forwardMatrix_isometry {A : Type} [Fintype A] [DecidableEq A]
-    (σ : Equiv.Perm A) : (forwardMatrix σ)ᴴ * forwardMatrix σ = 1 := by
-  simp only [forwardMatrix, Matrix.conjTranspose_permMatrix, ← Matrix.permMatrix_mul,
-    mul_inv_cancel, Matrix.permMatrix_one]
-
 theorem coherentPolynomialCorrection_isometry (c : I → (ZMod p)ˣ)
     (C D : LinearCode (ZMod p) I) :
     (coherentPolynomialCorrection (R := R) c C D)ᴴ *
       coherentPolynomialCorrection (R := R) c C D = 1 := by
   have hdit (B : LinearCode (ZMod p) I) :
       (coherentDitCorrection (R := R) B)ᴴ * coherentDitCorrection (R := R) B = 1 :=
-    isometry_mul (forwardMatrix_isometry (correctionFeedback (R := R) B))
+    isometry_mul (forward_gram (correctionFeedback (R := R) B))
       (coherentSyndromeOp_isometry (Prod.snd : R × Word → Word) B.toAddSubgroup)
   let U := referenceWeightedFourier (R := R) c
   have hU : Uᴴ * U = 1 := Matrix.mem_unitaryGroup_iff'.mp (referenceWeightedFourier_unitary c)

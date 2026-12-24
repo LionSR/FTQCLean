@@ -264,7 +264,7 @@ end
 section
 
 open TwoBlockSumBoundary TwoBlockSumBoundary.PolynomialFrame
-open ReversibleArithmetic PolynomialDensity Target
+open ReversibleArithmetic GateDensity Target
 
 theorem Control.of_columns {c : Code Q S} (D : Control G) {o : Q}
     (h : ∀ a : Q, ∀ x : Wire S Q,

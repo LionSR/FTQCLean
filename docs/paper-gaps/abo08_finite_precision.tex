@@ -21,7 +21,7 @@ p.~1274. The Lean declarations in this note belong to the namespace
 
 The density test in Definition 19 adds all scalar phases.
 Theorem 8 asks for a word approximating the matrix in operator norm.
-The earlier result in \texttt{PolynomialDensity}, named
+The earlier result in \texttt{GateDensity}, named
 \texttt{finite\_phase\_gap}
 gives a finite counterexample to that metric. The natural channel
 metric permits a scalar of modulus one.
@@ -67,7 +67,7 @@ Fix \(d\) and an inverse-closed presentation dense up to phase in
 \(U(d)\). Use a determinant-one lift of each generator, allowing
 lifts of the identity. The collection of all such lifts generates
 a dense subgroup of \(SU(d)\) by
-\texttt{PolynomialDensity.Universal.lift\_dense}. Write
+\texttt{GateDensity.Universal.lift\_dense}. Write
 \(\rho_j=2^{-j}\). Choose a fixed offset \(b\geq1\) with
 \(64D\rho_b\leq1\) and \(20(d-1)\rho_b\leq1\), where \(D\) is the
 sum of the operator norms of all matrix units. Compactness gives a

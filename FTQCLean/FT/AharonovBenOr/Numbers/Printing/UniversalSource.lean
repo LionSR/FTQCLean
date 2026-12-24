@@ -81,14 +81,14 @@ attribute [local irreducible] SignedClock.limit
 local notation "G₁" => polynomialAlphabet 17
 local notation "Q₁" => fieldPorts 17
 
-open FinitePrecision.BitTime
+open BitTime
 
 variable {K : Alphabet (fieldPorts 17)}
 
 theorem printed_threshold [Finite K.Symbol] (hk : Source K) :
     0 < sourceRate ∧ 0 < sourceLimit ∧
     ∃ (a : K.Symbol → Bits) (b : (polynomialAlphabet 17).Symbol → Bits) (w d : ℕ)
-      (M : FinitePrecision.BitTime.Block) (p : Polynomial ℕ),
+      (M : BitTime.Block) (p : Polynomial ℕ),
       Function.Injective (job a) ∧ Function.Injective (file b) ∧ 0 < w ∧
       ∀ {J : Type} {A B : Ports} [Nonempty A] [Nonempty B] (u : Net K J A B),
       u.Timed → ∀ ε : ℝ, 0 < ε →
@@ -103,7 +103,7 @@ theorem printed_threshold [Finite K.Symbol] (hk : Source K) :
   let e := Fintype.equivFin K.Symbol
   let f := Fintype.equivFin (polynomialAlphabet 17).Symbol
   obtain ⟨w, d, hw, ⟨R⟩⟩ := build_bank hk realizes_field
-  obtain ⟨M, p, h⟩ := (R.run_fast e (symbol f)).budget (FinitePrecision.BitTime.Bound.same _)
+  obtain ⟨M, p, h⟩ := (R.run_fast e (symbol f)).budget (BitTime.Bound.same _)
   refine ⟨sourceRate_pos, sourceLimit_pos, symbol e, symbol f, work w d, d, M, p,
     job_inj (symbol_inj e), file_inj (symbol_inj f), hw.trans_le (work_le _ _), ?_⟩
   intro J A B _ _ u ht ε hp
@@ -111,7 +111,7 @@ theorem printed_threshold [Finite K.Symbol] (hk : Source K) :
   refine ⟨I, v, r, hv, bits_bound u.events_pos hp, ?_⟩
   have hm := h (localBits u.events.length (min ε 1), encode u)
   rw [he] at hm
-  simpa only [FinitePrecision.BitTime.length, job, both, pair_length, unary_length] using hm
+  simpa only [BitTime.length, job, both, pair_length, unary_length] using hm
 
 end
 
@@ -156,7 +156,7 @@ local notation "Count" => frame.boundarySlots positive radius Thirteen.single
 local notation "Period" => Entrance.cycleTime sourceLoader sourceDecoder frame.machineTime
 local notation "Storage" => Entrance.workspace sourceLoader sourceDecoder synchronized.capacity
 
-open Turing CircuitCode FinitePrecision.BitTime
+open Turing CircuitCode BitTime
 
 variable {T : Ports} {K W : Alphabet T} {A B I' : Ports} {w d r : ℕ} {ε : ℝ}
 
@@ -213,7 +213,7 @@ local notation "Count" => frame.boundarySlots positive radius Thirteen.single
 local notation "Period" => Entrance.cycleTime sourceLoader sourceDecoder frame.machineTime
 local notation "Storage" => Entrance.workspace sourceLoader sourceDecoder synchronized.capacity
 
-open Turing CircuitCode FinitePrecision.BitTime
+open Turing CircuitCode BitTime
 
 variable {T : Ports} [Nonempty T]
 
@@ -223,7 +223,7 @@ theorem printed_mixed (W : Alphabet T) (hn : Nontrivial T) (hw : Script.Complete
       0 < Y.threshold ∧
       ∀ (K : Alphabet T) [Finite K.Symbol], Source K →
       ∃ (s : (a.gates K).Symbol → Bits) (b : (polynomialAlphabet 17).Symbol → Bits)
-        (w d : ℕ) (M : FinitePrecision.BitTime.Block) (p : Polynomial ℕ) (C : Entrance.Budget),
+        (w d : ℕ) (M : BitTime.Block) (p : Polynomial ℕ) (C : Entrance.Budget),
         Function.Injective (job s) ∧ Function.Injective (file b) ∧ 0 < w ∧
       ∀ (J : Type) (A B : Ports) [Nonempty A] [Nonempty B] (u : Net K J A B),
       u.Timed → ∀ ε : ℝ, 0 < ε →
@@ -289,7 +289,7 @@ local notation "Count" => frame.boundarySlots positive radius Thirteen.single
 local notation "Period" => Entrance.cycleTime sourceLoader sourceDecoder frame.machineTime
 local notation "Storage" => Entrance.workspace sourceLoader sourceDecoder synchronized.capacity
 
-open Turing CircuitCode FinitePrecision.BitTime
+open Turing CircuitCode BitTime
 
 def physicalAccuracy {T A B : Ports} {H : Alphabet T} [DecidableEq I]
     (z : Rows H I A B) (x : LevelReduction.Wire A T)
@@ -311,7 +311,7 @@ theorem theorem14_printed {T : Ports} [Nonempty T] (W : Target.SetUp T) (hw : W.
       ∀ (K : Target.SetUp T), K.Valid → K.letters.Finite →
         FinitePrecision.AlgebraicSet K.letters →
       ∃ (s : (a.gates (Target.source K)).Symbol → Bits) (b : (polynomialAlphabet 17).Symbol → Bits)
-        (w d : ℕ) (M : FinitePrecision.BitTime.Block) (p : Polynomial ℕ) (C : Entrance.Budget),
+        (w d : ℕ) (M : BitTime.Block) (p : Polynomial ℕ) (C : Entrance.Budget),
         Function.Injective (job s) ∧ Function.Injective (file b) ∧ 0 < w ∧
       ∀ (J : Type) (A B : Ports) [Nonempty A] [Nonempty B]
         (u : Net (Target.source K) J A B),

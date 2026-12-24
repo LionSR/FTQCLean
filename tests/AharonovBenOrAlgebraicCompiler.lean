@@ -18,7 +18,7 @@ namespace FTQCLean.AharonovBenOr.FinitePrecision
 noncomputable section
 
 open scoped Matrix.Norms.L2Operator
-open SolovayKitaev PolynomialDensity
+open SolovayKitaev GateDensity
 
 open Turing BitTime LevelReduction CircuitCode PolynomialMachine
 

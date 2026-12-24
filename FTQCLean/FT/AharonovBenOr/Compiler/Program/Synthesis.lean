@@ -149,7 +149,7 @@ the given dimension. The clock reserves one step for the empty word.
 
 section
 
-open PolynomialDensity SolovayKitaev
+open GateDensity SolovayKitaev
 
 namespace Program
 
@@ -208,7 +208,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.Program
 
 noncomputable section
 
-open PolynomialDensity FinitePrecision
+open GateDensity FinitePrecision
 
 variable {Q : Ports} {G : Alphabet Q} {X : Type} [Fintype X] [DecidableEq X]
   {L : Layout Q X} {S : Set (Matrix.unitaryGroup X ℂ)} {w k d : ℕ} {ε : ℝ}
@@ -383,7 +383,7 @@ Each compiled program is a timed net with a uniform space bound.
 
 section
 
-open PolynomialDensity SolovayKitaev
+open GateDensity SolovayKitaev
 
 namespace Program
 

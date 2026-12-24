@@ -734,7 +734,7 @@ end
 section
 
 open TwoBlockSumBoundary TwoBlockSumBoundary.PolynomialFrame
-open ReversibleArithmetic PolynomialDensity Target
+open ReversibleArithmetic GateDensity Target
 
 namespace PrimeInput
 

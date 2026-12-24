@@ -30,7 +30,7 @@ variable {T : Ports}
 
 namespace ComputationCode.PolynomialBase
 
-open FinitePrecision FinitePrecision.BitTime PrimeGates PolynomialDensity CircuitCode
+open FinitePrecision BitTime PrimeGates GateDensity CircuitCode
 open TwoBlockSumBoundary.PolynomialFrame
 
 variable {p : ℕ} [Fact p.Prime]

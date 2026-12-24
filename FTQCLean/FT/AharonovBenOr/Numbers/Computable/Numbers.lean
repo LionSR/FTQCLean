@@ -15,7 +15,9 @@ algebraic numbers.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.FinitePrecision.BitTime
+namespace FTQCLean.BitTime
+
+open AharonovBenOr AharonovBenOr.FinitePrecision
 
 noncomputable section
 
@@ -545,4 +547,4 @@ theorem PolyNumber.contract {F : ℂ → ℂ} {r : ℝ} (hr : 0 < r)
 
 end
 
-end FTQCLean.AharonovBenOr.FinitePrecision.BitTime
+end FTQCLean.BitTime

@@ -14,7 +14,9 @@ requested bits, which gives the running-time form of Theorem 8; a stream of tape
 computable without a hypothesis on the gate entries.
 -/
 
-namespace FTQCLean.AharonovBenOr.FinitePrecision.BitTime
+namespace FTQCLean.BitTime
+
+open AharonovBenOr AharonovBenOr.FinitePrecision
 
 noncomputable section
 
@@ -382,7 +384,7 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.FinitePrecision.BitTime
+end FTQCLean.BitTime
 
 section
 
@@ -410,7 +412,7 @@ local notation "SU" => Matrix.specialUnitaryGroup (Fin d) ℂ
 local notation "FMat" => Matrix (Fin d) (Fin d) ℂ
 
 open scoped Matrix.Norms.L2Operator
-open SolovayKitaev PolynomialDensity
+open SolovayKitaev GateDensity
 
 variable {S : Set (Matrix.unitaryGroup E ℂ)} {e : Fin d ≃ E}
     {g : Fin m → Matrix.specialUnitaryGroup (Fin d) ℂ} {q : Data (Fin m) d}
@@ -455,7 +457,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.Program
 
 noncomputable section
 
-open PolynomialDensity FinitePrecision
+open GateDensity FinitePrecision
 
 variable {Q : Ports} {G : Alphabet Q} {X : Type} [Fintype X] [DecidableEq X]
   {L : Layout Q X} {S : Set (Matrix.unitaryGroup X ℂ)} {w k d : ℕ} {ε : ℝ}
@@ -463,7 +465,7 @@ variable {Q : Ports} {G : Alphabet Q} {X : Type} [Fintype X] [DecidableEq X]
 local notation "Mat" => Matrix X X ℂ
 local notation "Un" => Matrix.unitaryGroup X ℂ
 
-open Turing FinitePrecision.BitTime
+open Turing BitTime
 
 namespace Builder
 
@@ -508,7 +510,7 @@ variable {K : Subgroup (Matrix.unitaryGroup N ℂ)} {i j k : N}
 
 open ClosedSubgroupTangent
 open scoped Matrix.Norms.L2Operator
-open PolynomialDensity Filter Topology
+open GateDensity Filter Topology
 
 variable {Γ : Type} {G : Γ → Matrix.unitaryGroup N ℂ}
 

@@ -109,7 +109,7 @@ theorem Level.exists_library [Nonempty S] {W : SetUp Q} {c : Code Q S}
 
 namespace PolynomialBase
 
-open TwoBlockSumBoundary TwoBlockSumBoundary.PolynomialFrame ReversibleArithmetic PolynomialDensity
+open TwoBlockSumBoundary TwoBlockSumBoundary.PolynomialFrame ReversibleArithmetic GateDensity
 
 variable {p : ℕ} [Fact p.Prime] {I : Type} [Fintype I] [DecidableEq I]
 

@@ -19,7 +19,9 @@ polynomial-time entries.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.FinitePrecision.BitTime
+namespace FTQCLean.BitTime
+
+open AharonovBenOr AharonovBenOr.FinitePrecision
 
 noncomputable section
 
@@ -141,7 +143,7 @@ theorem PolyNumber.unit (h : PolyNumber z) (hz : ‖z‖ ≤ 1) :
 
 section
 
-open PolynomialDensity
+open GateDensity
 
 variable {E F N : Type}
 
@@ -392,7 +394,7 @@ theorem liouville_transcendental : ¬IsAlgebraic ℤ (liouvilleNumber 2 : ℂ) :
 
 end
 
-end FTQCLean.AharonovBenOr.FinitePrecision.BitTime
+end FTQCLean.BitTime
 
 namespace FTQCLean.AharonovBenOr.FinitePrecision
 
@@ -408,7 +410,7 @@ local notation "SU" => Matrix.specialUnitaryGroup (Fin d) ℂ
 local notation "FMat" => Matrix (Fin d) (Fin d) ℂ
 
 open scoped Matrix.Norms.L2Operator
-open SolovayKitaev PolynomialDensity
+open SolovayKitaev GateDensity
 
 variable {S : Set (Matrix.unitaryGroup E ℂ)} {e : Fin d ≃ E}
     {g : Fin m → Matrix.specialUnitaryGroup (Fin d) ℂ} {q : Data (Fin m) d}
@@ -543,7 +545,7 @@ end
 
 section
 
-open PolynomialDensity BitTime
+open GateDensity BitTime
 
 variable {N A B : Type} [Fintype N] [DecidableEq N] [Fintype A] [DecidableEq A]
     [Fintype B] [DecidableEq B]
@@ -582,7 +584,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.Program
 
 noncomputable section
 
-open FinitePrecision FinitePrecision.BitTime
+open FinitePrecision BitTime
 
 variable {Q : Ports} {G : Alphabet Q} {X Y Z : Type} [Fintype X] [Fintype Y] [Fintype Z]
     [DecidableEq X] [DecidableEq Y] [DecidableEq Z]
@@ -611,7 +613,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
 
 noncomputable section
 
-open FinitePrecision FinitePrecision.BitTime
+open FinitePrecision BitTime
 open Turing
 
 variable {Q A B C D : Ports} {G H : Alphabet Q} {I J E F : Type}

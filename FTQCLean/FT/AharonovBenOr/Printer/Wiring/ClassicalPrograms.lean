@@ -80,7 +80,7 @@ end
 
 section
 
-open FinitePrecision.BitTime
+open BitTime
 open Turing
 
 variable {Q T S X Y A B C D U V : Ports} {G H : Alphabet Q} {K : Alphabet T}
@@ -94,7 +94,7 @@ theorem symbol_passes {a : I → Bits} {b : E → Bits} [Finite E]
     {l : I → List E} {j : I → ℕ} {f : List E → List E} (m : ℕ) (hm : 0 < m)
     (hl : Fast a (lists b) l) (hj : Fast a unary j) (hf : Fast (lists b) (lists b) f)
     (he : ∀ s, (f s).length ≤ s.length * m)
-    (hp : Bound (FinitePrecision.BitTime.length a) fun x => m ^ j x) :
+    (hp : Bound (BitTime.length a) fun x => m ^ j x) :
     Fast a (lists b) fun x => f^[j x] (l x) := by
   let := Fintype.ofFinite E
   have hk (s : List E) (n : ℕ) : (f^[n] s).length ≤ s.length * m ^ n := by
@@ -126,7 +126,7 @@ theorem broadcast_fast (a : E → Bits) (s : ℕ) :
 theorem broadcast_levels_fast {a : I → Bits} {b : E → Bits} [Finite E]
     {l : I → List E} {j : I → ℕ} (s : ℕ) (hs : 0 < s)
     (hl : Fast a (lists b) l) (hj : Fast a unary j)
-    (hp : Bound (FinitePrecision.BitTime.length a) fun x => 2 ^ j x) :
+    (hp : Bound (BitTime.length a) fun x => 2 ^ j x) :
     Fast a (lists b) fun x => (broadcast s)^[j x] (l x) :=
   symbol_passes s hs hl hj (broadcast_fast b s)
     (fun x => (broadcast_length _ x).le) (fixed_exp s hp)
@@ -146,13 +146,13 @@ theorem height_fast (a : E → Bits) (c : ℕ) :
   rounds_fast c (Fast.fst.comp Fast.fst) ((count_fast _).comp Fast.snd)
 
 theorem height_bound (a : E → Bits) (c : ℕ) :
-    Bound (FinitePrecision.BitTime.length (input a)) (fun p => 2 ^ levels c p) :=
+    Bound (BitTime.length (input a)) (fun p => 2 ^ levels c p) :=
   rounds_bound c (Fast.fst.comp Fast.fst) ((count_fast _).comp Fast.snd)
 
 def payload (a : E → Bits) := both (input a) (lists flag)
 
 theorem payload_bound (a : E → Bits) (c : ℕ) :
-    Bound (FinitePrecision.BitTime.length (payload a)) (fun p => 2 ^ levels c p.1) := by
+    Bound (BitTime.length (payload a)) (fun p => 2 ^ levels c p.1) := by
   have h : Fast (payload a) (input a) Prod.fst := Fast.fst
   exact h.size.trans ((height_bound a c).pull Prod.fst)
 
@@ -182,11 +182,11 @@ def terminalCapacity (a : E → Bits) (c : ℕ) (p : Request E) :=
   (input a p).length * (13 ^ levels c p * 5)
 
 theorem capacity_bound (a : E → Bits) (c : ℕ) :
-    Bound (FinitePrecision.BitTime.length (input a)) (terminalCapacity a c) :=
+    Bound (BitTime.length (input a)) (terminalCapacity a c) :=
   (Bound.same _).mul ((fixed_exp 13 (height_bound a c)).mul (Bound.const _ 5))
 
 structure Processor where
-  program : FinitePrecision.BitTime.Block
+  program : BitTime.Block
   cost : Polynomial ℕ
 
 def Processor.Runs (P : Processor) (a : E → Bits) (p : Request E) (x y : Bits) :=
@@ -205,7 +205,7 @@ theorem processor (a : E → Bits) (c : ℕ) {f : Request E × Bits → Bits}
     (h : Fast (payload a) (lists flag) f) :
     ∃ P : Processor, ∀ p (s : Bits), s.length ≤ terminalCapacity a c p →
       P.Runs a p s (f (p, s)) := by
-  have hd := (Bound.affine (FinitePrecision.BitTime.length (input a)) 2 0).add
+  have hd := (Bound.affine (BitTime.length (input a)) 2 0).add
     ((Bound.const _ 4).mul (capacity_bound a c))
   obtain ⟨q, hq⟩ := hd.add (Bound.const _ 2)
   obtain ⟨_, M, _, ⟨r, hr⟩, hf⟩ := h
@@ -250,7 +250,7 @@ theorem ballot_fast (R : Reader G S m) [Nonempty S] (zero : Q)
   · intro s
     rw [groups_length, Nat.mul_one]
     exact Nat.div_le_self _ _
-  simpa only [one_pow] using Bound.const (FinitePrecision.BitTime.length a) 1
+  simpa only [one_pow] using Bound.const (BitTime.length a) 1
 
 end
 
@@ -273,7 +273,7 @@ namespace Thirteen
 attribute [local instance] prime jrjoint2321Inst1 jrjoint34one jrjoint34five
 attribute [local irreducible] SignedClock.limit
 
-open CircuitCode Turing FinitePrecision.BitTime
+open CircuitCode Turing BitTime
 
 local notation "U" => LevelReduction.one
 local notation "Sites" => positionsOf (Fin 13)

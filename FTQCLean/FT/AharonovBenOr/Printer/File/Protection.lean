@@ -22,7 +22,7 @@ noncomputable section
 
 section
 
-open FinitePrecision.BitTime
+open BitTime
 open Turing
 
 variable {Q T S X Y A B C D U V : Ports} {G H : Alphabet Q} {K : Alphabet T}
@@ -102,7 +102,7 @@ theorem change_size (x : Token E) :
   have hp := stretchFactor_pos s
   change (lists (tokenCode b) [.inr (expandedRoute s (i, p, q))]).length ≤ _
   rw [lists_cons, lists_nil]
-  simp only [tokenCode, FinitePrecision.BitTime.union, List.length_cons]
+  simp only [tokenCode, BitTime.union, List.length_cons]
   nlinarith
 
 theorem replace_size (l : List (Token E)) :
@@ -248,11 +248,11 @@ theorem size_fast : Fast unary unary Nat.size :=
   Fast.binary_size.comp binary_fast
 
 theorem exp_size_bound (h : Fast a unary j) :
-    Bound (FinitePrecision.BitTime.length a) (fun x => 2 ^ (j x).size) :=
+    Bound (BitTime.length a) (fun x => 2 ^ (j x).size) :=
   ((Bound.const _ 2).mul h.unary_bound).succ.mono fun _ => pow_two_size _
 
-theorem fixed_exp (b : ℕ) (h : Bound (FinitePrecision.BitTime.length a) fun x => 2 ^ j x) :
-    Bound (FinitePrecision.BitTime.length a) (fun x => b ^ j x) := by
+theorem fixed_exp (b : ℕ) (h : Bound (BitTime.length a) fun x => 2 ^ j x) :
+    Bound (BitTime.length a) (fun x => b ^ j x) := by
   apply (h.pow b).mono
   intro x
   rw [← pow_mul, Nat.mul_comm, pow_mul]
@@ -261,7 +261,7 @@ theorem fixed_exp (b : ℕ) (h : Bound (FinitePrecision.BitTime.length a) fun x 
 variable (P : Book G S m) (F R : Reader G S m) (e : G.Symbol ≃ Fin n)
 
 theorem levels_fast {u : E → Buffer G.Symbol} (hu : Fast a (memory (symbol e)) u)
-    (hj : Fast a unary j) (hp : Bound (FinitePrecision.BitTime.length a) fun x => 2 ^ j x) :
+    (hj : Fast a unary j) (hp : Bound (BitTime.length a) fun x => 2 ^ j x) :
     Fast a (memory (symbol e)) fun x => (pass P F R)^[j x] (u x) := by
   let := Fintype.ofEquiv (Fin n) e.symm
   let b := growth P F R (symbol e)
@@ -276,7 +276,7 @@ theorem levels_fast {u : E → Buffer G.Symbol} (hu : Fast a (memory (symbol e))
 
 theorem protect_fast {l : E → List (Token G.Symbol)} {i k : E → ℕ}
     (hl : Fast a (file (symbol e)) l) (hi : Fast a unary i) (hk : Fast a unary k)
-    (hj : Fast a unary j) (hp : Bound (FinitePrecision.BitTime.length a) fun x => 2 ^ j x) :
+    (hj : Fast a unary j) (hp : Bound (BitTime.length a) fun x => 2 ^ j x) :
     Fast a (file (symbol e)) fun x => protect P F R (j x) (i x) (k x) (l x) :=
   (complete_fast _).comp
     (levels_fast P F R e ((hi.pair hk).pair (hl.pair (Fast.const []))) hj hp)
@@ -329,7 +329,7 @@ theorem rounds_fast (hk : Fast a unary k) (hv : Fast a unary v) :
   Fast.succ.comp (Fast.succ.comp (size_fast.comp (target_fast c hk hv)))
 
 theorem rounds_bound (hk : Fast a unary k) (hv : Fast a unary v) :
-    Bound (FinitePrecision.BitTime.length a) (fun x => 2 ^ rounds c (k x) (v x)) := by
+    Bound (BitTime.length a) (fun x => 2 ^ rounds c (k x) (v x)) := by
   apply ((exp_size_bound (target_fast c hk hv)).mul (Bound.const _ 4)).mono
   intro x
   rw [rounds, pow_add]

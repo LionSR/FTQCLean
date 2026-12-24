@@ -23,7 +23,7 @@ section
 
 variable {Q A B C D E F S : Ports} {G H K : Alphabet Q} {I J O X Y Z : Type}
 
-open PolynomialDensity
+open GateDensity
 
 namespace Target
 

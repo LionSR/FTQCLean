@@ -19,7 +19,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
 
 noncomputable section
 
-open FinitePrecision.BitTime
+open BitTime
 open Turing
 
 variable {Q T S X Y A B C D U V : Ports} {G H : Alphabet Q} {K : Alphabet T}
@@ -93,9 +93,9 @@ theorem trajectory [Fintype L] (P : L → Statement L) (i : Lane)
     rw [Function.iterate_succ_apply', Nat.succ_mul, ← Nat.add_assoc]
     exact (growth P i _).trans (Nat.add_le_add_right ih _)
 
-def speed (M : FinitePrecision.BitTime.Block) := pace (L := Option M.Lab) M.bundle.m
+def speed (M : BitTime.Block) := pace (L := Option M.Lab) M.bundle.m
 
-theorem emits (M : FinitePrecision.BitTime.Block) {x y : Bits}
+theorem emits (M : BitTime.Block) {x y : Bits}
     (h : Nonempty (TM2OutputsInTime M.bundle x (some y) n)) :
     y.length ≤ x.length + n * speed M := by
   obtain ⟨c⟩ := h
@@ -141,7 +141,7 @@ theorem route_limit (a : E → Bits) (b : ℕ) {p q : List ℕ}
     (ht : t ≤ 2) (hp : (lists unary p).length ≤ listCost n)
     (hq : (lists unary q).length ≤ listCost n) :
     (tokenCode a (.inr (t, p, q))).length ≤ tokenCost n b := by
-  simp only [tokenCode, FinitePrecision.BitTime.union, routeCode, both,
+  simp only [tokenCode, BitTime.union, routeCode, both,
     List.length_cons, unary_length, pair_length, tokenCost]
   omega
 
@@ -359,7 +359,7 @@ theorem running_time [Finite G.Symbol] (M : Printer G K) (P R : Processor)
     Polynomial.eval_X, Polynomial.eval_C]
   omega
 
-theorem raise {M : FinitePrecision.BitTime.Block} {x y : Bits} (h : n ≤ m)
+theorem raise {M : BitTime.Block} {x y : Bits} (h : n ≤ m)
     (g : Nonempty (TM2OutputsInTime M.bundle x (some y) n)) :
     Nonempty (TM2OutputsInTime M.bundle x (some y) m) := by
   obtain ⟨c⟩ := g
@@ -390,7 +390,7 @@ end Concise
 section
 
 open FinitePrecision
-open PolynomialDensity
+open GateDensity
 
 theorem printed_prime_entries (p : ℕ) [Fact p.Prime] :
     PolySource (PrimeGates.printed p) := by
@@ -459,7 +459,7 @@ local notation "Q₁" => fieldPorts 17
 local notation "Sites" => positionsOf (Fin 13)
 local notation "Count" => frame.boundarySlots positive radius Thirteen.single
 
-open Turing CircuitCode PhysicalClock FinitePrecision.BitTime
+open Turing CircuitCode PhysicalClock BitTime
 
 variable {T : Ports} {K W : Alphabet T} {w d k : ℕ}
 

@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.Density.Binary.Reflections
+import FTQCLean.FT.GateDensity.RelativePhases
 import FTQCLean.FT.AharonovBenOr.Hardware.Universal.Overhead
 import QICLean.Analysis.Real.ComplexSqrt
 import Mathlib.Tactic.DeriveFintype
@@ -22,7 +22,7 @@ namespace FTQCLean.AharonovBenOr.CSSGates
 
 noncomputable section
 
-open PolynomialDensity
+open GateDensity
 open ClosedSubgroupTangent
 
 local notation "U₁" => Matrix.unitaryGroup Bool ℂ
@@ -73,16 +73,16 @@ attribute [local irreducible] permutation
 
 theorem permutations (hc : permutation cycle ∈ K) (hx : permutation last ∈ K)
     (ht : permutation toffoli ∈ K) : AllPerm K := by
-  have step {v : Cube} (h : PolynomialDensity.Connected K top v) :
-      PolynomialDensity.Connected K top (cycle v) := h.move (e := cycle) hc
-  have change (x y z : Bool) (h : PolynomialDensity.Connected K top ((x, y), true)) :
-      PolynomialDensity.Connected K top ((x, y), z) := by
+  have step {v : Cube} (h : GateDensity.Connected K top v) :
+      GateDensity.Connected K top (cycle v) := h.move (e := cycle) hc
+  have change (x y z : Bool) (h : GateDensity.Connected K top ((x, y), true)) :
+      GateDensity.Connected K top ((x, y), z) := by
     cases z
-    · exact (show PolynomialDensity.Connected K top below from ht).trans (h.move (e := last) hx)
+    · exact (show GateDensity.Connected K top below from ht).trans (h.move (e := last) hx)
     exact h
-  apply PolynomialDensity.Connected.all top
+  apply GateDensity.Connected.all top
   rintro ⟨⟨x, y⟩, z⟩
-  have h₁ := step (change true true x (PolynomialDensity.Connected.refl K top))
+  have h₁ := step (change true true x (GateDensity.Connected.refl K top))
   have h₂ := step (change true x y h₁)
   exact change x y z h₂
 

@@ -17,7 +17,7 @@ namespace FTQCLean.AharonovBenOr.GateNames
 
 noncomputable section
 
-open Turing StateTransition FinitePrecision.BitTime
+open Turing StateTransition BitTime
 
 variable {α β L J : Type} {n m k : ℕ}
 
@@ -60,7 +60,7 @@ abbrev ProgramCode := Σ n : ℕ, Fin n × (Fin n → Instruction n)
 
 theorem countable_programs : Countable ProgramCode := by infer_instance
 
-def program (B : FinitePrecision.BitTime.Block) : ProgramCode :=
+def program (B : BitTime.Block) : ProgramCode :=
   let e := Fintype.equivFin (Option B.Lab)
   ⟨_, e (some B.entry), fun i => pack e (B.bundle.m (e.symm i))⟩
 
@@ -120,7 +120,7 @@ theorem ProgramCode.Output.unique {C : ProgramCode} {x y z : Bits}
   have he := LevelReduction.CircuitCode.terminal_unique a b rfl rfl
   exact congrArg (fun s : State (Fin C.1) => s.stk Lane.main) he
 
-theorem program_outputs (B : FinitePrecision.BitTime.Block) {x y : Bits}
+theorem program_outputs (B : BitTime.Block) {x y : Bits}
     (h : Nonempty (TM2OutputsInTime B.bundle x (some y) n)) :
     (program B).Output x y := by
   have hi : initList B.bundle x = atLabel (some B.entry) (store x [] [] []) := by
@@ -148,7 +148,7 @@ namespace FTQCLean.AharonovBenOr.GateNames
 
 noncomputable section
 
-open Turing StateTransition FinitePrecision.BitTime
+open Turing StateTransition BitTime
 
 variable {α β L J : Type} {n m k : ℕ}
 
@@ -206,7 +206,7 @@ end
 
 section
 
-open LevelReduction PolynomialDensity
+open LevelReduction GateDensity
 
 def withCoin (x : ℝ) : Target.SetUp CSSGates.bit :=
   ⟨false, wires, insert (rotation x) (insert (rotation x)⁻¹ CSSGates.presentation.letters)⟩

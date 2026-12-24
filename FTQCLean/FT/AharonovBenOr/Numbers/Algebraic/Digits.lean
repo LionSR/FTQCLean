@@ -15,7 +15,9 @@ A polynomial-time machine that computes the binary digits of an algebraic number
 polynomial and an isolating interval.
 -/
 
-namespace FTQCLean.AharonovBenOr.FinitePrecision.BitTime
+namespace FTQCLean.BitTime
+
+open AharonovBenOr AharonovBenOr.FinitePrecision
 
 noncomputable section
 
@@ -360,11 +362,11 @@ theorem trunc_signed {x : ℝ} (hx : IsAlgebraic ℤ x) (hu : x ≤ 1) :
   exact (Nat.floor_of_nonpos (mul_nonpos_of_nonneg_of_nonpos (by positivity) hl)).symm
 
 theorem round_fast {x : ℝ} (hx : IsAlgebraic ℤ x) (hu : |x| ≤ 1) :
-    Fast unary signed fun k => round ((2 : ℝ) ^ k * x) := by
+    Fast unary signed fun k => FinitePrecision.round ((2 : ℝ) ^ k * x) := by
   apply ((trunc_signed hx (le_trans (le_abs_self _) hu)).pair
     (trunc_signed hx.neg ((neg_le_abs x).trans hu))).of_eq
   intro k
-  simp only [round, trunc, mul_neg]
+  simp only [FinitePrecision.round, trunc, mul_neg]
 
 end
 
@@ -406,4 +408,4 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.FinitePrecision.BitTime
+end FTQCLean.BitTime

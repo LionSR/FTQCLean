@@ -88,7 +88,7 @@ theorem SolovayKitaev.solovayKitaev_specialUnitary {S : Set SU[n]} (hS : IsInvCl
 | `FTQCLean/Codes` | Concrete codes: small codes, Steane, surface and toric codes, magic-state distillation and factories, Knill C4/C6. |
 | `FTQCLean/Circuit` | Flat circuits, detector error models, Kraus marginals, loss, fault histories. |
 | `FTQCLean/Quantum` | Quantum codes and channels, capacities, decoherence-free subspaces, exchange-only universality. |
-| `FTQCLean/FT` | Locations and noise, exRecs, gadgets, thresholds and towers, Aharonov–Ben-Or, Knill, surface-code computation, constant overhead, Solovay–Kitaev. Guide to the Aharonov–Ben-Or files: [README](FTQCLean/FT/AharonovBenOr/README.md). |
+| `FTQCLean/FT` | Locations and noise, exRecs, gadgets, thresholds and towers, Aharonov–Ben-Or, Knill, surface-code computation, constant overhead, dense gate sets, Solovay–Kitaev. Guide to the Aharonov–Ben-Or files: [README](FTQCLean/FT/AharonovBenOr/README.md). |
 | `FTQCLean/Crypto` | QKD, authentication, secret sharing, multiparty computation. |
 | `FTQCLean/Semantics`, `.../Machine`, `.../Cert` | Denotation into QICLean circuits and loss semantics; atom arrays and schedules; kernel-checked certificates. |
 | `tests/` | Regression files for concrete instances (Aharonov–Ben-Or, Steane, surface-code seams, toric code). |

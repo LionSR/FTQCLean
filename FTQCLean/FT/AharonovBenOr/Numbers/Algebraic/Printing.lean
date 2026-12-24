@@ -19,7 +19,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
 
 noncomputable section
 
-open FinitePrecision FinitePrecision.BitTime
+open FinitePrecision BitTime
 open Turing
 
 variable {Q A B C D : Ports} {G H : Alphabet Q} {I J E F : Type}

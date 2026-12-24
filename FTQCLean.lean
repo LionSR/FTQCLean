@@ -261,9 +261,6 @@ import FTQCLean.Codes.Quantum.TransversalInstances
 import FTQCLean.FT.AFT
 import FTQCLean.FT.AharonovBenOr.BitMachine.Arithmetic
 import FTQCLean.FT.AharonovBenOr.BitMachine.Compiler
-import FTQCLean.FT.AharonovBenOr.BitMachine.Indices
-import FTQCLean.FT.AharonovBenOr.BitMachine.Lists
-import FTQCLean.FT.AharonovBenOr.BitMachine.Machine
 import FTQCLean.FT.AharonovBenOr.CSSMachine.Ancilla
 import FTQCLean.FT.AharonovBenOr.CSSMachine.Calibration
 import FTQCLean.FT.AharonovBenOr.CSSMachine.Code
@@ -393,13 +390,6 @@ import FTQCLean.FT.AharonovBenOr.Computation.Selector.Interface
 import FTQCLean.FT.AharonovBenOr.Computation.Selector.Producers
 import FTQCLean.FT.AharonovBenOr.Computation.Selector.Schedule
 import FTQCLean.FT.AharonovBenOr.Computation.Supply.Hardware
-import FTQCLean.FT.AharonovBenOr.Density.Binary.Reflections
-import FTQCLean.FT.AharonovBenOr.Density.Polynomial.ProjectiveDensity
-import FTQCLean.FT.AharonovBenOr.Density.Polynomial.TangentDirections
-import FTQCLean.FT.AharonovBenOr.Density.Subspaces.Bridge
-import FTQCLean.FT.AharonovBenOr.Density.Subspaces.SpecialUnitaryTwo
-import FTQCLean.FT.AharonovBenOr.Density.Subspaces.TwoQudits
-import FTQCLean.FT.AharonovBenOr.Density.Universal.LocalUniversality
 import FTQCLean.FT.AharonovBenOr.Foundation.BadRectangles
 import FTQCLean.FT.AharonovBenOr.Foundation.Majority
 import FTQCLean.FT.AharonovBenOr.Foundation.RecursionDepth
@@ -536,6 +526,7 @@ import FTQCLean.FT.AharonovBenOr.Gadget.Target.NativeAccuracy
 import FTQCLean.FT.AharonovBenOr.Gadget.Target.SuppliedRecovery
 import FTQCLean.FT.AharonovBenOr.Gadget.Target.WaitCompleteness
 import FTQCLean.FT.AharonovBenOr.Gates.CSS.Universality
+import FTQCLean.FT.AharonovBenOr.Gates.Fourier
 import FTQCLean.FT.AharonovBenOr.Gates.Names.Obstructions
 import FTQCLean.FT.AharonovBenOr.Gates.Prime.Classical
 import FTQCLean.FT.AharonovBenOr.Gates.Prime.Commutators
@@ -751,6 +742,15 @@ import FTQCLean.FT.FowlerCircuit.Rates
 import FTQCLean.FT.FowlerCircuit.Threshold
 import FTQCLean.FT.FowlerThreshold
 import FTQCLean.FT.Gadgets
+import FTQCLean.FT.GateDensity.Criterion
+import FTQCLean.FT.GateDensity.Exchanges
+import FTQCLean.FT.GateDensity.ProjectiveUniversality
+import FTQCLean.FT.GateDensity.RegisterExtension
+import FTQCLean.FT.GateDensity.RelativePhases
+import FTQCLean.FT.GateDensity.SpecialUnitaryTwo
+import FTQCLean.FT.GateDensity.Subspaces
+import FTQCLean.FT.GateDensity.TensorFactor
+import FTQCLean.FT.GateDensity.TwoQudits
 import FTQCLean.FT.GateTeleportation
 import FTQCLean.FT.LatticeSurgery
 import FTQCLean.FT.LatticeSurgeryMove
@@ -1125,6 +1125,9 @@ import FTQCLean.ForMathlib.Combinatorics.DependentRandomChoice
 import FTQCLean.ForMathlib.Combinatorics.EpsilonNet
 import FTQCLean.ForMathlib.Combinatorics.VCUniform
 import FTQCLean.ForMathlib.Combinatorics.AgnosticPAC
+import FTQCLean.ForMathlib.Computability.PolyTimeBinary
+import FTQCLean.ForMathlib.Computability.PolyTimeLists
+import FTQCLean.ForMathlib.Computability.StackMachine
 import FTQCLean.ForMathlib.Learning.Perceptron
 import FTQCLean.ForMathlib.Learning.Hedge
 import FTQCLean.ForMathlib.Learning.AdaBoost

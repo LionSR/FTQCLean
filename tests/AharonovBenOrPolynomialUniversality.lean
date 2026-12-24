@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Hardware.Universal.PolynomialMachine
-import FTQCLean.FT.AharonovBenOr.Density.Polynomial.ProjectiveDensity
+import FTQCLean.FT.AharonovBenOr.Gates.Fourier
 
 /-!
 # Projective universality and the installed channel compiler
@@ -23,7 +23,7 @@ noncomputable section
 variable {Q A B C D E F H K S : Ports} {G : Alphabet Q} {J O : Type}
 
 variable {m k r : ℕ} {P : Book G S m} {c : Coding Q S}
-open PolynomialDensity PolynomialMachine TwoBlockSumBoundary.PolynomialFrame
+open GateDensity PolynomialMachine TwoBlockSumBoundary.PolynomialFrame
 open scoped Matrix.Norms.L2Operator
 
 attribute [local instance] PolynomialMachine.prime17

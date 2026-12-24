@@ -33,7 +33,7 @@ local notation "Q₁" => fieldPorts 17
 local notation "Sites" => positionsOf (Fin 13)
 local notation "Count" => frame.boundarySlots positive radius Thirteen.single
 
-open Turing CircuitCode PhysicalClock FinitePrecision.BitTime
+open Turing CircuitCode PhysicalClock BitTime
 
 variable {T : Ports} {K W : Alphabet T} {w d k : ℕ}
 variable {M : Printer K W} {C : Entrance.Budget} {u : Net K J A B}

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ClosedSubgroupTangent
-import FTQCLean.FT.AharonovBenOr.Network.Induction.ColumnSpread
+import FTQCLean.Circuit.ReversibleArithmetic
 import Mathlib.Data.ZMod.Basic
 
 /-!
@@ -17,7 +17,7 @@ diagonal tangent directions they generate.
 open scoped Kronecker
 open Matrix Finset ClosedSubgroupTangent
 
-namespace FTQCLean.AharonovBenOr.PolynomialDensity
+namespace FTQCLean.GateDensity
 
 noncomputable section
 
@@ -90,7 +90,7 @@ choice of an orthonormal basis for their span is necessary.
 
 section
 
-open ReversibleArithmetic LevelReduction
+open ReversibleArithmetic
 
 def permutation (e : Equiv.Perm N) : Un :=
   ⟨forwardMatrix e, Matrix.mem_unitaryGroup_iff'.mpr (forward_gram e)⟩
@@ -274,7 +274,7 @@ state, which can be a word over many physical registers.
 
 section
 
-open ReversibleArithmetic LevelReduction
+open ReversibleArithmetic
 
 def mark (i : N) (z : ℂ) : N → ℂ := fun x => if x = i then z else 1
 
@@ -719,4 +719,4 @@ theorem differences (hp : AllPerm K) (he : AllEdges K) {F : Un} (hf : F ∈ K)
 
 end
 
-end FTQCLean.AharonovBenOr.PolynomialDensity
+end FTQCLean.GateDensity

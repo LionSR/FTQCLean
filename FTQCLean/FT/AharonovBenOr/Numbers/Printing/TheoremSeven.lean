@@ -20,7 +20,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
 
 noncomputable section
 
-open FinitePrecision FinitePrecision.BitTime
+open FinitePrecision BitTime
 open Turing
 
 variable {Q A B C D : Ports} {G H : Alphabet Q} {I J E F : Type}
@@ -674,7 +674,7 @@ variable {p : ℕ} [Fact p.Prime]
 theorem forward_algebraic {X : Type} [DecidableEq X] (e : Equiv.Perm X) :
     Algebraic (forwardMatrix e) := by
   intro i j
-  rw [LevelReduction.forward_entry]
+  rw [forward_entry]
   split
   · exact isAlgebraic_one
   exact isAlgebraic_zero

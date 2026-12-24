@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.Density.Polynomial.ProjectiveDensity
+import FTQCLean.FT.GateDensity.Criterion
 import Mathlib.LinearAlgebra.CrossProduct
 import Mathlib.Topology.Instances.AddCircle.DenseSubgroup
 
@@ -23,7 +23,7 @@ Source: Aharonov and Ben-Or, SIAM J. Comput. 38 (2008), Section 6, Lemma 3.
 
 open Matrix Finset ClosedSubgroupTangent
 
-namespace FTQCLean.AharonovBenOr.SpecialUnitaryTwo
+namespace FTQCLean.SpecialUnitaryTwo
 
 noncomputable section
 
@@ -108,7 +108,7 @@ theorem exists_circle {g : U₂} (hd : (g : Two).det = 1) :
     ∃ (X : Two) (μ : ℝ), Xᴴ = -X ∧ X.trace = 0 ∧ NormedSpace.exp X = (g : Two) ∧
       Complex.exp (μ * Complex.I) ∈ spectrum ℂ (g : Two) ∧
       (μ ≠ 0 → NormedSpace.exp ((2 * Real.pi / μ) • X) = 1) := by
-  obtain ⟨Y, hY, hg⟩ := PolynomialDensity.logarithm g
+  obtain ⟨Y, hY, hg⟩ := GateDensity.logarithm g
   let H : Two := -Complex.I • Y
   have hh : H.IsHermitian := by
     change (-Complex.I • Y)ᴴ = -Complex.I • Y
@@ -275,7 +275,7 @@ theorem special_le {K : Subgroup (Matrix.unitaryGroup (Fin 2) ℂ)} {U V : U₂}
   obtain ⟨Y, hY, hy, hy'⟩ := circle_tangent hV hv hrv
   obtain ⟨v, rfl⟩ := exists_axis hX.1 hx
   obtain ⟨w, rfl⟩ := exists_axis hY.1 hy
-  have hb := PolynomialDensity.tangent_bracket hX hY
+  have hb := GateDensity.tangent_bracket hX hY
   have hn : crossProduct v w ≠ 0 := by
     intro h₀
     refine hc (Subtype.ext ?_)
@@ -322,4 +322,4 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.SpecialUnitaryTwo
+end FTQCLean.SpecialUnitaryTwo

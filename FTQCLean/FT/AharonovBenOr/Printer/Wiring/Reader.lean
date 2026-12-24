@@ -502,7 +502,7 @@ end
 
 section
 
-open FinitePrecision.BitTime
+open BitTime
 open Turing
 
 variable {Q T S X Y A B C D U V : Ports} {G H : Alphabet Q} {K : Alphabet T}
@@ -657,7 +657,7 @@ namespace FTQCLean.AharonovBenOr.GateNames
 
 noncomputable section
 
-open Turing StateTransition FinitePrecision.BitTime
+open Turing StateTransition BitTime
 
 variable {α β L J : Type} {n m k : ℕ}
 

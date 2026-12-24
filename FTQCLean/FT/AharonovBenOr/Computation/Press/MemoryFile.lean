@@ -28,7 +28,7 @@ open scoped ComplexOrder
 
 namespace Press
 
-open Stored CircuitCode FinitePrecision.BitTime
+open Stored CircuitCode BitTime
 
 variable {x : Q} {ε μ : ℝ} {W : Target.SetUp Q}
 

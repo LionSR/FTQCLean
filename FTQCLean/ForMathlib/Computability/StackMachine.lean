@@ -13,7 +13,7 @@ Tagged fields, copying, scanning and branching on the stacks of a finite Turing 
 polynomial time bounds, and the closure of polynomial-time functions under pairing and composition.
 -/
 
-namespace FTQCLean.AharonovBenOr.FinitePrecision.BitTime
+namespace FTQCLean.BitTime
 
 noncomputable section
 
@@ -752,4 +752,4 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.FinitePrecision.BitTime
+end FTQCLean.BitTime

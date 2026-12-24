@@ -21,17 +21,22 @@ start a module for one lemma.
 | `Gadget/` | Gadgets for CSS and polynomial codes: syndromes, cats, recovery, verified ancilla factories, targets, native rectangles, repetition codes | partly |
 | `PolynomialMachine/` | The timed gate library of the polynomial code, from primitive programs to its thresholds | yes |
 | `CSSMachine/` | The gate library of the CSS codes from punctured doubly-even self-dual codes (Theorem 5) | yes |
-| `Density/` | Density of finite gate sets in the projective unitary group; dense subgroups of the unitary group from subspaces (Lemmas 2 to 5) | no |
 | `Codes/` | From basic errors to general errors, and the codes of cosets of linear codes (Theorems 2, 3 and 4); one fault in the arXiv version's preparation of the encoded zero | no |
 | `Compiler/` | Finite-precision Solovay–Kitaev, dilation and compilation of a circuit gate by gate | no |
 | `Hardware/` | Change of local dimension; compilation to any finite universal gate set | no |
-| `Gates/` | Universality of the paper's CSS and prime-field gate sets (Theorems 10 and 11, Lemmas 6 to 8); effectivity of gate descriptions | yes |
+| `Gates/` | Universality of the paper's CSS and prime-field gate sets (Theorems 10 and 11, Lemmas 6 to 8) and of a gate set with one Fourier gate; effectivity of gate descriptions | yes |
 | `Threshold/` | Thresholds for stochastic and general local noise on one circuit, with repeated classical inputs | yes |
-| `BitMachine/` | Closure properties of polynomial-time Turing-machine functions, and a machine for the compiler | no |
+| `BitMachine/` | Integer and matrix arithmetic in polynomial time, and a machine for the compiler | no |
 | `Numbers/` | Polynomial-time computable and algebraic matrix entries, and printing of approximating circuits (Theorems 7 and 8) | no |
 | `Printer/` | Polynomial-time machines that print the fault-tolerant circuit, and the reader of the printed file | yes |
 | `Computation/` | Quantum computation codes (Definitions 17 and 20) and the theorems for a supplied code (Theorems 12–14) | yes |
 | `Lattice/` | Circuits laid out on a set of sites, routing by SWAP gates, and the threshold on a lattice (Theorem 15) | partly |
+
+The density of gate sets does not belong to this paper alone and is in `FTQCLean/FT/GateDensity`: a
+criterion for a dense subgroup of the unitary group, projective universality and Solovay–Kitaev up to
+a phase, universality on larger registers (Theorem 9), and subgroups which contain the unitary groups
+of subspaces (Lemmas 2 to 5). The closure properties of polynomial-time functions on Turing machines are
+in `FTQCLean/ForMathlib/Computability`.
 
 ## Inside `Computation/`
 
@@ -136,7 +141,8 @@ Golay code.
 ## Statement by statement
 
 The numbers are those of the journal. In the arXiv version Theorems 2 to 6 are Theorems 1 to 5, and
-Lemmas 2 to 13 are Lemmas 1 to 12. All names start with `FTQCLean.AharonovBenOr`.
+Lemmas 2 to 13 are Lemmas 1 to 12. All names start with `FTQCLean.AharonovBenOr`,
+except those of Theorem 9 and Lemmas 2 to 5, which start with `FTQCLean`.
 
 | Paper | Lean | Remarks |
 |---|---|---|
@@ -147,7 +153,7 @@ Lemmas 2 to 13 are Lemmas 1 to 12. All names start with `FTQCLean.AharonovBenOr`
 | Theorem 6 | the same names in `PolynomialMachine/Library/Procedures` | degree at least two |
 | Theorem 7 | `theorem7_*` in `Numbers/Printing/TheoremSeven`, `Printer/Wiring/TheoremFourteen` | the running time needs computable gate entries: `theorem7_obstruction` |
 | Theorem 8 | `theorem8_polytime` in `Numbers/Computable/Compiler` | up to a phase, and with computable entries: `phase_gap`, `theorem8_obstruction` |
-| Theorem 9 | `PolynomialDensity.Universal.extension` | with the scalar phases |
+| Theorem 9 | `GateDensity.Universal.extension` in `FT/GateDensity/RegisterExtension` | with the scalar phases |
 | Theorem 10 | `PrimeGates.theorem10` | five qudits |
 | Theorem 11 | `theorem11` in `Gates/CSS/Universality` | |
 | Theorems 12, 13 | `theorem12`, `theorem13` in `Computation/Code/Threshold` | for any supplied code of Definition 20 |

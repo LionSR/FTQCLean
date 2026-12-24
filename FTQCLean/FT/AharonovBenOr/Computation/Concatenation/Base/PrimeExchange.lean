@@ -65,7 +65,7 @@ theorem Alphabet.Expresses.clocked {t : ℕ} (h : H.Expresses G t) :
 namespace ComputationCode.PolynomialBase
 
 open Target TwoBlockSumBoundary.PolynomialFrame PrimeGates ReversibleArithmetic
-open PolynomialDensity (permutation located factor cut)
+open GateDensity (permutation located factor cut)
 open PolynomialMachine (registers cell threeCells Occupied)
 
 variable {p : ℕ} [Fact p.Prime]

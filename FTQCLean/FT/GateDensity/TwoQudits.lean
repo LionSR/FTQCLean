@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.Density.Polynomial.TangentDirections
+import FTQCLean.FT.GateDensity.Exchanges
 import QICLean.Circuit.Gate.Givens
 
 /-!
@@ -24,11 +24,11 @@ statement to two qubits and Lemma 4.
 open scoped Kronecker
 open Matrix Finset QuantumCircuit
 
-namespace FTQCLean.AharonovBenOr.TwoQudits
+namespace FTQCLean.TwoQudits
 
 noncomputable section
 
-open PolynomialDensity
+open GateDensity
 
 variable {N P Q : Type} [Fintype N] [DecidableEq N] [Fintype P] [DecidableEq P] [Fintype Q]
   [DecidableEq Q]
@@ -280,4 +280,4 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.TwoQudits
+end FTQCLean.TwoQudits

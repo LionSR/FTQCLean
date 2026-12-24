@@ -35,7 +35,7 @@ section
 
 variable {W : SetUp Q}
 
-open PolynomialDensity ClosedSubgroupTangent
+open GateDensity ClosedSubgroupTangent
 
 theorem has_gate {N : Type} [Fintype N] [DecidableEq N] [Nontrivial N]
     {U : Set (Matrix.unitaryGroup N ℂ)} (h : Universal U) : Nonempty U := by
@@ -60,8 +60,8 @@ theorem has_gate {N : Type} [Fintype N] [DecidableEq N] [Nontrivial N]
   have hz (v : J) (hv : v ∈ K) : v.val i j = 0 := by
     obtain ⟨z, rfl'⟩ := scalar v hv
     simp [rfl', hij]
-  have hv : (PolynomialDensity.exchange i j).val i j = 0 :=
-    closure_minimal (fun _ hg => hz _ hg) hc (h.projective (PolynomialDensity.exchange i j))
+  have hv : (GateDensity.exchange i j).val i j = 0 :=
+    closure_minimal (fun _ hg => hz _ hg) hc (h.projective (GateDensity.exchange i j))
   have hz' := congrFun (exchange_apply (a := i) (b := j) (Pi.single j 1)) i
   simp [Matrix.mulVec_single, hv] at hz'
 

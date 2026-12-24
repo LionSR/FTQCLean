@@ -26,7 +26,7 @@ variable {Q A B C D E F S : Ports} {G H K : Alphabet Q} {J O : Type}
     {s t w d m k r b : ℕ} {μ η ε δ q : ℝ}
 variable {T X Y Z : Ports}
 
-open PolynomialDensity
+open GateDensity
 open TwoBlockSumBoundary.PolynomialFrame.Thirteen
 
 attribute [local irreducible] SignedClock.limit
