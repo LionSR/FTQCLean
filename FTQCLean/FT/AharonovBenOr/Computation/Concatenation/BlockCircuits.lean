@@ -23,6 +23,29 @@ noncomputable section
 
 variable {Q A B C D F S X Y : Ports} {G : Alphabet Q} {n q : ℕ}
 
+/-! ### Circuits with the same channel -/
+
+/-- The correction clause depends only on the channel. -/
+theorem Corrects.transfer {c : Code Q S} {q : ℕ} {H : Alphabet Q} {u : Script G S S}
+    {v : Script H S S}
+    (h : Corrects c q u) (he : v.ideal.map = u.ideal.map) : Corrects c q v := by
+  unfold Corrects at h ⊢
+  rwa [he]
+
+/-- The range clause depends only on the channel. -/
+theorem RecoveryRange.transfer {c : Code Q S} {H : Alphabet Q} {u : Script G S S}
+    {v : Script H S S}
+    (h : RecoveryRange c u) (he : v.ideal.map = u.ideal.map) : RecoveryRange c v := by
+  unfold RecoveryRange at h ⊢
+  rwa [he]
+
+/-- The action on encoded operators depends only on the channel. -/
+theorem Performs.transfer {E : Act Q A X} {V : Act Q B X} {H : Alphabet Q} {u : Script G A B}
+    {v : Script H A B}
+    (h : Performs u E V) (he : v.ideal.map = u.ideal.map) : Performs v E V := by
+  unfold Performs at h ⊢
+  rwa [he]
+
 /-! ### Damage and clean paths -/
 
 theorem acts_of_branch {u : Script G A B} {δ : A → Bool} {E : Act Q A X} {V : Act Q B X}
@@ -129,6 +152,24 @@ structure BlockCircuits (G : Alphabet Q) (c : Code Q F) (q : ℕ) where
   fan : Script G one F
   fan_timed : fan.Timed
   fans : Performs fan (1 : Act Q one one) (Code.repeat Q F)
+
+/-- Exact implementations of the gates turn circuits for a code over one alphabet into circuits over
+another. -/
+def BlockCircuits.implement {H : Alphabet Q} {c : Code Q F} {s t w : ℕ} (K : BlockCircuits G c q)
+    {L : Implementation G H s} (hL : L.Exact) (hl : L.Fits t w) : BlockCircuits H c q where
+  recovery := L.script K.recovery
+  recovery_timed := hl.script_timed K.recovery_timed
+  corrects := K.corrects.transfer (hL.script_ideal _)
+  range := K.range.transfer (hL.script_ideal _)
+  load := L.script K.load
+  load_timed := hl.script_timed K.load_timed
+  loads := K.loads.transfer (hL.script_ideal _)
+  unload := L.script K.unload
+  unload_timed := hl.script_timed K.unload_timed
+  unloads := K.unloads.transfer (hL.script_ideal _)
+  fan := L.script K.fan
+  fan_timed := hl.script_timed K.fan_timed
+  fans := K.fans.transfer (hL.script_ideal _)
 
 namespace BlockCircuits
 

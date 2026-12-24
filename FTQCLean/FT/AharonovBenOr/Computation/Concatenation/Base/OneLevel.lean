@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.Decoder
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.PrimeExchange
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.BlockCircuits
 import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Threshold.Threshold
 
 /-!
@@ -23,26 +24,6 @@ open Matrix Finset
 namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 
 noncomputable section
-
-variable {Q X A B S : Ports} {G H : Alphabet Q}
-
-/-- The correction clause depends only on the channel. -/
-theorem Corrects.transfer {c : Code Q S} {q : ℕ} {u : Script G S S} {v : Script H S S}
-    (h : Corrects c q u) (he : v.ideal.map = u.ideal.map) : Corrects c q v := by
-  unfold Corrects at h ⊢
-  rwa [he]
-
-/-- The range clause depends only on the channel. -/
-theorem RecoveryRange.transfer {c : Code Q S} {u : Script G S S} {v : Script H S S}
-    (h : RecoveryRange c u) (he : v.ideal.map = u.ideal.map) : RecoveryRange c v := by
-  unfold RecoveryRange at h ⊢
-  rwa [he]
-
-/-- The action on encoded operators depends only on the channel. -/
-theorem Performs.transfer {E : Act Q A X} {V : Act Q B X} {u : Script G A B} {v : Script H A B}
-    (h : Performs u E V) (he : v.ideal.map = u.ideal.map) : Performs v E V := by
-  unfold Performs at h ⊢
-  rwa [he]
 
 namespace PolynomialBase
 
