@@ -121,8 +121,8 @@ theorem singleShotU_round (τ₀ : Bool × Bool)
     abel
   have hs := stalled_of_final hpe hfinal
   rw [hW] at hs
-  have hDK := D.norm_le_of_stalled_noisy_large_degree hDmin hs hε hρ hα hδ hpe hA hB hΔ hδd hdA
-    hdB hL hlamA hlamB hlA hlB hspA hspB hαL hαδ hbig
+  have hDK := D.norm_le_of_stalled_noisy_large_degree hDmin.isLocMin hs hε hρ hα hδ hpe hA hB hΔ hδd
+    hdA hdB hL hlamA hlamB hlA hlB hspA hspB hαL hαδ hbig
     ((mul_le_mul_of_nonneg_left hDn (by norm_num)).trans hn1)
     ((mul_le_mul_of_nonneg_left hDn (by norm_num)).trans hn2)
   have hNn : (hammingNorm (noiseWordU τ₀ η) : ℝ) ≤ (noiseWt η : ℝ) := by

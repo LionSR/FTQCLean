@@ -383,7 +383,7 @@ theorem stall_ov (hs : Stalled CA CB (W + N) ε) {τ : Bool × Bool} {v : G} {x 
   linarith
 
 /-- A vertex that is neither heavy nor noisy carries fewer than `α Δ` lines. -/
-theorem lnorm_lt_of_light (hD : D.IsMin) (hs : Stalled CA CB (W + N) ε) (hε : 0 < ε)
+theorem lnorm_lt_of_light (hD : D.IsLocMin) (hs : Stalled CA CB (W + N) ε) (hε : 0 < ε)
     (hρ : 0 < ρ) (hα : 0 < α) (hpe : IsProductExpanding CA CB ρ) (hA : A.card = Δ)
     (hB : B.card = Δ) (hΔ : 0 < Δ) {w w' : ℝ} (hw : w + w' ≤ ε * ρ * α * Δ ^ 2 / 2)
     {σ : Bool × Bool} {h : G} (hh : h ∉ D.heavy w σ) (hn : h ∉ noisyV N w' σ) :
@@ -593,7 +593,7 @@ and `W` has a minimum-norm decomposition of small norm. The heavy threshold `w` 
 threshold `w'` satisfy `w + w' ≤ ε ρ α Δ² / 2`, there are at most `ν` noisy vertices and at most
 `μ` noisy columns and rows of each type, and `m ≤ ε d / 2 - α Δ - κ`. Then each active set is
 bounded by a multiple of `(1 + 2 Δ) ν + 2 μ`. -/
-theorem mul_card_act_le_of_stalled (hD : D.IsMin) (hs : Stalled CA CB (W + N) ε)
+theorem mul_card_act_le_of_stalled (hD : D.IsLocMin) (hs : Stalled CA CB (W + N) ε)
     (hε : 0 < ε) (hρ : 0 < ρ) (hα : 0 < α) (hpe : IsProductExpanding CA CB ρ) (hA : A.card = Δ)
     (hB : B.card = Δ) (hΔ : 0 < Δ) {d : ℕ} (hdA : ∀ x ∈ CA, x ≠ 0 → d ≤ hammingNorm x)
     (hdB : ∀ x ∈ CB, x ≠ 0 → d ≤ hammingNorm x) (hlamA : 0 ≤ lamA) (hlamB : 0 ≤ lamB)
@@ -695,7 +695,7 @@ theorem mul_card_act_le_of_stalled (hD : D.IsMin) (hs : Stalled CA CB (W + N) ε
 /-- **Leverrier–Zémor, Theorem 12.** If the decoder is stalled and the mismatch has a line
 decomposition of small norm, the mismatch vanishes. Here `ρ` is the product-expansion constant,
 `d` a lower bound on both local distances, `w = ε ρ α Δ² / 2`, and `m ≤ ε d / 2 - α Δ`. -/
-theorem eq_zero_of_stalled (hD : D.IsMin) (hs : Stalled CA CB W ε) (hε : 0 < ε) (hρ : 0 < ρ)
+theorem eq_zero_of_stalled (hD : D.IsLocMin) (hs : Stalled CA CB W ε) (hε : 0 < ε) (hρ : 0 < ρ)
     (hα : 0 < α) (hpe : IsProductExpanding CA CB ρ) (hA : A.card = Δ) (hB : B.card = Δ)
     (hΔ : 0 < Δ) {d : ℕ} (hdA : ∀ x ∈ CA, x ≠ 0 → d ≤ hammingNorm x)
     (hdB : ∀ x ∈ CB, x ≠ 0 → d ≤ hammingNorm x) (hlamA : 0 ≤ lamA) (hlamB : 0 ≤ lamB)
