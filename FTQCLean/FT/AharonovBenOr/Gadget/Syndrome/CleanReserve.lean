@@ -539,7 +539,7 @@ theorem compiled_common_coset (C : LinearCode (ZMod p) I) (q : ℕ)
   have hw : coord (j, .work) = 0 := rfl
   by_cases h : q < hammingNorm l
   · have hr : coord (j, .reject) = 1 := by
-      change (if q < hammingNorm (correctionLeader C (fun i => input (some j, i))) 
+      change (if q < hammingNorm (correctionLeader C (fun i => input (some j, i)))
         then 1 else 0) = 1
       rw [heq, ite_eq_left h]
     rw [CoordinateRecovery.laneSchedule_reject j coord hr hw, Function.update_of_ne (by simp :
@@ -547,7 +547,7 @@ theorem compiled_common_coset (C : LinearCode (ZMod p) I) (q : ℕ)
       Function.update_self, ite_eq_left h]
     rfl
   · have hr : coord (j, .reject) = 0 := by
-      change (if q < hammingNorm (correctionLeader C (fun i => input (some j, i))) 
+      change (if q < hammingNorm (correctionLeader C (fun i => input (some j, i)))
         then 1 else 0) = 0
       rw [heq, ite_eq_right h]
     rw [CoordinateRecovery.laneSchedule_accept j coord hr hw, Function.update_self, ite_eq_right h]

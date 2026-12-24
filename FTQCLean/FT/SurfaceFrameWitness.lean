@@ -615,11 +615,6 @@ open LatticeSurgery.Seam.Persistent (shift)
 
 variable {m T : ℕ}
 
-private theorem hammingNorm_sumElim {α β : Type*} [Fintype α] [Fintype β] (a : α → F2)
-    (b : β → F2) : hammingNorm (Sum.elim a b) = hammingNorm a + hammingNorm b := by
-  simp only [hammingNorm, Finset.card_filter, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
-  congr 1
-
 /-- Every inherited check of the two patches has weight at most `4`. -/
 theorem capH_rowWeightLe (m : ℕ) : (capH m).RowWeightLe 4 := by
   intro k

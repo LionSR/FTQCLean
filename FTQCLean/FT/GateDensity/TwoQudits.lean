@@ -125,7 +125,7 @@ theorem level_phase (hK : ∀ u, onFirst Q u ∈ K) (hp : AllPerm K) {a b : P} (
     · subst hb
       simp [e, h.symm, twoLevel, twoLevelIdx, diagTwo]
     · rw [show e.symm x = x from Equiv.swap_apply_of_ne_of_ne ha hb]
-      by_cases hc : x.1 = a <;> 
+      by_cases hc : x.1 = a <;>
         simp only [hc, ha, hb, twoLevel, of_apply, hu, or_self, and_self, ite_true, ite_false,
           mul_one]
   · rw [ite_eq_right fun he => hxy (e.symm.injective he), mul_zero]

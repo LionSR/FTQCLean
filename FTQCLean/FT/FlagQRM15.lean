@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.FlagProtocol
+import FTQCLean.FT.FlagReedMuller
 import FTQCLean.Codes.Quantum.ReedMuller
 
 /-!
@@ -13,10 +14,10 @@ The punctured quantum Reed–Muller code `QRM15` of the library lives on the fif
 of `Fin 4 → ZMod 2`. Its `X`-type stabilizers are spanned by the four punctured monomials `x_b`
 (weight eight) and its `Z`-type stabilizers by the ten punctured monomials `x_b` and `x_a x_b`
 (weights eight and four). This file measures these fourteen generators with flagged circuits of
-eight gates, in the orders of `FTQCLean.FT.FlagReedMuller` (qubit `q` there is the vector of the
-binary digits of `q + 1` here), decodes with the lookup decoder, identifies the stabilizer space
-with that of `QRM15` by span induction over the monomials, and builds the protocol of
-Theorem 13.3 for `t = 1` with flag error correction, its locations, and Theorem 14.6 for it. The
+eight gates, with the gate orders and controls of `FTQCLean.FT.FlagReedMuller` (qubit `q` there is
+the vector of the binary digits of `q + 1` here), decodes with the lookup decoder, identifies the
+stabilizer space with that of `QRM15` by span induction over the monomials, and builds the protocol
+of Theorem 13.3 for `t = 1` with flag error correction, its locations, and Theorem 14.6 for it. The
 code has a transversal `T` gate; this is its error-correction step with two ancilla qubits per
 generator measurement.
 
@@ -38,6 +39,8 @@ namespace PauliFrame
 
 namespace FlagQRM15
 
+open FlagReedMuller (posL posL_injective ctrlL cs)
+
 /-- The qubits of `QRM15`: the nonzero vectors of `Fin 4 → ZMod 2`. -/
 abbrev Q : Type := {x : Fin 4 → ZMod 2 // x ≠ 0}
 
@@ -55,61 +58,13 @@ theorem qb_injective : Function.Injective qb := by
 
 instance : Nonempty Q := ⟨qb 0⟩
 
-/-- The gate qubits of each generator, numbered as in `FTQCLean.FT.FlagReedMuller`. -/
-def posN : Fin 14 → Fin 8 → Fin 15 :=
-  ![![0, 2, 4, 6, 8, 10, 12, 14],
-    ![1, 2, 5, 6, 9, 10, 13, 14],
-    ![3, 4, 5, 6, 11, 12, 13, 14],
-    ![7, 8, 9, 10, 11, 12, 13, 14],
-    ![0, 2, 4, 6, 8, 10, 12, 14],
-    ![1, 2, 5, 6, 9, 10, 13, 14],
-    ![3, 4, 5, 6, 11, 12, 13, 14],
-    ![7, 8, 9, 10, 11, 12, 13, 14],
-    ![2, 6, 10, 14, 0, 1, 4, 3],
-    ![4, 6, 12, 14, 0, 2, 3, 1],
-    ![8, 10, 12, 14, 0, 2, 3, 1],
-    ![5, 6, 13, 14, 1, 2, 3, 0],
-    ![9, 10, 13, 14, 1, 2, 3, 0],
-    ![11, 12, 13, 14, 1, 2, 3, 0]]
-
-theorem posN_injective : ∀ j, Function.Injective (posN j) := by
-  decide
-
-/-- The single-qubit Paulis applied by the gates. -/
-def ctrlL : Fin 14 → Symp (Fin 8) F2 :=
-  ![Symp.mk 1 0,
-    Symp.mk 1 0,
-    Symp.mk 1 0,
-    Symp.mk 1 0,
-    Symp.mk 0 1,
-    Symp.mk 0 1,
-    Symp.mk 0 1,
-    Symp.mk 0 1,
-    Symp.mk 0 ![1, 1, 1, 1, 0, 0, 0, 0],
-    Symp.mk 0 ![1, 1, 1, 1, 0, 0, 0, 0],
-    Symp.mk 0 ![1, 1, 1, 1, 0, 0, 0, 0],
-    Symp.mk 0 ![1, 1, 1, 1, 0, 0, 0, 0],
-    Symp.mk 0 ![1, 1, 1, 1, 0, 0, 0, 0],
-    Symp.mk 0 ![1, 1, 1, 1, 0, 0, 0, 0]]
-
 /-- The flagged circuit of generator `j mod 14`. -/
 def circ (j : ℕ) : LocationFlagCircuit Q 8 :=
-  ⟨qb ∘ posN ⟨j % 14, Nat.mod_lt _ (by norm_num)⟩, qb_injective.comp (posN_injective _),
+  ⟨qb ∘ posL ⟨j % 14, Nat.mod_lt _ (by norm_num)⟩, qb_injective.comp (posL_injective _),
     ctrlL ⟨j % 14, Nat.mod_lt _ (by norm_num)⟩⟩
 
 /-- The stabilizer space spanned by the measured operators. -/
 def qrmV : Submodule F2 (Symp Q F2) := circSpan circ 14
-
-/-- The stabilizers by which errors with the same syndrome may differ. -/
-def cs : List (Fin 14 → F2) :=
-  [![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-    ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0],
-    ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],
-    ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1],
-    ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0],
-    ![0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
-    ![0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0]]
 
 theorem comm : ∀ i j : Fin 14, Symp.form (circ i).pauli (circ j).pauli = 0 := by
   decide +kernel
