@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Universal.Bridge
 import FTQCLean.FT.Universal.PlainComp
-import FTQCLean.FT.Universal.AnyInput
+import FTQCLean.FT.Universal.JointInput
 import FTQCLean.FT.Tower.DistilledRecompose
 
 /-!

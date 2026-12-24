@@ -2543,6 +2543,7 @@ import FTQCLean.FT.MeasurementFree.ClassicalCPTower
 import FTQCLean.FT.MeasurementFree.ClassicalSupport
 import FTQCLean.FT.MeasurementFree.CPView
 import FTQCLean.FT.MeasurementFree.ClassicalCPView
+import FTQCLean.FT.MeasurementFree.ClassicalCPConverse
 import FTQCLean.Stabilizer.FiveQutritUnique
 import FTQCLean.Stabilizer.FiveRegisterNormal
 import FTQCLean.Stabilizer.FiveRegisterPure

@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Threshold.RealizedIn
 import FTQCLean.FT.Universal.AnyInput
 
 /-!
@@ -12,14 +13,13 @@ Gottesman, *Surviving as a Quantum Computer in a Classical World*, Theorem 10.4 
 Definition 10.1 (a computation starts with preparation locations) and Definitions 10.2, 10.3
 (faults with a persistent environment).
 
-`FTQCLean.FT.Universal.AnyInput` shows that a circuit that resets every qubit before using it
-has, under block-local faults, the same outcome distributions whatever **pure** state its qubits
-start in, the environment being in a product state with the register. This file states the same
-for every initial state: the register, the environments of the qubits and a reference system
-that no location acts on start in an arbitrary joint density matrix. The class of noisy runs so
-obtained, `QSpec.noisyJoint`, contains the runs on every pure input
-(`QSpec.exists_joint_withInput`) and has the outcome distributions of the runs of the circuit
-on its own input (`QSpec.exists_real_joint`, `QSpec.exists_advNoise_joint`).
+A circuit that resets every qubit before using it has, under block-local faults, the same outcome
+distributions whatever state its qubits start in: the register, the environments of the qubits
+and a reference system that no location acts on start in an arbitrary joint density matrix (the
+simulation is that of `FTQCLean.FT.Universal.AnyInput`). The class of noisy runs so obtained,
+`QSpec.noisyJoint`, contains the runs on every pure input (`QSpec.exists_joint_withInput`) and has
+the outcome distributions of the runs of the circuit on its own input (`QSpec.exists_real_joint`,
+`QSpec.exists_advNoise_joint`).
 
 ## Main definitions
 
@@ -37,10 +37,12 @@ on its own input (`QSpec.exists_real_joint`, `QSpec.exists_advNoise_joint`).
   out.
 * `QSpec.exists_real_from`, `QSpec.exists_real_joint`: the outcome distribution of a run from a
   joint state is that of a run of the circuit on its own input, with the same fault path.
-* `QSpec.exists_joint_withInput`, `QSpec.exists_advNoise_joint_of_withInput`: the runs on a
-  pure input are in the class.
-* `QSpec.exists_advNoise_joint`: adversarial noise on the class is adversarial noise on the
-  circuit, with the same rates.
+* `QSpec.exists_joint_withInput`, `QSpec.withInput_realizedIn_noisyJoint`,
+  `QSpec.exists_advNoise_joint_of_withInput`: the runs on a pure input are in the class.
+* `QSpec.noisyJoint_realizedIn`, `QSpec.exists_advNoise_joint`: noise on the class is noise on
+  the circuit, with the same fault paths and rates.
+* `QSpec.exists_real_withInput`, `QSpec.exists_advNoise_withInput`: the same for the runs on a
+  pure input, the environment being in a product state with the register.
 -/
 
 open Finset Matrix
@@ -341,6 +343,19 @@ theorem QSpec.exists_joint_withInput (A : QSpec Q n Out) (ψ : (Q → F2) → �
     simp only [trace_one, Fintype.card_unit, Nat.cast_one, one_smul]
     exact r.toViewRealization.outFrom_inState
 
+/-- **Realizations do not depend on the input of a circuit that resets first**: a realization
+with block-local faults of the circuit run on the pure input `ψ` has the outcome distribution of
+a realization of the circuit on its own input, with the same fault path. -/
+theorem QSpec.exists_real_withInput {A : QSpec Q n Out} (h : A.ResetFirst)
+    (ψ : (Q → F2) → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1) {Eb : Type} [Fintype Eb] [DecidableEq Eb]
+    {F : Finset (Fin (n + 2))}
+    (r : (A.withInput ψ hψ).circuit.ViewLocalRealization (A.withInput ψ hψ).layout.blk Eb F) :
+    ∃ r' : A.circuit.AnyViewRealization A.layout.blk F,
+      r'.real.toViewRealization.out = r.toViewRealization.out := by
+  obtain ⟨r₁, h₁⟩ := QSpec.exists_joint_withInput A ψ hψ r
+  obtain ⟨r₂, h₂⟩ := QSpec.exists_real_joint h r₁
+  exact ⟨r₂, h₂.trans h₁⟩
+
 variable [Fintype Out]
 
 /-- **The noisy circuit started from arbitrary joint states**: the realizations with block-local
@@ -362,6 +377,22 @@ noncomputable def QSpec.noisyJoint (A : QSpec Q n Out) (h : A.ResetFirst) :
     rw [← hr']
     exact r'.real.toViewRealization.out_eq_ideal_of_empty
 
+/-- **The noise on arbitrary joint initial states of a circuit that resets first is block-local
+noise of the circuit**, with the same fault path. -/
+theorem QSpec.noisyJoint_realizedIn {A : QSpec Q n Out} (h : A.ResetFirst) :
+    (A.noisyJoint h).RealizedIn (A.circuit.noisyViewAny A.layout.blk) :=
+  fun _ r => QSpec.exists_real_joint h r
+
+/-- **The runs on a pure input are in the class of the runs from joint states**, with the same
+fault path. -/
+theorem QSpec.withInput_realizedIn_noisyJoint {A : QSpec Q n Out} (h : A.ResetFirst)
+    (ψ : (Q → F2) → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1) :
+    ((A.withInput ψ hψ).circuit.noisyViewAny (A.withInput ψ hψ).layout.blk).RealizedIn
+      (A.noisyJoint h) :=
+  fun F r =>
+    let ri : (A.withInput ψ hψ).circuit.AnyViewRealization (A.withInput ψ hψ).layout.blk F := r
+    QSpec.exists_joint_withInput A ψ hψ ri.real
+
 /-- **Adversarial noise does not depend on the initial state of a circuit that resets first**:
 noise on the circuit started from arbitrary joint states of the register, the environments and
 a reference has the outcome distribution of noise with the same rates on the circuit run on its
@@ -369,16 +400,8 @@ own input. -/
 theorem QSpec.exists_advNoise_joint {A : QSpec Q n Out} (h : A.ResetFirst) {I : Type}
     [Fintype I] (ν : AdvNoise (A.noisyJoint h) I) :
     ∃ ν' : AdvNoise (A.circuit.noisyViewAny A.layout.blk) I,
-      ν'.out = ν.out ∧ ν'.rate = ν.rate := by
-  have key : ∀ i, ∃ rs : A.circuit.AnyViewRealization A.layout.blk (ν.path i),
-      rs.real.toViewRealization.out = (A.noisyJoint h).out (ν.real i) := fun i =>
-    QSpec.exists_real_joint h (ν.real i)
-  choose rs hrs using key
-  refine ⟨⟨ν.w, ν.w_nonneg, ν.w_sum, ν.path, rs, ν.rate, ν.sum_superset_le⟩,
-    funext fun o => ?_, rfl⟩
-  refine Finset.sum_congr rfl fun i _ => ?_
-  change ν.w i * (rs i).real.toViewRealization.out o = _
-  rw [hrs i]
+      ν'.out = ν.out ∧ ν'.rate = ν.rate :=
+  (QSpec.noisyJoint_realizedIn h).exists_advNoise ν
 
 /-- **Noise on the runs on a pure input is noise on the runs from joint states**: adversarial
 noise on the circuit run on the pure input `ψ` has the outcome distribution of noise with the
@@ -386,19 +409,19 @@ same rates on the circuit started from arbitrary joint states. -/
 theorem QSpec.exists_advNoise_joint_of_withInput {A : QSpec Q n Out} (h : A.ResetFirst)
     (ψ : (Q → F2) → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1) {I : Type} [Fintype I]
     (ν : AdvNoise ((A.withInput ψ hψ).circuit.noisyViewAny (A.withInput ψ hψ).layout.blk) I) :
-    ∃ ν' : AdvNoise (A.noisyJoint h) I, ν'.out = ν.out ∧ ν'.rate = ν.rate := by
-  have key : ∀ i, ∃ rs : A.circuit.JointRealization A.layout.blk (ν.path i),
-      rs.out = ((A.withInput ψ hψ).circuit.noisyViewAny (A.withInput ψ hψ).layout.blk).out
-        (ν.real i) := fun i => by
-    let ri : (A.withInput ψ hψ).circuit.AnyViewRealization (A.withInput ψ hψ).layout.blk
-      (ν.path i) := ν.real i
-    exact QSpec.exists_joint_withInput A ψ hψ ri.real
-  choose rs hrs using key
-  refine ⟨⟨ν.w, ν.w_nonneg, ν.w_sum, ν.path, rs, ν.rate, ν.sum_superset_le⟩,
-    funext fun o => ?_, rfl⟩
-  refine Finset.sum_congr rfl fun i _ => ?_
-  change ν.w i * (rs i).out o = _
-  rw [hrs i]
+    ∃ ν' : AdvNoise (A.noisyJoint h) I, ν'.out = ν.out ∧ ν'.rate = ν.rate :=
+  (QSpec.withInput_realizedIn_noisyJoint h ψ hψ).exists_advNoise ν
+
+/-- **Adversarial noise does not depend on the input of a circuit that resets first**: noise on
+the circuit run on the pure input `ψ` has the outcome distribution of noise with the same rates
+on the circuit run on its own input. -/
+theorem QSpec.exists_advNoise_withInput {A : QSpec Q n Out} (h : A.ResetFirst)
+    (ψ : (Q → F2) → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1) {I : Type} [Fintype I]
+    (ν : AdvNoise ((A.withInput ψ hψ).circuit.noisyViewAny (A.withInput ψ hψ).layout.blk) I) :
+    ∃ ν' : AdvNoise (A.circuit.noisyViewAny A.layout.blk) I,
+      ν'.out = ν.out ∧ ν'.rate = ν.rate :=
+  ((QSpec.withInput_realizedIn_noisyJoint h ψ hψ).trans
+    (QSpec.noisyJoint_realizedIn h)).exists_advNoise ν
 
 end MemTower
 

@@ -38,8 +38,7 @@ location is not needed (`QSpec.exists_real_joint`).
 * `CMCircuit.ViewLocalRealization.exists_outFrom`, `CMCircuit.JointRealization.exists_view`,
   `CMCircuit.JointRealization.exists_of_view`: the runs from a joint state are exactly the class.
 * `HilbertMB.MemTower.QSpec.noisyJoint_realizedAlong`: the noise of `QSpec.noisyJoint` is
-  block-local noise of the loaded circuit. `HilbertMB.MemTower.QSpec.noisyJoint_realizedIn`: it is
-  block-local noise of the circuit itself.
+  block-local noise of the loaded circuit.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definitions 10.1–10.3, 14.1.
@@ -371,12 +370,6 @@ theorem QSpec.noisyJoint_realizedAlong (h : A.ResetFirst) :
   fun F r => by
     obtain ⟨r', hr'⟩ := CMCircuit.JointRealization.exists_view r
     exact ⟨CMCircuit.loadPath F, r', Subset.rfl, hr'⟩
-
-/-- **The noise on arbitrary joint initial states of a circuit that resets first is block-local
-noise of the circuit**, with the same fault path. -/
-theorem QSpec.noisyJoint_realizedIn (h : A.ResetFirst) :
-    (A.noisyJoint h).RealizedIn (A.circuit.noisyViewAny A.layout.blk) :=
-  fun _ r => QSpec.exists_real_joint h r
 
 end MemTower
 

@@ -15,7 +15,9 @@ realizations with block-local CP faults, from an arbitrary joint state of the qu
 environments (`QSpec.MFReal`), are realizations `CMCircuit.ViewRealization` of the circuit with
 measurements: `QSpec.MFReal.toView` gives the locations, and the initial state is the output of
 the loading location of `CMCircuit.load`. For a circuit that resets every qubit before using it
-they are block-local realizations of the circuit itself.
+they are block-local realizations of the circuit itself. This is an inclusion only: outside the
+fault path a measurement of `CMCircuit.ViewRealization` may tell the environment its outcome, a
+measurement of `QSpec.MFReal` may not.
 
 ## Main statements
 
@@ -66,11 +68,6 @@ theorem forall_of_forall_view {p : (Out → ℝ) → Prop}
 end QSpec.MFReal
 
 variable [Fintype Out]
-
-/-- The noise of the measurement-free form is noise from joint initial states. -/
-theorem QSpec.mfNoisy_realizedIn_noisyJoint (h : A.ResetFirst) :
-    (A.mfNoisy h).RealizedIn (A.noisyJoint h) :=
-  fun _ r => QSpec.MFReal.exists_joint r
 
 /-- **The noise of the measurement-free form is block-local noise of the loaded circuit with
 measurements**: the faults are those of the circuit and the loading location. -/

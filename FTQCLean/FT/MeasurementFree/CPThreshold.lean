@@ -37,8 +37,9 @@ reduction to them is the named hypothesis `MFU.FanInReduction`.
 
 ## Main statements
 
-* `QSpec.exists_advNoise_of_mf`: adversarial noise on the measurement-free form is adversarial
-  noise with the same rates on the circuit with measurements.
+* `QSpec.mfNoisy_realizedIn_noisyJoint`, `QSpec.exists_advNoise_of_mf`: adversarial noise on the
+  measurement-free form is adversarial noise with the same rates on the circuit with
+  measurements.
 * `FProg.threshold_gateSet_wait_mf`: the threshold theorem without intermediate measurements
   for circuits over a finite gate set.
 * `CRec.threshold_adaptive_mf`: the same for ideal adaptive circuits.
@@ -70,21 +71,19 @@ noncomputable def QSpec.mfNoisy (A : QSpec Q n Out) (h : A.ResetFirst) :
     rw [← hr']
     exact (A.noisyJoint h).out_empty r'
 
+/-- **The noise of the measurement-free form is noise from joint initial states** of the circuit
+with measurements, with the same fault path (Section 15.3.1). -/
+theorem QSpec.mfNoisy_realizedIn_noisyJoint {A : QSpec Q n Out} (h : A.ResetFirst) :
+    (A.mfNoisy h).RealizedIn (A.noisyJoint h) :=
+  fun _ r => QSpec.MFReal.exists_joint r
+
 /-- **Adversarial noise on the measurement-free form is adversarial noise on the circuit with
 measurements**, with the same fault paths, the same rates and the same outcome distribution
 (Section 15.3.1). -/
 theorem QSpec.exists_advNoise_of_mf {A : QSpec Q n Out} (h : A.ResetFirst) {I : Type}
     [Fintype I] (ν : AdvNoise (A.mfNoisy h) I) :
-    ∃ ν' : AdvNoise (A.noisyJoint h) I, ν'.out = ν.out ∧ ν'.rate = ν.rate := by
-  have key : ∀ i, ∃ rs : A.circuit.JointRealization A.layout.blk (ν.path i),
-      rs.out = (A.mfNoisy h).out (ν.real i) := fun i =>
-    QSpec.MFReal.exists_joint (ν.real i)
-  choose rs hrs using key
-  refine ⟨⟨ν.w, ν.w_nonneg, ν.w_sum, ν.path, rs, ν.rate, ν.sum_superset_le⟩,
-    funext fun o => ?_, rfl⟩
-  refine Finset.sum_congr rfl fun i _ => ?_
-  change ν.w i * (rs i).out o = _
-  rw [hrs i]
+    ∃ ν' : AdvNoise (A.noisyJoint h) I, ν'.out = ν.out ∧ ν'.rate = ν.rate :=
+  (QSpec.mfNoisy_realizedIn_noisyJoint h).exists_advNoise ν
 
 namespace FProg
 
@@ -128,10 +127,8 @@ theorem threshold_gateSet_wait_mf {G : Type} [Finite G] {κ : G → Type} [∀ g
   obtain ⟨K, hK⟩ := threshold_gateSet_wait U
   refine ⟨K, fun {p} hp0 hp ι _ _ _ c ε hε => ?_⟩
   obtain ⟨gl, r, l, hS, hF, herr, hsize⟩ := hK hp0 hp c hε
-  refine ⟨gl, r, l, hS, hF, fun ν hν => ?_, hsize⟩
-  obtain ⟨ν', ho, hr⟩ := QSpec.exists_advNoise_of_mf (resetFirst_ftW gl r l) ν
-  exact le_of_eq_of_le (congrArg (fun d => statDist d _) ho.symm)
-    (herr ν' fun L => by rw [hr]; exact hν L)
+  exact ⟨gl, r, l, hS, hF,
+    (QSpec.mfNoisy_realizedIn_noisyJoint (resetFirst_ftW gl r l)).statDist_le herr, hsize⟩
 
 end FProg
 
@@ -180,9 +177,7 @@ theorem threshold_adaptive_mf (V : ∀ k, A k → Matrix.unitaryGroup (κ k → 
   obtain ⟨Kc, hK⟩ := threshold_adaptive V
   refine ⟨Kc, fun {p} hp0 hp ι R _ _ _ _ _ c ε hε => ?_⟩
   obtain ⟨w, r, l, hS, hF, herr, hsize⟩ := hK hp0 hp c hε
-  refine ⟨w, r, l, hS, hF, fun ν hν => ?_, hsize⟩
-  obtain ⟨ν', ho, hr⟩ := QSpec.exists_advNoise_of_mf (resetFirst_ftA _ _ _ r l) ν
-  exact le_of_eq_of_le (congrArg (fun d => statDist d _) ho.symm)
-    (herr ν' fun L => by rw [hr]; exact hν L)
+  exact ⟨w, r, l, hS, hF,
+    (QSpec.mfNoisy_realizedIn_noisyJoint (resetFirst_ftA _ _ _ r l)).statDist_le herr, hsize⟩
 
 end CRec

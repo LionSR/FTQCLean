@@ -16,13 +16,19 @@ For a circuit of the memory model that resets every qubit before using it, the n
 on any pure input of the register is no stronger than the noisy circuit run on its own input:
 every realization on the other input has the outcome distribution of a realization with the same
 fault path on the original input, whose environment carries a copy of the other input and hands
-it to the first location of every qubit. Adversarial noise transfers with the same rates.
+it to the first location of every qubit. This file has the simulating realization and the step of
+its invariant. The conclusion, for these inputs and for every joint state of the register and the
+environment, is in `FTQCLean.FT.Universal.JointInput` (`QSpec.exists_real_from`,
+`QSpec.exists_real_withInput`, `QSpec.exists_advNoise_withInput`).
+
+## Main definitions
+
+* `QSpec.withInput`: the circuit on another input.
+* `copyReal`: the simulating realization.
 
 ## Main statements
 
-* `QSpec.withInput`: the circuit on another input.
-* `QSpec.exists_real_withInput`: realizations.
-* `QSpec.exists_advNoise_withInput`: adversarial noise.
+* `sum_readOut_copyOp`: one location of the two runs.
 -/
 
 open Finset Matrix
@@ -401,21 +407,6 @@ theorem resetOp_prepBra (q : Q) (s : F2 → ℂ) (x y : F2) (A : Matrix (Q → E
     by_cases h3 : (f' q).2 = x <;> by_cases h4 : (f q).2 = 0 <;> by_cases h5 : z' q = y <;>
     simp [h1, h2, h3, h4, h5]
 
-omit [Fintype Eb] [DecidableEq Eb] in
-/-- **The initial state read out**: the register in `a`, the environment in `E` with the copy
-register in `ψ`, read with every qubit taken from the copy register. -/
-theorem readOut_univ_init (a : (Q → F2) → ℂ) (ha : (vecMulVec a (star a)).trace = 1)
-    (E : Matrix (Q → Eb) (Q → Eb) ℂ) (ψ : (Q → F2) → ℂ) :
-    readOut univ (vecMulVec a (star a) ⊗ₖ
-      (E ⊗ₖ vecMulVec ψ (star ψ)).submatrix envEquiv envEquiv) = vecMulVec ψ (star ψ) ⊗ₖ E := by
-  have hs : ∑ c, a c * star (a c) = 1 := by simpa [trace, vecMulVec_apply] using ha
-  ext ⟨x, e⟩ ⟨x', e'⟩
-  simp only [readOut_apply, partialTraceRight_apply, submatrix_apply, Function.comp_apply,
-    swapOn, mixOn_univ, copyEquiv, envEquiv, Equiv.coe_fn_mk, Equiv.coe_fn_symm_mk,
-    kroneckerMap_apply, vecMulVec_apply, Pi.star_apply]
-  rw [← Finset.sum_mul, hs]
-  ring
-
 omit [DecidableEq Eb] in
 /-- **The final state read out** with every qubit taken from the register: the copies are traced
 out. -/
@@ -766,96 +757,7 @@ noncomputable def copyReal (hjq : ∀ q, A.kind (jq q) = .prep q ∨ A.kind (jq 
   ideal _ hj m := idealCM_copyOp hjq hj m
   loc_local j m k := isBlockLocal_copyOp hjq j m k
 
-/-- **The invariant of the two runs**: at every time, the state of the run on `ψ` is the
-read-out of the state of the run on the original input, the qubits not yet reset being read from
-the copy register. -/
-theorem state_copyReal (hjq : ∀ q, A.kind (jq q) = .prep q ∨ A.kind (jq q) = .inj q)
-    (hfirst : ∀ q, ∀ i < jq q, q ∉ (A.kind i).supp) (hinj : Function.Injective jq) :
-    ∀ t (m : Q → F2), r.toRealization.state t m =
-      readOut (unread jq t) ((copyReal A ψ hψ jq r hjq).toRealization.state t m)
-  | 0, m => by
-    rw [CMCircuit.ViewRealization.state_zero, CMCircuit.ViewRealization.state_zero,
-      Pi.single_apply, Pi.single_apply]
-    have hU : unread jq 0 = univ := by
-      ext
-      simp [unread]
-    have h0 : (A.withInput ψ hψ).circuit.m0 = 0 := rfl
-    have h0' : A.circuit.m0 = 0 := rfl
-    rw [hU, h0, h0']
-    split_ifs
-    · exact (readOut_univ_init A.input A.circuit.inState_trace r.env ψ).symm
-    · exact (map_zero _).symm
-  | t + 1, m' => by
-    by_cases ht : t < n + 2
-    · rw [CMCircuit.ViewRealization.state_succ_of_lt _ ht,
-        CMCircuit.ViewRealization.state_succ_of_lt _ ht, map_sum]
-      refine Finset.sum_congr rfl fun m _ => ?_
-      rw [map_sum, state_copyReal hjq hfirst hinj t m]
-      exact sum_readOut_copyOp hjq hfirst hinj ht m m' _
-    · have hU : unread jq (t + 1) = unread jq t := by
-        ext q
-        simp only [unread, mem_filter, mem_univ, true_and]
-        have := (jq q).isLt
-        omega
-      rw [CMCircuit.ViewRealization.state_succ_of_le _ (Nat.not_lt.1 ht),
-        CMCircuit.ViewRealization.state_succ_of_le _ (Nat.not_lt.1 ht), hU,
-        state_copyReal hjq hfirst hinj t m']
-
 end Run
-
-variable [DecidableEq Out]
-
-/-- **Realizations do not depend on the input of a circuit that resets first**: a realization
-with block-local faults of the circuit run on the pure input `ψ` has the outcome distribution of
-a realization of the circuit on its own input, with the same fault path. -/
-theorem QSpec.exists_real_withInput {A : QSpec Q n Out} (h : A.ResetFirst)
-    (ψ : (Q → F2) → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1) {Eb : Type} [Fintype Eb] [DecidableEq Eb]
-    {F : Finset (Fin (n + 2))}
-    (r : (A.withInput ψ hψ).circuit.ViewLocalRealization (A.withInput ψ hψ).layout.blk Eb F) :
-    ∃ r' : A.circuit.AnyViewRealization A.layout.blk F,
-      r'.real.toViewRealization.out = r.toViewRealization.out := by
-  choose jq hjq hfirst using h
-  have hinj : Function.Injective jq := fun q₁ q₂ he => by
-    have h1 := hjq q₁
-    have h2 := hjq q₂
-    rw [he] at h1
-    rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> rw [h1] at h2 <;> simp_all
-  refine ⟨⟨Eb × F2, copyReal A ψ hψ jq r hjq⟩, funext fun o => ?_⟩
-  have hU : unread jq (n + 2) = ∅ := by
-    ext q
-    simp only [unread, mem_filter, mem_univ, true_and, notMem_empty, iff_false, not_le]
-    exact (jq q).isLt
-  refine Finset.sum_congr rfl fun (m : Q → F2) _ => Finset.sum_congr rfl fun (x : Q → F2) _ => ?_
-  change ∑ e : Q → Eb × F2,
-      ((copyReal A ψ hψ jq r hjq).toRealization.state (n + 2) m (x, e) (x, e)).re =
-    ∑ e : Q → Eb, (r.toRealization.state (n + 2) m (x, e) (x, e)).re
-  rw [state_copyReal hjq hfirst hinj (n + 2) m, hU, ← Complex.re_sum, ← Complex.re_sum,
-    sum_readOut_empty]
-
-
-variable [Fintype Out]
-
-/-- **Adversarial noise does not depend on the input of a circuit that resets first**: noise on
-the circuit run on the pure input `ψ` has the outcome distribution of noise with the same rates
-on the circuit run on its own input. -/
-theorem QSpec.exists_advNoise_withInput {A : QSpec Q n Out} (h : A.ResetFirst)
-    (ψ : (Q → F2) → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1) {I : Type} [Fintype I]
-    (ν : AdvNoise ((A.withInput ψ hψ).circuit.noisyViewAny (A.withInput ψ hψ).layout.blk) I) :
-    ∃ ν' : AdvNoise (A.circuit.noisyViewAny A.layout.blk) I,
-      ν'.out = ν.out ∧ ν'.rate = ν.rate := by
-  have key : ∀ i, ∃ rs : A.circuit.AnyViewRealization A.layout.blk (ν.path i),
-      rs.real.toViewRealization.out =
-        ((A.withInput ψ hψ).circuit.noisyViewAny (A.withInput ψ hψ).layout.blk).out
-          (ν.real i) := fun i => by
-    let ri : (A.withInput ψ hψ).circuit.AnyViewRealization (A.withInput ψ hψ).layout.blk
-      (ν.path i) := ν.real i
-    exact QSpec.exists_real_withInput h ψ hψ ri.real
-  choose rs hrs using key
-  refine ⟨⟨ν.w, ν.w_nonneg, ν.w_sum, ν.path, rs, ν.rate, ν.sum_superset_le⟩,
-    funext fun o => ?_, rfl⟩
-  refine Finset.sum_congr rfl fun i _ => ?_
-  change ν.w i * (rs i).real.toViewRealization.out o = _
-  rw [hrs i]
 
 end MemTower
 

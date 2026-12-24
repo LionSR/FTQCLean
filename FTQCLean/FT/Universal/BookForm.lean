@@ -82,11 +82,10 @@ distribution of the word on `|0…0⟩` within `errU`. -/
 theorem statDist_ftNoisy_le (gl : List (RGate ι)) (r l : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < cpThreshold) {I : Type} [Fintype I] (ν : AdvNoise (ftNoisy gl r l) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (wordLaw gl) ≤ errU p r l gl.length (Fintype.card ι) := by
-  obtain ⟨ν', ho, hr⟩ := QSpec.exists_advNoise_joint (resetFirst_towerSpec_uProg gl r l) ν
-  have h := statDist_uProg_tower_le gl r l hp0 (choose_mul_le_half hp) _
-    (towerSpec (uProg gl r) l).2.input_norm ν' fun L => by rw [hr]; exact hν L
-  exact le_of_eq_of_le (congrArg (fun d => statDist d (wordLaw gl)) ho.symm) h
+    statDist ν.out (wordLaw gl) ≤ errU p r l gl.length (Fintype.card ι) :=
+  (QSpec.noisyJoint_realizedIn (resetFirst_towerSpec_uProg gl r l)).statDist_le
+    (statDist_uProg_tower_le gl r l hp0 (choose_mul_le_half hp) _
+      (towerSpec (uProg gl r) l).2.input_norm) ν hν
 
 /-- **The size at `r` rounds and the level `l`**: at most `459 ^ l (56 · 15 ^ r k + 7 m + 3)`
 locations for a word of `k` gates on `m` qubits. -/
