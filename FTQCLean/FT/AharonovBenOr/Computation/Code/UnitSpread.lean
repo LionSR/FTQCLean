@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Locality
-import FTQCLean.FT.AharonovBenOr.Network.Response.SingleFault
+import FTQCLean.FT.AharonovBenOr.Computation.Code.SingleFault
 
 /-!
 # Spread one for codes that correct one error

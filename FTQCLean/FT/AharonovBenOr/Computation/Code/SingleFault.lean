@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Network.Implementation.GateReplacement
 import FTQCLean.FT.AharonovBenOr.Network.Response.Causality
+import FTQCLean.FT.AharonovBenOr.Computation.Code.Correction
 
 /-!
 # Circuits with exactly one faulty gate
@@ -106,6 +107,49 @@ theorem Reorders.hit {u v : Net G J A B} (r : Reorders u v) {L : Pull Q A B} (h 
     rcases h with ⟨_, ⟨M, hm, rfl⟩, rfl⟩ | ⟨_, ⟨M, hm, rfl⟩, rfl⟩
     · exact ⟨_, .inl ⟨M, hm, rfl⟩, by rw [Net.ideal_ports, realign_comp]⟩
     exact ⟨_, .inr ⟨M, hm, rfl⟩, by rw [Net.ideal_ports, realign_comp]⟩
+
+/-! ### The operators of a run with one fault -/
+
+/-- `S` is the set of the operators of a circuit in which one fixed gate is replaced by an arbitrary
+operator and all other gates act without faults. -/
+def Net.Spot : {A B : Ports} → Script G A B → Set (Act Q B A) → Prop
+  | _, _, .gate _ _, S => S = Set.univ
+  | _, _, .thenDo u v, S =>
+      (∃ T, Spot u T ∧ S = {M | ∃ a ∈ T, ∃ b, Branch v 0 b ∧ M = b * a}) ∨
+      ∃ T, Spot v T ∧ S = {M | ∃ b ∈ T, ∃ a, Branch u 0 a ∧ M = b * a}
+  | _, _, .both u v, S =>
+      (∃ T, Spot u T ∧ S = {M | ∃ a ∈ T, ∃ b, Branch v 0 b ∧ M = beside a b}) ∨
+      ∃ T, Spot v T ∧ S = {M | ∃ b ∈ T, ∃ a, Branch u 0 a ∧ M = beside a b}
+  | _, _, .wires u i o, S => ∃ T, Spot u T ∧ S = {M | ∃ a ∈ T, M = rename o i a}
+
+/-- The Kraus operators of a run with one fault are operators with a fault at one fixed gate. -/
+theorem Net.Hit.spot {u : Script G A B} {L : Pull Q A B} (h : Net.Hit u L) :
+    ∃ (S : Set (Act Q B A)) (N : Device Q A B), Net.Spot u S ∧ N.IsTP ∧
+      L = N.adjoint.map ∧ ∀ i, N.op i ∈ S := by
+  induction u with
+  | gate j g =>
+    obtain ⟨N, hn, rfl⟩ := h
+    exact ⟨_, N, rfl, hn, rfl, fun _ => trivial⟩
+  | thenDo u v hu hv =>
+    rcases h with ⟨M, hm, rfl⟩ | ⟨M, hm, rfl⟩
+    · obtain ⟨S, N, hs, hn, rfl, hi⟩ := hu hm
+      exact ⟨_, _, .inl ⟨S, hs, rfl⟩, v.ideal_tp.comp hn, (LinearMap.ext (pull_comp _ _)).symm,
+        fun i => ⟨_, hi i.2, _, ComputationCode.ideal_branch v i.1, rfl⟩⟩
+    obtain ⟨S, N, hs, hn, rfl, hi⟩ := hv hm
+    exact ⟨_, _, .inr ⟨S, hs, rfl⟩, hn.comp u.ideal_tp, (LinearMap.ext (pull_comp _ _)).symm,
+      fun i => ⟨_, hi i.1, _, ComputationCode.ideal_branch u i.2, rfl⟩⟩
+  | both u v hu hv =>
+    rcases h with ⟨M, hm, rfl⟩ | ⟨M, hm, rfl⟩
+    · obtain ⟨S, N, hs, hn, rfl, hi⟩ := hu hm
+      exact ⟨_, _, .inl ⟨S, hs, rfl⟩, (hn.prod v.ideal_tp).reindex _ _, pullPair_pull _ _,
+        fun i => ⟨_, hi i.1, _, ComputationCode.ideal_branch v i.2, rfl⟩⟩
+    obtain ⟨S, N, hs, hn, rfl, hi⟩ := hv hm
+    exact ⟨_, _, .inr ⟨S, hs, rfl⟩, (u.ideal_tp.prod hn).reindex _ _, pullPair_pull _ _,
+      fun i => ⟨_, hi i.2, _, ComputationCode.ideal_branch u i.1, rfl⟩⟩
+  | wires u i o hu =>
+    obtain ⟨M, hm, rfl⟩ := h
+    obtain ⟨S, N, hs, hn, rfl, hi⟩ := hu hm
+    exact ⟨_, _, ⟨S, hs, rfl⟩, hn.reindex _ _, realign_pull _ _ _, fun k => ⟨_, hi k, rfl⟩⟩
 
 /-! ### One location of a timed circuit -/
 
