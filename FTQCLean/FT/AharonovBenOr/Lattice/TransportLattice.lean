@@ -76,8 +76,6 @@ section
 
 variable (hM : 0 < M) (e : S ↪ Fin M)
 
-theorem tiles_tile (x : Lattice d) : (tiles M hM e).tile x = tile M x := rfl
-
 theorem tiles_seat (x : Lattice d) (i : S) :
     (tiles M hM e).seat x i = stretch M x (e i).val := rfl
 
@@ -107,69 +105,10 @@ theorem tiles_covers (hM : 0 < M) (e : S ↪ Fin M) (r : ℕ) (R : Set (Lattice 
     ext y
     rw [Set.mem_preimage, Set.mem_preimage, Set.mem_preimage, coarse_coarse, pow_succ]
 
-/-- The union of tiles is the image of the product with the places in a tile. -/
-theorem iUnion_tile_eq_image (M : ℕ) (R : Set (Lattice d)) :
-    ⋃ x ∈ R, tile M x =
-      (fun z : Lattice d × Fin M => stretch M z.1 z.2.val) '' (R ×ˢ Set.univ) := by
-  ext y
-  simp [tile]
-
-theorem finite_iUnion_tile (M : ℕ) {R : Set (Lattice d)} (h : R.Finite) :
-    (⋃ x ∈ R, tile M x).Finite := by
-  rw [iUnion_tile_eq_image]
-  exact (h.prod Set.finite_univ).image _
-
-/-- The tiles of a set of sites have `M` times as many sites. -/
-theorem ncard_iUnion_tile (M : ℕ) (R : Set (Lattice d)) :
-    (⋃ x ∈ R, tile M x).ncard = M * R.ncard := by
-  rw [iUnion_tile_eq_image, Set.ncard_image_of_injective _ fun _ _ h =>
-    Prod.ext (stretch_inj h).1 (stretch_inj h).2, Set.ncard_prod, Set.ncard_univ,
-    Nat.card_fin, mul_comm]
-
-theorem finite_cover (hM : 0 < M) (e : S ↪ Fin M) {R : Set (Lattice d)} (h : R.Finite) :
-    ((tiles M hM e).cover R).Finite := finite_iUnion_tile M h
-
-theorem ncard_cover (hM : 0 < M) (e : S ↪ Fin M) (R : Set (Lattice d)) :
-    ((tiles M hM e).cover R).ncard = M * R.ncard := ncard_iUnion_tile M R
-
-theorem finite_covers (hM : 0 < M) (e : S ↪ Fin M) (r : ℕ) {R : Set (Lattice d)}
-    (h : R.Finite) :
-    ((tiles M hM e).covers r R).Finite := by
-  induction r generalizing R with
-  | zero => exact h
-  | succ r ih => exact ih (finite_cover hM e h)
-
-/-- The iterated tiles of a set of sites have `M ^ r` times as many sites. -/
-theorem ncard_covers (hM : 0 < M) (e : S ↪ Fin M) (r : ℕ) (R : Set (Lattice d)) :
-    ((tiles M hM e).covers r R).ncard = M ^ r * R.ncard := by
-  induction r generalizing R with
-  | zero => simp [Tiles.covers]
-  | succ r ih => rw [Tiles.covers, ih, ncard_cover, pow_succ, mul_assoc]
-
 /-- The position of a physical symbol in the iterated tile of its original symbol. -/
 def digits (e : S ↪ Fin M) : (r : ℕ) → {A : Ports} → region S r A → ℕ
   | 0, _, _ => 0
   | r + 1, _, i => M ^ r * e (region.owner r i).2 + digits e r i
-
-/-- The sites of the physical symbols: the site of the original symbol, with the first coordinate
-written to the base `M`. -/
-theorem places_eq (hM : 0 < M) (e : S ↪ Fin M) (r : ℕ) (p : A → Lattice d) (i : region S r A) :
-    (tiles M hM e).places r p i = Function.update (p (region.owner r i)) 0
-      ((M : ℤ) ^ r * p (region.owner r i) 0 + digits e r i) := by
-  induction r generalizing A with
-  | zero =>
-    change p i = Function.update (p i) 0 (_ * p i 0 + 0)
-    simp
-  | succ r ih =>
-    refine (ih ((tiles M hM e).place p) i).trans ?_
-    change Function.update ((tiles M hM e).seat (p (region.owner r i).1) (region.owner r i).2) 0
-      ((M : ℤ) ^ r * (tiles M hM e).seat (p (region.owner r i).1) (region.owner r i).2 0 + _) = _
-    rw [tiles_seat, stretch]
-    rw [Function.update_self, Function.update_idem]
-    congr 1
-    simp only [digits, region.owner]
-    push_cast
-    ring
 
 /-!
 ## Tiles along a line
@@ -189,59 +128,6 @@ theorem range_cellSite_one (M : ℕ) (x : Lattice d) (μ : Fin (d + 1)) :
   rw [← iUnion_tile_shift]
   exact (iSup_unique (ι := Fin 1) _).trans (congrArg (tile M) (shift_zero x μ))
 
-/-- Tiles along the direction `0` form one line. -/
-theorem iUnion_tile_shift_zero (M n : ℕ) (x : Lattice d) :
-    ⋃ i : Fin n, tile M (x.shift 0 (i : ℕ)) =
-      {y | (M * x 0 ≤ y 0 ∧ y 0 < M * x 0 + M * n) ∧ ∀ i, i ≠ 0 → y i = x i} := by
-  ext y
-  simp only [Set.mem_iUnion, mem_tile, shift, Set.mem_ofPred_eq, Function.update_self]
-  constructor
-  · rintro ⟨i, ⟨h₁, h₂⟩, h⟩
-    refine ⟨⟨?_, ?_⟩, fun j hj => (h j hj).trans (Function.update_of_ne hj _ _)⟩
-    · nlinarith [Int.natCast_nonneg M, Int.natCast_nonneg (i : ℕ),
-        mul_nonneg (Int.natCast_nonneg M) (Int.natCast_nonneg (i : ℕ))]
-    · have hi : ((i : ℕ) : ℤ) + 1 ≤ n := by exact_mod_cast i.isLt
-      nlinarith [mul_le_mul_of_nonneg_left hi (Int.natCast_nonneg M)]
-  · rintro ⟨⟨h₁, h₂⟩, h⟩
-    have hM : (0 : ℤ) < M := by
-      rcases Nat.eq_zero_or_pos M with rfl | hM
-      · simp only [Nat.cast_zero, zero_mul] at h₁ h₂
-        omega
-      · exact_mod_cast hM
-    have hk : 0 ≤ (y 0 - M * x 0) / M := Int.ediv_nonneg (by linarith) hM.le
-    have hn : (y 0 - M * x 0) / M < n := by
-      rw [Int.ediv_lt_iff_lt_mul hM]
-      nlinarith
-    refine ⟨⟨((y 0 - M * x 0) / M).toNat, by omega⟩, ?_,
-      fun j hj => (h j hj).trans (Function.update_of_ne hj _ _).symm⟩
-    have h₃ := Int.mul_ediv_add_emod (y 0 - M * x 0) M
-    have h₄ := Int.emod_nonneg (y 0 - M * x 0) hM.ne'
-    have h₅ := Int.emod_lt_of_pos (y 0 - M * x 0) hM
-    rw [Fin.val_mk, Int.toNat_of_nonneg hk, mul_add]
-    constructor <;> linarith
-
-/-- Tiles along another direction form a rectangle. -/
-theorem iUnion_tile_shift_ne (M n : ℕ) (x : Lattice d) {μ : Fin (d + 1)} (hμ : μ ≠ 0) :
-    ⋃ i : Fin n, tile M (x.shift μ (i : ℕ)) =
-      {y | (M * x 0 ≤ y 0 ∧ y 0 < M * x 0 + M) ∧ (x μ ≤ y μ ∧ y μ < x μ + n) ∧
-        ∀ i, i ≠ 0 → i ≠ μ → y i = x i} := by
-  ext y
-  simp only [Set.mem_iUnion, mem_tile, shift, Set.mem_ofPred_eq, Function.update_of_ne hμ.symm]
-  constructor
-  · rintro ⟨i, h₀, h⟩
-    have hy := h μ hμ
-    rw [Function.update_self] at hy
-    have := i.isLt
-    exact ⟨h₀, by omega, fun j hj hn => (h j hj).trans (Function.update_of_ne hn _ _)⟩
-  · rintro ⟨h₀, hy, h⟩
-    refine ⟨⟨(y μ - x μ).toNat, by omega⟩, h₀, fun j hj => ?_⟩
-    by_cases hn : j = μ
-    · subst hn
-      rw [Function.update_self]
-      simp only
-      omega
-    · rw [Function.update_of_ne hn, h j hj hn]
-
 /-!
 ## Translations
 -/
@@ -254,14 +140,6 @@ theorem shift_add (x v : Lattice d) (μ : Fin (d + 1)) (n : ℤ) :
     simp only [shift, Function.update_self, Pi.add_apply]
     ring
   · simp only [shift, Function.update_of_ne h, Pi.add_apply]
-
-theorem dilate_add (M : ℕ) (x v : Lattice d) : dilate M (x + v) = dilate M x + dilate M v := by
-  funext i
-  by_cases h : i = 0
-  · subst h
-    simp only [dilate, Function.update_self, Pi.add_apply]
-    ring
-  · simp only [dilate, Function.update_of_ne h, Pi.add_apply]
 
 theorem mem_tile_add (M : ℕ) (x v y : Lattice d) :
     y + dilate M v ∈ tile M (x + v) ↔ y ∈ tile M x := by
@@ -297,12 +175,6 @@ theorem seat_add (hM : 0 < M) (e : S ↪ Fin M) (x v : Lattice d) (i : S) :
 theorem place_add (hM : 0 < M) (e : S ↪ Fin M) (p : A → Lattice d) (v : Lattice d) :
     (tiles M hM e).place (fun i => p i + v) = fun i => (tiles M hM e).place p i + dilate M v :=
   funext fun _ => seat_add hM e _ _ _
-
-theorem cover_add (hM : 0 < M) (e : S ↪ Fin M) (R : Set (Lattice d)) (v : Lattice d) :
-    (tiles M hM e).cover ((fun x => x + v) '' R) =
-      (fun y => y + dilate M v) '' (tiles M hM e).cover R := by
-  rw [tiles_cover, tiles_cover, Set.biUnion_image, Set.image_iUnion₂]
-  exact Set.iUnion₂_congr fun x _ => tile_add M x v
 
 theorem cellSite_add {n : ℕ} (x v : Lattice d) (μ : Fin (d + 1)) (w : Cell n M) :
     cellSite (x + v) μ w = cellSite x μ w + dilate M v := by
@@ -386,14 +258,6 @@ def cellInputs (ℓ : Lines G d) (e : S ↪ Fin M) (g : G.Symbol) :
 def cellOutputs (ℓ : Lines G d) (e : S ↪ Fin M) (g : G.Symbol) :
     grid (G.output g) S → Lattice.Cell (ℓ.len g) M := fun i => (ℓ.target g i.1, e i.2)
 
-theorem place_inputs (hM : 0 < M) (e : S ↪ Fin M) (g : G.Symbol) (x : Lattice d) :
-    (Lattice.tiles M hM e).place (ℓ.inputs g x) =
-      Lattice.cellSite x (ℓ.dir g) ∘ ℓ.cellInputs e g := rfl
-
-theorem place_outputs (hM : 0 < M) (e : S ↪ Fin M) (g : G.Symbol) (x : Lattice d) :
-    (Lattice.tiles M hM e).place (ℓ.outputs g x) =
-      Lattice.cellSite x (ℓ.dir g) ∘ ℓ.cellOutputs e g := rfl
-
 /-- The tiles of the sites of a symbol form its cell. -/
 theorem cover_eq_cell (hM : 0 < M) (e : S ↪ Fin M) (g : G.Symbol) (x : Lattice d) :
     (Lattice.tiles M hM e).cover (Set.range (ℓ.inputs g x) ∪ Set.range (ℓ.outputs g x)) =
@@ -465,20 +329,6 @@ theorem Implementation.laidOn_of_cell {a : Adapter Q (words F T)}
   intro g p q hg _ _
   obtain ⟨x, hp, hq, hR⟩ := Lines.exists_cell hM e hg
   rw [hp, hq, hR]
-  exact h g x
-
-/-- A gate library with workspace is laid out on the tiles if each circuit is laid out in the cell
-of its gate. -/
-theorem Implementation.spotOn_of_cell {K : Alphabet Q} {L : Implementation G K s} {ℓ : Lines G d}
-    {ℓ' : Lines K d} (hM : 0 < M) (e : one ↪ Fin M)
-    (h : ∀ g x, LaidOut ℓ'.shape (L.body g)
-      (Set.range (Lattice.cellSite x (ℓ.dir g) : Lattice.Cell (ℓ.len g) M → Lattice d))
-      (fun i => Lattice.cellSite x (ℓ.dir g) (ℓ.source g i, e ()))
-      (fun i => Lattice.cellSite x (ℓ.dir g) (ℓ.target g i, e ()))) :
-    L.SpotOn (Lattice.tiles M hM e) ℓ.shape ℓ'.shape := by
-  intro g p q hg _ _
-  obtain ⟨x, rfl, rfl⟩ := Lines.shape_iff.mp hg
-  rw [Lines.cover_eq_cell]
   exact h g x
 
 /-- A reader is laid out on every tile if it is laid out on the tile of the origin. -/

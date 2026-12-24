@@ -454,17 +454,6 @@ theorem refBranch_mulVec (r : ZMod p) (ψ : Data I p × R → ℂ) (y : Data I p
   simp only [refBranch, Matrix.kronecker_apply, Matrix.one_apply, mul_ite, mul_one, mul_zero,
     ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
 
-/-- The actual physical branch leaves an arbitrary live reference in
-place, even when it is entangled with the candidate. -/
-theorem physicalReference_ket (js : List I) (hn : js.Nodup) (hall : ∀ i, i ∈ js)
-    (q : (schedule p js).Index) (ψ : Data I p × R → ℂ) (y : Data I p) (t : R) :
-    ((physicalBranch p js q ⊗ₖ (1 : Matrix R R ℂ)) *ᵥ ψ) (y, t) =
-      (p : ℂ)⁻¹ * ∑ a, QuditPauli.phaseChar p (-(outcome p js q * a)) *
-        ψ (backShift p a y, t) := by
-  rw [physicalBranch_eq p js hn hall]
-  exact (refBranch_mulVec p (outcome p js q) ψ y t).trans
-    (branch_mulVec p (outcome p js q) _ y)
-
 /-- Exact unnormalized mixed-state map, with the trace of the output
 giving the probability weight of the branch. -/
 theorem physicalReference_map (js : List I) (hn : js.Nodup) (hall : ∀ i, i ∈ js)
@@ -585,30 +574,6 @@ theorem leaf_ditFault_ne_cat (i : J) {e : ZMod p} (he : e ≠ 0) :
   simp only [ditFault, Pi.zero_apply, zero_sub, catKet, partialCat,
     ite_eq_right noSupport, ite_eq_left yesSupport] at hzero
   exact hamp hzero.symm
-
-/-- Any nonzero single-wire phase after preparation is rejected by the
-otherwise ideal physical probe. No amplitude survives a zero report. -/
-theorem phase_fault_rejected (js : List (Site J)) (hn : js.Nodup) (hall : ∀ i, i ∈ js)
-    (i : Site J) {z : ZMod p} (hz : z ≠ 0)
-    (q : (schedule p js).Index) (hr : outcome p js q = 0) :
-    physicalBranch p js q *ᵥ shiftedCat p i z = 0 := by
-  funext y
-  rw [physicalBranch_eq p js hn hall, hr, branch_on_sector p 0 z _ (phase_cat_sector p i z)]
-  exact ite_eq_right (by simpa [eq_comm] using hz)
-
-/-- Connect the rejected branch to the actual one-site phase insertion
-in the native cat preparation, across its candidate output basis. -/
-theorem native_phase_fault_rejected (catOrder : List J) (hc : catOrder.Nodup)
-    (hcat : ∀ i, i ∈ catOrder) (probeOrder : List (Site J)) (hp : probeOrder.Nodup)
-    (hprobe : ∀ i, i ∈ probeOrder) (i : Site J) {z : ZMod p} (hz : z ≠ 0)
-    (q : (schedule p probeOrder).Index) (hr : outcome p probeOrder q = 0)
-    (b : (withPhase p catOrder i z).Index) (u : Config (EmptySystem J)) :
-    physicalBranch p probeOrder q *ᵥ (fun x => (withPhase p catOrder i z).kraus KrausGate.ev b x u)
-      = 0 := by
-  have hk : (fun x => (withPhase p catOrder i z).kraus KrausGate.ev b x u) = shiftedCat p i z :=
-    funext fun x => withPhase_kraus p catOrder hc hcat i z b x u
-  rw [hk]
-  exact phase_fault_rejected p probeOrder hp hprobe i hz q hr
 
 /-- A concrete undetected corruption at the same input cut. The
 accepted branch retains the changed candidate. -/

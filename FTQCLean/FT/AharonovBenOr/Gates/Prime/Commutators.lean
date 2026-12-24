@@ -47,10 +47,6 @@ theorem root_pow : root p ^ p = 1 := by
   rw [root, ← AddChar.map_nsmul_eq_pow]
   simp [AddChar.map_zero_eq_one]
 
-theorem root_primitive : IsPrimitiveRoot (root p) p :=
-  IsPrimitiveRoot.iff_orderOf.mpr (orderOf_eq_prime root_pow fun h => one_ne_zero (α := F)
-    (QuditPauli.phaseChar_injective p (h.trans (AddChar.map_zero_eq_one _).symm)))
-
 theorem root_norm : ‖root p‖ = 1 :=
   Complex.norm_eq_one_of_pow_eq_one root_pow (Fact.out : p.Prime).ne_zero
 
@@ -226,11 +222,6 @@ theorem lemma7 (h : ‖w‖ = 1) (hv : Perp (flat i) v) :
   have h₂ : star (ray i) ⬝ᵥ v = 0 := hv _ (Submodule.subset_span (.inr rfl))
   rw [loop_mulVec, back, h₁, h₂]
   simp
-
-/-- `Y_i` is the commutator with the inverse root. -/
-theorem loop_inverse (h : ‖w‖ = 1) (h' : ‖w⁻¹‖ = 1) :
-    loop i w⁻¹ h' = wave p * (flag i w h)⁻¹ * (wave p)⁻¹ * flag i w h := by
-  rw [loop, ← flag_inv h h', inv_inv]
 
 end
 

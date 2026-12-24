@@ -781,18 +781,6 @@ theorem nativeHead_mulVec_of_lt (α : Word I p) (hα : Function.Injective α)
     rotate13_tensor]
   rw [hFourier]
 
-theorem nativeHead_mulVec (α : Word I p) (hα : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (u : Word I p) (ψ : R → ℂ) :
-    nativeHead p R α hα h₀ e u *ᵥ ψ =
-      let C := (zeroLabelCode α h₀ d).toAddSubgroup
-      let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
-      headTensor p ψ (syndromeTarget D) (syndromeTarget C) (syndromeTarget D)
-        (shifted p C u) (syndromeTarget C) := by
-  have h := nativeHead_mulVec_of_lt p α hα h₀ e (by omega) u ψ
-  rw [show Fintype.card I - d = 2 * d + 1 by omega] at h
-  exact h
-
 section ByCoordinate
 
 local notation "Dit" => ZMod p

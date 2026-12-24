@@ -414,10 +414,8 @@ import FTQCLean.FT.AharonovBenOr.Foundation.SupportedChannel
 import FTQCLean.FT.AharonovBenOr.Gadget.Cat.CheckBits
 import FTQCLean.FT.AharonovBenOr.Gadget.Cat.Comparators
 import FTQCLean.FT.AharonovBenOr.Gadget.Cat.DataCoupling
-import FTQCLean.FT.AharonovBenOr.Gadget.Cat.PauliHistories
 import FTQCLean.FT.AharonovBenOr.Gadget.Cat.PhaseProbe
 import FTQCLean.FT.AharonovBenOr.Gadget.Cat.Preparation
-import FTQCLean.FT.AharonovBenOr.Gadget.Cat.Readout
 import FTQCLean.FT.AharonovBenOr.Gadget.Cat.Verification
 import FTQCLean.FT.AharonovBenOr.Gadget.Factory.BackAction
 import FTQCLean.FT.AharonovBenOr.Gadget.Factory.BranchSupport
@@ -526,13 +524,9 @@ import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.PolynomialCSS
 import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.PolynomialCorrection
 import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.PolynomialFeedbackCircuit
 import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.PrivateReports
-import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.QuditPolynomialThreshold
-import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.QuditSpreadProtocol
-import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.QuditVerifiedFactory
 import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.RepeatedExtraction
 import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.SUMSyndrome
 import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.SpreadLevelReduction
-import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.SyndromeReset
 import FTQCLean.FT.AharonovBenOr.Gadget.Target.Accuracy
 import FTQCLean.FT.AharonovBenOr.Gadget.Target.ActiveCompleteness
 import FTQCLean.FT.AharonovBenOr.Gadget.Target.DataRotation

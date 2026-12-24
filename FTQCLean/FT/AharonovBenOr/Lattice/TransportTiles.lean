@@ -52,9 +52,6 @@ theorem cover_mono {R R' : Set X} (h : R ⊆ R') : t.cover R ⊆ t.cover R' :=
 
 theorem cover_singleton (x : X) : t.cover {x} = t.tile x := Set.biUnion_singleton _ _
 
-theorem cover_union (R R' : Set X) : t.cover (R ∪ R') = t.cover R ∪ t.cover R' :=
-  Set.biUnion_union _ _ _
-
 theorem cover_iUnion {I : Type} (R : I → Set X) : t.cover (⋃ i, R i) = ⋃ i, t.cover (R i) := by
   ext y
   simp only [mem_cover, Set.mem_iUnion]
@@ -247,16 +244,6 @@ theorem LaidOut.implement {G H : Alphabet Q} {L : Implementation G H s} {t : Til
     {p : A → X} {q : B → X} (h : LaidOut σ u R p q) :
     LaidOut σ' (L.expand u) (t.cover R) (fun i => t.seat (p i) ()) (fun i => t.seat (q i) ()) :=
   h.spotted t L.expand (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ _ => rfl)
-    fun j g p q hg hp hq => (laidOut_index (Prod.mk j)).mpr (hL g p q hg hp hq)
-
-/-- Compilation on the same sites, without workspace. -/
-theorem LaidOut.implement_same {G H : Alphabet Q} {L : Implementation G H s} {σ : Shape G X}
-    {σ' : Shape H X}
-    (hL : ∀ g p q, σ g p q → p.Injective → q.Injective →
-      LaidOut σ' (L.body g) (Set.range p ∪ Set.range q) p q)
-    {u : Net G J A B} {R : Set X} {p : A → X} {q : B → X} (h : LaidOut σ u R p q) :
-    LaidOut σ' (L.expand u) R p q :=
-  h.map L.expand (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ _ => rfl)
     fun j g p q hg hp hq => (laidOut_index (Prod.mk j)).mpr (hL g p q hg hp hq)
 
 /-- The numbered compiled circuit has the placement of the expanded one. -/
