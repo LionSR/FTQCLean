@@ -1717,3 +1717,13 @@ import FTQCLean.FT.Counting.ClusterDecoderLimit
 import FTQCLean.FT.LocalMemoryWindow
 import FTQCLean.FT.UnionFind.SharpCircuit
 import FTQCLean.FT.UnionFind.SharpToric
+import FTQCLean.Classical.EnergyBarrier.HGP3CSS
+import FTQCLean.Clifford.TCount.HadamardFree
+import FTQCLean.Codes.Quantum.TwoBlockTransversalSqrtT
+import FTQCLean.FT.Counting.ClusterDecoderTopological
+import FTQCLean.FT.Counting.QuantumClusterLimit
+import FTQCLean.FT.NoGo.LevelBound
+import FTQCLean.FT.Postselection.FowlerCircuit
+import FTQCLean.FT.RG.Threshold
+import FTQCLean.FT.RingParity
+import FTQCLean.FT.VerifiedCat.Circuit
