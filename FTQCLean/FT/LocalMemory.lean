@@ -28,9 +28,10 @@ The decoder `machine D L T R` is a cellular automaton on the `D`-dimensional lat
 and measurements, with `r = 8 e (D+1) q ≤ 1/2`, the state after `T + 1` rounds and all corrections
 has a syndrome or a logical error with probability at most `(T+1) L^D (r^L + r^(R+1))`.
 
-With `R` of order `log ((T+1) L^D / δ)` this is `δ` plus the term `exp(-Ω(L))`, with latency and
-memory polylogarithmic in `T L / δ`. With `R = L` it is `(T+1) L^D exp(-Ω(L))`, with latency `O(L²)`
-rounds.
+With `R` of order `log ((T+1) L^D / δ)` this is at most `δ + (T+1) L^D exp(-Ω(L))`, with latency and
+memory polylogarithmic in `T L / δ`; an explicit form is `prob_memory_fail_log_le` in
+`FTQCLean/FT/LocalMemoryWindow.lean`. With `R = L` it is `(T+1) L^D exp(-Ω(L))`, with latency
+`O(L²)` rounds.
 
 ## The model
 
@@ -434,29 +435,37 @@ theorem stSyn_change (z : Fault D L T → F2) :
   rw [relBd_eq_outcome]
   rfl
 
+/-- If the corrections are those of the union-find decoder and it is successful, the residual error
+has no syndrome and no winding. -/
+theorem residual_of_eq {z : Fault D L T → F2} {c : Fin (T + 1) → Site D L × Fin D → F2}
+    (h1 : ∀ s e, c s e =
+      Automaton.ufCorr stEnds stOpen stNumber (relBd stEnds stOpen z) ∅ (.inl (e, s)))
+    (h2 : z + Automaton.ufCorr stEnds stOpen stNumber (relBd stEnds stOpen z) ∅ ∈
+      stNoWinding D L T) :
+    relBd ends noOpen (accum z T + ∑ s, c s) = 0 ∧ accum z T + ∑ s, c s ∈ noWinding D L := by
+  set C := Automaton.ufCorr stEnds stOpen stNumber (relBd stEnds stOpen z) ∅ with hC
+  have h3 : accum z T + ∑ s, c s = proj D L T (z + C) := by
+    rw [accum_last, map_add]
+    congr 1
+    funext e
+    rw [Finset.sum_apply]
+    exact sum_congr rfl fun s _ => h1 s e
+  have h4 : relBd stEnds stOpen C = relBd stEnds stOpen z := by
+    rw [hC, ← Automaton.run_out_final stNumber_injective 0 0 le_rfl]
+    exact Automaton.relBd_run_out stNumber_injective 0 0 le_rfl _ _
+  refine ⟨?_, h3 ▸ h2⟩
+  rw [h3]
+  funext x
+  rw [relBd_proj, map_add, h4, F2.vec_add_self]
+  simp
+
 /-- If the automaton returns the union-find correction and this is successful, so is the memory. -/
 theorem not_fails (hD : 0 < D) {R : ℕ} {z : Fault D L T → F2}
     (h1 : (Automaton.run stEnds stOpen stNumber (relBd stEnds stOpen z) ∅ R (3 * R)
       (steps R)).out = Automaton.ufCorr stEnds stOpen stNumber (relBd stEnds stOpen z) ∅)
     (h2 : z + Automaton.ufCorr stEnds stOpen stNumber (relBd stEnds stOpen z) ∅ ∈
-      stNoWinding D L T) : ¬ Fails hD L T R z := by
-  set C := Automaton.ufCorr stEnds stOpen stNumber (relBd stEnds stOpen z) ∅ with hC
-  have h3 : accum z T + ∑ s : Fin (T + 1), correction hD L T R (outcome z) s =
-      proj D L T (z + C) := by
-    rw [accum_last, map_add]
-    congr 1
-    funext e
-    rw [Finset.sum_apply]
-    refine sum_congr rfl fun s _ => ?_
-    rw [correction_eq, stRun, stSyn_change, h1]
-  have h4 : relBd stEnds stOpen C = relBd stEnds stOpen z := by
-    rw [hC, ← Automaton.run_out_final stNumber_injective 0 0 le_rfl]
-    exact Automaton.relBd_run_out stNumber_injective 0 0 le_rfl _ _
-  refine not_not.2 ⟨?_, h3 ▸ h2⟩
-  rw [h3]
-  funext x
-  rw [relBd_proj, map_add, h4, F2.vec_add_self]
-  simp
+      stNoWinding D L T) : ¬ Fails hD L T R z :=
+  not_not.2 (residual_of_eq (fun s e => by rw [correction_eq, stRun, stSyn_change, h1]) h2)
 
 /-- The output after `A` steps is not that of the union-find decoder, for some faults in `Φ`. -/
 def Late (D L T R : ℕ) [NeZero L] (Φ : Finset (Fault D L T)) : Prop :=
@@ -495,6 +504,24 @@ theorem card_fault_le (D L T : ℕ) [NeZero L] :
     nlinarith [Nat.zero_le (L ^ D)]
   exact_mod_cast this
 
+/-- The prefactor of the bounds for the space-time graph. -/
+theorem prefactor_le (D L T : ℕ) [NeZero L] {r : ℝ} (hr0 : 0 ≤ r) (hr2 : r ≤ 1 / 2) (k : ℕ) :
+    (Fintype.card (Fault D L T) : ℝ) / (Real.exp 1 * ((4 * (D + 1) : ℕ) : ℝ)) * r ^ k / (1 - r) ≤
+      (T + 1) * (L : ℝ) ^ D * r ^ k := by
+  have he : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp zero_le_one
+  have h1 := card_fault_le D L T
+  have h2 : (Fintype.card (Fault D L T) : ℝ) / (Real.exp 1 * ((4 * (D + 1) : ℕ) : ℝ)) ≤
+      (T + 1) * (L : ℝ) ^ D / 2 := by
+    rw [div_le_iff₀ (by positivity)]
+    push_cast
+    have h3 : (0 : ℝ) ≤ (T + 1) * (L : ℝ) ^ D * (D + 1) := by positivity
+    nlinarith
+  rw [div_le_iff₀ (by linarith)]
+  have h3 : (0 : ℝ) ≤ r ^ k := by positivity
+  calc _ ≤ (T + 1) * (L : ℝ) ^ D / 2 * r ^ k := by gcongr
+    _ = (T + 1) * (L : ℝ) ^ D * r ^ k * (1 / 2) := by ring
+    _ ≤ _ := by gcongr; linarith
+
 open Classical in
 /-- **A quantum memory with a local real-time decoder.** Let the errors on the edges in the rounds
 `0, …, T` and the wrong outcomes be local stochastic with rate `p ≤ q^6`, where
@@ -517,23 +544,7 @@ theorem prob_memory_fail_le (hD : 0 < D) (hL : 2 ≤ L) {R : ℕ} (hR : 1 ≤ R)
     nlinarith
   have hr1 : 2 * Real.exp 1 * ((4 * (D + 1) : ℕ) : ℝ) * q < 1 := by rw [hrr]; linarith
   have hdeg := st_card_neighbor_le (L := L) (T := T) hD
-  -- the common prefactor
-  have hpre : ∀ k : ℕ, (Fintype.card (Fault D L T) : ℝ) /
-      (Real.exp 1 * ((4 * (D + 1) : ℕ) : ℝ)) * r ^ k / (1 - r) ≤
-        (T + 1) * (L : ℝ) ^ D * r ^ k := by
-    intro k
-    have h1 := card_fault_le D L T
-    have h2 : (Fintype.card (Fault D L T) : ℝ) / (Real.exp 1 * ((4 * (D + 1) : ℕ) : ℝ)) ≤
-        (T + 1) * (L : ℝ) ^ D / 2 := by
-      rw [div_le_iff₀ (by positivity)]
-      push_cast
-      have h3 : (0 : ℝ) ≤ (T + 1) * (L : ℝ) ^ D * (D + 1) := by positivity
-      nlinarith
-    rw [div_le_iff₀ (by linarith)]
-    have h3 : (0 : ℝ) ≤ r ^ k := by positivity
-    calc _ ≤ (T + 1) * (L : ℝ) ^ D / 2 * r ^ k := by gcongr
-      _ = (T + 1) * (L : ℝ) ^ D * r ^ k * (1 / 2) := by ring
-      _ ≤ _ := by gcongr; linarith
+  have hpre := prefactor_le D L T hr0 hr2
   have hlate := Automaton.prob_late_le (O := stOpen) (num := stNumber)
     (stNumber_injective (D := D) (L := L) (T := T)) hdeg (by omega) h hp0 hq0 hq1 hpq hr1 hR
   have hfail := Automaton.prob_run_fail_le (O := stOpen) (num := stNumber)
