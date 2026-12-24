@@ -116,18 +116,20 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 noncomputable def measProj (P : Pauli ι) (b : F2) : Matrix (ι → F2) (ι → F2) ℂ :=
   (1 / 2 : ℂ) • (1 + toMatrix (signed b P))
 
-private theorem measProj_isHermitian {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
+/-- The projection of a measurement is Hermitian. -/
+theorem measProj_isHermitian {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
     (measProj P b).IsHermitian := by
   have hhalf : star (1 / 2 : ℂ) = 1 / 2 := by norm_num
   rw [measProj, Matrix.IsHermitian, Matrix.conjTranspose_smul, hhalf, Matrix.conjTranspose_add,
     Matrix.conjTranspose_one, (isHermitian_toMatrix_iff.2 (isHermitian_signed hP)).eq]
 
-private theorem toMatrix_signed_mul_measProj {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
+theorem toMatrix_signed_mul_measProj {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
     toMatrix (signed b P) * measProj P b = measProj P b := by
   rw [measProj, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one,
     toMatrix_mul_self_of_isHermitian (isHermitian_signed hP), add_comm]
 
-private theorem measProj_mul_self {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
+/-- The projection of a measurement is idempotent. -/
+theorem measProj_mul_self {P : Pauli ι} (hP : P.IsHermitian) (b : F2) :
     measProj P b * measProj P b = measProj P b := by
   calc measProj P b * measProj P b
       = (1 / 2 : ℂ) • (1 + toMatrix (signed b P)) * measProj P b := rfl

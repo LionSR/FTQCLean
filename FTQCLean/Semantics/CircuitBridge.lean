@@ -131,48 +131,16 @@ section PauliProjHelpers
 
 variable {Q : Type*} [Fintype Q] [DecidableEq Q]
 
-omit [DecidableEq Q] in
-theorem isHermitian_signed {b : F2} {P : Pauli Q} (hP : P.IsHermitian) :
-    (Pauli.signed b P).IsHermitian := by
-  rcases F2.eq_zero_or_eq_one b with rfl | rfl
-  · simpa using hP
-  · rw [Pauli.signed_one, GenPauli.isHermitian_iff_mul_self, neg_mul_neg]
-    exact GenPauli.isHermitian_iff_mul_self.1 hP
-
-theorem measProj_isHermitian {P : Pauli Q} (hP : P.IsHermitian) (b : F2) :
-    (Pauli.measProj P b).IsHermitian := by
-  have hhalf : star (1 / 2 : ℂ) = 1 / 2 := by norm_num
-  rw [Pauli.measProj, Matrix.IsHermitian, Matrix.conjTranspose_smul, hhalf,
-    Matrix.conjTranspose_add, Matrix.conjTranspose_one,
-    (Pauli.isHermitian_toMatrix_iff.2 (isHermitian_signed hP)).eq]
-
-theorem toMatrix_signed_mul_measProj {P : Pauli Q} (hP : P.IsHermitian) (b : F2) :
-    Pauli.toMatrix (Pauli.signed b P) * Pauli.measProj P b = Pauli.measProj P b := by
-  rw [Pauli.measProj, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one,
-    Pauli.toMatrix_mul_self_of_isHermitian (isHermitian_signed hP), add_comm]
-
 theorem measProj_mul_toMatrix_signed {P : Pauli Q} (hP : P.IsHermitian) (b : F2) :
     Pauli.measProj P b * Pauli.toMatrix (Pauli.signed b P) = Pauli.measProj P b := by
   rw [Pauli.measProj, Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul,
-    Pauli.toMatrix_mul_self_of_isHermitian (isHermitian_signed hP), add_comm]
-
-theorem measProj_mul_self {P : Pauli Q} (hP : P.IsHermitian) (b : F2) :
-    Pauli.measProj P b * Pauli.measProj P b = Pauli.measProj P b := by
-  calc Pauli.measProj P b * Pauli.measProj P b
-      = (1 / 2 : ℂ) • (1 + Pauli.toMatrix (Pauli.signed b P)) * Pauli.measProj P b := rfl
-    _ = (1 / 2 : ℂ) • (Pauli.measProj P b +
-          Pauli.toMatrix (Pauli.signed b P) * Pauli.measProj P b) := by
-        rw [Matrix.smul_mul, Matrix.add_mul, Matrix.one_mul]
-    _ = (1 / 2 : ℂ) • ((2 : ℂ) • Pauli.measProj P b) := by
-        rw [toMatrix_signed_mul_measProj hP b, two_smul]
-    _ = Pauli.measProj P b := by
-        rw [smul_smul, show (1 / 2 : ℂ) * 2 = 1 by norm_num, one_smul]
+    Pauli.toMatrix_mul_self_of_isHermitian (Pauli.isHermitian_signed hP), add_comm]
 
 /-- The two measurement projections of a Hermitian Pauli operator resolve the identity. -/
 theorem measProj_sum_eq_one {P : Pauli Q} (hP : P.IsHermitian) :
     ∑ b : F2, (Pauli.measProj P b)ᴴ * Pauli.measProj P b = 1 := by
   have hterm : ∀ b : F2, (Pauli.measProj P b)ᴴ * Pauli.measProj P b = Pauli.measProj P b :=
-    fun b ↦ by rw [(measProj_isHermitian hP b).eq, measProj_mul_self hP b]
+    fun b ↦ by rw [(Pauli.measProj_isHermitian hP b).eq, Pauli.measProj_mul_self hP b]
   simp_rw [hterm]
   have hsum : (∑ b : F2, Pauli.measProj P b) = Pauli.measProj P 0 + Pauli.measProj P 1 :=
     Fin.sum_univ_two (Pauli.measProj P)
