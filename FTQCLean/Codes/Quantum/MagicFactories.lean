@@ -1785,39 +1785,39 @@ theorem logicalZErrProb_nonneg (C : CSSCode ι) {p : ℝ} (hp0 : 0 ≤ p) (hp1 :
   classical
   exact Finset.sum_nonneg fun Φ _ => faultWeight_nonneg (fun _ => hp0) (fun _ => hp1) Φ
 
-/-- **Quadratic error-suppression upper bound for any `d_Z ≥ 2` CSS code**: if `C.ZDistGE 2`, then
-every undetected logical `Z` error has fault weight at least `2`, so under independent noise of
-rate `0 ≤ p ≤ 1`, `C.logicalZErrProb p ≤ (|ι|.choose 2) * p ^ 2` (zero linear term). -/
-theorem logicalZErrProb_le_choose_two_of_zDistGE_two (C : CSSCode ι) (hd : C.ZDistGE 2)
-    {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
-    C.logicalZErrProb p ≤ ((Fintype.card ι).choose 2 : ℝ) * p ^ 2 := by
+/-- **Order-`d` error suppression**: if every undetected logical `Z` error has weight at least `d`
+(`C.ZDistGE d`, `1 ≤ d`), then under independent `Z` noise of rate `0 ≤ p ≤ 1` the probability
+of an undetected logical error is at most `(n choose d) p^d`. -/
+theorem logicalZErrProb_le_choose_of_zDistGE (C : CSSCode ι) {d : ℕ} (hd1 : 1 ≤ d)
+    (hd : C.ZDistGE d) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+    C.logicalZErrProb p ≤ ((Fintype.card ι).choose d : ℝ) * p ^ d := by
   classical
   have hls := isLocalStochastic_faultWeight (p := fun _ : ι => p) (fun _ => hp0) (fun _ => hp1)
   have hsub : (univ.filter fun Φ : Finset ι => faultVec Φ ∈ C.C_X.dual ∧ faultVec Φ ∉ C.C_Z) ⊆
-      univ.filter fun Φ : Finset ι => 1 < #(Φ ∩ univ) := by
+      univ.filter fun Φ : Finset ι => d - 1 < #(Φ ∩ univ) := by
     intro Φ hΦ
     obtain ⟨hmem, hnot⟩ := (Finset.mem_filter.1 hΦ).2
     refine Finset.mem_filter.2 ⟨Finset.mem_univ Φ, ?_⟩
     rw [Finset.inter_univ]
     by_contra hle
-    push Not at hle
-    have hlt : hammingNorm (faultVec Φ) < 2 := by
-      rw [hammingNorm_faultVec]; omega
+    have hlt : hammingNorm (faultVec Φ) < d := by
+      rw [hammingNorm_faultVec]
+      omega
     exact hnot (hd (faultVec Φ) hmem hlt)
   have h1 : C.logicalZErrProb p ≤
-      ∑ Φ with 1 < #(Φ ∩ (univ : Finset ι)), faultWeight (fun _ => p) Φ :=
+      ∑ Φ with d - 1 < #(Φ ∩ (univ : Finset ι)), faultWeight (fun _ => p) Φ :=
     Finset.sum_le_sum_of_subset_of_nonneg hsub fun Φ _ _ =>
       faultWeight_nonneg (fun _ => hp0) (fun _ => hp1) Φ
-  have h2 := hls.sum_card_inter_le (univ : Finset ι) 1 (q := p) (fun _ _ => le_rfl)
-  simpa using h1.trans h2
+  have h2 := hls.sum_card_inter_le (univ : Finset ι) (d - 1) (q := p) (fun _ _ => le_rfl)
+  rw [Nat.sub_add_cancel hd1, card_univ] at h2
+  exact h1.trans h2
 
-/-- Post-selected quadratic error bound for any `d_Z ≥ 2` CSS code: for
-`0 ≤ p ≤ 1 / (2 * |ι|)`, `C.logicalZErrProb p / C.acceptProb p ≤ |ι| * (|ι| - 1) * p ^ 2`. -/
-theorem postSelectedErr_le_of_zDistGE_two (C : CSSCode ι) (hd : C.ZDistGE 2)
+/-- **Post-selected order-`d` error suppression**: for `0 ≤ p ≤ 1 / (2n)`, the output error rate
+of a distillation round on a code with `C.ZDistGE d` is at most `2 (n choose d) p^d`. -/
+theorem postSelectedErr_le_of_zDistGE (C : CSSCode ι) {d : ℕ} (hd1 : 1 ≤ d) (hd : C.ZDistGE d)
     (hne : 0 < Fintype.card ι) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ 1 / (2 * (Fintype.card ι : ℝ))) :
-    C.logicalZErrProb p / C.acceptProb p ≤
-      (Fintype.card ι : ℝ) * ((Fintype.card ι - 1 : ℕ) : ℝ) * p ^ 2 := by
+    C.logicalZErrProb p / C.acceptProb p ≤ 2 * ((Fintype.card ι).choose d : ℝ) * p ^ d := by
   have hn_pos : (0 : ℝ) < (Fintype.card ι : ℝ) := Nat.cast_pos.2 hne
   have hn_ge1 : (1 : ℝ) ≤ (Fintype.card ι : ℝ) := by exact_mod_cast hne
   have hp1 : p ≤ 1 := by
@@ -1831,19 +1831,35 @@ theorem postSelectedErr_le_of_zDistGE_two (C : CSSCode ι) (hd : C.ZDistGE 2)
       _ = 1 / 2 := by field_simp
   have hacc : (1 / 2 : ℝ) ≤ C.acceptProb p :=
     calc (1 / 2 : ℝ) ≤ 1 - (Fintype.card ι : ℝ) * p := by linarith
-      _ ≤ (1 - p) ^ Fintype.card ι := CSSCode.one_sub_mul_le_one_sub_pow hp1 (Fintype.card ι)
+      _ ≤ (1 - p) ^ Fintype.card ι := one_sub_mul_le_one_sub_pow hp1 (Fintype.card ι)
       _ ≤ C.acceptProb p := C.acceptProb_ge hp0 hp1
   have hacc_pos : 0 < C.acceptProb p := by linarith
-  have hnum := C.logicalZErrProb_le_choose_two_of_zDistGE_two hd hp0 hp1
-  have hch : (2 : ℝ) * ((Fintype.card ι).choose 2 : ℝ) =
-      (Fintype.card ι : ℝ) * ((Fintype.card ι - 1 : ℕ) : ℝ) := by
-    exact_mod_cast two_mul_choose_two (Fintype.card ι)
+  have hnum := C.logicalZErrProb_le_choose_of_zDistGE hd1 hd hp0 hp1
   rw [div_le_iff₀ hacc_pos]
-  calc C.logicalZErrProb p ≤ ((Fintype.card ι).choose 2 : ℝ) * p ^ 2 := hnum
-    _ = ((Fintype.card ι : ℝ) * ((Fintype.card ι - 1 : ℕ) : ℝ) * p ^ 2) * (1 / 2) := by
-        rw [← hch]; ring
-    _ ≤ ((Fintype.card ι : ℝ) * ((Fintype.card ι - 1 : ℕ) : ℝ) * p ^ 2) * C.acceptProb p :=
+  calc C.logicalZErrProb p ≤ ((Fintype.card ι).choose d : ℝ) * p ^ d := hnum
+    _ = (2 * ((Fintype.card ι).choose d : ℝ) * p ^ d) * (1 / 2) := by ring
+    _ ≤ (2 * ((Fintype.card ι).choose d : ℝ) * p ^ d) * C.acceptProb p :=
         mul_le_mul_of_nonneg_left hacc (by positivity)
+
+/-- **Quadratic error-suppression upper bound for any `d_Z ≥ 2` CSS code**: if `C.ZDistGE 2`, then
+every undetected logical `Z` error has fault weight at least `2`, so under independent noise of
+rate `0 ≤ p ≤ 1`, `C.logicalZErrProb p ≤ (|ι|.choose 2) * p ^ 2` (zero linear term). -/
+theorem logicalZErrProb_le_choose_two_of_zDistGE_two (C : CSSCode ι) (hd : C.ZDistGE 2)
+    {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+    C.logicalZErrProb p ≤ ((Fintype.card ι).choose 2 : ℝ) * p ^ 2 :=
+  C.logicalZErrProb_le_choose_of_zDistGE one_le_two hd hp0 hp1
+
+/-- Post-selected quadratic error bound for any `d_Z ≥ 2` CSS code: for
+`0 ≤ p ≤ 1 / (2 * |ι|)`, `C.logicalZErrProb p / C.acceptProb p ≤ |ι| * (|ι| - 1) * p ^ 2`. -/
+theorem postSelectedErr_le_of_zDistGE_two (C : CSSCode ι) (hd : C.ZDistGE 2)
+    (hne : 0 < Fintype.card ι) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p ≤ 1 / (2 * (Fintype.card ι : ℝ))) :
+    C.logicalZErrProb p / C.acceptProb p ≤
+      (Fintype.card ι : ℝ) * ((Fintype.card ι - 1 : ℕ) : ℝ) * p ^ 2 := by
+  refine (C.postSelectedErr_le_of_zDistGE one_le_two hd hne hp0 hp).trans_eq ?_
+  rw [← Nat.cast_mul, ← two_mul_choose_two]
+  push_cast
+  ring
 
 end CSSCode
 
