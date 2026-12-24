@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Network.Channel.Links
+import FTQCLean.Quantum.Channel.NearIdentity
 import QICLean.Algebra.Kronecker.TensorMap
 import QICLean.Channel.Dilation.KrausFamilyTraceNorm
 import QICLean.Analysis.Norm.KroneckerOperatorNorm
@@ -549,75 +550,54 @@ variable {Q A B C D S : Ports} {G : Alphabet Q}
 variable {q a b : ℝ}
 
 /-!
-## Stabilized trace-norm bounds for the physical noise model
+## Upper bounds for the diamond norm
 
-The bound in (2.4) is tested on every matrix with every finite
-reference. We only need upper bounds. There is no choice of a
-maximizing state or assumption of positivity for a difference.
+`Diamond L q` says that the diamond norm `IndependentNoise.diamondNorm` of `L` is at most `q`.
+The lemmas are its triangle inequality, submultiplicativity and invariance, in the form
+in which bounds are added and multiplied along a circuit.
 -/
 
 section
 
 abbrev Process (X Y : Type) := Matrix X X ℂ →ₗ[ℂ] Matrix Y Y ℂ
 
-/-- The complete trace norm of the complex-linear map is at most `q`. -/
+/-- The diamond norm of `L` is at most `q`. -/
 def Diamond [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
     (L : Process X Y) (q : ℝ) : Prop :=
-  ∀ (R : Type) [Fintype R] [DecidableEq R] (M : Matrix (X × R) (X × R) ℂ),
-    rectangularTraceNorm (tensorMapIdLM L M) ≤ q * rectangularTraceNorm M
-
-theorem product_ext [Finite X] [Finite Y]
-    {L H : Process (X × Y) Z} (h : ∀ (M : Matrix X X ℂ) (N : Matrix Y Y ℂ),
-      L (M ⊗ₖ N) = H (M ⊗ₖ N)) : L = H := by
-  classical
-  let := Fintype.ofFinite X
-  let := Fintype.ofFinite Y
-  apply LinearMap.ext
-  intro U
-  rw [Matrix.matrix_eq_sum_single U]
-  simp only [map_sum]
-  refine sum_congr rfl fun ⟨i,j⟩ _ => sum_congr rfl fun ⟨k,l⟩ _ => ?_
-  simpa only [Matrix.single_kronecker_single, mul_one] using
-    h (Matrix.single i k (U (i,j) (k,l))) (Matrix.single j l 1)
+  IndependentNoise.diamondNorm L ≤ q
 
 variable [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y] {L : Process X Y}
 
+theorem Diamond.nonneg (h : Diamond L q) : 0 ≤ q :=
+  (IndependentNoise.diamondNorm_nonneg L).trans h
+
+/-- The bound with any reference system. -/
+theorem Diamond.test (h : Diamond L q) (R : Type) [Fintype R] [DecidableEq R]
+    (M : Matrix (X × R) (X × R) ℂ) :
+    rectangularTraceNorm (tensorMapIdLM L M) ≤ q * rectangularTraceNorm M :=
+  (IndependentNoise.rectangularTraceNorm_blockExt_le L M).trans
+    (mul_le_mul_of_nonneg_right h (rectangularTraceNorm_nonneg M))
+
+theorem Diamond.of_tests (hq : 0 ≤ q)
+    (h : ∀ (R : Type) [Fintype R] [DecidableEq R] (M : Matrix (X × R) (X × R) ℂ),
+      rectangularTraceNorm (tensorMapIdLM L M) ≤ q * rectangularTraceNorm M) : Diamond L q :=
+  IndependentNoise.diamondNorm_le hq (h X)
+
 theorem Diamond.comp [Fintype Z] [DecidableEq Z] {H : Process Y Z}
     (h : Diamond H a) (g : Diamond L b) (ha : 0 ≤ a) :
-    Diamond (H.comp L) (a * b) := by
-  intro R _ _ M
-  rw [tensorMapIdLM_comp, LinearMap.comp_apply, mul_assoc]
-  exact (h R _).trans (mul_le_mul_of_nonneg_left (g R M) ha)
+    Diamond (H.comp L) (a * b) :=
+  (IndependentNoise.diamondNorm_comp_le H L).trans
+    (mul_le_mul h g (IndependentNoise.diamondNorm_nonneg L) ha)
 
-theorem Diamond.mono (h : Diamond L a) (hab : a ≤ b) : Diamond L b := by
-  intro R _ _ M
-  exact (h R M).trans (mul_le_mul_of_nonneg_right hab (rectangularTraceNorm_nonneg M))
+theorem Diamond.mono (h : Diamond L a) (hab : a ≤ b) : Diamond L b := h.trans hab
 
-theorem Diamond.tp {D : KrausFamily X Y} (h : D.IsTP) : Diamond D.map 1 := by
-  intro R _ _ M
-  have he : tensorMapIdLM (δ := R) D.map = (D.tensorRight R).map := by
-    apply product_ext
-    intro U V
-    rw [tensorMapIdLM_apply, tensorMapId_kronecker, KrausFamily.tensorRight,
-      KrausFamily.map_prod, KrausFamily.map_single, Matrix.conjTranspose_one, Matrix.one_mul,
-      Matrix.mul_one]
-  rw [he, one_mul]
-  exact (h.tensorRight R).rectangularTraceNorm_map_le M
-
-theorem norm_ports (e : Y ≃ X) (M : Matrix X X ℂ) :
-    rectangularTraceNorm (M.submatrix e e) = rectangularTraceNorm M :=
-  rectangularTraceNorm_reindex e.symm e.symm M
+theorem Diamond.tp {D : KrausFamily X Y} (h : D.IsTP) : Diamond D.map 1 :=
+  IndependentNoise.diamondNorm_map_le_one h
 
 theorem Diamond.plain (h : Diamond L q) (M : Matrix X X ℂ) :
-    rectangularTraceNorm (L M) ≤ q * rectangularTraceNorm M := by
-  let i := Equiv.prodPUnit X
-  let o := Equiv.prodPUnit Y
-  have he : tensorMapIdLM L (M.submatrix i i) = (L M).submatrix o o := by
-    ext x y
-    rfl
-  have ht := h PUnit (M.submatrix i i)
-  rw [he, norm_ports, norm_ports] at ht
-  exact ht
+    rectangularTraceNorm (L M) ≤ q * rectangularTraceNorm M :=
+  (IndependentNoise.rectangularTraceNorm_map_le L M).trans
+    (mul_le_mul_of_nonneg_right h (rectangularTraceNorm_nonneg M))
 
 end
 
@@ -629,40 +609,24 @@ section
 
 variable [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y] {L H : Process X Y}
 
-theorem Diamond.add (h : Diamond L a) (g : Diamond H b) : Diamond (L + H) (a + b) := by
-  intro R _ _ M
-  have he : tensorMapIdLM (L + H) M = tensorMapIdLM L M + tensorMapIdLM H M := by
-    ext i j
-    rfl
-  rw [he, add_mul]
-  exact (rectangularTraceNorm_add_le _ _).trans (add_le_add (h R M) (g R M))
+theorem Diamond.add (h : Diamond L a) (g : Diamond H b) : Diamond (L + H) (a + b) :=
+  (IndependentNoise.diamondNorm_add_le L H).trans (add_le_add h g)
 
-theorem Diamond.scale (h : Diamond L q) (z : ℂ) : Diamond (z • L) (‖z‖ * q) := by
-  intro R _ _ M
-  have he : tensorMapIdLM (z • L) M = z • tensorMapIdLM L M := by
-    ext i j
-    rfl
-  rw [he, rectangularTraceNorm_smul, mul_assoc]
-  exact mul_le_mul_of_nonneg_left (h R M) (norm_nonneg z)
+theorem Diamond.scale (h : Diamond L q) (z : ℂ) : Diamond (z • L) (‖z‖ * q) :=
+  (IndependentNoise.diamondNorm_smul_le z L).trans (mul_le_mul_of_nonneg_left h (norm_nonneg z))
 
-theorem Diamond.neg (h : Diamond L q) : Diamond (-L) q := by
-  simpa using h.scale (-1)
+theorem Diamond.neg (h : Diamond L q) : Diamond (-L) q :=
+  (IndependentNoise.diamondNorm_neg L).trans_le h
 
-theorem Diamond.sub (h : Diamond L a) (g : Diamond H b) : Diamond (L - H) (a + b) := by
-  rw [sub_eq_add_neg]
-  exact h.add g.neg
+theorem Diamond.sub (h : Diamond L a) (g : Diamond H b) : Diamond (L - H) (a + b) :=
+  (IndependentNoise.diamondNorm_sub_le L H).trans (add_le_add h g)
 
 theorem Diamond.triangle {K : Process X Y} (h : Diamond (L - H) a)
     (g : Diamond (H - K) b) : Diamond (L - K) (a + b) := by
   simpa only [sub_add_sub_cancel] using h.add g
 
 theorem Diamond.refl (L : Process X Y) : Diamond (L - L) 0 := by
-  intro R _ _ M
-  have he : tensorMapIdLM (L - L) M = 0 := by
-    rw [sub_self]
-    ext i j
-    rfl
-  rw [he, rectangularTraceNorm_zero, zero_mul]
+  rw [sub_self, Diamond, IndependentNoise.diamondNorm_zero]
 
 end
 
@@ -675,25 +639,12 @@ section
 variable [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y] {L : Process X Y}
 
 theorem Diamond.reference (h : Diamond L q) (W : Type) [Fintype W] [DecidableEq W] :
-    Diamond (tensorMapIdLM (δ := W) L) q := by
-  intro R _ _ M
-  let i := Equiv.prodAssoc X W R
-  let o := Equiv.prodAssoc Y W R
-  have he : tensorMapIdLM (tensorMapIdLM L) M =
-      (tensorMapIdLM L (M.submatrix i.symm i.symm)).submatrix o o := by
-    ext x y
-    rfl
-  rw [he, norm_ports]
-  have hh := h (W × R) (M.submatrix i.symm i.symm)
-  rwa [norm_ports] at hh
+    Diamond (tensorMapIdLM (δ := W) L) q :=
+  (IndependentNoise.diamondNorm_blockExtLin_le L W).trans h
 
-theorem Diamond.transport (e : Y ≃ X) : Diamond (rebase e e) 1 := by
-  intro R _ _ M
-  let i := Equiv.prodCongr e (Equiv.refl R)
-  have he : tensorMapIdLM (rebase e e) M = M.submatrix i i := by
-    ext x y
-    rfl
-  rw [he, norm_ports, one_mul]
+theorem Diamond.transport (e : Y ≃ X) : Diamond (rebase e e) 1 :=
+  (IndependentNoise.diamondNorm_reindexConj_le e.symm (Equiv.refl Y) LinearMap.id).trans
+    IndependentNoise.diamondNorm_id_le
 
 theorem Diamond.route [Fintype W] [DecidableEq W] [Fintype Z] [DecidableEq Z]
     (h : Diamond L q) (e : W ≃ X) (d : Z ≃ Y) (hq : 0 ≤ q) :
@@ -750,89 +701,16 @@ variable {X Y : Type} [Fintype X] [DecidableEq X]
 local notation "Mat" => Matrix X X ℂ
 
 /-!
-## Two-sided ideal estimate for the trace norm
+## Operator approximation controls the diamond norm
 
-The test matrix need not be Hermitian. The proof also works with
-an empty reference system.
+A global phase is removed first. The factor two does not depend on the dimension.
 -/
-
-theorem trace_left (A M : Mat) :
-    rectangularTraceNorm (A * M) ≤ ‖A‖ * rectangularTraceNorm M := by
-  apply rectangularTraceNorm_le_of_forall_contraction
-  intro U hU
-  rw [Matrix.conjTranspose_mul, Matrix.mul_assoc]
-  have hn : ‖Aᴴ * U‖ ≤ ‖A‖ := by
-    refine (norm_mul_le _ _).trans ?_
-    rw [Matrix.l2_opNorm_conjTranspose]
-    exact mul_le_of_le_one_right (norm_nonneg _) hU
-  have h := norm_trace_mul_le_l2_opNorm_mul_rectangularTraceNorm Mᴴ (Aᴴ * U)
-  rw [rectangularTraceNorm_conjTranspose] at h
-  exact h.trans (mul_le_mul_of_nonneg_right hn (rectangularTraceNorm_nonneg M))
-
-theorem trace_both (A B M : Mat) {a b : ℝ} (ha : ‖A‖ ≤ a) (hb : ‖B‖ ≤ b) :
-    rectangularTraceNorm (A * M * Bᴴ) ≤ b * (a * rectangularTraceNorm M) := by
-  rw [← rectangularTraceNorm_conjTranspose, Matrix.conjTranspose_mul,
-    Matrix.conjTranspose_conjTranspose]
-  refine (trace_left B _).trans ?_
-  rw [rectangularTraceNorm_conjTranspose]
-  exact mul_le_mul hb ((trace_left A M).trans
-    (mul_le_mul_of_nonneg_right ha (rectangularTraceNorm_nonneg _)))
-    (rectangularTraceNorm_nonneg _) ((norm_nonneg _).trans hb)
-
-theorem trace_difference (A B M : Mat) {q : ℝ}
-    (ha : ‖A‖ ≤ 1) (hb : ‖B‖ ≤ 1) (hd : ‖A - B‖ ≤ q) :
-    rectangularTraceNorm (A * M * Aᴴ - B * M * Bᴴ) ≤ 2 * q * rectangularTraceNorm M := by
-  have he : A * M * Aᴴ - B * M * Bᴴ =
-      (A - B) * M * Aᴴ + B * M * (A - B)ᴴ := by
-    rw [Matrix.conjTranspose_sub, Matrix.sub_mul, Matrix.sub_mul, Matrix.mul_sub]
-    abel
-  rw [he]
-  refine (rectangularTraceNorm_add_le _ _).trans
-    ((add_le_add (trace_both _ _ M hd ha) (trace_both _ _ M hb hd)).trans ?_)
-  exact le_of_eq (by ring)
-
-theorem tensor_identity_bound [Fintype Y] [DecidableEq Y] (A : Mat) :
-    ‖A ⊗ₖ (1 : Matrix Y Y ℂ)‖ ≤ ‖A‖ := by
-  cases isEmpty_or_nonempty Y
-  · rw [Subsingleton.elim (_ ⊗ₖ _) (0 : Matrix (X × Y) (X × Y) ℂ), norm_zero]
-    exact norm_nonneg _
-  exact (Matrix.l2_opNorm_kronecker_one A).le
-
-/-!
-## Operator approximation controls the stabilized channel distance
-
-Global phase is removed before testing arbitrary reference states.
-The factor two is independent of the reference and data dimensions.
--/
-
-omit [DecidableEq X] in
-theorem amplify_single [Fintype Y] [DecidableEq Y] (A : Mat) :
-    tensorMapIdLM (δ := Y) (KrausFamily.single A).map =
-      (KrausFamily.single (A ⊗ₖ (1 : Matrix Y Y ℂ))).map := by
-  apply product_ext
-  intro M N
-  rw [tensorMapIdLM_apply, tensorMapId_kronecker, KrausFamily.map_single,
-    KrausFamily.map_single, Matrix.conjTranspose_kronecker, Matrix.conjTranspose_one,
-    ← Matrix.mul_kronecker_mul, ← Matrix.mul_kronecker_mul, Matrix.one_mul, Matrix.mul_one]
 
 theorem Diamond.of_operators {A B : Mat} {q : ℝ}
     (ha : ‖A‖ ≤ 1) (hb : ‖B‖ ≤ 1) (hd : ‖A - B‖ ≤ q) :
-    Diamond ((KrausFamily.single A).map - (KrausFamily.single B).map) (2 * q) := by
-  intro R _ _ M
-  have he : tensorMapIdLM (δ := R)
-      ((KrausFamily.single A).map - (KrausFamily.single B).map) M =
-      tensorMapIdLM (KrausFamily.single A).map M -
-        tensorMapIdLM (KrausFamily.single B).map M := by
-    ext
-    rfl
-  rw [he, amplify_single, amplify_single, KrausFamily.map_single, KrausFamily.map_single]
-  refine trace_difference _ _ M ((tensor_identity_bound A).trans ha)
-    ((tensor_identity_bound B).trans hb) ?_
-  have hk : (A - B) ⊗ₖ (1 : Matrix R R ℂ) = A ⊗ₖ 1 - B ⊗ₖ 1 := by
-    ext
-    exact sub_mul _ _ _
-  rw [← hk]
-  exact (tensor_identity_bound _).trans hd
+    Diamond ((KrausFamily.single A).map - (KrausFamily.single B).map) (2 * q) :=
+  (IndependentNoise.diamondNorm_single_sub_single_le ha hb).trans
+    (mul_le_mul_of_nonneg_left hd zero_le_two)
 
 omit [DecidableEq X] in
 theorem channel_phase (A : Mat) {z : ℂ} (hz : ‖z‖ = 1) :

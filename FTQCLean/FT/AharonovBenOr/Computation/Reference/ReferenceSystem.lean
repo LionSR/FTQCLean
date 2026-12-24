@@ -29,50 +29,23 @@ namespace Seam
 open PhysicalClock SupportedChannel SignedClock RecordChronology
 
 /-!
-## A seminorm for every reference system and test operator
+## The diamond norm as a seminorm on processes
 -/
 
 section
 
-variable {X Y Z : Type} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
-    [Fintype Z] [DecidableEq Z]
+variable {X Y : Type} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
 
-def amplified (Y : Type) [Fintype Y] [DecidableEq Y]
-    (M : Matrix (X × Z) (X × Z) ℂ) : Gauge (Process X Y) where
-  size L := rectangularTraceNorm (tensorMapIdLM L M) / rectangularTraceNorm M
-  nonneg _ := div_nonneg (rectangularTraceNorm_nonneg _) (rectangularTraceNorm_nonneg _)
-  zero := by
-    have he : tensorMapIdLM (0 : Process X Y) M = 0 := by ext i j; rfl
-    rw [he, rectangularTraceNorm_zero, zero_div]
-  add_le L H := by
-    have he : tensorMapIdLM (L + H) M = tensorMapIdLM L M + tensorMapIdLM H M := by
-      ext i j
-      rfl
-    rw [he, ← add_div]
-    exact div_le_div_of_nonneg_right (rectangularTraceNorm_add_le _ _)
-      (rectangularTraceNorm_nonneg M)
+/-- The diamond norm. -/
+def diamondGauge (X Y : Type) [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y] :
+    Gauge (Process X Y) where
+  size := IndependentNoise.diamondNorm
+  nonneg := IndependentNoise.diamondNorm_nonneg
+  zero := IndependentNoise.diamondNorm_zero
+  add_le := IndependentNoise.diamondNorm_add_le
   zsmul_le z L := by
-    have he : tensorMapIdLM ((z : ℂ) • L) M = (z : ℂ) • tensorMapIdLM L M := by
-      ext i j
-      rfl
-    rw [← Int.cast_smul_eq_zsmul ℂ, he, rectangularTraceNorm_smul, Complex.norm_intCast,
-      ← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast, mul_div_assoc]
-
-theorem amplified_iff {L : Process X Y} {a : ℝ} (M : Matrix (X × Z) (X × Z) ℂ)
-    (hm : M ≠ 0) :
-    (amplified Y M).size L ≤ a ↔
-      rectangularTraceNorm (tensorMapIdLM L M) ≤ a * rectangularTraceNorm M :=
-  div_le_iff₀ ((rectangularTraceNorm_nonneg M).lt_of_ne'
-    (mt (rectangularTraceNorm_eq_zero_iff M).mp hm))
-
-omit [Fintype Z] [DecidableEq Z] in
-theorem complete_bound {L : Process X Y} {a : ℝ}
-    (h : ∀ (T : Type) [Fintype T] [DecidableEq T] (M : Matrix (X × T) (X × T) ℂ), M ≠ 0 →
-      (amplified Y M).size L ≤ a) : Diamond L a := by
-  intro T _ _ M
-  by_cases hm : M = 0
-  · rw [hm, map_zero, rectangularTraceNorm_zero, rectangularTraceNorm_zero, mul_zero]
-  exact (amplified_iff M hm).mp (h T M hm)
+    rw [← Int.cast_smul_eq_zsmul ℂ, IndependentNoise.diamondNorm_smul, Complex.norm_intCast,
+      ← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
 
 end
 
@@ -190,11 +163,8 @@ def Complete (T : (I → Mode) → Process X Y) (η : ℝ) :=
 theorem Chain.maps (c : Chain m w r H) (wire : J × Address m r → Option I)
     (hw : ReuseLE wire 1) {T : (I → Mode) → Process X Y} (ht : Complete T (strength m w)) :
     Diamond (∑ F with (c.coarse wire F).Nonempty, paths T (active I) F)
-      (amount m w r (Fintype.card J)) := by
-  refine complete_bound fun Z _ _ M hm => c.estimate wire hw ?_
-  intro F
-  rw [mul_one]
-  exact (amplified_iff M hm).mpr (ht F Z M)
+      (amount m w r (Fintype.card J)) :=
+  c.estimate (g := diamondGauge X Y) wire hw fun F => (ht F).trans (mul_one _).ge
 
 omit [Fintype J] [DecidableEq J] in
 theorem Complete.constant {K : Process X Y} (hk : Diamond K 1)

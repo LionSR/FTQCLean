@@ -825,7 +825,7 @@ theorem bell_norm (X : Type) [Fintype X] [DecidableEq X] :
 theorem table_norm {L : Process X Y} (h : Diamond L ε) :
     rectangularTraceNorm (table L) ≤ ε * Fintype.card X := by
   rw [table_bell]
-  simpa only [bell_norm] using h X (bell X)
+  simpa only [bell_norm] using h.test X (bell X)
 
 open scoped Matrix.Norms.L2Operator in
 theorem buffer {M : Matrix X X ℂ} (h : M.IsHermitian) (hb : rectangularTraceNorm M ≤ q) :

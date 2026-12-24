@@ -387,7 +387,7 @@ variable [DecidableEq J] {q : ℝ}
 
 /-- General local noise in (2.3)--(2.4), measured after each gate. -/
 def PostGate.Within (d : PostGate G J) (q : ℝ) : Prop :=
-  ∀ i g, Diamond ((d.noise i g).map - LinearMap.id) q
+  ∀ i g, IndependentNoise.diamondNorm ((d.noise i g).map - LinearMap.id) ≤ q
 
 omit [DecidableEq J] in
 theorem PostGate.Within.change {d : PostGate G J} (h : d.Within q) (hq : 0 ≤ q)
@@ -400,7 +400,28 @@ theorem PostGate.Within.change {d : PostGate G J} (h : d.Within q) (hq : 0 ≤ q
     simp only [after, LinearMap.sub_apply, KrausFamily.map_comp, LinearMap.comp_apply,
       LinearMap.id_apply]
   rw [he]
-  simpa only [mul_one] using (h j g).comp (Diamond.tp (G.complete g)) hq
+  simpa only [mul_one] using
+    Diamond.comp (h j g) (Diamond.tp (G.complete g)) hq
+
+/-- Independent noise on the wires: after every gate, the channel `K j g b` acts on its output
+wire `b`. -/
+def PostGate.onWires (K : J → ∀ g : G.Symbol, G.output g → KrausFamily Q Q)
+    (hK : ∀ j g b, (K j g b).IsTP) : PostGate G J where
+  noise j g := KrausFamily.pi (K j g)
+  complete j g := KrausFamily.isTP_pi (hK j g)
+
+omit [DecidableEq J] in
+/-- Wires with noise at distance at most `q` from the identity give gates with noise at distance
+at most `n * q`, if the gates have at most `n` output wires. -/
+theorem PostGate.onWires_within {K : J → ∀ g : G.Symbol, G.output g → KrausFamily Q Q}
+    (hK : ∀ j g b, (K j g b).IsTP) (hq : 0 ≤ q)
+    (h : ∀ j g b, IndependentNoise.diamondNorm ((K j g b).map - LinearMap.id) ≤ q) {n : ℕ}
+    (hn : ∀ g, Fintype.card (G.output g) ≤ n) : (PostGate.onWires K hK).Within (n * q) := by
+  intro j g
+  refine (IndependentNoise.diamondNorm_pi_sub_id_le (hK j g)).trans
+    ((sum_le_card_nsmul _ _ q fun b _ => h j g b).trans ?_)
+  rw [nsmul_eq_mul, card_univ]
+  exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (hn g)) hq
 
 /-- Effective noise of a compiled location, also for non-square gates. -/
 def Hardware.Close (d : Hardware G J) (q : ℝ) : Prop :=

@@ -655,7 +655,6 @@ run_cmd checkPhysicalAxioms #[
     ``FTQCLean.GateDensity.finite_phase_gap]
 
 run_cmd checkPhysicalAxioms #[
-    ``Network.trace_difference,
     ``Network.Diamond.of_phase,
     ``Network.Program.Line.unitary_channel,
     ``Network.Program.Available.compile,
@@ -3339,8 +3338,6 @@ run_cmd checkPhysicalAxioms #[
     ``Network.ComputationCode.Definition20.theorem12_13_closed]
 
 run_cmd checkPhysicalAxioms #[
-    ``Network.ComputationCode.Seam.amplified_iff,
-    ``Network.ComputationCode.Seam.complete_bound,
     ``Network.ComputationCode.Seam.Chain.maps,
     ``Network.ComputationCode.Seam.Complete.constant,
     ``Network.ComputationCode.Seam.Chain.comparison,

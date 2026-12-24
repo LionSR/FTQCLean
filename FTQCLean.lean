@@ -325,6 +325,7 @@ import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.ManyFaultsGates
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.ManyFaultsLibrary
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.ManyFaultsReadout
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.ParallelBranches
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.PhysicalNoise
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Registers
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.SharedNoise
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.ShieldedCircuit
@@ -2253,6 +2254,7 @@ import FTQCLean.FT.Lemma135General
 import FTQCLean.FT.VerifiedCatChain
 import FTQCLean.Quantum.Channel.DSSCapacity
 import FTQCLean.Quantum.Channel.EAStabilizerCapacity
+import FTQCLean.Quantum.Channel.NearIdentity
 import FTQCLean.Quantum.Channel.StabilizerCapacity
 import FTQCLean.Crypto.BB84Transcript
 import FTQCLean.Crypto.MultipartyFourier

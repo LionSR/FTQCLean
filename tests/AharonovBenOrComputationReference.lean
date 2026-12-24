@@ -42,7 +42,7 @@ example (h : EncodedMap x c v u μ ε) (d : Hardware G I) (hd : d.Close μ)
       (through (repeatedEncode c r A) (repeatedRead c v r B)
         (x.net.run (fun _ => true) d) - u.ideal.map) M) ≤
         ε * rectangularTraceNorm M :=
-  h.coherent d hd L M
+  (h.coherent d hd).test L M
 
 example (h : EncodedMap x c v u μ ε) {Ω : Type} [Fintype Ω]
     (p : FaultRecordLaw x.net.Live Ω) (hp : ∀ i, p.rates i ≤ μ)

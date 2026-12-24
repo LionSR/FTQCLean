@@ -163,6 +163,7 @@ except those of Theorem 9 and Lemmas 2 to 5, which start with `FTQCLean`.
 | Polynomial codes as computation codes | `polynomialComputationCode` in `Computation/Direct/PolynomialCodes`; `polynomialUnitCode_stepwise` in `Computation/Direct/UnitCode` | `3d + 1` sites, `q ≤ d/2` errors (no circuit corrects more: `two_mul_le` in `Computation/Concatenation/Base/PolynomialCode`), spread one, more than 13 letters; the printed clauses for `q = 1` only. The procedures are not the printed ones |
 | CSS codes as computation codes | `css_computation_code` in `Computation/Direct/CSSCodes` | the codes of Theorem 5, for all `q` with distance at least `2q + 1`; spread one, faults counted together. The procedures are not the printed ones |
 | Theorem 14 | `theorem14` in `Computation/Concatenation/Threshold` | no code among the hypotheses |
+| Section 2, specific noise processes | `theorem14_onWires` in `Computation/Concatenation/PhysicalNoise`; `FTQCLean/Quantum/Channel/NearIdentity` | Theorem 14 for an arbitrary channel on every wire after every gate, close to the identity in diamond norm; the distance for errors with a probability, wrong unitaries, amplitude damping and fresh environments |
 | Theorem 15 | `theorem15` in `Lattice/Main` | |
 | Lemma 1 | `lemma_one` in `Gadget/Rectangle/FieldGates` | |
 | Lemma 2 | `SubspaceDensity.lemma2` | the printed hypothesis is too weak: `docs/paper-gaps/abo08_dense_subgroups.tex` |
