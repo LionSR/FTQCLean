@@ -13,6 +13,7 @@ import FTQCLean.Codes.Quantum.ToricErasure
 import FTQCLean.Codes.Quantum.ToricErasurePauli
 import FTQCLean.Codes.Quantum.BoundedSurfaceErasure
 import FTQCLean.Cert.Checker
+import FTQCLean.Cert.FastDecide
 import FTQCLean.Circuit.BornMarginal
 import FTQCLean.Circuit.DecodedTraceReadout
 import FTQCLean.Circuit.FixedQuantumOutput

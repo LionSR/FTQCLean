@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.FlagColorCode31
+import FTQCLean.Cert.FastDecide
 
 /-!
 # Flag fault-tolerant error correction of the `[[31, 1, 7]]` color code: the circuits
@@ -29,6 +30,7 @@ namespace PauliFrame
 namespace Tri31Flag
 
 open ColorCode2D Matrix FlagSchedule FourFlagEight
+open scoped FastDecide
 
 /-! ### The circuits -/
 

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.FlagGolay
+import FTQCLean.Cert.FastDecide
 
 /-!
 # Flag fault-tolerant error correction of the `[[23, 1, 7]]` Golay code: the circuits
@@ -28,6 +29,7 @@ namespace PauliFrame
 namespace GolayFlag
 
 open Matrix FlagSchedule FourFlagEight
+open scoped FastDecide
 
 /-! ### The circuits -/
 
