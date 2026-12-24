@@ -55,6 +55,12 @@ lemma greedy_empty (hsf : ∀ i, s i < f i) : greedy s f hsf (∅ : Finset ι) =
   rw [greedy]
   simp
 
+omit [DecidableEq ι] in
+lemma card_filter_finish_le_lt (hsf : ∀ i, s i < f i) {I : Finset ι} {g : ι} (hg : g ∈ I) :
+    (I.filter fun i => f g ≤ s i).card < I.card :=
+  card_lt_card ⟨filter_subset _ _, fun hsub =>
+    absurd (hsf g) (not_lt.mpr (mem_filter.mp (hsub hg)).2)⟩
+
 /-- The greedy schedule uses only available jobs. -/
 theorem greedy_subset (hsf : ∀ i, s i < f i) : ∀ I : Finset ι, greedy s f hsf I ⊆ I := by
   intro I
@@ -64,10 +70,7 @@ theorem greedy_subset (hsf : ∀ i, s i < f i) : ∀ I : Finset ι, greedy s f h
     · rw [greedy_eq hsf hI]
       set g := (exists_min_image I f hI).choose
       have hg := (exists_min_image I f hI).choose_spec.1
-      have hlt : (I.filter fun i => f g ≤ s i).card < n := by
-        rw [← h]
-        refine card_lt_card ⟨filter_subset _ _, fun hsub => ?_⟩
-        exact absurd (hsf g) (not_lt.mpr (mem_filter.mp (hsub hg)).2)
+      have hlt := h ▸ card_filter_finish_le_lt hsf hg
       exact insert_subset hg ((ih _ hlt _ rfl).trans (filter_subset _ _))
     · rw [not_nonempty_iff_eq_empty.mp hI, greedy_empty]
 
@@ -81,10 +84,7 @@ theorem greedy_compatible (hsf : ∀ i, s i < f i) :
     · rw [greedy_eq hsf hI]
       set g := (exists_min_image I f hI).choose
       have hg := (exists_min_image I f hI).choose_spec.1
-      have hlt : (I.filter fun i => f g ≤ s i).card < n := by
-        rw [← h]
-        refine card_lt_card ⟨filter_subset _ _, fun hsub => ?_⟩
-        exact absurd (hsf g) (not_lt.mpr (mem_filter.mp (hsub hg)).2)
+      have hlt := h ▸ card_filter_finish_le_lt hsf hg
       have hrec := ih _ hlt _ rfl
       have hsub := greedy_subset hsf (I.filter fun i => f g ≤ s i)
       intro i hi j hj hij
