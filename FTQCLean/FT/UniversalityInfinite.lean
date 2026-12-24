@@ -8,15 +8,13 @@ import FTQCLean.FT.ClosedSubgroupTangent
 import FTQCLean.FT.UniversalityPauliRotation
 
 /-!
-# Theorem 6.9 for infinite extensions of the Clifford group
+# Theorem 6.9: the Clifford group and any other gate are universal
 
-Gottesman's Theorem 6.9 says that every group of gates `G` with `Ĉ_n ⊊ G` is dense. The library
-proves it when the extra gate is a single-qubit gate (`FTQCLean.FT.UniversalityGeneral`), a Pauli
-rotation (`FTQCLean.FT.UniversalityPauliRotation`) or `CCZ`/Toffoli
-(`FTQCLean.FT.UniversalityToffoli`). This file proves it, on any number of qubits, for every
-group `G ⊇ C_n` that is **infinite modulo phases**, whatever its extra elements are, and shows
-that the remaining case is exactly the maximality of the Clifford group among the groups that are
-finite modulo phases (Nebe–Rains–Sloane).
+Gottesman's Theorem 6.9 says that every group of gates `G` with `Ĉ_n ⊊ G` is dense. This file
+proves it in `U(2^n)`, on any number of qubits (`dense_of_clifford_le`). If `G` is infinite modulo
+phases, steps 1 to 3 reduce the theorem to the case of a Pauli rotation
+(`FTQCLean.FT.UniversalityPauliRotation`). If `G` is finite modulo phases, it lies in the Clifford
+group (Nebe, Rains and Sloane; `cliffordMaximal`, step 4).
 
 1. **Lie algebra** (`FTQCLean.FT.ClosedSubgroupTangent`). If `G` is not finite modulo phases,
    the closure of `G` contains `exp(tX)` for all `t` and some nonzero traceless skew-Hermitian
@@ -34,20 +32,19 @@ finite modulo phases (Nebe–Rains–Sloane).
    sending `i` to `i σ_v`) lies in the closure of `G` for every `t`; with `t = π/8` the
    Pauli-rotation case of Theorem 6.9 (`dense_of_clifford_le_of_pauliRot`) applies.
 
-4. **Statements.** `dense_of_clifford_le_of_not_finiteModPhases` is Theorem 6.9 for groups that
-   are infinite modulo phases; `dense_of_clifford_le_of_pow` and
-   `dense_of_clifford_le_of_eigenvalues` cover every extra gate `U` none of whose positive
-   powers is a phase, for example any `U` with two eigenvalues whose ratio is not a root of
-   unity. `theorem69_iff_cliffordMaximal` shows that Theorem 6.9 for all groups on the register
-   is *equivalent* to `CliffordMaximal`: every group `C_n ≤ G ≤ U(2^n)` that is finite modulo
-   phases lies in `C_n`. That maximality statement (Nebe, Rains and Sloane, Theorem 6.5 of
-   *The invariants of the Clifford groups*) is not proved here; it is the one missing piece of
-   the general Theorem 6.9. It holds for one qubit (`cliffordMaximal_unique`), by the
-   single-qubit Theorem 6.9 of `FTQCLean.FT.UniversalityGeneral` and the equivalence.
+4. **Maximality of the Clifford group** (`cliffordMaximal`). If `G ⊇ C_n` is finite modulo phases,
+   its elements of determinant one form a finite group that contains the Hadamard and phase gates
+   up to phases, so they are Clifford unitaries (`Clifford.le_of_finite`).
+
+5. **Statements.** `dense_of_clifford_le_of_not_finiteModPhases` is the infinite case;
+   `dense_of_clifford_le_of_pow` and `dense_of_clifford_le_of_eigenvalues` cover every extra gate
+   none of whose positive powers is a phase. These do not use maximality.
+   `theorem69_iff_cliffordMaximal` shows that Theorem 6.9 for all groups on a register is
+   equivalent to the maximality of its Clifford group.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (2026 draft),
 Section 6.5, Theorem 6.9; G. Nebe, E. M. Rains and N. J. A. Sloane, *The invariants of the
-Clifford groups*, Des. Codes Cryptogr. 24 (2001), Section 6 (maximality of the Clifford group).
+Clifford groups*, Des. Codes Cryptogr. 24 (2001), Theorem 6.5 (maximality of the Clifford group).
 
 ## Main definitions
 
@@ -68,12 +65,11 @@ Clifford groups*, Des. Codes Cryptogr. 24 (2001), Section 6 (maximality of the C
   modulo phases.
 * `UniversalityInfinite.theorem69_iff_cliffordMaximal`: Theorem 6.9 on a register is equivalent
   to the maximality of its Clifford group.
-* `UniversalityInfinite.cliffordMaximal_unique`: the single-qubit Clifford group is maximal among
-  the groups that are finite modulo phases.
-
-The maximality of the `n`-qubit Clifford group for `n ≥ 2` (equivalently, Theorem 6.9 for the
-groups `C_n ⊊ G` that are finite modulo phases, a case which Theorem 6.9 asserts does not occur)
-is not proved.
+* `UniversalityInfinite.cliffordMaximal`: **the Clifford group is maximal** among the groups that
+  are finite modulo phases.
+* `UniversalityInfinite.dense_of_clifford_le`: **Theorem 6.9** in `U(2^n)`.
+* `UniversalityInfinite.dense_closure_gateSet_insert`: the gate set `{H, S, CNOT, phases, U}` is
+  universal for every `U` outside the Clifford group.
 -/
 
 open Matrix Filter Topology Pauli ClosedSubgroupTangent UniversalityPauliRotation
@@ -383,7 +379,7 @@ theorem dense_closure_clifford_sup_zpowers {U : Matrix.unitaryGroup (ι → F2) 
   dense_of_clifford_le_of_pow le_sup_left
     (le_sup_right (a := Clifford ι) (Subgroup.mem_zpowers U)) hpow
 
-/-! ### The remaining case: maximality of the Clifford group -/
+/-! ### Maximality of the Clifford group and Theorem 6.9 -/
 
 /-- **Maximality of the Clifford group** among groups that are finite modulo phases
 (Nebe–Rains–Sloane): every subgroup `C_n ≤ G ≤ U(2^n)` covered by finitely many phase classes
@@ -477,5 +473,15 @@ theorem dense_of_clifford_le {G : Subgroup (Matrix.unitaryGroup (ι → F2) ℂ)
     (hCG : Clifford ι ≤ G) (hG : ¬ G ≤ Clifford ι) :
     Dense (G : Set (Matrix.unitaryGroup (ι → F2) ℂ)) :=
   dense_of_cliffordMaximal (cliffordMaximal ι) hCG hG
+
+/-- **Clifford gates plus any non-Clifford gate are universal**: the subgroup of `U(2^n)` generated
+by the Hadamard, phase and `CNOT` gates, the global phases, and one gate `U` outside the Clifford
+group is dense in `U(2^n)`. -/
+theorem dense_closure_gateSet_insert {U : Matrix.unitaryGroup (ι → F2) ℂ} (hU : U ∉ Clifford ι) :
+    Dense (Subgroup.closure (Clifford.gateSet ι ∪
+        {V | ∃ μ : ℂ, (V : Matrix (ι → F2) (ι → F2) ℂ) = μ • 1} ∪ {U}) :
+      Set (Matrix.unitaryGroup (ι → F2) ℂ)) :=
+  dense_of_clifford_le (Universality.clifford_le_closure_gateSet_union_phases _) fun h =>
+    hU (h (Subgroup.subset_closure (Or.inr rfl)))
 
 end UniversalityInfinite
