@@ -614,6 +614,27 @@ theorem colWeightLe_hgpHZ {r₁ n₁ r₂ n₂ : Type*}
 
 /-! ### Distance bounds for hypergraph product codes (Tillich–Zémor Theorem 15) -/
 
+private theorem hgpHZ_mulVec_apply {r₁ n₁ r₂ n₂ : Type*}
+    [Fintype r₁] [Fintype n₁] [Fintype r₂] [Fintype n₂]
+    [DecidableEq n₁] [DecidableEq r₂]
+    (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2)
+    (v : (n₁ × n₂) ⊕ (r₁ × r₂) → F2) (j₁ : n₁) (i₂ : r₂) :
+    (hgpHZ H₁ H₂ *ᵥ v) (j₁, i₂) =
+      (Matrix.of (fun j₁ j₂ => v (Sum.inl (j₁, j₂))) * H₂ᵀ) j₁ i₂ +
+        (H₁ᵀ * Matrix.of (fun i₁ i₂ => v (Sum.inr (i₁, i₂)))) j₁ i₂ := by
+  simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type,
+    hgpHZ_apply_inl, hgpHZ_apply_inr, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply]
+  congr 1
+  · rw [Finset.sum_eq_single j₁]
+    · simp [mul_comm]
+    · exact fun j₁' _ hj₁' => Finset.sum_eq_zero fun j₂ _ => by simp [Ne.symm hj₁']
+    · exact fun hm => absurd (Finset.mem_univ j₁) hm
+  · refine Finset.sum_congr rfl fun i₁ _ => ?_
+    rw [Finset.sum_eq_single i₂]
+    · simp
+    · exact fun i₂' _ hi₂' => by simp [Ne.symm hi₂']
+    · exact fun hm => absurd (Finset.mem_univ i₂) hm
+
 private theorem hgpHZ_mulVec_eq_zero_iff {r₁ n₁ r₂ n₂ : Type*}
     [Fintype r₁] [Fintype n₁] [Fintype r₂] [Fintype n₂]
     [DecidableEq n₁] [DecidableEq r₂]
@@ -622,54 +643,8 @@ private theorem hgpHZ_mulVec_eq_zero_iff {r₁ n₁ r₂ n₂ : Type*}
     hgpHZ H₁ H₂ *ᵥ v = 0 ↔
       Matrix.of (fun j₁ j₂ => v (Sum.inl (j₁, j₂))) * H₂ᵀ =
         H₁ᵀ * Matrix.of (fun i₁ i₂ => v (Sum.inr (i₁, i₂))) := by
-  constructor
-  · intro hv
-    ext j₁ i₂
-    have h := congrFun hv (j₁, i₂)
-    simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type,
-      hgpHZ_apply_inl, hgpHZ_apply_inr, Pi.zero_apply] at h
-    have hL : ∑ j₁' : n₁, ∑ j₂ : n₂,
-        (if j₁ = j₁' then H₂ i₂ j₂ else 0) * v (Sum.inl (j₁', j₂)) =
-        (Matrix.of (fun j₁ j₂ => v (Sum.inl (j₁, j₂))) * H₂ᵀ) j₁ i₂ := by
-      rw [Finset.sum_eq_single j₁]
-      · simp [Matrix.mul_apply, mul_comm]
-      · intro j₁' _ hj₁'
-        exact Finset.sum_eq_zero fun j₂ _ => by simp [Ne.symm hj₁']
-      · intro hm; exact absurd (Finset.mem_univ j₁) hm
-    have hR : ∑ i₁ : r₁, ∑ i₂' : r₂,
-        (if i₂ = i₂' then H₁ i₁ j₁ else 0) * v (Sum.inr (i₁, i₂')) =
-        (H₁ᵀ * Matrix.of (fun i₁ i₂ => v (Sum.inr (i₁, i₂)))) j₁ i₂ := by
-      simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply]
-      refine Finset.sum_congr rfl fun i₁ _ => ?_
-      rw [Finset.sum_eq_single i₂]
-      · simp
-      · intro i₂' _ hi₂'; simp [Ne.symm hi₂']
-      · intro hm; exact absurd (Finset.mem_univ i₂) hm
-    rw [hL, hR] at h
-    exact CharTwo.add_eq_zero.1 h
-  · intro heq
-    funext ⟨j₁, i₂⟩
-    have h := congrFun (congrFun heq j₁) i₂
-    simp only [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_prod_type,
-      hgpHZ_apply_inl, hgpHZ_apply_inr, Pi.zero_apply]
-    have hL : ∑ j₁' : n₁, ∑ j₂ : n₂,
-        (if j₁ = j₁' then H₂ i₂ j₂ else 0) * v (Sum.inl (j₁', j₂)) =
-        (Matrix.of (fun j₁ j₂ => v (Sum.inl (j₁, j₂))) * H₂ᵀ) j₁ i₂ := by
-      rw [Finset.sum_eq_single j₁]
-      · simp [Matrix.mul_apply, mul_comm]
-      · intro j₁' _ hj₁'
-        exact Finset.sum_eq_zero fun j₂ _ => by simp [Ne.symm hj₁']
-      · intro hm; exact absurd (Finset.mem_univ j₁) hm
-    have hR : ∑ i₁ : r₁, ∑ i₂' : r₂,
-        (if i₂ = i₂' then H₁ i₁ j₁ else 0) * v (Sum.inr (i₁, i₂')) =
-        (H₁ᵀ * Matrix.of (fun i₁ i₂ => v (Sum.inr (i₁, i₂)))) j₁ i₂ := by
-      simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply]
-      refine Finset.sum_congr rfl fun i₁ _ => ?_
-      rw [Finset.sum_eq_single i₂]
-      · simp
-      · intro i₂' _ hi₂'; simp [Ne.symm hi₂']
-      · intro hm; exact absurd (Finset.mem_univ i₂) hm
-    rw [hL, hR, h, F2.add_self]
+  simp only [funext_iff, Prod.forall, hgpHZ_mulVec_apply, Pi.zero_apply, CharTwo.add_eq_zero,
+    ← Matrix.ext_iff]
 
 private theorem vecMul_hgpHX_eq_iff {r₁ n₁ r₂ n₂ : Type*}
     [Fintype r₁] [Fintype n₂] [DecidableEq r₁] [DecidableEq n₂]
