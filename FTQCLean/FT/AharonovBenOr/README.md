@@ -22,7 +22,7 @@ start a module for one lemma.
 | `PolynomialMachine/` | The timed gate library of the polynomial code, from primitive programs to its thresholds | yes |
 | `CSSMachine/` | The gate library of the CSS codes from punctured doubly-even self-dual codes (Theorem 5) | yes |
 | `Density/` | Density of finite gate sets in the projective unitary group; dense subgroups of the unitary group from subspaces (Lemmas 2 to 5) | no |
-| `Codes/` | From basic errors to general errors, and the codes of cosets of linear codes (Theorems 2, 3 and 4) | no |
+| `Codes/` | From basic errors to general errors, and the codes of cosets of linear codes (Theorems 2, 3 and 4); one fault in the arXiv version's preparation of the encoded zero | no |
 | `Compiler/` | Finite-precision Solovay–Kitaev, dilation and compilation of a circuit gate by gate | no |
 | `Hardware/` | Change of local dimension; compilation to any finite universal gate set | no |
 | `Gates/` | Universality of the paper's CSS and prime-field gate sets (Theorems 10 and 11, Lemmas 6 to 8); effectivity of gate descriptions | yes |
@@ -69,7 +69,10 @@ Theorem 5, the same for the CSS codes of Section 4 with distance at least three,
 `CSSMachine/Procedures.lean`, under the same names. One fault affects one bit of every block; the paper
 allows four. The two theorems share the general part of `PolynomialMachine/Library/Procedures.lean`
 (`gate_procedures`), which takes the encoder of any block code. The construction of the ancilla for the
-Toffoli gate differs from the paper: see `docs/paper-gaps/abo08_css_ancilla.tex`.
+Toffoli gate differs from the paper: see `docs/paper-gaps/abo08_css_ancilla.tex`. So does the
+preparation of the encoded zero: `StatePreparation.preparation_fault` and
+`docs/paper-gaps/abo08_state_preparation.tex` show that the one in the arXiv version does not tolerate
+one fault.
 
 Theorem 14 without a code among the hypotheses is in
 `Computation/Concatenation/Threshold.lean` (`theorem14`, `theorem14_programs`).
@@ -137,7 +140,7 @@ Lemmas 2 to 13 are Lemmas 1 to 12. All names start with `FTQCLean.AharonovBenOr`
 | Lemma 2 | `SubspaceDensity.lemma2` | the printed hypothesis is too weak: `docs/paper-gaps/abo08_dense_subgroups.tex` |
 | Lemmas 3, 4, 5 | `SpecialUnitaryTwo.lemma3`, `SubspaceDensity.lemma4`, `TwoQudits.lemma5` | |
 | Lemmas 6, 7, 8 | `PrimeCommutators.lemma6`, `lemma7`, `lemma8` | Lemma 8 by a different proof |
-| Lemma 9 | `Corrects.masked` in `Computation/Response/LogicalReadout` | the output distribution under sparse faults; not the sparse deviation of the state, nor the schedule of Section 7.2 |
+| Lemma 9 | `Corrects.replaced_channel` in `Computation/Book/LevelReduction`; `Corrects.masked` in `Computation/Response/LogicalReadout` | under sparse faults, decoding without faults gives the ideal state from the noisy one, and the noisy vote has the ideal distribution. The deviation is not counted in sites, and the schedule is not the one of Section 7.2 |
 | Lemma 10 | `decodedLaw_eq_of_clean_marginal`, `decodedBorn_eq_of_partialTrace_diagonal` | |
 | Lemma 11 | `badMass_le`, `bound_eq` | |
 | Lemma 12 | `SignedClock.signed_bad_at_depth` | the bad part |
