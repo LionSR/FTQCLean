@@ -11,8 +11,9 @@ import FTQCLean.FT.ExRec.HilbertMemoryDecode
 This file assembles Lemma 14.5 for the compiler `QSpec.compile` (Steane code, verified
 preparations and EC gadgets on every link, noiseless classical memory) in the noise class of
 `FTQCLean.FT.ExRec.HilbertMemoryViewNoise` (block-local CP faults seeing the selected gate), and
-the multi-level threshold of the tower `towerSpec`, from one hypothesis, proved in `FTQCLean.FT.ExRec.HilbertMemoryMPRects`:
-`QSpec.RectsOK`, the correctness of the good rectangles in decoded coordinates (Gottesman,
+the multi-level threshold of the tower `towerSpec`, from one hypothesis, proved in
+`FTQCLean.FT.ExRec.HilbertMemoryMPRects`: `QSpec.RectsOK`, the correctness of the good
+rectangles in decoded coordinates (Gottesman,
 Theorem 14.1 for the six gadgets of the compiler).
 
 ## Main definitions
