@@ -176,7 +176,7 @@ Gottesman 的教材草稿、Nielsen–Chuang、经典编码教材（MacWilliams�
 
 | 声明 | 主出处 | 辅助出处 | 状态 |
 |---|---|---|---|
-| `adjGraph`、`Symm`、`LinearCode.distProblem`†、Complex 的 Hom、覆盖、cone、`Params`† 的区间、Code/Morphism（`IsFiberwise`†、直和、自同构） | — | — | 设计选择 |
+| `adjGraph`、`Symm`†、`LinearCode.distProblem`†、Complex 的 Hom、覆盖、cone、`Params`† 的区间、Code/Morphism（`IsFiberwise`†、直和、自同构） | — | — | 设计选择 |
 | Binary/Span、`LinearCode`、`minDist`、`ofCheck`、对偶 | quant-ph/9512032v2，cs-ecc.tex 148–194 行 | 0903.0566v2，ITv5.tex 836–862 行 | 有出处；证书格式是设计选择 |
 | `IsSparse`†、Tanner 图、`IsLDPC`† | 2012.04068v2，main.tex 570–581 行 | 0903.0566v2，ITv5.tex 295–311 行；2103.06309v2，main.tex 215–216 行 | 有出处；围长、度界是设计选择 |
 | `CSSCode`、`toChecks`† | 1512.07081v3，1.3.CSSCodes.tex 1–6 行 | 1802.01520v1 式 (2.19)–(2.22) | 有出处 |
