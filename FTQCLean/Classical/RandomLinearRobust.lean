@@ -49,6 +49,8 @@ binary entropy. That region is not proved here.
 * `LinearCode.exists_linear_robust_of_le`: the codes, for all dimensions between `Δ / E` and
   `Δ - Δ / E`.
 * `LinearCode.exists_linear_robust`: the corollary for fixed rates.
+* `LinearCode.dhlv_condition_pos`, `LinearCode.exists_dhlv_local_codes`: the condition
+  `d₁ d₂ - λ d₂ - 8 λ Δ > 0` holds for `λ ≤ c Δ`, with `c` depending only on the rates.
 
 ## References
 
@@ -694,5 +696,46 @@ theorem exists_linear_robust {ρa ρb : ℝ} (ha : ρa ∈ Set.Ioo (0 : ℝ) 1)
   refine ⟨_, by positivity, _, by positivity, 64 * E, fun Δ hΔ A B _ _ hA hB =>
     exists_linear_robust_of_le (rateRegime_floor hE1 hΔ (by linarith) (by linarith))
       (rateRegime_floor hE1 hΔ (by linarith) (by linarith)) hA hB⟩
+
+/-! ### The condition of Dinur, Hsieh, Lin and Vidick on the parameters -/
+
+/-- **The parameter condition with linear constants.** If `d₁ = δ₁ Δ`, `d₂ = δ₂ Δ` and
+`λ ≤ c Δ` with `c < δ₁ δ₂ / (δ₂ + 8)`, then `d₁ d₂ - λ d₂ - 8 λ Δ > 0`, the hypothesis of
+Corollary `cor:co-distance` of Dinur, Hsieh, Lin and Vidick. -/
+theorem dhlv_condition_pos {δ₁ δ₂ c lam Δ : ℝ} (hΔ : 0 < Δ) (hδ₂ : 0 < δ₂)
+    (hc : c < δ₁ * δ₂ / (δ₂ + 8)) (hlam : lam ≤ c * Δ) :
+    0 < (δ₁ * Δ) * (δ₂ * Δ) - lam * (δ₂ * Δ) - 8 * lam * Δ := by
+  have h8 : 0 < δ₂ + 8 := by linarith
+  have hc' : c * (δ₂ + 8) < δ₁ * δ₂ := (lt_div_iff₀ h8).1 hc
+  have e : (δ₁ * Δ) * (δ₂ * Δ) - lam * (δ₂ * Δ) - 8 * lam * Δ =
+      Δ * (δ₁ * δ₂ * Δ - lam * (δ₂ + 8)) := by ring
+  rw [e]
+  refine mul_pos hΔ ?_
+  have : lam * (δ₂ + 8) ≤ c * Δ * (δ₂ + 8) := mul_le_mul_of_nonneg_right hlam h8.le
+  nlinarith
+
+universe u in
+/-- **Local codes for the codes of Dinur, Hsieh, Lin and Vidick.** For fixed rates there are
+constants `c, δ₁, δ₂ > 0`, depending only on the rates, such that for every large `Δ` some codes
+of length `Δ` and dimensions `⌊ρ_a Δ⌋`, `⌊ρ_b Δ⌋` are linearly robust with `δ₁`, `δ₂`, and
+`d₁ d₂ - λ d₂ - 8 λ Δ > 0` for `d₁ = δ₁ Δ`, `d₂ = δ₂ Δ` and every `λ ≤ c Δ`. -/
+theorem exists_dhlv_local_codes {ρa ρb : ℝ} (ha : ρa ∈ Set.Ioo (0 : ℝ) 1)
+    (hb : ρb ∈ Set.Ioo (0 : ℝ) 1) :
+    ∃ c > (0 : ℝ), ∃ δ₁ > (0 : ℝ), ∃ δ₂ > (0 : ℝ), ∃ Δ₀ : ℕ, ∀ Δ ≥ Δ₀,
+      ∀ (A B : Type u) [Fintype A] [Fintype B], Fintype.card A = Δ → Fintype.card B = Δ →
+        ∃ (CA : LinearCode F2 A) (CB : LinearCode F2 B),
+          finrank F2 CA = ⌊ρa * Δ⌋₊ ∧ finrank F2 CB = ⌊ρb * Δ⌋₊ ∧ LinearlyRobust δ₁ δ₂ CA CB ∧
+            ∀ lam : ℝ, lam ≤ c * Δ →
+              0 < (δ₁ * Δ) * (δ₂ * Δ) - lam * (δ₂ * Δ) - 8 * lam * Δ := by
+  obtain ⟨δ₁, hδ₁, δ₂, hδ₂, Δ₀, h⟩ := exists_linear_robust.{u} ha hb
+  have h8 : (0 : ℝ) < δ₂ + 8 := by linarith
+  refine ⟨δ₁ * δ₂ / (2 * (δ₂ + 8)), by positivity, δ₁, hδ₁, δ₂, hδ₂, max Δ₀ 1, fun Δ hΔ A B _ _
+    hA hB => ?_⟩
+  obtain ⟨CA, CB, h1, h2, h3⟩ := h Δ (le_of_max_le_left hΔ) A B hA hB
+  have hΔ0 : (0 : ℝ) < Δ := by exact_mod_cast (le_of_max_le_right hΔ : 1 ≤ Δ)
+  refine ⟨CA, CB, h1, h2, h3, fun lam hlam => dhlv_condition_pos hΔ0 hδ₂ ?_ hlam⟩
+  have hp : 0 < δ₁ * δ₂ / (δ₂ + 8) := by positivity
+  rw [mul_comm 2, ← div_div]
+  linarith
 
 end LinearCode
