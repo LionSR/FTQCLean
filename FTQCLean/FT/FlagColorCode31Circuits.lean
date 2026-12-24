@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.FlagColorCode31
+import FTQCLean.Cert.FastDecide
 
 /-!
 # Flag fault-tolerant error correction of the `[[31, 1, 7]]` color code: the circuits
@@ -29,6 +30,7 @@ namespace PauliFrame
 namespace Tri31Flag
 
 open ColorCode2D Matrix FlagSchedule FourFlagEight
+open scoped FastDecide
 
 /-! ### The circuits -/
 
@@ -336,29 +338,145 @@ def dataTab2 : ℕ → ℕ → List ℕ
   | 14, 1 => [0, 32, 3072, 3104, 50176, 50208, 51200, 51232]
   | _, _ => []
 
-set_option maxHeartbeats 0 in
--- The kernel computes the codes of the tabulated patterns on the octagons.
+/-! ### Fast checks of the tables -/
+
+/-- A list of numbers as the set bits of one number, for fast membership tests. -/
+private def bitsOf (l : List ℕ) : ℕ := List.rec 0 (fun a _ r => Nat.lor (Nat.pow 2 a) r) l
+
+private theorem testBit_bitsOf (l : List ℕ) (x : ℕ) : (bitsOf l).testBit x = true ↔ x ∈ l := by
+  induction l with
+  | nil => simp [bitsOf]
+  | cons a l ih =>
+    change (2 ^ a ||| bitsOf l).testBit x = true ↔ _
+    rw [Nat.testBit_lor, Nat.testBit_two_pow, Bool.or_eq_true, ih, List.mem_cons,
+      decide_eq_true_iff, eq_comm]
+
+/-- The members of `L` are members of `M`, tested on bits. -/
+private def subCheck (L M : List ℕ) : Bool := Nat.beq (Nat.lor (bitsOf L) (bitsOf M)) (bitsOf M)
+
+private theorem mem_of_subCheck {L M : List ℕ} (h : subCheck L M = true) {x : ℕ} (hx : x ∈ L) :
+    x ∈ M := by
+  rw [← testBit_bitsOf, ← Nat.eq_of_beq_eq_true h]
+  change Nat.testBit (_ ||| _) _ = true
+  rw [Nat.testBit_lor, (testBit_bitsOf L x).2 hx, Bool.true_or]
+
+/-- `List.all` by the recursor, which the kernel evaluates faster. -/
+private def allR {α : Type} (l : List α) (p : α → Bool) : Bool :=
+  List.rec true (fun a _ r => p a && r) l
+
+private theorem of_allR {α : Type} {l : List α} {p : α → Bool} (h : allR l p = true) :
+    ∀ a ∈ l, p a = true := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    change (p a && allR l p) = true at h
+    rw [Bool.and_eq_true] at h
+    intro x hx
+    rcases List.mem_cons.1 hx with rfl | hx
+    exacts [h.1, ih h.2 x hx]
+
+/-- The bit `x` of `C` is not set, written with operations the kernel evaluates directly. -/
+private def bitOff (C x : ℕ) : Bool := Nat.beq (Nat.land 1 (Nat.shiftRight C x)) 0
+
+private theorem bitOff_eq (C x : ℕ) : bitOff C x = !C.testBit x := by
+  change Nat.beq (Nat.land 1 (Nat.shiftRight C x)) 0 = !(Nat.land 1 (Nat.shiftRight C x) != 0)
+  cases Nat.land 1 (Nat.shiftRight C x) <;> rfl
+
+/-- The set bits of `m` below `w`, by the recursor. -/
+private def setBits (m w : ℕ) : List ℕ :=
+  Nat.rec [] (fun k r => cond (bitOff m k) r (k :: r)) w
+
+private theorem mem_setBits {m n w : ℕ} (hn : n < w) (h : m.testBit n = true) :
+    n ∈ setBits m w := by
+  induction w with
+  | zero => omega
+  | succ w ih =>
+    change n ∈ cond (bitOff m w) (setBits m w) (w :: setBits m w)
+    rw [bitOff_eq]
+    rcases Nat.lt_succ_iff_lt_or_eq.1 hn with hn | rfl
+    · cases m.testBit w <;> simp [ih hn]
+    · simp [h]
+
+/-- `xorOver` by the recursor, which the kernel evaluates faster. -/
+private def xorR (m : ℕ) (g : ℕ → ℕ) (w : ℕ) : ℕ :=
+  Nat.rec 0 (fun k r => r ^^^ if m.testBit k then g k else 0) w
+
+private theorem xorOver_eq_xorR (m : ℕ) (g : ℕ → ℕ) (w : ℕ) : xorOver m g w = xorR m g w := by
+  induction w with
+  | zero => rfl
+  | succ w ih => rw [xorOver, ih]; rfl
+
+private theorem xorOver_congr {m w : ℕ} {g g' : ℕ → ℕ} (h : ∀ k < w, g k = g' k) :
+    xorOver m g w = xorOver m g' w := by
+  induction w with
+  | zero => rfl
+  | succ w ih => rw [xorOver, xorOver, ih fun k hk => h k (by omega), h w (by omega)]
+
+/-- `patCode` with the codes of the qubits of face `f` read from row `f` of a table. -/
+private def patCodeT (tab : List (List ℕ)) (w f n : ℕ) : ℕ :=
+  xorR n (fun k => (tab.getD f []).getD k 0) w
+
+private theorem patCode_eq {w : ℕ} {pos : Fin w → Fin 31} {tab : List (List ℕ)} {f : ℕ}
+    (h : ∀ k : Fin w, (tab.getD f []).getD k 0 = colCode (pos k)) (n : ℕ) :
+    patCode pos n = patCodeT tab w f n := by
+  rw [patCode, patCodeT, ← xorOver_eq_xorR]
+  refine xorOver_congr fun k hk => ?_
+  rw [gt, dite_eq_left hk]
+  exact (h ⟨k, hk⟩).symm
+
+/-- The codes of the qubits of the octagons. -/
+private def octTab : List (List ℕ) :=
+  [[], [], [], [], [], [], [], [], [33025, 33026, 33538, 33552, 34064, 34052, 33092, 33089],
+    [33410, 33416, 37384, 37376, 41472, 41488, 33552, 33538],
+    [34052, 34064, 42000, 41984, 50176, 50208, 33824, 33796]]
+
+private theorem octTab_eq : ∀ f : Fin 15, isOct f = true → ∀ k : Fin 8,
+    (octTab.getD f []).getD k 0 = colCode (octPos f k) := by
+  decide +kernel
+
+/-- The codes of the qubits of the faces of weight four. -/
+private def sqTab : List (List ℕ) :=
+  [[32769, 33025, 33089, 32833], [32898, 33410, 33538, 33026], [33092, 34052, 33796, 32836],
+    [32904, 36872, 37384, 33416], [33552, 41488, 42000, 34064], [33824, 50208, 51232, 34848],
+    [32833, 33089, 33092, 32836], [32904, 33416, 33410, 32898], [50208, 50176, 51200, 51232],
+    [50208, 50176, 51200, 51232], [50208, 50176, 51200, 51232], [34848, 51232, 51200, 34816],
+    [36872, 36864, 37376, 37384], [41488, 41472, 41984, 42000], [50208, 50176, 51200, 51232]]
+
+private theorem sqTab_eq : ∀ f : Fin 15, ∀ k : Fin 4,
+    (sqTab.getD f []).getD k 0 = colCode (sqPos f k) := by
+  decide +kernel
+
+private theorem isOct_mem : ∀ f : Fin 15, isOct f = true → (f : ℕ) ∈ [8, 9, 10] := by
+  decide +kernel
+
+/-- The codes of the patterns `n` of the mask `mask fc` on octagon `f` lie in `tab f fc`. -/
+private def octCheck (mask : ℕ → ℕ) (tab : ℕ → ℕ → List ℕ) : Bool :=
+  allR [8, 9, 10] fun f => allR (List.range 16) fun fc =>
+    subCheck ((setBits (mask fc) 256).map (patCodeT octTab 8 f)) (tab f fc)
+
+private theorem of_octCheck {mask : ℕ → ℕ} {tab : ℕ → ℕ → List ℕ}
+    (h : octCheck mask tab = true) : ∀ f : Fin 15, isOct f = true → ∀ fc : Fin 16,
+      ∀ n : Fin 256, (mask fc).testBit n = true → patCode (octPos f) n ∈ tab f fc := by
+  intro f hf fc n hn
+  rw [patCode_eq (octTab_eq f hf)]
+  exact mem_of_subCheck (of_allR (of_allR h f (isOct_mem f hf)) fc (List.mem_range.2 fc.isLt))
+    (List.mem_map_of_mem (mem_setBits n.isLt hn))
+
 theorem oct_hook_table1 : ∀ f : Fin 15, isOct f = true → ∀ fc : Fin 16, ∀ n : Fin 256,
-    (hookMask1 fc).testBit n = true → patCode (octPos f) n ∈ hookTab1 f fc := by
-  decide +kernel
+    (hookMask1 fc).testBit n = true → patCode (octPos f) n ∈ hookTab1 f fc :=
+  of_octCheck (by decide +kernel)
 
-set_option maxHeartbeats 0 in
--- The kernel computes the codes of the tabulated patterns on the octagons.
 theorem oct_data_table1 : ∀ f : Fin 15, isOct f = true → ∀ fc : Fin 16, ∀ n : Fin 256,
-    (dataMask1 fc).testBit n = true → patCode (octPos f) n ∈ dataTab1 f fc := by
-  decide +kernel
+    (dataMask1 fc).testBit n = true → patCode (octPos f) n ∈ dataTab1 f fc :=
+  of_octCheck (by decide +kernel)
 
-set_option maxHeartbeats 0 in
--- The kernel computes the codes of the tabulated patterns on the octagons.
 theorem oct_hook_table2 : ∀ f : Fin 15, isOct f = true → ∀ fc : Fin 16, ∀ n : Fin 256,
-    (hookMask2 fc).testBit n = true → patCode (octPos f) n ∈ hookTab2 f fc := by
-  decide +kernel
+    (hookMask2 fc).testBit n = true → patCode (octPos f) n ∈ hookTab2 f fc :=
+  of_octCheck (by decide +kernel)
 
-set_option maxHeartbeats 0 in
--- The kernel computes the codes of the tabulated patterns on the octagons.
 theorem oct_data_table2 : ∀ f : Fin 15, isOct f = true → ∀ fc : Fin 16, ∀ n : Fin 256,
-    (dataMask2 fc).testBit n = true → patCode (octPos f) n ∈ dataTab2 f fc := by
-  decide +kernel
+    (dataMask2 fc).testBit n = true → patCode (octPos f) n ∈ dataTab2 f fc :=
+  of_octCheck (by decide +kernel)
 
 theorem sq_hook_table1 : ∀ f : Fin 15, isOct f = false → ∀ n : Fin 16,
     (FlagCircuit.sqHookMask 1).testBit n = true → patCode (sqPos f) n ∈ hookTab1 f 1 := by
@@ -378,20 +496,20 @@ theorem sq_data_table2 : ∀ f : Fin 15, isOct f = false → ∀ m : Fin 3, 1 �
       patCode (sqPos f) n ∈ dataTab2 f 1 := by
   decide +kernel
 
-set_option maxHeartbeats 0 in
--- The kernel computes the code of every pattern on the octagon.
-theorem oct_faceCodes_8 : ∀ n : Fin 256, patCode (octPos 8) n ∈ faceCodes := by
-  decide +kernel
+theorem oct_faceCodes_8 : ∀ n : Fin 256, patCode (octPos 8) n ∈ faceCodes := fun n => by
+  rw [patCode_eq (octTab_eq ⟨8, by omega⟩ rfl)]
+  exact mem_of_subCheck (L := (List.range 256).map (patCodeT octTab 8 8)) (by decide +kernel)
+    (List.mem_map_of_mem (List.mem_range.2 n.isLt))
 
-set_option maxHeartbeats 0 in
--- The kernel computes the code of every pattern on the octagon.
-theorem oct_faceCodes_9 : ∀ n : Fin 256, patCode (octPos 9) n ∈ faceCodes := by
-  decide +kernel
+theorem oct_faceCodes_9 : ∀ n : Fin 256, patCode (octPos 9) n ∈ faceCodes := fun n => by
+  rw [patCode_eq (octTab_eq ⟨9, by omega⟩ rfl)]
+  exact mem_of_subCheck (L := (List.range 256).map (patCodeT octTab 8 9)) (by decide +kernel)
+    (List.mem_map_of_mem (List.mem_range.2 n.isLt))
 
-set_option maxHeartbeats 0 in
--- The kernel computes the code of every pattern on the octagon.
-theorem oct_faceCodes_10 : ∀ n : Fin 256, patCode (octPos 10) n ∈ faceCodes := by
-  decide +kernel
+theorem oct_faceCodes_10 : ∀ n : Fin 256, patCode (octPos 10) n ∈ faceCodes := fun n => by
+  rw [patCode_eq (octTab_eq ⟨10, by omega⟩ rfl)]
+  exact mem_of_subCheck (L := (List.range 256).map (patCodeT octTab 8 10)) (by decide +kernel)
+    (List.mem_map_of_mem (List.mem_range.2 n.isLt))
 
 theorem oct_faceCodes : ∀ f : Fin 15, isOct f = true → ∀ n : Fin 256,
     patCode (octPos f) n ∈ faceCodes
@@ -413,24 +531,41 @@ theorem oct_faceCodes : ∀ f : Fin 15, isOct f = true → ∀ n : Fin 256,
 
 theorem sq_faceCodes : ∀ f : Fin 15, isOct f = false → ∀ n : Fin 16,
     patCode (sqPos f) n ∈ faceCodes := by
-  decide +kernel
+  have h : subCheck ((List.range 15).flatMap fun f => (List.range 16).map (patCodeT sqTab 4 f))
+      faceCodes = true := by
+    decide +kernel
+  intro f _ n
+  rw [patCode_eq (sqTab_eq f)]
+  exact mem_of_subCheck h (List.mem_flatMap.2 ⟨f, List.mem_range.2 f.isLt,
+    List.mem_map_of_mem (List.mem_range.2 n.isLt)⟩)
+
+/-- Every sum `a ^^^ b` of `a ∈ A f k` and `b ∈ B f k` is a set bit of `M`, for all faces `f`
+and flags `k`. -/
+private def closedCheck (M : ℕ) (A B : ℕ → ℕ → List ℕ) : Bool :=
+  allR (List.range 15) fun f => allR (List.range 16) fun k =>
+    allR (A f k) fun a => allR (B f k) fun b => !bitOff M (a ^^^ b)
+
+private theorem of_closedCheck {L : List ℕ} {A B : ℕ → ℕ → List ℕ}
+    (h : closedCheck (bitsOf L) A B = true) (f : Fin 15) (k : Fin 16) :
+    ∀ a ∈ A f k, ∀ b ∈ B f k, a ^^^ b ∈ L := by
+  intro a ha b hb
+  have := of_allR (of_allR (of_allR (of_allR h f (List.mem_range.2 f.isLt)) k
+    (List.mem_range.2 k.isLt)) a ha) b hb
+  rw [bitOff_eq, Bool.not_not] at this
+  exact (testBit_bitsOf _ _).1 this
 
 theorem tab_closed1 : ∀ f : Fin 15, ∀ k : Fin 16,
     (∀ a ∈ hookTab1 f k, ∀ b ∈ hookTab1 f k, a ^^^ b ∈ oneCodes) ∧
-    (∀ a ∈ dataTab1 f k, ∀ b ∈ dataTab1 f k, a ^^^ b ∈ oneCodes) := by
-  decide +kernel
+    (∀ a ∈ dataTab1 f k, ∀ b ∈ dataTab1 f k, a ^^^ b ∈ oneCodes) := fun f k =>
+  ⟨of_closedCheck (by decide +kernel) f k, of_closedCheck (by decide +kernel) f k⟩
 
-set_option maxHeartbeats 0 in
--- The kernel looks up the sums of the codes of one and of at most two faults.
 theorem tab_closed2_hook : ∀ f : Fin 15, ∀ k : Fin 16,
-    ∀ a ∈ hookTab1 f k, ∀ b ∈ hookTab2 f k, a ^^^ b ∈ twoCodes := by
-  decide +kernel
+    ∀ a ∈ hookTab1 f k, ∀ b ∈ hookTab2 f k, a ^^^ b ∈ twoCodes :=
+  of_closedCheck (by decide +kernel)
 
-set_option maxHeartbeats 0 in
--- The kernel looks up the sums of the codes of one and of at most two faults.
 theorem tab_closed2_data : ∀ f : Fin 15, ∀ k : Fin 16,
-    ∀ a ∈ dataTab1 f k, ∀ b ∈ dataTab2 f k, a ^^^ b ∈ twoCodes := by
-  decide +kernel
+    ∀ a ∈ dataTab1 f k, ∀ b ∈ dataTab2 f k, a ^^^ b ∈ twoCodes :=
+  of_closedCheck (by decide +kernel)
 
 /-! ### The protocol data -/
 

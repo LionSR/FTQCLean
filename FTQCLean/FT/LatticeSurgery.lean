@@ -369,7 +369,7 @@ theorem measProj_mulVec_mem_adjoin [DecidableEq ι] (S : StabCode ι) (M : Pauli
     Pauli.measProj M m *ᵥ ψ ∈ (S.adjoin M hH hN hnot m).codeSpace := by
   have hsub : (S.adjoin M hH hN hnot m).toSubgroup = Pauli.measureSubgroup S.toSubgroup M m := by
     rw [adjoin_toSubgroup_eq_closure, Pauli.measureSubgroup]
-    congr 1
+    with_reducible congr 1
     ext Q
     simp only [Set.mem_insert_iff, Set.mem_ofPred_eq, SetLike.mem_coe, mem_toSubgroup]
     constructor
@@ -959,11 +959,11 @@ private theorem measProj_mul_self_of_isHermitian {P : Pauli ι} (hP : P.IsHermit
           ((2 : ℂ) • (1 + Pauli.toMatrix (Pauli.signed b P))) := by
         rw [Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one,
           Matrix.one_mul, hsq, two_smul]
-        congr 1
+        with_reducible congr 1
         abel
     _ = Pauli.measProj P b := by
         rw [smul_smul, Pauli.measProj]
-        congr 1
+        with_reducible congr 1
         norm_num
 
 private theorem measProj_zero_mul_one {P : Pauli ι} (hP : P.IsHermitian) :
@@ -975,11 +975,11 @@ private theorem measProj_zero_mul_one {P : Pauli ι} (hP : P.IsHermitian) :
     _ = ((1 / 2 : ℂ) * (1 / 2 : ℂ)) •
           ((1 + Pauli.toMatrix P) * (1 + -Pauli.toMatrix P)) := by
         rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul]
-    _ = ((1 / 2 : ℂ) * (1 / 2 : ℂ)) • 0 := by
-        congr 1
-        rw [Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one,
-          Matrix.mul_neg, Matrix.mul_neg, Matrix.one_mul, hsq]
-        abel
+    _ = ((1 / 2 : ℂ) * (1 / 2 : ℂ)) • 0 :=
+        congrArg (fun M => ((1 / 2 : ℂ) * (1 / 2 : ℂ)) • M) (by
+          rw [Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one,
+            Matrix.mul_neg, Matrix.mul_neg, Matrix.one_mul, hsq]
+          abel)
     _ = 0 := smul_zero _
 
 private theorem measProj_one_mul_zero {P : Pauli ι} (hP : P.IsHermitian) :
@@ -991,11 +991,11 @@ private theorem measProj_one_mul_zero {P : Pauli ι} (hP : P.IsHermitian) :
     _ = ((1 / 2 : ℂ) * (1 / 2 : ℂ)) •
           ((1 + -Pauli.toMatrix P) * (1 + Pauli.toMatrix P)) := by
         rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul]
-    _ = ((1 / 2 : ℂ) * (1 / 2 : ℂ)) • 0 := by
-        congr 1
-        rw [Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one,
-          Matrix.neg_mul, Matrix.one_mul, hsq]
-        abel
+    _ = ((1 / 2 : ℂ) * (1 / 2 : ℂ)) • 0 :=
+        congrArg (fun M => ((1 / 2 : ℂ) * (1 / 2 : ℂ)) • M) (by
+          rw [Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one,
+            Matrix.neg_mul, Matrix.one_mul, hsq]
+          abel)
     _ = 0 := smul_zero _
 
 private theorem measProj_zero_add_one (P : Pauli ι) :
@@ -1196,7 +1196,7 @@ theorem zzMerge_action_on_basis (m a b : F2) :
       ((-1 : ℂ) ^ (a + b).val) • tensorSum (B₁.ket a) (B₂.ket b) := by
     rw [zzOp, toMatrix_blockPauli_mulVec_tensorSum, B₁.logZ_mulVec_ket, B₂.logZ_mulVec_ket,
       tensorSum_smul_left, tensorSum_smul_right, smul_smul]
-    congr 1
+    with_reducible congr 1
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
       simp [show (1 : F2).val = 1 from rfl, F2.add_self]
@@ -1256,7 +1256,7 @@ theorem zzMerge_fanout_prob (m : F2) (α β : ℂ) :
     ring
   rw [star_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul, ← mul_assoc, hinv,
     hnorm₁]
-  congr 1
+  with_reducible congr 1
   simp only [star_add, star_smul, add_dotProduct, dotProduct_add, smul_dotProduct,
     dotProduct_smul, smul_eq_mul, star_tensorSum_dotProduct, B₁.star_ket_dotProduct,
     B₂.star_ket_dotProduct, show (0 : F2) ≠ 1 by decide, show (1 : F2) ≠ 0 by decide,
@@ -1272,7 +1272,7 @@ theorem xxMerge_action_on_basis (m a b : F2) :
       ((-1 : ℂ) ^ (a + b).val) • tensorSum (B₁.ketX a) (B₂.ketX b) := by
     rw [xxOp, toMatrix_blockPauli_mulVec_tensorSum, B₁.logX_mulVec_ketX, B₂.logX_mulVec_ketX,
       tensorSum_smul_left, tensorSum_smul_right, smul_smul]
-    congr 1
+    with_reducible congr 1
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
       simp [show (1 : F2).val = 1 from rfl, F2.add_self]
@@ -1515,7 +1515,7 @@ private theorem cnotBranchOp_basis (BC : LogicalBlock ιC) (BA : LogicalBlock ι
       revert x y; decide
     rw [ite_eq_left h, ite_eq_right hne, Matrix.mulVec_zero, smul_zero, add_zero, h, hcorr b,
       hma, smul_smul, smul_smul]
-    congr 1
+    with_reducible congr 1
     rw [← inv_two_mul_inv_sqrt2]
     ring
   · have h1 : a + m₁ + 1 = m₃ := by
@@ -1535,7 +1535,7 @@ private theorem cnotBranchOp_basis (BC : LogicalBlock ιC) (BA : LogicalBlock ι
         simp [show (1 : F2).val = 1 from rfl, F2.add_self]
     rw [ite_eq_right h, ite_eq_left h1, Matrix.mulVec_zero, zero_add, h1, hcorr (b + 1),
       hma, hba, smul_smul, smul_smul, smul_smul]
-    congr 1
+    with_reducible congr 1
     rw [← inv_two_mul_inv_sqrt2, ← hsign]
     ring
 
@@ -1688,7 +1688,7 @@ theorem latticeSurgeryCNOT_logical_heisenberg (BC : LogicalBlock ιC) (BA : Logi
         add_assoc, F2.add_self, add_zero]
       simp only [map_one, Matrix.one_mulVec]
     rw [hL, hU_sum, hU_sum, Matrix.mulVec_smul]
-    congr 1
+    with_reducible congr 1
     rw [Matrix.mulVec_sum, ← hswap (fun a => ∑ b : F2, c (a + 1) b •
       tensorTri (BC.ket a) (BA.ket m₃) (BT.ket (b + a)))]
     refine Finset.sum_congr rfl fun a _ => ?_
@@ -1710,7 +1710,7 @@ theorem latticeSurgeryCNOT_logical_heisenberg (BC : LogicalBlock ιC) (BA : Logi
         BT.logX_mulVec_ket, add_assoc, F2.add_self, add_zero]
       simp only [map_one, Matrix.one_mulVec]
     rw [hL, hU_sum, hU_sum, Matrix.mulVec_smul]
-    congr 1
+    with_reducible congr 1
     rw [Matrix.mulVec_sum]
     refine Finset.sum_congr rfl fun a _ => ?_
     rw [Matrix.mulVec_sum, ← hswap (fun b => c a (b + 1) •
@@ -1731,7 +1731,7 @@ theorem latticeSurgeryCNOT_logical_heisenberg (BC : LogicalBlock ιC) (BA : Logi
       rw [Matrix.mulVec_smul, toMatrix_triBlockPauli_mulVec_tensorTri, BC.logZ_mulVec_ket]
       simp only [map_one, Matrix.one_mulVec, tensorTri, tensorSum_smul_left, smul_smul, mul_comm]
     rw [hL, hU_sum, hU_sum, Matrix.mulVec_smul]
-    congr 1
+    with_reducible congr 1
     rw [Matrix.mulVec_sum]
     refine Finset.sum_congr rfl fun a _ => ?_
     rw [Matrix.mulVec_sum]
@@ -1750,7 +1750,7 @@ theorem latticeSurgeryCNOT_logical_heisenberg (BC : LogicalBlock ιC) (BA : Logi
       rw [Matrix.mulVec_smul, toMatrix_triBlockPauli_mulVec_tensorTri, BT.logZ_mulVec_ket]
       simp only [map_one, Matrix.one_mulVec, tensorTri, tensorSum_smul_right, smul_smul, mul_comm]
     rw [hL, hU_sum, hU_sum, Matrix.mulVec_smul]
-    congr 1
+    with_reducible congr 1
     rw [Matrix.mulVec_sum]
     refine Finset.sum_congr rfl fun a _ => ?_
     rw [Matrix.mulVec_sum]
@@ -1759,7 +1759,7 @@ theorem latticeSurgeryCNOT_logical_heisenberg (BC : LogicalBlock ιC) (BA : Logi
       BT.logZ_mulVec_ket]
     simp only [map_one, Matrix.one_mulVec, tensorTri, tensorSum_smul_left, tensorSum_smul_right,
       smul_smul]
-    congr 1
+    with_reducible congr 1
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
       simp [show (1 : F2).val = 1 from rfl, F2.add_self]
@@ -1922,7 +1922,7 @@ theorem latticeSurgeryPhase_prob (BD : LogicalBlock ιD) (BM : LogicalBlock ιM)
   have hhalf : star (1 / 2 : ℂ) * (1 / 2 : ℂ) = 1 / 4 := by norm_num
   rw [star_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul, ← mul_assoc, hhalf,
     star_tensorSum_dotProduct, BM.star_ketX_dotProduct, ite_eq_left rfl, mul_one, hnorm_D]
-  congr 1
+  with_reducible congr 1
   rcases F2.eq_zero_or_eq_one m₁ with rfl | rfl
   · simp only [↓reduceIte, star_add, star_smul, add_dotProduct, dotProduct_add, smul_dotProduct,
       dotProduct_smul, smul_eq_mul, BD.star_ket_dotProduct, show (0 : F2) ≠ 1 by decide,
@@ -1971,9 +1971,9 @@ theorem latticeSurgeryT_exact (BD : LogicalBlock ιD) (BM : LogicalBlock ιM)
       tensorSum_smul_left, Matrix.mulVec_add, toMatrix_blockPauli_mulVec_tensorSum,
       BD.logZ_pow_mulVec_ket, map_one, Matrix.one_mulVec, mul_zero, mul_one,
       show (0 : F2).val = 0 from rfl, pow_zero, one_smul, smul_smul]
-    congr 1
-    congr 1
-    congr 1
+    with_reducible congr 1
+    with_reducible congr 1
+    with_reducible congr 1
     calc ((-1 : ℂ) ^ m₂.val * Complex.exp ((Real.pi / 4 : ℝ) * Complex.I) * β) *
             (-1 : ℂ) ^ m₂.val
         = (((-1 : ℂ) ^ m₂.val) * ((-1 : ℂ) ^ m₂.val)) *
@@ -1984,9 +1984,9 @@ theorem latticeSurgeryT_exact (BD : LogicalBlock ιD) (BM : LogicalBlock ιM)
       toMatrix_blockPauli_mulVec_tensorSum, BD.logZ_pow_mulVec_ket, map_one, Matrix.one_mulVec,
       mul_zero, mul_one, show (0 : F2).val = 0 from rfl, pow_zero, one_smul,
       blockLogS_mulVec_tensorSum, smul_smul, smul_add]
-    congr 1
-    · congr 1; ring
-    · congr 1
+    with_reducible congr 1
+    · with_reducible congr 1; ring
+    · with_reducible congr 1
       calc (1 / 2 : ℂ) * β * ((-1 : ℂ) ^ m₂.val * Complex.I)
           = (1 / 2 : ℂ) * ((-1 : ℂ) ^ m₂.val *
               (Complex.exp ((Real.pi / 4 : ℝ) * Complex.I) *
@@ -2031,9 +2031,9 @@ theorem latticeSurgeryS_exact (BD : LogicalBlock ιD) (BM : LogicalBlock ιM)
       tensorSum_smul_left, Matrix.mulVec_add, toMatrix_blockPauli_mulVec_tensorSum,
       BD.logZ_pow_mulVec_ket, map_one, Matrix.one_mulVec, mul_zero, mul_one,
       show (0 : F2).val = 0 from rfl, pow_zero, one_smul, smul_smul]
-    congr 1
-    congr 1
-    congr 1
+    with_reducible congr 1
+    with_reducible congr 1
+    with_reducible congr 1
     calc ((-1 : ℂ) ^ m₂.val * Complex.I * β) * (-1 : ℂ) ^ m₂.val
         = (((-1 : ℂ) ^ m₂.val) * ((-1 : ℂ) ^ m₂.val)) * (Complex.I * β) := by ring
       _ = Complex.I * β := by rw [hsign_sq, one_mul]
@@ -2041,9 +2041,9 @@ theorem latticeSurgeryS_exact (BD : LogicalBlock ιD) (BM : LogicalBlock ιM)
       tensorSum_add_left, tensorSum_smul_left, Matrix.mulVec_add,
       toMatrix_blockPauli_mulVec_tensorSum, BD.logZ_pow_mulVec_ket, map_one, Matrix.one_mulVec,
       mul_zero, mul_one, show (0 : F2).val = 0 from rfl, pow_zero, one_smul, smul_smul, smul_add]
-    congr 1
-    · congr 1; ring
-    · congr 1
+    with_reducible congr 1
+    · with_reducible congr 1; ring
+    · with_reducible congr 1
       rcases F2.eq_zero_or_eq_one m₂ with rfl | rfl
       · simp only [add_zero, show (0 : F2).val = 0 from rfl, show (1 : F2).val = 1 from rfl,
           pow_zero, pow_one]

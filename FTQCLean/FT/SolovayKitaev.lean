@@ -436,11 +436,13 @@ theorem norm_prod_skApprox_sub_le {base : SU[n] → List SU[n]} {ε₀ : ℝ}
     set l₀ := skApprox base decomp k U
     set Δ : SU[n] := U * l₀.prod⁻¹
     have hΔ : ‖(Δ : Matrix n n ℂ) - 1‖ ≤ ε := by
+      have hu : star ((l₀.prod : SU[n]) : Matrix n n ℂ) ∈ unitary (Matrix n n ℂ) :=
+        Unitary.star_mem (coe_mem_unitary l₀.prod)
       have h : (Δ : Matrix n n ℂ) - 1 =
           ((U : Matrix n n ℂ) - (l₀.prod : SU[n])) * star ((l₀.prod : SU[n]) : Matrix n n ℂ) := by
         change (U : Matrix n n ℂ) * star ((l₀.prod : SU[n]) : Matrix n n ℂ) - 1 = _
-        rw [sub_mul, Unitary.mul_star_self_of_mem (coe_mem_unitary _)]
-      rw [h, CStarRing.norm_mul_mem_unitary _ (Unitary.star_mem (coe_mem_unitary _)), norm_sub_rev]
+        rw [sub_mul, Unitary.mul_star_self_of_mem (coe_mem_unitary l₀.prod)]
+      rw [h, CStarRing.norm_mul_mem_unitary _ hu, norm_sub_rev]
       exact ih U
     obtain ⟨hVW, hV, hW⟩ := hdecomp Δ (hΔ.trans (h1.trans hε₀r))
     have hsq : √‖(Δ : Matrix n n ℂ) - 1‖ ≤ √ε := Real.sqrt_le_sqrt hΔ
@@ -507,7 +509,7 @@ theorem IsNet.solovayKitaev {S : Set SU[n]} (hS : IsInvClosed S) {C r : ℝ} (hC
         Real.log (1 / (skConst C ^ 2 * ε₀))) ^ skExponent) := by
   set c := skConst C
   have hc1 : 1 ≤ c := one_le_skConst hC
-  have hc2 : 1 ≤ c ^ 2 := by nlinarith
+  have hc2 : 1 ≤ c ^ 2 := one_le_pow₀ hc1
   set x₀ := c ^ 2 * ε₀
   have hx₀ : 0 < x₀ := by positivity
   set a := Real.log (1 / x₀)
@@ -516,8 +518,7 @@ theorem IsNet.solovayKitaev {S : Set SU[n]} (hS : IsInvClosed S) {C r : ℝ} (hC
   have hℓ : 0 ≤ ℓ := Real.log_nonneg (by rw [le_one_div (by norm_num) hε]; simpa using hε1)
   have hbound_nonneg : 0 ≤ (ℓ / a) ^ skExponent := Real.rpow_nonneg (div_nonneg hℓ ha.le) _
   have hL₀ : (L₀ : ℝ) ≤ L₀ * (1 + 5 * (ℓ / a) ^ skExponent) := by
-    have : (1 : ℝ) ≤ 1 + 5 * (ℓ / a) ^ skExponent := by linarith
-    nlinarith [(Nat.cast_nonneg L₀ : (0 : ℝ) ≤ L₀)]
+    linarith [mul_nonneg (Nat.cast_nonneg L₀ : (0 : ℝ) ≤ L₀) hbound_nonneg]
   rcases lt_or_ge ε₀ ε with hlt | hle
   · -- the initial net is already accurate enough
     obtain ⟨l, hl, hlen, hdist⟩ := hnet U
@@ -532,8 +533,7 @@ theorem IsNet.solovayKitaev {S : Set SU[n]} (hS : IsInvClosed S) {C r : ℝ} (hC
     have hRℓ : R ≤ ℓ / a := by
       apply div_le_div_of_nonneg_right _ ha.le
       apply Real.log_le_log (by positivity)
-      apply one_div_le_one_div_of_le hε
-      nlinarith
+      exact one_div_le_one_div_of_le hε (le_mul_of_one_le_left hε.le hc2)
     have hex : ∃ k : ℕ, R < (3 / 2 : ℝ) ^ k := pow_unbounded_of_one_lt R (by norm_num)
     classical
     set k := Nat.find hex
@@ -559,7 +559,7 @@ theorem IsNet.solovayKitaev {S : Set SU[n]} (hS : IsInvClosed S) {C r : ℝ} (hC
         have hlogy : Real.log y = -(R * a) := by
           simp [R, div_mul_cancel₀ _ ha.ne', Real.log_inv]
         rw [hlogx, hlogy]
-        nlinarith
+        linarith [mul_lt_mul_of_pos_right hk ha]
       have hc2pos : 0 < c ^ 2 := by positivity
       have : c ^ 2 * skEps c ε₀ k < c ^ 2 * ε := by rw [hcf]; exact hlt
       exact lt_of_mul_lt_mul_left this hc2pos.le
@@ -572,7 +572,7 @@ theorem IsNet.solovayKitaev {S : Set SU[n]} (hS : IsInvClosed S) {C r : ℝ} (hC
       have hL0 : (0 : ℝ) ≤ L₀ := Nat.cast_nonneg L₀
       calc (l.length : ℝ) ≤ 5 ^ m * 5 * L₀ := hlen'
         _ ≤ (ℓ / a) ^ skExponent * 5 * L₀ := by gcongr
-        _ ≤ L₀ * (1 + 5 * (ℓ / a) ^ skExponent) := by nlinarith
+        _ ≤ L₀ * (1 + 5 * (ℓ / a) ^ skExponent) := by linarith
 
 /-- **Solovay–Kitaev, `O(log^κ (1/ε))` form**: under the hypotheses of
 `IsNet.solovayKitaev` there is a constant `K` such that every `U ∈ SU(n)` is `ε`-approximated,
@@ -695,7 +695,7 @@ local notation "SU[" n "]" => Matrix.specialUnitaryGroup n ℂ
 theorem hasBalancedCommutators_su2 (r : ℝ) : HasBalancedCommutators F2 1 r := by
   intro U _
   obtain ⟨V, W, h, hV, hW⟩ := su2_exists_balanced_groupComm U
-  exact ⟨V, W, h, by rwa [one_mul], by rwa [one_mul]⟩
+  exact ⟨V, W, h, by rw [one_mul]; exact hV, by rw [one_mul]; exact hW⟩
 
 theorem skConst_one : skConst 1 = 10 := by
   norm_num [skConst]

@@ -301,10 +301,9 @@ theorem rot_zero : Qubit.rot 0 = 1 := by
 
 theorem rot_conjTranspose (θ : ℝ) : (Qubit.rot θ)ᴴ = Qubit.rot (-θ) := by
   rw [Qubit.rot, Qubit.rot, Matrix.diagonal_conjTranspose]
-  congr 1
-  funext s
+  refine congrArg Matrix.diagonal (funext fun s => ?_)
   rw [Pi.star_apply, Complex.star_def, ← Complex.exp_conj]
-  congr 1
+  refine congrArg Complex.exp ?_
   rcases F2.eq_zero_or_eq_one s with rfl | rfl <;>
     simp [show (1 : F2).val = 1 from rfl, Complex.conj_ofReal, Complex.conj_I]
 
@@ -508,14 +507,14 @@ theorem transversalT_mul_encoder :
   rcases F2.eq_zero_or_eq_one a with rfl | rfl
   · rw [logicalKet_zero, Matrix.mulVec_smul, transversalT_mulVec_cosetState_zero, smul_comm,
       Pi.smul_apply, smul_eq_mul]
-    congr 1
+    refine congrArg (· * _) ?_
     rw [show (-(15 : ℂ) * (Real.pi / 8) * Complex.I) =
       ((-1 : ℂ) ^ ((0 : F2).val + 1) * ((-(Real.pi / 8) : ℝ) : ℂ) * Complex.I) -
         2 * Real.pi * Complex.I by
           simp only [show (0 : F2).val = 0 from rfl]; push_cast; ring, exp_sub_two_pi]
   · rw [logicalKet_one, Matrix.mulVec_smul, transversalT_mulVec_cosetState_one, smul_comm,
       Pi.smul_apply, smul_eq_mul, ← Complex.exp_add]
-    congr 1
+    refine congrArg (· * _) ?_
     rw [show (-(15 : ℂ) * (Real.pi / 8) * Complex.I + -(Real.pi / 4) * Complex.I) =
       ((-1 : ℂ) ^ ((1 : F2).val + 1) * ((-(Real.pi / 8) : ℝ) : ℂ) * Complex.I) -
         2 * Real.pi * Complex.I by

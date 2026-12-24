@@ -14,6 +14,7 @@ import FTQCLean.Codes.Quantum.ToricErasure
 import FTQCLean.Codes.Quantum.ToricErasurePauli
 import FTQCLean.Codes.Quantum.BoundedSurfaceErasure
 import FTQCLean.Cert.Checker
+import FTQCLean.Cert.FastDecide
 import FTQCLean.Circuit.BornMarginal
 import FTQCLean.Circuit.DecodedTraceReadout
 import FTQCLean.Circuit.FixedQuantumOutput
@@ -1444,6 +1445,7 @@ import FTQCLean.Stabilizer.CodeCounting
 import FTQCLean.Stabilizer.GottesmanFamily
 import FTQCLean.Stabilizer.PropagationRules
 import FTQCLean.Stabilizer.ColorCode
+import FTQCLean.Stabilizer.ColorCodeCluster
 import FTQCLean.Stabilizer.SyndromeSearch
 import FTQCLean.Stabilizer.ColorCodeTri49
 import FTQCLean.Stabilizer.ColorCodeTri61
@@ -2068,6 +2070,7 @@ import FTQCLean.FT.Tower.PhaseCodeSGadget
 import FTQCLean.FT.ConstantOverheadSpace
 import FTQCLean.FT.ConstantOverheadTeleport
 import FTQCLean.FT.ConstantOverheadTeleportNoise
+import FTQCLean.FT.ConstantOverheadTeleportFactory
 import FTQCLean.FT.Tower.CoherentFeedForward
 import FTQCLean.FT.Tower.CoherentFeedForwardTower
 import FTQCLean.FT.ExRec.HilbertMemoryECBase

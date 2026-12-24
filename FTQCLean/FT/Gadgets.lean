@@ -2551,8 +2551,7 @@ theorem bellMeasProj_mul_pair [DecidableEq ι] (m_x m_z : ι → F2) {P : Pauli 
   rw [hsumX, hsumZ, bellOutcomeBit, ← Pauli.phaseChar_toPhase, ← Pauli.phaseChar_toPhase,
     ← Pauli.phaseChar_toPhase, ← Pauli.phaseChar_toPhase, map_add F2.toPhase, map_add F2.toPhase,
     AddChar.map_add_eq_mul, AddChar.map_add_eq_mul]
-  congr 1
-  ring
+  exact congrArg (· • _) (by ring)
 
 section KnillMain
 

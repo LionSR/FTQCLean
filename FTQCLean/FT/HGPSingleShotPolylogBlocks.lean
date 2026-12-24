@@ -61,7 +61,6 @@ theorem half_pow_succ_mul (m : ℕ) : (1 / 2 : ℝ) ^ (m + 1) * 2 ^ m = 1 / 2 :=
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
-set_option maxHeartbeats 400000 in
 -- The proof carries the large failure statement of the blocks through a long arithmetic argument.
 set_option linter.longDeclaration false in
 /-- **Gottesman's block architecture with single-shot decoding.** Let `121 ≤ c < r`. There are
@@ -142,16 +141,13 @@ theorem exists_css_polylog_blocks_gates_meas {c r : ℕ} (hc121 : 121 ≤ c) (hc
       calc 2 * K₀ * δ * 2 ^ L ≤ min 1 η * 2 ^ L := mul_le_mul_of_nonneg_right this h2L0
         _ ≤ min 1 η * W := mul_le_mul_of_nonneg_left h2LW hmin.le
     have h2 : (famN c r m : ℝ) ≤ K₀ * ((L : ℝ) + 1) ^ 2 := by exact_mod_cast hNK
-    linarith
-  have hW0r : (0 : ℝ) ≤ W := by linarith
+    exact h2.trans h1
+  have hW0r : (0 : ℝ) ≤ W := zero_le_one.trans hW1
   have hNW : famN c r m ≤ W := by
-    have : (famN c r m : ℝ) ≤ W := hNmin.trans (by
-      have := min_le_left 1 η
-      nlinarith)
+    have : (famN c r m : ℝ) ≤ W := hNmin.trans (mul_le_of_le_one_left hW0r (min_le_left 1 η))
     exact_mod_cast this
-  have hNη : (famN c r m : ℝ) ≤ η * W := hNmin.trans (by
-    have := min_le_right 1 η
-    nlinarith)
+  have hNη : (famN c r m : ℝ) ≤ η * W :=
+    hNmin.trans (mul_le_mul_of_nonneg_right (min_le_right 1 η) hW0r)
   have hkm : famK c r m ≤ W := (famK_le_famN c r m).trans hNW
   have hk0 : 0 < famK c r m := famK_pos hcr m
   set k := famK c r m
@@ -164,8 +160,7 @@ theorem exists_css_polylog_blocks_gates_meas {c r : ℕ} (hc121 : 121 ≤ c) (hc
   · -- Constant overhead.
     have hrc : (0 : ℝ) < ((r : ℝ) - c) ^ 2 := by
       have : (c : ℝ) < r := by exact_mod_cast hcr
-      have : (0 : ℝ) < (r : ℝ) - c := by linarith
-      positivity
+      exact pow_pos (sub_pos.2 this) 2
     have hBk1 : B * k ≤ W + k := by
       have := Nat.div_mul_le_self W k
       rw [hBdef, add_mul, one_mul]
@@ -173,7 +168,7 @@ theorem exists_css_polylog_blocks_gates_meas {c r : ℕ} (hc121 : 121 ≤ c) (hc
     have hBk' : ((B * k : ℕ) : ℝ) ≤ W + k := by exact_mod_cast hBk1
     have hkη : (k : ℝ) ≤ η * W := by
       have : (k : ℝ) ≤ famN c r m := by exact_mod_cast famK_le_famN c r m
-      linarith
+      exact this.trans hNη
     rw [div_mul_eq_mul_div, le_div_iff₀ hrc]
     have hN := famN_mul c r m hcr.le
     push_cast at hBk' ⊢
@@ -193,28 +188,31 @@ theorem exists_css_polylog_blocks_gates_meas {c r : ℕ} (hc121 : 121 ≤ c) (hc
   have hN0 : (0 : ℝ) ≤ N := Nat.cast_nonneg _
   have hdeg : (1 : ℝ) ≤ Real.exp 1 * (degG r : ℝ) := by
     have h1 : (1 : ℝ) ≤ degG r := by exact_mod_cast degG_pos hr
-    have h2 : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp (by norm_num)
-    nlinarith
+    have h2 : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp zero_le_one
+    exact one_le_mul_of_one_le_of_one_le h2 h1
   have hC : 2 * (Fintype.card (BQ (Fin B) c (famB r m) r ⊕ BX (Fin B) c (famB r m) r) : ℝ) /
       (Real.exp 1 * (degG r : ℝ)) ≤ B * (4 * N) := by
-    refine (div_le_self (by positivity) hdeg).trans ?_
+    refine (div_le_self (mul_nonneg zero_le_two (Nat.cast_nonneg _)) hdeg).trans ?_
     have h := card_noise c (famB r m) r
     rw [Fintype.card_sum] at h
     rw [Fintype.card_sum, Fintype.card_prod, Fintype.card_prod, Fintype.card_fin, ← mul_add, h]
     simp only [N, famN]
     push_cast
     have hB0 : (0 : ℝ) ≤ B := Nat.cast_nonneg _
-    nlinarith [sq_nonneg ((famB r m : ℝ) * r - c * famB r m)]
+    linarith only [mul_nonneg hB0 (sq_nonneg ((famB r m : ℝ) * r - c * famB r m)),
+      mul_nonneg hB0 (sq_nonneg ((famB r m : ℝ) * r)),
+      mul_nonneg hB0 (sq_nonneg (c * (famB r m : ℝ)))]
   have hcard1 : 2 * (Fintype.card (QG c (famB r m) r ⊕ KX c (famB r m) r) : ℝ) /
       (Real.exp 1 * (degG r : ℝ)) ≤ 4 * N := by
-    refine (div_le_self (by positivity) hdeg).trans ?_
+    refine (div_le_self (mul_nonneg zero_le_two (Nat.cast_nonneg _)) hdeg).trans ?_
     have h := card_noise c (famB r m) r
     have : (Fintype.card (QG c (famB r m) r ⊕ KX c (famB r m) r) : ℝ) ≤ 2 * N := by
       rw [h]
       simp only [N, famN]
       push_cast
-      nlinarith [sq_nonneg ((famB r m : ℝ) * r - c * famB r m)]
-    linarith
+      linarith only [sq_nonneg ((famB r m : ℝ) * r - c * famB r m), sq_nonneg ((famB r m : ℝ) * r),
+        sq_nonneg (c * (famB r m : ℝ))]
+    linarith only [this]
   have hMeas : (#Meas : ℝ) ≤ ((T : ℝ) + 1) * B := by
     have h1 : #Meas ≤ (T + 1) * B := by
       have := card_le_univ Meas
@@ -262,12 +260,12 @@ theorem exists_css_polylog_blocks_gates_meas {c r : ℕ} (hc121 : 121 ≤ c) (hc
       rw [← hδ] at this
       calc 32 * (A + 1) * K₀ * δ ≤ 32 * (A + 1) * K₀ * (ε / (32 * (A + 1) * K₀)) := by gcongr
         _ = ε := by field_simp
-    have hA1 : (0 : ℝ) ≤ A + 1 := by linarith
+    have hA1 : (0 : ℝ) ≤ A + 1 := by linarith only [hA]
     calc 16 * (A + 1) * N ≤ 16 * (A + 1) * (K₀ * ((L : ℝ) + 1) ^ 2) := by gcongr
       _ ≤ 16 * (A + 1) * (2 * K₀ * δ * 2 ^ L) := by gcongr
       _ = (32 * (A + 1) * K₀ * δ) * 2 ^ L := by ring
       _ ≤ ε * W := by gcongr
-  have hW0' : (0 : ℝ) < W := by linarith
+  have hW0' : (0 : ℝ) < W := by linarith only [hW1]
   have hq' : (W : ℝ) ^ q = (W : ℝ) ^ (⌈β⌉₊ + 1) * W := by rw [hq, pow_succ]
   have hY0 : 0 ≤ 2 * (Fintype.card (QG c (famB r m) r ⊕ KX c (famB r m) r) : ℝ) /
       (Real.exp 1 * (degG r : ℝ)) :=
