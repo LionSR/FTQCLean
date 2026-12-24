@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.FowlerCircuit.LayeredDeterminism
-import FTQCLean.FT.FowlerCircuit.Threshold
+import FTQCLean.FT.FowlerCircuit.LayeredThreshold
 
 /-!
 # The threshold of the surface code for the measured outcomes

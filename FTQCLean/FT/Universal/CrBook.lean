@@ -236,6 +236,23 @@ noncomputable def ftNoisyA (σ : Fin k → ℕ) (r l : ℕ) :
 
 variable [Fintype R]
 
+/-- **The program of an adaptive word in time steps with noise of two rates**: as
+`FProg.statDist_linSched_le`, for the outcome law of the word. -/
+theorem statDist_alinSched_le [Nonempty ι] (hg : SlotsInj g) (σ : Fin k → ℕ) (r : ℕ) {q δ : ℝ}
+    (hq : 0 ≤ q) (hδ : 0 ≤ δ) {I : Type} [Fintype I]
+    (ν : AdvNoise ((alinSched g rd σ r).spec.circuit.noisyViewAny
+      (alinSched g rd σ r).spec.layout.blk) I)
+    (hν : ∀ L, ν.rate L ≤ if (alinSched g rd σ r).spec.injKind L = true then q else δ) :
+    statDist ν.out (awLaw g rd) ≤ (linN r (awsize g σ) : ℝ) ^ 2 * δ +
+      (√(k * (105 ^ (2 ^ r - 1) * q ^ 2 ^ r)) + k * (105 ^ (2 ^ r - 1) * q ^ 2 ^ r) / 2) := by
+  refine statDist_prog_of_profileReduces (accirc g rd) (amag g rd) r (plain_awCirc g rd r)
+    (adaptLaw_accirc g hg rd) (card_TIdx_le (sh g))
+    (fun hx => QSpec.profileReduces_wfill (auProg g rd r) (awordTime g rd σ r)
+      (wlen_awordTime_le g rd σ r) I hx) ?_ hq hδ ν hν
+  rw [sq]
+  exact_mod_cast Nat.mul_le_mul_right _ ((length_auProg_le g rd r).trans
+    ((Nat.le_add_right _ _).trans (locA_add_span_le g rd σ r)))
+
 /-- **The error at `r` rounds and the level `l`**: below the threshold rate, adversarial noise of
 rate at most `p` on the fault-tolerant circuit of an adaptive word in time steps, wait locations
 included, gives an outcome distribution within `errL` of the outcome law of the word. -/
@@ -243,46 +260,12 @@ theorem statDist_ftNoisyA_le [Nonempty ι] (hg : SlotsInj g) {σ : Fin k → ℕ
     (hσ : AWSched g σ) (r l : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp : p < wThreshold) {I : Type}
     [Fintype I] (ν : AdvNoise (ftNoisyA g rd σ r l) I) (hν : ∀ L, ν.rate L ≤ p) :
     statDist ν.out (awLaw g rd) ≤ errL p r l k (linN r (awsize g σ)) := by
-  obtain ⟨ν', ho, hr⟩ := QSpec.exists_advNoise_joint (resetFirst_ftA g rd σ r l) ν
-  obtain ⟨ν₀, ho₀, hr₀⟩ := exists_advNoise_wtower (alinSched g rd σ r)
-    (isSched_alinSched g rd hσ r) (isFull_alinSched g rd hσ r) hp0 (wC_mul_le_half hp) l ν'
-    fun L => by rw [hr]; exact hν L
-  set N := linN r (awsize g σ) with hN
-  set q : ℝ := (wInj : ℝ) * p with hq
-  set δ : ℝ := 1 / (wC : ℝ) * ((wC : ℝ) * p) ^ 2 ^ l with hδ
-  have hq0 : 0 ≤ q := by positivity
-  have hδ0 : 0 ≤ δ := by positivity
-  have hrr : (0 : Bool → ℝ) ≤ fun b => if b then q else δ := fun b => by
-    cases b <;> simp [hq0, hδ0]
-  obtain ⟨ν₁, ho₁, hr₁⟩ := QSpec.profileReduces_wfill (auProg g rd r) (awordTime g rd σ r)
-    (wlen_awordTime_le g rd σ r) I hrr ν₀ hr₀
-  have h := statDist_prog_comp_le (accirc g rd) (amag g rd) (Fac.depth r)
-    (plain_awCirc g rd r) hq0 (by positivity : (0 : ℝ) ≤ N * δ) ν₁ fun L => by
-      refine (hr₁ L).trans (le_of_eq ?_)
-      change (fun b => if b then q else (N : ℝ) * δ) ((auProg g rd r).injKind L) =
-        if (auProg g rd r).injKind L = true then q else N * δ
-      cases (auProg g rd r).injKind L <;> simp
-  have hw : awLaw g rd = (accirc g rd).adaptLaw (embed (amag g rd).ι sigmaT) :=
-    (adaptLaw_accirc g hg rd).symm
-  rw [Fac.dep_depth, ← hw] at h
-  refine le_of_eq_of_le (congrArg (fun d => statDist d (awLaw g rd))
-    (ho₁.trans (ho₀.trans ho)).symm) ?_
-  have hk : (Fintype.card (TIdx (sh g)) : ℝ) ≤ k := by
-    exact_mod_cast card_TIdx_le (sh g)
-  have hc : (0 : ℝ) ≤ 105 ^ (2 ^ r - 1) * q ^ 2 ^ r := by positivity
-  have hN₀ : (((progKs (awCirc g rd r)
-      (leafSet (accirc g rd) (amag g rd) (Fac.depth r))).length + 2 : ℕ) : ℝ) ≤ N := by
-    exact_mod_cast (length_auProg_le g rd r).trans ((Nat.le_add_right _ _).trans
-      (locA_add_span_le g rd σ r))
-  have hN' : (((progKs (awCirc g rd r)
-      (leafSet (accirc g rd) (amag g rd) (Fac.depth r))).length + 2 : ℕ) : ℝ) * (N * δ) ≤
-      (N : ℝ) ^ 2 * δ := by
-    rw [sq, mul_assoc]
-    exact mul_le_mul_of_nonneg_right hN₀ (by positivity)
-  unfold errL
-  refine le_trans h (add_le_add hN'
-    (add_le_add (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_right hk hc)) ?_))
-  exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hk hc) zero_le_two
+  refine (QSpec.noisyJoint_realizedIn (resetFirst_ftA g rd σ r l)).statDist_le
+    (fun ν' hν' => ?_) ν hν
+  obtain ⟨ν₀, ho, hr⟩ := exists_advNoise_wtower (alinSched g rd σ r)
+    (isSched_alinSched g rd hσ r) (isFull_alinSched g rd hσ r) hp0 (wC_mul_le_half hp) l ν' hν'
+  refine le_of_eq_of_le (congrArg (statDist · (awLaw g rd)) ho.symm) ?_
+  exact statDist_alinSched_le g rd hg σ r (by positivity) (by positivity) ν₀ hr
 
 omit [DecidableEq R] [Fintype R] [Fintype Out] [DecidableEq Out] in
 /-- **The steps of an adaptive word are unitary**: the matrix of a gate, and `S` or the identity

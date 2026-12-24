@@ -282,7 +282,7 @@ theorem cleanDetObsProb_circuit (hψ : ψ ∈ (inputState m C T).codeSpace) (hno
     (x : (Fin (T + 1) × ZCheck m C → F2) × (Unit → F2)) :
     cleanDetObsProb (circuit O) (detectors O) (Matrix.vecMulVec ψ (star ψ)) x =
       if x = (0, 0) then 1 else 0 :=
-  cleanDetObsProb_eq_ite _ ((sched m C).measHermitian_circ O) (detectors O) (inputState m C T)
+  cleanDetObsProb_eq_delta _ ((sched m C).measHermitian_circ O) (detectors O) (inputState m C T)
     (isStateDeterministic_detectors O)
     (fun d => (sched m C).isCommutingCheck_of_zSupp O ((sched m C).zSupp_eventRow O d.1 d.2))
     (fun _ => (sched m C).isCommutingCheck_of_zSupp O ((sched m C).zSupp_readoutRow O leftColumn))
@@ -297,7 +297,7 @@ theorem cleanDetObsProb_circuitX (hψ : ψ ∈ (inputStateX m C T).codeSpace)
     (hnorm : star ψ ⬝ᵥ ψ = 1) (x : (Fin (T + 1) × XCheck m C → F2) × (Unit → F2)) :
     cleanDetObsProb (circuitX O) (detectorsX O) (Matrix.vecMulVec ψ (star ψ)) x =
       if x = (0, 0) then 1 else 0 :=
-  cleanDetObsProb_eq_ite _ ((sched m C).measHermitian_circX O) (detectorsX O) (inputStateX m C T)
+  cleanDetObsProb_eq_delta _ ((sched m C).measHermitian_circX O) (detectorsX O) (inputStateX m C T)
     (isStateDeterministic_detectorsX O)
     (fun d => (sched m C).isCommutingCheck_circX O
       ((sched m C).swap.zSupp_eventRow O.swap d.1 d.2))

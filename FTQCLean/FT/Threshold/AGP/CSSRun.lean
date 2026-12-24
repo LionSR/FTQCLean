@@ -18,7 +18,7 @@ same locations, so that the certificates count faults of that circuit model.
 
 ## The translation
 
-A location of AGP (`AGP.Op`) on the qubits `0, …, 125` is a location of `CSSTower.Op (Fin 126)`
+A location of AGP (`AGP.Op`) on the qubits `0, …, Q - 1` is a location of `CSSTower.Op (Fin Q)`
 with a basis bit (`AGP.Op.toCSS`, `AGP.Op.basis`):
 
 | AGP | CSS location | basis |
@@ -33,7 +33,7 @@ labels `0, …, n - 1`; its record is its outcome. A fault component `f` of AGP 
 bit `j` flips the `j`-th qubit that the frame model lets the fault act on, is the CSS fault
 `AGP.Op.pf p o f` of that picture: the flips of the qubits, and, at a measurement read in the
 picture, the flip of the outcome equal to the flip of the measured qubit (`AGP.OneBlock.Spec.fault`
-for both pictures). The input of the rectangle (the bits `126, …, 125 + w`) is the state of the
+for both pictures). The input of the rectangle (the bits `Q, …, Q + w - 1`) is the state of the
 data qubits after the locations `pre`.
 
 ## Main statements
@@ -41,18 +41,18 @@ data qubits after the locations `pre`.
 * `AGP.OneBlock.Spec.testBit_final`: the bits `0, …, 125` of the final state of the frame circuit
   in the picture `p` are the qubits of the CSS run in that picture, with zero tape, from the input
   error.
-* `AGP.OneBlock.Spec.testBit_final_snap`: the bits `126, …, 125 + w` are the data qubits of the
+* `AGP.OneBlock.Spec.testBit_final_snap`: the bits `Q, …, Q + w - 1` are the data qubits of the
   CSS run of the locations before the input boundary.
 * `AGP.OneBlock.Spec.xRun_circuit`, `AGP.OneBlock.Spec.zRun_circuit`: the same for the `X` and `Z`
   pictures of a run of the circuit (`CSSTower.Circuit.xRun`, `CSSTower.Circuit.zRun`).
 * `AGP.OneBlock.isCSS_cnotSSpec` and its companions: the exRecs of the simulation satisfy the
-  hypothesis (their qubits are below `126` and every `CNOT` acts on two distinct qubits).
+  hypothesis (their qubits are below `Q = 126` and every `CNOT` acts on two distinct qubits).
 
 The frame model uses the zero tape: by the frame lemma `CSSTower.run_add` a faulty run is the
 ideal run plus the run of its faults alone. The frame model lets no fault flip the bit that a
 preparation or measurement randomizes (the uniform tape absorbs such a flip), and it takes the
 flip of a measured qubit equal to the flip of its outcome; that these restrictions lose no
-malignant set is not proved here.
+malignant set is proved in `FTQCLean.FT.Threshold.AGP.CSSFrameFaults`.
 
 Source: P. Aliferis, D. Gottesman and J. Preskill, arXiv:quant-ph/0504218, §§8.1–8.3;
 D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 31 March 2026),
@@ -273,11 +273,11 @@ theorem testBit_run_copy (φ : ℕ → ℕ) {c w : ℕ} (hw : w ≤ c) (x b : �
       · rw [decide_eq_false h2, decide_eq_false (by omega)]
         simp
 
-/-- The copy of the data bits into the input bits adds bit `b - 126` to each bit
-`126 ≤ b < 126 + w`. -/
-theorem testBit_run_snap (φ : ℕ → ℕ) {w : ℕ} (hw : w ≤ 126) (x b : ℕ) :
-    (run φ (OneBlock.snap w) x).testBit b =
-      (x.testBit b ^^ (decide (126 ≤ b ∧ b < 126 + w) && x.testBit (b - 126))) :=
+/-- The copy of the data bits into the input bits adds bit `b - Q` to each bit
+`Q ≤ b < Q + w`. -/
+theorem testBit_run_snap (φ : ℕ → ℕ) {Q w : ℕ} (hw : w ≤ Q) (x b : ℕ) :
+    (run φ (OneBlock.snap Q w) x).testBit b =
+      (x.testBit b ^^ (decide (Q ≤ b ∧ b < Q + w) && x.testBit (b - Q))) :=
   testBit_run_copy φ hw x b
 
 /-! ### The CSS circuit of an exRec -/
@@ -286,12 +286,12 @@ namespace OneBlock.Spec
 
 variable (D : Spec)
 
-/-- The locations of the exRec act on distinct qubits below `126`. -/
+/-- The locations of the exRec act on distinct qubits below `Q`. -/
 def IsCSS : Prop :=
-  ∀ o ∈ D.pre ++ D.post, o.IsCSSOn 126
+  ∀ o ∈ D.pre ++ D.post, o.IsCSSOn D.Q
 
 instance : Decidable D.IsCSS :=
-  inferInstanceAs (Decidable (∀ o ∈ D.pre ++ D.post, o.IsCSSOn 126))
+  inferInstanceAs (Decidable (∀ o ∈ D.pre ++ D.post, o.IsCSSOn D.Q))
 
 /-- The location numbered `i`. -/
 def opAt (i : ℕ) : Op :=
@@ -302,11 +302,11 @@ theorem length_ops : (D.pre ++ D.post).length = D.n :=
   List.length_append
 
 /-- **The CSS circuit of an exRec** (`CSSTower.Circuit`): its locations `pre ++ post` on the
-qubits `0, …, 125`, labelled `0, …, n - 1`, with their basis bits; its outcome is its record. -/
-def circuit [NeZero D.n] : CSSTower.Circuit (Fin D.n → Bool) where
-  Q := Fin 126
+qubits `0, …, Q - 1`, labelled `0, …, n - 1`, with their basis bits; its outcome is its record. -/
+def circuit [NeZero D.n] [NeZero D.Q] : CSSTower.Circuit (Fin D.n → Bool) where
+  Q := Fin D.Q
   L := Fin D.n
-  prog := cssProg 126 (Fin.ofNat D.n) 0 (D.pre ++ D.post)
+  prog := cssProg D.Q (Fin.ofNat D.n) 0 (D.pre ++ D.post)
   nodup := by
     rw [map_fst_cssProg, length_ops]
     refine List.Nodup.map_on (fun a ha b hb hab => ?_) List.nodup_range'
@@ -330,9 +330,9 @@ def fault [NeZero D.n] (φX φZ : ℕ → ℕ) (i : Fin D.n) : CSSTower.Fault :=
   (D.pfault .X φX i, D.pfault .Z φZ i)
 
 /-- The program of the circuit: the locations before the input boundary, then those after. -/
-theorem circuit_prog [NeZero D.n] :
+theorem circuit_prog [NeZero D.n] [NeZero D.Q] :
     D.circuit.prog =
-      cssProg 126 (Fin.ofNat D.n) 0 D.pre ++ cssProg 126 (Fin.ofNat D.n) D.pre.length D.post := by
+      cssProg D.Q (Fin.ofNat D.n) 0 D.pre ++ cssProg D.Q (Fin.ofNat D.n) D.pre.length D.post := by
   rw [← Nat.zero_add D.pre.length]
   exact cssProg_append ..
 
@@ -353,11 +353,11 @@ theorem val_ofNat_n [NeZero D.n] {j : ℕ} (hj : j < D.n) : (Fin.ofNat D.n j : �
   rw [Fin.val_ofNat, Nat.mod_eq_of_lt hj]
 
 /-- The locations before the input boundary. -/
-theorem run_pre [NeZero D.n] (hD : D.IsCSS) (p : Pic) (φ : ℕ → ℕ)
-    {s : CSSTower.PSt (Fin 126) (Fin D.n)} {u : ℕ} (hs : ∀ q : Fin 126, s.v q = u.testBit q)
-    (q : Fin 126) :
+theorem run_pre [NeZero D.n] [NeZero D.Q] (hD : D.IsCSS) (p : Pic) (φ : ℕ → ℕ)
+    {s : CSSTower.PSt (Fin D.Q) (Fin D.n)} {u : ℕ} (hs : ∀ q : Fin D.Q, s.v q = u.testBit q)
+    (q : Fin D.Q) :
     (CSSTower.run (fun i : Fin D.n => p.basis (D.opAt i).basis)
-      (cssProg 126 (Fin.ofNat D.n) 0 D.pre) (D.pfault p φ) 0 s).v q =
+      (cssProg D.Q (Fin.ofNat D.n) 0 D.pre) (D.pfault p φ) 0 s).v q =
       (run φ (stepsFrom p 0 D.pre) u).testBit q := by
   refine run_cssProg _ p φ 0 D.pre (fun i hi => ?_) hs q
   have hn : i < D.n := by simp [Spec.n]; omega
@@ -365,11 +365,11 @@ theorem run_pre [NeZero D.n] (hD : D.IsCSS) (p : Pic) (φ : ℕ → ℕ)
   exact ⟨hD _ (List.mem_append_left _ (List.getElem_mem hi)), trivial, trivial⟩
 
 /-- The locations after the input boundary. -/
-theorem run_post [NeZero D.n] (hD : D.IsCSS) (p : Pic) (φ : ℕ → ℕ)
-    {s : CSSTower.PSt (Fin 126) (Fin D.n)} {x : ℕ} (hs : ∀ q : Fin 126, s.v q = x.testBit q)
-    (q : Fin 126) :
+theorem run_post [NeZero D.n] [NeZero D.Q] (hD : D.IsCSS) (p : Pic) (φ : ℕ → ℕ)
+    {s : CSSTower.PSt (Fin D.Q) (Fin D.n)} {x : ℕ} (hs : ∀ q : Fin D.Q, s.v q = x.testBit q)
+    (q : Fin D.Q) :
     (CSSTower.run (fun i : Fin D.n => p.basis (D.opAt i).basis)
-      (cssProg 126 (Fin.ofNat D.n) D.pre.length D.post) (D.pfault p φ) 0 s).v q =
+      (cssProg D.Q (Fin.ofNat D.n) D.pre.length D.post) (D.pfault p φ) 0 s).v q =
       (run φ (stepsFrom p D.pre.length D.post) x).testBit q := by
   refine run_cssProg _ p φ _ D.post (fun i hi => ?_) hs q
   have hn : D.pre.length + i < D.n := by simp [Spec.n]; omega
@@ -380,31 +380,33 @@ theorem run_post [NeZero D.n] (hD : D.IsCSS) (p : Pic) (φ : ℕ → ℕ)
 final state in the picture `p`, with the fault components `φ` and the input error `u`, are the
 qubits of the CSS run of the circuit in that picture, with the CSS faults of `φ` and the zero
 tape, from a state whose qubits are the bits of `u`. -/
-theorem testBit_final [NeZero D.n] (hD : D.IsCSS) (hw : D.w ≤ 126) (p : Pic) (φ : ℕ → ℕ)
-    {s : CSSTower.PSt (Fin 126) (Fin D.n)} {u : ℕ} (hs : ∀ q : Fin 126, s.v q = u.testBit q)
-    (q : Fin 126) :
+theorem testBit_final [NeZero D.n] [NeZero D.Q] (hD : D.IsCSS) (hw : D.w ≤ D.Q) (p : Pic)
+    (φ : ℕ → ℕ)
+    {s : CSSTower.PSt (Fin D.Q) (Fin D.n)} {u : ℕ} (hs : ∀ q : Fin D.Q, s.v q = u.testBit q)
+    (q : Fin D.Q) :
     (D.final p φ u).testBit q =
       (CSSTower.run (fun i => p.basis (D.circuit.basis i)) D.circuit.prog (D.pfault p φ) 0
         s).v q := by
   change _ = (CSSTower.run (fun i : Fin D.n => p.basis (D.opAt i).basis)
-    (cssProg 126 (Fin.ofNat D.n) 0 (D.pre ++ D.post)) (D.pfault p φ) 0 s).v q
+    (cssProg D.Q (Fin.ofNat D.n) 0 (D.pre ++ D.post)) (D.pfault p φ) 0 s).v q
   rw [final, steps, run_append, run_append, ← Nat.zero_add D.pre.length, cssProg_append,
     CSSTower.run_append, Nat.zero_add]
   refine (run_post hD p φ (fun q' => ?_) q).symm
-  have h126 : ¬ 126 ≤ (q' : ℕ) := by omega
+  have hQ : ¬ D.Q ≤ (q' : ℕ) := by omega
   rw [testBit_run_snap _ hw, run_pre hD p φ hs q']
-  simp [h126]
+  simp [hQ]
 
-/-- **The input of the rectangle** in the frame circuit: the bits `126, …, 125 + w` of the final
+/-- **The input of the rectangle** in the frame circuit: the bits `Q, …, Q + w - 1` of the final
 state are the data qubits of the CSS run of the locations before the input boundary. -/
-theorem testBit_final_snap [NeZero D.n] (hD : D.IsCSS) (hw : D.w ≤ 126) (p : Pic) (φ : ℕ → ℕ)
-    {s : CSSTower.PSt (Fin 126) (Fin D.n)} {u : ℕ} (hs : ∀ q : Fin 126, s.v q = u.testBit q)
-    (hu : u < 2 ^ 126) (q : Fin 126) (hq : (q : ℕ) < D.w) :
-    (D.final p φ u).testBit (126 + q) =
-      (CSSTower.run (fun i => p.basis (D.circuit.basis i)) (cssProg 126 (Fin.ofNat D.n) 0 D.pre)
+theorem testBit_final_snap [NeZero D.n] [NeZero D.Q] (hD : D.IsCSS) (hw : D.w ≤ D.Q) (p : Pic)
+    (φ : ℕ → ℕ)
+    {s : CSSTower.PSt (Fin D.Q) (Fin D.n)} {u : ℕ} (hs : ∀ q : Fin D.Q, s.v q = u.testBit q)
+    (hu : u < 2 ^ D.Q) (q : Fin D.Q) (hq : (q : ℕ) < D.w) :
+    (D.final p φ u).testBit (D.Q + q) =
+      (CSSTower.run (fun i => p.basis (D.circuit.basis i)) (cssProg D.Q (Fin.ofNat D.n) 0 D.pre)
         (D.pfault p φ) 0 s).v q := by
   change _ = (CSSTower.run (fun i : Fin D.n => p.basis (D.opAt i).basis)
-    (cssProg 126 (Fin.ofNat D.n) 0 D.pre) (D.pfault p φ) 0 s).v q
+    (cssProg D.Q (Fin.ofNat D.n) 0 D.pre) (D.pfault p φ) 0 s).v q
   rw [final, steps, run_append, run_append, testBit_run_stepsFrom_of_notMem,
     testBit_run_snap _ hw, run_pre hD p φ hs q, testBit_run_stepsFrom_of_notMem,
     Nat.testBit_lt_two_pow (lt_of_lt_of_le hu (Nat.pow_le_pow_right (by norm_num) (by omega)))]
@@ -416,14 +418,14 @@ theorem testBit_final_snap [NeZero D.n] (hD : D.IsCSS) (hw : D.w ≤ 126) (p : P
 
 /-- **The X picture of a run of the circuit** with the faults of the components `φX` and `φZ`
 and the zero tape is the frame circuit of the `X` picture without input error. -/
-theorem xRun_circuit [NeZero D.n] (hD : D.IsCSS) (hw : D.w ≤ 126) (φX φZ : ℕ → ℕ)
-    (q : Fin 126) : (D.circuit.xRun (D.fault φX φZ) 0).v q = (D.final .X φX 0).testBit q :=
+theorem xRun_circuit [NeZero D.n] [NeZero D.Q] (hD : D.IsCSS) (hw : D.w ≤ D.Q) (φX φZ : ℕ → ℕ)
+    (q : Fin D.Q) : (D.circuit.xRun (D.fault φX φZ) 0).v q = (D.final .X φX 0).testBit q :=
   (testBit_final hD hw .X φX (s := 0) (fun q => by rw [Nat.zero_testBit]; rfl) q).symm
 
 /-- **The Z picture of a run of the circuit** with the faults of the components `φX` and `φZ`
 and the zero tape is the frame circuit of the `Z` picture without input error. -/
-theorem zRun_circuit [NeZero D.n] (hD : D.IsCSS) (hw : D.w ≤ 126) (φX φZ : ℕ → ℕ)
-    (q : Fin 126) : (D.circuit.zRun (D.fault φX φZ) 0).v q = (D.final .Z φZ 0).testBit q :=
+theorem zRun_circuit [NeZero D.n] [NeZero D.Q] (hD : D.IsCSS) (hw : D.w ≤ D.Q) (φX φZ : ℕ → ℕ)
+    (q : Fin D.Q) : (D.circuit.zRun (D.fault φX φZ) 0).v q = (D.final .Z φZ 0).testBit q :=
   (testBit_final hD hw .Z φZ (s := 0) (fun q => by rw [Nat.zero_testBit]; rfl) q).symm
 
 end OneBlock.Spec
@@ -434,9 +436,9 @@ namespace OneBlock
 
 /-- The frame circuit of the `CNOT` exRec of AGP Fig. 11 is that of any one-block exRec with its
 locations and its two data blocks. -/
-theorem steps_eq_spec_steps {D : Spec} (hw : D.w = 14) (hpre : D.pre = leading)
+theorem steps_eq_spec_steps {D : Spec} (hw : D.w = 14) (hQ : D.Q = 126) (hpre : D.pre = leading)
     (hpost : D.post = trailing) (p : Pic) : AGP.steps p = D.steps p := by
-  rw [Spec.steps, hw, hpre, hpost, length_leading]
+  rw [Spec.steps, hw, hQ, hpre, hpost, length_leading]
   rfl
 
 /-- The rest exRec is a CSS circuit on the qubits `0, …, 125`. -/

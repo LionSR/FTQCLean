@@ -86,17 +86,11 @@ theorem statDist_uProg_tower_le (gl : List (RGate ι)) (r l : ℕ) {p : ℝ} (hp
   obtain ⟨ν₀, ho₀, hr₀⟩ := exists_advNoise_towerSpec (uProg gl r) hp0 hp l ν' hν'
   have hδ : (0 : ℝ) ≤ 1 / ((1363).choose 2 : ℝ) * (((1363).choose 2 : ℝ) * p) ^ 2 ^ l := by
     positivity
-  have h := statDist_prog_comp_le (ccirc gl.get) (cmag gl.get) (Fac.depth r)
-    (plain_wordCirc gl r) (by positivity : (0 : ℝ) ≤ 43 * p) hδ ν₀ hr₀
-  rw [Fac.dep_depth] at h
-  rw [← ho, ← ho₀, ← adaptLaw_ccirc_word]
-  have hk : (Fintype.card (TIdx gl.get) : ℝ) ≤ gl.length := by
-    exact_mod_cast card_TIdx_le gl.get
-  have hc : (0 : ℝ) ≤ 105 ^ (2 ^ r - 1) * (43 * p) ^ 2 ^ r := by positivity
-  refine le_trans h (add_le_add (mul_le_mul_of_nonneg_right ?_ hδ)
-    (add_le_add (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_right hk hc)) ?_))
-  · exact_mod_cast length_uProg_le gl r
-  · exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hk hc) zero_le_two
+  rw [← ho, ← ho₀]
+  refine (statDist_prog_depth_le (ccirc gl.get) (cmag gl.get) r (plain_wordCirc gl r)
+    (adaptLaw_ccirc_word gl) (card_TIdx_le gl.get) (by positivity : (0 : ℝ) ≤ 43 * p) hδ ν₀
+    hr₀).trans (add_le_add (mul_le_mul_of_nonneg_right ?_ hδ) le_rfl)
+  exact_mod_cast length_uProg_le gl r
 
 /-- **The number of distillation rounds, in logs**: `2 ^ r` of this size suffices for `k` magic
 states at accuracy `ε`. -/

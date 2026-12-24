@@ -232,26 +232,12 @@ theorem plaw_const (lv : ILevel A) (hg : IGood A lv) (F : PhaseAdaptive.PL lv �
 variable [Fintype Out] {I : Type} [Fintype I]
 
 /-- **Physical noise on the bottom is adversarial noise of `PhaseAdaptive.pnoisy`**, with the
-same weights, paths, rates and outcome distribution. -/
-noncomputable def advP (lv : ILevel A) (hg : IGood A lv) (hH : ∀ κ s, lv.hadK κ s = false)
-    (ν : AdvNoise ((bA lv).pnoisy A.C.readout (bA_good hg)) I) :
-    AdvNoise (PhaseAdaptive.pnoisy lv hg hH) I where
-  w := ν.w
-  w_nonneg := ν.w_nonneg
-  w_sum := ν.w_sum
-  path := ν.path
-  real i := ⟨fun _ => (ν.real i).val, fun _ => (ν.real i).property, by
-    exact (congrArg IsProbDist (plaw_const lv hg (ν.real i).val)).mpr
-      (PBot.isProbDist_physLaw A.C.readout (bA_good hg) (ν.real i).val)⟩
-  rate := ν.rate
-  sum_superset_le := ν.sum_superset_le
-
-theorem advP_out (lv : ILevel A) (hg : IGood A lv) (hH : ∀ κ s, lv.hadK κ s = false)
-    (ν : AdvNoise ((bA lv).pnoisy A.C.readout (bA_good hg)) I) :
-    (advP lv hg hH ν).out = ν.out := by
-  funext x
-  refine Finset.sum_congr rfl fun i _ => ?_
-  exact congrArg (ν.w i * ·) (congrFun (plaw_const lv hg (ν.real i).val) x)
+same fault paths and outcome distributions. -/
+theorem pnoisy_realizedIn (lv : ILevel A) (hg : IGood A lv) (hH : ∀ κ s, lv.hadK κ s = false) :
+    ((bA lv).pnoisy A.C.readout (bA_good hg)).RealizedIn (PhaseAdaptive.pnoisy lv hg hH) :=
+  fun _ F => ⟨⟨fun _ => F.val, fun _ => F.property, by
+    exact (congrArg IsProbDist (plaw_const lv hg F.val)).mpr
+      (PBot.isProbDist_physLaw A.C.readout (bA_good hg) F.val)⟩, plaw_const lv hg F.val⟩
 
 end Bottom
 
@@ -281,10 +267,9 @@ theorem adaptive_phys_statDist_le (hA : HFree A) {ρ : Matrix (A.C.Q → F2) (A.
     (hν : ∀ x, ν.rate x ≤ biasedRate pZ pX x) :
     statDist (fun x => ∑ i, ν.w i * (bA (ilevel A ρ l)).physLaw A.C.readout (ν.real i).val x)
       (A.adaptLaw ρ) ≤ Fintype.card A.C.L *
-        (towerThreshold * (3 * failBound 51 1 pZ pX / towerThreshold) ^ (2 ^ l)) := by
-  have h := adaptive_statDist_le hA hρ hZ hX hreg l
-    (advP (ilevel A ρ l) (igood_level hρ l) (hadK_ilevel hA ρ l) ν) hν
-  rwa [advP_out] at h
+        (towerThreshold * (3 * failBound 51 1 pZ pX / towerThreshold) ^ (2 ^ l)) :=
+  (pnoisy_realizedIn (ilevel A ρ l) (igood_level hρ l) (hadK_ilevel hA ρ l)).statDist_le
+    (adaptive_statDist_le hA hρ hZ hX hreg l) ν hν
 
 /-- **Theorem 10.4 for Clifford + `T` circuits with feed-forward on the phase code, physical
 form**: if `3 (C(51, 2) p_Z² + 51 p_X) < 1 / 327645`, every accuracy is reached. -/
@@ -296,9 +281,8 @@ theorem adaptive_phys_toleratesRate (hA : HFree A) {ρ : Matrix (A.C.Q → F2) (
         (∀ x, ν.rate x ≤ biasedRate pZ pX x) → statDist ν.out (A.adaptLaw ρ) ≤ ε := by
   intro ε hε
   obtain ⟨l₀, hl₀⟩ := adaptive_toleratesRate (I := I) hA hρ hZ hX hreg ε hε
-  refine ⟨l₀, fun l hl ν hν => ?_⟩
-  have h := hl₀ l hl (advP (ilevel A ρ l) (igood_level hρ l) (hadK_ilevel hA ρ l) ν) hν
-  rwa [advP_out] at h
+  exact ⟨l₀, fun l hl => (pnoisy_realizedIn (ilevel A ρ l) (igood_level hρ l)
+    (hadK_ilevel hA ρ l)).statDist_le (hl₀ l hl)⟩
 
 /-- **The `T` gate with its feed-forward on the phase code, physical form**: the `T` injection
 `MTower.tInj` on `|0⟩ ⊗ |A⟩`, with phase faults at rate `10⁻⁵` (above the Steane threshold) and

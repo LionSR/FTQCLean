@@ -197,6 +197,25 @@ theorem wlen_wordTime_le [Nonempty ι] (gl : List (RGate ι)) (σ : Fin gl.lengt
   (wlen_prog_le _ _ _ j).trans ((Nat.add_le_add_right (by unfold locU; omega) _).trans
     (locU_add_span_le gl σ r))
 
+/-- **The program of a word in time steps with noise of two rates**: noise of rate at most `q` at
+the injections and at most `δ` at the other locations, wait locations included, gives the
+measurement distribution of the word on `|0…0⟩` within `N ^ 2 δ + √X + X / 2`, `N = 10⁴ 15 ^ r W`
+and `X = k 105 ^ (2 ^ r - 1) q ^ (2 ^ r)`. -/
+theorem statDist_linSched_le [Nonempty ι] (gl : List (RGate ι)) (σ : Fin gl.length → ℕ) (r : ℕ)
+    {q δ : ℝ} (hq : 0 ≤ q) (hδ : 0 ≤ δ) {I : Type} [Fintype I]
+    (ν : AdvNoise ((linSched gl σ r).spec.circuit.noisyViewAny (linSched gl σ r).spec.layout.blk) I)
+    (hν : ∀ L, ν.rate L ≤ if (linSched gl σ r).spec.injKind L = true then q else δ) :
+    statDist ν.out (wordLaw gl) ≤ (linN r (wsize gl σ) : ℝ) ^ 2 * δ +
+      (√(gl.length * (105 ^ (2 ^ r - 1) * q ^ 2 ^ r)) +
+        gl.length * (105 ^ (2 ^ r - 1) * q ^ 2 ^ r) / 2) := by
+  refine statDist_prog_of_profileReduces (ccirc gl.get) (cmag gl.get) r (plain_wordCirc gl r)
+    (adaptLaw_ccirc_word gl) (card_TIdx_le gl.get)
+    (fun hx => QSpec.profileReduces_wfill (uProg gl r) (wordTime gl σ r)
+      (wlen_wordTime_le gl σ r) I hx) ?_ hq hδ ν hν
+  rw [sq]
+  exact_mod_cast Nat.mul_le_mul_right _ ((length_uProg_le gl r).trans
+    ((Nat.le_add_right _ _).trans (locU_add_span_le gl σ r)))
+
 /-- **The error at `r` rounds and the level `l`**: below the threshold rate, adversarial noise of
 rate at most `p` on the fault-tolerant circuit of a word in time steps, wait locations included,
 gives the measurement distribution of the word on `|0…0⟩` within `errL`. -/
@@ -204,45 +223,12 @@ theorem statDist_ftNoisyL_le [Nonempty ι] (gl : List (RGate ι)) (σ : Fin gl.l
     (hσ : WSched gl.get σ) (r l : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp : p < wThreshold) {I : Type}
     [Fintype I] (ν : AdvNoise (ftNoisyL gl σ r l) I) (hν : ∀ L, ν.rate L ≤ p) :
     statDist ν.out (wordLaw gl) ≤ errL p r l gl.length (linN r (wsize gl σ)) := by
-  obtain ⟨ν', ho, hr⟩ := QSpec.exists_advNoise_joint (resetFirst_ftL gl σ r l) ν
-  obtain ⟨ν₀, ho₀, hr₀⟩ := exists_advNoise_wtower (linSched gl σ r) (isSched_linSched hσ r)
-    (isFull_linSched hσ r) hp0 (wC_mul_le_half hp) l ν' fun L => by rw [hr]; exact hν L
-  set N := linN r (wsize gl σ) with hN
-  set q : ℝ := (wInj : ℝ) * p with hq
-  set δ : ℝ := 1 / (wC : ℝ) * ((wC : ℝ) * p) ^ 2 ^ l with hδ
-  have hq0 : 0 ≤ q := by positivity
-  have hδ0 : 0 ≤ δ := by positivity
-  have hrr : (0 : Bool → ℝ) ≤ fun b => if b then q else δ := fun b => by
-    cases b <;> simp [hq0, hδ0]
-  obtain ⟨ν₁, ho₁, hr₁⟩ := QSpec.profileReduces_wfill (uProg gl r) (wordTime gl σ r)
-    (wlen_wordTime_le gl σ r) I hrr ν₀ hr₀
-  have h := statDist_prog_comp_le (ccirc gl.get) (cmag gl.get) (Fac.depth r)
-    (plain_wordCirc gl r) hq0 (by positivity : (0 : ℝ) ≤ N * δ) ν₁ fun L => by
-      refine (hr₁ L).trans (le_of_eq ?_)
-      change (fun b => if b then q else (N : ℝ) * δ) ((uProg gl r).injKind L) =
-        if (uProg gl r).injKind L = true then q else N * δ
-      cases (uProg gl r).injKind L <;> simp
-  have hw : wordLaw gl = (ccirc gl.get).adaptLaw (embed (cmag gl.get).ι sigmaT) :=
-    (adaptLaw_ccirc_word gl).symm
-  rw [Fac.dep_depth, ← hw] at h
-  refine le_of_eq_of_le (congrArg (fun d => statDist d (wordLaw gl))
-    (ho₁.trans (ho₀.trans ho)).symm) ?_
-  have hk : (Fintype.card (TIdx gl.get) : ℝ) ≤ gl.length := by
-    exact_mod_cast card_TIdx_le gl.get
-  have hc : (0 : ℝ) ≤ 105 ^ (2 ^ r - 1) * q ^ 2 ^ r := by positivity
-  have hN₀ : (((progKs (wordCirc gl r)
-      (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r))).length + 2 : ℕ) : ℝ) ≤ N := by
-    exact_mod_cast (length_uProg_le gl r).trans ((Nat.le_add_right _ _).trans
-      (locU_add_span_le gl σ r))
-  have hN' : (((progKs (wordCirc gl r)
-      (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r))).length + 2 : ℕ) : ℝ) * (N * δ) ≤
-      (N : ℝ) ^ 2 * δ := by
-    rw [sq, mul_assoc]
-    exact mul_le_mul_of_nonneg_right hN₀ (by positivity)
-  unfold errL
-  refine le_trans h (add_le_add hN'
-    (add_le_add (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_right hk hc)) ?_))
-  exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hk hc) zero_le_two
+  refine (QSpec.noisyJoint_realizedIn (resetFirst_ftL gl σ r l)).statDist_le
+    (fun ν' hν' => ?_) ν hν
+  obtain ⟨ν₀, ho, hr⟩ := exists_advNoise_wtower (linSched gl σ r) (isSched_linSched hσ r)
+    (isFull_linSched hσ r) hp0 (wC_mul_le_half hp) l ν' hν'
+  refine le_of_eq_of_le (congrArg (statDist · (wordLaw gl)) ho.symm) ?_
+  exact statDist_linSched_le gl σ r (by positivity) (by positivity) ν₀ hr
 
 /-- **The size at `r` rounds and the level `l`**: at most `(1836 · 459) ^ l 10⁴ 15 ^ r W`. -/
 theorem ftSizeL_le [Nonempty ι] {gl : List (RGate ι)} {σ : Fin gl.length → ℕ}

@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.FowlerCircuit.LineRates
 import FTQCLean.FT.FowlerCircuit.MirrorSignature
-import FTQCLean.FT.FowlerCircuit.Threshold
+import FTQCLean.FT.FowlerCircuit.LayeredThreshold
 import FTQCLean.FT.FowlerCircuit.VertexWeight
 import FTQCLean.FT.FowlerCircuit.WeightedThreshold
 

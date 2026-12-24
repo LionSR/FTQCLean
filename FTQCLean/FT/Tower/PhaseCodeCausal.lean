@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Threshold.RealizedIn
 import FTQCLean.FT.Tower.CSSInputBorn
 import FTQCLean.FT.Tower.PhaseCodeAdaptive
 
@@ -844,32 +845,12 @@ noncomputable def pnoisy (hg : b.Good rk) :
     change b.physLaw out F.val = _
     rw [this]
 
-variable {I : Type} [Fintype I]
-
-/-- **Physical noise is adversarial noise**: a local stochastic noise of the physical bottom is
-one of the adversarial bottom with the same weights, paths and rates, and the same outcome
-distribution. -/
-noncomputable def advOf (hg : b.Good rk) (ν : AdvNoise (b.pnoisy out hg) I) :
-    AdvNoise (b.anoisy out hg) I where
-  w := ν.w
-  w_nonneg := ν.w_nonneg
-  w_sum := ν.w_sum
-  path := ν.path
-  real i := ⟨fun _ => (ν.real i).val, fun _ => (ν.real i).property, by
-    rw [lawG_const out hg]; exact isProbDist_physLaw out hg _⟩
-  rate := ν.rate
-  sum_superset_le := ν.sum_superset_le
-
-theorem advOf_out (hg : b.Good rk) (ν : AdvNoise (b.pnoisy out hg) I) :
-    (advOf out hg ν).out = ν.out := by
-  funext x
-  refine Finset.sum_congr rfl fun i _ => ?_
-  change ν.w i * b.lawG out (fun _ => (ν.real i).val) x = _
-  rw [lawG_const out hg]
-  rfl
-
-theorem advOf_rate (hg : b.Good rk) (ν : AdvNoise (b.pnoisy out hg) I) :
-    (advOf out hg ν).rate = ν.rate := rfl
+/-- **Physical noise is adversarial noise**: the fault patterns of the physical bottom are
+realizations of the adversarial bottom, with the same outcome distribution. -/
+theorem pnoisy_realizedIn_anoisy (hg : b.Good rk) :
+    (b.pnoisy out hg).RealizedIn (b.anoisy out hg) := fun _ F =>
+  ⟨⟨fun _ => F.val, fun _ => F.property, by
+    rw [lawG_const out hg]; exact isProbDist_physLaw out hg _⟩, lawG_const out hg F.val⟩
 
 end PBot
 

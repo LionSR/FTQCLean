@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Threshold.RealizedIn
 import FTQCLean.FT.Tower.InputSteane
 
 /-!
@@ -335,11 +336,13 @@ noncomputable def anoisyI (lv : ILevel A) (hg : IGood A lv) : NoisyCircuit lv.B.
     change lv.lawG G.val = _
     rw [this]
 
-theorem anoisyI_out_const (lv : ILevel A) (hg : IGood A lv) {Φ : Finset lv.B.L}
-    (G : (anoisyI lv hg).Real Φ) (F : lv.B.L → Fault) (hG : G.val = fun _ => F) :
-    (anoisyI lv hg).out G = lv.physLaw F := by
-  change lv.lawG G.val = _
-  rw [hG, ILevel.lawG_const hg]
+/-- **A fault pattern fixed in advance is a realization of the noisy level**, and its outcome
+distribution there is the physical one. -/
+theorem exists_anoisyI_out_eq (lv : ILevel A) (hg : IGood A lv) {Φ : Finset lv.B.L}
+    (F : lv.B.L → Fault) (hF : ∀ l, l ∉ Φ → F l = 0) :
+    ∃ G : (anoisyI lv hg).Real Φ, (anoisyI lv hg).out G = lv.physLaw F :=
+  ⟨⟨fun _ => F, fun _ => hF, by
+    rw [ILevel.lawG_const hg]; exact ILevel.isProbDist_physLaw hg _⟩, ILevel.lawG_const hg F⟩
 
 /-- **Level reduction with feed-forward on encoded inputs** (Lemma 14.5 and Theorem 14.6): the
 next level and a level form a `LevelReduction`, with the bad locations and the malignant sets of
@@ -411,22 +414,10 @@ theorem magic_statDist_le {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ} (hρ :
     (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise (snoisy (ilevel A ρ l).B) I) (hν : ∀ L, ν.rate L ≤ p) :
     statDist (fun x => ∑ i, ν.w i * (ilevel A ρ l).physLaw (ν.real i).val x) (A.adaptLaw ρ) ≤
-      Fintype.card A.C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) := by
-  have hg := igood_level hρ l
-  let ν' : AdvNoise (anoisyI (ilevel A ρ l) hg) I :=
-    { w := ν.w
-      w_nonneg := ν.w_nonneg
-      w_sum := ν.w_sum
-      path := ν.path
-      real := fun i => ⟨fun _ => (ν.real i).val, fun _ => (ν.real i).property, by
-        rw [ILevel.lawG_const hg]; exact ILevel.isProbDist_physLaw hg _⟩
-      rate := ν.rate
-      sum_superset_le := ν.sum_superset_le }
-  have h := magic_statDist_le_of_advNoise hρ hp0 hp l ν' hν
-  convert h using 2
-  funext x
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [anoisyI_out_const (ilevel A ρ l) hg (ν'.real i) (ν.real i).val rfl]
+      Fintype.card A.C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) :=
+  ν.statDist_law_le (fun _ F => (ilevel A ρ l).physLaw F.val)
+    (fun _ F => exists_anoisyI_out_eq _ (igood_level hρ l) F.val F.property)
+    (magic_statDist_le_of_advNoise hρ hp0 hp l) hν
 
 /-- **Theorem 10.4 for Clifford + `T` circuits with encoded magic states**: every rate below
 `p_th = 1 / 327645` is tolerated by the tower. -/

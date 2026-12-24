@@ -89,46 +89,12 @@ theorem statDist_ftNoisyW_le_mal (gl : List (RGate ι)) (r l : ℕ) {p : ℝ} (h
     (hp : p < thrW) {I : Type} [Fintype I] (ν : AdvNoise (ftNoisyW gl r l) I)
     (hν : ∀ L, ν.rate L ≤ p) :
     statDist ν.out (wordLaw gl) ≤ errWm p r l gl.length (Fintype.card ι) := by
-  obtain ⟨ν', ho, hr⟩ := QSpec.exists_advNoise_joint (resetFirst_ftW gl r l) ν
-  have hC : (0 : ℝ) < wMal := by rw [wMal_eq]; norm_num
+  refine (QSpec.noisyJoint_realizedIn (resetFirst_ftW gl r l)).statDist_le (fun ν' hν' => ?_) ν hν
   obtain ⟨hp1, -⟩ := lt_of_lt_thrW hp0 hp
-  obtain ⟨ν₀, ho₀, hr₀⟩ := exists_advNoise_wtower_mal (uSched gl r) (isSched_uSched gl r)
-    (isFull_uSched gl r) hp0 hp1 l ν' fun L => by rw [hr]; exact hν L
-  set N₀ := (progKs (wordCirc gl r)
-    (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r))).length + 2 with hN₀
-  set q : ℝ := injW p with hq
-  set δ : ℝ := 1 / (wMal : ℝ) * ((wMal : ℝ) * p) ^ 2 ^ l with hδ
-  have hq0 : 0 ≤ q := injW_nonneg hp0 hp1
-  have hδ0 : 0 ≤ δ := by positivity
-  have hD : ∀ j, (uProg gl r).wlen (fun j => j.val) j ≤ 2 * N₀ := fun j =>
-    ((uProg gl r).wlen_le _ j).trans (by have := j.isLt; omega)
-  have hrr : (0 : Bool → ℝ) ≤ fun b => if b then q else δ := fun b => by
-    cases b <;> simp [hq0, hδ0]
-  obtain ⟨ν₁, ho₁, hr₁⟩ := QSpec.profileReduces_wfill (uProg gl r) (fun j => j.val) hD I hrr
-    ν₀ hr₀
-  have h := statDist_prog_comp_le (ccirc gl.get) (cmag gl.get) (Fac.depth r)
-    (plain_wordCirc gl r) hq0 (by positivity : (0 : ℝ) ≤ 2 * N₀ * δ) ν₁ fun L => by
-      refine (hr₁ L).trans (le_of_eq ?_)
-      change (fun b => if b then q else ((2 * N₀ : ℕ) : ℝ) * δ) ((uProg gl r).injKind L) =
-        if (uProg gl r).injKind L = true then q else 2 * N₀ * δ
-      cases (uProg gl r).injKind L <;> simp
-  have hw : wordLaw gl = (ccirc gl.get).adaptLaw (embed (cmag gl.get).ι sigmaT) :=
-    (adaptLaw_ccirc_word gl).symm
-  rw [Fac.dep_depth, ← hw] at h
-  refine le_of_eq_of_le (congrArg (fun d => statDist d (wordLaw gl))
-    (ho₁.trans (ho₀.trans ho)).symm) ?_
-  have hk : (Fintype.card (TIdx gl.get) : ℝ) ≤ gl.length := by
-    exact_mod_cast card_TIdx_le gl.get
-  have hc : (0 : ℝ) ≤ 105 ^ (2 ^ r - 1) * q ^ 2 ^ r := by positivity
-  have hN : (N₀ : ℝ) ≤ locU r gl.length (Fintype.card ι) := by
-    exact_mod_cast length_uProg_le gl r
-  have hN' : (N₀ : ℝ) * (2 * N₀ * δ) ≤ 2 * (locU r gl.length (Fintype.card ι) : ℝ) ^ 2 * δ := by
-    have := mul_le_mul hN hN (Nat.cast_nonneg _) (by positivity)
-    nlinarith
-  unfold errWm
-  refine le_trans h (add_le_add hN'
-    (add_le_add (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_right hk hc)) ?_))
-  exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hk hc) zero_le_two
+  obtain ⟨ν₀, ho, hr⟩ := exists_advNoise_wtower_mal (uSched gl r) (isSched_uSched gl r)
+    (isFull_uSched gl r) hp0 hp1 l ν' hν'
+  refine le_of_eq_of_le (congrArg (statDist · (wordLaw gl)) ho.symm) ?_
+  exact statDist_uSched_le gl r (injW_nonneg hp0 hp1) (by positivity) ν₀ hr
 
 /-- **The number of distillation rounds below the threshold of eq. (14.61), in logs**:
 `y = max 1 (log (min 1 (ε² / 16) / (k + 1)) / log (105 injW p))`. -/

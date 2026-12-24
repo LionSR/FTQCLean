@@ -579,6 +579,13 @@ noncomputable def pnoisy (lv : ULevel A) (hg : UGood A lv) : NoisyCircuit lv.B.L
     change lv.physLaw F.val = _
     rw [this]
 
+/-- **Fault patterns fixed in advance are realizations of the noisy level**, with the same outcome
+distribution. -/
+theorem pnoisy_realizedIn_unoisy (lv : ULevel A) (hg : UGood A lv) :
+    (pnoisy lv hg).RealizedIn (unoisy lv hg) := fun _ F =>
+  ⟨⟨fun _ => F.val, fun _ => F.property, by
+    rw [ULevel.lawG_const hg]; exact ULevel.isProbDist_physLaw hg _⟩, ULevel.lawG_const hg F.val⟩
+
 /-- **Theorem 14.7 for universal circuits on a distance-5 code, physical form** (`t = 2`): let
 the Pauli faults on the level `l` of the tower be local stochastic of rate at most
 `p ≤ p_th = C(5785, 3) ^ (-1/2)`. Then the physical outcome distribution of the level `l` (the
@@ -588,23 +595,9 @@ adaptive Born law of the circuit. No hypothesis on the levels. -/
 theorem universal_statDist_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise (pnoisy (ulevel A l) (ugood_level l)) I) (hν : ∀ L, ν.rate L ≤ p) :
     statDist (fun x => ∑ i, ν.w i * (ulevel A l).physLaw (ν.real i).val x) A.bornLaw ≤
-      Fintype.card A.C.L * (towerThreshold * (p / towerThreshold) ^ (3 ^ l)) := by
-  have hg := ugood_level (A := A) l
-  let ν' : AdvNoise (unoisy (ulevel A l) hg) I :=
-    { w := ν.w
-      w_nonneg := ν.w_nonneg
-      w_sum := ν.w_sum
-      path := ν.path
-      real := fun i => ⟨fun _ => (ν.real i).val, fun _ => (ν.real i).property, by
-        rw [ULevel.lawG_const hg]; exact ULevel.isProbDist_physLaw hg _⟩
-      rate := ν.rate
-      sum_superset_le := ν.sum_superset_le }
-  have h := universal_statDist_le_of_advNoise hp0 hp l ν' hν
-  convert h using 2
-  funext x
-  refine Finset.sum_congr rfl fun i _ => ?_
-  change _ = ν.w i * (ulevel A l).lawG (fun _ => (ν.real i).val) x
-  rw [ULevel.lawG_const hg]
+      Fintype.card A.C.L * (towerThreshold * (p / towerThreshold) ^ (3 ^ l)) :=
+  (pnoisy_realizedIn_unoisy _ (ugood_level l)).statDist_le
+    (universal_statDist_le_of_advNoise hp0 hp l) ν hν
 
 /-- **Theorem 10.4 for universal circuits with the `[[25, 1, 5]]` code**: every rate below
 `p_th = C(5785, 3) ^ (-1/2)` is tolerated by the tower. -/
@@ -1138,23 +1131,9 @@ theorem uline_statDist_le {N₀ : ℕ} (e₀ : A.C.Q ≃ Fin N₀) (h0 : CSSLine
     (ν : AdvNoise (pnoisy (ultower A e₀ l).lv (ugood_ultower e₀ l)) I)
     (hν : ∀ L, ν.rate L ≤ p) :
     statDist (fun x => ∑ i, ν.w i * (ultower A e₀ l).lv.physLaw (ν.real i).val x) A.bornLaw ≤
-      Fintype.card A.C.L * ((BS5Line.lineConstQ * p) ^ (2 ^ l) / BS5Line.lineConstQ) := by
-  have hg := ugood_ultower e₀ l
-  let ν' : AdvNoise (unoisy (ultower A e₀ l).lv hg) I :=
-    { w := ν.w
-      w_nonneg := ν.w_nonneg
-      w_sum := ν.w_sum
-      path := ν.path
-      real := fun i => ⟨fun _ => (ν.real i).val, fun _ => (ν.real i).property, by
-        rw [ULevel.lawG_const hg]; exact ULevel.isProbDist_physLaw hg _⟩
-      rate := ν.rate
-      sum_superset_le := ν.sum_superset_le }
-  have h := uline_statDist_le_of_advNoise e₀ h0 hp0 hp l ν' hν
-  convert h using 2
-  funext x
-  refine Finset.sum_congr rfl fun i _ => ?_
-  change _ = ν.w i * (ultower A e₀ l).lv.lawG (fun _ => (ν.real i).val) x
-  rw [ULevel.lawG_const hg]
+      Fintype.card A.C.L * ((BS5Line.lineConstQ * p) ^ (2 ^ l) / BS5Line.lineConstQ) :=
+  (pnoisy_realizedIn_unoisy _ (ugood_ultower e₀ l)).statDist_le
+    (uline_statDist_le_of_advNoise e₀ h0 hp0 hp l) ν hν
 
 /-- **Every rate `p` with `c p < 1` is tolerated by the universal line tower**,
 `c = C(5785, 3) · (1440 · 151)³`; in particular every `p ≤ 10⁻²⁷`. -/

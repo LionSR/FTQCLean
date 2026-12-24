@@ -353,9 +353,9 @@ theorem opAt_eq {i : ℕ} (hi : i < (D.pre ++ D.post).length) :
   List.getD_eq_getElem _ _ hi
 
 /-- A location of the CSS program of `D` is the translation of the location of its label. -/
-theorem mem_cssProg [NeZero D.n] (hD : D.IsCSS) {y : Fin D.n × CSSTower.Op (Fin 126)}
-    (hy : y ∈ cssProg 126 (Fin.ofNat D.n) 0 (D.pre ++ D.post)) :
-    y.2 = (D.opAt y.1).toCSS 126 ∧ (D.opAt y.1).IsCSSOn 126 := by
+theorem mem_cssProg [NeZero D.n] [NeZero D.Q] (hD : D.IsCSS) {y : Fin D.n × CSSTower.Op (Fin D.Q)}
+    (hy : y ∈ cssProg D.Q (Fin.ofNat D.n) 0 (D.pre ++ D.post)) :
+    y.2 = (D.opAt y.1).toCSS D.Q ∧ (D.opAt y.1).IsCSSOn D.Q := by
   obtain ⟨i, hi, rfl⟩ := exists_of_mem_cssProg hy
   have hn : i < D.n := length_ops D ▸ hi
   simp only [Nat.zero_add, val_ofNat_n hn, opAt_eq hi]
@@ -367,13 +367,14 @@ theorem pfault_toFrame [NeZero D.n] (p : Pic) (G : Fin D.n → CSSTower.PF) (l :
   simp [pfault, toFrame, l.isLt]
 
 /-- `AGP.OneBlock.Spec.run_eq_frame` for the program of the circuit. -/
-theorem run_cssProg_eq_frame [NeZero D.n] (hD : D.IsCSS) (hm : D.IsMeasuredLast) (p : Pic)
-    (G : Fin D.n → CSSTower.PF) (ω : Fin D.n → Bool) (s : CSSTower.PSt (Fin 126) (Fin D.n)) :
-    let P := cssProg 126 (Fin.ofNat D.n) 0 (D.pre ++ D.post)
+theorem run_cssProg_eq_frame [NeZero D.n] [NeZero D.Q] (hD : D.IsCSS) (hm : D.IsMeasuredLast)
+    (p : Pic)
+    (G : Fin D.n → CSSTower.PF) (ω : Fin D.n → Bool) (s : CSSTower.PSt (Fin D.Q) (Fin D.n)) :
+    let P := cssProg D.Q (Fin.ofNat D.n) 0 (D.pre ++ D.post)
     let β := fun i : Fin D.n => p.basis (D.opAt i).basis
     (CSSTower.run β P G ω s).r =
         (CSSTower.run β P (D.pfault p (D.toFrame p G)) (ω + D.tapeShift p G) s).r ∧
-      ∀ q : Fin 126, (∀ o ∈ D.pre ++ D.post, (q : ℕ) ∉ o.measured) →
+      ∀ q : Fin D.Q, (∀ o ∈ D.pre ++ D.post, (q : ℕ) ∉ o.measured) →
         (CSSTower.run β P G ω s).v q =
           (CSSTower.run β P (D.pfault p (D.toFrame p G)) (ω + D.tapeShift p G) s).v q := by
   intro P β
@@ -403,12 +404,12 @@ theorem run_cssProg_eq_frame [NeZero D.n] (hD : D.IsCSS) (hm : D.IsMeasuredLast)
     · exact absurd hq' (hq o ho)
 
 /-- **Every fault of the CSS circuit is a frame fault**, in one picture. -/
-theorem run_eq_frame [NeZero D.n] (hD : D.IsCSS) (hm : D.IsMeasuredLast) (p : Pic)
-    (G : Fin D.n → CSSTower.PF) (ω : Fin D.n → Bool) (s : CSSTower.PSt (Fin 126) (Fin D.n)) :
+theorem run_eq_frame [NeZero D.n] [NeZero D.Q] (hD : D.IsCSS) (hm : D.IsMeasuredLast) (p : Pic)
+    (G : Fin D.n → CSSTower.PF) (ω : Fin D.n → Bool) (s : CSSTower.PSt (Fin D.Q) (Fin D.n)) :
     (CSSTower.run (fun i => p.basis (D.circuit.basis i)) D.circuit.prog G ω s).r =
         (CSSTower.run (fun i => p.basis (D.circuit.basis i)) D.circuit.prog
           (D.pfault p (D.toFrame p G)) (ω + D.tapeShift p G) s).r ∧
-      ∀ q : Fin 126, (∀ o ∈ D.pre ++ D.post, (q : ℕ) ∉ o.measured) →
+      ∀ q : Fin D.Q, (∀ o ∈ D.pre ++ D.post, (q : ℕ) ∉ o.measured) →
         (CSSTower.run (fun i => p.basis (D.circuit.basis i)) D.circuit.prog G ω s).v q =
           (CSSTower.run (fun i => p.basis (D.circuit.basis i)) D.circuit.prog
             (D.pfault p (D.toFrame p G)) (ω + D.tapeShift p G) s).v q :=
@@ -420,19 +421,20 @@ theorem pfault_toFrame_eq_zero [NeZero D.n] {p : Pic} {G : Fin D.n → CSSTower.
   rw [pfault_toFrame, hl, Op.toFrame_zero, Op.pf_zero]
 
 /-- A run in one picture ignores the tape shift of the other picture. -/
-theorem run_cssProg_add_tapeShift_of_ne [NeZero D.n] (hD : D.IsCSS) {p p' : Pic} (hp : p ≠ p')
-    (F' G : Fin D.n → CSSTower.PF) (ω : Fin D.n → Bool) (s : CSSTower.PSt (Fin 126) (Fin D.n)) :
+theorem run_cssProg_add_tapeShift_of_ne [NeZero D.n] [NeZero D.Q] (hD : D.IsCSS) {p p' : Pic}
+    (hp : p ≠ p')
+    (F' G : Fin D.n → CSSTower.PF) (ω : Fin D.n → Bool) (s : CSSTower.PSt (Fin D.Q) (Fin D.n)) :
     CSSTower.run (fun i : Fin D.n => p.basis (D.opAt i).basis)
-        (cssProg 126 (Fin.ofNat D.n) 0 (D.pre ++ D.post)) F' (ω + D.tapeShift p' G) s =
+        (cssProg D.Q (Fin.ofNat D.n) 0 (D.pre ++ D.post)) F' (ω + D.tapeShift p' G) s =
       CSSTower.run (fun i : Fin D.n => p.basis (D.opAt i).basis)
-        (cssProg 126 (Fin.ofNat D.n) 0 (D.pre ++ D.post)) F' ω s := by
+        (cssProg D.Q (Fin.ofNat D.n) 0 (D.pre ++ D.post)) F' ω s := by
   refine CSSTower.run_congr_step (fun y hy s' => ?_) s
   rw [(mem_cssProg hD hy).1]
   exact step_add_tapeShift_of_ne (D.opAt y.1) hp _ _ _ _ _
 
 /-- **The record of a run of the circuit** with any faults `F` and tape `ω` is the record of a run
 with frame faults and a shifted tape. -/
-theorem record_eq_frame [NeZero D.n] (hD : D.IsCSS) (hm : D.IsMeasuredLast)
+theorem record_eq_frame [NeZero D.n] [NeZero D.Q] (hD : D.IsCSS) (hm : D.IsMeasuredLast)
     (F : Fin D.n → CSSTower.Fault) (ω : Fin D.n → Bool) :
     D.circuit.record F ω =
       D.circuit.record (D.fault (D.toFrame .X fun l => (F l).1) (D.toFrame .Z fun l => (F l).2))
@@ -441,7 +443,7 @@ theorem record_eq_frame [NeZero D.n] (hD : D.IsCSS) (hm : D.IsMeasuredLast)
   set δZ := D.tapeShift .Z (fun l => (F l).2)
   set φX := D.toFrame .X fun l => (F l).1
   set φZ := D.toFrame .Z fun l => (F l).2
-  set P := cssProg 126 (Fin.ofNat D.n) 0 (D.pre ++ D.post)
+  set P := cssProg D.Q (Fin.ofNat D.n) 0 (D.pre ++ D.post)
   have hX := (run_cssProg_eq_frame hD hm .X (fun l => (F l).1) ω 0).1
   have hZ := (run_cssProg_eq_frame hD hm .Z (fun l => (F l).2) ω 0).1
   have tX := run_cssProg_add_tapeShift_of_ne hD (p := .X) (p' := .Z) (by decide) (D.pfault .X φX)
@@ -466,7 +468,7 @@ theorem record_eq_frame [NeZero D.n] (hD : D.IsCSS) (hm : D.IsMeasuredLast)
 
 /-- **The outcome distribution of a faulty run** of the circuit is that of a run with frame
 faults on the same locations. -/
-theorem lawOf_outcome_eq_frame [NeZero D.n] (hD : D.IsCSS) (hm : D.IsMeasuredLast)
+theorem lawOf_outcome_eq_frame [NeZero D.n] [NeZero D.Q] (hD : D.IsCSS) (hm : D.IsMeasuredLast)
     (F : Fin D.n → CSSTower.Fault) :
     CSSTower.lawOf (D.circuit.outcome F) =
       CSSTower.lawOf (D.circuit.outcome
@@ -483,7 +485,8 @@ theorem lawOf_outcome_eq_frame [NeZero D.n] (hD : D.IsCSS) (hm : D.IsMeasuredLas
 
 /-- **Soundness of the frame model**: a realization of the noisy circuit confined to `Φ` has the
 outcome distribution of one whose faults are frame faults, confined to `Φ`. -/
-theorem exists_frame_real [NeZero D.n] (hD : D.IsCSS) (hm : D.IsMeasuredLast) {Φ : Finset (Fin D.n)}
+theorem exists_frame_real [NeZero D.n] [NeZero D.Q] (hD : D.IsCSS) (hm : D.IsMeasuredLast)
+    {Φ : Finset (Fin D.n)}
     (F : (CSSTower.noisy D.circuit).Real Φ) :
     ∃ F' : (CSSTower.noisy D.circuit).Real Φ,
       (CSSTower.noisy D.circuit).out F' = (CSSTower.noisy D.circuit).out F ∧
@@ -512,15 +515,16 @@ theorem not_accepts_fails_of_not_isMalignant [NeZero D.n] {S : Finset ℕ} (hS :
 /-- **The final bit of a measured qubit is its outcome**: in the frame circuit, the bit of the
 qubit measured at the location `i` in the picture `p` is the record of that location in the CSS
 run. -/
-theorem testBit_final_eq_record [NeZero D.n] (hD : D.IsCSS) (hw : D.w ≤ 126) (hm : D.IsMeasuredLast)
-    (p : Pic) (φ : ℕ → ℕ) {s : CSSTower.PSt (Fin 126) (Fin D.n)} {u : ℕ}
-    (hs : ∀ q : Fin 126, s.v q = u.testBit q) {i : ℕ} (hi : i < D.n) {q : ℕ}
+theorem testBit_final_eq_record [NeZero D.n] [NeZero D.Q] (hD : D.IsCSS) (hw : D.w ≤ D.Q)
+    (hm : D.IsMeasuredLast)
+    (p : Pic) (φ : ℕ → ℕ) {s : CSSTower.PSt (Fin D.Q) (Fin D.n)} {u : ℕ}
+    (hs : ∀ q : Fin D.Q, s.v q = u.testBit q) {i : ℕ} (hi : i < D.n) {q : ℕ}
     (hq : (D.opAt i).measuredIn p = some q) :
     (D.final p φ u).testBit q =
       (CSSTower.run (fun i => p.basis (D.circuit.basis i)) D.circuit.prog (D.pfault p φ) 0
         s).r (Fin.ofNat D.n i) := by
   have hi' : i < (D.pre ++ D.post).length := (length_ops D).symm ▸ hi
-  have hqm : q < 126 :=
+  have hqm : q < D.Q :=
     (hD _ (List.getElem_mem hi')).1 q (opAt_eq hi' ▸ Op.mem_qubits_of_measuredIn hq)
   have h1 := testBit_final hD hw p φ hs ⟨q, hqm⟩
   have h2 := run_r_eq_v (β := fun i : Fin D.n => p.basis (D.opAt i).basis) (F := D.pfault p φ)
@@ -533,7 +537,7 @@ theorem testBit_final_eq_record [NeZero D.n] (hD : D.IsCSS) (hw : D.w ≤ 126) (
       rwa [Nat.zero_add, Nat.zero_add, val_ofNat_n (length_ops D ▸ ha),
         val_ofNat_n (length_ops D ▸ hb)] at this) hi' (opAt_eq hi' ▸ hq) s
   rw [Nat.zero_add] at h2
-  have h3 : (⟨q, hqm⟩ : Fin 126) = Fin.ofNat 126 q := Fin.ext (by simp [Nat.mod_eq_of_lt hqm])
+  have h3 : (⟨q, hqm⟩ : Fin D.Q) = Fin.ofNat D.Q q := Fin.ext (by simp [Nat.mod_eq_of_lt hqm])
   rw [h1, h3]
   exact h2.symm
 

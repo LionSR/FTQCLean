@@ -120,43 +120,18 @@ theorem statDist_routedNoisyW_le
     (ν : AdvNoise (routedNoisyW E gl r rt site l) I) (hν : ∀ L, ν.rate L ≤ p) :
     statDist ν.out (wordLaw gl) ≤
       errRouted (rC K G) (rInj K G) B p d r l gl.length (Fintype.card ι) := by
-  obtain ⟨ν', ho, hr⟩ := QSpec.exists_advNoise_joint (resetFirst_routedW E gl r rt site l) ν
+  refine (QSpec.noisyJoint_realizedIn (resetFirst_routedW E gl r rt site l)).statDist_le
+    (fun ν' hν' => ?_) ν hν
   have hC := rC_pos K G
-  obtain ⟨ν₀, ho₀, hr₀⟩ := E.exists_advNoise_tower
+  obtain ⟨ν₀, ho, hr⟩ := E.exists_advNoise_tower
     (QSpec.isSched_routed (uProg gl r).isSched_val rt site)
-    (QSpec.isFull_routed (uProg gl r).isSched_val rt site) hp0 hp l ν' fun L => by
-      rw [hr]; exact hν L
-  set U := locU r gl.length (Fintype.card ι) with hU
-  set q : ℝ := (rInj K G : ℝ) * p with hq
-  set δ : ℝ := 1 / (rC K G : ℝ) * ((rC K G : ℝ) * p) ^ 2 ^ l with hδ
-  set M := (7 * K₀ + 1) * rD K₀ (lenW gl r + 1) with hM
-  have hq0 : 0 ≤ q := by positivity
-  have hδ0 : 0 ≤ δ := by positivity
-  have hrr : (0 : Bool → ℝ) ≤ fun b => if b then q else δ := fun b => by
-    cases b <;> simp [hq0, hδ0]
-  obtain ⟨ν₁, ho₁, hr₁⟩ := QSpec.profileReduces_routed (uProg gl r).isSched_val (gap_uProg_le gl r)
-    rt site I hrr ν₀ hr₀
-  have h := statDist_prog_comp_le (ccirc gl.get) (cmag gl.get) (Fac.depth r) (plain_wordCirc gl r)
-    hq0 (by positivity : (0 : ℝ) ≤ (M : ℝ) * δ) ν₁ fun L => by
-      refine (hr₁ L).trans (le_of_eq ?_)
-      change (if (uProg gl r).injKind L then _ else _) =
-        if (uProg gl r).injKind L = true then q else (M : ℝ) * δ
-      simp only [ite_true, Bool.false_eq_true, ite_false, hM]
-  have hw : wordLaw gl = (ccirc gl.get).adaptLaw (embed (cmag gl.get).ι sigmaT) :=
-    (adaptLaw_ccirc_word gl).symm
-  rw [Fac.dep_depth, ← hw] at h
-  refine le_of_eq_of_le (congrArg (fun d => statDist d (wordLaw gl))
-    (ho₁.trans (ho₀.trans ho)).symm) (h.trans ?_)
-  have hk : (Fintype.card (TIdx gl.get) : ℝ) ≤ gl.length := by
-    exact_mod_cast card_TIdx_le gl.get
-  have hc : (0 : ℝ) ≤ 105 ^ (2 ^ r - 1) * q ^ 2 ^ r := by positivity
-  have hcoef : ((lenW gl r + 2 : ℕ) : ℝ) * M ≤ B * (U : ℝ) ^ d := by
-    exact_mod_cast (Nat.le_add_left _ _).trans hB
-  unfold errRouted
-  refine add_le_add ?_ (add_le_add (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_right hk hc))
-    (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hk hc) zero_le_two))
-  rw [← mul_assoc]
-  exact mul_le_mul_of_nonneg_right hcoef hδ0
+    (QSpec.isFull_routed (uProg gl r).isSched_val rt site) hp0 hp l ν' hν'
+  refine le_of_eq_of_le (congrArg (statDist · (wordLaw gl)) ho.symm) ?_
+  refine statDist_prog_of_profileReduces (ccirc gl.get) (cmag gl.get) r (plain_wordCirc gl r)
+    (adaptLaw_ccirc_word gl) (card_TIdx_le gl.get)
+    (fun hx => QSpec.profileReduces_routed (uProg gl r).isSched_val (gap_uProg_le gl r) rt site
+      I hx) ?_ (by positivity) (by positivity) ν₀ hr
+  exact_mod_cast (Nat.le_add_left _ _).trans hB
 
 /-- **The threshold theorem for a tower of routed circuits** (Theorem 10.4 with routed gates): there
 is a constant `K'` such that, for `C p ≤ 1 / 2`, `C = rC K G`, every word of `k` gates on `m ≥ 1`

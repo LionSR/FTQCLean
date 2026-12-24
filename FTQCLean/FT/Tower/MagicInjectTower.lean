@@ -490,23 +490,10 @@ theorem inj_statDist_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold / 2
     statDist (fun x => ∑ i, ν.w i * ((jlevel M n).toI σ).physLaw (ν.real i).val x)
         (A.adaptLaw (embed M.ι σ)) ≤
       Fintype.card A.C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ n)) +
-        Fintype.card R * (37 * p) := by
-  have hg := (jgood_level M n).igood hσ
-  let ν' : AdvNoise (jnoisy M hσ n) I :=
-    { w := ν.w
-      w_nonneg := ν.w_nonneg
-      w_sum := ν.w_sum
-      path := ν.path
-      real := fun i => ⟨fun _ => (ν.real i).val, fun _ => (ν.real i).property, by
-        convert ILevel.isProbDist_physLaw hg (ν.real i).val using 1
-        exact ILevel.lawG_const hg _⟩
-      rate := ν.rate
-      sum_superset_le := ν.sum_superset_le }
-  have h := inj_statDist_le_of_advNoise M hσ hp0 hp n ν' hν
-  convert h using 2
-  funext x
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [anoisyI_out_const ((jlevel M n).toI σ) hg (ν'.real i) (ν.real i).val rfl]
+        Fintype.card R * (37 * p) :=
+  ν.statDist_law_le (fun _ F => ((jlevel M n).toI σ).physLaw F.val)
+    (fun _ F => exists_anoisyI_out_eq _ ((jgood_level M n).igood hσ) F.val F.property)
+    (inj_statDist_le_of_advNoise M hσ hp0 hp n) hν
 
 end Main
 

@@ -87,17 +87,8 @@ locations and `X = k 105 ^ (2 ^ r - 1) x ^ (2 ^ r)` for a word of `k` gates. -/
 theorem fragTol_cliffordTSpec (gl : List (RGate ι)) (r : ℕ) {x : ℝ} (hx : 0 ≤ x) :
     (cliffordTSpec gl r).FragTol isInj x (distErr gl.length x r) (wordLaw gl) := by
   refine fragTol_ofQSpec (uProg gl r) fun I _ q hq ν hν => ?_
-  have h := statDist_prog_comp_le (ccirc gl.get) (cmag gl.get) (Fac.depth r)
-    (plain_wordCirc gl r) hx hq ν hν
-  have he : (ccirc gl.get).adaptLaw (embed (cmag gl.get).ι sigmaT) = wordLaw gl :=
-    adaptLaw_ccirc_word gl
-  rw [Fac.dep_depth, he] at h
-  have hk : (Fintype.card (TIdx gl.get) : ℝ) ≤ gl.length := by
-    exact_mod_cast card_TIdx_le gl.get
-  have hc : (0 : ℝ) ≤ 105 ^ (2 ^ r - 1) * x ^ 2 ^ r := by positivity
-  refine h.trans (add_le_add le_rfl (add_le_add
-    (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_right hk hc)) ?_))
-  exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hk hc) zero_le_two
+  exact statDist_prog_depth_le (ccirc gl.get) (cmag gl.get) r (plain_wordCirc gl r)
+    (adaptLaw_ccirc_word gl) (card_TIdx_le gl.get) hx hq ν hν
 
 /-- **The distillation programs of a Clifford + `T` word** (Gottesman, Sections 13.3–13.5):
 for every injection rate `x < 1 / 105` the programs of the word with `r` rounds of

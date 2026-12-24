@@ -122,71 +122,6 @@ accuracy `ε`. -/
 noncomputable def wBound (K : ℝ) (a T : ℕ) (ε : ℝ) : ℝ :=
   K * (T : ℝ) ^ 2 * Real.log (2 + T / ε) ^ a
 
-/-- **The error at `r` rounds and the level `l`, with wait locations**: below the threshold
-rate, adversarial noise of rate at most `p` on the fault-tolerant circuit of a word, wait
-locations included, started in an arbitrary joint state, gives the measurement distribution of
-the word on `|0…0⟩` within `errW`. -/
-theorem statDist_ftNoisyW_le (gl : List (RGate ι)) (r l : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
-    (hp : p < wThreshold) {I : Type} [Fintype I] (ν : AdvNoise (ftNoisyW gl r l) I)
-    (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (wordLaw gl) ≤ errW p r l gl.length (Fintype.card ι) := by
-  obtain ⟨ν', ho, hr⟩ := QSpec.exists_advNoise_joint (resetFirst_ftW gl r l) ν
-  have hC : (0 : ℝ) < wC :=
-    Nat.cast_pos.2 (Nat.mul_pos (Nat.choose_pos (by norm_num)) (by positivity))
-  have hCp : (wC : ℝ) * p ≤ 1 / 2 := by
-    unfold wThreshold at hp
-    rw [lt_div_iff₀ (by positivity)] at hp
-    linarith
-  obtain ⟨ν₀, ho₀, hr₀⟩ := exists_advNoise_wtower (uSched gl r) (isSched_uSched gl r)
-    (isFull_uSched gl r) hp0 hCp l ν' fun L => by rw [hr]; exact hν L
-  set N₀ := (progKs (wordCirc gl r)
-    (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r))).length + 2 with hN₀
-  set q : ℝ := (wInj : ℝ) * p with hq
-  set δ : ℝ := 1 / (wC : ℝ) * ((wC : ℝ) * p) ^ 2 ^ l with hδ
-  have hq0 : 0 ≤ q := by positivity
-  have hδ0 : 0 ≤ δ := by positivity
-  have hD : ∀ j, (uProg gl r).wlen (fun j => j.val) j ≤ 2 * N₀ := fun j =>
-    ((uProg gl r).wlen_le _ j).trans (by have := j.isLt; omega)
-  have hrr : (0 : Bool → ℝ) ≤ fun b => if b then q else δ := fun b => by
-    cases b <;> simp [hq0, hδ0]
-  obtain ⟨ν₁, ho₁, hr₁⟩ := QSpec.profileReduces_wfill (uProg gl r) (fun j => j.val) hD I hrr
-    ν₀ hr₀
-  have h := statDist_prog_comp_le (ccirc gl.get) (cmag gl.get) (Fac.depth r)
-    (plain_wordCirc gl r) hq0 (by positivity : (0 : ℝ) ≤ 2 * N₀ * δ) ν₁ fun L => by
-      refine (hr₁ L).trans (le_of_eq ?_)
-      change (fun b => if b then q else ((2 * N₀ : ℕ) : ℝ) * δ) ((uProg gl r).injKind L) =
-        if (uProg gl r).injKind L = true then q else 2 * N₀ * δ
-      cases (uProg gl r).injKind L <;> simp
-  have hw : wordLaw gl = (ccirc gl.get).adaptLaw (embed (cmag gl.get).ι sigmaT) :=
-    (adaptLaw_ccirc_word gl).symm
-  rw [Fac.dep_depth, ← hw] at h
-  refine le_of_eq_of_le (congrArg (fun d => statDist d (wordLaw gl))
-    (ho₁.trans (ho₀.trans ho)).symm) ?_
-  have hk : (Fintype.card (TIdx gl.get) : ℝ) ≤ gl.length := by
-    exact_mod_cast card_TIdx_le gl.get
-  have hc : (0 : ℝ) ≤ 105 ^ (2 ^ r - 1) * q ^ 2 ^ r := by positivity
-  have hN : (N₀ : ℝ) ≤ locU r gl.length (Fintype.card ι) := by
-    exact_mod_cast length_uProg_le gl r
-  have hN' : (N₀ : ℝ) * (2 * N₀ * δ) ≤ 2 * (locU r gl.length (Fintype.card ι) : ℝ) ^ 2 * δ := by
-    have := mul_le_mul hN hN (Nat.cast_nonneg _) (by positivity)
-    nlinarith
-  unfold errW
-  refine le_trans h (add_le_add hN'
-    (add_le_add (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_right hk hc)) ?_))
-  exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hk hc) zero_le_two
-
-/-- **The size at `r` rounds and the level `l`**: at most
-`(1836 · 459) ^ l (56 · 15 ^ r k + 7 m + 3) ^ 2` locations for a word of `k` gates on `m`
-qubits. -/
-theorem ftSizeW_le (gl : List (RGate ι)) (r l : ℕ) :
-    (ftSizeW gl r l : ℝ) ≤ (1836 * 459) ^ l * (locU r gl.length (Fintype.card ι) : ℝ) ^ 2 := by
-  have h1 := wtower_card_le (isSched_uSched gl r) (isFull_uSched gl r) l
-  have h2 : (uSched gl r).n + 2 ≤ locU r gl.length (Fintype.card ι) ^ 2 :=
-    (uProg gl r).wn_val_le.trans (Nat.pow_le_pow_left (length_uProg_le gl r) 2)
-  have h3 : ftSizeW gl r l ≤ (1836 * 459) ^ l * locU r gl.length (Fintype.card ι) ^ 2 :=
-    h1.trans (Nat.mul_le_mul_left _ h2)
-  exact_mod_cast h3
-
 /-- The constant `C_w = C(1363, 2) · 1836 ^ 2 = 3128875779888`. -/
 theorem wC_eq : (wC : ℝ) = 3128875779888 := by
   unfold wC
@@ -199,6 +134,54 @@ theorem wC_mul_le_half {p : ℝ} (hp : p < wThreshold) : (wC : ℝ) * p ≤ 1 / 
   rw [wC_eq] at hp ⊢
   rw [lt_div_iff₀ (by norm_num)] at hp
   linarith
+
+/-- **The program of a word run one location per time step with noise of two rates**: noise of
+rate at most `q` at the injections and at most `δ` at the other locations, wait locations included,
+gives the measurement distribution of the word on `|0…0⟩` within `2 N ^ 2 δ + √X + X / 2`,
+`N = 56 · 15 ^ r k + 7 m + 3` and `X = k 105 ^ (2 ^ r - 1) q ^ (2 ^ r)`. -/
+theorem statDist_uSched_le (gl : List (RGate ι)) (r : ℕ) {q δ : ℝ} (hq : 0 ≤ q) (hδ : 0 ≤ δ)
+    {I : Type} [Fintype I]
+    (ν : AdvNoise ((uSched gl r).spec.circuit.noisyViewAny (uSched gl r).spec.layout.blk) I)
+    (hν : ∀ L, ν.rate L ≤ if (uSched gl r).spec.injKind L = true then q else δ) :
+    statDist ν.out (wordLaw gl) ≤ 2 * (locU r gl.length (Fintype.card ι) : ℝ) ^ 2 * δ +
+      (√(gl.length * (105 ^ (2 ^ r - 1) * q ^ 2 ^ r)) +
+        gl.length * (105 ^ (2 ^ r - 1) * q ^ 2 ^ r) / 2) := by
+  have hD : ∀ j, (uProg gl r).wlen (fun j => j.val) j ≤ 2 * locU r gl.length (Fintype.card ι) :=
+    fun j => ((uProg gl r).wlen_le _ j).trans (by
+      have := j.isLt
+      have := length_uProg_le gl r
+      omega)
+  refine statDist_prog_of_profileReduces (ccirc gl.get) (cmag gl.get) r (plain_wordCirc gl r)
+    (adaptLaw_ccirc_word gl) (card_TIdx_le gl.get)
+    (fun hx => QSpec.profileReduces_wfill (uProg gl r) (fun j => j.val) hD I hx) ?_ hq hδ ν hν
+  exact (Nat.cast_le.2 (Nat.mul_le_mul_right _ (length_uProg_le gl r))).trans_eq
+    (by push_cast; ring)
+
+/-- **The error at `r` rounds and the level `l`, with wait locations**: below the threshold
+rate, adversarial noise of rate at most `p` on the fault-tolerant circuit of a word, wait
+locations included, started in an arbitrary joint state, gives the measurement distribution of
+the word on `|0…0⟩` within `errW`. -/
+theorem statDist_ftNoisyW_le (gl : List (RGate ι)) (r l : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p < wThreshold) {I : Type} [Fintype I] (ν : AdvNoise (ftNoisyW gl r l) I)
+    (hν : ∀ L, ν.rate L ≤ p) :
+    statDist ν.out (wordLaw gl) ≤ errW p r l gl.length (Fintype.card ι) := by
+  refine (QSpec.noisyJoint_realizedIn (resetFirst_ftW gl r l)).statDist_le (fun ν' hν' => ?_) ν hν
+  obtain ⟨ν₀, ho, hr⟩ := exists_advNoise_wtower (uSched gl r) (isSched_uSched gl r)
+    (isFull_uSched gl r) hp0 (wC_mul_le_half hp) l ν' hν'
+  refine le_of_eq_of_le (congrArg (statDist · (wordLaw gl)) ho.symm) ?_
+  exact statDist_uSched_le gl r (by positivity) (by positivity) ν₀ hr
+
+/-- **The size at `r` rounds and the level `l`**: at most
+`(1836 · 459) ^ l (56 · 15 ^ r k + 7 m + 3) ^ 2` locations for a word of `k` gates on `m`
+qubits. -/
+theorem ftSizeW_le (gl : List (RGate ι)) (r l : ℕ) :
+    (ftSizeW gl r l : ℝ) ≤ (1836 * 459) ^ l * (locU r gl.length (Fintype.card ι) : ℝ) ^ 2 := by
+  have h1 := wtower_card_le (isSched_uSched gl r) (isFull_uSched gl r) l
+  have h2 : (uSched gl r).n + 2 ≤ locU r gl.length (Fintype.card ι) ^ 2 :=
+    (uProg gl r).wn_val_le.trans (Nat.pow_le_pow_left (length_uProg_le gl r) 2)
+  have h3 : ftSizeW gl r l ≤ (1836 * 459) ^ l * locU r gl.length (Fintype.card ι) ^ 2 :=
+    h1.trans (Nat.mul_le_mul_left _ h2)
+  exact_mod_cast h3
 
 /-- `log (105 · 73443 p) ≤ -5` below the threshold rate. -/
 theorem log_wq_le_neg_five {p : ℝ} (hp0 : 0 < p) (hp : p < wThreshold) :

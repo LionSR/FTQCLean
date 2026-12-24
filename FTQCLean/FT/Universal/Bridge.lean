@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Threshold.ThresholdSurface
 import FTQCLean.FT.Universal.IdealTail
 import FTQCLean.FT.Universal.ResetState
 import FTQCLean.FT.Universal.Translate
@@ -27,6 +28,9 @@ analysis `QEnt.comp_statDist_le_mix` covers.
 * `FProg.exists_out_eq_adaptLaw`: a realization with faults at injections only.
 * `FProg.wgt_eq_zero_of_facT`: a leaf in `|T⟩` has no weight out of `|T⟩`.
 * `FProg.statDist_prog_comp_le`: the bound.
+* `FProg.statDist_prog_depth_le`, `FProg.statDist_prog_of_profileReduces`: the bound with `r`
+  rounds of distillation, for the noise on the program and for the noise on a circuit that
+  reduces to it.
 -/
 
 open Finset Matrix
@@ -414,6 +418,61 @@ theorem statDist_prog_comp_le (A : FCircuit Out) (M : MagicIn A Rm) (F : Fac)
       refine add_le_add h1 ?_
       rw [hO]
       exact QEnt.comp_statDist_le_mix A M F Ψ hn hz hq hL
+
+/-- **The bound with `r` rounds of distillation**, for a consumer with at most `k` magic qubits
+whose law on perfect magic states is `D`: noise of rate at most `q` at the preparations of the raw
+magic states and at most `δ` at the other locations of the program gives an outcome distribution
+within `N δ + √X + X / 2` of `D`, `N` the number of locations and
+`X = k 105 ^ (2 ^ r - 1) q ^ (2 ^ r)`. -/
+theorem statDist_prog_depth_le (A : FCircuit Out) (M : MagicIn A Rm) (r : ℕ)
+    (hP : Plain (comp A M (Fac.depth r))) {D : Out → ℝ}
+    (hD : A.adaptLaw (embed M.ι sigmaT) = D) {k : ℕ} (hk : Fintype.card Rm ≤ k)
+    {I : Type} [Fintype I] {q δ : ℝ} (hq : 0 ≤ q) (hδ : 0 ≤ δ)
+    (ν : AdvNoise ((prog (comp A M (Fac.depth r)) (leafSet A M (Fac.depth r))).circuit.noisyViewAny
+      (prog (comp A M (Fac.depth r)) (leafSet A M (Fac.depth r))).layout.blk) I)
+    (hν : ∀ L, ν.rate L ≤
+      if (prog (comp A M (Fac.depth r)) (leafSet A M (Fac.depth r))).injKind L = true then q
+        else δ) :
+    statDist ν.out D ≤
+      (((progKs (comp A M (Fac.depth r)) (leafSet A M (Fac.depth r))).length + 2 : ℕ) : ℝ) * δ +
+        (√(k * (105 ^ (2 ^ r - 1) * q ^ 2 ^ r)) + k * (105 ^ (2 ^ r - 1) * q ^ 2 ^ r) / 2) := by
+  have h := statDist_prog_comp_le A M (Fac.depth r) hP hq hδ ν hν
+  rw [Fac.dep_depth, hD] at h
+  have hk' : (Fintype.card Rm : ℝ) ≤ k := Nat.cast_le.2 hk
+  have hc : (0 : ℝ) ≤ 105 ^ (2 ^ r - 1) * q ^ 2 ^ r := by positivity
+  refine h.trans (add_le_add le_rfl (add_le_add
+    (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_right hk' hc)) ?_))
+  exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hk' hc) zero_le_two
+
+/-- **The bound for a circuit that reduces to the program**, for instance the program with wait
+locations, or its routed form: if noise on `N₀` is noise on the program with the same rate at the
+injections and at most `m` times the rate at the other locations, noise on `N₀` of rate at most `q`
+at the injections and at most `δ` elsewhere gives an outcome distribution within
+`c δ + √X + X / 2` of `D`, `c` a bound on `m` times the number of locations of the program. -/
+theorem statDist_prog_of_profileReduces (A : FCircuit Out) (M : MagicIn A Rm) (r : ℕ)
+    (hP : Plain (comp A M (Fac.depth r))) {D : Out → ℝ}
+    (hD : A.adaptLaw (embed M.ι sigmaT) = D) {k : ℕ} (hk : Fintype.card Rm ≤ k)
+    {Loc₀ : Type*} [DecidableEq Loc₀] {N₀ : NoisyCircuit Loc₀ Out} {kind : Loc₀ → Bool}
+    {I : Type} [Fintype I] {m : ℕ}
+    (hred : ∀ {x : Bool → ℝ}, 0 ≤ x → ProfileReduces I N₀
+      ((prog (comp A M (Fac.depth r)) (leafSet A M (Fac.depth r))).circuit.noisyViewAny
+        (prog (comp A M (Fac.depth r)) (leafSet A M (Fac.depth r))).layout.blk) kind
+      (prog (comp A M (Fac.depth r)) (leafSet A M (Fac.depth r))).injKind x
+      fun b => if b then x true else m * x false)
+    {c : ℝ} (hc : ((((progKs (comp A M (Fac.depth r)) (leafSet A M (Fac.depth r))).length + 2) *
+      m : ℕ) : ℝ) ≤ c)
+    {q δ : ℝ} (hq : 0 ≤ q) (hδ : 0 ≤ δ) (ν : AdvNoise N₀ I)
+    (hν : ∀ L, ν.rate L ≤ if kind L = true then q else δ) :
+    statDist ν.out D ≤ c * δ +
+      (√(k * (105 ^ (2 ^ r - 1) * q ^ 2 ^ r)) + k * (105 ^ (2 ^ r - 1) * q ^ 2 ^ r) / 2) := by
+  have hx : (0 : Bool → ℝ) ≤ fun b => if b then q else δ := fun b => by
+    cases b <;> simp [hq, hδ]
+  obtain ⟨ν₁, ho, hr⟩ := hred hx ν hν
+  rw [← ho]
+  refine (statDist_prog_depth_le A M r hP hD hk hq (mul_nonneg m.cast_nonneg hδ) ν₁ fun L =>
+    (hr L).trans_eq (by simp)).trans (add_le_add ?_ le_rfl)
+  rw [← mul_assoc, ← Nat.cast_mul]
+  exact mul_le_mul_of_nonneg_right hc hδ
 
 end FProg
 

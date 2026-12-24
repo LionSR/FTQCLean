@@ -111,9 +111,8 @@ theorem inj_statDist_le {pZ pX : ℝ} (hZ : 0 ≤ pZ) (hX : 0 ≤ pX)
     (hν : ∀ x, ν.rate x ≤ biasedRate pZ pX x) :
     statDist ν.out A.bornLaw ≤ Fintype.card A.C.L * (BS5Tower.towerThreshold *
       (failBound 51 1 pZ pX / BS5Tower.towerThreshold) ^ (3 ^ n)) +
-        #M.R * (100 * failBound 51 1 pZ pX) := by
-  have h := inj_statDist_le_of_advNoise M hZ hX hreg n (PBot.advOf _ _ ν) hν
-  rwa [PBot.advOf_out] at h
+        #M.R * (100 * failBound 51 1 pZ pX) :=
+  (PBot.pnoisy_realizedIn_anoisy _ _).statDist_le (inj_statDist_le_of_advNoise M hZ hX hreg n) ν hν
 
 end Inj
 

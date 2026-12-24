@@ -805,22 +805,10 @@ theorem mtower_physLaw_statDist_le (X : MPlaced A) {r₀ : ℕ} (h0 : RangeOK X.
     (ν : AdvNoise (snoisy (mtower X l).lv.B) I) (hν : ∀ L, ν.rate L ≤ p) :
     statDist (fun x => ∑ i, ν.w i * (mtower X l).lv.physLaw (ν.real i).val x)
         (anoisyI X.lv X.good).ideal ≤ Fintype.card X.lv.B.L *
-      (thresholdRate (localConst r₀) 1 * (p / thresholdRate (localConst r₀) 1) ^ (2 ^ l)) := by
-  have hg := (mtower X l).good
-  let ν' : AdvNoise (anoisyI (mtower X l).lv hg) I :=
-    { w := ν.w
-      w_nonneg := ν.w_nonneg
-      w_sum := ν.w_sum
-      path := ν.path
-      real := fun i => ⟨fun _ => (ν.real i).val, fun _ => (ν.real i).property, by
-        rw [ILevel.lawG_const hg]; exact ILevel.isProbDist_physLaw hg _⟩
-      rate := ν.rate
-      sum_superset_le := ν.sum_superset_le }
-  have h := mtower_statDist_le X h0 hp0 hp l ν' hν
-  convert h using 2
-  funext x
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [anoisyI_out_const (mtower X l).lv hg (ν'.real i) (ν.real i).val rfl]
+      (thresholdRate (localConst r₀) 1 * (p / thresholdRate (localConst r₀) 1) ^ (2 ^ l)) :=
+  ν.statDist_law_le (fun _ F => (mtower X l).lv.physLaw F.val)
+    (fun _ F => exists_anoisyI_out_eq _ (mtower X l).good F.val F.property)
+    (mtower_statDist_le X h0 hp0 hp l) hν
 
 end Tower
 

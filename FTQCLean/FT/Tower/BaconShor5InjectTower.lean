@@ -818,23 +818,9 @@ theorem jinj_statDist_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ BS5Tower.towerThr
     (ν : AdvNoise (pnoisy (jlevel M n).lv (jgood_level M n).ug) I) (hν : ∀ L, ν.rate L ≤ p) :
     statDist (fun x => ∑ i, ν.w i * (jlevel M n).lv.physLaw (ν.real i).val x) A.bornLaw ≤
       Fintype.card A.C.L * (BS5Tower.towerThreshold * (p / BS5Tower.towerThreshold) ^ (3 ^ n)) +
-        #M.R * (100 * p) := by
-  have hg := (jgood_level M n).ug
-  let ν' : AdvNoise (jnoisy M n) I :=
-    { w := ν.w
-      w_nonneg := ν.w_nonneg
-      w_sum := ν.w_sum
-      path := ν.path
-      real := fun i => ⟨fun _ => (ν.real i).val, fun _ => (ν.real i).property, by
-        rw [ULevel.lawG_const hg]; exact ULevel.isProbDist_physLaw hg _⟩
-      rate := ν.rate
-      sum_superset_le := ν.sum_superset_le }
-  have h := jinj_statDist_le_of_advNoise M hp0 hp n ν' hν
-  convert h using 2
-  funext x
-  refine Finset.sum_congr rfl fun i _ => ?_
-  change _ = ν.w i * (jlevel M n).lv.lawG (fun _ => (ν.real i).val) x
-  rw [ULevel.lawG_const hg]
+        #M.R * (100 * p) :=
+  (pnoisy_realizedIn_unoisy _ (jgood_level M n).ug).statDist_le
+    (jinj_statDist_le_of_advNoise M hp0 hp n) ν hν
 
 end Main
 

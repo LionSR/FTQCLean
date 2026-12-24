@@ -28,7 +28,7 @@ correction fails.
 
 * `FlatCircuit.backPropPauli_mem`: products of this type stay of this type when they are pulled back
   through the circuit.
-* `FlatCircuit.cleanDetObsProb_eq_ite`: **without errors all detection events and logical readouts
+* `FlatCircuit.cleanDetObsProb_eq_delta`: **without errors all detection events and logical readouts
   vanish**.
 * `FlatCircuit.prob_wrong_readout_eq`: **the probability of a wrong corrected readout**, by the Born
   rule, is the probability that the decoder fails.
@@ -170,7 +170,7 @@ variable [DecidableEq O]
 /-- **Without errors all detection events and logical readouts vanish**, if they are parities of
 measured operators in a set `N` that is preserved by the gates and contains no stabilizer of the
 input state up to a sign only. -/
-theorem cleanDetObsProb_eq_ite (c : FlatCircuit Q) (hc : MeasHermitian c) (δ : DetectorData c D O)
+theorem cleanDetObsProb_eq_delta (c : FlatCircuit Q) (hc : MeasHermitian c) (δ : DetectorData c D O)
     (S : StabCode Q) (hdet : δ.IsStateDeterministic S)
     (hcommD : ∀ d, IsCommutingCheck c (δ.det.row d))
     (hcommO : ∀ o, IsCommutingCheck c (δ.obs.row o)) {N : Submonoid (Pauli Q)}

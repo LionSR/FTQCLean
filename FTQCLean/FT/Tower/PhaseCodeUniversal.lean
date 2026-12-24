@@ -216,9 +216,9 @@ theorem statDist_le {pZ pX : ℝ} (hZ : 0 ≤ pZ) (hX : 0 ≤ pX)
     (hν : ∀ x, ν.rate x ≤ biasedRate pZ pX x) :
     statDist (fun x => ∑ i, ν.w i * (bot (ulevel A l)).physLaw A.C.readout (ν.real i).val x)
       A.bornLaw ≤ Fintype.card A.C.L * (BS5Tower.towerThreshold *
-        (failBound 51 1 pZ pX / BS5Tower.towerThreshold) ^ (3 ^ l)) := by
-  have h := statDist_le_of_advNoise hZ hX hreg l (PBot.advOf _ (bgood l) ν) hν
-  rwa [PBot.advOf_out] at h
+        (failBound 51 1 pZ pX / BS5Tower.towerThreshold) ^ (3 ^ l)) :=
+  (PBot.pnoisy_realizedIn_anoisy _ (bgood l)).statDist_le
+    (statDist_le_of_advNoise hZ hX hreg l) ν hν
 
 /-- **Theorem 10.4 for universal circuits on the phase code** (adversarial form): if
 `C(51, 2) p_Z² + 51 p_X < C(5785, 3) ^ (-1/2)`, every accuracy is reached. -/
@@ -244,9 +244,7 @@ theorem toleratesRate_phys {pZ pX : ℝ} (hZ : 0 ≤ pZ) (hX : 0 ≤ pX)
         (∀ x, ν.rate x ≤ biasedRate pZ pX x) → statDist ν.out A.bornLaw ≤ ε := by
   intro ε hε
   obtain ⟨l₀, hl₀⟩ := toleratesRate (I := I) (A := A) hZ hX hreg ε hε
-  refine ⟨l₀, fun l hl ν hν => ?_⟩
-  have h := hl₀ l hl (PBot.advOf _ (bgood l) ν) hν
-  rwa [PBot.advOf_out] at h
+  exact ⟨l₀, fun l hl => (PBot.pnoisy_realizedIn_anoisy _ (bgood l)).statDist_le (hl₀ l hl)⟩
 
 end Threshold
 

@@ -108,6 +108,9 @@ instance charP_bool : CharP Bool 2 := ⟨fun n => by
     exact iff_of_true rfl trivial
   · simp [h]⟩
 
+/-- The zero of `Bool` is `false`. -/
+theorem bool_zero_eq : (0 : Bool) = false := rfl
+
 /-! ### Locations -/
 
 /-- **The shape of a location**: a preparation, a `CNOT` on two distinct qubits, a measurement,

@@ -21,6 +21,9 @@ the statements about noise on the second description then hold for the first.
 
 ## Main statements
 
+* `AdvNoise.exists_out_eq_law`, `AdvNoise.statDist_law_le`: the same for any distribution attached
+  to the realizations of a noisy circuit, such as the physical outcome distribution of a fault
+  pattern, that another circuit realizes.
 * `NoisyCircuit.RealizedAlong.exists_advNoise`, `NoisyCircuit.RealizedIn.exists_advNoise`:
   adversarial noise on `N` has the outcome distribution of adversarial noise on `N'` with the
   same rates (and rate one on `S₀`).
@@ -35,7 +38,45 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 
 open Finset
 
-universe u u' v w w' w''
+universe u u' v v' w w' w''
+
+namespace AdvNoise
+
+variable {Loc : Type u} [DecidableEq Loc] {Out : Type v} [Fintype Out] {Out₁ : Type v'}
+  [Fintype Out₁] {N₁ : NoisyCircuit.{u, v', w} Loc Out₁} {N : NoisyCircuit.{u, v, w'} Loc Out}
+  {I : Type*} [Fintype I]
+
+/-- **Noise read out by a law is noise on a circuit that realizes the law**: if the distribution
+`law r` attached to every realization `r` of `N₁` is the outcome distribution of a realization of
+`N` with the same fault path, then the mixture of the laws of the realizations of an adversarial
+noise on `N₁` is the outcome distribution of adversarial noise on `N` with the same rates. -/
+theorem exists_out_eq_law (ν : AdvNoise N₁ I)
+    (law : ∀ ⦃Φ : Finset Loc⦄, N₁.Real Φ → Out → ℝ)
+    (h : ∀ ⦃Φ : Finset Loc⦄ (r : N₁.Real Φ), ∃ r' : N.Real Φ, N.out r' = law r) :
+    ∃ ν' : AdvNoise N I,
+      (ν'.out = fun x => ∑ i, ν.w i * law (ν.real i) x) ∧ ν'.rate = ν.rate := by
+  choose rs hrs using fun i => h (ν.real i)
+  refine ⟨⟨ν.w, ν.w_nonneg, ν.w_sum, ν.path, rs, ν.rate, ν.sum_superset_le⟩,
+    funext fun o => ?_, rfl⟩
+  exact Finset.sum_congr rfl fun i _ => congrArg (ν.w i * ·) (congrFun (hrs i) o)
+
+/-- **An accuracy bound for the circuit `N` is one for a law it realizes**: if all noise on `N`
+with the rates `p` has an outcome distribution within `ε` of `D`, so has the mixture of the laws
+of the realizations of every noise on `N₁` with these rates. For instance `N₁` has fault patterns
+fixed in advance, `law` is the physical outcome distribution, and the faults of `N` may depend on
+the record of the computation. -/
+theorem statDist_law_le (ν : AdvNoise N₁ I)
+    (law : ∀ ⦃Φ : Finset Loc⦄, N₁.Real Φ → Out → ℝ)
+    (h : ∀ ⦃Φ : Finset Loc⦄ (r : N₁.Real Φ), ∃ r' : N.Real Φ, N.out r' = law r)
+    {D : Out → ℝ} {p : Loc → ℝ} {ε : ℝ}
+    (h' : ∀ ν' : AdvNoise N I, (∀ L, ν'.rate L ≤ p L) → statDist ν'.out D ≤ ε)
+    (hν : ∀ L, ν.rate L ≤ p L) :
+    statDist (fun x => ∑ i, ν.w i * law (ν.real i) x) D ≤ ε := by
+  obtain ⟨ν', ho, hr⟩ := ν.exists_out_eq_law law h
+  rw [← ho]
+  exact h' ν' fun L => by rw [hr]; exact hν L
+
+end AdvNoise
 
 namespace NoisyCircuit
 
@@ -88,25 +129,20 @@ variable [DecidableEq Loc] {I : Type*} [Fintype I]
 /-- **Adversarial noise on `N` is adversarial noise on `N'`**, with the same outcome
 distribution and the same rates. -/
 theorem exists_advNoise (h : N.RealizedIn N') (ν : AdvNoise N I) :
-    ∃ ν' : AdvNoise N' I, ν'.out = ν.out ∧ ν'.rate = ν.rate := by
-  choose rs hrs using fun i => h (ν.real i)
-  refine ⟨⟨ν.w, ν.w_nonneg, ν.w_sum, ν.path, rs, ν.rate, ν.sum_superset_le⟩,
-    funext fun o => ?_, rfl⟩
-  exact Finset.sum_congr rfl fun i _ => congrArg (ν.w i * ·) (congrFun (hrs i) o)
+    ∃ ν' : AdvNoise N' I, ν'.out = ν.out ∧ ν'.rate = ν.rate :=
+  ν.exists_out_eq_law (fun _ r => N.out r) h
 
 /-- Noise of rate `q` on `N` is noise of rate `q` on `N'`. -/
 theorem levelReduces (h : N.RealizedIn N') (q : ℝ) : LevelReduces I N N' q q := fun ν hν => by
   obtain ⟨ν', ho, hr⟩ := h.exists_advNoise ν
   exact ⟨ν', ho, fun L => by rw [hr]; exact hν L⟩
 
-/-- **An accuracy bound for `N'` is one for `N`**: if all noise of rate `p` on `N'` has an
-outcome distribution within `ε` of `D`, so has all noise of rate `p` on `N`. -/
-theorem statDist_le (h : N.RealizedIn N') {D : Out → ℝ} {p ε : ℝ}
-    (h' : ∀ ν' : AdvNoise N' I, (∀ L, ν'.rate L ≤ p) → statDist ν'.out D ≤ ε)
-    (ν : AdvNoise N I) (hν : ∀ L, ν.rate L ≤ p) : statDist ν.out D ≤ ε := by
-  obtain ⟨ν', ho, hr⟩ := h.exists_advNoise ν
-  rw [← ho]
-  exact h' ν' fun L => by rw [hr]; exact hν L
+/-- **An accuracy bound for `N'` is one for `N`**: if all noise with the rates `p` on `N'` has an
+outcome distribution within `ε` of `D`, so has all noise with the rates `p` on `N`. -/
+theorem statDist_le (h : N.RealizedIn N') {D : Out → ℝ} {p : Loc → ℝ} {ε : ℝ}
+    (h' : ∀ ν' : AdvNoise N' I, (∀ L, ν'.rate L ≤ p L) → statDist ν'.out D ≤ ε)
+    (ν : AdvNoise N I) (hν : ∀ L, ν.rate L ≤ p L) : statDist ν.out D ≤ ε :=
+  ν.statDist_law_le (fun _ r => N.out r) h h' hν
 
 end RealizedIn
 

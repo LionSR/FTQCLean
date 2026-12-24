@@ -67,46 +67,13 @@ theorem statDist_ftNoisyL_le_mal [Nonempty ι] (gl : List (RGate ι)) (σ : Fin 
     (hσ : WSched gl.get σ) (r l : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp : p < thrW) {I : Type}
     [Fintype I] (ν : AdvNoise (ftNoisyL gl σ r l) I) (hν : ∀ L, ν.rate L ≤ p) :
     statDist ν.out (wordLaw gl) ≤ errLm p r l gl.length (linN r (wsize gl σ)) := by
-  obtain ⟨ν', ho, hr⟩ := QSpec.exists_advNoise_joint (resetFirst_ftL gl σ r l) ν
+  refine (QSpec.noisyJoint_realizedIn (resetFirst_ftL gl σ r l)).statDist_le
+    (fun ν' hν' => ?_) ν hν
   obtain ⟨hp1, -⟩ := lt_of_lt_thrW hp0 hp
-  obtain ⟨ν₀, ho₀, hr₀⟩ := exists_advNoise_wtower_mal (linSched gl σ r) (isSched_linSched hσ r)
-    (isFull_linSched hσ r) hp0 hp1 l ν' fun L => by rw [hr]; exact hν L
-  set N := linN r (wsize gl σ) with hN
-  set q : ℝ := injW p with hq
-  set δ : ℝ := 1 / (wMal : ℝ) * ((wMal : ℝ) * p) ^ 2 ^ l with hδ
-  have hq0 : 0 ≤ q := injW_nonneg hp0 hp1
-  have hδ0 : 0 ≤ δ := by positivity
-  have hrr : (0 : Bool → ℝ) ≤ fun b => if b then q else δ := fun b => by
-    cases b <;> simp [hq0, hδ0]
-  obtain ⟨ν₁, ho₁, hr₁⟩ := QSpec.profileReduces_wfill (uProg gl r) (wordTime gl σ r)
-    (wlen_wordTime_le gl σ r) I hrr ν₀ hr₀
-  have h := statDist_prog_comp_le (ccirc gl.get) (cmag gl.get) (Fac.depth r)
-    (plain_wordCirc gl r) hq0 (by positivity : (0 : ℝ) ≤ N * δ) ν₁ fun L => by
-      refine (hr₁ L).trans (le_of_eq ?_)
-      change (fun b => if b then q else (N : ℝ) * δ) ((uProg gl r).injKind L) =
-        if (uProg gl r).injKind L = true then q else N * δ
-      cases (uProg gl r).injKind L <;> simp
-  have hw : wordLaw gl = (ccirc gl.get).adaptLaw (embed (cmag gl.get).ι sigmaT) :=
-    (adaptLaw_ccirc_word gl).symm
-  rw [Fac.dep_depth, ← hw] at h
-  refine le_of_eq_of_le (congrArg (fun d => statDist d (wordLaw gl))
-    (ho₁.trans (ho₀.trans ho)).symm) ?_
-  have hk : (Fintype.card (TIdx gl.get) : ℝ) ≤ gl.length := by
-    exact_mod_cast card_TIdx_le gl.get
-  have hc : (0 : ℝ) ≤ 105 ^ (2 ^ r - 1) * q ^ 2 ^ r := by positivity
-  have hN₀ : (((progKs (wordCirc gl r)
-      (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r))).length + 2 : ℕ) : ℝ) ≤ N := by
-    exact_mod_cast (length_uProg_le gl r).trans ((Nat.le_add_right _ _).trans
-      (locU_add_span_le gl σ r))
-  have hN' : (((progKs (wordCirc gl r)
-      (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r))).length + 2 : ℕ) : ℝ) * (N * δ) ≤
-      (N : ℝ) ^ 2 * δ := by
-    rw [sq, mul_assoc]
-    exact mul_le_mul_of_nonneg_right hN₀ (by positivity)
-  unfold errLm
-  refine le_trans h (add_le_add hN'
-    (add_le_add (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_right hk hc)) ?_))
-  exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hk hc) zero_le_two
+  obtain ⟨ν₀, ho, hr⟩ := exists_advNoise_wtower_mal (linSched gl σ r) (isSched_linSched hσ r)
+    (isFull_linSched hσ r) hp0 hp1 l ν' hν'
+  refine le_of_eq_of_le (congrArg (statDist · (wordLaw gl)) ho.symm) ?_
+  exact statDist_linSched_le gl σ r (injW_nonneg hp0 hp1) (by positivity) ν₀ hr
 
 /-- **The choice of the rounds and the level for a word in time steps below the threshold of
 eq. (14.61)**: as `exists_rl_linChoice`, for `0 < p < thrW`, with `y = yWm p ε k` and
@@ -419,47 +386,13 @@ theorem statDist_ftNoisyA_le_mal [Nonempty ι] (hg : SlotsInj g) {σ : Fin k →
     (hσ : AWSched g σ) (r l : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp : p < thrW) {I : Type}
     [Fintype I] (ν : AdvNoise (ftNoisyA g rd σ r l) I) (hν : ∀ L, ν.rate L ≤ p) :
     statDist ν.out (awLaw g rd) ≤ errLm p r l k (linN r (awsize g σ)) := by
-  obtain ⟨ν', ho, hr⟩ := QSpec.exists_advNoise_joint (resetFirst_ftA g rd σ r l) ν
+  refine (QSpec.noisyJoint_realizedIn (resetFirst_ftA g rd σ r l)).statDist_le
+    (fun ν' hν' => ?_) ν hν
   obtain ⟨hp1, -⟩ := lt_of_lt_thrW hp0 hp
-  obtain ⟨ν₀, ho₀, hr₀⟩ := exists_advNoise_wtower_mal (alinSched g rd σ r)
-    (isSched_alinSched g rd hσ r) (isFull_alinSched g rd hσ r) hp0 hp1 l ν'
-    fun L => by rw [hr]; exact hν L
-  set N := linN r (awsize g σ) with hN
-  set q : ℝ := injW p with hq
-  set δ : ℝ := 1 / (wMal : ℝ) * ((wMal : ℝ) * p) ^ 2 ^ l with hδ
-  have hq0 : 0 ≤ q := injW_nonneg hp0 hp1
-  have hδ0 : 0 ≤ δ := by positivity
-  have hrr : (0 : Bool → ℝ) ≤ fun b => if b then q else δ := fun b => by
-    cases b <;> simp [hq0, hδ0]
-  obtain ⟨ν₁, ho₁, hr₁⟩ := QSpec.profileReduces_wfill (auProg g rd r) (awordTime g rd σ r)
-    (wlen_awordTime_le g rd σ r) I hrr ν₀ hr₀
-  have h := statDist_prog_comp_le (accirc g rd) (amag g rd) (Fac.depth r)
-    (plain_awCirc g rd r) hq0 (by positivity : (0 : ℝ) ≤ N * δ) ν₁ fun L => by
-      refine (hr₁ L).trans (le_of_eq ?_)
-      change (fun b => if b then q else (N : ℝ) * δ) ((auProg g rd r).injKind L) =
-        if (auProg g rd r).injKind L = true then q else N * δ
-      cases (auProg g rd r).injKind L <;> simp
-  have hw : awLaw g rd = (accirc g rd).adaptLaw (embed (amag g rd).ι sigmaT) :=
-    (adaptLaw_accirc g hg rd).symm
-  rw [Fac.dep_depth, ← hw] at h
-  refine le_of_eq_of_le (congrArg (fun d => statDist d (awLaw g rd))
-    (ho₁.trans (ho₀.trans ho)).symm) ?_
-  have hk : (Fintype.card (TIdx (sh g)) : ℝ) ≤ k := by
-    exact_mod_cast card_TIdx_le (sh g)
-  have hc : (0 : ℝ) ≤ 105 ^ (2 ^ r - 1) * q ^ 2 ^ r := by positivity
-  have hN₀ : (((progKs (awCirc g rd r)
-      (leafSet (accirc g rd) (amag g rd) (Fac.depth r))).length + 2 : ℕ) : ℝ) ≤ N := by
-    exact_mod_cast (length_auProg_le g rd r).trans ((Nat.le_add_right _ _).trans
-      (locA_add_span_le g rd σ r))
-  have hN' : (((progKs (awCirc g rd r)
-      (leafSet (accirc g rd) (amag g rd) (Fac.depth r))).length + 2 : ℕ) : ℝ) * (N * δ) ≤
-      (N : ℝ) ^ 2 * δ := by
-    rw [sq, mul_assoc]
-    exact mul_le_mul_of_nonneg_right hN₀ (by positivity)
-  unfold errLm
-  refine le_trans h (add_le_add hN'
-    (add_le_add (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_right hk hc)) ?_))
-  exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hk hc) zero_le_two
+  obtain ⟨ν₀, ho, hr⟩ := exists_advNoise_wtower_mal (alinSched g rd σ r)
+    (isSched_alinSched g rd hσ r) (isFull_alinSched g rd hσ r) hp0 hp1 l ν' hν'
+  refine le_of_eq_of_le (congrArg (statDist · (awLaw g rd)) ho.symm) ?_
+  exact statDist_alinSched_le g rd hg σ r (injW_nonneg hp0 hp1) (by positivity) ν₀ hr
 
 end Word
 

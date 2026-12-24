@@ -738,6 +738,15 @@ noncomputable def cnoisy (lv : MInj.JLevel A R) (hg : MInj.JGood A lv) (hσ : Is
     change (lv.toI σ).lawG G.val = _
     exact congrArg (lv.toI σ).lawG this
 
+/-- **A fault pattern fixed in advance is a realization of the causal noisy level**, and its
+outcome distribution there is the physical one. -/
+theorem exists_cnoisy_out_eq (lv : MInj.JLevel A R) (hg : MInj.JGood A lv) (hσ : IsDensity σ)
+    {Φ : Finset lv.B.L} (F : lv.B.L → Fault) (hF : ∀ l, l ∉ Φ → F l = 0) :
+    ∃ G : (cnoisy lv hg hσ).Real Φ, (cnoisy lv hg hσ).out G = (lv.toI σ).physLaw F :=
+  ⟨⟨fun _ => F, fun _ => hF, fun _ _ _ _ => rfl, by
+    convert ILevel.isProbDist_physLaw (hg.igood hσ) F using 1
+    exact ILevel.lawG_const (hg.igood hσ) _⟩, ILevel.lawG_const (hg.igood hσ) F⟩
+
 /-- **The causal level reduction**: the simulation theorem of a level of the tower with injected
 magic states (`MInj.jReduction`) holds with causal faults on both sides. This is the hypothesis
 of the tower theorems of this file; see the module docstring. -/
@@ -1413,25 +1422,11 @@ theorem distill_statDist_le (n : ℕ)
         ((MInj.jlevel (compMagic A M F) n).toI sigmaT).physLaw (ν.real i).val x)
         (A.adaptLaw (MInj.embed M.ι sigmaT)) ≤
       Fintype.card (compW A M F).C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ n)) +
-        Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * (37 * p) ^ (2 ^ F.dep)) := by
-  have hσ := isDensity_sigmaL F (Rm := Rm)
-  have hg := (MInj.jgood_level (compMagic A M F) n).igood hσ
-  let ν' : AdvNoise (cn (compMagic A M F) hσ n) I :=
-    { w := ν.w
-      w_nonneg := ν.w_nonneg
-      w_sum := ν.w_sum
-      path := ν.path
-      real := fun i => ⟨fun _ => (ν.real i).val, fun _ => (ν.real i).property,
-        fun _ _ _ _ => rfl, by
-        convert ILevel.isProbDist_physLaw hg (ν.real i).val using 1
-        exact ILevel.lawG_const hg _⟩
-      rate := ν.rate
-      sum_superset_le := ν.sum_superset_le }
-  have h := distill_statDist_le_of_causal A M F n H ν' hp0 hp hν
-  convert h using 2
-  funext x
-  refine Finset.sum_congr rfl fun i _ => ?_
-  exact congrArg (fun z => ν.w i * z) (congrFun (ILevel.lawG_const hg (ν.real i).val) x).symm
+        Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * (37 * p) ^ (2 ^ F.dep)) :=
+  ν.statDist_law_le (fun _ G => ((MInj.jlevel (compMagic A M F) n).toI sigmaT).physLaw G.val)
+    (fun _ G => exists_cnoisy_out_eq _ (MInj.jgood_level (compMagic A M F) n)
+      (isDensity_sigmaL F (Rm := Rm)) G.val G.property)
+    (fun ν' hν' => distill_statDist_le_of_causal A M F n H ν' hp0 hp hν') hν
 
 /-- **Unconditionally at the level `0`**: the composite run without encoding, under physical
 local stochastic noise, is within `|L| p + |R| 105 ^ (2 ^ r - 1) p ^ (2 ^ r)`-type bounds; here in

@@ -139,7 +139,7 @@ theorem cleanDetObsProb_productState {ψ : (QubitR m C → F2) → ℂ}
     cleanDetObsProb (circuitR O .Z) (detectorsR O) (Matrix.vecMulVec ψ (star ψ)) x =
       if x = (0, 0) then 1 else 0 := by
   have hI := (sched m C).isFresh_slotInstr (T := T)
-  exact cleanDetObsProb_eq_ite _ ((sched m C).measHermitian_circR O .Z) (detectorsR O)
+  exact cleanDetObsProb_eq_delta _ ((sched m C).measHermitian_circR O .Z) (detectorsR O)
     (productState m C) (isStateDeterministic_detectorsR_of_le O bot_le)
     (fun d => isCommutingCheck_reuseMask O _ hI (ignoresAncillaStabilizers_det O d))
     (fun u => isCommutingCheck_reuseMask O _ hI (ignoresAncillaStabilizers_obs O u))
@@ -161,7 +161,7 @@ theorem cleanDetObsProb_productStateX {ψ : (QubitR m C → F2) → ℂ}
     cleanDetObsProb (circuitR O .X) (detectorsRX O) (Matrix.vecMulVec ψ (star ψ)) x =
       if x = (0, 0) then 1 else 0 := by
   have hI := (sched m C).isFresh_slotInstrX (T := T)
-  exact cleanDetObsProb_eq_ite _ ((sched m C).measHermitian_circR O .X) (detectorsRX O)
+  exact cleanDetObsProb_eq_delta _ ((sched m C).measHermitian_circR O .X) (detectorsRX O)
     (productStateX m C) (isStateDeterministic_detectorsRX_of_le O bot_le)
     (fun d => isCommutingCheck_reuseMask O _ hI (ignoresAncillaStabilizers_detX O d))
     (fun u => isCommutingCheck_reuseMask O _ hI (ignoresAncillaStabilizers_obsX O u))

@@ -19,8 +19,9 @@ in the kernel, in the Pauli-frame model of `FTQCLean.FT.Threshold.AGP.CNOTExRec`
 ## The model
 
 A one-block exRec (`AGP.OneBlock.Spec`) is a list of locations before the input boundary of its
-rectangle (`pre`), the copy of its `w` data bits `0, …, w - 1` into the bits `126, …, 125 + w`
-(the input of the rectangle), and a list of locations after it (`post`). The width is `w = 7` for
+rectangle (`pre`), the copy of its `w` data bits `0, …, w - 1` into the bits `Q, …, Q + w - 1`
+above its `Q` qubits (`Q = 126` unless stated; the input of the rectangle), and a list of
+locations after it (`post`). The width is `w = 7` for
 the exRecs on one block; the same machinery serves an exRec on two blocks, with `w = 14`. In each
 picture, whether its ancillas are accepted and whether its rectangle is incorrect depend on the
 final state through a list of **features** (`AGP.OneBlock.Feat`): the syndrome, the parity or
@@ -189,10 +190,10 @@ theorem fval_vf_eq_zero (bs : List ℕ) (s : ℕ) :
 
 /-! ### One-block exRecs -/
 
-/-- The copy of the data bits `0, …, w - 1` into the bits `126, …, 125 + w`: the input of the
-rectangle, kept for its decoding. -/
-def snap (w : ℕ) : List Step :=
-  (List.range w).map fun q => .lin q (126 + q)
+/-- The copy of the data bits `0, …, w - 1` into the bits `Q, …, Q + w - 1` above the `Q` qubits:
+the input of the rectangle, kept for its decoding. -/
+def snap (Q w : ℕ) : List Step :=
+  (List.range w).map fun q => .lin q (Q + q)
 
 /-- **A one-block exRec** in the Pauli-frame model: the number `w` of its data bits, its locations
 before and after the input boundary of the rectangle, the features of each picture, the number
@@ -201,6 +202,8 @@ on the feature values. -/
 structure Spec where
   /-- The number of data bits: `7` for one data block, `14` for two. -/
   w : ℕ
+  /-- The number of qubits `0, …, Q - 1`; the copies of the data bits lie above them. -/
+  Q : ℕ := 126
   /-- The locations before the input boundary of the rectangle. -/
   pre : List Op
   /-- The locations after the input boundary. -/
@@ -228,9 +231,18 @@ variable (D : Spec)
 def n : ℕ :=
   D.pre.length + D.post.length
 
+/-- The number of bits of the frame state: the qubits `0, …, Q - 1` and the copies
+`Q, …, Q + w - 1` of the data bits, and at least `140`. -/
+def bound : ℕ :=
+  max 140 (D.Q + D.w)
+
+/-- The copies of the data bits are bits of the frame state. -/
+theorem add_w_le_bound : D.Q + D.w ≤ D.bound :=
+  le_max_right _ _
+
 /-- The frame circuit of the exRec in the picture `p`. -/
 def steps (p : Pic) : List Step :=
-  stepsFrom p 0 D.pre ++ snap D.w ++ stepsFrom p D.pre.length D.post
+  stepsFrom p 0 D.pre ++ snap D.Q D.w ++ stepsFrom p D.pre.length D.post
 
 /-- The final state of the picture `p` with input error `u` and fault components `φ`. -/
 def final (p : Pic) (φ : ℕ → ℕ) (u : ℕ) : ℕ :=
@@ -272,7 +284,7 @@ theorem IsMalignant.mono {S T : Finset ℕ} (h : D.IsMalignant S) (hST : S ⊆ T
 
 /-- The backward sweep of the exRec in signature space. -/
 def sigSweep (p : Pic) : List ℕ × List (ℕ × List ℕ) :=
-  sweepWith ((List.range 140).map fun b => fsig (D.feats p) (2 ^ b)) (D.steps p)
+  sweepWith ((List.range D.bound).map fun b => fsig (D.feats p) (2 ^ b)) (D.steps p)
 
 /-- The signatures of the effects of the fault components at the location `l`. -/
 def sigsAt (p : Pic) (l : ℕ) : List ℕ :=
@@ -307,36 +319,32 @@ def check (KX KZ : List ℕ) (K : ℕ) : Bool :=
     !D.fl .Z (vals (D.feats .Z) 0) && D.membersOK .X KX && D.membersOK .Z KZ &&
     (D.maskList KX KZ).all (fun x => !maskTest x x) && pairCount maskTest (D.maskList KX KZ) == K
 
-/-- The structural facts checked in the kernel: the steps stay below the bit `140`, their
-locations are `0, …, n - 1` in order, and there are at most `14` data bits. -/
+/-- The structural facts checked in the kernel: the steps stay below the bit `D.bound`, and their
+locations are `0, …, n - 1` in order. -/
 def Struct : Prop :=
-  WF 140 (D.steps .X) ∧ WF 140 (D.steps .Z) ∧ labels (D.steps .X) = List.range D.n ∧
-    labels (D.steps .Z) = List.range D.n ∧ D.w ≤ 14
+  WF D.bound (D.steps .X) ∧ WF D.bound (D.steps .Z) ∧ labels (D.steps .X) = List.range D.n ∧
+    labels (D.steps .Z) = List.range D.n
 
 /-- The structural facts are decidable. -/
 instance : Decidable D.Struct :=
-  inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _ ∧ _))
+  inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _))
 
 variable {D}
 
-/-- The steps of each picture stay below the bit `140`. -/
-theorem Struct.wf (hs : D.Struct) : ∀ p, WF 140 (D.steps p)
+/-- The steps of each picture stay below the bit `D.bound`. -/
+theorem Struct.wf (hs : D.Struct) : ∀ p, WF D.bound (D.steps p)
   | .X => hs.1
   | .Z => hs.2.1
 
 /-- The locations of each picture are `0, …, n - 1` in order. -/
 theorem Struct.labels (hs : D.Struct) : ∀ p, FrameCircuit.labels (D.steps p) = List.range D.n
   | .X => hs.2.2.1
-  | .Z => hs.2.2.2.1
-
-/-- There are at most `14` data bits. -/
-theorem Struct.w_le (hs : D.Struct) : D.w ≤ 14 :=
-  hs.2.2.2.2
+  | .Z => hs.2.2.2
 
 /-- The sweep in signature space is the signature of the sweep in state space. -/
 theorem sigSweep_eq (hs : D.Struct) (p : Pic) :
-    D.sigSweep p = ((sweep 140 (D.steps p)).1.map (fsig (D.feats p)),
-      (sweep 140 (D.steps p)).2.map fun e => (e.1, e.2.map (fsig (D.feats p)))) := by
+    D.sigSweep p = ((sweep D.bound (D.steps p)).1.map (fsig (D.feats p)),
+      (sweep D.bound (D.steps p)).2.map fun e => (e.1, e.2.map (fsig (D.feats p)))) := by
   rw [sweep_eq_sweepWith, sigSweep, ← sweepWith_map (fsig_xor _) (by simp) (hs.wf p),
     List.map_map]
   rfl
@@ -344,7 +352,7 @@ theorem sigSweep_eq (hs : D.Struct) (p : Pic) :
 /-- The sweep has one entry per location. -/
 theorem length_sigSweep_snd (hs : D.Struct) (p : Pic) : (D.sigSweep p).2.length = D.n := by
   have h := congrArg List.length (map_fst_sweepWith
-    ((List.range 140).map fun b => fsig (D.feats p) (2 ^ b)) (D.steps p))
+    ((List.range D.bound).map fun b => fsig (D.feats p) (2 ^ b)) (D.steps p))
   rwa [List.length_map, hs.labels, List.length_range] at h
 
 /-- The entries of the sweep are labelled by their positions. -/
@@ -359,14 +367,14 @@ theorem fsig_final (hs : D.Struct) {p : Pic} (hin : ∀ b < D.w, getE (D.sigSwee
     (φ : ℕ → ℕ) {u : ℕ} (hu : u < 2 ^ D.w) :
     fsig (D.feats p) (D.final p φ u) = tabEval φ (D.sigSweep p).2 := by
   have hwf := hs.wf p
-  have hlen : (sweep 140 (D.steps p)).1.length = 140 := length_sweep_fst _ _
+  have hlen : (sweep D.bound (D.steps p)).1.length = D.bound := length_sweep_fst _ _
   have h0 : combine (((List.range D.w).map fun b => run (fun _ => 0) (D.steps p) (2 ^ b)).map
       (fsig (D.feats p))) u = 0 := by
     refine combine_eq_zero (fun v hv => ?_) u
     simp only [List.map_map, List.mem_map, List.mem_range, Function.comp_apply] at hv
     obtain ⟨b, hb, rfl⟩ := hv
     have h := hin b hb
-    have hb' := hs.w_le
+    have hb' := D.add_w_le_bound
     rw [sigSweep_eq hs, getE_map (by omega), getE_sweep hwf (by omega)] at h
     exact h
   unfold final
