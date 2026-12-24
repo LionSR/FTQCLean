@@ -85,17 +85,20 @@ theorem computes_segment {A : Ports} {p : A → Lattice d} (hp : p.Injective) {x
   ext y z
   exact congrArg₂ (K.op i) (f.apply_symm_apply y) (f.apply_symm_apply z)
 
-/-- The qudits `V` are at different sites of the lattice, and every cell is a set of at most
-`w + 1` consecutive sites on a line. -/
-structure OnLines {V : Type} (Γ : Geometry V) (pos : V → Lattice d) (w : ℕ) : Prop where
+/-- The qudits `V` are at different sites of the lattice, and every cell of a layer of `Ls` is a
+set of at most `w + 1` consecutive sites on a line. -/
+structure OnLines {V : Type} [Fintype V] [DecidableEq V] {Γ : Geometry V}
+    (Ls : List (Layer Γ KrausGate (fun _ => (X : Type)) fun _ => (X : Type)))
+    (pos : V → Lattice d) (w : ℕ) : Prop where
   injective : pos.Injective
-  cells : ∀ b, ∃ x μ, ∃ k ≤ w, pos '' (Γ.cell b) = segment x μ k
+  cells : ∀ L ∈ Ls, ∀ b ∈ L.cells, ∃ x μ, ∃ k ≤ w, pos '' (Γ.cell b) = segment x μ k
 
 /-- The windows of `m ≤ w + 1` consecutive qudits of an open chain are segments of the line. -/
-theorem onLines_window (n : ℕ) {m : ℕ} (h₀ : 0 < m) (hm : m ≤ w + 1) :
-    OnLines (d := 0) (Geometry.window n m) (fun i _ => (i.val : ℤ)) w where
+theorem onLines_window (n : ℕ) {m : ℕ} (h₀ : 0 < m) (hm : m ≤ w + 1)
+    (Ls : List (Layer (Geometry.window n m) KrausGate (fun _ => (X : Type)) fun _ => (X : Type))) :
+    OnLines (d := 0) Ls (fun i _ => (i.val : ℤ)) w where
   injective i j h := Fin.ext (Int.ofNat_inj.mp (congrFun h 0))
-  cells a := by
+  cells _ _ a _ := by
     have ha := a.isLt
     refine ⟨fun _ => (a.val : ℤ), 0, min m (n - a.val) - 1, by omega, ?_⟩
     ext y
@@ -130,14 +133,14 @@ theorem computes_site (x : Lattice d) {K : Device X one one} (hK : K.IsTP) :
     exact ⟨(), hx.symm⟩
 
 /-- A circuit of `L` layers takes `L + 1` time steps on the lattice. -/
-theorem computes_layers [Nonempty V] (h : OnLines Γ pos w)
-    (Ls : List (Layer Γ KrausGate (fun _ => (X : Type)) fun _ => (X : Type)))
-    (hL : ∀ L ∈ Ls, L.Forall KrausGate.ev KrausFamily.IsTP) :
+theorem computes_layers [Nonempty V]
+    {Ls : List (Layer Γ KrausGate (fun _ => (X : Type)) fun _ => (X : Type))}
+    (h : OnLines Ls pos w) (hL : ∀ L ∈ Ls, L.Forall KrausGate.ev KrausFamily.IsTP) :
     Computes (A := Ports.of V) (segmentLines X d w).shape pos (1 * Ls.length + 1)
       ((Circuit.seq Ls).krausFamily KrausGate.ev) := by
   refine Computes.circuit h.injective (fun v _ hK => computes_site (pos v) hK) Ls hL
-    fun _ _ b _ K hK => ?_
-  obtain ⟨x, μ, k, hk, hb⟩ := h.cells b
+    fun L hm b hb K hK => ?_
+  obtain ⟨x, μ, k, hk, hb⟩ := h.cells L hm b hb
   refine computes_segment (x := x) (μ := μ) (h.injective.comp Subtype.val_injective) hk ?_ hK
   exact (Set.range_comp pos (Subtype.val : Γ.cell b → V)).trans
     ((congrArg (pos '' ·) Subtype.range_coe).trans hb)
@@ -158,10 +161,9 @@ channel at diamond distance at most `δ` from the identity acts on every output 
 theorem theorem15_layeredCircuit (Y : SetUp T) (hY : Y.Valid) (d : ℕ) :
     ∃ η : ℝ, 0 < η ∧ ∀ (X : Ports) [Nonempty X], ∃ O : VotingRule T X, ∀ w : ℕ,
       ∃ (C : Budget) (σ : Polylog),
-      ∀ (V : Type) [Fintype V] [DecidableEq V] [Nonempty V] (Γ : Geometry V) (pos : V → Lattice d),
-      OnLines Γ pos w →
-      ∀ (Ls : List (Layer Γ KrausGate (fun _ => (X : Type)) fun _ => (X : Type))),
-      (∀ L ∈ Ls, L.Forall KrausGate.ev KrausFamily.IsTP) → ∀ ε : ℝ, 0 < ε →
+      ∀ (V : Type) [Fintype V] [DecidableEq V] [Nonempty V] (Γ : Geometry V) (pos : V → Lattice d)
+        (Ls : List (Layer Γ KrausGate (fun _ => (X : Type)) fun _ => (X : Type))),
+      OnLines Ls pos w → (∀ L ∈ Ls, L.Forall KrausGate.ev KrausFamily.IsTP) → ∀ ε : ℝ, 0 < ε →
       let n := Fintype.card V
       let t := Ls.length + 1
       ∃ (N : ℕ) (I A' B' : Ports) (z : Rows (latticeAlphabet Y d) I A' B') (p' : A' → Lattice d)
@@ -194,9 +196,9 @@ theorem theorem15_layeredCircuit (Y : SetUp T) (hY : Y.Valid) (d : ℕ) :
   obtain ⟨O, h⟩ := h X
   refine ⟨O, fun w => ?_⟩
   obtain ⟨C, σ, h⟩ := h (w + 1)
-  refine ⟨C, σ, fun V _ _ _ Γ pos hp Ls hL ε hε => ?_⟩
+  refine ⟨C, σ, fun V _ _ _ Γ pos Ls hp hL ε hε => ?_⟩
   intro n t
-  obtain ⟨u, ht, hs, hk, hv, hl, hb⟩ := computes_layers (X := X) hp Ls hL
+  obtain ⟨u, ht, hs, hk, hv, hl, hb⟩ := computes_layers (X := X) hp hL
   have : Nonempty (Ports.of V) := ‹Nonempty V›
   obtain ⟨N, I, A', B', z, p', q', load, read, hz, hO, hN, hσ, hC⟩ :=
     h (segments X d w) (segmentLines X d w) (fun g => ⟨Nat.succ_pos _, g.1.isLt⟩) Unit _ _ u ht
@@ -245,8 +247,8 @@ every output site, with `spread Y * δ < η`. The threshold `η` depends on `Y` 
 theorem theorem15_unitaryCircuit (Y : SetUp T) (hY : Y.Valid) (d : ℕ) :
     ∃ η : ℝ, 0 < η ∧ ∀ (X : Ports) [Nonempty X], ∃ O : VotingRule T X, ∀ w : ℕ,
       ∃ (C : Budget) (σ : Polylog),
-      ∀ (V : Type) [Fintype V] [DecidableEq V] [Nonempty V] (Γ : Geometry V) (pos : V → Lattice d),
-      OnLines Γ pos w → ∀ (c : UnitaryCircuit Γ fun _ => (X : Type)) (ε : ℝ), 0 < ε →
+      ∀ (V : Type) [Fintype V] [DecidableEq V] [Nonempty V] (Γ : Geometry V) (pos : V → Lattice d)
+        (c : UnitaryCircuit Γ fun _ => (X : Type)), OnLines c.layers pos w → ∀ ε : ℝ, 0 < ε →
       let n := Fintype.card V
       let t := c.layers.length + 1
       ∃ (N : ℕ) (I A' B' : Ports) (z : Rows (latticeAlphabet Y d) I A' B') (p' : A' → Lattice d)
@@ -278,9 +280,9 @@ theorem theorem15_unitaryCircuit (Y : SetUp T) (hY : Y.Valid) (d : ℕ) :
   obtain ⟨O, h⟩ := h X
   refine ⟨O, fun w => ?_⟩
   obtain ⟨C, σ, h⟩ := h w
-  refine ⟨C, σ, fun V _ _ _ Γ pos hp c ε hε => ?_⟩
+  refine ⟨C, σ, fun V _ _ _ Γ pos c hp ε hε => ?_⟩
   obtain ⟨N, I, A', B', z, p', q', load, read, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉, h₁₀, h₁₁, h₁₂⟩ :=
-    h V Γ pos hp c.layers (fun L hL => (c.isUnitary L hL).mono fun _ hK => hK.isTP) ε hε
+    h V Γ pos c.layers hp (fun L hL => (c.isUnitary L hL).mono fun _ hK => hK.isTP) ε hε
   refine ⟨N, I, A', B', z, p', q', load, read, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉, h₁₀, h₁₁,
     fun x => ?_⟩
   have hl := ((law_eq_map _ x).symm).trans (funext fun y => law_unitaryCircuit c y x)
