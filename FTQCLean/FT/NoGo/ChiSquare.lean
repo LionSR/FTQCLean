@@ -5,6 +5,48 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.UpperBounds
 
+/-!
+# A divergence that contracts quadratically under depolarizing noise, for every channel
+
+Two distances have been used to prove that noisy circuits forget their input. The trace distance
+decreases under every channel, but one depolarized qubit shrinks it only by the factor `λ = 1 - q`
+(Razborov, arXiv:quant-ph/0310136). The Hilbert–Schmidt distance shrinks by `λ²`, but it decreases
+only under unital operations (Kempe, Regev, Unger and de Wolf, arXiv:0802.1464, whose gates on
+several qubits are mixtures of unitaries). This file gives a distance with both properties.
+
+**Definition.** `ChiBound S c X M` says that `(Tr W X)² ≤ c Tr (W² M)` for every Hermitian
+observable `W` on the qubits `S`. For `X = ρ - σ` and `M = ρ + σ` the least `c` is the `χ²`
+divergence of the symmetric logarithmic derivative, in variational form.
+
+**Properties.**
+
+* Two states have the bound `2` for every number of qubits (`chiBound_two`).
+* A bound `c` limits the advantage of every test by `√(c / 2)` (`ChiBound.abs_sub_le`).
+* Every trace-preserving channel preserves the bound (`ChiBound.map`), by the Kadison–Schwarz
+  inequality. The channel may reset qubits, measure them, or prepare new ones.
+* **Noise** (`ChiBound.depolSite`). If the bound is `a` on `S` and `b` on `S \ {i}`, then after
+  the qubit `i` has been depolarized the bound on `S` is `η a + (1 - η) b` with
+  `η = 3 λ² / (1 + 2 λ)`. The other qubits are arbitrary quantum side information.
+
+The noise step comes from one operator inequality. A Hermitian operator `Y` with
+`twirl_i Y = 0` satisfies `Y² ≤ 3 twirl_i (Y²)` (`posSemidef_three_twirl_sub`), because `Y` is
+minus the sum of its conjugates by the three Pauli matrices on the qubit `i`.
+
+## Relation to the literature
+
+Hirche et al., *Conditional contraction coefficients and their applications to quantum networks*,
+arXiv:2608.27171, define the contraction coefficient with quantum side information for general
+divergences. For the depolarizing channel they have the bound `λ`, from the Doeblin coefficient,
+for every jointly convex divergence. Here the bound is quadratic in `λ`, for this `χ²` divergence.
+
+## Not proved
+
+* The coefficient `η` is not claimed to be optimal. No statement is made about the relative entropy
+  or the mutual information.
+* The identification of the least `c` with the usual formula for the `χ²` divergence is not used
+  and not formalized.
+-/
+
 open Matrix Finset FreshAncilla UpperBounds
 open scoped ComplexOrder MatrixOrder
 
@@ -135,8 +177,11 @@ end Pauli
 
 section OperatorInequality
 
+omit [Fintype ι] in
 /-- The twirl of a Hermitian operator is Hermitian. -/
-theorem isHermitian_twirl (i : ι) {W : Op ι} (hW : W.IsHermitian) : (twirl i W).IsHermitian := by
+theorem isHermitian_twirl [Finite ι] (i : ι) {W : Op ι} (hW : W.IsHermitian) :
+    (twirl i W).IsHermitian := by
+  have := Fintype.ofFinite ι
   rw [twirl_eq_sum_pauliAt, Matrix.IsHermitian, conjTranspose_smul, conjTranspose_sum]
   have h (j : Fin 4) : (pauliAt i j * W * pauliAt i j)ᴴ = pauliAt i j * W * pauliAt i j := by
     rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_pauliAt, hW.eq, Matrix.mul_assoc]
