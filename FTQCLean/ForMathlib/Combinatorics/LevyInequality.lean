@@ -115,50 +115,23 @@ theorem levy (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1)
     E_mul_of_disjoint hr1 {i | (i : ℕ) < k} _ _
       (fun x y hxy => by simp only [A, first_up_congr φ t k x y hxy])
       (fun x y hxy => by simp only [C, sub_congr φ k x y hxy])
-  -- covering by first-passage events
-  have hcover : ∀ x, (if ∃ k ≤ n, t ≤ S φ k x then (1 : ℝ) else 0) ≤
-      ∑ k ∈ range (n + 1), A k x := by
-    intro x
-    split_ifs with h
-    · have hk : Nat.find h ≤ n ∧ t ≤ S φ (Nat.find h) x := Nat.find_spec h
-      have hf : t ≤ S φ (Nat.find h) x ∧ ∀ j < Nat.find h, S φ j x < t :=
-        ⟨hk.2, fun j hj => by
-          have := Nat.find_min h hj
-          push Not at this
-          exact this (by omega)⟩
-      have := single_le_sum (f := fun j => A j x) (fun j _ => hA0 j x)
-        (mem_range.mpr (Nat.lt_succ_of_le hk.1))
-      have hAk : A (Nat.find h) x = 1 := by
-        simp only [A]; rw [ite_eq_left_of_eq_true _ _ (eq_true hf)]
-      calc (1 : ℝ) = A (Nat.find h) x := hAk.symm
-        _ ≤ _ := this
-    · exact sum_nonneg fun j _ => hA0 j x
+  have hsum : ∀ x, ∑ k ∈ range (n + 1), A k x = if ∃ k ≤ n, t ≤ S φ k x then 1 else 0 :=
+    fun x => sum_firstTime n (fun k => t ≤ S φ k x) fun _ => not_le
   -- disjointness, and on `A_k ∩ C_k` we have `S_n ≥ t`
   have hpt : ∀ x, ∑ k ∈ range (n + 1), A k x * C k x ≤ if t ≤ S φ n x then 1 else 0 := by
     intro x
     split_ifs with h
-    · by_contra hgt
-      push Not at hgt
-      have hle : ∀ k ∈ range (n + 1), A k x * C k x ≤ A k x := fun k _ => by
-        have : C k x ≤ 1 := by simp only [C]; split_ifs <;> norm_num
-        nlinarith [hA0 k x]
-      have hgt' : 1 < ∑ k ∈ range (n + 1), A k x := hgt.trans_le (sum_le_sum hle)
-      have : 1 < #((range (n + 1)).filter fun k =>
-          t ≤ S φ k x ∧ ∀ j < k, S φ j x < t) := by
-        simp only [A] at hgt'
-        rw [sum_ite, sum_const_zero, add_zero, sum_const, nsmul_one] at hgt'
-        exact_mod_cast hgt'
-      obtain ⟨u, hu, v, hv, huv⟩ := one_lt_card.mp this
-      simp only [mem_filter] at hu hv
-      rcases lt_or_gt_of_ne huv with h' | h'
-      · exact absurd hu.2.1 (not_le.mpr (hv.2.2 u h'))
-      · exact absurd hv.2.1 (not_le.mpr (hu.2.2 v h'))
+    · calc ∑ k ∈ range (n + 1), A k x * C k x ≤ ∑ k ∈ range (n + 1), A k x :=
+            sum_le_sum fun k _ => by
+              have : C k x ≤ 1 := by simp only [C]; split_ifs <;> norm_num
+              nlinarith [hA0 k x]
+        _ ≤ 1 := by rw [hsum x]; split_ifs <;> norm_num
     · refine (sum_eq_zero fun k _ => ?_).le
       simp only [A, C]
       split_ifs with h1 h2 <;> norm_num
       exact h (by linarith [h1.1])
   calc E r (fun x => if ∃ k ≤ n, t ≤ S φ k x then 1 else 0)
-      ≤ ∑ k ∈ range (n + 1), E r (A k) := by rw [← E_sum]; exact E_mono hr0 hcover
+      ≤ ∑ k ∈ range (n + 1), E r (A k) := by rw [← E_sum]; simp only [hsum, le_refl]
     _ = 2 * ∑ k ∈ range (n + 1), E r (A k) * (1 / 2) := by
         rw [mul_sum]; exact sum_congr rfl fun k _ => by ring
     _ ≤ 2 * ∑ k ∈ range (n + 1), E r (A k) * E r (C k) := by
