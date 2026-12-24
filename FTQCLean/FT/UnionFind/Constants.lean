@@ -12,7 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 The bounds of `FTQCLean/FT/Counting/UnionFindTail.lean` contain `e` and the degree `Δ` of the edge
 graph. The lemmas here replace them by rational constants for `Δ = 22` (the detector graph of the
 printed syndrome-extraction circuit) and `Δ = 6` (square lattices), and rewrite `ρ ^ d` with
-`ρ = (p / p_th) ^ (1/8)` as `(p / p_th) ^ (d / 8)`.
+`ρ = (p / p_th) ^ (1 / k)` as `(p / p_th) ^ (d / k)`.
 -/
 
 namespace UnionFind
@@ -33,6 +33,16 @@ theorem exp_degree_22 : 54 ≤ Real.exp 1 * ((22 : ℕ) : ℝ) ∧
   push_cast
   constructor <;> linarith
 
+theorem exp_degree_22' : 8 * (Real.exp 1 * ((22 : ℕ) : ℝ)) ≤ 479 := by
+  have h2 := Real.exp_one_lt_d9
+  push_cast
+  linarith
+
+theorem exp_degree_6' : 8 * (Real.exp 1 * ((6 : ℕ) : ℝ)) ≤ 131 := by
+  have h2 := Real.exp_one_lt_d9
+  push_cast
+  linarith
+
 theorem exp_degree_6 : 16 ≤ Real.exp 1 * ((6 : ℕ) : ℝ) ∧
     2 * Real.exp 1 * ((6 : ℕ) : ℝ) ≤ 33 := by
   have h1 := Real.exp_one_gt_d9
@@ -40,13 +50,13 @@ theorem exp_degree_6 : 16 ≤ Real.exp 1 * ((6 : ℕ) : ℝ) ∧
   push_cast
   constructor <;> linarith
 
-/-- The eighth root `y` of a number `x ∈ [0, 1)`, with `y ^ d = x ^ (d / 8)`. -/
-theorem exists_eighth_root {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x < 1) :
-    ∃ y : ℝ, 0 ≤ y ∧ y < 1 ∧ y ^ 8 = x ∧ ∀ d : ℕ, y ^ d = x ^ ((d : ℝ) / 8) := by
-  refine ⟨x ^ (1 / 8 : ℝ), Real.rpow_nonneg hx0 _, Real.rpow_lt_one hx0 hx1 (by norm_num), ?_,
+/-- The `k`-th root `y` of a number `x ∈ [0, 1)`, with `y ^ d = x ^ (d / k)`. -/
+theorem exists_root {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x < 1) {k : ℕ} (hk : k ≠ 0) :
+    ∃ y : ℝ, 0 ≤ y ∧ y < 1 ∧ y ^ k = x ∧ ∀ d : ℕ, y ^ d = x ^ ((d : ℝ) / k) := by
+  have hk' : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hk
+  refine ⟨x ^ (1 / k : ℝ), Real.rpow_nonneg hx0 _, Real.rpow_lt_one hx0 hx1 (by positivity), ?_,
     fun d => ?_⟩
-  · rw [← Real.rpow_natCast, ← Real.rpow_mul hx0]
-    norm_num
+  · rw [← Real.rpow_natCast, ← Real.rpow_mul hx0, one_div_mul_cancel hk', Real.rpow_one]
   · rw [← Real.rpow_natCast, ← Real.rpow_mul hx0]
     congr 1
     ring

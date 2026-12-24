@@ -18,8 +18,10 @@ Pauli errors and erasures on the qubits.
   around every checked face, and distance at least `d`. The open boundaries may be arbitrarily long.
 * `SurfaceCode.planar_unionFind_fail_le`, `SurfaceCode.planar_unionFind_threshold`: **the planar
   code** `[[d² + (d - 1)², 1, d]]` (`surfaceCode m`, `d = m + 1`), without hypotheses on the graph
-  or the distance: failure probability at most `(p / p_th) ^ (d / 8)` with `p_th = 66 ^ (-8)`.
-* `SurfaceCode.planar_expected_rounds_le`: at most `9 + 6 log₂ d` rounds of growth in expectation.
+  or the distance: failure probability at most `(p / p_th) ^ (d / 6)` with `p_th = 66 ^ (-6)`.
+* `SurfaceCode.planar_unionFind_mixed_le`, `SurfaceCode.planar_unionFind_errors_threshold`: the
+  optimal exponent, `d / 2` for errors without erasures, with a much smaller threshold.
+* `SurfaceCode.planar_expected_rounds_le`: at most `6 + 4 log₂ d` rounds of growth in expectation.
 
 Compare Yoshida, Lake and Yamasaki, arXiv:2602.20238, Theorem 1, for the rotated surface code under
 circuit-level noise. For circuit-level noise see `FTQCLean/FT/UnionFind/CircuitLevel.lean`.
@@ -37,14 +39,14 @@ variable {V E F : Type*} [Fintype V] [Fintype E] [Fintype F] [DecidableEq V] [De
 /-- **Exponential suppression for every surface code with boundaries.** Let at most `D ≥ 2` edges
 end at every vertex outside the rough boundaries `R` and border every face outside the smooth
 boundaries `S`, and let `d ≥ 2` be at most the distance of the code. For local stochastic Pauli
-errors and erasures of rate `p ≤ s ^ 8` with `r = 2eΔs < 1`, `Δ = 2 (D - 1)`, union-find decoding
+errors and erasures of rate `p ≤ s ^ 6` with `r = 2eΔs < 1`, `Δ = 2 (D - 1)`, union-find decoding
 leaves an error that is not a stabilizer with probability at most `2 |E|/(eΔ) · r^d / (1 - r)`. -/
 theorem surface_unionFind_fail_le [DecidableEq E] {d D : ℕ} (hd2 : 2 ≤ d) (hD : 2 ≤ D)
     (hd : (d : ℕ∞) ≤ (K.code R S).toStabCode.distance)
     (hDV : ∀ v ∉ R, #(univ.filter fun e => (K.ends e).1 = v ∨ (K.ends e).2 = v) ≤ D)
     (hDF : ∀ f ∉ S, #(univ.filter fun e => (K.sides e).1 = f ∨ (K.sides e).2 = f) ≤ D)
     {w : Finset E → ℝ} {p s : ℝ} (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p)
-    (hs0 : 0 ≤ s) (hs1 : s ≤ 1) (hps : p ≤ s ^ 8)
+    (hs0 : 0 ≤ s) (hs1 : s ≤ 1) (hps : p ≤ s ^ 6)
     (hr : 2 * Real.exp 1 * ((2 * (D - 1) : ℕ) : ℝ) * s < 1) :
     eventProb w (PauliFails K.sides (· ∈ S) K.ends (· ∈ R) (K.code R S).C_X (K.code R S).C_Z) ≤
       2 * ((Fintype.card E : ℝ) / (Real.exp 1 * ((2 * (D - 1) : ℕ) : ℝ)) *
@@ -219,12 +221,12 @@ abbrev PlanarFails (m : ℕ) : Finset (PlanarQubit m) → Prop :=
     (surfaceCode m).C_X (surfaceCode m).C_Z
 
 /-- **Exponential suppression for union-find decoding of the planar code** of distance
-`d = m + 1 ≥ 2`. For local stochastic Pauli errors and erasures of rate `p ≤ (ρ / 33) ^ 8` with
+`d = m + 1 ≥ 2`. For local stochastic Pauli errors and erasures of rate `p ≤ (ρ / 33) ^ 6` with
 `ρ < 1`, the residual error is not a stabilizer with probability at most
 `d² ρ ^ d / (4 (1 - ρ))`. -/
 theorem planar_unionFind_fail_le (hm : 1 ≤ m) {w : Finset (PlanarQubit m) → ℝ} {p ρ : ℝ}
     (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1)
-    (hp : p ≤ (ρ / 33) ^ 8) :
+    (hp : p ≤ (ρ / 33) ^ 6) :
     eventProb w (PlanarFails m) ≤ ((m + 1 : ℕ) : ℝ) ^ 2 / 4 * ρ ^ (m + 1) / (1 - ρ) := by
   refine (prob_pauliFails_le_of_degree_four (by omega) (mem_C_X_of_relBd hm)
     (mem_C_Z_of_relBd hm) (card_filter_planarEndsX_le hm) (card_filter_planarEndsZ_le hm) hw hp0
@@ -235,26 +237,52 @@ theorem planar_unionFind_fail_le (hm : 1 ≤ m) {w : Finset (PlanarQubit m) → 
     (by linarith)
 
 /-- **The threshold theorem for union-find decoding of the planar code** of distance
-`d = m + 1 ≥ 2`: for local stochastic Pauli errors and erasures of rate `p < p_th = 66 ^ (-8)`, the
-residual error is not a stabilizer with probability at most `(p / p_th) ^ (d / 8)`. -/
+`d = m + 1 ≥ 2`: for local stochastic Pauli errors and erasures of rate `p < p_th = 66 ^ (-6)`, the
+residual error is not a stabilizer with probability at most `(p / p_th) ^ (d / 6)`. -/
 theorem planar_unionFind_threshold (hm : 1 ≤ m) {w : Finset (PlanarQubit m) → ℝ} {p : ℝ}
-    (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hp : p < 1 / 66 ^ 8) :
-    eventProb w (PlanarFails m) ≤ (p / (1 / 66 ^ 8)) ^ (((m + 1 : ℕ) : ℝ) / 8) :=
+    (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hp : p < 1 / 66 ^ 6) :
+    eventProb w (PlanarFails m) ≤ (p / (1 / 66 ^ 6)) ^ (((m + 1 : ℕ) : ℝ) / 6) :=
   prob_pauliFails_le_rpow (by omega) (mem_C_X_of_relBd hm) (mem_C_Z_of_relBd hm)
     (card_filter_planarEndsX_le hm) (card_filter_planarEndsZ_le hm) (card_planarQubit_le m) hw hp0
     hp
 
-/-- **The expected number of rounds of growth on the planar code** is at most `9 + 6 log₂ d`, for
+/-- **The optimal exponent for union-find decoding of the planar code**: for local stochastic
+erasures of rate `pₑ ≤ y` and Pauli errors of rate `p ≤ y²` with `2 · 131^10 · y ≤ 1`, the residual
+error is not a stabilizer with probability at most `(2 · 131^10 · y) ^ d`. -/
+theorem planar_unionFind_mixed_le (hm : 1 ≤ m)
+    {w : Finset (PlanarQubit m ⊕ PlanarQubit m) → ℝ} {pₑ p y : ℝ}
+    (hw : IsLocalStochastic w (Sum.elim (fun _ => pₑ) fun _ => p)) (hpₑ0 : 0 ≤ pₑ) (hp0 : 0 ≤ p)
+    (hy0 : 0 ≤ y) (hpₑ : pₑ ≤ y) (hp : p ≤ y ^ 2) (hy : 2 * 131 ^ 10 * y ≤ 1) :
+    eventProb w (PauliFailsMixed planarEndsX (· = none) planarEndsZ (· = none)
+      (surfaceCode m).C_X (surfaceCode m).C_Z) ≤
+      (2 * 131 ^ 10 * y) ^ (m + 1 : ℕ) :=
+  prob_pauliFailsMixed_le (by omega) (mem_C_X_of_relBd hm) (mem_C_Z_of_relBd hm)
+    (card_filter_planarEndsX_le hm) (card_filter_planarEndsZ_le hm) (card_planarQubit_le m)
+    hw hpₑ0 hp0 hy0 hpₑ hp hy
+
+/-- **The threshold theorem with exponent `d / 2` for the planar code**: for local stochastic
+Pauli errors of rate `p < p_th = 1 / (4 · 131 ^ 20)` without erasures, the residual error is not a
+stabilizer with probability at most `(p / p_th) ^ (d / 2)`. -/
+theorem planar_unionFind_errors_threshold (hm : 1 ≤ m) {w : Finset (PlanarQubit m) → ℝ} {p : ℝ}
+    (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hp : p < 1 / (4 * 131 ^ 20)) :
+    eventProb w (PauliFailsErrors planarEndsX (· = none) planarEndsZ (· = none)
+      (surfaceCode m).C_X (surfaceCode m).C_Z) ≤
+      (p / (1 / (4 * 131 ^ 20))) ^ (((m + 1 : ℕ) : ℝ) / 2) :=
+  prob_pauliFailsErrors_le_rpow (by omega) (mem_C_X_of_relBd hm) (mem_C_Z_of_relBd hm)
+    (card_filter_planarEndsX_le hm) (card_filter_planarEndsZ_le hm) (card_planarQubit_le m)
+    hw hp0 hp
+
+/-- **The expected number of rounds of growth on the planar code** is at most `6 + 4 log₂ d`, for
 the decoding of `Z` errors (first part) and of `X` errors (second part), with local stochastic Pauli
-errors and erasures of rate `p ≤ 66 ^ (-4)`. -/
+errors and erasures of rate `p ≤ 66 ^ (-3)`. -/
 theorem planar_expected_rounds_le (hm : 1 ≤ m) {w : Finset (PlanarQubit m) → ℝ} {p : ℝ}
-    (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hp : p ≤ 1 / 66 ^ 4)
+    (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hp : p ≤ 1 / 66 ^ 3)
     {z : Finset (PlanarQubit m) → PlanarQubit m → F2} (hz : ∀ Φ e, z Φ e ≠ 0 → e ∈ Φ)
     {ε : Finset (PlanarQubit m) → Finset (PlanarQubit m)} (hε : ∀ Φ, ε Φ ⊆ Φ) :
     ∑ Φ, w Φ * rounds planarEndsZ (· = none) (z Φ) (ε Φ) ≤
-        9 + 6 * Real.logb 2 ((m + 1 : ℕ) : ℝ) ∧
+        6 + 4 * Real.logb 2 ((m + 1 : ℕ) : ℝ) ∧
       ∑ Φ, w Φ * rounds planarEndsX (· = none) (z Φ) (ε Φ) ≤
-        9 + 6 * Real.logb 2 ((m + 1 : ℕ) : ℝ) :=
+        6 + 4 * Real.logb 2 ((m + 1 : ℕ) : ℝ) :=
   ⟨expected_rounds_le_of_degree_four (by omega) (card_filter_planarEndsZ_le hm)
     (card_planarQubit_le m) hw hp0 hp hz hε,
     expected_rounds_le_of_degree_four (by omega) (card_filter_planarEndsX_le hm)

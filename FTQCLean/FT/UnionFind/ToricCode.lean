@@ -15,11 +15,13 @@ the `Z` part on the graph of the vertices.
 
 ## Main statements
 
-* `Toric.toric_unionFind_fail_le`: for rates `p ≤ (ρ / 33) ^ 8` with `ρ < 1` the residual error is
+* `Toric.toric_unionFind_fail_le`: for rates `p ≤ (ρ / 33) ^ 6` with `ρ < 1` the residual error is
   not a stabilizer with probability at most `L² ρ ^ L / (4 (1 - ρ))`.
-* `Toric.toric_unionFind_threshold`: the bound `(p / p_th) ^ (L / 8)` with `p_th = 66 ^ (-8)`.
+* `Toric.toric_unionFind_threshold`: the bound `(p / p_th) ^ (L / 6)` with `p_th = 66 ^ (-6)`.
+* `Toric.toric_unionFind_mixed_le`, `Toric.toric_unionFind_errors_threshold`: the optimal exponent,
+  `L / 2` for errors without erasures, with a much smaller threshold.
 * `Toric.toric_expected_rounds_le`: the expected number of rounds of growth is at most
-  `9 + 6 log₂ L` on each of the two graphs.
+  `6 + 4 log₂ L` on each of the two graphs.
 
 The source of the union-find decoder is Delfosse–Nickerson, arXiv:1709.06218v3. Their Theorem 1
 corrects `t` erasures and `s` errors if `t + 2 s < L`. That does not give a threshold, because at a
@@ -72,12 +74,12 @@ abbrev PauliFails (hL : 2 ≤ L) : Finset (Edge L) → Prop :=
     (toricCode L hL).C_X (toricCode L hL).C_Z
 
 /-- **Exponential suppression for union-find decoding of the toric code.** Let the qubits suffer
-local stochastic Pauli errors and erasures of rate `p ≤ (ρ / 33) ^ 8` with `ρ < 1`. The probability
+local stochastic Pauli errors and erasures of rate `p ≤ (ρ / 33) ^ 6` with `ρ < 1`. The probability
 that the residual error after union-find decoding is not a stabilizer is at most `L² ρ ^ L / (4 (1 -
 ρ))`.
 -/ theorem toric_unionFind_fail_le (hL : 2 ≤ L) {w : Finset (Edge L) → ℝ} {p ρ : ℝ}
     (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1)
-    (hp : p ≤ (ρ / 33) ^ 8) :
+    (hp : p ≤ (ρ / 33) ^ 6) :
     eventProb w (PauliFails hL) ≤ (L : ℝ) ^ 2 / 4 * ρ ^ L / (1 - ρ) := by
   refine (prob_pauliFails_le_of_degree_four hL (fun w hw0 h => mem_C_X_of_relBd hL w hw0 h)
     (fun w hw0 h => mem_C_Z_of_relBd hL w hw0 h) (fun v _ => card_filter_plaquetteEnds_le v)
@@ -87,24 +89,52 @@ that the residual error after union-find decoding is not a stabilizer is at most
   ring
 
 /-- **The threshold theorem for union-find decoding of the toric code**: for local stochastic Pauli
-errors and erasures of rate `p < p_th = 66 ^ (-8)`, the residual error is not a stabilizer with
-probability at most `(p / p_th) ^ (L / 8)`. -/
+errors and erasures of rate `p < p_th = 66 ^ (-6)`, the residual error is not a stabilizer with
+probability at most `(p / p_th) ^ (L / 6)`. -/
 theorem toric_unionFind_threshold (hL : 2 ≤ L) {w : Finset (Edge L) → ℝ} {p : ℝ}
-    (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hp : p < 1 / 66 ^ 8) :
-    eventProb w (PauliFails hL) ≤ (p / (1 / 66 ^ 8)) ^ ((L : ℝ) / 8) :=
+    (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hp : p < 1 / 66 ^ 6) :
+    eventProb w (PauliFails hL) ≤ (p / (1 / 66 ^ 6)) ^ ((L : ℝ) / 6) :=
   prob_pauliFails_le_rpow hL (fun w hw0 h => mem_C_X_of_relBd hL w hw0 h)
     (fun w hw0 h => mem_C_Z_of_relBd hL w hw0 h) (fun v _ => card_filter_plaquetteEnds_le v)
     (fun v _ => card_filter_toricEnds_le v) (card_edge L).le hw hp0 hp
 
-/-- **The expected number of rounds of growth on the toric code** is at most `9 + 6 log₂ L`, on the
+/-- **The optimal exponent for union-find decoding of the toric code**: for local stochastic
+erasures of rate `pₑ ≤ y` and Pauli errors of rate `p ≤ y²` with `2 · 131^10 · y ≤ 1`, the residual
+error is not a stabilizer with probability at most `(2 · 131^10 · y) ^ L`. -/
+theorem toric_unionFind_mixed_le (hL : 2 ≤ L)
+    {w : Finset (Edge L ⊕ Edge L) → ℝ} {pₑ p y : ℝ}
+    (hw : IsLocalStochastic w (Sum.elim (fun _ => pₑ) fun _ => p)) (hpₑ0 : 0 ≤ pₑ) (hp0 : 0 ≤ p)
+    (hy0 : 0 ≤ y) (hpₑ : pₑ ≤ y) (hp : p ≤ y ^ 2) (hy : 2 * 131 ^ 10 * y ≤ 1) :
+    eventProb w (PauliFailsMixed plaquetteEnds (fun _ => False) toricEnds (fun _ => False)
+      (toricCode L hL).C_X (toricCode L hL).C_Z) ≤
+      (2 * 131 ^ 10 * y) ^ L :=
+  prob_pauliFailsMixed_le (by omega) (fun w hw0 h => mem_C_X_of_relBd hL w hw0 h)
+    (fun w hw0 h => mem_C_Z_of_relBd hL w hw0 h) (fun v _ => card_filter_plaquetteEnds_le v)
+    (fun v _ => card_filter_toricEnds_le v) (card_edge L).le
+    hw hpₑ0 hp0 hy0 hpₑ hp hy
+
+/-- **The threshold theorem with exponent `L / 2` for the toric code**: for local stochastic
+Pauli errors of rate `p < p_th = 1 / (4 · 131 ^ 20)` without erasures, the residual error is not a
+stabilizer with probability at most `(p / p_th) ^ (L / 2)`. -/
+theorem toric_unionFind_errors_threshold (hL : 2 ≤ L) {w : Finset (Edge L) → ℝ} {p : ℝ}
+    (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hp : p < 1 / (4 * 131 ^ 20)) :
+    eventProb w (PauliFailsErrors plaquetteEnds (fun _ => False) toricEnds (fun _ => False)
+      (toricCode L hL).C_X (toricCode L hL).C_Z) ≤
+      (p / (1 / (4 * 131 ^ 20))) ^ ((L : ℝ) / 2) :=
+  prob_pauliFailsErrors_le_rpow (by omega) (fun w hw0 h => mem_C_X_of_relBd hL w hw0 h)
+    (fun w hw0 h => mem_C_Z_of_relBd hL w hw0 h) (fun v _ => card_filter_plaquetteEnds_le v)
+    (fun v _ => card_filter_toricEnds_le v) (card_edge L).le
+    hw hp0 hp
+
+/-- **The expected number of rounds of growth on the toric code** is at most `6 + 4 log₂ L`, on the
 vertex graph (first part) and on the plaquette graph (second part), for local stochastic Pauli
-errors and erasures of rate `p ≤ 66 ^ (-4)`. -/
+errors and erasures of rate `p ≤ 66 ^ (-3)`. -/
 theorem toric_expected_rounds_le (hL : 2 ≤ L) {w : Finset (Edge L) → ℝ} {p : ℝ}
-    (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hp : p ≤ 1 / 66 ^ 4)
+    (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hp : p ≤ 1 / 66 ^ 3)
     {z : Finset (Edge L) → Edge L → F2} (hz : ∀ Φ e, z Φ e ≠ 0 → e ∈ Φ)
     {ε : Finset (Edge L) → Finset (Edge L)} (hε : ∀ Φ, ε Φ ⊆ Φ) :
-    ∑ Φ, w Φ * rounds toricEnds (fun _ => False) (z Φ) (ε Φ) ≤ 9 + 6 * Real.logb 2 L ∧
-      ∑ Φ, w Φ * rounds plaquetteEnds (fun _ => False) (z Φ) (ε Φ) ≤ 9 + 6 * Real.logb 2 L :=
+    ∑ Φ, w Φ * rounds toricEnds (fun _ => False) (z Φ) (ε Φ) ≤ 6 + 4 * Real.logb 2 L ∧
+      ∑ Φ, w Φ * rounds plaquetteEnds (fun _ => False) (z Φ) (ε Φ) ≤ 6 + 4 * Real.logb 2 L :=
   ⟨expected_rounds_le_of_degree_four (by omega) (fun v _ => card_filter_toricEnds_le v)
     (card_edge L).le hw hp0 hp hz hε,
     expected_rounds_le_of_degree_four (by omega) (fun v _ => card_filter_plaquetteEnds_le v)

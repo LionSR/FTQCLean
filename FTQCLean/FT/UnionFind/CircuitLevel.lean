@@ -25,20 +25,24 @@ Two noise models are treated.
 * **Depolarizing noise** of strength `p` on every operation, a special case
   (`isLocationStochastic_depolWeight`) with a better constant.
 
-In both cases the decoder may in addition know an arbitrary part `ε` of the faulty operations
+The decoder may in addition know an arbitrary part `ε` of the faulty operations
 (heralded erasures).
 
 ## Main statements
 
 * `localStochastic_unionFind_fail_le`: the logical error probability is at most
-  `(T + 1) (p / p_th) ^ (d / 8)` with `p_th = 1 / (36 · 240 ^ 8)`.
-* `depolarizing_unionFind_fail_le`: the same with `p_th = 5 / (48 · 240 ^ 8)`.
+  `(T + 1) (p / p_th) ^ (d / 6)` with `p_th = 1 / (36 · 240 ^ 6)`.
+* `depolarizing_unionFind_fail_le`: the same with `p_th = 5 / (48 · 240 ^ 6)`.
+* `localStochastic_unionFind_errors_le`, `tvDist_unionFind_errors_le`,
+  `tvDist_memoryLaw_unionFind_errors_le`: without erasures the exponent is `d / 2`, that of
+  minimum-weight decoding, with a much smaller `p_th` (`1 / (144 · 479 ^ 20)` for local stochastic
+  noise). Every fault of the circuit acts on one link and the logical operator needs `d` links.
 * `tvDist_unionFind_le`, `tvDist_memoryLaw_unionFind_le`: the same bounds for the output law of the
   noisy quantum circuit.
 * `prob_growthRounds_le`, `expected_growthRounds_le`: the growth of the clusters stops after
-  `O(log (T d))` rounds; the expected number is at most `21 + 3 log₂ ((T + 1) d²)`.
+  `O(log (T d))` rounds; the expected number is at most `14 + 2 log₂ ((T + 1) d²)`.
 * `exists_threshold_unionFind`: the threshold theorem with quantifiers. For at most `d` rounds the
-  bound is `(p / p_th) ^ (c d)` with `c = 1 / 8` and no prefactor.
+  bound is `(p / p_th) ^ (c d)` with `c = 1 / 2` and no prefactor.
 
 ## Comparison with the source
 
@@ -67,15 +71,27 @@ variable {m T : ℕ} {b : CheckBasis}
 
 /-! ### Bounds from the rate of the links -/
 
+/-- The number of links, divided by a lower bound for `22 e`. -/
+theorem card_links_div_le (hm : 1 ≤ m) :
+    (#(matchingGraph b m T).links : ℝ) / 54 ≤ ((T : ℝ) + 2) * ((m + 1 : ℕ) : ℝ) ^ 2 / 6 := by
+  have h3 : (#(matchingGraph b m T).links : ℝ) ≤ 6 * ((T + 2) * ((m + 2) * (m + 1))) := by
+    exact_mod_cast card_links_le
+  have hm' : (1 : ℝ) ≤ m := by exact_mod_cast hm
+  have hT : (0 : ℝ) ≤ T := Nat.cast_nonneg T
+  have h4 : ((m : ℝ) + 2) * (m + 1) ≤ 3 / 2 * (m + 1) ^ 2 := by nlinarith
+  have h5 := mul_le_mul_of_nonneg_left h4 (by linarith : (0 : ℝ) ≤ T + 2)
+  push_cast
+  linarith
+
 /-- **The failure probability from the rate of the links.** If the links that occur are local
-stochastic with rate at most `(ρ / 120) ^ 8`, where `ρ < 1`, a logical error for some error `f` and
+stochastic with rate at most `(ρ / 120) ^ 6`, where `ρ < 1`, a logical error for some error `f` and
 some heralded faults `ε` inside the fault set has probability at most
 `(T + 2) d² ρ ^ d / (6 (1 - ρ))`, with `d = m + 1`. -/
 theorem prob_unionFind_fail_le_of_links (hm : 1 ≤ m) {dec : ErasureDecoder (problem b m T)}
     (hdec : ∀ ε, (matchingGraph b m T).IsUnionFind ε ⟨dec.decode ε⟩)
     {w : Finset (circuit b m T).Mech → ℝ} (hw0 : ∀ Φ, 0 ≤ w Φ) {p ρ : ℝ}
     (hw : IsLocalStochastic (pushWeight (matchingGraph b m T).edgeLab w) (fun _ => p))
-    (hp0 : 0 ≤ p) (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1) (hp : p ≤ (ρ / 120) ^ 8) :
+    (hp0 : 0 ≤ p) (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1) (hp : p ≤ (ρ / 120) ^ 6) :
     eventProb w (fun Φ => ∃ f : (circuit b m T).Mech → F2, (∀ μ, f μ ≠ 0 → μ ∈ Φ) ∧ ∃ ε ⊆ Φ,
         (problem b m T).L *ᵥ (f + dec.decode ε ((problem b m T).H *ᵥ f)) ≠ 0) ≤
       ((T : ℝ) + 2) * ((m + 1 : ℕ) : ℝ) ^ 2 / 6 * ρ ^ (m + 1) / (1 - ρ) := by
@@ -87,36 +103,30 @@ theorem prob_unionFind_fail_le_of_links (hm : 1 ≤ m) {dec : ErasureDecoder (pr
     (hr.trans_lt hρ1)).trans ((UnionFind.tail_le (Nat.cast_nonneg _) (by norm_num) h1
       (by positivity) hr hρ1 _).trans ?_)
   refine div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right ?_ (by positivity)) (by linarith)
-  have h3 : (#(matchingGraph b m T).links : ℝ) ≤ 6 * ((T + 2) * ((m + 2) * (m + 1))) := by
-    exact_mod_cast card_links_le
-  have hm' : (1 : ℝ) ≤ m := by exact_mod_cast hm
-  have hT : (0 : ℝ) ≤ T := Nat.cast_nonneg T
-  have h4 : ((m : ℝ) + 2) * (m + 1) ≤ 3 / 2 * (m + 1) ^ 2 := by nlinarith
-  have h5 := mul_le_mul_of_nonneg_left h4 (by linarith : (0 : ℝ) ≤ T + 2)
-  push_cast
-  linarith
+  exact card_links_div_le hm
 
 /-- **The threshold form of the bound**: if the links that occur are local stochastic with rate
-`K p`, the failure probability is at most `(T + 1) (p / p_th) ^ (d / 8)` with
-`p_th = 1 / (K · 240 ^ 8)`. The polynomial prefactor is absorbed in the threshold. -/
+`K p`, the failure probability is at most `(T + 1) (p / p_th) ^ (d / 6)` with
+`p_th = 1 / (K · 240 ^ 6)`. The polynomial prefactor is absorbed in the threshold. -/
 theorem prob_unionFind_fail_le_rpow (hm : 1 ≤ m) {dec : ErasureDecoder (problem b m T)}
     (hdec : ∀ ε, (matchingGraph b m T).IsUnionFind ε ⟨dec.decode ε⟩)
     {w : Finset (circuit b m T).Mech → ℝ} (hw0 : ∀ Φ, 0 ≤ w Φ) {K p pth : ℝ} (hK : 0 < K)
     (hw : IsLocalStochastic (pushWeight (matchingGraph b m T).edgeLab w) (fun _ => K * p))
-    (hpth : pth = 1 / (K * 240 ^ 8)) (hp0 : 0 ≤ p) (hp : p < pth) :
+    (hpth : pth = 1 / (K * 240 ^ 6)) (hp0 : 0 ≤ p) (hp : p < pth) :
     eventProb w (fun Φ => ∃ f : (circuit b m T).Mech → F2, (∀ μ, f μ ≠ 0 → μ ∈ Φ) ∧ ∃ ε ⊆ Φ,
         (problem b m T).L *ᵥ (f + dec.decode ε ((problem b m T).H *ᵥ f)) ≠ 0) ≤
-      (T + 1) * (p / pth) ^ (((m + 1 : ℕ) : ℝ) / 8) := by
+      (T + 1) * (p / pth) ^ (((m + 1 : ℕ) : ℝ) / 6) := by
   have hpos : 0 < pth := by rw [hpth]; positivity
-  obtain ⟨y, hy0, hy1, hy8, hyd⟩ := UnionFind.exists_eighth_root (x := p / pth) (by positivity)
-    ((div_lt_one hpos).2 hp)
+  obtain ⟨y, hy0, hy1, hy6, hyd⟩ := UnionFind.exists_root (x := p / pth) (by positivity)
+    ((div_lt_one hpos).2 hp) (k := 6) (by norm_num)
   refine (prob_unionFind_fail_le_of_links hm hdec hw0 hw (by positivity) (ρ := y / 2)
     (by positivity) (by linarith) (le_of_eq ?_)).trans ?_
-  · rw [div_div, div_pow, hy8, hpth]
+  · rw [div_div, div_pow, hy6, hpth]
     field_simp
     ring
-  · rw [← hyd]
-    exact UnionFind.prefactor_le hy0 hy1 T (m + 1)
+  · refine (UnionFind.prefactor_le hy0 hy1 T (m + 1)).trans_eq ?_
+    rw [hyd]
+    norm_num
 
 /-- A union-find decoder without erasures, as a decoder with erasures. -/
 theorem exists_erasureDecoder {dec : Decoder (problem b m T)}
@@ -152,32 +162,32 @@ theorem failProb_le_of_forall {dec : Decoder (problem b m T)}
 /-! ### Local stochastic noise on the operations of the circuit -/
 
 /-- **The threshold theorem for the union-find decoder under circuit-level local stochastic noise**
-(Yoshida–Lake–Yamasaki, arXiv:2602.20238, Theorem 1, with the exponent `d / 8` in place of
+(Yoshida–Lake–Yamasaki, arXiv:2602.20238, Theorem 1, with the exponent `d / 6` in place of
 `Ω(d ^ (η / log log d))`, for the planar code with the printed circuit). Let the operations of the
 memory experiment of distance `d = m + 1 ≥ 2` with `T + 1` rounds fail with local stochastic noise
-of rate `p < p_th = 1 / (36 · 240 ^ 8)`. The probability that the fault set contains an error `f`
+of rate `p < p_th = 1 / (36 · 240 ^ 6)`. The probability that the fault set contains an error `f`
 and heralded faults `ε` for which the union-find decoder flips the logical operator is at most
-`(T + 1) (p / p_th) ^ (d / 8)`, in both bases `b`. -/
+`(T + 1) (p / p_th) ^ (d / 6)`, in both bases `b`. -/
 theorem localStochastic_unionFind_fail_le (hm : 1 ≤ m) {dec : ErasureDecoder (problem b m T)}
     (hdec : ∀ ε, (matchingGraph b m T).IsUnionFind ε ⟨dec.decode ε⟩)
     {w : Finset (circuit b m T).Mech → ℝ} {p : ℝ} (hw : IsLocationStochastic location w p)
-    (hp0 : 0 ≤ p) (hp : p < 1 / (36 * 240 ^ 8)) :
+    (hp0 : 0 ≤ p) (hp : p < 1 / (36 * 240 ^ 6)) :
     eventProb w (fun Φ => ∃ f : (circuit b m T).Mech → F2, (∀ μ, f μ ≠ 0 → μ ∈ Φ) ∧ ∃ ε ⊆ Φ,
         (problem b m T).L *ᵥ (f + dec.decode ε ((problem b m T).H *ᵥ f)) ≠ 0) ≤
-      (T + 1) * (p / (1 / (36 * 240 ^ 8))) ^ (((m + 1 : ℕ) : ℝ) / 8) :=
+      (T + 1) * (p / (1 / (36 * 240 ^ 6))) ^ (((m + 1 : ℕ) : ℝ) / 6) :=
   prob_unionFind_fail_le_rpow hm hdec hw.nonneg (by norm_num)
     (isLocalStochastic_pushWeight_of_isLocationStochastic hm hw hp0) rfl hp0 hp
 
 /-- **The output law of the noisy circuit under local stochastic noise**, decoded by union-find
-without erasures: the corrected logical operator is within `(T + 1) (p / p_th) ^ (d / 8)` of its
-noiseless value in total variation, with `p_th = 1 / (36 · 240 ^ 8)`. -/
+without erasures: the corrected logical operator is within `(T + 1) (p / p_th) ^ (d / 6)` of its
+noiseless value in total variation, with `p_th = 1 / (36 · 240 ^ 6)`. -/
 theorem tvDist_unionFind_le (hm : 1 ≤ m) {dec : Decoder (problem b m T)}
     (hdec : (matchingGraph b m T).IsUnionFind ∅ dec)
     {w : Finset (circuit b m T).Mech → ℝ} {p : ℝ} (hw : IsLocationStochastic location w p)
-    (hp0 : 0 ≤ p) (hp : p < 1 / (36 * 240 ^ 8)) :
+    (hp0 : 0 ≤ p) (hp : p < 1 / (36 * 240 ^ 6)) :
     tvDist (mixedDecodedOutLaw (circuit b m T).flat (detectors b m T) (circuit b m T).faultModel
         dec 0 (inputState b m T) w) (delta (some 0)) ≤
-      (T + 1) * (p / (1 / (36 * 240 ^ 8))) ^ (((m + 1 : ℕ) : ℝ) / 8) :=
+      (T + 1) * (p / (1 / (36 * 240 ^ 6))) ^ (((m + 1 : ℕ) : ℝ) / 6) :=
   (tvDist_mixedDecodedOutLaw_le_of_det _ _ _ hdec.isConsistent _ 0 0 cleanDetObsProb_eq hw.nonneg
     hw.sum_eq_one).trans (failProb_le_of_forall hdec hw.nonneg fun _ h =>
       localStochastic_unionFind_fail_le hm h hw hp0 hp)
@@ -233,16 +243,16 @@ theorem isLocalStochastic_pushWeight_depolWeight (hm : 1 ≤ m) {p h : ℝ} (hp0
 
 /-- **The threshold theorem for the union-find decoder under circuit-level depolarizing noise**:
 every preparation, waiting qubit, gate and measurement of the printed circuit fails with probability
-`p < p_th = 5 / (48 · 240 ^ 8)` (and with a smaller probability `h ≤ p` in the steps with Hadamard
+`p < p_th = 5 / (48 · 240 ^ 6)` (and with a smaller probability `h ≤ p` in the steps with Hadamard
 gates; `h = 0` is the circuit with six steps in a round). The logical error probability, also
-with heralded faults, is at most `(T + 1) (p / p_th) ^ (d / 8)`. -/
+with heralded faults, is at most `(T + 1) (p / p_th) ^ (d / 6)`. -/
 theorem depolarizing_unionFind_fail_le (hm : 1 ≤ m) {dec : ErasureDecoder (problem b m T)}
     (hdec : ∀ ε, (matchingGraph b m T).IsUnionFind ε ⟨dec.decode ε⟩) {p h : ℝ} (hp0 : 0 ≤ p)
-    (hp : p < 1 / (48 / 5 * 240 ^ 8)) (hh : 0 ≤ h) (hhp : h ≤ p) :
+    (hp : p < 1 / (48 / 5 * 240 ^ 6)) (hh : 0 ≤ h) (hhp : h ≤ p) :
     eventProb ((circuit b m T).depolWeight (strength p h))
         (fun Φ => ∃ f : (circuit b m T).Mech → F2, (∀ μ, f μ ≠ 0 → μ ∈ Φ) ∧ ∃ ε ⊆ Φ,
         (problem b m T).L *ᵥ (f + dec.decode ε ((problem b m T).H *ᵥ f)) ≠ 0) ≤
-      (T + 1) * (p / (1 / (48 / 5 * 240 ^ 8))) ^ (((m + 1 : ℕ) : ℝ) / 8) := by
+      (T + 1) * (p / (1 / (48 / 5 * 240 ^ 6))) ^ (((m + 1 : ℕ) : ℝ) / 6) := by
   have hp1 : p ≤ 1 := hp.le.trans (by norm_num)
   refine prob_unionFind_fail_le_rpow hm hdec (fun Φ => ?_) (by norm_num)
     (isLocalStochastic_pushWeight_depolWeight hm hp0 hp1 hh hhp) rfl hp0 hp
@@ -252,9 +262,9 @@ theorem depolarizing_unionFind_fail_le (hm : 1 ≤ m) {dec : ErasureDecoder (pro
 /-- **The output law of the noisy circuit under depolarizing noise**, decoded by union-find. -/
 theorem tvDist_memoryLaw_unionFind_le (hm : 1 ≤ m) {dec : Decoder (problem b m T)}
     (hdec : (matchingGraph b m T).IsUnionFind ∅ dec) {p h : ℝ} (hp0 : 0 ≤ p)
-    (hp : p < 1 / (48 / 5 * 240 ^ 8)) (hh : 0 ≤ h) (hhp : h ≤ p) :
+    (hp : p < 1 / (48 / 5 * 240 ^ 6)) (hh : 0 ≤ h) (hhp : h ≤ p) :
     tvDist (memoryLaw p h dec) (delta (some 0)) ≤
-      (T + 1) * (p / (1 / (48 / 5 * 240 ^ 8))) ^ (((m + 1 : ℕ) : ℝ) / 8) := by
+      (T + 1) * (p / (1 / (48 / 5 * 240 ^ 6))) ^ (((m + 1 : ℕ) : ℝ) / 6) := by
   have hp1 : p ≤ 1 := hp.le.trans (by norm_num)
   refine (tvDist_memoryLaw_le hp0 hp1 hh (hhp.trans hp1) hdec.isConsistent).trans
     (failProb_le_of_forall hdec (fun Φ => ?_) fun _ h' =>
@@ -262,18 +272,110 @@ theorem tvDist_memoryLaw_unionFind_le (hm : 1 ≤ m) {dec : Decoder (problem b m
   exact ((circuit b m T).isLocalStochastic_depolWeight (strength_nonneg hp0 hh) fun n => by
     unfold strength; split_ifs <;> linarith).nonneg Φ
 
+/-! ### The exponent `d / 2` for errors without erasures -/
+
+/-- **The exponent `d / 2`**: if the links that occur are local stochastic with rate `K p`, the
+probability that the fault set contains an error for which a union-find decoder flips the logical
+operator is at most `(T + 1) (p / p_th) ^ (d / 2)` with `p_th = 1 / (K · 4 · 479 ^ 20)`. -/
+theorem prob_unionFind_errors_le_rpow (hm : 1 ≤ m) {dec : Decoder (problem b m T)}
+    (hdec : (matchingGraph b m T).IsUnionFind ∅ dec)
+    {w : Finset (circuit b m T).Mech → ℝ} (hw0 : ∀ Φ, 0 ≤ w Φ) {K p pth : ℝ} (hK : 0 < K)
+    (hw : IsLocalStochastic (pushWeight (matchingGraph b m T).edgeLab w) (fun _ => K * p))
+    (hpth : pth = 1 / (K * (4 * 479 ^ 20))) (hp0 : 0 ≤ p) (hp : p < pth) :
+    eventProb w (fun Φ => ∃ f : (circuit b m T).Mech → F2, (∀ μ, f μ ≠ 0 → μ ∈ Φ) ∧
+        (problem b m T).L *ᵥ (f + dec.decode ((problem b m T).H *ᵥ f)) ≠ 0) ≤
+      (T + 1) * (p / pth) ^ (((m + 1 : ℕ) : ℝ) / 2) := by
+  have hpos : 0 < pth := by rw [hpth]; positivity
+  obtain ⟨y, hy0, hy1, hy2, hyd⟩ := UnionFind.exists_root (x := p / pth) (by positivity)
+    ((div_lt_one hpos).2 hp) (k := 2) (by norm_num)
+  obtain ⟨h1, -⟩ := UnionFind.exp_degree_22
+  have hs : √(K * p) = y / (2 * 479 ^ 10) := by
+    rw [Real.sqrt_eq_iff_mul_self_eq (by positivity) (by positivity), ← sq, div_pow, hy2, hpth]
+    field_simp
+    ring
+  have hr : (8 * (Real.exp 1 * ((22 : ℕ) : ℝ))) ^ 10 * √(K * p) ≤ y / 2 := by
+    calc _ ≤ 479 ^ 10 * √(K * p) := mul_le_mul_of_nonneg_right
+          (pow_le_pow_left₀ (by positivity) UnionFind.exp_degree_22' 10) (Real.sqrt_nonneg _)
+      _ = y / 2 := by rw [hs]; field_simp
+  refine (MatchingGraph.prob_unionFind_fail_errors_le hdec (d := m + 1) (by omega)
+    mem_trivialSpace card_neighborFinset_le (by norm_num) hw0 hw (by positivity)
+    (hr.trans (by linarith))).trans ?_
+  have hN := card_links_div_le (b := b) (T := T) hm
+  have h2 : (#(matchingGraph b m T).links : ℝ) / (Real.exp 1 * ((22 : ℕ) : ℝ)) ≤
+      ((T : ℝ) + 2) * ((m + 1 : ℕ) : ℝ) ^ 2 / 6 :=
+    (div_le_div_of_nonneg_left (Nat.cast_nonneg _) (by norm_num) h1).trans hN
+  have h3 := UnionFind.prefactor_le hy0 hy1 T (m + 1)
+  rw [hyd] at h3
+  refine (mul_le_mul h2 (pow_le_pow_left₀ (by positivity) hr _) (by positivity)
+    (by positivity)).trans (le_trans ?_ h3)
+  exact le_div_self (by positivity) (by linarith) (by linarith)
+
+/-- The failure probability of a decoder is at most the probability of an uncorrected error inside
+the fault set. -/
+theorem failProb_le_eventProb (dec : Decoder (problem b m T))
+    {w : Finset (circuit b m T).Mech → ℝ} (hw0 : ∀ Φ, 0 ≤ w Φ) :
+    failProb dec w ≤ eventProb w (fun Φ => ∃ f : (circuit b m T).Mech → F2,
+      (∀ μ, f μ ≠ 0 → μ ∈ Φ) ∧
+        (problem b m T).L *ᵥ (f + dec.decode ((problem b m T).H *ᵥ f)) ≠ 0) := by
+  unfold failProb
+  rw [sum_filter_eq_eventProb]
+  refine eventProb_mono hw0 fun Φ hΦ => ⟨F2.indicator Φ, fun μ hμ => ?_, hΦ⟩
+  by_contra hn
+  exact hμ (by simp [hn])
+
+/-- **The threshold theorem with exponent `d / 2` for local stochastic noise on the operations of
+the circuit** (Yoshida–Lake–Yamasaki, arXiv:2602.20238, Theorem 1, for the planar code with the
+printed circuit, with `d / 2` in place of `Ω(d ^ (η / log log d))`), without heralded faults: the
+logical error probability is at most `(T + 1) (p / p_th) ^ (d / 2)` for
+`p < p_th = 1 / (36 · 4 · 479 ^ 20)`. The threshold is much smaller than in
+`localStochastic_unionFind_fail_le`. -/
+theorem localStochastic_unionFind_errors_le (hm : 1 ≤ m) {dec : Decoder (problem b m T)}
+    (hdec : (matchingGraph b m T).IsUnionFind ∅ dec)
+    {w : Finset (circuit b m T).Mech → ℝ} {p : ℝ} (hw : IsLocationStochastic location w p)
+    (hp0 : 0 ≤ p) (hp : p < 1 / (36 * (4 * 479 ^ 20))) :
+    eventProb w (fun Φ => ∃ f : (circuit b m T).Mech → F2, (∀ μ, f μ ≠ 0 → μ ∈ Φ) ∧
+        (problem b m T).L *ᵥ (f + dec.decode ((problem b m T).H *ᵥ f)) ≠ 0) ≤
+      (T + 1) * (p / (1 / (36 * (4 * 479 ^ 20)))) ^ (((m + 1 : ℕ) : ℝ) / 2) :=
+  prob_unionFind_errors_le_rpow hm hdec hw.nonneg (by norm_num)
+    (isLocalStochastic_pushWeight_of_isLocationStochastic hm hw hp0) rfl hp0 hp
+
+/-- The output law of the noisy circuit under local stochastic noise, with exponent `d / 2`. -/
+theorem tvDist_unionFind_errors_le (hm : 1 ≤ m) {dec : Decoder (problem b m T)}
+    (hdec : (matchingGraph b m T).IsUnionFind ∅ dec)
+    {w : Finset (circuit b m T).Mech → ℝ} {p : ℝ} (hw : IsLocationStochastic location w p)
+    (hp0 : 0 ≤ p) (hp : p < 1 / (36 * (4 * 479 ^ 20))) :
+    tvDist (mixedDecodedOutLaw (circuit b m T).flat (detectors b m T) (circuit b m T).faultModel
+        dec 0 (inputState b m T) w) (delta (some 0)) ≤
+      (T + 1) * (p / (1 / (36 * (4 * 479 ^ 20)))) ^ (((m + 1 : ℕ) : ℝ) / 2) :=
+  (tvDist_mixedDecodedOutLaw_le_of_det _ _ _ hdec.isConsistent _ 0 0 cleanDetObsProb_eq hw.nonneg
+    hw.sum_eq_one).trans ((failProb_le_eventProb dec hw.nonneg).trans
+      (localStochastic_unionFind_errors_le hm hdec hw hp0 hp))
+
+/-- **The threshold theorem with exponent `d / 2` for depolarizing noise**, for the output law of
+the noisy circuit, with `p_th = 5 / (48 · 4 · 479 ^ 20)`. -/
+theorem tvDist_memoryLaw_unionFind_errors_le (hm : 1 ≤ m) {dec : Decoder (problem b m T)}
+    (hdec : (matchingGraph b m T).IsUnionFind ∅ dec) {p h : ℝ} (hp0 : 0 ≤ p)
+    (hp : p < 1 / (48 / 5 * (4 * 479 ^ 20))) (hh : 0 ≤ h) (hhp : h ≤ p) :
+    tvDist (memoryLaw p h dec) (delta (some 0)) ≤
+      (T + 1) * (p / (1 / (48 / 5 * (4 * 479 ^ 20)))) ^ (((m + 1 : ℕ) : ℝ) / 2) := by
+  have hp1 : p ≤ 1 := hp.le.trans (by norm_num)
+  have hw0 := (isLocationStochastic_depolWeight (b := b) (m := m) (T := T) hp0 hp1 hh hhp).nonneg
+  exact (tvDist_memoryLaw_le hp0 hp1 hh (hhp.trans hp1) hdec.isConsistent).trans
+    ((failProb_le_eventProb dec hw0).trans (prob_unionFind_errors_le_rpow hm hdec hw0
+      (by norm_num) (isLocalStochastic_pushWeight_depolWeight hm hp0 hp1 hh hhp) rfl hp0 hp))
+
 /-! ### The number of rounds of growth -/
 
 /-- **The growth stops after `O(log (T d))` rounds.** For local stochastic noise of rate
-`p ≤ ρ ^ 4 / (36 · 120 ^ 4)` with `ρ < 1`, the probability that for some error and some heralded
+`p ≤ ρ ^ 3 / (36 · 120 ^ 3)` with `ρ < 1`, the probability that for some error and some heralded
 faults inside the fault set the clusters grow for more than `t` rounds is at most
-`(T + 2) d² ρ ^ (t / 3 + 1) / (6 (1 - ρ))`. -/
+`(T + 2) d² ρ ^ (t / 2 + 1) / (6 (1 - ρ))`. -/
 theorem prob_growthRounds_le (hm : 1 ≤ m) {w : Finset (circuit b m T).Mech → ℝ} {p ρ : ℝ}
     (hw : IsLocationStochastic location w p) (hp0 : 0 ≤ p) (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1)
-    (hp : 36 * p ≤ (ρ / 120) ^ 4) (t : ℕ) :
+    (hp : 36 * p ≤ (ρ / 120) ^ 3) (t : ℕ) :
     eventProb w (fun Φ => ∃ f : (circuit b m T).Mech → F2, (∀ μ, f μ ≠ 0 → μ ∈ Φ) ∧ ∃ ε ⊆ Φ,
         t < (matchingGraph b m T).growthRounds f ε) ≤
-      ((T : ℝ) + 2) * ((m + 1 : ℕ) : ℝ) ^ 2 / 6 * ρ ^ (t / 3 + 1) / (1 - ρ) := by
+      ((T : ℝ) + 2) * ((m + 1 : ℕ) : ℝ) ^ 2 / 6 * ρ ^ (t / 2 + 1) / (1 - ρ) := by
   obtain ⟨h1, h2⟩ := UnionFind.exp_degree_22
   have hr : 2 * Real.exp 1 * ((22 : ℕ) : ℝ) * (ρ / 120) ≤ ρ :=
     (mul_le_mul_of_nonneg_right h2 (by positivity)).trans_eq (by ring)
@@ -282,27 +384,20 @@ theorem prob_growthRounds_le (hm : 1 ≤ m) {w : Finset (circuit b m T).Mech →
     (by positivity) (by linarith) hp (hr.trans_lt hρ1) t).trans ((UnionFind.tail_le
       (Nat.cast_nonneg _) (by norm_num) h1 (by positivity) hr hρ1 _).trans ?_)
   refine div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right ?_ (by positivity)) (by linarith)
-  have h3 : (#(matchingGraph b m T).links : ℝ) ≤ 6 * ((T + 2) * ((m + 2) * (m + 1))) := by
-    exact_mod_cast card_links_le
-  have hm' : (1 : ℝ) ≤ m := by exact_mod_cast hm
-  have hT : (0 : ℝ) ≤ T := Nat.cast_nonneg T
-  have h4 : ((m : ℝ) + 2) * (m + 1) ≤ 3 / 2 * (m + 1) ^ 2 := by nlinarith
-  have h5 := mul_le_mul_of_nonneg_left h4 (by linarith : (0 : ℝ) ≤ T + 2)
-  push_cast
-  linarith
+  exact card_links_div_le hm
 
 /-- **The expected number of rounds of growth is logarithmic**: at most
-`21 + 3 log₂ ((T + 1) d²)` for local stochastic noise of rate `p ≤ 1 / (36 · 240 ^ 4)`. The error
+`14 + 2 log₂ ((T + 1) d²)` for local stochastic noise of rate `p ≤ 1 / (36 · 240 ^ 3)`. The error
 `f Φ` and the heralded faults `ε Φ` may depend on the fault set in any way. (Compare
 Yoshida–Lake–Yamasaki, arXiv:2602.20238, Theorem 2, on the mean parallel runtime; a running time is
 not formalized here.) -/
 theorem expected_growthRounds_le (hm : 1 ≤ m) {w : Finset (circuit b m T).Mech → ℝ} {p : ℝ}
-    (hw : IsLocationStochastic location w p) (hp0 : 0 ≤ p) (hp : p ≤ 1 / (36 * 240 ^ 4))
+    (hw : IsLocationStochastic location w p) (hp0 : 0 ≤ p) (hp : p ≤ 1 / (36 * 240 ^ 3))
     {f : Finset (circuit b m T).Mech → (circuit b m T).Mech → F2}
     (hf : ∀ Φ μ, f Φ μ ≠ 0 → μ ∈ Φ)
     {ε : Finset (circuit b m T).Mech → Finset (circuit b m T).Mech} (hε : ∀ Φ, ε Φ ⊆ Φ) :
     ∑ Φ, w Φ * (matchingGraph b m T).growthRounds (f Φ) (ε Φ) ≤
-      21 + 3 * Real.logb 2 ((T + 1) * ((m + 1 : ℕ) : ℝ) ^ 2) := by
+      14 + 2 * Real.logb 2 ((T + 1) * ((m + 1 : ℕ) : ℝ) ^ 2) := by
   obtain ⟨-, h2⟩ := UnionFind.exp_degree_22
   have hN : 6 * ((T + 2) * ((m + 2) * (m + 1))) ≤ 24 * ((T + 1) * (m + 1) ^ 2) := by
     calc 6 * ((T + 2) * ((m + 2) * (m + 1)))
@@ -312,11 +407,11 @@ theorem expected_growthRounds_le (hm : 1 ≤ m) {w : Finset (circuit b m T).Mech
     (isLocalStochastic_pushWeight_of_isLocationStochastic hm hw hp0) (by positivity)
     ?_ (N := 24 * ((T + 1) * (m + 1) ^ 2)) (Nat.succ_le_of_lt (by positivity))
     (card_links_le.trans hN) hf hε).trans ?_
-  · calc 36 * p ≤ (1 / 240) ^ 4 := by
+  · calc 36 * p ≤ (1 / 240) ^ 3 := by
           have := mul_le_mul_of_nonneg_left hp (by norm_num : (0 : ℝ) ≤ 36)
           exact this.trans (by norm_num)
       _ ≤ _ := pow_le_pow_left₀ (by norm_num) (one_div_le_one_div_of_le (by positivity)
-          (by linarith)) 4
+          (by linarith)) 3
   · have h3 : Real.logb 2 24 ≤ 5 := by
       rw [Real.logb_le_iff_le_rpow one_lt_two (by norm_num)]
       norm_num
@@ -344,32 +439,32 @@ theorem exists_threshold_unionFind : ∃ pth > (0 : ℝ), ∃ c > (0 : ℝ), ∃
         (p / pth) ^ (c * ((m + 1 : ℕ) : ℝ)) ∧
       ∑ Φ, w Φ * (matchingGraph b m T).growthRounds (F2.indicator Φ) ∅ ≤
         A + B * Real.logb 2 ((m + 1 : ℕ) : ℝ) := by
-  refine ⟨1 / (36 * 360 ^ 8), by positivity, 1 / 8, by norm_num, 21, 9, ?_⟩
+  refine ⟨1 / (36 * (9 * 479 ^ 20)), by positivity, 1 / 2, by norm_num, 14, 6, ?_⟩
   intro b m T hm hT w p hw hp0 hp dec hdec
   have hd0 : (0 : ℝ) < ((m + 1 : ℕ) : ℝ) := by positivity
   have hTd : (T : ℝ) + 1 ≤ ((m + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_le_succ hT
   constructor
-  · refine (tvDist_unionFind_le hm hdec hw hp0 (hp.trans (by norm_num))).trans ?_
-    have h1 : p / (1 / (36 * 240 ^ 8)) = p / (1 / (36 * 360 ^ 8)) * (2 / 3) ^ 8 := by
+  · refine (tvDist_unionFind_errors_le hm hdec hw hp0 (hp.trans (by norm_num))).trans ?_
+    have h1 : p / (1 / (36 * (4 * 479 ^ 20))) = p / (1 / (36 * (9 * 479 ^ 20))) * (2 / 3) ^ 2 := by
       field_simp
       ring
-    have hx : 0 ≤ p / (1 / (36 * 360 ^ 8) : ℝ) := by positivity
-    have h2 : (((2 : ℝ) / 3) ^ 8) ^ (((m + 1 : ℕ) : ℝ) / 8) = (2 / 3) ^ (m + 1) := by
+    have hx : 0 ≤ p / (1 / (36 * (9 * 479 ^ 20)) : ℝ) := by positivity
+    have h2 : (((2 : ℝ) / 3) ^ 2) ^ (((m + 1 : ℕ) : ℝ) / 2) = (2 / 3) ^ (m + 1) := by
       rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num), ← Real.rpow_natCast]
       congr 1
       push_cast
       ring
-    rw [h1, Real.mul_rpow hx (by positivity), h2, one_div_mul_eq_div (8 : ℝ)]
+    rw [h1, Real.mul_rpow hx (by positivity), h2, one_div_mul_eq_div (2 : ℝ)]
     have h3 : ((T : ℝ) + 1) * (2 / 3) ^ (m + 1) ≤ 1 := by
       have h4 := hTd.trans (UnionFind.le_three_halves_pow (m + 1))
       calc ((T : ℝ) + 1) * (2 / 3) ^ (m + 1)
           ≤ (3 / 2) ^ (m + 1) * (2 / 3) ^ (m + 1) := by gcongr
         _ = 1 := by rw [← mul_pow]; norm_num
-    calc ((T : ℝ) + 1) * ((p / (1 / (36 * 360 ^ 8))) ^ (((m + 1 : ℕ) : ℝ) / 8) *
+    calc ((T : ℝ) + 1) * ((p / (1 / (36 * (9 * 479 ^ 20)))) ^ (((m + 1 : ℕ) : ℝ) / 2) *
           (2 / 3) ^ (m + 1))
         = ((T : ℝ) + 1) * (2 / 3) ^ (m + 1) *
-          (p / (1 / (36 * 360 ^ 8))) ^ (((m + 1 : ℕ) : ℝ) / 8) := by ring
-      _ ≤ 1 * (p / (1 / (36 * 360 ^ 8))) ^ (((m + 1 : ℕ) : ℝ) / 8) :=
+          (p / (1 / (36 * (9 * 479 ^ 20)))) ^ (((m + 1 : ℕ) : ℝ) / 2) := by ring
+      _ ≤ 1 * (p / (1 / (36 * (9 * 479 ^ 20)))) ^ (((m + 1 : ℕ) : ℝ) / 2) :=
           mul_le_mul_of_nonneg_right h3 (Real.rpow_nonneg hx _)
       _ = _ := one_mul _
   · refine (expected_growthRounds_le hm hw hp0 (hp.le.trans (by norm_num))

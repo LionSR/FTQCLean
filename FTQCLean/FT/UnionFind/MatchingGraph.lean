@@ -36,6 +36,7 @@ local stochastic, and the rate of a link is the sum of the rates of its faults
 * `MatchingGraph.IsUnionFind.isConsistent`: they return a correction with the measured syndrome.
 * `MatchingGraph.prob_unionFind_fail_le`: exponential suppression of the logical error, for errors
   mixed with heralded erasures.
+* `MatchingGraph.prob_unionFind_fail_errors_le`: the exponent `d / 2`, for errors without erasures.
 * `MatchingGraph.prob_growthRounds_le`, `MatchingGraph.expected_growthRounds_le`: the number of
   rounds of growth is `O(log n)`, in probability and in expectation.
 
@@ -377,7 +378,7 @@ theorem isLocalStochastic_links [DecidableEq ι] {w : Finset ι → ℝ} {q : ι
   (hw.pushWeight G.edgeLab).mono fun e => (linkRate_edgeLab q e).trans_le (hrate e.val e.property)
 
 /-- **Exponential suppression for the union-find decoder of a detector error model.** Let the
-links that occur be local stochastic with rate `p ≤ s^8` (`isLocalStochastic_links`), let every link
+links that occur be local stochastic with rate `p ≤ s^6` (`isLocalStochastic_links`), let every link
 be adjacent to at most `Δ` others at detectors, and let every relative cycle that flips an
 observable have at least `d ≥ 2` links. The probability that the fault set contains an error `f` and
 heralded faults `ε` for which the union-find decoder leaves a logical error is at most `|links|/(eΔ)
@@ -389,7 +390,7 @@ theorem prob_unionFind_fail_le {dec : ErasureDecoder P}
     {w : Finset ι → ℝ} (hw0 : ∀ Φ, 0 ≤ w Φ) {p s : ℝ}
     (hw : IsLocalStochastic (pushWeight G.edgeLab w) (fun _ => p)) (hp0 : 0 ≤ p)
     (hs0 : 0 ≤ s) (hs1 : s ≤ 1)
-    (hps : p ≤ s ^ 8) (hr : 2 * Real.exp 1 * (Δ : ℝ) * s < 1) :
+    (hps : p ≤ s ^ 6) (hr : 2 * Real.exp 1 * (Δ : ℝ) * s < 1) :
     eventProb w (fun Φ => ∃ f : ι → F2, (∀ μ, f μ ≠ 0 → μ ∈ Φ) ∧ ∃ ε ⊆ Φ,
         P.L *ᵥ (f + dec.decode ε (P.H *ᵥ f)) ≠ 0) ≤
       (#G.links : ℝ) / (Real.exp 1 * (Δ : ℝ)) * (2 * Real.exp 1 * (Δ : ℝ) * s) ^ d /
@@ -401,6 +402,38 @@ theorem prob_unionFind_fail_le {dec : ErasureDecoder P}
   refine le_trans ?_ h1
   rw [sum_pushWeight, sum_filter_eq_eventProb]
   exact eventProb_mono hw0 fun Φ ⟨f, hf, ε, hε, hfail⟩ => (hdec ε).fails hf hε hfail
+
+/-- **The exponent `d / 2`.** Under the hypotheses of `prob_unionFind_fail_le`, for errors without
+heralded faults and `d ≥ 1`: if the links that occur are local stochastic with rate `p` and
+`(8eΔ)^10 √p ≤ 1`, the probability that the fault set contains an error for which the union-find
+decoder leaves a logical error is at most `|links|/(eΔ) · ((8eΔ)^10 √p)^d`. -/
+theorem prob_unionFind_fail_errors_le {dec : Decoder P} (hdec : G.IsUnionFind ∅ dec) {d Δ : ℕ}
+    (hd1 : 1 ≤ d)
+    (hd : ∀ x, relBd G.ends G.IsOpen x = 0 → #(univ.filter (x · ≠ 0)) < d → x ∈ G.trivialSpace)
+    (hΔ : ∀ e, #((UnionFind.edgeGraph G.ends G.IsOpen).neighborFinset e) ≤ Δ) (hΔ1 : 1 ≤ Δ)
+    {w : Finset ι → ℝ} (hw0 : ∀ Φ, 0 ≤ w Φ) {p : ℝ}
+    (hw : IsLocalStochastic (pushWeight G.edgeLab w) (fun _ => p)) (hp0 : 0 ≤ p)
+    (hp : (8 * (Real.exp 1 * (Δ : ℝ))) ^ 10 * √p ≤ 1) :
+    eventProb w (fun Φ => ∃ f : ι → F2, (∀ μ, f μ ≠ 0 → μ ∈ Φ) ∧
+        P.L *ᵥ (f + dec.decode (P.H *ᵥ f)) ≠ 0) ≤
+      (#G.links : ℝ) / (Real.exp 1 * (Δ : ℝ)) *
+        ((8 * (Real.exp 1 * (Δ : ℝ))) ^ 10 * √p) ^ d := by
+  classical
+  have h1 := UnionFind.prob_uf_fail_errors_le hd1 hd hΔ hΔ1 hw hp0 hp
+  rw [Fintype.card_coe] at h1
+  refine le_trans ?_ h1
+  rw [sum_pushWeight, sum_filter_eq_eventProb]
+  refine eventProb_mono hw0 fun Φ ⟨f, hf, hfail⟩ => ?_
+  obtain ⟨F, σ', hF, hs, hrun⟩ := hdec f
+  have h0 : G.heralded ∅ = ∅ := by
+    ext e
+    simp [heralded]
+  rw [← G.relBd_linkVec] at hs hrun
+  rw [h0] at hs
+  refine ⟨G.linkVec f, fun e he => ?_, F, σ', _, hF, hs, hrun,
+    fun hmem => hfail (G.mulVec_L_eq_zero (G.linkVec_add _ _ ▸ hmem))⟩
+  exact faults_linkVec_subset hf (empty_subset Φ)
+    (mem_union_right _ (mem_filter.2 ⟨mem_univ _, he⟩))
 
 variable (G) in
 /-- The number of rounds of growth by half-edges until nothing changes, for the error `f` and the
@@ -415,16 +448,16 @@ theorem growthRounds_le_maxRounds {f : ι → F2} {ε Φ : Finset ι} (hf : ∀ 
 
 /-- **The growth stops after `O(log n)` rounds**: the probability that for some error and some
 heralded faults inside the fault set the growth takes more than `t` rounds is at most
-`|links|/(eΔ) · r^(t/3 + 1) / (1 - r)`. -/
+`|links|/(eΔ) · r^(t/2 + 1) / (1 - r)`. -/
 theorem prob_growthRounds_le {Δ : ℕ}
     (hΔ : ∀ e, #((UnionFind.edgeGraph G.ends G.IsOpen).neighborFinset e) ≤ Δ) (hΔ1 : 1 ≤ Δ)
     {w : Finset ι → ℝ} (hw0 : ∀ Φ, 0 ≤ w Φ) {p s : ℝ}
     (hw : IsLocalStochastic (pushWeight G.edgeLab w) (fun _ => p)) (hp0 : 0 ≤ p)
     (hs0 : 0 ≤ s) (hs1 : s ≤ 1)
-    (hps : p ≤ s ^ 4) (hr : 2 * Real.exp 1 * (Δ : ℝ) * s < 1) (t : ℕ) :
+    (hps : p ≤ s ^ 3) (hr : 2 * Real.exp 1 * (Δ : ℝ) * s < 1) (t : ℕ) :
     eventProb w (fun Φ => ∃ f : ι → F2, (∀ μ, f μ ≠ 0 → μ ∈ Φ) ∧ ∃ ε ⊆ Φ,
         t < G.growthRounds f ε) ≤
-      (#G.links : ℝ) / (Real.exp 1 * (Δ : ℝ)) * (2 * Real.exp 1 * (Δ : ℝ) * s) ^ (t / 3 + 1) /
+      (#G.links : ℝ) / (Real.exp 1 * (Δ : ℝ)) * (2 * Real.exp 1 * (Δ : ℝ) * s) ^ (t / 2 + 1) /
         (1 - 2 * Real.exp 1 * (Δ : ℝ) * s) := by
   classical
   have h1 := UnionFind.prob_uf_rounds_le hΔ hΔ1 hw hp0 hs0 hs1
@@ -435,19 +468,19 @@ theorem prob_growthRounds_le {Δ : ℕ}
   exact eventProb_mono hw0 fun Φ ⟨f, hf, ε, hε, ht⟩ =>
     ⟨_, _, faults_linkVec_subset hf hε, ht⟩
 
-/-- **The expected number of rounds of growth is at most `6 + 3 log₂ N`** for a graph with at most
-`N` links, if every link has rate at most `(4eΔ)⁻⁴`. The error `f Φ` and the heralded faults `ε
+/-- **The expected number of rounds of growth is at most `4 + 2 log₂ N`** for a graph with at most
+`N` links, if every link has rate at most `(4eΔ)⁻³`. The error `f Φ` and the heralded faults `ε
 Φ` may depend on the fault set `Φ` in any way. -/
 theorem expected_growthRounds_le {Δ : ℕ}
     (hΔ : ∀ e, #((UnionFind.edgeGraph G.ends G.IsOpen).neighborFinset e) ≤ Δ) (hΔ1 : 1 ≤ Δ)
     {w : Finset ι → ℝ} (hw0 : ∀ Φ, 0 ≤ w Φ) {p : ℝ}
     (hw : IsLocalStochastic (pushWeight G.edgeLab w) (fun _ => p)) (hp0 : 0 ≤ p)
-    (hp : p ≤ (1 / (4 * Real.exp 1 * (Δ : ℝ))) ^ 4) {N : ℕ} (hN : 1 ≤ N) (hNl : #G.links ≤ N)
+    (hp : p ≤ (1 / (4 * Real.exp 1 * (Δ : ℝ))) ^ 3) {N : ℕ} (hN : 1 ≤ N) (hNl : #G.links ≤ N)
     {f : Finset ι → ι → F2} (hf : ∀ Φ μ, f Φ μ ≠ 0 → μ ∈ Φ) {ε : Finset ι → Finset ι}
     (hε : ∀ Φ, ε Φ ⊆ Φ) :
-    ∑ Φ, w Φ * G.growthRounds (f Φ) (ε Φ) ≤ 6 + 3 * Real.logb 2 N := by
+    ∑ Φ, w Φ * G.growthRounds (f Φ) (ε Φ) ≤ 4 + 2 * Real.logb 2 N := by
   classical
-  have h1 := UnionFind.expected_rounds_le_log hΔ hΔ1 hw hp0 hp hN
+  have h1 := UnionFind.expected_rounds_le_logb hΔ hΔ1 hw hp0 hp hN
     (by rwa [Fintype.card_coe])
   refine le_trans ?_ h1
   have h2 : ∑ Ψ, pushWeight G.edgeLab w Ψ * UnionFind.maxRounds G.ends G.IsOpen Ψ =
