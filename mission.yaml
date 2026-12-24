@@ -68,8 +68,11 @@ tasks:
     paper: arxiv/2202.13641
     url: https://github.com/LionSR/FTQCLean/blob/main/FTQCLean/FT/QuantumTannerRandomLocal.lean
     summary: >-
-      The library proves constant overhead for these codes if the expander graphs exist. Construct the Cayley graphs of
-      Lubotzky, Phillips and Sarnak, or others that are good enough, and prove their expansion.
+      The library proves constant overhead for these codes if the expander graphs exist: left-right Cayley complexes
+      with generator sets of a fixed size Δ, s⁸ ≤ Δ ≤ 2s⁸, and λ² ≤ 4Δ. The random local codes are constructed. The
+      complexes of Dinur, Evra, Livne, Lubotzky and Mozes over PSL₂(q^i), with Ramanujan Cayley graphs of degree q + 1,
+      satisfy this on paper. Their spectral bound rests on the Ramanujan conjecture (Deligne), which Mathlib lacks.
+      Construct such complexes and prove their expansion, or follow another route (docs/paper-gaps/lz22_expander_hypothesis.tex).
       Done when: the theorem on constant overhead has no assumption about graphs.
     why: Codes with constant rate and linear distance, and a simpler proof than the first one.
     adds: Explicit expander graphs, which many other codes use.
