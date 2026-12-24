@@ -6,7 +6,6 @@ Authors: FTQCLean contributors
 import FTQCLean.Classical.Certificate
 import FTQCLean.Classical.Dual
 import FTQCLean.ForMathlib.Coding.Hamming
-import FTQCLean.ForMathlib.Matrix.GroupAverage
 import FTQCLean.Pauli.Image
 import FTQCLean.Pauli.Independent
 import FTQCLean.Pauli.Lift
@@ -19,7 +18,7 @@ import FTQCLean.Quantum.Code.Singleton
 import FTQCLean.Stabilizer.Distance
 import FTQCLean.Stabilizer.FiveRegister
 import FTQCLean.Symplectic.GilbertVarshamov
-import FTQCLean.Stabilizer.Hilbert.PauliBridge
+import FTQCLean.Stabilizer.Hilbert.FixedSpace
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Module.ZMod
 import Mathlib.Data.ENat.Lattice
@@ -214,15 +213,8 @@ theorem span_toMatrix_weight_le (t : ℕ) :
   GenPauli.span_toMatrix_weight_le (phaseChar p) (isPrimitive_phaseChar_id p) t
 
 /-- The space of states fixed by every qudit Pauli operator in the set `T`. -/
-def fixedSpace (T : Set (QuditPauli p ι)) : QCode (ι → ZMod p) where
-  carrier := {ψ | ∀ P ∈ T, toMatrix P *ᵥ ψ = ψ}
-  add_mem' := by
-    intro a b ha hb P hP
-    rw [Matrix.mulVec_add, ha P hP, hb P hP]
-  zero_mem' := fun P _ => Matrix.mulVec_zero _
-  smul_mem' := by
-    intro c a ha P hP
-    rw [Matrix.mulVec_smul, ha P hP]
+noncomputable def fixedSpace (T : Set (QuditPauli p ι)) : QCode (ι → ZMod p) :=
+  GenPauli.fixedSpace (QuditPauli.phaseChar p) T
 
 theorem mem_fixedSpace {T : Set (QuditPauli p ι)} {ψ : (ι → ZMod p) → ℂ} :
     ψ ∈ fixedSpace T ↔ ∀ P ∈ T, toMatrix P *ᵥ ψ = ψ :=
@@ -230,32 +222,19 @@ theorem mem_fixedSpace {T : Set (QuditPauli p ι)} {ψ : (ι → ZMod p) → ℂ
 
 theorem fixedSpace_anti {T T' : Set (QuditPauli p ι)} (h : T ⊆ T') :
     fixedSpace T' ≤ fixedSpace T :=
-  fun _ hψ P hP => hψ P (h hP)
+  GenPauli.fixedSpace_anti h
 
 /-- A state fixed by a set of qudit Pauli operators is fixed by the subgroup they generate. -/
 theorem fixedSpace_closure (T : Set (QuditPauli p ι)) :
-    fixedSpace (Subgroup.closure T : Set (QuditPauli p ι)) = fixedSpace T := by
-  refine le_antisymm (fixedSpace_anti Subgroup.subset_closure) fun ψ hψ P hP => ?_
-  induction hP using Subgroup.closure_induction with
-  | mem Q hQ => exact hψ Q hQ
-  | one => rw [map_one, Matrix.one_mulVec]
-  | mul Q R _ _ hQ hR => rw [map_mul, ← Matrix.mulVec_mulVec, hR, hQ]
-  | inv Q _ hQ =>
-    have h : toMatrix Q⁻¹ *ᵥ (toMatrix Q *ᵥ ψ) = ψ := by
-      rw [Matrix.mulVec_mulVec, ← map_mul, inv_mul_cancel, map_one, Matrix.one_mulVec]
-    rwa [hQ] at h
+    fixedSpace (Subgroup.closure T : Set (QuditPauli p ι)) = fixedSpace T :=
+  GenPauli.fixedSpace_closure T
 
 /-- No nonzero state is fixed by a nontrivial scalar `ω^a I` (`a ≠ 0`). -/
 theorem fixedSpace_eq_bot_of_scalar_mem {T : Set (QuditPauli p ι)} {a : ZMod p} (ha : a ≠ 0)
-    (h : (GenPauli.scalar a : QuditPauli p ι) ∈ T) : fixedSpace T = ⊥ := by
-  refine eq_bot_iff.2 fun ψ hψ => ?_
-  have h1 := hψ (GenPauli.scalar a) h
-  rw [toMatrix_scalar, Matrix.smul_mulVec, Matrix.one_mulVec] at h1
-  have hne : phaseChar p a ≠ 1 := fun h' =>
-    ha (phaseChar_injective p (h'.trans (AddChar.map_zero_eq_one (phaseChar p)).symm))
-  have hsub : (phaseChar p a - 1) • ψ = 0 := by
-    rw [sub_smul, one_smul, h1, sub_self]
-  exact (Submodule.mem_bot ℂ).2 ((smul_eq_zero.1 hsub).resolve_left (sub_ne_zero.2 hne))
+    (h : (GenPauli.scalar a : QuditPauli p ι) ∈ T) : fixedSpace T = ⊥ :=
+  GenPauli.fixedSpace_eq_bot_of_scalar_mem
+    (fun h1 => ha (QuditPauli.phaseChar_injective p
+      (h1.trans (AddChar.map_zero_eq_one _).symm))) h
 
 end MatrixBridge
 
@@ -269,49 +248,30 @@ variable {p : ℕ} [Fact p.Prime] {ι : Type*} [Fintype ι] [DecidableEq ι]
 when it corrects the qudit Pauli operators of weight at most `t`. -/
 theorem corrects_siteErrors_iff_quditPauli {Q : QCode (ι → ZMod p)} {t : ℕ} :
     Corrects Q (siteErrors (fun _ : ι => ZMod p) t : Set (Matrix (ι → ZMod p) (ι → ZMod p) ℂ)) ↔
-      Corrects Q (QuditPauli.toMatrix '' {P : QuditPauli p ι | P.weight ≤ t}) := by
-  rw [← QuditPauli.span_toMatrix_weight_le, corrects_span_iff]
+      Corrects Q (QuditPauli.toMatrix '' {P : QuditPauli p ι | P.weight ≤ t}) :=
+  corrects_siteErrors_iff_genPauli (QuditPauli.phaseChar p)
+    (QuditPauli.isPrimitive_phaseChar_id p)
 
 /-- A quantum code on prime-dimensional qudits has distance at least `d + 1` exactly when every
 qudit Pauli operator of weight at most `d` is detectable. -/
 theorem distGE_succ_iff_quditPauli {Q : QCode (ι → ZMod p)} {d : ℕ} :
     DistGE (X := fun _ : ι => ZMod p) Q (d + 1) ↔
       ∀ P : QuditPauli p ι, P.weight ≤ d → QuditPauli.toMatrix P ∈ detectable Q := by
-  rw [distGE_succ_iff_siteErrors_le, ← QuditPauli.span_toMatrix_weight_le, Submodule.span_le]
-  constructor
-  · intro h P hP
-    exact h ⟨P, hP, rfl⟩
-  · rintro h _ ⟨P, hP, rfl⟩
-    exact h P hP
+  simp only [← Nat.lt_succ_iff]
+  exact distGE_iff_genPauli (QuditPauli.phaseChar p) (QuditPauli.isPrimitive_phaseChar_id p)
 
 /-- A quantum code on prime-dimensional qudits has distance at least `d` exactly when every qudit
 Pauli operator of weight less than `d` is detectable. -/
 theorem distGE_iff_quditPauli {Q : QCode (ι → ZMod p)} {d : ℕ} :
     DistGE (X := fun _ : ι => ZMod p) Q d ↔
-      ∀ P : QuditPauli p ι, P.weight < d → QuditPauli.toMatrix P ∈ detectable Q := by
-  cases d with
-  | zero => exact ⟨fun _ _ h => absurd h (Nat.not_lt_zero _), fun _ => distGE_zero Q⟩
-  | succ d =>
-    rw [distGE_succ_iff_quditPauli]
-    exact forall_congr' fun P => ⟨fun h hw => h (Nat.le_of_lt_succ hw),
-      fun h hw => h (Nat.lt_succ_of_le hw)⟩
+      ∀ P : QuditPauli p ι, P.weight < d → QuditPauli.toMatrix P ∈ detectable Q :=
+  distGE_iff_genPauli (QuditPauli.phaseChar p) (QuditPauli.isPrimitive_phaseChar_id p)
 
 /-- The qudit Pauli stabilizer of a subspace `Q`: the subgroup of qudit Pauli operators fixing
 every state of `Q`. -/
-def quditPauliStabilizer (p : ℕ) [Fact p.Prime] (Q : QCode (ι → ZMod p)) :
-    Subgroup (QuditPauli p ι) where
-  carrier := {P | ∀ ψ ∈ Q, QuditPauli.toMatrix P *ᵥ ψ = ψ}
-  mul_mem' := by
-    intro P P' hP hP' ψ hψ
-    rw [map_mul, ← Matrix.mulVec_mulVec, hP' ψ hψ, hP ψ hψ]
-  one_mem' := by
-    intro ψ _
-    rw [map_one, Matrix.one_mulVec]
-  inv_mem' := by
-    intro P hP ψ hψ
-    have h : QuditPauli.toMatrix P⁻¹ *ᵥ (QuditPauli.toMatrix P *ᵥ ψ) = ψ := by
-      rw [Matrix.mulVec_mulVec, ← map_mul, inv_mul_cancel, map_one, Matrix.one_mulVec]
-    rwa [hP ψ hψ] at h
+noncomputable def quditPauliStabilizer (p : ℕ) [Fact p.Prime] (Q : QCode (ι → ZMod p)) :
+    Subgroup (QuditPauli p ι) :=
+  GenPauli.stabilizer (QuditPauli.phaseChar p) _ Q
 
 theorem mem_quditPauliStabilizer {Q : QCode (ι → ZMod p)} {P : QuditPauli p ι} :
     P ∈ quditPauliStabilizer p Q ↔ ∀ ψ ∈ Q, QuditPauli.toMatrix P *ᵥ ψ = ψ :=
@@ -323,13 +283,9 @@ theorem le_fixedSpace_quditPauliStabilizer (Q : QCode (ι → ZMod p)) :
 
 /-- A nontrivial scalar `ω^a I` (`a ≠ 0`) stabilizes `Q` if and only if `Q = ⊥`. -/
 theorem scalar_mem_quditPauliStabilizer_iff {Q : QCode (ι → ZMod p)} {a : ZMod p} (ha : a ≠ 0) :
-    (GenPauli.scalar a : QuditPauli p ι) ∈ quditPauliStabilizer p Q ↔ Q = ⊥ := by
-  constructor
-  · intro h
-    exact eq_bot_iff.2 ((le_fixedSpace_quditPauliStabilizer Q).trans
-      (QuditPauli.fixedSpace_eq_bot_of_scalar_mem ha h).le)
-  · rintro rfl ψ hψ
-    rw [(Submodule.mem_bot ℂ).1 hψ, Matrix.mulVec_zero]
+    (GenPauli.scalar a : QuditPauli p ι) ∈ quditPauliStabilizer p Q ↔ Q = ⊥ :=
+  GenPauli.scalar_mem_stabilizer_iff fun h1 =>
+    ha (QuditPauli.phaseChar_injective p (h1.trans (AddChar.map_zero_eq_one _).symm))
 
 end QCode
 
@@ -348,12 +304,10 @@ structure QuditStabCode (p : ℕ) [Fact p.Prime] (ι : Type*) [Fintype ι] where
 namespace QCode
 
 /-- The qudit Pauli stabilizer of a nonzero subspace, packaged as a `QuditStabCode`. -/
-def quditStabCode (p : ℕ) [Fact p.Prime] {ι : Type*} [Fintype ι] [DecidableEq ι]
+noncomputable def quditStabCode (p : ℕ) [Fact p.Prime] {ι : Type*} [Fintype ι] [DecidableEq ι]
     (Q : QCode (ι → ZMod p)) (hQ : Q ≠ ⊥) : QuditStabCode p ι where
   toSubgroup := quditPauliStabilizer p Q
-  trivial_scalar a ha := by
-    by_contra h0
-    exact hQ ((scalar_mem_quditPauliStabilizer_iff h0).1 ha)
+  trivial_scalar := GenPauli.phaseFree_stabilizer (QuditPauli.phaseChar_injective p) hQ
 
 end QCode
 
@@ -406,30 +360,19 @@ theorem scalar_mem_iff (S : QuditStabCode p ι) {a : ZMod p} :
 
 /-- The only element of a qudit stabilizer with trivial symplectic vector is the identity. -/
 theorem eq_one_of_toSymp_eq_zero (S : QuditStabCode p ι) {P : QuditPauli p ι} (hP : P ∈ S)
-    (h : P.toSymp = 0) : P = 1 := by
-  have hsc := GenPauli.toSymp_eq_zero_iff.1 h
-  have ha : P.phase = 0 := S.trivial_scalar P.phase (hsc ▸ hP)
-  rw [hsc, ha, GenPauli.scalar_zero]
+    (h : P.toSymp = 0) : P = 1 :=
+  GenPauli.PhaseFree.eq_one_of_toSymp_eq_zero S.trivial_scalar hP h
 
 /-- Any two elements of a qudit stabilizer commute: their commutator is
 `ω^(form P Q) I ∈ S`, forcing `form P Q = 0` (Gottesman, Definition 8.2, p. 127). -/
 theorem commute (S : QuditStabCode p ι) {P Q : QuditPauli p ι} (hP : P ∈ S) (hQ : Q ∈ S) :
-    Commute P Q := by
-  rw [QuditPauli.commute_iff]
-  apply S.trivial_scalar
-  have hcomm :
-      (GenPauli.scalar (Symp.form P.toSymp Q.toSymp) : QuditPauli p ι) =
-        P * Q * (Q * P)⁻¹ := by
-    rw [QuditPauli.mul_eq_scalar_mul_mul P Q, mul_inv_cancel_right]
-  rw [hcomm]
-  exact mul_mem (mul_mem hP hQ) (inv_mem (mul_mem hQ hP))
+    Commute P Q :=
+  GenPauli.PhaseFree.commute S.trivial_scalar hP hQ
 
 /-- Two elements of a qudit stabilizer with the same symplectic vector are equal. -/
 theorem eq_of_toSymp_eq (S : QuditStabCode p ι) {P Q : QuditPauli p ι} (hP : P ∈ S) (hQ : Q ∈ S)
-    (h : P.toSymp = Q.toSymp) : P = Q := by
-  have h1 : (P⁻¹ * Q).toSymp = 0 := by
-    rw [GenPauli.toSymp_mul, GenPauli.toSymp_inv, h, neg_add_cancel]
-  exact inv_mul_eq_one.1 (S.eq_one_of_toSymp_eq_zero (mul_mem (inv_mem hP) hQ) h1)
+    (h : P.toSymp = Q.toSymp) : P = Q :=
+  GenPauli.PhaseFree.eq_of_toSymp_eq S.trivial_scalar hP hQ h
 
 /-- The symplectic map `toSymp` is injective on a qudit stabilizer. -/
 theorem toSymp_injOn (S : QuditStabCode p ι) :
@@ -453,14 +396,8 @@ theorem toSymp_mem_hat {S : QuditStabCode p ι} {P : QuditPauli p ι} (hP : P �
 /-- A qudit Pauli operator has symplectic vector in `S.hat` iff it lies in `S` up to a scalar
 phase `ω^a`. -/
 theorem toSymp_mem_hat_iff {S : QuditStabCode p ι} {P : QuditPauli p ι} :
-    P.toSymp ∈ S.hat ↔ ∃ a : ZMod p, GenPauli.scalar a * P ∈ S := by
-  constructor
-  · rintro ⟨Q, hQ, h⟩
-    obtain ⟨a, rfl⟩ := GenPauli.toSymp_eq_iff.1 h.symm
-    exact ⟨a, hQ⟩
-  · rintro ⟨a, ha⟩
-    have h := toSymp_mem_hat ha
-    rwa [GenPauli.toSymp_mul, GenPauli.toSymp_scalar, zero_add] at h
+    P.toSymp ∈ S.hat ↔ ∃ a : ZMod p, GenPauli.scalar a * P ∈ S :=
+  GenPauli.toSymp_mem_toSympAddSubgroup_iff
 
 /-- The symplectic subspace of a qudit stabilizer is isotropic over `ZMod p`. -/
 theorem isIsotropic_hat (S : QuditStabCode p ι) : Symp.IsIsotropic S.hat :=
@@ -482,10 +419,8 @@ theorem hat_mono {S T : QuditStabCode p ι} (h : S ≤ T) : S.hat ≤ T.hat :=
   QuditPauli.toSympSubmodule_mono fun _ hP => h hP
 
 /-- A qudit stabilizer contained in another with the same symplectic subspace is equal to it. -/
-theorem eq_of_le_of_hat_le {S T : QuditStabCode p ι} (h : S ≤ T) (h' : T.hat ≤ S.hat) : S = T := by
-  refine le_antisymm h fun P hP => ?_
-  obtain ⟨Q, hQ, hQP⟩ := h' (toSymp_mem_hat hP)
-  rwa [← T.eq_of_toSymp_eq (h hQ) hP hQP]
+theorem eq_of_le_of_hat_le {S T : QuditStabCode p ι} (h : S ≤ T) (h' : T.hat ≤ S.hat) : S = T :=
+  toSubgroup_injective (GenPauli.PhaseFree.eq_of_le_of_toSymp_le T.trivial_scalar h h')
 
 /-- The number `r` of independent generators of a qudit stabilizer: the `(ZMod p)`-dimension of
 its symplectic subspace `S.hat`. -/
@@ -729,17 +664,8 @@ theorem mem_normalizer_of_toSymp_mem_hat {S : QuditStabCode p ι} {P : QuditPaul
 /-- The centralizer of a qudit stabilizer equals its group-theoretic normalizer in
 `QuditPauli p ι`. -/
 theorem normalizer_eq_normalizer (S : QuditStabCode p ι) :
-    S.normalizer = Subgroup.normalizer (S : Set (QuditPauli p ι)) := by
-  refine le_antisymm (Subgroup.centralizer_le_normalizer _) fun P hP Q hQ => ?_
-  have hPQ : P * Q * P⁻¹ ∈ S := (Subgroup.mem_normalizer_iff.1 hP Q).1 hQ
-  have hsc : (GenPauli.scalar (Symp.form P.toSymp Q.toSymp) : QuditPauli p ι) ∈ S := by
-    have heq : (GenPauli.scalar (Symp.form P.toSymp Q.toSymp) : QuditPauli p ι) =
-        (P * Q * P⁻¹) * Q⁻¹ := by
-      rw [QuditPauli.mul_eq_scalar_mul_mul P Q]
-      group
-    rw [heq]
-    exact mul_mem hPQ (inv_mem hQ)
-  exact (QuditPauli.commute_iff.2 (S.trivial_scalar _ hsc)).symm
+    S.normalizer = Subgroup.normalizer (S : Set (QuditPauli p ι)) :=
+  GenPauli.PhaseFree.centralizer_eq_normalizer S.trivial_scalar
 
 /-- The dimension of `Symp.dual S.hat` is `n + k`. -/
 theorem finrank_dual_hat (S : QuditStabCode p ι) :
@@ -795,25 +721,13 @@ noncomputable def distance (S : QuditStabCode p ι) : ℕ∞ :=
 
 /-- The distance condition in the symplectic space. -/
 theorem distGE_iff_symp {S : QuditStabCode p ι} {d : ℕ} :
-    S.DistGE d ↔ ∀ v ∈ Symp.dual S.hat, Symp.weight v < d → v ∈ S.hat := by
-  constructor
-  · intro h v hv hw
-    have h1 := h (GenPauli.ofSymp v)
-      (mem_normalizer_iff_toSymp.2 (by rwa [GenPauli.toSymp_ofSymp]))
-      (by rwa [GenPauli.weight_def, GenPauli.toSymp_ofSymp])
-    rwa [GenPauli.toSymp_ofSymp] at h1
-  · intro h P hP hw
-    exact h _ (mem_normalizer_iff_toSymp.1 hP) hw
+    S.DistGE d ↔ ∀ v ∈ Symp.dual S.hat, Symp.weight v < d → v ∈ S.hat :=
+  (forall_congr' fun _ => imp_congr_left mem_normalizer_iff_toSymp).trans
+    GenPauli.forall_weight_lt_iff_symp
 
 /-- `d ≤ S.distance` iff `S.DistGE d`. -/
-theorem le_distance_iff {S : QuditStabCode p ι} {d : ℕ} : (d : ℕ∞) ≤ S.distance ↔ S.DistGE d := by
-  rw [distance, le_iInf_iff, distGE_iff_symp]
-  constructor
-  · intro h v hv hw
-    by_contra hn
-    exact absurd (Nat.cast_le.1 (h ⟨v, hv, hn⟩)) (not_le.2 hw)
-  · rintro h ⟨v, hv, hn⟩
-    exact Nat.cast_le.2 (not_lt.1 fun hw => hn (h v hv hw))
+theorem le_distance_iff {S : QuditStabCode p ι} {d : ℕ} : (d : ℕ∞) ≤ S.distance ↔ S.DistGE d :=
+  ENat.natCast_le_iInf_and_not_iff.trans distGE_iff_symp.symm
 
 theorem DistGE.anti {S : QuditStabCode p ι} {d e : ℕ} (h : S.DistGE e) (hde : d ≤ e) :
     S.DistGE d :=
@@ -840,16 +754,11 @@ theorem distance_eq_top_iff {S : QuditStabCode p ι} : S.distance = ⊤ ↔ S.nu
     exact ⟨fun v => v.property.2 (h.le v.property.1)⟩
 
 theorem exists_inv_mul_toSymp_eq {P : QuditPauli p ι} {t : ℕ} (hP : P.weight ≤ 2 * t) :
-    ∃ E F : QuditPauli p ι, E.weight ≤ t ∧ F.weight ≤ t ∧ (E⁻¹ * F).toSymp = P.toSymp := by
-  obtain ⟨a, b, ha, hb, hab⟩ := Symp.exists_neg_add_eq_of_weight_le (GenPauli.weight_def P ▸ hP)
-  refine ⟨GenPauli.ofSymp a, GenPauli.ofSymp b, ?_, ?_, ?_⟩
-  · rwa [GenPauli.weight_def, GenPauli.toSymp_ofSymp]
-  · rwa [GenPauli.weight_def, GenPauli.toSymp_ofSymp]
-  · rw [GenPauli.toSymp_mul, GenPauli.toSymp_inv, GenPauli.toSymp_ofSymp,
-      GenPauli.toSymp_ofSymp, hab]
+    ∃ E F : QuditPauli p ι, E.weight ≤ t ∧ F.weight ≤ t ∧ (E⁻¹ * F).toSymp = P.toSymp :=
+  GenPauli.exists_inv_mul_toSymp_eq hP
 
-theorem weight_inv_mul_le (E F : QuditPauli p ι) : (E⁻¹ * F).weight ≤ E.weight + F.weight := by
-  simpa using GenPauli.weight_mul_le E⁻¹ F
+theorem weight_inv_mul_le (E F : QuditPauli p ι) : (E⁻¹ * F).weight ≤ E.weight + F.weight :=
+  GenPauli.weight_inv_mul_le E F
 
 /-- A qudit stabilizer has distance at least `2 * t + 1` iff it corrects all qudit Pauli
 operators of weight at most `t`. -/
@@ -876,19 +785,8 @@ def IsDegenerateFor (S : QuditStabCode p ι) (t : ℕ) : Prop :=
 
 theorem isDegenerateFor_iff {S : QuditStabCode p ι} {t : ℕ} :
     S.IsDegenerateFor t ↔ ∃ E F : QuditPauli p ι, E.weight ≤ t ∧ F.weight ≤ t ∧
-      E.toSymp ≠ F.toSymp ∧ (E⁻¹ * F).toSymp ∈ S.hat := by
-  constructor
-  · rintro ⟨P, hP, h1, hw⟩
-    obtain ⟨E, F, hE, hF, hEF⟩ := exists_inv_mul_toSymp_eq hw
-    refine ⟨E, F, hE, hF, fun he => h1 (S.eq_one_of_toSymp_eq_zero hP ?_), hEF ▸ toSymp_mem_hat hP⟩
-    rw [← hEF, GenPauli.toSymp_mul, GenPauli.toSymp_inv, he, neg_add_cancel]
-  · rintro ⟨E, F, hE, hF, hne, hm⟩
-    obtain ⟨P, hP, hPEF⟩ := mem_hat.1 hm
-    refine ⟨P, hP, fun h1 => hne ?_, ?_⟩
-    · rw [h1, GenPauli.toSymp_one, GenPauli.toSymp_mul, GenPauli.toSymp_inv] at hPEF
-      exact neg_add_eq_zero.1 hPEF.symm
-    · rw [GenPauli.weight_congr hPEF]
-      exact (weight_inv_mul_le E F).trans (by omega)
+      E.toSymp ≠ F.toSymp ∧ (E⁻¹ * F).toSymp ∈ S.hat :=
+  GenPauli.PhaseFree.exists_weight_le_iff S.trivial_scalar
 
 /-- Two qudit Pauli operators have the same syndrome with respect to a generating family `M` of `S`
 iff `E⁻¹ * F ∈ S.normalizer`. -/
@@ -1020,24 +918,12 @@ noncomputable def cssZDistance (C_X C_Z : LinearCode (ZMod p) ι) : ℕ∞ :=
   ⨅ z : {z : ι → ZMod p // z ∈ C_X.dual ∧ z ∉ C_Z}, (hammingNorm z.val : ℕ∞)
 
 theorem le_cssXDistance_iff {C_X C_Z : LinearCode (ZMod p) ι} {d : ℕ} :
-    (d : ℕ∞) ≤ cssXDistance C_X C_Z ↔ ∀ x ∈ C_Z.dual, hammingNorm x < d → x ∈ C_X := by
-  rw [cssXDistance, le_iInf_iff]
-  constructor
-  · intro h x hx hw
-    by_contra hn
-    exact absurd (Nat.cast_le.1 (h ⟨x, hx, hn⟩)) (not_le.2 hw)
-  · rintro h ⟨x, hx, hn⟩
-    exact Nat.cast_le.2 (not_lt.1 fun hw => hn (h x hx hw))
+    (d : ℕ∞) ≤ cssXDistance C_X C_Z ↔ ∀ x ∈ C_Z.dual, hammingNorm x < d → x ∈ C_X :=
+  ENat.natCast_le_iInf_and_not_iff
 
 theorem le_cssZDistance_iff {C_X C_Z : LinearCode (ZMod p) ι} {d : ℕ} :
-    (d : ℕ∞) ≤ cssZDistance C_X C_Z ↔ ∀ z ∈ C_X.dual, hammingNorm z < d → z ∈ C_Z := by
-  rw [cssZDistance, le_iInf_iff]
-  constructor
-  · intro h z hz hw
-    by_contra hn
-    exact absurd (Nat.cast_le.1 (h ⟨z, hz, hn⟩)) (not_le.2 hw)
-  · rintro h ⟨z, hz, hn⟩
-    exact Nat.cast_le.2 (not_lt.1 fun hw => hn (h z hz hw))
+    (d : ℕ∞) ≤ cssZDistance C_X C_Z ↔ ∀ z ∈ C_X.dual, hammingNorm z < d → z ∈ C_Z :=
+  ENat.natCast_le_iInf_and_not_iff
 
 /-- Distance predicate decomposition for a qudit CSS code. -/
 theorem distGE_ofCSS_iff {C_X C_Z : LinearCode (ZMod p) ι} (h : C_X ≤ C_Z.dual) {d : ℕ} :
@@ -1063,13 +949,9 @@ theorem distGE_ofCSS_iff {C_X C_Z : LinearCode (ZMod p) ι} (h : C_X ≤ C_Z.dua
 /-- The distance of a qudit CSS code is the minimum of its `X`-distance and `Z`-distance
 (Gottesman, Section 8.2). -/
 theorem distance_ofCSS {C_X C_Z : LinearCode (ZMod p) ι} (h : C_X ≤ C_Z.dual) :
-    (ofCSS h).distance = min (cssXDistance C_X C_Z) (cssZDistance C_X C_Z) := by
-  refine le_antisymm (ENat.forall_natCast_le_iff_le.1 fun d hd => ?_)
-    (ENat.forall_natCast_le_iff_le.1 fun d hd => ?_)
-  · rw [le_min_iff, le_cssXDistance_iff, le_cssZDistance_iff]
-    exact (distGE_ofCSS_iff h).1 (le_distance_iff.1 hd)
-  · rw [le_min_iff, le_cssXDistance_iff, le_cssZDistance_iff] at hd
-    exact le_distance_iff.2 ((distGE_ofCSS_iff h).2 hd)
+    (ofCSS h).distance = min (cssXDistance C_X C_Z) (cssZDistance C_X C_Z) :=
+  ENat.eq_of_forall_natCast_le_iff fun d => by
+    rw [le_min_iff, le_cssXDistance_iff, le_cssZDistance_iff, le_distance_iff, distGE_ofCSS_iff]
 
 /-- The distance of a qudit CSS code is bounded below by the minimum of the classical distances of
 `C_Z.dual` and `C_X.dual`. -/
@@ -1091,7 +973,7 @@ variable [DecidableEq ι]
 
 /-- The code space of a qudit stabilizer: the states fixed by every `QuditPauli.toMatrix P` with
 `P ∈ S` (Gottesman, Section 8.1.2, p. 127). -/
-def codeSpace (S : QuditStabCode p ι) : QCode (ι → ZMod p) :=
+noncomputable def codeSpace (S : QuditStabCode p ι) : QCode (ι → ZMod p) :=
   QuditPauli.fixedSpace (S : Set (QuditPauli p ι))
 
 theorem mem_codeSpace {S : QuditStabCode p ι} {ψ : (ι → ZMod p) → ℂ} :
@@ -1101,9 +983,7 @@ theorem mem_codeSpace {S : QuditStabCode p ι} {ψ : (ι → ZMod p) → ℂ} :
 theorem codeSpace_anti {S T : QuditStabCode p ι} (h : S ≤ T) : T.codeSpace ≤ S.codeSpace :=
   QuditPauli.fixedSpace_anti h
 
-@[simp] theorem codeSpace_bot : (⊥ : QuditStabCode p ι).codeSpace = ⊤ := by
-  refine eq_top_iff.2 fun ψ _ P hP => ?_
-  rw [mem_bot.1 hP, map_one, Matrix.one_mulVec]
+@[simp] theorem codeSpace_bot : (⊥ : QuditStabCode p ι).codeSpace = ⊤ := GenPauli.fixedSpace_bot
 
 open Classical in
 /-- The average of the matrices of the elements of a qudit stabilizer; this is the orthogonal
@@ -1122,12 +1002,9 @@ theorem projector_eq_projMatrix (S : QuditStabCode p ι) :
 
 /-- The dimension of the code space times `|S|` equals `p ^ n`. -/
 theorem finrank_codeSpace_mul_card (S : QuditStabCode p ι) :
-    Module.finrank ℂ S.codeSpace * Nat.card S = p ^ Fintype.card ι := by
-  have h := Matrix.finrank_mul_card_of_trace_eq_zero (S := S.toSubgroup) (Q := S.codeSpace)
-    QuditPauli.conjTranspose_toMatrix (fun _ => Iff.rfl) fun P hP hP1 => by
-      rw [QuditPauli.trace_toMatrix, ite_eq_right]
-      exact fun h0 => hP1 (S.eq_one_of_toSymp_eq_zero hP h0)
-  rwa [Fintype.card_fun, ZMod.card] at h
+    Module.finrank ℂ S.codeSpace * Nat.card S = p ^ Fintype.card ι :=
+  (GenPauli.PhaseFree.finrank_fixedSpace_mul_card S.trivial_scalar
+    (QuditPauli.isPrimitive_phaseChar_id p)).trans (by rw [ZMod.card])
 
 /-- The code space of a qudit stabilizer on `n` qudits with `r` independent generators has
 dimension `p ^ k`, where `r + k = n` (Gottesman, Section 8.1.2, p. 127). -/
@@ -1153,21 +1030,9 @@ theorem finrank_codeSpace_eq_one_iff (S : QuditStabCode p ι) :
 
 /-- The qudit Pauli operators fixing `S.codeSpace` are precisely the elements of `S`. -/
 theorem pauliStabilizer_codeSpace (S : QuditStabCode p ι) :
-    QCode.quditPauliStabilizer p S.codeSpace = S.toSubgroup := by
-  let S' : QuditStabCode p ι := QCode.quditStabCode p S.codeSpace S.codeSpace_ne_bot
-  have hle : S ≤ S' := fun P hP ψ hψ => hψ P hP
-  have hcs : S'.codeSpace = S.codeSpace :=
-    le_antisymm (codeSpace_anti hle) (QCode.le_fixedSpace_quditPauliStabilizer S.codeSpace)
-  have hnum : S'.numLogical = S.numLogical :=
-    Nat.pow_right_injective (Fact.out : p.Prime).two_le (by
-      dsimp only
-      rw [← finrank_codeSpace, ← finrank_codeSpace, hcs])
-  have hrank : S.rank = S'.rank := by
-    have h1 := S.rank_add_numLogical
-    have h2 := S'.rank_add_numLogical
-    omega
-  have hhat : S.hat = S'.hat := Submodule.eq_of_le_of_finrank_eq (hat_mono hle) hrank
-  exact (congrArg toSubgroup (eq_of_le_of_hat_le hle hhat.ge)).symm
+    QCode.quditPauliStabilizer p S.codeSpace = S.toSubgroup :=
+  GenPauli.PhaseFree.stabilizer_fixedSpace S.trivial_scalar
+    (QuditPauli.isPrimitive_phaseChar_id p) (QuditPauli.phaseChar_injective p)
 
 /-- A qudit stabilizer is uniquely determined by its code space. -/
 theorem codeSpace_injective :
@@ -1178,45 +1043,16 @@ theorem codeSpace_injective :
 /-- Elements of the normalizer preserve the code space. -/
 theorem toMatrix_mulVec_mem_codeSpace {S : QuditStabCode p ι} {N : QuditPauli p ι}
     (hN : N ∈ S.normalizer) {ψ : (ι → ZMod p) → ℂ} (hψ : ψ ∈ S.codeSpace) :
-    QuditPauli.toMatrix N *ᵥ ψ ∈ S.codeSpace := by
-  intro Q hQ
-  rw [Matrix.mulVec_mulVec, (GenPauli.toMatrix_commute (QuditPauli.phaseChar p) (hN Q hQ)).eq,
-    ← Matrix.mulVec_mulVec, hψ Q hQ]
+    QuditPauli.toMatrix N *ᵥ ψ ∈ S.codeSpace :=
+  GenPauli.toMatrix_mulVec_mem_fixedSpace hN hψ
 
 /-- A qudit Pauli operator is detectable by `S.codeSpace` exactly when it lies outside `N(S)` or
 lies in `S` up to phase (Gottesman, Theorem 8.2, p. 127). -/
 theorem toMatrix_mem_detectable_iff {S : QuditStabCode p ι} {P : QuditPauli p ι} :
     QuditPauli.toMatrix P ∈ QCode.detectable S.codeSpace ↔
-      (P ∈ S.normalizer → P.toSymp ∈ S.hat) := by
-  constructor
-  · rintro ⟨c, hc⟩ hP
-    obtain ⟨Q, hQ, htr⟩ := Matrix.exists_trace_ne_zero_of_compression_eq_smul (S := S.toSubgroup)
-      QuditPauli.conjTranspose_toMatrix (fun _ => Iff.rfl) S.codeSpace_ne_bot
-      (fun Q hQ => (GenPauli.toMatrix_commute _ (hP Q hQ)).eq) hc
-    rw [QuditPauli.trace_toMatrix, ne_eq, ite_eq_right_iff, Classical.not_imp,
-      GenPauli.toSymp_mul] at htr
-    rw [eq_neg_of_add_eq_zero_left htr.1, ← GenPauli.toSymp_inv]
-    exact toSymp_mem_hat (inv_mem hQ)
-  · intro h
-    by_cases hP : P ∈ S.normalizer
-    · obtain ⟨a, ha⟩ := toSymp_mem_hat_iff.1 (h hP)
-      refine ⟨QuditPauli.phaseChar p (-a), fun ψ _ φ hφ => ?_⟩
-      have hPa : P = GenPauli.scalar (-a) * (GenPauli.scalar a * P) := by
-        rw [← mul_assoc, ← GenPauli.scalar_add, neg_add_cancel, GenPauli.scalar_zero, one_mul]
-      rw [hPa, map_mul, QuditPauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul,
-        Matrix.smul_mulVec, hφ _ ha, dotProduct_smul, smul_eq_mul]
-    · rw [mem_normalizer] at hP
-      push Not at hP
-      obtain ⟨Q, hQ, hnc⟩ := hP
-      have hform : Symp.form Q.toSymp P.toSymp ≠ 0 := mt QuditPauli.commute_iff.2 hnc
-      set ω : ℂ := QuditPauli.phaseChar p (Symp.form Q.toSymp P.toSymp)
-      have hω_ne : ω ≠ 1 := fun h1 =>
-        hform (QuditPauli.phaseChar_injective p
-          (h1.trans (AddChar.map_zero_eq_one (QuditPauli.phaseChar p)).symm))
-      refine ⟨0, fun ψ hψ φ hφ => ?_⟩
-      rw [zero_mul]
-      exact Matrix.star_dotProduct_mulVec_eq_zero_of_phase hω_ne (GenPauli.toMatrix_mul_comm _ Q P)
-        (by rw [QuditPauli.conjTranspose_toMatrix]; exact hψ Q⁻¹ (inv_mem hQ)) (hφ Q hQ)
+      (P ∈ S.normalizer → P.toSymp ∈ S.hat) :=
+  GenPauli.PhaseFree.toMatrix_mem_detectable_iff S.trivial_scalar
+    (QuditPauli.isPrimitive_phaseChar_id p) (QuditPauli.phaseChar_injective p)
 
 /-- Detection of a set of qudit Pauli errors by `S.codeSpace` agrees with combinatorial detection
 (Gottesman, Theorem 8.2, p. 127). -/
@@ -1241,19 +1077,16 @@ theorem corrects_codeSpace_iff {S : QuditStabCode p ι} {𝓔 : Set (QuditPauli 
 /-- The Hilbert-space distance predicate of `S.codeSpace` agrees with `S.DistGE`
 (Gottesman, Theorem 8.2, p. 127). -/
 theorem distGE_codeSpace_iff {S : QuditStabCode p ι} {d : ℕ} :
-    QCode.DistGE (X := fun _ : ι => ZMod p) S.codeSpace d ↔ S.DistGE d := by
-  rw [QCode.distGE_iff_quditPauli]
-  exact forall_congr' fun _ => ⟨fun h hP hw => toMatrix_mem_detectable_iff.1 (h hw) hP,
-    fun h hw => toMatrix_mem_detectable_iff.2 fun hP => h hP hw⟩
+    QCode.DistGE (X := fun _ : ι => ZMod p) S.codeSpace d ↔ S.DistGE d :=
+  GenPauli.PhaseFree.distGE_fixedSpace_iff S.trivial_scalar
+    (QuditPauli.isPrimitive_phaseChar_id p) (QuditPauli.phaseChar_injective p)
 
 /-- The Hilbert-space distance of `S.codeSpace` equals the combinatorial distance `S.distance`
 (Gottesman, Theorem 8.2, p. 127). -/
 theorem distance_codeSpace (S : QuditStabCode p ι) :
-    QCode.distance (X := fun _ : ι => ZMod p) S.codeSpace = S.distance := by
-  refine le_antisymm (ENat.forall_natCast_le_iff_le.1 fun d hd => ?_)
-    (ENat.forall_natCast_le_iff_le.1 fun d hd => ?_)
-  · exact le_distance_iff.2 (distGE_codeSpace_iff.1 (QCode.le_distance_iff.1 hd))
-  · exact QCode.le_distance_iff.2 (distGE_codeSpace_iff.2 (le_distance_iff.1 hd))
+    QCode.distance (X := fun _ : ι => ZMod p) S.codeSpace = S.distance :=
+  ENat.eq_of_forall_natCast_le_iff fun _ => by
+    rw [QCode.le_distance_iff, distGE_codeSpace_iff, le_distance_iff]
 
 /-- A qudit stabilizer on `n` qudits with `k` logical qudits and distance at least `d` defines an
 `((n, p ^ k, d))_p` quantum code. -/

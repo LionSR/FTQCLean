@@ -469,24 +469,12 @@ noncomputable def zDistance (C : CSSCode ι) : ℕ∞ :=
   ⨅ z : {z : ι → F2 // z ∈ C.C_X.dual ∧ z ∉ C.C_Z}, (hammingNorm z.val : ℕ∞)
 
 /-- `d ≤ C.xDistance` if and only if `C.XDistGE d`. -/
-theorem le_xDistance_iff {C : CSSCode ι} {d : ℕ} : (d : ℕ∞) ≤ C.xDistance ↔ C.XDistGE d := by
-  rw [xDistance, le_iInf_iff, XDistGE]
-  constructor
-  · intro h x hx hw
-    by_contra hn
-    exact absurd (Nat.cast_le.1 (h ⟨x, hx, hn⟩)) (not_le.2 hw)
-  · rintro h ⟨x, hx, hn⟩
-    exact Nat.cast_le.2 (not_lt.1 fun hw => hn (h x hx hw))
+theorem le_xDistance_iff {C : CSSCode ι} {d : ℕ} : (d : ℕ∞) ≤ C.xDistance ↔ C.XDistGE d :=
+  ENat.natCast_le_iInf_and_not_iff
 
 /-- `d ≤ C.zDistance` if and only if `C.ZDistGE d`. -/
-theorem le_zDistance_iff {C : CSSCode ι} {d : ℕ} : (d : ℕ∞) ≤ C.zDistance ↔ C.ZDistGE d := by
-  rw [zDistance, le_iInf_iff, ZDistGE]
-  constructor
-  · intro h z hz hw
-    by_contra hn
-    exact absurd (Nat.cast_le.1 (h ⟨z, hz, hn⟩)) (not_le.2 hw)
-  · rintro h ⟨z, hz, hn⟩
-    exact Nat.cast_le.2 (not_lt.1 fun hw => hn (h z hz hw))
+theorem le_zDistance_iff {C : CSSCode ι} {d : ℕ} : (d : ℕ∞) ≤ C.zDistance ↔ C.ZDistGE d :=
+  ENat.natCast_le_iInf_and_not_iff
 
 /-- A CSS code has stabilizer distance at least `d` if and only if both its `X`-distance and its
 `Z`-distance are at least `d`. -/

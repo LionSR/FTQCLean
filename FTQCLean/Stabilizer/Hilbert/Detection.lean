@@ -47,32 +47,8 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {S : StabCode ι}
 /-- A Pauli operator is detectable by the code of a stabilizer `S` exactly when it is outside
 the normalizer `N(S)` or an element of `S` up to phase (Gottesman, Theorem 3.4, p. 50). -/
 theorem toMatrix_mem_detectable_iff {P : Pauli ι} :
-    toMatrix P ∈ QCode.detectable S.codeSpace ↔ (P ∈ S.normalizer → P.toSymp ∈ S.hat) := by
-  constructor
-  · rintro ⟨c, hc⟩ hP
-    obtain ⟨Q, hQ, htr⟩ := Matrix.exists_trace_ne_zero_of_compression_eq_smul (S := S.toSubgroup)
-      conjTranspose_toMatrix (fun _ => Iff.rfl) S.codeSpace_ne_bot
-      (fun Q hQ => (GenPauli.toMatrix_commute _ (hP Q hQ)).eq) hc
-    rw [Pauli.trace_toMatrix, ne_eq, ite_eq_right_iff, Classical.not_imp, GenPauli.toSymp_mul]
-      at htr
-    rw [eq_neg_of_add_eq_zero_left htr.1, ← GenPauli.toSymp_inv]
-    exact toSymp_mem_hat (inv_mem hQ)
-  · intro h
-    by_cases hP : P ∈ S.normalizer
-    · obtain ⟨a, ha⟩ := toSymp_mem_hat_iff.1 (h hP)
-      refine ⟨Complex.I ^ (-a).val, fun ψ _ φ hφ => ?_⟩
-      have hPa : P = scalar (-a) * (scalar a * P) := by
-        rw [← mul_assoc, ← GenPauli.scalar_add, neg_add_cancel, GenPauli.scalar_zero, one_mul]
-      rw [hPa, map_mul, toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_mulVec,
-        hφ _ ha, dotProduct_smul, smul_eq_mul]
-    · obtain ⟨M, hM⟩ := S.exists_isBasis
-      refine ⟨0, fun ψ hψ φ hφ => ?_⟩
-      rw [zero_mul]
-      refine star_dotProduct_eq_zero_of_mem_syndromeSpace hM.isGeneratedBy.isHermitian
-        (Ne.symm (mt hM.isGeneratedBy.syndrome_eq_zero_iff.1 hP))
-        (hM.isGeneratedBy.syndromeSpace_zero.symm ▸ hψ) ?_
-      rw [hM.isGeneratedBy.syndromeSpace_syndrome, codeSpace_conj]
-      exact Submodule.mem_map_of_mem hφ
+    toMatrix P ∈ QCode.detectable S.codeSpace ↔ (P ∈ S.normalizer → P.toSymp ∈ S.hat) :=
+  S.phaseFree.toMatrix_mem_detectable_iff isPrimitive_phaseChar_toPhase phaseChar_injective
 
 /-- The code of a stabilizer detects a set of Pauli errors exactly when the stabilizer detects
 it in the combinatorial sense (Gottesman, Theorem 3.4, p. 50). -/
@@ -98,20 +74,16 @@ theorem corrects_codeSpace_iff {𝓔 : Set (Pauli ι)} :
 /-- The code space of a stabilizer has distance at least `d` exactly when the stabilizer has
 (Gottesman, Theorem 3.4, p. 50). -/
 theorem distGE_codeSpace_iff {d : ℕ} :
-    QCode.DistGE (X := fun _ : ι => F2) S.codeSpace d ↔ S.DistGE d := by
-  rw [QCode.distGE_iff_pauli]
-  exact forall_congr' fun P => ⟨fun h hP hw => toMatrix_mem_detectable_iff.1 (h hw) hP,
-    fun h hw => toMatrix_mem_detectable_iff.2 fun hP => h hP hw⟩
+    QCode.DistGE (X := fun _ : ι => F2) S.codeSpace d ↔ S.DistGE d :=
+  S.phaseFree.distGE_fixedSpace_iff isPrimitive_phaseChar_toPhase phaseChar_injective
 
 /-- The distance of the code space of a stabilizer is the distance of the stabilizer: the least
 weight of an element of `N(S)` that is not in `S` up to phase (Gottesman, Theorem 3.4,
 p. 50). Both are `⊤` when no qubit is encoded. -/
 theorem distance_codeSpace (S : StabCode ι) :
-    QCode.distance (X := fun _ : ι => F2) S.codeSpace = S.distance := by
-  refine le_antisymm (ENat.forall_natCast_le_iff_le.1 fun d hd => ?_)
-    (ENat.forall_natCast_le_iff_le.1 fun d hd => ?_)
-  · exact le_distance_iff.2 (distGE_codeSpace_iff.1 (QCode.le_distance_iff.1 hd))
-  · exact QCode.le_distance_iff.2 (distGE_codeSpace_iff.2 (le_distance_iff.1 hd))
+    QCode.distance (X := fun _ : ι => F2) S.codeSpace = S.distance :=
+  ENat.eq_of_forall_natCast_le_iff fun _ => by
+    rw [QCode.le_distance_iff, distGE_codeSpace_iff, le_distance_iff]
 
 /-- A stabilizer on `n` qubits with `k` encoded qubits and distance at least `d` gives an
 `((n, 2 ^ k, d))` code, which the book writes `[[n, k, d]]` (Gottesman, Notation 3.8, p. 51). -/

@@ -519,14 +519,8 @@ theorem dressedDistGE_iff_symp {C : SubsystemCode ι} {d : ℕ} :
 
 /-- `d ≤ C.dressedDistance` if and only if `C.DressedDistGE d`. -/
 theorem le_dressedDistance_iff {C : SubsystemCode ι} {d : ℕ} :
-    (d : ℕ∞) ≤ C.dressedDistance ↔ C.DressedDistGE d := by
-  rw [dressedDistance, le_iInf_iff, dressedDistGE_iff_symp]
-  constructor
-  · intro h v hv hw
-    by_contra hn
-    exact absurd (Nat.cast_le.1 (h ⟨v, hv, hn⟩)) (not_le.2 hw)
-  · rintro h ⟨v, hv, hn⟩
-    exact Nat.cast_le.2 (not_lt.1 fun hw => hn (h v hv hw))
+    (d : ℕ∞) ≤ C.dressedDistance ↔ C.DressedDistGE d :=
+  ENat.natCast_le_iInf_and_not_iff.trans dressedDistGE_iff_symp.symm
 
 theorem DressedDistGE.anti {C : SubsystemCode ι} {d e : ℕ} (h : C.DressedDistGE e) (hde : d ≤ e) :
     C.DressedDistGE d :=
@@ -629,14 +623,8 @@ theorem bareDistGE_iff_symp {C : SubsystemCode ι} {d : ℕ} :
 
 /-- `d ≤ C.bareDistance` if and only if `C.BareDistGE d`. -/
 theorem le_bareDistance_iff {C : SubsystemCode ι} {d : ℕ} :
-    (d : ℕ∞) ≤ C.bareDistance ↔ C.BareDistGE d := by
-  rw [bareDistance, le_iInf_iff, bareDistGE_iff_symp]
-  constructor
-  · intro h v hv hw
-    by_contra hn
-    exact absurd (Nat.cast_le.1 (h ⟨v, hv, hn⟩)) (not_le.2 hw)
-  · rintro h ⟨v, hv, hn⟩
-    exact Nat.cast_le.2 (not_lt.1 fun hw => hn (h v hv hw))
+    (d : ℕ∞) ≤ C.bareDistance ↔ C.BareDistGE d :=
+  ENat.natCast_le_iInf_and_not_iff.trans bareDistGE_iff_symp.symm
 
 /-- The bare distance is `⊤` if and only if `k = 0`. -/
 theorem bareDistance_eq_top_iff {C : SubsystemCode ι} :

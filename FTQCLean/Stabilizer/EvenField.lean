@@ -119,15 +119,8 @@ theorem toMatrix_mul_comm (P Q : EvenFieldPauli F ι) :
   GenPauli.toMatrix_mul_comm _ P Q
 
 /-- The space of states fixed by every Pauli operator in the set `T`. -/
-def fixedSpace (T : Set (EvenFieldPauli F ι)) : QCode (ι → F) where
-  carrier := {ψ | ∀ P ∈ T, toMatrix P *ᵥ ψ = ψ}
-  add_mem' := by
-    intro a b ha hb P hP
-    rw [Matrix.mulVec_add, ha P hP, hb P hP]
-  zero_mem' := fun P _ => Matrix.mulVec_zero _
-  smul_mem' := by
-    intro c a ha P hP
-    rw [Matrix.mulVec_smul, ha P hP]
+def fixedSpace (T : Set (EvenFieldPauli F ι)) : QCode (ι → F) :=
+  GenPauli.fixedSpace Pauli.phaseChar T
 
 theorem mem_fixedSpace {T : Set (EvenFieldPauli F ι)} {ψ : (ι → F) → ℂ} :
     ψ ∈ fixedSpace T ↔ ∀ P ∈ T, toMatrix P *ᵥ ψ = ψ :=
@@ -135,19 +128,13 @@ theorem mem_fixedSpace {T : Set (EvenFieldPauli F ι)} {ψ : (ι → F) → ℂ}
 
 theorem fixedSpace_anti {T T' : Set (EvenFieldPauli F ι)} (h : T ⊆ T') :
     fixedSpace T' ≤ fixedSpace T :=
-  fun _ hψ P hP => hψ P (h hP)
+  GenPauli.fixedSpace_anti h
 
 /-- No nonzero state is fixed by a nontrivial phase `i^a I`. -/
 theorem fixedSpace_eq_bot_of_scalar_mem {T : Set (EvenFieldPauli F ι)} {a : ZMod 4}
-    (ha : a ≠ 0) (h : (GenPauli.scalar a : EvenFieldPauli F ι) ∈ T) : fixedSpace T = ⊥ := by
-  refine eq_bot_iff.2 fun ψ hψ => ?_
-  have h1 := hψ (GenPauli.scalar a) h
-  rw [toMatrix_scalar, Matrix.smul_mulVec, Matrix.one_mulVec] at h1
-  have hne : Pauli.phaseChar a ≠ 1 := fun h' =>
-    ha (Pauli.phaseChar_injective (h'.trans (AddChar.map_zero_eq_one Pauli.phaseChar).symm))
-  have hsub : (Pauli.phaseChar a - 1) • ψ = 0 := by
-    rw [sub_smul, one_smul, h1, sub_self]
-  exact (Submodule.mem_bot ℂ).2 ((smul_eq_zero.1 hsub).resolve_left (sub_ne_zero.2 hne))
+    (ha : a ≠ 0) (h : (GenPauli.scalar a : EvenFieldPauli F ι) ∈ T) : fixedSpace T = ⊥ :=
+  GenPauli.fixedSpace_eq_bot_of_scalar_mem
+    (fun h1 => ha (Pauli.phaseChar_injective (h1.trans (AddChar.map_zero_eq_one _).symm))) h
 
 /-- The Pauli matrices over `F` of weight at most `t` span the operators on at most `t`
 registers. -/
@@ -167,33 +154,13 @@ variable {F : Type*} [Field F] [Fintype F] [DecidableEq F] [Algebra (ZMod 2) F]
 operator over `F` of weight less than `d` is detectable. -/
 theorem distGE_iff_evenFieldPauli {Q : QCode (ι → F)} {d : ℕ} :
     DistGE (X := fun _ : ι => F) Q d ↔
-      ∀ P : EvenFieldPauli F ι, P.weight < d → EvenFieldPauli.toMatrix P ∈ detectable Q := by
-  cases d with
-  | zero => exact ⟨fun _ _ h => absurd h (Nat.not_lt_zero _), fun _ => distGE_zero Q⟩
-  | succ d =>
-    rw [distGE_succ_iff_siteErrors_le, ← EvenFieldPauli.span_toMatrix_weight_le,
-      Submodule.span_le]
-    constructor
-    · intro h P hP
-      exact h ⟨P, Nat.le_of_lt_succ hP, rfl⟩
-    · rintro h _ ⟨P, hP, rfl⟩
-      exact h P (Nat.lt_succ_of_le hP)
+      ∀ P : EvenFieldPauli F ι, P.weight < d → EvenFieldPauli.toMatrix P ∈ detectable Q :=
+  distGE_iff_genPauli Pauli.phaseChar (EvenFieldPauli.isPrimitive_phaseChar_trace F)
 
 /-- The `GF(2 ^ m)` stabilizer `S(Q)` of a subspace `Q`: the Pauli operators over `F` fixing
 every state of `Q` (Gottesman, Definition 8.6, eq. (8.50), p. 132). -/
-def evenFieldPauliStabilizer (Q : QCode (ι → F)) : Subgroup (EvenFieldPauli F ι) where
-  carrier := {P | ∀ ψ ∈ Q, EvenFieldPauli.toMatrix P *ᵥ ψ = ψ}
-  mul_mem' := by
-    intro P P' hP hP' ψ hψ
-    rw [map_mul, ← Matrix.mulVec_mulVec, hP' ψ hψ, hP ψ hψ]
-  one_mem' := by
-    intro ψ _
-    rw [map_one, Matrix.one_mulVec]
-  inv_mem' := by
-    intro P hP ψ hψ
-    have h : EvenFieldPauli.toMatrix P⁻¹ *ᵥ (EvenFieldPauli.toMatrix P *ᵥ ψ) = ψ := by
-      rw [Matrix.mulVec_mulVec, ← map_mul, inv_mul_cancel, map_one, Matrix.one_mulVec]
-    rwa [hP ψ hψ] at h
+def evenFieldPauliStabilizer (Q : QCode (ι → F)) : Subgroup (EvenFieldPauli F ι) :=
+  GenPauli.stabilizer Pauli.phaseChar _ Q
 
 theorem mem_evenFieldPauliStabilizer {Q : QCode (ι → F)} {P : EvenFieldPauli F ι} :
     P ∈ evenFieldPauliStabilizer Q ↔ ∀ ψ ∈ Q, EvenFieldPauli.toMatrix P *ᵥ ψ = ψ :=
@@ -205,13 +172,9 @@ theorem le_fixedSpace_evenFieldPauliStabilizer (Q : QCode (ι → F)) :
 
 /-- A nontrivial phase stabilizes `Q` only if `Q = ⊥`. -/
 theorem scalar_mem_evenFieldPauliStabilizer_iff {Q : QCode (ι → F)} {a : ZMod 4} (ha : a ≠ 0) :
-    (GenPauli.scalar a : EvenFieldPauli F ι) ∈ evenFieldPauliStabilizer Q ↔ Q = ⊥ := by
-  constructor
-  · intro h
-    exact eq_bot_iff.2 ((le_fixedSpace_evenFieldPauliStabilizer Q).trans
-      (EvenFieldPauli.fixedSpace_eq_bot_of_scalar_mem ha h).le)
-  · rintro rfl ψ hψ
-    rw [(Submodule.mem_bot ℂ).1 hψ, Matrix.mulVec_zero]
+    (GenPauli.scalar a : EvenFieldPauli F ι) ∈ evenFieldPauliStabilizer Q ↔ Q = ⊥ :=
+  GenPauli.scalar_mem_stabilizer_iff fun h1 =>
+    ha (Pauli.phaseChar_injective (h1.trans (AddChar.map_zero_eq_one _).symm))
 
 end QCode
 
@@ -236,9 +199,7 @@ variable {F : Type*} [Field F] [Fintype F] [DecidableEq F] [Algebra (ZMod 2) F]
 a nonzero subspace is a `GF(2 ^ m)` stabilizer. -/
 def evenFieldStabCode (Q : QCode (ι → F)) (hQ : Q ≠ ⊥) : EvenFieldStabCode F ι where
   toSubgroup := evenFieldPauliStabilizer Q
-  trivial_scalar a ha := by
-    by_contra h0
-    exact hQ ((scalar_mem_evenFieldPauliStabilizer_iff h0).1 ha)
+  trivial_scalar := GenPauli.phaseFree_stabilizer Pauli.phaseChar_injective hQ
 
 end QCode
 
@@ -282,31 +243,20 @@ instance : Bot (EvenFieldStabCode F ι) :=
 /-- The only element of a `GF(2 ^ m)` stabilizer with trivial symplectic vector is the
 identity. -/
 theorem eq_one_of_toSymp_eq_zero (S : EvenFieldStabCode F ι) {P : EvenFieldPauli F ι}
-    (hP : P ∈ S) (h : P.toSymp = 0) : P = 1 := by
-  have hsc := GenPauli.toSymp_eq_zero_iff.1 h
-  have ha : P.phase = 0 := S.trivial_scalar P.phase (hsc ▸ hP)
-  rw [hsc, ha, GenPauli.scalar_zero]
+    (hP : P ∈ S) (h : P.toSymp = 0) : P = 1 :=
+  GenPauli.PhaseFree.eq_one_of_toSymp_eq_zero S.trivial_scalar hP h
 
 /-- A `GF(2 ^ m)` stabilizer is abelian: the commutator of two of its elements is the sign
 `(-1)^(tr (form P Q))`, which must be trivial since `-I ∉ S` (Gottesman, Definition 8.6 and
 Proposition 8.5, pp. 132-133). -/
 theorem commute (S : EvenFieldStabCode F ι) {P Q : EvenFieldPauli F ι} (hP : P ∈ S)
-    (hQ : Q ∈ S) : Commute P Q := by
-  rw [GenPauli.commute_iff]
-  apply S.trivial_scalar
-  have hcomm : (GenPauli.scalar
-      ((F2.toPhase.comp (Algebra.trace (ZMod 2) F).toAddMonoidHom)
-        (Symp.form P.toSymp Q.toSymp)) : EvenFieldPauli F ι) = P * Q * (Q * P)⁻¹ := by
-    rw [GenPauli.mul_eq_scalar_mul_mul P Q, mul_inv_cancel_right]
-  rw [hcomm]
-  exact mul_mem (mul_mem hP hQ) (inv_mem (mul_mem hQ hP))
+    (hQ : Q ∈ S) : Commute P Q :=
+  GenPauli.PhaseFree.commute S.trivial_scalar hP hQ
 
 /-- Two elements of a `GF(2 ^ m)` stabilizer with the same symplectic vector are equal. -/
 theorem eq_of_toSymp_eq (S : EvenFieldStabCode F ι) {P Q : EvenFieldPauli F ι} (hP : P ∈ S)
-    (hQ : Q ∈ S) (h : P.toSymp = Q.toSymp) : P = Q := by
-  have h1 : (P⁻¹ * Q).toSymp = 0 := by
-    rw [GenPauli.toSymp_mul, GenPauli.toSymp_inv, h, neg_add_cancel]
-  exact inv_mul_eq_one.1 (S.eq_one_of_toSymp_eq_zero (mul_mem (inv_mem hP) hQ) h1)
+    (hQ : Q ∈ S) (h : P.toSymp = Q.toSymp) : P = Q :=
+  GenPauli.PhaseFree.eq_of_toSymp_eq S.trivial_scalar hP hQ h
 
 /-! #### The symplectic image -/
 
@@ -325,14 +275,8 @@ theorem toSymp_mem_hat {S : EvenFieldStabCode F ι} {P : EvenFieldPauli F ι} (h
 
 /-- A Pauli operator has symplectic vector in `S.hat` iff it lies in `S` up to a phase. -/
 theorem toSymp_mem_hat_iff {S : EvenFieldStabCode F ι} {P : EvenFieldPauli F ι} :
-    P.toSymp ∈ S.hat ↔ ∃ a : ZMod 4, GenPauli.scalar a * P ∈ S := by
-  constructor
-  · rintro ⟨Q, hQ, h⟩
-    obtain ⟨a, rfl⟩ := GenPauli.toSymp_eq_iff.1 h.symm
-    exact ⟨a, hQ⟩
-  · rintro ⟨a, ha⟩
-    have h := toSymp_mem_hat ha
-    rwa [GenPauli.toSymp_mul, GenPauli.toSymp_scalar, zero_add] at h
+    P.toSymp ∈ S.hat ↔ ∃ a : ZMod 4, GenPauli.scalar a * P ∈ S :=
+  GenPauli.toSymp_mem_toSympAddSubgroup_iff
 
 /-- The symplectic image of a `GF(2 ^ m)` stabilizer is isotropic for the trace form
 (Gottesman, eq. (8.39), p. 130). -/
@@ -348,10 +292,8 @@ theorem hat_mono {S T : EvenFieldStabCode F ι} (h : S ≤ T) : S.hat ≤ T.hat 
 
 /-- A stabilizer contained in another with the same symplectic image is equal to it. -/
 theorem eq_of_le_of_hat_le {S T : EvenFieldStabCode F ι} (h : S ≤ T) (h' : T.hat ≤ S.hat) :
-    S = T := by
-  refine le_antisymm h fun P hP => ?_
-  obtain ⟨Q, hQ, hQP⟩ := h' (toSymp_mem_hat hP)
-  rwa [← T.eq_of_toSymp_eq (h hQ) hP hQP]
+    S = T :=
+  toSubgroup_injective (GenPauli.PhaseFree.eq_of_le_of_toSymp_le T.trivial_scalar h h')
 
 @[simp] theorem hat_bot : (⊥ : EvenFieldStabCode F ι).hat = ⊥ := by
   ext v
@@ -423,25 +365,13 @@ def distance (S : EvenFieldStabCode F ι) : ℕ∞ :=
   ⨅ v : {v : Symp ι F // v ∈ Symp.traceDual 2 S.hat ∧ v ∉ S.hat}, (Symp.weight v.val : ℕ∞)
 
 theorem distGE_iff_symp {S : EvenFieldStabCode F ι} {d : ℕ} :
-    S.DistGE d ↔ ∀ v ∈ Symp.traceDual 2 S.hat, Symp.weight v < d → v ∈ S.hat := by
-  constructor
-  · intro h v hv hw
-    have h1 := h (GenPauli.ofSymp v)
-      (mem_normalizer_iff_toSymp.2 (by rwa [GenPauli.toSymp_ofSymp]))
-      (by rwa [GenPauli.weight_def, GenPauli.toSymp_ofSymp])
-    rwa [GenPauli.toSymp_ofSymp] at h1
-  · intro h P hP hw
-    exact h _ (mem_normalizer_iff_toSymp.1 hP) hw
+    S.DistGE d ↔ ∀ v ∈ Symp.traceDual 2 S.hat, Symp.weight v < d → v ∈ S.hat :=
+  (forall_congr' fun _ => imp_congr_left mem_normalizer_iff_toSymp).trans
+    GenPauli.forall_weight_lt_iff_symp
 
 theorem le_distance_iff {S : EvenFieldStabCode F ι} {d : ℕ} :
-    (d : ℕ∞) ≤ S.distance ↔ S.DistGE d := by
-  rw [distance, le_iInf_iff, distGE_iff_symp]
-  constructor
-  · intro h v hv hw
-    by_contra hn
-    exact absurd (Nat.cast_le.1 (h ⟨v, hv, hn⟩)) (not_le.2 hw)
-  · rintro h ⟨v, hv, hn⟩
-    exact Nat.cast_le.2 (not_lt.1 fun hw => hn (h v hv hw))
+    (d : ℕ∞) ≤ S.distance ↔ S.DistGE d :=
+  ENat.natCast_le_iInf_and_not_iff.trans distGE_iff_symp.symm
 
 /-- The distance is at most the weight of every element of the trace dual outside `S.hat`. -/
 theorem distance_le_weight {S : EvenFieldStabCode F ι} {v : Symp ι F}
@@ -471,9 +401,7 @@ theorem codeSpace_anti {S T : EvenFieldStabCode F ι} (h : S ≤ T) :
     T.codeSpace ≤ S.codeSpace :=
   EvenFieldPauli.fixedSpace_anti h
 
-@[simp] theorem codeSpace_bot : (⊥ : EvenFieldStabCode F ι).codeSpace = ⊤ := by
-  refine eq_top_iff.2 fun ψ _ P hP => ?_
-  rw [mem_bot.1 hP, map_one, Matrix.one_mulVec]
+@[simp] theorem codeSpace_bot : (⊥ : EvenFieldStabCode F ι).codeSpace = ⊤ := GenPauli.fixedSpace_bot
 
 open Classical in
 /-- The group average of the matrices of a `GF(2 ^ m)` stabilizer (Gottesman, eq. (8.54),
@@ -492,19 +420,14 @@ theorem projector_eq_projMatrix (S : EvenFieldStabCode F ι) :
 /-- **Dimension of the code space**: `dim T(S) * |S| = q ^ n` (Gottesman, Proposition 8.5 and
 the discussion after Theorem 8.6, pp. 132-133, for even `q`). -/
 theorem finrank_codeSpace_mul_card (S : EvenFieldStabCode F ι) :
-    Module.finrank ℂ S.codeSpace * Nat.card S = Fintype.card F ^ Fintype.card ι := by
-  have h := Matrix.finrank_mul_card_of_trace_eq_zero (S := S.toSubgroup) (Q := S.codeSpace)
-    EvenFieldPauli.conjTranspose_toMatrix (fun _ => Iff.rfl) fun P hP hP1 => by
-      rw [EvenFieldPauli.trace_toMatrix, ite_eq_right]
-      exact fun h0 => hP1 (S.eq_one_of_toSymp_eq_zero hP h0)
-  rwa [Fintype.card_fun] at h
+    Module.finrank ℂ S.codeSpace * Nat.card S = Fintype.card F ^ Fintype.card ι :=
+  GenPauli.PhaseFree.finrank_fixedSpace_mul_card S.trivial_scalar
+    (EvenFieldPauli.isPrimitive_phaseChar_trace F)
 
 /-- The code space of a `GF(2 ^ m)` stabilizer is nonzero. -/
-theorem codeSpace_ne_bot (S : EvenFieldStabCode F ι) : S.codeSpace ≠ ⊥ := by
-  intro h
-  have h1 := S.finrank_codeSpace_mul_card
-  rw [h, finrank_bot, zero_mul] at h1
-  exact (pow_pos Fintype.card_pos _).ne h1
+theorem codeSpace_ne_bot (S : EvenFieldStabCode F ι) : S.codeSpace ≠ ⊥ :=
+  GenPauli.PhaseFree.fixedSpace_ne_bot S.trivial_scalar
+    (EvenFieldPauli.isPrimitive_phaseChar_trace F)
 
 /-- The dimension of the code space in units of `2`: if `|F| = 2 ^ m`, then
 `dim T(S) = 2 ^ (m n - r)` and `r ≤ m n` (Gottesman, discussion after Theorem 8.6, p. 133). -/
@@ -525,20 +448,9 @@ theorem finrank_codeSpace (S : EvenFieldStabCode F ι) :
 /-- **Gottesman Proposition 8.5, second part** (p. 133), for even `q`: the stabilizer of the
 code space of a `GF(2 ^ m)` stabilizer is the stabilizer itself, `S(T(S)) = S`. -/
 theorem evenFieldPauliStabilizer_codeSpace (S : EvenFieldStabCode F ι) :
-    QCode.evenFieldPauliStabilizer S.codeSpace = S.toSubgroup := by
-  classical
-  let S' : EvenFieldStabCode F ι := QCode.evenFieldStabCode S.codeSpace S.codeSpace_ne_bot
-  have hle : S.toSubgroup ≤ S'.toSubgroup := fun P hP ψ hψ => hψ P hP
-  have hcs : S'.codeSpace = S.codeSpace :=
-    le_antisymm (codeSpace_anti hle) (QCode.le_fixedSpace_evenFieldPauliStabilizer S.codeSpace)
-  have hcard : Nat.card S'.toSubgroup = Nat.card S.toSubgroup := by
-    have h1 := S.finrank_codeSpace_mul_card
-    have h2 := S'.finrank_codeSpace_mul_card
-    rw [hcs] at h2
-    have hpos : 0 < Module.finrank ℂ S.codeSpace :=
-      Nat.pos_of_ne_zero fun h0 => S.codeSpace_ne_bot (Submodule.finrank_eq_zero.1 h0)
-    exact Nat.eq_of_mul_eq_mul_left hpos (h2.trans h1.symm)
-  exact (Subgroup.eq_of_le_of_card_ge hle hcard.le).symm
+    QCode.evenFieldPauliStabilizer S.codeSpace = S.toSubgroup :=
+  GenPauli.PhaseFree.stabilizer_fixedSpace S.trivial_scalar
+    (EvenFieldPauli.isPrimitive_phaseChar_trace F) Pauli.phaseChar_injective
 
 /-- A `GF(2 ^ m)` stabilizer is determined by its code space. -/
 theorem codeSpace_injective :
@@ -549,66 +461,31 @@ theorem codeSpace_injective :
 /-- Elements of the normalizer preserve the code space. -/
 theorem toMatrix_mulVec_mem_codeSpace {S : EvenFieldStabCode F ι} {N : EvenFieldPauli F ι}
     (hN : N ∈ S.normalizer) {ψ : (ι → F) → ℂ} (hψ : ψ ∈ S.codeSpace) :
-    EvenFieldPauli.toMatrix N *ᵥ ψ ∈ S.codeSpace := by
-  intro Q hQ
-  rw [Matrix.mulVec_mulVec, (GenPauli.toMatrix_commute Pauli.phaseChar (hN Q hQ)).eq,
-    ← Matrix.mulVec_mulVec, hψ Q hQ]
+    EvenFieldPauli.toMatrix N *ᵥ ψ ∈ S.codeSpace :=
+  GenPauli.toMatrix_mulVec_mem_fixedSpace hN hψ
 
 /-- **Detectable Pauli errors** of a `GF(2 ^ m)` stabilizer code: a Pauli operator is
 detectable by `T(S)` exactly when it lies outside `N(S)` or in `S` up to phase (Gottesman,
 Theorem 8.6 and the discussion of prime-power dimensions after it, pp. 132-133). -/
 theorem toMatrix_mem_detectable_iff {S : EvenFieldStabCode F ι} {P : EvenFieldPauli F ι} :
     EvenFieldPauli.toMatrix P ∈ QCode.detectable S.codeSpace ↔
-      (P ∈ S.normalizer → P.toSymp ∈ S.hat) := by
-  constructor
-  · rintro ⟨c, hc⟩ hP
-    obtain ⟨Q, hQ, htr⟩ := Matrix.exists_trace_ne_zero_of_compression_eq_smul (S := S.toSubgroup)
-      EvenFieldPauli.conjTranspose_toMatrix (fun _ => Iff.rfl) S.codeSpace_ne_bot
-      (fun Q hQ => (GenPauli.toMatrix_commute _ (hP Q hQ)).eq) hc
-    rw [EvenFieldPauli.trace_toMatrix, ne_eq, ite_eq_right_iff, Classical.not_imp,
-      GenPauli.toSymp_mul] at htr
-    rw [eq_neg_of_add_eq_zero_left htr.1, ← GenPauli.toSymp_inv]
-    exact toSymp_mem_hat (inv_mem hQ)
-  · intro h
-    by_cases hP : P ∈ S.normalizer
-    · obtain ⟨a, ha⟩ := toSymp_mem_hat_iff.1 (h hP)
-      refine ⟨Pauli.phaseChar (-a), fun ψ _ φ hφ => ?_⟩
-      have hPa : P = GenPauli.scalar (-a) * (GenPauli.scalar a * P) := by
-        rw [← mul_assoc, ← GenPauli.scalar_add, neg_add_cancel, GenPauli.scalar_zero, one_mul]
-      rw [hPa, map_mul, EvenFieldPauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul,
-        Matrix.smul_mulVec, hφ _ ha, dotProduct_smul, smul_eq_mul]
-    · rw [mem_normalizer] at hP
-      push Not at hP
-      obtain ⟨Q, hQ, hnc⟩ := hP
-      have hform : Algebra.trace (ZMod 2) F (Symp.form Q.toSymp P.toSymp) ≠ 0 :=
-        mt EvenFieldPauli.commute_iff.2 hnc
-      set ω : ℂ := Pauli.phaseChar
-        (F2.toPhase (Algebra.trace (ZMod 2) F (Symp.form Q.toSymp P.toSymp)))
-      have hω_ne : ω ≠ 1 := fun h1 =>
-        hform (F2.toPhase_eq_zero.1 (Pauli.phaseChar_injective
-          (h1.trans (AddChar.map_zero_eq_one Pauli.phaseChar).symm)))
-      refine ⟨0, fun ψ hψ φ hφ => ?_⟩
-      rw [zero_mul]
-      exact Matrix.star_dotProduct_mulVec_eq_zero_of_phase hω_ne
-        (EvenFieldPauli.toMatrix_mul_comm Q P)
-        (by rw [EvenFieldPauli.conjTranspose_toMatrix]; exact hψ Q⁻¹ (inv_mem hQ)) (hφ Q hQ)
+      (P ∈ S.normalizer → P.toSymp ∈ S.hat) :=
+  GenPauli.PhaseFree.toMatrix_mem_detectable_iff S.trivial_scalar
+    (EvenFieldPauli.isPrimitive_phaseChar_trace F) Pauli.phaseChar_injective
 
 /-- The Hilbert-space distance predicate of `T(S)` agrees with `S.DistGE`. -/
 theorem distGE_codeSpace_iff {S : EvenFieldStabCode F ι} {d : ℕ} :
-    QCode.DistGE (X := fun _ : ι => F) S.codeSpace d ↔ S.DistGE d := by
-  rw [QCode.distGE_iff_evenFieldPauli]
-  exact forall_congr' fun _ => ⟨fun h hP hw => toMatrix_mem_detectable_iff.1 (h hw) hP,
-    fun h hw => toMatrix_mem_detectable_iff.2 fun hP => h hP hw⟩
+    QCode.DistGE (X := fun _ : ι => F) S.codeSpace d ↔ S.DistGE d :=
+  GenPauli.PhaseFree.distGE_fixedSpace_iff S.trivial_scalar
+    (EvenFieldPauli.isPrimitive_phaseChar_trace F) Pauli.phaseChar_injective
 
 /-- **The distance of a `GF(2 ^ m)` stabilizer code** (Gottesman, Theorem 8.6 and the
 discussion after it, pp. 132-133): the Hilbert-space distance of `T(S)` on `q`-dimensional
 registers is the least weight of an element of `N(S)` outside `S` up to phase. -/
 theorem distance_codeSpace (S : EvenFieldStabCode F ι) :
-    QCode.distance (X := fun _ : ι => F) S.codeSpace = S.distance := by
-  refine le_antisymm (ENat.forall_natCast_le_iff_le.1 fun d hd => ?_)
-    (ENat.forall_natCast_le_iff_le.1 fun d hd => ?_)
-  · exact le_distance_iff.2 (distGE_codeSpace_iff.1 (QCode.le_distance_iff.1 hd))
-  · exact QCode.le_distance_iff.2 (distGE_codeSpace_iff.2 (le_distance_iff.1 hd))
+    QCode.distance (X := fun _ : ι => F) S.codeSpace = S.distance :=
+  ENat.eq_of_forall_natCast_le_iff fun _ => by
+    rw [QCode.le_distance_iff, distGE_codeSpace_iff, le_distance_iff]
 
 end Hilbert
 
