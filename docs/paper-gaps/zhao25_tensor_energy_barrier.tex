@@ -1,0 +1,29 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\begin{document}
+\section*{Zhao, arXiv:2506.19219, Conjecture 12 is false}
+
+\textbf{Source.} G.~Zhao, \emph{Improved energy barrier in higher-dimensional hypergraph product
+codes}, arXiv:2506.19219v3, Sec.~III.B. Conjecture 12: for classical codes $\delta_a,\delta_b$ with
+parameters $[n_a,k_a,d_a,E_a]$, $[n_b,k_b,d_b,E_b]$, the tensor product code satisfies
+$\Delta(\delta_a\otimes\delta_b)\ge\min(d_aE_b,E_ad_b)$. Sections IV--V state energy barriers of
+3D and 4D hypergraph product codes ``if Conjecture 12 is true''. The appendix reports numerical
+support and attributes rare discrepancies to the heuristic search.
+
+\textbf{Counterexample.} For even $L$ let $A_L$ be the repetition code on $L$ bits with the checks
+$\{i,i+1\}$, $[L]$ and $[L]\setminus\{i,i+1\}$ ($i<L-1$). A state of odd weight violates exactly $L$
+checks, a state of even weight twice its number of domain walls; so $d=E=L$. Adding the cells of the
+$L\times L$ array by pairs of rows and $2\times2$ blocks keeps every row and column an initial
+segment, at most two lines of odd length and at most two partial rows, so
+$\Delta(A_L\otimes A_L)\le 4L+4<L^2$ for $L\ge6$. Lemma 11 gives $\Delta\ge L$, so it is tight up
+to a factor $4$. Exhaustive search gives smaller instances, e.g.\ $A=B$ the length-4 repetition code
+with checks $\{0,1\},\{1,3\},\{0,1,2,3\}$: $d=4$, $E=2$, $\Delta(A\otimes A)=6<8$.
+
+\textbf{Lean.} \texttt{EnergyBarrier.not\_zhaoConjecture},
+\texttt{EnergyBarrier.ParityChain.barrier\_tensor\_le}, \texttt{le\_barrier\_tensor}
+(\texttt{FTQCLean/Classical/EnergyBarrier/}). Lemma 11 itself is proved
+(\texttt{min\_distance\_le\_barrier\_tensor}) with only $d_b\ge2$ assumed.
+
+\textbf{Not settled.} The counterexample has checks of weight $L-2$, so it is not LDPC; the
+conjecture restricted to LDPC codes is treated separately.
+\end{document}
