@@ -16,7 +16,7 @@ vanish.
 * `mem_noWinding`: a relative cycle of weight less than `L` has no winding.
 * `decoder_isLocal`: the output after `n` steps is local with windows of radius `n`, in the sense of
   the lower bound `exists_log_le_mean_time`.
-* `decoder_bounds`: for every local stochastic noise of rate `p ≤ q^8` with `16 e D q ≤ 1`, the
+* `decoder_bounds`: for every local stochastic noise of rate `p ≤ q^6` with `16 e D q ≤ 1`, the
   failure probability is at most `L^D (8 e D q)^L`, and the mean decoding time is at most
   `792 D² (log₂ L + 1)²`.
 
@@ -185,13 +185,13 @@ theorem decoder_isLocal (n : ℕ) : IsLocal (window n) (decoder D L n) := by
 
 open Classical in
 /-- **A local decoder for the toric code with failure `exp(-Ω(L))` and mean time `O(log² L)`.** Let
-the faults be local stochastic with rate `p ≤ q^8`, where `16 e D q ≤ 1`. There is a time `τ Φ` such
+the faults be local stochastic with rate `p ≤ q^6`, where `16 e D q ≤ 1`. There is a time `τ Φ` such
 that from this time on the output of the automaton does not change and has the right syndrome;
 `τ` has mean at most `792 D² (log₂ L + 1)²`; and the residual error winds around the torus with
 probability at most `L^D (8 e D q)^L`. -/
 theorem decoder_bounds (hD : 0 < D) (hL : 2 ≤ L) {w : Finset ((Fin D → ZMod L) × Fin D) → ℝ}
     {p q : ℝ} (h : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hq0 : 0 ≤ q)
-    (hpq : p ≤ q ^ 8) (hq : 16 * Real.exp 1 * D * q ≤ 1) :
+    (hpq : p ≤ q ^ 6) (hq : 16 * Real.exp 1 * D * q ≤ 1) :
     ∃ τ : Finset ((Fin D → ZMod L) × Fin D) → ℕ,
       (∀ Φ n, τ Φ ≤ n → Valid ends noOpen (decoder D L n) Φ ∧
         decoder D L n (relBd ends noOpen (chi Φ)) =

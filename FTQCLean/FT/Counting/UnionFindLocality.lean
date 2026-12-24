@@ -17,7 +17,7 @@ error `z`. `Hop U n x y` says that there is a path from `x` to `y` with at most 
   that agrees on the vertices `y` with `Hop U n x y`.
 * `corrAt_congr`: the same for the correction after `n` rounds.
 * `exists_witness_of_hop`: if `Hop U n x y` and the distance `ℓ` of `x` and `y` in the graph is at
-  least `2n`, there is a connected set of at least `ℓ` edges, at least one fourteenth of them
+  least `2n`, there is a connected set of at least `ℓ` edges, at least one tenth of them
   faults.
 
 So the correction at an edge depends on the syndrome within distance `O(log |E|)` with high
@@ -387,15 +387,16 @@ theorem exists_path_data (hO : ∀ v, ¬ O v) {U F : Finset E}
 
 /-- **Long paths with few hops have a dense connected witness.** If `y` is within `n` hops of `x`
 for the final erasure of the growth, but at distance `ℓ ≥ 2n`, `ℓ ≥ 1`, in the graph, there is a
-connected set of at least `ℓ` edges, at least one fourteenth of them faults. -/
+connected set of at least `ℓ` edges, at least one tenth of them faults. -/
 theorem exists_witness_of_hop (hO : ∀ v, ¬ O v) {z : E → F2} {ε : Finset E} {n : ℕ} {x y : V}
     (h : Hop ends (ufErasure ends O (relBd ends O z) ε) n x y)
     (hn : 2 * n ≤ (LabelledCycles.graph ends univ).dist x y)
     (h1 : 1 ≤ (LabelledCycles.graph ends univ).dist x y) :
     ∃ T : Finset E, (LabelledCycles.graph ends univ).dist x y ≤ #T ∧
-      (edgeGraph ends O).IsConnectedFinset T ∧ #T ≤ 14 * #(T ∩ faults z ε) := by
+      (edgeGraph ends O).IsConnectedFinset T ∧ #T ≤ 10 * #(T ∩ faults z ε) := by
   classical
-  obtain ⟨F, hF, hFU, hs, hreal, C, hC, hCz⟩ := exists_growthForest_realising ends O z ε
+  obtain ⟨F, hF, hFU, hs, hreal, C, hC, hCz⟩ :=
+    exists_growthForest_realising (ends := ends) (O := O) z ε
   set U := ufErasure ends O (relBd ends O z) ε with hU
   set ℓ := (LabelledCycles.graph ends (univ : Finset E)).dist x y
   have hex : ∃ m, Hop ends U m x y := ⟨n, h⟩
@@ -420,29 +421,15 @@ theorem exists_witness_of_hop (hO : ∀ v, ¬ O v) {z : E → F2} {ε : Finset E
     unfold Inc
     tauto
   set P : E → Prop := fun e =>
-    (Linked ends O (grownAt ends O (relBd ends O z) ε) F C p e ∨ z e ≠ 0) ∨ g e ≠ 0 with hPdef
+    (Linked ends O (grownAt ends O (relBd ends O z) ε) F C p e ∨ z e ≠ 0) ∨
+      e ∈ univ.filter (g · ≠ 0) with hPdef
   have hPpg : ∀ e, (p + g) e ≠ 0 → P e := fun e he => by
     by_cases hpe : p e = 0
-    · exact Or.inr (by simpa [hpe] using he)
+    · exact Or.inr (mem_filter.2 ⟨mem_univ _, by simpa [hpe] using he⟩)
     · exact Or.inl (Or.inl (.base hpe))
   obtain ⟨T, hconn, he₀T, hTP, hT⟩ := exists_component (ends := ends) (O := O) (P := P)
     (hPpg e₀ hpe₀)
-  have hlink := two_mul_card_linked_le_of_cluster hF hFU hs hC hCz hp hpB hB2 hT
-    (fun _ h => Or.inl (Or.inl h)) (fun _ h => Or.inl (Or.inr h))
-  have h3 := card_le_card (errors_subset_faults (z := z) (ε := ε) T)
-  have h4 : T ⊆ ((T ∩ faults z ε) ∪ (linkedIn ends O z ε F C p T \ ε)) ∪
-      univ.filter (g · ≠ 0) := by
-    intro e he
-    by_cases hef : e ∈ faults z ε
-    · exact mem_union_left _ (mem_union_left _ (mem_inter.2 ⟨he, hef⟩))
-    · simp only [faults, mem_union, mem_filter, mem_univ, true_and, not_or] at hef
-      rcases hTP e he with (h | h) | h
-      · exact mem_union_left _ (mem_union_right _ (mem_sdiff.2
-          ⟨mem_linkedIn.2 ⟨he, h⟩, hef.1⟩))
-      · exact absurd h hef.2
-      · exact mem_union_right _ (mem_filter.2 ⟨mem_univ _, h⟩)
-  have h5 := (card_le_card h4).trans ((card_union_le _ _).trans
-    (Nat.add_le_add_right (card_union_le _ _) _))
+  have hcard := card_component_le hF hFU hs hC hCz hp hpB hB2 hTP hT
   -- the part of the path in `T` reaches from `x` to `y`
   have hlen : ℓ ≤ #T := by
     refine (dist_le_card hO (c := T.piecewise (p + g) 0) (x := x) (y := y) ?_

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Binary.UnionFindAutomaton
+import FTQCLean.Binary.UnionFindWitnessMulti
 import FTQCLean.FT.Counting.UnionFindTail
 
 /-!
@@ -11,10 +12,10 @@ import FTQCLean.FT.Counting.UnionFindTail
 
 Bounds for the automaton `UnionFind.Automaton.run` under local stochastic faults (errors and
 erasures together), on any detector graph of bounded degree. Notation: `Δ` bounds the number of
-edges adjacent to an edge, `p ≤ q^8` is the rate and `r = 2eΔq < 1`.
+edges adjacent to an edge, `p ≤ q^6` is the rate and `r = 2eΔq < 1`.
 
 * `exists_witness_of_dep`: if after some round of growth a vertex has distance `ℓ ≥ 2` to the root
-  of its cluster, there is a connected set of at least `ℓ` edges, at least one eighth of them
+  of its cluster, there is a connected set of at least `ℓ` edges, at least one sixth of them
   faults.
 * `prob_run_fail_le`: the output after the second epoch leaves a residual error outside the
   stabilizer space with probability at most `|E|/(eΔ) · r^d / (1 - r)`.
@@ -48,6 +49,45 @@ variable {V E : Type*} [Fintype V] [DecidableEq V] [Fintype E] [DecidableEq E]
 variable {ends : E → V × V} {O : V → Prop} [DecidablePred O] {num : V → ℕ}
 variable {z : E → F2} {ε : Finset E}
 
+omit [Fintype V] [DecidableEq V] [DecidablePred O] in
+theorem errors_subset_faults (T : Finset E) :
+    T.filter (z · ≠ 0) \ ε ⊆ T ∩ faults z ε := fun e he => by
+  obtain ⟨h1, -⟩ := mem_sdiff.1 he
+  obtain ⟨h1, h2⟩ := mem_filter.1 h1
+  exact mem_inter.2 ⟨h1, mem_union_right _ (mem_filter.2 ⟨mem_univ _, h2⟩)⟩
+
+/-- Let `p` be a vector in the growth forest with at most two boundary vertices in every final
+cluster, and `T` a component of the linked edges, the error and further edges `A`. -/
+theorem card_component_le {F T A : Finset E} {C p : E → F2} (hF : IsForest ends O F)
+    (hFU : F ⊆ ufErasure ends O (relBd ends O z) ε)
+    (hs : ∀ t, Spans ends O (grownAt ends O (relBd ends O z) ε t)
+      (F ∩ grownAt ends O (relBd ends O z) ε t))
+    (hC : C ∈ supp F) (hCz : relBd ends O C = relBd ends O z) (hp : p ∈ supp F) {B : Finset V}
+    (hB : ∀ v, relBd ends O p v ≠ 0 → v ∈ B)
+    (hB2 : ∀ u, #(B ∩ cluster ends (ufErasure ends O (relBd ends O z) ε) u) ≤ 2)
+    (hTP : ∀ e ∈ T, (Linked ends O (grownAt ends O (relBd ends O z) ε) F C p e ∨ z e ≠ 0) ∨
+      e ∈ A)
+    (hT : IsUnionOfComponents ends O (fun e =>
+      (Linked ends O (grownAt ends O (relBd ends O z) ε) F C p e ∨ z e ≠ 0) ∨ e ∈ A) T) :
+    #T ≤ 5 * #(T ∩ faults z ε) + #A := by
+  classical
+  have h1 := card_linked_le_of_cluster hF hFU hs hC hCz hp hB hB2 hT
+    (fun _ h => Or.inl (Or.inl h)) (fun _ h => Or.inl (Or.inr h))
+  have h3 := card_le_card (errors_subset_faults (z := z) (ε := ε) T)
+  have h4 : T ⊆ ((T ∩ faults z ε) ∪ (linkedIn ends O z ε F C p T \ ε)) ∪ A := by
+    intro e he
+    by_cases hef : e ∈ faults z ε
+    · exact mem_union_left _ (mem_union_left _ (mem_inter.2 ⟨he, hef⟩))
+    · simp only [faults, mem_union, mem_filter, mem_univ, true_and, not_or] at hef
+      rcases hTP e he with (h | h) | h
+      · exact mem_union_left _ (mem_union_right _ (mem_sdiff.2
+          ⟨mem_linkedIn.2 ⟨he, h⟩, hef.1⟩))
+      · exact absurd h hef.2
+      · exact mem_union_right _ h
+  have h5 := (card_le_card h4).trans ((card_union_le _ _).trans
+    (Nat.add_le_add_right (card_union_le _ _) _))
+  omega
+
 omit [DecidableEq V] [Fintype E] [DecidableEq E] [Fintype V] in
 theorem dist_le_succ {X : Finset E} {v : V} {h : E × Bool} (hX : h.1 ∈ X)
     (hv : (LabelledCycles.graph ends X).Reachable v (endOf ends (mirror h))) :
@@ -66,14 +106,15 @@ theorem dist_le_succ {X : Finset E} {v : V} {h : E × Bool} (hX : h.1 ∈ X)
     rw [SimpleGraph.Walk.length_concat, hp]
 
 /-- **Deep clusters have a dense connected witness.** If after `t` rounds of growth the vertex `v`
-has depth `ℓ ≥ 2`, there is a connected set of at least `ℓ` edges, at least one eighth of them
+has depth `ℓ ≥ 2`, there is a connected set of at least `ℓ` edges, at least one sixth of them
 faults. -/
 theorem exists_witness_of_dep {t : ℕ} {v : V}
     (hℓ : 2 ≤ dep ends O num (grownAt ends O (relBd ends O z) ε t) v) :
     ∃ T : Finset E, dep ends O num (grownAt ends O (relBd ends O z) ε t) v ≤ #T ∧
-      (edgeGraph ends O).IsConnectedFinset T ∧ #T ≤ 8 * #(T ∩ faults z ε) := by
+      (edgeGraph ends O).IsConnectedFinset T ∧ #T ≤ 6 * #(T ∩ faults z ε) := by
   classical
-  obtain ⟨F, hF, hFU, hs, -, C, hC, hCz⟩ := exists_growthForest_realising ends O z ε
+  obtain ⟨F, hF, hFU, hs, -, C, hC, hCz⟩ :=
+    exists_growthForest_realising (ends := ends) (O := O) z ε
   set X := grownAt ends O (relBd ends O z) ε t with hX
   set G := LabelledCycles.graph ends X with hG
   obtain ⟨u, hu, hdep, hpot⟩ := exists_dep_eq (ends := ends) (O := O) (num := num) (X := X) v
@@ -102,13 +143,15 @@ theorem exists_witness_of_dep {t : ℕ} {v : V}
     tauto
   obtain ⟨T, hconn, he₀T, hTP, hT⟩ := exists_component (ends := ends) (O := O)
     (P := fun e => (Linked ends O (grownAt ends O (relBd ends O z) ε) F C p e ∨ z e ≠ 0) ∨
-      e = e₀) (e₀ := e₀) (Or.inr rfl)
-  have hcard := card_component_le (T := T) (e₀ := e₀) hF hFU hs hC hCz
+      e ∈ ({e₀} : Finset E)) (e₀ := e₀) (Or.inr (mem_singleton_self _))
+  have hcard := card_component_le (T := T) (A := {e₀}) hF hFU hs hC hCz
     (supp_mono inter_subset_left hpX) (B := {v, u}) (fun w hw => by
       rw [hpbd] at hw
       by_contra h
       simp only [mem_insert, mem_singleton, not_or] at h
-      exact hw (by simp [EndpointPairing.mark, h.1, h.2])) card_le_two hTP hT
+      exact hw (by simp [EndpointPairing.mark, h.1, h.2]))
+    (fun u => (card_le_card inter_subset_left).trans card_le_two) hTP hT
+  rw [card_singleton] at hcard
   -- the part of the path in `T` crosses every ball around `v` of radius less than `ℓ`
   have hcross : ∀ j < ℓ, ∃ f ∈ T,
       min (G.dist v (ends f).1) (G.dist v (ends f).2) = j := by
@@ -126,13 +169,14 @@ theorem exists_witness_of_dep {t : ℕ} {v : V}
       omega
     have hvN : v ∈ N := mem_filter.2 ⟨self_mem_cluster X v, by simp⟩
     have hPp : ∀ e, p e ≠ 0 →
-        (Linked ends O (grownAt ends O (relBd ends O z) ε) F C p e ∨ z e ≠ 0) ∨ e = e₀ :=
+        (Linked ends O (grownAt ends O (relBd ends O z) ε) F C p e ∨ z e ≠ 0) ∨
+          e ∈ ({e₀} : Finset E) :=
       fun e he => Or.inl (Or.inl (.base he))
     have hsum : ∑ w ∈ N, relBd ends O (T.piecewise p 0) w = 1 := by
       rw [sum_eq_single_of_mem v hvN fun w hw hwv => ?_]
       · rcases relBd_component hT hPp hvO with ⟨-, h⟩ | ⟨h, -⟩
         · rw [h, hpv]
-        · exact absurd he₀v (h e₀ he₀T (Or.inr rfl))
+        · exact absurd he₀v (h e₀ he₀T (Or.inr (mem_singleton_self _)))
       · rcases relBd_component hT hPp (hNO w hw) with ⟨-, h⟩ | ⟨-, h⟩
         · have hwu : w ≠ u := fun h => huN (h ▸ hw)
           rw [h, hpbd, ite_eq_right (hNO w hw)]
@@ -210,7 +254,7 @@ theorem exists_witness_of_late (hnum : Function.Injective num) {R n : ℕ} (hR :
     (h : (run ends O num (relBd ends O z) ε R (3 * R) n).out ≠
       ufCorr ends O num (relBd ends O z) ε) :
     ∃ T : Finset E, R + 1 ≤ #T ∧ (edgeGraph ends O).IsConnectedFinset T ∧
-      #T ≤ 8 * #(T ∩ faults z ε) := by
+      #T ≤ 6 * #(T ∩ faults z ε) := by
   by_cases hdep : ∀ t ≤ 3 * R, ∀ v, dep ends O num (grownAt ends O (relBd ends O z) ε t) v ≤ R
   · by_cases hr : rounds ends O z ε ≤ 3 * R
     · exact absurd (run_out_early hnum hdep (grownAt_eq_of_rounds_le hr) hn) h
@@ -255,7 +299,7 @@ variable [DecidableRel (edgeGraph ends O).Adj]
 
 open Classical in
 /-- **The automaton decoder suppresses errors exponentially in the distance.** Let every relative
-cycle of weight less than `d ≥ 2` be a stabilizer. Under local stochastic faults of rate `p ≤ q^8`,
+cycle of weight less than `d ≥ 2` be a stabilizer. Under local stochastic faults of rate `p ≤ q^6`,
 with `r = 2eΔq < 1`, the probability that for some error and erasure inside the fault set the output
 at some time after the second epoch leaves a nontrivial residual is at most
 `|E|/(eΔ) · r^d / (1 - r)`. -/
@@ -263,7 +307,7 @@ theorem prob_run_fail_le (hnum : Function.Injective num) {S : Submodule F2 (E �
     (hd2 : 2 ≤ d) (hd : ∀ w, relBd ends O w = 0 → #(univ.filter (w · ≠ 0)) < d → w ∈ S)
     (hΔ : ∀ e, #((edgeGraph ends O).neighborFinset e) ≤ Δ) (hΔ1 : 1 ≤ Δ)
     {w : Finset E → ℝ} {p q : ℝ} (h : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p)
-    (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hpq : p ≤ q ^ 8) (hr : 2 * Real.exp 1 * (Δ : ℝ) * q < 1)
+    (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hpq : p ≤ q ^ 6) (hr : 2 * Real.exp 1 * (Δ : ℝ) * q < 1)
     (R T : ℕ) :
     ∑ Φ with ∃ z ε n, faults z ε ⊆ Φ ∧
         len R T + len (Fintype.card V) (Fintype.card (E × Bool)) ≤ n ∧
@@ -283,7 +327,7 @@ open Classical in
 theorem prob_late_le (hnum : Function.Injective num) {Δ : ℕ}
     (hΔ : ∀ e, #((edgeGraph ends O).neighborFinset e) ≤ Δ) (hΔ1 : 1 ≤ Δ)
     {w : Finset E → ℝ} {p q : ℝ} (h : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p)
-    (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hpq : p ≤ q ^ 8) (hr : 2 * Real.exp 1 * (Δ : ℝ) * q < 1)
+    (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hpq : p ≤ q ^ 6) (hr : 2 * Real.exp 1 * (Δ : ℝ) * q < 1)
     {R : ℕ} (hR : 1 ≤ R) :
     ∑ Φ with ∃ z ε n, faults z ε ⊆ Φ ∧ len R (3 * R) ≤ n ∧
         (run ends O num (relBd ends O z) ε R (3 * R) n).out ≠
@@ -291,7 +335,7 @@ theorem prob_late_le (hnum : Function.Injective num) {Δ : ℕ}
       (Fintype.card E : ℝ) / (Real.exp 1 * (Δ : ℝ)) *
         (2 * Real.exp 1 * (Δ : ℝ) * q) ^ (R + 1) / (1 - 2 * Real.exp 1 * (Δ : ℝ) * q) := by
   refine le_trans (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => h.nonneg Φ)
-    ((edgeGraph ends O).prob_exists_fracFaulty_connected_le (M := 8) (by norm_num) hΔ hΔ1
+    ((edgeGraph ends O).prob_exists_fracFaulty_connected_le (M := 6) (by norm_num) hΔ hΔ1
       (Nat.succ_le_succ (Nat.zero_le _)) h hp0 hq0 hq1 hpq hr)
   obtain ⟨z, ε, n, hsub, hn, hne⟩ := (mem_filter.1 hΦ).2
   obtain ⟨T, h1, h2, h3⟩ := exists_witness_of_late hnum hR hn hne
@@ -327,7 +371,7 @@ of the program times the probability of `prob_late_le`. -/
 theorem mean_settle_le (hnum : Function.Injective num) {Δ : ℕ}
     (hΔ : ∀ e, #((edgeGraph ends O).neighborFinset e) ≤ Δ) (hΔ1 : 1 ≤ Δ)
     {w : Finset E → ℝ} {p q : ℝ} (h : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p)
-    (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hpq : p ≤ q ^ 8) (hr : 2 * Real.exp 1 * (Δ : ℝ) * q < 1)
+    (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hpq : p ≤ q ^ 6) (hr : 2 * Real.exp 1 * (Δ : ℝ) * q < 1)
     {R : ℕ} (hR : 1 ≤ R) {ζ : Finset E → E → F2} {η : Finset E → Finset E}
     (hsub : ∀ Φ, faults (ζ Φ) (η Φ) ⊆ Φ) :
     ∑ Φ, w Φ * settle ends O num R (3 * R) (ζ Φ) (η Φ) ≤
