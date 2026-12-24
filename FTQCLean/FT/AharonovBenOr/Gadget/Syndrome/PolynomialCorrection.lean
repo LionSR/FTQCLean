@@ -108,14 +108,6 @@ noncomputable def coherentDitCorrection (C : LinearCode (ZMod p) I) :
     Matrix ((R × Word) × Word) (R × Word) ℂ :=
   forwardMatrix (correctionFeedback C) * coherentSyndromeOp Prod.snd C.toAddSubgroup
 
-/-- Physical composition with a specified fresh target ket. -/
-noncomputable def coherentDitCorrectionFromTarget (C : LinearCode (ZMod p) I)
-    (target : Word → ℂ) : Matrix ((R × Word) × Word) (R × Word) ℂ :=
-  let V : Matrix ((R × Word) × Word) (R × Word) ℂ :=
-    syndromeSumWithReference p R *
-      (KrausFamily.attach (R × Word) (fun _ : Unit => target)).op ()
-  forwardMatrix (correctionFeedback C) * V
-
 open scoped Classical in
 private theorem sumHalfRound_apply (C : LinearCode (ZMod p) I) (ψ : R × Word → ℂ)
     (z : R × Word) (raw : Word) :
@@ -865,14 +857,6 @@ open scoped BigOperators Polynomial
 namespace FTQCLean.AharonovBenOr
 
 variable {K I J : Type} [Field K] [Fintype I] [DecidableEq I]
-
-/-- Two control words, followed by scratch, opening columns and target. -/
-abbrev ToffoliBasis (K I J : Type) :=
-  ((I → K) × (I → K)) × ReductionBasis K I J
-
-/-- Transversal multiplication-add into the scratch word. -/
-def multiplyIntoScratch : ToffoliBasis K I J ≃ ToffoliBasis K I J :=
-  ReversibleArithmetic.controlledAddWithRest (fun xy i => xy.1 i * xy.2 i)
 
 /-- The logical target undergoes Toffoli when the scratch and opening
 columns initially have label zero. -/

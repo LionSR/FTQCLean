@@ -756,19 +756,6 @@ def appendCharge {s : Schedule I} {C : LinearCode (ZMod p) I} {q : ℕ}
     {waits : List Ports} (H : ExtractionHistory s p) (T : TailHistory C q s.order waits) : ℕ :=
   replacementCount H.steps + replacementCount T.steps
 
-theorem card_union_coordinates_le_appendCharge {s : Schedule I}
-    {C : LinearCode (ZMod p) I} {q : ℕ} {waits : List Ports}
-    (H : ExtractionHistory s p) (T : TailHistory C q s.order waits) :
-    (H.coordinates ∪ T.coordinates).card ≤ appendCharge H T :=
-  (Finset.card_union_le _ _).trans
-    (Nat.add_le_add H.card_coordinates_le_replacements T.card_coordinates_le_replacements)
-
-theorem extraction_card_le_appendCharge {s : Schedule I}
-    {C : LinearCode (ZMod p) I} {q : ℕ} {waits : List Ports}
-    (H : ExtractionHistory s p) (T : TailHistory C q s.order waits) :
-    H.coordinates.card ≤ appendCharge H T :=
-  H.card_coordinates_le_replacements.trans (Nat.le_add_right _ _)
-
 /-- If both stages are unmarked their matrices are exactly the scheduled
 ideal matrices, including the identity contribution of scheduled waits. -/
 theorem appendCharge_zero_evaluations {s : Schedule I}

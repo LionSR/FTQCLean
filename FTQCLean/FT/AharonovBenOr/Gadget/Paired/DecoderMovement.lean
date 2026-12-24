@@ -53,72 +53,11 @@ theorem eq_trace_smul_of_factor {X : Type} [Fintype X]
   obtain ⟨z, rfl⟩ := h
   rw [trace_smul, hρ, smul_eq_mul, mul_one]
 
-/-- A complete instrument need not preserve each branch trace. If all its
-branches have a common output direction, however, the total depends only
-on their total trace. -/
-theorem sum_eq_trace_smul_of_factors {X K : Type} [Fintype X] [Fintype K]
-    (M : K → Matrix X X ℂ) (ρ : Matrix X X ℂ) (hρ : ρ.trace = 1)
-    (h : ∀ k, ∃ z : ℂ, M k = z • ρ) :
-    (∑ k, M k) = (∑ k, (M k).trace) • ρ := by
-  rw [sum_smul]
-  exact sum_congr rfl fun k _ => eq_trace_smul_of_factor hρ (h k)
-
 section Forward
 
 variable {R X F : Type} [Fintype F]
 
 local notation "E₄" => ((Env × Env) × (Env × Env))
-
-/-- Execute both clean native recoveries before a following system map,
-still retaining the old record and both recovery workspaces. -/
-def terminalForwardReduced (i : X ≃ R × W) (c d : TerminalBlock I p)
-    (G : Matrix W W ℂ) (v : (R × F) × W → ℂ) : Matrix X X ℂ :=
-  recoveryReduced fun x (e : F × E₄) =>
-    onPair G (applyLocalPair c.matrix d.matrix v) ((((i x).1, e.1), e.2), (i x).2)
-
-/-- Factoring the actual early recovery once gives the identical old
-branch coefficient before and after a later system operation. In
-particular, it does not dephase a retained workspace slice before applying
-that operation. -/
-theorem terminalForward_sharedFactor (i : X ≃ R × W) (c d : TerminalBlock I p)
-    (G : Matrix W W ℂ) {Q : Type} [Fintype Q] {C : Q → U → ℂ} {D : Finset I}
-    (hc : c.Fits D C) (hd : d.Fits D C) (ψ : R × (Q × Q) → ℂ)
-    {v : (R × F) × W → ℂ} (hv : RecordedPairSpan D (joinKets C C ψ) v) :
-    ∃ z : ℂ,
-      terminalReduced i c d v = z • idealOutput (joinKets C C ψ ∘ i) ∧
-      terminalForwardReduced i c d G v = z • idealOutput (onPair G (joinKets C C ψ) ∘ i) := by
-  obtain ⟨η, hη⟩ := localTerminals_correctRecordedSpan
-    (c.certificate hc) (d.certificate hd) Subset.rfl Subset.rfl ψ hv
-  let e (w : F × E₄) := η w.1 w.2
-  refine ⟨∑ w, e w * star (e w), ?_, ?_⟩
-  · have he (x : X) (w : F × E₄) :
-        applyLocalPair c.matrix d.matrix v ((((i x).1, w.1), w.2), (i x).2) =
-          joinKets C C ψ (i x) * e w := hη (i x).1 w.1 w.2.1 w.2.2 (i x).2
-    simp only [terminalReduced, he]
-    exact recoveryReduced_factor _ e
-  · have hG (x : X) (w : F × E₄) :
-        onPair G (applyLocalPair c.matrix d.matrix v) ((((i x).1, w.1), w.2), (i x).2) =
-          onPair G (joinKets C C ψ) (i x) * e w := by
-      change (∑ u, G (i x).2 u *
-        applyLocalPair c.matrix d.matrix v ((((i x).1, w.1), w.2), u)) =
-        (∑ u, G (i x).2 u * joinKets C C ψ ((i x).1, u)) * e w
-      simp only [hη, sum_mul, mul_assoc, e]
-    simp only [terminalForwardReduced, hG]
-    exact recoveryReduced_factor _ e
-
-theorem terminalForward_eq_ideal_of_record [Fintype R] [Finite X]
-    (i : X ≃ R × W) (c d : TerminalBlock I p) (G : Matrix W W ℂ)
-    {Q : Type} [Fintype Q] {C : Q → U → ℂ} {D : Finset I}
-    (hc : c.Fits D C) (hd : d.Fits D C) (ψ : R × (Q × Q) → ℂ)
-    (hψ : jointPair (joinKets C C ψ) (joinKets C C ψ) = 1)
-    {v : (R × F) × W → ℂ} (hv : RecordedPairSpan D (joinKets C C ψ) v) :
-    terminalForwardReduced i c d G v =
-      jointPair v v • idealOutput (onPair G (joinKets C C ψ) ∘ i) := by
-  obtain ⟨z, h₀, h₁⟩ := terminalForward_sharedFactor i c d G hc hd ψ hv
-  let : Fintype X := Fintype.ofFinite X
-  have h := congrArg Matrix.trace h₀
-  rw [terminalReduced_trace, trace_smul, idealOutput_trace, hψ, smul_eq_mul, mul_one] at h
-  rwa [← h] at h₁
 
 end Forward
 
@@ -126,77 +65,6 @@ section Native
 
 variable {R X F : Type} [Fintype R] [Fintype F]
   {order : List I} {K : SUMClock I p order → Type} [∀ i, Fintype (K i)]
-
-/-- One selected noisy native SUM, followed by the actual terminal
-recovery on both blocks. The old workspace is not removed before SUM. -/
-def nativeTerminalBranch (i : X ≃ R × W) (c d : TerminalBlock I p)
-    (P : NativeKrausPattern (addressedSUM (p := p) order) K)
-    (v : (R × F) × W → ℂ) (k : P.Outcome) : Matrix X X ℂ :=
-  terminalReduced i c d (onPair (P.operator k) v)
-
-/-- The whole native noisy gate, not a selected outcome, preserves the
-weight of this old recovery record. -/
-theorem nativeTerminalBranch_sum_trace [Fintype X] (i : X ≃ R × W) (c d : TerminalBlock I p)
-    (P : NativeKrausPattern (addressedSUM (p := p) order) K)
-    (v : (R × F) × W → ℂ) :
-    (∑ k, (nativeTerminalBranch i c d P v k).trace) = jointPair v v := by
-  simp only [nativeTerminalBranch, terminalReduced_trace]
-  exact nativeSUM_jointPair P v v
-
-set_option maxHeartbeats 1400000 in
--- Elaborating the dependent native Outcome and the code labels.
-omit [Fintype R] in
-/-- For a certified incoming branch the actual late decoder removes
-noise from a selected SUM outcome. The scalar can depend on the outcome
-and on coherent interference in the incoming record. -/
-theorem nativeTerminalBranch_factor [Finite R] (i : X ≃ R × W) (c d : TerminalBlock I p)
-    (P : NativeKrausPattern (addressedSUM (p := p) order) K)
-    (α : U) (hα : ∀ x, α x ≠ 0) (degree : ℕ)
-    (hn : order.Nodup) (ha : ∀ x, x ∈ order)
-    (ψ : R × (ZMod p × ZMod p) → ℂ) (D : Finset I)
-    (hc : c.Fits (D ∪ nativeSUMColumns P) (Cket α hα degree))
-    (hd : d.Fits (D ∪ nativeSUMColumns P) (Cket α hα degree))
-    {v : (R × F) × W → ℂ} (hv : RecordedPairSpan D (encodedPair α hα degree ψ) v)
-    (k : P.Outcome) :
-    ∃ z : ℂ, nativeTerminalBranch i c d P v k = z • idealOutput
-      (encodedPair α hα degree (fun x => ψ (x.1, (x.2.1, x.2.2 - x.2.1))) ∘ i) := by
-  let ψ' : R × (ZMod p × ZMod p) → ℂ := fun x => ψ (x.1, (x.2.1, x.2.2 - x.2.1))
-  let out : (R × F) × W → ℂ := onPair (P.operator k) v
-  have hs : RecordedPairSpan (D ∪ nativeSUMColumns P) (encodedPair α hα degree ψ') out := by
-    have h := nativeSUM_recordedSpan P D (encodedPair α hα degree ψ) hv k
-    rw [sum_encodedPair order hn ha α hα degree ψ] at h
-    exact h
-  change ∃ z : ℂ, terminalReduced i c d out = z • idealOutput (encodedPair α hα degree ψ' ∘ i)
-  exact terminalReduced_factor i c d hc hd ψ' hs
-
-/-- The late decoder implemented after a complete native noisy SUM
-gives the same referenced density as an ideal logical SUM, times the
-weight of the already selected old physical record. This neither
-postselects on the new outcome nor assumes the two records independent. -/
-theorem nativeTerminal_sum_eq_ideal_of_record [Finite X] (i : X ≃ R × W) (c d : TerminalBlock I p)
-    (P : NativeKrausPattern (addressedSUM (p := p) order) K)
-    (α : U) (hα : ∀ x, α x ≠ 0) (degree : ℕ)
-    (hn : order.Nodup) (ha : ∀ x, x ∈ order)
-    (ψ : R × (ZMod p × ZMod p) → ℂ)
-    (hψ : jointPair (encodedPair α hα degree ψ) (encodedPair α hα degree ψ) = 1)
-    (D : Finset I)
-    (hc : c.Fits (D ∪ nativeSUMColumns P) (Cket α hα degree))
-    (hd : d.Fits (D ∪ nativeSUMColumns P) (Cket α hα degree))
-    {v : (R × F) × W → ℂ} (hv : RecordedPairSpan D (encodedPair α hα degree ψ) v) :
-    (∑ k, nativeTerminalBranch i c d P v k) = jointPair v v •
-      idealOutput (onPair (eval (addressedSUM order)) (encodedPair α hα degree ψ) ∘ i) := by
-  let : Fintype X := Fintype.ofFinite X
-  let ρ := idealOutput
-    (onPair (eval (addressedSUM order)) (encodedPair α hα degree ψ) ∘ i)
-  have ht : ρ.trace = 1 := by
-    dsimp only [ρ]
-    rw [idealOutput_trace, idealSUM_jointPair, hψ]
-  rw [← nativeTerminalBranch_sum_trace i c d P]
-  apply sum_eq_trace_smul_of_factors _ ρ ht
-  intro k
-  dsimp only [ρ]
-  rw [sum_encodedPair order hn ha α hα degree ψ]
-  exact nativeTerminalBranch_factor i c d P α hα degree hn ha ψ D hc hd hv k
 
 section SharedClock
 
@@ -336,67 +204,10 @@ theorem encodedPair_constant_sample {R : Type} (α : U) (hi : Function.Injective
 def identityProbe (p : ℕ) : ((ZMod p × ZMod p) × (ZMod p × ZMod p)) → ℂ :=
   fun x => if x.1 = x.2 then 1 else 0
 
-/-- Prepare finite coherent Pauli sectors on the physically encoded
-logical Choi ket. The coefficients may depend on the input syndrome,
-but not on the logical reference label. -/
-def pauliSectorProbe {S J : Type} [Fintype J] (α : U) (hα : ∀ i, α i ≠ 0) (degree : ℕ)
-    (P : S → J → QuditPauli p (Wire I)) (w : S → J → ℂ) : (A × S) × W → ℂ :=
-  fun x => (∑ j : J, w x.1.2 j • onPair (QuditPauli.toMatrix (P x.1.2 j))
-    (encodedPair α hα degree (identityProbe p))) (x.1.1, x.2)
-
 section Native
 
 variable {S : Type} {order : List I}
   {K : SUMClock I p order → Type} [∀ i, Fintype (K i)]
-
-/-- Sample the physically corrected branch in the intended SUM frame.
-The input syndrome labels the test columns; output recovery registers
-remain amplitudes inside each original SUM outcome. -/
-def nativePhysicalChoi (α : U) (hα : ∀ i, α i ≠ 0) (degree : ℕ)
-    (c d : TerminalBlock I p) (P : NativeKrausPattern (addressedSUM (p := p) order) K)
-    (v : (A × S) × W → ℂ) : Coeff A S E₄ P.Outcome :=
-  fun k (b, report) (a, s) =>
-    applyLocalPair c.matrix d.matrix (onPair (P.operator k) v)
-      (((a, s), report), wireWords (fun _ => b.1) (fun _ => b.2 + b.1)) /
-          polynomialSampleScale α hα degree ^ 2
-
-/-- The physical instrument factors on the certified correctable
-span. The same syndrome amplitude works for all logical columns and
-includes coherent sums of errors within each outcome. -/
-theorem nativePhysicalChoi_factor (α : U) (hi : Function.Injective α)
-    (hα : ∀ i, α i ≠ 0) {degree : ℕ} (hdeg : degree < Fintype.card I)
-    (c d : TerminalBlock I p) (P : NativeKrausPattern (addressedSUM (p := p) order) K)
-    (hn : order.Nodup) (ha : ∀ i, i ∈ order) (D : Finset I)
-    (hc : c.Fits (D ∪ nativeSUMColumns P) (polynomialLabelKet α hα degree))
-    (hd : d.Fits (D ∪ nativeSUMColumns P) (polynomialLabelKet α hα degree))
-    {v : (A × S) × W → ℂ}
-    (hv : RecordedPairSpan D (encodedPair α hα degree (identityProbe p)) v) :
-    ∃ B : P.Outcome → E₄ → S → ℂ,
-      nativePhysicalChoi α hα degree c d P v = productCoeff B := by
-  classical
-  let ψ : A × A → ℂ := fun x => identityProbe p (x.1, (x.2.1, x.2.2 - x.2.1))
-  have h (k : P.Outcome) :
-      ∃ η : S → E₄ → ℂ, ∀ r s t u w,
-        applyLocalPair c.matrix d.matrix (onPair (P.operator k) v) (((r, s), (t, u)), w) =
-          encodedPair α hα degree ψ (r, w) * η s (t, u) := by
-    have hs := nativeSUM_recordedSpan P D _ hv k
-    rw [sum_encodedPair order hn ha α hα degree (identityProbe p)] at hs
-    exact localTerminals_correctRecordedSpan
-      (c.certificate hc) (d.certificate hd) Subset.rfl Subset.rfl ψ hs
-  choose η hη using h
-  refine ⟨fun k e s => η k s e, ?_⟩
-  funext k y x
-  rcases y with ⟨b, t, u⟩
-  rcases x with ⟨a, s⟩
-  change applyLocalPair c.matrix d.matrix (onPair (P.operator k) v)
-      (((a, s), (t, u)), wireWords (fun _ => b.1) (fun _ => b.2 + b.1)) /
-          polynomialSampleScale α hα degree ^ 2 = if b = a then η k s (t, u) else 0
-  rw [hη, encodedPair_constant_sample α hi hα hdeg ψ a (b.1, b.2 + b.1)]
-  have hs := pow_ne_zero 2 (polynomialSampleScale_ne_zero α hα degree)
-  have hp : ψ (a, (b.1, b.2 + b.1)) = if b = a then 1 else 0 := by
-    simp [ψ, identityProbe, eq_comm]
-  rw [hp, mul_right_comm, mul_div_cancel_right₀ _ hs]
-  split <;> simp_all
 
 end Native
 

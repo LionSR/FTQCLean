@@ -120,13 +120,6 @@ theorem terminal_entry (K : KrausFamily R Work) (k : K.Index) (f : W)
   rw [Matrix.conjTranspose_basisInclusion_mul_apply]
   rfl
 
-/-- Summing over truly discarded work preserves the actual outcome
-normalization. This hypothesis is deliberately about the original
-premeasurement schedule, not about its already postselected branches. -/
-theorem terminal_sum_trace (K : KrausFamily R Work) (hK : K.IsTP) (ρ : Matrix R R ℂ) :
-    ∑ f, (outcome (terminal p K) (report p K) ρ f).trace = ρ.trace :=
-  sum_trace_outcome _ _ (terminal_isTP p K hK) ρ
-
 end FTQCLean.AharonovBenOr.FactoryInstrumentBoundary
 
 end
@@ -544,23 +537,6 @@ theorem terminal_decoded_isTP_iff (α : W) (ha : Function.Injective α)
     (decode p α ha h₀ d (terminal p K)).IsTP ↔ K.IsTP := by
   rw [KrausFamily.isTP_iff_effect_eq_one, decode_effect p α ha h₀ hm hd _ hs,
     terminal_effect, KrausFamily.isTP_iff_effect_eq_one]
-
-/-- At each hidden physical alternative, ideal correction is applied to
-exactly the supported slice of the measured factory, not to an average
-over true flags. -/
-theorem terminalFault_slice (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
-    (e : Fin d ↪ I) (q : Tick I) (fault : KrausFamily L L) :
-    let T := terminal p (terminalFaultPrefix (R := R) p α ha h₀ e q fault)
-    ∀ i a r, SelectedSupport p (syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup)
-      (fun x => T.op i (x, r) a) := by
-  dsimp only
-  apply terminal_slice_support p α h₀ d
-  intro k ψ t
-  have he (f : W) := terminalFaultPrefix_eq (R := R) p α ha h₀ e q fault k f
-  rw [funext he]
-  exact RecoveryComplementaryFactory.terminal_support p α ha h₀ e (by omega) q
-    (fault.op k) ψ t
 
 end FTQCLean.AharonovBenOr.FactoryDecodedInstrument
 

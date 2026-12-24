@@ -612,14 +612,6 @@ theorem pipeBad_iff_witness (clock : Clock ↪ A) (f : Finset A) :
   · rintro ⟨g, hg, hgf⟩
     exact pipeBad_mono clock hgf (mem_filter.mp hg).2.1
 
-theorem pipeBadMass_le {O : Type} [Fintype O] (a : FTQCLean.FaultRecordLaw A O)
-    (clock : Clock ↪ A) :
-    a.jointEventMass (fun f _ => PipeBad clock f) ≤ a.budget (pipeWitnesses clock) := by
-  classical
-  refine (a.jointEventMass_le_marginal _ (PipeBad clock) (fun _ _ _ h => h)).trans ?_
-  exact a.stochastic.sum_le_sum_of_exists_subset _ _
-    (fun f h => (pipeBad_iff_witness clock f).mp h)
-
 end Pipeline
 
 section CompletePipe

@@ -467,27 +467,6 @@ theorem waitLocalOp_ideal (s : Site) (d : Fin n ≃ ZMod p) (e : Fin u ≃ R × 
 
 variable {O : Type} [Fintype O]
 
-/-- At the scheduled wait, evaluate the bounded jump model on the physical
-dit before adjoining the spectator register and external reference. All
-actual jump labels and the signed no-jump block contribute to the bound. -/
-theorem addressed_wait_deviation_le (s : Site) (d : Fin n ≃ ZMod p)
-    (e : Fin u ≃ R × Config) (L : O → Matrix (Fin n) (Fin n) ℂ)
-    {r : ℝ} (hr₀ : 0 ≤ r) (hr₁ : r ≤ 1) (hL : ∑ o, (L o)ᴴ * L o ≤ r • 1)
-    (X : Matrix (Fin u) (Fin u) ℂ) (hX : X.IsHermitian) :
-    traceNorm (X - waitLocalOp s d e (mainWait L) * X * (waitLocalOp s d e (mainWait L))ᴴ) +
-      (∑ o, traceNorm (waitLocalOp s d e (L o) * X * (waitLocalOp s d e (L o))ᴴ)) ≤
-      2 * r * traceNorm X := by
-  simpa only [waitLocalOp_eq_referenced] using
-    referenced_wait_hermitian_bound (waitCoordinates s d e) L hr₀ hr₁ hL X hX
-
-/-- The actual superoperator at a single addressed wait minus the ideal
-identity operation, with latent jump labels summed exactly once. -/
-noncomputable def addressedWaitDifference (s : Site) (d : Fin n ≃ ZMod p)
-    (e : Fin u ≃ R × Config) (L : O → Matrix (Fin n) (Fin n) ℂ)
-    (X : Matrix (Fin u) (Fin u) ℂ) : Matrix (Fin u) (Fin u) ℂ :=
-  waitLocalOp s d e (mainWait L) * X * (waitLocalOp s d e (mainWait L))ᴴ +
-    (∑ o, waitLocalOp s d e (L o) * X * (waitLocalOp s d e (L o))ᴴ) - X
-
 variable {H T : Type} [Fintype H] [Fintype T] {v w : ℕ}
 
 end FTQCLean.AharonovBenOr.RecoveryFaultLocations

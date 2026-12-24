@@ -145,23 +145,6 @@ theorem setData_reported (C : LinearCode (ZMod p) I) (q : ℕ)
         (if k = 0 then x i else if k = 1 then b i else 0)
       simp only [ite_eq_right hk]
 
-private theorem readData_setData (y : Output I p) (x : Word I p) :
-    readData (setData y x) = x := by
-  funext i
-  simp [readData, setData]
-
-private theorem setData_readData (y : Output I p) : setData y (readData y) = y := by
-  funext ⟨i, s⟩
-  by_cases h : s = .inr 0
-  · subst s
-    simp [setData, readData]
-  · simp [setData, h]
-
-private theorem setData_setData (y : Output I p) (x d : Word I p) :
-    setData (setData y x) d = setData y d := by
-  funext ⟨i, s⟩
-  by_cases h : s = .inr 0 <;> simp [setData, h]
-
 /-- Apply a data operator on the physical output of the compiled schedule.
 The other physical ports and the live reference are spectators. -/
 def onData {R : Type} (M : Matrix (Word I p) (Word I p) ℂ) :
@@ -239,31 +222,6 @@ noncomputable def atRaw {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
     by_cases h : y = PrivateReports.reported C q ((readData y, b), raw)
     · simp only [ite_eq_left h]
     · simp only [ite_eq_right h, mul_zero]
-
-theorem onData_atRaw {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
-    (b : Word I p) (raw : Raw I p) (M : Matrix (Word I p) (Word I p) ℂ)
-    (ψ : R × Word I p → ℂ) :
-    onData M (atRaw C q b raw ψ) = atRaw C q b raw (wordAction M ψ) := by
-  classical
-  funext ⟨r, y⟩
-  have hset (x : Word I p) :
-      setData y x = PrivateReports.reported C q ((x, b), raw) ↔
-        y = PrivateReports.reported C q ((readData y, b), raw) := by
-    constructor
-    · intro h
-      have hh := congrArg (fun s => setData s (readData y)) h
-      rwa [setData_setData, setData_readData, setData_reported] at hh
-    · intro h
-      exact (congrArg (fun s => setData s x) h).trans (setData_reported _ _ _ _ _ _)
-  change M.mulVec (fun x => if setData y x =
-        PrivateReports.reported C q ((readData (setData y x), b), raw) then
-      ψ (r, readData (setData y x)) else 0) (readData y) = _
-  simp only [readData_setData, hset]
-  change _ = if y = PrivateReports.reported C q ((readData y, b), raw) then
-    M.mulVec (fun x => ψ (r, x)) (readData y) else 0
-  split_ifs with h
-  · rfl
-  · exact congrFun (Matrix.mulVec_zero M) _
 
 /-- Extend a ket on codewords to the ambient physical data word space. -/
 noncomputable def extendCode {R : Type} (C : LinearCode (ZMod p) I)
@@ -430,36 +388,6 @@ noncomputable def recordedDataSpan {R : Type} (C : LinearCode (ZMod p) I) (q : �
   Submodule.span ℂ (Set.range fun az : ZMod p × ZMod p =>
     atRaw C q b raw (dataWeyl (Pi.single i az.1) (Pi.single i az.2) ψ))
 
-/-- Transport the joint fixed-record Weyl span through the native inverse
-Fourier layer. Each basis coefficient keeps the exact Weyl-order phase. -/
-theorem inverseFourier_recordedDataSpan {R : Type} (c : I → (ZMod p)ˣ)
-    (C : LinearCode (ZMod p) I) (q : ℕ) (b : Word I p) (raw : Raw I p) (i : I)
-    (ψ : R × Word I p → ℂ) (w : R × Output I p → ℂ)
-    (hw : w ∈ recordedDataSpan C q b raw i (wordAction (weightedFourierCircuit p c).op ψ)) :
-    onData (weightedFourierCircuit p c).adjoint.op w ∈ recordedDataSpan C q b raw i ψ := by
-  induction hw using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨⟨a, z⟩, rfl⟩ := hy
-    change onData _ (atRaw C q b raw (dataWeyl (Pi.single i a) (Pi.single i z)
-      (wordAction (weightedFourierCircuit p c).op ψ))) ∈ _
-    rw [onData_atRaw, inverseFourier_dataWeyl, wordFourier_cancel,
-      inverseShift_single, inversePhase_single, map_smul]
-    exact Submodule.smul_mem _ _
-      (Submodule.subset_span ⟨(z / (c i : ZMod p), -(c i : ZMod p) * a), rfl⟩)
-  | zero => rw [map_zero]; exact Submodule.zero_mem _
-  | add x y _ _ hx hy => rw [map_add]; exact Submodule.add_mem _ hx hy
-  | smul t x _ hx => rw [map_smul]; exact Submodule.smul_mem _ t hx
-
-/-- For an input phase error, the actual initial native Fourier layer yields
-the dit shift loaded into the repeated-extraction schedule. -/
-theorem forwardFourier_phaseInput {R : Type} (c : I → (ZMod p)ˣ) (z : Word I p)
-    (ψ : R × Word I p → ℂ) :
-    wordAction (weightedFourierCircuit p c).op (wordAction (syndromePhaseError p z) ψ) =
-      wordAction (ReversibleArithmetic.forwardMatrix
-        (Equiv.addRight (weightedFourierPhaseShift p c z)))
-        (wordAction (weightedFourierCircuit p c).op ψ) := by
-  rw [← wordAction_mul, ← wordAction_mul, weightedFourierCircuit_phaseError]
-
 /-- The actual polynomial weights rotate encoded logical/reference kets
 into the complementary evaluation code. This uses the exact evaluated
 Fourier amplitudes of each logical basis ket. -/
@@ -510,15 +438,6 @@ variable {W S B R : Type*} [AddCommGroup W] [AddCommGroup S] [Fintype B]
 /-- At fixed bank report, ignore the scalar phase for the moment. -/
 noncomputable def amp (check : W →+ S) (c : ℂ) (raw a : B → W) (x : W) : ℂ :=
   ∏ j, target check c (raw j - x - a j)
-
-theorem amp_eq (check : W →+ S) (c : ℂ) (raw a : B → W) {x y : W}
-    (h : check x = check y) :
-    amp check c raw a x = amp check c raw a y := by
-  classical
-  unfold amp
-  apply Finset.prod_congr rfl
-  intro j hj
-  simp [CleanRawSyndromeInstrument.target, map_sub, h]
 
 theorem check_of_amp_ne_zero (check : W →+ S) (c : ℂ) (raw a : B → W) {e : W}
     (h : amp check c raw a e ≠ 0) (j : B) :
@@ -573,53 +492,6 @@ variable {S : Type*} [AddCommGroup S]
 variable {R : Type} [Fintype R] [DecidableEq R]
 
 local notation "W" => I → ZMod p
-
-omit [DecidableEq I] in
-/-- Each private decoder reads its own shifted bank, with a possibly
-different leader from the other banks. -/
-theorem bank_leader (check : W →+ S) (C : LinearCode (ZMod p) I)
-    (hker : ∀ w, check w = 0 ↔ w ∈ C)
-    (c : ℂ) {q D : ℕ} (hD : (D : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    {raw a : I → W} {e : W} (hm : amp check c raw a e ≠ 0)
-    (j : I) (hw : hammingNorm (e + a j) ≤ q) (hb : hammingNorm (e + a j) + q < D) :
-    correctionLeader C (raw j) = e + a j := by
-  have hc := (hker _).mp (check_of_amp_ne_zero check c raw a hm j)
-  exact accepted_eq_error C hD hc ((leader_weight_le C hc).trans hw) hb
-
-/-- With the actual private report and recovery schedule, each accepted
-lane subtracts its own leader and leaves its reserve unchanged. -/
-theorem native_lane_accept (C : LinearCode (ZMod p) I) (q : ℕ)
-    (order : List I) (hn : order.Nodup) (hall : ∀ j, j ∈ order)
-    (x b : W) (raw : I → W) (j : I) (h : hammingNorm (correctionLeader C (raw j)) ≤ q) :
-    let out := terminalWords (schedulePerm (PrivateReports.reportAndUse C q order)
-      (PrivateReports.prepared ((x, b), raw)))
-    out.1 j = x j - correctionLeader C (raw j) j ∧ out.2 j = b j := by
-  let input : RepeatedExtraction.Basis I I p := RepeatedExtraction.wordBasis.symm (x, raw)
-  let coord := RepeatedExtraction.coordinateInputs C q input b
-  have terminal := PrivateReports.reportAndUse_terminal C q order hn hall input b
-  have lane (t : CoordinateRecovery.Port) :
-      schedulePerm (PrivateReports.reportAndUse C q order)
-          (PrivateReports.prepared ((x, b), raw)) (PrivateReports.recoverySites (j, t)) =
-        schedulePerm (CoordinateRecovery.laneSchedule j) coord (j, t) := by
-    have hh := congrFun terminal (j, t)
-    change _ = schedulePerm (CoordinateRecovery.recoverySchedule order) coord (j, t) at hh
-    rwa [CoordinateRecovery.recoverySchedule_apply order hn j (hall j)] at hh
-  have hw : coord (j, .work) = 0 := rfl
-  have hr : coord (j, .reject) = 0 := by
-    change (if q < hammingNorm (correctionLeader C (raw j)) then 1 else 0) = 0
-    rw [ite_eq_right (not_lt.mpr h)]
-  constructor
-  · change schedulePerm (PrivateReports.reportAndUse C q order)
-      (PrivateReports.prepared ((x, b), raw)) (PrivateReports.recoverySites (j, .data)) = _
-    rw [lane, CoordinateRecovery.laneSchedule_accept j coord hr hw, Function.update_self]
-    change x j + -correctionLeader C (raw j) j = _
-    rw [sub_eq_add_neg]
-  · change schedulePerm (PrivateReports.reportAndUse C q order)
-      (PrivateReports.prepared ((x, b), raw)) (PrivateReports.recoverySites (j, .replacement)) = _
-    rw [lane, CoordinateRecovery.laneSchedule_accept j coord hr hw,
-      Function.update_of_ne (by simp : ((j, .replacement) : CoordinateRecovery.Site I) ≠
-        (j, .data))]
-    rfl
 
 omit [DecidableEq I] in
 /-- Local faults are charged by the union of affected coordinates,

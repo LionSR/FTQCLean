@@ -120,15 +120,6 @@ theorem hammingNorm_add_single_le (z : Word I p) (i : I) (b : ZMod p) :
     · simp [hammingNorm_single i hb]
   exact (hammingNorm_add_le _ _).trans (by omega)
 
-/-- Read the data of one physical raw branch, by its actual basis
-inclusion. A composed branch can reattach the same record using `atRaw`. -/
-noncomputable def branchData {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
-    (b : Word I p) (raw : Raw I p) :
-    (R × Output I p → ℂ) →ₗ[ℂ] (R × Word I p → ℂ) where
-  toFun ψ y := ψ (y.1, PrivateReports.reported C q ((y.2, b), raw))
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
 end FTQCLean.AharonovBenOr.JointPhaseExtractionFault
 
 end

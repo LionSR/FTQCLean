@@ -320,54 +320,6 @@ private theorem bankRaw_reported (C : LinearCode (ZMod p) I) (q : ℕ) (b : W) (
   funext j i
   rfl
 
-/-- Each recentered tuple gives its single exact coefficient at the
-corresponding physical bank state. No other tuple shares that state. -/
-theorem outputBank_atTuple (C : LinearCode (ZMod p) I) (q : ℕ) (b e : W)
-    (a t : Raw) (w : I → C) :
-    let raw : Raw := fun j => (w j).val + e + a j
-    outputBank C q b e a t (outputSplit (PrivateReports.reported C q ((0, b), raw))).2 =
-      targetAmplitude C * QuditPauli.phaseChar p (∑ j, t j ⬝ᵥ (w j).val) := by
-  classical
-  intro raw
-  unfold outputBank
-  rw [Finset.sum_eq_single w]
-  · have he : raw = fun j => (w j).val + e + a j := rfl
-    simp only [he, intactSpectator, ite_true, mul_one]
-  · intro u _ hu
-    let raw' : Raw := fun j => (u j).val + e + a j
-    have hne : (outputSplit (PrivateReports.reported C q ((0, b), raw))).2 ≠
-        (outputSplit (PrivateReports.reported C q ((0, b), raw'))).2 := by
-      intro h
-      have hr := congrArg (bankRaw (p := p)) h
-      rw [bankRaw_reported, bankRaw_reported] at hr
-      apply hu
-      funext j
-      apply Subtype.ext
-      have hj := congrFun hr j
-      change (w j).val + e + a j = (u j).val + e + a j at hj
-      exact (add_right_cancel (add_right_cancel hj)).symm
-    simp only [show (fun j => (u j).val + e + a j) = raw' from rfl, intactSpectator,
-      ite_eq_right hne, mul_zero]
-  · simp
-
-theorem outputBank_clean (C : LinearCode (ZMod p) I) (q : ℕ) (b e : W) :
-    outputBank C q b e 0 0 = idealSpectator C q e b := by
-  funext u
-  simp only [outputBank, idealSpectator, Pi.zero_apply, zero_dotProduct, Finset.sum_const_zero,
-    AddChar.map_zero_eq_one, add_zero, mul_one]
-
-private theorem cleanBank_atZero (C : LinearCode (ZMod p) I) (q : ℕ) (b : W) :
-    outputBank C q b 0 0 0 (outputSplit (PrivateReports.reported C q ((0, b), 0))).2 =
-      targetAmplitude C := by
-  have h := outputBank_atTuple C q b 0 0 0 (0 : I → C)
-  have hraw : (fun j : I => ((0 : I → C) j).val + (0 : W) + (0 : Raw) j) = (0 : Raw) := by
-    funext j
-    simp
-  dsimp only at h
-  rw [hraw] at h
-  simpa only [Pi.zero_apply, zero_dotProduct, Finset.sum_const_zero, AddChar.map_zero_eq_one,
-    mul_one] using h
-
 /-- At nonzero output, each individual record is in its translated
 code coset, even if the copy errors do not share a small support. -/
 theorem outputBank_coset (C : LinearCode (ZMod p) I) (q : ℕ) (b e : W)
@@ -538,8 +490,5 @@ theorem selected_coherent_pair (sX sZ : Schedule I) (C₁ C₂ : LinearCode (ZMo
     v hv hF rawX rawZ
   change L (A (shiftedBank C₁ a t)) = χ • L (A (shiftedBank C₁ a 0)) at h
   rw [h, smul_smul, add_smul]
-
-/-- A phase disturbance on two copies with opposite words. -/
-def oppositePhase (j k : I) (t : W) : Raw := Pi.single j t + Pi.single k (-t)
 
 end FTQCLean.AharonovBenOr.RecoveryMultiTargetWeyl

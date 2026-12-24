@@ -39,63 +39,6 @@ def weight (rate : L → A) (sites marked : Finset L) : A :=
 def expect (rate : L → A) (sites : Finset L) (f : Finset L → A) : A :=
   ∑ marked ∈ sites.powerset, weight rate sites marked * f marked
 
-theorem expect_empty (rate : L → A) (f : Finset L → A) :
-    expect rate ∅ f = f ∅ := by
-  simp [expect, weight]
-
-theorem weight_insert_unmarked (rate : L → A) {sites marked : Finset L} {i : L}
-    (hi : i ∉ sites) (hm : marked ⊆ sites) :
-    weight rate (insert i sites) marked = (1 - rate i) * weight rate sites marked := by
-  have hni := fun h => hi (hm h)
-  have hs : insert i sites \ marked = insert i (sites \ marked) := by
-    ext j
-    simp only [Finset.mem_sdiff, Finset.mem_insert]
-    grind
-  have hn : i ∉ sites \ marked := fun h => hi (Finset.mem_sdiff.mp h).1
-  rw [weight, hs, Finset.prod_insert hn, weight]
-  ring
-
-theorem weight_insert_marked (rate : L → A) {sites marked : Finset L} {i : L}
-    (hi : i ∉ sites) (hm : marked ⊆ sites) :
-    weight rate (insert i sites) (insert i marked) = rate i * weight rate sites marked := by
-  have hni := fun h => hi (hm h)
-  have hs : insert i sites \ insert i marked = sites \ marked := by
-    ext j
-    simp only [Finset.mem_sdiff, Finset.mem_insert]
-    grind
-  rw [weight, hs, Finset.prod_insert hni, weight]
-  ring
-
-/-- One Bernoulli step. The observable can retain a multicomponent
-union state, an exact count, or any other deterministic statistic. -/
-theorem expect_insert (rate : L → A) {sites : Finset L} {i : L} (hi : i ∉ sites)
-    (f : Finset L → A) :
-    expect rate (insert i sites) f =
-      (1 - rate i) * expect rate sites f +
-        rate i * expect rate sites (fun marked => f (insert i marked)) := by
-  have hd : Disjoint sites.powerset (sites.powerset.image (insert i)) := by
-    rw [Finset.disjoint_left]
-    intro s hs ht
-    obtain ⟨t, _, rfl⟩ := Finset.mem_image.mp ht
-    exact hi ((Finset.mem_powerset.mp hs) (Finset.mem_insert_self i t))
-  have hinj : ∀ a ∈ sites.powerset, ∀ b ∈ sites.powerset, insert i a = insert i b → a = b := by
-    intro a ha b hb hab
-    have ha' : i ∉ a := fun h => hi (Finset.mem_powerset.mp ha h)
-    have hb' : i ∉ b := fun h => hi (Finset.mem_powerset.mp hb h)
-    calc
-      a = (insert i a).erase i := (Finset.erase_insert ha').symm
-      _ = (insert i b).erase i := congrArg (fun s : Finset L => s.erase i) hab
-      _ = b := Finset.erase_insert hb'
-  rw [expect, Finset.powerset_insert, Finset.sum_union hd, Finset.sum_image hinj]
-  simp only [expect, Finset.mul_sum]
-  congr 1
-  · apply Finset.sum_congr rfl
-    intro s hs
-    rw [weight_insert_unmarked rate hi (Finset.mem_powerset.mp hs), mul_assoc]
-  · apply Finset.sum_congr rfl
-    intro s hs
-    rw [weight_insert_marked rate hi (Finset.mem_powerset.mp hs), mul_assoc]
-
 end OccurrenceMass
 
 end FTQCLean.AharonovBenOr
@@ -130,10 +73,6 @@ def ofOccurrences (foot : L → RecoveryMasks I) (s : Finset L) : RecoveryMasks 
 def join (m n : RecoveryMasks I) : RecoveryMasks I :=
   ⟨m.ditExtract ∪ n.ditExtract, m.ditTail ∪ n.ditTail,
     m.phaseExtract ∪ n.phaseExtract, m.phaseTail ∪ n.phaseTail⟩
-
-theorem ofOccurrences_insert [DecidableEq L] (foot : L → RecoveryMasks I) (i : L) (s : Finset L) :
-    ofOccurrences foot (insert i s) = join (foot i) (ofOccurrences foot s) := by
-  simp only [ofOccurrences, join, Finset.biUnion_insert]
 
 theorem ofOccurrences_mono (foot : L → RecoveryMasks I) {s t : Finset L} (hst : s ⊆ t) :
     (ofOccurrences foot s).ditExtract ⊆ (ofOccurrences foot t).ditExtract ∧
@@ -199,9 +138,6 @@ def fitsMass [CommRing A] (rate : L → A) (foot : L → RecoveryMasks I)
     (sites : Finset L) (m : RecoveryMasks I) (u v : Finset I) (qX qZ : ℕ) : A :=
   OccurrenceMass.expect rate sites fun s =>
     if (m.join (ofOccurrences foot s)).Fits u v qX qZ then 1 else 0
-
-theorem join_assoc (m n k : RecoveryMasks I) : (m.join n).join k = m.join (n.join k) := by
-  simp only [join, Finset.union_assoc]
 
 def empty : RecoveryMasks I := ⟨∅, ∅, ∅, ∅⟩
 

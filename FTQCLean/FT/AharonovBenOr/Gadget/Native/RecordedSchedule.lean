@@ -396,34 +396,6 @@ theorem referenced_raw_budget {j : Gate Y} {O : Type} [Fintype O]
     simp [referenced_apply, e']
   simpa only [he] using L.raw_budget_at w.symm b e' X
 
-/-- One complete referenced tape, expressed in the common raw alphabet. -/
-def rawTapeColumn (L : ∀ i : Fin gs.length, LocalFamily gs[i] (K i))
-    (b : Fin gs.length → Bool) (e : Fin m ≃ R × ManyBody.Config Y) (u : RawHistory K) :
-    Hermitian m →ₗ[ℝ] Hermitian m :=
-  tapeColumn (fun i t => referenced e e ((L i).raw (b i) t)) u
-
-theorem rawTapeColumn_contracts (L : ∀ i : Fin gs.length, LocalFamily gs[i] (K i))
-    (b : Fin gs.length → Bool) (e : Fin m ≃ R × ManyBody.Config Y) (X : Hermitian m) :
-    (∑ u, (traceGauge m).size (rawTapeColumn L b e u X)) ≤ (traceGauge m).size X :=
-  tapeColumn_contraction _ (fun i => referenced_complete _ (raw_family_complete (L i) (b i)) e e) X
-
-theorem rawTapeColumn_sub_le (L : ∀ i : Fin gs.length, LocalFamily gs[i] (K i))
-    (b : Fin gs.length → Bool) (e : Fin m ≃ R × ManyBody.Config Y) (X : Hermitian m)
-    (c : Fin gs.length → ℝ) (hc : ∀ i, (if b i then 2 * (L i).mass else 0) ≤ c i) :
-    (∑ u, (traceGauge m).size (rawTapeColumn L b e u X - rawTapeColumn L (fun _ => false) e u X)) ≤
-      (∑ i, c i) * (traceGauge m).size X := by
-  refine tapeColumn_sub_le _ _
-    (fun i => referenced_complete _ (raw_family_complete (L i) (b i)) e e)
-    (fun i => referenced_complete _ (raw_family_complete (L i) false) e e) c ?_ ?_ X
-  · intro i
-    apply le_trans _ (hc i)
-    split
-    · exact mul_nonneg (by norm_num) (L i).nonneg
-    · exact le_rfl
-  · intro i V
-    exact (referenced_raw_budget (L i) (b i) e V).trans
-      (mul_le_mul_of_nonneg_right (hc i) ((traceGauge m).nonneg V))
-
 end Addressed
 
 namespace FeedbackPlan

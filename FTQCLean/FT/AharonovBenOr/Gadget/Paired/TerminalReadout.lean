@@ -503,35 +503,6 @@ inverse controls which physical input codeword is placed in each column. -/
 def preSUMCode (α : U) (hα : ∀ i, α i ≠ 0) (d : ℕ) : Matrix W Q ℂ :=
   fun w q => readoutCode α hα d w (q.1, q.2 - q.1)
 
-theorem preSUMCode_isometry
-    (α : U) (hi : Function.Injective α) (hα : ∀ i, α i ≠ 0)
-    {d : ℕ} (hd : d < Fintype.card I) :
-    (preSUMCode α hα d)ᴴ * preSUMCode α hα d = 1 := by
-  ext a b
-  let e : Q ≃ Q :=
-    { toFun := fun q => (q.1, q.2 - q.1)
-      invFun := fun q => (q.1, q.2 + q.1)
-      left_inv := fun q => Prod.ext rfl (sub_add_cancel _ _)
-      right_inv := fun q => Prod.ext rfl (add_sub_cancel_right _ _) }
-  change ((readoutCode α hα d)ᴴ * readoutCode α hα d) (e a) (e b) = _
-  rw [readoutCode_isometry α hi hα hd]
-  simp [Matrix.one_apply, e.injective.eq_iff]
-
-omit [Fintype I] [DecidableEq I] in
-/-- Pulling the probe back through the logical encoding changes only
-the column label, before any real physical operation. -/
-theorem preSUMCode_probe (α : U) (hα : ∀ i, α i ≠ 0) (d : ℕ) :
-    (fun y : Q × W => preSUMCode α hα d y.2 y.1) =
-      encodedPair α hα d (fun y : Q × Q => identityProbe p (y.1, (y.2.1, y.2.2 + y.2.1))) := by
-  funext ⟨q, w⟩
-  have he (v : Q) : q = (v.1, v.2 + v.1) ↔ (q.1, q.2 - q.1) = v := by
-    constructor
-    · rintro rfl
-      simp
-    · rintro rfl
-      simp
-  simp [preSUMCode, encodedPair, polynomialPairKet, readoutCode, identityProbe, he, wordBasis]
-
 end Successor
 
 section Owned

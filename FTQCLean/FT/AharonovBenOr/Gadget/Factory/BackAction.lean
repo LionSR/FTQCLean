@@ -168,12 +168,6 @@ variable (p : ℕ) [Fact p.Prime]
 
 local notation "W" => I → ZMod p
 
-/-- An arbitrary one-dit replacement of one selected-data identity
-slot, applied after the coherent switch has decided the selected block. -/
-noncomputable def selectedIdleFault (j : I) (K : Matrix (ZMod p) (ZMod p) ℂ) (a : W → ℂ) :
-    W → ℂ :=
-  placeAt j K *ᵥ a
-
 /-- A fixed-environment operator on one final flag dit, followed by a
 computational-basis read. The surviving record and reference are indexed
 by R. All other flag digits are resolved by their ideal readouts. -/

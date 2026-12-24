@@ -158,17 +158,6 @@ noncomputable local instance cqRight : Fintype (Label × (Env × Env) × (Env ×
 
 noncomputable local instance cqRec : Fintype Rec := inferInstance
 
-/-- The terminal family has the actual dependent history of incoming
-recoveries, conditional native SUM, outgoing recoveries, and the
-last physical circuit, for passing and failing draws alike. -/
-def chainReadoutOperators {gs : List (Gate X)} {K' : Fin gs.length → Type} [∀ j, Fintype (K' j)]
-    (B : NativeKrausPattern gs K')
-    (P : Label → Label → NativeKrausPattern (addressedSUM (p := p) pre) K)
-    (m n : Bool → Label → Matrix ((Env × Env) × U) U ℂ)
-    (F : Matrix W Q ℂ)
-    (t : Sigma (chainLaterRecords P) × B.Outcome) : Matrix W Q ℂ :=
-  B.operator t.2 * (recordedRecoveryChain P m n t.1 * F)
-
 /-- Pull a ket back along logical SUM. The decoded classical label is
 the output label, so both normalization and ideal blocks use this
 same inverse permutation. -/
@@ -238,14 +227,6 @@ private theorem eventMass_fst {C D : Type} [Fintype C] [Fintype D]
   classical
   exact FTQCLean.sum_diagonal_fst ρ c
 
-private theorem eventMass_fiberwise {X Y : Type} [Fintype X] [Fintype Y]
-    (w : X → ℝ) (f : X → Y) (P : Y → Prop) :
-    eventMass (fun y => eventMass w (fun x => f x = y)) P =
-      eventMass w (fun x => P (f x)) := by
-  classical
-  simpa [eventMass] using
-    (Finset.sum_fiberwise_eq_sum_filter univ (univ.filter P) f w)
-
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {m r k : Nat}
 
 abbrev OutputBasis (mask : ι → Labels m r) :=
@@ -278,13 +259,6 @@ theorem decodedBorn_eq_of_partialTrace_diagonal (hradius : 2 * k < m)
     simp only [Equiv.apply_symm_apply]
     rw [eventMass_fst, hclean]
 
-/-- The diagonal of the ideal state is the pushforward of its logical
-Born law through the terminal repetition basis. No assumption is made
-about its off-diagonal entries. -/
-def IdealDiagonal (mask : ι → Labels m r)
-    (ρ₀ : Matrix (OutputBasis mask) (OutputBasis mask) ℂ) (p : (ι → Bool) → ℝ) : Prop :=
-  ∀ a, (ρ₀ a a).re = eventMass p (fun b => basisPartition mask (repeated r b) = a)
-
 end
 
 /-!
@@ -299,25 +273,6 @@ retained reduced density matrix with that of the ideal encoded output.
 section
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {m r : Nat}
-
-/-- Every normalized positive state gives a normalized logical outcome
-law by computational-basis readout followed by recursive majority. -/
-theorem decodedBorn_isProbDist (mask : ι → Labels m r)
-    {ρ : Matrix (OutputBasis mask) (OutputBasis mask) ℂ}
-    (hρ : ρ.PosSemidef) (ht : ρ.trace.re = 1) :
-    IsProbDist (decodedBorn mask ρ) := by
-  classical
-  constructor
-  · intro b
-    exact Finset.sum_nonneg (fun a _ => hρ.diag_nonneg.1)
-  · unfold decodedBorn eventMass
-    let f (a : OutputBasis mask) : ι → Bool :=
-      fun i => Labels.majority ((basisPartition mask).symm a i)
-    have hm : (∑ b, ∑ a with f a = b, (ρ a a).re) = ∑ a, (ρ a a).re :=
-      Finset.sum_fiberwise_of_maps_to (g := f) (fun _ _ => mem_univ _) _
-    have ht' : ∑ a, (ρ a a).re = 1 := by
-      simpa only [Matrix.trace, Matrix.diag, Complex.re_sum] using ht
-    simpa only [f] using hm.trans ht'
 
 /-- A terminal density matrix together with the coordinate split chosen
 by the proof. The actual decoded law is independent of whether the proof

@@ -55,19 +55,6 @@ theorem seedReplacementColumn_eq (e : Fin d ↪ I) (j : Fin d)
   intro i hi
   rw [ite_eq_right (Finset.mem_erase.mp hi).1]
 
-/-- Putting the ideal local gate back recovers the verified seed
-Fourier layer's exact blank-input column. -/
-theorem seedReplacementColumn_ideal (e : Fin d ↪ I) (j : Fin d) (x : Word I p) :
-    seedReplacementColumn p e j (weightedFourier p 1) x =
-      (FifthPreparation.seedFourier p e).op x 0 := by
-  rw [seedReplacementColumn_eq, FifthPreparation.seedFourier, UnitaryCircuit.op_onsite]
-  congr 1
-  funext i
-  by_cases hi : i = e j
-  · subst i
-    simp [show e j ∈ Set.range e from ⟨j, rfl⟩]
-  · rw [ite_eq_right hi]
-
 /-- The actual native fill following the replaced onsite location. -/
 noncomputable def seedReplacementLinear (α : Word I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (j : Fin d) :

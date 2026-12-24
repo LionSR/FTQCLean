@@ -237,20 +237,6 @@ theorem output_reject (l : W) (v : W → ℂ) (ρ : Matrix (W × R) (W × R) ℂ
     output true l v ρ i j = reserveDensity v i.1 j.1 * referenceMarginal ρ i.2 j.2 := by
   simp only [output, wireAction_inv_reject, referenceMarginal, Finset.mul_sum]
 
-omit [Fintype W] [AddCommGroup W] in
-theorem reserveDensity_posSemidef [Finite W] (v : W → ℂ) :
-    (reserveDensity v).PosSemidef := by
-  exact Matrix.posSemidef_vecMulVec_self_star v
-
-omit [AddCommGroup W] in
-theorem referenceMarginal_posSemidef {ρ : Matrix (W × R) (W × R) ℂ}
-    (hρ : ρ.PosSemidef) : (referenceMarginal ρ).PosSemidef := by
-  have he : referenceMarginal ρ = ∑ z : W, ρ.submatrix (fun i : R => (z, i)) (fun j => (z, j)) := by
-    ext i j
-    simp [referenceMarginal, Matrix.sum_apply]
-  rw [he]
-  exact Matrix.posSemidef_sum _ (fun z _ => hρ.submatrix _)
-
 omit [AddCommGroup W] in
 theorem trace_referenceMarginal [Fintype R] (ρ : Matrix (W × R) (W × R) ℂ) :
     (referenceMarginal ρ).trace = ρ.trace := by
@@ -280,25 +266,6 @@ open CleanRawSyndromeInstrument
 variable {S B : Type*} [AddCommGroup S] [Fintype B]
 
 variable (check : W →+ S)
-
-/-- Acceptance on a compatible raw branch returns both indices to the zero
-syndrome when the chosen leader has the reported syndrome. Rejection uses
-a coded reserve. Incompatible branches already have zero weight. -/
-theorem corrected_support (r : Bool) (l : W) (v : W → ℂ)
-    (hv : ∑ z : W, v z * star (v z) = 1)
-    (hcode : ∀ w, check w ≠ 0 → v w = 0)
-    (c : ℂ) (raw : B → W) (ρ : Matrix (W × R) (W × R) ℂ)
-    (b : B) (hl : check l = check (raw b)) {i j : W × R}
-    (h : check i.1 ≠ 0 ∨ check j.1 ≠ 0) :
-    output r l v (branch check c raw ρ) i j = 0 := by
-  cases r
-  · rw [output_accept l v _ hv]
-    apply branch_support check c raw ρ b
-    simpa [map_add, ← hl, eq_comm (a := check l), add_eq_right] using h
-  · rw [output_reject]
-    rcases h with hi | hj
-    · simp [reserveDensity, hcode _ hi]
-    · simp [reserveDensity, hcode _ hj]
 
 /-- Correct every raw branch and sum its weight, accepting or swapping
 according to any deterministic decision on the raw record. -/

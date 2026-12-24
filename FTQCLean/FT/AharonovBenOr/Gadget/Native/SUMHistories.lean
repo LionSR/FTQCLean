@@ -652,20 +652,6 @@ variable {K₁ : SUMClock I p order₁ → Type} [∀ i, Fintype (K₁ i)]
 replacement types, but not on the chosen subdraw. -/
 abbrev RawHistory {n : ℕ} (K : Fin n → Type) := ∀ i, Option (K i)
 
-def historyEmbedding (P : NativeKrausPattern (addressedSUM (p := p) order₀) K₀) :
-    P.Outcome ↪ RawHistory K₀ where
-  toFun u i := labelEmbedding (P.marked i) (K₀ i) (u i)
-  inj' _ _ h := funext fun i =>
-    (labelEmbedding (P.marked i) (K₀ i)).injective (congrFun h i)
-
-/-- The two chronological slots use a fixed product of raw histories.
-The second embedding uses the pattern selected by the actual first
-history, not a seed shared across distinct first outcomes. -/
-def twoHistoryEmbedding (P : NativeKrausPattern (addressedSUM (p := p) order₀) K₀)
-    (B : P.Outcome → NativeKrausPattern (addressedSUM (p := p) order₁) K₁) :
-    (Σ u, (B u).Outcome) ↪ RawHistory K₀ × RawHistory K₁ :=
-  bindEmbedding (historyEmbedding P) (fun u => historyEmbedding (B u))
-
 open NativeCleanStack NativeSUMSignedCut
 
 variable {R L E : Type} [Fintype E]

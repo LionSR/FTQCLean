@@ -442,9 +442,6 @@ def release : Program G₁ (L.pair M) L :=
   ((hold L).par (unload M) ((hold_time L).trans (unload_time M).symm)).route
     (Wiring.refl _) (Wiring.addRight L)
 
-theorem allocate_time : (allocate L M).time = 1 := by
-  rw [allocate, Program.route_time, Program.par_time, hold_time]
-
 theorem release_time : (release L M).time = 1 := by
   rw [release, Program.route_time, Program.par_time, hold_time]
 
@@ -541,10 +538,6 @@ def tick (h : 4 ≤ Fintype.card I) (g : FeedbackGate I p) : Program G₁ (Wₚ 
   | .multiplyAdd l r t u v w =>
     addressed (multiply p) rfl (pinThree l r t u v w) (by
       exact lt_of_lt_of_le (show Fintype.card (Option Unit ⊕ Unit) < 4 by decide) h)
-
-theorem tick_time (h : 4 ≤ Fintype.card I) (g : FeedbackGate I p) :
-    (tick h g).time = 1 := by
-  cases g <;> simp only [tick, addressed, Program.route_time, Program.par_time] <;> rfl
 
 theorem tick_exact (h : 4 ≤ Fintype.card I) (g : FeedbackGate I p) :
     (tick h g).Exact (forwardMatrix g.perm) := by

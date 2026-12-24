@@ -41,33 +41,9 @@ def edgeOrder (n : Nat) : List Nat :=
   ((List.range n).filter fun k => k % 2 == 0) ++
   ((List.range n).filter fun k => !(k % 2 == 0))
 
-theorem mem_edgeOrder {n k : Nat} : k ∈ edgeOrder n ↔ k < n := by
-  by_cases h : k % 2 == 0 <;> simp [edgeOrder, h, List.mem_range]
-
-theorem edgeOrder_perm (n : Nat) : (edgeOrder n).Perm (List.range n) :=
-  List.filter_append_perm _ _
-
-theorem edgeOrder_nodup (n : Nat) : (edgeOrder n).Nodup :=
-  (edgeOrder_perm n).nodup_iff.mpr List.nodup_range
-
 /-- A scheduled comparator changes only the scratch bit at its own edge. -/
 def compareStep (x r : Nat → Bool) (k : Nat) : Nat → Bool :=
   fun i => if i = k then compareTarget (x i) (x (i + 1)) (r i) else r i
-
-/-- The order matters for fault bookkeeping but the ideal net value at
-each addressed target is the result of its unique local comparison. -/
-theorem fold_compareStep (x r : Nat → Bool) (ks : List Nat) (hn : ks.Nodup) (i : Nat) :
-    ks.foldl (compareStep x) r i =
-      if i ∈ ks then compareTarget (x i) (x (i + 1)) (r i) else r i := by
-  induction ks generalizing r with
-  | nil => simp
-  | cons k ks ih =>
-    rw [List.nodup_cons] at hn
-    simp only [List.foldl_cons, ih _ hn.2, List.mem_cons]
-    by_cases h : i = k
-    · subst k
-      simp [hn.1, compareStep]
-    · simp [compareStep, h]
 
 /-- Fresh check-target value for one copy, before any perturbation.
 The full tape retained by the reversible circuit is not erased by this read. -/
@@ -131,44 +107,6 @@ theorem run_append (s : State I) (pre post : List (Event I)) :
     run s (pre ++ post) = run (run s pre) post := by
   simp [run, List.foldl_append]
 
-theorem step_cat_of_avoids (s : State I) (ev : Event I) (i : Nat)
-    (h : ev.avoidsCat i) : (step s ev).cat i = s.cat i := by
-  cases ev <;> simp_all [step, Event.avoidsCat]
-
-theorem step_tape_of_avoids (s : State I) (ev : Event I) (a : I × Nat)
-    (h : ev.avoidsTape a) : (step s ev).tape a = s.tape a := by
-  cases ev <;> simp_all [step, Event.avoidsTape]
-
-theorem run_cat_of_avoids (s : State I) (events : List (Event I)) (i : Nat)
-    (h : ∀ ev ∈ events, ev.avoidsCat i) : (run s events).cat i = s.cat i := by
-  induction events generalizing s with
-  | nil => rfl
-  | cons ev tail ih =>
-    change (run (step s ev) tail).cat i = s.cat i
-    rw [ih _ (fun ev' he => h ev' (List.mem_cons_of_mem _ he))]
-    exact step_cat_of_avoids s ev i (h ev (List.mem_cons_self ..))
-
-theorem run_tape_of_avoids (s : State I) (events : List (Event I)) (a : I × Nat)
-    (h : ∀ ev ∈ events, ev.avoidsTape a) : (run s events).tape a = s.tape a := by
-  induction events generalizing s with
-  | nil => rfl
-  | cons ev tail ih =>
-    change (run (step s ev) tail).tape a = s.tape a
-    rw [ih _ (fun ev' he => h ev' (List.mem_cons_of_mem _ he))]
-    exact step_tape_of_avoids s ev a (h ev (List.mem_cons_self ..))
-
-/-- The selected tape cell reports the two cat bits at the instant of
-sampling, even with arbitrarily many other samples and shifts. -/
-theorem run_sample (s : State I) (pre post : List (Event I)) (j : I) (e : Nat)
-    (hp : ∀ ev ∈ pre, ev.avoidsTape (j, e))
-    (hq : ∀ ev ∈ post, ev.avoidsTape (j, e)) :
-    (run s (pre ++ .sample j e :: post)).tape (j, e) =
-      compareTarget ((run s pre).cat e) ((run s pre).cat (e + 1)) (s.tape (j, e)) := by
-  rw [run_append]
-  change (run (step (run s pre) (.sample j e)) post).tape (j, e) = _
-  rw [run_tape_of_avoids _ _ _ hq]
-  simp [step, run_tape_of_avoids _ _ _ hp]
-
 /-- One undisturbed tape cell sampled once, certifying endpoint equality. -/
 def StableSample (events : List (Event I)) (j : I) (e : Nat) : Prop :=
   ∃ pre post, events = pre ++ .sample j e :: post ∧
@@ -191,36 +129,11 @@ comparisons. It does not model phase errors or faults within the AND circuit.
 def pairShift (k : Nat) (a b : Bool) (i : Nat) : Bool :=
   if i = k then a else if i = k + 1 then b else false
 
-theorem pairShift_eq_false {k i : Nat} (h₁ : i ≠ k) (h₂ : i ≠ k + 1)
-    (a b : Bool) : pairShift k a b i = false := by
-  simp [pairShift, h₁, h₂]
-
-/-- Comparison scratch changes by the parity of the two cat-control shifts,
-even if the scratch is already populated. -/
-theorem compareTarget_xor_controls (u v a b t : Bool) :
-    compareTarget (Bool.xor u a) (Bool.xor v b) t =
-      Bool.xor (compareTarget u v t) (Bool.xor a b) := by
-  cases u <;> cases v <;> cases a <;> cases b <;> cases t <;> rfl
-
 /-- Sample the old word in the prefix and the changed word in the suffix.
 Both pieces target the same scratch tape at disjoint addresses. -/
 def runCompareCut (pre post : List Nat) (x e r : Nat → Bool) : Nat → Bool :=
   post.foldl (compareStep (fun k => Bool.xor (x k) (e k)))
     (pre.foldl (compareStep x) r)
-
-theorem runCompareCut_apply (pre post : List Nat) (hn : (pre ++ post).Nodup)
-    (x e r : Nat → Bool) (i : Nat) :
-    runCompareCut pre post x e r i =
-      if i ∈ post then
-        Bool.xor (compareTarget (x i) (x (i + 1)) (r i)) (Bool.xor (e i) (e (i + 1)))
-      else if i ∈ pre then compareTarget (x i) (x (i + 1)) (r i) else r i := by
-  rcases List.nodup_append.mp hn with ⟨hp, hs, hd⟩
-  unfold runCompareCut
-  rw [fold_compareStep _ _ _ hs, fold_compareStep _ _ _ hp]
-  by_cases h : i ∈ post
-  · have hnot : i ∉ pre := fun hi => hd i hi i h rfl
-    simp [h, hnot, compareTarget_xor_controls]
-  · simp [h]
 
 /-!
 ## X shifts between the two native comparison gates
@@ -261,12 +174,6 @@ theorem compare_tape (s : Wires) :
     (compare s).tape = compareTarget s.left s.right s.tape := rfl
 
 def compareSplit (s x : Wires) : Wires := negative (translate (positive s) x)
-
-/-- Toggle relative to the original scratch, excluding its own shift. -/
-def sampledToggle (s x : Wires) : Bool :=
-  if x.left then
-    if x.right then false else s.left
-  else if x.right then s.right else s.left == s.right
 
 theorem compareSplit_control (s x : Wires) :
     (compareSplit s x).left = (translate s x).left ∧

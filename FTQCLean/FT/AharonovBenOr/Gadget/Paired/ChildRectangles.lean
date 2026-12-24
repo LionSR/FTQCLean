@@ -29,15 +29,6 @@ open scoped BigOperators Matrix
 
 namespace FTQCLean.AharonovBenOr
 
-theorem tally_eq_card_filter {n : ℕ} (f : Fin n → Bool) :
-    tally f = (univ.filter fun i => f i = true).card := by
-  classical
-  rw [card_filter]
-  induction n with
-  | zero => simp [tally]
-  | succ n ih =>
-    rw [tally, Fin.sum_univ_castSucc, ih]
-
 /-- At each leaf, `none` pads a child rectangle without creating an
 occurrence. Repeated addresses refer to one event in the same draw. -/
 def ChildClock (m : ℕ) (A : Type) : ℕ → Type
@@ -74,22 +65,6 @@ theorem mem_coarseDraw_iff_of_sharedChild {B C : Type} {n n' r k : ℕ}
     addr i ∈ coarseDraw addr k child draw ↔ addr' i' ∈ coarseDraw addr' k child' draw := by
   rw [mem_coarseDraw, mem_coarseDraw, h]
 
-theorem card_coarseDraw {B : Type} {n r : ℕ} (addr : Fin n ↪ B) (k : ℕ)
-    (child : Fin n → ChildClock m A r) (draw : Finset A) :
-    (coarseDraw addr k child draw).card = tally fun i => Labels.bad k (read draw (child i)) := by
-  rw [coarseDraw, card_map, tally_eq_card_filter]
-
-/-- In a uniform tree the ordinary parent `Sparse` test is precisely
-the cardinality test for the coarsened draw, not a second notion of bad. -/
-theorem sparse_read_iff {B : Type} {r : ℕ} (addr : Fin m ↪ B) (k : ℕ)
-    (child : ChildClock m A (r + 1)) (draw : Finset A) :
-    Labels.Sparse k (read draw child) ↔ (coarseDraw addr k child draw).card ≤ k := by
-  refine (Labels.sparse_succ (read draw child)).trans ?_
-  change (tally fun i => Labels.bad k (read draw (child i))) ≤ k ↔
-    (coarseDraw addr k child draw).card ≤ k
-  exact (congrArg (fun n : ℕ => n ≤ k)
-    (card_coarseDraw addr k (fun i => child i) draw).symm).to_iff
-
 end ChildClock
 
 namespace TwoBlockSumBoundary
@@ -103,63 +78,6 @@ variable {I A : Type} [Fintype I] [DecidableEq I] [DecidableEq A]
 local notation "Clock" => (PairedClock b order ⊕ PairedClock s post)
 
 noncomputable section
-
-/-- The left incoming clocks can be used to charge a previous live
-residual. They are not rerun. Thus the previous recovery, the next
-transversal SUM, and its own early extraction share one budget. -/
-theorem liveInputFits_of_cutColumns (clock : Clock ↪ A) (draw : Finset A) (j : Bool)
-    {D : Finset I}
-    (hD : D ⊆ (incomingMasks (pipePre clock) false draw).terminal ∪
-      (incomingMasks (pipePre clock) true draw).terminal)
-    (hX : draw.card ≤ (s j).ditRadius) (hZ : draw.card ≤ (s j).phaseRadius) :
-    (incomingMasks (pipePost clock) j draw).InputFits (D ∪ sumDrawColumns (pipePre clock) draw)
-      (s j).ditRadius (s j).phaseRadius := by
-  let m := incomingMasks (pipePost clock) j draw
-  have hc := pipe_earlyColumns_card_le clock j draw
-  have hphase : ((D ∪ sumDrawColumns (pipePre clock) draw) ∪ m.beforePhaseTail).card ≤
-      draw.card :=
-    (card_le_card (union_subset_union (union_subset_union hD Subset.rfl) Subset.rfl)).trans hc
-  exact ⟨(card_le_card (union_subset_union Subset.rfl m.ditExtract_subset_beforePhaseTail)).trans
-    (hphase.trans hX), hphase.trans hZ⟩
-
-/-- The prior recovery is the same at the two cuts if the flags at
-each of its actual recovery occurrences agree. The two clocks may
-name different SUM occurrences; those flags are deliberately irrelevant. -/
-theorem successorColumns_eq_of_sharedRecovery {A' : Type} [DecidableEq A']
-    {left right : List I} (old : PairedClock b left ↪ A')
-    (cut : PairedClock b right ↪ A) (f : Finset A') (g : Finset A)
-    (h : ∀ j (u : (b j).Clock), (pairedIncoming old).tag j u ∈ f ↔
-      (pairedIncoming cut).tag j u ∈ g) :
-    successorColumns old f =
-      (incomingMasks cut false g).terminal ∪ (incomingMasks cut true g).terminal := by
-  have hm (j : Bool) : incomingMasks old j f = incomingMasks cut j g := by
-    have hd : (pairedIncoming old).draw j f = (pairedIncoming cut).draw j g := by
-      ext u
-      rw [OwnedRecovery.mem_draw, OwnedRecovery.mem_draw]
-      exact h j u
-    unfold incomingMasks
-    rw [hd]
-    rfl
-  rw [successorColumns, hm false, hm true]
-
-/-- A realized sparse parent draw already bounds both native
-correction selectors, provided the cut support is covered by the
-prior terminal footprints on the same ledger. -/
-theorem liveInputFits_of_sparseChildren {A₀ : Type} [DecidableEq A₀] {m r : ℕ}
-    (clock : Clock ↪ A) (addr : Fin m ↪ A) (child : ChildClock m A₀ (r + 1))
-    (physical : Finset A₀) (k : ℕ) (j : Bool)
-    (hs : Labels.Sparse k (ChildClock.read physical child))
-    {D : Finset I}
-    (hD : let f := ChildClock.coarseDraw addr k child physical
-          D ⊆ (incomingMasks (pipePre clock) false f).terminal ∪
-            (incomingMasks (pipePre clock) true f).terminal)
-    (hX : k ≤ (s j).ditRadius) (hZ : k ≤ (s j).phaseRadius) :
-    let f := ChildClock.coarseDraw addr k child physical
-    (incomingMasks (pipePost clock) j f).InputFits (D ∪ sumDrawColumns (pipePre clock) f)
-      (s j).ditRadius (s j).phaseRadius := by
-  intro f
-  have hc : f.card ≤ k := (ChildClock.sparse_read_iff addr k child physical).mp hs
-  exact liveInputFits_of_cutColumns clock f j hD (hc.trans hX) (hc.trans hZ)
 
 section NativeContinuation
 

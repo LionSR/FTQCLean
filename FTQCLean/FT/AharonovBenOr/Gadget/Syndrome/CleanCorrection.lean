@@ -139,24 +139,6 @@ theorem sum_physicalBranch_correctable
     hD he hb _ ρ hρ]
   rw [← Finset.sum_smul, total_multiplier_norm check c e hc, one_smul]
 
-include hker hn hall j hv in
-/-- In particular, a clean half fixes every reference-extended operator
-supported on its classical extraction code. -/
-theorem sum_physicalBranch_kernel
-    {D : ℕ} (hD : (D : ℕ∞) ≤ ClassicalCode.minDist (C : Set W)) (hq : q < D)
-    (hc : ∑ w : W, target check c w * star (target check c w) = 1)
-    (ρ : Matrix (W × R) (W × R) ℂ)
-    (hρ : Supported (C : Set W) ρ) :
-    (∑ raw : I → W, physicalBranch check C q order c raw reserve ρ) = ρ := by
-  have hs : Supported {x | check x = check (0 : W)} ρ := by
-    intro u v h
-    apply hρ
-    change u.1 ∉ C ∨ v.1 ∉ C
-    exact h.imp (fun hu huC => hu ((hker _).mpr huC |>.trans (map_zero check).symm))
-      (fun hv' hvC => hv' ((hker _).mpr hvC |>.trans (map_zero check).symm))
-  simpa only [shiftBack_zero] using sum_physicalBranch_correctable check C hker q
-    order hn hall c j reserve hv hD (e := 0) (by simp) (by simpa using hq) hc ρ hs
-
 end Physical
 
 section Phase

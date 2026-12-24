@@ -406,13 +406,6 @@ section Charging
 
 variable [DecidableEq A]
 
-/-- Joint failure test on a right-first retained clock. This is a
-counting certificate only: truncating the fault search does not
-replace the physical middle instrument by a clean one. -/
-def TruncatedJointBad (clock : Time ↪ A) (f : Finset A) : Prop :=
-  PipeBad (firstWindow clock) (f ∩ firstOnly clock) ∧
-    PipeBad (secondWindow clock) (f ∩ secondRegion clock)
-
 end Charging
 
 end FTQCLean.AharonovBenOr.TwoBlockSumBoundary

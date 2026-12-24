@@ -143,23 +143,6 @@ def dataSlice {T : Type} (v : (T × Env) × JointExtractionFault.Output I p → 
     (t : T) (u : Env × Env) : W → ℂ :=
   fun x => v ((t, u.1), outputSplit.symm (x, u.2))
 
-/-- The clean factory's joint selected ket is the encoded zero ket
-with the original complex amplitude of each factory record intact. -/
-theorem clean_factory_joint {R : Type} [Fintype R] [DecidableEq R]
-    (α : W) (hα : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1) (ψ : R → ℂ) :
-    ∃ c : FactoryOutputRecord R I p → ℂ,
-      (fun y : FactoryOutputRecord R I p × W =>
-        branchSlice p (nativeFactoryBranch p R α hα h₀ e 0) ψ y.1 y.2) =
-      polynomialJointKet α h₀ d (fun y => if y.2 = 0 then c y.1 else 0) := by
-  classical
-  have hs (t : FactoryOutputRecord R I p) := ideal_selectedScalar p α hα h₀ e hm ψ t
-  choose c hc using hs
-  refine ⟨c, ?_⟩
-  rw [jointZero_eq]
-  funext ⟨t, x⟩
-  exact congrFun (hc t) x
-
 end FTQCLean.AharonovBenOr.FactoryCompiledRecovery
 
 end
@@ -331,96 +314,6 @@ theorem outcome_zero (sX sZ : Schedule I) (α : W) (ha : Function.Injective α)
   exact (congrFun
     (decode_bankedSlice_zero p α ha h₀ (by omega) _ r u pair (η u) (hη u)) l).trans
       (ite_eq_right hl)
-
-omit [DecidableEq R] in
-/-- On two independent columns with the one-site promise, summing both
-new outcomes exactly preserves the upstream mixed Gram entry. This
-does not assert that the decoded continuation is complete off-code. -/
-theorem continuation_dot_on_support (sX sZ : Schedule I) (α : W)
-    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ}
-    (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d) (bX bZ : W) (v w : W × R → ℂ)
-    (hv : ∀ r, SelectedSupport p (syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup)
-      (fun x => v (x, r)))
-    (hw : ∀ r, SelectedSupport p (syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup)
-      (fun x => w (x, r))) :
-    (∑ t : Tags, star (continuationLin p sX sZ α ha h₀ d bX bZ t v) ⬝ᵥ
-      continuationLin p sX sZ α ha h₀ d bX bZ t w) = star v ⬝ᵥ w := by
-  classical
-  let V : R × W → ℂ := fun x => v (x.2, x.1)
-  let W' : R × W → ℂ := fun x => w (x.2, x.1)
-  let U := run (R := R) p sX sZ α ha h₀ d bX bZ
-  choose η hη using fun r => run_dataSlice_zero p sX sZ α ha h₀ hm hd bX bZ V r (hv r)
-  choose ζ hζ using fun r => run_dataSlice_zero p sX sZ α ha h₀ hm hd bX bZ W' r (hw r)
-  have entry (a : W × R → ℂ) (g : R → Banks → ℂ)
-      (hg : ∀ r u, dataSlice p (U (fun x => a (x.2, x.1))) r u =
-        fun x => polynomialLabelKet α h₀ d 0 x * g r u)
-      (t : Tags) (l : D) (r : R) (u : Banks) :
-      continuationLin p sX sZ α ha h₀ d bX bZ t a (l, (r, u)) =
-        if l = 0 then (if bankReport p u = t then g r u else 0) else 0 := by
-    exact congrFun (decode_bankedSlice_zero p α ha h₀ (by omega) _ r u t
-      (g r u) (hg r u)) l
-  have hdec :
-      (∑ t : Tags, star (continuationLin p sX sZ α ha h₀ d bX bZ t v) ⬝ᵥ
-        continuationLin p sX sZ α ha h₀ d bX bZ t w) =
-        ∑ r : R, ∑ u : Banks, star (η r u) * ζ r u := by
-    change (∑ t : Tags, ∑ y : D × (R × Banks),
-      star (continuationLin p sX sZ α ha h₀ d bX bZ t v y) *
-        continuationLin p sX sZ α ha h₀ d bX bZ t w y) = _
-    rw [Finset.sum_comm, Fintype.sum_prod_type]
-    have term (l : D) (ru : R × Banks) :
-        (∑ t : Tags, star (continuationLin p sX sZ α ha h₀ d bX bZ t v (l, ru)) *
-          continuationLin p sX sZ α ha h₀ d bX bZ t w (l, ru)) =
-          if l = 0 then star (η ru.1 ru.2) * ζ ru.1 ru.2 else 0 := by
-      simp only [entry v η hη, entry w ζ hζ]
-      by_cases hl : l = 0
-      · simp only [hl, ite_true]
-        refine (Finset.sum_eq_single (bankReport p ru.2) (fun t _ ht => ?_)
-          (fun ht => (ht (Finset.mem_univ _)).elim)).trans ?_
-        · simp [Ne.symm ht]
-        · simp
-      · simp [hl]
-    simp_rw [term]
-    rw [Finset.sum_eq_single 0]
-    · simp only [ite_true, Fintype.sum_prod_type]
-    · intro l _ hl
-      simp [hl]
-    · intro h
-      exact (h (Finset.mem_univ _)).elim
-  let e : (R × Banks) × W ≃ (R × Env) × JointExtractionFault.Output I p :=
-    ⟨fun z => ((z.1.1, z.1.2.1), outputSplit.symm (z.2, z.1.2.2)),
-      fun y => ((y.1.1, (y.1.2, (outputSplit y.2).2)), (outputSplit y.2).1),
-      by rintro ⟨⟨r, u, b⟩, x⟩; simp, by rintro ⟨⟨r, u⟩, y⟩; simp⟩
-  have hrun : star (U V) ⬝ᵥ U W' = ∑ r : R, ∑ u : Banks, star (η r u) * ζ r u := by
-    change (∑ y, star (U V y) * U W' y) = _
-    have hsum : (∑ ru : R × Banks, star (η ru.1 ru.2) * ζ ru.1 ru.2) =
-        ∑ r : R, ∑ u : Banks, star (η r u) * ζ r u := Fintype.sum_prod_type _
-    rw [← hsum, ← Equiv.sum_comp e,
-      Fintype.sum_prod_type (fun z : (R × Banks) × W => star (U V (e z)) * U W' (e z))]
-    apply Finset.sum_congr rfl
-    intro ru _
-    have hnorm : ∑ x : W, star (polynomialLabelKet α h₀ d 0 x) *
-        polynomialLabelKet α h₀ d 0 x = 1 := by
-      simp only [FactoryProbes.labelZero_eq, syndromeTarget_normalized]
-    calc
-      _ = ∑ x : W, star (polynomialLabelKet α h₀ d 0 x * η ru.1 ru.2) *
-          (polynomialLabelKet α h₀ d 0 x * ζ ru.1 ru.2) := by
-        apply Finset.sum_congr rfl
-        intro x _
-        have h1 := congrFun (hη ru.1 ru.2) x
-        have h2 := congrFun (hζ ru.1 ru.2) x
-        change U V (e (ru, x)) = _ at h1
-        change U W' (e (ru, x)) = _ at h2
-        rw [h1, h2]
-      _ = ∑ x : W, (star (polynomialLabelKet α h₀ d 0 x) * polynomialLabelKet α h₀ d 0 x) *
-          (star (η ru.1 ru.2) * ζ ru.1 ru.2) := by
-        apply Finset.sum_congr rfl
-        intro x _
-        rw [star_mul]
-        ring
-      _ = _ := by rw [← Finset.sum_mul, hnorm, one_mul]
-  rw [hdec, ← hrun]
-  exact (run_dot p sX sZ α ha h₀ d bX bZ V W').trans
-    (Equiv.sum_comp (Equiv.prodComm R W) (fun z => star (v z) * w z))
 
 local notation "TRef" => TailReference R I p
 

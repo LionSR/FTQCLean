@@ -167,25 +167,6 @@ theorem run_product_site (s : Schedule I) (C : LinearCode (ZMod p) I) (q : ℕ)
       loadedHalf s C q b (LoadFault.target j i K).inputOp 1 (uniformBank C) v :=
   (run_product s C q b j _ v).trans (loadedHalf_oneTarget_local s C j i _ K rfl q b v)
 
-/-- A marked one-site preparation disturbance shares the incoming
-shift radius. The readout amplitudes are still those of the compiled
-half. The bound charges the faulty physical coordinate, not the
-label of the marked copy. -/
-theorem run_product_site_support (s : Schedule I) (C : LinearCode (ZMod p) I) (q : ℕ)
-    (b e z : W) (j i : I) (K : Matrix (ZMod p) (ZMod p) ℂ)
-    (he : phaseBudget {i} e ≤ q)
-    (hd : ((2 * q + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    (v : R × W → ℂ) (hv : ∀ y, v y ≠ 0 → y.2 ∈ C) :
-    run s C q b j (fun y => dataWeyl e z v y.1 *
-      (ManyBody.placeAt i K *ᵥ syndromeTarget C.toAddSubgroup) y.2) ∈
-      weylSetSpan {i} (dataWeyl 0 z v) := by
-  rw [run_product_site]
-  let f : LoadFault I p := .target j i K
-  have h := loadedHalf_weyl s C q b f.targetSites f.tailSites f.inputOp (f.tailOp b)
-    f.input_supported (f.tail_supported b) e z he hd v hv
-  simpa only [f, LoadFault.targetSites, LoadFault.tailSites, LoadFault.tailOp,
-    Finset.union_empty] using h
-
 omit [Fintype I] in
 /-- If the extraction output shift occupies one marked report site,
 only its matching diagonal coordinate can survive the tail. The
@@ -351,11 +332,6 @@ noncomputable def shifted (D : Finset I) (v : R × W → ℂ) :
   Submodule.span ℂ {w | ∃ a : W, wordSupport a ⊆ D ∧
     ∃ η : Banks → ℂ, w = bothSpectators (dataWeyl a 0 v) η}
 
-/-- The linear sum of the one-site shift spaces. It does not impose
-one common residual site on every coherent summand. -/
-noncomputable def oneSiteShifted (v : R × W → ℂ) : Submodule ℂ (SOut → ℂ) :=
-  ⨆ i : I, shifted p {i} v
-
 /-- The actual complementary phase operation, with all earlier bank
 ports regrouped into the live reference. -/
 noncomputable def finish (s : Schedule I) (C : LinearCode (ZMod p) I) (q : ℕ)
@@ -386,66 +362,6 @@ theorem finish_generator (s : Schedule I) (C : LinearCode (ZMod p) I) (q : ℕ)
     simp only [dataWeyl, attachEarlier, mul_assoc]
   rw [hw, bothSpectators_product]
 
-/-- Linear transport, not independent treatment of each measured
-fault: the whole earlier Weyl span maps into the shift-only span.
-The `phaseBudget` includes the incoming phase and every permitted
-residual phase on the disturbed coordinates. -/
-theorem finish_mem (s : Schedule I) (C : LinearCode (ZMod p) I) (q : ℕ)
-    (c : I → (ZMod p)ˣ) (z b : W) (D : Finset I)
-    (hz : phaseBudget D z ≤ q)
-    (hd : ((2 * q + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    (v : R × W → ℂ)
-    (hF : ∀ y, wordAction (weightedFourierCircuit p c).op v y ≠ 0 → y.2 ∈ C)
-    (w : R × Out → ℂ) (hw : w ∈ weylSetSpan D (dataWeyl 0 z v)) :
-    finish p s C q c b w ∈ shifted p D v := by
-  change w ∈ (shifted p D v).comap (finish p s C q c b)
-  refine (Submodule.span_le.mpr ?_) hw
-  rintro _ ⟨a, t, ha, ht, η, rfl⟩
-  change finish p s C q c b _ ∈ shifted p D v
-  rw [finish_generator p s C q c a t z b
-    ((hammingNorm_add_le_phaseBudget D z t ht).trans hz) hd v η hF]
-  exact (shifted p D v).smul_mem _ (Submodule.subset_span ⟨a, ha, _, rfl⟩)
-
-/-- The two physical raw projections preserve the shift-only span:
-they act on the two banks, not on the data. -/
-theorem selectBoth_shifted (rawX rawZ : Raw I p) (D : Finset I) (v : R × W → ℂ)
-    (w : SOut → ℂ) (hw : w ∈ shifted p D v) :
-    selectBoth p rawX rawZ w ∈ shifted p D v := by
-  change w ∈ (shifted p D v).comap (selectBoth p rawX rawZ)
-  refine (Submodule.span_le.mpr ?_) hw
-  rintro _ ⟨a, ha, η, rfl⟩
-  apply Submodule.subset_span
-  refine ⟨a, ha, fun u => if bankReport p u = (rawX, rawZ) then η u else 0, ?_⟩
-  funext y
-  let u : Banks := (y.1.2, (outputSplit y.2).2)
-  let x : W := (outputSplit y.2).1
-  have he : outputSplit.symm (x, u.2) = y.2 := outputSplit.symm_apply_apply _
-  have hx := selectBoth_dataSlice p (bothSpectators (dataWeyl a 0 v) η)
-    y.1.1 u (rawX, rawZ) x
-  change selectBoth p rawX rawZ (bothSpectators (dataWeyl a 0 v) η)
-    ((y.1.1, u.1), outputSplit.symm (x, u.2)) =
-      if bankReport p u = (rawX, rawZ) then
-        bothSpectators (dataWeyl a 0 v) η ((y.1.1, u.1), outputSplit.symm (x, u.2))
-      else 0 at hx
-  rw [he] at hx
-  change selectBoth p rawX rawZ (bothSpectators (dataWeyl a 0 v) η) y =
-    dataWeyl a 0 v (y.1.1, x) * (if bankReport p u = (rawX, rawZ) then η u else 0)
-  rw [hx]
-  by_cases hm : bankReport p u = (rawX, rawZ)
-  · simp only [hm, ite_true]
-    rfl
-  · simp only [hm, ite_false, mul_zero]
-
-theorem selectBoth_oneSiteShifted (rawX rawZ : Raw I p) (v : R × W → ℂ)
-    (w : SOut → ℂ) (hw : w ∈ oneSiteShifted p v) :
-    selectBoth p rawX rawZ w ∈ oneSiteShifted p v := by
-  change w ∈ (oneSiteShifted p v).comap (selectBoth p rawX rawZ)
-  have hle : oneSiteShifted p v ≤ (oneSiteShifted p v).comap (selectBoth p rawX rawZ) := by
-    refine iSup_le ?_
-    intro i a ha
-    exact Submodule.mem_iSup_of_mem i (selectBoth_shifted p rawX rawZ {i} v a ha)
-  exact hle hw
-
 /-- Local matrix on the marked input word; compose the two physical
 halves before taking either outcome. -/
 noncomputable def run (sX sZ : Schedule I) (α : W) (ha : Function.Injective α)
@@ -454,77 +370,6 @@ noncomputable def run (sX sZ : Schedule I) (α : W) (ha : Function.Injective α)
   (finish p sZ (reedSolomon α (2 * d + 1)) (d / 2)
     (polynomialFourierWeights p α ha h₀) bZ).comp
       (RecoveryMarkedTarget.run sX (reedSolomon α (d + 1)) d bX j)
-
-/-- An actual one-site action on the marked target has a shift-only
-output span after both halves. This is the arbitrary-matrix statement,
-not a mixture-of-Weyls assumption. -/
-theorem run_site (sX sZ : Schedule I) (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
-    (bX bZ e z : W) (j i : I) (K : Matrix (ZMod p) (ZMod p) ℂ)
-    (hx : phaseBudget {i} e ≤ d) (hz : phaseBudget {i} z ≤ d / 2)
-    (ψ : R × ZMod p → ℂ) :
-    let v := polynomialJointKet α h₀ d ψ
-    let S := syndromeTarget (reedSolomon α (d + 1)).toAddSubgroup
-    run p sX sZ α ha h₀ d bX bZ j (fun y => dataWeyl e z v y.1 * (placeAt i K *ᵥ S) y.2) ∈
-      shifted p {i} v := by
-  intro v S
-  let c := polynomialFourierWeights p α ha h₀
-  let B := reedSolomon α (d + 1)
-  let C := reedSolomon α (2 * d + 1)
-  have hB : ∀ y, v y ≠ 0 → y.2 ∈ B := polynomialJointKet_support α h₀ d ψ
-  have hC : ∀ y, wordAction (weightedFourierCircuit p c).op v y ≠ 0 → y.2 ∈ C := by
-    simpa only [v, c, C, show Fintype.card I - d = 2 * d + 1 by omega] using
-      polynomial_rotated_support α ha h₀ (d := d) (by omega) ψ
-  have hX := radius_le_minDist p α ha (k := d + 1) (q := d) (by omega) (by omega)
-  have hZ := radius_le_minDist p α ha (k := 2 * d + 1) (q := d / 2) (by omega) (by omega)
-  let w := RecoveryMarkedTarget.run sX B d bX j
-    (fun y => dataWeyl e z v y.1 * (placeAt i K *ᵥ S) y.2)
-  have hw : w ∈ weylSetSpan {i} (dataWeyl 0 z v) :=
-    RecoveryMarkedTarget.run_product_site_support sX B d bX e z j i K hx hX v hB
-  exact finish_mem p sZ C (d / 2) c z bZ {i} hz hZ v hC w hw
-
-/-- The physical joint input depends linearly on the target error
-operator. In particular, expanding a sum does not replace it by a
-sum of Kraus maps. -/
-noncomputable def targetInput (v : R × W → ℂ) (S : W → ℂ) :
-    Matrix W W ℂ →ₗ[ℂ] (((R × W) × W) → ℂ) where
-  toFun E y := v y.1 * (E *ᵥ S) y.2
-  map_add' E F := by
-    funext y
-    change v y.1 * ((E + F) *ᵥ S) y.2 = _
-    rw [Matrix.add_mulVec]
-    exact mul_add _ _ _
-  map_smul' a E := by
-    funext y
-    change v y.1 * ((a • E) *ᵥ S) y.2 = a * (v y.1 * (E *ᵥ S) y.2)
-    rw [Matrix.smul_mulVec]
-    exact mul_left_comm _ _ _
-
-private theorem exists_placeAt {i : I} {E : Matrix W W ℂ}
-    (hE : E.IsSupportedOn {i}) :
-    ∃ B : Matrix (ZMod p) (ZMod p) ℂ, E = placeAt i B := by
-  obtain ⟨B, hB⟩ := ManyBody.exists_eq_place_of_mem_supportedOperators
-    (X := fun _ : I => ZMod p) hE
-  let e := ManyBody.siteEquiv (fun _ : I => ZMod p) i
-  refine ⟨B.submatrix e.symm e.symm, hB.trans ?_⟩
-  rw [← ManyBody.place_siteEquiv_eq_placeAt]
-  congr 1
-  ext x y
-  simp [Matrix.submatrix_apply, e]
-
-omit [DecidableEq I] in
-/-- Two radius-one labels compatible with the same translated raw
-record must agree. This is a fixed incoming frame statement. -/
-theorem oneSite_coset_unique (C : LinearCode (ZMod p) I) (frame r a a' : W)
-    (hd : (3 : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    (ha : hammingNorm a ≤ 1) (ha' : hammingNorm a' ≤ 1)
-    (hr : r - frame - a ∈ C) (hr' : r - frame - a' ∈ C) : a = a' := by
-  have decode (x : W) (hx : hammingNorm x ≤ 1) (h : r - frame - x ∈ C) :
-      correctionLeader C (r - frame) = x := by
-    apply correctionLeader_eq_error C _ _ h
-    exact (show ((2 * hammingNorm x + 1 : ℕ) : ℕ∞) ≤ 3 by
-      exact_mod_cast (show 2 * hammingNorm x + 1 ≤ 3 by omega)).trans hd
-  exact (decode a ha hr).symm.trans (decode a' ha' hr')
 
 /-- The nonzero support of the clean spectator ket gives an actual
 raw word in the translated code on every report copy. -/

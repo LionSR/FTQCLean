@@ -147,17 +147,6 @@ noncomputable def occurrence (α : W) (ha : Function.Injective α) (h₀ : ∀ i
     rw [resource_labels p α ha h₀ e, List.length_map]
     exact k.position_lt _⟩
 
-/-- A resource position transports to a schedule with the same resource
-prefix, independently of the final arithmetic gates. -/
-noncomputable def occurrenceWithin (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (s : NativeSegments p I)
-    (hs : s.resources = (nativeSegments p α ha h₀ e).resources)
-    (b : BlockTick) (t : RStep p e (Fill p α ha h₀ e)) : Occurrence p (s.steps p) :=
-  let q := laneTick p b t
-  (resourceSlice p s).at p ⟨q.position _, by
-    rw [hs, resource_labels p α ha h₀ e, List.length_map]
-    exact q.position_lt _⟩
-
 def IsResource (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin d ↪ I) (t : Occurrence p (nativeSchedule p α ha h₀ e)) : Prop :=
   (resourceSlice p (nativeSegments p α ha h₀ e)).Contains p t

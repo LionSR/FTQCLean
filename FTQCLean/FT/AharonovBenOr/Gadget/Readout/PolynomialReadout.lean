@@ -119,35 +119,6 @@ def reporterColumns {clock : Clock ↪ A} {gs : List (Gate X)}
     (L : Ledger clock gs) (f : Finset A) : Finset I :=
   (univ.filter fun w : Wire I => L.reportOrigin w ∈ f).image Prod.snd
 
-theorem reporterColumns_subset {clock : Clock ↪ A} {gs : List (Gate X)}
-    (L : Ledger clock gs) (f : Finset A) :
-    L.reporterColumns f ⊆ L.budget f := by
-  intro i hi
-  obtain ⟨w, hw, rfl⟩ := mem_image.mp hi
-  exact mem_biUnion.mpr ⟨L.reportOrigin w, (mem_filter.mp hw).2, L.report w⟩
-
-theorem successor_subset {clock : Clock ↪ A} {gs : List (Gate X)}
-    (L : Ledger clock gs) (f : Finset A) :
-    successorColumns (p := p) (s := s) (postClock clock) f ⊆ L.budget f := by
-  rw [successorColumns_eq_occurrences]
-  intro i hi
-  obtain ⟨u, hmark, hcol⟩ := (OccurrenceCover.mem_columns _ _ _ _).mp hi
-  exact mem_biUnion.mpr ⟨_, hmark, L.recovery u hcol⟩
-
-omit [DecidableEq A] in
-theorem markedPorts_subset {clock : Clock ↪ A} {gs : List (Gate X)}
-    {K' : Fin gs.length → Type} [∀ i, Fintype (K' i)]
-    (L : Ledger clock gs) (f : Finset A)
-    (B : NativeKrausPattern gs K')
-    (hB : ∀ j, B.marked j = true ↔ L.terminalOrigin j ∈ f)
-    (u : B.Outcome) :
-    (@FTQCLean.AddressedFaultSupport.faultPorts (Wire I) _ _ X _ _ (B.steps u)) ⊆
-      region (L.budget f) := by
-  intro w hw
-  obtain ⟨j, hj, hjw⟩ := (B.steps_faultPorts u w).mp hw
-  exact (mem_region _ _).mpr (mem_biUnion.mpr
-    ⟨L.terminalOrigin j, (hB j).mp hj, L.terminal j (mem_image_of_mem _ hjw)⟩)
-
 omit [DecidableEq A] in
 theorem budget_card_le {clock : Clock ↪ A} {gs : List (Gate X)}
     (L : Ledger clock gs) (f : Finset A)
@@ -156,18 +127,6 @@ theorem budget_card_le {clock : Clock ↪ A} {gs : List (Gate X)}
     _ ≤ ∑ a ∈ f, (L.columns a).card := card_biUnion_le
     _ ≤ ∑ _a ∈ f, r := sum_le_sum fun a _ => hr a
     _ = _ := by simp [Nat.mul_comm]
-
-/-- Passing the shared occurrence test simultaneously pays for both
-types of terminal faults and all outgoing recovery columns. -/
-theorem readout_headroom_of_budget {clock : Clock ↪ A} {gs : List (Gate X)}
-    (L : Ledger clock gs) (f : Finset A) {d : ℕ}
-    (h : 2 * (L.budget f).card ≤ Fintype.card I - (d + 1)) :
-    2 * (((L.budget f) ∪ successorColumns (p := p) (s := s) (postClock clock) f) ∪
-      L.reporterColumns f).card ≤ Fintype.card I - (d + 1) := by
-  have he : ((L.budget f ∪ successorColumns (p := p) (s := s) (postClock clock) f) ∪
-      L.reporterColumns f) = L.budget f := by
-    rw [union_eq_left.mpr (L.successor_subset f), union_eq_left.mpr (L.reporterColumns_subset f)]
-  simpa only [he] using h
 
 /-- A bad draw may fail an incoming or outgoing recovery, or exceed
 the common capacity of the terminal polynomial decoder. -/
@@ -306,13 +265,6 @@ section Instrument
 
 variable {A O R : Type} [Fintype A] [Fintype O]
 
-/-- The measured alphabet can include hidden work and native history;
-only its reported word is used to classify an outcome. -/
-noncomputable def decodedReportBlock (tag : O → A) [DecidableEq A] (V : Matrix O A ℂ)
-    (ψ : R × A → ℂ) (a : A) : Matrix R R ℂ :=
-  fun r r' => ∑ o with tag o = a,
-    (V *ᵥ fun b => ψ (r, b)) o * star ((V *ᵥ fun b => ψ (r', b)) o)
-
 end Instrument
 
 end FTQCLean.AharonovBenOr
@@ -405,15 +357,6 @@ def toLeafBasis (α : Type) (m r : Nat) : Word α m r ≃ (Address m r → α) w
   left_inv := ofLeaves_get
   right_inv f := funext (get_ofLeaves f)
 
-theorem get_retain {r : Nat} (filler : α) (mask : Labels m r)
-    (x : Word α m r) (a : Address m r) :
-    get (retain filler mask x) a = if Address.get mask a then filler else get x a := by
-  induction r with
-  | zero => rfl
-  | succ r ih =>
-      obtain ⟨i, a⟩ := a
-      exact ih (mask i) (x i) a
-
 variable {ι : Type} {r : Nat}
 
 /-- Reindex the raw quantum measurement basis by retained and discarded
@@ -428,34 +371,7 @@ def basisSplit (α : Type) (mask : ι → Labels m r) :
 @[simp] theorem basisSplit_clean_apply (mask : ι → Labels m r) (x : ι → Word α m r)
     (a : CleanAddress mask) : (basisSplit α mask x).1 a = get (x a.val.1) a.val.2 := rfl
 
-theorem basisSplit_clean_eq_iff (filler : α) (mask : ι → Labels m r)
-    (x y : ι → Word α m r) :
-    (basisSplit α mask x).1 = (basisSplit α mask y).1 ↔
-      ∀ i, retain filler (mask i) (x i) = retain filler (mask i) (y i) := by
-  constructor
-  · intro h i
-    apply (toLeafBasis α m r).injective
-    funext a
-    change get (retain filler (mask i) (x i)) a = get (retain filler (mask i) (y i)) a
-    rw [get_retain, get_retain]
-    cases ha : Address.get (mask i) a
-    · exact congrFun h ⟨(i, a), ha⟩
-    · rfl
-  · intro h
-    funext a
-    have hc := congrArg (fun z => get z a.val.2) (h a.val.1)
-    simpa [get_retain, a.property] using hc
-
 variable [DecidableEq α]
-
-theorem majority_of_basisSplit_clean_eq
-    (alphabet : List α) (fallback : α) (mask : ι → Labels m r)
-    {k : Nat} (hradius : 2 * k < m) (hm : ∀ i, Labels.Sparse k (mask i))
-    {x : ι → Word α m r} {b : ι → α} (hb : ∀ i, b i ∈ alphabet)
-    (hview : (basisSplit α mask x).1 = (basisSplit α mask (fun i => repetition (b i) r)).1) :
-    (fun i => majority alphabet fallback (x i)) = b :=
-  funext (fun i => majority_of_retained_eq alphabet fallback fallback (hb i) hradius (hm i)
-    ((basisSplit_clean_eq_iff fallback mask _ _).mp hview i))
 
 end Word
 
@@ -472,18 +388,6 @@ namespace FTQCLean.AharonovBenOr.Word
 
 variable {ι α : Type} [DecidableEq α]
   {m r k : Nat}
-
-abbrev QuditOutputBasis (mask : ι → Labels m r) (α : Type) :=
-  (CleanAddress mask → α) × (DirtyAddress mask → α)
-
-/-- The ideal terminal repetition encoding on all physical coordinates. -/
-def encodeRepetition (mask : ι → Labels m r) (b : ι → α) : QuditOutputBasis mask α :=
-  basisSplit α mask (fun i => repetition (b i) r)
-
-/-- Decode all logical symbols from raw outputs by recursive majority. -/
-def decodeReadout (alphabet : List α) (fallback : α) (mask : ι → Labels m r)
-    (a : QuditOutputBasis mask α) : ι → α :=
-  fun i => majority alphabet fallback ((basisSplit α mask).symm a i)
 
 variable [Fintype ι] [DecidableEq ι] [Fintype α]
 

@@ -501,20 +501,6 @@ theorem bound_succ (m k : Nat) (η : ℝ) (r : Nat) :
   rw [bound, Certificate.card_succ, Nat.cast_mul, Nat.cast_pow, Nat.pow_succ, pow_mul,
     bound, mul_pow, mul_assoc]
 
-/-- Every bad circuit history is bad at some root rectangle; the same
-union bound applies even when root rectangles are correlated. -/
-theorem circuitBadMass_le {ι : Type} [Fintype ι] {m k r : Nat}
-    {w : Ω → ℝ} (hw : ∀ ω, 0 ≤ w ω) {fault : ι → Ω → Labels m r} {η : ℝ}
-    (hloc : ∀ i, HasLocalBound w (fault i) η) :
-    eventMass w (fun ω => ∃ i, Labels.bad k (fault i ω) = true) ≤
-      Fintype.card ι * bound m k η r := by
-  classical
-  calc
-    _ ≤ ∑ i : ι, eventMass w (fun ω => Labels.bad k (fault i ω) = true) :=
-      eventMass_union_le hw _
-    _ ≤ ∑ _i : ι, bound m k η r := Finset.sum_le_sum (fun i _ => badMass_le hw (hloc i))
-    _ = _ := by simp
-
 end
 
 /-!
@@ -618,15 +604,6 @@ theorem support_subset_iff {L : Type} [DecidableEq L] {m r : Nat}
     exact h a (Finset.mem_filter.mp ha).2
 
 end Address
-
-theorem hasLocalBound_of_stochastic {L : Type} [Fintype L] [DecidableEq L]
-    {m r : Nat} (loc : Address m r ↪ L) {w : Finset L → ℝ} {η : ℝ}
-    (h : IsLocalStochastic w (fun _ => η)) :
-    HasLocalBound w (Address.faultLabels loc) η := by
-  classical
-  intro s
-  simpa [eventMass, ← Address.support_subset_iff loc s] using
-    h.sum_superset_le (Address.support loc s)
 
 end FTQCLean.AharonovBenOr
 

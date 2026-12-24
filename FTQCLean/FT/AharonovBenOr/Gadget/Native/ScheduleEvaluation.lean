@@ -598,11 +598,6 @@ noncomputable def slotWitnesses (foot : X → Finset I) (k : ℕ) : List (Finset
       w.card = k ∧ k ≤ (columns (Function.Embedding.refl X) foot w).card := by
   simp [slotWitnesses]
 
-theorem empty_not_mem_slotWitnesses (foot : X → Finset I) {k : ℕ} (hk : 0 < k) :
-    ∅ ∉ slotWitnesses foot k := by
-  intro he
-  exact hk.ne' (mem_slotWitnesses _ _ _ |>.mp he).1.symm
-
 /-- For at-most-singleton footprints the witness family is exact,
 not just a sufficient condition for staying within budget. -/
 theorem witnessFree_slotWitnesses_iff (foot : X → Finset I)
@@ -643,81 +638,6 @@ local notation "Slot" => (Fin (List.length (addressedSUM (p := p) order₀) +
 
 variable (c₀ : PairedClock s₀ order₀ ↪ P) (c₁ : PairedClock s₁ order₁ ↪ P)
   (hd : Disjoint (univ.map (sumEmbedding c₀)) (univ.map (sumEmbedding c₁)))
-
-/-- The conservative footprints come from the actual addressed ports
-of the native gates. No measured outcome or Kraus label defines them. -/
-def twoSUMFoot : Clock → Finset I
-  | .inl i => (addressedSUM (p := p) order₀)[i].ports.image Prod.snd
-  | .inr i => (addressedSUM (p := p) order₁)[i].ports.image Prod.snd
-
-theorem twoSUMFoot_card (i : Clock) :
-    (twoSUMFoot i).card = 1 := by
-  rcases i with i | i
-  · obtain ⟨h, hp⟩ := addressedSUM_portColumn (p := p) order₀ i.val i.isLt
-    change ((addressedSUM (p := p) order₀)[i.val].ports.image Prod.snd).card = 1
-    rw [hp, card_singleton]
-  · obtain ⟨h, hp⟩ := addressedSUM_portColumn (p := p) order₁ i.val i.isLt
-    change ((addressedSUM (p := p) order₁)[i.val].ports.image Prod.snd).card = 1
-    rw [hp, card_singleton]
-
-/-- A scheduled slot contributes strictly new columns only when its
-original physical ID is marked. -/
-def twoSUMFreshFoot (f : Finset P) (D : Finset I) (i : Slot) : Finset I :=
-  if twoListLedger c₀ c₁ hd (ord i) ∈ f then twoSUMFoot (ord i) \ D else ∅
-
-theorem twoSUMFreshFoot_card_le (f : Finset P) (D : Finset I) (i : Slot) :
-    (twoSUMFreshFoot c₀ c₁ hd f D i).card ≤ 1 := by
-  by_cases h : twoListLedger c₀ c₁ hd (ord i) ∈ f
-  · rw [twoSUMFreshFoot, ite_eq_left h, ← twoSUMFoot_card (ord i)]
-    exact card_le_card sdiff_subset
-  · simp [twoSUMFreshFoot, h]
-
-theorem selectedPhysical_iff (f : Finset P) (G : Finset Slot) (j : Clock) :
-    twoListLedger c₀ c₁ hd j ∈ physicalSubdraw c₀ c₁ hd ord f G ↔
-      ∃ i ∈ G, twoListLedger c₀ c₁ hd (ord i) ∈ f ∧ ord i = j := by
-  simp only [physicalSubdraw, mem_inter, mem_map, Function.Embedding.trans_apply,
-    (twoListLedger c₀ c₁ hd).injective.eq_iff]
-  constructor
-  · rintro ⟨hf, i, hi, rfl⟩
-    exact ⟨i, hi, hf, rfl⟩
-  · rintro ⟨i, hi, hf, rfl⟩
-    exact ⟨hf, i, hi, rfl⟩
-
-theorem mem_twoSUM_cover (sub : Finset P) (x : I) :
-    x ∈ sumDrawColumns c₀ sub ∪ sumDrawColumns c₁ sub ↔
-      ∃ j : Clock, twoListLedger c₀ c₁ hd j ∈ sub ∧ x ∈ twoSUMFoot j := by
-  simp only [sumDrawColumns, mem_union, mem_biUnion, mem_sumDraw]
-  constructor
-  · rintro (⟨j, hj, hx⟩ | ⟨j, hj, hx⟩)
-    · exact ⟨.inl j, hj, hx⟩
-    · exact ⟨.inr j, hj, hx⟩
-  · rintro ⟨(j | j), hj, hx⟩
-    · exact Or.inl ⟨j, hj, hx⟩
-    · exact Or.inr ⟨j, hj, hx⟩
-
-theorem twoSUM_freshColumns (f : Finset P) (D : Finset I) (G : Finset Slot) :
-    OccurrenceCover.columns (Function.Embedding.refl Slot) (twoSUMFreshFoot c₀ c₁ hd f D) G =
-      (sumDrawColumns c₀ (physicalSubdraw c₀ c₁ hd ord f G) ∪
-        sumDrawColumns c₁ (physicalSubdraw c₀ c₁ hd ord f G)) \ D := by
-  ext x
-  simp only [OccurrenceCover.mem_columns, mem_sdiff,
-    mem_twoSUM_cover c₀ c₁ hd]
-  constructor
-  · rintro ⟨i, hi, hx⟩
-    by_cases h : twoListLedger c₀ c₁ hd (ord i) ∈ f
-    · have hcol : x ∈ twoSUMFoot (ord i) ∧ x ∉ D := by
-        simpa [twoSUMFreshFoot, h] using hx
-      exact ⟨⟨ord i, (selectedPhysical_iff c₀ c₁ hd f G _).mpr ⟨i, hi, h, rfl⟩,
-        hcol.1⟩, hcol.2⟩
-    · simp [twoSUMFreshFoot, h] at hx
-  · rintro ⟨⟨j, hj, hx⟩, hD⟩
-    obtain ⟨i, hi, hm, rfl⟩ := (selectedPhysical_iff c₀ c₁ hd f G _).mp hj
-    exact ⟨i, hi, by simp [twoSUMFreshFoot, hm, hx, hD]⟩
-
-/-- This witness list charges the exact remaining capacity, including
-the possibility that the incoming support already fills it. -/
-def twoSUMWitnesses (f : Finset P) (D : Finset I) (m : ℕ) : List (Finset Slot) :=
-  OccurrenceCover.slotWitnesses (twoSUMFreshFoot c₀ c₁ hd f D) (m - D.card + 1)
 
 open NativeCleanStack NativeEncodedCut CleanPhaseRange CleanRawSyndromeInstrument
 open HermitianRecordChronology RecordChronology KrausRecordTraceNorm

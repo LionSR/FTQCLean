@@ -89,90 +89,7 @@ theorem targetPrepare_zero (α : W) (hα : Function.Injective α)
   rw [hcard]
   exact ite_congr (propext (scale_mem_zeroLabel_iff α h₀ x)) (fun _ => rfl) (fun _ => rfl)
 
-/-- The addressed target blocks are independent before extraction. All
-copy slots receive the native prepared word at their own addresses. -/
-noncomputable def nativeTargetBank (α : W) (hα : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (s : Fin k ↪ I) (t : Raw I p) : ℂ :=
-  ∏ j, targetPrepare α hα h₀ s (t j) 0
-
-theorem nativeTargetBank_eq (α : W) (hα : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (s : Fin k ↪ I) :
-    nativeTargetBank α hα h₀ s = uniformBank (reedSolomon α k) := by
-  funext t
-  simp only [nativeTargetBank, uniformBank, targetPrepare_zero]
-
 open PreparedFactory AddressedFaultSupport
-
-/-- Coherent amplitude multiplier at the original seed coordinate
-after onsite unscaling. The denominator is the ideal Fourier column. -/
-noncomputable def seedMultiplier (α : W) (i : I) (a : ZMod p → ℂ) (z : ZMod p) : ℂ :=
-  (weightedFourier p 1 *ᵥ a) (α i * z) / weightedFourier p 1 (α i * z) 0
-
-private theorem fourier_col_ne (u : ZMod p) : weightedFourier p 1 u 0 ≠ 0 := by
-  rw [weightedFourier_apply]
-  simp [(Fact.out : Nat.Prime p).ne_zero]
-
-/-- A fault in a seed initializer, before its native Fourier, equals
-an outgoing one-coordinate diagonal operator. The fill can correlate
-the other words with that seed, while leaving its physical value
-available to carry the entire amplitude multiplier. -/
-theorem targetPrepare_seedInitialization (α : W) (hα : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (s : Fin k ↪ I) (j : Fin k) (a : ZMod p → ℂ) (x : W) :
-    (targetPrepare α hα h₀ s *ᵥ seedInitializationKet p (s j) a) x =
-      seedMultiplier α (s j) a (x (s j)) *
-        syndromeTarget (reedSolomon α k).toAddSubgroup x := by
-  classical
-  let L := ZeroLabelEncoder.encode α hα h₀ s
-  let gs := ZeroLabelEncoder.schedule s L
-  let F := FeedbackGate.schedulePerm gs
-  let y := (scaleByNodes α h₀) x
-  let v := F.symm y
-  let K := weightedFourier p 1 * replaceBasis 0 a
-  have hK (u : ZMod p) : K u 0 = (weightedFourier p 1 *ᵥ a) u := by
-    simp [K, replaceBasis, Matrix.mul_apply, Matrix.mulVec, dotProduct]
-  have hperm (β : W → ℂ) :
-      (Qudit.permMatrix F *ᵥ β) y = β v := by
-    simp only [Matrix.mulVec, dotProduct, Qudit.permMatrix_apply, ← F.symm_apply_eq, ite_mul,
-      one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true, v]
-  have haddr : v (s j) = α (s j) * x (s j) := by
-    have hv := ZeroLabelEncoder.schedule_apply s L v (s j)
-    rw [ite_eq_left (show s j ∈ Set.range s from ⟨j, rfl⟩)] at hv
-    change F (F.symm y) (s j) = _ at hv
-    rw [Equiv.apply_symm_apply] at hv
-    exact hv.symm
-  have hw : syndromeTarget (reedSolomon α k).toAddSubgroup x =
-      seedReplacementColumn p s j (weightedFourier p 1) v := by
-    rw [← targetPrepare_zero α hα h₀ s x, targetPrepare, nodeUnscale_eq,
-      Qudit.permMatrix_mul_apply, FifthPreparation.preparationOp, FeedbackGate.eval_addressed]
-    change (Qudit.permMatrix F * (FifthPreparation.seedFourier p s).op :
-      Matrix W W ℂ) y 0 = _
-    rw [Qudit.permMatrix_mul_apply, seedReplacementColumn_ideal]
-  rw [targetPrepare, ← Matrix.mulVec_mulVec, nodeUnscale_eq]
-  have hscale (β : W → ℂ) :
-      (Qudit.permMatrix (scaleByNodes α h₀).symm.toEquiv *ᵥ β) x = β y := by
-    have hx (i : W) : x = (scaleByNodes α h₀).symm.toEquiv i ↔ y = i := by
-      refine ⟨fun h => ?_, fun h => ?_⟩
-      · change scaleByNodes α h₀ x = i
-        rw [h]
-        exact (scaleByNodes α h₀).apply_symm_apply i
-      · rw [← h]
-        exact ((scaleByNodes α h₀).symm_apply_apply x).symm
-    simp only [Matrix.mulVec, dotProduct, Qudit.permMatrix_apply, hx, ite_mul, one_mul, zero_mul,
-      Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-  rw [hscale, seedInitialization_eq]
-  change (seedReplacementLinear p α hα h₀ s j K) y = _
-  change (eval (gs.map FeedbackGate.addressed) *ᵥ seedReplacementColumn p s j K) y = _
-  rw [FeedbackGate.eval_addressed, hperm, hw]
-  simp only [seedReplacementColumn, hK, seedMultiplier, haddr]
-  field_simp [fourier_col_ne]
-
-/-- The one faulty native seed initializer in the indicated copy
-block. The other copies keep their own uniform amplitudes. -/
-noncomputable def seedFaultBank (α : W) (hα : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (s : Fin k ↪ I) (copy : I) (j : Fin k) (a : ZMod p → ℂ)
-    (t : Raw I p) : ℂ :=
-  ∏ r, if r = copy then (targetPrepare α hα h₀ s *ᵥ seedInitializationKet p (s j) a) (t r)
-    else targetPrepare α hα h₀ s (t r) 0
 
 end FTQCLean.AharonovBenOr.RecoveryResourceBoundary
 
@@ -218,15 +135,6 @@ noncomputable def LoadFault.run (f : LoadFault I p)
   runHalfInput C b (eval (addressedExtraction s.visits) * f.inputOp)
     (eval (tailGates C q s.order) * f.tailOp b)
 
-theorem LoadFault.run_native (f : LoadFault I p) (s : Schedule I)
-    (α : W) (hα : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    {k : ℕ} (seeds : Fin k ↪ I) (q : ℕ) (b : W) (ψ : R × W → ℂ) :
-    f.run s (reedSolomon α k) q b ψ =
-      loadedHalf s (reedSolomon α k) q b f.inputOp (f.tailOp b)
-        (nativeTargetBank α hα h₀ seeds) ψ := by
-  rw [nativeTargetBank_eq, loadedHalf_uniform]
-  rfl
-
 theorem LoadFault.run_weyl (f : LoadFault I p) (s : Schedule I)
     (C : LinearCode (ZMod p) I) (q : ℕ) (b e z : W) (he : phaseBudget f.targetSites e ≤ q)
     (hD : ((2 * q + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
@@ -235,46 +143,6 @@ theorem LoadFault.run_weyl (f : LoadFault I p) (s : Schedule I)
       weylSetSpan (f.targetSites ∪ f.tailSites) (dataWeyl 0 z ψ) := by
   rw [LoadFault.run, ← loadedHalf_uniform]
   exact loadedHalf_weyl s C q b _ _ _ _ f.input_supported (f.tail_supported b) e z he hD ψ hψ
-
-private theorem rotated_run_weyl (f : LoadFault I p) (s : Schedule I)
-    (C : LinearCode (ZMod p) I) (q : ℕ) (c : I → (ZMod p)ˣ) (b a z : W) (D : Finset I)
-    (ha : wordSupport a ⊆ D) (hz : phaseBudget f.targetSites z ≤ q)
-    (hD : ((2 * q + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    (ψ : R × W → ℂ) (hψ : ∀ y, wordAction (weightedFourierCircuit p c).op ψ y ≠ 0 → y.2 ∈ C) :
-    rotateRun p c (f.run s C q b) (dataWeyl a z ψ) ∈
-      weylSetSpan ((D ∪ f.targetSites) ∪ f.tailSites) ψ := by
-  let v := wordAction (weightedFourierCircuit p c).op ψ
-  let e := weightedFourierPhaseShift p c z
-  let t := forwardPhase c a
-  have he : phaseBudget f.targetSites e ≤ q := by
-    simpa only [e, phaseBudget_weightedFourierPhaseShift] using hz
-  have ht : wordSupport t ⊆ D := by simpa only [t, wordSupport_forwardPhase] using ha
-  have hF : wordAction (weightedFourierCircuit p c).op (dataWeyl a z ψ) =
-      QuditPauli.phaseChar p (t ⬝ᵥ e) • dataWeyl e t v := forwardFourier_dataWeyl c a z ψ
-  rw [rotateRun, LinearMap.comp_apply, LinearMap.comp_apply, hF, map_smul, map_smul]
-  apply Submodule.smul_mem
-  apply inverseFourier_weylSetSpan
-  exact weylSetSpan_phase_base D _ _ t
-    (Finset.union_subset (Finset.subset_union_right.trans Finset.subset_union_left)
-      Finset.subset_union_right) ht (Finset.subset_union_left.trans Finset.subset_union_left)
-    v (f.run_weyl s C q b e t he hD v hψ)
-
-/-- The two half-rounds with native target initialization, explicit
-reserves, and actual weighted rotations. No resource wire is traced
-out between these components. -/
-noncomputable def nativeRun (sX sZ : Schedule I) (α : W) (hα : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (seedsX : Fin (d + 1) ↪ I) (seedsZ : Fin (2 * d + 1) ↪ I)
-    (fX fZ : LoadFault I p) (bX bZ : W) (ψ : R × W → ℂ) :
-    (R × Env) × Out → ℂ :=
-  let c := polynomialFourierWeights p α hα h₀
-  let B := reedSolomon α (d + 1)
-  let C := reedSolomon α (2 * d + 1)
-  let first := loadedHalf sX B d bX fX.inputOp (fX.tailOp bX)
-    (nativeTargetBank α hα h₀ seedsX) ψ
-  onData (weightedFourierCircuit p c).adjoint.op
-    (loadedHalf sZ C (d / 2) bZ fZ.inputOp (fZ.tailOp bZ)
-      (nativeTargetBank α hα h₀ seedsZ)
-      (wordAction (weightedFourierCircuit p c).op (keepEarlierPorts first)))
 
 /-- A preparation fault can be in the first or the second half.
 Each constructor keeps its own originally addressed initializer. -/
@@ -552,60 +420,6 @@ noncomputable def TargetFault.ket {α : I → ZMod p} {hα : Function.Injective 
     nodeUnscale α h₀ *ᵥ fourthReplacement p seeds before after g K
   | .unscale i K =>
     unscaleReplacement α h₀ i K *ᵥ (fun x => FifthPreparation.preparationOp p α hα h₀ seeds x 0)
-
-private theorem seedFourier_nonseed_column (seeds : Fin k ↪ I) (i : Outside seeds)
-    (b : ZMod p) (w : W) :
-    (FifthPreparation.seedFourier p seeds).op w (Pi.single i.val b) =
-      (FifthPreparation.seedFourier p seeds).op (w - Pi.single i.val b) 0 := by
-  classical
-  rw [FifthPreparation.seedFourier, UnitaryCircuit.op_onsite]
-  simp only [Matrix.piKronecker_apply]
-  apply Finset.prod_congr rfl
-  intro j _
-  by_cases hj : j = i.val
-  · subst j
-    rw [ite_eq_right i.property]
-    simp [Matrix.one_apply, sub_eq_zero]
-  · simp [Pi.single_eq_of_ne hj]
-
-private theorem nonseed_column (α : W) (hα : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (seeds : Fin k ↪ I) (i : Outside seeds) (b : ZMod p) (x : W) :
-    targetPrepare α hα h₀ seeds x (Pi.single i.val b) =
-      targetPrepare α hα h₀ seeds (x - Pi.single i.val (b / α i.val)) 0 := by
-  classical
-  let F := schedulePerm (TargetFill α hα h₀ seeds)
-  let U : Matrix W W ℂ := (FifthPreparation.seedFourier p seeds).op
-  simp only [targetPrepare, nodeUnscale_eq, Qudit.permMatrix_mul_apply,
-    FifthPreparation.preparationOp, FeedbackGate.eval_addressed]
-  let y := scaleByNodes α h₀ x
-  let q : W := Pi.single i.val b
-  have hscale :
-      scaleByNodes α h₀ (x - Pi.single i.val (b / α i.val)) = y - q := by
-    rw [map_sub]
-    congr 1
-    funext j
-    by_cases hj : j = i.val
-    · subst j
-      simp [scaleByNodes, q, mul_div_cancel₀ _ (h₀ i.val)]
-    · simp [scaleByNodes, q, Pi.single_eq_of_ne hj]
-  have hshift (w : W) : F (w - q) = F w - q := by
-    have hread : readSeeds seeds (w - q) = readSeeds seeds w := by
-      funext j
-      have hne : seeds j ≠ i.val := fun h => i.property ⟨j, h⟩
-      simp [readSeeds, q, Pi.single_eq_of_ne hne]
-    funext j
-    change (schedulePerm (TargetFill α hα h₀ seeds)) (w - q) j =
-      (schedulePerm (TargetFill α hα h₀ seeds)) w j - q j
-    rw [schedule_apply, schedule_apply, hread]
-    by_cases hj : j ∈ Set.range seeds
-    · simp [hj]
-    · simp [hj]; ring
-  have hv : F.symm (y - q) = F.symm y - q := by
-    apply F.injective
-    rw [Equiv.apply_symm_apply, hshift, Equiv.apply_symm_apply]
-  exact (seedFourier_nonseed_column seeds i b (F.symm y)).trans
-    ((congrArg (fun t : W => U t 0) hv).symm.trans
-      (congrArg (fun t : W => U (F.symm t) 0) hscale).symm)
 
 /-- Prepare every actual copy target, with one marked location in
 one target circuit. Its boundary ket can enter the existing recovery

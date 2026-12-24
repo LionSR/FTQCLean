@@ -130,11 +130,6 @@ theorem syndromeBranch_apply (word : A → W) (C : AddSubgroup W) (r : W) (a b :
     coherentSyndromeOp_apply]
   rfl
 
-/-- Project onto data whose coset agrees with the raw record. -/
-noncomputable def syndromeCosetProjector (word : A → W) (C : AddSubgroup W) (r : W) :
-    Matrix A A ℂ :=
-  Matrix.diagonal fun a => if r - word a ∈ C then 1 else 0
-
 private theorem syndromeBranch_eq_diagonal (word : A → W) (C : AddSubgroup W) (r : W) :
     syndromeBranch word C r =
       Matrix.diagonal (fun a => syndromeTarget C (r - word a)) := by
@@ -172,10 +167,6 @@ theorem syndromeBranch_on_coset (word : A → W) (C : AddSubgroup W) (e r : W)
   by_cases h : ρ a b = 0
   · by_cases hr : r - e ∈ C <;> simp [hr, h]
   · by_cases hr : r - e ∈ C <;> simp [hmem a (hρ a b h).1, hmem b (hρ a b h).2, hr]
-
-/-- The complete raw-readout family. Its indices include impossible records. -/
-noncomputable def syndromeReadout (word : A → W) (C : AddSubgroup W) : KrausFamily A A :=
-  ⟨W, syndromeBranch word C⟩
 
 end Syndrome
 
@@ -467,13 +458,6 @@ theorem syndromeSumWithReference_eq (R : Type) [DecidableEq R] :
   have hw : weightedSyndromeWord (I := I) p (fun _ => 1) = id := funext (weightedSyndromeWord_one p)
   rw [syndromeSumWithReference, weightedSyndromeSumWithReference_eq, hw]
   rfl
-
-theorem coherentSyndromeOp_eq_circuit (R : Type) [Fintype R] [DecidableEq R]
-    (C : AddSubgroup (I → ZMod p)) :
-    coherentSyndromeOp (Prod.snd : R × (I → ZMod p) → I → ZMod p) C =
-      syndromeSumWithReference p R *
-        (KrausFamily.attach (R × (I → ZMod p)) (fun _ : Unit => syndromeTarget C)).op () := by
-  rw [syndromeSumWithReference_eq, coherentSyndromeOp]
 
 end FTQCLean.AharonovBenOr
 

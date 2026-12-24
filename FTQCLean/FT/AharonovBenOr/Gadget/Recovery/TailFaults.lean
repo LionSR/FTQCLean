@@ -589,12 +589,6 @@ additive disturbance confined to `D`. Overlap with the incoming word
 is counted once. -/
 def phaseBudget (D : Finset I) (z : W) : ℕ := (wordSupport z \ D).card + D.card
 
-theorem phaseBudget_le_sum (D : Finset I) (z : W) :
-    phaseBudget D z ≤ hammingNorm z + D.card := by
-  unfold phaseBudget
-  rw [hammingNorm_eq_support_card]
-  exact Nat.add_le_add_right (Finset.card_le_card Finset.sdiff_subset) _
-
 private theorem support_union_outside_card (D : Finset I) (z : W) :
     (D ∪ (wordSupport z \ D)).card = phaseBudget D z := by
   have hd : Disjoint D (wordSupport z \ D) :=
@@ -858,29 +852,6 @@ theorem branch_after_weylSetSpan {R : Type} {C : LinearCode (ZMod p) I}
   rw [hp, dataWeyl_phase_dataWeyl]
   exact attached_span_le_stitched _ ψ η
     (hL a t ha ht _ (attachEarlier_rotated_support C c ψ η hψ))
-
-/-- Apply the second faulty tail to a whole first-stage Weyl span,
-preserving the earlier spectator as part of the reference. The
-incoming phase margin charges the first fault set. The residual data
-support charges the union of both fault sets. -/
-theorem TailHistory.after_weylSetSpan {R : Type} {C : LinearCode (ZMod p) I} {q : ℕ}
-    {s : Schedule I} {waits : List Ports} (H : TailHistory C q s.order waits)
-    (c : I → (ZMod p)ˣ) (z b : W) (D : Finset I)
-    (hz : phaseBudget D z ≤ q)
-    (hd : ((2 * q + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    (ψ : R × W → ℂ) (hψ : ∀ y, wordAction (weightedFourierCircuit p c).op ψ y ≠ 0 → y.2 ∈ C)
-    (w : R × Output I p → ℂ) (hw : w ∈ weylSetSpan D (dataWeyl 0 z ψ))
-    (raw : Raw I p) :
-    selectRaw raw (H.phaseRun c b (keepEarlierPorts w)) ∈
-      stitchedWeylSpan (D ∪ H.coordinates) ψ := by
-  let L := (selectRaw (R := R × Env) raw).comp (H.phaseRun c b)
-  apply branch_after_weylSetSpan c z D (D ∪ H.coordinates) ψ hψ L _ w hw
-  intro a t ha ht v hv
-  have h := (hammingNorm_add_le_phaseBudget D z t ht).trans hz
-  have hn : 2 * hammingNorm (t + z) + 1 ≤ 2 * q + 1 := by omega
-  have hcast : ((2 * hammingNorm (t + z) + 1 : ℕ) : ℕ∞) ≤ ((2 * q + 1 : ℕ) : ℕ∞) := by
-    exact_mod_cast hn
-  exact H.phaseRun_weyl c b a (t + z) D ha h (hcast.trans hd) v hv raw
 
 end
 

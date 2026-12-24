@@ -295,77 +295,7 @@ noncomputable def decodeOnData (α : W) (h₀ : ∀ i, α i ≠ 0) (d : ℕ)
     (v : R × W → ℂ) : R × Dit → ℂ :=
   fun y => (decodeLabel p α h₀ d *ᵥ (fun x => v (y.1, x))) y.2
 
-private theorem decodeOnData_reference (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hd : d < Fintype.card I)
-    (A : Matrix R R ℂ) (ψ : R × Dit → ℂ) :
-    decodeOnData α h₀ d (polynomialJointKet α h₀ d (referenceAction A ψ)) =
-      referenceTensor A *ᵥ ψ := by
-  rw [referenceTensor_mulVec]
-  funext y
-  exact congrFun (decodeLabel_polynomialJointKet α ha h₀ hd (referenceAction A ψ) y.1) y.2
-
-/-- Keep the physical bank slice and ideal tail as a separate map. -/
-noncomputable def addressedDataRecovery (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (rX rZ : W) (u : Env × Env)
-    (l : I) (M : Matrix Dit Dit ℂ) (v : (R × Env) × Out → ℂ) : R × W → ℂ :=
-  idealPhaseBranch (polynomialFourierWeights p α ha h₀) (reedSolomon α (2 * d + 1)) rZ
-    (idealDitBranch (reedSolomon α (d + 1)) rX
-      (bankKet (RecoveryLaneFault.outputAction
-        (ManyBody.placeAt (dataAddress (p := p) l) M) v) u))
-
-omit [Fintype R] in
-theorem addressedDataRecovery_eq (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (rX rZ : W) (u : Env × Env)
-    (l : I) (M : Matrix Dit Dit ℂ) (v : (R × Env) × Out → ℂ) :
-    addressedDataRecovery α ha h₀ d rX rZ u l M v =
-      idealPhaseBranch (polynomialFourierWeights p α ha h₀) (reedSolomon α (2 * d + 1)) rZ
-        (idealDitBranch (reedSolomon α (d + 1)) rX
-          (wordAction (ManyBody.placeAt l M) (bankKet v u))) := by
-  unfold addressedDataRecovery
-  rw [bankKet_outputAction_placeAt]
-
 variable [DecidableEq R]
-
-/-- The fine amplitude after actual output-port noise, fresh ideal
-correction, and the label adjoint. The two old output banks are
-retained as parameters rather than contracted within the amplitude. -/
-noncomputable def decodedWaitBranch (sX sZ : Schedule I) (α : W)
-    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (d : ℕ)
-    (e₁ e₂ : Fin (2 * d) ↪ I) (l₁ : Initializer p e₁) (l₂ : Initializer p e₂)
-    (K : KrausFamily PUnit Dit) (j k l : I) (hjk : j ≠ k)
-    (i₁ : (nativeSource (R := R) α ha h₀ e₁ l₁ K).Index)
-    (i₂ : (nativeSource (R := R) α ha h₀ e₂ l₂ (KrausFamily.prepare 0)).Index)
-    (bX bZ rX rZ : W) (u : Env × Env) (M : Matrix Dit Dit ℂ)
-    (ψ : R × Dit → ℂ) : R × Dit → ℂ :=
-  decodeOnData α h₀ d (addressedDataRecovery α ha h₀ d rX rZ u l M
-    (polynomialPrefix sX sZ α ha h₀ d e₁ e₂ l₁ l₂ K j k hjk bX bZ ψ (i₁, i₂)))
-
-/-- Exact decoded action of every physical noise column on the output
-data site. Entanglement with the live reference is allowed. -/
-theorem decodedWaitBranch_referenceOnly (sX sZ : Schedule I) (α : W)
-    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ}
-    (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (e₁ e₂ : Fin (2 * d) ↪ I) (l₁ : Initializer p e₁) (l₂ : Initializer p e₂)
-    (K : KrausFamily PUnit Dit) (j k l : I) (hjk : j ≠ k)
-    (i₁ : (nativeSource (R := R) α ha h₀ e₁ l₁ K).Index)
-    (i₂ : (nativeSource (R := R) α ha h₀ e₂ l₂ (KrausFamily.prepare 0)).Index)
-    (bX bZ rX rZ : W) (u : Env × Env) (M : Matrix Dit Dit ℂ) :
-    ∃ A : Matrix R R ℂ, ∀ ψ : R × Dit → ℂ,
-      decodedWaitBranch sX sZ α ha h₀ d e₁ e₂ l₁ l₂ K j k l hjk
-        i₁ i₂ bX bZ rX rZ u M ψ = referenceTensor A *ᵥ ψ := by
-  let N : Matrix W W ℂ := ManyBody.placeAt (X := fun _ : I => Dit) l M
-  have hN : N ∈ ManyBody.supportedOperators (fun _ : I => Dit) {l} :=
-    ManyBody.placeAt_mem_supportedOperators (X := fun _ : I => Dit) l M
-  obtain ⟨A, hA⟩ := native_terminal_referenceOnly (R := R) sX sZ α ha h₀ hm hd
-    e₁ e₂ l₁ l₂ K j k l hjk i₁ i₂ bX bZ rX rZ u N hN
-  refine ⟨A, fun ψ => ?_⟩
-  let v : (R × Env) × Out → ℂ := polynomialPrefix sX sZ α ha h₀ d e₁ e₂ l₁ l₂ K
-    j k hjk bX bZ ψ (i₁, i₂)
-  have hs : addressedDataRecovery α ha h₀ d rX rZ u l M v =
-      polynomialJointKet α h₀ d (referenceAction A ψ) :=
-    (addressedDataRecovery_eq α ha h₀ d rX rZ u l M v).trans (hA ψ)
-  have hcard : d < Fintype.card I := by omega
-  exact (congrArg (decodeOnData α h₀ d) hs).trans (decodeOnData_reference α ha h₀ hcard A ψ)
 
 end NativeInstrument
 
@@ -418,48 +348,6 @@ theorem inverseResidual_comp_ideal (c : Ditˣ) (B : Matrix Dit Dit ℂ) :
   change B * U * Uᴴ = B
   rw [Matrix.mul_assoc, h, Matrix.mul_one]
 
-/-- Only the inverse Fourier layer contains a replacement. The
-first Fourier layer, syndrome extraction and its feedback are ideal. -/
-noncomputable def inverseReplacementPhaseBranch (c : I → Ditˣ)
-    (D : LinearCode Dit I) (r : W) (i : I) (F : Matrix Dit Dit ℂ)
-    (v : R × W → ℂ) : R × W → ℂ :=
-  wordAction (fourierReplacement .inverse c i F)
-    (idealDitBranch D r (wordAction (weightedFourierCircuit p c).op v))
-
-/-- This identity holds on arbitrary branch inputs, including zero
-amplitudes and coherent references. It never uses a code-space promise. -/
-theorem inverseReplacementPhaseBranch_eq (c : I → Ditˣ)
-    (D : LinearCode Dit I) (r : W) (i : I) (F : Matrix Dit Dit ℂ)
-    (v : R × W → ℂ) :
-    inverseReplacementPhaseBranch c D r i F v =
-      wordAction (ManyBody.placeAt i (inverseResidual (c i) F))
-        (idealPhaseBranch c D r v) := by
-  rw [inverseReplacementPhaseBranch, fourierReplacement_post, fourierLayer_inverse,
-    wordAction_mul]
-  rfl
-
-/-- Replace a gate in the inverse layer of the fresh ideal correction
-used at the native endpoint, after the physical wait at `l`. Both old
-banks and both fresh syndrome words remain fixed. -/
-noncomputable def inverseReplacementRecovery (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (rX rZ : W) (u : Env × Env) (l i : I)
-    (M F : Matrix Dit Dit ℂ) (v : (R × Env) × Out → ℂ) : R × W → ℂ :=
-  inverseReplacementPhaseBranch (polynomialFourierWeights p α ha h₀)
-    (reedSolomon α (2 * d + 1)) rZ i F
-    (idealDitBranch (reedSolomon α (d + 1)) rX
-      (bankKet (outputAction (ManyBody.placeAt (dataAddress (p := p) l) M) v) u))
-
-/-- Locality holds after selecting all four actual retained banks.
-No projection back to code space or new averaging is performed. -/
-theorem inverseReplacementRecovery_eq (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (d : ℕ) (rX rZ : W) (u : Env × Env) (l i : I)
-    (M F : Matrix Dit Dit ℂ) (v : (R × Env) × Out → ℂ) :
-    inverseReplacementRecovery α ha h₀ d rX rZ u l i M F v =
-      wordAction (ManyBody.placeAt i
-        (inverseResidual (polynomialFourierWeights p α ha h₀ i) F))
-        (addressedDataRecovery α ha h₀ d rX rZ u l M v) :=
-  inverseReplacementPhaseBranch_eq _ _ _ _ _ _
-
 section Polynomial
 
 /-- Replace only the named active forward factor of the phase half.
@@ -495,38 +383,6 @@ theorem forward_phaseBudget {d : ℕ} (hd : 2 ≤ d) (i l : I) (z : Dit)
   · have hz := FactoryTerminalWeylBudget.ditLabel_weight l i s z
     change hammingNorm (Pi.single i s + Pi.single l z : W) ≤ 2 at hz
     omega
-
-/-- Every single-site Weyl is removed by a *separate* clean correction
-pair. Its scalar preserves the phase and the two new raw coefficients. -/
-theorem oneSiteWeyl_recovered (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (rX rZ : W) (i : I) (a z h : Dit) (ψ : R × Dit → ℂ) :
-    let C := reedSolomon α (d + 1)
-    let D := reedSolomon α (2 * d + 1)
-    let c := polynomialFourierWeights p α ha h₀
-    let enc := polynomialJointKet α h₀ d ψ
-    let q : W := Pi.single i z
-    idealPhaseBranch c D rZ (idealDitBranch C rX (wordAction (terminalMatrix i a z h) enc)) =
-      (QuditPauli.phaseChar p h * syndromeTarget C.toAddSubgroup (rX - Pi.single i a) *
-        syndromeTarget D.toAddSubgroup (rZ - weightedFourierPhaseShift p c q)) • enc := by
-  intro C D c enc q
-  have hC : ∀ y, enc y ≠ 0 → y.2 ∈ C := polynomialJointKet_support α h₀ d ψ
-  have hD : ∀ y, wordAction (weightedFourierCircuit p c).op enc y ≠ 0 →
-      y.2 ∈ D := by
-    simpa only [enc, c, D, show Fintype.card I - d = 2 * d + 1 by omega] using
-      polynomial_rotated_support α ha h₀ (d := d) (by omega) ψ
-  obtain ⟨he, hz⟩ := polynomial_radii α ha hm hd i i a 0 z
-  rw [show FactoryTerminalWeylBudget.ditLabel i i a 0 = (Pi.single i a : W) by
-    simp [FactoryTerminalWeylBudget.ditLabel]] at he
-  rw [terminalMatrix, wordAction_pauli]
-  change idealPhaseBranch c D rZ
-    (idealDitBranch C rX (QuditPauli.phaseChar p h • dataWeyl (Pi.single i a) q enc)) = _
-  rw [map_smul, map_smul, idealDitBranch_dataWeyl C rX _ q _ hC he, map_smul,
-    idealPhaseBranch_dataWeyl c D rZ 0 q _ hD hz, dataWeyl_zero]
-  have hzero : forwardPhase c (0 : W) = 0 := by
-    funext j
-    simp [forwardPhase]
-  simp only [hzero, zero_dotProduct, AddChar.map_zero_eq_one, one_mul, smul_smul, mul_assoc]
 
 variable [Fintype R] [DecidableEq R]
 

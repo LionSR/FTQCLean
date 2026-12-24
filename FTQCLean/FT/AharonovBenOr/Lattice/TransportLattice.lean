@@ -105,25 +105,6 @@ theorem tiles_covers (hM : 0 < M) (e : S ↪ Fin M) (r : ℕ) (R : Set (Lattice 
     ext y
     rw [Set.mem_preimage, Set.mem_preimage, Set.mem_preimage, coarse_coarse, pow_succ]
 
-/-- The union of tiles is the image of the product with the places in a tile. -/
-theorem iUnion_tile_eq_image (M : ℕ) (R : Set (Lattice d)) :
-    ⋃ x ∈ R, tile M x =
-      (fun z : Lattice d × Fin M => stretch M z.1 z.2.val) '' (R ×ˢ Set.univ) := by
-  ext y
-  simp [tile]
-
-theorem finite_iUnion_tile (M : ℕ) {R : Set (Lattice d)} (h : R.Finite) :
-    (⋃ x ∈ R, tile M x).Finite := by
-  rw [iUnion_tile_eq_image]
-  exact (h.prod Set.finite_univ).image _
-
-/-- The tiles of a set of sites have `M` times as many sites. -/
-theorem ncard_iUnion_tile (M : ℕ) (R : Set (Lattice d)) :
-    (⋃ x ∈ R, tile M x).ncard = M * R.ncard := by
-  rw [iUnion_tile_eq_image, Set.ncard_image_of_injective _ fun _ _ h =>
-    Prod.ext (stretch_inj h).1 (stretch_inj h).2, Set.ncard_prod, Set.ncard_univ,
-    Nat.card_fin, mul_comm]
-
 /-- The position of a physical symbol in the iterated tile of its original symbol. -/
 def digits (e : S ↪ Fin M) : (r : ℕ) → {A : Ports} → region S r A → ℕ
   | 0, _, _ => 0

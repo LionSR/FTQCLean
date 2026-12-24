@@ -866,18 +866,6 @@ noncomputable abbrev handoff (P : KrausFamily R Work) (next : W → KrausFamily 
     KrausFamily R Y :=
   onOutcome (readFactory P) (readFlag P) next
 
-omit [Fintype Y] in
-theorem handoff_entry (P : KrausFamily R Work) (next : W → KrausFamily (W × R) Y)
-    (t : P.Index) (f : W) (j : J) (s : (next f).Index) (y : Y) (a : R) :
-    (handoff p P next).op ⟨⟨⟨t, f⟩, j⟩, s⟩ y a =
-      ∑ u : W × R, (next f).op s y u *
-        (FinalFactoryFault.projectReport (R := TRef) p f * P.op t) (layout p (u, j)) a := by
-  change ((next f).op s * (readFactory P).op ⟨⟨t, f⟩, j⟩) y a = _
-  rw [Matrix.mul_apply]
-  apply Finset.sum_congr rfl
-  rintro ⟨x, r⟩ _
-  rw [terminal_entry]
-
 end Handoff
 
 end FTQCLean.AharonovBenOr.FactoryInitializerInstrument
