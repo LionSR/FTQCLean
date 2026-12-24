@@ -37,6 +37,13 @@ open Finset EfronStein
 
 namespace KolmogorovMaximal
 
+theorem filter_val_lt_succ {n j : ℕ} (hj : j < n) :
+    univ.filter (fun i : Fin n => (i : ℕ) < j + 1) =
+      insert ⟨j, hj⟩ (univ.filter fun i : Fin n => (i : ℕ) < j) := by
+  ext i
+  simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff]
+  omega
+
 variable {α : Type*} [Fintype α] {r : α → ℝ} {n : ℕ}
 
 /-- **Integrating out one coordinate**: if `F` does not depend on coordinate `i`, then

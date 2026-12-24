@@ -147,6 +147,21 @@ theorem S_neg (φ : Fin n → α → ℝ) (k : ℕ) (x : Fin n → α) :
     S (fun i c => -φ i c) k x = -S φ k x := by
   simp only [S, sum_neg_distrib]
 
+omit [Fintype α] in
+open Classical in
+/-- If some `|S_k|` reaches `t`, some `S_k` or some `-S_k` does. -/
+theorem ite_exists_le_abs_le (φ : Fin n → α → ℝ) (t : ℝ) (x : Fin n → α) :
+    (if ∃ k ≤ n, t ≤ |S φ k x| then (1 : ℝ) else 0) ≤
+      (if ∃ k ≤ n, t ≤ S φ k x then 1 else 0) + (if ∃ k ≤ n, t ≤ -S φ k x then 1 else 0) := by
+  by_cases h : ∃ k ≤ n, t ≤ |S φ k x|
+  · obtain ⟨k, hk, habs⟩ := h
+    rcases le_abs'.mp habs with hl | hl
+    · have h' : ∃ k ≤ n, t ≤ -S φ k x := ⟨k, hk, by linarith⟩
+      simp only [h', ↓reduceIte]; split_ifs <;> norm_num
+    · have h' : ∃ k ≤ n, t ≤ S φ k x := ⟨k, hk, hl⟩
+      simp only [h', ↓reduceIte]; split_ifs <;> norm_num
+  · simp only [h, ↓reduceIte]; split_ifs <;> norm_num
+
 open Classical in
 /-- **Lévy's inequality, two-sided**: `Pr[max_{k ≤ n} |S_k| ≥ t] ≤ 2 Pr[|S_n| ≥ t]`. -/
 theorem levy_abs (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1)
@@ -157,17 +172,6 @@ theorem levy_abs (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1)
   have h1 := levy hr0 hr1 σ hσ hrσ φ hφ t
   have h2 := levy hr0 hr1 σ hσ hrσ (fun i c => -φ i c) (fun i c => by rw [hφ]) t
   simp only [S_neg] at h2
-  have hcov : ∀ x, (if ∃ k ≤ n, t ≤ |S φ k x| then (1 : ℝ) else 0) ≤
-      (if ∃ k ≤ n, t ≤ S φ k x then 1 else 0) + (if ∃ k ≤ n, t ≤ -S φ k x then 1 else 0) := by
-    intro x
-    by_cases h : ∃ k ≤ n, t ≤ |S φ k x|
-    · obtain ⟨k, hk, habs⟩ := h
-      rcases le_abs'.mp habs with hl | hl
-      · have h' : ∃ k ≤ n, t ≤ -S φ k x := ⟨k, hk, by linarith⟩
-        simp only [h', ↓reduceIte]; split_ifs <;> norm_num
-      · have h' : ∃ k ≤ n, t ≤ S φ k x := ⟨k, hk, hl⟩
-        simp only [h', ↓reduceIte]; split_ifs <;> norm_num
-    · simp only [h, ↓reduceIte]; split_ifs <;> norm_num
   have hsplit : ∀ x, (if t ≤ S φ n x then (1 : ℝ) else 0) + (if t ≤ -S φ n x then 1 else 0) =
       if t ≤ |S φ n x| then 1 else 0 := by
     intro x
@@ -181,7 +185,7 @@ theorem levy_abs (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1)
       · have h'' : ¬ t ≤ |S φ n x| := by
           rw [le_abs]; push Not; exact ⟨h, not_le.mp h'⟩
         norm_num [not_le.mpr h, h', h'']
-  have := E_mono hr0 hcov
+  have := E_mono hr0 (ite_exists_le_abs_le φ t)
   rw [E_add] at this
   have e := congrArg (E r) (funext hsplit)
   rw [E_add] at e

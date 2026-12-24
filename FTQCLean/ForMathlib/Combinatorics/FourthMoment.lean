@@ -77,13 +77,8 @@ theorem E_pow_four_le (hr0 : ∀ c, 0 ≤ r c) (hr1 : ∑ c, r c = 1) (φ : Fin 
   | zero => simp [S_zero, E]
   | succ j ih =>
     have hjn : j < n := by omega
-    have hfil : univ.filter (fun i : Fin n => (i : ℕ) < j + 1) =
-        insert ⟨j, hjn⟩ (univ.filter fun i : Fin n => (i : ℕ) < j) := by
-      ext i
-      simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff]
-      omega
-    rw [E_pow_four_succ hr1 φ hφ hjn, hfil, sum_insert (by simp), sum_insert (by simp),
-      E_sq_S hr1 φ hφ j (by omega)]
+    rw [E_pow_four_succ hr1 φ hφ hjn, filter_val_lt_succ hjn, sum_insert (by simp),
+      sum_insert (by simp), E_sq_S hr1 φ hφ j (by omega)]
     have := ih (by omega)
     have hv : 0 ≤ v r φ ⟨j, hjn⟩ := sum_nonneg fun c _ => mul_nonneg (hr0 c) (sq_nonneg _)
     nlinarith [sq_nonneg (v r φ ⟨j, hjn⟩)]

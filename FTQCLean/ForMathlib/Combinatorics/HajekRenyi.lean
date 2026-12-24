@@ -47,12 +47,7 @@ theorem E_sq_S (hr1 : ∑ c, r c = 1) (φ : Fin n → α → ℝ) (hφ : ∀ i, 
   | zero => simp [S_zero, E]
   | succ j ih =>
     have hjn : j < n := by omega
-    have hfil : univ.filter (fun i : Fin n => (i : ℕ) < j + 1) =
-        insert ⟨j, hjn⟩ (univ.filter fun i : Fin n => (i : ℕ) < j) := by
-      ext i
-      simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff]
-      omega
-    rw [hfil, sum_insert (by simp), ← ih (by omega)]
+    rw [filter_val_lt_succ hjn, sum_insert (by simp), ← ih (by omega)]
     have hexp : ∀ x, S φ (j + 1) x ^ 2 = S φ j x ^ 2 +
         (2 * S φ j x * φ ⟨j, hjn⟩ (x ⟨j, hjn⟩) + 1 * φ ⟨j, hjn⟩ (x ⟨j, hjn⟩) ^ 2) := by
       intro x; rw [S_succ φ hjn]; ring
