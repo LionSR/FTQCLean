@@ -182,6 +182,19 @@ end Ops
 
 variable [DecidableEq ι] [DecidableEq E]
 
+/-- The CNOT gates onto the ancilla `e` and its measurement. -/
+def Loc.onAnc (e : E) : Loc ι E → Bool
+  | .copy e' _ => e' = e
+  | .verify e' => e' = e
+  | _ => false
+
+/-- The gates of the check on the data qubit `q`. -/
+def Loc.onData (q : ι) : Loc ι E → Bool
+  | .opening q' => q' = q
+  | .couple q' => q' = q
+  | .closing q' => q' = q
+  | _ => false
+
 /-- A check of `M = ∏_{q ∈ supp} U_q X_q U_q†` with a cat state in which each parity `ends e` is
 verified once. The order of the operations in `main` is free, apart from the order on each data
 qubit and on each ancilla. -/
@@ -206,13 +219,10 @@ structure Check (ι E : Type*) [DecidableEq ι] [DecidableEq E] where
     (∃ q, ℓ = .opening q) ∨ (∃ q, ℓ = .couple q) ∨ ∃ q, ℓ = .closing q
   readout_mem : ∀ ℓ ∈ readout, (∃ r, ℓ = .idle r) ∨ ∃ q, ℓ = .read q
   /-- Each ancilla receives the values of the two qubits of its pair and is then measured. -/
-  anc_order : ∀ e, main.filter (fun ℓ => match ℓ with
-    | .copy e' _ | .verify e' => e' = e
-    | _ => false) = [.copy e false, .copy e true, .verify e]
+  anc_order : ∀ e, main.filter (Loc.onAnc e) = [.copy e false, .copy e true, .verify e]
   /-- Each data qubit of `supp` undergoes `U_q†`, the CNOT from its cat qubit, and `U_q`. -/
-  data_order : ∀ q, main.filter (fun ℓ => match ℓ with
-    | .opening q' | .couple q' | .closing q' => q' = q
-    | _ => false) = if q ∈ supp then [.opening q, .couple q, .closing q] else []
+  data_order : ∀ q, main.filter (Loc.onData q) =
+    if q ∈ supp then [.opening q, .couple q, .closing q] else []
 
 namespace Check
 
