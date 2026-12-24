@@ -17,8 +17,10 @@ minimum-weight word `ε_v` of this class, and sums the placed words into the **m
 
 Each square lies at exactly one vertex of each check type, so the placed local views of `e` sum to
 zero and `Z = ∑_v (ε_v - e_v)`, a sum of placed dual-tensor codewords. Minimality gives
-`|ε_v - e_v| ≤ 2 |e_v|`, so `|Z| ≤ 4 |e|` (Leverrier–Zémor, decoder paper, Lemma 17). The
-identity and the bound are proved in `FTQCLean.Stabilizer.QuantumTannerDecoder`, for check
+`|ε_v - e_v| ≤ 2 |e_v|`, so `|Z| ≤ 4 |e|`, and product expansion gives `Z` a decomposition of
+norm at most `4 |e| / (ρ Δ)`. These are the two bounds of Leverrier–Zémor, decoder paper,
+Lemma 17 (`hammingNorm_mismatch_le` and `exists_decomp_mismatchU`). The
+identity and the bounds are proved in `FTQCLean.Stabilizer.QuantumTannerDecoder`, for check
 vertices of any type.
 
 ## Main results
