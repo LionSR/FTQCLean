@@ -267,6 +267,7 @@ import FTQCLean.Codes.Quantum.ToricSpacetimePauliDEM
 import FTQCLean.Codes.Quantum.ToricSpacetimePauliDecoding
 import FTQCLean.Codes.Quantum.TransversalCCZ
 import FTQCLean.Codes.Quantum.TransversalInstances
+import FTQCLean.Codes.Quantum.TransversalRotation
 import FTQCLean.FT.AFT
 import FTQCLean.FT.AharonovBenOr.BitMachine.Arithmetic
 import FTQCLean.FT.AharonovBenOr.BitMachine.Compiler
@@ -1710,6 +1711,7 @@ import FTQCLean.Pauli.Independent
 import FTQCLean.Pauli.Lift
 import FTQCLean.Pauli.Matrix.Basic
 import FTQCLean.Pauli.Matrix.Qubit
+import FTQCLean.Pauli.Matrix.Intertwine
 import FTQCLean.Pauli.Matrix.Qudit
 import FTQCLean.Pauli.Matrix.Tensor
 import FTQCLean.Pauli.Matrix.Trace

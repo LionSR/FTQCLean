@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.TransversalInstances
+import FTQCLean.Codes.Quantum.TransversalRotation
 import FTQCLean.ForMathlib.Probability.RateRecursion
 
 /-!
@@ -433,16 +434,6 @@ open Pauli
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-private theorem qubit_rot_mem_unitaryGroup (θ : ℝ) :
-    Qubit.rot θ ∈ Matrix.unitaryGroup F2 ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Qubit.rot,
-    Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal]
-  convert Matrix.diagonal_one with a
-  change star (Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I)) *
-      Complex.exp ((-1 : ℂ) ^ (a.val + 1) * (θ : ℂ) * Complex.I) = 1
-  rw [Complex.star_def, ← Complex.exp_conj, ← Complex.exp_add]
-  simp [Complex.conj_ofReal, Complex.conj_I]
-
 /-- Single-block transversal signed `T / T†` diagonal unitary `⨂ q, R_{±π/8}` applying `T`
 (`R_{π/8}`) where `sgn q = true` and `T†` (`R_{-π/8}`) where `sgn q = false`. -/
 noncomputable def transversalSignedT (sgn : ι → Bool) :
@@ -472,156 +463,31 @@ theorem opWeight_conj_transversalSignedT (sgn : ι → Bool)
   FT.opWeight_conj_transversal1 (fun _ => qubit_rot_mem_unitaryGroup _) E
 
 omit [DecidableEq ι] in
-private theorem piKron_rot_eq_diagonal' (θ : ι → ℝ) :
-    Matrix.piKron (fun i => Qubit.rot (θ i)) =
-      Matrix.diagonal fun s : ι → F2 =>
-        ∏ i : ι, Complex.exp ((-1 : ℂ) ^ ((s i).val + 1) * (θ i : ℂ) * Complex.I) := by
-  ext t s
-  rw [Matrix.piKron_apply, Matrix.diagonal_apply]
-  by_cases hts : t = s
-  · subst hts; simp [Qubit.rot]
-  · simp only [hts, ↓reduceIte]
-    have hex : ∃ i : ι, t i ≠ s i := by
-      by_contra h
-      push Not at h
-      exact hts (funext h)
-    obtain ⟨i, hi⟩ := hex
-    exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [Qubit.rot, hi])
-
-omit [DecidableEq ι] in
 /-- Explicit diagonal form of `Clifford.transversalSignedT sgn`: on computational basis state
 `|s⟩`, it acts by `e^{i signedTGlobalAngle(sgn)} * phase8(signedWeight sgn s)`. -/
 theorem transversalSignedT_eq_diagonal (sgn : ι → Bool) :
     transversalSignedT sgn = Matrix.diagonal fun s =>
       Complex.exp ((signedTGlobalAngle sgn : ℂ) * Complex.I) *
         phase8 (signedWeight sgn s : ZMod 8) := by
-  rw [transversalSignedT, piKron_rot_eq_diagonal']
-  congr 1
-  funext s
-  rw [← Complex.exp_sum, phase8_intCast, ← Complex.exp_add]
-  congr 1
-  have hfac : ∀ q : ι,
-      (-1 : ℂ) ^ ((s q).val + 1) *
-          ((((signOfBool (sgn q) : ℤ) : ℝ) * (Real.pi / 8) : ℝ) : ℂ) * Complex.I =
-        -((signOfBool (sgn q) : ℂ) * ((Real.pi : ℂ) / 8) * Complex.I) +
-          (signOfBool (sgn q) : ℂ) * ((s q).val : ℂ) * ((Real.pi : ℂ) / 4) * Complex.I := by
-    intro q
-    rcases F2.eq_zero_or_eq_one (s q) with ht | ht <;>
-      simp only [ht, show (0 : F2).val = 0 from rfl, show (1 : F2).val = 1 from rfl] <;>
-      push_cast <;> ring
-  rw [Finset.sum_congr rfl fun q _ => hfac q, Finset.sum_add_distrib, Finset.sum_neg_distrib]
-  simp only [signedTGlobalAngle, signedWeight, weightedSum]
-  push_cast
-  simp only [neg_mul, Finset.sum_mul]
-
-private theorem piKron_rot_mul_toMatrix_Z' (θ : ι → ℝ) (j : ι) :
-    Matrix.piKron (fun i => Qubit.rot (θ i)) * Pauli.toMatrix (Pauli.Z j) =
-      Pauli.toMatrix (Pauli.Z j) * Matrix.piKron (fun i => Qubit.rot (θ i)) := by
-  ext t s
-  rw [piKron_rot_eq_diagonal', Matrix.diagonal_mul, Matrix.mul_diagonal, Pauli.toMatrix_Z_apply]
-  split_ifs with hts
-  · subst hts; exact mul_comm _ _
-  · simp
-
-private theorem piKron_rot_mul_toMatrix_X' (θ : ι → ℝ) (j : ι) :
-    Matrix.piKron (fun i => Qubit.rot (θ i)) * Pauli.toMatrix (Pauli.X j) =
-      (Clifford.rot (2 * θ j) j * Pauli.toMatrix (Pauli.X j)) *
-        Matrix.piKron (fun i => Qubit.rot (θ i)) := by
-  ext t s
-  rw [piKron_rot_eq_diagonal', Clifford.rot_eq_diagonal, Matrix.diagonal_mul, Matrix.mul_diagonal,
-    Matrix.diagonal_mul, Pauli.toMatrix_X_apply]
-  split_ifs with hts
-  · subst hts
-    simp only [mul_one, Pi.add_apply, Pi.single_eq_same]
-    rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ j),
-      ← Finset.mul_prod_erase _ _ (Finset.mem_univ j), ← mul_assoc]
-    simp only [Pi.single_eq_same]
-    have hrest :
-        ∏ i ∈ Finset.univ.erase j,
-            Complex.exp ((-1 : ℂ) ^ ((s i + (Pi.single j 1 : ι → F2) i).val + 1) *
-              (θ i : ℂ) * Complex.I) =
-          ∏ i ∈ Finset.univ.erase j,
-            Complex.exp ((-1 : ℂ) ^ ((s i).val + 1) * (θ i : ℂ) * Complex.I) := by
-      refine Finset.prod_congr rfl fun i hi => ?_
-      simp [Pi.single_eq_of_ne (Finset.ne_of_mem_erase hi)]
-    rw [hrest]
-    congr 1
-    rw [← Complex.exp_add]
-    congr 1
-    rcases F2.eq_zero_or_eq_one (s j) with hs | hs <;> rw [hs]
-    · simp only [zero_add, show (0 : F2).val = 0 from rfl, show (1 : F2).val = 1 from rfl,
-        pow_one, show (-1 : ℂ) ^ (1 + 1) = 1 by norm_num]
-      push_cast; ring
-    · simp only [show (1 : F2) + 1 = 0 by decide, show (0 : F2).val = 0 from rfl,
-        show (1 : F2).val = 1 from rfl, show (-1 : ℂ) ^ (1 + 1) = 1 by norm_num]
-      push_cast; ring
-  · simp
-
-private theorem rot_neg_pi_div_four_mem_clifford' (j : ι) :
-    (⟨Clifford.rot (-(Real.pi / 4)) j, Clifford.rot_mem_unitaryGroup (-(Real.pi / 4)) j⟩ :
-      Matrix.unitaryGroup (ι → F2) ℂ) ∈ Clifford ι := by
-  let S : Matrix.unitaryGroup (ι → F2) ℂ :=
-    ⟨Clifford.phaseGate j, Clifford.rot_mem_unitaryGroup (Real.pi / 4) j⟩
-  let Sinv : Matrix.unitaryGroup (ι → F2) ℂ :=
-    ⟨Clifford.rot (-(Real.pi / 4)) j, Clifford.rot_mem_unitaryGroup (-(Real.pi / 4)) j⟩
-  have hmul : Sinv * S = 1 := by
-    apply Subtype.ext
-    change Clifford.rot (-(Real.pi / 4)) j * Clifford.phaseGate j = 1
-    rw [Clifford.phaseGate, Clifford.rot_mul_rot, neg_add_cancel, Clifford.rot_eq_diagonal]
-    convert Matrix.diagonal_one with s
-    simp
-  have heq : Sinv = S⁻¹ := eq_inv_of_mul_eq_one_left hmul
-  change Sinv ∈ Clifford ι
-  rw [heq]
-  exact inv_mem (Clifford.phaseGate_mem_clifford j)
+  have h1 : -(∑ q, (((signOfBool (sgn q) : ℤ) : ℝ) * (Real.pi / 8) : ℝ) : ℂ) =
+      (signedTGlobalAngle sgn : ℂ) := by
+    simp only [signedTGlobalAngle]
+    push_cast
+    rw [neg_mul, Finset.sum_mul]
+  have h2 : ∀ s : ι → F2,
+      ∑ q, 2 * ((((signOfBool (sgn q) : ℤ) : ℝ) * (Real.pi / 8) : ℝ) : ℂ) * ((s q).val : ℂ) =
+        (signedWeight sgn s : ℂ) * (Real.pi / 4) := fun s => by
+    simp only [signedWeight, weightedSum]
+    push_cast
+    rw [Finset.sum_mul]
+    exact Finset.sum_congr rfl fun q _ => by ring
+  simp only [transversalSignedT, piKron_rot_eq_diagonal, phase8_intCast, h1, h2]
 
 /-- `Clifford.transversalSignedT sgn` lies in the third level `C_3` of the Clifford hierarchy. -/
 theorem transversalSignedT_mem_hierarchy_three (sgn : ι → Bool) :
     (⟨transversalSignedT sgn, transversalSignedT_mem_unitaryGroup sgn⟩ :
-      Matrix.unitaryGroup (ι → F2) ℂ) ∈ hierarchy ι 3 := by
-  rw [mem_hierarchy_three_iff_generators]
-  let θ : ι → ℝ := fun q => (signOfBool (sgn q) : ℝ) * (Real.pi / 8)
-  let U : Matrix.unitaryGroup (ι → F2) ℂ :=
-    ⟨transversalSignedT sgn, transversalSignedT_mem_unitaryGroup sgn⟩
-  refine ⟨fun j => ?_, fun j => ?_⟩
-  · let R : Matrix.unitaryGroup (ι → F2) ℂ :=
-      ⟨Clifford.rot (2 * θ j) j, Clifford.rot_mem_unitaryGroup (2 * θ j) j⟩
-    have hX : transversalSignedT sgn * Pauli.toMatrix (Pauli.X j) =
-        (Clifford.rot (2 * θ j) j * Pauli.toMatrix (Pauli.X j)) * transversalSignedT sgn :=
-      piKron_rot_mul_toMatrix_X' θ j
-    have hconj : U * Pauli.toUnitary (Pauli.X j) * U⁻¹ = R * Pauli.toUnitary (Pauli.X j) := by
-      apply Subtype.ext
-      change transversalSignedT sgn * Pauli.toMatrix (Pauli.X j) * (transversalSignedT sgn)ᴴ =
-        Clifford.rot (2 * θ j) j * Pauli.toMatrix (Pauli.X j)
-      rw [hX, Matrix.mul_assoc, mul_conjTranspose_self U, Matrix.mul_one]
-    change U * Pauli.toUnitary (Pauli.X j) * U⁻¹ ∈ Clifford ι
-    rw [hconj]
-    have hR : R ∈ Clifford ι := by
-      have hθj : 2 * θ j = if sgn j then Real.pi / 4 else -(Real.pi / 4) := by
-        simp only [θ]
-        cases sgn j <;> simp only [signOfBool_false, signOfBool_true, Int.cast_neg,
-          Int.cast_one, Bool.false_eq_true, ↓reduceIte] <;> ring
-      have hR' : R = ⟨Clifford.rot (if sgn j then Real.pi / 4 else -(Real.pi / 4)) j,
-          Clifford.rot_mem_unitaryGroup _ j⟩ := by
-        apply Subtype.ext
-        change Clifford.rot (2 * θ j) j = _
-        rw [hθj]
-      rw [hR']
-      cases sgn j
-      · exact rot_neg_pi_div_four_mem_clifford' j
-      · exact phaseGate_mem_clifford j
-    exact mul_mem hR (ofPauli (Pauli.X j)).property
-  · have hZ : transversalSignedT sgn * Pauli.toMatrix (Pauli.Z j) =
-        Pauli.toMatrix (Pauli.Z j) * transversalSignedT sgn :=
-      piKron_rot_mul_toMatrix_Z' θ j
-    have hconj : U * Pauli.toUnitary (Pauli.Z j) * U⁻¹ = Pauli.toUnitary (Pauli.Z j) := by
-      apply Subtype.ext
-      change transversalSignedT sgn * Pauli.toMatrix (Pauli.Z j) * (transversalSignedT sgn)ᴴ =
-        Pauli.toMatrix (Pauli.Z j)
-      rw [hZ, Matrix.mul_assoc, mul_conjTranspose_self U, Matrix.mul_one]
-    change U * Pauli.toUnitary (Pauli.Z j) * U⁻¹ ∈ Clifford ι
-    rw [hconj]
-    exact (ofPauli (Pauli.Z j)).property
+      Matrix.unitaryGroup (ι → F2) ℂ) ∈ hierarchy ι 3 :=
+  piKron_rot_mem_hierarchy_three (fun q => by cases sgn q <;> simp) _
 
 end Clifford
 
