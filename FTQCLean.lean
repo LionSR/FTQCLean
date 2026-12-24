@@ -1651,6 +1651,7 @@ import FTQCLean.FT.Tower.PhaseCodeQGadget
 import FTQCLean.FT.Tower.PhaseCodeSGadget
 import FTQCLean.FT.ConstantOverheadExtraction
 import FTQCLean.FT.ConstantOverheadExtractionCircuit
+import FTQCLean.FT.ConstantOverheadExtractionRegister
 import FTQCLean.FT.ConstantOverheadMemory
 import FTQCLean.FT.ConstantOverheadProtocol
 import FTQCLean.FT.ConstantOverheadReadout

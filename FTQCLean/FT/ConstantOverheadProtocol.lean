@@ -36,8 +36,9 @@ This file joins the parts of Gottesman's constant-overhead theorem (`arXiv:1310.
 * The factories are not constructed: the size of a factory and the quality of its ancillas (local
   stochastic errors, up to a complete failure of small probability) are hypotheses.
 * An extraction round is modelled by the Pauli errors that it leaves on the data and by its
-  outcomes, as in `FTQCLean.FT.ConstantOverheadCSS`; that the noiseless circuit measures the
-  stabilizers is not proved. The initial code state is noiseless.
+  outcomes, as in `FTQCLean.FT.ConstantOverheadCSS`.
+  `FTQCLean.FT.ConstantOverheadExtractionRegister` puts the circuits in their place and derives
+  this model from them. The initial code state is noiseless.
 * The corrections stay in the Pauli frame, and the outcomes are relative to this frame.
 * The final state still has the errors that every block has collected since its last teleportation
   (`regFrame`), which the controller does not know. `FTQCLean.FT.ConstantOverheadReadout` adds the
@@ -369,15 +370,16 @@ theorem regRun_of_not_runFail {C : CSSCode Q} (hC : IsCodeOf C Pp Pb)
     (hU : ∀ t, ∀ χ ∈ (blockCSS {b // act t b} C).toStabCode.codeSpace,
       (steps t).U *ᵥ χ ∈ (blockCSS {b // act t b} C).toStabCode.codeSpace)
     (hF : ∀ t, FaultSupports (steps t).G (steps t).Mx (steps t).Mz (steps t).Cf)
-    {Ψ₀ : (β × Q → F2) → ℂ} (hΨ₀ : Ψ₀ ∈ (blockCSS β C).toStabCode.codeSpace) :
-    ∃ z : ℂ, (z ≠ 0 → regIdeal (regSteps C Pp τp Pb τb act e steps) Ψ₀ D ∈
+    {Ψ₀ : (β × Q → F2) → ℂ} (hΨ₀ : Ψ₀ ∈ (blockCSS β C).toStabCode.codeSpace) {n : ℕ}
+    (hn : n ≤ D) :
+    ∃ z : ℂ, (z ≠ 0 → regIdeal (regSteps C Pp τp Pb τb act e steps) Ψ₀ n ∈
         (blockCSS β C).toStabCode.codeSpace) ∧
-      regRun (regSteps C Pp τp Pb τb act e steps) Ψ₀ D =
+      regRun (regSteps C Pp τp Pb τb act e steps) Ψ₀ n =
         z • (Pauli.toMatrix (GenPauli.ofSymp
-          (regFrame (regSteps C Pp τp Pb τb act e steps) D)) *ᵥ
-            regIdeal (regSteps C Pp τp Pb τb act e steps) Ψ₀ D) := by
-  refine regRun_eq (regSteps C Pp τp Pb τb act e steps) hΨ₀ hU hF D fun t ht => ?_
-  · have h := decodes_of_not_runFail hC hf hgood ht
+          (regFrame (regSteps C Pp τp Pb τb act e steps) n)) *ᵥ
+            regIdeal (regSteps C Pp τp Pb τb act e steps) Ψ₀ n) := by
+  refine regRun_eq (regSteps C Pp τp Pb τb act e steps) hΨ₀ hU hF n fun t ht => ?_
+  · have h := decodes_of_not_runFail hC hf hgood (ht.trans_le hn)
     change (steps t).Decodes _ (onA (blockSplit Q (act t))
       ((GenPauli.ofSymp (roundErr Pp τp Pb τb e t) : Pauli (β × Q)).toSymp + _))
     rwa [GenPauli.toSymp_ofSymp]
@@ -586,7 +588,8 @@ computations of width `W` with `D ≤ A W ^ β` steps have a block size `n_m ≈
 
 That every teleportation is decoded, also after a long wait of its blocks, is proved. The
 factories are not: their size and the quality `IsNearLS` of the ancillas are hypotheses. The
-extraction rounds are modelled by the Pauli errors that they leave and by their outcomes. -/
+extraction rounds are modelled by the Pauli errors that they leave and by their outcomes; see
+`constant_overhead_circuit_output` for the circuits. -/
 theorem constant_overhead_teleported {C : ∀ m, CSSCode (F.Q m)}
     (hC : ∀ m, IsCodeOf (C m) (F.Pp m) (F.Pb m)) (S κ : ℕ) {α β A Cf a ε η p : ℝ}
     (hα0 : 0 < α) (hα1 : α < 1) (hβ : 0 ≤ β) (hA : 0 ≤ A) (hCf : 0 ≤ Cf) (ha : 0 ≤ a)
@@ -632,7 +635,7 @@ theorem constant_overhead_teleported {C : ∀ m, CSSCode (F.Q m)}
       · exact le_rfl
     · have hex : Exact (F.Pp m) τp (F.Pb m) τb (C m) decP decB act (regRealize ω e) :=
         fun steps hf hU hF Ψ₀ hΨ₀ =>
-          (regRun_of_not_runFail (hC m) hf h hU hF hΨ₀).imp fun _ hz => hz.2
+          (regRun_of_not_runFail (hC m) hf h hU hF hΨ₀ le_rfl).imp fun _ hz => hz.2
       rw [ite_eq_right h, ite_eq_right (not_not.2 hex)]
   refine hstep.trans (hrun.trans ?_)
   have hb0 := add_nonneg (peierlsBlockFail_nonneg (Δ := F.cssΔ) (d := F.d m)

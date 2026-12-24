@@ -401,6 +401,24 @@ noncomputable def extractionRound (F G : ℕ → Pauli (Wire Q Cp Cb)) (mX : Cp 
     (χ : (Q → F2) → ℂ) : (Q → F2) → ℂ :=
   measure mX mZ (roundState HX τX HZ τZ F G (prepare χ) S)
 
+theorem extractionRound_smul (F G : ℕ → Pauli (Wire Q Cp Cb)) (mX : Cp → F2) (mZ : Cb → F2)
+    (z : ℂ) (χ : (Q → F2) → ℂ) : extractionRound HX τX HZ τZ F G mX mZ (z • χ) =
+      z • extractionRound HX τX HZ τZ F G mX mZ χ := by
+  have h1 : prepare (Cp := Cp) (Cb := Cb) (z • χ) = z • prepare χ := by
+    funext s
+    simp only [prepare, Pi.smul_apply, smul_eq_mul]
+    split_ifs <;> ring
+  have h2 : ∀ n Ψ, roundState HX τX HZ τZ F G (z • Ψ) n =
+      z • roundState HX τX HZ τZ F G Ψ n := fun n Ψ => by
+    induction n with
+    | zero => rw [roundState, roundState, Matrix.mulVec_smul]
+    | succ n ih =>
+      rw [roundState, ih, roundState, ← Matrix.mulVec_smul, ← Matrix.mulVec_smul]
+      rfl
+  funext d
+  simp only [extractionRound, h1, h2, measure, Pi.smul_apply, smul_eq_mul, mul_sum]
+  exact sum_congr rfl fun a _ => by ring
+
 variable {HX τX HZ τZ}
 
 omit [Fintype Q] [Fintype Cp] [Fintype Cb] [DecidableEq Q] [DecidableEq Cp] [DecidableEq Cb] in

@@ -342,6 +342,25 @@ theorem roundFrame_a (d₀ : Q → F2) (n : ℕ) (h : n < S + 1) (j : A) :
     rw [hc]
     ring
 
+/-- **The errors on the measured ancillas before their measurement**, from the data error `d₀` at
+the beginning of the round: the data errors at the times of the gates and the virtual flip of the
+outcome. -/
+theorem roundFrame_a_last (d₀ : Q → F2) (j : A) :
+    (roundFrame HA τA HB τB e t d₀ S (Nat.lt_succ_self S)).a j =
+      (∑ q, HA j q * (d₀ q + ∑ k : Fin (S + 1) with k.val ≤ (τA j q).val,
+        secVec HA τA HB τB e (.inl (q, k, t)))) + secVec HA τA HB τB e (.inr (.inl (j, t))) := by
+  rw [roundFrame_a, secVec_outcome, filter_true_of_mem fun k _ => Nat.le_of_lt_succ k.isLt,
+    sum_filter, add_left_comm, ← sum_add_distrib]
+  congr 1
+  refine sum_congr rfl fun q _ => ?_
+  have h2 : HA j q = 0 ∨ HA j q = 1 := by
+    generalize HA j q = a
+    revert a
+    decide
+  rcases h2 with h | h
+  · simp [h]
+  · simp [h]
+
 variable (HA τA HB τB e) in
 /-- **The error of the data at the beginning of round `n`** when the rounds run one after the
 other, from an error-free state. -/
@@ -366,18 +385,7 @@ check just before its measurement in round `t` is the flip `measured` of its out
 theorem roundFrame_a_eq_measured (t : Fin T) (j : A) :
     (roundFrame HA τA HB τB e t (dataFrame HA τA HB τB e t.val) S (Nat.lt_succ_self S)).a j =
       measured HA τA (secVec HA τA HB τB e) t j := by
-  rw [roundFrame_a, measured, secVec_outcome, dataFrame_eq _ t.isLt.le,
-    filter_true_of_mem fun k _ => Nat.le_of_lt_succ k.isLt, sum_filter, add_left_comm,
-    ← sum_add_distrib]
-  congr 1
-  refine sum_congr rfl fun q _ => ?_
-  have h2 : HA j q = 0 ∨ HA j q = 1 := by
-    generalize HA j q = a
-    revert a
-    decide
-  rcases h2 with h | h
-  · simp [h]
-  · simp [h]
+  rw [roundFrame_a_last, measured, dataFrame_eq _ t.isLt.le]
 
 /-- **The outcomes of the final readout of the data** are those of the model. -/
 theorem dataFrame_readout (q : Q) :
