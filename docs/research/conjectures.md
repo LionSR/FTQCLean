@@ -27,8 +27,11 @@ Status legend: **refuted (Lean)**, **refuted (literature)**, **proved (literatur
   `d ≥ 3` added.
 - Mechanism: the first-block projection of the `X`-logical candidates lies in `R*(1,4)` and that
   of the `X`-stabilizers in the simplex code, as in the `[[15,1,3]]` Reed–Muller code.
-- Not proved: the family `ℤ_{2^m-1}`, `a` = m-sequence, `b = 1 + x`, with a transversal gate of
-  level `m − 1` on block 1, is checked numerically for `m = 3,…,7` only. The example has check
+- Second instance, one level up: `not_A2BGATransversalCliffordConjecture_sqrtT` in
+  `FTQCLean/Codes/Quantum/TwoBlockTransversalSqrtT.lean`, a `[[62, 2, 3]]` code on `ℤ₃₁` (`a` the
+  m-sequence of `x⁵ + x² + 1`, `b = 1 + ⋯ + x¹⁵`) with transversal `√T^{⊗31} ⊗ I^{⊗31}`.
+- Not proved: the general family `ℤ_{2^m-1}`, `a` = m-sequence, `b = 1 + x`, with a transversal
+  gate of level `m − 1` on block 1, is checked numerically for `m = 3,…,7` only. The example has check
   weight 16 (10 with `b = 1 + x`); low-weight counterexamples were not searched for.
 - Impact: moderate. Their parent-code picture does not control transversal gates of the
   descendants, and abelian two-block (and bivariate bicycle, via `ℤ₁₅ ≅ ℤ₃ × ℤ₅`) codes can carry
