@@ -453,13 +453,13 @@ theorem decision_entry (V : Matrix Wd J ℂ) (r x : Wd) (j : J) :
     exact (Equiv.addRight _).symm_apply_eq.mpr (add_neg_cancel_right _ _).symm
   rw [he]
 
-variable {C} {k : ℕ}
-    (hd : ((2 * (2 * k) + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set (I → ZMod p)))
+variable {C} {a b : ℕ}
+    (hd : ((2 * (a + b) + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set (I → ZMod p)))
 
 include hd in
 omit [DecidableEq I] in
-theorem correction_agrees {s : Finset I} (hk : s.card ≤ k) {e r w : Wd}
-    (he : hammingNorm e ≤ k) (hr : r - e ∈ C) (hw : Agrees s r w) :
+theorem correction_agrees {s : Finset I} (hk : s.card ≤ b) {e r w : Wd}
+    (he : hammingNorm e ≤ a) (hr : r - e ∈ C) (hw : Agrees s r w) :
     correctionLeader C w = e + (w - r) := by
   classical
   have ht : wordSupport (w - r) ⊆ s := by
@@ -467,8 +467,8 @@ theorem correction_agrees {s : Finset I} (hk : s.card ≤ k) {e r w : Wd}
     by_contra h
     apply (mem_wordSupport _ _).mp hi
     exact sub_eq_zero.mpr (hw i h).symm
-  have hl : hammingNorm (e + (w - r)) ≤ 2 * k := by
-    rw [hammingNorm_eq_support_card, two_mul]
+  have hl : hammingNorm (e + (w - r)) ≤ a + b := by
+    rw [hammingNorm_eq_support_card]
     exact (card_le_card (wordSupport_add _ _)).trans ((card_union_le _ _).trans
       (Nat.add_le_add he ((card_le_card ht).trans hk)))
   apply correctionLeader_eq_error
@@ -477,8 +477,8 @@ theorem correction_agrees {s : Finset I} (hk : s.card ≤ k) {e r w : Wd}
 
 include hd in
 omit [DecidableEq I] in
-theorem decision_reliable {s : Finset I} (hk : s.card ≤ k) {e r : Wd}
-    (he : hammingNorm e ≤ k) (hr : r - e ∈ C) :
+theorem decision_reliable {s : Finset I} (hk : s.card ≤ b) {e r : Wd}
+    (he : hammingNorm e ≤ a) (hr : r - e ∈ C) :
     Reliable s (correctionDecision C) r := by
   have hr' := correction_agrees hd hk he hr (show Agrees s r r from fun _ _ => rfl)
   rw [sub_self, add_zero] at hr'
@@ -506,7 +506,7 @@ def translated (e : Wd) (U : Matrix Wd J ℂ) : Matrix Wd J ℂ :=
   Matrix.of fun x j => U (x - e) j
 
 variable {C : LinearCode (ZMod p) I} {U : Matrix (I → ZMod p) J ℂ}
-    {k : ℕ} {e r : I → ZMod p}
+    {a b : ℕ} {e r : I → ZMod p}
 
 theorem no_syndrome (hu : SupportedRows C U) (hr : r - e ∉ C) :
     rows (checkInput C (translated e U)) r = 0 := by
@@ -538,9 +538,9 @@ theorem syndrome_record (hu : SupportedRows C U) (hr : r - e ∈ C)
     rw [syndromeTarget, ite_eq_left h, mul_comm]
   rw [hu _ hx, zero_mul, mul_zero]
 
-theorem syndrome_effective (hu : SupportedRows C U) (he : hammingNorm e ≤ k)
-    (hd : ((2 * (2 * k) + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set Wd)) :
-    Effective (correctionDecision C) k (checkInput C (translated e U)) U := by
+theorem syndrome_effective (hu : SupportedRows C U) (he : hammingNorm e ≤ a)
+    (hd : ((2 * (a + b) + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set Wd)) :
+    Effective (correctionDecision C) b (checkInput C (translated e U)) U := by
   intro s hs r
   by_cases hr : r - e ∈ C
   · have hl := correction_agrees hd hs he hr (show Agrees s r r from fun _ _ => rfl)
@@ -555,16 +555,14 @@ variable [Nonempty I]
 def ditPass (C : LinearCode κ I) : Program G₁ Letters Letters :=
   interact (cell p) (cell p) (correctionDecision C) (verified C) (sumIntoRaw p)
 
-theorem dit_moves (hu : SupportedRows C U) (he : hammingNorm e ≤ k)
-    (hk : 0 < k)
-    (hd : ((2 * (2 * k) + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set Wd)) :
-    Moves (ditPass C) 1 (translated e U) U := by
-  have hg := syndrome_effective hu he hd
-  intro n A hn ha
-  refine interact_moves (U := translated e U) (T := U)
-    (cell p) (cell p) (correctionDecision C)
-    (verified_source C) (sumIntoRaw p) ?_ hn ha
-  exact fun s hs => hg s (hs.trans hk)
+/-- A pass corrects `a` errors of the input. If the distance of the code allows for one more, a
+fault in the pass leaves errors in one column. -/
+theorem dit_moves (hu : SupportedRows C U) (he : hammingNorm e ≤ a) (hb : b ≤ 1)
+    (hd : ((2 * (a + b) + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set Wd)) :
+    Moves (ditPass C) b (translated e U) U :=
+  interact_moves (cell p) (cell p) (correctionDecision C)
+    (fun _ _ hn ha => verified_source C (hn.trans hb) ha) (sumIntoRaw p)
+    (syndrome_effective hu he hd)
 
 end
 
@@ -679,24 +677,24 @@ def physicalLower : LevelReduction.Program G₁ Letters Letters :=
 def physicalFourier (c : κˣ) : LevelReduction.Program G₁ Letters Letters :=
   f.connectedFourier (verified Low) c
 
-theorem physical_lower_moves (hk : 0 < f.budget) :
+theorem physical_lower_moves (hd : 2 ≤ f.degree) :
     Moves f.physicalLower 1 f.highEncoding f.encodeWord :=
   f.lower_moves (by omega) (verified_source _)
 
-theorem physical_fourier_moves (hk : 0 < f.budget) (c : κˣ) :
+theorem physical_fourier_moves (hd : 2 ≤ f.degree) (c : κˣ) :
     Moves (f.physicalFourier c) 1 f.encodeWord (f.encodeWord * weightedFourier p c) :=
   f.connected_fourier_moves (by omega) (verified_source _) c
 
-theorem physical_fourier_clean (hk : 0 < f.budget) (c : κˣ) {A}
+theorem physical_fourier_clean (hd : 2 ≤ f.degree) (c : κˣ) {A}
     (ha : (f.physicalFourier c).act 0 A) :
     ∃ z : ℂ, A * f.encodeWord = z • (f.encodeWord * weightedFourier p c) :=
-  Moves.line (f.physical_fourier_moves hk c) ha
+  Moves.line (f.physical_fourier_moves hd c) ha
 
-theorem physical_fourier_fault (hk : 0 < f.budget) (c : κˣ) {A}
+theorem physical_fourier_fault (hd : 2 ≤ f.degree) (c : κˣ) {A}
     (ha : (f.physicalFourier c).act 1 A) :
     ∃ s : Finset I, s.card ≤ 1 ∧
       A * f.encodeWord ∈ Window s (f.encodeWord * weightedFourier p c) := by
-  obtain ⟨s, hs, hm⟩ := f.physical_fourier_moves hk c le_rfl ha
+  obtain ⟨s, hs, hm⟩ := f.physical_fourier_moves hd c le_rfl ha
   refine ⟨s, hs, ?_⟩
   simpa only [union_empty] using hm _ (t := ∅) (by simp) (window_unit _ _)
 
@@ -751,16 +749,18 @@ def physicalRepair : LevelReduction.Program G₁ Letters Letters :=
   (((ditPass Low).seq (spin f.weights)).seq (ditPass High)).seq
     (spin fun i => -f.weights i)
 
-theorem repair_moves (hk : 0 < f.budget) {e z : Wd}
-    (he : hammingNorm e ≤ f.budget) (hz : hammingNorm z ≤ f.budget) :
-    Moves f.physicalRepair 1 (f.disturbed e z) f.encodeWord := by
-  have h₂ : Moves (spin f.weights) 1 (syndromePhaseError p z * f.encodeWord)
+/-- The program corrects `a` errors of the input and tolerates `b ≤ 1` faults if the distance
+`d + 1` of the code is at least `2 (a + b) + 1`. -/
+theorem repair_moves {a b : ℕ} (h : 2 * (a + b) ≤ f.degree) (hb : b ≤ 1) {e z : Wd}
+    (he : hammingNorm e ≤ a) (hz : hammingNorm z ≤ a) :
+    Moves f.physicalRepair b (f.disturbed e z) f.encodeWord := by
+  have h₂ : Moves (spin f.weights) b (syndromePhaseError p z * f.encodeWord)
       (translated (weightedFourierPhaseShift p f.weights z) ((Rot).op * f.encodeWord)) := by
     rw [← f.phase_translated]
     exact spin_moves _ _
-  have hz' : hammingNorm (weightedFourierPhaseShift p f.weights z) ≤ f.budget := by
+  have hz' : hammingNorm (weightedFourierPhaseShift p f.weights z) ≤ a := by
     rwa [hammingNorm_weightedFourierPhaseShift]
-  have h₄ : Moves (spin fun i => -f.weights i) 1 ((Rot).op * f.encodeWord) f.encodeWord := by
+  have h₄ : Moves (spin fun i => -f.weights i) b ((Rot).op * f.encodeWord) f.encodeWord := by
     have h : (Rot).opᴴ * (Rot).op = 1 :=
       Matrix.mem_unitaryGroup_iff'.mp (weightedFourierCircuit p f.weights).op_mem_unitaryGroup
     have eq : (Rot).opᴴ * ((Rot).op * f.encodeWord) = f.encodeWord := by
@@ -769,8 +769,11 @@ theorem repair_moves (hk : 0 < f.budget) {e z : Wd}
     exact unspin_moves _ _
   rw [disturbed_translated]
   intro n A hn ha
-  exact Moves.seq (Moves.seq (Moves.seq (dit_moves (f.supported_dit z) he hk f.dit_dist) h₂)
-    (dit_moves f.supported_phase hz' hk f.phase_dist)) h₄ hn ha
+  obtain ⟨hl, hh⟩ := NativeFlaggedSUM.FeedbackPlan.polynomial_twoSUM_distances
+    f.points f.inj f.degree f.length
+  exact Moves.seq (Moves.seq (Moves.seq
+    (dit_moves (f.supported_dit z) he hb (hl ▸ by exact_mod_cast (by omega))) h₂)
+    (dit_moves f.supported_phase hz' hb (hh ▸ by exact_mod_cast (by omega)))) h₄ hn ha
 
 end
 
@@ -798,7 +801,7 @@ variable [Nonempty I]
 def physicalRaise : LevelReduction.Program G₁ Letters Letters :=
   (f.physicalFourier (-1)).seq (spin fun i => f.weights i * 1)
 
-theorem physical_raise_moves (hk : 0 < f.budget) :
+theorem physical_raise_moves (hd : 2 ≤ f.degree) :
     Moves f.physicalRaise 1 f.encodeWord f.highEncoding := by
   have he : (weightedFourierCircuit p (fun i => f.weights i * 1)).op *
       (f.encodeWord * weightedFourier p (-1)) = f.highEncoding := by
@@ -809,7 +812,7 @@ theorem physical_raise_moves (hk : 0 < f.budget) :
     conv_rhs => rw [← he]
     exact spin_moves _ _
   intro n A hn ha
-  exact Moves.seq (f.physical_fourier_moves hk (-1)) hs hn ha
+  exact Moves.seq (f.physical_fourier_moves hd (-1)) hs hn ha
 
 end
 

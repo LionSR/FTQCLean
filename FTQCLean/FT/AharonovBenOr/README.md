@@ -57,6 +57,12 @@ The main theorems:
 | Open circuits and quantum inputs | `Quantum/EncodedInput`, `Reference/ReferenceSystem`, `Coding/OpenCompiler`, `Interface/OpenHardware` |
 | Polynomial-time compilation | `Press/Compiler`, `DigitPress/Compiler`, `Printer/OpenCompiler`, `Recast/ChangeOfGates` |
 
+Theorem 6, the fault-tolerant procedures for polynomial codes of degree at least two, is in
+`PolynomialMachine/Library/Procedures.lean`: `gate_procedure`, `encode_procedure`,
+`decode_procedure`, `repair_procedure` and `repair_channel`. The statement they share is
+`FaultTolerant` in `PolynomialMachine/Program/Simulation.lean`: an error is a combination of
+operators on one letter of every block.
+
 Theorem 14 without a code among the hypotheses is in
 `Computation/Concatenation/Threshold.lean` (`theorem14`, `theorem14_programs`).
 The output of the noisy circuit is read by a recursive vote that is fixed before the circuit
@@ -98,8 +104,9 @@ To use another code, give its `Level` and apply `Level.exists_code`.
 
 ## What is not proved
 
-- Theorems 5 and 6 as stated: that the circuits of the paper for CSS and polynomial codes are computation
-  codes of spread one. The instances here have spread larger than one, and use the concatenated code.
+- Theorem 5, the fault-tolerant procedures for CSS codes.
+- That the codes of the paper are quantum computation codes of spread one in the sense of
+  Definition 17. The instance in `Computation/` has larger spread and uses the concatenated code.
 - Correlated noise with a quantum environment that lasts from one time step to the next. The noise here is
   one joint channel in every time step, conditional on the whole fault path.
 - The schedule of Section 7.2 as printed. The procedures here have other depths and constants.

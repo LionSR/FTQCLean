@@ -203,11 +203,12 @@ theorem scale_fiber (a : Q) (c : Qˣ) (x : W) :
   rw [hw]
   exact ite_congr (propext he) (fun _ => rfl) (fun _ => rfl)
 
-variable [Nonempty I] (hp : 0 < f.degree) (hk : 0 < f.budget)
+/-- The encoder as a map between words of the alphabet. -/
+abbrev encoder : Mat (words (positionsOf I) (fieldPorts p)) (fieldPorts p) := f.encodeWord
 
 theorem unary_fibers (e : Equiv.Perm Q)
     (h : ∀ (x : W) (a : Q), f.encodeWord (fun i => e.symm (x i)) a = f.encodeWord x (e a)) :
-    Encodes (f.polynomialCoding hp hk) (fun _ => forwardMatrix (onOne e))
+    Encodes f.encoder (fun _ => forwardMatrix (onOne e))
       (forwardMatrix (onOne e)) := by
   apply encodes_forward
   intro x y
@@ -222,7 +223,7 @@ theorem binary_fibers (e : Equiv.Perm Log)
       f.encodeWord (fun i => (e.symm (x i, y i)).1) a *
         f.encodeWord (fun i => (e.symm (x i, y i)).2) b =
       f.encodeWord x (e (a, b)).1 * f.encodeWord y (e (a, b)).2) :
-    Encodes (f.polynomialCoding hp hk) (fun _ => forwardMatrix (onTwo e))
+    Encodes f.encoder (fun _ => forwardMatrix (onTwo e))
       (forwardMatrix (onTwo e)) := by
   apply encodes_forward
   intro x y
@@ -233,32 +234,32 @@ theorem binary_fibers (e : Equiv.Perm Log)
   exact h _ _ _ _
 
 theorem encodes_shift (c : Q) :
-    Encodes (f.polynomialCoding hp hk) (fun _ => matrix (.shift c)) (matrix (.shift c)) :=
-  f.unary_fibers hp hk (Equiv.addRight c) fun x a => f.shift_fiber a c x
+    Encodes f.encoder (fun _ => matrix (.shift c)) (matrix (.shift c)) :=
+  f.unary_fibers (Equiv.addRight c) fun x a => f.shift_fiber a c x
 
 theorem encodes_scale (c : Qˣ) :
-    Encodes (f.polynomialCoding hp hk) (fun _ => matrix (.scale c)) (matrix (.scale c)) :=
-  f.unary_fibers hp hk c.mulLeft fun x a => f.scale_fiber a c x
+    Encodes f.encoder (fun _ => matrix (.scale c)) (matrix (.scale c)) :=
+  f.unary_fibers c.mulLeft fun x a => f.scale_fiber a c x
 
 theorem encodes_plus :
-    Encodes (f.polynomialCoding hp hk) (fun _ => sumOnWires p) (sumOnWires p) := by
+    Encodes f.encoder (fun _ => sumOnWires p) (sumOnWires p) := by
   rw [← plus_matrix]
-  exact f.binary_fibers hp hk (controlledAdd id) fun x y a b =>
+  exact f.binary_fibers (controlledAdd id) fun x y a b =>
     polynomialLabels_sum_pullback f.points f.nz f.degree a b x y
 
 theorem encodes_minus :
-    Encodes (f.polynomialCoding hp hk) (fun _ => (FieldGate.minus : FieldGate p true).matrix)
+    Encodes f.encoder (fun _ => (FieldGate.minus : FieldGate p true).matrix)
       (FieldGate.minus : FieldGate p true).matrix := by
-  apply f.binary_fibers hp hk (controlledAdd id).symm
+  apply f.binary_fibers (controlledAdd id).symm
   intro x y a b
   have ht := polynomialLabels_sum_pullback f.points f.nz f.degree a (b - a) x (y + x)
   rw [add_sub_cancel_right, sub_add_cancel] at ht
   exact ht.symm
 
 theorem encodes_reflect :
-    Encodes (f.polynomialCoding hp hk) (fun _ => (FieldGate.reflect : FieldGate p true).matrix)
+    Encodes f.encoder (fun _ => (FieldGate.reflect : FieldGate p true).matrix)
       (FieldGate.reflect : FieldGate p true).matrix := by
-  apply f.binary_fibers hp hk (reflected p)
+  apply f.binary_fibers (reflected p)
   intro x y a b
   have he : f.encodeWord (x - y) b = f.encodeWord (y - x) (-b) := by
     have h := f.scale_fiber b (-1) (y - x)
@@ -270,9 +271,9 @@ theorem encodes_reflect :
   exact polynomialLabels_sum_pullback f.points f.nz f.degree a (-b) x y
 
 theorem encodes_swap :
-    Encodes (f.polynomialCoding hp hk) (fun _ => (FieldGate.swap : FieldGate p true).matrix)
+    Encodes f.encoder (fun _ => (FieldGate.swap : FieldGate p true).matrix)
       (FieldGate.swap : FieldGate p true).matrix :=
-  f.binary_fibers hp hk (Equiv.prodComm _ _) fun x y a b =>
+  f.binary_fibers (Equiv.prodComm _ _) fun x y a b =>
     mul_comm (f.encodeWord y a) (f.encodeWord x b)
 
 end
@@ -326,17 +327,15 @@ theorem quadratic_fiber (c : Q) {x y : W} {a b : Q}
   rw [← AddChar.map_sum_eq_prod]
   simp only [mul_assoc, ← Finset.mul_sum, he]
 
-variable [Nonempty I] (hp : 0 < f.degree) (hk : 0 < f.budget)
-
 theorem encodes_phase (a : Q) :
-    Encodes (f.polynomialCoding hp hk) (fun i => Matrix.diagonal (linear (a * f.weights i)))
+    Encodes f.encoder (fun i => Matrix.diagonal (linear (a * f.weights i)))
       (Matrix.diagonal (linear a)) := by
   apply encodes_diagonal _ _ _ (fun _ _ => phase_norm _)
   intro x y h
   exact f.linear_fiber a (h ())
 
 theorem encodes_coupled (a : Q) :
-    Encodes (f.polynomialCoding hp hk) (fun i => Matrix.diagonal (quadratic (a * f.weights i)))
+    Encodes f.encoder (fun i => Matrix.diagonal (quadratic (a * f.weights i)))
       (Matrix.diagonal (quadratic a)) := by
   apply encodes_diagonal _ _ _ (fun _ _ => phase_norm _)
   intro x y h
@@ -355,32 +354,33 @@ equivalence or spread assumption about that tick.
 
 section
 
-variable [Nonempty I] (hp : 0 < f.degree) (hk : 0 < f.budget) {b : Bool}
+variable {b : Bool}
 
 def angles (g : FieldGate p b) (i : I) := weighted (f.weights i) g
 
-private theorem encoded_id {D S A : Ports} (c : Coding D S) :
+private theorem encoded_id {D S A : Ports} (c : Mat (words S D) D) :
     Encodes c (fun _ => (1 : Act D A A)) 1 := by
   refine ⟨fun _ => by simp, ?_⟩
   rw [weave_one, LevelReduction.blocks, Matrix.submatrix_one_equiv,
     Matrix.one_mul, Matrix.mul_one]
 
 theorem lemma_one (g : FieldGate p b) :
-    Encodes (f.polynomialCoding hp hk) (fun i => (f.angles g i).matrix) g.matrix := by
+    Encodes f.encoder (fun i => (f.angles g i).matrix) g.matrix := by
   cases g with
-  | idle => exact encoded_id (A := one) (f.polynomialCoding hp hk)
-  | shift a => exact f.encodes_shift hp hk a
-  | scale a => exact f.encodes_scale hp hk a
+  | idle => exact encoded_id (A := one) f.encoder
+  | shift a => exact f.encodes_shift a
+  | scale a => exact f.encodes_scale a
   | plus =>
-    have he := f.encodes_plus hp hk
+    have he := f.encodes_plus
     rw [← plus_matrix] at he
     exact he
-  | minus => exact f.encodes_minus hp hk
-  | reflect => exact f.encodes_reflect hp hk
-  | swap => exact f.encodes_swap hp hk
-  | phase a => exact f.encodes_phase hp hk a
-  | coupled a => exact f.encodes_coupled hp hk a
+  | minus => exact f.encodes_minus
+  | reflect => exact f.encodes_reflect
+  | swap => exact f.encodes_swap
+  | phase a => exact f.encodes_phase a
+  | coupled a => exact f.encodes_coupled a
 
+variable [Nonempty I] (hp : 0 < f.degree) (hk : 0 < f.budget)
 variable (G : Alphabet (fieldPorts p)) {m : ℕ}
 
 local instance rnlanesInst1 : Nonempty (positionsOf I).Carrier := inferInstanceAs (Nonempty I)
@@ -408,7 +408,7 @@ def FieldBanks.protect (g : FieldGate p b) : Stage (extend G) m Γi (width b) (w
 
 theorem FieldBanks.assemble (g : FieldGate p b) :
     f.Assembly hp hk (KrausFamily.single g.matrix) (B.protect g) :=
-  .transverse (B.front b) (B.back b) (f.lane_spec G (B.slot b) g) (f.lemma_one hp hk g)
+  .transverse (B.front b) (B.back b) (f.lane_spec G (B.slot b) g) (f.lemma_one g)
 
 theorem FieldBanks.duration (g : FieldGate p b) :
     (B.protect g).ticks = (B.first b).ticks + ((B.second b).ticks + 1) := by

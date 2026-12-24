@@ -252,15 +252,15 @@ theorem SiteCode.sent {V : Act Q B A} {U : Space Q B A} (hc : SiteCode c ℓ) (h
     rw [Matrix.smul_mul]
     exact W.smul_mem a hm
 
-structure Encodes (c : Coding Q S) (L : S → Act Q B A) (V : Act Q B A) : Prop where
+structure Encodes (E : Mat (words S Q) Q) (L : S → Act Q B A) (V : Act Q B A) : Prop where
   gram : ∀ i, (L i)ᴴ * L i = 1
-  clean : blocks (weave L) * cleanBank c.encode A = cleanBank c.encode B * V
+  clean : blocks (weave L) * cleanBank E A = cleanBank E B * V
 
 namespace Encodes
 
 variable {L : S → Act Q B A} {V : Act Q B A} {U : Space Q B A}
 
-theorem factor (h : Encodes c L V) (M : S → Act Q B A) {s : Finset S}
+theorem factor (h : Encodes c.encode L V) (M : S → Act Q B A) {s : Finset S}
     (hs : s.card ≤ n) (hm : ∀ i ∉ s, M i = L i) :
     ∃ T ∈ columnErrors c.encode B n, blocks (weave M) * cleanBank c.encode A = T * V := by
   let D := fun i => if i ∈ s then M i * (L i)ᴴ else 1
@@ -274,7 +274,7 @@ theorem factor (h : Encodes c L V) (M : S → Act Q B A) {s : Finset S}
   rw [hx, blocks_mul, Matrix.mul_assoc, h.clean]
   exact ⟨_, weave_after _ hs D (fun _ hi => ite_eq_right hi), (Matrix.mul_assoc _ _ _).symm⟩
 
-theorem spread (h : Encodes c L V) (hc : SiteCode c ℓ) (hv : V ∈ U)
+theorem spread (h : Encodes c.encode L V) (hc : SiteCode c ℓ) (hv : V ∈ U)
     (M : S → Act Q B A) {s : Finset S} (hm : ∀ i ∉ s, M i = L i)
     (hs : s.card + n ≤ ℓ) {Y : InputCols Q S A} (hy : Y ∈ columnErrors c.encode A n) :
     blocks (weave M) * Y ∈ c.cut.sent U := by
@@ -348,11 +348,11 @@ theorem weave_forward (e : S → Equiv.Perm (Wire A Q)) (x y : Wire A (words S Q
   obtain ⟨i, hi⟩ := not_forall.mp (mt he.mpr h)
   exact prod_eq_zero (mem_univ i) ((forward_entry _ _ _).trans (ite_eq_right hi))
 
-theorem encodes_forward (c : Coding Q S) (e : S → Equiv.Perm (Wire A Q))
+theorem encodes_forward (E : Mat (words S Q) Q) (e : S → Equiv.Perm (Wire A Q))
     (g : Equiv.Perm (Wire A Q))
-    (h : ∀ x y, cleanBank c.encode A (byColumn (fun i => (e i).symm) x) y =
-      cleanBank c.encode A x (g y)) :
-    Encodes c (fun i => forwardMatrix (e i)) (forwardMatrix g) := by
+    (h : ∀ x y, cleanBank E A (byColumn (fun i => (e i).symm) x) y =
+      cleanBank E A x (g y)) :
+    Encodes E (fun i => forwardMatrix (e i)) (forwardMatrix g) := by
   refine ⟨fun _ => forward_gram _, ?_⟩
   ext x y
   rw [Matrix.mul_apply, Matrix.mul_apply]
@@ -384,19 +384,19 @@ theorem phase_gram {Z : Type} [DecidableEq Z] [Fintype Z] {d : Z → ℂ}
     rw [Matrix.diagonal_apply_eq, Matrix.one_apply_eq, h]
   rw [Matrix.diagonal_apply_ne _ (Ne.symm he), star_zero, zero_mul, Matrix.one_apply_ne he]
 
-theorem encodes_diagonal (c : Coding Q S) (d : S → Wire A Q → ℂ) (g : Wire A Q → ℂ)
+theorem encodes_diagonal (E : Mat (words S Q) Q) (d : S → Wire A Q → ℂ) (g : Wire A Q → ℂ)
     (hd : ∀ i x, star (d i x) * d i x = 1)
-    (h : ∀ (x : Wire A (words S Q)) (y : Wire A Q), (∀ a, c.encode (x a) (y a) ≠ 0) →
+    (h : ∀ (x : Wire A (words S Q)) (y : Wire A Q), (∀ a, E (x a) (y a) ≠ 0) →
       (∏ i : S, d i (fun a => x a i)) = g y) :
-    Encodes c (fun i => Matrix.diagonal (d i)) (Matrix.diagonal g) := by
+    Encodes E (fun i => Matrix.diagonal (d i)) (Matrix.diagonal g) := by
   refine ⟨fun i => phase_gram (hd i), ?_⟩
   rw [weave_diagonal]
   ext x y
   rw [Matrix.diagonal_mul, Matrix.mul_diagonal, mul_comm]
-  by_cases he : ∀ a, c.encode (x a) (y a) ≠ 0
+  by_cases he : ∀ a, E (x a) (y a) ≠ 0
   · rw [h x y he]
   obtain ⟨a, ha⟩ := not_forall.mp he
-  have hz : cleanBank c.encode A x y = 0 :=
+  have hz : cleanBank E A x y = 0 :=
     prod_eq_zero (mem_univ a) (not_not.mp ha)
   rw [hz, zero_mul, zero_mul]
 
@@ -784,13 +784,13 @@ theorem quiet (hu : Transverse j L u) (h : Fin m → Bool) (he : u.Clear h)
   have heq : M = L := funext fun s => hm s (he _ ((hu.used _).mpr ⟨s, rfl⟩))
   rwa [heq] at he'
 
-theorem ideal (hu : Transverse j L u) (h : Encodes c L V) (hv : V ∈ U) :
+theorem ideal (hu : Transverse j L u) (h : Encodes c.encode L V) (hv : V ∈ U) :
     Stage.spread c u (fun _ => false) U := by
   intro d i
   rw [hu.quiet _ (fun _ _ => rfl)]
   exact Submodule.subset_span ⟨_, _, fun _ => c.writes, hv, h.clean⟩
 
-theorem rectangle (hu : Transverse j L u) (h : Encodes c L V) (hv : V ∈ U)
+theorem rectangle (hu : Transverse j L u) (h : Encodes c.encode L V) (hv : V ∈ U)
     (hc : SiteCode c ℓ) (hℓ : 1 ≤ ℓ) {y : Stage G m S A A}
     (hy : Banked c y) (hd : (y.events ++ u.events).Nodup)
     (a : Fin m → Bool) (ht : tally a ≤ 1) :
@@ -809,7 +809,7 @@ theorem rectangle (hu : Transverse j L u) (h : Encodes c L V) (hv : V ∈ U)
   exact h.spread hc hv L (s := ∅) (fun _ _ => rfl) (by simp)
     (hy.columns hc (List.nodup_append.mp hd).1 a ht d i.2)
 
-theorem procedure (hu : Transverse j L u) (h : Encodes c L V) (hv : V ∈ U)
+theorem procedure (hu : Transverse j L u) (h : Encodes c.encode L V) (hv : V ∈ U)
     (hc : SiteCode c ℓ) (hℓ : 1 ≤ ℓ) {x y : Stage G m S A A}
     (hx : Repair c x) (hy : Banked c y) (hd : (y.events ++ u.events).Nodup) :
     Procedure c U (x.thenDo (y.thenDo u)) :=

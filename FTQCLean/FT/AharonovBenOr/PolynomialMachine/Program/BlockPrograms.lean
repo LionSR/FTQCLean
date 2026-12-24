@@ -149,7 +149,7 @@ theorem delay_spread {A : Matrix (I → X) (I → X) ℂ}
 
 def Source {L : Layout Σp X} (P : Program G₁ ∅ₚ (L.many I))
     (U : Matrix (I → X) Unit ℂ) (k : ℕ) : Prop :=
-  ∀ {n A}, n ≤ k → P.act n A → ∃ s : Finset I, s.card ≤ n ∧ A ∈ Window s U
+  ∀ ⦃n A⦄, n ≤ k → P.act n A → ∃ s : Finset I, s.card ≤ n ∧ A ∈ Window s U
 
 theorem Source.pad {P : Program G₁ ∅ₚ (L.many I)} {U : Matrix (I → X) Unit ℂ} {k : ℕ}
     (hp : Source P U k) (n : ℕ) : Source (P.seq (delay L I n)) U k := by
@@ -176,14 +176,14 @@ variable [Fintype I] [DecidableEq I]
   {L : Layout (fieldPorts p) X} {M : Layout (fieldPorts p) Y}
   {N : Layout (fieldPorts p) Z} {k : ℕ}
 
-def Moves (P : Program G₁ (L.many I) (M.many I)) (k : ℕ)
+def Moves {G : Alphabet Σp} (P : Program G (L.many I) (M.many I)) (k : ℕ)
     (U : Matrix (I → X) J ℂ) (V : Matrix (I → Y) J ℂ) : Prop :=
-  ∀ {n A}, n ≤ k → P.act n A → ∃ s : Finset I, s.card ≤ n ∧
+  ∀ ⦃n A⦄, n ≤ k → P.act n A → ∃ s : Finset I, s.card ≤ n ∧
     ∀ {t : Finset I} (T : Matrix (I → X) J ℂ), t.card + n ≤ k →
       T ∈ Window t U → A * T ∈ Window (s ∪ t) V
 
-variable {P : Program (polynomialAlphabet p) (L.many I) (M.many I)}
-  {R : Program (polynomialAlphabet p) (M.many I) (N.many I)}
+variable {G : Alphabet (fieldPorts p)} {P : Program G (L.many I) (M.many I)}
+  {R : Program G (M.many I) (N.many I)}
   {U : Matrix (I → X) J ℂ} {V : Matrix (I → Y) J ℂ} {W : Matrix (I → Z) J ℂ}
 
 theorem Moves.seq (h : Moves P k U V) (g : Moves R k V W) : Moves (P.seq R) k U W := by
@@ -203,7 +203,7 @@ theorem Moves.line (h : Moves P k U V) {A} (ha : P.act 0 A) :
   rw [card_eq_zero.mp (Nat.eq_zero_of_le_zero hs), empty_union] at he
   exact empty_window he
 
-theorem batch_moves {D : I → Program G₁ L M} {n : ℕ} (b : Program.Batch D n)
+theorem batch_moves {D : I → Program G L M} {n : ℕ} (b : Program.Batch D n)
     {F : I → Matrix Y X ℂ} (hf : ∀ i, (F i)ᴴ * F i = 1)
     (hd : ∀ i, (D i).Line (F i)) (U : Matrix (I → X) J ℂ) :
     Moves b.program k U (Matrix.piKron F * U) := by

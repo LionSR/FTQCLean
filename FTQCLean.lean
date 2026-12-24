@@ -554,12 +554,14 @@ import FTQCLean.FT.AharonovBenOr.Numbers.Printing.Substitution
 import FTQCLean.FT.AharonovBenOr.Numbers.Printing.TheoremSeven
 import FTQCLean.FT.AharonovBenOr.Numbers.Printing.UniversalSource
 import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Library.Library
+import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Library.Procedures
 import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Preparation.Candidates
 import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Preparation.Verification
 import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Program.BlockPrograms
 import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Program.Fourier
 import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Program.Primitives
 import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Program.PrivateDecisions
+import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Program.Simulation
 import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Script.Rectangles
 import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Threshold.RepeatedInput
 import FTQCLean.FT.AharonovBenOr.PolynomialMachine.Threshold.Threshold

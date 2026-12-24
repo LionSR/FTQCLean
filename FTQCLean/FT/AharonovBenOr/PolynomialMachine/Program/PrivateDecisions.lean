@@ -156,8 +156,8 @@ theorem window_perm (f : I → Equiv.Perm X) {R : I → Matrix X X ℂ}
     Matrix.piKron R * U ∈ Window s (Matrix.piKron (fun i => forwardMatrix (f i)) * U) :=
   window_factor (fun i => forward_gram (f i)) hr U
 
-theorem window_batch {L : Layout Σp X} {M : Layout Σp Y}
-    {P : I → Program G₁ L M} {k n : ℕ} (b : Program.Batch P k)
+theorem window_batch {G : Alphabet Σp} {L : Layout Σp X} {M : Layout Σp Y}
+    {P : I → Program G L M} {k n : ℕ} (b : Program.Batch P k)
     (hf : ∀ i, (F i)ᴴ * F i = 1) (hp : ∀ i, (P i).Line (F i))
     {R : Matrix (I → Y) (I → X) ℂ} (h : b.program.act n R) :
     ∃ s : Finset I, s.card ≤ n ∧ ∀ {t} (U T : Matrix (I → X) J ℂ),

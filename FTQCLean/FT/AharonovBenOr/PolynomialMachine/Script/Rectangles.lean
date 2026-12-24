@@ -393,7 +393,7 @@ marked column can be replaced together.
 section
 
 variable [Fintype I] [DecidableEq I] [Fintype X] [DecidableEq X]
-  {L : Layout Q X} {c : Coding Q (Ports.of I)}
+  {L : Layout Q X} {E : Mat (words (Ports.of I) Q) Q}
 
 theorem Layout.read_gram {D : Act Q L.ports L.ports} (h : Dᴴ * D = 1) :
     (L.readGate L D)ᴴ * L.readGate L D = 1 := by
@@ -402,9 +402,9 @@ theorem Layout.read_gram {D : Act Q L.ports L.ports} (h : Dᴴ * D = 1) :
 
 omit [DecidableEq X] in
 theorem Encodes.packed {D : Ports.of I → Act Q L.ports L.ports} {V : Act Q L.ports L.ports}
-    (h : Encodes c D V) :
-    Matrix.piKron (fun i : I => L.readGate L (D i)) * L.encoded c.encode =
-      L.encoded c.encode * L.readGate L V := by
+    (h : Encodes E D V) :
+    Matrix.piKron (fun i : I => L.readGate L (D i)) * L.encoded E =
+      L.encoded E * L.readGate L V := by
   have he : Matrix.piKron (fun i : I => L.readGate L (D i)) =
       Layout.readStage I L L (weave D) := (Layout.read_weave (L := L) (I := I) D).symm
   rw [Layout.encoded_mul, he, Layout.encoded,
@@ -415,13 +415,13 @@ section
 open PolynomialMachine TwoBlockSumBoundary.PolynomialFrame
 
 variable {p : ℕ} [Fact p.Prime] {n : ℕ} {H : Layout (fieldPorts p) X}
-  {d : Coding (fieldPorts p) (Ports.of I)}
+  {E : Mat (words (Ports.of I) (fieldPorts p)) (fieldPorts p)}
 
 theorem Encodes.moves {D : Ports.of I → Act (fieldPorts p) H.ports H.ports}
     {V : Act (fieldPorts p) H.ports H.ports}
-    (h : Encodes d D V) {P : I → Program (polynomialAlphabet p) H H}
+    (h : Encodes E D V) {P : I → Program (polynomialAlphabet p) H H}
     (b : Program.Batch P n) (hp : ∀ i, (P i).Line (H.readGate H (D i))) :
-    Moves b.program 1 (H.encoded d.encode) (H.encoded d.encode * H.readGate H V) := by
+    Moves b.program 1 (H.encoded E) (H.encoded E * H.readGate H V) := by
   rw [← Encodes.packed (L := H) h]
   exact batch_moves b (fun i => Layout.read_gram (L := H) (h.gram i)) hp _
 
@@ -722,7 +722,7 @@ theorem fourier_carries (c : κˣ) {u : Stage G₁ m Γi one one}
   have hv : rotation c ∈ alphabetSpace G₁ (Sum.inr (Extra.fourier c)) :=
     Submodule.subset_span (s := Set.range (KrausFamily.single (rotation c)).op) ⟨(), rfl⟩
   refine f.cell_carries hp hk hv ?_ he
-  exact f.physical_fourier_moves hk c
+  exact f.physical_fourier_moves (f.degree_two hk) c
 
 def fourierStage (c : κˣ) : Stage G₁ (f.physicalFourier c).size Γi one one :=
   Script.place (f.physicalFourier c).net le_rfl
@@ -776,15 +776,15 @@ theorem physical_repair_reset {A} (ha : f.physicalRepair.act 0 A) : f.Resets A :
   exact f.inverse_encoded _ (PolynomialMachine.dit_inside High hr _)
     (dit_preserves High hr (zeroLabelCode_le f.points f.nz _) hv)
 
-theorem physical_repair_sector (hk : 0 < f.budget) {n A}
+theorem repair_sector {a n A} (h : 2 * (a + n) ≤ f.degree)
     (hn : n ≤ 1) (ha : f.physicalRepair.act n A) {R}
-    (hr : R ∈ f.sector f.budget) : A * R ∈ f.sector n := by
+    (hr : R ∈ f.sector a) : A * R ∈ f.sector n := by
   refine Submodule.span_induction (p := fun T _ => A * T ∈ f.sector n) ?_ ?_ ?_ ?_ hr
   · rintro _ ⟨s, e, z, hs, he, hz, rfl⟩
-    obtain ⟨t, ht, hm⟩ := f.repair_moves hk (e := e) (z := z)
-      ((card_le_card he).trans hs) ((card_le_card hz).trans hs) hn ha
+    obtain ⟨t, ht, hm⟩ := f.repair_moves h hn (e := e) (z := z)
+      ((card_le_card he).trans hs) ((card_le_card hz).trans hs) le_rfl ha
     apply f.window_sector ht
-    simpa only [union_empty] using hm _ (t := ∅) (by simpa using hn) (window_unit _ _)
+    simpa only [union_empty] using hm _ (t := ∅) (by simp) (window_unit _ _)
   · simp
   · intro U V _ _ hu hv
     rw [Matrix.mul_add]
@@ -792,6 +792,12 @@ theorem physical_repair_sector (hk : 0 < f.budget) {n A}
   · intro c U _ hu
     rw [Matrix.mul_smul]
     exact Submodule.smul_mem _ _ hu
+
+theorem physical_repair_sector (hk : 0 < f.budget) {n A}
+    (hn : n ≤ 1) (ha : f.physicalRepair.act n A) {R}
+    (hr : R ∈ f.sector f.budget) : A * R ∈ f.sector n := by
+  have := f.room
+  exact f.repair_sector (by omega) hn ha hr
 
 theorem physical_repair_restores (hk : 0 < f.budget) {A} (ha : f.physicalRepair.act 0 A) :
     Reset f.nativeBoundary f.encodeWord A :=

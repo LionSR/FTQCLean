@@ -253,7 +253,7 @@ variable [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
 
 theorem Moves.pad {U : Matrix (I → X) J ℂ} {V : Matrix (I → Y) J ℂ} {k : ℕ}
     (h : Moves P k U V) (w : ℕ) : Moves (padded P w) k U V :=
-  fun hn ha => Moves.seq h (delay_moves _ _) hn ha
+  Moves.seq h (delay_moves _ _)
 
 variable {c : Coding (fieldPorts p) (Ports.of I)} {t w : ℕ}
 
@@ -607,7 +607,7 @@ def rotationPart (hb : f.budget = 1) (a : κˣ) (hw : (f.physicalFourier a).time
   change Moves _ _ ((cell p).encoded (I := I) (show Mat Ωb Σp from f.encodeWord))
     ((cell p).encoded (I := I) (show Mat Ωb Σp from f.encodeWord) * _)
   rw [cell_encoded]
-  exact f.physical_fourier_moves hk a
+  exact f.physical_fourier_moves (f.degree_two hk) a
 
 def discardBody (I : Type) [Fintype I] [DecidableEq I] [Nonempty I] (p w : ℕ)
     [Fact p.Prime] :
@@ -670,7 +670,7 @@ def fieldTimed (hb : f.budget = 1) (g : FieldGate p b) {w : ℕ} (hw : 1 ≤ w) 
   protectedPart (L := fieldLayout p b) (M := fieldLayout p b) (f.fieldBank hp hk b)
     (f.single_site hp hk hb) _ (field_allowed g) (f.fieldLayer g).program
     ((f.fieldLayer g).time.le.trans hw)
-    (Encodes.moves (H := fieldLayout p b) (f.lemma_one hp hk g)
+    (Encodes.moves (H := fieldLayout p b) (f.lemma_one g)
       (f.fieldLayer g) (fun _ => (field_exact _).line))
 
 end
@@ -715,12 +715,12 @@ theorem multiply_moves :
   rw [← f.raised_product]
   exact batch_moves _ (fun _ => forward_gram _) (fun _ => multiply_matrix.line) _
 
-theorem toffoli_moves (hk : 0 < f.budget) :
+theorem toffoli_moves (hd : 2 ≤ f.degree) :
     Moves f.physicalToffoli 1 f.tripleCode (f.tripleCode * forwardMatrix (tripleAdd p)) := by
   have h₁ : Moves (spectators (twoCells p) f.physicalRaise) 1 f.tripleCode f.raised :=
-    Moves.spectators (twoCells p) f.controls (f.physical_raise_moves hk)
+    Moves.spectators (twoCells p) f.controls (f.physical_raise_moves hd)
   have h₂ : Moves (spectators (twoCells p) f.physicalLower) 1 f.raised f.tripleCode :=
-    Moves.spectators (twoCells p) f.controls (f.physical_lower_moves hk)
+    Moves.spectators (twoCells p) f.controls (f.physical_lower_moves hd)
   intro n A hn ha
   exact Moves.seq (Moves.seq h₁ f.multiply_moves) (Moves.pre h₂ _) hn ha
 
@@ -735,7 +735,7 @@ def productPart (hb : f.budget = 1) {w : ℕ} (hw : f.physicalToffoli.time ≤ w
     ((threeCells p).encoded (I := I) (show Mat Ωb Σp from f.encodeWord) *
       Layout.readGate (threeCells p) (threeCells p) (forwardMatrix (productShift p)))
   rw [triple_encoded, triple_gate]
-  exact f.toffoli_moves hk
+  exact f.toffoli_moves (f.degree_two hk)
 
 end
 

@@ -564,7 +564,7 @@ theorem native_banked {u : Stage G m Γi A A} (hu : f.RoutedRepair hp u)
 
 theorem native_transverse {u : Stage G m Γi A B} {x y : Stage G m Γi A A}
     {j : Γi ↪ Fin m} {L : Γi → Act Σp B A} {V : Act Σp B A} {U : Space Σp B A}
-    (hv : V ∈ U) (h : Encodes (f.polynomialCoding hp hk) L V)
+    (hv : V ∈ U) (h : Encodes (f.polynomialCoding hp hk).encode L V)
     (hx : f.RoutedRepair hp x) (hy : f.RoutedRepair hp y)
     (hu : Transverse j L u) (hd : (x.events ++ (y.events ++ u.events)).Nodup) :
     Procedure (f.polynomialCoding hp hk) U (x.thenDo (y.thenDo u)) := by
@@ -606,7 +606,7 @@ inductive Assembly :
       {x y : Stage G m Γi A A} {u : Stage G m Γi A B}
       {j : Γi ↪ Fin m} {L : Γi → Act Σp B A}
       (hx : f.RoutedRepair hp x) (hy : f.RoutedRepair hp y)
-      (body : Transverse j L u) (clean : Encodes (f.polynomialCoding hp hk) L V) :
+      (body : Transverse j L u) (clean : Encodes (f.polynomialCoding hp hk).encode L V) :
       Assembly (KrausFamily.single V) (x.thenDo (y.thenDo u))
   | discard {A : Ports} {x y : Stage G m Γi A A}
       (hx : f.RoutedRepair hp x) (hy : f.RoutedRepair hp y)

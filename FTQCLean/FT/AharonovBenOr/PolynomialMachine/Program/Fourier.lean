@@ -170,15 +170,20 @@ theorem transfer_support (r : Wd) (h : r ∉ High) : rows f.transferInput r = 0 
   rw [syndromeTarget, ite_eq_right (show y ∉ (Low).toAddSubgroup from hy), mul_zero]
   rfl
 
-theorem transfer_agrees {s : Finset I} (hs : s.card ≤ 2 * f.budget) {r : Wd}
+omit [DecidableEq I] in
+/-- The frames of the library, which tolerate a fault behind one error, have degree at least two. -/
+theorem degree_two (hk : 0 < f.budget) : 2 ≤ f.degree := by
+  have := f.room
+  omega
+
+theorem transfer_agrees {s : Finset I} (hs : 2 * s.card ≤ f.degree) {r : Wd}
     (hr : r ∈ High) {v : Wd} (hv : Agrees s r v) :
     polynomialReadLabel f.points (2 * f.degree) v = f.evalWord r := by
-  have := f.room
   apply f.read_agrees (by rw [f.length]; omega) _ hr hv
   rw [f.length]
   omega
 
-theorem transfer_reliable {s : Finset I} (hs : s.card ≤ 2 * f.budget)
+theorem transfer_reliable {s : Finset I} (hs : 2 * s.card ≤ f.degree)
     {r : Wd} (hr : r ∈ High) : Reliable s f.transferDecision r := by
   intro i _ w hw
   unfold transferDecision
@@ -249,11 +254,11 @@ theorem transfer_record {r : Wd} (hr : r ∈ High) :
   rw [he]
   exact f.transfer_output hr y a
 
-theorem transfer_effective {k : ℕ} (hk : k ≤ 2 * f.budget) :
+theorem transfer_effective {k : ℕ} (hk : 2 * k ≤ f.degree) :
     Effective f.transferDecision k f.transferInput f.encodeWord := by
   intro s hs r
   by_cases hr : r ∈ High
-  · refine Or.inr ⟨f.transfer_reliable (hs.trans hk) hr, ?_⟩
+  · refine Or.inr ⟨f.transfer_reliable (by omega) hr, ?_⟩
     rw [f.transfer_record hr]
     exact Submodule.smul_mem _ _ (window_unit _ _)
   exact Or.inl (f.transfer_support r hr)
@@ -263,7 +268,7 @@ variable [Nonempty I]
 def lower (P : LevelReduction.Program G₁ ∅ₚ Letters) : LevelReduction.Program G₁ Letters Letters :=
   interact (cell p) (cell p) f.transferDecision P (subtractIntoRaw p)
 
-theorem lower_moves {P : LevelReduction.Program G₁ ∅ₚ Letters} {k : ℕ} (hk : k ≤ 2 * f.budget)
+theorem lower_moves {P : LevelReduction.Program G₁ ∅ₚ Letters} {k : ℕ} (hk : 2 * k ≤ f.degree)
     (hp : Source P (uniformColumn Low) k) :
     Moves (f.lower P) k f.highEncoding f.encodeWord :=
   interact_moves _ _ _ hp _ (f.transfer_effective hk)
@@ -487,7 +492,8 @@ local notation "Wₚ" => registers p
 variable [Fintype I] [DecidableEq I] {k : ℕ}
 
 theorem Moves.pre [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y] [Fintype J]
-    {L : Layout Σp X} {M : Layout Σp Y} {P : Program G₁ (L.many I) (M.many I)}
+    {G : Alphabet Σp} {L : Layout Σp X} {M : Layout Σp Y}
+    {P : Program G (L.many I) (M.many I)}
     {U : Matrix (I → X) J ℂ} {V : Matrix (I → Y) J ℂ} (hp : Moves P k U V)
     (B : Matrix J Z ℂ) : Moves P k (U * B) (V * B) := by
   intro n A hn ha
@@ -622,7 +628,7 @@ def connectedFourier (P : LevelReduction.Program G₁ ∅ₚ Letters) (c : κˣ)
   (spin fun i => f.weights i * c).seq (f.lower P)
 
 theorem connected_fourier_moves {P : LevelReduction.Program G₁ ∅ₚ Letters}
-    {k : ℕ} (hk : k ≤ 2 * f.budget) (hp : Source P (uniformColumn Low) k) (c : κˣ) :
+    {k : ℕ} (hk : 2 * k ≤ f.degree) (hp : Source P (uniformColumn Low) k) (c : κˣ) :
     Moves (f.connectedFourier P c) k f.encodeWord (f.encodeWord * weightedFourier p c) := by
   have h : Moves (spin fun i => f.weights i * c) k f.encodeWord
       (f.highEncoding * weightedFourier p c) := by
