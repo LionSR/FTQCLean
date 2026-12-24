@@ -1,0 +1,81 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Local preimages in the systolic distance of the DHLV complex}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\gapnote{local-correction}{resolved}
+
+\noindent
+This note concerns the first statement of Theorem
+\texttt{thm:co-expansion-implies-expansion} of Dinur, Hsieh, Lin and
+Vidick, arXiv:2206.07750: if \(X(\mathcal G_2,C_A^\perp,C_B^\perp)\)
+has co-systolic distance \(\eta/(2\Delta(k_a+k_b))\), then
+\(X(\mathcal G_2,C_A,C_B)\) has systolic distance
+\(\eta/(2\Delta(m_a+m_b))\). Names in this note are relative to
+\texttt{FTQCLean.Stabilizer.DHLV}.
+
+\section{The step}
+
+Step~1 of the proof chooses, for every vertex \(v\) and edge \(e\ni v\),
+a local preimage \(s_2(v,e)\) of \(c_1(e)\). It asks for two more
+properties:
+\begin{itemize}
+\item (\texttt{approx1-1}) if \(c_1(e)=0\), then \(s_2(v,e)=0\);
+\item if \(c_0(v)=0\), the two views of the faces at \(v\) agree:
+  \(s_2(v,E_{*0}(v))=s_2(v,E_{0*}(v))\).
+\end{itemize}
+Step~2 uses the first property to get \(\|t_2\|_E\le\|c_1\|_E\). The
+systolic case uses the second property at every vertex, since
+\(c_0=\partial_1c_1=0\).
+
+\section{The two properties are not compatible}
+
+Let \(w\ne0\) be a word of \(C_A\), let \(b_0\in B\) be such that the
+column \(b_0\) of \(H_B\) is nonzero, and let \(c_1=\partial_2c_2\),
+where \(c_2\) is the set of faces \((v,a,b_0)\) with \(a\in\operatorname{supp}w\)
+at one vertex \(v\). Then \(c_1\) is a cycle. At \(v\), every
+horizontal edge carries \(0\): the edge of \(b_0\) carries \(H_Aw=0\),
+and the other horizontal edges carry nothing. The vertical edge of
+each \(a\in\operatorname{supp}w\) carries the column \(b_0\) of \(H_B\),
+which is nonzero.
+
+By the first property, every horizontal view at \(v\) is zero, so the
+faces at \(v\) are zero as seen from the horizontal edges. By the
+second property, they are zero as seen from the vertical edges too.
+But their boundary on the vertical edges must be the nonzero values of
+\(c_1\) there. So no choice of \(s_2\) at \(v\) has both properties.
+The smallest example is \(A=B=\{1,2\}\), \(H_A=H_B=(1\ 1)\), \(w=(1,1)\).
+
+Hence the bound \(\|t_2\|_E\le\|c_1\|_E\) is not justified as written.
+We do not know whether the stated constant
+\(\eta/(2\Delta(m_a+m_b))\) is true.
+
+\section{The correction}
+
+Keep only a weaker form of the first property: \(s_2(v,\cdot)=0\) when
+\(c_1\) vanishes on every edge at \(v\). Then the views at a vertex can
+be made to agree whenever \(c_0(v)=0\), by exactness of the local
+complex. The difference \(t_2(e)\) is nonzero only on edges with an end
+\(v\) where \(c_1\) does not vanish near \(v\). Each bit of \(c_1\) has
+two such ends, and each vertex has \(|B|k_a+|A|k_b\) bits of the dual
+complex on its edges. Counting bits,
+\[
+  |c^1|\le 2\,(|B|k_a+|A|k_b)\,|c_1|.
+\]
+Steps~3 and~4 are as in the source. The result proved is
+\texttt{xDistGE\_code\_of\_zDistGE\_dual}: if the code of
+\(X(\mathcal G_2,C_A^\perp,C_B^\perp)\) has \(Z\)-distance at least
+\(d\), then the code of \(X(\mathcal G_2,C_A,C_B)\) has \(X\)-distance
+at least every \(e\) with \(2(|B|k_a+|A|k_b)\,e\le d\). Both distances
+count bits. Here \(H_A,H_B\) have independent rows, the rows of
+\(K_A,K_B\) span \(C_A,C_B\), and \(k_a,k_b\) are their numbers of rows.
+
+The second statement of the theorem, small-set boundary expansion, uses
+the same Step~1 and is not formalized.
+
+\end{document}
