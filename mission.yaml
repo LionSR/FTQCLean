@@ -28,17 +28,6 @@ reading:
 
 tasks:
   # Theorems to prove, with what the library already has.
-  - id: ftqc-universality
-    title: The Clifford group and any other gate are universal
-    kind: formal
-    paper: arxiv/math/0001038
-    url: https://github.com/LionSR/FTQCLean/blob/main/skeleton/FTQCSkel/Clifford/Matrix/Universality.lean
-    summary: >-
-      Prove Theorem 6.9 of Gottesman's book for every non-Clifford gate. The library has it for Pauli rotations and the
-      Toffoli gate. The general case needs the result of Nebe, Rains and Sloane on finite groups that contain the Clifford group.
-      Done when: the last sorry in skeleton/ is gone.
-    why: Every scheme that adds one gate to the Clifford group relies on it.
-    adds: The finite groups that contain the Clifford group.
   - id: ftqc-agp-threshold
     title: The threshold of 2.73 × 10⁻⁵
     kind: formal

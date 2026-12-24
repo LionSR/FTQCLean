@@ -1097,13 +1097,6 @@ theorem onSite_mem_clifford_of_mem_cliffordSU2 (j : ι) {W : Matrix.specialUnita
     rw [h]
     exact (Clifford ι).inv_mem hx
 
-private theorem onSite_apply' (j : ι) (K : Matrix F2 F2 ℂ) (t s : ι → F2) :
-    Qubit.onSite j K t s = if ∀ i ≠ j, t i = s i then K (t j) (s j) else 0 := by
-  unfold Qubit.onSite
-  rw [Matrix.piKron_update_apply]
-  simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
-    Finset.mem_singleton, mul_ite, mul_one, mul_zero]
-
 omit [Fintype ι] in
 private theorem comp_swap_comp_swap (a b : ι) (t : ι → F2) :
     (t ∘ Equiv.swap a b) ∘ Equiv.swap a b = t := by
@@ -1134,7 +1127,7 @@ private theorem mul_swap_apply (a b : ι) (M : Matrix (ι → F2) (ι → F2) �
 theorem swap_mul_onSite_mul_swap (a b : ι) (K : Matrix F2 F2 ℂ) :
     Clifford.swap a b * Qubit.onSite a K * Clifford.swap a b = Qubit.onSite b K := by
   ext t s
-  rw [mul_swap_apply, swap_mul_apply, onSite_apply', onSite_apply']
+  rw [mul_swap_apply, swap_mul_apply, Qubit.onSite_apply, Qubit.onSite_apply]
   simp only [Function.comp_apply, Equiv.swap_apply_left]
   congr 1
   apply propext
