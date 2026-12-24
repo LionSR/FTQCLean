@@ -270,6 +270,8 @@ import FTQCLean.FT.AharonovBenOr.CSSMachine.Code
 import FTQCLean.FT.AharonovBenOr.CSSMachine.Correction
 import FTQCLean.FT.AharonovBenOr.CSSMachine.Procedures
 import FTQCLean.FT.AharonovBenOr.CSSMachine.Toffoli
+import FTQCLean.FT.AharonovBenOr.Codes.BasicErrors
+import FTQCLean.FT.AharonovBenOr.Codes.CosetCode
 import FTQCLean.FT.AharonovBenOr.Compiler.Circuit.Compiler
 import FTQCLean.FT.AharonovBenOr.Compiler.FinitePrecision.Program
 import FTQCLean.FT.AharonovBenOr.Compiler.FinitePrecision.Resources
