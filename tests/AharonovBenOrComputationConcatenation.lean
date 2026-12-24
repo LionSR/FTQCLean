@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.SharedNoise
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.UnitaryCircuits
 
 /-!
 # Tests for the threshold theorem without a code hypothesis
@@ -33,6 +33,7 @@ example {T : Ports} (V : VotingRule T T) (r : ℕ) {B : Ports} {b c : B} (h : c 
 
 run_cmd
   for n in [``theorem14, ``theorem14_programs, ``theorem14_decaying,
+      ``theorem14_unitaryCircuit,
       ``VotingRule.read_dependsOn] do
     for a in ← Lean.collectAxioms n do
       unless [`propext, `Classical.choice, `Quot.sound].contains a do
