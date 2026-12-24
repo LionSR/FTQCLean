@@ -17,6 +17,11 @@ and the two differ by a logical operator, so the gates are reordered as below. W
 flag error correction with repeated syndromes (`PauliFrame.flagFTEC`) and the lookup decoder is
 fault tolerant for one fault.
 
+This is the case `r = 4` of Chao and Reichardt's Claim 1 (Section 3.3 of arXiv:1705.02329),
+which extracts the syndromes of every `[[2^r - 1, 2^r - 1 - 2r, 3]]` Hamming code fault tolerantly
+with two extra qubits; the case `r = 3` is in `FTQCLean.FT.FlagSteane`, and the general case is not
+formalized.
+
 ## Main statements
 
 * `PauliFrame.FlagHamming.hammingFTEC_isFTEC`: the gadget satisfies ECRP and ECCP for `t = 1`.
@@ -88,7 +93,8 @@ noncomputable def hammingFTEC :
     (flagLookup (fun j => (circ j).pauli) 8 fun j => (circ j).hookSet)
 
 /-- **The `[[15, 7, 3]]` Hamming code has a fault-tolerant error-correction gadget with two
-ancilla qubits per generator measurement**: ECRP and ECCP for `t = 1`. -/
+ancilla qubits per generator measurement**: ECRP and ECCP for `t = 1` (Chao–Reichardt, Claim 1,
+for `r = 4`). -/
 theorem hammingFTEC_isFTEC : hammingFTEC.IsFTEC hammingV 1 :=
   flagCircuits_isFTEC (by norm_num) circ 8 comm cs dist_single dist_flag
 
