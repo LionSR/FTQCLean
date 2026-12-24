@@ -39,7 +39,7 @@ open Finset Matrix
 
 namespace Distill134
 
-open QCode DistillGadget DistillSteps DistillationHilbert MagicTwirl GateTeleportation
+open QCode DistillGadget Distillation DistillSteps DistillationHilbert MagicTwirl GateTeleportation
 
 local notation "Q15" => {x : Fin 4 → ZMod 2 // x ≠ 0}
 
@@ -300,9 +300,9 @@ theorem decodeLogical_mulVec_eq_zero (b : Q15 → F2) {out : Q15 → L1}
 outcomes of the four `X`-type generators are trivial, the logical circuit maps magic states with
 errors on at most two blocks to a multiple of `|T⟩`, for every outcome of the `Z`-type
 generators. -/
-theorem localMagic_decodeLogical {E : Finset Q15} (hE : E.card ≤ 2) (b : Q15 → F2)
+theorem perfectOff_decodeLogical {E : Finset Q15} (hE : E.card ≤ 2) (b : Q15 → F2)
     {out : Q15 → L1} (hout : ∀ a ∈ hSet, out a = 0) :
-    ∀ y ∈ localMagic E, ∃ c : ℂ,
+    ∀ y ∈ perfectOff magicL E, ∃ c : ℂ,
       (decodeLogical out * Matrix.piKron (fun j => slotLogical (b j)) * zipPairs plusL) *ᵥ y =
         c • magicL := by
   intro y hy
@@ -314,7 +314,7 @@ theorem localMagic_decodeLogical {E : Finset Q15} (hE : E.card ≤ 2) (b : Q15 �
       · exact hout a (mem_infoSet_of_ne hi ha)
       · exact h a hi
     rw [decodeLogical_of_eq_zero h0]
-    exact localMagic_distillLogical hE b y hy
+    exact perfectOff_distillLogical hE b y hy
 
 /-! ### One round -/
 
@@ -368,12 +368,12 @@ faults of steps 6–7 are at most `t`, then the output satisfies the Preparation
 Correctness Properties for `|T⟩`, with an error of weight at most the faults of steps 6–7. -/
 theorem Round.isFTPrep {O : Type} (R : Round D O) (Ψin : (Q15 → ∀ i, X i) → ℂ)
     {E : Finset Q15} (hE : E.card ≤ 2)
-    (hV : ∀ k, (D.blockDec Q15).op k *ᵥ (Matrix.piKron R.ec *ᵥ Ψin) ∈ localMagic E)
+    (hV : ∀ k, (D.blockDec Q15).op k *ᵥ (Matrix.piKron R.ec *ᵥ Ψin) ∈ perfectOff magicL E)
     (hacc : R.Accepted) (hblk : ∀ j, R.blockFaults j ≤ t) (hout : R.outFaults ≤ t) :
     D.IsFTPrep magicL (R.op *ᵥ Ψin) R.outFaults := by
-  have hm : ∀ y ∈ localMagic E, ∃ c : ℂ, QCode.IdealDecoder.distillLogical R.slot plusL
+  have hm : ∀ y ∈ perfectOff magicL E, ∃ c : ℂ, QCode.IdealDecoder.distillLogical R.slot plusL
       (decodeLogical R.dec.out) *ᵥ y = c • magicL := by
-    have h := localMagic_decodeLogical hE R.b hacc
+    have h := perfectOff_decodeLogical hE R.b hacc
     rwa [show (fun j => slotLogical (R.b j)) = fun j => (R.slot j).logical from
       funext fun j => (R.slot_logical j).symm] at h
   have h := QCode.IdealDecoder.distillOp_isFTPrep_local R.slot R.prep.isFTBlockPrep
@@ -384,7 +384,7 @@ theorem Round.isFTPrep {O : Type} (R : Round D O) (Ψin : (Q15 → ∀ i, X i) �
 the code corrects two errors), and at most two bad magic states from step 1. -/
 theorem Round.isFTPrep_of_total {O : Type} (R : Round D O) (Ψin : (Q15 → ∀ i, X i) → ℂ)
     {E : Finset Q15} (hE : E.card ≤ 2)
-    (hV : ∀ k, (D.blockDec Q15).op k *ᵥ (Matrix.piKron R.ec *ᵥ Ψin) ∈ localMagic E)
+    (hV : ∀ k, (D.blockDec Q15).op k *ᵥ (Matrix.piKron R.ec *ᵥ Ψin) ∈ perfectOff magicL E)
     (hacc : R.Accepted) (htot : R.totalFaults ≤ t) :
     D.IsFTPrep magicL (R.op *ᵥ Ψin) R.outFaults := by
   have hj : ∀ j, R.sEC j + (R.slot j).faults + R.dec.sEC j ≤
@@ -426,14 +426,14 @@ theorem Round.op_mulVec_eq_zero {O : Type} (R : Round D O) (Ψin : (Q15 → ∀ 
 
 /-- **The magic states after step 2**: if every block outside `E` is a fault-tolerant preparation
 of `|T⟩` whose error together with the faults of its error correction has weight at most `t`, and
-the blocks of `E` are arbitrary, the ideal decoding after step 2 lies in `localMagic E`. -/
-theorem blockDec_mem_localMagic {ψ : Q15 → (∀ i, X i) → ℂ} {E : Finset Q15} {r : Q15 → ℕ}
+the blocks of `E` are arbitrary, the ideal decoding after step 2 lies in `perfectOff magicL E`. -/
+theorem blockDec_mem_perfectOff {ψ : Q15 → (∀ i, X i) → ℂ} {E : Finset Q15} {r : Q15 → ℕ}
     (hψ : ∀ j, j ∉ E → D.IsFTPrep magicL (ψ j) (r j))
     {ec : Q15 → Matrix (∀ i, X i) (∀ i, X i) ℂ} {e : Q15 → ℕ} (hec : ∀ j, D.IsFTEC (ec j) (e j))
     (hr : ∀ j, j ∉ E → r j + e j ≤ t) (k : Q15 → D.dec.Index) :
-    (D.blockDec Q15).op k *ᵥ (Matrix.piKron ec *ᵥ blockVec ψ) ∈ localMagic E := by
+    (D.blockDec Q15).op k *ᵥ (Matrix.piKron ec *ᵥ blockVec ψ) ∈ perfectOff magicL E := by
   rw [QCode.piKron_mulVec_blockVec, QCode.IdealDecoder.blockDec_op, QCode.piKron_mulVec_blockVec]
-  refine blockVec_mem_localMagic fun j hj => ?_
+  refine blockVec_mem_perfectOff fun j hj => ?_
   have hrj := hr j hj
   obtain ⟨G, hG, hψG⟩ := (hψ j hj).exists_eq D (by omega)
   obtain ⟨G', hG', hG'e⟩ := D.exists_ec_mul_enc (hec j) hG hrj
@@ -451,6 +451,6 @@ theorem Round.isFTPrep_blockVec {O : Type} (R : Round D O) {ψ : Q15 → (∀ i,
     (hψ : ∀ j, j ∉ E → D.IsFTPrep magicL (ψ j) (r j)) (hr : ∀ j, j ∉ E → r j + R.sEC j ≤ t)
     (hacc : R.Accepted) (hblk : ∀ j, R.blockFaults j ≤ t) (hout : R.outFaults ≤ t) :
     D.IsFTPrep magicL (R.op *ᵥ blockVec ψ) R.outFaults :=
-  R.isFTPrep _ hE (blockDec_mem_localMagic hψ R.isFT_ec hr) hacc hblk hout
+  R.isFTPrep _ hE (blockDec_mem_perfectOff hψ R.isFT_ec hr) hacc hblk hout
 
 end Distill134

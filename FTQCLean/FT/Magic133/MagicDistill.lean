@@ -216,7 +216,7 @@ variable (K) in
 a branch of the kit applied to the outputs of 15 subtrees, whose leaves are branches of the
 encoding of `|T⟩` of step 1: `none` is the fault-free branch, `some ψ` a branch with a fault,
 whose output `ψ` is arbitrary. -/
-abbrev KTree : Type := DistTree (Option ((∀ i, X i) → ℂ)) K.Branch
+abbrev KTree : Type := DistTree Q15 (Option ((∀ i, X i) → ℂ)) K.Branch
 
 /-- The distillation tree of a branch: the fault-free leaf outputs the encoded `|T⟩`; every
 leaf claims an error of weight `0`. -/

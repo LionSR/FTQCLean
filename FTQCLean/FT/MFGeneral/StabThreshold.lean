@@ -30,10 +30,11 @@ logical qubit and distance at least `2 t + 1`,
 The classical bits are kept in repetition codes, and the qubits are in the given code at every
 level of the concatenation.
 
-**Scope restriction:** the code has one logical qubit in each block; a code with more has a subcode
-with one on the same qubits and with a distance not smaller (`exists_subcode_one`). The gadgets
-are those of this library: magic states are purified by the 15-to-1 distillation, and a gadget has
-the same number of locations for every circuit.
+The code has one logical qubit in each block, as the book assumes for its gadgets (after
+Definition 10.4, p. 164) and for level reduction (before Theorem 14.6, p. 267); a code with more has
+a subcode with one on the same qubits and with a distance not smaller (`exists_subcode_one`). The
+gadgets are those of this library: magic states are purified by the 15-to-1 distillation, and a
+gadget has the same number of locations for every circuit.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Section 15.3.1 (pp. 286–291), Sections 12.2.3, 12.4, 13.3, 13.4, Theorems 10.4,
@@ -220,9 +221,7 @@ theorem threshold_gateSet_stabCode (hk : S.numLogical = 1) (ht : 1 ≤ t)
 (Gottesman, Section 15.3.1, pp. 286–291, with Theorem 15.1). A stabilizer code with `k ≥ 1` logical
 qubits and distance at least `2 t + 1`, `t ≥ 1`, has a subcode on the same qubits with one logical
 qubit and distance at least `2 t + 1`: the other logical qubits are kept in fixed states. For the
-gadgets of this subcode the statement of `threshold_gateSet_stabCode` holds.
-
-**Scope restriction:** the measurement-free computation uses one logical qubit of every block. -/
+gadgets of this subcode the statement of `threshold_gateSet_stabCode` holds. -/
 theorem threshold_gateSet_stabCode_of_pos (hk : 0 < S.numLogical) (ht : 1 ≤ t)
     (hd : S.DistGE (2 * t + 1)) {G : Type} [Finite G] {κ : G → Type} [∀ g, Fintype (κ g)]
     [∀ g, DecidableEq (κ g)] [∀ g, Nonempty (κ g)] (U : ∀ g, Matrix.unitaryGroup (κ g → F2) ℂ) :
@@ -270,9 +269,7 @@ set_option synthInstance.maxSize 1024 in
 /-- **The threshold theorem without measurement for a stabilizer code with several logical qubits
 and adaptive ideal circuits** (Gottesman, Section 15.3.1, pp. 286–291, with Section 15.1.1 and
 Theorem 15.1): the statement of `threshold_adaptive_stabCode` for the gadgets of a subcode with one
-logical qubit on the same qubits.
-
-**Scope restriction:** the measurement-free computation uses one logical qubit of every block. -/
+logical qubit on the same qubits. -/
 theorem threshold_adaptive_stabCode_of_pos (hk : 0 < S.numLogical) (ht : 1 ≤ t)
     (hd : S.DistGE (2 * t + 1)) (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ) :
     ∃ (S' : StabCode ι) (hk' : S'.numLogical = 1) (hd' : S'.DistGE (2 * t + 1)) (Kc : ℝ),

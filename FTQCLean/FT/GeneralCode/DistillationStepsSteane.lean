@@ -637,54 +637,6 @@ theorem mDec_eq_decL :
     rw [contractExcept_zero_apply, ite_eq_right hτ, zero_mul]
   · simp
 
-/-! ### Magic states with at most a few bad blocks -/
-
-/-- The diagonal entries of `R_{π/8}`. -/
-noncomputable def td (a : F2) : ℂ := Qubit.rot (Real.pi / 8) a a
-
-theorem td_ne_zero (a : F2) : td a ≠ 0 := by
-  simp [td, Qubit.rot, Complex.exp_ne_zero]
-
-theorem transversalT_mulVec_apply (ξ : (Q15 → F2) → ℂ) (y : Q15 → F2) :
-    (Clifford.transversalT Q15 *ᵥ ξ) y = (∏ j, td (y j)) * ξ y := by
-  rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single y]
-  · rw [Clifford.transversalT, Matrix.piKron_apply]
-    rfl
-  · intro y' _ hy'
-    obtain ⟨j, hj⟩ := Function.ne_iff.1 hy'
-    rw [Clifford.transversalT, Matrix.piKron_apply, Finset.prod_eq_zero (Finset.mem_univ j),
-      zero_mul]
-    rw [Qubit.rot, Matrix.diagonal_apply_ne _ (Ne.symm hj)]
-  · simp
-
-theorem magicL_apply (x : L1) : magicL x = td (x 0) * sq2inv := by
-  simp only [magicL, Function.comp_apply, magicStateT, Qubit.rot, Matrix.mulVec_diagonal, td,
-    Matrix.diagonal_apply_eq, ketPlus]
-  rfl
-
-/-- **Product states with at most the blocks `E` bad lie in `localMagic E`**: if the state of
-every block outside `E` is a multiple of `|T⟩`, the product state is a magic state with errors on
-`E` only (the states on `E` are arbitrary). -/
-theorem blockVec_mem_localMagic {E : Finset Q15} {χ : Q15 → L1 → ℂ}
-    (hχ : ∀ j, j ∉ E → ∃ c : ℂ, χ j = c • magicL) : blockVec χ ∈ localMagic E := by
-  classical
-  choose! c hc using hχ
-  refine Submodule.subset_span ⟨fun y => ∏ j, (if j ∈ E then χ j (e1.symm (y j)) * (td (y j))⁻¹
-    else c j * sq2inv), fun y y' hyy => Finset.prod_congr rfl fun j _ => ?_, ?_⟩
-  · by_cases hj : j ∈ E
-    · simp only [hj, ↓reduceIte, hyy j hj]
-    · simp only [hj, ↓reduceIte]
-  · funext σ
-    rw [Function.comp_apply, transversalT_mulVec_apply, ← Finset.prod_mul_distrib, blockVec_apply]
-    refine Finset.prod_congr rfl fun j _ => ?_
-    by_cases hj : j ∈ E
-    · have he : e1.symm (eQ σ j) = σ j := l1_ext.2 rfl
-      simp only [hj, ↓reduceIte, he]
-      rw [mul_left_comm, mul_inv_cancel₀ (td_ne_zero _), mul_one]
-    · simp only [hj, ↓reduceIte, hc j hj, Pi.smul_apply, smul_eq_mul, magicL_apply]
-      rw [eQ_apply]
-      ring
-
 /-! ### The Steane gadgets of steps 3 and 6–7 -/
 
 section Steane

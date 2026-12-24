@@ -27,7 +27,7 @@ locations of the simulation are subject to the noise.
 **Scope restriction (Clifford circuits, noiseless encoding of the input):** as in
 `StabKit.exists_level_statDist_stabCode`, the magic state is not in the alphabet, the input state is
 arbitrary and encoded without noise, and the bound of the theorem on the overhead is not proved.
-In this file the blocks of the levels below the highest encode one qubit each;
+
 `StabKit.exists_level_statDist_tower_regs` has all logical qubits at every level.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of

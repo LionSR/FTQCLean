@@ -47,12 +47,13 @@ variable (D : QCode.IdealDecoder C t L1) (O : Type)
 /-- **The distillation trees of a code** (step 8): a leaf is a noisy magic block (step 1) with a
 claimed weight of its error; a node is a round of Protocol 13.4 applied to the outputs of 15
 subtrees. -/
-abbrev Tree : Type := DistTree (((∀ i, X i) → ℂ) × ℕ) (Round D O)
+abbrev Tree : Type := DistTree Q15 (((∀ i, X i) → ℂ) × ℕ) (Round D O)
 
 /-- The faults of the leaves and rounds of the trees of a code: a good leaf is a fault-tolerant
 preparation of `|T⟩`; a round is within its budgets when it is accepted, at most `t` faults reach
 every block and steps 6–7 have at most `t` faults. -/
-def treeBudget : DistTree.Budget (((∀ i, X i) → ℂ) × ℕ) (Round D O) where
+def treeBudget : DistTree.Budget Q15 (((∀ i, X i) → ℂ) × ℕ) (Round D O) where
+  e := 2
   t := t
   goodLeaf a := D.IsFTPrep magicL a.1 a.2
   leafOut := Prod.snd

@@ -35,12 +35,11 @@ qubit, so the readable part of a basis state is trivial (`rdL = fun _ => ()`).
 * `StabKit.isSpanFamily_tower_stabCode`: **Lemma 15.7 for every stabilizer code**, for all levels
   of the concatenation.
 
-**Scope restriction:** the code has one logical qubit in each block, so the table encodes the qubit
-alphabet in itself and can be iterated. For a code with several logical qubits,
-`StabKit.stabRegTable` is the table of the highest level, and `StabKit.towK` has a table for every
-level with all logical qubits. Without the magic state the alphabet has
-the Clifford gates, the Pauli operators, and the preparations and measurements in the bases of `X`
-and `Z`.
+The code has one logical qubit in each block, so the table encodes the qubit alphabet in itself and
+can be iterated. For a code with several logical qubits, `StabKit.stabRegTable` is the table of the
+highest level, and `StabKit.towK` has a table for every level with all logical qubits. Without the
+magic state the alphabet has the Clifford gates, the Pauli operators, and the preparations and
+measurements in the bases of `X` and `Z`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definition 10.5, Sections 12.2.3, 12.4, 13.3, Theorem 14.7, Lemma 15.7.

@@ -52,7 +52,7 @@ open Finset Matrix
 
 namespace DistillSteps
 
-open QCode DistillGadget DistillationHilbert MagicTwirl GateTeleportation
+open QCode DistillGadget Distillation DistillationHilbert MagicTwirl GateTeleportation
 open SteaneFTProtocol SteaneMagicT HilbertStrip.CodeSim PauliFrame CliffordCat
 
 local notation "Q15" => {x : Fin 4 → ZMod 2 // x ≠ 0}
@@ -215,7 +215,7 @@ with output errors of weight at most the faults of steps 6–7. -/
 theorem RoundBranch.isFTPrep (b : RoundBranch) (Ψin : (Q15 → Fin 7 → F2) → ℂ)
     {E : Finset Q15} (hE : E.card ≤ 2)
     (hV : ∀ k, ((F.toIdealDecoder z hMin steane_distGE).blockDec Q15).op k *ᵥ
-      (Matrix.piKron (fun j => (b.ec j).op) *ᵥ Ψin) ∈ localMagic E)
+      (Matrix.piKron (fun j => (b.ec j).op) *ᵥ Ψin) ∈ perfectOff magicL E)
     (hblk : ∀ j, b.blockFaults j ≤ 1) (hout : b.outFaults ≤ 1) :
     (F.toIdealDecoder z hMin steane_distGE).IsFTPrep magicL
       (b.op (z := z) (hMin := hMin) hZ hX *ᵥ Ψin)
@@ -230,7 +230,7 @@ include hZ hX in
 theorem RoundBranch.isFTPrep_of_total (b : RoundBranch) (Ψin : (Q15 → Fin 7 → F2) → ℂ)
     {E : Finset Q15} (hE : E.card ≤ 2)
     (hV : ∀ k, ((F.toIdealDecoder z hMin steane_distGE).blockDec Q15).op k *ᵥ
-      (Matrix.piKron (fun j => (b.ec j).op) *ᵥ Ψin) ∈ localMagic E)
+      (Matrix.piKron (fun j => (b.ec j).op) *ᵥ Ψin) ∈ perfectOff magicL E)
     (hbud : b.prep.faults + ∑ j, ((b.ec j).Φ.card + (b.slot j).faults) + b.outFaults ≤ 1) :
     (F.toIdealDecoder z hMin steane_distGE).IsFTPrep magicL
       (b.op (z := z) (hMin := hMin) hZ hX *ᵥ Ψin)
@@ -246,12 +246,12 @@ theorem RoundBranch.isFTPrep_of_total (b : RoundBranch) (Ψin : (Q15 → Fin 7 �
 
 include hZ hX in
 /-- **Protocol 13.4 on encoded noisy magic states**: the magic blocks are a corrupted encoder of
-logical magic states with errors on at most two blocks (`localMagic E`), with input errors of
+logical magic states with errors on at most two blocks (`perfectOff magicL E`), with input errors of
 weight `rM j` on block `j` corrected by the EC of step 2. -/
 theorem RoundBranch.isFTPrep_of_enc (b : RoundBranch) {rM : Q15 → ℕ}
     {WM : Matrix (Q15 → Fin 7 → F2) (Q15 → Fin 7 → F2) ℂ}
     (hWM : WM ∈ blockErrors (fun _ : Fin 7 => F2) rM) (hrM : ∀ j, rM j + (b.ec j).Φ.card ≤ 1)
-    {E : Finset Q15} (hE : E.card ≤ 2) {y : (Q15 → L1) → ℂ} (hy : y ∈ localMagic E)
+    {E : Finset Q15} (hE : E.card ≤ 2) {y : (Q15 → L1) → ℂ} (hy : y ∈ perfectOff magicL E)
     (hblk : ∀ j, b.blockFaults j ≤ 1) (hout : b.outFaults ≤ 1) :
     (F.toIdealDecoder z hMin steane_distGE).IsFTPrep magicL
       (b.op (z := z) (hMin := hMin) hZ hX *ᵥ
@@ -274,13 +274,13 @@ theorem RoundBranch.isFTPrep_iterate (b : RoundBranch) {ψ : Q15 → (Fin 7 → 
     (F.toIdealDecoder z hMin steane_distGE).IsFTPrep magicL
       (b.op (z := z) (hMin := hMin) hZ hX *ᵥ blockVec ψ)
       b.outFaults :=
-  b.isFTPrep hZ hX _ hE (Distill134.blockDec_mem_localMagic hψ (fun j => (b.ec j).isFTEC) hr)
+  b.isFTPrep hZ hX _ hE (Distill134.blockDec_mem_perfectOff hψ (fun j => (b.ec j).isFTEC) hr)
     hblk hout
 
 /-- **The distillation trees of the Steane code** (step 8): a leaf is a noisy magic block (step 1)
 with a claimed number of faults; a node is a round of Protocol 13.4 applied to the outputs of 15
 subtrees. -/
-abbrev SteaneTree : Type := DistTree (((Fin 7 → F2) → ℂ) × ℕ) RoundBranch
+abbrev SteaneTree : Type := DistTree Q15 (((Fin 7 → F2) → ℂ) × ℕ) RoundBranch
 
 /-- **A tree of the Steane code as a tree of the general protocol** (`Distill134.Tree`), with the
 same leaves and with every round replaced by `RoundBranch.toRound`. -/
@@ -313,7 +313,8 @@ theorem SteaneTree.toTree_outFaults (T : SteaneTree) :
 fault-tolerant preparation of `|T̄⟩`; a round is within its budgets when at most one fault reaches
 every block and steps 6–7 have at most one fault. -/
 noncomputable def steaneBudget (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) :
-    DistTree.Budget (((Fin 7 → F2) → ℂ) × ℕ) RoundBranch where
+    DistTree.Budget Q15 (((Fin 7 → F2) → ℂ) × ℕ) RoundBranch where
+  e := 2
   t := 1
   goodLeaf a := (F.toIdealDecoder z hMin steane_distGE).IsFTPrep magicL a.1 a.2
   leafOut := Prod.snd

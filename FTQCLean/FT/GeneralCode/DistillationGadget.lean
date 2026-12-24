@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SteaneMagicTGadget
-import FTQCLean.Codes.Quantum.DistillationHilbert
+import FTQCLean.FT.GeneralCode.DistillProtocolInstances
 
 /-!
 # Protocol 13.4: encoded magic-state distillation from fault-tolerant gadgets
@@ -65,7 +65,7 @@ Steane code (`DistillGadget`, `t = 1`):
 * `steane_distill_isFTPrep` and `steane_distill_isFTPrep_of_enc` are the **FT preparation of
   `|T⟩`**. The hypotheses are:
   * the magic states after step 2 have logical errors on at most two blocks (arbitrary, even
-    entangled, errors, `localMagic`);
+    entangled, errors, `Distillation.perfectOff`);
   * at most one fault, together with the input error weights, in steps 2–7.
 
   Two bad magic states plus one fault later satisfy PPP and PCP, which is the book's claim and a
@@ -725,7 +725,7 @@ end QCode
 
 namespace DistillGadget
 
-open QCode DistillationHilbert MagicTwirl GateTeleportation SteaneMagicT
+open QCode Distillation DistillationHilbert MagicTwirl GateTeleportation SteaneMagicT
 
 local notation "Q15" => {x : Fin 4 → ZMod 2 // x ≠ 0}
 
@@ -1036,36 +1036,25 @@ theorem SlotBranch.toSlot_faults (b : SlotBranch) :
     (b.toSlot (z := z) (hMin := hMin) hZ hX).faults = b.faults :=
   rfl
 
-/-- The magic states with errors only on the blocks `E` (arbitrary, even entangled, on `E`):
-the logical states `T^{⊗ 15} ξ` with `ξ` depending only on the bits of `E`. -/
-def localMagic (E : Finset Q15) : Submodule ℂ ((Q15 → L1) → ℂ) :=
-  Submodule.span ℂ {v | ∃ ξ : (Q15 → F2) → ℂ,
-    (∀ y y' : Q15 → F2, (∀ j ∈ E, y j = y' j) → ξ y = ξ y') ∧
-      v = (Clifford.transversalT Q15 *ᵥ ξ) ∘ eQ}
-
 /-- **The logical circuit tolerates two bad magic states**: on magic states with errors on at
 most two blocks, the logical circuit of the Steane slots outputs a multiple of `|T⟩`
-(`protocol132Kraus_mulVec_of_local` through `distillLogical_mulVec`). -/
-theorem localMagic_distillLogical {E : Finset Q15} (hE : E.card ≤ 2) (b : Q15 → F2) :
-    ∀ y ∈ localMagic E, ∃ c : ℂ,
-      (decL * Matrix.piKron (fun j => slotLogical (b j)) * zipPairs plusL) *ᵥ y = c • magicL := by
-  intro y hy
-  induction hy using Submodule.span_induction with
-  | mem v hv =>
-    obtain ⟨ξ, hξ, rfl⟩ := hv
-    obtain ⟨c, hc⟩ := protocol132Kraus_mulVec_of_local b hE hξ
-    refine ⟨kappa b * c, ?_⟩
-    rw [distillLogical_mulVec, hc]
-    funext x
-    simp [magicL, mul_assoc]
-  | zero => exact ⟨0, by simp⟩
-  | add v w _ _ hv hw =>
-    obtain ⟨a, ha⟩ := hv
-    obtain ⟨c, hc⟩ := hw
-    exact ⟨a + c, by rw [Matrix.mulVec_add, ha, hc, add_smul]⟩
-  | smul a v _ hv =>
-    obtain ⟨c, hc⟩ := hv
-    exact ⟨a * c, by rw [Matrix.mulVec_smul, hc, smul_smul]⟩
+(`Distillation.protocol132` through `distillLogical_mulVec`). -/
+theorem perfectOff_distillLogical {E : Finset Q15} (hE : E.card ≤ 2) (b : Q15 → F2) :
+    ∀ y ∈ perfectOff magicL E, ∃ c : ℂ,
+      (decL * Matrix.piKron (fun j => slotLogical (b j)) * zipPairs plusL) *ᵥ y = c • magicL :=
+  fun _ hy => exists_mulVec_eq_smul (fun χ hχ => by
+    have h : blockVec χ = (blockVec fun j => χ j ∘ e1.symm) ∘ eQ := by
+      funext x
+      simp only [Function.comp_apply, blockVec_apply, eQ, Equiv.piCongrRight_apply, Pi.map_apply,
+        Equiv.symm_apply_apply]
+    obtain ⟨c, hc⟩ := protocol132.sound b hE (blockVec fun j => χ j ∘ e1.symm)
+      (blockVec_mem_perfectOff fun j hj => by
+        obtain ⟨c, hc⟩ := hχ j hj
+        exact ⟨c, funext fun a => by simp [hc, magicL, protocol132]⟩)
+    exact ⟨kappa b * c, by
+      rw [h, distillLogical_mulVec, show protocol132Kraus b = protocol132.kraus b from rfl, hc,
+        mul_smul]
+      rfl⟩) hy
 
 /-- **Protocol 13.4 for the Steane code, on corrupted encoders.** With the slots `S j` of the
 Steane code (outcomes `b j`), a preparation `ΨP` of `|+̄⟩` of the 15-qubit code on the 15 blocks
@@ -1109,7 +1098,7 @@ theorem steane_distill_isFTPrep (S : Q15 → SlotBranch) {ΨP : (Q15 → Fin 7 �
     (ec : Q15 → KnillBranch) (Ψin : (Q15 → Fin 7 → F2) → ℂ) {E : Finset Q15}
     (hE : E.card ≤ 2)
     (hV : ∀ k, ((F.toIdealDecoder z hMin steane_distGE).blockDec Q15).op k *ᵥ
-      (Matrix.piKron (fun j => (ec j).op) *ᵥ Ψin) ∈ localMagic E)
+      (Matrix.piKron (fun j => (ec j).op) *ᵥ Ψin) ∈ perfectOff magicL E)
     (hbud : ∑ j, (rP j + (ec j).Φ.card + (S j).faults) + sD ≤ 1) :
     (F.toIdealDecoder z hMin steane_distGE).IsFTPrep magicL
       (IdealDecoder.distillOp (fun j => (S j).toSlot (z := z) (hMin := hMin) hZ hX) ΨP Dop *ᵥ
@@ -1117,7 +1106,7 @@ theorem steane_distill_isFTPrep (S : Q15 → SlotBranch) {ΨP : (Q15 → Fin 7 �
       (∑ j, (rP j + (ec j).Φ.card + (S j).cx.s + (S j).corr.s) + sD) :=
   IdealDecoder.distillOp_isFTPrep (fun j => (S j).toSlot (z := z) (hMin := hMin) hZ hX) hP
     hD
-    (fun j => (ec j).isFTEC) Ψin hV (localMagic_distillLogical hE _) hbud
+    (fun j => (ec j).isFTEC) Ψin hV (perfectOff_distillLogical hE _) hbud
 
 open Classical in
 /-- **Phase errors on the magic states** (eqs. (13.23)–(13.26) through the encoded circuit): if
@@ -1166,7 +1155,7 @@ theorem steane_distill_isFTPrep_of_enc (S : Q15 → SlotBranch) {ΨP : (Q15 → 
     (ec : Q15 → KnillBranch) {rM : Q15 → ℕ}
     {WM : Matrix (Q15 → Fin 7 → F2) (Q15 → Fin 7 → F2) ℂ}
     (hWM : WM ∈ blockErrors (fun _ : Fin 7 => F2) rM) (hrM : ∀ j, rM j + (ec j).Φ.card ≤ 1)
-    {E : Finset Q15} (hE : E.card ≤ 2) {y : (Q15 → L1) → ℂ} (hy : y ∈ localMagic E)
+    {E : Finset Q15} (hE : E.card ≤ 2) {y : (Q15 → L1) → ℂ} (hy : y ∈ perfectOff magicL E)
     (hbud : ∑ j, (rP j + (ec j).Φ.card + (S j).faults) + sD ≤ 1) :
     (F.toIdealDecoder z hMin steane_distGE).IsFTPrep magicL
       (IdealDecoder.distillOp (fun j => (S j).toSlot (z := z) (hMin := hMin) hZ hX) ΨP Dop *ᵥ
@@ -1176,10 +1165,12 @@ theorem steane_distill_isFTPrep_of_enc (S : Q15 → SlotBranch) {ΨP : (Q15 → 
   steane_distill_isFTPrep hZ hX S hP hD ec _ hE
     (fun k => IdealDecoder.blockDec_piKron_ec_mem _ (fun j => (ec j).isFTEC) hrM hWM hy k) hbud
 
-/-- The perfect magic states lie in `localMagic E` for every `E`. -/
-theorem magic_mem_localMagic (E : Finset Q15) :
-    (Clifford.transversalT Q15 *ᵥ plusState Q15) ∘ eQ ∈ localMagic E :=
-  Submodule.subset_span ⟨plusState Q15, fun _ _ _ => rfl, rfl⟩
+/-- The perfect magic states are perfect off every `E`. -/
+theorem magic_mem_perfectOff (E : Finset Q15) :
+    (Clifford.transversalT Q15 *ᵥ plusState Q15) ∘ eQ ∈ perfectOff magicL E := by
+  have h : (Clifford.transversalT Q15 *ᵥ plusState Q15) ∘ eQ = blockVec fun _ => magicL :=
+    congrArg (· ∘ eQ) (magicState_transversalT (ι := Q15))
+  exact h ▸ blockVec_mem_perfectOff fun _ _ => ⟨1, (one_smul ℂ _).symm⟩
 
 /-- **The hypotheses of the Steane theorems are satisfiable**: frames with the transversal
 logical operators exist; every slot has a branch (the fault-free one); the ideal preparation of
@@ -1200,7 +1191,7 @@ theorem steane_distill_hypotheses :
           ((F.toIdealDecoder z hMin steane_distGE).blockDec Q15).op k *ᵥ
             (Matrix.piKron (fun j => (ec j).op) *ᵥ
               (blockEnc (F.toIdealDecoder z hMin steane_distGE).enc Q15 *ᵥ
-                ((Clifford.transversalT Q15 *ᵥ plusState Q15) ∘ eQ))) ∈ localMagic ∅ := by
+                ((Clifford.transversalT Q15 *ᵥ plusState Q15) ∘ eQ))) ∈ perfectOff magicL ∅ := by
   obtain ⟨F, hZ, hX, hMin⟩ := exists_frame_transversal
   obtain ⟨z⟩ := StabCode.LogicalFrame.nonempty_zeroState F.toLogicalFrame
   obtain ⟨-, ⟨mb⟩, ⟨kb⟩, -, ⟨cb⟩, ⟨eb⟩⟩ := nonempty_branches (F := F) (z := z)
@@ -1214,7 +1205,7 @@ theorem steane_distill_hypotheses :
     rwa [Matrix.piKron_one] at this
   have h := IdealDecoder.blockDec_piKron_ec_mem (F.toIdealDecoder z hMin steane_distGE)
     (fun j => (ec j).isFTEC) (r := fun _ => 0) (fun j => by simpa using hec j) h1
-    (magic_mem_localMagic ∅) k
+    (magic_mem_perfectOff ∅) k
   rwa [Matrix.one_mul] at h
 
 end Steane

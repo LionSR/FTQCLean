@@ -37,7 +37,7 @@ namespace Distill134
 
 namespace CSS
 
-open QCode DistillGadget DistillSteps CSSProtocol SteaneMagicT CliffordCat
+open QCode DistillGadget Distillation DistillSteps CSSProtocol SteaneMagicT CliffordCat
 open PauliFrame PauliFrame.ECCircuit HilbertMB.Stab
 
 local notation "Q15" => {x : Fin 4 → ZMod 2 // x ≠ 0}
@@ -294,7 +294,7 @@ state that satisfies the Preparation Propagation and Correctness Properties for 
 theorem Branch.isFTPrep (b : Branch F z t) (Ψin : (Q15 → ι → F2) → ℂ) {E : Finset Q15}
     (hE : E.card ≤ 2)
     (hV : ∀ k, ((F.toIdealDecoder z hMin hd).blockDec Q15).op k *ᵥ
-      (Matrix.piKron (fun j => (b.ec j).op) *ᵥ Ψin) ∈ localMagic E)
+      (Matrix.piKron (fun j => (b.ec j).op) *ᵥ Ψin) ∈ perfectOff magicL E)
     (hacc : ∀ a ∈ hSet, (b.measD a).outcome t = 0)
     (htot : (b.toRound hMin hd hu hv).totalFaults ≤ t) :
     (F.toIdealDecoder z hMin hd).IsFTPrep magicL ((b.toRound hMin hd hu hv).op *ᵥ Ψin)

@@ -3,8 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.SurfaceUniversalOps
+import FTQCLean.FT.GeneralCode.DistillProtocolInstances
 import FTQCLean.FT.SurfaceGrowthNoisy
+import FTQCLean.FT.SurfaceUniversalOps
 
 /-!
 # Magic-state delivery derived from noisy growth and Hilbert-space 15-to-1 rounds
@@ -38,7 +39,7 @@ A slot carries the **state of a `surfaceCode m` patch** on every run, and a labe
   candidate rejected.
 
 The bad inputs are **arbitrary** patch states (no twirl, no Pauli-error assumption): any two
-bad inputs never spoil an accepted output (`DistillationHilbert.protocol132Kraus_mulVec_of_local`).
+bad inputs never spoil an accepted output (`Distillation.protocol132`).
 
 ## Main results
 
@@ -51,8 +52,6 @@ bad inputs never spoil an accepted output (`DistillationHilbert.protocol132Kraus
   with only the stages that are run embedded in the locations (`NoisyGrowth.Embedding` embeds
   all stages `k ∈ ℕ`, which no finite set of locations admits, so `linear_witnessed` cannot be
   applied to a computation with finitely many locations).
-* `prodVec_eq_transversalT`: a product of 15 one-qubit states that are `|T⟩` off a set `E` is
-  `T^{⊗ 15} ξ` with `ξ` depending only on the coordinates in `E`.
 * `Round.outA_magic`: an accepted round with at most two bad inputs outputs the magic state;
   `Round.junk_eq_zero`: a rejected round with only good inputs has amplitude `0`.
 * **`IsQSlot.good_imp`**: a good slot delivers a multiple of the encoded magic state; this is
@@ -91,7 +90,7 @@ open ZFrame (zph)
 namespace SurfaceDelivery
 
 open SurfaceComputation SurfaceGrowth CodeGrowth GateTeleportation DistillationHilbert MagicTwirl
-  Distillation
+  Distillation QCode
 
 local notation "Q15" => {x : Fin 4 → ZMod 2 // x ≠ 0}
 
@@ -182,46 +181,6 @@ theorem exists_readout (m : ℕ) :
 
 end Bridge
 
-/-! ### Products of one-qubit states and transversal `T` -/
-
-section Product
-
-/-- The product state `⊗_i v_i` of 15 one-qubit states. -/
-noncomputable def prodVec (v : Q15 → F2 → ℂ) : (Q15 → F2) → ℂ := fun x => ∏ i, v i (x i)
-
-theorem piKron_mulVec_prodVec {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (A : ι → Matrix F2 F2 ℂ) (w : ι → F2 → ℂ) :
-    Matrix.piKron A *ᵥ (fun x : ι → F2 => ∏ i, w i (x i)) =
-      fun x => ∏ i, (A i *ᵥ w i) (x i) := by
-  funext x
-  simp only [Matrix.mulVec, dotProduct, Matrix.piKron_apply]
-  rw [Finset.prod_univ_sum]
-  simp only [Fintype.piFinset_univ, Finset.prod_mul_distrib]
-
-/-- **A product of states that are `|T⟩` off `E` is `T^{⊗ 15} ξ`**, with `ξ` depending only on
-the coordinates in `E`. -/
-theorem prodVec_eq_transversalT (v : Q15 → F2 → ℂ) (E : Finset Q15)
-    (hv : ∀ i ∉ E, ∃ κ : ℂ, v i = κ • magicStateT) :
-    ∃ ξ : (Q15 → F2) → ℂ, (∀ y y' : Q15 → F2, (∀ j ∈ E, y j = y' j) → ξ y = ξ y') ∧
-      prodVec v = Clifford.transversalT Q15 *ᵥ ξ := by
-  classical
-  choose! κ hκ using hv
-  set w : Q15 → F2 → ℂ := fun i => if i ∈ E then Qubit.rot (-(Real.pi / 8)) *ᵥ v i
-    else κ i • ketPlus with hw
-  refine ⟨fun x => ∏ i, w i (x i), fun y y' h => ?_, ?_⟩
-  · refine Finset.prod_congr rfl fun i _ => ?_
-    by_cases hi : i ∈ E
-    · rw [h i hi]
-    · simp only [hw, hi, ↓reduceIte, Pi.smul_apply, ketPlus]
-  · rw [Clifford.transversalT, piKron_mulVec_prodVec]
-    funext x
-    refine Finset.prod_congr rfl fun i _ => ?_
-    by_cases hi : i ∈ E
-    · simp only [hw, hi, ↓reduceIte, Matrix.mulVec_mulVec, rot_mul_rot_neg, Matrix.one_mulVec]
-    · simp only [hw, hi, ↓reduceIte, Matrix.mulVec_smul, rot_mulVec_ketPlus, hκ i hi]
-
-end Product
-
 /-! ### One candidate round -/
 
 section Round
@@ -277,7 +236,7 @@ variable (R : Round Ω m)
 
 /-- The logical input of the round: the product of the readouts of the input patches. -/
 noncomputable def input (child : Q15 → Ω → (RQ m m → F2) → ℂ) (ω : Ω) : (Q15 → F2) → ℂ :=
-  prodVec fun i => R.rd ω i *ᵥ child i ω
+  blockVec fun i => R.rd ω i *ᵥ child i ω
 
 /-- **The Hilbert-space law of a round whose Clifford gadgets do not fail**: an accepted round
 delivers the encoding of the Protocol 13.2 output on the logical input, a rejected one leaves
@@ -299,27 +258,20 @@ theorem outA_magic {nodeFail : Ω → Prop} {child : Q15 → Ω → (RQ m m → 
     (E : Finset Q15) (hE : E.card ≤ 2) (hgood : ∀ i ∉ E, IsMagic m (child i ω)) :
     IsMagic m (R.outA ω) := by
   obtain ⟨κ, hA, -⟩ := hlaw ω hn
-  obtain ⟨ξ, hξ, hprod⟩ := prodVec_eq_transversalT (fun i => R.rd ω i *ᵥ child i ω) E
-    fun i hi => R.rd_magic (hgood i hi)
-  obtain ⟨c, hc⟩ := protocol132Kraus_mulVec_of_local (R.b ω) hE hξ
+  obtain ⟨c, hc⟩ : ∃ c : ℂ, protocol132Kraus (R.b ω) *ᵥ R.input child ω = c • magicStateT :=
+    protocol132.sound (R.b ω) hE _ (blockVec_mem_perfectOff fun i hi => R.rd_magic (hgood i hi))
   refine ⟨κ * c, ?_⟩
-  rw [hA hacc, input, hprod, hc, enc_smul, smul_smul]
+  rw [hA hacc, hc, enc_smul, smul_smul]
   rfl
 
 theorem input_magic {child : Q15 → Ω → (RQ m m → F2) → ℂ} {ω : Ω}
     (hgood : ∀ i, IsMagic m (child i ω)) :
     ∃ κ : ℂ, R.input child ω = κ • magicState (Clifford.transversalT Q15) := by
-  classical
-  obtain ⟨ξ, hξ, hprod⟩ := prodVec_eq_transversalT (fun i => R.rd ω i *ᵥ child i ω) ∅
-    fun i _ => R.rd_magic (hgood i)
-  refine ⟨ξ 0 / plusState Q15 0, ?_⟩
-  have hc : ξ = (ξ 0 / plusState Q15 0) • plusState Q15 := by
-    funext y
-    rw [hξ y 0 (by simp), Pi.smul_apply, smul_eq_mul, plusState_apply, plusState_apply]
-    field_simp [telNorm]
-  rw [input, hprod]
-  conv_lhs => rw [hc]
-  rw [Matrix.mulVec_smul, magicState]
+  choose κ hκ using fun i => R.rd_magic (ω := ω) (i := i) (hgood i)
+  refine ⟨∏ i, κ i, ?_⟩
+  funext x
+  simp only [input, blockVec_apply, hκ, magicState_transversalT, Pi.smul_apply, smul_eq_mul,
+    prod_mul_distrib]
 
 /-- **A rejected round with only good inputs has amplitude `0`.** -/
 theorem junk_eq_zero {nodeFail : Ω → Prop} {child : Q15 → Ω → (RQ m m → F2) → ℂ}
@@ -353,7 +305,7 @@ noncomputable def ideal (child : Q15 → Ω → (RQ m m → F2) → ℂ) (acc : 
   rej _ := 0
   hrej _ := Matrix.zero_mul _
   outA ω := enc m (protocol132Kraus (b ω) *ᵥ
-    prodVec fun i => (exists_readout m).choose *ᵥ child i ω)
+    blockVec fun i => (exists_readout m).choose *ᵥ child i ω)
   junk _ := 0
 
 theorem ideal_law (child : Q15 → Ω → (RQ m m → F2) → ℂ) (acc : Ω → Bool) (b : Ω → Q15 → F2) :

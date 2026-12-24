@@ -2494,6 +2494,8 @@ import FTQCLean.FT.GeneralCode.DistillationStepsSteane
 import FTQCLean.FT.GeneralCode.DistillationStepsStochastic
 import FTQCLean.FT.GeneralCode.UniversalFrom
 import FTQCLean.FT.GeneralCode.DistTree
+import FTQCLean.FT.GeneralCode.DistillProtocol
+import FTQCLean.FT.GeneralCode.DistillProtocolInstances
 import FTQCLean.FT.KnillConcatSemantics
 import FTQCLean.FT.KnillConcatTeleport
 import FTQCLean.FT.KnillHTower
@@ -3445,3 +3447,17 @@ import FTQCLean.FT.Hamiltonian.RawHeisenberg
 import FTQCLean.FT.SafeSwap.Route
 import FTQCLean.FT.SafeSwap.Transversal
 import FTQCLean.FT.SafeSwap.View
+import FTQCLean.FT.SafeSwap.Runs
+import FTQCLean.FT.SafeSwap.Reach
+import FTQCLean.FT.SafeSwap.Frames
+import FTQCLean.FT.SafeSwap.Entries
+import FTQCLean.FT.SafeSwap.Moves
+import FTQCLean.FT.SafeSwap.Fill
+import FTQCLean.FT.SafeSwap.Plan
+import FTQCLean.FT.SafeSwap.Circuit
+import FTQCLean.FT.SafeSwap.Relist
+import FTQCLean.FT.SafeSwap.Level
+import FTQCLean.FT.SafeSwap.Tower
+import FTQCLean.FT.SafeSwap.Word
+import FTQCLean.FT.SafeSwap.Book
+import FTQCLean.FT.SafeSwap.Hamiltonian

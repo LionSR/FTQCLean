@@ -25,9 +25,10 @@ simulation are subject to the noise, those of the gadgets of the terminal measur
 **Scope restriction (Clifford circuits, noiseless encoding of the input):** the gates of the circuit
 are `H`, `CNOT`, the phase gates and the Pauli operators, which may be controlled by earlier
 outcomes; the magic state is not in the alphabet. The input state is arbitrary, entangled or not
-stabilizer states included, and is encoded without noise. The code has one logical qubit in each
-block; `StabKit.exists_level_statDist_top_stabCode` is the theorem for several. The bound of the
-theorem on the overhead is not proved.
+stabilizer states included, and is encoded without noise. The bound of the theorem on the overhead
+is not proved.
+
+`StabKit.exists_level_statDist_top_stabCode` is the theorem for all logical qubits of a code.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definition 10.5, Sections 12.2.3, 12.4, 13.3, 15.8.3, Theorem 15.5 (p. 309),

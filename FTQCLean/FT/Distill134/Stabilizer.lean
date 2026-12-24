@@ -37,7 +37,7 @@ open Finset Matrix
 
 namespace Distill134
 
-open QCode DistillGadget DistillSteps SteaneMagicT CliffordCat
+open QCode DistillGadget Distillation DistillSteps SteaneMagicT CliffordCat
 open PauliFrame PauliFrame.ECCircuit PauliFrame.Ancilla HilbertMB.Stab
 open StabProtocol.Multi.ShorPrepared
 
@@ -432,7 +432,7 @@ Propagation and Correctness Properties for `|T⟩`. -/
 theorem Branch.isFTPrep (b : Branch F z F₂ z₂ F₁₅ z₁₅ ClP ClD t) (Ψin : (Q15 → ι → F2) → ℂ)
     {E : Finset Q15} (hE : E.card ≤ 2)
     (hV : ∀ k, ((F.toIdealDecoder z hMin hd).blockDec Q15).op k *ᵥ
-      (Matrix.piKron (fun j => (b.ec j).2.op) *ᵥ Ψin) ∈ localMagic E)
+      (Matrix.piKron (fun j => (b.ec j).2.op) *ᵥ Ψin) ∈ perfectOff magicL E)
     (hacc : ∀ a ∈ hSet, (b.measD a).outcome t f = 0)
     (htot : (b.toRound hMin hd hP hD hf hMin₂ hF₂ hMin₁₅ hF₁₅).totalFaults ≤ t) :
     (F.toIdealDecoder z hMin hd).IsFTPrep magicL
