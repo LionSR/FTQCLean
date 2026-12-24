@@ -47,8 +47,9 @@ qubits, in which the magic states are encoded level by level. Under Hamiltonian 
 **Scope restriction (input):** the register of the ideal circuit starts in the encoded state
 `|0…0⟩`, prepared without noise, as in `StabKit.exists_level_statDist_tower_regs`; the ancillas and
 the magic states are prepared by gadgets with noise. The circuit ends with the measurement of every
-qubit of the register, by gadgets with noise. In the theorem for the concatenated Steane code,
-`QHam.thm155WordDistance_linear_reg`, the register is prepared by locations with noise too.
+qubit of the register, by gadgets with noise. In `StabKit.threshold_hamiltonian_prep_cliffordT` of
+`FTQCLean.FT.Generic.KitStabPrepHam` the input is prepared by gadgets with noise too, from an
+arbitrary state of the physical qubits.
 
 The classical control is without noise and the records are kept, which is part of Definition 15.2
 and of Definition 10.1. The threshold is not optimized.
@@ -269,6 +270,37 @@ theorem lt_card_of_isInj (gl : List (RGate κ)) (r : ℕ) {j : Fin ((magicSpec g
   rw [hq]
   exact resetLoc_lt _
 
+/-- The locations of the beginning of the program act on different qubits. -/
+theorem disjoint_blk_magicSpec (gl : List (RGate κ)) (r : ℕ) (i j : Fin ((magicSpec gl r).n + 2))
+    (hi : i.val < Fintype.card (WQ gl r)) (hj : j.val < Fintype.card (WQ gl r)) (hij : i ≠ j) :
+    Disjoint ((magicSpec gl r).circ.prog.blk i) ((magicSpec gl r).circ.prog.blk j) := by
+  rw [blk_magicSpec gl r hi, blk_magicSpec gl r hj, disjoint_singleton]
+  exact fun h => hij (Fin.ext (progWire_inj gl r hi hj h))
+
+/-- **The raw magic states that share a register with those of a fault path.** -/
+theorem reach_magicSpec (gl : List (RGate κ)) (r : ℕ) {V lam : Type} [DecidableEq V]
+    {e : (magicSpec gl r).B ↪ V × lam} {Φ : Finset (Fin ((magicSpec gl r).n + 2))}
+    (h1 : ∀ i ∈ Φ, isInj ((magicSpec gl r).circ.prog.sh i) = true) :
+    (magicSpec gl r).reach e isInj Φ = univ.filter fun j => j ∈ Φ ∨
+      isInj ((magicSpec gl r).circ.prog.sh j) = true ∧ ∃ i ∈ Φ,
+        isInj ((magicSpec gl r).circ.prog.sh i) = true ∧
+          (e (magicWire gl r i)).1 = (e (magicWire gl r j)).1 := by
+  have h2 : ∀ i, isInj ((magicSpec gl r).circ.prog.sh i) = true →
+      (magicSpec gl r).circ.prog.blk i = {magicWire gl r i} := fun i hi =>
+    blk_magicSpec gl r (lt_card_of_isInj gl r hi)
+  refine filter_congr fun j _ => ?_
+  constructor
+  · rintro ⟨hj, i, hi, b, hb, b', hb', h⟩
+    rw [h2 j hj, mem_singleton] at hb
+    rw [h2 i (h1 i hi), mem_singleton] at hb'
+    subst hb hb'
+    exact .inr ⟨hj, i, hi, h1 i hi, h.symm⟩
+  · rintro (hj | ⟨hj, i, hi, hi', h⟩)
+    · have h3 := h2 j (h1 j hj) ▸ mem_singleton_self (magicWire gl r j)
+      exact ⟨h1 j hj, j, hj, _, h3, _, h3, rfl⟩
+    · exact ⟨hj, i, hi, _, h2 j hj ▸ mem_singleton_self _, _,
+        h2 i hi' ▸ mem_singleton_self _, h.symm⟩
+
 /-- **On registers, on the input that the word maps to `|o⟩`, the fault paths that are good after
 every fault is spread over the raw magic states in its register give the outcome `o`**, if the raw
 magic states are apart from the other qubits. -/
@@ -289,27 +321,11 @@ theorem towPlace_good (gl : List (RGate κ)) (r : ℕ) {k L : ℕ} {V : Type} [F
     (hp : (towPlace (magicSpec gl r) L e).circ.readR p ≠ o) : ξ p = 0 := by
   have h1 : ∀ i ∈ Φ, isInj ((magicSpec gl r).circ.prog.sh i) = true := fun i hi =>
     isInj_of_mem_goodPaths gl r hΦ (mem_filter.2 ⟨mem_univ i, .inl hi⟩)
-  have h2 : ∀ i, isInj ((magicSpec gl r).circ.prog.sh i) = true →
-      (magicSpec gl r).circ.prog.blk i = {magicWire gl r i} := fun i hi =>
-    blk_magicSpec gl r (lt_card_of_isInj gl r hi)
-  refine he.eq_zero_of_place (a := Fintype.card (WQ gl r)) (fun i => lt_card_of_isInj gl r)
-    (fun i hi => ⟨_, h2 i hi⟩) (fun i j hi hj hij => ?_) h1 (magicIn_norm gl r o)
-    (fun ξ hξ p hp => magicSpec_good gl r o hΦ ?_ p hp) hξ p hp
-  · rw [blk_magicSpec gl r hi, blk_magicSpec gl r hj, disjoint_singleton]
-    exact fun h => hij (Fin.ext (progWire_inj gl r hi hj h))
-  · refine (congrArg (fun Φ' => ξ ∈ ((magicSpec gl r).circ.withInput (magicIn gl r o)
-      (magicIn_norm gl r o)).runSpan Φ') (filter_congr fun j _ => ?_)).mp hξ
-    constructor
-    · rintro ⟨hj, i, hi, b, hb, b', hb', h⟩
-      rw [h2 j hj, mem_singleton] at hb
-      rw [h2 i (h1 i hi), mem_singleton] at hb'
-      subst hb hb'
-      exact .inr ⟨hj, i, hi, h1 i hi, h.symm⟩
-    · rintro (hj | ⟨hj, i, hi, hi', h⟩)
-      · have h3 := h2 j (h1 j hj) ▸ mem_singleton_self (magicWire gl r j)
-        exact ⟨h1 j hj, j, hj, _, h3, _, h3, rfl⟩
-      · exact ⟨hj, i, hi, _, h2 j hj ▸ mem_singleton_self _, _,
-          h2 i hi' ▸ mem_singleton_self _, h.symm⟩
+  exact he.eq_zero_of_place (a := Fintype.card (WQ gl r)) (fun i => lt_card_of_isInj gl r)
+    (fun i hi => ⟨_, blk_magicSpec gl r (lt_card_of_isInj gl r hi)⟩) (disjoint_blk_magicSpec gl r)
+    h1 (magicIn_norm gl r o)
+    (fun ξ hξ p hp => magicSpec_good gl r o hΦ ((reach_magicSpec gl r (e := e) h1) ▸ hξ) p hp)
+    hξ p hp
 
 /-- **The total amplitude of the fault paths of the program that are bad after every fault is spread
 over the raw magic states in its register**, if at most `m` raw magic states share a register and
@@ -343,11 +359,12 @@ theorem ampLE_towPlace (gl : List (RGate κ)) (r : ℕ) {k L : ℕ} {V : Type} [
     (Finset.ext fun j => by simp only [mem_filter]))
 
 /-- **Rounds and levels for a given precision** (Gottesman, Theorem 15.5 with Section 13.4), for the
-rate `ω` at the preparations of the raw magic states. -/
+rate `ω` at the preparations of the raw magic states and `N r` other locations in the program with
+`r` rounds. -/
 theorem exists_rounds_levels {p ω : ℝ} (hp0 : 0 ≤ p) (hω0 : 0 ≤ ω) (hω : 210 * ω ≤ 1 / 2)
-    (k n : ℕ) {ε : ℝ} (hε : 0 < ε) :
+    (k : ℕ) (N : ℕ → ℕ) {ε : ℝ} (hε : 0 < ε) :
     ∃ r L₀ : ℕ, ∀ L ≥ L₀, ∃ e : ℝ, e * (2 + 3 * e) ≤ ε ∧
-      (1 + p / 2 ^ (L + 1)) ^ locU r k n * (1 + malCost r ω) ^ k - 1 = e := by
+      (1 + p / 2 ^ (L + 1)) ^ N r * (1 + malCost r ω) ^ k - 1 = e := by
   set δ : ℝ := min ε 1 / 16 with hδ
   have hδ0 : 0 < δ := div_pos (lt_min hε one_pos) (by norm_num)
   have hδ1 : 16 * δ ≤ 1 := by rw [hδ]; linarith [min_le_right ε 1]
@@ -363,16 +380,16 @@ theorem exists_rounds_levels {p ω : ℝ} (hp0 : 0 ≤ p) (hω0 : 0 ≤ ω) (hω
         (pow_le_pow_of_le_one (by norm_num) (by norm_num) Nat.lt_two_pow_self.le)
     have h4 : (0 : ℝ) ≤ (210 * ω) ^ 2 ^ r := by positivity
     linarith [malCost_le r hω0 (by linarith)]
-  obtain ⟨L₀, hL₀⟩ := exists_level_mul_le (locU r k n) p (half_pos hδ0)
+  obtain ⟨L₀, hL₀⟩ := exists_level_mul_le (N r) p (half_pos hδ0)
   refine ⟨r, L₀, fun L hL => ⟨_, ?_, rfl⟩⟩
   have hc : 0 ≤ p / 2 ^ (L + 1) := by positivity
   have hY := malCost_nonneg r hω0
-  have he : (1 + p / 2 ^ (L + 1)) ^ locU r k n * (1 + malCost r ω) ^ k - 1 ≤ 2 * δ :=
+  have he : (1 + p / 2 ^ (L + 1)) ^ N r * (1 + malCost r ω) ^ k - 1 ≤ 2 * δ :=
     one_add_pow_mul_sub_one_le hc hY (by linarith [hL₀ L hL]) (by linarith)
-  have he0 : 0 ≤ (1 + p / 2 ^ (L + 1)) ^ locU r k n * (1 + malCost r ω) ^ k - 1 :=
+  have he0 : 0 ≤ (1 + p / 2 ^ (L + 1)) ^ N r * (1 + malCost r ω) ^ k - 1 :=
     sub_nonneg.2 (one_le_mul_of_one_le_of_one_le (one_le_pow₀ (by linarith))
       (one_le_pow₀ (by linarith)))
-  generalize (1 + p / 2 ^ (L + 1)) ^ locU r k n * (1 + malCost r ω) ^ k - 1 = e at he he0
+  generalize (1 + p / 2 ^ (L + 1)) ^ N r * (1 + malCost r ω) ^ k - 1 = e at he he0
   nlinarith
 
 /-- **Theorem 15.5 with raw magic states that share registers, for a given rate `ω'`** (Gottesman,
@@ -399,7 +416,8 @@ theorem exists_level_hamiltonian_tower_of_apart (hk : 0 < S.numLogical)
               (levSeq (towK hk t True) (L + 1) (towPlace (magicSpec gl r) L e)).circ b) h)))
           (wordLaw gl) ≤ ε := by
   have hp0 : 0 ≤ m * η := by positivity
-  obtain ⟨r, L₀, h⟩ := exists_rounds_levels hp0 h0 h1 gl.length (Fintype.card κ) hε
+  obtain ⟨r, L₀, h⟩ := exists_rounds_levels hp0 h0 h1 gl.length
+    (fun r => locU r gl.length (Fintype.card κ)) hε
   refine ⟨r, L₀, fun L hL V _ _ e he H _ _ _ n b Mh hM hη hm β ρ =>
     HamNoise.statDist_law_le_of_isRegular (fun Mh hη hm => ρ.statDist_law_le fun h₀ h2 => ?_)
       hM hη hm⟩

@@ -23,12 +23,12 @@ through the locations before `l` with the outcomes of the record.
 
 ## Main definitions
 
-* `Kit.ACircuit.ampS`: the amplitudes before the last locations.
+* `Kit.ACircuit.ampR`, `Kit.ACircuit.ampS`: the amplitudes before the last locations.
 * `Kit.ACircuit.HamModel.fam`: the fault-path operators on the initial states.
 
 ## Main statements
 
-* `Kit.ACircuit.op_mulVec_mem_ampS`: one location.
+* `Kit.ACircuit.op_mulVec_mem_ampR`: one location.
 * `Kit.ACircuit.HamModel.sum_fam_apply`: the fault-path operators sum to the evolution.
 * `Kit.ACircuit.HamModel.isSpanFamily_fam`: **Lemma 15.6 for any circuit over an alphabet**, with
   the rate `m η`.
@@ -52,20 +52,28 @@ namespace ACircuit
 variable {A : Alphabet Lb} {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B]
   (C : ACircuit A n B M Out)
 
-/-- **The amplitudes of the fault runs on `Φ` before the last locations `l`**: the amplitude is zero
-at the records with a cell of `l` that is not blank, and the slice at every record is a combination
-of the fault runs through the locations before `l` with the outcomes of the record. -/
-noncomputable def ampS (blank : C.Rec) (Φ : Finset (Fin (n + 2))) (l : List (Fin (n + 2))) :
-    Submodule ℂ (C.Rec × (B → Lb) → ℂ) where
+/-- **Amplitudes before the last locations `l`**, for subspaces `R v pre` of the vectors reached by
+the locations `pre` with the visible outcomes `v`: the amplitude is zero at the records with a cell
+of `l` that is not blank, and the slice at every record is a vector reached by the locations before
+`l` with the outcomes of the record. -/
+def ampR (blank : C.Rec)
+    (R : (∀ j, A.Ov (C.prog.sh j)) → List (Fin (n + 2)) → Submodule ℂ ((B → Lb) → ℂ))
+    (l : List (Fin (n + 2))) : Submodule ℂ (C.Rec × (B → Lb) → ℂ) where
   carrier := {ξ | ∀ o, ((∃ k ∈ l, o k ≠ blank k) → ∀ q, ξ (o, q) = 0) ∧
-    ∀ pre, pre ++ l = List.finRange (n + 2) → (fun q => ξ (o, q)) ∈
-      (C.prog.data.ops (· ∈ Φ) (C.visR o) pre C.m0).map C.onInput}
+    ∀ pre, pre ++ l = List.finRange (n + 2) → (fun q => ξ (o, q)) ∈ R (C.visR o) pre}
   add_mem' h h' o := ⟨fun hk q => by
       rw [Pi.add_apply, (h o).1 hk q, (h' o).1 hk q, add_zero],
     fun pre hp => Submodule.add_mem _ ((h o).2 pre hp) ((h' o).2 pre hp)⟩
   zero_mem' _ := ⟨fun _ _ => rfl, fun _ _ => Submodule.zero_mem _⟩
   smul_mem' c _ h o := ⟨fun hk q => by rw [Pi.smul_apply, (h o).1 hk q, smul_zero],
     fun pre hp => Submodule.smul_mem _ c ((h o).2 pre hp)⟩
+
+/-- **The amplitudes of the fault runs on `Φ` before the last locations `l`**: the slice at every
+record is a combination of the fault runs through the locations before `l` with the outcomes of the
+record. -/
+noncomputable def ampS (blank : C.Rec) (Φ : Finset (Fin (n + 2))) (l : List (Fin (n + 2))) :
+    Submodule ℂ (C.Rec × (B → Lb) → ℂ) :=
+  C.ampR blank (fun v pre => (C.prog.data.ops (· ∈ Φ) v pre C.m0).map C.onInput) l
 
 variable {C}
 
@@ -86,9 +94,10 @@ theorem eq_take_of_append {i : Fin (n + 2)} {pre l : List (Fin (n + 2))}
 
 /-- The slice of a controlled operator at a location with a blank cell: its block from the blank
 cell to the outcome of the record, placed on the systems of the location. -/
-theorem slice_op_mulVec {time : Fin (n + 2) → ℕ} {blank : C.Rec} {Φ : Finset (Fin (n + 2))}
+theorem slice_op_mulVec {time : Fin (n + 2) → ℕ} {blank : C.Rec}
+    {R : (∀ j, A.Ov (C.prog.sh j)) → List (Fin (n + 2)) → Submodule ℂ ((B → Lb) → ℂ)}
     {i : Fin (n + 2)} {l : List (Fin (n + 2))} {ξ : C.Rec × (B → Lb) → ℂ}
-    (hξ : ξ ∈ C.ampS blank Φ (i :: l)) (N : C.Rec → Matrix (C.LocSp i) (C.LocSp i) ℂ)
+    (hξ : ξ ∈ C.ampR blank R (i :: l)) (N : C.Rec → Matrix (C.LocSp i) (C.LocSp i) ℂ)
     (o : C.Rec) :
     (fun q => ((C.locCell time blank i).op N *ᵥ ξ) (o, q)) =
       lift (C.prog.pos i) (Matrix.of fun x y => N (C.earlier time blank i o) (o i, x) (blank i, y))
@@ -101,16 +110,23 @@ theorem slice_op_mulVec {time : Fin (n + 2) → ℕ} {blank : C.Rec} {Φ : Finse
       rwa [Function.update_self]⟩ (Function.extend (C.prog.pos i) y q)
     exact (congrArg (_ * ·) h).trans (mul_zero _)
 
-/-- **One location of a run.** A controlled operator at a location whose block from the blank cell
-to every outcome is one the location may perform, with this outcome and with the parameter chosen
-from the record, maps the amplitudes before the location to those after it. -/
-theorem op_mulVec_mem_ampS {time : Fin (n + 2) → ℕ} {blank : C.Rec} {Φ : Finset (Fin (n + 2))}
-    {i : Fin (n + 2)} {pre l : List (Fin (n + 2))} (hl : pre ++ i :: l = List.finRange (n + 2))
+/-- **One location of a run, for any subspaces of reached vectors.** Let `R v pre` depend only on
+the outcomes at `pre`, and let the operators that the location `i`, faulty or not, may perform map
+`R v pre` into `R v (pre ++ [i])`. A controlled operator at the location whose block from the blank
+cell to every outcome is such an operator maps the amplitudes before the location to those after
+it. -/
+theorem op_mulVec_mem_ampR {time : Fin (n + 2) → ℕ} {blank : C.Rec}
+    {R : (∀ j, A.Ov (C.prog.sh j)) → List (Fin (n + 2)) → Submodule ℂ ((B → Lb) → ℂ)}
+    {i : Fin (n + 2)} {F : Prop} {pre l : List (Fin (n + 2))}
+    (hl : pre ++ i :: l = List.finRange (n + 2))
+    (hR : ∀ v v', (∀ k ∈ pre, v k = v' k) → R v pre = R v' pre)
+    (hstep : ∀ v, ∀ L ∈ locSp (C.prog.sh i) F (C.prog.sel i (C.prog.data.memL v pre C.m0)) (v i),
+      ∀ x ∈ R v pre, lift (C.prog.pos i) L *ᵥ x ∈ R v (pre ++ [i]))
     {N : C.Rec → Matrix (C.LocSp i) (C.LocSp i) ℂ}
     (hN : ∀ o : C.Rec, (Matrix.of fun x y => N (C.earlier time blank i o) (o i, x) (blank i, y)) ∈
-      locSp (C.prog.sh i) (i ∈ Φ) (C.selAt i o) (C.visR o i))
-    {ξ : C.Rec × (B → Lb) → ℂ} (hξ : ξ ∈ C.ampS blank Φ (i :: l)) :
-    (C.locCell time blank i).op N *ᵥ ξ ∈ C.ampS blank Φ l := by
+      locSp (C.prog.sh i) F (C.selAt i o) (C.visR o i))
+    {ξ : C.Rec × (B → Lb) → ℂ} (hξ : ξ ∈ C.ampR blank R (i :: l)) :
+    (C.locCell time blank i).op N *ᵥ ξ ∈ C.ampR blank R l := by
   have hnd := List.nodup_finRange (n + 2)
   rw [← hl, List.nodup_append, List.nodup_cons] at hnd
   intro o
@@ -127,28 +143,44 @@ theorem op_mulVec_mem_ampS {time : Fin (n + 2) → ℕ} {blank : C.Rec} {Φ : Fi
       refine List.append_cancel_right (bs := l) ?_
       rw [hp, ← hl]
       simp
-    obtain ⟨L, hL, e⟩ := (hξ (Function.update o i (blank i))).2 pre hl
-    have hv : C.prog.data.ops (· ∈ Φ) (C.visR (Function.update o i (blank i))) pre C.m0 =
-        C.prog.data.ops (· ∈ Φ) (C.visR o) pre C.m0 :=
-      LocData.ops_congr _ _ (fun k hk => congrArg (A.vis _) (Function.update_of_ne
-        (fun e => hnd.2.2 k hk i List.mem_cons_self e) _ _)) _
-    have hL' : L ∈ C.prog.data.ops (· ∈ Φ) (C.visR o) pre C.m0 := hv ▸ hL
-    rw [slice_op_mulVec hξ N o, ← e]
-    refine ⟨lift (C.prog.pos i) (Matrix.of fun x y =>
-      N (C.earlier time blank i o) (o i, x) (blank i, y)) * L, ?_, ?_⟩
-    · rw [hpre]
-      refine (LocData.ops_append C.prog.data (· ∈ Φ) (C.visR o) pre [i] C.m0).symm ▸
-        Submodule.mul_mem_mul ?_ hL'
-      refine (congrArg (lift (C.prog.pos i) _ ∈ ·) (one_mul (Submodule.map
-        (liftA (C.prog.pos i)).toLinearMap (locSp (C.prog.sh i) (i ∈ Φ)
-          (C.prog.sel i (C.prog.data.memL (C.visR o) pre C.m0)) (C.visR o i))))).mpr
-        (Submodule.mem_map_of_mem ?_)
-      have hs : C.prog.sel i (C.prog.data.memL (C.visR o) pre C.m0) = C.selAt i o := by
-        rw [eq_take_of_append hl]
-        rfl
-      rw [hs]
-      exact hN o
-    · exact (mulVec_mulVec _ _ _).symm
+    have hx := (hξ (Function.update o i (blank i))).2 pre hl
+    rw [hR (C.visR (Function.update o i (blank i))) (C.visR o) fun k hk =>
+      congrArg (A.vis _) (Function.update_of_ne
+        (fun e => hnd.2.2 k hk i List.mem_cons_self e) _ _)] at hx
+    have hs : C.prog.sel i (C.prog.data.memL (C.visR o) pre C.m0) = C.selAt i o := by
+      rw [eq_take_of_append hl]
+      rfl
+    rw [slice_op_mulVec hξ N o, hpre]
+    exact hstep _ _ (hs.symm ▸ hN o) _ hx
+
+/-- The runs through a list followed by one location. -/
+theorem lift_mul_mem_ops {Φ : Finset (Fin (n + 2))} {v : ∀ j, A.Ov (C.prog.sh j)}
+    {pre : List (Fin (n + 2))} {i : Fin (n + 2)} {m : M}
+    {L : Matrix (Fin (A.ar (C.prog.sh i)) → Lb) (Fin (A.ar (C.prog.sh i)) → Lb) ℂ}
+    (hL : L ∈ locSp (C.prog.sh i) (i ∈ Φ) (C.prog.sel i (C.prog.data.memL v pre m)) (v i))
+    {N : Matrix (B → Lb) (B → Lb) ℂ} (hN : N ∈ C.prog.data.ops (· ∈ Φ) v pre m) :
+    lift (C.prog.pos i) L * N ∈ C.prog.data.ops (· ∈ Φ) v (pre ++ [i]) m := by
+  refine (LocData.ops_append C.prog.data (· ∈ Φ) v pre [i] m).symm ▸ Submodule.mul_mem_mul ?_ hN
+  exact (congrArg (lift (C.prog.pos i) _ ∈ ·) (one_mul (Submodule.map
+    (liftA (C.prog.pos i)).toLinearMap (locSp (C.prog.sh i) (i ∈ Φ)
+      (C.prog.sel i (C.prog.data.memL v pre m)) (v i))))).mpr (Submodule.mem_map_of_mem hL)
+
+/-- The vectors reached from the input state depend only on the outcomes of the locations passed. -/
+theorem ops_input_congr (Φ : Finset (Fin (n + 2))) (pre : List (Fin (n + 2)))
+    (v v' : ∀ j, A.Ov (C.prog.sh j)) (h : ∀ k ∈ pre, v k = v' k) :
+    (C.prog.data.ops (· ∈ Φ) v pre C.m0).map C.onInput =
+      (C.prog.data.ops (· ∈ Φ) v' pre C.m0).map C.onInput :=
+  congrArg (Submodule.map C.onInput) (LocData.ops_congr _ _ h _)
+
+/-- The vectors reached from the input state, after one location more. -/
+theorem lift_mulVec_mem_ops_input (Φ : Finset (Fin (n + 2))) (pre : List (Fin (n + 2)))
+    (i : Fin (n + 2)) (v : ∀ j, A.Ov (C.prog.sh j)) :
+    ∀ L ∈ locSp (C.prog.sh i) (i ∈ Φ) (C.prog.sel i (C.prog.data.memL v pre C.m0)) (v i),
+      ∀ x ∈ (C.prog.data.ops (· ∈ Φ) v pre C.m0).map C.onInput,
+        lift (C.prog.pos i) L *ᵥ x ∈
+          (C.prog.data.ops (· ∈ Φ) v (pre ++ [i]) C.m0).map C.onInput := by
+  rintro L hL _ ⟨N, hN, rfl⟩
+  exact ⟨lift (C.prog.pos i) L * N, lift_mul_mem_ops hL hN, (mulVec_mulVec _ _ _).symm⟩
 
 namespace HamModel
 
@@ -186,6 +218,46 @@ theorem initA_mem_ampS (Φ : Finset (Fin (n + 2))) :
     · refine (show (fun q => Mh.initA (o, q)) = 0 from funext fun q => ite_eq_right ho) ▸
         Submodule.zero_mem _
 
+section Step
+
+variable {Mh} {R : (∀ j, A.Ov (C.prog.sh j)) → List (Fin (n + 2)) → Submodule ℂ ((B → Lb) → ℂ)}
+  {i : Fin (n + 2)} {pre l : List (Fin (n + 2))}
+
+variable (Mh) in
+/-- **The ideal evolution of a location** maps the amplitudes before it to those after it. -/
+theorem idealOp_mulVec_mem_ampR (Φ : Finset (Fin (n + 2)))
+    (hl : pre ++ i :: l = List.finRange (n + 2))
+    (hR : ∀ v v', (∀ k ∈ pre, v k = v' k) → R v pre = R v' pre)
+    (hstep : ∀ v, ∀ L ∈ locSp (C.prog.sh i) (i ∈ Φ)
+      (C.prog.sel i (C.prog.data.memL v pre C.m0)) (v i),
+        ∀ x ∈ R v pre, lift (C.prog.pos i) L *ᵥ x ∈ R v (pre ++ [i]))
+    {ξ : C.Rec × (B → Lb) → ℂ} (hξ : ξ ∈ C.ampR Mh.blank R (i :: l)) :
+    Mh.2.val.idealOp i *ᵥ ξ ∈ C.ampR Mh.blank R l := by
+  rw [HamNoise.HamModel.idealOp, Cell.op_mapCtl]
+  refine op_mulVec_mem_ampR hl hR hstep
+    (fun o => Submodule.subset_span (Or.inr ⟨o i, rfl, ?_⟩)) hξ
+  ext x y
+  have hs : C.selAt i (C.earlier Mh.time Mh.blank i o) = C.selAt i o :=
+    Mh.causal i _ _ fun j hj => ite_eq_left hj
+  rw [of_apply, hs]
+  exact Mh.2.val.k_ideal i _ _ x y
+
+variable (Mh) in
+/-- **Every operator at a faulty location** maps the amplitudes before it to those after it. -/
+theorem mulVec_mem_ampR {Φ : Finset (Fin (n + 2))} (hl : pre ++ i :: l = List.finRange (n + 2))
+    (hR : ∀ v v', (∀ k ∈ pre, v k = v' k) → R v pre = R v' pre)
+    (hstep : ∀ v, ∀ L ∈ locSp (C.prog.sh i) (i ∈ Φ)
+      (C.prog.sel i (C.prog.data.memL v pre C.m0)) (v i),
+        ∀ x ∈ R v pre, lift (C.prog.pos i) L *ᵥ x ∈ R v (pre ++ [i])) (hi : i ∈ Φ)
+    {N : Matrix (C.Rec × (B → Lb)) (C.Rec × (B → Lb)) ℂ} (hN : N ∈ C.locAlg Mh.time Mh.blank i)
+    {ξ : C.Rec × (B → Lb) → ℂ} (hξ : ξ ∈ C.ampR Mh.blank R (i :: l)) :
+    N *ᵥ ξ ∈ C.ampR Mh.blank R l := by
+  obtain ⟨N, rfl⟩ := hN
+  exact op_mulVec_mem_ampR hl hR hstep
+    (fun o => by rw [locSp_of_fault hi]; exact Submodule.mem_top) hξ
+
+end Step
+
 /-- **The form of the fault paths** (eq. (15.59)): the operator of `Φ` performs the ideal circuit
 outside `Φ`, so its values on the initial states have the amplitudes of the fault runs on `Φ`. -/
 theorem fam_mem_tensSp (Φ : Finset (Fin (n + 2))) (h₀ : H) :
@@ -197,15 +269,9 @@ theorem fam_mem_tensSp (Φ : Finset (Fin (n + 2))) (h₀ : H) :
       (LocData.ops_mono _ (fun _ hi => h hi) _ _ _) ((hξ o).2 pre hp)⟩)
     (fun Φ pre i l hl hi ξ hξ => ?_) (fun Φ pre i l hl hi N hN ξ hξ => ?_)
     (fun Φ => tensV_mem_tensSp (Mh.initA_mem_ampS Φ) h₀) Φ
-  · rw [HamNoise.HamModel.idealOp, Cell.op_mapCtl]
-    refine op_mulVec_mem_ampS hl (fun o => Submodule.subset_span (Or.inr ⟨o i, rfl, ?_⟩)) hξ
-    ext x y
-    have hs : C.selAt i (C.earlier Mh.time Mh.blank i o) = C.selAt i o :=
-      Mh.causal i _ _ fun j hj => ite_eq_left hj
-    rw [of_apply, hs]
-    exact Mh.2.val.k_ideal i _ _ x y
-  · obtain ⟨N, rfl⟩ := hN
-    exact op_mulVec_mem_ampS hl (fun o => by rw [locSp_of_fault hi]; exact Submodule.mem_top) hξ
+  · exact Mh.idealOp_mulVec_mem_ampR Φ hl (ops_input_congr Φ pre)
+      (lift_mulVec_mem_ops_input Φ pre i) hξ
+  · exact Mh.mulVec_mem_ampR hl (ops_input_congr Φ pre) (lift_mulVec_mem_ops_input Φ pre i) hi hN hξ
 
 /-- **Lemma 15.6 for any circuit over an alphabet of gates** (Gottesman, eqs. (15.59)-(15.61)): a
 Hamiltonian model with coupling terms of norm at most `η`, at most `m` of them at each location,

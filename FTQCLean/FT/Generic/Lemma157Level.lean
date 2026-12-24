@@ -25,6 +25,7 @@ filter for the number of faults up to the gadget, if the location is good.
 
 ## Main statements
 
+* `Kit.covers_bd`: the bad locations of a fault path cover it.
 * `Kit.tot_add_le`, `Kit.card_eF_le_lead`: the faults of the gadgets around a good location.
 * `Kit.gad_step`: the step of the gadget of a location.
 * `Kit.ec_step`: the step of an EC gadget.
@@ -108,8 +109,18 @@ theorem tot_add_le {j : Fin (n + 2)} (hj : j ∉ Bd K C t F') :
   rw [h1, h2] at h
   exact h
 
-theorem tot_le {j : Fin (n + 2)} (hj : j ∉ Bd K C t F') : tot K C F' j ≤ t :=
-  (Nat.le_add_right _ _).trans (tot_add_le K C t F' hj)
+/-- **A set of locations that covers the fault path**: the extended rectangles of the other
+locations, truncated at the set, have at most `t` faults. The bad locations of the fault path are
+such a set. -/
+def Covers (D : Finset (Fin (n + 2))) : Prop :=
+  ∀ j ∉ D, tot K C F' j + nFaults F' (keptList (K.ce C) C.layout D j) ≤ t
+
+theorem covers_bd : Covers K C t F' (Bd K C t F') := fun _ hj => tot_add_le K C t F' hj
+
+variable {K C t F'} in
+theorem tot_le {D : Finset (Fin (n + 2))} (hD : Covers K C t F' D) {j : Fin (n + 2)}
+    (hj : j ∉ D) : tot K C F' j ≤ t :=
+  (Nat.le_add_right _ _).trans (hD j hj)
 
 /-- The faults of an EC gadget in front of a good location. -/
 theorem card_eF_le_lead (k : Layout.ULink C.blk) :
@@ -118,17 +129,21 @@ theorem card_eF_le_lead (k : Layout.ULink C.blk) :
   exact single_le_sum (f := fun k => nFaults F' (ecList (K.level C).e k)) (fun _ _ => Nat.zero_le _)
     (mem_filter.2 ⟨mem_univ k, rfl, rfl⟩)
 
-theorem lead_le {u : Fin (n + 2)} (hu : u ∉ Bd K C t F') {b : B} (hb : b ∈ C.blk u) :
+variable {K C t F'} in
+theorem lead_le {D : Finset (Fin (n + 2))} (hD : Covers K C t F' D) {u : Fin (n + 2)}
+    (hu : u ∉ D) {b : B} (hb : b ∈ C.blk u) :
     lead K C F' u b ≤ t := by
   obtain ⟨c, -, rfl⟩ := mem_map.1 hb
-  refine le_trans ?_ (tot_le K C t F' hu)
+  refine le_trans ?_ (tot_le hD hu)
   exact (single_le_sum (f := fun c => lead K C F' u (C.prog.pos u c)) (fun _ _ => Nat.zero_le _)
     (mem_univ c)).trans (Nat.le_add_right _ _)
 
+variable {K C t F'} in
 /-- The faults of an EC gadget between two good locations. -/
-theorem tot_add_card_eF_le (k : Layout.ULink C.blk) (h1 : k.val.1 ∉ Bd K C t F')
-    (h2 : C.layout.W.cons k ∉ Bd K C t F') : tot K C F' k.val.1 + #(eF K C F' k) ≤ t := by
-  refine le_trans (Nat.add_le_add_left ?_ _) (tot_add_le K C t F' h1)
+theorem tot_add_card_eF_le {D : Finset (Fin (n + 2))} (hD : Covers K C t F' D)
+    (k : Layout.ULink C.blk) (h1 : k.val.1 ∉ D)
+    (h2 : C.layout.W.cons k ∉ D) : tot K C F' k.val.1 + #(eF K C F' k) ≤ t := by
+  refine le_trans (Nat.add_le_add_left ?_ _) (hD _ h1)
   rw [← card_eF]
   refine card_le_card fun x hx => ?_
   obtain ⟨hx, hxk⟩ := mem_filter.1 hx
@@ -178,12 +193,14 @@ theorem fu_cons {C : ACircuit A' n B M Out} (k : Layout.ULink C.blk) :
 
 /-! ### The blocks and the filters between the gadgets -/
 
+variable (D : Finset (Fin (n + 2)))
+
 /-- The blocks whose next location, from the time `k` on, is bad. -/
-def Pk (k : ℕ) (b : B) : Prop := ∃ u, FU C k b u ∧ u ∈ Bd K C t F'
+def Pk (k : ℕ) (b : B) : Prop := ∃ u, FU C k b u ∧ u ∈ D
 
 /-- The filters passed at the time `k`: on the blocks whose next location is good, that for the
 number of faults of the last EC gadget. -/
-def Rk (k : ℕ) (b : B) (r : ℕ) : Prop := ∃ u, FU C k b u ∧ u ∉ Bd K C t F' ∧ r = lead K C F' u b
+def Rk (k : ℕ) (b : B) (r : ℕ) : Prop := ∃ u, FU C k b u ∧ u ∉ D ∧ r = lead K C F' u b
 
 variable {C} in
 /-- The EC gadget of the block `b` after `j` has not run before that of the index `c`. -/
@@ -191,12 +208,12 @@ def Pend (C : ACircuit A' n B M Out) (j : Fin (n + 2)) (c : ℕ) (b : B) : Prop 
   ∃ c' : Fin (A'.ar (C.prog.sh j)), c ≤ c'.val ∧ C.prog.pos j c' = b
 
 /-- The blocks carrying an operator before the EC gadget of the index `c` after `j`. -/
-def Pj (j : Fin (n + 2)) (c : ℕ) (b : B) : Prop := ¬ Pend C j c b ∧ Pk K C t F' (j.val + 1) b
+def Pj (j : Fin (n + 2)) (c : ℕ) (b : B) : Prop := ¬ Pend C j c b ∧ Pk C D (j.val + 1) b
 
 /-- The filters passed before the EC gadget of the index `c` after `j`. -/
 def Rj (j : Fin (n + 2)) (c : ℕ) (b : B) (r : ℕ) : Prop :=
-  (¬ Pend C j c b ∧ Rk K C t F' (j.val + 1) b r) ∨
-    (Pend C j c b ∧ j ∉ Bd K C t F' ∧ r = tot K C F' j)
+  (¬ Pend C j c b ∧ Rk K C F' D (j.val + 1) b r) ∨
+    (Pend C j c b ∧ j ∉ D ∧ r = tot K C F' j)
 
 omit [DecidableEq Out] in
 theorem pend_zero_iff {C : ACircuit A' n B M Out} {j : Fin (n + 2)} {b : B} :
@@ -226,33 +243,33 @@ theorem ops_congr {V Mm I : Type} [Fintype V] [DecidableEq V] (D : LocData A V M
     D.ops F v l m = D.ops G v l m := by
   rw [show F = G from funext fun i => propext (h i)]
 
-variable [Inhabited Lb] {K C t F'} (hec : K.ECFT t)
-  (hK : ∀ j p, j ∉ Bd K C t F' → K.GadFTAt t (C.prog.sh j) p ∨
+variable [Inhabited Lb] {K C t F' D} (hD : Covers K C t F' D) (hec : K.ECFT t)
+  (hK : ∀ j p, j ∉ D → K.GadFTAt t (C.prog.sh j) p ∨
     #(gF K C F' j) = 0 ∧ K.GadFT0 t (C.prog.sh j) p)
   (v : ∀ x, A.Ov ((K.cdata C).sh x))
   {V V' : Submodule ℂ ((B → Lb') → ℂ)}
 
-include hK in
+include hD hK in
 /-- **The step of the gadget of `j`** (GPP and GCP). -/
 theorem gad_step (j : Fin (n + 2)) (m : M × (B → Sc))
-    (hV : ∀ N ∈ locSp (C.prog.sh j) (j ∈ Bd K C t F') (C.prog.sel j m.1) (K.dvis C v j),
+    (hV : ∀ N ∈ locSp (C.prog.sh j) (j ∈ D) (C.prog.sel j m.1) (K.dvis C v j),
       ∀ w ∈ V, lift (C.prog.pos j) N *ᵥ w ∈ V')
     {N : Matrix (B × W → Lb) (B × W → Lb) ℂ}
     (hN : N ∈ (K.cdata C).ops (Fc K C F') v (K.gadL C j) m)
     {x : (B → Lb') × (B → Rb) → ℂ}
-    (hx : x ∈ Inv K.code V (Pk K C t F' j.val) (Rk K C t F' j.val)) :
-    bdec K.code N *ᵥ x ∈ Inv K.code V' (Pj K C t F' j 0) (Rj K C t F' j 0) := by
+    (hx : x ∈ Inv K.code V (Pk C D j.val) (Rk K C F' D j.val)) :
+    bdec K.code N *ᵥ x ∈ Inv K.code V' (Pj C D j 0) (Rj K C F' D j 0) := by
   rw [ops_gadL] at hN
   obtain ⟨N₀, hN₀, rfl⟩ := hN
   change bdec K.code (lift _ N₀) *ᵥ x ∈ _
   rw [bdec_lift]
-  have hPj : ∀ b, b ∉ univ.map (C.prog.pos j) → Pk K C t F' j.val b → Pj K C t F' j 0 b :=
+  have hPj : ∀ b, b ∉ univ.map (C.prog.pos j) → Pk C D j.val b → Pj C D j 0 b :=
     fun b hb ⟨u, hu, hu'⟩ => ⟨fun h => hb (pend_zero_iff.1 h), u, hu.succ hb, hu'⟩
-  have hRj : ∀ b r, b ∉ univ.map (C.prog.pos j) → Rk K C t F' (j.val + 1) b r →
-      Rk K C t F' j.val b r := fun b r hb ⟨u, hu, hu'⟩ => ⟨u, hu.of_succ hb, hu'⟩
+  have hRj : ∀ b r, b ∉ univ.map (C.prog.pos j) → Rk K C F' D (j.val + 1) b r →
+      Rk K C F' D j.val b r := fun b r hb ⟨u, hu, hu'⟩ => ⟨u, hu.of_succ hb, hu'⟩
   have hfu : ∀ c, FU C j.val (C.prog.pos j c) j := fun c =>
     ⟨le_rfl, mem_map_of_mem _ (mem_univ c), fun u' h1 h2 => absurd h2 (Fin.not_lt.2 h1)⟩
-  by_cases hj : j ∈ Bd K C t F'
+  by_cases hj : j ∈ D
   · have hM := mem_prodSub_single (Fo := (1 : Matrix (Fin (A'.ar (C.prog.sh j)) → Rb) _ ℂ))
       (M := bdec K.code N₀) (by rw [one_kronecker_one, Matrix.one_mul])
     refine inv_step (C.prog.pos j) (Fi := 1) (by rwa [one_kronecker_one, Matrix.mul_one])
@@ -265,7 +282,7 @@ theorem gad_step (j : Fin (n + 2)) (m : M × (B → Sc))
       · exact absurd hj h2
   · have hM := K.mem_prodSub_of_or (hK j (C.prog.sel j m.1) hj)
       (fun i => v (.inl ⟨j, i⟩)) (fun c => m.2 (C.prog.pos j c))
-      (fun c => lead K C F' j (C.prog.pos j c)) (tot_le K C t F' hj)
+      (fun c => lead K C F' j (C.prog.pos j c)) (tot_le hD hj)
       ((ops_congr _ (fun i => by simp [gF]) _ _ _).le hN₀)
     rw [fin_memL_eq_dvis] at hM
     refine inv_step (C.prog.pos j) hM (fun u hu => lift_gFilt_mulVec _ _ fun c =>
@@ -280,25 +297,25 @@ theorem gad_step (j : Fin (n + 2)) (m : M × (B → Sc))
       · obtain ⟨c, -, hc⟩ := h1
         exact Or.inr ⟨c, hc, place1_mul_gFilt (fun _ => tot K C F' j) c⟩
 
-include hec in
+include hD hec in
 /-- **The step of the EC gadget after `j` on its block with index `c`** (ECRP and ECCP). -/
 theorem ec_step (j : Fin (n + 2)) (c : Fin (A'.ar (C.prog.sh j))) (m : M × (B → Sc))
-    (hV : j ∈ Bd K C t F' → ∀ (N : Matrix (Fin (A'.ar (C.prog.sh j)) → Lb') _ ℂ), ∀ w ∈ V,
+    (hV : j ∈ D → ∀ (N : Matrix (Fin (A'.ar (C.prog.sh j)) → Lb') _ ℂ), ∀ w ∈ V,
       lift (C.prog.pos j) N *ᵥ w ∈ V)
     {N : Matrix (B × W → Lb) (B × W → Lb) ℂ}
     (hN : N ∈ (K.cdata C).ops (Fc K C F') v (K.ecAtL C j c) m)
     {x : (B → Lb') × (B → Rb) → ℂ}
-    (hx : x ∈ Inv K.code V (Pj K C t F' j c.val) (Rj K C t F' j c.val)) :
-    bdec K.code N *ᵥ x ∈ Inv K.code V (Pj K C t F' j (c.val + 1)) (Rj K C t F' j (c.val + 1)) := by
+    (hx : x ∈ Inv K.code V (Pj C D j c.val) (Rj K C F' D j c.val)) :
+    bdec K.code N *ᵥ x ∈ Inv K.code V (Pj C D j (c.val + 1)) (Rj K C F' D j (c.val + 1)) := by
   set b := C.prog.pos j c with hb
   have hpb : Pend C j c.val b := ⟨c, le_rfl, rfl⟩
-  have hPmono : ∀ b', Pj K C t F' j c.val b' → Pj K C t F' j (c.val + 1) b' :=
+  have hPmono : ∀ b', Pj C D j c.val b' → Pj C D j (c.val + 1) b' :=
     fun b' h => ⟨fun h' => h.1 (pend_succ_iff.1 h').2, h.2⟩
-  have hRne : ∀ b' r, b' ≠ b → Rj K C t F' j (c.val + 1) b' r → Rj K C t F' j c.val b' r := by
+  have hRne : ∀ b' r, b' ≠ b → Rj K C F' D j (c.val + 1) b' r → Rj K C F' D j c.val b' r := by
     rintro b' r hne (⟨h1, h2⟩ | ⟨h1, h2⟩)
     · exact Or.inl ⟨fun h => h1 (pend_succ_iff.2 ⟨hne, h⟩), h2⟩
     · exact Or.inr ⟨(pend_succ_iff.1 h1).2, h2⟩
-  have hRb : ∀ r, Rj K C t F' j (c.val + 1) b r → Rk K C t F' (j.val + 1) b r := by
+  have hRb : ∀ r, Rj K C F' D j (c.val + 1) b r → Rk K C F' D (j.val + 1) b r := by
     rintro r (⟨-, h2⟩ | ⟨h1, -⟩)
     · exact h2
     · exact absurd rfl (pend_succ_iff.1 h1).1
@@ -330,7 +347,7 @@ theorem ec_step (j : Fin (n + 2)) (c : Fin (A'.ar (C.prog.sh j))) (m : M × (B �
     rfl
   rw [h1, bdec_lift, bdec_unit]
   have hfu : FU C (j.val + 1) b (C.layout.W.cons k) := fu_cons k
-  by_cases hu : C.layout.W.cons k ∈ Bd K C t F'
+  by_cases hu : C.layout.W.cons k ∈ D
   · refine inv_step_ec_bad pos _ ⟨fun h => (pend_succ_iff.1 h).1 rfl, _, hfu, hu⟩ hPmono
       (fun b' r h => ?_) hx
     have hbb : b' ≠ b := fun hbb => by
@@ -341,9 +358,9 @@ theorem ec_step (j : Fin (n + 2)) (c : Fin (A'.ar (C.prog.sh j))) (m : M × (B �
   have hEC := ECFT.isECb_of_mem_ops K hec (F := eF K C F' k) (fun i => v (.inr (k, i)))
     (m.2 k.val.2) ((ops_congr _ (fun i => by simp [eF]) _ _ _).le hN₀)
   have hs : #(eF K C F' k) ≤ lead K C F' (C.layout.W.cons k) b := card_eF_le_lead K C F' k
-  have hst : #(eF K C F' k) ≤ t := hs.trans (lead_le K C t F' hu hfu.2.1)
-  have hR : ∀ b' r, Rj K C t F' j (c.val + 1) b' r →
-      (b' ∉ univ.map pos ∧ Rj K C t F' j c.val b' r) ∨ ∃ a, pos a = b' ∧
+  have hst : #(eF K C F' k) ≤ t := hs.trans (lead_le hD hu hfu.2.1)
+  have hR : ∀ b' r, Rj K C F' D j (c.val + 1) b' r →
+      (b' ∉ univ.map pos ∧ Rj K C F' D j c.val b' r) ∨ ∃ a, pos a = b' ∧
         BlockCode.place1 a (K.code.filt r) *
           K.code.gFilt (univ : Finset Unit) (fun _ => #(eF K C F' k)) =
         K.code.gFilt (univ : Finset Unit) (fun _ => #(eF K C F' k)) := fun b' r h => by
@@ -361,7 +378,7 @@ theorem ec_step (j : Fin (n + 2)) (c : Fin (A'.ar (C.prog.sh j))) (m : M × (B �
     · exact Or.inl ⟨fun h' => hbb ((hpos b').1 h'), hRne b' r hbb h⟩
   set X := K.code.D * N₀ * K.code.Dᴴ with hX
   have hcrp := hEC.ecrp hst
-  by_cases hj : j ∈ Bd K C t F'
+  by_cases hj : j ∈ D
   · have hM := mem_prodSub_single
       (Fo := K.code.gFilt (univ : Finset Unit) fun _ => #(eF K C F' k))
       (M := X.submatrix (uE Lb' Rb) (uE Lb' Rb)) (by
@@ -373,7 +390,7 @@ theorem ec_step (j : Fin (n + 2)) (c : Fin (A'.ar (C.prog.sh j))) (m : M × (B �
     have h2 : pos = κ.trans (C.prog.pos j) := rfl
     rw [h2, lift_trans]
     exact hV hj _ w hw
-  · obtain ⟨Y, hY⟩ := hEC.eccp (tot K C F' j) (tot_add_card_eF_le K C t F' k hj hu)
+  · obtain ⟨Y, hY⟩ := hEC.eccp (tot K C F' j) (tot_add_card_eF_le hD k hj hu)
     have : Nonempty Lb' := K.code.nonempty_logical
     have hY2 : K.code.filt #(eF K C F' k) * Y = Y := by
       refine HilbertStrip.eq_of_kronecker_eq_left (one_ne_zero (α := Matrix Lb' Lb' ℂ)) ?_

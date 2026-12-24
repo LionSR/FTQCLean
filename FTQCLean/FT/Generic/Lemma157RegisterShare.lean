@@ -27,6 +27,7 @@ location.
 ## Main statements
 
 * `Kit.block_mem_ops_of_reach`: the operators of the runs through the beginning of the circuit.
+* `Kit.KSpec.block_mem_ops_place`: the operators of the runs through the circuit on registers.
 * `Kit.KSpec.Apart.eq_zero_of_place`: **if the fault runs of the given circuit on the larger fault
   path give the outcome `o`, so do those of the circuit on registers on the given one.**
 
@@ -298,23 +299,20 @@ noncomputable def reach (Φ : Finset (Fin (s.n + 2))) : Finset (Fin (s.n + 2)) :
 
 variable {s e fr} {Φ Φ' : Finset (Fin (s.n + 2))}
 
-/-- **The fault runs of the circuit on registers at a basis state of the free places** are
-combinations of fault runs of the given circuit with the fault path `Φ'`, if the locations before
-the position `a` act on disjoint systems, `Φ'` contains `Φ` and lies before `a`, and the systems of
-the locations in `Φ'` are the systems in the registers of the locations in `Φ`. -/
-theorem slice_mem_runSpan_of_reach {a : ℕ} (ha : ∀ i ∈ Φ', i.val < a)
+/-- **The blocks of the runs through the circuit on registers** are combinations of runs through the
+given circuit with the fault path `Φ'`, if the locations before the position `a` act on disjoint
+systems, `Φ'` contains `Φ` and lies before `a`, and the systems of the locations in `Φ'` are the
+systems in the registers of the locations in `Φ`. -/
+theorem block_mem_ops_place {a : ℕ} (ha : ∀ i ∈ Φ', i.val < a)
     (hd : ∀ i j : Fin (s.n + 2), i.val < a → j.val < a → i ≠ j →
       Disjoint (s.circ.prog.blk i) (s.circ.prog.blk j)) (hΦ : Φ ⊆ Φ')
     (h1 : ∀ i ∈ Φ, ∀ b, (e b).1 ∈ (s.place e).circ.prog.blk i → ∃ j ∈ Φ', b ∈ s.circ.prog.blk j)
     (h2 : ∀ j ∈ Φ', ∀ b ∈ s.circ.prog.blk j, ∃ i ∈ Φ, (e b).1 ∈ (s.place e).circ.prog.blk i)
-    {ψ : (s.B → Lb) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
-    {ξ : (s.place e).circ.Rec × (V → lam → Lb) → ℂ}
-    (hξ : ξ ∈ ((s.place e).circ.withInput (placeInput e ψ) (placeInput_norm e hψ)).runSpan Φ)
-    (z : Free e → Lb) : (fun q : s.circ.Rec × (s.B → Lb) =>
-      ξ (q.1, (splitAt e Lb).symm (q.2, z))) ∈ (s.circ.withInput ψ hψ).runSpan Φ' := by
+    (v : ∀ i, A.Ov (s.circ.prog.sh i)) (m : s.M) {N : Matrix (V → lam → Lb) (V → lam → Lb) ℂ}
+    (hN : N ∈ (s.circ.prog.place e).data.ops (· ∈ Φ) v (List.finRange (s.n + 2)) m)
+    (z z' : Free e → Lb) : block (splitAt e Lb) N z z' ∈
+      s.circ.prog.data.ops (· ∈ Φ') v (List.finRange (s.n + 2)) m := by
   classical
-  intro o
-  obtain ⟨N, hN, hNe⟩ := hξ o
   have ht : ∀ i ∈ (List.finRange (s.n + 2)).take a, i.val < a := fun i hi => by
     obtain ⟨k, hk, rfl⟩ := List.mem_take_iff_getElem.1 hi
     simp only [List.getElem_finRange, Fin.val_cast]
@@ -326,34 +324,48 @@ theorem slice_mem_runSpan_of_reach {a : ℕ} (ha : ∀ i ∈ Φ', i.val < a)
     simp
   set T : Finset s.B := univ.filter fun b => ∃ i ∈ Φ, (e b).1 ∈ (s.place e).circ.prog.blk i
     with hT
-  have key : ∀ z z', block (splitAt e Lb) N z z' ∈ s.circ.prog.data.ops (· ∈ Φ') (s.circ.visR o)
-      (List.finRange (s.n + 2)) s.circ.m0 := by
-    have hN' : N ∈ (s.circ.prog.place e).data.ops (· ∈ Φ) (s.circ.visR o)
-        ((List.finRange (s.n + 2)).take a ++ (List.finRange (s.n + 2)).drop a) s.circ.m0 := by
-      rw [List.take_append_drop]
-      exact hN
-    intro z z'
-    rw [← List.take_append_drop a (List.finRange (s.n + 2))]
-    refine (LocData.ops_append s.circ.prog.data (· ∈ Φ') (s.circ.visR o) _ _ _).ge ?_
-    refine Submodule.mul_induction_on ((LocData.ops_append _ _ _ _ _ _).le hN')
-      (fun N₁ hN₁ N₂ hN₂ => ?_) fun N₁ N₂ h₁ h₂ => Submodule.add_mem _ h₁ h₂
-    rw [block_mul]
-    refine Submodule.sum_mem _ fun z'' _ => Submodule.mul_mem_mul
-      (block_mem_ops_of_reach s.circ.prog e (T := ∅) _ _ _
-        (fun i hi h => absurd (ha i (hΦ h)) (hr i hi)) (fun i hi h => absurd (ha i h) (hr i hi))
-        (fun i _ _ => disjoint_empty_right _) (fun i hi h => absurd (ha i (hΦ h)) (hr i hi))
-        (fun b hb => absurd hb (notMem_empty b)) hN₁ z z'')
-      (block_mem_ops_of_reach s.circ.prog e (T := T) _ _ _ (fun i _ h => hΦ h)
-        (fun i _ h b hb => mem_filter.2 ⟨mem_univ b, h2 i h b hb⟩) (fun i hi h => ?_)
-        (fun i _ h b hb => mem_filter.2 ⟨mem_univ b, i, h, hb⟩) (fun b hb => ?_) hN₂ z'' z')
-    · refine disjoint_left.2 fun b hb hbT => ?_
-      obtain ⟨i', hi', hb'⟩ := (mem_filter.1 hbT).2
-      obtain ⟨j, hj, hbj⟩ := h1 i' hi' b hb'
-      exact disjoint_left.1 (hd i j (ht i hi) (ha j hj) fun h' => h (h' ▸ hj)) hb hbj
-    · obtain ⟨i', hi', hb'⟩ := (mem_filter.1 hb).2
-      obtain ⟨j, hj, hbj⟩ := h1 i' hi' b hb'
-      exact ⟨j, ht' j (ha j hj), hj, hbj⟩
-  refine ⟨block (splitAt e Lb) N z fun _ => default, key _ _, ?_⟩
+  have hN' : N ∈ (s.circ.prog.place e).data.ops (· ∈ Φ) v
+      ((List.finRange (s.n + 2)).take a ++ (List.finRange (s.n + 2)).drop a) m := by
+    rw [List.take_append_drop]
+    exact hN
+  rw [← List.take_append_drop a (List.finRange (s.n + 2))]
+  refine (LocData.ops_append s.circ.prog.data (· ∈ Φ') v _ _ _).ge ?_
+  refine Submodule.mul_induction_on ((LocData.ops_append _ _ _ _ _ _).le hN')
+    (fun N₁ hN₁ N₂ hN₂ => ?_) fun N₁ N₂ h₁ h₂ => Submodule.add_mem _ h₁ h₂
+  rw [block_mul]
+  refine Submodule.sum_mem _ fun z'' _ => Submodule.mul_mem_mul
+    (block_mem_ops_of_reach s.circ.prog e (T := ∅) _ _ _
+      (fun i hi h => absurd (ha i (hΦ h)) (hr i hi)) (fun i hi h => absurd (ha i h) (hr i hi))
+      (fun i _ _ => disjoint_empty_right _) (fun i hi h => absurd (ha i (hΦ h)) (hr i hi))
+      (fun b hb => absurd hb (notMem_empty b)) hN₁ z z'')
+    (block_mem_ops_of_reach s.circ.prog e (T := T) _ _ _ (fun i _ h => hΦ h)
+      (fun i _ h b hb => mem_filter.2 ⟨mem_univ b, h2 i h b hb⟩) (fun i hi h => ?_)
+      (fun i _ h b hb => mem_filter.2 ⟨mem_univ b, i, h, hb⟩) (fun b hb => ?_) hN₂ z'' z')
+  · refine disjoint_left.2 fun b hb hbT => ?_
+    obtain ⟨i', hi', hb'⟩ := (mem_filter.1 hbT).2
+    obtain ⟨j, hj, hbj⟩ := h1 i' hi' b hb'
+    exact disjoint_left.1 (hd i j (ht i hi) (ha j hj) fun h' => h (h' ▸ hj)) hb hbj
+  · obtain ⟨i', hi', hb'⟩ := (mem_filter.1 hb).2
+    obtain ⟨j, hj, hbj⟩ := h1 i' hi' b hb'
+    exact ⟨j, ht' j (ha j hj), hj, hbj⟩
+
+/-- **The fault runs of the circuit on registers at a basis state of the free places** are
+combinations of fault runs of the given circuit with the fault path `Φ'`, under the hypotheses of
+`Kit.KSpec.block_mem_ops_place`. -/
+theorem slice_mem_runSpan_of_reach {a : ℕ} (ha : ∀ i ∈ Φ', i.val < a)
+    (hd : ∀ i j : Fin (s.n + 2), i.val < a → j.val < a → i ≠ j →
+      Disjoint (s.circ.prog.blk i) (s.circ.prog.blk j)) (hΦ : Φ ⊆ Φ')
+    (h1 : ∀ i ∈ Φ, ∀ b, (e b).1 ∈ (s.place e).circ.prog.blk i → ∃ j ∈ Φ', b ∈ s.circ.prog.blk j)
+    (h2 : ∀ j ∈ Φ', ∀ b ∈ s.circ.prog.blk j, ∃ i ∈ Φ, (e b).1 ∈ (s.place e).circ.prog.blk i)
+    {ψ : (s.B → Lb) → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1)
+    {ξ : (s.place e).circ.Rec × (V → lam → Lb) → ℂ}
+    (hξ : ξ ∈ ((s.place e).circ.withInput (placeInput e ψ) (placeInput_norm e hψ)).runSpan Φ)
+    (z : Free e → Lb) : (fun q : s.circ.Rec × (s.B → Lb) =>
+      ξ (q.1, (splitAt e Lb).symm (q.2, z))) ∈ (s.circ.withInput ψ hψ).runSpan Φ' := by
+  intro o
+  obtain ⟨N, hN, hNe⟩ := hξ o
+  refine ⟨block (splitAt e Lb) N z fun _ => default,
+    block_mem_ops_place ha hd hΦ h1 h2 _ _ hN _ _, ?_⟩
   have h3 : slice (splitAt e Lb) z (N *ᵥ placeInput e ψ) =
       fun x => ξ (o, (splitAt e Lb).symm (x, z)) := congrArg (slice (splitAt e Lb) z) hNe
   refine Eq.trans ?_ h3
@@ -386,6 +398,32 @@ theorem eq_zero_of_place_of_reach {a : ℕ} (ha : ∀ i ∈ Φ', i.val < a)
   change ξ (p.1, (splitAt e Lb).symm (splitAt e Lb p.2)) = 0 at h3
   rwa [Equiv.symm_apply_apply] at h3
 
+/-- **The locations that share a register with the faults**: they contain the faults, are among the
+first `a` locations, and their systems are the systems in the registers of the faults, if the
+fragile locations have one system each, apart from the other systems. -/
+theorem Apart.reach_spec {m a : ℕ} (he : s.Apart e fr m)
+    (ha : ∀ i, fr (s.circ.prog.sh i) = true → i.val < a)
+    (hw : ∀ i, fr (s.circ.prog.sh i) = true → ∃ b, s.circ.prog.blk i = {b})
+    (hΦ : ∀ i ∈ Φ, fr (s.circ.prog.sh i) = true) :
+    (∀ i ∈ s.reach e fr Φ, i.val < a) ∧ Φ ⊆ s.reach e fr Φ ∧
+      (∀ i ∈ Φ, ∀ b, (e b).1 ∈ (s.place e).circ.prog.blk i →
+        ∃ j ∈ s.reach e fr Φ, b ∈ s.circ.prog.blk j) ∧
+      ∀ j ∈ s.reach e fr Φ, ∀ b ∈ s.circ.prog.blk j,
+        ∃ i ∈ Φ, (e b).1 ∈ (s.place e).circ.prog.blk i := by
+  refine ⟨fun i hi => ha i (mem_filter.1 hi).2.1, fun i hi => ?_, fun i hi b hb => ?_,
+    fun j hj b hb => ?_⟩
+  · obtain ⟨b, hb⟩ := hw i (hΦ i hi)
+    have hb' : b ∈ s.circ.prog.blk i := hb ▸ mem_singleton_self b
+    exact mem_filter.2 ⟨mem_univ i, hΦ i hi, i, hi, b, hb', b, hb', rfl⟩
+  · obtain ⟨b', hb', h⟩ := (mem_blk_place_iff s e).1 hb
+    obtain ⟨j, hj, hbj⟩ := (he i (hΦ i hi) b' hb').2 b h.symm
+    exact ⟨j, mem_filter.2 ⟨mem_univ j, hj, i, hi, b, hbj, b', hb', h.symm⟩, hbj⟩
+  · obtain ⟨-, hj', i, hi, b₁, hb₁, b', hb', h⟩ := mem_filter.1 hj
+    obtain ⟨w, hw'⟩ := hw j hj'
+    rw [hw', mem_singleton] at hb hb₁
+    subst hb hb₁
+    exact ⟨i, hi, (mem_blk_place_iff s e).2 ⟨b', hb', h.symm⟩⟩
+
 /-- **Fault runs with faults at fragile locations of one system each whose systems share registers**
 (Gottesman, Sections 13.5 and 15.8.3): if the fragile locations are among the first `a` locations,
 these act on disjoint systems, and the systems of the fragile locations are apart from the other
@@ -403,20 +441,8 @@ theorem Apart.eq_zero_of_place {m a : ℕ} (he : s.Apart e fr m)
     (hξ : ξ ∈ ((s.place e).circ.withInput (placeInput e ψ) (placeInput_norm e hψ)).runSpan Φ)
     (p : (s.place e).circ.Rec × (V → lam → Lb)) (hp : (s.place e).circ.readR p ≠ o) :
     ξ p = 0 := by
-  refine eq_zero_of_place_of_reach (Φ' := s.reach e fr Φ)
-    (fun i hi => ha i (mem_filter.1 hi).2.1) hd (fun i hi => ?_) (fun i hi b hb => ?_)
-    (fun j hj b hb => ?_) hψ hG hξ p hp
-  · obtain ⟨b, hb⟩ := hw i (hΦ i hi)
-    have hb' : b ∈ s.circ.prog.blk i := hb ▸ mem_singleton_self b
-    exact mem_filter.2 ⟨mem_univ i, hΦ i hi, i, hi, b, hb', b, hb', rfl⟩
-  · obtain ⟨b', hb', h⟩ := (mem_blk_place_iff s e).1 hb
-    obtain ⟨j, hj, hbj⟩ := (he i (hΦ i hi) b' hb').2 b h.symm
-    exact ⟨j, mem_filter.2 ⟨mem_univ j, hj, i, hi, b, hbj, b', hb', h.symm⟩, hbj⟩
-  · obtain ⟨-, hj', i, hi, b₁, hb₁, b', hb', h⟩ := mem_filter.1 hj
-    obtain ⟨w, hw'⟩ := hw j hj'
-    rw [hw', mem_singleton] at hb hb₁
-    subst hb hb₁
-    exact ⟨i, hi, (mem_blk_place_iff s e).2 ⟨b', hb', h.symm⟩⟩
+  have h := he.reach_spec ha hw hΦ
+  exact eq_zero_of_place_of_reach h.1 hd h.2.1 h.2.2.1 h.2.2.2 hψ hG hξ p hp
 
 end KSpec
 

@@ -71,6 +71,19 @@ theorem sum_filter_eq_sum_map_some {α E : Type*} [Fintype α] [AddCommMonoid E]
           simp only [mem_filter, mem_univ, true_and] at hΦ
           rw [Finset.map_some_eraseNone, erase_eq_of_notMem hΦ.2]
 
+/-- **An alternating sum over the subsets of a set with an element that a function ignores
+vanishes.** -/
+theorem sum_powerset_smul_eq_zero {α E : Type*} [DecidableEq α] [AddCommGroup E] {a : α}
+    {f : Finset α → E} (hf : ∀ Ξ, f (insert a Ξ) = f Ξ) {Ω : Finset α} (h : a ∈ Ω) :
+    ∑ Ξ ∈ Ω.powerset, (-1 : ℤ) ^ (#Ω - #Ξ) • f Ξ = 0 := by
+  rw [← insert_erase h, sum_powerset_insert (notMem_erase _ _), ← sum_add_distrib]
+  refine sum_eq_zero fun t ht => ?_
+  have ht' := mem_powerset.mp ht
+  have hn : a ∉ t := fun h' => notMem_erase a Ω (ht' h')
+  rw [card_insert_of_notMem (notMem_erase _ _), card_insert_of_notMem hn, hf,
+    Nat.add_sub_add_right, Nat.sub_add_comm (card_le_card ht'), pow_succ]
+  simp
+
 end QHam
 
 namespace HamNoise
@@ -110,15 +123,8 @@ theorem regEvolution_insert_none (Ξ : Finset (Option I.Loc)) :
 
 /-- A fault path through the coupling terms without location vanishes. -/
 theorem regW_eq_zero_of_none_mem {Ω : Finset (Option I.Loc)} (h : none ∈ Ω) :
-    regW M.HS (fun s => matB 1 (M.HB s)) M.hSB M.cloc M.steps Ω = 0 := by
-  rw [regW, ← insert_erase h, sum_powerset_insert (notMem_erase _ _), ← sum_add_distrib]
-  refine sum_eq_zero fun t ht => ?_
-  have ht' := mem_powerset.mp ht
-  have hn : none ∉ t := fun h' => notMem_erase none Ω (ht' h')
-  rw [card_insert_of_notMem (notMem_erase _ _), card_insert_of_notMem hn,
-    M.regEvolution_insert_none, Nat.add_sub_add_right, Nat.sub_add_comm (card_le_card ht'),
-    pow_succ]
-  simp
+    regW M.HS (fun s => matB 1 (M.HB s)) M.hSB M.cloc M.steps Ω = 0 :=
+  sum_powerset_smul_eq_zero M.regEvolution_insert_none h
 
 /-- **The fault-path expansion of the evolution** (eqs. (15.33), (15.39)): the fault-path operators
 sum to the evolution of the model. -/

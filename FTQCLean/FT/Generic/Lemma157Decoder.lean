@@ -161,7 +161,7 @@ theorem runDec_mem_slices (hec : K.ECFT t) {F' : Finset (Fin (K.nc C + 2))}
     K.runDec C ξ ∈ slices ((K.compile C).Rec × (B → Rb)) (C.runSpan (Bd K C t F')) := by
   rintro ⟨o', s⟩ o
   by_cases ho : o = K.decR C o'
-  · have h := slice_mem_runV hec hK (hξ o') s
+  · have h := slice_mem_runV (covers_bd K C t F') hec hK (hξ o') s
     rw [← visR_decR, ← ho] at h
     exact (congrArg (· ∈ _) (funext fun l => ite_eq_left ho)).mpr h
   · exact (congrArg (· ∈ _) (funext fun l => ite_eq_right ho)).mpr (Submodule.zero_mem _)

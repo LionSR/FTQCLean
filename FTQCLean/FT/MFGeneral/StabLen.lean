@@ -22,6 +22,8 @@ programs, and lists the gadget of every elementary location of a circuit.
 * `gB`, `length_cg_le`, `length_mg_le`, `length_ecL_le`: bounds of the numbers of locations.
 * `prg`: the gadget of a location.
 * `length_prg_le`, `prg_ok`, `prg_prepT`, `prg_unique`, `prg_pauli`: its properties.
+* `mem_prg_pauli`, `exists_mem_prg_pauli`: the gadget of a Pauli operator consists of Pauli
+  locations and acts on every qubit of the block.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Sections 12.2.3, 12.4, 13.3, 13.4.
@@ -182,7 +184,8 @@ def phC (j : ZMod 4) : F2 := if j.val / 2 = 1 then 1 else 0
 open Classical in
 /-- **The gadget of a location** of a circuit on the logical qubits of the blocks of a stabilizer
 code (Gottesman, Sections 12.2.3, 13.3, 13.4): the qubit `a` of the circuit is the logical qubit
-`(g a).2` of the block `(g a).1`, and `u₀` is the ancilla of the parity checks. -/
+`(g a).2` of the block `(g a).1`, and `u₀` is the ancilla of the parity checks. The gadget of a
+Pauli operator applies the identity to the ancillas, so that it acts on every qubit. -/
 noncomputable def prg : MLoc Q Bc → List (MLoc (B × LA ι U) Bc)
   | .idle _ => []
   | .cnot a b => if h : (g a).1 = (g b).1 then
@@ -200,9 +203,9 @@ noncomputable def prg : MLoc Q Bc → List (MLoc (B × LA ι U) Bc)
   | .cphase c a j => cg F (w₁ u₀ (g a).1) t ((0, ()), i₀) ((), (g a).2)
       (phP ((), (g a).2) (some c) j) fun _ θ => pw (aZ ((), (g a).2)) (θ c * phC j)
   | .meas a => mz F (w₁ u₀ (g a).1) t ((0, ()), i₀) ((), (g a).2) 0
-  | .pauli a f g' => cg F (w₁ u₀ (g a).1) t ((0, ()), i₀) ((), (g a).2) [] fun r θ =>
+  | .pauli a f g' => cg F (w₁ u₀ (g a).1) t ((0, ()), i₀) ((), (g a).2) [] (fun r θ =>
       GenPauli.ofX (Pi.single ((), (g a).2) (f r θ)) *
-        GenPauli.ofZ (Pi.single ((), (g a).2) (g' r θ))
+        GenPauli.ofZ (Pi.single ((), (g a).2) (g' r θ))) ++ anT (w₁ u₀ (g a).1)
 
 /-- The rotations of a phase gate. -/
 theorem phP_le {N : Type} [Fintype N] [DecidableEq N] (n : N) (c : Option Bc) (j : ZMod 4) :
@@ -230,7 +233,10 @@ theorem length_prg_le (k : MLoc Q Bc) :
   | phase a j => exact h1 _ (length_cg_le F _ _ _ (phP_le _ _ j).1 (phP_le _ _ j).2 _)
   | cphase c a j => exact h1 _ (length_cg_le F _ _ _ (phP_le _ _ j).1 (phP_le _ _ j).2 _)
   | meas a => exact h1 _ (length_mz_le F _ _ _ _)
-  | pauli a f g => exact h1 _ (length_cg_le F _ _ _ (by simp) (by simp) _)
+  | pauli a f g =>
+    refine h1 _ ?_
+    rw [prg, List.length_append, cg, forE, List.nil_append, length_pau, length_anT, gB]
+    omega
 
 /-- The gadgets of the locations that prepare no magic state. -/
 theorem nice_prg {k : MLoc Q Bc} (hk : ∀ b, k ≠ .prepT b) : Nice (prg F t i₀ u₀ g k) := by
@@ -248,7 +254,7 @@ theorem nice_prg {k : MLoc Q Bc} (hk : ∀ b, k ≠ .prepT b) : Nice (prg F t i�
   | phase a j => exact nice_cg F _ _ _ _ _ _
   | cphase c a j => exact nice_cg F _ _ _ _ _ _
   | meas a => exact nice_mz F _ _ _ _ _
-  | pauli a f g => exact nice_cg F _ _ _ _ _ _
+  | pauli a f g => exact (nice_cg F _ _ _ _ _ _).append (nice_anT _)
 
 /-- **The locations of the gadgets are well formed.** -/
 theorem prg_ok (k : MLoc Q Bc) : ∀ m ∈ prg F t i₀ u₀ g k, m.Ok := by
@@ -295,8 +301,40 @@ theorem prg_pauli (b : Q) (f f' : (ℕ → F2) → (Bc → F2) → F2) :
     ∀ m ∈ prg F t i₀ u₀ g (.pauli b f f'), m.isMeas = false := by
   intro m hm
   rw [prg, cg, forE, List.nil_append] at hm
-  obtain ⟨x, -, rfl⟩ := List.mem_map.1 hm
-  rfl
+  rcases List.mem_append.1 hm with hm | hm
+  · obtain ⟨x, -, rfl⟩ := List.mem_map.1 hm
+    rfl
+  · rcases (mem_anT _).1 hm with rfl | ⟨x, rfl⟩ <;> rfl
+
+/-- **The gadget of a Pauli operator consists of Pauli locations**, which apply the identity if the
+operator is the identity. -/
+theorem mem_prg_pauli {b : Q} {f f' : (ℕ → F2) → (Bc → F2) → F2} {m : MLoc (B × LA ι U) Bc}
+    (hm : m ∈ prg F t i₀ u₀ g (.pauli b f f')) : ∃ v h h', m = .pauli v h h' ∧
+      ∀ r θ, f r θ = 0 → f' r θ = 0 → h r θ = 0 ∧ h' r θ = 0 := by
+  rw [prg, cg, forE, List.nil_append] at hm
+  rcases List.mem_append.1 hm with hm | hm
+  · obtain ⟨x, -, rfl⟩ := List.mem_map.1 hm
+    refine ⟨_, _, _, rfl, fun r θ h1 h2 => ?_⟩
+    have h3 : lop F (Fin 2 × Unit) (eb 0 (GenPauli.ofX (Pi.single ((), (g b).2) (f r θ)) *
+        GenPauli.ofZ (Pi.single ((), (g b).2) (f' r θ)))) = 1 := by
+      rw [h1, h2, Pi.single_zero, GenPauli.ofX_zero, GenPauli.ofZ_zero, mul_one,
+        map_one, map_one]
+    beta_reduce
+    rw [h3]
+    exact ⟨rfl, rfl⟩
+  · rcases (mem_anT _).1 hm with rfl | ⟨x, rfl⟩ <;> exact ⟨_, _, _, rfl, fun _ _ _ _ => ⟨rfl, rfl⟩⟩
+
+/-- **The gadget of a Pauli operator acts on every qubit of the block** apart from the ancillas
+`U` other than `u₀`. -/
+theorem exists_mem_prg_pauli (b : Q) (f f' : (ℕ → F2) → (Bc → F2) → F2) {v : LA ι U}
+    (hv : ∀ u, v = .inr (.inr u) → u = u₀) :
+    ∃ h h', .pauli ((g b).1, v) h h' ∈ prg F t i₀ u₀ g (.pauli b f f') := by
+  rw [prg, cg, forE, List.nil_append]
+  rcases v with ⟨j, i⟩ | ⟨j, i⟩ | u
+  · exact ⟨_, _, List.mem_append_left _ (List.mem_map_of_mem (mem_sites ((j, ()), i)))⟩
+  · exact ⟨_, _, List.mem_append_right _ ((mem_anT _).2 (.inr ⟨((j, ()), i), rfl⟩))⟩
+  · obtain rfl := hv u rfl
+    exact ⟨_, _, List.mem_append_right _ ((mem_anT _).2 (.inl rfl))⟩
 
 end Prg
 

@@ -403,6 +403,39 @@ theorem exists_stepEvol_eq [Nontrivial H] [Nonempty I.X]
   rw [timeOrderedExp_congr_Ico (G := fun s => G s + Y s) hgen,
     timeOrderedExp_add_of_commute zero_le_one hGc hYc hGY, hG]
 
+/-- **The form of the evolution over the time steps from `a` to `a + n`** with the coupling switched
+off outside `Ξ`: it maps the states with amplitudes before the locations from the step `a` on to the
+states with amplitudes before the locations from the step `a + n` on. -/
+theorem stepEvolution_tprod_mem_tensSp [Nontrivial H] [Nonempty I.X]
+    (hM : M.IsStepwise) (hI : I.IsLocal) {S : List I.Loc → Submodule ℂ (I.X → ℂ)}
+    (hgood : ∀ pre i l, pre ++ i :: l = I.prog → some i ∉ Ξ → ∀ ξ ∈ S (i :: l),
+      M.idealOp i *ᵥ ξ ∈ S l)
+    (hbad : ∀ pre i l, pre ++ i :: l = I.prog → some i ∈ Ξ → ∀ A ∈ I.coup M.time i,
+      ∀ ξ ∈ S (i :: l), A *ᵥ ξ ∈ S l) {a n : ℕ} (han : a + n ≤ M.steps) {Ψ : StateSp I.X H}
+    (hΨ : Ψ ∈ tensSp H (S (M.rest a))) :
+    tprod (fun j => timeOrderedExp (fun s => ∑ i,
+      blockTerms M.HS (fun s => matB 1 (M.HB s)) M.hSB M.cloc Ξ (a + j) i s) 1) n Ψ ∈
+        tensSp H (S (M.rest (a + n))) := by
+  have hpre : ∀ j, ∃ pre, pre ++ M.rest j = I.prog := by
+    intro j
+    induction j with
+    | zero => exact ⟨[], M.rest_zero⟩
+    | succ j ih =>
+      obtain ⟨pre, h⟩ := ih
+      exact ⟨pre ++ M.layer j, by rw [← h, M.rest_eq_append j, List.append_assoc]⟩
+  induction n with
+  | zero => exact hΨ
+  | succ n ih =>
+    obtain ⟨Y, hY, e⟩ := hM.exists_stepEvol_eq Ξ hI (show a + n < M.steps by omega)
+    obtain ⟨pre, hpre⟩ := hpre (a + n)
+    rw [M.rest_eq_append (a + n)] at hpre
+    have h := ih (by omega)
+    rw [M.rest_eq_append (a + n)] at h
+    have ht : ∀ i ∈ M.layer (a + n), M.time i = a + n := by simp [layer]
+    rw [tprod_succ, mul_apply_eq_comp, e]
+    exact matB_mul_mem_tensSp (fun B hB ξ hξ => goodEv_mul_mulVec_mem hI hgood hbad hpre
+      (fun i hi k hk => (ht i hi).trans (ht k hk).symm) hB hξ) hY h
+
 /-- **The form of the evolution with the coupling switched off outside `Ξ`**: it maps the states
 with amplitudes before all locations to the states with amplitudes after them. -/
 theorem switchedEvolution_mem_tensSp [Nontrivial H] [Nonempty I.X]
@@ -413,35 +446,10 @@ theorem switchedEvolution_mem_tensSp [Nontrivial H] [Nonempty I.X]
       ∀ ξ ∈ S (i :: l), A *ᵥ ξ ∈ S l) {Ψ : StateSp I.X H} (hΨ : Ψ ∈ tensSp H (S I.prog)) :
     switchedEvolution M.HS (fun s => matB 1 (M.HB s)) M.hSB M.cloc M.steps Ξ Ψ ∈
       tensSp H (S []) := by
-  have hpre : ∀ j, ∃ pre, pre ++ M.rest j = I.prog := by
-    intro j
-    induction j with
-    | zero => exact ⟨[], M.rest_zero⟩
-    | succ j ih =>
-      obtain ⟨pre, h⟩ := ih
-      exact ⟨pre ++ M.layer j, by rw [← h, M.rest_eq_append j, List.append_assoc]⟩
-  have key : ∀ n ≤ M.steps, tprod (fun j => timeOrderedExp (fun s => ∑ i,
-      blockTerms M.HS (fun s => matB 1 (M.HB s)) M.hSB M.cloc Ξ j i s) 1) n Ψ ∈
-        tensSp H (S (M.rest n)) := by
-    intro n
-    induction n with
-    | zero =>
-      intro _
-      rw [M.rest_zero]
-      exact hΨ
-    | succ n ih =>
-      intro hn
-      obtain ⟨Y, hY, e⟩ := hM.exists_stepEvol_eq Ξ hI (Nat.lt_of_succ_le hn)
-      obtain ⟨pre, hpre⟩ := hpre n
-      rw [M.rest_eq_append n] at hpre
-      have h := ih (by omega)
-      rw [M.rest_eq_append n] at h
-      have ht : ∀ i ∈ M.layer n, M.time i = n := by simp [layer]
-      rw [tprod_succ, mul_apply_eq_comp, e]
-      exact matB_mul_mem_tensSp (fun B hB ξ hξ => goodEv_mul_mulVec_mem hI hgood hbad hpre
-        (fun i hi k hk => (ht i hi).trans (ht k hk).symm) hB hξ) hY h
-  have h := key M.steps le_rfl
-  rwa [M.rest_steps] at h
+  have h := hM.stepEvolution_tprod_mem_tensSp Ξ hI hgood hbad (Nat.zero_add M.steps).le
+    (M.rest_zero ▸ hΨ)
+  simp only [Nat.zero_add, M.rest_steps] at h
+  exact h
 
 end IsStepwise
 

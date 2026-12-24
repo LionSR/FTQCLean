@@ -98,6 +98,36 @@ variable {N B Q Bc : Type} [Fintype N] [DecidableEq N] [Fintype B] [DecidableEq 
   {θ : Bc → F2} {s : ℕ} {r' : ℕ → F2} {M : Matrix (B × LA ι U → F2) (B × LA ι U → F2) ℂ} {r : B → ℕ}
   {ρ : B → LR κ ι lam U}
 
+/-- **Rotations and a Pauli operator** on encoded states with errors, followed by locations `P` that
+leave the errors as they are. -/
+theorem cg_sim_append (hF : F.IsMinCol cl) (hd : S.ColDistGE cl (2 * t + 1))
+    {Pls : List (List (Option Bc × Pauli (N × lam)))}
+    {C : (ℕ → F2) → (Bc → F2) → Pauli (N × lam)}
+    (hP : ∀ Pl ∈ Pls, enV θ Pl * enV θ Pl = 1) {C₀ : Pauli (N × lam)}
+    (hC : ∀ r₁, (Pls = [] → r₁ = 0) → C r₁ θ = C₀) {P : List (MLoc (B × LA ι U) Bc)}
+    (hQ : ∀ {l s : ℕ} {r r' : ℕ → F2} {M : Matrix (B × LA ι U → F2) (B × LA ι U → F2) ℂ},
+      MRun (Prod.map id (lcl cl uc)) θ l P s r r' M → ∀ {R : ℕ}
+        {𝓛 : Set (Matrix (N × lam → F2) (B → Lb) ℂ)} {T : Matrix (B × LA ι U → F2) (B → Lb) ℂ},
+        T ∈ DS cl F z₀ (dW (wB e.toEmbedding n₀)) R 𝓛 →
+          M * T ∈ DS cl F z₀ (dW (wB e.toEmbedding n₀)) R 𝓛)
+    (h : MRun (Prod.map id (lcl cl uc)) θ 0 (cg F (wB e.toEmbedding n₀) t x₀ n Pls C ++ P) s 0 r' M)
+    (hs : ∑ b, r b + s ≤ t)
+    (hρ : ∀ b, lpass cl F (r b) (ρ b)) {𝓛 : Set (Matrix (Q → F2) (Q → F2) ℂ)} {c : ℂ}
+    {L : Matrix (Q → F2) (Q → F2) ℂ} (hL : L ∈ 𝓛)
+    (he : toMatrix C₀ * rotV θ Pls * tr (eQ e g) = c • (tr (eQ e g) * L)) :
+    M * encCol (lay cl F z₀ eL) ρ ∈
+      outs (lay cl F z₀ eL) (lpass cl F) (fun _ => ∑ b, r b + s) (cur eL g 𝓛) := by
+  obtain ⟨s₁, s₂, r₁, M₁, M₂, h1, h2, rfl, rfl⟩ := MRun.append_inv h
+  rw [Matrix.mul_assoc]
+  refine DS_le_outs e n₀ hF hd hs ?_ (ES_mono (by omega) Submodule.subset_span
+    (hQ h2 (cg_DS (spaced_wB cl e.toEmbedding n₀ uc) hF hd hP hC h1 (by omega)
+      (encCol_mem_DS e n₀ hρ))))
+  rintro _ ⟨_, rfl, rfl⟩
+  refine ⟨c, _, ⟨L, hL, rfl⟩, ?_⟩
+  beta_reduce
+  rw [← Matrix.mul_assoc]
+  exact mul_trB_eq e g he
+
 /-- **Rotations and a Pauli operator** on encoded states with errors. -/
 theorem cg_sim (hF : F.IsMinCol cl) (hd : S.ColDistGE cl (2 * t + 1))
     {Pls : List (List (Option Bc × Pauli (N × lam)))}
@@ -110,14 +140,10 @@ theorem cg_sim (hF : F.IsMinCol cl) (hd : S.ColDistGE cl (2 * t + 1))
     {L : Matrix (Q → F2) (Q → F2) ℂ} (hL : L ∈ 𝓛)
     (he : toMatrix C₀ * rotV θ Pls * tr (eQ e g) = c • (tr (eQ e g) * L)) :
     M * encCol (lay cl F z₀ eL) ρ ∈
-      outs (lay cl F z₀ eL) (lpass cl F) (fun _ => ∑ b, r b + s) (cur eL g 𝓛) := by
-  refine DS_le_outs e n₀ hF hd hs ?_
-    (cg_DS (spaced_wB cl e.toEmbedding n₀ uc) hF hd hP hC h hs (encCol_mem_DS e n₀ hρ))
-  rintro _ ⟨_, rfl, rfl⟩
-  refine ⟨c, _, ⟨L, hL, rfl⟩, ?_⟩
-  beta_reduce
-  rw [← Matrix.mul_assoc]
-  exact mul_trB_eq e g he
+      outs (lay cl F z₀ eL) (lpass cl F) (fun _ => ∑ b, r b + s) (cur eL g 𝓛) :=
+  cg_sim_append hF hd hP hC (P := []) (fun h _ _ _ hT => by
+    cases h
+    rwa [Matrix.one_mul]) (by rwa [List.append_nil]) hs hρ hL he
 
 end Cg
 
@@ -279,11 +305,13 @@ theorem pauli_sim (hF : F.IsMinCol cl) (hd : S.ColDistGE cl (2 * t + 1))
     (hρ : ∀ b, lpass cl F (r b) (ρ b)) (b : F2) : M * encCol (lay cl F z₀ eL) ρ ∈
       outs (lay cl F z₀ eL) (lpass cl F) (fun _ => ∑ b, r b + s)
         (cur eL g ((MLoc.pauli a f f').logSet θ b)) := by
-  refine cg_sim (e := e₁ (g a).1 ha) (n₀ := ((), u₀)) (c := 1)
+  have hw := spaced_wB (ι := ι) cl (e₁ (g a).1 ha).toEmbedding ((), u₀) uc
+  refine cg_sim_append (e := e₁ (g a).1 ha) (n₀ := ((), u₀)) (c := 1)
     (L := on1 a (pauli1 (f 0 θ) (f' 0 θ)))
     (C₀ := GenPauli.ofX (Pi.single ((), (g a).2) (f 0 θ)) *
       GenPauli.ofZ (Pi.single ((), (g a).2) (f' 0 θ))) hF hd
-    (fun _ h => absurd h List.not_mem_nil) (fun r₁ h => by rw [h rfl]) h hs hρ
+    (fun _ h => absurd h List.not_mem_nil) (fun r₁ h => by rw [h rfl])
+    (fun h _ _ _ hT => anT_ES hw h hT) h hs hρ
     ⟨0, ⟨rfl, rfl⟩, fun h => absurd h Bool.false_ne_true⟩ ?_
   rw [rotV, Matrix.mul_one, toMatrix_single, ← one_smul ℂ (on1 _ _)]
   exact smul_on1_tr ha _ _

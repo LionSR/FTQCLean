@@ -937,6 +937,7 @@ import FTQCLean.FT.Noise.Pushforward
 import FTQCLean.FT.Noise.TimedDepolarizing
 import FTQCLean.FT.Noise.TimedOperation
 import FTQCLean.FT.Noise.HamiltonianIntegrable
+import FTQCLean.FT.Noise.HamiltonianCut
 import FTQCLean.FT.PermutationGadgets
 import FTQCLean.FT.PastawskiYoshida
 import FTQCLean.FT.PastawskiYoshidaThreshold
@@ -2639,6 +2640,7 @@ import FTQCLean.Codes.Quantum.FaceDistillationErrors
 import FTQCLean.Codes.Quantum.FaceDistillationLogicalR
 import FTQCLean.FT.Assumptions.CoherentPauliMixture
 import FTQCLean.FT.Assumptions.NonMarkovianStepwise
+import FTQCLean.FT.Assumptions.NonMarkovianCut
 import FTQCLean.FT.EastinKnillBlocks
 import FTQCLean.FT.ExRec.HilbertPrepMeasExRec
 import FTQCLean.FT.ExRec.StarCorrectOfCorrect
@@ -3328,6 +3330,16 @@ import FTQCLean.FT.Generic.KitPolylog
 import FTQCLean.FT.Generic.KitStabAdaptive
 import FTQCLean.FT.Generic.AmplitudeClasses
 import FTQCLean.FT.Generic.Lemma157RegisterShare
+import FTQCLean.FT.Generic.Lemma157Cut
+import FTQCLean.FT.Generic.Lemma157CutLevel
+import FTQCLean.FT.Generic.Lemma157CutDecoder
+import FTQCLean.FT.Generic.Lemma157CutTower
+import FTQCLean.FT.Generic.KitStabIdle
+import FTQCLean.FT.Generic.KitHamiltonianCut
+import FTQCLean.FT.Generic.KitPrefix
+import FTQCLean.FT.Generic.KitHamiltonianPrep
+import FTQCLean.FT.Generic.KitStabPrep
+import FTQCLean.FT.Generic.KitStabPrepHam
 import FTQCLean.FT.Hamiltonian.Uniform157Lift
 import FTQCLean.FT.Hamiltonian.Uniform157Pauli
 import FTQCLean.FT.Hamiltonian.Uniform157PauliB

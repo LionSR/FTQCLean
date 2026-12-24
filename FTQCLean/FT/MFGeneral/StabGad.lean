@@ -15,6 +15,7 @@ logical qubit measures the logical operator `Z`; the gadget of the preparation o
 ## Main statements
 
 * `cg`, `cg_DS`: a sequence of rotations and a Pauli operator.
+* `anT`, `off_ES`: the locations on the ancillas alone that apply the identity.
 * `mz`, `mz_DS`; `pz`, `pz_DS`: the measurement of `Z` and the preparation of `|0⟩`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
@@ -29,6 +30,82 @@ namespace StabKit
 
 open Pauli HilbertStrip SteaneCh Wire
 open PauliFrame.ECCircuit (sgn sgn_add sgn_zero sgn_mul_self)
+
+section Anc
+
+variable {D V Bc : Type} [Fintype D] (w : D ⊕ D ⊕ Unit ↪ V)
+
+/-- **The identity on the ancillas** of a gadget, one Pauli location on each of them. -/
+noncomputable def anT : List (MLoc V Bc) :=
+  .pauli (qW w) (fun _ _ => 0) (fun _ _ => 0) :: pau (cW w) fun _ _ => 1
+
+/-- The locations of the identity on the ancillas. -/
+theorem mem_anT {k : MLoc V Bc} : k ∈ anT w ↔
+    k = .pauli (qW w) (fun _ _ => 0) (fun _ _ => 0) ∨
+      ∃ x, k = .pauli (cW w x) (fun _ _ => 0) fun _ _ => 0 := by
+  rw [anT, List.mem_cons, pau, List.mem_map]
+  exact or_congr Iff.rfl ⟨fun ⟨x, _, h⟩ => ⟨x, h.symm⟩, fun ⟨x, h⟩ => ⟨x, mem_sites x, h.symm⟩⟩
+
+/-- The number of locations of the identity on the ancillas. -/
+theorem length_anT : (anT (Bc := Bc) w).length = Fintype.card D + 1 := by
+  rw [anT, List.length_cons, pau, List.length_map, length_sites]
+
+end Anc
+
+section Off
+
+variable {ι κ Λ lam Bc V J : Type} [Fintype ι] [DecidableEq ι] [Fintype Λ] [DecidableEq Λ]
+  [Fintype lam] [DecidableEq lam] {S : StabCode ι} {Cl : Type} [DecidableEq Cl] {cl : ι → Cl}
+  {F : S.Frame lam κ} {z₀ : F.toLogicalFrame.ZeroState} {d : Λ × ι ↪ V} {R : ℕ}
+  {𝓚 : Set (Matrix (Λ × lam → F2) J ℂ)} [DecidableEq V] [Fintype V] {θ : Bc → F2}
+  {C₀ : Type} [DecidableEq C₀] {p : V → C₀}
+
+/-- **An operator away from the data** changes no error of an encoded state. -/
+theorem supp_mul_ES {B : Matrix (V → F2) (V → F2) ℂ} {s : Finset V}
+    (hB : Matrix.IsSupportedOn (X := fun _ : V => F2) B s) (hs : ∀ y, d y ∉ s)
+    {T : Matrix (V → F2) J ℂ} (hT : T ∈ ES cl F z₀ d R 𝓚) : B * T ∈ ES cl F z₀ d R 𝓚 := by
+  refine mul_mem_of_span ?_ hT
+  rintro _ ⟨y, E, L, hE, hL, rfl⟩
+  refine Submodule.span_le.2 ?_ (mul_ket_mem_span hB y (toMatrix E * (encP F z₀ 0 * L)))
+  rintro _ ⟨z', E', -, hE', rfl⟩
+  obtain ⟨c, hc⟩ := exists_toMatrix_eq_smul (P := E') (Q := 1)
+    (funext fun x => (hE' x (hs x)).1) (funext fun x => (hE' x (hs x)).2)
+  rw [hc, map_one, Matrix.smul_mul, Matrix.one_mul, ket_smul]
+  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨z', E, L, hE, hL, rfl⟩)
+
+/-- **Pauli locations away from the data**, faulty or not, change no error of an encoded state. -/
+theorem off_ES {P : List (MLoc V Bc)}
+    (hP : ∀ k ∈ P, ∃ v f g, k = .pauli v f g ∧ ∀ y, p v ≠ p (d y)) {l s : ℕ} {r r' : ℕ → F2}
+    {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun p θ l P s r r' M) {T : Matrix (V → F2) J ℂ}
+    (hT : T ∈ ES cl F z₀ d R 𝓚) : M * T ∈ ES cl F z₀ d R 𝓚 := by
+  induction P generalizing l s r r' M T with
+  | nil =>
+    cases h
+    rwa [Matrix.one_mul]
+  | cons k P ih =>
+    obtain ⟨s₁, s₂, r₁, M₁, M₂, h1, h2, rfl, rfl⟩ := h.cons_inv
+    obtain ⟨v, f, g, rfl, hv⟩ := hP k List.mem_cons_self
+    rw [Matrix.mul_assoc]
+    refine ih (fun k hk => hP k (List.mem_cons_of_mem _ hk)) h2 (supp_mul_ES (s := spread p {v})
+      ?_ (fun y hy => ?_) hT)
+    · cases h1 with
+      | ok h1 =>
+        obtain ⟨-, rfl⟩ := h1
+        exact (MFGad.isSupportedOn_on1 v _).mono (subset_spread p _)
+      | fault hB _ => exact hB
+    · obtain ⟨a, ha, h⟩ := mem_spread.1 hy
+      rw [mem_singleton.1 ha] at h
+      exact hv y h
+
+/-- **The identity on the ancillas**, faulty or not, changes no error of an encoded state. -/
+theorem anT_ES {w : (Λ × ι) ⊕ (Λ × ι) ⊕ Unit ↪ V} (hw : Spaced p (Prod.map id cl) w) {l s : ℕ}
+    {r r' : ℕ → F2} {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun p θ l (anT w) s r r' M)
+    {T : Matrix (V → F2) J ℂ} (hT : T ∈ ES cl F z₀ (dW w) R 𝓚) :
+    M * T ∈ ES cl F z₀ (dW w) R 𝓚 :=
+  off_ES (fun _ hk => ((mem_anT w).1 hk).elim (fun h => ⟨_, _, _, h, hw.anc_ne_dat⟩)
+    fun ⟨x, h⟩ => ⟨_, _, _, h, hw.cat_ne_dat x⟩) h hT
+
+end Off
 
 section Program
 

@@ -101,6 +101,9 @@ theorem two_le_length_prg {U : Type} (u₀ : U) {B Q Bc : Type} (g : Q ≃ B × 
     rw [prg, pz, List.length_append, length_pau]
     exact h1.trans (Nat.le_add_left _ _)
   | meas a => exact two_le_length_lm F t _ _ _ _ h1
+  | pauli a f f' =>
+    rw [prg, cg, List.length_append, List.length_append, length_pau]
+    exact h1.trans ((Nat.le_add_left _ _).trans (Nat.le_add_right _ _))
   | _ =>
     rw [prg, cg, List.length_append, length_pau]
     exact h1.trans (Nat.le_add_left _ _)

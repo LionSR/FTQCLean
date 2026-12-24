@@ -92,6 +92,12 @@ theorem nice_pau (d : D ↪ V) (C : (ℕ → F2) → (Bc → F2) → Pauli D) : 
   obtain ⟨x, -, rfl⟩ := List.mem_map.1 hm
   exact ⟨trivial, fun _ h => nomatch h⟩
 
+omit [DecidableEq D] in
+/-- The identity on the ancillas. -/
+theorem nice_anT : Nice (anT (Bc := Bc) w) := by
+  intro m hm
+  rcases (mem_anT w).1 hm with rfl | ⟨x, rfl⟩ <;> exact ⟨trivial, fun _ h => nomatch h⟩
+
 /-- The measurement of a Pauli operator with a cat state. -/
 theorem nice_cm (t : ℕ) (x₀ : D) (en : List (Option Bc × Pauli D)) (l : ℕ) :
     Nice (cm w t x₀ en l) := by
