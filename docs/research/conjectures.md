@@ -14,7 +14,7 @@ Status legend: **refuted (Lean)**, **refuted (literature)**, **proved (literatur
 ## Refuted here, in Lean
 
 ### 1. Transversal gates of abelian two-block codes are Clifford
-- Source: C. M. Hopkin et al., *Translation-invariant quantum LDPC codes from compactified fracton
+- Source: C. M. Hopkin, V. V. Albert, D. J. Williamson, *Translation-invariant quantum LDPC codes from compactified fracton
   models*, arXiv:2605.19298v1, Section "Transversal gates".
 - Quote: "**Conjecture.** Any A2BGA code has transversal gates restricted to the Clifford group."
   Motivated by Fu et al., Theorem 39 (hypergraph-product codes with `d ≥ 3` have only Clifford
@@ -53,8 +53,9 @@ Status legend: **refuted (Lean)**, **refuted (literature)**, **proved (literatur
 ## Checked numerically, not formalized
 
 ### 3. Canonical generators are the minimum-weight stabilizers of BB codes
-- Source: Malcolm et al., *Computing efficiently in QLDPC codes*, arXiv:2409.18175, section on
-  matrix automorphisms.
+- Source: H. Sayginel, S. Koutsioumpas, M. Webster, A. Rajput, D. E. Browne, *Fault-tolerant
+  logical Clifford gates from code automorphisms*, arXiv:2409.18175, section comparing matrix and
+  code automorphisms.
 - Quote: "We conjecture that the canonical stabilizer generators form a complete set of
   minimum-weight stabilizers for bivariate bicycle codes, though proving this is an open
   question."
@@ -84,7 +85,7 @@ Status legend: **refuted (Lean)**, **refuted (literature)**, **proved (literatur
 | # | Conjecture (source, location) | Smallest computer-checkable case | Judgement |
 |---|---|---|---|
 | 12 | Impure distance-3 codes: "Any impure `[[n,k,3]]` stabilizer code satisfies `log₂(3(n−2)+1) ≤ (n−1)−k`." (arXiv:2302.01527, Conjecture `boundconj`) | an impure `[[8,3,3]]`, or impure `[[13,7,3]]`…`[[21,15,3]]`, `[[24,17,3]]` would refute it | promising target; small cases searchable by SAT |
-| 13 | "CSS codes constructed from classically optimal DE codes subsume the smallest stabilizer codes with transversal Clifford group for their respective distances." (arXiv:2408.12752, Section 3) | the smallest codes with transversal Clifford group at `d = 5` (they give `[[17,1,5]]`) | needs a classification of small codes with transversal `H` and `S`; hard |
+| 13 | "CSS codes constructed from classically optimal DE codes subsume the smallest stabilizer codes with transversal Clifford group for their respective distances." (S. P. Jain et al., arXiv:2408.12752) | the smallest codes with transversal Clifford group at `d = 5` (they give `[[17,1,5]]`) | needs a classification of small codes with transversal `H` and `S`; hard |
 | 14 | Anderson et al., arXiv:1409.8320, Conclusion: for multi-qubit diagonal transversal gates, logical gates of a code lie in one level of the hierarchy | 3-qubit logical gates on small CSS codes | plausible; not checked |
 | 15 | Anderson Conjecture D.1 (quoted in arXiv:2410.11818): every permutation in `C₃` is a product of commuting Toffolis up to Clifford permutations | 7 qubits (≤ 6 done, arXiv:2510.04993) | open, hard |
 | 16 | arXiv:2610.06402: for `n = 4`, the hierarchy is generalized semi-Clifford (conjecture in abstract) | `n = 4`, `k = 4` | open |
