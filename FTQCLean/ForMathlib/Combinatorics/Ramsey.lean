@@ -222,9 +222,8 @@ theorem exists_no_mono_lll {k : ℕ} (hk : 2 ≤ k)
     set t := (i.val.powersetCard 2).biUnion fun P =>
       (univ : Finset V).powerset.filter fun T => P ⊆ T ∧ #T = k
     have hmaps : Set.MapsTo Subtype.val
-        (↑(univ.filter fun j : ι =>
-          j ≠ i ∧ ¬ Disjoint (i.val.powersetCard 2) (j.val.powersetCard 2) :
-          Finset ι) : Set ι) (↑t : Set (Finset V)) := by
+        (↑(univ.filter fun j : ι => j ≠ i ∧ ¬ Disjoint (i.val.powersetCard 2)
+          (j.val.powersetCard 2) : Finset ι) : Set ι) (↑t : Set (Finset V)) := by
       intro j hj
       simp only [coe_filter, mem_univ, true_and] at hj
       obtain ⟨P, hPi, hPj⟩ := not_disjoint_iff.1 hj.2

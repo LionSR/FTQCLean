@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.PolynomialFourierDual
+import FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.DegreeReduction
 
 open scoped Polynomial Matrix
 open FTQCLean.AharonovBenOr Matrix Polynomial

@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.NativeSUMTapeBudget
+import FTQCLean.FT.AharonovBenOr.Gadget.Native.RecordedSchedule
 
 /-! Boundary cases for signed tape and common feedback budgets. -/
 

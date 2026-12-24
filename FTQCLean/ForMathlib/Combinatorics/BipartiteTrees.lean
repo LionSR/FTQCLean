@@ -110,8 +110,8 @@ theorem det_reduced_bipartite (a₀ : Fin m) (hn : 0 < n) :
       (m : ℚ) • (1 + replicateCol Unit (fun _ : Fin n => -(((m : ℚ) - 1) / (n * m))) *
         replicateRow Unit (fun _ : Fin n => (1 : ℚ))) := by
     ext b b'
-    simp only [Dq, Cq, Bq, Matrix.sub_apply, Matrix.mul_apply, Matrix.smul_apply,
-      Matrix.one_apply, Matrix.add_apply, replicateCol_apply, replicateRow_apply]
+    simp only [Dq, Cq, Bq, Matrix.sub_apply, Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply,
+      Matrix.add_apply, replicateCol_apply, replicateRow_apply]
     simp only [Int.coe_castRingHom, map_apply, of_apply, Int.cast_ite, Int.cast_natCast,
       Int.cast_zero, ne_eq, Int.reduceNeg, Int.cast_neg, Int.cast_one, one_div, smul_eq_mul,
       mul_ite, mul_one, mul_zero, neg_mul, one_mul, sum_ite_eq', mem_univ, ↓reduceIte, mul_neg,

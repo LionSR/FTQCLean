@@ -195,8 +195,8 @@ theorem flagTraj_err (hMV : ∀ j < m, M j ∈ V) (hG : ∀ j, (G j).IsTFlagStep
     obtain ⟨g, hgV, hgE⟩ := ih (by omega) (by omega)
     obtain ⟨a, h, hout, h0, hF⟩ := (hG n).step (locationFlagTraj G x ψ n) (ψ n) (by omega)
     refine ⟨g + h, ?_, ?_⟩
-    · have : locationFlagTraj G x ψ (n + 1) + x + (g + h) =
-          (locationFlagTraj G x ψ n + x + g) + a • M n := by
+    · have : locationFlagTraj G x ψ (n + 1) + x + (g + h) = (locationFlagTraj G x ψ n + x + g) +
+        a • M n := by
         change (G n).out _ _ + _ + _ = _
         rw [hout]
         f2_abel
@@ -351,8 +351,8 @@ theorem frTraj_err (hMV : ∀ j < m, M j ∈ V) (hG : ∀ j, (G j).IsTFlagStep (
       le_rfl (by unfold flagFaults at hs; omega)
     refine ⟨g + g', ?_, ?_⟩
     · have : frTraj G m e ρ (a + (n + 1)) + frTraj G m e ρ a + (g + g') =
-          (locationFlagTraj G (frTraj G m e ρ (a + n)) (ρ (a + n)) m +
-            frTraj G m e ρ (a + n) + g') +
+          (locationFlagTraj G (frTraj G m e ρ (a + n)) (ρ (a + n)) m + frTraj G m e ρ (a + n) +
+              g') +
             (frTraj G m e ρ (a + n) + frTraj G m e ρ a + g) := by
         change locationFlagTraj G (frTraj G m e ρ (a + n)) (ρ (a + n)) m + _ + _ = _
         f2_abel

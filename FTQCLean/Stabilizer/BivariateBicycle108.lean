@@ -3,14 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.BivariateBicycleSearch
-import FTQCLean.Stabilizer.BB108.Chunk0
-import FTQCLean.Stabilizer.BB108.Chunk1
-import FTQCLean.Stabilizer.BB108.Chunk2
-import FTQCLean.Stabilizer.BB108.Chunk3
-import FTQCLean.Stabilizer.BB108.Chunk4
-import FTQCLean.Stabilizer.BB108.Chunk5
-import FTQCLean.Stabilizer.BB108.Chunk6
+import FTQCLean.Stabilizer.BivariateBicycleCluster
+import FTQCLean.Stabilizer.BB108.Search0
 
 /-!
 # The `[[108, 8, 10]]` bivariate bicycle code
@@ -21,12 +15,12 @@ logical qubits and distance `10`, with checks of weight `6`.
 
 The lower bound on the distance uses the translations of the group, which preserve the code
 (`FTQCLean.Stabilizer.TwoBlockShift`): an `X`-logical operator outside the stabilizer can be
-translated to contain a qubit of the origin, and then the search `SyndromeSearch.searchG` from the
-two qubits of the origin shows that every vector of the kernel of the `Z`-checks with such a qubit
-and weight at most nine is one of the six `X`-checks through the origin. The search tracks the
-vector itself next to its syndrome, cuts a branch when a check all of whose qubits are decided is
-flipped or when more checks are flipped than the remaining qubits can restore, and visits 1.5
-million nodes, checked in chunks in `FTQCLean.Stabilizer.BB108.Chunk0` and the following files.
+translated to contain a qubit of the origin. The search `ClusterSearch.grow` grows clusters of
+qubits from the two qubits of the origin along the flipped `Z`-checks, and shows that every vector
+of the kernel of the `Z`-checks with such a qubit and weight at most nine has zero parity with eight
+`Z`-logical operators, so it is a stabilizer. The search cuts a branch when more checks are flipped
+than the remaining qubits can restore, and visits 40,884 nodes, checked in
+`FTQCLean.Stabilizer.BB108.Search0`.
 
 ## Main statements
 
@@ -120,54 +114,21 @@ theorem numLogical : css.toStabCode.numLogical = 8 := by
 
 /-! ### The search -/
 
-/-- The search from qubit `0`, from the chunks of the states at the leaves of the splitting. -/
-theorem search0 : SyndromeSearch.searchG 3 synMask bad (searchList.drop 1) (colCode 0) 8 =
-    true :=
-  SyndromeSearch.searchG_of_expandS (L₀ := searchList) (i := 1) (o := oracle0) rfl
-    fun x hx => SyndromeSearch.forall_mem_of_chunks
-      (P := fun x =>
-        SyndromeSearch.searchG 3 synMask bad (searchList.drop x.1) x.2.1 x.2.2 = true)
-      (F := frontier0) (a := 0)
-      (bs := [8, 14, 17, 20, 31, 35, 41, 45, 53, 57, 65, 73, 76, 80, 83, 91, 96, 101, 106, 115,
-        123, 133, 141, 145, 152, 156, 161, 167, 178, 186, 190, 195, 200, 203, 214, 225, 232, 236,
-        242, 254, 262, 265, 267, 271])
-      ⟨chunk0_0, chunk0_1, chunk0_2, chunk0_3, chunk0_4, chunk0_5, chunk0_6, chunk0_7, chunk0_8,
-        chunk0_9, chunk0_10, chunk0_11, chunk0_12, chunk0_13, chunk0_14, chunk0_15, chunk0_16,
-        chunk0_17, chunk0_18, chunk0_19, chunk0_20, chunk0_21, chunk0_22, chunk0_23, chunk0_24,
-        chunk0_25, chunk0_26, chunk0_27, chunk0_28, chunk0_29, chunk0_30, chunk0_31, chunk0_32,
-        chunk0_33, chunk0_34, chunk0_35, chunk0_36, chunk0_37, chunk0_38, chunk0_39, chunk0_40,
-        chunk0_41, chunk0_42, chunk0_43, frontier0_drop⟩ x hx
-
-/-- The search from qubit `1`, from the chunks of the states at the leaves of the splitting. -/
-theorem search1 : SyndromeSearch.searchG 3 synMask bad (searchList.drop 2) (colCode 1) 8 =
-    true :=
-  SyndromeSearch.searchG_of_expandS (L₀ := searchList) (i := 2) (o := oracle1) rfl
-    fun x hx => SyndromeSearch.forall_mem_of_chunks
-      (P := fun x =>
-        SyndromeSearch.searchG 3 synMask bad (searchList.drop x.1) x.2.1 x.2.2 = true)
-      (F := frontier1) (a := 0)
-      (bs := [9, 14, 19, 21, 26, 33, 41, 46, 56, 63, 69, 79, 83, 91, 96, 102, 112, 122, 127, 130,
-        139, 155, 159, 165, 168, 174, 181, 185, 193, 206, 216, 222, 225, 235, 239, 244])
-      ⟨chunk1_0, chunk1_1, chunk1_2, chunk1_3, chunk1_4, chunk1_5, chunk1_6, chunk1_7, chunk1_8,
-        chunk1_9, chunk1_10, chunk1_11, chunk1_12, chunk1_13, chunk1_14, chunk1_15, chunk1_16,
-        chunk1_17, chunk1_18, chunk1_19, chunk1_20, chunk1_21, chunk1_22, chunk1_23, chunk1_24,
-        chunk1_25, chunk1_26, chunk1_27, chunk1_28, chunk1_29, chunk1_30, chunk1_31, chunk1_32,
-        chunk1_33, chunk1_34, chunk1_35, frontier1_drop⟩ x hx
-
-
-/-! ### The distance -/
-
-/-- The `X`-checks through the origin are stabilizers. -/
-theorem allowed_mem : ∀ a ∈ allowed,
-    (fun p => if a.testBit (qubitEquiv p) then (1 : F2) else 0) ∈ css.C_X :=
-  BBSearch.forall_mem_C_X
-    [[(0, 1)], [(3, 0)], [(0, 2)], [(1, 0)], [(2, 0)], [(0, 3)]] (by decide +kernel)
+/-- The search from every open node of `frontier`, from the chunks. -/
+theorem grow_frontier : ∀ x ∈ frontier,
+    ClusterSearch.grow col nbr (2 ^ 54 - 1) 3 x.1 x.2.1 x.2.2 = true :=
+  SyndromeSearch.forall_mem_of_chunks (F := frontier) (a := 0)
+    (P := fun x : ℕ × ℕ × ℕ => ClusterSearch.grow col nbr (2 ^ 54 - 1) 3 x.1 x.2.1 x.2.2 = true)
+    (bs := [5, 10, 16, 22, 28, 33, 38, 44, 49])
+    ⟨search0, search1, search2, search3, search4, search5, search6, search7, search8, frontier_drop⟩
 
 /-- **Every `X`-logical operator outside the stabilizer has weight at least `10`.** -/
 theorem xDistGE : css.XDistGE 10 :=
-  BBSearch.xDistGE_of_search (g := gridEquiv 9 6) (e := qubitEquiv) (R := 162) (by decide +kernel)
-    (by decide +kernel) (by norm_num) allowed_mem searchList_eq (F := synMask) (by decide)
-    searchList_valid searchList_bound (code_single 0) search0 (code_single 1) search1
+  ClusterSearch.xDistGE_bivariateBicycle_of_grow (K := 8) qubitEquiv checkEquiv matrix
+    matrix_castAdd numLogical matrixCode_single rowMask rowMask_spec maskCode_rowMask xMask
+    maskCode_xMask_syndrome maskCode_xMask_logical (fun i c hc h => nbr_spec i ⟨c, hc⟩ h)
+    pop_col_le (ClusterSearch.branch_grow_of_expand (D := 2) grow_frontier)
+    (by decide +kernel) (by decide +kernel)
 
 /-! ### A logical operator of weight `10` -/
 

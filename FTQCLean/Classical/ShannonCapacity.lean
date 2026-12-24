@@ -322,8 +322,8 @@ theorem card_le_haemers {F V : Type*} [Field F] (conf : V → V → Prop) {r : �
     intro x y
     simp only [w, M, ← prod_mul_distrib]
     rw [prod_univ_sum, Fintype.piFinset_univ]
-  have hM : ∀ x y : S, ∏ i, M (x.val i) (y.val i) =
-      if x = y then ∏ i, M (x.val i) (x.val i) else 0 := by
+  have hM : ∀ x y : S,
+      ∏ i, M (x.val i) (y.val i) = if x = y then ∏ i, M (x.val i) (x.val i) else 0 := by
     intro x y
     split_ifs with hxy
     · rw [hxy]

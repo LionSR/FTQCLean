@@ -283,15 +283,15 @@ theorem stop_xErr (q : Fin 7) (hq : q = 0 ∨ q = 4) :
   refine flagStop_eq_some_of (by norm_num) ?_ ?_ <;> rcases hq with rfl | rfl <;> decide
 
 theorem faults_φz {δ : Option ℕ → (Fin 6 → F2) → Symp (Fin 7) F2} :
-    (locationFlagEC (fun j => (circ j).gadget)
-      (fun j => toStep (circ j).gadget) 6 δ).faults φz = 0 := by
+    (locationFlagEC (fun j => (circ j).gadget) (fun j => toStep (circ j).gadget) 6 δ).faults φz =
+        0 := by
   change (∑ j ∈ range 6, (circ j).gadget.faults (φz.flagged j)) +
     roundFaults (fun j => toStep (circ j).gadget) 6 φz.bare + Symp.weight φz.corr = 0
   decide
 
 theorem faults_φy {δ : Option ℕ → (Fin 6 → F2) → Symp (Fin 7) F2} :
-    (locationFlagEC (fun j => (circ j).gadget)
-      (fun j => toStep (circ j).gadget) 6 δ).faults φy = 1 := by
+    (locationFlagEC (fun j => (circ j).gadget) (fun j => toStep (circ j).gadget) 6 δ).faults φy =
+        1 := by
   change (∑ j ∈ range 6, (circ j).gadget.faults (φy.flagged j)) +
     roundFaults (fun j => toStep (circ j).gadget) 6 φy.bare + Symp.weight φy.corr = 1
   decide

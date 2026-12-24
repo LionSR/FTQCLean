@@ -217,7 +217,7 @@ theorem exists_lift (hm : 1 ≤ m) (hα : α ^ (q ^ m - 1) = 1) (δ : ℕ) :
     ∃ G : (ZMod q)[X], G.map (algebraMap (ZMod q) (GaloisField q m)) = P q m α δ := by
   refine (mem_lifts _).1 ((lifts_iff_coeff_lifts _).2 fun n => ?_)
   have hx : ((P q m α δ).coeff n) ^ q = (P q m α δ).coeff n := by
-    have := congrArg (fun p => AddMonoidAlgebra.coeff p n) (map_frobenius_P hm hα δ)
+    have := congrArg (fun q => q.coeff n) (map_frobenius_P hm hα δ)
     simpa [coeff_map, frobenius_def] using this
   exact exists_algebraMap_eq_of_pow_eq hx
 

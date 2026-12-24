@@ -136,9 +136,8 @@ open Matrix Polynomial
 
 theorem commute_toLin' {n : ℕ} {A B : Matrix (Fin n) (Fin n) K} (h : Commute A B) :
     Commute (Matrix.toLin' A) (Matrix.toLin' B) := by
-  change _ * _ = _ * _
-  rw [Matrix.toLin'_apply', Matrix.toLin'_apply', Module.End.mul_eq_comp, Module.End.mul_eq_comp,
-    ← Matrix.mulVecLin_mul, ← Matrix.mulVecLin_mul, h.eq]
+  change A.mulVecLin ∘ₗ B.mulVecLin = B.mulVecLin ∘ₗ A.mulVecLin
+  rw [← Matrix.mulVecLin_mul, ← Matrix.mulVecLin_mul, h.eq]
 
 /-- **Simultaneous triangularization of commuting matrices** over an algebraically closed field. -/
 theorem exists_conj_upperTriangular [IsAlgClosed K] {n : ℕ} {A B : Matrix (Fin n) (Fin n) K}
@@ -154,7 +153,8 @@ theorem exists_conj_upperTriangular [IsAlgClosed K] {n : ℕ} {A B : Matrix (Fin
       b.toMatrix e * M * e.toMatrix b = LinearMap.toMatrix b b (Matrix.toLin' M) := fun M => by
     have := basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix (b := b) (c := b)
       (b' := e) (c' := e) (Matrix.toLin' M)
-    rwa [LinearMap.toMatrix_eq_toMatrix', Matrix.toLin'_apply', Matrix.toMatrix'_mulVecLin] at this
+    rwa [LinearMap.toMatrix_eq_toMatrix', 
+      show LinearMap.toMatrix' (Matrix.toLin' M) = M from Matrix.toMatrix'_mulVecLin M] at this
   refine ⟨P, ?_, ?_⟩
   · change (b.toMatrix e * A * e.toMatrix b).IsUpperTriangular
     rw [key]

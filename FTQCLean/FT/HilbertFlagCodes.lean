@@ -73,8 +73,8 @@ theorem isHermitian_signedGateOp (C : LocationFlagCircuit ι w) (k₀ : Option (
   split_ifs <;> simp
 
 /-- **The controlled layer of a flagged circuit** with an optional sign flip. -/
-noncomputable def gateLayer (C : LocationFlagCircuit ι w) (k₀ : Option (Fin w)) :
-    CtrlLayer ι (Fin w) where
+noncomputable def gateLayer (C : LocationFlagCircuit ι w) (k₀ : Option (Fin w)) : CtrlLayer ι
+    (Fin w) where
   op := signedGateOp C k₀
   isHermitian := isHermitian_signedGateOp C k₀
   commute k l := Pauli.commute_iff.2 (by

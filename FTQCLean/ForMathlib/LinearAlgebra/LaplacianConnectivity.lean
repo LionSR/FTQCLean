@@ -76,7 +76,7 @@ theorem eigenvalues_nonneg (j : Fin n) : 0 ≤ hL.eigenvalues hn j := by
   rw [h]
   positivity
 
-/-- The kernel of the Euclidean Laplacian has the same dimension as that of `toLin'`. -/
+/-- The kernel of the Euclidean Laplacian has the same dimension as that of `mulVecLin`. -/
 lemma finrank_ker_euclidean :
     finrank ℝ (LinearMap.ker (G.lapMatrix ℝ).toEuclideanLin) =
       finrank ℝ (LinearMap.ker (G.lapMatrix ℝ).mulVecLin) := by

@@ -11,10 +11,9 @@ import FTQCLean.FT.LocationFlagEC
 The Chao–Reichardt protocol of `FTQCLean.FT.LocationFlagEC` stops the flagged round early and
 measures the syndrome once more; it satisfies the error-correction correctness property for one
 fault, but not the recovery property from arbitrary inputs (`PauliFrame.FlagSteane.not_isECRP_one`):
-when the input already stops the flagged round,
-  a fault in the second round can leave an inconsistent
-syndrome. Repeating the syndrome measurement until it is confirmed, as in the flag protocols of
-Chamberland and Beverland, removes this problem. For one fault (`t = 1`):
+when the input already stops the flagged round, a fault in the second round can leave an
+inconsistent syndrome. Repeating the syndrome measurement until it is confirmed, as in the flag
+protocols of Chamberland and Beverland, removes this problem. For one fault (`t = 1`):
 
 1. measure all generators with flagged circuits (round 1);
 2. if round 1 raised a flag at generator `j`, measure all generators again (round 2) and correct
@@ -44,9 +43,8 @@ round with the same syndrome, so the correction matches the data up to the error
 
 ## Fault counting
 
-As in `FTQCLean.FT.LocationFlagEC`,
-  the fault count of a branch counts the faults of all three rounds,
-including a third round that the protocol skips.
+As in `FTQCLean.FT.LocationFlagEC`, the fault count of a branch counts the faults of all three
+rounds, including a third round that the protocol skips.
 
 Sources: R. Chao and B. W. Reichardt, *Quantum error correction with only two extra qubits*,
 Phys. Rev. Lett. 121, 050502 (2018), arXiv:1705.02329; C. Chamberland and M. E. Beverland,
@@ -185,7 +183,7 @@ theorem flagRound_one (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
       ((hG j).clean x (ψ j) (hz j hj hne)).2.2
     refine ⟨g, ?_, fun hn => ?_, fun j hj => ?_⟩
     · have : locationFlagTraj G x ψ m + x + g =
-          (locationFlagTraj G x ψ m + locationFlagTraj G x ψ (j0 + 1)) +
+        (locationFlagTraj G x ψ m + locationFlagTraj G x ψ (j0 + 1)) +
           (locationFlagTraj G x ψ j0 + x) + a • M j0 := by
         change _ = _ + ((G j0).out _ _) + _ + _
         rw [hout]
@@ -222,7 +220,7 @@ theorem core_flag1 {j : ℕ} (h : firstFlag G m φ.r1 = some j) :
 
 theorem core_flag2 {j : ℕ} (h1 : firstFlag G m φ.r1 = none) (h : firstFlag G m φ.r2 = some j) :
     flagFTECCore G m δ e φ =
-      locationFlagTraj G (locationFlagTraj G (locationFlagTraj G e φ.r1 m) φ.r2 m) φ.r3 m +
+        locationFlagTraj G (locationFlagTraj G (locationFlagTraj G e φ.r1 m) φ.r2 m) φ.r3 m +
       δ (some j) (flagBits G m (locationFlagTraj G (locationFlagTraj G e φ.r1 m) φ.r2 m) φ.r3) := by
   simp only [flagFTECCore, h1, h]
 
@@ -235,7 +233,7 @@ theorem core_eq (h1 : firstFlag G m φ.r1 = none) (h2 : firstFlag G m φ.r2 = no
 theorem core_ne (h1 : firstFlag G m φ.r1 = none) (h2 : firstFlag G m φ.r2 = none)
     (hb : flagBits G m e φ.r1 ≠ flagBits G m (locationFlagTraj G e φ.r1 m) φ.r2) :
     flagFTECCore G m δ e φ =
-      locationFlagTraj G (locationFlagTraj G (locationFlagTraj G e φ.r1 m) φ.r2 m) φ.r3 m +
+        locationFlagTraj G (locationFlagTraj G (locationFlagTraj G e φ.r1 m) φ.r2 m) φ.r3 m +
       δ none (flagBits G m (locationFlagTraj G (locationFlagTraj G e φ.r1 m) φ.r2 m) φ.r3) := by
   simp only [flagFTECCore, h1, h2, hb, ↓reduceIte]
 

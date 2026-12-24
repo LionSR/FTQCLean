@@ -72,8 +72,8 @@ theorem IsMP.unique {A : Matrix m n R} {X Y : Matrix n m R} (hX : IsMP A X) (hY 
       _ = X * (Xᴴ * Aᴴ) := by rw [← conjTranspose_mul, hX.herm_left]
       _ = X * (Xᴴ * (Aᴴ * (A * Y))) := by conv_lhs => rw [L1]
       _ = X * (A * X) * (A * Y) := by
-          rw [← Matrix.mul_assoc Xᴴ, ← conjTranspose_mul,
-            hX.herm_left]; simp only [Matrix.mul_assoc]
+          rw [← Matrix.mul_assoc Xᴴ, ← conjTranspose_mul, hX.herm_left]
+          simp only [Matrix.mul_assoc]
       _ = X * A * Y := by rw [← Matrix.mul_assoc X A X, hX.self_mul_mul, Matrix.mul_assoc]
   have h2 : Y = X * A * Y := by
     calc Y = Y * A * Y := hY.self_mul_mul.symm

@@ -87,9 +87,8 @@ theorem bijective_comp [DecidableEq n] (S : Subsets ι n) :
         change univ.image (emb S ∘ τ) = S.val
         rw [← image_image, image_univ_equiv, image_emb]⟩ :
         {p : {p : ι → n // Function.Injective p} //
-          (⟨univ.image p.val, by rw [card_image_of_injective _ p.property,
-            card_univ]⟩ : Subsets ι n) =
-            S}) := by
+          (⟨univ.image p.val, by rw [card_image_of_injective _ p.property, card_univ]⟩ :
+            Subsets ι n) = S}) := by
   refine ⟨fun τ₁ τ₂ h => ?_, fun ⟨⟨p, hp⟩, hS⟩ => ?_⟩
   · have h' := congrArg (fun q => q.val.val) h
     exact Equiv.ext fun i => (emb_injective S) (congrFun h' i)

@@ -47,7 +47,7 @@ lemma norm_sq_basis (i : V) :
     ‖(G.lapMatrix ℝ).toEuclideanLin (EuclideanSpace.basisFun V ℝ i)‖ ^ 2 =
       (G.degree i : ℝ) ^ 2 + G.degree i := by
   rw [EuclideanSpace.norm_sq_eq]
-  simp only [EuclideanSpace.basisFun_apply, ofLp_toLpLin, PiLp.ofLp_single,
+  simp only [EuclideanSpace.basisFun_apply, ofLp_toLpLin, PiLp.ofLp_single, 
     mulVec_single, MulOpposite.op_one, Pi.smul_apply, col_apply, one_smul, Real.norm_eq_abs,
     sq_abs]
   simp_rw [lap_sq_apply]

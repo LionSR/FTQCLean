@@ -145,8 +145,8 @@ theorem extremal [Finite A] (hP : Pareto F) (hI : IIA F) (π : N → Pref A) (b 
     rintro rfl
     exact prefers_asymm hFab hFbc
   -- move `c` just above `a` for every voter, keeping `b` extreme
-  have hq : ∀ i, ∃ q, (π i).val a < q ∧ (IsTop (π i) b → q < (π i).val b) ∧ ∀ x,
-    (π i).val x ≠ q := by
+  have hq : ∀ i, ∃ q, (π i).val a < q ∧ (IsTop (π i) b → q < (π i).val b) ∧
+      ∀ x, (π i).val x ≠ q := by
     intro i
     by_cases ht : IsTop (π i) b
     · obtain ⟨q, h1, h2, h3⟩ := exists_fresh (π i) (ht a hab)

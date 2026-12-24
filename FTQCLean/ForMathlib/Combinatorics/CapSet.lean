@@ -197,7 +197,7 @@ theorem rank_le (A : Finset (ι → F)) {d : ℕ} {D : Finset (ι → ℕ)}
   have hW1 : finrank F W1 ≤ #J := (finrank_span_finset_le_card _).trans card_image_le
   have hW2 : finrank F W2 ≤ #J := (finrank_span_finset_le_card _).trans card_image_le
   have h1 : M1.rank ≤ #J := by
-    rw [← Matrix.finrank_span_range_col M1]
+    rw [← Matrix.finrank_span_range_col]
     refine le_trans (Submodule.finrank_mono ?_) hW1
     rw [Submodule.span_le]
     rintro _ ⟨b, rfl⟩
@@ -217,7 +217,7 @@ theorem rank_le (A : Finset (ι → F)) {d : ℕ} {D : Finset (ι → ℕ)}
     refine ⟨mem_red.mpr fun i => ?_, hβ.2⟩
     exact lt_of_le_of_lt (hbox _ _ hβ.1 i) (mem_red.mp (hD α.val α.property).1 i)
   have h2 : M2.rank ≤ #J := by
-    rw [← Matrix.finrank_span_range_row M2]
+    rw [← Matrix.finrank_span_range_row]
     refine le_trans (Submodule.finrank_mono ?_) hW2
     rw [Submodule.span_le]
     rintro _ ⟨a, rfl⟩

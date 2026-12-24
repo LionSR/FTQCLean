@@ -43,8 +43,7 @@ lemma norm_sq_basis (i : V) :
     ‖(G.adjMatrix ℝ).toEuclideanLin (EuclideanSpace.basisFun V ℝ i)‖ ^ 2 = G.degree i := by
   rw [EuclideanSpace.norm_sq_eq]
   simp only [EuclideanSpace.basisFun_apply]
-  simp only [ofLp_toLpLin, PiLp.ofLp_single,
-    SimpleGraph.adjMatrix_mulVec_apply,
+  simp only [ofLp_toLpLin, PiLp.ofLp_single, SimpleGraph.adjMatrix_mulVec_apply,
     sum_pi_single', SimpleGraph.mem_neighborFinset, Real.norm_eq_abs, sq_abs, ite_pow, one_pow,
     ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, sum_boole, Nat.cast_inj]
   rw [← G.card_neighborFinset_eq_degree, G.neighborFinset_eq_filter]

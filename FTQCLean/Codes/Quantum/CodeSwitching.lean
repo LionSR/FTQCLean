@@ -732,8 +732,8 @@ theorem faceSets_card_lt : ∀ S ∈ faceSets, #S < 4 := by decide
 theorem finrank_faceSpan : Module.finrank F2 faceSpan = 7 := by
   have hli : LinearIndependent F2 (fun S : faceSets => puncturedMonomial (m := 4) S.val) :=
     (linearIndependent_puncturedMonomial_lt 4).comp
-      (fun S : faceSets =>
-        (⟨S.val, faceSets_card_lt S.val S.property⟩ : {S : Finset (Fin 4) // #S < 4}))
+      (fun S : faceSets => (⟨S.val, faceSets_card_lt S.val S.property⟩ :
+        {S : Finset (Fin 4) // #S < 4}))
       (fun S T h => Subtype.ext (congrArg (fun x : {S : Finset (Fin 4) // #S < 4} => x.val) h))
   have hspan :
       faceSpan = Submodule.span F2 (Set.range fun S : faceSets => puncturedMonomial S.val) := by

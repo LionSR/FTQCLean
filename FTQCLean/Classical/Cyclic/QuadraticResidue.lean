@@ -238,7 +238,7 @@ theorem exists_lift [CharP L 2] (hα : α ^ p = 1) (hp2 : p ≠ 2) (h2 : IsSquar
   refine (mem_lifts _).1 ((lifts_iff_coeff_lifts _).2 fun n => ?_)
   set x := (qrPoly p α).coeff n
   have hx : x ^ 2 = x := by
-    have := congrArg (fun p => AddMonoidAlgebra.coeff p n) (map_frobenius_qrPoly hα hp2 h2)
+    have := congrArg (fun q => q.coeff n) (map_frobenius_qrPoly hα hp2 h2)
     simpa [coeff_map, frobenius_def] using this
   have hx' : x * (x - 1) = 0 := by rw [mul_sub, mul_one, ← pow_two, hx, sub_self]
   rcases mul_eq_zero.1 hx' with h | h

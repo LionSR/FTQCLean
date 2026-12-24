@@ -182,19 +182,11 @@ private theorem bound_of_fixed {w : Finset (Location L T) → ℝ}
   let sets := P.adjGraph.connectedClustersGE L
   have unionBound : (∑ F with logicalFailure cut h v F, w F) ≤
       ∑ S ∈ sets, ∑ F with setCost h v S ≤ 2 * setCost h v (S ∩ F), w F := by
-    simp_rw [sum_filter]
-    rw [sum_comm]
-    apply sum_le_sum
-    intro F _
-    split
-    next bad =>
-      obtain ⟨S, conn, _, _, long, heavy⟩ := exists_connected_witness hL cut h v bad
-      have mem : S ∈ sets := SimpleGraph.mem_connectedClustersGE.mpr
-        ⟨long.trans (spatial_count_le_card S), conn⟩
-      simpa only [ite_eq_left heavy] using
-        single_le_sum (f := fun C => if setCost h v C ≤ 2 * setCost h v (C ∩ F) then w F else 0)
-          (fun _ _ => by split <;> first | exact hw _ | rfl) mem
-    next => exact sum_nonneg fun _ _ => by split <;> first | exact hw _ | rfl
+    refine (sum_le_sum_of_subset_of_nonneg (monotone_filter_right _ fun F _ bad => ?_)
+      fun F _ _ => hw F).trans (sum_filter_exists_le sets _ w hw)
+    obtain ⟨S, conn, _, _, long, heavy⟩ := exists_connected_witness hL cut h v bad
+    exact ⟨S, SimpleGraph.mem_connectedClustersGE.mpr
+      ⟨long.trans (spatial_count_le_card S), conn⟩, heavy⟩
   have degree (e : Location L T) : (P.adjGraph.neighborFinset e).card ≤ 10 :=
     P.degree_adjGraph_le (checkMatrix_rowWeight hL) (checkMatrix_colWeight hL) e
   have tail := P.adjGraph.sum_connectedClustersGE_le (d := L) degree (by decide) (by omega)

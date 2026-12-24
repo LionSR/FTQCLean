@@ -1,0 +1,150 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{The noisy qubit compiler of Theorem 14}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+The main Lean theorem in this note is
+\texttt{Thirteen.theorem14\_qubits}, in the namespace
+\texttt{TwoBlockSumBoundary.PolynomialFrame} under
+\texttt{FTQCLean.AharonovBenOr}. References are to the published
+SIAM edition~\cite{abo}. This note supplies the change of local
+dimension mentioned on p.\ 1215 and left open in the field hardware
+note. All three stages are composed on one timed circuit.
+
+\section{Statement and conventions}
+
+Choose two gate sets satisfying Definition 19 on p.\ 1254, with
+possibly different arities. Each is closed under inversion and
+dense after generating a group with the scalar phases. The source
+uses its unitary letters and explicit waits. The target has its
+own unitary letters, waits, a blank and a discard as specified on
+p.\ 1273. The waits are locations under Definition 5. The timed
+syntax uses products on disjoint sets of wires, serial composition
+and bijections of ports. In particular a level can be a product of
+arbitrary disjoint gates with any permutation between levels.
+All resource counts include the auxiliary operations.
+
+The theorem gives a positive threshold and three polynomial bounds
+before the source circuit is chosen. With \(n\) input qubits, \(t\)
+ticks and \(v\) locations, let
+\[
+  L=\log\bigl(v/\min(\epsilon,1/2)\bigr).
+\]
+The target uses at most \(nC_1 L^{c_1}\) live qubits, takes at most
+\(tC_2 L^{c_2}\) ticks and has at most \(vC_3 L^{c_3}\) locations.
+The factors \(C_i\) are positive reals and the exponents \(c_i\)
+are positive naturals. The logarithm agrees with p.\ 1274 for
+\(0<\epsilon\leq 1/2\). Capping the denominator also covers a
+one-location circuit and arbitrary large requested error.
+The lemmas \texttt{digits\_scale}, \texttt{absorb} and
+\texttt{Budget.Holds.half} in \texttt{Network.Entrance}
+derive these bounds from the gate synthesis and recursion costs.
+\texttt{Target.source\_width} proves the input width bound.
+
+For every basis string \(x\), every classical report \(f\) of the
+output string and every tensor product of local post-gate noise
+channels as in (2.3)--(2.4), the target distribution \(p\) obeys
+\[
+   \sum_y |p(y)-p_{\rm ideal}(y)| \leq \epsilon .
+\]
+This is the unhalved convention of footnote 3 on p.\ 1223. The
+Lean library uses half of this sum in \texttt{statDist}, so the
+compiler uses half the requested tolerance. The same physical
+circuit works for all these choices. Its occurrence numbers are
+distinct. Each local channel can differ and must be within the
+chosen noise rate of the identity in stabilized trace norm. This
+model excludes a persistent shared environment across locations.
+
+\section{Changing dimension in the presence of faults}
+
+For an embedding \(e\) of basis labels write \(J|x\rangle=|e(x)\rangle\).
+Use the following trace-preserving reset from the larger register.
+Its Kraus matrices are \(J^\dagger\) and
+\(|x_0\rangle\langle b|\) for each label \(b\) outside the image.
+Thus valid superpositions remain coherent. The reset records an
+invalid label in the environment and returns a fixed fallback
+letter. The \texttt{Adapter} lemmas in \texttt{Network}
+show that this works on the whole space, including entangled inputs.
+Each mixed gate is replaced by the tensor of the input resets,
+then the gate, then the output inclusions. The hardware substitution
+synthesizes that entire channel to constant accuracy, including the
+resets. None of the internal resets is taken as noiseless hardware.
+
+The proof of \texttt{Net.guard\_ideal} is an equality on every
+observable. A stronger argument is needed after the first fault.
+For each fixed occurrence mask, \texttt{Adapter.fit} compares
+the Kraus spans of the two circuits. Every marked gate has full
+operator space on its own interface, so its action can enter the
+leakage subspace. At a serial cut, the healthy products of a reset
+matrix with \(J\) are scalar identities. Damaged positions are
+absorbed by the two closure properties of the smaller path.
+Consequently compressing the actual path between the endpoint
+inclusion and the endpoint reset gives Kraus matrices in the
+smaller path. The same comparison on a pure completion is valid
+after forgetting the unused outputs by \texttt{unpack\_expose}.
+This avoids an assumption that a general mixed source has a
+one-dimensional Kraus span.
+
+In the reverse direction, \texttt{inject\_path} realizes each
+smaller matrix \(M\) as \(J_{\rm out} M J_{\rm in}^\dagger\) in
+the larger path. An arbitrary matrix action at a free output can
+therefore be pulled back to the smaller path. This proves stability
+of the report. Projecting onto a report value and transporting
+populated outputs gives \texttt{Terminal.Records.guard}.
+The actual terminal voter and the input prefix are both covered.
+\texttt{Entrance.sparse\_guard} and \texttt{guard\_masked} now
+apply on exactly the same addresses as the signed expansion.
+\texttt{guard\_threshold} runs that expansion on the larger
+alphabet. There is no assumption that globally compressing noisy
+channels factors into local channels.
+
+\section{Wiring, scope and dependencies}
+
+The field has 17 symbols and the polynomial code has 13 sites.
+Five qubits suffice for a field symbol. The labels 0 and 1 use
+the two constant strings, with 2 through 16 using their binary
+values. All remaining strings are invalid. In depth \(r\) the
+physical input uses \(5\cdot13^r\) copies of each bit, as proved
+by \texttt{supply\_eq} and \texttt{bundle\_card}. This is classical
+input redundancy as in Section 7.2. A single unprotected unknown
+quantum state is outside this input convention. The output is the
+basis measurement, grouping the digits, applying the fallback
+rule, the installed recursive voter, and the inverse bit report.
+The hardware clock includes the physical decoding procedures.
+Only the final deterministic report is classical.
+
+The actual compiler uses the projective synthesis results of the
+universal source and hardware notes. It pays for all three stages
+of Section 9, including idles. The field code uses the connected
+degree transfer and two recovery passes documented separately.
+Theorem 14 is obtained by this construction independently of a
+generic derivation of Lemma 9 for every code satisfying
+Definition 20. That generic derivation remains a separate question.
+The proof is an existence theorem for circuits and their costs.
+The running time of a Turing machine computing classical
+descriptions in Theorems 7 and 8 requires additional hypotheses
+on the descriptions of the gates.
+
+\texttt{theorem14\_mixed} allows an arbitrary bounded mixed source
+on nonempty input and output registers. Its space bound scales
+with source workspace, which can exceed input width when blanks
+are allowed. It handles local replacement channels directly.
+\texttt{theorem14\_finite} also constructs the two embeddings for
+arbitrary finite local dimensions with a nontrivial target. That
+version supplies deterministic encoded digits for basis data.
+The qubit specialization supplies literal repeated bits.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

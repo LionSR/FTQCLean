@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.NativeCutPauli
+import FTQCLean.FT.AharonovBenOr.Gadget.Native.ObservationCut
 
 /-! Regression checks for Fourier weights and two-word physical Pauli support. -/
 open Matrix

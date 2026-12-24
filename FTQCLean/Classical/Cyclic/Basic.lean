@@ -139,7 +139,7 @@ theorem toPoly_fold {r : K[X]} (hr : r.degree < n) : toPoly K (fold K n r) = r :
       · exact (natDegree_lt_iff_degree_lt h0).2 hr)
     rw [hsum, map_sum, Finset.sum_apply, finsetSum_coeff]
     refine Finset.sum_congr rfl fun i hi => ?_
-    rw [fold_monomial, coeff_monomial, Finsupp.single_apply, Pi.single_apply]
+    rw [fold_monomial, coeff_monomial, Pi.single_apply, Finsupp.single_apply]
     rw [Finset.mem_range] at hi
     by_cases hij : i = j
     · simp [hij]

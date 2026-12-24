@@ -215,8 +215,8 @@ theorem lt_egirth_of {V : Type*} (G : SimpleGraph V) (g : ℕ)
   have h3 := hw.three_le_length
   refine h w.length h3 (by omega) (fun i => w.getVert i) ?_ ?_
   · intro i j hij
-    exact Fin.ext (hw.getVert_injOn' (show i.val < w.length by omega)
-      (show j.val < w.length by omega) hij)
+    exact Fin.ext (hw.getVert_injOn' (Set.mem_Iio.2 i.isLt)
+      (Set.mem_Iio.2 j.isLt) hij)
   · intro i
     have hi := i.isLt
     have hadj := w.adj_getVert_succ (i := i.val) hi

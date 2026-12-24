@@ -1,0 +1,150 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Printing a protected universal circuit}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+The three stages of the construction on pp.~1273--1275 of
+Aharonov and Ben-Or~\cite{abo} can be combined in a single
+polynomial-time machine. This strengthens the circuit existence
+conclusion of Theorem~14 for finite algebraic qubit sources. It
+carries the efficient description requirement of Theorem~7(3),
+p.~1254, through protection and final hardware replacement.
+
+\section{Statement and quantifiers}
+
+Fix a target satisfying Definition~19 with the resource operations
+on p.~1273 and paid waits. The gate set can be infinite. There is a
+positive threshold \(q\) depending on that choice. For each finite
+inverse-closed algebraic universal source, there are a finite machine,
+a polynomial, a natural constant \(c\), and three polylogarithmic
+budgets. They are chosen before the input circuit, the accuracy,
+the basis input, the report and all faults.
+\texttt{Thirteen.theorem14\_polytime} is the Lean statement in
+\texttt{PrinterBits}. The namespace is relative to
+\texttt{FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame}.
+
+For a clocked source on \(n\) qubits with \(t\) ticks and \(v\)
+locations, put \(L=\log(v/\min(\epsilon,1/2))\). The machine receives
+a wired circuit file, the terminal counts and \(k\le 20L\) unary
+accuracy bits. Its circuit uses at most \(nC_1 L^{d_1}\) qubits,
+\(t C_2 L^{d_2}\) ticks and \(v C_3 L^{d_3}\) locations.
+The counts include synchronization, loading, recovery and the final
+quantum readout circuitry. The constants need not be practical.
+
+For the direct integer interface, \texttt{theorem14\_bits} gives
+error at most \(2^{-k}\) at every natural \(k\).
+\texttt{theorem14\_css\_polytime} realizes this result over the
+native gates associated with \(G_2\). The specialization
+\texttt{css\_polytime} in \texttt{PrinterNative} allows those same
+ten instructions as source, including blank and discard.
+\texttt{polytime\_mixed} allows any fixed finite source with
+algebraic Kraus entries and positive gate arities, and nonempty
+external registers. Here the space multiplier applies to the peak
+source space.
+
+\section{Computing the depth without real comparisons}
+
+Let \(\sigma(a)\) be the binary length, with \(\sigma(0)=0\).
+Given the width and degree bounds \(w,d\) used in the translation
+estimate, let \(p=7(w+w^2)+1\), \(c=2(2p+16d^2)\). Compute
+\[
+ m=\sigma\big(4(k+\sigma(v)+c+1)\big),\qquad
+ N=2^m,\qquad j=2(N+1)-1,\qquad r=m+2 .
+\]
+The integer \(j\) selects the local approximation and \(r\) selects
+the number of protection levels. A proof-only tolerance
+\(\delta=2(v+1)e^{-N}\) satisfies \(0<\delta\le 2^{-k}/2\).
+It gives exactly \(N+1\) in the logarithmic ceiling for the
+translator. If \(b\) is the translated volume including both end
+widths, the proofs in \texttt{PrinterVolume} and
+\texttt{PrinterWindow} give
+\[
+ b\le v p (N+1)^d,\qquad
+ N < \operatorname{logTarget}(b,\delta/4) \le 2N.
+\]
+The latter interval fixes the next ceiling exactly.
+\texttt{front\_depth} and \texttt{compiled\_simulation} therefore
+use the very integer \(r\) computed by the printer. The multiplier
+\(180(c+1)\) bounds the change in logarithmic scale. Raising it
+to the original three degrees preserves the required exponents.
+No promise about a rounded real input to the machine is needed.
+
+\section{From bits to the timed schedule}
+
+In \texttt{Network.CircuitCode}, a request contains unary
+\(k\), the two external widths \(a,b'\) and a postfix file \(F\)
+of gates, serial and parallel composition and port maps.
+The lemma \texttt{ProtectedFile.run} gives a
+\texttt{TM2OutputsInTime} derivation at the fixed polynomial
+evaluated at \(4k+4a+2b'+|F|+5\).
+The finite dictionary is injective on permitted output files.
+\texttt{Printer.Halts.canonical} proves uniqueness of the output by
+terminal determinism.
+
+\texttt{printHardware} first translates the source by the
+algebraic compiler, using a one-symbol digit embedding into
+\(\mathbb F_{17}\). Each recursive pass replaces gate bodies,
+expands a routing entry \(i\) into \(13i,\ldots,13i+12\),
+prefixes the loading panel and updates the terminal readout.
+The final pass embeds a field symbol into five bits and substitutes
+fixed calibrated hardware circuits. Repeated panels and every
+paid wait are fully expanded. A constant \(D\) bounds one pass's
+increase in the stored file sizes and widths, including the
+routing lists. \texttt{levels\_fast} bounds all intermediate sizes
+using \(D^r\) and the polynomial bound on \(2^r\). This step is
+needed even though each pass alone takes polynomial time.
+
+\texttt{Spells} describes a circuit by its tokens and terminal
+numberings. It permits changes of port names and a partition
+of disjoint equal copies into a parallel tree.
+\texttt{scheduled\_file} uses the actual gate bodies and the
+rearrangement proof of the final schedule.
+The resulting certificate \texttt{Printer.Fabricates.output} gives a timed realization of
+the unique printed file with distinct events. Its multiset of
+nodes agrees exactly with that of the hardware clock, with a tick,
+gate, occurrence and predecessor at every input pin, and the same
+assignment of output terminals. The number of printed gates equals
+the number of physical events. This is a relational certificate
+for a particular realization. The theorem does not require a
+machine for checking Lean proofs or a uniqueness claim about
+arbitrary parses.
+
+\section{Noise and scope}
+
+The same schedule carries the two clauses of
+\texttt{physicalAccuracy}. For a positive fault-record law with
+rates at most \(q\), the stochastic clause allows joint faults on
+the struck outputs of a tick. The local channel clause allows a
+post-gate channel within diamond distance \(\eta<q\) of the
+identity at each location. Both yield normalized probabilities and
+\(\sum_o |P(o)-P_{\rm ideal}(o)|\le\epsilon\) after
+\texttt{supply}, \texttt{tallyBits} and any finite report.
+Signed expansions used in the local channel proof are kept
+separate from probability laws.
+
+The machine prints the quantum hardware. The input consists of
+repeated classical basis bits and the final classical report is
+external. The finite backend calibration is existential for a fixed
+target. No effective search for an arbitrary presentation of real
+gate entries is assumed. The more general circuit existence result
+\texttt{theorem14\_joint} has no algebraicity requirement on the
+source. As in the underlying threshold proofs, the recovery uses
+the connected polynomial construction. This result does not
+derive the generic induction from Definition~20 or establish the
+literal published schedule. Discard uses partial trace in the mixed
+circuit model, including entangled registers.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

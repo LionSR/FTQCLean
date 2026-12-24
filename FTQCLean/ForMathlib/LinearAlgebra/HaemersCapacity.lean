@@ -33,7 +33,7 @@ open Matrix Finset Module
 
 namespace HaemersBound
 
-variable {ι V K : Type*} [Finite V] [Field K]
+variable {ι V K : Type*} [Fintype V] [DecidableEq V] [Field K]
 
 /-- A matrix that is diagonal with nonzero diagonal on `s` has rank at least `#s`. -/
 theorem card_le_rank_of_diag [Finite ι] (N : Matrix ι ι K) (s : Finset ι)
@@ -59,8 +59,9 @@ theorem card_le_rank_of_diag [Finite ι] (N : Matrix ι ι K) (s : Finset ι)
 def tpow (M : Matrix V V K) (k : ℕ) : Matrix (Fin k → V) (Fin k → V) K :=
   fun x y => ∏ i, M (x i) (y i)
 
+omit [Fintype V] [DecidableEq V] in
 /-- **Rank of tensor powers**: `rank (tpow M k) ≤ (rank M)^k`. -/
-theorem rank_tpow_le (M : Matrix V V K) (k : ℕ) : (tpow M k).rank ≤ M.rank ^ k := by
+theorem rank_tpow_le [Finite V] (M : Matrix V V K) (k : ℕ) : (tpow M k).rank ≤ M.rank ^ k := by
   classical
   have := Fintype.ofFinite V
   set W := Submodule.span K (Set.range M.col)
@@ -88,7 +89,7 @@ theorem rank_tpow_le (M : Matrix V V K) (k : ℕ) : (tpow M k).rank ≤ M.rank ^
     rw [prod_univ_sum]
     rw [Fintype.piFinset_univ]
     exact sum_congr rfl fun J _ => prod_mul_distrib
-  rw [← finrank_span_range_col (tpow M k)]
+  rw [← finrank_span_range_col]
   calc finrank K (Submodule.span K (Set.range (tpow M k).col))
       ≤ finrank K (Submodule.span K (Set.range B)) := by
         apply Submodule.finrank_mono
@@ -99,10 +100,11 @@ theorem rank_tpow_le (M : Matrix V V K) (k : ℕ) : (tpow M k).rank ≤ M.rank ^
           Submodule.smul_mem _ _ (Submodule.subset_span ⟨J, rfl⟩)
     _ ≤ Fintype.card (Fin k → Fin r) := finrank_range_le_card B
     _ = r ^ k := by simp
-    _ = M.rank ^ k := by rw [← finrank_span_range_col M]
+    _ = M.rank ^ k := by rw [← finrank_span_range_col]
 
+omit [Fintype V] [DecidableEq V] in
 /-- **The Haemers bound on codes**: a fitting matrix bounds every distinguishable code. -/
-theorem code_card_le {G : SimpleGraph V} {M : Matrix V V K} (hM : Fits G M) (k : ℕ)
+theorem code_card_le [Finite V] {G : SimpleGraph V} {M : Matrix V V K} (hM : Fits G M) (k : ℕ)
     (C : Finset (Fin k → V))
     (hC : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → ∃ i, x i ≠ y i ∧ ¬ G.Adj (x i) (y i)) :
     #C ≤ M.rank ^ k := by

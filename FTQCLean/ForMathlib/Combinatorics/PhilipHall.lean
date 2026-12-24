@@ -140,11 +140,11 @@ def fiberEquiv {k : ℕ} {a b x : α} (hxb : x < b) :
     by
       have h0 : (0 : Fin (k + 2)) = Fin.castSucc (0 : Fin (k + 1)) := Fin.ext (by simp)
       rw [h0]
-      exact (Fin.snoc_castSucc (α := fun _ => α) (p := g.val) (x := b) (i :=
-        0)).trans g.property.2.1,
+      exact (Fin.snoc_castSucc (α := fun _ => α) (p := g.val) (x := b) (i := 0)).trans
+        g.property.2.1,
     Fin.snoc_last _ _⟩,
-    (Fin.snoc_castSucc (α := fun _ => α) (p := g.val) (x := b) (i :=
-      Fin.last k)).trans g.property.2.2⟩
+    (Fin.snoc_castSucc (α := fun _ => α) (p := g.val) (x := b) (i := Fin.last k)).trans
+      g.property.2.2⟩
   left_inv f := by
     apply Subtype.ext; apply Subtype.ext
     exact (congrArg (Fin.snoc (α := fun _ => α) (Fin.init f.val.val)) f.val.property.2.2.symm).trans

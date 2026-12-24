@@ -34,9 +34,8 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 theorem eq_smul_one_iff {V : Op ι} {c : ℂ} : (∀ ψ, V *ᵥ ψ = c • ψ) ↔ V = c • 1 := by
   constructor
   · intro h
-    refine Matrix.toLin'.injective (LinearMap.ext fun ψ => ?_)
-    rw [Matrix.toLin'_apply', Matrix.toLin'_apply', Matrix.mulVecLin_apply,
-      Matrix.mulVecLin_apply, h, Matrix.smul_mulVec, Matrix.one_mulVec]
+    refine Matrix.mulVecLin_injective (LinearMap.ext fun ψ => ?_)
+    rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, h, Matrix.smul_mulVec, Matrix.one_mulVec]
   · rintro rfl ψ
     rw [Matrix.smul_mulVec, Matrix.one_mulVec]
 

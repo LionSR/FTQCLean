@@ -104,8 +104,8 @@ theorem hammingNorm_le_puncture_add_one (f : (Fin m → ZMod 2) → ZMod 2) :
   classical
   unfold hammingNorm
   calc #({y | f y ≠ 0} : Finset _)
-      ≤ #(insert 0 (({x | f x.val ≠ 0} : Finset (Qubit m)).map
-          (Function.Embedding.subtype _))) := by
+      ≤ #(insert 0 (({x | f x.val ≠ 0} : Finset (Qubit m)).map (
+          Function.Embedding.subtype _))) := by
         refine card_le_card fun y hy => ?_
         rw [mem_insert, mem_map]
         by_cases h0 : y = 0
@@ -505,8 +505,8 @@ theorem exists_card_eq {k : ℕ} (hk : k ≤ m) : ∃ S : Finset (Fin m), #S = k
 theorem xDistance_eq : (triorthogonal hr hm).toCSSCode.xDistance = (2 ^ (m - r) - 1 : ℕ) := by
   refine le_antisymm ?_ (CSSCode.le_xDistance_iff.2 (xDistGE' hr hm))
   obtain ⟨S, hS⟩ := exists_card_eq (m := m) (k := r) (by omega)
-  have hmem : (fun x : Qubit m =>
-    coMonomial S x.val) ∈ (triorthogonal hr hm).toCSSCode.C_Z.dual := by
+  have hmem : (fun x : Qubit m => coMonomial S x.val) ∈
+      (triorthogonal hr hm).toCSSCode.C_Z.dual := by
     rw [dual_C_Z_eq]
     exact puncture_coMonomial_mem hS.le
   have hnot : (fun x : Qubit m => coMonomial S x.val) ∉ (triorthogonal hr hm).toCSSCode.C_X := by
@@ -521,8 +521,8 @@ theorem xDistance_eq : (triorthogonal hr hm).toCSSCode.xDistance = (2 ^ (m - r) 
 theorem zDistance_eq : (triorthogonal hr hm).toCSSCode.zDistance = (2 ^ (r + 1) - 1 : ℕ) := by
   refine le_antisymm ?_ (CSSCode.le_zDistance_iff.2 (zDistGE hr hm))
   obtain ⟨S, hS⟩ := exists_card_eq (m := m) (k := m - r - 1) (by omega)
-  have hmem : (fun x : Qubit m =>
-    coMonomial S x.val) ∈ (triorthogonal hr hm).toCSSCode.C_X.dual := by
+  have hmem : (fun x : Qubit m => coMonomial S x.val) ∈
+      (triorthogonal hr hm).toCSSCode.C_X.dual := by
     rw [dual_C_X_eq]
     exact puncture_coMonomial_mem hS.le
   have hnot : (fun x : Qubit m => coMonomial S x.val) ∉ (triorthogonal hr hm).toCSSCode.C_Z := by

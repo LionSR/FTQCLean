@@ -290,8 +290,8 @@ theorem card_selfDual (hn : Fintype.card ι = 2 * m) :
     · rintro ⟨C, s⟩ hp ⟨C', s'⟩ hp' (h : s = s')
       subst h
       simp only [mem_sigma, mem_univ, mem_filter, true_and] at hp hp'
-      have key : ∀ D : {C : LinearCode (ZMod 2) ι // C.IsSelfDual},
-        Good D.val s → span1 s = D.val :=
+      have key : ∀ D : {C : LinearCode (ZMod 2) ι // C.IsSelfDual}, Good D.val s →
+          span1 s = D.val :=
         fun D hD => Submodule.eq_of_le_of_finrank_eq hD.2.1 (by
           rw [finrank_span1 hD, finrank_of_isSelfDual hn D.property]
           omega)

@@ -103,8 +103,6 @@ theorem ev_congr {F G : List K → ℝ} :
   | n + 1, h, hFG => sum_congr rfl fun a _ => by
       rw [ev_congr n (a :: h) fun x hx => hFG x (by simp at hx; omega)]
 
-set_option maxHeartbeats 400000 in
--- The exponential supermartingale is unfolded inside the general inequality.
 open Classical in
 /-- **Time-uniform Freedman inequality**: with probability at least
 `1 - exp(-t²/(2(v + bt/3)))`, *no* time `k ≤ n` has `M_k ≥ t` and `V_k ≤ v`. -/
@@ -131,9 +129,7 @@ theorem freedman_uniform (hπ0 : ∀ h a, 0 ≤ P h a) (hπ1 : ∀ h, ∑ a, P h
   have hQ : ∀ y, (t ≤ pathSum g y ∧ Freedman.pathVar P g y ≤ v) → exp (l * t - κ * v) ≤ Z y :=
     fun y hy => exp_le_exp.mpr (by
       nlinarith [mul_le_mul_of_nonneg_left hy.1 hl.le, mul_le_mul_of_nonneg_left hy.2 hκ])
-  have hv := ville (Z := Z) (Q := fun y => t ≤ pathSum g y ∧ Freedman.pathVar P g y ≤ v)
-    hπ0 hπ1 (fun x => (exp_pos (l * pathSum g x - κ * Freedman.pathVar P g x)).le) hZ hc hQ n
-  refine hv.trans (le_of_eq ?_)
+  refine (ville (Z := Z) hπ0 hπ1 (fun _ => (exp_pos _).le) hZ hc hQ n).trans (le_of_eq ?_)
   simp only [Z, pathSum, Freedman.pathVar, mul_zero, sub_zero, exp_zero]
   rw [one_div, ← exp_neg]
   congr 1
@@ -145,8 +141,6 @@ theorem freedman_uniform (hπ0 : ∀ h a, 0 ≤ P h a) (hπ1 : ∀ h, ∑ a, P h
   field_simp
   ring
 
-set_option maxHeartbeats 400000 in
--- The exponential supermartingale is unfolded inside the general inequality.
 open Classical in
 /-- **Maximal Azuma–Hoeffding inequality**:
 `P(max_{k ≤ n} M_k ≥ t) ≤ exp(-t² / (2 ∑_{k < n} c(k)²))`. -/
@@ -185,9 +179,7 @@ theorem azuma_maximal (hπ0 : ∀ h a, 0 ≤ P h a) (hπ1 : ∀ h, ∑ a, P h a 
     have hmono : ∑ k ∈ range y.length, c k ^ 2 ≤ S :=
       sum_le_sum_of_subset_of_nonneg (range_subset_range.mpr hy.2) fun k _ _ => sq_nonneg _
     nlinarith [mul_le_mul_of_nonneg_left hy.1 hl, mul_le_mul_of_nonneg_left hmono (sq_nonneg l)]
-  have hv := ville (Z := Z) (Q := Q) hπ0 hπ1
-    (fun x => (exp_pos (l * pathSum g x - l ^ 2 * (∑ k ∈ range x.length, c k ^ 2) / 2)).le)
-    hZ hcpos hQ n
+  have hv := ville (Z := Z) hπ0 hπ1 (fun _ => (exp_pos _).le) hZ hcpos hQ n
   rw [ev_congr n [] fun x hx => by
     simp only [List.length_nil, zero_add] at hx
     rw [ever_congr n x hx.le fun y hy => (and_iff_left hy).symm]]

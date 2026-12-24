@@ -875,7 +875,7 @@ theorem flagMeas_chain (hS : ScheduleOK w) (o r : F2) {Φ : Finset (FLoc w)}
     ((2 * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (if r + Vf.xf = 0 then 1 else 0) *
       (if o + Vf.za = 0 then 1 else 0)) • χ))) = _
   rw [hrun.1, hrun.2.1, hrun.2.2, Matrix.mulVec_smul, smul_smul, smul_smul, smul_smul, frameState]
-  refine congrArg (fun z : ℂ => z • _) ?_
+  refine congrArg₂ HSMul.hSMul ?_ rfl
   ring
 
 /-- **The flagged measurement circuit realizes the frame gadget.** On states fixed by the

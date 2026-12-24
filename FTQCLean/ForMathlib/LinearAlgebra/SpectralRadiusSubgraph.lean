@@ -72,10 +72,9 @@ theorem clique_le (hpos : 0 < n) {S : Finset V} {k : ℕ} (hS : G.IsNClique k S)
   have h := sum_adj_le G hn hG hpos S
   have hrow : ∀ i ∈ S, ∑ j ∈ S, (if G.Adj i j then (1 : ℝ) else 0) = k - 1 := fun i hi => by
     rw [← sum_erase_add _ _ hi, ite_eq_right (G.irrefl), add_zero,
-      sum_congr rfl fun j hj =>
-        ite_eq_left (hS.isClique (mem_coe.2 hi) (mem_coe.2 (mem_of_mem_erase hj))
-        (ne_of_mem_erase hj).symm), sum_const, card_erase_of_mem hi, hS.card_eq, nsmul_eq_mul,
-          mul_one,
+      sum_congr rfl fun j hj => ite_eq_left (hS.isClique (mem_coe.2 hi)
+        (mem_coe.2 (mem_of_mem_erase hj)) (ne_of_mem_erase hj).symm), sum_const,
+      card_erase_of_mem hi, hS.card_eq, nsmul_eq_mul, mul_one,
       Nat.cast_sub (by omega), Nat.cast_one]
   rw [sum_congr rfl hrow, sum_const, hS.card_eq, nsmul_eq_mul] at h
   have hk' : (0 : ℝ) < k := by exact_mod_cast hk

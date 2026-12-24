@@ -406,8 +406,8 @@ theorem connected_toGraph_iff (S : Finset (KE n)) (r : Fin n) :
     exact ⟨fun u v => (hr u).symm.trans (hr v)⟩
 
 theorem isTree_toGraph_iff (S : Finset (KE n)) (r : Fin n) :
-    (toGraph S).IsTree ↔ #S = n - 1 ∧ Spanning (fun e : KE n => e.val.1) (fun e =>
-      e.val.2) S r := by
+    (toGraph S).IsTree ↔
+      #S = n - 1 ∧ Spanning (fun e : KE n => e.val.1) (fun e => e.val.2) S r := by
   rw [SimpleGraph.isTree_iff_connected_and_card, connected_toGraph_iff S r, card_edgeSet_toGraph,
     Nat.card_eq_fintype_card, Fintype.card_fin]
   have := r.isLt

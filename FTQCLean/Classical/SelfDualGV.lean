@@ -294,8 +294,8 @@ theorem exists_selfDual_le_hammingNorm [DecidableEq ι] {m d : ℕ} (hn : Fintyp
     exact card_pos.2 ⟨x, mem_filter.2 ⟨mem_filter.2 ⟨mem_univ x,
       hammingNorm_pos_iff.2 hx0, hxd⟩, hxC⟩⟩
   have h2 : ∑ C : {C : LinearCode (ZMod 2) ι // C.IsSelfDual}, #(bad.filter (· ∈ C.val)) =
-      ∑ x ∈ bad, #(univ.filter fun C : {C : LinearCode (ZMod 2) ι // C.IsSelfDual} =>
-        x ∈ C.val) := by
+      ∑ x ∈ bad,
+        #(univ.filter fun C : {C : LinearCode (ZMod 2) ι // C.IsSelfDual} => x ∈ C.val) := by
     simp only [card_filter]
     exact sum_comm
   have h3 : ∀ x ∈ bad,

@@ -392,7 +392,8 @@ theorem card_le_modular [Fintype ι] {p : ℕ} [Fact p.Prime] {L : Finset (ZMod 
       exact (mul_eq_zero.1 hev).resolve_right this
     · have hBA' : B.val ≠ A.val := fun h => hBA (Subtype.ext h)
       simp only [fM, id]
-      rw [prod_eq_zero (hF B.val B.property A.val A.property hBA') (sub_self _), mul_zero]
+      rw [prod_eq_zero (hF B.val B.property A.val A.property hBA')
+          (sub_self _), mul_zero]
   have hli : LinearIndependent (ZMod p)
       fun A : F => (⟨fM A.val, prod_mem A.val L id⟩ : V (ZMod p) ι #L) :=
     LinearIndependent.of_comp (V (ZMod p) ι #L).subtype hli0

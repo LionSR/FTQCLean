@@ -1,0 +1,125 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{A polynomial threshold with external inputs}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+The declarations
+\texttt{Thirteen.theorem12\_polynomial} and
+\texttt{Thirteen.theorem13\_polynomial} are in the namespace
+\texttt{FTQCLean.AharonovBenOr.}\\
+\texttt{TwoBlockSumBoundary.PolynomialFrame}.
+They concern one concrete implementation over \(\mathbb F_{17}\).
+All numbering in this note refers to the published article~\cite{abo}.
+
+\section{Classical data, Section 7.2, pp.\ 1263--1264}
+
+The source is a clocked circuit with nonempty input and output
+registers. It uses the installed field and polynomial gates, including
+waits, fresh zeros and discards. It can discard qudits in the middle
+of the computation. The source need not supply distinct location
+names. \texttt{Entrance.canonical} gives each occurrence its own name
+while preserving the channel, location count, duration and space.
+Here and below \texttt{Entrance} belongs to \texttt{Network}.
+
+The circuit is fixed before the input \(x\), report function and
+fault history are supplied. At level \(r\) the physical input is the
+basis projector of \texttt{repetition} of \(x\), with \(13^r\)
+copies per symbol. One step prepares the verified encoded zero and
+schedules live waits on the original inputs. A transversal SUM
+transfers each external letter \(a\) according to
+\[
+  |a^{13}\rangle\, |S_0\rangle
+    \longmapsto |S_a\rangle\,|a^{13}\rangle .
+\]
+The exchanged order on the right is a wire permutation.
+\texttt{transfer\_repetition} proves the matrix identity.
+The circuit discards the raw registers.
+
+\texttt{loader\_not\_quantum} proves that even the noiseless
+channel annihilates the cross term between distinct repeated
+words, whereas the corresponding encoded cross term is nonzero.
+Thus the classical-input qualification matters.
+
+\section{Good histories, Lemmas 9 and 10}
+
+If \(s\) raw coordinates of a repeated letter are damaged and
+\(j\) operations in its loader are marked, with \(s+j\leq1\),
+\texttt{physicalLoader\_window} places the resulting column in
+the span of operators on at most \(s+j\) sites acting on the
+correct encoded letter. This uses the factory proof on the
+fresh register and includes faults in the final discards.
+\texttt{loader\_supplies} identifies a column of a correctable
+writer. \texttt{Reader.shared} charges the reserved daughter
+coordinates and the active operations to the same parent count.
+
+\texttt{Entrance.recursive} contracts the loader and grown
+computation at each level. Its inductive input is the span of
+basis words equal to the supplied word off the marked coordinates.
+The input mask and the working circuit meet at a common cut.
+A marked daughter does not need an independent distribution.
+At the other end, the physical decoder of Section 4.14 runs
+after each substitution, followed by classical recursive majority.
+\texttt{Terminal.Records.output\_before} shows that inserting
+the input operations to the right of a history matrix preserves
+the readout test. \texttt{Entrance.sparse\_joint} proves the
+reported distribution for one good history of joint operations.
+\texttt{Entrance.sparse\_replaced} treats arbitrary local
+replacements for use in the separate signed argument.
+
+\section{Location count and the two thresholds}
+
+Write \(v,t,s,n,b\) for source locations, duration, peak workspace,
+input count and output count. The maximum arity is three, so
+\(v'=v+n+b\leq 7v\). Let \(A\) be the maximum of the working,
+input and reading slot counts, including reserved names. A slot
+is only an address. \texttt{Entrance.Occurrence} consists of
+occupied addresses only. \texttt{Paid.next} maintains distinct
+names for every actual location and reserves two disjoint sets of
+daughter names. The same \(A\) can be used for all three types of
+parent. With fixed duration and space factors \(W,P\), the bounds
+before choosing depth are
+\[
+ n\,13^r,\quad b\,13^r,\quad v'A^r,\quad tW^r,\quad sP^r .
+\]
+The first two counts are exact. \texttt{Entrance.bounds} gives the
+polylogarithmic estimates with source volume \(7v\). The working
+space factor multiplies the source peak space. A bound on peak
+space in terms of \(n\) alone would require control of source
+ancillas. The input count itself has the stated \(n\) factor.
+
+For Lemma 11 and Theorem 12, the rate
+\(1/(2(\binom{A}{2}+1))\) is a conservative explicit choice.
+Each path of Definition 8 permits one joint operation after the
+gates of each time step on all struck output wires. The public
+product-path result follows from the stronger stochastic bound
+with a side record in \texttt{stochastic\_basis}. Both results
+include the distribution and its total variation distance for
+every supplied input and finite report function.
+
+For Section 8, \texttt{coherent\_basis} uses a stabilized trace
+norm bound on each replacement. Theorem 13 for this implementation
+specializes it to local post-gate noise. Signed terms enter the
+norm estimate only. The resources retain the time and volume
+multipliers from the recursive construction.
+
+These statements complete the input interface left open in the
+physical readout note. They use the two recovery passes and the
+connected degree changes of the timed polynomial library note.
+They do not identify those procedures with every printed recipe.
+The generality of Definition 20 and the universal translation
+problem of Section 9 are separate from these two results.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

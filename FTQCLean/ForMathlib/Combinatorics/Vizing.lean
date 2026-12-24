@@ -526,8 +526,8 @@ theorem vizing [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] :
   obtain ⟨c, hc⟩ := exists_proper_subset G G.edgeFinset subset_rfl
   refine ⟨Coloring.mk (fun e => c e) fun {e f} hef => ?_⟩
   obtain ⟨hne, v, hve, hvf⟩ := lineGraph_adj_iff_exists.1 hef
-  exact hc e (mem_edgeFinset.2 e.property) f (mem_edgeFinset.2 f.property) (fun h =>
-    hne (Subtype.ext h)) v
+  exact hc e (mem_edgeFinset.2 e.property) f (mem_edgeFinset.2 f.property)
+    (fun h => hne (Subtype.ext h)) v
     hve hvf
 
 /-- Conversely, a proper edge colouring needs at least `Δ` colours. -/

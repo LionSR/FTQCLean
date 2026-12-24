@@ -1,0 +1,108 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Compiling a timed source through the supplied code}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+This note completes the input construction of the memory, selector
+and selection notes. It concerns a self-recursive code as in the
+Lean \texttt{Definition20}, with finite native letters and positive
+spread \(\ell\) satisfying \(2\ell\le q\). We do not assume that a
+physical permutation or a transversal controlled operation acts
+correctly on the code labels.
+
+\section*{Statements and source}
+
+In the namespace \texttt{Definition20}, the theorem
+\texttt{theorem12\_13\_selected} uses the clocked alphabet of the
+supplied code. The theorem \texttt{theorem14\_selected} permits any
+universal physical alphabet in the same dimension, with one
+installation and positive threshold chosen before the source family.
+Every timed network with nonempty boundaries and a bounded gate menu
+admits a circuit of the specified form. Every such circuit satisfies
+both physical estimates and all five cost bounds.
+The specialization \texttt{theorem14\_selected\_universal} takes two
+Definition~19 families and bounds workspace in terms of the source
+input width.
+
+For each classical input the actual input consists of literal copies.
+The actual output is the noisy terminal followed by a ballot.
+\texttt{Launch.Physical} quantifies over every finite statistic of
+that output and bounds the sum of absolute differences by
+\(\epsilon\). The first experiment allows a local stochastic record,
+a side record and joint changes at the struck locations of each tick.
+The second experiment uses a local postgate channel at each
+occurrence with the stipulated diamond bound. They share the hardware
+schedule, the pin assignment and the ballot.
+
+The source is \cite{abo}, Definition~19 and Theorem~7 on p.~1254,
+Definition~20 and the repeated input construction on pp.~1262--1264,
+the threshold arguments of Sections~7 and 8, and the two translations
+of Theorem~14 on p.~1274. The construction modifies the input stage
+on p.~1263 and uses the recursive schedules described in the supplied
+code notes. It does not derive the paper's particular transversal
+identity or require the original passes to satisfy an unproved
+arithmetic estimate.
+
+\newpage
+\section*{The two translations}
+
+The ideal extended alphabet contains two additional operations.
+The first prepares every candidate symbol in one register. The
+second reads the default position. For each input wire instantiate
+one copy of each operation. In the comparison circuit, exchanging the
+requested symbol with the default gives the required pure basis
+state by \texttt{Launch.read\_state}. The proof derives support
+from the actual Kraus operators of the two layers and determines
+the surviving density by trace preservation. Composition with the
+source is exact by \texttt{Launch.diagram}.
+
+The first translation approximates every operation of this extended
+alphabet by a timed program over the supplied code alphabet.
+One library works for all input values. In particular
+\texttt{Launch.translated\_error} applies the diamond estimate to
+each permuted circuit using the very same local implementations.
+The second translation compiles each physical operation of the
+protected schedule, including the classical memories and the
+measured selectors, over the target hardware at fixed precision.
+
+The predicate \texttt{Launch.Built} specifies a circuit by a local
+gate translation and equality to an actual scheduled
+\texttt{Seam.layout}. The local approximation budget and the depth
+are determined by the source and the accuracy request. The
+predicate contains no logical correctness or global resource
+condition. Its existence is proved separately by
+\texttt{Launch.build}. Thus a physical gate realization can be
+checked against the construction independently of proving the
+accuracy estimate.
+
+\section*{Cost}
+
+Let \(v\) be the number of source locations including waits, and
+\(k\) the arity bound. The first translation uses a volume allowance
+\((3k+1)v\) before padding. One factor \(M\) bounds the translated
+bank duration, the recursive expansion of the input width, and
+the normalized time, space and volume terms. The memory occupies
+at most \(5M^4\) locations per physical column. This gives bounds
+by fixed multiples of \(M^5\) per input or output pin, per unit
+of peak space, per time step, and per source occurrence.
+The lemmas \texttt{multiplier\_polylog}, \texttt{larger} and
+\texttt{invoice} convert these estimates to positive constants
+times integer powers of \(\log(v/\min(\epsilon,1/2))\).
+This construction proves existence and the resource bounds.
+Computing the description from polynomial-time gate names is a
+separate uniformity question for this schedule.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

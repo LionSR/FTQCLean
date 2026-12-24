@@ -1,0 +1,96 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{Noisy panels at the two-spread bound}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+Theorems \texttt{Seam.library\_valid} and \texttt{Seam.Valid.pair}
+cover the noisy boundaries in Lemmas~9 and~10 of Aharonov and
+Ben-Or~\cite{abo}. They apply to the modified schedule of the
+adjacent-fault note, with \(\ell>1\) and \(2\ell\le q\).
+A finite self-recursive book and its code come from
+Definition~20, together with the elementary conventions of the
+supplied-code proofs. External loading still requires the
+two-site control and its stated action on the chosen code labels.
+
+\section*{Two tests of the same record}
+
+The physical experiment includes the loading circuits, noisy working
+periods, decoder circuits and the final classical vote. The proof
+inserts a comparison experiment which stops immediately before the
+decoder circuits and applies the ideal quantum comparison followed
+by the requested observation. That experiment is only used in the proof.
+
+The input projection compares this intermediate experiment with the
+source on a repeated word. The readout projection compares the actual
+experiment with the intermediate one. Both use the same physical
+address tree. Neither projection uses the particular word,
+the requested observation or the noise channels. The comparison
+is exact on each passing set for the stated hardware class.
+Agreement for smaller replacements follows by installing the ideal
+gate wherever a marked location is unused. It does not require the
+projections to be monotone.
+
+\section*{Endpoint charges}
+
+Use the mass \(M_H(F)=|F|+|F\cap H|\) of the recursive-bounds note.
+For the input projection, give weight one to input labels and
+weight two to all other labels. Within a loader, put \(n\) for the
+number of body faults, \(a\) for damaged raw symbols, and \(c\)
+for the number of child marks. The disjoint slots give \(n+a\le c\).
+Flag a parent if \(n>0\) or \(c>1\). Its flag \(b\) satisfies
+\(2b+a\le2c\). On a passing row the body is clean. The strengthened
+\texttt{loader\_mixed} uses \(a+n\ell\), so the output has radius
+at most one. A detected bad row is handled by the exceptional input
+mask even if its output is arbitrary.
+
+For readout give weight one instead to terminal labels.
+Flag a symbol if its incoming wire is charged or \(c>1\).
+With incoming charge \(i\), this gives \(2b+a\le2c+2i\).
+The internal gate estimate pays for \(i\). A passing row has
+incoming radius one. If its body has one fault the final symbols
+are undamaged. If its body is clean at most one final symbol may
+be damaged. The decoder uses the common allowance
+\((n+1)\ell+a\le2\ell\), so the vote still agrees.
+\texttt{Observed.report} lifts this conclusion through the
+unmeasured circuit with the actual adjoint comparison channel.
+
+\section*{Discards and the scope of the comparison}
+
+A discarded qudit can be retained in a larger simple circuit.
+Matching the physical discard to its companion preserves the
+occurrence label, including the noisy descendants. The proof also
+needs ideal continuations on the unused systems. The construction
+of \texttt{Completed} can give several such continuations the
+same label. Counting all labels of that circuit as distinct would
+be invalid.
+
+\texttt{hide\_spares} assigns the continuations a reserved terminal
+label unused in the prefix. \texttt{Watch} restricts the label
+list at each depth. An invisible vertex has a clean operation,
+accepts the larger incoming radius, and emits no charge. The
+restriction leaves every executed prefix operation unchanged,
+including the loader. It never removes the actual discard or
+its matching wait. No label from the real readout is erased
+in the readout projection.
+
+Finally \texttt{joint\_exact} uses the joint response for a given
+physical record and both passing tests. The local identities
+\texttt{local\_read} and \texttt{local\_compare} instead cover
+replacements with trace-preserving channels. These are path
+results. Probabilities and signed sums require their separate
+estimates from Sections~7 and~8.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

@@ -52,11 +52,6 @@ theorem sum_neg_sgn (F : (Fin m → ℝ) → ℝ) :
   funext i
   rw [sgn_compl]
 
-/-- One exponential is at most the sum of all of them. -/
-private theorem exp_le_sum_exp {ι : Type*} (A : Finset ι) (F : ι → ℝ) {a : ι} (ha : a ∈ A) :
-    exp (F a) ≤ ∑ b ∈ A, exp (F b) :=
-  single_le_sum (f := fun b => exp (F b)) (fun b _ => (exp_pos (F b)).le) ha
-
 /-- The exponential form of Massart's lemma: for every `l > 0`,
 `l E_σ max_a ⟨σ, a⟩ ≤ log |A| + l² R² / 2`. -/
 theorem massart_aux (A : Finset (Fin m → ℝ)) (hA : A.Nonempty) {R : ℝ}
@@ -85,9 +80,11 @@ theorem massart_aux (A : Finset (Fin m → ℝ)) (hA : A.Nonempty) {R : ℝ}
   have hpt : ∀ T, exp (l * M T) ≤ ∑ a ∈ A, exp (l * ∑ i, sgn T i * a i) := by
     intro T
     obtain ⟨a, ha, hMa⟩ := exists_mem_eq_sup' hA (fun a => ∑ i, sgn T i * a i)
-    have hM : M T = ∑ i, sgn T i * a i := hMa
-    rw [hM]
-    exact exp_le_sum_exp A (fun a => l * ∑ i, sgn T i * a i) ha
+    change exp (l * A.sup' hA _) ≤ _
+    rw [hMa]
+    have h := single_le_sum (f := fun a : Fin m → ℝ => exp (l * ∑ i, sgn T i * a i))
+      (fun a _ => (exp_pos _).le) ha
+    exact h
   have hsum : ∀ a ∈ A, ∑ T : Finset (Fin m), exp (l * ∑ i, sgn T i * a i) ≤
       2 ^ m * exp (l ^ 2 * R ^ 2 / 2) := by
     intro a ha

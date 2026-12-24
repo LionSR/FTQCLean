@@ -24,19 +24,16 @@ error-correction protocol for distance-three codes is:
 This file states and proves the protocol in the Pauli-frame model of
 `FTQCLean.FT.FrameGadgets`, for an arbitrary stabilizer code and arbitrary flagged gadgets
 satisfying the *flag property* `LocationFlagGadget.IsFlagStep`: a fault-free run measures the
-generator without disturbing the data,
-  and with at most one fault the data error (modulo the measured
-generator) has weight at most one unless the flag is raised, in which case it lies in a
+generator without disturbing the data, and with at most one fault the data error (modulo the
+measured generator) has weight at most one unless the flag is raised, in which case it lies in a
 prescribed set `H` (the flagged errors of that circuit).
 
 ## Main definitions
 
-* `PauliFrame.LocationFlagGadget`,
-  `PauliFrame.LocationFlagGadget.IsFlagStep`: flagged measurement gadgets and
-  the flag property.
-* `PauliFrame.locationFlagTraj`,
-  `PauliFrame.flagStop`: the data frames of the flagged round and the index
-  of the measurement that stops it.
+* `PauliFrame.LocationFlagGadget`, `PauliFrame.LocationFlagGadget.IsFlagStep`: flagged measurement
+  gadgets and the flag property.
+* `PauliFrame.locationFlagTraj`, `PauliFrame.flagStop`: the data frames of the flagged round and the
+  index of the measurement that stops it.
 * `PauliFrame.locationFlagEC`: the flag error-correction gadget.
 
 ## Main statements
@@ -44,9 +41,8 @@ prescribed set `H` (the flagged errors of that circuit).
 * `PauliFrame.flagEC_decodes`: with `r` input errors and `s` faults, `r + s ≤ 1`, the output is
   at most `r + s` errors away from the input logical frame.
 * `PauliFrame.locationFlagEC_isECCP`: the protocol satisfies the error-correction correctness
-  property
-  (ECCP, Gottesman, Definition 10.18) for `t = 1`, provided the decoder corrects every error of
-  weight at most one and, after a flag of measurement `j`, every flagged error of `H j`.
+  property (ECCP, Gottesman, Definition 10.18) for `t = 1`, provided the decoder corrects every
+  error of weight at most one and, after a flag of measurement `j`, every flagged error of `H j`.
 * `PauliFrame.locationFlagEC_isECRP_zero`: without faults every input is returned to the code space.
 
 ## Fault counting
@@ -309,8 +305,8 @@ theorem flagEC_decodes (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
     | none =>
       have h : Decodes V r (locationFlagTraj G e φ.flagged m) l := by
         refine ⟨f, hf, ?_⟩
-        have : locationFlagTraj G e φ.flagged m + f + l =
-            (locationFlagTraj G e φ.flagged m + e) + (e + f + l) := by
+        have : locationFlagTraj G e φ.flagged m + f + l = (locationFlagTraj G e φ.flagged m + e) +
+            (e + f + l) := by
           f2_abel
         rw [this]
         exact V.add_mem (htr m le_rfl) hm
@@ -371,15 +367,15 @@ theorem flagEC_decodes (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
     have hpre : ∀ k ≤ j0, locationFlagTraj G e φ.flagged k + e ∈ V := fun k hk =>
       flagTraj_clean (k₀ := 0) hMV hG e φ.flagged k (Nat.zero_le _) (by omega)
         fun j _ hj => hz j (by omega) (by omega)
-    obtain ⟨a, g, hout, hg0, hgH⟩ :=
-      (hG j0).single (locationFlagTraj G e φ.flagged j0) (φ.flagged j0) hone
+    obtain ⟨a, g, hout, hg0, hgH⟩ := (hG j0).single (locationFlagTraj G e φ.flagged j0)
+        (φ.flagged j0) hone
     have hpost : ∀ k, j0 + 1 ≤ k → k ≤ m → locationFlagTraj G e φ.flagged k + (e + g) ∈ V := by
       intro k hk hkm
       have h := flagTraj_clean (k₀ := j0 + 1) hMV hG e φ.flagged k hk hkm
         fun j hj1 hj2 => hz j (by omega) (by omega)
       have : locationFlagTraj G e φ.flagged k + (e + g) = (locationFlagTraj G e φ.flagged k +
           locationFlagTraj G e φ.flagged (j0 + 1)) + (locationFlagTraj G e φ.flagged j0 + e) +
-            a • M j0 := by
+              a • M j0 := by
         change _ = _ + ((G j0).out _ _) + _ + _
         rw [hout]
         f2_abel
@@ -492,8 +488,7 @@ theorem locationFlagEC_isECRP_zero (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M 
       have : roundTraj B (locationFlagTraj G e φ.flagged (j + 1)) φ.bare m + e =
           (roundTraj B (locationFlagTraj G e φ.flagged (j + 1)) φ.bare m +
             locationFlagTraj G e φ.flagged (j + 1)) +
-              (locationFlagTraj G e φ.flagged (j + 1) + e) := by
-        f2_abel
+                (locationFlagTraj G e φ.flagged (j + 1) + e) := by f2_abel
       rw [this]
       exact V.add_mem ht hx
     rw [hc, syn_add, syn_eq_of_add_mem hV hMV hre, hδ, f2_add_self]

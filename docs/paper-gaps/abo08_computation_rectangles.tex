@@ -1,0 +1,155 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\title{What follows locally from a computation code}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent
+For the code and circuits of Definition~20 of Aharonov and
+Ben-Or~\cite{abo}, p.~1263, the following distinctions matter.
+One can obtain the correct logical answer after a noisy gate.
+One can also ask where its remaining physical errors lie.
+A third question is what a noisy recovery does to a block whose
+incoming state is arbitrary. The local theorems below distinguish
+these conclusions. They are in the Lean namespace
+\texttt{Network.ComputationCode}.
+
+\section*{The fault set and the state}
+
+Definition~8, p.~1225, allows one channel on the outputs of
+all struck locations at a given tick. Fix the occupied locations
+before choosing those channels. The proof never assigns positive
+probabilities to Kraus histories. Theorems \texttt{scheduled\_branch}
+and \texttt{operated\_branch} connect matrix replacements in a
+timed circuit and spans of physical Kraus operators. In the first
+direction, product matrix units after a struck gate span arbitrary
+replacements by completeness of the gate. In the other direction a
+joint matrix on the struck outputs expands in those products.
+The occurrence count includes waits. A multiblock correction
+partitions this count into nonnegative integers \(w_i\) whose
+\emph{sum} is the number of its faults.
+
+The reading of Definitions~16--17 on pp.~1236--1237 is uniform
+over noise on a fixed occupied set. For an insertion, \texttt{Grows}
+takes a bound valid for every old noise choice to the enlarged
+bound for every new choice. This is the induction invariant in
+\texttt{StepwiseSpread.spread}, which derives the bound for all
+faults together. The exceptional
+sites can depend on the noise. The note on spread explains why
+allowing an arbitrary pair of choices while using a bound proved
+for just one old channel is too strong.
+
+Definition~9, p.~1227, and Definition~13, p.~1235, supply exact
+correction and implementation. For Definition~15, p.~1235, write
+\(E\) for the encoding isometry and \(R\) for an untouched reference.
+The damaged state \(\sigma\) need agree with the encoded \(\rho\)
+only after tracing out the exceptional set \(s\), retaining \(R\).
+Both states may be mixed. Claim~1 there concerns a pure ideal state.
+The proof here uses no representation of an arbitrary mixed-state
+deviation by a noise channel on \(s\).
+
+To see why the distinction is possible, cut the input matrix
+into columns and use the reduced Gram matrix on the complement.
+The columns of \(\sigma^{1/2}\) are in the span of
+\[
+ (|a\rangle\langle b|_s\otimes I) (E\otimes I_R)T ,
+\]
+with arbitrary right factors \(T\). Suppose that each Kraus
+operator of a trace-preserving comparison acts on each patched
+isometry by a scalar times the same isometry \(V\).
+Completeness fixes the summed cross coefficient for any pair of
+patches. This gives agreement on their entire span, including
+off-diagonal terms. Erasing \(s\) before comparison therefore
+leaves the answer unchanged. This is the argument of
+\texttt{CorrectsOn.agree}, \texttt{arbitrary} and \texttt{recover}.
+
+\section*{One recovery followed by one encoded gate}
+
+Take \(a\) incoming exceptional sites per block at most and let
+\(n\) be the number of faults in the rectangle.
+Theorem \texttt{Definition20.one\_pass\_state} proves that
+if \((a+n)\ell\le q\), then the actual scheduled noisy output,
+followed by a mathematical comparison, gives exactly the action
+of the ideal gate on \(\rho\) with its reference. The comparison
+uses clean correction and the adjoint encoding. It is not a
+noiseless physical step added to the computation.
+
+For unit spread, \texttt{recovery\_state} gives the physical
+deviation of one corrected block. At the gate, a previous error
+operator can be charged to the first occupied layer on its input
+wires. The gate receives a total of at most \(\sum_i w_i\)
+such charges. This proves membership in the linear span of
+correctable errors, sufficient for the comparison. Membership
+alone does not choose a common exceptional set for a coherent sum.
+
+For \(\ell>1\), Definition~20 gives spread for the whole
+rectangle. Theorem \texttt{larger\_state} gives the physical
+deviation of at most \(n\ell\) sites per block under the same
+numerical premise. This uses the insertion test of Definition~17,
+p.~1237. At \(a=\lfloor q/2\rfloor\), the inequality used in the
+one-level argument of Lemma~9, p.~1265, does follow from
+\(2k\le q\) for unit spread and \(n\le k\). For \(q=4,k=1,\ell=2\)
+we have \(2k\ell\le q\), yet the first insertion would require
+\(4\le2\). The theorem \texttt{larger\_budget\_gap} rules out this
+arithmetic inference. It gives no counterexample to the threshold.
+
+\section*{An arbitrary input block and the cost of extra passes}
+
+Assertion~2 of Lemma~9, pp.~1265--1267, needs more than
+correctability on an encoded input. The second clause of
+Definition~20 is a condition on the clean recovery. For a unit
+spread code, run \(r+1\) correction passes and allow \(n\le r\)
+faults. At least one pass is clean. Its range condition on a
+maximally mixed input forces each of its Kraus matrices to factor
+through the encoding. With \(a+n\le q\), the induction in
+\texttt{noisy\_reset} obtains for each product branch the identity
+\(M=T L\) on the whole physical space. The operator \(L\) reads
+all weight-\(a\) erroneous encodings up to scalar and \(T\) lies in
+the weight-\(n\) error span. Theorem \texttt{physical\_reset} takes
+the span of these factorizations for joint channels. For \(r\ge k\),
+\(2k\le q\), and at most \(k\) faults,
+\texttt{physical\_gate} gives the corresponding multiblock
+factorization through the ideal gate. Its duration is
+\((r+1)t_{\rm recovery}+t_{\rm gate}\). Theorem
+\texttt{passes\_cost} proves the strict increase for \(r>0\).
+This is a modified schedule.
+
+\section*{Preparation and observation}
+
+Theorem \texttt{physical\_prepare} derives the sector of a noisy
+blank from the actual blank preparation. For readout,
+\texttt{Corrects.strict\_margin} proves \(2q<m\) from correction
+and a nontrivial logical alphabet. Otherwise two complementary
+correctable sets would force every off-diagonal logical matrix
+element to vanish, even for a physical realization of the logical
+matrix unit itself.
+
+For the single-block step toward Lemma~10, p.~1267,
+\texttt{state\_readout} runs correction and decoding with \(n\)
+faults on a unit spread code. It measures and votes. The reported
+string may further differ from the raw word on \(t\) positions
+depending on that word. If \(a+n\le q\) and \(n+t\le q\), every
+subnormalized reference matrix conditional on a logical symbol
+is exactly right. The proof pulls the outcome test through the
+decoder on the correctable sector and uses equality of effects on
+the mixed input. It does not replace decoding by direct measurement
+of a codeword.
+
+The companion note on the native computation-code threshold
+derives the recursive placement, noisy readout and both error
+bounds for a finite self-recursive unit-spread library on closed
+sources. It uses the guarded schedule above. The separate
+universal compiler uses its own connected polynomial-code schedule.
+
+\begin{thebibliography}{1}
+\bibitem{abo} D.~Aharonov and M.~Ben-Or,
+\emph{Fault-tolerant quantum computation with constant error rate},
+SIAM J. Comput. 38(4), 1207--1282.
+\href{https://doi.org/10.1137/S0097539799359385}{doi:10.1137/S0097539799359385}.
+\end{thebibliography}
+\end{document}

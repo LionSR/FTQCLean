@@ -60,8 +60,8 @@ theorem coeff_Q_mul (i : ι) (T : Finset K) :
   | cons s T hs ih =>
     intro P m hP
     rw [Q, prod_cons, card_cons, mul_assoc, sub_mul, AddMonoidAlgebra.coeff_sub,
-      Finsupp.sub_apply, coeff_X_mul_single,
-      ← Q, ih P m hP, C_mul', AddMonoidAlgebra.coeff_smul, Finsupp.smul_apply]
+      Finsupp.sub_apply, coeff_X_mul_single, ← Q, ih P m hP, C_mul',
+      AddMonoidAlgebra.coeff_smul_apply]
     have h0 : (Q i T * P).coeff (m + Finsupp.single i (#T + 1)) = 0 := by
       apply coeff_eq_zero_of_totalDegree_lt
       have h1 := totalDegree_mul (Q i T) P
@@ -115,8 +115,8 @@ theorem card_le_grid [Fintype ι] (S : ι → Finset K) (hS : ∀ i, (0 : K) ∈
           sum_le_sum fun j _ => totalDegree_L_le _ _
       _ = m := by simp
   have hcoeff : f.coeff t = -c := by
-    rw [hf, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply, coeff_C_mul, coeff_C_mul, coeff_prod_Q,
-      coeff_eq_zero_of_totalDegree_lt]
+    rw [hf, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply, coeff_C_mul, coeff_C_mul,
+      coeff_prod_Q, coeff_eq_zero_of_totalDegree_lt]
     · ring
     · rw [← Finsupp.degree_apply, hdeg, hsum]; omega
   have hcoeff0 : f.coeff t ≠ 0 := by rw [hcoeff]; exact neg_ne_zero.mpr hc0

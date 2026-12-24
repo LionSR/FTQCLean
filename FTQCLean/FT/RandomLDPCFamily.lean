@@ -118,6 +118,14 @@ noncomputable def randomLDPC : ClassicalExpanderFamily where
 
 @[simp] theorem randomLDPC_R₀ : randomLDPC.R₀ = 1 / 2 := rfl
 
+theorem randomLDPC_r₀ : randomLDPC.r₀ = 16 := rfl
+
+theorem randomLDPC_c₀ : randomLDPC.c₀ = 8 := rfl
+
+-- The thresholds below are closed real numbers once `randomLDPC` is unfolded; keep it opaque so
+-- that weak head normalization does not evaluate them.
+attribute [local irreducible] randomLDPC
+
 /-- **Unconditional constant-overhead fault tolerance** (Gottesman), with hypergraph products of
 random `(8, 16)`-regular LDPC codes. Below the Peierls threshold of the family, every
 sufficiently wide polynomial-depth circuit runs with total failure probability at most `ε` and
@@ -155,6 +163,7 @@ theorem randomLDPC_css_constant_overhead (T S : ℕ) {κ : ℕ} {p A β ε : ℝ
           (ConstantOverheadCSS.spRate (ConstantOverheadCSS.secK (16 + 8) (max 8 16) S)
             (2 * ConstantOverheadCSS.secM (16 + 8) (max 8 16)) p) ≤ ε := by
   obtain ⟨W₀, hW₀, h⟩ := randomLDPC.hgp_css_constant_overhead T S (κ := κ) hp0 hp hA hβ hε
+  rw [randomLDPC_r₀, randomLDPC_c₀] at h
   refine ⟨W₀, hW₀, fun W D hW hD => ?_⟩
   obtain ⟨m, hk, hphys, hfail⟩ := h W D hW hD
   have e : 4 * (κ : ℝ) / randomLDPC.R₀ ^ 2 = 16 * κ := by rw [randomLDPC_R₀]; ring

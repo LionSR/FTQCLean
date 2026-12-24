@@ -380,7 +380,7 @@ theorem sumTwoSquares_of_mul_sq {n y : ℕ} (hy : y ≠ 0) (h : ∃ a b, n * y ^
     exact ⟨hqp, dvd_mul_of_dvd_left hq.2.1 _, by positivity⟩
   have := h q hmem hq3
   rw [Nat.padicValNat_def, Nat.multiplicity_mul hn.ne' (by positivity),
-    Nat.multiplicity_pow (p := q) y 2] at this
+    Nat.multiplicity_pow y 2] at this
   rw [Nat.padicValNat_def]
   exact (Nat.even_add.1 this).2 (even_two_mul _)
 

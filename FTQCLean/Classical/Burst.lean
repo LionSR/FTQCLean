@@ -193,8 +193,7 @@ theorem detects_gen {g : K[X]} (hg : g ∣ X ^ n - 1) {c : ZMod n → K} (hc : c
     have h1 := natDegree_le_of_dvd hdvd hp
     have h2 : (toPoly K c').natDegree < b := by
       rcases Nat.eq_zero_or_pos b with hb0 | hb0
-      · exact absurd (AddMonoidAlgebra.ext (Finsupp.ext fun k => by
-          simpa using hcoeff k (by omega))) hp
+      · exact absurd (by ext k; simpa using hcoeff k (by omega)) hp
       · rw [natDegree_lt_iff_degree_lt hp]
         exact (degree_lt_iff_coeff_zero _ _).2 fun k hk => hcoeff k (by exact_mod_cast hk)
     omega

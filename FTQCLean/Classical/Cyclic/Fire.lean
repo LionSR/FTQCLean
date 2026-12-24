@@ -78,8 +78,7 @@ theorem not_dvd_of_lowDegree {b : ℕ} {p D : K[X]} (hpb : b ≤ p.natDegree) (h
   have h1 := natDegree_le_of_dvd h hD0
   have h2 : D.natDegree < b := by
     rcases Nat.eq_zero_or_pos b with hb0 | hb0
-    · exact absurd (AddMonoidAlgebra.ext (Finsupp.ext fun k => by
-        simpa using hD k (by omega))) hD0
+    · exact absurd (by ext k; simpa using hD k (by omega)) hD0
     · rw [natDegree_lt_iff_degree_lt hD0]
       exact (degree_lt_iff_coeff_zero _ _).2 fun k hk => hD k (by exact_mod_cast hk)
   omega

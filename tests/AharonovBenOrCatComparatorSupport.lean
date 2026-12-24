@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.CatComparatorSupport
+import FTQCLean.FT.AharonovBenOr.Gadget.Cat.Comparators
 
 open FTQCLean.AharonovBenOr.CatLocalCheckCopies
 open Addressed
