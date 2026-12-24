@@ -223,7 +223,7 @@ theorem ComputationCode.Launch.Physical.decaying [Fintype O] {z : Seam.Panel H A
 is the one of `theorem14`, for every constant `c`. The constant enters the overhead only
 through the tolerance `ε / (2 * c + 1)`. -/
 theorem theorem14_decaying {Y : SetUp T} (hw : Y.Valid) :
-    ∃ (μ : ℝ) (V : Transit.VotingRule T), 0 < μ ∧ ∀ L : SetUp T, L.Valid → ∃ C : Launch.Cost,
+    ∃ (μ : ℝ) (V : VotingRule T T), 0 < μ ∧ ∀ L : SetUp T, L.Valid → ∃ C : Launch.Cost,
       ∀ (J : Type) (A B : Ports) (u : Net (Target.source L) J A B), u.Timed →
       ∀ ε c : ℝ, 0 < ε → 0 ≤ c →
         let n := Fintype.card A
@@ -236,7 +236,7 @@ theorem theorem14_decaying {Y : SetUp T} (hw : Y.Valid) :
           (z.rows.net.events.length : ℝ) ≤ v * C.program.size.cost v δ ∧
           (Fintype.card z.pins : ℝ) ≤ n * C.input.cost v δ ∧
           (Fintype.card z.outputs : ℝ) ≤ n * C.output.cost v δ ∧
-          (∃ r, V.Reads r z) ∧
+          (∃ r, V.Reads r z.read) ∧
           ∀ (x : Wire A T) (O : Type) [Fintype O] [DecidableEq O] (f : Wire B T → O) (η : ℝ),
             0 ≤ η → η ≤ 1 → η < μ →
           ∀ (Ω : Type) [Fintype Ω] (p : DecayingLaw z.rows.net.Live Ω c η)

@@ -36,50 +36,6 @@ theorem Implementation.expand_forget {Q A B : Ports} {G H : Alphabet Q} {I J : T
 
 namespace Lattice
 
-/-- The entry `j` of `f x` is a function of the entries of `x` at the labels `i` with
-`near i j`. -/
-def DependsOn {A B X T : Ports} (f : Wire A X → Wire B T) (near : A → B → Prop) : Prop :=
-  ∀ x y j, (∀ i, near i j → x i = y i) → f x j = f y j
-
-section
-
-variable {A B C X Y Z E F S Q : Ports}
-
-theorem DependsOn.comp {f : Wire A X → Wire B Y} {g : Wire B Y → Wire C Z} {r : A → B → Prop}
-    {s : B → C → Prop} (hg : DependsOn g s) (hf : DependsOn f r) :
-    DependsOn (g ∘ f) fun i k => ∃ j, r i j ∧ s j k :=
-  fun _ _ _ h => hg _ _ _ fun j hj => hf _ _ _ fun i hi => h i ⟨j, hi, hj⟩
-
-theorem DependsOn.mono {f : Wire A X → Wire B Y} {r s : A → B → Prop} (h : DependsOn f r)
-    (hr : ∀ i j, r i j → s i j) : DependsOn f s :=
-  fun x y j h' => h x y j fun i hi => h' i (hr i j hi)
-
-theorem load_dependsOn (a : Adapter X (words E Y)) :
-    DependsOn (a.load : Wire A X → _) fun i j => i = j.1 :=
-  fun _ _ j h => congrArg (fun z => a.embed z j.2) (h j.1 rfl)
-
-theorem read_dependsOn (a : Adapter X (words E Y)) :
-    DependsOn (a.read : _ → Wire B X) fun i j => i.1 = j :=
-  fun _ _ _ h => congrArg a.report (funext fun k => h (_, k) rfl)
-
-theorem repetition_dependsOn (S : Ports) (r : ℕ) :
-    DependsOn (Entrance.repetition S r : Wire A Q → _) fun i j => i = region.owner r j := by
-  induction r generalizing A with
-  | zero => exact fun _ _ j h => h j rfl
-  | succ r ih =>
-    intro x y j h
-    exact ih _ _ j fun i hi => h i.1 (congrArg Prod.fst hi)
-
-theorem ballot_dependsOn {G : Alphabet Q} {m : ℕ} (R : Reader G S m) (r : ℕ) :
-    DependsOn (R.ballot r B) fun i j => region.owner r i = j := by
-  induction r generalizing B with
-  | zero => exact fun _ _ j h => h j rfl
-  | succ r ih =>
-    intro x y j h
-    exact congrArg R.vote (funext fun k => ih x y (j, k) fun i hi => h i (congrArg Prod.fst hi))
-
-end
-
 section
 
 variable {d M N : ℕ}
@@ -142,13 +98,14 @@ theorem threshold_of_code (hW : W.Valid) (hw : W.letters.Finite) (hV : V.Valid)
     (hRW : ∀ M, spread W ≤ M → ∀ n, 0 < n → ∀ μ, CellRouting W d n M μ)
     (hRV : ∀ M, spread V ≤ M → ∀ n, 0 < n → ∀ μ, CellRouting V d n M μ)
     {c : Coding Q S} (hc : ComputationCode.Tolerates W (spread W) S c) :
-    ∃ η : ℝ, 0 < η ∧ ∀ (X : Ports) [Nonempty X] (b : ℕ), ∃ (C : Budget) (σ : Polylog),
+    ∃ η : ℝ, 0 < η ∧ ∀ (X : Ports) [Nonempty X], ∃ O : VotingRule T X, ∀ b : ℕ,
+      ∃ (C : Budget) (σ : Polylog),
       ∀ (K : Alphabet X) (ℓ : Lines K d), (∀ g, 0 < ℓ.len g ∧ ℓ.len g ≤ b) →
       ∀ (J : Type) (A B : Ports) [Nonempty A] [Nonempty B] (u : Net K J A B), u.Timed →
       ∀ (R : Set (Lattice d)) p q, LaidOut ℓ.shape u R p q → ∀ ε : ℝ, 0 < ε →
       ∃ (N : ℕ) (I A' B' : Ports) (z : Rows (latticeAlphabet V d) I A' B') (p' : A' → Lattice d)
         (q' : B' → Lattice d) (load : Wire A X → Wire A' T) (read : Wire B' T → Wire B X),
-        Simulates u R p q z N p' q' load read η (ε / 2) ∧
+        Simulates u R p q z N p' q' load read η (ε / 2) ∧ (∃ r, O.Reads r read) ∧
         0 < N ∧ (N : ℝ) ≤ σ.cost u.events.length ε ∧ C.Holds u z.net u.space ε := by
   let : Nonempty Q := ⟨W.blank⟩
   let : Nonempty S := hc.1
@@ -157,8 +114,9 @@ theorem threshold_of_code (hW : W.Valid) (hw : W.letters.Finite) (hV : V.Valid)
   obtain ⟨D⟩ := exists_latticeCode (d := d) hw ha hRW hc
   obtain ⟨g⟩ := TwoBlockSumBoundary.PolynomialFrame.Thirteen.indicator_adapter Q T hV.alphabet_size
   obtain ⟨M₃, hM₃, e₃, Y, hY⟩ := exists_backend hV hRV g (lines_len (d := d) ha) D.slots
-  refine ⟨Y.threshold, Y.positive, fun X _ b => ?_⟩
+  refine ⟨Y.threshold, Y.positive, fun X _ => ?_⟩
   obtain ⟨a⟩ := TwoBlockSumBoundary.PolynomialFrame.Thirteen.indicator_adapter X Q hW.alphabet_size
+  refine ⟨⟨D.decoder.vote, g, a⟩, fun b => ?_⟩
   obtain ⟨M₁, hM₁, e₁, w, k, hw₀, hlib⟩ := exists_library hW hRW X b (2 * spread W + 1)
   refine ⟨(charges w k (workspace D.encoder D.decoder D.space)
     (cycleTime D.encoder D.decoder D.time) D.slots
@@ -222,11 +180,15 @@ theorem threshold_of_code (hW : W.Valid) (hw : W.letters.Finite) (hV : V.Valid)
   rw [region] at hz
   refine ⟨N, Ports.of (Occurrence D.book D.encoder D.decoder r v × Fin Y.slots), _, _, Z.rows,
     _, _, _, _, ⟨J.once, J.timed, hz, ?_, ?_, J.robust⟩,
+    ⟨r, Equiv.refl _, fun y => congrArg
+      (fun f : Wire (Network.region S r (grid B X)) Q → Wire (grid B X) Q => a.read (f (g.read y)))
+      (VotingRule.tally_ballot D.decoder r (grid B X)).symm⟩,
     Nat.mul_pos hM₃ (Nat.mul_pos hr hM₁), ?_, (J.cost.budget hε₂).half hε⟩
   · refine ((load_dependsOn g).comp ((repetition_dependsOn S r).comp (load_dependsOn a))).mono ?_
     rintro i j ⟨_, ⟨_, rfl, rfl⟩, rfl⟩
     exact site p j
-  · refine ((read_dependsOn a).comp ((ballot_dependsOn D.decoder r).comp
+  · refine ((read_dependsOn a).comp ((VotingRule.tally_ballot D.decoder r (grid B X) ▸
+      VotingRule.tally_dependsOn D.decoder.vote r).comp
       (read_dependsOn g))).mono ?_
     rintro i j ⟨_, ⟨_, rfl, rfl⟩, rfl⟩
     exact site q i

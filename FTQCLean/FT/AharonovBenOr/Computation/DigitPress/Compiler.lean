@@ -59,7 +59,7 @@ def Installed (D : Transit.Backend Z g Y) (a : Adapter T (words X Q))
     (L : Synthesis W (a.gates V) w d) (k j : ℕ) (u : Net V J A B) (z : Seam.Panel Y A B) :=
   Issued D a L k j (Entrance.canonical u) z
 
-theorem Installed.reads (h : Installed D a L k j u z) : ∃ r, (Transit.rule Z g a).Reads r z :=
+theorem Installed.reads (h : Installed D a L k j u z) : ∃ r, (Transit.rule Z g a).Reads r z.read :=
   ⟨_, Transit.OnHardware.reads _ _ h⟩
 
 theorem issue [Fintype J] (D : Transit.Backend Z g Y) (a : Adapter T (words X Q))
@@ -566,7 +566,7 @@ theorem Definition20.theorem14_selected_programs
     (h : Definition20 (alphabet W) W S q ℓ) (hf : W.letters.Finite)
     (hq : 2 * ℓ ≤ q) (hp : FinitePrecision.PolySet W.letters)
     {Y : SetUp T} (hw : Y.Valid) :
-    ∃ (μ : ℝ) (V : Transit.VotingRule T), 0 < μ ∧ ∀ L : SetUp T, L.Valid → L.letters.Finite →
+    ∃ (μ : ℝ) (V : VotingRule T T), 0 < μ ∧ ∀ L : SetUp T, L.Valid → L.letters.Finite →
       FinitePrecision.PolySet L.letters →
       ∃ (M : Printer (Target.source L) (alphabet Y)) (P R : Processor)
         (b : Polynomial ℕ) (C : Launch.Cost),
@@ -576,7 +576,7 @@ theorem Definition20.theorem14_selected_programs
         let v := u.events.length
         ∃ (l : List (Token (alphabet Y).Symbol)) (p : CircuitCode.Wiring (alphabet Y))
           (z : Seam.Panel (alphabet Y) A B),
-          Press.Delivery M P R C u j (b.eval (v + j)) l p z μ ε ∧ (∃ r, V.Reads r z) ∧
+          Press.Delivery M P R C u j (b.eval (v + j)) l p z μ ε ∧ (∃ r, V.Reads r z.read) ∧
           (z.rows.net.space : ℝ) ≤ n * C.program.space.cost v ε ∧
           (p.ticks : ℝ) ≤ u.ticks * C.program.time.cost v ε ∧
           (p.size : ℝ) ≤ v * C.program.size.cost v ε ∧

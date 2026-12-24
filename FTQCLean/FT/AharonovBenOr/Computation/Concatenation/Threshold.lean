@@ -54,9 +54,9 @@ threshold `μ`: circuits over any universal gate set `L` on the same letters hav
 over `Y` with polylogarithmic overhead, whose output is within `ε` of the ideal one in
 variation distance for noise of strength at most `μ`. The rule `V` that reads the output of
 the noisy circuit depends on `Y` only. It is a recursive vote on the wires of every output
-letter, so it does no computation across output letters (`VotingRule.read_local`). -/
+letter, so it does no computation across output letters (`VotingRule.read_dependsOn`). -/
 theorem theorem14 {Y : SetUp T} (hw : Y.Valid) :
-    ∃ (μ : ℝ) (V : Transit.VotingRule T), 0 < μ ∧ ∀ L : SetUp T, L.Valid → ∃ C : Launch.Cost,
+    ∃ (μ : ℝ) (V : VotingRule T T), 0 < μ ∧ ∀ L : SetUp T, L.Valid → ∃ C : Launch.Cost,
       ∀ (J : Type) (A B : Ports) (u : Net (Target.source L) J A B), u.Timed → ∀ ε : ℝ, 0 < ε →
         let n := Fintype.card A
         let v := u.events.length
@@ -67,7 +67,7 @@ theorem theorem14 {Y : SetUp T} (hw : Y.Valid) :
           (z.rows.net.events.length : ℝ) ≤ v * C.program.size.cost v ε ∧
           (Fintype.card z.pins : ℝ) ≤ n * C.input.cost v ε ∧
           (Fintype.card z.outputs : ℝ) ≤ n * C.output.cost v ε ∧
-          (∃ r, V.Reads r z) ∧
+          (∃ r, V.Reads r z.read) ∧
           Launch.Physical z u μ ε := by
   obtain ⟨_, _, _, h, _⟩ := PolynomialBase.Thirteen.exists_code two_pos
   exact h.theorem14_selected_dimensions PolynomialBase.letters_finite le_rfl hw
@@ -76,7 +76,7 @@ theorem theorem14 {Y : SetUp T} (hw : Y.Valid) :
 entries have digits computable in polynomial time. The machines depend on the two gate sets
 only. -/
 theorem theorem14_programs {Y : SetUp T} (hw : Y.Valid) :
-    ∃ (μ : ℝ) (V : Transit.VotingRule T), 0 < μ ∧ ∀ L : SetUp T, L.Valid → L.letters.Finite →
+    ∃ (μ : ℝ) (V : VotingRule T T), 0 < μ ∧ ∀ L : SetUp T, L.Valid → L.letters.Finite →
       FinitePrecision.PolySet L.letters →
       ∃ (M : CircuitCode.Printer (Target.source L) (alphabet Y)) (P R : CircuitCode.Processor)
         (b : Polynomial ℕ) (C : Launch.Cost),
@@ -86,7 +86,7 @@ theorem theorem14_programs {Y : SetUp T} (hw : Y.Valid) :
         let v := u.events.length
         ∃ (l : List (CircuitCode.Token (alphabet Y).Symbol))
           (p : CircuitCode.Wiring (alphabet Y)) (z : Seam.Panel (alphabet Y) A B),
-          Press.Delivery M P R C u j (b.eval (v + j)) l p z μ ε ∧ (∃ r, V.Reads r z) ∧
+          Press.Delivery M P R C u j (b.eval (v + j)) l p z μ ε ∧ (∃ r, V.Reads r z.read) ∧
           (z.rows.net.space : ℝ) ≤ n * C.program.space.cost v ε ∧
           (p.ticks : ℝ) ≤ u.ticks * C.program.time.cost v ε ∧
           (p.size : ℝ) ≤ v * C.program.size.cost v ε ∧

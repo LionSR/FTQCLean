@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.AharonovBenOr.Hardware.Dimension.VotingRule
 import FTQCLean.FT.AharonovBenOr.Lattice.TransportTiles
 
 /-!
@@ -124,11 +125,6 @@ end
 /-!
 ## Iterated tiles
 -/
-
-/-- The symbol of the original circuit to which a physical symbol belongs. -/
-def region.owner : (r : ℕ) → {A : Ports} → region S r A → A
-  | 0, _, i => i
-  | r + 1, _, i => (region.owner r i).1
 
 namespace Tiles
 

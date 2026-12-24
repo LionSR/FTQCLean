@@ -26,16 +26,16 @@ example {L : Type} [Fintype L] [DecidableEq L] {η : ℝ} (h₀ : 0 ≤ η) (h�
   decay _ := by simp
 
 /-- Two wires of different output letters: the first letter does not see the second. -/
-example {T : Ports} (V : Transit.VotingRule T) (r : ℕ) {B : Ports} {b c : B} (h : c ≠ b)
+example {T : Ports} (V : VotingRule T T) (r : ℕ) {B : Ports} {b c : B} (h : c ≠ b)
     (y : Wire (V.wires r B) T) (i : V.wires r B) (hi : V.owner r B i = c) (t : T)
     [DecidableEq (V.wires r B)] :
     V.read r B (Function.update y i t) b = V.read r B y b :=
-  V.read_local r b fun j hj =>
+  V.read_dependsOn r B _ _ b fun j hj =>
     Function.update_of_ne (by rintro rfl; exact h (hi.symm.trans hj)) _ _
 
 run_cmd
   for n in [``theorem14, ``theorem14_programs, ``theorem14_decaying,
-      ``Transit.VotingRule.read_local] do
+      ``VotingRule.read_dependsOn] do
     for a in ← Lean.collectAxioms n do
       unless [`propext, `Classical.choice, `Quot.sound].contains a do
         throwError "{n} depends on unexpected axiom {a}"

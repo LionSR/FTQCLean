@@ -188,7 +188,8 @@ def Built (D : Backend Z g Y) (a : Adapter T (words X Q)) (b w d : ℕ) (u : Net
   Receipt D a b w d (Entrance.canonical u) (ε / 2) z
 
 theorem Built.reads {D : Backend Z g Y} {a : Adapter T (words X Q)} {b w d : ℕ} {u : Net V J A B}
-    {ε : ℝ} {z : Seam.Panel Y A B} (h : Built D a b w d u ε z) : ∃ r, (rule Z g a).Reads r z := by
+    {ε : ℝ} {z : Seam.Panel Y A B} (h : Built D a b w d u ε z) :
+    ∃ r, (rule Z g a).Reads r z.read := by
   obtain ⟨_, _, _, h⟩ := h
   exact ⟨_, h.reads⟩
 
@@ -342,11 +343,11 @@ different universal gate sets. The supplied computation code uses
 arbitrary local letters Q. The resource factors measure space from
 input width, depth from original depth and size from original volume.
 The rule `V` that reads the output is fixed before the source family; it
-votes separately for every output letter (`VotingRule.read_local`). -/
+votes separately for every output letter (`VotingRule.read_dependsOn`). -/
 theorem Definition20.theorem14_selected_dimensions
     (h : Definition20 (alphabet W) W S q ℓ) (hf : W.letters.Finite)
     (hq : 2 * ℓ ≤ q) {Y : SetUp T} (hw : Y.Valid) :
-    ∃ (μ : ℝ) (V : Transit.VotingRule T), 0 < μ ∧ ∀ L : SetUp T, L.Valid → ∃ C : Launch.Cost,
+    ∃ (μ : ℝ) (V : VotingRule T T), 0 < μ ∧ ∀ L : SetUp T, L.Valid → ∃ C : Launch.Cost,
       ∀ (J : Type) (A B : Ports) (u : Net (Target.source L) J A B), u.Timed → ∀ ε : ℝ, 0 < ε →
         let n := Fintype.card A
         let v := u.events.length
@@ -357,7 +358,7 @@ theorem Definition20.theorem14_selected_dimensions
           (z.rows.net.events.length : ℝ) ≤ v * C.program.size.cost v ε ∧
           (Fintype.card z.pins : ℝ) ≤ n * C.input.cost v ε ∧
           (Fintype.card z.outputs : ℝ) ≤ n * C.output.cost v ε ∧
-          (∃ r, V.Reads r z) ∧
+          (∃ r, V.Reads r z.read) ∧
           Launch.Physical z u μ ε := by
   let _ := h.sites
   let _ := hw.alphabet_size

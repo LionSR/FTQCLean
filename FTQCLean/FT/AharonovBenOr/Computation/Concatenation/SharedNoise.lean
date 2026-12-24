@@ -27,7 +27,7 @@ compiled circuit is within `ε` of the ideal one, in statistical distance, under
 local stochastic noise whose rates are at most the threshold `μ`. The bounds on the compiled
 circuit are those of `theorem14`. -/
 theorem theorem14_advNoise {Y : SetUp T} (hw : Y.Valid) :
-    ∃ (μ : ℝ) (V : Transit.VotingRule T), 0 < μ ∧ ∀ L : SetUp T, L.Valid → ∃ C : Launch.Cost,
+    ∃ (μ : ℝ) (V : VotingRule T T), 0 < μ ∧ ∀ L : SetUp T, L.Valid → ∃ C : Launch.Cost,
       ∀ (J : Type) (A B : Ports) (u : Net (Target.source L) J A B), u.Timed → ∀ ε : ℝ, 0 < ε →
         let n := Fintype.card A
         let v := u.events.length
@@ -38,7 +38,7 @@ theorem theorem14_advNoise {Y : SetUp T} (hw : Y.Valid) :
           (z.rows.net.events.length : ℝ) ≤ v * C.program.size.cost v ε ∧
           (Fintype.card z.pins : ℝ) ≤ n * C.input.cost v ε ∧
           (Fintype.card z.outputs : ℝ) ≤ n * C.output.cost v ε ∧
-          (∃ r, V.Reads r z) ∧
+          (∃ r, V.Reads r z.read) ∧
           ∀ (x : Wire A T) (O : Type) [Fintype O] [DecidableEq O] (f : Wire B T → O)
             (I : Type) [Fintype I]
             (ν : AdvNoise (z.rows.noisyCircuit (x ∘ z.source) (f ∘ z.read)) I),

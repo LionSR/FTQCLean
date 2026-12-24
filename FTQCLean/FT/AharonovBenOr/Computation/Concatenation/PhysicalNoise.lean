@@ -39,7 +39,7 @@ theorem output_card_le (Y : SetUp T) (g : (alphabet Y).Symbol) :
 /-- Theorem 14 of Aharonov and Ben-Or for independent noise on the wires. The bounds on the
 compiled circuit are those of `theorem14`. -/
 theorem theorem14_onWires {Y : SetUp T} (hw : Y.Valid) :
-    ∃ (δ₀ : ℝ) (V : Transit.VotingRule T), 0 < δ₀ ∧ ∀ L : SetUp T, L.Valid → ∃ C : Launch.Cost,
+    ∃ (δ₀ : ℝ) (V : VotingRule T T), 0 < δ₀ ∧ ∀ L : SetUp T, L.Valid → ∃ C : Launch.Cost,
       ∀ (J : Type) (A B : Ports) (u : Net (Target.source L) J A B), u.Timed → ∀ ε : ℝ, 0 < ε →
         let n := Fintype.card A
         let v := u.events.length
@@ -50,7 +50,7 @@ theorem theorem14_onWires {Y : SetUp T} (hw : Y.Valid) :
           (z.rows.net.events.length : ℝ) ≤ v * C.program.size.cost v ε ∧
           (Fintype.card z.pins : ℝ) ≤ n * C.input.cost v ε ∧
           (Fintype.card z.outputs : ℝ) ≤ n * C.output.cost v ε ∧
-          (∃ r, V.Reads r z) ∧
+          (∃ r, V.Reads r z.read) ∧
           ∀ (x : Wire A T) (O : Type) [Fintype O] [DecidableEq O] (f : Wire B T → O)
             (K : z.names → ∀ g : (alphabet Y).Symbol, (alphabet Y).output g → KrausFamily T T)
             (hK : ∀ j g b, (K j g b).IsTP) (δ : ℝ), 0 ≤ δ → δ < δ₀ →

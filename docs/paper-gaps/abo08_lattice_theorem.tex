@@ -58,7 +58,10 @@ As in Theorem~14, the input of the simulating circuit repeats the letters of the
 classical input, written in the alphabet of the hardware, and the output is a vote.
 The formal statement records that this is local: the input at a site depends only on the
 input letter whose segment contains the site, and an output letter depends only
-on the outputs of the simulating circuit in its segment.
+on the outputs of the simulating circuit in its segment. It also fixes the reading of the output:
+it is a recursive vote whose finite data depend on the gate set of the hardware and on the
+alphabet of the simulated circuit, and only the number of its levels depends on the circuit. So no part of the
+computation is done by the classical reading.
 
 \begin{thebibliography}{9}
 \bibitem{AharonovBenOr2008}

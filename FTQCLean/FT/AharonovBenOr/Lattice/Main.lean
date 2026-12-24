@@ -102,16 +102,18 @@ theorem Simulates.statDist_onWires {X A B A' B' : Ports} {J I : Type} [Decidable
 on the gate set `V` of the hardware and on `d` only. The circuit `u` has gates from any alphabet
 `K`, each on at most `b` consecutive sites of a line. The simulating circuit has gates from `V` and
 SWAP on consecutive sites of a line, waits, discards and fresh blanks; it runs on the sites of `u`
-stretched by a polylogarithmic factor `N` in the direction `0`. The model is discussed in
+stretched by a polylogarithmic factor `N` in the direction `0`. Its output is read by the recursive
+vote `O`, which depends on `V` and on the letters `X` only. The model is discussed in
 `docs/paper-gaps/abo08_lattice_theorem.tex`. -/
 theorem theorem15 (V : SetUp T) (hV : V.Valid) (d : ℕ) :
-    ∃ η : ℝ, 0 < η ∧ ∀ (X : Ports) [Nonempty X] (b : ℕ), ∃ (C : Budget) (σ : Polylog),
+    ∃ η : ℝ, 0 < η ∧ ∀ (X : Ports) [Nonempty X], ∃ O : VotingRule T X, ∀ b : ℕ,
+      ∃ (C : Budget) (σ : Polylog),
       ∀ (K : Alphabet X) (ℓ : Lines K d), (∀ g, 0 < ℓ.len g ∧ ℓ.len g ≤ b) →
       ∀ (J : Type) (A B : Ports) [Nonempty A] [Nonempty B] (u : Net K J A B), u.Timed →
       ∀ (R : Set (Lattice d)) p q, LaidOut ℓ.shape u R p q → ∀ ε : ℝ, 0 < ε →
       ∃ (N : ℕ) (I A' B' : Ports) (z : Rows (latticeAlphabet V d) I A' B') (p' : A' → Lattice d)
         (q' : B' → Lattice d) (load : Wire A X → Wire A' T) (read : Wire B' T → Wire B X),
-        Simulates u R p q z N p' q' load read η (ε / 2) ∧
+        Simulates u R p q z N p' q' load read η (ε / 2) ∧ (∃ r, O.Reads r read) ∧
         0 < N ∧ (N : ℝ) ≤ σ.cost u.events.length ε ∧ C.Holds u z.net u.space ε := by
   let _ := TwoBlockSumBoundary.PolynomialFrame.Thirteen.prime
   have hW := PolynomialBase.primeSetUp_valid (p := 17) (by norm_num)

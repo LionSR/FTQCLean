@@ -82,7 +82,7 @@ one fault.
 Theorem 14 without a code among the hypotheses is in
 `Computation/Concatenation/Threshold.lean` (`theorem14`, `theorem14_programs`).
 The output of the noisy circuit is read by a recursive vote that is fixed before the circuit
-(`VotingRule` in `Bridge/Schedule`). `Computation/Concatenation/Correlations.lean` has the version
+(`VotingRule` in `Hardware/Dimension/VotingRule.lean`). `Computation/Concatenation/Correlations.lean` has the version
 for exponentially decaying correlations (`theorem14_decaying`), with the same threshold.
 In these theorems the noise of a fault path is a `Rows.Adversary`: blank environment wires that
 persist through the computation, and in every time step one channel on them and the struck wires
@@ -90,10 +90,15 @@ persist through the computation, and in every time step one channel on them and 
 `Threshold/Replay/SharedNoise.lean` connects this to the noise model of the rest of
 the library: the noisy circuit is a `NoisyCircuit`, and the noise is any local stochastic `AdvNoise`
 (`Rows.Accurate.statDist_advNoise`). `theorem14_advNoise` and `Lattice.Simulates.statDist_advNoise` are
-Theorems 14 and 15 in it.
+Theorems 14 and 15 in it. `theorem14_threshold` (`Computation/Concatenation/SharedThreshold.lean`) and
+`Lattice.theorem15_threshold` (`Lattice/SharedThreshold.lean`) state them with the threshold of
+Gottesman, Definition 14.10 (`ProtocolFamily.threshold`): the simulations form a protocol family
+whose threshold is at least a positive number that depends only on the gate set of the hardware,
+and on the dimension.
 
 Theorem 15, for circuits with gates between neighbours on a lattice of any dimension, is `theorem15`
-in `Lattice/Main.lean`. No code is among its hypotheses.
+in `Lattice/Main.lean`. No code is among its hypotheses, and the output is again read by a
+`VotingRule`.
 
 ## Inside `Lattice/`
 
@@ -167,6 +172,7 @@ except those of Theorem 9 and Lemmas 2 to 5, which start with `FTQCLean`.
 | Theorem 14 | `theorem14` in `Computation/Concatenation/Threshold` | no code among the hypotheses |
 | Section 2, specific noise processes | `theorem14_onWires` in `Computation/Concatenation/PhysicalNoise`; `Lattice.Simulates.statDist_onWires` in `Lattice/Main`; `FTQCLean/Quantum/Channel/NearIdentity` | Theorems 14 and 15 for an arbitrary channel on every wire after every gate, close to the identity in diamond norm; the distance for errors with a probability, wrong unitaries, amplitude damping and fresh environments |
 | Theorem 15 | `theorem15` in `Lattice/Main` | |
+| Theorems 14 and 15 with the threshold of a protocol family (Gottesman, Definition 14.10) | `theorem14_threshold` in `Computation/Concatenation/SharedThreshold`, `Lattice.theorem15_threshold` in `Lattice/SharedThreshold` | the levels of the family are numbered by their accuracy, not by the number of concatenations |
 | Lemma 1 | `lemma_one` in `Gadget/Rectangle/FieldGates` | |
 | Lemma 2 | `SubspaceDensity.lemma2` | the printed hypothesis is too weak: `docs/paper-gaps/abo08_dense_subgroups.tex` |
 | Lemmas 3, 4, 5 | `SpecialUnitaryTwo.lemma3`, `SubspaceDensity.lemma4`, `TwoQudits.lemma5` | |
