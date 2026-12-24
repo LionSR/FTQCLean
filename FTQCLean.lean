@@ -2492,9 +2492,11 @@ import FTQCLean.FT.Threshold.AGP.SwitchRestCert
 import FTQCLean.FT.Threshold.PostSelectExRec
 import FTQCLean.FT.Threshold.PostSelectWiring
 import FTQCLean.FT.Threshold.PostSelectDag
+import FTQCLean.FT.Threshold.RealizedIn
 import FTQCLean.FT.Universal.MalLin
 import FTQCLean.FT.Universal.MalPar
 import FTQCLean.FT.Universal.MalTower
+import FTQCLean.FT.Universal.JointView
 import FTQCLean.FT.Coherent.UnitaryNoise
 import FTQCLean.FT.Coherent.UnitaryOverhead
 import FTQCLean.FT.Coherent.UnitaryThreshold
@@ -2533,6 +2535,8 @@ import FTQCLean.FT.Coherent.InjectThreshold
 import FTQCLean.FT.MeasurementFree.ClassicalCPRecords
 import FTQCLean.FT.MeasurementFree.ClassicalCPTower
 import FTQCLean.FT.MeasurementFree.ClassicalSupport
+import FTQCLean.FT.MeasurementFree.CPView
+import FTQCLean.FT.MeasurementFree.ClassicalCPView
 import FTQCLean.Stabilizer.FiveQutritUnique
 import FTQCLean.Stabilizer.FiveRegisterNormal
 import FTQCLean.Stabilizer.FiveRegisterPure
@@ -2781,6 +2785,9 @@ import FTQCLean.FT.ExRec.Usual146Code
 import FTQCLean.FT.ExRec.Usual146Order
 import FTQCLean.FT.ExRec.KrausBridge
 import FTQCLean.FT.ExRec.StabBlockCode
+import FTQCLean.FT.ExRec.ChannelView
+import FTQCLean.FT.ExRec.EnvView
+import FTQCLean.FT.ExRec.ViewClass
 import FTQCLean.FT.MFUniversal.FragLevel
 import FTQCLean.FT.MFUniversal.FragReal
 import FTQCLean.FT.MFUniversal.FragSim
@@ -2804,6 +2811,7 @@ import FTQCLean.FT.MFUniversal.DistThreshold
 import FTQCLean.FT.MFUniversal.FinalAdaptive
 import FTQCLean.FT.MFUniversal.FinalThreshold
 import FTQCLean.FT.MFUniversal.FinalWord
+import FTQCLean.FT.MFUniversal.CoherentView
 import FTQCLean.FT.SlowMeas.Threshold
 import FTQCLean.FT.SlowMeas.Word
 import FTQCLean.FT.Hamiltonian.Uniform157DevAlg
