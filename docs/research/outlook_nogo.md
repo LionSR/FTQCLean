@@ -86,6 +86,26 @@ Notation: depolarizing noise of strength `q` replaces a qubit by `I/2` with prob
 3. **C1.** The strongest purely combinatorial conjecture of the list.
 4. **E5.** Finite-dimensional search for a counterexample.
 
+### Result on A1 (proved in Lean)
+
+`FTQCLean/FT/NoGo/`, axioms `propext`, `Classical.choice`, `Quot.sound` only.
+
+* `ArbitraryGates.critical_noise`: circuits of arbitrary quantum operations of fan-in `k` forget
+  their input if `1 - q ≤ 1/√(3k)`, and some do not if `1 - q ≥ 4/√k`. So the critical noise is
+  `1 - Θ(1/√k)`. The second half is von Neumann's majority tree and is not new.
+* `ArbitraryGates.forgetsInput_two`: `q ≥ 0.3925` for arbitrary two-qubit operations (Razborov: `0.5`;
+  Kempe et al.: `0.357` for mixtures of unitaries only).
+* `ArbitraryGates.abs_sub_le_of_gates`: the quantitative bound `√(|S| r^t)`, with a noise strength for
+  every qubit and time.
+* `ArbitraryGates.abs_sub_le_memory_exp`: an explicit rate in B2 for depolarizing noise.
+* `ArbitraryGates.ChiBound.depolSite`: the coefficient `3λ²/(1+2λ)` with arbitrary quantum side
+  information, for one `χ²` divergence (A2). Nothing is proved for the relative entropy.
+
+Novelty search: arXiv listings, a web search, the Delphi index and the sources of 0802.1464,
+2202.00119, 2211.00697, 2306.14294, 2011.05949 and 2608.27171. No bound better than `1 - 1/k` for
+arbitrary gates was found. F. Unger's thesis (Amsterdam, 2008) could not be opened from here and
+should be checked by hand.
+
 ### Limits of A1
 
 For the transmission of *quantum* information Fawzi, Müller-Hermes and Shayeghi (2202.00119)
