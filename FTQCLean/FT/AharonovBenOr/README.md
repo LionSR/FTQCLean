@@ -147,8 +147,8 @@ except those of Theorem 9 and Lemmas 2 to 5, which start with `FTQCLean`.
 | Paper | Lean | Remarks |
 |---|---|---|
 | Theorem 2 | `BasicErrors.theorem2`; `corrects_noise` for any spanning family | qudits of prime dimension |
-| Theorem 3 | `BasicErrors.theorem3`, `finrank_cosetCode` | with the printed procedure, over any prime field |
-| Theorem 4 | `BasicErrors.theorem4` | |
+| Theorem 3 | `BasicErrors.theorem3`, `finrank_cosetCode` | with the printed procedure, over any prime field; the code is the library's `QuditStabCode.ofCSS` (`cosetCode_eq_codeSpace`) and has distance at least `2t + 1` in the sense of `QCode.DistGE` (`cosetCode_distGE`) |
+| Theorem 4 | `BasicErrors.theorem4`, `polynomialCosets_distGE` | |
 | Theorem 5 | `gate_procedure` and the other procedures in `CSSMachine/Procedures` | distance at least three; another ancilla |
 | Theorem 6 | the same names in `PolynomialMachine/Library/Procedures` | degree at least two |
 | Theorem 7 | `theorem7_*` in `Numbers/Printing/TheoremSeven`, `Printer/Wiring/TheoremFourteen` | the running time needs computable gate entries: `theorem7_obstruction` |

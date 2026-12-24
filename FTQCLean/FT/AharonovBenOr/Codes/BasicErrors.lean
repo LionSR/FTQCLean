@@ -3,6 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Quantum.Channel.Operations
+import FTQCLean.Quantum.Channel.Recovery
 import FTQCLean.Stabilizer.Qudit
 import QICLean.Channel.KrausMap.KrausFamily
 
@@ -11,7 +13,9 @@ import QICLean.Channel.KrausMap.KrausFamily
 
 A recovery that corrects and detects the products of bit flips and phase flips on any `t` qudits
 corrects every noise on any `t` qudits (`theorem2`). The argument is linear: it holds for every
-family of basic errors that spans the operators of the noise (`corrects_noise`).
+family of basic errors that spans the operators of the noise (`corrects_noise`). A code in which
+some channel corrects every noise on any `t` qudits has distance at least `2 t + 1`
+(`CorrectsNoise.distGE`).
 
 Source: Aharonov and Ben-Or, SIAM J. Comput. 38 (2008), Section 3, Theorem 2 and
 the definitions before it. The paper states them for qubits and extends them to qudits of prime
@@ -145,6 +149,52 @@ theorem theorem2 {R : KrausFamily (I → ZMod p) (I → ZMod p)} (hR : R.IsTP)
     exact hc s hs _ _ x.property.1 x.property.2 α hα β hβ
   · exact hd s hs _ _ _ _ x.property.1 x.property.2 y.property.1 y.property.2
       (fun he => h (Subtype.ext he)) α hα β hβ
+
+theorem basicError_supported {s : Finset I} {e z : I → ZMod p} (he : Within s e)
+    (hz : Within s z) : Matrix.IsSupportedOn (X := fun _ : I => ZMod p) (basicError e z) s := by
+  change _ ∈ Subalgebra.toSubmodule (supportedOperators (fun _ : I => ZMod p) s).toSubalgebra
+  rw [← GenPauli.span_toMatrix_support_subset (QuditPauli.phaseChar p)
+    (QuditPauli.isPrimitive_phaseChar_id p)]
+  refine Submodule.subset_span ⟨_, fun i hi => ?_, rfl⟩
+  by_contra h
+  simp [GenPauli.mem_support, he i h, hz i h] at hi
+
+/-- A code in which some channel corrects every noise on any `t` qudits has distance at least
+`2 t + 1`. -/
+theorem CorrectsNoise.distGE {R : KrausFamily (I → ZMod p) (I → ZMod p)} (hR : R.IsTP)
+    {C : QCode (I → ZMod p)} {t : ℕ} (h : CorrectsNoise R C t) :
+    QCode.DistGE (X := fun _ : I => ZMod p) C (2 * t + 1) := by
+  rw [QCode.distGE_iff_corrects_siteErrors]
+  let 𝓔 : Set (Matrix (I → ZMod p) (I → ZMod p) ℂ) :=
+    {E | ∃ s : Finset I, s.card ≤ t ∧ ∃ e z, Within s e ∧ Within s z ∧ E = basicError e z}
+  have hs : (siteErrors (fun _ : I => ZMod p) t : Set (Matrix (I → ZMod p) (I → ZMod p) ℂ)) ⊆
+      Submodule.span ℂ 𝓔 := by
+    refine SetLike.coe_subset_coe.mpr (iSup_le fun s A hA => ?_)
+    refine Submodule.span_mono ?_ (supported_span hA)
+    rintro _ ⟨x, rfl⟩
+    exact ⟨s, s.property, _, _, x.property.1, x.property.2, rfl⟩
+  refine (QCode.corrects_span_iff.mpr ?_).mono hs
+  obtain ⟨U⟩ := C.nonempty_encoder
+  rcases isEmpty_or_nonempty (Fin (Module.finrank ℂ C)) with he | he
+  · have hC : C = ⊥ := Submodule.finrank_eq_zero.mp (by simpa using Fin.isEmpty_iff.mp he)
+    subst hC
+    exact fun E _ F _ => ⟨0, fun ψ hψ φ hφ => by simp [(Submodule.mem_bot ℂ).mp hψ]⟩
+  obtain ⟨D, hD, hd⟩ : IsQECC U.toMatrix {(1 : Matrix (I → ZMod p) (I → ZMod p) ℂ)} := by
+    refine U.isQECC_iff.mpr ?_
+    rintro _ rfl _ rfl
+    rw [conjTranspose_one, Matrix.one_mul]
+    exact QCode.one_mem_detectable C
+  refine U.isQECC_iff.mp ⟨D.comp R, hD.comp hR, ?_⟩
+  rintro _ ⟨s, hs, e, z, he, hz, rfl⟩ ψ
+  have hm : U.toMatrix *ᵥ ψ ∈ C := U.mulVec_mem ψ
+  have hu : (KrausFamily.single (basicError e z)).IsTP :=
+    (KrausFamily.isUnitary_single (QuditPauli.toMatrix_mem_unitaryGroup _)).isTP
+  have hn := h s hs _ hu (fun _ => basicError_supported he hz) _ hm _ hm
+  obtain ⟨c, hc⟩ := hd 1 rfl ψ
+  refine ⟨c, ?_⟩
+  rw [KrausFamily.map_comp, vecMulVec_mulVec_star]
+  rw [KrausFamily.map_single] at hn
+  rw [hn, ← hc, one_mulVec]
 
 end
 

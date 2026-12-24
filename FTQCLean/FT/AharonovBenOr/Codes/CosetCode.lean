@@ -16,7 +16,8 @@ For linear codes `C₂ ≤ C₁` over a prime field, the quantum code is spanned
 errors, the quantum code corrects `t` errors, with the procedure of the paper (`repair`): correct
 bit flips with `C₁`, apply Fourier transforms, correct with the dual of `C₂`, transform back
 (`theorem3`). Its dimension is `p ^ (dim C₁ - dim C₂)` (`finrank_cosetCode`). For the polynomial
-codes this gives the number of errors in Theorem 4 (`theorem4`).
+codes this gives the number of errors in Theorem 4 (`theorem4`). The code is the CSS code
+`QuditStabCode.ofCSS` of the library (`cosetCode_eq_codeSpace`).
 
 Source: Aharonov and Ben-Or, SIAM J. Comput. 38 (2008), Section 3, Theorems 3 and 4. "Corrects `t`
 errors" for a linear code means here that its minimum distance is at least `2 t + 1`.
@@ -321,6 +322,26 @@ theorem theorem3 {t : ℕ} (h : C₂ ≤ C₁)
     rw [repair_basic h h₁ h₂ (norm_within hs he) (norm_within hs hz) (norm_within hs he')
       (norm_within hs hz') hα hβ, ite_eq_right hn]
 
+/-- The code of Theorem 3 has distance at least `2 t + 1`. -/
+theorem cosetCode_distGE {t : ℕ} (h : C₂ ≤ C₁)
+    (h₁ : ((2 * t + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C₁ : Set (I → ZMod p)))
+    (h₂ : ((2 * t + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C₂.dual : Set (I → ZMod p))) :
+    QCode.DistGE (X := fun _ : I => ZMod p) (cosetCode C₁ C₂) (2 * t + 1) :=
+  (theorem3 h h₁ h₂).distGE (repair_tp C₁ C₂)
+
+/-- The code of Theorem 3 is the CSS code of the library for `C₂` and the dual of `C₁`. -/
+theorem cosetCode_eq_codeSpace (h : C₂ ≤ C₁.dual.dual) :
+    cosetCode C₁ C₂ = (QuditStabCode.ofCSS h).codeSpace := by
+  have hd : C₁.dual ≤ C₂.dual := by
+    simpa only [LinearCode.dual_dual] using LinearCode.dual_anti h
+  ext ψ
+  rw [cosetCode]
+  have := GenPauli.fixed_css_iff_mem_span_cosetState (QuditPauli.phaseChar p)
+    (QuditPauli.isPrimitive_phaseChar_id p) (AddChar.map_zero_eq_one _) hd ψ
+  rw [LinearCode.dual_dual] at this
+  rw [← this]
+  exact ⟨fun hψ P hP => hψ P hP.1 hP.2.1 hP.2.2, fun hψ P hx hz hph => hψ P ⟨hx, hz, hph⟩⟩
+
 omit [Fintype I] [DecidableEq I] in
 /-- The dimension of the quantum code in Theorem 3. -/
 theorem finrank_cosetCode [Finite I] (h : C₂ ≤ C₁) : Module.finrank ℂ (cosetCode C₁ C₂) =
@@ -405,6 +426,13 @@ theorem theorem4 (hα : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (hd : 
     · refine (LinearCode.natCast_le_minDist_iff _).mpr fun x hx hn => ?_
       have := le_hammingNorm_of_mem_dual_lowVanishingCode hα hx hn
       omega
+
+/-- The code of Theorem 4 has distance at least `2 t + 1`, for its number `t` of errors. -/
+theorem polynomialCosets_distGE (hα : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    (hd : d < Fintype.card I) :
+    QCode.DistGE (X := fun _ : I => ZMod p) (polynomialCosets α h₀ d)
+      (2 * min ((Fintype.card I - d - 1) / 2) (d / 2) + 1) :=
+  (theorem4 hα h₀ hd).2.distGE (repair_tp _ _)
 
 end
 
