@@ -8,7 +8,7 @@ import FTQCLean.FT.GeneralCode.DistillationStepsSteane
 /-!
 # Protocol 13.4 for the Steane code: the stochastic output error
 
-`FTQCLean.FT.GeneralCode.DistillationStepsSteane` proves that every Kraus branch of a round of
+`FTQCLean.FT.Distill134.Steane` proves that every Kraus branch of a round of
 Protocol 13.4 (Gottesman, p. 239) with steps 2–7 concrete Steane circuits is a fault-tolerant
 preparation of `|T̄⟩` when its faults are within the per-block budgets. This file combines that
 fault count with the `O(ε³)` analysis of Protocol 13.2 (`DistillationHilbert.protocol132_output`,

@@ -9,12 +9,13 @@ import FTQCLean.FT.ExRec.StabBlockCode
 /-!
 # The blocks of the gadgets of a stabilizer code (Sections 10.2 and 15.3.1)
 
-Gottesman, Sections 10.2 and 15.3.1. A block of the gadgets of a stabilizer code with one logical
-qubit consists of a data block and an ancilla block of the code, one cat qubit for every qubit of
-these blocks, and one more ancilla. It is a code for one qubit: the syndrome register consists of
-the syndromes of the two blocks, the logical value of the ancilla block and the values of the
-other ancillas. The `r`-filter accepts the syndromes for which the operators of the table have
-total weight at most `r`.
+Gottesman, Sections 10.2 and 15.3.1. A block of the gadgets of a stabilizer code with the
+logical qubits `lam` consists of a data block and an ancilla block of the code, one cat qubit for
+every qubit of these blocks, and one more ancilla. It is a code for the qubits `lam`: the syndrome
+register consists of the syndromes of the two blocks, the logical value of the ancilla block and
+the values of the other ancillas. The logical values are read by a bijection `eL` with the
+configurations of `lam`, so that a block with one logical qubit holds a bit. The `r`-filter accepts
+the syndromes for which the operators of the table have total weight at most `r`.
 
 ## Main statements
 
@@ -43,31 +44,31 @@ ancillas. -/
 abbrev LA (ι : Type) : Type := (Fin 2 × ι) ⊕ Anc ι
 
 /-- **The syndrome register of a block.** -/
-abbrev LR (κ ι : Type) : Type := (Fin 2 → κ → F2) × F2 × (Anc ι → F2)
+abbrev LR (κ ι lam : Type) : Type := (Fin 2 → κ → F2) × (lam → F2) × (Anc ι → F2)
 
-variable {ι κ : Type} [Fintype ι] [DecidableEq ι] {S : StabCode ι} (F : S.Frame Unit κ)
-  (z₀ : F.toLogicalFrame.ZeroState)
+variable {ι κ lam Lb : Type} [Fintype ι] [DecidableEq ι] [Fintype lam] [DecidableEq lam]
+  {S : StabCode ι} (F : S.Frame lam κ) (z₀ : F.toLogicalFrame.ZeroState)
 
 /-- The entries of the encoder of a block. -/
-noncomputable def lcol (ρ : LR κ ι) (q : LA ι → F2) (a : F2) : ℂ :=
+noncomputable def lcol (ρ : LR κ ι lam) (q : LA ι → F2) (a : lam → F2) : ℂ :=
   enc₁ F z₀ (ρ.1 0) (fun i => q (.inl (0, i))) a *
     (enc₁ F z₀ (ρ.1 1) (fun i => q (.inl (1, i))) ρ.2.1 *
       if (fun v => q (.inr v)) = ρ.2.2 then 1 else 0)
 
 section Code
 
-variable [Fintype κ] [DecidableEq κ]
+variable [Fintype κ] [DecidableEq κ] [Fintype Lb] [DecidableEq Lb] (eL : Lb ≃ (lam → F2))
 
 /-- **The filters**: the operators of the table for the syndromes have total weight at most
 `r`. -/
-def lpass (r : ℕ) (ρ : LR κ ι) : Prop := (errC F ρ.1).weight ≤ r
+def lpass (r : ℕ) (ρ : LR κ ι lam) : Prop := (errC F ρ.1).weight ≤ r
 
 /-- The filters are decidable. -/
-instance (r : ℕ) (ρ : LR κ ι) : Decidable (lpass F r ρ) := Nat.decLe _ _
+instance (r : ℕ) (ρ : LR κ ι lam) : Decidable (lpass F r ρ) := Nat.decLe _ _
 
 omit [DecidableEq κ] in
 /-- The syndromes have decidable equality. -/
-instance instDecidableEqLR : DecidableEq (LR κ ι) := instDecidableEqProd
+instance instDecidableEqLR : DecidableEq (LR κ ι lam) := instDecidableEqProd
 
 /-- The qubits of a block as those of the data block, of the ancilla block and the other
 ancillas. -/
@@ -83,9 +84,9 @@ def lY : (LA ι → F2) ≃ ((ι → F2) × (ι → F2)) × (Anc ι → F2) wher
 
 /-- The syndrome register of a block as the syndrome of the data block, the logical value and the
 syndrome of the ancilla block, and the values of the other ancillas. -/
-def lR : LR κ ι ≃ ((κ → F2) × ((Unit → F2) × (κ → F2))) × (Anc ι → F2) where
-  toFun ρ := ((ρ.1 0, (fun _ => ρ.2.1, ρ.1 1)), ρ.2.2)
-  invFun v := (![v.1.1, v.1.2.2], v.1.2.1 (), v.2)
+def lR : LR κ ι lam ≃ ((κ → F2) × ((lam → F2) × (κ → F2))) × (Anc ι → F2) where
+  toFun ρ := ((ρ.1 0, (ρ.2.1, ρ.1 1)), ρ.2.2)
+  invFun v := (![v.1.1, v.1.2.2], v.1.2.1, v.2)
   left_inv ρ := by
     refine Prod.ext ?_ rfl
     funext i
@@ -94,12 +95,12 @@ def lR : LR κ ι ≃ ((κ → F2) × ((Unit → F2) × (κ → F2))) × (Anc ι
 
 /-- **The code of a block** (Gottesman, Definitions 10.8, 10.9): the block code
 `Stab.blockCode F z₀` of the data block, next to an ancilla block of the same code and the other
-ancillas, with the filters of the total weight of the table. -/
-noncomputable def lay : BlockCode (LA ι → F2) F2 (LR κ ι) :=
+ancillas, with the filters of the total weight of the table; `eL` reads the logical values. -/
+noncomputable def lay : BlockCode (LA ι → F2) Lb (LR κ ι lam) :=
   ((((Stab.blockCode F z₀).withAncilla (Stab.blockCode F z₀) 0).envExt (Anc ι → F2) 0).relabel lY
-    (Equiv.funUnique Unit F2).symm lR).withPass (lpass F) (fun _ _ _ h h' => le_trans h' h) 0
+    eL lR).withPass (lpass F) (fun _ _ _ h h' => le_trans h' h) 0
       fun r => by
-        have h1 : (errC F (0 : LR κ ι).1).weight = 0 := by
+        have h1 : (errC F (0 : LR κ ι lam).1).weight = 0 := by
           rw [weight_errC]
           refine sum_eq_zero fun b _ => ?_
           change (F.dec 0).weight = 0
@@ -107,9 +108,9 @@ noncomputable def lay : BlockCode (LA ι → F2) F2 (LR κ ι) :=
         exact h1.le.trans (Nat.zero_le r)
 
 /-- The entries of the decoder. -/
-theorem lay_D_apply (a : F2) (ρ : LR κ ι) (q : LA ι → F2) :
-    (lay F z₀).D (a, ρ) q = star (lcol F z₀ ρ q a) := by
-  change star (enc₁ F z₀ (ρ.1 0) (fun i => q (.inl (0, i))) a) *
+theorem lay_D_apply (a : Lb) (ρ : LR κ ι lam) (q : LA ι → F2) :
+    (lay F z₀ eL).D (a, ρ) q = star (lcol F z₀ ρ q (eL a)) := by
+  change star (enc₁ F z₀ (ρ.1 0) (fun i => q (.inl (0, i))) (eL a)) *
     star (enc₁ F z₀ (ρ.1 1) (fun i => q (.inl (1, i))) ρ.2.1) *
       (1 : Matrix (Anc ι → F2) (Anc ι → F2) ℂ) ρ.2.2 (fun v => q (.inr v)) = _
   rw [lcol, star_mul', star_mul', mul_assoc, Matrix.one_apply]
@@ -155,7 +156,7 @@ section Enc
 
 /-- The data and the ancillas in a basis state, applied to the right of an encoder. -/
 theorem mul_iot_apply {X N : Type} [Fintype N] [DecidableEq N]
-    (G : Matrix X (Fin 2 × N → F2) ℂ) (x : N → F2) (q : X) (a : N → F2) :
+    (G : Matrix X ((Fin 2 × N) × lam → F2) ℂ) (x : N × lam → F2) (q : X) (a : N × lam → F2) :
     (G * iot x) q a = G q (pr a x) := by
   rw [Matrix.mul_apply, sum_eq_single (pr a x)]
   · rw [iot, of_apply, ite_eq_left rfl, mul_one]
@@ -163,13 +164,17 @@ theorem mul_iot_apply {X N : Type} [Fintype N] [DecidableEq N]
     rw [iot, of_apply, ite_eq_right hc, mul_zero]
   · exact fun h => absurd (mem_univ _) h
 
-/-- The change of the labels of one qubit. -/
-def tr₁ : Matrix (Unit → F2) F2 ℂ := Matrix.of fun a b => if a = fun _ => b then 1 else 0
+variable [Fintype Lb] [DecidableEq Lb] (eL : Lb ≃ (lam → F2))
 
+/-- The change of the labels of the logical qubits of one block. -/
+def tr₁ : Matrix (Unit × lam → F2) Lb ℂ :=
+  Matrix.of fun a b => if a = fun p => eL b p.2 then 1 else 0
+
+omit [Fintype Lb] [DecidableEq Lb] in
 /-- The product with the change of labels on the right. -/
-theorem mul_tr₁ {X : Type} (G : Matrix X (Unit → F2) ℂ) (q : X) (b : F2) :
-    (G * tr₁) q b = G q fun _ => b := by
-  rw [Matrix.mul_apply, sum_eq_single fun _ => b]
+theorem mul_tr₁ {X : Type} (G : Matrix X (Unit × lam → F2) ℂ) (q : X) (b : Lb) :
+    (G * tr₁ eL) q b = G q fun p => eL b p.2 := by
+  rw [Matrix.mul_apply, sum_eq_single fun p => eL b p.2]
   · rw [tr₁, of_apply, ite_eq_left rfl, mul_one]
   · intro c _ hc
     rw [tr₁, of_apply, ite_eq_right hc, mul_zero]
@@ -178,9 +183,9 @@ theorem mul_tr₁ {X : Type} (G : Matrix X (Unit → F2) ℂ) (q : X) (b : F2) :
 variable [Fintype κ] [DecidableEq κ]
 
 /-- **The encoded basis states of one block.** -/
-theorem ket_eq_enc1 (y : LA ι → F2) (σ : Fin 2 × Unit → κ → F2) (x : Unit → F2) :
-    ket (dW wA) y (encP F z₀ σ * (iot x * tr₁)) =
-      enc1 (lay F z₀) (fun j => σ (j, ()), x (), fun v => y (.inr v)) := by
+theorem ket_eq_enc1 (y : LA ι → F2) (σ : Fin 2 × Unit → κ → F2) (x : Unit × lam → F2) :
+    ket (dW wA) y (encP F z₀ σ * (iot x * tr₁ eL)) =
+      enc1 (lay F z₀ eL) (fun j => σ (j, ()), fun i => x ((), i), fun v => y (.inr v)) := by
   classical
   ext q l
   rw [ket_apply, enc1, of_apply, lay_D_apply, star_star, ← Matrix.mul_assoc, mul_tr₁,
@@ -200,15 +205,30 @@ theorem ket_eq_enc1 (y : LA ι → F2) (σ : Fin 2 × Unit → κ → F2) (x : U
 
 variable {N B : Type} [Fintype N] [DecidableEq N] [Fintype B] [DecidableEq B] (e : N ≃ B) (n₀ : N)
 
+/-- **The change of the labels of the logical qubits of the blocks.** -/
+def trB : Matrix (N × lam → F2) (B → Lb) ℂ :=
+  Matrix.of fun a l => if a = fun p => eL (l (e p.1)) p.2 then 1 else 0
+
+omit [Fintype Lb] [DecidableEq Lb] [Fintype B] [DecidableEq B] in
+/-- The product with the change of labels on the right. -/
+theorem mul_trB {X : Type} (G : Matrix X (N × lam → F2) ℂ) (q : X) (l : B → Lb) :
+    (G * trB eL e) q l = G q fun p => eL (l (e p.1)) p.2 := by
+  rw [Matrix.mul_apply, sum_eq_single fun p : N × lam => eL (l (e p.1)) p.2]
+  · rw [trB, of_apply, ite_eq_left rfl, mul_one]
+  · intro c _ hc
+    rw [trB, of_apply, ite_eq_right hc, mul_zero]
+  · exact fun h => absurd (mem_univ _) h
+
 omit [DecidableEq B] in
 /-- **The encoded basis states of the blocks of a gadget.** -/
-theorem ket_eq_encCol (y : B × LA ι → F2) (σ : Fin 2 × N → κ → F2) (x : N → F2) :
-    ket (dW (wB e.toEmbedding n₀)) y (encP F z₀ σ * (iot x * tr e)) =
-      encCol (lay F z₀) fun b =>
-        (fun j => σ (j, e.symm b), x (e.symm b), fun v => y (b, .inr v)) := by
+theorem ket_eq_encCol (y : B × LA ι → F2) (σ : Fin 2 × N → κ → F2)
+    (x : N × lam → F2) :
+    ket (dW (wB e.toEmbedding n₀)) y (encP F z₀ σ * (iot x * trB eL e)) =
+      encCol (lay F z₀ eL) fun b =>
+        (fun j => σ (j, e.symm b), fun i => x (e.symm b, i), fun v => y (b, .inr v)) := by
   classical
   ext q l
-  rw [ket_apply, encCol, of_apply, decQ, star_prod, ← Matrix.mul_assoc, mul_tr, mul_iot_apply]
+  rw [ket_apply, encCol, of_apply, decQ, star_prod, ← Matrix.mul_assoc, mul_trB, mul_iot_apply]
   simp only [lay_D_apply, star_star]
   have h1 : (∀ v, v ∉ Set.range (dW (wB (ι := ι) e.toEmbedding n₀)) → q v = y v) ↔
       ∀ b, (fun v => q (b, .inr v)) = fun v => y (b, .inr v) := by

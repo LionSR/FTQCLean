@@ -138,8 +138,9 @@ theorem submatrix_prodAssoc_eq_kronecker {L S R : Type} {U : Matrix L L ℂ}
   ext ⟨l, k, u⟩ ⟨l', k', u'⟩
   exact congrFun (congrFun (h u u') (l, k)) (l', k')
 
-variable {Lb : Type} [Fintype Lb] [DecidableEq Lb] {A : Alphabet Lb} {W Sc Rb : Type}
-  [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] (K : Kit A W Sc Rb)
+variable {Lb' Lb : Type} [Fintype Lb'] [DecidableEq Lb'] [Fintype Lb] [DecidableEq Lb]
+  {A' : Alphabet Lb'} {A : Alphabet Lb} {W Sc Rb : Type}
+  [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] (K : Kit A' A W Sc Rb)
 
 section Decoded
 
@@ -232,7 +233,7 @@ theorem sum_conjTranspose_gdec_mul {I : Type} [Fintype I]
 
 end Decoded
 
-variable [Inhabited Lb] {Cq : QCode (W → Lb)} {t : ℕ} {D : QCode.IdealDecoder Cq t Lb}
+variable [Inhabited Lb] {Cq : QCode (W → Lb)} {t : ℕ} {D : QCode.IdealDecoder Cq t Lb'}
 
 /-- **The EC gadget of a kit is fault tolerant when its Kraus operators satisfy the ECRP and
 ECCP** (Gottesman, Definitions 10.17, 10.18, Theorem 10.1): if the block code of the kit is a

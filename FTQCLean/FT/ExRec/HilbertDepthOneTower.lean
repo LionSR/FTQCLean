@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.HilbertEnvCode
+import FTQCLean.FT.ExRec.ColumnGadgets
 
 /-!
 # A multi-level threshold with a nontrivial readout under arbitrary block-local CP faults
@@ -485,30 +486,11 @@ def colOps (g : DGate B) (Fs : Finset (Fin 7)) (i : Fin 7) :
       (QCode.transversalOp (X := fun _ : Fin 7 => F2) (Function.update (fun _ => 1) i K))}
 
 theorem one_mem_partGad (g : DGate B) (Fs : Finset (Fin 7)) : 1 ∈ partGad g Fs 0 :=
-  ⟨fun _ => 1, fun _ _ => rfl, fun i hi => absurd hi (Nat.not_lt_zero _), by
-    rw [QCode.transversalOp_one, placeOn_one]⟩
+  one_mem_partCols (placeOn_transversalOp_one g.blk) (fun _ K => K = g.colGate) Fs
 
 theorem colOps_mul_partGad (g : DGate B) (Fs : Finset (Fin 7)) (i : Fin 7) :
-    colOps g Fs i * partGad g Fs i.val ⊆ partGad g Fs (i.val + 1) := by
-  rintro _ ⟨_, ⟨K, hK, rfl⟩, _, ⟨W, hW1, hW2, rfl⟩, rfl⟩
-  refine ⟨Function.update W i K, fun l hl => ?_, fun l hl hlF => ?_, ?_⟩
-  · have hli : l ≠ i := fun h => by subst h; omega
-    rw [Function.update_of_ne hli]
-    exact hW1 l (by omega)
-  · by_cases hli : l = i
-    · subst hli
-      rw [Function.update_self]
-      exact hK.resolve_left hlF
-    · rw [Function.update_of_ne hli]
-      exact hW2 l (by have : l.val ≠ i.val := fun h => hli (Fin.ext h); omega) hlF
-  · change placeOn _ _ * placeOn _ _ = _
-    rw [← placeOn_mul, QCode.transversalOp_mul]
-    congr 2
-    funext l
-    by_cases hli : l = i
-    · subst hli
-      rw [Function.update_self, Function.update_self, hW1 l le_rfl, Matrix.mul_one]
-    · rw [Function.update_of_ne hli, Function.update_of_ne hli, Matrix.one_mul]
+    colOps g Fs i * partGad g Fs i.val ⊆ partGad g Fs (i.val + 1) :=
+  oneCol_mul_partCols (placeOn_transversalOp_mul g.blk) (fun _ K => K = g.colGate) Fs i
 
 variable {κ : Type} [Fintype κ] [DecidableEq κ] {F : Steane713.code.Frame (Fin 1) κ}
   {z : F.toLogicalFrame.ZeroState}
@@ -551,19 +533,11 @@ theorem tsl_chain_mem (g : DGate B) (Fs : Finset (Fin 7)) (f : ℕ → HilbertSt
     (a0 : ℕ) (hf : ∀ (i : Fin 7) k (e e' : (B × Fin 7) → Eb),
       tsl e e' ((f (a0 + i.val)).op k) ∈ Submodule.span ℂ (colOps g Fs i)) :
     ∀ m ≤ 7, ∀ p (e e' : (B × Fin 7) → Eb),
-      tsl e e' ((HilbertStrip.KFam.chain f a0 m).op p) ∈ Submodule.span ℂ (partGad g Fs m)
-  | 0, _, _, e, e' => by
-    change tsl e e' 1 ∈ _
+      tsl e e' ((HilbertStrip.KFam.chain f a0 m).op p) ∈ Submodule.span ℂ (partGad g Fs m) :=
+  HilbertStrip.KFam.chain_slices_mem tsl tsl_mul f a0 (fun e e' => by
     rw [tsl_one]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span (one_mem_partGad g Fs))
-  | m + 1, hm, p, e, e' => by
-    change tsl e e' ((f (a0 + m)).op p.2 * (HilbertStrip.KFam.chain f a0 m).op p.1) ∈ _
-    rw [tsl_mul]
-    refine Submodule.sum_mem _ fun e'' _ => ?_
-    have h := Submodule.mul_mem_mul (hf ⟨m, by omega⟩ p.2 e e'')
-      (tsl_chain_mem g Fs f a0 hf m (by omega) p.1 e'' e')
-    rw [Submodule.span_mul_span] at h
-    exact Submodule.span_mono (colOps_mul_partGad g Fs ⟨m, by omega⟩) h
+    exact Submodule.smul_mem _ _ (Submodule.subset_span (one_mem_partGad g Fs)))
+    (colOps_mul_partGad g Fs) hf
 
 omit [DecidableEq Eb] in
 /-- **A chain of maps acting on the blocks of `T` and their environments acts on them.** -/

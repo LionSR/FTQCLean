@@ -21,12 +21,14 @@ operators, with the sum of the numbers of faults.
 * `MLoc.shift`: a location whose earlier outcomes are numbered from `l`.
 * `MLoc.seq`: one program after another.
 * `MLoc.cut`: the outcomes of the first program.
+* `KitCode.ProgSim`: the GPP and the GCP of the gadgets of the locations on the logical qubits of
+  some blocks.
 
 ## Main statements
 
 * `MRun.seq_inv`: a run of two programs consists of a run of each.
 * `KitCode.mul_mem_outs`: the GPP and the GCP of a product of gadgets.
-* `MeasKit.sim_seq`: the GPP and the GCP of two gadgets of a kit on one block.
+* `KitCode.ProgSim.seq`: the GPP and the GCP of two gadgets on one block.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definitions 10.10, 10.11, Theorem 10.1, Sections 10.2, 12.4, 13.3.
@@ -156,11 +158,12 @@ end Run
 
 namespace KitCode
 
-variable {A Rq B : Type} [Fintype A] [DecidableEq A] [Fintype Rq] [DecidableEq Rq] [Fintype B]
-  [DecidableEq B] (Cq : BlockCode (A → F2) F2 Rq) {pass : ℕ → Rq → Prop}
+variable {A Lb Rq B : Type} [Fintype A] [DecidableEq A] [Fintype Lb] [DecidableEq Lb] [Fintype Rq]
+  [DecidableEq Rq] [Fintype B] [DecidableEq B] (Cq : BlockCode (A → F2) Lb Rq)
+  {pass : ℕ → Rq → Prop}
 
 /-- Logical operators that are multiples of others give no more encoded states. -/
-theorem outs_le_of_smul {r : B → ℕ} {𝓛 𝓛' : Set (Matrix (B → F2) (B → F2) ℂ)}
+theorem outs_le_of_smul {r : B → ℕ} {𝓛 𝓛' : Set (Matrix (B → Lb) (B → Lb) ℂ)}
     (h : ∀ L ∈ 𝓛, ∃ c : ℂ, ∃ L' ∈ 𝓛', L = c • L') : outs Cq pass r 𝓛 ≤ outs Cq pass r 𝓛' := by
   refine Submodule.span_le.2 ?_
   rintro _ ⟨ρ, hρ, L, hL, rfl⟩
@@ -172,7 +175,7 @@ theorem outs_le_of_smul {r : B → ℕ} {𝓛 𝓛' : Set (Matrix (B → F2) (B 
 the logical operators `𝓛₁` with output filters `r₁`, and `M₂` applies the logical operators `𝓛₂`
 to all encoded states that pass the filters `r₁`, the product applies the products of the logical
 operators. -/
-theorem mul_mem_outs {r₁ r₂ : B → ℕ} {𝓛₁ 𝓛₂ : Set (Matrix (B → F2) (B → F2) ℂ)}
+theorem mul_mem_outs {r₁ r₂ : B → ℕ} {𝓛₁ 𝓛₂ : Set (Matrix (B → Lb) (B → Lb) ℂ)}
     {M₁ M₂ : Matrix (B × A → F2) (B × A → F2) ℂ} {ρ : B → Rq}
     (h₁ : M₁ * encCol Cq ρ ∈ outs Cq pass r₁ 𝓛₁)
     (h₂ : ∀ ρ', (∀ b, pass (r₁ b) (ρ' b)) → M₂ * encCol Cq ρ' ∈ outs Cq pass r₂ 𝓛₂) :
@@ -201,32 +204,84 @@ theorem mul_mem_outs {r₁ r₂ : B → ℕ} {𝓛₁ 𝓛₂ : Set (Matrix (B �
   rw [Matrix.mul_assoc]
   exact key _ h₁
 
-end KitCode
+/-! ### The gadgets of the locations on the logical qubits of some blocks -/
 
-/-- **The GPP and the GCP of two gadgets of a kit on one block, one after the other** (Gottesman,
+variable {Q : Type} [Fintype Q] [DecidableEq Q]
+
+/-- **The GPP and the GCP of the gadgets `prog k` of the locations `k` on the logical qubits `Q`**
+(Gottesman, Definitions 10.10, 10.11): the logical qubit `q` is in the block `π q`, the
+configurations of the logical qubits are the logical values of the blocks by `c`, the location acts
+on logical qubits of every block, and `out a` is the logical outcome of a measurement of `a`. The
+gadget of the preparation of a magic state has the properties without fault. -/
+def ProgSim (pass : ℕ → Rq → Prop) (c : (B → Lb) ≃ (Q → F2)) (π : Q → B) (t : ℕ) {Bc : Type}
+    (prog : MLoc Q Bc → List (MLoc (B × A) Bc)) (out : Q → (ℕ → F2) → F2) : Prop :=
+  ∀ k : MLoc Q Bc, k.Ok → (∀ b, k ≠ .idle b) → (∀ b, ∃ q ∈ k.wires, π q = b) →
+    ∀ (θ : Bc → F2) (r : B → ℕ) (s : ℕ), ((∃ b, k = .prepT b) → s = 0) → ∑ b, r b + s ≤ t →
+      ∀ ρ : B → Rq, (∀ b, pass (r b) (ρ b)) → ∀ (r' : ℕ → F2)
+        (M : Matrix (B × A → F2) (B × A → F2) ℂ), MRun θ 0 (prog k) s 0 r' M →
+          ∀ v : F2, (∀ a, k = .meas a → v = out a r') → M * encCol Cq ρ ∈
+            outs Cq pass (fun _ => ∑ b, r b + s) ((fun L => L.submatrix c c) '' k.logSet θ v)
+
+variable {Cq} {c : (B → Lb) ≃ (Q → F2)} {π : Q → B} {t : ℕ} {Bc : Type}
+  {prog : MLoc Q Bc → List (MLoc (B × A) Bc)} {out : Q → (ℕ → F2) → F2}
+
+/-- **The GPP and the GCP of two gadgets on the only block, one after the other** (Gottesman,
 Definitions 10.10, 10.11, Theorem 10.1): the outcomes of the first gadget are those of the first
 locations. Only a run without faults may contain the preparation of a magic state. -/
-theorem MeasKit.sim_seq {t : ℕ} (K : MeasKit t) {Bc : Type} {k₁ k₂ : MLoc (Fin 1) Bc}
-    (h₁ : k₁.Ok) (h₂ : k₂.Ok) (i₁ : ∀ b, k₁ ≠ .idle b) (i₂ : ∀ b, k₂ ≠ .idle b) {θ : Bc → F2}
-    {r : Fin 1 → ℕ} {s : ℕ} (hT : ((∃ b, k₁ = .prepT b) ∨ ∃ b, k₂ = .prepT b) → s = 0)
-    (hs : ∑ b, r b + s ≤ t) {ρ : Fin 1 → K.Rq} (hρ : ∀ b, K.pass (r b) (ρ b)) {r' : ℕ → F2}
-    {M : Matrix (Fin 1 × K.A → F2) (Fin 1 × K.A → F2) ℂ}
-    (h : MRun θ 0 (MLoc.seq (K.prog k₁) (K.prog k₂)) s 0 r' M) :
-    M * encCol K.code ρ ∈ outs K.code K.pass (fun _ => ∑ b, r b + s)
-      {L | ∃ L₂ ∈ k₂.logSet θ (K.out fun i => r' ((K.prog k₁).length + i)),
-        ∃ L₁ ∈ k₁.logSet θ (K.out (MLoc.cut (K.prog k₁).length r')), L = L₂ * L₁} := by
-  have hw : ∀ k : MLoc (Fin 1) Bc, k.wires = univ := fun k => by
-    refine eq_univ_of_forall fun x => ?_
-    rw [Subsingleton.elim x 0]
-    cases k <;> simp [MLoc.wires, Subsingleton.elim _ (0 : Fin 1)]
+theorem ProgSim.seq (H : ProgSim Cq pass c π t prog out) (b₀ : B) (hb : ∀ b, b = b₀)
+    {k₁ k₂ : MLoc Q Bc} (h₁ : k₁.Ok) (h₂ : k₂.Ok) (i₁ : ∀ b, k₁ ≠ .idle b)
+    (i₂ : ∀ b, k₂ ≠ .idle b) (w₁ : k₁.wires.Nonempty) (w₂ : k₂.wires.Nonempty) {θ : Bc → F2}
+    {r : B → ℕ} {s : ℕ} (hT : ((∃ b, k₁ = .prepT b) ∨ ∃ b, k₂ = .prepT b) → s = 0)
+    (hs : ∑ b, r b + s ≤ t) {ρ : B → Rq} (hρ : ∀ b, pass (r b) (ρ b)) {r' : ℕ → F2}
+    {M : Matrix (B × A → F2) (B × A → F2) ℂ}
+    (h : MRun θ 0 (MLoc.seq (prog k₁) (prog k₂)) s 0 r' M) {v₁ v₂ : F2}
+    (hv₁ : ∀ a, k₁ = .meas a → v₁ = out a (MLoc.cut (prog k₁).length r'))
+    (hv₂ : ∀ a, k₂ = .meas a → v₂ = out a fun i => r' ((prog k₁).length + i)) :
+    M * encCol Cq ρ ∈ outs Cq pass (fun _ => ∑ b, r b + s) ((fun L => L.submatrix c c) ''
+      {L | ∃ L₂ ∈ k₂.logSet θ v₂, ∃ L₁ ∈ k₁.logSet θ v₁, L = L₂ * L₁}) := by
+  have hsum : ∀ f : B → ℕ, ∑ b, f b = f b₀ := fun f =>
+    Fintype.sum_eq_single b₀ fun b h => absurd (hb b) h
+  have hw : ∀ k : MLoc Q Bc, k.wires.Nonempty → ∀ b, ∃ q ∈ k.wires, π q = b :=
+    fun k ⟨q, hq⟩ b => ⟨q, hq, (hb _).trans (hb b).symm⟩
   obtain ⟨s₁, s₂, M₁, M₂, H1, H2, rfl, rfl⟩ := h.seq_inv
-  refine mul_mem_outs K.code (K.sim k₁ h₁ i₁ (hw _) θ r s₁ (fun h => ?_) (by omega) ρ hρ _ _ H1)
-    fun ρ' hρ' => ?_
-  · have := hT (Or.inl h)
-    omega
-  · have h3 := K.sim k₂ h₂ i₂ (hw _) θ (fun _ => ∑ b, r b + s₁) s₂ (fun h => by
+  have key := mul_mem_outs Cq (H k₁ h₁ i₁ (hw _ w₁) θ r s₁ (fun h => by
+      have := hT (Or.inl h)
+      omega) (by omega) ρ hρ _ _ H1 v₁ hv₁) fun ρ' hρ' => by
+    have h3 := H k₂ h₂ i₂ (hw _ w₂) θ (fun _ => ∑ b, r b + s₁) s₂ (fun h => by
       have := hT (Or.inr h)
-      omega) (by rw [Fin.sum_univ_one]; omega) ρ' hρ' _ _ H2
-    rwa [Fin.sum_univ_one, Nat.add_assoc] at h3
+      omega) (by rw [hsum]; omega) ρ' hρ' _ _ H2 v₂ hv₂
+    rwa [hsum fun _ => ∑ b, r b + s₁, Nat.add_assoc] at h3
+  refine outs_le_of_smul Cq ?_ key
+  rintro _ ⟨_, ⟨L₂, hL₂, rfl⟩, _, ⟨L₁, hL₁, rfl⟩, rfl⟩
+  exact ⟨1, _, ⟨_, ⟨L₂, hL₂, L₁, hL₁, rfl⟩, rfl⟩, by
+    rw [one_smul, Matrix.submatrix_mul_equiv]⟩
+
+omit [Fintype Q] [DecidableEq Q] in
+/-- Logical operators that are multiples of `N` give the encoded states of `N`. -/
+theorem outs_image_le {r : B → ℕ} {𝓛 : Set (Matrix (Q → F2) (Q → F2) ℂ)}
+    {N : Matrix (Q → F2) (Q → F2) ℂ} (h : ∀ L ∈ 𝓛, ∃ a : ℂ, L = a • N) :
+    outs Cq pass r ((fun L => L.submatrix c c) '' 𝓛) ≤ outs Cq pass r {N.submatrix c c} :=
+  outs_le_of_smul Cq (by
+    rintro _ ⟨L, hL, rfl⟩
+    obtain ⟨a, rfl⟩ := h L hL
+    exact ⟨a, _, rfl, rfl⟩)
+
+end KitCode
+
+/-- **The gadgets of a kit with one logical qubit in a block satisfy the GPP and the GCP**
+(Gottesman, Definitions 10.10, 10.11). -/
+theorem MeasKit.progSim {t : ℕ} (K : MeasKit t) (B Bc : Type) [Fintype B] [DecidableEq B] :
+    ProgSim K.code K.pass (Equiv.refl (B → F2)) id t (K.prog (Bc := Bc)) fun _ => K.out := by
+  intro k hk hi hw θ r s hT hs ρ hρ r' M h v hv
+  have h1 := K.sim k hk hi (eq_univ_of_forall fun b => by
+    obtain ⟨q, hq, rfl⟩ := hw b
+    exact hq) θ r s hT hs ρ hρ r' M h
+  have h2 : k.logSet θ (K.out r') = k.logSet θ v := by
+    cases k with
+    | meas a => rw [hv a rfl]
+    | _ => exact Set.ext fun L => exists_congr fun r₁ => and_congr_right fun _ =>
+        ⟨fun _ h => absurd h Bool.false_ne_true, fun _ h => absurd h Bool.false_ne_true⟩
+  rw [h2] at h1
+  exact (Set.image_id (k.logSet θ v)).symm ▸ h1
 
 end HilbertMB

@@ -37,7 +37,7 @@ open HilbertStrip MemEC MemTower FProg SteaneKit MagicRealize
 namespace Kit
 
 variable {W Sc Rb : Type} [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb]
-  [Nonempty W] [Fintype Sc] [DecidableEq Sc] (K : Kit (alphabet True) W Sc Rb)
+  [Nonempty W] [Fintype Sc] [DecidableEq Sc] (K : Kit (alphabet True) (alphabet True) W Sc Rb)
   {ι : Type} [Fintype ι] [DecidableEq ι]
 
 /-- **Theorem 14.7 for a kit over the qubit alphabet, Clifford + `T` words** (Gottesman,
@@ -49,7 +49,7 @@ and every `ε > 0` there are a number `r` of rounds of distillation and a level 
 every level `l ≥ l₀` of the tower of the program of the word, under block-local CP noise of
 rate at most `p`, has an outcome distribution within `ε` of the measurement distribution of
 the word on `|0…0⟩`. -/
-theorem threshold_cliffordT {t : ℕ} (hK : K.IsFTF t isInj) (hF : K.FragLocal isInj)
+theorem threshold_cliffordT {t : ℕ} (hK : K.IsFTF t isInj) (hF : K.FragLocal isInj isInj)
     (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p) (hp : p < K.univThreshold t (1 / 105))
     (gl : List (RGate ι)) {ε : ℝ} (hε : 0 < ε) :
     ∃ r l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ (I : Type) [Fintype I]
@@ -75,7 +75,7 @@ tower of the program of the word, under block-local CP noise of rate at most `p`
 outcome distribution within `ε` of the measurement distribution of `c` on `|0…0⟩`.
 
 **Scope restriction:** ideal circuits without intermediate measurements. -/
-theorem threshold_gateSet {t : ℕ} (hK : K.IsFTF t isInj) (hF : K.FragLocal isInj)
+theorem threshold_gateSet {t : ℕ} (hK : K.IsFTF t isInj) (hF : K.FragLocal isInj isInj)
     (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p) (hp : p < K.univThreshold t (1 / 105))
     {G : Type} [Finite G] {κ : G → Type} [∀ g, Fintype (κ g)] [∀ g, DecidableEq (κ g)]
     [∀ g, Nonempty (κ g)] (U : ∀ g, Matrix.unitaryGroup (κ g → F2) ℂ)

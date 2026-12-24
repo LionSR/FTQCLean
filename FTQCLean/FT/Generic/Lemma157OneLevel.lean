@@ -38,22 +38,23 @@ open HilbertStrip Compile
 
 namespace Kit
 
-variable {Lb : Type} [Fintype Lb] [DecidableEq Lb] {A : Alphabet Lb} {W Sc Rb : Type}
-  [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] {K : Kit A W Sc Rb}
-  {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] {C : ACircuit A n B M Out}
+variable {Lb' Lb : Type} [Fintype Lb'] [DecidableEq Lb'] [Fintype Lb] [DecidableEq Lb]
+  {A' : Alphabet Lb'} {A : Alphabet Lb} {W Sc Rb : Type}
+  [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] {K : Kit A' A W Sc Rb}
+  {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] {C : ACircuit A' n B M Out}
 
 /-! ### Operators in sequence -/
 
 section Maps
 
-variable {Q : BlockCode (W → Lb) Lb Rb}
+variable {Q : BlockCode (W → Lb) Lb' Rb}
 
 /-- The operators of `S`, in decoded coordinates, map the states `I` to the states `J`. -/
-def Maps (Q : BlockCode (W → Lb) Lb Rb) (S : Submodule ℂ (Matrix (B × W → Lb) (B × W → Lb) ℂ))
-    (I J : Submodule ℂ ((B → Lb) × (B → Rb) → ℂ)) : Prop :=
+def Maps (Q : BlockCode (W → Lb) Lb' Rb) (S : Submodule ℂ (Matrix (B × W → Lb) (B × W → Lb) ℂ))
+    (I J : Submodule ℂ ((B → Lb') × (B → Rb) → ℂ)) : Prop :=
   ∀ N ∈ S, ∀ x ∈ I, bdec Q N *ᵥ x ∈ J
 
-theorem Maps.one (I : Submodule ℂ ((B → Lb) × (B → Rb) → ℂ)) :
+theorem Maps.one (I : Submodule ℂ ((B → Lb') × (B → Rb) → ℂ)) :
     Maps Q (1 : Submodule ℂ (Matrix (B × W → Lb) (B × W → Lb) ℂ)) I I := by
   intro N hN x hx
   obtain ⟨a, rfl⟩ := Submodule.mem_one.1 hN
@@ -64,7 +65,7 @@ theorem Maps.one (I : Submodule ℂ ((B → Lb) × (B → Rb) → ℂ)) :
   exact I.smul_mem _ hx
 
 theorem Maps.mul {S₁ S₂ : Submodule ℂ (Matrix (B × W → Lb) (B × W → Lb) ℂ)}
-    {I₁ I₂ I₃ : Submodule ℂ ((B → Lb) × (B → Rb) → ℂ)} (h₂ : Maps Q S₂ I₂ I₃)
+    {I₁ I₂ I₃ : Submodule ℂ ((B → Lb') × (B → Rb) → ℂ)} (h₂ : Maps Q S₂ I₂ I₃)
     (h₁ : Maps Q S₁ I₁ I₂) : Maps Q (S₂ * S₁) I₁ I₃ := by
   intro N hN x hx
   induction hN using Submodule.mul_induction_on' with
@@ -84,16 +85,16 @@ variable [DecidableEq Out] [Inhabited Lb] {t : ℕ} {F' : Finset (Fin (K.nc C + 
 
 include hK in
 /-- The EC gadgets after `j`. -/
-theorem maps_ecs (j : Fin (n + 2)) {V : Submodule ℂ ((B → Lb) → ℂ)}
-    (hV : j ∈ Bd K C t F' → ∀ (N : Matrix (Fin (A.ar (C.prog.sh j)) → Lb) _ ℂ), ∀ w ∈ V,
+theorem maps_ecs (j : Fin (n + 2)) {V : Submodule ℂ ((B → Lb') → ℂ)}
+    (hV : j ∈ Bd K C t F' → ∀ (N : Matrix (Fin (A'.ar (C.prog.sh j)) → Lb') _ ℂ), ∀ w ∈ V,
       lift (C.prog.pos j) N *ᵥ w ∈ V) (m : M × (B → Sc)) :
-    ∀ c ≤ A.ar (C.prog.sh j), Maps K.code ((K.cdata C).ops (Fc K C F') v
-      (((List.finRange (A.ar (C.prog.sh j))).take c).flatMap (K.ecAtL C j)) m)
+    ∀ c ≤ A'.ar (C.prog.sh j), Maps K.code ((K.cdata C).ops (Fc K C F') v
+      (((List.finRange (A'.ar (C.prog.sh j))).take c).flatMap (K.ecAtL C j)) m)
       (Inv K.code V (Pj K C t F' j 0) (Rj K C t F' j 0))
       (Inv K.code V (Pj K C t F' j c) (Rj K C t F' j c))
   | 0, _ => Maps.one _
   | c + 1, hc => by
-    have hfr : (List.finRange (A.ar (C.prog.sh j)))[c]? = some ⟨c, hc⟩ := by
+    have hfr : (List.finRange (A'.ar (C.prog.sh j)))[c]? = some ⟨c, hc⟩ := by
       rw [List.getElem?_eq_getElem (by simpa using hc)]
       simp
     rw [List.take_add_one, hfr, List.flatMap_append, LocData.ops_append]
@@ -102,10 +103,10 @@ theorem maps_ecs (j : Fin (n + 2)) {V : Submodule ℂ ((B → Lb) → ℂ)}
 
 include hK in
 /-- **The step of the segment of `j`**: its gadget and the EC gadgets after it. -/
-theorem seg_step (j : Fin (n + 2)) (m : M × (B → Sc)) {V V' : Submodule ℂ ((B → Lb) → ℂ)}
+theorem seg_step (j : Fin (n + 2)) (m : M × (B → Sc)) {V V' : Submodule ℂ ((B → Lb') → ℂ)}
     (hV : ∀ N ∈ locSp (C.prog.sh j) (j ∈ Bd K C t F') (C.prog.sel j m.1) (K.dvis C v j),
       ∀ w ∈ V, lift (C.prog.pos j) N *ᵥ w ∈ V')
-    (hV' : j ∈ Bd K C t F' → ∀ (N : Matrix (Fin (A.ar (C.prog.sh j)) → Lb) _ ℂ), ∀ w ∈ V',
+    (hV' : j ∈ Bd K C t F' → ∀ (N : Matrix (Fin (A'.ar (C.prog.sh j)) → Lb') _ ℂ), ∀ w ∈ V',
       lift (C.prog.pos j) N *ᵥ w ∈ V') :
     Maps K.code ((K.cdata C).ops (Fc K C F') v (K.segL C j) m)
       (Inv K.code V (Pk K C t F' j.val) (Rk K C t F' j.val))
@@ -125,7 +126,7 @@ theorem memL_segL_fst (j : Fin (n + 2)) (m : M × (B → Sc)) :
   unfold segL
   rw [LocData.memL_append, ← memL_gadL_fst]
   generalize (K.cdata C).memL v (K.gadL C j) m = m'
-  generalize List.finRange (A.ar (C.prog.sh j)) = l
+  generalize List.finRange (A'.ar (C.prog.sh j)) = l
   induction l generalizing m' with
   | nil => rfl
   | cons c l ih =>
@@ -149,9 +150,9 @@ theorem memL_flatMap_segL_fst (l : List (Fin (n + 2))) (m : M × (B → Sc)) :
 
 /-- The vectors of the register of `C` reached by the fault runs on the bad locations before the
 location `k`. -/
-noncomputable def Vk (K : Kit A W Sc Rb) (C : ACircuit A n B M Out) (t : ℕ)
+noncomputable def Vk (K : Kit A' A W Sc Rb) (C : ACircuit A' n B M Out) (t : ℕ)
     (F' : Finset (Fin (K.nc C + 2))) (v : ∀ x, A.Ov ((K.cdata C).sh x)) (k : ℕ) :
-    Submodule ℂ ((B → Lb) → ℂ) :=
+    Submodule ℂ ((B → Lb') → ℂ) :=
   (C.prog.data.ops (· ∈ Bd K C t F') (K.dvis C v) ((List.finRange (n + 2)).take k) C.m0).map
     C.onInput
 
@@ -192,7 +193,7 @@ theorem maps_all : ∀ k ≤ n + 2, Maps K.code ((K.cdata C).ops (Fc K C F') v
     · rw [vk_succ v ⟨k, hk⟩]
       rintro hb N₁ _ ⟨N₂, hN₂, rfl⟩
       refine ⟨lift _ N₁ * N₂, ?_, (mulVec_mulVec _ _ _).symm⟩
-      have h : (Submodule.span ℂ {(liftA (C.prog.pos ⟨k, hk⟩) N₁ : Matrix (B → Lb) _ ℂ)}) *
+      have h : (Submodule.span ℂ {(liftA (C.prog.pos ⟨k, hk⟩) N₁ : Matrix (B → Lb') _ ℂ)}) *
           (locSp (C.prog.sh ⟨k, hk⟩) (⟨k, hk⟩ ∈ Bd K C t F') (C.prog.sel ⟨k, hk⟩
             (C.prog.data.memL (K.dvis C v) ((List.finRange (n + 2)).take k) C.m0))
               (K.dvis C v ⟨k, hk⟩)).map (liftA (C.prog.pos ⟨k, hk⟩)).toLinearMap ≤
@@ -206,7 +207,7 @@ theorem maps_all : ∀ k ≤ n + 2, Maps K.code ((K.cdata C).ops (Fc K C F') v
         exact ⟨a • N₁ * Y', trivial, by
           simp only [AlgHom.toLinearMap_apply, map_mul, map_smul]⟩
       have h2 := Submodule.mul_mem_mul (Submodule.mem_span_singleton_self
-        (R := ℂ) (liftA (C.prog.pos ⟨k, hk⟩) N₁ : Matrix (B → Lb) _ ℂ)) hN₂
+        (R := ℂ) (liftA (C.prog.pos ⟨k, hk⟩) N₁ : Matrix (B → Lb') _ ℂ)) hN₂
       rw [← mul_assoc] at h2
       exact Submodule.mul_le.2 (fun X hX Y hY => Submodule.mul_mem_mul (h hX) hY) h2
 
@@ -223,7 +224,7 @@ theorem toC_locE (w : ∀ x, A.Ov ((K.compile C).prog.sh x)) (x : Fin (K.nc C + 
 /-- **The decoded visible outcomes** of the locations of `C`, for the visible outcomes `w` of the
 compiled circuit. -/
 noncomputable def dvisC (w : ∀ x, A.Ov ((K.compile C).prog.sh x)) (j : Fin (n + 2)) :
-    A.Ov (C.prog.sh j) :=
+    A'.Ov (C.prog.sh j) :=
   K.dvis C (toC w) j
 
 omit [DecidableEq Out] [Inhabited Lb] in

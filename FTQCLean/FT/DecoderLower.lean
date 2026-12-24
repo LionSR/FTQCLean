@@ -20,6 +20,8 @@ pair, summed over disjoint pairs.
 * `MinWeightConverse.le_tvDist_mixedLaw_delta_pairs`: a mixture of point masses with one wrong
   point in each pair is far from the right point mass.
 * `MinWeightConverse.le_tvDist_mixedDecodedOutLaw_pairs`: **the lower bound for every decoder**.
+* `MinWeightConverse.le_tvDist_mixedDecodedOutLaw_powersetCard`: the case of the splittings of one
+  logical.
 -/
 
 open Finset Matrix
@@ -121,5 +123,28 @@ theorem le_tvDist_mixedDecodedOutLaw_pairs {Q D O : Type} [Fintype Q] [Decidable
   rw [hfun]
   exact le_tvDist_mixedLaw_delta_pairs hw0 hw1 _ _ B π hπ hπB fun E hE =>
     decodeDetObs_ne_or_ne _ dec d₀ o₀ (hB E hE)
+
+/-- **The lower bound for every decoder from one logical.** Splitting a nontrivial logical `G` into
+a `k`-subset `F` and its complement, `|G| < 2k`, gives disjoint pairs of fault paths, so every
+decoder is at least `∑_F min (w F) (w (G \ F))` away from the ideal law. -/
+theorem le_tvDist_mixedDecodedOutLaw_powersetCard {Q D O : Type} [Fintype Q] [DecidableEq Q]
+    [Fintype D] [Fintype O] [DecidableEq D] [DecidableEq O]
+    (c : FlatCircuit Q) (δ : DetectorData c D O) (Λ : FaultModel c)
+    (dec : Decoder (dem c δ Λ)) (ρ : Matrix (Q → F2) (Q → F2) ℂ) (d₀ : D → F2) (o₀ : O → F2)
+    (hdet : ∀ x, FlatCircuit.cleanDetObsProb c δ ρ x = if x = (d₀, o₀) then 1 else 0)
+    {w : Finset Λ.Mech → ℝ} (hw0 : ∀ E, 0 ≤ w E) (hw1 : ∑ E, w E = 1) {G : Finset Λ.Mech}
+    (hG : (dem c δ Λ).IsLogical (F2.indicator G)) {k : ℕ} (hk : G.card < 2 * k) :
+    ∑ F ∈ G.powersetCard k, min (w F) (w (G \ F)) ≤
+      tvDist (mixedDecodedOutLaw c δ Λ dec d₀ ρ w) (liftIdeal (delta o₀)) := by
+  refine le_tvDist_mixedDecodedOutLaw_pairs c δ Λ dec ρ d₀ o₀ hdet hw0 hw1 (G.powersetCard k)
+    (G \ ·) (fun F₁ h₁ F₂ h₂ h => ?_) (fun F hF hF' => ?_) fun F hF => ?_
+  · have e := congrArg (G \ ·) h
+    simpa only [Finset.sdiff_sdiff_eq_self (mem_powersetCard.1 h₁).1,
+      Finset.sdiff_sdiff_eq_self (mem_powersetCard.1 h₂).1] using e
+  · have h := (mem_powersetCard.1 hF').2
+    rw [card_sdiff_of_subset (mem_powersetCard.1 hF).1, (mem_powersetCard.1 hF).2] at h
+    omega
+  · rw [F2.indicator_add_indicator disjoint_sdiff, union_sdiff_of_subset (mem_powersetCard.1 hF).1]
+    exact hG
 
 end MinWeightConverse

@@ -202,6 +202,16 @@ end Chain
 
 /-! ### The gadget of a location -/
 
+/-- More general filters allow more operators. -/
+theorem outs_mono {A Lb Rq B : Type} [Fintype A] [DecidableEq A] [Fintype Lb] [DecidableEq Lb]
+    [Fintype Rq] [DecidableEq Rq] [Fintype B] [DecidableEq B] (Cq : BlockCode (A → F2) Lb Rq)
+    {pass : ℕ → Rq → Prop} {r r' : B → ℕ} (h : ∀ b x, pass (r b) x → pass (r' b) x)
+    {𝓛 𝓛' : Set (Matrix (B → Lb) (B → Lb) ℂ)} (h' : 𝓛 ⊆ 𝓛') :
+    outs Cq pass r 𝓛 ≤ outs Cq pass r' 𝓛' := by
+  refine Submodule.span_mono ?_
+  rintro _ ⟨ρ, hρ, K, hK, rfl⟩
+  exact ⟨ρ, fun b => h b _ (hρ b), K, h' hK, rfl⟩
+
 section Gadget
 
 variable {A Bt P Rq W : Type} [Fintype A] [DecidableEq A] [Fintype Bt] [DecidableEq Bt]
@@ -225,15 +235,6 @@ def RunsOK (bit : W → Bool) (pass : ℕ → Rq → Prop) (t m : ℕ) (k : WLoc
         B * encCol Cq ρ ∈ outs Cq pass (fun _ => ∑ w, r w + s) {K | ∃ l' : {w // w ∈ k.supp} → F2,
           (∀ w : {w // w ∈ k.supp}, bit w = true → wrongW cp z' w (l' w) ≤ ∑ w, r w + s) ∧
             IsReal bit hqs (resFam k) l' l K}
-
-/-- More general filters allow more operators. -/
-theorem outs_mono {B : Type} [Fintype B] [DecidableEq B] {pass : ℕ → Rq → Prop} {r r' : B → ℕ}
-    (h : ∀ b x, pass (r b) x → pass (r' b) x)
-    {𝓛 𝓛' : Set (Matrix (B → F2) (B → F2) ℂ)} (h' : 𝓛 ⊆ 𝓛') :
-    outs Cq pass r 𝓛 ≤ outs Cq pass r' 𝓛' := by
-  refine Submodule.span_mono ?_
-  rintro _ ⟨ρ, hρ, K, hK, rfl⟩
-  exact ⟨ρ, fun b => h b _ (hρ b), K, h' hK, rfl⟩
 
 /-- The gadget properties on no block. -/
 theorem isGaCoh_of_isEmpty {B Y Lb Rb : Type} [Fintype B] [DecidableEq B] [Fintype Y]

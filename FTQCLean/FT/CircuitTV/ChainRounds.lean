@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.CircuitTV.RoundsLower
+import FTQCLean.FT.CircuitTV.MemoryRounds
 
 /-!
 # The logical error of lattice surgery grows with the number of rounds
@@ -146,31 +146,28 @@ theorem chain_rounds (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1 ≤ d
               (chainLog d k o)) (zeroInput (S := rectSched (chainR d k) d) (T := T)
                 (patchZ d k) (patchZ_le_dual_bot d k)))) := by
   have hw := isLocalStochastic_depolWeight (S := rectSched (chainR d k) d) (T := T) hp0 hp1
-  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
-    (fun _ _ => mem_dual_bot_chain _)
+  have hW := chainW_detCond_bot hd hM
   have hdist := distGE_chainJoint hd hM
   have e := dataZ_dReg_chainW (T := T) hd hM
   obtain ⟨d₀, hup, hlow⟩ := tvR_threshold_depol_rounds_on (patchZ d k) (patchZ_le_dual_bot d k)
     cut_isSub (chainE d k T m0 m1) cut_constAt detCond_patchZ _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le (le_min hd hM1) hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
-  refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec w hw1 hw2 => ?_⟩
-  · have h := hup hψ hnorm hw hp0 hp
-    rwa [e] at h
-  · have hT : m1 1 ≤ T := (hM 1 le_rfl hk).2.1
-    have hcard : (patchCol d k).card = d := card_patchCol d k hd
-    have h := hlow dec (univ.filter fun r : Fin (T + 1) => m1 1 < r.val) (X := patchCol d k)
-      (fun r hr c _ => by
-        rw [indicator_patchCol]
-        exact dReg_detRow_dotProduct_of_ge (S := chainSched d k T m0 m1) (r := r)
-          (fun r' hr' b => hZ_dot_xcolLow_after hd (lt_of_lt_of_le (mem_filter.1 hr).2 hr') b) c)
-      (colOverlap_ne_zero hd)
-      (fun o r hr => by
-        rw [indicator_patchCol]
-        exact dReg_chainW_dot_after hd hM (mem_filter.1 hr).2 o)
-      (k := w) (by rw [hcard]; omega) (by rw [hcard]; omega) hp0 hp1
-    rw [e, hcard, card_rounds_after hT] at h
-    exact h
+  rw [e] at hup hlow
+  refine ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp, fun dec w hw1 hw2 => ?_⟩
+  have hT : m1 1 ≤ T := (hM 1 le_rfl hk).2.1
+  have hcard : (patchCol d k).card = d := card_patchCol d k hd
+  have h := hlow dec (univ.filter fun r : Fin (T + 1) => m1 1 < r.val) (X := patchCol d k)
+    (fun r hr c _ => by
+      rw [indicator_patchCol]
+      exact dReg_detRow_dotProduct_of_ge (S := chainSched d k T m0 m1) (r := r)
+        (fun r' hr' b => hZ_dot_xcolLow_after hd (lt_of_lt_of_le (mem_filter.1 hr).2 hr') b) c)
+    (colOverlap_ne_zero hd)
+    (fun o r hr => by
+      rw [indicator_patchCol]
+      exact dReg_chainW_dot_after hd hM (mem_filter.1 hr).2 o)
+    (k := w) (by rw [hcard]; omega) (by rw [hcard]; omega) hp0 hp1
+  rwa [hcard, card_rounds_after hT] at h
 
 /-- **The logical error of `X`-type lattice surgery grows with the number of rounds.** For the
 Hadamard dual of the chain surgery of `k + 1 ≥ 2` distance-`d` rotated surface-code patches with
@@ -214,58 +211,28 @@ theorem chainX_rounds (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1 ≤ 
             (liftIdeal (xBornLaw (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
               (chainLog d k o)) (plusInput (rectSched (chainR d k) d) T))) := by
   have hw := isLocalStochastic_depolWeight (S := rectSched (chainR d k) d) (T := T) hp0 hp1
-  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
-    (fun _ _ => mem_dual_bot_chain _)
+  have hW := chainW_detCond_bot hd hM
   have hdist := distGE_chainJoint hd hM
   have e := dataZ_dReg_chainW (T := T) hd hM
   obtain ⟨d₀, hup, hlow⟩ := tvRH_threshold_depol_rounds_on (patchZ d k) (patchZ_le_dual_bot d k)
     cut_isSub (chainE d k T m0 m1) cut_constAt detCond_patchZ _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le (le_min hd hM1) hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
-  refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec w hw1 hw2 => ?_⟩
-  · have h := hup hψ hnorm hw hp0 hp
-    rwa [e] at h
-  · have hT : m1 1 ≤ T := (hM 1 le_rfl hk).2.1
-    have hcard : (patchCol d k).card = d := card_patchCol d k hd
-    have h := hlow dec (univ.filter fun r : Fin (T + 1) => m1 1 < r.val) (X := patchCol d k)
-      (fun r hr c _ => by
-        rw [indicator_patchCol]
-        exact dReg_detRow_dotProduct_of_ge (S := chainSched d k T m0 m1) (r := r)
-          (fun r' hr' b => hZ_dot_xcolLow_after hd (lt_of_lt_of_le (mem_filter.1 hr).2 hr') b) c)
-      (colOverlap_ne_zero hd)
-      (fun o r hr => by
-        rw [indicator_patchCol]
-        exact dReg_chainW_dot_after hd hM (mem_filter.1 hr).2 o)
-      (k := w) (by rw [hcard]; omega) (by rw [hcard]; omega) hp0 hp1
-    rw [e, hcard, card_rounds_after hT] at h
-    exact h
-
-/-- The number of fault mechanisms of `T + 1` rounds on a chain of `k + 1` patches. -/
-theorem card_mech_chainT_le (d k T : ℕ) :
-    (Fintype.card (Mech (RQ (chainR d k) d) (rectSched (chainR d k) d).nX
-      (rectSched (chainR d k) d).nZ 4 T) : ℝ) ≤
-      140 * ((k : ℝ) + 1) * ((T : ℝ) + 1) * ((d : ℝ) + 1) ^ 2 := by
-  have h : Fintype.card (Mech (RQ (chainR d k) d) (rectSched (chainR d k) d).nX
-      (rectSched (chainR d k) d).nZ 4 T) =
-      (T + 1) * (3 * ((k * (d + 1) + d) * d) +
-        16 * 4 * ((k * (d + 1) + d + 1) * (d + 1)) +
-        16 * 4 * ((k * (d + 1) + d + 1) * (d + 1)) + 3 * ((k * (d + 1) + d + 1) * (d + 1)) +
-        4 * ((k * (d + 1) + d + 1) * (d + 1))) + (k * (d + 1) + d) * d := by
-    refine (card_mech (S := rectSched (chainR d k) d) (T := T)).trans ?_
-    simp only [rectSched, Fintype.card_prod, Fintype.card_fin]
-  have hn : Fintype.card (Mech (RQ (chainR d k) d) (rectSched (chainR d k) d).nX
-      (rectSched (chainR d k) d).nZ 4 T) ≤ 140 * (k + 1) * (T + 1) * (d + 1) ^ 2 := by
-    rw [h]
-    have e1 : (k * (d + 1) + d + 1) * (d + 1) = (k + 1) * (d + 1) ^ 2 := by ring
-    have e2 : (k * (d + 1) + d) * d ≤ (k + 1) * (d + 1) ^ 2 := by nlinarith
-    rw [e1, show 140 * (k + 1) * (T + 1) * (d + 1) ^ 2 =
-      140 * (T + 1) * ((k + 1) * (d + 1) ^ 2) by ring]
-    generalize (k * (d + 1) + d) * d = X at e2 ⊢
-    generalize (k + 1) * (d + 1) ^ 2 = Y at e2 ⊢
-    have h3 : (T + 1) * X ≤ (T + 1) * Y := Nat.mul_le_mul_left _ e2
-    have h4 : X ≤ (T + 1) * Y := e2.trans (Nat.le_mul_of_pos_left _ (by omega))
-    nlinarith
-  exact_mod_cast hn
+  rw [e] at hup hlow
+  refine ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp, fun dec w hw1 hw2 => ?_⟩
+  have hT : m1 1 ≤ T := (hM 1 le_rfl hk).2.1
+  have hcard : (patchCol d k).card = d := card_patchCol d k hd
+  have h := hlow dec (univ.filter fun r : Fin (T + 1) => m1 1 < r.val) (X := patchCol d k)
+    (fun r hr c _ => by
+      rw [indicator_patchCol]
+      exact dReg_detRow_dotProduct_of_ge (S := chainSched d k T m0 m1) (r := r)
+        (fun r' hr' b => hZ_dot_xcolLow_after hd (lt_of_lt_of_le (mem_filter.1 hr).2 hr') b) c)
+    (colOverlap_ne_zero hd)
+    (fun o r hr => by
+      rw [indicator_patchCol]
+      exact dReg_chainW_dot_after hd hM (mem_filter.1 hr).2 o)
+    (k := w) (by rw [hcard]; omega) (by rw [hcard]; omega) hp0 hp1
+  rwa [hcard, card_rounds_after hT] at h
 
 /-- **The decoded error of lattice surgery is linear in the number of rounds.** For the chain
 surgery of `k + 1 ≥ 2` distance-`d` rotated surface-code patches with merge windows of at least
@@ -317,16 +284,12 @@ theorem chain_theta (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1 ≤ d)
   have h1r := one_sub_two_e_delta_sqrt_pos hp0 hp
   have hΔ : (0 : ℝ) < memDelta 4 4 4 := by rw [SurfaceMemory.memDelta_four]; norm_num
   obtain ⟨d₀, hup, hlow⟩ := chain_rounds d k T m0 m1 M hd hk hM hM1 hp0 hp1
-  refine ⟨d₀, fun dec w hw1 hw2 => le_trans ?_ (hlow dec hw1 hw2), ?_⟩
-  · have ha0 : 0 ≤ (d.choose w : ℝ) * ((p / 16) ^ w * (1 - p) ^ w) :=
-      mul_nonneg (Nat.cast_nonneg _) (mul_nonneg (by positivity) (pow_nonneg (by linarith) w))
-    have h := frac_le_one_sub_pow ha0 (choose_mul_depol_le_one hw1.le hp0 hp1) (T - m1 1)
-    rw [mul_comm 2, ← div_div]
-    exact div_le_div_of_nonneg_right h (by norm_num)
-  · refine (hup (zeroInput_mem (S := rectSched (chainR d k) d) (T := T) _ _)
-      (zeroInput_norm _ _) hp).trans ?_
-    gcongr
-    exact card_mech_chainT_le d k T
+  refine ⟨d₀, fun dec w hw1 hw2 =>
+    (frac_le_rounds_lower hw1.le hp0 hp1 (T - m1 1)).trans (hlow dec hw1 hw2), ?_⟩
+  refine (hup (zeroInput_mem (S := rectSched (chainR d k) d) (T := T) _ _)
+    (zeroInput_norm _ _) hp).trans ?_
+  gcongr
+  exact card_mech_chainT_le d k T
 
 /-- **The decoded error of `X`-type lattice surgery is linear in the number of rounds.** For the
 Hadamard dual of the chain surgery of `k + 1 ≥ 2` distance-`d` rotated surface-code patches with
@@ -374,15 +337,11 @@ theorem chainX_theta (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1 ≤ d
   have h1r := one_sub_two_e_delta_sqrt_pos hp0 hp
   have hΔ : (0 : ℝ) < memDelta 4 4 4 := by rw [SurfaceMemory.memDelta_four]; norm_num
   obtain ⟨d₀, hup, hlow⟩ := chainX_rounds d k T m0 m1 M hd hk hM hM1 hp0 hp1
-  refine ⟨d₀, fun dec w hw1 hw2 => le_trans ?_ (hlow dec hw1 hw2), ?_⟩
-  · have ha0 : 0 ≤ (d.choose w : ℝ) * ((p / 16) ^ w * (1 - p) ^ w) :=
-      mul_nonneg (Nat.cast_nonneg _) (mul_nonneg (by positivity) (pow_nonneg (by linarith) w))
-    have h := frac_le_one_sub_pow ha0 (choose_mul_depol_le_one hw1.le hp0 hp1) (T - m1 1)
-    rw [mul_comm 2, ← div_div]
-    exact div_le_div_of_nonneg_right h (by norm_num)
-  · refine (hup (plusInput_mem (S := rectSched (chainR d k) d) (T := T) _ _)
-      plusInput_norm hp).trans ?_
-    gcongr
-    exact card_mech_chainT_le d k T
+  refine ⟨d₀, fun dec w hw1 hw2 =>
+    (frac_le_rounds_lower hw1.le hp0 hp1 (T - m1 1)).trans (hlow dec hw1 hw2), ?_⟩
+  refine (hup (plusInput_mem (S := rectSched (chainR d k) d) (T := T) _ _)
+    plusInput_norm hp).trans ?_
+  gcongr
+  exact card_mech_chainT_le d k T
 
 end TVChain

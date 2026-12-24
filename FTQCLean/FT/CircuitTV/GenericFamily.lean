@@ -270,7 +270,7 @@ theorem ofSched_forgets {V : Type} [DecidableEq V] [Fintype V] (sh : Sched V) (z
   have ha0 : 0 < a := by
     rw [ha, Nat.choose_self, Nat.cast_one, one_mul]
     exact mul_pos (pow_pos (by linarith) _) (pow_pos (by linarith) _)
-  have ha1 : a ≤ 1 := TVChain.choose_mul_depol_le_one (by omega) hp0.le hp1.le
+  have ha1 : a ≤ 1 := choose_mul_depol_le_one (by omega) hp0.le hp1.le
   have hlim := tendsto_pow_atTop_nhds_zero_of_lt_one (r := 1 - a) (by linarith) (by linarith)
   filter_upwards [(tendsto_order.1 hlim).2 (2 * ε) (by linarith)] with T hT
   have hD : ∀ x : V → F2, (∀ b, sh.hZ b ⬝ᵥ x = 0) → zL ⬝ᵥ x ≠ 0 → 1 ≤ hammingNorm x := by

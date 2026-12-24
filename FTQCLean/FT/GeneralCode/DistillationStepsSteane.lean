@@ -4,15 +4,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.GeneralCode.DistillationSteps
-import FTQCLean.FT.GeneralCode.DistTree
 
 /-!
-# Protocol 13.4 for the Steane code: concrete steps 3 and 6–7, and the iteration (step 8)
+# Protocol 13.4 for the Steane code: concrete steps 3 and 6–7
 
 `FTQCLean.FT.GeneralCode.DistillationGadget` proves Protocol 13.4 (Gottesman, p. 239) for the
 Steane code with concrete steps 2 and 4–5 and abstract steps 3 and 6–7. This file makes steps 3
-and 6–7 concrete circuits of fault-tolerant Steane gadgets, proves the protocol with per-block
-fault budgets, and formalizes step 8 (iterating the gadget).
+and 6–7 concrete circuits of fault-tolerant Steane gadgets and defines the Kraus branches of a round
+built from them. `FTQCLean.FT.Distill134.Steane` shows that these branches are rounds of the
+protocol for a general code (`Distill134.Round`), which gives the protocol with per-block fault
+budgets and step 8 (iterating the gadget).
 
 ## The encoding network of the 15-qubit code
 
@@ -46,20 +47,11 @@ punctured Reed–Muller code `R*(1, 4) = C_X ∪ (1 + C_X)`, whose words are
 * `DecBranch.isBlockToOneLocal`: **steps 6–7 as a concrete fault-tolerant circuit** — Knill EC on
   each of the 15 blocks, the faulty transversal decoding network, and Lemma 13.5 measurements of
   `Z̄` on 14 blocks with outcome `0` — satisfy `IsBlockToOneLocal … decL`.
-* `RoundBranch.isFTPrep` (and `RoundBranch.isFTPrep_of_total`, `RoundBranch.isFTPrep_of_enc`):
-  **Protocol 13.4, steps 2–7, all concrete**, for an arbitrary step-1
-  state whose ideal decoding has at most two bad magic states. The budgets are per block: on each
-  block `j`, the faults of step 3, of the EC of step 2, of slot `j` and of the decoder's EC on block
-  `j` are at most one; the decoder's own faults (all ECs, network, measurements) are at most one.
-  This includes the book's "one fault anywhere in steps 2 or later" and allows, e.g., one fault in
-  every slot.
-* `RoundBranch.isFTPrep_iterate`: **step 8, one iteration**: if every input block except at most
-  two is the output of a fault-tolerant preparation of `|T̄⟩` (for instance a previous round),
-  another round is a fault-tolerant preparation of `|T̄⟩`.
-* `SteaneTree`, `DistTree.Good`, `DistTree.isFTPrep`: **step 8, any number of rounds**: a tree of
-  rounds (`DistTree`) over noisy step-1 states is a fault-tolerant preparation of `|T̄⟩` whenever
-  each round is within its budget and has at most two children that are not good.
-* `steane_protocol134_hypotheses`: all hypotheses are satisfiable (fault-free branches).
+* `RoundBranch`: a Kraus branch of steps 2–7, all concrete, with its Kraus operator and its faults:
+  on each block `j`, the faults of step 3, of the EC of step 2, of slot `j` and of the decoder's EC
+  on block `j` (`blockFaults`); the decoder's own faults (all ECs, network, measurements,
+  `outFaults`).
+* `steane_protocol134_hypotheses`: the budgets are satisfiable (fault-free branches).
 
 ## Restrictions
 
@@ -926,141 +918,6 @@ def RoundBranch.blockFaults (b : RoundBranch) (j : Q15) : ℕ :=
 /-- The faults of steps 6–7 of a round (all ECs, the network, the measurements): the weight of
 the output error. -/
 def RoundBranch.outFaults (b : RoundBranch) : ℕ := ∑ j, (b.dec.ec j).Φ.card + b.dec.sDec
-
-include hZ hX in
-/-- **Protocol 13.4 for the Steane code with steps 2–7 all concrete fault-tolerant circuits**
-(Gottesman, p. 239). The magic blocks are in an arbitrary state `Ψin` (step 1, not
-fault-tolerant) whose ideal decoding after step 2 has errors on at most two blocks `E`. If on
-every block the faults of step 3, of the ECs and of the slot are at most one, and the faults of
-steps 6–7 are at most one, the round is a fault-tolerant preparation of `|T̄⟩` (PPP and PCP)
-with output errors of weight at most the faults of steps 6–7. -/
-theorem RoundBranch.isFTPrep (b : RoundBranch) (Ψin : (Q15 → Fin 7 → F2) → ℂ)
-    {E : Finset Q15} (hE : E.card ≤ 2)
-    (hV : ∀ k, ((F.toIdealDecoder z hMin steane_distGE).blockDec Q15).op k *ᵥ
-      (Matrix.piKron (fun j => (b.ec j).op) *ᵥ Ψin) ∈ localMagic E)
-    (hblk : ∀ j, b.blockFaults j ≤ 1) (hout : b.outFaults ≤ 1) :
-    (F.toIdealDecoder z hMin steane_distGE).IsFTPrep magicL
-      (b.op (z := z) (hMin := hMin) hZ hX *ᵥ Ψin)
-      b.outFaults := by
-  have h := QCode.IdealDecoder.distillOp_isFTPrep_local
-    (fun j => (b.slot j).toSlot (z := z) (hMin := hMin) hZ hX) (b.prep.isFTBlockPrep hZ hX)
-    (b.dec.isBlockToOneLocal hZ hX) (fun j => (b.ec j).isFTEC) Ψin hV
-    (localMagic_distillLogical hE _) (fun j => hblk j) hout
-  rwa [RoundBranch.op, ← Matrix.mulVec_mulVec]
-
-include hZ hX in
-/-- **The book's budget**: at most one fault in total in steps 2–7 (the per-block budgets of
-`RoundBranch.isFTPrep` are weaker). -/
-theorem RoundBranch.isFTPrep_of_total (b : RoundBranch) (Ψin : (Q15 → Fin 7 → F2) → ℂ)
-    {E : Finset Q15} (hE : E.card ≤ 2)
-    (hV : ∀ k, ((F.toIdealDecoder z hMin steane_distGE).blockDec Q15).op k *ᵥ
-      (Matrix.piKron (fun j => (b.ec j).op) *ᵥ Ψin) ∈ localMagic E)
-    (hbud : b.prep.faults + ∑ j, ((b.ec j).Φ.card + (b.slot j).faults) + b.outFaults ≤ 1) :
-    (F.toIdealDecoder z hMin steane_distGE).IsFTPrep magicL
-      (b.op (z := z) (hMin := hMin) hZ hX *ᵥ Ψin)
-      b.outFaults := by
-  refine b.isFTPrep hZ hX Ψin hE hV (fun j => ?_) (by omega)
-  have h1 := Finset.single_le_sum (f := fun j => (b.ec j).Φ.card + (b.slot j).faults)
-    (fun _ _ => Nat.zero_le _) (Finset.mem_univ j)
-  have h2 := Finset.single_le_sum (f := fun j => (b.dec.ec j).Φ.card)
-    (fun _ _ => Nat.zero_le _) (Finset.mem_univ j)
-  simp only [RoundBranch.outFaults] at hbud
-  simp only [RoundBranch.blockFaults] at h1 h2 ⊢
-  omega
-
-include hZ hX in
-/-- **Protocol 13.4 on encoded noisy magic states**: the magic blocks are a corrupted encoder of
-logical magic states with errors on at most two blocks (`localMagic E`), with input errors of
-weight `rM j` on block `j` corrected by the EC of step 2. -/
-theorem RoundBranch.isFTPrep_of_enc (b : RoundBranch) {rM : Q15 → ℕ}
-    {WM : Matrix (Q15 → Fin 7 → F2) (Q15 → Fin 7 → F2) ℂ}
-    (hWM : WM ∈ blockErrors (fun _ : Fin 7 => F2) rM) (hrM : ∀ j, rM j + (b.ec j).Φ.card ≤ 1)
-    {E : Finset Q15} (hE : E.card ≤ 2) {y : (Q15 → L1) → ℂ} (hy : y ∈ localMagic E)
-    (hblk : ∀ j, b.blockFaults j ≤ 1) (hout : b.outFaults ≤ 1) :
-    (F.toIdealDecoder z hMin steane_distGE).IsFTPrep magicL
-      (b.op (z := z) (hMin := hMin) hZ hX *ᵥ
-        ((WM * blockEnc (F.toIdealDecoder z hMin steane_distGE).enc Q15) *ᵥ y))
-      b.outFaults :=
-  b.isFTPrep hZ hX _ hE (fun k => QCode.IdealDecoder.blockDec_piKron_ec_mem _
-    (fun j => (b.ec j).isFTEC) hrM hWM hy k) hblk hout
-
-/-! ### Step 8: iterating the gadget -/
-
-/-- **The inputs of a round from previous rounds**: if every block outside `E` is a
-fault-tolerant preparation of `|T̄⟩` (with `r j` faults, plus the faults of its EC at most one),
-and the blocks of `E` are arbitrary, the ideal decoding after step 2 lies in `localMagic E`. -/
-theorem blockDec_mem_localMagic_of_isFTPrep {ψ : Q15 → (Fin 7 → F2) → ℂ} {E : Finset Q15}
-    {r : Q15 → ℕ}
-    (hψ : ∀ j, j ∉ E → (F.toIdealDecoder z hMin steane_distGE).IsFTPrep magicL (ψ j) (r j))
-    (ec : Q15 → KnillBranch) (hr : ∀ j, j ∉ E → r j + (ec j).Φ.card ≤ 1)
-    (k : Q15 → (F.toIdealDecoder z hMin steane_distGE).dec.Index) :
-    ((F.toIdealDecoder z hMin steane_distGE).blockDec Q15).op k *ᵥ
-      (Matrix.piKron (fun j => (ec j).op) *ᵥ blockVec ψ) ∈ localMagic E := by
-  rw [QCode.piKron_mulVec_blockVec, QCode.IdealDecoder.blockDec_op, QCode.piKron_mulVec_blockVec]
-  refine blockVec_mem_localMagic fun j hj => ?_
-  have hrj := hr j hj
-  obtain ⟨G, hG, hψG⟩ := (hψ j hj).exists_eq (F.toIdealDecoder z hMin steane_distGE) (by omega)
-  obtain ⟨G', hG', hG'e⟩ :=
-    (F.toIdealDecoder z hMin steane_distGE).exists_ec_mul_enc ((ec j).isFTEC) hG hrj
-  obtain ⟨a, ha⟩ :=
-    (F.toIdealDecoder z hMin steane_distGE).exists_scalar_of_le (by omega) hG' (k j)
-  refine ⟨a, ?_⟩
-  rw [Matrix.mul_assoc] at hG'e
-  rw [hψG, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, Matrix.mul_assoc, hG'e,
-    ← Matrix.mul_assoc, ha, Matrix.smul_mulVec, Matrix.one_mulVec]
-
-include hZ hX in
-/-- **Step 8, one iteration**: if the inputs of a round are fault-tolerant preparations of
-`|T̄⟩` (for instance outputs of previous rounds, by `RoundBranch.isFTPrep`) except on at most two
-blocks `E`, which are arbitrary, the round is a fault-tolerant preparation of `|T̄⟩`. -/
-theorem RoundBranch.isFTPrep_iterate (b : RoundBranch) {ψ : Q15 → (Fin 7 → F2) → ℂ}
-    {E : Finset Q15} (hE : E.card ≤ 2) {r : Q15 → ℕ}
-    (hψ : ∀ j, j ∉ E → (F.toIdealDecoder z hMin steane_distGE).IsFTPrep magicL (ψ j) (r j))
-    (hr : ∀ j, j ∉ E → r j + (b.ec j).Φ.card ≤ 1)
-    (hblk : ∀ j, b.blockFaults j ≤ 1) (hout : b.outFaults ≤ 1) :
-    (F.toIdealDecoder z hMin steane_distGE).IsFTPrep magicL
-      (b.op (z := z) (hMin := hMin) hZ hX *ᵥ blockVec ψ)
-      b.outFaults :=
-  b.isFTPrep hZ hX _ hE (blockDec_mem_localMagic_of_isFTPrep hψ b.ec hr) hblk hout
-
-/-- **The distillation trees of the Steane code** (step 8): a leaf is a noisy magic block (step 1)
-with a claimed number of faults; a node is a round of Protocol 13.4 applied to the outputs of 15
-subtrees. -/
-abbrev SteaneTree : Type := DistTree (((Fin 7 → F2) → ℂ) × ℕ) RoundBranch
-
-/-- The faults of the leaves and rounds of the trees of the Steane code: a good leaf is a
-fault-tolerant preparation of `|T̄⟩`; a round is within its budgets when at most one fault reaches
-every block and steps 6–7 have at most one fault. -/
-noncomputable def steaneBudget (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) :
-    DistTree.Budget (((Fin 7 → F2) → ℂ) × ℕ) RoundBranch where
-  t := 1
-  goodLeaf a := (F.toIdealDecoder z hMin steane_distGE).IsFTPrep magicL a.1 a.2
-  leafOut := Prod.snd
-  roundOut := RoundBranch.outFaults
-  ec b j := (b.ec j).Φ.card
-  ok b := (∀ j, b.blockFaults j ≤ 1) ∧ b.outFaults ≤ 1
-
-/-- The (unnormalized) output state of a distillation tree. -/
-noncomputable def DistTree.state (T : SteaneTree) : (Fin 7 → F2) → ℂ :=
-  T.fold Prod.fst fun b ψ => b.op (z := z) (hMin := hMin) hZ hX *ᵥ blockVec ψ
-
-/-- The claimed weight of the output error of a distillation tree. -/
-def DistTree.outFaults (T : SteaneTree) : ℕ := T.root Prod.snd RoundBranch.outFaults
-
-/-- **A good distillation tree**: a good leaf is a fault-tolerant preparation of `|T̄⟩`; a good
-node is a round within its budget with at most two children that are not good (or whose output
-error and EC faults exceed one). -/
-def DistTree.Good (T : SteaneTree) : Prop := (steaneBudget z hMin).Good T
-
-/-- **Step 8 of Protocol 13.4: any number of rounds.** The output of a good distillation tree is
-a fault-tolerant preparation of `|T̄⟩` with output errors of weight at most the faults of its
-last round. The subtrees that are not good are arbitrary. -/
-theorem DistTree.isFTPrep (T : SteaneTree) (hT : T.Good (z := z) (hMin := hMin)) :
-    (F.toIdealDecoder z hMin steane_distGE).IsFTPrep magicL
-      (T.state (z := z) (hMin := hMin) hZ hX) T.outFaults :=
-  DistTree.Budget.Good.fold (P := (F.toIdealDecoder z hMin steane_distGE).IsFTPrep magicL)
-    (fun _ h => h)
-    (fun b _ _ _ hE hψ hr hok => b.isFTPrep_iterate hZ hX hE hψ hr hok.1 hok.2) hT
 
 end Steane
 

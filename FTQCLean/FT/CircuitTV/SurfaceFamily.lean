@@ -54,8 +54,7 @@ theorem memory_uniform (d T : ℕ) (hd : 1 ≤ d) :
                 (1 + 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) /
               (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) := by
   have hM : Windows 0 T (fun _ => 0) (fun _ => 0) d := fun _ h1 h2 => absurd h2 (by omega)
-  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
-    (fun _ _ => mem_dual_bot_chain _)
+  have hW := chainW_detCond_bot hd hM
   have hdist := distGE_chainJoint hd hM
   rw [min_self] at hdist
   have e := dataZ_dReg_chainW (T := T) hd hM
@@ -234,8 +233,7 @@ theorem chain_uniform (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1 ≤ 
               (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) ^ min d M * p ^ ((min d M + 1) / 2) *
                 (1 + 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ)) /
               (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) := by
-  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
-    (fun _ _ => mem_dual_bot_chain _)
+  have hW := chainW_detCond_bot hd hM
   have hdist := distGE_chainJoint hd hM
   have e := dataZ_dReg_chainW (T := T) hd hM
   obtain ⟨d₀, hup, -⟩ := tvR_threshold_depol_rounds_on (patchZ d k) (patchZ_le_dual_bot d k)

@@ -115,13 +115,14 @@ end Fan
 
 section Magic
 
-variable {ι κ N Bc V J : Type} [Fintype ι] [DecidableEq ι] [Fintype N] [DecidableEq N]
-  {S : StabCode ι} (F : S.Frame Unit κ) (z₀ : F.toLogicalFrame.ZeroState)
-  (w : ((Fin 2 × N) × ι) ⊕ ((Fin 2 × N) × ι) ⊕ Unit ↪ V) (x₀ : (Fin 2 × N) × ι) (n : N) (l : ℕ)
+variable {ι κ N lam Bc V J : Type} [Fintype ι] [DecidableEq ι] [Fintype N] [DecidableEq N]
+  [Fintype lam] [DecidableEq lam] {S : StabCode ι} (F : S.Frame lam κ)
+  (z₀ : F.toLogicalFrame.ZeroState) (w : ((Fin 2 × N) × ι) ⊕ ((Fin 2 × N) × ι) ⊕ Unit ↪ V)
+  (x₀ : (Fin 2 × N) × ι) (n : N × lam) (l : ℕ)
 
 /-- **The logical `X` under the control of the cat qubits.** -/
 noncomputable def cx (Bc : Type) : List (MLoc V Bc) :=
-  (enI x₀ (one Bc (F.toLogicalFrame.encodeTop (embedBlock 0 (aX n))))).flatMap (Item.prog w)
+  (enI x₀ (one Bc (lop F (Fin 2 × N) (eb 0 (aX n))))).flatMap (Item.prog w)
 
 /-- The number of the first location of the measurement of the cat qubits. -/
 noncomputable def ml (Bc : Type) : ℕ :=
@@ -135,8 +136,8 @@ noncomputable def tV (Bc : Type) (r : ℕ → F2) : F2 :=
 Section 13.4). -/
 noncomputable def tg : List (MLoc V Bc) :=
   fan w x₀ ++ (cx F w x₀ n Bc ++ (ro w (ml F w x₀ n l Bc) ++
-    pau (dW w) fun r _ => F.toLogicalFrame.encodeTop
-      (embedBlock 0 (pw (aZ n) (tV F w x₀ n l Bc r)))))
+    pau (dW w) fun r _ => lop F (Fin 2 × N)
+      (eb 0 (pw (aZ n) (tV F w x₀ n l Bc r)))))
 
 variable {F z₀ w x₀ n l}
 
@@ -180,8 +181,9 @@ theorem magic_algebra (n : N) (m b : F2) (L : Matrix (N → F2) J ℂ) :
 
 /-- **The preparation of the logical magic state without fault** (Gottesman, Section 13.4). -/
 theorem tg_DS [DecidableEq V] [Fintype V] {θ : Bc → F2} {r r' : ℕ → F2}
-    {M : Matrix (V → F2) (V → F2) ℂ} {T : Matrix (V → F2) J ℂ} {𝓛 : Set (Matrix (N → F2) J ℂ)}
-    {b : F2} (h : MRun θ l (tg F w x₀ n l) 0 r r' M) (hT : T ∈ DS F z₀ (dW w) 0
+    {M : Matrix (V → F2) (V → F2) ℂ} {T : Matrix (V → F2) J ℂ}
+    {𝓛 : Set (Matrix (N × lam → F2) J ℂ)} {b : F2} (h : MRun θ l (tg F w x₀ n l) 0 r r' M)
+    (hT : T ∈ DS F z₀ (dW w) 0
       ((fun L => on1 n (MLoc.ketbra (fun y => if y = 0 then 1 else 0) b) * L) '' 𝓛)) :
     M * T ∈ DS F z₀ (dW w) 0 ((fun L => on1 n (MLoc.ketbra MLoc.tAmp b) * L) '' 𝓛) := by
   obtain ⟨r₁, M₁, M₂, h1, k1, rfl⟩ := MRun.append_ideal h
@@ -194,7 +196,7 @@ theorem tg_DS [DecidableEq V] [Fintype V] {θ : Bc → F2} {r r' : ℕ → F2}
   obtain ⟨c, hc⟩ : ∃ c : ℂ, toMatrix E = c • 1 := by
     rw [GenPauli.weight_eq_zero.1 (Nat.le_zero.1 hE), toMatrix_scalar]
     exact ⟨_, rfl⟩
-  let Z : Matrix ((Fin 2 × N) × ι → F2) (Fin 2 × N → F2) ℂ := encP F z₀ 0
+  let Z : Matrix ((Fin 2 × N) × ι → F2) ((Fin 2 × N) × lam → F2) ℂ := encP F z₀ 0
   change (M₆ * M₅ * M₃ * M₁) * ket (dW w) y₀ (toMatrix E * (Z * (iot x * K))) ∈ _
   clear_value K
   rw [hc, Matrix.smul_mul, Matrix.one_mul, ket_smul, Matrix.mul_smul]
@@ -203,16 +205,16 @@ theorem tg_DS [DecidableEq V] [Fintype V] {θ : Bc → F2} {r r' : ℕ → F2}
   refine mul_mem_of_span ?_ (fan_ideal h1 y₀ _)
   rintro _ ⟨z', u, rfl⟩
   obtain ⟨a, ha⟩ := ro_ideal (J := J) nodup_sites h3
-  have h6 : ∀ y : F2, pw (F.toLogicalFrame.encodeTop (embedBlock (0 : Fin 2) (aX n))) y =
-      F.toLogicalFrame.encodeTop (embedBlock 0 (pw (aX n) y)) := fun y => by
+  have h6 : ∀ y : F2, pw (lop F (Fin 2 × N) (eb 0 (aX n))) y =
+      lop F (Fin 2 × N) (eb 0 (pw (aX n) y)) := fun y => by
     unfold pw
     split_ifs
     · rfl
     · rw [map_one, map_one]
-  have h7 : ∀ y : F2, toMatrix (F.toLogicalFrame.encodeTop (embedBlock (0 : Fin 2)
+  have h7 : ∀ y : F2, toMatrix (lop F (Fin 2 × N) (eb 0
       (pw (aX n) y))) * (Z * (iot x * K)) =
         Z * (iot x * (toMatrix (pw (aX n) y) * K)) := fun y => by
-    rw [← Matrix.mul_assoc (toMatrix (F.toLogicalFrame.encodeTop _)) Z, encodeTop_mul_encP_zero,
+    rw [← Matrix.mul_assoc (toMatrix (lop F (Fin 2 × N) _)) Z, lop_mul_encP_zero,
       Matrix.mul_assoc, ← Matrix.mul_assoc _ _ K,
       data_mul_iot, Matrix.mul_assoc]
   have h8 : (sites ((Fin 2 × N) × ι)).toFinset = univ := by

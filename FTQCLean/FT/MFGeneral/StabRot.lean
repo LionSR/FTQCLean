@@ -11,11 +11,12 @@ Gottesman, Section 13.3. Every Clifford gate is a product of rotations `1 + i P`
 operators `P`, up to scalars and Pauli operators. With an ancilla qubit in any state the rotation
 is made by the measurements of `Z`, `P ⊗ Y`, `X`, with `Z`, `Y`, `X` on the ancilla, followed by
 the operator `P` if the sum of the three outcomes is `1`. This file proves this for the logical
-qubits of the blocks of a stabilizer code with one logical qubit: the blocks `(0, n)` hold the
-data, the blocks `(1, n)` the ancillas.
+qubits of the blocks of a stabilizer code: the blocks `(0, n)` hold the data, the blocks `(1, n)`
+the ancillas.
 
 ## Main statements
 
+* `eb`: the logical Pauli operators of the data and of the ancillas.
 * `iot`: the logical data with the ancillas in a basis state; `rot_algebra`: the three
   measurements and the correction.
 * `rot`, `rot_DS`: the program of a rotation with `s` faults adds at most `s` errors.
@@ -35,41 +36,66 @@ open PauliFrame.ECCircuit (sgn sgn_add sgn_zero sgn_mul_self)
 
 section Algebra
 
-variable {N J : Type}
+variable {N lam J : Type}
 
 /-- The basis state of the data and of the ancillas. -/
-def pr (a b : N → F2) (p : Fin 2 × N) : F2 := if p.1 = 0 then a p.2 else b p.2
+def pr (a b : N × lam → F2) (p : (Fin 2 × N) × lam) : F2 :=
+  if p.1.1 = 0 then a (p.1.2, p.2) else b (p.1.2, p.2)
 
-variable [Fintype N] [DecidableEq N]
+variable [Fintype N] [DecidableEq N] [Fintype lam] [DecidableEq lam]
+
+/-- **A logical Pauli operator of the data**, `j = 0`, **or of the ancillas**, `j = 1`. -/
+def eb (j : Fin 2) : Pauli (N × lam) →* Pauli ((Fin 2 × N) × lam) :=
+  (GenPauli.reindex (Equiv.prodAssoc (Fin 2) N lam).symm).toMonoidHom.comp (embedBlock j)
+
+omit [DecidableEq N] [DecidableEq lam] in
+/-- The part `X` of an operator of the data or of the ancillas. -/
+@[simp] theorem eb_x (j : Fin 2) (P : Pauli (N × lam)) (p : (Fin 2 × N) × lam) :
+    (eb j P).x p = if p.1.1 = j then P.x (p.1.2, p.2) else 0 := rfl
+
+omit [DecidableEq N] [DecidableEq lam] in
+/-- The part `Z` of an operator of the data or of the ancillas. -/
+@[simp] theorem eb_z (j : Fin 2) (P : Pauli (N × lam)) (p : (Fin 2 × N) × lam) :
+    (eb j P).z p = if p.1.1 = j then P.z (p.1.2, p.2) else 0 := rfl
+
+omit [DecidableEq N] [DecidableEq lam] in
+/-- The phase of an operator of the data or of the ancillas. -/
+@[simp] theorem eb_phase (j : Fin 2) (P : Pauli (N × lam)) : (eb j P).phase = P.phase := rfl
+
+omit [DecidableEq N] [DecidableEq lam] in
+/-- The operators of the data commute with those of the ancillas. -/
+theorem commute_eb (P Q : Pauli (N × lam)) : Commute (eb 0 P) (eb 1 Q) :=
+  (commute_embedBlock_of_ne zero_ne_one P Q).map
+    (GenPauli.reindex (Equiv.prodAssoc (Fin 2) N lam).symm).toMonoidHom
 
 /-- **The data with the ancillas in the basis state `x`.** -/
-def iot (x : N → F2) : Matrix (Fin 2 × N → F2) (N → F2) ℂ :=
+def iot (x : N × lam → F2) : Matrix ((Fin 2 × N) × lam → F2) (N × lam → F2) ℂ :=
   Matrix.of fun q a => if q = pr a x then 1 else 0
 
-omit [Fintype N] [DecidableEq N] in
+omit [Fintype N] [DecidableEq N] [Fintype lam] [DecidableEq lam] in
 /-- Sums of configurations of the data and the ancillas. -/
-theorem pr_add (a b a' b' : N → F2) : pr a b + pr a' b' = pr (a + a') (b + b') := by
+theorem pr_add (a b a' b' : N × lam → F2) : pr a b + pr a' b' = pr (a + a') (b + b') := by
   funext p
   simp only [Pi.add_apply, pr]
   split_ifs <;> rfl
 
-omit [Fintype N] [DecidableEq N] in
+omit [Fintype N] [DecidableEq N] [Fintype lam] [DecidableEq lam] in
 /-- A configuration determines its two parts. -/
-theorem pr_injective {a b a' b' : N → F2} (h : pr a b = pr a' b') : a = a' ∧ b = b' :=
-  ⟨funext fun n => congrFun h (0, n), funext fun n => congrFun h (1, n)⟩
+theorem pr_injective {a b a' b' : N × lam → F2} (h : pr a b = pr a' b') : a = a' ∧ b = b' :=
+  ⟨funext fun n => congrFun h ((0, n.1), n.2), funext fun n => congrFun h ((1, n.1), n.2)⟩
 
 /-- A Pauli operator on the data. -/
-theorem data_mul_iot (P : Pauli N) (x : N → F2) :
-    toMatrix (embedBlock (0 : Fin 2) P) * iot x = iot x * toMatrix P := by
-  have hx : (embedBlock (0 : Fin 2) P).x = pr P.x 0 := by
+theorem data_mul_iot (P : Pauli (N × lam)) (x : N × lam → F2) :
+    toMatrix (eb 0 P) * iot x = iot x * toMatrix P := by
+  have hx : (eb 0 P).x = pr P.x 0 := by
     funext p
     simp [pr]
-  have hz : ∀ a, (embedBlock (0 : Fin 2) P).z ⬝ᵥ pr a x = P.z ⬝ᵥ a := fun a => by
-    simp [dotProduct, Fintype.sum_prod_type, pr]
+  have hz : ∀ a, (eb 0 P).z ⬝ᵥ pr a x = P.z ⬝ᵥ a := fun a => by
+    simp [dotProduct, Fintype.sum_prod_type, Fin.sum_univ_two, pr]
   ext q a
   rw [Matrix.mul_apply, Matrix.mul_apply, sum_eq_single (pr a x), sum_eq_single (a + P.x)]
   · rw [iot, of_apply, of_apply, ite_eq_left rfl, mul_one, Pauli.toMatrix_apply,
-      Pauli.toMatrix_apply, ite_eq_left rfl, hz, hx, pr_add, add_zero, embedBlock_phase, ite_mul,
+      Pauli.toMatrix_apply, ite_eq_left rfl, hz, hx, pr_add, add_zero, eb_phase, ite_mul,
       one_mul, zero_mul]
   · intro b _ hb
     rw [Pauli.toMatrix_apply, ite_eq_right hb, mul_zero]
@@ -79,19 +105,19 @@ theorem data_mul_iot (P : Pauli N) (x : N → F2) :
   · exact fun h => absurd (mem_univ _) h
 
 /-- A Pauli operator on the ancillas. -/
-theorem anc_mul_iot (Q : Pauli N) (x : N → F2) :
-    toMatrix (embedBlock (1 : Fin 2) Q) * iot x =
+theorem anc_mul_iot (Q : Pauli (N × lam)) (x : N × lam → F2) :
+    toMatrix (eb 1 Q) * iot x =
       (Complex.I ^ Q.phase.val * sgn (Q.z ⬝ᵥ x)) • iot (x + Q.x) := by
-  have hx : (embedBlock (1 : Fin 2) Q).x = pr 0 Q.x := by
+  have hx : (eb 1 Q).x = pr 0 Q.x := by
     funext p
-    rcases p with ⟨i, n⟩
+    rcases p with ⟨⟨i, n⟩, j⟩
     fin_cases i <;> simp [pr]
-  have hz : ∀ a, (embedBlock (1 : Fin 2) Q).z ⬝ᵥ pr a x = Q.z ⬝ᵥ x := fun a => by
-    simp [dotProduct, Fintype.sum_prod_type, pr]
+  have hz : ∀ a, (eb 1 Q).z ⬝ᵥ pr a x = Q.z ⬝ᵥ x := fun a => by
+    simp [dotProduct, Fintype.sum_prod_type, Fin.sum_univ_two, pr]
   ext q a
   rw [Matrix.mul_apply, sum_eq_single (pr a x)]
   · rw [iot, of_apply, ite_eq_left rfl, mul_one, Matrix.smul_apply, iot, of_apply,
-      Pauli.toMatrix_apply, hz, hx, pr_add, add_zero, embedBlock_phase, smul_eq_mul, mul_ite,
+      Pauli.toMatrix_apply, hz, hx, pr_add, add_zero, eb_phase, smul_eq_mul, mul_ite,
       mul_one, mul_zero, ← Pauli.phaseChar_toPhase]
     rfl
   · intro b _ hb
@@ -109,19 +135,19 @@ def aY (n : N) : Pauli N :=
   GenPauli.scalar 1 * (GenPauli.ofX (Pi.single n 1) * GenPauli.ofZ (Pi.single n 1))
 
 /-- The operator `X` of an ancilla in a basis state. -/
-theorem aX_mul_iot (n : N) (x : N → F2) : toMatrix (embedBlock (1 : Fin 2) (aX n)) * iot x =
+theorem aX_mul_iot (n : N × lam) (x : N × lam → F2) : toMatrix (eb 1 (aX n)) * iot x =
     iot (x + Pi.single n 1) := by
   rw [anc_mul_iot]
   simp [aX]
 
 /-- The operator `Z` of an ancilla in a basis state. -/
-theorem aZ_mul_iot (n : N) (x : N → F2) : toMatrix (embedBlock (1 : Fin 2) (aZ n)) * iot x =
+theorem aZ_mul_iot (n : N × lam) (x : N × lam → F2) : toMatrix (eb 1 (aZ n)) * iot x =
     sgn (x n) • iot x := by
   rw [anc_mul_iot]
   simp [aZ]
 
 /-- The operator `Y` of an ancilla in a basis state. -/
-theorem aY_mul_iot (n : N) (x : N → F2) : toMatrix (embedBlock (1 : Fin 2) (aY n)) * iot x =
+theorem aY_mul_iot (n : N × lam) (x : N × lam → F2) : toMatrix (eb 1 (aY n)) * iot x =
     (Complex.I * sgn (x n)) • iot (x + Pi.single n 1) := by
   rw [anc_mul_iot]
   simp [aY, show (1 : ZMod 4).val = 1 from rfl]
@@ -148,34 +174,35 @@ theorem aY_sq (n : N) : aY n * aY n = 1 := by
 
 /-- **The three measurements and the correction** apply the rotation `1 + i P` to the data
 (Gottesman, Section 13.3). -/
-theorem rot_algebra {P : Pauli N} (hP : P * P = 1) (n : N) (b₀ b₁ b₂ : F2) (x : N → F2)
-    (L : Matrix (N → F2) J ℂ) :
-    toMatrix (embedBlock (0 : Fin 2) (pw P (b₀ + b₁ + b₂))) *
-      ((1 + sgn b₂ • toMatrix (embedBlock (1 : Fin 2) (aX n))) *
-        ((1 + sgn b₁ • toMatrix (embedBlock (0 : Fin 2) P * embedBlock (1 : Fin 2) (aY n))) *
-          ((1 + sgn b₀ • toMatrix (embedBlock (1 : Fin 2) (aZ n))) * (iot x * L)))) ∈
-      Submodule.span ℂ {K | ∃ y : N → F2, K = iot y * ((1 + Complex.I • toMatrix P) * L)} := by
+theorem rot_algebra {P : Pauli (N × lam)} (hP : P * P = 1) (n : N × lam) (b₀ b₁ b₂ : F2)
+    (x : N × lam → F2) (L : Matrix (N × lam → F2) J ℂ) :
+    toMatrix (eb 0 (pw P (b₀ + b₁ + b₂))) *
+      ((1 + sgn b₂ • toMatrix (eb 1 (aX n))) *
+        ((1 + sgn b₁ • toMatrix (eb 0 P * eb 1 (aY n))) *
+          ((1 + sgn b₀ • toMatrix (eb 1 (aZ n))) * (iot x * L)))) ∈
+      Submodule.span ℂ
+        {K | ∃ y : N × lam → F2, K = iot y * ((1 + Complex.I • toMatrix P) * L)} := by
   classical
   set U := toMatrix P with hU
-  set e : N → F2 := Pi.single n 1 with he
+  set e : N × lam → F2 := Pi.single n 1 with he
   have hUU : U * U = 1 := by rw [hU, ← map_mul, hP, map_one]
   have hee : x + e + e = x := by
     rw [add_assoc, he, ← Pi.single_add, show (1 + 1 : F2) = 0 from rfl, Pi.single_zero, add_zero]
   have hs : ∀ b : F2, sgn b * sgn b = 1 := sgn_mul_self
-  have hX : ∀ (y : N → F2) (K : Matrix (N → F2) J ℂ),
-      toMatrix (embedBlock (1 : Fin 2) (aX n)) * (iot y * K) = iot (y + e) * K := fun y K => by
+  have hX : ∀ (y : N × lam → F2) (K : Matrix (N × lam → F2) J ℂ),
+      toMatrix (eb 1 (aX n)) * (iot y * K) = iot (y + e) * K := fun y K => by
     rw [← Matrix.mul_assoc, aX_mul_iot]
-  have hY : ∀ (y : N → F2) (K : Matrix (N → F2) J ℂ),
-      toMatrix (embedBlock (0 : Fin 2) P * embedBlock (1 : Fin 2) (aY n)) * (iot y * K) =
+  have hY : ∀ (y : N × lam → F2) (K : Matrix (N × lam → F2) J ℂ),
+      toMatrix (eb 0 P * eb 1 (aY n)) * (iot y * K) =
         (Complex.I * sgn (y n)) • (iot (y + e) * (U * K)) := fun y K => by
     rw [map_mul, Matrix.mul_assoc, ← Matrix.mul_assoc _ (iot y), aY_mul_iot, Matrix.smul_mul,
       Matrix.mul_smul, ← Matrix.mul_assoc, data_mul_iot, Matrix.mul_assoc]
-  have hZ : toMatrix (embedBlock (1 : Fin 2) (aZ n)) * (iot x * L) = sgn (x n) • (iot x * L) := by
+  have hZ : toMatrix (eb 1 (aZ n)) * (iot x * L) = sgn (x n) • (iot x * L) := by
     rw [← Matrix.mul_assoc, aZ_mul_iot, Matrix.smul_mul]
   set s := sgn b₀ * sgn b₁ * sgn b₂ with hsd
-  have h1 : (1 + sgn b₂ • toMatrix (embedBlock (1 : Fin 2) (aX n))) *
-      ((1 + sgn b₁ • toMatrix (embedBlock (0 : Fin 2) P * embedBlock (1 : Fin 2) (aY n))) *
-        ((1 + sgn b₀ • toMatrix (embedBlock (1 : Fin 2) (aZ n))) * (iot x * L))) =
+  have h1 : (1 + sgn b₂ • toMatrix (eb 1 (aX n))) *
+      ((1 + sgn b₁ • toMatrix (eb 0 P * eb 1 (aY n))) *
+        ((1 + sgn b₀ • toMatrix (eb 1 (aZ n))) * (iot x * L))) =
       (1 + sgn b₀ * sgn (x n)) • (iot x * ((1 + (Complex.I * s) • U) * L) +
         sgn b₂ • (iot (x + e) * ((1 + (Complex.I * s) • U) * L))) := by
     by_cases hb : b₀ = x n
@@ -211,14 +238,14 @@ theorem rot_algebra {P : Pauli N} (hP : P * P = 1) (n : N) (b₀ b₁ b₂ : F2)
         mul_neg, mul_one, add_comm]
   obtain ⟨c, hc⟩ := h4
   rw [h1, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_smul]
-  have h6 : ∀ y : N → F2, toMatrix (embedBlock (0 : Fin 2) (pw P (b₀ + b₁ + b₂))) *
+  have h6 : ∀ y : N × lam → F2, toMatrix (eb 0 (pw P (b₀ + b₁ + b₂))) *
       (iot y * ((1 + (Complex.I * s) • U) * L)) = c • (iot y * ((1 + Complex.I • U) * L)) := by
     intro y
     rw [← Matrix.mul_assoc, data_mul_iot, Matrix.mul_assoc, ← Matrix.mul_assoc _ _ L, hc,
       Matrix.smul_mul, Matrix.mul_smul]
   rw [h6, h6]
-  have h7 : ∀ y : N → F2, iot y * ((1 + Complex.I • U) * L) ∈
-      Submodule.span ℂ {K | ∃ y : N → F2, K = iot y * ((1 + Complex.I • U) * L)} := fun y =>
+  have h7 : ∀ y : N × lam → F2, iot y * ((1 + Complex.I • U) * L) ∈
+      Submodule.span ℂ {K | ∃ y : N × lam → F2, K = iot y * ((1 + Complex.I • U) * L)} := fun y =>
     Submodule.subset_span ⟨y, rfl⟩
   exact Submodule.smul_mem _ _ (add_mem (Submodule.smul_mem _ _ (h7 _))
     (Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (h7 _))))
@@ -227,23 +254,25 @@ end Algebra
 
 section Program
 
-variable {ι κ N Bc V J : Type} [Fintype ι] [DecidableEq ι] [Fintype N] [DecidableEq N]
-  {S : StabCode ι} (F : S.Frame Unit κ) (z₀ : F.toLogicalFrame.ZeroState)
+variable {ι κ N lam Bc V J : Type} [Fintype ι] [DecidableEq ι] [Fintype N] [DecidableEq N]
+  [Fintype lam] [DecidableEq lam] {S : StabCode ι} (F : S.Frame lam κ)
+  (z₀ : F.toLogicalFrame.ZeroState)
 
 /-- **The encoded data states `𝓛` with errors on at most `R` qubits**, the ancilla blocks being in
 encoded basis states. -/
-noncomputable def DS (d : (Fin 2 × N) × ι ↪ V) (R : ℕ) (𝓛 : Set (Matrix (N → F2) J ℂ)) :
+noncomputable def DS (d : (Fin 2 × N) × ι ↪ V) (R : ℕ) (𝓛 : Set (Matrix (N × lam → F2) J ℂ)) :
     Submodule ℂ (Matrix (V → F2) J ℂ) :=
   ES F z₀ d R {K | ∃ x, ∃ L ∈ 𝓛, K = iot x * L}
 
 /-- A product of Pauli operators on the data. -/
-def up (Pl : List (Option Bc × Pauli N)) : List (Option Bc × Pauli (Fin 2 × N)) :=
-  Pl.map fun f => (f.1, embedBlock 0 f.2)
+def up (Pl : List (Option Bc × Pauli (N × lam))) :
+    List (Option Bc × Pauli ((Fin 2 × N) × lam)) :=
+  Pl.map fun f => (f.1, eb 0 f.2)
 
-omit [DecidableEq N] in
+omit [DecidableEq N] [DecidableEq lam] in
 /-- The product on the data. -/
-theorem enV_up (θ : Bc → F2) (Pl : List (Option Bc × Pauli N)) :
-    enV θ (up Pl) = embedBlock 0 (enV θ Pl) := by
+theorem enV_up (θ : Bc → F2) (Pl : List (Option Bc × Pauli (N × lam))) :
+    enV θ (up Pl) = eb 0 (enV θ Pl) := by
   induction Pl with
   | nil => exact (map_one _).symm
   | cons f fs ih =>
@@ -255,7 +284,7 @@ theorem enV_up (θ : Bc → F2) (Pl : List (Option Bc × Pauli N)) :
     · exact (map_one _).symm
 
 variable [Fintype κ] [DecidableEq κ] (w : ((Fin 2 × N) × ι) ⊕ ((Fin 2 × N) × ι) ⊕ Unit ↪ V) (t : ℕ)
-  (x₀ : (Fin 2 × N) × ι) (n : N) (Pl : List (Option Bc × Pauli N)) (l : ℕ)
+  (x₀ : (Fin 2 × N) × ι) (n : N × lam) (Pl : List (Option Bc × Pauli (N × lam))) (l : ℕ)
 
 /-- The measurement of one Pauli operator without condition. -/
 def one (Bc : Type) {Λ : Type} (Q : Pauli Λ) : List (Option Bc × Pauli Λ) := [(none, Q)]
@@ -267,17 +296,17 @@ theorem enV_one {Λ : Type} [Fintype Λ] (θ : Bc → F2) (Q : Pauli Λ) :
   exact ite_eq_left rfl
 
 /-- The operators of the second measurement. -/
-def mid : List (Option Bc × Pauli (Fin 2 × N)) := (none, embedBlock 1 (aY n)) :: up Pl
+def mid : List (Option Bc × Pauli ((Fin 2 × N) × lam)) := (none, eb 1 (aY n)) :: up Pl
 
 /-- The operator of the second measurement. -/
 theorem enV_mid (θ : Bc → F2) : enV θ (mid n Pl) =
-    embedBlock 0 (enV θ Pl) * embedBlock 1 (aY n) := by
+    eb 0 (enV θ Pl) * eb 1 (aY n) := by
   rw [mid, enV, enV_up]
   congr 1
 
 /-- The number of the first location of the second measurement. -/
 noncomputable def rl₁ : ℕ :=
-  l + (lm F w t x₀ (one Bc (embedBlock 1 (aZ n))) l).length
+  l + (lm F w t x₀ (one Bc (eb 1 (aZ n))) l).length
 
 /-- The number of the first location of the third measurement. -/
 noncomputable def rl₂ : ℕ :=
@@ -286,22 +315,22 @@ noncomputable def rl₂ : ℕ :=
 
 /-- **The sum of the three outcomes of a rotation.** -/
 noncomputable def rB (r : ℕ → F2) (θ : Bc → F2) : F2 :=
-  lB F w t x₀ (one Bc (embedBlock 1 (aZ n))) l (embedBlock 1 (aZ n)) r +
+  lB F w t x₀ (one Bc (eb 1 (aZ n))) l (eb 1 (aZ n)) r +
     lB F w t x₀ (mid n Pl) (rl₁ (Bc := Bc) F w t x₀ n l) (enV θ (mid n Pl)) r +
-      lB F w t x₀ (one Bc (embedBlock 1 (aX n))) (rl₂ F w t x₀ n Pl l) (embedBlock 1 (aX n)) r
+      lB F w t x₀ (one Bc (eb 1 (aX n))) (rl₂ F w t x₀ n Pl l) (eb 1 (aX n)) r
 
 /-- **The program of a rotation** `1 + i P` of the data (Gottesman, Section 13.3). -/
 noncomputable def rot : List (MLoc V Bc) :=
-  lm F w t x₀ (one Bc (embedBlock 1 (aZ n))) l ++
+  lm F w t x₀ (one Bc (eb 1 (aZ n))) l ++
     (lm F w t x₀ (mid n Pl) (rl₁ (Bc := Bc) F w t x₀ n l) ++
-      (lm F w t x₀ (one Bc (embedBlock 1 (aX n))) (rl₂ F w t x₀ n Pl l) ++
-        pau (dW w) fun r θ => F.toLogicalFrame.encodeTop
-          (embedBlock 0 (pw (enV θ Pl) (rB F w t x₀ n Pl l r θ)))))
+      (lm F w t x₀ (one Bc (eb 1 (aX n))) (rl₂ F w t x₀ n Pl l) ++
+        pau (dW w) fun r θ => lop F (Fin 2 × N)
+          (eb 0 (pw (enV θ Pl) (rB F w t x₀ n Pl l r θ)))))
 
 variable {F z₀ w t x₀ n Pl l}
 
 /-- The logical outcome is read from the locations of the measurement. -/
-theorem lB_congr {Lc : List (Option Bc × Pauli (Fin 2 × N))} {P : Pauli (Fin 2 × N)}
+theorem lB_congr {Lc : List (Option Bc × Pauli ((Fin 2 × N) × lam))} {P : Pauli ((Fin 2 × N) × lam)}
     {r r' : ℕ → F2} (h : ∀ i, l ≤ i → i < l + (lm F w t x₀ Lc l).length → r i = r' i) :
     lB F w t x₀ Lc l P r = lB F w t x₀ Lc l P r' := by
   have h1 := jO_congr (w := w) (t := t) (x₀ := x₀) (en := lEn F Lc) (ks := lK (Fin 2 × N) κ) h
@@ -309,7 +338,7 @@ theorem lB_congr {Lc : List (Option Bc × Pauli (Fin 2 × N))} {P : Pauli (Fin 2
   rw [h1]
 
 variable [DecidableEq V] [Fintype V] {θ : Bc → F2} {s R : ℕ} {r r' : ℕ → F2}
-  {M : Matrix (V → F2) (V → F2) ℂ} {T : Matrix (V → F2) J ℂ} {𝓛 : Set (Matrix (N → F2) J ℂ)}
+  {M : Matrix (V → F2) (V → F2) ℂ} {T : Matrix (V → F2) J ℂ} {𝓛 : Set (Matrix (N × lam → F2) J ℂ)}
 
 /-- **A rotation of the logical data** with `s` faults adds at most `s` errors (Gottesman,
 Section 13.3). -/
@@ -326,8 +355,8 @@ theorem rot_DS (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1)) (hP : enV θ Pl 
   have e1 := lm_ES (z₀ := z₀) hF hd (enV_one θ _)
     (by rw [← map_mul, aZ_sq, map_one]) h1 (by omega) hT
   have hsq : enV θ (mid n Pl) * enV θ (mid n Pl) = 1 := by
-    have hc : Commute (embedBlock (0 : Fin 2) (enV θ Pl)) (embedBlock (1 : Fin 2) (aY n)) :=
-      commute_embedBlock_of_ne zero_ne_one _ _
+    have hc : Commute (eb 0 (enV θ Pl)) (eb 1 (aY n)) :=
+      commute_eb _ _
     rw [enV_mid, hc.symm.mul_mul_mul_comm, ← map_mul, ← map_mul, hP, aY_sq, map_one, map_one,
       mul_one]
   have e2 := lm_ES (z₀ := z₀) hF hd rfl hsq h2 (by omega) e1
@@ -337,23 +366,23 @@ theorem rot_DS (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1)) (hP : enV θ Pl 
   rw [Matrix.mul_assoc, Matrix.mul_assoc, Matrix.mul_assoc]
   refine ES_mono (by omega) ?_ e4
   rintro _ ⟨_, ⟨_, ⟨_, ⟨_, ⟨x, L, hL, rfl⟩, rfl⟩, rfl⟩, rfl⟩, rfl⟩
-  have c1 : lB F w t x₀ (one Bc (embedBlock 1 (aZ n))) l (embedBlock 1 (aZ n)) r₁ =
-      lB F w t x₀ (one Bc (embedBlock 1 (aZ n))) l (embedBlock 1 (aZ n)) r₃ :=
+  have c1 : lB F w t x₀ (one Bc (eb 1 (aZ n))) l (eb 1 (aZ n)) r₁ =
+      lB F w t x₀ (one Bc (eb 1 (aZ n))) l (eb 1 (aZ n)) r₃ :=
     lB_congr fun i _ h' => ((MRun.agree h3 (.inl (h'.trans_le (Nat.le_add_right _ _)))).trans
       (MRun.agree h2 (.inl h'))).symm
   have c2 : lB F w t x₀ (mid n Pl) (rl₁ (Bc := Bc) F w t x₀ n l) (enV θ (mid n Pl)) r₂ =
       lB F w t x₀ (mid n Pl) (rl₁ (Bc := Bc) F w t x₀ n l) (enV θ (mid n Pl)) r₃ :=
     lB_congr fun i _ h' => (MRun.agree h3 (.inl h')).symm
   have key := rot_algebra hP n
-    (lB F w t x₀ (one Bc (embedBlock 1 (aZ n))) l (embedBlock 1 (aZ n)) r₃)
+    (lB F w t x₀ (one Bc (eb 1 (aZ n))) l (eb 1 (aZ n)) r₃)
     (lB F w t x₀ (mid n Pl) (rl₁ (Bc := Bc) F w t x₀ n l) (enV θ (mid n Pl)) r₃)
-    (lB F w t x₀ (one Bc (embedBlock 1 (aX n))) (rl₂ F w t x₀ n Pl l) (embedBlock 1 (aX n)) r₃) x L
+    (lB F w t x₀ (one Bc (eb 1 (aX n))) (rl₂ F w t x₀ n Pl l) (eb 1 (aX n)) r₃) x L
   rw [← enV_mid] at key
-  refine Submodule.span_mono ?_ (?_ : _ ∈ Submodule.span ℂ {K | ∃ y : N → F2,
+  refine Submodule.span_mono ?_ (?_ : _ ∈ Submodule.span ℂ {K | ∃ y : N × lam → F2,
     K = iot y * ((1 + Complex.I • toMatrix (enV θ Pl)) * L)})
   · rintro _ ⟨y, rfl⟩
     exact ⟨y, _, ⟨L, hL, rfl⟩, rfl⟩
-  · change toMatrix (embedBlock 0 (pw (enV θ Pl) (rB F w t x₀ n Pl l r₃ θ))) *
+  · change toMatrix (eb 0 (pw (enV θ Pl) (rB F w t x₀ n Pl l r₃ θ))) *
       ((1 + _ • _) * ((1 + _ • _) * ((1 + _ • _) * (iot x * L)))) ∈ _
     rw [c1, c2]
     exact key

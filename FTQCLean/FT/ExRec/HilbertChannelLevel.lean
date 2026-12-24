@@ -268,22 +268,9 @@ theorem Realization.dstate_filterCh {j : Fin (n + 2)} (hj : j ∉ Λ.W.badBy Bad
     ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ d.Pf) * r.dstate (Bad := Bad) j.val =
         r.dstate (Bad := Bad) j.val ∧
       r.dstate (Bad := Bad) j.val * ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ d.Pf) =
-        r.dstate (Bad := Bad) j.val := by
-  have hQP : ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ d.Pf).IsHermitian := by
-    rw [IsHermitian, conjTranspose_kronecker, conjTranspose_one, d.Pf_herm.eq]
-  have hherm : (r.dstate (Bad := Bad) j.val).IsHermitian := by
-    have hpsd := (r.posSemidef_simState (Λ.W.badBy Bad Φ) j.val).conjTranspose_mul_mul_same
-      P.decᴴ
-    rw [conjTranspose_conjTranspose] at hpsd
-    exact hpsd.isHermitian
-  have hleft : ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ d.Pf) * r.dstate (Bad := Bad) j.val =
-      r.dstate (Bad := Bad) j.val :=
-    d.filt _ (fun k hk => (r.simState_filter _ hj hk (d.lead k hk).1 (d.lead k hk).2.1
-      (d.lead k hk).2.2).1) fun b hb hfr => (r.simState_fresh _ hfr (d.fresh b hb hfr).1
-        (d.fresh b hb hfr).2.1 (d.fresh b hb hfr).2.2 j.val le_rfl).1
-  refine ⟨hleft, ?_⟩
-  have := congrArg conjTranspose hleft
-  rwa [conjTranspose_mul, hQP.eq, hherm.eq] at this
+        r.dstate (Bad := Bad) j.val :=
+  r.dstate_filter_of hj (by rw [IsHermitian, conjTranspose_kronecker, conjTranspose_one,
+    d.Pf_herm.eq]) d.lead d.fresh d.filt
 
 /-- **A good channel location of the simulation is an ideal location of its channel.** -/
 theorem Realization.simLocCh_ideal (hP : P.CorrectChL Bad) {j : Fin (n + 2)}
@@ -492,14 +479,6 @@ variable {B : Type} [Fintype B] [DecidableEq B] {n : ℕ} {Out : Type}
   {t : ℕ} {Le Lg : Type} [Fintype Le] [DecidableEq Le] [Fintype Lg]
   [DecidableEq Lg] {σ0 : Matrix (B → Rb) (B → Rb) ℂ} {hσ0 : σ0.PosSemidef} {hσ1 : σ0.trace = 1}
 
-/-- The EC gadgets of a realization of `mbSimCh`, with identity gadgets, as a realization of
-`mbSimP` for the shadow of `C` (used for the product form of the EC gadgets). -/
-def realizationOfCh {Φ : Finset (Site n Lk Le Lg)}
-    (r : (Q.mbSimCh C Λ t Le Lg σ0 hσ0 hσ1).Realization Φ) :
-    (Q.mbSimP C.shadow Λ t (fun _ => 1) Le Lg).Realization Φ :=
-  ⟨r.ec, fun _ => KFam.one, r.ec_adm, fun _ => ⟨KFam.isTP_one, fun _ =>
-    (isGaMB_one _ _).isGaMBP _⟩⟩
-
 /-- **Theorem 14.1 for channel gadgets, with local filters** (Gottesman, Theorem 14.1,
 eqs. (14.9)–(14.14), for measurement, preparation and classically controlled locations): for the
 simulation of a channel circuit by a code with any initial syndrome state passing the
@@ -511,168 +490,34 @@ theorem mbSimCh_correctL (hff : Λ.FedOrFresh) (hσf : ∀ b, place1 b (Q.filt 0
     (Q.mbSimCh C Λ t Le Lg σ0 hσ0 hσ1).CorrectChL
       (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t) := by
   intro Φ r j cut hgood
-  have hle : (Λ.W.faultsIn Φ j cut).card ≤ t := by
-    simp only [DagExRec.Wiring.countBad, not_le] at hgood
-    omega
-  set S := Λ.blk j with hS
-  set ins := univ.filter fun k => Λ.W.cons k = j with hins
-  set outs := univ.filter fun k => Λ.W.prod k = j ∧ cut k = false with houts
-  set sk : Lk → ℕ := fun k => (ecFaults Φ k).card with hsk
-  set ρ : B → ℕ := fun b => ∑ k ∈ ins with Λ.lblk k = b, sk k with hρ
-  set s := (gadFaults Φ j).card with hs
-  -- counting the faults of the exRec
-  have hdisj : Disjoint ins outs := by
-    rw [Finset.disjoint_left]
-    intro k hk hk'
-    have h1 := (Finset.mem_filter.1 hk).2
-    have h2 := (Finset.mem_filter.1 hk').2.1
-    have := Λ.prod_lt_cons k
-    rw [h1, h2] at this
-    exact lt_irrefl _ this
-  have hcount : ∑ k ∈ ins, sk k + s + ∑ k ∈ outs, sk k ≤ t := by
-    have h := Λ.W.sum_card_le_card_faultsIn (Φ := Φ) (cut := cut) (ins ∪ outs)
-      (fun k => ecFaults Φ k) (gadFaults Φ j)
-      (fun k hk => by
-        rcases Finset.mem_union.1 hk with hk | hk
-        · exact Or.inl (Finset.mem_filter.1 hk).2
-        · exact Or.inr (Finset.mem_filter.1 hk).2)
-      (fun k _ a ha => (Finset.mem_filter.1 ha).2) (fun a ha => (Finset.mem_filter.1 ha).2)
-    rw [Finset.sum_union hdisj] at h
-    change ∑ k ∈ ins, sk k + ∑ k ∈ outs, sk k + s ≤ _ at h
-    omega
-  have hρsum : ∑ b ∈ S, ρ b = ∑ k ∈ ins, sk k :=
-    Finset.sum_fiberwise_of_maps_to (fun k hk => by
-      have := Λ.lblk_cons k
-      rwa [(Finset.mem_filter.1 hk).2] at this) sk
-  have hsk_le : ∀ k ∈ ins, sk k ≤ t := fun k hk => by
-    have := Finset.single_le_sum (fun k _ => Nat.zero_le (sk k)) hk
-    omega
-  -- the input link of a block
-  have hρk : ∀ k, Λ.W.cons k = j → ρ (Λ.lblk k) = sk k := by
-    intro k hk
-    change ∑ k' ∈ ins with Λ.lblk k' = Λ.lblk k, sk k' = sk k
-    have hmem : k ∈ ins.filter fun k' => Λ.lblk k' = Λ.lblk k :=
-      Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _, hk⟩, rfl⟩
-    refine Finset.sum_eq_single_of_mem k hmem fun k' hk' hne => ?_
-    exfalso
-    obtain ⟨hk'1, hk'2⟩ := Finset.mem_filter.1 hk'
-    exact Λ.lblk_ne_of_live (Λ.live_of_cons_eq (Finset.mem_filter.1 hk'1).2)
-      (Λ.live_of_cons_eq hk) hne hk'2
-  -- a fresh block has no input link
-  have hρfresh : ∀ b, Λ.Fresh j b → ρ b = 0 := by
-    intro b hb
-    refine Finset.sum_eq_zero fun k hk => ?_
-    obtain ⟨hk1, hk2⟩ := Finset.mem_filter.1 hk
-    exact absurd (hk2 ▸ hb) (Λ.not_fresh_lblk (Finset.mem_filter.1 hk1).2)
+  have hc := Layout.fewFaults_of_not_countBad hgood
+  have hEC := fun k => (r.ec_adm k).2
   -- every Kraus operator of the rectangle is correct for a Kraus operator of the channel
   have hrect : ∀ a, ∃ (g : (C.gate j).idx) (A : Matrix (B → Rb) (B → Rb) ℂ),
-      Q.gDec B * (r.rectK j cut).op a * (Q.gDec B)ᴴ *
-        ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt S ρ) = (C.gate j).op g ⊗ₖ A := by
-    rintro ⟨a₁, a₂⟩
-    -- Transport `a₂` along `listK` of `realizationOfCh r` (the same maps) without unifying the
-    -- two simulation structures, which is expensive.
-    have e : (Q.realizationOfCh r).listK outs = r.listK outs := by
-      simp only [MBSim.Realization.listK, realizationOfCh]
-    have key : ∀ (X Y : KFam (B → Y)) (e : X = Y) (a : Y.idx),
-        X.op (cast (congrArg KFam.idx e).symm a) = Y.op a := by
-      rintro X _ rfl a
-      rfl
-    obtain ⟨K, hK, hKc⟩ := listK_op_eqP (Q.realizationOfCh r) outs (fun k hk k' hk' hkk' =>
-        Λ.lblk_inj k k' ((Finset.mem_filter.1 hk).2.1.trans (Finset.mem_filter.1 hk').2.1.symm)
-          hkk') (cast (congrArg KFam.idx e).symm a₂)
-    rw [key _ _ e a₂] at hK
-    obtain ⟨g, hG⟩ := (r.gad_adm j).2 a₁
-    have hρsum' : ∑ b ∈ Λ.blk j, ρ b = ∑ k ∈ ins, sk k := hρsum
-    have hr : ∑ b ∈ Λ.blk j, ρ b + s ≤ t := by omega
-    obtain ⟨A, hA⟩ := Q.rect_correctP hG hr K fun c => by
-      rcases hKc c with h | ⟨k, hk, hkc, hE⟩
-      · exact Or.inl h
-      · refine Or.inr ⟨?_, sk k, ?_, hE⟩
-        · rw [← hkc]
-          have := Λ.lblk_prod k
-          rwa [(Finset.mem_filter.1 hk).2.1] at this
-        · have := Finset.single_le_sum (fun k _ => Nat.zero_le (sk k)) hk
-          omega
-    refine ⟨g, A, ?_⟩
-    change Q.gDec B * ((r.listK outs).op a₂ * (r.gad j).op a₁) *
-      (Q.gDec B)ᴴ * ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt (Λ.blk j) ρ) = _
-    rw [hK]
+      Q.gDec B * (r.rectK j cut).op a * (Q.gDec B)ᴴ * ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ
+        Q.gFilt (Λ.blk j) (Λ.leadFaults Φ j)) = (C.gate j).op g ⊗ₖ A := fun a => by
+    obtain ⟨K, hK, hKc⟩ := r.rectK_op_eq (p := fun _ N s => Q.IsECb t N s) hEC hc a
+    obtain ⟨g, hG⟩ := (r.gad_adm j).2 a.1
+    obtain ⟨A, hA⟩ := Q.rect_correctP hG hc.1 K hKc
     rw [Matrix.mul_one] at hA
-    exact hA
+    exact ⟨g, A, by rw [hK]; exact hA⟩
   choose lab A hA using hrect
-  refine ⟨{ Pf := Q.gFilt S ρ
-            Q := fun k => place1 (Λ.lblk k) (Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (sk k)) * Q.D)
-            Qi := fun b => place1 b (Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt 0) * Q.D)
-            lab := lab
-            A := A
-            Pf_herm := Q.gFilt_isHermitian S ρ
-            Pf_idem := Q.gFilt_mul_self S ρ
-            Pf_local := ?_
-            lead := fun k hk => ⟨?_, ?_, ?_⟩
-            fresh := fun b _ _ => ⟨?_, ?_, ?_⟩
-            filt := fun σ hσ hσi => ?_
-            rect := hA }⟩
-  · -- the syndrome filter acts on the blocks of the location
-    exact Matrix.isSupportedOn_piKron_ite S fun b => Q.filt (ρ b)
-  · -- the filter of a leading EC gadget is Hermitian
-    rw [IsHermitian, place1_conjTranspose]
-    congr 1
-    rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_kronecker,
-      conjTranspose_one, (Q.filt_isHermitian _).eq, Matrix.mul_assoc]
-  · exact isSupportedOn_place1 _ _
-  · -- the leading EC gadget outputs filtered states (ECRP)
-    intro a
-    obtain ⟨N, hN, hEC⟩ := (r.ec_adm k).2 a
-    rw [hN, place1_mul]
-    congr 1
-    have hk' : k ∈ ins := Finset.mem_filter.2 ⟨Finset.mem_univ _, hk⟩
-    have h := hEC.ecrp (hsk_le k hk')
-    calc Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (sk k)) * Q.D * N
-        = Q.Dᴴ * (((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (sk k)) * (Q.D * N * Q.Dᴴ)) * Q.D := by
-          simp only [Matrix.mul_assoc, Q.D_isometry, Matrix.mul_one]
-      _ = N := by
-          rw [h]
-          simp only [← Matrix.mul_assoc, Q.D_isometry, Matrix.one_mul]
-          rw [Matrix.mul_assoc, Q.D_isometry, Matrix.mul_one]
-  · -- the fresh filter is Hermitian
-    rw [IsHermitian, place1_conjTranspose]
-    congr 1
-    rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_kronecker,
-      conjTranspose_one, (Q.filt_isHermitian _).eq, Matrix.mul_assoc]
-  · exact isSupportedOn_place1 _ _
-  · -- the fresh filter fixes the initial state
-    change place1 b (Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt 0) * Q.D) *
-      ((Q.gDec B)ᴴ * (vecMulVec C.input (star C.input) ⊗ₖ σ0) * Q.gDec B) =
-      (Q.gDec B)ᴴ * (vecMulVec C.input (star C.input) ⊗ₖ σ0) * Q.gDec B
-    have hX := Q.gDec_conj_place1_inFilter b (1 : Matrix Lb Lb ℂ) 0
-    have hQi : place1 b (Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt 0) * Q.D) =
-        (Q.gDec B)ᴴ * (place1 b (1 : Matrix Lb Lb ℂ) ⊗ₖ place1 b (Q.filt 0)) * Q.gDec B := by
-      rw [← hX]
-      exact eq_conj_of_isometry _ Q.gDec_isometry _
-    rw [hQi]
-    simp only [Matrix.mul_assoc]
-    rw [← Matrix.mul_assoc (Q.gDec B) (Q.gDec B)ᴴ, Q.gDec_unitary, Matrix.one_mul,
-      ← Matrix.mul_assoc (place1 b (1 : Matrix Lb Lb ℂ) ⊗ₖ place1 b (Q.filt 0)),
-      ← mul_kronecker_mul, place1_one, Matrix.one_mul, hσf b]
-  · -- the inputs passing the leading and fresh filters decode into the filter of the exRec
-    have h1' : (1 : Matrix (B → Lb) (B → Lb) ℂ) =
-        piKron fun b => if b ∈ S then (1 : Matrix Lb Lb ℂ) else 1 := by
-      simp only [ite_self, piKron_one]
-    rw [h1']
-    change ((piKron fun b => if b ∈ S then (1 : Matrix Lb Lb ℂ) else 1) ⊗ₖ
-      piKron fun b => if b ∈ S then Q.filt (ρ b) else 1) * (Q.gDec B * σ * (Q.gDec B)ᴴ) = _
-    refine piKron_ite_kronecker_mul_eq _ _ fun b hb => ?_
-    rcases hff j b hb with ⟨k, hk, hkb⟩ | hfr
-    · -- a fed block
-      have h1 := congrArg (fun Z => Q.gDec B * Z * (Q.gDec B)ᴴ) (hσ k hk)
-      rw [gDec_conj_mul, gDec_conj_place1_filter] at h1
-      rw [place1_one, ← hkb, hρk k hk]
-      exact h1
-    · -- a fresh block
-      have h1 := congrArg (fun Z => Q.gDec B * Z * (Q.gDec B)ᴴ) (hσi b hb hfr)
-      rw [gDec_conj_mul, Q.gDec_conj_place1_inFilter] at h1
-      rw [hρfresh b hfr]
-      exact h1
+  exact ⟨{ Pf := Q.gFilt (Λ.blk j) (Λ.leadFaults Φ j)
+           Q := fun k => physFilt (fun _ => Q) (Λ.lblk k) 1 (ecFaults Φ k).card
+           Qi := fun b => physFilt (fun _ => Q) b 1 0
+           lab := lab
+           A := A
+           Pf_herm := Q.gFilt_isHermitian _ _
+           Pf_idem := Q.gFilt_mul_self _ _
+           Pf_local := fFilt_supp (fun _ => Q) _ _
+           lead := fun k hk => physFilt_lead _ fun a => by
+             obtain ⟨N, hN, h⟩ := hEC k a
+             exact ⟨N, hN, h.ecrp (hc.card_ecFaults_le hk)⟩
+           fresh := fun b _ _ => physFilt_fresh (fun _ => Q) isHermitian_one
+             (by rw [place1_one, Matrix.one_mul]) (hσf b)
+           filt := fun σ hσ hσi =>
+             location_one_kronecker_fFilt_mul_eq (fun _ => Q) (hff j) hσ hσi
+           rect := hA }⟩
 
 end CorrectCh
 

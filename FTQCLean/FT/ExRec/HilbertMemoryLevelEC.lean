@@ -187,8 +187,9 @@ theorem gDec_conj_place1 {B Y Lb Rb : Type} [Fintype B] [DecidableEq B] [Fintype
     · simp [hc]
   rw [h1, BlockCode.gDec, conjTranspose_submatrix, ← Equiv.coe_refl, submatrix_mul_equiv,
     submatrix_mul_equiv, Equiv.coe_refl, submatrix_id_id, piKron_conjTranspose]
-  have h2 := piKron_place1_conj (B := B) (D := Qc.Dᴴ)
-    (by rw [conjTranspose_conjTranspose]; exact Qc.D_isometry) b ((1 : Matrix Lb Lb ℂ) ⊗ₖ G)
+  have h2 := piKron_place1_conj (B := B) (D := fun _ => Qc.Dᴴ)
+    (fun _ => by rw [conjTranspose_conjTranspose]; exact Qc.D_isometry) b
+    ((1 : Matrix Lb Lb ℂ) ⊗ₖ G)
   rw [piKron_conjTranspose, conjTranspose_conjTranspose] at h2
   convert h2 using 2
 
@@ -443,8 +444,9 @@ theorem gDec_conj_place1_log {B Y Lb Rb : Type} [Fintype B] [DecidableEq B] [Fin
     · simp [hc]
   rw [h1, BlockCode.gDec, conjTranspose_submatrix, ← Equiv.coe_refl, submatrix_mul_equiv,
     submatrix_mul_equiv, Equiv.coe_refl, submatrix_id_id, piKron_conjTranspose]
-  have h2 := piKron_place1_conj (B := B) (D := Qc.Dᴴ)
-    (by rw [conjTranspose_conjTranspose]; exact Qc.D_isometry) b (L ⊗ₖ (1 : Matrix Rb Rb ℂ))
+  have h2 := piKron_place1_conj (B := B) (D := fun _ => Qc.Dᴴ)
+    (fun _ => by rw [conjTranspose_conjTranspose]; exact Qc.D_isometry) b
+    (L ⊗ₖ (1 : Matrix Rb Rb ℂ))
   rw [piKron_conjTranspose, conjTranspose_conjTranspose] at h2
   convert h2 using 2
 

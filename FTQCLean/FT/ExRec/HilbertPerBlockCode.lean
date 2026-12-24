@@ -67,81 +67,9 @@ namespace BlockCode
 variable {Y Lb Rb : Type} [Fintype Y] [DecidableEq Y] [Fintype Lb] [DecidableEq Lb] [Fintype Rb]
   [DecidableEq Rb] (Q : BlockCode Y Lb Rb)
 
-/-! ### Product operators with a logical factor -/
-
 section Algebra
 
 variable {B : Type} [Fintype B] [DecidableEq B]
-
-omit [Fintype Y] [DecidableEq Y] [Fintype Lb] [Fintype Rb] in
-/-- **A logical and a syndrome operator on the block `b`**, in regrouped coordinates. -/
-theorem place1_kronecker_place1 (b : B) (P : Matrix Lb Lb ℂ) (F : Matrix Rb Rb ℂ) :
-    place1 b P ⊗ₖ place1 b F =
-      (place1 b (P ⊗ₖ F)).submatrix (pairEquiv B Lb Rb).symm (pairEquiv B Lb Rb).symm := by
-  rw [place1, place1, ← piKron_kronecker_submatrix, place1]
-  congr 2
-  funext c
-  by_cases hc : c = b
-  · subst hc
-    simp
-  · simp [hc]
-
-omit [Fintype Y] [DecidableEq Y] in
-/-- **Filters on the blocks of a set combine**, with a logical and a syndrome factor on each
-block. -/
-theorem piKron_ite_kronecker_mul_eq {S : Finset B} (φ : B → Matrix Lb Lb ℂ)
-    (ψ : B → Matrix Rb Rb ℂ) {X : Matrix ((B → Lb) × (B → Rb)) ((B → Lb) × (B → Rb)) ℂ}
-    (h : ∀ b ∈ S, (place1 b (φ b) ⊗ₖ place1 b (ψ b)) * X = X) :
-    ((piKron fun b => if b ∈ S then φ b else 1) ⊗ₖ piKron fun b => if b ∈ S then ψ b else 1) *
-      X = X := by
-  induction S using Finset.induction_on with
-  | empty =>
-    simp only [Finset.notMem_empty, ↓reduceIte, piKron_one, one_kronecker_one, Matrix.one_mul]
-  | insert b S hb ih =>
-    have hsplit : ∀ {Z : Type} [Fintype Z] [DecidableEq Z] (χ : B → Matrix Z Z ℂ),
-        (piKron fun c => if c ∈ insert b S then χ c else 1) =
-          place1 b (χ b) * piKron (fun c => if c ∈ S then χ c else 1) := by
-      intro Z _ _ χ
-      rw [place1, piKron_mul]
-      congr 1
-      funext c
-      by_cases hc : c = b
-      · subst hc
-        simp [hb]
-      · simp [hc, Finset.mem_insert]
-    rw [hsplit φ, hsplit ψ, mul_kronecker_mul, Matrix.mul_assoc,
-      ih fun c hc => h c (Finset.mem_insert_of_mem hc), h b (Finset.mem_insert_self b S)]
-
-omit [Fintype Y] [DecidableEq Y] in
-/-- A product of operators on the blocks of `S` fixing a vector fixes it. -/
-theorem piKron_ite_mulVec_eq {Z : Type} [Fintype Z] [DecidableEq Z] {S : Finset B}
-    (φ : B → Matrix Z Z ℂ) {v : (B → Z) → ℂ} (h : ∀ b ∈ S, place1 b (φ b) *ᵥ v = v) :
-    (piKron fun b => if b ∈ S then φ b else 1) *ᵥ v = v := by
-  induction S using Finset.induction_on with
-  | empty =>
-    simp only [Finset.notMem_empty, ↓reduceIte, piKron_one, one_mulVec]
-  | insert b S hb ih =>
-    have hsplit : (piKron fun c => if c ∈ insert b S then φ c else 1) =
-        place1 b (φ b) * piKron (fun c => if c ∈ S then φ c else 1) := by
-      rw [place1, piKron_mul]
-      congr 1
-      funext c
-      by_cases hc : c = b
-      · subst hc
-        simp [hb]
-      · simp [hc, Finset.mem_insert]
-    rw [hsplit, ← mulVec_mulVec, ih fun c hc => h c (Finset.mem_insert_of_mem hc),
-      h b (Finset.mem_insert_self b S)]
-
-/-- **A filter with a logical factor on one block, in decoded coordinates of all blocks.** -/
-theorem gDec_conj_place1_inFilter (b : B) (P : Matrix Lb Lb ℂ) (m : ℕ) :
-    Q.gDec B * place1 b (Q.Dᴴ * (P ⊗ₖ Q.filt m) * Q.D) * (Q.gDec B)ᴴ =
-      place1 b P ⊗ₖ place1 b (Q.filt m) := by
-  rw [gDec_conj, piKron_place1_conj Q.D_unitary, place1_kronecker_place1]
-  have hD : Q.D * (Q.Dᴴ * (P ⊗ₖ Q.filt m) * Q.D) * Q.Dᴴ = P ⊗ₖ Q.filt m := by
-    simp only [← Matrix.mul_assoc, Q.D_unitary, Matrix.one_mul]
-    rw [Matrix.mul_assoc, Q.D_unitary, Matrix.mul_one]
-  rw [hD]
 
 /-- The filter of one block passes the trivial syndrome of all blocks. -/
 theorem place1_filt_mul_synZeroG (b : B) (m : ℕ) :
@@ -324,20 +252,10 @@ theorem IsGaMBP.mono {S : Finset B} {Pin U : Matrix (B → Lb) (B → Lb) ℂ}
     {op : Matrix (B → Y) (B → Y) ℂ} {s s' : ℕ} (h : Q.IsGaMBP t S Pin U op s) (hs : s ≤ s') :
     Q.IsGaMBP t S Pin U op s' := by
   refine ⟨h.supp, fun r hr => ?_, fun r hr => h.gcp r (by omega)⟩
-  set X := Q.gDec B * op * (Q.gDec B)ᴴ
-  set P := Pin ⊗ₖ Q.gFilt S r
-  have h1 := h.gpp r (by omega)
-  have h2 : ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt S fun _ => ∑ b ∈ S, r b + s') *
-      ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt S fun _ => ∑ b ∈ S, r b + s) =
-      (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt S fun _ => ∑ b ∈ S, r b + s := by
-    rw [← mul_kronecker_mul, Matrix.one_mul, Q.gFilt_mono (fun _ _ => by omega)]
-  calc ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt S fun _ => ∑ b ∈ S, r b + s') * X * P
-      = ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt S fun _ => ∑ b ∈ S, r b + s') * (X * P) := by
-        rw [Matrix.mul_assoc]
-    _ = ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt S fun _ => ∑ b ∈ S, r b + s') *
-        (((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt S fun _ => ∑ b ∈ S, r b + s) * X * P) := by
-        rw [h1]
-    _ = X * P := by rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, h2, h1]
+  rw [Matrix.mul_assoc]
+  refine one_kronecker_fFilt_absorb (fun _ => Q) (fun _ _ => ?_)
+    ((Matrix.mul_assoc _ _ _).symm.trans (h.gpp r (by omega)))
+  exact Nat.add_le_add_left hs _
 
 theorem gFilt_singleton (b : B) (r : B → ℕ) :
     Q.gFilt {b} r = place1 b (Q.filt (r b)) := by
@@ -356,7 +274,7 @@ theorem IsGabP.isGaMBP_place1 {Pin U : Matrix Lb Lb ℂ} {N : Matrix Y Y ℂ} {s
     Q.IsGaMBP t {b} (place1 b Pin) (place1 b U) (place1 b N) s := by
   have hX : Q.gDec B * place1 b N * (Q.gDec B)ᴴ = (place1 b (Q.D * N * Q.Dᴴ)).submatrix
       (pairEquiv B Lb Rb).symm (pairEquiv B Lb Rb).symm := by
-    rw [gDec_conj, piKron_place1_conj Q.D_unitary]
+    rw [gDec_conj, piKron_place1_conj fun _ => Q.D_unitary]
   refine ⟨isSupportedOn_place1 b N, fun r hr => ?_, fun r hr => ?_⟩
   · rw [Finset.sum_singleton] at hr ⊢
     rw [gFilt_singleton, gFilt_singleton, ← place1_one (B := B) b, place1_kronecker_place1,
@@ -450,12 +368,6 @@ variable {B : Type} [Fintype B] [DecidableEq B] {n : ℕ} {Out : Type}
   [DecidableEq Lg]
 
 omit [Fintype Lb] in
-theorem eq_conj_of_isometry {Z W : Type} [Fintype Z] [DecidableEq Z] [Fintype W] (D : Matrix W Z ℂ)
-    (hD : Dᴴ * D = 1) (M : Matrix Z Z ℂ) : M = Dᴴ * (D * M * Dᴴ) * D := by
-  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hD, Matrix.one_mul, Matrix.mul_assoc, hD,
-    Matrix.mul_one]
-
-omit [Fintype Lb] in
 theorem _root_.HilbertStrip.StripCircuit.input_ne_zero' {n : ℕ} {L Out : Type} [Fintype L]
     [DecidableEq L] (C : StripCircuit n L Out) : C.input ≠ 0 := by
   intro h
@@ -463,50 +375,60 @@ theorem _root_.HilbertStrip.StripCircuit.input_ne_zero' {n : ℕ} {L Out : Type}
   rw [h] at this
   simp at this
 
-omit [Fintype Lk] in
-variable {Q C Λ pin} in
-/-- **The EC gadgets of links on distinct blocks compose to a product operator** (as
-`listK_op_eq`, for `mbSimP`). -/
-theorem listK_op_eqP {Φ : Finset (Site n Lk Le Lg)}
-    (r : (Q.mbSimP C Λ t pin Le Lg).Realization Φ)
-    (s : Finset Lk) (hs : ∀ k ∈ s, ∀ k' ∈ s, Λ.lblk k = Λ.lblk k' → k = k')
-    (a : (r.listK s).idx) :
-    ∃ K : B → Matrix Y Y ℂ, (r.listK s).op a = piKron K ∧
-      ∀ c, K c = 1 ∨ ∃ k ∈ s, Λ.lblk k = c ∧ Q.IsECb t (K c) (ecFaults Φ k).card := by
-  have key : ∀ l : List Lk, l.Nodup → (∀ k ∈ l, k ∈ s) →
-      ∀ a : (KFam.listComp (l.map r.ec)).idx, ∃ K : B → Matrix Y Y ℂ,
-        (KFam.listComp (l.map r.ec)).op a = piKron K ∧
-        ∀ c, K c = 1 ∨ ∃ k ∈ l, Λ.lblk k = c ∧ Q.IsECb t (K c) (ecFaults Φ k).card := by
-    intro l
-    induction l with
-    | nil =>
-      intro _ _ a
-      exact ⟨fun _ => 1, by rw [piKron_one]; rfl, fun _ => Or.inl rfl⟩
-    | cons k₀ l ih =>
-      intro hnd hsub a
-      obtain ⟨K, hK, hKc⟩ := ih (List.nodup_cons.1 hnd).2
-        (fun k hk => hsub k (List.mem_cons_of_mem _ hk)) a.1
-      obtain ⟨N, hN, hEC⟩ := (r.ec_adm k₀).2 a.2
-      have hK0 : K (Λ.lblk k₀) = 1 := by
-        rcases hKc (Λ.lblk k₀) with h | ⟨k, hk, hkb, -⟩
-        · exact h
-        · exfalso
-          have := hs k (hsub k (List.mem_cons_of_mem _ hk)) k₀ (hsub k₀ List.mem_cons_self) hkb
-          exact (List.nodup_cons.1 hnd).1 (this ▸ hk)
-      refine ⟨Function.update K (Λ.lblk k₀) N, ?_, fun c => ?_⟩
-      · change (r.ec k₀).op a.2 * (KFam.listComp (l.map r.ec)).op a.1 = _
-        rw [hK, hN, place1_mul_piKron, hK0, Matrix.mul_one]
-      · by_cases hc : c = Λ.lblk k₀
-        · subst hc
-          exact Or.inr ⟨k₀, List.mem_cons_self, rfl, by rw [Function.update_self]; exact hEC⟩
-        · rw [Function.update_of_ne hc]
-          rcases hKc c with h | ⟨k, hk, hkb, hE⟩
-          · exact Or.inl h
-          · exact Or.inr ⟨k, List.mem_cons_of_mem _ hk, hkb, hE⟩
-  obtain ⟨K, hK, hKc⟩ := key s.toList (Finset.nodup_toList s)
-    (fun k hk => Finset.mem_toList.1 hk) a
-  exact ⟨K, hK, fun c => (hKc c).imp_right fun ⟨k, hk, h⟩ => ⟨k, Finset.mem_toList.1 hk, h⟩⟩
-
+variable {C Λ pin} in
+/-- **Theorem 14.1 with per-block preparation, for the exRecs with few faults of any simulation by
+a code** (Gottesman, Theorem 14.1, eqs. (14.9)–(14.14)): let the \*-decoder be the product of the
+decoders of the blocks, the initial state the encoded input of `C` with the syndromes `σ0` passing
+the `0`-filters, and let the EC gadgets and the gadget of `j` in the realization `r` have the
+gadget properties. Then the exRec of `j` is correct with the input filter
+`freshProj Λ pin j ⊗ (⨂ filters)`, whose two factors act on the blocks of `j` only. -/
+theorem exists_goodData_of_fewFaults {P : MBSim C Λ (fun _ : B => Y) (B → Rb) Le Lg}
+    (hdec : P.dec = Q.gDec B) {σ0 : Matrix (B → Rb) (B → Rb) ℂ}
+    (hinit : P.initState = (Q.gDec B)ᴴ * (vecMulVec C.input (star C.input) ⊗ₖ σ0) * Q.gDec B)
+    (hσf : ∀ b, place1 b (Q.filt 0) * σ0 = σ0) (hff : Λ.FedOrFresh)
+    (hpinH : ∀ b, (pin b).IsHermitian) (hpinP : ∀ b, pin b * pin b = pin b)
+    (hin : ∀ b, place1 b (pin b) *ᵥ C.input = C.input) {Φ : Finset (Site n Lk Le Lg)}
+    (r : P.Realization Φ) {j : Fin (n + 2)} {cut : Lk → Bool} (hc : Λ.FewFaults Φ t j cut)
+    (hEC : ∀ k a, ∃ N, (r.ec k).op a = place1 (Λ.lblk k) N ∧ Q.IsECb t N (ecFaults Φ k).card)
+    (hGa : ∀ a, Q.IsGaMBP t (Λ.blk j) (freshProj Λ pin j) (C.gate j) ((r.gad j).op a)
+      (gadFaults Φ j).card) :
+    ∃ d : MBSim.GoodData P r j cut,
+      Matrix.IsSupportedOn (X := fun _ : B => Lb) d.Pi (Λ.blk j) ∧
+        Matrix.IsSupportedOn (X := fun _ : B => Rb) d.Pf (Λ.blk j) := by
+  have hrect : ∀ a, ∃ A : Matrix (B → Rb) (B → Rb) ℂ,
+      P.dec * (r.rectK j cut).op a * P.decᴴ *
+        (freshProj Λ pin j ⊗ₖ Q.gFilt (Λ.blk j) (Λ.leadFaults Φ j)) =
+          (C.gate j * freshProj Λ pin j) ⊗ₖ A := fun a => by
+    obtain ⟨K, hK, hKc⟩ := r.rectK_op_eq (p := fun _ N s => Q.IsECb t N s) hEC hc a
+    rw [hdec, hK]
+    exact Q.rect_correctP (hGa a.1) hc.1 K hKc
+  choose A hA using hrect
+  refine ⟨{ Pi := freshProj Λ pin j
+            Pf := Q.gFilt (Λ.blk j) (Λ.leadFaults Φ j)
+            Q := fun k => physFilt (fun _ => Q) (Λ.lblk k) 1 (ecFaults Φ k).card
+            Qi := fun b => physFilt (fun _ => Q) b (pin b) 0
+            A := A
+            Pi_herm := freshProj_isHermitian Λ pin hpinH j
+            Pi_idem := freshProj_mul_self Λ pin hpinP j
+            Pi_ne := freshProj_ne_zero Λ pin hin (C.input_ne_zero') j
+            Pf_herm := Q.gFilt_isHermitian _ _
+            Pf_idem := Q.gFilt_mul_self _ _
+            lead := fun k hk => physFilt_lead _ fun a => ?_
+            fresh := fun b _ _ => ?_
+            filt := fun σ hσ hσi => ?_
+            rect := hA }, ?_, Matrix.isSupportedOn_piKron_ite _ _⟩
+  · -- the leading EC gadgets output filtered states (ECRP)
+    obtain ⟨N, hN, h⟩ := hEC k a
+    exact ⟨N, hN, h.ecrp (hc.card_ecFaults_le hk)⟩
+  · -- the fresh filters fix the initial state
+    rw [hinit]
+    exact physFilt_fresh (fun _ => Q) (hpinH b) (by rw [Matrix.mul_vecMulVec, hin b]) (hσf b)
+  · -- the inputs passing the leading and fresh filters decode into the filter of the exRec
+    rw [hdec, freshProj_eq]
+    exact location_fFilt_mul_eq (fun _ => Q) (hff j) pin hσ hσi
+  · change Matrix.IsSupportedOn (X := fun _ : B => Lb) (freshProj Λ pin j) (Λ.blk j)
+    rw [freshProj_eq]
+    exact Matrix.isSupportedOn_piKron_ite (Λ.blk j) fun b => if Λ.Fresh j b then pin b else 1
 
 /-- **Theorem 14.1 with per-block preparation and measurement, for the multi-block simulation by a
 code** (Gottesman, Theorem 14.1, eqs. (14.9)–(14.14), Corollary 14.4, for exRecs of several
@@ -519,161 +441,10 @@ blocks and the fresh filters `place1 b (D† (pin b ⊗ filt 0) D)` on the fresh
 theorem mbSimP_correct (hff : Λ.FedOrFresh) (hpinH : ∀ b, (pin b).IsHermitian)
     (hpinP : ∀ b, pin b * pin b = pin b) (hin : ∀ b, place1 b (pin b) *ᵥ C.input = C.input) :
     (Q.mbSimP C Λ t pin Le Lg).CorrectF
-      (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t) := by
-  intro Φ r j cut hgood
-  have hle : (Λ.W.faultsIn Φ j cut).card ≤ t := by
-    simp only [DagExRec.Wiring.countBad, not_le] at hgood
-    omega
-  set S := Λ.blk j with hS
-  set ins := univ.filter fun k => Λ.W.cons k = j with hins
-  set outs := univ.filter fun k => Λ.W.prod k = j ∧ cut k = false with houts
-  set sk : Lk → ℕ := fun k => (ecFaults Φ k).card with hsk
-  set ρ : B → ℕ := fun b => ∑ k ∈ ins with Λ.lblk k = b, sk k with hρ
-  set s := (gadFaults Φ j).card with hs
-  -- counting the faults of the exRec
-  have hdisj : Disjoint ins outs := by
-    rw [Finset.disjoint_left]
-    intro k hk hk'
-    have h1 := (Finset.mem_filter.1 hk).2
-    have h2 := (Finset.mem_filter.1 hk').2.1
-    have := Λ.prod_lt_cons k
-    rw [h1, h2] at this
-    exact lt_irrefl _ this
-  have hcount : ∑ k ∈ ins, sk k + s + ∑ k ∈ outs, sk k ≤ t := by
-    have h := Λ.W.sum_card_le_card_faultsIn (Φ := Φ) (cut := cut) (ins ∪ outs)
-      (fun k => ecFaults Φ k) (gadFaults Φ j)
-      (fun k hk => by
-        rcases Finset.mem_union.1 hk with hk | hk
-        · exact Or.inl (Finset.mem_filter.1 hk).2
-        · exact Or.inr (Finset.mem_filter.1 hk).2)
-      (fun k _ a ha => (Finset.mem_filter.1 ha).2) (fun a ha => (Finset.mem_filter.1 ha).2)
-    rw [Finset.sum_union hdisj] at h
-    change ∑ k ∈ ins, sk k + ∑ k ∈ outs, sk k + s ≤ _ at h
-    omega
-  have hρsum : ∑ b ∈ S, ρ b = ∑ k ∈ ins, sk k :=
-    Finset.sum_fiberwise_of_maps_to (fun k hk => by
-      have := Λ.lblk_cons k
-      rwa [(Finset.mem_filter.1 hk).2] at this) sk
-  have hsk_le : ∀ k ∈ ins, sk k ≤ t := fun k hk => by
-    have := Finset.single_le_sum (fun k _ => Nat.zero_le (sk k)) hk
-    omega
-  -- the input link of a block
-  have hρk : ∀ k, Λ.W.cons k = j → ρ (Λ.lblk k) = sk k := by
-    intro k hk
-    change ∑ k' ∈ ins with Λ.lblk k' = Λ.lblk k, sk k' = sk k
-    have hmem : k ∈ ins.filter fun k' => Λ.lblk k' = Λ.lblk k :=
-      Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _, hk⟩, rfl⟩
-    refine Finset.sum_eq_single_of_mem k hmem fun k' hk' hne => ?_
-    exfalso
-    obtain ⟨hk'1, hk'2⟩ := Finset.mem_filter.1 hk'
-    exact Λ.lblk_ne_of_live (Λ.live_of_cons_eq (Finset.mem_filter.1 hk'1).2)
-      (Λ.live_of_cons_eq hk) hne hk'2
-  -- a fresh block has no input link
-  have hρfresh : ∀ b, Λ.Fresh j b → ρ b = 0 := by
-    intro b hb
-    refine Finset.sum_eq_zero fun k hk => ?_
-    obtain ⟨hk1, hk2⟩ := Finset.mem_filter.1 hk
-    exact absurd (hk2 ▸ hb) (Λ.not_fresh_lblk (Finset.mem_filter.1 hk1).2)
-  -- the rectangle is correct
-  have hrect : ∀ a, ∃ A : Matrix (B → Rb) (B → Rb) ℂ,
-      Q.gDec B * (r.rectK j cut).op a * (Q.gDec B)ᴴ *
-        (freshProj Λ pin j ⊗ₖ Q.gFilt S ρ) = (C.gate j * freshProj Λ pin j) ⊗ₖ A := by
-    rintro ⟨a₁, a₂⟩
-    obtain ⟨K, hK, hKc⟩ := listK_op_eqP r outs (fun k hk k' hk' hkk' =>
-        Λ.lblk_inj k k' ((Finset.mem_filter.1 hk).2.1.trans (Finset.mem_filter.1 hk').2.1.symm)
-          hkk') a₂
-    have hG := (r.gad_adm j).2 a₁
-    have hρsum' : ∑ b ∈ Λ.blk j, ρ b = ∑ k ∈ ins, sk k := hρsum
-    have hr : ∑ b ∈ Λ.blk j, ρ b + s ≤ t := by omega
-    obtain ⟨A, hA⟩ := Q.rect_correctP hG hr K fun c => by
-      rcases hKc c with h | ⟨k, hk, hkc, hE⟩
-      · exact Or.inl h
-      · refine Or.inr ⟨?_, sk k, ?_, hE⟩
-        · rw [← hkc]
-          have := Λ.lblk_prod k
-          rwa [(Finset.mem_filter.1 hk).2.1] at this
-        · have := Finset.single_le_sum (fun k _ => Nat.zero_le (sk k)) hk
-          omega
-    refine ⟨A, ?_⟩
-    change Q.gDec B * ((r.listK outs).op a₂ * (r.gad j).op a₁) * (Q.gDec B)ᴴ *
-      (freshProj Λ pin j ⊗ₖ Q.gFilt (Λ.blk j) ρ) = _
-    rw [hK]
-    exact hA
-  choose A hA using hrect
-  refine ⟨{ Pi := freshProj Λ pin j
-            Pf := Q.gFilt S ρ
-            Q := fun k => place1 (Λ.lblk k) (Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (sk k)) * Q.D)
-            Qi := fun b => place1 b (Q.Dᴴ * (pin b ⊗ₖ Q.filt 0) * Q.D)
-            A := A
-            Pi_herm := freshProj_isHermitian Λ pin hpinH j
-            Pi_idem := freshProj_mul_self Λ pin hpinP j
-            Pi_ne := freshProj_ne_zero Λ pin hin (C.input_ne_zero') j
-            Pf_herm := Q.gFilt_isHermitian S ρ
-            Pf_idem := Q.gFilt_mul_self S ρ
-            lead := fun k hk => ⟨?_, ?_, ?_⟩
-            fresh := fun b _ _ => ⟨?_, ?_, ?_⟩
-            filt := fun σ hσ hσi => ?_
-            rect := hA }⟩
-  · -- the filter of a leading EC gadget is Hermitian
-    rw [IsHermitian, place1_conjTranspose]
-    congr 1
-    rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_kronecker,
-      conjTranspose_one, (Q.filt_isHermitian _).eq, Matrix.mul_assoc]
-  · exact isSupportedOn_place1 _ _
-  · -- the leading EC gadget outputs filtered states (ECRP)
-    intro a
-    obtain ⟨N, hN, hEC⟩ := (r.ec_adm k).2 a
-    rw [hN, place1_mul]
-    congr 1
-    have hk' : k ∈ ins := Finset.mem_filter.2 ⟨Finset.mem_univ _, hk⟩
-    have h := hEC.ecrp (hsk_le k hk')
-    calc Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (sk k)) * Q.D * N
-        = Q.Dᴴ * (((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (sk k)) * (Q.D * N * Q.Dᴴ)) * Q.D := by
-          simp only [Matrix.mul_assoc, Q.D_isometry, Matrix.mul_one]
-      _ = N := by
-          rw [h]
-          simp only [← Matrix.mul_assoc, Q.D_isometry, Matrix.one_mul]
-          rw [Matrix.mul_assoc, Q.D_isometry, Matrix.mul_one]
-  · -- the fresh filter is Hermitian
-    rw [IsHermitian, place1_conjTranspose]
-    congr 1
-    rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_kronecker,
-      (hpinH b).eq, (Q.filt_isHermitian _).eq, Matrix.mul_assoc]
-  · exact isSupportedOn_place1 _ _
-  · -- the fresh filter fixes the initial state
-    change place1 b (Q.Dᴴ * (pin b ⊗ₖ Q.filt 0) * Q.D) *
-      ((Q.gDec B)ᴴ * (vecMulVec C.input (star C.input) ⊗ₖ Q.synZeroG B) * Q.gDec B) =
-      (Q.gDec B)ᴴ * (vecMulVec C.input (star C.input) ⊗ₖ Q.synZeroG B) * Q.gDec B
-    have hX := Q.gDec_conj_place1_inFilter b (pin b) 0
-    have hQi : place1 b (Q.Dᴴ * (pin b ⊗ₖ Q.filt 0) * Q.D) =
-        (Q.gDec B)ᴴ * (place1 b (pin b) ⊗ₖ place1 b (Q.filt 0)) * Q.gDec B := by
-      rw [← hX]
-      exact eq_conj_of_isometry _ Q.gDec_isometry _
-    have hin' : place1 b (pin b) * vecMulVec C.input (star C.input) =
-        vecMulVec C.input (star C.input) := by
-      rw [Matrix.mul_vecMulVec, hin b]
-    rw [hQi]
-    simp only [Matrix.mul_assoc]
-    rw [← Matrix.mul_assoc (Q.gDec B) (Q.gDec B)ᴴ, Q.gDec_unitary, Matrix.one_mul,
-      ← Matrix.mul_assoc (place1 b (pin b) ⊗ₖ place1 b (Q.filt 0)), ← mul_kronecker_mul, hin',
-      Q.place1_filt_mul_synZeroG]
-  · -- the inputs passing the leading and fresh filters decode into the filter of the exRec
-    rw [freshProj_eq]
-    change ((piKron fun b => if b ∈ S then (if Λ.Fresh j b then pin b else 1) else 1) ⊗ₖ
-      piKron fun b => if b ∈ S then Q.filt (ρ b) else 1) * (Q.gDec B * σ * (Q.gDec B)ᴴ) = _
-    refine piKron_ite_kronecker_mul_eq _ _ fun b hb => ?_
-    rcases hff j b hb with ⟨k, hk, hkb⟩ | hfr
-    · -- a fed block
-      have hnf : ¬ Λ.Fresh j b := hkb ▸ Λ.not_fresh_lblk hk
-      have h1 := congrArg (fun Z => Q.gDec B * Z * (Q.gDec B)ᴴ) (hσ k hk)
-      rw [gDec_conj_mul, gDec_conj_place1_filter] at h1
-      rw [ite_eq_right hnf, place1_one, ← hkb, hρk k hk]
-      exact h1
-    · -- a fresh block
-      have h1 := congrArg (fun Z => Q.gDec B * Z * (Q.gDec B)ᴴ) (hσi b hb hfr)
-      rw [gDec_conj_mul, Q.gDec_conj_place1_inFilter] at h1
-      rw [ite_eq_left hfr, hρfresh b hfr]
-      exact h1
+      (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t) :=
+  fun _ r _ _ hgood => ⟨(Q.exists_goodData_of_fewFaults rfl rfl
+    (fun b => Q.place1_filt_mul_synZeroG b 0) hff hpinH hpinP hin r
+    (Layout.fewFaults_of_not_countBad hgood) (fun k => (r.ec_adm k).2) (r.gad_adm _).2).choose⟩
 
 end Correct
 

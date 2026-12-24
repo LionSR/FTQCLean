@@ -314,21 +314,21 @@ end PlaceRegroup
 
 section OneBlock
 
-variable {Lb Rb W Eb : Type} [Fintype Lb] [DecidableEq Lb] [Fintype Rb] [DecidableEq Rb]
-  [Fintype W] [DecidableEq W] [Fintype Eb] [DecidableEq Eb]
+variable {Lb' Lb Rb W Eb : Type} [Fintype Lb'] [DecidableEq Lb'] [Fintype Lb] [DecidableEq Lb]
+  [Fintype Rb] [DecidableEq Rb] [Fintype W] [DecidableEq W] [Fintype Eb] [DecidableEq Eb]
   {B B' : Type} [Fintype B] [DecidableEq B] [Fintype B'] [DecidableEq B']
 
 /-- **The decoded operator of the compiled circuit** is the product decoder of the blocks
 conjugating the operator regrouped block by block. -/
-theorem dconj_eq (Q : BlockCode (W → Lb) Lb Rb) (eb : B' ≃ B × W) (e₀ : W → Eb)
+theorem dconj_eq (Q : BlockCode (W → Lb) Lb' Rb) (eb : B' ≃ B × W) (e₀ : W → Eb)
     (X : Matrix ((B' → Lb) × (B' → Eb)) ((B' → Lb) × (B' → Eb)) ℂ) :
     dconj Q eb e₀ X = ((piKron fun _ : B => (Q.envExt (W → Eb) e₀).D) *
         X.submatrix (regE eb Lb Eb) (regE eb Lb Eb) *
         (piKron fun _ : B => (Q.envExt (W → Eb) e₀).D)ᴴ).submatrix
-      (BlockCode.pairEquiv B Lb (Rb × (W → Eb))).symm
-      (BlockCode.pairEquiv B Lb (Rb × (W → Eb))).symm := by
+      (BlockCode.pairEquiv B Lb' (Rb × (W → Eb))).symm
+      (BlockCode.pairEquiv B Lb' (Rb × (W → Eb))).symm := by
   have hw : wd Q eb e₀ = (piKron fun _ : B => (Q.envExt (W → Eb) e₀).D).submatrix
-      (BlockCode.pairEquiv B Lb (Rb × (W → Eb))).symm (regE eb Lb Eb).symm := rfl
+      (BlockCode.pairEquiv B Lb' (Rb × (W → Eb))).symm (regE eb Lb Eb).symm := rfl
   rw [dconj, hw, conjTranspose_submatrix]
   conv_lhs => rw [show X = (X.submatrix (regE eb Lb Eb) (regE eb Lb Eb)).submatrix
     (regE eb Lb Eb).symm (regE eb Lb Eb).symm by simp]
@@ -370,15 +370,15 @@ theorem place_regE (eb : B' ≃ B × W) (ι : W ↪ B') (b : B)
 
 /-- **An operator on the systems of the block `b`, placed, in decoded coordinates**, is its
 decoded operator on the block `b`. -/
-theorem dconj_place_single (Q : BlockCode (W → Lb) Lb Rb) (eb : B' ≃ B × W)
+theorem dconj_place_single (Q : BlockCode (W → Lb) Lb' Rb) (eb : B' ≃ B × W)
     (e₀ : W → Eb) (ι : W ↪ B') (b : B) (hι : ∀ w, eb (ι w) = (b, w))
     (N : Matrix ((W → Lb) × (W → Eb)) ((W → Lb) × (W → Eb)) ℂ) :
     dconj Q eb e₀ (place ι N) =
       (BlockCode.place1 b ((Q.envExt (W → Eb) e₀).D * N * (Q.envExt (W → Eb) e₀).Dᴴ)).submatrix
-        (BlockCode.pairEquiv B Lb (Rb × (W → Eb))).symm
-        (BlockCode.pairEquiv B Lb (Rb × (W → Eb))).symm := by
+        (BlockCode.pairEquiv B Lb' (Rb × (W → Eb))).symm
+        (BlockCode.pairEquiv B Lb' (Rb × (W → Eb))).symm := by
   rw [dconj_eq, place_regE eb ι b hι,
-    BlockCode.piKron_place1_conj (Q.envExt (W → Eb) e₀).D_unitary]
+    BlockCode.piKron_place1_conj fun _ => (Q.envExt (W → Eb) e₀).D_unitary]
 
 omit [Fintype Lb] [Fintype Rb] [Fintype W] [DecidableEq W] [Fintype Eb] [Fintype B']
   [DecidableEq B'] [DecidableEq Eb] in
@@ -521,8 +521,9 @@ end DLift
 
 section KitDecoded
 
-variable {A : Alphabet Lb} {W Sc Rb : Type} [Fintype W] [DecidableEq W] [Fintype Rb]
-  [DecidableEq Rb] (K : Kit A W Sc Rb) {Eb : Type} [Fintype Eb] [DecidableEq Eb] {B : Type}
+variable {Lb' : Type} [Fintype Lb'] [DecidableEq Lb'] {A' : Alphabet Lb'} {A : Alphabet Lb}
+  {W Sc Rb : Type} [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb]
+  (K : Kit A' A W Sc Rb) {Eb : Type} [Fintype Eb] [DecidableEq Eb] {B : Type}
   [Fintype B] [DecidableEq B]
 
 /-- **An operator of a gadget alone, placed, in decoded coordinates of all the blocks** is its
@@ -533,7 +534,7 @@ theorem gdec_conj {a : ℕ} (e₀ : W → Eb)
         N.submatrix (regE (Equiv.refl (Fin a × W)) Lb Eb)
           (regE (Equiv.refl (Fin a × W)) Lb Eb) *
         (piKron fun _ : Fin a => (K.code.envExt (W → Eb) e₀).D)ᴴ =
-      (K.gdec N).submatrix (regL (Fin a) W Lb Rb Eb) (regL (Fin a) W Lb Rb Eb) := by
+      (K.gdec N).submatrix (regL (Fin a) W Lb' Rb Eb) (regL (Fin a) W Lb' Rb Eb) := by
   rw [piKron_envExt_D, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv, gdec,
     submatrix_submatrix]
   rfl
@@ -551,10 +552,10 @@ theorem dconj_place_gad {a : ℕ} (e₀ : W → Eb) (pos : Fin a ↪ B)
 /-- **The filters of the blocks of a gadget alone, placed**, are the filters of the blocks of
 the location in decoded coordinates of all the blocks. -/
 theorem dlift_one_kronecker_gFilt {a : ℕ} (e₀ : W → Eb) (pos : Fin a ↪ B) (τ : B → ℕ) :
-    dlift pos ((1 : Matrix (Fin a → Lb) (Fin a → Lb) ℂ) ⊗ₖ
+    dlift pos ((1 : Matrix (Fin a → Lb') (Fin a → Lb') ℂ) ⊗ₖ
         (K.code.gFilt univ (fun c => τ (pos c)) ⊗ₖ
           (1 : Matrix (Fin a × W → Eb) (Fin a × W → Eb) ℂ))) =
-      (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ (K.code.envExt (W → Eb) e₀).gFilt (univ.map pos) τ := by
+      (1 : Matrix (B → Lb') (B → Lb') ℂ) ⊗ₖ (K.code.envExt (W → Eb) e₀).gFilt (univ.map pos) τ := by
   rw [dlift_kronecker, lift_one, ← gFilt_envExt_univ K.code e₀, gFilt_map]
 
 end KitDecoded

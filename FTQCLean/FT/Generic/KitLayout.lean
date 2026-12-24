@@ -29,9 +29,10 @@ open HilbertStrip Compile
 
 namespace Kit
 
-variable {Lb : Type} [Fintype Lb] [DecidableEq Lb] {A : Alphabet Lb} {W Sc Rb : Type}
-  [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] (K : Kit A W Sc Rb)
-  {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A n B M Out)
+variable {Lb' Lb : Type} [Fintype Lb'] [DecidableEq Lb'] [Fintype Lb] [DecidableEq Lb]
+  {A' : Alphabet Lb'} {A : Alphabet Lb} {W Sc Rb : Type}
+  [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] (K : Kit A' A W Sc Rb)
+  {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A' n B M Out)
 
 /-! ### The locations of `FT(C)` of the compiled circuit -/
 
@@ -73,7 +74,7 @@ private theorem val_segOf_ce (x : Fin (K.nc C + 2)) :
   rcases l with ⟨j, i⟩ | ⟨k, i⟩ <;> rfl
 
 /-- The position of the block `pos j c` among the blocks of the location `j` is `c`. -/
-private theorem bidx_pos_eq (j : Fin (n + 2)) (c : Fin (A.ar (C.prog.sh j))) :
+private theorem bidx_pos_eq (j : Fin (n + 2)) (c : Fin (A'.ar (C.prog.sh j))) :
     bidx C j (C.prog.pos j c) = c.val := by
   simp [bidx, (C.prog.pos j).injective.eq_iff, Finset.sum_filter]
 

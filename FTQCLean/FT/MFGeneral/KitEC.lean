@@ -56,25 +56,25 @@ theorem BlockCode.isECd_envExt {Y Lb Rb E : Type} [Fintype Y] [DecidableEq Y] [F
 
 namespace KitCode
 
-variable {A Bt P Rq : Type} [Fintype A] [DecidableEq A] [Fintype Bt] [DecidableEq Bt]
-  [Fintype P] [Fintype Rq] [DecidableEq Rq]
-variable (cp : P ↪ Bt) (hP : Odd (Fintype.card P)) (Cq : BlockCode (A → F2) F2 Rq)
+/-! ### Encoded states of one block -/
 
-/-! ### The EC gadget of a qubit -/
+section Enc
 
-omit [Fintype Rq] in
+variable {A Lb Rq : Type} [Fintype A] [DecidableEq A] [Fintype Lb] [DecidableEq Lb] [Fintype Rq]
+  [DecidableEq Rq] (Cq : BlockCode (A → F2) Lb Rq)
+
 /-- **The encoding of the logical basis states of one block with the syndrome `ρ`** (Gottesman,
 Definition 10.8). -/
-def enc1 (ρ : Rq) : Matrix (A → F2) F2 ℂ := Matrix.of fun q l => star (Cq.D (l, ρ) q)
+def enc1 (ρ : Rq) : Matrix (A → F2) Lb ℂ := Matrix.of fun q l => star (Cq.D (l, ρ) q)
 
 /-- **The logical operators of `𝓛` on one block followed by encodings with syndromes that pass
 the filter `s`**, and their combinations. -/
-def outs1 (pass : ℕ → Rq → Prop) (s : ℕ) (𝓛 : Set (Matrix F2 F2 ℂ)) :
-    Submodule ℂ (Matrix (A → F2) F2 ℂ) :=
+def outs1 (pass : ℕ → Rq → Prop) (s : ℕ) (𝓛 : Set (Matrix Lb Lb ℂ)) :
+    Submodule ℂ (Matrix (A → F2) Lb ℂ) :=
   Submodule.span ℂ {N | ∃ ρ, pass s ρ ∧ ∃ K ∈ 𝓛, N = enc1 Cq ρ * K}
 
 /-- Decoding an encoded operator on one block. -/
-theorem sum_D_mul_enc1_mul (ρ : Rq) (K : Matrix F2 F2 ℂ) (u : F2 × Rq) (l : F2) :
+theorem sum_D_mul_enc1_mul (ρ : Rq) (K : Matrix Lb Lb ℂ) (u : Lb × Rq) (l : Lb) :
     ∑ q, Cq.D u q * (enc1 Cq ρ * K) q l = if u.2 = ρ then K u.1 l else 0 := by
   have h1 : ∀ m, ∑ q, Cq.D u q * enc1 Cq ρ q m = if u = (m, ρ) then 1 else 0 := fun m => by
     have h := congrFun (congrFun Cq.D_unitary u) (m, ρ)
@@ -89,6 +89,14 @@ theorem sum_D_mul_enc1_mul (ρ : Rq) (K : Matrix F2 F2 ℂ) (u : F2 × Rq) (l : 
   rw [sum_eq_single u.1 (fun m _ hm => by
     rw [ite_eq_right fun h => hm h.1.symm, zero_mul]) fun h => absurd (mem_univ _) h]
   by_cases h : u.2 = ρ <;> simp [h]
+
+end Enc
+
+variable {A Bt P Rq : Type} [Fintype A] [DecidableEq A] [Fintype Bt] [DecidableEq Bt]
+  [Fintype P] [Fintype Rq] [DecidableEq Rq]
+variable (cp : P ↪ Bt) (hP : Odd (Fintype.card P)) (Cq : BlockCode (A → F2) F2 Rq)
+
+/-! ### The EC gadget of a qubit -/
 
 /-- The qubits of one block. -/
 abbrev qwX (A Bt : Type) : A ↪ A ⊕ Bt := Function.Embedding.inl

@@ -56,9 +56,10 @@ theorem nFaults_map {m n' : ℕ} (F' : Finset (Fin (n' + 2))) {g : Fin m → Fin
   · rintro ⟨i, hx, rfl⟩
     exact ⟨hx, i, rfl⟩
 
-variable {Lb : Type} [Fintype Lb] [DecidableEq Lb] {A : Alphabet Lb} {W Sc Rb : Type}
-  [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] (K : Kit A W Sc Rb)
-  {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A n B M Out)
+variable {Lb' Lb : Type} [Fintype Lb'] [DecidableEq Lb'] [Fintype Lb] [DecidableEq Lb]
+  {A' : Alphabet Lb'} {A : Alphabet Lb} {W Sc Rb : Type}
+  [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] (K : Kit A' A W Sc Rb)
+  {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A' n B M Out)
   [DecidableEq Out] (t : ℕ) (F' : Finset (Fin (K.nc C + 2)))
 
 /-- The faulty locations, named by the gadgets. -/
@@ -135,11 +136,11 @@ theorem tot_add_card_eF_le (k : Layout.ULink C.blk) (h1 : k.val.1 ∉ Bd K C t F
 
 variable {C} in
 /-- The first location from the time `k` on acting on the block `b` is `u`. -/
-def FU (C : ACircuit A n B M Out) (k : ℕ) (b : B) (u : Fin (n + 2)) : Prop :=
+def FU (C : ACircuit A' n B M Out) (k : ℕ) (b : B) (u : Fin (n + 2)) : Prop :=
   k ≤ u.val ∧ b ∈ C.blk u ∧ ∀ u' : Fin (n + 2), k ≤ u'.val → u' < u → b ∉ C.blk u'
 
 omit [DecidableEq Out] in
-theorem FU.unique {C : ACircuit A n B M Out} {k : ℕ} {b : B} {u u' : Fin (n + 2)}
+theorem FU.unique {C : ACircuit A' n B M Out} {k : ℕ} {b : B} {u u' : Fin (n + 2)}
     (h : FU C k b u) (h' : FU C k b u') : u = u' := by
   rcases lt_trichotomy u u' with hl | he | hl
   · exact absurd h.2.1 (h'.2.2 u h.1 hl)
@@ -147,7 +148,7 @@ theorem FU.unique {C : ACircuit A n B M Out} {k : ℕ} {b : B} {u u' : Fin (n + 
   · exact absurd h'.2.1 (h.2.2 u' h'.1 hl)
 
 omit [DecidableEq Out] in
-theorem FU.of_succ {C : ACircuit A n B M Out} {j : Fin (n + 2)} {b : B} {u : Fin (n + 2)}
+theorem FU.of_succ {C : ACircuit A' n B M Out} {j : Fin (n + 2)} {b : B} {u : Fin (n + 2)}
     (h : FU C (j.val + 1) b u) (hb : b ∉ C.blk j) : FU C j.val b u :=
   ⟨(Nat.le_succ _).trans h.1, h.2.1, fun u' h1 h2 => by
     rcases h1.eq_or_lt with h3 | h3
@@ -155,7 +156,7 @@ theorem FU.of_succ {C : ACircuit A n B M Out} {j : Fin (n + 2)} {b : B} {u : Fin
     · exact h.2.2 u' h3 h2⟩
 
 omit [DecidableEq Out] in
-theorem FU.succ {C : ACircuit A n B M Out} {j : Fin (n + 2)} {b : B} {u : Fin (n + 2)}
+theorem FU.succ {C : ACircuit A' n B M Out} {j : Fin (n + 2)} {b : B} {u : Fin (n + 2)}
     (h : FU C j.val b u) (hb : b ∉ C.blk j) : FU C (j.val + 1) b u := by
   refine ⟨?_, h.2.1, fun u' h1 h2 => h.2.2 u' ((Nat.le_succ _).trans h1) h2⟩
   rcases h.1.eq_or_lt with h3 | h3
@@ -163,11 +164,11 @@ theorem FU.succ {C : ACircuit A n B M Out} {j : Fin (n + 2)} {b : B} {u : Fin (n
   · exact h3
 
 omit [DecidableEq Out] in
-theorem FU.hasNext {C : ACircuit A n B M Out} {j : Fin (n + 2)} {b : B} {u : Fin (n + 2)}
+theorem FU.hasNext {C : ACircuit A' n B M Out} {j : Fin (n + 2)} {b : B} {u : Fin (n + 2)}
     (h : FU C (j.val + 1) b u) : Layout.HasNext C.blk j.val b := ⟨u, h.1, h.2.1⟩
 
 omit [DecidableEq Out] in
-theorem fu_cons {C : ACircuit A n B M Out} (k : Layout.ULink C.blk) :
+theorem fu_cons {C : ACircuit A' n B M Out} (k : Layout.ULink C.blk) :
     FU C (k.val.1.val + 1) k.val.2 (C.layout.W.cons k) := by
   obtain ⟨h1, _, h2⟩ := Layout.nextUse_spec C.blk k.val.1.val k.val.2 k.property.2
   exact ⟨h1, h2, fun u' h3 h4 =>
@@ -184,8 +185,8 @@ def Rk (k : ℕ) (b : B) (r : ℕ) : Prop := ∃ u, FU C k b u ∧ u ∉ Bd K C 
 
 variable {C} in
 /-- The EC gadget of the block `b` after `j` has not run before that of the index `c`. -/
-def Pend (C : ACircuit A n B M Out) (j : Fin (n + 2)) (c : ℕ) (b : B) : Prop :=
-  ∃ c' : Fin (A.ar (C.prog.sh j)), c ≤ c'.val ∧ C.prog.pos j c' = b
+def Pend (C : ACircuit A' n B M Out) (j : Fin (n + 2)) (c : ℕ) (b : B) : Prop :=
+  ∃ c' : Fin (A'.ar (C.prog.sh j)), c ≤ c'.val ∧ C.prog.pos j c' = b
 
 /-- The blocks carrying an operator before the EC gadget of the index `c` after `j`. -/
 def Pj (j : Fin (n + 2)) (c : ℕ) (b : B) : Prop := ¬ Pend C j c b ∧ Pk K C t F' (j.val + 1) b
@@ -196,13 +197,13 @@ def Rj (j : Fin (n + 2)) (c : ℕ) (b : B) (r : ℕ) : Prop :=
     (Pend C j c b ∧ j ∉ Bd K C t F' ∧ r = tot K C F' j)
 
 omit [DecidableEq Out] in
-theorem pend_zero_iff {C : ACircuit A n B M Out} {j : Fin (n + 2)} {b : B} :
+theorem pend_zero_iff {C : ACircuit A' n B M Out} {j : Fin (n + 2)} {b : B} :
     Pend C j 0 b ↔ b ∈ univ.map (C.prog.pos j) := by
   simp [Pend]
 
 omit [DecidableEq Out] in
-theorem pend_succ_iff {C : ACircuit A n B M Out} {j : Fin (n + 2)}
-    {c : Fin (A.ar (C.prog.sh j))} {b : B} :
+theorem pend_succ_iff {C : ACircuit A' n B M Out} {j : Fin (n + 2)}
+    {c : Fin (A'.ar (C.prog.sh j))} {b : B} :
     Pend C j (c.val + 1) b ↔ b ≠ C.prog.pos j c ∧ Pend C j c.val b := by
   constructor
   · rintro ⟨c', hc, rfl⟩
@@ -213,8 +214,8 @@ theorem pend_succ_iff {C : ACircuit A n B M Out} {j : Fin (n + 2)}
     rw [Fin.ext h]
 
 omit [DecidableEq Out] in
-theorem not_pend_top {C : ACircuit A n B M Out} {j : Fin (n + 2)} {b : B} :
-    ¬ Pend C j (A.ar (C.prog.sh j)) b := fun ⟨c', hc, _⟩ => absurd c'.isLt hc.not_gt
+theorem not_pend_top {C : ACircuit A' n B M Out} {j : Fin (n + 2)} {b : B} :
+    ¬ Pend C j (A'.ar (C.prog.sh j)) b := fun ⟨c', hc, _⟩ => absurd c'.isLt hc.not_gt
 
 /-! ### The steps -/
 
@@ -224,7 +225,7 @@ theorem ops_congr {V Mm I : Type} [Fintype V] [DecidableEq V] (D : LocData A V M
   rw [show F = G from funext fun i => propext (h i)]
 
 variable [Inhabited Lb] {K C t F'} (hK : K.IsFT t) (v : ∀ x, A.Ov ((K.cdata C).sh x))
-  {V V' : Submodule ℂ ((B → Lb) → ℂ)}
+  {V V' : Submodule ℂ ((B → Lb') → ℂ)}
 
 include hK in
 /-- **The step of the gadget of `j`** (GPP and GCP). -/
@@ -233,7 +234,7 @@ theorem gad_step (j : Fin (n + 2)) (m : M × (B → Sc))
       ∀ w ∈ V, lift (C.prog.pos j) N *ᵥ w ∈ V')
     {N : Matrix (B × W → Lb) (B × W → Lb) ℂ}
     (hN : N ∈ (K.cdata C).ops (Fc K C F') v (K.gadL C j) m)
-    {x : (B → Lb) × (B → Rb) → ℂ}
+    {x : (B → Lb') × (B → Rb) → ℂ}
     (hx : x ∈ Inv K.code V (Pk K C t F' j.val) (Rk K C t F' j.val)) :
     bdec K.code N *ᵥ x ∈ Inv K.code V' (Pj K C t F' j 0) (Rj K C t F' j 0) := by
   rw [ops_gadL] at hN
@@ -247,7 +248,7 @@ theorem gad_step (j : Fin (n + 2)) (m : M × (B → Sc))
   have hfu : ∀ c, FU C j.val (C.prog.pos j c) j := fun c =>
     ⟨le_rfl, mem_map_of_mem _ (mem_univ c), fun u' h1 h2 => absurd h2 (Fin.not_lt.2 h1)⟩
   by_cases hj : j ∈ Bd K C t F'
-  · have hM := mem_prodSub_single (Fo := (1 : Matrix (Fin (A.ar (C.prog.sh j)) → Rb) _ ℂ))
+  · have hM := mem_prodSub_single (Fo := (1 : Matrix (Fin (A'.ar (C.prog.sh j)) → Rb) _ ℂ))
       (M := bdec K.code N₀) (by rw [one_kronecker_one, Matrix.one_mul])
     refine inv_step (C.prog.pos j) (Fi := 1) (by rwa [one_kronecker_one, Matrix.mul_one])
       (fun u _ => by rw [lift_one, one_mulVec]) (fun o _ f₀ _ w hw => hV _ ?_ w hw) hPj ?_ hx
@@ -276,12 +277,12 @@ theorem gad_step (j : Fin (n + 2)) (m : M × (B → Sc))
 
 include hK in
 /-- **The step of the EC gadget after `j` on its block with index `c`** (ECRP and ECCP). -/
-theorem ec_step (j : Fin (n + 2)) (c : Fin (A.ar (C.prog.sh j))) (m : M × (B → Sc))
-    (hV : j ∈ Bd K C t F' → ∀ (N : Matrix (Fin (A.ar (C.prog.sh j)) → Lb) _ ℂ), ∀ w ∈ V,
+theorem ec_step (j : Fin (n + 2)) (c : Fin (A'.ar (C.prog.sh j))) (m : M × (B → Sc))
+    (hV : j ∈ Bd K C t F' → ∀ (N : Matrix (Fin (A'.ar (C.prog.sh j)) → Lb') _ ℂ), ∀ w ∈ V,
       lift (C.prog.pos j) N *ᵥ w ∈ V)
     {N : Matrix (B × W → Lb) (B × W → Lb) ℂ}
     (hN : N ∈ (K.cdata C).ops (Fc K C F') v (K.ecAtL C j c) m)
-    {x : (B → Lb) × (B → Rb) → ℂ}
+    {x : (B → Lb') × (B → Rb) → ℂ}
     (hx : x ∈ Inv K.code V (Pj K C t F' j c.val) (Rj K C t F' j c.val)) :
     bdec K.code N *ᵥ x ∈ Inv K.code V (Pj K C t F' j (c.val + 1)) (Rj K C t F' j (c.val + 1)) := by
   set b := C.prog.pos j c with hb
@@ -358,32 +359,33 @@ theorem ec_step (j : Fin (n + 2)) (c : Fin (A.ar (C.prog.sh j))) (m : M × (B �
   by_cases hj : j ∈ Bd K C t F'
   · have hM := mem_prodSub_single
       (Fo := K.code.gFilt (univ : Finset Unit) fun _ => #(eF K C F' k))
-      (M := X.submatrix (uE Lb Rb) (uE Lb Rb)) (by
+      (M := X.submatrix (uE Lb' Rb) (uE Lb' Rb)) (by
         rw [one_kronecker_gFilt_unit, submatrix_mul_equiv, hcrp])
     refine inv_step pos (Fi := 1) (by rwa [one_kronecker_one, Matrix.mul_one])
       (fun u _ => by rw [lift_one, one_mulVec]) (fun o _ f₀ _ w hw => ?_)
       (fun b' _ h => hPmono b' h) hR hx
-    let κ : Unit ↪ Fin (A.ar (C.prog.sh j)) := ⟨fun _ => c, fun _ _ _ => rfl⟩
+    let κ : Unit ↪ Fin (A'.ar (C.prog.sh j)) := ⟨fun _ => c, fun _ _ _ => rfl⟩
     have h2 : pos = κ.trans (C.prog.pos j) := rfl
     rw [h2, lift_trans]
     exact hV hj _ w hw
   · obtain ⟨Y, hY⟩ := hEC.eccp (tot K C F' j) (tot_add_card_eF_le K C t F' k hj hu)
+    have : Nonempty Lb' := K.code.nonempty_logical
     have hY2 : K.code.filt #(eF K C F' k) * Y = Y := by
-      refine HilbertStrip.eq_of_kronecker_eq_left (one_ne_zero (α := Matrix Lb Lb ℂ)) ?_
+      refine HilbertStrip.eq_of_kronecker_eq_left (one_ne_zero (α := Matrix Lb' Lb' ℂ)) ?_
       rw [← hY, ← hcrp, Matrix.mul_assoc _ X, hY, ← mul_kronecker_mul, Matrix.one_mul]
-    have hM : X.submatrix (uE Lb Rb) (uE Lb Rb) *
-        ((1 : Matrix (Unit → Lb) (Unit → Lb) ℂ) ⊗ₖ
+    have hM : X.submatrix (uE Lb' Rb) (uE Lb' Rb) *
+        ((1 : Matrix (Unit → Lb') (Unit → Lb') ℂ) ⊗ₖ
           K.code.gFilt (univ : Finset Unit) fun _ => tot K C F' j) ∈
-        prodSub (fun _ : Unit => (1 : Matrix (Unit → Lb) (Unit → Lb) ℂ)) Set.univ
+        prodSub (fun _ : Unit => (1 : Matrix (Unit → Lb') (Unit → Lb') ℂ)) Set.univ
           (K.code.gFilt (univ : Finset Unit) fun _ => #(eF K C F' k)) := by
       rw [one_kronecker_gFilt_unit, submatrix_mul_equiv, hY]
-      have h3 : ((1 : Matrix Lb Lb ℂ) ⊗ₖ Y).submatrix (uE Lb Rb) (uE Lb Rb) =
-          (1 : Matrix (Unit → Lb) (Unit → Lb) ℂ) ⊗ₖ
+      have h3 : ((1 : Matrix Lb' Lb' ℂ) ⊗ₖ Y).submatrix (uE Lb' Rb) (uE Lb' Rb) =
+          (1 : Matrix (Unit → Lb') (Unit → Lb') ℂ) ⊗ₖ
             Y.submatrix (Equiv.funUnique Unit Rb) (Equiv.funUnique Unit Rb) := by
-        rw [← submatrix_one_equiv (Equiv.funUnique Unit Lb)]
+        rw [← submatrix_one_equiv (Equiv.funUnique Unit Lb')]
         rfl
       rw [h3]
-      refine kronecker_mem_prodSub (g := fun _ : Unit => (1 : Matrix (Unit → Lb) _ ℂ)) (o := ())
+      refine kronecker_mem_prodSub (g := fun _ : Unit => (1 : Matrix (Unit → Lb') _ ℂ)) (o := ())
         (Set.mem_univ _) ?_
       rw [gFilt_unit, submatrix_mul_equiv, hY2]
     refine inv_step pos hM (fun u hu => lift_gFilt_mulVec _ _ fun _ =>

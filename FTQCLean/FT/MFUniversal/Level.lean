@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.MFUniversal.Refine
-import FTQCLean.FT.MFUniversal.CompileLevel
+import FTQCLean.FT.ExRec.HilbertCompiledECLevel
 /-!
 # One level of measurement-free fault tolerance under arbitrary block-local CP faults
 

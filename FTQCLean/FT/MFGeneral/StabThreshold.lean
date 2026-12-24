@@ -27,9 +27,10 @@ logical qubit and distance at least `2 t + 1`,
 The classical bits are kept in repetition codes, and the qubits are in the given code at every
 level of the concatenation.
 
-**Scope restriction:** the code has one logical qubit in each block. The gadgets are those of this
-library: magic states are purified by the 15-to-1 distillation, and a gadget has the same number
-of locations for every circuit.
+**Scope restriction:** the code has one logical qubit in each block; a code with more has a subcode
+with one on the same qubits and with a distance not smaller (`StabCode.exists_subcode`). The gadgets
+are those of this library: magic states are purified by the 15-to-1 distillation, and a gadget has
+the same number of locations for every circuit.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Section 15.3.1 (pp. 286–291), Sections 12.2.3, 12.4, 13.3, 13.4, Theorems 10.4,
@@ -46,6 +47,32 @@ open Pauli HilbertStrip SteaneCh Wire KitCode MFGad MFGen MagicRealize CRec MemT
 
 universe u
 
+/-- **The error correction of a stabilizer code satisfies the ECRP and the ECCP** (Gottesman,
+Definitions 10.17, 10.18, Section 12.2.3), for any number of logical qubits in a block. -/
+theorem ecL_sim {ι κ lam Lb : Type} [Fintype ι] [DecidableEq ι] [Fintype lam] [DecidableEq lam]
+    [Fintype Lb] [DecidableEq Lb] {S : StabCode ι} {F : S.Frame lam κ}
+    {z₀ : F.toLogicalFrame.ZeroState} [Fintype κ] [DecidableEq κ] {t : ℕ} (eL : Lb ≃ (lam → F2))
+    {i₀ : ι} (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1)) {θ : Empty → F2} (s : ℕ)
+    (hs : s ≤ t) {r' : ℕ → F2} {M : Matrix (LA ι → F2) (LA ι → F2) ℂ}
+    (h : MRun θ 0 (ecL F wA t ((0, ()), i₀)) s 0 r' M) (ρ : LR κ ι lam) :
+    M * enc1 (lay F z₀ eL) ρ ∈ outs1 (lay F z₀ eL) (lpass F) s Set.univ ∧ ∀ r, r + s ≤ t →
+      lpass F r ρ → M * enc1 (lay F z₀ eL) ρ ∈ outs1 (lay F z₀ eL) (lpass F) s {1} := by
+  refine ⟨?_, fun r hr hρ => ?_⟩
+  · obtain ⟨y, T, hT⟩ := enc1_eq_ket (z₀ := z₀) (eL := eL) ρ
+    rw [hT]
+    exact ES_le_outs1 hF hd hs (ec_any z₀ h hs y T)
+  · exact DS_le_outs1 hF hd hs (ec_good hF hd h hr (enc1_mem_DS hρ))
+
+/-- Operators on the logical qubits of blocks with one logical qubit. -/
+theorem cur_unit {B : Type} (𝓛 : Set (Matrix (B → F2) (B → F2) ℂ)) :
+    cur (Equiv.funUnique Unit F2).symm (Equiv.prodUnique B Unit).symm 𝓛 = 𝓛 := by
+  have h : ∀ l : B → F2,
+      cQ (Equiv.funUnique Unit F2).symm (Equiv.prodUnique B Unit).symm l = l := fun _ => rfl
+  refine (Set.image_congr fun L _ => ?_).trans (Set.image_id 𝓛)
+  ext x y
+  rw [Matrix.submatrix_apply, h, h]
+  rfl
+
 section Kit
 
 variable {ι κ : Type} [Fintype ι] [DecidableEq ι] {S : StabCode ι} (F : S.Frame Unit κ)
@@ -59,8 +86,8 @@ def cL (ι κ : Type) [Fintype ι] [Fintype κ] (t : ℕ) : ℕ :=
 `2 t + 1` (Gottesman, Sections 12.2.3, 12.4, 13.3, 13.4): the gadgets tolerate `t` faults. -/
 noncomputable def frameKit (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1)) : MeasKit t where
   A := LA ι
-  Rq := LR κ ι
-  code := lay F z₀
+  Rq := LR κ ι Unit
+  code := lay F z₀ (Equiv.funUnique Unit F2).symm
   pass := lpass F
   filt_eq _ := rfl
   pass_mono _ _ _ h h' := le_trans h' h
@@ -70,52 +97,61 @@ noncomputable def frameKit (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1)) : Me
     rw [cL]
     omega
   waits r Q hr ρ hρ M hM := lay_waits hF hd r Q hr ρ hρ M hM
-  prog k := prg F t i₀ k
-  prog_length k := (length_prg_le F t i₀ k).trans (by rw [cL]; omega)
-  prog_ok k _ := prg_ok F t i₀ k
-  prog_prepT k hk a := prg_prepT F t i₀ k hk a
-  prog_unique b i j a a' hi hj := prg_unique F t i₀ b i j a a' hi hj
-  prog_pauli b f g := prg_pauli F t i₀ b f g
-  out := prgO F t i₀
-  sim k hk hi hw _ _ _ hT hs _ hρ _ _ h := prg_sim hF hd k hk hi hw hT hs hρ h
+  prog k := prg F t i₀ (Equiv.prodUnique _ Unit).symm k
+  prog_length k := (length_prg_le F t i₀ _ k).trans (by rw [cL]; omega)
+  prog_ok k _ := prg_ok F t i₀ _ k
+  prog_prepT k hk a := prg_prepT F t i₀ _ k hk a
+  prog_unique b i j a a' hi hj := prg_unique F t i₀ _ b i j a a' hi hj
+  prog_pauli b f g := prg_pauli F t i₀ _ b f g
+  out := prgO F t i₀ ()
+  sim k hk hi hw _ _ _ hT hs _ hρ _ _ h := by
+    have h1 := prg_sim (z₀ := z₀) (eL := (Equiv.funUnique Unit F2).symm)
+      (g := (Equiv.prodUnique _ Unit).symm) hF hd k hk hi
+      (fun b => ⟨b, hw.symm ▸ mem_univ b, rfl⟩) hT hs hρ h (v := prgO F t i₀ () _)
+      fun _ _ => rfl
+    rwa [cur_unit] at h1
   ecP := ecL F wA t ((0, ()), i₀)
   ecP_length := (length_ecL_le F wA _).trans (by rw [cL]; omega)
   ecP_ok m hm := (nice_ecL F wA t _ m hm).1
   ecP_prepT a h := (nice_ecL F wA t _ _ h).2 a rfl
-  ec_sim θ s hs r' M h ρ := by
-    refine ⟨?_, fun r hr hρ => ?_⟩
-    · obtain ⟨y, T, hT⟩ := enc1_eq_ket (z₀ := z₀) ρ
-      rw [hT]
-      exact ES_le_outs1 hF hd hs (ec_any z₀ h hs y T)
-    · exact DS_le_outs1 hF hd hs (ec_good hF hd h hr (enc1_mem_DS hρ))
+  ec_sim _ s hs _ _ h ρ := ecL_sim _ hF hd s hs h ρ
 
 end Kit
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {S : StabCode ι} {t : ℕ}
 
-/-- **The data of the gadgets**: a stabilizer code with one logical qubit has logical operators, a
-basis of generators, a table of corrections of least weight and an encoded `|0⟩`. -/
-theorem exists_frame_unit (hk : S.numLogical = 1) :
-    ∃ F : S.Frame Unit (Fin S.rank), F.IsMinWeight ∧ Nonempty F.toLogicalFrame.ZeroState ∧
+/-- **The data of the gadgets**: a stabilizer code with the logical qubits `lam` has logical
+operators, a basis of generators, a table of corrections of least weight and an encoded `|0⟩`. -/
+theorem exists_frame_of_card {lam : Type} [Fintype lam] [Nonempty lam]
+    (hk : Fintype.card lam = S.numLogical) :
+    ∃ F : S.Frame lam (Fin S.rank), F.IsMinWeight ∧ Nonempty F.toLogicalFrame.ZeroState ∧
       Nonempty ι := by
+  classical
   obtain ⟨gen, hgen⟩ := S.exists_isBasis
   obtain ⟨L⟩ := S.exists_logicalFrame
-  let g : Unit → Fin S.numLogical := fun _ => ⟨0, by omega⟩
-  let L' : S.LogicalFrame Unit :=
+  let g : lam ≃ Fin S.numLogical := Fintype.equivFinOfCardEq hk
+  let L' : S.LogicalFrame lam :=
     { xbar := fun j => L.xbar (g j)
       zbar := fun j => L.zbar (g j)
       isHermitian_xbar := fun j => L.isHermitian_xbar (g j)
       isHermitian_zbar := fun j => L.isHermitian_zbar (g j)
       xbar_mem := fun j => L.xbar_mem (g j)
       zbar_mem := fun j => L.zbar_mem (g j)
-      isSymplecticFamily := L.isSymplecticFamily.comp (f := g) fun _ _ _ => rfl
-      card_eq := by rw [hk, Fintype.card_unit] }
+      isSymplecticFamily := L.isSymplecticFamily.comp (f := g) g.injective
+      card_eq := hk }
   obtain ⟨F, -, -, hF⟩ := StabCode.exists_frame hgen L'
   refine ⟨F, hF, F.toLogicalFrame.nonempty_zeroState, ?_⟩
   by_contra h
   have h1 : Fintype.card ι = 0 := Fintype.card_eq_zero_iff.2 (not_nonempty_iff.1 h)
-  rw [StabCode.numLogical, h1] at hk
+  have h2 : 0 < Fintype.card lam := Fintype.card_pos
+  rw [hk, StabCode.numLogical, h1] at h2
   omega
+
+/-- **The data of the gadgets** for a stabilizer code with one logical qubit. -/
+theorem exists_frame_unit (hk : S.numLogical = 1) :
+    ∃ F : S.Frame Unit (Fin S.rank), F.IsMinWeight ∧ Nonempty F.toLogicalFrame.ZeroState ∧
+      Nonempty ι :=
+  exists_frame_of_card (Fintype.card_unit.trans hk.symm)
 
 /-- **The kit of a stabilizer code** with one logical qubit and distance at least `2 t + 1`
 (Gottesman, Chapters 12 and 13): the gadgets `frameKit` for a table of least weight. -/

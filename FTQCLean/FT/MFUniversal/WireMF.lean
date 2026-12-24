@@ -887,7 +887,7 @@ noncomputable def slotK (κ : ℕ → WLoc ECQ2) (kc : DGate B → Fin 7 → WLo
     (Σ v, D.SlotG ECGad.mf v) → WLoc (B × ECQ2)
   | ⟨v, Sum.inl i⟩ => kc (D.kind v) i
   | ⟨v, Sum.inr (m, l)⟩ =>
-    (κ l.val).map ⟨fun q => (D.lay.lblk (D.seg v m), q), fun _ _ h => (Prod.mk.inj h).2⟩
+    (κ l.val).map ⟨fun q => (D.lay.lblk (FTIx.seg D.blk v m), q), fun _ _ h => (Prod.mk.inj h).2⟩
 
 /-- **The measurement-free compiled circuit is a circuit with classical wires** (Gottesman,
 Section 15.3.1): there is a circuit with classical wires on the qubits of `compileMF`, with the
@@ -907,7 +907,7 @@ theorem exists_wspec_compileMF : ∃ Ws : WSpec (B × ECQ2) (D.n1G ECGad.mf) Out
     obtain ⟨h1, h2, h3⟩ := hκ l l.isLt
     simp only [slotK, slotBlkG, slotGateG]
     refine ⟨WLoc.ok_map _ (fun _ => rfl) h1, ?_, KFam.SpanLE.trans
-      (spanLE_liftK (fun q : ECQ2 => (D.lay.lblk (D.seg v m), q)) h3)
+      (spanLE_liftK (fun q : ECQ2 => (D.lay.lblk (FTIx.seg D.blk v m), q)) h3)
       (WLoc.spanLE_liftK_map _ _)⟩
     rw [WLoc.supp_map]
     intro x hx
@@ -933,17 +933,17 @@ theorem exists_wspec_compileMF : ∃ Ws : WSpec (B × ECQ2) (D.n1G ECGad.mf) Out
     obtain ⟨i, hi, hr, hn⟩ := hfr l l.isLt q₀ c₀ hk
     obtain ⟨i', hi'⟩ : ∃ i' : Fin ECGad.mf.N, i'.val = i := ⟨⟨i, by omega⟩, rfl⟩
     refine ⟨(D.locEqG ECGad.mf).symm ⟨v, Sum.inr (m, i')⟩, ?_, ?_, fun l' h1 h2 => ?_⟩
-    · rw [locEqG_symm_val, locEqG_symm_val, slotEG_inr, slotEG_inr]
+    · rw [FTIx.locEq_symm_val, FTIx.locEq_symm_val, FTIx.slotE_inr, FTIx.slotE_inr]
       omega
     · simp only [Equiv.apply_symm_apply, slotK, hi', hr]
       rfl
-    rw [locEqG_symm_val, slotEG_inr] at h1 h2
+    rw [FTIx.locEq_symm_val, FTIx.slotE_inr] at h1 h2
     obtain ⟨l'', hl''⟩ : ∃ l'' : Fin ECGad.mf.N,
-        l''.val = l'.val - (D.startG ECGad.mf v + 7 + ECGad.mf.N * m) :=
+        l''.val = l'.val - (FTIx.start D.blk ECGad.mf.N 6 v + 7 + ECGad.mf.N * m) :=
       ⟨⟨_, by omega⟩, rfl⟩
     have e : l' = (D.locEqG ECGad.mf).symm ⟨v, Sum.inr (m, l'')⟩ := by
       ext
-      rw [locEqG_symm_val, slotEG_inr]
+      rw [FTIx.locEq_symm_val, FTIx.slotE_inr]
       omega
     rw [e]
     simp only [Equiv.apply_symm_apply, slotK, WLoc.supp_map, Finset.mem_map']

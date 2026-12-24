@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitTV.TimelikeLower
+import FTQCLean.FT.CircuitTV.ChainConverse
 
 /-!
 # Lattice surgery needs a merge window of order `d`
@@ -65,19 +66,6 @@ theorem seamCheck_mem_seamBand (hd : 1 ≤ d) {j : ℕ} (hj1 : 1 ≤ j) (hj : j 
   simp only [sRow]
   omega
 
-/-- The `Z`-detectors of the chain are deterministic on the `|0⟩` input of the patches. -/
-theorem detCond_patchZ : ∀ c ∉ chainE d k T m0 m1,
-    DetCond (S := chainSched d k T m0 m1) (patchZ d k).dual (detRow c) :=
-  cut_detCond (patchZ d k).dual fun b hb _ => by
-    rw [LinearCode.dual_dual]; exact Submodule.subset_span ⟨b, hb, rfl⟩
-
-/-- On the data qubits the seam and patch observables are the logical words of the chain. -/
-theorem dataZ_dReg_chainW {M : ℕ} (hd : 1 ≤ d) (hM : Windows k T m0 m1 M) :
-    (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
-      (dReg (S := chainSched d k T m0 m1) (chainW d k T m0 m1 o) 0)) =
-      fun o => dataZ (chainLog d k o) :=
-  funext fun o => by rw [dReg_chainW_zero hd hM]
-
 /-- **The timelike logical of a merge window.** The readout errors of the seam check of seam `j` in
 its window `m0, …, m1`, with `1 ≤ m0` and `m1 < T`, are at distinct locations and form an
 undetectable logical error of the seam outcome; there are `m1 + 1 - m0` of them. -/
@@ -88,8 +76,7 @@ theorem exists_timelike_logical {M : ℕ} (hd : 1 ≤ d) (hM : Windows k T m0 m1
       Set.InjOn (mechLoc (S := (chainSched d k T m0 m1).sh) (T := T)) (G : Set _) ∧
       (memDemTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1)).IsLogical
         (F2.indicator G) ∧ G.card = m1 (j.val + 1) + 1 - m0 (j.val + 1) := by
-  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
-    (fun _ _ => mem_dual_bot_chain _)
+  have hW := chainW_detCond_bot hd hM
   have hwin := hM (j.val + 1) (by omega) (by omega)
   set b := seamCheck d k (j.val + 1) (by omega) with hbdef
   have hzo := zOff_seamCheck (k := k) (m0 := m0) (m1 := m1) hd (j := j.val + 1) (by omega)
@@ -141,8 +128,7 @@ theorem exists_spacelike_logical {M : ℕ} (hd : 1 ≤ d) (hM : Windows k T m0 m
       Set.InjOn (mechLoc (S := (chainSched d k T m0 m1).sh) (T := T)) (G : Set _) ∧
       (memDemTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1)).IsLogical
         (F2.indicator G) ∧ G.card = d := by
-  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
-    (fun _ _ => mem_dual_bot_chain _)
+  have hW := chainW_detCond_bot hd hM
   have ho : dReg (S := chainSched d k T m0 m1) (chainW d k T m0 m1 (.inr 0)) 0 ⬝ᵥ
       F2.indicator (patchCol d k) ≠ 0 := by
     rw [indicator_patchCol, dReg_chainW_zero hd hM]
@@ -222,28 +208,24 @@ theorem chain_window_lower (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1
               (chainLog d k o)) (zeroInput (S := rectSched (chainR d k) d) (T := T)
                 (patchZ d k) (patchZ_le_dual_bot d k)))) := by
   have hw := isLocalStochastic_depolWeight (S := rectSched (chainR d k) d) (T := T) hp0 hp1
-  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
-    (fun _ _ => mem_dual_bot_chain _)
+  have hW := chainW_detCond_bot hd hM
   have hdist := distGE_chainJoint hd hM
   have e := dataZ_dReg_chainW (T := T) hd hM
   obtain ⟨d₀, hup, hlow⟩ := tvR_threshold_depol_logical (patchZ d k) (patchZ_le_dual_bot d k)
     cut_isSub (chainE d k T m0 m1) cut_constAt detCond_patchZ _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le (le_min hd hM1) hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
-  refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec => ?_, fun dec => ?_⟩
-  · have h := hup hψ hnorm hw hp0 hp
-    rwa [e] at h
+  rw [e] at hup hlow
+  refine ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp, fun dec => ?_, fun dec => ?_⟩
   · have hwin := hM (j.val + 1) (by omega) (by omega)
     obtain ⟨G, hG, hlog, hcard⟩ := exists_timelike_logical hd hM j hj0 hj1
     have h := hlow dec hG hlog (k := (m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2 + 1)
       (by rw [hcard]; omega) (by rw [hcard]; omega) hp0 hp1
-    rw [e, hcard] at h
-    exact h
+    rwa [hcard] at h
   · obtain ⟨G, hG, hlog, hcard⟩ := exists_spacelike_logical (T := T) hd hM
     have h := hlow dec hG hlog (k := d / 2 + 1) (by rw [hcard]; omega) (by rw [hcard]; omega)
       hp0 hp1
-    rw [e, hcard] at h
-    exact h
+    rwa [hcard] at h
 
 /-- **The spacelike sandwich for chain surgery with arbitrary merge windows.** For the chain
 surgery of `k + 1` distance-`d` rotated surface-code patches with merge windows of at least
@@ -285,22 +267,19 @@ theorem chain_window_spacelike (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd
               (chainLog d k o)) (zeroInput (S := rectSched (chainR d k) d) (T := T)
                 (patchZ d k) (patchZ_le_dual_bot d k)))) := by
   have hw := isLocalStochastic_depolWeight (S := rectSched (chainR d k) d) (T := T) hp0 hp1
-  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
-    (fun _ _ => mem_dual_bot_chain _)
+  have hW := chainW_detCond_bot hd hM
   have hdist := distGE_chainJoint hd hM
   have e := dataZ_dReg_chainW (T := T) hd hM
   obtain ⟨d₀, hup, hlow⟩ := tvR_threshold_depol_logical (patchZ d k) (patchZ_le_dual_bot d k)
     cut_isSub (chainE d k T m0 m1) cut_constAt detCond_patchZ _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le (le_min hd hM1) hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
-  refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec => ?_⟩
-  · have h := hup hψ hnorm hw hp0 hp
-    rwa [e] at h
-  · obtain ⟨G, hG, hlog, hcard⟩ := exists_spacelike_logical (T := T) hd hM
-    have h := hlow dec hG hlog (k := d / 2 + 1) (by rw [hcard]; omega) (by rw [hcard]; omega)
-      hp0 hp1
-    rw [e, hcard] at h
-    exact h
+  rw [e] at hup hlow
+  refine ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp, fun dec => ?_⟩
+  obtain ⟨G, hG, hlog, hcard⟩ := exists_spacelike_logical (T := T) hd hM
+  have h := hlow dec hG hlog (k := d / 2 + 1) (by rw [hcard]; omega) (by rw [hcard]; omega)
+    hp0 hp1
+  rwa [hcard] at h
 
 /-- **Surface-code memory for any number of rounds.** For the `T`-round memory of the
 distance-`d` rotated surface code under location-wise depolarizing noise of strength `p ∈ [0, 1]`,

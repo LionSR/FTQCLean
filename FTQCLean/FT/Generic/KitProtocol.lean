@@ -54,16 +54,25 @@ structure KSpec (A : Alphabet Lb) (Out : Type) where
 
 attribute [instance] KSpec.fB KSpec.dB KSpec.neB KSpec.fM KSpec.dM
 
-variable {A : Alphabet Lb} {W Sc Rb : Type} [Fintype W] [DecidableEq W] [Fintype Rb]
-  [DecidableEq Rb] [Inhabited Lb] [Nonempty W] [Fintype Sc] [DecidableEq Sc]
-  (K : Kit A W Sc Rb) {Out : Type} [Fintype Out] [DecidableEq Out] {t : ℕ}
+section Simulation
 
-/-- **The simulation of a circuit over the alphabet**: the circuit compiled from the kit. -/
-noncomputable def ftSpec (s : KSpec A Out) : KSpec A Out where
+variable {Lb' : Type} [Fintype Lb'] [DecidableEq Lb'] {A' : Alphabet Lb'} {A : Alphabet Lb}
+  {W Sc Rb : Type} [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] [Nonempty W]
+  [Fintype Sc] [DecidableEq Sc] {Out : Type}
+
+/-- **The simulation of a circuit over the alphabet `A'`** of a kit: the circuit compiled from the
+kit, over the alphabet `A` of the gadgets. -/
+noncomputable def ftSpec (K : Kit A' A W Sc Rb) (s : KSpec A' Out) : KSpec A Out where
   n := K.nc s.circ
   B := s.B × W
   M := s.M × (s.B → Sc)
   circ := K.compile s.circ
+
+end Simulation
+
+variable {A : Alphabet Lb} {W Sc Rb : Type} [Fintype W] [DecidableEq W] [Fintype Rb]
+  [DecidableEq Rb] [Inhabited Lb] [Nonempty W] [Fintype Sc] [DecidableEq Sc]
+  (K : Kit A A W Sc Rb) {Out : Type} [Fintype Out] [DecidableEq Out] {t : ℕ}
 
 /-- **The protocol of a fault-tolerant kit** (Gottesman, Definitions 10.5, 10.6): the circuits
 over the alphabet, each simulated by the circuit compiled from the kit, which is a level

@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.MFUniversal.GadSpec
+import FTQCLean.FT.MFUniversal.GadColumns
 import FTQCLean.FT.MFUniversal.GadECQ
 import FTQCLean.FT.MFUniversal.GadECB
 import FTQCLean.FT.ExRec.HilbertMemoryVPrepOutput
@@ -31,7 +31,7 @@ transversal `CNOT` keeps the logical value of the data and copies it onto the an
 (`cstage`); the records and their Hamming decodings add the decoded ancilla to every bit of the
 classical block, all but one with one fault (`tstage`). The decoded entries of the gadget are
 read off the rows of the decoders of the two codes (`fDec_conj_gOp_apply`), whose filters are
-diagonal in decoded coordinates (`one_kronecker_fFilt_eq_diag`).
+diagonal in decoded coordinates (`one_kronecker_fFilt_eq_diagonal`).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Section 15.3.1 (pp. 286–290, Figures 15.4, 15.5), Definitions 10.10, 10.11,
@@ -455,7 +455,6 @@ theorem add_const_mem_codeSpace {ψ : (Fin 7 → F2) → ℂ} (hψ : ψ ∈ Stea
     show P.z ⬝ᵥ (t + (fun _ => l) + P.x) = P.z ⬝ᵥ (t + P.x) + P.z ⬝ᵥ (fun _ => l) by
       rw [add_right_comm, dotProduct_add], hz, add_zero]
 
-
 /-- The parity of a repeated bit is that bit. -/
 theorem parity_const : ∀ l : F2, parity (fun _ : Fin 7 => l) = l := by decide
 
@@ -541,7 +540,6 @@ theorem sxV1_le_supp : sxV1 ≤ suppSub fun m => ∃ p z, IsSx (Function.update 
   rw [sxInd] at h
   exact ⟨p, z, by by_contra hc; exact h (ite_eq_right hc)⟩
 
-
 /-- A diagonal operator on one qubit multiplies the amplitudes by a function of that qubit. -/
 theorem actQ_diagonal (k : Fin 7) (m : F2 → ℂ) (φ : (Fin 7 → F2) → ℂ) :
     actQ k (Matrix.diagonal m) φ = fun d => m (d k) * φ d := by
@@ -581,7 +579,6 @@ theorem mul_actQ_shift_mem {χ : (Fin 7 → F2) → ℂ} (hχ : χ ∈ Steane713
   convert this using 1
   funext d
   simp [mul_comm]
-
 
 /-- The words near the logical value `l` within `r` errors, on the support of a Steane state. -/
 def nearSet (l : F2) (r : ℕ) (d : Fin 7 → F2) : Prop :=
@@ -684,7 +681,6 @@ theorem permM_mulVec_of_invol {α : Type} [Fintype α] [DecidableEq α] {g : α 
     rw [ite_eq_right fun h => hb (by rw [h, hg]), zero_mul]) (fun h => absurd (mem_univ _) h),
     ite_eq_left (hg x).symm, one_mul]
 
-
 /-- A vector whose data slices vanish outside `C` vanishes where the data word is outside `C`. -/
 theorem near_of_cyl [Fintype W] {q : W} {C : (Fin 7 → F2) → Prop}
     {P : Submodule ℂ ((Fin 7 → F2) → ℂ)} (hP : P ≤ suppSub C) {ψ : (W × ECQ2 → F2) → ℂ}
@@ -735,7 +731,6 @@ theorem cn_ideal_mem [Fintype W] {q : W} {P : Submodule ℂ ((Fin 7 → F2) → 
     rw [sxInd] at h
     by_contra hc
     exact h (ite_eq_right hc)
-
 
 /-- A word in a coset `l` of the dual Hamming code is a Hamming codeword decoding to `l`. -/
 theorem decodeBit_of_isSx_add_const {d : Fin 7 → F2} {l : F2} (h : IsSx (d + fun _ => l)) :
@@ -831,7 +826,6 @@ theorem cn_faultV_mem [Fintype W] {q : W} {l : F2} {v : (W × ECQ2 → F2) → �
     rwa [show s + datW q x + (wordW q 1 x + datW q x + s) = wordW q 1 x from
       funext fun i => f2_add_cancel3 _ _ _] at h3
 
-
 /-- **The transversal `CNOT` with one faulty column after a fault-free verified ancilla**: the
 faulty column acts on the data qubit `i₀` and the ancilla qubit `i₀` only. -/
 theorem cn_faultCn_mem [Fintype W] {q : W} {l : F2} {i₀ : Fin 7}
@@ -877,7 +871,6 @@ theorem cn_faultCn_mem [Fintype W] {q : W} {l : F2} {i₀ : Fin 7}
       exact f2_add_eq_of_eq _ _ _ this hd
     rw [hanc]
     exact decodeBit_update hca hda i₀ _
-
 
 /-- The `CNOT` of the column `i` from the data qubit to the ancilla qubit of the block `q`. -/
 noncomputable def cnM [Fintype W] (q : W) (i : Fin 7) : Matrix (W × ECQ2 → F2) (W × ECQ2 → F2) ℂ :=
@@ -962,7 +955,6 @@ theorem prodUpTo_eq_mul_update {X : Type} [Fintype X] [DecidableEq X]
     · rw [prodUpTo_eq_mul_update (by omega) fun t ht => hc t (by omega),
         Function.update_of_ne (Ne.symm hkn), ← Matrix.mul_assoc, ← Matrix.mul_assoc,
         (hc n (by omega)).symm.eq]
-
 
 /-- Different columns of the transversal `CNOT` act on disjoint wires. -/
 theorem disjoint_cnSupp (q : W) {i t : Fin 7} (h : i ≠ t) :
@@ -2398,91 +2390,6 @@ theorem one_kronecker_filt_ecQ (e₀ : ECQ2 → Eb) (m : ℕ) :
     Pauli.syndromeFilter, Matrix.one_apply, diagonal_apply, sPass]
   split_ifs <;> simp_all
 
-omit [Fintype W] in
-/-- The locations of the gadget of a location act on the blocks of its wires. -/
-theorem supp_gad_subset (k : WLoc W) (l : ℕ) :
-    ((mfGad W).gad k l).supp ⊆ k.supp ×ˢ univ := by
-  change ((gadL k).getD l (WLoc.idle ∅)).supp ⊆ _
-  rcases getD_mem_or (gadL k) l (WLoc.idle ∅) with h | h
-  · exact supp_subset_of_mem_gadL h
-  · rw [h]
-    exact Finset.empty_subset _
-
-/-- **The gadget of a location acts, grouped by block, on the blocks of the location.** -/
-theorem isSupportedOn_gOp_chain_gad (k : WLoc W)
-    (f : ℕ → KFam ((W × ECQ2 → F2) × (W × ECQ2 → Eb))) (a0 N : ℕ)
-    (hloc : ∀ l ≤ N, ∀ x, IsBlockLocal ((f (a0 + l)).op x) ((mfGad W).gad k l).supp)
-    (p : (KFam.chain f a0 (N + 1)).idx) :
-    Matrix.IsSupportedOn (X := fun _ : W => (ECQ2 → F2) × (ECQ2 → Eb))
-      (CompiledEC.gOp ((KFam.chain f a0 (N + 1)).op p)) k.supp :=
-  CompiledEC.isSupportedOn_gOp (T := k.supp ×ˢ univ)
-    (DepthOne.isBlockLocal_chain f a0 (N + 1)
-      (fun i hi x => Matrix.IsSupportedOn.mono (hloc i (by omega) x) (supp_gad_subset k i))
-      _ le_rfl p)
-    fun x hx => (Finset.mem_product.1 hx).1
-
-/-- **The filters of several blocks, each diagonal in decoded coordinates, are diagonal.** -/
-theorem one_kronecker_fFilt_eq_diag {B Y Lb Rb : Type} [Fintype B] [DecidableEq B]
-    [Fintype Y] [DecidableEq Y] [Fintype Lb] [DecidableEq Lb] [Fintype Rb] [DecidableEq Rb]
-    (Q : B → BlockCode Y Lb Rb) (S : Finset B) (P : B → ℕ → Lb × Rb → Prop)
-    [∀ b m x, Decidable (P b m x)]
-    (hP : ∀ b ∈ S, ∀ m, (1 : Matrix Lb Lb ℂ) ⊗ₖ (Q b).filt m =
-      diagonal fun x => if P b m x then 1 else 0) (r : B → ℕ) :
-    (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ BlockCode.fFilt Q S r =
-      diagonal fun u => if ∀ b ∈ S, P b (r b) (u.1 b, u.2 b) then 1 else 0 := by
-  rw [BlockCode.one_kronecker_fFilt]
-  have hd : ∀ b, (1 : Matrix Lb Lb ℂ) ⊗ₖ (if b ∈ S then (Q b).filt (r b) else 1) =
-      diagonal fun x => if b ∈ S → P b (r b) x then 1 else 0 := by
-    intro b
-    by_cases hb : b ∈ S
-    · simp only [hb, ↓reduceIte, true_imp_iff]
-      exact hP b hb (r b)
-    · simp only [hb, ↓reduceIte, false_imp_iff, one_kronecker_one, diagonal_one]
-  simp only [hd]
-  ext u u'
-  simp only [submatrix_apply, piKron_apply, diagonal_apply]
-  by_cases huu : u = u'
-  · subst huu
-    simp only [↓reduceIte]
-    rw [Fintype.prod_boole]
-    simp only [Equiv.arrowProdEquivProdArrow, Equiv.coe_fn_symm_mk]
-  · rw [ite_eq_right huu]
-    have : ∃ b, (Equiv.arrowProdEquivProdArrow B (fun _ => Lb) (fun _ => Rb)).symm u b ≠
-        (Equiv.arrowProdEquivProdArrow B (fun _ => Lb) (fun _ => Rb)).symm u' b := by
-      by_contra hc
-      push Not at hc
-      exact huu ((Equiv.arrowProdEquivProdArrow B _ _).symm.injective (funext hc))
-    obtain ⟨b, hb⟩ := this
-    exact Finset.prod_eq_zero (Finset.mem_univ b) (ite_eq_right hb)
-
-/-- **An operator on blocks that moves the logical values by `π`, acting on the blocks of `T`,
-is a sum over the values of `T` of the gate `π` reading them, times operators on the
-syndromes.** -/
-theorem exists_eq_sum_permM_projOn_of_isBlockLocal {R : Type} {T : Finset W}
-    {π : (W → F2) → W → F2} (hπoff : ∀ x w, w ∉ T → π x w = x w)
-    (hπon : ∀ x x', (∀ w ∈ T, x w = x' w) → ∀ w ∈ T, π x w = π x' w)
-    {M : Matrix ((W → F2) × (W → R)) ((W → F2) × (W → R)) ℂ} (hM : IsBlockLocal M T)
-    (hz : ∀ u' u, u'.1 ≠ π u.1 → M u' u = 0) :
-    ∃ A : Lab T → Matrix (W → R) (W → R) ℂ,
-      M = ∑ s, (DepthOne.permM π * projOn T s) ⊗ₖ A s := by
-  refine ⟨fun s => Matrix.of fun ρ' ρ => M (π s.val, ρ') (s.val, ρ), ?_⟩
-  ext ⟨x', ρ'⟩ ⟨x, ρ⟩
-  rw [Matrix.sum_apply]
-  simp only [kroneckerMap_apply, of_apply, projOn, mul_diagonal, DepthOne.permM_apply]
-  rw [Finset.sum_eq_single (labOf T x) (fun s _ hs => by rw [ite_eq_right (Ne.symm hs)]; simp)
-    (fun h => absurd (Finset.mem_univ _) h), ite_eq_left rfl, mul_one]
-  by_cases hx : x' = π x
-  · subst hx
-    rw [ite_eq_left rfl, one_mul]
-    set x₀ := (labOf T x).val
-    have hx₀ : ∀ w ∈ T, x w = x₀ w := fun w hw => (ite_eq_left hw).symm
-    exact hM.apply_eq (σ := fun w => (π x w, ρ' w)) (τ := fun w => (x w, ρ w))
-      (σ' := fun w => (π x₀ w, ρ' w)) (τ' := fun w => (x₀ w, ρ w))
-      (fun v hv => by rw [hπon x x₀ hx₀ v hv]) (fun v hv => by rw [hx₀ v hv])
-      fun v hv => by rw [hπoff x v hv, hπoff x₀ v hv]; simp
-  · rw [ite_eq_right hx, zero_mul]
-    exact hz (x', ρ') (x, ρ) hx
-
 omit [Fintype W] [DecidableEq W] in
 /-- The code of a block with environments. -/
 theorem codeE_eq {bit : W → Bool} (e : W × ECQ2 → Eb) {w : W} {b : Bool} (h : bit w = b) :
@@ -2511,7 +2418,7 @@ theorem gadOK_copy {bit : W → Bool} (q c : W) (h : (WLoc.copy q c).Ok bit) :
   set X := BlockCode.fDec Q * CompiledEC.gOp Ch * (BlockCode.fDec Q)ᴴ with hXdef
   have hsupp : Matrix.IsSupportedOn (X := fun _ : W => (ECQ2 → F2) × (ECQ2 → Eb))
       (CompiledEC.gOp Ch) {q, c} :=
-    isSupportedOn_gOp_chain_gad (WLoc.copy q c) f a0 _ hloc p
+    isSupportedOn_gOp_gad (WLoc.copy q c) f a0 _ hloc p
   have hX : IsBlockLocal X {q, c} := BlockCode.isBlockLocal_fDec_conj Q hsupp
   have hM : (mfGad W).M + 1 = vList.length + 113 := by
     change vList.length + 112 + 1 = vList.length + 113
@@ -2529,7 +2436,7 @@ theorem gadOK_copy {bit : W → Bool} (q c : W) (h : (WLoc.copy q c).Ok bit) :
       Submodule.span ℂ (prodSet (aSet (WLoc.copy q c) F) (vList.length + 113)) by rw [hM]] at hN
     have hφ := star_dRow_mem (Eb := Eb) hq hc hpq hpc
     exact sum_dRow_mul_eq_zero hq hc (mulVec_mem_of_mem_span_copy hqc hr hN hφ.1 hφ.2) hbad
-  have hfilt := one_kronecker_fFilt_eq_diag Q {q, c} (cpPass q) (fun b hb m => by
+  have hfilt := one_kronecker_fFilt_eq_diagonal Q {q, c} (cpPass q) (fun b hb m => by
     rcases Finset.mem_insert.1 hb with h | h
     · classical
       rw [h, show Q q = _ from codeE_eq e hq, one_kronecker_filt_ecQ]
@@ -2577,7 +2484,7 @@ theorem gadOK_copy {bit : W → Bool} (q c : W) (h : (WLoc.copy q c).Ok bit) :
         (X * ((1 : Matrix (W → F2) (W → F2) ℂ) ⊗ₖ BlockCode.fFilt Q {q, c} r)) {q, c} :=
       hX.mul (isBlockLocal_kronecker (Matrix.isSupportedOn_one _)
         (BlockCode.fFilt_supp Q _ r))
-    refine exists_eq_sum_permM_projOn_of_isBlockLocal (π := cnotMap q c)
+    refine exists_eq_sum_permM_projOn (π := cnotMap q c)
       (fun x w hw => ?_) (fun x x' hxx w hw => ?_) hMl fun u' u hne => ?_
     · exact Function.update_of_ne (fun h => hw (by simp [h])) _ _
     · rcases Finset.mem_insert.1 hw with h | h

@@ -538,7 +538,7 @@ theorem gcp0_place1 {U : Matrix Lb Lb ℂ} {N : Matrix Y Y ℂ} {A : Matrix Rb R
     Gcp0 Q {b} (place1 b U) (place1 b N) := by
   refine ⟨piKron (Function.update (fun c => if c ∈ ({b} : Finset B) then Q.filt 0 else 1)
     b A), ?_⟩
-  rw [gDec_conj, one_kronecker_gFilt, piKron_place1_conj Q.D_unitary, submatrix_mul_equiv,
+  rw [gDec_conj, one_kronecker_gFilt, piKron_place1_conj fun _ => Q.D_unitary, submatrix_mul_equiv,
     place1_mul_piKron, place1, ← piKron_kronecker_submatrix]
   congr 2
   funext c
@@ -666,8 +666,8 @@ def colM (b : B) (o : F2) (Fs : Finset (Fin 7)) (i : Fin 7) :
   {N | ∃ K : Matrix F2 F2 ℂ, (i ∈ Fs ∨ K = projF2 o) ∧ N = place1 b (place1 i K)}
 
 theorem one_mem_partM (b : B) (w : Fin 7 → F2) (Fs : Finset (Fin 7)) : 1 ∈ partM b w Fs 0 :=
-  ⟨fun _ => 1, fun _ _ => rfl, fun i hi => absurd hi (Nat.not_lt_zero _), by
-    rw [piKron_one, place1_one]⟩
+  one_mem_partCols (φ := fun W => place1 b (piKron W)) (by rw [piKron_one, place1_one])
+    (fun i K => K = projF2 (w i)) Fs
 
 theorem partM_congr {b : B} {w w' : Fin 7 → F2} {Fs : Finset (Fin 7)} {m : ℕ}
     (h : ∀ i : Fin 7, i.val < m → w i = w' i) : partM b w Fs m = partM b w' Fs m := by
@@ -679,20 +679,9 @@ theorem partM_congr {b : B} {w w' : Fin 7 → F2} {Fs : Finset (Fin 7)} {m : ℕ
     exact ⟨W, h1, fun i hi hF => (h2 i hi hF).trans (by rw [h i hi]), rfl⟩
 
 theorem colM_mul_partM (b : B) (w : Fin 7 → F2) (Fs : Finset (Fin 7)) (i : Fin 7) :
-    colM b (w i) Fs i * partM b w Fs i.val ⊆ partM b w Fs (i.val + 1) := by
-  rintro _ ⟨_, ⟨K, hK, rfl⟩, _, ⟨W, hW1, hW2, rfl⟩, rfl⟩
-  refine ⟨Function.update W i K, fun l hl => ?_, fun l hl hlF => ?_, ?_⟩
-  · have hli : l ≠ i := fun h => by subst h; omega
-    rw [Function.update_of_ne hli]
-    exact hW1 l (by omega)
-  · by_cases hli : l = i
-    · subst hli
-      rw [Function.update_self]
-      exact hK.resolve_left hlF
-    · rw [Function.update_of_ne hli]
-      exact hW2 l (by have : l.val ≠ i.val := fun h => hli (Fin.ext h); omega) hlF
-  · change place1 b (place1 i K) * place1 b (piKron W) = _
-    rw [place1_mul, place1_mul_piKron, hW1 i le_rfl, Matrix.mul_one]
+    colM b (w i) Fs i * partM b w Fs i.val ⊆ partM b w Fs (i.val + 1) :=
+  oneCol_mul_partCols (φ := fun W => place1 b (piKron W))
+    (fun V W => by rw [place1_mul, piKron_mul]) (fun i K => K = projF2 (w i)) Fs i
 
 /-- **Every operator in the span of the complete measurement gadgets with at most one faulty
 column satisfies the GCP on fresh inputs** for the projector of the decoded outcome. -/
@@ -873,12 +862,8 @@ theorem seg_ctl (j : Fin (n + 2)) {S : Finset B} {f : (B → F2) → DGate B}
     change tsl e e' (((r.toRealization.locN (7 * j.val + m)).fam _).op k *
       ((CKFam.chain r.toRealization.locN (7 * j.val) m).fam mr).op p) ∈ _
     rw [tsl_mul]
-    refine Submodule.sum_mem _ fun e'' _ => ?_
-    have h5 := h4 e e''
-    rw [h1] at h5
-    have h := Submodule.mul_mem_mul h5 (h2 e'' e')
-    rw [Submodule.span_mul_span] at h
-    exact Submodule.span_mono (colOps_mul_partGad _ _ ⟨m, by omega⟩) h
+    exact sum_mul_mem_span (colOps_mul_partGad _ _ ⟨m, by omega⟩) (fun e'' => h1 ▸ h4 e e'')
+      fun e'' => h2 e'' e'
 
 /-- **The measurement gadget**: no slot of another block changes, and the environment slices are
 partial measurement gadgets for the raw bits written in the memory. -/

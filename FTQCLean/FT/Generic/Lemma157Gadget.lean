@@ -383,13 +383,14 @@ end Prog
 
 section KitGad
 
-variable {Lb : Type} [Fintype Lb] [DecidableEq Lb] {A : Alphabet Lb} {W Sc Rb : Type}
+variable {Lb' Lb : Type} [Fintype Lb'] [DecidableEq Lb'] [Fintype Lb] [DecidableEq Lb]
+  {A' : Alphabet Lb'} {A : Alphabet Lb} {W Sc Rb : Type}
   [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb]
 
 /-- **An operator on the systems of the blocks `α` in decoded coordinates.** -/
-noncomputable def bdec {α : Type} [Fintype α] [DecidableEq α] (Q : BlockCode (W → Lb) Lb Rb)
+noncomputable def bdec {α : Type} [Fintype α] [DecidableEq α] (Q : BlockCode (W → Lb) Lb' Rb)
     (N : Matrix (α × W → Lb) (α × W → Lb) ℂ) :
-    Matrix ((α → Lb) × (α → Rb)) ((α → Lb) × (α → Rb)) ℂ :=
+    Matrix ((α → Lb') × (α → Rb)) ((α → Lb') × (α → Rb)) ℂ :=
   gd Q (Equiv.refl (α × W)) * N * (gd Q (Equiv.refl (α × W)))ᴴ
 
 /-- An operator with a trivial environment read without it. -/
@@ -428,7 +429,7 @@ theorem strip_mem_prodSub {L S O : Type} [Fintype O] [Fintype S] {g : O → Matr
     simp only [strip, submatrix_apply, Matrix.sum_apply]
     rfl
 
-variable [Inhabited Lb] (K : Kit A W Sc Rb) {t : ℕ}
+variable [Inhabited Lb] (K : Kit A' A W Sc Rb) {t : ℕ}
 
 /-- **The GPP and the GCP for every fault run of a gadget** (Gottesman, Definitions 10.10, 10.11,
 in the form used in Lemma 15.7): on the inputs passing the filters `ρ c` of its blocks,
@@ -436,28 +437,28 @@ in the form used in Lemma 15.7): on the inputs passing the filters `ρ c` of its
 coordinates, a combination of the Kraus operators of the simulated location with the decoded
 visible outcome, times operators on the syndromes with outputs passing the
 `(∑ c, ρ c + #F)`-filters. -/
-theorem GadFTAt.mem_prodSub {σ : A.Sh} {p : A.P σ} (hK : K.GadFTAt t σ p)
+theorem GadFTAt.mem_prodSub {σ : A'.Sh} {p : A'.P σ} (hK : K.GadFTAt t σ p)
     {F : Finset (Fin (K.ng σ + 2))} (v : ∀ i, A.Ov ((K.gadAt σ p).sh i))
-    (s : Fin (A.ar σ) → Sc) (ρ : Fin (A.ar σ) → ℕ) (hρ : ∑ c, ρ c + #F ≤ t)
-    {N : Matrix (Fin (A.ar σ) × W → Lb) (Fin (A.ar σ) × W → Lb) ℂ}
+    (s : Fin (A'.ar σ) → Sc) (ρ : Fin (A'.ar σ) → ℕ) (hρ : ∑ c, ρ c + #F ≤ t)
+    {N : Matrix (Fin (A'.ar σ) × W → Lb) (Fin (A'.ar σ) × W → Lb) ℂ}
     (hN : N ∈ (K.gadAt σ p).data.ops (· ∈ F) v (List.finRange _) s) :
-    bdec K.code N * ((1 : Matrix (Fin (A.ar σ) → Lb) (Fin (A.ar σ) → Lb) ℂ) ⊗ₖ
+    bdec K.code N * ((1 : Matrix (Fin (A'.ar σ) → Lb') (Fin (A'.ar σ) → Lb') ℂ) ⊗ₖ
         K.code.gFilt univ ρ) ∈
-      prodSub (A.gate σ p)
-        {o | A.vis σ o = K.fin σ ((K.gadAt σ p).data.memL v (List.finRange _) s)}
+      prodSub (A'.gate σ p)
+        {o | A'.vis σ o = K.fin σ ((K.gadAt σ p).data.memL v (List.finRange _) s)}
         (K.code.gFilt univ fun _ => ∑ c, ρ c + #F) := by
   classical
-  set P : Matrix ((Fin (A.ar σ) → Lb) × (Fin (A.ar σ) → Rb)) _ ℂ :=
-    (1 : Matrix (Fin (A.ar σ) → Lb) (Fin (A.ar σ) → Lb) ℂ) ⊗ₖ K.code.gFilt univ ρ with hP
-  let φ : Matrix (Fin (A.ar σ) × W → Lb) (Fin (A.ar σ) × W → Lb) ℂ →ₗ[ℂ]
-      Matrix ((Fin (A.ar σ) → Lb) × (Fin (A.ar σ) → Rb)) _ ℂ :=
+  set P : Matrix ((Fin (A'.ar σ) → Lb') × (Fin (A'.ar σ) → Rb)) _ ℂ :=
+    (1 : Matrix (Fin (A'.ar σ) → Lb') (Fin (A'.ar σ) → Lb') ℂ) ⊗ₖ K.code.gFilt univ ρ with hP
+  let φ : Matrix (Fin (A'.ar σ) × W → Lb) (Fin (A'.ar σ) × W → Lb) ℂ →ₗ[ℂ]
+      Matrix ((Fin (A'.ar σ) → Lb') × (Fin (A'.ar σ) → Rb)) _ ℂ :=
     { toFun := fun N => bdec K.code N * P
       map_add' := fun N N' => by simp only [bdec, Matrix.mul_add, Matrix.add_mul]
       map_smul' := fun c N => by
         simp only [bdec, Matrix.mul_smul, Matrix.smul_mul, RingHom.id_apply] }
   refine (K.gadAt σ p).ops_le_of_forall_real F (fun _ => K.s0) v s
-    ((prodSub (A.gate σ p)
-      {o | A.vis σ o = K.fin σ ((K.gadAt σ p).data.memL v (List.finRange _) s)}
+    ((prodSub (A'.gate σ p)
+      {o | A'.vis σ o = K.fin σ ((K.gadAt σ p).data.memL v (List.finRange _) s)}
         (K.code.gFilt univ fun _ => ∑ c, ρ c + #F)).comap φ) ?_ hN
   intro (r : (K.gadC σ p).ViewRealization Unit F) hr
     (pth : r.PIdx (List.finRange (K.ng σ + 2))) N hmem hop
@@ -467,7 +468,7 @@ theorem GadFTAt.mem_prodSub {σ : A.Sh} {p : A.P σ} (hK : K.GadFTAt t σ p)
     (by rw [IsHermitian, conjTranspose_kronecker, conjTranspose_one,
       (K.code.gFilt_isHermitian univ ρ).eq])
     (by rw [← mul_kronecker_mul, K.code.gFilt_mul_self, Matrix.one_mul])
-    (fun o => (A.gate_proj σ p).ne o) pth
+    (fun o => (A'.gate_proj σ p).ne o) pth
   have h2 := strip_mem_prodSub h1
   have h3 : strip (K.gdec (r.pOp (List.finRange (K.ng σ + 2)) s pth)) = bdec K.code N := by
     rw [hop']
@@ -508,11 +509,11 @@ theorem ECFT.isECb_of_mem_ops (hK : K.ECFT t) {F : Finset (Fin (K.ne + 2))}
       (K.code.envExt Unit ()).Dᴴ) = K.code.D * N * K.code.Dᴴ := by
     have e : (K.code.envExt Unit ()).D * (N ⊗ₖ (1 : Matrix Unit Unit ℂ)) *
         (K.code.envExt Unit ()).Dᴴ = ((K.code.D * N * K.code.Dᴴ) ⊗ₖ
-          (1 : Matrix Unit Unit ℂ)).submatrix (Equiv.prodAssoc Lb Rb Unit).symm
-            (Equiv.prodAssoc Lb Rb Unit).symm := by
-      change (K.code.D ⊗ₖ (1 : Matrix Unit Unit ℂ)).submatrix (Equiv.prodAssoc Lb Rb Unit).symm
+          (1 : Matrix Unit Unit ℂ)).submatrix (Equiv.prodAssoc Lb' Rb Unit).symm
+            (Equiv.prodAssoc Lb' Rb Unit).symm := by
+      change (K.code.D ⊗ₖ (1 : Matrix Unit Unit ℂ)).submatrix (Equiv.prodAssoc Lb' Rb Unit).symm
         (Equiv.refl _) * (N ⊗ₖ (1 : Matrix Unit Unit ℂ)).submatrix (Equiv.refl _) (Equiv.refl _) *
-        ((K.code.D ⊗ₖ (1 : Matrix Unit Unit ℂ)).submatrix (Equiv.prodAssoc Lb Rb Unit).symm
+        ((K.code.D ⊗ₖ (1 : Matrix Unit Unit ℂ)).submatrix (Equiv.prodAssoc Lb' Rb Unit).symm
           (Equiv.refl _))ᴴ = _
       rw [conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv,
         conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul, ← mul_kronecker_mul,
@@ -520,8 +521,8 @@ theorem ECFT.isECb_of_mem_ops (hK : K.ECFT t) {F : Finset (Fin (K.ne + 2))}
     rw [e]
     ext x y
     simp [strip]
-  have hF : ∀ r', strip ((1 : Matrix Lb Lb ℂ) ⊗ₖ (K.code.envExt Unit ()).filt r') =
-      (1 : Matrix Lb Lb ℂ) ⊗ₖ K.code.filt r' := fun r' => by
+  have hF : ∀ r', strip ((1 : Matrix Lb' Lb' ℂ) ⊗ₖ (K.code.envExt Unit ()).filt r') =
+      (1 : Matrix Lb' Lb' ℂ) ⊗ₖ K.code.filt r' := fun r' => by
     rw [BlockCode.envExt_filt, strip_kronecker, kronecker_one_submatrix]
   refine ⟨fun hs => ?_, fun r' hr' => ?_⟩
   · have h1 := congrArg strip (h.ecrp hs)

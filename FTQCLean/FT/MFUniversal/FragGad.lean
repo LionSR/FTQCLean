@@ -312,7 +312,7 @@ states without faults** (Gottesman, Section 15.3.1, Figures 15.4, 15.5, with Sec
 the EC gadgets and the gadgets of the locations other than preparations of magic states with
 at most one fault. -/
 theorem mfGadT_correctDF (bit : W → Bool) :
-    (mfGadT W).CorrectDF mfCode bit (mfDomT bit) tFr 1 where
+    (mfGadT W).CorrectDF mfCode.code bit (mfDomT bit) tFr 1 where
   ec := (mfGad_correctD bit).ec
   gad k hk hf _ _ _ e f a0 F h1 h2 p := by
     have hk' := mem_mfDom_of_notMem_tFr hk hf

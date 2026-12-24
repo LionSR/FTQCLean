@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.MFGeneral.BitReadOut
+import FTQCLean.FT.MFGeneral.BitRead
 import FTQCLean.FT.MFUniversal.FragTower
 /-!
 # The tower of any kit of measurement-free gadgets (Sections 13.5, 15.3.1)
@@ -152,7 +152,7 @@ structure MFKit (t : ℕ) extends MFTable where
   /-- The gadgets are correct with at most `t` faults, those of the preparations of magic states
   without faults. -/
   correct : ∀ {W : Type} [Fintype W] [DecidableEq W] (bit : W → Bool),
-    (toMFTable.gadget W).CorrectDFB code bit (mfDomT bit) tFr t
+    (toMFTable.gadget W).CorrectDF code.code bit (mfDomT bit) tFr t
   /-- The locations of a gadget have gadgets. -/
   gad_mem : ∀ {W : Type} [Fintype W] [DecidableEq W] {bit : W → Bool} {k : WLoc W},
     k ∈ mfDomT bit → ∀ l, gad k l ∈ mfDomT ((toMFTable.gadget W).bit1 bit)

@@ -41,9 +41,10 @@ open HilbertStrip Compile
 
 namespace Kit
 
-variable {Lb : Type} [Fintype Lb] [DecidableEq Lb] {A : Alphabet Lb} {W Sc Rb : Type}
-  [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] (K : Kit A W Sc Rb)
-  {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A n B M Out)
+variable {Lb' Lb : Type} [Fintype Lb'] [DecidableEq Lb'] [Fintype Lb] [DecidableEq Lb]
+  {A' : Alphabet Lb'} {A : Alphabet Lb} {W Sc Rb : Type}
+  [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] (K : Kit A' A W Sc Rb)
+  {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A' n B M Out)
 
 /-- **The locations of the compiled circuit, named by the gadgets.** -/
 noncomputable def cdata : LocData A (B × W) (M × (B → Sc)) (K.CLoc C) :=
@@ -60,17 +61,17 @@ def ecL (k : Layout.ULink C.blk) : List (K.CLoc C) :=
   (List.finRange (K.ne + 2)).map fun i => .inr (k, i)
 
 /-- The link leaving `j` on its block with index `c`, when a later location acts on it. -/
-def lk (j : Fin (n + 2)) (c : Fin (A.ar (C.prog.sh j)))
+def lk (j : Fin (n + 2)) (c : Fin (A'.ar (C.prog.sh j)))
     (h : Layout.HasNext C.blk j.val (C.prog.pos j c)) : Layout.ULink C.blk :=
   ⟨(j, C.prog.pos j c), mem_map_of_mem _ (mem_univ c), h⟩
 
 /-- The locations of the EC gadget after `j` on its block with index `c`, if there is one. -/
-def ecAtL (j : Fin (n + 2)) (c : Fin (A.ar (C.prog.sh j))) : List (K.CLoc C) :=
+def ecAtL (j : Fin (n + 2)) (c : Fin (A'.ar (C.prog.sh j))) : List (K.CLoc C) :=
   if h : Layout.HasNext C.blk j.val (C.prog.pos j c) then K.ecL C (lk C j c h) else []
 
 /-- The locations of the segment of `j`: its gadget and the EC gadgets after it. -/
 def segL (j : Fin (n + 2)) : List (K.CLoc C) :=
-  K.gadL C j ++ (List.finRange (A.ar (C.prog.sh j))).flatMap (K.ecAtL C j)
+  K.gadL C j ++ (List.finRange (A'.ar (C.prog.sh j))).flatMap (K.ecAtL C j)
 
 /-- The locations of the compiled circuit, segment by segment. -/
 def allL : List (K.CLoc C) :=
@@ -82,7 +83,7 @@ theorem mem_gadL {j : Fin (n + 2)} {x : K.CLoc C} :
   simp [gadL]
 
 variable {K C} in
-theorem mem_ecAtL {j : Fin (n + 2)} {c : Fin (A.ar (C.prog.sh j))} {x : K.CLoc C} :
+theorem mem_ecAtL {j : Fin (n + 2)} {c : Fin (A'.ar (C.prog.sh j))} {x : K.CLoc C} :
     x ∈ K.ecAtL C j c ↔ ∃ h i, Sum.inr (lk C j c h, i) = x := by
   unfold ecAtL
   split_ifs with h
@@ -150,12 +151,12 @@ variable (v : ∀ x, A.Ov ((K.cdata C).sh x))
 
 /-- **The decoded visible outcome of `j`**: the visible outcome read off the scratch after its
 gadget (`Kit.fin`), for the visible outcomes `v` of the locations of the gadget. -/
-def dvis (j : Fin (n + 2)) : A.Ov (C.prog.sh j) :=
+def dvis (j : Fin (n + 2)) : A'.Ov (C.prog.sh j) :=
   K.fin (C.prog.sh j) ((K.gadAt (C.prog.sh j) (C.prog.sel j C.m0)).data.memL
     (fun i => v (.inl ⟨j, i⟩)) (List.finRange _) fun _ => K.s0)
 
-theorem fin_memL_eq_dvis (j : Fin (n + 2)) (p : A.P (C.prog.sh j))
-    (s : Fin (A.ar (C.prog.sh j)) → Sc) :
+theorem fin_memL_eq_dvis (j : Fin (n + 2)) (p : A'.P (C.prog.sh j))
+    (s : Fin (A'.ar (C.prog.sh j)) → Sc) :
     K.fin (C.prog.sh j) ((K.gadAt (C.prog.sh j) p).data.memL
       (fun i => v (.inl ⟨j, i⟩)) (List.finRange _) s) = K.dvis C v j := by
   have h := K.fin_indep (C.prog.sh j) p (C.prog.sel j C.m0) s (fun _ => K.s0)
@@ -275,7 +276,7 @@ theorem ops_ecL (k : Layout.ULink C.blk) (m : M × (B → Sc)) :
 
 section OneBlock
 
-variable (Q : BlockCode (W → Lb) Lb Rb)
+variable (Q : BlockCode (W → Lb) Lb' Rb)
 
 /-- The systems of a block as those of one block among one. -/
 def unitEmb (W : Type) : W ↪ Unit × W := ⟨fun w => ((), w), Prod.mk_right_injective _⟩
@@ -286,10 +287,10 @@ def uE (Lb Rb : Type) : (Unit → Lb) × (Unit → Rb) ≃ Lb × Rb :=
 
 /-- **An operator on the systems of one block in decoded coordinates.** -/
 theorem bdec_unit (N : Matrix (W → Lb) (W → Lb) ℂ) :
-    bdec Q (lift (unitEmb W) N) = (Q.D * N * Q.Dᴴ).submatrix (uE Lb Rb) (uE Lb Rb) := by
+    bdec Q (lift (unitEmb W) N) = (Q.D * N * Q.Dᴴ).submatrix (uE Lb' Rb) (uE Lb' Rb) := by
   let e : (Unit × W → Lb) ≃ (W → Lb) :=
     ⟨fun σ w => σ ((), w), fun σ p => σ p.2, fun _ => rfl, fun _ => rfl⟩
-  have h1 : gd Q (Equiv.refl (Unit × W)) = Q.D.submatrix (uE Lb Rb) e := by
+  have h1 : gd Q (Equiv.refl (Unit × W)) = Q.D.submatrix (uE Lb' Rb) e := by
     ext x y
     change ∏ _ : Unit, _ = _
     rw [Fintype.prod_unique]
@@ -308,9 +309,9 @@ theorem gFilt_unit (r : ℕ) : Q.gFilt (univ : Finset Unit) (fun _ => r) =
   rfl
 
 theorem one_kronecker_gFilt_unit (r : ℕ) :
-    (1 : Matrix (Unit → Lb) (Unit → Lb) ℂ) ⊗ₖ Q.gFilt (univ : Finset Unit) (fun _ => r) =
-      ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt r).submatrix (uE Lb Rb) (uE Lb Rb) := by
-  rw [gFilt_unit, ← submatrix_one_equiv (Equiv.funUnique Unit Lb)]
+    (1 : Matrix (Unit → Lb') (Unit → Lb') ℂ) ⊗ₖ Q.gFilt (univ : Finset Unit) (fun _ => r) =
+      ((1 : Matrix Lb' Lb' ℂ) ⊗ₖ Q.filt r).submatrix (uE Lb' Rb) (uE Lb' Rb) := by
+  rw [gFilt_unit, ← submatrix_one_equiv (Equiv.funUnique Unit Lb')]
   rfl
 
 end OneBlock

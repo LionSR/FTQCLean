@@ -7,7 +7,7 @@ import FTQCLean.FT.MFGeneral.StabBlock
 /-!
 # The measurement of logical Pauli operators (Sections 12.2.3 and 13.3)
 
-Gottesman, Sections 12.2.3 and 13.3. On several blocks of a stabilizer code with one logical qubit
+Gottesman, Sections 12.2.3 and 13.3. On several blocks of a stabilizer code
 the program `lm` measures the generators of the stabilizers of the blocks together with a logical
 Pauli operator. The outcomes of the generators give the syndromes, the operator of the table for
 these syndromes corrects the outcome of the logical operator.
@@ -179,14 +179,15 @@ end PauliProgram
 
 /-! ### The measurement of a logical operator -/
 
-variable {ι κ Λ Bc V J : Type} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype Λ]
-  [DecidableEq Λ] {S : StabCode ι} (F : S.Frame Unit κ)
+variable {ι κ Λ lam Bc V J : Type} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  [Fintype Λ] [DecidableEq Λ] [Fintype lam] [DecidableEq lam] {S : StabCode ι}
+  (F : S.Frame lam κ)
 
 /-- **The operators measured**: a logical Pauli operator, the product of a list of Pauli operators
 under conditions, and the generators of the stabilizers of the blocks. -/
-noncomputable def lEn (Lc : List (Option Bc × Pauli Λ)) :
+noncomputable def lEn (Lc : List (Option Bc × Pauli (Λ × lam))) :
     Option (Λ × κ) → List (Option Bc × Pauli (Λ × ι))
-  | none => Lc.map fun f => (f.1, F.toLogicalFrame.encodeTop f.2)
+  | none => Lc.map fun f => (f.1, lop F Λ f.2)
   | some bk => [(none, embedBlock bk.1 (F.gen bk.2))]
 
 /-- The labels of the operators measured. -/
@@ -205,9 +206,9 @@ theorem nodup_lK : (lK Λ κ).Nodup :=
 
 omit [Fintype κ] [DecidableEq κ] [DecidableEq ι] in
 /-- The logical operator measured. -/
-theorem enV_lEn_none (θ : Bc → F2) (Lc : List (Option Bc × Pauli Λ)) :
-    enV θ (lEn F Lc none) = F.toLogicalFrame.encodeTop (enV θ Lc) := by
-  change enV θ (Lc.map fun f => (f.1, F.toLogicalFrame.encodeTop f.2)) = _
+theorem enV_lEn_none (θ : Bc → F2) (Lc : List (Option Bc × Pauli (Λ × lam))) :
+    enV θ (lEn F Lc none) = lop F Λ (enV θ Lc) := by
+  change enV θ (Lc.map fun f => (f.1, lop F Λ f.2)) = _
   induction Lc with
   | nil => exact (map_one _).symm
   | cons f fs ih =>
@@ -220,13 +221,13 @@ theorem enV_lEn_none (θ : Bc → F2) (Lc : List (Option Bc × Pauli Λ)) :
 
 omit [Fintype κ] [DecidableEq κ] [DecidableEq ι] in
 /-- The generators measured. -/
-theorem enV_lEn_some (θ : Bc → F2) (Lc : List (Option Bc × Pauli Λ)) (bk : Λ × κ) :
+theorem enV_lEn_some (θ : Bc → F2) (Lc : List (Option Bc × Pauli (Λ × lam))) (bk : Λ × κ) :
     enV θ (lEn F Lc (some bk)) = embedBlock bk.1 (F.gen bk.2) := by
   rw [lEn, enV, enV, one_mul]
   exact ite_eq_left rfl
 
 variable (w : (Λ × ι) ⊕ (Λ × ι) ⊕ Unit ↪ V) (t : ℕ) (x₀ : Λ × ι)
-  (Lc : List (Option Bc × Pauli Λ)) (l : ℕ)
+  (Lc : List (Option Bc × Pauli (Λ × lam))) (l : ℕ)
 
 /-- **The measurement of a logical operator with the generators** (Gottesman, Sections 12.2.3
 and 13.3). -/
@@ -238,9 +239,9 @@ noncomputable def lS (r : ℕ → F2) (b : Λ) (k : κ) : F2 :=
 
 /-- **The logical outcome** of the measurement of the logical operator `P`, corrected by the
 operator of the table for the syndromes. -/
-noncomputable def lB (P : Pauli Λ) (r : ℕ → F2) : F2 :=
+noncomputable def lB (P : Pauli (Λ × lam)) (r : ℕ → F2) : F2 :=
   jO w t x₀ (lEn F Lc) (lK Λ κ) l r none +
-    Symp.form (F.toLogicalFrame.encodeTop P).toSymp (errC F (lS F w t x₀ Lc l r)).toSymp
+    Symp.form (lop F Λ P).toSymp (errC F (lS F w t x₀ Lc l r)).toSymp
 
 variable {F w t x₀ Lc l} [DecidableEq V] [Fintype V] {θ : Bc → F2}
 
@@ -264,7 +265,7 @@ theorem jA_comm (k k' : Option (Λ × κ)) :
     have h1 : ∀ bk : Λ × κ, Commute (enV θ (lEn F Lc none)) (enV θ (lEn F Lc (some bk))) := by
       intro bk
       rw [enV_lEn_none, enV_lEn_some]
-      exact F.toLogicalFrame.commute_encodeTop_embedBlock _ _ (F.isBasis.isGeneratedBy.mem _)
+      exact commute_lop_embedBlock F _ _ _
     rcases k with _ | ⟨b, k⟩ <;> rcases k' with _ | ⟨b', k'⟩
     · exact Commute.refl _
     · exact h1 _
@@ -282,31 +283,31 @@ variable (z₀ : F.toLogicalFrame.ZeroState)
 
 omit [Fintype κ] [DecidableEq κ] in
 /-- The logical operator on the states with the syndromes `σ`. -/
-theorem encodeTop_mul_encP (P : Pauli Λ) (σ : Λ → κ → F2) :
-    toMatrix (F.toLogicalFrame.encodeTop P) * encP F z₀ σ =
-      sgn (Symp.form (F.toLogicalFrame.encodeTop P).toSymp (errC F σ).toSymp) •
+theorem lop_mul_encP (P : Pauli (Λ × lam)) (σ : Λ → κ → F2) :
+    toMatrix (lop F Λ P) * encP F z₀ σ =
+      sgn (Symp.form (lop F Λ P).toSymp (errC F σ).toSymp) •
         (encP F z₀ σ * toMatrix P) := by
   rw [← toMatrix_errC, ← Matrix.mul_assoc, toMatrix_mul_swap, Matrix.smul_mul, Matrix.mul_assoc,
-    encodeTop_mul_encP_zero, ← Matrix.mul_assoc]
+    lop_mul_encP_zero, ← Matrix.mul_assoc]
 
 omit [DecidableEq κ] in
 /-- **The projection of the states with the syndromes `σ`** vanishes for other outcomes, and is
 the projection of the logical state for these outcomes. -/
-theorem Pj_mul_encP {P : Pauli Λ} (hP : enV θ Lc = P) (o : Option (Λ × κ) → F2)
-    (σ : Λ → κ → F2) (K : Matrix (Λ → F2) J ℂ) :
+theorem Pj_mul_encP {P : Pauli (Λ × lam)} (hP : enV θ Lc = P) (o : Option (Λ × κ) → F2)
+    (σ : Λ → κ → F2) (K : Matrix (Λ × lam → F2) J ℂ) :
     (∀ b k, o (some (b, k)) = σ b k) ∧ (∃ c : ℂ, Pj (jA θ (lEn F Lc)) o (lK Λ κ) *
         (encP F z₀ σ * K) = c • (encP F z₀ σ * ((1 + sgn (o none +
-          Symp.form (F.toLogicalFrame.encodeTop P).toSymp (errC F σ).toSymp) • toMatrix P) * K))) ∨
+          Symp.form (lop F Λ P).toSymp (errC F σ).toSymp) • toMatrix P) * K))) ∨
       Pj (jA θ (lEn F Lc)) o (lK Λ κ) * (encP F z₀ σ * K) = 0 := by
   subst hP
-  set β := Symp.form (F.toLogicalFrame.encodeTop (enV θ Lc)).toSymp (errC F σ).toSymp with hβ
-  set K' : Matrix (Λ → F2) J ℂ := (1 + sgn (o none + β) • toMatrix (enV θ Lc)) * K with hK'
+  set β := Symp.form (lop F Λ (enV θ Lc)).toSymp (errC F σ).toSymp with hβ
+  set K' : Matrix (Λ × lam → F2) J ℂ := (1 + sgn (o none + β) • toMatrix (enV θ Lc)) * K with hK'
   have h1 : Pj (jA θ (lEn F Lc)) o (lK Λ κ) * (encP F z₀ σ * K) =
       Pj (jA θ (lEn F Lc)) o ((univ : Finset (Λ × κ)).toList.map some) * (encP F z₀ σ * K') := by
     rw [lK, Pj, Matrix.mul_assoc]
     congr 1
     rw [hK', jA, enV_lEn_none, ← Matrix.mul_assoc, ← Matrix.mul_assoc, Matrix.add_mul,
-      Matrix.one_mul, Matrix.smul_mul, encodeTop_mul_encP, smul_smul, ← hβ, ← sgn_add,
+      Matrix.one_mul, Matrix.smul_mul, lop_mul_encP, smul_smul, ← hβ, ← sgn_add,
       Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul]
   have h2 : ∀ bk : Λ × κ, jA θ (lEn F Lc) (some bk) * (encP F z₀ σ * K') =
       sgn (σ bk.1 bk.2) • (encP F z₀ σ * K') := fun bk => by
@@ -325,11 +326,11 @@ theorem Pj_mul_encP {P : Pauli Λ} (hP : enV θ Lc = P) (o : Option (Λ × κ) �
 13.3): with at most `R` errors and `s` faults, `R + s ≤ t`, the logical operator `P` is measured
 with the outcome `lB`, and the syndromes are those of an error on at most `R + s` qubits
 together with the errors after the measurement. -/
-theorem lm_good (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1)) {P : Pauli Λ}
+theorem lm_good (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1)) {P : Pauli (Λ × lam)}
     (hP : enV θ Lc = P) (hP2 : P * P = 1) {s : ℕ} {r r' : ℕ → F2}
     {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun θ l (lm F w t x₀ Lc l) s r r' M) {R : ℕ}
     (hR : R + s ≤ t) {E : Pauli (Λ × ι)} (hE : E.weight ≤ R) (z : V → F2)
-    (K : Matrix (Λ → F2) J ℂ) :
+    (K : Matrix (Λ × lam → F2) J ℂ) :
     M * ket (dW w) z (toMatrix E * (encP F z₀ 0 * K)) ∈ Submodule.span ℂ
       {N | ∃ (z' : V → F2) (E' : Pauli (Λ × ι)), E'.weight ≤ s ∧
         E'.weight + (errC F (lS F w t x₀ Lc l r')).weight ≤ R + s ∧
@@ -371,7 +372,7 @@ theorem lm_any (hP2 : enV θ Lc * enV θ Lc = 1) {s : ℕ} {r r' : ℕ → F2}
     {M : Matrix (V → F2) (V → F2) ℂ} (h : MRun θ l (lm F w t x₀ Lc l) s r r' M) (hs : s ≤ t)
     (z : V → F2) (T : Matrix (Λ × ι → F2) J ℂ) :
     M * ket (dW w) z T ∈ Submodule.span ℂ
-      {N | ∃ (z' : V → F2) (E' : Pauli (Λ × ι)) (K : Matrix (Λ → F2) J ℂ), E'.weight ≤ s ∧
+      {N | ∃ (z' : V → F2) (E' : Pauli (Λ × ι)) (K : Matrix (Λ × lam → F2) J ℂ), E'.weight ≤ s ∧
         N = ket (dW w) z' (toMatrix E' * (encP F z₀ (lS F w t x₀ Lc l r') * K))} := by
   have h1 := jm_run (θ := θ) (en := lEn F Lc) (jA_sq hP2) jA_comm mem_lK nodup_lK h hs z T
   refine Submodule.span_le.2 ?_ h1

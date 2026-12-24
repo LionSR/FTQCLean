@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.CircuitTV.SharpEven
+import FTQCLean.FT.CircuitTV.SharpLogical
 
 /-!
 # The circuit distance sets the exact error exponent
@@ -82,14 +82,9 @@ theorem tvR_exact_exponent (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode F
     rwa [show (N + 1) / 2 = N / 2 by omega]
   · obtain ⟨d₀, hup, hlow⟩ := tvR_threshold_depol_logical_ceil B hB hsub E hconst hdet W hWz hWX
       hX hZ hN1 hd hmin
-    refine ⟨d₀, hup, fun dec' p hp0 hp1 => le_trans ?_ (hlow dec' hG hlog (k := (N + 1) / 2)
-      (by omega) (by omega) hp0 hp1)⟩
-    rw [hcard]
-    have h0 : (0 : ℝ) ≤ 1 - p := by linarith
-    have := mul_nonneg (Nat.cast_nonneg (N.choose ((N + 1) / 2)) : (0 : ℝ) ≤ _)
-      (mul_nonneg (pow_nonneg (div_nonneg hp0 (by norm_num : (0 : ℝ) ≤ 16)) ((N + 1) / 2))
-        (pow_nonneg h0 ((N + 1) / 2)))
-    linarith
+    refine ⟨d₀, hup, fun dec' p hp0 hp1 => (half_choose_mul_le _ _ hp0 hp1).trans ?_⟩
+    have h := hlow dec' hG hlog (k := (N + 1) / 2) (by omega) (by omega) hp0 hp1
+    rwa [hcard] at h
 
 /-- **The circuit distance sets the exact error exponent.** Let the detector error model have
 distance at least `N` and let `G` be a nontrivial logical with `|G| = N` and its mechanisms at
@@ -148,13 +143,8 @@ theorem tvRH_exact_exponent (B : LinearCode F2 V)
     rwa [show (N + 1) / 2 = N / 2 by omega]
   · obtain ⟨d₀, hup, hlow⟩ := tvRH_threshold_depol_logical_ceil B hB hsub E hconst hdet W hWz hWX
       hX hZ hN1 hd hmin
-    refine ⟨d₀, hup, fun dec' p hp0 hp1 => le_trans ?_ (hlow dec' hG hlog (k := (N + 1) / 2)
-      (by omega) (by omega) hp0 hp1)⟩
-    rw [hcard]
-    have h0 : (0 : ℝ) ≤ 1 - p := by linarith
-    have := mul_nonneg (Nat.cast_nonneg (N.choose ((N + 1) / 2)) : (0 : ℝ) ≤ _)
-      (mul_nonneg (pow_nonneg (div_nonneg hp0 (by norm_num : (0 : ℝ) ≤ 16)) ((N + 1) / 2))
-        (pow_nonneg h0 ((N + 1) / 2)))
-    linarith
+    refine ⟨d₀, hup, fun dec' p hp0 hp1 => (half_choose_mul_le _ _ hp0 hp1).trans ?_⟩
+    have h := hlow dec' hG hlog (k := (N + 1) / 2) (by omega) (by omega) hp0 hp1
+    rwa [hcard] at h
 
 end TVExtraction

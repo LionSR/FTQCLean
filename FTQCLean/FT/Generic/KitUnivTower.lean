@@ -61,19 +61,21 @@ fragile. -/
 def KSpec.kind (fr : A.Sh → Bool) (s : KSpec A Out) (L : Fin (s.n + 2)) : Bool :=
   fr (s.circ.prog.sh L)
 
-variable {W Sc Rb : Type} [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb]
-  (K : Kit A W Sc Rb)
+section Table
 
-/-- **The gadgets of the kit use the fragile shapes `fr` only in the gadgets of fragile
-shapes, at most once** (Gottesman, Section 13.5: a magic state is injected by one location that
-is not fault tolerant, inside an injection gadget). -/
-structure FragLocal (fr : A.Sh → Bool) : Prop where
+variable {Lb' : Type} [Fintype Lb'] [DecidableEq Lb'] {A' : Alphabet Lb'} {W Sc Rb : Type}
+  [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] (K : Kit A' A W Sc Rb)
+
+/-- **The gadgets of the kit use the fragile shapes `fr` only in the gadgets of the fragile
+shapes `fr'`, at most once** (Gottesman, Section 13.5: a magic state is injected by one location
+that is not fault tolerant, inside an injection gadget). -/
+structure FragLocal (fr' : A'.Sh → Bool) (fr : A.Sh → Bool) : Prop where
   ec : ∀ i, fr (K.ec.sh i) = false
-  gad : ∀ σ, fr σ = false → ∀ i, fr (K.gsh σ i) = false
+  gad : ∀ σ, fr' σ = false → ∀ i, fr (K.gsh σ i) = false
   one : ∀ σ, #{i | fr (K.gsh σ i) = true} ≤ 1
 
 /-- A kit uses no fragile shape when no shape is fragile. -/
-theorem fragLocal_false : K.FragLocal fun _ => false :=
+theorem fragLocal_false : K.FragLocal (fun _ => false) fun _ => false :=
   ⟨fun _ => rfl, fun _ _ _ => rfl, fun _ => by simp⟩
 
 /-- **The number of sets of `t + 1` locations of an exRec of the kit**, an exRec having at most
@@ -164,7 +166,33 @@ theorem fragThreshold_eq {t : ℕ} (ht : 1 ≤ t) (hC : 1 ≤ K.exC t) :
 theorem fragThreshold_pos {t : ℕ} (ht : 1 ≤ t) : 0 < K.fragThreshold t :=
   fixedThreshold_pos (fun _ => K.exC_nonneg t) ht
 
-variable [Inhabited Lb] [Nonempty W] [Fintype Sc] [DecidableEq Sc]
+/-- **One level multiplies the number of locations by at most `glen + amax (ne + 2)`**: a
+gadget per location and an EC gadget per link. -/
+theorem card_ftSpec_le [Nonempty W] [Fintype Sc] [DecidableEq Sc] (s : KSpec A' Out) :
+    (K.ftSpec s).n + 2 ≤ (s.n + 2) * (K.glen + K.amax * (K.ne + 2)) := by
+  change K.nc s.circ + 2 ≤ _
+  rw [nc, Nat.sub_add_cancel (K.two_le_card_cLoc s.circ), Fintype.card_sum, Fintype.card_sigma,
+    Fintype.card_prod]
+  simp only [Fintype.card_fin]
+  have hg : ∑ j, (K.ng (s.circ.prog.sh j) + 2) ≤ (s.n + 2) * K.glen := by
+    calc ∑ j, (K.ng (s.circ.prog.sh j) + 2) ≤ ∑ _j : Fin (s.n + 2), K.glen :=
+          sum_le_sum fun j _ => K.ng_le _
+      _ = (s.n + 2) * K.glen := by simp
+  have hl : Fintype.card (Layout.ULink s.circ.blk) ≤ (s.n + 2) * K.amax := by
+    refine (Layout.card_ulink_le s.circ.blk).trans ?_
+    calc ∑ j, #(s.circ.blk j) ≤ ∑ _j : Fin (s.n + 2), K.amax := sum_le_sum fun j _ => by
+          change #(univ.map (s.circ.prog.pos j)) ≤ _
+          rw [card_map, card_univ, Fintype.card_fin]
+          exact K.ar_le _
+      _ = (s.n + 2) * K.amax := by simp
+  calc _ ≤ (s.n + 2) * K.glen + (s.n + 2) * K.amax * (K.ne + 2) :=
+        add_le_add hg (Nat.mul_le_mul_right _ hl)
+    _ = _ := by ring
+
+end Table
+
+variable {W Sc Rb : Type} [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb]
+  [Inhabited Lb] [Nonempty W] [Fintype Sc] [DecidableEq Sc] (K : Kit A A W Sc Rb)
 
 /-- **The tower of compiled circuits of a kit** (Gottesman, Definition 10.6 iterated): the
 level `k + 1` is the circuit compiled from the level `k`. -/
@@ -194,7 +222,7 @@ variable [Fintype Out] [DecidableEq Out]
 (Gottesman, Theorem 14.6 with two kinds of locations, Section 14.7.6): the ordinary rate `q`
 to `C q ^ (t + 1)`, the fragile rate `x` to `x + glen q + C q ^ (t + 1)`. -/
 theorem profileReduces_towerF {t : ℕ} {fr : A.Sh → Bool} (hK : K.IsFTF t fr)
-    (hF : K.FragLocal fr) (s : KSpec A Out) (I : Type*) [Fintype I] (k : ℕ) {r : Bool → ℝ}
+    (hF : K.FragLocal fr fr) (s : KSpec A Out) (I : Type*) [Fintype I] (k : ℕ) {r : Bool → ℝ}
     (hr : 0 ≤ r) :
     ProfileReduces I (K.towerF s (k + 1)).noisy (K.towerF s k).noisy
       (KSpec.kind fr (K.towerF s (k + 1))) (KSpec.kind fr (K.towerF s k)) r
@@ -208,7 +236,7 @@ of the kit on the level `l` of the tower is noise on the level `0` with the rate
 `p θ ^ (∑_{j < l} (t + 1) ^ j)` at the ordinary locations, `θ = C p ^ t`, and the rate
 `p (1 + (glen + 1) / (1 - θ))` at the fragile locations. -/
 theorem exists_advNoise_zero_towerF {t : ℕ} {fr : A.Sh → Bool} (hK : K.IsFTF t fr)
-    (hF : K.FragLocal fr) (ht : 1 ≤ t) (s : KSpec A Out) {I : Type*} [Fintype I] {p : ℝ}
+    (hF : K.FragLocal fr fr) (ht : 1 ≤ t) (s : KSpec A Out) {I : Type*} [Fintype I] {p : ℝ}
     (hp0 : 0 ≤ p) (hp : p < K.fragThreshold t) (l : ℕ) (ν : AdvNoise (K.towerF s l).noisy I)
     (hν : ∀ L, ν.rate L ≤ p) :
     ∃ ν₀ : AdvNoise s.noisy I, ν₀.out = ν.out ∧ ∀ L, ν₀.rate L ≤
@@ -217,30 +245,6 @@ theorem exists_advNoise_zero_towerF {t : ℕ} {fr : A.Sh → Bool} (hK : K.IsFTF
   exists_advNoise_zero_twoStep (Nc := fun k => (K.towerF s k).noisy)
     (kind := fun k => KSpec.kind fr (K.towerF s k)) (fun _ => K.exC_nonneg t) ht
     (Nat.cast_nonneg _) (fun k _ hr => K.profileReduces_towerF hK hF s I k hr) hp0 hp l ν hν
-
-omit [Fintype Out] [DecidableEq Out] [Inhabited Lb] in
-/-- **One level multiplies the number of locations by at most `glen + amax (ne + 2)`**: a
-gadget per location and an EC gadget per link. -/
-theorem card_ftSpec_le (s : KSpec A Out) :
-    (K.ftSpec s).n + 2 ≤ (s.n + 2) * (K.glen + K.amax * (K.ne + 2)) := by
-  change K.nc s.circ + 2 ≤ _
-  rw [nc, Nat.sub_add_cancel (K.two_le_card_cLoc s.circ), Fintype.card_sum, Fintype.card_sigma,
-    Fintype.card_prod]
-  simp only [Fintype.card_fin]
-  have hg : ∑ j, (K.ng (s.circ.prog.sh j) + 2) ≤ (s.n + 2) * K.glen := by
-    calc ∑ j, (K.ng (s.circ.prog.sh j) + 2) ≤ ∑ _j : Fin (s.n + 2), K.glen :=
-          sum_le_sum fun j _ => K.ng_le _
-      _ = (s.n + 2) * K.glen := by simp
-  have hl : Fintype.card (Layout.ULink s.circ.blk) ≤ (s.n + 2) * K.amax := by
-    refine (Layout.card_ulink_le s.circ.blk).trans ?_
-    calc ∑ j, #(s.circ.blk j) ≤ ∑ _j : Fin (s.n + 2), K.amax := sum_le_sum fun j _ => by
-          change #(univ.map (s.circ.prog.pos j)) ≤ _
-          rw [card_map, card_univ, Fintype.card_fin]
-          exact K.ar_le _
-      _ = (s.n + 2) * K.amax := by simp
-  calc _ ≤ (s.n + 2) * K.glen + (s.n + 2) * K.amax * (K.ne + 2) :=
-        add_le_add hg (Nat.mul_le_mul_right _ hl)
-    _ = _ := by ring
 
 omit [Fintype Out] [DecidableEq Out] [Inhabited Lb] in
 /-- **The number of locations of the level `l` of the tower** is at most

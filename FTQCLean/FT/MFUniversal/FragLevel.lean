@@ -119,6 +119,24 @@ variable {n' : ℕ} {B' Lb' : Type} [Fintype B'] [DecidableEq B'] [Fintype Lb'] 
   {S' S : Type} {cfg' : (B' → Lb') → S'} {inv' : ℕ → S' → Prop} {cfg : (B → Lb) → S}
   {inv : ℕ → S → Prop}
 
+omit [Fintype Out] in
+/-- **A level without fragile gadget locations** is a level in the sense of `CohLevel`: the
+criterion of Procedure 14.1 is that of Definition 14.4. -/
+def toCohLevel (H : CohLevelF C' blk' C Λ t Le Lg) (h : H.frag = fun _ => ∅) :
+    CohLevel C' blk' C Λ t Le Lg where
+  e := H.e
+  sim {F'} r := by
+    have hB : (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t :
+        Fin (n + 2) → (Lk → Bool) → Finset (Site n Lk Le Lg) → Prop) = fragCount H.frag t := by
+      funext j cut S
+      rw [h]
+      exact propext (fragCount_empty t j cut S).symm
+    have hb : Λ.W.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
+        (F'.map H.e) = Λ.W.badBy (fragCount H.frag t) (F'.map H.e) := by
+      congr!
+    rw [hb]
+    exact H.sim r
+
 /-- The locations of `C'` in the exRec of the location `j` of `C`. -/
 def exRecPre (H : CohLevelF C' blk' C Λ t Le Lg) (j : Fin (n + 2)) : Finset (Fin (n' + 2)) :=
   univ.filter fun x => H.e x ∈ Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false

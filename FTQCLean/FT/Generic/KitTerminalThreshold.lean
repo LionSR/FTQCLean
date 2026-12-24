@@ -31,6 +31,8 @@ operators, which are linear in the input, and a fact for a Hamiltonian model
 ## Main statements
 
 * `Kit.exists_towDec_withInput`: one decoder of the level `k` for all fault paths and all inputs.
+* `Kit.statDist_le_of_isTerminal_of_dec`, `Kit.statDist_le_of_hamModel_of_dec`: the distance from
+  the ideal outcome distribution for any simulation with a decoder for all fault paths and inputs.
 * `Kit.statDist_tower_le_of_isTerminal`: the distance from the ideal outcome distribution at the
   level `k`, for families of fault-path operators.
 * `Kit.exists_level_statDist_of_isTerminal`: **the threshold theorem for Hamiltonian noise and
@@ -88,14 +90,15 @@ open HilbertStrip Compile QHam QCoh CoherentTower NonMarkovianLevel NonMarkovian
 
 namespace Kit
 
-variable {Lb : Type} [Fintype Lb] [DecidableEq Lb] {A : Alphabet Lb} {W Sc Rb : Type}
+variable {Lb' Lb : Type} [Fintype Lb'] [DecidableEq Lb'] [Fintype Lb] [DecidableEq Lb]
+  {A' : Alphabet Lb'} {A : Alphabet Lb} {W Sc Rb : Type}
   [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb]
 
 /-! ### The encoding of the input by a level of the simulation -/
 
 /-- The encoding `Kit.encIn` of an input state is linear. -/
-noncomputable def encInL (K : Kit A W Sc Rb) (B : Type) [Fintype B] [DecidableEq B] :
-    ((B → Lb) → ℂ) →ₗ[ℂ] (B × W → Lb) → ℂ where
+noncomputable def encInL (K : Kit A' A W Sc Rb) (B : Type) [Fintype B] [DecidableEq B] :
+    ((B → Lb') → ℂ) →ₗ[ℂ] (B × W → Lb) → ℂ where
   toFun := K.encIn
   map_add' ψ ψ' := by
     rw [encIn, encIn, encIn, ← mulVec_add]
@@ -109,15 +112,15 @@ noncomputable def encInL (K : Kit A W Sc Rb) (B : Type) [Fintype B] [DecidableEq
 set_option smartUnfolding false in
 /-- **The compiled circuit with another input** is the circuit compiled from the circuit with this
 input. -/
-theorem compile_withInput (K : Kit A W Sc Rb) {n : ℕ} {B M Out : Type} [Fintype B]
-    [DecidableEq B] (C : ACircuit A n B M Out) (ψ : (B → Lb) → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1) :
+theorem compile_withInput (K : Kit A' A W Sc Rb) {n : ℕ} {B M Out : Type} [Fintype B]
+    [DecidableEq B] (C : ACircuit A' n B M Out) (ψ : (B → Lb') → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1) :
     K.compile (C.withInput ψ hψ) =
       (K.compile C).withInput (K.encIn ψ) (K.encIn_norm hψ) := rfl
 
 section OneLevel
 
-variable (K : Kit A W Sc Rb) {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B]
-  (C : ACircuit A n B M Out) (ψ : (B → Lb) → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1)
+variable (K : Kit A' A W Sc Rb) {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B]
+  (C : ACircuit A' n B M Out) (ψ : (B → Lb') → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1)
 
 set_option smartUnfolding false in
 /-- The fault runs of the compiled circuit with another input. -/
@@ -153,24 +156,73 @@ theorem isSpanDecoder_runDec_withInput [Inhabited Lb] [DecidableEq Out] {t : ℕ
 
 end OneLevel
 
+/-! ### The distance for a simulation with a decoder -/
+
+/-- **The distance from the ideal outcome distribution for a simulation with a decoder**
+(Gottesman, eqs. (15.97)-(15.104)), for a unitary circuit `s` with a terminal measurement. The
+circuit `s₁` simulates `s` on the inputs encoded by `enc`; one decoder maps the fault runs of `s₁`
+on `Φ` to fault runs of `s` on `bad Φ`, for all inputs. Let the family of fault-path operators of
+`s₁` be linear in the input state `ψ` of `s`, let its sums over the fault paths with the same bad
+locations be locally bounded with the rate `q` for every normalized `ψ`, and let its total value on
+the state `h₀` of the bath be normalized. Then the statistical distance is at most `e (2 + 3 e)`,
+`e = (1 + q) ^ T - 1`, `T` the number of locations of `s`. -/
+theorem statDist_le_of_isTerminal_of_dec {Out : Type} [DecidableEq Out] [Fintype Out]
+    {s : KSpec A' Out} {s₁ : KSpec A Out} {enc : ((s.B → Lb') → ℂ) →ₗ[ℂ] (s₁.B → Lb) → ℂ}
+    (henc : ∀ ψ : (s.B → Lb') → ℂ, star ψ ⬝ᵥ ψ = 1 → star (enc ψ) ⬝ᵥ enc ψ = 1)
+    {bad : Finset (Fin (s₁.n + 2)) → Finset (Fin (s.n + 2))} {J : Type} [Fintype J]
+    {Dec : (s₁.circ.Rec × (s₁.B → Lb) → ℂ) →ₗ[ℂ] ((s.circ.Rec × (s.B → Lb')) × J → ℂ)}
+    (hDec : ∀ (ψ : (s.B → Lb') → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1),
+      IsSpanDecoder (s₁.circ.withInput (enc ψ) (henc ψ hψ)).runSpan (s.circ.withInput ψ hψ).runSpan
+        bad s₁.circ.readR s.circ.readR J Dec) (hs : s.circ.IsTerminal)
+    {H₀ : Type*} [NormedAddCommGroup H₀] [NormedSpace ℂ H₀]
+    {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+    {Wt : Finset (Fin (s₁.n + 2)) → ((s.B → Lb') → ℂ) →ₗ[ℂ]
+      H₀ →L[ℂ] StateSp (s₁.circ.Rec × (s₁.B → Lb)) H}
+    (hW : ∀ (ψ : (s.B → Lb') → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1) Φ h,
+      Wt Φ ψ h ∈ tensSp H ((s₁.circ.withInput (enc ψ) (henc ψ hψ)).runSpan Φ)) {q : ℝ}
+    (hq : ∀ ψ : (s.B → Lb') → ℂ, star ψ ⬝ᵥ ψ = 1 →
+      IsLocallyBounded (fun Ω => ∑ Φ with bad Φ = Ω, Wt Φ ψ) fun _ => q)
+    {h₀ : H₀} (h1 : ‖h₀‖ ≤ 1)
+    (hn : ∀ ψ : (s.B → Lb') → ℂ, star ψ ⬝ᵥ ψ = 1 → ‖(∑ Φ, Wt Φ ψ) h₀‖ = 1) :
+    statDist (outDistQ s₁.circ.readR ((∑ Φ, Wt Φ s.circ.input) h₀)) s.circ.cm.ideal ≤
+      ((1 + q) ^ (s.n + 2) - 1) * (2 + 3 * ((1 + q) ^ (s.n + 2) - 1)) := by
+  have h0 := hDec _ s.circ.input_norm
+  have hfam := fun ψ hψ => (hDec ψ hψ).isSpanFamily (hW ψ hψ) (hq ψ hψ)
+  have hsum : ∀ ψ : (s.B → Lb') → ℂ, ((∑ Φ with bad Φ = ∅, Wt Φ) ψ) h₀ =
+      ∑ Φ with bad Φ = ∅, Wt Φ ψ h₀ := fun ψ => by
+    rw [LinearMap.sum_apply, _root_.sum_apply]
+  have h := hs.statDist_le_of_linear
+    ((decI (H := H) Dec h0.isRec.1).toLinearMap ∘ₗ
+      (ContinuousLinearMap.apply ℂ _ h₀).toLinearMap ∘ₗ ∑ Φ with bad Φ = ∅, Wt Φ)
+    (fun ψ => decI Dec h0.isRec.1 ((∑ Φ, Wt Φ ψ) h₀)) (e := (1 + q) ^ (s.n + 2) - 1)
+    (fun ψ hψ => ?_) (fun ψ hψ => ?_) fun ψ hψ => ?_
+  · rwa [← funext (h0.outDistQ_sum_spanFam (fun Φ => Wt Φ s.circ.input) h₀), h0.sum_spanFam]
+  · have h2 := (hfam ψ hψ).mem ∅ h₀
+    rw [spanFam_apply, ← hsum] at h2
+    exact h2
+  · rw [LinearIsometry.norm_map, hn ψ hψ]
+  · have h2 := (hfam ψ hψ).norm_sum_sub_le h1
+    rw [(hDec ψ hψ).sum_spanFam, spanFam_apply, ← hsum, Fintype.card_fin] at h2
+    exact h2
+
 section Tower
 
 variable [Nonempty W] [Fintype Sc] [DecidableEq Sc] {Out : Type}
 
 /-- **The encoding of an input state by the level `k`** of the simulation of a circuit. -/
-noncomputable def encTow (K : Kit A W Sc Rb) (s : KSpec A Out) :
+noncomputable def encTow (K : Kit A A W Sc Rb) (s : KSpec A Out) :
     ∀ k, ((s.B → Lb) → ℂ) →ₗ[ℂ] ((K.lev s k).B → Lb) → ℂ
   | 0 => LinearMap.id
   | k + 1 => K.encInL (K.lev s k).B ∘ₗ encTow K s k
 
 /-- The encoded input is normalized. -/
-theorem encTow_norm (K : Kit A W Sc Rb) (s : KSpec A Out) {ψ : (s.B → Lb) → ℂ}
+theorem encTow_norm (K : Kit A A W Sc Rb) (s : KSpec A Out) {ψ : (s.B → Lb) → ℂ}
     (hψ : star ψ ⬝ᵥ ψ = 1) : ∀ k, star (K.encTow s k ψ) ⬝ᵥ K.encTow s k ψ = 1
   | 0 => hψ
   | k + 1 => K.encIn_norm (encTow_norm K s hψ k)
 
 /-- The input of the level `k` is the encoded input of the circuit. -/
-theorem encTow_input (K : Kit A W Sc Rb) (s : KSpec A Out) :
+theorem encTow_input (K : Kit A A W Sc Rb) (s : KSpec A Out) :
     ∀ k, K.encTow s k s.circ.input = (K.lev s k).circ.input
   | 0 => rfl
   | k + 1 => congrArg K.encIn (encTow_input K s k)
@@ -179,7 +231,7 @@ variable [DecidableEq Out] [Inhabited Lb]
 
 /-- **One decoder for the level `k` of the simulation, for all fault paths and all inputs**
 (Lemma 15.7 and eq. (15.94)). -/
-theorem exists_towDec_withInput {K : Kit A W Sc Rb} {t : ℕ} (hK : K.IsFT t) (s : KSpec A Out) :
+theorem exists_towDec_withInput {K : Kit A A W Sc Rb} {t : ℕ} (hK : K.IsFT t) (s : KSpec A Out) :
     ∀ k, ∃ (J : Type) (_ : Fintype J)
       (Dec : ((K.lev s k).circ.Rec × ((K.lev s k).B → Lb) → ℂ) →ₗ[ℂ]
         ((s.circ.Rec × (s.B → Lb)) × J → ℂ)),
@@ -195,7 +247,7 @@ theorem exists_towDec_withInput {K : Kit A W Sc Rb} {t : ℕ} (hK : K.IsFT t) (s
     exact (isSpanDecoder_runDec_withInput (K.lev s k).circ (K.encTow s k ψ)
       (K.encTow_norm s hψ k) hK).comp (hDec ψ hψ)
 
-variable [Fintype Out] {K : Kit A W Sc Rb} {t : ℕ}
+variable [Fintype Out] {K : Kit A A W Sc Rb} {t : ℕ}
 
 /-- **The distance from the ideal outcome distribution at the level `k`** (Gottesman,
 eqs. (15.97)-(15.104)), for a unitary circuit with a terminal measurement and any fault-tolerant
@@ -218,26 +270,9 @@ theorem statDist_tower_le_of_isTerminal (hK : K.IsFT t) (ht : 1 ≤ t) {s : KSpe
       ((1 + towerRate (truncConst (K.recSize t) t) t p k) ^ (s.n + 2) - 1) *
         (2 + 3 * ((1 + towerRate (truncConst (K.recSize t) t) t p k) ^ (s.n + 2) - 1)) := by
   obtain ⟨J, hJ, Dec, hDec⟩ := exists_towDec_withInput hK s k
-  have h0 := hDec _ s.circ.input_norm
-  have hfam := fun ψ hψ => (hDec ψ hψ).isSpanFamily (hW ψ hψ).mem
-    (isLocallyBounded_badTow K ht s k _ p hp hle (hW ψ hψ).bound)
-  have hsum : ∀ ψ : (s.B → Lb) → ℂ, ((∑ Φ with K.badTow t s k Φ = ∅, Wt Φ) ψ) h₀ =
-      ∑ Φ with K.badTow t s k Φ = ∅, Wt Φ ψ h₀ := fun ψ => by
-    rw [LinearMap.sum_apply, _root_.sum_apply]
-  have h := hs.statDist_le_of_linear
-    ((decI (H := H) Dec h0.isRec.1).toLinearMap ∘ₗ
-      (ContinuousLinearMap.apply ℂ _ h₀).toLinearMap ∘ₗ ∑ Φ with K.badTow t s k Φ = ∅, Wt Φ)
-    (fun ψ => decI Dec h0.isRec.1 ((∑ Φ, Wt Φ ψ) h₀))
-    (e := (1 + towerRate (truncConst (K.recSize t) t) t p k) ^ (s.n + 2) - 1)
-    (fun ψ hψ => ?_) (fun ψ hψ => ?_) fun ψ hψ => ?_
-  · rwa [← funext (h0.outDistQ_sum_spanFam (fun Φ => Wt Φ s.circ.input) h₀), h0.sum_spanFam]
-  · have h2 := (hfam ψ hψ).mem ∅ h₀
-    rw [spanFam_apply, ← hsum] at h2
-    exact h2
-  · rw [LinearIsometry.norm_map, hn ψ hψ]
-  · have h2 := (hfam ψ hψ).norm_sum_sub_le h1
-    rw [(hDec ψ hψ).sum_spanFam, spanFam_apply, ← hsum, Fintype.card_fin] at h2
-    exact h2
+  exact statDist_le_of_isTerminal_of_dec (fun ψ hψ => K.encTow_norm s hψ k) hDec hs
+    (fun ψ hψ => (hW ψ hψ).mem)
+    (fun ψ hψ => isLocallyBounded_badTow K ht s k _ p hp hle (hW ψ hψ).bound) h1 hn
 
 end Tower
 
@@ -324,10 +359,52 @@ theorem famL_eq (Φ : Finset (Fin (n + 2))) (ψ : (B → Lb) → ℂ) (hψ : sta
 
 end ACircuit.HamModel
 
+/-- **The distance from the ideal outcome distribution for Hamiltonian noise and a simulation with
+a decoder** (Gottesman, Theorem 15.5, eqs. (15.97)-(15.104)): as
+`Kit.statDist_le_of_isTerminal_of_dec`, for a Hamiltonian model of the simulation `s₁` with coupling
+terms of norm at most `η`, at most `m` of them at each location, where the sums over the fault paths
+with the same bad locations have the rate `q` for all families with the rate `m η`. -/
+theorem statDist_le_of_hamModel_of_dec {Out : Type} [DecidableEq Out] [Fintype Out]
+    {s : KSpec A' Out} {s₁ : KSpec A Out} {enc : ((s.B → Lb') → ℂ) →ₗ[ℂ] (s₁.B → Lb) → ℂ}
+    (henc : ∀ ψ : (s.B → Lb') → ℂ, star ψ ⬝ᵥ ψ = 1 → star (enc ψ) ⬝ᵥ enc ψ = 1)
+    (hin : enc s.circ.input = s₁.circ.input)
+    {bad : Finset (Fin (s₁.n + 2)) → Finset (Fin (s.n + 2))} {J : Type} [Fintype J]
+    {Dec : (s₁.circ.Rec × (s₁.B → Lb) → ℂ) →ₗ[ℂ] ((s.circ.Rec × (s.B → Lb')) × J → ℂ)}
+    (hDec : ∀ (ψ : (s.B → Lb') → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1),
+      IsSpanDecoder (s₁.circ.withInput (enc ψ) (henc ψ hψ)).runSpan (s.circ.withInput ψ hψ).runSpan
+        bad s₁.circ.readR s.circ.readR J Dec) (hs : s.circ.IsTerminal)
+    {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {r : ℕ}
+    (Mh : s₁.circ.HamModel H r) {η : ℝ} {m : ℕ}
+    (hη : ∀ a, ∀ x ∈ Set.Icc (0 : ℝ) Mh.steps, ‖Mh.hSB a x‖ ≤ η)
+    (hm : ∀ i, locCount Mh.cloc Mh.steps (some i) ≤ m) {q : ℝ}
+    (hq : ∀ Wt : Finset (Fin (s₁.n + 2)) → H →L[ℂ] StateSp (s₁.circ.Rec × (s₁.B → Lb)) H,
+      IsLocallyBounded Wt (fun _ => m * η) →
+        IsLocallyBounded (fun Ω => ∑ Φ with bad Φ = Ω, Wt Φ) fun _ => q)
+    {h₀ : H} (h1 : ‖h₀‖ = 1) :
+    statDist (outDistQ s₁.circ.readR (Mh.evolution (Mh.initI h₀))) s.circ.cm.ideal ≤
+      ((1 + q) ^ (s.n + 2) - 1) * (2 + 3 * ((1 + q) ^ (s.n + 2) - 1)) := by
+  have hf : ∀ (ψ : (s.B → Lb') → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1) Φ,
+      (Mh.famL Φ ∘ₗ enc) ψ = (Mh.withInput (enc ψ) (henc ψ hψ)).fam Φ := fun ψ hψ Φ =>
+    Mh.famL_eq Φ _ _
+  have hfam := fun (ψ : (s.B → Lb') → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1) =>
+    (Mh.withInput (enc ψ) (henc ψ hψ)).isSpanFamily_fam hη hm
+  have h := statDist_le_of_isTerminal_of_dec henc hDec hs (Wt := fun Φ => Mh.famL Φ ∘ₗ enc)
+    (fun ψ hψ => by simpa only [hf ψ hψ] using (hfam ψ hψ).mem)
+    (fun ψ hψ => by simpa only [hf ψ hψ] using hq _ (hfam ψ hψ).bound) h1.le
+    (fun ψ hψ => by
+      simp only [hf ψ hψ]
+      exact ((Mh.withInput _ (henc ψ hψ)).norm_sum_fam_apply h₀).trans h1)
+  have e : (∑ Φ, (Mh.famL Φ ∘ₗ enc) s.circ.input) h₀ = Mh.evolution (Mh.initI h₀) := by
+    rw [← Mh.sum_fam_apply]
+    refine congrArg (fun F : H →L[ℂ] _ => F h₀) (sum_congr rfl fun Φ _ => ?_)
+    rw [LinearMap.comp_apply, hin]
+    exact Mh.famL_eq Φ _ s₁.circ.input_norm
+  rwa [e] at h
+
 section Hamiltonian
 
 variable [Nonempty W] [Fintype Sc] [DecidableEq Sc] {Out : Type} [DecidableEq Out] [Fintype Out]
-  [Inhabited Lb] {K : Kit A W Sc Rb} {t : ℕ}
+  [Inhabited Lb] {K : Kit A A W Sc Rb} {t : ℕ}
 
 /-- **The distance from the ideal outcome distribution at the level `k` for Hamiltonian noise and a
 terminal measurement by gadgets** (Gottesman, Theorem 15.5, eqs. (15.97)-(15.104)): for a
@@ -345,24 +422,9 @@ theorem statDist_tower_le_of_isTerminal_of_hamModel (hK : K.IsFT t) (ht : 1 ≤ 
       ((1 + towerRate (truncConst (K.recSize t) t) t (m * η) k) ^ (s.n + 2) - 1) *
         (2 + 3 * ((1 + towerRate (truncConst (K.recSize t) t) t (m * η) k) ^ (s.n + 2) - 1)) := by
   have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
-  have hf : ∀ (ψ : (s.B → Lb) → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1) Φ,
-      (Mh.famL Φ ∘ₗ K.encTow s k) ψ =
-        (Mh.withInput (K.encTow s k ψ) (K.encTow_norm s hψ k)).fam Φ := fun ψ hψ Φ =>
-    Mh.famL_eq Φ _ _
-  have h := statDist_tower_le_of_isTerminal hK ht hs (k := k)
-    (Wt := fun Φ => Mh.famL Φ ∘ₗ K.encTow s k) (p := m * η) (by positivity) hle
-    (fun ψ hψ => by
-      simp only [hf ψ hψ]
-      exact (Mh.withInput _ (K.encTow_norm s hψ k)).isSpanFamily_fam hη hm) h1.le
-    (fun ψ hψ => by
-      simp only [hf ψ hψ]
-      exact ((Mh.withInput _ (K.encTow_norm s hψ k)).norm_sum_fam_apply h₀).trans h1)
-  have e : (∑ Φ, (Mh.famL Φ ∘ₗ K.encTow s k) s.circ.input) h₀ = Mh.evolution (Mh.initI h₀) := by
-    rw [← Mh.sum_fam_apply]
-    refine congrArg (fun F : H →L[ℂ] _ => F h₀) (sum_congr rfl fun Φ _ => ?_)
-    rw [LinearMap.comp_apply, K.encTow_input s k]
-    exact Mh.famL_eq Φ _ (K.lev s k).circ.input_norm
-  rwa [e] at h
+  obtain ⟨J, hJ, Dec, hDec⟩ := exists_towDec_withInput hK s k
+  exact statDist_le_of_hamModel_of_dec (fun ψ hψ => K.encTow_norm s hψ k) (K.encTow_input s k) hDec
+    hs Mh hη hm (fun Wt hW => isLocallyBounded_badTow K ht s k Wt _ (by positivity) hle hW) h1
 
 /-- **The threshold theorem for Hamiltonian noise and a terminal measurement by gadgets**
 (Gottesman, Theorem 15.5), for any fault-tolerant protocol. Let the gadgets of a kit be fault

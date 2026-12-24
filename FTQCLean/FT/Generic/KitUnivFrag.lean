@@ -40,10 +40,9 @@ open HilbertStrip Compile
 
 namespace Kit
 
-variable {Lb : Type} [Fintype Lb] [DecidableEq Lb]
-
-variable {A : Alphabet Lb} {W Sc Rb : Type} [Fintype W] [DecidableEq W] [Fintype Rb]
-  [DecidableEq Rb] (K : Kit A W Sc Rb)
+variable {Lb' Lb : Type} [Fintype Lb'] [DecidableEq Lb'] [Fintype Lb] [DecidableEq Lb]
+  {A' : Alphabet Lb'} {A : Alphabet Lb} {W Sc Rb : Type} [Fintype W] [DecidableEq W]
+  [Fintype Rb] [DecidableEq Rb] (K : Kit A' A W Sc Rb)
 
 variable [Inhabited Lb]
 
@@ -52,12 +51,12 @@ open scoped Classical in
 (`Kit.GadFTAt` for realizations without faulty location): on the inputs passing the filters
 `ρ c` of its blocks, `∑ c, ρ c ≤ t`, its Kraus operators act as the instrument of the shape
 with outputs passing the `(∑ c, ρ c)`-filters. -/
-def GadFT0 (t : ℕ) (σ : A.Sh) (p : A.P σ) : Prop :=
+def GadFT0 (t : ℕ) (σ : A'.Sh) (p : A'.P σ) : Prop :=
   ∀ {R : Type} [Fintype R] [DecidableEq R]
     (r : (K.gadC σ p).ViewRealization R (∅ : Finset (Fin (K.ng σ + 2)))),
     (∀ i m k, RegLocal (r.op i ((K.gadC σ p).gate i m) k) ((K.gadAt σ p).blk i)) →
-    ∀ (s : Fin (A.ar σ) → Sc) (ρ : Fin (A.ar σ) → ℕ), ∑ c, ρ c ≤ t →
-      GadIdeal (A.gate σ p) (A.vis σ)
+    ∀ (s : Fin (A'.ar σ) → Sc) (ρ : Fin (A'.ar σ) → ℕ), ∑ c, ρ c ≤ t →
+      GadIdeal (A'.gate σ p) (A'.vis σ)
         (K.code.gFilt univ ρ ⊗ₖ (1 : Matrix R R ℂ))
         (K.code.gFilt univ (fun _ => ∑ c, ρ c) ⊗ₖ (1 : Matrix R R ℂ))
         (fun pth => K.gdec (r.pOp (List.finRange (K.ng σ + 2)) s pth))
@@ -65,32 +64,36 @@ def GadFT0 (t : ℕ) (σ : A.Sh) (p : A.P σ) : Prop :=
         (fun o => K.fin σ ((K.gadC σ p).runMem (List.finRange (K.ng σ + 2)) s o))
 
 /-- A fault-tolerant gadget is correct without faults. -/
-theorem gadFT0_of_gadFTAt {t : ℕ} {σ : A.Sh} {p : A.P σ} (h : K.GadFTAt t σ p) :
+theorem gadFT0_of_gadFTAt {t : ℕ} {σ : A'.Sh} {p : A'.P σ} (h : K.GadFTAt t σ p) :
     K.GadFT0 t σ p := fun r hr s ρ hρ => by
   simpa using h r hr s ρ (by simpa using hρ)
 
 /-- **The kit is fault tolerant with the fragile shapes `fr`** (Gottesman, Definition 10.5
 and Section 13.5): its EC gadget and the gadgets of the other shapes are fault tolerant, and
 the gadgets of the fragile shapes are correct without faults. -/
-structure IsFTF (t : ℕ) (fr : A.Sh → Bool) : Prop where
+structure IsFTF (t : ℕ) (fr : A'.Sh → Bool) : Prop where
   ec : K.ECFT t
   gad : ∀ σ, fr σ = false → ∀ p, K.GadFTAt t σ p
   gad0 : ∀ σ, fr σ = true → ∀ p, K.GadFT0 t σ p
 
 /-- A fault-tolerant kit is fault tolerant with any fragile shapes. -/
-theorem IsFT.isFTF {t : ℕ} (h : K.IsFT t) (fr : A.Sh → Bool) : K.IsFTF t fr :=
+theorem IsFT.isFTF {t : ℕ} (h : K.IsFT t) (fr : A'.Sh → Bool) : K.IsFTF t fr :=
   ⟨h.ec, fun σ _ p => h.gad σ p, fun σ _ p => K.gadFT0_of_gadFTAt (h.gad σ p)⟩
+
+/-- A kit that is fault tolerant with no fragile shape is fault tolerant. -/
+theorem IsFTF.isFT {t : ℕ} {fr : A'.Sh → Bool} (h : K.IsFTF t fr) (hfr : ∀ σ, fr σ = false) :
+    K.IsFT t := ⟨h.ec, fun σ => h.gad σ (hfr σ)⟩
 
 open scoped Classical in
 /-- **The gadget of a shape acts as its instrument inside a realization with `s` faulty
 locations** when the gadget is fault tolerant, or when it is correct without faults and
 `s = 0`. -/
-private theorem gadIdeal_of_or {t s : ℕ} {σ : A.Sh} {p : A.P σ}
+private theorem gadIdeal_of_or {t s : ℕ} {σ : A'.Sh} {p : A'.P σ}
     (hK : K.GadFTAt t σ p ∨ s = 0 ∧ K.GadFT0 t σ p) {R : Type} [Fintype R] [DecidableEq R]
     {F : Finset (Fin (K.ng σ + 2))} (r : (K.gadC σ p).ViewRealization R F) (hF : s = #F)
     (hr : ∀ i m k, RegLocal (r.op i ((K.gadC σ p).gate i m) k) ((K.gadAt σ p).blk i))
-    (sc : Fin (A.ar σ) → Sc) (ρ : Fin (A.ar σ) → ℕ) (hρ : ∑ c, ρ c + #F ≤ t) :
-    GadIdeal (A.gate σ p) (A.vis σ)
+    (sc : Fin (A'.ar σ) → Sc) (ρ : Fin (A'.ar σ) → ℕ) (hρ : ∑ c, ρ c + #F ≤ t) :
+    GadIdeal (A'.gate σ p) (A'.vis σ)
       (K.code.gFilt univ ρ ⊗ₖ (1 : Matrix R R ℂ))
       (K.code.gFilt univ (fun _ => ∑ c, ρ c + #F) ⊗ₖ (1 : Matrix R R ℂ))
       (fun pth => K.gdec (r.pOp (List.finRange (K.ng σ + 2)) sc pth))
@@ -101,7 +104,7 @@ private theorem gadIdeal_of_or {t s : ℕ} {σ : A.Sh} {p : A.P σ}
   · obtain rfl : F = ∅ := card_eq_zero.1 (hF.symm.trans h0)
     simpa using h r hr sc ρ (by simpa using hρ)
 
-variable {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A n B M Out)
+variable {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A' n B M Out)
   {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (K.nc C + 2))}
   (r : (K.compile C).cm.ViewLocalRealization (K.compile C).blk Eb F')
 
@@ -132,23 +135,23 @@ private theorem level_gad_of {t : ℕ} (j : Fin (n + 2)) (e₀ : W → Eb) (m : 
       dlift (C.prog.pos j) (K.gdec (rs.pOp (List.finRange (K.ng (C.prog.sh j) + 2))
         (fun c => m.2 (C.prog.pos j c)) (φ q))) := fun q => by
     rw [hop q, dconj_place_gad]
-  have hFi : (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ
+  have hFi : (1 : Matrix (B → Lb') (B → Lb') ℂ) ⊗ₖ
       (K.code.envExt (W → Eb) e₀).gFilt (C.layout.blk j) ρ =
-      dlift (C.prog.pos j) ((1 : Matrix (Fin (A.ar (C.prog.sh j)) → Lb) _ ℂ) ⊗ₖ
+      dlift (C.prog.pos j) ((1 : Matrix (Fin (A'.ar (C.prog.sh j)) → Lb') _ ℂ) ⊗ₖ
         (K.code.gFilt univ (fun c => ρ (C.prog.pos j c)) ⊗ₖ
-          (1 : Matrix (Fin (A.ar (C.prog.sh j)) × W → Eb) _ ℂ))) :=
+          (1 : Matrix (Fin (A'.ar (C.prog.sh j)) × W → Eb) _ ℂ))) :=
     (dlift_one_kronecker_gFilt K e₀ (C.prog.pos j) ρ).symm
-  have hFo : (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ
+  have hFo : (1 : Matrix (B → Lb') (B → Lb') ℂ) ⊗ₖ
       (K.code.envExt (W → Eb) e₀).gFilt (C.layout.blk j)
         (fun _ => ∑ b ∈ C.layout.blk j, ρ b + nFaults F' (gadList (K.ce C) j)) =
-      dlift (C.prog.pos j) ((1 : Matrix (Fin (A.ar (C.prog.sh j)) → Lb) _ ℂ) ⊗ₖ
+      dlift (C.prog.pos j) ((1 : Matrix (Fin (A'.ar (C.prog.sh j)) → Lb') _ ℂ) ⊗ₖ
         (K.code.gFilt univ (fun _ => ∑ c, ρ (C.prog.pos j c) + #F) ⊗ₖ
-          (1 : Matrix (Fin (A.ar (C.prog.sh j)) × W → Eb) _ ℂ))) := by
+          (1 : Matrix (Fin (A'.ar (C.prog.sh j)) × W → Eb) _ ℂ))) := by
     rw [← hF, hsum]
     exact (dlift_one_kronecker_gFilt K e₀ (C.prog.pos j) _).symm
-  have hP : ((1 : Matrix (Fin (A.ar (C.prog.sh j)) → Lb) _ ℂ) ⊗ₖ
+  have hP : ((1 : Matrix (Fin (A'.ar (C.prog.sh j)) → Lb') _ ℂ) ⊗ₖ
       (K.code.gFilt univ (fun c => ρ (C.prog.pos j c)) ⊗ₖ
-        (1 : Matrix (Fin (A.ar (C.prog.sh j)) × W → Eb) _ ℂ))).IsHermitian := by
+        (1 : Matrix (Fin (A'.ar (C.prog.sh j)) × W → Eb) _ ℂ))).IsHermitian := by
     rw [IsHermitian, conjTranspose_kronecker, conjTranspose_kronecker, conjTranspose_one,
       conjTranspose_one, (K.code.gFilt_isHermitian _ _).eq]
   refine ⟨fun q => ?_, Ik, hIk, hIk', fun k => dlift (C.prog.pos j) (Kk k), outc,
@@ -172,10 +175,10 @@ private theorem level_gad_of {t : ℕ} (j : Fin (n + 2)) (e₀ : W → Eb) (m : 
   · rw [hFi, hFo, ← klift_mul, ← klift_mul, hKf k]
   · rw [hFi, ← klift_mul, hKnone k (Option.map_eq_none_iff.1 hk), klift_zero]
   · obtain ⟨a, ha, rfl⟩ := Option.map_eq_some_iff.1 hk
-    have hv : A.vis (C.prog.sh j) (outc k) = A.vis (C.prog.sh j) (K.dlab C j (ψ.symm a)) := by
+    have hv : A'.vis (C.prog.sh j) (outc k) = A'.vis (C.prog.sh j) (K.dlab C j (ψ.symm a)) := by
       rw [hKvis k a ha, ← hfin, Equiv.apply_symm_apply]
-    change C.prog.upd j d₂ (A.vis _ (outc k)) =
-      C.prog.upd j d₂ (A.vis _ (K.dlab C j (ψ.symm a)))
+    change C.prog.upd j d₂ (A'.vis _ (outc k)) =
+      C.prog.upd j d₂ (A'.vis _ (K.dlab C j (ψ.symm a)))
     rw [hv]
   · have hL : (univ.filter fun k => (kbr k).map ψ.symm = some x') =
         univ.filter fun k => kbr k = some (ψ x') := by
@@ -241,7 +244,7 @@ variable [DecidableEq Out]
 /-- **A kit fault tolerant with fragile shapes compiles every circuit into a level with
 fragile locations** (Gottesman, Definitions 10.5, 10.6, Section 13.5): all the locations of
 the gadget of a location of fragile shape are fragile. -/
-theorem level_isFTF {t : ℕ} {fr : A.Sh → Bool} (hK : K.IsFTF t fr) :
+theorem level_isFTF {t : ℕ} {fr : A'.Sh → Bool} (hK : K.IsFTF t fr) :
     (K.level C).IsFTF t fun j => if fr (C.prog.sh j) = true then univ else ∅ where
   ec r e₀ k m p := K.level_ec C r hK.ec e₀ k m p
   gad r e₀ j m ρ hfrag hρ := by
@@ -259,16 +262,17 @@ one location of fragile shape, block-local CP noise of rates `r false` on the or
 `fragStep C glen t r` on the circuit, `C` the number of sets of `t + 1` locations among
 `2 * amax * (ne + 2) + glen`. -/
 theorem profileReducesF [Nonempty B] [Nonempty W] [Fintype Sc] [DecidableEq Sc] [Fintype M]
-    [DecidableEq M] [Fintype Out] {t : ℕ} {fr : A.Sh → Bool} (hK : K.IsFTF t fr)
-    (hec : ∀ i, fr (K.ec.sh i) = false) (hg : ∀ σ, fr σ = false → ∀ i, fr (K.gsh σ i) = false)
+    [DecidableEq M] [Fintype Out] {t : ℕ} {fr' : A'.Sh → Bool} {fr : A.Sh → Bool}
+    (hK : K.IsFTF t fr')
+    (hec : ∀ i, fr (K.ec.sh i) = false) (hg : ∀ σ, fr' σ = false → ∀ i, fr (K.gsh σ i) = false)
     (h1 : ∀ σ, #{i | fr (K.gsh σ i) = true} ≤ 1) (I : Type*) [Fintype I] {r : Bool → ℝ}
     (hr : 0 ≤ r) :
     ProfileReduces I ((K.compile C).cm.noisyViewAny (K.compile C).blk)
       (C.cm.noisyViewAny C.layout.blk) (fun x => fr ((K.compile C).prog.sh x))
-      (fun j => fr (C.prog.sh j)) r
+      (fun j => fr' (C.prog.sh j)) r
       (fragStep ((2 * K.amax * (K.ne + 2) + K.glen).choose (t + 1)) K.glen t r) := by
   let H := (K.level C).cmLevelF (K.level_isFTF C hK)
-  have hfr : ∀ j, H.frag j = if fr (C.prog.sh j) = true then univ else ∅ := fun _ => rfl
+  have hfr : ∀ j, H.frag j = if fr' (C.prog.sh j) = true then univ else ∅ := fun _ => rfl
   have hmem : ∀ j x, x ∈ H.fragPre j ↔
       ∃ a ∈ H.frag j, H.e x = DagExRec.Site.gad (Lg := fun _ => Fin K.glen) j a := fun j x => by
     simp [CMLevelF.fragPre]
@@ -304,7 +308,7 @@ theorem profileReducesF [Nonempty B] [Nonempty W] [Fintype Sc] [DecidableEq Sc] 
       have h := (mem_filter.1 hx).2
       rw [hgad x j' i hl, DagExRec.Wiring.mem_exRec, DagExRec.Wiring.inExRec_gad] at h
       subst h
-      cases hf : fr (C.prog.sh j')
+      cases hf : fr' (C.prog.sh j')
       · exact hg _ hf i
       · refine absurd ((hmem j' x).2 ⟨_, ?_, hgad x j' i hl⟩) hx'
         rw [hfr, ite_eq_left hf]

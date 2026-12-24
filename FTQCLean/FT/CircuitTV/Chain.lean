@@ -379,47 +379,45 @@ theorem chain_seam_minWeight_tv_le (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ)
 
 /-! ### The threshold theorem -/
 
+/-- The number of fault mechanisms of `T + 1` rounds on a chain of `k + 1` patches. -/
+theorem card_mech_chainT_le (d k T : ℕ) :
+    (Fintype.card (Mech (RQ (chainR d k) d) (rectSched (chainR d k) d).nX
+      (rectSched (chainR d k) d).nZ 4 T) : ℝ) ≤
+      140 * ((k : ℝ) + 1) * ((T : ℝ) + 1) * ((d : ℝ) + 1) ^ 2 := by
+  have h : Fintype.card (Mech (RQ (chainR d k) d) (rectSched (chainR d k) d).nX
+      (rectSched (chainR d k) d).nZ 4 T) =
+      (T + 1) * (3 * ((k * (d + 1) + d) * d) +
+        16 * 4 * ((k * (d + 1) + d + 1) * (d + 1)) +
+        16 * 4 * ((k * (d + 1) + d + 1) * (d + 1)) + 3 * ((k * (d + 1) + d + 1) * (d + 1)) +
+        4 * ((k * (d + 1) + d + 1) * (d + 1))) + (k * (d + 1) + d) * d := by
+    refine (card_mech (S := rectSched (chainR d k) d) (T := T)).trans ?_
+    simp only [rectSched, Fintype.card_prod, Fintype.card_fin]
+  have hn : Fintype.card (Mech (RQ (chainR d k) d) (rectSched (chainR d k) d).nX
+      (rectSched (chainR d k) d).nZ 4 T) ≤ 140 * (k + 1) * (T + 1) * (d + 1) ^ 2 := by
+    rw [h]
+    have e1 : (k * (d + 1) + d + 1) * (d + 1) = (k + 1) * (d + 1) ^ 2 := by ring
+    have e2 : (k * (d + 1) + d) * d ≤ (k + 1) * (d + 1) ^ 2 := by nlinarith
+    rw [e1, show 140 * (k + 1) * (T + 1) * (d + 1) ^ 2 =
+      140 * (T + 1) * ((k + 1) * (d + 1) ^ 2) by ring]
+    generalize (k * (d + 1) + d) * d = X at e2 ⊢
+    generalize (k + 1) * (d + 1) ^ 2 = Y at e2 ⊢
+    have h3 : (T + 1) * X ≤ (T + 1) * Y := Nat.mul_le_mul_left _ e2
+    have h4 : X ≤ (T + 1) * Y := e2.trans (Nat.le_mul_of_pos_left _ (by omega))
+    nlinarith
+  exact_mod_cast hn
+
 /-- The number of fault mechanisms of `3d + 1` rounds on a chain of `k + 1` patches is cubic in
 `d`. -/
 theorem card_mech_chain_le (d k : ℕ) :
     (Fintype.card (Mech (RQ (chainR d k) d) (rectSched (chainR d k) d).nX
       (rectSched (chainR d k) d).nZ 4 (3 * d)) : ℝ) ≤
       (420 * ((k : ℝ) + 1)) * ((d : ℝ) + 1) ^ 3 := by
-  have h : Fintype.card (Mech (RQ (chainR d k) d) (rectSched (chainR d k) d).nX
-      (rectSched (chainR d k) d).nZ 4 (3 * d)) =
-      (3 * d + 1) * (3 * ((k * (d + 1) + d) * d) +
-        16 * 4 * ((k * (d + 1) + d + 1) * (d + 1)) +
-        16 * 4 * ((k * (d + 1) + d + 1) * (d + 1)) + 3 * ((k * (d + 1) + d + 1) * (d + 1)) +
-        4 * ((k * (d + 1) + d + 1) * (d + 1))) + (k * (d + 1) + d) * d := by
-    refine (card_mech (S := rectSched (chainR d k) d) (T := 3 * d)).trans ?_
-    simp only [rectSched, Fintype.card_prod, Fintype.card_fin]
-  have hn : Fintype.card (Mech (RQ (chainR d k) d) (rectSched (chainR d k) d).nX
-      (rectSched (chainR d k) d).nZ 4 (3 * d)) ≤ 420 * (k + 1) * (d + 1) ^ 3 := by
-    rw [h]
-    set N := (k + 1) * ((d + 1) * (d + 1)) with hN
-    have e : (k * (d + 1) + d + 1) * (d + 1) = N := by rw [hN]; ring
-    have h1 : (k * (d + 1) + d) * d ≤ N := by rw [hN]; nlinarith
-    have h2 : 3 * ((k * (d + 1) + d) * d) + 16 * 4 * ((k * (d + 1) + d + 1) * (d + 1)) +
-        16 * 4 * ((k * (d + 1) + d + 1) * (d + 1)) + 3 * ((k * (d + 1) + d + 1) * (d + 1)) +
-        4 * ((k * (d + 1) + d + 1) * (d + 1)) ≤ 138 * N := by
-      rw [e]; omega
-    have h3 : (3 * d + 1) * (138 * N) ≤ 414 * (k + 1) * (d + 1) ^ 3 := by
-      have : 3 * d + 1 ≤ 3 * (d + 1) := by omega
-      calc (3 * d + 1) * (138 * N) ≤ (3 * (d + 1)) * (138 * N) := Nat.mul_le_mul_right _ this
-        _ = 414 * (k + 1) * (d + 1) ^ 3 := by rw [hN]; ring
-    have h4 : (k * (d + 1) + d) * d ≤ 6 * (k + 1) * (d + 1) ^ 3 := by
-      refine h1.trans ?_
-      rw [hN]
-      have : (k + 1) * ((d + 1) * (d + 1)) * 1 ≤ (k + 1) * ((d + 1) * (d + 1)) * (6 * (d + 1)) :=
-        Nat.mul_le_mul_left _ (by omega)
-      calc (k + 1) * ((d + 1) * (d + 1)) = (k + 1) * ((d + 1) * (d + 1)) * 1 := by ring
-        _ ≤ _ := this
-        _ = 6 * (k + 1) * (d + 1) ^ 3 := by ring
-    calc _ ≤ (3 * d + 1) * (138 * N) + (k * (d + 1) + d) * d :=
-          Nat.add_le_add_right (Nat.mul_le_mul_left _ h2) _
-      _ ≤ 414 * (k + 1) * (d + 1) ^ 3 + 6 * (k + 1) * (d + 1) ^ 3 := Nat.add_le_add h3 h4
-      _ = 420 * (k + 1) * (d + 1) ^ 3 := by ring
-  exact_mod_cast hn
+  refine (card_mech_chainT_le d k (3 * d)).trans ?_
+  have hd : (0 : ℝ) ≤ d := Nat.cast_nonneg d
+  have hT : ((3 * d : ℕ) : ℝ) + 1 ≤ 3 * ((d : ℝ) + 1) := by push_cast; linarith
+  calc 140 * ((k : ℝ) + 1) * (((3 * d : ℕ) : ℝ) + 1) * ((d : ℝ) + 1) ^ 2
+      ≤ 140 * ((k : ℝ) + 1) * (3 * ((d : ℝ) + 1)) * ((d : ℝ) + 1) ^ 2 := by gcongr
+    _ = _ := by ring
 
 /-- The simultaneous merge of all seams in the rounds `d, …, 2d` of `3d + 1` rounds. -/
 theorem windows_ghz (d k : ℕ) : Windows k (3 * d) (fun _ => d) (fun _ => 2 * d) (d + 1) :=

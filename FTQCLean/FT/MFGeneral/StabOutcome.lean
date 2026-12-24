@@ -132,16 +132,16 @@ end Items
 
 section Logical
 
-variable {ι κ N V V' Bc Bc' : Type} [Fintype ι] [DecidableEq ι] [Fintype N] [DecidableEq N]
-  {S : StabCode ι} (F : S.Frame Unit κ) [Fintype κ] [DecidableEq κ]
+variable {ι κ N lam V V' Bc Bc' : Type} [Fintype ι] [DecidableEq ι] [Fintype N] [DecidableEq N]
+  [Fintype lam] [DecidableEq lam] {S : StabCode ι} (F : S.Frame lam κ) [Fintype κ] [DecidableEq κ]
 
 /-- **The logical outcome of the measurement of `Z` does not depend on the qubits.** -/
 theorem mzV_indep (w : ((Fin 2 × N) × ι) ⊕ ((Fin 2 × N) × ι) ⊕ Unit ↪ V)
     (w' : ((Fin 2 × N) × ι) ⊕ ((Fin 2 × N) × ι) ⊕ Unit ↪ V') (t : ℕ) (x₀ : (Fin 2 × N) × ι)
-    (n : N) (l : ℕ) (r : ℕ → F2) :
+    (n : N × lam) (l : ℕ) (r : ℕ → F2) :
     mzV F w t x₀ n Bc l r = mzV F w' t x₀ n Bc' l r := by
-  have h := jO_indep w w' t x₀ (en := lEn F (one Bc (embedBlock (0 : Fin 2) (aZ n))))
-    (en' := lEn F (one Bc' (embedBlock (0 : Fin 2) (aZ n)))) (fun k => by cases k <;> rfl)
+  have h := jO_indep w w' t x₀ (en := lEn F (one Bc (eb 0 (aZ n))))
+    (en' := lEn F (one Bc' (eb 0 (aZ n)))) (fun k => by cases k <;> rfl)
     (lK (Fin 2 × N) κ) l r
   unfold mzV lB lS
   rw [h]
@@ -152,8 +152,8 @@ end Logical
 
 section Bounds
 
-variable {ι κ Λ V Bc : Type} [Fintype ι] [DecidableEq ι] [Fintype Λ] [DecidableEq Λ]
-  {S : StabCode ι} (F : S.Frame Unit κ) [Fintype κ] [DecidableEq κ]
+variable {ι κ Λ lam V Bc : Type} [Fintype ι] [DecidableEq ι] [Fintype Λ] [DecidableEq Λ]
+  [Fintype lam] [DecidableEq lam] {S : StabCode ι} (F : S.Frame lam κ) [Fintype κ] [DecidableEq κ]
 
 /-- **A bound of the number of locations of a logical measurement** with the generators, for `d`
 qubits and `m` operators. -/
@@ -170,7 +170,7 @@ theorem iL_le {D : Type} [Fintype D] (P : Pauli D) : iL P ≤ 12 * Fintype.card 
 omit [DecidableEq κ] in
 /-- **The number of locations of a logical measurement.** -/
 theorem length_lm_le (w : (Λ × ι) ⊕ (Λ × ι) ⊕ Unit ↪ V) (t : ℕ) (x₀ : Λ × ι)
-    {Lc : List (Option Bc × Pauli Λ)} (hLc : Lc.length ≤ 2) (l : ℕ) :
+    {Lc : List (Option Bc × Pauli (Λ × lam))} (hLc : Lc.length ≤ 2) (l : ℕ) :
     (lm F w t x₀ Lc l).length ≤ lmB t (Fintype.card (Λ × ι)) (Fintype.card (Λ × κ) + 1) := by
   have h1 : ∀ en : List (Option Bc × Pauli (Λ × ι)), en.length ≤ 2 →
       ((en.map Prod.snd).map iL).sum ≤ 2 * (12 * Fintype.card (Λ × ι) + 1) := fun en hen => by

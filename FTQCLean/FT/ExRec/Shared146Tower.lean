@@ -165,7 +165,7 @@ end ESpec
 
 variable {A : Alphabet Lb} {W Sc Rb : Type} [Fintype W] [DecidableEq W] [Fintype Rb]
   [DecidableEq Rb] [Inhabited Lb] [Nonempty W] [Fintype Sc] [DecidableEq Sc]
-  (K : Kit A W Sc Rb) {Out : Type} [Fintype Out] [DecidableEq Out] {t : ℕ}
+  (K : Kit A A W Sc Rb) {Out : Type} [Fintype Out] [DecidableEq Out] {t : ℕ}
 
 /-- **The simulation of a circuit with environment blocks**: the circuit compiled from the
 kit, with the physical systems of the environment blocks in the encoded state, reached by the

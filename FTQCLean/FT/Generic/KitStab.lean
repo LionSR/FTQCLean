@@ -35,9 +35,11 @@ qubit, so the readable part of a basis state is trivial (`rdL = fun _ => ()`).
 * `StabKit.isSpanFamily_tower_stabCode`: **Lemma 15.7 for every stabilizer code**, for all levels
   of the concatenation.
 
-**Scope restriction:** the code has one logical qubit in each block. Without the magic state the
-alphabet has the Clifford gates, the Pauli operators, and the preparations and measurements in the
-bases of `X` and `Z`.
+**Scope restriction:** the code has one logical qubit in each block, so the table encodes the qubit
+alphabet in itself and can be iterated. For a code with several logical qubits,
+`StabKit.stabRegTable` is the table of the highest level. Without the magic state the alphabet has
+the Clifford gates, the Pauli operators, and the preparations and measurements in the bases of `X`
+and `Z`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definition 10.5, Sections 12.2.3, 12.4, 13.3, Theorem 14.7, Lemma 15.7.
@@ -63,13 +65,13 @@ theorem two_le_card_sites {ι N : Type} [Fintype ι] [Fintype N] (i₀ : ι) (n 
   rw [Fintype.card_prod, Fintype.card_prod, Fintype.card_fin, Nat.mul_assoc]
   exact Nat.le_mul_of_pos_right 2 (Nat.mul_pos h2 h1)
 
-variable {ι κ : Type} [Fintype ι] [DecidableEq ι] {S : StabCode ι} (F : S.Frame Unit κ)
-  [Fintype κ] (t : ℕ) (i₀ : ι)
+variable {ι κ lam : Type} [Fintype ι] [DecidableEq ι] [Fintype lam] [DecidableEq lam]
+  {S : StabCode ι} (F : S.Frame lam κ) [Fintype κ] (t : ℕ) (i₀ : ι)
 
 /-- The measurement of a logical operator has at least two locations. -/
 theorem two_le_length_lm {V Bc Λ : Type} [Fintype Λ] [DecidableEq Λ]
-    (w : (Λ × ι) ⊕ (Λ × ι) ⊕ Unit ↪ V) (x₀ : Λ × ι) (Lc : List (Option Bc × Pauli Λ)) (l : ℕ)
-    (h : 2 ≤ Fintype.card (Λ × ι)) : 2 ≤ (lm F w t x₀ Lc l).length := by
+    (w : (Λ × ι) ⊕ (Λ × ι) ⊕ Unit ↪ V) (x₀ : Λ × ι) (Lc : List (Option Bc × Pauli (Λ × lam)))
+    (l : ℕ) (h : 2 ≤ Fintype.card (Λ × ι)) : 2 ≤ (lm F w t x₀ Lc l).length := by
   rw [lm, jm, length_rds length_jr, lK, jr, forE, List.length_append, length_cm]
   have h1 : 0 < nR t := Nat.mul_pos (Nat.succ_pos t) (Nat.succ_pos t)
   exact le_trans (by omega) (Nat.le_mul_of_pos_left _ h1)
@@ -77,15 +79,20 @@ theorem two_le_length_lm {V Bc Λ : Type} [Fintype Λ] [DecidableEq Λ]
 variable [DecidableEq κ]
 
 /-- **The gadgets of a stabilizer code have at least two locations.** -/
-theorem two_le_length_prg {B Bc : Type} (k : MLoc B Bc) (hk : k.Ok) (hi : ∀ b, k ≠ .idle b) :
-    2 ≤ (prg F t i₀ k).length := by
+theorem two_le_length_prg {B Q Bc : Type} (g : Q ≃ B × lam) (k : MLoc Q Bc) (hk : k.Ok)
+    (hi : ∀ b, k ≠ .idle b) : 2 ≤ (prg F t i₀ g k).length := by
   have h1 := two_le_card_sites i₀ ()
   have h2 := two_le_card_sites i₀ (0 : Fin 2)
   cases k with
   | idle a => exact absurd rfl (hi a)
   | cnot a b =>
-    rw [prg, dite_eq_right (show ¬a = b from hk), cg, List.length_append, length_pau]
-    exact h2.trans (Nat.le_add_left _ _)
+    rw [prg]
+    split_ifs with h h'
+    · exact absurd (g.injective (Prod.ext h h')) hk
+    · rw [cg, List.length_append, length_pau]
+      exact h1.trans (Nat.le_add_left _ _)
+    · rw [cg, List.length_append, length_pau]
+      exact h2.trans (Nat.le_add_left _ _)
   | prepT a =>
     rw [prg, mg, ecL, List.length_append, List.length_append, length_pau]
     omega
@@ -107,7 +114,7 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι] {S : StabCode ι} {t : ℕ}
 theorem two_le_length_stabKit (hk : S.numLogical = 1) (hd : S.DistGE (2 * t + 1)) {B Bc : Type}
     (k : MLoc B Bc) (h : k.Ok) (hi : ∀ b, k ≠ .idle b) :
     2 ≤ ((stabKit hk hd).prog k).length :=
-  two_le_length_prg _ _ _ k h hi
+  two_le_length_prg _ _ _ _ k h hi
 
 /-- The error correction of a stabilizer code has at least two locations. -/
 theorem two_le_length_ecP (hk : S.numLogical = 1) (hd : S.DistGE (2 * t + 1)) :
@@ -121,8 +128,8 @@ theorem two_le_length_ecP (hk : S.numLogical = 1) (hd : S.DistGE (2 * t + 1)) :
 `2 t + 1` (Gottesman, Definition 10.5, Chapters 12 and 13) over the qubit alphabet, which contains
 the preparation of the magic state when `u` holds. -/
 noncomputable def stabTable (hk : S.numLogical = 1) (hd : S.DistGE (2 * t + 1)) (u : Prop) :
-    Kit (alph u fun _ => ()) (stabKit hk hd).A (Fin (2 * (stabKit hk hd).L) → F2)
-      (stabKit hk hd).Rq :=
+    Kit (alph u fun _ => ()) (alph u fun _ => ()) (stabKit hk hd).A
+      (Fin (2 * (stabKit hk hd).L) → F2) (stabKit hk hd).Rq :=
   Kit.ofMeas (stabKit hk hd) u (fun _ => ()) (fun _ => ()) (fun _ _ _ _ => rfl)
     (two_le_length_stabKit hk hd) (two_le_length_ecP hk hd)
 
@@ -133,7 +140,7 @@ theorem stabTable_isFTF (hk : S.numLogical = 1) (hd : S.DistGE (2 * t + 1)) (u :
 
 /-- The magic state is prepared at most once in a gadget. -/
 theorem stabTable_fragLocal (hk : S.numLogical = 1) (hd : S.DistGE (2 * t + 1)) (u : Prop) :
-    (stabTable hk hd u).FragLocal isInj := Kit.ofMeas_fragLocal _ _ _ _ _ _ _
+    (stabTable hk hd u).FragLocal isInj isInj := Kit.ofMeas_fragLocal _ _ _ _ _ _ _
 
 /-- **Without the magic state the gadget table of a stabilizer code is fault tolerant**
 (Gottesman, Definition 10.5). -/

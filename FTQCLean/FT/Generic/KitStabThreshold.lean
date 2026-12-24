@@ -26,7 +26,8 @@ simulation are subject to the noise, those of the gadgets of the terminal measur
 are `H`, `CNOT`, the phase gates and the Pauli operators, which may be controlled by earlier
 outcomes; the magic state is not in the alphabet. The input state is arbitrary, entangled or not
 stabilizer states included, and is encoded without noise. The code has one logical qubit in each
-block. The bound of the theorem on the overhead is not proved.
+block; `StabKit.exists_level_statDist_top_stabCode` is the theorem for several. The bound of the
+theorem on the overhead is not proved.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definition 10.5, Sections 12.2.3, 12.4, 13.3, 15.8.3, Theorem 15.5 (p. 309),
@@ -43,6 +44,18 @@ namespace KitMeas
 
 open SteaneKit
 
+/-- A unitary gate has one outcome. -/
+theorem subsingleton_O {u : Prop} {σ : SSh u}
+    (h : σ = SSh.had ∨ σ = SSh.cx ∨ σ = SSh.pauli ∨ σ = SSh.phase) : Subsingleton σ.O := by
+  rcases h with rfl | rfl | rfl | rfl
+  all_goals exact inferInstanceAs (Subsingleton Unit)
+
+/-- The outcome of a measurement is visible. -/
+theorem vis_injective {u : Prop} {σ : SSh u} (h : σ = SSh.measZ ∨ σ = SSh.measX) :
+    Function.Injective σ.vis := by
+  rcases h with rfl | rfl
+  all_goals exact fun _ _ e => e
+
 /-- **Circuits over the qubit alphabet with a terminal measurement**: every location is a Hadamard
 gate, a `CNOT`, a Pauli operator or a phase gate, or it is a measurement in the basis of `Z` or `X`
 of a qubit on which no later location acts. -/
@@ -51,17 +64,10 @@ theorem isTerminal_of_shapes {u : Prop} {Rd : Type} {rdL : F2 → Rd} {n : ℕ} 
     (h : ∀ i, (C.prog.sh i = SSh.had ∨ C.prog.sh i = SSh.cx ∨ C.prog.sh i = SSh.pauli ∨
       C.prog.sh i = SSh.phase) ∨ (C.prog.sh i = SSh.measZ ∨ C.prog.sh i = SSh.measX) ∧
         ∀ j, i < j → Disjoint (C.blk i) (C.blk j)) : C.IsTerminal := by
-  have h1 : ∀ σ : SSh u, (σ = SSh.had ∨ σ = SSh.cx ∨ σ = SSh.pauli ∨ σ = SSh.phase) →
-      Subsingleton σ.O := by
-    rintro _ (rfl | rfl | rfl | rfl)
-    all_goals exact inferInstanceAs (Subsingleton Unit)
-  have h2 : ∀ σ : SSh u, (σ = SSh.measZ ∨ σ = SSh.measX) → Function.Injective σ.vis := by
-    rintro _ (rfl | rfl)
-    all_goals exact fun _ _ e => e
   intro i
   rcases h i with hi | ⟨hi, hd⟩
-  · exact ⟨fun _ _ _ => (h1 _ hi).elim _ _, Or.inl (h1 _ hi)⟩
-  · exact ⟨h2 _ hi, Or.inr hd⟩
+  · exact ⟨fun _ _ _ => (subsingleton_O hi).elim _ _, Or.inl (subsingleton_O hi)⟩
+  · exact ⟨vis_injective hi, Or.inr hd⟩
 
 end KitMeas
 

@@ -700,7 +700,7 @@ theorem isGaCoh_place1_prep0 (Q : B → BlockCode Y F2 Rb) (q : B) (N0 : Matrix 
   have hX : BlockCode.fDec Q * BlockCode.place1 q N0 * (BlockCode.fDec Q)ᴴ =
       (BlockCode.place1 q Y0).submatrix (BlockCode.pairEquiv B F2 Rb).symm
         (BlockCode.pairEquiv B F2 Rb).symm := by
-    rw [BlockCode.fDec_conj, BlockCode.piKron_D_place1_conj]
+    rw [BlockCode.fDec_conj, BlockCode.piKron_place1_conj fun c => (Q c).D_unitary]
   let G' : KFam (B → F2) := ⟨F2, fun m => BlockCode.place1 q (wrF 0 m)⟩
   have key : BlockCode.IsGaCoh Q 1 {q} G' (BlockCode.place1 q N0) s := by
     refine ⟨BlockCode.isSupportedOn_place1 q N0, fun r hr => ?_, fun r hr => ?_⟩

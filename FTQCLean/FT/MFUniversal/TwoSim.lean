@@ -222,22 +222,9 @@ theorem Realization.dstate_filterCoh {j : Fin (n + 2)} (hj : j ∉ Λ.W.badBy Ba
     ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ d.Pf) * r.dstate (Bad := Bad) j.val =
         r.dstate (Bad := Bad) j.val ∧
       r.dstate (Bad := Bad) j.val * ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ d.Pf) =
-        r.dstate (Bad := Bad) j.val := by
-  have hQP : ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ d.Pf).IsHermitian := by
-    rw [IsHermitian, conjTranspose_kronecker, conjTranspose_one, d.Pf_herm.eq]
-  have hherm : (r.dstate (Bad := Bad) j.val).IsHermitian := by
-    have hpsd := (r.posSemidef_simState (Λ.W.badBy Bad Φ) j.val).conjTranspose_mul_mul_same
-      P.decᴴ
-    rw [conjTranspose_conjTranspose] at hpsd
-    exact hpsd.isHermitian
-  have hleft : ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ d.Pf) * r.dstate (Bad := Bad) j.val =
-      r.dstate (Bad := Bad) j.val :=
-    d.filt _ (fun k hk => (r.simState_filter _ hj hk (d.lead k hk).1 (d.lead k hk).2.1
-      (d.lead k hk).2.2).1) fun b hb hfr => (r.simState_fresh _ hfr (d.fresh b hb hfr).1
-        (d.fresh b hb hfr).2.1 (d.fresh b hb hfr).2.2 j.val le_rfl).1
-  refine ⟨hleft, ?_⟩
-  have := congrArg conjTranspose hleft
-  rwa [conjTranspose_mul, hQP.eq, hherm.eq] at this
+        r.dstate (Bad := Bad) j.val :=
+  r.dstate_filter_of hj (by rw [IsHermitian, conjTranspose_kronecker, conjTranspose_one,
+    d.Pf_herm.eq]) d.lead d.fresh d.filt
 
 /-- The simulated location is trace preserving and acts on the decoded state of the simulation
 as the piece of `FT(C)` assigned to it. -/

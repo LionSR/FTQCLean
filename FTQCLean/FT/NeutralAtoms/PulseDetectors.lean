@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.NeutralAtoms.PulseCircuit
 import FTQCLean.Semantics.ParityLaw
+import FTQCLean.Semantics.XStabilizerState
 
 /-!
 # Checked detectors of circuits of pulses, controlled-`Z` gates and measurements

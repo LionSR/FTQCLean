@@ -32,65 +32,66 @@ open PauliFrame.ECCircuit (sgn sgn_add sgn_zero sgn_mul_self)
 
 section Program
 
-variable {ι κ N Bc V J : Type} [Fintype ι] [DecidableEq ι] [Fintype N] [DecidableEq N]
-  {S : StabCode ι} (F : S.Frame Unit κ) (z₀ : F.toLogicalFrame.ZeroState)
+variable {ι κ N lam Bc V J : Type} [Fintype ι] [DecidableEq ι] [Fintype N] [DecidableEq N]
+  [Fintype lam] [DecidableEq lam] {S : StabCode ι} (F : S.Frame lam κ)
+  (z₀ : F.toLogicalFrame.ZeroState)
   [Fintype κ] [DecidableEq κ] (w : ((Fin 2 × N) × ι) ⊕ ((Fin 2 × N) × ι) ⊕ Unit ↪ V) (t : ℕ)
-  (x₀ : (Fin 2 × N) × ι) (n : N)
+  (x₀ : (Fin 2 × N) × ι) (n : N × lam)
 
 /-- **A sequence of rotations followed by a Pauli operator** on the data (Gottesman,
 Section 13.3). -/
-noncomputable def cg (Pls : List (List (Option Bc × Pauli N)))
-    (C : (ℕ → F2) → (Bc → F2) → Pauli N) : List (MLoc V Bc) :=
+noncomputable def cg (Pls : List (List (Option Bc × Pauli (N × lam))))
+    (C : (ℕ → F2) → (Bc → F2) → Pauli (N × lam)) : List (MLoc V Bc) :=
   forE (rot F w t x₀ n) Pls 0 ++
-    pau (dW w) fun r θ => F.toLogicalFrame.encodeTop (embedBlock 0 (C r θ))
+    pau (dW w) fun r θ => lop F (Fin 2 × N) (eb 0 (C r θ))
 
 /-- The product of rotations, the first one applied first. -/
-noncomputable def rotV (θ : Bc → F2) :
-    List (List (Option Bc × Pauli N)) → Matrix (N → F2) (N → F2) ℂ
+noncomputable def rotV {Λ : Type} [Fintype Λ] [DecidableEq Λ] (θ : Bc → F2) :
+    List (List (Option Bc × Pauli Λ)) → Matrix (Λ → F2) (Λ → F2) ℂ
   | [] => 1
   | Pl :: Pls => rotV θ Pls * (1 + Complex.I • toMatrix (enV θ Pl))
 
 /-- **The measurement of `Z`** on the datum `n`. -/
 noncomputable def mz (l : ℕ) : List (MLoc V Bc) :=
-  lm F w t x₀ (one Bc (embedBlock 0 (aZ n))) l
+  lm F w t x₀ (one Bc (eb 0 (aZ n))) l
 
 /-- **The logical outcome** of the measurement of `Z`. -/
 noncomputable def mzV (Bc : Type) (l : ℕ) (r : ℕ → F2) : F2 :=
-  lB F w t x₀ (one Bc (embedBlock 0 (aZ n))) l (embedBlock 0 (aZ n)) r
+  lB F w t x₀ (one Bc (eb 0 (aZ n))) l (eb 0 (aZ n)) r
 
 /-- **The preparation of `|0⟩`** on the datum `n` (Gottesman, Section 13.1). -/
 noncomputable def pz (l : ℕ) : List (MLoc V Bc) :=
-  mz F w t x₀ n l ++ pau (dW w) fun r _ => F.toLogicalFrame.encodeTop
-    (embedBlock 0 (pw (aX n) (mzV F w t x₀ n Bc l r)))
+  mz F w t x₀ n l ++ pau (dW w) fun r _ => lop F (Fin 2 × N)
+    (eb 0 (pw (aX n) (mzV F w t x₀ n Bc l r)))
 
 variable {F z₀ w t x₀ n} [DecidableEq V] [Fintype V] {θ : Bc → F2} {s R l : ℕ} {r r' : ℕ → F2}
-  {M : Matrix (V → F2) (V → F2) ℂ} {T : Matrix (V → F2) J ℂ} {𝓛 : Set (Matrix (N → F2) J ℂ)}
+  {M : Matrix (V → F2) (V → F2) ℂ} {T : Matrix (V → F2) J ℂ} {𝓛 : Set (Matrix (N × lam → F2) J ℂ)}
 
 omit [Fintype κ] [DecidableEq κ] in
 /-- A logical Pauli operator on the data. -/
-theorem pau_DS {C : (ℕ → F2) → (Bc → F2) → Pauli N}
-    (h : MRun θ l (pau (dW w) fun r θ => F.toLogicalFrame.encodeTop (embedBlock 0 (C r θ)))
+theorem pau_DS {C : (ℕ → F2) → (Bc → F2) → Pauli (N × lam)}
+    (h : MRun θ l (pau (dW w) fun r θ => lop F (Fin 2 × N) (eb 0 (C r θ)))
       s r r' M) (hT : T ∈ DS F z₀ (dW w) R 𝓛) :
     M * T ∈ DS F z₀ (dW w) (R + s) ((fun L => toMatrix (C r θ) * L) '' 𝓛) := by
   refine ES_mono le_rfl ?_ (pau_ES h hT)
   rintro _ ⟨_, ⟨x, L, hL, rfl⟩, rfl⟩
   refine Submodule.subset_span ⟨x, _, ⟨L, hL, rfl⟩, ?_⟩
-  change toMatrix (embedBlock 0 (C r θ)) * (iot x * L) = _
+  change toMatrix (eb 0 (C r θ)) * (iot x * L) = _
   rw [← Matrix.mul_assoc, data_mul_iot, Matrix.mul_assoc]
 
 /-- **A sequence of rotations and a Pauli operator** with `s` faults adds at most `s` errors
 (Gottesman, Section 13.3). -/
 theorem cg_DS (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1))
-    {Pls : List (List (Option Bc × Pauli N))} {C : (ℕ → F2) → (Bc → F2) → Pauli N}
-    (hP : ∀ Pl ∈ Pls, enV θ Pl * enV θ Pl = 1) {C₀ : Pauli N}
+    {Pls : List (List (Option Bc × Pauli (N × lam)))} {C : (ℕ → F2) → (Bc → F2) → Pauli (N × lam)}
+    (hP : ∀ Pl ∈ Pls, enV θ Pl * enV θ Pl = 1) {C₀ : Pauli (N × lam)}
     (hC : ∀ r₁, (Pls = [] → r₁ = r) → C r₁ θ = C₀)
     (h : MRun θ 0 (cg F w t x₀ n Pls C) s r r' M) (hR : R + s ≤ t)
     (hT : T ∈ DS F z₀ (dW w) R 𝓛) :
     M * T ∈ DS F z₀ (dW w) (R + s) ((fun L => toMatrix C₀ * (rotV θ Pls * L)) '' 𝓛) := by
-  have key : ∀ (Pls : List (List (Option Bc × Pauli N))),
+  have key : ∀ (Pls : List (List (Option Bc × Pauli (N × lam)))),
       (∀ Pl ∈ Pls, enV θ Pl * enV θ Pl = 1) → ∀ {l s R : ℕ} {r r' : ℕ → F2}
       {M : Matrix (V → F2) (V → F2) ℂ} {T : Matrix (V → F2) J ℂ}
-      {𝓛 : Set (Matrix (N → F2) J ℂ)}, MRun θ l (forE (rot F w t x₀ n) Pls l) s r r' M →
+      {𝓛 : Set (Matrix (N × lam → F2) J ℂ)}, MRun θ l (forE (rot F w t x₀ n) Pls l) s r r' M →
       R + s ≤ t → T ∈ DS F z₀ (dW w) R 𝓛 → (Pls = [] → r' = r) ∧
         M * T ∈ DS F z₀ (dW w) (R + s) ((fun L => rotV θ Pls * L) '' 𝓛) := by
     intro Pls
@@ -132,7 +133,7 @@ theorem mz_DS (hF : F.IsMinWeight) (hd : S.DistGE (2 * t + 1))
   refine ES_mono le_rfl ?_ e1
   rintro _ ⟨_, ⟨x, L, hL, rfl⟩, rfl⟩
   refine Submodule.subset_span ⟨x, _, ⟨L, hL, rfl⟩, ?_⟩
-  change (1 + _ • toMatrix (embedBlock 0 (aZ n))) * (iot x * L) = _
+  change (1 + _ • toMatrix (eb 0 (aZ n))) * (iot x * L) = _
   rw [← Matrix.mul_assoc, Matrix.add_mul, Matrix.one_mul, Matrix.smul_mul, data_mul_iot,
     ← Matrix.mul_assoc, Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul]
   rfl

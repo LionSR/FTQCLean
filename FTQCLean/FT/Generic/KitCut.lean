@@ -309,10 +309,10 @@ end LocalCopy
 
 end Copy
 
-variable {A : Alphabet Lb} {W Sc Rb : Type} [Fintype W] [DecidableEq W] [Fintype Rb]
-  [DecidableEq Rb] (K : Kit A W Sc Rb)
-  [Inhabited Lb]
-variable {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A n B M Out)
+variable {Lb' : Type} [Fintype Lb'] [DecidableEq Lb'] {A' : Alphabet Lb'} {A : Alphabet Lb}
+  {W Sc Rb : Type} [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb]
+  (K : Kit A' A W Sc Rb) [Inhabited Lb]
+variable {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A' n B M Out)
   {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (K.nc C + 2))}
   (r : (K.compile C).cm.ViewLocalRealization (K.compile C).blk Eb F')
 
@@ -381,7 +381,7 @@ omit [Inhabited Lb] in
 /-- **The instrument of a location of the gadget of `j` in the compiled circuit** is that of
 the location in the gadget alone, placed on the blocks of `j`. -/
 private theorem gate_gadLoc (i : Fin (K.ng (C.prog.sh j) + 2)) (m₁ : M) (b₀ : B → Sc)
-    (s : Fin (A.ar (C.prog.sh j)) → Sc) (o : (K.compile C).cm.O (K.gadLoc C j i)) :
+    (s : Fin (A'.ar (C.prog.sh j)) → Sc) (o : (K.compile C).cm.O (K.gadLoc C j i)) :
     (K.compile C).cm.gate (K.gadLoc C j i) (m₁, Function.extend (C.prog.pos j) s b₀) o =
       lift ((C.prog.pos j).prodMap (Function.Embedding.refl W))
         (lift (K.gpos (C.prog.sh j) i) (A.gate (K.gsh (C.prog.sh j) i)
@@ -403,7 +403,7 @@ omit [Inhabited Lb] in
 the scratch of the blocks of `j` as in the gadget alone, the memory of `C` at the last
 location only. -/
 private theorem upd_gadLoc (i : Fin (K.ng (C.prog.sh j) + 2)) (m₁ : M) (b₀ : B → Sc)
-    (s : Fin (A.ar (C.prog.sh j)) → Sc) (o : (K.compile C).cm.O (K.gadLoc C j i)) :
+    (s : Fin (A'.ar (C.prog.sh j)) → Sc) (o : (K.compile C).cm.O (K.gadLoc C j i)) :
     (K.compile C).cm.upd (K.gadLoc C j i) (m₁, Function.extend (C.prog.pos j) s b₀) o =
       (if i = Fin.last _ then C.prog.upd j m₁ (K.fin (C.prog.sh j)
           (K.gupd (C.prog.sh j) i (C.prog.sel j m₁) s (A.vis _ (K.gadEO C j i o))))
@@ -427,7 +427,7 @@ private theorem upd_gadLoc (i : Fin (K.ng (C.prog.sh j) + 2)) (m₁ : M) (b₀ :
 omit [Inhabited Lb] in
 /-- The systems of a location of the gadget of `j` in the compiled circuit are those of the
 location in the gadget alone, placed on the blocks of `j`. -/
-theorem blk_gadLoc (i : Fin (K.ng (C.prog.sh j) + 2)) (p : A.P (C.prog.sh j)) :
+theorem blk_gadLoc (i : Fin (K.ng (C.prog.sh j) + 2)) (p : A'.P (C.prog.sh j)) :
     (K.compile C).blk (K.gadLoc C j i) = ((K.gadAt (C.prog.sh j) p).blk i).map
       ((C.prog.pos j).prodMap (Function.Embedding.refl W)) := by
   have key : ∀ l : K.CLoc C, l = .inl ⟨j, i⟩ →
@@ -461,7 +461,7 @@ private noncomputable def gadVis (d : ∀ i, A.Ov (K.gsh (C.prog.sh j) i)) :
   | i :: l, o => Function.update (gadVis d l o.2) i (A.vis _ (K.gadEO C j i o.1))
 
 /-- **Along the gadget of `j` the scratch of its blocks runs as in the gadget alone.** -/
-theorem runMem_gad (m₁ : M) (b₀ : B → Sc) (s : Fin (A.ar (C.prog.sh j)) → Sc)
+theorem runMem_gad (m₁ : M) (b₀ : B → Sc) (s : Fin (A'.ar (C.prog.sh j)) → Sc)
     (o : (K.compile C).cm.OPath ((List.finRange (K.ng (C.prog.sh j) + 2)).map (K.gadLoc C j))) :
     (fun c => ((K.compile C).cm.runMem ((List.finRange _).map (K.gadLoc C j))
       (m₁, Function.extend (C.prog.pos j) s b₀) o).2 (C.prog.pos j c)) =
@@ -477,7 +477,7 @@ theorem runMem_gad (m₁ : M) (b₀ : B → Sc) (s : Fin (A.ar (C.prog.sh j)) �
 
 /-- Along a list of distinct locations, the gadget alone runs by the visible outcomes. -/
 private theorem runMem_copyGad (m₁ : M) (b₀ : B → Sc) (d : ∀ i, A.Ov (K.gsh (C.prog.sh j) i))
-    (l : List (Fin (K.ng (C.prog.sh j) + 2))) (hl : l.Nodup) (s : Fin (A.ar (C.prog.sh j)) → Sc)
+    (l : List (Fin (K.ng (C.prog.sh j) + 2))) (hl : l.Nodup) (s : Fin (A'.ar (C.prog.sh j)) → Sc)
     (o : (K.compile C).cm.OPath (l.map (K.gadLoc C j))) :
     (K.gadC (C.prog.sh j) (C.prog.sel j m₁)).runMem l s ((K.copyGad C j m₁ b₀).opathEquiv l o) =
       l.foldl (fun s i => K.gupd (C.prog.sh j) i (C.prog.sel j m₁) s (K.gadVis C j d l o i)) s := by
@@ -501,7 +501,7 @@ private theorem runMem_copyGad (m₁ : M) (b₀ : B → Sc) (d : ∀ i, A.Ov (K.
 /-- **The visible outcome read off the gadget alone depends on the outcomes only**, not on the
 parameter or the initial scratch. -/
 theorem fin_runMem_copyGad (m₁ m₁' : M) (b₀ b₀' : B → Sc)
-    (s s' : Fin (A.ar (C.prog.sh j)) → Sc)
+    (s s' : Fin (A'.ar (C.prog.sh j)) → Sc)
     (o : (K.compile C).cm.OPath ((List.finRange (K.ng (C.prog.sh j) + 2)).map (K.gadLoc C j))) :
     K.fin (C.prog.sh j) ((K.gadC (C.prog.sh j) (C.prog.sel j m₁)).runMem (List.finRange _) s
       ((K.copyGad C j m₁ b₀).opathEquiv _ o)) =
@@ -627,7 +627,7 @@ outcome is that of the decoded outcome of the gadget. -/
 theorem exists_alone_gad (j : Fin (n + 2)) (m : M × (B → Sc)) :
     ∃ (F : Finset (Fin (K.ng (C.prog.sh j) + 2)))
       (rs : (K.gadC (C.prog.sh j) (C.prog.sel j m.1)).ViewRealization
-        (Fin (A.ar (C.prog.sh j)) × W → Eb) F)
+        (Fin (A'.ar (C.prog.sh j)) × W → Eb) F)
       (φ : r.toViewRealization.PIdx (gadList (K.ce C) j) ≃
         rs.PIdx (List.finRange (K.ng (C.prog.sh j) + 2)))
       (ψ : (K.compile C).cm.OPath (gadList (K.ce C) j) ≃
@@ -645,8 +645,8 @@ theorem exists_alone_gad (j : Fin (n + 2)) (m : M × (B → Sc)) :
         ψ (r.toViewRealization.pOut (gadList (K.ce C) j) m pth)) ∧
       ∀ o, K.fin (C.prog.sh j) ((K.gadC (C.prog.sh j) (C.prog.sel j m.1)).runMem
           (List.finRange (K.ng (C.prog.sh j) + 2)) (fun c => m.2 (C.prog.pos j c)) (ψ o)) =
-        A.vis (C.prog.sh j) (K.dlab C j o) := by
-  have : Nonempty (Fin (A.ar (C.prog.sh j)) → Sc) := ⟨fun _ => K.s0⟩
+        A'.vis (C.prog.sh j) (K.dlab C j o) := by
+  have : Nonempty (Fin (A'.ar (C.prog.sh j)) → Sc) := ⟨fun _ => K.s0⟩
   obtain ⟨e⟩ := nonempty_of_trace_eq_one r.env_trace
   let D : LocalCopy (K.compile C).cm _ (K.compile C).blk
       (K.gadAt (C.prog.sh j) (C.prog.sel j m.1)).blk :=

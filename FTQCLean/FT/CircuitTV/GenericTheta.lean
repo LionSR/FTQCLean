@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.CircuitTV.GenericDistance
+import FTQCLean.FT.CircuitTV.GenericMulti
 
 /-!
 # The decoded error of every low-weight CSS memory is `Θ((T + 1) p^⌈D/2⌉)`
@@ -54,18 +54,6 @@ theorem one_sub_sqrt_pos_memDelta {W cX cZ : ℕ} {p : ℝ} (hp0 : 0 ≤ p)
 /-- With at most three slots per check, `max(1, ⌊W/2⌋) = 1`. -/
 theorem max_one_half_of_le_three {W : ℕ} (hW : W ≤ 3) : max 1 (W / 2) = 1 :=
   max_eq_left (by omega)
-
-/-- The lower bound `(1 - (1 - a)^n) / 2` dominates `n a / (2 (1 + n a))`. -/
-theorem frac_le_rounds_lower {D k : ℕ} (hk : D ≤ 2 * k) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
-    (n : ℕ) :
-    (n : ℝ) * ((D.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
-        (2 * (1 + (n : ℝ) * ((D.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤
-      (1 - (1 - (D.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) ^ n) / 2 := by
-  have ha0 : 0 ≤ (D.choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k) :=
-    mul_nonneg (Nat.cast_nonneg _) (mul_nonneg (by positivity) (pow_nonneg (by linarith) k))
-  have h := TVChain.frac_le_one_sub_pow ha0 (TVChain.choose_mul_depol_le_one hk hp0 hp1) n
-  rw [mul_comm 2, ← div_div]
-  exact div_le_div_of_nonneg_right h (by norm_num)
 
 /-- **The decoded error of every CSS `Z`-memory with checks of weight at most three is
 `Θ((T + 1) p^⌈D/2⌉)`.** Let the checks of the schedule `sh` be orthogonal with at most three slots,

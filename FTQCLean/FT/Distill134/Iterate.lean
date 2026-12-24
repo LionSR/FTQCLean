@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Distill134.Round
+import FTQCLean.FT.GeneralCode.DistTree
 
 /-!
 # Protocol 13.4, step 8: iterated rounds and the count of bad magic states

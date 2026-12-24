@@ -115,12 +115,13 @@ end Cat
 
 section Logical
 
-variable {ι κ Λ N V Bc : Type} [Fintype ι] [DecidableEq ι] [Fintype Λ] [DecidableEq Λ]
-  [Fintype N] [DecidableEq N] {S : StabCode ι} (F : S.Frame Unit κ) [Fintype κ]
+variable {ι κ Λ N lam V Bc : Type} [Fintype ι] [DecidableEq ι] [Fintype Λ] [DecidableEq Λ]
+  [Fintype N] [DecidableEq N] [Fintype lam] [DecidableEq lam] {S : StabCode ι}
+  (F : S.Frame lam κ) [Fintype κ]
 
 /-- The measurement of a logical operator. -/
 theorem nice_lm (w : (Λ × ι) ⊕ (Λ × ι) ⊕ Unit ↪ V) (t : ℕ) (x₀ : Λ × ι)
-    (Lc : List (Option Bc × Pauli Λ)) (l : ℕ) : Nice (lm F w t x₀ Lc l) :=
+    (Lc : List (Option Bc × Pauli (Λ × lam))) (l : ℕ) : Nice (lm F w t x₀ Lc l) :=
   nice_rds (fun l => nice_forE (fun _ _ l => nice_cm w t x₀ _ l) l) _ _ _
 
 variable [DecidableEq κ]
@@ -130,11 +131,11 @@ theorem nice_ecL (w : (Λ × ι) ⊕ (Λ × ι) ⊕ Unit ↪ V) (t : ℕ) (x₀ 
     Nice (ecL (Bc := Bc) F w t x₀) := (nice_lm F w t x₀ _ _).append (nice_pau _ _)
 
 variable (w : ((Fin 2 × N) × ι) ⊕ ((Fin 2 × N) × ι) ⊕ Unit ↪ V) (t : ℕ) (x₀ : (Fin 2 × N) × ι)
-  (n : N)
+  (n : N × lam)
 
 /-- Sequences of rotations. -/
-theorem nice_cg (Pls : List (List (Option Bc × Pauli N)))
-    (C : (ℕ → F2) → (Bc → F2) → Pauli N) : Nice (cg F w t x₀ n Pls C) :=
+theorem nice_cg (Pls : List (List (Option Bc × Pauli (N × lam))))
+    (C : (ℕ → F2) → (Bc → F2) → Pauli (N × lam)) : Nice (cg F w t x₀ n Pls C) :=
   (nice_forE (fun _ _ _ => (nice_lm F w t x₀ _ _).append ((nice_lm F w t x₀ _ _).append
     ((nice_lm F w t x₀ _ _).append (nice_pau _ _)))) 0).append (nice_pau _ _)
 
@@ -167,8 +168,8 @@ noncomputable def mg₁ (Bc : Type) : List (MLoc V Bc) :=
 noncomputable def mg₂ (Bc : Type) : List (MLoc V Bc) :=
   ((sites ((Fin 2 × N) × ι)).filter fun x => x ≠ x₀).map (fun x => .cnot (cW w x₀) (cW w x)) ++
     (cx F w x₀ n Bc ++ (ro w (ml F w x₀ n (mgl F w t x₀ n Bc) Bc) ++
-      pau (dW w) fun r _ => F.toLogicalFrame.encodeTop
-        (embedBlock 0 (pw (aZ n) (tV F w x₀ n (mgl F w t x₀ n Bc) Bc r)))))
+      pau (dW w) fun r _ => lop F (Fin 2 × N)
+        (eb 0 (pw (aZ n) (tV F w x₀ n (mgl F w t x₀ n Bc) Bc r)))))
 
 /-- **The gadget of a magic state prepares one magic state.** -/
 theorem mg_eq : mg F w t x₀ n Bc = mg₁ F w t x₀ n Bc ++ .prepT (cW w x₀) :: mg₂ F w t x₀ n Bc := by

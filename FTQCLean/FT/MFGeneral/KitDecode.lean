@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.MFGeneral.KitCode
 import FTQCLean.FT.MFGeneral.WireRun
-import FTQCLean.FT.MFUniversal.GadTransB
+import FTQCLean.FT.MFUniversal.GadColumns
 import Mathlib.LinearAlgebra.Matrix.Bilinear
 /-!
 # Encoded operators and decoded entries (Section 15.3.1)
@@ -114,26 +114,26 @@ def realized {B Lb Rb : Type} (G : KFam (B → Lb)) (P : B → Rb → Prop) :
 
 section Enc
 
-variable {A Rq B : Type} [Fintype A] [DecidableEq A] [Fintype Rq] [DecidableEq Rq] [Fintype B]
-  [DecidableEq B] (Cq : BlockCode (A → F2) F2 Rq)
+variable {A Lb Rq B : Type} [Fintype A] [DecidableEq A] [Fintype Lb] [DecidableEq Lb]
+  [Fintype Rq] [DecidableEq Rq] [Fintype B] [DecidableEq B] (Cq : BlockCode (A → F2) Lb Rq)
 
 /-- The \*-decoder of the blocks `B` of the code `Cq`, on the qubits `B × A`. -/
-def decQ (u : (B → F2) × (B → Rq)) (q : B × A → F2) : ℂ :=
+def decQ (u : (B → Lb) × (B → Rq)) (q : B × A → F2) : ℂ :=
   ∏ b, Cq.D (u.1 b, u.2 b) fun a => q (b, a)
 
 /-- **The encoding of the logical basis states of the blocks `B` with the syndromes `ρ`**
 (Gottesman, Definition 10.8). -/
-def encCol (ρ : B → Rq) : Matrix (B × A → F2) (B → F2) ℂ :=
+def encCol (ρ : B → Rq) : Matrix (B × A → F2) (B → Lb) ℂ :=
   Matrix.of fun q l => star (decQ Cq (l, ρ) q)
 
 /-- **The operators that apply a logical operator of `𝓛` and then encode with syndromes that
 pass the filters `r`**, and their combinations (Gottesman, Definitions 10.10, 10.11). -/
-def outs (pass : ℕ → Rq → Prop) (r : B → ℕ) (𝓛 : Set (Matrix (B → F2) (B → F2) ℂ)) :
-    Submodule ℂ (Matrix (B × A → F2) (B → F2) ℂ) :=
+def outs (pass : ℕ → Rq → Prop) (r : B → ℕ) (𝓛 : Set (Matrix (B → Lb) (B → Lb) ℂ)) :
+    Submodule ℂ (Matrix (B × A → F2) (B → Lb) ℂ) :=
   Submodule.span ℂ {N | ∃ ρ : B → Rq, (∀ b, pass (r b) (ρ b)) ∧ ∃ L ∈ 𝓛, N = encCol Cq ρ * L}
 
 /-- Decoding an encoded basis state. -/
-theorem sum_decQ_mul_encCol (u : (B → F2) × (B → Rq)) (ρ : B → Rq) (l : B → F2) :
+theorem sum_decQ_mul_encCol (u : (B → Lb) × (B → Rq)) (ρ : B → Rq) (l : B → Lb) :
     ∑ q, decQ Cq u q * encCol Cq ρ q l = if u = (l, ρ) then 1 else 0 := by
   have h := congrFun (congrFun (fDec_unitary fun _ : B => Cq) u) (l, ρ)
   rw [Matrix.one_apply, Matrix.mul_apply] at h

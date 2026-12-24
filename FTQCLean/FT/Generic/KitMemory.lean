@@ -125,9 +125,10 @@ end Prog
 
 /-! ### The locations of the compiled circuit -/
 
-variable {Lb : Type} [Fintype Lb] [DecidableEq Lb] {A : Alphabet Lb} {W Sc Rb : Type}
-  [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] (K : Kit A W Sc Rb)
-  {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A n B M Out)
+variable {Lb' Lb : Type} [Fintype Lb'] [DecidableEq Lb'] [Fintype Lb] [DecidableEq Lb]
+  {A' : Alphabet Lb'} {A : Alphabet Lb} {W Sc Rb : Type}
+  [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] (K : Kit A' A W Sc Rb)
+  {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A' n B M Out)
 
 /-- A location of the compiled circuit belongs to the EC gadget of `k` exactly when it is a
 location of this EC gadget. -/
@@ -305,7 +306,7 @@ theorem ec_mdec (x : Fin (K.nc C + 2)) (k : Layout.ULink C.blk) (h : IsEC (K.ce 
 the given outcomes. -/
 noncomputable def dlab (j : Fin (n + 2))
     (o : (K.compile C).cm.OPath (gadList (K.ce C) j)) : C.cm.O j :=
-  A.rep (C.prog.sh j) (K.fin (C.prog.sh j) fun c =>
+  A'.rep (C.prog.sh j) (K.fin (C.prog.sh j) fun c =>
     ((K.compile C).cm.runMem (gadList (K.ce C) j) (C.m0, fun _ => K.s0) o).2 (C.prog.pos j c))
 
 /-- **The locations of the gadget of `j` in time order** are its locations in the order of their
@@ -409,8 +410,8 @@ theorem gad_upd (j : Fin (n + 2)) (m : M × (B → Sc))
   rw [hN, ite_eq_left rfl] at h1
   rw [hN] at h2
   rw [hov, hov, h1, h2]
-  change C.prog.upd j m.1 _ = C.prog.upd j m.1 (A.vis _ (A.rep _ _))
-  rw [A.vis_rep]
+  change C.prog.upd j m.1 _ = C.prog.upd j m.1 (A'.vis _ (A'.rep _ _))
+  rw [A'.vis_rep]
   exact congrArg _ (K.fin_indep _ _ _ _ _ ov)
 
 /-- The locations of EC gadgets keep the memory of `C`. -/
@@ -426,7 +427,7 @@ theorem runMem_fst_of_isEC : ∀ (l : List (Fin (K.nc C + 2))),
 /-- Along the locations of the gadget of `j` at consecutive positions, two memories select the
 same instruments when, at the first position, they select the parameter `p` of `j` and their
 scratches of the blocks of `j` are reached by the gadget with the same outcomes. -/
-theorem sameGates_gad_aux (j : Fin (n + 2)) (p : A.P (C.prog.sh j)) :
+theorem sameGates_gad_aux (j : Fin (n + 2)) (p : A'.P (C.prog.sh j)) :
     ∀ (L : List (Fin (K.ng (C.prog.sh j) + 2))), L.Pairwise (· < ·) →
     (∀ i ∈ L, ∀ i', i < i' → i' ∈ L) →
     ∀ m₁ m₂ : M × (B → Sc), (∀ i ∈ L, (∀ i' ∈ L, i ≤ i') →
@@ -598,7 +599,7 @@ theorem rect_gate (Bd : Finset (Fin (n + 2))) (j : Fin (n + 2)) (m₁ m₂ : M �
     (K.compile C).cm.SameGates (rectList (K.ce C) C.layout Bd j) m₁ m₂ o := by
   have hsel : C.prog.sel j m₁.1 = C.prog.sel j m₂.1 := by
     have := nonempty_of_norm C.input_norm
-    exact A.gate_inj _ (funext fun o => lift_injective (C.prog.pos j) (congrFun h o))
+    exact A'.gate_inj _ (funext fun o => lift_injective (C.prog.pos j) (congrFun h o))
   have hmoved : ∀ m₁ m₂ o,
       (K.compile C).cm.SameGates (movedList (K.ce C) C.layout Bd j) m₁ m₂ o :=
     K.sameGates_filter_ec C (fun k => j ∈ Bd ∧ C.layout.W.cons k = j)

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.CircuitTV.ChainTimelike
-import FTQCLean.FT.CircuitTV.DepolOptimalH
+import FTQCLean.FT.CircuitTV.ChainXConverse
 
 /-!
 # Merge windows of `X`-type lattice surgery
@@ -59,20 +59,7 @@ theorem tvRH_depol_logical_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCod
         (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
           (plusInput S.sh T))) := by
   rw [xBornLaw_plusInput]
-  have hdet' : ∀ x, cleanDetObsProb (circHT S) (detectorsHTM S E W)
-      (vecMulVec (plusInput S.sh T)
-        (star (plusInput S.sh T))) x = if x = (d₀, 0) then 1 else 0 := by
-    rintro ⟨d, o⟩
-    by_cases hdd : d = d₀
-    · subst hdd
-      have hsum := sum_cleanDetObsProb_circHT ⊥ B hB (plusInput_mem (S := S.sh) (T := T) B hB) E
-        W hWz hWX o
-      rw [Finset.sum_eq_single d (fun d' _ hd' => hz d' o hd')
-        (fun h => absurd (mem_univ _) h), xBornLaw_plusInput] at hsum
-      rw [hsum]
-      simp [delta, Prod.ext_iff]
-    · rw [hz d o hdd]
-      simp [Prod.ext_iff, hdd]
+  have hdet' := cleanDetObsProb_plusInput B hB E W hWz hWX hz
   exact le_tvDist_mixedDecodedOutLaw_exclusive _ _ _ dec _ d₀ 0 hdet' hG
     (by rw [dem_circHT (S := S) E W]; exact hlog) hk hkG
     (r := p / 16) (p := p) (by positivity) (by linarith) hp0 hp1 (sum_fiber_mechLoc_le hp0)
@@ -123,28 +110,13 @@ theorem tvRH_threshold_depol_logical (B : LinearCode F2 V) (hB : B ≤ (⊥ : Li
                   (star (plusInput S.sh T))) (depolWeight S.sh T p))
               (liftIdeal (xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
                 (plusInput S.sh T))) := by
-  have hdem := dem_circHT (S := S) E W
-  obtain ⟨d₀, hz⟩ := FlatCircuit.cleanDetObsProb_eq_zero_of_isDeterministic (O := O)
-    (circHT S) measHermitian_circHT (detectorsHTM S E W)
-    (stateHCodeB (S := S.sh) (T := T) ⊥ B hB)
-    (fun k => (deterministicCheck_hc _ isZInstr_circT (mem_stateHCodeB_hat ⊥ B hB) _).2
-      (detectorsTM_isDeterministic_B ⊥ B hB E W hdet k))
-    (fun k => (isCommutingCheck_hc _ isZInstr_circT _).2
-      (isCommutingCheck_of_zSupp (zSupp_detRowE E k)))
-  refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_, fun dec' _ hG hlog _ hk hkG _ hp0' hp1' =>
-    tvRH_depol_logical_ge B hB E W hWz hWX dec' d₀
+  obtain ⟨d₀, hz⟩ := exists_refSyndromeH ⊥ B hB E hdet W
+  exact ⟨d₀, fun hψ hnorm _ _ hw hp0 hp =>
+    tvRH_born_le ⊥ B hB hsub E hconst W hWz hWX hX hZ hN1 hd
+      hmin.isClusterHalving hψ (hz hψ) hnorm hw hp0 hp,
+    fun dec' _ hG hlog _ hk hkG _ hp0' hp1' =>
+      tvRH_depol_logical_ge B hB E W hWz hWX dec' d₀
       (hz (plusInput_mem (S := S.sh) (T := T) B hB)) hG hlog hk hkG hp0' hp1'⟩
-  have hlaw : cleanObsLaw (circHT S) (detectorsHTM S E W) (vecMulVec ψ (star ψ)) d₀ =
-      xBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ := by
-    funext o
-    rw [← sum_cleanDetObsProb_circHT ⊥ B hB hψ E W hWz hWX o, cleanObsLaw,
-      Finset.sum_eq_single d₀ (fun d _ hd => hz hψ d o hd) (fun h => absurd (mem_univ _) h)]
-  rw [← hlaw]
-  refine qicCircuit_decoded_tv_le_random_of_ldpc (circHT S) (detectorsHTM S E W)
-    (faultModelHT S) hmin.isClusterHalving ?_ (one_le_memDelta _ _ _) ?_ hN1 _ d₀
-    (hz hψ) (isProbDist_cleanObsLaw (circHT S) measHermitian_circHT _ hnorm d₀ (hz hψ)) hw hp0 hp
-  · rw [hdem]; exact degree_memDemTM_le hsub E hconst W hX hZ
-  · rw [hdem]; exact hd
 
 end TVExtraction
 
@@ -213,27 +185,23 @@ theorem chainX_window_lower (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 
             (liftIdeal (xBornLaw (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
               (chainLog d k o)) (plusInput (rectSched (chainR d k) d) T))) := by
   have hw := isLocalStochastic_depolWeight (S := rectSched (chainR d k) d) (T := T) hp0 hp1
-  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
-    (fun _ _ => mem_dual_bot_chain _)
+  have hW := chainW_detCond_bot hd hM
   have hdist := distGE_chainJoint hd hM
   have e := dataZ_dReg_chainW (T := T) hd hM
   obtain ⟨d₀, hup, hlow⟩ := tvRH_threshold_depol_logical (patchZ d k) (patchZ_le_dual_bot d k)
     cut_isSub (chainE d k T m0 m1) cut_constAt detCond_patchZ _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le (le_min hd hM1) hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
-  refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec => ?_, fun dec => ?_⟩
-  · have h := hup hψ hnorm hw hp0 hp
-    rwa [e] at h
+  rw [e] at hup hlow
+  refine ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp, fun dec => ?_, fun dec => ?_⟩
   · have hwin := hM (j.val + 1) (by omega) (by omega)
     obtain ⟨G, hG, hlog, hcard⟩ := exists_timelike_logical hd hM j hj0 hj1
     have h := hlow dec hG hlog (k := (m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2 + 1)
       (by rw [hcard]; omega) (by rw [hcard]; omega) hp0 hp1
-    rw [e, hcard] at h
-    exact h
+    rwa [hcard] at h
   · obtain ⟨G, hG, hlog, hcard⟩ := exists_spacelike_logical (T := T) hd hM
     have h := hlow dec hG hlog (k := d / 2 + 1) (by rw [hcard]; omega) (by rw [hcard]; omega)
       hp0 hp1
-    rw [e, hcard] at h
-    exact h
+    rwa [hcard] at h
 
 end TVChain

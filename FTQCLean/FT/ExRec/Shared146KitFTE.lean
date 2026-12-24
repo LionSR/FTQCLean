@@ -442,7 +442,7 @@ private theorem sum_dliftE_conj_eq {I J : Type}
 end DecCut
 
 variable {Lb : Type} [Fintype Lb] [DecidableEq Lb] {A : Alphabet Lb} {W Sc Rb : Type}
-  [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] (K : Kit A W Sc Rb) [Inhabited Lb]
+  [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] (K : Kit A A W Sc Rb) [Inhabited Lb]
   {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] [DecidableEq Out]
   (C : ACircuit A n B M Out) (X : Type) [Fintype X] [DecidableEq X] (φ : (X → Lb) → ℂ)
   (hφ : star φ ⬝ᵥ φ = 1) (T : Finset (Fin (n + 2)))

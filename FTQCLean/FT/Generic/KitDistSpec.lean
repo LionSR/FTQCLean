@@ -154,31 +154,40 @@ theorem op_eq_inj_iff (a : QK Q) : (∃ q, a.op = .inj q) ↔ a.IsInj := by
 
 /-- **The circuit over the qubit alphabet of a circuit of the qubit family**: the same
 locations on the same qubits, with the same memory of one slot per qubit, input and
-readout. -/
-noncomputable def ofQSpec [Nonempty Q] (S : QSpec Q n Out) : KSpec (alphabet True) Out where
-  n := n
-  B := Q
-  M := Q → F2
-  circ :=
-    { prog := progOf (fun j => (S.kind j).op) (fun _ => injOK_true _)
-        fun j => cxNe_op (S.valid j)
-      input := S.input
-      input_norm := S.input_norm
-      m0 := 0
-      read := S.read }
-
-variable [Nonempty Q] (S : QSpec Q n Out)
-
-@[simp] theorem ofQSpec_n : (ofQSpec S).n = n := rfl
+readout. The circuit may have injections only if the alphabet has them. -/
+noncomputable def circOf {u : Prop} (S : QSpec Q n Out) (h : ∀ j, InjOK u (S.kind j).op) :
+    ACircuit (alphabet u) n Q (Q → F2) Out where
+  prog := progOf (fun j => (S.kind j).op) h fun j => cxNe_op (S.valid j)
+  input := S.input
+  input_norm := S.input_norm
+  m0 := 0
+  read := S.read
 
 /-- **The circuit over the alphabet is the circuit of the family.** -/
-theorem cm_ofQSpec : (ofQSpec S).circ.cm = S.circuit :=
+theorem cm_circOf {u : Prop} (S : QSpec Q n Out) (h : ∀ j, InjOK u (S.kind j).op) :
+    (circOf S h).cm = S.circuit :=
   CMCircuit.eq_of_cast (fun _ => O_shOf _ _)
     (fun j m o => (congrArg (S.circuit.gate j m) (toO_eq_cast _ _ o)).symm.trans
       (progOf_gate (fun j => (S.kind j).op) _ _ S.input S.input_norm 0 S.read j m o).symm)
     (fun j m o => (congrArg (S.circuit.upd j m) (toO_eq_cast _ _ o)).symm.trans
       (progOf_upd (fun j => (S.kind j).op) _ _ S.input S.input_norm 0 S.read j m o).symm)
     rfl rfl rfl
+
+/-- **The circuit over the qubit alphabet with the injection** of any circuit of the qubit
+family. -/
+noncomputable def ofQSpec [Nonempty Q] (S : QSpec Q n Out) : KSpec (alphabet True) Out where
+  n := n
+  B := Q
+  M := Q → F2
+  circ := circOf S fun _ => injOK_true _
+
+variable [Nonempty Q] (S : QSpec Q n Out)
+
+@[simp] theorem ofQSpec_n : (ofQSpec S).n = n := rfl
+
+/-- **The circuit over the alphabet with the injection is the circuit of the family.** -/
+theorem cm_ofQSpec : (ofQSpec S).circ.cm = S.circuit :=
+  cm_circOf S _
 
 /-- The locations of the circuit over the alphabet act on the qubits of the locations of the
 family. -/

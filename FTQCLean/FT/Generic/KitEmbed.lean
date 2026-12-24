@@ -30,13 +30,12 @@ open HilbertStrip Compile
 
 namespace Kit
 
-variable {Lb : Type} [Fintype Lb] [DecidableEq Lb]
-
-variable {A : Alphabet Lb} {W Sc Rb : Type} [Fintype W] [DecidableEq W] [Fintype Rb]
-  [DecidableEq Rb] (K : Kit A W Sc Rb)
+variable {Lb' Lb : Type} [Fintype Lb'] [DecidableEq Lb'] [Fintype Lb] [DecidableEq Lb]
+  {A' : Alphabet Lb'} {A : Alphabet Lb} {W Sc Rb : Type} [Fintype W] [DecidableEq W]
+  [Fintype Rb] [DecidableEq Rb] (K : Kit A' A W Sc Rb)
 
 variable [Inhabited Lb]
-variable {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A n B M Out)
+variable {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A' n B M Out)
   {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (K.nc C + 2))}
   (r : (K.compile C).cm.ViewLocalRealization (K.compile C).blk Eb F')
 
@@ -45,7 +44,7 @@ inside every realization. -/
 theorem level_ec {t : ℕ} (hK : K.ECFT t) (e₀ : W → Eb) (k : Layout.ULink C.blk)
     (m : M × (B → Sc)) (p : r.toViewRealization.PIdx (ecList (K.ce C) k)) :
     (nFaults F' (ecList (K.ce C) k) ≤ t →
-      ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ BlockCode.place1 (C.layout.lblk k)
+      ((1 : Matrix (B → Lb') (B → Lb') ℂ) ⊗ₖ BlockCode.place1 (C.layout.lblk k)
           ((K.code.envExt (W → Eb) e₀).filt (nFaults F' (ecList (K.ce C) k)))) *
         dconj K.code (Equiv.refl (B × W)) e₀
           (r.toViewRealization.pOp (ecList (K.ce C) k) m p) =
@@ -55,9 +54,9 @@ theorem level_ec {t : ℕ} (hK : K.ECFT t) (e₀ : W → Eb) (k : Layout.ULink C
       ∃ X : Matrix (B → Rb × (W → Eb)) (B → Rb × (W → Eb)) ℂ,
       dconj K.code (Equiv.refl (B × W)) e₀
           (r.toViewRealization.pOp (ecList (K.ce C) k) m p) *
-          ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ BlockCode.place1 (C.layout.lblk k)
+          ((1 : Matrix (B → Lb') (B → Lb') ℂ) ⊗ₖ BlockCode.place1 (C.layout.lblk k)
             ((K.code.envExt (W → Eb) e₀).filt r₀)) =
-        (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ X := by
+        (1 : Matrix (B → Lb') (B → Lb') ℂ) ⊗ₖ X := by
   obtain ⟨F, rs, φ, hF, hloc, hop⟩ := K.exists_alone_ec C r k m
   have hec := hK rs hloc e₀ (m.2 k.val.2) (φ p)
   rw [hF] at hec
@@ -66,8 +65,8 @@ theorem level_ec {t : ℕ} (hK : K.ECFT t) (e₀ : W → Eb) (k : Layout.ULink C
       (BlockCode.place1 k.val.2 ((K.code.envExt (W → Eb) e₀).D *
         rs.pOp (List.finRange (K.ne + 2)) (m.2 k.val.2) (φ p) *
         (K.code.envExt (W → Eb) e₀).Dᴴ)).submatrix
-        (BlockCode.pairEquiv B Lb (Rb × (W → Eb))).symm
-        (BlockCode.pairEquiv B Lb (Rb × (W → Eb))).symm := by
+        (BlockCode.pairEquiv B Lb' (Rb × (W → Eb))).symm
+        (BlockCode.pairEquiv B Lb' (Rb × (W → Eb))).symm := by
     rw [hop, dconj_place_single K.code _ e₀ _ k.val.2 fun _ => rfl]
   rw [hd, show C.layout.lblk k = k.val.2 from rfl]
   refine ⟨fun hs => ?_, fun r₀ hr₀ => ?_⟩
@@ -101,23 +100,23 @@ theorem level_gad {t : ℕ} (hK : ∀ σ p, K.GadFTAt t σ p) (e₀ : W → Eb) 
       dlift (C.prog.pos j) (K.gdec (rs.pOp (List.finRange (K.ng (C.prog.sh j) + 2))
         (fun c => m.2 (C.prog.pos j c)) (φ q))) := fun q => by
     rw [hop q, dconj_place_gad]
-  have hFi : (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ
+  have hFi : (1 : Matrix (B → Lb') (B → Lb') ℂ) ⊗ₖ
       (K.code.envExt (W → Eb) e₀).gFilt (C.layout.blk j) ρ =
-      dlift (C.prog.pos j) ((1 : Matrix (Fin (A.ar (C.prog.sh j)) → Lb) _ ℂ) ⊗ₖ
+      dlift (C.prog.pos j) ((1 : Matrix (Fin (A'.ar (C.prog.sh j)) → Lb') _ ℂ) ⊗ₖ
         (K.code.gFilt univ (fun c => ρ (C.prog.pos j c)) ⊗ₖ
-          (1 : Matrix (Fin (A.ar (C.prog.sh j)) × W → Eb) _ ℂ))) :=
+          (1 : Matrix (Fin (A'.ar (C.prog.sh j)) × W → Eb) _ ℂ))) :=
     (dlift_one_kronecker_gFilt K e₀ (C.prog.pos j) ρ).symm
-  have hFo : (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ
+  have hFo : (1 : Matrix (B → Lb') (B → Lb') ℂ) ⊗ₖ
       (K.code.envExt (W → Eb) e₀).gFilt (C.layout.blk j)
         (fun _ => ∑ b ∈ C.layout.blk j, ρ b + nFaults F' (gadList (K.ce C) j)) =
-      dlift (C.prog.pos j) ((1 : Matrix (Fin (A.ar (C.prog.sh j)) → Lb) _ ℂ) ⊗ₖ
+      dlift (C.prog.pos j) ((1 : Matrix (Fin (A'.ar (C.prog.sh j)) → Lb') _ ℂ) ⊗ₖ
         (K.code.gFilt univ (fun _ => ∑ c, ρ (C.prog.pos j c) + #F) ⊗ₖ
-          (1 : Matrix (Fin (A.ar (C.prog.sh j)) × W → Eb) _ ℂ))) := by
+          (1 : Matrix (Fin (A'.ar (C.prog.sh j)) × W → Eb) _ ℂ))) := by
     rw [← hF, hsum]
     exact (dlift_one_kronecker_gFilt K e₀ (C.prog.pos j) _).symm
-  have hP : ((1 : Matrix (Fin (A.ar (C.prog.sh j)) → Lb) _ ℂ) ⊗ₖ
+  have hP : ((1 : Matrix (Fin (A'.ar (C.prog.sh j)) → Lb') _ ℂ) ⊗ₖ
       (K.code.gFilt univ (fun c => ρ (C.prog.pos j c)) ⊗ₖ
-        (1 : Matrix (Fin (A.ar (C.prog.sh j)) × W → Eb) _ ℂ))).IsHermitian := by
+        (1 : Matrix (Fin (A'.ar (C.prog.sh j)) × W → Eb) _ ℂ))).IsHermitian := by
     rw [IsHermitian, conjTranspose_kronecker, conjTranspose_kronecker, conjTranspose_one,
       conjTranspose_one, (K.code.gFilt_isHermitian _ _).eq]
   refine ⟨fun q => ?_, Ik, hIk, hIk', fun k => dlift (C.prog.pos j) (Kk k), outc,
@@ -141,10 +140,10 @@ theorem level_gad {t : ℕ} (hK : ∀ σ p, K.GadFTAt t σ p) (e₀ : W → Eb) 
   · rw [hFi, hFo, ← klift_mul, ← klift_mul, hKf k]
   · rw [hFi, ← klift_mul, hKnone k (Option.map_eq_none_iff.1 hk), klift_zero]
   · obtain ⟨a, ha, rfl⟩ := Option.map_eq_some_iff.1 hk
-    have hv : A.vis (C.prog.sh j) (outc k) = A.vis (C.prog.sh j) (K.dlab C j (ψ.symm a)) := by
+    have hv : A'.vis (C.prog.sh j) (outc k) = A'.vis (C.prog.sh j) (K.dlab C j (ψ.symm a)) := by
       rw [hKvis k a ha, ← hfin, Equiv.apply_symm_apply]
-    change C.prog.upd j d₂ (A.vis _ (outc k)) =
-      C.prog.upd j d₂ (A.vis _ (K.dlab C j (ψ.symm a)))
+    change C.prog.upd j d₂ (A'.vis _ (outc k)) =
+      C.prog.upd j d₂ (A'.vis _ (K.dlab C j (ψ.symm a)))
     rw [hv]
   · have hL : (univ.filter fun k => (kbr k).map ψ.symm = some x') =
         univ.filter fun k => kbr k = some (ψ x') := by

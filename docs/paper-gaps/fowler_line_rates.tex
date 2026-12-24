@@ -201,17 +201,30 @@ source gives every line the weight $1$. Note that $1/980\approx1.02\cdot10^{-3}$
 $7.4\cdot10^{-4}$.
 \item \leanid{FowlerCircuit.sixStep_logicalFail_le}: the same for the six-step circuit, with $1/760$
 and $760$ in place of $1/980$ and $980$.
+\item \leanid{FowlerCircuit.eightStep_logicalFail_le_of_side}: with the smaller probability of the
+lines $(1,0,0)$ away from $Y=0$ and $Y=m$ in the costs, $1/960$ and $960$ in place of $1/980$ and
+$980$. For the six-step circuit the number is $740$
+(\leanid{FowlerCircuit.sixStep_logicalFail_le_of_side}).
+\item \leanid{FowlerCircuit.eightStep_logicalFail_le_of_minWeight}: the matching of the source, which
+gives every line the weight $1$. For $0<p<5/11616\approx4.3\cdot10^{-4}$ it fails with probability at
+most $5\,(T+2)\,d\,\rho^{\,d}/(1-\rho)$, with $\rho=22\sqrt{24p/5}$.
 \item \leanid{FowlerCircuit.eightStep_tvDist_memoryLaw_le} and\\
 \leanid{FowlerCircuit.sixStep_tvDist_memoryLaw_le}: the same bounds for the distribution of the
 corrected logical outcome of the quantum circuit.
+\item \leanid{FowlerCircuit.rate_space_Z_eq}: away from the boundaries the line $(0,1,0)$ has exactly
+the probability $(52p+20h)/15$. So the bound $14p/5$ is false for the circuit of the source
+(\leanid{FowlerCircuit.fourteen_fifths_lt_rate}).
+\item The circuit of Wang, Fowler and Hollenberg. The same line has exactly the probability $14p/5$
+(\leanid{FowlerCircuit.repeatedRate_space_Z_eq}). With the weight $1$ for every line, the source's
+number $5/6776\approx7.4\cdot10^{-4}$ is a lower bound for the threshold of this circuit
+(\leanid{FowlerCircuit.tvDist_repeatedLaw_le_of_minWeight}), and so is $1.5\cdot10^{-3}$
+(\leanid{FowlerCircuit.tvDist_repeatedLaw_minWeight_le}).
 \item \leanid{Fowler.threshold_exact}: the argument of the source, with $\varepsilon\le14p/5$ as a
 hypothesis. By the count above, the circuits of the source do not satisfy this hypothesis.
 \end{itemize}
 
-The library proves upper bounds for the probabilities of the lines, not lower bounds. The exact
-values in this note, and so the failure of the bound $14p/5$, are not formalized. They come from the
-count by hand above and from a computer enumeration of all single faults for $m=4$ and four rounds.
-The threshold of the matching decoder that gives every line the weight $1$ is not treated for these
-circuits.
+For the other directions the library proves upper bounds, not lower bounds. The exact values of these
+lines in this note are not formalized. They come from the count by hand above and from a computer
+enumeration of all single faults for $m=4$ and four rounds.
 
 \end{document}

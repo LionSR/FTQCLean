@@ -192,7 +192,6 @@ theorem prodUpTo_tPrepL {X : Type} [Fintype X] [DecidableEq X] {b : Fin 7 → X}
       split_ifs with h1 h2 <;> simp_all
   rw [prodUpTo_congr hM, MemEC.prodUpTo_liftI' hb, hswap, hx]
 
-
 /-! ### The encoder on the data wires of a block -/
 
 /-- The data wires of a block are different wires. -/
@@ -294,7 +293,6 @@ theorem kron_mul_eq_of_esl_tPrepL {Eb : Type} [Fintype Eb] [DecidableEq Eb] {n :
   | add y z _ _ hy hz => rw [Matrix.mul_add, hy, hz]
   | smul c y _ hy => rw [Matrix.mul_smul, hy]
 
-
 /-! ### The preparation of a magic state on one block -/
 
 /-- **A logical operator of the code of a qubit with the environments, pulled back**, is the
@@ -343,7 +341,7 @@ theorem isGaCoh_place1_prepT (Q : B → BlockCode Y F2 Rb) (q : B) (N0 : Matrix 
   have hX : BlockCode.fDec Q * BlockCode.place1 q N0 * (BlockCode.fDec Q)ᴴ =
       (BlockCode.place1 q Y0).submatrix (BlockCode.pairEquiv B F2 Rb).symm
         (BlockCode.pairEquiv B F2 Rb).symm := by
-    rw [BlockCode.fDec_conj, BlockCode.piKron_D_place1_conj]
+    rw [BlockCode.fDec_conj, BlockCode.piKron_place1_conj fun c => (Q c).D_unitary]
   let G' : KFam (B → F2) := ⟨F2, fun m => BlockCode.place1 q (MemEC.ketAbra m)⟩
   have key : BlockCode.IsGaCoh Q 1 {q} G' (BlockCode.place1 q N0) 0 := by
     refine ⟨BlockCode.isSupportedOn_place1 q N0, fun r hr => ?_, fun r hr => ?_⟩
@@ -368,7 +366,6 @@ theorem isGaCoh_place1_prepT (Q : B → BlockCode Y F2 Rb) (q : B) (N0 : Matrix 
   rw [BlockCode.place1, piKron_update_one, on1_ketAbra]
 
 end Block
-
 
 variable {W : Type}
 

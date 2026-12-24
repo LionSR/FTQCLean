@@ -142,6 +142,64 @@ theorem sum_cleanDetObsProb_circT (A B : LinearCode F2 V) (hAB : B ≤ A.dual)
     dReg_sum]
   simp only [dReg_smul, dataZ_sum]
 
+/-- **One reference syndrome for all inputs of the code**: the detectors outside `E` are
+deterministic on `stateCodeB A B`, so for every input state the noiseless law lives on one
+syndrome `d₀`, the same for all of them. -/
+theorem exists_refSyndrome (A B : LinearCode F2 V) (hAB : B ≤ A.dual)
+    (E : Finset (Fin (T + 2) × Fin S.sh.nZ))
+    (hdet : ∀ d ∉ E, DetCond B.dual (detRow d : Fin (circT S).numMeas → F2))
+    (W : O → Fin (circT S).numMeas → F2) :
+    ∃ d₀ : Fin (T + 2) × Fin S.sh.nZ → F2, ∀ {ψ : (Qb V S.sh T → F2) → ℂ},
+      ψ ∈ (stateCodeB (S := S.sh) (T := T) A B hAB).codeSpace → ∀ d o, d ≠ d₀ →
+        cleanDetObsProb (circT S) (detectorsTM S E W) (vecMulVec ψ (star ψ)) (d, o) = 0 :=
+  cleanDetObsProb_eq_zero_of_isDeterministic (circT S) measHermitian_circT (detectorsTM S E W) _
+    (detectorsTM_isDeterministic_B A B hAB E W hdet)
+    fun d => isCommutingCheck_of_zSupp (zSupp_detRowE E d)
+
+/-- At the reference syndrome the noiseless law of the observables is the Born law. -/
+theorem cleanObsLaw_circT (A B : LinearCode F2 V) (hAB : B ≤ A.dual)
+    {ψ : (Qb V S.sh T → F2) → ℂ} (hψ : ψ ∈ (stateCodeB (S := S.sh) (T := T) A B hAB).codeSpace)
+    (E : Finset (Fin (T + 2) × Fin S.sh.nZ)) (W : O → Fin (circT S).numMeas → F2)
+    (hWz : ∀ o, ZSupp (W o)) (hWX : ∀ o r a, S.hX r a ⬝ᵥ dReg (W o) r.val = 0)
+    {d₀ : Fin (T + 2) × Fin S.sh.nZ → F2} (hz : ∀ d o, d ≠ d₀ →
+      cleanDetObsProb (circT S) (detectorsTM S E W) (vecMulVec ψ (star ψ)) (d, o) = 0) :
+    cleanObsLaw (circT S) (detectorsTM S E W) (vecMulVec ψ (star ψ)) d₀ =
+      zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ := by
+  funext o
+  rw [← sum_cleanDetObsProb_circT A B hAB hψ E W hWz hWX o, cleanObsLaw,
+    Finset.sum_eq_single d₀ (fun d _ hd => hz d o hd) (fun h => absurd (mem_univ _) h)]
+
+/-- **The cluster bound at the reference syndrome** `d₀` of an input state of `stateCodeB A B`
+(`exists_refSyndrome`): below threshold the decoded noisy law is the Born law of the logical
+operators the observables measure, up to `|faults| / (e Δ) (2 e Δ √p)^D / (1 - 2 e Δ √p)`. -/
+theorem tvR_born_le (A B : LinearCode F2 V) (hAB : B ≤ A.dual) (hsub : S.IsSub)
+    (E : Finset (Fin (T + 2) × Fin S.sh.nZ)) (hconst : ∀ d ∉ E, ConstAt S d)
+    (W : O → Fin (circT S).numMeas → F2) (hWz : ∀ o, ZSupp (W o))
+    (hWX : ∀ o r a, S.hX r a ⬝ᵥ dReg (W o) r.val = 0) {cX cZ : ℕ}
+    (hX : ∀ q, (Finset.univ.filter fun p : Fin S.sh.nX × Fin S.sh.W =>
+      S.sh.sX p.1 p.2 = some q).card ≤ cX)
+    (hZ : ∀ q, (Finset.univ.filter fun p : Fin S.sh.nZ × Fin S.sh.W =>
+      S.sh.sZ p.1 p.2 = some q).card ≤ cZ)
+    {D : ℕ} (hD1 : 1 ≤ D) (hdist : (memDemTM S E W).DistGE D)
+    {dec : Decoder (memDemTM S E W)} (hdec : dec.IsClusterHalving)
+    {d₀ : Fin (T + 2) × Fin S.sh.nZ → F2} {ψ : (Qb V S.sh T → F2) → ℂ}
+    (hψ : ψ ∈ (stateCodeB (S := S.sh) (T := T) A B hAB).codeSpace) (hz : ∀ d o, d ≠ d₀ →
+      cleanDetObsProb (circT S) (detectorsTM S E W) (vecMulVec ψ (star ψ)) (d, o) = 0)
+    (hnorm : star ψ ⬝ᵥ ψ = 1) {wt : Finset (Mech V S.sh.nX S.sh.nZ S.sh.W T) → ℝ} {p : ℝ}
+    (hw : IsLocalStochastic wt (fun _ => p)) (hp0 : 0 ≤ p)
+    (hp : p < ((2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) ^ 2)⁻¹) :
+    tvDist (mixedDecodedOutLaw (circT S) (detectorsTM S E W) (faultModelT S) dec d₀
+        (vecMulVec ψ (star ψ)) wt)
+      (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ)) ≤
+      (Fintype.card (Mech V S.sh.nX S.sh.nZ S.sh.W T) : ℝ) /
+          (Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) *
+        (2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ) * Real.sqrt p) ^ D /
+        (1 - 2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ) * Real.sqrt p) := by
+  rw [← cleanObsLaw_circT A B hAB hψ E W hWz hWX hz]
+  exact qicCircuit_decoded_tv_le_random_of_ldpc (circT S) (detectorsTM S E W) (faultModelT S)
+    hdec (degree_memDemTM_le hsub E hconst W hX hZ) (one_le_memDelta _ _ _) hdist hD1 _ d₀ hz
+    (isProbDist_cleanObsLaw (circT S) measHermitian_circT _ hnorm d₀ hz) hw hp0 hp
+
 /-- **Below threshold, the decoded noisy law of the observables is the Born law of the logical
 operators they measure**, up to the cluster bound, on every input state of `stateCodeB A B`: the
 detectors outside `E` are deterministic on the input, the observables are `Z`-supported and their
@@ -171,19 +229,9 @@ theorem tvR_born_tv_le (A B : LinearCode F2 V) (hAB : B ≤ A.dual) (hsub : S.Is
                 (Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ)) *
               (2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ) * Real.sqrt p) ^ D /
               (1 - 2 * Real.exp 1 * (memDelta S.sh.W cX cZ : ℝ) * Real.sqrt p) := by
-  obtain ⟨d₀, hz⟩ := FlatCircuit.cleanDetObsProb_eq_zero_of_isDeterministic (O := O)
-    (circT S) measHermitian_circT (detectorsTM S E W) (stateCodeB (S := S.sh) (T := T) A B hAB)
-    (detectorsTM_isDeterministic_B A B hAB E W hdet)
-    (fun d => isCommutingCheck_of_zSupp (zSupp_detRowE E d))
-  refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_⟩
-  have hlaw : cleanObsLaw (circT S) (detectorsTM S E W) (Matrix.vecMulVec ψ (star ψ)) d₀ =
-      zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ := by
-    funext o
-    rw [← sum_cleanDetObsProb_circT A B hAB hψ E W hWz hWX o, cleanObsLaw,
-      Finset.sum_eq_single d₀ (fun d _ hd => hz hψ d o hd) (fun h => absurd (mem_univ _) h)]
-  rw [← hlaw]
-  exact qicCircuit_decoded_tv_le_random_of_ldpc (circT S) (detectorsTM S E W) (faultModelT S)
-    hdec (degree_memDemTM_le hsub E hconst W hX hZ) (one_le_memDelta _ _ _) hdist hD1 _ d₀
-    (hz hψ) (isProbDist_cleanObsLaw (circT S) measHermitian_circT _ hnorm d₀ (hz hψ)) hw hp0 hp
+  obtain ⟨d₀, hz⟩ := exists_refSyndrome A B hAB E hdet W
+  exact ⟨d₀, fun hψ hnorm _ _ hw hp0 hp =>
+    tvR_born_le A B hAB hsub E hconst W hWz hWX hX hZ hD1 hdist hdec
+      hψ (hz hψ) hnorm hw hp0 hp⟩
 
 end TVExtraction

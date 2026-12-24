@@ -56,8 +56,7 @@ theorem chainXR_born_tv_le (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1
                 (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
               (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ min d M /
               (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) := by
-  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
-    (fun _ _ => mem_dual_bot_chain _)
+  have hW := chainW_detCond_bot hd hM
   have e : (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
       (dReg (S := chainSched d k T m0 m1) (chainW d k T m0 m1 o) 0)) =
       fun o => dataZ (chainLog d k o) := funext fun o => by rw [dReg_chainW_zero hd hM]

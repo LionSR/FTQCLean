@@ -98,12 +98,14 @@ theorem lift_prodMap_eq (pos : α ↪ B) (N : Matrix (α × W → Lb) (α × W �
     rfl
   · rw [ite_eq_right fun hh => h' (h.1 hh), ite_eq_right h', mul_zero]
 
-theorem gd_unitary (Q : BlockCode (W → Lb) Lb Rb) :
+variable {Lb' : Type} [Fintype Lb'] [DecidableEq Lb']
+
+theorem gd_unitary (Q : BlockCode (W → Lb) Lb' Rb) :
     gd Q (Equiv.refl (B × W)) * (gd Q (Equiv.refl (B × W)))ᴴ = 1 := by
   rw [Compile.gd, conjTranspose_submatrix, submatrix_mul_equiv, BlockCode.gDec_unitary,
     submatrix_id_id]
 
-theorem gd_isometry (Q : BlockCode (W → Lb) Lb Rb) :
+theorem gd_isometry (Q : BlockCode (W → Lb) Lb' Rb) :
     (gd Q (Equiv.refl (B × W)))ᴴ * gd Q (Equiv.refl (B × W)) = 1 := by
   rw [Compile.gd, conjTranspose_submatrix, ← Equiv.coe_refl, submatrix_mul_equiv,
     BlockCode.gDec_isometry, submatrix_one_equiv]
@@ -111,16 +113,16 @@ theorem gd_isometry (Q : BlockCode (W → Lb) Lb Rb) :
 omit [DecidableEq α] in
 /-- The \*-decoder of all blocks is the product of that of the blocks `pos α` and that of the
 others. -/
-theorem gd_eq_cut (Q : BlockCode (W → Lb) Lb Rb) (pos : α ↪ B) :
+theorem gd_eq_cut (Q : BlockCode (W → Lb) Lb' Rb) (pos : α ↪ B) :
     gd Q (Equiv.refl (B × W)) = (gd Q (Equiv.refl (α × W)) ⊗ₖ
       gd Q (Equiv.refl ({b // b ∉ univ.map pos} × W))).submatrix (cE pos) (cutW pos Lb) := by
   ext y x
   exact congrFun (congrFun (piKron_eq_cutE pos fun _ : B => Q.D)
-    ((BlockCode.pairEquiv B Lb Rb).symm y)) ((cur (Equiv.refl (B × W)) Lb).symm x)
+    ((BlockCode.pairEquiv B Lb' Rb).symm y)) ((cur (Equiv.refl (B × W)) Lb).symm x)
 
 /-- **An operator on the systems of the blocks `pos α`, in decoded coordinates of all blocks**,
 is its decoded operator placed on these blocks. -/
-theorem bdec_lift (Q : BlockCode (W → Lb) Lb Rb) (pos : α ↪ B)
+theorem bdec_lift (Q : BlockCode (W → Lb) Lb' Rb) (pos : α ↪ B)
     (N : Matrix (α × W → Lb) (α × W → Lb) ℂ) :
     bdec Q (lift (pos.prodMap (Function.Embedding.refl W)) N) = dplace pos (bdec Q N) := by
   rw [bdec, lift_prodMap_eq, gd_eq_cut Q pos, klift, conjTranspose_submatrix, submatrix_mul_equiv,
@@ -128,7 +130,7 @@ theorem bdec_lift (Q : BlockCode (W → Lb) Lb Rb) (pos : α ↪ B)
     Matrix.mul_one]
   exact congrArg (fun X => (bdec Q N ⊗ₖ X).submatrix (cE pos) (cE pos)) (gd_unitary Q)
 
-theorem bdec_mul (Q : BlockCode (W → Lb) Lb Rb) (N N' : Matrix (B × W → Lb) (B × W → Lb) ℂ) :
+theorem bdec_mul (Q : BlockCode (W → Lb) Lb' Rb) (N N' : Matrix (B × W → Lb) (B × W → Lb) ℂ) :
     bdec Q (N * N') = bdec Q N * bdec Q N' := by
   have h := gd_isometry (B := B) Q
   simp only [bdec, Matrix.mul_assoc]

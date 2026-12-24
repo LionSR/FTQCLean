@@ -120,7 +120,7 @@ theorem wf (bit : W → Bool) : (K.toMFTable.gadget W).WF bit (mfDomT bit) where
 Definitions 10.10, 10.11, 10.17, 10.18), that of the preparation of a magic state without
 fault. -/
 theorem correct (bit : W → Bool) :
-    (K.toMFTable.gadget W).CorrectDFB K.toMFTable.code bit (mfDomT bit) tFr t where
+    (K.toMFTable.gadget W).CorrectDF K.toMFTable.code.code bit (mfDomT bit) tFr t where
   ec := by
     intro b Eb _ _ e₀ f a0 F hloc hid p
     cases b with

@@ -39,26 +39,27 @@ open HilbertStrip Compile QHam
 
 namespace Kit
 
-variable {Lb : Type} [Fintype Lb] [DecidableEq Lb] {A : Alphabet Lb} {W Sc Rb : Type}
-  [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] (K : Kit A W Sc Rb)
-  {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A n B M Out)
+variable {Lb' Lb : Type} [Fintype Lb'] [DecidableEq Lb'] [Fintype Lb] [DecidableEq Lb]
+  {A' : Alphabet Lb'} {A : Alphabet Lb} {W Sc Rb : Type}
+  [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] (K : Kit A' A W Sc Rb)
+  {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A' n B M Out)
 
 /-- **The decoded record**: for every location of `C` an outcome with the decoded visible part. -/
 noncomputable def decR (o' : (K.compile C).Rec) : C.Rec := fun j =>
-  A.rep _ (dvisC ((K.compile C).visR o') j)
+  A'.rep _ (dvisC ((K.compile C).visR o') j)
 
 variable {K C}
 
 theorem visR_decR (o' : (K.compile C).Rec) :
     C.visR (K.decR C o') = dvisC ((K.compile C).visR o') :=
-  funext fun _ => A.vis_rep _ _
+  funext fun _ => A'.vis_rep _ _
 
 variable (K C)
 
 /-- **The decoder of one level**: the \*-decoder of all blocks at every record, with the decoded
 record written beside it; the junk is the record and the syndromes. -/
 noncomputable def runDec : ((K.compile C).Rec × (B × W → Lb) → ℂ) →ₗ[ℂ]
-    ((C.Rec × (B → Lb)) × ((K.compile C).Rec × (B → Rb)) → ℂ) where
+    ((C.Rec × (B → Lb')) × ((K.compile C).Rec × (B → Rb)) → ℂ) where
   toFun ξ q := if q.1.1 = K.decR C q.2.1 then
     (gd K.code (Equiv.refl (B × W)) *ᵥ fun σ => ξ (q.2.1, σ)) (q.1.2, q.2.2) else 0
   map_add' ξ ξ' := by
@@ -78,7 +79,7 @@ noncomputable def runDec : ((K.compile C).Rec × (B × W → Lb) → ℂ) →ₗ
 
 variable {K C}
 
-theorem runDec_apply (ξ : (K.compile C).Rec × (B × W → Lb) → ℂ) (o : C.Rec) (l : B → Lb)
+theorem runDec_apply (ξ : (K.compile C).Rec × (B × W → Lb) → ℂ) (o : C.Rec) (l : B → Lb')
     (o' : (K.compile C).Rec) (s : B → Rb) : K.runDec C ξ ((o, l), (o', s)) =
       if o = K.decR C o' then
         (gd K.code (Equiv.refl (B × W)) *ᵥ fun σ => ξ (o', σ)) (l, s) else 0 := rfl
@@ -87,7 +88,7 @@ theorem runDec_apply (ξ : (K.compile C).Rec × (B × W → Lb) → ℂ) (o : C.
 theorem sum_star_runDec (ξ ξ' : (K.compile C).Rec × (B × W → Lb) → ℂ) :
     ∑ q, star (K.runDec C ξ q) * K.runDec C ξ' q = ∑ p, star (ξ p) * ξ' p := by
   have key : ∀ o' : (K.compile C).Rec,
-      ∑ x : (B → Lb) × (B → Rb),
+      ∑ x : (B → Lb') × (B → Rb),
         star ((gd K.code (Equiv.refl (B × W)) *ᵥ fun σ => ξ (o', σ)) x) *
           (gd K.code (Equiv.refl (B × W)) *ᵥ fun σ => ξ' (o', σ)) x =
         ∑ σ, star (ξ (o', σ)) * ξ' (o', σ) := by
@@ -96,9 +97,9 @@ theorem sum_star_runDec (ξ ξ' : (K.compile C).Rec × (B × W → Lb) → ℂ) 
       (gd K.code (Equiv.refl (B × W)) *ᵥ fun σ => ξ' (o', σ)) =
         star (fun σ => ξ (o', σ)) ⬝ᵥ fun σ => ξ' (o', σ)
     rw [star_mulVec, dotProduct_mulVec, vecMul_vecMul, gd_isometry, vecMul_one]
-  have h1 : ∀ o : C.Rec, (∑ l : B → Lb, ∑ o' : (K.compile C).Rec, ∑ s : B → Rb,
+  have h1 : ∀ o : C.Rec, (∑ l : B → Lb', ∑ o' : (K.compile C).Rec, ∑ s : B → Rb,
       star (K.runDec C ξ ((o, l), (o', s))) * K.runDec C ξ' ((o, l), (o', s))) =
-      ∑ o' : (K.compile C).Rec, ∑ l : B → Lb, ∑ s : B → Rb,
+      ∑ o' : (K.compile C).Rec, ∑ l : B → Lb', ∑ s : B → Rb,
         star (K.runDec C ξ ((o, l), (o', s))) * K.runDec C ξ' ((o, l), (o', s)) :=
     fun o => sum_comm
   simp only [Fintype.sum_prod_type]
@@ -147,7 +148,7 @@ theorem isSpanDecoder_runDec (hK : K.IsFT t) :
     have hm := memL_compile_fst (K := K) (C := C) ((K.compile C).visR o')
     have hr := K.read_eq_of_gd_ne_zero C
       (C.prog.data.memL (dvisC ((K.compile C).visR o')) (List.finRange (n + 2)) C.m0) h
-    change C.read (C.prog.data.memL (C.visR o) (List.finRange (n + 2)) C.m0) (A.rdL ∘ l) =
+    change C.read (C.prog.data.memL (C.visR o) (List.finRange (n + 2)) C.m0) (A'.rdL ∘ l) =
       C.read ((K.compile C).prog.data.memL ((K.compile C).visR o')
         (List.finRange (K.nc C + 2)) (K.compile C).m0).1 fun b => K.rdW fun w => A.rdL (σ (b, w))
     rw [hm, hr, ho, visR_decR]

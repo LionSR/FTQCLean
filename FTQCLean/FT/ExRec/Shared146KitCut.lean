@@ -718,7 +718,7 @@ private theorem pOp_realMapEnv (r : G.ViewRealization R F) (e : R ≃ R') :
 end MapEnv
 
 variable {A : Alphabet Lb} {W Sc Rb : Type} [Fintype W] [DecidableEq W] [Fintype Rb]
-  [DecidableEq Rb] (K : Kit A W Sc Rb) [Inhabited Lb]
+  [DecidableEq Rb] (K : Kit A A W Sc Rb) [Inhabited Lb]
   {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A n B M Out)
   {Y : Type} [Fintype Y] [DecidableEq Y] {φ : (Y → Lb) → ℂ} {hφ : star φ ⬝ᵥ φ = 1}
   {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (K.nc C + 2))}

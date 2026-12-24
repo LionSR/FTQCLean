@@ -59,6 +59,26 @@ theorem mem_dual_bot_chain (v : RQ (chainR d k) d → F2) :
     rw [Submodule.mem_bot] at hy
     rw [hy, zero_dotProduct]
 
+/-- The observables of the chain are deterministic up to the input, which carries no data
+`X`-stabilizer. -/
+theorem chainW_detCond_bot {M : ℕ} (hd : 1 ≤ d) (hM : Windows k T m0 m1 M)
+    (o : Fin k ⊕ Fin (k + 1)) :
+    DetCond (S := chainSched d k T m0 m1) ⊥ (chainW d k T m0 m1 o) :=
+  chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _) (fun _ _ => mem_dual_bot_chain _) o
+
+/-- The `Z`-detectors of the chain are deterministic on the `|0⟩` input of the patches. -/
+theorem detCond_patchZ : ∀ c ∉ chainE d k T m0 m1,
+    DetCond (S := chainSched d k T m0 m1) (patchZ d k).dual (detRow c) :=
+  cut_detCond (patchZ d k).dual fun b hb _ => by
+    rw [LinearCode.dual_dual]; exact Submodule.subset_span ⟨b, hb, rfl⟩
+
+/-- On the data qubits the seam and patch observables are the logical words of the chain. -/
+theorem dataZ_dReg_chainW {M : ℕ} (hd : 1 ≤ d) (hM : Windows k T m0 m1 M) :
+    (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
+      (dReg (S := chainSched d k T m0 m1) (chainW d k T m0 m1 o) 0)) =
+      fun o => dataZ (chainLog d k o) :=
+  funext fun o => by rw [dReg_chainW_zero hd hM]
+
 /-- **The decoded law of the chain surgery is the Born law of `chainLog d k`** up to the cluster
 bound with distance `min(d, M)`, on every input state of `stateCodeB A B` whose data
 `Z`-stabilizers `B` contain the checks off the seams. -/
@@ -86,8 +106,7 @@ theorem chainR_born_tv_le (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1 
                 (Real.exp 1 * (memDelta 4 4 4 : ℝ)) *
               (2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) ^ min d M /
               (1 - 2 * Real.exp 1 * (memDelta 4 4 4 : ℝ) * Real.sqrt p) := by
-  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
-    (fun _ _ => mem_dual_bot_chain _)
+  have hW := chainW_detCond_bot hd hM
   have e : (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
       (dReg (S := chainSched d k T m0 m1) (chainW d k T m0 m1 o) 0)) =
       fun o => dataZ (chainLog d k o) := funext fun o => by rw [dReg_chainW_zero hd hM]
@@ -165,7 +184,6 @@ theorem chainR_born_threshold_depol (k : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
   exact ⟨D, fun d hd => let ⟨d₀, h⟩ := hD d hd
     ⟨d₀, fun hψ hnorm => h hψ hnorm (isLocalStochastic_depolWeight hp0
       (hp.le.trans RotatedMemory.threshold_le_one))⟩⟩
-
 
 /-- **The threshold theorem for surface-code memory as a logical measurement.** The chain with a
 single patch (`k = 0`) is the memory experiment of one distance-`d` rotated surface-code patch for

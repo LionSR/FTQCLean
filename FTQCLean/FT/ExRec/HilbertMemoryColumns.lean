@@ -340,31 +340,12 @@ def colG (S : Finset Q) (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c �
 
 theorem one_mem_partG (S : Finset Q) (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ)
     (Fs : Finset (Fin 7)) : 1 ∈ partG S V Fs 0 :=
-  ⟨fun _ => 1, fun _ _ => rfl, fun i hi => absurd hi (Nat.not_lt_zero _), by
-    rw [QCode.transversalOp_one, placeOn_one]⟩
+  one_mem_partCols (placeOn_transversalOp_one S) (fun i K => K = V i) Fs
 
 theorem colG_mul_partG (S : Finset Q)
     (V : Fin 7 → Matrix ({c // c ∈ S} → F2) ({c // c ∈ S} → F2) ℂ) (Fs : Finset (Fin 7))
-    (i : Fin 7) : colG S V Fs i * partG S V Fs i.val ⊆ partG S V Fs (i.val + 1) := by
-  rintro _ ⟨_, ⟨K, hK, rfl⟩, _, ⟨W, hW1, hW2, rfl⟩, rfl⟩
-  refine ⟨Function.update W i K, fun l hl => ?_, fun l hl hlF => ?_, ?_⟩
-  · have hli : l ≠ i := fun h => by subst h; omega
-    rw [Function.update_of_ne hli]
-    exact hW1 l (by omega)
-  · by_cases hli : l = i
-    · subst hli
-      rw [Function.update_self]
-      exact hK.resolve_left hlF
-    · rw [Function.update_of_ne hli]
-      exact hW2 l (by have : l.val ≠ i.val := fun h => hli (Fin.ext h); omega) hlF
-  · change placeOn _ _ * placeOn _ _ = _
-    rw [← placeOn_mul, QCode.transversalOp_mul]
-    congr 2
-    funext l
-    by_cases hli : l = i
-    · subst hli
-      rw [Function.update_self, Function.update_self, hW1 l le_rfl, Matrix.mul_one]
-    · rw [Function.update_of_ne hli, Function.update_of_ne hli, Matrix.one_mul]
+    (i : Fin 7) : colG S V Fs i * partG S V Fs i.val ⊆ partG S V Fs (i.val + 1) :=
+  oneCol_mul_partCols (placeOn_transversalOp_mul S) (fun i K => K = V i) Fs i
 
 /-- **Data slices of the locations of a column**: anything if faulty, the column gate if ideal. -/
 theorem dsl_mem_colG {Eb : Type} (S : Finset Q)

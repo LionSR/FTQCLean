@@ -8,7 +8,7 @@ import FTQCLean.FT.MFGeneral.StabLayout
 # Encoded states with errors and the filters of the blocks (Definitions 10.10, 10.11)
 
 Gottesman, Definitions 10.8, 10.10, 10.11, 10.17, 10.18 and Section 15.3.1. For a stabilizer code
-with one logical qubit and distance at least `2t + 1`, the encoded states with errors on at most
+of distance at least `2t + 1`, the encoded states with errors on at most
 `R ≤ t` qubits are the combinations of encoded states whose syndromes pass the `R`-filter.
 
 ## Main statements
@@ -30,38 +30,38 @@ namespace StabKit
 
 open Pauli HilbertStrip SteaneCh Wire KitCode
 
-variable {ι κ : Type} [Fintype ι] [DecidableEq ι] [Fintype κ]
-  [DecidableEq κ] {S : StabCode ι}
-  {F : S.Frame Unit κ} {z₀ : F.toLogicalFrame.ZeroState}
+variable {ι κ lam Lb : Type} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+  [Fintype lam] [DecidableEq lam] [Fintype Lb] [DecidableEq Lb] {S : StabCode ι}
+  {F : S.Frame lam κ} {z₀ : F.toLogicalFrame.ZeroState} {eL : Lb ≃ (lam → F2)}
 
 section Many
 
 variable {N B : Type} [Fintype N] [DecidableEq N] [Fintype B] (e : N ≃ B) (n₀ : N)
 
-omit [Fintype κ] [DecidableEq κ] [DecidableEq ι] [DecidableEq N] in
+omit [Fintype κ] [DecidableEq κ] [DecidableEq ι] [DecidableEq lam] [DecidableEq N] in
 /-- The weight of the operators of the table of several blocks. -/
-theorem weight_errC_eq (ρ : B → LR κ ι) :
+theorem weight_errC_eq (ρ : B → LR κ ι lam) :
     (errC F fun p : Fin 2 × N => (ρ (e p.2)).1 p.1).weight = ∑ b, (errC F (ρ b).1).weight := by
   rw [weight_errC, Fintype.sum_prod_type, sum_comm, ← e.sum_comp]
   exact sum_congr rfl fun n _ => (weight_errC F _).symm
 
 /-- **The encoded basis states whose syndromes pass the filters are encoded states with
 errors.** -/
-theorem encCol_mem_DS {r : B → ℕ} {ρ : B → LR κ ι} (hρ : ∀ b, lpass F (r b) (ρ b)) :
-    encCol (lay F z₀) ρ ∈ DS F z₀ (dW (wB e.toEmbedding n₀)) (∑ b, r b) {tr e} := by
-  have h := ket_eq_encCol F z₀ e n₀ (fun v => Sum.elim (fun _ => 0) (ρ v.1).2.2 v.2)
-    (fun p => (ρ (e p.2)).1 p.1) fun n => (ρ (e n)).2.1
+theorem encCol_mem_DS {r : B → ℕ} {ρ : B → LR κ ι lam} (hρ : ∀ b, lpass F (r b) (ρ b)) :
+    encCol (lay F z₀ eL) ρ ∈ DS F z₀ (dW (wB e.toEmbedding n₀)) (∑ b, r b) {trB eL e} := by
+  have h := ket_eq_encCol F z₀ eL e n₀ (fun v => Sum.elim (fun _ => 0) (ρ v.1).2.2 v.2)
+    (fun p => (ρ (e p.2)).1 p.1) fun n => (ρ (e n.1)).2.1 n.2
   simp only [e.apply_symm_apply, Sum.elim_inr] at h
-  rw [← (h : _ = encCol (lay F z₀) ρ)]
+  rw [← (h : _ = encCol (lay F z₀ eL) ρ)]
   have h1 := ket_errC_mem_ES (F := F) (z₀ := z₀) (d := dW (wB (ι := ι) e.toEmbedding n₀))
     (y := fun v => Sum.elim (fun _ => 0) (ρ v.1).2.2 v.2) (E := 1)
     (σ := fun p => (ρ (e p.2)).1 p.1) (R := ∑ b, r b)
-    (𝓚 := {K | ∃ x, ∃ L ∈ ({tr e} : Set _), K = iot x * L})
+    (𝓚 := {K | ∃ x, ∃ L ∈ ({trB eL e} : Set _), K = iot x * L})
     (by rw [GenPauli.weight_one, zero_add, weight_errC_eq]; exact sum_le_sum fun b _ => hρ b)
-    (Submodule.subset_span ⟨fun n => (ρ (e n)).2.1, tr e, rfl, rfl⟩)
+    (Submodule.subset_span ⟨fun n => (ρ (e n.1)).2.1 n.2, trB eL e, rfl, rfl⟩)
   rwa [map_one, Matrix.one_mul] at h1
 
-omit [Fintype κ] [DecidableEq κ] [DecidableEq ι] [Fintype N] [DecidableEq N] in
+omit [Fintype κ] [DecidableEq κ] [DecidableEq ι] [DecidableEq lam] [Fintype N] [DecidableEq N] in
 /-- The weight of an operator on the qubits of the block `b`. -/
 theorem weight_synB_le (hF : F.IsMinWeight) (E : Pauli ((Fin 2 × N) × ι)) (n : N) :
     (errC F fun j : Fin 2 => synB F E (j, n)).weight ≤ ∑ j, (blockSlice E (j, n)).weight := by
@@ -72,17 +72,17 @@ theorem weight_synB_le (hF : F.IsMinWeight) (E : Pauli ((Fin 2 × N) × ι)) (n 
 of an encoded basis state that passes the filters `R`. -/
 theorem ket_mem_outs [DecidableEq B] (hF : F.IsMinWeight) {t : ℕ} (hd : S.DistGE (2 * t + 1))
     {R : B → ℕ} (hR : ∀ b, R b ≤ t) {E : Pauli ((Fin 2 × N) × ι)}
-    (hE : ∀ n, ∑ j, (blockSlice E (j, n)).weight ≤ R (e n)) (y : B × LA ι → F2) (x : N → F2)
-    {𝓛 : Set (Matrix (B → F2) (B → F2) ℂ)} {L : Matrix (B → F2) (B → F2) ℂ} (hL : L ∈ 𝓛) :
-    ket (dW (wB e.toEmbedding n₀)) y (toMatrix E * (encP F z₀ 0 * (iot x * (tr e * L)))) ∈
-      outs (lay F z₀) (lpass F) R 𝓛 := by
+    (hE : ∀ n, ∑ j, (blockSlice E (j, n)).weight ≤ R (e n)) (y : B × LA ι → F2) (x : N × lam → F2)
+    {𝓛 : Set (Matrix (B → Lb) (B → Lb) ℂ)} {L : Matrix (B → Lb) (B → Lb) ℂ} (hL : L ∈ 𝓛) :
+    ket (dW (wB e.toEmbedding n₀)) y (toMatrix E * (encP F z₀ 0 * (iot x * (trB eL e * L)))) ∈
+      outs (lay F z₀ eL) (lpass F) R 𝓛 := by
   obtain ⟨c, hc⟩ := exists_mul_encP_zero F z₀ hF hd (E := E) fun p => by
     have h1 : (blockSlice E p).weight ≤ ∑ j, (blockSlice E (j, p.2)).weight :=
       single_le_sum (f := fun j => (blockSlice E (j, p.2)).weight) (fun _ _ => Nat.zero_le _)
         (mem_univ p.1)
     exact h1.trans ((hE p.2).trans (hR _))
-  have h2 : toMatrix E * (encP F z₀ 0 * (iot x * (tr e * L))) =
-      c • (encP F z₀ (synB F E) * (iot x * tr e) * L) := by
+  have h2 : toMatrix E * (encP F z₀ 0 * (iot x * (trB eL e * L))) =
+      c • (encP F z₀ (synB F E) * (iot x * trB eL e) * L) := by
     rw [← Matrix.mul_assoc, hc, Matrix.smul_mul]
     simp only [Matrix.mul_assoc]
   rw [h2, ket_smul, ← ket_mul, ket_eq_encCol]
@@ -94,10 +94,10 @@ theorem ket_mem_outs [DecidableEq B] (hF : F.IsMinWeight) {t : ℕ} (hd : S.Dist
 
 /-- **Encoded states with at most `R ≤ t` errors pass the filter `R`** in every block. -/
 theorem DS_le_outs [DecidableEq B] (hF : F.IsMinWeight) {t : ℕ} (hd : S.DistGE (2 * t + 1))
-    {R : ℕ} (hR : R ≤ t) {𝓜 : Set (Matrix (N → F2) (B → F2) ℂ)}
-    {𝓛 : Set (Matrix (B → F2) (B → F2) ℂ)}
-    (h𝓜 : ∀ K ∈ 𝓜, ∃ c : ℂ, ∃ L ∈ 𝓛, K = c • (tr e * L)) :
-    DS F z₀ (dW (wB e.toEmbedding n₀)) R 𝓜 ≤ outs (lay F z₀) (lpass F) (fun _ => R) 𝓛 := by
+    {R : ℕ} (hR : R ≤ t) {𝓜 : Set (Matrix (N × lam → F2) (B → Lb) ℂ)}
+    {𝓛 : Set (Matrix (B → Lb) (B → Lb) ℂ)}
+    (h𝓜 : ∀ K ∈ 𝓜, ∃ c : ℂ, ∃ L ∈ 𝓛, K = c • (trB eL e * L)) :
+    DS F z₀ (dW (wB e.toEmbedding n₀)) R 𝓜 ≤ outs (lay F z₀ eL) (lpass F) (fun _ => R) 𝓛 := by
   refine Submodule.span_le.2 ?_
   rintro _ ⟨y, E, _, hE, ⟨x, K, hK, rfl⟩, rfl⟩
   obtain ⟨c, L, hL, rfl⟩ := h𝓜 K hK
@@ -115,34 +115,35 @@ end Many
 section One
 
 /-- **The encoded basis states of one block whose syndrome passes the filter.** -/
-theorem enc1_mem_DS {r : ℕ} {ρ : LR κ ι} (hρ : lpass F r ρ) :
-    enc1 (lay F z₀) ρ ∈ DS F z₀ (dW wA) r {tr₁} := by
-  have h := ket_eq_enc1 F z₀ (Sum.elim (fun _ => 0) ρ.2.2) (fun p => ρ.1 p.1) fun _ => ρ.2.1
+theorem enc1_mem_DS {r : ℕ} {ρ : LR κ ι lam} (hρ : lpass F r ρ) :
+    enc1 (lay F z₀ eL) ρ ∈ DS F z₀ (dW wA) r {tr₁ eL} := by
+  have h := ket_eq_enc1 F z₀ eL (Sum.elim (fun _ => 0) ρ.2.2) (fun p => ρ.1 p.1) fun n => ρ.2.1 n.2
   simp only [Sum.elim_inr] at h
-  rw [← (h : _ = enc1 (lay F z₀) ρ)]
+  rw [← (h : _ = enc1 (lay F z₀ eL) ρ)]
   have h0 : (errC F fun p : Fin 2 × Unit => ρ.1 p.1).weight = (errC F ρ.1).weight := by
     rw [weight_errC, weight_errC, Fintype.sum_prod_type]
     exact sum_congr rfl fun j _ => by rw [univ_unique, sum_singleton]
   have h1 := ket_errC_mem_ES (F := F) (z₀ := z₀) (d := dW (wA (ι := ι)))
     (y := Sum.elim (fun _ => 0) ρ.2.2) (E := 1) (σ := fun p => ρ.1 p.1) (R := r)
-    (𝓚 := {K | ∃ x, ∃ L ∈ ({tr₁} : Set _), K = iot x * L})
+    (𝓚 := {K | ∃ x, ∃ L ∈ ({tr₁ eL} : Set _), K = iot x * L})
     (by rw [GenPauli.weight_one, zero_add, h0]; exact hρ)
-    (Submodule.subset_span ⟨fun _ => ρ.2.1, tr₁, rfl, rfl⟩)
+    (Submodule.subset_span ⟨fun n => ρ.2.1 n.2, tr₁ eL, rfl, rfl⟩)
   rwa [map_one, Matrix.one_mul] at h1
 
 /-- The encoded basis states of one block are states of its qubits. -/
-theorem enc1_eq_ket (ρ : LR κ ι) : ∃ (y : LA ι → F2) (T : Matrix ((Fin 2 × Unit) × ι → F2) F2 ℂ),
-    enc1 (lay F z₀) ρ = ket (dW wA) y T := by
-  have h := ket_eq_enc1 F z₀ (Sum.elim (fun _ => 0) ρ.2.2) (fun p => ρ.1 p.1) fun _ => ρ.2.1
+theorem enc1_eq_ket (ρ : LR κ ι lam) :
+    ∃ (y : LA ι → F2) (T : Matrix ((Fin 2 × Unit) × ι → F2) Lb ℂ),
+    enc1 (lay F z₀ eL) ρ = ket (dW wA) y T := by
+  have h := ket_eq_enc1 F z₀ eL (Sum.elim (fun _ => 0) ρ.2.2) (fun p => ρ.1 p.1) fun n => ρ.2.1 n.2
   simp only [Sum.elim_inr] at h
   exact ⟨_, _, h.symm⟩
 
 /-- An encoded state of one block with at most `R ≤ t` errors passes the filter `R`. -/
 theorem ket_mem_outs1 (hF : F.IsMinWeight) {t : ℕ} (hd : S.DistGE (2 * t + 1)) {R : ℕ}
     (hR : R ≤ t) {E : Pauli ((Fin 2 × Unit) × ι)} (hE : E.weight ≤ R) (y : LA ι → F2)
-    (x : Unit → F2) {𝓛 : Set (Matrix F2 F2 ℂ)} {L : Matrix F2 F2 ℂ} (hL : L ∈ 𝓛) :
-    ket (dW wA) y (toMatrix E * (encP F z₀ 0 * (iot x * (tr₁ * L)))) ∈
-      outs1 (lay F z₀) (lpass F) R 𝓛 := by
+    (x : Unit × lam → F2) {𝓛 : Set (Matrix Lb Lb ℂ)} {L : Matrix Lb Lb ℂ} (hL : L ∈ 𝓛) :
+    ket (dW wA) y (toMatrix E * (encP F z₀ 0 * (iot x * (tr₁ eL * L)))) ∈
+      outs1 (lay F z₀ eL) (lpass F) R 𝓛 := by
   have h0 : ∑ j, (blockSlice E (j, ())).weight ≤ R := by
     refine le_trans (le_of_eq ?_) hE
     rw [weight_eq_sum_blockSlice, Fintype.sum_prod_type]
@@ -152,8 +153,8 @@ theorem ket_mem_outs1 (hF : F.IsMinWeight) {t : ℕ} (hd : S.DistGE (2 * t + 1))
       single_le_sum (f := fun j => (blockSlice E (j, p.2)).weight) (fun _ _ => Nat.zero_le _)
         (mem_univ p.1)
     exact h1.trans (h0.trans hR)
-  have h2 : toMatrix E * (encP F z₀ 0 * (iot x * (tr₁ * L))) =
-      c • (encP F z₀ (synB F E) * (iot x * tr₁) * L) := by
+  have h2 : toMatrix E * (encP F z₀ 0 * (iot x * (tr₁ eL * L))) =
+      c • (encP F z₀ (synB F E) * (iot x * tr₁ eL) * L) := by
     rw [← Matrix.mul_assoc, hc, Matrix.smul_mul]
     simp only [Matrix.mul_assoc]
   rw [h2, ket_smul, ← ket_mul, ket_eq_enc1]
@@ -163,31 +164,38 @@ theorem ket_mem_outs1 (hF : F.IsMinWeight) {t : ℕ} (hd : S.DistGE (2 * t + 1))
 
 /-- **Encoded states of one block with at most `R ≤ t` errors pass the filter `R`.** -/
 theorem DS_le_outs1 (hF : F.IsMinWeight) {t : ℕ} (hd : S.DistGE (2 * t + 1)) {R : ℕ}
-    (hR : R ≤ t) : DS F z₀ (dW wA) R {tr₁} ≤ outs1 (lay F z₀) (lpass F) R {1} := by
+    (hR : R ≤ t) : DS F z₀ (dW wA) R {tr₁ eL} ≤ outs1 (lay F z₀ eL) (lpass F) R {1} := by
   refine Submodule.span_le.2 ?_
   rintro _ ⟨y, E, _, hE, ⟨x, _, rfl, rfl⟩, rfl⟩
-  have h := ket_mem_outs1 (z₀ := z₀) hF hd hR hE y x (Set.mem_singleton (1 : Matrix F2 F2 ℂ))
+  have h := ket_mem_outs1 (z₀ := z₀) (eL := eL) hF hd hR hE y x
+    (Set.mem_singleton (1 : Matrix Lb Lb ℂ))
   rwa [Matrix.mul_one] at h
 
 /-- **Encoded states of one block with at most `R ≤ t` errors**, for any logical state. -/
 theorem ES_le_outs1 (hF : F.IsMinWeight) {t : ℕ} (hd : S.DistGE (2 * t + 1)) {R : ℕ}
-    (hR : R ≤ t) : ES F z₀ (dW wA) R Set.univ ≤ outs1 (lay F z₀) (lpass F) R Set.univ := by
+    (hR : R ≤ t) : ES F z₀ (dW wA) R Set.univ ≤ outs1 (lay F z₀ eL) (lpass F) R Set.univ := by
   refine Submodule.span_le.2 ?_
   rintro _ ⟨y, E, K, hE, -, rfl⟩
-  have h1 : K = ∑ x : Unit → F2,
-      iot x * (tr₁ * Matrix.of fun a b : F2 => K (pr (fun _ => a) x) b) := by
+  have h1 : K = ∑ x : Unit × lam → F2,
+      iot x * (tr₁ eL * Matrix.of fun a b : Lb => K (pr (fun p => eL a p.2) x) b) := by
     ext q b
-    rw [Matrix.sum_apply, sum_eq_single fun n => q (1, n)]
-    · rw [Matrix.mul_apply, sum_eq_single fun n => q (0, n)]
-      · have h2 : q = pr (fun n => q (0, n)) fun n => q (1, n) := by
+    rw [Matrix.sum_apply, sum_eq_single fun n => q ((1, n.1), n.2)]
+    · rw [Matrix.mul_apply, sum_eq_single fun n => q ((0, n.1), n.2)]
+      · have h2 : q = pr (fun n => q ((0, n.1), n.2)) fun n => q ((1, n.1), n.2) := by
           funext p
-          rcases p with ⟨j, n⟩
+          rcases p with ⟨⟨j, n⟩, i⟩
           fin_cases j <;> rfl
-        rw [iot, of_apply, ite_eq_left h2, one_mul, Matrix.mul_apply, sum_eq_single (q (0, ()))]
-        · rw [tr₁, of_apply, ite_eq_left rfl, one_mul, of_apply]
+        have h4 : (fun n : Unit × lam => q ((0, n.1), n.2)) =
+            fun p => eL (eL.symm fun i => q ((0, ()), i)) p.2 := by
+          rw [Equiv.apply_symm_apply]
+        rw [iot, of_apply, ite_eq_left h2, one_mul, Matrix.mul_apply,
+          sum_eq_single (eL.symm fun i => q ((0, ()), i))]
+        · rw [tr₁, of_apply, ite_eq_left h4, one_mul, of_apply, ← h4]
           exact congrFun (congrArg K h2) b
         · intro c _ hc
-          rw [tr₁, of_apply, ite_eq_right fun h => hc (congrFun h ()).symm, zero_mul]
+          rw [tr₁, of_apply, ite_eq_right fun h => hc ?_, zero_mul]
+          rw [Equiv.eq_symm_apply]
+          exact funext fun i => (congrFun h ((), i)).symm
         · exact fun h => absurd (mem_univ _) h
       · intro c _ hc
         rw [iot, of_apply, ite_eq_right fun h => hc (by rw [h]; rfl), zero_mul]
@@ -197,11 +205,12 @@ theorem ES_le_outs1 (hF : F.IsMinWeight) {t : ℕ} (hd : S.DistGE (2 * t + 1)) {
       refine sum_eq_zero fun c _ => ?_
       rw [iot, of_apply, ite_eq_right fun h => hx (by rw [h]; rfl), zero_mul]
     · exact fun h => absurd (mem_univ _) h
-  have h3 : ∀ (s : Finset (Unit → F2)) (G : (Unit → F2) → Matrix (Fin 2 × Unit → F2) F2 ℂ),
+  have h3 : ∀ (s : Finset (Unit × lam → F2))
+      (G : (Unit × lam → F2) → Matrix ((Fin 2 × Unit) × lam → F2) Lb ℂ),
       (∀ x, ket (dW wA) y (toMatrix E * (encP F z₀ 0 * G x)) ∈
-        outs1 (lay F z₀) (lpass F) R Set.univ) →
+        outs1 (lay F z₀ eL) (lpass F) R Set.univ) →
       ket (dW wA) y (toMatrix E * (encP F z₀ 0 * ∑ x ∈ s, G x)) ∈
-        outs1 (lay F z₀) (lpass F) R Set.univ := by
+        outs1 (lay F z₀ eL) (lpass F) R Set.univ := by
     intro s G hG
     induction s using Finset.induction_on with
     | empty =>
@@ -219,10 +228,11 @@ end One
 
 /-- **Waiting qubits do not spread errors** (Gottesman, Section 15.3.1). -/
 theorem lay_waits (hF : F.IsMinWeight) {t : ℕ} (hd : S.DistGE (2 * t + 1)) {B : Type} [Fintype B]
-    [DecidableEq B] (r : B → ℕ) (Q : Finset (LA ι)) (hr : ∀ b, r b + Q.card ≤ t) (ρ : B → LR κ ι)
-    (hρ : ∀ b, lpass F (r b) (ρ b)) (M : Matrix (B × LA ι → F2) (B × LA ι → F2) ℂ)
+    [DecidableEq B] (r : B → ℕ) (Q : Finset (LA ι)) (hr : ∀ b, r b + Q.card ≤ t)
+    (ρ : B → LR κ ι lam) (hρ : ∀ b, lpass F (r b) (ρ b))
+    (M : Matrix (B × LA ι → F2) (B × LA ι → F2) ℂ)
     (hM : Matrix.IsSupportedOn (X := fun _ : B × LA ι => F2) M (univ ×ˢ Q)) :
-    M * encCol (lay F z₀) ρ ∈ outs (lay F z₀) (lpass F) (fun b => r b + Q.card) {1} := by
+    M * encCol (lay F z₀ eL) ρ ∈ outs (lay F z₀ eL) (lpass F) (fun b => r b + Q.card) {1} := by
   classical
   obtain hB | ⟨⟨n₀⟩⟩ := isEmpty_or_nonempty B
   · have hM' : ∃ c : ℂ, M = c • 1 := by
@@ -236,16 +246,16 @@ theorem lay_waits (hF : F.IsMinWeight) {t : ℕ} (hd : S.DistGE (2 * t + 1)) {B 
     exact Submodule.smul_mem _ _ (Submodule.subset_span
       ⟨ρ, fun b => hB.elim b, 1, rfl, (Matrix.mul_one _).symm⟩)
   let e : B ≃ B := Equiv.refl B
-  have h := ket_eq_encCol F z₀ e n₀ (fun v => Sum.elim (fun _ => 0) (ρ v.1).2.2 v.2)
-    (fun p => (ρ (e p.2)).1 p.1) fun n => (ρ (e n)).2.1
+  have h := ket_eq_encCol F z₀ eL e n₀ (fun v => Sum.elim (fun _ => 0) (ρ v.1).2.2 v.2)
+    (fun p => (ρ (e p.2)).1 p.1) fun n => (ρ (e n.1)).2.1 n.2
   simp only [e.apply_symm_apply, Sum.elim_inr] at h
-  rw [← (h : _ = encCol (lay F z₀) ρ), ← toMatrix_errC, Matrix.mul_assoc]
+  rw [← (h : _ = encCol (lay F z₀ eL) ρ), ← toMatrix_errC, Matrix.mul_assoc]
   refine Submodule.span_le.2 ?_ (mul_ket_mem_span hM _ _)
   rintro _ ⟨y, E, -, hE, rfl⟩
   rw [← Matrix.mul_assoc, ← map_mul]
-  have h1 := ket_mem_outs e n₀ (z₀ := z₀) hF hd (R := fun b => r b + Q.card) hr
+  have h1 := ket_mem_outs e n₀ (z₀ := z₀) (eL := eL) hF hd (R := fun b => r b + Q.card) hr
     (E := E * errC F fun p : Fin 2 × B => (ρ (e p.2)).1 p.1) (fun n => ?_) y
-    (fun n => (ρ (e n)).2.1) (Set.mem_singleton (1 : Matrix (B → F2) (B → F2) ℂ))
+    (fun n => (ρ (e n.1)).2.1 n.2) (Set.mem_singleton (1 : Matrix (B → Lb) (B → Lb) ℂ))
   · rwa [Matrix.mul_one] at h1
   have h2 : ∑ j, (blockSlice (errC F fun p : Fin 2 × B => (ρ (e p.2)).1 p.1) (j, n)).weight ≤
       r (e n) := by

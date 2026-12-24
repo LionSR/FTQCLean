@@ -93,6 +93,13 @@ variable [Fintype W] [DecidableEq W]
 def projOn (D : Finset W) (s : Lab D) : Matrix (W → F2) (W → F2) ℂ :=
   Matrix.diagonal fun σ => if labOf D σ = s then 1 else 0
 
+/-- The projection on the values of no wire is the identity. -/
+theorem projOn_empty (s : Lab (∅ : Finset W)) :
+    projOn ∅ s = 1 := by
+  rw [projOn, ← diagonal_one]
+  refine congrArg diagonal (funext fun σ => ite_eq_left ?_)
+  exact Subtype.ext (funext fun w => by simp [labOf, s.property w (Finset.notMem_empty w)])
+
 /-- **The gate `U` reading the wires of `D`**: the Kraus operators `U P_s`, one for every value
 `s` of the wires of `D`. -/
 def labFam (U : Matrix (W → F2) (W → F2) ℂ) (D : Finset W) : KFam (W → F2) :=

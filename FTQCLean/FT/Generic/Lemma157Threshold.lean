@@ -45,7 +45,7 @@ open HilbertStrip Compile QHam QCoh CoherentTower NonMarkovianLevel
 namespace Kit
 
 variable {Lb : Type} [Fintype Lb] [DecidableEq Lb] {A : Alphabet Lb} {W Sc Rb : Type}
-  [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] [Inhabited Lb] {K : Kit A W Sc Rb}
+  [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] [Inhabited Lb] {K : Kit A A W Sc Rb}
   [Nonempty W] [Fintype Sc] [DecidableEq Sc] {Out : Type} [Fintype Out] [DecidableEq Out] {t : ℕ}
 
 section Bound

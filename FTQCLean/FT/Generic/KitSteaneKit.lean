@@ -557,7 +557,7 @@ qubits, the Steane EC gadget, transversal Clifford gadgets, verified preparation
 followed by a fresh logical state, and, when `u` holds, the encoder of an injected magic
 state. -/
 noncomputable def steaneKit (u : Prop) :
-    Kit (alphabet u) MQ (MQ → F2) ((κS → F2) × WS) where
+    Kit (alphabet u) (alphabet u) MQ (MQ → F2) ((κS → F2) × WS) where
   code := steaneCode
   rdW := rdW
   rdW_dec := rdW_of_ne_zero

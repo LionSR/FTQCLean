@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.CircuitTV.SharpEven
+import FTQCLean.FT.CircuitTV.ExactExponent
 
 /-!
 # The exact error exponent of lattice surgery with merge windows
@@ -74,23 +74,20 @@ theorem chain_window_timelike_even (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ)
               (chainLog d k o)) (zeroInput (S := rectSched (chainR d k) d) (T := T)
                 (patchZ d k) (patchZ_le_dual_bot d k)))) := by
   have hw := isLocalStochastic_depolWeight (S := rectSched (chainR d k) d) (T := T) hp0 hp1
-  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
-    (fun _ _ => mem_dual_bot_chain _)
+  have hW := chainW_detCond_bot hd hM
   have hdist := distGE_chainJoint hd hM
   have e := dataZ_dReg_chainW (T := T) hd hM
   obtain ⟨d₀, hup, hlow⟩ := tvR_threshold_depol_logical_tie (patchZ d k) (patchZ_le_dual_bot d k)
     cut_isSub (chainE d k T m0 m1) cut_constAt detCond_patchZ _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le (le_min hd hM1) hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
-  refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec => ?_⟩
-  · have h := hup hψ hnorm hw hp0 hp
-    rwa [e] at h
-  · have hwin := hM (j.val + 1) (by omega) (by omega)
-    obtain ⟨G, hG, hlog, hcard⟩ := exists_timelike_logical hd hM j hj0 hj1
-    have h := hlow dec hG hlog (k := (m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2)
-      (by rw [hcard]; omega) hp0 hp1
-    rw [e, hcard] at h
-    exact h
+  rw [e] at hup hlow
+  refine ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp, fun dec => ?_⟩
+  have hwin := hM (j.val + 1) (by omega) (by omega)
+  obtain ⟨G, hG, hlog, hcard⟩ := exists_timelike_logical hd hM j hj0 hj1
+  have h := hlow dec hG hlog (k := (m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2)
+    (by rw [hcard]; omega) hp0 hp1
+  rwa [hcard] at h
 
 /-- **The sharp timelike sandwich for `X`-type chain surgery at even window length.** For the
 `X`-type chain surgery of `k + 1` distance-`d` rotated surface-code patches with merge windows of at
@@ -138,23 +135,20 @@ theorem chainX_window_timelike_even (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ
             (liftIdeal (xBornLaw (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
               (chainLog d k o)) (plusInput (rectSched (chainR d k) d) T))) := by
   have hw := isLocalStochastic_depolWeight (S := rectSched (chainR d k) d) (T := T) hp0 hp1
-  have hW := chainW_detCond hd hM ⊥ (fun _ _ _ => mem_dual_bot_chain _)
-    (fun _ _ => mem_dual_bot_chain _)
+  have hW := chainW_detCond_bot hd hM
   have hdist := distGE_chainJoint hd hM
   have e := dataZ_dReg_chainW (T := T) hd hM
   obtain ⟨d₀, hup, hlow⟩ := tvRH_threshold_depol_logical_tie (patchZ d k) (patchZ_le_dual_bot d k)
     cut_isSub (chainE d k T m0 m1) cut_constAt detCond_patchZ _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le (le_min hd hM1) hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
-  refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec => ?_⟩
-  · have h := hup hψ hnorm hw hp0 hp
-    rwa [e] at h
-  · have hwin := hM (j.val + 1) (by omega) (by omega)
-    obtain ⟨G, hG, hlog, hcard⟩ := exists_timelike_logical hd hM j hj0 hj1
-    have h := hlow dec hG hlog (k := (m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2)
-      (by rw [hcard]; omega) hp0 hp1
-    rw [e, hcard] at h
-    exact h
+  rw [e] at hup hlow
+  refine ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp, fun dec => ?_⟩
+  have hwin := hM (j.val + 1) (by omega) (by omega)
+  obtain ⟨G, hG, hlog, hcard⟩ := exists_timelike_logical hd hM j hj0 hj1
+  have h := hlow dec hG hlog (k := (m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2)
+    (by rw [hcard]; omega) hp0 hp1
+  rwa [hcard] at h
 
 /-- **The exact error exponent of chain surgery.** For the chain surgery of `k + 1` distance-`d`
 rotated surface-code patches with merge windows of at least `M ≥ 1` rounds, under location-wise
@@ -204,36 +198,25 @@ theorem chain_exact_exponent_window (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ
             (liftIdeal (zBornLaw (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
               (chainLog d k o)) (zeroInput (S := rectSched (chainR d k) d) (T := T)
                 (patchZ d k) (patchZ_le_dual_bot d k)))) := by
-  have h0 : (0 : ℝ) ≤ 1 - p := by linarith
-  rcases le_or_gt M d with hMd | hdM
-  · rw [min_eq_right hMd]
-    rcases Nat.mod_two_eq_zero_or_one M with he | ho
-    · obtain ⟨d₀, h1, h2⟩ := chain_window_timelike_even d k T m0 m1 M hd hM hM1 j hj0 hj1
-        (by rw [hL]; exact he) hp0 hp1
-      refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec => ?_⟩
-      · have h := h1 hψ hnorm hp
-        rwa [min_eq_right hMd] at h
-      · have h := h2 dec
-        rw [hL] at h
-        rw [show (M + 1) / 2 = M / 2 by omega]
-        exact h
-    · obtain ⟨d₀, h1, h2⟩ := chain_exact_exponent_time d k T m0 m1 M hd hM hM1 ho hMd j hj0 hj1
-        hL hp0 hp1
-      refine ⟨d₀, h1, fun dec => le_trans ?_ (h2 dec)⟩
-      have := mul_nonneg (Nat.cast_nonneg (M.choose ((M + 1) / 2)) : (0 : ℝ) ≤ _)
-        (mul_nonneg (pow_nonneg (div_nonneg hp0 (by norm_num : (0 : ℝ) ≤ 16)) ((M + 1) / 2))
-          (pow_nonneg h0 ((M + 1) / 2)))
-      linarith
-  · rw [min_eq_left hdM.le]
-    rcases Nat.mod_two_eq_zero_or_one d with he | ho
-    · rw [show (d + 1) / 2 = d / 2 by omega]
-      exact chain_exact_exponent_even d k T m0 m1 M hd he hM hdM.le hp0 hp1
-    · obtain ⟨d₀, h1, h2⟩ := chain_exact_exponent d k T m0 m1 M hd ho hM hdM.le hp0 hp1
-      refine ⟨d₀, h1, fun dec => le_trans ?_ (h2 dec)⟩
-      have := mul_nonneg (Nat.cast_nonneg (d.choose ((d + 1) / 2)) : (0 : ℝ) ≤ _)
-        (mul_nonneg (pow_nonneg (div_nonneg hp0 (by norm_num : (0 : ℝ) ≤ 16)) ((d + 1) / 2))
-          (pow_nonneg h0 ((d + 1) / 2)))
-      linarith
+  have hw := isLocalStochastic_depolWeight (S := rectSched (chainR d k) d) (T := T) hp0 hp1
+  have hW := chainW_detCond_bot hd hM
+  obtain ⟨G, hG, hlog, hcard⟩ : ∃ G : Finset (Mech (RQ (chainR d k) d)
+      (chainSched d k T m0 m1).sh.nX (chainSched d k T m0 m1).sh.nZ
+      (chainSched d k T m0 m1).sh.W T),
+      Set.InjOn (mechLoc (S := (chainSched d k T m0 m1).sh) (T := T)) (G : Set _) ∧
+      (memDemTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1)).IsLogical
+        (F2.indicator G) ∧ G.card = min d M := by
+    rcases le_total M d with h | h
+    · rw [min_eq_right h, ← hL]
+      exact exists_timelike_logical hd hM j hj0 hj1
+    · rw [min_eq_left h]
+      exact exists_spacelike_logical hd hM
+  obtain ⟨d₀, hup, hlow⟩ := tvR_exact_exponent (patchZ d k) (patchZ_le_dual_bot d k) cut_isSub
+    (chainE d k T m0 m1) cut_constAt detCond_patchZ _ (fun o => (hW o).1) (fun o => (hW o).2.2)
+    card_sX_le card_sZ_le (le_min hd hM1) (distGE_chainJoint hd hM)
+    (DistProblem.isMinWeight_minWeightDecoder _) hG hlog hcard
+  rw [dataZ_dReg_chainW hd hM] at hup hlow
+  exact ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp, fun dec => hlow dec hp0 hp1⟩
 
 /-- **The exact error exponent of `X`-type chain surgery.** For the `X`-type chain surgery of
 `k + 1` distance-`d` rotated surface-code patches with merge windows of at least `M ≥ 1` rounds,
@@ -283,35 +266,24 @@ theorem chainX_exact_exponent_window (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : �
               (depolWeight (rectSched (chainR d k) d) T p))
             (liftIdeal (xBornLaw (fun o => dataZ (S := rectSched (chainR d k) d) (T := T)
               (chainLog d k o)) (plusInput (rectSched (chainR d k) d) T))) := by
-  have h0 : (0 : ℝ) ≤ 1 - p := by linarith
-  rcases le_or_gt M d with hMd | hdM
-  · rw [min_eq_right hMd]
-    rcases Nat.mod_two_eq_zero_or_one M with he | ho
-    · obtain ⟨d₀, h1, h2⟩ := chainX_window_timelike_even d k T m0 m1 M hd hM hM1 j hj0 hj1
-        (by rw [hL]; exact he) hp0 hp1
-      refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec => ?_⟩
-      · have h := h1 hψ hnorm hp
-        rwa [min_eq_right hMd] at h
-      · have h := h2 dec
-        rw [hL] at h
-        rw [show (M + 1) / 2 = M / 2 by omega]
-        exact h
-    · obtain ⟨d₀, h1, h2⟩ := chainX_exact_exponent_time d k T m0 m1 M hd hM hM1 ho hMd j hj0 hj1
-        hL hp0 hp1
-      refine ⟨d₀, h1, fun dec => le_trans ?_ (h2 dec)⟩
-      have := mul_nonneg (Nat.cast_nonneg (M.choose ((M + 1) / 2)) : (0 : ℝ) ≤ _)
-        (mul_nonneg (pow_nonneg (div_nonneg hp0 (by norm_num : (0 : ℝ) ≤ 16)) ((M + 1) / 2))
-          (pow_nonneg h0 ((M + 1) / 2)))
-      linarith
-  · rw [min_eq_left hdM.le]
-    rcases Nat.mod_two_eq_zero_or_one d with he | ho
-    · rw [show (d + 1) / 2 = d / 2 by omega]
-      exact chainX_exact_exponent_even d k T m0 m1 M hd he hM hdM.le hp0 hp1
-    · obtain ⟨d₀, h1, h2⟩ := chainX_exact_exponent d k T m0 m1 M hd ho hM hdM.le hp0 hp1
-      refine ⟨d₀, h1, fun dec => le_trans ?_ (h2 dec)⟩
-      have := mul_nonneg (Nat.cast_nonneg (d.choose ((d + 1) / 2)) : (0 : ℝ) ≤ _)
-        (mul_nonneg (pow_nonneg (div_nonneg hp0 (by norm_num : (0 : ℝ) ≤ 16)) ((d + 1) / 2))
-          (pow_nonneg h0 ((d + 1) / 2)))
-      linarith
+  have hw := isLocalStochastic_depolWeight (S := rectSched (chainR d k) d) (T := T) hp0 hp1
+  have hW := chainW_detCond_bot hd hM
+  obtain ⟨G, hG, hlog, hcard⟩ : ∃ G : Finset (Mech (RQ (chainR d k) d)
+      (chainSched d k T m0 m1).sh.nX (chainSched d k T m0 m1).sh.nZ
+      (chainSched d k T m0 m1).sh.W T),
+      Set.InjOn (mechLoc (S := (chainSched d k T m0 m1).sh) (T := T)) (G : Set _) ∧
+      (memDemTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1)).IsLogical
+        (F2.indicator G) ∧ G.card = min d M := by
+    rcases le_total M d with h | h
+    · rw [min_eq_right h, ← hL]
+      exact exists_timelike_logical hd hM j hj0 hj1
+    · rw [min_eq_left h]
+      exact exists_spacelike_logical hd hM
+  obtain ⟨d₀, hup, hlow⟩ := tvRH_exact_exponent (patchZ d k) (patchZ_le_dual_bot d k) cut_isSub
+    (chainE d k T m0 m1) cut_constAt detCond_patchZ _ (fun o => (hW o).1) (fun o => (hW o).2.2)
+    card_sX_le card_sZ_le (le_min hd hM1) (distGE_chainJoint hd hM)
+    (DistProblem.isMinWeight_minWeightDecoder _) hG hlog hcard
+  rw [dataZ_dReg_chainW hd hM] at hup hlow
+  exact ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp, fun dec => hlow dec hp0 hp1⟩
 
 end TVChain

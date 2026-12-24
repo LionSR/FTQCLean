@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Cert.Checker
-import FTQCLean.FT.FowlerCircuit.ExactLaw
+import FTQCLean.Semantics.CircuitBridge
 
 /-!
 # Circuits of pulses, controlled-`Z` gates and measurements, and a check of their detectors

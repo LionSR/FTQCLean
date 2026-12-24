@@ -90,13 +90,6 @@ theorem labOf_congr {W : Type} [DecidableEq W] {D : Finset W} {σ τ : W → F2}
   · simp [labOf, hw, h w hw]
   · simp [labOf, hw]
 
-/-- The projection on the values of no wire is the identity. -/
-theorem projOn_empty {W : Type} [Fintype W] [DecidableEq W] (s : Lab (∅ : Finset W)) :
-    projOn ∅ s = 1 := by
-  rw [projOn, ← diagonal_one]
-  refine congrArg diagonal (funext fun σ => ite_eq_left ?_)
-  exact Subtype.ext (funext fun w => by simp [labOf, s.property w (Finset.notMem_empty w)])
-
 /-- A value of a single wire is determined by the value of that wire. -/
 theorem labOf_singleton_val {W : Type} [DecidableEq W] (c : W) (x : Lab ({c} : Finset W)) :
     (labOf {c} fun _ => x.val c) = x := by

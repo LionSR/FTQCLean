@@ -37,7 +37,7 @@ open MemEC MemTower BlockCode SteaneCh Kit
 variable {u : Prop}
 
 /-- **The gadgets of the Steane kit use the injection only in the injection gadget, once.** -/
-theorem steane_fragLocal : (steaneKit u).FragLocal (isInj (u := u)) :=
+theorem steane_fragLocal : (steaneKit u).FragLocal (isInj (u := u)) (isInj (u := u)) :=
   ⟨isInj_ec, isInj_gsh, card_isInj_gsh⟩
 
 /-- The number of pairs of locations of an exRec of the Steane kit. -/

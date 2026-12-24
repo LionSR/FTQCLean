@@ -26,11 +26,23 @@ namespace HilbertMB
 
 open HilbertStrip Compile
 
+/-- **A block code has a logical basis state** if its physical register has one. -/
+theorem BlockCode.nonempty_logical {Y Lb Rb : Type} [Fintype Y] [DecidableEq Y] [Nonempty Y]
+    [Fintype Lb] [DecidableEq Lb] [Fintype Rb] [DecidableEq Rb] (Q : BlockCode Y Lb Rb) :
+    Nonempty Lb := by
+  by_contra h
+  have := not_nonempty_iff.1 h
+  obtain ⟨y⟩ := ‹Nonempty Y›
+  have h1 := congrFun (congrFun Q.D_isometry y) y
+  rw [Matrix.mul_apply, Fintype.sum_empty, Matrix.one_apply_eq] at h1
+  exact zero_ne_one h1
+
 namespace Kit
 
-variable {Lb : Type} [Fintype Lb] [DecidableEq Lb] {A : Alphabet Lb} {W Sc Rb : Type}
-  [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] (K : Kit A W Sc Rb)
-  {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A n B M Out)
+variable {Lb' Lb : Type} [Fintype Lb'] [DecidableEq Lb'] [Fintype Lb] [DecidableEq Lb]
+  {A' : Alphabet Lb'} {A : Alphabet Lb} {W Sc Rb : Type}
+  [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] (K : Kit A' A W Sc Rb)
+  {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A' n B M Out)
 
 /-- The trivial syndromes pass the `0`-filter of every block. -/
 theorem syn0_filt (b : B) :
@@ -65,9 +77,9 @@ theorem input_eq :
 
 /-- **The readout of the \*-decoder of the blocks**: a configuration of the register and a decoded
 configuration between which the decoder has a nonzero amplitude give the same readout. -/
-theorem read_eq_of_gd_ne_zero (d : M) {l : B → Lb} {s : B → Rb} {σ : B × W → Lb}
+theorem read_eq_of_gd_ne_zero (d : M) {l : B → Lb'} {s : B → Rb} {σ : B × W → Lb}
     (h : gd K.code (Equiv.refl (B × W)) (l, s) σ ≠ 0) :
-    C.read d (fun b => K.rdW fun w => A.rdL (σ (b, w))) = C.read d (A.rdL ∘ l) := by
+    C.read d (fun b => K.rdW fun w => A.rdL (σ (b, w))) = C.read d (A'.rdL ∘ l) := by
   have h1 : gd K.code (Equiv.refl (B × W)) (l, s) σ =
       ∏ b, K.code.D (l b, s b) fun w => σ (b, w) := rfl
   rw [h1] at h
@@ -93,7 +105,7 @@ theorem read_dec (d : M) (o : Out) [DecidableEq Out] :
     Matrix.diagonal (fun σ : B × W → Lb =>
         if C.read d (fun b => K.rdW fun w => A.rdL (σ (b, w))) = o then (1 : ℂ) else 0) =
       (gd K.code (Equiv.refl (B × W)))ᴴ *
-        (Matrix.diagonal (fun σ : B → Lb => if C.cm.read d σ = o then (1 : ℂ) else 0) ⊗ₖ
+        (Matrix.diagonal (fun σ : B → Lb' => if C.cm.read d σ = o then (1 : ℂ) else 0) ⊗ₖ
           (1 : Matrix (B → Rb) (B → Rb) ℂ)) * gd K.code (Equiv.refl (B × W)) := by
   have hD : (gd K.code (Equiv.refl (B × W)))ᴴ * gd K.code (Equiv.refl (B × W)) = 1 := by
     rw [gd, conjTranspose_submatrix, ← Equiv.coe_refl, submatrix_mul_equiv,
@@ -105,7 +117,7 @@ theorem read_dec (d : M) (o : Out) [DecidableEq Out] :
 
 /-- The instruments of a circuit over the alphabet act on the blocks of their locations. -/
 theorem gateLocal : C.cm.GateLocal C.layout.blk :=
-  fun j m o => isSupportedOn_lift (C.prog.pos j) (A.gate (C.prog.sh j) (C.prog.sel j m) o)
+  fun j m o => isSupportedOn_lift (C.prog.pos j) (A'.gate (C.prog.sh j) (C.prog.sel j m) o)
 
 end Kit
 

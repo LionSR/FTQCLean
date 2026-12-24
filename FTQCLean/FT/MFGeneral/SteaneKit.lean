@@ -35,7 +35,7 @@ open HilbertStrip SteaneCh Wire MFGad MagicRealize CRec MemTower.FProg
 
 section Convert
 
-variable {W X Rb : Type} [Fintype W] [DecidableEq W] [Fintype X] [DecidableEq X] [Fintype Rb]
+variable {X Rb : Type} [Fintype X] [DecidableEq X] [Fintype Rb]
   [DecidableEq Rb]
 
 /-- **The codes of the wires of a level, read from the bits only**: two codes that can both be
@@ -44,13 +44,6 @@ def WCode.toBCode (Wc : WCode X Rb) : BCode X Rb where
   code := Wc.code
   rd := Wc.rd true
   reads := Wc.reads true
-
-/-- Gadgets correct for two codes that can both be read are correct for these codes read from
-the bits only. -/
-theorem WGad.CorrectDF.toB {G : WGad W X} {Wc : WCode X Rb} {bit : W → Bool}
-    {dom fr : Set (WLoc W)} {t : ℕ} (h : G.CorrectDF Wc bit dom fr t) :
-    G.CorrectDFB Wc.toBCode bit dom fr t :=
-  ⟨h.ec, h.gad, h.gad0⟩
 
 end Convert
 
@@ -75,8 +68,8 @@ theorem steaneTable_gadget (W : Type) [Fintype W] [DecidableEq W] :
 /-- The gadgets of the table are correct with at most one fault, the encoder of a magic state
 without faults. -/
 theorem steaneTable_correct {W : Type} [Fintype W] [DecidableEq W] (bit : W → Bool) :
-    (steaneTable.gadget W).CorrectDFB steaneTable.code bit (mfDomT bit) tFr 1 :=
-  (mfGadT_correctDF bit).toB
+    (steaneTable.gadget W).CorrectDF steaneTable.code.code bit (mfDomT bit) tFr 1 :=
+  mfGadT_correctDF bit
 
 /-- **The kit of the 7-qubit code** (Gottesman, Section 15.3.1, Figures 15.4, 15.5): the gadgets
 of `steaneTable` tolerate one fault. -/

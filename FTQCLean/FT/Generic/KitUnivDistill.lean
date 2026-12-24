@@ -133,7 +133,7 @@ noncomputable def Distills.ofNoFrag (s : KSpec A Out) {fr : A.Sh → Bool}
 /-! ### The tower -/
 
 variable {W Sc Rb : Type} [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb]
-  [Inhabited Lb] [Nonempty W] [Fintype Sc] [DecidableEq Sc] (K : Kit A W Sc Rb)
+  [Inhabited Lb] [Nonempty W] [Fintype Sc] [DecidableEq Sc] (K : Kit A A W Sc Rb)
 
 /-- **The error of the level `l` of the tower of a circuit tolerating fragile faults**
 (Gottesman, Theorem 14.7 with Section 13.5): if `s` tolerates fragile faults of the rate
@@ -142,7 +142,7 @@ most `p` below the threshold of the kit on the level `l` of its tower gives an o
 distribution within `N p θ ^ (∑_{j < l} (t + 1) ^ j) + η` of `τ`, `θ = C p ^ t` and `N` the
 number of locations of `s`. -/
 theorem statDist_towerF_le {t : ℕ} {fr : A.Sh → Bool} (hK : K.IsFTF t fr)
-    (hF : K.FragLocal fr) (ht : 1 ≤ t) {s : KSpec A Out} {p η : ℝ} {τ : Out → ℝ}
+    (hF : K.FragLocal fr fr) (ht : 1 ≤ t) {s : KSpec A Out} {p η : ℝ} {τ : Out → ℝ}
     (hp0 : 0 ≤ p) (hp : p < K.fragThreshold t) (hs : s.FragTol fr (K.injRate t p) η τ)
     (l : ℕ) {I : Type} [Fintype I] (ν : AdvNoise (K.towerF s l).noisy I)
     (hν : ∀ L, ν.rate L ≤ p) :
@@ -156,7 +156,7 @@ theorem statDist_towerF_le {t : ℕ} {fr : A.Sh → Bool} (hK : K.IsFTF t fr)
 kit, for every `ε > 0` all sufficiently high levels of the tower of a circuit tolerating
 fragile faults up to the error `η` have an outcome distribution within `η + ε` of the target. -/
 theorem exists_level_statDist_le {t : ℕ} {fr : A.Sh → Bool} (hK : K.IsFTF t fr)
-    (hF : K.FragLocal fr) (ht : 1 ≤ t) {s : KSpec A Out} {p η : ℝ} {τ : Out → ℝ}
+    (hF : K.FragLocal fr fr) (ht : 1 ≤ t) {s : KSpec A Out} {p η : ℝ} {τ : Out → ℝ}
     (hp0 : 0 ≤ p) (hp : p < K.fragThreshold t) (hs : s.FragTol fr (K.injRate t p) η τ)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ (I : Type) [Fintype I] (ν : AdvNoise (K.towerF s l).noisy I),
@@ -189,7 +189,7 @@ every `ε > 0` there are a number `r` of rounds and a level `l₀` such that eve
 of the tower of the program with `r` rounds, under block-local CP noise of rate at most `p`,
 has an outcome distribution within `ε` of `τ`. -/
 theorem threshold_of_distills {t : ℕ} {fr : A.Sh → Bool} (hK : K.IsFTF t fr)
-    (hF : K.FragLocal fr) (ht : 1 ≤ t) {p : ℝ} {τ : Out → ℝ} (hp0 : 0 ≤ p)
+    (hF : K.FragLocal fr fr) (ht : 1 ≤ t) {p : ℝ} {τ : Out → ℝ} (hp0 : 0 ≤ p)
     (hp : p < K.fragThreshold t) (D : Distills A fr τ (K.injRate t p)) {ε : ℝ} (hε : 0 < ε) :
     ∃ r l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ (I : Type) [Fintype I]
       (ν : AdvNoise (K.towerF (D.spec r) l).noisy I),
@@ -260,7 +260,7 @@ every fragile rate below `xD`, for every physical rate `p` below the threshold
 `l₀` such that every level `l ≥ l₀` of the tower of the program with `r` rounds, under
 block-local CP noise of rate at most `p`, has an outcome distribution within `ε` of `τ`. -/
 theorem threshold_of_distills_lt {t : ℕ} {fr : A.Sh → Bool} (hK : K.IsFTF t fr)
-    (hF : K.FragLocal fr) (ht : 1 ≤ t) {τ : Out → ℝ} {xD : ℝ}
+    (hF : K.FragLocal fr fr) (ht : 1 ≤ t) {τ : Out → ℝ} {xD : ℝ}
     (D : ∀ x, x < xD → Distills A fr τ x) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < K.univThreshold t xD) {ε : ℝ} (hε : 0 < ε) :
     ∃ r l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ (I : Type) [Fintype I]

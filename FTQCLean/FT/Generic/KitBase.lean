@@ -22,13 +22,14 @@ the result is a level in the sense of `HilbertMB.SegLevel`.
   `Prog.cm`: its circuit with a noiseless classical memory. `Prog.runTo`: the memory before a
   location, for given visible outcomes.
 * `Kit.ACircuit`: a circuit over the alphabet on blocks `B`; `ACircuit.cm`, `ACircuit.layout`.
-* `Kit`: a block code with a unitary \*-decoder on the systems `W` of a block, an EC gadget on
-  one block, and a gadget for every shape on the blocks of the shape, with a scratch memory `Sc`
-  per block; the gadgets select their instruments independently of the scratch they start from.
+* `Kit A' A`: a block code with a unitary \*-decoder on the systems `W` of a block, an EC gadget
+  on one block, and a gadget over the alphabet `A` for every shape of the alphabet `A'` of the
+  encoded systems, on the blocks of the shape, with a scratch memory `Sc` per block; the gadgets
+  select their instruments independently of the scratch they start from.
 * `Kit.CLoc`, `Kit.ckey`, `Kit.locE`: the locations of the compiled circuit (the gadget of every
   location, then the EC gadget of every link leaving it) in time order.
-* `Kit.compile`: **the compiled circuit** `FT(C)`, again a circuit over the alphabet, on the
-  systems `B × W` with the memory `M × (B → Sc)`.
+* `Kit.compile`: **the compiled circuit** `FT(C)` of a circuit over `A'`, a circuit over `A` on
+  the systems `B × W` with the memory `M × (B → Sc)`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definitions 10.1, 10.5, 10.6, Section 14.4.2.
@@ -322,9 +323,11 @@ end Kit
 /-! ### Kits -/
 
 open Kit in
-/-- **A kit of gadgets** (Gottesman, Definition 10.5) over the alphabet `A`, for a code whose
-block has the physical systems `W` (workspace included) and syndromes `Rb`, with a classical
-scratch memory `Sc` per block.
+/-- **A kit of gadgets** (Gottesman, Definition 10.5) over the alphabet `A` for the locations of
+the alphabet `A'`, for a code whose block encodes one system of `A'` in the physical systems `W` of
+`A` (workspace included), with syndromes `Rb` and a classical scratch memory `Sc` per block. For a
+block with one logical qubit both alphabets are the same; for a block with several logical qubits
+the systems of `A'` are registers of qubits.
 
 * `code`: the code of a block with a unitary \*-decoder; `rdW` reads the readable part of the
   logical basis state off the readable part of a computational-basis readout of the block, as the
@@ -339,15 +342,16 @@ scratch memory `Sc` per block.
   from only through the outcomes of its own locations; `fin_indep`: so does the visible outcome
   read by `fin`, which does not depend on the parameter of the location either.
 * `glen`, `amax`: bounds on the number of locations of a gadget and on the arities. -/
-structure Kit {Lb : Type} [Fintype Lb] [DecidableEq Lb] (A : Kit.Alphabet Lb) (W Sc Rb : Type)
+structure Kit {Lb' Lb : Type} [Fintype Lb'] [DecidableEq Lb'] [Fintype Lb] [DecidableEq Lb]
+    (A' : Kit.Alphabet Lb') (A : Kit.Alphabet Lb) (W Sc Rb : Type)
     [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] where
   /-- The code of a block, in decoded coordinates. -/
-  code : BlockCode (W → Lb) Lb Rb
+  code : BlockCode (W → Lb) Lb' Rb
   /-- The readable part of the logical basis state, read off a readout of the block. -/
-  rdW : (W → A.Rd) → A.Rd
+  rdW : (W → A.Rd) → A'.Rd
   /-- A readout of the block on which the \*-decoder has a nonzero amplitude for the logical basis
   state `l` is read as `l`. -/
-  rdW_dec : ∀ l s σ, code.D (l, s) σ ≠ 0 → rdW (A.rdL ∘ σ) = A.rdL l
+  rdW_dec : ∀ l s σ, code.D (l, s) σ ≠ 0 → rdW (A.rdL ∘ σ) = A'.rdL l
   /-- The initial scratch of a block. -/
   s0 : Sc
   /-- The EC gadget has `ne + 2` locations. -/
@@ -357,43 +361,44 @@ structure Kit {Lb : Type} [Fintype Lb] [DecidableEq Lb] (A : Kit.Alphabet Lb) (W
   ec_self : ∀ (s s' : Sc) (o : ∀ i, A.Ov (ec.sh i)) (i : Fin (ne + 2)),
     ec.sel i (ec.runTo s o i) = ec.sel i (ec.runTo s' o i)
   /-- The gadget of a shape has `ng σ + 2` locations. -/
-  ng : A.Sh → ℕ
+  ng : A'.Sh → ℕ
   /-- The shapes of the locations of a gadget. -/
   gsh : ∀ σ, Fin (ng σ + 2) → A.Sh
   /-- The systems of the locations of a gadget. -/
-  gpos : ∀ σ i, Fin (A.ar (gsh σ i)) ↪ Fin (A.ar σ) × W
+  gpos : ∀ σ i, Fin (A.ar (gsh σ i)) ↪ Fin (A'.ar σ) × W
   /-- The parameters of the locations of a gadget. -/
-  gsel : ∀ σ i, A.P σ → (Fin (A.ar σ) → Sc) → A.P (gsh σ i)
+  gsel : ∀ σ i, A'.P σ → (Fin (A'.ar σ) → Sc) → A.P (gsh σ i)
   /-- The update of the scratch by the locations of a gadget. -/
-  gupd : ∀ σ i, A.P σ → (Fin (A.ar σ) → Sc) → A.Ov (gsh σ i) → Fin (A.ar σ) → Sc
+  gupd : ∀ σ i, A'.P σ → (Fin (A'.ar σ) → Sc) → A.Ov (gsh σ i) → Fin (A'.ar σ) → Sc
   /-- The visible outcome of a location, read off the scratch after its gadget. -/
-  fin : ∀ σ, (Fin (A.ar σ) → Sc) → A.Ov σ
-  gad_self : ∀ σ (p : A.P σ) (s s' : Fin (A.ar σ) → Sc) (o : ∀ i, A.Ov (gsh σ i))
+  fin : ∀ σ, (Fin (A'.ar σ) → Sc) → A'.Ov σ
+  gad_self : ∀ σ (p : A'.P σ) (s s' : Fin (A'.ar σ) → Sc) (o : ∀ i, A.Ov (gsh σ i))
     (i : Fin (ng σ + 2)),
     gsel σ i p ((⟨gsh σ, gpos σ, fun i => gsel σ i p, fun i => gupd σ i p⟩ :
-        Prog A (Fin (A.ar σ) × W) (Fin (A.ar σ) → Sc) (ng σ)).runTo s o i) =
+        Prog A (Fin (A'.ar σ) × W) (Fin (A'.ar σ) → Sc) (ng σ)).runTo s o i) =
       gsel σ i p ((⟨gsh σ, gpos σ, fun i => gsel σ i p, fun i => gupd σ i p⟩ :
-        Prog A (Fin (A.ar σ) × W) (Fin (A.ar σ) → Sc) (ng σ)).runTo s' o i)
-  fin_indep : ∀ σ (p p' : A.P σ) (s s' : Fin (A.ar σ) → Sc) (o : ∀ i, A.Ov (gsh σ i)),
+        Prog A (Fin (A'.ar σ) × W) (Fin (A'.ar σ) → Sc) (ng σ)).runTo s' o i)
+  fin_indep : ∀ σ (p p' : A'.P σ) (s s' : Fin (A'.ar σ) → Sc) (o : ∀ i, A.Ov (gsh σ i)),
     fin σ ((⟨gsh σ, gpos σ, fun i => gsel σ i p, fun i => gupd σ i p⟩ :
-        Prog A (Fin (A.ar σ) × W) (Fin (A.ar σ) → Sc) (ng σ)).runTo s o (ng σ + 2)) =
+        Prog A (Fin (A'.ar σ) × W) (Fin (A'.ar σ) → Sc) (ng σ)).runTo s o (ng σ + 2)) =
       fin σ ((⟨gsh σ, gpos σ, fun i => gsel σ i p', fun i => gupd σ i p'⟩ :
-        Prog A (Fin (A.ar σ) × W) (Fin (A.ar σ) → Sc) (ng σ)).runTo s' o (ng σ + 2))
+        Prog A (Fin (A'.ar σ) × W) (Fin (A'.ar σ) → Sc) (ng σ)).runTo s' o (ng σ + 2))
   /-- A bound on the number of locations of a gadget. -/
   glen : ℕ
   ng_le : ∀ σ, ng σ + 2 ≤ glen
   /-- A bound on the arities. -/
   amax : ℕ
-  ar_le : ∀ σ, A.ar σ ≤ amax
+  ar_le : ∀ σ, A'.ar σ ≤ amax
 
 namespace Kit
 
-variable {Lb : Type} [Fintype Lb] [DecidableEq Lb] {A : Alphabet Lb} {W Sc Rb : Type}
-  [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] (K : Kit A W Sc Rb)
+variable {Lb' Lb : Type} [Fintype Lb'] [DecidableEq Lb'] [Fintype Lb] [DecidableEq Lb]
+  {A' : Alphabet Lb'} {A : Alphabet Lb} {W Sc Rb : Type}
+  [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] (K : Kit A' A W Sc Rb)
 
 /-- **The gadget of the shape `σ` for the parameter `p`**, a program on the systems of the
 blocks of the location with their scratch as memory. -/
-def gadAt (σ : A.Sh) (p : A.P σ) : Prog A (Fin (A.ar σ) × W) (Fin (A.ar σ) → Sc) (K.ng σ) :=
+def gadAt (σ : A'.Sh) (p : A'.P σ) : Prog A (Fin (A'.ar σ) × W) (Fin (A'.ar σ) → Sc) (K.ng σ) :=
   ⟨K.gsh σ, K.gpos σ, fun i => K.gsel σ i p, fun i => K.gupd σ i p⟩
 
 /-- The circuit of the EC gadget alone. -/
@@ -401,15 +406,15 @@ noncomputable def ecC [Inhabited Lb] : CMCircuit K.ne (W → Lb) Sc Unit :=
   K.ec.cm0 K.s0
 
 /-- The circuit of the gadget of the shape `σ` alone, for the parameter `p`. -/
-noncomputable def gadC [Inhabited Lb] (σ : A.Sh) (p : A.P σ) :
-    CMCircuit (K.ng σ) (Fin (A.ar σ) × W → Lb) (Fin (A.ar σ) → Sc) Unit :=
+noncomputable def gadC [Inhabited Lb] (σ : A'.Sh) (p : A'.P σ) :
+    CMCircuit (K.ng σ) (Fin (A'.ar σ) × W → Lb) (Fin (A'.ar σ) → Sc) Unit :=
   (K.gadAt σ p).cm0 fun _ => K.s0
 
 /-! ### The compiled circuit -/
 
 section Compile
 
-variable {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A n B M Out)
+variable {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A' n B M Out)
 
 /-- **The locations of the compiled circuit**: the locations of the gadget of every location
 of `C`, and the locations of the EC gadget of every link of `C`. -/
@@ -428,7 +433,7 @@ def ckey : K.CLoc C → ℕ ×ₗ ℕ ×ₗ ℕ
   | .inr (k, i) => toLex (k.val.1.val, toLex (bidx C k.val.1 k.val.2 + 1, i.val))
 
 /-- The position of a block among the blocks of a location is its index. -/
-theorem bidx_pos (j : Fin (n + 2)) (c : Fin (A.ar (C.prog.sh j))) :
+theorem bidx_pos (j : Fin (n + 2)) (c : Fin (A'.ar (C.prog.sh j))) :
     bidx C j (C.prog.pos j c) = c.val := by
   simp only [bidx, (C.prog.pos j).injective.eq_iff, Finset.filter_eq', mem_univ, ite_true,
     sum_singleton]
@@ -523,9 +528,9 @@ noncomputable def cprog : Prog A (B × W) (M × (B → Sc)) (K.nc C) where
 
 /-- **The encoded input**: the input of `C` in the code of every block, with trivial
 syndromes. -/
-noncomputable def encIn (ψ : (B → Lb) → ℂ) : (B × W → Lb) → ℂ :=
+noncomputable def encIn (ψ : (B → Lb') → ℂ) : (B × W → Lb) → ℂ :=
   (Compile.gd K.code (Equiv.refl (B × W)))ᴴ *ᵥ
-    fun x : (B → Lb) × (B → Rb) => ψ x.1 * if x.2 = fun _ => K.code.zero then 1 else 0
+    fun x : (B → Lb') × (B → Rb) => ψ x.1 * if x.2 = fun _ => K.code.zero then 1 else 0
 
 /-- The \*-decoder of the blocks of the compiled circuit is unitary. -/
 theorem gd_mul_conjTranspose :
@@ -534,7 +539,7 @@ theorem gd_mul_conjTranspose :
     submatrix_id_id]
 
 /-- The encoded input is normalized. -/
-theorem encIn_norm {ψ : (B → Lb) → ℂ} (h : star ψ ⬝ᵥ ψ = 1) :
+theorem encIn_norm {ψ : (B → Lb') → ℂ} (h : star ψ ⬝ᵥ ψ = 1) :
     star (K.encIn ψ) ⬝ᵥ K.encIn ψ = 1 := by
   rw [encIn, star_mulVec, conjTranspose_conjTranspose, ← dotProduct_mulVec, mulVec_mulVec,
     gd_mul_conjTranspose, one_mulVec]
@@ -544,7 +549,7 @@ theorem encIn_norm {ψ : (B → Lb) → ℂ} (h : star ψ ⬝ᵥ ψ = 1) :
 /-- **The compiled circuit** `FT(C)` (Gottesman, Definition 10.6): the gadget of every location
 followed by the EC gadgets of the links leaving it, on the encoded input, with the scratch of
 every block; the readout applies that of `C` to the memory of `C` and the decoded readout of
-the blocks. It is again a circuit over the alphabet. -/
+the blocks. It is a circuit over the alphabet of the gadgets. -/
 noncomputable def compile : ACircuit A (K.nc C) (B × W) (M × (B → Sc)) Out where
   prog := K.cprog C
   input := K.encIn C.input

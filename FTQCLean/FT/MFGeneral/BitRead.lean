@@ -23,9 +23,8 @@ readout uses the bits only, and the code of a qubit is any code with a unitary d
 * `WSpec.ReadsBits`: the outcome of the circuit depends on its bits only.
 * `BCode X Rb`: the code of a qubit and the code of a bit on the wires `X`, with the classical
   decoding of a block of a bit; `BCode.codeEB`.
-* `WGad.CorrectDFB`: the gadgets are correct for these codes, those of the fragile locations
-  when they have no fault.
-* `WSpec.ftB`: the compiled circuit.
+* `WSpec.ftB`: the compiled circuit; `WSpec.cohLevelDFB`: the compiled circuit and the circuit as
+  one level of a tower with fragile gadget locations.
 
 ## Main statements
 
@@ -72,75 +71,12 @@ noncomputable def BCode.codeEB {W X Rb : Type} [Fintype X] [DecidableEq X] [Fint
     BlockCode ((X → F2) × (X → Eb)) F2 (Rb × (X → Eb)) :=
   (Wc.code (bit w)).envExt (X → Eb) fun x => e (w, x)
 
-namespace WGad
-
-variable {W X : Type} [Fintype W] [DecidableEq W] [Fintype X] [DecidableEq X] (G : WGad W X)
-
-/-- **The gadgets are correct for the codes `Wc` with at most `t` faults, those of the
-fragile locations `fr` without faults** (Gottesman, Definitions 10.10, 10.11, 10.17, 10.18
-with Sections 13.5, 15.3.1): as `WGad.CorrectD` for the EC gadgets and for the gadgets of the
-locations of `dom` outside `fr`; the chain of the locations of the gadget of a location of
-`fr`, all of them ideal up to operators diagonal in the bits they read, satisfies the GPP and
-the GCP up to the labels without fault. -/
-structure CorrectDFB {Rb : Type} [Fintype Rb] [DecidableEq Rb] (Wc : BCode X Rb) (bit : W → Bool)
-    (dom fr : Set (WLoc W)) (t : ℕ) : Prop where
-  ec : ∀ (b : Bool) {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e₀ : X → Eb)
-    (f : ℕ → KFam ((X → F2) × (X → Eb))) (a0 : ℕ) (F : Finset ℕ),
-    (∀ l < G.N, ∀ x, IsBlockLocal ((f (a0 + l)).op x) (G.ec b l).supp) →
-    (∀ l < G.N, l ∉ F → KFam.CohIdealOn (G.ec b l).fam (f (a0 + l))) →
-    ∀ p, ((Wc.code b).envExt (X → Eb) e₀).IsECd t ((KFam.chain f a0 G.N).op p) F.card ∧
-      (b = false →
-        ((Wc.code b).envExt (X → Eb) e₀).IsECb t ((KFam.chain f a0 G.N).op p) F.card)
-  gad : ∀ k ∈ dom, k ∉ fr → ∀ {Eb : Type} [Fintype Eb] [DecidableEq Eb]
-    (e : W × X → Eb)
-    (f : ℕ → KFam ((W × X → F2) × (W × X → Eb))) (a0 : ℕ) (F : Finset ℕ),
-    (∀ l ≤ G.M, ∀ x, IsBlockLocal ((f (a0 + l)).op x) (G.gad k l).supp) →
-    (∀ l ≤ G.M, l ∉ F → KFam.CohIdealOn (G.gad k l).fam (f (a0 + l))) →
-    ∀ p, BlockCode.IsGaCoh (Wc.codeEB bit e) t k.supp k.fam
-      (CompiledEC.gOp ((KFam.chain f a0 (G.M + 1)).op p)) F.card
-  gad0 : ∀ k ∈ dom, k ∈ fr → ∀ {Eb : Type} [Fintype Eb] [DecidableEq Eb]
-    (e : W × X → Eb)
-    (f : ℕ → KFam ((W × X → F2) × (W × X → Eb))) (a0 : ℕ),
-    (∀ l ≤ G.M, ∀ x, IsBlockLocal ((f (a0 + l)).op x) (G.gad k l).supp) →
-    (∀ l ≤ G.M, KFam.CohIdealOn (G.gad k l).fam (f (a0 + l))) →
-    ∀ p, BlockCode.IsGaCoh (Wc.codeEB bit e) t k.supp k.fam
-      (CompiledEC.gOp ((KFam.chain f a0 (G.M + 1)).op p)) 0
-
-end WGad
-
 /-! ### The compiled circuit -/
 
 namespace WSpec
 
 variable {W X Rb : Type} [Fintype W] [DecidableEq W] [Fintype X] [DecidableEq X] [Fintype Rb]
   [DecidableEq Rb] {n : ℕ} {Out : Type} (Ws : WSpec W n Out) (G : WGad W X) (Wc : BCode X Rb)
-
-/-- The codes of the wires of the circuit. -/
-abbrev codesB (w : W) : BlockCode (X → F2) F2 Rb :=
-  Wc.code (Ws.bit w)
-
-/-- **The input of the compiled circuit**: the input of the circuit encoded wire by wire, with
-trivial syndromes. -/
-noncomputable def ftInputB (σ : W × X → F2) : ℂ :=
-  ((BlockCode.fDec (Ws.codesB Wc))ᴴ *ᵥ fun p : (W → F2) × (W → Rb) =>
-    Ws.input p.1 * if p.2 = (fun w => (Ws.codesB Wc w).zero) then 1 else 0) fun w x => σ (w, x)
-
-/-- The encoded input is normalized. -/
-theorem ftInput_normB : star (Ws.ftInputB Wc) ⬝ᵥ Ws.ftInputB Wc = 1 := by
-  set z : W → Rb := fun w => (Ws.codesB Wc w).zero
-  set v : (W → F2) × (W → Rb) → ℂ := fun p => Ws.input p.1 * if p.2 = z then 1 else 0
-  set U := BlockCode.fDec (Ws.codesB Wc)
-  have h1 : star (Ws.ftInputB Wc) ⬝ᵥ Ws.ftInputB Wc = star (Uᴴ *ᵥ v) ⬝ᵥ (Uᴴ *ᵥ v) :=
-    Fintype.sum_equiv (Equiv.curry W X F2) _ _ fun _ => rfl
-  have h2 : star (Uᴴ *ᵥ v) ⬝ᵥ (Uᴴ *ᵥ v) = star v ⬝ᵥ v := by
-    rw [Matrix.star_mulVec, conjTranspose_conjTranspose, ← Matrix.dotProduct_mulVec,
-      Matrix.mulVec_mulVec, BlockCode.fDec_unitary, Matrix.one_mulVec]
-  have h3 : star v ⬝ᵥ v = star Ws.input ⬝ᵥ Ws.input := by
-    simp only [dotProduct, Fintype.sum_prod_type, Pi.star_apply, v]
-    refine Finset.sum_congr rfl fun x _ => ?_
-    rw [Fintype.sum_eq_single z fun r hr => by simp [hr]]
-    simp
-  rw [h1, h2, h3, Ws.input_norm]
 
 variable {dom : Set (WLoc W)}
 
@@ -150,14 +86,9 @@ of a qubit or of a bit, every location becomes the locations of its gadget follo
 the EC gadgets of the links leaving it; the final readout decodes the blocks of the bits
 classically and does not use the blocks of the qubits. -/
 noncomputable def ftB (hG : G.WF Ws.bit dom) (hdom : ∀ j, Ws.kind j ∈ dom) :
-    WSpec (W × X) (Ws.ftN G) Out where
-  bit := G.bit1 Ws.bit
-  kind := Ws.ftKind G
-  ok := Ws.ft_ok G hG hdom
-  fresh := Ws.ft_fresh G hG hdom
-  input := Ws.ftInputB Wc
-  input_norm := Ws.ftInput_normB Wc
-  read σ := Ws.read fun w => if Ws.bit w = true then Wc.rd fun x => σ (w, x) else 0
+    WSpec (W × X) (Ws.ftN G) Out :=
+  Ws.ftOf G Wc.code
+    (fun σ => Ws.read fun w => if Ws.bit w = true then Wc.rd fun x => σ (w, x) else 0) hG hdom
 
 /-- **The outcome of the compiled circuit depends on its bits only.** -/
 theorem ftB_readsBits (hG : G.WF Ws.bit dom) (hdom : ∀ j, Ws.kind j ∈ dom) :
@@ -174,6 +105,39 @@ theorem ftB_readsBits (hG : G.WF Ws.bit dom) (hdom : ∀ j, Ws.kind j ∈ dom) :
     change (Ws.bit w || G.xbit x) = true
     rw [hw, Bool.true_or]
   · rw [ite_eq_right hw, ite_eq_right hw]
+
+variable [Fintype Out] [DecidableEq Out] (hG : G.WF Ws.bit dom)
+  (hdom : ∀ j, Ws.kind j ∈ dom) {t : ℕ}
+
+/-- **The compiled circuit with two codes and the circuit form one level of a tower with
+fragile gadget locations** (Gottesman, Sections 13.5, 15.3.1, Lemma 14.5): every realization
+of the compiled circuit with block-local faults confined to `F'`, the other locations ideal up
+to operators diagonal in the data they read, has the outcome distribution of such a
+realization of the circuit with faults confined to the locations whose exRec has more than
+`t` faults or whose gadget, if the location is fragile, has a fault. -/
+noncomputable def cohLevelDFB {fr : Set (WLoc W)} (hb : Ws.ReadsBits)
+    (hC : G.CorrectDF Wc.code Ws.bit dom fr t) :
+    CohLevelF (Ws.ftB G Wc hG hdom).circuit (Ws.ftB G Wc hG hdom).supp Ws.circuit Ws.lay t
+      (Fin G.N) (Fin (G.M + 1)) :=
+  Ws.cohLevelOf G hG hdom Wc.code _ (fun _ _ _ h => hb _ _ fun w hw => by
+    rw [ite_eq_left hw]
+    have h := h w
+    rw [hw] at h
+    exact Wc.reads _ _ _ h) hC
+
+omit [Fintype Out] in
+/-- The layout of the level with fragile locations is that of the compiled circuit. -/
+theorem cohLevelDFB_e {fr : Set (WLoc W)} (hb : Ws.ReadsBits)
+    (hC : G.CorrectDF Wc.code Ws.bit dom fr t) :
+    (Ws.cohLevelDFB G Wc hG hdom hb hC).e = FTIx.emb Ws.supp G.N G.M :=
+  rfl
+
+omit [Fintype Out] in
+/-- The fragile gadget locations of the level are those of the fragile locations. -/
+theorem cohLevelDFB_frag {fr : Set (WLoc W)} (hb : Ws.ReadsBits)
+    (hC : G.CorrectDF Wc.code Ws.bit dom fr t) :
+    (Ws.cohLevelDFB G Wc hG hdom hb hC).frag = Ws.fragOf G fr :=
+  rfl
 
 end WSpec
 

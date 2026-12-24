@@ -6,30 +6,15 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.ExRec.HilbertSteaneFTECProj
 
 /-!
-# `FT(C)` with error correction between the locations: the compiled circuit
+# Circuits of idles and `CNOT`s of any depth, and one level of their compilation
 
 `FTQCLean.FT.ExRec.HilbertDepthOneTower` compiles circuits in which every block is acted on at most
-once, so that `FT(C)` needs no EC gadget. `FTQCLean.FT.ExRec.HilbertSteaneFTEC` writes the Steane EC
-gadget with verified ancillas as `118` channel locations of the level below and proves its ECRP
-and ECCP under the plain fault count. This file builds the **compiled circuit `FT(C)` of a circuit
-of idles and `CNOT`s of any depth**, with this EC gadget on every link (Definition 10.6), as a
-`HilbertStrip.ChCircuit` of the level below; `FTQCLean.FT.ExRec.HilbertCompiledECLevel` proves
-that it is one level of a tower of channel circuits under arbitrary block-local CP faults.
-
-## The compiled circuit
-
-* A block `b` of the circuit becomes the qubits `(b, q)`, `q : ECQ2`: its `7` data qubits
-  `(b, dq i)` and the workspace of its EC gadgets (two ancilla blocks, the records, the qubits of
-  the two verifications), reused by every EC gadget of the block (`dq`, `wsOf`, `qsplit`).
-* The location `v` becomes `7 + 118 · #(links leaving v)` locations (`GSpec.Slot`, `GSpec.locEq`):
-  the column `i` of its transversal gadget (the column gate on the qubits `(c, dq i)`, `c` a block
-  of `v`, `GSpec.slotGate`), then for each link leaving `v` the `118` locations `ftGate l` of the
-  EC gadget on the qubits of the block of the link.
-* The input is the encoded input with zero syndromes and the workspaces in `|0⟩`; the readout
-  decodes the data qubits of every block with the Hamming decoder (`GSpec.compileEC`).
-* Every location of the compiled circuit is a projective instrument (`GSpec.isProj_slotGate`,
-  from `SteaneCh.isProj_ftGate`), so `compileEC` is a channel circuit; the qubits of a location
-  are `GSpec.blk1`.
+once, so that `FT(C)` needs no EC gadget. `FTQCLean.FT.ExRec.HilbertCompiledECGad` compiles a
+**circuit of idles and `CNOT`s of any depth** (`GSpec`) with an EC gadget on every link
+(Definition 10.6). In the compiled circuit a block `b` becomes the qubits `(b, q)`, `q : ECQ2`:
+its `7` data qubits `(b, dq i)` and the workspace of its EC gadgets (two ancilla blocks, the
+records, the qubits of the two verifications), reused by every EC gadget of the block (`dq`,
+`wsOf`, `qsplit`). This file has the operators on these qubits and the gadgets of the locations.
 
 ## Main definitions
 
@@ -38,9 +23,7 @@ that it is one level of a tower of channel circuits under arbitrary block-local 
 * `blkEq`, `datEq`, `dslice`: the register of the next level in the coordinates of the Steane
   blocks (data qubits, workspaces and environments), and the slices of an operator between
   configurations of the workspaces and environments.
-* `GSpec B n Out`: a circuit of idles and `CNOT`s of any depth with any input and readout map;
-  `GSpec.compileEC`, `GSpec.blk1`, `GSpec.emb` (the locations of the compiled circuit as locations
-  of `FT(C)`).
+* `GSpec B n Out`: a circuit of idles and `CNOT`s of any depth with any input and readout map.
 
 ## Main results
 
@@ -48,7 +31,6 @@ that it is one level of a tower of channel circuits under arbitrary block-local 
   the gadget of a location, made of block-local locations of the next level each acting on one
   column, are combinations of transversal operators with the column gates on the good columns
   (the analogue of `DepthOne.tsl_chain_mem` with the workspaces of the EC gadgets).
-* `GSpec.locEq_symm_val`, `GSpec.slotSite_injective`: the time order of the compiled circuit.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definitions 10.1–10.3, 10.5, 10.6, Section 12.3.1, Theorem 12.5, Section 13.1.
@@ -590,19 +572,11 @@ theorem dslice_chain_mem (g : DGate B) (Fs : Finset (Fin 7)) (f : ℕ → KFam (
     (a0 : ℕ) (hf : ∀ (i : Fin 7) k (u u' : B → EnvE2 Eb),
       dslice u u' ((f (a0 + i.val)).op k) ∈ Submodule.span ℂ (colOps g Fs i)) :
     ∀ m ≤ 7, ∀ p (u u' : B → EnvE2 Eb),
-      dslice u u' ((KFam.chain f a0 m).op p) ∈ Submodule.span ℂ (partGad g Fs m)
-  | 0, _, _, u, u' => by
-    change dslice u u' 1 ∈ _
+      dslice u u' ((KFam.chain f a0 m).op p) ∈ Submodule.span ℂ (partGad g Fs m) :=
+  KFam.chain_slices_mem dslice dslice_mul f a0 (fun u u' => by
     rw [dslice_one]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span (one_mem_partGad g Fs))
-  | m + 1, hm, p, u, u' => by
-    change dslice u u' ((f (a0 + m)).op p.2 * (KFam.chain f a0 m).op p.1) ∈ _
-    rw [dslice_mul]
-    refine Submodule.sum_mem _ fun u'' _ => ?_
-    have h := Submodule.mul_mem_mul (hf ⟨m, by omega⟩ p.2 u u'')
-      (dslice_chain_mem g Fs f a0 hf m (by omega) p.1 u'' u')
-    rw [Submodule.span_mul_span] at h
-    exact Submodule.span_mono (colOps_mul_partGad g Fs ⟨m, by omega⟩) h
+    exact Submodule.smul_mem _ _ (Submodule.subset_span (one_mem_partGad g Fs)))
+    (colOps_mul_partGad g Fs) hf
 
 end Column
 
@@ -643,7 +617,7 @@ theorem datEq_fst_eq {Eb : Type} (y : B → Fin 7 → F2) (u : B → EnvE2 Eb) :
 
 end Split
 
-/-! ### Circuits of idles and `CNOT`s of any depth, and their compilation with error correction -/
+/-! ### Circuits of idles and `CNOT`s of any depth -/
 
 /-- **A circuit of idles and `CNOT`s of any depth** on blocks with one logical qubit each, with
 an arbitrary input state and an arbitrary classical post-processing of the final `Z` readout. A
@@ -684,185 +658,6 @@ abbrev Lk : Type := Layout.ULink D.blk
 
 /-- The block structure of the circuit. -/
 abbrev lay : Layout n B D.Lk := Layout.ofUses D.blk
-
-/-- The links leaving the location `v`. -/
-def outs (v : Fin (n + 2)) : Finset D.Lk :=
-  MBSim.outL D.lay v
-
-/-- The number of links leaving the location `v`. -/
-def cnt (v : Fin (n + 2)) : ℕ :=
-  (D.outs v).card
-
-/-- **The order of the EC gadgets after the location `v`** in the compiled circuit. -/
-noncomputable def segL (v : Fin (n + 2)) : List D.Lk :=
-  (D.outs v).toList.reverse
-
-theorem length_segL (v : Fin (n + 2)) : (D.segL v).length = D.cnt v := by
-  simp [segL, cnt]
-
-/-- The `m`-th link leaving `v`, in the order of the compiled circuit. -/
-noncomputable def seg (v : Fin (n + 2)) (m : Fin (D.cnt v)) : D.Lk :=
-  (D.segL v).get (Fin.cast (D.length_segL v).symm m)
-
-theorem seg_mem (v : Fin (n + 2)) (m : Fin (D.cnt v)) : D.seg v m ∈ D.outs v := by
-  have h := List.get_mem (D.segL v) (Fin.cast (D.length_segL v).symm m)
-  exact Finset.mem_toList.1 (List.mem_reverse.1 h)
-
-theorem prod_seg (v : Fin (n + 2)) (m : Fin (D.cnt v)) : D.lay.W.prod (D.seg v m) = v :=
-  (Finset.mem_filter.1 (D.seg_mem v m)).2
-
-theorem seg_injective (v : Fin (n + 2)) : Function.Injective (D.seg v) := by
-  intro m m' h
-  have hnd : (D.segL v).Nodup := List.nodup_reverse.2 (Finset.nodup_toList _)
-  have := hnd.get_inj_iff.1 h
-  exact Fin.ext (by simpa using congrArg Fin.val this)
-
-/-- The position of a link among the links leaving its producer. -/
-noncomputable def segIdx (k : D.Lk) : Fin (D.cnt (D.lay.W.prod k)) :=
-  ⟨(D.segL (D.lay.W.prod k)).idxOf k, by
-    rw [← D.length_segL]
-    refine List.idxOf_lt_length_iff.2 ?_
-    simp [segL, outs, MBSim.outL]⟩
-
-theorem seg_segIdx (k : D.Lk) : D.seg (D.lay.W.prod k) (D.segIdx k) = k := by
-  simp [seg, segIdx]
-
-/-- The number of locations of the compiled circuit for the location `v`: the `7` columns of
-its transversal gadget, and `118` locations for the EC gadget of each link leaving it. -/
-def len (v : Fin (n + 2)) : ℕ :=
-  7 + D.cnt v * 118
-
-/-- **The locations of the compiled circuit for the location `v`**: a column of its gadget, or
-a location of the EC gadget of a link leaving it. -/
-abbrev Slot (v : Fin (n + 2)) : Type :=
-  Fin 7 ⊕ (Fin (D.cnt v) × Fin 118)
-
-/-- The slots in time order. -/
-def slotE (v : Fin (n + 2)) : D.Slot v ≃ Fin (D.len v) :=
-  (Equiv.sumCongr (Equiv.refl _) finProdFinEquiv).trans finSumFinEquiv
-
-theorem slotE_inl (v : Fin (n + 2)) (i : Fin 7) : (D.slotE v (Sum.inl i) : ℕ) = i :=
-  rfl
-
-theorem slotE_inr (v : Fin (n + 2)) (m : Fin (D.cnt v)) (l : Fin 118) :
-    (D.slotE v (Sum.inr (m, l)) : ℕ) = 7 + (l + 118 * m) :=
-  rfl
-
-/-- The number of locations of the compiled circuit. -/
-def total : ℕ :=
-  ∑ v, D.len v
-
-/-- The compiled circuit has `n1 + 2` locations. -/
-def n1 : ℕ :=
-  D.total - 2
-
-theorem total_eq : D.total = D.n1 + 2 := by
-  have h : 2 ≤ D.total := by
-    have h1 : ∑ _v : Fin (n + 2), 7 ≤ D.total := Finset.sum_le_sum fun v _ => by
-      simp [len]
-    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul] at h1
-    omega
-  rw [n1]
-  omega
-
-/-- **The locations of the compiled circuit**, in time order: for every location `v` of the
-circuit, the columns of its gadget, then the EC gadgets of the links leaving it. -/
-def locEq : Fin (D.n1 + 2) ≃ Σ v, D.Slot v :=
-  (finCongr D.total_eq.symm).trans
-    (finSigmaFinEquiv.symm.trans (Equiv.sigmaCongrRight fun v => (D.slotE v).symm))
-
-/-- The number of locations of the compiled circuit for the location `u` (`0` past the end). -/
-def lenN (u : ℕ) : ℕ :=
-  if h : u < n + 2 then D.len ⟨u, h⟩ else 0
-
-/-- **The first location of the compiled circuit for the location `v`.** -/
-def start (v : ℕ) : ℕ :=
-  ∑ u ∈ range v, D.lenN u
-
-theorem start_succ (v : ℕ) : D.start (v + 1) = D.start v + D.lenN v :=
-  Finset.sum_range_succ _ _
-
-theorem locEq_symm_val (v : Fin (n + 2)) (s : D.Slot v) :
-    (D.locEq.symm ⟨v, s⟩ : ℕ) = D.start v + D.slotE v s := by
-  have h : ∑ i : Fin v, D.len (Fin.castLE v.isLt.le i) = D.start v := by
-    rw [start, ← Fin.sum_univ_eq_sum_range]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    simp [lenN, show (i : ℕ) < n + 2 by omega]
-    rfl
-  have e1 : (D.locEq.symm ⟨v, s⟩ : ℕ) =
-      (finSigmaFinEquiv (n := D.len) ⟨v, D.slotE v s⟩ : ℕ) :=
-    rfl
-  rw [e1, finSigmaFinEquiv_apply, h]
-
-/-- **The location of `FT(C)` of each slot**: the column `i` of the gadget of `v`, or the
-location `l` of the EC gadget of the `m`-th link leaving `v`. -/
-noncomputable def slotSite (v : Fin (n + 2)) : D.Slot v → Site n D.Lk (Fin 118) (Fin 7)
-  | Sum.inl i => DagExRec.Site.gad v i
-  | Sum.inr (m, l) => DagExRec.Site.ec (D.seg v m) l
-
-theorem slotSite_injective : ∀ x y : Σ v, D.Slot v, D.slotSite x.1 x.2 = D.slotSite y.1 y.2 →
-    x = y
-  | ⟨v, Sum.inl i⟩, ⟨v', Sum.inl i'⟩, h => by
-    simp only [slotSite, DagExRec.Site.gad, Sum.inr.injEq, Sigma.mk.inj_iff] at h
-    obtain ⟨rfl, h⟩ := h
-    rw [eq_of_heq h]
-  | ⟨v, Sum.inl i⟩, ⟨v', Sum.inr (m, l)⟩, h => by
-    simp [slotSite, DagExRec.Site.gad, DagExRec.Site.ec] at h
-  | ⟨v, Sum.inr (m, l)⟩, ⟨v', Sum.inl i⟩, h => by
-    simp [slotSite, DagExRec.Site.gad, DagExRec.Site.ec] at h
-  | ⟨v, Sum.inr (m, l)⟩, ⟨v', Sum.inr (m', l')⟩, h => by
-    obtain ⟨hk, rfl⟩ := DagExRec.Site.ec_injective2 h
-    have hv : v = v' := by rw [← D.prod_seg v m, hk, D.prod_seg]
-    subst hv
-    rw [D.seg_injective v hk]
-
-/-- **The embedding of the locations of the compiled circuit into the locations of `FT(C)`.** -/
-noncomputable def emb : Fin (D.n1 + 2) ↪ Site n D.Lk (Fin 118) (Fin 7) where
-  toFun p := D.slotSite (D.locEq p).1 (D.locEq p).2
-  inj' _ _ h := D.locEq.injective (D.slotSite_injective _ _ h)
-
-/-- **The ideal channel of each slot**: the column gate on the qubits `(c, dq i)` of the blocks
-of `v`, or the location `l` of the Steane EC gadget with verified ancillas on the qubits of the
-block of the link. -/
-noncomputable def slotGate (v : Fin (n + 2)) : D.Slot v → KFam (B × ECQ2 → F2)
-  | Sum.inl i => liftK (colι (D.kind v).blk i) (KFam.unitFam (D.kind v).colGate)
-  | Sum.inr (m, l) => liftK (fun q : ECQ2 => (D.lay.lblk (D.seg v m), q)) (ftGate l)
-
-/-- **The qubits of each slot.** -/
-noncomputable def slotBlk (v : Fin (n + 2)) : D.Slot v → Finset (B × ECQ2)
-  | Sum.inl i => (D.kind v).blk ×ˢ {dq i}
-  | Sum.inr (m, l) => {D.lay.lblk (D.seg v m)} ×ˢ ftSupp l
-
-theorem isProj_slotGate (v : Fin (n + 2)) : ∀ s, (D.slotGate v s).IsProj
-  | Sum.inl i => by
-    have : Nonempty ({c // c ∈ (D.kind v).blk} → F2) := ⟨fun _ => 0⟩
-    exact isProj_liftK (colι_injective _ i) (KFam.isProj_unitFam (D.kind v).colGate_unitary)
-  | Sum.inr (m, l) => isProj_liftK (fun q q' h => (Prod.mk.injEq _ _ _ _ ▸ h).2)
-      (isProj_ftGate l.isLt)
-
-/-- **The compiled circuit `FT(C)` with error correction** (Gottesman, Definition 10.6): every
-location `v` of the circuit of idles and `CNOT`s becomes the `7` locations of its transversal
-gadget, each followed, for every link leaving `v`, by the `118` locations of the Steane EC gadget
-with verified ancillas on the qubits of the block of the link
-(`FTQCLean.FT.ExRec.HilbertSteaneFTEC`). A block of the circuit becomes the qubits `(b, q)`,
-`q : ECQ2`: its `7` data qubits `(b, dq i)` and the workspace of its EC gadgets. The input is
-encoded with zero syndromes, the workspaces start in `|0⟩`; the readout decodes the data qubits
-of every block with the Hamming decoder. -/
-noncomputable def compileEC : ChCircuit D.n1 (B × ECQ2 → F2) Out where
-  gate p := D.slotGate (D.locEq p).1 (D.locEq p).2
-  gate_proj p := D.isProj_slotGate _ _
-  input σ := encIn D.input (qsplit B σ).1 * (if (qsplit B σ).2 = 0 then 1 else 0)
-  input_norm := by
-    refine Eq.trans ?_ (encIn_norm D.input_norm)
-    rw [dotProduct, dotProduct, ← (qsplit B).symm.sum_comp, Fintype.sum_prod_type]
-    refine Finset.sum_congr rfl fun y _ => ?_
-    rw [Finset.sum_eq_single 0 (fun w _ hw => by simp [hw]) (by simp)]
-    simp
-  read σ := D.read (dmap (qsplit B σ).1)
-
-/-- **The qubits of each location of the compiled circuit.** -/
-noncomputable def blk1 (p : Fin (D.n1 + 2)) : Finset (B × ECQ2) :=
-  D.slotBlk (D.locEq p).1 (D.locEq p).2
 
 end GSpec
 

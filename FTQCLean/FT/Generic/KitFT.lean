@@ -85,18 +85,19 @@ def place (ι : V ↪ V') (N : Matrix ((V → Lb) × (V → E)) ((V → Lb) × (
 
 end Place
 
-variable {A : Alphabet Lb} {W Sc Rb : Type} [Fintype W] [DecidableEq W] [Fintype Rb]
-  [DecidableEq Rb] (K : Kit A W Sc Rb)
+variable {Lb' : Type} [Fintype Lb'] [DecidableEq Lb'] {A' : Alphabet Lb'} {A : Alphabet Lb}
+  {W Sc Rb : Type} [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb]
+  (K : Kit A' A W Sc Rb)
 
 /-- **An operator of a gadget on `a` blocks with an environment `R`, in decoded coordinates**:
 conjugated by the \*-decoder of the blocks, the environment carried next to the syndromes. -/
 noncomputable def gdec {a : ℕ} {R : Type} [Fintype R] [DecidableEq R]
     (N : Matrix ((Fin a × W → Lb) × R) ((Fin a × W → Lb) × R) ℂ) :
-    Matrix ((Fin a → Lb) × ((Fin a → Rb) × R)) ((Fin a → Lb) × ((Fin a → Rb) × R)) ℂ :=
+    Matrix ((Fin a → Lb') × ((Fin a → Rb) × R)) ((Fin a → Lb') × ((Fin a → Rb) × R)) ℂ :=
   ((gd K.code (Equiv.refl (Fin a × W)) ⊗ₖ (1 : Matrix R R ℂ)) * N *
       (gd K.code (Equiv.refl (Fin a × W)) ⊗ₖ (1 : Matrix R R ℂ))ᴴ).submatrix
-    (Equiv.prodAssoc (Fin a → Lb) (Fin a → Rb) R).symm
-    (Equiv.prodAssoc (Fin a → Lb) (Fin a → Rb) R).symm
+    (Equiv.prodAssoc (Fin a → Lb') (Fin a → Rb) R).symm
+    (Equiv.prodAssoc (Fin a → Lb') (Fin a → Rb) R).symm
 
 variable [Inhabited Lb]
 
@@ -120,12 +121,12 @@ environment, with `s` faulty locations, the Kraus operators of the gadget on the
 the filters `ρ c` of its blocks, `∑ c, ρ c + s ≤ t`, act as the instrument of the shape with
 outputs passing the `(∑ c, ρ c + s)`-filters, branch by branch of the outcomes of the gadget,
 the visible outcome being read by `fin` (`Kit.GadIdeal`). -/
-def GadFTAt (t : ℕ) (σ : A.Sh) (p : A.P σ) : Prop :=
+def GadFTAt (t : ℕ) (σ : A'.Sh) (p : A'.P σ) : Prop :=
   ∀ {R : Type} [Fintype R] [DecidableEq R] {F : Finset (Fin (K.ng σ + 2))}
     (r : (K.gadC σ p).ViewRealization R F),
     (∀ i m k, RegLocal (r.op i ((K.gadC σ p).gate i m) k) ((K.gadAt σ p).blk i)) →
-    ∀ (s : Fin (A.ar σ) → Sc) (ρ : Fin (A.ar σ) → ℕ), ∑ c, ρ c + #F ≤ t →
-      GadIdeal (A.gate σ p) (A.vis σ)
+    ∀ (s : Fin (A'.ar σ) → Sc) (ρ : Fin (A'.ar σ) → ℕ), ∑ c, ρ c + #F ≤ t →
+      GadIdeal (A'.gate σ p) (A'.vis σ)
         (K.code.gFilt univ ρ ⊗ₖ (1 : Matrix R R ℂ))
         (K.code.gFilt univ (fun _ => ∑ c, ρ c + #F) ⊗ₖ (1 : Matrix R R ℂ))
         (fun pth => K.gdec (r.pOp (List.finRange (K.ng σ + 2)) s pth))

@@ -51,15 +51,16 @@ open HilbertStrip Compile QHam QCoh CoherentTower NonMarkovianLevel
 
 namespace Kit
 
-variable {Lb : Type} [Fintype Lb] [DecidableEq Lb] {A : Alphabet Lb} {W Sc Rb : Type}
+variable {Lb' Lb : Type} [Fintype Lb'] [DecidableEq Lb'] [Fintype Lb] [DecidableEq Lb]
+  {A' : Alphabet Lb'} {A : Alphabet Lb} {W Sc Rb : Type}
   [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] [Inhabited Lb]
 
 /-! ### The rate of one level -/
 
 section Rate
 
-variable (K : Kit A W Sc Rb) {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B]
-  [DecidableEq Out] (C : ACircuit A n B M Out)
+variable (K : Kit A' A W Sc Rb) {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B]
+  [DecidableEq Out] (C : ACircuit A' n B M Out)
 
 /-- **A bound on the number of locations of an extended rectangle** of a protocol made from the
 kit: at most `amax` blocks with an EC gadget before and after the gadget; at least `t + 1`. -/
@@ -104,25 +105,25 @@ end Rate
 
 /-- **The threshold rate** of the protocol of a kit for families of fault-path operators:
 `min (1 / (8 A)) (c ^ (-1 / t))`, `A = Kit.recSize`, `c = 2 C(A, t + 1) 4 ^ (t + 1)`. -/
-noncomputable def cohThreshold (K : Kit A W Sc Rb) (t : ℕ) : ℝ :=
+noncomputable def cohThreshold (K : Kit A' A W Sc Rb) (t : ℕ) : ℝ :=
   min (1 / (8 * K.recSize t)) (thresholdRate (truncConst (K.recSize t) t) t)
 
 omit [Inhabited Lb] in
-theorem recSize_pos (K : Kit A W Sc Rb) (t : ℕ) : 0 < K.recSize t :=
+theorem recSize_pos (K : Kit A' A W Sc Rb) (t : ℕ) : 0 < K.recSize t :=
   (Nat.succ_pos t).trans_le (le_max_right _ _)
 
 omit [Inhabited Lb] in
-theorem truncConst_recSize_pos (K : Kit A W Sc Rb) (t : ℕ) : 0 < truncConst (K.recSize t) t :=
+theorem truncConst_recSize_pos (K : Kit A' A W Sc Rb) (t : ℕ) : 0 < truncConst (K.recSize t) t :=
   truncConst_pos (le_max_right _ _)
 
 omit [Inhabited Lb] in
 /-- **The threshold is positive.** -/
-theorem cohThreshold_pos (K : Kit A W Sc Rb) (t : ℕ) : 0 < K.cohThreshold t := by
+theorem cohThreshold_pos (K : Kit A' A W Sc Rb) (t : ℕ) : 0 < K.cohThreshold t := by
   have h : (0 : ℝ) < K.recSize t := Nat.cast_pos.2 (K.recSize_pos t)
   exact lt_min (by positivity) (thresholdRate_pos (K.truncConst_recSize_pos t))
 
 omit [Inhabited Lb] in
-theorem one_add_pow_recSize_le_two (K : Kit A W Sc Rb) {t : ℕ} {p : ℝ} (hp : 0 ≤ p)
+theorem one_add_pow_recSize_le_two (K : Kit A' A W Sc Rb) {t : ℕ} {p : ℝ} (hp : 0 ≤ p)
     (h : p ≤ K.cohThreshold t) : (1 + 4 * p) ^ K.recSize t ≤ 2 := by
   have h1 : (1 : ℝ) ≤ K.recSize t := Nat.one_le_cast.2 (K.recSize_pos t)
   have h2 := h.trans (min_le_left _ _)
@@ -137,12 +138,12 @@ variable [Nonempty W] [Fintype Sc] [DecidableEq Sc] {Out : Type} [DecidableEq Ou
 
 /-- **The level `k` of the simulation of a circuit** (Gottesman, Section 14.1): the level `k + 1`
 is the circuit compiled from the level `k`. -/
-noncomputable def lev (K : Kit A W Sc Rb) (s : KSpec A Out) : ℕ → KSpec A Out
+noncomputable def lev (K : Kit A A W Sc Rb) (s : KSpec A Out) : ℕ → KSpec A Out
   | 0 => s
   | k + 1 => K.ftSpec (lev K s k)
 
 /-- The levels are those of the protocol of the kit. -/
-theorem lev_eq_level [Fintype Out] (K : Kit A W Sc Rb) {t : ℕ} (hK : K.IsFT t)
+theorem lev_eq_level [Fintype Out] (K : Kit A A W Sc Rb) {t : ℕ} (hK : K.IsFT t)
     (s : KSpec A Out) :
     ∀ k, K.lev s k = (K.protocol hK).toConcatProtocol.level s k
   | 0 => rfl
@@ -151,7 +152,7 @@ theorem lev_eq_level [Fintype Out] (K : Kit A W Sc Rb) {t : ℕ} (hK : K.IsFT t)
 
 /-- **The bad locations of the circuit for a fault path of the level `k`** of its simulation:
 Procedure 14.1 at every level. -/
-noncomputable def badTow (K : Kit A W Sc Rb) (t : ℕ) (s : KSpec A Out) :
+noncomputable def badTow (K : Kit A A W Sc Rb) (t : ℕ) (s : KSpec A Out) :
     ∀ k, Finset (Fin ((K.lev s k).n + 2)) → Finset (Fin (s.n + 2))
   | 0, Φ => Φ
   | k + 1, Φ => badTow K t s k ((K.level (K.lev s k).circ).bad t Φ)
@@ -159,7 +160,7 @@ noncomputable def badTow (K : Kit A W Sc Rb) (t : ℕ) (s : KSpec A Out) :
 /-- **One decoder for the level `k` of the simulation, for all fault paths** (Lemma 15.7 and
 eq. (15.94)): it preserves the inner product and the readout, and maps the fault runs of the level
 `k` on `Φ` to fault runs of the circuit on the bad locations of `Φ`. -/
-theorem exists_towDec {K : Kit A W Sc Rb} {t : ℕ} (hK : K.IsFT t) (s : KSpec A Out) :
+theorem exists_towDec {K : Kit A A W Sc Rb} {t : ℕ} (hK : K.IsFT t) (s : KSpec A Out) :
     ∀ k, ∃ (J : Type) (_ : Fintype J)
       (Dec : ((K.lev s k).circ.Rec × ((K.lev s k).B → Lb) → ℂ) →ₗ[ℂ]
         ((s.circ.Rec × (s.B → Lb)) × J → ℂ)),
@@ -175,7 +176,7 @@ omit [Inhabited Lb] in
 the level `k` that is locally bounded with the rate `p ≤ p_T`, the sums over the fault paths with
 the same bad locations of the circuit are locally bounded with the rate
 `p_th (p / p_th) ^ ((t + 1) ^ k)`. -/
-theorem isLocallyBounded_badTow (K : Kit A W Sc Rb) {t : ℕ} (ht : 1 ≤ t) (s : KSpec A Out)
+theorem isLocallyBounded_badTow (K : Kit A A W Sc Rb) {t : ℕ} (ht : 1 ≤ t) (s : KSpec A Out)
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] :
     ∀ (k : ℕ) (Wt : Finset (Fin ((K.lev s k).n + 2)) → E) (p : ℝ), 0 ≤ p →
       p ≤ K.cohThreshold t → IsLocallyBounded Wt (fun _ => p) →
@@ -226,8 +227,8 @@ be a family of fault-path operators of the circuit compiled from `C`, locally bo
 rate `p`, and `(1 + 4 p) ^ A ≤ 2`. Then the decoded family is a family of fault-path operators of
 `C`, locally bounded with the rate `C(A, t + 1) (4 p) ^ (t + 1) (1 + 4 p) ^ A`. The decoder
 `runDec` depends on the circuit alone. -/
-theorem isSpanFamily_oneLevel {K : Kit A W Sc Rb} {n : ℕ} {B M Out : Type} [Fintype B]
-    [DecidableEq B] [DecidableEq Out] {C : ACircuit A n B M Out} {t : ℕ} (hK : K.IsFT t)
+theorem isSpanFamily_oneLevel {K : Kit A' A W Sc Rb} {n : ℕ} {B M Out : Type} [Fintype B]
+    [DecidableEq B] [DecidableEq Out] {C : ACircuit A' n B M Out} {t : ℕ} (hK : K.IsFT t)
     {Wt : Finset (Fin (K.nc C + 2)) → H₀ →L[ℂ] StateSp ((K.compile C).Rec × (B × W → Lb)) H}
     {p : ℝ} (hp : 0 ≤ p) (hsmall : (1 + 4 * p) ^ K.recSize t ≤ 2)
     (hW : IsSpanFamily (K.compile C).runSpan Wt p) :
@@ -242,7 +243,7 @@ omit [Inhabited Lb] in
 eqs. (15.91)-(15.96)), for a decoder of the level `k` given by `Kit.exists_towDec`: the decoded
 family of a family of fault-path operators of the level `k` with the rate `p ≤ p_T` is a family of
 fault-path operators of the circuit with the rate `p_th (p / p_th) ^ ((t + 1) ^ k)`. -/
-theorem isSpanFamily_tower {K : Kit A W Sc Rb} {t : ℕ} (ht : 1 ≤ t) {s : KSpec A Out} {k : ℕ}
+theorem isSpanFamily_tower {K : Kit A A W Sc Rb} {t : ℕ} (ht : 1 ≤ t) {s : KSpec A Out} {k : ℕ}
     {J : Type} [Fintype J] {Dec : ((K.lev s k).circ.Rec × ((K.lev s k).B → Lb) → ℂ) →ₗ[ℂ]
       ((s.circ.Rec × (s.B → Lb)) × J → ℂ)}
     (hDec : IsSpanDecoder (K.lev s k).circ.runSpan s.circ.runSpan (K.badTow t s k)

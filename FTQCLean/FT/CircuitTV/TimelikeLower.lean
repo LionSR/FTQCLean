@@ -3,7 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.CircuitTV.DepolOptimal
+import FTQCLean.FT.CircuitTV.Converse
+import FTQCLean.FT.CircuitMemory.Depolarizing
+import FTQCLean.FT.ExclusiveDecoderLower
 
 /-!
 # Timelike logical errors and lower bounds for every decoder
@@ -38,6 +40,27 @@ namespace TVExtraction
 
 variable {V : Type} {T : ℕ} {S : TSched V T} [DecidableEq V] [Fintype V]
 variable {O : Type} [Fintype O]
+
+omit [Fintype V] in
+theorem mechLoc_injOn_idleSet (X : Finset V) :
+    Set.InjOn (mechLoc (S := S.sh) (T := T))
+      (idleSet S X : Set (Mech V S.sh.nX S.sh.nZ S.sh.W T)) := by
+  intro μ hμ ν hν h
+  obtain ⟨a, _, rfl⟩ := mem_image.1 hμ
+  obtain ⟨b, _, rfl⟩ := mem_image.1 hν
+  simp only [mechLoc, Prod.mk.injEq, Sum.inl.injEq, true_and] at h
+  rw [h]
+
+theorem sum_fiber_mechLoc_le {p : ℝ} (hp0 : 0 ≤ p) (l : Fin (T + 1) × Loc V S.sh) :
+    ∑ _μ ∈ univ.filter (fun μ : Mech V S.sh.nX S.sh.nZ S.sh.W T => mechLoc μ = l), p / 16 ≤ p := by
+  classical
+  rw [sum_const, nsmul_eq_mul]
+  have h := card_fiber_mechLoc_le (S := S.sh) (T := T) l
+  have h' : ((univ.filter fun μ : Mech V S.sh.nX S.sh.nZ S.sh.W T =>
+      mechLoc μ = l).card : ℝ) ≤ 16 := by exact_mod_cast h
+  calc ((univ.filter fun μ : Mech V S.sh.nX S.sh.nZ S.sh.W T => mechLoc μ = l).card : ℝ) *
+        (p / 16) ≤ 16 * (p / 16) := mul_le_mul_of_nonneg_right h' (by positivity)
+    _ = p := by ring
 
 /-- The rounds `m0, …, m1`. -/
 def window (T m0 m1 : ℕ) : Finset (Fin (T + 1)) :=
@@ -180,20 +203,7 @@ theorem tvR_depol_logical_ge (B : LinearCode F2 V) (hB : B ≤ (⊥ : LinearCode
         (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
           (zeroInput (S := S.sh) (T := T) B hB))) := by
   rw [zBornLaw_zeroInput]
-  have hdet' : ∀ x, cleanDetObsProb (circT S) (detectorsTM S E W)
-      (vecMulVec (zeroInput (S := S.sh) (T := T) B hB)
-        (star (zeroInput (S := S.sh) (T := T) B hB))) x = if x = (d₀, 0) then 1 else 0 := by
-    rintro ⟨d, o⟩
-    by_cases hdd : d = d₀
-    · subst hdd
-      have hsum := sum_cleanDetObsProb_circT ⊥ B hB (zeroInput_mem (S := S.sh) (T := T) B hB) E
-        W hWz hWX o
-      rw [Finset.sum_eq_single d (fun d' _ hd' => hz d' o hd')
-        (fun h => absurd (mem_univ _) h), zBornLaw_zeroInput] at hsum
-      rw [hsum]
-      simp [delta, Prod.ext_iff]
-    · rw [hz d o hdd]
-      simp [Prod.ext_iff, hdd]
+  have hdet' := cleanDetObsProb_zeroInput B hB E W hWz hWX hz
   exact le_tvDist_mixedDecodedOutLaw_exclusive _ _ _ dec _ d₀ 0 hdet' hG hlog hk hkG
     (r := p / 16) (p := p) (by positivity) (by linarith) hp0 hp1 (sum_fiber_mechLoc_le hp0)
 
@@ -241,22 +251,12 @@ theorem tvR_threshold_depol_logical (B : LinearCode F2 V) (hB : B ≤ (⊥ : Lin
                   (star (zeroInput (S := S.sh) (T := T) B hB))) (depolWeight S.sh T p))
               (liftIdeal (zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0))
                 (zeroInput (S := S.sh) (T := T) B hB))) := by
-  obtain ⟨d₀, hz⟩ := FlatCircuit.cleanDetObsProb_eq_zero_of_isDeterministic (O := O)
-    (circT S) measHermitian_circT (detectorsTM S E W) (stateCodeB (S := S.sh) (T := T) ⊥ B hB)
-    (detectorsTM_isDeterministic_B ⊥ B hB E W hdet)
-    (fun d => isCommutingCheck_of_zSupp (zSupp_detRowE E d))
-  refine ⟨d₀, fun {ψ} hψ hnorm {wt p} hw hp0 hp => ?_, fun dec' _ hG hlog _ hk hkG _ hp0' hp1' =>
-    tvR_depol_logical_ge B hB E W hWz hWX dec' d₀
-      (hz (zeroInput_mem (S := S.sh) (T := T) B hB)) hG hlog hk hkG hp0' hp1'⟩
-  have hlaw : cleanObsLaw (circT S) (detectorsTM S E W) (vecMulVec ψ (star ψ)) d₀ =
-      zBornLaw (fun o => dataZ (S := S.sh) (T := T) (dReg (W o) 0)) ψ := by
-    funext o
-    rw [← sum_cleanDetObsProb_circT ⊥ B hB hψ E W hWz hWX o, cleanObsLaw,
-      Finset.sum_eq_single d₀ (fun d _ hd => hz hψ d o hd) (fun h => absurd (mem_univ _) h)]
-  rw [← hlaw]
-  exact qicCircuit_decoded_tv_le_random_of_ldpc (circT S) (detectorsTM S E W) (faultModelT S)
-    hmin.isClusterHalving (degree_memDemTM_le hsub E hconst W hX hZ) (one_le_memDelta _ _ _) hd
-    hN1 _ d₀ (hz hψ) (isProbDist_cleanObsLaw (circT S) measHermitian_circT _ hnorm d₀ (hz hψ))
-    hw hp0 hp
+  obtain ⟨d₀, hz⟩ := exists_refSyndrome ⊥ B hB E hdet W
+  exact ⟨d₀, fun hψ hnorm _ _ hw hp0 hp =>
+    tvR_born_le ⊥ B hB hsub E hconst W hWz hWX hX hZ hN1 hd
+      hmin.isClusterHalving hψ (hz hψ) hnorm hw hp0 hp,
+    fun dec' _ hG hlog _ hk hkG _ hp0' hp1' =>
+      tvR_depol_logical_ge B hB E W hWz hWX dec' d₀ (hz (zeroInput_mem (S := S.sh) (T := T) B hB))
+      hG hlog hk hkG hp0' hp1'⟩
 
 end TVExtraction

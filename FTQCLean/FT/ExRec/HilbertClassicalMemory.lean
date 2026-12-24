@@ -757,28 +757,7 @@ noncomputable def levelReduction (H : CMLevel C' blk' C Λ t Le Lg) :
   bad F' := Λ.W.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t) (F'.map H.e)
   malignant j := (H.exRecPre j).powersetCard (t + 1)
   sim r := H.sim r
-  exists_disjoint_witness F' := by
-    obtain ⟨g, hg, hd⟩ := Λ.W.exists_disjoint_witness_full (Le := Le) (Lg := fun _ => Lg)
-      (t := t) (F'.map H.e)
-    refine ⟨fun j => F'.filter fun x => H.e x ∈ g j, fun j hj => ⟨?_, filter_subset _ _⟩,
-      fun j hj j' hj' hne => ?_⟩
-    · obtain ⟨hgm, hgs⟩ := hg j hj
-      obtain ⟨hsub, hcard⟩ := mem_powersetCard.1 hgm
-      have hmap : (F'.filter fun x => H.e x ∈ g j).map H.e = g j := by
-        ext y
-        simp only [mem_map, mem_filter]
-        constructor
-        · rintro ⟨x, ⟨-, hx⟩, rfl⟩
-          exact hx
-        · intro hy
-          obtain ⟨x, hx, rfl⟩ := mem_map.1 (hgs hy)
-          exact ⟨x, ⟨hx, hy⟩, rfl⟩
-      refine mem_powersetCard.2 ⟨fun x hx => ?_, ?_⟩
-      · exact mem_filter.2 ⟨mem_univ _, hsub (mem_filter.1 hx).2⟩
-      · rw [← card_map H.e, hmap, hcard]
-    · rw [disjoint_left]
-      intro x hx hx'
-      exact disjoint_left.1 (hd j hj j' hj' hne) (mem_filter.1 hx).2 (mem_filter.1 hx').2
+  exists_disjoint_witness F' := Λ.exists_disjoint_witness_map H.e F'
 
 theorem malignant_subset (H : CMLevel C' blk' C Λ t Le Lg) (j : Fin (n + 2)) :
     H.levelReduction.malignant j ⊆ (H.exRecPre j).powersetCard (t + 1) :=

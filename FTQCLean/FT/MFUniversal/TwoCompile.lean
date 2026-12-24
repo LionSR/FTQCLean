@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.ExRec.HilbertCompiledECLevel
+import FTQCLean.FT.ExRec.HilbertCompiledECGad
 import FTQCLean.FT.MFUniversal.WireSpec
 import FTQCLean.FT.MFUniversal.TwoCode
 /-!
@@ -14,12 +14,11 @@ encoded in a quantum code and the bits holding classical data in a classical cod
 compiles a circuit with classical wires (`WSpec`) into a circuit with classical wires of the
 next level: every wire `w` becomes a block of wires `(w, x)`, `x : X`; every location becomes
 the locations of its gadget, followed by the locations of the EC gadget of the code of every
-wire leaving it. The gadgets (`WGad`) and the two codes (`WCode`) are parameters.
+wire leaving it (in the time order `FTIx` of `FTQCLean.FT.ExRec.CompiledIndex`). The gadgets
+(`WGad`) and the two codes (`WCode`) are parameters.
 
 ## Main definitions
 
-* `FTIx`: the locations of a compiled circuit in time order (`FTIx.locEq`, `FTIx.emb`), for any
-  wires of the locations `blk`, EC gadgets of `N` locations and gadgets of `M + 1` locations.
 * `WCode X Rb`: the codes of a qubit and of a bit on the wires `X`, with the classical decoding
   of the final readout.
 * `WCode.codeE`: the codes of the blocks with the environments in the syndrome registers.
@@ -27,7 +26,7 @@ wire leaving it. The gadgets (`WGad`) and the two codes (`WCode`) are parameters
   typed, act on the blocks of their locations, and write copies onto bits they reset;
   `WGad.Correct`: the EC gadgets satisfy the ECRP and ECCP, the gadgets the GPP and the GCP up
   to the labels, for chains of block-local faults and coherently ideal locations.
-* `WSpec.ft`: the compiled circuit.
+* `WSpec.ftOf`, `WSpec.ft`: the compiled circuit.
 
 ## Main statements
 
@@ -46,197 +45,6 @@ open scoped Kronecker
 namespace HilbertMB
 
 open HilbertStrip SteaneCh Wire
-
-/-! ### The locations of a compiled circuit -/
-
-namespace FTIx
-
-variable {n : ℕ} {B : Type} [Fintype B] [DecidableEq B] (blk : Fin (n + 2) → Finset B)
-  (N M : ℕ)
-
-/-- The links leaving the location `v`. -/
-def outs (v : Fin (n + 2)) : Finset (Layout.ULink blk) :=
-  MBSim.outL (Layout.ofUses blk) v
-
-/-- The number of links leaving the location `v`. -/
-def cnt (v : Fin (n + 2)) : ℕ :=
-  (outs blk v).card
-
-/-- **The order of the EC gadgets after the location `v`** in the compiled circuit. -/
-noncomputable def segL (v : Fin (n + 2)) : List (Layout.ULink blk) :=
-  (outs blk v).toList.reverse
-
-theorem length_segL (v : Fin (n + 2)) : (segL blk v).length = cnt blk v := by
-  simp [segL, cnt]
-
-/-- The `m`-th link leaving `v`, in the order of the compiled circuit. -/
-noncomputable def seg (v : Fin (n + 2)) (m : Fin (cnt blk v)) : Layout.ULink blk :=
-  (segL blk v).get (Fin.cast (length_segL blk v).symm m)
-
-theorem seg_mem (v : Fin (n + 2)) (m : Fin (cnt blk v)) : seg blk v m ∈ outs blk v := by
-  have h := List.get_mem (segL blk v) (Fin.cast (length_segL blk v).symm m)
-  exact Finset.mem_toList.1 (List.mem_reverse.1 h)
-
-theorem prod_seg (v : Fin (n + 2)) (m : Fin (cnt blk v)) :
-    (Layout.ofUses blk).W.prod (seg blk v m) = v :=
-  (Finset.mem_filter.1 (seg_mem blk v m)).2
-
-theorem seg_injective (v : Fin (n + 2)) : Function.Injective (seg blk v) := by
-  intro m m' h
-  have hnd : (segL blk v).Nodup := List.nodup_reverse.2 (Finset.nodup_toList _)
-  have := hnd.get_inj_iff.1 h
-  exact Fin.ext (by simpa using congrArg Fin.val this)
-
-/-- The position of a link among the links leaving its producer. -/
-noncomputable def segIdx (k : Layout.ULink blk) :
-    Fin (cnt blk ((Layout.ofUses blk).W.prod k)) :=
-  ⟨(segL blk ((Layout.ofUses blk).W.prod k)).idxOf k, by
-    rw [← length_segL]
-    refine List.idxOf_lt_length_iff.2 ?_
-    simp [segL, outs, MBSim.outL]⟩
-
-theorem seg_segIdx (k : Layout.ULink blk) :
-    seg blk ((Layout.ofUses blk).W.prod k) (segIdx blk k) = k := by
-  simp [seg, segIdx]
-
-/-- The number of locations of the compiled circuit for the location `v`: the `M + 1` locations
-of its gadget, and `N` locations for the EC gadget of each link leaving it. -/
-def len (v : Fin (n + 2)) : ℕ :=
-  (M + 1) + cnt blk v * N
-
-/-- **The locations of the compiled circuit for the location `v`**: a location of its gadget,
-or a location of the EC gadget of a link leaving it. -/
-abbrev Slot (v : Fin (n + 2)) : Type :=
-  Fin (M + 1) ⊕ (Fin (cnt blk v) × Fin N)
-
-/-- The slots in time order. -/
-def slotE (v : Fin (n + 2)) : Slot blk N M v ≃ Fin (len blk N M v) :=
-  (Equiv.sumCongr (Equiv.refl _) finProdFinEquiv).trans finSumFinEquiv
-
-theorem slotE_inl (v : Fin (n + 2)) (i : Fin (M + 1)) :
-    (slotE blk N M v (Sum.inl i) : ℕ) = i :=
-  rfl
-
-theorem slotE_inr (v : Fin (n + 2)) (m : Fin (cnt blk v)) (l : Fin N) :
-    (slotE blk N M v (Sum.inr (m, l)) : ℕ) = (M + 1) + (l + N * m) :=
-  rfl
-
-/-- The number of locations of the compiled circuit. -/
-def total : ℕ :=
-  ∑ v, len blk N M v
-
-/-- The compiled circuit has `n1 + 2` locations. -/
-def n1 : ℕ :=
-  total blk N M - 2
-
-theorem total_eq : total blk N M = n1 blk N M + 2 := by
-  have h : 2 ≤ total blk N M := by
-    have h1 : ∑ _v : Fin (n + 2), 1 ≤ total blk N M := Finset.sum_le_sum fun v _ => by
-      simp only [len]
-      omega
-    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul] at h1
-    omega
-  rw [n1]
-  omega
-
-/-- **The locations of the compiled circuit**, in time order: for every location `v` of the
-circuit, the locations of its gadget, then the EC gadgets of the links leaving it. -/
-def locEq : Fin (n1 blk N M + 2) ≃ Σ v, Slot blk N M v :=
-  (finCongr (total_eq blk N M).symm).trans
-    (finSigmaFinEquiv.symm.trans (Equiv.sigmaCongrRight fun v => (slotE blk N M v).symm))
-
-/-- The number of locations of the compiled circuit for the location `u` (`0` past the end). -/
-def lenN (u : ℕ) : ℕ :=
-  if h : u < n + 2 then len blk N M ⟨u, h⟩ else 0
-
-/-- **The first location of the compiled circuit for the location `v`.** -/
-def start (v : ℕ) : ℕ :=
-  ∑ u ∈ range v, lenN blk N M u
-
-theorem start_succ (v : ℕ) : start blk N M (v + 1) = start blk N M v + lenN blk N M v :=
-  Finset.sum_range_succ _ _
-
-theorem locEq_symm_val (v : Fin (n + 2)) (s : Slot blk N M v) :
-    ((locEq blk N M).symm ⟨v, s⟩ : ℕ) = start blk N M v + slotE blk N M v s := by
-  have h : ∑ i : Fin v, len blk N M (Fin.castLE v.isLt.le i) = start blk N M v := by
-    rw [start, ← Fin.sum_univ_eq_sum_range]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    simp [lenN, show (i : ℕ) < n + 2 by omega]
-    rfl
-  have e1 : ((locEq blk N M).symm ⟨v, s⟩ : ℕ) =
-      (finSigmaFinEquiv (n := len blk N M) ⟨v, slotE blk N M v s⟩ : ℕ) :=
-    rfl
-  rw [e1, finSigmaFinEquiv_apply, h]
-
-/-- The location of the compiled circuit of a slot. -/
-def pos (v : Fin (n + 2)) (s : Slot blk N M v) : Fin (n1 blk N M + 2) :=
-  (locEq blk N M).symm ⟨v, s⟩
-
-theorem locEq_pos (v : Fin (n + 2)) (s : Slot blk N M v) :
-    locEq blk N M (pos blk N M v s) = ⟨v, s⟩ :=
-  (locEq blk N M).apply_symm_apply _
-
-/-- **The location of `FT(C)` of each slot**: the location `i` of the gadget of `v`, or the
-location `l` of the EC gadget of the `m`-th link leaving `v`. -/
-noncomputable def slotSite (v : Fin (n + 2)) :
-    Slot blk N M v → Site n (Layout.ULink blk) (Fin N) (Fin (M + 1))
-  | Sum.inl i => DagExRec.Site.gad v i
-  | Sum.inr (m, l) => DagExRec.Site.ec (seg blk v m) l
-
-theorem slotSite_injective : ∀ x y : Σ v, Slot blk N M v,
-    slotSite blk N M x.1 x.2 = slotSite blk N M y.1 y.2 → x = y
-  | ⟨v, Sum.inl i⟩, ⟨v', Sum.inl i'⟩, h => by
-    simp only [slotSite, DagExRec.Site.gad, Sum.inr.injEq, Sigma.mk.inj_iff] at h
-    obtain ⟨rfl, h⟩ := h
-    rw [eq_of_heq h]
-  | ⟨v, Sum.inl i⟩, ⟨v', Sum.inr (m, l)⟩, h => by
-    simp [slotSite, DagExRec.Site.gad, DagExRec.Site.ec] at h
-  | ⟨v, Sum.inr (m, l)⟩, ⟨v', Sum.inl i⟩, h => by
-    simp [slotSite, DagExRec.Site.gad, DagExRec.Site.ec] at h
-  | ⟨v, Sum.inr (m, l)⟩, ⟨v', Sum.inr (m', l')⟩, h => by
-    obtain ⟨hk, rfl⟩ := DagExRec.Site.ec_injective2 h
-    have hv : v = v' := by rw [← prod_seg blk v m, hk, prod_seg]
-    subst hv
-    rw [seg_injective blk v hk]
-
-/-- **The embedding of the locations of the compiled circuit into the locations of `FT(C)`.** -/
-noncomputable def emb :
-    Fin (n1 blk N M + 2) ↪ Site n (Layout.ULink blk) (Fin N) (Fin (M + 1)) where
-  toFun p := slotSite blk N M (locEq blk N M p).1 (locEq blk N M p).2
-  inj' _ _ h := (locEq blk N M).injective (slotSite_injective blk N M _ _ h)
-
-theorem emb_pos (v : Fin (n + 2)) (s : Slot blk N M v) :
-    emb blk N M (pos blk N M v s) = slotSite blk N M v s := by
-  change slotSite blk N M (locEq blk N M (pos blk N M v s)).1 _ = _
-  rw [locEq_pos]
-
-/-- The first location of the EC gadget of the link `k`. -/
-noncomputable def ecStart (k : Layout.ULink blk) : ℕ :=
-  start blk N M ((Layout.ofUses blk).W.prod k) + (M + 1) + N * (segIdx blk k)
-
-/-- The location of the compiled circuit of a slot is the first location of `v` shifted by the
-place of the slot. -/
-theorem pos_val (v : Fin (n + 2)) (s : Slot blk N M v) :
-    (pos blk N M v s : ℕ) = start blk N M v + slotE blk N M v s :=
-  locEq_symm_val blk N M v s
-
-/-- Every location of the compiled circuit is the location of a slot. -/
-theorem exists_pos (p : Fin (n1 blk N M + 2)) :
-    ∃ x : Σ v, Slot blk N M v, pos blk N M x.1 x.2 = p :=
-  ⟨locEq blk N M p, (locEq blk N M).symm_apply_apply p⟩
-
-/-- **A location of the compiled circuit between two slots of `v` is a slot of `v`**, placed
-between them. -/
-theorem exists_pos_of_lt {v : Fin (n + 2)} {s₁ s₂ : Slot blk N M v} {p : Fin (n1 blk N M + 2)}
-    (h₁ : (pos blk N M v s₁ : ℕ) < p) (h₂ : (p : ℕ) < pos blk N M v s₂) :
-    ∃ s, p = pos blk N M v s ∧ (slotE blk N M v s₁ : ℕ) < slotE blk N M v s ∧
-      (slotE blk N M v s : ℕ) < slotE blk N M v s₂ := by
-  rw [pos_val] at h₁ h₂
-  have hlt := (slotE blk N M v s₂).isLt
-  refine ⟨(slotE blk N M v).symm ⟨p - start blk N M v, by omega⟩, Fin.ext ?_, ?_⟩ <;>
-    simp only [pos_val, Equiv.apply_symm_apply] <;> omega
-
-end FTIx
 
 /-! ### Locations placed on other wires -/
 
@@ -341,6 +149,15 @@ structure WCode (X Rb : Type) [Fintype X] [DecidableEq X] [Fintype Rb] [Decidabl
   /-- Decoding a basis state gives the logical basis state of its classical decoding. -/
   reads : ∀ b l r y, (code b).D (l, r) y ≠ 0 → rd b y = l
 
+/-- **The codes `Cc` of a qubit and of a bit with the environments of the wires in the syndrome
+registers**: the block of the wire `w` carries the code `Cc (bit w)`, extended by the
+environments of its wires, the trivial syndrome having the environments `e`. -/
+noncomputable def envCodes {W X Rb : Type} [Fintype X] [DecidableEq X] [Fintype Rb]
+    [DecidableEq Rb] (Cc : Bool → BlockCode (X → F2) F2 Rb) (bit : W → Bool) {Eb : Type}
+    [Fintype Eb] [DecidableEq Eb] (e : W × X → Eb) (w : W) :
+    BlockCode ((X → F2) × (X → Eb)) F2 (Rb × (X → Eb)) :=
+  (Cc (bit w)).envExt (X → Eb) fun x => e (w, x)
+
 /-- **The codes of the blocks with the environments of their wires in the syndrome
 registers**: the block of the wire `w` carries the code of a bit or of a qubit, extended by
 the environments of its wires, the trivial syndrome having the environments `e`. -/
@@ -420,7 +237,8 @@ end WGad
 namespace WSpec
 
 variable {W X Rb : Type} [Fintype W] [DecidableEq W] [Fintype X] [DecidableEq X] [Fintype Rb]
-  [DecidableEq Rb] {n : ℕ} {Out : Type} (Ws : WSpec W n Out) (G : WGad W X) (Wc : WCode X Rb)
+  [DecidableEq Rb] {n : ℕ} {Out : Type} (Ws : WSpec W n Out) (G : WGad W X)
+  (Cc : Bool → BlockCode (X → F2) F2 Rb) (Wc : WCode X Rb)
 
 /-- The links of the circuit: a location and a wire it acts on, if a later location acts on
 the wire. -/
@@ -446,13 +264,13 @@ noncomputable def ftKind (p : Fin (Ws.ftN G + 2)) : WLoc (W × X) :=
 
 /-- The codes of the wires of the circuit. -/
 abbrev codes (w : W) : BlockCode (X → F2) F2 Rb :=
-  Wc.code (Ws.bit w)
+  Cc (Ws.bit w)
 
 /-- **The input of the compiled circuit**: the input of the circuit encoded wire by wire, with
 trivial syndromes. -/
 noncomputable def ftInput (σ : W × X → F2) : ℂ :=
-  ((BlockCode.fDec (Ws.codes Wc))ᴴ *ᵥ fun p : (W → F2) × (W → Rb) =>
-    Ws.input p.1 * if p.2 = (fun w => (Ws.codes Wc w).zero) then 1 else 0) fun w x => σ (w, x)
+  ((BlockCode.fDec (Ws.codes Cc))ᴴ *ᵥ fun p : (W → F2) × (W → Rb) =>
+    Ws.input p.1 * if p.2 = (fun w => (Ws.codes Cc w).zero) then 1 else 0) fun w x => σ (w, x)
 
 omit [Fintype X] [DecidableEq X] in
 /-- The location of the compiled circuit at a slot is the location of the slot. -/
@@ -520,11 +338,11 @@ theorem ft_fresh (hG : G.WF Ws.bit dom) (hdom : ∀ j, Ws.kind j ∈ dom) (p : F
     exact hmid l' (by omega) (by omega)
 
 /-- The encoded input is normalized. -/
-theorem ftInput_norm : star (Ws.ftInput Wc) ⬝ᵥ Ws.ftInput Wc = 1 := by
-  set z : W → Rb := fun w => (Ws.codes Wc w).zero
+theorem ftInput_norm : star (Ws.ftInput Cc) ⬝ᵥ Ws.ftInput Cc = 1 := by
+  set z : W → Rb := fun w => (Ws.codes Cc w).zero
   set v : (W → F2) × (W → Rb) → ℂ := fun p => Ws.input p.1 * if p.2 = z then 1 else 0
-  set U := BlockCode.fDec (Ws.codes Wc)
-  have h1 : star (Ws.ftInput Wc) ⬝ᵥ Ws.ftInput Wc = star (Uᴴ *ᵥ v) ⬝ᵥ (Uᴴ *ᵥ v) :=
+  set U := BlockCode.fDec (Ws.codes Cc)
+  have h1 : star (Ws.ftInput Cc) ⬝ᵥ Ws.ftInput Cc = star (Uᴴ *ᵥ v) ⬝ᵥ (Uᴴ *ᵥ v) :=
     Fintype.sum_equiv (Equiv.curry W X F2) _ _ fun _ => rfl
   have h2 : star (Uᴴ *ᵥ v) ⬝ᵥ (Uᴴ *ᵥ v) = star v ⬝ᵥ v := by
     rw [Matrix.star_mulVec, conjTranspose_conjTranspose, ← Matrix.dotProduct_mulVec,
@@ -536,6 +354,22 @@ theorem ftInput_norm : star (Ws.ftInput Wc) ⬝ᵥ Ws.ftInput Wc = 1 := by
     simp
   rw [h1, h2, h3, Ws.input_norm]
 
+/-- **The compiled circuit `FT(C)` of a circuit with classical wires, with the codes `Cc` of a
+qubit and of a bit and the outcome `rd`** (Gottesman, Definition 10.6 with Section 15.3.1):
+every wire `w` becomes the wires `(w, x)` of a block, in the code of a qubit or of a bit; every
+location becomes the `M + 1` locations of its gadget followed, for every link leaving it, by the
+`N` locations of the EC gadget of the code of the wire of the link. The bits of a block of a bit
+are all its wires. The input is encoded with trivial syndromes. -/
+noncomputable def ftOf (rd : (W × X → F2) → Out) (hG : G.WF Ws.bit dom)
+    (hdom : ∀ j, Ws.kind j ∈ dom) : WSpec (W × X) (Ws.ftN G) Out where
+  bit := G.bit1 Ws.bit
+  kind := Ws.ftKind G
+  ok := Ws.ft_ok G hG hdom
+  fresh := Ws.ft_fresh G hG hdom
+  input := Ws.ftInput Cc
+  input_norm := Ws.ftInput_norm Cc
+  read := rd
+
 /-- **The compiled circuit `FT(C)` of a circuit with classical wires, with two codes**
 (Gottesman, Definition 10.6 with Section 15.3.1): every wire `w` becomes the wires `(w, x)` of
 a block, in the code of a qubit or of a bit; every location becomes the `M + 1` locations of
@@ -543,14 +377,8 @@ its gadget followed, for every link leaving it, by the `N` locations of the EC g
 code of the wire of the link. The bits of a block of a bit are all its wires. The input is
 encoded with trivial syndromes; the readout decodes every block classically. -/
 noncomputable def ft (hG : G.WF Ws.bit dom) (hdom : ∀ j, Ws.kind j ∈ dom) :
-    WSpec (W × X) (Ws.ftN G) Out where
-  bit := G.bit1 Ws.bit
-  kind := Ws.ftKind G
-  ok := Ws.ft_ok G hG hdom
-  fresh := Ws.ft_fresh G hG hdom
-  input := Ws.ftInput Wc
-  input_norm := Ws.ftInput_norm Wc
-  read σ := Ws.read fun w => Wc.rd (Ws.bit w) fun x => σ (w, x)
+    WSpec (W × X) (Ws.ftN G) Out :=
+  Ws.ftOf G Wc.code (fun σ => Ws.read fun w => Wc.rd (Ws.bit w) fun x => σ (w, x)) hG hdom
 
 end WSpec
 

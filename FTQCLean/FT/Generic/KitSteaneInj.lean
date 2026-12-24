@@ -100,8 +100,9 @@ open HilbertStrip Compile
 
 namespace Kit
 
-variable {Lb : Type} [Fintype Lb] [DecidableEq Lb] {A : Alphabet Lb} {W Sc Rb : Type}
-  [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] (K : Kit A W Sc Rb)
+variable {Lb' Lb : Type} [Fintype Lb'] [DecidableEq Lb'] [Fintype Lb] [DecidableEq Lb]
+  {A' : Alphabet Lb'} {A : Alphabet Lb} {W Sc Rb : Type}
+  [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] (K : Kit A' A W Sc Rb)
   [Inhabited Lb] {t : ℕ}
 
 /-- **A gadget is correct without faults when its Kraus operators satisfy the GPP and GCP of the
@@ -111,46 +112,46 @@ labelling `lab` of the outcome paths by outcomes of the shape, read by `fin`, su
 environment slice of the Kraus operator of every path satisfies the GPP and GCP of the code of
 the blocks for the Kraus operator of the label of its branch, the gadget is correct without
 faults. -/
-theorem gadFT0_of_isGaMB (σ : A.Sh) (p : A.P σ)
+theorem gadFT0_of_isGaMB (σ : A'.Sh) (p : A'.P σ)
     (h : ∀ {R : Type} [Fintype R] [DecidableEq R]
       (r : (K.gadC σ p).ViewRealization R (∅ : Finset (Fin (K.ng σ + 2)))),
       (∀ i m k, RegLocal (r.op i ((K.gadC σ p).gate i m) k) ((K.gadAt σ p).blk i)) →
-      ∀ s : Fin (A.ar σ) → Sc, ∃ lab : (K.gadC σ p).OPath (List.finRange (K.ng σ + 2)) → A.O σ,
-        (∀ o, A.vis σ (lab o) =
+      ∀ s : Fin (A'.ar σ) → Sc, ∃ lab : (K.gadC σ p).OPath (List.finRange (K.ng σ + 2)) → A'.O σ,
+        (∀ o, A'.vis σ (lab o) =
           K.fin σ ((K.gadC σ p).runMem (List.finRange (K.ng σ + 2)) s o)) ∧
         ∀ (u u' : R) (pth : r.PIdx (List.finRange (K.ng σ + 2))),
-          K.code.IsGaMB t univ (A.gate σ p (lab (r.pOut (List.finRange (K.ng σ + 2)) s pth)))
+          K.code.IsGaMB t univ (A'.gate σ p (lab (r.pOut (List.finRange (K.ng σ + 2)) s pth)))
             ((EnvSlice.esl u u' (r.pOp (List.finRange (K.ng σ + 2)) s pth)).submatrix
-              (Equiv.curry (Fin (A.ar σ)) W Lb).symm (Equiv.curry (Fin (A.ar σ)) W Lb).symm) 0) :
+              (Equiv.curry (Fin (A'.ar σ)) W Lb).symm (Equiv.curry (Fin (A'.ar σ)) W Lb).symm) 0) :
     K.GadFT0 t σ p := by
   classical
   intro R _ _ r hloc s ρ hρ
   obtain ⟨lab, hfin, hG⟩ := h r hloc s
   rw [show (fun o => K.fin σ ((K.gadC σ p).runMem (List.finRange (K.ng σ + 2)) s o)) =
-      fun o => A.vis σ (lab o) from funext fun o => (hfin o).symm]
+      fun o => A'.vis σ (lab o) from funext fun o => (hfin o).symm]
   have hρ' : ∑ b ∈ univ, ρ b + 0 ≤ t := by simpa using hρ
-  set α := (Equiv.prodAssoc (Fin (A.ar σ) → Lb) (Fin (A.ar σ) → Rb) R).symm
-  set V := gd K.code (Equiv.refl (Fin (A.ar σ) × W)) ⊗ₖ (1 : Matrix R R ℂ)
+  set α := (Equiv.prodAssoc (Fin (A'.ar σ) → Lb') (Fin (A'.ar σ) → Rb) R).symm
+  set V := gd K.code (Equiv.refl (Fin (A'.ar σ) × W)) ⊗ₖ (1 : Matrix R R ℂ)
   set N := fun pth => r.pOp (List.finRange (K.ng σ + 2)) s pth
-  set Pin := (1 : Matrix (Fin (A.ar σ) → Lb) (Fin (A.ar σ) → Lb) ℂ) ⊗ₖ
-    K.code.gFilt (univ : Finset (Fin (A.ar σ))) ρ
-  set Pout := (1 : Matrix (Fin (A.ar σ) → Lb) (Fin (A.ar σ) → Lb) ℂ) ⊗ₖ
-    K.code.gFilt (univ : Finset (Fin (A.ar σ))) (fun _ => ∑ c, ρ c)
+  set Pin := (1 : Matrix (Fin (A'.ar σ) → Lb') (Fin (A'.ar σ) → Lb') ℂ) ⊗ₖ
+    K.code.gFilt (univ : Finset (Fin (A'.ar σ))) ρ
+  set Pout := (1 : Matrix (Fin (A'.ar σ) → Lb') (Fin (A'.ar σ) → Lb') ℂ) ⊗ₖ
+    K.code.gFilt (univ : Finset (Fin (A'.ar σ))) (fun _ => ∑ c, ρ c)
   have hgdec : ∀ pth, K.gdec (N pth) = (V * N pth * Vᴴ).submatrix α α := fun _ => rfl
-  have hPin : (1 : Matrix (Fin (A.ar σ) → Lb) (Fin (A.ar σ) → Lb) ℂ) ⊗ₖ
+  have hPin : (1 : Matrix (Fin (A'.ar σ) → Lb') (Fin (A'.ar σ) → Lb') ℂ) ⊗ₖ
       (K.code.gFilt univ ρ ⊗ₖ (1 : Matrix R R ℂ)) =
       (Pin ⊗ₖ (1 : Matrix R R ℂ)).submatrix α α :=
     (kronecker_assoc' _ _ _).symm
-  have hPout : (1 : Matrix (Fin (A.ar σ) → Lb) (Fin (A.ar σ) → Lb) ℂ) ⊗ₖ
+  have hPout : (1 : Matrix (Fin (A'.ar σ) → Lb') (Fin (A'.ar σ) → Lb') ℂ) ⊗ₖ
       (K.code.gFilt univ (fun _ => ∑ c, ρ c) ⊗ₖ (1 : Matrix R R ℂ)) =
       (Pout ⊗ₖ (1 : Matrix R R ℂ)).submatrix α α :=
     (kronecker_assoc' _ _ _).symm
   have hc : ∀ pth (u u' : R), ∃ Y, EnvSlice.esl u u' (V * N pth * Vᴴ * (Pin ⊗ₖ 1)) =
-      A.gate σ p (lab (r.pOut (List.finRange (K.ng σ + 2)) s pth)) ⊗ₖ Y := fun pth u u' => by
+      A'.gate σ p (lab (r.pOut (List.finRange (K.ng σ + 2)) s pth)) ⊗ₖ Y := fun pth u u' => by
     rw [EnvSlice.esl_mul_kron_one, esl_gd_conj]
     exact (hG u u' pth).gcp ρ hρ'
   choose Y hY using hc
-  refine gadIdeal_of_kraus (A.gate_proj σ p) (A.vis σ) ?_ ?_
+  refine gadIdeal_of_kraus (A'.gate_proj σ p) (A'.vis σ) ?_ ?_
     (K.sum_conjTranspose_gdec_mul _ (r.sum_pOp_conjTranspose_mul _ s))
     (fun pth => Matrix.of fun x y => Y pth x.2 y.2 x.1 y.1) (fun pth => ?_) (fun pth => ?_)
   · rw [IsHermitian, conjTranspose_kronecker, (K.code.gFilt_isHermitian _ _).eq,

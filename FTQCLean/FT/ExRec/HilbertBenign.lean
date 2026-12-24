@@ -395,42 +395,39 @@ theorem gadIn_faultsIn {Φ : Finset (Site n Lk Le Lg)} {j : Fin (n + 2)} {cut : 
   exact ⟨fun h => h.1,
     fun h => ⟨h, (Λ.W.inExRec_gad (Le := Le) (Lg := fun _ => Lg) j cut j a).mpr rfl⟩⟩
 
+/-- **An exRec good for the sharper criterion has few faults** block by block, and conversely. -/
+theorem Layout.not_outBad_iff_fewFaults [DecidableEq B] {t : ℕ} {Φ : Finset (Site n Lk Le Lg)}
+    {j : Fin (n + 2)} {cut : Lk → Bool} :
+    ¬ Λ.outBad t j cut (Λ.W.faultsIn Φ j cut) ↔ Λ.FewFaults Φ t j cut := by
+  have h1 : ∑ k with Λ.W.cons k = j, (ecIn (Λ.W.faultsIn Φ j cut) k).card =
+      ∑ b ∈ Λ.blk j, Λ.leadFaults Φ j b := by
+    rw [Λ.sum_leadFaults]
+    exact sum_congr rfl fun k hk => by rw [ecIn_faultsIn (Or.inl (mem_filter.1 hk).2)]
+  have h2 : ((univ.filter fun k => Λ.W.prod k = j ∧ cut k = false).sup
+      fun k => (ecIn (Λ.W.faultsIn Φ j cut) k).card) =
+        (univ.filter fun k => Λ.W.prod k = j ∧ cut k = false).sup fun k => (ecFaults Φ k).card :=
+    sup_congr rfl fun k hk => by rw [ecIn_faultsIn (Or.inr (mem_filter.1 hk).2)]
+  rw [Layout.outBad, h1, h2, gadIn_faultsIn, Layout.FewFaults, not_le, Nat.lt_succ_iff]
+  constructor
+  · refine fun h => ⟨by omega, fun k hk hc => le_trans ?_ h⟩
+    exact Nat.add_le_add_left (le_sup (f := fun k => (ecFaults Φ k).card)
+      (mem_filter.2 ⟨mem_univ _, hk, hc⟩)) _
+  · rintro ⟨h, h'⟩
+    have := Finset.sup_le (s := univ.filter fun k => Λ.W.prod k = j ∧ cut k = false)
+      (f := fun k => (ecFaults Φ k).card)
+      (a := t - (∑ b ∈ Λ.blk j, Λ.leadFaults Φ j b + (gadFaults Φ j).card)) fun k hk => by
+        have := h' k (mem_filter.1 hk).2.1 (mem_filter.1 hk).2.2
+        omega
+    omega
+
 /-- **The sharper criterion is weaker than Definition 14.4**: an exRec bad for it has at least
 `t + 1` faults. -/
 theorem Layout.countBad_of_outBad {t : ℕ} {Φ : Finset (Site n Lk Le Lg)} {j : Fin (n + 2)}
     {cut : Lk → Bool} (h : Λ.outBad t j cut (Λ.W.faultsIn Φ j cut)) :
     t + 1 ≤ (Λ.W.faultsIn Φ j cut).card := by
-  set ins := univ.filter fun k => Λ.W.cons k = j
-  set outs := univ.filter fun k => Λ.W.prod k = j ∧ cut k = false
-  have hdisj : Disjoint ins outs := by
-    rw [Finset.disjoint_left]
-    intro k hk hk'
-    have h1 := (Finset.mem_filter.1 hk).2
-    have h2 := (Finset.mem_filter.1 hk').2.1
-    have := Λ.prod_lt_cons k
-    rw [h1, h2] at this
-    exact lt_irrefl _ this
-  have hsum := Λ.W.sum_card_le_card_faultsIn (Φ := Φ) (cut := cut) (ins ∪ outs)
-    (fun k => ecFaults Φ k) (gadFaults Φ j)
-    (fun k hk => by
-      rcases Finset.mem_union.1 hk with hk | hk
-      · exact Or.inl (Finset.mem_filter.1 hk).2
-      · exact Or.inr (Finset.mem_filter.1 hk).2)
-    (fun k _ a ha => (Finset.mem_filter.1 ha).2) (fun a ha => (Finset.mem_filter.1 ha).2)
-  rw [Finset.sum_union hdisj] at hsum
-  have h1 : ∑ k ∈ ins, (ecIn (Λ.W.faultsIn Φ j cut) k).card = ∑ k ∈ ins, (ecFaults Φ k).card :=
-    sum_congr rfl fun k hk => by rw [ecIn_faultsIn (Or.inl (mem_filter.1 hk).2)]
-  have h3 : (outs.sup fun k => (ecIn (Λ.W.faultsIn Φ j cut) k).card) ≤
-      ∑ k ∈ outs, (ecFaults Φ k).card := by
-    refine Finset.sup_le fun k hk => ?_
-    rw [ecIn_faultsIn (Or.inr (mem_filter.1 hk).2)]
-    exact Finset.single_le_sum (f := fun k => (ecFaults Φ k).card) (fun _ _ => Nat.zero_le _) hk
-  have h4 : (gadIn (Λ.W.faultsIn Φ j cut) j).card = (gadFaults Φ j).card := by
-    rw [gadIn_faultsIn]
-  change t + 1 ≤ ∑ k ∈ ins, (ecIn (Λ.W.faultsIn Φ j cut) k).card +
-    (gadIn (Λ.W.faultsIn Φ j cut) j).card +
-      outs.sup (fun k => (ecIn (Λ.W.faultsIn Φ j cut) k).card) at h
-  omega
+  classical
+  by_contra h'
+  exact Layout.not_outBad_iff_fewFaults.2 (Layout.fewFaults_of_card_le (by omega)) h
 
 end Criterion
 
@@ -451,110 +448,8 @@ most `t` is correct for \*-decoding. This is what the chain (14.9)–(14.14) use
 the GPP bounds every output block by the input faults plus the gadget faults, and the ECCP of the
 trailing EC gadget of an output block only involves that block. -/
 theorem mbSim_correct_outBad (hfed : Λ.Fed) :
-    (Q.mbSim C Λ t Le Lg).Correct (Λ.outBad t) := by
-  intro Φ r j cut hgood
-  have hgood' : ∑ k ∈ univ.filter (fun k => Λ.W.cons k = j), (ecFaults Φ k).card +
-      (gadFaults Φ j).card +
-        (univ.filter fun k => Λ.W.prod k = j ∧ cut k = false).sup
-          (fun k => (ecFaults Φ k).card) ≤ t := by
-    have h1 : ∑ k ∈ univ.filter (fun k => Λ.W.cons k = j),
-        (ecIn (Λ.W.faultsIn Φ j cut) k).card =
-          ∑ k ∈ univ.filter (fun k => Λ.W.cons k = j), (ecFaults Φ k).card :=
-      sum_congr rfl fun k hk => by rw [ecIn_faultsIn (Or.inl (mem_filter.1 hk).2)]
-    have h3 : ((univ.filter fun k => Λ.W.prod k = j ∧ cut k = false).sup
-        fun k => (ecIn (Λ.W.faultsIn Φ j cut) k).card) =
-          (univ.filter fun k => Λ.W.prod k = j ∧ cut k = false).sup
-            (fun k => (ecFaults Φ k).card) :=
-      sup_congr rfl fun k hk => by rw [ecIn_faultsIn (Or.inr (mem_filter.1 hk).2)]
-    have h := hgood
-    simp only [Layout.outBad, not_le] at h
-    rw [h1, h3, gadIn_faultsIn] at h
-    omega
-  set S := Λ.blk j with hS
-  set ins := univ.filter fun k => Λ.W.cons k = j with hins
-  set outs := univ.filter fun k => Λ.W.prod k = j ∧ cut k = false with houts
-  set sk : Lk → ℕ := fun k => (ecFaults Φ k).card with hsk
-  set ρ : B → ℕ := fun b => ∑ k ∈ ins with Λ.lblk k = b, sk k with hρ
-  set s := (gadFaults Φ j).card with hs
-  have hout_le : ∀ k ∈ outs, sk k ≤ outs.sup sk := fun k hk => le_sup (f := sk) hk
-  have hρsum : ∑ b ∈ S, ρ b = ∑ k ∈ ins, sk k :=
-    Finset.sum_fiberwise_of_maps_to (fun k hk => by
-      have := Λ.lblk_cons k
-      rwa [(Finset.mem_filter.1 hk).2] at this) sk
-  have hsk_le : ∀ k ∈ ins, sk k ≤ t := fun k hk => by
-    have := Finset.single_le_sum (fun k _ => Nat.zero_le (sk k)) hk
-    change ∑ k ∈ ins, sk k + s + outs.sup sk ≤ t at hgood'
-    omega
-  -- the input link of a block
-  have hρk : ∀ k, Λ.W.cons k = j → ρ (Λ.lblk k) = sk k := by
-    intro k hk
-    change ∑ k' ∈ ins with Λ.lblk k' = Λ.lblk k, sk k' = sk k
-    have hmem : k ∈ ins.filter fun k' => Λ.lblk k' = Λ.lblk k :=
-      Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _, hk⟩, rfl⟩
-    refine Finset.sum_eq_single_of_mem k hmem fun k' hk' hne => ?_
-    exfalso
-    obtain ⟨hk'1, hk'2⟩ := Finset.mem_filter.1 hk'
-    exact Λ.lblk_ne_of_live (Λ.live_of_cons_eq (Finset.mem_filter.1 hk'1).2)
-      (Λ.live_of_cons_eq hk) hne hk'2
-  -- the filters of the leading EC gadgets
-  refine ⟨Q.gFilt S ρ, fun k => place1 (Λ.lblk k)
-      (Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (sk k)) * Q.D),
-    Q.gFilt_isHermitian S ρ, Q.gFilt_mul_self S ρ, fun _ => ?_, fun k hk => ⟨?_, ?_, ?_⟩,
-    fun hj0 σ hσ => ?_, fun a => ?_⟩
-  · change Q.gFilt S ρ * Q.synZeroG B = Q.synZeroG B
-    rw [synZeroG, Matrix.mul_vecMulVec, gFilt_mulVec_single]
-  · rw [IsHermitian, place1_conjTranspose]
-    congr 1
-    rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_kronecker,
-      conjTranspose_one, (Q.filt_isHermitian _).eq, Matrix.mul_assoc]
-  · exact isSupportedOn_place1 _ _
-  · intro a
-    obtain ⟨N, hN, hEC⟩ := (r.ec_adm k).2 a
-    rw [hN, place1_mul]
-    congr 1
-    have hk' : k ∈ ins := Finset.mem_filter.2 ⟨Finset.mem_univ _, hk⟩
-    have h := hEC.ecrp (hsk_le k hk')
-    calc Q.Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (sk k)) * Q.D * N
-        = Q.Dᴴ * (((1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt (sk k)) * (Q.D * N * Q.Dᴴ)) * Q.D := by
-          simp only [Matrix.mul_assoc, Q.D_isometry, Matrix.mul_one]
-      _ = N := by
-          rw [h]
-          simp only [← Matrix.mul_assoc, Q.D_isometry, Matrix.one_mul]
-          rw [Matrix.mul_assoc, Q.D_isometry, Matrix.mul_one]
-  · have hQ : StripSim.inProj C j = 1 := by simp [StripSim.inProj, hj0]
-    rw [hQ]
-    change ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ piKron fun b =>
-      if b ∈ S then Q.filt (ρ b) else 1) * (Q.gDec B * σ * (Q.gDec B)ᴴ) = _
-    refine one_kronecker_gFilt_mul_eq (fun b => Q.filt (ρ b)) fun b hb => ?_
-    obtain ⟨k, hk, hkb⟩ := hfed j hj0 b hb
-    have h1 := congrArg (fun Z => Q.gDec B * Z * (Q.gDec B)ᴴ) (hσ k hk)
-    simp only at h1
-    rw [gDec_conj_mul, gDec_conj_place1_filter] at h1
-    rw [← hkb, hρk k hk]
-    exact h1
-  · rcases a with ⟨a₁, a₂⟩
-    obtain ⟨K, hK, hKc⟩ := listK_op_eq r outs (fun k hk k' hk' hkk' =>
-      Λ.lblk_inj k k' ((Finset.mem_filter.1 hk).2.1.trans (Finset.mem_filter.1 hk').2.1.symm)
-        hkk') a₂
-    have hG := (r.gad_adm j).2 a₁
-    have hρsum' : ∑ b ∈ Λ.blk j, ρ b = ∑ k ∈ ins, sk k := hρsum
-    have hg : ∑ k ∈ ins, sk k + s + outs.sup sk ≤ t := hgood'
-    have hr : ∑ b ∈ Λ.blk j, ρ b + s ≤ t := by omega
-    obtain ⟨A, hA⟩ := Q.rect_correct hG hr K fun c => by
-      rcases hKc c with h | ⟨k, hk, hkc, hE⟩
-      · exact Or.inl h
-      · refine Or.inr ⟨?_, sk k, ?_, hE⟩
-        · rw [← hkc]
-          have := Λ.lblk_prod k
-          rwa [(Finset.mem_filter.1 hk).2.1] at this
-        · have := hout_le k hk
-          omega
-    refine ⟨A, ?_⟩
-    change Q.gDec B * ((r.listK outs).op a₂ * (r.gad j).op a₁) * (Q.gDec B)ᴴ *
-      (StripSim.inProj C j ⊗ₖ Q.gFilt (Λ.blk j) ρ) = _
-    rw [hK, ← Matrix.one_mul (StripSim.inProj C j), ← Matrix.mul_one (Q.gFilt (Λ.blk j) ρ),
-      mul_kronecker_mul, ← Matrix.mul_assoc, hA, ← mul_kronecker_mul, Matrix.mul_one,
-      Matrix.one_mul]
+    (Q.mbSim C Λ t Le Lg).Correct (Λ.outBad t) :=
+  Q.mbSim_correct_of_fewFaults C Λ hfed fun _ _ _ => Layout.not_outBad_iff_fewFaults.1
 
 variable {Q C Λ}
 
