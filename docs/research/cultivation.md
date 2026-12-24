@@ -34,6 +34,23 @@ data as an operator on `Cᶜ`, or as such an operator times `M`. The code detect
 
 The gadget is not fault tolerant in the sense of Shor: few faults can leave many `X` errors.
 
+## Without verification
+
+`VerifiedCat.unverified_two_faults` (`FTQCLean/FT/VerifiedCat/Unverified.lean`): the same circuit
+without verified parities, with real `T` gates, on any self-dual doubly even code with one logical
+qubit and `n` odd. For some order of growth of the cat, two faults let a wrong state pass, at every
+distance. `VerifiedCat.unverified_harmful` is the general count, `1 + |L \ P|` faults. This is
+Lemma 5 of arXiv:2611.24852 in circuit form; the paper describes the example with two faults in
+words. The order is chosen for the attack; other orders may do better.
+
+## The cost of postselection
+
+`PostselectionCost.attempts_ge` (`FTQCLean/FT/PostselectionCost.lean`): if a protocol ends by
+postselecting on the checks of a code (weight at most `w`, at most `Δ` checks at a qubit) after one
+layer of independent `X` errors of rate `p`, the expected number of attempts is at least
+`(1/ε)^c`, `c = p / (w² Δ log(1/p))`. This is an elementary bound for a simple model, in which only
+the last layer has noise. No matching protocol and no crossover with distillation are proved.
+
 ## Relation to earlier work
 
 * The gauging papers ask for a graph with Cheeger constant at least 1 (arXiv:2410.02213, Theorem on

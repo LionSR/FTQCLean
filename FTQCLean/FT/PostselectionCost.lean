@@ -16,14 +16,14 @@ reaching an output error `ε` in this way at a fixed physical error rate `p`.
 suffers an `X` error independently with probability `p`, and then measures the `Z` checks, given by
 their supports `F`, and keeps the run only if all are satisfied. Every check has at most `w`
 qubits, every qubit is in at least one and at most `Δ` checks. Some error pattern `L` that satisfies
-all checks gives a wrong output (an `X` logical operator). All the earlier steps are left out;
-they can only lower the probability of acceptance of a run that starts at the beginning.
+all checks gives a wrong output (an `X` logical operator). All the earlier steps are taken to be
+perfect, and the checks to be measured without error.
 
 **Result.** The probability of acceptance is at most `(1 - p)^{n / (w² Δ)}`
-(`PostselectionCost.accept_le`), and the error of an accepted output is at least `p^n`
+(`PostselectionCost.accept_le`). The error of an accepted output is at least `p^n`
 (`PostselectionCost.pow_le_error`). Hence the expected number of attempts for one output is at least
-`(1 / ε)^c` with `c = p / (w² Δ log (1 / p))` (`PostselectionCost.attempts_ge`). At fixed `p` this is
-a power of `1 / ε`, whatever the size and the distance of the code, while distillation needs a
+`(1 / ε)^c` with `c = p / (w² Δ log (1 / p))` (`PostselectionCost.attempts_ge`). At fixed `p` this
+is a power of `1 / ε`, whatever the size and the distance of the code, while distillation needs a
 number of noisy inputs that is polynomial in `log (1 / ε)` (S. Bravyi and A. Kitaev,
 arXiv:quant-ph/0403025; not used here). The exponent `c` is small, of order `p / log (1 / p)`, so
 the bound does not contradict that cultivation is cheap at the error rates in use.
@@ -101,7 +101,8 @@ theorem accept_le_of_disjoint {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1 / 2) {F D 
     · rfl
     · intro f hf g hg hfg
       exact (hdis (hT hf) (hT hg) hfg).mono Finset.inter_subset_right Finset.inter_subset_right
-  have h1 : accept p F ≤ ∑ e : Finset ι, weight p e * ∏ f ∈ D, ((-1) ^ (e ∩ f).card / 2 + 1 / 2) := by
+  have h1 : accept p F ≤
+      ∑ e : Finset ι, weight p e * ∏ f ∈ D, ((-1) ^ (e ∩ f).card / 2 + 1 / 2) := by
     rw [accept, Finset.sum_filter]
     refine Finset.sum_le_sum fun e _ => ?_
     split_ifs with h
@@ -131,7 +132,7 @@ theorem accept_le_of_disjoint {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1 / 2) {F D 
     simp only [id, div_eq_mul_one_div ((1 - 2 * p) ^ _), Finset.prod_mul_distrib]
     ring
   rw [h2, ← Finset.prod_const]
-  refine Finset.prod_le_prod (fun f _ => ?_) fun f hf => ?_
+  refine Finset.prod_le_prod₀ (fun f _ => ?_) fun f hf => ?_
   · have : 0 ≤ (1 - 2 * p) ^ f.card := pow_nonneg (by linarith) _
     linarith
   · have h4 : (1 - 2 * p) ^ f.card ≤ 1 - 2 * p :=
@@ -232,7 +233,8 @@ theorem attempts_ge {p : ℝ} (hp : 0 < p) (hp1 : p ≤ 1 / 2) (F : Finset (Fins
   have hc0 : 0 ≤ c := div_nonneg hp.le (mul_pos hK hlog).le
   have hpn : 0 < p ^ Fintype.card ι := pow_pos hp _
   have h1 : (1 / error p F bad) ^ c ≤ (1 / p ^ Fintype.card ι) ^ c :=
-    Real.rpow_le_rpow (by positivity) (one_div_le_one_div_of_le hpn herr) hc0
+    Real.rpow_le_rpow (one_div_nonneg.2 (hpn.le.trans herr))
+      (one_div_le_one_div_of_le hpn herr) hc0
   have h2 : (1 / p ^ Fintype.card ι) ^ c = Real.exp (p * Fintype.card ι / (w ^ 2 * Δ : ℕ)) := by
     rw [Real.rpow_def_of_pos (by positivity), ← one_div_pow, Real.log_pow, hc]
     congr 1
@@ -244,7 +246,7 @@ theorem attempts_ge {p : ℝ} (hp : 0 < p) (hp1 : p ≤ 1 / 2) (F : Finset (Fins
   have h4 : (1 - p) ^ m ≤ Real.exp (-(p * m)) := by
     calc (1 - p) ^ m ≤ Real.exp (-p) ^ m :=
           pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (-p)]) _
-      _ = Real.exp (-(p * m)) := by rw [← Real.exp_nat_mul]; ring_nf
+      _ = Real.exp (-(p * m)) := by rw [← Real.exp_natCast_mul]; ring_nf
   rw [h2] at h1
   refine h1.trans ((Real.exp_le_exp.2 h3).trans ?_)
   rw [le_div_iff₀ hA]
