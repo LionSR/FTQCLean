@@ -1950,6 +1950,7 @@ import FTQCLean.FT.UniversalityGeneral
 import FTQCLean.Quantum.Channel.DiamondBounds
 import FTQCLean.Clifford.QuditGenerationAll
 import FTQCLean.FT.AncillaFactory
+import FTQCLean.FT.AncillaFactoryNoise
 import FTQCLean.FT.HilbertGadgets
 import FTQCLean.FT.HilbertLift
 import FTQCLean.FT.UpperBounds
