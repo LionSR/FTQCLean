@@ -351,6 +351,26 @@ theorem ofCheck_rotHX_transpose_eq_bot (m : ℕ) :
   rw [Submodule.eq_bot_iff]
   intro u hu
   rw [LinearCode.mem_ofCheck] at hu
+  -- qubit `(r, c)` determines `u` on check `(a, j)` once `u` vanishes on the other checks there
+  have key : ∀ (r c : Fin (2 * m + 1)) (a : Fin (2 * m + 2)) (j : Fin m),
+      (r.val = a.val ∨ r.val + 1 = a.val) →
+      (c.val = 2 * j.val + (a.val + 1) % 2 ∨ c.val = 2 * j.val + (a.val + 1) % 2 + 1) →
+      (∀ (a' : Fin (2 * m + 2)) (j' : Fin m), (r.val = a'.val ∨ r.val + 1 = a'.val) →
+        (c.val = 2 * j'.val + (a'.val + 1) % 2 ∨ c.val = 2 * j'.val + (a'.val + 1) % 2 + 1) →
+        ¬(a'.val = a.val ∧ j'.val = j.val) → u (a', j') = 0) → u (a, j) = 0 := by
+    intro r c a j hr hc hother
+    have heq := congrFun hu (r, c)
+    simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Pi.zero_apply] at heq
+    rw [Finset.sum_eq_single (a, j)] at heq
+    · simpa [rotHX_apply, rotXRowInd, rotXColInd, hr, hc] using heq
+    · rintro ⟨a', j'⟩ _ hne
+      by_cases hr' : r.val = a'.val ∨ r.val + 1 = a'.val
+      · by_cases hc' : c.val = 2 * j'.val + (a'.val + 1) % 2 ∨
+            c.val = 2 * j'.val + (a'.val + 1) % 2 + 1
+        · rw [hother a' j' hr' hc' fun h => hne (Prod.ext (Fin.ext h.1) (Fin.ext h.2)), mul_zero]
+        · simp [rotHX_apply, rotXColInd, hc']
+      · simp [rotHX_apply, rotXRowInd, hr']
+    · exact fun hmem => absurd (Finset.mem_univ _) hmem
   have hzero : ∀ (j : ℕ) (hj : j < m) (a : Fin (2 * m + 2)), u (a, ⟨j, hj⟩) = 0 := by
     intro j
     induction j using Nat.strong_induction_on with
@@ -358,65 +378,17 @@ theorem ofCheck_rotHX_transpose_eq_bot (m : ℕ) :
       intro hj
       have hodd : ∀ a : Fin (2 * m + 2), a.val % 2 = 1 → u (a, ⟨j, hj⟩) = 0 := by
         intro a ha
-        let r : Fin (2 * m + 1) := ⟨a.val - 1, by omega⟩
-        let c : Fin (2 * m + 1) := ⟨2 * j, by omega⟩
-        have heq := congrFun hu (r, c)
-        simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Pi.zero_apply] at heq
-        rw [Finset.sum_eq_single (a, ⟨j, hj⟩)] at heq
-        · have h1 : rotHX m (a, ⟨j, hj⟩) (r, c) = 1 := by
-            simp only [rotHX_apply, rotXRowInd, rotXColInd, r, c]
-            have h1a : a.val - 1 = a.val ∨ a.val - 1 + 1 = a.val := by omega
-            have h1b : (a.val + 1) % 2 = 0 := by omega
-            simp [h1a, h1b]
-          simpa [h1] using heq
-        · rintro ⟨a', j'⟩ _ hne
-          by_cases hval : rotHX m (a', j') (r, c) = 0
-          · simp [hval]
-          · simp only [rotHX_apply, mul_eq_zero, not_or] at hval
-            have hr' : r.val = a'.val ∨ r.val + 1 = a'.val := by
-              by_contra h; exact hval.1 (by simp [rotXRowInd, h])
-            have hc' : c.val = 2 * j'.val + (a'.val + 1) % 2 ∨
-                c.val = 2 * j'.val + (a'.val + 1) % 2 + 1 := by
-              by_contra h; exact hval.2 (by simp [rotXColInd, h])
-            dsimp only [r, c] at hr' hc'
-            rcases hr' with hre | hro
-            · have hjlt : j'.val < j := by omega
-              rw [ih j'.val hjlt j'.isLt a', mul_zero]
-            · exfalso
-              have ha' : a' = a := Fin.ext (by omega)
-              have hj' : j' = ⟨j, hj⟩ := Fin.ext (by dsimp; omega)
-              exact hne (Prod.ext ha' hj')
-        · intro hmem; exact absurd (Finset.mem_univ _) hmem
+        refine key ⟨a.val - 1, by omega⟩ ⟨2 * j, by omega⟩ a ⟨j, hj⟩ (by dsimp only; omega)
+          (by dsimp only; omega) fun a' j' hr hc hne => ?_
+        dsimp only at hr hc hne
+        exact ih j'.val (by omega) j'.isLt a'
       intro a
       rcases Nat.mod_two_eq_zero_or_one a.val with heven | hodd'
-      · let r : Fin (2 * m + 1) := ⟨a.val, by omega⟩
-        let c : Fin (2 * m + 1) := ⟨2 * j + 1, by omega⟩
-        have heq := congrFun hu (r, c)
-        simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Pi.zero_apply] at heq
-        rw [Finset.sum_eq_single (a, ⟨j, hj⟩)] at heq
-        · have h1 : rotHX m (a, ⟨j, hj⟩) (r, c) = 1 := by
-            simp only [rotHX_apply, rotXRowInd, rotXColInd, r, c]
-            have h1b : (a.val + 1) % 2 = 1 := by omega
-            simp [h1b]
-          simpa [h1] using heq
-        · rintro ⟨a', j'⟩ _ hne
-          by_cases hval : rotHX m (a', j') (r, c) = 0
-          · simp [hval]
-          · simp only [rotHX_apply, mul_eq_zero, not_or] at hval
-            have hr' : r.val = a'.val ∨ r.val + 1 = a'.val := by
-              by_contra h; exact hval.1 (by simp [rotXRowInd, h])
-            have hc' : c.val = 2 * j'.val + (a'.val + 1) % 2 ∨
-                c.val = 2 * j'.val + (a'.val + 1) % 2 + 1 := by
-              by_contra h; exact hval.2 (by simp [rotXColInd, h])
-            dsimp only [r, c] at hr' hc'
-            rcases hr' with hre | hro
-            · exfalso
-              have ha' : a' = a := Fin.ext (by omega)
-              have hj' : j' = ⟨j, hj⟩ := Fin.ext (by dsimp; omega)
-              exact hne (Prod.ext ha' hj')
-            · have hj'eq : j' = ⟨j, hj⟩ := Fin.ext (by dsimp only; omega)
-              rw [hj'eq, hodd a' (by omega), mul_zero]
-        · intro hmem; exact absurd (Finset.mem_univ _) hmem
+      · refine key ⟨a.val, by omega⟩ ⟨2 * j + 1, by omega⟩ a ⟨j, hj⟩ (Or.inl rfl)
+          (by dsimp only; omega) fun a' j' hr hc hne => ?_
+        dsimp only at hr hc hne
+        obtain rfl : j' = ⟨j, hj⟩ := Fin.ext (by dsimp only; omega)
+        exact hodd a' (by dsimp only at hc hne; omega)
       · exact hodd a hodd'
   funext ⟨a, j⟩
   exact hzero j.val j.isLt a
