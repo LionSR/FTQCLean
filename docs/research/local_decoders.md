@@ -68,7 +68,7 @@ window of radius `6R` with `3R` rounds of union-find growth, `R = 3D (log₂ L +
   on `n`, the state after `n` rounds at `x` depends on the syndrome within `n` hops of `x`.
 * If `y` is within `n` hops but at distance `ℓ ≥ 2n`, a path with the fewest hops enters every final
   cluster once. The local primal–dual count, done for every final cluster separately, gives a
-  connected set of `ℓ` edges with at least `ℓ/14` faults.
+  connected set of `ℓ` edges with at least `ℓ/10` faults.
 * So the windows suffice except with probability `L^D r^R`. The naive bound for the radius,
   rounds times cluster size, would give only `log² L`.
 

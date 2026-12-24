@@ -96,7 +96,7 @@ theorem exists_witness_of_window {R : ℕ} (hR : 1 ≤ R)
     (h : windowCorr D L R (relBd ends noOpen z) ≠
       UnionFind.Automaton.ufCorr ends noOpen (number D L) (relBd ends noOpen z) ∅) :
     ∃ T : Finset ((Fin D → ZMod L) × Fin D), R + 1 ≤ #T ∧
-      (edgeGraph ends noOpen).IsConnectedFinset T ∧ #T ≤ 14 * #(T ∩ faults z ∅) := by
+      (edgeGraph ends noOpen).IsConnectedFinset T ∧ #T ≤ 10 * #(T ∩ faults z ∅) := by
   by_cases hr : rounds ends noOpen z ∅ ≤ 3 * R
   · obtain ⟨e, he⟩ := Function.ne_iff.1 h
     have hhop : ¬ ∀ y, Hop ends (ufErasure ends noOpen (relBd ends noOpen z) ∅) (3 * R)
@@ -138,13 +138,13 @@ theorem relBd_ufCorr (Φ : Finset ((Fin D → ZMod L) × Fin D)) :
 
 open Classical in
 /-- **Local decoding in mean time `O(log L)`.** Let the faults be local stochastic with rate
-`p ≤ q^14`, where `16 e D q ≤ 1`. For the family `windowed D L t`, local with windows of radius `t`,
+`p ≤ q^10`, where `16 e D q ≤ 1`. For the family `windowed D L t`, local with windows of radius `t`,
 there is a time `τ Φ` such that from this time on the correction does not change and has the right
 syndrome; `τ` has mean at most `18 D (log₂ L + 1) + 1`; and the residual error winds around
 the torus with probability at most `L^D (8 e D q)^L`. -/
 theorem windowed_bounds (hD : 0 < D) (hL : 2 ≤ L) {w : Finset ((Fin D → ZMod L) × Fin D) → ℝ}
     {p q : ℝ} (h : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hq0 : 0 ≤ q)
-    (hpq : p ≤ q ^ 14) (hq : 16 * Real.exp 1 * D * q ≤ 1) :
+    (hpq : p ≤ q ^ 10) (hq : 16 * Real.exp 1 * D * q ≤ 1) :
     ∃ τ : Finset ((Fin D → ZMod L) × Fin D) → ℕ,
       (∀ Φ n, τ Φ ≤ n → Valid ends noOpen (windowed D L n) Φ ∧
         windowed D L n (relBd ends noOpen (chi Φ)) =
@@ -164,7 +164,7 @@ theorem windowed_bounds (hD : 0 < D) (hL : 2 ≤ L) {w : Finset ((Fin D → ZMod
   have hq1 : q ≤ 1 := by
     have h1 : (1 : ℝ) ≤ 16 * Real.exp 1 * D := by nlinarith
     nlinarith
-  have hpq8 : p ≤ q ^ 8 := hpq.trans (pow_le_pow_of_le_one hq0 hq1 (by norm_num))
+  have hpq6 : p ≤ q ^ 6 := hpq.trans (pow_le_pow_of_le_one hq0 hq1 (by norm_num))
   have hR1 : 1 ≤ R := by
     rw [hR, radius]
     exact Nat.one_le_iff_ne_zero.2 (by positivity)
@@ -191,7 +191,7 @@ theorem windowed_bounds (hD : 0 < D) (hL : 2 ≤ L) {w : Finset ((Fin D → ZMod
       have hr2 : 8 * Real.exp 1 * D * q ≤ 1 / 2 := by linarith
       refine le_trans (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => h.nonneg Φ)
         (((edgeGraph (ends (D := D) (L := L)) noOpen).prob_exists_fracFaulty_connected_le
-          (M := 14) (by norm_num) hdeg (by omega) (Nat.succ_le_succ (Nat.zero_le R)) h hp0 hq0
+          (M := 10) (by norm_num) hdeg (by omega) (Nat.succ_le_succ (Nat.zero_le R)) h hp0 hq0
           hq1 hpq (by rw [hrr]; linarith)).trans ?_)
       · obtain ⟨T, h1, h2, h3⟩ := exists_witness_of_window hR1 (mem_filter.1 hΦ).2
         rw [faults_chi] at h3
@@ -236,7 +236,7 @@ theorem windowed_bounds (hD : 0 < D) (hL : 2 ≤ L) {w : Finset ((Fin D → ZMod
           linarith
       _ = _ := by rw [hR, radius]; push_cast; ring
   · -- failure: the output is that of the automaton
-    obtain ⟨τ', h1, -, h3⟩ := decoder_bounds hD hL h hp0 hq0 hpq8 hq
+    obtain ⟨τ', h1, -, h3⟩ := decoder_bounds hD hL h hp0 hq0 hpq6 hq
     refine le_of_eq_of_le (sum_congr (filter_congr fun Φ _ => ?_) fun _ _ => rfl) h3
     rw [hout Φ _ le_rfl]
     have h4 := (h1 Φ (max (τ' Φ) (Automaton.settle ends noOpen (number D L) (radius D L)
@@ -247,13 +247,13 @@ theorem windowed_bounds (hD : 0 < D) (hL : 2 ≤ L) {w : Finset ((Fin D → ZMod
 
 open Classical in
 /-- **The optimal mean time of local decoding is of order `log L`.** For every dimension `D ≥ 1` and
-every rate `0 < p ≤ (16 e D)⁻¹⁴` of independent faults there is `c > 0` such that for large `L`
+every rate `0 < p ≤ (16 e D)⁻¹⁰` of independent faults there is `c > 0` such that for large `L`
 
 * every family of decoders `𝒟 t`, local with windows of radius `t`, has mean time at least
   `c log L`, for any choice `τ` of times at which its corrections are valid;
 * some family has mean time at most `18 D (log₂ L + 1) + 1`, with valid corrections, which wind
   around the torus with probability at most `L^D 2^(-L)`. -/
-theorem theta_log (hD : 0 < D) {p : ℝ} (hp0 : 0 < p) (hp : p ≤ ((16 * Real.exp 1 * D)⁻¹) ^ 14) :
+theorem theta_log (hD : 0 < D) {p : ℝ} (hp0 : 0 < p) (hp : p ≤ ((16 * Real.exp 1 * D)⁻¹) ^ 10) :
     ∃ c : ℝ, 0 < c ∧ ∃ L₀ : ℕ, ∀ (L : ℕ) [NeZero L], L₀ ≤ L →
       (∀ 𝒟 : ℕ → ((Fin D → ZMod L) → F2) → (Fin D → ZMod L) × Fin D → F2,
         (∀ t, IsLocal (window t) (𝒟 t)) →

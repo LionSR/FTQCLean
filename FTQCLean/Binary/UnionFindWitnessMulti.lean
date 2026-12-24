@@ -8,10 +8,10 @@ import FTQCLean.Binary.UnionFindWitness
 /-!
 # Local witnesses for paths through many clusters
 
-`UnionFind.two_mul_card_linked_le` bounds the linked edges around a vector `p` in the growth forest
-by `3 (2 + b) / 2` times the number of nearby errors, where `b` is the number of all boundary
+`UnionFind.card_linked_le` bounds the linked edges around a vector `p` in the growth forest
+by `2 + b` times the number of nearby errors, where `b` is the number of all boundary
 vertices of `p`. Here `b` is only the largest number of boundary vertices of `p` in **one** cluster
-of the final erasure (`two_mul_card_linked_le_of_cluster`). So a path that passes through any number
+of the final erasure (`card_linked_le_of_cluster`). So a path that passes through any number
 of final clusters, entering and leaving each of them once, still has a constant fraction of faults
 in its neighbourhood: `b = 2`.
 
@@ -28,38 +28,29 @@ variable {V E : Type*} [Fintype V] [DecidableEq V] [Fintype E] [DecidableEq E]
 variable {ends : E → V × V} {O : V → Prop} [DecidablePred O]
 variable {z : E → F2} {ε F : Finset E} {C p : E → F2} {P : E → Prop} {Z : Finset E}
 
-open Classical in
-/-- The active clusters after `t` rounds that are left by an edge of `Y`. -/
-noncomputable def activeLeft (ends : E → V × V) (O : V → Prop) (σ : V → F2)
-    (ε Y : Finset E) (t : ℕ) : Finset (Finset V) :=
-  (clusters ends (grownAt ends O σ ε t)).filter fun S =>
-    IsActive O σ S ∧ ∃ e ∈ Y, Crosses ends S e
-
 omit [DecidablePred O] in
-theorem mem_activeLeft {σ : V → F2} {Y : Finset E} {t : ℕ} {S : Finset V} :
-    S ∈ activeLeft ends O σ ε Y t ↔ S ∈ clusters ends (grownAt ends O σ ε t) ∧
-      IsActive O σ S ∧ ∃ e ∈ Y, Crosses ends S e := by simp [activeLeft]
+theorem mem_activeTouched {σ : V → F2} {Y : Finset E} {t : ℕ} {S : Finset V} :
+    S ∈ activeTouched ends O σ ε Y t ↔ S ∈ clusters ends (grownAt ends O σ ε t) ∧
+      IsActive O σ S ∧ ∃ e ∈ Y, Crosses ends S e := by simp [activeTouched]
 
-omit [DecidablePred O] in
-theorem sum_activity_eq_activeLeft (σ : V → F2) (ε Y : Finset E) (t : ℕ) :
-    ∑ e ∈ Y, activity ends O σ ε t e =
-      ∑ S ∈ activeLeft ends O σ ε Y t, #(Y.filter (Crosses ends S)) := by
-  classical
-  have h1 : ∑ e ∈ Y, activity ends O σ ε t e =
-      ∑ S ∈ (clusters ends (grownAt ends O σ ε t)).filter (IsActive O σ),
-        #(Y.filter (Crosses ends S)) := by
-    refine Eq.trans (sum_congr rfl fun e _ => ?_)
-      (sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (fun e S => Crosses ends S e))
-    unfold activity bipartiteAbove
-    rw [filter_filter]
-    congr!
-  rw [h1]
-  refine (sum_subset (fun S hS => ?_) fun S hS hS' => ?_).symm
-  · obtain ⟨h, h', -⟩ := mem_activeLeft.1 hS
-    exact mem_filter.2 ⟨h, h'⟩
-  · obtain ⟨h, h'⟩ := mem_filter.1 hS
-    refine card_eq_zero.2 (filter_eq_empty_iff.2 fun e he hcr => hS' ?_)
-    exact mem_activeLeft.2 ⟨h, h', e, he, hcr⟩
+/-- The growth forest realises every boundary realised in the grown erasure, in particular the
+syndrome of the error. -/
+theorem exists_growthForest_realising (z : E → F2) (ε : Finset E) :
+    ∃ F, IsForest ends O F ∧ F ⊆ ufErasure ends O (relBd ends O z) ε ∧
+      (∀ t, Spans ends O (grownAt ends O (relBd ends O z) ε t)
+        (F ∩ grownAt ends O (relBd ends O z) ε t)) ∧
+      (∀ c ∈ supp (ufErasure ends O (relBd ends O z) ε),
+        ∃ a ∈ supp F, relBd ends O a = relBd ends O c) ∧
+      ∃ C ∈ supp F, relBd ends O C = relBd ends O z := by
+  obtain ⟨F, hF, hFU, hs⟩ := exists_growthForest (ends := ends) (O := O) (relBd ends O z) ε
+  have hreal : ∀ c ∈ supp (ufErasure ends O (relBd ends O z) ε),
+      ∃ a ∈ supp F, relBd ends O a = relBd ends O c := fun c hc => by
+    rw [← grownAt_card] at hc
+    obtain ⟨a, ha, h⟩ := (hs _).2 c hc
+    exact ⟨a, supp_mono inter_subset_left ha, h⟩
+  obtain ⟨c, hc, hcz⟩ := realisable_ufErasure (ends := ends) (O := O) (z := z) ε
+  obtain ⟨C, hC, hCc⟩ := hreal c hc
+  exact ⟨F, hF, hFU, hs, hreal, C, hC, hCc.trans hcz⟩
 
 /-- One round inside the final cluster of `u`. -/
 theorem sum_activity_le_of_cluster (hF : IsForest ends O F)
@@ -74,7 +65,7 @@ theorem sum_activity_le_of_cluster (hF : IsForest ends O F)
     ∑ e ∈ W with (ends e).1 ∈ cluster ends (ufErasure ends O (relBd ends O z) ε) u,
         activity ends O (relBd ends O z) ε t e ≤
       (2 + #(B ∩ cluster ends (ufErasure ends O (relBd ends O z) ε) u)) *
-        #(activeLeft ends O (relBd ends O z) ε
+        #(activeTouched ends O (relBd ends O z) ε
           (W.filter fun e => (ends e).1 ∈ cluster ends (ufErasure ends O (relBd ends O z) ε) u)
           t) := by
   classical
@@ -91,16 +82,16 @@ theorem sum_activity_le_of_cluster (hF : IsForest ends O F)
     ext e
     simp only [hYdef, mem_filter]
     exact ⟨fun h => ⟨h.1.1, h.2⟩, fun h => ⟨⟨h.1, notMem_cluster_of_crosses h.2⟩, h.2⟩⟩
-  have hset : activeLeft ends O σ ε W' t = (touched ends O X Y).filter (IsActive O σ) := by
+  have hset : activeTouched ends O σ ε W' t = (touched ends O X Y).filter (IsActive O σ) := by
     ext S
-    simp only [mem_activeLeft, mem_filter, mem_touched, ← mem_clusters]
+    simp only [mem_activeTouched, mem_filter, mem_touched, ← mem_clusters]
     constructor
     · rintro ⟨h1, h2, e, he, hcr⟩
       have := (Finset.ext_iff.1 (hfil S h1) e).2 (mem_filter.2 ⟨he, hcr⟩)
       exact ⟨⟨h1, h2.1, e, (mem_filter.1 this).1, hcr⟩, h2⟩
     · rintro ⟨⟨h1, -, e, he, hcr⟩, h2⟩
       exact ⟨h1, h2, e, (mem_filter.1 he).1, hcr⟩
-  rw [sum_activity_eq_activeLeft, hset]
+  rw [sum_activity_eq, hset]
   refine le_trans (le_of_eq (sum_congr rfl fun S hS => ?_))
     (round_le hF (hs t) (fun e he => ?_) (fun e he => (mem_filter.1 he).2) (B ∩ K) ?_)
   · obtain ⟨hS, -⟩ := mem_filter.1 hS
@@ -144,9 +135,9 @@ theorem sum_activity_le_of_cluster (hF : IsForest ends O F)
       notMem_cluster_of_crosses hgN⟩, hgN⟩
 
 /-- **The local primal–dual bound with boundary vertices counted per cluster.** As
-`two_mul_card_linked_le`, but the boundary set `B` of `p` may be large, if every cluster of the
+`card_linked_le`, but the boundary set `B` of `p` may be large, if every cluster of the
 final erasure contains at most `b` of its vertices. -/
-theorem two_mul_card_linked_le_of_cluster (hF : IsForest ends O F)
+theorem card_linked_le_of_cluster (hF : IsForest ends O F)
     (hFU : F ⊆ ufErasure ends O (relBd ends O z) ε)
     (hs : ∀ t, Spans ends O (grownAt ends O (relBd ends O z) ε t)
       (F ∩ grownAt ends O (relBd ends O z) ε t))
@@ -156,7 +147,7 @@ theorem two_mul_card_linked_le_of_cluster (hF : IsForest ends O F)
     (hZ : IsUnionOfComponents ends O P Z)
     (hP : ∀ e, Linked ends O (grownAt ends O (relBd ends O z) ε) F C p e → P e)
     (hPz : ∀ e, z e ≠ 0 → P e) :
-    2 * #(linkedIn ends O z ε F C p Z \ ε) ≤ (2 + b) * (3 * #(Z.filter (z · ≠ 0) \ ε)) := by
+    #(linkedIn ends O z ε F C p Z \ ε) ≤ (2 + b) * #(Z.filter (z · ≠ 0) \ ε) := by
   classical
   set σ := relBd ends O z with hσ
   set U := ufErasure ends O σ ε with hU
@@ -164,13 +155,13 @@ theorem two_mul_card_linked_le_of_cluster (hF : IsForest ends O F)
   have hWF : ∀ e ∈ W, e ∈ F := fun e he => (mem_linkedIn.1 he).2.mem_forest hC hp
   -- the activity of one round
   have hround : ∀ t, ∑ e ∈ W, activity ends O σ ε t e ≤
-      (2 + b) * #(activeLeft ends O σ ε W t) := by
+      (2 + b) * #(activeTouched ends O σ ε W t) := by
     intro t
     set 𝒦 := clusters ends U
     have hfib : ∀ e ∈ W, cluster ends U (ends e).1 ∈ 𝒦 := fun e _ => cluster_mem_clusters _ _
     rw [← sum_fiberwise_of_maps_to hfib]
     have hstep : ∀ S ∈ 𝒦, ∑ e ∈ W with cluster ends U (ends e).1 = S, activity ends O σ ε t e ≤
-        (2 + b) * #((activeLeft ends O σ ε W t).filter (· ⊆ S)) := by
+        (2 + b) * #((activeTouched ends O σ ε W t).filter (· ⊆ S)) := by
       intro S hS
       obtain ⟨u, rfl⟩ := mem_clusters.1 hS
       have hfeq : W.filter (fun e => cluster ends U (ends e).1 = cluster ends U u) =
@@ -180,9 +171,9 @@ theorem two_mul_card_linked_le_of_cluster (hF : IsForest ends O F)
       refine (sum_activity_le_of_cluster hF hFU hs hC hCz hp hB hZ hP t
         (fun e => mem_linkedIn) u).trans (Nat.mul_le_mul (Nat.add_le_add_left (hb u) 2) ?_)
       refine card_le_card fun T hT => ?_
-      obtain ⟨h1, h2, e, he, hcr⟩ := mem_activeLeft.1 hT
+      obtain ⟨h1, h2, e, he, hcr⟩ := mem_activeTouched.1 hT
       obtain ⟨heW, heK⟩ := mem_filter.1 he
-      refine mem_filter.2 ⟨mem_activeLeft.2 ⟨h1, h2, e, heW, hcr⟩, ?_⟩
+      refine mem_filter.2 ⟨mem_activeTouched.2 ⟨h1, h2, e, heW, hcr⟩, ?_⟩
       obtain ⟨v, rfl⟩ := mem_clusters.1 h1
       have he2 := (mem_cluster.1 heK).trans (reachable_ends (ends := ends) (hFU (hWF e heW)))
       have hXU : grownAt ends O σ ε t ⊆ U := grownAt_subset_ufErasure t
@@ -204,48 +195,17 @@ theorem two_mul_card_linked_le_of_cluster (hF : IsForest ends O F)
       refine disjoint_left.2 fun T hT hT' => hne ?_
       obtain ⟨hT1, hTS⟩ := mem_filter.1 hT
       have hTS' := (mem_filter.1 hT').2
-      obtain ⟨v, rfl⟩ := mem_clusters.1 (mem_activeLeft.1 hT1).1
+      obtain ⟨v, rfl⟩ := mem_clusters.1 (mem_activeTouched.1 hT1).1
       obtain ⟨u, rfl⟩ := mem_clusters.1 hS
       obtain ⟨u', rfl⟩ := mem_clusters.1 hS'
       have h1 := hTS (self_mem_cluster _ v)
       have h2 := hTS' (self_mem_cluster _ v)
       rw [← cluster_eq_of_mem h1, ← cluster_eq_of_mem h2]
-  -- every active cluster is paid by an error
-  have hpay : ∀ t, #(activeLeft ends O σ ε W t) ≤
-      ∑ e ∈ Z.filter (z · ≠ 0), activity ends O σ ε t e := by
-    intro t
-    rw [sum_activity_eq_activeLeft]
-    have hmem : ∀ S ∈ activeLeft ends O σ ε W t, ∃ e ∈ Z.filter (z · ≠ 0), Crosses ends S e := by
-      intro S hS
-      obtain ⟨hS, hact, f, hf, hfN⟩ := mem_activeLeft.1 hS
-      obtain ⟨v, rfl⟩ := mem_clusters.1 hS
-      obtain ⟨hfZ, hfl⟩ := mem_linkedIn.1 hf
-      obtain ⟨e, heZ, hze, hcr⟩ := exists_error_of_active hs hZ hP hPz hCz hact hfl hfN hfZ
-      exact ⟨e, mem_filter.2 ⟨heZ, hze⟩, hcr⟩
-    calc #(activeLeft ends O σ ε W t)
-        ≤ #(activeLeft ends O σ ε (Z.filter (z · ≠ 0)) t) := by
-          refine card_le_card fun S hS => ?_
-          obtain ⟨h1, h2, -⟩ := mem_activeLeft.1 hS
-          exact mem_activeLeft.2 ⟨h1, h2, hmem S hS⟩
-      _ = ∑ S ∈ activeLeft ends O σ ε (Z.filter (z · ≠ 0)) t, 1 := by simp
-      _ ≤ _ := by
-          refine sum_le_sum fun S hS => ?_
-          obtain ⟨-, -, e, he, hcr⟩ := mem_activeLeft.1 hS
-          exact card_pos.2 ⟨e, mem_filter.2 ⟨he, hcr⟩⟩
   have hFU' := hFU
   rw [hU, ← grownAt_card] at hFU'
   generalize Fintype.card (E × Bool) = T at hFU'
-  have hacts : ∑ t ∈ range T, #(activeLeft ends O σ ε W t) ≤ 3 * #(Z.filter (z · ≠ 0) \ ε) := by
-    calc ∑ t ∈ range T, #(activeLeft ends O σ ε W t)
-        ≤ ∑ t ∈ range T, ∑ e ∈ Z.filter (z · ≠ 0), activity ends O σ ε t e :=
-          sum_le_sum fun t _ => hpay t
-      _ = ∑ e ∈ Z.filter (z · ≠ 0), ∑ t ∈ range T, activity ends O σ ε t e := sum_comm
-      _ = ∑ e ∈ Z.filter (z · ≠ 0) \ ε, ∑ t ∈ range T, activity ends O σ ε t e := by
-          refine (sum_subset sdiff_subset fun e he he' => sum_activity_eq_zero T ?_).symm
-          by_contra h
-          exact he' (mem_sdiff.2 ⟨he, h⟩)
-      _ ≤ ∑ _e ∈ Z.filter (z · ≠ 0) \ ε, 3 := sum_le_sum fun e _ => sum_activity_le T e
-      _ = 3 * #(Z.filter (z · ≠ 0) \ ε) := by rw [sum_const, smul_eq_mul, mul_comm]
+  have hacts := sum_card_activeTouched_le hs hCz hZ hP hPz T
+  refine Nat.le_of_mul_le_mul_left (c := 2) ?_ two_pos
   calc 2 * #(W \ ε) = ∑ _e ∈ W \ ε, 2 := by rw [sum_const, smul_eq_mul, mul_comm]
     _ ≤ ∑ e ∈ W \ ε, ∑ t ∈ range T, activity ends O σ ε t e := by
         refine sum_le_sum fun e he => ?_
@@ -254,8 +214,9 @@ theorem two_mul_card_linked_le_of_cluster (hF : IsForest ends O F)
     _ ≤ ∑ e ∈ W, ∑ t ∈ range T, activity ends O σ ε t e :=
         sum_le_sum_of_subset sdiff_subset
     _ = ∑ t ∈ range T, ∑ e ∈ W, activity ends O σ ε t e := sum_comm
-    _ ≤ ∑ t ∈ range T, (2 + b) * #(activeLeft ends O σ ε W t) := sum_le_sum fun t _ => hround t
-    _ = (2 + b) * ∑ t ∈ range T, #(activeLeft ends O σ ε W t) := (mul_sum _ _ _).symm
-    _ ≤ (2 + b) * (3 * #(Z.filter (z · ≠ 0) \ ε)) := Nat.mul_le_mul_left _ hacts
+    _ ≤ ∑ t ∈ range T, (2 + b) * #(activeTouched ends O σ ε W t) := sum_le_sum fun t _ => hround t
+    _ = (2 + b) * ∑ t ∈ range T, #(activeTouched ends O σ ε W t) := (mul_sum _ _ _).symm
+    _ ≤ (2 + b) * (2 * #(Z.filter (z · ≠ 0) \ ε)) := Nat.mul_le_mul_left _ hacts
+    _ = 2 * ((2 + b) * #(Z.filter (z · ≠ 0) \ ε)) := by ring
 
 end UnionFind
