@@ -194,6 +194,20 @@ except those of Theorem 9 and Lemmas 2 to 5, which start with `FTQCLean`.
 | Lemma 12 | `SignedClock.signed_bad_at_depth` | the bad part |
 | Lemma 13 | `Corrects.coherent_error` in `Computation/Response/LogicalReadout` | as a bound on the distance to the output distribution of the ideal circuit |
 
+## Where the formal statements are stronger than the source
+
+| Source | Stronger statement | Lean |
+|---|---|---|
+| Theorem 3, codes over `F_2` | over every prime field, with the printed procedure | `BasicErrors.theorem3` |
+| Theorem 2, basic errors | any family of operators spanning the errors | `corrects_noise` |
+| Theorems 12 and 13, for a code with spread `ℓ ≤ d` | the gate set of any code of Definition 20 has a threshold, for every number of errors and every spread | `theorem12`, `theorem13` in `Computation/Code/Threshold` |
+| Theorem 14, gates of a universal set `G'` approximated by Solovay–Kitaev | the source gates are arbitrary trace-preserving gates (measurements, resets, noise) on a bounded number of qudits of any dimension, simulated without approximation; the threshold depends only on the hardware gate set, not on the source gates or their arity bound; the rule that reads the output is fixed before the source circuit | `theorem14_bounded`, `theorem14_layeredCircuit` |
+| Theorem 15, the same on a lattice | the same uniformity: the threshold depends only on the hardware and the dimension, not on the source letters, the source gates or the length `w + 1` of the cells | `Lattice.theorem15`, `Lattice.theorem15_layeredCircuit` |
+| Theorems 14 and 15, probabilistic and general local noise | also noise with exponentially decaying correlations, and any channel within `δ` of the identity in diamond norm on every wire after every gate | `theorem14_decaying`, `theorem14_onWires`, `Lattice.Simulates.statDist_onWires` |
+| Section 7.6, the threshold `(A choose k + 1) ^ (-k)` of the arXiv version | the threshold `(A choose k + 1) ^ (-1 / k)`, which is larger for `k > 1` | `threshold_condition_iff`, `printed_threshold_le` |
+| Theorem 4, the polynomial codes correct `⌊d / 2⌋` errors | their distance is exactly `d + 1`, so no procedure corrects more | `polynomialCode_distance`, `two_mul_le` |
+| Theorems 12, 14 and 15, a threshold for a fixed code | the threshold of a protocol family in the sense of Gottesman, Definition 14.10 | `Definition20.theorem12_threshold`, `theorem14_threshold`, `Lattice.theorem15_threshold` |
+
 ## What is not proved
 
 - The printed condition of Definition 17, one fault at a time, for codes of spread one that correct more
