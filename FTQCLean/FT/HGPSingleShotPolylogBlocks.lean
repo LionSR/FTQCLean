@@ -186,33 +186,10 @@ theorem exists_css_polylog_blocks_gates_meas {c r : ℕ} (hc121 : 121 ≤ c) (hc
     ad had0 had1).trans ?_
   set N : ℝ := (famN c r m : ℝ)
   have hN0 : (0 : ℝ) ≤ N := Nat.cast_nonneg _
-  have hdeg : (1 : ℝ) ≤ Real.exp 1 * (degG r : ℝ) := by
-    have h1 : (1 : ℝ) ≤ degG r := by exact_mod_cast degG_pos hr
-    have h2 : (1 : ℝ) ≤ Real.exp 1 := Real.one_le_exp zero_le_one
-    exact one_le_mul_of_one_le_of_one_le h2 h1
   have hC : 2 * (Fintype.card (BQ (Fin B) c (famB r m) r ⊕ BX (Fin B) c (famB r m) r) : ℝ) /
-      (Real.exp 1 * (degG r : ℝ)) ≤ B * (4 * N) := by
-    refine (div_le_self (mul_nonneg zero_le_two (Nat.cast_nonneg _)) hdeg).trans ?_
-    have h := card_noise c (famB r m) r
-    rw [Fintype.card_sum] at h
-    rw [Fintype.card_sum, Fintype.card_prod, Fintype.card_prod, Fintype.card_fin, ← mul_add, h]
-    simp only [N, famN]
-    push_cast
-    have hB0 : (0 : ℝ) ≤ B := Nat.cast_nonneg _
-    linarith only [mul_nonneg hB0 (sq_nonneg ((famB r m : ℝ) * r - c * famB r m)),
-      mul_nonneg hB0 (sq_nonneg ((famB r m : ℝ) * r)),
-      mul_nonneg hB0 (sq_nonneg (c * (famB r m : ℝ)))]
+      (Real.exp 1 * (degG r : ℝ)) ≤ B * (4 * N) := card_noise_blocks_div_le B c hr m
   have hcard1 : 2 * (Fintype.card (QG c (famB r m) r ⊕ KX c (famB r m) r) : ℝ) /
-      (Real.exp 1 * (degG r : ℝ)) ≤ 4 * N := by
-    refine (div_le_self (mul_nonneg zero_le_two (Nat.cast_nonneg _)) hdeg).trans ?_
-    have h := card_noise c (famB r m) r
-    have : (Fintype.card (QG c (famB r m) r ⊕ KX c (famB r m) r) : ℝ) ≤ 2 * N := by
-      rw [h]
-      simp only [N, famN]
-      push_cast
-      linarith only [sq_nonneg ((famB r m : ℝ) * r - c * famB r m), sq_nonneg ((famB r m : ℝ) * r),
-        sq_nonneg (c * (famB r m : ℝ))]
-    linarith only [this]
+      (Real.exp 1 * (degG r : ℝ)) ≤ 4 * N := card_noise_div_le c hr m
   have hMeas : (#Meas : ℝ) ≤ ((T : ℝ) + 1) * B := by
     have h1 : #Meas ≤ (T + 1) * B := by
       have := card_le_univ Meas
