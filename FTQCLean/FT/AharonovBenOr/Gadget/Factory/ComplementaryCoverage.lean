@@ -329,22 +329,6 @@ theorem support_at_occurrence (α : W) (ha : Function.Injective α) (h₀ : ∀ 
   obtain ⟨q, hq, he⟩ := wait_at_occurrence p α ha h₀ e t ht w hw
   exact ⟨q, hq, he, support p α ha h₀ e hk q K⟩
 
-/-- The fault remains in the same one-site error space when this
-factory supplies the dit half through the ideal appended Fourier. -/
-theorem dit_support_at_occurrence {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
-    (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin (2 * d) ↪ I)
-    (t : Occurrence p ((nativeSegments p α ha h₀ e).steps p))
-    (ht : IsWindow p α ha h₀ e t) (w : Wire p I) (hw : IsWait p t w) (K : DitOp) :
-    ∃ q : Wait (I := I) p, occurrence p α ha h₀ e (q.tick p) = t ∧ q.wire p = w ∧
-      ∀ (ψ : R → ℂ) (b : FactoryOutputRecord R I p),
-        SelectedSupport p (syndromeTarget (reedSolomon α (d + 1)).toAddSubgroup)
-          ((weightedFourierCircuit p (polynomialFourierWeights p α ha h₀)).op *ᵥ
-            branchSlice p (branch p α ha h₀ e q K) ψ b) := by
-  obtain ⟨q, hq, hw', hs⟩ :=
-    support_at_occurrence (R := R) p α ha h₀ e (by omega) t ht w hw K
-  exact ⟨q, hq, hw', fun ψ b =>
-    RecoveryComplementaryFactory.dit_rotate_support p hm α ha h₀ (hs ψ b)⟩
-
 /-- The gate at this local selection index is replaced on its original
 ports. The list decomposition keeps consecutive identical labels distinct. -/
 noncomputable def activeCut (j : SelectionTick (I := I) p)

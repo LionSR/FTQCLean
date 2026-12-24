@@ -649,25 +649,6 @@ theorem nativeDitSUM_referenceTP {G : Type} [DecidableEq G]
   change (∑ i, star (B i v) ⬝ᵥ B i w) = star v ⬝ᵥ w at h
   simpa only [hA] using h
 
-/-- After discarding the complete record, all logical entries are
-preserved, including those of a joint non-diagonal input. -/
-theorem nativeDitSUM_logicalEntry (sX sZ tX tZ : Schedule I) (α : W)
-    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ}
-    (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (e₁ e₂ : Fin (2 * d) ↪ I) (l₁ : Initializer p e₁) (l₂ : Initializer p e₂)
-    {K : KrausFamily PUnit Dit} (hK : K.IsTP) (bX bZ aX aZ : W) (j k : I) (hjk : j ≠ k)
-    (f : Cut I) (hf : f.visits = tX.visits) {N : KrausFamily (Ports f p) (Ports f p)}
-    (hN : N.IsTP) (ρ : Matrix (R × Dit) (R × Dit) ℂ) (a b : Dit) :
-    let B := nativeDitSUMBranch (R := R) sX sZ tX tZ α ha h₀ e₁ e₂ l₁ l₂ K
-      bX bZ aX aZ j k hjk f N
-    (∑ r : R, (reportedColumns B (fun _ => ()) ()).map ρ (r, a) (r, b)) =
-      ∑ r : R, ρ (r, a) (r, b) := by
-  intro B
-  obtain ⟨A, hA, hg⟩ := nativeDitSUM_referenceTP (R := R) sX sZ tX tZ α ha h₀ hm hd
-    e₁ e₂ l₁ l₂ hK bX bZ aX aZ j k hjk f hf hN (fun _ => ())
-  rw [show reportedColumns B (fun _ => ()) () = reportedReference A (fun _ => ()) () from hg ()]
-  exact unobservedReference_logicalEntry A hA ρ a b
-
 end Native
 
 end FTQCLean.AharonovBenOr.FactoryDitSUMCompleteness

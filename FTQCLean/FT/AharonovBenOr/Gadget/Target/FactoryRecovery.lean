@@ -580,10 +580,6 @@ theorem select_support {S : Finset G} (h : 0 < S.card) (hu : S.card ≤ 1) :
   rw [select, dite_eq_left (card_pos.mp h), ite_eq_left (show S.card = 1 by omega)]
   exact d.support _
 
-theorem select_one (g : G) : d.select {g} = d.single g := by
-  have hn := singleton_nonempty g
-  rw [select, dite_eq_left hn, ite_eq_left (card_singleton g), mem_singleton.mp hn.choose_spec]
-
 end SourceTable
 
 namespace TwoBlockSumBoundary.PolynomialFrame

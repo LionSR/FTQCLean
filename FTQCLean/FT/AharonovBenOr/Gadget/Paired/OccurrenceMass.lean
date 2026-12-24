@@ -96,34 +96,11 @@ theorem expect_insert (rate : L → A) {sites : Finset L} {i : L} (hi : i ∉ si
     intro s hs
     rw [weight_insert_marked rate hi (Finset.mem_powerset.mp hs), mul_assoc]
 
-/-- Empty and marked branches exhaust the physical uncertainty. -/
-theorem expect_one (rate : L → A) (sites : Finset L) :
-    expect rate sites (fun _ => 1) = 1 := by
-  induction sites using Finset.induction_on with
-  | empty => exact expect_empty rate _
-  | insert i s hi ih => rw [expect_insert rate hi, ih]; ring
-
 /-- Specialization to the complement-product law already used by the
 local-stochastic API. -/
 theorem weight_univ [Fintype L] (rate : L → ℝ) (marked : Finset L) :
     weight rate Finset.univ marked = faultWeight rate marked := by
   rfl
-
-/-- Subset cumulative distribution of a union of arbitrary footprints.
-A location is required to be unmarked exactly when its own footprint
-is not contained in the upper mask. -/
-theorem expect_union_subset {D : Type*} [DecidableEq D]
-    (rate : L → A) (sites : Finset L) (footprint : L → Finset D) (bound : Finset D) :
-    expect rate sites (fun s => if s.biUnion footprint ⊆ bound then 1 else 0) =
-      ∏ i ∈ sites, if footprint i ⊆ bound then 1 else 1 - rate i := by
-  induction sites using Finset.induction_on with
-  | empty => simp [expect_empty]
-  | insert i s hi ih =>
-    rw [expect_insert rate hi, ih, Finset.prod_insert hi]
-    by_cases h : footprint i ⊆ bound
-    · simp only [Finset.biUnion_insert, Finset.union_subset_iff, h, true_and, ite_true, ih]
-      ring
-    · simp [Finset.biUnion_insert, Finset.union_subset_iff, h, expect]
 
 /-- A ring homomorphism transports the exact computation, in particular
 from rational rates to the real scalar used by physical probabilities. -/
@@ -227,16 +204,6 @@ theorem mem_certifiedPatterns {foot : L → RecoveryMasks I} {sites s : Finset L
       s ⊆ sites ∧ (ofOccurrences foot s).Fits u v qX qZ := by
   simp [certifiedPatterns]
 
-/-- A branch that already overflows can be pruned; future faults never
-repair a conservative support bound. -/
-theorem not_mem_certifiedPatterns_of_subset {foot : L → RecoveryMasks I}
-    {sites a b : Finset L} {u v : Finset I} {qX qZ : ℕ} (hab : a ⊆ b)
-    (ha : ¬ (ofOccurrences foot a).Fits u v qX qZ) :
-    b ∉ certifiedPatterns foot sites u v qX qZ := by
-  intro h
-  obtain ⟨hX, hT, hZ, hU⟩ := ofOccurrences_mono foot hab
-  exact ha ((mem_certifiedPatterns.mp h).2.mono hX hT hZ hU)
-
 variable [DecidableEq L]
 
 /-- Starting with previously marked footprint `m`, keep the mass of
@@ -306,84 +273,9 @@ def evaluate [CommRing A] (rate : L → A) (foot : L → RecoveryMasks I)
         rate i * evaluate rate foot u v qX qZ sites (m.join (foot i))
     else 0
 
-theorem evaluate_eq_fitsMass [CommRing A] (rate : L → A) (foot : L → RecoveryMasks I)
-    (u v : Finset I) (qX qZ : ℕ) (sites : List L) (h : sites.Nodup) (m : RecoveryMasks I) :
-    evaluate rate foot u v qX qZ sites m =
-      fitsMass rate foot sites.toFinset m u v qX qZ := by
-  induction sites generalizing m with
-  | nil => rw [List.toFinset_nil, fitsMass_empty, evaluate]
-  | cons i sites ih =>
-    have hn : i ∉ sites.toFinset := by simpa using (List.nodup_cons.mp h).1
-    rw [List.toFinset_cons, evaluate]
-    by_cases hm : m.Fits u v qX qZ
-    · rw [ite_eq_left hm, fitsMass_insert rate foot hn,
-        ih (List.nodup_cons.mp h).2, ih (List.nodup_cons.mp h).2]
-    · rw [ite_eq_right hm, fitsMass_eq_zero_of_not_fits rate foot _ m u v qX qZ hm]
-
-theorem map_fitsMass {B : Type*} [CommRing A] [CommRing B] (φ : A →+* B)
-    (rate : L → A) (foot : L → RecoveryMasks I) (sites : Finset L) (m : RecoveryMasks I)
-    (u v : Finset I) (qX qZ : ℕ) :
-    φ (fitsMass rate foot sites m u v qX qZ) =
-      fitsMass (fun i => φ (rate i)) foot sites m u v qX qZ := by
-  unfold fitsMass
-  rw [OccurrenceMass.map_expect]
-  congr 1
-  funext s
-  split_ifs <;> simp
-
-/-- At the root of the recurrence the accepted mass agrees with the
-standard independent location distribution used by FTQCLean. -/
-theorem fitsMass_eq_sum_faultWeight [Fintype L] (rate : L → ℝ)
-    (foot : L → RecoveryMasks I) (u v : Finset I) (qX qZ : ℕ) :
-    fitsMass rate foot Finset.univ empty u v qX qZ =
-      ∑ s ∈ certifiedPatterns foot Finset.univ u v qX qZ, faultWeight rate s := by
-  simp only [fitsMass, OccurrenceMass.expect, empty_join, certifiedPatterns, Finset.sum_filter,
-    OccurrenceMass.weight_univ, mul_ite, mul_one, mul_zero]
-
-/-- If every overflowing pattern contains a listed physical witness,
-the retained probability under correlated local-stochastic noise has
-a certified lower bound. Each witness consists of distinct occurrences,
-including when various masks share those occurrences. -/
-theorem sum_certifiedPatterns_ge_one_sub_witness [Fintype L] {w : Finset L → ℝ}
-    {rate : L → ℝ} (hw : IsLocalStochastic w rate) (foot : L → RecoveryMasks I)
-    (u v : Finset I) (qX qZ : ℕ) (witnesses : Finset (Finset L))
-    (hcover : ∀ a : Finset L, ¬ (ofOccurrences foot a).Fits u v qX qZ →
-      ∃ b ∈ witnesses, b ⊆ a) :
-    1 - (∑ b ∈ witnesses, ∏ i ∈ b, rate i) ≤
-      ∑ a ∈ certifiedPatterns foot Finset.univ u v qX qZ, w a := by
-  classical
-  let P := fun a : Finset L => (ofOccurrences foot a).Fits u v qX qZ
-  have hbad := hw.sum_le_sum_of_exists_subset (fun a => ¬ P a) witnesses hcover
-  have hu : (Finset.univ : Finset L).powerset = Finset.univ := by
-    ext a
-    simp
-  have hsplit := Finset.sum_filter_add_sum_filter_not Finset.univ P w
-  rw [hw.sum_eq_one] at hsplit
-  unfold certifiedPatterns
-  rw [hu]
-  change 1 - (∑ b ∈ witnesses, ∏ i ∈ b, rate i) ≤ ∑ a ∈ Finset.univ.filter P, w a
-  linarith
-
 end RecoveryMasks
 
 variable [Fintype I] {p : ℕ} [Fact p.Prime]
-
-/-- Turn an inclusion certificate for the actual circuit history into
-the good-pattern premise of `stochasticGoodRecovery_traceEntry`.
-This premise is checked for every internal history label, not just
-a representative of the final report. -/
-theorem certifiedHistory_good
-    (foot : L → RecoveryMasks I) (sites : Finset L)
-    (e z : Word I p) (qX qZ : ℕ) {a : Finset L} {actual : RecoveryMasks I}
-    (ha : a ∈ RecoveryMasks.certifiedPatterns foot sites
-      (wordSupport e) (wordSupport z) qX qZ)
-    (hX : actual.ditExtract ⊆ (RecoveryMasks.ofOccurrences foot a).ditExtract)
-    (hT : actual.ditTail ⊆ (RecoveryMasks.ofOccurrences foot a).ditTail)
-    (hZ : actual.phaseExtract ⊆ (RecoveryMasks.ofOccurrences foot a).phaseExtract)
-    (hU : actual.phaseTail ⊆ (RecoveryMasks.ofOccurrences foot a).phaseTail) :
-    actual.Good e z qX qZ :=
-  ((RecoveryMasks.fits_iff_good _ e z qX qZ).mp
-    (RecoveryMasks.mem_certifiedPatterns.mp ha).2).of_subset hX hT hZ hU
 
 end FTQCLean.AharonovBenOr.RecoveryFaultSets
 
@@ -591,25 +483,6 @@ theorem nativeHistory_masks_eq
   rw [PX.projectedFaultPorts_eq, PT.projectedFaultPorts_eq, PZ.projectedFaultPorts_eq,
     PU.projectedFaultPorts_eq]
 
-/-- From a global draw and four consistent restrictions, the
-probability evaluator's mask tests imply physical good recovery for
-every Kraus branch of that draw. -/
-theorem nativeHistory_good_of_certified
-    (e z : Word I p) (a : Finset (nativeRecoveryLocation B C qX qZ sX sZ waitsX waitsZ))
-    (hmark : selected (RecoveryClock.mark PX.marked PT.marked PZ.marked PU.marked) = a)
-    (ha : a ∈ RecoveryMasks.certifiedPatterns
-      (nativeRecoveryFootprint B C qX qZ sX sZ waitsX waitsZ) Finset.univ
-      (wordSupport e) (wordSupport z) qX qZ)
-    (uX : PX.Outcome) (uT : PT.Outcome) (uZ : PZ.Outcome) (uU : PU.Outcome) :
-    (historyMasks (NativeKrausPattern.extractionHistory (s := sX) PX uX)
-      (NativeKrausPattern.tailHistory (C := B) (q := qX) (order := sX.order)
-        (waits := waitsX) PT uT)
-      (NativeKrausPattern.extractionHistory (s := sZ) PZ uZ)
-      (NativeKrausPattern.tailHistory (C := C) (q := qZ) (order := sZ.order)
-        (waits := waitsZ) PU uU)).Good e z qX qZ := by
-  rw [nativeHistory_masks_eq PX PT PZ PU, hmark]
-  exact (RecoveryMasks.fits_iff_good _ e z qX qZ).mp (RecoveryMasks.mem_certifiedPatterns.mp ha).2
-
 end NativeRecovery
 
 end RecoveryFaultSets
@@ -753,13 +626,6 @@ theorem witness_exists_of_bad {F : Finset L} {j : K} (h : j ∈ R.badParents F) 
   obtain ⟨u, hu, rfl⟩ := Finset.mem_map.mp hl
   exact R.mem_draw.mp (htd hu)
 
-theorem bad_of_witness {F : Finset L} {j : K} {w : Finset L}
-    (hw : w ∈ R.witnesses j) (hf : w ⊆ F) : j ∈ R.badParents F := by
-  obtain ⟨t, ht, rfl⟩ := Finset.mem_image.mp hw
-  refine R.mem_badParents.mpr ((R.mem_minimalBad.mp ht).1.mono R ?_)
-  intro u hu
-  exact R.mem_draw.mpr (hf (Finset.mem_map.mpr ⟨u, hu, rfl⟩))
-
 omit [Fintype K] in
 theorem witnesses_disjoint {j k : K} (hjk : j ≠ k) {s t : Finset L}
     (hs : s ∈ R.witnesses j) (ht : t ∈ R.witnesses k) : Disjoint s t := by
@@ -797,44 +663,6 @@ original record or resampling the lower-level draw. -/
 noncomputable def promote (a : FTQCLean.FaultRecordLaw L Ω) : FTQCLean.FaultRecordLaw K Ω :=
   a.pushLaw (fun F _ => R.badParents F) (fun j => a.budget (R.witnesses j)) (R.localStochastic a)
 
-theorem promote_event (a : FTQCLean.FaultRecordLaw L Ω) (E : Finset K → Ω → Prop) :
-    (R.promote a).jointEventMass E = a.jointEventMass (fun F o => E (R.badParents F) o) :=
-  a.pushLaw_jointEventMass _ _ (R.localStochastic a) E
-
-/-- Two levels act on one original draw and one original record. -/
-theorem promote_twice {J Y : Type} {M : J → Type} [DecidableEq Y]
-    [Fintype J] [DecidableEq J] [∀ j, Fintype (M j)] [∀ j, DecidableEq (M j)]
-    (Q : OwnedRecovery M K Y) (a : FTQCLean.FaultRecordLaw L Ω) (T : Finset J) (o : Ω) :
-    (Q.promote (R.promote a)).joint T o =
-      a.pushJoint (fun F _ => Q.badParents (R.badParents F)) T o :=
-  a.pushJoint_pushLaw (fun F _ => R.badParents F) (fun S _ => Q.badParents S)
-    _ (R.localStochastic a) T o
-
-omit [Fintype K] [DecidableEq K] in
-/-- If fewer than `d` owned faults cannot break the support test,
-the exact minimal-witness rate starts at order `d`. -/
-theorem budget_le_card_mul_pow (a : FTQCLean.FaultRecordLaw L Ω) (j : K) (d : ℕ)
-    (η : ℝ) (hη : 0 ≤ η) (hη1 : η ≤ 1) (hr : ∀ l, a.rates l ≤ η)
-    (hsafe : ∀ s : Finset (N j), s.card < d → ¬ R.Bad j s) :
-    a.budget (R.witnesses j) ≤ (R.witnesses j).card * η ^ d := by
-  classical
-  calc a.budget (R.witnesses j)
-      ≤ ∑ _w ∈ R.witnesses j, η ^ d := by
-        apply Finset.sum_le_sum
-        intro w hw
-        obtain ⟨s, hs, rfl⟩ := Finset.mem_image.mp hw
-        have hsd : d ≤ s.card := by
-          by_contra! hlt
-          exact hsafe s hlt (R.mem_minimalBad.mp hs).1
-        calc
-          _ ≤ η ^ (s.map (R.tag j)).card := by
-            rw [← Finset.prod_const]
-            exact Finset.prod_le_prod₀ (fun l _ => a.stochastic.rate_nonneg l) (fun l _ => hr l)
-          _ ≤ η ^ d := by
-            rw [Finset.card_map, show s.card = d + (s.card - d) by omega, pow_add]
-            exact mul_le_of_le_one_right (pow_nonneg hη _) (pow_le_one₀ hη hη1)
-    _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
-
 end Law
 
 section Native
@@ -842,19 +670,6 @@ section Native
 open FeedbackGate AddressedFaultSupport JointExtractionFault JointPhaseExtractionFault
 open RecoveryFaultLocations RecoveryLaneFault
 open FTQCLean.AharonovBenOr.NativeKrausPattern (selected)
-
-omit [DecidableEq I] [Fintype K] in
-/-- Pull the four actual stage marks back from the single draw. This
-is the equality required by the native history certificate. -/
-theorem selected_native_draw {A B C D : Type} [Fintype A] [Fintype B] [Fintype C] [Fintype D]
-    (R : OwnedRecovery (fun _ : K => RecoveryClock.Location A B C D) L I)
-    (j : K) (F : Finset L) :
-    selected (RecoveryClock.mark
-      (fun a => decide (R.tag j (Sum.inl a) ∈ F))
-      (fun b => decide (R.tag j (Sum.inr (Sum.inl b)) ∈ F))
-      (fun c => decide (R.tag j (Sum.inr (Sum.inr (Sum.inl c))) ∈ F))
-      (fun d => decide (R.tag j (Sum.inr (Sum.inr (Sum.inr d))) ∈ F))) = R.draw j F := by
-  apply RecoveryClock.selected_eq_of_restrictions <;> simp
 
 /-- The declarations for one physical two-half recovery, including
 the supplied incoming support budgets. -/

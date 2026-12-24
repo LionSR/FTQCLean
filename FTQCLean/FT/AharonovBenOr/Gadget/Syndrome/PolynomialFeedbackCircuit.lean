@@ -675,14 +675,6 @@ def scheduleMatrix {R : Type} [DecidableEq R] (gs : Gates I p n) :
     Matrix (R × (Site I n → ZMod p)) (R × (Site I n → ZMod p)) ℂ :=
   Qudit.permMatrix ((Equiv.refl R).prodCongr (schedulePerm gs))
 
-theorem scheduleMatrix_cons {R : Type} [DecidableEq R] [Fintype R]
-    (g : FeedbackGate (Site I n) p) (gs : Gates I p n) :
-    scheduleMatrix (R := R) (g :: gs) =
-      scheduleMatrix (R := R) gs * Qudit.permMatrix ((Equiv.refl R).prodCongr g.perm) := by
-  ext x y
-  rw [scheduleMatrix, scheduleMatrix, Qudit.mul_permMatrix_apply]
-  rfl
-
 /-- Compile precisely the #74 minimum-weight table, including its fixed
 choices on records outside the guaranteed radius. -/
 noncomputable def correctionSchedule (C : LinearCode (ZMod p) I) : Gates I p (factorCount I p) :=

@@ -134,13 +134,6 @@ def nativeTerminalBranch (i : X ≃ R × W) (c d : TerminalBlock I p)
     (v : (R × F) × W → ℂ) (k : P.Outcome) : Matrix X X ℂ :=
   terminalReduced i c d (onPair (P.operator k) v)
 
-omit [Fintype R] in
-theorem nativeTerminalBranch_posSemidef (i : X ≃ R × W) (c d : TerminalBlock I p)
-    (P : NativeKrausPattern (addressedSUM (p := p) order) K)
-    (v : (R × F) × W → ℂ) (k : P.Outcome) :
-    (nativeTerminalBranch i c d P v k).PosSemidef :=
-  terminalReduced_posSemidef _ _ _ _
-
 /-- The whole native noisy gate, not a selected outcome, preserves the
 weight of this old recovery record. -/
 theorem nativeTerminalBranch_sum_trace [Fintype X] (i : X ≃ R × W) (c d : TerminalBlock I p)
@@ -240,68 +233,7 @@ def sharedTerminalColumns (clock : Clock ↪ A) (f : Finset A) : Finset I :=
   (incomingMasks (pipePost (firstWindow clock)) false f).terminal ∪
     (incomingMasks (pipePost (firstWindow clock)) true f).terminal
 
-theorem sharedTerminalColumns_eq_later (clock : Clock ↪ A) (f : Finset A) :
-    sharedTerminalColumns clock f =
-      (incomingMasks (pipePre (secondWindow clock)) false f).terminal ∪
-        (incomingMasks (pipePre (secondWindow clock)) true f).terminal := by
-  simp only [sharedTerminalColumns, sharedMasks_eq]
-
-/-- Replacement with the physically shared clock, using the original
-draw to count new SUM faults. The two window views cannot choose
-different copies of these faults. An earlier bad-rectangle rule must
-still provide the incoming recorded-span witness; a count on the
-truncated first window alone does not supply it. -/
-theorem moveTerminal_at_sharedStage [Finite X] (i : X ≃ R × W) (clock : Clock ↪ A) (f : Finset A)
-    (c₀ d₀ c₁ d₁ : TerminalBlock I p)
-    (P : NativeKrausPattern (addressedSUM (p := p) order) K)
-    (hP : ∀ j, P.marked j = true ↔ sumEmbedding (pipePre (secondWindow clock)) j ∈ f)
-    (α : U) (hα : ∀ x, α x ≠ 0) (degree : ℕ)
-    (hn : order.Nodup) (ha : ∀ x, x ∈ order)
-    (ψ : R × (ZMod p × ZMod p) → ℂ)
-    (hψ : jointPair (encodedPair α hα degree ψ) (encodedPair α hα degree ψ) = 1)
-    (hc₀ : c₀.Fits (sharedTerminalColumns clock f) (Cket α hα degree))
-    (hd₀ : d₀.Fits (sharedTerminalColumns clock f) (Cket α hα degree))
-    (hc₁ : c₁.Fits (sharedTerminalColumns clock f ∪
-      sumDrawColumns (pipePre (secondWindow clock)) f) (Cket α hα degree))
-    (hd₁ : d₁.Fits (sharedTerminalColumns clock f ∪
-      sumDrawColumns (pipePre (secondWindow clock)) f) (Cket α hα degree))
-    {v : (R × F) × W → ℂ} (hv : RecordedPairSpan (sharedTerminalColumns clock f)
-      (encodedPair α hα degree ψ) v) :
-    (∑ k, nativeTerminalBranch i c₁ d₁ P v k) =
-      terminalForwardReduced i c₀ d₀ (eval (addressedSUM order)) v := by
-  have h := native_columns_from_pairedClock (pipePre (secondWindow clock)) f P hP
-  exact moveTerminal_past_nativeSUM i c₀ d₀ c₁ d₁ P α hα degree hn ha ψ hψ _
-    hc₀ hd₀ (by rwa [h]) (by rwa [h]) hv
-
 end SharedClock
-
-/-- The record replacement also holds after a later classical decision
-based on an old draw/record. Both the incoming ket and the new native
-replacement pattern can depend on that record. The continuation cannot
-depend on a discarded new SUM outcome: that outcome is summed first. -/
-theorem moveTerminal_after_oldRecord [Finite X] {L Y : Type}
-    (i : X ≃ R × W) (c₀ d₀ c₁ d₁ : TerminalBlock I p)
-    (records : Finset L) (P : L → NativeKrausPattern (addressedSUM (p := p) order) K)
-    (v : L → (R × F) × W → ℂ) (weight : L → ℂ)
-    (continueWith : L → (Matrix X X ℂ →ₗ[ℂ] Matrix Y Y ℂ))
-    (α : U) (hα : ∀ x, α x ≠ 0) (degree : ℕ)
-    (hn : order.Nodup) (ha : ∀ x, x ∈ order)
-    (ψ : L → R × (ZMod p × ZMod p) → ℂ) (D : L → Finset I)
-    (hψ : ∀ j ∈ records, jointPair (encodedPair α hα degree (ψ j))
-      (encodedPair α hα degree (ψ j)) = 1)
-    (hc₀ : ∀ j ∈ records, c₀.Fits (D j) (Cket α hα degree))
-    (hd₀ : ∀ j ∈ records, d₀.Fits (D j) (Cket α hα degree))
-    (hc₁ : ∀ j ∈ records, c₁.Fits (D j ∪ nativeSUMColumns (P j)) (Cket α hα degree))
-    (hd₁ : ∀ j ∈ records, d₁.Fits (D j ∪ nativeSUMColumns (P j)) (Cket α hα degree))
-    (hv : ∀ j ∈ records, RecordedPairSpan (D j) (encodedPair α hα degree (ψ j)) (v j)) :
-    (∑ j ∈ records, weight j • continueWith j
-      (∑ k, nativeTerminalBranch i c₁ d₁ (P j) (v j) k)) =
-      ∑ j ∈ records, weight j • continueWith j
-        (terminalForwardReduced i c₀ d₀ (eval (addressedSUM order)) (v j)) := by
-  apply sum_congr rfl
-  intro j hj
-  rw [moveTerminal_past_nativeSUM i c₀ d₀ c₁ d₁ (P j) α hα degree hn ha (ψ j) (hψ j hj)
-    (D j) (hc₀ j hj) (hd₀ j hj) (hc₁ j hj) (hd₁ j hj) (hv j hj)]
 
 end Native
 
@@ -521,23 +453,6 @@ theorem nativePhysicalChoi_zero [Fintype S] (τ : S → ℝ)
     probeLeak τ (nativePhysicalChoi α hα degree c d P v) = 0 := by
   obtain ⟨B, hB⟩ := nativePhysicalChoi_factor α hi hα hdeg c d P hn ha D hc hd hv
   rw [hB, probeLeak_product]
-
-/-- Physically encoded coherent finite Pauli sectors furnish a
-concrete admitted space for the zero-leakage theorem. The following
-gate's marked columns are still included in both decoder budgets. -/
-theorem nativePhysicalChoi_zero_pauliSectors [Fintype S] {J : Type} [Fintype J]
-    (τ : S → ℝ)
-    (α : U) (hi : Function.Injective α) (hα : ∀ i, α i ≠ 0)
-    {degree : ℕ} (hdeg : degree < Fintype.card I)
-    (c d : TerminalBlock I p) (P : NativeKrausPattern (addressedSUM (p := p) order) K)
-    (hn : order.Nodup) (ha : ∀ i, i ∈ order) (D : Finset I)
-    (hc : c.Fits (D ∪ nativeSUMColumns P) (polynomialLabelKet α hα degree))
-    (hd : d.Fits (D ∪ nativeSUMColumns P) (polynomialLabelKet α hα degree))
-    (E : S → J → QuditPauli p (Wire I)) (w : S → J → ℂ)
-    (hE : ∀ s j, (E s j).support ⊆ region D) :
-    probeLeak τ (nativePhysicalChoi α hα degree c d P (pauliSectorProbe α hα degree E w)) = 0 :=
-  nativePhysicalChoi_zero τ α hi hα hdeg c d P hn ha D hc hd
-    (pauliSectorProbe_recordedSpan α hα degree E w D hE)
 
 end Native
 

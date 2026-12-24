@@ -216,16 +216,6 @@ theorem thirdFaultSlice_eigen_of_lt (α : Word I p) (ha : Function.Injective α)
   rw [factoryClock_sub, zeroLabelFourier_invariant_of_lt p α ha h₀ hd k hk y t ht]
   ring
 
-/-- The shift of the coset center supplies the eigenphase. -/
-theorem thirdFaultSlice_eigen (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (hm : Fintype.card I = 3 * d + 1)
-    (β : Word I p → ℂ) (w y t : Word I p) (ht : t ∈ reedSolomon α (2 * d + 1)) :
-    thirdFaultSlice p α ha h₀ d β w (y - t) =
-      factoryClock p (polynomialFourierWeights p α ha h₀) (-w) t *
-        thirdFaultSlice p α ha h₀ d β w y := by
-  apply thirdFaultSlice_eigen_of_lt (d := d) p α ha h₀ (by omega) β w y t
-  rwa [show Fintype.card I - d = 2 * d + 1 by omega]
-
 /-- The output first ket is shifted by the negative fourth word if
 the preliminary bank enables the coupling. -/
 noncomputable def firstAfterThird (C : AddSubgroup (Word I p)) (w : Word I p) : Word I p → ℂ :=
@@ -701,20 +691,6 @@ theorem preparationFault_fourth_map (α : Word I p) (ha : Function.Injective α)
     (KrausFamily.single (preparationFaultBranch p R α ha h₀ e loc .fourth f K)).map ρ (J x) (J y) =
       A x * ρ x.1.1.1.1.1 y.1.1.1.1.1 * star (A y) :=
   factoryWithFourth_map_on_image p α ha h₀ e hm (locatedPreparation p α ha h₀ e loc K) ρ f x y
-
-/-- Every third preparation cut retains the exact mixed-reference
-entries of the branch, with a separately trackable dit frame. -/
-theorem preparationFault_third_map (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (loc : NativePreparationLocation p α ha h₀ e) (K : Matrix (loc.Local p) (loc.Local p) ℂ)
-    (ρ : Matrix R R ℂ) (f : Word I p) (x y : TailInput R I p) :
-    let J := coherentImage (R := R) p (zeroLabelCode α h₀ d : Set (Word I p))
-      (reedSolomon α (2 * d + 1) : Set (Word I p))
-    let β := locatedPreparation p α ha h₀ e loc K
-    let A := thirdOutputCoefficient p α ha h₀ d β f
-    (KrausFamily.single (preparationFaultBranch p R α ha h₀ e loc .third f K)).map ρ (J x) (J y) =
-      A x * ρ x.1.1.1.1.1 y.1.1.1.1.1 * star (A y) :=
-  factoryWithThird_map_on_image p α ha h₀ e hm (locatedPreparation p α ha h₀ e loc K) ρ f x y
 
 end FTQCLean.AharonovBenOr.PreparedFactory
 

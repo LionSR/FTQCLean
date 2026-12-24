@@ -276,12 +276,6 @@ noncomputable abbrev append (s : Schedule I) (C : LinearCode (ZMod p) I) (q : �
     KrausFamily A Physical :=
   onOutcome K report₀ (fun _ => instrument s C q b j)
 
-omit [Fintype A] [DecidableEq F] in
-theorem append_isTP [DecidableEq A] (s : Schedule I) (C : LinearCode (ZMod p) I)
-    (q : ℕ) (b : W) (j : I) (K : KrausFamily A Payload) (report₀ : K.Index → F)
-    (hK : K.IsTP) : (append s C q b j K report₀).IsTP :=
-  onOutcome_isTP K report₀ _ hK (fun _ => instrument_isTP s C q b j)
-
 omit [DecidableEq F] in
 /-- Fixed alternatives are composed as operators, with the new raw
 mask acting on the actual joint output. No branch is normalized. -/
@@ -550,20 +544,6 @@ theorem run_siteErrors (sX sZ : Schedule I) (α : W) (ha : Function.Injective α
   exact Submodule.mem_iSup_of_mem i
     (run_site p sX sZ α ha h₀ hm bX bZ e z j i B he hz' ψ)
 
-/-- Form stated at the actual selected-target support boundary.
-Later measurement is applied to the already coherent ket. -/
-theorem run_selectedSupport (sX sZ : Schedule I) (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
-    (bX bZ e z : W) (j : I) (β : W → ℂ)
-    (hβ : SelectedSupport p (syndromeTarget (reedSolomon α (d + 1)).toAddSubgroup) β)
-    (hx : hammingNorm e + 1 ≤ d) (hz : hammingNorm z + 1 ≤ d / 2)
-    (ψ : R × ZMod p → ℂ) (rawX rawZ : Raw I p) :
-    let v := polynomialJointKet α h₀ d ψ
-    selectBoth p rawX rawZ (run p sX sZ α ha h₀ d bX bZ j
-      (fun y => dataWeyl e z v y.1 * β y.2)) ∈ oneSiteShifted p v := by
-  obtain ⟨E, hE, rfl⟩ := hβ
-  exact run_siteErrors p sX sZ α ha h₀ hm bX bZ e z j E hE hx hz ψ rawX rawZ
-
 omit [DecidableEq I] in
 /-- Two radius-one labels compatible with the same translated raw
 record must agree. This is a fixed incoming frame statement. -/
@@ -756,44 +736,6 @@ noncomputable abbrev ditFromFactory (s : Schedule I) (α : W) (ha : Function.Inj
   append s (reedSolomon α (d + 1)) d b j (supply p (rotateSource p α ha h₀ (readFactory P)))
     (rpt P)
 
-/-- Taking the trace over all later raw sectors preserves the first
-physical factory report, with no normalization or substitution by
-the expected clean resource ket. -/
-theorem ditFromFactory_reportEffect (s : Schedule I) (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin (2 * d) ↪ I) (l : Initializer p e)
-    (K : KrausFamily PUnit D) (b : W) (j : I) (f : W) :
-    let P : KrausFamily R Work := FactoryInitializerInstrument.initializerPrefix p α ha h₀ e l K
-    reportEffect (ditFromFactory (R := R) p s α ha h₀ e l K b j) (fun i => rpt P i.1) f =
-      reportEffect (readFactory P) (rpt P) f ⊗ₖ (1 : Matrix W W ℂ) := by
-  intro P
-  let T := readFactory P
-  let V := rotateSource p α ha h₀ T
-  have h := append_reportEffect s (reedSolomon α (d + 1)) d b j (supply p V) (rpt P) f
-  exact h.trans ((supply_reportEffect p V (rpt P) f).trans
-    (congrArg (fun E : Matrix R R ℂ => E ⊗ₖ (1 : Matrix W W ℂ))
-      (rotateSource_reportEffect p α ha h₀ T (rpt P) f)))
-
-/-- Before the addressed round, every actual Kraus column of the
-complementary factory has the one-site target support after the real
-weighted Fourier. The data register is untouched on these columns;
-this is not a claim that the joint output state factors. -/
-theorem ditFromFactory_input_slice (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 1 ≤ d)
-    (e : Fin (2 * d) ↪ I) (l : Initializer p e) (K : KrausFamily PUnit D) :
-    let P : KrausFamily R Work := FactoryInitializerInstrument.initializerPrefix p α ha h₀ e l K
-    let V := rotateSource p α ha h₀ (readFactory P)
-    ∀ (k : V.Index) (a r : R) (x y : W),
-      SelectedSupport p (syndromeTarget (reedSolomon α (d + 1)).toAddSubgroup)
-        (fun w => (supply p V).op k ((r, y), w) (a, x)) := by
-  intro P V k a r x y
-  change SelectedSupport p (syndromeTarget (reedSolomon α (d + 1)).toAddSubgroup)
-    (fun w => (V.op k (w, r) a) * (1 : Matrix W W ℂ) y x)
-  by_cases he : y = x
-  · simp only [Matrix.one_apply, he, ite_true, mul_one]
-    exact FactoryInitializerInstrument.dit_slice_support p α ha h₀ hm hd e l K k a r
-  · simp only [Matrix.one_apply, he, ite_false, mul_zero]
-    exact SelectedSupport.zero p _
-
 end FTQCLean.AharonovBenOr.FactoryMarkedTarget
 
 end
@@ -952,17 +894,6 @@ theorem prepare_op_apply (j k : I) (hjk : j ≠ k) (K : KrausFamily A Prior)
     · simp only [Matrix.one_apply_ne (Ne.symm hw), mul_zero, zero_mul, ite_eq_right hw]
   simp only [entry, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
-/-- Each earlier outcome has its own continuation and effect; no
-trace-preservation or independence hypothesis is hidden here. -/
-theorem prepare_firstEffect [DecidableEq F] (j k : I) (hjk : j ≠ k)
-    (K : KrausFamily A Prior) (first : K.Index → F) (L : F → KrausFamily R (W × R)) (f : F) :
-    reportEffect (prepare j k hjk K first L) (fun i => first i.1) f =
-      ∑ i with first i = f, (K.op i)ᴴ *
-        (((L f).effect ⊗ₖ (1 : Matrix (W × W) (W × W) ℂ)).submatrix
-          inputLayout inputLayout) * K.op i := by
-  exact (onOutcome_reportEffect K first (fun f => extend j k hjk (L f)) f).trans (by
-    rw [extend_effect])
-
 variable [DecidableEq R]
 
 /-- Send the pair through the compiled addressed circuit, allocating
@@ -972,32 +903,6 @@ noncomputable abbrev run (s : Schedule I) (C : LinearCode (ZMod p) I) (q : ℕ) 
     (L : F → KrausFamily R (W × R)) (second : ∀ f, (L f).Index → G) : KrausFamily A Out :=
   RecoveryTargetPartition.append s C q b (J j k) (prepare j k hjk K first L)
     (fun i => (first i.1, second (first i.1) i.2))
-
-theorem run_pairEffect [DecidableEq F] [DecidableEq G]
-    (s : Schedule I) (C : LinearCode (ZMod p) I) (q : ℕ) (b : W)
-    (j k : I) (hjk : j ≠ k) (K : KrausFamily A Prior) (first : K.Index → F)
-    (L : F → KrausFamily R (W × R)) (second : ∀ f, (L f).Index → G) (f : F × G) :
-    reportEffect (run s C q b j k hjk K first L second)
-      (fun i => (first i.1.1, second (first i.1.1) i.1.2)) f =
-      reportEffect (prepare j k hjk K first L) (fun i => (first i.1, second (first i.1) i.2)) f :=
-  append_reportEffect s C q b (J j k) (prepare j k hjk K first L) _ f
-
-/-- Fixed source and recovery alternatives compose on the full
-matrix, retaining all off-diagonal terms in the true raw sector. -/
-theorem run_branch_entry [Fintype A]
-    (s : Schedule I) (C : LinearCode (ZMod p) I) (q : ℕ) (b : W)
-    (j k : I) (hjk : j ≠ k) (K : KrausFamily A Prior) (first : K.Index → F)
-    (L : F → KrausFamily R (W × R)) (second : ∀ f, (L f).Index → G)
-    (ρ : Matrix A A ℂ) (i : K.Index) (l : (L (first i)).Index) (f : Raw) (y y' : Out) :
-    branch (run s C q b j k hjk K first L second) ρ ⟨⟨i, l⟩, ⟨(), f⟩⟩ y y' =
-      if PrivateReports.readRaw y.2 = f ∧ PrivateReports.readRaw y'.2 = f then
-        (toMatrix s C q b (J j k) *
-          branch (extend j k hjk (L (first i))) (branch K ρ i) l *
-          (toMatrix s C q b (J j k))ᴴ : Matrix Out Out ℂ) y y' else 0 := by
-  rw [append_branch_entry]
-  rw [show branch (prepare j k hjk K first L) ρ ⟨i, l⟩ =
-    branch (extend j k hjk (L (first i))) (branch K ρ i) l from
-    bind_branch K (fun i => extend j k hjk (L (first i))) ρ i l]
 
 section Native
 
@@ -1009,20 +914,6 @@ noncomputable abbrev nativeSource (α : W) (ha : Function.Injective α) (h₀ : 
     (K : KrausFamily PUnit (ZMod p)) : KrausFamily R (W × R) :=
   let P : KrausFamily R Work := FactoryInitializerInstrument.initializerPrefix p α ha h₀ e l K
   rotateSource p α ha h₀ (terminal p P)
-
-/-- A two-source native dit recovery keeps both actual verifier
-reports. Either initializer disturbance can act on a different
-point in its own factory; no correction guarantee is asserted here. -/
-noncomputable abbrev ditFromFactories (s : Schedule I) (α : W)
-    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ}
-    (e₁ e₂ : Fin (2 * d) ↪ I) (l₁ : Initializer p e₁) (l₂ : Initializer p e₂)
-    (K₁ K₂ : KrausFamily PUnit (ZMod p)) (b : W) (j k : I) (hjk : j ≠ k) :
-    KrausFamily (R × W) Out :=
-  let P₁ : KrausFamily R Work := FactoryInitializerInstrument.initializerPrefix p α ha h₀ e₁ l₁ K₁
-  let P₂ : KrausFamily R Work := FactoryInitializerInstrument.initializerPrefix p α ha h₀ e₂ l₂ K₂
-  run s (reedSolomon α (d + 1)) d b j k hjk
-    (supply p (nativeSource α ha h₀ e₁ l₁ K₁)) (report p P₁)
-    (fun _ => nativeSource α ha h₀ e₂ l₂ K₂) (fun _ => report p P₂)
 
 /-- At fixed native alternatives, the marked pair lies in the span
 of products of its two one-site target error spaces. The actual

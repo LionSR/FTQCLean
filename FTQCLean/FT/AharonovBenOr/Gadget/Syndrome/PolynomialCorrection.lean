@@ -268,25 +268,6 @@ private theorem rectangular_record_mulVec {A B E : Type} [Fintype A] [Fintype E]
     Matrix.one_apply, mul_ite, mul_one, mul_zero, ite_mul, zero_mul, Finset.sum_ite_eq,
     Finset.mem_univ, ite_true]
 
-/-- The actual two targets are obtained by rotating the supplied
-complementary-degree zero-label states. -/
-theorem coherentPolynomialCorrection_eq_prepared (α : Word) (hα : Function.Injective α)
-    (hα₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) :
-    let c := polynomialFourierWeights p α hα hα₀
-    let F := (weightedFourierCircuit p c).op
-    let X := coherentDitCorrectionFromTarget (R := R) (reedSolomon α (d + 1))
-      (F.mulVec (polynomialLabelKet α hα₀ (2 * d) 0))
-    let Z := coherentDitCorrectionFromTarget (R := R) (reedSolomon α (2 * d + 1))
-      (F.mulVec (polynomialLabelKet α hα₀ d 0))
-    let Z' := (referenceWeightedInverseFourier (R := R) c ⊗ₖ (1 : Matrix Word Word ℂ)) *
-      Z * referenceWeightedFourier c
-    coherentPolynomialCorrection (R := R) c (reedSolomon α (d + 1)) (reedSolomon α (2 * d + 1)) =
-      (Z' ⊗ₖ (1 : Matrix Word Word ℂ)) * X := by
-  dsimp only
-  rw [polynomialFourier_zeroLabel_twiceDegree_eq_target α hα hα₀ hm,
-    polynomialFourier_zeroLabel_eq_twiceDegree_target α hα hα₀ hm, coherentPolynomialCorrection,
-    coherentPhaseCorrection, coherentDitCorrection_eq_circuit, coherentDitCorrection_eq_circuit]
-
 /-- Both syndrome records remain coherent until the output. The joint data
 and reference are restored for an incoming phase followed by a dit shift. -/
 theorem coherentPolynomialCorrection_recovers (c : I → (ZMod p)ˣ) (C D : LinearCode (ZMod p) I)
@@ -796,15 +777,6 @@ noncomputable def unconditionalPolynomialRecovery (c : I → (ZMod p)ˣ)
     (KrausFamily.traceRight ((R × Word) × Word) Word).map ∘ₗ
       (KrausFamily.single (coherentPolynomialCorrection c C D)).map
 
-theorem unconditionalPolynomialRecovery_isKrausCPTP (c : I → (ZMod p)ˣ)
-    (C D : LinearCode (ZMod p) I) :
-    IsKrausCPTP (unconditionalPolynomialRecovery (R := R) c C D) := by
-  apply isKrausCPTP_comp _ (KrausFamily.isKrausCPTP_map KrausFamily.isTP_traceRight)
-  apply isKrausCPTP_comp _ (KrausFamily.isKrausCPTP_map KrausFamily.isTP_traceRight)
-  apply KrausFamily.isKrausCPTP_map
-  rw [KrausFamily.isTP_iff_effect_eq_one, KrausFamily.effect_single]
-  exact coherentPolynomialCorrection_isometry c C D
-
 /-- The encoder matrix for polynomial labels with an arbitrary reference. -/
 noncomputable def polynomialJointEncoderMatrix (α : Word) (hα₀ : ∀ i, α i ≠ 0) (d : ℕ) :
     Matrix (R × Word) (R × ZMod p) ℂ :=
@@ -923,25 +895,6 @@ def toffoliWord (α : I → K) (β : J → K) (x y w : K[X])
   ((fun i => x.eval (α i), fun i => y.eval (α i)), fun i => w.eval (α i),
     fun i j => (a j).eval (β i), fun i => z.eval (β i))
 
-/-- The controls, the initial scratch and the initial opening columns are
-returned exactly. Only the target is changed. -/
-theorem polynomialToffoliPerm_word (α : I → K) (hα : Function.Injective α)
-    (β : J → K) (x y w : K[X]) (a : I → K[X]) (z : K[X])
-    (hdeg : (w + x * y).degree < Fintype.card I) :
-    polynomialToffoliPerm (zeroWeight α) (toffoliWord α β x y w a z) =
-      toffoliWord α β x y w a (reducedTarget α (w + x * y) z a) := by
-  have he := degreeReductionPerm_eval α hα β (w + x * y) z a hdeg
-  rw [polynomialToffoliPerm]
-  simp only [Equiv.trans_apply, toffoliWord]
-  change multiplyIntoScratch.symm
-    (((fun i => x.eval (α i)), (fun i => y.eval (α i))),
-      degreeReductionPerm (zeroWeight α)
-        (fun i => w.eval (α i) + x.eval (α i) * y.eval (α i),
-          fun i j => (a j).eval (β i), fun i => z.eval (β i))) = _
-  rw [← show (fun i => (w + x * y).eval (α i)) =
-    (fun i => w.eval (α i) + x.eval (α i) * y.eval (α i)) from by simp, he]
-  simp [multiplyIntoScratch, ← Pi.add_def]
-
 /-- The logical target undergoes Toffoli when the scratch and opening
 columns initially have label zero. -/
 theorem polynomialToffoli_target_label (α : I → K)
@@ -950,20 +903,6 @@ theorem polynomialToffoli_target_label (α : I → K)
     (reducedTarget α (w + x * y) z a).eval 0 = z.eval 0 + x.eval 0 * y.eval 0 := by
   rw [reducedTarget_eval_zero α _ _ a ha]
   simp [hw]
-
-omit [DecidableEq I] in
-/-- The exact degree requirement before reconstruction: using bounded
-control degrees and bounded scratch degree is enough, including zero
-polynomials. -/
-theorem polynomialToffoli_scratch_in_range (x y w : K[X]) {d e : Nat}
-    (hx : x.natDegree ≤ d) (hy : y.natDegree ≤ d)
-    (hw : w.natDegree ≤ e) (hprod : d + d < Fintype.card I)
-    (hscratch : e < Fintype.card I) :
-    (w + x * y).degree < Fintype.card I := by
-  have h₁ : w.degree < Fintype.card I :=
-    (degree_le_of_natDegree_le hw).trans_lt (by exact_mod_cast hscratch)
-  have h₂ := poly_mul_in_range (I := I) hx hy hprod
-  exact (degree_add_le w (x * y)).trans_lt (max_lt h₁ h₂)
 
 end FTQCLean.AharonovBenOr
 

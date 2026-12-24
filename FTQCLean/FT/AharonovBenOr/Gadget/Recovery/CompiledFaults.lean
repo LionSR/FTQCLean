@@ -617,24 +617,6 @@ theorem compiled_rawDit_eq_off_lane (C : LinearCode (ZMod p) I) (q : ℕ)
   intro j hj
   exact Function.update_of_ne hj _ _
 
-omit [DecidableEq I] in
-/-- Voting takes place on decoded leaders, not on raw words (which may
-differ by any codeword). Under two consistent surviving copies even an
-arbitrary corrupted third copy cannot alter the chosen leader. -/
-theorem vote_leader_of_two (C : LinearCode (ZMod p) I) (a b c e : W)
-    (h : (a - e ∈ C ∧ b - e ∈ C) ∨ (a - e ∈ C ∧ c - e ∈ C) ∨
-      (b - e ∈ C ∧ c - e ∈ C)) :
-    FTQCLean.Classical.StoredControl.vote (correctionLeader C a) (correctionLeader C b)
-      (correctionLeader C c) = correctionLeader C e := by
-  apply FTQCLean.Classical.StoredControl.vote_of_two
-  rcases h with ⟨ha, hb⟩ | ⟨ha, hc⟩ | ⟨hb, hc⟩
-  · exact Or.inl ⟨RecoveryCosetReserve.leader_eq_of_sub_mem C ha,
-      RecoveryCosetReserve.leader_eq_of_sub_mem C hb⟩
-  · exact Or.inr (Or.inl ⟨RecoveryCosetReserve.leader_eq_of_sub_mem C ha,
-      RecoveryCosetReserve.leader_eq_of_sub_mem C hc⟩)
-  · exact Or.inr (Or.inr ⟨RecoveryCosetReserve.leader_eq_of_sub_mem C hb,
-      RecoveryCosetReserve.leader_eq_of_sub_mem C hc⟩)
-
 omit [Fintype I] in
 /-- A guard overwritten before it is broadcast is a common-mode
 fault. At every lane whose data and reserve differ, this change
@@ -649,21 +631,6 @@ theorem shared_guard_broadcast (order : List I) (hn : order.Nodup)
   constructor <;> funext j <;> rw [recoverySchedule_withGuards order hn j (hall j) x _ (hw j)]
   · simp [hfix]
   · rfl
-
-omit [Fintype I] in
-/-- Flipping one private stored guard is confined to its actual consumer,
-not all lanes with the same original true outcome. -/
-theorem storedGuard_eq_off_lane (order : List I) (hn : order.Nodup)
-    (hall : ∀ i, i ∈ order) (x : Basis) (g : I → Bool)
-    (hw : ∀ j, x (j, .work) = 0) (bad : I) (v : Bool) :
-    ∀ j ≠ bad,
-      schedulePerm (CoordinateRecovery.recoverySchedule order)
-        (withGuards x (Function.update g bad v)) (j, .data) =
-      schedulePerm (CoordinateRecovery.recoverySchedule order)
-        (withGuards x g) (j, .data) := by
-  intro j hj
-  rw [recoverySchedule_withGuards order hn j (hall j) x _ (hw j),
-    recoverySchedule_withGuards order hn j (hall j) x _ (hw j), Function.update_of_ne hj]
 
 /-- Updating the stored raw word at one digit is exactly an update
 of the named physical raw port immediately before the private use.
@@ -696,22 +663,5 @@ theorem prepared_rawDit_update (x reserve : W) (raw : Raw) (bad column : I) (a :
       | factor => rfl
       | coefficient => rfl
     · rfl
-
-/-- A false stored symbol at the physical raw address can only
-change one lane's terminal data. No post-use record relabeling is used. -/
-theorem compiled_physicalRawDit_eq_off_lane (C : LinearCode (ZMod p) I) (q : ℕ)
-    (order : List I) (hn : order.Nodup) (hall : ∀ i, i ∈ order)
-    (x reserve : W) (raw : Raw) (bad column : I) (a : ZMod p) :
-    ∀ j ≠ bad,
-      schedulePerm (PrivateReports.reportAndUse C q order)
-        (Function.update (PrivateReports.prepared ((x, reserve), raw))
-          (PrivateReports.rawSite bad column) a)
-        (PrivateReports.recoverySites (j, CoordinateRecovery.Port.data)) =
-      schedulePerm (PrivateReports.reportAndUse C q order)
-        (PrivateReports.prepared ((x, reserve), raw))
-        (PrivateReports.recoverySites (j, CoordinateRecovery.Port.data)) := by
-  intro j hj
-  rw [← prepared_rawDit_update]
-  exact compiled_rawDit_eq_off_lane C q order hn hall x reserve raw bad column a j hj
 
 end FTQCLean.AharonovBenOr.RecoveryStoredReports

@@ -201,27 +201,6 @@ private theorem outputSplit_setData (y : Output I p) (x : Word I p) :
   funext s
   exact ite_eq_right s.property
 
-/-- The data action is exactly the given circuit matrix tensored with
-identity on the named remaining ports. -/
-theorem onData_eq_tensor {R : Type} (M : Matrix (Word I p) (Word I p) ℂ)
-    (ψ : R × Output I p → ℂ) (r : R) (y : Output I p) :
-    onData M ψ (r, y) = ((M ⊗ₖ (1 : Matrix (OtherPorts I p) (OtherPorts I p) ℂ)).reindex
-      outputSplit.symm outputSplit.symm).mulVec (fun x => ψ (r, x)) y := by
-  classical
-  let K := M ⊗ₖ (1 : Matrix (OtherPorts I p) (OtherPorts I p) ℂ)
-  change _ = ∑ x, ((K.reindex outputSplit.symm outputSplit.symm) y x) * ψ (r, x)
-  rw [← Equiv.sum_comp outputSplit.symm
-    (fun x => ((K.reindex outputSplit.symm outputSplit.symm) y x) * ψ (r, x))]
-  simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Equiv.symm_symm, Equiv.apply_symm_apply,
-    Fintype.sum_prod_type, K, Matrix.kroneckerMap_apply, Matrix.one_apply,
-    mul_ite, mul_one, mul_zero,
-    ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-  change (∑ x, M (readData y) x * ψ (r, setData y x)) = _
-  apply Finset.sum_congr rfl
-  intro x _
-  rw [← outputSplit_setData y x, Equiv.symm_apply_apply]
-  rfl
-
 /-- Reading a retained raw record commutes with an arbitrary data matrix. -/
 theorem selectRaw_onData {R : Type} (M : Matrix (Word I p) (Word I p) ℂ)
     (raw : Raw I p) (ψ : R × Output I p → ℂ) :
@@ -550,33 +529,6 @@ theorem polynomial_rotated_support {R : Type} (α : Word I p) (hα : Function.In
   rw [Matrix.mulVec_smul, Pi.smul_apply, polynomialFourier_labelKet_apply α hα hα₀ hd,
     ite_eq_right hcode, smul_zero]
 
-/-- The published phase half at block length `3*d+1`. Each repeated
-copy target is supplied in the rotation of the degree-`d` zero-label
-state, which evaluates to the required degree-`2*d` uniform target. -/
-theorem polynomial_phase_replacement {R : Type} (f : Cut I)
-    (F : Matrix (Input I p) (Input I p) ℂ)
-    (hF : F ∈ ManyBody.supportedOperators (fun _ : RepeatedExtraction.Site I I => ZMod p) f.ports)
-    (hn : f.visits.Nodup) (hall : ∀ v, v ∈ f.visits)
-    (α : Word I p) (hα : Function.Injective α) (hα₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
-    (z b : Word I p) (hz : hammingNorm z + 1 ≤ d / 2)
-    (order : List I) (ho : order.Nodup) (hoa : ∀ j, j ∈ order)
-    (ψ : R × ZMod p → ℂ) (raw : Raw I p) :
-    let D := reedSolomon α (2 * d + 1)
-    let c := polynomialFourierWeights p α hα hα₀
-    let g := FeedbackGate.addressed (RepeatedExtraction.extractionGate (p := p) (f.report, f.wire))
-    let v := polynomialJointKet α hα₀ d ψ
-    let ψ' : R × D → ℂ := fun y => wordAction (weightedFourierCircuit p c).op v (y.1, y.2.val)
-    selectRaw raw (onData (weightedFourierCircuit p c).adjoint.op
-      (faultMap D (d / 2) order (weightedFourierPhaseShift p c z) b f ψ' (F * g.opᴴ))) ∈
-      recordedDataSpan D (d / 2) b raw f.wire v := by
-  intro D c g v ψ'
-  rw [selectRaw_onData]
-  apply phase_replacement_raw_recovered f F hF hn hall α hα (by omega) (by omega) (by omega)
-    c z b hz order ho hoa v _ raw
-  simpa only [show Fintype.card I - d = 2 * d + 1 by omega] using
-    polynomial_rotated_support α hα hα₀ (d := d) (by omega) ψ
-
 end FTQCLean.AharonovBenOr.JointPhaseExtractionFault
 
 end
@@ -672,28 +624,6 @@ theorem shifted_cross_zero (check : W →+ S) (c₁ c₂ : ℂ) (raw a b : B →
   · simp [h₂]
   exact (h (shared_report_forces_total check c₁ c₂ raw a b h₁ h₂ j)).elim
 
-/-- Contraction of a shared raw record on two coherent paths keeps
-the cross coefficient from the two amplitudes, not a product of
-probabilities. The reference indices are arbitrary and independent. -/
-theorem retained_cross_entry (check : W →+ S) (c₁ c₂ : ℂ) (raw a b : B → W)
-    (χ η : B → W → ℂ)
-    (hχ : ∀ j x y, χ j (x + y) = χ j x * χ j y)
-    (hη : ∀ j x y, η j (x + y) = η j x * η j y)
-    (e f : W) (ψ ξ : W × R → ℂ)
-    (hψ : ∀ u, check u.1 ≠ check e → ψ u = 0)
-    (hξ : ∀ u, check u.1 ≠ check f → ξ u = 0) (u v : W × R) :
-    ((∏ j, χ j (raw j - u.1) * target check c₁ (raw j - u.1 - a j)) * ψ u) *
-      star ((∏ j, η j (raw j - v.1) * target check c₂ (raw j - v.1 - b j)) * ξ v) =
-    (((∏ j, χ j (raw j)) * amp check c₁ raw a e) *
-      star ((∏ j, η j (raw j)) * amp check c₂ raw b f)) *
-    (((∏ j, χ j (-u.1)) * ψ u) * star ((∏ j, η j (-v.1)) * ξ v)) := by
-  rcases u with ⟨x, r⟩
-  rcases v with ⟨y, s⟩
-  rw [factored_on_coset check c₁ raw a χ hχ e ψ hψ x r,
-    factored_on_coset check c₂ raw b η hη f ξ hξ y s]
-  simp only [star_mul]
-  ring
-
 end Algebra
 
 section Native
@@ -705,53 +635,6 @@ variable {S : Type*} [AddCommGroup S]
 variable {R : Type} [Fintype R] [DecidableEq R]
 
 local notation "W" => I → ZMod p
-
-omit [DecidableEq I] in
-/-- The physical weighted Fourier phase pairing is a character in
-the bank word, so the abstract phase factorization applies to a Weyl term. -/
-theorem weighted_character_mul (c : I → (ZMod p)ˣ) (z x y : W) :
-    QuditPauli.phaseChar p (weightedPair c z (x + y)) =
-      QuditPauli.phaseChar p (weightedPair c z x) *
-        QuditPauli.phaseChar p (weightedPair c z y) := by
-  rw [weightedPair_add_right, AddChar.map_add_eq_mul]
-
-omit [DecidableEq I] in
-/-- The data factor is the negative sum of all the bank phase exponents
-at each site. A large number of banks does not enlarge its support. -/
-theorem aggregate_data_phase (c : I → (ZMod p)ˣ) {B : Type*} [Fintype B]
-    (z : B → W) (x : W) :
-    (∏ j, QuditPauli.phaseChar p (weightedPair c (z j) (-x))) =
-      QuditPauli.phaseChar p (weightedPair c (-∑ j, z j) x) := by
-  rw [← AddChar.map_sum_eq_prod]
-  congr 1
-  simp only [weightedPair, Pi.neg_apply, mul_neg, ← Finset.sum_neg_distrib,
-    Finset.sum_apply, neg_mul, Finset.sum_mul]
-  rw [Finset.sum_comm]
-
-omit [DecidableEq I] [Fintype I] in
-theorem aggregate_data_phase_support {B : Type*} [Fintype B] (z : B → W)
-    (A : Finset I) (h : ∀ j i, i ∉ A → z j i = 0) :
-    ∀ i, i ∉ A → (-∑ j, z j) i = 0 := by
-  intro i hi
-  simp [Finset.sum_apply, fun j => h j i hi]
-
-/-- Pull the native addressed SUM matrix back through the fixed shifted
-and phase-twisted bank kets. Nothing measures the data or reference. -/
-theorem native_amplitude (check : W →+ S) (c : ℂ)
-    (visits : List (I × I)) (hn : visits.Nodup) (hall : ∀ a, a ∈ visits)
-    (a : I → W) (χ : I → W → ℂ) (hχ : ∀ j x y, χ j (x + y) = χ j x * χ j y)
-    (e : W) (ψ : W × R → ℂ) (hψ : ∀ u, check u.1 ≠ check e → ψ u = 0)
-    (r : R) (x : W) (raw : I → W) :
-    (((1 : Matrix R R ℂ) ⊗ₖ eval (RepeatedExtraction.addressedExtraction visits)).mulVec
-      (fun z =>
-        let y := RepeatedExtraction.wordBasis z.2
-        (∏ j : I, χ j (y.2 j) * target check c (y.2 j - a j)) * ψ (y.1, z.1)))
-      (r, RepeatedExtraction.wordBasis.symm (x, raw)) =
-      ((∏ j, χ j (raw j)) * amp check c raw a e) *
-        ((∏ j, χ j (-x)) * ψ (x, r)) := by
-  rw [RepeatedExtraction.extraction_raw_branch (R := R) visits hn hall
-    (fun z => (∏ j : I, χ j (z.2.2 j) * target check c (z.2.2 j - a j)) * ψ (z.2.1, z.1))]
-  exact factored_on_coset check c raw a χ hχ e ψ hψ x r
 
 omit [DecidableEq I] in
 /-- Each private decoder reads its own shifted bank, with a possibly
@@ -829,40 +712,6 @@ theorem native_clean_coordinate (check : W →+ S) (C : LinearCode (ZMod p) I)
   refine ⟨hlane.trans ?_, hreserve⟩
   rw [hl]
   simp [ha, hd]
-
-omit [DecidableEq I] in
-/-- Two fault paths using the same raw report and staying within the
-decoding radius have identical total errors at every such bank, even
-if their incoming and bank displacements individually differ. -/
-theorem shared_report_forces_leader (check : W →+ S) (C : LinearCode (ZMod p) I)
-    (hker : ∀ w, check w = 0 ↔ w ∈ C)
-    (c₁ c₂ : ℂ) {q D : ℕ} (hD : (D : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    {raw a b : I → W} {e f : W}
-    (h₁ : amp check c₁ raw a e ≠ 0) (h₂ : amp check c₂ raw b f ≠ 0)
-    (j : I) (hw₁ : hammingNorm (e + a j) ≤ q) (hw₂ : hammingNorm (f + b j) ≤ q)
-    (hbudget : 2 * q < D) :
-    e + a j = f + b j := by
-  have hl₁ := bank_leader check C hker c₁ hD h₁ j hw₁ (by omega)
-  have hl₂ := bank_leader check C hker c₂ hD h₂ j hw₂ (by omega)
-  exact hl₁.symm.trans hl₂
-
-/-- Count a shared set of columns once for every extraction bank. The
-same support controls the residual of the actual clean private suffix. -/
-theorem native_clean_outside (check : W →+ S) (C : LinearCode (ZMod p) I)
-    (hker : ∀ w, check w = 0 ↔ w ∈ C)
-    (c : ℂ) {q D : ℕ} (hD : (D : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    (order : List I) (hn : order.Nodup) (hall : ∀ j, j ∈ order)
-    {raw a : I → W} {e d : W} (hm : amp check c raw a e ≠ 0)
-    (x b : W) (A : Finset I) (hA : A.card ≤ q) (hbudget : 2 * q < D)
-    (he : ∀ i, i ∉ A → e i = 0) (ha : ∀ j i, i ∉ A → a j i = 0)
-    (hd : ∀ i, i ∉ A → d i = 0) :
-    let out := terminalWords (schedulePerm (PrivateReports.reportAndUse C q order)
-      (PrivateReports.prepared ((x + e + d, b), raw)))
-    ∀ j, j ∉ A → out.1 j = x j ∧ out.2 j = b j := by
-  intro out j hj
-  have hw := (shared_radius A e (a j) he (ha j)).trans hA
-  exact native_clean_coordinate check C hker c hD order hn hall hm
-    x b j hw (by omega) (ha j j hj) (hd j hj)
 
 end Native
 

@@ -54,15 +54,6 @@ def read (draw : Finset A) : {r : ℕ} → ChildClock m A r → Labels m r
   | 0, some a => decide (a ∈ draw)
   | _ + 1, child => fun i => read draw (child i)
 
-theorem read_empty {r : ℕ} (t : ChildClock m A r) :
-    read ∅ t = Labels.constant false r := by
-  induction r with
-  | zero =>
-    cases t with
-    | none => rfl
-    | some a => change decide (a ∈ (∅ : Finset A)) = false; simp
-  | succ r ih => exact funext fun i => ih (t i)
-
 /-- Keep exactly the coarse addresses of the nonsparse child rectangles. -/
 def coarseDraw {B : Type} {n r : ℕ} (addr : Fin n ↪ B) (k : ℕ)
     (child : Fin n → ChildClock m A r) (draw : Finset A) : Finset B :=
@@ -105,13 +96,6 @@ theorem bad_read_mono {r k : ℕ} (t : ChildClock m A r) {f g : Finset A} (h : f
     change decide (k < tally fun i => Labels.bad k (read g (t i))) = true
     rw [decide_eq_true_eq] at ht ⊢
     exact ht.trans_le (tally_mono fun i hi => ih (t i) hi)
-
-theorem coarseDraw_mono {B : Type} {n r : ℕ} (addr : Fin n ↪ B) (k : ℕ)
-    (child : Fin n → ChildClock m A r) {f g : Finset A} (h : f ⊆ g) :
-    coarseDraw addr k child f ⊆ coarseDraw addr k child g := by
-  intro b hb
-  obtain ⟨i, hi, rfl⟩ := mem_map.mp hb
-  exact (mem_coarseDraw addr k child g i).mpr (bad_read_mono (child i) h (mem_filter.mp hi).2)
 
 /-- In a uniform tree the ordinary parent `Sparse` test is precisely
 the cardinality test for the coarsened draw, not a second notion of bad. -/
@@ -235,53 +219,6 @@ noncomputable local instance coarseEnvPair : Fintype (Env × Env) := inferInstan
 
 noncomputable local instance coarseLabel : Fintype Label := inferInstance
 
-set_option maxHeartbeats 2400000 in
--- Elaborating the dependent native schedule and both rectangular Kraus families is expensive.
-/-- Run the next actual owned SUM and recoveries with one realized
-coarse draw. The previous physical operator and its retained outcome
-are used once, as in `continuedLiveOperator_span`. No probabilistic
-independence or recursive correctness of the child operators is asserted. -/
-theorem continuedLiveOperator_span_of_sharedSparseChildren [Finite R]
-    {A₀ : Type} [DecidableEq A₀] {m r : ℕ} {oldOrder : List I}
-    (old : PairedClock b oldOrder ↪ A) (clock : Clock ↪ A)
-    (addr : Fin m ↪ A) (child : ChildClock m A₀ (r + 1))
-    (physical : Finset A₀) (k : ℕ) (f : Finset A) (ω : Ω)
-    (hs : Labels.Sparse k (ChildClock.read physical child))
-    (hshared : ∀ j (u : (b j).Clock), (pairedIncoming old).tag j u ∈ f ↔
-      (pairedIncoming (pipePre clock)).tag j u ∈ ChildClock.coarseDraw addr k child physical)
-    (M : ∀ j, OwnedRecoveryInstrument (s j) A Ω H T₀ J V)
-    (hM : ∀ j, (M j).MatchesDraw s (incomingEmbedding (pipePost clock)) j)
-    (weights : Bool → I → (ZMod p)ˣ) (bX bZ : Bool → U)
-    (α : U) (hα : ∀ i, α i ≠ 0) (d : ℕ)
-    (hdX : ∀ j, ((2 * (s j).ditRadius + 1 : ℕ) : ℕ∞) ≤
-      ClassicalCode.minDist ((s j).ditCode : Set U))
-    (hdZ : ∀ j, ((2 * (s j).phaseRadius + 1 : ℕ) : ℕ∞) ≤
-      ClassicalCode.minDist ((s j).phaseCode : Set U))
-    (hC : ∀ j (y : ZMod p × U), polynomialLabelKet α hα d y.1 y.2 ≠ 0 →
-      y.2 ∈ (s j).ditCode)
-    (hFourier : ∀ j (y : ZMod p × U),
-      wordAction (weightedFourierCircuit p (weights j)).op
-        (fun a => polynomialLabelKet α hα d a.1 a.2) y ≠ 0 → y.2 ∈ (s j).phaseCode)
-    (hn : order.Nodup) (hall : ∀ i, i ∈ order)
-    (C : F → Matrix W W ℂ) (P : F → NativeKrausPattern (addressedSUM (p := p) order) K)
-    (hP : ∀ a i, (P a).marked i = true ↔
-      sumEmbedding (pipePre clock) i ∈ ChildClock.coarseDraw addr k child physical)
-    (hX : ∀ j, k ≤ (s j).ditRadius) (hZ : ∀ j, k ≤ (s j).phaseRadius)
-    (v : R × W → ℂ) (ψ : R × Q → ℂ)
-    (hprior : ∀ a, onPair (C a) v ∈
-      pairSpan (successorColumns old f) (encodedPair α hα d ψ))
-    (a : F) (t : (P a).Outcome × Label × Label × (Env × Env) × (Env × Env)) :
-    let x := (ChildClock.coarseDraw addr k child physical, ω)
-    let N j := ownedSelectedFamily (M j) (weights j) 0 0 (bX j) (bZ j) x
-    onPair (continuedLiveOperator C P N a t) v ∈
-      pairSpan (successorColumns (pipePost clock) x.1)
-        (encodedPair α hα d (fun y => ψ (y.1, (y.2.1, y.2.2 - y.2.1)))) := by
-  intro x N
-  exact continuedLiveOperator_span clock M hM weights bX bZ α hα d hdX hdZ hC hFourier
-    hn hall C P x hP
-    (fun j => liveInputFits_of_sharedSparseChildren old clock addr child physical k j f hs
-      hshared (hX j) (hZ j)) v ψ hprior a t
-
 end NativeContinuation
 
 end
@@ -351,20 +288,6 @@ theorem coarseDraw_eq {n : ℕ} (addr : Fin n ↪ B) (k : ℕ)
   congr 1
   ext i
   simp [mem_forest]
-
-/-- A window in a single global clock can be reindexed, including a
-proper subwindow. It always reads physical flags from the same draw. -/
-theorem restrict_eq {n : ℕ} (addr : Fin n ↪ B) (k : ℕ)
-    (t : B → ChildClock m A r) (F : Finset A) :
-    coarseDraw addr k (t ∘ addr) F =
-      (coarse (forest t) k F).filter fun b => b ∈ univ.map addr := by
-  ext b
-  simp only [coarseDraw, mem_map, mem_filter, mem_univ, true_and, mem_forest, Function.comp_apply]
-  constructor
-  · rintro ⟨i, hi, rfl⟩
-    exact ⟨hi, i, rfl⟩
-  · rintro ⟨hb, i, rfl⟩
-    exact ⟨i, hb, rfl⟩
 
 variable [Fintype A] [Fintype Ω]
 

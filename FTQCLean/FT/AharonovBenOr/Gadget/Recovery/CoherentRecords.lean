@@ -177,60 +177,6 @@ theorem runHalf_fixedRaw_finiteExpansion {R B : Type} [Fintype B]
   congr 1
   exact runHalf_fixedRaw_of_reportBudget C q s (P i) e b (hr i) hd ψ raw
 
-omit [DecidableEq I] [Fintype I] in
-/-- If two histories are compatible with the same observed record,
-the difference of their total shifts at each bank lies in the code.
-This condition does not require the separate shifts to agree. -/
-theorem compatible_total_difference (C : LinearCode (ZMod p) I)
-    {P Q : Pauli} {e f : W} {raw : Record}
-    (hP : RawCompatible C P e raw) (hQ : RawCompatible C Q f raw) (j : I) :
-    (e + reportWord P.x j) - (f + reportWord Q.x j) ∈ C := by
-  have hh := C.sub_mem (hQ j) (hP j)
-  convert hh using 1
-  abel
-
-omit [DecidableEq I] in
-/-- Inside the distance radius the relative bank shift must actually
-be zero, not just a codeword. This is the common correction applied
-to both coherent paths at that bank. -/
-theorem compatible_total_eq (C : LinearCode (ZMod p) I)
-    {P Q : Pauli} {e f : W} {raw : Record}
-    (hP : RawCompatible C P e raw) (hQ : RawCompatible C Q f raw)
-    (q : ℕ) (hd : ((2 * q + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    (j : I) (hp : hammingNorm (e + reportWord P.x j) ≤ q)
-    (hq : hammingNorm (f + reportWord Q.x j) ≤ q) :
-    e + reportWord P.x j = f + reportWord Q.x j := by
-  have hP' : raw j - (e + reportWord P.x j) ∈ C := by
-    convert hP j using 1
-    abel
-  have hQ' : raw j - (f + reportWord Q.x j) ∈ C := by
-    convert hQ j using 1
-    abel
-  have hlP := RecoveryCosetReserve.accepted_eq_error C hd hP'
-    ((RecoveryCosetReserve.leader_weight_le C hP').trans hp)
-    (by omega : hammingNorm (e + reportWord P.x j) + q < 2 * q + 1)
-  have hlQ := RecoveryCosetReserve.accepted_eq_error C hd hQ'
-    ((RecoveryCosetReserve.leader_weight_le C hQ').trans hq)
-    (by omega : hammingNorm (f + reportWord Q.x j) + q < 2 * q + 1)
-  exact hlP.symm.trans hlQ
-
-omit [DecidableEq I] [Fintype I] in
-/-- Once a record fixes the correction word, the relative output data
-shift is just the difference of the two physical pre-recovery shifts. -/
-theorem common_record_residue_sub {P Q : Pauli} {e f : W}
-    (h : ∀ j, e + reportWord P.x j = f + reportWord Q.x j) :
-    columnResidue P - columnResidue Q = (e + dataWord P.x) - (f + dataWord Q.x) := by
-  funext j
-  have hj := congrFun (h j) j
-  change e j + reportWord P.x j j = f j + reportWord Q.x j j at hj
-  change (dataWord P.x j - reportWord P.x j j) -
-    (dataWord Q.x j - reportWord Q.x j j) =
-    (e j + dataWord P.x j) - (f j + dataWord Q.x j)
-  calc
-    _ = (e j + dataWord P.x j) - (f j + dataWord Q.x j) +
-      ((f j + reportWord Q.x j j) - (e j + reportWord P.x j j)) := by abel
-    _ = _ := by rw [hj, sub_self, add_zero]
-
 /-- The fixed-record span includes only labels compatible with that
 observed record. It does not replace a coherent sum by a mixture. -/
 noncomputable def compatibleRecordSpan {R : Type}
@@ -282,19 +228,6 @@ theorem runHalf_fixedRaw_columnFactor {R : Type}
   rintro _ ⟨P, hP, rfl⟩
   exact runHalf_fixedRaw_weyl_mem C q s D P hP e b he hd ψ raw
 
-/-- Physical gate replacements inherit the compatible-record span via
-the actual extraction history, before adding faults in the suffix. -/
-theorem extractionHistory_fixedRaw {R : Type}
-    (C : LinearCode (ZMod p) I) (q : ℕ) {s : Schedule I}
-    (H : ExtractionHistory s p) (e b : W) (he : phaseBudget H.coordinates e ≤ q)
-    (hd : ((2 * q + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    (ψ : R × C → ℂ) (raw : Record) :
-    selectRaw raw (runHalf C e b ψ (evalHistory H.steps)
-      (eval (tailGates C q s.order))) ∈ compatibleRecordSpan C q H.coordinates e b ψ raw := by
-  obtain ⟨E, hE, hEq⟩ := H.factor
-  rw [hEq]
-  exact runHalf_fixedRaw_columnFactor C q s H.coordinates E hE e b he hd ψ raw
-
 /-- Finite Weyl labels permitted by a set of extraction columns. -/
 abbrev ColumnLabel (D : Finset I) := {P : Pauli // P.support ⊆ columns D}
 
@@ -325,45 +258,6 @@ theorem extractionHistory_recordExpansion {s : Schedule I} (H : ExtractionHistor
     (hammingNorm_add_le_phaseBudget H.coordinates e _ (reportShift_support i.property j)).trans he
   exact runHalf_fixedRaw_finiteExpansion C q s Subtype.val k e b hr hd ψ raw
 
-/-- A private suffix operator cannot change a raw bank read outside
-its supported report lanes. This also applies to a coherent error on
-every supported port; no Pauli expansion of the suffix is necessary. -/
-theorem selectRaw_after_private_operator {R : Type}
-    (C : LinearCode (ZMod p) I) (q : ℕ) (D : Finset I)
-    (E : Matrix (Output I p) (Output I p) ℂ)
-    (hE : E ∈ ManyBody.supportedOperators (fun _ : PrivateReports.Site I p => ZMod p)
-      (laneRegion D))
-    (b : W) (raw tag : Record) (ψ : R × W → ℂ) (j : I) (hj : j ∉ D)
-    (hne : raw j ≠ tag j) :
-    selectRaw raw (outputAction E (atRaw C q b tag ψ)) = 0 := by
-  classical
-  have hn : ∃ i, raw j i ≠ tag j i := by
-    by_contra! h
-    exact hne (funext h)
-  obtain ⟨i, hi⟩ := hn
-  funext y
-  change (if PrivateReports.readRaw y.2 = raw then
-    outputAction E (atRaw C q b tag ψ) y else 0) = 0
-  by_cases hy : PrivateReports.readRaw y.2 = raw
-  · rw [ite_eq_left hy]
-    change (∑ x : Output I p, E y.2 x * atRaw C q b tag ψ (y.1, x)) = 0
-    apply Finset.sum_eq_zero
-    intro x _
-    by_cases hx : x = PrivateReports.reported C q ((readData x, b), tag)
-    · have htag : PrivateReports.readRaw x = tag := congrArg PrivateReports.readRaw hx
-      have hp : PrivateReports.rawSite j i ∉ laneRegion (p := p) D := by
-        simpa [PrivateReports.rawSite] using hj
-      have hd : y.2 (PrivateReports.rawSite j i) ≠ x (PrivateReports.rawSite j i) := by
-        change PrivateReports.readRaw y.2 j i ≠ PrivateReports.readRaw x j i
-        rw [hy, htag]
-        exact hi
-      rw [ManyBody.apply_eq_zero_of_mem_supportedOperators hE hp hd, zero_mul]
-    · have hz : atRaw C q b tag ψ (y.1, x) = 0 := by
-        change (if x = PrivateReports.reported C q ((readData x, b), tag) then _ else 0) = 0
-        rw [ite_eq_right hx]
-      rw [hz, mul_zero]
-  · rw [ite_eq_right hy]
-
 end
 
 /-!
@@ -388,15 +282,6 @@ local notation "Pauli" => QuditPauli p (RepeatedExtraction.Site I I)
 /-- Earlier and later tuples agree on every untouched raw bank. -/
 def RawAgreeOutside (D : Finset I) (raw tag : Record) : Prop :=
   ∀ j, j ∉ D → raw j = tag j
-
-omit [Fintype I] [DecidableEq I] [Fact p.Prime] in
-theorem rawAgreeOutside_empty (raw tag : Record) :
-    RawAgreeOutside ∅ raw tag ↔ raw = tag := by
-  constructor
-  · intro h
-    exact funext fun j => h j (Finset.notMem_empty j)
-  · rintro rfl j _
-    rfl
 
 omit [Fintype I] in
 /-- Rebuild a full predecessor record using only the free banks in
@@ -525,24 +410,6 @@ theorem private_predecessor_decomposition {R : Type} (D : Finset I)
     L w = L (∑ tag : Record, selectRaw tag w) := congrArg L (sum_selectRaw_identity w).symm
     _ = ∑ tag : Record, f tag := map_sum L _ _
     _ = _ := sum_over_rawFiber D raw f he
-
-/-- The retained operator uses two independent predecessor indices.
-It is not the diagonal sum that would result from reading the old raw
-register. This entrywise statement allows off-diagonal reference data. -/
-theorem private_predecessor_cross_entry {R : Type} (D : Finset I)
-    (E F : Matrix (Output I p) (Output I p) ℂ)
-    (hE : E ∈ ManyBody.supportedOperators (fun _ : PrivateReports.Site I p => ZMod p)
-      (laneRegion D))
-    (hF : F ∈ ManyBody.supportedOperators (fun _ : PrivateReports.Site I p => ZMod p)
-      (laneRegion D))
-    (w z : R × Output I p → ℂ) (raw : Record) (x y : R × Output I p) :
-    (selectRaw raw (outputAction E w)) x * star ((selectRaw raw (outputAction F z)) y) =
-      ∑ u : D → W, ∑ v : D → W,
-        (selectRaw raw (outputAction E (selectRaw (plugRecord D raw u) w))) x *
-          star ((selectRaw raw (outputAction F (selectRaw (plugRecord D raw v) z))) y) := by
-  rw [private_predecessor_decomposition D E hE, private_predecessor_decomposition D F hF]
-  simp only [Finset.sum_apply, star_sum, Finset.sum_mul, Finset.mul_sum]
-  exact Finset.sum_comm
 
 /-- The suffix factor goes outside the predecessor projection and
 the coherent sums. Only genuinely mutable banks need enumeration. -/
@@ -734,36 +601,6 @@ theorem selectBothFinal_cross_eq_zero {R : Type} (rX rX' rZ rZ' : Record)
     rw [ite_eq_right h', star_zero, mul_zero]
   · rw [ite_eq_right h, zero_mul]
 
-/-- If the old workspace is traced out, off-diagonal *final* raw
-records vanish. Predecessor labels inside one final record do not
-satisfy this identity. The current quantum output remains untraced. -/
-theorem selectBothFinal_traceEarlier_distinct {R : Type} (rX rX' rZ rZ' : Record)
-    (hne : rX ≠ rX') (w v : (R × Env) × Output I p → ℂ)
-    (r r' : R) (y y' : Output I p) :
-    (∑ u : Env, selectBothFinal rX rZ w ((r, u), y) *
-      star (selectBothFinal rX' rZ' v ((r', u), y'))) = 0 := by
-  classical
-  exact Finset.sum_eq_zero fun u _ =>
-    selectBothFinal_cross_eq_zero rX rX' rZ rZ' hne w v r r' u y y'
-
-/-- Forgetting just the first report is an amplitude sum before the
-first workspace is traced out. The second report is still fixed. -/
-theorem sum_selectBothFinal {R : Type} (w : (R × Env) × Output I p → ℂ) (rZ : Record) :
-    (∑ rX : Record, selectBothFinal rX rZ w) = selectRaw rZ w := by
-  classical
-  funext y
-  simp only [Finset.sum_apply]
-  change (∑ rX : Record, if earlierRaw y.1.2 = rX ∧ PrivateReports.readRaw y.2 = rZ
-    then w y else 0) = if PrivateReports.readRaw y.2 = rZ then w y else 0
-  by_cases hy : PrivateReports.readRaw y.2 = rZ
-  · simp only [hy, and_true, ite_true]
-    rw [Finset.sum_eq_single (earlierRaw y.1.2)]
-    · rw [ite_eq_left rfl]
-    · intro t _ ht
-      exact ite_eq_right (Ne.symm ht)
-    · simp
-  · simp [hy]
-
 /-- After tracing the first workspace the first *final* record may be
 forgotten as a diagonal operator sum. This is entrywise for arbitrary
 reference/data cross operators, not merely equality of probabilities. -/
@@ -882,39 +719,6 @@ theorem stitched_extractionTail_recordFiber {R : Type}
   refine ⟨E, k, hE, fun rX rZ => ?_⟩
   rw [selectBothFinal_dualHalfRun, hk rX]
   simp only [map_sum, map_smul]
-
-open Classical in
-/-- Both noisy tails can be expanded on their own predecessor fibers
-in one ket identity. Earlier and later precursor indices in a term
-are joined by the actual phase extraction, not by multiplying
-marginal probabilities. -/
-theorem stitched_two_recordFibers {R : Type}
-    {B C : LinearCode (ZMod p) I} {qX qZ : ℕ} {sX sZ : Schedule I}
-    {waitsX waitsZ : List Ports}
-    (HX : ExtractionHistory sX p) (TX : TailHistory B qX sX.order waitsX)
-    (HZ : ExtractionHistory sZ p) (TZ : TailHistory C qZ sZ.order waitsZ)
-    (c : I → (ZMod p)ˣ) (e bX bZ : W)
-    (he : phaseBudget HX.coordinates e ≤ qX)
-    (hd : ((2 * qX + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (B : Set W))
-    (ψ : R × B → ℂ) :
-    ∃ (EX EZ : Matrix (Output I p) (Output I p) ℂ)
-      (k : ColumnLabel (p := p) HX.coordinates → ℂ),
-      EX ∈ ManyBody.supportedOperators (fun _ : Ports => ZMod p) (laneRegion TX.coordinates) ∧
-      EZ ∈ ManyBody.supportedOperators (fun _ : Ports => ZMod p) (laneRegion TZ.coordinates) ∧
-      ∀ rX rZ : Record,
-        selectBothFinal rX rZ
-          (dualHalfRun HZ TZ c bZ (keepEarlierPorts
-            (runHalf B e bX ψ (evalHistory HX.steps) (evalHistory TX.steps)))) =
-        ∑ u : TX.coordinates → W, ∑ i : ColumnLabel (p := p) HX.coordinates,
-          ∑ v : TZ.coordinates → W,
-          k i • phaseFiberTerm c EZ rZ (plugRecord TZ.coordinates rZ v)
-            (dualPrefix C qZ HZ c bZ (keepEarlierPorts (selectRaw rX (outputAction EX
-              (fixedWeylKet B qX i.val e bX ψ (plugRecord TX.coordinates rX u)))))) := by
-  obtain ⟨EX, k, hEX, hkX⟩ := stitched_extractionTail_recordFiber HX TX HZ TZ c e bX bZ he hd ψ
-  obtain ⟨EZ, hEZ, hkZ⟩ := dualHalfRun_recordFiber HZ TZ c bZ
-  refine ⟨EX, EZ, k, hEX, hEZ, fun rX rZ => ?_⟩
-  rw [hkX rX rZ]
-  simp_rw [hkZ, Finset.smul_sum]
 
 end RecoveryFaultSets
 

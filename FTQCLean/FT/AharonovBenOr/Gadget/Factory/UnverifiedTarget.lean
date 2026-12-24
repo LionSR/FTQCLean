@@ -194,27 +194,6 @@ theorem seedFaultBank_eq (α : W) (hα : Function.Injective α)
   exact Finset.prod_congr rfl (fun r hr => by
     rw [ite_eq_right (Finset.mem_erase.mp hr).1, targetPrepare_zero])
 
-/-- The faulty native family is wired into the very same half-round
-as its addressed seed perturbation. The equality holds for arbitrary
-reference amplitudes, including any simultaneous live data error. -/
-theorem loadedHalf_seedFault {R : Type} (s : RecoveryFaultLocations.Schedule I)
-    (α : W) (hα : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    (seeds : Fin k ↪ I) (q : ℕ) (b : W) (copy : I) (j : Fin k) (a : ZMod p → ℂ)
-    (ψ : R × W → ℂ) :
-    loadedHalf s (reedSolomon α k) q b 1 1 (seedFaultBank α hα h₀ seeds copy j a) ψ =
-      loadedHalf s (reedSolomon α k) q b (seedLoad α seeds copy j a).inputOp 1
-        (nativeTargetBank α hα h₀ seeds) ψ := by
-  classical
-  rw [nativeTargetBank_eq]
-  apply loadedHalf_move_target
-  intro r
-  funext w
-  obtain ⟨⟨x, t⟩, rfl⟩ :=
-    (RepeatedExtraction.wordBasis (I := I) (J := I) (p := p)).symm.surjective w
-  rw [seedLoad, targetLoad_apply]
-  simp only [loadTargets, Equiv.apply_symm_apply, seedFaultBank_eq, diagonal_apply, ite_mul,
-    zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true, Function.update_eq_self]
-
 end FTQCLean.AharonovBenOr.RecoveryResourceBoundary
 
 section
@@ -317,16 +296,6 @@ noncomputable def nativeRun (sX sZ : Schedule I) (α : W) (hα : Function.Inject
       (nativeTargetBank α hα h₀ seedsZ)
       (wordAction (weightedFourierCircuit p c).op (keepEarlierPorts first)))
 
-/-- With both loads fault free the complete native preparation
-and correction agrees with the compiled attachment. -/
-theorem nativeRun_clean (sX sZ : Schedule I) (α : W) (hα : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (seedsX : Fin (d + 1) ↪ I) (seedsZ : Fin (2 * d + 1) ↪ I)
-    (bX bZ : W) (ψ : R × W → ℂ) :
-    nativeRun sX sZ α hα h₀ seedsX seedsZ .clean .clean bX bZ ψ =
-      CompiledRecoveryAttachment.run p sX sZ α hα h₀ d bX bZ ψ := by
-  simp only [nativeRun, LoadFault.inputOp, LoadFault.tailOp, nativeTargetBank_eq, loadedHalf_clean]
-  rfl
-
 /-- Two distinct checks combine incoming errors and resource locations.
 A target disturbance consumes the same coordinate budget as the
 incoming shift. An earlier tail disturbance enters the later phase
@@ -380,39 +349,6 @@ def OneLoadFault.first : OneLoadFault I p → LoadFault I p
 def OneLoadFault.second : OneLoadFault I p → LoadFault I p
   | .inl _ => .clean
   | .inr f => f
-
-/-- A single resource fault consumes at most one extra coordinate,
-even when it occurs in the first half and is observed in the second.
-One unit of headroom in both incoming weights is a sufficient bound. -/
-theorem nativeRun_one_load (sX sZ : Schedule I) (α : W) (hα : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
-    (seedsX : Fin (d + 1) ↪ I) (seedsZ : Fin (2 * d + 1) ↪ I)
-    (f : OneLoadFault I p) (bX bZ e z : W)
-    (hx : hammingNorm e + 1 ≤ d) (hz : hammingNorm z + 1 ≤ d / 2)
-    (ψ : R × ZMod p → ℂ) :
-    let v := polynomialJointKet α h₀ d ψ
-    ∃ D : Finset I, D.card ≤ 1 ∧ ∀ rawX rawZ : Raw I p,
-      selectBoth p rawX rawZ (nativeRun sX sZ α hα h₀ seedsX seedsZ f.first f.second bX bZ
-        (dataWeyl e z v)) ∈ stitchedWeylSpan D v := by
-  intro v
-  let fX := f.first
-  let fZ := f.second
-  let D := ((fX.targetSites ∪ fX.tailSites) ∪ fZ.targetSites) ∪ fZ.tailSites
-  have hD : D.card ≤ 1 := by
-    cases f with
-    | inl f | inr f =>
-      cases f <;> simp [D, fX, fZ, OneLoadFault.first, OneLoadFault.second,
-        LoadFault.targetSites, LoadFault.tailSites]
-  have hxD : fX.targetSites.card ≤ 1 := (Finset.card_le_card
-    (Finset.subset_union_left.trans
-      (Finset.subset_union_left.trans (Finset.subset_union_left : _ ⊆ D)))).trans hD
-  have hzD : ((fX.targetSites ∪ fX.tailSites) ∪ fZ.targetSites).card ≤ 1 :=
-    (Finset.card_le_card (Finset.subset_union_left : _ ⊆ D)).trans hD
-  have hx' := (phaseBudget_le_sum fX.targetSites e).trans (Nat.add_le_add_left hxD _)
-  have hz' := (phaseBudget_le_sum ((fX.targetSites ∪ fX.tailSites) ∪ fZ.targetSites) z).trans
-    (Nat.add_le_add_left hzD _)
-  exact ⟨D, hD, fun rawX rawZ => nativeRun_recovered sX sZ α hα h₀ hm seedsX seedsZ fX fZ
-    bX bZ e z (hx'.trans hx) (hz'.trans hz) ψ rawX rawZ⟩
 
 end
 
@@ -514,33 +450,6 @@ theorem terminal_data_apply (s : Schedule I) (C : LinearCode (ZMod p) I) (q : �
       Function.update_self, ite_eq_right ha]
     rfl
 
-/-- For arbitrary corruption of one target's computational word,
-every other output coordinate uses its own ideal report and is
-corrected exactly. At the bad lane the result is the actual
-leader subtraction or reserve exchange of `terminal_data_apply`. -/
-theorem one_bad_target_data (s : Schedule I) (C : LinearCode (ZMod p) I) (q : ℕ)
-    (b c e : W) (t : Raw) (j : I) (hc : c ∈ C) (ht : ∀ i ≠ j, t i ∈ C)
-    (he : hammingNorm e ≤ q)
-    (hd : ((2 * q + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W)) :
-    let x := schedulePerm (extractionSchedule s.visits) (wordBasis.symm (c + e, t))
-    ∀ i ≠ j, readData (terminal C q s.order b x) i = c i := by
-  intro x i hi
-  have hx : wordBasis x = (c + e, fun j => t j + (c + e)) :=
-    RepeatedExtraction.extraction_complete s.visits s.visits_nodup s.all_visits _
-  have hx₁ : x (none, i) = (c + e) i := congrFun (congrArg Prod.fst hx) i
-  have hx₂ : (fun l => x (some i, l)) = t i + c + e := by
-    have h := congrFun (congrArg Prod.snd hx) i
-    exact h.trans (add_assoc _ _ _).symm
-  have hsmall : ((2 * hammingNorm e + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W) := by
-    apply le_trans _ hd
-    exact_mod_cast (show 2 * hammingNorm e + 1 ≤ 2 * q + 1 by omega)
-  have hl : correctionLeader C (t i + c + e) = e := by
-    apply correctionLeader_eq_error C _ _ _ hsmall
-    rw [add_sub_cancel_right]
-    exact C.add_mem (ht i hi) hc
-  rw [terminal_data_apply, hx₁, hx₂, hl, ite_eq_left he]
-  exact add_sub_cancel_right _ _
-
 /-- The injective physical routing of the entire input basis. -/
 noncomputable def basisOutput (s : Schedule I) (C : LinearCode (ZMod p) I) (q : ℕ) (b : W)
     (x : In) : Out :=
@@ -604,13 +513,6 @@ theorem loadedHalf_basis_sum (s : Schedule I) (C : LinearCode (ZMod p) I) (q : �
         by_cases hx : basisOutput s C q b x = y
         · simp only [hx, ite_true, one_mul]
         · simp only [hx, ite_false, zero_mul]
-
-theorem loadedHalf_basis_match (s : Schedule I) (C : LinearCode (ZMod p) I) (q : ℕ) (b : W)
-    (β : Raw → ℂ) (ψ : R × W → ℂ) (r : R) (x : In) :
-    loadedHalf s C q b 1 1 β ψ (r, basisOutput s C q b x) = loadTargets ψ β (r, x) := by
-  classical
-  rw [loadedHalf_basis_sum]
-  simp only [(basisOutput_injective s C q b).eq_iff, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
 /-- The retained raw report is the exact shifted target word. Even
 though the data may be corrected or exchanged, no raw digit is erased. -/
@@ -766,24 +668,6 @@ noncomputable def TargetFault.ket {α : I → ZMod p} {hα : Function.Injective 
   | .unscale i K =>
     unscaleReplacement α h₀ i K *ᵥ (fun x => FifthPreparation.preparationOp p α hα h₀ seeds x 0)
 
-/-- A scaling replacement is exactly one local output operator.
-This is the case where the prepared-target budget of #176 applies
-directly, with no propagation through later fill gates. -/
-theorem TargetFault.unscale_ket (α : W) (hα : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (seeds : Fin k ↪ I) (i : I) (K : Matrix (ZMod p) (ZMod p) ℂ) :
-    (TargetFault.unscale i K : TargetFault α hα h₀ seeds).ket =
-      ManyBody.placeAt i (K * (Qudit.permMatrix (Equiv.divRight₀ (α i) (h₀ i)))ᴴ) *ᵥ
-        syndromeTarget (reedSolomon α k).toAddSubgroup := by
-  rw [TargetFault.ket, unscaleReplacement_post, ← Matrix.mulVec_mulVec]
-  congr 1
-  rw [show (fun x => FifthPreparation.preparationOp p α hα h₀ seeds x 0) =
-      FifthPreparation.preparationOp p α hα h₀ seeds *ᵥ
-        (Pi.single (0 : W) 1) from by rw [Matrix.mulVec_single_one]; rfl,
-    Matrix.mulVec_mulVec]
-  funext x
-  rw [Matrix.mulVec_single_one]
-  exact targetPrepare_zero α hα h₀ seeds x
-
 private theorem seedFourier_nonseed_column (seeds : Fin k ↪ I) (i : Outside seeds)
     (b : ZMod p) (w : W) :
     (FifthPreparation.seedFourier p seeds).op w (Pi.single i.val b) =
@@ -891,39 +775,6 @@ theorem TargetFault.nonseed_ket (α : W) (hα : Function.Injective α)
   exact Finset.sum_congr rfl fun b _ => by
     rw [nonseed_column α hα h₀ seeds i b x, targetPrepare_zero]
 
-/-- The coherent nonseed sum is one actual one-dit matrix on the
-prepared codeword, with the initializer amplitude at the rescaled
-difference of the two computational labels. -/
-theorem TargetFault.nonseed_ket_local (α : W) (hα : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (seeds : Fin k ↪ I) (i : Outside seeds) (a : ZMod p → ℂ) :
-    (TargetFault.nonseed i a : TargetFault α hα h₀ seeds).ket =
-      ManyBody.placeAt i.val (Matrix.of fun u v => a ((u - v) * α i.val)) *ᵥ
-        syndromeTarget (reedSolomon α k).toAddSubgroup := by
-  classical
-  funext x
-  rw [TargetFault.nonseed_ket, ManyBody.placeAt_mulVec_apply]
-  let e : Equiv.Perm (ZMod p) :=
-    { toFun := fun b => x i.val - b / α i.val
-      invFun := fun v => (x i.val - v) * α i.val
-      left_inv := fun b => by
-        change (x i.val - (x i.val - b / α i.val)) * α i.val = b
-        rw [sub_sub_cancel, div_mul_cancel₀ _ (h₀ i.val)]
-      right_inv := fun v => by
-        change x i.val - (x i.val - v) * α i.val / α i.val = v
-        rw [mul_div_cancel_right₀ _ (h₀ i.val), sub_sub_cancel] }
-  conv_rhs => rw [← Equiv.sum_comp e]
-  apply Finset.sum_congr rfl
-  intro b _
-  have hword : x - Pi.single i.val (b / α i.val) = Function.update x i.val (e b) := by
-    funext j
-    by_cases hj : j = i.val
-    · subst j
-      simp [e]
-    · simp [Function.update_of_ne hj, Pi.single_eq_of_ne hj]
-  rw [hword, Matrix.of_apply]
-  change _ = a ((x i.val - (x i.val - b / α i.val)) * α i.val) * _
-  rw [sub_sub_cancel, div_mul_cancel₀ _ (h₀ i.val)]
-
 /-- Prepare every actual copy target, with one marked location in
 one target circuit. Its boundary ket can enter the existing recovery
 without any assumption on its output support or phase. -/
@@ -937,21 +788,6 @@ theorem nativeFaultBank_eq (α : W) (hα : Function.Injective α)
     nativeFaultBank α hα h₀ seeds j f = oneTargetBank (reedSolomon α k) j f.ket := by
   funext t
   simp only [nativeFaultBank, oneTargetBank, targetPrepare_zero]
-
-/-- When the native target fault has a proved one-site output
-operator, its complete physical half equals the addressed resource
-replacement of the existing input-error budget. This applies to
-nonseed initialization and onsite unscale by their exact ket laws. -/
-theorem loadedHalf_native_local {R : Type} (s : Schedule I)
-    (α : W) (hα : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (seeds : Fin k ↪ I)
-    (j i : I) (f : TargetFault α hα h₀ seeds) (K : Matrix (ZMod p) (ZMod p) ℂ)
-    (hK : f.ket = ManyBody.placeAt i K *ᵥ syndromeTarget (reedSolomon α k).toAddSubgroup)
-    (q : ℕ) (b : W) (ψ : R × W → ℂ) :
-    loadedHalf s (reedSolomon α k) q b 1 1 (nativeFaultBank α hα h₀ seeds j f) ψ =
-      loadedHalf s (reedSolomon α k) q b (LoadFault.target j i K).inputOp 1
-        (nativeTargetBank α hα h₀ seeds) ψ := by
-  rw [nativeTargetBank_eq, nativeFaultBank_eq]
-  exact loadedHalf_oneTarget_local s _ j i f.ket K hK q b ψ
 
 private theorem perm_mulVec (e : Equiv.Perm W) (β : W → ℂ) (x : W) :
     (Qudit.permMatrix e *ᵥ β) x = β (e.symm x) := by

@@ -56,14 +56,6 @@ theorem mem_realizations (e : Shadow D id o u w) {h : J → Bool} {K : Device Q 
   obtain ⟨N, hn, ht⟩ := e.response _ hk
   exact ⟨N, Net.response_le _ _ hn, ht⟩
 
-/-- A joint response of the substituted circuit is a realization of `encodedCircuit`. -/
-theorem compiled_realization (e : Shadow D id o u w) (hd : P.Aligned D) {h : sites m r J → Bool}
-    {K : Device Q (region S r A) (region S r B)} (hk : K.adjoint.map ∈ (P.compile r u).response h) :
-    K.adjoint.map ∈ visible id (regionMap S r o) (cross ((P.compile r w).path h)) := by
-  have hs := e.compile hd r
-  rw [regionMap_id] at hs
-  exact mem_realizations hs hk
-
 /-- The same channel for equal marks. -/
 def Realizations.congr {h h' : J → Bool} (e : h = h') (K : Realizations w o h) :
     Realizations w o h' :=

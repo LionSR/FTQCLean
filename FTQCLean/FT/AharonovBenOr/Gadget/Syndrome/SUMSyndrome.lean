@@ -222,17 +222,6 @@ theorem syndromeReadout_isTP (word : A → W) (C : AddSubgroup W) :
       rw [KrausFamily.isTP_iff_effect_eq_one.mp KrausFamily.isTP_traceRight,
         Matrix.mul_one, coherentSyndromeOp_isometry]
 
-/-- Discarding the coherent target sums all raw readout branches on the
-joint input matrix, including any reference. -/
-theorem partialTrace_coherentSyndromeOp (word : A → W) (C : AddSubgroup W)
-    (ρ : Matrix A A ℂ) :
-    Matrix.partialTraceRight
-        (coherentSyndromeOp word C * ρ * (coherentSyndromeOp word C)ᴴ) =
-      (syndromeReadout word C).map ρ := by
-  rw [← KrausFamily.map_traceRight, KrausFamily.map_apply, KrausFamily.map_apply]
-  simp only [syndromeReadout, syndromeBranch, Matrix.conjTranspose_mul, Matrix.mul_assoc]
-  rfl
-
 end Syndrome
 
 end FTQCLean.AharonovBenOr
@@ -502,31 +491,10 @@ theorem weightedSyndromeCircuit_zeroSumLeaf (R : Type) [Fintype R] [DecidableEq 
   · simp [hab, syndromeTarget, weightedSyndromeWord, Finset.sum_sub_distrib, sub_eq_zero]
   · simp [hab]
 
-/-- A target translation after the addressed weighted row pulls the actual
-raw record back by that translation. The data permutation, including any
-operation on the reference, remains outside the fixed-record map. -/
-theorem weightedSyndromeCircuit_shiftedRawLeaf (R : Type) [Fintype R] [DecidableEq R]
-    (C : AddSubgroup (I → ZMod p))
-    (e : Equiv.Perm (R × (I → ZMod p))) (δ r : I → ZMod p) :
-    (KrausFamily.traceRight (R × (I → ZMod p)) (I → ZMod p)).op r *
-      (forwardMatrix (e.prodCongr (Equiv.addRight δ)) *
-        (weightedSyndromeSumWithReference p h R *
-          (KrausFamily.attach (R × (I → ZMod p))
-            (fun _ : Unit => syndromeTarget C)).op ())) =
-      forwardMatrix e *
-        syndromeBranch
-          (weightedSyndromeWord p h ∘ (Prod.snd : R × (I → ZMod p) → I → ZMod p)) C (r - δ) := by
-  rw [← weightedCoherentSyndromeOp_eq_circuit]
-  exact syndromeBranch_after_output_shift _ C e δ r
-
 /-- The former unweighted circuit is the all-one specialization. -/
 noncomputable def syndromeSumCircuit :
     UnitaryCircuit (syndromeGeometry I) (fun _ => ZMod p) :=
   weightedSyndromeSumCircuit (I := I) p (fun _ => 1)
-
-theorem syndromeSumCircuit_gateCount :
-    (syndromeSumCircuit (I := I) p).gateCount = Fintype.card I :=
-  weightedSyndromeSumCircuit_gateCount p (fun _ => 1)
 
 theorem syndromeSumCircuit_op (y x : I × Bool → ZMod p) :
     (syndromeSumCircuit (I := I) p).op y x =

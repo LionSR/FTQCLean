@@ -59,10 +59,6 @@ theorem Rows.operate_idle (h k : J → Bool) (z : Rows G J A B) (ρ : Act Q A A)
 /-- The adversary that does nothing. -/
 def Rows.passive (h : J → Bool) (z : Rows G J A B) : z.Adversary h := (z.idle h).adversary
 
-theorem Rows.channel_passive (h k : J → Bool) (z : Rows G J A B) (ρ : Act Q A A) :
-    (z.passive h).channel.map ρ = (z.passive k).channel.map ρ := by
-  rw [passive, passive, Noise.channel_map, Noise.channel_map, z.operate_idle h k]
-
 /-!
 ## A timed circuit as a noisy circuit
 -/

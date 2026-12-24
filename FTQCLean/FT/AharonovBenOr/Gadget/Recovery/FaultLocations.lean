@@ -281,34 +281,6 @@ theorem tail_replacement_recovered {R : Type} (C : LinearCode (ZMod p) I) (q : �
   rw [heq, runTail_mul, runTail_ideal C q visits hn hall order ho hoa e b he hd ψ]
   exact outputAction_mem_laneWeylSpan i E hE _ _
 
-/-- The same lane classification on the complementary half after the
-native inverse Fourier layer, with an arbitrary untouched reference. -/
-theorem phase_tail_replacement_recovered {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ)
-    (visits : List (I × I)) (hn : visits.Nodup) (hall : ∀ v, v ∈ visits)
-    (order : List I) (ho : order.Nodup) (hoa : ∀ i, i ∈ order)
-    (c : I → (ZMod p)ˣ) (z b : W) (hz : hammingNorm z ≤ q)
-    (hd : ((2 * hammingNorm z + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    (ψ : R × W → ℂ) (hψ : ∀ y, wordAction (weightedFourierCircuit p c).op ψ y ≠ 0 → y.2 ∈ C)
-    (loc : TailLocation C q order) (F : Matrix (Output I p) (Output I p) ℂ)
-    (hF : F ∈ ManyBody.supportedOperators (fun _ : PrivateReports.Site I p => ZMod p)
-      loc.gate.ports) :
-    let ψ' : R × C → ℂ := fun y => wordAction (weightedFourierCircuit p c).op ψ (y.1, y.2.val)
-    ∃ i : I, ∀ raw : Record, selectRaw raw (onData (weightedFourierCircuit p c).adjoint.op
-      (runTail C visits (weightedFourierPhaseShift p c z) b ψ' (loc.replace F))) ∈
-      laneWeylSpan i ψ := by
-  intro ψ'
-  have he : hammingNorm (weightedFourierPhaseShift p c z) ≤ q := by
-    simpa only [hammingNorm_weightedFourierPhaseShift] using hz
-  have hde : ((2 * hammingNorm (weightedFourierPhaseShift p c z) + 1 : ℕ) : ℕ∞) ≤
-      ClassicalCode.minDist (C : Set W) := by
-    simpa only [hammingNorm_weightedFourierPhaseShift] using hd
-  obtain ⟨i, hi⟩ :=
-    tail_replacement_recovered C q visits hn hall order ho hoa _ b he hde ψ' loc F hF
-  refine ⟨i, fun raw => ?_⟩
-  rw [selectRaw_onData]
-  apply inverseFourier_laneWeylSpan
-  simpa only [show extendCode C ψ' = _ from extendCode_restrict C _ hψ] using hi raw
-
 /-- Feed data amplitudes and supplied targets through complete extraction
 and the specified physical tail operator. -/
 noncomputable def runInputWithTail {R : Type} (C : LinearCode (ZMod p) I)
@@ -535,30 +507,6 @@ theorem addressedWaitDifference_isHermitian (s : Site) (d : Fin n ≃ ZMod p)
     conjTranspose_mul, conjTranspose_conjTranspose, hX.eq, Matrix.mul_assoc]
 
 variable {H T : Type} [Fintype H] [Fintype T] {v w : ℕ}
-
-/-- On one marked physical wait, compose the signed difference with the
-actual complete prefix and history-selected complete continuation. Keep
-both classical records after composition; no independence is used. -/
-theorem addressed_wait_one_faultPath_le (s : Site) (d : Fin n ≃ ZMod p)
-    (e : Fin u ≃ R × Config) (L : O → Matrix (Fin n) (Fin n) ℂ)
-    {r : ℝ} (hr₀ : 0 ≤ r) (hr₁ : r ≤ 1) (hL : ∑ o, (L o)ᴴ * L o ≤ r • 1)
-    (P : H → Matrix (Fin u) (Fin v) ℂ) (hP : ∑ h, (P h)ᴴ * P h = 1)
-    (Q : H → T → Matrix (Fin w) (Fin u) ℂ) (hQ : ∀ h, ∑ t, (Q h t)ᴴ * Q h t = 1)
-    (X : Matrix (Fin v) (Fin v) ℂ) (hX : X.IsHermitian) :
-    (∑ h, ∑ t, traceNorm (Q h t * addressedWaitDifference s d e L (P h * X * (P h)ᴴ) *
-      (Q h t)ᴴ)) ≤ 2 * r * traceNorm X := by
-  let Y (h : H) := P h * X * (P h)ᴴ
-  have hY (h : H) : (Y h).IsHermitian := outcome_isHermitian P X hX h
-  have hlocal (h : H) : (∑ t, traceNorm (Q h t * addressedWaitDifference s d e L (Y h) *
-      (Q h t)ᴴ)) ≤ 2 * r * traceNorm (Y h) :=
-    (sum_outcome_traceNorm_le (Q h) (hQ h) _
-      (addressedWaitDifference_isHermitian s d e L (Y h) (hY h))).trans
-      (addressed_wait_hidden_deviation_le s d e L hr₀ hr₁ hL (Y h) (hY h))
-  calc
-    _ ≤ ∑ h, 2 * r * traceNorm (Y h) := sum_le_sum fun h _ => hlocal h
-    _ ≤ _ := by
-      rw [← mul_sum]
-      exact mul_le_mul_of_nonneg_left (sum_outcome_traceNorm_le P hP X hX) (by positivity)
 
 end FTQCLean.AharonovBenOr.RecoveryFaultLocations
 

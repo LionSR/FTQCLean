@@ -340,9 +340,6 @@ def focus (e : L.ports ↪ I) : Wiring (Wₚ I) (L.pair (Wₚ (Unused e))) where
   law x i := (congrFun ((L.pair (Wₚ (Unused e))).unpack.symm_apply_apply
     (fun j => x (joinPorts e j))) i).symm
 
-theorem focus_basis (e : L.ports ↪ I) (x : I → κ) :
-    (focus e).basis x = (L.unpack fun i => x (e i), fun i => x i.val) := rfl
-
 def addressed (u : Program G₁ L L) (hu : u.time = 1)
     (e : L.ports ↪ I) (h : Fintype.card L.ports < Fintype.card I) :
     Program G₁ (Wₚ I) (Wₚ I) :=
@@ -551,12 +548,6 @@ def tick (h : 4 ≤ Fintype.card I) (g : FeedbackGate I p) : Program G₁ (Wₚ 
     addressed (multiply p) rfl (pinThree l r t u v w) (by
       exact lt_of_lt_of_le (show Fintype.card (Option Unit ⊕ Unit) < 4 by decide) h)
 
-theorem addressed_time (u : Program G₁ L L) (hu : u.time = 1)
-    (e : L.ports ↪ I) (h : Fintype.card L.ports < Fintype.card I) :
-    (addressed u hu e h).time = 1 := by
-  unfold addressed
-  rw [Program.route_time, Program.par_time, hu]
-
 theorem tick_time (h : 4 ≤ Fintype.card I) (g : FeedbackGate I p) :
     (tick h g).time = 1 := by
   cases g <;> simp only [tick, addressed, Program.route_time, Program.par_time] <;> rfl
@@ -718,11 +709,6 @@ theorem table_line (f : (I → κ) → (I → κ)) :
     ((x, y), origin (Wₚ (Aux n)))) = (packTable p I n).basis
       ((x + f y, y), origin (Wₚ (Aux n)))
   rw [table_zero, tableSchedule_apply, table_zero]
-
-theorem table_time (f : (I → κ) → (I → κ)) :
-    (table f).time = (tableSchedule f).length + 3 := by
-  unfold table
-  rw [scratch_time, Program.route_time, list_time]
 
 end
 

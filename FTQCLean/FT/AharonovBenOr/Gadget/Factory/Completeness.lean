@@ -335,29 +335,6 @@ theorem waitBanks_sum_dot (l : I) {N : KrausFamily Dit Dit} (hN : N.IsTP)
   simp only [bankKet_sum_dot]
   exact waitFamily_sum_dot l hN v w
 
-/-- Even a report-dependent wait leaves the effect of the preceding
-source record unchanged when that particular continuation is complete.
-No trace-preservation assumption is made on the selected source. -/
-theorem earlierReportEffect_wait {A F : Type} [DecidableEq F]
-    (T : KrausFamily A Physical) (report : T.Index → F)
-    (site : F → I) (noise : F → KrausFamily Dit Dit)
-    (f : F) (h : (noise f).IsTP) :
-    reportEffect (onOutcome T report (fun g => waitFamily (R := R) (site g) (noise g)))
-      (fun i => report i.1) f = reportEffect T report f :=
-  onOutcome_reportEffect_of_isTP T report _ f (waitFamily_isTP (site f) h)
-
-/-- The actual unpostselected continuation is trace preserving if
-both the initializer disturbance and the local wait are complete. -/
-theorem prefix_wait_isTP (sX sZ : Schedule I) (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e₁ e₂ : Fin (2 * d) ↪ I)
-    (l₁ : Initializer p e₁) (l₂ : Initializer p e₂) {K : KrausFamily PUnit Dit}
-    (hK : K.IsTP) (bX bZ : W) (j k l : I) (hjk : j ≠ k)
-    {N : KrausFamily Dit Dit} (hN : N.IsTP) :
-    (bind (physicalPrefix (R := R) sX sZ α ha h₀ e₁ e₂ l₁ l₂ K bX bZ j k hjk)
-      (fun _ => waitFamily (R := R) l N)).IsTP :=
-  bind_isTP _ _ (physicalPrefix_isTP sX sZ α ha h₀ e₁ e₂ l₁ l₂ hK bX bZ j k hjk)
-    (fun _ => waitFamily_isTP l hN)
-
 end Wait
 
 end FTQCLean.AharonovBenOr.FactoryTargetPairCompleteness
@@ -721,24 +698,6 @@ theorem nativeDecoded_referenceTP {F : Type} [DecidableEq F]
   have h := nativeDecoded_sum_dot sX sZ α ha h₀ hm hd e₁ e₂ l₁ l₂ hK bX bZ j k l hjk hN v w
   change (∑ i, star (B i v) ⬝ᵥ B i w) = star v ⬝ᵥ w at h
   simpa only [hA] using h
-
-/-- Discarding all reports leaves every logical matrix entry,
-including off-diagonal entries of an entangled input, unchanged. -/
-theorem nativeDecoded_logicalEntry (sX sZ : Schedule I) (α : W)
-    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ}
-    (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (e₁ e₂ : Fin (2 * d) ↪ I) (l₁ : Initializer p e₁) (l₂ : Initializer p e₂)
-    {K : KrausFamily PUnit Dit} (hK : K.IsTP) (bX bZ : W) (j k l : I) (hjk : j ≠ k)
-    {N : KrausFamily Dit Dit} (hN : N.IsTP) (ρ : Matrix (R × Dit) (R × Dit) ℂ)
-    (a b : Dit) :
-    let B := nativeDecodedBranch (R := R) sX sZ α ha h₀ e₁ e₂ l₁ l₂ K bX bZ j k l hjk N
-    (∑ r : R, (reportedColumns B (fun _ => ()) ()).map ρ (r, a) (r, b)) =
-      ∑ r : R, ρ (r, a) (r, b) := by
-  intro B
-  obtain ⟨A, hA, hg⟩ := nativeDecoded_referenceTP (R := R) sX sZ α ha h₀ hm hd
-    e₁ e₂ l₁ l₂ hK bX bZ j k l hjk hN (fun _ => ())
-  rw [show reportedColumns B (fun _ => ()) () = reportedReference A (fun _ => ()) () from hg ()]
-  exact unobservedReference_logicalEntry A hA ρ a b
 
 end Native
 

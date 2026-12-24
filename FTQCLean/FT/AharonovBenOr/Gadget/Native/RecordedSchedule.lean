@@ -245,48 +245,6 @@ theorem routed_pair_eq_runRecord (F : FeedbackPlan (K₀ := K₀) (K₁ := K₁)
     ← referenced_mul_same, runRecord_eq_rawPair]
   rfl
 
-/-- Off-image records carry a zero block even for signed inputs;
-summing or coalescing records is unnecessary for this identity. -/
-theorem runRecord_off_image (F : FeedbackPlan (K₀ := K₀) (K₁ := K₁))
-    (a : SUMClock I p order₀ → Bool) (b : SUMClock I p order₁ → Bool)
-    (e : Fin m ≃ R × WordPair I p) (X : Hermitian m)
-    (uv : RawHistory K₀ × RawHistory K₁)
-    (hu : ¬ ∃ w, F.pairEmbedding a b w = uv) :
-    F.runRecord a b e X uv = 0 := by
-  rw [runRecord_eq_rawPair, rawPair_eq_pad, pad_miss _ _ hu]
-  apply Subtype.ext
-  simp [referenced]
-
-/-- On a realized pair of tapes, per-address evolution is the original
-native operator with exactly its native Kraus weight. -/
-theorem runRecord_hit (F : FeedbackPlan (K₀ := K₀) (K₁ := K₁))
-    (a : SUMClock I p order₀ → Bool) (b : SUMClock I p order₁ → Bool)
-    (e : Fin m ≃ R × WordPair I p) (X : Hermitian m)
-    (w : (Σ u, (F.nextPattern a b u).Outcome)) :
-    F.runRecord a b e X (F.pairEmbedding a b w) =
-      sandwich (referenced e e
-        (sequentialSUMOperator (F.firstPattern a) (F.nextPattern a b) w)) X := by
-  rw [runRecord_eq_rawPair, rawPair_eq_pad, pad_hit]
-
-/-- A single signed input column contracts in the sum over the full raw
-tape. This is an actual-instrument bound, not a difference bound. -/
-theorem runRecord_traceNorm_le (F : FeedbackPlan (K₀ := K₀) (K₁ := K₁))
-    (a : SUMClock I p order₀ → Bool) (b : SUMClock I p order₁ → Bool)
-    (e : Fin m ≃ R × WordPair I p) (X : Hermitian m) :
-    (∑ uv, traceNorm (F.runRecord a b e X uv).val) ≤ traceNorm X.val := by
-  simpa only [runRecord_eq_rawPair, sandwich_val] using
-    referenced_sum_outcome_traceNorm_le (F.rawPair a b) (F.rawPair_complete a b) e e X.val
-      (isSelfAdjoint_iff.mp (selfAdjoint.isSelfAdjoint (x := X)))
-
-/-- Arbitrary signed linear combinations can be supplied before the tape
-is run, so later good-hybrid comparison need not reweight pure states. -/
-theorem runRecord_add (F : FeedbackPlan (K₀ := K₀) (K₁ := K₁))
-    (a : SUMClock I p order₀ → Bool) (b : SUMClock I p order₁ → Bool)
-    (e : Fin m ≃ R × WordPair I p) (X Y : Hermitian m)
-    (uv : RawHistory K₀ × RawHistory K₁) :
-    F.runRecord a b e (X + Y) uv = F.runRecord a b e X uv + F.runRecord a b e Y uv := by
-  simp only [runRecord_eq_rawPair, map_add]
-
 end FeedbackPlan
 
 end
@@ -365,11 +323,6 @@ variable {m n : ℕ} {T : Fin n → Type}
 def tapeColumn (A : (i : Fin n) → T i → Matrix (Fin m) (Fin m) ℂ)
     (u : (i : Fin n) → T i) : Hermitian m →ₗ[ℝ] Hermitian m :=
   sandwich (chronologicalKraus A u)
-
-theorem tapeColumn_apply (A : (i : Fin n) → T i → Matrix (Fin m) (Fin m) ℂ)
-    (u : (i : Fin n) → T i) (X : Hermitian m) :
-    tapeColumn A u X = runTape (fun i t => sandwich (A i t)) u X :=
-  (runTape_sandwich A u X).symm
 
 variable [∀ i, Fintype (T i)]
 
@@ -517,40 +470,6 @@ theorem runRecord_sub_le (F : FeedbackPlan (K₀ := K₀) (K₁ := K₁))
 
 open RecoveryFaultSets
 
-/-- Charge the sum of actually executed marked locations by physical ID.
-The disjointness premise forbids certifying two executions of one address
-with a single charge. A larger circuit with reused descriptions must
-first exhibit its single actual execution, not relax this premise. -/
-theorem runRecord_sub_le_ledger (F : FeedbackPlan (K₀ := K₀) (K₁ := K₁))
-    {P : Type} [DecidableEq P]
-    {s₀ s₁ : Bool → OwnedRecovery.NativeSchedule I p}
-    (j₀ : PairedClock s₀ order₀ ↪ P) (j₁ : PairedClock s₁ order₁ ↪ P)
-    (hd : Disjoint (univ.map (sumEmbedding j₀)) (univ.map (sumEmbedding j₁)))
-    (f : Finset P) (r : P → ℝ)
-    (h₀ : ∀ i, (F.first i).mass ≤ r (sumEmbedding j₀ i))
-    (h₁ : ∀ u i, (F.next u i).mass ≤ r (sumEmbedding j₁ i))
-    (e : Fin m ≃ R × WordPair I p) (X : Hermitian m) :
-    (∑ uv, (traceGauge m).size
-      (F.runRecord (markOf j₀ f) (markOf j₁ f) e X uv -
-        F.runRecord (fun _ => false) (fun _ => false) e X uv)) ≤
-      (∑ k ∈ univ.map (sumEmbedding j₀) ∪ univ.map (sumEmbedding j₁),
-        if k ∈ f then 2 * r k else 0) * (traceGauge m).size X := by
-  let c (k : P) := if k ∈ f then 2 * r k else 0
-  change _ ≤ (∑ k ∈ univ.map (sumEmbedding j₀) ∪ univ.map (sumEmbedding j₁), c k) * _
-  rw [sum_union hd]
-  simp only [sum_map]
-  apply F.runRecord_sub_le _ _ e X (fun i => c (sumEmbedding j₀ i))
-    (fun i => c (sumEmbedding j₁ i))
-  · intro i
-    by_cases hi : sumEmbedding j₀ i ∈ f
-    · simpa [c, markOf, hi] using (mul_le_mul_of_nonneg_left (h₀ i) (by norm_num : (0 : ℝ) ≤ 2))
-    · simp [c, markOf, hi]
-  · intro u i
-    by_cases hi : sumEmbedding j₁ i ∈ f
-    · simpa [c, markOf, hi] using
-        (mul_le_mul_of_nonneg_left (h₁ u i) (by norm_num : (0 : ℝ) ≤ 2))
-    · simp [c, markOf, hi]
-
 end FeedbackPlan
 
 end
@@ -664,18 +583,6 @@ theorem routed_update_preserves_blank (i j : S) (hji : j ≠ i) (blank : T j)
   refine routed_zero_of_no_preimage _ _ _ (fun u => u j = blank) hx _ ?_
   intro u o hu he
   exact hv ((congrFun he j).symm.trans (by simpa [Function.update_of_ne hji] using hu))
-
-/-- The selected-minus-ideal operation at an address uses one common
-record predecessor and one common outcome label. -/
-theorem routed_update_sub_apply (i : S) (blank : T i)
-    (A B : (∀ i, T i) → T i → Matrix (Fin m) (Fin m) ℂ)
-    (x : (∀ i, T i) → Hermitian m) (hx : ∀ u, u i ≠ blank → x u = 0)
-    (v : ∀ i, T i) :
-    (routedStep A (fun u o => Function.update u i o) -
-      routedStep B (fun u o => Function.update u i o)) x v =
-      sandwich (A (Function.update v i blank) (v i)) (x (Function.update v i blank)) -
-        sandwich (B (Function.update v i blank) (v i)) (x (Function.update v i blank)) := by
-  simp only [LinearMap.sub_apply, Pi.sub_apply, routed_update_apply i blank _ x hx]
 
 end Tape
 

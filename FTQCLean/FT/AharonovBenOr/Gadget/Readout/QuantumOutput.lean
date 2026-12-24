@@ -259,91 +259,6 @@ theorem readoutCQ_traceNorm_le_event {n : ℕ} (law : FTQCLean.FaultRecordLaw A 
     exact sum_congr rfl fun x hx =>
       congrArg ((law.pairWeight x : ℂ) • ·) (hg x (mem_filter.mp hx).2)
 
-set_option maxHeartbeats 3200000 in
--- Dependent Kraus alphabets remain attached to the original marked draw.
-/-- The actual, averaged classical/quantum readout is close to ideal
-without assigning a separate fault law or a success condition to the
-terminal circuit. The error concerns the whole labeled reference
-state, not just the marginal distribution of decoded symbols. -/
-theorem ownedReadoutCQ_traceNorm_le {n : ℕ} (law : FTQCLean.FaultRecordLaw A Ω)
-    (i : Fin n ≃ R × Q)
-    (clock : Clock ↪ A)
-    (M : ∀ j, OwnedRecoveryInstrument (b j) A Ω H T₀ J V)
-    (N : ∀ j, OwnedRecoveryInstrument (s j) A Ω H T₀ J V)
-    (hM : ∀ j, (M j).MatchesDraw b (incomingEmbedding (pipePre clock)) j)
-    (hN : ∀ j, (N j).MatchesDraw s (incomingEmbedding (pipePost clock)) j)
-    (w₀ w₁ : Bool → I → (ZMod p)ˣ) (e z bX bZ uX uZ : Bool → U)
-    (he : ∀ j, wordSupport (e j) ⊆ (b j).ditInput)
-    (hz : ∀ j, wordSupport (z j) ⊆ (b j).phaseInput)
-    (α : U) (hi : Function.Injective α) (hα : ∀ i, α i ≠ 0)
-    {d : ℕ} (hd : d < Fintype.card I)
-    (h₀X : ∀ j, ((2 * (b j).ditRadius + 1 : ℕ) : ℕ∞) ≤
-      ClassicalCode.minDist ((b j).ditCode : Set U))
-    (h₀Z : ∀ j, ((2 * (b j).phaseRadius + 1 : ℕ) : ℕ∞) ≤
-      ClassicalCode.minDist ((b j).phaseCode : Set U))
-    (h₁X : ∀ j, ((2 * (s j).ditRadius + 1 : ℕ) : ℕ∞) ≤
-      ClassicalCode.minDist ((s j).ditCode : Set U))
-    (h₁Z : ∀ j, ((2 * (s j).phaseRadius + 1 : ℕ) : ℕ∞) ≤
-      ClassicalCode.minDist ((s j).phaseCode : Set U))
-    (h₀C : ∀ j (y : ZMod p × U), polynomialLabelKet α hα d y.1 y.2 ≠ 0 →
-      y.2 ∈ (b j).ditCode)
-    (h₀F : ∀ j (y : ZMod p × U),
-      wordAction (weightedFourierCircuit p (w₀ j)).op
-        (fun a => polynomialLabelKet α hα d a.1 a.2) y ≠ 0 → y.2 ∈ (b j).phaseCode)
-    (h₁C : ∀ j (y : ZMod p × U), polynomialLabelKet α hα d y.1 y.2 ≠ 0 →
-      y.2 ∈ (s j).ditCode)
-    (h₁F : ∀ j (y : ZMod p × U),
-      wordAction (weightedFourierCircuit p (w₁ j)).op
-        (fun a => polynomialLabelKet α hα d a.1 a.2) y ≠ 0 → y.2 ∈ (s j).phaseCode)
-    (hn : pre.Nodup) (hall : ∀ i, i ∈ pre)
-    (P : Draw → Label → Label → NativeKrausPattern (addressedSUM (p := p) pre) K)
-    (hP : ∀ x j l k, (P x j l).marked k = true ↔ sumEmbedding (pipePre clock) k ∈ x.1)
-    {gs : List (Gate X)} {K' : Fin gs.length → Type} [∀ j, Fintype (K' j)]
-    (L : ReadoutOccurrenceLedger (I := I) (A := A) (p := p)
-      (b := b) (s := s) (pre := pre) (post := post) clock gs)
-    (B : Draw → NativeKrausPattern gs K')
-    (hB : ∀ x j, (B x).marked j = true ↔ L.terminalOrigin j ∈ x.1)
-    (k : (x : Draw) → PairReportKernel (p := p) (L.reporterColumns x.1))
-    (hg : ∀ g ∈ gs, ReadoutCopyOutside (∅ : Finset I) g.op)
-    (ψ : R × Q → ℂ) (hψ : (∑ r, ∑ q : Q, ψ (r, q) * star (ψ (r, q))) = 1)
-    {m r : ℕ} (hm : PipeHeadroom b s m) (hr : ∀ a, (L.columns a).card ≤ r)
-    (hcard : 2 * (r * m) ≤ Fintype.card I - (d + 1))
-    (η : ℝ) (hη : ∀ a, law.rates a ≤ η) :
-    let F x := ownedReadoutCQDraw i M N w₀ w₁ e z bX bZ uX uZ α hα d x (P x) (B x) (k x) ψ
-    let ρ := readoutCQ i (fun q => idealOutput (fun r => logicalSUMInput ψ (r, q)))
-    traceNorm ((∑ x : Draw, (law.pairWeight x : ℂ) • F x) - ρ) ≤
-      2 * ((Nat.choose (Fintype.card A) (m + 1) : ℝ) * η ^ (m + 1)) := by
-  intro F ρ
-  have htρ : ρ.trace = 1 := by
-    change (readoutCQ i (fun q => idealOutput (fun r => logicalSUMInput ψ (r, q)))).trace = 1
-    rw [idealReadoutCQ_trace, logicalSUMInput_totalMass, hψ]
-  have ht (x : Draw) : (F x).trace = 1 := by
-    let c j := ownedSelectedFamily (M j) (w₀ j) (e j) (z j) (bX j) (bZ j) x
-    let t j := ownedSelectedFamily (N j) (w₁ j) 0 0 (uX j) (uZ j) x
-    have hc := chainReadoutOperators_complete (p := p) (B x) (P x) c t
-      (fun j => ownedSelectedFamily_complete (M j) (w₀ j) (e j) (z j) (bX j) (bZ j) x)
-      (fun j => ownedSelectedFamily_complete (N j) (w₁ j) 0 0 (uX j) (uZ j) x)
-      _ (preSUMCode_isometry α hi hα hd)
-    simpa only [F, ownedReadoutCQDraw, readoutCQ_trace] using
-      (decodedReferenceBlock_totalTrace α d (k x) _ hc
-        (logicalSUMInput ψ)).trans ((logicalSUMInput_totalMass ψ).trans hψ)
-  have hp (x : Draw) : (F x).PosSemidef := by
-    apply readoutCQ_posSemidef
-    intro q
-    exact decodedReferenceBlock_posSemidef α d (k x) _ q
-  have hρ : ρ.PosSemidef := readoutCQ_posSemidef _ _ fun _ =>
-    posSemidef_vecMulVec_self_star _
-  have hcorrect (x : Draw) (hx : ¬ L.Bad d x.1) : F x = ρ := by
-    apply congrArg (readoutCQ i)
-    funext q
-    exact ownedRecoveryChainReadout_eq_onLedger (p := p) clock M N hM hN w₀ w₁ e z bX bZ uX uZ he hz
-      α hi hα hd h₀X h₀Z h₁X h₁Z h₀C h₀F h₁C h₁F hn hall x
-      (P x) (hP x) L (B x) (hB x) (k x) hg hx ψ q
-  have hbound := readoutCQ_traceNorm_le_event law F ρ hp ht hρ htρ (fun f _ => ¬ L.Bad d f)
-    hcorrect
-  simp only [not_not] at hbound
-  exact hbound.trans (mul_le_mul_of_nonneg_left (L.badMass_le law hm hr hcard η hη) (by norm_num))
-
 end Error
 
 end Physical
@@ -494,41 +409,6 @@ theorem TerminalState.out_isProbDist (s : TerminalState ι m r) : IsProbDist s.o
   decodedBorn_isProbDist s.mask s.positive s.trace_one
 
 variable {L ν : Type} [Fintype L] [DecidableEq L] [Fintype ν]
-
-/-- At each realization of the physical fault set, select its actual
-terminal state. The proof of goodness is per path; the input noise need
-not be independent, nor are any accepted branches renormalized. -/
-theorem probabilistic_accuracy_of_goodPath {width k d : Nat} (hradius : 2 * d < m)
-    (loc : ν → Address width r ↪ L) {w : Finset L → ℝ} {η : ℝ}
-    (hnoise : IsLocalStochastic w (fun _ => η))
-    (terminal : Finset L → TerminalState ι m r)
-    {ideal : (ι → Bool) → ℝ} (hideal : IsProbDist ideal)
-    (hgood : ∀ φ, (∀ j, Labels.Sparse k (Address.faultLabels (loc j) φ)) →
-      (∀ i, Labels.Sparse d ((terminal φ).mask i)) ∧
-      ∃ (ρ₀ : Matrix (OutputBasis (terminal φ).mask) (OutputBasis (terminal φ).mask) ℂ),
-        IdealDiagonal (terminal φ).mask ρ₀ ideal ∧
-          (terminal φ).ρ.partialTraceRight = ρ₀.partialTraceRight) :
-    statDist (fun b => ∑ φ, w φ * (terminal φ).out b) ideal ≤
-      Fintype.card ν * bound width k η r := by
-  classical
-  let bad (φ : Finset L) := ∃ j, Labels.bad k (Address.faultLabels (loc j) φ) = true
-  calc
-    _ ≤ eventMass w bad := by
-      let _ : DecidablePred bad := Classical.decPred bad
-      unfold eventMass
-      apply statDist_mixture_le hnoise.nonneg hnoise.sum_eq_one
-        (fun φ => (terminal φ).out_isProbDist) hideal bad
-      intro φ hφ
-      have hgood' : ∀ j, Labels.Sparse k (Address.faultLabels (loc j) φ) := by
-        intro j
-        unfold Labels.Sparse
-        cases hh : Labels.bad k (Address.faultLabels (loc j) φ)
-        · rfl
-        · exact (hφ ⟨j, hh⟩).elim
-      obtain ⟨hs, ρ₀, hi, ht⟩ := hgood φ hgood'
-      funext b
-      exact decodedBorn_eq_of_partialTrace_eq hradius hs (terminal φ).positive hi ht b
-    _ ≤ _ := badMass_of_stochastic loc hnoise
 
 end
 

@@ -356,29 +356,6 @@ theorem branch_crossTerms {P O : Type} [Fintype P] [DecidableEq P]
   simp only [Matrix.sum_mul, Matrix.conjTranspose_sum, Matrix.mul_sum]
   exact Finset.sum_comm
 
-/-- Matrix-unit expansion on just the gate ports, before taking a
-norm or applying the branch to a density matrix. -/
-theorem replacementBranch_matrixUnits (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (before after : List (FeedbackGate I p))
-    (g : FeedbackGate I p) (f : Word I p) (K : Matrix (Ports p g.ports) (Ports p g.ports) ℂ) :
-    replacementBranchLinear p R α ha h₀ e before after g f K =
-      ∑ z : Ports p g.ports × Ports p g.ports, K z.1 z.2 •
-        replacementBranchLinear p R α ha h₀ e before after g f (Matrix.single z.1 z.2 1) := by
-  exact branch_matrixUnits _ K
-
-/-- For a fixed Kraus operator and record, every ordered pair of local
-matrix units contributes. In particular the reference coherences and
-cross terms between different matrix units remain in the branch. -/
-theorem replacementBranch_crossTerms (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (before after : List (FeedbackGate I p))
-    (g : FeedbackGate I p) (f : Word I p) (K : Matrix (Ports p g.ports) (Ports p g.ports) ℂ)
-    (ρ : Matrix R R ℂ) :
-    let B := replacementBranchLinear p R α ha h₀ e before after g f
-    let A := fun z : Ports p g.ports × Ports p g.ports => K z.1 z.2 •
-      B (Matrix.single z.1 z.2 1)
-    (KrausFamily.single (B K)).map ρ = ∑ z, ∑ z', A z * ρ * (A z')ᴴ := by
-  exact branch_crossTerms _ K ρ
-
 end FTQCLean.AharonovBenOr.PreparedFactory
 
 end
@@ -449,17 +426,6 @@ theorem zeroLabelFourier_invariant_of_lt (α : Word I p) (ha : Function.Injectiv
     Matrix.one_mulVec] at hi
   simpa only [one_mul, c] using hi.symm
 
-/-- The weighted Fourier of any ket supported on the zero-label code
-is invariant under translations from its weighted annihilator. -/
-theorem zeroLabelFourier_invariant (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (hm : Fintype.card I = 3 * d + 1)
-    (k : Word I p → ℂ) (hk : ∀ x, k x ≠ 0 → x ∈ zeroLabelCode α h₀ d)
-    (y t : Word I p) (ht : t ∈ reedSolomon α (2 * d + 1)) :
-    let F := (weightedFourierCircuit p (polynomialFourierWeights p α ha h₀)).op
-    (F *ᵥ k) (y - t) = (F *ᵥ k) y := by
-  refine zeroLabelFourier_invariant_of_lt p α ha h₀ (by omega) k hk y t ?_
-  rwa [show Fintype.card I - d = 2 * d + 1 by omega]
-
 theorem rotatedThirdSlice_invariant_of_lt (α : Word I p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (hd : d < Fintype.card I)
     (β : Word I p → ℂ) (w y t : Word I p) (ht : t ∈ reedSolomon α (Fintype.card I - d)) :
@@ -469,38 +435,6 @@ theorem rotatedThirdSlice_invariant_of_lt (α : Word I p) (ha : Function.Injecti
   by_contra hn
   have hz : syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup x = 0 := ite_eq_right hn
   exact hx (by rw [hz, zero_mul])
-
-theorem rotatedThirdSlice_invariant (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (hm : Fintype.card I = 3 * d + 1)
-    (β : Word I p → ℂ) (w y t : Word I p) (ht : t ∈ reedSolomon α (2 * d + 1)) :
-    rotatedThirdSlice p α ha h₀ d β w (y - t) = rotatedThirdSlice p α ha h₀ d β w y := by
-  apply rotatedThirdSlice_invariant_of_lt (d := d) p α ha h₀ (by omega) β w y t
-  rwa [show Fintype.card I - d = 2 * d + 1 by omega]
-
-/-- The clean third and fourth resources give the complementary
-code ket in each nonzero fourth-word slice. -/
-theorem rotatedThirdSlice_clean (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (hd : d < Fintype.card I) (w : Word I p) :
-    let S := syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup
-    rotatedThirdSlice p α ha h₀ d S w =
-      S w • syndromeTarget (reedSolomon α (Fintype.card I - d)).toAddSubgroup := by
-  intro S
-  let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  have hU : (weightedFourierCircuit p (polynomialFourierWeights p α ha h₀)).op *ᵥ S =
-      syndromeTarget (reedSolomon α (Fintype.card I - d)).toAddSubgroup := by
-    simpa only [labelZero_eq p] using polynomialFourier_zeroLabel_eq_target α ha h₀ hd
-  have hket : (fun x => S x * S (w - x)) = S w • S := by
-    funext x
-    simp only [Pi.smul_apply, smul_eq_mul]
-    by_cases hx : x ∈ C
-    · have he : S (w - x) = S w := by
-        simpa only [shifted_zero] using shifted_sub p C 0 w x hx
-      rw [he, mul_comm]
-    · have hz : S x = 0 := ite_eq_right hx
-      rw [hz, zero_mul, mul_zero]
-  change (weightedFourierCircuit p (polynomialFourierWeights p α ha h₀)).op *ᵥ
-    (fun x => S x * S (w - x)) = _
-  rw [hket, Matrix.mulVec_smul, hU]
 
 /-- A phase on the fourth resource contributes its character on the
 retained fourth word and the opposite phase on block three. After the

@@ -369,15 +369,6 @@ theorem controlledPrepared_target (C : Set (Word I p)) (g : Word I p)
       y + FlaggedCoupling.offset p g (fun _ => reject p C w) x := by
   rfl
 
-/-- The coherent control has unit amplitudes on its output image and
-preserves arbitrary input coherences including a live reference. -/
-theorem prepareAndControl_map_on_image (C : Set (Word I p)) (g : Word I p)
-    (ρ : Matrix (ControlInput R I p) (ControlInput R I p) ℂ) (a b : ControlInput R I p) :
-    (KrausFamily.single (prepareAndControl p R C g)).map ρ
-        (controlledPrepared p C g a) (controlledPrepared p C g b) = ρ a b := by
-  rw [KrausFamily.map_single, prepareAndControl_eq,
-    Matrix.mul_conjTranspose_basisInclusion_apply_self, Matrix.basisInclusion_mul_apply_self]
-
 end FTQCLean.AharonovBenOr.PrivateRejectionFlags
 
 end
@@ -445,19 +436,6 @@ theorem copy_fault_accepts (C : Set (Word I p)) (w : Word I p) (hw : w ∈ C)
       intro s hs
       simp [Pi.single_eq_of_ne (by simpa using hs : s ≠ i)])
   simpa only [Finset.card_singleton] using h
-
-/-- At the published preliminary check, a fault-free data-to-probe SUM
-adds the third and fourth block words. Whenever both words are in C₂,
-one subsequent broadcast fault still leaves every private flag at zero. -/
-theorem polynomial_copy_fault_accepts (α : I → ZMod p) (hα : ∀ i, α i ≠ 0) (d : ℕ)
-    (u v : Word I p) (hu : u ∈ zeroLabelCode α hα d) (hv : v ∈ zeroLabelCode α hα d)
-    (before after : List (I × I)) (j i : I) (a b : ZMod p)
-    (hn : (before ++ (j, i) :: after).Nodup)
-    (ha : ∀ z, z ∈ before ++ (j, i) :: after) :
-    let C : Set (Word I p) := zeroLabelCode α hα d
-    flags p (fun k => schedulePerm (laneSchedule p C)
-      (cleanLane p (faultCopies p before after j i a b (u + v) k))) = 0 :=
-  copy_fault_accepts p _ _ (Submodule.add_mem _ hu hv) before after j i a b hn ha
 
 /-- A hypothetical shared predicate output, then one fault on the
 shared output dit before broadcasting it to the intended controls. -/
@@ -781,15 +759,6 @@ private theorem controlPerm_probe (g : Word I p) (x : ControlOutput R I p) :
     (controlPerm p g x).1.2 = x.1.2 := by
   rcases x with ⟨⟨⟨⟨r, d⟩, c⟩, w⟩, bank⟩
   rfl
-
-/-- The original probe clock commutes with the actual flagged coupling. -/
-theorem retainedProbeClock_commutes (g : Word I p) (i : I) (z : ZMod p) :
-    nativeControl p R g * retainedProbeClock p R i z =
-      retainedProbeClock p R i z * nativeControl p R g := by
-  rw [nativeControl_eq, retainedProbeClock]
-  apply RepeatedExtraction.perm_mul_diagonal
-  intro x
-  rw [controlPerm_probe]
 
 /-- The full physical preparation and native coupling send an after-SUM
 clock to an output clock on the original, still-live fourth probe. -/

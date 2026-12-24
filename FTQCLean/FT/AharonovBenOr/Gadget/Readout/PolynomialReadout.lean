@@ -108,23 +108,6 @@ def ofOrigins (clock : Clock ↪ A) (gs : List (Gate X))
   report := fun w => mem_union_right _
     (mem_image.mpr ⟨w, mem_filter.mpr ⟨mem_univ _, rfl⟩, rfl⟩)
 
-/-- No effect outside the three declared fibers is needed for the
-canonical ledger. Existing conservative ledgers dominate it. -/
-theorem ofOrigins_le {clock : Clock ↪ A} {gs : List (Gate X)}
-    (L : Ledger clock gs) (a : A) :
-    (ofOrigins (p := p) (b := b) (s := s) (pre := pre) (post := post)
-      clock gs L.terminalOrigin L.reportOrigin).columns a ⊆ L.columns a := by
-  intro i hi
-  simp only [ofOrigins, mem_union, mem_biUnion, mem_filter, mem_univ, true_and,
-    mem_image] at hi
-  rcases hi with ((⟨u, h, hi⟩ | ⟨u, h, hi⟩) | ⟨w, h, rfl⟩)
-  · rw [← h]
-    exact L.recovery u hi
-  · rw [← h]
-    exact L.terminal u (mem_image.mpr hi)
-  · rw [← h]
-    exact L.report w
-
 /-- Quantum and classical effects share the same marked set. -/
 def budget {clock : Clock ↪ A} {gs : List (Gate X)}
     (L : Ledger clock gs) (f : Finset A) : Finset I :=
@@ -142,25 +125,6 @@ theorem reporterColumns_subset {clock : Clock ↪ A} {gs : List (Gate X)}
   intro i hi
   obtain ⟨w, hw, rfl⟩ := mem_image.mp hi
   exact mem_biUnion.mpr ⟨L.reportOrigin w, (mem_filter.mp hw).2, L.report w⟩
-
-/-- Convert a raw-word support condition at classical locations into
-the paired column support needed by the polynomial decoder. -/
-def reportKernel {clock : Clock ↪ A} {gs : List (Gate X)}
-    (L : Ledger clock gs) (f : Finset A)
-    (k : W → W → ℝ) (hn : ∀ raw report, 0 ≤ k raw report)
-    (hc : ∀ raw, ∑ report, k raw report = 1)
-    (hs : ∀ raw report, k raw report ≠ 0 → ∀ w,
-      report w ≠ raw w → L.reportOrigin w ∈ f) :
-    PairReportKernel (p := p) (L.reporterColumns f) where
-  weight := k
-  nonneg := hn
-  complete := hc
-  support := by
-    intro raw report hk j i hi
-    have hh : report (j, i) - raw (j, i) ≠ 0 := by
-      exact (mem_wordSupport (fun t => report (j, t) - raw (j, t)) i).mp hi
-    exact mem_image.mpr ⟨(j, i), mem_filter.mpr
-      ⟨mem_univ _, hs raw report hk (j, i) (sub_ne_zero.mp hh)⟩, rfl⟩
 
 theorem successor_subset {clock : Clock ↪ A} {gs : List (Gate X)}
     (L : Ledger clock gs) (f : Finset A) :
@@ -183,34 +147,6 @@ theorem markedPorts_subset {clock : Clock ↪ A} {gs : List (Gate X)}
   obtain ⟨j, hj, hjw⟩ := (B.steps_faultPorts u w).mp hw
   exact (mem_region _ _).mpr (mem_biUnion.mpr
     ⟨L.terminalOrigin j, (hB j).mp hj, L.terminal j (mem_image_of_mem _ hjw)⟩)
-
-/-- The canonical ledger has no slack: when the native marks match
-the draw, its union is exactly the three stage footprints. -/
-theorem ofOrigins_budget_eq (clock : Clock ↪ A) (f : Finset A)
-    {gs : List (Gate X)} {K' : Fin gs.length → Type} [∀ i, Fintype (K' i)]
-    (gate : Fin gs.length → A) (report : Wire I → A)
-    (B : NativeKrausPattern gs K')
-    (hB : ∀ j, B.marked j = true ↔ gate j ∈ f) :
-    (ofOrigins (p := p) (b := b) (s := s) (pre := pre) (post := post)
-      clock gs gate report).budget f =
-      (successorColumns (p := p) (s := s) (postClock clock) f ∪
-        terminalMarkedColumns (p := p) (gs := gs) (K := K') B) ∪
-        (ofOrigins (p := p) (b := b) (s := s) (pre := pre) (post := post)
-          clock gs gate report).reporterColumns f := by
-  rw [successorColumns_eq_occurrences]
-  ext i
-  simp only [budget, ofOrigins, reporterColumns, terminalMarkedColumns,
-    mem_union, mem_image, mem_biUnion, mem_filter, mem_univ, true_and,
-    OccurrenceCover.mem_columns, hB]
-  constructor
-  · rintro ⟨a, ha, (⟨u, hu, hi⟩ | ⟨u, hu, hi⟩) | ⟨w, hw, hi⟩⟩
-    · exact Or.inl (Or.inl ⟨u, hu.symm ▸ ha, hi⟩)
-    · exact Or.inl (Or.inr ⟨u, hu.symm ▸ ha, hi⟩)
-    · exact Or.inr ⟨w, mem_filter.mpr ⟨mem_univ _, hw.symm ▸ ha⟩, hi⟩
-  · rintro ((⟨u, hu, hi⟩ | ⟨u, hu, hi⟩) | ⟨w, hw, hi⟩)
-    · exact ⟨_, hu, Or.inl (Or.inl ⟨u, rfl, hi⟩)⟩
-    · exact ⟨_, hu, Or.inl (Or.inr ⟨u, rfl, hi⟩)⟩
-    · exact ⟨_, (mem_filter.mp hw).2, Or.inr ⟨w, rfl, hi⟩⟩
 
 omit [DecidableEq A] in
 theorem budget_card_le {clock : Clock ↪ A} {gs : List (Gate X)}
@@ -388,23 +324,6 @@ theorem decodeRows_of_sparse (C : A → (Fin m → A) → Prop)
       simp [hcorrect] at hi
     · rfl
 
-/-- An explicitly supplied sparse superset of the disagreements is
-also sufficient, including masks that contain unchanged leaves. -/
-theorem decodeRows_of_retained_eq (C : A → (Fin m → A) → Prop)
-    (D : (Fin m → A) → A) {k : ℕ}
-    (hD : ∀ a row y, C a row → tally (fun i => decide (y i ≠ row i)) ≤ k → D y = a)
-    {r : ℕ} {a : A} {x y : Word A m r} {mask : Labels m r}
-    (filler : A) (hx : RowEncoded C a x) (hm : Labels.Sparse k mask)
-    (hview : retain filler mask y = retain filler mask x) :
-    decodeRows D y = a := by
-  apply decodeRows_of_sparse C D hD hx
-  have hc := (retain_eq_iff filler mask y x).mp hview
-  cases h : Labels.bad k (differs y x)
-  · exact h
-  · have hh := hc.bad_mono h
-    rw [show Labels.bad k mask = false from hm] at hh
-    contradiction
-
 end Word
 
 open TwoBlockSumBoundary RecoveryFaultSets
@@ -489,25 +408,6 @@ theorem decodedReportBlock_eq_ideal [DecidableEq A]
   ring
 
 end Instrument
-
-/-- Sufficient all-label support condition for an exact terminal
-instrument. Different populated outcomes may use different allowed
-sparse masks, and no independence of the reports is required. -/
-theorem recursivePolynomialReadout_eq_ideal {O R : Type} [Fintype O]
-    (α : Fin m → ZMod p) (hi : Function.Injective α) (hα : ∀ i, α i ≠ 0)
-    {d k r : ℕ} (hd : d < m) (hk : 2 * k ≤ m - (d + 1))
-    (report : O → Word (ZMod p) m r) (V : Matrix O (ZMod p) ℂ) (hv : Vᴴ * V = 1)
-    (hs : ∀ o a, V o a ≠ 0 → ∃ x,
-      Word.RowEncoded (fun b row => polynomialLabelKet α hα d b row ≠ 0) a x ∧
-        Labels.Sparse k (Word.differs (report o) x))
-    (ψ : R × ZMod p → ℂ) (a : ZMod p) :
-    decodedReportBlock (fun o => Word.decodeRows (polynomialReadLabel α d) (report o))
-      V ψ a = idealOutput (fun x => ψ (x, a)) := by
-  apply decodedReportBlock_eq_ideal _ V hv _ ψ a
-  intro o b hb
-  by_contra hn
-  obtain ⟨x, hx, hr⟩ := hs o b hn
-  exact hb (recursivePolynomialReadout_of_sparse α hi hα hd hk hx hr).symm
 
 end FTQCLean.AharonovBenOr
 
@@ -689,25 +589,6 @@ theorem decodeReadout_of_clean_eq
   rwa [Equiv.apply_symm_apply]
 
 variable [Fintype ι] [DecidableEq ι] [Fintype α]
-
-/-- Equality of retained reduced states suffices for exact qudit readout on
-all logical outputs jointly. This assertion does not posit a fault-tolerant
-syndrome circuit: it consumes the clean marginal identity. -/
-theorem decodedReadout_eq_of_ideal_diagonal
-    (alphabet : List α) (fallback : α) (mask : ι → Labels m r)
-    (hradius : 2 * k < m) (hm : ∀ i, Labels.Sparse k (mask i))
-    (hall : ∀ a, a ∈ alphabet)
-    (ρ ρ₀ : Matrix (QuditOutputBasis mask α) (QuditOutputBasis mask α) ℂ)
-    (hρ : ρ.PosSemidef) (p : (ι → α) → ℝ)
-    (hdiag : ∀ a, (ρ₀ a a).re = ∑ b with encodeRepetition mask b = a, p b)
-    (htrace : ρ.partialTraceRight = ρ₀.partialTraceRight)
-    (b : ι → α) : (∑ a with decodeReadout alphabet fallback mask a = b, (ρ a a).re) = p b := by
-  have hd := decodeReadout_of_clean_eq alphabet fallback mask hradius hm hall
-  have hinj : Function.Injective (Prod.fst ∘ encodeRepetition (α := α) mask) := by
-    intro x y he
-    exact (hd (encodeRepetition mask x) x rfl).symm.trans (hd (encodeRepetition mask x) y he)
-  exact FTQCLean.decodedBorn_eq_of_ideal_diagonal (decodeReadout alphabet fallback mask)
-    (encodeRepetition mask) ρ ρ₀ hρ p hinj hd hdiag htrace b
 
 end FTQCLean.AharonovBenOr.Word
 

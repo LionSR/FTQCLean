@@ -214,17 +214,6 @@ theorem retain_eq_iff {m r : Nat} (filler : α) (mask : Labels m r) (x y : Word 
         funext i
         exact (ih (mask i) (x i) (y i)).mpr (h i)
 
-omit [DecidableEq α] in
-theorem retain_idem {m r : Nat} (filler : α) (mask : Labels m r) (x : Word α m r) :
-    retain filler mask (retain filler mask x) = retain filler mask x := by
-  induction r with
-  | zero =>
-      change Bool at mask
-      cases mask <;> rfl
-  | succ r ih =>
-      funext i
-      exact ih (mask i) (x i)
-
 theorem majority_of_retained_eq {m r k : Nat} (alphabet : List α)
     (fallback filler : α) {a : α} (ha : a ∈ alphabet) (hradius : 2 * k < m)
     {mask : Labels m r} {x : Word α m r} (hm : Labels.Sparse k mask)

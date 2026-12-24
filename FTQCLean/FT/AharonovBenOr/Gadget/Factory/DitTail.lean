@@ -385,25 +385,6 @@ theorem nativeCompiledDit_referenceTP {G : Type} [DecidableEq G]
   change (∑ i, star (B i v) ⬝ᵥ B i w) = star v ⬝ᵥ w at h
   simpa only [hA] using h
 
-/-- After discarding the complete record, all logical entries are
-preserved, including those of a joint non-diagonal input. -/
-theorem nativeCompiledDit_logicalEntry (sX sZ tX tZ s : Schedule I) (α : W)
-    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ}
-    (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (e₁ e₂ : Fin (2 * d) ↪ I) (l₁ : Initializer p e₁) (l₂ : Initializer p e₂)
-    {K : KrausFamily PUnit Dit} (hK : K.IsTP) (bX bZ aX aZ bFinal : W) (j k : I) (hjk : j ≠ k)
-    (f : Cut I) (hf : f.visits = tX.visits) {N : KrausFamily (Ports f p) (Ports f p)}
-    (hN : N.IsTP) (ρ : Matrix (R × Dit) (R × Dit) ℂ) (a b : Dit) :
-    let B := nativeCompiledDitBranch (R := R) sX sZ tX tZ s α ha h₀ e₁ e₂ l₁ l₂ K
-      bX bZ aX aZ bFinal j k hjk f N
-    (∑ r : R, (reportedColumns B (fun _ => ()) ()).map ρ (r, a) (r, b)) =
-      ∑ r : R, ρ (r, a) (r, b) := by
-  intro B
-  obtain ⟨A, hA, hg⟩ := nativeCompiledDit_referenceTP (R := R) sX sZ tX tZ s α ha h₀ hm hd
-    e₁ e₂ l₁ l₂ hK bX bZ aX aZ bFinal j k hjk f hf hN (fun _ => ())
-  rw [show reportedColumns B (fun _ => ()) () = reportedReference A (fun _ => ()) () from hg ()]
-  exact unobservedReference_logicalEntry A hA ρ a b
-
 end Native
 
 end FTQCLean.AharonovBenOr.FactoryCompiledDitTail
@@ -710,38 +691,5 @@ theorem AppendedHistories.branch_certified {s : Schedule I} {C : LinearCode Dit 
         sX sZ D qX qZ c bX bZ b u v) := by
   simp only [branch, LinearMap.comp_apply, L.extract_eval, L.terminal_eval,
     appendedHistory, historyDit]
-
-theorem AppendedHistories.sum_dot [Fintype R] {s : Schedule I}
-    {C : LinearCode Dit I} {q : ℕ} {waits : List (PrivateReports.Site I p)}
-    (L : AppendedHistories s C q waits)
-    (sX sZ : Schedule I) (D : LinearCode Dit I) (qX qZ : ℕ) (c : I → Ditˣ)
-    (bX bZ b : W) (v w : Joint) :
-    let B := L.branch sX sZ D qX qZ c bX bZ b
-    (∑ u : Banks, ∑ a : (L.extraction u).Index, ∑ t : (L.terminal u a).Index, ∑ z : Env,
-      star (B u a t z v) ⬝ᵥ B u a t z w) = star v ⬝ᵥ w :=
-  appendedBanks_conditional_sum_dot sX sZ C D qX qZ c bX bZ b
-    L.extraction L.extract_tp L.terminal L.terminal_tp v w
-
-/-- Every branch of the same complete instrument lands in its own
-located sector. Extracting a common location budget across stages is a
-separate obligation; no two individually charged faults are combined. -/
-theorem AppendedHistories.branch_mem_dataSector {s : Schedule I}
-    {C : LinearCode Dit I} {q : ℕ} {waits : List (PrivateReports.Site I p)}
-    (L : AppendedHistories s C q waits)
-    (sX sZ : Schedule I) (D : LinearCode Dit I) (qX qZ : ℕ) (c : I → Ditˣ)
-    (bX bZ b : W) (u : Banks) (a : (L.extraction u).Index)
-    (t : (L.terminal u a).Index) (z : Env)
-    (hH : (L.extractHistory u a).coordinates.card ≤ q)
-    (hC : ((2 * q + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    (hX : ((2 * qX + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    (hZ : ((2 * qZ + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (D : Set W))
-    (v : Joint) (hv : ∀ y, v y ≠ 0 → y.2 ∈ C)
-    (hvF : ∀ y, wordAction (weightedFourierCircuit p c).op v y ≠ 0 → y.2 ∈ D) :
-    L.branch sX sZ D qX qZ c bX bZ b u a t z v ∈
-      dataSector
-        ((L.extractHistory u a).coordinates ∪ (L.terminalHistory u a t).coordinates) v := by
-  rw [L.branch_certified]
-  exact appendedHistory_bank_mem_dataSector (L.extractHistory u a) (L.terminalHistory u a t)
-    sX sZ D qX qZ c bX bZ b u z hH hC hX hZ v hv hvF
 
 end FTQCLean.AharonovBenOr.FactoryNoisyCompiledDitTail

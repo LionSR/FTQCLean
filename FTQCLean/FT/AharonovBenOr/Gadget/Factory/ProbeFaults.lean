@@ -902,23 +902,6 @@ theorem simultaneousPreparation_map_on_image (α : Word I p) (ha : Function.Inje
         (J x) (J y) = A x * ρ x.1.1.1.1.1 y.1.1.1.1.1 * star (A y) :=
   factoryWithProbes_map_on_image p α ha h₀ e hm _ _ ρ f x y
 
-/-- The physical Hamming radius is bounded by the size of the
-third location's forward region, independently of the fourth
-replacement. -/
-theorem simultaneousPreparation_accepted_zero_outside_radius (α : Word I p)
-    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
-    (hm : Fintype.card I = 3 * d + 1)
-    (loc₃ loc₄ : NativePreparationLocation p α ha h₀ e)
-    (K₃ : Matrix (loc₃.Local p) (loc₃.Local p) ℂ) (K₄ : Matrix (loc₄.Local p) (loc₄.Local p) ℂ)
-    (ψ : R → ℂ) (o : TailOutput R I p)
-    (ho : ∀ c ∈ zeroLabelCode α h₀ d,
-      (loc₃.outputRegion p).card < hammingDist o.1.1.1.1.2 c) :
-    (simultaneousPreparationBranch p R α ha h₀ e loc₃ loc₄ K₃ K₄ 0 *ᵥ ψ) o = 0 := by
-  apply simultaneousPreparation_accepted_zero_off_region p α ha h₀ e hm loc₃ loc₄ K₃ K₄ ψ o
-  intro h
-  obtain ⟨c, hc, hd⟩ := nearRegion_hamming p _ _ _ h
-  exact (not_lt_of_ge hd) (ho c hc)
-
 /-- Contribution of one third computational word at a fixed record.
 The fourth-resource amplitude is evaluated at the matching input
 word. -/

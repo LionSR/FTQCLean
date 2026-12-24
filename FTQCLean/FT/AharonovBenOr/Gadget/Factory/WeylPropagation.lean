@@ -162,17 +162,6 @@ theorem paired_budget {j k : I} (h : j ≠ k) (U V : P) (e z : W) (qX qZ : ℕ)
     have hp := hammingNorm_add_le U.z V.z
     omega
 
-/-- A sharper joint witness can charge overlapping phase coordinates
-once, or remove a coordinate where the two contributions cancel. -/
-theorem paired_phase_budget_on (j k : I) (U V : P) (z : W) (D : Finset I) {q : ℕ}
-    (h : ∀ i ∉ D, U.z i + V.z i = 0) (hq : phaseBudget D z ≤ q) :
-    hammingNorm (phaseKick (profile j k U.z V.z) + z) ≤ q := by
-  rw [kick_profile]
-  refine (hammingNorm_add_le_phaseBudget D z _ ?_).trans hq
-  intro i hi
-  by_contra hn
-  exact (mem_wordSupport _ _).mp hi (by simp only [Pi.neg_apply, Pi.add_apply, h i hn, neg_zero])
-
 /-- Exact generator specialization of both circuit halves. The
 shorter budgets suffice, but users with native correlated witnesses
 may instead use `completeBank_pairPauli` and the sharper per-report
@@ -225,47 +214,6 @@ theorem selected_weyl_sum (S f : W → ℂ) (h : SelectedSupport p S f) :
   simpa only [Matrix.sum_mulVec, Matrix.smul_mulVec] using ht
 
 variable [Fintype R] [DecidableEq R]
-
-/-- The two actual complementary-degree sources give a coherent
-sum over a *single* reference index and two small Weyl labels. This
-expansion does not say that the two historical fault coordinates
-were sampled independently or that their joint phase fits the radius. -/
-theorem native_weyl_column (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ}
-    (hm : Fintype.card I = 3 * d + 1) (hd : 1 ≤ d)
-    (e₁ e₂ : Fin (2 * d) ↪ I)
-    (l₁ : FactoryInitialization.Initializer p e₁) (l₂ : FactoryInitialization.Initializer p e₂)
-    (K₁ K₂ : KrausFamily PUnit (ZMod p)) (j k : I) (hjk : j ≠ k)
-    (i : (nativeSource (R := R) α ha h₀ e₁ l₁ K₁).Index)
-    (l : (nativeSource (R := R) α ha h₀ e₂ l₂ K₂).Index)
-    (a r : R) (x y : W) :
-    let V₁ : KrausFamily R (W × R) := nativeSource α ha h₀ e₁ l₁ K₁
-    let V₂ : KrausFamily R (W × R) := nativeSource α ha h₀ e₂ l₂ K₂
-    let S := syndromeTarget (reedSolomon α (d + 1)).toAddSubgroup
-    let M := prepare j k hjk (FactoryMarkedTarget.supply p V₁) (fun _ => ()) (fun _ => V₂)
-    ∃ c d' : R → {U : P // U.weight ≤ 1} → ℂ, ∀ u v : W,
-      M.op ⟨i, l⟩ ((r, y), pairWords j k hjk (u, v)) (a, x) =
-        (1 : Matrix W W ℂ) y x * ∑ t : R, ∑ U, ∑ V,
-          (c t U * d' t V) * ((QuditPauli.toMatrix U.val *ᵥ S) u *
-            (QuditPauli.toMatrix V.val *ᵥ S) v) := by
-  classical
-  intro V₁ V₂ S M
-  obtain ⟨f, g, hf, hg, hcol⟩ := native_pair_column α ha h₀ hm hd e₁ e₂ l₁ l₂ K₁ K₂
-    j k hjk i l a r x y
-  choose c hc using fun t => selected_weyl_sum S (f t) (hf t)
-  choose d' hd' using fun t => selected_weyl_sum S (g t) (hg t)
-  refine ⟨c, d', fun u v => (hcol u v).trans ?_⟩
-  congr 1
-  apply Finset.sum_congr rfl
-  intro t _
-  rw [← hc t, ← hd' t]
-  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-  rw [Finset.sum_mul]
-  apply Finset.sum_congr rfl
-  intro U _
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro V _
-  ring
 
 end FTQCLean.AharonovBenOr.RecoveryPairWeylBank
 
@@ -517,37 +465,6 @@ private theorem outputBank_injective (C : LinearCode (ZMod p) I) (q : ℕ) (b : 
       outputSplit (PrivateReports.reported C q ((0, b), y)) := Prod.ext rfl he
   have h := congrArg PrivateReports.readRaw (outputSplit.injective hh)
   simpa only [read_reported] using h
-
-/-- Distinct recentered tuples occupy distinct physical bank
-configurations. At one such configuration the full sum is exactly
-one coefficient, not an upper bound or a triangle inequality. -/
-theorem markedBank_atTuple (C : LinearCode (ZMod p) I) (q : ℕ) (b e : W)
-    (j i : I) (a t : ZMod p) (w : I → C) :
-    let raw := columnRaw (pushed j i a t) e w
-    markedBank C q b e j i a t (outputSplit (PrivateReports.reported C q ((0, b), raw))).2 =
-      targetAmplitude C * columnSpectatorPhase (pushed j i a t) e w := by
-  classical
-  intro raw
-  have hraw : Function.Injective (columnRaw (C := C) (pushed j i a t) e) := by
-    intro x y hh
-    funext k
-    apply Subtype.ext
-    have hk := congrFun hh k
-    change (x k).val + e + reportWord (pushed j i a t).x k =
-      (y k).val + e + reportWord (pushed j i a t).x k at hk
-    exact add_right_cancel (add_right_cancel hk)
-  unfold markedBank
-  rw [Finset.sum_eq_single w]
-  · have hh : raw = columnRaw (pushed j i a t) e w := rfl
-    simp only [intactSpectator, hh, ite_true, mul_one]
-  · intro v _ hv
-    have hne : (outputSplit (PrivateReports.reported C q ((0, b), raw))).2 ≠
-        (outputSplit (PrivateReports.reported C q
-          ((0, b), columnRaw (pushed j i a t) e v))).2 := by
-      intro he
-      exact hv (hraw ((outputBank_injective C q b he).symm))
-    simp only [intactSpectator, ite_eq_right hne, mul_zero]
-  · simp
 
 /-- Any nonzero bank amplitude pins the raw word of every copy to
 its own translated code. This is a support statement, not a Born law. -/
@@ -808,31 +725,6 @@ theorem shifted_empty_eq_range (v : R × W → ℂ) :
     apply Submodule.subset_span
     exact ⟨0, by simp [wordSupport], η, by simp only [dataWeyl_zero]; rfl⟩
 
-/-- For an off-diagonal marked copy, every selected branch is
-exactly factored with the original joint data-reference ket,
-even for a coherent local operator. The bank may be the zero ket. -/
-theorem offDiagonal_selected_factor (sX sZ : Schedule I) (α : W)
-    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
-    (bX bZ e z : W) (j i : I) (hji : j ≠ i) (K : Matrix (ZMod p) (ZMod p) ℂ)
-    (he : phaseBudget {i} e ≤ d) (hz : phaseBudget {i} z ≤ d / 2)
-    (ψ : R × ZMod p → ℂ) (rawX rawZ : Raw) :
-    let v := polynomialJointKet α h₀ d ψ
-    let S := syndromeTarget (reedSolomon α (d + 1)).toAddSubgroup
-    ∃ η : Banks → ℂ,
-      selectBoth p rawX rawZ (run p sX sZ α ha h₀ d bX bZ j
-        (fun y => dataWeyl e z v y.1 * (ManyBody.placeAt i K *ᵥ S) y.2)) =
-        bothSpectators v η := by
-  intro v S
-  have h := run_polynomial_marked_local_mem sX sZ α ha h₀ hm bX bZ e z j i K he hz
-    ψ rawX rawZ
-  change selectBoth p rawX rawZ (run p sX sZ α ha h₀ d bX bZ j
-    (fun y => dataWeyl e z v y.1 * (ManyBody.placeAt i K *ᵥ S) y.2)) ∈
-      shifted p (if j = i then {i} else ∅) v at h
-  rw [ite_eq_right hji, shifted_empty_eq_range] at h
-  obtain ⟨η, hη⟩ := h
-  exact ⟨η, hη.symm⟩
-
 private theorem hamming_single_le (i : I) (a : ZMod p) :
     hammingNorm (Pi.single i a : W) ≤ 1 := by
   by_cases ha : a = 0
@@ -845,32 +737,6 @@ private theorem weightedShift_add (c : I → (ZMod p)ˣ) (z t : W) :
       weightedFourierPhaseShift p c z + weightedFourierPhaseShift p c t := by
   funext k
   simp only [weightedFourierPhaseShift, Pi.add_apply, neg_add, add_div]
-
-/-- At fixed incoming Weyl frames and fixed marked wire, no two
-distinct local Weyl labels can contribute to one physical raw pair.
-The local phase conclusion uses the second code, not the first bank. -/
-theorem cosets_identify_digit (C₁ C₂ : LinearCode (ZMod p) I) (c : I → (ZMod p)ˣ)
-    (e z rX rZ : W) (i : I) (a a' t t' : ZMod p)
-    (hdX : (3 : ℕ∞) ≤ ClassicalCode.minDist (C₁ : Set W))
-    (hdZ : (3 : ℕ∞) ≤ ClassicalCode.minDist (C₂ : Set W))
-    (hX : rX - e - Pi.single i a ∈ C₁) (hX' : rX - e - Pi.single i a' ∈ C₁)
-    (hZ : rZ - weightedFourierPhaseShift p c (Pi.single i (-t) + z) ∈ C₂)
-    (hZ' : rZ - weightedFourierPhaseShift p c (Pi.single i (-t') + z) ∈ C₂) :
-    (a, t) = (a', t') := by
-  have hc (b : ZMod p)
-      (h : rZ - weightedFourierPhaseShift p c (Pi.single i (-b) + z) ∈ C₂) :
-      rZ - weightedFourierPhaseShift p c z -
-        weightedFourierPhaseShift p c (Pi.single i (-b)) ∈ C₂ := by
-    rw [add_comm, weightedShift_add c, ← sub_sub] at h
-    exact h
-  have he := twoCosets_identify p C₁ C₂ c e z rX rZ (Pi.single i a) (Pi.single i a')
-    (Pi.single i (-t)) (Pi.single i (-t')) hdX hdZ
-    (hamming_single_le i a) (hamming_single_le i a') (hamming_single_le i (-t))
-    (hamming_single_le i (-t')) hX hX' (hc t hZ) (hc t' hZ')
-  apply Prod.ext
-  · simpa only [Pi.single_eq_same] using congrFun (congrArg Prod.fst he) i
-  · apply neg_injective
-    simpa only [Pi.single_eq_same] using congrFun (congrArg Prod.snd he) i
 
 end TwoHalves
 

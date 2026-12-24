@@ -66,9 +66,6 @@ structure Plant (n m t r : ℕ) where
   body : Fin t → Hardware n m r
   stop : Port n m → Detectors m r
 
-def idlePlant (n m t r : ℕ) : Plant n m t r :=
-  ⟨fun _ _ => quiet, fun _ _ _ => quiet, fun _ _ => cleanDetector⟩
-
 variable {n m t r k : ℕ}
 
 def flags (F : Finset (Clock n m t r)) (i : Root n m t) : Labels (width m) r :=

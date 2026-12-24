@@ -143,41 +143,6 @@ def dataSlice {T : Type} (v : (T × Env) × JointExtractionFault.Output I p → 
     (t : T) (u : Env × Env) : W → ℂ :=
   fun x => v ((t, u.1), outputSplit.symm (x, u.2))
 
-/-- Budget A. One fault at any original declared quantum factory
-location, followed by a clean supplied-resource compiled correction.
-The actual code-label adjoint gives logical zero at each fixed factory
-record and both correction output-bank configurations. -/
-theorem factory_fault_decoded [Nonempty I] {R : Type} [Fintype R] [DecidableEq R]
-    (sX sZ : Schedule I) (α : W) (hα : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
-    (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d) (bX bZ : W)
-    (loc : FactoryNativeRecovery.Location p α hα h₀ e)
-    (K : FactoryNativeRecovery.Replacement p loc) (ψ : R → ℂ) :
-    ∃ η : FactoryOutputRecord R I p → Env × Env → ℂ,
-      ∀ t u, decodeLabel p α h₀ d *ᵥ dataSlice p
-        (run p sX sZ α hα h₀ d bX bZ
-          (fun y => branchSlice p (loc.branch p (by omega) K) ψ y.1 y.2)) t u =
-            fun l => if l = 0 then η t u else 0 := by
-  classical
-  have h (t : FactoryOutputRecord R I p) := loc.support p (by omega) hm K ψ t
-  have hCorrect (t : FactoryOutputRecord R I p) :
-      ∃ η : Env × Env → ℂ, ∀ u, correctSlice p sX sZ α hα h₀ d bX bZ
-        (branchSlice p (loc.branch p (by omega) K) ψ t) u =
-          fun x => polynomialLabelKet α h₀ d 0 x * η u := by
-    obtain ⟨E, hE, hEq⟩ := h t
-    rw [hEq]
-    exact correctSlice_siteErrors p sX sZ α hα h₀ hm hd bX bZ E hE
-  choose η hη using hCorrect
-  exact ⟨η, fun t u => by
-    have hs : dataSlice p (run p sX sZ α hα h₀ d bX bZ
-        (fun y => branchSlice p (loc.branch p (by omega) K) ψ y.1 y.2)) t u =
-        correctSlice p sX sZ α hα h₀ d bX bZ
-          (branchSlice p (loc.branch p (by omega) K) ψ t) u := by
-      funext x
-      exact run_fiber p sX sZ α hα h₀ d bX bZ _ t u.1 _
-    rw [hs, hη]
-    exact decodeLabel_zero p α hα h₀ (by omega) _⟩
-
 /-- The clean factory's joint selected ket is the encoded zero ket
 with the original complex amplitude of each factory record intact. -/
 theorem clean_factory_joint {R : Type} [Fintype R] [DecidableEq R]
@@ -258,88 +223,6 @@ theorem zero_span_slice {T : Type} (S : W → ℂ) (c : T → ℂ) (i : I)
     simp only [Pi.smul_apply, smul_eq_mul, pauli_mulVec, dataWeyl, Q,
       AddChar.map_zero_eq_one, one_mul]
     ring
-
-/-- For budget B, the residual is exactly in the input domain of the
-known ideal polynomial recovery and code-label adjoint. This is an
-ideal analysis after the faulty attachment, with all reports live. -/
-theorem correction_fault_ideal_decode {R : Type} [Fintype R] [DecidableEq R]
-    (sX sZ : Schedule I) (α : W) (hα : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
-    (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d) (bX bZ : W)
-    (f : Fault p sX sZ α d) (ψ : R → ℂ) (rawX rawZ : Raw I p) :
-    let v : FactoryOutputRecord R I p × W → ℂ := fun y =>
-      branchSlice p (nativeFactoryBranch p R α hα h₀ e 0) ψ y.1 y.2
-    let w := selectBoth p rawX rawZ (f.run p hα h₀ bX bZ v)
-    ∃ junk : FactoryOutputRecord R I p × (Env × Env) → W × W → ℂ,
-      ∀ t u z y, decodedSlice p α hα h₀ d (dataSlice p w t u) z y =
-        fun l => if l = 0 then junk (t, u) (z, y) else 0 := by
-  intro v w
-  obtain ⟨i, hi⟩ := correction_fault_selected p sX sZ α hα h₀ e hm hd bX bZ f ψ
-  obtain ⟨c, hc⟩ := clean_factory_joint p α hα h₀ e hm ψ
-  rw [jointZero_eq] at hc
-  have hspan : w ∈ stitchedWeylSpan {i}
-      (fun y => c y.1 * syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup y.2) := by
-    rw [← hc]
-    exact hi rawX rawZ
-  obtain ⟨junk, hjunk⟩ := decoded_records p α hα h₀ hm hd
-    (fun t : FactoryOutputRecord R I p × (Env × Env) => dataSlice p w t.1 t.2)
-    (fun t => zero_span_slice p _ c i w hspan t.1 t.2)
-  exact ⟨junk, fun t u => hjunk (t, u)⟩
-
-/-- On any nonzero zero-label branch, a unit shift at the final
-data wait puts amplitude outside the clean code support. This is
-an exact branch comparison, before any subsequent recovery. -/
-theorem final_shift_outside_clean_support {T : Type}
-    (sX sZ : Schedule I) (α : W) (hα : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (bX bZ : W) (c : T → ℂ) (t : T) (u : Env × Env) (i : I) :
-    let ψ : T × ZMod p → ℂ := fun y => if y.2 = 0 then c y.1 else 0
-    let v := polynomialJointKet α h₀ d ψ
-    let clean := dataSlice p (run p sX sZ α hα h₀ d bX bZ v) t u
-    let faulty := dataSlice p
-      ((finalShift p (sX := sX) (sZ := sZ) (α := α) (d := d) i).run p hα h₀ bX bZ v) t u
-    clean (Pi.single i 1) = 0 ∧ faulty (Pi.single i 1) = clean 0 := by
-  intro ψ v clean faulty
-  let a : W := Pi.single i 1
-  have hne : a ≠ 0 := fun h => (one_ne_zero : (1 : ZMod p) ≠ 0) (by simpa [a] using congrFun h i)
-  have han : a ∉ zeroLabelCode α h₀ d := by
-    intro ha
-    have hh := card_lt_hammingNorm_add_of_mem_reedSolomon hα (zeroLabelCode_le α h₀ d ha) hne
-    rw [show hammingNorm a = 1 from hammingNorm_single i (one_ne_zero : (1 : ZMod p) ≠ 0)] at hh
-    omega
-  constructor
-  · have hnorm : hammingNorm (0 : W) = 0 := by simp [hammingNorm_eq_support_card, wordSupport]
-    have hr := run_weyl p sX sZ α hα h₀ hm bX bZ 0 0 (by omega) (by omega) ψ
-    dsimp only at hr
-    rw [dataWeyl_zero] at hr
-    change run p sX sZ α hα h₀ d bX bZ v ((t, u.1), outputSplit.symm (a, u.2)) = 0
-    rw [hr]
-    change v (t, (outputSplit (outputSplit.symm (a, u.2))).1) * _ = 0
-    rw [Equiv.apply_symm_apply]
-    have hv : v (t, a) = c t * syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup a := by
-      exact congrFun (jointZero_eq p α h₀ d c) (t, a)
-    rw [hv, show syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup a = 0 from
-      ite_eq_right han, mul_zero, zero_mul]
-  · change (finalShift p (sX := sX) (sZ := sZ) (α := α) (d := d) i).run p hα h₀ bX bZ v
-      ((t, u.1), outputSplit.symm (a, u.2)) =
-        run p sX sZ α hα h₀ d bX bZ v ((t, u.1), outputSplit.symm (0, u.2))
-    rw [finalShift_apply p hα h₀ hm bX bZ ψ i]
-    let x : JointExtractionFault.Output I p := outputSplit.symm (a, u.2)
-    have he : Function.update x (i, .inr 0) (x (i, .inr 0) - 1) =
-        outputSplit.symm (0, u.2) := by
-      funext ⟨j, s⟩
-      by_cases hs : s = .inr 0
-      · subst s
-        by_cases hj : j = i
-        · subst j
-          simp [outputSplit, a, x]
-        · have hji : ((j, .inr 0) : PrivateReports.Site I p) ≠ (i, .inr 0) :=
-            fun h => hj (congrArg Prod.fst h)
-          simp [outputSplit, a, x, Function.update_of_ne hji, Pi.single_eq_of_ne hj]
-      · simp [outputSplit, x, hs]
-    change run p sX sZ α hα h₀ d bX bZ v
-      ((t, u.1), Function.update x (i, .inr 0) (x (i, .inr 0) - 1)) = _
-    rw [he]
 
 end FTQCLean.AharonovBenOr.FactoryCompiledRecovery
 
@@ -500,24 +383,6 @@ theorem decode_eq_bind (sX sZ : Schedule I) (α : W)
     *ᵥ (fun x => K.op j x a)) y
   rw [LinearMap.toMatrix'_mulVec]
 
-/-- The exact expansion uses the original initializer amplitude on the
-native layout. The measured factory report is not sampled twice and
-the two appended records do not replace the original hidden index. -/
-theorem initializer_decode_entry (sX sZ : Schedule I) (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (l : Initializer p e)
-    (K : KrausFamily PUnit D) (bX bZ : W) (t : K.Index) (f : W) (j : Junk I p)
-    (tag : Tags) (y : D × (R × Banks)) (a : R) :
-    let P : KrausFamily R Work := FactoryInitializerInstrument.initializerPrefix p α ha h₀ e l K
-    let L := decode p sX sZ α ha h₀ d bX bZ (readFactory P)
-    L.op (⟨⟨t, f⟩, j⟩, tag) y a =
-      ∑ z : W × R, (continuation (R := R) p sX sZ α ha h₀ d bX bZ).op tag y z *
-        (FactoryInitializerInstrument.nativeBranch p α ha h₀ e l
-          (fun x => K.op t x PUnit.unit) f) (layout p (z, j)) a := by
-  intro P L
-  refine (decode_eq_bind p sX sZ α ha h₀ d bX bZ (readFactory P) _ tag y a).trans ?_
-  exact FactoryInitializerInstrument.initializerHandoff_entry p α ha h₀ e l K
-    (fun _ => continuation (R := R) p sX sZ α ha h₀ d bX bZ) t f j tag y a
-
 variable {F : Type} [DecidableEq F]
 
 omit [DecidableEq R] in
@@ -542,23 +407,6 @@ theorem outcome_zero (sX sZ : Schedule I) (α : W) (ha : Function.Injective α)
   exact (congrFun
     (decode_bankedSlice_zero p α ha h₀ (by omega) _ r u pair (η u) (hη u)) l).trans
       (ite_eq_right hl)
-
-/-- All seven initializer classes feed the same concrete compiled
-attachment. The accepted and rejected factory flags both use their
-actual selected output and keep the original reference matrix. -/
-theorem initializer_outcome_zero (sX sZ : Schedule I) (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (e : Fin d ↪ I) (l : Initializer p e) (K : KrausFamily PUnit D)
-    (bX bZ : W) (ρ : Matrix R R ℂ) (f : W) (tag : Tags) :
-    let P : KrausFamily R Work := FactoryInitializerInstrument.initializerPrefix p α ha h₀ e l K
-    let L := decode p sX sZ α ha h₀ d bX bZ (readFactory P)
-    let report₁ : L.Index → W × Tags := fun i => (rpt P i.1, i.2)
-    outcome L report₁ ρ (f, tag) =
-      (Matrix.single 0 0 (1 : ℂ)) ⊗ₖ outcome (restrictLabel L 0) report₁ ρ (f, tag) := by
-  intro P L report₁
-  exact outcome_zero p sX sZ α ha h₀ hm hd bX bZ (readFactory P) (rpt P) ρ f tag
-    (fun j _ a r => FactoryInitializerInstrument.slice_support p α ha h₀ e
-      (by omega) (by omega) l K j a r)
 
 omit [DecidableEq R] in
 /-- On two independent columns with the one-site promise, summing both
@@ -676,26 +524,6 @@ theorem reportEffect_decode (sX sZ : Schedule I) (α : W)
       (fun x => K.op k x a) (fun x => K.op k x b) (hs k h a) (hs k h b)
   · simp [h]
 
-/-- Forget only the two new report *labels*. The earlier physical
-factory flag retains its original probability on every input
-operator, without measuring the live reference. -/
-theorem initializer_report_trace (sX sZ : Schedule I) (α : W)
-    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ}
-    (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (e : Fin d ↪ I) (l : Initializer p e) (K : KrausFamily PUnit D)
-    (bX bZ : W) (ρ : Matrix R R ℂ) (f : W) :
-    let P : KrausFamily R Work := FactoryInitializerInstrument.initializerPrefix p α ha h₀ e l K
-    let L := decode p sX sZ α ha h₀ d bX bZ (readFactory P)
-    (outcome L (fun i => rpt P i.1) ρ f).trace =
-      (outcome (readFactory P) (rpt P) ρ f).trace := by
-  intro P L
-  have h := reportEffect_decode p sX sZ α ha h₀ hm hd bX bZ (readFactory P) (rpt P) f
-    (fun j _ a r => FactoryInitializerInstrument.slice_support p α ha h₀ e
-      (by omega) (by omega) l K j a r)
-  exact (trace_outcome_eq_trace_effect L _ ρ f).trans
-    ((congrArg (fun M : Matrix R R ℂ => (M * ρ).trace) h).trans
-      (trace_outcome_eq_trace_effect (readFactory P) _ ρ f).symm)
-
 local notation "TRef" => TailReference R I p
 
 local instance : Fintype TRef := inferInstance
@@ -703,26 +531,6 @@ local instance : Fintype (PairedReplacement.Live TRef I p) := inferInstance
 local instance : Fintype (PairedReplacement.Bank I p) := inferInstance
 local instance : Fintype (PairedReplacement.Output TRef I p) := inferInstance
 local instance : Fintype Work := inferInstance
-
-/-- Completeness follows on the actual prepared input, not by
-asserting the label adjoint is globally trace preserving. -/
-theorem initializer_isTP (sX sZ : Schedule I) (α : W)
-    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ}
-    (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (e : Fin d ↪ I) (l : Initializer p e) (K : KrausFamily PUnit D) (hK : K.IsTP)
-    (bX bZ : W) :
-    let P : KrausFamily R Work := FactoryInitializerInstrument.initializerPrefix p α ha h₀ e l K
-    (decode p sX sZ α ha h₀ d bX bZ (readFactory P)).IsTP := by
-  intro P
-  have h : P.IsTP := FactoryInitializerInstrument.prefix_isTP p α ha h₀ e l hK
-  have hE := reportEffect_decode p sX sZ α ha h₀ hm hd bX bZ (readFactory P)
-    (fun _ => ()) () (fun j _ a r => FactoryInitializerInstrument.slice_support p α ha h₀ e
-      (by omega) (by omega) l K j a r)
-  rw [KrausFamily.isTP_iff_effect_eq_one]
-  have heffect :
-      (decode p sX sZ α ha h₀ d bX bZ (readFactory P)).effect = (readFactory P).effect := by
-    simpa [reportEffect, KrausFamily.effect] using hE
-  exact heffect.trans (KrausFamily.isTP_iff_effect_eq_one.mp (terminal_isTP p P h))
 
 end FTQCLean.AharonovBenOr.FactoryCompiledInstrument
 

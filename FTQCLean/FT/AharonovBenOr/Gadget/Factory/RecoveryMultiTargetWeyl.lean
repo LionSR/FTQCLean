@@ -546,35 +546,6 @@ theorem oppositePhase_zeroKick (j k : I) (t : W) : phaseKick (oppositePhase j k 
   classical
   simp [phaseKick, oppositePhase, Finset.sum_add_distrib, Finset.sum_pi_single']
 
-omit [Fintype I] in
-theorem oppositePhase_ne_zero {j k : I} (hjk : j ≠ k) {t : W} (ht : t ≠ 0) :
-    oppositePhase j k t ≠ 0 := by
-  intro h
-  apply ht
-  have hj := congrFun h j
-  simpa only [oppositePhase, Pi.add_apply, Pi.single_eq_same, Pi.single_eq_of_ne hjk,
-    Pi.zero_apply, add_zero] using hj
-
-/-- Opposite phases on distinct copies are not distinguished by
-the zero raw pair, even with the incoming real data and phase
-frames fixed to the clean frame. The coefficient is the coherent
-sum, with no assumption on the normalization of that sum. -/
-theorem selected_oppositePhase (sX sZ : Schedule I) (C₁ C₂ : LinearCode (ZMod p) I)
-    (qX qZ : ℕ) (c : I → (ZMod p)ˣ) (bX bZ : W) (j k : I) (t : W)
-    (hdX : ((2 * qX + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C₁ : Set W))
-    (hdZ : ((2 * qZ + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C₂ : Set W))
-    (v : R × W → ℂ) (hv : ∀ y, v y ≠ 0 → y.2 ∈ C₁)
-    (hF : ∀ y, wordAction (weightedFourierCircuit p c).op v y ≠ 0 → y.2 ∈ C₂)
-    (m n : ℂ) :
-    let L := selectBoth (R := R) p 0 0
-    let A := runBank sX sZ C₁ C₂ qX qZ c bX bZ v
-    L (A (m • shiftedBank C₁ 0 (oppositePhase j k t) + n • shiftedBank C₁ 0 0)) =
-      (m + n) • L (A (shiftedBank C₁ 0 0)) := by
-  have h := selected_coherent_pair sX sZ C₁ C₂ qX qZ c bX bZ 0 0 0 (oppositePhase j k t)
-    (fun _ => by simp) (by simp) (oppositePhase_zeroKick j k t) hdX hdZ v hv hF 0 0 m n
-  simpa only [dataWeyl_zero, Pi.zero_apply, sub_zero, dotProduct_zero, Finset.sum_const_zero,
-    AddChar.map_zero_eq_one, mul_one] using h
-
 /-- The shared selected branch for zero input frames is physically
 nonzero whenever the corresponding live ideal data amplitude is.
 This is an actual bank/output coefficient, not just admissibility
@@ -621,20 +592,5 @@ private theorem targetAmplitude_ne_zero (C : LinearCode (ZMod p) I) :
   have hc : 0 < Nat.card C.toAddSubgroup := Nat.card_pos
   exact pow_ne_zero _ (Complex.ofReal_ne_zero.mpr
     (inv_ne_zero (Real.sqrt_ne_zero'.mpr (by exact_mod_cast hc))))
-
-theorem clean_zeroOutcome_nonzero (sX sZ : Schedule I) (C₁ C₂ : LinearCode (ZMod p) I)
-    (qX qZ : ℕ) (c : I → (ZMod p)ˣ) (bX bZ : W)
-    (hdX : ((2 * qX + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C₁ : Set W))
-    (hdZ : ((2 * qZ + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C₂ : Set W))
-    (v : R × W → ℂ) (hv : ∀ y, v y ≠ 0 → y.2 ∈ C₁)
-    (hF : ∀ y, wordAction (weightedFourierCircuit p c).op v y ≠ 0 → y.2 ∈ C₂)
-    (r : R) (x : W) (hx : v (r, x) ≠ 0) :
-    selectBoth p 0 0 (runBank sX sZ C₁ C₂ qX qZ c bX bZ v (shiftedBank C₁ 0 0)) ≠ 0 := by
-  intro hz
-  have h := clean_zeroOutcome_entry sX sZ C₁ C₂ qX qZ c bX bZ hdX hdZ v hv hF r x
-  dsimp only at h
-  rw [hz] at h
-  exact (mul_ne_zero hx (mul_ne_zero (targetAmplitude_ne_zero C₁)
-    (targetAmplitude_ne_zero C₂))) h.symm
 
 end FTQCLean.AharonovBenOr.RecoveryMultiTargetWeyl

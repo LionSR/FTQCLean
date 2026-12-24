@@ -240,13 +240,6 @@ theorem disjoint_laneSites {i j : I} (h : i ≠ j) : Disjoint (laneSites i) (lan
   intro s hs ht
   exact h (((mem_laneSites i s).mp hs).symm.trans ((mem_laneSites j s).mp ht))
 
-/-- Each lane contains exactly one kept data site. -/
-theorem laneSites_data (i : I) :
-    (laneSites i).filter (fun s => s.2 = .data) = {(i, .data)} := by
-  ext s
-  obtain ⟨j, t⟩ := s
-  simp
-
 omit [Fact p.Prime] in
 private theorem addGate_ports_lane (i : I) (c t : Port) (hne : c ≠ t) :
     (addGate (p := p) i c t hne).ports ⊆ laneSites i := by
@@ -351,11 +344,6 @@ variable [Fintype I]
 def addressedSchedule (order : List I) :
     List (AddressedFaultSupport.Gate (fun _ : Site I => ZMod p)) :=
   (recoverySchedule order).map addressed
-
-theorem addressedSchedule_eval (order : List I) :
-    AddressedFaultSupport.eval (addressedSchedule (p := p) order) =
-      Qudit.permMatrix (schedulePerm (recoverySchedule order)) :=
-  eval_addressed _
 
 private theorem addressedSchedule_ports (order : List I)
     {g : AddressedFaultSupport.Gate (fun _ : Site I => ZMod p)}

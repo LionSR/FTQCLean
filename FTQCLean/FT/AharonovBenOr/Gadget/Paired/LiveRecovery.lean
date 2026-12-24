@@ -509,18 +509,6 @@ theorem continuedLiveOperator_span [Finite R] {post : List I}
   rw [← he]
   exact hr (a, t.2.2.2.1, t.2.2.2.2)
 
-/-- Consume a prior full coefficient certificate without selecting or
-destroying either its physical output or its external reference. -/
-theorem priorLiveSpan_of_probe (α : U) (hα : ∀ i, α i ≠ 0) (d : ℕ)
-    (C : F → Matrix W W ℂ) {D : Finset I}
-    (h : ∀ a, (fun y : Q × W => (C a * preSUMCode α hα d) y.2 y.1) ∈
-      pairSpan D (encodedPair α hα d (identityProbe p)))
-    (ψ : R × Q → ℂ) (a : F) :
-    onPair (C a) (encodedPair α hα d ψ) ∈
-      pairSpan D (encodedPair α hα d
-        (fun y => ψ (y.1, (y.2.1, y.2.2 - y.2.1)))) :=
-  liveSpan_onPair_logicalSUM α hα d (C a) ψ (h a)
-
 end
 
 end FTQCLean.AharonovBenOr.TwoBlockSumBoundary
@@ -605,36 +593,6 @@ theorem nativeSuccessor_allPrefixTraceNorm_le {n : ℕ} (e : Fin n ≃ R × W)
   sum_le_sum fun a _ => nativeSuccessor_outcomeTraceNorm_le e (P a) _ _
     (fun _ => hN false) (fun _ => hN true) (X a) (hX a)
 
-/-- The same actual continuation is nonexpanding on differences
-of reference states at every prefix, not just on a density input.
-The two inputs must use the same prefix labels and physical families. -/
-theorem nativeSuccessor_allPrefixTraceDistance_le {n : ℕ} (e : Fin n ≃ R × W)
-    (P : F → NativeKrausPattern (addressedSUM (p := p) order) K)
-    (N : Bool → Label → Matrix ((Env × Env) × U) U ℂ)
-    (hN : ∀ j, ∑ l, (N j l)ᴴ * N j l = 1)
-    (X Y : F → Matrix (Fin n) (Fin n) ℂ)
-    (hX : ∀ a, (X a).IsHermitian) (hY : ∀ a, (Y a).IsHermitian) :
-    (∑ a, ∑ t : (P a).Outcome × Label × Label × (Env × Env) × (Env × Env),
-      let L := referenced e e (successorOperator (P a) (fun _ => N false) (fun _ => N true) t)
-      traceNorm (L * X a * Lᴴ - L * Y a * Lᴴ)) ≤ ∑ a, traceNorm (X a - Y a) := by
-  simpa only [Matrix.mul_sub, Matrix.sub_mul] using
-    nativeSuccessor_allPrefixTraceNorm_le e P N hN (fun a => X a - Y a)
-      (fun a => (hX a).sub (hY a))
-
-/-- Viewed from before the prefix, multiply its actual Kraus factor
-once and retain the whole dependent record. -/
-theorem continuedLiveOperator_outcomeTraceNorm_le {n : ℕ} (e : Fin n ≃ R × W)
-    (C : F → Matrix W W ℂ)
-    (P : F → NativeKrausPattern (addressedSUM (p := p) order) K)
-    (N : Bool → Label → Matrix ((Env × Env) × U) U ℂ)
-    (hC : ∑ a, (C a)ᴴ * C a = 1) (hN : ∀ j, ∑ l, (N j l)ᴴ * N j l = 1)
-    (X : Matrix (Fin n) (Fin n) ℂ) (hX : X.IsHermitian) :
-    (∑ t : Σ a, (P a).Outcome × Label × Label × (Env × Env) × (Env × Env),
-      let L := referenced e e (continuedLiveOperator C P N t.1 t.2)
-      traceNorm (L * X * Lᴴ)) ≤ traceNorm X :=
-  referenced_sum_outcome_traceNorm_le _
-    (continuedLiveOperator_complete C P N hC hN) e e X hX
-
 end
 
 end FTQCLean.AharonovBenOr.TwoBlockSumBoundary
@@ -699,26 +657,6 @@ theorem nativeSuccessor_outcomeTraceNorm_deviation_le {n : ℕ} (e : Fin n ≃ R
     hδ hGram e e X hX
 
 variable [Fintype F]
-
-/-- Retain the joint prefix history, allowing different amplitude budgets
-on different histories. A rare prefix carries its own actual input weight. -/
-theorem nativeSuccessor_allPrefixTraceNorm_deviation_le {n : ℕ} (e : Fin n ≃ R × W)
-    (P : F → NativeKrausPattern (addressedSUM (p := p) order) K)
-    (N N₀ : Bool → Label → Matrix ((Env × Env) × U) U ℂ)
-    (hN : ∀ j, ∑ l, (N j l)ᴴ * N j l = 1) (hN₀ : ∀ j, ∑ l, (N₀ j l)ᴴ * N₀ j l = 1)
-    (δ : F → ℝ) (hδ : ∀ a, 0 ≤ δ a)
-    (hGram : ∀ a, (∑ t : (P a).Outcome × Label × Label × (Env × Env) × (Env × Env),
-      let D := successorOperator (P a) (fun _ => N false) (fun _ => N true) t -
-        successorOperator (P a) (fun _ => N₀ false) (fun _ => N₀ true) t
-      Dᴴ * D) ≤ ((δ a ^ 2 : ℝ) : ℂ) • 1)
-    (X : F → Matrix (Fin n) (Fin n) ℂ) (hX : ∀ a, (X a).IsHermitian) :
-    (∑ a, ∑ t : (P a).Outcome × Label × Label × (Env × Env) × (Env × Env),
-      let A := referenced e e (successorOperator (P a) (fun _ => N false) (fun _ => N true) t)
-      let B := referenced e e (successorOperator (P a) (fun _ => N₀ false) (fun _ => N₀ true) t)
-      traceNorm (A * X a * Aᴴ - B * X a * Bᴴ)) ≤ ∑ a, 2 * δ a * traceNorm (X a) :=
-  sum_le_sum fun a _ => nativeSuccessor_outcomeTraceNorm_deviation_le e (P a) _ _ _ _
-    (fun _ => hN false) (fun _ => hN true) (fun _ => hN₀ false) (fun _ => hN₀ true)
-    (hδ a) (hGram a) (X a) (hX a)
 
 end FTQCLean.AharonovBenOr.TwoBlockSumBoundary
 
@@ -841,25 +779,6 @@ theorem rawWordReference_traceNorm {n : ℕ} {S D : Type} [Fintype S]
       (∑ i, ∑ s, w ((i, s), raw) * star (w ((i, s), raw))).re := by
   rw [recoveryTraceNorm_of_posSemidef _ (rawWordReference_posSemidef w raw)]
   simp only [rawWordReference, recoveryReduced_trace, mul_comm]
-
-/-- Uniform probability cap for a classical terminal slot. In particular,
-on a unit-mass native input the unhalved bound is twice the cap. -/
-theorem decodedReferenceBlock_reader_traceNorm_le {n : ℕ} {S : Type} [Fintype S]
-    (α : U) (d : ℕ) {E : Finset I} (k : PairReportKernel (p := p) E)
-    (w : (Fin n × S) × W → ℂ) {ε : ℝ}
-    (hε : ∀ raw, wrongMass (reportedPairLabel α d) (reportedPairLabel α d) k.weight raw ≤ ε)
-    (hw : (∑ raw, (∑ i, ∑ s, w ((i, s), raw) * star (w ((i, s), raw))).re) = 1) :
-    ∑ q, traceNorm (decodedReferenceBlock α d k w q -
-        decodedReferenceBlock α d (cleanPairReport (I := I) (p := p)) w q) ≤ 2 * ε := by
-  refine (decodedReferenceBlock_reader_traceNorm α d k w).trans ?_
-  calc
-    _ ≤ ∑ raw, (2 * ε) * traceNorm (rawWordReference w raw) :=
-      sum_le_sum fun raw _ => mul_le_mul_of_nonneg_right
-        (mul_le_mul_of_nonneg_left (hε raw) (by norm_num)) (traceNorm_nonneg _)
-    _ = _ := by
-      rw [← mul_sum]
-      simp_rw [rawWordReference_traceNorm]
-      rw [hw, mul_one]
 
 end
 

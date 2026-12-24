@@ -170,26 +170,6 @@ theorem chargedBranch_shift_mem_dataSector {sX s : Schedule I} {qX qZ q k : ℕ}
       hbranch]
     exact (dataSector ∅ v).smul_mem _ (mem_dataSector_empty v)
 
-theorem chargedBranch_mem_dataSector {sX s : Schedule I} {qX qZ q k : ℕ}
-    {waits : List (PrivateReports.Site I p)} (α : W) (ha : Function.Injective α)
-    (E : EarlierDitBranch sX p) (H : ExtractionHistory s p)
-    (T : TailHistory (reedSolomon α k) q s.order waits)
-    (sZ : Schedule I) (D : LinearCode Dit I) (c : I → Ditˣ)
-    (bX bZ b : W) (u : Banks) (w : Env)
-    (hbudget : E.charge + appendCharge H T ≤ 1)
-    (hk : 1 ≤ k) (hkm : k ≤ Fintype.card I)
-    (hqX : 1 ≤ qX) (hmargin : 2 * qX ≤ Fintype.card I - k) (hqZ : 1 ≤ qZ) (hq : 1 ≤ q)
-    (hC : ((2 * q + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (reedSolomon α k : Set W))
-    (hD : ((2 * qZ + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (D : Set W))
-    (v : Joint) (hv : ∀ y, v y ≠ 0 → y.2 ∈ reedSolomon α k)
-    (hvF : ∀ y, wordAction (weightedFourierCircuit p c).op v y ≠ 0 → y.2 ∈ D) :
-    ∃ B : Finset I, B.card ≤ 1 ∧
-      chargedBranch E H T sZ D qX qZ c bX bZ b u w v ∈ dataSector B v := by
-  refine ⟨chargedLanes E H T, chargedLanes_card E H T hbudget, ?_⟩
-  simpa only [dataWeyl_zero] using
-    chargedBranch_shift_mem_dataSector α ha E H T sZ D c bX bZ b 0 u w hbudget
-      hk hkm (by simpa using hqX) hmargin hqZ hq hC hD v hv hvF
-
 /-- An incoming coherent superposition of allowed dit shifts, all of
 the same reference-and-data ket. This keeps the earlier margin explicit. -/
 noncomputable def incomingDitSector (qX : ℕ) (v : Joint) : Submodule ℂ Joint :=
@@ -217,33 +197,6 @@ theorem chargedBranch_incomingDitSector_le {sX s : Schedule I} {qX qZ q k : ℕ}
   rintro _ ⟨e, he, rfl⟩
   exact chargedBranch_shift_mem_dataSector α ha E H T sZ D c bX bZ b e u w hbudget
     hk hkm he hmargin hqZ hq hC hD v hv hvF
-
-/-- For the published length and Fourier weights the two support
-hypotheses and the distance margins are discharged from the polynomial
-encoding. The final dit half only needs radius one. -/
-theorem polynomialChargedTail_incomingDitSector_le {sX s : Schedule I} {d : ℕ}
-    {waits : List (PrivateReports.Site I p)} (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (E : EarlierDitBranch sX p) (H : ExtractionHistory s p)
-    (T : TailHistory (reedSolomon α (d + 1)) 1 s.order waits)
-    (sZ : Schedule I) (bX bZ b : W) (u : Banks) (w : Env)
-    (hbudget : E.charge + appendCharge H T ≤ 1) (ψ : R × Dit → ℂ) :
-    let v := polynomialJointKet α h₀ d ψ
-    let D := reedSolomon α (2 * d + 1)
-    let c := polynomialFourierWeights p α ha h₀
-    incomingDitSector d v ≤ (dataSector (chargedLanes E H T) v).comap
-      (chargedBranch E H T sZ D d (d / 2) c bX bZ b u w) := by
-  intro v D c
-  have hC : ((3 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (reedSolomon α (d + 1) : Set W) :=
-    radius_le_minDist p α ha (k := d + 1) (q := 1) (by omega) (by omega)
-  have hD : ((2 * (d / 2) + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (D : Set W) :=
-    radius_le_minDist p α ha (k := 2 * d + 1) (q := d / 2) (by omega) (by omega)
-  have hF : ∀ y, wordAction (weightedFourierCircuit p c).op v y ≠ 0 → y.2 ∈ D := by
-    simpa only [v, c, D, show Fintype.card I - d = 2 * d + 1 by omega] using
-      polynomial_rotated_support α ha h₀ (d := d) (by omega) ψ
-  exact chargedBranch_incomingDitSector_le α ha E H T sZ D c bX bZ b u w hbudget
-    (by omega) (by omega) (by omega) (by omega) (by decide)
-    hC hD v (polynomialJointKet_support α h₀ d ψ) hF
 
 end FTQCLean.AharonovBenOr.FactoryChargedDitTail
 
@@ -389,10 +342,6 @@ def earlierPhaseLanes {sX : Schedule I} : EarlierDitBranch sX p → Finset I
 theorem earlierPhaseLanes_card {sX : Schedule I} (E : EarlierDitBranch sX p) :
     (earlierPhaseLanes E).card = E.charge := by
   cases E <;> simp [earlierPhaseLanes, EarlierDitBranch.charge]
-
-theorem earlierPhaseBudget_le {sX : Schedule I} (E : EarlierDitBranch sX p) (z : W) :
-    phaseBudget (earlierPhaseLanes E) z ≤ hammingNorm z + E.charge := by
-  simpa only [earlierPhaseLanes_card] using phaseBudget_le_sum (earlierPhaseLanes E) z
 
 set_option maxHeartbeats 850000 in
 -- Physical raw terms combine the code-word restriction with two bank projections.
@@ -549,33 +498,6 @@ theorem chargedBranch_incomingWeylSector_le {sX s : Schedule I} {qX qZ q k : ℕ
   rintro _ ⟨e, z, he, hz, rfl⟩
   exact chargedBranch_weyl_mem_dataSector α ha E H T sZ D c bX bZ b e z u w hbudget
     hk hkm he hmargin hz hq hC hD v hv hvF
-
-/-- All distances and code support hypotheses are discharged for the
-published length, polynomial code and complementary Fourier weights. -/
-theorem polynomialChargedTail_incomingWeylSector_le {sX s : Schedule I} {d : ℕ}
-    {waits : List (PrivateReports.Site I p)} (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (E : EarlierDitBranch sX p) (H : ExtractionHistory s p)
-    (T : TailHistory (reedSolomon α (d + 1)) 1 s.order waits)
-    (sZ : Schedule I) (bX bZ b : W) (u : Banks) (w : Env)
-    (hbudget : E.charge + appendCharge H T ≤ 1) (ψ : R × Dit → ℂ) :
-    let v := polynomialJointKet α h₀ d ψ
-    let D := reedSolomon α (2 * d + 1)
-    let c := polynomialFourierWeights p α ha h₀
-    incomingWeylSector d (d / 2) E.charge (earlierPhaseLanes E) v ≤
-      (dataSector (chargedLanes E H T) v).comap
-        (chargedBranch E H T sZ D d (d / 2) c bX bZ b u w) := by
-  intro v D c
-  have hC : ((3 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (reedSolomon α (d + 1) : Set W) :=
-    radius_le_minDist p α ha (k := d + 1) (q := 1) (by omega) (by omega)
-  have hD : ((2 * (d / 2) + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (D : Set W) :=
-    radius_le_minDist p α ha (k := 2 * d + 1) (q := d / 2) (by omega) (by omega)
-  have hF : ∀ y, wordAction (weightedFourierCircuit p c).op v y ≠ 0 → y.2 ∈ D := by
-    simpa only [v, c, D, show Fintype.card I - d = 2 * d + 1 by omega] using
-      polynomial_rotated_support α ha h₀ (d := d) (by omega) ψ
-  exact chargedBranch_incomingWeylSector_le α ha E H T sZ D c bX bZ b u w hbudget
-    (by omega) (by omega) (by omega) (by decide)
-    hC hD v (polynomialJointKet_support α h₀ d ψ) hF
 
 end FTQCLean.AharonovBenOr.FactoryChargedWeylTail
 

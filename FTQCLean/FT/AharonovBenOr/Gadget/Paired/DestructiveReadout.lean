@@ -513,22 +513,6 @@ theorem decodedReferenceBlock_eq_ideal {R S : Type} [Fintype S]
     (fun s _ _ hk v hv => readoutResponse_support α hi hα hd hcard k a ha s hk v hv)
     hn ψ q
 
-/-- The probability of a reported logical label is the ordinary
-Born probability on the input logical/reference ket. -/
-theorem decodedReferenceBlock_trace {R S : Type} [Fintype R] [Fintype S]
-    (α : U) (hi : Function.Injective α) (hα : ∀ i, α i ≠ 0)
-    {d : ℕ} (hd : d < Fintype.card I) {D E : Finset I}
-    (hcard : 2 * (D ∪ E).card ≤ Fintype.card I - (d + 1))
-    (k : PairReportKernel (p := p) E) (M : S → Matrix W Q ℂ)
-    (ha : RecordedPairSpan D (encodedPair α hα d (identityProbe p))
-      (applyReadoutResponse (fun s => M s) (identityProbe p)))
-    (hn : ∑ s, (M s)ᴴ * M s = 1) (ψ : R × Q → ℂ) (q : Q) :
-    (decodedReferenceBlock α d k (applyReadoutResponse (fun s => M s) ψ) q).trace =
-      ∑ r, ψ (r, q) * star (ψ (r, q)) := by
-  rw [decodedReferenceBlock_eq_ideal α hi hα hd hcard k _ ha
-    (readoutBasisComplete_of_kraus M hn)]
-  rfl
-
 end
 
 end FTQCLean.AharonovBenOr.TwoBlockSumBoundary

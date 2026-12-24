@@ -426,10 +426,6 @@ def physicalSubdraw {n : ℕ} (addr : Fin n ↪ Clock) (f : Finset P)
     (G : Finset (Fin n)) : Finset P :=
   f ∩ G.map (addr.trans (twoListLedger c₀ c₁ hd))
 
-theorem physicalSubdraw_subset {n : ℕ} (addr : Fin n ↪ Clock) (f : Finset P)
-    (G : Finset (Fin n)) : physicalSubdraw c₀ c₁ hd addr f G ⊆ f :=
-  inter_subset_left
-
 theorem physicalSubdraw_mark {n : ℕ} (addr : Fin n ↪ Clock) (f : Finset P)
     (G : Finset (Fin n)) (j : Clock) :
     decide (twoListLedger c₀ c₁ hd j ∈ physicalSubdraw c₀ c₁ hd addr f G) =
@@ -727,17 +723,6 @@ theorem twoSUMWitnesses_nonempty (f : Finset P) (D : Finset I) (m : ℕ) :
     ∅ ∉ twoSUMWitnesses c₀ c₁ hd f D m :=
   OccurrenceCover.empty_not_mem_slotWitnesses _ (Nat.zero_lt_succ _)
 
-/-- The native bound has no coefficient below the available headroom
-plus one, including when a column appears in both SUMs. -/
-theorem twoSUM_coefficients_low_order (f : Finset P) (D : Finset I) (m : ℕ)
-    (A : Finset Slot) (hA : A.card ≤ m - D.card) :
-    witnessCoefficients (twoSUMWitnesses c₀ c₁ hd f D m) A = 0 := by
-  apply witnessCoefficients_eq_zero_of_card_lt _ (m - D.card + 1) _ A (Nat.lt_succ_of_le hA)
-  intro w hw
-  change w ∈ OccurrenceCover.slotWitnesses (twoSUMFreshFoot c₀ c₁ hd f D)
-    (m - D.card + 1) at hw
-  exact ((OccurrenceCover.mem_slotWitnesses _ _ _).mp hw).1.ge
-
 theorem twoSUM_witnessFree_iff (f : Finset P) (D : Finset I) (m : ℕ)
     (hD : D.card ≤ m) (G : Finset Slot) :
     let sub := physicalSubdraw c₀ c₁ hd ord f G
@@ -805,62 +790,6 @@ local notation "Tape" => RawHistory K₀ × RawHistory K₁
 
 local instance twoSUMWordHist : Fintype (WordHist I p) :=
   instFintypeProd (α := ((HalfHist I p × Unit) × HalfHist I p)) (β := Unit)
-
-set_option maxHeartbeats 850000 in
--- Dependent raw tapes, both syndrome stages, and the witness ledger elaborate together.
-/-- A signed fault bound for the actual recorded two-SUM prefix read by
-the native two-block decoder. The good-hybrid condition is a conclusion
-of the port witness and strict radius bounds, not an input. -/
-theorem signed_decode_twoSUM_native_le {S T : Type} [AddCommGroup S] [AddCommGroup T]
-    (F : FeedbackPlan (K₀ := K₀) (K₁ := K₁)) (e : Fin n ≃ R × WordPair I p)
-    (ι : Fin q ≃ Out)
-    (f : Finset P) (c : Clock → ℝ) (hc : ∀ j, 0 ≤ c j)
-    (hc₀ : ∀ i, (if markOf c₀ f i then 2 * (F.first i).mass else 0) ≤ c (.inl i))
-    (hc₁ : ∀ v i, (if markOf c₁ f i then 2 * (F.next v i).mass else 0) ≤ c (.inr i))
-    (hn₀ : order₀.Nodup) (ha₀ : ∀ i, i ∈ order₀)
-    (hn₁ : order₁.Nodup) (ha₁ : ∀ i, i ∈ order₁)
-    (α : U) (hα : Function.Injective α) (hα₀ : ∀ i, α i ≠ 0)
-    (d : ℕ) (hnI : Fintype.card I = 3 * d + 1)
-    (checkDit : U →+ S) (checkPhase : U →+ T)
-    (hdit : ∀ w, checkDit w = 0 ↔ w ∈ reedSolomon α (d + 1))
-    (hphase : ∀ w, checkPhase w = 0 ↔ w ∈ reedSolomon α (2 * d + 1))
-    (qx qz : ℕ) (cx cz : ℂ) (j : I) (reserveDit reservePhase : U → ℂ)
-    (hvD : ∑ w : U, reserveDit w * star (reserveDit w) = 1)
-    (hvZ : ∑ w : U, reservePhase w * star (reservePhase w) = 1)
-    (hcD : ∑ w : U, target checkDit cx w * star (target checkDit cx w) = 1)
-    (hcZ : ∑ w : U, target checkPhase cz w * star (target checkPhase cz w) = 1)
-    {m : ℕ} (hcut : CutHeadroom m qx qz (2 * d + 1) (d + 1))
-    (D : Finset I) (hD : D.card ≤ m)
-    (ψ : R × Q → ℂ)
-    (hψ : (dyad (encodedPair α hα₀ d ψ) (encodedPair α hα₀ d ψ)).trace = 1)
-    (u : R × WordPair I p → ℂ) (hu : u ∈ pairSpan D (encodedPair α hα₀ d ψ)) :
-    let M := (pairStack (R := R) α hα hα₀ d checkDit checkPhase qx qz
-      cx cz j reserveDit reservePhase).comp firstCut
-    let obs := decodeRecord (H := Tape) (reindexDecoder e ι M)
-    let X := pureBlock (u ∘ e)
-    let ws := twoSUMWitnesses c₀ c₁ hd f D m
-    (traceGauge q).size
-        (obs (F.runRecord (markOf c₀ f) (markOf c₁ f) e X) -
-          obs (F.runRecord (fun _ => false) (fun _ => false) e X)) ≤
-      (∑ A : Finset Slot, (witnessCoefficients ws A).natAbs * ∏ i ∈ A, c (ord i)) *
-        (Gauge.record fun _ : Tape => traceGauge n).size (blankRecord X) := by
-  intro M obs X ws
-  let ψ' := sumLabels (sumLabels ψ)
-  have hψ' : (dyad (encodedPair α hα₀ d ψ') (encodedPair α hα₀ d ψ')).trace = 1 := by
-    exact (sumLabels_trace order₁ hn₁ ha₁ α hα₀ d (sumLabels ψ)).trans
-      ((sumLabels_trace order₀ hn₀ ha₀ α hα₀ d ψ).trans hψ)
-  let out := pairCutKet true α hα₀ d ψ'
-  obtain ⟨hDX, hDZ⟩ := polynomial_twoSUM_distances α hα d hnI
-  have native (G : Finset I) (hG : G.card ≤ m) :=
-    nativePairStack_on_common_span α hα hα₀ d hnI checkDit checkPhase hdit hphase
-      qx qz order₀ hn₀ ha₀ cx cz j reserveDit reservePhase hvD hvZ hcD hcZ
-      hDX.ge hDZ.ge G (hcut.of_le hG) ψ' hψ'
-  obtain ⟨hout, hM, _⟩ := native D hD
-  apply F.signed_decode_twoSUM_le e c₀ c₁ hd ι M hM out hout f c hc hc₀ hc₁ ws
-    (twoSUMWitnesses_nonempty c₀ c₁ hd f D m) (physicalSubdraw c₀ c₁ hd ord f)
-    (fun _ _ _ hi => hi) hn₀ ha₀ hn₁ ha₁ α hα₀ d D ψ _ u hu
-  intro G hG
-  exact (native _ ((twoSUM_witnessFree_iff c₀ c₁ hd f D m hD G).mp hG)).2.2
 
 end
 

@@ -259,19 +259,6 @@ theorem degreeReduction_coherent_source [Fintype K] [DecidableEq K]
   simp only [permuteAmplitude] at he
   rw [he]
 
-/-- The basis permutation acts by its actual matrix on the coherent
-encoded-source superposition, not just on a sampled basis label. -/
-theorem degreeReduction_matrix_coherent_source [Fintype K] [DecidableEq K]
-    [Fintype J] [DecidableEq J]
-    (α : I → K) (hα : Function.Injective α) (β : J → K) {dSource : Nat}
-    (hdeg : dSource < Fintype.card I) (d : Nat) (a b : K)
-    (amplitude : PolyFiber K dSource a → ℂ) :
-    (ReversibleArithmetic.forwardMatrix (degreeReductionPerm (zeroWeight α))).mulVec
-      (∑ f, amplitude f • reductionAmplitude α β f.poly d b) =
-      ∑ f, amplitude f • reductionAmplitude α β f.poly d (b + a) := by
-  rw [ReversibleArithmetic.forwardMatrix_mulVec]
-  exact degreeReduction_coherent_source α hα β hdeg d a b amplitude
-
 end FTQCLean.AharonovBenOr
 
 end
@@ -734,21 +721,6 @@ theorem rowAdd_column_delta (c : I → K) (rows : J → I → K)
     rowAdd c (fun u j => rows u j + if j = j₀ then δ else 0) t i =
       rowAdd c rows t i + c j₀ * δ := by
   simp [rowAdd, mul_add, Finset.sum_add_distrib, add_assoc, mul_ite, sum_ite_eq']
-
-/-- Translating the unprotected source coordinate before opening induces
-the column perturbation, even though closing still cleans the ancilla. -/
-theorem degreeReductionPerm_source_delta (c : I → K) (s : I → K)
-    (a : J → I → K) (t : J → K) (j₀ : I) (δ : K) :
-    degreeReductionPerm c ((fun j => s j + if j = j₀ then δ else 0), a, t) =
-      ((fun j => s j + if j = j₀ then δ else 0), a,
-        fun i => rowAdd c (openColumns s a) t i + c j₀ * δ) := by
-  simp only [degreeReductionPerm, Equiv.coe_fn_mk, close_open, Prod.mk.injEq, true_and]
-  funext i
-  have he : openColumns (fun j => s j + if j = j₀ then δ else 0) a =
-      fun u j => openColumns s a u j + if j = j₀ then δ else 0 := by
-    funext u j
-    rw [openColumns, openColumns, add_assoc]
-  rw [he, rowAdd_column_delta]
 
 theorem rowAdd_column_no_coordinate_survives (c : I → K) (rows : J → I → K)
     (t : J → K) (j₀ : I) (δ : K) (h : c j₀ * δ ≠ 0) :

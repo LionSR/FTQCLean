@@ -180,21 +180,6 @@ theorem finishActive_rawContribution (sZ : Schedule I) (C D : LinearCode Dit I)
   simp only [smul_smul, mul_assoc]
   rfl
 
-/-- The state-independent coefficient of a retained bank and final
-ideal syndrome for one local Weyl term at the active SUM. -/
-noncomputable def finishCoefficient (C D : LinearCode Dit I) (qX qZ : ℕ)
-    (c : I → Ditˣ) (bX bZ : W) (f : Cut I) (u : Banks) (raw : W)
-    (e : W) (P : QuditPauli p Wire) (t : I → C) : ℂ :=
-  let a := P.x (none, f.wire)
-  let b := P.x (some f.report, f.wire)
-  let x := Pi.single f.wire (dataResidue f a b)
-  let z := Pi.single f.wire (P.z (none, f.wire))
-  let g := weightedFourierPhaseShift p c z
-  let tag := observedReports f a b e t
-  QuditPauli.phaseChar p (forwardPhase c x ⬝ᵥ g) *
-    (intactSpectator C qX bX tag u.1 * idealSpectator D qZ g bZ u.2) *
-    syndromeTarget C.toAddSubgroup (raw - x)
-
 set_option maxHeartbeats 850000 in
 -- The finite Weyl expansion uses nested code and record index types.
 /-- Lift conditional correctness of a linear tail from each individual
@@ -733,33 +718,6 @@ theorem decodedPhaseSUM_referenceOnly (sX sZ tX tZ : Schedule I) (α : W)
   funext ⟨r, l⟩
   exact congrFun (decodeLabel_polynomialJointKet α ha h₀ (by omega)
     (referenceAction A ψ) r) l
-
-/-- Any finite grouping of the listed physical outcomes gives a
-reference instrument acting on every logical matrix block. This does
-not assert that the chosen fine index set enumerates a complete channel. -/
-theorem decodedPhaseSUM_reportedReference {E G : Type} [Fintype E] [DecidableEq G]
-    (sX sZ tX tZ : Schedule I) (α : W)
-    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ}
-    (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (e₁ e₂ : Fin (2 * d) ↪ I) (l₁ : Initializer p e₁) (l₂ : Initializer p e₂)
-    (K : KrausFamily PUnit Dit) (j k : I) (hjk : j ≠ k)
-    (i₁ : E → (nativeSource (R := R) α ha h₀ e₁ l₁ K).Index)
-    (i₂ : E → (nativeSource (R := R) α ha h₀ e₂ l₂ (KrausFamily.prepare 0)).Index)
-    (bX bZ aX aZ : W) (u v : E → Banks) (rawX rawZ : E → W)
-    (f : Cut I) (hf : f.visits = tZ.visits)
-    (M : E → Matrix (Input I p) (Input I p) ℂ)
-    (hM : ∀ i, M i ∈ ManyBody.supportedOperators (fun _ : Wire => Dit) f.ports)
-    (report : E → G) :
-    let B := fun i : E => decodedPhaseSUM (R := R) sX sZ tX tZ α ha h₀ e₁ e₂ l₁ l₂ K j k hjk
-      (i₁ i) (i₂ i) bX bZ aX aZ (u i) (v i) (rawX i) (rawZ i) f (M i)
-    ∃ A : E → Matrix R R ℂ, ∀ g : G,
-      reportedColumns B report g = reportedReference A report g := by
-  intro B
-  have hh (i : E) : ∃ A : Matrix R R ℂ, ∀ ψ, B i ψ = referenceTensor A *ᵥ ψ :=
-    decodedPhaseSUM_referenceOnly sX sZ tX tZ α ha h₀ hm hd e₁ e₂ l₁ l₂ K j k hjk
-      (i₁ i) (i₂ i) bX bZ aX aZ (u i) (v i) (rawX i) (rawZ i) f hf (M i) (hM i)
-  choose A hA using hh
-  exact ⟨A, fun g => reportedColumns_eq_reference B A hA report g⟩
 
 end Native
 

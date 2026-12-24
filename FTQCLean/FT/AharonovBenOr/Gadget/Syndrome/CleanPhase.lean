@@ -584,35 +584,6 @@ theorem ditBranch_supported {S R : Type*} [AddCommGroup S]
       change u.1 ∉ C ∨ v.1 ∉ C at huv
       exact huv.imp (fun hu hz => hu ((hker _).mp hz)) (fun hv hz => hv ((hker _).mp hz))
 
-/-- Branchwise arbitrary-input range for both clean physical halves in
-the paper's order. No ideal terminal syndrome is added. Normalized
-reserves and clean kernel extraction targets remain explicit premises. -/
-theorem twoPhysicalHalves_coded {S T R : Type*} [AddCommGroup S] [AddCommGroup T]
-    (α : I → ZMod p) (hα : Function.Injective α) (hα₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
-    (checkDit : W →+ S) (checkPhase : W →+ T)
-    (hdit : ∀ w, checkDit w = 0 ↔ w ∈ reedSolomon α (d + 1))
-    (hphase : ∀ w, checkPhase w = 0 ↔ w ∈ reedSolomon α (2 * d + 1))
-    (qx qz : ℕ) (order : List I) (hn : order.Nodup) (hall : ∀ j, j ∈ order) (j : I)
-    (cx cz : ℂ) (rawDit rawPhase : I → W) (reserveDit reservePhase : W → ℂ)
-    (hnormDit : ∑ w, reserveDit w * star (reserveDit w) = 1)
-    (hnormPhase : ∑ w, reservePhase w * star (reservePhase w) = 1)
-    (hreserveDit : ∀ w, checkDit w ≠ 0 → reserveDit w = 0)
-    (hreservePhase : ∀ w, checkPhase w ≠ 0 → reservePhase w = 0)
-    (hfixedPhase : ∀ k ∈ zeroLabelCode α hα₀ (2 * d), ∀ w,
-      reservePhase (w + k) = reservePhase w)
-    (ρ : Matrix (W × R) (W × R) ℂ) :
-    let U := weightedFourierCircuit p (polynomialFourierWeights p α hα hα₀)
-    let σ := physicalBranch checkDit (reedSolomon α (d + 1)) qx order cx rawDit reserveDit ρ
-    let τ := conjData U.adjoint.op (physicalBranch checkPhase (reedSolomon α (2 * d + 1))
-      qz order cz rawPhase reservePhase (conjData U.op σ))
-    Supported (reedSolomon α (d + 1) : Set W) τ ∧
-      ShiftFixed (zeroLabelCode α hα₀ d).toAddSubgroup τ := by
-  apply phaseBranch_unrotated_coded α hα hα₀ hm checkPhase hphase qz order hn hall
-    cz rawPhase j reservePhase hnormPhase hreservePhase hfixedPhase
-  exact ditBranch_supported _ checkDit hdit qx order hn hall cx rawDit j
-    reserveDit hnormDit hreserveDit ρ
-
 end Physical
 
 end FTQCLean.AharonovBenOr.CleanPhaseRange

@@ -472,28 +472,6 @@ noncomputable def phaseBranch {d : ℕ}
   | .held j a => branchSlice p (fun f => run p .forward w j (a.op (R := R) p K) *
       nativeFactoryBranch p R α ha h₀ e 0 f) ψ t
 
-/-- Every live disjoint wire in the phase-target Fourier layer is
-covered on the original phase clock, including the unmeasured
-spectators. No fault is added to the clean incoming factory. -/
-theorem phase_wait_complete {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
-    (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
-    (j : Tick I) (w : Wire p I)
-    (hw : IsWaitAt p (Schedule.nativeSchedule p α ha h₀ e) j w) (K : DitOp) :
-    ∃ q : Wait p I, q.tick p = j ∧ q.wire p = w ∧
-      ∀ (ψ : R → ℂ) (t : FactoryOutputRecord R I p),
-        SelectedSupport p (syndromeTarget (reedSolomon α (2 * d + 1)).toAddSubgroup)
-          (phaseBranch p α ha h₀ e q K ψ t) := by
-  rw [← phase_clock_eq p hm α ha h₀ e] at hw
-  obtain ⟨q, hq, hw'⟩ :=
-    wait_at_tick p (RecoveryComplementaryFactory.terminalPrefix p α ha h₀ e) j w hw
-  refine ⟨q, hq, hw', fun ψ t => ?_⟩
-  cases q with
-  | selected s => exact RecoveryTargetFourierWait.phase_support p hm α ha h₀ e s K ψ t
-  | held i a =>
-    obtain ⟨c, hc⟩ := phase_held_scalar p hm α ha h₀ e i (a.op p K) ψ t
-    rw [phaseBranch, hc]
-    exact SelectedSupport.clean p _ c
-
 end FTQCLean.AharonovBenOr.RecoveryTargetHeldFourier
 
 end
@@ -536,11 +514,6 @@ def split (J : Finset I) : In ≃ (W × Live J) × Rest J :=
   wordBasis.trans ((Equiv.prodCongr (Equiv.refl W)
     (Equiv.piEquivPiSubtypeProd (fun j => j ∈ J) (fun _ => W))).trans
     (Equiv.prodAssoc W (Live J) (Rest J)).symm)
-
-omit [Fintype I] [Fact p.Prime] in
-theorem split_apply (J : Finset I) (x : In) :
-    split J x = (((wordBasis x).1, fun j => (wordBasis x).2 j.val),
-      fun j => (wordBasis x).2 j.val) := rfl
 
 /-- The allocated part is independent of the marked quantum payload;
 there is no independence requirement within the marked payload. -/

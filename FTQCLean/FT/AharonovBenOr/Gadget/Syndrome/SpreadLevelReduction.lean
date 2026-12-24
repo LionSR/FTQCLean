@@ -22,8 +22,7 @@ locations of an exRec, and the rate `q` becomes `A.choose (F + 1) * q ^ (F + 1)`
 ## The model
 
 * **Frames** (`ABOSpread.FrameCode`). The Pauli frame of a block is an element of an additive group
-  `E` (for qudits of dimension `p`, a pair of vectors over `ZMod p`, in
-  `FTQCLean.FT.AharonovBenOr.Gadget.Syndrome.QuditSpreadProtocol`). A frame code has a stabilizer
+  `E` (for qudits of dimension `p`, a pair of vectors over `ZMod p`). A frame code has a stabilizer
   subgroup `V`, a normalizer subgroup `N ⊇ V` (the logical frames), a weight `wt` (the number of
   sites on which a frame acts) and a correction radius `t`: every logical frame of weight at most
   `2 t` is a stabilizer. A frame `e` is `r` errors away from the logical frame `l`
@@ -120,15 +119,6 @@ theorem Decodes.sub_mem {r r' : ℕ} {e l l' : E} (h : C.Decodes r e l) (h' : C.
   rw [this]
   exact C.V.sub_mem hd hff
 
-/-- Changing the logical frame by a stabilizer. -/
-theorem Decodes.of_sub_mem {r : ℕ} {e l l' : E} (h : C.Decodes r e l) (hl' : l' ∈ C.N)
-    (hv : l - l' ∈ C.V) : C.Decodes r e l' := by
-  obtain ⟨-, f, hf, he⟩ := h
-  refine ⟨hl', f, hf, ?_⟩
-  have : e - l' - f = (e - l - f) + (l - l') := by abel
-  rw [this]
-  exact C.V.add_mem he hv
-
 /-- Adding an error of weight at most `s` (and a stabilizer) to the frame. -/
 theorem Decodes.add {r s : ℕ} {e l g : E} (h : C.Decodes r e l) (hg : C.wt g ≤ s) :
     C.Decodes (r + s) (e + g) l := by
@@ -137,14 +127,6 @@ theorem Decodes.add {r s : ℕ} {e l g : E} (h : C.Decodes r e l) (hg : C.wt g �
   have : e + g - l - (f + g) = e - l - f := by abel
   rw [this]
   exact he
-
-theorem Decodes.add_stab {r : ℕ} {e l v : E} (h : C.Decodes r e l) (hv : v ∈ C.V) :
-    C.Decodes r (e + v) l := by
-  obtain ⟨hl, f, hf, he⟩ := h
-  refine ⟨hl, f, hf, ?_⟩
-  have : e + v - l - f = (e - l - f) + v := by abel
-  rw [this]
-  exact C.V.add_mem he hv
 
 variable (C)
 

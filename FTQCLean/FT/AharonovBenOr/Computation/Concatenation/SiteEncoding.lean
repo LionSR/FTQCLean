@@ -30,25 +30,6 @@ variable {c : Code Q S}
 
 /-! ### Damaged inputs -/
 
-theorem blockInput_mono {δ γ : A → Bool} (h : ∀ a, δ a = true → γ a = true) :
-    blockInput c ρ r A δ ≤ blockInput c ρ r A γ := by
-  have ha {M : Type} {P : M → Prop} {L : A → M} (hl : Allows P δ L) : Allows P γ L :=
-    fun a hg => hl a (by
-      by_contra hd
-      exact Bool.noConfusion ((h a (Bool.eq_true_of_not_eq_false hd)).symm.trans hg))
-  induction r generalizing A with
-  | zero =>
-    refine Submodule.span_mono ?_
-    rintro _ ⟨N, hn, rfl⟩
-    exact ⟨N, ha hn, rfl⟩
-  | succ r ih =>
-    refine Submodule.span_mono ?_
-    rintro _ ⟨M, hm, N, hn, rfl⟩
-    exact ⟨M, ih (A := grid A S) (fun a => h a.1) (fun hl a hg => hl a (by
-      by_contra hd
-      exact Bool.noConfusion ((h a.1 (Bool.eq_true_of_not_eq_false hd)).symm.trans hg))) hm,
-      N, ha hn, rfl⟩
-
 /-- Damage of the letters before they are encoded damages the blocks of the same letters. -/
 theorem blockInput_damage {δ : A → Bool} {T : Act Q (region S (r + 1) A) A}
     (ht : T ∈ blockInput c ρ (r + 1) A δ) {N : Act Q A A} (hn : N ∈ hurt Q δ) :

@@ -232,44 +232,6 @@ def extremizer {m : Nat} (k : Nat) : (r : Nat) → Labels m r
   | r + 1 => fun i =>
       if i.val < k + 1 then extremizer (m := m) k r else constant false r
 
-theorem extremizer_bad {m k : Nat} (hkm : k < m) (r : Nat) :
-    bad k (extremizer (m := m) k r) = true := by
-  induction r with
-  | zero => rfl
-  | succ r ih =>
-      change decide (k < tally (fun i : Fin m =>
-        bad k (if i.val < k + 1 then extremizer (m := m) k r else constant false r))) = true
-      have hflags : (fun i : Fin m =>
-          bad k (if i.val < k + 1 then extremizer (m := m) k r else constant false r)) =
-          fun i => decide (i.val < k + 1) := by
-        funext i
-        split <;> rename_i hi
-        · simp [hi, ih]
-        · simp [hi, show bad k (constant (m := m) false r) = false from sparse_empty]
-      rw [hflags, tally_prefix, Nat.min_eq_right (by omega : k + 1 ≤ m)]
-      exact decide_eq_true (by omega)
-
-theorem weight_extremizer {m k : Nat} (hkm : k < m) (r : Nat) :
-    weight (extremizer (m := m) k r) = (k + 1) ^ r := by
-  induction r with
-  | zero => rfl
-  | succ r ih =>
-      change sumNat (fun i : Fin m => weight
-        (if i.val < k + 1 then extremizer (m := m) k r else constant false r)) = _
-      have hweights : (fun i : Fin m => weight
-          (if i.val < k + 1 then extremizer (m := m) k r else constant false r)) =
-          fun i => if decide (i.val < k + 1) then (k + 1) ^ r else 0 := by
-        funext i
-        split <;> rename_i hi <;> simp [hi, ih]
-      rw [hweights, sumNat_indicator, tally_prefix,
-        Nat.min_eq_right (by omega : k + 1 ≤ m), Nat.pow_succ']
-
-/-- If the budget reaches the arity, every positive-height rectangle is
-sparse, even though its leaves need not be clean. -/
-theorem sparse_of_arity_le {m r k : Nat} (h : m ≤ k) (x : Labels m (r + 1)) :
-    Sparse k x :=
-  (sparse_succ x).2 (Nat.le_trans (tally_le_size _) h)
-
 end Labels
 
 /-!
@@ -347,28 +309,6 @@ theorem Contained.bad_mono {m r k : Nat} {x y : Labels m r}
         tally_mono (fun i hi => ih (hxy i) hi)
       exact decide_eq_true (Nat.lt_of_lt_of_le (of_decide_eq_true hx) hc)
 
-theorem Contained.weight_mono {m r : Nat} {x y : Labels m r} (h : Contained x y) :
-    weight x ≤ weight y := by
-  have sumNat_mono : ∀ {n : Nat} (f g : Fin n → Nat),
-      (∀ i, f i ≤ g i) → sumNat f ≤ sumNat g := by
-    intro n
-    induction n with
-    | zero => intro f g _; exact Nat.le_refl _
-    | succ n ih =>
-        intro f g h
-        exact Nat.add_le_add (ih _ _ (fun i => h i.castSucc)) (h (Fin.last n))
-  induction r with
-  | zero =>
-      change (if (show Bool from x) then 1 else 0) ≤
-        (if (show Bool from y) then 1 else 0)
-      cases hx : (show Bool from x)
-      · simp
-      · have hy := h hx
-        change (show Bool from y) = true at hy
-        simp [hy]
-  | succ r ih =>
-      exact sumNat_mono _ _ (fun i => ih (h i))
-
 /-- The selected witness discards every unselected branch. The function
 has a total definition; exact weight requires that the input be bad. -/
 def witness {m : Nat} (k : Nat) : {r : Nat} → Labels m r → Labels m r
@@ -378,53 +318,6 @@ def witness {m : Nat} (k : Nat) : {r : Nat} → Labels m r → Labels m r
         witness k (x i)
       else
         constant false r
-
-theorem witness_contained {m r k : Nat} (x : Labels m r) :
-    Contained (witness k x) x := by
-  induction r with
-  | zero => exact fun hx => hx
-  | succ r ih =>
-      intro i
-      simp only [witness]
-      split
-      · exact ih (x i)
-      · exact contained_empty (x i)
-
-/-- Every bad rectangle contains an exactly minimum-weight bad support. -/
-theorem witness_spec {m r k : Nat} {x : Labels m r} (hx : bad k x = true) :
-    bad k (witness k x) = true ∧ weight (witness k x) = (k + 1) ^ r := by
-  induction r with
-  | zero =>
-      change x = true at hx
-      simp [witness, bad, weight, hx]
-  | succ r ih =>
-      let flags : Fin m → Bool := fun i => bad k (x i)
-      let chosen := takeFlags (k + 1) flags
-      have hk : k + 1 ≤ tally flags := of_decide_eq_true hx
-      have hc : tally chosen = k + 1 := by
-        simp [chosen, tally_takeFlags, Nat.min_eq_left hk]
-      have hgood : ∀ i, chosen i = true →
-          bad k (witness k (x i)) = true ∧ weight (witness k (x i)) = (k + 1) ^ r :=
-        fun i hi => ih (takeFlags_imp flags i hi)
-      have hflags : (fun i : Fin m => bad k (witness k x i)) = chosen := by
-        funext i
-        change bad k (if chosen i then witness k (x i) else constant false r) = chosen i
-        cases hi : chosen i
-        · simp [show bad k (constant (m := m) false r) = false from sparse_empty]
-        · simp [(hgood i hi).1]
-      have hweight : (fun i : Fin m => weight (witness k x i)) =
-          fun i => if chosen i then (k + 1) ^ r else 0 := by
-        funext i
-        change weight (if chosen i then witness k (x i) else constant false r) = _
-        cases hi : chosen i
-        · simp
-        · simp [(hgood i hi).2]
-      constructor
-      · change decide (k < tally (fun i : Fin m => bad k (witness k x i))) = true
-        rw [hflags, hc]
-        exact decide_eq_true (Nat.lt_succ_self _)
-      · change sumNat (fun i : Fin m => weight (witness k x i)) = _
-        rw [hweight, sumNat_indicator, hc, Nat.pow_succ']
 
 end Labels
 

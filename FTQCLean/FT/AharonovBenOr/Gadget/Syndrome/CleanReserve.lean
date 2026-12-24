@@ -48,13 +48,6 @@ theorem target_sub (c : ℂ) (raw x : W) :
     target check c (raw - x) = if check raw = check x then c else 0 := by
   simp [target, map_sub, sub_eq_zero]
 
-theorem sumAmplitude_ne_zero_common {c : ℂ} {ψ : W × R → ℂ}
-    {raw : W} {x : W × R} (h : sumAmplitude (target check c) ψ raw x ≠ 0) :
-    check raw = check x.1 := by
-  by_contra hn
-  apply h
-  simp [sumAmplitude, target_sub, hn]
-
 section Repeated
 
 variable [Fintype B]
@@ -93,16 +86,6 @@ theorem common_coset_of_ne_zero {c : ℂ} {raw : B → W} {x : W}
   rw [rawMultiplier_eq]
   exact ite_eq_right (fun hs => hn (hs b))
 
-/-- A lane decision based only on the syndrome has the same value in
-every lane on the support of a fixed-word branch. -/
-theorem common_private_decision {D : Type*} (decideReport : S → D)
-    {c : ℂ} {raw : B → W} {x : W}
-    (h : rawMultiplier check c raw x ≠ 0) (b : B) :
-    decideReport (check (raw b)) = decideReport (check x) := by
-  have hh : check (raw b - x) = 0 := common_coset_of_ne_zero check h b
-  rw [map_sub, sub_eq_zero] at hh
-  rw [hh]
-
 /-- Unnormalized complete-report branch on a joint data-reference operator. -/
 noncomputable def branch (c : ℂ) (raw : B → W)
     (ρ : Matrix (W × R) (W × R) ℂ) : Matrix (W × R) (W × R) ℂ :=
@@ -125,25 +108,6 @@ theorem branch_support (c : ℂ) (raw : B → W) (ρ : Matrix (W × R) (W × R) 
     simp [branch, rawMultiplier_eq, hh]
 
 variable [Fintype W]
-
-omit [Fintype B] in
-open Classical in
-/-- The kernel cardinality gives the exact raw target normalization factor. -/
-theorem target_norm_factor (c : ℂ) :
-    (∑ r : W, target check c r * star (target check c r)) =
-      (Fintype.card {r : W // check r = 0} : ℂ) * (c * star c) := by
-  classical
-  calc
-    _ = ∑ r : W, if check r = 0 then c * star c else 0 := by
-      apply Finset.sum_congr rfl
-      intro r _
-      by_cases h : check r = 0 <;> simp [target, h]
-    _ = ∑ _r ∈ Finset.univ.filter (fun r : W => check r = 0), c * star c :=
-      (Finset.sum_filter _ _).symm
-    _ = ∑ _r : {r : W // check r = 0}, c * star c := by
-      simpa only [Finset.subtype_univ] using (Finset.sum_subtype_eq_sum_filter
-        (s := Finset.univ) (p := fun r : W => check r = 0) (fun _ => c * star c)).symm
-    _ = _ := by simp [nsmul_eq_mul]
 
 /-- Translation of the raw label is a bijection for each data word. -/
 theorem translated_norm (c : ℂ) (x : W)
@@ -209,36 +173,6 @@ theorem sum_branch_trace [DecidableEq B] [Fintype R] (c : ℂ) (ρ : Matrix (W �
       rw [Finset.sum_mul]
       exact Finset.sum_congr rfl (fun _ _ => by ring)
     _ = ρ i i := by rw [total_multiplier_norm check c i.1 h, one_mul]
-
-open Classical in
-/-- Keeping no raw outcomes retains the full joint matrix block within a
-syndrome, and removes only cross-syndrome coherences. -/
-theorem sum_branch_entry [DecidableEq B] [Nonempty B] (c : ℂ) (ρ : Matrix (W × R) (W × R) ℂ)
-    (h : ∑ r : W, target check c r * star (target check c r) = 1) (i j : W × R) :
-    (∑ raw : B → W, branch check c raw ρ i j) =
-      if check i.1 = check j.1 then ρ i j else 0 := by
-  classical
-  by_cases hs : check i.1 = check j.1
-  · have hm (raw : B → W) :
-        rawMultiplier check c raw j.1 = rawMultiplier check c raw i.1 := by
-      simp only [rawMultiplier_eq, hs]
-    calc
-      _ = (∑ raw : B → W, rawMultiplier check c raw i.1 *
-          star (rawMultiplier check c raw i.1)) * ρ i j := by
-        rw [Finset.sum_mul]
-        apply Finset.sum_congr rfl
-        intro raw _
-        rw [branch, hm raw]
-        ring
-      _ = _ := by rw [total_multiplier_norm check c i.1 h, one_mul, ite_eq_left hs]
-  · rw [ite_eq_right hs]
-    obtain ⟨b⟩ := ‹Nonempty B›
-    apply Finset.sum_eq_zero
-    intro raw _
-    apply branch_support check c raw ρ b
-    by_cases hr : check (raw b) = check i.1
-    · exact Or.inr (fun hr' => hs (hr.symm.trans hr'))
-    · exact Or.inl hr
 
 end Repeated
 
@@ -386,13 +320,6 @@ theorem corrected_support (r : Bool) (l : W) (v : W → ℂ)
     · simp [reserveDensity, hcode _ hi]
     · simp [reserveDensity, hcode _ hj]
 
-/-- Each observed branch gives a positive joint operator after correction. -/
-theorem corrected_posSemidef [Finite R] (reject : Bool) (l : W) (v : W → ℂ)
-    (hv : ∑ z : W, v z * star (v z) = 1) (c : ℂ) (raw : B → W)
-    {ρ : Matrix (W × R) (W × R) ℂ} (hρ : ρ.PosSemidef) :
-    (output reject l v (branch check c raw ρ)).PosSemidef :=
-  output_posSemidef reject l v hv (branch_posSemidef check hρ)
-
 /-- Correct every raw branch and sum its weight, accepting or swapping
 according to any deterministic decision on the raw record. -/
 theorem sum_corrected_trace [DecidableEq B] [Fintype R]
@@ -443,19 +370,6 @@ theorem leader_weight_le (C : LinearCode (ZMod p) I) {r e : W} (h : r - e ∈ C)
     hammingNorm (correctionLeader C r) ≤ hammingNorm e := by
   rw [leader_eq_of_sub_mem C h]
   exact LinearCode.hammingNorm_minWeightDecoder_le (H := correctionCheck C) rfl
-
-omit [DecidableEq I] in
-/-- Acceptance is exactly the existence of a nearby codeword. -/
-theorem leader_within_iff (C : LinearCode (ZMod p) I) (q : ℕ) (r : W) :
-    hammingNorm (correctionLeader C r) ≤ q ↔
-      ∃ v ∈ C, hammingNorm (r - v) ≤ q := by
-  constructor
-  · intro h
-    exact ⟨r - correctionLeader C r, correctionLeader_same_coset C r, by
-      rwa [show r - (r - correctionLeader C r) = correctionLeader C r by abel]⟩
-  · rintro ⟨v, hv, hdist⟩
-    exact (leader_weight_le C (r := r) (e := r - v)
-      ((show r - (r - v) = v by abel).symm ▸ hv)).trans hdist
 
 omit [DecidableEq I] in
 /-- A nonzero residual belongs to the code, even when it acts as a
@@ -554,36 +468,6 @@ theorem compiled_common_coset (C : LinearCode (ZMod p) I) (q : ℕ)
     change (x j + e j) + -correctionLeader C (fun i => input (some j, i)) j = _
     rw [heq]
     abel
-
-/-- In the separated shell the clean physical bank really swaps in
-the reserve. This never infers rejection from large true weight alone. -/
-theorem compiled_reserve_of_separated (C : LinearCode (ZMod p) I) {D q : ℕ}
-    (hD : (D : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
-    (order : List I) (hn : order.Nodup) (hall : ∀ i, i ∈ order) (x e b : W)
-    (raw : I → W) (hraw : ∀ j, raw j - e ∈ C)
-    (he : q < hammingNorm e) (hsep : hammingNorm e + q < D) (j : I) :
-    schedulePerm (PrivateReports.reportAndUse C q order)
-      (PrivateReports.prepared ((x + e, b), raw))
-      (PrivateReports.recoverySites (j, .data)) = b j := by
-  have hr := reject_of_separated C hD (r := e) (e := e) (by simp) he hsep
-  exact (compiled_common_coset C q order hn hall x e b raw hraw j).trans (ite_eq_left hr)
-
-/-- The accepted collision propagates through the implemented tail.
-It gives an accepted code translation, not a reserve or a certified
-identity on the encoded information. -/
-theorem compiled_accepted_collision (C : LinearCode (ZMod p) I) {q : ℕ}
-    (order : List I) (hn : order.Nodup) (hall : ∀ i, i ∈ order) (x e b : W)
-    (raw : I → W) (hraw : ∀ j, raw j - e ∈ C) {v ℓ : W}
-    (hv : v ∈ C) (hv0 : v ≠ 0) (h : e = v + ℓ)
-    (hℓ : hammingNorm ℓ ≤ q)
-    (hq : ((2 * q + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W)) (j : I) :
-    schedulePerm (PrivateReports.reportAndUse C q order)
-      (PrivateReports.prepared ((x + e, b), raw)) (PrivateReports.recoverySites (j, .data)) =
-      x j + v j := by
-  obtain ⟨hl, hv', _⟩ := accepted_collision C hv hv0 h hℓ hq
-  refine (compiled_common_coset C q order hn hall x e b raw hraw j).trans ?_
-  rw [ite_eq_right (not_lt.mpr (hl.symm ▸ hℓ))]
-  exact congrArg (fun w : W => x j + w j) hv'
 
 end FTQCLean.AharonovBenOr.RecoveryCosetReserve
 
@@ -709,20 +593,5 @@ theorem native_raw_wireAction {S : Type*} [AddCommGroup S] (check : W →+ S)
     (hker _).mp (common_coset_of_ne_zero check hx k)
   rw [RecoveryCosetReserve.leader_eq_of_sub_mem C (hraw j)]
   exact native_common_wireAction C q order hn hall x b raw hraw
-
-/-- The actual kept basis word is coded on every nonzero clean branch.
-This does not require the accepted word to equal the original logical input. -/
-theorem native_raw_kept_mem {S : Type*} [AddCommGroup S] (check : W →+ S)
-    (C : LinearCode (ZMod p) I) (hker : ∀ w, check w = 0 ↔ w ∈ C) (q : ℕ)
-    (order : List I) (hn : order.Nodup) (hall : ∀ j, j ∈ order)
-    (c : ℂ) (raw : I → W) (j : I) (x b : W)
-    (hx : rawMultiplier check c raw x ≠ 0) (hb : b ∈ C) :
-    (terminalWords (schedulePerm (PrivateReports.reportAndUse C q order)
-      (PrivateReports.prepared ((x, b), raw)))).1 ∈ C := by
-  rw [native_raw_wireAction check C hker q order hn hall c raw j x b hx]
-  by_cases h : q < hammingNorm (correctionLeader C (raw j))
-  · rwa [decide_eq_true h, wireAction_reject]
-  · rw [decide_eq_false h, wireAction_accept]
-    exact RecoveryCosetReserve.residual_mem C ((hker _).mp (common_coset_of_ne_zero check hx j))
 
 end FTQCLean.AharonovBenOr.CleanNativeReserve

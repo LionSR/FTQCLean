@@ -41,14 +41,6 @@ local notation "Dit" => ZMod p
 def dataAddress (i : I) : PrivateReports.Site I p :=
   (i, .inr 0)
 
-/-- The replacement is legal at the declared addressed idle: its
-support is the actual location footprint, not a new abstract port. -/
-theorem physicalWait_supported (i : I) (K : Matrix Dit Dit ℂ) :
-    ManyBody.placeAt (dataAddress (p := p) i) K ∈
-      ManyBody.supportedOperators (fun _ : PrivateReports.Site I p => Dit)
-        (waitGate (dataAddress (p := p) i)).ports :=
-  ManyBody.placeAt_mem_supportedOperators _ _
-
 /-- A change of one data coordinate does not change any other
 physical output port, including either reserve or report. -/
 theorem outputSplit_updateData (i : I) (a : Dit) (x : W) (u : Env) :
@@ -375,33 +367,6 @@ theorem decodedWaitBranch_referenceOnly (sX sZ : Schedule I) (α : W)
   have hcard : d < Fintype.card I := by omega
   exact (congrArg (decodeOnData α h₀ d) hs).trans (decodeOnData_reference α ha h₀ hcard A ψ)
 
-/-- After coarse-graining any finite collection of fine records of
-this source and wait arrangement, the actual decoded Kraus map acts
-by a single reference instrument on every logical block. This is an
-unnormalized statement; it assumes neither independence of the
-record labels nor trace preservation on a selected record. -/
-theorem native_wait_reportedReference {E F : Type} [Fintype E] [DecidableEq F]
-    (sX sZ : Schedule I) (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ}
-    (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (e₁ e₂ : Fin (2 * d) ↪ I) (l₁ : Initializer p e₁) (l₂ : Initializer p e₂)
-    (K : KrausFamily PUnit Dit) (j k l : I) (hjk : j ≠ k)
-    (source₁ : E → (nativeSource (R := R) α ha h₀ e₁ l₁ K).Index)
-    (source₂ : E → (nativeSource (R := R) α ha h₀ e₂ l₂ (KrausFamily.prepare 0)).Index)
-    (reserveX reserveZ newX newZ : E → W) (bank : E → Env × Env) (M : E → Matrix Dit Dit ℂ)
-    (report : E → F) :
-    let applyBranch := fun e : E => decodedWaitBranch sX sZ α ha h₀ d e₁ e₂ l₁ l₂ K
-      j k l hjk (source₁ e) (source₂ e) (reserveX e) (reserveZ e) (newX e) (newZ e) (bank e) (M e)
-    ∃ B : E → Matrix R R ℂ, ∀ f : F,
-      reportedColumns applyBranch report f = reportedReference B report f := by
-  intro applyBranch
-  have h (e : E) : ∃ A : Matrix R R ℂ, ∀ ψ : R × Dit → ℂ,
-      applyBranch e ψ = referenceTensor A *ᵥ ψ :=
-    decodedWaitBranch_referenceOnly (R := R) sX sZ α ha h₀ hm hd e₁ e₂ l₁ l₂ K j k l hjk
-      (source₁ e) (source₂ e) (reserveX e) (reserveZ e) (newX e) (newZ e) (bank e) (M e)
-  choose B hB using h
-  exact ⟨B, fun f => reportedColumns_eq_reference applyBranch B hB report f⟩
-
 end NativeInstrument
 
 end FTQCLean.AharonovBenOr.FactoryTerminalPhysicalWait
@@ -459,22 +424,6 @@ noncomputable abbrev inverseResidualFamily (c : Ditˣ) (N : KrausFamily Dit Dit)
     KrausFamily Dit Dit :=
   ⟨N.Index, fun n => inverseResidual c (N.op n)⟩
 
-/-- A complete local replacement family remains complete in the
-post-layer representation. The ideal adjoint does not change the
-number or the correlation of the given alternatives. -/
-theorem inverseResidualFamily_isTP (c : Ditˣ) {N : KrausFamily Dit Dit}
-    (hN : N.IsTP) : (inverseResidualFamily c N).IsTP := by
-  let U := FourierDirection.inverse.factor c
-  have hu : U * Uᴴ = 1 := Matrix.mem_unitaryGroup_iff.mp
-    (FourierDirection.factor_unitary .inverse c)
-  rw [KrausFamily.isTP_iff_effect_eq_one] at hN ⊢
-  change (∑ e : N.Index, (N.op e * Uᴴ)ᴴ * (N.op e * Uᴴ)) = 1
-  calc
-    _ = U * N.effect * Uᴴ := by
-      simp only [KrausFamily.effect, Matrix.mul_sum, Matrix.sum_mul,
-        Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose, Matrix.mul_assoc]
-    _ = _ := by rw [hN, Matrix.mul_one, hu]
-
 /-- On the compiled output layout the post-layer factor is placed on
 the actual data port, with every other port and the reference untouched. -/
 theorem inverseReplacement_outputAction (c : I → Ditˣ) (i : I)
@@ -484,15 +433,6 @@ theorem inverseReplacement_outputAction (c : I → Ditˣ) (i : I)
         (onData (weightedFourierCircuit p c).adjoint.op v) := by
   rw [fourierReplacement_post, fourierLayer_inverse, onData_mul, onData_placeAt]
   rfl
-
-/-- Selecting the true raw syndrome before or after this active gate
-does not change that gate's residual or identify distinct outcomes. -/
-theorem inverseReplacement_selectRaw (c : I → Ditˣ) (i : I)
-    (F : Matrix Dit Dit ℂ) (raw : Raw I p) (v : R × Out → ℂ) :
-    selectRaw raw (onData (fourierReplacement .inverse c i F) v) =
-      outputAction (ManyBody.placeAt (dataAddress (p := p) i) (inverseResidual (c i) F))
-        (onData (weightedFourierCircuit p c).adjoint.op (selectRaw raw v)) := by
-  rw [selectRaw_onData, inverseReplacement_outputAction]
 
 /-- Only the inverse Fourier layer contains a replacement. The
 first Fourier layer, syndrome extraction and its feedback are ideal. -/
@@ -665,38 +605,6 @@ theorem native_inverseReplacement_residual (sX sZ : Schedule I) (α : W)
   rw [inverseReplacementRecovery_eq, addressedDataRecovery_eq]
   exact congrArg (wordAction (ManyBody.placeAt i
     (inverseResidual (polynomialFourierWeights p α ha h₀ i) F))) (hA ψ)
-
-/-- A second clean correction pair can remove the one-site residual of
-the replaced active inverse factor. All six existing readout components
-are fixed; this theorem does not decode the faulty branch with a bare
-label adjoint or claim that the second pair is itself fault tolerant. -/
-theorem native_inverseReplacement_recovered (sX sZ : Schedule I) (α : W)
-    (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) {d : ℕ}
-    (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d)
-    (e₁ e₂ : Fin (2 * d) ↪ I) (l₁ : Initializer p e₁) (l₂ : Initializer p e₂)
-    (K : KrausFamily PUnit Dit) (j k l i : I) (hjk : j ≠ k)
-    (i₁ : (nativeSource (R := R) α ha h₀ e₁ l₁ K).Index)
-    (i₂ : (nativeSource (R := R) α ha h₀ e₂ l₂ (KrausFamily.prepare 0)).Index)
-    (bX bZ rX rZ rX' rZ' : W) (u : Env × Env) (M F : Matrix Dit Dit ℂ) :
-    let C := reedSolomon α (d + 1)
-    let D := reedSolomon α (2 * d + 1)
-    let c := polynomialFourierWeights p α ha h₀
-    ∃ A : Matrix R R ℂ, ∃ γ : ℂ, ∀ ψ : R × Dit → ℂ,
-      idealPhaseBranch c D rZ' (idealDitBranch C rX'
-        (inverseReplacementRecovery α ha h₀ d rX rZ u l i M F
-          (polynomialPrefix sX sZ α ha h₀ d e₁ e₂ l₁ l₂ K
-            j k hjk bX bZ ψ (i₁, i₂)))) =
-      γ • polynomialJointKet α h₀ d (referenceAction A ψ) := by
-  intro C D c
-  obtain ⟨A, hA⟩ := native_inverseReplacement_residual sX sZ α ha h₀ hm hd
-    e₁ e₂ l₁ l₂ K j k l i hjk i₁ i₂ bX bZ rX rZ u M
-  let L : Matrix W W ℂ := ManyBody.placeAt (X := fun _ : I => Dit) i (inverseResidual (c i) F)
-  have hL : L ∈ ManyBody.supportedOperators (fun _ : I => Dit) {i} :=
-    ManyBody.placeAt_mem_supportedOperators (X := fun _ : I => Dit) i _
-  obtain ⟨γ, hγ⟩ := oneSiteResidual_recovered (R := R) α ha h₀ hm hd rX' rZ' i L hL
-  refine ⟨A, γ, fun ψ => ?_⟩
-  rw [hA F ψ]
-  exact hγ (referenceAction A ψ)
 
 end Polynomial
 
