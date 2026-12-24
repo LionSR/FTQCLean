@@ -990,8 +990,9 @@ theorem le_gpow_card_of_approx_fail [Fintype V] (hρ : 0 ≤ ρ)
     exact ⟨le_sq_mul hρ h3, fun _ => h3⟩
 
 /-- **Matching within a factor `ρ` of the least distance corrects every error of weight less than
-`(d / (1 + ρ) ^ 2) ^ log_(2 + ρ) 2`**, whatever the choices. This covers decoders that treat all
-distances in a scale `(r, ρ r]` alike, as renormalization group decoders do. -/
+`(d / (1 + ρ) ^ 2) ^ log_(2 + ρ) 2`**, whatever the choices. This covers decoders that match
+pairs and treat all distances in a scale `(r, ρ r]` alike. Renormalization group decoders that
+neutralize clusters of more than two defects, as that of Bravyi and Haah, are not covered. -/
 theorem rpow_le_card_of_approx_fail [Fintype V] (hρ : 0 ≤ ρ)
     (hd : ∀ w, relBd ends O w = 0 → #(univ.filter (w · ≠ 0)) < d → w ∈ S)
     {C : E → F2} (h : ApproxDecodes ends O ρ z C) (hfail : z + C ∉ S) :
