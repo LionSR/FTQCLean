@@ -27,7 +27,7 @@ their sum. A vertex is **active** when its own part is nonzero.
   vertex sharing the square.
 * `QuantumTanner.Decomp.oth_eq_own_corner`: along a column of `v`, the other part is the own part
   of the row neighbour of the column neighbour.
-* `QuantumTanner.Stalled`, `QuantumTanner.Decomp.stall_own`: Lemma 14 (the stalled decoder).
+* `QuantumTanner.Stalled`, `QuantumTanner.Stalled.ov_lt`: the stalled decoder.
 -/
 
 open Finset LinearCode
@@ -368,7 +368,7 @@ theorem row_rl (τ : Bool × Bool) (h : G) (a : A) :
 
 end Decomp
 
-/-! ### The stalled decoder (Lemma 14) -/
+/-! ### The stalled decoder -/
 
 variable [DecidableEq G]
 
@@ -391,23 +391,5 @@ theorem Stalled.ov_lt {Z : Sq A B → F2} {ε : ℝ} (hs : Stalled CA CB Z ε) (
   have h3' : (hammingNorm (vw τ h Z + x) : ℝ) + 2 * ov (vw τ h Z) x =
       hammingNorm (vw τ h Z) + hammingNorm x := by exact_mod_cast h3
   linarith
-
-namespace Decomp
-
-variable {Z : Sq A B → F2} (D : Decomp CA CB Z)
-
-/-- **Lemma 14, own part**: in a stalled state, `ε |y_v| < 2 ov(y_v, o_v)` at an active vertex.
--/
-theorem stall_own {ε : ℝ} (hs : Stalled CA CB Z ε) {τ : Bool × Bool} {h : G}
-    (h0 : D.own τ h ≠ 0) :
-    ε * hammingNorm (D.own τ h) < 2 * ov (D.own τ h) (D.oth τ h) := by
-  have h1 := hs.ov_lt τ h (D.own_mem τ h) h0
-  rw [D.vw_eq τ h] at h1
-  have h2 := ov_add_self (D.own τ h) (D.oth τ h)
-  have h2' : (ov (D.own τ h + D.oth τ h) (D.own τ h) : ℝ) + ov (D.own τ h) (D.oth τ h) =
-      hammingNorm (D.own τ h) := by exact_mod_cast h2
-  linarith
-
-end Decomp
 
 end QuantumTanner

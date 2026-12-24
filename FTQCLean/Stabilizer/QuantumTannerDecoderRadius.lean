@@ -42,39 +42,13 @@ theorem hK_of_large_degree {ε ρ α δ L lamA lamB : ℝ} {Δ : ℕ} (hε : 0 <
     4 * (lamA * lamB) ^ 2 * (1 + 2 * Δ) * (ε * δ * Δ / 4) ^ 2 +
         4 * α * Δ * (lamA ^ 2 + lamB ^ 2) * (ε * ρ * α * Δ ^ 2 / 2) ^ 2 <
       (ε * ρ * α * Δ ^ 2 / 2) ^ 2 * (ε * δ * Δ / 4) ^ 2 := by
-  have hΔr : (1 : ℝ) ≤ Δ := by exact_mod_cast hΔ
-  set W := (ε * ρ * α * Δ ^ 2 / 2) ^ 2 with hW
-  set M := (ε * δ * Δ / 4) ^ 2 with hM
-  have hMpos : 0 < M := by positivity
-  have hWnn : 0 ≤ W := by positivity
-  -- the square-graph term
-  have hlam2 : (lamA * lamB) ^ 2 ≤ (L * Δ) ^ 2 := by
-    rw [mul_pow, sq (L * Δ)]
-    exact mul_le_mul hlA hlB (sq_nonneg _) (by positivity)
-  have h1 : 4 * (lamA * lamB) ^ 2 * (1 + 2 * Δ) ≤ 12 * L ^ 2 * Δ ^ 3 := by
-    have : (1 + 2 * (Δ : ℝ)) ≤ 3 * Δ := by linarith
-    calc 4 * (lamA * lamB) ^ 2 * (1 + 2 * Δ) ≤ 4 * (L * Δ) ^ 2 * (3 * Δ) :=
-          mul_le_mul (by linarith) this (by positivity) (by positivity)
-      _ = 12 * L ^ 2 * Δ ^ 3 := by ring
-  have h2 : 16 * L ^ 2 * Δ ^ 3 < W := by
-    have : 64 * L ^ 2 * Δ ^ 3 < (ε * ρ * α) ^ 2 * Δ * Δ ^ 3 :=
-      mul_lt_mul_of_pos_right hbig (by positivity)
-    rw [hW]
-    nlinarith
-  -- the line-graph term
-  have h3 : 4 * α * Δ * (lamA ^ 2 + lamB ^ 2) ≤ M / 4 := by
-    have : lamA ^ 2 + lamB ^ 2 ≤ 2 * L * Δ := by linarith
-    calc 4 * α * Δ * (lamA ^ 2 + lamB ^ 2) ≤ 4 * α * Δ * (2 * L * Δ) :=
-          mul_le_mul_of_nonneg_left this (by positivity)
-      _ = 8 * L * α * Δ ^ 2 := by ring
-      _ ≤ (ε * δ) ^ 2 / 64 * Δ ^ 2 := by
-          apply mul_le_mul_of_nonneg_right _ (by positivity); linarith
-      _ = M / 4 := by rw [hM]; ring
-  calc 4 * (lamA * lamB) ^ 2 * (1 + 2 * Δ) * M + 4 * α * Δ * (lamA ^ 2 + lamB ^ 2) * W
-      ≤ 12 * L ^ 2 * Δ ^ 3 * M + M / 4 * W :=
-        add_le_add (mul_le_mul_of_nonneg_right h1 hMpos.le) (mul_le_mul_of_nonneg_right h3 hWnn)
-    _ < 3 / 4 * W * M + M / 4 * W := by nlinarith
-    _ = W * M := by ring
+  have h1 := sq_term_le hΔ hL hlA hlB
+  have h2 := line_term_le (Δ := Δ) hα hlA hlB hαL
+  have h3 : 4 * (lamA * lamB) ^ 2 * (1 + 2 * Δ) < 3 / 4 * (ε * ρ * α * Δ ^ 2 / 2) ^ 2 := by
+    have := mul_lt_mul_of_pos_left hbig (by positivity : (0 : ℝ) < Δ ^ 3)
+    linear_combination h1 + (3 / 16 : ℝ) * this
+  have h4 := mul_lt_mul_of_pos_right h3 (by positivity : 0 < (ε * δ * Δ / 4) ^ 2)
+  linear_combination h4 + (ε * ρ * α * Δ ^ 2 / 2) ^ 2 * h2
 
 /-- The degree condition of the noisy decoder implies that of the noiseless one. -/
 theorem lt_of_large_degree {ε ρ α L : ℝ} {Δ : ℕ} (hε : 0 < ε) (hρ : 0 < ρ) (hα : 0 < α)
