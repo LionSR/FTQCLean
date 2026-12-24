@@ -167,12 +167,12 @@ def St.o (s : St Q L K) (l : L) : Bool × (Option K × Option K) :=
   (s.r l, s.ctx l)
 
 omit [DecidableEq Q] [DecidableEq L] in
-theorem w_eq_iff {s s' : St Q L K} {u v : Q} :
+theorem w_eq_iff {Q' L' : Type} {s : St Q L K} {s' : St Q' L' K} {u : Q} {v : Q'} :
     s.w u = s'.w v ↔ s.x u = s'.x v ∧ s.z u = s'.z v ∧ s.last u = s'.last v := by
   simp [St.w]
 
 omit [DecidableEq Q] [DecidableEq L] in
-theorem o_eq_iff {s s' : St Q L K} {l l' : L} :
+theorem o_eq_iff {Q' L' : Type} {s : St Q L K} {s' : St Q' L' K} {l : L} {l' : L'} :
     s.o l = s'.o l' ↔ s.r l = s'.r l' ∧ s.ctx l = s'.ctx l' := by
   simp [St.o]
 
@@ -309,15 +309,96 @@ theorem arun_locs_add (P : List (L × Op Q)) (F F' : L → Fault) (ω ω' : L �
     · simp only [exec]
       rw [e1', hz, ← PSt.add_r, ← e2]; rfl
 
-/-- The last locations and the contexts of a list of locations do not depend on the faults, the
-tape and the bits. -/
-theorem arun_locs_last (P : List (L × Op Q)) (F F' : L → Fault) (ω ω' : L → Bool)
+/-- The last locations and the contexts of a list of locations do not depend on the bases, the
+faults, the tape and the bits. -/
+theorem arun_locs_last {β' : L → Bool} (P : List (L × Op Q)) (F F' : L → Fault) (ω ω' : L → Bool)
     (s s' : St Q L K) (h1 : s.last = s'.last) (h2 : s.ctx = s'.ctx) :
-    (arun mk β F ω (locs P) s).last = (arun mk β F' ω' (locs P) s').last ∧
-      (arun mk β F ω (locs P) s).ctx = (arun mk β F' ω' (locs P) s').ctx := by
+    (arun mk β F ω (locs P) s).last = (arun mk β' F' ω' (locs P) s').last ∧
+      (arun mk β F ω (locs P) s).ctx = (arun mk β' F' ω' (locs P) s').ctx := by
   induction P generalizing s s' with
   | nil => exact ⟨h1, h2⟩
   | cons y P ih => exact ih _ _ (by simp only [exec, h1]) (by simp only [exec, h1, h2])
+
+/-- The bits and the record of a list of locations do not depend on the bookkeeping. -/
+theorem arun_locs_bits {K' : Type} {mk' : L → Bool → K'} (P : List (L × Op Q)) (s : St Q L K)
+    (s' : St Q L K') (hx : s.x = s'.x) (hz : s.z = s'.z) (hr : s.r = s'.r) :
+    (arun mk β F ω (locs P) s).x = (arun mk' β F ω (locs P) s').x ∧
+      (arun mk β F ω (locs P) s).z = (arun mk' β F ω (locs P) s').z ∧
+        (arun mk β F ω (locs P) s).r = (arun mk' β F ω (locs P) s').r := by
+  induction P generalizing s s' with
+  | nil => exact ⟨hx, hz, hr⟩
+  | cons y P ih =>
+    exact ih _ _ (by simp only [exec, hx, hr]) (by simp only [exec, hx, hz, hr])
+      (by simp only [exec, hx, hz, hr])
+
+/-- The wires in use after a location: a preparation puts a wire in use. -/
+def grow (D : Q → Bool) : Op Q → Q → Bool
+  | .prep q => Function.update D q true
+  | _ => D
+
+/-- Does the location act only on wires in use? -/
+def inUse (D : Q → Bool) : Op Q → Bool
+  | .prep _ => true
+  | .cnot a c _ => D a && D c
+  | .meas q => D q
+  | .wait q => D q
+
+/-- Does every location of the list act only on wires in use? -/
+def closed : (Q → Bool) → List (L × Op Q) → Bool
+  | _, [] => true
+  | D, x :: P => inUse D x.2 && closed (grow D x.2) P
+
+/-- **A list of locations which prepares its wires** does not depend on their initial state. -/
+theorem arun_locs_closed (P : List (L × Op Q)) (D : Q → Bool) (hD : closed D P = true)
+    (s s' : St Q L K) (hw : ∀ u, D u = true → s.w u = s'.w u) (ho : ∀ l, s.o l = s'.o l) :
+    (∀ u, P.foldl (fun D x => grow D x.2) D u = true →
+      (arun mk β F ω (locs P) s).w u = (arun mk β F ω (locs P) s').w u) ∧
+    ∀ l, (arun mk β F ω (locs P) s).o l = (arun mk β F ω (locs P) s').o l := by
+  induction P generalizing s s' D with
+  | nil => exact ⟨hw, ho⟩
+  | cons y P ih =>
+    obtain ⟨l, op⟩ := y
+    simp only [closed, Bool.and_eq_true] at hD
+    have hprep : ∀ q, op = .prep q → (exec mk β F ω s (.loc l op)).w q =
+        (exec mk β F ω s' (.loc l op)).w q ∧
+        (exec mk β F ω s (.loc l op)).o l = (exec mk β F ω s' (.loc l op)).o l := by
+      rintro q rfl
+      have := (o_eq_iff.mp (ho l)).1
+      cases hb : β l <;> simp [exec, step, kill, after, inputs, St.w, St.o, hb, this]
+    have hsupp : (∃ q, op = .prep q) ∨ ∀ u ∈ op.supp, s.w u = s'.w u := by
+      cases op with
+      | prep q => exact .inl ⟨q, rfl⟩
+      | cnot a c h =>
+        simp only [inUse, Bool.and_eq_true] at hD
+        refine .inr fun u hu => ?_
+        simp only [Op.supp, List.mem_cons, List.not_mem_nil, or_false] at hu
+        rcases hu with rfl | rfl
+        · exact hw _ hD.1.1
+        · exact hw _ hD.1.2
+      | _ q =>
+        refine .inr fun u hu => ?_
+        simp only [Op.supp, List.mem_singleton] at hu
+        exact hu ▸ hw _ hD.1
+    refine ih _ hD.2 _ _ (fun u hu => ?_) fun l' => ?_
+    · by_cases hus : u ∈ op.supp
+      · rcases hsupp with ⟨q, rfl⟩ | h
+        · simp only [Op.supp, List.mem_singleton] at hus
+          exact hus ▸ (hprep q rfl).1
+        · exact exec_loc_w_congr h hus
+      · rw [exec_loc_w_of_notMem hus, exec_loc_w_of_notMem hus]
+        refine hw u ?_
+        cases op with
+        | prep q =>
+          simp only [Op.supp, List.mem_singleton] at hus
+          simpa [grow, hus] using hu
+        | _ => exact hu
+    · by_cases hl : l' = l
+      · subst hl
+        rcases hsupp with ⟨q, rfl⟩ | h
+        · exact (hprep q rfl).2
+        · exact exec_loc_o_congr h (ho _)
+      · rw [exec_loc_o_of_ne hl, exec_loc_o_of_ne hl]
+        exact ho l'
 
 /-! ### Embedding a small program -/
 
