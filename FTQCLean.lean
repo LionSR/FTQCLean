@@ -290,6 +290,7 @@ import FTQCLean.FT.AharonovBenOr.Computation.Bridge.Threshold
 import FTQCLean.FT.AharonovBenOr.Computation.Charge.SignedWeights
 import FTQCLean.FT.AharonovBenOr.Computation.Code.Correction
 import FTQCLean.FT.AharonovBenOr.Computation.Code.Definition
+import FTQCLean.FT.AharonovBenOr.Computation.Code.Distance
 import FTQCLean.FT.AharonovBenOr.Computation.Code.FaultSpan
 import FTQCLean.FT.AharonovBenOr.Computation.Code.GateSpread
 import FTQCLean.FT.AharonovBenOr.Computation.Code.LargerSpread

@@ -152,7 +152,8 @@ Lemmas 2 to 13 are Lemmas 1 to 12. All names start with `FTQCLean.AharonovBenOr`
 | Theorem 11 | `theorem11` in `Gates/CSS/Universality` | |
 | Theorems 12, 13 | `theorem12`, `theorem13` in `Computation/Code/Threshold` | for any supplied code of Definition 20 |
 | Definitions 17, 20 | `StepwiseSpread`, `Spread`, `Definition20`, `Definition20.Stepwise` in `Computation/Code/Definition` | `Definition20` bounds the damage of all faults together. The printed clauses, one fault at a time, are `Stepwise`; they imply the others |
-| Polynomial codes as computation codes | `polynomialComputationCode` in `Computation/Direct/PolynomialCodes`; `polynomialUnitCode_stepwise` in `Computation/Direct/UnitCode` | `3d + 1` sites, `q ≤ d/2` errors (all that the distance allows), spread one, more than 13 letters; the printed clauses for `q = 1` only. The procedures are not the printed ones |
+| Computation codes as error-correcting codes | `Definition20.distGE`, `Corrects.isQECCWith` in `Computation/Code/Distance` | a code of Definition 20 for `q` errors has distance at least `2q + 1` in the sense of `QCode.DistGE`, and recovery decodes it in the sense of `IsQECCWith` |
+| Polynomial codes as computation codes | `polynomialComputationCode` in `Computation/Direct/PolynomialCodes`; `polynomialUnitCode_stepwise` in `Computation/Direct/UnitCode` | `3d + 1` sites, `q ≤ d/2` errors (no circuit corrects more: `two_mul_le` in `Computation/Concatenation/Base/PolynomialCode`), spread one, more than 13 letters; the printed clauses for `q = 1` only. The procedures are not the printed ones |
 | CSS codes as computation codes | `css_computation_code` in `Computation/Direct/CSSCodes` | the codes of Theorem 5, for all `q` with distance at least `2q + 1`; spread one, faults counted together. The procedures are not the printed ones |
 | Theorem 14 | `theorem14` in `Computation/Concatenation/Threshold` | no code among the hypotheses |
 | Theorem 15 | `theorem15` in `Lattice/Main` | |
