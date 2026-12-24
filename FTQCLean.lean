@@ -297,6 +297,11 @@ import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Correlations
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.DeepRecovery
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Existence
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Locality
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.ManyFaults
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.ManyFaultsCoding
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.ManyFaultsGates
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.ManyFaultsLibrary
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.ManyFaultsReadout
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.ParallelBranches
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Registers
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.SharedNoise
@@ -500,10 +505,14 @@ import FTQCLean.FT.AharonovBenOr.Hardware.Universal.Overhead
 import FTQCLean.FT.AharonovBenOr.Hardware.Universal.PolynomialMachine
 import FTQCLean.FT.AharonovBenOr.Hardware.Universal.TargetClock
 import FTQCLean.FT.AharonovBenOr.Hardware.Universal.Threshold
+import FTQCLean.FT.AharonovBenOr.Lattice.Backend
 import FTQCLean.FT.AharonovBenOr.Lattice.Cell
+import FTQCLean.FT.AharonovBenOr.Lattice.CodeBook
 import FTQCLean.FT.AharonovBenOr.Lattice.Layout
+import FTQCLean.FT.AharonovBenOr.Lattice.Library
 import FTQCLean.FT.AharonovBenOr.Lattice.Release
 import FTQCLean.FT.AharonovBenOr.Lattice.Simulation
+import FTQCLean.FT.AharonovBenOr.Lattice.Threshold
 import FTQCLean.FT.AharonovBenOr.Lattice.Transport
 import FTQCLean.FT.AharonovBenOr.Lattice.TransportCompile
 import FTQCLean.FT.AharonovBenOr.Lattice.TransportLattice

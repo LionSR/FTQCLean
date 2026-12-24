@@ -151,24 +151,31 @@ theorem exists_dropped (hσ : ∀ μ p q o, σ (wait W μ) p q → σ (drop W μ
       d.timed, fun f => (d.shadow (o ∘ f)).wires i (Equiv.refl d.ends) i o (fun _ => rfl)
         (fun _ => rfl), fun R p q r h => d.laid _ _ _ _ h⟩⟩
 
-variable {P : Book (Moves W D) S m}
+/-- Recipes for all symbols except the discards. -/
+abbrev Kept (W : SetUp Q) (D : Type) (S : Ports) (m : ℕ) :=
+  ∀ g : (Moves W D).Symbol, (∀ μ, g ≠ drop W μ) →
+    Net (Moves W D) (Fin m) (grid ((Moves W D).input g) S) (grid ((Moves W D).output g) S)
+
+theorem wait_ne (μ ν : D) : wait W μ ≠ drop W ν := fun h => by cases h
+
+variable {P : Kept W D S m}
 
 /-- The ports of a discarded block. -/
 def noPorts {E : Ports} (h : IsEmpty E) : grid start S ≃ E :=
   ⟨fun x => Empty.elim x.1, fun y => (h.false y).elim, fun x => Empty.elim x.1,
     fun y => (h.false y).elim⟩
 
-variable (d : ∀ μ, Dropped σ (P.recipe (wait W μ)))
+variable (d : ∀ μ, Dropped σ (P (wait W μ) (wait_ne μ)))
 
 /-- The book in which a discard is the dropped version of the wait. -/
 def dropBook : Book (Moves W D) S m where
   recipe
-    | (.inl none, μ) => (P.recipe (wait W μ)).wires (Equiv.refl _) (Equiv.refl _)
+    | (.inl none, μ) => (P (wait W μ) (wait_ne μ)).wires (Equiv.refl _) (Equiv.refl _)
     | (.inl (some .discard), μ) => (d μ).net.wires (Equiv.refl _) (noPorts (d μ).empty)
-    | (.inl (some (.apply u)), μ) => P.recipe (.inl (some (.apply u)), μ)
-    | (.inl (some .wait), μ) => P.recipe (.inl (some .wait), μ)
-    | (.inl (some .fresh), μ) => P.recipe (.inl (some .fresh), μ)
-    | (.inr s, μ) => P.recipe (.inr s, μ)
+    | (.inl (some (.apply u)), μ) => P (.inl (some (.apply u)), μ) fun _ h => by cases h
+    | (.inl (some .wait), μ) => P (.inl (some .wait), μ) fun _ h => by cases h
+    | (.inl (some .fresh), μ) => P (.inl (some .fresh), μ) fun _ h => by cases h
+    | (.inr s, μ) => P (.inr s, μ) fun _ h => by cases h
 
 theorem dropBook_aligned : (dropBook d).Aligned (retained W D) := by
   intro g f i o h
@@ -183,9 +190,9 @@ holds for the book. -/
 theorem dropBook_forall
     {p : ∀ g : (Moves W D).Symbol, Net (Moves W D) (Fin m) (grid ((Moves W D).input g) S)
       (grid ((Moves W D).output g) S) → Prop}
-    (h : ∀ g, (∀ μ, g ≠ drop W μ) → p g (P.recipe g))
-    (hw : ∀ μ, p (wait W μ) (P.recipe (wait W μ)) →
-      p (wait W μ) ((P.recipe (wait W μ)).wires (Equiv.refl _) (Equiv.refl _)))
+    (h : ∀ g hg, p g (P g hg))
+    (hw : ∀ μ, p (wait W μ) (P (wait W μ) (wait_ne μ)) →
+      p (wait W μ) ((P (wait W μ) (wait_ne μ)).wires (Equiv.refl _) (Equiv.refl _)))
     (hd : ∀ μ, p (drop W μ) ((d μ).net.wires (Equiv.refl _) (noPorts (d μ).empty))) (g) :
     p g ((dropBook d).recipe g) := by
   rcases g with ⟨(_ | (u | _ | _ | _)) | _, μ⟩
@@ -197,8 +204,8 @@ theorem dropBook_forall
   · exact h _ (fun _ h => by cases h)
 
 theorem dropBook_schedule
-    (h : ∀ g, (∀ μ, g ≠ drop W μ) → (P.recipe g).events.Nodup ∧ (P.recipe g).Timed ∧
-      (P.recipe g).ticks = w ∧ (P.recipe g).space ≤
+    (h : ∀ g hg, (P g hg).events.Nodup ∧ (P g hg).Timed ∧
+      (P g hg).ticks = w ∧ (P g hg).space ≤
         max (Fintype.card ((Moves W D).input g)) (Fintype.card ((Moves W D).output g)) * b) :
     (dropBook d).Schedule w b := by
   have h' := dropBook_forall d (p := fun g u => u.events.Nodup ∧ u.Timed ∧ u.ticks = w ∧
@@ -242,7 +249,7 @@ theorem through_drop [Nonempty Q] (c : Coding Q S) (M : Act (words S Q) start A)
     exact Submodule.smul_mem _ z hx
 
 theorem dropBook_rule [Nonempty Q] {c : Coding Q S}
-    (h : ∀ g, (∀ μ, g ≠ drop W μ) → ∀ a, tally a ≤ k → ∀ M ∈ (P.recipe g).path a,
+    (h : ∀ g hg, ∀ a, tally a ≤ k → ∀ M ∈ (P g hg).path a,
       blocks M ∈ c.cut.through (Clean _) (Clean _) (alphabetSpace (Moves W D) g)) :
     (dropBook d).LocalRule c.cut k := by
   have h' := dropBook_forall d (p := fun g u => ∀ a, tally a ≤ k → ∀ M ∈ u.path a,
@@ -256,7 +263,7 @@ theorem dropBook_rule [Nonempty Q] {c : Coding Q S}
 
 theorem dropBook_laid {R : (Moves W D).Symbol → Set Z}
     {p : ∀ g, grid ((Moves W D).input g) S → Z} {q : ∀ g, grid ((Moves W D).output g) S → Z}
-    (h : ∀ g, (∀ μ, g ≠ drop W μ) → LaidOut σ (P.recipe g) (R g) (p g) (q g))
+    (h : ∀ g hg, LaidOut σ (P g hg) (R g) (p g) (q g))
     (hr : ∀ μ, R (drop W μ) = R (wait W μ)) (hp : ∀ μ, p (drop W μ) = p (wait W μ)) (g) :
     LaidOut σ ((dropBook d).recipe g) (R g) (p g) (q g) := by
   refine dropBook_forall d (p := fun g u => LaidOut σ u (R g) (p g) (q g)) h (fun _ h => h)
