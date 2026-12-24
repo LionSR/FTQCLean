@@ -1712,3 +1712,8 @@ import FTQCLean.Classical.EnergyBarrier.Comb
 import FTQCLean.FT.Greedy.CircuitLevel
 import FTQCLean.FT.NoGo.ChiSquareLimit
 import FTQCLean.Stabilizer.BBCoverConjecture
+import FTQCLean.Classical.EnergyBarrier.HGP3
+import FTQCLean.FT.Counting.ClusterDecoderLimit
+import FTQCLean.FT.LocalMemoryWindow
+import FTQCLean.FT.UnionFind.SharpCircuit
+import FTQCLean.FT.UnionFind.SharpToric
