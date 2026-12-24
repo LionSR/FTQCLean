@@ -194,6 +194,44 @@ noncomputable abbrev gbase {n : ℕ} (A : QSpec Q n Out) (pos : Q → ℕ × ℕ
     GSpec (LQ Q (2 * s * s)) Out :=
   A.routed (baseRoutes pos s) (fun j => j.val) (gsite pos (fun _ => (0, 0)) (2 * s))
 
+/-- The side of a square that holds the qubits `Q`: `√|Q| + 1`. -/
+noncomputable def sideQ (Q : Type) [Fintype Q] : ℕ :=
+  Nat.sqrt (Fintype.card Q) + 1
+
+/-- **Positions of the qubits `Q`**: an enumeration of them, read row by row in the square of side
+`sideQ Q`. -/
+noncomputable def posQ (Q : Type) [Fintype Q] (q : Q) : ℕ × ℕ :=
+  ((Fintype.equivFin Q q).val / sideQ Q, (Fintype.equivFin Q q).val % sideQ Q)
+
+omit [DecidableEq Q] in
+/-- The square holds the qubits. -/
+theorem card_lt_sideQ : Fintype.card Q < sideQ Q * sideQ Q :=
+  Nat.lt_succ_sqrt _
+
+omit [DecidableEq Q] in
+/-- The positions are in the square. -/
+theorem posQ_lt (q : Q) : (posQ Q q).1 < sideQ Q ∧ (posQ Q q).2 < sideQ Q :=
+  ⟨Nat.div_lt_of_lt_mul ((Fintype.equivFin Q q).isLt.trans card_lt_sideQ),
+    Nat.mod_lt _ (Nat.succ_pos _)⟩
+
+omit [DecidableEq Q] in
+/-- Distinct qubits are at distinct positions. -/
+theorem posQ_injective : Function.Injective (posQ Q) := by
+  intro q q' h
+  have h1 := (Prod.mk.inj h).1
+  have h2 := (Prod.mk.inj h).2
+  refine (Fintype.equivFin Q).injective (Fin.ext ?_)
+  rw [← Nat.div_add_mod (Fintype.equivFin Q q).val (sideQ Q), h1, h2, Nat.div_add_mod]
+
+omit [DecidableEq Q] in
+/-- The square of the side is at most `2 U` for at most `U - 2` qubits. -/
+theorem sideQ_mul_le {U : ℕ} (hU : Fintype.card Q + 2 ≤ U) : sideQ Q * sideQ Q ≤ 2 * U := by
+  have h := Nat.sqrt_le (Fintype.card Q)
+  unfold sideQ
+  set w := Nat.sqrt (Fintype.card Q)
+  have : 2 * w ≤ w * w + 1 := by nlinarith [Nat.le_or_le w 1, sq_nonneg ((w : ℤ) - 1)]
+  nlinarith
+
 /-- The qubits of the level `k` of the tower on the square grid. -/
 abbrev gtowerQ (Q : Type) : ℕ → Type := rtowerQ 882 Q
 

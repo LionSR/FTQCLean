@@ -128,9 +128,9 @@ bounded self-adjoint Hamiltonian `HB` of the bath and every bounded self-adjoint
 each location `i`, there is a Hamiltonian model on the data of the circuit in which every location
 is performed in its time step, with the coupling `V i` during the step of the location `i` and one
 coupling term at each location. -/
-theorem SiteSpec.exists_hamModel_listed {T : SiteSpec S Q Out} (hT : T.spec.IsSched T.time)
-    (h : T.listed.spec.NoInj) (b : (T.listed.kitCirc h).Rec) {HB : H →L[ℂ] H}
-    (hHB : IsSelfAdjoint HB)
+theorem SiteSpec.exists_hamModel_listed {u : Prop} {T : SiteSpec S Q Out}
+    (hT : T.spec.IsSched T.time) (h : ∀ j, InjOK u (T.listed.spec.kind j).op)
+    (b : (T.listed.kitCirc h).Rec) {HB : H →L[ℂ] H} (hHB : IsSelfAdjoint HB)
     {V : Fin (T.listed.n + 2) → CoherentTower.Op ((T.listed.kitCirc h).Rec × (Q → F2)) H}
     (hV : ∀ i, IsSelfAdjoint (V i))
     (hVm : ∀ i, V i ∈ tensAlg H ((T.listed.kitCirc h).locAlg T.listed.time b i)) :

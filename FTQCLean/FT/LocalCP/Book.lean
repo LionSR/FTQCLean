@@ -67,7 +67,7 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
 /-- **The columns of the qubits of the program**: an enumeration of its qubits. -/
 noncomputable def colW (gl : List (RGate ι)) (r : ℕ) (q : WQ gl r) : ℕ :=
-  (Fintype.equivFin (WQ gl r) q).val
+  colQ (WQ gl r) q
 
 /-- **The fault-tolerant circuit on two lines**: the level `l` of the tower on two lines over
 the program of the word with `r` rounds of distillation, run one location at a time, its qubits
@@ -89,17 +89,14 @@ theorem isFull_lftW (gl : List (RGate ι)) (r l : ℕ) :
 
 /-- The lanes of the level `0` are long enough for every `CNOT` of the program. -/
 theorem walkDist_colW_lt (gl : List (RGate ι)) (r : ℕ) (a b : WQ gl r) :
-    walkDist (colW gl r) a b + 1 ≤ Fintype.card (WQ gl r) := by
-  have := (Fintype.equivFin (WQ gl r) a).isLt
-  have := (Fintype.equivFin (WQ gl r) b).isLt
-  unfold walkDist colW
-  omega
+    walkDist (colW gl r) a b + 1 ≤ Fintype.card (WQ gl r) :=
+  walkDist_colQ_lt a b
 
 /-- **The fault-tolerant circuit on two lines is placed on two lines** (Section 15.2.2): every
 `CNOT` acts on neighbours of two lines, and a site holds one qubit in use at a time. -/
 theorem placed_lftW (gl : List (RGate ι)) (r l : ℕ) : (lftW gl r l).Placed :=
   LevelLayout.placed_tower fits_laneLayout (QSpec.isSched_routed (uProg gl r).isSched_val _ _)
-    (placed_lbase _ _ (fun _ _ h => (Fintype.equivFin (WQ gl r)).injective (Fin.ext h))
+    (placed_lbase _ _ colQ_injective
       (Fintype.card (WQ gl r)) fun _ _ _ _ => walkDist_colW_lt gl r _ _) l
 
 /-- **The fault-tolerant circuit on two lines under noise**: block-local CP faults seeing the

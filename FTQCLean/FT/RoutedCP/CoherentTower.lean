@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Generic.Lemma157Law
 import FTQCLean.FT.Generic.Lemma157Steane
 import FTQCLean.FT.Hamiltonian.WaitTower
 import FTQCLean.FT.RoutedCP.Listed
@@ -27,6 +28,8 @@ that after `l` levels the rate is `p_T (p / p_T) ^ (2 ^ l)`, `p_T = 1 / C`.
 * `SteaneKit.cohClose_routed`: the step for a routed circuit with wait locations.
 * `SteaneKit.cohClose_next`: the step of a level.
 * `SteaneKit.cohClose_tower`: the levels of a tower.
+* `SteaneKit.cohClose_tower_of_hasOneLaw`: the bound at a level, for a circuit with one outcome
+  law.
 * `SteaneKit.exists_level_cohClose_tower`: **below the threshold, some level is within any `ε` of
   the ideal outcome distribution**, for every coherent family of fault-path operators.
 
@@ -184,6 +187,48 @@ theorem cohClose_tower (h : T.spec.NoInj) (hS : T.spec.IsSched T.time)
 
 end Levels
 
+/-- The rate of the level `l`, written with `C = rH K G`. -/
+theorem towerRate_rH (K G : ℕ) (p : ℝ) (l : ℕ) :
+    towerRate (rH K G) 1 p l = 1 / rH K G * (rH K G * p) ^ 2 ^ l := by
+  have h : thresholdRate (rH K G) 1 = 1 / rH K G := by
+    rw [thresholdRate, Nat.cast_one, div_one, Real.rpow_neg_one, one_div]
+  rw [towerRate, h, div_div_eq_mul_div, div_one, mul_comm p]
+
+/-- **The bound at a level of a tower of routed circuits** (Gottesman, Theorem 15.5 with
+Section 15.2.3). Let the circuit `A` have no injections and the outcome law `ν`, and let the
+level `0` be `A` in a valid schedule in which a qubit waits for at most `G₀` steps, its `CNOT`s
+routed, filled with wait locations. For a rate `p ≤ 1 / rH K G`, if the rates of the locations of
+the level `0` below `l` levels sum to at most `ε / 10`, `ε ≤ 1`, then every coherent family of
+fault-path operators of the rate `p` of the level `l`, its locations listed in the order of their
+time steps, has an outcome distribution within `ε` of `ν`. -/
+theorem cohClose_tower_of_hasOneLaw (E : LevelLayout S R K G) {A : QSpec Q n Out} (hA : A.NoInj)
+    {ν : Out → ℝ} (hP : (circOf (u := False) A (injOK_of_noInj hA)).HasOneLaw ν)
+    (hν : IsProbDist ν) {τ : Fin (n + 2) → ℕ} (hS : A.IsSched τ) {R₀ K₀ G₀ : ℕ}
+    (hG : ∀ j q, q ∈ A.blk j → A.gap τ j q ≤ G₀) (rt : Routes Q R₀ K₀) (site : LQ Q R₀ → S) {p : ℝ}
+    (hp : 0 ≤ p) (hle : rH K G * p ≤ 1) {ε : ℝ} (hε1 : ε ≤ 1) {l : ℕ}
+    (hl : (((n + 2) * ((7 * K₀ + 1) * rD K₀ G₀) : ℕ) : ℝ) *
+      (1 / rH K G * (rH K G * p) ^ 2 ^ l) ≤ ε / 10) :
+    CohClose.{w} (circOf (u := False) (E.tower (A.routed rt τ site) l).listed.spec
+      (injOK_of_noInj (SiteSpec.noInj_listed (E.noInj_tower (noInj_routed hA rt τ site) l))))
+      p ν ε := by
+  have hc := rH_pos K G
+  have hS₀ := QSpec.isSched_routed hS rt site
+  refine cohClose_relist (E.isSched_tower hS₀ l) (Tuple.monotone_sort _) _ _ hp
+    (cohClose_tower E (noInj_routed hA rt τ site) hS₀ (QSpec.isFull_routed hS rt site) l hp hle ?_)
+  rw [← towerRate_rH] at hl
+  have hq := towerRate_nonneg (t := 1) hc hp l
+  generalize towerRate (rH K G) 1 p l = q at hq hl
+  refine cohClose_routed hA hS hG rt site hq fun H₀ H _ _ _ _ Wt hW h₀ h1 hn => ?_
+  have h2 := hP.cohClose hν _ H₀ H Wt hW h₀ h1 hn
+  rw [add_sub_cancel, ← pow_mul, mul_comm _ (n + 2)] at h2
+  have he0 : 0 ≤ (1 + q) ^ ((n + 2) * ((7 * K₀ + 1) * rD K₀ G₀)) - 1 :=
+    sub_nonneg.2 (one_le_pow₀ (le_add_of_nonneg_right hq))
+  have h3 := one_add_pow_sub_one_le ((n + 2) * ((7 * K₀ + 1) * rD K₀ G₀)) hq (by linarith)
+  refine h2.trans ?_
+  rw [mul_assoc] at h3
+  generalize (1 + q) ^ ((n + 2) * ((7 * K₀ + 1) * rD K₀ G₀)) - 1 = e at he0 h3 ⊢
+  nlinarith
+
 /-- **The threshold theorem for coherent noise on a tower of routed circuits** (Gottesman,
 Theorem 15.5 with Section 15.2.3). Let the circuit `A` have no injections and one noiseless run, and
 let the level `0` be `A` in a valid schedule, its `CNOT`s routed, filled with wait locations. For
@@ -198,32 +243,25 @@ theorem exists_level_cohClose_tower (E : LevelLayout S R K G) {A : QSpec Q n Out
       (injOK_of_noInj (SiteSpec.noInj_listed (E.noInj_tower (noInj_routed hA rt τ site) l))))
       p A.circuit.ideal ε := by
   have hc := rH_pos K G
-  have hlt' : p < thresholdRate (rH K G) 1 := by
-    rw [lt_thresholdRate_iff hc one_ne_zero hp, pow_one, mul_comm]
+  have hle : rH K G * p < 1 := by
+    rw [mul_comm]
     exact (lt_div_iff₀ hc).1 hlt
+  have hlt' : p < thresholdRate (rH K G) 1 := by
+    rwa [lt_thresholdRate_iff hc one_ne_zero hp, pow_one]
   obtain ⟨G₀, hG⟩ : ∃ G₀, ∀ j q, q ∈ A.blk j → A.gap τ j q ≤ G₀ :=
     ⟨univ.sup τ, fun j q _ => (A.gap_le τ j q).trans (le_sup (mem_univ j))⟩
-  have hε' : (0 : ℝ) < min 1 (ε / 5) := lt_min one_pos (by linarith)
-  obtain ⟨L₀, hL⟩ := exists_level_tower_lt hc one_ne_zero hp hlt'
-    ((7 * K₀ + 1) * rD K₀ G₀ * (n + 2)) hε'
-  refine ⟨L₀, fun l hl => ?_⟩
-  have hS₀ := QSpec.isSched_routed hS rt site
-  have hF₀ := QSpec.isFull_routed hS rt site
-  refine cohClose_relist (E.isSched_tower hS₀ l) (Tuple.monotone_sort _) _ _ hp
-    (cohClose_tower E (noInj_routed hA rt τ site) hS₀ hF₀ l hp
-      (by rw [mul_comm]; exact ((lt_div_iff₀ hc).1 hlt).le) ?_)
-  have hq := towerRate_nonneg (t := 1) hc hp l
-  have hl' := hL l hl
-  generalize towerRate (rH K G) 1 p l = q at hq hl'
-  refine cohClose_routed hA hS hG rt site hq fun H₀ H _ _ _ _ Wt hW h₀ h1 hn => ?_
-  have h2 := cohClose_of_isPure hP H₀ H Wt hW h₀ h1 hn
-  rw [cm_circOf, add_sub_cancel, ← pow_mul] at h2
-  have he0 : 0 ≤ (1 + q) ^ ((7 * K₀ + 1) * rD K₀ G₀ * (n + 2)) - 1 :=
-    sub_nonneg.2 (one_le_pow₀ (le_add_of_nonneg_right hq))
-  refine h2.trans ?_
-  have h3 := hl'.trans_le (min_le_left _ _)
-  have h4 := hl'.trans_le (min_le_right _ _)
-  nlinarith
+  have hM : (0 : ℝ) < ((n + 2) * ((7 * K₀ + 1) * rD K₀ G₀) : ℕ) :=
+    Nat.cast_pos.2 (Nat.mul_pos (Nat.succ_pos _) (one_le_rM K₀ G₀))
+  have hP' := hP.hasOneLaw
+  rw [cm_circOf] at hP'
+  have hε' : (0 : ℝ) < min 1 ε / 10 := div_pos (lt_min one_pos hε) (by norm_num)
+  obtain ⟨L₀, hL⟩ := Filter.eventually_atTop.1
+    ((tendsto_towerRate hc one_ne_zero hp hlt').eventually (gt_mem_nhds (div_pos hε' hM)))
+  refine ⟨L₀, fun l hl H₀ H _ _ _ _ Wt hW h₀ h1 hn => ?_⟩
+  refine (cohClose_tower_of_hasOneLaw E hA hP' A.circuit.isProbDist_ideal hS hG rt site hp hle.le
+    (min_le_left 1 ε) ?_ H₀ H Wt hW h₀ h1 hn).trans (min_le_right 1 ε)
+  rw [← towerRate_rH, mul_comm]
+  exact ((lt_div_iff₀ hM).1 (hL l hl)).le
 
 end SteaneKit
 

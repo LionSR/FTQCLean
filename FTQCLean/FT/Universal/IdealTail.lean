@@ -21,7 +21,8 @@ on its reduced state at `t₀`.
 
 * `AdvNoise.exists_confined`: confinement of the fault paths to `S`.
 * `HilbertStrip.CMCircuit.Realization.sum_ptr_state_tail`: the ideal tail of a realization.
-* `HilbertMB.MemTower.QSpec.out_ofList_of_tail`: the same for the circuit of a list.
+* `HilbertMB.MemTower.QSpec.state_ofList_of_tail`, `HilbertMB.MemTower.QSpec.out_ofList_of_tail`:
+  the same for the final state and for the outcome distribution of the circuit of a list.
 -/
 
 open Finset Matrix
@@ -228,6 +229,44 @@ theorem step_chain_eq_runK (q₀ : Q) (f : ℕ → CKFam (Q → F2) (Q → F2)) 
       rw [Nat.add_assoc, Nat.add_comm 1 i, hf (i + 1)]
       simp
 
+omit [DecidableEq Out] in
+/-- **The final state of a realization of the circuit of a list whose faults all occur before the
+time `t₀`**: the ideal run of the locations from `t₀` on, on the reduced classical-quantum state at
+`t₀`. -/
+theorem QSpec.state_ofList_of_tail (q₀ : Q) (ks : List (QK Q)) (hv : ∀ a ∈ ks, a.Valid)
+    (read : (Q → F2) → (Q → F2) → Out) {R : Type} [Fintype R] [DecidableEq R]
+    {F : Finset (Fin (ks.length + 2))}
+    (r : (QSpec.ofList q₀ ks hv read).circuit.ViewRealization R F) (t₀ : ℕ)
+    (hF : ∀ j ∈ F, (j : ℕ) < t₀) :
+    (fun m : Q → F2 => partialTraceRight (r.toRealization.state (ks.length + 2) m)) =
+      runK (ks.drop t₀) fun m => partialTraceRight (r.toRealization.state t₀ m) := by
+  set T := max t₀ (ks.length + 2) with hT
+  have hT0 : t₀ + (T - t₀) = T := by omega
+  have hTn : r.toRealization.state T = r.toRealization.state (ks.length + 2) := by
+    obtain ⟨k, hk⟩ : ∃ k, T = ks.length + 2 + k := ⟨T - (ks.length + 2), by omega⟩
+    rw [hk, CMCircuit.Realization.state_add]
+  rw [← hTn]
+  funext m
+  have h : partialTraceRight (r.toRealization.state T m) =
+      (CKFam.chain (QSpec.ofList q₀ ks hv read).circuit.idealN t₀ (T - t₀)).step
+        (fun m' => partialTraceRight (r.toRealization.state t₀ m')) m := by
+    have h := CMCircuit.Realization.sum_ptr_state_tail r.toRealization t₀ hF (T - t₀) m
+    rw [hT0] at h
+    change ∑ mr ∈ univ.filter (fun mr : Q → F2 => mr = m),
+        partialTraceRight (r.toRealization.state T mr) =
+      (CKFam.chain (QSpec.ofList q₀ ks hv read).circuit.idealN t₀ (T - t₀)).step
+        (fun m' => ∑ mr ∈ univ.filter (fun mr : Q → F2 => mr = m'),
+          partialTraceRight (r.toRealization.state t₀ mr)) m at h
+    simpa only [filter_eq', mem_univ, ite_true, sum_singleton] using h
+  rw [h]
+  refine congrFun (step_chain_eq_runK q₀ _ _ t₀ _ _ (fun i => ?_)
+    (by rw [List.length_drop]; omega)) m
+  rw [List.getD_eq_getElem?_getD, List.getElem?_drop, ← List.getD_eq_getElem?_getD]
+  unfold CMCircuit.idealN
+  split_ifs with h
+  · rfl
+  · rw [List.getD_eq_default _ _ (by omega), QK.ck_idle]
+
 /-- **The outcome distribution of a realization of the circuit of a list whose faults all occur
 before the time `t₀`**: the ideal run of the locations from `t₀` on, on the reduced
 classical-quantum state at `t₀`. -/
@@ -238,34 +277,7 @@ theorem QSpec.out_ofList_of_tail (q₀ : Q) (ks : List (QK Q)) (hv : ∀ a ∈ k
     (hF : ∀ j ∈ F, (j : ℕ) < t₀) :
     r.out = lawK read (runK (ks.drop t₀)
       fun m => partialTraceRight (r.toRealization.state t₀ m)) := by
-  set T := max t₀ (ks.length + 2) with hT
-  have hT0 : t₀ + (T - t₀) = T := by omega
-  have hTn : r.toRealization.state T = r.toRealization.state (ks.length + 2) := by
-    obtain ⟨k, hk⟩ : ∃ k, T = ks.length + 2 + k := ⟨T - (ks.length + 2), by omega⟩
-    rw [hk, CMCircuit.Realization.state_add]
-  have key : (fun m : Q → F2 => partialTraceRight (r.toRealization.state T m)) =
-      runK (ks.drop t₀) fun m => partialTraceRight (r.toRealization.state t₀ m) := by
-    funext m
-    have h : partialTraceRight (r.toRealization.state T m) =
-        (CKFam.chain (QSpec.ofList q₀ ks hv read).circuit.idealN t₀ (T - t₀)).step
-          (fun m' => partialTraceRight (r.toRealization.state t₀ m')) m := by
-      have h := CMCircuit.Realization.sum_ptr_state_tail r.toRealization t₀ hF (T - t₀) m
-      rw [hT0] at h
-      change ∑ mr ∈ univ.filter (fun mr : Q → F2 => mr = m),
-          partialTraceRight (r.toRealization.state T mr) =
-        (CKFam.chain (QSpec.ofList q₀ ks hv read).circuit.idealN t₀ (T - t₀)).step
-          (fun m' => ∑ mr ∈ univ.filter (fun mr : Q → F2 => mr = m'),
-            partialTraceRight (r.toRealization.state t₀ mr)) m at h
-      simpa only [filter_eq', mem_univ, ite_true, sum_singleton] using h
-    rw [h]
-    refine congrFun (step_chain_eq_runK q₀ _ _ t₀ _ _ (fun i => ?_)
-      (by rw [List.length_drop]; omega)) m
-    rw [List.getD_eq_getElem?_getD, List.getElem?_drop, ← List.getD_eq_getElem?_getD]
-    unfold CMCircuit.idealN
-    split_ifs with h
-    · rfl
-    · rw [List.getD_eq_default _ _ (by omega), QK.ck_idle]
-  rw [← key, hTn]
+  rw [← QSpec.state_ofList_of_tail q₀ ks hv read r t₀ hF]
   funext o
   simp only [CMCircuit.ViewRealization.out, CMCircuit.Realization.out, lawK,
     partialTraceRight_apply, Complex.re_sum]

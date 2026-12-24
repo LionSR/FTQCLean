@@ -2330,6 +2330,7 @@ import FTQCLean.FT.Tower.PhaseKraus
 import FTQCLean.FT.Tower.DistanceOverhead
 import FTQCLean.FT.Tower.LevelDependentTower
 import FTQCLean.FT.Tower.SelectCircuit
+import FTQCLean.FT.Tower.CoherentTruncatedFrag
 import FTQCLean.Codes.Quantum.PhaseFlip3
 import FTQCLean.Codes.Quantum.Repetition
 import FTQCLean.Codes.Quantum.ShorStates
@@ -2621,6 +2622,9 @@ import FTQCLean.FT.Universal.MalLin
 import FTQCLean.FT.Universal.MalPar
 import FTQCLean.FT.Universal.MalTower
 import FTQCLean.FT.Universal.JointView
+import FTQCLean.FT.Universal.FinalState
+import FTQCLean.FT.Universal.GateWord
+import FTQCLean.FT.Universal.SharpWord
 import FTQCLean.FT.Coherent.UnitaryNoise
 import FTQCLean.FT.Coherent.UnitaryOverhead
 import FTQCLean.FT.Coherent.UnitaryThreshold
@@ -2962,6 +2966,9 @@ import FTQCLean.FT.Generic.KitStabLane
 import FTQCLean.FT.Generic.KitStabTower
 import FTQCLean.FT.Generic.KitStabUniv
 import FTQCLean.FT.Generic.RegisterPlacement
+import FTQCLean.FT.Generic.Lemma157Confined
+import FTQCLean.FT.Generic.Lemma157Law
+import FTQCLean.FT.Generic.SharpCompile
 import FTQCLean.FT.Hamiltonian.Uniform157Lift
 import FTQCLean.FT.Hamiltonian.Uniform157Pauli
 import FTQCLean.FT.Hamiltonian.Uniform157PauliB
@@ -3176,6 +3183,10 @@ import FTQCLean.FT.RoutedCP.CoherentTower
 import FTQCLean.FT.RoutedCP.Hamiltonian
 import FTQCLean.FT.RoutedCP.HamiltonianExists
 import FTQCLean.FT.RoutedCP.Listed
+import FTQCLean.FT.RoutedCP.SharpRates
+import FTQCLean.FT.RoutedCP.SharpSteps
+import FTQCLean.FT.RoutedCP.SharpThreshold
+import FTQCLean.FT.RoutedCP.SharpTower
 import FTQCLean.FT.ClusterGadgets
 import FTQCLean.FT.AngleTeleportation
 import FTQCLean.FT.BravyiKitaevAngles

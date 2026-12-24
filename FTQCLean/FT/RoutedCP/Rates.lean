@@ -26,6 +26,7 @@ chooses `r` and `l`.
 
 * `FProg.exists_rl_routedBound`: for `C p ≤ 1 / 2` there are `r` and `l` with error at most `ε` and
   size at most `K T ^ d log (2 + T / ε) ^ A`, `A ≥ a + 4 d`, `F ≤ 2 ^ a`.
+* `FProg.exists_level_routedBound`: the choice of the level alone, for a level `0` of a given size.
 * `FProg.routedBound_comp`: the size bound of a circuit compiled into a word.
 -/
 
@@ -265,6 +266,70 @@ theorem exists_rl_routedBound {C J B F : ℝ} {a d A : ℕ} (hJ : 0 < J) (hB : 1
           have h2 : (1 : ℝ) ≤ 2 ^ A := one_le_pow₀ one_le_two
           have h3 : Λ ^ (a + 4 * d) ≤ Λ ^ A := pow_le_pow_right₀ hΛ1 hA
           gcongr
+
+/-- **The choice of the level for one rate**: there is a constant `K` such that, for every rate `p`
+with `C p ≤ 1 / 2`, every size `X ≤ B T ^ d` of the level `0` and every `0 < ε ≤ 1`, there is a
+level `L` from which on the rates `(C p) ^ (2 ^ l) / C` of all `X` locations of the level `0` sum to
+at most `ε`, and `F ^ L X` is at most `K T ^ d log (2 + T / ε) ^ a`. -/
+theorem exists_level_routedBound {C B F : ℝ} {a d : ℕ} (hC : 1 ≤ C) (hB : 1 ≤ B) (hF1 : 1 ≤ F)
+    (hd : 1 ≤ d) (hF : F ≤ 2 ^ a) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ {p : ℝ}, 0 ≤ p → C * p ≤ 1 / 2 → ∀ {T : ℕ}, 1 ≤ T → ∀ {X : ℝ}, 0 ≤ X →
+      X ≤ B * T ^ d → ∀ {ε : ℝ}, 0 < ε → ε ≤ 1 → ∃ L : ℕ,
+        (∀ l ≥ L, X * (1 / C * (C * p) ^ 2 ^ l) ≤ ε) ∧ F ^ L * X ≤ routedBound K d a T ε := by
+  have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast hd
+  have hB0 : 0 ≤ Real.log B := Real.log_nonneg hB
+  refine ⟨F * (2 * (Real.log B + d)) ^ a * B, by positivity, ?_⟩
+  intro p hp0 hp T hT X hX0 hX ε hε hε1
+  have hT1 : (1 : ℝ) ≤ T := by exact_mod_cast hT
+  have hT0 : (0 : ℝ) < T := by linarith
+  have hTε : (T : ℝ) ≤ T / ε := le_div_self hT0.le hε hε1
+  unfold routedBound
+  set Λ := Real.log (2 + T / ε) with hΛ
+  have hΛ1 : 1 ≤ Λ := by
+    rw [Real.le_log_iff_exp_le (by linarith)]
+    linarith [Real.exp_one_lt_d9]
+  have hx1 : 1 ≤ 2 * (Real.log B + d) * Λ := by nlinarith
+  obtain ⟨L, h1, h2⟩ : ∃ L : ℕ, X * (1 / C * (C * p) ^ 2 ^ L) ≤ ε ∧
+      F ^ L ≤ F * (2 * (Real.log B + d) * Λ) ^ a := by
+    rcases hp0.eq_or_lt with rfl | hp0
+    · refine ⟨0, by simpa using hε.le, ?_⟩
+      rw [pow_zero]
+      exact one_le_mul_of_one_le_of_one_le hF1 (one_le_pow₀ hx1)
+    have hq0 : 0 < C * p := by positivity
+    obtain ⟨L, h1, h2⟩ := exists_pow_two_pow_le_pow hq0 (by linarith)
+      (by positivity : 0 < C * ε / (B * T ^ d)) hF1 hF hx1 (by
+        have hl2 := Real.log_two_gt_d9
+        have hden : Real.log (C * p) ≤ -Real.log 2 := by
+          rw [← Real.log_inv]
+          exact Real.log_le_log hq0 (by linarith)
+        have hq : B * T ^ d / (C * ε) ≤ B * (2 + T / ε) ^ d := by
+          rw [div_le_iff₀ (by positivity)]
+          have hTd : (T : ℝ) ^ d ≤ ε * (2 + T / ε) ^ d := by
+            have he : (T : ℝ) ^ d = ε ^ d * (T / ε) ^ d := by
+              rw [← mul_pow, mul_div_cancel₀ _ hε.ne']
+            rw [he]
+            have h2 : ε ^ d ≤ ε := pow_le_of_le_one hε.le hε1 (by omega)
+            gcongr
+            linarith
+          calc B * T ^ d ≤ B * (ε * (2 + T / ε) ^ d) := by gcongr
+            _ ≤ B * (ε * (2 + T / ε) ^ d) * C := le_mul_of_one_le_right (by positivity) hC
+            _ = _ := by ring
+        have hnum : -((Real.log B + d) * Λ) ≤ Real.log (C * ε / (B * T ^ d)) := by
+          rw [← inv_div, Real.log_inv, neg_le_neg_iff]
+          refine (Real.log_le_log (by positivity) hq).trans ?_
+          rw [Real.log_mul (by positivity) (by positivity), Real.log_pow]
+          nlinarith
+        rw [div_le_iff_of_neg (by linarith)]
+        have hdΛ : 0 < (Real.log B + d) * Λ := by positivity
+        nlinarith)
+    refine ⟨L, ?_, h2⟩
+    calc X * (1 / C * (C * p) ^ 2 ^ L) ≤ B * T ^ d * (1 / C * (C * ε / (B * T ^ d))) := by gcongr
+      _ = ε := by field_simp
+  refine ⟨L, fun l hl => ?_, ?_⟩
+  · refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left ?_ (by positivity)) hX0).trans h1
+    exact pow_le_pow_of_le_one (by positivity) (by linarith) (Nat.pow_le_pow_right two_pos hl)
+  · calc F ^ L * X ≤ F * (2 * (Real.log B + d) * Λ) ^ a * (B * T ^ d) := by gcongr
+      _ = _ := by rw [mul_pow]; ring
 
 /-- **The size bound of a compiled circuit**: a bound `K₁ T' ^ d log (2 + T' / (ε / 2)) ^ A` in
 `T' = N + 2 m`, for a word of `N ≤ K₂ n log (2 + n / (ε / 2)) ^ 4` gates, is a bound

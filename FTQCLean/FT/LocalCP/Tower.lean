@@ -192,6 +192,23 @@ theorem placed_lbase {n : ℕ} (A : QSpec Q n Out) (col : Q → ℕ) (hcol : Fun
     (fun _ _ _ hne _ _ h => hne (hcol (congrArg Prod.fst h)))
     fun _ _ _ _ _ _ hne h => absurd (Fin.ext h) hne
 
+/-- **Columns of the qubits `Q`**: an enumeration of them. -/
+noncomputable def colQ (Q : Type) [Fintype Q] (q : Q) : ℕ :=
+  (Fintype.equivFin Q q).val
+
+omit [DecidableEq Q] in
+/-- Distinct qubits are at distinct columns. -/
+theorem colQ_injective : Function.Injective (colQ Q) :=
+  fun _ _ h => (Fintype.equivFin Q).injective (Fin.ext h)
+
+omit [DecidableEq Q] in
+/-- Lanes as long as the register are long enough for every `CNOT`. -/
+theorem walkDist_colQ_lt (a b : Q) : walkDist (colQ Q) a b + 1 ≤ Fintype.card Q := by
+  have := (Fintype.equivFin Q a).isLt
+  have := (Fintype.equivFin Q b).isLt
+  unfold walkDist colQ
+  omega
+
 /-- **One level keeps the circuit placed on two lines.** -/
 theorem LSpec.placed_next {T : LSpec Q Out} (hS : T.spec.IsSched T.time) (hP : T.Placed) :
     T.next.Placed :=

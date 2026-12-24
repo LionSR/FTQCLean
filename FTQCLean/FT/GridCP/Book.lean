@@ -64,32 +64,26 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
 /-- **The side of the square of the qubits of the program**: `√W + 1` for `W` qubits. -/
 noncomputable def sideW (gl : List (RGate ι)) (r : ℕ) : ℕ :=
-  Nat.sqrt (Fintype.card (WQ gl r)) + 1
+  sideQ (WQ gl r)
 
 /-- **The positions of the qubits of the program**: an enumeration of its qubits, read row by row
 in the square of side `sideW`. -/
 noncomputable def posW (gl : List (RGate ι)) (r : ℕ) (q : WQ gl r) : ℕ × ℕ :=
-  ((Fintype.equivFin (WQ gl r) q).val / sideW gl r, (Fintype.equivFin (WQ gl r) q).val % sideW gl r)
+  posQ (WQ gl r) q
 
 /-- The square holds the qubits of the program. -/
 theorem card_WQ_lt_sideW (gl : List (RGate ι)) (r : ℕ) :
     Fintype.card (WQ gl r) < sideW gl r * sideW gl r :=
-  Nat.lt_succ_sqrt _
+  card_lt_sideQ
 
 /-- The qubits of the program are at positions of the square. -/
 theorem posW_lt (gl : List (RGate ι)) (r : ℕ) (q : WQ gl r) :
     (posW gl r q).1 < sideW gl r ∧ (posW gl r q).2 < sideW gl r :=
-  ⟨Nat.div_lt_of_lt_mul ((Fintype.equivFin (WQ gl r) q).isLt.trans (card_WQ_lt_sideW gl r)),
-    Nat.mod_lt _ (Nat.succ_pos _)⟩
+  posQ_lt q
 
 /-- Distinct qubits of the program are at distinct positions. -/
-theorem posW_injective (gl : List (RGate ι)) (r : ℕ) : Function.Injective (posW gl r) := by
-  intro q q' h
-  have h1 := (Prod.mk.inj h).1
-  have h2 := (Prod.mk.inj h).2
-  refine (Fintype.equivFin (WQ gl r)).injective (Fin.ext ?_)
-  rw [← Nat.div_add_mod (Fintype.equivFin (WQ gl r) q).val (sideW gl r), h1, h2,
-    Nat.div_add_mod]
+theorem posW_injective (gl : List (RGate ι)) (r : ℕ) : Function.Injective (posW gl r) :=
+  posQ_injective
 
 /-- **The fault-tolerant circuit on the grid**: the level `l` of the tower on the grid over the
 program of the word with `r` rounds of distillation, run one location at a time, its qubits at the
@@ -150,13 +144,8 @@ noncomputable def gBound (K : ℝ) (a T : ℕ) (ε : ℝ) : ℝ :=
 /-- The square of the side is at most `2 U`, `U = locU r k m` the bound on the locations of the
 program. -/
 theorem sideW_mul_le (gl : List (RGate ι)) (r : ℕ) :
-    sideW gl r * sideW gl r ≤ 2 * locU r gl.length (Fintype.card ι) := by
-  have hWU := card_WQ_add_two_le gl r
-  have h := Nat.sqrt_le (Fintype.card (WQ gl r))
-  unfold sideW
-  set w := Nat.sqrt (Fintype.card (WQ gl r))
-  have : 2 * w ≤ w * w + 1 := by nlinarith [Nat.le_or_le w 1, sq_nonneg ((w : ℤ) - 1)]
-  nlinarith
+    sideW gl r * sideW gl r ≤ 2 * locU r gl.length (Fintype.card ι) :=
+  sideQ_mul_le (card_WQ_add_two_le gl r)
 
 /-- The program has at least three locations. -/
 theorem three_le_locU (r k m : ℕ) : 3 ≤ locU r k m :=
