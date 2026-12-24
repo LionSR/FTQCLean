@@ -49,8 +49,9 @@ erasure `ufErasure` consists of the edges with both halves grown.
   residual is a relative cycle of weight at most `t`). Here `d` is given by its meaning: every
   relative cycle of weight below `d` is a stabilizer.
 
-The case `s > 0` of Theorem 1 (`t + 2s < d`) is not proved here; the printed proof has a gap,
-recorded in `docs/paper-gaps/dn_cluster_diameter.tex`. The almost-linear running time
+The full Theorem 1 (`t + 2s < d`) is `UnionFind.uf_corrects` in
+`FTQCLean/Binary/UnionFindDistance.lean`; the printed proof has a gap, recorded in
+`docs/paper-gaps/dn_cluster_diameter.tex`. The almost-linear running time
 (Algorithm 2, Union–Find data structure) is not formalized.
 
 Source: N. Delfosse and N. H. Nickerson, *Almost-linear time decoding algorithm for topological
