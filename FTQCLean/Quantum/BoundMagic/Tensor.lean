@@ -165,10 +165,14 @@ theorem single_elim (a a' : ι → F2) (b b' : κ → F2) (x : ℂ) :
   by_cases ha : a = c ∘ Sum.inl <;> by_cases hb : b = c ∘ Sum.inr <;>
     by_cases ha' : a' = c' ∘ Sum.inl <;> by_cases hb' : b' = c' ∘ Sum.inr <;> simp [*]
 
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
 /-- Two additive, homogeneous maps on the joint register that agree on tensor products agree
 everywhere. -/
-theorem ext_tensorOp {α : Type*} [AddCommMonoid α] [Module ℂ α] {F G : Op (ι ⊕ κ) →ₗ[ℂ] α}
+theorem ext_tensorOp [Finite ι] [Finite κ] {α : Type*} [AddCommMonoid α] [Module ℂ α]
+    {F G : Op (ι ⊕ κ) →ₗ[ℂ] α}
     (h : ∀ A B, F (tensorOp A B) = G (tensorOp A B)) : F = G := by
+  classical
+  cases nonempty_fintype ι; cases nonempty_fintype κ
   refine LinearMap.ext fun X => ?_
   rw [matrix_eq_sum_single X]
   simp only [map_sum]
@@ -266,9 +270,12 @@ theorem IsPPTPauli.prod {p : Symp ι F2 → ℝ} {q : Symp κ F2 → ℝ} (hp : 
 
 /-! ### Tensor products of states -/
 
-omit [DecidableEq ι] [DecidableEq κ] in
-theorem posSemidef_tensorOp {A : Op ι} {B : Op κ} (hA : A.PosSemidef) (hB : B.PosSemidef) :
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
+theorem posSemidef_tensorOp [Finite ι] [Finite κ] {A : Op ι} {B : Op κ} (hA : A.PosSemidef)
+    (hB : B.PosSemidef) :
     (tensorOp A B).PosSemidef := by
+  classical
+  cases nonempty_fintype ι; cases nonempty_fintype κ
   obtain ⟨m, u, rfl⟩ := Matrix.posSemidef_iff_eq_sum_vecMulVec.mp hA
   obtain ⟨m', w, rfl⟩ := Matrix.posSemidef_iff_eq_sum_vecMulVec.mp hB
   rw [tensorOp_sum_left]
