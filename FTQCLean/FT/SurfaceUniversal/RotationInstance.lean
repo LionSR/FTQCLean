@@ -31,10 +31,12 @@ corrections, the transversal Hadamard is applied and the rotated patch is read b
 
 ## Restrictions
 
-Both structures are hypotheses of the instance. A `RotationEmbedding` is to be built from
-`FTQCLean.FT.SurfaceUniversal.PatchSites`; a `RotationDecoder` from the sixteen transition
-problems of `FTQCLean.FT.RotationTransitions` through `PatchRotation.rotation_segs_frame`.
-Neither construction is in the library.
+Both structures are hypotheses of the instance. The embedding is constructed in
+`FTQCLean.FT.SurfaceUniversal.RotationEmbed` (`rotationEmbedding`); a `RotationDecoder`, from the
+sixteen transition problems of `FTQCLean.FT.RotationTransitions` through
+`PatchRotation.rotation_segs_frame`, is not. The threshold for circuits
+(`SurfaceComputation.Src.surface_threshold_words_had`) performs the Hadamard gate by teleportation
+instead and does not use this gadget.
 -/
 
 open Finset Matrix

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SurfaceUniversal.SrcSource
-import FTQCLean.FT.SurfaceFactoryDelivery
+import FTQCLean.FT.SurfaceGrowthNoisy
 
 /-!
 # The leaf of a factory: a raw state grown to a full patch
@@ -32,6 +32,38 @@ Sections 17.3.4 (growing a patch) and 17.3.5 (raw magic states).
 open Finset Matrix
 open LatticeSurgery.Seam.Persistent (shift)
 open Toric.Extraction (bitSign)
+
+namespace SurfaceDelivery
+
+open SurfaceGrowth CodeGrowth ZFrame
+
+variable {m : ℕ}
+
+theorem mem_C_Z_iff (v : RQ m m → F2) :
+    v ∈ (surfaceCode m).C_Z ↔ ∃ g, (HZ m m)ᵀ *ᵥ g = v := by
+  rw [surfaceCode, CSSCode.hgp, CSSCode.ofCheck_C_Z, LinearCode.mem_ofGenerator]
+  simp only [Matrix.mulVec_transpose]
+
+/-- **The code space of `rect m m` lies in that of `surfaceCode m`.** -/
+theorem rect_space_le : (rect m m).space ≤ (surfaceCode m).toStabCode.codeSpace := by
+  intro ψ hψ
+  rw [StabCode.mem_codeSpace]
+  intro g hg
+  obtain ⟨hx, hz, hph⟩ := CSSCode.mem_toStabCode.1 hg
+  obtain ⟨gx, hgx⟩ := (SurfaceComputation.mem_C_X_iff g.x).1 hx
+  obtain ⟨gz, hgz⟩ := (mem_C_Z_iff g.z).1 hz
+  rw [SurfaceDual.toMatrix_eq_ofX_mul_ofZ g hph, ← hgx, ← hgz]
+  rw [(rect m m).mem_space] at hψ
+  conv_lhs => rw [← hψ]
+  rw [Matrix.mulVec_mulVec]
+  change (shift ((rect m m).HXᵀ *ᵥ gx) * zph ((rect m m).HZᵀ *ᵥ gz) * (rect m m).proj) *ᵥ ψ = _
+  rw [Matrix.mul_assoc, (rect m m).zph_stab_mul_proj, (rect m m).shift_stab_mul_proj, hψ]
+
+/-- The injection weight of a grown magic patch (`SurfaceGrowth.linear_witnessed`). -/
+noncomputable def injWeight (N₀ p : ℝ) : ℝ :=
+  (N₀ + 3 * 384 * (2 * Real.exp 1 * 20) ^ 2 / (Real.exp 1 * 20)) * p
+
+end SurfaceDelivery
 
 namespace CodeGrowth.Code
 

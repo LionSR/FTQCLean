@@ -173,14 +173,6 @@ theorem matB_one_kronecker_mem_tensSp {H : Type*} [NormedAddCommGroup H] [InnerP
   · rw [map_smul]
     exact Submodule.smul_mem _ c h1
 
-theorem cutReachV_mono {Φ' : Finset (Fin (n + 2))} (h : Φ ⊆ Φ') (v : ∀ j, A.Ov (C.prog.sh j)) :
-    C.cutReachV U k Φ v pre ≤ C.cutReachV U k Φ' v pre := by
-  unfold cutReachV
-  split_ifs
-  · exact act_mono (mul_le_mul' (LocData.ops_mono _ (fun _ hi => h hi) _ _ _)
-      (mul_le_mul' le_rfl (LocData.ops_mono _ (fun _ hi => h hi) _ _ _))) le_rfl
-  · exact le_rfl
-
 end ACircuit
 
 end Kit
@@ -266,12 +258,11 @@ theorem IsStepwise.cutW_mem_tensSp_cutSpan (hM : M.IsStepwise)
   have : Nonempty (kitData C b).X := Kit.ACircuit.HamModel.nonempty_conf C
   refine tensSp_mono (F := C.ampR b (C.cutReachV U k Φ) []) (fun ξ hξ o =>
     cutReachV_le_cutV hk _ ((hξ o).2 (List.finRange (n + 2)) (List.append_nil _))) ?_
-  refine hM.cutW_mem_tensSp (isLocal_kitData C b) hcs (S₁ := fun Φ => C.ampR b (C.reachV Φ))
-    (S₂ := fun Φ => C.ampR b (C.cutReachV U k Φ))
-    (fun Φ Φ' h ξ hξ o => ⟨(hξ o).1, fun pre hp => cutReachV_mono h _ ((hξ o).2 pre hp)⟩)
-    (fun Φ pre i l hl hi ξ hξ => ?_) (fun Φ pre i l hl hi N hN ξ hξ => ?_)
-    (fun Φ pre i l hl hi ξ hξ => ?_) (fun Φ pre i l hl hi N hN ξ hξ => ?_)
-    (fun Φ ξ hξ o => ?_) (fun Φ => blankI_mem_tensSp b Ψ Φ) Φ
+  refine hM.cutW_mem_tensSp (isLocal_kitData C b) hcs (S₁ := C.ampR b (C.reachV Φ))
+    (S₂ := C.ampR b (C.cutReachV U k Φ))
+    (fun pre i l hl hi ξ hξ => ?_) (fun pre i l hl hi N hN ξ hξ => ?_)
+    (fun pre i l hl hi ξ hξ => ?_) (fun pre i l hl hi N hN ξ hξ => ?_)
+    (fun ξ hξ o => ?_) (blankI_mem_tensSp b Ψ Φ)
   · exact Mh.idealOp_mulVec_mem_ampR Φ hl (fun _ _ h => reachV_congr h)
       lift_mulVec_mem_reachV hξ
   · exact Mh.mulVec_mem_ampR hl (fun _ _ h => reachV_congr h) lift_mulVec_mem_reachV hi hN hξ

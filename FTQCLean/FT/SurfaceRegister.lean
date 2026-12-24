@@ -10,7 +10,7 @@ import FTQCLean.FT.SurfaceSplitStep
 
 The gadgets of `FTQCLean.FT.SurfaceComputation` act on two patches (`α ⊕ α`). A computation of
 §17.3 uses many patches; this file composes two-patch gadgets acting on arbitrary pairs of an
-`n`-patch register and proves the threshold theorem for such programs.
+`n`-patch register.
 
 ## Main results
 
@@ -20,26 +20,17 @@ The gadgets of `FTQCLean.FT.SurfaceComputation` act on two patches (`α ⊕ α`)
   operator acts as the original one.
 * `PatchRegister.onPatch`, `onPatch_lift_comm`, `onPatch_left`, `onPatch_right`: single-patch
   operators commute with gadgets on other patches and are the `⊗ 1` / `1 ⊗` factors on theirs.
-* `PatchRegister.regCode`, `slice_mem`, `regCode_ne_bot`: the register code (every patch
-  encoded in `S1`) is nonzero (it contains the product of encoded patches), and its slices are
-  in the code of `StabCode.sumBlock S1 S1`.
+* `PatchRegister.regCode`, `slice_mem`: the register code (every patch encoded in `S1`), and its
+  slices are in the code of `StabCode.sumBlock S1 S1`.
 * **`PatchRegister.liftStep`**: every two-patch `SurfaceComputation.Step` lifts to a `Step` on
   the register code with the same failure event and prerequisite.
-* `SurfaceComputation.register_prob_runWrong_le`, `register_threshold`: the run and threshold
-  theorems for programs of two-patch gadgets on any pairs of patches.
-* **`SurfaceComputation.surgery_threshold`**: for programs of merges-with-split
-  (`mergeSplitStep`) and two-patch memory steps (`memoryStepXZ`), with `X` and `Z` faults and
-  minimum-weight decoders, the threshold holds with every gadget witness proved: a distance
-  `d = O(log (N / ε))` makes any program of `≤ cG N` such operations on any register fail with
-  probability `≤ ε`.
+* `SurfaceComputation.PairStep`, `PairStep.lift`: a two-patch gadget on two named patches of a
+  register of `surfaceCode m` patches.
 
-## Model and restrictions
+## Model
 
 The register is a tensor product of `n` copies of the patch; gadgets act on ordered pairs of
-distinct patches and are composed sequentially (`SurfaceComputation.RunWrong`). Single-qubit
-gates, magic-state injection and the rough merge are not included in `SurgeryOp` (they enter
-`register_threshold` as arbitrary witnessed two-patch gadgets); the patch rotation and
-unequal-size (growth) merges are not modelled.
+distinct patches.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 2026 draft,
 §17.3.3–§17.3.5.
@@ -420,50 +411,11 @@ noncomputable def liftStep {Ω : Type*} (S1 : StabCode α) (hij : i ≠ j)
         exact StabCode.mem_codeSpace.mp (hin x) _ (StabCode.tensor_mem_sumBlock (one_mem S1) hg)
       · rw [onPatch_lift_comm hij hki hkj, hΨ k g hg]
 
-@[simp] theorem liftStep_fails {Ω : Type*} (hij : i ≠ j)
-    (s : SurfaceComputation.Step Ω (α ⊕ α → F2) (StabCode.sumBlock S1 S1).codeSpace) :
-    (liftStep (n := n) S1 hij s).fails = s.fails := rfl
-
-/-! ### The register code is not trivial -/
-
-/-- The product state with `φ` on every patch. -/
-def prodState (n : ℕ) (φ : (α → F2) → ℂ) : Reg n α → ℂ := fun x => ∏ k, φ (getP k x)
-
 omit [Fintype α] [DecidableEq α] in
 theorem getP_setP_ne {k l : Fin n} (h : l ≠ k) (x : Reg n α) (w : α → F2) :
     getP l (setP k x w) = getP l x := by
   funext q
   simp [getP, setP, h]
-
-theorem onPatch_prodState (k : Fin n) (B : Matrix (α → F2) (α → F2) ℂ) {φ : (α → F2) → ℂ}
-    (hφ : B *ᵥ φ = φ) : onPatch k B *ᵥ prodState n φ = prodState n φ := by
-  funext x
-  rw [onPatch_mulVec]
-  simp only [prodState]
-  have hsplit : ∀ y : Reg n α, ∏ l, φ (getP l y) =
-      φ (getP k y) * ∏ l ∈ univ.erase k, φ (getP l y) :=
-    fun y => (Finset.mul_prod_erase univ _ (mem_univ k)).symm
-  have hrest : ∀ w, ∏ l ∈ univ.erase k, φ (getP l (setP k x w)) =
-      ∏ l ∈ univ.erase k, φ (getP l x) :=
-    fun w => prod_congr rfl fun l hl => by rw [getP_setP_ne (ne_of_mem_erase hl)]
-  simp only [hsplit, hrest, getP_setP, ← mul_assoc, ← Finset.sum_mul]
-  congr 1
-  exact congrFun hφ (getP k x)
-
-/-- **The register code is nonzero** whenever the single-patch code is: it contains the product
-of `n` encoded patches. -/
-theorem regCode_ne_bot (S1 : StabCode α) : regCode n S1 ≠ ⊥ := by
-  obtain ⟨φ, hφ, hne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot S1.codeSpace_ne_bot
-  rw [Submodule.ne_bot_iff]
-  refine ⟨prodState n φ, fun k g hg => onPatch_prodState k _
-    (StabCode.mem_codeSpace.mp hφ g hg), ?_⟩
-  obtain ⟨w, hw⟩ := Function.ne_iff.mp hne
-  intro h
-  have := congrFun h (fun l => w l.2)
-  simp only [prodState, Pi.zero_apply] at this
-  rw [Finset.prod_eq_zero_iff] at this
-  obtain ⟨k, -, hk⟩ := this
-  exact hw (by rwa [show getP k (fun l : Fin n × α => w l.2) = w from rfl] at hk)
 
 end PatchRegister
 
@@ -478,9 +430,6 @@ abbrev SurfReg (n m : ℕ) := PatchRegister.Reg n (SurfaceQubit m)
 
 /-- The code space of the register: every patch encoded in `surfaceCode m`. -/
 noncomputable abbrev surfRegCode (n m : ℕ) := PatchRegister.regCode n (surfaceCode m).toStabCode
-
-theorem surfRegCode_ne_bot (n m : ℕ) : surfRegCode n m ≠ ⊥ :=
-  PatchRegister.regCode_ne_bot _
 
 /-- **A gadget on two named patches of the register**: a two-patch `Step` (on the code space
 of `incoming m`) applied to the patches `i ≠ j`. -/
@@ -499,188 +448,14 @@ variable {Ω : Type*} {n m : ℕ}
 noncomputable def PairStep.lift (g : PairStep Ω n m) : Step Ω (SurfReg n m) (surfRegCode n m) :=
   PatchRegister.liftStep _ g.ne g.step
 
-@[simp] theorem PairStep.lift_fails (g : PairStep Ω n m) : g.lift.fails = g.step.fails := rfl
-
-theorem PairStep.get_lift (prog : List (PairStep Ω n m)) (k : Fin (prog.map PairStep.lift).length) :
-    ((prog.map PairStep.lift).get k).fails =
-      (prog.get (Fin.cast (List.length_map _) k)).step.fails := by
-  simp
-
 variable {Loc : Type*} {path : Ω → Finset Loc}
 
-open scoped Classical in
-/-- **Long computations on a many-patch register.** A program of two-patch gadgets applied to
-arbitrary pairs of patches of an `n`-patch register, each with a witnessed failure event of
-weight `β` and every magic slot with slot bound `u`, fails to implement the composite ideal
-operation on the register code with probability at most `|prog| β + nT u`. -/
-theorem register_prob_runWrong_le [Fintype Loc] [DecidableEq Loc] [Fintype Ω] {ρ : Loc → ℝ}
-    (hρ : ∀ l, 0 ≤ ρ l) {μ : Ω → ℝ} (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) ρ) (prog : List (PairStep Ω n m)) {nT : ℕ}
-    (slotRegion : Fin nT → Finset Loc) (slot : Fin nT → Ω → Distillation.Outcome)
-    (hneeds : ∀ g ∈ prog, ∀ ω, (∀ j, slot j ω = .good) → g.step.needs ω)
-    (region : Fin prog.length → Finset Loc) {β u : ℝ}
-    (hW : ∀ k, Witnessed path ρ (region k) (prog.get k).step.fails β)
-    (hslot : ∀ j, SlotBound path ρ (slotRegion j) (slot j) u) :
-    ∑ ω with RunWrong (prog.map PairStep.lift) ω, μ ω ≤ prog.length * β + nT * u := by
-  have h := Step.prob_runWrong_le_of_witnessed hρ hμ noise (prog.map PairStep.lift) slotRegion
-    slot (fun g hg ω hω => by
-      obtain ⟨g', hg', rfl⟩ := List.mem_map.mp hg
-      exact hneeds g' hg' ω hω)
-    (fun k => region (Fin.cast (List.length_map _) k))
-    (fun k => by rw [PairStep.get_lift]; exact hW _) hslot
-  simpa using h
-
-open scoped Classical in
-/-- **The threshold theorem for long lattice-surgery computations on a many-patch register.**
-Under the hypotheses of `steps_threshold`, there are constants `a`, `b` such that for every
-size `N` and target `ε` there are a code distance `d` and a factory level `r`, both
-`O(log (N / ε))`, such that every program of at most `cG N` two-patch gadgets on any pairs of
-an `n`-patch register (any `n`), each witnessed with the uniform bound at distance `d`, with at
-most `N` magic slots from level-`r` factories, fails to implement the composite ideal operation
-on the register code with probability at most `ε`. -/
-theorem register_threshold {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p : ℝ} (hc : 0 ≤ c) (hcG : 0 ≤ cG)
-    (hcR : 0 ≤ cR) (hp : 0 < p) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) (hε₀ : 0 < ε₀)
-    (hq : 4 * 14865 * ε₀ ^ 2 < 1) :
-    ∃ a b : ℝ, ∀ (N : ℕ) (ε : ℝ), 1 ≤ N → 0 < ε → ε ≤ 1 →
-      ∃ d r : ℕ, 1 ≤ d ∧ (d : ℝ) ≤ a * Real.log (N / ε) + b ∧
-        (3 : ℝ) ^ r ≤ a * Real.log (N / ε) + b ∧
-        ∀ {Loc Ω : Type} [Fintype Loc] [DecidableEq Loc] [Fintype Ω]
-          (path : Ω → Finset Loc) (μ : Ω → ℝ),
-          (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) (fun _ => p) →
-          ∀ (n m : ℕ) (prog : List (PairStep Ω n m)) (region : Fin prog.length → Finset Loc)
-            (nT : ℕ) (slotRegion : Fin nT → Finset Loc) (slot : Fin nT → Ω → Distillation.Outcome),
-          (∀ g ∈ prog, ∀ ω, (∀ j, slot j ω = .good) → g.step.needs ω) →
-          (prog.length : ℝ) ≤ cG * N → nT ≤ N →
-          (∀ k, Witnessed path (fun _ => p) (region k) (prog.get k).step.fails
-            (uniformBound c Δ p d)) →
-          (∀ j, IsFactorySlot path (fun _ => p) QRM15 3 ε₀
-            (cR * uniformBound c Δ p d) r (slotRegion j) (slot j)) →
-          ∑ ω with RunWrong (prog.map PairStep.lift) ω, μ ω ≤ ε := by
-  obtain ⟨a, b, h⟩ := steps_threshold hΔ hc hcG hcR hp hr hε₀ hq
-  refine ⟨a, b, fun N ε hN hε hε1 => ?_⟩
-  obtain ⟨d, r, hd, hda, hra, hall⟩ := h N ε hN hε hε1
-  refine ⟨d, r, hd, hda, hra, ?_⟩
-  intro Loc Ω _ _ _ path μ hμ noise n m prog region nT slotRegion slot hneeds hG hT hW hslot
-  exact hall path μ hμ noise (prog.map PairStep.lift)
-    (fun k => region (Fin.cast (List.length_map _) k)) nT slotRegion slot
-    (fun g hg ω hω => by
-      obtain ⟨g', hg', rfl⟩ := List.mem_map.mp hg
-      exact hneeds g' hg' ω hω)
-    (by simpa using hG) hT (fun k => by rw [PairStep.get_lift]; exact hW _) hslot
-
 /-! ### Concrete gadgets: merges with splits, and memory, with `X` and `Z` faults -/
-
-/-- **A merge-and-split on two patches of the register**, at distance `d`
-(`m = T = d - 1`), with minimum-weight spacetime decoders for both frames, its fault slots
-embedded in the locations `Loc` of the computation. -/
-structure MergeOp (Ω Loc : Type*) (n d : ℕ) (path : Ω → Finset Loc) where
-  i : Fin n
-  j : Fin n
-  ne : i ≠ j
-  alg : Selection
-  emb : Slot (d - 1) (d - 1) ↪ Loc
-  embZ : SplitSlot (d - 1) (d - 1) ↪ Loc
-  loc : Ω → Finset (Slot (d - 1) (d - 1))
-  hloc : ∀ ω, (loc ω).map emb ⊆ path ω
-  zloc : Ω → Finset (SplitSlot (d - 1) (d - 1))
-  hzloc : ∀ ω, (zloc ω).map embZ ⊆ path ω
-  o : Ω → Tape (d - 1) (d - 1)
-  xo : Ω → Fin (d - 1 + 1) → SurfaceMergeXCheck (d - 1) → F2
-  t : Ω → Fin (d - 1) → F2
-  w : Ω → Early.OldWord (d - 1)
-  wx : Ω → SurfaceMergeXCheck (d - 1) → F2
-
-/-- **Noisy memory of two patches of the register** at distance `d`. -/
-structure MemOp (Ω Loc : Type*) (n d : ℕ) (path : Ω → Finset Loc) where
-  i : Fin n
-  j : Fin n
-  ne : i ≠ j
-  emb : MemSlot (d - 1) (d - 1) ↪ Loc
-  embZ : MemZSlot (d - 1) (d - 1) ↪ Loc
-  loc : Ω → Finset (MemSlot (d - 1) (d - 1))
-  hloc : ∀ ω, (loc ω).map emb ⊆ path ω
-  zloc : Ω → Finset (MemZSlot (d - 1) (d - 1))
-  hzloc : ∀ ω, (zloc ω).map embZ ⊆ path ω
-  o : Ω → Fin (d - 1 + 1) → Early.OldWord (d - 1)
-  xo : Ω → Fin (d - 1 + 1) → SurfaceMergeXCheck (d - 1) → F2
-  w : Ω → Early.OldWord (d - 1)
-  wx : Ω → SurfaceMergeXCheck (d - 1) → F2
-
-/-- A lattice-surgery operation of the register: a merge-and-split or a memory step. -/
-abbrev SurgeryOp (Ω Loc : Type*) (n d : ℕ) (path : Ω → Finset Loc) :=
-  MergeOp Ω Loc n d path ⊕ MemOp Ω Loc n d path
 
 variable {d : ℕ}
 
 theorem splitProblem_minWeight_consistent (m T : ℕ) :
     (splitProblem m T).minWeightDecoder.IsConsistent :=
   (DistProblem.isMinWeight_minWeightDecoder _).1
-
-open scoped Classical in
-/-- The gadget of a surgery operation (minimum-weight decoders). -/
-noncomputable def SurgeryOp.toPairStep :
-    SurgeryOp Ω Loc n d path → PairStep Ω n (d - 1)
-  | .inl g => ⟨g.i, g.j, g.ne, mergeSplitStep g.alg (outProblem _ _).minWeightDecoder
-      (splitProblem _ _).minWeightDecoder (splitProblem_minWeight_consistent _ _) g.loc g.zloc
-      g.o g.xo g.t g.w g.wx⟩
-  | .inr g => ⟨g.i, g.j, g.ne, memoryStepXZ (memProblem _ _).minWeightDecoder
-      (memZProblem _ _).minWeightDecoder g.loc g.zloc g.o g.xo g.w g.wx⟩
-
-open scoped Classical in
-/-- The locations of a surgery operation. -/
-noncomputable def SurgeryOp.region : SurgeryOp Ω Loc n d path → Finset Loc
-  | .inl g => univ.map g.emb ∪ univ.map g.embZ
-  | .inr g => univ.map g.emb ∪ univ.map g.embZ
-
-open scoped Classical in
-/-- **Every surgery operation at distance `d` is witnessed with the uniform bound**
-(`Δ ≥ 10`, `c ≥ 36`). -/
-theorem SurgeryOp.witnessed (hd : 1 ≤ d) {Δ : ℕ} (hΔ : 10 ≤ Δ) {c : ℝ} (hc : 36 ≤ c) {p : ℝ}
-    (hp : 0 ≤ p) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) (g : SurgeryOp Ω Loc n d path) :
-    Witnessed path (fun _ => p) g.region g.toPairStep.step.fails (uniformBound c Δ p d) := by
-  rcases g with g | g
-  · exact witnessed_mergeSplitStep_uniform g.alg hd _
-      (DistProblem.isMinWeight_minWeightDecoder _).isClusterHalving _
-      (DistProblem.isMinWeight_minWeightDecoder _).isClusterHalving g.emb g.embZ hΔ hc hp hr
-      g.loc g.hloc g.zloc g.hzloc g.o g.xo g.t g.w g.wx
-  · exact witnessed_memoryStepXZ_uniform hd _
-      (DistProblem.isMinWeight_minWeightDecoder _).isClusterHalving _
-      (DistProblem.isMinWeight_minWeightDecoder _).isClusterHalving g.emb g.embZ hΔ
-      (by linarith) hp hr g.loc g.hloc g.zloc g.hzloc g.o g.xo g.w g.wx
-
-open scoped Classical in
-/-- **§17.3.5 for lattice-surgery programs on a many-patch register, with `X` and `Z` faults.**
-Under the hypotheses of `steps_threshold` (with `Δ ≥ 10`, `c ≥ 36`), for every `N` and `ε` there
-is a distance `d = O(log (N / ε))` such that every program of at most `cG N` merges-with-split
-and memory steps at distance `d` on any pairs of an `n`-patch register, under local stochastic
-noise of rate `p` on the union of their fault slots (each gadget with its own `X` and `Z` slots,
-decoded by minimum-weight spacetime decoders), fails to implement the composite ideal operation
-on the register code (a product of `Z̄ Z̄` parity projectors for the decoded outcomes) with
-probability at most `ε`. No hypothesis on the gadgets remains: their witnesses are proved. -/
-theorem surgery_threshold {Δ : ℕ} (hΔ : 10 ≤ Δ) {c cG p : ℝ} (hc : 36 ≤ c) (hcG : 0 ≤ cG)
-    (hp : 0 < p) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) :
-    ∃ a b : ℝ, ∀ (N : ℕ) (ε : ℝ), 1 ≤ N → 0 < ε → ε ≤ 1 →
-      ∃ d : ℕ, 1 ≤ d ∧ (d : ℝ) ≤ a * Real.log (N / ε) + b ∧
-        ∀ {Loc Ω : Type} [Fintype Loc] [DecidableEq Loc] [Fintype Ω]
-          (path : Ω → Finset Loc) (μ : Ω → ℝ),
-          (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) (fun _ => p) →
-          ∀ (n : ℕ) (prog : List (SurgeryOp Ω Loc n d path)),
-          (prog.length : ℝ) ≤ cG * N →
-          ∑ ω with RunWrong ((prog.map SurgeryOp.toPairStep).map PairStep.lift) ω, μ ω ≤ ε := by
-  obtain ⟨a, b, h⟩ := register_threshold (Δ := Δ) (c := c) (cR := 0) (ε₀ := 1 / 1000) (by omega)
-    (by linarith)
-    hcG le_rfl hp hr (by norm_num) (by norm_num)
-  refine ⟨a, b, fun N ε hN hε hε1 => ?_⟩
-  obtain ⟨d, r, hd, hda, -, hall⟩ := h N ε hN hε hε1
-  refine ⟨d, hd, hda, ?_⟩
-  intro Loc Ω _ _ _ path μ hμ noise n prog hG
-  refine hall path μ hμ noise n (d - 1) (prog.map SurgeryOp.toPairStep)
-    (fun k => (prog.get (Fin.cast (List.length_map _) k)).region) 0 Fin.elim0 Fin.elim0
-    (fun g hg ω _ => ?_) (by simpa using hG) (Nat.zero_le _)
-    (fun k => ?_) (fun j => Fin.elim0 j)
-  · obtain ⟨g', -, rfl⟩ := List.mem_map.mp hg
-    rcases g' with g' | g' <;> trivial
-  · have := SurgeryOp.witnessed hd hΔ hc hp.le hr (prog.get (Fin.cast (List.length_map _) k))
-    simpa using this
 
 end SurfaceComputation

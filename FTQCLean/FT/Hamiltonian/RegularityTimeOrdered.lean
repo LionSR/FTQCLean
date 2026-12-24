@@ -26,7 +26,8 @@ unitary evolution, and generators commuting at all pairs of times factor the evo
   `NonMarkovianModel.dysonExp_eq_timeOrderedExp_of_eqOn`,
   `NonMarkovianModel.dysonExp_eq_tprod_timeOrderedExp`: agreement with the product formula.
 * `NonMarkovianModel.dysonExp_mem`, `NonMarkovianModel.dysonExp_mem_unitary`,
-  `NonMarkovianModel.dysonExp_add_of_commute`: the evolution of an integrable generator.
+  `NonMarkovianModel.dysonExp_add_of_commute`, `NonMarkovianModel.dysonExp_list_sum_of_commute`:
+  the evolution of an integrable generator.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3, Definition 15.2 (p. 308), eq. (15.43) and the remark after it (pp. 309-310).
@@ -389,6 +390,55 @@ theorem dysonExp_add_of_commute {X Y : ℝ → A} (D : ℕ) (hX : IntervalIntegr
   refine tendsto_nhds_unique hsum ?_
   simp only [hkey]
   exact hXn.mul hYn
+
+omit [NormedAlgebra ℂ A] [NormOneClass A] [CompleteSpace A] in
+/-- The sum of a list of integrable functions is integrable. -/
+theorem intervalIntegrable_list_sum {Xs : List (ℝ → A)} {a b : ℝ}
+    (hX : ∀ X ∈ Xs, IntervalIntegrable X volume a b) :
+    IntervalIntegrable (fun s => (Xs.map fun X => X s).sum) volume a b := by
+  induction Xs with
+  | nil => simp
+  | cons X Xs ih =>
+    simp only [List.map_cons, List.sum_cons]
+    exact (hX X List.mem_cons_self).add (ih fun Y hY => hX Y (List.mem_cons_of_mem _ hY))
+
+omit [NormedAlgebra ℂ A] [NormOneClass A] [CompleteSpace A] in
+/-- A function integrable over the computation is integrable over each time step. -/
+theorem intervalIntegrable_comp_natCast_add {f : ℝ → A} {D : ℕ}
+    (hf : IntervalIntegrable f volume 0 D) {j : ℕ} (hj : j < D) :
+    IntervalIntegrable (fun s => f (j + s)) volume 0 1 := by
+  have hjD : (j : ℝ) + 1 ≤ D := by exact_mod_cast hj
+  have hj0 : (0 : ℝ) ≤ j := Nat.cast_nonneg j
+  exact (hf.comp_add_left (j : ℝ)).mono_set (uIcc_subset_uIcc
+    (Icc_subset_uIcc ⟨by linarith, by linarith⟩) (Icc_subset_uIcc ⟨by linarith, by linarith⟩))
+
+/-- **Pairwise commuting integrable generators**: over one time step the evolution of the sum of a
+list of generators that commute at all pairs of times is the product of their evolutions. -/
+theorem dysonExp_list_sum_of_commute (Xs : List (ℝ → A))
+    (hX : ∀ X ∈ Xs, IntervalIntegrable X volume 0 1)
+    (hcomm : Xs.Pairwise fun X Y => ∀ s ∈ Ico (0 : ℝ) 1, ∀ s' ∈ Ico (0 : ℝ) 1,
+      Commute (X s) (Y s')) :
+    dysonExp (fun s => (Xs.map fun X => X s).sum) 1 = (Xs.map fun X => dysonExp X 1).prod := by
+  induction Xs with
+  | nil =>
+    simp only [List.map_nil, List.sum_nil, List.prod_nil]
+    rw [dysonExp_const _ zero_le_one]
+    simp [stepExp]
+  | cons X Xs ih =>
+    rw [List.pairwise_cons] at hcomm
+    have hXs : ∀ Y ∈ Xs, IntervalIntegrable Y volume 0 1 := fun Y hY =>
+      hX Y (List.mem_cons_of_mem _ hY)
+    have h := dysonExp_add_of_commute 1 (X := X) (Y := fun s => (Xs.map fun X => X s).sum)
+      (by simpa using hX X List.mem_cons_self) (by simpa using intervalIntegrable_list_sum hXs)
+      (by
+        intro s hs s' hs'
+        rw [Nat.cast_one] at hs hs'
+        refine Commute.list_sum_right _ _ fun b hb => ?_
+        obtain ⟨Y, hY, rfl⟩ := List.mem_map.1 hb
+        exact hcomm.1 Y hY s hs s' hs')
+    rw [Nat.cast_one] at h
+    simp only [List.map_cons, List.sum_cons, List.prod_cons]
+    rw [h, ih hXs hcomm.2]
 
 end Banach
 

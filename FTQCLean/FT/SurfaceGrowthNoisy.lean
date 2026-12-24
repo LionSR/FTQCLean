@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.SurfaceFrameWitness
 import FTQCLean.FT.SurfaceGrowthMerge
-import FTQCLean.FT.SurfaceGrowthStages
 
 /-!
 # A magic patch grown by noisy merges has error `O(p)`
@@ -13,10 +13,8 @@ import FTQCLean.FT.SurfaceGrowthStages
 logical error rate determined by the size of the small patch, but once the patch is grown by a
 merge, the logical error rate is much lower, exponentially small in the size of the current
 patch. The overall logical error rate is therefore just a constant times the physical error
-rate." `FTQCLean.FT.SurfaceGrowthStages` proved this with the growth between stage sizes as an
-ideal noiseless re-encoding (`SurfaceComputation.transfer`) and `X` errors only. Here **every
-step is noisy**, with `X` and `Z` faults: each stage is the pair of noisy merges of
-`FTQCLean.FT.SurfaceGrowthMerge`.
+rate." Here **every step is noisy**, with `X` and `Z` faults: each stage is the pair of noisy
+merges of `FTQCLean.FT.SurfaceGrowthMerge`.
 
 ## Main results
 
@@ -31,8 +29,7 @@ step is noisy**, with `X` and `Z` faults: each stage is the pair of noisy merges
 * `growth_sum_le`: the geometric sum of the stage bounds for any degree `Δ`.
 * **`NoisyGrowth.witnessed`**: if stage `k` has `≤ V 2^k` locations and starts from size
   `m k ≥ k + 1`, a bad run is witnessed with weight `(N₀ + 3 V (2 e · 20)² / (e · 20)) p`,
-  independent of the number of stages; `NoisyGrowth.isFactorySlot`: the grown state is a
-  level-`0` factory slot.
+  independent of the number of stages.
 * **`linear_witnessed`**: for linear growth (`NoisyGrowth.linear`: sizes `k + 1`, `k + 2` noisy
   rounds per merge; `vol_linear`: `≤ 384 · 2^k` locations per stage) from a distance-`2` patch to
   distance `K + 2`, the weight is `(N₀ + 1152 (2 e · 20)² / (e · 20)) p` for every `K`: **the
@@ -46,9 +43,8 @@ Phenomenological noise with a perfect readout at the end of each merge (the libr
 convention, `FrameDem`). The encoding of the small patch is an arbitrary circuit on `Renc`,
 correct when none of its locations is faulty (`henc`). A run is good when its output is a
 multiple of the intended state; a branch whose Kraus operator vanishes is good (it has
-probability zero). The grown patch is the input of distillation (`isFactorySlot`); feeding it
-through the register gadgets of `SurfaceComputation.universal_surgery_threshold` as a
-`SurgeryOp` is not done here.
+probability zero). `FTQCLean.FT.SurfaceUniversal.SrcLeaf` makes the grown patch a source of
+magic states of a factory.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 2026 draft,
 §17.3.4 ("Magic State Injection", Protocol 17.7 steps 1–2), §17.3.5.
@@ -211,9 +207,7 @@ variable {Ω Loc : Type*} {path : Ω → Finset Loc} (G : NoisyGrowth Ω)
 
 /-- The embeddings of the fault locations of every stage into the locations of the computation:
 the `X` and `Z` faults of the two merges of stage `k`. Every stage `k ∈ ℕ` is embedded, which no
-finite `Loc` allows; for a computation with finitely many locations use
-`FTQCLean.FT.SurfaceFactoryDelivery` (`StageEmb`, `GrownLeaf.witnessed`), which embeds only the
-stages actually run. -/
+finite `Loc` allows; `SurfaceComputation.leaf_witnessed` embeds only the stages actually run. -/
 structure Embedding (G : NoisyGrowth Ω) (Loc : Type*) where
   eX₁ : (k : ℕ) → FrameDem.Fault (RQ (G.m (k + 1)) (G.m k)) (RZ (G.m (k + 1)) (G.m k)) (G.T k) ↪ Loc
   eZ₁ : (k : ℕ) → FrameDem.Fault (RQ (G.m (k + 1)) (G.m k)) (RX (G.m (k + 1)) (G.m k)) (G.T k) ↪ Loc
@@ -274,30 +268,6 @@ open scoped Classical in
 noncomputable def outcome (K : ℕ) (input : Ω → (RQ (G.m 0) (G.m 0) → F2) → ℂ) (α β : ℂ)
     (ω : Ω) : Distillation.Outcome :=
   if G.Bad K input α β ω then .bad else .good
-
-/-- **The noisily grown magic state is a level-`0` factory slot** with injection weight
-`(N₀ + 3 V (2 e · 20)² / (e · 20)) p`, independent of the number of stages, for any
-distillation code. -/
-theorem isFactorySlot [DecidableEq Loc] (K : ℕ) (e : G.Embedding Loc)
-    (he : ∀ k < K, e.Sound path k) {p : ℝ} (hp : 0 ≤ p)
-    (hr : 2 * Real.exp 1 * 20 * Real.sqrt p ≤ 1 / 4) {V : ℝ} (hV0 : 0 ≤ V)
-    (hvol : ∀ k < K, (Stage.vol (G.m k) (G.m (k + 1)) (G.T k) : ℝ) ≤ V * 2 ^ k)
-    (hm : ∀ k < K, k + 1 ≤ G.m k) (Renc : Finset Loc) {N₀ : ℝ} (hN₀ : (#Renc : ℝ) ≤ N₀)
-    (input : Ω → (RQ (G.m 0) (G.m 0) → F2) → ℂ) (α β : ℂ)
-    (henc : ∀ ω, (∀ l ∈ Renc, l ∉ path ω) → input ω = (rect (G.m 0) (G.m 0)).magic α β)
-    {ι : Type} [Fintype ι] (C : CSSCode ι) (K' : ℕ) (δ : ℝ) :
-    IsFactorySlot path (fun _ => p) C K'
-      ((N₀ + 3 * V * (2 * Real.exp 1 * 20) ^ 2 / (Real.exp 1 * 20)) * p) δ 0
-      (Renc ∪ (range K).biUnion e.region) (G.outcome K input α β) := by
-  classical
-  refine IsFactorySlot.leaf (fun ω => ?_) ?_
-  · unfold outcome
-    split_ifs <;> decide
-  · refine (G.witnessed K e he hp hr hV0 hvol hm Renc hN₀ input α β henc).mono subset_rfl
-      (fun ω h => ?_) le_rfl
-    unfold outcome at h
-    split_ifs at h with hb
-    exact hb
 
 end NoisyGrowth
 

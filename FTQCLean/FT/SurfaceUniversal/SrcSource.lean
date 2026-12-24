@@ -3,10 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.SurfaceUniversal.RealThreshold
+import FTQCLean.FT.SurfaceUniversal.PatchCodeSpace
 
 /-!
-# Sources of patch states, and one-patch Hadamard gadgets
+# Sources of patch states
 
 The resets to `|T⟩` and `|Y⟩` of Section 17.3.5 consume a state delivered by a factory: the
 patch of the logical qubit is read out destructively, and replaced by the delivered patch. This
@@ -20,16 +20,13 @@ file isolates what a factory must deliver.
   `s.vec`: the destructive `Z` readout of the patch of `x` (with flips of the readout bits and
   the minimum-weight decoder of `readProblem`), then the delivered state on that patch. It is a
   `Gadget` of the register with weight the readout bound plus `β`.
-* `PatchHad m p β`: a complete one-patch instrument acting on code states, outside a witnessed
-  failure event, as a multiple of the logical Hadamard; `PatchHad.toGadget` lifts it to the
-  gadget of `had x` on the register.
 
 Nothing here constructs a source: a source with no slot and an exact delivered state satisfies
 the definition, so the content of the later files is in the specific sources they define
 (growth in `SrcLeaf`, distillation in `SrcNode` and `SrcFactory`).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 2026 draft,
-Sections 17.3.4 (Hadamard) and 17.3.5 (magic states for the surface code).
+Section 17.3.5 (magic states for the surface code).
 -/
 
 open Finset Matrix PatchRegister
@@ -89,30 +86,6 @@ attribute [instance] PatchSource.fintypeSlot PatchSource.decEqSlot PatchSource.f
 theorem patchState_single (m : ℕ) (a : F2) :
     patchState m (Pi.single a 1) = (surfaceLogicalBlock m).ket a := by
   simp [patchState, Pi.single_apply]
-
-/-- **A family complete on one patch is complete on the register.** If the operators `B r` are
-a complete Kraus family on one patch, their copies on the patch `i` of a register with another
-patch `j` are a complete Kraus family on the register. -/
-theorem sum_vecNormSq_onPatch {n : ℕ} {α R : Type} [Fintype α] [DecidableEq α] [Fintype R]
-    {i j : Fin n} (hij : i ≠ j) (B : R → Matrix (α → F2) (α → F2) ℂ)
-    (hB : ∀ φ, ∑ r, vecNormSq (B r *ᵥ φ) = vecNormSq φ) (Ψ : Reg n α → ℂ) :
-    ∑ r, vecNormSq (onPatch i (B r) *ᵥ Ψ) = vecNormSq Ψ := by
-  have hL (ψ : (α ⊕ α → F2) → ℂ) : ∑ r, vecNormSq (onL (B r) *ᵥ ψ) = vecNormSq ψ := by
-    have h (r : R) : vecNormSq (onL (B r) *ᵥ ψ) = ∑ b, vecNormSq (B r *ᵥ lslice ψ b) := by
-      simp only [vecNormSq]
-      rw [sum_word_pair, Finset.sum_comm]
-      simp [onL_mulVec]
-    simp_rw [h]
-    rw [Finset.sum_comm]
-    simp_rw [hB]
-    exact sum_vecNormSq_lslice ψ
-  have hC : (0 : ℝ) < Fintype.card (α ⊕ α → F2) := Nat.cast_pos.2 Fintype.card_pos
-  refine mul_left_cancel₀ hC.ne' ?_
-  rw [mul_sum]
-  simp_rw [← SurfaceComputation.PatchRegister.sum_vecNormSq_slice hij, onPatch_left hij,
-    slice_lift hij]
-  rw [Finset.sum_comm]
-  simp_rw [hL]
 
 variable {κ : Type} [Fintype κ] [DecidableEq κ] in
 /-- **A one-patch operator acting on the encoded basis as a one-qubit matrix.** If `B` sends
@@ -210,7 +183,7 @@ records form a complete Kraus family on the register. -/
 theorem resetOp_complete (S : PatchSource m v p β) (x : κ) (F : Finset S.ResetSlot)
     (Ψ : SurfReg (nPatch κ) m → ℂ) :
     ∑ r, vecNormSq (S.resetOp x F r *ᵥ Ψ) = vecNormSq Ψ := by
-  refine sum_vecNormSq_onPatch (dataPatch_ne_spareZero x)
+  refine sum_vecNormSq_onPatch (dataPatch x)
     (fun r : S.ResetRec => vecMulVec (S.out (S.srcSlots F) r.2) (Pi.single r.1 1) *
       Pauli.toMatrix (Pauli.ofX (F2.indicator (S.readFlips F)))) (fun φ => ?_) Ψ
   simp only [Fintype.sum_prod_type, ← Matrix.mulVec_mulVec, vecMulVec_single_mulVec,
@@ -306,86 +279,5 @@ noncomputable def toGadget (s : PrepState) (S : PatchSource m s.vec p β) (x : �
   law F r h := S.resetOp_law s x F r h
 
 end PatchSource
-
-/-- **A one-patch Hadamard gadget** of `surfaceCode m` under faults of strength `p` with failure
-weight `β`: for every fault set a complete Kraus family on the patch, acting on code states,
-unless it fails, as a multiple of the logical Hadamard. Section 17.3.4 builds it as the
-transversal Hadamard followed by the rotation of the patch. -/
-structure PatchHad (m : ℕ) (p β : ℝ) where
-  /-- The fault slots. -/
-  Slot : Type
-  /-- The records. -/
-  Rec : Type
-  /-- The slots are finitely many. -/
-  [fintypeSlot : Fintype Slot]
-  /-- Equality of slots is decidable. -/
-  [decEqSlot : DecidableEq Slot]
-  /-- The records are finitely many. -/
-  [fintypeRec : Fintype Rec]
-  /-- Equality of records is decidable. -/
-  [decEqRec : DecidableEq Rec]
-  /-- The operator on the patch for the faulty slots `F` and the record `r`. -/
-  op : Finset Slot → Rec → Matrix (SurfaceQubit m → F2) (SurfaceQubit m → F2) ℂ
-  /-- For every fault set the operators are a complete Kraus family on the patch. -/
-  complete : ∀ (F : Finset Slot) (ψ : (SurfaceQubit m → F2) → ℂ),
-    ∑ r, vecNormSq (op F r *ᵥ ψ) = vecNormSq ψ
-  /-- The failure event. -/
-  fails : Finset Slot × Rec → Prop
-  /-- The failure event is witnessed by sets of faulty slots of weight at most `β`. -/
-  witnessed : Witnessed (fun θ : Finset Slot × Rec => θ.1) (fun _ => p) Finset.univ fails β
-  /-- Unless it fails, the gadget acts on encoded states as a multiple of the logical
-  Hadamard. -/
-  law : ∀ F r, ¬ fails (F, r) →
-    ∃ c : ℂ, ∀ w : F2 → ℂ, op F r *ᵥ patchState m w = c • patchState m (hadamard1 *ᵥ w)
-
-attribute [instance] PatchHad.fintypeSlot PatchHad.decEqSlot PatchHad.fintypeRec
-  PatchHad.decEqRec
-
-namespace PatchHad
-
-variable {m : ℕ} {p β : ℝ} {κ : Type} [Fintype κ] [DecidableEq κ]
-
-omit [DecidableEq κ] in
-/-- The operators of a one-patch gadget placed on the patch of `x` are complete on the
-register. -/
-theorem onPatch_complete (H : PatchHad m p β) (x : κ) (F : Finset H.Slot)
-    (Ψ : SurfReg (nPatch κ) m → ℂ) :
-    ∑ r, vecNormSq (onPatch (dataPatch x) (H.op F r) *ᵥ Ψ) = vecNormSq Ψ :=
-  sum_vecNormSq_onPatch (dataPatch_ne_spareZero x) (H.op F) (H.complete F) Ψ
-
-/-- Unless it fails, a one-patch Hadamard gadget placed on the patch of `x` acts on encoded
-states as a multiple of the encoded `had x`. -/
-theorem onPatch_law (H : PatchHad m p β) (x : κ) (F : Finset H.Slot) (r : H.Rec)
-    (h : ¬ H.fails (F, r)) :
-    ∃ c : ℂ, ∀ φ : (κ → F2) → ℂ, onPatch (dataPatch x) (H.op F r) *ᵥ regEnc m φ =
-      c • regEnc m ((LInstr.had x).kraus 0 *ᵥ φ) := by
-  obtain ⟨c, hc⟩ := H.law F r h
-  have hB (a : F2) : H.op F r *ᵥ (surfaceLogicalBlock m).ket a =
-      c • ∑ b, hadamard1 b a • (surfaceLogicalBlock m).ket b := by
-    rw [← patchState_single, hc, patchState, Matrix.mulVec_single_one]
-    rfl
-  have hH : hadamard1 = Qubit.hadamard := by
-    ext a b
-    simp [hadamard1, Qubit.hadamard]
-  have hK : (LInstr.had x).kraus 0 = Qubit.onSite x hadamard1 := by
-    simp [LInstr.kraus, Clifford.hadamard, hH]
-  refine ⟨c, fun φ => ?_⟩
-  simp only [regEnc, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec,
-    onPatch_mul_regMat_of_ket m x _ _ _ hB, Matrix.smul_mulVec, hK]
-
-/-- **The gadget of `had x` from a one-patch Hadamard gadget**, placed on the patch of `x`;
-its records all carry the bit `0`. -/
-noncomputable def toGadget (H : PatchHad m p β) (x : κ) :
-    Gadget (regEnc m) (LInstr.had x).kraus p β where
-  Slot := H.Slot
-  Rec := H.Rec
-  bit _ := 0
-  op F r := onPatch (dataPatch x) (H.op F r)
-  complete := H.onPatch_complete x
-  fails := H.fails
-  witnessed := H.witnessed
-  law F r h := H.onPatch_law x F r h
-
-end PatchHad
 
 end SurfaceComputation

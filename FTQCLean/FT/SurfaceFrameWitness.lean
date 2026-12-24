@@ -6,19 +6,16 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.SurfaceComputationSoundness
 
 /-!
-# Cluster witnesses for Pauli frames: the outgoing frame of a merge and noisy memory
-
 # Spacetime frame witnesses: the outgoing frame of a merge and noisy memory
 
-`SurfaceComputation.mergeStep` charges the merge's outgoing frame to an unwitnessed residual
-event `¬ Corrects (outgoing h)`: the decoder reads only the final inherited syndrome, so the
-data errors of all `T + 1` rounds at a site add up, and a witness of its failure needs a fault
-graph whose degree grows with `T`. This file replaces it by a **spacetime frame decoder** over
-the whole record of the inherited checks plus a perfect final readout, and proves that its
-failure has a cluster witness (§17.2.3, robust syndrome decoding; §17.3.3, lattice merging).
-The same frame problem gives a phenomenological memory step. Both steps have the law of a
-`Step` with every failure witnessed, so the residual term `Prob(R)` of
-`Step.prob_runWrong_le` disappears.
+A merge of two patches over `T + 1` noisy rounds leaves an outgoing Pauli frame that must be
+decoded. A decoder reading only the final syndrome of the inherited checks would see the data
+errors of all rounds at a site add up, and a witness of its failure would need a fault graph
+whose degree grows with `T`. This file uses a **spacetime frame decoder** over the whole record
+of the inherited checks plus a perfect final readout, and proves that its failure has a cluster
+witness (§17.2.3, robust syndrome decoding; §17.3.3, lattice merging). The same frame problem
+gives a phenomenological memory step. Both steps have the law of a `Step` with every failure
+witnessed.
 
 ## Main results
 
@@ -50,10 +47,8 @@ The same frame problem gives a phenomenological memory step. Both steps have the
   the inherited checks of the two patches (`memRounds_apply`), a final perfect readout and the
   spacetime correction, as a `Step` with ideal `1`; `witnessed_memoryStepFT` (distance `m + 1`,
   degree `≤ 10`).
-* `outProblem_minWeight_clusterHalving`, `memProblem_minWeight_clusterHalving`: the minimum
-  weight decoders satisfy the decoder hypothesis.
-* `SurfaceComputation.Step.prob_runWrong_le_of_witnessed`: runs of steps whose failures are all
-  witnessed fail with probability at most `G β + nT u`.
+* `outProblem_minWeight_clusterHalving`: the minimum-weight decoder satisfies the decoder
+  hypothesis.
 
 ## Model and restrictions
 
@@ -1112,29 +1107,5 @@ witnesses above are satisfiable. -/
 theorem outProblem_minWeight_clusterHalving (m T : ℕ) :
     (outProblem m T).minWeightDecoder.IsClusterHalving :=
   (DistProblem.isMinWeight_minWeightDecoder _).isClusterHalving
-
-theorem memProblem_minWeight_clusterHalving (m T : ℕ) :
-    (memProblem m T).minWeightDecoder.IsClusterHalving := by
-  classical
-  exact (DistProblem.isMinWeight_minWeightDecoder _).isClusterHalving
-
-open scoped Classical in
-/-- **Runs of fully witnessed steps.** If the failure of every step is witnessed with weight `β`
-(as for `mergeStepFT` and `memoryStepFT`) and the magic slots have slot bound `u`, the run fails
-to implement the ideal operation selected by its record with probability at most
-`G β + nT u`: the residual term `Prob(R)` of `Step.prob_runWrong_le` is gone. -/
-theorem Step.prob_runWrong_le_of_witnessed {V : Type*} [Fintype V] [DecidableEq V]
-    {S : Submodule ℂ (V → ℂ)} [Fintype Loc] [DecidableEq Loc] [Fintype Ω] {ρ : Loc → ℝ}
-    (hρ : ∀ l, 0 ≤ ρ l) {μ : Ω → ℝ} (hμ : ∀ ω, 0 ≤ μ ω)
-    (noise : IsLocalStochastic (pathLaw path μ) ρ) (l : List (Step Ω V S)) {nT : ℕ}
-    (slotRegion : Fin nT → Finset Loc) (slot : Fin nT → Ω → Distillation.Outcome)
-    (hneeds : ∀ g ∈ l, ∀ ω, (∀ j, slot j ω = .good) → g.needs ω)
-    (region : Fin l.length → Finset Loc) {β u : ℝ}
-    (hW : ∀ i, Witnessed path ρ (region i) (l.get i).fails β)
-    (hslot : ∀ j, SlotBound path ρ (slotRegion j) (slot j) u) :
-    ∑ ω with RunWrong l ω, μ ω ≤ l.length * β + nT * u := by
-  have h := Step.prob_runWrong_le hρ hμ noise l slotRegion slot hneeds region
-    (fun i => (l.get i).fails) hW (fun _ => False) (fun _ _ h => Or.inl h) hslot
-  simpa using h
 
 end SurfaceComputation

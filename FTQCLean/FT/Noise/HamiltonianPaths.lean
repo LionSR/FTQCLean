@@ -12,9 +12,10 @@ import FTQCLean.FT.Noise.Hamiltonian
 Lemma 15.6 writes the evolution of a computer coupled to a bath as a sum of operators, one for every
 set `Φ` of locations (a fault path). This file proves it once, for a model of the Hamiltonian noise
 on the data of any circuit (`HamNoise.HamModel`): the operators sum to the evolution
-(eqs. (15.33), (15.39)) for every model, and are locally bounded with the rate `m η` for integrable
-terms (eq. (15.42)). `FTQCLean.FT.Noise.HamiltonianForm` proves that the operator of `Φ` performs
-the ideal circuit outside `Φ`.
+(eqs. (15.33), (15.39)) for every model, and for integrable terms they are bounded by `m η` per
+location, each of them (eq. (15.40)) and their sums (eq. (15.42)).
+`FTQCLean.FT.Noise.HamiltonianForm` proves that the operator of `Φ` performs the ideal circuit
+outside `Φ`, and states the lemma in full.
 
 ## Main definitions
 
@@ -23,8 +24,8 @@ the ideal circuit outside `Φ`.
 ## Main statements
 
 * `HamNoise.HamModel.sum_W`: the fault-path expansion.
-* `HamNoise.HamModel.IsRegular.isLocallyBounded_W`: **the bound of Lemma 15.6**, with the rate
-  `m η`.
+* `HamNoise.HamModel.IsRegular.norm_W_le`, `HamNoise.HamModel.IsRegular.isLocallyBounded_W`:
+  **the bounds of Lemma 15.6**, with the rate `m η`.
 * `HamNoise.HamModel.IsStepwise.W_eq_limitW`: the fault-path operators as products over the time
   steps.
 
@@ -157,6 +158,23 @@ theorem IsRegular.isLocallyBounded_W (hM : M.IsRegular) {η : ℝ}
   rw [sum_filter_eq_sum_map_some _ _ fun _ => M.regW_eq_zero_of_none_mem, prod_map] at h
   simp only [map_subset_map, Function.Embedding.some_apply] at h
   exact h
+
+/-- **The bound of a fault-path operator** (Lemma 15.6, eq. (15.40)): with coupling terms of norm at
+most `η`, the operator of `Φ` has norm at most the product over `Φ` of `η` times the number of
+coupling terms of the location. -/
+theorem IsRegular.norm_W_le (hM : M.IsRegular) {η : ℝ}
+    (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η) (Φ : Finset I.Loc) :
+    ‖M.W Φ‖ ≤ ∏ l ∈ Φ, locCount M.cloc M.steps (some l) * η := by
+  rcases subsingleton_or_nontrivial (CoherentTower.Op I.X H) with hA | hA
+  · have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
+    rw [Subsingleton.elim (M.W Φ) 0, norm_zero]
+    exact prod_nonneg fun l _ => by positivity
+  have h := norm_regW_le (cloc := M.cloc) M.one_le_steps M.HS_isSelfAdjoint
+    (fun s => isSelfAdjoint_matB isHermitian_one (M.HB_isSelfAdjoint s)) M.hSB_isSelfAdjoint
+    ((intervalIntegrable_iff_integrableOn_Icc_of_le (Nat.cast_nonneg _)).1
+      hM.intervalIntegrable_HS) (integrableOn_matB_one hM.HB_integrable)
+    (fun a => (hM.hSB_integrable a).aestronglyMeasurable) hη (Φ.map Function.Embedding.some)
+  rwa [prod_map] at h
 
 /-- **The evolution preserves the norm.** -/
 theorem IsRegular.norm_evolution (hM : M.IsRegular) (Ψ : StateSp I.X H) :

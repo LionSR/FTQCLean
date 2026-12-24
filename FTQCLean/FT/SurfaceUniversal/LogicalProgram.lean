@@ -16,7 +16,7 @@ recorded bit. A program is a list of instructions, each guarded by a function of
 records (`GInstr`); `progOp` is the operator of step `t` for a word of records and `progLaw` the
 law of an output read from the records.
 
-The target `exists_program` is the compilation of the words over `{H, T, T†, CNOT}`: the `T`
+`LogicalCompile.prog` is the compilation of a word over `{H, T, T†, CNOT}` (`progLaw_prog`): the `T`
 gate by teleportation from `|T⟩` with the phase-gate correction by teleportation from `|Y⟩`
 guarded by the measured parity, the `CNOT` by `Z̄ Z̄` and `X̄ X̄` measurements with an ancilla
 in `|+⟩`, Pauli corrections kept in the classical frame of the output.
@@ -1284,23 +1284,5 @@ theorem progLaw_prog (gl : List (MagicRealize.RGate ι)) (φ : (Option ι → F2
     F2.vec_add_self, add_zero, ← Finset.mul_sum, htot, mul_one]
 
 end LogicalCompile
-
-/-- **Compilation of Clifford + `T` words into lattice-surgery programs.** For every word `gl`
-over `{H, T, T†, CNOT}` on the qubits `ι` there are a program on the logical qubits `ι` and one
-ancilla, of at most `6 |gl| + 2 |ι|` instructions, and an output function of its records, such
-that from every normalized state the law of the output is the Born distribution of the circuit
-applied to `|0…0⟩`. -/
-theorem exists_program {ι : Type} [Fintype ι] [DecidableEq ι]
-    (gl : List (MagicRealize.RGate ι)) :
-    ∃ (P : List (GInstr (Option ι))) (out : (Fin P.length → F2) → ι → F2),
-      P.length ≤ 6 * gl.length + 2 * Fintype.card ι ∧
-      ∀ φ : (Option ι → F2) → ℂ, vecNormSq φ = 1 → ∀ x : ι → F2,
-        progLaw P out φ x = CompilingBudget.born (CompilingBudget.circuitOut
-          (gl.reverse.map MagicRealize.RGate.mat).prod (EuclideanSpace.single 0 1)) x := by
-  refine ⟨LogicalCompile.prog gl, LogicalCompile.outFn gl, ?_, fun φ hφ x => ?_⟩
-  · rw [LogicalCompile.length_prog]
-    omega
-  · rw [LogicalCompile.progLaw_prog gl φ hφ x, LogicalCompile.wordMat, List.take_length]
-    simp [CompilingBudget.born, CompilingBudget.circuitOut, Complex.normSq_eq_norm_sq]
 
 end SurfaceComputation

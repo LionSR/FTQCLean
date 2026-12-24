@@ -445,23 +445,51 @@ theorem witnessed_step (hd : 1 ≤ d) {Δ : ℕ} (hΔ : 10 ≤ Δ) {c p : ℝ} (
     Witnessed (fun θ : Finset (PrepSlot d) × R.Rec => θ.1) (fun _ => p) Finset.univ
       (R.step plus).fails (uniformBound c Δ p d) := by
   classical
-  let g : PrepOp (Finset (PrepSlot d) × R.Rec) (PrepSlot d) 2 d (fun θ => θ.1) :=
-    { i := 0, j := 1, ne := by decide, plus := plus
-      remb := ⟨Sum.inl, Sum.inl_injective⟩
-      emb := ⟨Sum.inr ∘ Sum.inl, Sum.inr_injective.comp Sum.inl_injective⟩
-      rloc := R.rloc, hrloc := fun θ q hq => by
-        obtain ⟨a, ha, rfl⟩ := Finset.mem_map.mp hq
-        exact Finset.mem_preimage.mp ha
-      y := fun θ => R.y θ.2, loc := R.loc, hloc := fun θ q hq => by
-        obtain ⟨a, ha, rfl⟩ := Finset.mem_map.mp hq
-        exact Finset.mem_preimage.mp ha
-      zloc := R.zloc, o := fun θ => R.o θ.2, xo := fun θ => R.xo θ.2, w := fun θ => R.w θ.2
-      wx := fun θ => R.wx θ.2, r := fun θ => R.r θ.2 }
-  have hstep : g.toPairStep.step = R.step plus := by
-    cases plus <;> rfl
-  have h := PrepOp.witnessed hd hΔ hc hp hr g
-  rw [hstep] at h
-  exact h.mono (subset_univ _) (fun _ h => h) le_rfl
+  have hΔR : (10 : ℝ) ≤ Δ := by exact_mod_cast hΔ
+  have hr10 : 2 * Real.exp 1 * 10 * Real.sqrt p < 1 :=
+    lt_of_le_of_lt (by gcongr) hr
+  have hbound : clusterBound (Fintype.card (SurfaceQubit (d - 1))) 6 (d - 1 + 1) p +
+      clusterBound (Fintype.card (MemSlot (d - 1) (d - 1))) 10 (d - 1 + 1) p ≤
+      uniformBound c Δ p d := by
+    have hS : (Fintype.card (SurfaceQubit (d - 1)) : ℝ) ≤ 2 * (d : ℝ) ^ 3 := by
+      obtain ⟨k, rfl⟩ : ∃ k, d = k + 1 := ⟨d - 1, by omega⟩
+      rw [card_qubits_surfaceCode]
+      push_cast
+      nlinarith [sq_nonneg (k : ℝ), mul_nonneg (Nat.cast_nonneg k : (0 : ℝ) ≤ k)
+        (sq_nonneg (k : ℝ))]
+    calc _ ≤ clusterBound (Fintype.card (SurfaceQubit (d - 1))) Δ d p +
+          clusterBound (Fintype.card (MemSlot (d - 1) (d - 1))) Δ d p :=
+          add_le_add (clusterBound_mono (Nat.cast_nonneg _) le_rfl (by norm_num) (by omega) hd
+              (by omega) hr)
+            (clusterBound_mono (Nat.cast_nonneg _) le_rfl (by norm_num) hΔ hd (by omega) hr)
+      _ ≤ uniformBound c Δ p d := by
+        rw [clusterBound_add, uniformBound]
+        exact clusterBound_mono (by positivity)
+          (by linarith [card_memSlot_le d hd,
+            mul_le_mul_of_nonneg_right hc (pow_nonneg (Nat.cast_nonneg d : (0 : ℝ) ≤ d) 3)])
+          (by omega) le_rfl hd le_rfl hr
+  have hR := (DistProblem.isMinWeight_minWeightDecoder (readProblem (d - 1))).isClusterHalving
+  have hM := (DistProblem.isMinWeight_minWeightDecoder
+    (memProblem (d - 1) (d - 1))).isClusterHalving
+  have hZ := (DistProblem.isMinWeight_minWeightDecoder (memZProblem (d - 1) (d - 1))).1
+  have h1 : ∀ θ : Finset (PrepSlot d) × R.Rec,
+      (R.rloc θ).map ⟨Sum.inl, Sum.inl_injective⟩ ⊆ θ.1 := fun θ q hq => by
+    obtain ⟨a, ha, rfl⟩ := Finset.mem_map.mp hq
+    exact Finset.mem_preimage.mp ha
+  have h2 : ∀ θ : Finset (PrepSlot d) × R.Rec,
+      (R.loc θ).map ⟨Sum.inr ∘ Sum.inl, Sum.inr_injective.comp Sum.inl_injective⟩ ⊆ θ.1 :=
+    fun θ q hq => by
+      obtain ⟨a, ha, rfl⟩ := Finset.mem_map.mp hq
+      exact Finset.mem_preimage.mp ha
+  cases plus
+  · exact (witnessed_prepZeroStep (path := fun θ : Finset (PrepSlot d) × R.Rec => θ.1) _ hR _ hM
+      hZ _ _ hp hr10 R.rloc h1 (fun θ => R.y θ.2) R.loc h2 R.zloc (fun θ => R.o θ.2)
+      (fun θ => R.xo θ.2) (fun θ => R.w θ.2) (fun θ => R.wx θ.2) fun θ => R.r θ.2).mono
+      (subset_univ _) (fun _ h => h) hbound
+  · exact (witnessed_prepPlusStep (path := fun θ : Finset (PrepSlot d) × R.Rec => θ.1) _ hR _ hM
+      hZ _ _ hp hr10 R.rloc h1 (fun θ => R.y θ.2) R.loc h2 R.zloc (fun θ => R.o θ.2)
+      (fun θ => R.xo θ.2) (fun θ => R.w θ.2) (fun θ => R.wx θ.2) fun θ => R.r θ.2).mono
+      (subset_univ _) (fun _ h => h) hbound
 
 variable {κ : Type} [Fintype κ] [DecidableEq κ]
 

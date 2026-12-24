@@ -264,11 +264,9 @@ theorem fam_mem_tensSp (Φ : Finset (Fin (n + 2))) (h₀ : H) :
     Mh.fam Φ h₀ ∈ tensSp H (C.runSpan Φ) := by
   have := nonempty_conf C
   refine tensSp_mono (ampS_nil_le_runSpan Mh.blank Φ) ?_
-  refine Mh.2.property.W_mem_tensSp (HamNoise.isLocal_kitData C Mh.blank) (S := C.ampS Mh.blank)
-    (fun Φ Φ' h ξ hξ o => ⟨(hξ o).1, fun pre hp => Submodule.map_mono
-      (LocData.ops_mono _ (fun _ hi => h hi) _ _ _) ((hξ o).2 pre hp)⟩)
-    (fun Φ pre i l hl hi ξ hξ => ?_) (fun Φ pre i l hl hi N hN ξ hξ => ?_)
-    (fun Φ => tensV_mem_tensSp (Mh.initA_mem_ampS Φ) h₀) Φ
+  refine Mh.2.property.isRegular.W_mem_tensSp (HamNoise.isLocal_kitData C Mh.blank)
+    (S := C.ampS Mh.blank Φ) (fun pre i l hl hi ξ hξ => ?_) (fun pre i l hl hi N hN ξ hξ => ?_)
+    (tensV_mem_tensSp (Mh.initA_mem_ampS Φ) h₀)
   · exact Mh.idealOp_mulVec_mem_ampR Φ hl (ops_input_congr Φ pre)
       (lift_mulVec_mem_ops_input Φ pre i) hξ
   · exact Mh.mulVec_mem_ampR hl (ops_input_congr Φ pre) (lift_mulVec_mem_ops_input Φ pre i) hi hN hξ

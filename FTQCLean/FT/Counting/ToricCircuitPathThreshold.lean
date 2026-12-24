@@ -3,8 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Counting.RelativeCyclePeierls
 import FTQCLean.FT.Counting.ToricMatchingThreshold
-import FTQCLean.FT.Counting.SurfaceComputationPaths
+import FTQCLean.FT.Counting.ToricSpacetimePolygon
+import FTQCLean.FT.SurfaceComputation
 
 /-!
 # The path threshold of the toric syndrome-extraction circuit
@@ -49,6 +51,40 @@ bound is for one CSS sector decoded from its own record.
 open Finset
 
 namespace SurfaceComputation
+
+/-- The path weight `2 V / D · (2 D √p) ^ ℓ / (1 - 2 D √p)` of a decoding graph with `V` labels,
+degree at most `D + 1` and distance `ℓ` (DKLP §5.3). -/
+noncomputable def walkBound (V : ℝ) (D ℓ : ℕ) (p : ℝ) : ℝ :=
+  2 * V / D * (D * (2 * Real.sqrt p)) ^ ℓ / (1 - D * (2 * Real.sqrt p))
+
+/-- The half-faulty subsets of a fixed set `C` have weight at most `(2 √p) ^ |C|` (DKLP §5.2,
+`Prob(H, V) ≤ 2^(H+V) p^((H+V)/2)` for local stochastic noise). -/
+theorem sum_halfSubsets_le {S : Type*} [Fintype S] [DecidableEq S] (C : Finset S) {p : ℝ}
+    (hp : 0 ≤ p) (hp1 : p ≤ 1) :
+    ∑ F with F ⊆ C ∧ C.card ≤ 2 * F.card, p ^ F.card ≤ (2 * Real.sqrt p) ^ C.card := by
+  have hs := Real.sqrt_nonneg p
+  have hs1 : Real.sqrt p ≤ 1 := Real.sqrt_le_one.mpr hp1
+  calc ∑ F with F ⊆ C ∧ C.card ≤ 2 * F.card, p ^ F.card
+      ≤ ∑ F with F ⊆ C ∧ C.card ≤ 2 * F.card, Real.sqrt p ^ C.card := by
+        refine sum_le_sum fun F hF => ?_
+        have h2 : C.card ≤ 2 * F.card := by
+          simp only [mem_filter] at hF
+          exact hF.2.2
+        calc p ^ F.card = Real.sqrt p ^ (2 * F.card) := by rw [pow_mul, Real.sq_sqrt hp]
+          _ ≤ Real.sqrt p ^ C.card := pow_le_pow_of_le_one hs hs1 h2
+    _ = (#(univ.filter fun F : Finset S => F ⊆ C ∧ C.card ≤ 2 * F.card) : ℝ) *
+          Real.sqrt p ^ C.card := by rw [sum_const, nsmul_eq_mul]
+    _ ≤ 2 ^ C.card * Real.sqrt p ^ C.card := by
+        gcongr
+        calc (#(univ.filter fun F : Finset S => F ⊆ C ∧ C.card ≤ 2 * F.card) : ℝ)
+            ≤ #C.powerset := by
+              have : (univ.filter fun F : Finset S => F ⊆ C ∧ C.card ≤ 2 * F.card) ⊆
+                  C.powerset := fun F hF => by
+                simp only [mem_filter] at hF
+                exact mem_powerset.mpr hF.2.1
+              exact_mod_cast card_le_card this
+          _ = 2 ^ C.card := by rw [card_powerset]; push_cast; rfl
+    _ = _ := (mul_pow _ _ _).symm
 
 section Injective
 

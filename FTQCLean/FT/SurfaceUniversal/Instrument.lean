@@ -12,9 +12,8 @@ A run of `n` steps is described by a path `ω : Fin n → Θ`; the coordinate `�
 faults `flt (ω t)` and the record `rec (ω t)` of step `t`, and the operator `A t ω` of step `t`
 depends on the coordinates up to `t` only. If, for every past and every fault, the operators of
 a step are a complete Kraus family, the run is a quantum instrument for every word of faults
-(`sum_vecNormSq_runProd_eq`); this constructs the `BornRun` of a sequence of steps
-(`BornRun.ofCausal`). If moreover on the good paths every step acts on encoded states as an
-unbiased multiple of an ideal operation selected by the records, the law of the output is
+(`sum_vecNormSq_runProd_eq`). If moreover on the good paths every step acts on encoded states as
+an unbiased multiple of an ideal operation selected by the records, the law of the output is
 within the probability of the bad paths of the ideal law (`causal_statDist_le`).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 2026 draft,
@@ -34,17 +33,20 @@ variable {V W Θ Φ R X : Type*} [Fintype V] [DecidableEq V] [Fintype W] [Decida
 only and, for every path and every fault `f`, the operators of step `t` with fault `f` preserve
 the total squared norm of every vector, then for every word of faults the operators of the
 paths with these faults preserve the total squared norm. -/
-theorem sum_vecNormSq_runProd_eq [Nonempty Θ] [DecidableEq Φ] (n : ℕ)
+theorem sum_vecNormSq_runProd_eq [DecidableEq Φ] (n : ℕ) [hΘ : Nonempty (Fin n → Θ)]
     (A : Fin n → (Fin n → Θ) → Matrix V V ℂ) (flt : Θ → Φ)
     (hA : ∀ t ω ω', (∀ s ≤ t, ω s = ω' s) → A t ω = A t ω')
     (hcomp : ∀ t ω (f : Φ) (ψ : V → ℂ),
       ∑ θ with flt θ = f, vecNormSq (A t (Function.update ω t θ) *ᵥ ψ) = vecNormSq ψ)
     (f : Fin n → Φ) (ψ : V → ℂ) :
     ∑ ω with ∀ t, flt (ω t) = f t, vecNormSq (runProd n A ω *ᵥ ψ) = vecNormSq ψ := by
+  revert hΘ
   induction n with
   | zero => simp [runProd]
   | succ n ih =>
-    obtain ⟨θ₀⟩ := ‹Nonempty Θ›
+    intro hΘ
+    obtain ⟨θ₀⟩ := hΘ.map fun ω => ω 0
+    have : Nonempty (Fin n → Θ) := ⟨fun _ => θ₀⟩
     set A' : Fin n → (Fin n → Θ) → Matrix V V ℂ := fun t ω' => A t.castSucc (Fin.snoc ω' θ₀)
     have hAs : ∀ (t : Fin n) (ω' : Fin n → Θ) θ, A t.castSucc (Fin.snoc ω' θ) = A' t ω' := by
       intro t ω' θ
@@ -77,62 +79,6 @@ theorem sum_vecNormSq_runProd_eq [Nonempty Θ] [DecidableEq Φ] (n : ℕ)
       simpa only [Fin.update_snoc_last] using
         hcomp (Fin.last n) (Fin.snoc ω' θ₀) (f (Fin.last n)) (runProd n A' ω' *ᵥ ψ)
     · simp [hP']
-
-/-- The operator of a run of a list of steps is the ordered product of their operators. -/
-theorem runOp_eq_runProd {Ω : Type*} {S : Submodule ℂ (V → ℂ)} :
-    ∀ (l : List (Step Ω V S)) (ω : Ω),
-      Step.runOp l ω = runProd l.length (fun t ω => (l.get t).op ω) ω
-  | [], ω => by simp [Step.runOp, runProd]
-  | g :: l, ω => by
-    rw [Step.runOp, runOp_eq_runProd l ω]
-    simp [runProd, List.ofFn_succ]
-
-/-- The operator of a run of a list of `n` steps is the ordered product of their operators,
-indexed by `Fin n`. -/
-theorem runOp_eq_runProd_of_length_eq {Ω : Type*} {S : Submodule ℂ (V → ℂ)} {n : ℕ}
-    (l : List (Step Ω V S)) (h : l.length = n) (ω : Ω) :
-    Step.runOp l ω = runProd n (fun t ω => (l.get (t.cast h.symm)).op ω) ω := by
-  subst h
-  exact runOp_eq_runProd l ω
-
-/-- **Completeness of a sequence of steps on causal paths**: the statement of
-`sum_vecNormSq_runProd_eq` for the operators `Step.runOp` of a list of steps on the paths
-`Fin k → Θ`, the fault pattern of a path being the word of the faults of its coordinates. -/
-theorem sum_vecNormSq_runOp_eq [Nonempty Θ] [DecidableEq Φ] {S : Submodule ℂ (V → ℂ)} {k : ℕ}
-    (l : List (Step (Fin k → Θ) V S)) (hk : l.length = k) (flt : Θ → Φ)
-    (hA : ∀ (t : Fin k) (ω ω' : Fin k → Θ), (∀ s ≤ t, ω s = ω' s) →
-      (l.get (t.cast hk.symm)).op ω = (l.get (t.cast hk.symm)).op ω')
-    (hcomp : ∀ (t : Fin k) (ω : Fin k → Θ) (f : Φ) (ψ : V → ℂ),
-      ∑ θ with flt θ = f,
-        vecNormSq ((l.get (t.cast hk.symm)).op (Function.update ω t θ) *ᵥ ψ) = vecNormSq ψ)
-    (f : Fin k → Φ) (ψ : V → ℂ) :
-    ∑ ω with (fun t => flt (ω t)) = f, vecNormSq (Step.runOp l ω *ᵥ ψ) = vecNormSq ψ := by
-  simp only [funext_iff, runOp_eq_runProd_of_length_eq l hk]
-  exact sum_vecNormSq_runProd_eq _ _ flt hA hcomp f ψ
-
-/-- **The Born run of a sequence of steps with complete operators.** On the paths `Fin k → Θ`,
-if every step is causal and its operators are complete for every past and every fault, the
-sequence is a `BornRun` for every law `ν` of the words of faults and every normalized initial
-code state. -/
-noncomputable def BornRun.ofCausal [Nonempty Θ] [Fintype Φ] [DecidableEq Φ]
-    {S : Submodule ℂ (V → ℂ)} {k : ℕ} (l : List (Step (Fin k → Θ) V S)) (hk : l.length = k)
-    (flt : Θ → Φ)
-    (hA : ∀ (t : Fin k) (ω ω' : Fin k → Θ), (∀ s ≤ t, ω s = ω' s) →
-      (l.get (t.cast hk.symm)).op ω = (l.get (t.cast hk.symm)).op ω')
-    (hcomp : ∀ (t : Fin k) (ω : Fin k → Θ) (f : Φ) (ψ : V → ℂ),
-      ∑ θ with flt θ = f,
-        vecNormSq ((l.get (t.cast hk.symm)).op (Function.update ω t θ) *ᵥ ψ) = vecNormSq ψ)
-    (ν : (Fin k → Φ) → ℝ) (hν : ∀ f, 0 ≤ ν f) (hν1 : ∑ f, ν f = 1)
-    (out : (Fin k → Θ) → X) (Ψ : V → ℂ) (hΨ : Ψ ∈ S) (hΨ1 : vecNormSq Ψ = 1) :
-    BornRun l (Fin k → Φ) X where
-  ν := ν
-  ν_nonneg := hν
-  ν_sum := hν1
-  fault ω t := flt (ω t)
-  out := out
-  Ψ := Ψ
-  mem := hΨ
-  complete f := by rw [sum_vecNormSq_runOp_eq l hk flt hA hcomp f Ψ, hΨ1]
 
 /-- The law of the output of a causal run from the state `ψ`: the faults have the law `ν`, a
 path has its Born weight, and the output is the function `out` of the word of records. -/
@@ -203,8 +149,9 @@ that on good paths step `t` acts on encoded states as `c t ω` times the encoded
 record, the good continuations have total squared scalar at most one. If the ideal instrument
 is complete on the normalized state `φ`, the law of the output of the run from `enc φ` is within
 the probability of the paths that are not good, in statistical distance, of the ideal law. -/
-theorem causal_statDist_le [Nonempty Θ] [Fintype Φ] [Fintype R] [Fintype X] [DecidableEq X]
-    (n : ℕ) (A : Fin n → (Fin n → Θ) → Matrix V V ℂ) (flt : Θ → Φ) (rec : Θ → R)
+theorem causal_statDist_le [Fintype Φ] [Fintype R] [Fintype X] [DecidableEq X]
+    (n : ℕ) [Nonempty (Fin n → Θ)] (A : Fin n → (Fin n → Θ) → Matrix V V ℂ) (flt : Θ → Φ)
+    (rec : Θ → R)
     (hA : ∀ t ω ω', (∀ s ≤ t, ω s = ω' s) → A t ω = A t ω')
     (hcomp : ∀ t ω (f : Φ) (ψ : V → ℂ),
       ∑ θ with flt θ = f, vecNormSq (A t (Function.update ω t θ) *ᵥ ψ) = vecNormSq ψ)

@@ -12,8 +12,8 @@ import FTQCLean.FT.Counting.ToricCircuitThreshold
 §17.3.5 asserts that "the family of surface codes has a threshold error rate below which
 arbitrarily long quantum computations are possible, just as in theorem 10.4". This file sets up
 the common fault model in which a whole surface-code computation is analysed, and certifies the
-individual gadgets in it. `FTQCLean.FT.SurfaceFactory` builds the magic-state factories and
-proves the threshold theorem.
+individual gadgets in it. `FTQCLean.FT.SurfaceUniversal.HadThreshold` proves the threshold
+theorem.
 
 ## The fault model
 
@@ -48,33 +48,22 @@ A gadget is certified when its failure event is witnessed in its own region. The
 
 * **Imported from the library** (the failure event is the one of an existing threshold theorem,
   and the cluster witness is the library's):
-  - `witnessed_aftModel`, `witnessed_surfaceMemory`: idle memory rounds of a planar surface-code
-    patch (`AFT.surfaceCodeAFTModel`, phenomenological, `Δ = 52`, distance `m + 1`), and any
-    spacetime decoding problem packaged as an `AFT.AFTModel`, decoded by any cluster-halving
-    (e.g. minimum-weight) decoder;
   - `witnessed_mergeZZ`: the `Z̄ Z̄` lattice-surgery merge with `T + 1` noisy rounds
     (`mergeZZFails`, i.e. `LatticeSurgery.Seam.Time.Detector.Bad`, `Δ = 10`, distance
     `min (m + 1) (T + 1)`);
-  - `witnessed_toricMemory`: circuit-level toric-code memory with the reference minimum-cost
-    estimate (`Toric.Extraction.CircuitLogicalFailure`, `Δ = 115200`, distance `L`).
 * **Unconditional**: `Witnessed.ofAnyFault`, a gadget (such as the non-fault-tolerant encoding of
   a small magic patch) that fails only if one of its locations is faulty, with weight
   `∑ l ∈ R, ρ l`.
-* **Assumed cluster witness**: `Witnessed.ofCluster` certifies any gadget whose failure is known
-  to force a connected half-faulty cluster of size at least `d` in a graph of degree `≤ Δ` on its
-  locations. The library proves this for the three gadgets above; for the `X̄ X̄` (rough) merge,
-  the splits and the patch rotation of Fig. 17.24 the library has the distance statements
-  (`LatticeSurgery.RoughSeam.xx_decode`, `LatticeSurgery.RoughSeam.xx_sharp`) but not the cluster
-  witness, and `ofCluster` takes it as an explicit hypothesis.
+* **From a cluster**: `Witnessed.ofCluster` certifies any gadget whose failure forces a connected
+  half-faulty cluster of size at least `d` in a graph of degree `≤ Δ` on its locations. The
+  `X̄ X̄` merge is certified in `FTQCLean.FT.SurfaceRoughWitness`, the splits and the patch
+  rotation in `FTQCLean.FT.SurfaceSplitWitness`, `FTQCLean.FT.RotationTransitions`.
 
 All certificates have the form `clusterBound V Δ d p = V / (e Δ) · (2 e Δ √p)^d / (1 - 2 e Δ √p)`;
 `clusterBound_le_uniform` bounds all of them, for patches of distance `d`, by one uniform function
 `uniformBound c Δ p d = c d³ / (e Δ) · (2 e Δ √p)^d / (1 - 2 e Δ √p)`
-(`witnessed_mergeZZ_uniform`, `witnessed_surfaceMemory_uniform` for distance-`d` merges and idle
-rounds; `Witnessed.composite` for gadgets made of several sub-gadgets), and
-`exists_distance_le_log` chooses `d = O(log (1 / η))` with `uniformBound ≤ η`. Since
-`(2 e Δ √p)^d ≤ ((2 e Δ)² p)^⌊d/2⌋` (`rate_pow_le`) these are the bounds `C (c p)^{d/2}` of the
-text.
+(`witnessed_mergeZZ_uniform` for distance-`d` merges), and `exists_distance_le_log` chooses
+`d = O(log (1 / η))` with `uniformBound ≤ η`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 2026 draft,
 §17.3.5 ("Threshold with Surface Codes"), with §17.2.3, §17.3.3 and Definition 14.1.
@@ -127,12 +116,6 @@ theorem mono {R R' : Finset Loc} {E E' : Ω → Prop} {b b' : ℝ} (h : Witnesse
     (hR : R ⊆ R') (hE : ∀ ω, E' ω → E ω) (hb : b ≤ b') : Witnessed path ρ R' E' b' := by
   obtain ⟨F, hF, hw, he⟩ := h
   exact ⟨F, fun f hf => (hF f hf).trans hR, fun ω hω => hw ω (hE ω hω), he.trans hb⟩
-
-/-- Weights of witnessed events are nonnegative. -/
-theorem nonneg (hρ : ∀ l, 0 ≤ ρ l) {R : Finset Loc} {E : Ω → Prop} {b : ℝ}
-    (h : Witnessed path ρ R E b) : 0 ≤ b := by
-  obtain ⟨F, -, -, he⟩ := h
-  exact (BadFamily.enumerator_nonneg F hρ).trans he
 
 /-- The impossible event has weight `0`. -/
 theorem bot (R : Finset Loc) : Witnessed path ρ R (fun _ => False) 0 :=
@@ -387,47 +370,6 @@ theorem Witnessed.ofCluster {S : Type*} [Fintype S] [DecidableEq S] (emb : S ↪
 
 /-! ### Certificates imported from the library -/
 
-open Matrix in
-/-- **Decoded spacetime memory (imported).** Any spacetime decoding problem packaged as an
-`AFT.AFTModel`, decoded by a cluster-halving decoder (every minimum-weight decoder is one,
-`Decoder.IsMinWeight.isClusterHalving`): the logical failure on the local fault set is witnessed
-with weight `clusterBound |ι| Δ d_eff p`. The cluster witness is
-`AFT.AFTModel.exists_halfFaulty_cluster_of_fail`. -/
-theorem witnessed_aftModel {Con Obs ι : Type*} [Fintype Con] [Fintype Obs] [Fintype ι]
-    [DecidableEq ι] (M : AFT.AFTModel Con Obs ι) {dec : Decoder M.problem}
-    (hdec : dec.IsClusterHalving) (emb : ι ↪ Loc) {p : ℝ} (hp : 0 ≤ p)
-    (hr : 2 * Real.exp 1 * M.Δ * Real.sqrt p < 1) (loc : Ω → Finset ι)
-    (hloc : ∀ ω, (loc ω).map emb ⊆ path ω) :
-    Witnessed path (fun _ => p) (univ.map emb)
-      (fun ω => M.problem.L *ᵥ (F2.indicator (loc ω) +
-        dec.decode (M.problem.H *ᵥ F2.indicator (loc ω))) ≠ 0)
-      (clusterBound (Fintype.card ι) M.Δ M.effDist p) := by
-  classical
-  exact Witnessed.ofCluster emb M.problem.adjGraph M.degree_le M.hΔ_pos M.effDist_pos hp hr loc hloc
-    fun ω hω => by
-      obtain ⟨C, hdC, -, hC, hhalf⟩ := M.exists_halfFaulty_cluster_of_fail hdec hω
-      exact ⟨C, hdC, hC, by rwa [F2.support_indicator] at hhalf⟩
-
-open Matrix in
-/-- **Idle rounds of a planar surface-code patch (imported).** `T` noisy rounds of syndrome
-extraction on `surfaceCode m` (the phenomenological detector error model
-`AFT.surfaceCodeAFTDem m T`), decoded by a cluster-halving decoder, fail with weight
-`clusterBound V 52 (m + 1) p`, `V ≤ (T + 1) (4 ((m + 1)² + m²) - 1)` the number of fault
-mechanisms (`AFT.surfaceCode_aft_threshold`). -/
-theorem witnessed_surfaceMemory (m T : ℕ) {dec : Decoder (AFT.surfaceCodeAFTDem m T)}
-    (hdec : dec.IsClusterHalving) (emb : (AFT.surfaceCodePhenomFaultModel m T).Mech ↪ Loc)
-    {p : ℝ} (hp : 0 ≤ p) (hr : 2 * Real.exp 1 * 52 * Real.sqrt p < 1)
-    (loc : Ω → Finset (AFT.surfaceCodePhenomFaultModel m T).Mech)
-    (hloc : ∀ ω, (loc ω).map emb ⊆ path ω) :
-    Witnessed path (fun _ => p) (univ.map emb)
-      (fun ω => (AFT.surfaceCodeAFTDem m T).L *ᵥ (F2.indicator (loc ω) +
-        dec.decode ((AFT.surfaceCodeAFTDem m T).H *ᵥ F2.indicator (loc ω))) ≠ 0)
-      (clusterBound (Fintype.card (AFT.surfaceCodePhenomFaultModel m T).Mech) 52 (m + 1) p) := by
-  have h := witnessed_aftModel (AFT.surfaceCodeAFTModel m T) (dec := dec) hdec emb hp
-    (by simpa [AFT.surfaceCodeAFTModel] using hr) loc hloc
-  rw [AFT.surfaceCodeAFTModel_effDist] at h
-  exact h
-
 open LatticeSurgery.Seam.Time.Detector in
 open scoped Classical in
 /-- The failure event of a `Z̄ Z̄` merge whose local fault set on run `ω` is `loc ω`: some
@@ -467,30 +409,6 @@ theorem witnessed_mergeZZ (alg : Selection) (m T : ℕ) (emb : Slot m T ↪ Loc)
   obtain ⟨C, size, conn, half⟩ := wit
   rw [pack_history, F2.support_indicator] at half
   exact ⟨C, size, conn, half⟩
-
-open Toric.Extraction in
-/-- **Circuit-level toric memory (imported).** For a labelled fault assignment `A ω` of the
-toric extraction circuit whose occupied charged locations are faulty in the global path, the event
-that the reference minimum-cost estimate leaves a logical error
-(`Toric.Extraction.CircuitLogicalFailure`, bounded by
-`Toric.Extraction.circuitFailureMass_le`) is witnessed with weight
-`clusterBound |ChargedLocation L T| 115200 L p`. The cluster witness is
-`Toric.Extraction.exists_connected_circuit_witness`. -/
-theorem witnessed_toricMemory {L : ℕ} (hL : 2 ≤ L) (T : ℕ) (emb : ChargedLocation L T ↪ Loc)
-    {p : ℝ} (hp : 0 ≤ p) (hr : 2 * Real.exp 1 * 115200 * Real.sqrt p < 1)
-    (A : Ω → FaultAssignment L T) (hA : ∀ ω, (occupiedSites (A ω)).map emb ⊆ path ω) :
-    Witnessed path (fun _ => p) (univ.map emb)
-      (fun ω => CircuitLogicalFailure hL (A ω)
-        (referenceEstimate hL T (records hL (assignedRounds (A ω)) 1)))
-      (clusterBound (Fintype.card (ChargedLocation L T)) 115200 L p) := by
-  classical
-  refine Witnessed.ofCluster (Δ := 115200) emb (detectorOverlap hL T)
-    (detectorOverlap_degree_le hL) (by decide) (by omega) hp (by exact_mod_cast hr)
-    (fun ω => occupiedSites (A ω)) hA fun ω fail => ?_
-  obtain ⟨fit, minimum⟩ := referenceEstimate_spec hL (A ω)
-  obtain ⟨C, conn, _, _, _, large, half⟩ := exists_connected_circuit_witness hL _ _ fit.symm
-    (fun F eq => minimum F (eq.trans fit)) fail
-  exact ⟨C, large, conn, by simpa only [occupied_inter] using half⟩
 
 end Cluster
 
@@ -565,22 +483,6 @@ theorem mergeZZ_card_le (d : ℕ) (hd : 1 ≤ d) :
       ≤ ((12 * (d - 1 + 1) * (d - 1 + 1) ^ 2 : ℕ) : ℝ) := by exact_mod_cast h
     _ = 12 * (d : ℝ) ^ 3 := by rw [e]; push_cast; ring
 
-/-- `d` idle rounds of a distance-`d` planar patch (`m = T = d - 1`) have at most `8 d³` fault
-mechanisms. -/
-theorem surfaceMemory_card_le (d : ℕ) (hd : 1 ≤ d) :
-    (Fintype.card (AFT.surfaceCodePhenomFaultModel (d - 1) (d - 1)).Mech : ℝ) ≤
-      8 * (d : ℝ) ^ 3 := by
-  have h := AFT.card_surfaceCodePhenomFaultModel_le (d - 1) (d - 1)
-  have e : d - 1 + 1 = d := Nat.sub_add_cancel hd
-  rw [e] at h
-  have h2 : 4 * (d ^ 2 + (d - 1) ^ 2) - 1 ≤ 8 * d ^ 2 := by
-    have : (d - 1) ^ 2 ≤ d ^ 2 := Nat.pow_le_pow_left (Nat.sub_le d 1) 2
-    omega
-  have h3 : d * (4 * (d ^ 2 + (d - 1) ^ 2) - 1) ≤ 8 * d ^ 3 := by
-    calc d * (4 * (d ^ 2 + (d - 1) ^ 2) - 1) ≤ d * (8 * d ^ 2) := Nat.mul_le_mul_left d h2
-      _ = 8 * d ^ 3 := by ring
-  exact_mod_cast h.trans h3
-
 section Instances
 
 variable {Loc : Type*} {Ω : Type*} {path : Ω → Finset Loc}
@@ -607,115 +509,7 @@ theorem witnessed_mergeZZ_uniform (alg : Selection) {d : ℕ} (hd : 1 ≤ d)
   refine h.mono subset_rfl (fun _ h => h) (clusterBound_le_uniform (by positivity)
     (hcard.trans (by gcongr)) (by norm_num) hΔ hd hr)
 
-open Matrix in
-/-- **`d` idle rounds of a distance-`d` patch have the uniform bound.** The imported certificate
-`witnessed_surfaceMemory` with `m = T = d - 1` is at most `uniformBound c Δ p d` for every
-`Δ ≥ 52` and `c ≥ 8`. -/
-theorem witnessed_surfaceMemory_uniform {d : ℕ} (hd : 1 ≤ d)
-    {dec : Decoder (AFT.surfaceCodeAFTDem (d - 1) (d - 1))} (hdec : dec.IsClusterHalving)
-    (emb : (AFT.surfaceCodePhenomFaultModel (d - 1) (d - 1)).Mech ↪ Loc) {Δ : ℕ} (hΔ : 52 ≤ Δ)
-    {c : ℝ} (hc : 8 ≤ c) {p : ℝ} (hp : 0 ≤ p) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1)
-    (loc : Ω → Finset (AFT.surfaceCodePhenomFaultModel (d - 1) (d - 1)).Mech)
-    (hloc : ∀ ω, (loc ω).map emb ⊆ path ω) :
-    Witnessed path (fun _ => p) (univ.map emb)
-      (fun ω => (AFT.surfaceCodeAFTDem (d - 1) (d - 1)).L *ᵥ (F2.indicator (loc ω) +
-        dec.decode ((AFT.surfaceCodeAFTDem (d - 1) (d - 1)).H *ᵥ F2.indicator (loc ω))) ≠ 0)
-      (uniformBound c Δ p d) := by
-  have h := witnessed_surfaceMemory (path := path) (d - 1) (d - 1) hdec emb hp
-    (by exact_mod_cast rate_le_of_le hΔ hr) loc hloc
-  have hb : clusterBound (Fintype.card (AFT.surfaceCodePhenomFaultModel (d - 1) (d - 1)).Mech)
-      52 (d - 1 + 1) p ≤ uniformBound c Δ p d := by
-    rw [Nat.sub_add_cancel hd]
-    exact clusterBound_le_uniform (by positivity)
-      ((surfaceMemory_card_le d hd).trans (by gcongr)) (by norm_num) hΔ hd hr
-  exact h.mono subset_rfl (fun _ h => h) hb
-
-/-- **Composite gadgets.** A gadget made of `n` sub-gadgets (a lattice-surgery `CNOT`: a
-`Z̄ Z̄` merge, an `X̄ X̄` merge, the splits and idle rounds; a patch rotation: four merges and
-splits, Fig. 17.24; a distillation round: the `CNOT`s of the 15-qubit encoder), each witnessed
-with weight `β`, fails with weight `n β`. -/
-theorem Witnessed.composite [DecidableEq Loc] {ρ : Loc → ℝ} (hρ : ∀ l, 0 ≤ ρ l) {n : ℕ}
-    {R : Fin n → Finset Loc} {E : Fin n → Ω → Prop} {β : ℝ}
-    (h : ∀ i, Witnessed path ρ (R i) (E i) β) :
-    Witnessed path ρ (univ.biUnion R) (fun ω => ∃ i, E i ω) (n * β) := by
-  have h' := Witnessed.biUnion hρ univ fun i _ => h i
-  rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at h'
-  exact h'.mono subset_rfl (fun ω ⟨i, hi⟩ => ⟨i, mem_univ _, hi⟩) le_rfl
-
 end Instances
-
-/-- `(2 e Δ √p)^d ≤ ((2 e Δ)² p)^⌊d / 2⌋`: the gadget bounds are `C (c p)^{d/2}` with
-`c = (2 e Δ)²`. -/
-theorem rate_pow_le {Δ d : ℕ} {p : ℝ} (hp : 0 ≤ p) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p ≤ 1) :
-    (2 * Real.exp 1 * Δ * Real.sqrt p) ^ d ≤ ((2 * Real.exp 1 * Δ) ^ 2 * p) ^ (d / 2) := by
-  have h0 : 0 ≤ 2 * Real.exp 1 * Δ * Real.sqrt p := by positivity
-  calc (2 * Real.exp 1 * Δ * Real.sqrt p) ^ d
-      ≤ (2 * Real.exp 1 * Δ * Real.sqrt p) ^ (2 * (d / 2)) :=
-        pow_le_pow_of_le_one h0 hr (Nat.mul_div_le d 2)
-    _ = ((2 * Real.exp 1 * Δ) ^ 2 * p) ^ (d / 2) := by
-        rw [pow_mul, mul_pow, Real.sq_sqrt hp]
-
-/-- **Choosing the distance: `d = O(log (1 / η))`.** For `0 ≤ c`, `0 < ρ < 1` and `η > 0` there
-is a distance `d ≥ 1` with `c d³ ρ^d ≤ η` and `d ≤ max 1 ((2 / s) log (48 c / (s³ η)) + 1)`,
-where `s = log (1 / ρ)`. -/
-theorem exists_distance_le_log {c ρ η : ℝ} (hc : 0 ≤ c) (hρ0 : 0 < ρ) (hρ1 : ρ < 1)
-    (hη : 0 < η) :
-    ∃ d : ℕ, 1 ≤ d ∧ c * (d : ℝ) ^ 3 * ρ ^ d ≤ η ∧
-      (d : ℝ) ≤ max 1 (2 / Real.log ρ⁻¹ * Real.log (48 * c / (Real.log ρ⁻¹ ^ 3 * η)) + 1) := by
-  set s := Real.log ρ⁻¹ with hs
-  have hs0 : 0 < s := Real.log_pos ((one_lt_inv₀ hρ0).mpr hρ1)
-  set K := 48 * c / (s ^ 3 * η) with hK
-  set x := 2 / s * Real.log K with hx
-  refine ⟨max 1 ⌈x⌉₊, le_max_left _ _, ?_, ?_⟩
-  · set d := max 1 ⌈x⌉₊
-    have hd : x ≤ d := (Nat.le_ceil x).trans (by exact_mod_cast le_max_right _ _)
-    -- `d³ ≤ 48 / s³ · exp (s d / 2)` from `y³ / 3! ≤ exp y`
-    have hcube : (d : ℝ) ^ 3 ≤ 48 / s ^ 3 * Real.exp (s * d / 2) := by
-      have h := Real.pow_div_factorial_le_exp (x := s * d / 2) (by positivity) 3
-      have hf : ((3 : ℕ).factorial : ℝ) = 6 := by norm_num [Nat.factorial]
-      rw [hf, div_le_iff₀ (by norm_num)] at h
-      rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
-      nlinarith [h]
-    have hρd : ρ ^ d = Real.exp (-(s * d)) := by
-      have hsl : s = -Real.log ρ := by rw [hs, Real.log_inv]
-      rw [hsl, show -(-Real.log ρ * d) = d * Real.log ρ by ring, Real.exp_natCast_mul,
-        Real.exp_log hρ0]
-    have hexp : Real.exp (s * d / 2) * Real.exp (-(s * d)) = Real.exp (-(s * d / 2)) := by
-      rw [← Real.exp_add]; ring_nf
-    have hmain : c * (d : ℝ) ^ 3 * ρ ^ d ≤ c * (48 / s ^ 3) * Real.exp (-(s * d / 2)) := by
-      rw [hρd, ← hexp]
-      have := mul_le_mul_of_nonneg_left hcube hc
-      have h2 : 0 ≤ Real.exp (-(s * d)) := (Real.exp_pos _).le
-      calc c * (d : ℝ) ^ 3 * Real.exp (-(s * d))
-          ≤ c * (48 / s ^ 3 * Real.exp (s * d / 2)) * Real.exp (-(s * d)) :=
-            mul_le_mul_of_nonneg_right this h2
-        _ = _ := by ring
-    refine hmain.trans ?_
-    rcases hc.eq_or_lt with hc0 | hc0
-    · rw [← hc0]; simp [hη.le]
-    · have hK0 : 0 < K := by positivity
-      have hKe : c * (48 / s ^ 3) = K * η := by
-        rw [hK]; field_simp
-      rw [hKe]
-      have hlog : Real.log K ≤ s * d / 2 := by
-        have : Real.log K = s * x / 2 := by rw [hx]; field_simp
-        rw [this]
-        have := mul_le_mul_of_nonneg_left hd hs0.le
-        linarith
-      have : K * Real.exp (-(s * d / 2)) ≤ 1 := by
-        rw [Real.exp_neg, mul_inv_le_iff₀ (Real.exp_pos _)]
-        calc K = Real.exp (Real.log K) := (Real.exp_log hK0).symm
-          _ ≤ Real.exp (s * d / 2) := Real.exp_le_exp.mpr hlog
-          _ = 1 * Real.exp (s * d / 2) := (one_mul _).symm
-      calc K * η * Real.exp (-(s * ↑d / 2)) = η * (K * Real.exp (-(s * d / 2))) := by ring
-        _ ≤ η * 1 := mul_le_mul_of_nonneg_left this hη.le
-        _ = η := mul_one η
-  · push_cast
-    refine max_le (le_max_left _ _) ?_
-    rcases le_or_gt x 0 with hx0 | hx0
-    · rw [Nat.ceil_eq_zero.mpr hx0]
-      simp
-    · exact le_max_of_le_right (Nat.ceil_lt_add_one hx0.le).le
 
 end Uniform
 

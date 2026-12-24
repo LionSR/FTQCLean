@@ -7,58 +7,41 @@ import FTQCLean.FT.Assumptions.NonMarkovianOverhead
 import Mathlib.Topology.MetricSpace.Sequences
 
 /-!
-# Non-Markovian error models, time-ordered exponentials and Lemma 15.6 in the limit
+# Time-ordered exponentials, and Lemma 15.6 at a fine time step
 
 `FTQCLean.FT.Assumptions.NonMarkovian` proves Lemma 15.6 at a fixed fine time step, for given
-interaction factors. This file adds the error model of Definition 15.2, the time-ordered
-exponential and the Lie-Trotter formula (15.43), the passage to the limit `Δ → 0` in Lemma 15.6,
-and the purified coherent error model of eqs. (15.33)-(15.38).
+interaction factors. This file defines the time-ordered exponential of a continuous generator, by
+the products of eq. (15.43), and proves the Lie-Trotter formula, the bound on the fault-path
+operators of the fine-grained evolution, and the statements on purified coherent errors of
+eqs. (15.33)-(15.38). The error model of Definition 15.2 is `HamNoise.HamModel`
+(`FTQCLean.FT.Noise.Hamiltonian`).
 
-1. **Definition 15.2** (`NonMarkovianModel.Model`): `H = H_S + H_B + ∑_T H_T` on the computer
-   qubits `Q` and a finite-dimensional bath `B`, with `H_S` a system operator, `H_B` a bath operator
-   and `H_T` acting on the qubits of `T` and the bath (`ActsOn`), all possibly time-dependent;
-   `t`-locality (`Model.IsLocal`), the noise strength (`Model.strengthAt`) and the restriction of
-   multi-qubit terms to gate locations (`Model.IsGateLocal`) for the 2- and 3-local extensions.
-2. **Time-ordered exponentials** (eq. (15.43)): in a Banach algebra, the Riemann products
+1. **Time-ordered exponentials** (eq. (15.43)): in a Banach algebra, the Riemann products
    `∏_{j<N} e^{-i (T/N) H(jT/N)}` (later factors to the left) of a continuous generator form a
    Cauchy sequence (`cauchySeq_riemann`, from the refinement estimate
    `norm_riemann_sub_riemann_mul_le`); their limit is `timeOrderedExp H T`, equal to `e^{-iTh}`
    for a constant generator.
-3. **The Lie-Trotter formula** (eq. (15.43)): `‖e^x e^y - e^{x+y}‖ ≤ (‖x‖+‖y‖)² e^{‖x‖+‖y‖}`, and
+2. **The Lie-Trotter formula** (eq. (15.43)): `‖e^x e^y - e^{x+y}‖ ≤ (‖x‖+‖y‖)² e^{‖x‖+‖y‖}`, and
    for continuous terms `h_i` the split products `∏_j ∏_i e^{-iΔ h_i(jΔ)}` converge to
    `timeOrderedExp (∑ h_i)` (`tendsto_splitRiemann`).
-4. **Lemma 15.6 in the limit**: in a finite-dimensional C⋆-algebra, the fine-grained evolution
-   with `K` steps per unit time is the split Riemann product (`fineEvolution_apply`), its fault-path
-   operators `W_{Ω,1/K}` are locally bounded with the rates `m_L η e^{η/K}`
-   (`isLocallyBounded_fineW`), and a subsequence converges to operators `W_Ω` with
-   `∑_Ω W_Ω = 𝒯 exp (-i ∫ H)` that are locally bounded with the rates `m_L η`
-   (`exists_faultPathExpansion`; for a model of Definition 15.2,
-   `Model.exists_faultPathExpansion`).
-5. **Purified coherent errors** (eqs. (15.33)-(15.38)): `‖V U† - I‖ ≤ ‖V - U‖` for a unitary `U`,
+3. **Lemma 15.6 at a fine time step**: in a C⋆-algebra, the fine-grained evolution with `K` steps
+   per unit time is the split Riemann product (`fineEvolution_apply`), and its fault-path operators
+   `W_{Ω,1/K}` are locally bounded with the rates `m_L η e^{η/K}` (`isLocallyBounded_fineW`), `m_L`
+   the number of (time step, term) pairs of the location `L`. The limit `K → ∞` is taken in
+   `FTQCLean.FT.Assumptions.NonMarkovianLimit`.
+4. **Purified coherent errors** (eqs. (15.33)-(15.38)): `‖V U† - I‖ ≤ ‖V - U‖` for a unitary `U`,
    the faulty (non-identity Pauli) part of a near-identity operator has norm at most `3 ‖M - I‖`,
    and the Pauli fault-path operators of a circuit of purified noisy locations are locally bounded
    with the rate `3 ε` (`isLocallyBounded_purified`).
 
-## Remarks on the book
-
-* The book takes `W_Ω = lim_{Δ→0} W_{Ω,Δ}` without showing that the limit exists. Here the limit
-  is taken along a subsequence, which exists by compactness of the bounded family
-  `(W_{Ω,Δ})_Ω` in finite dimension; this suffices for eqs. (15.39) and (15.42).
-* The noise strength bounds every term `H_T`; for a `1`-local model the rate of a location is
-  `m_L η` with `m_L` its number of (time step, qubit) pairs, which is the `m p` of eq. (15.40).
-
-Not formalized: infinite-dimensional baths, discontinuous Hamiltonians (the book's parenthetical
-remark after eq. (15.43)), Stinespring continuity (the existence of purifications within `ε`,
-eq. (15.33), is a hypothesis), and the identification of the limit operators `W_Ω` with the ideal
-evolution outside `Ω` (stated for each `W_{Ω,Δ}` in `FTQCLean.FT.Assumptions.NonMarkovian`).
+Not formalized here: Stinespring continuity (the existence of purifications within `ε`, eq. (15.33),
+is a hypothesis).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
-Section 15.8.2 (eqs. (15.33)-(15.38)), Section 15.8.3 (Definition 15.2, Lemma 15.6, eqs.
-(15.39)-(15.58)).
+Section 15.8.2 (eqs. (15.33)-(15.38)), Section 15.8.3 (Lemma 15.6, eqs. (15.39)-(15.58)).
 
 ## Main definitions
 
-* `NonMarkovianModel.Model`: Definition 15.2.
 * `NonMarkovianModel.tprod`, `NonMarkovianModel.riemann`, `NonMarkovianModel.timeOrderedExp`,
   `NonMarkovianModel.splitRiemann`: time-ordered products and exponentials.
 * `NonMarkovianModel.fineEvolution`, `NonMarkovianModel.fineW`: the fine-grained evolution and
@@ -67,14 +50,11 @@ Section 15.8.2 (eqs. (15.33)-(15.38)), Section 15.8.3 (Definition 15.2, Lemma 15
 
 ## Main statements
 
-* `NonMarkovianModel.commute_of_isSystemOp_of_isBathOp`,
-  `NonMarkovianModel.Model.HSB_eq_sum_singleton`.
 * `NonMarkovianModel.cauchySeq_riemann`, `NonMarkovianModel.tendsto_riemann`,
   `NonMarkovianModel.timeOrderedExp_const`.
 * `NonMarkovianModel.norm_exp_mul_exp_sub_le`, `NonMarkovianModel.norm_prod_exp_sub_exp_sum_le`,
   `NonMarkovianModel.tendsto_splitRiemann`: the Lie-Trotter formula.
-* `NonMarkovianModel.exists_faultPathExpansion`,
-  `NonMarkovianModel.Model.exists_faultPathExpansion`: Lemma 15.6 in the limit.
+* `NonMarkovianModel.isLocallyBounded_fineW`: Lemma 15.6 at a fine time step.
 * `NonMarkovianModel.isLocallyBounded_split`, `NonMarkovianModel.norm_faultPart_le`,
   `NonMarkovianModel.norm_mul_conjTranspose_sub_one_le`,
   `NonMarkovianModel.isLocallyBounded_purified`: eqs. (15.33)-(15.38).
@@ -85,118 +65,7 @@ open scoped Kronecker Matrix.Norms.L2Operator
 
 namespace NonMarkovianModel
 
-/-! ## Part 1: Definition 15.2 -/
-
-section Model
-
-variable (Q B : Type*) [Fintype Q] [DecidableEq Q] [Fintype B] [DecidableEq B]
-
-/-- The basis of the computer and its bath: a computational basis state of the qubits `Q` and a
-basis state of the bath `B`. -/
-abbrev Idx : Type _ := (Q → ZMod 2) × B
-
-variable {Q B}
-
-/-- An operator acting on the computer only: `K ⊗ I_bath`. -/
-def IsSystemOp (M : Matrix (Idx Q B) (Idx Q B) ℂ) : Prop :=
-  ∃ K : Matrix (Q → ZMod 2) (Q → ZMod 2) ℂ, M = K ⊗ₖ (1 : Matrix B B ℂ)
-
-/-- An operator acting on the bath only: `I_computer ⊗ K`. -/
-def IsBathOp (M : Matrix (Idx Q B) (Idx Q B) ℂ) : Prop :=
-  ∃ K : Matrix B B ℂ, M = (1 : Matrix (Q → ZMod 2) (Q → ZMod 2) ℂ) ⊗ₖ K
-
-/-- An operator acting on the qubits of `T` and on the bath only: its matrix elements vanish
-unless input and output agree on the qubits outside `T`, and otherwise depend only on the qubits
-of `T` and on the bath. -/
-def ActsOn (T : Finset Q) (M : Matrix (Idx Q B) (Idx Q B) ℂ) : Prop :=
-  ∃ K : Matrix ((T → ZMod 2) × B) ((T → ZMod 2) × B) ℂ, ∀ x b y b',
-    M (x, b) (y, b') =
-      if ∀ q ∉ T, x q = y q then K (fun q => x q.val, b) (fun q => y q.val, b') else 0
-
-/-- **Definition 15.2: a non-Markovian error model** `H = H_S + H_B + H_SB`, all terms possibly
-time-dependent. `HS` acts on the computer only and implements the ideal gates (measurements and
-classical processing are done coherently), `HB` acts on the bath only and may have arbitrary
-internal dynamics (the bath is a finite-dimensional quantum system here), and the system-bath
-Hamiltonian `H_SB = ∑_T H_T` is a sum of terms `H_T` acting on a nonempty set `T` of computer
-qubits and the bath. -/
-structure Model (Q B : Type*) [Fintype Q] [DecidableEq Q] [Fintype B] [DecidableEq B] where
-  /-- The system Hamiltonian. -/
-  HS : ℝ → Matrix (Idx Q B) (Idx Q B) ℂ
-  /-- The bath Hamiltonian. -/
-  HB : ℝ → Matrix (Idx Q B) (Idx Q B) ℂ
-  /-- The terms of the system-bath Hamiltonian, indexed by sets of computer qubits. -/
-  HT : Finset Q → ℝ → Matrix (Idx Q B) (Idx Q B) ℂ
-  isHermitian_HS : ∀ s, (HS s).IsHermitian
-  isHermitian_HB : ∀ s, (HB s).IsHermitian
-  isHermitian_HT : ∀ T s, (HT T s).IsHermitian
-  isSystemOp_HS : ∀ s, IsSystemOp (HS s)
-  isBathOp_HB : ∀ s, IsBathOp (HB s)
-  actsOn_HT : ∀ T s, ActsOn T (HT T s)
-  /-- A term acting on no computer qubit belongs to the bath Hamiltonian. -/
-  HT_empty : ∀ s, HT ∅ s = 0
-
-namespace Model
-
-variable (M : Model Q B)
-
-/-- The system-bath Hamiltonian `H_SB = ∑_T H_T`. -/
-def HSB (s : ℝ) : Matrix (Idx Q B) (Idx Q B) ℂ := ∑ T, M.HT T s
-
-/-- The total Hamiltonian `H = H_S + H_B + H_SB`. -/
-def H (s : ℝ) : Matrix (Idx Q B) (Idx Q B) ℂ := M.HS s + M.HB s + M.HSB s
-
-/-- The model is `t`-local: `H_SB` has no term acting on more than `t` computer qubits. -/
-def IsLocal (t : ℕ) : Prop := ∀ T s, t < #T → M.HT T s = 0
-
-/-- The noise strength at time `s`, `max_T ‖H_T(s)‖`. -/
-noncomputable def strengthAt (s : ℝ) : ℝ :=
-  (univ : Finset (Finset Q)).sup' univ_nonempty fun T => ‖M.HT T s‖
-
-/-- The 2- and 3-local extensions of Definition 15.2: the terms acting on two or more computer
-qubits act only within the gate locations `gates s` active at time `s`. -/
-def IsGateLocal (gates : ℝ → Finset (Finset Q)) : Prop :=
-  ∀ T s, 2 ≤ #T → M.HT T s ≠ 0 → ∃ g ∈ gates s, T ⊆ g
-
-theorem norm_HT_le_strengthAt (T : Finset Q) (s : ℝ) : ‖M.HT T s‖ ≤ M.strengthAt s :=
-  le_sup' (fun T => ‖M.HT T s‖) (mem_univ T)
-
-theorem isHermitian_HSB (s : ℝ) : (M.HSB s).IsHermitian := by
-  unfold HSB IsHermitian
-  rw [conjTranspose_sum]
-  exact sum_congr rfl fun T _ => M.isHermitian_HT T s
-
-theorem isHermitian_H (s : ℝ) : (M.H s).IsHermitian :=
-  ((M.isHermitian_HS s).add (M.isHermitian_HB s)).add (M.isHermitian_HSB s)
-
-/-- A `1`-local model has `H_SB = ∑_q H_{{q}}`: one term per computer qubit. -/
-theorem HSB_eq_sum_singleton {M : Model Q B} (hM : M.IsLocal 1) (s : ℝ) :
-    M.HSB s = ∑ q, M.HT {q} s := by
-  unfold HSB
-  rw [← sum_subset (subset_univ (powersetCard 1 (univ : Finset Q))) fun T _ hT => ?_,
-    powersetCard_one, sum_map]
-  · rfl
-  · rcases Nat.lt_or_ge 1 #T with h | h
-    · exact hM T s h
-    · rcases Nat.le_one_iff_eq_zero_or_eq_one.mp h with h0 | h1
-      · rw [card_eq_zero.mp h0, M.HT_empty]
-      · exact absurd (mem_powersetCard.mpr ⟨subset_univ T, h1⟩) hT
-
-end Model
-
-/-- System and bath operators commute: this is why the system evolution of a location without
-insertions of `H_SB` is its ideal unitary (Gottesman, eq. (15.55)). -/
-theorem commute_of_isSystemOp_of_isBathOp {M M' : Matrix (Idx Q B) (Idx Q B) ℂ}
-    (hM : IsSystemOp M) (hM' : IsBathOp M') : Commute M M' := by
-  obtain ⟨K, rfl⟩ := hM
-  obtain ⟨K', rfl⟩ := hM'
-  change (K ⊗ₖ 1) * (1 ⊗ₖ K') = (1 ⊗ₖ K') * (K ⊗ₖ 1)
-  rw [← mul_kronecker_mul, ← mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul, Matrix.one_mul,
-    Matrix.mul_one]
-
-end Model
-
-
-/-! ## Part 2: time-ordered exponentials -/
+/-! ## Part 1: time-ordered exponentials -/
 
 section TimeOrdered
 
@@ -552,7 +421,7 @@ theorem timeOrderedExp_const (h : A) {T : ℝ} (hT : 0 ≤ T) :
   tendsto_nhds_unique (tendsto_riemann hT continuousOn_const)
     (tendsto_atTop_of_eventually_const (i₀ := 1) fun _ hN => riemann_const h T hN)
 
-/-! ## Part 3: the Lie-Trotter formula (eq. (15.43)) -/
+/-! ## Part 2: the Lie-Trotter formula (eq. (15.43)) -/
 
 /-- **The Baker-Campbell-Hausdorff remainder at second order**:
 `‖e^x e^y - e^{x+y}‖ ≤ (‖x‖ + ‖y‖)² e^{‖x‖ + ‖y‖}`. -/
@@ -743,7 +612,7 @@ theorem ofFn_rev_prod (g : ℕ → A) : ∀ N : ℕ,
 
 end TimeOrdered
 
-/-! ## Part 4: Lemma 15.6 in the limit `Δ → 0` -/
+/-! ## Part 3: Lemma 15.6 in the limit `Δ → 0` -/
 
 section Limit
 
@@ -1027,91 +896,9 @@ omit [Nontrivial A] in
 theorem sum_fullTerms (s : ℝ) : ∑ i, fullTerms HS HB h i s = HS s + HB s + ∑ a, h a s := by
   simp [fullTerms, Fin.sum_univ_succ, add_assoc]
 
-/-- **Lemma 15.6 of Gottesman, in the limit `Δ → 0`** (eqs. (15.39)-(15.42)). Let a computation
-last `D ≥ 1` time steps under the Hamiltonian `H_S + H_B + ∑_a H_a` with continuous self-adjoint
-terms, the interaction terms bounded by the noise strength `η`, and let `cloc τ a` be the location
-of the circuit to which the term `a` belongs during the time step `τ`. Then the evolution
-`U = 𝒯 exp (-i ∫₀ᴰ H)` is a sum `∑_Ω W_Ω` over the fault paths, where `W_Ω` is the limit (along a
-subsequence of fine steps `Δ = 1 / K → 0`) of the operators `W_{Ω,Δ}` that perform the
-interaction-free evolution outside `Ω`, and the `W_Ω` are locally bounded with the rate
-`m_L η` at the location `L`, `m_L` the number of (time step, term) pairs of `L`
-(`m_L ≤ m` for `m`-qubit locations of a `1`-local model: eq. (15.42), `‖E_Ω‖ ≤ (m p) ^ |Ω|`).
-The bath is arbitrary and may have memory. -/
-theorem exists_faultPathExpansion [ProperSpace A] {Loc : Type*} [Fintype Loc] [DecidableEq Loc]
-    (cloc : ℕ → Fin (r + 1) → Loc) {D : ℕ} (hD : 1 ≤ D)
-    (hHS : ∀ s, IsSelfAdjoint (HS s)) (hHB : ∀ s, IsSelfAdjoint (HB s))
-    (hh : ∀ a s, IsSelfAdjoint (h a s)) (hcS : ContinuousOn HS (Set.Icc 0 (D : ℝ)))
-    (hcB : ContinuousOn HB (Set.Icc 0 (D : ℝ))) (hch : ∀ a, ContinuousOn (h a) (Set.Icc 0 (D : ℝ)))
-    {η : ℝ} (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) D, ‖h a s‖ ≤ η) :
-    ∃ W : Finset Loc → A, ∃ φ : ℕ → ℕ, StrictMono φ ∧
-      (∀ Ω, Filter.Tendsto (fun n => fineW HS HB h cloc D (φ n + 1) Ω) Filter.atTop
-        (nhds (W Ω))) ∧
-      ∑ Ω, W Ω = timeOrderedExp (fun s => HS s + HB s + ∑ a, h a s) D ∧
-      IsLocallyBounded W fun L => locCount cloc D L * η := by
-  have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, by positivity⟩)
-  set u : ℕ → Finset Loc → A := fun n Ω => fineW HS HB h cloc D (n + 1) Ω with hu
-  set B : Finset Loc → ℝ := fun Ω => ∏ L ∈ Ω, (locCount cloc D L * η * Real.exp η) with hB
-  have hB0 : ∀ Ω, 0 ≤ B Ω := fun Ω => prod_nonneg fun L _ => by positivity
-  have hfine := fun n : ℕ => isLocallyBounded_fineW HS HB h cloc hD (Nat.succ_pos n) hHS hHB hh hη
-  have hbound : ∀ n Ω, ‖u n Ω‖ ≤ B Ω := by
-    intro n Ω
-    have hM : ∀ y, ‖fineEvolution (r := r) HS HB D (n + 1) y‖ ≤ ∏ k, ‖y k‖ :=
-      FaultPathExpansion.norm_interleavedProduct_le fun k => norm_fineG_le HS HB hHS hHB k
-    refine (FaultPathExpansion.norm_fineWeight_le _ hM _ _ (fun k => norm_stepExp_le_one (hh _ _) _)
-      Ω).trans (prod_le_prod₀ (fun L _ => sum_nonneg fun _ _ => norm_nonneg _) fun L _ => ?_)
-    refine (sum_fineX_sub_one_le h cloc hD (Nat.succ_pos n) hη L).trans ?_
-    have h1 : η / ((n + 1 : ℕ) : ℝ) ≤ η := div_le_self hη0 (by exact_mod_cast Nat.succ_pos n)
-    gcongr
-  set R := ∑ Ω, B Ω
-  have hR0 : 0 ≤ R := sum_nonneg fun Ω _ => hB0 Ω
-  have hmem : ∀ n, u n ∈ Metric.closedBall (0 : Finset Loc → A) R := by
-    intro n
-    rw [mem_closedBall_zero_iff, pi_norm_le_iff_of_nonneg hR0]
-    exact fun Ω => (hbound n Ω).trans (single_le_sum (fun Ω _ => hB0 Ω) (mem_univ Ω))
-  obtain ⟨W, -, φ, hφ, hlim⟩ := tendsto_subseq_of_bounded Metric.isBounded_closedBall hmem
-  have hcoord : ∀ Ω, Filter.Tendsto (fun n => u (φ n) Ω) Filter.atTop (nhds (W Ω)) :=
-    fun Ω => tendsto_pi_nhds.mp hlim Ω
-  refine ⟨W, φ, hφ, hcoord, ?_, fun S => ?_⟩
-  · have h1 : Filter.Tendsto (fun n => ∑ Ω, u (φ n) Ω) Filter.atTop (nhds (∑ Ω, W Ω)) :=
-      tendsto_finsetSum _ fun Ω _ => hcoord Ω
-    have hDφ : Filter.Tendsto (fun n => D * (φ n + 1)) Filter.atTop Filter.atTop := by
-      refine Filter.tendsto_atTop_mono (fun n => ?_)
-        ((hφ.tendsto_atTop).comp (Filter.tendsto_id))
-      simp only [Function.comp_apply, id]
-      nlinarith
-    have h2 := (tendsto_splitRiemann (Nat.cast_nonneg D)
-      (continuousOn_fullTerms HS HB h hcS hcB hch)).comp hDφ
-    have h3 : (fun n => ∑ Ω, u (φ n) Ω) =
-        (splitRiemann (fullTerms HS HB h) D) ∘ fun n => D * (φ n + 1) := by
-      funext n
-      exact (hfine (φ n)).1
-    rw [h3] at h1
-    rw [tendsto_nhds_unique h1 h2]
-    congr 1
-    funext s
-    exact sum_fullTerms HS HB h s
-  · have hf : Filter.Tendsto (fun n => ‖∑ Ω with S ⊆ Ω, u (φ n) Ω‖) Filter.atTop
-        (nhds ‖∑ Ω with S ⊆ Ω, W Ω‖) :=
-      (tendsto_finsetSum _ fun Ω _ => hcoord Ω).norm
-    have hexp : ∀ L : Loc, Filter.Tendsto (fun n : ℕ => locCount cloc D L * η *
-        Real.exp (η / ((φ n + 1 : ℕ) : ℝ))) Filter.atTop (nhds (locCount cloc D L * η)) := by
-      intro L
-      have hinv : Filter.Tendsto (fun n : ℕ => η / ((φ n + 1 : ℕ) : ℝ)) Filter.atTop (nhds 0) := by
-        have h1 := (tendsto_one_div_add_atTop_nhds_zero_nat.comp hφ.tendsto_atTop).const_mul η
-        rw [mul_zero] at h1
-        refine h1.congr fun n => ?_
-        simp only [Function.comp_apply, Nat.cast_add, Nat.cast_one]
-        ring
-      have h2 := ((Real.continuous_exp.tendsto 0).comp hinv).const_mul (locCount cloc D L * η)
-      rw [Real.exp_zero, mul_one] at h2
-      exact h2
-    have hg := tendsto_finsetProd S fun L _ => hexp L
-    refine le_of_tendsto_of_tendsto' hf hg fun n => ?_
-    exact (hfine (φ n)).2 S
-
 end Limit
 
-/-! ## Part 5: purified coherent errors (eqs. (15.33)-(15.38)) -/
+/-! ## Part 4: purified coherent errors (eqs. (15.33)-(15.38)) -/
 
 section Purification
 
@@ -1236,61 +1023,5 @@ theorem isLocallyBounded_purified {A : Type*} [NormedRing A] [NormedAlgebra ℂ 
         exact (norm_mul_conjTranspose_sub_one_le (hU j)).trans (hε j)
 
 end Purification
-
-/-! ## Part 6: Lemma 15.6 for the error models of Definition 15.2 -/
-
-section ModelLimit
-
-variable {Q B : Type*} [Fintype Q] [DecidableEq Q] [Fintype B] [DecidableEq B] [Nonempty B]
-
-/-- **Lemma 15.6 for a `1`-local non-Markovian error model** (Definition 15.2, eqs.
-(15.39)-(15.42)). Let the Hamiltonian terms be continuous, the noise strength at most `η` during
-the `D ≥ 1` time steps of the computation, and let `cloc τ q` be the location of the circuit that
-contains the qubit `q` at the time step `τ`. Then the evolution `U = 𝒯 exp (-i ∫₀ᴰ H)` of computer
-and bath is `∑_Ω W_Ω` with fault-path operators locally bounded with the rate `m_L η` at the
-location `L`, `m_L` the number of (time step, qubit) pairs of `L`; for locations on at most `m`
-qubits lasting one time step, `m_L ≤ m` and this is eq. (15.42), `‖E_Ω‖ ≤ (m η) ^ |Ω|`. -/
-theorem Model.exists_faultPathExpansion (M : Model Q B) (hM : M.IsLocal 1) {D : ℕ} (hD : 1 ≤ D)
-    (hcS : ContinuousOn M.HS (Set.Icc 0 (D : ℝ))) (hcB : ContinuousOn M.HB (Set.Icc 0 (D : ℝ)))
-    (hcT : ∀ T, ContinuousOn (M.HT T) (Set.Icc 0 (D : ℝ))) {η : ℝ}
-    (hη : ∀ s ∈ Set.Icc (0 : ℝ) D, M.strengthAt s ≤ η) {Loc : Type*} [Fintype Loc]
-    [DecidableEq Loc] (cloc : ℕ → Q → Loc) {r : ℕ} (hQ : Fintype.card Q = r + 1) :
-    ∃ W : Finset Loc → Matrix (Idx Q B) (Idx Q B) ℂ,
-      ∑ Ω, W Ω = timeOrderedExp M.H D ∧
-      IsLocallyBounded W fun L =>
-        #((range D ×ˢ (univ : Finset Q)).filter fun p => cloc p.1 p.2 = L) * η := by
-  let e : Q ≃ Fin (r + 1) := (Fintype.equivFin Q).trans (finCongr hQ)
-  have hsa : ∀ (X : ℝ → Matrix (Idx Q B) (Idx Q B) ℂ), (∀ s, (X s).IsHermitian) →
-      ∀ s, IsSelfAdjoint (X s) := fun X hX s => hX s
-  obtain ⟨W, -, -, -, hsum, hW⟩ := NonMarkovianModel.exists_faultPathExpansion M.HS M.HB
-    (fun a => M.HT {e.symm a}) (fun τ a => cloc τ (e.symm a)) hD
-    (hsa _ M.isHermitian_HS) (hsa _ M.isHermitian_HB)
-    (fun a s => M.isHermitian_HT _ s) hcS hcB (fun a => hcT _)
-    (fun a s hs => (M.norm_HT_le_strengthAt _ s).trans (hη s hs))
-  refine ⟨W, ?_, ?_⟩
-  · rw [hsum]
-    congr 1
-    funext s
-    rw [Model.H, Model.HSB_eq_sum_singleton hM s]
-    congr 1
-    exact (Equiv.sum_comp e.symm fun q => M.HT {q} s)
-  · intro S
-    refine (hW S).trans (le_of_eq (prod_congr rfl fun L _ => ?_))
-    dsimp only
-    unfold locCount
-    congr 2
-    refine card_nbij' (fun p => (p.1, e.symm p.2)) (fun p => (p.1, e p.2)) ?_ ?_ ?_ ?_
-    · intro p hp
-      simp only [coe_filter, mem_product, mem_range, mem_univ, and_true, Set.mem_ofPred_eq] at hp ⊢
-      exact hp
-    · intro p hp
-      simp only [coe_filter, mem_product, mem_range, mem_univ, and_true, Set.mem_ofPred_eq] at hp ⊢
-      simpa using hp
-    · intro p _
-      simp
-    · intro p _
-      simp
-
-end ModelLimit
 
 end NonMarkovianModel

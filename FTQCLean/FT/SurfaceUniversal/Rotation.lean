@@ -10,9 +10,9 @@ import FTQCLean.FT.SurfaceUniversalLogic
 
 Gottesman, *Surviving as a Quantum Computer in a Classical World*, §17.3.4 (Hadamard by a
 transversal gate and a rotation of the patch, Fig. 17.24) and §17.3.5.
-`SurfaceComputation.hadamardStep` realizes the logical Hadamard by `SurfaceUniversal.hadT`, the
-transversal Hadamard followed by the transposition of the lattice, a relabelling that is not a
-physical operation. Physically the transposition is the rotation of the patch, a sequence of
+The operator `SurfaceUniversal.hadT`, the transversal Hadamard after the transposition of the
+lattice, is the logical Hadamard, but the transposition is a relabelling and not a physical
+operation. Physically the transposition is the rotation of the patch, a sequence of
 noisy merges and splits. The rotation is described in the library in the stabilizer formalism
 (`PatchRotation.hadamard_allL`, `PatchRotation.noisy_rotation_allL`): the output lies in the
 code, and the logical operators of the output act as the exchanged logical operators of the
@@ -28,7 +28,6 @@ input. This file makes that description sufficient for a step of the register.
   `X̄` and `Z̄` on it is a multiple of `hadT` there (the code encodes one qubit).
 * `RotatedHadamard.law`, `RotatedHadamard.step`: the gadget as a two-patch step with ideal
   operation `onL (hadT m)` and no requirement; `RotatedHadamard.witnessed_step`.
-* `RotatedHadamard.ofRelabel`: the relabelling itself is an instance (with no failure).
 
 ## Restrictions
 
@@ -221,18 +220,6 @@ noncomputable def step (R : RotatedHadamard Ω Loc path m p β) :
 theorem witnessed_step (R : RotatedHadamard Ω Loc path m p β) :
     Witnessed path (fun _ => p) R.region R.step.fails β :=
   R.witnessed
-
-/-- The relabelling `hadT m` is a gadget that never fails: the structure is inhabited, and
-`hadamardStep` is `RotatedHadamard.step` of it followed by memory. -/
-noncomputable def ofRelabel (path : Ω → Finset Loc) (m : ℕ) (p : ℝ) :
-    RotatedHadamard Ω Loc path m p 0 where
-  op _ := hadT m
-  fails _ := False
-  region := ∅
-  mem _ _ _ hψ := hadT_mem hψ
-  logX _ _ _ hψ := hadT_mulVec_logX hψ
-  logZ _ _ _ hψ := hadT_mulVec_logZ hψ
-  witnessed := Witnessed.bot ∅
 
 end RotatedHadamard
 

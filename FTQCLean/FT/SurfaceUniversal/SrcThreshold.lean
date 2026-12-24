@@ -6,33 +6,19 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.SurfaceUniversal.SrcFactory
 
 /-!
-# The threshold for words with the factories constructed
+# The threshold and the choice of distance and factory level
 
-`Src.surface_threshold_words_realized` is the threshold statement of Section 17.3.5 (in the form
-of Theorem 10.4) for the run of the compiled program of a word by the library `srcLibrary`,
-whose resets to `|T⟩` and `|Y⟩` are the factories of `SrcFactory` (raw states grown to the full
-patch, 15-to-1 and 7-to-1 rounds run by the gadgets of the library). There is an explicit
-threshold `pthSrc`; below it there are `a`, `b` such that the distance `K + 2` and the factory
-level `r` grow as `a log (N / ε) + b`.
+The arithmetic of the threshold with thirty inputs per round of distillation: the 15-to-1 round
+takes fifteen `|T⟩` and fifteen `|Y⟩` inputs, so a round of the factory of level `k + 1` fails with
+weight `3 (δ + C(30, 3) u³) + (δ + 30 u)³`.
 
-The arithmetic is that of `surface_threshold_numbers` with thirty inputs per round instead of
-fifteen: the 15-to-1 round takes fifteen `|T⟩` and fifteen `|Y⟩` inputs, so a round of the
-factory of level `k + 1` fails with weight `3 (δ + C(30, 3) u³) + (δ + 30 u)³`, and the closed
-form of `factoryBound_le` holds with `3 C(30, 3) + 4 · 30³ = 120180` in place of `14865`.
-
-**Hypothesis left (the logical Hadamard):** a family `H` of one-patch Hadamard gadgets with
-weight `cH · uniformBound` at every distance. Section 17.3.4 builds it as the transversal
-Hadamard followed by the rotation of the patch; the rotation decoder has no instance yet
-(`RotationDecoder`): its soundness asks the residual of the segments to lie in the stabilizer
-group of the stage on the whole register, and the gadget reads out only the rotated patch.
-
-**Restrictions:** phenomenological noise (data and measurement faults; noiseless Pauli
-corrections and Pauli frames, applied as Pauli operators on the patches), a perfect last round
-in every merge, reset, growth stage and readout, independent `X` and `Z` decoding by minimum
-weight decoders, operations applied one at a time with idle patches noiseless, fresh patches in
-code states, `T = m = d - 1` rounds per merge; the raw states of the factories are prepared
-exactly on the distance-`2` patch (their faults are those of the growth, `SrcLeaf`), and the
-grown state is normalized for each fault set.
+* `factoryBound30_le`: the closed form of this recursion, with `3 C(30, 3) + 4 · 30³ = 120180`.
+* `exists_distance_le_log_two`: a distance `d ≥ 2`, logarithmic in `1 / η`, with
+  `c d³ ρ^d ≤ η`.
+* `surface_threshold_numbers30`: the distance `K + 2` and the factory level `r`, with
+  `K + 2, 3 ^ r ≤ a log (N / ε) + b`, that suffice for `N` operations;
+  `surface_threshold_numbers30_sq`: the same for `k N²` operations.
+* `pthSrc`: the explicit threshold, and `round15`, `round7`: the rounds chosen once and for all.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 2026 draft,
 Section 17.3.5 (eq. (17.13), Protocol 17.7) and Theorem 10.4.
@@ -40,12 +26,71 @@ Section 17.3.5 (eq. (17.13), Protocol 17.7) and Theorem 10.4.
 
 open Finset Matrix
 
+/-- `exists_distance_le_log` with `d ≥ 2` (so that a grown patch of size `d - 1 ≥ 1` exists). -/
+theorem SurfaceComputation.exists_distance_le_log_two {c ρ η : ℝ} (hc : 0 ≤ c) (hρ0 : 0 < ρ)
+    (hρ1 : ρ < 1) (hη : 0 < η) :
+    ∃ d : ℕ, 2 ≤ d ∧ c * (d : ℝ) ^ 3 * ρ ^ d ≤ η ∧
+      (d : ℝ) ≤ max 2 (2 / Real.log ρ⁻¹ * Real.log (48 * c / (Real.log ρ⁻¹ ^ 3 * η)) + 1) := by
+  set s := Real.log ρ⁻¹ with hs
+  have hs0 : 0 < s := Real.log_pos ((one_lt_inv₀ hρ0).mpr hρ1)
+  set K := 48 * c / (s ^ 3 * η) with hK
+  set x := 2 / s * Real.log K with hx
+  refine ⟨max 2 ⌈x⌉₊, le_max_left _ _, ?_, ?_⟩
+  · set d := max 2 ⌈x⌉₊
+    have hd : x ≤ d := (Nat.le_ceil x).trans (by exact_mod_cast le_max_right _ _)
+    have hcube : (d : ℝ) ^ 3 ≤ 48 / s ^ 3 * Real.exp (s * d / 2) := by
+      have h := Real.pow_div_factorial_le_exp (x := s * d / 2) (by positivity) 3
+      have hf : ((3 : ℕ).factorial : ℝ) = 6 := by norm_num [Nat.factorial]
+      rw [hf, div_le_iff₀ (by norm_num)] at h
+      rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
+      nlinarith [h]
+    have hρd : ρ ^ d = Real.exp (-(s * d)) := by
+      have hsl : s = -Real.log ρ := by rw [hs, Real.log_inv]
+      rw [hsl, show -(-Real.log ρ * d) = d * Real.log ρ by ring, Real.exp_natCast_mul,
+        Real.exp_log hρ0]
+    have hexp : Real.exp (s * d / 2) * Real.exp (-(s * d)) = Real.exp (-(s * d / 2)) := by
+      rw [← Real.exp_add]; ring_nf
+    have hmain : c * (d : ℝ) ^ 3 * ρ ^ d ≤ c * (48 / s ^ 3) * Real.exp (-(s * d / 2)) := by
+      rw [hρd, ← hexp]
+      have := mul_le_mul_of_nonneg_left hcube hc
+      have h2 : 0 ≤ Real.exp (-(s * d)) := (Real.exp_pos _).le
+      calc c * (d : ℝ) ^ 3 * Real.exp (-(s * d))
+          ≤ c * (48 / s ^ 3 * Real.exp (s * d / 2)) * Real.exp (-(s * d)) :=
+            mul_le_mul_of_nonneg_right this h2
+        _ = _ := by ring
+    refine hmain.trans ?_
+    rcases hc.eq_or_lt with hc0 | hc0
+    · rw [← hc0]; simp [hη.le]
+    · have hK0 : 0 < K := by positivity
+      have hKe : c * (48 / s ^ 3) = K * η := by
+        rw [hK]; field_simp
+      rw [hKe]
+      have hlog : Real.log K ≤ s * d / 2 := by
+        have : Real.log K = s * x / 2 := by rw [hx]; field_simp
+        rw [this]
+        have := mul_le_mul_of_nonneg_left hd hs0.le
+        linarith
+      have : K * Real.exp (-(s * d / 2)) ≤ 1 := by
+        rw [Real.exp_neg, mul_inv_le_iff₀ (Real.exp_pos _)]
+        calc K = Real.exp (Real.log K) := (Real.exp_log hK0).symm
+          _ ≤ Real.exp (s * d / 2) := Real.exp_le_exp.mpr hlog
+          _ = 1 * Real.exp (s * d / 2) := (one_mul _).symm
+      calc K * η * Real.exp (-(s * ↑d / 2)) = η * (K * Real.exp (-(s * d / 2))) := by ring
+        _ ≤ η * 1 := mul_le_mul_of_nonneg_left this hη.le
+        _ = η := mul_one η
+  · push_cast
+    refine max_le (le_max_left _ _) ?_
+    rcases le_or_gt x 0 with hx0 | hx0
+    · rw [Nat.ceil_eq_zero.mpr hx0]
+      simp
+    · exact le_max_of_le_right (Nat.ceil_lt_add_one hx0.le).le
+
 namespace SurfaceComputation
 
 open LatticeSurgery LatticeSurgery.Seam LatticeSurgery.Seam.Time
   LatticeSurgery.Seam.Time.Detector
 
-/-- **Closed form of the factory bound with thirty inputs**: as `factoryBound_le`, with the
+/-- **Closed form of the factory bound with thirty inputs**: with the
 constant `120180 = 3 C(30, 3) + 4 · 30³`. -/
 theorem factoryBound30_le {ε₀ δ : ℝ} (hε : 0 ≤ ε₀) (hδ : 0 ≤ δ)
     (hD : 32 * 120180 * (3 * δ + 4 * δ ^ 3) ^ 2 ≤ 1) :
@@ -128,7 +173,7 @@ theorem surface_threshold_numbers30 {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p
       max (2 / s * |Real.log X| + 2) (6 * |Real.log (2 * ε₀)| / Lq + 9) := le_max_right _ _
   set η := ε / (N * M) with hηdef
   have hη : 0 < η := by positivity
-  obtain ⟨d, hd2, hdβ, hdlog⟩ := SurfaceDelivery.exists_distance_le_log_two hc' hρ0 hr hη
+  obtain ⟨d, hd2, hdβ, hdlog⟩ := exists_distance_le_log_two hc' hρ0 hr hη
   obtain ⟨K, rfl⟩ : ∃ K, d = K + 2 := ⟨d - 2, by omega⟩
   have hXY : 48 * c' / (Real.log ρ⁻¹ ^ 3 * η) = X * Y := by
     rw [hX, hYdef, hηdef, ← hs]
@@ -239,6 +284,42 @@ theorem surface_threshold_numbers30 {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p
       mul_le_mul_of_nonneg_left hslotb hNpos.le
     linarith
 
+/-- **The choice of distance and level for `k N²` operations**, with the same logarithmic growth in
+`N / ε`: a program of `N` operations on at most `N` qubits has at most `k N²` operations when the
+waiting patches are counted. -/
+theorem surface_threshold_numbers30_sq {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cR ε₀ p : ℝ} (hc : 0 ≤ c)
+    (hcR : 0 ≤ cR) (hp : 0 < p) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1)
+    (hε₀ : 0 < ε₀) (hq : 4 * 120180 * ε₀ ^ 2 < 1) {k : ℕ} (hk : 1 ≤ k) :
+    ∃ a b : ℝ, ∀ (N : ℕ) (ε : ℝ), 1 ≤ N → 0 < ε → ε ≤ 1 →
+      ∃ K r : ℕ, ((K + 2 : ℕ) : ℝ) ≤ a * Real.log (N / ε) + b ∧
+        (3 : ℝ) ^ r ≤ a * Real.log (N / ε) + b ∧
+        k * (N : ℝ) ^ 2 * (uniformBound c Δ p (K + 2) +
+          factoryBound 30 3 3 ε₀ (cR * uniformBound c Δ p (K + 2)) r) ≤ ε := by
+  obtain ⟨a, b, h⟩ := surface_threshold_numbers30 hΔ hc zero_le_one hcR hp hr hε₀ hq
+  refine ⟨2 * max a 0, b + max a 0 * Real.log k, fun N ε hN hε hε1 => ?_⟩
+  obtain ⟨K, r, hK, hr3, hb⟩ :=
+    h (k * N ^ 2) ε (one_le_mul hk (Nat.one_le_pow _ _ hN)) hε hε1
+  have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
+  have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
+  have hlog : a * Real.log ((k * N ^ 2 : ℕ) / ε) + b ≤
+      2 * max a 0 * Real.log (N / ε) + (b + max a 0 * Real.log k) := by
+    have hlε : 0 ≤ -Real.log ε := neg_nonneg.mpr (Real.log_nonpos hε.le hε1)
+    have hlk : 0 ≤ Real.log k := Real.log_nonneg (by exact_mod_cast hk)
+    have hlN : 0 ≤ Real.log N := Real.log_nonneg (by exact_mod_cast hN)
+    have e1 : Real.log ((k * N ^ 2 : ℕ) / ε) = Real.log k + 2 * Real.log N - Real.log ε := by
+      push_cast
+      rw [Real.log_div (by positivity) hε.ne', Real.log_mul hk0.ne' (by positivity), Real.log_pow]
+      norm_num
+    rw [e1, Real.log_div hN0.ne' hε.ne']
+    have hA : a * (Real.log k + 2 * Real.log N - Real.log ε) ≤
+        max a 0 * (Real.log k + 2 * Real.log N - Real.log ε) :=
+      mul_le_mul_of_nonneg_right (le_max_left _ _) (by linarith)
+    have hB : 0 ≤ max a 0 * -Real.log ε := mul_nonneg (le_max_right _ _) hlε
+    linarith
+  refine ⟨K, r, hK.trans hlog, hr3.trans hlog, le_of_eq_of_le ?_ hb⟩
+  push_cast
+  ring
+
 /-- **The threshold of the constructed library**: below it the cluster bounds of the library
 (degree `40`), of the growth (degree `20` with margin `1 / 4`) and the factory bound with leaf
 weight `injWeight 0 p` converge. -/
@@ -288,94 +369,5 @@ noncomputable def round15 : LogicalRound In15 vin15 PrepState.magicT.vec :=
 noncomputable def round7 :
     LogicalRound (Fin 7) (fun _ => PrepState.stateY.vec) PrepState.stateY.vec :=
   Classical.choice nonempty_round7
-
-/-- **The library with constructed sources** at distance `K + 2` and factory level `r`, for the
-selection rule `alg` and the one-patch Hadamard gadgets `H`, at the constants `c = 36`,
-`Δ = 40`. -/
-noncomputable def srcLibrary (alg : Selection) {cH : ℝ} (hcH : 0 ≤ cH) {p : ℝ} (hp : 0 < p)
-    (hpth : p < pthSrc) (H : ∀ K : ℕ, PatchHad (K + 1) p (cH * uniformBound 36 40 p (K + 2)))
-    (K r : ℕ) {κ : Type} [Fintype κ] [DecidableEq κ] :
-    Library κ (K + 2) 36 40 p (SrcFactory.weight round15 round7 cH
-      (SurfaceDelivery.injWeight 0 p) (uniformBound 36 40 p (K + 2)) r) :=
-  SrcFactory.library round15 round7
-    (Classical.choice (nonempty_cliffLib alg (by omega) (by norm_num) le_rfl hp.le
-      (lt_pthSrc hp.le hpth).1))
-    (lt_pthSrc hp.le hpth).2.1 (H K) hcH r
-
-open Classical in
-/-- **The threshold for surface-code computation, for words over `{H, T, T†, CNOT}`, with the
-factories constructed** (Section 17.3.5, in the form of Theorem 10.4). For every selection rule
-and every family `H` of one-patch Hadamard gadgets of weight `cH` uniform bounds, below the
-threshold `pthSrc` there are `a`, `b` such that for every size `N` and every `ε` a distance
-`K + 2` and a factory level `r` with `K + 2, 3 ^ r ≤ a log (N / ε) + b` suffice: for every word
-`gl` with `6 |gl| + 2 |ι| ≤ N`, under every local stochastic noise of strength `p` on the fault
-slots of the run of its compiled program by `srcLibrary` (the slots of the factories included),
-the law of the output is within `ε` in statistical distance of the Born distribution of `gl`
-applied to `|0…0⟩`.
-
-**Hypothesis beyond the book:** the Hadamard gadgets `H` (see the module docstring); a
-noiseless Hadamard (no fault slots) meets it, and the statement is then the threshold with a
-noiseless logical Hadamard.
-**Restrictions:** phenomenological noise, perfect last rounds, sequential operations with
-noiseless idle patches, noiseless Pauli corrections, fresh patches in code states, raw states
-prepared exactly before their growth (see the module docstring). -/
-theorem Src.surface_threshold_words_realized (alg : Selection) {cH : ℝ} (hcH : 0 ≤ cH)
-    {p : ℝ} (hp : 0 < p) (hpth : p < pthSrc)
-    (H : ∀ K : ℕ, PatchHad (K + 1) p (cH * uniformBound 36 40 p (K + 2))) :
-    ∃ a b : ℝ, ∀ (N : ℕ) (ε : ℝ), 1 ≤ N → 0 < ε → ε ≤ 1 →
-      ∃ K r : ℕ, ((K + 2 : ℕ) : ℝ) ≤ a * Real.log (N / ε) + b ∧
-        (3 : ℝ) ^ r ≤ a * Real.log (N / ε) + b ∧
-        ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (gl : List (MagicRealize.RGate ι)),
-          6 * gl.length + 2 * Fintype.card ι ≤ N →
-          ∀ (ν : (Fin (LogicalCompile.prog gl).length →
-              Finset (RunLoc fun t : Fin (LogicalCompile.prog gl).length =>
-                (srcLibrary alg hcH hp hpth H K r).gadgetOf
-                  ((LogicalCompile.prog gl).get t).instr)) → ℝ)
-            (φ : (Option ι → F2) → ℂ),
-            (∀ f, 0 ≤ ν f) → ∑ f, ν f = 1 → vecNormSq φ = 1 →
-            IsLocalStochastic
-              (pathLaw ((srcLibrary alg hcH hp hpth H K r).realization gl).path
-                (((srcLibrary alg hcH hp hpth H K r).realization gl).μ ν φ)) (fun _ => p) →
-            statDist (((srcLibrary alg hcH hp hpth H K r).realization gl).outputLaw ν
-                (LogicalCompile.outFn gl) φ)
-              (CompilingBudget.born (CompilingBudget.circuitOut
-                (gl.reverse.map MagicRealize.RGate.mat).prod (EuclideanSpace.single 0 1))) ≤ ε := by
-  have hε₀ : 0 < SurfaceDelivery.injWeight 0 p := by
-    unfold SurfaceDelivery.injWeight
-    positivity
-  obtain ⟨h40, -, hq⟩ := lt_pthSrc hp.le hpth
-  obtain ⟨a, b, h⟩ := surface_threshold_numbers30 (Δ := 40) (c := 36) (cG := cH + 1)
-    (cR := (round15.prog.length : ℝ) + round7.prog.length) (by norm_num) (by norm_num)
-    (by linarith) (by positivity) hp h40 hε₀ hq
-  refine ⟨a, b, fun N ε hN hε hε1 => ?_⟩
-  obtain ⟨K, r, hKa, hra, hbound⟩ := h N ε hN hε hε1
-  refine ⟨K, r, hKa, hra, fun {ι} _ _ gl hgl ν φ hν hν1 hφ noise => ?_⟩
-  have hborn : progLaw (LogicalCompile.prog gl) (LogicalCompile.outFn gl) φ =
-      CompilingBudget.born (CompilingBudget.circuitOut
-        (gl.reverse.map MagicRealize.RGate.mat).prod (EuclideanSpace.single 0 1)) :=
-    funext fun x => by
-      rw [LogicalCompile.progLaw_prog gl φ hφ x, LogicalCompile.wordMat, List.take_length]
-      simp [CompilingBudget.born, CompilingBudget.circuitOut, Complex.normSq_eq_norm_sq]
-  rw [← hborn]
-  refine (Realization.statDist_le _ ν hν hν1 _ φ hφ).trans <| (Realization.prob_not_good_le _
-    hp.le (fun t => univ.map ⟨Sigma.mk t, sigma_mk_injective⟩)
-    (Run.witnessed_not_good fun t =>
-      (srcLibrary alg hcH hp hpth H K r).gadgetOf ((LogicalCompile.prog gl).get t).instr) _
-    (fun ω => mul_nonneg (hν _) (sum_nonneg fun _ _ => Complex.normSq_nonneg _)) noise).trans ?_
-  have hW : 0 ≤ SrcFactory.weight round15 round7 cH (SurfaceDelivery.injWeight 0 p)
-      (uniformBound 36 40 p (K + 2)) r :=
-    (srcLibrary alg hcH hp hpth H K r (κ := Option ι)).weight_nonneg
-  have hPN : ((LogicalCompile.prog gl).length : ℝ) ≤ N := by
-    rw [LogicalCompile.length_prog]
-    exact_mod_cast (by omega : _ ≤ _).trans hgl
-  calc ((LogicalCompile.prog gl).length : ℝ) * SrcFactory.weight round15 round7 cH
-        (SurfaceDelivery.injWeight 0 p) (uniformBound 36 40 p (K + 2)) r
-      ≤ N * SrcFactory.weight round15 round7 cH
-        (SurfaceDelivery.injWeight 0 p) (uniformBound 36 40 p (K + 2)) r :=
-        mul_le_mul_of_nonneg_right hPN hW
-    _ ≤ ε := by
-      refine le_of_eq_of_le ?_ hbound
-      simp only [SrcFactory.weight, SrcFactory.F, SrcFactory.δR]
-      ring
 
 end SurfaceComputation

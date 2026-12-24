@@ -7,13 +7,16 @@ import FTQCLean.FT.Hamiltonian.RegularityTimeOrdered
 import Mathlib.MeasureTheory.Function.Floor
 
 /-!
-# Lemma 15.6 for Hamiltonians with no regularity in time
+# The fault-path operators for Hamiltonians with no regularity in time
 
 Definition 15.2 lets all terms of the Hamiltonian `H = H_S + H_B + ∑_a H_a` vary in time and
-assumes nothing on the time dependence. This file proves Lemma 15.6 under the hypotheses that
-make the evolution exist: the terms are Bochner integrable on `[0, D]` (strongly measurable,
-`H_S` and `H_B` of integrable norm, the coupling terms of norm at most `η`). The evolution is the
-Dyson series `NonMarkovianModel.dysonExp`.
+assumes nothing on the time dependence. This file defines the fault-path operators of Lemma 15.6
+and proves its bounds in any C⋆-algebra under the hypotheses that make the evolution exist: the
+terms are Bochner integrable on `[0, D]` (strongly measurable, `H_S` and `H_B` of integrable norm,
+the coupling terms of norm at most `η`). The evolution is the Dyson series
+`NonMarkovianModel.dysonExp`. The lemma for the model of Definition 15.2, with a bath of any
+dimension, is `HamNoise.HamModel.IsRegular.faultPathExpansion`
+(`FTQCLean.FT.Noise.HamiltonianForm`).
 
 The fault-path operators are defined directly in the limit: `U^Ξ` is the evolution of the
 Hamiltonian with the coupling terms switched off at the (time step, term) pairs whose location
@@ -38,8 +41,6 @@ not converge; the bounds are obtained from the continuous case by approximation 
 * `NonMarkovianLimit.isLocallyBounded_regW`: eq. (15.42).
 * `NonMarkovianLimit.regW_eq_limitW`: agreement with the limit operators for terms continuous on
   each time step.
-* `NonMarkovianLimit.Model.faultPathExpansion_of_integrable`: Lemma 15.6 for the `1`-local error
-  models of Definition 15.2 with integrable terms.
 
 **Scope restriction (bounded bath Hamiltonian):** `H_B(s)` is an element of the algebra, a
 bounded operator. Definition 15.2 allows any bath, whose Hamiltonian may be unbounded.
@@ -354,80 +355,5 @@ theorem isLocallyBounded_regW [Fintype Loc] {D : ℕ} (hD : 1 ≤ D)
   exact isLocallyBounded_limitW_of_stepwise hD h1 h2 h3 h4 h5 h6 h7 S
 
 end Hamiltonian
-
-/-! ### Lemma 15.6 for the error models of Definition 15.2 with integrable terms -/
-
-section ModelReg
-
-open scoped Matrix.Norms.L2Operator
-
-variable {Q B : Type*} [Fintype Q] [DecidableEq Q] [Fintype B] [DecidableEq B] [Nonempty B]
-
-/-- **Lemma 15.6 for a `1`-local non-Markovian error model with no regularity in time**
-(Definition 15.2, eqs. (15.39)-(15.42)). Let the terms of the Hamiltonian be integrable on
-`[0, D]`, `D ≥ 1`, the noise strength at most `η` during the `D` time steps, and `cloc τ q` the
-location containing the qubit `q` at the time step `τ`; let `e` enumerate the qubits. Then the
-operators `W_Ω` satisfy
-* `∑_Ω W_Ω = 𝒯 exp (-i ∫₀ᴰ H)` (eq. (15.39));
-* for every `Ω`, `∑_{Ξ ⊆ Ω} W_Ξ` is the evolution with the system-bath interaction switched off
-  at the locations outside `Ω`: `W_Ω` performs the ideal operation outside `Ω`;
-* `‖W_Ω‖ ≤ ∏_{L ∈ Ω} m_L η` (eq. (15.40)) and `‖∑_{Ξ ⊇ S} W_Ξ‖ ≤ ∏_{L ∈ S} m_L η`
-  (eq. (15.42)), `m_L` the number of (time step, qubit) pairs of `L`.
-
-**Scope restriction (finite-dimensional bath):** `NonMarkovianModel.Model` has a bath with a
-finite basis; `NonMarkovianLimit.norm_regW_le` and `NonMarkovianLimit.isLocallyBounded_regW`
-hold in every C⋆-algebra. -/
-theorem Model.faultPathExpansion_of_integrable (M : Model Q B) (hM : M.IsLocal 1) {D : ℕ}
-    (hD : 1 ≤ D) (hiS : IntegrableOn M.HS (Set.Icc 0 (D : ℝ)))
-    (hiB : IntegrableOn M.HB (Set.Icc 0 (D : ℝ)))
-    (hmT : ∀ T, AEStronglyMeasurable (M.HT T) (volume.restrict (Set.Icc 0 (D : ℝ)))) {η : ℝ}
-    (hη : ∀ s ∈ Set.Icc (0 : ℝ) D, M.strengthAt s ≤ η) {Loc : Type*} [Fintype Loc]
-    [DecidableEq Loc] (cloc : ℕ → Q → Loc) {r : ℕ} (e : Q ≃ Fin (r + 1)) :
-    let h : Fin (r + 1) → ℝ → Matrix (Idx Q B) (Idx Q B) ℂ := fun a => M.HT {e.symm a}
-    let cl : ℕ → Fin (r + 1) → Loc := fun τ a => cloc τ (e.symm a)
-    ∑ Ω, regW M.HS M.HB h cl D Ω = dysonExp M.H D ∧
-      (∀ Ω, ∑ Ξ ∈ Ω.powerset, regW M.HS M.HB h cl D Ξ = regEvolution M.HS M.HB h cl D Ω) ∧
-      (∀ Ω, ‖regW M.HS M.HB h cl D Ω‖ ≤
-        ∏ L ∈ Ω, #((range D ×ˢ (univ : Finset Q)).filter fun p => cloc p.1 p.2 = L) * η) ∧
-      IsLocallyBounded (regW M.HS M.HB h cl D) fun L =>
-        #((range D ×ˢ (univ : Finset Q)).filter fun p => cloc p.1 p.2 = L) * η := by
-  intro h cl
-  have hsa : ∀ (X : ℝ → Matrix (Idx Q B) (Idx Q B) ℂ), (∀ s, (X s).IsHermitian) →
-      ∀ s, IsSelfAdjoint (X s) := fun X hX s => hX s
-  have hmh : ∀ a, AEStronglyMeasurable (h a) (volume.restrict (Set.Icc 0 (D : ℝ))) :=
-    fun a => hmT _
-  have hηa : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) D, ‖h a s‖ ≤ η :=
-    fun a s hs => (M.norm_HT_le_strengthAt _ s).trans (hη s hs)
-  have hcount : ∀ L, (locCount cl D L : ℝ) =
-      #((range D ×ˢ (univ : Finset Q)).filter fun p => cloc p.1 p.2 = L) := by
-    intro L
-    unfold locCount
-    congr 1
-    refine card_nbij' (fun p => (p.1, e.symm p.2)) (fun p => (p.1, e p.2)) ?_ ?_ ?_ ?_
-    · intro p hp
-      simp only [coe_filter, mem_product, mem_range, mem_univ, and_true, Set.mem_ofPred_eq] at hp ⊢
-      exact hp
-    · intro p hp
-      simp only [coe_filter, mem_product, mem_range, mem_univ, and_true, Set.mem_ofPred_eq] at hp ⊢
-      simpa [cl] using hp
-    · intro p _
-      simp
-    · intro p _
-      simp
-  refine ⟨?_, sum_subset_regW M.HS M.HB h cl D, fun Ω => ?_, fun S => ?_⟩
-  · rw [sum_regW]
-    congr 1
-    funext s
-    rw [Model.H, Model.HSB_eq_sum_singleton hM s]
-    congr 1
-    exact Equiv.sum_comp e.symm fun q => M.HT {q} s
-  · refine (norm_regW_le hD (hsa _ M.isHermitian_HS) (hsa _ M.isHermitian_HB)
-      (fun a s => M.isHermitian_HT _ s) hiS hiB hmh hηa Ω).trans (le_of_eq ?_)
-    exact prod_congr rfl fun L _ => by rw [hcount L]
-  · refine (isLocallyBounded_regW hD (hsa _ M.isHermitian_HS) (hsa _ M.isHermitian_HB)
-      (fun a s => M.isHermitian_HT _ s) hiS hiB hmh hηa S).trans (le_of_eq ?_)
-    exact prod_congr rfl fun L _ => by simp only [hcount L]
-
-end ModelReg
 
 end NonMarkovianLimit

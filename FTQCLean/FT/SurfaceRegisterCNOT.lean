@@ -38,15 +38,11 @@ ancilla patch `a` delivering `|+̄⟩`, a smooth merge-and-split of the control 
 * **`SurfaceCNOT.cnot_run`**: hence any four register gadgets (`PairStep`s) on `(a, ·)`,
   `(c, a)`, `(a, t)`, `(a, ·)` with these ideal operations, none of which fails, act on the
   register code as a scalar multiple of the logical `CNOT` with a known Pauli frame.
-  `SurfaceCNOT.cnot_run_ops`: the gadgets can be the register operations of
-  `universal_surgery_threshold` (`ReadOp`, `MergeOp`, the rough `MergeOp`), so the `CNOT` is
-  four operations of that theorem.
 
 ## Restrictions
 
 The Pauli frame is tracked classically (not applied). The ancilla is prepared by the readout
-gadget's delivery of `|+̄⟩` (`ReadOp.deliver` for that state, as for any delivered state of
-`universal_surgery_threshold`; its fault-tolerant preparation is not modelled).
+gadget's delivery of `|+̄⟩`; `FTQCLean.FT.SurfaceUniversal.Preparation` prepares it with noise.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 2026 draft,
 §17.3.3 ("Lattice Merging"), §17.3.4 ("Hadamard and Lattice Surgery").
@@ -729,44 +725,5 @@ theorem cnot_run {Ω : Type*} (hca : c ≠ a) (hat : a ≠ t) (hct : c ≠ t)
 
 end Composite
 
-
-/-! ### The `CNOT` as four operations of `universal_surgery_threshold` -/
-
-section Ops
-
-variable {n d : ℕ} {c a t : Fin n} {Ω Loc : Type*} {path : Ω → Finset Loc} {nT : ℕ}
-  {slot : Fin nT → Ω → Distillation.Outcome}
-
-open scoped Classical in
-/-- **The lattice-surgery `CNOT` as four operations of `universal_surgery_threshold`**: a readout
-of `a` delivering `|+̄⟩`, the smooth merge of `c` with `a`, the rough merge of `a` with `t`, and
-a readout of `a` delivering `φ'` (all with minimum-weight decoders). On every run on which none
-of them fails and their prerequisites hold, the run acts on the register code as a scalar
-multiple of `CNOT_{c → t}` with the Pauli frame of the decoded outcomes, after the readout and
-preparation of the ancilla. -/
-theorem cnot_run_ops (hca : c ≠ a) (hat : a ≠ t) (hct : c ≠ t)
-    (r₁ r₄ : ReadOp Ω Loc n d path slot) (g₂ g₃ : MergeOp Ω Loc n d path)
-    (h₁ : r₁.i = a) (hφ : r₁.φ = plusBar (d - 1)) (h₂ : g₂.i = c) (h₂' : g₂.j = a)
-    (h₃ : g₃.i = a) (h₃' : g₃.j = t) (h₄ : r₄.i = a) (ω : Ω)
-    (hok : ∀ g ∈ [BasicOp.toPairStep (Sum.inr (Sum.inr r₁) : BasicOp Ω Loc n d path slot),
-      BasicOp.toPairStep (Sum.inl (Sum.inl g₂) : BasicOp Ω Loc n d path slot),
-      BasicOp.toPairStep (Sum.inl (Sum.inr (Sum.inl g₃)) : BasicOp Ω Loc n d path slot),
-      BasicOp.toPairStep (Sum.inr (Sum.inr r₄) : BasicOp Ω Loc n d path slot)],
-      ¬ g.step.fails ω ∧ g.step.needs ω) :
-    ∃ κ : ℂ, ∀ Ψ ∈ surfRegCode n (d - 1),
-      Step.runOp (List.map PairStep.lift
-        [BasicOp.toPairStep (Sum.inr (Sum.inr r₁) : BasicOp Ω Loc n d path slot),
-          BasicOp.toPairStep (Sum.inl (Sum.inl g₂) : BasicOp Ω Loc n d path slot),
-          BasicOp.toPairStep (Sum.inl (Sum.inr (Sum.inl g₃)) : BasicOp Ω Loc n d path slot),
-          BasicOp.toPairStep (Sum.inr (Sum.inr r₄) : BasicOp Ω Loc n d path slot)]) ω *ᵥ Ψ =
-        κ • ((cnotFrame c t (g₂.alg.label (g₂.o ω)) (g₃.alg.label (g₃.o ω))
-          (readOutcome (readProblem _).minWeightDecoder (r₄.y ω)) * cnotL c t *
-            onPatch a (vecMulVec r₄.φ (Pi.single
-              (readOutcome (readProblem _).minWeightDecoder (r₁.y ω) • surfaceXLog (d - 1)) 1))) *ᵥ
-            Ψ) :=
-  cnot_run hca hat hct _ _ _ _ ω h₁ (by rw [← hφ]; rfl) h₂ h₂' rfl h₃ h₃'
-    (roughMergeSplitStep_ideal _ _ _ _ _ _ _ _ _ _ _ ω) h₄ rfl hok
-
-end Ops
 
 end SurfaceCNOT

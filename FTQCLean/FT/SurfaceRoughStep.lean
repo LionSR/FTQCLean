@@ -41,9 +41,6 @@ Hadamard image of the code), so it is not a gadget of the register, whose patche
   ideal operation is the projector onto the decoded eigenvalue of `X̄_L X̄_R`.
 * `witnessed_roughMergeSplitStep`, `witnessed_roughMergeSplitStep_uniform`: it is witnessed with
   the same weights as the smooth merge.
-* `SurfaceComputation.SurgeryOpXX`, **`surgery_threshold_xx`**: the many-patch threshold theorem
-  of `surgery_threshold` for programs of smooth merges, rough merges (each with its split) and
-  memory steps, with `X` and `Z` faults and every witness proved.
 
 ## Model and restrictions
 
@@ -51,7 +48,7 @@ The noise model of the rough merge is the image of that of the smooth merge unde
 `Z` and `X` faults and flips of the reports of both check types, i.e. again phenomenological
 noise with both error types. The transversal Hadamard and the transpose only define the gadget
 (no physical Hadamard is applied): the conjugated operators are the operations of the rough
-merge themselves. Single-qubit gates and magic-state injection are still not `SurgeryOp`s.
+merge themselves.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 2026 draft,
 §17.3.3 ("Lattice Merging": the rough merge measures `X̄ X̄`), §17.3.4 ("Hadamard and Lattice
@@ -471,79 +468,5 @@ theorem witnessed_roughMergeSplitStep_uniform (alg : Selection) {d : ℕ} (hd : 
       (uniformBound c Δ p d) :=
   witnessed_mergeSplitStep_uniform alg hd dec hdec decZ hdecZ emb embZ hΔ hc hp hr loc hloc zloc
     hzloc o xo t w wx
-
-/-! ### Programs of smooth and rough merges and memory on a many-patch register -/
-
-/-- A lattice-surgery operation of the register: a smooth (`Z̄ Z̄`) merge-and-split, a rough
-(`X̄ X̄`) merge-and-split, or a memory step. -/
-abbrev SurgeryOpXX (Ω Loc : Type*) (n d : ℕ) (path : Ω → Finset Loc) :=
-  MergeOp Ω Loc n d path ⊕ MergeOp Ω Loc n d path ⊕ MemOp Ω Loc n d path
-
-variable {n d : ℕ}
-
-open scoped Classical in
-/-- The gadget of a surgery operation (minimum-weight decoders). -/
-noncomputable def SurgeryOpXX.toPairStep :
-    SurgeryOpXX Ω Loc n d path → PairStep Ω n (d - 1)
-  | .inl g => SurgeryOp.toPairStep (.inl g)
-  | .inr (.inl g) => ⟨g.i, g.j, g.ne, roughMergeSplitStep g.alg (outProblem _ _).minWeightDecoder
-      (splitProblem _ _).minWeightDecoder (splitProblem_minWeight_consistent _ _) g.loc g.zloc
-      g.o g.xo g.t g.w g.wx⟩
-  | .inr (.inr g) => SurgeryOp.toPairStep (.inr g)
-
-open scoped Classical in
-/-- The locations of a surgery operation. -/
-noncomputable def SurgeryOpXX.region : SurgeryOpXX Ω Loc n d path → Finset Loc
-  | .inl g => SurgeryOp.region (.inl g)
-  | .inr (.inl g) => univ.map g.emb ∪ univ.map g.embZ
-  | .inr (.inr g) => SurgeryOp.region (.inr g)
-
-open scoped Classical in
-/-- **Every surgery operation, smooth or rough, at distance `d` is witnessed with the uniform
-bound** (`Δ ≥ 10`, `c ≥ 36`). -/
-theorem SurgeryOpXX.witnessed (hd : 1 ≤ d) {Δ : ℕ} (hΔ : 10 ≤ Δ) {c : ℝ} (hc : 36 ≤ c) {p : ℝ}
-    (hp : 0 ≤ p) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) (g : SurgeryOpXX Ω Loc n d path) :
-    Witnessed path (fun _ => p) g.region g.toPairStep.step.fails (uniformBound c Δ p d) := by
-  rcases g with g | g | g
-  · exact SurgeryOp.witnessed hd hΔ hc hp hr (.inl g)
-  · exact witnessed_roughMergeSplitStep_uniform g.alg hd _
-      (DistProblem.isMinWeight_minWeightDecoder _).isClusterHalving _
-      (DistProblem.isMinWeight_minWeightDecoder _).isClusterHalving g.emb g.embZ hΔ hc hp hr
-      g.loc g.hloc g.zloc g.hzloc g.o g.xo g.t g.w g.wx
-  · exact SurgeryOp.witnessed hd hΔ hc hp hr (.inr g)
-
-open scoped Classical in
-/-- **§17.3.5 for programs of smooth and rough lattice surgery on a many-patch register.**
-Under the hypotheses of `surgery_threshold`, for every `N` and `ε` there is a distance
-`d = O(log (N / ε))` such that every program of at most `cG N` smooth (`Z̄ Z̄`) and rough
-(`X̄ X̄`) merges-with-split and memory steps at distance `d`, on any pairs of an `n`-patch
-register, with `X` and `Z` faults decoded by minimum-weight spacetime decoders, fails to
-implement the composite ideal operation (a product of `Z̄ Z̄` and `X̄ X̄` parity projectors for
-the decoded outcomes) with probability at most `ε`. Every gadget witness is proved. -/
-theorem surgery_threshold_xx {Δ : ℕ} (hΔ : 10 ≤ Δ) {c cG p : ℝ} (hc : 36 ≤ c) (hcG : 0 ≤ cG)
-    (hp : 0 < p) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) :
-    ∃ a b : ℝ, ∀ (N : ℕ) (ε : ℝ), 1 ≤ N → 0 < ε → ε ≤ 1 →
-      ∃ d : ℕ, 1 ≤ d ∧ (d : ℝ) ≤ a * Real.log (N / ε) + b ∧
-        ∀ {Loc Ω : Type} [Fintype Loc] [DecidableEq Loc] [Fintype Ω]
-          (path : Ω → Finset Loc) (μ : Ω → ℝ),
-          (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) (fun _ => p) →
-          ∀ (n : ℕ) (prog : List (SurgeryOpXX Ω Loc n d path)),
-          (prog.length : ℝ) ≤ cG * N →
-          ∑ ω with RunWrong ((prog.map SurgeryOpXX.toPairStep).map PairStep.lift) ω,
-            μ ω ≤ ε := by
-  obtain ⟨a, b, h⟩ := register_threshold (Δ := Δ) (c := c) (cR := 0) (ε₀ := 1 / 1000) (by omega)
-    (by linarith) hcG le_rfl hp hr (by norm_num) (by norm_num)
-  refine ⟨a, b, fun N ε hN hε hε1 => ?_⟩
-  obtain ⟨d, r, hd, hda, -, hall⟩ := h N ε hN hε hε1
-  refine ⟨d, hd, hda, ?_⟩
-  intro Loc Ω _ _ _ path μ hμ noise n prog hG
-  refine hall path μ hμ noise n (d - 1) (prog.map SurgeryOpXX.toPairStep)
-    (fun k => (prog.get (Fin.cast (List.length_map _) k)).region) 0 Fin.elim0 Fin.elim0
-    (fun g hg ω _ => ?_) (by simpa using hG) (Nat.zero_le _)
-    (fun k => ?_) (fun j => Fin.elim0 j)
-  · obtain ⟨g', -, rfl⟩ := List.mem_map.mp hg
-    rcases g' with g' | g' | g' <;> trivial
-  · have := SurgeryOpXX.witnessed hd hΔ hc hp.le hr (prog.get (Fin.cast (List.length_map _) k))
-    simpa using this
 
 end SurfaceComputation

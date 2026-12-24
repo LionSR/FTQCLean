@@ -92,27 +92,6 @@ theorem apply_eq_false_of_selCand {acc : Fin 3 → Bool} (h : acc (selCand acc) 
   by_cases h0 : acc 0 <;> by_cases h1 : acc 1 <;> simp only [selCand, h0, h1] at h <;>
     fin_cases c <;> simp_all
 
-/-- **Pulling a witnessed event back along an embedding of slots.** If an event of the fault
-sets of `S` and of the records `Q` is witnessed with weight `b` under the uniform rate `p`, the
-same event read off a run through an embedding `e` of `S` into the locations, and a map `g` to the
-records, is witnessed with weight `b` in every region containing the image of `e`. -/
-theorem Witnessed.comap {S Q Loc Ω : Type*} [Fintype S] [DecidableEq Loc] {p b : ℝ}
-    {E : Finset S × Q → Prop}
-    (h : Witnessed (fun θ : Finset S × Q => θ.1) (fun _ => p) univ E b) (e : S ↪ Loc)
-    (path : Ω → Finset Loc) (g : Ω → Q) {R : Finset Loc} (hR : ∀ s, e s ∈ R) :
-    Witnessed path (fun _ => p) R (fun ω => E (univ.filter fun s => e s ∈ path ω, g ω)) b := by
-  obtain ⟨Fam, -, hw, he⟩ := h
-  refine ⟨Fam.map (Finset.mapEmbedding e).toEmbedding, fun f hf => ?_, fun ω hω => ?_, ?_⟩
-  · obtain ⟨f, -, rfl⟩ := Finset.mem_map.mp hf
-    intro l hl
-    obtain ⟨s, -, rfl⟩ := Finset.mem_map.mp hl
-    exact hR s
-  · obtain ⟨f, hf, hfs⟩ := hw _ hω
-    refine ⟨f.map e, Finset.mem_map_of_mem _ hf, fun l hl => ?_⟩
-    obtain ⟨s, hs, rfl⟩ := Finset.mem_map.mp hl
-    exact (Finset.mem_filter.mp (hfs hs)).2
-  · simpa [BadFamily.enumerator, Finset.sum_map] using he
-
 /-- **Summing over the words of all coordinates but one.** Summed over the words `w c` of all
 coordinates, the product over `c ≠ s` of the squared amplitudes of `v c` at `w c` is the number
 of words times the product of the squared norms of the `v c`, `c ≠ s`. -/

@@ -46,8 +46,7 @@ locations and meet `A`.
   `ComposableFT.FaultTolerant.tv_le_of_sharedClusters`: a protocol that is ideal when all its
   decoding problems succeed is fault tolerant for the union of the bad families of its gadgets, and
   its error is at most the sum of the cluster bounds of the gadgets.
-* `SurfaceComputation.Witnessed.ofClusterAt`: the failure of one such gadget is a witnessed event,
-  as used by `SurfaceComputation.Computation`.
+* `SurfaceComputation.Witnessed.ofClusterAt`: the failure of one such gadget is a witnessed event.
 * `ComposableFT.decodedOutLaw_faultTolerant_gadgets`: the gadgets of a stabilizer circuit with a
   decoded readout.
 

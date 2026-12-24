@@ -20,8 +20,9 @@ patches, read through the encoding `ancEnc` (the spare `|0̄⟩` patch is the an
 * the reset of the ancilla to `|Y⟩` is the destructive readout of its patch followed by the
   state delivered by a source (`PatchSource.toAncGadget`), the factory of `|Y⟩` in the library.
 
-`CliffLib.hadSteps` collects them with the common weight `U + β_S` (`U` the uniform bound,
-`β_S` the weight of the source).
+`CliffLib.hadSteps` collects them, the patches that a step does not touch waiting meanwhile, with
+the common weight `(1 + n) U + β_S` (`U` the uniform bound, `n` the number of patches, `β_S` the
+weight of the source).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 2026 draft,
 Sections 17.3.2 to 17.3.4.
@@ -168,7 +169,7 @@ noncomputable def ancResetOp (S : PatchSource m v p β) (κ : Type) [Fintype κ]
 theorem ancResetOp_complete (S : PatchSource m v p β) (κ : Type) [Fintype κ]
     (F : Finset S.ResetSlot) (Ψ : SurfReg (nPatch κ) m → ℂ) :
     ∑ r, vecNormSq (S.ancResetOp κ F r *ᵥ Ψ) = vecNormSq Ψ := by
-  refine sum_vecNormSq_onPatch (ancPatch_ne_sparePlus (none : Option κ))
+  refine sum_vecNormSq_onPatch (ancPatch (none : Option κ))
     (fun r : S.ResetRec => vecMulVec (S.out (S.srcSlots F) r.2) (Pi.single r.1 1) *
       Pauli.toMatrix (Pauli.ofX (F2.indicator (S.readFlips F)))) (fun φ => ?_) Ψ
   simp only [Fintype.sum_prod_type, ← Matrix.mulVec_mulVec,
@@ -278,21 +279,36 @@ noncomputable def ancY (C : CliffLib d c Δ p) {βS : ℝ}
       (uniformBound c Δ p d + βS) :=
   (S.toAncGadget PrepState.stateY κ C.hp C.hr6).weaken (add_le_add C.readout_le le_rfl)
 
-/-- **The gadgets of the steps of `hadProg x`**, with the source `S` of `|Y⟩`, all of weight
-`U + β_S`. -/
+/-- A gadget of weight at most `U + β_S` while the patches outside `T` wait. -/
+noncomputable def ancStep (C : CliffLib d c Δ p) {β βS : ℝ}
+    {K : F2 → Matrix (Option κ → F2) (Option κ → F2) ℂ} (g : Gadget (ancEnc (κ := κ) (d - 1)) K p β)
+    (hβ : β ≤ uniformBound c Δ p d + βS) (T : Finset (Fin (nPatch κ))) :
+    Gadget (ancEnc (κ := κ) (d - 1)) K p ((1 + nPatch κ) * uniformBound c Δ p d + βS) :=
+  (C.idle (ancEnc_mem _) g Tᶜ).weaken (by linarith)
+
+/-- **The gadgets of the steps of `hadProg x`**, with the source `S` of `|Y⟩`, while all patches
+that a step does not touch wait; for a step whose guard fails, all patches wait. All have weight
+`(1 + n) U + β_S` on the `n` patches of the register. -/
 noncomputable def hadSteps (C : CliffLib d c Δ p) {βS : ℝ}
     (S : PatchSource (d - 1) PrepState.stateY.vec p βS) (hβS : 0 ≤ βS) (x : κ) :
-    ∀ t : Fin (hadProg x).length,
-      Gadget (ancEnc (d - 1)) ((hadProg x).get t).instr.kraus p (uniformBound c Δ p d + βS)
-  | ⟨0, _⟩ => C.ancY S
-  | ⟨1, _⟩ => (C.ancXX x).weaken (le_add_of_nonneg_right hβS)
-  | ⟨2, _⟩ => C.ancY S
-  | ⟨3, _⟩ => (C.ancZZ x).weaken (le_add_of_nonneg_right hβS)
-  | ⟨4, _⟩ => C.ancX.weaken (le_add_of_nonneg_right hβS)
-  | ⟨5, _⟩ => C.ancY S
-  | ⟨6, _⟩ => (C.ancXX x).weaken (le_add_of_nonneg_right hβS)
-  | ⟨7, _⟩ => C.ancZero.weaken (le_add_of_nonneg_right hβS)
-  | ⟨n + 8, h⟩ => absurd h (by rw [length_hadProg]; omega)
+    ∀ y : Fin (hadProg x).length × Bool, Gadget (ancEnc (d - 1)) (stepInstr (hadProg x) y).kraus p
+      ((1 + nPatch κ) * uniformBound c Δ p d + βS)
+  | (⟨0, _⟩, true) => C.ancStep (C.ancY S) le_rfl {ancPatch none}
+  | (⟨1, _⟩, true) =>
+    C.ancStep (C.ancXX x) (le_add_of_nonneg_right hβS) {ancPatch (some x), ancPatch none}
+  | (⟨2, _⟩, true) => C.ancStep (C.ancY S) le_rfl {ancPatch none}
+  | (⟨3, _⟩, true) =>
+    C.ancStep (C.ancZZ x) (le_add_of_nonneg_right hβS) {ancPatch (some x), ancPatch none}
+  | (⟨4, _⟩, true) =>
+    C.ancStep C.ancX (le_add_of_nonneg_right hβS) {ancPatch none, sparePlus}
+  | (⟨5, _⟩, true) => C.ancStep (C.ancY S) le_rfl {ancPatch none}
+  | (⟨6, _⟩, true) =>
+    C.ancStep (C.ancXX x) (le_add_of_nonneg_right hβS) {ancPatch (some x), ancPatch none}
+  | (⟨7, _⟩, true) => C.ancStep C.ancZero (le_add_of_nonneg_right hβS) {ancPatch none}
+  | (⟨n + 8, h⟩, true) => absurd h (by rw [length_hadProg]; omega)
+  | (_, false) =>
+    C.ancStep (Gadget.trivial (by simp [stepInstr, LInstr.kraus]) C.uniformBound_nonneg)
+      (le_add_of_nonneg_right hβS) ∅
 
 end CliffLib
 

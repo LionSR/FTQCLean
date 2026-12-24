@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SurfaceUniversal.SrcNode
 import FTQCLean.FT.SurfaceUniversal.Cnot
+import FTQCLean.FT.SurfaceUniversal.RealRun
 
 /-!
 # A distillation round as a program run by gadgets
@@ -23,7 +24,7 @@ states. This file states the round as a logical program and runs it by gadgets.
 * `LogicalRound.toRoundMap`: the run of such a program by gadgets on the register of patches
   (`Realization.ofGadgets`, `Run.A`), the inputs placed on their patches and every other patch
   in its encoded `|0̄⟩` (or the spare states), the Pauli frame applied to the output patch, the
-  other patches read out completely. It is a `RoundMap` with weight `|prog| β`.
+  other patches read out completely. It is a `RoundMap` with weight `2 |prog| β`.
 
 **Restrictions:** the Pauli frame of the output is applied as a noiseless Pauli operator on the
 patch (in the phenomenological model only measurements and data are faulty); fresh patches start
@@ -52,6 +53,13 @@ def LInstr.IsCliff : LInstr A → Prop
   | .prep _ .stateY => False
   | _ => True
 
+omit [Fintype A] [DecidableEq A] in
+/-- If the instructions of a program need no source, neither do the executed ones. -/
+theorem stepInstr_isCliff {P : List (GInstr A)} (h : ∀ t : Fin P.length, (P.get t).instr.IsCliff) :
+    ∀ x, (stepInstr P x).IsCliff
+  | (t, true) => h t
+  | (_, false) => trivial
+
 /-- The product of the step operators of a program for a word of records, the first step
 applied first. -/
 noncomputable def progProd (P : List (GInstr A)) (l : Fin P.length → F2) :
@@ -75,66 +83,6 @@ def IsProductAt (o : A) (v : F2 → ℂ) (Φ : (A → F2) → ℂ) : Prop :=
 
 end Logical
 
-section Witness
-
-variable {Loc Ω : Type*} {path : Ω → Finset Loc} {ρ : Loc → ℝ}
-
-/-- **Union rule for disjoint regions.** The weights of events witnessed in disjoint regions add,
-whatever the signs of the rates: the two bad families share at most the empty set. -/
-theorem Witnessed.or_of_disjoint [DecidableEq Loc] {R₁ R₂ : Finset Loc} (hd : Disjoint R₁ R₂)
-    {E₁ E₂ : Ω → Prop} {b₁ b₂ : ℝ} (h₁ : Witnessed path ρ R₁ E₁ b₁)
-    (h₂ : Witnessed path ρ R₂ E₂ b₂) :
-    Witnessed path ρ (R₁ ∪ R₂) (fun ω => E₁ ω ∨ E₂ ω) (b₁ + b₂) := by
-  obtain ⟨F₁, hF₁, hw₁, he₁⟩ := h₁
-  obtain ⟨F₂, hF₂, hw₂, he₂⟩ := h₂
-  refine ⟨F₁ ∪ F₂, fun f hf => ?_, fun ω hω => ?_, ?_⟩
-  · rcases mem_union.mp hf with hf | hf
-    · exact (hF₁ f hf).trans subset_union_left
-    · exact (hF₂ f hf).trans subset_union_right
-  · rcases hω with hω | hω
-    · obtain ⟨f, hf, hfp⟩ := hw₁ ω hω
-      exact ⟨f, mem_union_left _ hf, hfp⟩
-    · obtain ⟨f, hf, hfp⟩ := hw₂ ω hω
-      exact ⟨f, mem_union_right _ hf, hfp⟩
-  · have h := sum_union_inter (s₁ := F₁) (s₂ := F₂) (f := fun f => ∏ l ∈ f, ρ l)
-    have hi : 0 ≤ ∑ f ∈ F₁ ∩ F₂, ∏ l ∈ f, ρ l := by
-      refine sum_nonneg fun f hf => ?_
-      obtain ⟨hf₁, hf₂⟩ := mem_inter.mp hf
-      have h0 : f = ∅ := subset_empty.mp <| by
-        rw [← disjoint_iff_inter_eq_empty.mp hd]
-        exact subset_inter (hF₁ f hf₁) (hF₂ f hf₂)
-      rw [h0, prod_empty]
-      exact zero_le_one
-    change ∑ f ∈ F₁ ∪ F₂, ∏ l ∈ f, ρ l ≤ b₁ + b₂
-    have e₁ : ∑ f ∈ F₁, ∏ l ∈ f, ρ l ≤ b₁ := he₁
-    have e₂ : ∑ f ∈ F₂, ∏ l ∈ f, ρ l ≤ b₂ := he₂
-    linarith
-
-/-- **Finite union rule for pairwise disjoint regions**, whatever the signs of the rates. -/
-theorem Witnessed.biUnion_of_disjoint [DecidableEq Loc] {ι : Type*} (s : Finset ι)
-    {R : ι → Finset Loc} {E : ι → Ω → Prop} {b : ι → ℝ}
-    (hd : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → Disjoint (R i) (R j))
-    (h : ∀ i ∈ s, Witnessed path ρ (R i) (E i) (b i)) :
-    Witnessed path ρ (s.biUnion R) (fun ω => ∃ i ∈ s, E i ω) (∑ i ∈ s, b i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact (Witnessed.bot ∅).mono (by simp) (by simp) (by simp)
-  | insert a s ha ih =>
-    have hs := ih (fun i hi j hj => hd i (mem_insert_of_mem hi) j (mem_insert_of_mem hj))
-      fun i hi => h i (mem_insert_of_mem hi)
-    have hdis : Disjoint (R a) (s.biUnion R) := by
-      rw [disjoint_biUnion_right]
-      intro j hj
-      exact hd a (mem_insert_self a s) j (mem_insert_of_mem hj) fun e => ha (e ▸ hj)
-    refine ((h a (mem_insert_self a s)).or_of_disjoint hdis hs).mono
-      (by rw [biUnion_insert]) ?_ (by rw [sum_insert ha])
-    rintro ω ⟨i, hi, hE⟩
-    rcases mem_insert.mp hi with rfl | hi
-    · exact Or.inl hE
-    · exact Or.inr ⟨i, hi, hE⟩
-
-end Witness
-
 /-- A product of matrices each preserving a subspace preserves it. -/
 theorem list_prod_mulVec_mem {V : Type*} [Fintype V] [DecidableEq V]
     (S : Submodule ℂ (V → ℂ)) :
@@ -144,52 +92,6 @@ theorem list_prod_mulVec_mem {V : Type*} [Fintype V] [DecidableEq V]
     rw [List.prod_cons, ← mulVec_mulVec]
     exact h M List.mem_cons_self _
       (list_prod_mulVec_mem S l (fun M' hM' => h M' (List.mem_cons_of_mem _ hM')) ψ hψ)
-
-section Cut
-
-variable {n : ℕ} {α : Type} [Fintype α] [DecidableEq α]
-
-/-- Summed over the words of the other patches, the squared norms of the cuts of a register
-vector at the patch `k` add up to its squared norm. -/
-theorem sum_vecNormSq_cut (k : Fin n) (Ψ : Reg n α → ℂ) :
-    ∑ z : {z : Reg n α // getP k z = 0}, vecNormSq (fun y => Ψ (setP k z.val y)) =
-      vecNormSq Ψ := by
-  let e : {z : Reg n α // getP k z = 0} × (α → F2) ≃ Reg n α :=
-    { toFun := fun p => setP k p.1.val p.2
-      invFun := fun X => (⟨setP k X 0, getP_setP X 0⟩, getP k X)
-      left_inv := fun p => Prod.ext (Subtype.ext
-          (show setP k (setP k p.1.val p.2) 0 = p.1.val by
-            rw [setP_setP_self]
-            exact (congrArg (setP k p.1.val) p.1.property.symm).trans (setP_getP k _)))
-        (getP_setP _ _)
-      right_inv := fun X => by simp only [setP_setP_self, setP_getP] }
-  simp only [vecNormSq]
-  rw [← Fintype.sum_prod_type']
-  exact Fintype.sum_equiv e _ _ fun _ => rfl
-
-/-- Cutting a register vector at the patch `k` commutes with an operator on that patch. -/
-theorem cut_onPatch (k : Fin n) (B : Matrix (α → F2) (α → F2) ℂ) (Ψ : Reg n α → ℂ)
-    (z : Reg n α) :
-    (fun y => (onPatch k B *ᵥ Ψ) (setP k z y)) = B *ᵥ fun y => Ψ (setP k z y) := by
-  funext y
-  rw [onPatch_mulVec, getP_setP]
-  simp only [setP_setP_self, Matrix.mulVec, dotProduct]
-
-/-- The squared norm of a product state of the register is the product of the squared norms of
-its factors. -/
-theorem vecNormSq_prod (f : Fin n → (α → F2) → ℂ) :
-    vecNormSq (fun X : Reg n α => ∏ l, f l (getP l X)) = ∏ l, vecNormSq (f l) := by
-  apply Complex.ofReal_injective
-  rw [vecNormSq_eq_dotProduct, PatchRegister.star_prod_dotProduct_prod, Complex.ofReal_prod]
-  exact prod_congr rfl fun l _ => (vecNormSq_eq_dotProduct _).symm
-
-/-- A product of code states of the patches is a code state of the register. -/
-theorem prod_mem_regCode {S1 : StabCode α} (f : Fin n → (α → F2) → ℂ)
-    (hf : ∀ l, f l ∈ S1.codeSpace) :
-    (fun X : Reg n α => ∏ l, f l (getP l X)) ∈ regCode n S1 :=
-  fun k g hg => PatchRegister.onPatch_mulVec_prod k _ (StabCode.mem_codeSpace.mp (hf k) g hg)
-
-end Cut
 
 section Encoded
 
@@ -394,7 +296,7 @@ namespace LogicalRound
 
 variable {J : Type} [Fintype J] {vin : J → F2 → ℂ} {vout : F2 → ℂ}
   {m : ℕ} {p β : ℝ} (L : LogicalRound J vin vout)
-  (G : ∀ t : Fin L.prog.length, Gadget (regEnc m) (L.prog.get t).instr.kraus p β)
+  (G : ∀ x : Fin L.prog.length × Bool, Gadget (regEnc m) (stepInstr L.prog x).kraus p β)
 
 /-- The physical state of a patch before the round: the input `χ j` on the patch of `inp j`, the
 encoded `|0̄⟩` (and the spare states) on the other patches. -/
@@ -407,10 +309,10 @@ noncomputable def initPatch (χ : J → (SurfaceQubit m → F2) → ℂ) (k : Fi
 noncomputable def initPhys (χ : J → (SurfaceQubit m → F2) → ℂ) : SurfReg (nPatch L.A) m → ℂ :=
   fun X => ∏ k, L.initPatch χ k (getP k X)
 
-/-- The records of the physical round: a coordinate of every step (a record of some gadget or
-the mark of a skipped step) and the readout word of the other patches. -/
+/-- The records of the physical round: a record of every step and the readout word of the other
+patches. -/
 noncomputable abbrev PhysRec : Type :=
-  (Fin L.prog.length → Option (Σ t : Fin L.prog.length, (G t).Rec)) ×
+  (Fin L.prog.length → RunRec G) ×
     {z : SurfReg (nPatch L.A) m // getP (dataPatch L.out) z = 0}
 
 /-- The coordinates of the run for the faulty locations `F` and a record. -/
@@ -440,7 +342,7 @@ def physFails (θ : Finset (RunLoc G) × PhysRec L G) : Prop :=
   ∃ t, ¬ Run.Good G t (L.coords G θ.1 θ.2)
 
 /-- The coordinates of the run do not depend on the readout word. -/
-theorem coords_mk (F : Finset (RunLoc G)) (x : Fin L.prog.length → Option (Σ t, (G t).Rec))
+theorem coords_mk (F : Finset (RunLoc G)) (x : Fin L.prog.length → RunRec G)
     (z : {z : SurfReg (nPatch L.A) m // getP (dataPatch L.out) z = 0}) :
     L.coords G F (x, z) = fun t => (F, x t) := rfl
 
@@ -525,49 +427,16 @@ theorem initPhys_patchState (w : J → F2 → ℂ) :
   congr 1
   exact prod_congr rfl fun k hk => by rw [L.initPatch_of_notMem _ (mem_compl.mp hk)]
 
-/-- A step of the run preserves the code space of the register when the gadgets do. -/
-theorem runA_mulVec_mem
-    (hG : ∀ t F r (Ψ : SurfReg (nPatch L.A) m → ℂ), Ψ ∈ surfRegCode (nPatch L.A) m →
-      (G t).op F r *ᵥ Ψ ∈ surfRegCode (nPatch L.A) m)
-    (t : Fin L.prog.length) (ω : Fin L.prog.length → RunCoord G)
-    {Ψ : SurfReg (nPatch L.A) m → ℂ} (hΨ : Ψ ∈ surfRegCode (nPatch L.A) m) :
-    Run.A G t ω *ᵥ Ψ ∈ surfRegCode (nPatch L.A) m := by
-  unfold Run.A
-  cases (ω t).2 with
-  | none =>
-    simp only [Option.elim]
-    split_ifs
-    · rw [zero_mulVec]
-      exact Submodule.zero_mem _
-    · rwa [one_mulVec]
-  | some x =>
-    simp only [Option.elim]
-    split_ifs
-    · exact hG _ _ _ _ hΨ
-    · rw [zero_mulVec]
-      exact Submodule.zero_mem _
-
 /-- The run preserves the code space of the register when the gadgets do. -/
 theorem runProd_mulVec_mem
-    (hG : ∀ t F r (Ψ : SurfReg (nPatch L.A) m → ℂ), Ψ ∈ surfRegCode (nPatch L.A) m →
-      (G t).op F r *ᵥ Ψ ∈ surfRegCode (nPatch L.A) m)
+    (hG : ∀ x F r, ∀ Ψ ∈ surfRegCode (nPatch L.A) m,
+      (G x).op F r *ᵥ Ψ ∈ surfRegCode (nPatch L.A) m)
     (ω : Fin L.prog.length → RunCoord G) {Ψ : SurfReg (nPatch L.A) m → ℂ}
     (hΨ : Ψ ∈ surfRegCode (nPatch L.A) m) :
     runProd L.prog.length (Run.A G) ω *ᵥ Ψ ∈ surfRegCode (nPatch L.A) m :=
   list_prod_mulVec_mem _ _ (fun M hM => by
     obtain ⟨t, rfl⟩ := List.mem_ofFn.mp (List.mem_reverse.mp hM)
-    exact fun ψ hψ => L.runA_mulVec_mem G hG t ω hψ) Ψ hΨ
-
-/-- Summed over the records of the steps, the run preserves the squared norm. -/
-theorem sum_vecNormSq_runProd (F : Finset (RunLoc G)) (ψ : SurfReg (nPatch L.A) m → ℂ) :
-    ∑ x : Fin L.prog.length → Option (Σ t, (G t).Rec),
-      vecNormSq (runProd L.prog.length (Run.A G) (fun t => (F, x t)) *ᵥ ψ) = vecNormSq ψ := by
-  classical
-  rw [← sum_vecNormSq_runProd_eq L.prog.length (Run.A G) Prod.fst (Run.A_causal G)
-    (fun t ω f ψ => by convert Run.A_complete G t ω f ψ) (fun _ => F) ψ]
-  refine sum_nbij' (fun x t => (F, x t)) (fun ω t => (ω t).2) (fun _ _ => by simp)
-    (fun _ _ => mem_univ _) (fun _ _ => rfl) (fun ω hω => funext fun t => ?_) fun _ _ => rfl
-  exact Prod.ext ((mem_filter.mp hω).2 t).symm rfl
+    exact fun ψ hψ => Run.A_mulVec_mem G hG t ω hψ) Ψ hΨ
 
 /-- **The run on encoded states**: if no step fails, the run acts on an encoded state as the
 product of the scalars of the steps times the encoded program for the recorded bits. -/
@@ -653,38 +522,18 @@ theorem physOut_complete (F : Finset (RunLoc G)) (χ : J → (SurfaceQubit m →
     ∑ r, vecNormSq (L.physOut G F r χ) = ∏ j, vecNormSq (χ j) := by
   rw [Fintype.sum_prod_type]
   simp only [physOut, coords_mk, vecNormSq_patchPauli_mulVec, sum_vecNormSq_cut]
-  rw [L.sum_vecNormSq_runProd G F, vecNormSq_initPhys]
+  rw [Run.sum_vecNormSq_runProd G F, vecNormSq_initPhys]
 
 /-- **The outputs are code states** when the gadgets preserve the code space and the inputs are
 code states. -/
 theorem physOut_mem
-    (hG : ∀ t F r (Ψ : SurfReg (nPatch L.A) m → ℂ), Ψ ∈ surfRegCode (nPatch L.A) m →
-      (G t).op F r *ᵥ Ψ ∈ surfRegCode (nPatch L.A) m)
+    (hG : ∀ x F r, ∀ Ψ ∈ surfRegCode (nPatch L.A) m,
+      (G x).op F r *ᵥ Ψ ∈ surfRegCode (nPatch L.A) m)
     (F : Finset (RunLoc G)) (r : PhysRec L G) (χ : J → (SurfaceQubit m → F2) → ℂ)
     (hχ : ∀ j, χ j ∈ (surfaceCode m).toStabCode.codeSpace) :
     L.physOut G F r χ ∈ (surfaceCode m).toStabCode.codeSpace :=
   patchPauli_mulVec_mem _ _
     (patch_mem (L.runProd_mulVec_mem G hG _ (L.initPhys_mem χ hχ)) (dataPatch L.out) r.2.val)
-
--- The weight bound holds for every sign of `β`: the steps occupy disjoint sets of locations.
-set_option linter.unusedVariables false in
-/-- **The failure of the physical round is witnessed** with weight `|prog| β`. -/
-theorem physFails_witnessed (hβ : 0 ≤ β) :
-    Witnessed (fun θ : Finset (RunLoc G) × PhysRec L G => θ.1) (fun _ => p) Finset.univ
-      (L.physFails G) (L.prog.length * β) := by
-  classical
-  obtain ⟨Fam, -, hw, he⟩ := Witnessed.biUnion_of_disjoint (path := Run.path G)
-    (ρ := fun _ => p) (E := fun t ω => ¬ Run.Good G t ω) (b := fun _ => β) univ
-    (R := fun t => univ.map ⟨Sigma.mk t, sigma_mk_injective⟩)
-    (fun t _ s _ hts => disjoint_left.mpr fun l hl hl' => hts <| by
-      obtain ⟨x, -, rfl⟩ := mem_map.mp hl
-      obtain ⟨y, -, hy⟩ := mem_map.mp hl'
-      exact (congrArg Sigma.fst hy).symm)
-    fun t _ => Run.witnessed_not_good G t
-  refine ⟨Fam, fun _ _ => subset_univ _, fun θ ⟨t, ht⟩ => ?_, ?_⟩
-  · obtain ⟨f, hf, hfp⟩ := hw (L.coords G θ.1 θ.2) ⟨t, mem_univ _, ht⟩
-    exact ⟨f, hf, hfp.trans fun l hl => (mem_filter.mp hl).2⟩
-  · simpa using he
 
 open Classical in
 /-- **An accepting good run with at most two bad inputs delivers the target.** -/
@@ -725,13 +574,13 @@ theorem physOut_reject (F : Finset (RunLoc G)) (r : PhysRec L G)
 end LogicalRound
 
 /-- **The physical round of a logical round**, run by gadgets that preserve the code space:
-a `RoundMap` with weight `|prog| β`. -/
+a `RoundMap` with weight `2 |prog| β`. -/
 noncomputable def LogicalRound.toRoundMap {J : Type} [Fintype J]
     {vin : J → F2 → ℂ} {vout : F2 → ℂ} {m : ℕ} {p β : ℝ} (L : LogicalRound J vin vout)
-    (G : ∀ t : Fin L.prog.length, Gadget (regEnc m) (L.prog.get t).instr.kraus p β)
-    (hG : ∀ t F r (Ψ : SurfReg (nPatch L.A) m → ℂ), Ψ ∈ surfRegCode (nPatch L.A) m →
-      (G t).op F r *ᵥ Ψ ∈ surfRegCode (nPatch L.A) m)
-    (hβ : 0 ≤ β) : RoundMap m J vin vout p (L.prog.length * β) where
+    (G : ∀ x : Fin L.prog.length × Bool, Gadget (regEnc m) (stepInstr L.prog x).kraus p β)
+    (hG : ∀ x F r, ∀ Ψ ∈ surfRegCode (nPatch L.A) m,
+      (G x).op F r *ᵥ Ψ ∈ surfRegCode (nPatch L.A) m) :
+    RoundMap m J vin vout p (L.prog.length * (2 * β)) where
   Slot := RunLoc G
   Rec := L.PhysRec G
   decEqRec := Classical.decEq _
@@ -740,7 +589,8 @@ noncomputable def LogicalRound.toRoundMap {J : Type} [Fintype J]
   complete F χ _ := L.physOut_complete G F χ
   mem F r χ hχ := L.physOut_mem G hG F r χ hχ
   fails := L.physFails G
-  witnessed := L.physFails_witnessed G hβ
+  witnessed := Run.witnessed_exists_not_good G _
+    fun θ : Finset (RunLoc G) × L.PhysRec G => θ.2.1
   good F r χ hf ha hχ hbad := L.physOut_good G F r χ hf ha hχ hbad
   reject F r χ hf ha hχ := L.physOut_reject G F r χ hf ha hχ
 

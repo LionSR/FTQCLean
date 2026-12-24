@@ -10,11 +10,10 @@ import FTQCLean.FT.CompilingBudget
 /-!
 # Lemma 15.6 for the limit operators, and the compiling budget with the concatenation overhead
 
-`FTQCLean.FT.Assumptions.NonMarkovianModel` obtains the fault-path operators `W_Ω` of Lemma 15.6
-as limits of the fine-step operators `W_{Ω,Δ}` along a subsequence (by compactness), proves
-eqs. (15.39) and (15.42) for them, and leaves out the individual bound (15.40) and the statement
-that `W_Ω` performs the ideal operation outside `Ω`. This file proves both, and that the limit
-exists along the full sequence, through an exact inclusion-exclusion formula.
+The book defines the fault-path operators `W_Ω` of Lemma 15.6 as the limits, for a vanishing fine
+step `Δ`, of the operators `W_{Ω,Δ}` of `FTQCLean.FT.Assumptions.NonMarkovianModel`. For terms
+continuous in time this file proves that the limits exist, through an exact inclusion-exclusion
+formula, and that they have the properties (15.39)-(15.42).
 
 ## Lemma 15.6 in the limit
 
@@ -34,8 +33,7 @@ exists along the full sequence, through an exact inclusion-exclusion formula.
   the interaction terms of the locations of `Ω` (`sum_subset_limitW`, `limitW_congr`: "`W_Ω`
   performs the correct ideal operation at locations `L ∉ Ω`"); `‖W_Ω‖ ≤ ∏_{L ∈ Ω} m_L η`
   (`norm_limitW_le`, eq. (15.40)); the `W_Ω` are locally bounded with the rates `m_L η`
-  (`isLocallyBounded_limitW`, eq. (15.42)); for the models of Definition 15.2,
-  `Model.tendsto_faultPathExpansion`.
+  (`isLocallyBounded_limitW`, eq. (15.42)). The bath may have any dimension.
 
 ## The compiling budget with the overhead of Theorem 10.4 (Sections 15.1.1-15.1.2)
 
@@ -56,8 +54,11 @@ for the tower, a hypothesis here: the library has no concatenated Clifford + `T`
   exponentials step by step, since switching terms on and off at the time steps makes the
   Hamiltonian discontinuous (the book's parenthetical remark after eq. (15.43)).
 
+Lemma 15.6 for the model of Definition 15.2, with terms that need only be integrable in time, is
+`HamNoise.HamModel.IsRegular.faultPathExpansion` (`FTQCLean.FT.Noise.HamiltonianForm`).
+
 Not formalized: Theorem 15.2 for multi-qubit gates (the compiling overhead is for single-qubit
-circuits, as in `FTQCLean.FT.CompilingBudget`), infinite-dimensional baths.
+circuits, as in `FTQCLean.FT.CompilingBudget`).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.1.1 (approximate gates and the bound `p_l m_δ T + δ T`), Section 15.1.2, Section
@@ -75,8 +76,8 @@ Section 15.1.1 (approximate gates and the bound `p_l m_δ T + δ T`), Section 15
 * `NonMarkovianLimit.fineWeight_eq_sum_switchOff`, `NonMarkovianLimit.sum_subset_fineW`.
 * `NonMarkovianLimit.tendsto_fineW`, `NonMarkovianLimit.sum_limitW`,
   `NonMarkovianLimit.sum_subset_limitW`, `NonMarkovianLimit.limitW_congr`,
-  `NonMarkovianLimit.norm_limitW_le`, `NonMarkovianLimit.isLocallyBounded_limitW`,
-  `NonMarkovianLimit.Model.tendsto_faultPathExpansion`: Lemma 15.6 in the limit.
+  `NonMarkovianLimit.norm_limitW_le`, `NonMarkovianLimit.isLocallyBounded_limitW`: Lemma 15.6 in
+  the limit.
 * `NonMarkovianLimit.exists_level_rate_mul_le`, `NonMarkovianLimit.cliffordT_compiled_overhead`:
   the compiling budget with the concatenation overhead.
 -/
@@ -484,78 +485,6 @@ theorem norm_limitW_le [Finite Loc] {D : ℕ} (hD : 1 ≤ D)
   exact sum_fineX_sub_one_le h cloc hD (Nat.succ_pos K) hη L
 
 end Hamiltonian
-
-/-! ### Lemma 15.6 in the limit for the error models of Definition 15.2 -/
-
-section ModelLimit
-
-open scoped Matrix.Norms.L2Operator
-
-variable {Q B : Type*} [Fintype Q] [DecidableEq Q] [Fintype B] [DecidableEq B] [Nonempty B]
-
-/-- **Lemma 15.6 for a `1`-local non-Markovian error model, in the limit** (Definition 15.2,
-eqs. (15.39)-(15.42)). Let the Hamiltonian terms be continuous, the noise strength at most `η`
-during the `D ≥ 1` time steps, and `cloc τ q` the location containing the qubit `q` at the time
-step `τ`; let `e` enumerate the qubits. Then the fault-path operators `W_{Ω,1/K}` converge, along
-the full sequence `K → ∞`, to operators `W_Ω` such that
-* `∑_Ω W_Ω = 𝒯 exp (-i ∫₀ᴰ H)` (eq. (15.39));
-* for every `Ω`, `∑_{Ξ ⊆ Ω} W_Ξ` is the evolution with the system-bath interaction switched off
-  at the locations outside `Ω`: `W_Ω` performs the ideal operation outside `Ω`;
-* `‖W_Ω‖ ≤ ∏_{L ∈ Ω} m_L η` (eq. (15.40)) and `‖∑_{Ξ ⊇ S} W_Ξ‖ ≤ ∏_{L ∈ S} m_L η`
-  (eq. (15.42)), `m_L` the number of (time step, qubit) pairs of `L`. -/
-theorem Model.tendsto_faultPathExpansion (M : Model Q B) (hM : M.IsLocal 1) {D : ℕ} (hD : 1 ≤ D)
-    (hcS : ContinuousOn M.HS (Set.Icc 0 (D : ℝ))) (hcB : ContinuousOn M.HB (Set.Icc 0 (D : ℝ)))
-    (hcT : ∀ T, ContinuousOn (M.HT T) (Set.Icc 0 (D : ℝ))) {η : ℝ}
-    (hη : ∀ s ∈ Set.Icc (0 : ℝ) D, M.strengthAt s ≤ η) {Loc : Type*} [Fintype Loc]
-    [DecidableEq Loc] (cloc : ℕ → Q → Loc) {r : ℕ} (e : Q ≃ Fin (r + 1)) :
-    let h : Fin (r + 1) → ℝ → Matrix (Idx Q B) (Idx Q B) ℂ := fun a => M.HT {e.symm a}
-    let cl : ℕ → Fin (r + 1) → Loc := fun τ a => cloc τ (e.symm a)
-    (∀ Ω, Filter.Tendsto (fun K => fineW M.HS M.HB h cl D K Ω) Filter.atTop
-        (nhds (limitW M.HS M.HB h cl D Ω))) ∧
-      ∑ Ω, limitW M.HS M.HB h cl D Ω = timeOrderedExp M.H D ∧
-      (∀ Ω, ∑ Ξ ∈ Ω.powerset, limitW M.HS M.HB h cl D Ξ = switchedEvolution M.HS M.HB h cl D Ω) ∧
-      (∀ Ω, ‖limitW M.HS M.HB h cl D Ω‖ ≤
-        ∏ L ∈ Ω, #((range D ×ˢ (univ : Finset Q)).filter fun p => cloc p.1 p.2 = L) * η) ∧
-      IsLocallyBounded (limitW M.HS M.HB h cl D) fun L =>
-        #((range D ×ˢ (univ : Finset Q)).filter fun p => cloc p.1 p.2 = L) * η := by
-  intro h cl
-  have hsa : ∀ (X : ℝ → Matrix (Idx Q B) (Idx Q B) ℂ), (∀ s, (X s).IsHermitian) →
-      ∀ s, IsSelfAdjoint (X s) := fun X hX s => hX s
-  have hch : ∀ a, ContinuousOn (h a) (Set.Icc 0 (D : ℝ)) := fun a => hcT _
-  have hηa : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) D, ‖h a s‖ ≤ η :=
-    fun a s hs => (M.norm_HT_le_strengthAt _ s).trans (hη s hs)
-  have hcount : ∀ L, (locCount cl D L : ℝ) =
-      #((range D ×ˢ (univ : Finset Q)).filter fun p => cloc p.1 p.2 = L) := by
-    intro L
-    unfold locCount
-    congr 1
-    refine card_nbij' (fun p => (p.1, e.symm p.2)) (fun p => (p.1, e p.2)) ?_ ?_ ?_ ?_
-    · intro p hp
-      simp only [coe_filter, mem_product, mem_range, mem_univ, and_true, Set.mem_ofPred_eq] at hp ⊢
-      exact hp
-    · intro p hp
-      simp only [coe_filter, mem_product, mem_range, mem_univ, and_true, Set.mem_ofPred_eq] at hp ⊢
-      simpa [cl] using hp
-    · intro p _
-      simp
-    · intro p _
-      simp
-  refine ⟨tendsto_fineW hD hcS hcB hch, ?_, sum_subset_limitW hD hcS hcB hch, fun Ω => ?_,
-    fun S => ?_⟩
-  · rw [sum_limitW hD hcS hcB hch]
-    congr 1
-    funext s
-    rw [Model.H, Model.HSB_eq_sum_singleton hM s]
-    congr 1
-    exact Equiv.sum_comp e.symm fun q => M.HT {q} s
-  · refine (norm_limitW_le hD (hsa _ M.isHermitian_HS) (hsa _ M.isHermitian_HB)
-      (fun a s => M.isHermitian_HT _ s) hcS hcB hch hηa Ω).trans (le_of_eq ?_)
-    exact prod_congr rfl fun L _ => by rw [hcount L]
-  · refine (isLocallyBounded_limitW hD (hsa _ M.isHermitian_HS) (hsa _ M.isHermitian_HB)
-      (fun a s => M.isHermitian_HT _ s) hcS hcB hch hηa S).trans (le_of_eq ?_)
-    exact prod_congr rfl fun L _ => by simp only [hcount L]
-
-end ModelLimit
 
 /-! ## Part 4: the compiling budget with the overhead of concatenation -/
 

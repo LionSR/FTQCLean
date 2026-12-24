@@ -751,7 +751,6 @@ import FTQCLean.FT.Counting.AlphaPercolation
 import FTQCLean.FT.Counting.CyclePeierls
 import FTQCLean.FT.Counting.PlanarSpacetimePathThreshold
 import FTQCLean.FT.Counting.RelativeCyclePeierls
-import FTQCLean.FT.Counting.SurfaceComputationPaths
 import FTQCLean.FT.Counting.ToricCircuitPathThreshold
 import FTQCLean.FT.Counting.ToricCircuitWeightedThreshold
 import FTQCLean.FT.Counting.ToricPlaneThreshold
@@ -932,6 +931,7 @@ import FTQCLean.FT.Noise.TimedDepolarizing
 import FTQCLean.FT.Noise.TimedOperation
 import FTQCLean.FT.Noise.HamiltonianIntegrable
 import FTQCLean.FT.Noise.HamiltonianCut
+import FTQCLean.FT.Noise.HamiltonianBathDynamics
 import FTQCLean.FT.PermutationGadgets
 import FTQCLean.FT.PastawskiYoshida
 import FTQCLean.FT.PastawskiYoshidaThreshold
@@ -2316,7 +2316,6 @@ import FTQCLean.FT.Tower.HadamardIdeal
 import FTQCLean.FT.Tower.HadamardThreshold
 import FTQCLean.FT.Tower.QuantumTowerBookkeeping
 import FTQCLean.FT.SurfaceRoughWitness
-import FTQCLean.FT.SurfaceInjectionSoundness
 import FTQCLean.FT.SurfaceComputationSoundness
 import FTQCLean.Crypto.AuthenticationKeyLength
 import FTQCLean.Crypto.BB84EndToEnd
@@ -2449,7 +2448,6 @@ import FTQCLean.FT.Tower.MagicLocal
 import FTQCLean.FT.Tower.PhaseCodeBorn
 import FTQCLean.FT.Tower.PhaseCodeGates
 import FTQCLean.FT.SurfaceFrameWitness
-import FTQCLean.FT.SurfaceGrowthStages
 import FTQCLean.FT.SurfaceSplitWitness
 import FTQCLean.FT.Tower.BaconShorThreshold
 import FTQCLean.FT.Tower.BaconShorTower
@@ -2628,7 +2626,6 @@ import FTQCLean.FT.Tower.PhaseCodeCausal
 import FTQCLean.FT.Tower.PhaseCodeUniversal
 import FTQCLean.FT.Tower.PhaseCodePhysical
 import FTQCLean.FT.Tower.PhaseCodeInject
-import FTQCLean.FT.SurfaceFactoryDelivery
 import FTQCLean.FT.SurfaceRegisterCNOT
 import FTQCLean.Codes.Quantum.FaceDistillationErrors
 import FTQCLean.Codes.Quantum.FaceDistillationLogicalR
@@ -2707,13 +2704,11 @@ import FTQCLean.FT.Universal.Universal
 import FTQCLean.FT.SurfaceUniversal.Born
 import FTQCLean.FT.SurfaceUniversal.Cnot
 import FTQCLean.FT.SurfaceUniversal.Preparation
-import FTQCLean.FT.SurfaceUniversal.Program
 import FTQCLean.FT.SurfaceUniversal.Rotation
 import FTQCLean.FT.MeasurementFree.Deferral
 import FTQCLean.FT.MeasurementFree.DeferredLaw
 import FTQCLean.FT.MeasurementFree.UnitaryModel
 import FTQCLean.FT.MeasurementFree.Universal
-import FTQCLean.FT.SurfaceUniversal.MagicSlot
 import FTQCLean.FT.SurfaceUniversal.OutputLaw
 import FTQCLean.FT.SurfaceUniversal.PatchSites
 import FTQCLean.FT.SurfaceUniversal.RotationInstance
@@ -2806,7 +2801,6 @@ import FTQCLean.FT.SurfaceUniversal.RealPrep
 import FTQCLean.FT.SurfaceUniversal.RealRegister
 import FTQCLean.FT.SurfaceUniversal.RealRun
 import FTQCLean.FT.SurfaceUniversal.RealSurgery
-import FTQCLean.FT.SurfaceUniversal.RealThreshold
 import FTQCLean.FT.Universal.ParAbsorb
 import FTQCLean.FT.Universal.ParBook
 import FTQCLean.FT.Universal.ParMeasure
@@ -2840,6 +2834,8 @@ import FTQCLean.FT.SurfaceUniversal.HadAncillaGadgets
 import FTQCLean.FT.SurfaceUniversal.HadGadget
 import FTQCLean.FT.SurfaceUniversal.HadLogic
 import FTQCLean.FT.SurfaceUniversal.HadThreshold
+import FTQCLean.FT.SurfaceUniversal.PatchCodeSpace
+import FTQCLean.FT.SurfaceUniversal.Wait
 import FTQCLean.FT.Magic133.MagicDistill
 import FTQCLean.FT.Magic133.MagicFrame
 import FTQCLean.FT.Magic133.MagicProtocol
@@ -2989,6 +2985,8 @@ import FTQCLean.FT.Threshold.NPConcatThreshold
 import FTQCLean.FT.Threshold.CSSRestrict
 import FTQCLean.FT.Threshold.CSSCircuitEnds
 import FTQCLean.FT.Threshold.SelectShape
+import FTQCLean.FT.Threshold.SelectFixedMoves
+import FTQCLean.FT.Threshold.SelectFixedEnds
 import FTQCLean.FT.Threshold.ChargedNoise
 import FTQCLean.FT.Universal.MalLin
 import FTQCLean.FT.Universal.MalPar

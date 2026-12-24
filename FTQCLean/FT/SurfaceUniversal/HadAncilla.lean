@@ -258,11 +258,4 @@ theorem onPatch_mul_ancMat_of_ket (m : ℕ) (a : Option κ)
 
 end Patches
 
-/-- **A norm-preserving operator on one patch preserves the norm on the register.** -/
-theorem vecNormSq_onPatch_mulVec {n : ℕ} {α : Type} [Fintype α] [DecidableEq α] {i j : Fin n}
-    (hij : i ≠ j) (B : Matrix (α → F2) (α → F2) ℂ)
-    (hB : ∀ φ, vecNormSq (B *ᵥ φ) = vecNormSq φ) (Ψ : Reg n α → ℂ) :
-    vecNormSq (onPatch i B *ᵥ Ψ) = vecNormSq Ψ := by
-  simpa using sum_vecNormSq_onPatch hij (fun _ : Unit => B) (by simpa using hB) Ψ
-
 end SurfaceComputation

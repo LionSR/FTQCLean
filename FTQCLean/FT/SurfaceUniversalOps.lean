@@ -6,20 +6,18 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.SurfaceRoughStep
 
 /-!
-# Single-patch gadgets on the surface-code register: Hadamard, readout and magic delivery
+# Single-patch operations on surface-code patches: Hadamard and destructive readout
 
-`FTQCLean.FT.SurfaceRegister` and `FTQCLean.FT.SurfaceRoughStep` prove the threshold theorem
-for programs of smooth and rough merges-with-split and memory steps on a register of
-`surfaceCode m` patches (`surgery_threshold_xx`). Single-qubit gates and magic-state injection
-entered only as arbitrary witnessed gadgets. This file adds them as witnessed `Step`s of the
-register and proves one threshold theorem for the resulting universal operation set.
+`FTQCLean.FT.SurfaceRegister` and `FTQCLean.FT.SurfaceRoughStep` give the merges with split and
+the memory of two `surfaceCode m` patches as gadgets with witnessed failures. This file adds the
+operations on one patch.
 
 ## Main results
 
 * `SurfaceUniversal.mem_sumBlock_iff`, `SurfaceUniversal.onL_mem`: a two-patch vector is encoded
   iff all its one-patch slices are; a single-patch operator that preserves the patch code
   preserves the two-patch code.
-* `SurfaceUniversal.hadT`, `hadT_mem`, **`hadT_mulVec_logX`, `hadT_mulVec_logZ`**: the gadget
+* `SurfaceUniversal.hadT`, `hadT_mem`, **`hadT_mulVec_logX`, `hadT_mulVec_logZ`**: the operator
   `U = H^{⊗ n} P_tr` (transversal Hadamard after the transpose `(a, b) ↦ (b, a)` of the patch)
   maps the code of one `surfaceCode m` patch to itself and is the logical Hadamard
   (`U X̄ = Z̄ U`, `U Z̄ = X̄ U` on code states). `FTQCLean.FT.SurfaceUniversalLogic` shows
@@ -27,45 +25,24 @@ register and proves one threshold theorem for the resulting universal operation 
 * `SurfaceUniversal.read_apply`: a destructive `Z`-basis readout of a patch with `X` errors,
   decoded by a consistent decoder that does not fail, reads every code state at the
   representative `â X̄` of the announced logical outcome `â` (`readOutcome`).
-* `SurfaceComputation.hadamardStep`: the logical Hadamard as a `Step`: `U` on one patch, then
-  noisy memory of the pair with `X` and `Z` faults (`memoryStepXZ`; a faulty Hadamard gate is a
-  perfect one followed by a data error of the first memory round). Ideal operation `U`.
 * **`SurfaceComputation.readStep`**, `witnessed_readStep`: destructive logical `Z̄` readout of a
-  patch with `X` errors and readout flips, followed by the delivery of a new patch state `out`
-  (e.g. a magic state): Kraus operator `|out⟩⟨y| X^e`; ideal operation `|φ⟩⟨â X̄|` (the logical
-  measurement with the decoded outcome followed by the preparation of `φ`); it fails when the
-  readout decoder fails (cluster witness, distance `m + 1`, degree `≤ 6`) and needs the
-  delivered state to be `φ`.
-* `SurfaceComputation.Step.after`, `Step.ite`, `PairStep.ite`: gadgets preceded by a
-  code-preserving operation, and conditional gadgets (feed-forward on earlier outcomes).
-* `SurfaceComputation.HadOp`, `ReadOp`, `BasicOp`, `CondOp`, **`SurgeryOpU`**: the operations of
-  a universal computation: smooth and rough merges-with-split, memory, logical Hadamards,
-  readouts with delivery of a factory state (`ReadOp.deliver`: a good factory slot delivers the
-  intended state), and conditional versions of these. `SurgeryOpU.witnessed`: each is witnessed
-  with `uniformBound (2 c) Δ p d`.
-* **`SurfaceComputation.universal_surgery_threshold`**: §17.3.5 for universal programs: there
-  are `a`, `b` such that for every `N`, `ε` some distance `d` and factory level `r`, both
-  `O(log (N / ε))`, make every program of `≤ cG N` operations of `SurgeryOpU` on any `n`-patch
-  register, with `≤ N` delivered states from level-`r` 15-to-1 factory slots, fail to implement
-  the composite ideal operation selected by its record with probability `≤ ε`. Every gadget
-  witness is proved.
+  patch with `X` errors and readout flips, followed by the replacement of the patch by a state
+  `out`: Kraus operator `|out⟩⟨y| X^e`; ideal operation `|φ⟩⟨â X̄|` (the logical measurement with
+  the decoded outcome followed by the preparation of `φ`); it fails when the readout decoder
+  fails (cluster witness, distance `m + 1`, degree `≤ 6`) and needs `out` to be `φ`.
 
 `FTQCLean.FT.SurfaceUniversalLogic` shows that the ideal operations realize the logical
 Hadamard exactly and the `S` and `T` gates (with the conditional `S` correction) up to a Pauli
 frame, and that the rough merge measures `X̄ X̄`; with the lattice-surgery `CNOT` this is a
 universal set (`SurfaceUniversality.surfaceGadgets_universal`).
 
-## Model and restrictions
+## Model
 
-Phenomenological noise, as in `surgery_threshold_xx`. The transpose `P_tr` in the Hadamard
-gadget stands for the patch rotation of Fig. 17.24: it is applied as a relabelling of the
-qubits of the patch, not as the noisy lattice-surgery rounds of the rotation (whose Hilbert law
-with Pauli faults is `PatchRotation.noisy_rotation_allL`, in the region model, and whose
-decoding problems are witnessed in `FTQCLean.FT.RotationTransitions`). The meaning of a good
-factory slot (the delivered patch is the encoded magic state) is the field `ReadOp.deliver`;
-the factories' classical analysis is `IsFactorySlot`. Fresh stabilizer ancillas (`|0̄⟩`,
-`|+̄⟩`) are inputs of the register or delivered states; their fault-tolerant preparation is not
-modelled. Composing the three-patch `CNOT` gadget from register operations is not done here.
+Phenomenological noise. The operator `hadT` contains the transpose of the lattice, a relabelling
+of the qubits of the patch, and is used as the ideal logical Hadamard and as the change between
+smooth and rough boundaries; the noisy rotation of the patch of Fig. 17.24 is
+`SurfaceComputation.RotatedHadamard`, and the logical Hadamard of the threshold theorem is made
+of merges (`FTQCLean.FT.SurfaceUniversal.HadGadget`).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 2026 draft,
 §17.3.4 ("Hadamard and Lattice Surgery", "Magic State Injection", Protocol 17.7), §17.3.5.
@@ -513,35 +490,7 @@ end Readout
 
 end SurfaceUniversal
 
-/-! ### The single-patch gadgets as `Step`s -/
-
-namespace SurfaceComputation.Step
-
-variable {Ω V : Type*} [Fintype V] [DecidableEq V] {S : Submodule ℂ (V → ℂ)}
-
-/-- **A gadget preceded by a code-preserving operation** `U` (applied first). -/
-def after (U : Matrix V V ℂ) (hU : ∀ ψ ∈ S, U *ᵥ ψ ∈ S) (g : Step Ω V S) : Step Ω V S where
-  op ω := g.op ω * U
-  ideal ω := g.ideal ω * U
-  fails := g.fails
-  needs := g.needs
-  law ω hf hn := by
-    obtain ⟨κ, h⟩ := g.law ω hf hn
-    exact ⟨κ, fun ψ hψ => by rw [← mulVec_mulVec, ← mulVec_mulVec, h _ (hU ψ hψ)]⟩
-  maps ω ψ hψ := by
-    rw [← mulVec_mulVec]
-    exact g.maps ω _ (hU ψ hψ)
-
-@[simp] theorem after_fails (U : Matrix V V ℂ) (hU : ∀ ψ ∈ S, U *ᵥ ψ ∈ S) (g : Step Ω V S) :
-    (g.after U hU).fails = g.fails := rfl
-
-@[simp] theorem after_needs (U : Matrix V V ℂ) (hU : ∀ ψ ∈ S, U *ᵥ ψ ∈ S) (g : Step Ω V S) :
-    (g.after U hU).needs = g.needs := rfl
-
-@[simp] theorem after_ideal (U : Matrix V V ℂ) (hU : ∀ ψ ∈ S, U *ᵥ ψ ∈ S) (g : Step Ω V S)
-    (ω : Ω) : (g.after U hU).ideal ω = g.ideal ω * U := rfl
-
-end SurfaceComputation.Step
+/-! ### The readout as a `Step` -/
 
 namespace SurfaceComputation
 
@@ -549,27 +498,6 @@ open LatticeSurgery LatticeSurgery.Seam LatticeSurgery.Seam.Noise LatticeSurgery
   LatticeSurgery.Seam.Time.Detector ZFrame SurfaceUniversal PatchRegister
 
 variable {m T : ℕ} {Ω : Type*}
-
-/-- **The logical Hadamard as a `Step`** on two `surfaceCode m` patches: the gadget
-`U = H^{⊗ n} P_tr` on the left patch, followed by `T + 1` rounds of noisy memory of both patches
-with `X` and `Z` faults (data errors before each round, report flips) and the two spacetime
-decoders of `memoryStepXZ`. A faulty Hadamard gate is a perfect one followed by a Pauli error,
-which is a data error of the first memory round. Ideal operation: `U` on the left patch, the
-logical Hadamard (`hadT_mulVec_logX`, `hadT_mulVec_logZ`). -/
-noncomputable def hadamardStep (dec : Decoder (memProblem m T)) (decZ : Decoder (memZProblem m T))
-    (loc : Ω → Finset (MemSlot m T)) (zloc : Ω → Finset (MemZSlot m T))
-    (o : Ω → Fin (T + 1) → Early.OldWord m) (xo : Ω → Fin (T + 1) → SurfaceMergeXCheck m → F2)
-    (w : Ω → Early.OldWord m) (wx : Ω → SurfaceMergeXCheck m → F2) :
-    Step Ω (Early.Word m) (incoming m).codeSpace :=
-  (memoryStepXZ dec decZ loc zloc o xo w wx).after (onL (hadT m))
-    fun _ hψ => onL_mem (fun _ hφ => hadT_mem hφ) hψ
-
-theorem hadamardStep_ideal (dec : Decoder (memProblem m T)) (decZ : Decoder (memZProblem m T))
-    (loc : Ω → Finset (MemSlot m T)) (zloc : Ω → Finset (MemZSlot m T))
-    (o : Ω → Fin (T + 1) → Early.OldWord m) (xo : Ω → Fin (T + 1) → SurfaceMergeXCheck m → F2)
-    (w : Ω → Early.OldWord m) (wx : Ω → SurfaceMergeXCheck m → F2) (ω : Ω) :
-    (hadamardStep dec decZ loc zloc o xo w wx).ideal ω = onL (hadT m) := by
-  simp [hadamardStep, memoryStepXZ]
 
 /-- **Destructive readout of the left patch and delivery of a new patch state, as a `Step`.**
 On run `ω` the left patch suffers the `X` errors `e` on the faulty qubits `loc ω` (data errors
@@ -614,13 +542,6 @@ noncomputable def readStep (dec : Decoder (readProblem m)) (hdec : dec.IsConsist
     rw [vecMulVec_single_mulVec]
     exact Submodule.smul_mem _ _ hφ
 
-theorem readStep_ideal (dec : Decoder (readProblem m)) (hdec : dec.IsConsistent)
-    (φ : (SurfaceQubit m → F2) → ℂ) (hφ : φ ∈ (surfaceCode m).toStabCode.codeSpace)
-    (loc : Ω → Finset (SurfaceQubit m)) (y : Ω → SurfaceQubit m → F2)
-    (out : Ω → (SurfaceQubit m → F2) → ℂ) (ω : Ω) :
-    (readStep dec hdec φ hφ loc y out).ideal ω =
-      onL (vecMulVec φ (Pi.single (readOutcome dec (y ω) • surfaceXLog m) 1)) := rfl
-
 variable {Loc : Type*} {path : Ω → Finset Loc}
 
 /-- **The readout is witnessed**: with a cluster-halving (e.g. minimum-weight) decoder, it fails
@@ -637,243 +558,9 @@ theorem witnessed_readStep (dec : Decoder (readProblem m)) (hdec : dec.IsCluster
   exact witnessed_decoder (readProblem m) hdec (readProblem_degree_le m) (by norm_num)
     (readProblem_distGE m) (by omega) emb hp (by exact_mod_cast hr) loc hloc
 
-/-! ### Conditional gadgets -/
-
-namespace Step
-
-variable {V : Type*} [Fintype V] [DecidableEq V] {S : Submodule ℂ (V → ℂ)}
-
-/-- **A conditional gadget**: run `g₁` on the runs where `c` holds (e.g. an earlier outcome
-asks for a correction), `g₂` otherwise. -/
-def ite (c : Ω → Prop) [DecidablePred c] (g₁ g₂ : Step Ω V S) : Step Ω V S where
-  op ω := if c ω then g₁.op ω else g₂.op ω
-  ideal ω := if c ω then g₁.ideal ω else g₂.ideal ω
-  fails ω := if c ω then g₁.fails ω else g₂.fails ω
-  needs ω := if c ω then g₁.needs ω else g₂.needs ω
-  law ω hf hn := by
-    by_cases h : c ω
-    · simp only [h, ↓reduceIte] at hf hn ⊢
-      exact g₁.law ω hf hn
-    · simp only [h, ↓reduceIte] at hf hn ⊢
-      exact g₂.law ω hf hn
-  maps ω ψ hψ := by
-    by_cases h : c ω
-    · simp only [h, ↓reduceIte]
-      exact g₁.maps ω ψ hψ
-    · simp only [h, ↓reduceIte]
-      exact g₂.maps ω ψ hψ
-
-end Step
-
-/-- A conditional gadget on a pair of patches: both branches act on the same pair. -/
-def PairStep.ite {n m : ℕ} (c : Ω → Prop) [DecidablePred c] (g₁ g₂ : PairStep Ω n m) :
-    PairStep Ω n m :=
-  ⟨g₁.i, g₁.j, g₁.ne, Step.ite c g₁.step g₂.step⟩
-
-/-! ### The universal operations of the register -/
-
-/-- **A logical Hadamard on the patch `i` of the register**, with noisy memory of the pair
-`(i, j)` after it (the data of a `MemOp`). -/
-structure HadOp (Ω Loc : Type*) (n d : ℕ) (path : Ω → Finset Loc) where
-  /-- The memory rounds after the transversal Hadamard, on the pair `(i, j)`. -/
-  mem : MemOp Ω Loc n d path
-
-/-- **A destructive logical `Z̄` readout of the patch `i` followed by the delivery of a new
-patch state** (e.g. a magic state from the slot `k` of a factory). `deliver` is the meaning of a
-good slot: when the slot `k` is good, the delivered state is `φ` up to a scalar. -/
-structure ReadOp (Ω Loc : Type*) (n d : ℕ) (path : Ω → Finset Loc) {nT : ℕ}
-    (slot : Fin nT → Ω → Distillation.Outcome) where
-  i : Fin n
-  j : Fin n
-  ne : i ≠ j
-  emb : SurfaceQubit (d - 1) ↪ Loc
-  loc : Ω → Finset (SurfaceQubit (d - 1))
-  hloc : ∀ ω, (loc ω).map emb ⊆ path ω
-  y : Ω → SurfaceQubit (d - 1) → F2
-  φ : (SurfaceQubit (d - 1) → F2) → ℂ
-  hφ : φ ∈ (surfaceCode (d - 1)).toStabCode.codeSpace
-  out : Ω → (SurfaceQubit (d - 1) → F2) → ℂ
-  k : Fin nT
-  deliver : ∀ ω, slot k ω = .good → ∃ κ : ℂ, out ω = κ • φ
-
-variable {Loc : Type*} {path : Ω → Finset Loc} {n d nT : ℕ}
-  {slot : Fin nT → Ω → Distillation.Outcome}
-
-/-- `ReadOp` is inhabited whenever the delivery is perfect: its hypothesis `deliver` is
-satisfiable. -/
-def ReadOp.perfect (i j : Fin n) (ne : i ≠ j) (emb : SurfaceQubit (d - 1) ↪ Loc)
-    (loc : Ω → Finset (SurfaceQubit (d - 1))) (hloc : ∀ ω, (loc ω).map emb ⊆ path ω)
-    (y : Ω → SurfaceQubit (d - 1) → F2) (φ : (SurfaceQubit (d - 1) → F2) → ℂ)
-    (hφ : φ ∈ (surfaceCode (d - 1)).toStabCode.codeSpace) (k : Fin nT) :
-    ReadOp Ω Loc n d path slot :=
-  ⟨i, j, ne, emb, loc, hloc, y, φ, hφ, fun _ => φ, k, fun _ _ => ⟨1, (one_smul ℂ φ).symm⟩⟩
-
-/-- A basic operation of the register: a smooth or rough merge-and-split or memory
-(`SurgeryOpXX`), a logical Hadamard, or a readout with delivery. -/
-abbrev BasicOp (Ω Loc : Type*) (n d : ℕ) (path : Ω → Finset Loc)
-    (slot : Fin nT → Ω → Distillation.Outcome) :=
-  SurgeryOpXX Ω Loc n d path ⊕ HadOp Ω Loc n d path ⊕ ReadOp Ω Loc n d path slot
-
+/-- The minimum-weight decoder of the readout is consistent. -/
 theorem readProblem_minWeight_consistent (m : ℕ) :
     (readProblem m).minWeightDecoder.IsConsistent :=
   (DistProblem.isMinWeight_minWeightDecoder _).1
-
-open scoped Classical in
-/-- The gadget of a basic operation (minimum-weight decoders). -/
-noncomputable def BasicOp.toPairStep : BasicOp Ω Loc n d path slot → PairStep Ω n (d - 1)
-  | .inl g => g.toPairStep
-  | .inr (.inl g) => ⟨g.mem.i, g.mem.j, g.mem.ne, hadamardStep (memProblem _ _).minWeightDecoder
-      (memZProblem _ _).minWeightDecoder g.mem.loc g.mem.zloc g.mem.o g.mem.xo g.mem.w g.mem.wx⟩
-  | .inr (.inr g) => ⟨g.i, g.j, g.ne, readStep (readProblem _).minWeightDecoder
-      (readProblem_minWeight_consistent _) g.φ g.hφ g.loc g.y g.out⟩
-
-open scoped Classical in
-/-- The locations of a basic operation. -/
-noncomputable def BasicOp.region : BasicOp Ω Loc n d path slot → Finset Loc
-  | .inl g => g.region
-  | .inr (.inl g) => univ.map g.mem.emb ∪ univ.map g.mem.embZ
-  | .inr (.inr g) => univ.map g.emb
-
-theorem card_surfaceQubit (m : ℕ) : Fintype.card (SurfaceQubit m) = (m + 1) ^ 2 + m ^ 2 := by
-  simp [SurfaceQubit, Fintype.card_sum, Fintype.card_prod, sq]
-
-theorem uniformBound_mono_c {c c' : ℝ} (hc : 0 ≤ c) (hcc : c ≤ c') {Δ : ℕ} (hΔ : 1 ≤ Δ) {p : ℝ}
-    {d : ℕ} (hd : 1 ≤ d) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1) :
-    uniformBound c Δ p d ≤ uniformBound c' Δ p d :=
-  clusterBound_mono (by positivity) (by gcongr) hΔ le_rfl hd le_rfl hr
-
-open scoped Classical in
-/-- **Every basic operation at distance `d` is witnessed with the uniform bound** (`Δ ≥ 10`,
-`c ≥ 36`). -/
-theorem BasicOp.witnessed (hd : 1 ≤ d) {Δ : ℕ} (hΔ : 10 ≤ Δ) {c : ℝ} (hc : 36 ≤ c) {p : ℝ}
-    (hp : 0 ≤ p) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1)
-    (g : BasicOp Ω Loc n d path slot) :
-    Witnessed path (fun _ => p) g.region g.toPairStep.step.fails (uniformBound c Δ p d) := by
-  rcases g with g | g | g
-  · exact SurgeryOpXX.witnessed hd hΔ hc hp hr g
-  · exact witnessed_memoryStepXZ_uniform hd _
-      (DistProblem.isMinWeight_minWeightDecoder _).isClusterHalving _
-      (DistProblem.isMinWeight_minWeightDecoder _).isClusterHalving g.mem.emb g.mem.embZ hΔ
-      (by linarith) hp hr g.mem.loc g.mem.hloc g.mem.zloc g.mem.hzloc g.mem.o g.mem.xo
-      g.mem.w g.mem.wx
-  · have h := witnessed_readStep (path := path) (readProblem _).minWeightDecoder
-      (DistProblem.isMinWeight_minWeightDecoder _).isClusterHalving g.φ g.hφ g.emb hp
-      (rate_le_of_le (by omega : 6 ≤ Δ) hr) g.loc g.hloc g.y g.out
-    refine h.mono subset_rfl (fun _ h => h) ?_
-    refine clusterBound_mono (by positivity) ?_ (by norm_num) (by omega) hd (by omega) hr
-    rw [card_surfaceQubit, Nat.sub_add_cancel hd]
-    have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast hd
-    have hsub : ((d - 1 : ℕ) : ℝ) ≤ d := by exact_mod_cast Nat.sub_le d 1
-    have hsub0 : (0 : ℝ) ≤ ((d - 1 : ℕ) : ℝ) := Nat.cast_nonneg _
-    push_cast
-    nlinarith [mul_le_mul hsub hsub hsub0 (by linarith), pow_le_pow_left₀ (by linarith) hd1 3]
-
-/-- **A conditional operation**: `a` on the runs where `c` holds, `b` otherwise, on the same
-pair of patches (e.g. the logical `S` correction of a `T` injection, applied when the outcome
-of the injection asks for it). -/
-structure CondOp (Ω Loc : Type*) (n d : ℕ) (path : Ω → Finset Loc)
-    (slot : Fin nT → Ω → Distillation.Outcome) where
-  c : Ω → Prop
-  dec : DecidablePred c
-  a : BasicOp Ω Loc n d path slot
-  b : BasicOp Ω Loc n d path slot
-  hi : a.toPairStep.i = b.toPairStep.i
-  hj : a.toPairStep.j = b.toPairStep.j
-
-/-- **The operations of a universal surface-code computation**: basic operations and
-conditional ones. -/
-abbrev SurgeryOpU (Ω Loc : Type*) (n d : ℕ) (path : Ω → Finset Loc)
-    (slot : Fin nT → Ω → Distillation.Outcome) :=
-  BasicOp Ω Loc n d path slot ⊕ CondOp Ω Loc n d path slot
-
-/-- The gadget of an operation. -/
-noncomputable def SurgeryOpU.toPairStep : SurgeryOpU Ω Loc n d path slot → PairStep Ω n (d - 1)
-  | .inl g => g.toPairStep
-  | .inr g => @PairStep.ite _ _ _ g.c g.dec g.a.toPairStep g.b.toPairStep
-
-/-- The locations of an operation. -/
-noncomputable def SurgeryOpU.region [DecidableEq Loc] :
-    SurgeryOpU Ω Loc n d path slot → Finset Loc
-  | .inl g => g.region
-  | .inr g => g.a.region ∪ g.b.region
-
-/-- **Every operation is witnessed with the uniform bound for `2 c`.** -/
-theorem SurgeryOpU.witnessed [DecidableEq Loc] (hd : 1 ≤ d) {Δ : ℕ} (hΔ : 10 ≤ Δ) {c : ℝ}
-    (hc : 36 ≤ c) {p : ℝ} (hp : 0 ≤ p) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1)
-    (g : SurgeryOpU Ω Loc n d path slot) :
-    Witnessed path (fun _ => p) g.region g.toPairStep.step.fails
-      (uniformBound (2 * c) Δ p d) := by
-  rcases g with g | g
-  · exact (BasicOp.witnessed hd hΔ hc hp hr g).mono subset_rfl (fun _ h => h)
-      (uniformBound_mono_c (by linarith) (by linarith) (by omega) hd hr)
-  · have h := (BasicOp.witnessed hd hΔ hc hp hr g.a).or (fun _ => hp)
-      (BasicOp.witnessed hd hΔ hc hp hr g.b)
-    refine h.mono subset_rfl (fun ω hω => ?_) ?_
-    · simp only [SurgeryOpU.toPairStep, PairStep.ite, Step.ite] at hω
-      split_ifs at hω
-      · exact Or.inl hω
-      · exact Or.inr hω
-    · rw [uniformBound, uniformBound, ← two_mul, two_mul_clusterBound, mul_assoc]
-
-/-- The prerequisites of the operations hold when every slot is good. -/
-theorem SurgeryOpU.needs_of_good (g : SurgeryOpU Ω Loc n d path slot) (ω : Ω)
-    (hgood : ∀ j, slot j ω = .good) : g.toPairStep.step.needs ω := by
-  have basic : ∀ b : BasicOp Ω Loc n d path slot, b.toPairStep.step.needs ω := by
-    intro b
-    rcases b with (b | b | b) | b | b
-    · trivial
-    · trivial
-    · trivial
-    · trivial
-    · exact b.deliver ω (hgood b.k)
-  rcases g with g | g
-  · exact basic g
-  · simp only [SurgeryOpU.toPairStep, PairStep.ite, Step.ite]
-    split_ifs
-    · exact basic g.a
-    · exact basic g.b
-
-open scoped Classical in
-/-- **§17.3.5 for universal surface-code computations on a many-patch register.**
-Under local stochastic noise of rate `p` below the cluster threshold, there are constants `a`,
-`b` such that for every size `N` and target `ε` there are a code distance `d` and a factory
-level `r`, both `O(log (N / ε))`, such that every program of at most `cG N` operations on an
-`n`-patch register (any `n`) — smooth (`Z̄ Z̄`) and rough (`X̄ X̄`) merges-with-split, noisy
-memory, logical Hadamards, destructive logical readouts with delivery of a new patch state,
-and conditional versions of these — with at most `N` delivered states taken from level-`r`
-15-to-1 factory slots, fails to implement the composite ideal operation selected by its record
-on the register code with probability at most `ε`. Every gadget witness is proved; the only
-assumption on a delivery is its meaning (`ReadOp.deliver`: a good slot delivers the intended
-state). -/
-theorem universal_surgery_threshold {Δ : ℕ} (hΔ : 10 ≤ Δ) {c cG cR ε₀ p : ℝ} (hc : 36 ≤ c)
-    (hcG : 0 ≤ cG) (hcR : 0 ≤ cR) (hp : 0 < p) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1)
-    (hε₀ : 0 < ε₀) (hq : 4 * 14865 * ε₀ ^ 2 < 1) :
-    ∃ a b : ℝ, ∀ (N : ℕ) (ε : ℝ), 1 ≤ N → 0 < ε → ε ≤ 1 →
-      ∃ d r : ℕ, 1 ≤ d ∧ (d : ℝ) ≤ a * Real.log (N / ε) + b ∧
-        (3 : ℝ) ^ r ≤ a * Real.log (N / ε) + b ∧
-        ∀ {Loc Ω : Type} [Fintype Loc] [DecidableEq Loc] [Fintype Ω]
-          (path : Ω → Finset Loc) (μ : Ω → ℝ),
-          (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) (fun _ => p) →
-          ∀ (n nT : ℕ) (slotRegion : Fin nT → Finset Loc)
-            (slot : Fin nT → Ω → Distillation.Outcome)
-            (prog : List (SurgeryOpU Ω Loc n d path slot)),
-          (prog.length : ℝ) ≤ cG * N → nT ≤ N →
-          (∀ j, IsFactorySlot path (fun _ => p) QRM15 3 ε₀
-            (cR * uniformBound (2 * c) Δ p d) r (slotRegion j) (slot j)) →
-          ∑ ω with RunWrong ((prog.map SurgeryOpU.toPairStep).map PairStep.lift) ω,
-            μ ω ≤ ε := by
-  obtain ⟨a, b, h⟩ := register_threshold (Δ := Δ) (c := 2 * c) (cG := cG) (cR := cR) (ε₀ := ε₀)
-    (by omega) (by linarith) hcG hcR hp hr hε₀ hq
-  refine ⟨a, b, fun N ε hN hε hε1 => ?_⟩
-  obtain ⟨d, r, hd, hda, hra, hall⟩ := h N ε hN hε hε1
-  refine ⟨d, r, hd, hda, hra, ?_⟩
-  intro Loc Ω _ _ _ path μ hμ noise n nT slotRegion slot prog hG hT hslot
-  refine hall path μ hμ noise n (d - 1) (prog.map SurgeryOpU.toPairStep)
-    (fun k => (prog.get (Fin.cast (List.length_map _) k)).region) nT slotRegion slot
-    (fun g hg ω hω => ?_) (by simpa using hG) hT (fun k => ?_) hslot
-  · obtain ⟨g', -, rfl⟩ := List.mem_map.mp hg
-    exact g'.needs_of_good ω hω
-  · have := SurgeryOpU.witnessed hd hΔ hc hp.le hr (prog.get (Fin.cast (List.length_map _) k))
-    simpa using this
 
 end SurfaceComputation
