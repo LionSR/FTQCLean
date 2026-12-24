@@ -172,6 +172,53 @@ theorem skel_append {Q L : Type} (P P' : List (L × Op Q)) : skel (P ++ P') = sk
 theorem map_fst_skel {Q L : Type} (P : List (L × Op Q)) : (skel P).map Prod.fst = P.map Prod.fst :=
   by simp [skel, Function.comp_def]
 
+section Split
+
+variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
+
+omit [DecidableEq Q] in
+theorem outs_append_of_notMem {K : Type} {pre R : List (L × BitTower.Instr Q K)} {l : L}
+    (hl : l ∉ pre.map Prod.fst) : BitTower.outs (pre ++ R) l = BitTower.outs R l := by
+  induction pre with
+  | nil => rfl
+  | cons x pre ih =>
+    obtain ⟨l', ins⟩ := x
+    simp only [List.map_cons, List.mem_cons, not_or] at hl
+    simp only [List.cons_append, BitTower.outs, Ne.symm hl.1, ↓reduceIte]
+    exact ih hl.2
+
+theorem nextUse_append_of_notMem {K : Type} {pre R : List (L × BitTower.Instr Q K)} {l : L}
+    (hl : l ∉ pre.map Prod.fst) (q : Q) :
+    BitTower.nextUse (pre ++ R) l q = BitTower.nextUse R l q := by
+  induction pre with
+  | nil => rfl
+  | cons x pre ih =>
+    obtain ⟨l', ins⟩ := x
+    simp only [List.map_cons, List.mem_cons, not_or] at hl
+    simp only [List.cons_append, BitTower.nextUse, Ne.symm hl.1, ↓reduceIte]
+    exact ih hl.2
+
+/-- **The producer of the link entering the first use of a qubit in `rest` is before `rest`.** -/
+theorem prod_mem_pre_of (hP : (P.map Prod.fst).Nodup) {pre rest : List (L × Op Q)}
+    (hpre : pre ++ rest = P) {l : L} {q : Q} {j : L}
+    (hn : BitTower.nextUse (skel P) l q = some j) (ho : q ∈ BitTower.outs (skel P) l)
+    (hj : BitTower.firstUse (skel rest) q = some j) : l ∈ pre.map Prod.fst := by
+  by_contra hl
+  have hl' : l ∉ (skel pre).map Prod.fst := by rwa [map_fst_skel]
+  rw [← hpre, skel_append] at hn ho
+  rw [nextUse_append_of_notMem hl'] at hn
+  rw [outs_append_of_notMem hl'] at ho
+  have hnd : ((skel rest).map Prod.fst).Nodup := by
+    rw [map_fst_skel]
+    have h := hpre ▸ hP
+    rw [List.map_append] at h
+    exact (List.nodup_append.mp h).2.1
+  have h1 := BitTower.lpos_lt_of_nextUse hnd hn
+  have h2 := BitTower.lpos_firstUse_le hnd hj ho
+  omega
+
+end Split
+
 /-! ### The picture semantics -/
 
 /-- The fault of a location in one picture: the flips of the bits of its first and second qubit,

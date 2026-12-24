@@ -772,11 +772,6 @@ theorem locN_locE (j : Fin (n + 2)) (i : Fin 7) :
   simp only
   ring
 
-theorem kind_locE (j : Fin (n + 2)) (i : Fin 7) :
-    A.compile.circuit.O (locE n (j, i)) = ((A.kind j).lift i).O := by
-  change (A.compile.kind (locE n (j, i))).O = _
-  rw [A.compile_kind_locE]
-
 /-- **The column `i` of the gadget of a classically controlled gate**: with the memory unchanged,
 every Kraus operator acts on the column `i` of the blocks of the gate chosen by the decoded
 memory, as the column gate if the location is not faulty. -/

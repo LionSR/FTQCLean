@@ -239,13 +239,6 @@ theorem sback_map_fst {L' : Type} (f : L → L') (β had ph dg a : L' → Bool) 
 def NoMeas (P : List (L × Op Q)) : Prop :=
   ∀ x ∈ P, isMeas x.2 = false
 
-omit [Fintype Q] [DecidableEq Q] in
-theorem NoMeas.map_fst {L' : Type} {P : List (L × Op Q)} (h : NoMeas P) (f : L → L') :
-    NoMeas (P.map fun x => (f x.1, x.2)) := by
-  intro y hy
-  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
-  exact h x hx
-
 /-- Away from measurements the Heisenberg step does not read the character. -/
 theorem sstep_char (β h p d c c' : Bool) {op : Op Q} (hop : isMeas op = false) (f : Fault)
     (w : PV Q) : sstep β h p d c op f w = sstep β h p d c' op f w := by

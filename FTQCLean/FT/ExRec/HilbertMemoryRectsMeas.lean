@@ -6,13 +6,13 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.ExRec.HilbertMemoryColumns
 
 /-!
-# The multi-level threshold with EC between the levels, from the measurement and preparation
-rectangles
+# Correct good rectangles, from the measurement and preparation rectangles
 
 `FTQCLean.FT.ExRec.HilbertMemoryColumns` proves the correctness of the good rectangles
 (`QSpec.RectsOKAt`) at every Hadamard, `CNOT` and classically controlled Pauli location. This file
-assembles: the hypothesis `QSpec.RectsOK` of the multi-level threshold reduces to the measurement
-and preparation locations, and it holds outright for circuits without them.
+proves that the hypothesis `QSpec.RectsOK` of the multi-level threshold follows from the same
+statement at the measurement and preparation locations. `FTQCLean.FT.ExRec.HilbertMemoryMPRects`
+proves it there.
 
 ## Main results
 
@@ -23,33 +23,6 @@ and preparation locations, and it holds outright for circuits without them.
   (`Stab.embed_apply_eq_zero`: the decoded basis states of the Steane frame decode to their
   logical value for every syndrome).
 * `QSpec.rectsOK_of_mp`: `RectsOK` from `RectsOKAt` at the measurements and preparations.
-* `QSpec.rectsOK_of_isUnitary`, `QSpec.levelReduces_of_isUnitary` (**one level of Theorem 10.4
-  with EC between the locations, unconditionally, for circuits of Hadamards, `CNOT`s and
-  classically controlled Paulis**: noise of rate `q` on the compilation is simulated by noise of
-  rate `C(1363, 2) q²`), and the instance `levelReduces_hcxX`.
-* `toleratesRate_towerSpec_of_mp`, `statDist_le_towerSpec_of_mp`,
-  `toleratesRate_feedTower_of_mp`: the multi-level threshold of the tower from the correctness of
-  the good measurement and preparation rectangles at every level.
-
-## What remains
-
-`QSpec.RectsOKAt` at the preparation and measurement locations (at the levels `k ≥ 1` of the
-tower they occur in every EC gadget, so the multi-level statement still needs them). Their
-rectangles are: for `prep q`, the verified preparation (`QSpec.v_mem`) whose first seven locations
-reset the data qubits; for `measZ q`, `measX q`, seven column measurements, the verified
-preparation and `X̄^o` (`o` the Hamming decoding of the seven outcomes); then the kept EC gadget.
-`QSpec.rect_of_gad` composes the gadget with the EC gadget; what is missing is, in the decoded
-coordinates with the workspaces and environments:
-1. the right projection of the reset or measurement columns: `Wd Mc Wd† Pin` equals itself times
-   the logical projector `|o⟩⟨o|` of the block (`o` the decoded outcome, or the decoding of the
-   bits found by the resets), from `rp_sCode` through the data slices (as `QSpec.dsl_cols`, with
-   outcome-dependent column operators; for `measX` with the transversal `H` factored out);
-2. the decoded output of the verified preparation: `Wd V Wd† = (|0⟩⟨0| ⊗ filt s_v) Wd V Wd†` on
-   the block, from `QSpec.v_mem` (columns in `sxV1`) and `D (e_i |0̄⟩) ∈ |0⟩ ⊗ range (filt 1)`;
-3. the column `X̄^o` (`QSpec.colGad_isGaMB` at the offset `99`, the memory invariant: the data
-   slots, written by the measurements, untouched by the verified preparation), and a rank-one
-   lemma: a block-local `Y = (|0⟩⟨0| ⊗ 1) Y (|o⟩⟨o| ⊗ 1)` is `|0⟩⟨o| ⊗ B`, giving the Kraus form
-   `|o⟩⟨o| ⊗ A` (measurement) and `|0⟩⟨x| ⊗ A` (preparation, relabelled by `QSpec.rectsOKAt_of`).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Section 12.3, Theorems 10.4, 14.1, 14.6, 14.7, eqs. (14.49), (14.50), (14.57).
@@ -189,82 +162,7 @@ theorem rectsOK_of_mp (h : ∀ j, (A.kind j).IsMP → A.RectsOKAt j) : A.RectsOK
   · exact A.rectsOKAt_of_isUnitary hc
   · exact h j hc
 
-/-- **The circuits of the family without measurements and preparations have correct good
-rectangles** (unconditionally). -/
-theorem rectsOK_of_isUnitary (h : ∀ j, (A.kind j).IsUnitary) : A.RectsOK :=
-  A.rectsOK_of_forall fun j => A.rectsOKAt_of_isUnitary (h j)
-
-/-- **One level of Theorem 10.4 with EC between the locations, unconditionally, for circuits of
-Hadamards, `CNOT`s and classically controlled Paulis** (Gottesman, Theorems 14.1, 14.6,
-eq. (14.49), `t = 1`): under block-local CP faults seeing the selected gate (environments of any
-type), noise of rate `q` on the Steane compilation `A.compile` (transversal gadgets, verified
-preparations and EC gadgets on every link, noiseless classical memory) is simulated by noise of
-rate `C(1363, 2) q²` on `A`. -/
-theorem levelReduces_of_isUnitary [Nonempty Q] [Fintype Out] [DecidableEq Out]
-    (h : ∀ j, (A.kind j).IsUnitary) (I : Type*) [Fintype I] {q : ℝ} (hq : 0 ≤ q) :
-    LevelReduces I (A.compile.circuit.noisyViewAny A.compile.blk)
-      (A.circuit.noisyViewAny A.layout.blk) q ((1363).choose (1 + 1) * q ^ (1 + 1)) :=
-  (A.cmLevelV (A.rectsOK_of_isUnitary h)).levelReduces (fun j => A.card_exRec_le j _) I hq
-
 end QSpec
-
-variable {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type} [Fintype Out]
-  [DecidableEq Out]
-
-/-- **The multi-level threshold with EC between the levels, from the correctness of the good
-measurement and preparation rectangles only** (`toleratesRate_towerSpec_of` with the
-transversal rectangles discharged by `QSpec.rectsOKAt_of_unitary`). -/
-theorem toleratesRate_towerSpec_of_mp [Nonempty Q] (A : QSpec Q n Out)
-    (hR : ∀ k j, ((towerSpec A k).2.kind j).IsMP → (towerSpec A k).2.RectsOKAt j) (I : Type)
-    [Fintype I] {p : ℝ} (hp0 : 0 ≤ p) (hp : p < thresholdRate ((1363).choose 2) 1) :
-    ToleratesRate I (fun k => (towerSpec A k).2.circuit.noisyViewAny
-      (towerSpec A k).2.layout.blk) p :=
-  toleratesRate_towerSpec_of A (fun k => (towerSpec A k).2.rectsOK_of_mp (hR k)) I hp0 hp
-
-/-- **The accuracy of the level `l` of the tower** (Theorem 14.7, eq. (14.57)) from the
-correctness of the good measurement and preparation rectangles only. -/
-theorem statDist_le_towerSpec_of_mp [Nonempty Q] (A : QSpec Q n Out)
-    (hR : ∀ k j, ((towerSpec A k).2.kind j).IsMP → (towerSpec A k).2.RectsOKAt j) {I : Type}
-    [Fintype I] {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ thresholdRate ((1363).choose 2) 1) (l : ℕ)
-    (ν : AdvNoise ((towerSpec A l).2.circuit.noisyViewAny (towerSpec A l).2.layout.blk) I)
-    (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out A.circuit.ideal ≤ (n + 2 : ℕ) * (thresholdRate ((1363).choose 2) 1 *
-      (p / thresholdRate ((1363).choose 2) 1) ^ ((1 + 1) ^ l)) :=
-  statDist_le_towerSpec_of A (fun k => (towerSpec A k).2.rectsOK_of_mp (hR k)) hp0 hp l ν hν
-
-/-- **The instance**: the tower of the measurement-controlled Pauli `feedQ` tolerates every rate
-below `thresholdRate (C(1363, 2)) 1` if its good measurement and preparation rectangles are
-correct at every level. -/
-theorem toleratesRate_feedTower_of_mp
-    (hR : ∀ k j, ((feedTower k).2.kind j).IsMP → (feedTower k).2.RectsOKAt j) (I : Type)
-    [Fintype I] {p : ℝ} (hp0 : 0 ≤ p) (hp : p < thresholdRate ((1363).choose 2) 1) :
-    ToleratesRate I (fun k => (feedTower k).2.circuit.noisyViewAny (feedTower k).2.layout.blk) p :=
-  toleratesRate_towerSpec_of_mp feedQ hR I hp0 hp
-
-/-! ### A concrete unitary instance -/
-
-/-- **A Hadamard, a `CNOT` and an `X`** on two encoded qubits starting in `|00⟩`, reading out
-the final value of the qubit `1`. -/
-noncomputable def hcxX : QSpec (Fin 2) 1 F2 where
-  kind := ![.had 0, .cx 0 1, .pauli 1 fun _ => (1, 0)]
-  valid j := by
-    fin_cases j
-    · exact QK.valid_had _
-    · exact QK.valid_cx (by decide)
-    · exact QK.valid_pauli _ _
-  input := Pi.single 0 1
-  input_norm := by simp [dotProduct, Pi.single_apply]
-  read _ x := x 1
-
-theorem hcxX_isUnitary : ∀ j, (hcxX.kind j).IsUnitary := by
-  intro j
-  fin_cases j <;> simp [hcxX, QK.IsUnitary]
-
-/-- **One level of the threshold with EC for `hcxX`, unconditionally.** -/
-theorem levelReduces_hcxX (I : Type*) [Fintype I] {q : ℝ} (hq : 0 ≤ q) :
-    LevelReduces I (hcxX.compile.circuit.noisyViewAny hcxX.compile.blk)
-      (hcxX.circuit.noisyViewAny hcxX.layout.blk) q ((1363).choose (1 + 1) * q ^ (1 + 1)) :=
-  hcxX.levelReduces_of_isUnitary hcxX_isUnitary I hq
 
 end MemTower
 

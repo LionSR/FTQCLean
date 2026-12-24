@@ -130,9 +130,6 @@ theorem sg_mul_self (a : F2) : sg a * sg a = 1 := by
 @[simp] theorem star_sg (a : F2) : star (sg a) = sg a := by
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp
 
-theorem sg_ne_zero (a : F2) : sg a ≠ 0 := by
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp
-
 /-- `(1 + (-1)^a) / 2` is the indicator of `a = 0`. -/
 theorem one_add_sg (a : F2) : (1 + sg a) = if a = 0 then 2 else 0 := by
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> norm_num
