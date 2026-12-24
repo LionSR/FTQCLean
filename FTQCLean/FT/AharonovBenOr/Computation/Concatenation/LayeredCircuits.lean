@@ -53,6 +53,47 @@ theorem theorem14_bounded {Y : SetUp T} (hw : Y.Valid) :
   obtain ⟨hc, hm⟩ := hh z hb
   exact ⟨z, hb.reads, hc, hm⟩
 
+/-- **Theorem 14 of Aharonov and Ben-Or for source qudits of any dimension.** Every universal gate
+set `Y` on the letters `T` has a threshold `μ > 0` and a reading rule `R` such that, for every
+alphabet `X` of the source qudits, one encoding `a` of a letter of `X` by `|X|` letters of `T`
+serves all circuits: for every bound `b`, the circuits of any alphabet `K` of gates on `1` to
+`b` qudits of `X` have simulations `z` over `Y`, with polylogarithmic overhead counted against
+the encoded circuit `a.expand u`, which has the events and the time steps of `u`. The input `x`
+is loaded as `a.load x`, the output is read by `R` and decoded letter by letter by `a.read`, and
+the result is within `ε` of the ideal output of `u` under noise of strength at most `μ`. -/
+theorem theorem14_dimensions {Y : SetUp T} (hw : Y.Valid) :
+    ∃ (μ : ℝ) (R : VotingRule T T), 0 < μ ∧ ∀ (X : Ports) [Nonempty X],
+      ∃ a : Adapter X (words X T), ∀ b : ℕ, ∃ C : Launch.Cost,
+      ∀ K : Alphabet X, K.Bounded b →
+      ∀ (J : Type) (A B : Ports) [Nonempty A] [Nonempty B] (u : Net K J A B), u.Timed →
+      ∀ ε : ℝ, 0 < ε →
+        ∃ z : Seam.Panel (alphabet Y) (grid A X) (grid B X),
+          (∃ r, R.Reads r z.read) ∧ C.Holds (a.expand u) z ε ∧
+          (a.expand u).events = u.events ∧ (a.expand u).ticks = u.ticks ∧
+          ∀ (x : Wire A X) (O : Type) [Fintype O] [DecidableEq O] (f : Wire B X → O),
+            (∀ (Ω : Type) [Fintype Ω] (p : FaultRecordLaw z.rows.net.Live Ω),
+              (∀ i, p.rates i ≤ μ) → ∀ d : ∀ F, Ω → z.rows.Strategy F,
+              let out := z.rows.law (a.load x ∘ z.source) (f ∘ a.read ∘ z.read) p d
+              IsProbDist out ∧ variation out (expected u x f) ≤ ε) ∧
+            (∀ η : ℝ, 0 ≤ η → η < μ →
+              ∀ d : PostGate (alphabet Y) z.names, d.Within η →
+              let out := z.rows.net.noisy d.after (density (a.load x ∘ z.source))
+                (f ∘ a.read ∘ z.read)
+              IsProbDist out ∧ variation out (expected u x f) ≤ ε) := by
+  obtain ⟨μ, R, hμ, h⟩ := theorem14_bounded hw
+  have ht : Nontrivial T := (Alphabet.universal_target hw).dimension
+  refine ⟨μ, R, hμ, fun X _ => ?_⟩
+  obtain ⟨a⟩ := TwoBlockSumBoundary.PolynomialFrame.Thirteen.indicator_adapter X T ht
+  refine ⟨a, fun b => ?_⟩
+  obtain ⟨C, hC⟩ := h (b * Fintype.card X)
+  refine ⟨C, fun K hK J A B _ _ u hu ε hε => ?_⟩
+  obtain ⟨z, hr, hc, hp⟩ :=
+    hC _ (a.bounded hK) J (grid A X) (grid B X) (a.expand u) ((a.timed u).mpr hu) ε hε
+  refine ⟨z, hr, hc, a.events u, a.ticks u, fun x O _ _ f => ?_⟩
+  obtain ⟨h₁, h₂⟩ := hp (a.load x) O (f ∘ a.read)
+  rw [a.expected u x f] at h₁ h₂
+  exact ⟨h₁, h₂⟩
+
 /-- All trace-preserving gates on at most `w + 1` wires. -/
 def cells (X : Ports) (w : ℕ) : Alphabet X where
   Symbol := Σ k : Fin (w + 1),
@@ -231,6 +272,153 @@ theorem theorem14_unitaryCircuit {Y : SetUp T} (hw : Y.Valid) :
       ((h₉ x).2.1 I κ p ν hp₀ hp₁ hp), fun K hK δ hδ hδμ hd => ?_⟩
   have hh := (h₉ x).2.2 K hK δ hδ hδμ hd
   obtain ⟨h₁, h₂⟩ := hh
+  exact ⟨h₁, hl ▸ h₂⟩
+
+/-- **Theorem 14 of Aharonov and Ben-Or for the layered circuits of `QICLean` on qudits of any
+dimension.** As `theorem14_layeredCircuit`, for circuits on qudits with the letters `X`: every
+universal gate set `Y` on the letters `T` has a threshold `μ > 0` and a reading rule `R`, and for
+every `X` one encoding `a` of a letter of `X` by `|X|` letters of `T` serves all circuits. The input
+word `x` is loaded as `a.load x`, and the output read by `R` is decoded letter by letter by
+`a.read`. The bounds on space, input and output carry the factor `m = |X|`. -/
+theorem theorem14_layeredCircuit_dimensions {Y : SetUp T} (hw : Y.Valid) :
+    ∃ (μ : ℝ) (R : VotingRule T T), 0 < μ ∧ ∀ (X : Ports) [Nonempty X],
+      ∃ a : Adapter X (words X T), ∀ w : ℕ, ∃ C : Launch.Cost,
+      ∀ (V : Type) [Fintype V] [DecidableEq V] [Nonempty V] (Γ : Geometry V)
+        (Ls : List (Layer Γ KrausGate (fun _ => (X : Type)) fun _ => (X : Type))),
+      (∀ L ∈ Ls, L.Forall KrausGate.ev KrausFamily.IsTP) →
+      (∀ L ∈ Ls, ∀ b ∈ L.cells, 0 < (Γ.cell b).card ∧ (Γ.cell b).card ≤ w + 1) →
+      ∀ ε : ℝ, 0 < ε →
+        let n := Fintype.card V
+        let m := Fintype.card X
+        let t := Ls.length + 1
+        ∃ z : Seam.Panel (alphabet Y) (grid (Ports.of V) X) (grid (Ports.of V) X),
+          z.rows.net.events.Nodup ∧ z.rows.net.Timed ∧
+          (z.rows.net.space : ℝ) ≤ (n * m : ℕ) * C.program.space.cost (n * t) ε ∧
+          (z.rows.net.ticks : ℝ) ≤ t * C.program.time.cost (n * t) ε ∧
+          (z.rows.net.events.length : ℝ) ≤ (n * t : ℕ) * C.program.size.cost (n * t) ε ∧
+          (Fintype.card z.pins : ℝ) ≤ (n * m : ℕ) * C.input.cost (n * t) ε ∧
+          (Fintype.card z.outputs : ℝ) ≤ (n * m : ℕ) * C.output.cost (n * t) ε ∧
+          (∃ r, R.Reads r z.read) ∧
+          ∀ x : V → X, let law := fun y =>
+            (((Circuit.seq Ls).krausFamily KrausGate.ev).map (single x x 1) y y).re
+          (∀ (I : Type) [Fintype I]
+            (ν : AdvNoise (z.rows.noisyCircuit (a.load x ∘ z.source) (a.read ∘ z.read)) I),
+            (∀ l, ν.rate l ≤ μ) → statDist ν.out law ≤ ε) ∧
+          (∀ (I : Type) [Fintype I] (c : ℝ) (p : z.rows.net.Live → ℝ)
+            (ν : CorrelatedNoise (z.rows.noisyCircuit (a.load x ∘ z.source) (a.read ∘ z.read))
+              I c p),
+            (∀ l, 0 ≤ p l) → (∀ l, p l ≤ 1) → (∀ l, p l ≤ μ) →
+            statDist ν.out law ≤ (2 * c + 1) * ε) ∧
+          ∀ (K : z.names → ∀ g : (alphabet Y).Symbol, (alphabet Y).output g → KrausFamily T T)
+            (hK : ∀ j g b, (K j g b).IsTP) (δ : ℝ), 0 ≤ δ → maxPorts Y * δ < μ →
+            (∀ j g b, IndependentNoise.diamondNorm ((K j g b).map - LinearMap.id) ≤ δ) →
+            let out := z.rows.net.noisy (PostGate.onWires K hK).after
+              (density (a.load x ∘ z.source)) (a.read ∘ z.read)
+            IsProbDist out ∧ variation out law ≤ ε := by
+  obtain ⟨μ, R, hμ, h⟩ := theorem14_bounded hw
+  have hT : Nontrivial T := (Alphabet.universal_target hw).dimension
+  refine ⟨μ, R, hμ, fun X _ => ?_⟩
+  obtain ⟨a⟩ := TwoBlockSumBoundary.PolynomialFrame.Thirteen.indicator_adapter X T hT
+  refine ⟨a, fun w => ?_⟩
+  obtain ⟨C, hC⟩ := h ((w + 1) * Fintype.card X)
+  refine ⟨C, fun V _ _ _ Γ Ls hL hΓ ε hε => ?_⟩
+  intro n m t
+  have : Nonempty (Ports.of V) := ‹Nonempty V›
+  obtain ⟨u, ht, hs, hk, hv, -, hb⟩ := Computes.circuit (σ := Cells.anywhere X w V)
+    Function.injective_id (fun v K hK => computes_cell (fun _ _ _ => rfl) Fintype.card_pos (by
+      change Fintype.card Unit ≤ w + 1
+      simp) hK) Ls hL fun L hL b hb K hK => computes_cell Subtype.val_injective
+      ((Fintype.card_coe (Γ.cell b)).symm ▸ (hΓ L hL b hb).1)
+      ((Fintype.card_coe (Γ.cell b)).symm ▸ (hΓ L hL b hb).2) hK
+  rw [one_mul] at hk hv
+  obtain ⟨z, h₈, hc, hz⟩ := hC _ (a.bounded (cells_bounded X w)) Unit _ _ (a.expand u)
+    ((a.timed u).mpr ht) ε hε
+  have hev : (a.expand u).events.length = u.events.length := by rw [a.events]
+  have hm (P : Entrance.Polylog) : P.cost (a.expand u).events.length ε ≤ P.cost (n * t) ε :=
+    hev ▸ P.cost_mono u.events_pos hv hε
+  have h₀ (P : Entrance.Polylog) : 0 ≤ P.cost (a.expand u).events.length ε :=
+    hev ▸ P.cost_nonneg u.events_pos hε
+  have hgrid : Fintype.card (grid (Ports.of V) X) = n * m := Fintype.card_prod _ _
+  have hs : ((a.expand u).space : ℝ) ≤ (n * m : ℕ) := by
+    rw [a.space]
+    exact_mod_cast Nat.mul_le_mul_right _ hs
+  have hv' : ((a.expand u).events.length : ℝ) ≤ (n * t : ℕ) := by
+    rw [hev]
+    exact_mod_cast hv
+  refine ⟨z, hc.once, hc.timed,
+    hc.work.space.trans (mul_le_mul hs (hm _) (h₀ _) (Nat.cast_nonneg _)), ?_,
+    hc.work.size.trans (mul_le_mul hv' (hm _) (h₀ _) (Nat.cast_nonneg _)), ?_, ?_, h₈,
+    fun x => ⟨fun I _ ν hν => ?_, fun I _ c p ν hp₀ hp₁ hp => ?_,
+      fun K hK δ hδ hδμ hd => ?_⟩⟩
+  · have hh := hc.work.time
+    rw [a.ticks, hk] at hh
+    exact hh.trans (mul_le_mul_of_nonneg_left (hm _) (Nat.cast_nonneg _))
+  · have hh := hc.pins
+    rw [hgrid] at hh
+    exact hh.trans (mul_le_mul_of_nonneg_left (hm _) (Nat.cast_nonneg _))
+  · have hh := hc.endPins
+    rw [hgrid] at hh
+    exact hh.trans (mul_le_mul_of_nonneg_left (hm _) (Nat.cast_nonneg _))
+  all_goals have hl := ((a.expected u x id).trans (hb.expected x)).trans (law_eq_map _ x)
+  · exact (congrArg (statDist ν.out) hl).symm.trans_le (hz.statDist_advNoise (a.load x) a.read ν hν)
+  · exact (congrArg (statDist ν.out) hl).symm.trans_le
+      (hz.statDist_correlatedNoise (a.load x) a.read ν hp₀ hp₁ hp)
+  have hh := (hz (a.load x) (V → X) a.read).2 (maxPorts Y * δ) (by positivity) hδμ _
+    (PostGate.onWires_within hK hδ hd (output_card_le Y))
+  obtain ⟨h₁, h₂⟩ := hh
+  exact ⟨h₁, hl ▸ h₂⟩
+
+/-- **Theorem 14 of Aharonov and Ben-Or for the unitary circuits of `QICLean` on qudits of any
+dimension.** As `theorem14_unitaryCircuit`, for circuits on qudits with the letters `X`, loaded and
+read through one encoding `a` as in `theorem14_layeredCircuit_dimensions`; the ideal output law is
+`y ↦ ‖⟨y| c |x⟩‖ ^ 2`. -/
+theorem theorem14_unitaryCircuit_dimensions {Y : SetUp T} (hw : Y.Valid) :
+    ∃ (μ : ℝ) (R : VotingRule T T), 0 < μ ∧ ∀ (X : Ports) [Nonempty X],
+      ∃ a : Adapter X (words X T), ∀ w : ℕ, ∃ C : Launch.Cost,
+      ∀ (V : Type) [Fintype V] [DecidableEq V] [Nonempty V] (Γ : Geometry V)
+        (c : UnitaryCircuit Γ fun _ => (X : Type)),
+      (∀ L ∈ c.layers, ∀ b ∈ L.cells, 0 < (Γ.cell b).card ∧ (Γ.cell b).card ≤ w + 1) →
+      ∀ ε : ℝ, 0 < ε →
+        let n := Fintype.card V
+        let m := Fintype.card X
+        let t := c.layers.length + 1
+        ∃ z : Seam.Panel (alphabet Y) (grid (Ports.of V) X) (grid (Ports.of V) X),
+          z.rows.net.events.Nodup ∧ z.rows.net.Timed ∧
+          (z.rows.net.space : ℝ) ≤ (n * m : ℕ) * C.program.space.cost (n * t) ε ∧
+          (z.rows.net.ticks : ℝ) ≤ t * C.program.time.cost (n * t) ε ∧
+          (z.rows.net.events.length : ℝ) ≤ (n * t : ℕ) * C.program.size.cost (n * t) ε ∧
+          (Fintype.card z.pins : ℝ) ≤ (n * m : ℕ) * C.input.cost (n * t) ε ∧
+          (Fintype.card z.outputs : ℝ) ≤ (n * m : ℕ) * C.output.cost (n * t) ε ∧
+          (∃ r, R.Reads r z.read) ∧
+          ∀ x : V → X,
+          (∀ (I : Type) [Fintype I]
+            (ν : AdvNoise (z.rows.noisyCircuit (a.load x ∘ z.source) (a.read ∘ z.read)) I),
+            (∀ l, ν.rate l ≤ μ) → statDist ν.out (fun y => ‖c.op y x‖ ^ 2) ≤ ε) ∧
+          (∀ (I : Type) [Fintype I] (κ : ℝ) (p : z.rows.net.Live → ℝ)
+            (ν : CorrelatedNoise (z.rows.noisyCircuit (a.load x ∘ z.source) (a.read ∘ z.read))
+              I κ p),
+            (∀ l, 0 ≤ p l) → (∀ l, p l ≤ 1) → (∀ l, p l ≤ μ) →
+            statDist ν.out (fun y => ‖c.op y x‖ ^ 2) ≤ (2 * κ + 1) * ε) ∧
+          ∀ (K : z.names → ∀ g : (alphabet Y).Symbol, (alphabet Y).output g → KrausFamily T T)
+            (hK : ∀ j g b, (K j g b).IsTP) (δ : ℝ), 0 ≤ δ → maxPorts Y * δ < μ →
+            (∀ j g b, IndependentNoise.diamondNorm ((K j g b).map - LinearMap.id) ≤ δ) →
+            let out := z.rows.net.noisy (PostGate.onWires K hK).after
+              (density (a.load x ∘ z.source)) (a.read ∘ z.read)
+            IsProbDist out ∧ variation out (fun y => ‖c.op y x‖ ^ 2) ≤ ε := by
+  obtain ⟨μ, R, hμ, h⟩ := theorem14_layeredCircuit_dimensions hw
+  refine ⟨μ, R, hμ, fun X _ => ?_⟩
+  obtain ⟨a, h⟩ := h X
+  refine ⟨a, fun w => ?_⟩
+  obtain ⟨C, h⟩ := h w
+  refine ⟨C, fun V _ _ _ Γ c hΓ ε hε => ?_⟩
+  obtain ⟨z, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉⟩ :=
+    h V Γ c.layers (fun L hL => (c.isUnitary L hL).mono fun _ hK => hK.isTP) hΓ ε hε
+  refine ⟨z, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, fun x => ?_⟩
+  have hl := ((law_eq_map _ x).symm).trans (funext fun y => law_unitaryCircuit c y x)
+  refine ⟨fun I _ ν hν => (congrArg (statDist ν.out) hl).symm.trans_le ((h₉ x).1 I ν hν),
+    fun I _ κ p ν hp₀ hp₁ hp => (congrArg (statDist ν.out) hl).symm.trans_le
+      ((h₉ x).2.1 I κ p ν hp₀ hp₁ hp), fun K hK δ hδ hδμ hd => ?_⟩
+  obtain ⟨h₁, h₂⟩ := (h₉ x).2.2 K hK δ hδ hδμ hd
   exact ⟨h₁, hl ▸ h₂⟩
 
 end
