@@ -49,9 +49,10 @@ there (`AGP.Compile.encSel`). These are records of locations before the choice
 * `AGP.Compile.checksBefore_ftS`: the encoded choices read records of earlier locations.
 * `AGP.Compile.ftS_toSelect`: without choices `FT(D)` is `FT(C)`.
 
-**Scope restriction (one attempt per ancilla):** inside the gadgets every verified ancilla is
-prepared once, as in `AGP.Compile.ft`; the choices of `FT(D)` are those of `D`, encoded. AGP's
-`N` attempts per verified ancilla of the gadgets are not built here.
+Inside the gadgets every verified ancilla is prepared once here, as in `AGP.Compile.ft`; the
+choices of `FT(D)` are those of `D`, encoded. AGP's `M + 1` attempts per verified ancilla are
+built in `AGP.Compile.ftN`, whose outcome is the outcome of `FT(D)` here at the faults and the tape
+of the attempts used (`AGP.Compile.outcome_ftN`).
 
 Source: P. Aliferis, D. Gottesman and J. Preskill, arXiv:quant-ph/0504218, §§5, 8.1–8.3;
 D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 31 March 2026),
