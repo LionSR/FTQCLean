@@ -43,7 +43,8 @@ value on a subgrid `U_A × U_B`, minus the checks outside the subgrid that the f
 
 The proof here is self-contained. It does not follow the case analysis of the published
 Lemmas 7–8, but the local argument on the grid of unique neighbours (`exists_flip_local`) together
-with the reduction modulo generators (`exists_good_flip`).
+with the reduction modulo generators (`exists_good_flip`). `HGPSmallSetFlipLTZ` follows the
+published case analysis instead and proves Theorem 2 with the paper's constant `δ < 1/6`.
 -/
 
 open Finset Matrix

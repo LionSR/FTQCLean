@@ -75,7 +75,8 @@ Theorem~2 is unaffected, and Corollary~9 is established by the paper only
 when $\Delta_A=\Delta_B$. For the hypergraph product of a $(c,r)$-regular
 Gallager code, $\Delta_A=c<r=\Delta_B$.
 
-In the library, \leanid{HGPSSF.exists_good_flip} proves a flip with ratio
-$1$ under unique-neighbour expansion $3/4$, the analogue of~(i) only. No
-declaration states~(ii) or Corollary~9.
+In the library, \leanid{HGPSSF.exists_good_flip23} proves~(i) with the
+paper's constant $\delta<1/6$, following the case analysis of the paper
+(\leanid{HGPSSF.ltz_local_arith}); \leanid{HGPSSF.decodes_of_expansion} is
+Theorem~2 for $X$-errors. No declaration states~(ii) or Corollary~9.
 \end{document}

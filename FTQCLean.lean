@@ -1090,6 +1090,7 @@ import FTQCLean.Stabilizer.HGPGallagerSSF
 import FTQCLean.Stabilizer.HGPGallagerSingleShot
 import FTQCLean.Stabilizer.HGPSingleShot
 import FTQCLean.Stabilizer.HGPSmallSetFlip
+import FTQCLean.Stabilizer.HGPSmallSetFlipLTZ
 import FTQCLean.Stabilizer.Hilbert.CodeSpace
 import FTQCLean.Stabilizer.Hilbert.Decoder
 import FTQCLean.Stabilizer.Hilbert.Decomposition
