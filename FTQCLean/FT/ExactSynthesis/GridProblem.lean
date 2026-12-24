@@ -21,8 +21,8 @@ The matrix `(1/√2^k) [[u, -t†], [t, u†]]` is then an exact Clifford + `T` 
 `R_z(θ)`. This file proves the first two steps unconditionally and records what is known
 elementarily about the third.
 
-1. **The one-dimensional grid problem** (Ross–Selinger, Section 5, whose constant is `λ²`;
-   we prove it with `λ³`). For real intervals
+1. **The one-dimensional grid problem** (Ross–Selinger, arXiv:1403.2975, Lemma 4.4, whose
+   constant is `λ²`; we prove it with `λ³`). For real intervals
    `A = [x - r, x + r]` and `B = [y - R, y + R]` with `δΔ = 4 r R ≥ λ³`, `λ = 1 + √2`, there are
    integers `a, b` with `a + b√2 ∈ A` and `a - b√2 ∈ B` (`GridProblem.solvable_of_le_mul`).
    The proof is the classical one: when both radii are at least `λ/2` a solution is obtained by
@@ -257,8 +257,8 @@ theorem solvable_of_mu_pow (n : ℕ) :
     rw [e1, e2]
     exact h x y
 
-/-- **The one-dimensional grid problem** (Ross–Selinger, Proposition 5.21 with the constant
-`λ³` in place of `λ²`): if `4 r R ≥ λ³`, `λ = 1 + √2`, then for all centres `x, y` there is
+/-- **The one-dimensional grid problem** (Ross–Selinger, arXiv:1403.2975, Lemma 4.4, with the
+constant `λ³` in place of `λ²`): if `4 r R ≥ λ³`, `λ = 1 + √2`, then for all centres `x, y` there is
 `α = a + b√2 ∈ ℤ[√2]` with `|α - x| ≤ r` and `|α• - y| ≤ R`. -/
 theorem solvable_of_le_mul {x y r R : ℝ} (hr : 0 < r) (hR : 0 < R)
     (h : lam ^ 3 ≤ 4 * r * R) : Solvable x y r R := by
