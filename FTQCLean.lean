@@ -1702,6 +1702,7 @@ import FTQCLean.Binary.BlossomDuality
 import FTQCLean.Codes.Quantum.SurfaceClassicalDistance
 import FTQCLean.Codes.Quantum.SurfacePreparation
 import FTQCLean.FT.LatticeSurgeryXXFaults
+import FTQCLean.FT.Tower.Links
 import FTQCLean.FT.Tower.Circuit
 import FTQCLean.FT.Tower.Repetition
 import FTQCLean.FT.Tower.Threshold
