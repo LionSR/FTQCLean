@@ -22,10 +22,8 @@ stabilizer code (`FTQCLean.FT.MFGeneral.StabThreshold`). This file states them f
 * With noisy measurements at the end of the computation, and for adaptive circuits a threshold rate
   that does not depend on the functions choosing the gates: `threshold_gateSet_steane`,
   `threshold_adaptive_steane`.
-* With an ideal final readout of all wires: `MFGad.threshold_gateSet_mfT`,
-  `MFGad.threshold_adaptive_mfT`. Here the function choosing a gate of an adaptive circuit is one
-  reversible gate on the bits it reads, so the threshold rate depends on the number `d` of outcomes
-  a choice may depend on.
+* With an ideal final readout of all wires, for circuits over a finite gate set:
+  `MFGad.threshold_gateSet_mfT`.
 
 These statements replace `HilbertMB.MemTower.FProg.threshold_gateSet_wait_mf` and
 `CRec.threshold_adaptive_mf`, in which the classical processing is a noiseless register with
@@ -49,8 +47,7 @@ no bound on the size of the final circuit is stated; the threshold
 * `threshold_gateSet_steane`, `threshold_adaptive_steane`: the threshold theorems without
   measurement for circuits over a finite gate set and for ideal adaptive circuits, the final
   measurements being noisy locations.
-* `MFGad.threshold_gateSet_mfT`, `MFGad.threshold_adaptive_mfT`: the same with an ideal final
-  readout.
+* `MFGad.threshold_gateSet_mfT`: the first with an ideal final readout.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Section 15.3.1 (pp. 286–291), Section 15.1.1, Theorems 10.4, 15.1.
@@ -147,37 +144,6 @@ theorem threshold_gateSet_mfT {G : Type} [Finite G] {κ : G → Type} [∀ g, Fi
           ∀ l, l₀ ≤ l → ∀ ν : AdvNoise (towerT (distN (wordCT gl).comp k) l).Ws.noisy I,
             (∀ x, ν.rate x ≤ p) → statDist ν.out (gateSetLaw U c) ≤ ε :=
   steaneKit.threshold_gateSet_read le_rfl steaneKit_read U
-
-variable {K : Type} [Fintype K] [DecidableEq K] {κ A : K → Type} [∀ k, Fintype (κ k)]
-  [∀ k, DecidableEq (κ k)] [∀ k, Nonempty (κ k)] [∀ k, Fintype (A k)]
-  [∀ k, DecidableEq (A k)]
-
-/-- **The threshold theorem for universal computation without measurement, ideal adaptive
-circuits** (Gottesman, Section 15.3.1, pp. 286–291, with Section 15.1.1; restricted to
-distance 3, an ideal final readout and choices depending on at most `d` outcomes). For
-gates `V k a` chosen among finitely many kinds and parameters and every `d` there is a
-constant `Kc` such that for every rate `p ≤ mfThreshold (max 2 (d + 1))`, every ideal
-adaptive circuit `c` (measurements at any time, the parameter of every gate a function of
-at most `d` earlier outcomes) and every `ε > 0`, there are words `w` of the controlled
-unitaries, of total size at most `Kc T log (2 + 2 T / ε) ^ 4`, and a number `k` of rounds of
-distillation such that for all sufficiently high levels `l` the final circuit (the compiled
-adaptive word with its measurements replaced by copies onto bits and its choices computed by
-reversible gates on bits, compiled to magic state injections, distilled `k` times,
-concatenated `l` times), under every adversarial noise of rate at most `p` at every
-location, gives the final outcomes and the records of `c` within `ε`. Nothing is measured
-before the final readout. -/
-theorem threshold_adaptive_mfT (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ)
-    (d : ℕ) :
-    ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {p : ℝ}, 0 ≤ p → p ≤ mfThreshold (max 2 (d + 1)) →
-      ∀ {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype R] [DecidableEq R]
-        (c : ACircuit κ A ι R), (∀ a ∈ c.layers.flatten, aiFan a ≤ d) →
-        ∀ (I : Type u) [Fintype I] {ε : ℝ}, 0 < ε →
-        ∃ (w : ∀ k, List (RGate (κ k ⊕ A k))) (k l₀ : ℕ),
-          (awsize (cword c w).get (csched c w) : ℝ) ≤ polyBound Kc 4 c.size (ε / 2) ∧
-          ∀ l, l₀ ≤ l →
-            ∀ ν : AdvNoise (towerT (distN (awCT (cword c w).get cRd).comp k) l).Ws.noisy I,
-              (∀ x, ν.rate x ≤ p) → statDist ν.out (aLaw V c) ≤ ε :=
-  steaneKit.threshold_adaptive_read le_rfl steaneKit_read V d
 
 end MFGad
 

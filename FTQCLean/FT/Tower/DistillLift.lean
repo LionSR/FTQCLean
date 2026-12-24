@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.GeneralCode.DistillProtocolInstances
 import FTQCLean.FT.Tower.DistillCircuit
 import FTQCLean.FT.Tower.MagicInjectTower
 import FTQCLean.FT.Tower.MagicRealize
@@ -34,6 +35,8 @@ A program on the qubits `Q`, moved along an injective map `g : Q → Q'` (`STowe
 * `DistillTower.facT_liftM_of_ne`: a program acting away from `q` keeps `FacT` at `q`;
   `DistillTower.facT_liftM_out`: a moved program puts its output in `|T⟩` if it does so on every
   slice; `DistillTower.facT_slice`: the slices inherit `FacT`.
+* `DistillTower.forall_facT_iff_mem_perfectOff`: `v` is in `|T⟩` on every qubit outside `E` exactly
+  when it is perfect off `E` (`Distillation.perfectOff`), the inputs of the distillation protocols.
 * `DistillTower.facT_prod`: `FacT` on a set of qubits is the product form
   `v τ = ∏_q ⟨τ_q|T⟩ ⟨0|T⟩⁻¹ · v (τ with these qubits in 0)`.
 
@@ -418,10 +421,13 @@ theorem FacT.gen {v : (Q → F2) → ℂ} {q : Q} (h : FacT v q) (τ : Q → F2)
 omit [Fintype Q] in
 theorem update_update_self' (τ : Q → F2) (q : Q) : Function.update τ q (τ q) = τ := by simp
 
-omit [Fintype Q] [DecidableEq Q] in
-theorem magicStateT_ne_zero (a : F2) : magicStateT a ≠ 0 := by
-  rw [DistillCircuit.magicStateT_apply, DistillCircuit.gT_eq]
-  exact mul_ne_zero (pow_ne_zero _ DistillCircuit.w8_ne_zero) (by simp)
+/-- **The state `|T⟩` on every qubit outside `E` is perfection off `E`**, the hypothesis on the
+inputs of a distillation protocol (`Distillation.Protocol.sound`). -/
+theorem forall_facT_iff_mem_perfectOff {v : (Q → F2) → ℂ} {E : Finset Q} :
+    (∀ q, q ∉ E → FacT v q) ↔ v ∈ Distillation.perfectOff magicStateT E := by
+  have h0 : magicStateT ≠ 0 := Function.ne_iff.2 ⟨0, Distillation.magicStateT_apply_ne_zero 0⟩
+  rw [Distillation.mem_perfectOff_iff h0]
+  exact forall₂_congr fun q _ => ⟨fun h x a b => h.gen x a b, fun h τ => h τ 1 0⟩
 
 /-- Reset the qubits of `S` to `0`. -/
 def reset (S : Finset Q) (τ : Q → F2) : Q → F2 := fun q => if q ∈ S then 0 else τ q
@@ -430,30 +436,7 @@ omit [Fintype Q] in
 /-- **`FacT` on a set of qubits is a product form.** -/
 theorem facT_prod {v : (Q → F2) → ℂ} (S : Finset Q) (h : ∀ q ∈ S, FacT v q) (τ : Q → F2) :
     v τ * ∏ _q ∈ S, magicStateT 0 = (∏ q ∈ S, magicStateT (τ q)) * v (reset S τ) := by
-  induction S using Finset.induction_on generalizing τ with
-  | empty =>
-    have : reset ∅ τ = τ := funext fun q => by simp [reset]
-    simp [this]
-  | insert q S hq ih =>
-    rw [Finset.prod_insert hq, Finset.prod_insert hq]
-    have h1 := ih (fun x hx => h x (Finset.mem_insert_of_mem hx)) τ
-    have h2 := (h q (Finset.mem_insert_self q S)).gen (reset S τ) (τ q) 0
-    have e1 : Function.update (reset S τ) q (τ q) = reset S τ := by
-      funext x
-      by_cases hx : x = q
-      · subst hx; simp [reset, hq]
-      · simp [Function.update_of_ne hx]
-    have e2 : Function.update (reset S τ) q 0 = reset (insert q S) τ := by
-      funext x
-      by_cases hx : x = q
-      · subst hx; simp [reset]
-      · simp [reset, hx]
-    rw [e1, e2] at h2
-    calc v τ * (magicStateT 0 * ∏ _x ∈ S, magicStateT 0)
-        = magicStateT 0 * (v τ * ∏ _x ∈ S, magicStateT 0) := by ring
-      _ = magicStateT 0 * ((∏ x ∈ S, magicStateT (τ x)) * v (reset S τ)) := by rw [h1]
-      _ = (∏ x ∈ S, magicStateT (τ x)) * (v (reset S τ) * magicStateT 0) := by ring
-      _ = _ := by rw [h2]; ring
+  exact Distillation.mul_prod_eq_of_forall_update 0 S (fun q hq x a => (h q hq).gen x a 0) τ
 
 variable {Q₀ : Type} [Fintype Q₀] [DecidableEq Q₀] {g : Q₀ → Q} (hg : Function.Injective g)
 

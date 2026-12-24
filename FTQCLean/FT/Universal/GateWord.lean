@@ -328,7 +328,7 @@ theorem exists_consK_comp {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCi
     fun q hq => foldl_zeroAt _ (fun k => gr_injective A M F _) _ _
       (fun k _ a => gr_ne_inl A M F hq) ψ (hz q hq)
   have hP : (∏ _r : Rm, GateTeleportation.magicStateT 0) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun _ _ => magicStateT_ne_zero 0
+    Finset.prod_ne_zero_iff.mpr fun _ _ => Distillation.magicStateT_apply_ne_zero 0
   refine ⟨fun y => facState A M F (fun rl => m (.inl rl)) ψ (Sum.elim (0 : A.C.Q → F2) y) /
     ∏ _r : Rm, GateTeleportation.magicStateT 0, (comp_branch A M F m ψ).trans (funext fun τ => ?_)⟩
   rw [liftM_mulVec Sum.inl_injective, mulVec, dotProduct, Finset.sum_mul]

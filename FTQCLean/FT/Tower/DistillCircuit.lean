@@ -45,6 +45,11 @@ stages `st0`–`st11`) is:
   the amplitude of the basis state `σ` in `K_m ψ` is `0` unless the magic states are on `b`, the
   code block on `0` and the syndrome qubits on `s`, and is then an explicit sum over the
   `X`-stabilizer part of the codewords of the output bit.
+* `kr_prog_mulVec` (**the gadget is Protocol 13.2 with correction**): that amplitude is, up to a
+  phase, the amplitude of the output of `DistillCorrect.kraus b s`, the Kraus operator of the
+  protocol, on the state of the magic qubits (`corrInput_of_rec`; a wrong teleportation record is a
+  phase error on its magic state, `corrInput`). `kr_prog_output`: when the protocol outputs `|T⟩`,
+  so does the gadget.
 * `gadget_output_T` (**correctness at `t = 1`, circuit level**): if the 15 input magic states are
   `T^{⊗ 15} χ` with `χ` depending on the magic register only through one magic state `j` (an
   arbitrary bad magic state, arbitrarily entangled with the rest), the teleportation corrections
@@ -68,9 +73,7 @@ Generic tools: `skprod_layerE` (a layer of single-qubit locations acts by a prod
   errors on the qubits. A Pauli fault inside the gadget (as opposed to a bad magic input or a
   flipped record) is not treated in this file.
 * The statement is per branch and per basis state of the other qubits (exact proportionality to
-  `|T⟩`); the Born-level statement summed over records, and the identification of the gadget's
-  Kraus operators with `DistillCorrect.kraus b s` up to the encoding of the information register,
-  are not derived here.
+  `|T⟩`); the Born-level statement summed over records is not derived here.
 * The gadget is not yet inserted into the concatenated tower (`MTower.ilevel`): the level
   reduction with magic states prepared inside the tower is not proved.
 -/
@@ -1338,10 +1341,6 @@ theorem gS_eq (x : F2) : gS x = w8 ^ ex x 1 15 := by
   rw [gS, sphT_eq, gT_eq, ← pow_add, w8_pow_mod]
   rcases F2_cases x with rfl | rfl <;> rfl
 
-theorem gS_ne_zero (x : F2) : gS x ≠ 0 := by
-  rw [gS_eq]
-  exact pow_ne_zero _ w8_ne_zero
-
 /-- **The teleportation correction**: on the record `c` of the teleportation measurement, the
 correction `S^c` followed by `S†` turns the teleported phase `T(c + x)` into `S† T(x)`. -/
 theorem corr_phase (c : Bool) (x : F2) :
@@ -1364,12 +1363,6 @@ theorem sum_ex_cw : ∀ v : Fin 5 → F2, (∑ p : Q15, ex (cw v p) 1 15) % 16 =
 
 theorem prod_neg_one_pow : ∀ s y : Fin 4 → F2,
     ∏ k, (-1 : ℤ) ^ ((s k).val * (y k).val) = (-1 : ℤ) ^ ((s ⬝ᵥ y).val) := by
-  decide +kernel
-
-/-- The signed counts of the syndrome sum: `∑_{y : j · y = c} (-1)^{s · y}`. -/
-theorem sum_sign_fiber : ∀ (s : Fin 4 → F2) (j : Q15) (c : F2),
-    ∑ y : Fin 4 → F2, (if j.val ⬝ᵥ y = c then (-1 : ℤ) ^ ((s ⬝ᵥ y).val) else 0) =
-      if s = 0 then 8 else if s = j.val then (if c = 0 then 8 else -8) else 0 := by
   decide +kernel
 
 /-- The codeword of the information word `(a, y)` on the qubit `p`: `a + p · y`. -/
@@ -1401,112 +1394,164 @@ theorem prod_hadamard (s y : Fin 4 → F2) :
 theorem magicStateT_apply (a : F2) : magicStateT a = gT a * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
   simp [magicStateT, gT, Qubit.rot, Matrix.mulVec_diagonal, ketPlus]
 
-/-! ### One bad magic state and one wrong teleportation correction are corrected -/
+/-! ### The gadget is Protocol 13.2 with correction -/
 
-section Local
+section Protocol
 
 variable (F : DL → Fault) (r m : DL → Bool) (ψ : (DQ R → F2) → ℂ)
 
-/-- The basis state fed to the input amplitude for the magic-state shift `x`. -/
-def tauOf (σ : DQ R → F2) (x : Q15 → F2) : DQ R → F2 :=
-  setCode (fun p => bf (m (.prepC p))) (setInfo (fun i => bf (m (.prepI i))) (σ + magShift x))
+theorem gT_ne_zero (a : F2) : gT a ≠ 0 := by
+  rw [gT_eq]
+  exact pow_ne_zero _ w8_ne_zero
 
-omit [Fintype R] in
-theorem Ψ_update (σ : DQ R → F2) (a : F2) (x : Q15 → F2) :
-    Ψ ψ m (Function.update σ (.info 0) a + magShift x) = ψ (tauOf m σ x) := by
-  unfold Ψ tauOf
-  congr 1
-  funext q
-  cases q <;> simp
+/-- The record of the teleportation measurements. -/
+def telR (r : DL → Bool) : Q15 → F2 := fun p => bf (r (.mz p))
+
+/-- The input basis state of the gadget with the magic qubits on `z`: the code block and the
+information register are on the records of their preparations. -/
+def inputOf (m : DL → Bool) (σ : DQ R → F2) (z : Q15 → F2) : DQ R → F2
+  | .code p => bf (m (.prepC p))
+  | .info i => bf (m (.prepI i))
+  | .mag p => z p
+  | .env e => σ (.env e)
+
+/-- **The input of the protocol**: the amplitudes of the magic states at the basis state `σ` of the
+other qubits. A teleportation correction chosen on a wrong record bit (`r ≠ m`) is a phase error of
+its magic state. -/
+noncomputable def corrInput (σ : DQ R → F2) : (Q15 → F2) → ℂ :=
+  Clifford.transversalT Q15 *ᵥ fun z =>
+    (∏ p, (gT (z p + telR m p + telR r p))⁻¹) * ψ (inputOf m σ z)
+
+/-- The phase of the correction `S² = -i Z` of the gadget relative to `Z`. -/
+noncomputable def corrPhase (s : Fin 4 → F2) : ℂ := if s = 0 then 1 else -w8 ^ 4
+
+theorem cw_cons_eq (a : F2) (y : Fin 4 → F2) : cw (Fin.cons a y) = a • 1 + stab y := by
+  funext p
+  rw [cw_cons, Pi.add_apply, Pi.smul_apply, Pi.one_apply, smul_eq_mul, mul_one, dotProduct_comm]
+  rfl
+
+/-- The phases of the gadget on a codeword: the logical `T`, and the inverse phases of the magic
+states at the record of the corrections. -/
+theorem cph_cw (r : DL → Bool) (v : Fin 5 → F2) :
+    cph r (cw v) = gT (v 0) * ∏ p, (gT (cw v p + telR r p))⁻¹ := by
+  rw [← prod_gS_cw, cph, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun p _ => ?_
+  rw [← corr_phase (r (.mz p)) (cw v p), add_comm (cw v p), telR,
+    mul_inv_cancel_right₀ (gT_ne_zero _)]
+
+theorem zeta_eq {r m : DL → Bool} (hs : synR r = 0 ↔ synR m = 0) (a : F2) :
+    zeta r a = corrPhase (synR m) * (-1 : ℂ) ^ (DistillCorrect.corr (synR m) ⬝ᵥ (a • 1)).val := by
+  by_cases h0 : synR m = 0
+  · rw [show DistillCorrect.corr (synR m) = 0 by rw [DistillCorrect.corr, dite_eq_left h0]]
+    simp [zeta, corrPhase, hs.2 h0, h0]
+  · have hc : DistillCorrect.corr (synR m) ⬝ᵥ (a • 1) = a := by
+      rw [DistillCorrect.corr, dite_eq_right h0, single_one_dotProduct, Pi.smul_apply,
+        Pi.one_apply, smul_eq_mul, mul_one]
+    simp only [zeta, corrPhase, mt hs.1 h0, h0, hc, ne_eq, not_false_eq_true, ↓reduceIte, sphF_eq]
+    rcases F2_cases a with rfl | rfl
+    · rw [ex_zero, ← pow_add, show 14 + 14 = 8 + 8 + 8 + 4 by rfl]
+      simp only [pow_add, w8_pow_8, val_zero2, pow_zero]
+      ring
+    · rw [ex_one, ← pow_add, val_one2]
+      ring
+
+/-- The Kraus operator of the gadget through that of Protocol 13.2 with correction
+(`DistillCorrect.kraus`), whatever records `r` choose the corrections; `zeta r` is the correction of
+the output, and the sign the correction inside the protocol. -/
+theorem kr_prog_mulVec_zeta (hF : ∀ l, NoPauli (F l)) (hm : Valid m) (σ : DQ R → F2) :
+    (kr F r m prog *ᵥ ψ) σ =
+      if (∀ p, σ (.mag p) = telR m p) ∧ (∀ p, σ (.code p) = 0) ∧
+          ∀ k, σ (.info k.succ) = synR m k then
+        zeta r (σ (.info 0)) *
+          (-1 : ℂ) ^ (DistillCorrect.corr (synR m) ⬝ᵥ (σ (.info 0) • 1)).val *
+            (DistillCorrect.kraus (telR m) (synR m) *ᵥ corrInput r m ψ σ) (σ (.info 0))
+      else 0 := by
+  rw [gadget_apply F r m ψ hF hm]
+  refine ite_congr rfl (fun hc => ?_) fun _ => rfl
+  have hΨ : ∀ x : Q15 → F2, Ψ ψ m (σ + magShift x) = ψ (inputOf m σ (x + telR m)) := by
+    intro x
+    unfold Ψ
+    congr 1
+    funext q
+    cases q <;> simp [inputOf, hc.1, telR, add_comm]
+  have hc5 : c5 * (4 : ℂ)⁻¹ = (16 : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ := by
+    have h2 : (((Real.sqrt 2 : ℝ) : ℂ)⁻¹) ^ 2 = (2 : ℂ)⁻¹ := by
+      rw [inv_pow, ← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]
+      norm_num
+    rw [c5]
+    linear_combination (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * (4 : ℂ)⁻¹ *
+      ((((Real.sqrt 2 : ℝ) : ℂ)⁻¹) ^ 2 + (2 : ℂ)⁻¹)) * h2
+  rw [corrInput, kraus_mulVec_transversalT_apply, magicStateT_apply]
+  have hsum : ∑ y : Fin 4 → F2, (∏ k, Qubit.hadamard (bf (m (.ms k))) (y k)) *
+      (cph r (cw (Fin.cons (σ (.info 0)) y)) *
+        Ψ ψ m (σ + magShift (cw (Fin.cons (σ (.info 0)) y)))) =
+      (4 : ℂ)⁻¹ * gT (σ (.info 0)) * ∑ y, (-1 : ℂ) ^ (y ⬝ᵥ synR m).val *
+        ((∏ p, (gT ((σ (.info 0) • 1 + stab y + telR m) p + telR m p + telR r p))⁻¹) *
+          ψ (inputOf m σ (σ (.info 0) • 1 + stab y + telR m))) := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun y _ => ?_
+    have hp : ∀ p, (cw (Fin.cons (σ (.info 0)) y) + telR m) p + telR m p =
+        cw (Fin.cons (σ (.info 0)) y) p := fun p => by
+      rw [Pi.add_apply, add_assoc, CharTwo.add_self_eq_zero, add_zero]
+    rw [prod_hadamard (fun k => bf (m (.ms k))), hΨ, cph_cw, Fin.cons_zero, dotProduct_comm]
+    simp only [← cw_cons_eq, hp]
+    change (4 : ℂ)⁻¹ * (-1 : ℂ) ^ (y ⬝ᵥ synR m).val * _ = _
+    ring
+  have hsq : ((-1 : ℂ) ^ (DistillCorrect.corr (synR m) ⬝ᵥ (σ (.info 0) • 1)).val) ^ 2 = 1 := by
+    rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
+  rw [hsum]
+  set S := ∑ y, (-1 : ℂ) ^ (y ⬝ᵥ synR m).val *
+    ((∏ p, (gT ((σ (.info 0) • 1 + stab y + telR m) p + telR m p + telR r p))⁻¹) *
+      ψ (inputOf m σ (σ (.info 0) • 1 + stab y + telR m)))
+  linear_combination (zeta r (σ (.info 0)) * gT (σ (.info 0)) * S) * hc5 -
+    (zeta r (σ (.info 0)) * gT (σ (.info 0)) * S * (16 : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹) * hsq
+
+/-- **The Kraus operator of the gadget is that of Protocol 13.2 with correction**
+(`DistillCorrect.kraus`): on the branch `m` with the teleportation record `b` and the syndrome
+record `s`, the measured qubits are on the record, the code block is reset to `0`, and the output
+qubit is the output of the Kraus operator of the outcomes `(b, s)`, up to the phase of `s`. The
+records `r` choose the corrections: the correction of the output has to be triggered on the right
+event, and the teleportation corrections change the input by `corrInput`. -/
+theorem kr_prog_mulVec (hF : ∀ l, NoPauli (F l)) (hm : Valid m) (hs : synR r = 0 ↔ synR m = 0)
+    (σ : DQ R → F2) :
+    (kr F r m prog *ᵥ ψ) σ =
+      if (∀ p, σ (.mag p) = telR m p) ∧ (∀ p, σ (.code p) = 0) ∧
+          ∀ k, σ (.info k.succ) = synR m k then
+        corrPhase (synR m) *
+          (DistillCorrect.kraus (telR m) (synR m) *ᵥ corrInput r m ψ σ) (σ (.info 0))
+      else 0 := by
+  rw [kr_prog_mulVec_zeta F r m ψ hF hm, zeta_eq hs]
+  refine ite_congr rfl (fun _ => ?_) fun _ => rfl
+  rw [mul_assoc (corrPhase _), ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow, mul_one]
 
 omit [Fintype R] [DecidableEq R] in
-theorem tauOf_shift (σ : DQ R → F2) (j : Q15) (x : Q15 → F2) :
-    tauOf m σ x = tauOf m σ (Pi.single j (x j)) + magShift (x - Pi.single j (x j)) := by
-  funext q
-  cases q <;> simp [tauOf]
+/-- With the teleportation corrections on the true record, the input of the protocol is the state of
+the magic qubits. -/
+theorem corrInput_of_rec (hr : ∀ p, r (.mz p) = m (.mz p)) (σ : DQ R → F2) :
+    corrInput r m ψ σ = fun z => ψ (inputOf m σ z) := by
+  funext z
+  have h : ∀ p, z p + telR m p + telR r p = z p := fun p => by
+    rw [telR, telR, hr, add_assoc, CharTwo.add_self_eq_zero, add_zero]
+  simp only [corrInput, transversalT_eq_prod, Matrix.mulVec_diagonal, h, ← mul_assoc,
+    ← Finset.prod_mul_distrib, mul_inv_cancel₀ (gT_ne_zero _), Finset.prod_const_one, one_mul]
 
-/-- The defect of the magic state `j` after its (possibly wrong) teleportation correction,
-relative to a perfect one, times the rest of the input amplitude. -/
-noncomputable def hdef (χ : (DQ R → F2) → ℂ) (σ : DQ R → F2) (j : Q15) (t : F2) : ℂ :=
-  (if r (.mz j) then sph false t else 1) * sph true t * gT (bf (m (.mz j)) + t) * (gS t)⁻¹ *
-    χ (tauOf m σ (Pi.single j t))
-
-omit [Fintype R] [DecidableEq R] in
-theorem summand_eq (j : Q15) (χ : (DQ R → F2) → ℂ)
-    (hψ : ∀ τ, ψ τ = (∏ p, gT (τ (.mag p))) * χ τ)
-    (hχ : ∀ τ (y : Q15 → F2), y j = 0 → χ (τ + magShift y) = χ τ)
-    (hr : ∀ p, p ≠ j → r (.mz p) = m (.mz p)) (σ : DQ R → F2)
-    (hb : ∀ p, σ (.mag p) = bf (m (.mz p))) (v : Fin 5 → F2) :
-    cph r (cw v) * ψ (tauOf m σ (cw v)) = gT (v 0) * hdef r m χ σ j (cw v j) := by
-  have hχx : χ (tauOf m σ (cw v)) = χ (tauOf m σ (Pi.single j (cw v j))) := by
-    rw [tauOf_shift m σ j (cw v)]
-    exact hχ _ _ (by simp)
-  have hmag : ∀ p, tauOf m σ (cw v) (.mag p) = bf (m (.mz p)) + cw v p := by
-    intro p
-    simp [tauOf, hb]
-  set φ : Q15 → F2 → ℂ := fun p t => (if r (.mz p) then sph false t else 1) * sph true t *
-    gT (bf (m (.mz p)) + t) with hφ
-  have hprod : cph r (cw v) * ∏ p, gT (tauOf m σ (cw v) (.mag p)) = ∏ p, φ p (cw v p) := by
-    rw [cph, ← Finset.prod_mul_distrib]
-    refine Finset.prod_congr rfl fun p _ => ?_
-    rw [hmag]
-  have herase : ∏ p ∈ Finset.univ.erase j, φ p (cw v p) =
-      ∏ p ∈ Finset.univ.erase j, gS (cw v p) := by
-    refine Finset.prod_congr rfl fun p hp => ?_
-    rw [hφ]
-    dsimp only
-    rw [hr p (Finset.ne_of_mem_erase hp), corr_phase]
-  have hT : gT (v 0) = gS (cw v j) * ∏ p ∈ Finset.univ.erase j, gS (cw v p) := by
-    rw [← prod_gS_cw]
-    exact (Finset.mul_prod_erase Finset.univ (fun p => gS (cw v p)) (Finset.mem_univ j)).symm
-  rw [hψ, hχx, ← mul_assoc, hprod,
-    ← Finset.mul_prod_erase Finset.univ (fun p => φ p (cw v p)) (Finset.mem_univ j), herase, hT,
-    hdef]
-  have := gS_ne_zero (cw v j)
-  simp only [hφ]
-  field_simp
-
-/-- The signed counts of the syndrome sum as complex numbers. -/
-noncomputable def ncnt (s : Fin 4 → F2) (j : Q15) (t : F2) : ℂ :=
-  if s = 0 then 8 else if s = j.val then (if t = 0 then 8 else -8) else 0
-
-omit [Fintype R] [DecidableEq R] in
-theorem sum_syndrome (s : Fin 4 → F2) (j : Q15) (a : F2) (f : F2 → ℂ) :
-    ∑ y : Fin 4 → F2, (∏ k, Qubit.hadamard (s k) (y k)) * f (a + j.val ⬝ᵥ y) =
-      (4 : ℂ)⁻¹ * ∑ t, ncnt s j t * f (a + t) := by
-  have hf : ∀ y : Fin 4 → F2,
-      f (a + j.val ⬝ᵥ y) = ∑ t, if j.val ⬝ᵥ y = t then f (a + t) else 0 := by
-    intro y
-    rw [Finset.sum_ite_eq]
-    simp
-  simp_rw [prod_hadamard, hf, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun t _ => ?_
-  have hcnt : ∑ y : Fin 4 → F2, (if j.val ⬝ᵥ y = t then (-1 : ℂ) ^ ((s ⬝ᵥ y).val) else 0) =
-      ncnt s j t := by
-    have := congrArg (fun z : ℤ => (z : ℂ)) (sum_sign_fiber s j t)
-    push_cast at this
-    rw [this, ncnt]
-  rw [← hcnt, Finset.sum_mul, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun y _ => ?_
-  split_ifs <;> ring
-
-theorem one_add_one_F2 : (1 : F2) + 1 = 0 := rfl
-
-omit [Fintype R] in
-theorem update_out_mag (σ : DQ R → F2) (a : F2) (p : Q15) :
-    Function.update σ (.info 0) a (.mag p) = σ (.mag p) :=
-  Function.update_of_ne (by simp) _ _
-
-omit [Fintype R] in
-theorem update_out_code (σ : DQ R → F2) (a : F2) (p : Q15) :
-    Function.update σ (.info 0) a (.code p) = σ (.code p) :=
-  Function.update_of_ne (by simp) _ _
-
-omit [Fintype R] in
-theorem update_out_syn (σ : DQ R → F2) (a : F2) (k : Fin 4) :
-    Function.update σ (.info 0) a (.info k.succ) = σ (.info k.succ) :=
-  Function.update_of_ne (by simp [Fin.succ_ne_zero]) _ _
+/-- If the protocol outputs `|T⟩` on the input `corrInput`, the gadget puts its output qubit in the
+state `|T⟩`, in a product with the rest. -/
+theorem kr_prog_output (hF : ∀ l, NoPauli (F l)) (hm : Valid m) (hs : synR r = 0 ↔ synR m = 0)
+    (σ : DQ R → F2) (h : ∃ c : ℂ,
+      DistillCorrect.kraus (telR m) (synR m) *ᵥ corrInput r m ψ σ = c • magicStateT) :
+    (kr F r m prog *ᵥ ψ) (Function.update σ (.info 0) 1) * magicStateT 0 =
+      (kr F r m prog *ᵥ ψ) (Function.update σ (.info 0) 0) * magicStateT 1 := by
+  obtain ⟨c, hc⟩ := h
+  have hin : ∀ a, corrInput r m ψ (Function.update σ (.info 0) a) = corrInput r m ψ σ := fun a => by
+    have : inputOf m (Function.update σ (.info 0) a) = inputOf m σ := by
+      funext z q
+      cases q <;> simp [inputOf]
+    rw [corrInput, corrInput, this]
+  rw [kr_prog_mulVec F r m ψ hF hm hs, kr_prog_mulVec F r m ψ hF hm hs, hin, hin, hc]
+  simp only [ne_eq, reduceCtorEq, not_false_eq_true, Function.update_of_ne, Function.update_self,
+    DQ.info.injEq, Fin.succ_ne_zero, Pi.smul_apply, smul_eq_mul, ite_mul, zero_mul]
+  exact ite_congr rfl (fun _ => by ring) fun _ => rfl
 
 /-- **The distillation gadget outputs exactly `|T⟩` with one bad magic state and one wrong
 teleportation correction (circuit level, Gottesman Section 13.4 at `t = 1`).**
@@ -1530,43 +1575,28 @@ theorem gadget_output_T (hF : ∀ l, NoPauli (F l)) (hm : Valid m) (j : Q15)
     (hs : synR r = 0 ↔ synR m = 0) (σ : DQ R → F2) :
     (kr F r m prog *ᵥ ψ) (Function.update σ (.info 0) 1) * magicStateT 0 =
       (kr F r m prog *ᵥ ψ) (Function.update σ (.info 0) 0) * magicStateT 1 := by
-  rw [gadget_apply F r m ψ hF hm, gadget_apply F r m ψ hF hm]
-  simp only [update_out_mag, update_out_code, update_out_syn, Function.update_self]
-  by_cases hc : (∀ p, σ (.mag p) = bf (m (.mz p))) ∧ (∀ p, σ (.code p) = 0) ∧
-      ∀ k, σ (.info k.succ) = bf (m (.ms k))
-  · simp only [hc, implies_true, and_self, ↓reduceIte, Ψ_update,
-      summand_eq r m ψ j χ hψ hχ hr σ hc.1, Fin.cons_zero, cw_cons]
-    have key : ∀ a : F2, ∑ y : Fin 4 → F2, (∏ k, Qubit.hadamard (bf (m (.ms k))) (y k)) *
-        (gT a * hdef r m χ σ j (a + j.val ⬝ᵥ y)) =
-          gT a * ((4 : ℂ)⁻¹ * ∑ t, ncnt (synR m) j t * hdef r m χ σ j (a + t)) := by
-      intro a
-      rw [← sum_syndrome (synR m) j a (hdef r m χ σ j), Finset.mul_sum]
-      refine Finset.sum_congr rfl fun y _ => ?_
-      simp only [synR]
-      ring
-    rw [key 1, key 0, magicStateT_apply, magicStateT_apply]
-    set h := hdef r m χ σ j
-    have hz : zeta r 1 * ∑ t, ncnt (synR m) j t * h (1 + t) =
-        zeta r 0 * ∑ t, ncnt (synR m) j t * h (0 + t) := by
-      rw [F2.sum_univ, F2.sum_univ, one_add_one_F2, add_zero, zero_add, zero_add]
-      by_cases h0 : synR m = 0
-      · have hr0 : synR r = 0 := hs.2 h0
-        simp only [zeta, hr0, ne_eq, not_true_eq_false, ↓reduceIte, ncnt, h0]
-        ring
-      · have hr0 : synR r ≠ 0 := fun h' => h0 (hs.1 h')
-        simp only [zeta, hr0, ne_eq, not_false_eq_true, ↓reduceIte, ncnt, h0, sphF_eq, ex_zero,
-          ex_one]
-        by_cases hj : synR m = j.val
-        · simp only [hj, ↓reduceIte, one_ne_zero]
-          rw [← pow_add, ← pow_add, show 14 + 14 = 8 + 8 + 8 + 4 by rfl]
-          simp only [pow_add, w8_pow_8]
-          ring
-        · simp only [hj, ↓reduceIte]
-          ring
-    linear_combination (c5 * (4 : ℂ)⁻¹ * gT 0 * gT 1 * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹) * hz
-  · simp only [hc, ↓reduceIte, zero_mul]
+  have hξ : ∀ y y' : Q15 → F2, (∀ p ∈ ({j} : Finset Q15), y p = y' p) →
+      (∏ p, (gT (y p + telR m p + telR r p))⁻¹) * ψ (inputOf m σ y) =
+        (∏ p, (gT (y' p + telR m p + telR r p))⁻¹) * ψ (inputOf m σ y') := by
+    intro y y' h
+    have hj : y j = y' j := h j (Finset.mem_singleton_self j)
+    have hχy : χ (inputOf m σ y) = χ (inputOf m σ y') := by
+      rw [← hχ (inputOf m σ y') (y - y') (by simp [hj])]
+      congr 1
+      funext q
+      cases q <;> simp [inputOf]
+    rw [hψ, hψ, hχy, ← mul_assoc, ← mul_assoc, ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
+    refine congrArg (· * _) (Finset.prod_congr rfl fun p _ => ?_)
+    by_cases hp : p = j
+    · rw [hp, inputOf, inputOf, hj]
+    · have h1 : ∀ x : F2, x + telR m p + telR r p = x := fun x => by
+        rw [telR, telR, hr p hp, add_assoc, CharTwo.add_self_eq_zero, add_zero]
+      rw [h1, h1, inputOf, inputOf, inv_mul_cancel₀ (gT_ne_zero _), inv_mul_cancel₀ (gT_ne_zero _)]
+  refine kr_prog_output F r m ψ hF hm hs σ ?_
+  rw [corrInput]
+  exact kraus_mulVec_of_local (telR m) (synR m) (Finset.card_singleton j).le hξ
 
-end Local
+end Protocol
 
 /-! ### The gadget as a circuit with causal feed-forward -/
 
@@ -1665,35 +1695,15 @@ theorem gadget_perfect_ne_zero (F : DL → Fault) (hF : ∀ l, NoPauli (F l)) :
     (kr F (fun _ => false) (fun _ => false) prog *ᵥ
       fun τ : DQ R → F2 => ∏ p, gT (τ (.mag p))) (fun _ => 0) ≠ 0 := by
   set m : DL → Bool := fun _ => false
-  have hm : Valid m := fun _ _ => rfl
-  have hsyn : synR m = 0 := rfl
-  rw [gadget_apply F m m _ hF hm]
-  have hb : ∀ p : Q15, (fun _ => (0 : F2)) (DQ.mag p : DQ R) = bf (m (.mz p)) := fun _ => rfl
-  have hΨ : ∀ x : Q15 → F2, Ψ (fun τ : DQ R → F2 => ∏ p, gT (τ (.mag p))) m
-      ((fun _ => 0) + magShift x) = (fun τ : DQ R → F2 => ∏ p, gT (τ (.mag p))) (tauOf m
-        (fun _ => 0) x) := by
-    intro x
-    unfold Ψ tauOf
+  have hin : (fun z : Q15 → F2 => ∏ p, gT (inputOf (R := R) m (fun _ => 0) z (.mag p))) =
+      Clifford.transversalT Q15 *ᵥ fun _ => 1 := by
+    funext z
+    rw [transversalT_eq_prod, Matrix.mulVec_diagonal, mul_one]
     rfl
-  have hs := summand_eq m m (fun τ : DQ R → F2 => ∏ p, gT (τ (.mag p))) (ptE 0) (fun _ => 1)
-    (fun τ => by simp) (fun _ _ _ => rfl) (fun _ _ => rfl) (fun _ => 0) hb
-  have hdef1 : ∀ t, hdef (R := R) m m (fun _ => 1) (fun _ => (0 : F2)) (ptE 0) t = 1 := by
-    intro t
-    simp only [hdef, m, Bool.false_eq_true, ↓reduceIte, one_mul, mul_one]
-    rw [show bf false = 0 from rfl, zero_add]
-    exact mul_inv_cancel₀ (gS_ne_zero t)
-  have h0 : (fun k => bf (m (DL.ms k))) = (0 : Fin 4 → F2) := rfl
-  simp only [implies_true, ↓reduceIte, zeta, hsyn, ne_eq, not_true_eq_false,
-    one_mul, hΨ, hs, Fin.cons_zero, hdef1, mul_one]
-  rw [← Finset.sum_mul]
-  simp_rw [prod_hadamard]
-  rw [h0]
-  simp only [zero_dotProduct, ZMod.val_zero, pow_zero, mul_one, Finset.sum_const,
-    Finset.card_univ]
-  have hc5 : c5 ≠ 0 := pow_ne_zero _ (inv_ne_zero (by norm_num))
-  have hg : gT 0 ≠ 0 := by rw [gT_eq]; exact pow_ne_zero _ w8_ne_zero
-  simp only [ite_eq_right_iff, Classical.not_imp]
-  refine ⟨⟨fun _ => rfl, trivial, fun _ => rfl⟩, ?_⟩
-  simp [hc5, hg]
+  rw [kr_prog_mulVec F m m _ hF (fun _ _ => rfl) Iff.rfl, corrInput_of_rec m m _ fun _ => rfl, hin,
+    ite_eq_left ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl⟩, kraus_mulVec_transversalT_apply]
+  have hs : synR m = 0 := rfl
+  have hc : DistillCorrect.corr 0 = 0 := dite_eq_left rfl
+  simp [hs, hc, corrPhase, magicStateT_apply, gT_ne_zero]
 
 end DistillCircuit

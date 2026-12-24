@@ -264,7 +264,7 @@ theorem wgt_eq_zero_of_facT {Q Y : Type} [Fintype Q] [DecidableEq Q] [Fintype Y]
     (h : FacT v (ℓ y)) {β : Y → Bool} (hβ : β y = true) : QDistill.wgt ℓ v β = 0 := by
   have hc : ∀ σ, QDistill.coef ℓ v β σ = 0 := by
     intro σ
-    refine (mul_left_inj' (magicStateT_ne_zero 0)).1 ?_
+    refine (mul_left_inj' (Distillation.magicStateT_apply_ne_zero 0)).1 ?_
     rw [zero_mul, QDistill.coef, Finset.sum_mul]
     let C : ({ j // j ≠ y } → F2) → ℂ := fun z =>
       (∏ y' ∈ univ.erase y, star (tBasis (β y') ((Equiv.funSplitAt y F2).symm (0, z) y'))) *

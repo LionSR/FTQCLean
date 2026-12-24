@@ -424,7 +424,7 @@ theorem dot_liftM_inl {Z : Type} [Fintype Z] [DecidableEq Z]
         ∑ y : Z → F2, star (w (Sum.elim 0 y) / ∏ _r : Rm, magicStateT 0) *
           (w' (Sum.elim 0 y) / ∏ _r : Rm, magicStateT 0) := by
   have hP : (∏ _r : Rm, magicStateT 0) ≠ 0 :=
-    prod_ne_zero_iff.mpr fun _ _ => magicStateT_ne_zero 0
+    prod_ne_zero_iff.mpr fun _ _ => Distillation.magicStateT_apply_ne_zero 0
   have hv : ∀ {w : (A.C.Q ⊕ Z → F2) → ℂ}, (∀ r, FacT w (.inl (M.ι r))) →
       (∀ q, (∀ r, M.ι r ≠ q) → ZeroAt w (.inl q)) → ∀ τ, (liftM Sum.inl K *ᵥ w) τ =
         (K *ᵥ phiT M.ι) (τ ∘ Sum.inl) *

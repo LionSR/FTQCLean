@@ -14,15 +14,11 @@ without measurement, and there is still a threshold.
 
 The protocol is any kit of measurement-free gadgets, the final measurements are locations of the
 circuit, and the threshold rate depends on the kit only: the choices, functions of any number of
-outcomes, are computed by gates on at most three bits. If a choice that reads `d` outcomes is
-computed by one gate on `d + 1` bits, the threshold rate depends on `d`; this version is stated for
-an ideal final readout.
+outcomes, are computed by gates on at most three bits.
 
 ## Main statements
 
 * `MFKit.threshold_adaptive`: the threshold theorem for ideal adaptive circuits.
-* `MFKit.threshold_adaptive_read`: the same with an ideal final readout and choices computed by one
-  gate, for codes whose readout can be decoded.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Section 15.3.1 (pp. 286–291), Section 15.1.1, Theorems 10.4, 15.1.
@@ -79,33 +75,6 @@ theorem MFKit.threshold_adaptive {t : ℕ} (T : MFKit t) (ht : 1 ≤ t)
     rw [filterMap_slot_cword]
     exact c.nodup
   rw [ideal_awMFF hnd] at h3
-  linarith [statDist_triangle ν.out (awLaw (cword c w).get cRd) (aLaw V c)]
-
-/-- **The threshold theorem for universal computation without measurement, for a general protocol,
-ideal adaptive circuits and an ideal final readout** (Gottesman, Section 15.3.1, pp. 286–291, with
-Section 15.1.1 and Theorem 15.1), for a kit whose code of a qubit can be read (`WCode.Read`) and
-choices depending on at most `d` outcomes, each computed by one gate on bits. The threshold rate
-depends on the kit and on `d`; the qubits are read at the end without a fault. -/
-theorem MFKit.threshold_adaptive_read {t : ℕ} (T : MFKit t) (ht : 1 ≤ t) (hT : T.code.Read false)
-    (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ) (d : ℕ) :
-    ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {p : ℝ}, 0 ≤ p → p ≤ T.threshold (max 2 (d + 1)) →
-      ∀ {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype R] [DecidableEq R]
-        (c : ACircuit κ A ι R), (∀ a ∈ c.layers.flatten, aiFan a ≤ d) →
-        ∀ (I : Type u) [Fintype I] {ε : ℝ}, 0 < ε →
-        ∃ (w : ∀ k, List (RGate (κ k ⊕ A k))) (k l₀ : ℕ),
-          (awsize (cword c w).get (csched c w) : ℝ) ≤ polyBound Kc 4 c.size (ε / 2) ∧
-          ∀ l, l₀ ≤ l →
-            ∀ ν : AdvNoise (T.tower (distN (awCT (cword c w).get cRd).comp k) l).Ws.noisy I,
-              (∀ x, ν.rate x ≤ p) → statDist ν.out (aLaw V c) ≤ ε := by
-  obtain ⟨Kc, hK0, hK⟩ := exists_cword V
-  refine ⟨Kc, hK0, fun {p} hp0 hp ι R _ _ _ _ _ c hc I _ ε hε => ?_⟩
-  obtain ⟨w, hlen, hw⟩ := hK c (half_pos hε)
-  obtain ⟨k, l₀, hkl⟩ := T.exists_statDist_ct_le ht (awCT (cword c w).get cRd)
-    (T.read_eq_of_read hT _) (card_supp_awCT_le _ _ (alFan_cword_le c w hc)) I hp0 hp
-    (half_pos hε)
-  refine ⟨w, k, l₀, hlen, fun l hl ν hν => ?_⟩
-  have h3 := hkl l hl ν hν
-  rw [ideal_awCT _ (slotsInj_cword c w)] at h3
   linarith [statDist_triangle ν.out (awLaw (cword c w).get cRd) (aLaw V c)]
 
 end HilbertMB

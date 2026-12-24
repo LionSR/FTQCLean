@@ -29,15 +29,13 @@ The outcome distribution of the circuit is the outcome law of the adaptive word.
 
 * `MFGad.DepOn`, `MFGad.readSet`: the record slots a function of the records depends on.
 * `MFGad.AW`, `MFGad.xorPerm`, `MFGad.alLocs`, `MFGad.awCT`: the circuit of an adaptive word.
-* `MFGad.alFan`, `MFGad.aiFan`: the number of slots read by a letter, by an instruction.
+* `MFGad.alFan`: the number of slots read by a letter.
 
 ## Main statements
 
 * `MFGad.ideal_awCT`: the circuit has the outcome law of the adaptive word.
 * `MFGad.card_supp_awCT_le`: its locations act on at most `max 2 (d + 1)` wires when every
   controlled phase gate reads at most `d` record slots.
-* `MFGad.alFan_cword_le`: the compiled word of an ideal adaptive circuit reads at most as
-  many slots as the circuit.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Section 15.3.1 (pp. 286–291), Definition 10.1.
@@ -89,11 +87,6 @@ theorem depOn_readSet (f : (R → F2) → α) : DepOn f (readSet f) :=
 theorem card_readSet_le {f : (R → F2) → α} {D : Finset R} (h : DepOn f D) :
     (readSet f).card ≤ D.card :=
   (exists_min_depOn f).choose_spec.2 D h
-
-/-- A function of a function of the records reads at most as many slots. -/
-theorem card_readSet_comp_le {β : Type} (f : (R → F2) → α) (g : α → β) :
-    (readSet fun ρ => g (f ρ)).card ≤ (readSet f).card :=
-  card_readSet_le fun ρ ρ' h => congrArg g (depOn_readSet f ρ ρ' h)
 
 end Reads
 
@@ -1013,52 +1006,6 @@ theorem ideal_awCT {Out : Type} [DecidableEq Out] (g : Fin k → ALetter Q R)
       fun h => hu (funext fun _ => h)
     change (if rd x ρ = o then _ else 0) = 0
     rw [idealState_awCT g hg, ite_eq_right h, ite_self]
-
-/-! ### Ideal adaptive circuits -/
-
-section Circuit
-
-variable {K : Type} {κ A : K → Type} [∀ k, Fintype (κ k)] [∀ k, Fintype (A k)]
-  [∀ k, DecidableEq (A k)] [∀ k, Nonempty (κ k)] {ι : Type} [DecidableEq ι]
-
-/-- **The number of record slots read by an instruction of an ideal adaptive circuit**:
-those read by the function choosing the parameter of a gate. -/
-noncomputable def aiFan : AInstr κ A ι R → ℕ
-  | .gate _ _ f => (readSet f).card
-  | .meas _ _ => 0
-
-omit [DecidableEq R] in
-/-- **The compiled word of an ideal adaptive circuit reads at most as many record slots as
-the circuit**: if the gate of every instruction is chosen by a function of at most `d`
-slots, every controlled phase gate of the compiled word reads at most `d` slots. -/
-theorem alFan_cword_le (c : ACircuit κ A ι R) (w : ∀ k, List (RGate (κ k ⊕ A k))) {d : ℕ}
-    (hd : ∀ a ∈ c.layers.flatten, aiFan a ≤ d) (i : Fin (cword c w).length) :
-    alFan ((cword c w).get i) ≤ d := by
-  obtain ⟨a, ha, hl⟩ := List.mem_flatMap.1 (List.get_mem (cword c w) i)
-  generalize (cword c w).get i = l at hl
-  have hda := hd a ha
-  cases a with
-  | meas q s =>
-    obtain rfl := List.mem_singleton.1 hl
-    exact Nat.zero_le _
-  | gate k e f =>
-    have hload : ∀ l ∈ loads k e f, alFan l ≤ d := by
-      intro l hl
-      obtain ⟨a', -, hl⟩ := List.mem_flatMap.1 hl
-      simp only [loadL, List.mem_cons, List.not_mem_nil, or_false] at hl
-      rcases hl with rfl | rfl | rfl | rfl
-      · exact Nat.zero_le _
-      · exact (card_readSet_comp_le f fun x => decide (x = a')).trans hda
-      · exact (card_readSet_comp_le f fun x => decide (x = a')).trans hda
-      · exact Nat.zero_le _
-    simp only [iword, List.mem_append] at hl
-    rcases hl with (hl | hl) | hl
-    · exact hload l hl
-    · obtain ⟨b, -, rfl⟩ := List.mem_map.1 hl
-      exact Nat.zero_le _
-    · exact hload l hl
-
-end Circuit
 
 end MFGad
 

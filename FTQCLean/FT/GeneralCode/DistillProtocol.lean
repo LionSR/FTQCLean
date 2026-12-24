@@ -28,6 +28,8 @@ derives from it what iterated rounds tolerate.
 ## Main statements
 
 * `Distillation.exists_mulVec_eq_smul`: it is enough to check product states.
+* `Distillation.mem_perfectOff_iff`: a state is perfect off `E` when it is a multiple of `m` in
+  every register outside `E`, for every configuration of the other registers.
 * `Distillation.Protocol.exists_out_eq_smul`: after `n` rounds with fewer than `(tol + 1) ^ n` bad
   raw states, an accepted output is the magic state.
 
@@ -72,6 +74,86 @@ theorem exists_mulVec_eq_smul {L' : Type*} [DecidableEq J] [Fintype L]
     exact Submodule.mem_span_singleton.2 ⟨c, hc.symm⟩
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (hle hφ)
   exact ⟨c, hc.symm⟩
+
+/-- A state that is a multiple of `m` in every register of `S`, for every configuration of the other
+registers, is the product of the states `m` on `S` and of its values with `S` reset to `b`. -/
+theorem mul_prod_eq_of_forall_update {J L : Type*} [DecidableEq J] {m : L → ℂ} {φ : (J → L) → ℂ}
+    (b : L) (S : Finset J) (h : ∀ j ∈ S, ∀ (x : J → L) (a : L),
+      φ (Function.update x j a) * m b = φ (Function.update x j b) * m a) (x : J → L) :
+    φ x * ∏ _j ∈ S, m b = (∏ j ∈ S, m (x j)) * φ (S.piecewise (fun _ => b) x) := by
+  induction S using Finset.induction_on with
+  | empty => simp
+  | insert j S hj ih =>
+    have h1 := h j (mem_insert_self j S) (S.piecewise (fun _ => b) x) (x j)
+    have h2 : Function.update (S.piecewise (fun _ => b) x) j (x j) =
+        S.piecewise (fun _ => b) x := by
+      rw [← Finset.piecewise_eq_of_notMem S (fun _ => b) x hj, Function.update_eq_self]
+    rw [h2] at h1
+    rw [prod_insert hj, prod_insert hj, Finset.piecewise_insert, mul_left_comm,
+      ih fun i hi => h i (mem_insert_of_mem hi)]
+    linear_combination (∏ i ∈ S, m (x i)) * h1
+
+/-- **A state is perfect off `E` when it is a multiple of `m` in every register outside `E`**, for
+every configuration of the other registers. -/
+theorem mem_perfectOff_iff [DecidableEq J] [Finite L] {m : L → ℂ} (hm : m ≠ 0) {E : Finset J}
+    {φ : (J → L) → ℂ} :
+    φ ∈ perfectOff m E ↔ ∀ j, j ∉ E → ∀ (x : J → L) (a b : L),
+      φ (Function.update x j a) * m b = φ (Function.update x j b) * m a := by
+  classical
+  have := Fintype.ofFinite L
+  constructor
+  · intro hφ j hj x a b
+    induction hφ using Submodule.span_induction with
+    | mem v hv =>
+      obtain ⟨χ, hχ, rfl⟩ := hv
+      obtain ⟨c, hc⟩ := hχ j hj
+      have h : ∀ a, blockVec χ (Function.update x j a) =
+          c * m a * ∏ i ∈ univ.erase j, χ i (x i) := fun a => by
+        rw [blockVec_apply, ← Finset.mul_prod_erase univ _ (mem_univ j), Function.update_self, hc,
+          Pi.smul_apply, smul_eq_mul]
+        exact congrArg _ (prod_congr rfl fun i hi => by
+          rw [Function.update_of_ne (Finset.ne_of_mem_erase hi)])
+      rw [h, h]
+      ring
+    | zero => simp
+    | add v w _ _ hv hw => simp only [Pi.add_apply, add_mul, hv, hw]
+    | smul c v _ hv => simp only [Pi.smul_apply, smul_eq_mul, mul_assoc, hv]
+  · intro h
+    obtain ⟨b, hb⟩ := Function.ne_iff.1 hm
+    have hS := mul_prod_eq_of_forall_update b Eᶜ fun j hj x a =>
+      h j (Finset.mem_compl.1 hj) x a b
+    have hne : (∏ _j ∈ Eᶜ, m b) ≠ 0 := Finset.prod_ne_zero_iff.2 fun _ _ => hb
+    have hexp : φ = ∑ e : J → L, (if ∀ j ∈ Eᶜ, e j = b then φ e * (∏ _j ∈ Eᶜ, m b)⁻¹ else 0) •
+        blockVec fun j => if j ∈ E then Pi.single (e j) 1 else m := by
+      funext x
+      rw [Finset.sum_apply, Finset.sum_eq_single (Eᶜ.piecewise (fun _ => b) x)]
+      · have hp : blockVec (fun j => if j ∈ E then
+            Pi.single (Eᶜ.piecewise (fun _ => b) x j) 1 else m) x = ∏ j ∈ Eᶜ, m (x j) := by
+          rw [blockVec_apply, ← Finset.prod_mul_prod_compl E, Finset.prod_eq_one, one_mul]
+          · exact prod_congr rfl fun j hj => by rw [ite_eq_right (Finset.mem_compl.1 hj)]
+          · intro j hj
+            rw [ite_eq_left hj, Finset.piecewise_eq_of_notMem _ _ _ (by simpa using hj),
+              Pi.single_eq_same]
+        rw [Pi.smul_apply, smul_eq_mul, hp,
+          ite_eq_left fun j hj => Finset.piecewise_eq_of_mem _ _ _ hj, mul_right_comm,
+          mul_comm (φ _), ← hS x, mul_inv_cancel_right₀ hne]
+      · intro e _ he
+        rw [Pi.smul_apply, smul_eq_mul]
+        by_cases hall : ∀ j ∈ Eᶜ, e j = b
+        · obtain ⟨j, hj⟩ := Function.ne_iff.1 he
+          have hjE : j ∈ E := by
+            by_contra hjE
+            have hjc := Finset.mem_compl.2 hjE
+            exact hj (by rw [hall j hjc, Finset.piecewise_eq_of_mem _ _ _ hjc])
+          rw [Finset.piecewise_eq_of_notMem _ _ _ (by simpa using hjE)] at hj
+          refine mul_eq_zero_of_right _ (prod_eq_zero (mem_univ j) ?_)
+          change (if j ∈ E then Pi.single (e j) 1 else m) (x j) = 0
+          rw [ite_eq_left hjE, Pi.single_eq_of_ne (Ne.symm hj)]
+        · rw [ite_eq_right hall, zero_mul]
+      · exact fun hn => absurd (mem_univ _) hn
+    rw [hexp]
+    exact Submodule.sum_mem _ fun e _ => Submodule.smul_mem _ _
+      (blockVec_mem_perfectOff fun j hj => ⟨1, by rw [ite_eq_right hj, one_smul]⟩)
 
 end PerfectOff
 

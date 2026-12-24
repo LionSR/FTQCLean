@@ -400,6 +400,46 @@ theorem kraus_mulVec_transversalT (b : Q15 → F2) (s : Fin 4 → F2) (ξ : (Q15
     kraus b s *ᵥ (Clifford.transversalT Q15 *ᵥ ξ) = outVec (fun x => ξ (x + b)) s := by
   rw [kraus_mulVec, sdg_data, corrected_diagonal, decoder_mulVec_encoder_mulVec]
 
+/-- The amplitudes of an encoded state: the coset of the logical bit `a` carries `¼ v_a`. -/
+theorem encoder_mulVec_apply (v : F2 → ℂ) (a : F2) (y : Fin 4 → F2) :
+    (encoder *ᵥ v) (a • 1 + stab y) = (4 : ℂ)⁻¹ * v a := by
+  have h : ∀ a', logicalKet a' (a • 1 + stab y) = if a' = a then (4 : ℂ)⁻¹ else 0 := by
+    intro a'
+    have hsub : (a • 1 + stab y - a' • 1 : Q15 → F2) ∈ QRM15.C_X ↔ a' = a := by
+      rw [add_sub_right_comm, Submodule.add_mem_iff_left _ (stab_mem y), ← sub_smul]
+      refine ⟨fun h => ?_, fun h => by rw [h, sub_self, zero_smul]; exact zero_mem _⟩
+      by_contra hne
+      rcases F2.eq_zero_or_eq_one (a - a') with h0 | h1
+      · exact hne (sub_eq_zero.1 h0).symm
+      · rw [h1, one_smul] at h
+        exact one_notMem_C_X h
+    rw [logicalKet, Pi.smul_apply, CSSCode.cosetState, smul_eq_mul]
+    simp only [hsub, mul_ite, mul_one, mul_zero]
+  rw [encoder_mulVec]
+  simp only [Pi.add_apply, Pi.smul_apply, h, smul_eq_mul]
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> simp [mul_comm]
+
+/-- **The output of the protocol in coordinates**: for the magic states `T^{⊗ 15} ξ` and the
+outcomes `(b, s)`, the amplitude of the output bit `a` sums `ξ(· + b)` over the coset
+`a 1 + C_X` of the logical bit `a`, with the signs of the syndrome `s`. -/
+theorem kraus_mulVec_transversalT_apply (b : Q15 → F2) (s : Fin 4 → F2) (ξ : (Q15 → F2) → ℂ)
+    (a : F2) :
+    (kraus b s *ᵥ (Clifford.transversalT Q15 *ᵥ ξ)) a =
+      (-1 : ℂ) ^ (corr s ⬝ᵥ (a • 1)).val * ((16 : ℂ)⁻¹ *
+        ∑ y, (-1 : ℂ) ^ (y ⬝ᵥ s).val * ξ (a • 1 + stab y + b)) * magicStateT a := by
+  have h := congrFun (corrected_diagonal (fun x => ξ (x + b)) s) (a • 1 + stab 0)
+  rw [encoder_mulVec_apply, stab_zero, add_zero, CSSCode.toMatrix_ofZ_mulVec_apply,
+    synProj_mulVec_apply] at h
+  simp only [Matrix.mulVec_diagonal, encoder_mulVec_apply] at h
+  have hsum : ∑ y, (-1 : ℂ) ^ (y ⬝ᵥ s).val *
+      (ξ (a • 1 + stab y + b) * ((4 : ℂ)⁻¹ * magicStateT a)) =
+      (4 : ℂ)⁻¹ * (∑ y, (-1 : ℂ) ^ (y ⬝ᵥ s).val * ξ (a • 1 + stab y + b)) * magicStateT a := by
+    rw [Finset.mul_sum, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun y _ => by ring
+  rw [hsum] at h
+  rw [kraus_mulVec_transversalT]
+  linear_combination (-4 : ℂ) * h
+
 /-- **A diagonal error on at most one qubit of the code block is corrected, for every
 syndrome.** If `d` depends only on the coordinates in a set `E` of at most one qubit, the
 corrected output `outVec d s` is a multiple of `|T⟩` for every syndrome `s`: `diag(d)` is a

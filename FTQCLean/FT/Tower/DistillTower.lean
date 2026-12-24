@@ -624,7 +624,7 @@ theorem norm_branch {Z : Type} [Fintype Z] [DecidableEq Z]
     ∑ τ, ‖(liftM Sum.inl K *ᵥ w) τ‖ ^ 2 = (∑ u, ‖(K *ᵥ phiT M.ι) u‖ ^ 2) *
       ∑ y : Z → F2, ‖w (Sum.elim (0 : A.C.Q → F2) y) / ∏ _r : Rm, magicStateT 0‖ ^ 2 := by
   have hP : (∏ _r : Rm, magicStateT 0) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun _ _ => magicStateT_ne_zero 0
+    Finset.prod_ne_zero_iff.mpr fun _ _ => Distillation.magicStateT_apply_ne_zero 0
   have hv : ∀ τ, (liftM Sum.inl K *ᵥ w) τ = (K *ᵥ phiT M.ι) (τ ∘ Sum.inl) *
       (w (Sum.elim (0 : A.C.Q → F2) (τ ∘ Sum.inr)) / ∏ _r : Rm, magicStateT 0) := by
     intro τ

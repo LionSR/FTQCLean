@@ -22,7 +22,8 @@ operators in `FTQCLean.Codes.Quantum.DistillationHilbert`,
 | 13.5, 5-qubit code | 5 | `|R₊⟩` | 1 | `1/6` |
 
 The magic-state factories of the threshold theorems (`DistillTower.Fac.step`) use the third one,
-which never rejects, as the circuit `DistillCircuit.prog`.
+which never rejects: the Kraus operators of the circuit `DistillCircuit.prog` are those of
+`Distillation.protocol132Correct` (`DistillTower.gadget_eq_protocol132Correct`).
 
 ## Main definitions
 
@@ -33,8 +34,8 @@ which never rejects, as the circuit `DistillCircuit.prog`.
 
 ## Main statements
 
-* `Distillation.exists_smul_magicStateT_of_ofZ`: an operator that takes the magic states with
-  phase errors on `E` to a multiple of `|T⟩` does so for arbitrary errors on `E`.
+* `Distillation.exists_mulVec_eq_smul_of_ofZ`: an operator that takes the magic states with
+  phase errors on `E` to a multiple of a state does so for arbitrary errors on `E`.
 * `Distillation.protocol135Output_eq_kraus`: the output `FaceDistillation.protocol135Output` is the
   Kraus operator applied to the twirled inputs.
 
@@ -69,11 +70,12 @@ theorem magicStateT_apply_ne_zero (a : F2) : magicStateT a ≠ 0 := by
   exact mul_ne_zero (Complex.exp_ne_zero _) (by simp)
 
 /-- **Phase errors are enough**: if an operator takes the magic states with every phase error on
-`E` to a multiple of `|T⟩`, it does so for arbitrary errors on `E`, also entangled ones. -/
-theorem exists_smul_magicStateT_of_ofZ {K : Matrix F2 (J → F2) ℂ} {E : Finset J}
+`E` to a multiple of the state `w`, it does so for arbitrary errors on `E`, also entangled ones. -/
+theorem exists_mulVec_eq_smul_of_ofZ {L' : Type*} {K : Matrix L' (J → F2) ℂ} {w : L' → ℂ}
+    {E : Finset J}
     (h : ∀ f : J → F2, (∀ j ∉ E, f j = 0) → ∃ c : ℂ, K *ᵥ (Pauli.toMatrix (Pauli.ofZ f) *ᵥ
-      magicState (Clifford.transversalT J)) = c • magicStateT)
-    {φ : (J → F2) → ℂ} (hφ : φ ∈ perfectOff magicStateT E) : ∃ c : ℂ, K *ᵥ φ = c • magicStateT := by
+      magicState (Clifford.transversalT J)) = c • w)
+    {φ : (J → F2) → ℂ} (hφ : φ ∈ perfectOff magicStateT E) : ∃ c : ℂ, K *ᵥ φ = c • w := by
   classical
   refine exists_mulVec_eq_smul (fun χ hχ => ?_) hφ
   have hT := magicStateT_apply_ne_zero
@@ -89,7 +91,7 @@ theorem exists_smul_magicStateT_of_ofZ {K : Matrix F2 (J → F2) ℂ} {E : Finse
     rw [Matrix.mulVec_diagonal, magicState_transversalT, blockVec_apply, ← prod_mul_distrib]
     exact prod_congr rfl fun j _ => (div_mul_cancel₀ _ (hT _)).symm
   have hterm : ∀ f, ∃ c : ℂ, K *ᵥ ((zCoeff d f • Pauli.toMatrix (Pauli.ofZ f)) *ᵥ
-      magicState (Clifford.transversalT J)) = c • magicStateT := fun f => by
+      magicState (Clifford.transversalT J)) = c • w := fun f => by
     rw [Matrix.smul_mulVec, Matrix.mulVec_smul]
     by_cases hf : ∀ j ∉ E, f j = 0
     · obtain ⟨c, hc⟩ := h f hf
@@ -115,7 +117,7 @@ theorem exists_smul_magicStateT_of_card_le_two {K : Matrix F2 (Q15 → F2) ℂ}
       magicState (Clifford.transversalT Q15)) = 0)
     {E : Finset Q15} (hE : E.card ≤ 2) {φ : (Q15 → F2) → ℂ} (hφ : φ ∈ perfectOff magicStateT E) :
     ∃ c : ℂ, K *ᵥ φ = c • magicStateT := by
-  refine exists_smul_magicStateT_of_ofZ (fun f hf => ?_) hφ
+  refine exists_mulVec_eq_smul_of_ofZ (fun f hf => ?_) hφ
   by_cases hX : f ∈ QRM15.C_X.dual
   · have h1 : f ⬝ᵥ 1 = 0 := by
       by_contra hne
@@ -183,7 +185,7 @@ noncomputable def protocol132Correct : Protocol Q15 F2 ((Q15 → F2) × (Fin 4 �
   norm_magic := star_magicStateT_dotProduct
   kraus b := DistillCorrect.kraus b.1 b.2
   tol := 1
-  sound b E hE _ hφ := exists_smul_magicStateT_of_ofZ (fun f hf => by
+  sound b E hE _ hφ := exists_mulVec_eq_smul_of_ofZ (fun f hf => by
     rw [DistillCorrect.kraus_mulVec_ofZ]
     split_ifs with h
     · exact ⟨_, by rw [← h, ← DistillCorrect.eq_corr_syn hE hf, F2.vec_add_self,
