@@ -18,6 +18,7 @@ operators, with the sum of the numbers of faults.
 
 ## Main definitions
 
+* `MLoc.renum`: a location whose earlier outcomes have other numbers.
 * `MLoc.shift`: a location whose earlier outcomes are numbered from `l`.
 * `MLoc.seq`: one program after another.
 * `MLoc.cut`: the outcomes of the first program.
@@ -44,10 +45,10 @@ namespace MLoc
 
 variable {A Bc : Type}
 
-/-- **A location of a program that starts at the location `l`**: its Pauli operators read the
-earlier outcomes from the number `l` on. -/
-def shift (l : ℕ) : MLoc A Bc → MLoc A Bc
-  | pauli a f g => pauli a (fun r θ => f (fun i => r (l + i)) θ) fun r θ => g (fun i => r (l + i)) θ
+/-- **A location of a program whose earlier locations have other numbers**: its Pauli operators
+read the outcome `i` at the number `ν i`. -/
+def renum (ν : ℕ → ℕ) : MLoc A Bc → MLoc A Bc
+  | pauli a f g => pauli a (fun r θ => f (fun i => r (ν i)) θ) fun r θ => g (fun i => r (ν i)) θ
   | idle a => idle a
   | cnot a b => cnot a b
   | had a => had a
@@ -56,6 +57,10 @@ def shift (l : ℕ) : MLoc A Bc → MLoc A Bc
   | phase a j => phase a j
   | cphase c a j => cphase c a j
   | meas a => meas a
+
+/-- **A location of a program that starts at the location `l`**: its Pauli operators read the
+earlier outcomes from the number `l` on. -/
+def shift (l : ℕ) : MLoc A Bc → MLoc A Bc := renum (l + ·)
 
 /-- **One program after another.** -/
 def seq (P Q : List (MLoc A Bc)) : List (MLoc A Bc) := P ++ Q.map (shift P.length)
@@ -68,21 +73,28 @@ theorem length_seq (P Q : List (MLoc A Bc)) : (seq P Q).length = P.length + Q.le
 def cut (l : ℕ) (r : ℕ → F2) (i : ℕ) : F2 := if i < l then r i else 0
 
 /-- The two qubits of a `CNOT` differ. -/
-theorem ok_shift {l : ℕ} {k : MLoc A Bc} (h : k.Ok) : (k.shift l).Ok := by
+theorem ok_renum {ν : ℕ → ℕ} {k : MLoc A Bc} (h : k.Ok) : (k.renum ν).Ok := by
   cases k <;> exact h
 
 /-- The preparations of magic states. -/
-theorem shift_eq_prepT {l : ℕ} {k : MLoc A Bc} {a : A} (h : k.shift l = .prepT a) :
+theorem renum_eq_prepT {ν : ℕ → ℕ} {k : MLoc A Bc} {a : A} (h : k.renum ν = .prepT a) :
     k = .prepT a := by
   cases k <;> first | exact h | cases h
 
 /-- The qubits of a location. -/
-theorem wires_shift [DecidableEq A] (l : ℕ) (k : MLoc A Bc) : (k.shift l).wires = k.wires := by
+theorem wires_renum [DecidableEq A] (ν : ℕ → ℕ) (k : MLoc A Bc) : (k.renum ν).wires = k.wires := by
   cases k <;> rfl
 
 /-- The measurements. -/
-theorem isMeas_shift (l : ℕ) (k : MLoc A Bc) : (k.shift l).isMeas = k.isMeas := by
+theorem isMeas_renum (ν : ℕ → ℕ) (k : MLoc A Bc) : (k.renum ν).isMeas = k.isMeas := by
   cases k <;> rfl
+
+/-- The two qubits of a `CNOT` differ. -/
+theorem ok_shift {l : ℕ} {k : MLoc A Bc} (h : k.Ok) : (k.shift l).Ok := ok_renum h
+
+/-- The preparations of magic states. -/
+theorem shift_eq_prepT {l : ℕ} {k : MLoc A Bc} {a : A} (h : k.shift l = .prepT a) :
+    k = .prepT a := renum_eq_prepT h
 
 end MLoc
 
@@ -91,34 +103,28 @@ section Run
 variable {A Bc C : Type} [Fintype A] [DecidableEq A] [DecidableEq C] {p : A → C} {θ : Bc → F2}
   {l₀ : ℕ}
 
-/-- Changing the outcome `l₀ + l` changes the outcome `l` of the second program. -/
-theorem update_add (r : ℕ → F2) (l : ℕ) (b : F2) :
-    (fun i => Function.update r (l₀ + l) b (l₀ + i)) =
-      Function.update (fun i => r (l₀ + i)) l b := by
-  funext i
-  by_cases h : i = l
-  · rw [h, Function.update_self, Function.update_self]
-  · rw [Function.update_of_ne h, Function.update_of_ne (by omega)]
-
-/-- **A location of the second program** with at most one fault. -/
-theorem MStep.of_shift {l : ℕ} {k : MLoc A Bc} {s : ℕ} {r r' : ℕ → F2}
-    {B : Matrix (A → F2) (A → F2) ℂ} (h : MStep p θ (l₀ + l) (k.shift l₀) s r r' B) :
-    MStep p θ l k s (fun i => r (l₀ + i)) (fun i => r' (l₀ + i)) B := by
+/-- **A location of a program with other numbers** with at most one fault. -/
+theorem MStep.of_renum {ν : ℕ → ℕ} (hν : Function.Injective ν) {l : ℕ} {k : MLoc A Bc} {s : ℕ}
+    {r r' : ℕ → F2} {B : Matrix (A → F2) (A → F2) ℂ} (h : MStep p θ (ν l) (k.renum ν) s r r' B) :
+    MStep p θ l k s (fun i => r (ν i)) (fun i => r' (ν i)) B := by
+  have hu : ∀ b, (fun i => Function.update r (ν l) b (ν i)) =
+      Function.update (fun i => r (ν i)) l b := fun b =>
+    Function.update_comp_eq_of_injective r hν l b
   cases h with
   | ok h =>
     refine .ok ?_
     cases k with
     | meas a =>
       obtain ⟨b, rfl, hB⟩ := h
-      exact ⟨b, update_add r l b, hB⟩
+      exact ⟨b, hu b, hB⟩
     | _ =>
       obtain ⟨rfl, hB⟩ := h
       exact ⟨rfl, hB⟩
   | fault hB hr =>
-    rw [k.wires_shift l₀] at hB
-    rw [k.isMeas_shift l₀] at hr
+    rw [k.wires_renum ν] at hB
+    rw [k.isMeas_renum ν] at hr
     refine .fault hB (hr.imp (fun h => by rw [h]) fun ⟨hm, b, hb⟩ => ⟨hm, b, ?_⟩)
-    rw [hb, update_add]
+    rw [hb, hu]
 
 /-- **A run of the second program.** -/
 theorem MRun.of_shift {P : List (MLoc A Bc)} : ∀ {l s : ℕ} {r r' : ℕ → F2}
@@ -131,7 +137,7 @@ theorem MRun.of_shift {P : List (MLoc A Bc)} : ∀ {l s : ℕ} {r r' : ℕ → F
     exact .nil _ _
   | cons k P ih =>
     intro l s r r' M h
-    cases h with | cons h hr => exact .cons h.of_shift (ih hr)
+    cases h with | cons h hr => exact .cons (h.of_renum (add_right_injective l₀)) (ih hr)
 
 /-- **A run of one program after another consists of a run of each**; the outcomes of the first
 are those of the first locations. -/

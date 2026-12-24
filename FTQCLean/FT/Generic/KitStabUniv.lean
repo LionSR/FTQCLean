@@ -37,6 +37,11 @@ with itself with all its logical qubits at every level.
 * `StabKit.threshold_tower_regs_of_distills`: the same given distillation programs on qubits.
 * `StabKit.exists_level_statDist_tower_qubits`: the same for a circuit of Clifford gates on qubits.
 
+**Scope restriction (idle qubits of the program):** the gadgets have a wait location on every idle
+physical qubit, but the program of a word lists one location after another and has no wait locations
+between them. `StabKit.threshold_tower_regs_instrument` is the theorem for programs in time steps
+with a wait location on every idle qubit, for block-local noise.
+
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Theorems 10.4, 13.3, 14.7 and 15.1, eq. (14.61), Sections 13.3–13.5 and 14.3.
 -/
@@ -206,14 +211,12 @@ omit [DecidableEq ι] in
 /-- **Below the threshold of the concatenation the preparations of the magic state fail with a rate
 that distillation tolerates.** -/
 theorem injRate_tower_lt (hk : 0 < S.numLogical) (ht : 1 ≤ t) {p : ℝ}
-    (hp : p ≤ towThreshold S t) : 105 * (4 * (6 * cL ι (Fin S.rank) t) * p) < 1 := by
-  have h3 : (3 : ℝ) ≤ cL ι (Fin S.rank) t := by
-    have : 3 ≤ cL ι (Fin S.rank) t := by
-      rw [cL]
-      omega
+    (hp : p ≤ towThreshold S t) : 105 * (4 * (6 * wL S t) * p) < 1 := by
+  have h3 : (3 : ℝ) ≤ wL S t := by
+    have : 3 ≤ wL S t := le_trans (by rw [cL]; omega) (cL_lt_wL S t).le
     exact_mod_cast this
   have hg := one_le_growth hk
-  set a : ℝ := 6 * cL ι (Fin S.rank) t with ha
+  set a : ℝ := 6 * wL S t with ha
   have h18 : 18 ≤ a := by linarith
   have h4 : (4 * a) ^ 2 ≤ (4 * a * (S.numLogical : ℝ) ^ 2) ^ (t + 1) :=
     (pow_le_pow_left₀ (by positivity) (le_mul_of_one_le_right (by positivity) hg) 2).trans
@@ -259,7 +262,7 @@ is the logical qubit `j₀` of its own block of the highest level, has an outcom
 theorem threshold_tower_regs_of_distills {Out : Type} [Fintype Out] [DecidableEq Out]
     (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1)) (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ towThreshold S t) {τ : Out → ℝ}
-    (D : Distills (alph True fun _ => ()) isInj τ (4 * (6 * cL ι (Fin S.rank) t) * p)) {ε : ℝ}
+    (D : Distills (alph True fun _ => ()) isInj τ (4 * (6 * wL S t) * p)) {ε : ℝ}
     (hε : 0 < ε) :
     ∃ r L₀ : ℕ, ∀ L ≥ L₀, ∀ (j₀ : Lam S.numLogical L) (I : Type) [Fintype I]
       (ν : AdvNoise (levSeq (towK hk t True) (L + 1) (towSpec (D.spec r) L j₀)).noisy I),

@@ -57,8 +57,8 @@ word, runs one gate per step (`CRec.layersDisj_singletons`, `CRec.flatten_single
   `CRec.threshold_adaptive_layout` and `CRec.threshold_adaptive_general_layout` have them, for CP
   faults and with ancilla lanes instead of safe SWAPs;
 * the faults are block-local CP maps seeing the gate selected by the controller, every wire with its
-  own environment, or the terms of a Hamiltonian model, continuous during each time step; the
-  protocols use the concatenated Steane code with distilled magic states.
+  own environment, or the terms of a Hamiltonian model; the protocols use the concatenated Steane
+  code with distilled magic states.
 -/
 
 open Finset
@@ -248,7 +248,7 @@ theorem threshold_hamiltonian_layers_safeSwap (hs : IsSwapRule Adj s K) (ha : sa
         (isProbDist_wordLaw _))
   have h6 : SiteSpec.HamClose.{w} (u := True) (hg.ft hs r l).listed (fun _ => injOK_true _) η m
       (wordLaw (layerWord w c)) (ε / 2) := by
-    refine fun H _ _ _ _ _ _ hM hη hm _ ρ => (h5.statDist_of_hamNoise hM hη hm ρ).trans ?_
+    refine fun H _ _ _ _ _ _ hM hη hm _ ρ => (h5.statDist_of_isRegular hM hη hm ρ).trans ?_
     have h7 : ε * ε ≤ ε := mul_le_of_le_one_left hε.le hε1
     calc ε / 10 * (2 + 3 * (ε / 10)) = 1 / 5 * ε + 3 / 100 * (ε * ε) := by ring
       _ ≤ ε / 2 := by linarith

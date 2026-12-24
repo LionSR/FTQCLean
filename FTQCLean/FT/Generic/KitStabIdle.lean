@@ -10,8 +10,9 @@ import FTQCLean.FT.Generic.Lemma157CutLevel
 # The gadget of a Pauli location of a stabilizer code acts on its whole block
 
 Gottesman, Sections 12.2.3 and 15.8.3. The gadget of a Pauli location in the gadget tables of a
-stabilizer code consists of Pauli locations on the qubits of the block, one on each of them, which
-apply the identity if the Pauli operator is the identity. Hence a Pauli location at the start of a
+stabilizer code consists of Pauli locations and wait locations on the qubits of the block, which
+apply the identity if the Pauli operator is the identity. Every qubit has a location in every time
+step. Hence a Pauli location at the start of a
 simulation is, at every level of the concatenation, the first location on all the systems of its
 block, and the initial state of the systems matters only if one of these locations is faulty.
 
@@ -100,73 +101,60 @@ variable {Λ}
 theorem idle_regroup {K : Kit A' A Vb Sc Rb} (e : Vb ≃ W × Λ) {Q : A.Sh → Prop} {σ : A'.Sh}
     (h1 : A'.ar σ = 1) (h2 : ∃ p, (∀ o, A'.gate σ p o ∈ Submodule.span ℂ {1}) ∧
       ∀ i, ∃ v : A.Ov (K.gsh σ i), ∀ m, 1 ∈ locSp (K.gsh σ i) False (K.gsel σ i p m) v)
-    (h3 : ∀ i, Q (K.gsh σ i)) (h4 : ∀ w, ∃ l i, (blkE e _).symm (w, l) ∈ univ.map (K.gpos σ i)) :
+    (h3 : ∀ i, Q (K.gsh σ i)) (h4 : ∀ x, ∃ i, x ∈ univ.map ((K.regroup e).gpos σ i)) :
     (K.regroup e).Idle (fun σ => Q σ.1) σ := by
   obtain ⟨p, hp, hv⟩ := h2
-  refine idle_of_all h1 ⟨p, hp, fun i => (hv i).imp fun v h m => one_mem_locSp_reg Λ _ (h m)⟩ h3
-    fun w => ?_
-  obtain ⟨l, i, hi⟩ := h4 w
-  refine ⟨i, ?_⟩
-  have h := (mem_map_regPos (blkE e _) (K.gpos σ i)).2
-    (mem_spread.2 ⟨(blkE e _).symm (w, l), hi, rfl⟩)
-  rwa [Equiv.apply_symm_apply] at h
+  exact idle_of_all h1 ⟨p, hp, fun i => (hv i).imp fun v h m => one_mem_locSp_reg Λ _ (h m)⟩ h3 h4
 
 end Regroup
 
-/-- A Pauli location is a location of the shape `pauli`, and one that applies the identity may
-perform the identity. -/
-theorem pauli_opOf {u : Prop} {V Bc Rd : Type} (rdL : F2 → Rd) {l : ℕ} {k : MLoc V Bc} {v : V}
-    {f g : (ℕ → F2) → (Bc → F2) → F2} (hk : k = .pauli v f g) (h : InjOK u (opOf l k)) :
+/-- A wait location and a Pauli location are locations of the shape `pauli`, and one that applies
+the identity for the parameter `θ` may perform the identity. -/
+theorem pauli_opOf {u : Prop} {V Bc Rd : Type} (rdL : F2 → Rd) {l : ℕ} {k : MLoc V Bc}
+    {θ : Bc → F2}
+    (hk : (∃ a, k = .idle a) ∨ ∃ v f g, k = .pauli v f g ∧ ∀ r, f r θ = 0 ∧ g r θ = 0)
+    (h : InjOK u (opOf l k)) :
     shOf (opOf l k) h = .pauli ∧ ∃ v₀ : (alph u rdL).Ov (shOf (opOf l k) h),
-      ∀ m : (Bc → F2) × (ℕ → F2), f m.2 m.1 = 0 → g m.2 m.1 = 0 →
-        1 ∈ locSp (A := alph u rdL) (shOf (opOf l k) h) False (selOf (opOf l k) h m) v₀ := by
-  subst hk
-  refine ⟨rfl, (), fun m hf hg => Submodule.subset_span (.inr ⟨(), rfl, ?_⟩)⟩
-  change _ = BlockCode.place1 (0 : Fin 1) (pauliM (f m.2 m.1) (g m.2 m.1))
-  rw [hf, hg, pauliM_zero, BlockCode.place1_one]
-  rfl
+      ∀ r : ℕ → F2,
+        1 ∈ locSp (A := alph u rdL) (shOf (opOf l k) h) False (selOf (opOf l k) h (θ, r)) v₀ := by
+  have key : ∀ x z : F2, x = 0 → z = 0 → BlockCode.place1 (0 : Fin 1) (pauliM x z) = 1 := by
+    rintro _ _ rfl rfl
+    rw [pauliM_zero, BlockCode.place1_one]
+  obtain ⟨a, rfl⟩ | ⟨v, f, g, rfl, h0⟩ := hk
+  · exact ⟨rfl, (), fun r => Submodule.subset_span (.inr ⟨(), rfl, (key _ _ rfl rfl).symm⟩)⟩
+  · exact ⟨rfl, (), fun r => Submodule.subset_span
+      (.inr ⟨(), rfl, (key _ _ (h0 r).1 (h0 r).2).symm⟩)⟩
 
 section Table
 
 variable {Lb' : Type} [Fintype Lb'] [DecidableEq Lb'] {A' : Alphabet Lb'} {V Rq : Type}
   [Fintype V] [DecidableEq V] [Fintype Rq] [DecidableEq Rq] {u : Prop} {Rd : Type}
   (rdL : F2 → Rd) (Cq : BlockCode (V → F2) Lb' Rq) (rdW : (V → Rd) → A'.Rd)
-  (hrd : ∀ l s σ, Cq.D (l, s) σ ≠ 0 → rdW (rdL ∘ σ) = A'.rdL l) (L : ℕ)
-  {ecP : List (MLoc V Empty)} (hec : Fits u ecP) (h2e : 2 ≤ ecP.length)
+  (hrd : ∀ l s σ, Cq.D (l, s) σ ≠ 0 → rdW (rdL ∘ σ) = A'.rdL l) {L : ℕ} (hL1 : 1 ≤ L)
+  {ecP : List (MLoc V Empty)} (hec : Fits u ecP)
   {sh : ∀ σ : A'.Sh, List (MLoc (Fin (A'.ar σ) × V) (Fin 2))} (hsh : ∀ σ, Fits u (sh σ))
-  (h2 : ∀ σ, 2 ≤ (sh σ).length) (hL : ∀ σ, (sh σ).length ≤ L) (par : ∀ σ, A'.P σ → Fin 2 → F2)
-  (lab : ∀ σ, (ℕ → F2) → A'.O σ) (h0 : ∀ σ, 0 < A'.ar σ) (amax : ℕ)
-  (har : ∀ σ, A'.ar σ ≤ amax)
+  (par : ∀ σ, A'.P σ → Fin 2 → F2) (lab : ∀ σ, (ℕ → F2) → A'.O σ) (h0 : ∀ σ, 0 < A'.ar σ)
+  (amax : ℕ) (har : ∀ σ, A'.ar σ ≤ amax) {C : Type} [Fintype C] [DecidableEq C] [Nonempty C]
+  (p : V → C) (rep : C → V)
 
 variable {par}
 
-/-- **The locations of the gadget of a shape are Pauli locations**, and for the parameter `p₀` they
-may perform the identity. -/
-theorem ofTable_pauli {σ : A'.Sh} {p₀ : A'.P σ} (hP : ∀ k ∈ sh σ, ∃ v f g, k = .pauli v f g ∧
+/-- **The locations of the gadget of a shape are Pauli locations and wait locations** if those of
+the list are Pauli locations, and for the parameter `p₀` they may perform the identity. -/
+theorem ofTableW_pauli {σ : A'.Sh} {p₀ : A'.P σ} (hP : ∀ k ∈ sh σ, ∃ v f g, k = .pauli v f g ∧
       ∀ r, f r (par σ p₀) = 0 ∧ g r (par σ p₀) = 0) (i) :
-    (ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).gsh σ i = .pauli ∧
+    (ofTableW rdL Cq rdW hrd hL1 hec hsh par lab h0 amax har p rep).gsh σ i = .pauli ∧
       ∃ v, ∀ m, 1 ∈ locSp (A := alph u rdL)
-        ((ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).gsh σ i) False
-          ((ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).gsel σ i p₀ m) v := by
-  obtain ⟨v, f, g, hk, h⟩ := hP _ (getL_mem (length_eq_sub_add (h2 σ)) i)
-  obtain ⟨h1, v₀, h'⟩ := pauli_opOf rdL (l := i) hk
-    (injOK_getL (hsh σ) (length_eq_sub_add (h2 σ)) i)
-  exact ⟨h1, v₀, fun m => h' (par σ p₀, clr i (rdN L (m ⟨0, h0 σ⟩))) (h _).1 (h _).2⟩
-
-/-- The systems of the Pauli locations of a gadget. -/
-theorem ofTable_mem_gpos {σ : A'.Sh} {x : Fin (A'.ar σ) × V}
-    (hx : ∃ f g, .pauli x f g ∈ sh σ) :
-    ∃ i, x ∈ univ.map
-      ((ofTable rdL Cq rdW hrd L hec h2e hsh h2 hL par lab h0 amax har).gpos σ i) := by
-  obtain ⟨f, g, h⟩ := hx
-  obtain ⟨n, hn, h⟩ := List.mem_iff_getElem.1 h
-  refine ⟨⟨n, (length_eq_sub_add (h2 σ)) ▸ hn⟩, ?_⟩
-  have key : ∀ {l : ℕ} {k : MLoc (Fin (A'.ar σ) × V) (Fin 2)} (_ : k = .pauli x f g)
-      (h : InjOK u (opOf l k)) (h' : CxNe (opOf l k)), x ∈ univ.map (posOf (opOf l k) h h') := by
-    rintro l _ rfl h h'
-    exact mem_map.2 ⟨(0 : Fin 1), mem_univ _, rfl⟩
-  exact key (k := getL (sh σ) (length_eq_sub_add (h2 σ)) ⟨n, _⟩) h (injOK_getL (hsh σ) _ _)
-    (cxNe_getL (hsh σ) _ _)
+        ((ofTableW rdL Cq rdW hrd hL1 hec hsh par lab h0 amax har p rep).gsh σ i) False
+          ((ofTableW rdL Cq rdW hrd hL1 hec hsh par lab h0 amax har p rep).gsel σ i p₀ m) v := by
+  have : Nonempty (Fin (A'.ar σ)) := ⟨⟨0, h0 σ⟩⟩
+  have hn := length_eq_sub_add (two_le_length_fill (p := Prod.map id p) (rep := Prod.map id rep)
+    (sh σ) (Nat.succ_le_succ hL1))
+  obtain ⟨h1, v₀, h'⟩ := pauli_opOf rdL (l := i) (θ := par σ p₀)
+    ((KitWait.mem_fill (getL_mem hn i)).imp_right fun ⟨k₀, hk₀, e⟩ => by
+      obtain ⟨v, f, g, rfl, h⟩ := hP k₀ hk₀
+      exact ⟨v, _, _, e, fun r => h _⟩) (injOK_getL (fits_fill (hsh σ)) hn i)
+  exact ⟨h1, v₀, fun m => h' _⟩
 
 end Table
 
@@ -179,36 +167,35 @@ open HilbertStrip KitMeas SteaneKit Kit
 section Frame
 
 variable {ι κ lam : Type} [Fintype ι] [DecidableEq ι] [Fintype lam] [DecidableEq lam]
-  {S : StabCode ι} {U Cl : Type} [Fintype U] [DecidableEq U] [DecidableEq Cl]
-  (cl : ι → Cl) (F : S.Frame lam κ) (z₀ : F.toLogicalFrame.ZeroState) [Fintype κ]
-  [DecidableEq κ] (t : ℕ) (i₀ : ι) (u₀ : U) (u : Prop)
+  {S : StabCode ι} {U Uc Cl : Type} [Fintype U] [DecidableEq U] [DecidableEq Uc] [DecidableEq Cl]
+  [Fintype Uc] [Fintype Cl] (cl : ι → Cl) (uc : U → Uc)
+  (F : S.Frame lam κ) (z₀ : F.toLogicalFrame.ZeroState) [Fintype κ]
+  [DecidableEq κ] (t : ℕ) (i₀ : ι) (u₀ : U) (rep : LA Cl Uc → LA ι U) (u : Prop)
 
-/-- **The gadget of a Pauli location of a stabilizer code** consists of Pauli locations, may be the
-identity, and acts on every qubit of its block apart from the ancillas `U` other than `u₀`. -/
+/-- **The gadget of a Pauli location of a stabilizer code** consists of Pauli locations and wait
+locations, and may be the identity. -/
 theorem frameTable_pauli {σ : ((alph u fun _ => ()).reg lam).Sh} (hσ : σ.1 = .pauli) :
     ((alph u fun _ => ()).reg lam).ar σ = 1 ∧
       (∃ p, (∀ o, ((alph u fun _ => ()).reg lam).gate σ p o ∈ Submodule.span ℂ {1}) ∧
         ∀ i, ∃ v, ∀ m, 1 ∈ locSp (A := alph u fun _ => ())
-          ((frameTable cl F z₀ t i₀ u₀ u).gsh σ i) False
-            ((frameTable cl F z₀ t i₀ u₀ u).gsel σ i p m) v) ∧
-      (∀ i, (frameTable cl F z₀ t i₀ u₀ u).gsh σ i = .pauli) ∧
-        ∀ (c : Fin (((alph u fun _ => ()).reg lam).ar σ)) (v : LA ι U),
-          (∀ u', v = .inr (.inr u') → u' = u₀) →
-            ∃ i, (c, v) ∈ univ.map ((frameTable cl F z₀ t i₀ u₀ u).gpos σ i) := by
+          ((frameTable cl uc F z₀ t i₀ u₀ rep u).gsh σ i) False
+            ((frameTable cl uc F z₀ t i₀ u₀ rep u).gsel σ i p m) v) ∧
+      ∀ i, (frameTable cl uc F z₀ t i₀ u₀ rep u).gsh σ i = .pauli := by
   obtain ⟨σ₁, a, e, he⟩ := σ
   obtain rfl : σ₁ = .pauli := hσ
   have ha : ∀ c : Fin a, c = (e (0 : Fin 1)).1 := fun c => by
     obtain ⟨i, rfl⟩ := he c
     exact congrArg (fun i => (e i).1) (Subsingleton.elim (α := Fin 1) i 0)
-  have key : ∀ i, (frameTable cl F z₀ t i₀ u₀ u).gsh ⟨.pauli, a, e, he⟩ i = .pauli ∧
+  have key : ∀ i, (frameTable cl uc F z₀ t i₀ u₀ rep u).gsh ⟨.pauli, a, e, he⟩ i = .pauli ∧
       ∃ v, ∀ m, 1 ∈ locSp (A := alph u fun _ => ())
-        ((frameTable cl F z₀ t i₀ u₀ u).gsh ⟨.pauli, a, e, he⟩ i) False
-          ((frameTable cl F z₀ t i₀ u₀ u).gsel ⟨.pauli, a, e, he⟩ i ((0 : F2), (0 : F2)) m) v :=
-    ofTable_pauli _ _ _ _ _ _ _ _ _ _ _ _ _ _ fun k hk => by
+        ((frameTable cl uc F z₀ t i₀ u₀ rep u).gsh ⟨.pauli, a, e, he⟩ i) False
+          ((frameTable cl uc F z₀ t i₀ u₀ rep u).gsel ⟨.pauli, a, e, he⟩ i
+            ((0 : F2), (0 : F2)) m) v :=
+    haveI : Nonempty (LA Cl Uc) := ⟨.inl (0, cl i₀)⟩
+    ofTableW_pauli _ _ _ _ _ _ _ _ _ _ _ _ _ fun k hk => by
       obtain ⟨v, h, h', hk, h1⟩ := mem_prg_pauli F t i₀ u₀ (Equiv.refl (Fin a × lam)) hk
       exact ⟨v, h, h', hk, fun r => h1 r _ rfl rfl⟩
-  refine ⟨?_, ⟨((0 : F2), (0 : F2)), fun _ => ?_, fun i => (key i).2⟩, fun i => (key i).1,
-    fun c v hv => ofTable_mem_gpos _ _ _ _ _ _ _ _ _ _ _ _ _ _ ?_⟩
+  refine ⟨?_, ⟨((0 : F2), (0 : F2)), fun _ => ?_, fun i => (key i).2⟩, fun i => (key i).1⟩
   · change a = 1
     have h := Fintype.card_le_one_iff.2 fun c c' : Fin a => (ha c).trans (ha c').symm
     rw [Fintype.card_fin] at h
@@ -218,8 +205,6 @@ theorem frameTable_pauli {σ : ((alph u fun _ => ()).reg lam).Sh} (hσ : σ.1 = 
           (Equiv.curry (Fin a) lam F2).symm (Equiv.curry (Fin a) lam F2).symm = 1 := fun e => by
       rw [pauliM_zero, BlockCode.place1_one, lift_one, submatrix_one_equiv]
     exact Submodule.mem_span_singleton.2 ⟨1, (one_smul ℂ _).trans (h1 e).symm⟩
-  · rw [ha c]
-    exact exists_mem_prg_pauli F t i₀ u₀ (Equiv.refl (Fin a × lam)) (e (0 : Fin 1)) _ _ hv
 
 end Frame
 
@@ -239,24 +224,18 @@ theorem towK_idle (hk : 0 < S.numLogical) (t : ℕ) (u : Prop) :
   | 0, σ, hσ => by
     have : Nonempty (Fin S.numLogical) := ⟨⟨0, hk⟩⟩
     have h := exists_frame_of_card (S := S) (Fintype.card_fin _)
-    obtain ⟨h1, h2, h3, h4⟩ := frameTable_pauli id h.choose h.choose_spec.2.1.some t
-      h.choose_spec.2.2.some () u hσ
-    exact idle_of_all h1 h2 h3 fun x => h4 x.1 x.2 fun _ _ => rfl
+    obtain ⟨h1, h2, h3⟩ := frameTable_pauli id id h.choose h.choose_spec.2.1.some t
+      h.choose_spec.2.2.some () id u hσ
+    exact idle_of_all h1 h2 h3 ((towK_inTimeSteps hk t u 0).exists_mem_gpos σ)
   | m + 1, σ, hσ => by
     have : Nonempty (Fin S.numLogical) := ⟨⟨0, hk⟩⟩
     have := nonempty_lam hk m
     have h := exists_frame_lane (Λ := Lam S.numLogical m) (S := S) (Fintype.card_fin _)
-    obtain ⟨h1, h2, h3, h4⟩ := frameTable_pauli (U := Lam S.numLogical m)
-      (Prod.snd : Lam S.numLogical m × ι → ι) h.choose h.choose_spec.2.1.some t
-      h.choose_spec.2.2.some (Classical.arbitrary (Lam S.numLogical m)) u hσ
-    refine idle_regroup (laneE (Lam S.numLogical m) ι) (Q := fun σ => σ = SSh.pauli) h1 h2 h3
-      fun w => ⟨Classical.arbitrary _, ?_⟩
-    obtain ⟨c, v⟩ := w
-    refine h4 c _ fun u' hu' => ?_
-    rcases v with v | v | v
-    · exact absurd hu' (by simp [laneE])
-    · exact absurd hu' (by simp [laneE])
-    · exact (Sum.inr_injective (Sum.inr_injective hu')).symm
+    obtain ⟨h1, h2, h3⟩ := frameTable_pauli (U := Lam S.numLogical m)
+      (Prod.snd : Lam S.numLogical m × ι → ι) (fun _ => ()) h.choose h.choose_spec.2.1.some t
+      h.choose_spec.2.2.some (Classical.arbitrary (Lam S.numLogical m)) (laneRep _ ι) u hσ
+    exact idle_regroup (laneE (Lam S.numLogical m) ι) (Q := fun σ => σ = SSh.pauli) h1 h2 h3
+      ((towK_inTimeSteps hk t u (m + 1)).exists_mem_gpos σ)
 
 end StabKit
 

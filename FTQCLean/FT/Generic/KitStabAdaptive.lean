@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Generic.KitPolylog
+import FTQCLean.FT.Generic.KitSourceSched
 import FTQCLean.FT.Generic.KitStabUniv
 import FTQCLean.FT.MFGeneral.StabThreshold
 import FTQCLean.FT.Universal.CrInstrumentFinal
@@ -21,7 +22,10 @@ computation (`CRec.IsICircuit`, `CRec.iLaw`).
 The circuit is compiled into an adaptive Clifford + `T` word in time steps, whose program with `r`
 rounds of distillation and with wait locations on every idle qubit is a circuit over the qubit
 alphabet (`SteaneKit.adaptSpec`). These programs are distillation programs for the outcome law of
-the word, so Theorem 14.7 for the tower of the code applies.
+the word, so Theorem 14.7 for the tower of the code applies. The gadgets of the code run in time
+steps with a wait location on every idle qubit, so the simulation of the program at every level is a
+circuit in time steps in which every physical qubit has a location in every step between its first
+and its last location (`Kit.KSpec.InTimeSteps`), as Definition 10.1, item 3, requires.
 
 As in the book, the protocols form a family indexed by one number `l`. The family depends neither on
 the circuit nor on the accuracy or the rate: the protocol `F_l` has a word `w l` for every
@@ -166,6 +170,13 @@ noncomputable def distillsAdaptMem (hg : SlotsInj g) {x : ℝ} (hx : 105 * x < 1
   tol r := ((distillsAdapt g rd σ hg hx).tol r).withRd _ _ fun _ _ => rfl
   err_lim := (distillsAdapt g rd σ hg hx).err_lim
 
+omit [Nonempty κ] [Fintype R] [Fintype Out] [DecidableEq Out] in
+/-- **The program of an adaptive word is a circuit in time steps with a wait location on every idle
+qubit** (Gottesman, Definition 10.1). -/
+theorem adaptMem_inTimeSteps {σ : Fin k → ℕ} (hσ : AWSched g σ) (r : ℕ) :
+    (adaptMem g rd σ r).InTimeSteps :=
+  (inTimeSteps_ofQSpec (isSched_alinSched g rd hσ r) (exists_step_alinSched g rd hσ r)).withRd _ _
+
 end Programs
 
 /-! ### Circuits whose operations are chosen by the records -/
@@ -207,6 +218,15 @@ theorem instrMem_n_le {κ R : Type} [Fintype κ] [DecidableEq κ] [Nonempty κ] 
       linN r (awsize (cword (dilT m c hc) w).get (csched (dilT m c hc) w)) :=
   adaptSpec_n_le _ _ _ (awSched_csched _ w) r
 
+omit [∀ k, DecidableEq (η k)] in
+/-- **The program of a circuit of instruments is a circuit in time steps with a wait location on
+every idle qubit** (Gottesman, Definition 10.1). -/
+theorem instrMem_inTimeSteps {κ R : Type} [Fintype κ] [DecidableEq κ] [Nonempty κ]
+    [DecidableEq R] {m : K → ℕ} (c : List (List (ILoc η O A κ R))) (hc : IsICircuit c)
+    (w : ∀ k, List (RGate ((η k ⊕ (O k ⊕ Fin (m k))) ⊕ A k))) (r : ℕ) :
+    (instrMem c hc w r).InTimeSteps :=
+  adaptMem_inTimeSteps _ _ (awSched_csched _ w) r
+
 /-- **Theorem 10.4 for a gadget table with the preparation of the magic state** (Gottesman, Theorem
 10.4 in the basic model of Definition 10.1, with Theorem 14.7 and Sections 13.3–13.5): let `T` be a
 kit over the qubit alphabet, fault tolerant for a code correcting `t ≥ 1` errors. Fix a finite set
@@ -218,7 +238,9 @@ a constant `B` and an exponent `b` such that for every circuit `c` in time steps
 such locations, the operation of every location being an arbitrary function of the outcomes of the
 earlier steps, and every `ε > 0` there is an `l₀` such that the outcome distribution of `F_l(c)`,
 `l ≥ l₀`, for every noise of rate at most `p` at every location, is within `ε` of the circuit's, and
-`F_(l₀)(c)` has at most `B T₀ log (2 + T₀ / ε) ^ b` locations. -/
+`F_(l₀)(c)` has at most `B T₀ log (2 + T₀ / ε) ^ b` locations. If the gadgets of `T` run in time
+steps with every system in a location, then every `F_l(c)` is a circuit in time steps with a wait
+location on every idle qubit. -/
 theorem threshold_kit_instrument {W Sc Rb : Type} [Fintype W] [DecidableEq W] [Fintype Rb]
     [DecidableEq Rb] [Nonempty W] [Fintype Sc] [DecidableEq Sc]
     (T : Kit (alph True fun _ => ()) (alph True fun _ => ()) W Sc Rb) {t : ℕ}
@@ -233,7 +255,8 @@ theorem threshold_kit_instrument {W Sc Rb : Type} [Fintype W] [DecidableEq W] [F
               (ν : AdvNoise (T.towerF (instrMem c hc (w l) l) l).noisy I),
               (∀ L, ν.rate L ≤ p) → statDist ν.out (iLaw J out c.flatten) ≤ ε) ∧
             (((T.towerF (instrMem c hc (w l₀) l₀) l₀).n + 2 : ℕ) : ℝ) ≤
-              polyBound B b (sizeT ILoc.foot c) ε := by
+              polyBound B b (sizeT ILoc.foot c) ε ∧
+            (T.InTimeSteps id → ∀ l, (T.towerF (instrMem c hc (w l) l) l).InTimeSteps) := by
   obtain ⟨m, D, w, hD, hw⟩ := exists_word_instrument_family J hJ out
   refine ⟨m, fun l => w (2 ^ l), fun {p} hp0 hp => ?_⟩
   obtain ⟨hp1, hp2⟩ := T.lt_univThreshold ht hp0 hp
@@ -242,7 +265,8 @@ theorem threshold_kit_instrument {W Sc Rb : Type} [Fintype W] [DecidableEq W] [F
     (T.fragRatio_lt_one ht hp0 hp1) zero_le_one hD T.growth 0
   refine ⟨B, b, hB, fun {κ R} _ _ _ _ _ c hc ε hε => ?_⟩
   obtain ⟨l₀, -, h1, h2⟩ := hK (size_iLoc_pos c) hε
-  refine ⟨l₀, fun l hl I _ ν hν => ?_, le_trans ?_ (h2 (hw c hc _).1)⟩
+  refine ⟨l₀, fun l hl I _ ν hν => ?_, le_trans ?_ (h2 (hw c hc _).1),
+    fun hS l => hS.towerF (instrMem_inTimeSteps c hc _ l) l⟩
   · rcases le_or_gt ε 1 with hε1 | hε1
     · refine ((statDist_triangle ν.out _ (iLaw J out c.flatten)).trans (add_le_add
         (T.statDist_towerF_le_two_pow hT hF ht hp0 hp1 (fragTol_instrMem c hc _ l hx0) l ν hν)
@@ -278,7 +302,10 @@ steps, and every `ε > 0` there is an `l₀` such that
 
 * the outcome distribution of `F_l(c)`, final measurements and records, is within `ε` of the
   circuit's for every `l ≥ l₀` and every noise of rate at most `p` at every location;
-* `F_(l₀)(c)` has at most `B T log (2 + T / ε) ^ b` locations. The records cost nothing.
+* `F_(l₀)(c)` has at most `B T log (2 + T / ε) ^ b` locations. The records cost nothing;
+* every `F_l(c)` is a circuit in time steps in which every physical qubit, the ancillas inside the
+  gadgets included, has a location in every step between its first and its last location, possibly a
+  wait location.
 
 A stabilizer code with several logical qubits contains one with one logical qubit and at least the
 same distance (`StabCode.exists_subcode_one`).
@@ -286,10 +313,10 @@ same distance (`StabCode.exists_subcode_one`).
 The locations and their qubits are those of the circuit, as in Definition 10.1; the outcomes control
 the operation done at a location. Classical computation is flawless (Definition 10.1, item 5).
 
-**Scope restriction** (relative to Theorem 10.4): the faults act on the blocks of the faulty
-locations and on an environment; the program has a wait location on every idle qubit, but the
-gadgets of the table have none for the physical qubits that are idle inside a gadget
-(`CRec.threshold_instrument` has them, for the Steane code). -/
+**Scope restriction** (relative to Theorem 10.4 and Definition 10.1): the faults act on the blocks
+of the faulty locations and on an environment; the simulation starts from error-free blocks of the
+code, on which the program begins with a preparation of every qubit; no qubit has a wait location
+before its first location or after its last one. -/
 theorem threshold_stabCode_instrument (hk : S.numLogical = 1) (ht : 1 ≤ t)
     (hd : S.DistGE (2 * t + 1)) (J : ∀ k, A k → KrausFamily (η k → F2) (η k → F2))
     (hJ : ∀ k a, (J k a).IsTP) (out : ∀ k a, (J k a).Index → O k → F2) :
@@ -302,9 +329,15 @@ theorem threshold_stabCode_instrument (hk : S.numLogical = 1) (ht : 1 ≤ t)
               (ν : AdvNoise ((stabTable hk hd True).towerF (instrMem c hc (w l) l) l).noisy I),
               (∀ L, ν.rate L ≤ p) → statDist ν.out (iLaw J out c.flatten) ≤ ε) ∧
             ((((stabTable hk hd True).towerF (instrMem c hc (w l₀) l₀) l₀).n + 2 : ℕ) : ℝ) ≤
-              polyBound B b (sizeT ILoc.foot c) ε :=
-  threshold_kit_instrument _ (stabTable_isFTF hk hd True) (stabTable_fragLocal hk hd True) ht
-    J hJ out
+              polyBound B b (sizeT ILoc.foot c) ε ∧
+            ∀ l, ((stabTable hk hd True).towerF (instrMem c hc (w l) l) l).InTimeSteps := by
+  obtain ⟨m, w, h⟩ := threshold_kit_instrument _ (stabTable_isFTF hk hd True)
+    (stabTable_fragLocal hk hd True) ht J hJ out
+  refine ⟨m, w, fun hp0 hp => ?_⟩
+  obtain ⟨B, b, hB, h⟩ := h hp0 hp
+  refine ⟨B, b, hB, fun c hc ε hε => ?_⟩
+  obtain ⟨l₀, h1, h2, h3⟩ := h c hc hε
+  exact ⟨l₀, h1, h2, h3 (stabTable_inTimeSteps hk hd True)⟩
 
 /-- **Adaptive words with all logical qubits of a stabilizer code at every level** (Gottesman,
 Theorems 10.4 and 14.7 with Sections 13.3–13.5 and 14.3): under the hypotheses of
@@ -332,27 +365,30 @@ simulation, by the concatenation of `S` with itself, of the program of the circu
 program being the logical qubit `j₀` of its own block of the highest level. For every `p` at most
 `StabKit.towThreshold S t`, every circuit of instruments and every `ε > 0` there is an `L₀` such
 that every member `L ≥ L₀` has an outcome distribution within `ε` of the circuit's, for noise of
-rate at most `p` that acts on the blocks of the faulty locations and an environment. The blocks of
-the level `L` hold `k ^ L` qubits, so the number of locations is not polylogarithmic for `k ≥ 2`. -/
+rate at most `p` that acts on the blocks of the faulty locations and an environment. Every member is
+a circuit in time steps with a wait location on every idle physical qubit. The blocks of the level
+`L` hold `k ^ L` qubits, so the number of locations is not polylogarithmic for `k ≥ 2`. -/
 theorem threshold_tower_regs_instrument (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
     (ht : 1 ≤ t) (J : ∀ k, A k → KrausFamily (η k → F2) (η k → F2)) (hJ : ∀ k a, (J k a).IsTP)
     (out : ∀ k a, (J k a).Index → O k → F2) :
     ∃ (m : K → ℕ) (w : ℕ → ∀ k, List (RGate ((η k ⊕ (O k ⊕ Fin (m k))) ⊕ A k))),
       ∀ {p : ℝ}, 0 ≤ p → p ≤ towThreshold S t → ∀ {κ R : Type} [Fintype κ] [DecidableEq κ]
         [Nonempty κ] [Fintype R] [DecidableEq R] (c : List (List (ILoc η O A κ R)))
-        (hc : IsICircuit c) {ε : ℝ}, 0 < ε → ∃ L₀ : ℕ, ∀ L ≥ L₀,
-          ∀ (j₀ : Lam S.numLogical L) (I : Type) [Fintype I]
-            (ν : AdvNoise (levSeq (towK hk t True) (L + 1)
+        (hc : IsICircuit c) {ε : ℝ}, 0 < ε → ∃ L₀ : ℕ, ∀ L ≥ L₀, ∀ j₀ : Lam S.numLogical L,
+          (levSeq (towK hk t True) (L + 1)
+            (towSpec (instrMem c hc (w L) (Nat.log 2 (L + 1))) L j₀)).InTimeSteps ∧
+          ∀ (I : Type) [Fintype I] (ν : AdvNoise (levSeq (towK hk t True) (L + 1)
               (towSpec (instrMem c hc (w L) (Nat.log 2 (L + 1))) L j₀)).noisy I),
             (∀ l, ν.rate l ≤ p) → statDist ν.out (iLaw J out c.flatten) ≤ ε := by
   obtain ⟨m, D, w, hD, hw⟩ := exists_word_instrument_family J hJ out
   refine ⟨m, w, fun {p} hp0 hp κ R _ _ _ _ _ c hc ε hε => ?_⟩
   have hx := injRate_tower_lt hk ht hp
   have hs := one_le_size S t
-  have hx0 : 0 ≤ 4 * (6 * cL ι (Fin S.rank) t) * p := by positivity
+  have hx0 : 0 ≤ 4 * (6 * wL S t) * p := by positivity
   obtain ⟨L₀, h⟩ := exists_family_level_tower hx0 hx hp0 (by nlinarith) hD
     (sizeT ILoc.foot c) hε
-  refine ⟨L₀, fun L hL j₀ I _ ν hν => ?_⟩
+  refine ⟨L₀, fun L hL j₀ => ⟨inTimeSteps_levSeq (towK_inTimeSteps hk t True) (L + 1)
+    ((instrMem_inTimeSteps c hc _ _).toReg j₀), fun I _ ν hν => ?_⟩⟩
   refine ((statDist_triangle ν.out _ (iLaw J out c.flatten)).trans (add_le_add
     (statDist_tower_regs_le_of_fragTol hk hd ht (s := towSpec _ L j₀)
       ((fragTol_instrMem c hc (w L) (Nat.log 2 (L + 1)) hx0).toReg j₀) hp0 hp le_rfl ν hν)
@@ -370,8 +406,8 @@ rounds of distillation and words `w l` that depend on `l` only, each of whose qu
 qubit `j₀` of its own block of `S`. For every rate `p` below the threshold of the table of `S'`
 there are a constant `B` and an exponent `b` such that for every circuit of instruments of size `T`
 and every `ε > 0` there is an `l₀` such that every member `l ≥ l₀` has an outcome distribution
-within `ε` of the circuit's, and the member `l₀` has at most `B T log (2 + T / ε) ^ b`
-locations. -/
+within `ε` of the circuit's, and the member `l₀` has at most `B T log (2 + T / ε) ^ b` locations.
+Every member is a circuit in time steps with a wait location on every idle physical qubit. -/
 theorem threshold_regs_stabCode_instrument (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
     (hk' : S'.numLogical = 1) (ht : 1 ≤ t') (hd' : S'.DistGE (2 * t' + 1)) (j₀ : Fin S.numLogical)
     (J : ∀ k, A k → KrausFamily (η k → F2) (η k → F2)) (hJ : ∀ k a, (J k a).IsTP)
@@ -387,7 +423,9 @@ theorem threshold_regs_stabCode_instrument (hk : 0 < S.numLogical) (hd : S.DistG
               (∀ L, ν.rate L ≤ p) → statDist ν.out (iLaw J out c.flatten) ≤ ε) ∧
             ((((stabTable hk' hd' True).towerF ((stabRegTable hk t True).ftSpec
               ((instrMem c hc (w l₀) l₀).toReg j₀)) l₀).n + 2 : ℕ) : ℝ) ≤
-                polyBound B b (sizeT ILoc.foot c) ε := by
+                polyBound B b (sizeT ILoc.foot c) ε ∧
+            ∀ l, ((stabTable hk' hd' True).towerF ((stabRegTable hk t True).ftSpec
+              ((instrMem c hc (w l) l).toReg j₀)) l).InTimeSteps := by
   obtain ⟨m, D, w, hD, hw⟩ := exists_word_instrument_family J hJ out
   refine ⟨m, fun l => w (2 ^ l), fun {p} hp0 hp => ?_⟩
   set K₁ := stabRegTable hk t True
@@ -404,7 +442,9 @@ theorem threshold_regs_stabCode_instrument (hk : 0 < S.numLogical) (hd : S.DistG
   set G₁ : ℕ := K₁.glen + K₁.amax * (K₁.ne + 2)
   refine ⟨G₁ * B, b, by positivity, fun {κ R} _ _ _ _ _ c hc ε hε => ?_⟩
   obtain ⟨l₀, hl₀, h3, h4⟩ := hK (size_iLoc_pos c) hε
-  refine ⟨l₀, fun l hl I _ ν hν => ?_, ?_⟩
+  refine ⟨l₀, fun l hl I _ ν hν => ?_, ?_, fun l =>
+    (stabTable_inTimeSteps hk' hd' True).towerF ((stabRegTable_inTimeSteps hk t True).ftSpec
+      ((instrMem_inTimeSteps c hc _ l).toReg j₀)) l⟩
   · rcases le_or_gt ε 1 with hε1 | hε1
     · refine ((statDist_triangle ν.out _ (iLaw J out c.flatten)).trans (add_le_add
         (statDist_top_le_mul K₁ K' (stabRegTable_isFTF hk hd True)

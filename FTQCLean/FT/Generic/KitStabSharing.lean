@@ -39,6 +39,11 @@ from some level on (`StabKit.exists_towPlace`).
 * `StabKit.exists_towPlace`: a placement in which all qubits other than the raw magic states share
   one block.
 
+**Scope restriction (idle qubits of the program):** the gadgets have a wait location on every idle
+physical qubit, but the program of a word lists one location after another and has no wait locations
+between them. `StabKit.threshold_tower_regs_instrument` is the theorem for programs in time steps
+with a wait location on every idle qubit, for block-local noise.
+
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Theorems 10.4, 13.3, 14.7 and 15.1, eq. (14.61), Sections 13.3–13.5 and 14.3.
 -/
@@ -295,7 +300,7 @@ theorem sharedTol_place_wordSpec (gl : List (RGate κ)) (r : ℕ) {V lam : Type}
 
 /-- **A threshold of the concatenation for `a` raw magic states in one register.** -/
 noncomputable def shareThreshold (S : StabCode ι) (t a : ℕ) : ℝ :=
-  min (towThreshold S t) (1 / (2 * a * (9 * (6 * cL ι (Fin S.rank) t)) * 420 ^ a))
+  min (towThreshold S t) (1 / (2 * a * (9 * (6 * wL S t)) * 420 ^ a))
 
 omit [DecidableEq ι] in
 theorem shareThreshold_pos (hk : 0 < S.numLogical) (t : ℕ) {a : ℕ} (ha : 1 ≤ a) :
@@ -308,13 +313,13 @@ omit [DecidableEq ι] in
 /-- **Below the threshold for `a` raw magic states in one register**, faults that make all of them
 fail together have at most the rate of independent faults of the rate `1 / 420` each. -/
 theorem shareRate_le {a : ℕ} {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ shareThreshold S t a) :
-    (1 + 9 * (6 * cL ι (Fin S.rank) t) * p) ^ a ≤ 1 + (1 / 420 : ℝ) ^ a := by
+    (1 + 9 * (6 * wL S t) * p) ^ a ≤ 1 + (1 / 420 : ℝ) ^ a := by
   rcases Nat.eq_zero_or_pos a with rfl | ha
   · norm_num
   have h1 := one_le_size S t
   have h2 : (1 : ℝ) ≤ a := by exact_mod_cast ha
   have h3 := hp.trans (min_le_right _ _)
-  set c : ℝ := 9 * (6 * cL ι (Fin S.rank) t) with hc
+  set c : ℝ := 9 * (6 * wL S t) with hc
   have hc0 : 0 < c := by positivity
   have h420 : (1 : ℝ) ≤ 420 ^ a := one_le_pow₀ (by norm_num)
   have h4 : 2 * (a * (c * p)) ≤ (1 / 420 : ℝ) ^ a := by
@@ -336,7 +341,7 @@ Theorems 10.4, 13.3 and 14.7 with Sections 13.3–13.5 and 14.3): the statement 
 number of raw magic states in one block. -/
 theorem exists_level_tower_of_apart (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
     (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towThreshold S t) {a : ℕ} {y : ℝ} (h0 : 0 ≤ y)
-    (h1 : 105 * y < 1) (ha : (1 + 4 * (6 * cL ι (Fin S.rank) t) * p) ^ a ≤ 1 + y ^ a)
+    (h1 : 105 * y < 1) (ha : (1 + 4 * (6 * wL S t) * p) ^ a ≤ 1 + y ^ a)
     (gl : List (RGate κ)) {ε : ℝ} (hε : 0 < ε) :
     ∃ r L₀ : ℕ, ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
       (e : (wordSpec gl r).B ↪ V × Lam S.numLogical L), (wordSpec gl r).Apart e isInj a →

@@ -305,60 +305,36 @@ open Kit KitMeas SteaneKit
 section Size
 
 variable {ι κ lam : Type} [Fintype ι] [DecidableEq ι] [Fintype lam] [DecidableEq lam]
-  {S : StabCode ι} {U Cl : Type} [Fintype U] [DecidableEq U] [DecidableEq Cl] {cl : ι → Cl}
-  {F : S.Frame lam κ} {z₀ : F.toLogicalFrame.ZeroState} [Fintype κ] [DecidableEq κ] {t : ℕ}
-  {i₀ : ι} {u₀ : U} {u : Prop}
+  {S : StabCode ι} {U Uc Cl : Type} [Fintype U] [DecidableEq U] [DecidableEq Uc] [DecidableEq Cl]
+  [Fintype Uc] [Fintype Cl] {cl : ι → Cl} {uc : U → Uc} {F : S.Frame lam κ}
+  {z₀ : F.toLogicalFrame.ZeroState} [Fintype κ] [DecidableEq κ] {t : ℕ} {i₀ : ι} {u₀ : U}
+  {rep : LA Cl Uc → LA ι U} {u : Prop}
 
-omit [DecidableEq κ] in
-/-- A logical measurement has at least `t + 1` locations: it is repeated at least `t + 1` times. -/
-theorem succ_le_length_lm {Λ V Bc : Type} [Fintype Λ] [DecidableEq Λ]
-    (w : (Λ × ι) ⊕ (Λ × ι) ⊕ Unit ↪ V) (x₀ : Λ × ι) (Lc : List (Option Bc × Pauli (Λ × lam)))
-    (l : ℕ) (h : 2 ≤ Fintype.card (Λ × ι)) : t + 1 ≤ (lm F w t x₀ Lc l).length := by
-  have h2 := two_le_length_lm F t w x₀ Lc l h
-  rw [lm, jm, length_rds length_jr] at h2 ⊢
-  refine le_trans ?_ (Nat.le_mul_of_pos_right _ (Nat.pos_of_ne_zero fun h0 => ?_))
-  · rw [nR]
-    exact Nat.le_mul_of_pos_left _ (Nat.succ_pos t)
-  · rw [h0, mul_zero] at h2
-    omega
-
-/-- **The gadget of a magic state has at least `t + 1` locations**: it begins with a logical
-measurement. -/
-theorem succ_le_ng_frameTable (σ : ((alph u fun _ => ()).reg lam).Sh) (hσ : isInj σ.1 = true) :
-    t + 1 ≤ (frameTable cl F z₀ t i₀ u₀ u).ng σ + 2 := by
-  obtain ⟨σ, m, e⟩ := σ
-  cases σ with
-  | inj hu =>
-    refine le_trans ?_ (le_tsub_add (a := 2) (b := (shQ (prg F t i₀ u₀
-      (Equiv.refl (Fin m × lam))) (.inj hu) e.val).length))
-    change _ ≤ (MLoc.seq _ _).length
-    rw [MLoc.length_seq]
-    exact (succ_le_length_lm _ _ _ _ (two_le_card_sites i₀ ())).trans (Nat.le_add_right _ _)
-  | _ => cases hσ
+/-- **A gadget has at least `t + 1` locations**: it has more time steps. -/
+theorem succ_le_ng_frameTable (σ : ((alph u fun _ => ()).reg lam).Sh) :
+    t + 1 ≤ (frameTable cl uc F z₀ t i₀ u₀ rep u).ng σ + 2 := by
+  have : Nonempty (LA Cl Uc) := ⟨.inl (0, cl i₀)⟩
+  refine le_trans ?_ (succ_le_ng_ofTableW _ _ _ _ _ _ _ _ _ _ _ _ σ)
+  rw [cL]
+  omega
 
 end Size
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {S : StabCode ι} {t : ℕ}
 
-/-- The gadgets of the magic states of the table between registers have at least `t + 1`
-locations. -/
-theorem succ_le_ng_laneTable {Λ : Type} [Fintype Λ] [DecidableEq Λ] [Nonempty Λ]
-    (hk : 0 < S.numLogical) (t : ℕ) (u : Prop)
-    (σ : ((alph u fun _ => ()).reg (Λ × Fin S.numLogical)).Sh) (hσ : isInj σ.1 = true) :
-    t + 1 ≤ (laneTable (Λ := Λ) hk t u).ng σ + 2 :=
-  have : Nonempty (Fin S.numLogical) := ⟨⟨0, hk⟩⟩
-  have h := exists_frame_lane (Λ := Λ) (S := S) (Fintype.card_fin _)
-  succ_le_ng_frameTable (κ := Fin (S.blockPower Λ).rank) (U := Λ) (cl := (Prod.snd : Λ × ι → ι))
-    (F := h.choose) (z₀ := h.choose_spec.2.1.some) (i₀ := h.choose_spec.2.2.some)
-    (u₀ := Classical.arbitrary Λ) σ hσ
-
-/-- The gadgets of the magic states of every level have at least `t + 1` locations. -/
+/-- The gadgets of every level have at least `t + 1` locations. -/
 theorem succ_le_ng_towK (hk : 0 < S.numLogical) (t : ℕ) (u : Prop) :
-    ∀ m σ, towInj S.numLogical u (m + 1) σ = true → t + 1 ≤ (towK hk t u m).ng σ + 2
-  | 0, σ, h => succ_le_ng_frameTable σ h
-  | m + 1, σ, h => by
+    ∀ m σ, t + 1 ≤ (towK hk t u m).ng σ + 2
+  | 0, σ => succ_le_ng_frameTable σ
+  | m + 1, σ =>
     have := nonempty_lam hk m
-    exact succ_le_ng_laneTable hk t u σ h
+    have : Nonempty (Fin S.numLogical) := ⟨⟨0, hk⟩⟩
+    have h := exists_frame_lane (Λ := Lam S.numLogical m) (S := S) (Fintype.card_fin _)
+    succ_le_ng_frameTable (κ := Fin (S.blockPower (Lam S.numLogical m)).rank)
+      (U := Lam S.numLogical m) (cl := (Prod.snd : Lam S.numLogical m × ι → ι))
+      (uc := fun _ => ()) (F := h.choose) (z₀ := h.choose_spec.2.1.some)
+      (i₀ := h.choose_spec.2.2.some) (u₀ := Classical.arbitrary (Lam S.numLogical m))
+      (rep := laneRep _ ι) σ
 
 variable {Out : Type}
 
@@ -375,13 +351,13 @@ theorem exists_dec_tower_magic (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1
             (encSeq_norm (towK hk t u) L s hψ)).runSpan (s.circ.withInput ψ hψ).runSpan
           (badSeqF (towK hk t u) (towInj S.numLogical u) t L s)
           (levSeq (towK hk t u) L s).circ.readR s.circ.readR J Dec :=
-  exists_seqDec_frag (towK_isFTF hk hd u) (succ_le_ng_towK hk t u) L s
+  exists_seqDec_frag (towK_isFTF hk hd u) (fun m σ _ => succ_le_ng_towK hk t u m σ) L s
 
 /-- **The rates of the concatenation with the magic state at every level** (Gottesman, eqs.
 (15.91)-(15.96), with Section 13.5): for a family of operators locally bounded with a rate
 `p ≤ StabKit.towThreshold S t`, the sums over the fault paths with the same bad locations are
-locally bounded with the rate `p / 2 ^ L` at the ordinary locations and `9 a p`, `a = 6 L₀`, at the
-preparations of the magic state. -/
+locally bounded with the rate `p / 2 ^ L` at the ordinary locations and `9 a p`, `a = 6 W`,
+`W = StabKit.wL S t`, at the preparations of the magic state. -/
 theorem isLocallyBounded_tower_magic (hk : 0 < S.numLogical) (ht : 1 ≤ t) (u : Prop) (L : ℕ)
     (s : KSpec (towA S.numLogical u L) Out) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towThreshold S t)
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -390,7 +366,7 @@ theorem isLocallyBounded_tower_magic (hk : 0 < S.numLogical) (ht : 1 ≤ t) (u :
     IsLocallyBounded
       (fun Ω => ∑ Φ with badSeqF (towK hk t u) (towInj S.numLogical u) t L s Φ = Ω, Wt Φ) fun j =>
         if towInj S.numLogical u L (s.circ.prog.sh j) = true then
-          9 * (6 * cL ι (Fin S.rank) t) * p else p / 2 ^ L := by
+          9 * (6 * wL S t) * p else p / 2 ^ L := by
   have h2 := isLocallyBounded_badSeqF (towK_fragLocal hk t u) ht hp0 L s (fun m _ =>
     (fragTruncSeq_le ht (one_le_size S t) (one_le_growth hk) (recSize_towK_le_real hk t u) hp0
       hp m).2.2) Wt hW
@@ -408,8 +384,8 @@ and distance at least `2 t + 1`, `t ≥ 1`. For the simulation of a circuit on r
 qubits by `L` levels there is a decoder such that, for every bath and every family of fault-path
 operators of the simulation with a rate `p ≤ StabKit.towThreshold S t`, the decoded operators have
 values in the fault runs of the circuit and are locally bounded with two rates: at most `p / 2 ^ L`
-at the ordinary locations, and at most `9 a p`, `a = 6 L₀`, at the preparations of the magic
-state. -/
+at the ordinary locations, and at most `9 a p`, `a = 6 W`, `W = StabKit.wL S t`, at the
+preparations of the magic state. -/
 theorem exists_dec_family_tower_magic (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
     (ht : 1 ≤ t) (u : Prop) (L : ℕ) (s : KSpec (towA S.numLogical u L) Out) :
     ∃ (J : Type) (_ : Fintype J)
@@ -428,7 +404,7 @@ theorem exists_dec_family_tower_magic (hk : 0 < S.numLogical) (hd : S.DistGE (2 
           (∀ Ω h₀, spanFam hDec Wt Ω h₀ ∈ tensSp (StateSp J H) (s.circ.runSpan Ω)) ∧
             IsLocallyBounded (spanFam hDec Wt) fun j =>
               if towInj S.numLogical u L (s.circ.prog.sh j) = true then
-                9 * (6 * cL ι (Fin S.rank) t) * p else p / 2 ^ L := by
+                9 * (6 * wL S t) * p else p / 2 ^ L := by
   obtain ⟨J, hJ, Dec, hDec'⟩ := exists_dec_tower_magic hk hd u L s
   have hDec := isSpanDecoder_of_withInput hDec'
   exact ⟨J, hJ, Dec, hDec, fun Wt p hp0 hp hW => ⟨hDec.spanFam_mem hW.mem,

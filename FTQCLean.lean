@@ -2954,6 +2954,13 @@ import FTQCLean.FT.Threshold.AGP.CSSAttemptsEC
 import FTQCLean.FT.Threshold.AGP.CSSAttemptsPrep
 import FTQCLean.FT.Threshold.AGP.CSSAttemptsSim
 import FTQCLean.FT.Threshold.AGP.CSSAttemptsNoisy
+import FTQCLean.FT.Threshold.AGP.CSSAttemptsCount
+import FTQCLean.FT.Threshold.AGP.CSSAttemptsShape
+import FTQCLean.FT.Threshold.AGP.CSSAttemptsShapeCopies
+import FTQCLean.FT.Threshold.AGP.CSSAttemptsShapeLocal
+import FTQCLean.FT.Threshold.AGP.CSSAttemptsShapeOrder
+import FTQCLean.FT.Threshold.AGP.CSSAttemptsShapeSites
+import FTQCLean.FT.Threshold.CSSFreshMeas
 import FTQCLean.FT.Threshold.AGP.CSSCertRun
 import FTQCLean.FT.Threshold.AGP.CSSExRecFacts
 import FTQCLean.FT.Threshold.AGP.CSSWordFeat
@@ -2998,6 +3005,7 @@ import FTQCLean.FT.Universal.CrInstrumentCirc
 import FTQCLean.FT.Universal.CrInstrumentFinal
 import FTQCLean.FT.Universal.CircuitFamily
 import FTQCLean.FT.Universal.HamiltonianLin
+import FTQCLean.FT.Universal.FreshPrep
 import FTQCLean.FT.Coherent.UnitaryNoise
 import FTQCLean.FT.Coherent.UnitaryOverhead
 import FTQCLean.FT.Coherent.UnitaryThreshold
@@ -3374,6 +3382,10 @@ import FTQCLean.FT.Generic.KitIndependentOps
 import FTQCLean.FT.Generic.KitIndependentLaw
 import FTQCLean.FT.Generic.KitIndependentClose
 import FTQCLean.FT.Generic.KitStabCoherent
+import FTQCLean.FT.Generic.KitSchedule
+import FTQCLean.FT.Generic.KitSourceSched
+import FTQCLean.FT.Generic.KitTableWait
+import FTQCLean.FT.Generic.KitWait
 import FTQCLean.FT.Hamiltonian.Uniform157Lift
 import FTQCLean.FT.Hamiltonian.Uniform157Pauli
 import FTQCLean.FT.Hamiltonian.Uniform157PauliB

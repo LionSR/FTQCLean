@@ -30,6 +30,8 @@ in columns is that of `S` (`StabCode.colDistGE_blockPower`). The gadgets are tho
 * `StabKit.laneTable_isFTF`, `laneTable_isFT`: it is fault tolerant (Gottesman, **Theorem 13.3** for
   the levels of a concatenation).
 * `StabKit.laneTable_fragLocal`: a gadget prepares at most one magic state.
+* `StabKit.laneTable_inTimeSteps`: the gadgets run in time steps with a wait location on every idle
+  register (Definition 10.1).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Sections 10.1.4, 12.4, 13.4, Definition 10.5, Theorem 13.3.
@@ -63,6 +65,16 @@ theorem fst_laneE (Λ ι : Type) :
   funext v
   rcases v with v | v | v <;> rfl
 
+/-- **The qubit of the wait locations of a register** of a block of the copies. -/
+noncomputable def laneRep (Λ ι : Type) [Nonempty Λ] (c : LA ι) : LA (Λ × ι) Λ :=
+  (laneE Λ ι).symm (c, Classical.arbitrary Λ)
+
+/-- The register of the qubit of the wait locations of a register. -/
+theorem lcl_laneRep (Λ ι : Type) [Nonempty Λ] (c : LA ι) :
+    lcl Prod.snd (fun _ => ()) (laneRep Λ ι c) = c := by
+  rw [← fst_laneE]
+  exact congrArg Prod.fst ((laneE Λ ι).apply_symm_apply _)
+
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {S : StabCode ι} {t : ℕ} {Λ : Type} [Fintype Λ]
   [DecidableEq Λ] [Nonempty Λ]
 
@@ -84,15 +96,17 @@ theorem exists_frame_lane {lam : Type} [Fintype lam] [Nonempty lam]
 variable (Λ) in
 /-- **The gadget table of a stabilizer code from registers to registers** (Gottesman,
 Definition 10.5, Chapters 12 and 13), for registers with the qubits `Λ`: a block encodes the
-register of the logical qubits of a copy of the code for every qubit of `Λ`. -/
+register of the logical qubits of a copy of the code for every qubit of `Λ`. The gadgets run in time
+steps, with a wait location on every idle register (Definition 10.1). -/
 noncomputable def laneTable (hk : 0 < S.numLogical) (t : ℕ) (u : Prop) :
     Kit ((alph u fun _ => ()).reg (Λ × Fin S.numLogical)) ((alph u fun _ => ()).reg Λ) (LA ι)
-      (Fin (2 * cL (Λ × ι) (Fin (S.blockPower Λ).rank) t) → F2)
+      (Fin (2 * waitLen (2 * cL (Λ × ι) (Fin (S.blockPower Λ).rank) t)
+        (Fintype.card (LA ι))) → F2)
       (LR (Fin (S.blockPower Λ).rank) (Λ × ι) (Λ × Fin S.numLogical) Λ) :=
   haveI : Nonempty (Fin S.numLogical) := ⟨⟨0, hk⟩⟩
   have h := exists_frame_lane (Λ := Λ) (S := S) (Fintype.card_fin _)
-  (frameTable (U := Λ) (Prod.snd : Λ × ι → ι) h.choose h.choose_spec.2.1.some t
-    h.choose_spec.2.2.some (Classical.arbitrary Λ) u).regroup (laneE Λ ι)
+  (frameTable (U := Λ) (Prod.snd : Λ × ι → ι) (fun _ => ()) h.choose h.choose_spec.2.1.some t
+    h.choose_spec.2.2.some (Classical.arbitrary Λ) (laneRep Λ ι) u).regroup (laneE Λ ι)
 
 /-- **The gadgets from registers to registers of a stabilizer code of distance at least `2 t + 1`
 are fault tolerant** (Gottesman, Theorem 13.3, Definition 10.5), those of the magic states being
@@ -105,7 +119,7 @@ theorem laneTable_isFTF (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1)) (u :
     (i₀ := (exists_frame_lane (Λ := Λ) (S := S) (Fintype.card_fin _)).choose_spec.2.2.some)
     (u₀ := Classical.arbitrary Λ) (u := u)
     (exists_frame_lane (Λ := Λ) (S := S) (Fintype.card_fin _)).choose_spec.1
-    (StabCode.colDistGE_blockPower hd) fun _ => ()
+    (StabCode.colDistGE_blockPower hd) (lcl_laneRep Λ ι)
   rw [← fst_laneE] at h
   exact h.isFTF_regroup
 
@@ -118,15 +132,28 @@ theorem laneTable_isFT (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1)) {u : 
 /-- The magic state is prepared at most once in a gadget. -/
 theorem laneTable_fragLocal (hk : 0 < S.numLogical) (t : ℕ) (u : Prop) :
     (laneTable Λ hk t u).FragLocal (fun σ => isInj σ.1) fun σ => isInj σ.1 :=
-  (frameTable_fragLocal _ _ _ _ _ _ _).regroup _
+  (frameTable_fragLocal _ _ _ _ _ _ _ _ _).regroup _
+
+/-- **The gadgets run in time steps with every register in a location** (Gottesman,
+Definition 10.1). -/
+theorem laneTable_inTimeSteps (hk : 0 < S.numLogical) (t : ℕ) (u : Prop) :
+    (laneTable Λ hk t u).InTimeSteps id := by
+  have : Nonempty (Fin S.numLogical) := ⟨⟨0, hk⟩⟩
+  have h := exists_frame_lane (Λ := Λ) (S := S) (Fintype.card_fin _)
+  have h1 := frameTable_inTimeSteps (U := Λ) (F := h.choose) (z₀ := h.choose_spec.2.1.some)
+    (t := t) (i₀ := h.choose_spec.2.2.some) (u₀ := Classical.arbitrary Λ) (u := u)
+    (lcl_laneRep Λ ι)
+  rw [← fst_laneE] at h1
+  exact h1.regroup (laneE Λ ι)
 
 /-- The size of the extended rectangles of the table. -/
 theorem recSize_laneTable_le (hk : 0 < S.numLogical) (t : ℕ) (u : Prop) :
-    (laneTable Λ hk t u).recSize t ≤ 6 * cL (Λ × ι) (Fin (S.blockPower Λ).rank) t :=
+    (laneTable Λ hk t u).recSize t ≤
+      6 * waitLen (2 * cL (Λ × ι) (Fin (S.blockPower Λ).rank) t) (Fintype.card (LA ι)) :=
   have : Nonempty (Fin S.numLogical) := ⟨⟨0, hk⟩⟩
   have h := exists_frame_lane (Λ := Λ) (S := S) (Fintype.card_fin _)
-  recSize_frameTable_le (U := Λ) (Prod.snd : Λ × ι → ι) h.choose h.choose_spec.2.1.some t
-    h.choose_spec.2.2.some (Classical.arbitrary Λ) u
+  recSize_frameTable_le (U := Λ) (Prod.snd : Λ × ι → ι) (fun _ => ()) h.choose
+    h.choose_spec.2.1.some t h.choose_spec.2.2.some (Classical.arbitrary Λ) (laneRep Λ ι) u
 
 end StabKit
 

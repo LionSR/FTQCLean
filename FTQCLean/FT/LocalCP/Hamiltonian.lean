@@ -35,8 +35,7 @@ injection of magic states (a universal gate set, with injection and distillation
 `FTQCLean.FT.SafeSwap.ParallelBook`); the readout has one law after every record of the outcomes
 (`Kit.ACircuit.HasOneLaw`), as for unitary Clifford gates followed by the readout
 (`hasOneLaw_of_subsingleton_op`), so that a circuit whose outcome is itself, in part, a random
-outcome recorded before the end is not covered; the terms of the model are continuous during each
-time step. The threshold rate is not optimized.
+outcome recorded before the end is not covered. The threshold rate is not optimized.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Definition 10.1; Sections 15.2.2, 15.2.3; Section 15.8.3, Definition 15.2, Lemma 15.7 and
@@ -147,7 +146,7 @@ theorem threshold_hamiltonian_layout {S : Type} {R K G : ℕ} (E : LevelLayout S
     exact mul_le_mul_of_nonneg_left (le_mul_of_one_le_left (Nat.cast_nonneg _) (by norm_num))
       (by positivity)
   · refine fun H _ _ _ _ _ _ hM hη hm _ ρ => (cohClose_tower_of_hasOneLaw E hA hP hν hL.sched hD rt
-      site hp (by linarith) hε1 ?_).statDist_of_hamNoise hM hη hm ρ
+      site hp (by linarith) hε1 ?_).statDist_of_isRegular hM hη hm ρ
     have h1 := hL' l hl
     refine (mul_le_mul_of_nonneg_right (Nat.cast_le.2 (Nat.le_add_left _ _)) ?_).trans
       ((le_div_iff₀ (by norm_num)).2 ((le_of_eq (by ring)).trans h1))

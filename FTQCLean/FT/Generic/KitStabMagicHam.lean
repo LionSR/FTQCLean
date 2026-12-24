@@ -54,6 +54,11 @@ arbitrary state of the physical qubits.
 The classical control is without noise and the records are kept, which is part of Definition 15.2
 and of Definition 10.1. The threshold is not optimized.
 
+**Scope restriction (idle qubits of the program):** the gadgets have a wait location on every idle
+physical qubit, but the program of a word lists one location after another and has no wait locations
+between them. `StabKit.threshold_tower_regs_instrument` is the theorem for programs in time steps
+with a wait location on every idle qubit, for block-local noise.
+
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definition 10.1, Sections 13.3-13.5, 14.3, 15.1.1, 15.8.3, Definition 15.2,
 Theorems 13.3 and 15.5, Lemmas 15.6 and 15.7.
@@ -100,7 +105,8 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι] {S : StabCode ι} {t : ℕ}
 
 omit [DecidableEq ι] in
 /-- The gadgets have at least `35` locations, by the crude bound that defines the threshold. -/
-theorem thirtyfive_le_cL (S : StabCode ι) (ht : 1 ≤ t) : 35 ≤ cL ι (Fin S.rank) t := by
+theorem thirtyfive_le_wL (S : StabCode ι) (ht : 1 ≤ t) : 35 ≤ wL S t := by
+  refine le_trans ?_ (cL_lt_wL S t).le
   have h1 : ∀ d m : ℕ, 8 ≤ lmB t d (m + 1) := fun d m => by
     have h4 : 4 ≤ nR t := Nat.mul_le_mul (Nat.succ_le_succ ht) (Nat.succ_le_succ ht)
     calc 8 = 4 * (1 * 2) := rfl
@@ -113,10 +119,10 @@ omit [DecidableEq ι] in
 /-- **Below the threshold of the concatenation the rate of the preparations of the magic state is
 one that distillation tolerates**, for coherent faults. -/
 theorem magicRate_tower_le (hk : 0 < S.numLogical) (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p)
-    (hp : p ≤ towThreshold S t) : 210 * (9 * (6 * cL ι (Fin S.rank) t) * p) ≤ 1 / 2 := by
-  have h3 : (35 : ℝ) ≤ cL ι (Fin S.rank) t := by exact_mod_cast thirtyfive_le_cL S ht
+    (hp : p ≤ towThreshold S t) : 210 * (9 * (6 * wL S t) * p) ≤ 1 / 2 := by
+  have h3 : (35 : ℝ) ≤ wL S t := by exact_mod_cast thirtyfive_le_wL S ht
   have hg := one_le_growth hk
-  set a : ℝ := 6 * cL ι (Fin S.rank) t with ha
+  set a : ℝ := 6 * wL S t with ha
   have h4 : (4 * a) ^ 2 ≤ (4 * a * (S.numLogical : ℝ) ^ 2) ^ (t + 1) :=
     (pow_le_pow_left₀ (by positivity) (le_mul_of_one_le_right (by positivity) hg) 2).trans
       (pow_le_pow_right₀ (by nlinarith) (by omega))
@@ -148,7 +154,7 @@ theorem statDist_tower_magic_le_of_hamModel (hk : 0 < S.numLogical) (hd : S.Dist
     (hm : ∀ i, locCount Mh.cloc Mh.steps (some i) ≤ m) (hle : m * η ≤ towThreshold S t)
     {𝒢 : Set (Finset (Fin (s.n + 2)))} {e : ℝ}
     (he : AmpLE.{w} 𝒢 (fun j => if towInj S.numLogical True L (s.circ.prog.sh j) = true then
-      9 * (6 * cL ι (Fin S.rank) t) * (m * η) else m * η / 2 ^ L) e)
+      9 * (6 * wL S t) * (m * η) else m * η / 2 ^ L) e)
     {u : Out → (s.B → TowLb S.numLogical L) → ℂ} (hu : ∀ o, star (u o) ⬝ᵥ u o = 1) {c : Out → ℂ}
     (hc : ∑ o, ‖c o‖ ^ 2 = 1) (hin : s.circ.input = ∑ o, c o • u o)
     (hG : ∀ o, ∀ Φ ∈ 𝒢, ∀ ξ ∈ (s.circ.withInput (u o) (hu o)).runSpan Φ,
@@ -400,7 +406,7 @@ number of raw magic states in one register. -/
 theorem exists_level_hamiltonian_tower_of_apart (hk : 0 < S.numLogical)
     (hd : S.DistGE (2 * t + 1)) (ht : 1 ≤ t) {η : ℝ} (hη0 : 0 ≤ η) {m : ℕ}
     (hle : m * η ≤ towThreshold S t) {a : ℕ} {ω' : ℝ} (h0 : 0 ≤ ω') (h1 : 210 * ω' ≤ 1 / 2)
-    (ha : (1 + 9 * (6 * cL ι (Fin S.rank) t) * (m * η)) ^ a ≤ 1 + ω' ^ a)
+    (ha : (1 + 9 * (6 * wL S t) * (m * η)) ^ a ≤ 1 + ω' ^ a)
     (gl : List (RGate κ)) {ε : ℝ} (hε : 0 < ε) :
     ∃ r L₀ : ℕ, ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
       (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L), (magicSpec gl r).Apart e isInj a →
@@ -423,7 +429,7 @@ theorem exists_level_hamiltonian_tower_of_apart (hk : 0 < S.numLogical)
       hM hη hm⟩
   obtain ⟨x, hx, hxe⟩ := h L hL
   have hA := ampLE_towPlace.{w} gl r he (q := m * η / 2 ^ (L + 1))
-    (ω := 9 * (6 * cL ι (Fin S.rank) t) * (m * η)) (by positivity) (by positivity) h0
+    (ω := 9 * (6 * wL S t) * (m * η)) (by positivity) (by positivity) h0
     (by linarith) ha
   rw [hxe] at hA
   have h3 : (towPlace (magicSpec gl r) L e).circ.input =

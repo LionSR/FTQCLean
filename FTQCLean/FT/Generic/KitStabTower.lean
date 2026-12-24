@@ -17,7 +17,8 @@ consists of `k ^ m` copies of `S`, and a fault of a location acts on whole regis
 tables of the levels are `StabKit.stabRegTable` and `StabKit.laneTable`.
 
 The gadgets of the level `m` have at most a constant times `k ^ (2 m)` locations, so
-`Kit.seqThreshold` gives a positive threshold for the concatenation.
+`Kit.seqThreshold` gives a positive threshold for the concatenation. The gadgets run in time steps,
+with a wait location on every idle register (Definition 10.1).
 
 ## Main definitions
 
@@ -28,6 +29,8 @@ The gadgets of the level `m` have at most a constant times `k ^ (2 m)` locations
 
 * `StabKit.towK_isFT`, `towK_isFTF`: the gadgets of every level are fault tolerant (**Theorem 13.3
   at every level of a concatenation**).
+* `StabKit.towK_inTimeSteps`: the gadgets of every level run in time steps with a wait location on
+  every idle register.
 * `StabKit.recSize_towK_le`: the size of the gadgets; `StabKit.towThreshold_pos`.
 * `StabKit.isSpanFamily_tower_regs`: **Lemma 15.7** with all logical qubits at every level.
 * `StabKit.statDist_tower_regs_le`: **Theorem 14.7** with all logical qubits at every level.
@@ -122,10 +125,11 @@ theorem towInj_eq_false {k : ℕ} {u : Prop} (hu : ¬u) : ∀ m (σ : (towA k u 
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {S : StabCode ι} {t : ℕ}
 
 variable (S t) in
-/-- The number of copies of a bit in the gadgets of the level `m`. -/
+/-- The number of locations of a gadget of the level `m` on one block, at most. -/
 noncomputable def towC : ℕ → ℕ
-  | 0 => cL ι (Fin S.rank) t
-  | m + 1 => cL (Lam S.numLogical m × ι) (Fin (S.blockPower (Lam S.numLogical m)).rank) t
+  | 0 => wL S t
+  | m + 1 => waitLen (2 * cL (Lam S.numLogical m × ι)
+      (Fin (S.blockPower (Lam S.numLogical m)).rank) t) (Fintype.card (LA ι))
 
 variable (S) in
 /-- The syndromes of the blocks of the level `m`. -/
@@ -179,6 +183,15 @@ theorem towK_fragLocal (hk : 0 < S.numLogical) (t : ℕ) (u : Prop) :
     have := nonempty_lam hk m
     laneTable_fragLocal hk t u
 
+/-- **The gadgets of every level run in time steps with every register in a location** (Gottesman,
+Definition 10.1). -/
+theorem towK_inTimeSteps (hk : 0 < S.numLogical) (t : ℕ) (u : Prop) :
+    ∀ m, (towK hk t u m).InTimeSteps id
+  | 0 => stabRegTable_inTimeSteps hk t u
+  | m + 1 =>
+    have := nonempty_lam hk m
+    laneTable_inTimeSteps hk t u
+
 /-! ### The size of the gadgets -/
 
 /-- The size of a logical measurement on `x` copies of a code. -/
@@ -225,32 +238,48 @@ theorem cL_blockPower_le (S : StabCode ι) (Λ : Type) [Fintype Λ] [Nonempty Λ
   rw [cL, cL]
   nlinarith
 
+omit [DecidableEq ι] in
+/-- The number of locations of a gadget for the copies `Λ` of a code. -/
+theorem waitLen_blockPower_le (S : StabCode ι) (Λ : Type) [Fintype Λ] [Nonempty Λ] (t : ℕ) :
+    waitLen (2 * cL (Λ × ι) (Fin (S.blockPower Λ).rank) t) (Fintype.card (LA ι)) ≤
+      Fintype.card Λ ^ 2 * wL S t := by
+  have h1 := cL_blockPower_le S Λ t
+  have h2 : 1 ≤ Fintype.card Λ ^ 2 := Nat.one_le_pow _ _ Fintype.card_pos
+  rw [wL, waitLen, waitLen, ← Nat.mul_assoc]
+  exact Nat.mul_le_mul_right _ (by nlinarith)
+
 /-- **The size of the gadgets of the level `m`**
 (Gottesman, Section 14.3): an extended rectangle has
-at most `6 L k ^ (2 m)` locations, `L` the number of copies of a bit in the gadgets of the code. -/
+at most `6 W k ^ (2 m)` locations, `W` the number `StabKit.wL` of locations of a gadget on a block
+of the code. -/
 theorem recSize_towK_le (hk : 0 < S.numLogical) (t : ℕ) (u : Prop) : ∀ m,
-    (towK hk t u m).recSize t ≤ 6 * cL ι (Fin S.rank) t * (S.numLogical ^ 2) ^ m
+    (towK hk t u m).recSize t ≤ 6 * wL S t * (S.numLogical ^ 2) ^ m
   | 0 => by
     rw [pow_zero, mul_one]
     exact recSize_stabRegTable_le hk t u
   | m + 1 => by
     have := nonempty_lam hk m
     have h1 : (towK hk t u (m + 1)).recSize t ≤
-        6 * cL (Lam S.numLogical m × ι) (Fin (S.blockPower (Lam S.numLogical m)).rank) t :=
-      recSize_laneTable_le hk t u
-    refine h1.trans ((Nat.mul_le_mul_left 6 (cL_blockPower_le S _ t)).trans (le_of_eq ?_))
+        6 * towC S t (m + 1) := recSize_laneTable_le hk t u
+    refine h1.trans ((Nat.mul_le_mul_left 6 (waitLen_blockPower_le S _ t)).trans (le_of_eq ?_))
     rw [card_lam, ← pow_mul, ← pow_mul]
     ring
 
 /-- **The threshold of the concatenation of a stabilizer code** with all its logical qubits. -/
 noncomputable def towThreshold (S : StabCode ι) (t : ℕ) : ℝ :=
-  seqThreshold (6 * cL ι (Fin S.rank) t) (S.numLogical ^ 2) t
+  seqThreshold (6 * wL S t) (S.numLogical ^ 2) t
 
 omit [DecidableEq ι] in
-theorem one_le_size (S : StabCode ι) (t : ℕ) : (1 : ℝ) ≤ 6 * cL ι (Fin S.rank) t := by
-  have h : 1 ≤ 6 * cL ι (Fin S.rank) t := by
-    rw [cL]
-    omega
+/-- A block of a code has an ancilla, so a gadget has at least as many locations as time steps. -/
+theorem cL_lt_wL (S : StabCode ι) (t : ℕ) : cL ι (Fin S.rank) t < wL S t := by
+  have h : 0 < Fintype.card (LA ι) := Fintype.card_pos_iff.2 ⟨.inr (.inr ())⟩
+  exact (by omega : cL ι (Fin S.rank) t < 2 * cL ι (Fin S.rank) t + 1).trans_le
+    (Nat.le_mul_of_pos_right _ h)
+
+omit [DecidableEq ι] in
+theorem one_le_size (S : StabCode ι) (t : ℕ) : (1 : ℝ) ≤ 6 * wL S t := by
+  have h1 := cL_lt_wL S t
+  have h : 1 ≤ 6 * wL S t := by omega
   exact_mod_cast h
 
 omit [DecidableEq ι] in
@@ -263,7 +292,7 @@ theorem towThreshold_pos (hk : 0 < S.numLogical) (t : ℕ) : 0 < towThreshold S 
   seqThreshold_pos (one_le_size S t) (one_le_growth hk) t
 
 theorem recSize_towK_le_real (hk : 0 < S.numLogical) (t : ℕ) (u : Prop) (m : ℕ) :
-    ((towK hk t u m).recSize t : ℝ) ≤ 6 * cL ι (Fin S.rank) t * (S.numLogical ^ 2) ^ m := by
+    ((towK hk t u m).recSize t : ℝ) ≤ 6 * wL S t * (S.numLogical ^ 2) ^ m := by
   exact_mod_cast recSize_towK_le hk t u m
 
 /-! ### The threshold theorems -/
@@ -313,14 +342,14 @@ theorem statDist_tower_regs_le [Fintype Out] (hk : 0 < S.numLogical) (hd : S.Dis
 
 /-- **Theorem 14.7 with all logical qubits of a stabilizer code at every level, with the magic
 state** (Gottesman, Theorem 14.7 with Section 13.5): if the circuit on registers of `k ^ L` qubits
-tolerates faults of the rate `4 a p`, `a = 6 L₀`, at the preparations of the magic state up to the
+tolerates faults of the rate `4 a p`, `a = 6 W`, at the preparations of the magic state up to the
 error `η` for `τ`, noise of a rate `p ≤ StabKit.towThreshold S t` on the simulation gives an outcome
 distribution within `N p / 2 ^ L + η` of `τ`. -/
 theorem statDist_tower_regs_le_of_fragTol [Fintype Out] (hk : 0 < S.numLogical)
     (hd : S.DistGE (2 * t + 1)) (ht : 1 ≤ t) {u : Prop} {L : ℕ}
     {s : KSpec (towA S.numLogical u L) Out} {p x η : ℝ} {τ : Out → ℝ}
     (hs : s.FragTol (towInj S.numLogical u L) x η τ) (hp0 : 0 ≤ p) (hp : p ≤ towThreshold S t)
-    (hx : 4 * (6 * cL ι (Fin S.rank) t) * p ≤ x) {I : Type} [Fintype I]
+    (hx : 4 * (6 * wL S t) * p ≤ x) {I : Type} [Fintype I]
     (ν : AdvNoise (levSeq (towK hk t u) L s).noisy I) (hν : ∀ l, ν.rate l ≤ p) :
     statDist ν.out τ ≤ ((s.n + 2 : ℕ) : ℝ) * (p / 2 ^ L) + η :=
   statDist_levSeq_le (towK_isFTF hk hd u) (towK_fragLocal hk t u) ht (one_le_size S t)

@@ -43,7 +43,6 @@ ordinary locations and multiplies that of an injection by a constant (`TSpec.sha
 
 **Scope restriction** (the threshold theorems of this module):
 
-* the terms of the Hamiltonian are continuous during each time step;
 * the protocols use the concatenated Steane code with distilled magic states;
 * a record slot of an intermediate measurement counts in `T` as a qubit, from the step that writes
   it to the last step that reads it.
@@ -354,7 +353,7 @@ theorem threshold_hamiltonian_cliffordT_lin : ∃ C : ℝ, 0 ≤ C ∧ ∀ {η :
     (fun _ => injOK_true _) (fun _ => injOK_true _) hp (QSpec.SharpClose.cohClose
       (fun _ => injOK_true _) ((h3 (by linarith)).anti (fun _ => hp) fun _ => hlt)
         (isProbDist_wordLaw _))
-  refine fun H _ _ _ _ _ _ hM hη hm _ ρ => (h5.statDist_of_hamNoise hM hη hm ρ).trans ?_
+  refine fun H _ _ _ _ _ _ hM hη hm _ ρ => (h5.statDist_of_isRegular hM hη hm ρ).trans ?_
   have h7 : ε * ε ≤ ε := mul_le_of_le_one_left hε.le hε1
   calc ε / 2 / 5 * (2 + 3 * (ε / 2 / 5)) = 1 / 5 * ε + 3 / 100 * (ε * ε) := by ring
     _ ≤ ε := by linarith

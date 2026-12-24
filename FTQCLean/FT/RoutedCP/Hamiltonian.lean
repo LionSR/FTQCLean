@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Generic.KitHamiltonianShared
 import FTQCLean.FT.RoutedCP.CoherentTower
 
 /-!
@@ -57,15 +58,16 @@ noncomputable abbrev SiteSpec.kitCirc {u : Prop} (T : SiteSpec S Q Out)
   circOf T.spec h
 
 /-- **Hamiltonian noise changes the outcome distribution by at most `ε`** (Definition 15.2,
-Theorem 15.5): for every bath, every Hamiltonian model on the data of the circuit that is continuous
-during each time step, with coupling terms of norm at most `η` and at most `m` of them at each
+Theorem 15.5): for every bath, every Hamiltonian model on the data of the circuit whose terms are
+integrable in time, with coupling terms of norm at most `η` and at most `m` of them at each
 location, and every mixed state of the bath, the outcome distribution of the evolution from the
-input state is within statistical distance `ε` of `ν`. -/
+input state is within statistical distance `ε` of `ν`. The definition of the model states no
+regularity; integrable terms are what the time-ordered evolution needs. -/
 def SiteSpec.HamClose [Fintype Out] [DecidableEq Out] {u : Prop} (T : SiteSpec S Q Out)
     (h : ∀ j, InjOK u (T.spec.kind j).op) (η : ℝ) (m : ℕ) (ν : Out → ℝ) (ε : ℝ) : Prop :=
   ∀ (H : Type w) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {r : ℕ}
     (b : (T.kitCirc h).Rec) (M : HamNoise.HamModel (HamNoise.kitData (T.kitCirc h) b) H r),
-    M.IsStepwise → (∀ a, ∀ x ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a x‖ ≤ η) →
+    M.IsRegular → (∀ a, ∀ x ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a x‖ ≤ η) →
     (∀ i, locCount M.cloc M.steps (some i) ≤ m) → ∀ {ι : Type} (ρ : BathMixture H ι),
       statDist (ρ.law fun h₀ => outDistQ (T.kitCirc h).readR
         (M.evolution (tensV (HamNoise.kitInput (T.kitCirc h) b) h₀))) ν ≤ ε

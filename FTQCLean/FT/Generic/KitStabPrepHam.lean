@@ -60,6 +60,11 @@ schedule in `StabKit.PrepClose` excludes only a time step that contains location
 The classical control is without noise and the records are kept, which is part of Definition 15.2
 and of Definition 10.1.
 
+**Scope restriction (idle qubits of the program):** the gadgets have a wait location on every idle
+physical qubit, but the program of a word lists one location after another and has no wait locations
+between them. `StabKit.threshold_tower_regs_instrument` is the theorem for programs in time steps
+with a wait location on every idle qubit, for block-local noise.
+
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Definition 10.1, Sections 13.3-13.5, 15.1.1, 15.8.3, Definition 15.2, Theorems 15.1 and 15.5,
 Lemmas 15.6 and 15.7.
@@ -389,7 +394,7 @@ number of raw magic states in one register. -/
 theorem exists_level_prep_of_apart (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
     (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p) (hle : p ≤ towThreshold S t) {a : ℕ} {ω' : ℝ}
     (h0 : 0 ≤ ω') (h1 : 210 * ω' ≤ 1 / 2)
-    (ha : (1 + 9 * (6 * cL ι (Fin S.rank) t) * p) ^ a ≤ 1 + ω' ^ a)
+    (ha : (1 + 9 * (6 * wL S t) * p) ^ a ≤ 1 + ω' ^ a)
     (gl : List (RGate κ)) {ε : ℝ} (hε : 0 < ε) :
     ∃ r L₀ : ℕ, ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
       (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L), (magicSpec gl r).Apart e isInj a →
@@ -399,14 +404,14 @@ theorem exists_level_prep_of_apart (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t
   refine ⟨r, L₀, fun L hL V _ _ e he => ?_⟩
   obtain ⟨x, hx, hxe⟩ := h L hL
   have hA := ampLE_prep.{w} gl r he (q := p / 2 ^ (L + 1))
-    (ω := 9 * (6 * cL ι (Fin S.rank) t) * p) (by positivity) (by positivity) h0
+    (ω := 9 * (6 * wL S t) * p) (by positivity) (by positivity) h0
     (by linarith) ha
   rw [hxe] at hA
   obtain ⟨U, hU, hU', hU0⟩ := exists_magicIn_op gl r
   have hf := fun {c : ℕ} (hc : c < 3) (hc' : c ≠ 1) =>
     firstIn_initSpec (rdL := fun _ : F2 => ()) (s := magicSpec gl r) (e := e) hc hc'
   have h4 := cutClose_levSeq.{w} (s := towPlace (prepSpec gl r) L e)
-    (towK_isFTF hk hd True) (succ_le_ng_towK hk t True) (towK_idle hk t True)
+    (towK_isFTF hk hd True) (fun m σ _ => succ_le_ng_towK hk t True m σ) (towK_idle hk t True)
     (k := 2 * Fintype.card (WQ gl r)) (two_mul_card_le gl r L e)
     ((congrArg (ACircuit.FirstIn _ _) (Nat.zero_mul _)).mp (hf (c := 0) (by omega) (by omega)))
     (hf (c := 2) (by omega) (by omega))

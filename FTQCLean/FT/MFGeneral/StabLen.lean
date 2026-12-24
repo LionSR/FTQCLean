@@ -22,8 +22,7 @@ programs, and lists the gadget of every elementary location of a circuit.
 * `gB`, `length_cg_le`, `length_mg_le`, `length_ecL_le`: bounds of the numbers of locations.
 * `prg`: the gadget of a location.
 * `length_prg_le`, `prg_ok`, `prg_prepT`, `prg_unique`, `prg_pauli`: its properties.
-* `mem_prg_pauli`, `exists_mem_prg_pauli`: the gadget of a Pauli operator consists of Pauli
-  locations and acts on every qubit of the block.
+* `mem_prg_pauli`: the gadget of a Pauli operator consists of Pauli locations.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Sections 12.2.3, 12.4, 13.3, 13.4.
@@ -323,18 +322,6 @@ theorem mem_prg_pauli {b : Q} {f f' : (ℕ → F2) → (Bc → F2) → F2} {m : 
     rw [h3]
     exact ⟨rfl, rfl⟩
   · rcases (mem_anT _).1 hm with rfl | ⟨x, rfl⟩ <;> exact ⟨_, _, _, rfl, fun _ _ _ _ => ⟨rfl, rfl⟩⟩
-
-/-- **The gadget of a Pauli operator acts on every qubit of the block** apart from the ancillas
-`U` other than `u₀`. -/
-theorem exists_mem_prg_pauli (b : Q) (f f' : (ℕ → F2) → (Bc → F2) → F2) {v : LA ι U}
-    (hv : ∀ u, v = .inr (.inr u) → u = u₀) :
-    ∃ h h', .pauli ((g b).1, v) h h' ∈ prg F t i₀ u₀ g (.pauli b f f') := by
-  rw [prg, cg, forE, List.nil_append]
-  rcases v with ⟨j, i⟩ | ⟨j, i⟩ | u
-  · exact ⟨_, _, List.mem_append_left _ (List.mem_map_of_mem (mem_sites ((j, ()), i)))⟩
-  · exact ⟨_, _, List.mem_append_right _ ((mem_anT _).2 (.inr ⟨((j, ()), i), rfl⟩))⟩
-  · obtain rfl := hv u rfl
-    exact ⟨_, _, List.mem_append_right _ ((mem_anT _).2 (.inl rfl))⟩
 
 end Prg
 

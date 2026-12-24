@@ -32,8 +32,7 @@ one or two of them:
 ## Main statements
 
 * `KitMeas.shQ_sim`, `shP_sim`: the GPP and the GCP of the gadgets of the shapes.
-* `KitMeas.shQ_fits`, `length_shQ_le`, `two_le_length_shQ`, `shP_fits`, `length_shP_le`,
-  `two_le_length_shP`: the programs are well formed.
+* `KitMeas.shQ_fits`, `length_shQ_le`, `shP_fits`, `length_shP_le`: the programs are well formed.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definitions 10.1, 10.10, 10.11; Sections 10.2, 12.2, 13.3.
@@ -186,19 +185,6 @@ theorem length_shQ_le {L : ℕ} (h : ∀ k, (prog k).length ≤ L) (σ : SSh u) 
   case phase => exact (Nat.add_le_add (h _) (h _)).trans (by omega)
   case inj => exact (Nat.add_le_add (h _) (h _)).trans (by omega)
   all_goals exact (h _).trans (by omega)
-
-/-- The gadget of a shape has at least two locations if those of the locations do. -/
-theorem two_le_length_shQ (h : ∀ k : MLoc Q (Fin 2), k.Ok → (∀ b, k ≠ .idle b) →
-    2 ≤ (prog k).length) (σ : SSh u) (e : Fin σ.ar ↪ Q) : 2 ≤ (shQ prog σ e).length := by
-  cases σ <;> simp only [shQ, MLoc.length_seq]
-  case prep => exact (h _ (by trivial) (by rintro _ ⟨⟩)).trans (Nat.le_add_right _ _)
-  case measX => exact (h _ (by trivial) (by rintro _ ⟨⟩)).trans (Nat.le_add_right _ _)
-  case phase => exact (h _ (by trivial) (by rintro _ ⟨⟩)).trans (Nat.le_add_right _ _)
-  case inj => exact (h _ (by trivial) (by rintro _ ⟨⟩)).trans (Nat.le_add_right _ _)
-  case cx =>
-    exact h _ (fun h => absurd (e.injective h) (show (0 : Fin 2) ≠ 1 by decide))
-      (by rintro _ ⟨⟩)
-  all_goals exact h _ (by trivial) (by rintro _ ⟨⟩)
 
 /-! ### The magic states -/
 
@@ -379,12 +365,6 @@ theorem shP_fits (σ : SSh u) : Fits u (shP K σ) :=
 have. -/
 theorem length_shP_le (σ : SSh u) : (shP K σ).length ≤ 2 * K.L :=
   length_shQ_le K.prog_length σ _
-
-/-- The gadget of a shape has at least two locations if those of the kit do. -/
-theorem two_le_length_shP
-    (h : ∀ {B Bc : Type} (k : MLoc B Bc), k.Ok → (∀ b, k ≠ .idle b) → 2 ≤ (K.prog k).length)
-    (σ : SSh u) : 2 ≤ (shP K σ).length :=
-  two_le_length_shQ h σ (Function.Embedding.refl _)
 
 /-- The gadgets of the shapes other than the injection prepare no magic state. -/
 theorem prepT_notMem_shP (σ : SSh u) (hσ : isInj σ = false) (a : Fin σ.ar × K.A) :

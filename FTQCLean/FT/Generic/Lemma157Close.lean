@@ -28,9 +28,7 @@ locations are those with a fault in their block, and one level of a fault-tolera
 * `Kit.isLocallyBounded_blkBad`: blocks of at most `n` locations have the rate `(1 + p) ^ n - 1`.
 * `Kit.ACircuit.CohClose.of_blkBad`, `Kit.ACircuit.CohClose.compile`: the two steps.
 * `Kit.ACircuit.cohClose_of_isPure`: a circuit with one noiseless run.
-* `Kit.ACircuit.CohClose.statDist_of_hamModel`, `Kit.ACircuit.CohClose.statDist_of_hamNoise`:
-  Hamiltonian noise and a mixed state of the bath; the second for the general model
-  `HamNoise.HamModel` on the data of the circuit.
+* `Kit.ACircuit.CohClose.statDist_of_hamModel`: Hamiltonian noise and a mixed state of the bath.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3, Lemma 15.7, eqs. (15.61)-(15.67), (15.97)-(15.104); Definition 15.2.
@@ -198,20 +196,6 @@ the outcomes in the state `b`, the systems in the input state of the circuit. -/
 noncomputable def _root_.HamNoise.kitInput (C : ACircuit A n B M Out) (b : C.Rec) :
     C.Rec × (B → Lb) → ℂ :=
   fun x => if x.1 = b then C.input x.2 else 0
-
-/-- **Hamiltonian noise in the general model** (Gottesman, Definition 15.2 and Lemma 15.7): if
-every coherent family of the rate `m η` is within `ε` of `τ`, then for every Hamiltonian model on
-the data of the circuit, continuous during each time step, with coupling terms of norm at most `η`
-and at most `m` of them at each location, and every mixed state of the bath, the outcome
-distribution is within `ε` of `τ`. -/
-theorem CohClose.statDist_of_hamNoise {η : ℝ} {m : ℕ} (h : CohClose.{w} C (m * η) τ ε)
-    {H : Type w} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {r : ℕ}
-    {b : C.Rec} {Mh : HamNoise.HamModel (HamNoise.kitData C b) H r} (hM : Mh.IsStepwise)
-    (hη : ∀ a, ∀ x ∈ Set.Icc (0 : ℝ) Mh.steps, ‖Mh.hSB a x‖ ≤ η)
-    (hm : ∀ i, locCount Mh.cloc Mh.steps (some i) ≤ m) {ι : Type} (ρ : BathMixture H ι) :
-    statDist (ρ.law fun h => outDistQ C.readR
-      (Mh.evolution (tensV (HamNoise.kitInput C b) h))) τ ≤ ε :=
-  h.statDist_of_hamModel ⟨b, Mh, hM⟩ hη hm ρ
 
 end ACircuit
 
