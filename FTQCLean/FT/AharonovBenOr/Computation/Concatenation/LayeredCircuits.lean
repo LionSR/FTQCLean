@@ -53,6 +53,47 @@ theorem theorem14_bounded {Y : SetUp T} (hw : Y.Valid) :
   obtain ⟨hc, hm⟩ := hh z hb
   exact ⟨z, hb.reads, hc, hm⟩
 
+/-- **Theorem 14 of Aharonov and Ben-Or for source qudits of any dimension.** Every universal gate
+set `Y` on the letters `T` has a threshold `μ > 0` and a reading rule `R` such that, for every
+alphabet `X` of the source qudits, one encoding `a` of a letter of `X` by `|X|` letters of `T`
+serves all circuits: for every bound `b`, the circuits of any alphabet `K` of gates on `1` to
+`b` qudits of `X` have simulations `z` over `Y`, with polylogarithmic overhead counted against
+the encoded circuit `a.expand u`, which has the events and the time steps of `u`. The input `x`
+is loaded as `a.load x`, the output is read by `R` and decoded letter by letter by `a.read`, and
+the result is within `ε` of the ideal output of `u` under noise of strength at most `μ`. -/
+theorem theorem14_dimensions {Y : SetUp T} (hw : Y.Valid) :
+    ∃ (μ : ℝ) (R : VotingRule T T), 0 < μ ∧ ∀ (X : Ports) [Nonempty X],
+      ∃ a : Adapter X (words X T), ∀ b : ℕ, ∃ C : Launch.Cost,
+      ∀ K : Alphabet X, K.Bounded b →
+      ∀ (J : Type) (A B : Ports) [Nonempty A] [Nonempty B] (u : Net K J A B), u.Timed →
+      ∀ ε : ℝ, 0 < ε →
+        ∃ z : Seam.Panel (alphabet Y) (grid A X) (grid B X),
+          (∃ r, R.Reads r z.read) ∧ C.Holds (a.expand u) z ε ∧
+          (a.expand u).events = u.events ∧ (a.expand u).ticks = u.ticks ∧
+          ∀ (x : Wire A X) (O : Type) [Fintype O] [DecidableEq O] (f : Wire B X → O),
+            (∀ (Ω : Type) [Fintype Ω] (p : FaultRecordLaw z.rows.net.Live Ω),
+              (∀ i, p.rates i ≤ μ) → ∀ d : ∀ F, Ω → z.rows.Strategy F,
+              let out := z.rows.law (a.load x ∘ z.source) (f ∘ a.read ∘ z.read) p d
+              IsProbDist out ∧ variation out (expected u x f) ≤ ε) ∧
+            (∀ η : ℝ, 0 ≤ η → η < μ →
+              ∀ d : PostGate (alphabet Y) z.names, d.Within η →
+              let out := z.rows.net.noisy d.after (density (a.load x ∘ z.source))
+                (f ∘ a.read ∘ z.read)
+              IsProbDist out ∧ variation out (expected u x f) ≤ ε) := by
+  obtain ⟨μ, R, hμ, h⟩ := theorem14_bounded hw
+  have ht : Nontrivial T := (Alphabet.universal_target hw).dimension
+  refine ⟨μ, R, hμ, fun X _ => ?_⟩
+  obtain ⟨a⟩ := TwoBlockSumBoundary.PolynomialFrame.Thirteen.indicator_adapter X T ht
+  refine ⟨a, fun b => ?_⟩
+  obtain ⟨C, hC⟩ := h (b * Fintype.card X)
+  refine ⟨C, fun K hK J A B _ _ u hu ε hε => ?_⟩
+  obtain ⟨z, hr, hc, hp⟩ :=
+    hC _ (a.bounded hK) J (grid A X) (grid B X) (a.expand u) ((a.timed u).mpr hu) ε hε
+  refine ⟨z, hr, hc, a.events u, a.ticks u, fun x O _ _ f => ?_⟩
+  obtain ⟨h₁, h₂⟩ := hp (a.load x) O (f ∘ a.read)
+  rw [a.expected u x f] at h₁ h₂
+  exact ⟨h₁, h₂⟩
+
 /-- All trace-preserving gates on at most `w + 1` wires. -/
 def cells (X : Ports) (w : ℕ) : Alphabet X where
   Symbol := Σ k : Fin (w + 1),
