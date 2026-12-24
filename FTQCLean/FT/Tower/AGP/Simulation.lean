@@ -704,7 +704,8 @@ theorem dif_loc {l : L} {op : Op Q} {s s' : St (FQ Q L) (FL L) (FL L × Bool)}
   constructor
   · -- the words before the error correction
     have key : ∀ k u, outW op k = some u → ∀ p, ∃ δ, syn δ = 0 ∧ y' k p = y k p + δ ∧
-        idl (β l) (fun p q => t'.pic p q) p op k + (if isPrep op = true ∧ p ≠ β l then h' l else 0) =
+        idl (β l) (fun p q => t'.pic p q) p op k +
+          (if isPrep op = true ∧ p ≠ β l then h' l else 0) =
           idl (β l) (fun p q => t.pic p q) p op k +
             (if isPrep op = true ∧ p ≠ β l then h l else 0) + par δ := by
       intro k u hu p
