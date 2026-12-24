@@ -1274,7 +1274,20 @@ with `r W` attempts of acceptance at least `a` and output error at most `ε_f W`
 probability `G W ((1 - a) ^ r W + ε_f W) ≤ ε / 2`. Then below the circuit-level threshold, every
 sufficiently wide polynomial-depth circuit runs with spatial overhead at most `2 κ / R + η` and
 fails with probability at most `ε`: the LDPC part (circuit noise on the extraction circuits)
-and the factory part (independent of it) fail with probability at most `ε / 2` each. -/
+and the factory part (independent of it) fail with probability at most `ε / 2` each.
+
+This is the probabilistic part of the statement. Two facts about the protocol are premises in the
+conclusion and are not derived here from a circuit:
+
+* `Bad`, the failure of the LDPC part, has probability at most `totalFail`;
+* **soundness of the teleported gates**: the protocol fails (`Fail`) only if `Bad` occurs or some
+  gate is served badly by its factories (`ServesBadly`).
+
+The existence of factories of this size and quality (`hfact`, `hN`) is a hypothesis as well.
+Soundness of teleportation is proved in a separate model, with other noise assumptions, in
+`ConstantOverheadTeleport.run_eq_of_good` and
+`ConstantOverheadTeleport.teleported_computation_threshold`; the two are not connected.
+`ConstantOverheadProtocol.constant_overhead_teleported` has neither of the two premises. -/
 theorem constant_overhead_with_factories {F : ConstantOverhead.GoodLDPCFamily}
     [∀ m, DecidableEq (F.Con m)] (T S : ℕ) {C_c : ℝ}
     (hC_c : 0 ≤ C_c) (hcon : ∀ m, (Fintype.card (F.Con m) : ℝ) ≤ C_c * F.n m) {κ : ℕ}
