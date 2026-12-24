@@ -86,8 +86,11 @@ structure IsMatching (E M : Finset (Sym2 V)) : Prop where
   subset : M ⊆ E
   disjoint : ∀ e ∈ M, ∀ f ∈ M, ∀ v, v ∈ e → v ∈ f → e = f
 
-/-- The weight `wt M = ∑_{e ∈ M} w e` of a set of edges. -/
-def weight (w : Sym2 V → ℚ) (M : Finset (Sym2 V)) : ℚ := ∑ e ∈ M, w e
+/-- The weight `wt M = ∑_{e ∈ M} w e` of a set of edges. The algorithm of §17.2.2 computes with
+rational weights; the reductions to matchings of §17.2.1 and §17.2.3 hold over every ordered field
+`𝕜`, for instance for the real log-odds weights of §17.2.3. -/
+def weight {𝕜 : Type*} [AddCommMonoid 𝕜] (w : Sym2 V → 𝕜) (M : Finset (Sym2 V)) : 𝕜 :=
+  ∑ e ∈ M, w e
 
 /-- The vertices matched by `M`. -/
 def cover (M : Finset (Sym2 V)) : Finset V := M.biUnion Sym2.toFinset
@@ -96,7 +99,8 @@ theorem mem_cover {M : Finset (Sym2 V)} {v : V} : v ∈ cover M ↔ ∃ e ∈ M,
   simp [cover, Sym2.mem_toFinset]
 
 /-- A maximum-weight matching. -/
-def IsMaxWeight (E : Finset (Sym2 V)) (w : Sym2 V → ℚ) (M : Finset (Sym2 V)) : Prop :=
+def IsMaxWeight {𝕜 : Type*} [AddCommMonoid 𝕜] [LE 𝕜] (E : Finset (Sym2 V)) (w : Sym2 V → 𝕜)
+    (M : Finset (Sym2 V)) : Prop :=
   IsMatching E M ∧ ∀ M', IsMatching E M' → weight w M' ≤ weight w M
 
 omit [DecidableEq V] in
@@ -291,7 +295,7 @@ theorem triangle_no_vertex_certificate :
 
 /-- The same triangle is certified once the whole odd cycle carries weight one. -/
 theorem triangle_blossom_certificate :
-    IsMaxWeight triangle (fun _ => 1) {s(0, 1)} := by
+    IsMaxWeight triangle (fun _ => (1 : ℚ)) {s(0, 1)} := by
   let d : Dual (Fin 3) := ⟨fun _ => 0, {univ}, fun _ => 1⟩
   have hload : ∀ e, d.load e = 1 := fun e => by
     simp [d, Dual.load, pot, Finset.filter_singleton]
@@ -1381,7 +1385,7 @@ theorem cover_eq_univ_iff {E M : Finset (Sym2 V)} (hE : Loopless E) (h : IsMatch
   exact ⟨fun h => h ▸ card_univ, fun h' => eq_univ_of_card _ h'⟩
 
 omit [Fintype V] [DecidableEq V] in
-theorem weight_sub (C : ℚ) (d : Sym2 V → ℚ) (M : Finset (Sym2 V)) :
+theorem weight_sub {𝕜 : Type*} [CommRing 𝕜] (C : 𝕜) (d : Sym2 V → 𝕜) (M : Finset (Sym2 V)) :
     weight (fun e => C - d e) M = M.card * C - weight d M := by
   simp [weight, sum_sub_distrib, mul_comm]
 
@@ -1392,7 +1396,8 @@ theorem weight_le_card_mul {E M : Finset (Sym2 V)} {d : Sym2 V → ℚ} {D : ℚ
   exact sum_le_card_nsmul _ _ _ fun e he => hdD e (h.subset he)
 
 omit [Fintype V] [DecidableEq V] in
-theorem weight_nonneg {E M : Finset (Sym2 V)} {d : Sym2 V → ℚ} (h : IsMatching E M)
+theorem weight_nonneg {𝕜 : Type*} [AddCommMonoid 𝕜] [PartialOrder 𝕜] [IsOrderedAddMonoid 𝕜]
+    {E M : Finset (Sym2 V)} {d : Sym2 V → 𝕜} (h : IsMatching E M)
     (hd0 : ∀ e ∈ E, 0 ≤ d e) : 0 ≤ weight d M :=
   sum_nonneg fun e he => hd0 e (h.subset he)
 
@@ -1653,33 +1658,39 @@ def boundaryGraph [Fintype D] [DecidableEq D] : Finset (Sym2 (D ⊕ D)) :=
 
 /-- Costs on the corrected boundary graph: defect–defect distances, the distance from a
 defect to the boundary, and zero between two virtual nodes. -/
-def boundaryCostFun (dist : Sym2 D → ℚ) (bdist : D → ℚ) : D ⊕ D → D ⊕ D → ℚ
+def boundaryCostFun {𝕜 : Type*} [Zero 𝕜] (dist : Sym2 D → 𝕜) (bdist : D → 𝕜) :
+    D ⊕ D → D ⊕ D → 𝕜
   | .inl a, .inl b => dist s(a, b)
   | .inl a, .inr _ => bdist a
   | .inr _, .inl b => bdist b
   | .inr _, .inr _ => 0
 
-def boundaryCost (dist : Sym2 D → ℚ) (bdist : D → ℚ) : Sym2 (D ⊕ D) → ℚ :=
+/-- The costs `boundaryCostFun` on unordered pairs. -/
+def boundaryCost {𝕜 : Type*} [Zero 𝕜] (dist : Sym2 D → 𝕜) (bdist : D → 𝕜) :
+    Sym2 (D ⊕ D) → 𝕜 :=
   Sym2.lift ⟨boundaryCostFun dist bdist, fun a b => by
     rcases a with a | a <;> rcases b with b | b <;> simp [boundaryCostFun, Sym2.eq_swap]⟩
 
-@[simp] theorem boundaryCost_inl (dist : Sym2 D → ℚ) (bdist : D → ℚ) (e : Sym2 D) :
+@[simp] theorem boundaryCost_inl {𝕜 : Type*} [Zero 𝕜] (dist : Sym2 D → 𝕜) (bdist : D → 𝕜)
+    (e : Sym2 D) :
     boundaryCost dist bdist (e.map Sum.inl) = dist e := by
   induction e using Sym2.ind with
   | mk a b => rfl
 
-@[simp] theorem boundaryCost_inr (dist : Sym2 D → ℚ) (bdist : D → ℚ) (e : Sym2 D) :
+@[simp] theorem boundaryCost_inr {𝕜 : Type*} [Zero 𝕜] (dist : Sym2 D → 𝕜) (bdist : D → 𝕜)
+    (e : Sym2 D) :
     boundaryCost dist bdist (e.map Sum.inr) = 0 := by
   induction e using Sym2.ind with
   | mk a b => rfl
 
-@[simp] theorem boundaryCost_twin (dist : Sym2 D → ℚ) (bdist : D → ℚ) (u : D) :
+@[simp] theorem boundaryCost_twin {𝕜 : Type*} [Zero 𝕜] (dist : Sym2 D → 𝕜) (bdist : D → 𝕜)
+    (u : D) :
     boundaryCost dist bdist (twin u) = bdist u := rfl
 
 /-- The cost of pairing defects by the matching `P` of the complete defect graph and sending
 every unpaired defect to the boundary. -/
-def pairingCost [Fintype D] [DecidableEq D] (dist : Sym2 D → ℚ) (bdist : D → ℚ)
-    (P : Finset (Sym2 D)) : ℚ :=
+def pairingCost {𝕜 : Type*} [AddCommMonoid 𝕜] [Fintype D] [DecidableEq D] (dist : Sym2 D → 𝕜)
+    (bdist : D → 𝕜) (P : Finset (Sym2 D)) : 𝕜 :=
   weight dist P + ∑ u ∈ univ \ cover P, bdist u
 
 theorem inl_notMem_map_inr {a : D} {e : Sym2 D} : (Sum.inl a : D ⊕ D) ∉ e.map Sum.inr := by
@@ -1769,8 +1780,8 @@ theorem liftPairing_isPerfect [Fintype D] [DecidableEq D] {P : Finset (Sym2 D)}
         Sym2.mem_mk_right _ _⟩
 
 /-- The lift of a pairing costs exactly the pairing cost. -/
-theorem weight_liftPairing [Fintype D] [DecidableEq D] (dist : Sym2 D → ℚ) (bdist : D → ℚ)
-    (P : Finset (Sym2 D)) :
+theorem weight_liftPairing {𝕜 : Type*} [AddCommMonoid 𝕜] [Fintype D] [DecidableEq D]
+    (dist : Sym2 D → 𝕜) (bdist : D → 𝕜) (P : Finset (Sym2 D)) :
     weight (boundaryCost dist bdist) (liftPairing P) = pairingCost dist bdist P := by
   have hinjL : Function.Injective (Sym2.map (Sum.inl : D → D ⊕ D)) :=
     Sym2.map.injective Sum.inl_injective
@@ -1818,7 +1829,8 @@ theorem pullPairing_isMatching [Fintype D] [DecidableEq D] {M : Finset (Sym2 (D 
 
 /-- A perfect matching of the corrected boundary graph costs at least the pairing cost of
 the pairing it induces. -/
-theorem pairingCost_pull_le [Fintype D] [DecidableEq D] {dist : Sym2 D → ℚ} {bdist : D → ℚ}
+theorem pairingCost_pull_le {𝕜 : Type*} [AddCommMonoid 𝕜] [PartialOrder 𝕜]
+    [IsOrderedAddMonoid 𝕜] [Fintype D] [DecidableEq D] {dist : Sym2 D → 𝕜} {bdist : D → 𝕜}
     (hd : ∀ e, 0 ≤ dist e)
     (hb : ∀ u, 0 ≤ bdist u) {M : Finset (Sym2 (D ⊕ D))} (hM : IsPerfect boundaryGraph M) :
     pairingCost dist bdist (pullPairing M) ≤ weight (boundaryCost dist bdist) M := by

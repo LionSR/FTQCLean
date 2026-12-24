@@ -22,26 +22,30 @@ distance `0` (`Edmonds.boundaryGraph`). This file proves the reduction on the co
 for `C` larger than every distance as in the book, and applies it to the surface codes of
 `FTQCLean.Codes.Quantum.BoundedSurfaceCodes`.
 
-Distances are measured by chains: `BoundedSurface.chainDist ends u v` is the least number of
-edges of a chain with boundary `{u, v}`, and `BoundedSurface.roughDist ends R u` the least
-distance from `u` to a vertex of `R`. A pair with no joining chain, or a defect when there is no
-rough boundary, gets the distance `|E| + 1`, which no chain attains.
+Every edge `e` of the graph has a cost `w e ≥ 0` in an ordered field. Distances are measured by
+chains: `BoundedSurface.chainDist ends w u v` is the least cost of a chain with boundary
+`{u, v}`, and `BoundedSurface.roughDist ends w R u` the least distance from `u` to a vertex of `R`.
+A pair with no joining chain, or a defect when there is no rough boundary, gets a distance one
+larger than the cost of all edges, which no chain attains. For the errors of a surface code all
+costs are `1` and distances count edges; the weighted form is the one needed for repeated noisy
+syndrome measurements (§17.2.3, `FTQCLean.Codes.Quantum.SurfaceSpacetimeMatching`).
 
 ## Main results
 
 * `Edmonds.isPerfect_of_isMaxWeight`, `Edmonds.boundary_maxWeight_minPairing_of_lt`: if `C`
   exceeds every distance, a maximum-weight matching of the corrected boundary graph is perfect
   and induces a pairing of the defects of least cost.
-* `BoundedSurface.minWeight`, `BoundedSurface.chainDist`, `BoundedSurface.roughDist`: the
-  distances of §17.2.1; `BoundedSurface.routePairing`: the chain of a pairing, with
-  `BoundedSurface.hammingNorm_routePairing_le`.
+* `BoundedSurface.chainCost`, `BoundedSurface.minWeight`, `BoundedSurface.chainDist`,
+  `BoundedSurface.roughDist`: the distances of §17.2.1; `BoundedSurface.routePairing`: the chain
+  of a pairing, with `BoundedSurface.chainCost_routePairing_le`.
 * `BoundedSurface.Cellulation.exists_pairing_cost_le`: every error pairs up its defects, with
-  each other or with the rough boundaries, at a cost at most its weight.
-* `BoundedSurface.Cellulation.defects_routePairing`: a pairing of cost at most `|E|` routes to a
-  chain with exactly the given defects.
-* `BoundedSurface.Cellulation.decode_via_boundary_maxWeight`: **decoding by maximum-weight
-  matching** gives a chain with the measured defects and least weight among all such chains;
-  `decode_via_boundary_maxWeight_card` with `C = |E| + 2`, `hammingNorm_routePairing_pull`,
+  each other or with the rough boundaries, at a total distance at most its cost.
+* `BoundedSurface.Cellulation.defects_routePairing`: a pairing costing at most as much as all
+  edges routes to a chain with exactly the given defects.
+* `BoundedSurface.Cellulation.decode_weighted_via_boundary_maxWeight`: **decoding by
+  maximum-weight matching** gives a chain with the measured defects and least cost among all such
+  chains; `decode_via_boundary_maxWeight` for unit costs (least Hamming weight),
+  `decode_via_boundary_maxWeight_card` with `C = |E| + 2`, `chainCost_routePairing_pull`,
   `add_mem_C_X_dual_of_defects_eq`, and `decode_dual_via_boundary_maxWeight` for `X` errors and
   smooth boundaries.
 
@@ -135,14 +139,15 @@ theorem isMatching_exchange {M : Finset (Sym2 (D ⊕ D))} (hM : IsMatching bound
 
 /-- If `C` exceeds every distance and every distance to the boundary, a maximum-weight
 matching of the corrected boundary graph with weights `C - d` is perfect. -/
-theorem isPerfect_of_isMaxWeight {dist : Sym2 D → ℚ} {bdist : D → ℚ} {C : ℚ}
+theorem isPerfect_of_isMaxWeight {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    {dist : Sym2 D → 𝕜} {bdist : D → 𝕜} {C : 𝕜}
     (hb : ∀ u, 0 ≤ bdist u) (hdC : ∀ e, dist e < C) (hbC : ∀ u, bdist u < C)
     {M : Finset (Sym2 (D ⊕ D))}
     (hM : IsMaxWeight boundaryGraph (fun e => C - boundaryCost dist bdist e) M) :
     IsPerfect boundaryGraph M := by
   refine ⟨hM.1, ?_⟩
   by_contra hfull
-  set w : Sym2 (D ⊕ D) → ℚ := fun e => C - boundaryCost dist bdist e with hw
+  set w : Sym2 (D ⊕ D) → 𝕜 := fun e => C - boundaryCost dist bdist e with hw
   have gain : ∀ x y, x ∉ cover M → y ∉ cover M → s(x, y) ∈ boundaryGraph →
       0 < w s(x, y) → False := by
     intro x y hx hy hxy hpos
@@ -206,7 +211,8 @@ between two defects and every distance from a defect to the boundary be nonnegat
 smaller than `C`. On the corrected boundary graph with weights `C - d`, every maximum-weight
 matching induces a pairing of the defects of least pairing cost (distances of paired defects
 plus distances of the unpaired defects to the boundary). -/
-theorem boundary_maxWeight_minPairing_of_lt {dist : Sym2 D → ℚ} {bdist : D → ℚ} {C : ℚ}
+theorem boundary_maxWeight_minPairing_of_lt {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] {dist : Sym2 D → 𝕜} {bdist : D → 𝕜} {C : 𝕜}
     (hd : ∀ e, 0 ≤ dist e) (hb : ∀ u, 0 ≤ bdist u)
     (hdC : ∀ e, dist e < C) (hbC : ∀ u, bdist u < C) {M : Finset (Sym2 (D ⊕ D))}
     (hM : IsMaxWeight boundaryGraph (fun e => C - boundaryCost dist bdist e) M)
@@ -233,228 +239,282 @@ namespace BoundedSurface
 
 section Distance
 
-variable {V E : Type*} [DecidableEq V] [Fintype E] (ends : E → V × V)
+variable {V E 𝕜 : Type*} [DecidableEq V] [Fintype E] [Field 𝕜] [LinearOrder 𝕜]
+
+/-- The total cost of the edges of a chain `c`, the edge `e` costing `w e`. -/
+def chainCost (w : E → 𝕜) (c : E → F2) : 𝕜 := ∑ e, if c e = 0 then 0 else w e
+
+omit [LinearOrder 𝕜] in
+@[simp] theorem chainCost_zero (w : E → 𝕜) : chainCost w 0 = 0 := by simp [chainCost]
+
+omit [LinearOrder 𝕜] in
+/-- With unit costs, the cost of a chain is its number of edges. -/
+theorem chainCost_one (c : E → F2) : chainCost (1 : E → 𝕜) c = hammingNorm c := by
+  rw [chainCost, hammingNorm, card_filter, Nat.cast_sum]
+  exact sum_congr rfl fun e _ => by by_cases h : c e = 0 <;> simp [h]
+
+variable (ends : E → V × V) (w : E → 𝕜)
 
 /-- The boundary `{u, v}` does not depend on the order of `u` and `v`. -/
 theorem mark_comm (u v : V) : EndpointPairing.mark u v = EndpointPairing.mark v u :=
   add_comm _ _
 
-/-- If some chain has boundary `s`, some weight is attained by a chain with boundary `s`. -/
-theorem exists_hammingNorm_eq {s : V → F2} (h : ∃ c : E → F2, bd ends c = s) :
-    ∃ n, ∃ c : E → F2, bd ends c = s ∧ hammingNorm c = n :=
-  let ⟨c, hc⟩ := h
-  ⟨_, c, hc, rfl⟩
+/-- If some chain has boundary `s`, one of them has the least cost. -/
+theorem exists_chainCost_min {s : V → F2} (h : ∃ c : E → F2, bd ends c = s) :
+    ∃ c : E → F2, bd ends c = s ∧ ∀ c' : E → F2, bd ends c' = s →
+      chainCost w c ≤ chainCost w c' :=
+  Set.exists_min_image {c | bd ends c = s} (chainCost w) (Set.toFinite _) h
 
 open Classical in
-/-- The least Hamming weight of a chain with boundary `s`, or `|E| + 1` if there is none. -/
-noncomputable def minWeight (s : V → F2) : ℕ :=
-  if h : ∃ c : E → F2, bd ends c = s then Nat.find (exists_hammingNorm_eq ends h)
-  else Fintype.card E + 1
-
-open Classical in
-/-- A chain of least Hamming weight with boundary `s`, or `0` if there is none. -/
+/-- A chain of least cost with boundary `s`, or `0` if there is none. -/
 noncomputable def minChain (s : V → F2) : E → F2 :=
-  if h : ∃ c : E → F2, bd ends c = s then (Nat.find_spec (exists_hammingNorm_eq ends h)).choose
-  else 0
+  if h : ∃ c : E → F2, bd ends c = s then (exists_chainCost_min ends w h).choose else 0
 
-/-- If some chain has boundary `s`, `minChain` has boundary `s` and weight `minWeight`. -/
+open Classical in
+/-- The least cost of a chain with boundary `s`, or one more than the cost of all edges if there
+is none. -/
+noncomputable def minWeight (s : V → F2) : 𝕜 :=
+  if ∃ c : E → F2, bd ends c = s then chainCost w (minChain ends w s) else ∑ e, w e + 1
+
+/-- If some chain has boundary `s`, `minChain` has boundary `s` and cost `minWeight`. -/
 theorem minChain_spec {s : V → F2} (h : ∃ c : E → F2, bd ends c = s) :
-    bd ends (minChain ends s) = s ∧ hammingNorm (minChain ends s) = minWeight ends s := by
+    bd ends (minChain ends w s) = s ∧ chainCost w (minChain ends w s) = minWeight ends w s := by
   classical
-  simp only [minChain, minWeight, dite_eq_left h]
-  exact (Nat.find_spec (exists_hammingNorm_eq ends h)).choose_spec
+  rw [minWeight, ite_eq_left h, minChain, dite_eq_left h]
+  exact ⟨(exists_chainCost_min ends w h).choose_spec.1, rfl⟩
 
-/-- `minWeight` is at most the weight of any chain with the given boundary. -/
+/-- `minWeight` is at most the cost of any chain with the given boundary. -/
 theorem minWeight_le {s : V → F2} {c : E → F2} (hc : bd ends c = s) :
-    minWeight ends s ≤ hammingNorm c := by
+    minWeight ends w s ≤ chainCost w c := by
   classical
-  rw [minWeight, dite_eq_left ⟨c, hc⟩]
-  exact Nat.find_min' _ ⟨c, hc, rfl⟩
+  have h : ∃ c : E → F2, bd ends c = s := ⟨c, hc⟩
+  rw [minWeight, ite_eq_left h, minChain, dite_eq_left h]
+  exact (exists_chainCost_min ends w h).choose_spec.2 c hc
 
-/-- `minWeight` is at most `|E| + 1`. -/
-theorem minWeight_le_card_add_one (s : V → F2) : minWeight ends s ≤ Fintype.card E + 1 := by
-  by_cases h : ∃ c : E → F2, bd ends c = s
-  · obtain ⟨c, hc⟩ := h
-    exact (minWeight_le ends hc).trans (hammingNorm_le_card_fintype.trans (Nat.le_succ _))
-  · classical
-    rw [minWeight, dite_eq_right h]
-
-/-- If `minWeight ≤ |E|`, some chain has boundary `s`. -/
-theorem exists_bd_eq_of_minWeight_le {s : V → F2} (h : minWeight ends s ≤ Fintype.card E) :
-    ∃ c : E → F2, bd ends c = s := by
-  classical
-  by_contra hn
-  rw [minWeight, dite_eq_right hn] at h
-  omega
-
-/-- If `minWeight ≤ |E|`, the chain `minChain` has boundary `s`. -/
-theorem bd_minChain {s : V → F2} (h : minWeight ends s ≤ Fintype.card E) :
-    bd ends (minChain ends s) = s :=
-  (minChain_spec ends (exists_bd_eq_of_minWeight_le ends h)).1
-
-/-- The chain `minChain` weighs at most `minWeight`. -/
-theorem hammingNorm_minChain_le (s : V → F2) :
-    hammingNorm (minChain ends s) ≤ minWeight ends s := by
-  by_cases h : ∃ c : E → F2, bd ends c = s
-  · exact (minChain_spec ends h).2.le
-  · classical
-    rw [minChain, dite_eq_right h, hammingNorm_zero]
-    exact Nat.zero_le _
-
-/-- The distance `d(u, v)` of §17.2.1: the least number of edges of a chain joining `u` and
-`v`, or `|E| + 1` if none exists. -/
-noncomputable def chainDist (u v : V) : ℕ := minWeight ends (EndpointPairing.mark u v)
+/-- The distance `d(u, v)` of §17.2.1 and §17.2.3: the least cost of a chain joining `u` and `v`,
+or one more than the cost of all edges if none exists. -/
+noncomputable def chainDist (u v : V) : 𝕜 := minWeight ends w (EndpointPairing.mark u v)
 
 /-- The distance `d(u, v)` is symmetric. -/
-theorem chainDist_comm (u v : V) : chainDist ends u v = chainDist ends v u := by
+theorem chainDist_comm (u v : V) : chainDist ends w u v = chainDist ends w v u := by
   rw [chainDist, chainDist, mark_comm]
 
-/-- Every distance is at most `|E| + 1`. -/
-theorem chainDist_le_card_add_one (u v : V) : chainDist ends u v ≤ Fintype.card E + 1 :=
-  minWeight_le_card_add_one ends _
-
 open Classical in
-/-- The distance from `u` to the rough boundaries `R`: the least `chainDist ends u r` over
-`r ∈ R`, or `|E| + 1` if `R` is empty. -/
-noncomputable def roughDist (R : Finset V) (u : V) : ℕ :=
-  if h : R.Nonempty then R.inf' h (chainDist ends u) else Fintype.card E + 1
+/-- The distance from `u` to the rough boundaries `R`: the least `chainDist ends w u r` over
+`r ∈ R`, or one more than the cost of all edges if `R` is empty. -/
+noncomputable def roughDist (R : Finset V) (u : V) : 𝕜 :=
+  if h : R.Nonempty then R.inf' h (chainDist ends w u) else ∑ e, w e + 1
 
 open Classical in
 /-- A vertex of `R` closest to `u` (or `u` itself if `R` is empty). -/
 noncomputable def nearestRough (R : Finset V) (u : V) : V :=
-  if h : R.Nonempty then (R.exists_min_image (chainDist ends u) h).choose else u
+  if h : R.Nonempty then (R.exists_min_image (chainDist ends w u) h).choose else u
 
 /-- A nearest rough boundary lies in `R`. -/
-theorem nearestRough_mem {R : Finset V} (h : R.Nonempty) (u : V) : nearestRough ends R u ∈ R := by
+theorem nearestRough_mem {R : Finset V} (h : R.Nonempty) (u : V) :
+    nearestRough ends w R u ∈ R := by
   classical
   rw [nearestRough, dite_eq_left h]
-  exact (R.exists_min_image (chainDist ends u) h).choose_spec.1
+  exact (R.exists_min_image (chainDist ends w u) h).choose_spec.1
 
 /-- The distance to a nearest rough boundary is the distance to the rough boundaries. -/
 theorem chainDist_nearestRough {R : Finset V} (h : R.Nonempty) (u : V) :
-    chainDist ends u (nearestRough ends R u) = roughDist ends R u := by
+    chainDist ends w u (nearestRough ends w R u) = roughDist ends w R u := by
   classical
-  have hs := (R.exists_min_image (chainDist ends u) h).choose_spec
+  have hs := (R.exists_min_image (chainDist ends w u) h).choose_spec
   rw [nearestRough, roughDist, dite_eq_left h, dite_eq_left h]
   exact le_antisymm (le_inf' _ _ hs.2) (inf'_le _ hs.1)
 
 /-- The distance to the rough boundaries is at most the distance to any of them. -/
 theorem roughDist_le {R : Finset V} {u r : V} (hr : r ∈ R) :
-    roughDist ends R u ≤ chainDist ends u r := by
+    roughDist ends w R u ≤ chainDist ends w u r := by
   classical
   rw [roughDist, dite_eq_left ⟨r, hr⟩]
   exact inf'_le _ hr
 
-/-- The distance to the rough boundaries is at most `|E| + 1`. -/
-theorem roughDist_le_card_add_one (R : Finset V) (u : V) :
-    roughDist ends R u ≤ Fintype.card E + 1 := by
-  by_cases h : R.Nonempty
-  · exact (roughDist_le ends (nearestRough_mem ends h u)).trans
-      (chainDist_le_card_add_one ends _ _)
-  · classical
-    rw [roughDist, dite_eq_right h]
+section Nonneg
 
-/-- A distance to the rough boundaries of at most `|E|` forces a rough boundary to exist. -/
+variable [IsStrictOrderedRing 𝕜]
+
+/-- If `minWeight` is at most the cost of all edges, some chain has boundary `s`. -/
+theorem exists_bd_eq_of_minWeight_le {s : V → F2} (h : minWeight ends w s ≤ ∑ e, w e) :
+    ∃ c : E → F2, bd ends c = s := by
+  classical
+  by_contra hn
+  rw [minWeight, ite_eq_right hn] at h
+  linarith
+
+/-- If `minWeight` is at most the cost of all edges, the chain `minChain` has boundary `s`. -/
+theorem bd_minChain {s : V → F2} (h : minWeight ends w s ≤ ∑ e, w e) :
+    bd ends (minChain ends w s) = s :=
+  (minChain_spec ends w (exists_bd_eq_of_minWeight_le ends w h)).1
+
+/-- A distance to the rough boundaries of at most the cost of all edges forces a rough boundary
+to exist. -/
 theorem nonempty_of_roughDist_le {R : Finset V} {u : V}
-    (h : roughDist ends R u ≤ Fintype.card E) : R.Nonempty := by
+    (h : roughDist ends w R u ≤ ∑ e, w e) : R.Nonempty := by
   classical
   by_contra hn
   rw [roughDist, dite_eq_right hn] at h
-  omega
+  linarith
 
-/-- The shortest chain to a nearest rough boundary weighs at most the distance to the rough
-boundaries. -/
-theorem hammingNorm_minChain_nearestRough_le (R : Finset V) (u : V) :
-    hammingNorm (minChain ends (EndpointPairing.mark u (nearestRough ends R u))) ≤
-      roughDist ends R u := by
+variable {w} (hw : ∀ e, 0 ≤ w e)
+include hw
+
+/-- The cost of a chain is at most the cost of all edges. -/
+theorem chainCost_le (c : E → F2) : chainCost w c ≤ ∑ e, w e :=
+  sum_le_sum fun e _ => by split_ifs; exacts [hw e, le_rfl]
+
+theorem chainCost_nonneg (c : E → F2) : 0 ≤ chainCost w c :=
+  sum_nonneg fun e _ => by split_ifs; exacts [le_rfl, hw e]
+
+/-- The cost of a sum of two chains is at most the sum of their costs. -/
+theorem chainCost_add_le (c d : E → F2) :
+    chainCost w (c + d) ≤ chainCost w c + chainCost w d := by
+  rw [chainCost, chainCost, chainCost, ← sum_add_distrib]
+  refine sum_le_sum fun e _ => ?_
+  have := hw e
+  by_cases hc : c e = 0 <;> by_cases hd : d e = 0 <;> simp only [Pi.add_apply, hc, hd] <;>
+    split_ifs <;> simp_all
+
+/-- `minWeight` is at most one more than the cost of all edges. -/
+theorem minWeight_le_sum_add_one (s : V → F2) : minWeight ends w s ≤ ∑ e, w e + 1 := by
+  by_cases h : ∃ c : E → F2, bd ends c = s
+  · obtain ⟨c, hc⟩ := h
+    exact (minWeight_le ends w hc).trans ((chainCost_le hw c).trans (le_add_of_nonneg_right
+      zero_le_one))
+  · classical
+    rw [minWeight, ite_eq_right h]
+
+theorem minWeight_nonneg (s : V → F2) : 0 ≤ minWeight ends w s := by
+  classical
+  rw [minWeight]
+  split_ifs
+  · exact chainCost_nonneg hw _
+  · exact add_nonneg (sum_nonneg fun e _ => hw e) zero_le_one
+
+/-- The chain `minChain` costs at most `minWeight`. -/
+theorem chainCost_minChain_le (s : V → F2) :
+    chainCost w (minChain ends w s) ≤ minWeight ends w s := by
+  by_cases h : ∃ c : E → F2, bd ends c = s
+  · exact (minChain_spec ends w h).2.le
+  · classical
+    rw [minChain, dite_eq_right h, chainCost_zero]
+    exact minWeight_nonneg ends hw s
+
+/-- Every distance is at most one more than the cost of all edges. -/
+theorem chainDist_le_sum_add_one (u v : V) : chainDist ends w u v ≤ ∑ e, w e + 1 :=
+  minWeight_le_sum_add_one ends hw _
+
+/-- The distance to the rough boundaries is at most one more than the cost of all edges. -/
+theorem roughDist_le_sum_add_one (R : Finset V) (u : V) :
+    roughDist ends w R u ≤ ∑ e, w e + 1 := by
   by_cases h : R.Nonempty
-  · rw [← chainDist_nearestRough ends h]
-    exact hammingNorm_minChain_le ends _
+  · exact (roughDist_le ends w (nearestRough_mem ends w h u)).trans
+      (chainDist_le_sum_add_one ends hw _ _)
+  · classical
+    rw [roughDist, dite_eq_right h]
+
+theorem roughDist_nonneg (R : Finset V) (u : V) : 0 ≤ roughDist ends w R u := by
+  by_cases h : R.Nonempty
+  · rw [← chainDist_nearestRough ends w h]
+    exact minWeight_nonneg ends hw _
+  · classical
+    rw [roughDist, dite_eq_right h]
+    exact add_nonneg (sum_nonneg fun e _ => hw e) zero_le_one
+
+/-- The cheapest chain to a nearest rough boundary costs at most the distance to the rough
+boundaries. -/
+theorem chainCost_minChain_nearestRough_le (R : Finset V) (u : V) :
+    chainCost w (minChain ends w (EndpointPairing.mark u (nearestRough ends w R u))) ≤
+      roughDist ends w R u := by
+  by_cases h : R.Nonempty
+  · rw [← chainDist_nearestRough ends w h]
+    exact chainCost_minChain_le ends hw _
   · classical
     rw [nearestRough, dite_eq_right h, EndpointPairing.mark, F2.vec_add_self]
-    refine (hammingNorm_minChain_le ends 0).trans ?_
-    refine (minWeight_le ends (c := 0) ?_).trans ?_
-    · simp
-    · simp
+    refine (chainCost_minChain_le ends hw 0).trans
+      ((minWeight_le ends w (c := 0) (by simp)).trans ?_)
+    rw [chainCost_zero]
+    exact roughDist_nonneg ends hw R u
+
+end Nonneg
 
 end Distance
 
 section Route
 
-variable {V E : Type*} [DecidableEq V] [Fintype E] (ends : E → V × V)
+variable {V E 𝕜 : Type*} [DecidableEq V] [Fintype E] [Field 𝕜] [LinearOrder 𝕜]
+  (ends : E → V × V) (w : E → 𝕜)
 
 /-- The distance between two defects of the defect set `D`, on unordered pairs. -/
-noncomputable def defectDist (D : Finset V) : Sym2 {v // v ∈ D} → ℚ :=
-  Sym2.lift ⟨fun a b => (chainDist ends a.val b.val : ℚ), fun a b => by
-    dsimp only; rw [chainDist_comm]⟩
+noncomputable def defectDist (D : Finset V) : Sym2 {v // v ∈ D} → 𝕜 :=
+  Sym2.lift ⟨fun a b => chainDist ends w a.val b.val, fun _ _ => chainDist_comm ends w _ _⟩
 
 /-- The distance of the pair `s(a, b)` is `d(a, b)`. -/
 @[simp] theorem defectDist_mk (D : Finset V) (a b : {v // v ∈ D}) :
-    defectDist ends D s(a, b) = chainDist ends a.val b.val := rfl
+    defectDist ends w D s(a, b) = chainDist ends w a.val b.val := rfl
 
 /-- The distance from a defect of `D` to the rough boundaries `R`. -/
-noncomputable def defectRoughDist (R D : Finset V) (a : {v // v ∈ D}) : ℚ :=
-  roughDist ends R a.val
+noncomputable def defectRoughDist (R D : Finset V) (a : {v // v ∈ D}) : 𝕜 :=
+  roughDist ends w R a.val
+
+/-- A cheapest chain joining the two defects of a pair. -/
+noncomputable def pairChain (D : Finset V) : Sym2 {v // v ∈ D} → E → F2 :=
+  Sym2.lift ⟨fun a b => minChain ends w (EndpointPairing.mark a.val b.val), fun a b => by
+    dsimp only; rw [mark_comm]⟩
+
+/-- The chain of the pair `s(a, b)` is a cheapest chain with boundary `{a, b}`. -/
+@[simp] theorem pairChain_mk (D : Finset V) (a b : {v // v ∈ D}) :
+    pairChain ends w D s(a, b) = minChain ends w (EndpointPairing.mark a.val b.val) := rfl
+
+/-- **The chain of a pairing.** The sum of a cheapest chain joining the two defects of each
+pair of `P`, and of a cheapest chain from each defect not covered by `P` to a nearest rough
+boundary. -/
+noncomputable def routePairing (R D : Finset V) (P : Finset (Sym2 {v // v ∈ D})) : E → F2 :=
+  ∑ e ∈ P, pairChain ends w D e +
+    ∑ a ∈ univ \ cover P,
+      minChain ends w (EndpointPairing.mark a.val (nearestRough ends w R a.val))
+
+variable [IsStrictOrderedRing 𝕜] {w} (hw : ∀ e, 0 ≤ w e)
+include hw
 
 /-- Distances between defects are nonnegative. -/
-theorem defectDist_nonneg (D : Finset V) (e : Sym2 {v // v ∈ D}) : 0 ≤ defectDist ends D e := by
+theorem defectDist_nonneg (D : Finset V) (e : Sym2 {v // v ∈ D}) : 0 ≤ defectDist ends w D e := by
   induction e using Sym2.ind with
-  | mk a b => exact Nat.cast_nonneg _
+  | mk a b => exact minWeight_nonneg ends hw _
 
 /-- Distances from defects to the rough boundaries are nonnegative. -/
 theorem defectRoughDist_nonneg (R D : Finset V) (a : {v // v ∈ D}) :
-    0 ≤ defectRoughDist ends R D a :=
-  Nat.cast_nonneg _
+    0 ≤ defectRoughDist ends w R D a :=
+  roughDist_nonneg ends hw R _
 
-/-- A shortest chain joining the two defects of a pair. -/
-noncomputable def pairChain (D : Finset V) : Sym2 {v // v ∈ D} → E → F2 :=
-  Sym2.lift ⟨fun a b => minChain ends (EndpointPairing.mark a.val b.val), fun a b => by
-    dsimp only; rw [mark_comm]⟩
-
-/-- The chain of the pair `s(a, b)` is a shortest chain with boundary `{a, b}`. -/
-@[simp] theorem pairChain_mk (D : Finset V) (a b : {v // v ∈ D}) :
-    pairChain ends D s(a, b) = minChain ends (EndpointPairing.mark a.val b.val) := rfl
-
-/-- The chain of a pair weighs at most the distance of the pair. -/
-theorem hammingNorm_pairChain_le (D : Finset V) (e : Sym2 {v // v ∈ D}) :
-    (hammingNorm (pairChain ends D e) : ℚ) ≤ defectDist ends D e := by
+/-- The chain of a pair costs at most the distance of the pair. -/
+theorem chainCost_pairChain_le (D : Finset V) (e : Sym2 {v // v ∈ D}) :
+    chainCost w (pairChain ends w D e) ≤ defectDist ends w D e := by
   induction e using Sym2.ind with
-  | mk a b =>
-    rw [pairChain_mk, defectDist_mk]
-    exact_mod_cast hammingNorm_minChain_le ends _
+  | mk a b => exact chainCost_minChain_le ends hw _
 
-/-- **The chain of a pairing.** The sum of a shortest chain joining the two defects of each
-pair of `P`, and of a shortest chain from each defect not covered by `P` to a nearest rough
-boundary. -/
-noncomputable def routePairing (R D : Finset V) (P : Finset (Sym2 {v // v ∈ D})) : E → F2 :=
-  ∑ e ∈ P, pairChain ends D e +
-    ∑ a ∈ univ \ cover P, minChain ends (EndpointPairing.mark a.val (nearestRough ends R a.val))
-
-/-- The weight of a sum of chains is at most the sum of their weights. -/
-theorem hammingNorm_sum_le {ι : Type*} (s : Finset ι) (f : ι → E → F2) :
-    hammingNorm (∑ i ∈ s, f i) ≤ ∑ i ∈ s, hammingNorm (f i) := by
+/-- The cost of a sum of chains is at most the sum of their costs. -/
+theorem chainCost_sum_le {ι : Type*} (s : Finset ι) (f : ι → E → F2) :
+    chainCost w (∑ i ∈ s, f i) ≤ ∑ i ∈ s, chainCost w (f i) := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
   | insert i s hi ih =>
     rw [sum_insert hi, sum_insert hi]
-    exact (hammingNorm_add_le _ _).trans (Nat.add_le_add_left ih _)
+    exact (chainCost_add_le hw _ _).trans (add_le_add_right ih _)
 
-/-- The chain of a pairing weighs at most the pairing cost. -/
-theorem hammingNorm_routePairing_le (R D : Finset V) (P : Finset (Sym2 {v // v ∈ D})) :
-    (hammingNorm (routePairing ends R D P) : ℚ) ≤
-      pairingCost (defectDist ends D) (defectRoughDist ends R D) P := by
-  have h := (hammingNorm_add_le _ _).trans (Nat.add_le_add (hammingNorm_sum_le P
-    (pairChain ends D)) (hammingNorm_sum_le (univ \ cover P)
-      fun a => minChain ends (EndpointPairing.mark a.val (nearestRough ends R a.val))))
-  rw [routePairing]
-  refine (Nat.cast_le.mpr h).trans ?_
-  push_cast
-  rw [pairingCost, weight]
-  gcongr with e _ a _
-  · exact hammingNorm_pairChain_le ends D e
-  · rw [defectRoughDist]
-    exact_mod_cast hammingNorm_minChain_nearestRough_le ends R a.val
+/-- The chain of a pairing costs at most the pairing cost. -/
+theorem chainCost_routePairing_le (R D : Finset V) (P : Finset (Sym2 {v // v ∈ D})) :
+    chainCost w (routePairing ends w R D P) ≤
+      pairingCost (defectDist ends w D) (defectRoughDist ends w R D) P := by
+  rw [routePairing, pairingCost, weight]
+  refine (chainCost_add_le hw _ _).trans (add_le_add ?_ ?_)
+  · exact (chainCost_sum_le hw _ _).trans
+      (sum_le_sum fun e _ => chainCost_pairChain_le ends hw D e)
+  · exact (chainCost_sum_le hw _ _).trans
+      (sum_le_sum fun a _ => chainCost_minChain_nearestRough_le ends hw R a.val)
 
 end Route
 
@@ -505,9 +565,9 @@ theorem exists_subtype_matching {D : Finset V} {P : Finset (Sym2 V)}
 end Restrict
 
 /-- The distance `chainDist` on unordered pairs of vertices. -/
-noncomputable def vertexDist {V E : Type*} [DecidableEq V] [Fintype E] (ends : E → V × V) :
-    Sym2 V → ℕ :=
-  Sym2.lift ⟨chainDist ends, chainDist_comm ends⟩
+noncomputable def vertexDist {V E 𝕜 : Type*} [DecidableEq V] [Fintype E] [Field 𝕜]
+    [LinearOrder 𝕜] (ends : E → V × V) (w : E → 𝕜) : Sym2 V → 𝕜 :=
+  Sym2.lift ⟨chainDist ends w, chainDist_comm ends w⟩
 
 /-- A binary vector is the indicator of its support. -/
 theorem eq_indicator_support {E : Type*} [Fintype E] [DecidableEq E] (z : E → F2) :
@@ -523,10 +583,21 @@ theorem indicator_add_indicator_of_subset {E : Type*} [DecidableEq E] {C T : Fin
   · simp [indicator, hC, h hC, F2.add_self]
   · by_cases hT : e ∈ T <;> simp [indicator, hC, hT]
 
+/-- Removing from a chain `z` some of its edges `C` lowers its cost by the cost of `C`. -/
+theorem chainCost_add_indicator {E 𝕜 : Type*} [Fintype E] [DecidableEq E] [Field 𝕜] (w : E → 𝕜)
+    {z : E → F2} {C : Finset E} (h : ∀ e ∈ C, z e ≠ 0) :
+    chainCost w (z + indicator C) + chainCost w (indicator C) = chainCost w z := by
+  rw [chainCost, chainCost, chainCost, ← sum_add_distrib]
+  refine sum_congr rfl fun e _ => ?_
+  by_cases hC : e ∈ C
+  · simp [indicator, hC, F2.eq_one_of_ne_zero (h e hC), F2.add_self]
+  · simp [indicator, hC]
+
 namespace Cellulation
 
 variable {V E F : Type*} [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq F]
-  (K : Cellulation V E F) {R : Finset V}
+  {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] (K : Cellulation V E F)
+  {R : Finset V} {w : E → 𝕜}
 
 /-- A chain joining two defects `u ≠ v` off the rough boundaries removes both defects. -/
 theorem defects_add_of_bd_eq_mark_of_mem (z c : E → F2) {u v : V} (huv : u ≠ v)
@@ -549,22 +620,22 @@ theorem defects_add_of_bd_eq_mark_of_mem (z c : E → F2) {u v : V} (huv : u ≠
 /-- **Every error pairs up its defects** (§17.2.1, on vertices). For every chain `z` there is
 a matching `P` of the complete graph on the vertices, covering only defects of `z`, such that
 the distances of the pairs of `P` plus the distances of the other defects to the rough
-boundaries add up to at most the weight of `z`. -/
-theorem exists_vertexPairing (z : E → F2) :
+boundaries add up to at most the cost of `z`. -/
+theorem exists_vertexPairing (hw : ∀ e, 0 ≤ w e) (z : E → F2) :
     ∃ P : Finset (Sym2 V), IsMatching completeEdges P ∧ cover P ⊆ K.defects R z ∧
-      ∑ e ∈ P, vertexDist K.ends e + ∑ u ∈ K.defects R z \ cover P, roughDist K.ends R u ≤
-        hammingNorm z := by
+      ∑ e ∈ P, vertexDist K.ends w e + ∑ u ∈ K.defects R z \ cover P, roughDist K.ends w R u ≤
+        chainCost w z := by
   suffices h : ∀ n, ∀ z : E → F2, hammingNorm z = n → ∃ P : Finset (Sym2 V),
       IsMatching completeEdges P ∧ cover P ⊆ K.defects R z ∧
-      ∑ e ∈ P, vertexDist K.ends e + ∑ u ∈ K.defects R z \ cover P, roughDist K.ends R u ≤
-        hammingNorm z from h _ z rfl
+      ∑ e ∈ P, vertexDist K.ends w e + ∑ u ∈ K.defects R z \ cover P, roughDist K.ends w R u ≤
+        chainCost w z from h _ z rfl
   classical
   intro n
   induction n using Nat.strong_induction_on with
   | _ n ih =>
   intro z hzn
   by_cases hD : K.defects R z = ∅
-  · exact ⟨∅, IsMatching.empty _, by simp [cover], by simp [hD]⟩
+  · exact ⟨∅, IsMatching.empty _, by simp [cover], by simpa [hD] using chainCost_nonneg hw z⟩
   obtain ⟨u, hu⟩ := ne_empty_iff_nonempty.mp hD
   have hu' := (K.mem_defects R).1 hu
   set T := univ.filter fun e => z e ≠ 0 with hT
@@ -587,8 +658,9 @@ theorem exists_vertexPairing (z : E → F2) :
   have hz'n : hammingNorm (z + indicator C) = T.card - C.card := by
     rw [hz'eq, hammingNorm_indicator, card_sdiff_of_subset hCT]
   have hbdC : bd K.ends (indicator C) = EndpointPairing.mark u v := bd_indicator_of_isPath K.ends hC
-  have hdist : chainDist K.ends u v ≤ C.card :=
-    (minWeight_le K.ends hbdC).trans_eq (hammingNorm_indicator C)
+  have hdist : chainDist K.ends w u v ≤ chainCost w (indicator C) := minWeight_le K.ends w hbdC
+  have hcost : chainCost w (z + indicator C) + chainCost w (indicator C) = chainCost w z :=
+    chainCost_add_indicator w fun e he => (mem_filter.mp (hCT he)).2
   obtain ⟨P', hP', hcov', hcost'⟩ := ih _ (by omega) (z + indicator C) hz'n
   by_cases hvR : v ∈ R
   · have hdef : K.defects R (z + indicator C) = (K.defects R z).erase u := by
@@ -606,8 +678,8 @@ theorem exists_vertexPairing (z : E → F2) :
       · subst hwu; simp [hu, huP]
       · simp [hwu]
     rw [hset, sum_insert (by simp)]
-    have hr := (roughDist_le K.ends hvR (u := u)).trans hdist
-    omega
+    have hr := (roughDist_le K.ends w hvR (u := u)).trans hdist
+    linarith
   · have hvD : v ∈ K.defects R z := (K.mem_defects R).2 ⟨hvR, hv⟩
     rw [K.defects_add_of_bd_eq_mark_of_mem z _ (Ne.symm hvu) hu hvD hbdC] at hcov' hcost'
     have huP : u ∉ cover P' := fun h => by simpa using (mem_sdiff.mp (hcov' h)).2
@@ -624,27 +696,28 @@ theorem exists_vertexPairing (z : E → F2) :
         simp only [mem_sdiff, mem_insert, mem_singleton]
         tauto
       rw [sum_insert hnot, hset]
-      have : vertexDist K.ends s(u, v) = chainDist K.ends u v := rfl
-      omega
+      have : vertexDist K.ends w s(u, v) = chainDist K.ends w u v := rfl
+      rw [this]
+      linarith
 
 /-- **Every error pairs up its defects** (§17.2.1, p. 336). The defects `D` of a `Z` error `z`
 can be paired with each other or sent to the rough boundaries at a total distance at most the
-weight of `z`. -/
-theorem exists_pairing_cost_le {z : E → F2} {D : Finset V}
+cost of `z`. -/
+theorem exists_pairing_cost_le (hw : ∀ e, 0 ≤ w e) {z : E → F2} {D : Finset V}
     (hz : K.defects R z = D) :
     ∃ P : Finset (Sym2 {v // v ∈ D}), IsMatching completeEdges P ∧
-      pairingCost (defectDist K.ends D) (defectRoughDist K.ends R D) P ≤ hammingNorm z := by
-  obtain ⟨P, hP, hcov, hcost⟩ := K.exists_vertexPairing (R := R) z
+      pairingCost (defectDist K.ends w D) (defectRoughDist K.ends w R D) P ≤ chainCost w z := by
+  obtain ⟨P, hP, hcov, hcost⟩ := K.exists_vertexPairing (R := R) hw z
   rw [hz] at hcov hcost
   obtain ⟨Q, hQ, himage, hcovQ⟩ := exists_subtype_matching hP hcov
   refine ⟨Q, hQ, ?_⟩
-  have h1 : weight (defectDist K.ends D) Q = ∑ e ∈ P, (vertexDist K.ends e : ℚ) := by
+  have h1 : weight (defectDist K.ends w D) Q = ∑ e ∈ P, vertexDist K.ends w e := by
     rw [← himage, sum_image (Sym2.map.injective Subtype.val_injective).injOn, weight]
     refine sum_congr rfl fun e _ => ?_
     induction e using Sym2.ind with
     | mk a b => rfl
-  have h2 : ∑ a ∈ univ \ cover Q, defectRoughDist K.ends R D a =
-      ∑ u ∈ D \ cover P, (roughDist K.ends R u : ℚ) := by
+  have h2 : ∑ a ∈ univ \ cover Q, defectRoughDist K.ends w R D a =
+      ∑ u ∈ D \ cover P, roughDist K.ends w R u := by
     have : (univ \ cover Q).map (Function.Embedding.subtype _) = D \ cover P := by
       ext u
       simp only [mem_map, mem_sdiff, mem_univ, true_and, Function.Embedding.coe_subtype]
@@ -656,7 +729,7 @@ theorem exists_pairing_cost_le {z : E → F2} {D : Finset V}
     rw [← this, sum_map]
     rfl
   rw [pairingCost, h1, h2]
-  exact_mod_cast hcost
+  exact hcost
 
 omit [Fintype V] in
 /-- Summing the point masses of the elements of `D` gives the indicator of `D`. -/
@@ -669,29 +742,29 @@ theorem sum_single_subtype (D : Finset V) (v : V) :
     exact sum_eq_zero fun a _ => Pi.single_eq_of_ne (by rintro rfl; exact hv a.property) _
 
 /-- **A cheap pairing routes to a chain with the given defects.** If a pairing of the defects
-`D` (off the rough boundaries) costs at most the number of edges, every pair and every unpaired
-defect is joined by an actual chain, and the chain of the pairing has exactly the defects
-`D`. -/
-theorem defects_routePairing {D : Finset V} (hD : Disjoint D R)
+`D` (off the rough boundaries) costs at most as much as all edges together, every pair and every
+unpaired defect is joined by an actual chain, and the chain of the pairing has exactly the
+defects `D`. -/
+theorem defects_routePairing (hw : ∀ e, 0 ≤ w e) {D : Finset V} (hD : Disjoint D R)
     {P : Finset (Sym2 {v // v ∈ D})} (hP : IsMatching completeEdges P)
-    (hcost : pairingCost (defectDist K.ends D) (defectRoughDist K.ends R D) P ≤
-      Fintype.card E) :
-    K.defects R (routePairing K.ends R D P) = D := by
+    (hcost : pairingCost (defectDist K.ends w D) (defectRoughDist K.ends w R D) P ≤
+      ∑ e, w e) :
+    K.defects R (routePairing K.ends w R D P) = D := by
   classical
-  have hw := weight_nonneg (d := defectDist K.ends D) hP
-    (fun e _ => defectDist_nonneg K.ends D e)
-  have hr : 0 ≤ ∑ a ∈ univ \ cover P, defectRoughDist K.ends R D a :=
-    sum_nonneg fun a _ => defectRoughDist_nonneg _ _ _ _
+  have hP0 := weight_nonneg (d := defectDist K.ends w D) hP
+    (fun e _ => defectDist_nonneg K.ends hw D e)
+  have hr : 0 ≤ ∑ a ∈ univ \ cover P, defectRoughDist K.ends w R D a :=
+    sum_nonneg fun a _ => defectRoughDist_nonneg _ hw _ _ _
   rw [pairingCost] at hcost
-  have hpair : ∀ e ∈ P, defectDist K.ends D e ≤ Fintype.card E := fun e he =>
-    (single_le_sum (fun e _ => defectDist_nonneg K.ends D e) he).trans
+  have hpair : ∀ e ∈ P, defectDist K.ends w D e ≤ ∑ e, w e := fun e he =>
+    (single_le_sum (fun e _ => defectDist_nonneg K.ends hw D e) he).trans
       (by rw [← weight]; linarith)
-  have hrough : ∀ a ∈ univ \ cover P, defectRoughDist K.ends R D a ≤ Fintype.card E :=
-    fun a ha => (single_le_sum (fun a _ => defectRoughDist_nonneg K.ends R D a) ha).trans
+  have hrough : ∀ a ∈ univ \ cover P, defectRoughDist K.ends w R D a ≤ ∑ e, w e :=
+    fun a ha => (single_le_sum (fun a _ => defectRoughDist_nonneg K.ends hw R D a) ha).trans
       (by linarith)
   set g : {v // v ∈ D} → V → F2 := fun a => Pi.single a.val 1 with hg
   have hpairbd : ∀ e ∈ P, ∀ v ∉ R,
-      bd K.ends (pairChain K.ends D e) v = ∑ x ∈ e.toFinset, g x v := by
+      bd K.ends (pairChain K.ends w D e) v = ∑ x ∈ e.toFinset, g x v := by
     intro e he v _
     have hdiag := (mem_filter.mp (hP.subset he)).2
     have hle := hpair e he
@@ -699,31 +772,29 @@ theorem defects_routePairing {D : Finset V} (hD : Disjoint D R)
     | mk a b =>
       have hab : a ≠ b := by simpa using hdiag
       rw [defectDist_mk] at hle
-      rw [pairChain_mk, bd_minChain K.ends (by exact_mod_cast hle), Sym2.toFinset_mk_eq,
+      rw [pairChain_mk, bd_minChain K.ends w hle, Sym2.toFinset_mk_eq,
         sum_pair hab]
       rfl
   have hroughbd : ∀ a ∈ univ \ cover P, ∀ v ∉ R,
-      bd K.ends (minChain K.ends (EndpointPairing.mark a.val (nearestRough K.ends R a.val))) v =
-        g a v := by
+      bd K.ends (minChain K.ends w (EndpointPairing.mark a.val
+        (nearestRough K.ends w R a.val))) v = g a v := by
     intro a ha v hv
-    have hle : roughDist K.ends R a.val ≤ Fintype.card E := by
-      have := hrough a ha
-      rw [defectRoughDist] at this
-      exact_mod_cast this
-    have hne := nonempty_of_roughDist_le K.ends hle
-    rw [← chainDist_nearestRough K.ends hne] at hle
-    have hvn : v ≠ nearestRough K.ends R a.val := by
+    have hle : roughDist K.ends w R a.val ≤ ∑ e, w e := hrough a ha
+    have hne := nonempty_of_roughDist_le K.ends w hle
+    rw [← chainDist_nearestRough K.ends w hne] at hle
+    have hvn : v ≠ nearestRough K.ends w R a.val := by
       rintro rfl
-      exact hv (nearestRough_mem K.ends hne a.val)
-    rw [bd_minChain K.ends hle, EndpointPairing.mark, Pi.add_apply, Pi.single_eq_of_ne hvn,
+      exact hv (nearestRough_mem K.ends w hne a.val)
+    rw [bd_minChain K.ends w hle, EndpointPairing.mark, Pi.add_apply, Pi.single_eq_of_ne hvn,
       add_zero]
-  have htotal : ∀ v ∉ R, bd K.ends (routePairing K.ends R D P) v = ∑ a, g a v := by
+  have htotal : ∀ v ∉ R, bd K.ends (routePairing K.ends w R D P) v = ∑ a, g a v := by
     intro v hv
-    have e1 : bd K.ends (∑ e ∈ P, pairChain K.ends D e) v = ∑ x ∈ cover P, g x v := by
+    have e1 : bd K.ends (∑ e ∈ P, pairChain K.ends w D e) v = ∑ x ∈ cover P, g x v := by
       rw [bd, mulVec_sum, Finset.sum_apply, cover, sum_biUnion hP.pairwiseDisjoint]
       exact sum_congr rfl fun e he => hpairbd e he v hv
     have e2 : bd K.ends (∑ a ∈ univ \ cover P,
-        minChain K.ends (EndpointPairing.mark a.val (nearestRough K.ends R a.val))) v =
+        minChain K.ends w (EndpointPairing.mark a.val
+          (nearestRough K.ends w R a.val))) v =
         ∑ x ∈ univ \ cover P, g x v := by
       rw [bd, mulVec_sum, Finset.sum_apply]
       exact sum_congr rfl fun a ha => hroughbd a ha v hv
@@ -737,81 +808,105 @@ theorem defects_routePairing {D : Finset V} (hD : Disjoint D R)
   · rw [htotal v hvR, hg, sum_single_subtype]
     by_cases hvD : v ∈ D <;> simp [hvR, hvD]
 
-/-- The pairing read off a maximum-weight matching costs at most the weight of any chain with
-the same defects. -/
-theorem pairingCost_pull_le_hammingNorm {D : Finset V} {C : ℚ}
-    (hC : ∀ e, defectDist K.ends D e < C) (hCb : ∀ a, defectRoughDist K.ends R D a < C)
+/-- The pairing read off a maximum-weight matching costs at most as much as any chain with the
+same defects. -/
+theorem pairingCost_pull_le_chainCost (hw : ∀ e, 0 ≤ w e) {D : Finset V} {C : 𝕜}
+    (hC : ∀ e, defectDist K.ends w D e < C) (hCb : ∀ a, defectRoughDist K.ends w R D a < C)
     {M : Finset (Sym2 ({v // v ∈ D} ⊕ {v // v ∈ D}))}
     (hM : IsMaxWeight boundaryGraph
-      (fun e => C - boundaryCost (defectDist K.ends D) (defectRoughDist K.ends R D) e) M)
+      (fun e => C - boundaryCost (defectDist K.ends w D) (defectRoughDist K.ends w R D) e) M)
     {z' : E → F2} (hz' : K.defects R z' = D) :
-    pairingCost (defectDist K.ends D) (defectRoughDist K.ends R D) (pullPairing M) ≤
-      hammingNorm z' := by
-  obtain ⟨P, hP, hc⟩ := K.exists_pairing_cost_le hz'
-  exact (boundary_maxWeight_minPairing_of_lt (defectDist_nonneg K.ends D)
-    (defectRoughDist_nonneg K.ends R D) hC hCb hM P hP).trans hc
+    pairingCost (defectDist K.ends w D) (defectRoughDist K.ends w R D) (pullPairing M) ≤
+      chainCost w z' := by
+  obtain ⟨P, hP, hc⟩ := K.exists_pairing_cost_le hw hz'
+  exact (boundary_maxWeight_minPairing_of_lt (defectDist_nonneg K.ends hw D)
+    (defectRoughDist_nonneg K.ends hw R D) hC hCb hM P hP).trans hc
+
+/-- **Decoding by maximum-weight matching with weighted edges** (§17.2.1 and §17.2.3). Let every
+edge `e` of the graph have a cost `w e ≥ 0`, and let `D` be the defects of a chain `z`. Build the
+graph with the defects and one virtual boundary node per defect, with weights `C` minus the
+distance between two defects, `C` minus the distance from a defect to the nearest boundary on the
+edge joining a defect to its virtual node, and `C` between two virtual nodes, where distances are
+least costs of joining chains and `C` exceeds all of them. Routing the pairs of any maximum-weight
+matching, and sending the other defects to their nearest boundaries, gives a chain with exactly
+the defects `D` and least cost among all chains with these defects. The unweighted case is
+`decode_via_boundary_maxWeight`. -/
+theorem decode_weighted_via_boundary_maxWeight (hw : ∀ e, 0 ≤ w e) {z : E → F2} {D : Finset V}
+    (hz : K.defects R z = D) {C : 𝕜} (hC : ∀ e, defectDist K.ends w D e < C)
+    (hCb : ∀ a, defectRoughDist K.ends w R D a < C)
+    {M : Finset (Sym2 ({v // v ∈ D} ⊕ {v // v ∈ D}))}
+    (hM : IsMaxWeight boundaryGraph
+      (fun e => C - boundaryCost (defectDist K.ends w D) (defectRoughDist K.ends w R D) e) M) :
+    K.defects R (routePairing K.ends w R D (pullPairing M)) = D ∧
+      ∀ z' : E → F2, K.defects R z' = D →
+        chainCost w (routePairing K.ends w R D (pullPairing M)) ≤ chainCost w z' := by
+  have hDR : Disjoint D R := by
+    subst hz
+    exact disjoint_left.mpr fun v hv => ((K.mem_defects R).1 hv).1
+  exact ⟨K.defects_routePairing hw hDR (pullPairing_isMatching hM.1)
+      ((K.pairingCost_pull_le_chainCost hw hC hCb hM hz).trans (chainCost_le hw z)),
+    fun z' hz' => (chainCost_routePairing_le K.ends hw R D _).trans
+      (K.pairingCost_pull_le_chainCost hw hC hCb hM hz')⟩
+
+/-- The decoded chain costs exactly the least pairing cost. -/
+theorem chainCost_routePairing_pull (hw : ∀ e, 0 ≤ w e) {z : E → F2} {D : Finset V}
+    (hz : K.defects R z = D) {C : 𝕜} (hC : ∀ e, defectDist K.ends w D e < C)
+    (hCb : ∀ a, defectRoughDist K.ends w R D a < C)
+    {M : Finset (Sym2 ({v // v ∈ D} ⊕ {v // v ∈ D}))}
+    (hM : IsMaxWeight boundaryGraph
+      (fun e => C - boundaryCost (defectDist K.ends w D) (defectRoughDist K.ends w R D) e) M) :
+    chainCost w (routePairing K.ends w R D (pullPairing M)) =
+      pairingCost (defectDist K.ends w D) (defectRoughDist K.ends w R D) (pullPairing M) :=
+  le_antisymm (chainCost_routePairing_le K.ends hw R D _)
+    (K.pairingCost_pull_le_chainCost hw hC hCb hM
+      (K.decode_weighted_via_boundary_maxWeight hw hz hC hCb hM).1)
 
 /-- **Decoding a surface code with boundaries by maximum-weight matching** (§17.2.1,
 pp. 336–337, Fig. 17.14). Let `D` be the primal defects of a `Z` error `z`. Build the graph
 with the defects and one virtual boundary node per defect, with weights `C` minus the distance
 between two defects, `C` minus the distance from a defect to the nearest rough boundary on the
 edge joining a defect to its virtual node, and `C` between two virtual nodes, where `C`
-exceeds every distance. Routing the pairs of any maximum-weight matching, and sending the
-other defects to their nearest rough boundaries, gives a chain with exactly the defects `D`
-and least weight among all chains with these defects.
+exceeds every distance and distances count edges (unit costs). Routing the pairs of any
+maximum-weight matching, and sending the other defects to their nearest rough boundaries, gives a
+chain with exactly the defects `D` and least weight among all chains with these defects.
 
 **Book erratum:** in the graph as printed each virtual node is joined only to its own defect.
 Then a maximum-weight matching may send two nearby defects to a distant boundary instead of
 pairing them (`Edmonds.book_boundary_graph_fails`). The virtual nodes must also be joined to
 each other, at distance `0` (`Edmonds.boundaryGraph`). -/
 theorem decode_via_boundary_maxWeight {z : E → F2} {D : Finset V} (hz : K.defects R z = D)
-    {C : ℚ} (hC : ∀ e, defectDist K.ends D e < C)
-    (hCb : ∀ a, defectRoughDist K.ends R D a < C)
+    {C : ℚ} (hC : ∀ e, defectDist K.ends 1 D e < C)
+    (hCb : ∀ a, defectRoughDist K.ends 1 R D a < C)
     {M : Finset (Sym2 ({v // v ∈ D} ⊕ {v // v ∈ D}))}
     (hM : IsMaxWeight boundaryGraph
-      (fun e => C - boundaryCost (defectDist K.ends D) (defectRoughDist K.ends R D) e) M) :
-    K.defects R (routePairing K.ends R D (pullPairing M)) = D ∧
+      (fun e => C - boundaryCost (defectDist K.ends 1 D) (defectRoughDist K.ends 1 R D) e) M) :
+    K.defects R (routePairing K.ends (1 : E → ℚ) R D (pullPairing M)) = D ∧
       ∀ z' : E → F2, K.defects R z' = D →
-        hammingNorm (routePairing K.ends R D (pullPairing M)) ≤ hammingNorm z' := by
-  have hDR : Disjoint D R := by
-    subst hz
-    exact disjoint_left.mpr fun v hv => ((K.mem_defects R).1 hv).1
-  refine ⟨K.defects_routePairing hDR (pullPairing_isMatching hM.1) ?_, fun z' hz' => ?_⟩
-  · exact (K.pairingCost_pull_le_hammingNorm hC hCb hM hz).trans
-      (by exact_mod_cast hammingNorm_le_card_fintype)
-  · exact_mod_cast (hammingNorm_routePairing_le K.ends R D _).trans
-      (K.pairingCost_pull_le_hammingNorm hC hCb hM hz')
+        hammingNorm (routePairing K.ends (1 : E → ℚ) R D (pullPairing M)) ≤ hammingNorm z' := by
+  obtain ⟨h1, h2⟩ := K.decode_weighted_via_boundary_maxWeight (w := (1 : E → ℚ))
+    (fun _ => zero_le_one) hz hC hCb hM
+  refine ⟨h1, fun z' hz' => ?_⟩
+  have := h2 z' hz'
+  rw [chainCost_one, chainCost_one] at this
+  exact_mod_cast this
 
-/-- The decoded chain weighs exactly the least pairing cost. -/
-theorem hammingNorm_routePairing_pull {z : E → F2} {D : Finset V} (hz : K.defects R z = D)
-    {C : ℚ} (hC : ∀ e, defectDist K.ends D e < C)
-    (hCb : ∀ a, defectRoughDist K.ends R D a < C)
-    {M : Finset (Sym2 ({v // v ∈ D} ⊕ {v // v ∈ D}))}
-    (hM : IsMaxWeight boundaryGraph
-      (fun e => C - boundaryCost (defectDist K.ends D) (defectRoughDist K.ends R D) e) M) :
-    (hammingNorm (routePairing K.ends R D (pullPairing M)) : ℚ) =
-      pairingCost (defectDist K.ends D) (defectRoughDist K.ends R D) (pullPairing M) :=
-  le_antisymm (hammingNorm_routePairing_le K.ends R D _)
-    (K.pairingCost_pull_le_hammingNorm hC hCb hM (K.decode_via_boundary_maxWeight hz hC hCb hM).1)
-
-/-- **Decoding with the constant `C = |E| + 2`** (§17.2.1): every distance is at most
-`|E| + 1`, so `C = |E| + 2` can be used in `decode_via_boundary_maxWeight`. -/
+/-- **Decoding with the constant `C = |E| + 2`** (§17.2.1): with unit costs every distance is at
+most `|E| + 1`, so `C = |E| + 2` can be used in `decode_via_boundary_maxWeight`. -/
 theorem decode_via_boundary_maxWeight_card {z : E → F2} {D : Finset V} (hz : K.defects R z = D)
     {M : Finset (Sym2 ({v // v ∈ D} ⊕ {v // v ∈ D}))}
     (hM : IsMaxWeight boundaryGraph (fun e => ((Fintype.card E : ℚ) + 2) -
-      boundaryCost (defectDist K.ends D) (defectRoughDist K.ends R D) e) M) :
-    K.defects R (routePairing K.ends R D (pullPairing M)) = D ∧
+      boundaryCost (defectDist K.ends 1 D) (defectRoughDist K.ends 1 R D) e) M) :
+    K.defects R (routePairing K.ends (1 : E → ℚ) R D (pullPairing M)) = D ∧
       ∀ z' : E → F2, K.defects R z' = D →
-        hammingNorm (routePairing K.ends R D (pullPairing M)) ≤ hammingNorm z' := by
+        hammingNorm (routePairing K.ends (1 : E → ℚ) R D (pullPairing M)) ≤ hammingNorm z' := by
+  have hcard : ∑ e : E, (1 : E → ℚ) e = Fintype.card E := by simp
   refine K.decode_via_boundary_maxWeight hz (fun e => ?_) (fun a => ?_) hM
   · induction e using Sym2.ind with
     | mk a b =>
-      have := chainDist_le_card_add_one K.ends a.val b.val
+      have := chainDist_le_sum_add_one K.ends (w := (1 : E → ℚ)) (fun _ => zero_le_one) a.val b.val
       rw [defectDist_mk]
-      have : (chainDist K.ends a.val b.val : ℚ) ≤ Fintype.card E + 1 := by exact_mod_cast this
       linarith
-  · have := roughDist_le_card_add_one K.ends R a.val
-    have : (roughDist K.ends R a.val : ℚ) ≤ Fintype.card E + 1 := by exact_mod_cast this
+  · have := roughDist_le_sum_add_one K.ends (w := (1 : E → ℚ)) (fun _ => zero_le_one) R a.val
     rw [defectRoughDist]
     linarith
 
@@ -834,14 +929,14 @@ omit [Fintype V] in
 maximum-weight matching on the dual cellulation, with the smooth boundaries `S` in the role of
 the rough ones. -/
 theorem decode_dual_via_boundary_maxWeight [Fintype F] (S : Finset F) {x : E → F2}
-    {D : Finset F} (hx : K.dual.defects S x = D) {C : ℚ} (hC : ∀ e, defectDist K.sides D e < C)
-    (hCb : ∀ a, defectRoughDist K.sides S D a < C)
+    {D : Finset F} (hx : K.dual.defects S x = D) {C : ℚ} (hC : ∀ e, defectDist K.sides 1 D e < C)
+    (hCb : ∀ a, defectRoughDist K.sides 1 S D a < C)
     {M : Finset (Sym2 ({f // f ∈ D} ⊕ {f // f ∈ D}))}
     (hM : IsMaxWeight boundaryGraph
-      (fun e => C - boundaryCost (defectDist K.sides D) (defectRoughDist K.sides S D) e) M) :
-    K.dual.defects S (routePairing K.sides S D (pullPairing M)) = D ∧
+      (fun e => C - boundaryCost (defectDist K.sides 1 D) (defectRoughDist K.sides 1 S D) e) M) :
+    K.dual.defects S (routePairing K.sides (1 : E → ℚ) S D (pullPairing M)) = D ∧
       ∀ x' : E → F2, K.dual.defects S x' = D →
-        hammingNorm (routePairing K.sides S D (pullPairing M)) ≤ hammingNorm x' :=
+        hammingNorm (routePairing K.sides (1 : E → ℚ) S D (pullPairing M)) ≤ hammingNorm x' :=
   K.dual.decode_via_boundary_maxWeight hx hC hCb hM
 
 end Cellulation

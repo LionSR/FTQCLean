@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.ExRec.HilbertBlockCode
 import FTQCLean.FT.ExRec.StarPurification
 
 /-!
@@ -38,6 +39,8 @@ Proposition 14.3 (eqs. (14.24)–(14.25)).
   truncated exRecs**) and its converse `Gadget.correct_of_starIsometry`.
 * `Gadget.prep_exists_starIsometry_of_correct` (**Proposition 14.3, preparation rectangles**).
 * `Gadget.sum_norm_decodeKraus_eq` (**eq. (14.20) for measurements**).
+* `HilbertMB.BlockCode.exRec_exists_starIsometry_of_good` (**Corollary 14.4 for a gate on several
+  blocks**, for exRecs and truncated exRecs).
 -/
 
 open Finset Matrix
@@ -191,3 +194,64 @@ theorem sum_norm_decodeKraus_eq (Pl : Matrix (lam → F2) (lam → F2) ℂ) (ψ 
   exact Finset.sum_comm
 
 end Gadget
+
+namespace HilbertMB.BlockCode
+
+variable {Y Lb Rb : Type} [Fintype Y] [DecidableEq Y] [Fintype Lb] [DecidableEq Lb] [Fintype Rb]
+  [DecidableEq Rb] (Q : BlockCode Y Lb Rb)
+
+/-- **Corollary 14.4 for a gate location on several blocks** (Gottesman, Corollary 14.4 with
+Definition 14.8, for multiple-block gates): a good exRec or truncated exRec is correct for
+\*-decoding. The leading EC gadgets on the blocks of `S` have the Kraus operators
+`⨂ b, Kin c b` with `sIn b` faults, the gate gadget and the trailing EC gadgets have the Kraus
+operators `(⨂ b, Kout a b) * G a` with `s a` and `sOut a b` faults, and the trailing EC gadget is
+absent on the blocks with `Kout a b = 1` (truncated exRec). If there are at most `t` faults
+altogether, an isometry of the syndrome register and the adversary's register, with blocks `W p c`
+and `Z c`, turns the \*-decoded leading EC gadgets into the \*-decoded exRec: each Kraus operator
+of the exRec is `U ⊗ W p c` applied to that of the leading EC gadgets, summed over the
+adversary's register `c`. -/
+theorem exRec_exists_starIsometry_of_good {B : Type} [Fintype B] [DecidableEq B] [Nonempty Lb]
+    {t : ℕ} {S : Finset B} {U : Matrix (B → Lb) (B → Lb) ℂ} (hU : Uᴴ * U = 1) {I₁ I₂ : Type}
+    [Fintype I₁] [Fintype I₂] [DecidableEq I₂] (G : I₁ → Matrix (B → Y) (B → Y) ℂ)
+    (Kout : I₁ → B → Matrix Y Y ℂ)
+    (hTP : ∑ a, (piKron (Kout a) * G a)ᴴ * (piKron (Kout a) * G a) = 1) (s : I₁ → ℕ)
+    (hG : ∀ a, Q.IsGaMB t S U (G a) (s a)) (sOut : I₁ → B → ℕ)
+    (hout : ∀ a b, Kout a b = 1 ∨ (b ∈ S ∧ Q.IsECb t (Kout a b) (sOut a b)))
+    (Kin : I₂ → B → Matrix Y Y ℂ) (sIn : B → ℕ)
+    (hin : ∀ c b, (b ∈ S → Q.IsECb t (Kin c b) (sIn b)) ∧ (b ∉ S → Kin c b = 1))
+    (hgood : ∀ a, ∑ b ∈ S, sIn b + s a + ∑ b ∈ S, sOut a b ≤ t) :
+    ∃ (W : I₂ × I₁ → I₂ → Matrix (B → Rb) (B → Rb) ℂ)
+      (Z : I₂ → Matrix ((B → Rb) × I₂) (B → Rb) ℂ),
+      (∀ c c', ∑ p, (W p c)ᴴ * W p c' + (Z c)ᴴ * Z c' = if c = c' then 1 else 0) ∧
+      (∀ p : I₂ × I₁, Q.gDec B * (piKron (Kout p.2) * G p.2) * piKron (Kin p.1) =
+        ∑ c, (U ⊗ₖ W p c) * (Q.gDec B * piKron (Kin c))) ∧
+      ∑ c, (U ⊗ₖ Z c) * (Q.gDec B * piKron (Kin c)) = 0 := by
+  have hrect : ∀ a, ∃ A : Matrix (B → Rb) (B → Rb) ℂ, Q.gDec B * (piKron (Kout a) * G a) *
+      (Q.gDec B)ᴴ * ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt S sIn) = U ⊗ₖ A := fun a =>
+    Q.rect_correct (hG a) (by have := hgood a; omega) (Kout a) fun b =>
+      (hout a b).imp_right fun h => ⟨h.1, sOut a b, by
+        have := Finset.single_le_sum (fun b _ => Nat.zero_le (sOut a b)) h.1
+        have := hgood a
+        omega, h.2⟩
+  have hlead : ∀ c, ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt S sIn) *
+      (Q.gDec B * piKron (Kin c)) = Q.gDec B * piKron (Kin c) := by
+    intro c
+    rcases isEmpty_or_nonempty I₁ with hI | ⟨⟨a₀⟩⟩
+    · rw [Finset.univ_eq_empty, Finset.sum_empty] at hTP
+      rw [← Matrix.mul_one (piKron (Kin c)), ← hTP]
+      simp only [Matrix.mul_zero]
+    have hle : ∀ b ∈ S, sIn b ≤ t := fun b hb => by
+      have := Finset.single_le_sum (fun b _ => Nat.zero_le (sIn b)) hb
+      have := hgood a₀
+      omega
+    have h := congrArg (· * Q.gDec B) (Q.ecLayer_filter (Kin c) sIn fun b =>
+      ⟨fun hb => ⟨hle b hb, (hin c b).1 hb⟩, (hin c b).2⟩)
+    simpa only [Matrix.mul_assoc, Q.gDec_isometry, Matrix.mul_one] using h
+  refine HilbertExRec.exists_starIsometry_of_partialTraceRight_eq
+    (fun p : I₂ × I₁ => Q.gDec B * (piKron (Kout p.2) * G p.2) * piKron (Kin p.1))
+    (fun c => Q.gDec B * piKron (Kin c)) U fun ρ => ?_
+  rw [Fintype.sum_prod_type]
+  exact Q.exRec_partialTraceRight_eq hU (fun a => piKron (Kout a) * G a) hTP hrect
+    (fun c => piKron (Kin c)) hlead ρ
+
+end HilbertMB.BlockCode

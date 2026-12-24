@@ -2490,6 +2490,7 @@ import FTQCLean.FT.GeneralCode.UniversalFrom
 import FTQCLean.FT.GeneralCode.DistTree
 import FTQCLean.FT.GeneralCode.DistillProtocol
 import FTQCLean.FT.GeneralCode.DistillProtocolInstances
+import FTQCLean.FT.GeneralCode.GadgetChannels
 import FTQCLean.FT.KnillConcatSemantics
 import FTQCLean.FT.KnillConcatTeleport
 import FTQCLean.FT.KnillHTower
@@ -2634,6 +2635,7 @@ import FTQCLean.Codes.Quantum.FaceDistillationLogicalR
 import FTQCLean.FT.Assumptions.CoherentPauliMixture
 import FTQCLean.FT.Assumptions.NonMarkovianStepwise
 import FTQCLean.FT.Assumptions.NonMarkovianCut
+import FTQCLean.FT.Assumptions.WaitingNonUnital
 import FTQCLean.FT.EastinKnillBlocks
 import FTQCLean.FT.ExRec.HilbertPrepMeasExRec
 import FTQCLean.FT.ExRec.StarCorrectOfCorrect
@@ -2771,6 +2773,7 @@ import FTQCLean.Codes.Quantum.Cube832Gates
 import FTQCLean.Codes.Quantum.GHZ
 import FTQCLean.Codes.Quantum.TwistedToric
 import FTQCLean.Codes.Quantum.TwistedToricBundle
+import FTQCLean.Codes.Quantum.SurfaceSpacetimeMatching
 import FTQCLean.Codes.CSSPermutationCNOT
 import FTQCLean.Codes.CSSPermutationCNOTCircuit
 import FTQCLean.Codes.PhantomBalanced64
@@ -2978,6 +2981,7 @@ import FTQCLean.FT.Threshold.LevelOverhead
 import FTQCLean.FT.Threshold.NPConcatThreshold
 import FTQCLean.FT.Threshold.CSSRestrict
 import FTQCLean.FT.Threshold.CSSCircuitEnds
+import FTQCLean.FT.Threshold.SelectShape
 import FTQCLean.FT.Threshold.ChargedNoise
 import FTQCLean.FT.Universal.MalLin
 import FTQCLean.FT.Universal.MalPar

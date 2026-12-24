@@ -1046,7 +1046,7 @@ theorem isMaxWeight_iff_exists_slack [Finite V] (hE : Loopless E) {w : Sym2 V �
 (`Edmonds.triangle_no_vertex_certificate`), has an odd-set certificate for each of its
 maximum-weight matchings. -/
 theorem triangle_exists_slack {M : Finset (Sym2 (Fin 3))}
-    (hM : IsMaxWeight triangle (fun _ => 1) M) :
+    (hM : IsMaxWeight triangle (fun _ => (1 : ℚ)) M) :
     ∃ d : Dual (Fin 3), d.Feasible triangle (fun _ => 1) ∧ (∀ B ∈ d.sets, Odd B.card) ∧
       d.Slack (fun _ => 1) M :=
   exists_slack_of_isMaxWeight triangle_loopless hM
