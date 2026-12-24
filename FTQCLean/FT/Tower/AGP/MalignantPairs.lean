@@ -338,7 +338,8 @@ def malPairs : Finset (Finset UL) :=
   (((pairsL listUL).filter fun y => badP y.1 y.2).map fun y => {y.1.1, y.2.1}).toFinset
 
 theorem card_malPairs_le : #malPairs ≤ 37689 := by
-  refine (List.toFinset_card_le _).trans ?_
-  rw [List.length_map, ← cnt_listUL, cnt_eq, zero_add]
+  have h : ((pairsL listUL).filter fun y => badP y.1 y.2).length = 37689 :=
+    (Nat.zero_add _).symm.trans ((cnt_eq listUL 0).symm.trans cnt_listUL)
+  exact (List.toFinset_card_le _).trans ((List.length_map _).trans h).le
 
 end AGP
