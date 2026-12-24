@@ -290,14 +290,14 @@ noncomputable def dCode (bit : W → Bool) (w : W) :
 /-- **The decoder of a block with its environments**, as the decoder of the code of its data
 wires with the workspace and the environments in the syndrome register. -/
 theorem codeE_D (bit : W → Bool) (e : W × ECQ2 → Eb) (e₀ : EnvE2 Eb) (w : W) :
-    (mfCode.codeE bit e w).D =
+    (envCodes mfCode.code bit e w).D =
       ((dCode bit w).envExt (EnvE2 Eb) e₀).D.submatrix
         (Prod.map id (Equiv.prodAssoc (MemTower.κS → F2) Wk (ECQ2 → Eb)))
         (blkEquiv2 Eb).symm := by
   ext ⟨l, ⟨s, wk⟩, env⟩ ⟨y, env'⟩
   have hb : (blkEquiv2 Eb).symm (y, env') =
       ((wkEquiv.symm y).1, ((wkEquiv.symm y).2, env')) := rfl
-  simp only [WCode.codeE, mfCode, mfCodeOf, dCode, BlockCode.envExt, BlockCode.onReg,
+  simp only [envCodes, mfCode, mfCodeOf, dCode, BlockCode.envExt, BlockCode.reindexY_D,
     submatrix_apply, kroneckerMap_apply, hb, Prod.map_apply, id_eq, Equiv.prodAssoc_symm_apply,
     Equiv.prodAssoc_apply, Equiv.coe_refl, Matrix.one_apply, Prod.mk.injEq]
   rw [mul_assoc, ite_zero_mul_ite_zero, one_mul]
@@ -305,12 +305,12 @@ theorem codeE_D (bit : W → Bool) (e : W × ECQ2 → Eb) (e₀ : EnvE2 Eb) (w :
 /-- **The filters of a block with its environments**, as the filters of the code of its data
 wires with the workspace and the environments in the syndrome register. -/
 theorem codeE_filt (bit : W → Bool) (e : W × ECQ2 → Eb) (e₀ : EnvE2 Eb) (w : W) (r : ℕ) :
-    (mfCode.codeE bit e w).filt r =
+    (envCodes mfCode.code bit e w).filt r =
       (((dCode bit w).envExt (EnvE2 Eb) e₀).filt r).submatrix
         (Equiv.prodAssoc (MemTower.κS → F2) Wk (ECQ2 → Eb))
         (Equiv.prodAssoc (MemTower.κS → F2) Wk (ECQ2 → Eb)) := by
   ext ⟨⟨s, wk⟩, env⟩ ⟨⟨s', wk'⟩, env'⟩
-  simp only [WCode.codeE, mfCode, mfCodeOf, dCode, BlockCode.envExt, BlockCode.onReg,
+  simp only [envCodes, mfCode, mfCodeOf, dCode, BlockCode.envExt, BlockCode.reindexY_filt,
     submatrix_apply, kroneckerMap_apply, Equiv.prodAssoc_apply, Matrix.one_apply, Prod.mk.injEq]
   rw [mul_assoc, ite_zero_mul_ite_zero, one_mul]
 
@@ -409,8 +409,8 @@ theorem gadOK_of_columns {bit bit' : W → Bool} {k : WLoc W} {S : Finset W} (hS
     omega
   generalize (mfGad W).M = N at hM hloc hid ⊢
   intro p
-  refine BlockCode.IsGaCoh.of_eqOn (Q' := mfCode.codeE bit' e) ?_ fun w hw => by
-    unfold WCode.codeE
+  refine BlockCode.IsGaCoh.of_eqOn (Q' := envCodes mfCode.code bit' e) ?_ fun w hw => by
+    unfold envCodes
     rw [hbit w hw]
   rcases isEmpty_or_nonempty W with hW | ⟨⟨w₀⟩⟩
   · exact (isGaCoh_of_isEmpty _ _ _ _ _).of_spanLE fun _ => hone hW

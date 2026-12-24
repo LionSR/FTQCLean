@@ -48,8 +48,8 @@ the bits up to phases** (Gottesman, Definitions 10.10, 10.11, 10.17, 10.18 with
 Section 15.3.1): as `WGad.Correct`, except that the chain of the locations of the EC gadget of
 a block of bits satisfies the ECRP and the ECCP up to operators diagonal in the encoded bit;
 the EC gadget of a block of a qubit satisfies the ECRP and the ECCP. -/
-structure CorrectD {Rb : Type} [Fintype Rb] [DecidableEq Rb] (Wc : WCode X Rb) (bit : W → Bool)
-    (dom : Set (WLoc W)) (t : ℕ) : Prop where
+structure CorrectD {Rb : Type} [Fintype Rb] [DecidableEq Rb] {R : Bool → Prop} (Wc : WCode X Rb R)
+    (bit : W → Bool) (dom : Set (WLoc W)) (t : ℕ) : Prop where
   ec : ∀ (b : Bool) {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e₀ : X → Eb)
     (f : ℕ → KFam ((X → F2) × (X → Eb))) (a0 : ℕ) (F : Finset ℕ),
     (∀ l < G.N, ∀ x, IsBlockLocal ((f (a0 + l)).op x) (G.ec b l).supp) →
@@ -61,12 +61,13 @@ structure CorrectD {Rb : Type} [Fintype Rb] [DecidableEq Rb] (Wc : WCode X Rb) (
     (f : ℕ → KFam ((W × X → F2) × (W × X → Eb))) (a0 : ℕ) (F : Finset ℕ),
     (∀ l ≤ G.M, ∀ x, IsBlockLocal ((f (a0 + l)).op x) (G.gad k l).supp) →
     (∀ l ≤ G.M, l ∉ F → KFam.CohIdealOn (G.gad k l).fam (f (a0 + l))) →
-    ∀ p, BlockCode.IsGaCoh (Wc.codeE bit e) t k.supp k.fam
+    ∀ p, BlockCode.IsGaCoh (envCodes Wc.code bit e) t k.supp k.fam
       (CompiledEC.gOp ((KFam.chain f a0 (G.M + 1)).op p)) F.card
 
 variable {G} in
 /-- Correct gadgets are correct with the EC gadgets of the bits up to phases. -/
-theorem Correct.correctD {Rb : Type} [Fintype Rb] [DecidableEq Rb] {Wc : WCode X Rb}
+theorem Correct.correctD {Rb : Type} [Fintype Rb] [DecidableEq Rb] {R : Bool → Prop}
+    {Wc : WCode X Rb R}
     {bit : W → Bool} {dom : Set (WLoc W)} {t : ℕ} (h : G.Correct Wc bit dom t) :
     G.CorrectD Wc bit dom t :=
   ⟨fun b _ _ _ e₀ f a0 F h1 h2 p =>

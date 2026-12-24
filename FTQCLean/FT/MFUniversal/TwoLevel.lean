@@ -63,9 +63,9 @@ locations ideal up to operators diagonal in the data they read, has the outcome 
 of such a realization of the circuit with faults confined to the bad locations of `F'`
 (Procedure 14.1, at most `t` faults per exRec), if the gadgets are correct. -/
 noncomputable def cohLevelD (hC : G.CorrectD Wc Ws.bit dom t) :
-    CohLevel (Ws.ft G Wc hG hdom).circuit (Ws.ft G Wc hG hdom).supp Ws.circuit Ws.lay t
+    CohLevel (Ws.ft G Wc hG hdom).isClassical (Ws.ft G Wc hG hdom).supp Ws.isClassical Ws.lay t
       (Fin G.N) (Fin (G.M + 1)) :=
-  (Ws.cohLevelDF G Wc hG hdom (hC.correctDF ∅)).toCohLevel
+  (Ws.cohLevelDF G hG hdom Wc (hC.correctDF ∅)).toCount
     (funext fun _ => fragOf_of_notMem (Set.notMem_empty _))
 
 omit [Fintype X] [DecidableEq X] [Fintype Out] [DecidableEq Out] in
@@ -87,8 +87,7 @@ theorem levelReduces_ftD (hC : G.CorrectD Wc Ws.bit dom t) {m : ℕ}
     (hm : ∀ j, (Ws.supp j).card ≤ m) (I : Type*) [Fintype I] {q : ℝ} (hq : 0 ≤ q) :
     LevelReduces I (Ws.ft G Wc hG hdom).noisy Ws.noisy q
       ((2 * m * G.N + (G.M + 1)).choose (t + 1) * q ^ (t + 1)) :=
-  (Ws.cohLevelD G Wc hG hdom hC).levelReduces (Ws.ft G Wc hG hdom).isClassical Ws.isClassical
-    (Ws.card_exRec_ft_le G hm) I hq
+  (Ws.cohLevelD G Wc hG hdom hC).levelReduces (Ws.card_exRec_ft_le G hm) I hq
 
 /-- **The accuracy of the compiled circuit with two codes** (Gottesman, Section 15.3.1 with
 Theorem 10.4, one level): for every circuit with classical wires acting on at most `m` wires
@@ -114,7 +113,7 @@ locations ideal up to operators diagonal in the data they read, has the outcome 
 of such a realization of the circuit with faults confined to the bad locations of `F'`
 (Procedure 14.1, at most `t` faults per exRec), if the gadgets are correct. -/
 noncomputable def cohLevel (hC : G.Correct Wc Ws.bit dom t) :
-    CohLevel (Ws.ft G Wc hG hdom).circuit (Ws.ft G Wc hG hdom).supp Ws.circuit Ws.lay t
+    CohLevel (Ws.ft G Wc hG hdom).isClassical (Ws.ft G Wc hG hdom).supp Ws.isClassical Ws.lay t
       (Fin G.N) (Fin (G.M + 1)) :=
   Ws.cohLevelD G Wc hG hdom hC.correctD
 

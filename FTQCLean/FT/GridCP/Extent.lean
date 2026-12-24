@@ -14,14 +14,10 @@ replace a qubit after `k` levels fill a region whose side grows by a constant fa
 regions of neighbouring qubits are neighbours again.
 
 Every qubit of the level `k` of the tower on the grid descends from one qubit of the level `0`
-(`gtowerOwner`). All descendants of a qubit at the site `(x, y)`, in use or not, are at sites
+(`rtowerOwner`). All descendants of a qubit at the site `(x, y)`, in use or not, are at sites
 `(x', y')` with `14 ^ k (x - 2) < x' < 14 ^ k (x + 4)`, and likewise for `y'`
 (`site_gtower_bounds`). So the fault-tolerant circuit of a word on `W` qubits of the program fits
 into a square of side `14 ^ l (2 √W + 5)` (`FProg.site_gftW_lt`).
-
-## Main definitions
-
-* `gtowerOwner`: the qubit of the level `0` a qubit of a level descends from.
 
 ## Main statements
 
@@ -74,19 +70,14 @@ theorem GSpec.site_next_bounds (T : GSpec Q Out) (X : LQ (Q × MQ) 882) :
     simp only [ncor] at h1 h2 h3 h4 ⊢
     omega
 
-/-- **The qubit of the level `0` a qubit of the level `k` descends from.** -/
-def gtowerOwner (Q : Type) : ∀ k, gtowerQ Q k → Q
-  | 0, q => q
-  | k + 1, X => gtowerOwner Q k (Prod.fst (Prod.fst (show LQ (gtowerQ Q k × MQ) 882 from X)))
-
 /-- **The self-similar layout after `k` levels** (Figures 15.2 and 15.3): the qubits that descend
 from a qubit at the site `(x, y)` are at sites `(x', y')` with
 `14 ^ k (x - 2) < x' < 14 ^ k (x + 4)`, and likewise for `y'`. -/
 theorem site_gtower_bounds (T : GSpec Q Out) : ∀ (k : ℕ) (X : gtowerQ Q k),
-    (14 ^ k * (T.site (gtowerOwner Q k X)).1 + 2 ≤ ((gtower T k).site X).1 + 2 * 14 ^ k ∧
-      ((gtower T k).site X).1 + 4 ≤ 14 ^ k * ((T.site (gtowerOwner Q k X)).1 + 4)) ∧
-    14 ^ k * (T.site (gtowerOwner Q k X)).2 + 2 ≤ ((gtower T k).site X).2 + 2 * 14 ^ k ∧
-      ((gtower T k).site X).2 + 4 ≤ 14 ^ k * ((T.site (gtowerOwner Q k X)).2 + 4)
+    (14 ^ k * (T.site (rtowerOwner 882 Q k X)).1 + 2 ≤ ((gtower T k).site X).1 + 2 * 14 ^ k ∧
+      ((gtower T k).site X).1 + 4 ≤ 14 ^ k * ((T.site (rtowerOwner 882 Q k X)).1 + 4)) ∧
+    14 ^ k * (T.site (rtowerOwner 882 Q k X)).2 + 2 ≤ ((gtower T k).site X).2 + 2 * 14 ^ k ∧
+      ((gtower T k).site X).2 + 4 ≤ 14 ^ k * ((T.site (rtowerOwner 882 Q k X)).2 + 4)
   | 0, X => by
     simp only [pow_zero, one_mul, mul_one]
     exact ⟨⟨le_rfl, le_rfl⟩, le_rfl, le_rfl⟩
@@ -131,7 +122,7 @@ theorem site_gftW_lt (gl : List (RGate ι)) (r l : ℕ)
       exact ⟨h1, h2⟩
   obtain ⟨⟨-, h1⟩, -, h2⟩ := site_gtower_bounds
     (gbase (uProg gl r) (posW gl r) (sideW gl r)) l X
-  obtain ⟨b1, b2⟩ := hbase (gtowerOwner _ l X)
+  obtain ⟨b1, b2⟩ := hbase (rtowerOwner 882 _ l X)
   have hle : ∀ {a : ℕ}, a < 2 * sideW gl r →
       14 ^ l * (a + 4) ≤ 14 ^ l * (2 * sideW gl r + 3) := fun h =>
     Nat.mul_le_mul_left _ (by omega)

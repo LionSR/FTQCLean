@@ -115,9 +115,9 @@ theorem evolution_eq_dysonExp :
     N.evolution = dysonExp (fun s => M.HS s + N.HB s + ∑ a, N.hSB a s) M.steps :=
   N.evolution_eq
 
-/-- **The fault-path operators** of Lemma 15.6 with the bath Hamiltonian and the coupling `N`. -/
-noncomputable def W (Ω : Finset D.L) : CoherentTower.Op (Cfg D.L D.Q) H :=
-  regW M.HS N.HB N.hSB M.cloc M.steps (Ω.map Function.Embedding.some)
+/-- **The fault-path operators** of Lemma 15.6 with the bath Hamiltonian and the coupling `N`
+(`HamNoise.HamModel.W`). -/
+noncomputable def W (Ω : Finset D.L) : CoherentTower.Op (Cfg D.L D.Q) H := N.val.W Ω
 
 /-- The Hamiltonian of the bath is integrable on `[0, steps]`. -/
 theorem intervalIntegrable_HB : IntervalIntegrable N.HB volume 0 M.steps :=
@@ -128,60 +128,16 @@ theorem intervalIntegrable_hSB (a : Fin (r + 1)) :
     IntervalIntegrable (N.hSB a) volume 0 M.steps :=
   (intervalIntegrable_iff_integrableOn_Icc_of_le (Nat.cast_nonneg _)).2 (N.hSB_integrable a)
 
-/-- Switching on the coupling terms without location does not change the evolution: they vanish
-during every time step. -/
-theorem regEvolution_insert_none (Ξ : Finset (Option D.L)) :
-    regEvolution M.HS N.HB N.hSB M.cloc M.steps (insert none Ξ) =
-      regEvolution M.HS N.HB N.hSB M.cloc M.steps Ξ := by
-  rcases subsingleton_or_nontrivial (CoherentTower.Op (Cfg D.L D.Q) H) with hA | hA
-  · exact Subsingleton.elim _ _
-  refine dysonExp_congr_Ico (Nat.cast_nonneg _) fun s hs => ?_
-  simp only [switchOff]
-  congr 1
-  refine sum_congr rfl fun a _ => ?_
-  by_cases ha : M.cloc ⌊s⌋₊ a = none
-  · have hj : ⌊s⌋₊ < M.steps := (Nat.floor_lt hs.1).2 hs.2
-    have h0 := N.cloc_none _ hj a ha (s - ⌊s⌋₊)
-      ⟨sub_nonneg.2 (Nat.floor_le hs.1), by linarith [Nat.lt_floor_add_one s]⟩
-    rw [add_sub_cancel] at h0
-    simp [ha, h0]
-  · simp [mem_insert, ha]
-
-/-- A fault path through the coupling terms without location vanishes. -/
-theorem regW_eq_zero_of_none_mem {Ω : Finset (Option D.L)} (h : none ∈ Ω) :
-    regW M.HS N.HB N.hSB M.cloc M.steps Ω = 0 := by
-  rw [regW, ← insert_erase h, sum_powerset_insert (notMem_erase _ _), ← sum_add_distrib]
-  refine sum_eq_zero fun t ht => ?_
-  have ht' := mem_powerset.mp ht
-  have hn : none ∉ t := fun h' => notMem_erase none Ω (ht' h')
-  rw [card_insert_of_notMem (notMem_erase _ _), card_insert_of_notMem hn,
-    N.regEvolution_insert_none, Nat.add_sub_add_right, Nat.sub_add_comm (card_le_card ht'),
-    pow_succ]
-  simp
-
 /-- **Eq. (15.39)**: the fault-path operators sum to the evolution. -/
-theorem sum_W : ∑ Ω, N.W Ω = N.evolution := by
-  have h := sum_filter_eq_sum_map_some (fun _ => True)
-    (regW M.HS N.HB N.hSB M.cloc M.steps) fun _ => N.regW_eq_zero_of_none_mem
-  simp only [filter_true] at h
-  rw [evolution_eq_dysonExp, ← sum_regW M.HS N.HB N.hSB M.cloc M.steps, h]
-  rfl
+theorem sum_W : ∑ Ω, N.W Ω = N.evolution := N.val.sum_W
 
 /-- **Eq. (15.42)**: the fault-path operators are locally bounded with the rate `m_L η`. -/
 theorem isLocallyBounded_W {η : ℝ}
     (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖N.hSB a s‖ ≤ η) :
     IsLocallyBounded N.W fun l => locCount M.cloc M.steps (some l) * η := by
-  intro S
-  rcases subsingleton_or_nontrivial (CoherentTower.Op (Cfg D.L D.Q) H) with hA | hA
-  · have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
-    rw [Subsingleton.elim (∑ Φ with S ⊆ Φ, N.W Φ) 0, norm_zero]
-    exact prod_nonneg fun l _ => by positivity
-  have h := isLocallyBounded_regW (cloc := M.cloc) M.one_le_steps M.HS_isSelfAdjoint
-    N.HB_isSelfAdjoint N.hSB_isSelfAdjoint M.HS_stepwise.integrableOn N.HB_integrable
-    (fun a => (N.hSB_integrable a).aestronglyMeasurable) hη (S.map Function.Embedding.some)
-  rw [sum_filter_eq_sum_map_some _ _ fun _ => N.regW_eq_zero_of_none_mem, prod_map] at h
-  simp only [map_subset_map, Function.Embedding.some_apply] at h
-  exact h
+  obtain ⟨hN, h1, -, -, h4⟩ := N.property
+  have h := hN.isLocallyBounded_W (η := η) fun a s hs => hη a s (by rw [h1] at hs; exact hs)
+  rwa [h1, h4] at h
 
 /-- **The evolution is unitary.** -/
 theorem evolution_mem_unitary :

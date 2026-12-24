@@ -16,16 +16,12 @@ polylogarithmic overhead produces an outcome distribution close to the ideal one
 This file proves it for the Steane tower of Clifford circuits on prepared qubits
 (`STower.towerS`) with a schedule given as data (`QHam.HamModel`), for the outcomes of ideal
 probability zero: the fault-path operators of the model sum to the evolution
-(`NonMarkovianLimit.sum_limitW_of_stepwise`), are locally bounded by `m η` per location, `m` the
-number of coupling terms of a location (`NonMarkovianLimit.isLocallyBounded_limitW_of_stepwise`),
-and have the support property (`QHam.HamModel.bornLaw_pos_of_W`), so
-`QCohAKP.wrongProbQ_le_of_cover` applies.
+(`QHam.HamModel.sum_W`), are locally bounded by `m η` per location, `m` the number of coupling terms
+of a location (`QHam.HamModel.isLocallyBounded_W`), and have the support property
+(`QHam.HamModel.bornLaw_pos_of_W`), so `QCohAKP.wrongProbQ_le_of_cover` applies.
 
 ## Main statements
 
-* `QHam.HamModel.sum_W`, `QHam.HamModel.isLocallyBounded_W`: the fault-path expansion of the
-  evolution and its bound.
-* `QHam.HamModel.evolution_mem_unitary`: the evolution is unitary.
 * `QHam.wrongProbQ_tower_le_of_hamModel`: the bound at every level.
 * `QHam.exists_level_wrongProbQ_of_hamModel`: the threshold `m η < 1 / 10484640`.
 * `QHam.exists_level_polylog_of_hamModel`: the threshold with polylogarithmic overhead.
@@ -41,104 +37,7 @@ namespace QHam
 open QCoh QCohAKP CSSTower HTower STower CoherentTower NonMarkovianModel NonMarkovianLimit
 
 variable {Out : Type} {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-  [CompleteSpace H] [Nontrivial H]
-
-/-- Over the finite sets of `Option α`, a function vanishing on the sets that contain `none` has
-the same sum over the sets satisfying `p` as over the images `Φ.map some` of the sets `Φ` of `α`
-satisfying `p`. -/
-theorem sum_filter_eq_sum_map_some {α E : Type*} [Fintype α] [AddCommMonoid E]
-    (p : Finset (Option α) → Prop) [DecidablePred p] (f : Finset (Option α) → E)
-    (hf : ∀ Φ, none ∈ Φ → f Φ = 0) :
-    ∑ Φ with p Φ, f Φ = ∑ Φ : Finset α with p (Φ.map Function.Embedding.some),
-      f (Φ.map Function.Embedding.some) := by
-  classical
-  calc ∑ Φ with p Φ, f Φ = ∑ Φ with p Φ ∧ none ∉ Φ, f Φ := by
-        rw [← filter_filter]
-        exact (sum_filter_of_ne (p := fun Φ => none ∉ Φ) fun Φ _ hne hn => hne (hf Φ hn)).symm
-    _ = _ := by
-        refine sum_nbij' (fun Φ => Finset.eraseNone Φ) (fun Φ => Φ.map Function.Embedding.some)
-          ?_ ?_ ?_ ?_ ?_
-        · intro Φ hΦ
-          simp only [mem_filter, mem_univ, true_and] at hΦ ⊢
-          rw [Finset.map_some_eraseNone, erase_eq_of_notMem hΦ.2]
-          exact hΦ.1
-        · intro Φ hΦ
-          simp only [mem_filter, mem_univ, true_and] at hΦ ⊢
-          exact ⟨hΦ, by simp⟩
-        · intro Φ hΦ
-          simp only [mem_filter, mem_univ, true_and] at hΦ
-          rw [Finset.map_some_eraseNone, erase_eq_of_notMem hΦ.2]
-        · intro Φ _
-          exact Finset.eraseNone_map_some Φ
-        · intro Φ hΦ
-          simp only [mem_filter, mem_univ, true_and] at hΦ
-          rw [Finset.map_some_eraseNone, erase_eq_of_notMem hΦ.2]
-
-namespace HamModel
-
-variable {D : STower.Circuit Out} {r : ℕ} (M : HamModel D H r)
-
-omit [Nontrivial H] in
-/-- Adding the coupling terms without location to the switched-on terms does not change the
-evolution: these terms vanish during every time step. -/
-theorem switchedEvolution_insert_none (Ξ : Finset (Option D.L)) :
-    switchedEvolution M.HS M.HB M.hSB M.cloc M.steps (insert none Ξ) =
-      switchedEvolution M.HS M.HB M.hSB M.cloc M.steps Ξ := by
-  refine tprod_congr fun j hj => timeOrderedExp_congr_Ico fun s hs => ?_
-  simp only [blockTerms, sum_fullTerms]
-  congr 1
-  refine sum_congr rfl fun a _ => ?_
-  by_cases ha : M.cloc j a = none
-  · rw [M.cloc_none j hj a ha s hs]
-    simp
-  · simp [mem_insert, ha]
-
-omit [Nontrivial H] in
-/-- A fault path through the coupling terms without location vanishes. -/
-theorem limitW_eq_zero_of_none_mem {Ω : Finset (Option D.L)} (h : none ∈ Ω) :
-    limitW M.HS M.HB M.hSB M.cloc M.steps Ω = 0 := by
-  rw [limitW, ← insert_erase h, sum_powerset_insert (notMem_erase _ _), ← sum_add_distrib]
-  refine sum_eq_zero fun t ht => ?_
-  have ht' := mem_powerset.mp ht
-  have hn : none ∉ t := fun h' => notMem_erase none Ω (ht' h')
-  rw [card_insert_of_notMem (notMem_erase _ _), card_insert_of_notMem hn,
-    switchedEvolution_insert_none, Nat.add_sub_add_right, Nat.sub_add_comm (card_le_card ht'),
-    pow_succ]
-  simp
-
-/-- **The fault-path expansion of the evolution** (eq. (15.33)): the fault-path operators sum to
-the evolution of the model. -/
-theorem sum_W : ∑ Ω, M.W Ω = M.evolution := by
-  have h := sum_filter_eq_sum_map_some (fun _ => True)
-    (limitW M.HS M.HB M.hSB M.cloc M.steps) fun _ => M.limitW_eq_zero_of_none_mem
-  simp only [filter_true] at h
-  rw [evolution_eq_tprod, ← sum_limitW_of_stepwise (cloc := M.cloc) M.one_le_steps M.HS_stepwise
-    M.HB_stepwise M.hSB_stepwise, h]
-  rfl
-
-/-- **The fault-path operators are locally bounded** (the hypothesis of Lemma 15.6): the sum of
-the fault paths through the locations of `S` has norm at most the product over `S` of `η` times
-the number of coupling terms of the location. -/
-theorem isLocallyBounded_W {η : ℝ}
-    (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η) :
-    IsLocallyBounded M.W fun l => locCount M.cloc M.steps (some l) * η := by
-  intro S
-  have h := isLocallyBounded_limitW_of_stepwise (cloc := M.cloc) M.one_le_steps
-    M.HS_isSelfAdjoint M.HB_isSelfAdjoint M.hSB_isSelfAdjoint M.HS_stepwise M.HB_stepwise
-    M.hSB_stepwise hη (S.map Function.Embedding.some)
-  rw [sum_filter_eq_sum_map_some _ _ fun _ => M.limitW_eq_zero_of_none_mem, prod_map] at h
-  simp only [map_subset_map, Function.Embedding.some_apply] at h
-  exact h
-
-omit [Nontrivial H] in
-/-- **The evolution is unitary.** -/
-theorem evolution_mem_unitary :
-    M.evolution ∈ unitary (CoherentTower.Op (Cfg D.L D.Q) H) :=
-  M.property.isRegular.evolution_mem_unitary
-
-end HamModel
-
-variable [DecidableEq Out]
+  [CompleteSpace H] [DecidableEq Out]
 
 /-- **The Hamiltonian model on the Clifford tower at every level.** For a Hamiltonian model of
 the level-`L` simulation of `C` with coupling terms of norm at most `η`, at most `m` of them at

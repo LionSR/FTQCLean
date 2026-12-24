@@ -1205,13 +1205,14 @@ theorem isECb_mfCode_of_blkOp2 {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e₀ :
     obtain ⟨σ, w', e'⟩ := r
     have hb : blkEquiv2 Eb (d, w, e) = (wkEquiv (d, w), e) := rfl
     rw [hb]
-    simp only [BlockCode.envExt, BlockCode.onReg, mfCode, mfCodeOf, sCodeF, Bool.false_eq_true,
-      ite_false, submatrix_apply, kroneckerMap_apply, Matrix.one_apply]
+    simp only [BlockCode.envExt, BlockCode.reindexY_D, mfCode, mfCodeOf, sCodeF_D,
+      Bool.false_eq_true, ite_false, submatrix_apply, kroneckerMap_apply, Matrix.one_apply]
     simp only [Prod.ext_iff]
     split_ifs <;> simp_all
   · obtain ⟨σ, w, e⟩ := r
     obtain ⟨σ', w', e'⟩ := r'
-    simp [BlockCode.envExt, BlockCode.onReg, mfCode, mfCodeOf, sCodeF, Matrix.one_apply]
+    simp [BlockCode.envExt, BlockCode.reindexY_filt, mfCode, mfCodeOf, sCodeF_filt,
+      Matrix.one_apply]
     split_ifs <;> simp_all
 
 /-- The environment slices of a sum are the sums of the environment slices. -/

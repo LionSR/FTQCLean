@@ -1688,11 +1688,12 @@ least two faulty columns. -/
 noncomputable def cmLevel [Nonempty B] (A : ASpec B n Out) :
     CMLevel A.compile.circuit A.compile.blk A.circuit (Layout.ofUses A.blk) 1 Empty (Fin 7) where
   e := gEmb n _
-  sim {F'} r := by
+  sim {F'} (r : A.compile.circuit.AnyLocalRealization A.compile.blk F') := by
     obtain ⟨f⟩ := nonempty_of_trace_eq_one r.real.toRealization.env_trace
     obtain ⟨b₀⟩ := ‹Nonempty B›
     let e₀ : Fin 7 → r.Eb := fun _ => f (b₀, 0)
-    exact ⟨⟨RS r.Eb, simReal A r.real e₀⟩, out_simReal A r.real e₀⟩
+    exact ⟨(⟨RS r.Eb, simReal A r.real e₀⟩ : A.circuit.AnyLocalRealization A.blk _),
+      out_simReal A r.real e₀⟩
 
 end ASpec
 

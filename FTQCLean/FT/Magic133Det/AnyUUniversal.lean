@@ -149,7 +149,7 @@ theorem isUniversal_cliffordBlocks {G₁ G : Type*} {U₁ : G₁ → Matrix (lam
     {U : Matrix.unitaryGroup (lam → F2) ℂ} (hU : U ∉ Clifford lam)
     (hU₁ : ∃ g, (U : Matrix (lam → F2) (lam → F2) ℂ) = U₁ g) :
     IsUniversal (L := lam → F2) U₁ arity Ug := by
-  intro N W ε hε
+  intro N _ W ε hε
   cases N with
   | zero =>
     refine ⟨1, one_mem _, ?_⟩

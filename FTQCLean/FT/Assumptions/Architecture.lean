@@ -496,42 +496,43 @@ end TwoSite
 
 /-! ### Circuits of two-qubit gates on a line -/
 
-/-- A two-qubit gate on the line of `n` qubits: the matrix `G` acting on the qubits `a` and `b`.
--/
-structure Gate2 (n : ℕ) where
+/-- A two-qubit gate on the qubits `ι`: the matrix `G` acting on the qubits `a` and `b`. A line of
+`n` qubits is `ι = Fin n`. -/
+structure Gate2 (ι : Type*) where
   /-- The first qubit. -/
-  a : Fin n
+  a : ι
   /-- The second qubit. -/
-  b : Fin n
+  b : ι
   /-- The two-qubit matrix. -/
   G : Matrix (F2 × F2) (F2 × F2) ℂ
-
-variable {n : ℕ}
 
 namespace Gate2
 
 /-- The matrix of a gate on the register. -/
-def toMatrix (g : Gate2 n) : Matrix (Fin n → F2) (Fin n → F2) ℂ := twoSite g.a g.b g.G
+def toMatrix {ι : Type*} [Fintype ι] [DecidableEq ι] (g : Gate2 ι) :
+    Matrix (ι → F2) (ι → F2) ℂ := twoSite g.a g.b g.G
 
 /-- A gate is nearest-neighbour when its two qubits are adjacent on the line. -/
-def IsNN (g : Gate2 n) : Prop := g.a.val + 1 = g.b.val ∨ g.b.val + 1 = g.a.val
+def IsNN {n : ℕ} (g : Gate2 (Fin n)) : Prop := g.a.val + 1 = g.b.val ∨ g.b.val + 1 = g.a.val
 
 /-- The SWAP of two qubits, as a gate. -/
-def swapGate (u v : Fin n) : Gate2 n := ⟨u, v, swap4⟩
+def swapGate {ι : Type*} (u v : ι) : Gate2 ι := ⟨u, v, swap4⟩
 
 end Gate2
 
+variable {n : ℕ}
+
 /-- The matrix of a circuit, the first gate first. -/
-def circuitMatrix : List (Gate2 n) → Matrix (Fin n → F2) (Fin n → F2) ℂ
+def circuitMatrix : List (Gate2 (Fin n)) → Matrix (Fin n → F2) (Fin n → F2) ℂ
   | [] => 1
   | g :: C => circuitMatrix C * g.toMatrix
 
-@[simp] theorem circuitMatrix_nil : circuitMatrix ([] : List (Gate2 n)) = 1 := rfl
+@[simp] theorem circuitMatrix_nil : circuitMatrix ([] : List (Gate2 (Fin n))) = 1 := rfl
 
-@[simp] theorem circuitMatrix_cons (g : Gate2 n) (C : List (Gate2 n)) :
+@[simp] theorem circuitMatrix_cons (g : Gate2 (Fin n)) (C : List (Gate2 (Fin n))) :
     circuitMatrix (g :: C) = circuitMatrix C * g.toMatrix := rfl
 
-theorem circuitMatrix_append (C D : List (Gate2 n)) :
+theorem circuitMatrix_append (C D : List (Gate2 (Fin n))) :
     circuitMatrix (C ++ D) = circuitMatrix D * circuitMatrix C := by
   induction C with
   | nil => simp
@@ -541,7 +542,8 @@ theorem circuitMatrix_append (C D : List (Gate2 n)) :
 the SWAPs `(b, b - 1), (b - 1, b - 2), …, (a + 2, a + 1)` bring the qubit `b` next to `a`, the
 gate is applied to `a, a + 1`, and the SWAPs are undone (Gottesman, proof of Proposition 15.3).
 -/
-def downBlock (a : Fin n) (G : Matrix (F2 × F2) (F2 × F2) ℂ) : (b : ℕ) → b < n → List (Gate2 n)
+def downBlock (a : Fin n) (G : Matrix (F2 × F2) (F2 × F2) ℂ) :
+    (b : ℕ) → b < n → List (Gate2 (Fin n))
   | b, hb =>
     if h : b ≤ a.val + 1 then [⟨a, ⟨b, hb⟩, G⟩]
     else Gate2.swapGate ⟨b, hb⟩ ⟨b - 1, by omega⟩ ::
@@ -591,15 +593,15 @@ theorem length_downBlock (a : Fin n) (G : Matrix (F2 × F2) (F2 × F2) ℂ) :
       omega
 
 /-- The nearest-neighbour block for one gate of a circuit. -/
-def compileGate (g : Gate2 n) : List (Gate2 n) :=
+def compileGate (g : Gate2 (Fin n)) : List (Gate2 (Fin n)) :=
   if g.a.val < g.b.val then downBlock g.a g.G g.b.val g.b.isLt
   else if g.b.val < g.a.val then downBlock g.b (flipQubits g.G) g.a.val g.a.isLt
   else [g]
 
 /-- The nearest-neighbour version of a circuit (Gottesman, Proposition 15.3). -/
-def compile (C : List (Gate2 n)) : List (Gate2 n) := C.flatMap compileGate
+def compile (C : List (Gate2 (Fin n))) : List (Gate2 (Fin n)) := C.flatMap compileGate
 
-theorem compileGate_matrix (g : Gate2 n) : circuitMatrix (compileGate g) = g.toMatrix := by
+theorem compileGate_matrix (g : Gate2 (Fin n)) : circuitMatrix (compileGate g) = g.toMatrix := by
   unfold compileGate
   split_ifs with h h'
   · rw [downBlock_matrix _ _ _ _ h]; rfl
@@ -608,7 +610,7 @@ theorem compileGate_matrix (g : Gate2 n) : circuitMatrix (compileGate g) = g.toM
 
 /-- **Proposition 15.3 (correctness)**: the nearest-neighbour version of a circuit has the same
 matrix as the circuit, hence the same output on every input. -/
-theorem circuitMatrix_compile (C : List (Gate2 n)) :
+theorem circuitMatrix_compile (C : List (Gate2 (Fin n))) :
     circuitMatrix (compile C) = circuitMatrix C := by
   induction C with
   | nil => rfl
@@ -618,7 +620,7 @@ theorem circuitMatrix_compile (C : List (Gate2 n)) :
 
 /-- **Proposition 15.3 (locality)**: every gate of the nearest-neighbour version of a circuit of
 two-qubit gates (on distinct qubits) acts on adjacent qubits of the line. -/
-theorem isNN_of_mem_compile {C : List (Gate2 n)} (hC : ∀ g ∈ C, g.a ≠ g.b) :
+theorem isNN_of_mem_compile {C : List (Gate2 (Fin n))} (hC : ∀ g ∈ C, g.a ≠ g.b) :
     ∀ g ∈ compile C, g.IsNN := by
   intro g hg
   obtain ⟨g₀, hg₀, hg⟩ := List.mem_flatMap.mp hg
@@ -628,7 +630,8 @@ theorem isNN_of_mem_compile {C : List (Gate2 n)} (hC : ∀ g ∈ C, g.a ≠ g.b)
   · exact downBlock_isNN _ _ _ _ h' g hg
   · exact absurd (Fin.ext (by omega)) (hC g₀ hg₀)
 
-theorem length_compileGate_le (g : Gate2 n) : (compileGate g).length ≤ 2 * n - 3 ∨ n ≤ 1 := by
+theorem length_compileGate_le (g : Gate2 (Fin n)) :
+    (compileGate g).length ≤ 2 * n - 3 ∨ n ≤ 1 := by
   unfold compileGate
   split_ifs with h h'
   · rw [length_downBlock _ _ _ _ h]; have := g.b.isLt; omega
@@ -640,7 +643,7 @@ of a circuit of `T` gates has at most `(2 n - 3) T` gates: each gate needs at mo
 to bring its qubits together and as many to undo them. Counting each SWAP as three CNOTs
 (`Clifford.swap_eq`), the overhead factor is at most `6 n - 11`; the book's factor `n - 1`
 does not undo the SWAPs and keeps track of the moved qubits instead. -/
-theorem length_compile_le (hn : 2 ≤ n) (C : List (Gate2 n)) :
+theorem length_compile_le (hn : 2 ≤ n) (C : List (Gate2 (Fin n))) :
     (compile C).length ≤ (2 * n - 3) * C.length := by
   induction C with
   | nil => simp [compile]
@@ -654,7 +657,7 @@ theorem length_compile_le (hn : 2 ≤ n) (C : List (Gate2 n)) :
 the nearest-neighbour version of a circuit of `T` gates on `n ≥ 2` qubits has at most
 `n (2 n - 3) T ≤ 2 n ^ 2 T` locations (gates and waits), within the book's bound `O(n ^ 3 T)`
 (the book bounds the possibly lost parallelism more crudely). -/
-theorem locations_compile_le (hn : 2 ≤ n) (C : List (Gate2 n)) :
+theorem locations_compile_le (hn : 2 ≤ n) (C : List (Gate2 (Fin n))) :
     n * (compile C).length ≤ 2 * n ^ 2 * C.length := by
   calc n * (compile C).length ≤ n * ((2 * n - 3) * C.length) :=
         Nat.mul_le_mul_left n (length_compile_le hn C)

@@ -178,7 +178,7 @@ shared structure; 2 ABO files mention the shared one).
 ### 1.8 Gadgets, level reduction, concatenated towers
 | definition | where | users |
 |---|---|---|
-| FT properties on a `QCode`: `IsFTGate`, `IsFTPrep`, `IsFTEC`, `IsFTBlockGate`, `IsFTConv`, `FTProtocol C t L`, `BranchGadget` | `FT/GeneralCode/Gadgets.lean:659,670,697`, `MultiBlock.lean:436`, `Protocol.lean:66,102,220` | `FTProtocol` 29 / 39 |
+| FT properties on a `QCode`: `IsFTGate`, `IsFTPrep`, `IsFTEC`, `IsFTBlockGate`, `IsFTConv`, `FTProtocol C t L N₀` (gates universal on `N₀` or more blocks, default `0`), `BranchGadget` | `FT/GeneralCode/Gadgets.lean:659,670,697`, `MultiBlock.lean:436`, `Protocol.lean:66,102,220` | `FTProtocol` 29 / 39 |
 | the same in decoded coordinates: `BlockCode.IsGab`, `IsECb`, `IsGaMB`, `IsGabP`, `IsGaMBP`, `FTSpec` | `FT/ExRec/HilbertBlockCode.lean:311,321,466`, `HilbertPerBlockCode.lean:252,264`, `HilbertPerBlockProtocol.lean:478` | — |
 | stabilizer / CSS instances: `StabProtocol.*Branch`, `CSSProtocol.*Branch` | `FT/GeneralCode/StabProtocol.lean`, `CSSProtocol.lean` | ours `Magic133*` |
 | `LocGadget Q Loc W` | `FT/HilbertLift.lean:103` | 24 / 34 |
@@ -187,7 +187,7 @@ shared structure; 2 ABO files mention the shared one).
 | `Layout n B Lk`, `MBSim`, `StripSim` | `FT/ExRec/HilbertMultiBlock.lean:221,302`, `HilbertLevelReduction.lean:701` | — |
 | **ours**: `Kit A W Sc Rb`, `Kit.IsFT`, `IsFTF`, `KSpec`, `SegLevel`, `SegProtocol`, `ConcatProtocol`, `DecSim` | ours `FT/Generic/KitBase.lean:333`, `KitFT.lean`, `KitUnivFrag.lean`, `CompileBase.lean`, … (56 files, 18,835 lines) | 33 more downstream |
 | **ours**: `MeasKit t`, `stabKit`, `MFTable`, `MFKit t`, `MeasKit.toMFKit` | ours `FT/MFGeneral/MeasKit.lean:63`, `StabThreshold.lean:122`, `KitTower.lean:103`, `MeasToMF.lean:157` | 54 files, 15,494 lines |
-| **ours**: `CohLevel`, `CohLevelF`, `CMLevelF`, `HilbertLevelMal`, `Lvl`, `LvlT`, `TLev`, `IsFTM`, `IsFTE`, `FTGadgets`, `FTUniversalProtocol` | ours `FT/MFUniversal`, `FT/ExRec/*146*`, `FT/Hamiltonian/UnivTower.lean`, `FT/GeneralCode/UniversalFrom.lean` | ours |
+| **ours**: `CohLevel`, `CohLevelF`, `CMLevelF`, `HilbertLevelMal`, `Lvl`, `LvlT`, `TLev`, `IsFTM`, `IsFTE` | ours `FT/MFUniversal`, `FT/ExRec/*146*`, `FT/Hamiltonian/UnivTower.lean` | ours |
 | **ABO**: `Book G S m` (one recipe `Net` per letter), `Book.LocalRule`, `Book.grow`/`compile`, `Level G c m`, `Definition20` | beautiful-noether `Substitution.lean:808–822`, `Computation/Concatenation/*`, `Computation/Code/*` | ABO |
 | **funny-goodall**: `FT.Gadget`, `FT.CodeReg`, `UnitaryReg`, `Tower.Gadgets` | funny `FT/Gadget/` (19 files), `FT/Schema/` (14) | funny only |
 
@@ -354,10 +354,11 @@ Status (24 December 2026). A, B, F, G: done. H: the AGP model is the shared
 verified attempts are an extension of it (`FT/Tower/SelectCircuit`); the AGP tower
 (`PSFT.correct`, the level reduction) is open. C: done; the old realizations are abbreviations of
 `CMCircuit.ViewRealization` with `Meets` (`NoisyCircuit.RealizedIn`); `MFReal` stays, for the reason in
-its docstring. D: D1, D2, D3, D5 done; D4 (codes by type,
-`Kit.ofMF`) open. E: done; the old Hamiltonian models are abbreviations of `HamNoise.HamModel`,
+its docstring. D: done; codes by type through `BlockCode.ofDecoding` and `WCode`; no `Kit.ofMF`, since
+measurement-free kits are a different model (`QSpec.not_realizedIn_mfNoisy`). E: done; the old Hamiltonian models are abbreviations of `HamNoise.HamModel`,
 and the channel, Kraus and diamond-norm noise types are subtypes of the shared noise types;
-`QDDNoise`, `SpanHam` and `BathMixture` are being folded in. I: not started. J: left to the ABO session.
+`QDDNoise` and `SpanHam` are folded in; `BathMixture` is an initial state, not a noise model.
+Tower levels: `SimLevel`/`FragLevel`, with the older level structures as abbreviations. I: done (`CMCircuit.toCircuit`, `TimedCircuit.toCircuit`, with Kraus operators, map and outcome law preserved). J: left to the ABO session.
 
 Order and parallelism. A first (one writer, one day; everything else may cite it). Then in parallel,
 on disjoint files: B (after the decision of §5.1), C-thin, D1+D2+D5, E-thin, F, G, H. Then D3. Then,

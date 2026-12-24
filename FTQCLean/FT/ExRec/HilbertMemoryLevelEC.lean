@@ -1443,12 +1443,12 @@ correctness of the good rectangles. -/
 noncomputable def cmLevelV [Nonempty Q] [Fintype Out] [DecidableEq Out] (hR : A.RectsOK) :
     CMLevelV A.compile.circuit A.compile.blk A.circuit A.layout 1 (Fin 226) (Fin 459) where
   e := A.siteE
-  sim {F'} r := by
+  sim {F'} (r : A.compile.circuit.AnyViewRealization A.compile.blk F') := by
     obtain ⟨f⟩ := DepthOne.nonempty_of_trace_eq_one r.real.toViewRealization.env_trace
     obtain ⟨q₀⟩ := ‹Nonempty Q›
     let e₀ : EM r.Eb := (0, fun _ => f (q₀, dq 0))
     obtain ⟨r0, h0⟩ := A.exists_sim hR e₀ r.real
-    exact ⟨⟨Sb r.Eb, r0⟩, h0⟩
+    exact ⟨(⟨Sb r.Eb, r0⟩ : A.circuit.AnyViewRealization A.blk _), h0⟩
 
 end QSpec
 

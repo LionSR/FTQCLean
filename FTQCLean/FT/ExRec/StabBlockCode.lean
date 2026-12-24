@@ -15,10 +15,13 @@ operations of this file and by `BlockCode.envExt` (a workspace in the syndrome r
 
 ## Main definitions
 
-* `BlockCode.relabel`: a block code with relabelled physical, logical and syndrome registers.
+* `BlockCode.relabel`: a block code with relabelled physical, logical and syndrome registers;
+  `BlockCode.reindexY`: with a relabelled physical register.
 * `BlockCode.withAncilla`: a block of one code next to an ancilla block of another code, whose
   logical value and syndrome belong to the syndrome register.
 * `BlockCode.withPass`: the same \*-decoder with the filters of a table of accepted syndromes.
+* `BlockCode.ofDecoding`: the block code of a classical code, given by the decoding of the basis
+  states of a block and the weights of the syndromes.
 
 ## Main statements
 
@@ -62,6 +65,26 @@ noncomputable def relabel (Q : BlockCode Y Lb Rb) (eY : Y' ≃ Y) (eL : Lb' ≃ 
           Pi.single_eq_of_ne fun h => hx (eR.eq_symm_apply.2 h)]
     rw [h, submatrix_mulVec_equiv, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id,
       Q.filt_zero]
+
+/-- **A block code read through a relabelling of its physical register.** -/
+noncomputable def reindexY (Q : BlockCode Y Lb Rb) (e : Y' ≃ Y) : BlockCode Y' Lb Rb :=
+  Q.relabel e (Equiv.refl _) (Equiv.refl _)
+
+/-- The \*-decoder of a code with a relabelled physical register. -/
+theorem reindexY_D (Q : BlockCode Y Lb Rb) (e : Y' ≃ Y) :
+    (Q.reindexY e).D = Q.D.submatrix id e :=
+  rfl
+
+/-- The filters of a code with a relabelled physical register. -/
+theorem reindexY_filt (Q : BlockCode Y Lb Rb) (e : Y' ≃ Y) (r : ℕ) :
+    (Q.reindexY e).filt r = Q.filt r :=
+  rfl
+
+/-- **A block code read through a relabelling of its physical register, conjugated.** -/
+theorem reindexY_conj (Q : BlockCode Y Lb Rb) (e : Y' ≃ Y)
+    (X : Matrix (Lb × Rb) (Lb × Rb) ℂ) :
+    (Q.reindexY e).Dᴴ * X * (Q.reindexY e).D = (Q.Dᴴ * X * Q.D).submatrix e e :=
+  rfl
 
 /-- **A block with an ancilla block**: the \*-decoder decodes both blocks, the logical value and
 the syndrome of the ancilla block belong to the syndrome register, and the `r`-filter accepts the
@@ -124,6 +147,48 @@ noncomputable def withPass (Q : BlockCode Y Lb Rb) (pass : ℕ → Rb → Prop)
     by_cases h : ρ = zero
     · rw [h, ite_eq_left (hzero r), one_mul]
     · rw [Pi.single_eq_of_ne h, mul_zero]
+
+/-! ### Classical codes -/
+
+/-- **The block code of a classical code** (Gottesman, Section 15.3.1, p. 287): the decoding `e`
+of the basis states of a block gives their logical value and their syndrome, and the `r`-filter
+accepts the syndromes of weight `wt` at most `r`. -/
+noncomputable def ofDecoding (e : Y ≃ Lb × Rb) (wt : Rb → ℕ) (zero : Rb) (h : wt zero = 0) :
+    BlockCode Y Lb Rb :=
+  withPass
+    { D := (1 : Matrix (Lb × Rb) (Lb × Rb) ℂ).submatrix id e
+      D_isometry := by
+        rw [conjTranspose_submatrix, conjTranspose_one, ← Equiv.coe_refl, submatrix_mul_equiv,
+          Matrix.one_mul, submatrix_one_equiv]
+      D_unitary := by
+        rw [conjTranspose_submatrix, conjTranspose_one, submatrix_mul_equiv, Matrix.one_mul,
+          submatrix_id_id]
+      filt := fun _ => 1
+      filt_isHermitian := fun _ => isHermitian_one
+      filt_mono := fun _ _ _ => Matrix.one_mul _
+      zero := zero
+      filt_zero := fun _ => Matrix.one_mulVec _ }
+    (fun r s => wt s ≤ r) (fun _ _ _ hr hs => hs.trans hr) zero fun _ => h.trans_le (Nat.zero_le _)
+
+variable (e : Y ≃ Lb × Rb) (wt : Rb → ℕ) (zero : Rb) (h : wt zero = 0)
+
+/-- The \*-decoder of a classical code maps a basis state to its decoding. -/
+theorem ofDecoding_D : (ofDecoding e wt zero h).D = (1 : Matrix _ _ ℂ).submatrix id e :=
+  rfl
+
+/-- The filters of a classical code are given by the weights of the syndromes. -/
+theorem ofDecoding_filt (r : ℕ) :
+    (ofDecoding e wt zero h).filt r = diagonal fun s => if wt s ≤ r then 1 else 0 :=
+  rfl
+
+/-- **An operator on a block of a classical code in decoded coordinates.** -/
+theorem ofDecoding_conj (M : Matrix Y Y ℂ) :
+    (ofDecoding e wt zero h).D * M * ((ofDecoding e wt zero h).D)ᴴ =
+      M.submatrix e.symm e.symm := by
+  have hM : M = (M.submatrix e.symm e.symm).submatrix e e := by simp
+  conv_lhs => rw [hM]
+  rw [ofDecoding_D, conjTranspose_submatrix, conjTranspose_one, submatrix_mul_equiv,
+    submatrix_mul_equiv, Matrix.one_mul, Matrix.mul_one, submatrix_id_id]
 
 end BlockCode
 

@@ -170,7 +170,7 @@ products of `H_q`, `T_q`, `CNOT_{q q'}` (`q ≠ q'`) applied to single blocks an
 theorem isUniversal_blocks :
     IsUniversal (L := lam → F2) blockGate₁ (fun _ : lam × lam => 2)
       (fun g => crossCNOTBlocks g.1 g.2) := by
-  intro N W ε hε
+  intro N _ W ε hε
   set e := qubitBlocks (Fin N) lam
   set Φ := reindexStarAlgEquiv (L := Fin N × lam → F2) (L' := Fin N → lam → F2) e
   have hW' : Φ.symm W.val ∈ Matrix.specialUnitaryGroup (Fin N × lam → F2) ℂ := by

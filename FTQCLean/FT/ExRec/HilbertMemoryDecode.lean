@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.ExRec.HilbertMemorySim
 import FTQCLean.FT.ExRec.HilbertMemoryFibre
 import FTQCLean.FT.ExRec.HilbertSteaneReadout
+import FTQCLean.FT.ExRec.StabBlockCode
 
 /-!
 # The \*-decoder of a compiled circuit with a noiseless classical memory
@@ -75,19 +76,20 @@ def eF : F2 ≃ (Fin 1 → F2) :=
   (Equiv.funUnique (Fin 1) F2).symm
 
 /-- **The Steane code of the compilation with the logical qubit as `F2`.** -/
-noncomputable def sCodeF : BlockCode (Fin 7 → F2) F2 (κS → F2) where
-  D := DepthOne.sCode.D.submatrix (Equiv.prodCongr eF (Equiv.refl _)) id
-  D_isometry := by
-    rw [conjTranspose_submatrix, submatrix_mul_equiv, DepthOne.sCode.D_isometry,
-      submatrix_id_id]
-  D_unitary := by
-    rw [conjTranspose_submatrix, ← Equiv.coe_refl, submatrix_mul_equiv, DepthOne.sCode.D_unitary,
-      submatrix_one_equiv]
-  filt := DepthOne.sCode.filt
-  filt_isHermitian := DepthOne.sCode.filt_isHermitian
-  filt_mono := DepthOne.sCode.filt_mono
-  zero := DepthOne.sCode.zero
-  filt_zero := DepthOne.sCode.filt_zero
+noncomputable def sCodeF : BlockCode (Fin 7 → F2) F2 (κS → F2) :=
+  DepthOne.sCode.relabel (Equiv.refl _) eF (Equiv.refl _)
+
+/-- The \*-decoder of the Steane code with the logical qubit as `F2`. -/
+theorem sCodeF_D : sCodeF.D = DepthOne.sCode.D.submatrix (Equiv.prodCongr eF (Equiv.refl _)) id :=
+  rfl
+
+/-- The filters of the Steane code with the logical qubit as `F2`. -/
+theorem sCodeF_filt (r : ℕ) : sCodeF.filt r = DepthOne.sCode.filt r :=
+  rfl
+
+/-- The syndrome of a state without errors. -/
+theorem sCodeF_zero : sCodeF.zero = DepthOne.sCode.zero :=
+  rfl
 
 /-- The syndrome register of a block: the syndrome, the workspace and the environments. -/
 abbrev Sb (Eb : Type) : Type := (κS → F2) × EM Eb
@@ -487,7 +489,7 @@ theorem encode_rho0 :
       rfl
     rw [e1, e2]
     change A.input x * star (A.input x') * _ = _
-    simp only [sCodeF]
+    simp only [sCodeF_zero]
     ring
   have h2 : (sCodeF.gDec Q)ᴴ * vecMulVec (fun p : (Q → F2) × (Q → κS → F2) =>
       A.input p.1 * DepthOne.synZ Q p.2) (star fun p : (Q → F2) × (Q → κS → F2) =>

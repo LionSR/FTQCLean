@@ -216,7 +216,7 @@ with Pauli faults in `Ω`. -/
 theorem W_mem_span (Ω : Finset D.L) (h₀ : H) :
     M.W Ω (initVec D.L D.Q h₀) ∈
       Submodule.span ℂ (gens D.basis D.had D.ph D.dg Ω D.prog) := by
-  rw [W, limitW, _root_.sum_apply]
+  rw [W_eq_limitW, limitW, _root_.sum_apply]
   refine Submodule.sum_mem _ fun Ξ hΞ => ?_
   have hsub : Ξ.eraseNone ⊆ Ω := fun l hl => by
     have := Finset.mem_powerset.mp hΞ (Finset.mem_eraseNone.mp hl)

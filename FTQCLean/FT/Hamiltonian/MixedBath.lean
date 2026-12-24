@@ -16,6 +16,11 @@ and unit vectors `h i` of the bath, `ρ = ∑ i, w i |h i⟩⟨h i|` (`QHam.Bath
 operator on a Hilbert space is of this form, with countably many terms: its spectral
 decomposition. The index type is arbitrary, so finite and countable ensembles are both covered.
 
+A mixed state is an initial state, not a noise model. A Hamiltonian model
+(`HamNoise.HamModel I H r`) gives the evolution of computer and bath and does not mention the state
+in which the bath starts; the statements about a model hold for every state of its bath `H`, a unit
+vector or an ensemble `ρ : BathMixture H ι` on the same space.
+
 Started with the bath in `ρ`, the computer produces the mixture `∑ i, w i P_{h i}` of the outcome
 distributions `P_h` it produces from the pure states `h i` of the bath: the Born probability
 `tr (Π_o U (|0⟩⟨0| ⊗ ρ) U†)` is linear in `ρ` (`QHam.BathMixture.law`). Two ensembles of the same
@@ -51,7 +56,8 @@ namespace QHam
 
 /-- **A mixed state of the bath** `ρ = ∑ i, w i |h i⟩⟨h i|` (Definition 15.2, any initial state
 of the bath), given by nonnegative weights `w` with sum `1` and unit vectors `h = vec` of the
-bath. -/
+bath. The model of the noise (`HamNoise.HamModel`) is separate: it fixes the space `H` of the bath
+and its Hamiltonian, and one model is used with every state of its bath. -/
 structure BathMixture (H : Type*) [NormedAddCommGroup H] (ι : Type) where
   /-- The weights of the ensemble. -/
   w : ι → ℝ

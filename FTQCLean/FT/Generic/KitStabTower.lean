@@ -35,9 +35,11 @@ The gadgets of the level `m` have at most a constant times `k ^ (2 m)` locations
   level.
 
 **Scope restriction (noiseless encoding of the input):** the input state is arbitrary and encoded
-without noise. Lemma 15.7 and Theorem 15.5 are for circuits without the magic state; Theorem 14.7
-has it as a fragile preparation (`StabKit.statDist_tower_regs_le_of_fragTol`), and the distillation
-programs are in `FTQCLean.FT.Generic.KitStabUniv`.
+without noise. In this file Lemma 15.7 and Theorem 15.5 are for circuits without the magic state;
+with the magic state at every level they are `StabKit.exists_dec_family_tower_magic` and
+`StabKit.threshold_hamiltonian_tower_cliffordT`. Theorem 14.7 has it as a fragile preparation
+(`StabKit.statDist_tower_regs_le_of_fragTol`), and the distillation programs are in
+`FTQCLean.FT.Generic.KitStabUniv`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definition 10.5, Sections 10.1.4, 12.2.3, 12.4, 13.3, 13.4, 14.3, 15.8.3,

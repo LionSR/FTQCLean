@@ -436,9 +436,10 @@ noncomputable def ChLevel.ofWitness {n' : ℕ} {B' Lb' : Type} [Fintype B'] [Dec
       Nonempty (ChWitness C Λ t Le Lg (F'.map e) r.real.toRealization.out)) :
     ChLevel C' blk' C Λ t Le Lg where
   e := e
-  sim r := by
+  sim {F'} (r : C'.AnyLocalRealization blk' F') := by
     obtain ⟨w⟩ := sim r
-    exact ⟨⟨w.Rb, w.real.simRealCh _ w.Q w.dec_eq hgate w.correct⟩,
+    exact ⟨(⟨w.Rb, w.real.simRealCh _ w.Q w.dec_eq hgate w.correct⟩ :
+        C.AnyLocalRealization Λ.blk _),
       (w.real.simRealCh_out w.Q w.dec_eq hgate w.correct).trans w.out_eq⟩
 
 end Level

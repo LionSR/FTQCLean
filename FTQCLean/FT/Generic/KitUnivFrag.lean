@@ -70,7 +70,7 @@ theorem profileReduces_of_cmLevelF [Fintype Out] {t m : ℕ} {fr' : A'.Sh → Bo
       (fragStep (m.choose (t + 1)) K.glen t r) := by
   have hmem : ∀ j x, x ∈ H.fragPre j ↔
       ∃ a ∈ H.frag j, H.e x = DagExRec.Site.gad (Lg := fun _ => Fin K.glen) j a := fun j x => by
-    simp [CMLevelF.fragPre]
+    simp [FragLevel.fragPre]
   have hgad : ∀ x j' i, K.locE C x = Sum.inl ⟨j', i⟩ →
       H.e x = DagExRec.Site.gad (Lg := fun _ => Fin K.glen) j'
         (Fin.castLE (K.ng_le (C.prog.sh j')) i) := fun x j' i hx => by
@@ -94,7 +94,7 @@ theorem profileReduces_of_cmLevelF [Fintype Out] {t m : ℕ} {fr' : A'.Sh → Bo
   · change fr (K.csh C (K.locE C x)) = false
     rcases hl : K.locE C x with ⟨j', i⟩ | ⟨k, i⟩
     · change fr (K.gsh (C.prog.sh j') i) = false
-      have h := (mem_filter.1 hx).2
+      have h := FragLevel.mem_exRecPre_iff.1 hx
       rw [hgad x j' i hl, DagExRec.Wiring.mem_exRec, DagExRec.Wiring.inExRec_gad] at h
       subst h
       cases hf : fr' (C.prog.sh j')
@@ -158,7 +158,7 @@ theorem profileReducesF [Nonempty B] [Nonempty W] [Fintype Sc] [DecidableEq Sc] 
       (fun j => fr' (C.prog.sh j)) r
       (fragStep ((2 * K.amax * (K.ne + 2) + K.glen).choose (t + 1)) K.glen t r) := by
   refine K.profileReduces_of_cmLevelF C ((K.level C).cmLevelF (K.level_isFTF C hK))
-    (fun _ => rfl) (fun _ _ _ => Iff.rfl) (fun j => (CMLevelF.card_exRecPre_le _ j).trans ?_)
+    (fun _ => rfl) (fun _ _ _ => Iff.rfl) (fun j => (FragLevel.card_exRecPre_le _ j).trans ?_)
     hec hg h1 I hr
   exact K.card_exRec_layout_le C j
 

@@ -27,6 +27,8 @@ evolution of a small continuous self-adjoint generator, which is absorbed by a c
 * `NonMarkovianModel.dysonExp_add_conj`: the evolution of `h + P G P⋆`, `P` the evolution of `h`.
 * `NonMarkovianModel.exists_generator_of_norm_sub_one_le`: a unitary near the identity is the
   evolution of a small continuous self-adjoint generator.
+* `NonMarkovianModel.exists_continuous_tendsto_dysonExp_eq`: the approximation of an integrable
+  generator by continuous ones with the same evolution.
 * `QHam.integrableOn_cellMat`: the operator of a matrix with integrable entries is integrable.
 * `QHam.exists_continuous_generator_tendsto`: the approximation of an integrable term of the
   system Hamiltonian by continuous terms with the same evolution.
@@ -253,6 +255,127 @@ theorem exists_generator_of_norm_sub_one_le {S : StarSubalgebra ℂ A} (hS : IsC
     push_cast
     ring
 
+/-- **The approximation of an integrable generator by continuous ones with the same evolution**:
+let `X` be integrable on `[0, 1]`, self-adjoint and with values in a closed `*`-subalgebra `S`.
+There are self-adjoint generators `Xn n` with values in `S`, continuous on `[0, 1]`, whose evolution
+over the step is that of `X`, with `∫₀¹ ‖Xn n s - X s‖ ds → 0`. -/
+theorem exists_continuous_tendsto_dysonExp_eq {S : StarSubalgebra ℂ A} (hS : IsClosed (S : Set A))
+    {X : ℝ → A} (hX : IntegrableOn X (Icc 0 1)) (hsa : ∀ s, IsSelfAdjoint (X s))
+    (hXS : ∀ s, X s ∈ S) :
+    ∃ Xn : ℕ → ℝ → A, (∀ n s, IsSelfAdjoint (Xn n s)) ∧ (∀ n, ContinuousOn (Xn n) (Icc 0 1)) ∧
+      (∀ n s, Xn n s ∈ S) ∧ (∀ n, dysonExp (Xn n) 1 = dysonExp X 1) ∧
+      Tendsto (fun n => ∫ s in (0 : ℝ)..1, ‖Xn n s - X s‖) atTop (𝓝 0) := by
+  rcases subsingleton_or_nontrivial A with hA | hA
+  · exact ⟨fun _ _ => 0, fun _ _ => IsSelfAdjoint.zero A, fun _ => continuousOn_const,
+      fun _ _ => S.zero_mem, fun _ => Subsingleton.elim _ _, by simp [Subsingleton.elim (_ : A) 0]⟩
+  let K : Submodule ℝ A :=
+    selfAdjoint.submodule ℝ A ⊓ S.toSubalgebra.toSubmodule.restrictScalars ℝ
+  have hKc : IsClosed (K : Set A) := (isClosed_eq continuous_star continuous_id).inter hS
+  set G : ℝ → A := (Icc (0 : ℝ) 1).indicator X with hG
+  have hGi : Integrable G := (integrable_indicator_iff measurableSet_Icc).2 hX
+  have hGK : ∀ s, G s ∈ K := fun s => by
+    by_cases hs : s ∈ Icc (0 : ℝ) 1
+    · rw [hG, indicator_of_mem hs]
+      exact ⟨hsa s, hXS s⟩
+    · rw [hG, indicator_of_notMem hs]
+      exact K.zero_mem
+  set Y : ℕ → ℝ → A := fun n => windowAverage G n
+  have hYc : ∀ n, Continuous (Y n) := fun n => continuous_windowAverage hGi n
+  have hYK : ∀ n t, IsSelfAdjoint (Y n t) ∧ Y n t ∈ S := fun n t =>
+    K.smul_mem _ (intervalIntegral_mem hKc hGK _ _)
+  have hXi : IntervalIntegrable X volume 0 1 :=
+    (intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).2 hX
+  have hYi : ∀ n a b, IntervalIntegrable (Y n) volume a b :=
+    fun n a b => (hYc n).intervalIntegrable a b
+  have hL1 : Tendsto (fun n => ∫ s in (0 : ℝ)..1, ‖Y n s - X s‖) atTop (𝓝 0) := by
+    refine squeeze_zero (fun n => intervalIntegral.integral_nonneg zero_le_one
+      fun _ _ => norm_nonneg _) (fun n => ?_) (tendsto_integral_norm_windowAverage_sub hGi)
+    have hi : Integrable fun t => ‖Y n t - G t‖ := ((integrable_windowAverage hGi n).sub hGi).norm
+    calc ∫ s in (0 : ℝ)..1, ‖Y n s - X s‖ = ∫ s in Icc (0 : ℝ) 1, ‖Y n s - G s‖ := by
+          rw [intervalIntegral.integral_of_le zero_le_one, ← integral_Icc_eq_integral_Ioc]
+          exact setIntegral_congr_fun measurableSet_Icc fun s hs => by
+            simp only [hG, indicator_of_mem hs]
+      _ ≤ ∫ t, ‖Y n t - G t‖ := setIntegral_le_integral hi
+            (Eventually.of_forall fun _ => norm_nonneg _)
+  -- the remaining unitary factor tends to the identity
+  have hU : dysonExp X 1 ∈ unitary A :=
+    dysonExp_mem_unitary_of_nonneg zero_le_one hXi fun s _ => hsa s
+  have hUn : ∀ n, ∀ t, 0 ≤ t → dysonExp (Y n) t ∈ unitary A :=
+    fun n t ht => dysonExp_mem_unitary_of_nonneg ht (hYi n 0 t) fun s _ => (hYK n s).1
+  have hUS : dysonExp X 1 ∈ S :=
+    dysonExp_mem (S := S.toSubalgebra) hS zero_le_one hXi fun s _ => hXS s
+  have hUnS : ∀ n, ∀ t, 0 ≤ t → dysonExp (Y n) t ∈ S := fun n t ht =>
+    dysonExp_mem (S := S.toSubalgebra) hS ht (hYi n 0 t) fun s _ => (hYK n s).2
+  set C : ℕ → A := fun n => star (dysonExp (Y n) 1) * dysonExp X 1
+  have hCn : Tendsto (fun n => ‖C n - 1‖) atTop (𝓝 0) := by
+    refine (tendsto_iff_norm_sub_tendsto_zero.1 (tendsto_dysonExp_of_tendsto_integral_norm_sub
+      zero_le_one (Eventually.of_forall fun n => hYi n 0 1) hXi hL1)).congr fun n => ?_
+    have hu := hUn n 1 zero_le_one
+    change _ = ‖star (dysonExp (Y n) 1) * dysonExp X 1 - 1‖
+    rw [norm_sub_rev, ← CStarRing.norm_mem_unitary_mul _ (Unitary.star_mem hu), mul_sub,
+      Unitary.star_mul_self_of_mem hu]
+  obtain ⟨N₀, hN₀⟩ := eventually_atTop.1
+    (hCn.eventually (eventually_le_nhds (by norm_num : (0 : ℝ) < 1 / 2)))
+  have hCU : ∀ n, C n ∈ unitary A := fun n =>
+    mul_mem (Unitary.star_mem (hUn n 1 zero_le_one)) hU
+  have hCS : ∀ n, C n ∈ S := fun n => mul_mem (star_mem (hUnS n 1 zero_le_one)) hUS
+  choose g hgc hgsa hgS hgn hgU using fun n => exists_generator_of_norm_sub_one_le hS
+    (hCU (n + N₀)) (hCS (n + N₀)) (hN₀ (n + N₀) (Nat.le_add_left _ _))
+  -- the correction, conjugated by the evolution of the window average
+  set P : ℕ → ℝ → A := fun n => dysonExp (Y (n + N₀))
+  set F : ℕ → ℝ → A := fun n s => P n s * g n s * star (P n s)
+  have hFn : ∀ n, ∀ s ∈ Icc (0 : ℝ) 1, ‖F n s‖ = ‖g n s‖ := fun n s hs => by
+    have hu := hUn (n + N₀) s hs.1
+    exact (CStarRing.norm_mul_mem_unitary _ (Unitary.star_mem hu)).trans
+      (CStarRing.norm_mem_unitary_mul _ hu)
+  have hFc : ∀ n, ContinuousOn (F n) (Icc 0 1) := fun n => by
+    have hPc : ContinuousOn (P n) (Icc 0 1) := continuousOn_dysonExp (hYi _ 0 1)
+    exact (hPc.mul (hgc n).continuousOn).mul (continuous_star.comp_continuousOn hPc)
+  set Z : ℕ → ℝ → A := fun n => (Icc (0 : ℝ) 1).indicator (F n)
+  have hZin : ∀ n, ∀ s ∈ Icc (0 : ℝ) 1, Z n s = F n s := fun n s hs => indicator_of_mem hs _
+  have hZ : ∀ n s, IsSelfAdjoint (Z n s) ∧ Z n s ∈ S := fun n s => by
+    by_cases hs : s ∈ Icc (0 : ℝ) 1
+    · rw [hZin n s hs]
+      exact ⟨(hgsa n s).conjugate (P n s),
+        mul_mem (mul_mem (hUnS _ s hs.1) (hgS n s)) (star_mem (hUnS _ s hs.1))⟩
+    · have h0 : Z n s = 0 := indicator_of_notMem hs _
+      rw [h0]
+      exact ⟨IsSelfAdjoint.zero A, S.zero_mem⟩
+  have hc : ∀ n, ContinuousOn (fun s => Y (n + N₀) s + Z n s) (Icc 0 1) := fun n =>
+    (hYc _).continuousOn.add ((hFc n).congr fun s hs => hZin n s hs)
+  refine ⟨fun n s => Y (n + N₀) s + Z n s, fun n s => (hYK _ s).1.add (hZ n s).1, hc,
+    fun n s => S.add_mem (hYK _ s).2 (hZ n s).2, fun n => ?_, ?_⟩
+  · have heq : EqOn (fun s => Y (n + N₀) s + Z n s)
+        (fun s => Y (n + N₀) s + dysonExp (Y (n + N₀)) s * g n s *
+          star (dysonExp (Y (n + N₀)) s)) (Ico 0 1) := fun s hs =>
+      congrArg _ (hZin n s (Ico_subset_Icc_self hs))
+    rw [dysonExp_congr_Ico zero_le_one heq, dysonExp_add_conj zero_le_one (hYi _ 0 1)
+      (fun s _ => (hYK _ s).1) ((hgc n).intervalIntegrable 0 1), hgU n]
+    change dysonExp (Y (n + N₀)) 1 * (star (dysonExp (Y (n + N₀)) 1) * dysonExp X 1) =
+      dysonExp X 1
+    rw [← mul_assoc, Unitary.mul_star_self_of_mem (hUn _ 1 zero_le_one), one_mul]
+  · have hT := (hL1.comp (tendsto_add_atTop_nat N₀)).add
+      ((hCn.comp (tendsto_add_atTop_nat N₀)).const_mul 4)
+    rw [mul_zero, add_zero] at hT
+    refine squeeze_zero (fun n => intervalIntegral.integral_nonneg zero_le_one
+      fun _ _ => norm_nonneg _) (fun n => ?_) hT
+    change _ ≤ (∫ s in (0 : ℝ)..1, ‖Y (n + N₀) s - X s‖) + 4 * ‖C (n + N₀) - 1‖
+    have hD : IntervalIntegrable (fun s => ‖Y (n + N₀) s - X s‖) volume 0 1 :=
+      ((hYi _ 0 1).sub hXi).norm
+    calc ∫ s in (0 : ℝ)..1, ‖Y (n + N₀) s + Z n s - X s‖
+        ≤ ∫ s in (0 : ℝ)..1, (‖Y (n + N₀) s - X s‖ + 4 * ‖C (n + N₀) - 1‖) := by
+          refine intervalIntegral.integral_mono_on zero_le_one
+            (((hc n).intervalIntegrable_of_Icc zero_le_one).sub hXi).norm
+            (hD.add intervalIntegrable_const) fun s hs => ?_
+          rw [hZin n s hs, add_sub_right_comm]
+          refine (norm_add_le _ _).trans (add_le_add le_rfl ?_)
+          rw [hFn n s hs]
+          exact hgn n s
+      _ = (∫ s in (0 : ℝ)..1, ‖Y (n + N₀) s - X s‖) + 4 * ‖C (n + N₀) - 1‖ := by
+          rw [intervalIntegral.integral_add hD intervalIntegrable_const,
+            intervalIntegral.integral_const]
+          simp
+
 end NonMarkovianModel
 
 namespace QHam
@@ -436,186 +559,36 @@ theorem exists_continuous_generator_tendsto (l : L) (S : Finset Q)
       rw [h0]
       exact isLocalMat_zero S
     · simp [hsub _ 0]
-  classical
-  let K : Submodule ℝ (Bool × (Q → F2) → Bool × (Q → F2) → ℂ) :=
-    (selfAdjoint.submodule ℝ _ ⊓ (localCellMat S).toSubalgebra.toSubmodule.restrictScalars ℝ).comap
-      (Matrix.ofLinearEquiv ℝ).toLinearMap
-  have hKc : IsClosed (K : Set (Bool × (Q → F2) → Bool × (Q → F2) → ℂ)) :=
-    Submodule.isClosed_of_finiteDimensional K
-  let kE : ℝ → Bool × (Q → F2) → Bool × (Q → F2) → ℂ := fun s => Matrix.of.symm (k s)
-  have hkK : ∀ s, kE s ∈ K := fun s => ⟨hk s, hloc s⟩
-  set G : ℝ → Bool × (Q → F2) → Bool × (Q → F2) → ℂ := (Icc (0 : ℝ) 1).indicator kE with hG
-  have hGi : Integrable G := by
-    rw [hG, integrable_indicator_iff measurableSet_Icc]
-    exact integrable_pi_iff.2 fun a => integrable_pi_iff.2 fun b => hint a b
-  have hGK : ∀ s, G s ∈ K := fun s => by
-    by_cases hs : s ∈ Icc (0 : ℝ) 1
-    · rw [hG, indicator_of_mem hs]
-      exact hkK s
-    · rw [hG, indicator_of_notMem hs]
-      exact K.zero_mem
-  let kw : ℕ → ℝ → Matrix (Bool × (Q → F2)) (Bool × (Q → F2)) ℂ := fun n t =>
-    Matrix.of (windowAverage G n t)
-  have hkwc : ∀ n, Continuous (kw n) := fun n => continuous_matrix fun i j =>
-    (continuous_apply j).comp ((continuous_apply i).comp (continuous_windowAverage hGi n))
-  have hkwK : ∀ n t, (kw n t).IsHermitian ∧ kw n t ∈ localCellMat S := fun n t =>
-    K.smul_mem _ (intervalIntegral_mem hKc hGK _ _)
-  -- the operators
-  set S' := localCellOps (H := H) l S
-  have hS'c : IsClosed (S' : Set (CoherentTower.Op (Cfg L Q) H)) := isClosed_localCellOps l S
-  have hmemS' : ∀ m, m ∈ localCellMat S → cellMat (H := H) l m ∈ S' :=
-    fun m hm => mem_localCellOps.2 ⟨m, hm, rfl⟩
-  set X : ℝ → CoherentTower.Op (Cfg L Q) H := fun s => cellMat l (k s)
-  set Xn : ℕ → ℝ → CoherentTower.Op (Cfg L Q) H := fun n s => cellMat l (kw n s)
-  have hXi : IntervalIntegrable X volume 0 1 :=
-    (intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).2 (integrableOn_cellMat l hint)
-  have hXnc : ∀ n, Continuous (Xn n) := fun n => (continuous_cellMat l).comp (hkwc n)
-  have hXni : ∀ n a b, IntervalIntegrable (Xn n) volume a b :=
-    fun n a b => (hXnc n).intervalIntegrable a b
-  have hXsa : ∀ s, IsSelfAdjoint (X s) := fun s => isSelfAdjoint_cellMat l (hk s)
-  have hXnsa : ∀ n s, IsSelfAdjoint (Xn n s) := fun n s => isSelfAdjoint_cellMat l (hkwK n s).1
-  -- convergence in `L¹` of the window averages
-  set c : ℝ := ∑ a, ∑ b, ‖cellMat (H := H) (Q := Q) l (Matrix.single a b 1)‖ with hcdef
-  have hc0 : 0 ≤ c := Finset.sum_nonneg fun a _ => Finset.sum_nonneg fun b _ => norm_nonneg _
-  have hcb : ∀ f : Bool × (Q → F2) → Bool × (Q → F2) → ℂ,
-      ‖cellMat (H := H) l (Matrix.of f)‖ ≤ c * ‖f‖ := fun f => by
-    refine (norm_cellMat_le_sum l _).trans ?_
-    rw [hcdef, Finset.sum_mul]
-    refine Finset.sum_le_sum fun a _ => ?_
-    rw [Finset.sum_mul]
-    refine Finset.sum_le_sum fun b _ => ?_
-    rw [mul_comm]
-    exact mul_le_mul_of_nonneg_left ((norm_le_pi_norm (f a) b).trans (norm_le_pi_norm f a))
-      (norm_nonneg _)
-  have hXeq : ∀ n, ∀ s ∈ Icc (0 : ℝ) 1,
-      Xn n s - X s = cellMat l (Matrix.of (windowAverage G n s - G s)) := fun n s hs => by
-    have hGs : G s = kE s := by rw [hG, indicator_of_mem hs]
-    rw [← Matrix.of_sub_of, hGs]
-    exact (map_sub (cellMatHom (H := H) l) _ _).symm
-  have hL1 : Tendsto (fun n => ∫ s in (0 : ℝ)..1, ‖Xn n s - X s‖) atTop (𝓝 0) := by
-    have hbound : ∀ n, ∫ s in (0 : ℝ)..1, ‖Xn n s - X s‖ ≤
-        c * ∫ t, ‖windowAverage G n t - G t‖ := fun n => by
-      have hi : Integrable fun t => ‖windowAverage G n t - G t‖ :=
-        ((integrable_windowAverage hGi n).sub hGi).norm
-      calc ∫ s in (0 : ℝ)..1, ‖Xn n s - X s‖
-          ≤ ∫ s in (0 : ℝ)..1, c * ‖windowAverage G n s - G s‖ := by
-            refine intervalIntegral.integral_mono_on zero_le_one ((hXni n 0 1).sub hXi).norm
-              (hi.const_mul c).intervalIntegrable fun s hs => ?_
-            rw [hXeq n s hs]
-            exact hcb _
-        _ = c * ∫ s in Icc (0 : ℝ) 1, ‖windowAverage G n s - G s‖ := by
-            rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_of_le zero_le_one,
-              integral_Icc_eq_integral_Ioc]
-        _ ≤ c * ∫ t, ‖windowAverage G n t - G t‖ :=
-            mul_le_mul_of_nonneg_left (setIntegral_le_integral hi
-              (Eventually.of_forall fun _ => norm_nonneg _)) hc0
-    refine squeeze_zero (fun n => intervalIntegral.integral_nonneg zero_le_one
-      fun _ _ => norm_nonneg _) hbound ?_
-    simpa using (tendsto_integral_norm_windowAverage_sub hGi).const_mul c
-  -- the remaining unitary factor tends to the identity
-  have hU : dysonExp X 1 ∈ unitary (CoherentTower.Op (Cfg L Q) H) :=
-    dysonExp_mem_unitary_of_nonneg zero_le_one hXi fun s _ => hXsa s
-  have hUn : ∀ n, ∀ t, 0 ≤ t → dysonExp (Xn n) t ∈ unitary (CoherentTower.Op (Cfg L Q) H) :=
-    fun n t ht => dysonExp_mem_unitary_of_nonneg ht (hXni n 0 t) fun s _ => hXnsa n s
-  have hUS : dysonExp X 1 ∈ S' :=
-    dysonExp_mem (S := S'.toSubalgebra) hS'c zero_le_one hXi fun s _ => hmemS' _ (hloc s)
-  have hUnS : ∀ n, ∀ t, 0 ≤ t → dysonExp (Xn n) t ∈ S' := fun n t ht =>
-    dysonExp_mem (S := S'.toSubalgebra) hS'c ht (hXni n 0 t) fun s _ => hmemS' _ (hkwK n s).2
-  set C : ℕ → CoherentTower.Op (Cfg L Q) H := fun n => star (dysonExp (Xn n) 1) * dysonExp X 1
-  have hCn : Tendsto (fun n => ‖C n - 1‖) atTop (𝓝 0) := by
-    refine (tendsto_iff_norm_sub_tendsto_zero.1 (tendsto_dysonExp_of_tendsto_integral_norm_sub
-      zero_le_one (Eventually.of_forall fun n => hXni n 0 1) hXi hL1)).congr fun n => ?_
-    have hu := hUn n 1 zero_le_one
-    change _ = ‖star (dysonExp (Xn n) 1) * dysonExp X 1 - 1‖
-    rw [norm_sub_rev, ← CStarRing.norm_mem_unitary_mul _ (Unitary.star_mem hu), mul_sub,
-      Unitary.star_mul_self_of_mem hu]
-  obtain ⟨N₀, hN₀⟩ := eventually_atTop.1
-    (hCn.eventually (eventually_le_nhds (by norm_num : (0 : ℝ) < 1 / 2)))
-  have hCU : ∀ n, C n ∈ unitary (CoherentTower.Op (Cfg L Q) H) := fun n =>
-    mul_mem (Unitary.star_mem (hUn n 1 zero_le_one)) hU
-  have hCS : ∀ n, C n ∈ S' := fun n => mul_mem (star_mem (hUnS n 1 zero_le_one)) hUS
-  choose g hgc hgsa hgS hgn hgU using fun n => exists_generator_of_norm_sub_one_le hS'c
-    (hCU (n + N₀)) (hCS (n + N₀)) (hN₀ (n + N₀) (Nat.le_add_left _ _))
-  -- back to matrices
+  have hS'c : IsClosed (localCellOps (H := H) l S : Set (CoherentTower.Op (Cfg L Q) H)) :=
+    isClosed_localCellOps l S
+  obtain ⟨Xn, hsa, hc, hS, hU, hL⟩ := exists_continuous_tendsto_dysonExp_eq hS'c
+    (integrableOn_cellMat (H := H) l hint) (fun s => isSelfAdjoint_cellMat l (hk s))
+    fun s => mem_localCellOps.2 ⟨k s, hloc s, rfl⟩
   obtain ⟨R, hRc, hR⟩ := exists_continuous_leftInverse_cellMat (H := H) (Q := Q) l
-  have hpull : ∀ O ∈ S', IsSelfAdjoint O →
-      (R O).IsHermitian ∧ R O ∈ localCellMat S ∧ cellMat (H := H) l (R O) = O := by
-    intro O hO hsa
-    obtain ⟨m, hm, rfl⟩ := mem_localCellOps.1 hO
+  have hpull : ∀ n s, (R (Xn n s)).IsHermitian ∧ R (Xn n s) ∈ localCellMat S ∧
+      cellMat (H := H) l (R (Xn n s)) = Xn n s := by
+    intro n s
+    obtain ⟨m, hm, hmX⟩ := mem_localCellOps.1 (hS n s)
     have hRm : R (cellMat l m) = m := hR m
-    have h1 : cellMat (H := H) l mᴴ = cellMat l m := (cellMat_conjTranspose l m).trans hsa
+    have h1 : cellMat (H := H) l mᴴ = cellMat l m := by
+      refine (cellMat_conjTranspose l m).trans ?_
+      have h := hsa n s
+      rw [← hmX] at h
+      exact h
     have h2 := congrArg R h1
     rw [hR, hR] at h2
+    rw [← hmX]
+    change (R (cellMat l m)).IsHermitian ∧ R (cellMat l m) ∈ localCellMat S ∧
+      cellMat (H := H) l (R (cellMat l m)) = cellMat l m
     rw [hRm]
     exact ⟨h2, hm, rfl⟩
-  -- the correction, conjugated by the evolution of the window average
-  have hcs : ContinuousStar (CoherentTower.Op (Cfg L Q) H) := by
-    let _ : CStarAlgebra (CoherentTower.Op (Cfg L Q) H) := inferInstance
-    exact inferInstance
-  set P : ℕ → ℝ → CoherentTower.Op (Cfg L Q) H := fun n => dysonExp (Xn (n + N₀))
-  set F : ℕ → ℝ → CoherentTower.Op (Cfg L Q) H := fun n s => P n s * g n s * star (P n s)
-  have hFp : ∀ n, ∀ s ∈ Icc (0 : ℝ) 1, (R (F n s)).IsHermitian ∧ R (F n s) ∈ localCellMat S ∧
-      cellMat (H := H) l (R (F n s)) = F n s := fun n s hs =>
-    hpull _ (mul_mem (mul_mem (hUnS _ s hs.1) (hgS n s)) (star_mem (hUnS _ s hs.1)))
-      ((hgsa n s).conjugate (P n s))
-  have hFn : ∀ n, ∀ s ∈ Icc (0 : ℝ) 1, ‖F n s‖ = ‖g n s‖ := fun n s hs => by
-    have hu := hUn (n + N₀) s hs.1
-    exact (CStarRing.norm_mul_mem_unitary _ (Unitary.star_mem hu)).trans
-      (CStarRing.norm_mem_unitary_mul _ hu)
-  have hFc : ∀ n, ContinuousOn (F n) (Icc 0 1) := fun n => by
-    have hPc : ContinuousOn (P n) (Icc 0 1) := continuousOn_dysonExp (hXni _ 0 1)
-    exact (hPc.mul (hgc n).continuousOn).mul hPc.star
-  set Z : ℕ → ℝ → Matrix (Bool × (Q → F2)) (Bool × (Q → F2)) ℂ :=
-    fun n => (Icc (0 : ℝ) 1).indicator fun s => R (F n s)
-  have hZin : ∀ n, ∀ s ∈ Icc (0 : ℝ) 1, Z n s = R (F n s) := fun n s hs => indicator_of_mem hs _
-  have hZ : ∀ n s, (Z n s).IsHermitian ∧ Z n s ∈ localCellMat S := fun n s => by
-    by_cases hs : s ∈ Icc (0 : ℝ) 1
-    · rw [hZin n s hs]
-      exact ⟨(hFp n s hs).1, (hFp n s hs).2.1⟩
-    · have h0 : Z n s = 0 := indicator_of_notMem hs _
-      rw [h0]
-      exact ⟨Matrix.isHermitian_zero, (localCellMat S).zero_mem⟩
-  have hknc : ∀ n, ContinuousOn (fun s => kw (n + N₀) s + Z n s) (Icc 0 1) := fun n =>
-    (hkwc _).continuousOn.add ((hRc.comp_continuousOn (hFc n)).congr fun s hs => hZin n s hs)
-  refine ⟨fun n s => kw (n + N₀) s + Z n s, fun n s => (hkwK _ s).1.add (hZ n s).1, hknc,
-    fun n s => mem_localCellMat.1 ((localCellMat S).add_mem (hkwK _ s).2 (hZ n s).2),
-    fun n => ?_, ?_⟩
-  · have hcont : ContinuousOn
-        (fun s => (cellMat l (kw (n + N₀) s + Z n s) : CoherentTower.Op (Cfg L Q) H))
-        (Icc 0 1) := (continuous_cellMat l).comp_continuousOn (hknc n)
-    refine (dysonExp_eq_timeOrderedExp zero_le_one hcont).symm.trans ?_
-    have heq : EqOn (fun s => (cellMat l (kw (n + N₀) s + Z n s) : CoherentTower.Op (Cfg L Q) H))
-        (fun s => Xn (n + N₀) s + dysonExp (Xn (n + N₀)) s * g n s *
-          star (dysonExp (Xn (n + N₀)) s)) (Ico 0 1) := fun s hs => by
-      have hs' := Ico_subset_Icc_self hs
-      beta_reduce
-      rw [cellMat_add, hZin n s hs', (hFp n s hs').2.2]
-    rw [dysonExp_congr_Ico zero_le_one heq, dysonExp_add_conj zero_le_one (hXni _ 0 1)
-      (fun s _ => hXnsa _ s) ((hgc n).intervalIntegrable 0 1), hgU n]
-    change dysonExp (Xn (n + N₀)) 1 * (star (dysonExp (Xn (n + N₀)) 1) * dysonExp X 1) =
-      dysonExp X 1
-    rw [← mul_assoc, Unitary.mul_star_self_of_mem (hUn _ 1 zero_le_one), one_mul]
-  · have hT := (hL1.comp (tendsto_add_atTop_nat N₀)).add
-      ((hCn.comp (tendsto_add_atTop_nat N₀)).const_mul 4)
-    rw [mul_zero, add_zero] at hT
-    refine squeeze_zero (fun n => intervalIntegral.integral_nonneg zero_le_one
-      fun _ _ => norm_nonneg _) (fun n => ?_) hT
-    change _ ≤ (∫ s in (0 : ℝ)..1, ‖Xn (n + N₀) s - X s‖) + 4 * ‖C (n + N₀) - 1‖
-    have hD : IntervalIntegrable (fun s => ‖Xn (n + N₀) s - X s‖) volume 0 1 :=
-      ((hXni _ 0 1).sub hXi).norm
-    calc ∫ s in (0 : ℝ)..1, ‖cellMat l (kw (n + N₀) s + Z n s) - cellMat l (k s)‖
-        ≤ ∫ s in (0 : ℝ)..1, (‖Xn (n + N₀) s - X s‖ + 4 * ‖C (n + N₀) - 1‖) := by
-          refine intervalIntegral.integral_mono_on zero_le_one ?_ (hD.add intervalIntegrable_const)
-            fun s hs => ?_
-          · exact ((((continuous_cellMat l).comp_continuousOn (hknc n)).intervalIntegrable_of_Icc
-              zero_le_one).sub hXi).norm
-          · rw [cellMat_add, hZin n s hs, (hFp n s hs).2.2, add_sub_right_comm]
-            refine (norm_add_le _ _).trans (add_le_add le_rfl ?_)
-            rw [hFn n s hs]
-            exact hgn n s
-      _ = (∫ s in (0 : ℝ)..1, ‖Xn (n + N₀) s - X s‖) + 4 * ‖C (n + N₀) - 1‖ := by
-          rw [intervalIntegral.integral_add hD intervalIntegrable_const,
-            intervalIntegral.integral_const]
-          simp
+  have hX : ∀ n, (fun s => (cellMat l (R (Xn n s)) : CoherentTower.Op (Cfg L Q) H)) = Xn n :=
+    fun n => funext fun s => (hpull n s).2.2
+  refine ⟨fun n s => R (Xn n s), fun n s => (hpull n s).1, fun n => hRc.comp_continuousOn (hc n),
+    fun n s => mem_localCellMat.1 (hpull n s).2.1, fun n => ?_, ?_⟩
+  · rw [hX n, ← dysonExp_eq_timeOrderedExp zero_le_one (hc n)]
+    exact hU n
+  · simp only [fun n s => (hpull n s).2.2]
+    exact hL
 
 end QHam

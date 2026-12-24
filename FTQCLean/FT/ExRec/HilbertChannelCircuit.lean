@@ -52,9 +52,9 @@ dephased registers (`KFam.basisFam`).
   measurement into a classical register, classical computation) are projective instruments.
 * `StripCircuit.toCh_ideal`, `StripCircuit.Realization.toCh`, `ChCircuit.Realization.ofToCh`:
   unitary circuits and their realizations are exactly those of their channel circuits.
-* `HilbertMB.ChLevel.levelReduction`, `HilbertMB.toleratesRate_chTower`,
-  `HilbertMB.statDist_le_chTower` (**Theorem 10.4 for channel circuits under arbitrary
-  block-local CP faults**, multi-level, from one-level compilation data).
+* `HilbertMB.toleratesRate_chTower`, `HilbertMB.statDist_le_chTower` (**Theorem 10.4 for
+  channel circuits under arbitrary block-local CP faults**, multi-level, from one-level
+  compilation data).
 * `HilbertMB.ChLevel.ofHilbertLevel`, `HilbertMB.DepthOne.toleratesRate_towerSpecCh`: every level
   of a unitary tower is a level of a channel tower; non-vacuity with a nontrivial readout.
 
@@ -645,72 +645,25 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out]
 the locations of `C'` are locations of an `FT(C)` laid out by `Λ` (`e`, injective), and every
 realization of `C'` with block-local faults confined to `F'` has the outcome distribution of a
 realization of `C` with block-local faults confined to the bad locations of `F'` (Procedure 14.1
-for at most `t` faults per exRec). This is the conclusion of Lemma 14.5 with the closure of the
-noise class; `FTQCLean.FT.ExRec.HilbertChannelLevel` derives it from the gadget properties. -/
-structure ChLevel {n' : ℕ} {B' Lb' : Type} [Fintype B'] [DecidableEq B'] [Fintype Lb']
+for at most `t` faults per exRec). This is `SimLevel` for block-local noise, the conclusion of
+Lemma 14.5 with the closure of the noise class; `FTQCLean.FT.ExRec.HilbertChannelLevel` derives it
+from the gadget properties. -/
+abbrev ChLevel {n' : ℕ} {B' Lb' : Type} [Fintype B'] [DecidableEq B'] [Fintype Lb']
     [DecidableEq Lb'] (C' : ChCircuit n' (B' → Lb') Out) (blk' : Fin (n' + 2) → Finset B')
     (C : ChCircuit n (B → Lb) Out) (Λ : Layout n B Lk) (t : ℕ) (Le Lg : Type) [Fintype Le]
-    [DecidableEq Le] [Fintype Lg] [DecidableEq Lg] where
-  /-- The location of `FT(C)` of each location of `C'`. -/
-  e : Fin (n' + 2) ↪ Site n Lk Le Lg
-  /-- Lemma 14.5 into block-local noise. -/
-  sim : ∀ {F' : Finset (Fin (n' + 2))} (r : C'.AnyLocalRealization blk' F'),
-    ∃ r0 : C.AnyLocalRealization Λ.blk
-      (Λ.W.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t) (F'.map e)),
-      r0.real.toRealization.out = r.real.toRealization.out
-
-namespace ChLevel
-
-variable {n' : ℕ} {B' Lb' : Type} [Fintype B'] [DecidableEq B'] [Fintype Lb'] [DecidableEq Lb']
-  {C' : ChCircuit n' (B' → Lb') Out} {blk' : Fin (n' + 2) → Finset B'}
-  {C : ChCircuit n (B → Lb) Out} {Λ : Layout n B Lk} {t : ℕ}
-
-/-- The locations of `C'` in the exRec of the location `j` of `C`. -/
-def exRecPre (H : ChLevel C' blk' C Λ t Le Lg) (j : Fin (n + 2)) : Finset (Fin (n' + 2)) :=
-  univ.filter fun x => H.e x ∈ Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false
-
-omit [Fintype Out] in
-theorem card_exRecPre_le (H : ChLevel C' blk' C Λ t Le Lg) (j : Fin (n + 2)) :
-    #(H.exRecPre j) ≤ #(Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false) :=
-  card_le_card_of_injOn H.e (fun _ hx => (mem_filter.1 hx).2) H.e.injective.injOn
-
-/-- **The level reduction of one level of a tower of channel circuits** (Gottesman, Lemma 14.5,
-Theorem 14.6, Procedure 14.1): the noisy `C'` with block-local faults reduces to the noisy `C`
-with block-local faults; the malignant sets of a location of `C` are the sets of `t + 1`
-locations of `C'` in its exRec. -/
-noncomputable def levelReduction (H : ChLevel C' blk' C Λ t Le Lg) :
-    LevelReduction (C'.noisyLocalAny blk') (C.noisyLocalAny Λ.blk) where
-  bad F' := Λ.W.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t) (F'.map H.e)
-  malignant j := (H.exRecPre j).powersetCard (t + 1)
-  sim r := H.sim r
-  exists_disjoint_witness F' := Λ.exists_disjoint_witness_map H.e F'
-
-theorem malignant_subset (H : ChLevel C' blk' C Λ t Le Lg) (j : Fin (n + 2)) :
-    H.levelReduction.malignant j ⊆ (H.exRecPre j).powersetCard (t + 1) :=
-  subset_rfl
-
-omit [DecidableEq Lk] in
-/-- **One level of the threshold theorem for channel circuits** (Gottesman, Theorem 14.6,
-eq. (14.49)). -/
-theorem levelReduces (H : ChLevel C' blk' C Λ t Le Lg) {A : ℕ}
-    (hA : ∀ j, #(Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false) ≤ A)
-    (I : Type*) [Fintype I] {q : ℝ} (hq : 0 ≤ q) :
-    LevelReduces I (C'.noisyLocalAny blk') (C.noisyLocalAny Λ.blk) q
-      (A.choose (t + 1) * q ^ (t + 1)) := by
-  classical
-  exact H.levelReduction.levelReduces_choose H.exRecPre H.malignant_subset
-    (fun j => (H.card_exRecPre_le j).trans (hA j)) hq
+    [Fintype Lg] : Type :=
+  SimLevel (C'.noisyLocalAny blk') (C.noisyLocalAny Λ.blk) (BadRule.count Λ.W t Le Lg)
 
 /-- **Every level of a unitary tower is a level of the channel tower.** -/
-noncomputable def ofHilbertLevel {C' : StripCircuit n' (B' → Lb') Out}
+noncomputable def ChLevel.ofHilbertLevel {n' : ℕ} {B' Lb' : Type} [Fintype B'] [DecidableEq B']
+    [Fintype Lb'] [DecidableEq Lb'] {blk' : Fin (n' + 2) → Finset B'} {Λ : Layout n B Lk} {t : ℕ}
+    {C' : StripCircuit n' (B' → Lb') Out}
     {C : StripCircuit n (B → Lb) Out} (H : HilbertLevel C' blk' C Λ t Le Lg) :
     ChLevel C'.toCh blk' C.toCh Λ t Le Lg where
   e := H.e
   sim r := by
-    obtain ⟨r0, h0⟩ := H.levelReduction.sim (ChCircuit.AnyLocalRealization.ofToCh r)
+    obtain ⟨r0, h0⟩ := H.toSimLevel.sim (ChCircuit.AnyLocalRealization.ofToCh r)
     exact ⟨StripCircuit.AnyLocalRealization.toCh r0, h0⟩
-
-end ChLevel
 
 end Level
 
@@ -718,11 +671,8 @@ section Tower
 
 variable {Out : Type} [Fintype Out] [DecidableEq Out] {n : ℕ → ℕ} {B Lb Lk Le Lg : ℕ → Type}
   [∀ k, Fintype (B k)] [∀ k, DecidableEq (B k)] [∀ k, Fintype (Lb k)] [∀ k, DecidableEq (Lb k)]
-  [∀ k, Fintype (Lk k)] [∀ k, Fintype (Le k)] [∀ k, DecidableEq (Le k)]
-  [∀ k, Fintype (Lg k)] [∀ k, DecidableEq (Lg k)]
-  [∀ k, DecidableEq (Lk k)]
+  [∀ k, Fintype (Lk k)] [∀ k, Fintype (Le k)] [∀ k, Fintype (Lg k)]
 
-omit [∀ k, DecidableEq (Lk k)] in
 /-- **Theorem 10.4 for circuits with channel locations under arbitrary block-local CP faults,
 multi-level, from one-level compilation data** (Gottesman, Theorem 10.4 with Definitions 10.2,
 10.3, Theorem 14.7 and eq. (14.50)). Let `C k` be channel circuits (measurements, preparations,
@@ -737,13 +687,9 @@ theorem toleratesRate_chTower (C : ∀ k, ChCircuit (n k) (B k → Lb k) Out)
     (hA : ∀ k j, #((Λ k).W.exRec (Le := Le k) (Lg := fun _ => Lg k) j fun _ => false) ≤ A)
     (I : Type*) [Fintype I] {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < thresholdRate (A.choose (t + 1)) t) :
-    ToleratesRate I (fun k => (C k).noisyLocalAny (Λ k).blk) p := by
-  classical
-  exact toleratesRate_of_lt_thresholdRate _ (fun k => (H k).levelReduction) ht hAt
-    (fun k => (H k).exRecPre) (fun k => (H k).malignant_subset)
-    (fun k j => ((H k).card_exRecPre_le j).trans (hA k j)) hp0 hp
+    ToleratesRate I (fun k => (C k).noisyLocalAny (Λ k).blk) p :=
+  SimLevel.toleratesRate H ht hAt hA I hp0 hp
 
-omit [∀ k, DecidableEq (Lk k)] in
 /-- **The accuracy of the level `l`** of a tower of channel circuits under arbitrary block-local
 CP faults below the threshold (Gottesman, Theorem 14.7, eq. (14.57)). -/
 theorem statDist_le_chTower (C : ∀ k, ChCircuit (n k) (B k → Lb k) Out)
@@ -756,14 +702,9 @@ theorem statDist_le_chTower (C : ∀ k, ChCircuit (n k) (B k → Lb k) Out)
     (ν : AdvNoise ((C l).noisyLocalAny (Λ l).blk) I) (hν : ∀ L, ν.rate L ≤ p) :
     statDist ν.out (C 0).ideal ≤ (n 0 + 2 : ℕ) *
       (thresholdRate (A.choose (t + 1)) t * (p / thresholdRate (A.choose (t + 1)) t) ^
-        ((t + 1) ^ l)) := by
-  classical
-  have h := statDist_le_thresholdRate_pow_of_exRecs (fun k => (C k).noisyLocalAny (Λ k).blk)
-    (fun k => (H k).levelReduction) ht hAt (fun k => (H k).exRecPre)
-    (fun k => (H k).malignant_subset) (fun k j => ((H k).card_exRecPre_le j).trans (hA k j))
-    hp0 hp l ν hν
-  rw [Fintype.card_fin] at h
-  exact h
+        ((t + 1) ^ l)) :=
+  SimLevel.statDist_le (N := fun k => (C k).noisyLocalAny (Λ k).blk) (W := fun k => (Λ k).W)
+    H ht hAt hA hp0 hp l ν hν
 
 end Tower
 

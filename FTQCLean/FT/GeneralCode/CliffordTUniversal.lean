@@ -160,7 +160,7 @@ one on `N` blocks is approximated to any accuracy by products of these gates app
 theorem isUniversal_hadamard_tGate_cnot :
     IsUniversal (L := F2) hadamardOrT (fun _ : Unit => 2)
       (fun _ => Clifford.cnot (0 : Fin 2) 1) := by
-  intro N W ε hε
+  intro N _ W ε hε
   obtain ⟨V, hV, -, hnorm⟩ :=
     Universality.exists_cliffordT_approx_specialUnitary (ι := Fin N) W hε
   set S : Set (Matrix (Fin N → F2) (Fin N → F2) ℂ) :=
@@ -256,7 +256,7 @@ theorem IsUniversal.reindex {G₁ G : Type*} {U₁ : G₁ → Matrix L L ℂ} {a
     IsUniversal (fun g => Matrix.reindex e e (U₁ g)) arity
       (fun g => Matrix.reindex (Equiv.piCongrRight fun _ : Fin (arity g) => e)
         (Equiv.piCongrRight fun _ : Fin (arity g) => e) (U g)) := by
-  intro N W ε hε
+  intro N _ W ε hε
   set eN := Equiv.piCongrRight fun _ : Fin N => e
   set Φ := reindexStarAlgEquiv (L := Fin N → L) (L' := Fin N → L') eN
   have hW' : Φ.symm W.val ∈ Matrix.specialUnitaryGroup (Fin N → L) ℂ := by
@@ -267,7 +267,7 @@ theorem IsUniversal.reindex {G₁ G : Type*} {U₁ : G₁ → Matrix L L ℂ} {a
     · rw [← map_star, ← map_mul, hu, map_one]
     · change (Matrix.reindex eN.symm eN.symm W.val).det = 1
       rw [Matrix.det_reindex_self, hdet]
-  obtain ⟨V, hV, hnorm⟩ := h N ⟨_, hW'⟩ ε hε
+  obtain ⟨V, hV, hnorm⟩ := h N (Nat.zero_le N) ⟨_, hW'⟩ ε hε
   refine ⟨Φ V, ?_, ?_⟩
   · have hmap := Submonoid.mem_map_of_mem
       (Φ : Matrix (Fin N → L) (Fin N → L) ℂ →* Matrix (Fin N → L') (Fin N → L') ℂ) hV

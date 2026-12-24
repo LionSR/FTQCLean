@@ -36,6 +36,7 @@ and `e` of the other locations become `105 q² + 178 e` and `193 e`.
 
 * `MFGad.LvlT.exists_sim_dist`: the simulation.
 * `MFGad.LvlT.profileReduces_dist`, `MFGad.profileReduces_distN`: one round, `k` rounds.
+* `MFGad.dStep_iterate_true_le`: the error rate of the magic states after `k` rounds.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Section 13.5, Section 15.3.1 (pp. 286–291), Lemma 14.5, Theorem 14.6.
@@ -381,6 +382,51 @@ theorem dStep_nonneg {r : Bool → ℝ} (hr : 0 ≤ r) : 0 ≤ dStep r := by
   cases b
   · exact mul_nonneg (by norm_num) h0
   · exact add_nonneg (mul_nonneg (by norm_num) (sq_nonneg _)) (mul_nonneg (by norm_num) h0)
+
+/-- The rate of the locations other than preparations of magic states after `k` rounds. -/
+theorem dStep_iterate_false (k : ℕ) (r : Bool → ℝ) :
+    (dStep^[k] r) false = 193 ^ k * r false := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', dStep, ih]
+    ring
+
+/-- The rates stay nonnegative under any number of rounds. -/
+theorem dStep_iterate_nonneg (k : ℕ) {r : Bool → ℝ} (hr : 0 ≤ r) : 0 ≤ dStep^[k] r := by
+  induction k with
+  | zero => exact hr
+  | succ k ih =>
+    rw [Function.iterate_succ_apply']
+    exact dStep_nonneg ih
+
+/-- **The rate of the magic states after `k` rounds of distillation**: if `105 q ≤ 1 / 4`
+and `105 · 193 ^ k e ≤ 1 / 16`, then `105 q_k ≤ (105 q) ^ (2 ^ k) + 420 · 193 ^ k e`, for
+the rates `q` of the magic states and `e` of the other locations before the rounds. -/
+theorem dStep_iterate_true_le (k : ℕ) {r : Bool → ℝ} (hr : 0 ≤ r)
+    (hq : 105 * r true ≤ 1 / 4) (he : 105 * 193 ^ k * r false ≤ 1 / 16) :
+    105 * (dStep^[k] r) true ≤ (105 * r true) ^ 2 ^ k + 420 * 193 ^ k * r false := by
+  have he0 : 0 ≤ r false := hr false
+  have hq0 : 0 ≤ r true := hr true
+  induction k with
+  | zero =>
+    simp only [Function.iterate_zero, id_eq, pow_zero, pow_one]
+    linarith
+  | succ k ih =>
+    have hη0 : 0 ≤ 105 * 193 ^ k * r false := by positivity
+    have hη : 105 * 193 ^ k * r false ≤ 1 / 16 := by
+      refine le_trans ?_ he
+      rw [pow_succ]
+      nlinarith
+    have hu0 : 0 ≤ 105 * (dStep^[k] r) true :=
+      mul_nonneg (by norm_num) (dStep_iterate_nonneg k hr true)
+    have hA0 : 0 ≤ (105 * r true) ^ 2 ^ k := by positivity
+    have hA : (105 * r true) ^ 2 ^ k ≤ 1 / 4 :=
+      (pow_le_of_le_one (by positivity) (by linarith) (by positivity)).trans hq
+    have hsq := mul_le_mul (ih hη) (ih hη) hu0 (by positivity)
+    rw [Function.iterate_succ_apply', dStep, dStep_iterate_false, pow_succ 2 k, pow_mul,
+      pow_succ 193 k]
+    nlinarith
 
 /-- **One round of magic state distillation without measurement squares the error rate of
 the magic states** (Gottesman, Section 13.5 with Section 15.3.1 and Theorem 14.6): adversarial

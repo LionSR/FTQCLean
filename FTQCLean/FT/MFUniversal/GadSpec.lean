@@ -40,7 +40,7 @@ def GadOK (bit : W → Bool) (k : WLoc W) : Prop :=
     (f : ℕ → KFam ((W × ECQ2 → F2) × (W × ECQ2 → Eb))) (a0 : ℕ) (F : Finset ℕ),
     (∀ l ≤ (mfGad W).M, ∀ x, IsBlockLocal ((f (a0 + l)).op x) ((mfGad W).gad k l).supp) →
     (∀ l ≤ (mfGad W).M, l ∉ F → KFam.CohIdealOn ((mfGad W).gad k l).fam (f (a0 + l))) →
-    ∀ p, BlockCode.IsGaCoh (mfCode.codeE bit e) 1 k.supp k.fam
+    ∀ p, BlockCode.IsGaCoh (envCodes mfCode.code bit e) 1 k.supp k.fam
       (CompiledEC.gOp ((KFam.chain f a0 ((mfGad W).M + 1)).op p)) F.card
 
 end MFGad

@@ -6,8 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Generic.KitKraus
 import FTQCLean.FT.Generic.Lemma157Pure
 import FTQCLean.FT.Hamiltonian.General157Cells
-import FTQCLean.FT.Hamiltonian.General157Model
-import FTQCLean.FT.Noise.Hamiltonian
+import FTQCLean.FT.Noise.HamiltonianForm
 
 /-!
 # The Hamiltonian noise model on a circuit over any alphabet of gates
@@ -40,6 +39,7 @@ bounded family of fault-path operators with the rate `m η`.
 * `Kit.ACircuit.sysB_mem_tensAlg`: an operator on the systems of a location and the bath, as in
   Definition 15.2, is allowed as a coupling term at this location.
 * `HamNoise.ideal_kitData`: the ideal instrument of a location is that of its letter.
+* `HamNoise.isLocal_kitData`: the operators at the locations of one time step commute.
 * `Kit.ACircuit.HamModel.norm_evolution`: the evolution preserves the norm.
 
 **Scope restriction (schedule and idle systems):** as for `QHam.HamModel`, the terms are continuous
@@ -266,6 +266,16 @@ theorem ideal_kitData (b : C.Rec) (i : Fin (n + 2)) (p : A.P (C.prog.sh i)) :
     (kitData C b).ideal i p = A.kraus (C.prog.sh i) p :=
   rfl
 
+/-- **The data of a circuit over an alphabet are local**: the operators on the cells and the systems
+of two locations of one time step on disjoint systems commute. -/
+theorem isLocal_kitData (b : C.Rec) : (kitData C b).IsLocal where
+  nodup := List.nodup_finRange _
+  complete := List.mem_finRange
+  op_mem time i N := ⟨_, ((C.locCell time b i).op_mapCtl (C.selAt i) N).symm⟩
+  commute time i j hij ht hd := by
+    rintro _ ⟨N, rfl⟩ _ ⟨N', rfl⟩
+    exact QHam.Cell.commute_op (C.indep_locCell b hij ht hd) N N'
+
 /-- A schedule respects the order of the locations exactly when it is monotone. -/
 theorem pairwise_finRange_le_iff {N : ℕ} {time : Fin N → ℕ} :
     ((List.finRange N).Pairwise fun i j => time i ≤ time j) ↔ Monotone time := by
@@ -356,54 +366,13 @@ abbrev hSB : Fin (r + 1) → ℝ → CoherentTower.Op (C.Rec × (B → Lb)) H :=
 /-- The location to which a coupling term belongs during a time step, if any. -/
 abbrev cloc : ℕ → Fin (r + 1) → Option (Fin (n + 2)) := Mh.2.val.cloc
 
-/-- The model as a Hamiltonian model on the configurations of the records and the systems: the
-term of a location is chosen by the noiseless classical computer from the record. -/
-noncomputable def toSpan : SpanHam (C.Rec × (B → Lb)) (n + 2) H r where
-  steps := Mh.steps
-  one_le_steps := Mh.2.val.one_le_steps
-  time := Mh.time
-  time_lt := Mh.2.val.time_lt
-  time_mono := Mh.time_mono
-  alg := C.locAlg Mh.time Mh.blank
-  alg_comm i j hij ht := by
-    rintro _ ⟨N, rfl⟩ _ ⟨N', rfl⟩
-    exact Cell.commute_op (C.indep_locCell Mh.blank hij ht (Mh.disjoint i j hij ht)) N N'
-  k i s := (C.locCell Mh.time Mh.blank i).op fun o => Mh.k i (C.selAt i o) s
-  k_mem _ _ := ⟨_, rfl⟩
-  k_isHermitian i s := Cell.isHermitian_op _ fun _ => Mh.2.val.k_isHermitian i _ s
-  k_continuousOn i := (LinearMap.continuous_of_finiteDimensional
-    (C.locCell Mh.time Mh.blank i).op.toLinearMap).comp_continuousOn
-      (continuousOn_pi.2 fun _ => Mh.k_continuousOn i _)
-  HB := Mh.HB
-  HB_isSelfAdjoint := Mh.2.val.HB_isSelfAdjoint
-  HB_stepwise := Mh.2.property.HB_stepwise
-  hSB := Mh.hSB
-  hSB_isSelfAdjoint := Mh.2.val.hSB_isSelfAdjoint
-  hSB_stepwise := Mh.2.property.hSB_stepwise
-  cloc := Mh.cloc
-  cloc_some := Mh.2.val.cloc_some
-  cloc_none := Mh.2.val.cloc_none
-
 /-- **The evolution of computer and bath** (`HamNoise.HamModel.evolution`). -/
 noncomputable def evolution : CoherentTower.Op (C.Rec × (B → Lb)) H :=
   Mh.2.val.evolution
 
-/-- The evolution is that of the model on the configurations of the records and the systems: the
-time-ordered product over the time steps of the time-ordered exponentials of `H_S + H_B + H_SB`. -/
-theorem evolution_eq_toSpan : Mh.evolution = Mh.toSpan.evolution := by
-  rw [evolution, Mh.2.property.evolution_eq]
-  have hHS : ∀ s, Mh.2.val.HS s = Mh.toSpan.HS s := fun s => by
-    rw [HamNoise.HamModel.HS, SpanHam.HS]
-    refine sum_congr rfl fun i _ => ?_
-    rw [HamNoise.HamModel.term, Cell.op_mapCtl]
-    rfl
-  simp only [hHS]
-  rfl
-
 /-- **The evolution preserves the norm.** -/
-theorem norm_evolution (Ψ : StateSp (C.Rec × (B → Lb)) H) : ‖Mh.evolution Ψ‖ = ‖Ψ‖ := by
-  rw [evolution_eq_toSpan]
-  exact Mh.toSpan.norm_evolution Ψ
+theorem norm_evolution (Ψ : StateSp (C.Rec × (B → Lb)) H) : ‖Mh.evolution Ψ‖ = ‖Ψ‖ :=
+  Mh.2.property.isRegular.norm_evolution Ψ
 
 /-- The amplitudes of the initial state: blank cells and the input state of the circuit. -/
 def initA (p : C.Rec × (B → Lb)) : ℂ :=

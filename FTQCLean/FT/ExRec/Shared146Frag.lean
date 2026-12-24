@@ -84,8 +84,8 @@ theorem SegLevel.card_exRecPre_envE_le {X : Type} [Fintype X] [DecidableEq X]
     #(H'.exRecPre j) ≤ #(Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false) := by
   refine le_trans (card_le_card fun x hx => ?_)
     (H.card_filter_envE_exRec_le (X := X) (T := T) j)
-  have h : H'.e x ∈ (Λ.addEnv X T).W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false := by
-    simpa [CMLevelF.exRecPre] using hx
+  have h : H'.e x ∈ (Λ.addEnv X T).W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false :=
+    FragLevel.mem_exRecPre_iff.1 hx
   rw [he] at h
   exact mem_filter.mpr ⟨mem_univ x, ((Λ.addEnv X T).W.mem_exRec).mp h⟩
 

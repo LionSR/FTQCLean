@@ -23,6 +23,8 @@ circuit on `F'` to fault runs of `C` on the set of bad locations of `F'`.
 
 ## Main statements
 
+* `Kit.runDec_mem_slices`: the decoder maps the fault runs on one fault path to fault runs of `C` on
+  its bad locations, also for fragile gadgets that have no fault at a good location.
 * `Kit.isSpanDecoder_runDec`: **Lemma 15.7 for one level of any fault-tolerant protocol**, for all
   fault paths with one decoder.
 
@@ -114,6 +116,56 @@ theorem sum_star_runDec (ξ ξ' : (K.compile C).Rec × (B × W → Lb) → ℂ) 
 
 variable [DecidableEq Out] [Inhabited Lb] {t : ℕ}
 
+omit [DecidableEq Out] [Inhabited Lb] in
+/-- **The decoder is an isometry that respects the readouts.** -/
+theorem isRecDecoder_runDec : IsRecDecoder (K.compile C).readR C.readR (K.runDec C) := by
+  refine ⟨sum_star_runDec, ?_⟩
+  rintro ⟨o₁, σ⟩ ⟨⟨o, l⟩, ⟨o', s⟩⟩ h
+  rw [runDec_apply] at h
+  have ho : o = K.decR C o' := by
+    by_contra hne
+    exact h (ite_eq_right hne)
+  rw [ite_eq_left ho] at h
+  have ho' : o' = o₁ := by
+    by_contra hne
+    refine h ?_
+    have h0 : (fun σ' => (Pi.single (o₁, σ) 1 : (K.compile C).Rec × (B × W → Lb) → ℂ) (o', σ')) =
+        0 := funext fun σ' => Pi.single_eq_of_ne (fun e => hne (congrArg Prod.fst e)) _
+    rw [h0, mulVec_zero]
+    rfl
+  subst ho'
+  have h0 : (fun σ' => (Pi.single (o', σ) 1 : (K.compile C).Rec × (B × W → Lb) → ℂ) (o', σ')) =
+      Pi.single σ 1 := by
+    funext σ'
+    by_cases hσ : σ' = σ
+    · rw [hσ, Pi.single_eq_same, Pi.single_eq_same]
+    · rw [Pi.single_eq_of_ne hσ, Pi.single_eq_of_ne fun e => hσ (congrArg Prod.snd e)]
+  rw [h0, mulVec_single_one] at h
+  have hm := memL_compile_fst (K := K) (C := C) ((K.compile C).visR o')
+  have hr := K.read_eq_of_gd_ne_zero C
+    (C.prog.data.memL (dvisC ((K.compile C).visR o')) (List.finRange (n + 2)) C.m0) h
+  change C.read (C.prog.data.memL (C.visR o) (List.finRange (n + 2)) C.m0) (A'.rdL ∘ l) =
+    C.read ((K.compile C).prog.data.memL ((K.compile C).visR o')
+      (List.finRange (K.nc C + 2)) (K.compile C).m0).1 fun b => K.rdW fun w => A.rdL (σ (b, w))
+  rw [hm, hr, ho, visR_decR]
+
+/-- **Lemma 15.7 for one level and one fault path** (Gottesman, Section 15.8.3): the decoder
+`runDec` maps the fault runs of the compiled circuit on `F'` to fault runs of `C` on the set of the
+bad locations of `F'` (Procedure 14.1). The EC gadget is fault tolerant for a code correcting `t`
+errors, and the gadget of every good location is fault tolerant, or it is correct without faults
+and has none. -/
+theorem runDec_mem_slices (hec : K.ECFT t) {F' : Finset (Fin (K.nc C + 2))}
+    (hK : ∀ j p, j ∉ Bd K C t F' → K.GadFTAt t (C.prog.sh j) p ∨
+      #(gF K C F' j) = 0 ∧ K.GadFT0 t (C.prog.sh j) p)
+    {ξ : (K.compile C).Rec × (B × W → Lb) → ℂ} (hξ : ξ ∈ (K.compile C).runSpan F') :
+    K.runDec C ξ ∈ slices ((K.compile C).Rec × (B → Rb)) (C.runSpan (Bd K C t F')) := by
+  rintro ⟨o', s⟩ o
+  by_cases ho : o = K.decR C o'
+  · have h := slice_mem_runV hec hK (hξ o') s
+    rw [← visR_decR, ← ho] at h
+    exact (congrArg (· ∈ _) (funext fun l => ite_eq_left ho)).mpr h
+  · exact (congrArg (· ∈ _) (funext fun l => ite_eq_right ho)).mpr (Submodule.zero_mem _)
+
 /-- **Lemma 15.7 for one level of any fault-tolerant protocol** (Gottesman, Section 15.8.3): for a
 kit of gadgets that is fault tolerant for a code correcting `t` errors (Definition 10.5), the
 decoder `runDec` is an isometry that respects the readouts and maps the fault runs of the compiled
@@ -122,43 +174,8 @@ circuit on the fault path `F'` to fault runs of `C` on the set of the bad locati
 theorem isSpanDecoder_runDec (hK : K.IsFT t) :
     IsSpanDecoder (K.compile C).runSpan C.runSpan (fun F' => (K.level C).bad t F')
       (K.compile C).readR C.readR ((K.compile C).Rec × (B → Rb)) (K.runDec C) where
-  isRec := by
-    refine ⟨sum_star_runDec, ?_⟩
-    rintro ⟨o₁, σ⟩ ⟨⟨o, l⟩, ⟨o', s⟩⟩ h
-    rw [runDec_apply] at h
-    have ho : o = K.decR C o' := by
-      by_contra hne
-      exact h (ite_eq_right hne)
-    rw [ite_eq_left ho] at h
-    have ho' : o' = o₁ := by
-      by_contra hne
-      refine h ?_
-      have h0 : (fun σ' => (Pi.single (o₁, σ) 1 : (K.compile C).Rec × (B × W → Lb) → ℂ) (o', σ')) =
-          0 := funext fun σ' => Pi.single_eq_of_ne (fun e => hne (congrArg Prod.fst e)) _
-      rw [h0, mulVec_zero]
-      rfl
-    subst ho'
-    have h0 : (fun σ' => (Pi.single (o', σ) 1 : (K.compile C).Rec × (B × W → Lb) → ℂ) (o', σ')) =
-        Pi.single σ 1 := by
-      funext σ'
-      by_cases hσ : σ' = σ
-      · rw [hσ, Pi.single_eq_same, Pi.single_eq_same]
-      · rw [Pi.single_eq_of_ne hσ, Pi.single_eq_of_ne fun e => hσ (congrArg Prod.snd e)]
-    rw [h0, mulVec_single_one] at h
-    have hm := memL_compile_fst (K := K) (C := C) ((K.compile C).visR o')
-    have hr := K.read_eq_of_gd_ne_zero C
-      (C.prog.data.memL (dvisC ((K.compile C).visR o')) (List.finRange (n + 2)) C.m0) h
-    change C.read (C.prog.data.memL (C.visR o) (List.finRange (n + 2)) C.m0) (A'.rdL ∘ l) =
-      C.read ((K.compile C).prog.data.memL ((K.compile C).visR o')
-        (List.finRange (K.nc C + 2)) (K.compile C).m0).1 fun b => K.rdW fun w => A.rdL (σ (b, w))
-    rw [hm, hr, ho, visR_decR]
-  mem F' ξ hξ := by
-    rintro ⟨o', s⟩ o
-    by_cases ho : o = K.decR C o'
-    · have h := slice_mem_runV hK (hξ o') s
-      rw [← visR_decR, ← ho] at h
-      exact (congrArg (· ∈ _) (funext fun l => ite_eq_left ho)).mpr h
-    · exact (congrArg (· ∈ _) (funext fun l => ite_eq_right ho)).mpr (Submodule.zero_mem _)
+  isRec := isRecDecoder_runDec
+  mem _ _ hξ := runDec_mem_slices hK.ec (fun _ p _ => Or.inl (hK.gad _ p)) hξ
 
 end Kit
 

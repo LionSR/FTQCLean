@@ -164,25 +164,40 @@ theorem IsSpanDecoder.decI_mem (hDec : IsSpanDecoder S S₁ bad f g J Dec) {Φ :
   rw [decH_tensV]
   exact Submodule.sum_mem _ fun j _ => tensV_mem_tensSp (hDec.mem Φ ξ hξ j) _
 
+omit [DecidableEq Y] [Fintype L₁] [DecidableEq L] in
+/-- **The decoded operators have values in the fault runs of the decoded computation** (Lemma 15.7,
+eq. (15.63)). -/
+theorem IsSpanDecoder.spanFam_mem (hDec : IsSpanDecoder S S₁ bad f g J Dec)
+    {W : Finset L → H₀ →L[ℂ] StateSp X H} (hW : ∀ Φ h₀, W Φ h₀ ∈ tensSp H (S Φ))
+    (Ω : Finset L₁) (h₀ : H₀) : spanFam hDec W Ω h₀ ∈ tensSp (StateSp J H) (S₁ Ω) := by
+  rw [spanFam_apply, map_sum]
+  refine Submodule.sum_mem _ fun Φ hΦ => ?_
+  have h := hDec.decI_mem (hW Φ h₀)
+  rwa [(mem_filter.mp hΦ).2] at h
+
+omit [DecidableEq Y] [DecidableEq L] in
+/-- **The decoded family is locally bounded** (Lemma 15.7), with the rates `ρ`, which can depend on
+the location, of the family of the sums of the `W Φ` over the fault paths with the same image. -/
+theorem IsSpanDecoder.isLocallyBounded_spanFam (hDec : IsSpanDecoder S S₁ bad f g J Dec)
+    {W : Finset L → H₀ →L[ℂ] StateSp X H} {ρ : L₁ → ℝ}
+    (h : IsLocallyBounded (fun Ω => ∑ Φ with bad Φ = Ω, W Φ) ρ) :
+    IsLocallyBounded (spanFam hDec W) ρ := fun T => by
+  have e : ∑ Ω with T ⊆ Ω, spanFam hDec W Ω = (decI Dec hDec.isRec.1).toContinuousLinearMap ∘L
+      ∑ Ω with T ⊆ Ω, ∑ Φ with bad Φ = Ω, W Φ := by
+    ext h₀ : 1
+    rw [ContinuousLinearMap.comp_apply, _root_.sum_apply, _root_.sum_apply, map_sum]
+    rfl
+  rw [e, LinearIsometry.norm_toContinuousLinearMap_comp]
+  exact h T
+
 omit [DecidableEq Y] [DecidableEq L] in
 /-- **The decoded family satisfies the hypotheses of the lemma again** (Lemma 15.7), with the rate
 `q` of the family of the sums of the `W Φ` over the fault paths with the same image. -/
 theorem IsSpanDecoder.isSpanFamily (hDec : IsSpanDecoder S S₁ bad f g J Dec)
     {W : Finset L → H₀ →L[ℂ] StateSp X H} (hW : ∀ Φ h₀, W Φ h₀ ∈ tensSp H (S Φ)) {q : ℝ}
     (h : IsLocallyBounded (fun Ω => ∑ Φ with bad Φ = Ω, W Φ) fun _ => q) :
-    IsSpanFamily S₁ (spanFam hDec W) q := by
-  refine ⟨fun Ω h₀ => ?_, fun T => ?_⟩
-  · rw [spanFam_apply, map_sum]
-    refine Submodule.sum_mem _ fun Φ hΦ => ?_
-    have h := hDec.decI_mem (hW Φ h₀)
-    rwa [(mem_filter.mp hΦ).2] at h
-  · have e : ∑ Ω with T ⊆ Ω, spanFam hDec W Ω = (decI Dec hDec.isRec.1).toContinuousLinearMap ∘L
-        ∑ Ω with T ⊆ Ω, ∑ Φ with bad Φ = Ω, W Φ := by
-      ext h₀ : 1
-      rw [ContinuousLinearMap.comp_apply, _root_.sum_apply, _root_.sum_apply, map_sum]
-      rfl
-    rw [e, LinearIsometry.norm_toContinuousLinearMap_comp]
-    exact h T
+    IsSpanFamily S₁ (spanFam hDec W) q :=
+  ⟨hDec.spanFam_mem hW, hDec.isLocallyBounded_spanFam h⟩
 
 omit [DecidableEq Y] [DecidableEq L] in
 /-- **The total operator of the decoded family** is the decoded total operator (Lemma 15.7,

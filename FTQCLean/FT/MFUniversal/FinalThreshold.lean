@@ -3,10 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.MFUniversal.DistThreshold
-import FTQCLean.FT.MFUniversal.FinalAdaptive
+import FTQCLean.FT.MFGeneral.KitAdaptive
+import FTQCLean.FT.MFGeneral.SteaneKit
 /-!
-# The threshold for universal computation without measurement (Section 15.3.1)
+# The threshold for universal computation without measurement with the 7-qubit code (Section 15.3.1)
 
 Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 15.3.1
 (pp. 286–291): there is a threshold for fault-tolerant universal quantum computation in
@@ -14,27 +14,31 @@ which the measurements and the classical processing of the protocol are replaced
 circuits; nothing is measured before the end of the computation, and the classical data is
 kept in repetition codes and processed by gates that fail like all other gates.
 
-The two statements of this file replace `HilbertMB.MemTower.FProg.threshold_gateSet_wait_mf`
-and `CRec.threshold_adaptive_mf`, in which the classical processing is a noiseless register
-with coherently controlled gates of unbounded size. Here every location of the final circuit
-is one of the measurement-free tower (`MFGad.towerT`): preparations of `|0⟩`, `CNOT`,
-Hadamard and phase gates, bottom magic states, resets of bits, copies, reversible gates on
-bits and Pauli and phase gates controlled by bits; the magic states are distilled by
-factories without measurement (`MFGad.distN`), their decisions taken on bits.
+The threshold theorems hold for every kit of gadgets without measurement
+(`FTQCLean.FT.MFGeneral.KitUniversal`, `FTQCLean.FT.MFGeneral.KitAdaptive`), in particular for every
+stabilizer code (`FTQCLean.FT.MFGeneral.StabThreshold`). This file states them for the kit of the
+7-qubit code (`HilbertMB.steaneKit`), whose gates `CNOT`, `H`, `S` are transversal.
 
-* A circuit over a finite gate set is compiled to a Clifford+`T` word (Solovay–Kitaev,
-  Section 15.1.1) and the word to a circuit without measurement (`MFGad.wordCT`).
-* An ideal adaptive circuit (measurements at any time, every gate chosen by a function of
-  the earlier outcomes) is compiled to an adaptive word and the word to a circuit without
-  measurement (`MFGad.awCT`): outcomes are copied onto bits, and the function choosing a
-  gate is computed by a reversible gate on bits.
+* With noisy measurements at the end of the computation, and for adaptive circuits a threshold rate
+  that does not depend on the functions choosing the gates: `threshold_gateSet_steane`,
+  `threshold_adaptive_steane`.
+* With an ideal final readout of all wires: `MFGad.threshold_gateSet_mfT`,
+  `MFGad.threshold_adaptive_mfT`. Here the function choosing a gate of an adaptive circuit is one
+  reversible gate on the bits it reads, so the threshold rate depends on the number `d` of outcomes
+  a choice may depend on.
 
-**Restrictions.** Distance 3 (the 7-qubit code); the final readout of all wires is ideal;
-the accuracy is reached for some number `k` of rounds of distillation and all large levels
-`l`, both depending on the index type of the noise, and no bound on the size of the final
-circuit is stated; the threshold `min (1 / (2 C), 1 / (420 (2 M + 3)))` is not optimized.
-For adaptive circuits the function choosing a gate is one reversible gate on the bits it
-reads, so the constant `C` depends on the number `d` of outcomes a choice may depend on.
+These statements replace `HilbertMB.MemTower.FProg.threshold_gateSet_wait_mf` and
+`CRec.threshold_adaptive_mf`, in which the classical processing is a noiseless register with
+coherently controlled gates of unbounded size. Here every location of the final circuit is one of
+the measurement-free tower: preparations of `|0⟩`, `CNOT`, Hadamard and phase gates, bottom magic
+states, resets of bits, copies, reversible gates on bits and Pauli and phase gates controlled by
+bits; the magic states are distilled by factories without measurement (`MFGad.distN`), their
+decisions taken on bits.
+
+**Restrictions.** Distance 3 (the 7-qubit code); the accuracy is reached for some number `k` of
+rounds of distillation and all large levels `l`, both depending on the index type of the noise, and
+no bound on the size of the final circuit is stated; the threshold
+`min (1 / (2 C), 1 / (420 (2 M + 3)))` is not optimized.
 
 ## Main definitions
 
@@ -42,9 +46,11 @@ reads, so the constant `C` depends on the number `d` of outcomes a choice may de
 
 ## Main statements
 
-* `MFGad.threshold_gateSet_mfT`: the threshold theorem without measurement for circuits
-  over a finite gate set.
-* `MFGad.threshold_adaptive_mfT`: the same for ideal adaptive circuits.
+* `threshold_gateSet_steane`, `threshold_adaptive_steane`: the threshold theorems without
+  measurement for circuits over a finite gate set and for ideal adaptive circuits, the final
+  measurements being noisy locations.
+* `MFGad.threshold_gateSet_mfT`, `MFGad.threshold_adaptive_mfT`: the same with an ideal final
+  readout.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Section 15.3.1 (pp. 286–291), Section 15.1.1, Theorems 10.4, 15.1.
@@ -54,45 +60,68 @@ open Finset Matrix
 
 namespace HilbertMB
 
-open HilbertStrip SteaneCh Wire MagicRealize CRec MemTower.FProg
-
-namespace MFGad
+open HilbertStrip SteaneCh Wire MFGad MFGen MagicRealize CRec MemTower.FProg
 
 universe u
 
-/-- **The threshold rate of the measurement-free universal protocol** for circuits whose
-locations act on at most `m` wires: `min (1 / (2 C), 1 / (420 (2 M + 3)))`, for the constant
-`C = C(2 max(m, 15) N + M + 1, 2)` of the level reduction and the number `M + 1` of
-locations of a gadget. -/
-noncomputable def mfThreshold (m : ℕ) : ℝ :=
-  min (1 / (2 * (thrC m : ℝ))) (1 / (420 * (2 * (mfM : ℝ) + 3)))
+/-- **The threshold theorem for universal computation without measurement with the 7-qubit code,
+the final measurements being noisy** (Gottesman, Section 15.3.1, pp. 286–291, with
+Section 15.1.1 and Theorem 15.1): `MFKit.threshold_gateSet` for the kit `steaneKit`. Every
+qubit of the computation is copied onto a bit at the end, and the outcome is decoded classically
+from the bits. **Scope restriction:** the 7-qubit code, one fault per extended rectangle. -/
+theorem threshold_gateSet_steane {G : Type} [Finite G]
+    {κ : G → Type} [∀ g, Fintype (κ g)] [∀ g, DecidableEq (κ g)] [∀ g, Nonempty (κ g)]
+    (U : ∀ g, Matrix.unitaryGroup (κ g → F2) ℂ) :
+    ∃ Ks : ℝ, 0 ≤ Ks ∧ ∀ {p : ℝ}, 0 ≤ p → p ≤ steaneKit.threshold 2 →
+      ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (c : List (Σ g, κ g ↪ ι))
+        (I : Type u) [Fintype I] {ε : ℝ}, 0 < ε →
+        ∃ (gl : List (RGate ι)) (k l₀ : ℕ),
+          (gl.length : ℝ) ≤ polyBound Ks 4 c.length (ε / 2) ∧
+          ∀ l, l₀ ≤ l →
+            ∀ ν : AdvNoise (steaneKit.tower (distN (wordMF gl).comp k) l).Ws.noisy I,
+              (∀ x, ν.rate x ≤ p) → statDist ν.out (gateSetLaw U c) ≤ ε :=
+  steaneKit.threshold_gateSet le_rfl U
 
-/-- The constant of the level reduction is positive: a gadget has more than `112`
-locations. -/
-theorem thrC_pos (m : ℕ) : 0 < thrC m := by
-  have hM : 112 ≤ mfM := Nat.le_add_left 112 _
-  exact Nat.choose_pos ((show 2 ≤ mfM + 1 by omega).trans (Nat.le_add_left _ _))
+section Adaptive
+
+variable {K : Type} [Fintype K] [DecidableEq K] {κ A : K → Type} [∀ k, Fintype (κ k)]
+  [∀ k, DecidableEq (κ k)] [∀ k, Nonempty (κ k)] [∀ k, Fintype (A k)]
+  [∀ k, DecidableEq (A k)]
+
+-- The decidable equality of the wires is a nested sum over the qubits and the record slots; its
+-- instance is larger than the default bound on the size of instances.
+set_option synthInstance.maxSize 1024 in
+/-- **The threshold theorem for universal computation without measurement with the 7-qubit code and
+ideal adaptive circuits, the final measurements being noisy** (Gottesman, Section 15.3.1,
+pp. 286–291, with Section 15.1.1 and Theorem 15.1): `MFKit.threshold_adaptive` for the kit
+`steaneKit`. The circuit `c` may measure at any time and choose the parameter of a gate by any
+function of the earlier outcomes; the threshold rate does not depend on these functions.
+**Scope restriction:** the 7-qubit code, one fault per extended rectangle. -/
+theorem threshold_adaptive_steane (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ) :
+    ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {p : ℝ}, 0 ≤ p → p ≤ steaneKit.threshold 3 →
+      ∀ {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype R] [DecidableEq R]
+        (c : ACircuit κ A ι R) (I : Type u) [Fintype I] {ε : ℝ}, 0 < ε →
+        ∃ (w : ∀ k, List (RGate (κ k ⊕ A k))) (k l₀ : ℕ),
+          (awsize (cword c w).get (csched c w) : ℝ) ≤ polyBound Kc 4 c.size (ε / 2) ∧
+          ∀ l, l₀ ≤ l →
+            ∀ ν : AdvNoise (steaneKit.tower (distN (awMFF (cword c w) cRd).comp k) l).Ws.noisy I,
+              (∀ x, ν.rate x ≤ p) → statDist ν.out (aLaw V c) ≤ ε :=
+  steaneKit.threshold_adaptive le_rfl V
+
+end Adaptive
+
+namespace MFGad
+
+/-- **The threshold rate of the measurement-free universal protocol** with the 7-qubit code for
+circuits whose locations act on at most `m` wires: `min (1 / (2 C), 1 / (420 (2 M + 3)))`, for the
+constant `C = C(2 max(m, 15) N + M + 1, 2)` of the level reduction and the number `M + 1` of
+locations of a gadget (`le_steaneKit_threshold`). -/
+noncomputable abbrev mfThreshold (m : ℕ) : ℝ :=
+  steaneKit.threshold m
 
 /-- The threshold rate is positive. -/
-theorem mfThreshold_pos (m : ℕ) : 0 < mfThreshold m := by
-  have h := thrC_pos m
-  have h' : (0 : ℝ) < thrC m := by exact_mod_cast h
-  exact lt_min (by positivity) (by positivity)
-
-/-- A rate at most the threshold satisfies the two conditions of the measurement-free
-tower. -/
-theorem le_mfThreshold {m : ℕ} {p : ℝ} (hp : p ≤ mfThreshold m) :
-    (thrC m : ℝ) * p ≤ 1 / 2 ∧ 420 * (2 * (mfM : ℝ) + 3) * p ≤ 1 := by
-  have h1 := hp.trans (min_le_left _ _)
-  have h2 := hp.trans (min_le_right _ _)
-  rw [le_div_iff₀ (by positivity)] at h2
-  refine ⟨?_, by linarith⟩
-  rcases Nat.eq_zero_or_pos (thrC m) with h0 | h0
-  · rw [h0]
-    norm_num
-  · have h' : (0 : ℝ) < thrC m := by exact_mod_cast h0
-    rw [le_div_iff₀ (by positivity)] at h1
-    linarith
+theorem mfThreshold_pos (m : ℕ) : 0 < mfThreshold m :=
+  steaneKit.threshold_pos m
 
 /-- **The threshold theorem for universal computation without measurement, circuits over a
 finite gate set** (Gottesman, Section 15.3.1, pp. 286–291, with Section 15.1.1 and
@@ -116,17 +145,8 @@ theorem threshold_gateSet_mfT {G : Type} [Finite G] {κ : G → Type} [∀ g, Fi
         ∃ (gl : List (RGate ι)) (k l₀ : ℕ),
           (gl.length : ℝ) ≤ polyBound K 4 c.length (ε / 2) ∧
           ∀ l, l₀ ≤ l → ∀ ν : AdvNoise (towerT (distN (wordCT gl).comp k) l).Ws.noisy I,
-            (∀ x, ν.rate x ≤ p) → statDist ν.out (gateSetLaw U c) ≤ ε := by
-  obtain ⟨K, hK0, hK⟩ := exists_word_approx U
-  refine ⟨K, hK0, fun {p} hp0 hp ι _ _ c I _ ε hε => ?_⟩
-  obtain ⟨gl, hlen, hgl⟩ := hK c (half_pos hε)
-  obtain ⟨h1, h2⟩ := le_mfThreshold hp
-  obtain ⟨k, l₀, hkl⟩ := (wordCT gl).exists_statDist_le (card_supp_wordCT_le gl) I hp0 h1 h2
-    (half_pos hε)
-  refine ⟨gl, k, l₀, hlen, fun l hl ν hν => ?_⟩
-  have h3 := hkl l hl ν hν
-  rw [ideal_wordCT] at h3
-  linarith [statDist_triangle ν.out (wordLaw gl) (gateSetLaw U c)]
+            (∀ x, ν.rate x ≤ p) → statDist ν.out (gateSetLaw U c) ≤ ε :=
+  steaneKit.threshold_gateSet_read le_rfl steaneKit_read U
 
 variable {K : Type} [Fintype K] [DecidableEq K] {κ A : K → Type} [∀ k, Fintype (κ k)]
   [∀ k, DecidableEq (κ k)] [∀ k, Nonempty (κ k)] [∀ k, Fintype (A k)]
@@ -156,17 +176,8 @@ theorem threshold_adaptive_mfT (V : ∀ k, A k → Matrix.unitaryGroup (κ k →
           (awsize (cword c w).get (csched c w) : ℝ) ≤ polyBound Kc 4 c.size (ε / 2) ∧
           ∀ l, l₀ ≤ l →
             ∀ ν : AdvNoise (towerT (distN (awCT (cword c w).get cRd).comp k) l).Ws.noisy I,
-              (∀ x, ν.rate x ≤ p) → statDist ν.out (aLaw V c) ≤ ε := by
-  obtain ⟨Kc, hK0, hK⟩ := exists_cword V
-  refine ⟨Kc, hK0, fun {p} hp0 hp ι R _ _ _ _ _ c hc I _ ε hε => ?_⟩
-  obtain ⟨w, hlen, hw⟩ := hK c (half_pos hε)
-  obtain ⟨h1, h2⟩ := le_mfThreshold hp
-  obtain ⟨k, l₀, hkl⟩ := (awCT (cword c w).get cRd).exists_statDist_le
-    (card_supp_awCT_le _ _ (alFan_cword_le c w hc)) I hp0 h1 h2 (half_pos hε)
-  refine ⟨w, k, l₀, hlen, fun l hl ν hν => ?_⟩
-  have h3 := hkl l hl ν hν
-  rw [ideal_awCT _ (slotsInj_cword c w)] at h3
-  linarith [statDist_triangle ν.out (awLaw (cword c w).get cRd) (aLaw V c)]
+              (∀ x, ν.rate x ≤ p) → statDist ν.out (aLaw V c) ≤ ε :=
+  steaneKit.threshold_adaptive_read le_rfl steaneKit_read V d
 
 end MFGad
 

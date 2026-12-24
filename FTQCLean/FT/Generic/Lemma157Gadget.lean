@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Generic.Lemma157Run
 import FTQCLean.FT.Generic.KitDecoded
+import FTQCLean.FT.Generic.KitUnivFrag
 import Mathlib.Analysis.CStarAlgebra.Unitary.Span
 import Mathlib.Analysis.CStarAlgebra.Matrix
 
@@ -34,7 +35,8 @@ fault run. This file derives the second form from the first one.
 ## Main statements
 
 * `Kit.ECFT.isECb_of_mem_ops`: **the ECRP and the ECCP for every fault run of the EC gadget.**
-* `Kit.GadFTAt.mem_prodSub`: **the GPP and the GCP for every fault run of a gadget.**
+* `Kit.mem_prodSub_of_or`: **the GPP and the GCP for every fault run of a gadget**; a gadget that
+  is only correct without faults (a fragile gadget) has them for the runs without faults.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3, Lemma 15.7, eq. (15.63); Definitions 10.10-10.18.
@@ -436,9 +438,10 @@ in the form used in Lemma 15.7): on the inputs passing the filters `ρ c` of its
 `∑ c, ρ c + #F ≤ t`, the operator of every fault run of the gadget on `F` is, in decoded
 coordinates, a combination of the Kraus operators of the simulated location with the decoded
 visible outcome, times operators on the syndromes with outputs passing the
-`(∑ c, ρ c + #F)`-filters. -/
-theorem GadFTAt.mem_prodSub {σ : A'.Sh} {p : A'.P σ} (hK : K.GadFTAt t σ p)
-    {F : Finset (Fin (K.ng σ + 2))} (v : ∀ i, A.Ov ((K.gadAt σ p).sh i))
+`(∑ c, ρ c + #F)`-filters. The gadget is fault tolerant, or it is correct without faults and `F` is
+empty. -/
+theorem mem_prodSub_of_or {σ : A'.Sh} {p : A'.P σ} {F : Finset (Fin (K.ng σ + 2))}
+    (hK : K.GadFTAt t σ p ∨ #F = 0 ∧ K.GadFT0 t σ p) (v : ∀ i, A.Ov ((K.gadAt σ p).sh i))
     (s : Fin (A'.ar σ) → Sc) (ρ : Fin (A'.ar σ) → ℕ) (hρ : ∑ c, ρ c + #F ≤ t)
     {N : Matrix (Fin (A'.ar σ) × W → Lb) (Fin (A'.ar σ) × W → Lb) ℂ}
     (hN : N ∈ (K.gadAt σ p).data.ops (· ∈ F) v (List.finRange _) s) :
@@ -464,7 +467,7 @@ theorem GadFTAt.mem_prodSub {σ : A'.Sh} {p : A'.P σ} (hK : K.GadFTAt t σ p)
     (pth : r.PIdx (List.finRange (K.ng σ + 2))) N hmem hop
   have hop' : r.pOp (List.finRange (K.ng σ + 2)) s pth = N ⊗ₖ (1 : Matrix Unit Unit ℂ) := hop
   change bdec K.code N * P ∈ prodSub _ _ _
-  have h1 := GadIdeal.mem_prodSub (hK (r := r) hr s ρ hρ)
+  have h1 := GadIdeal.mem_prodSub (K.gadIdeal_of_or hK r rfl hr s ρ hρ)
     (by rw [IsHermitian, conjTranspose_kronecker, conjTranspose_one,
       (K.code.gFilt_isHermitian univ ρ).eq])
     (by rw [← mul_kronecker_mul, K.code.gFilt_mul_self, Matrix.one_mul])

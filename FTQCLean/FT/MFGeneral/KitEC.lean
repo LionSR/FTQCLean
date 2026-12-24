@@ -277,12 +277,7 @@ theorem isECd_of_rounds {t s n : ℕ} (ht : 2 * t < Fintype.card P) (hn : t < n)
   have hentry : ∀ u' u, ((bitCode cp hP Cq).D * N * ((bitCode cp hP Cq).D)ᴴ) u' u =
       N (bitVal cp hP Cq u') (bitVal cp hP Cq u) := by
     intro u' u
-    change ((1 : Matrix (A ⊕ Bt → F2) (A ⊕ Bt → F2) ℂ).submatrix (bitVal cp hP Cq)
-      (Equiv.refl _) * N * ((1 : Matrix (A ⊕ Bt → F2) (A ⊕ Bt → F2) ℂ).submatrix
-        (bitVal cp hP Cq) (Equiv.refl _))ᴴ) u' u = _
-    rw [conjTranspose_submatrix, conjTranspose_one, ← submatrix_id_id N,
-      show (id : (A ⊕ Bt → F2) → _) = Equiv.refl _ from rfl, submatrix_mul_equiv,
-      submatrix_mul_equiv, Matrix.one_mul, Matrix.mul_one]
+    rw [bitCode, BlockCode.ofDecoding_conj]
     rfl
   have hwr : ∀ z b, (w.wrong z b).card = wrongAt cp z b := fun z b => by
     refine congrArg card (filter_congr fun i _ => ?_)

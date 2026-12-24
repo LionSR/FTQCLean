@@ -332,7 +332,7 @@ circuits** (Gottesman, Section 14.3), with the same locations. -/
 noncomputable def ChLevel.ofCM {C' : ChCircuit n' (B' → Lb') Out} {C : ChCircuit n (B → Lb) Out}
     (H : CMLevelV C'.toCM blk' C.toCM Λ t Le Lg) : ChLevel C' blk' C Λ t Le Lg where
   e := H.e
-  sim r := by
+  sim {F'} (r : C'.AnyLocalRealization blk' F') := by
     obtain ⟨r0, h⟩ := H.sim r.toView
     exact ⟨ChCircuit.AnyLocalRealization.ofView r0,
       (ChCircuit.AnyLocalRealization.out_ofView r0).trans (h.trans r.out_toView)⟩
@@ -342,9 +342,10 @@ memory** (Gottesman, Section 14.3), with the same locations. -/
 noncomputable def CMLevelV.ofCh {C' : ChCircuit n' (B' → Lb') Out} {C : ChCircuit n (B → Lb) Out}
     (H : ChLevel C' blk' C Λ t Le Lg) : CMLevelV C'.toCM blk' C.toCM Λ t Le Lg where
   e := H.e
-  sim r := by
+  sim {F'} (r : C'.toCM.AnyViewRealization blk' F') := by
     obtain ⟨r0, h⟩ := H.sim (ChCircuit.AnyLocalRealization.ofView r)
-    exact ⟨r0.toView, r0.out_toView.trans
+    exact ⟨ChCircuit.AnyLocalRealization.toView r0,
+      (ChCircuit.AnyLocalRealization.out_toView r0).trans
       (h.trans (ChCircuit.AnyLocalRealization.out_ofView r))⟩
 
 /-- **The level reduction of a tower of circuits with memory is one of the unitary circuits**: the

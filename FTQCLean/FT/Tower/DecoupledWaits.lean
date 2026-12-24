@@ -36,6 +36,7 @@ applies with the DD-suppressed amplitude.
 * `suppBy_pulsed`, `norm_pulsed_le`, `suppBy_exp_ddExponent`: the pulsed evolution acts only on
   the waiting bit and the bath and is a contraction; the decoupled evolution acts only on the bath
   (and diagonally), hence performs the ideal wait.
+* `PulsedWaits`: the decoupling sequences of the designated waits of a circuit.
 * `DDNoise`, `DDNoise.toCoherent`: coherent non-Markovian noise in which the designated waits are
   decoupled is a `CoherentNoise` of amplitude `max q (ddRes S)`.
 * `exists_level_wrongProb_dd_three`, `exists_level_wrongProb_dd_three_of_strength`: **the threshold
@@ -511,37 +512,42 @@ end Wait
 
 /-! ## Part 5: coherent noise with decoupled waits, and the threshold -/
 
-/-- **Coherent non-Markovian noise with dynamically decoupled wait locations** (Gottesman,
-Section 18.5 combined with Theorem 15.5). The locations `l` with `ddBit l = some b` are waits on
-the bit `b`, implemented physically by the eight-pulse Eulerian sequence `X Z X Z Z X Z X` on `b`:
-free evolutions `e^{-iτ H_l}` under a system-bath coupling `H_l` acting on `b` and the bath (any
-bath Hamiltonian included), and imperfect pulses `X e^{-iw F_{l,X}}`, `Z e^{-iw F_{l,Z}}` with
-pulse errors acting on `b` and the bath. The other locations are coherent noise of amplitude `q`
-as in `CoherentNoise`. The bath is shared by all locations, with arbitrary memory. -/
-structure DDNoise {Out : Type} (D : BitCircuit Out) [Fintype D.K] (H : Type*)
-    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] (q τ w hmax fmax : ℝ) where
-  /-- The bit of a decoupled wait location (`none` for the other locations). -/
-  ddBit : D.L → Option D.Q
-  /-- The decoupled locations are waits. -/
-  wait_of : ∀ x ∈ D.prog, ∀ b, ddBit x.1 = some b → x.2 = Instr.wait b
-  /-- The operators of the other locations. -/
-  V : D.L → Op (St D.Q D.K) H
-  /-- Their ideal parts. -/
-  G : D.L → Op (St D.Q D.K) H
-  norm_V_le : ∀ l, ddBit l = none → ‖V l‖ ≤ 1
-  ideal : ∀ x ∈ D.prog, ddBit x.1 = none → SuppBy (idealRel x.2) (G x.1)
-  local_fault : ∀ x ∈ D.prog, ddBit x.1 = none → SuppBy (faultRel x.2) (V x.1 - G x.1)
-  norm_sub_le : ∀ l, ddBit l = none → ‖V l - G l‖ ≤ q
+/-- **Dynamically decoupled wait locations** (Gottesman, Section 18.5) of a circuit with the
+locations `L` and the bits or qubits `Q`, on a computer with the configurations `X` and the bath
+`H`. The wait at a location `l` with `site l = some b` is implemented physically by the eight-pulse
+Eulerian sequence `X Z X Z Z X Z X` on `b`: free evolutions `e^{-iτ H_l}` under a system-bath
+coupling `H_l` acting on `b` and the bath (any bath Hamiltonian included), and imperfect pulses
+`X e^{-iw F_{l,X}}`, `Z e^{-iw F_{l,Z}}` with pulse errors acting on `b` and the bath. The operators
+on `b` and the bath are given by `ActsOn b`. These are the control sequences and couplings of the
+waits, not a noise model of the circuit: the noise of the other locations is a `CoherentNoise` or a
+`QCoh.QNoise`. -/
+structure PulsedWaits (L Q X : Type) [Fintype X] (H : Type*) [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] [CompleteSpace H] (ActsOn : Q → Op X H → Prop)
+    (τ w hmax fmax : ℝ) where
+  /-- The bit or qubit of a decoupled wait location (`none` for the other locations). -/
+  site : L → Option Q
   /-- The system-bath coupling during a decoupled wait. -/
-  Hf : D.L → Op (St D.Q D.K) H
+  Hf : L → Op X H
   /-- The errors of the two pulses of a decoupled wait. -/
-  Fe : D.L → Bool → Op (St D.Q D.K) H
+  Fe : L → Bool → Op X H
   sa_Hf : ∀ l, IsSelfAdjoint (Hf l)
   sa_Fe : ∀ l a, IsSelfAdjoint (Fe l a)
-  local_Hf : ∀ l b, ddBit l = some b → SuppBy (AgreeOff {b}) (Hf l)
-  local_Fe : ∀ l b a, ddBit l = some b → SuppBy (AgreeOff {b}) (Fe l a)
+  local_Hf : ∀ l b, site l = some b → ActsOn b (Hf l)
+  local_Fe : ∀ l b a, site l = some b → ActsOn b (Fe l a)
   norm_Hf_le : ∀ l, ‖Hf l‖ ≤ hmax
   norm_Fe_le : ∀ l, ∑ a, ‖Fe l a‖ ≤ fmax
+
+/-- **Coherent non-Markovian noise with dynamically decoupled wait locations** (Gottesman,
+Section 18.5 combined with Theorem 15.5): a coherent noise of amplitude `q` on the circuit
+(`CoherentNoise`), together with decoupling sequences (`PulsedWaits`) at some of its wait locations,
+which replace the operators of the noise there. The bath is shared by all locations, with arbitrary
+memory. -/
+abbrev DDNoise {Out : Type} (D : BitCircuit Out) [Fintype D.K] (H : Type*)
+    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] (q τ w hmax fmax : ℝ) :
+    Type _ :=
+  {N : CoherentNoise D H q × PulsedWaits D.L D.Q (St D.Q D.K) H
+      (fun b => SuppBy (AgreeOff {b})) τ w hmax fmax //
+    ∀ x ∈ D.prog, ∀ b, N.2.site x.1 = some b → x.2 = Instr.wait b}
 
 namespace DDNoise
 
@@ -550,15 +556,15 @@ variable {Out : Type} {D : BitCircuit Out} [Fintype D.K] {H : Type*} [NormedAddC
 
 /-- The physical operator of a location: the pulse sequence for a decoupled wait. -/
 noncomputable def Vact (Nz : DDNoise D H q τ w hmax fmax) (l : D.L) : Op (St D.Q D.K) H :=
-  match Nz.ddBit l with
-  | some b => pulsedEvolution (bitPulse D.K H b) (Nz.Fe l) (Nz.Hf l) τ w eulerXZ
-  | none => Nz.V l
+  match Nz.val.2.site l with
+  | some b => pulsedEvolution (bitPulse D.K H b) (Nz.val.2.Fe l) (Nz.val.2.Hf l) τ w eulerXZ
+  | none => Nz.val.1.V l
 
 /-- The ideal part of a location: the decoupled evolution for a decoupled wait. -/
 noncomputable def Gact (Nz : DDNoise D H q τ w hmax fmax) (l : D.L) : Op (St D.Q D.K) H :=
-  match Nz.ddBit l with
-  | some b => NormedSpace.exp (ddExponent D.K H b (Nz.Fe l) (Nz.Hf l) τ w)
-  | none => Nz.G l
+  match Nz.val.2.site l with
+  | some b => NormedSpace.exp (ddExponent D.K H b (Nz.val.2.Fe l) (Nz.val.2.Hf l) τ w)
+  | none => Nz.val.1.G l
 
 /-- **Decoupled waits are coherent noise of second-order amplitude.** The noise model with
 decoupled waits is a `CoherentNoise` of amplitude `max q (ddRes S)`,
@@ -571,38 +577,40 @@ noncomputable def toCoherent [Nontrivial H] (Nz : DDNoise D H q τ w hmax fmax) 
   G := Nz.Gact
   norm_V_le l := by
     unfold Vact
-    cases h : Nz.ddBit l with
-    | none => exact Nz.norm_V_le l h
-    | some b => exact norm_pulsed_le b (Nz.sa_Fe l) (Nz.sa_Hf l) τ w eulerXZ
+    cases h : Nz.val.2.site l with
+    | none => exact Nz.val.1.norm_V_le l
+    | some b => exact norm_pulsed_le b (Nz.val.2.sa_Fe l) (Nz.val.2.sa_Hf l) τ w eulerXZ
   ideal x hx := by
     unfold Gact
-    cases h : Nz.ddBit x.1 with
-    | none => exact Nz.ideal x hx h
+    cases h : Nz.val.2.site x.1 with
+    | none => exact Nz.val.1.ideal x hx
     | some b =>
-      rw [Nz.wait_of x hx b h]
-      refine (suppBy_exp_ddExponent b (Nz.local_Fe x.1 b · h) (Nz.local_Hf x.1 b h) τ w).mono ?_
+      rw [Nz.property x hx b h]
+      refine (suppBy_exp_ddExponent b (Nz.val.2.local_Fe x.1 b · h) (Nz.val.2.local_Hf x.1 b h)
+        τ w).mono ?_
       rintro s s' rfl
       exact (wait_apply_none b s).symm
   local_fault x hx := by
     unfold Vact Gact
-    cases h : Nz.ddBit x.1 with
-    | none => exact Nz.local_fault x hx h
+    cases h : Nz.val.2.site x.1 with
+    | none => exact Nz.val.1.local_fault x hx
     | some b =>
-      rw [Nz.wait_of x hx b h]
-      refine ((suppBy_pulsed b (Nz.local_Fe x.1 b · h) (Nz.local_Hf x.1 b h) τ w eulerXZ).sub
-        (suppBy_agree_of_eq (suppBy_exp_ddExponent b (Nz.local_Fe x.1 b · h)
-          (Nz.local_Hf x.1 b h) τ w))).mono ?_
+      rw [Nz.property x hx b h]
+      refine ((suppBy_pulsed b (Nz.val.2.local_Fe x.1 b · h) (Nz.val.2.local_Hf x.1 b h)
+          τ w eulerXZ).sub
+        (suppBy_agree_of_eq (suppBy_exp_ddExponent b (Nz.val.2.local_Fe x.1 b · h)
+          (Nz.val.2.local_Hf x.1 b h) τ w))).mono ?_
       intro s s' hs
       exact faultRel_wait_of_agreeOff hs
   norm_sub_le l := by
     unfold Vact Gact
-    cases h : Nz.ddBit l with
-    | none => exact (Nz.norm_sub_le l h).trans (le_max_left _ _)
+    cases h : Nz.val.2.site l with
+    | none => exact (Nz.val.1.norm_sub_le l).trans (le_max_left _ _)
     | some b =>
       refine le_trans ?_ (le_max_right _ _)
-      refine (norm_pulsed_sub_exp_le b (Nz.Fe l) (Nz.Hf l) τ w).trans (ddRes_mono ?_ ?_)
+      refine (norm_pulsed_sub_exp_le b (Nz.val.2.Fe l) (Nz.val.2.Hf l) τ w).trans (ddRes_mono ?_ ?_)
       · exact ddStrength_nonneg τ w (norm_nonneg _) (sum_nonneg fun _ _ => norm_nonneg _)
-      · exact ddStrength_mono τ w (Nz.norm_Hf_le l) (Nz.norm_Fe_le l)
+      · exact ddStrength_mono τ w (Nz.val.2.norm_Hf_le l) (Nz.val.2.norm_Fe_le l)
 
 end DDNoise
 
@@ -663,7 +671,7 @@ theorem isSelfAdjoint_bitZ (q : Q) : IsSelfAdjoint (bitZ K H q : Op (St Q K) H) 
   star_bitZ q
 
 /-- A bit-flip coupling `X_q ⊗ B` with a self-adjoint bath operator `B` (here `B = 1`) and a
-dephasing coupling `Z_q` meet the hypotheses of `DDNoise` (self-adjoint, acting on `q` and the
+dephasing coupling `Z_q` meet the hypotheses of `PulsedWaits` (self-adjoint, acting on `q` and the
 bath) and, for a pair `{q, q'}`, those of `CoherentAKP.AKPNoise` (acting on the two coupled bits),
 with norm at most `1`. -/
 theorem bitX_bitZ_couplings [Nontrivial H] (q q' : Q) :

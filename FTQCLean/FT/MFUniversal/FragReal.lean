@@ -78,7 +78,8 @@ structure CorrectDF {Rb : Type} [Fintype Rb] [DecidableEq Rb]
 
 variable {G} in
 /-- Gadgets correct with at most `t` faults are correct with any set of fragile locations. -/
-theorem CorrectD.correctDF {Rb : Type} [Fintype Rb] [DecidableEq Rb] {Wc : WCode X Rb}
+theorem CorrectD.correctDF {Rb : Type} [Fintype Rb] [DecidableEq Rb] {R : Bool → Prop}
+    {Wc : WCode X Rb R}
     {bit : W → Bool} {dom : Set (WLoc W)} {t : ℕ} (h : G.CorrectD Wc bit dom t)
     (fr : Set (WLoc W)) : G.CorrectDF Wc.code bit dom fr t where
   ec := h.ec
@@ -265,7 +266,7 @@ end Real
 
 variable {W X Rb : Type} [Fintype W] [DecidableEq W] [Fintype X] [DecidableEq X] [Fintype Rb]
   [DecidableEq Rb] {n : ℕ} {Out : Type} [Fintype Out] [DecidableEq Out] (Ws : WSpec W n Out)
-  (G : WGad W X) (Wc : WCode X Rb) {dom : Set (WLoc W)} (hG : G.WF Ws.bit dom)
+  (G : WGad W X) {dom : Set (WLoc W)} (hG : G.WF Ws.bit dom)
   (hdom : ∀ j, Ws.kind j ∈ dom) {t : ℕ}
 
 /-- **The compiled circuit and the circuit form one level of a tower with fragile gadget
@@ -280,9 +281,9 @@ noncomputable def cohLevelOf (Cc : Bool → BlockCode (X → F2) F2 Rb) (rd : (W
     (hrd : ∀ (x : W → F2) (q : W → Rb) (σ : W × X → F2),
       (∀ w, (Cc (Ws.bit w)).D (x w, q w) (fun j => σ (w, j)) ≠ 0) → rd σ = Ws.read x)
     (hC : G.CorrectDF Cc Ws.bit dom fr t) :
-    CohLevelF (Ws.ftOf G Cc rd hG hdom).circuit (Ws.ftOf G Cc rd hG hdom).supp Ws.circuit
+    CohLevelF (Ws.ftOf G Cc rd hG hdom).isClassical (Ws.ftOf G Cc rd hG hdom).supp Ws.isClassical
       Ws.lay t (Fin G.N) (Fin (G.M + 1)) :=
-  CohLevelF.ofWitness (FTIx.emb Ws.supp G.N G.M) (Ws.fragOf G fr) Ws.gateLocal fun {F'} r => by
+  CohLevelF.ofWitness _ _ (FTIx.emb Ws.supp G.N G.M) (Ws.fragOf G fr) Ws.gateLocal fun {F'} r => by
     obtain ⟨f⟩ := DepthOne.nonempty_of_trace_eq_one r.real.env_trace
     exact ⟨{ Y := (X → F2) × (X → r.Eb)
              Rb := Rb × (X → r.Eb)
@@ -296,24 +297,23 @@ noncomputable def cohLevelOf (Cc : Bool → BlockCode (X → F2) F2 Rb) (rd : (W
 
 /-- **The compiled circuit with two codes and the circuit form one level of a tower with
 fragile gadget locations** (Gottesman, Sections 13.5, 15.3.1, Lemma 14.5): `WSpec.cohLevelOf`
-for two codes that can both be decoded from a readout in the computational basis. -/
-noncomputable def cohLevelDF {fr : Set (WLoc W)} (hC : G.CorrectDF Wc.code Ws.bit dom fr t) :
-    CohLevelF (Ws.ft G Wc hG hdom).circuit (Ws.ft G Wc hG hdom).supp Ws.circuit Ws.lay t
+for two codes and a circuit whose outcome depends only on the wires of the types whose code can be
+decoded from a readout in the computational basis (`WCode.Read`). -/
+noncomputable def cohLevelDFB {R : Bool → Prop} (Wc : WCode X Rb R) {fr : Set (WLoc W)}
+    (hb : Ws.ReadsOn Wc.Read) (hC : G.CorrectDF Wc.code Ws.bit dom fr t) :
+    CohLevelF (Ws.ft G Wc hG hdom).isClassical (Ws.ft G Wc hG hdom).supp Ws.isClassical Ws.lay t
       (Fin G.N) (Fin (G.M + 1)) :=
-  Ws.cohLevelOf G hG hdom Wc.code _
-    (fun _ _ _ h => congrArg Ws.read (funext fun w => Wc.reads _ _ _ _ (h w))) hC
+  Ws.cohLevelOf G hG hdom Wc.code _ (fun _ _ _ h => hb _ _ fun w hw => hw _ _ _ (h w)) hC
 
-omit [Fintype Out] in
-/-- The layout of the level with fragile locations is that of the compiled circuit. -/
-theorem cohLevelDF_e {fr : Set (WLoc W)} (hC : G.CorrectDF Wc.code Ws.bit dom fr t) :
-    (Ws.cohLevelDF G Wc hG hdom hC).e = FTIx.emb Ws.supp G.N G.M :=
-  rfl
-
-omit [Fintype Out] in
-/-- The fragile gadget locations of the level are those of the fragile locations. -/
-theorem cohLevelDF_frag {fr : Set (WLoc W)} (hC : G.CorrectDF Wc.code Ws.bit dom fr t) :
-    (Ws.cohLevelDF G Wc hG hdom hC).frag = Ws.fragOf G fr :=
-  rfl
+/-- **The compiled circuit with two codes and the circuit form one level of a tower with
+fragile gadget locations** (Gottesman, Sections 13.5, 15.3.1, Lemma 14.5): `WSpec.cohLevelOf`
+for two codes that can both be decoded from a readout in the computational basis. -/
+noncomputable def cohLevelDF (Wc : WCode X Rb) {fr : Set (WLoc W)}
+    (hC : G.CorrectDF Wc.code Ws.bit dom fr t) :
+    CohLevelF (Ws.ft G Wc hG hdom).isClassical (Ws.ft G Wc hG hdom).supp Ws.isClassical Ws.lay t
+      (Fin G.N) (Fin (G.M + 1)) :=
+  Ws.cohLevelDFB G hG hdom Wc
+    (fun _ _ h => congrArg Ws.read (funext fun w => h w (Wc.reads _ trivial))) hC
 
 end WSpec
 

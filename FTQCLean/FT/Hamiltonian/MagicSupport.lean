@@ -175,7 +175,7 @@ theorem switchedEvolution_mem_spanI (φ₀ : (D.Q → F2) → ℂ) (Ξ : Finset 
 `φ₀` with Pauli faults in `Ω`. -/
 theorem W_mem_spanI (φ₀ : (D.Q → F2) → ℂ) (Ω : Finset D.L) (h₀ : H) :
     M.W Ω (vec 0 φ₀ h₀) ∈ Submodule.span ℂ (gensI D.basis D.had D.ph D.dg φ₀ Ω D.prog) := by
-  rw [W, limitW, _root_.sum_apply]
+  rw [W_eq_limitW, limitW, _root_.sum_apply]
   refine Submodule.sum_mem _ fun Ξ hΞ => ?_
   have hsub : Ξ.eraseNone ⊆ Ω := fun l hl => by
     have := Finset.mem_powerset.mp hΞ (Finset.mem_eraseNone.mp hl)

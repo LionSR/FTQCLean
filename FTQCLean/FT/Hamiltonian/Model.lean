@@ -7,6 +7,7 @@ import FTQCLean.FT.Assumptions.NonMarkovianStepwise
 import FTQCLean.FT.Hamiltonian.CellLocal
 import FTQCLean.FT.Hamiltonian.TimeOrdered
 import FTQCLean.FT.Noise.HamiltonianClifford
+import FTQCLean.FT.Noise.HamiltonianPaths
 import FTQCLean.FT.Tower.CoherentClifford
 
 /-!
@@ -28,12 +29,14 @@ location of the step, or vanishes.
   coupling terms.
 * `QHam.HamModel.HS`: the system Hamiltonian; `QHam.HamModel.evolution`: the evolution;
   `QHam.HamModel.stepEvol`: the evolution of one step with the coupling switched off outside a
-  set of locations; `QHam.HamModel.W`: the fault-path operators (`NonMarkovianLimit.limitW`).
+  set of locations; `QHam.HamModel.W`: the fault-path operators (`HamNoise.HamModel.W`).
 
 ## Main statements
 
 * `QHam.HamModel.evolution_eq_tprod`: the evolution is the time-ordered product over the time
   steps.
+* `QHam.HamModel.sum_W`, `QHam.HamModel.isLocallyBounded_W`: the fault-path expansion of the
+  evolution and its bound.
 * `QHam.HamModel.exists_stepEvol_eq`: the evolution of a step is the product of the ideal
   locations of the step outside the set and an operator on the cells and qubits of the others.
 * `QHam.HamModel.stepEvol_apply_clear`: on states whose cells of the step are clear, it is a sum
@@ -268,10 +271,31 @@ theorem evolution_eq_tprod : M.evolution = tprod (fun j => timeOrderedExp
     (fun s => M.HS (j + s) + M.HB (j + s) + ∑ a, M.hSB a (j + s)) 1) M.steps :=
   M.property.evolution_eq
 
-/-- **The fault-path operators of the model** (eq. (15.34)): the coupling at the locations of
-`Ω`, with the ideal evolution subtracted at each of them. -/
-noncomputable def W (Ω : Finset D.L) : CoherentTower.Op (Cfg D.L D.Q) H :=
-  limitW M.HS M.HB M.hSB M.cloc M.steps (Ω.map Function.Embedding.some)
+/-- **The fault-path operators of the model** (eq. (15.34), `HamNoise.HamModel.W`): the coupling at
+the locations of `Ω`, with the ideal evolution subtracted at each of them. -/
+noncomputable def W (Ω : Finset D.L) : CoherentTower.Op (Cfg D.L D.Q) H := M.val.W Ω
+
+/-- The fault-path operators are combinations of the evolutions with the coupling switched off
+outside a set of locations, each the product of its steps. -/
+theorem W_eq_limitW (Ω : Finset D.L) : M.W Ω =
+    limitW M.HS M.HB M.hSB M.cloc M.steps (Ω.map Function.Embedding.some) :=
+  M.property.W_eq_limitW Ω
+
+/-- **The fault-path expansion of the evolution** (eq. (15.33)): the fault-path operators sum to
+the evolution of the model. -/
+theorem sum_W : ∑ Ω, M.W Ω = M.evolution := M.val.sum_W
+
+/-- **The fault-path operators are locally bounded** (the hypothesis of Lemma 15.6): the sum of
+the fault paths through the locations of `S` has norm at most the product over `S` of `η` times
+the number of coupling terms of the location. -/
+theorem isLocallyBounded_W {η : ℝ}
+    (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η) :
+    IsLocallyBounded M.W fun l => locCount M.cloc M.steps (some l) * η :=
+  M.property.isRegular.isLocallyBounded_W hη
+
+/-- **The evolution is unitary.** -/
+theorem evolution_mem_unitary : M.evolution ∈ unitary (CoherentTower.Op (Cfg D.L D.Q) H) :=
+  M.property.isRegular.evolution_mem_unitary
 
 /-- The evolution with the coupling switched off outside `Ξ` is the product of the steps. -/
 theorem switchedEvolution_eq (Ξ : Finset (Option D.L)) :

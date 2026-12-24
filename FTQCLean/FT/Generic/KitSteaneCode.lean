@@ -16,7 +16,6 @@ the workspace carried in the syndrome register; its filters do not constrain the
 
 ## Main definitions
 
-* `BlockCode.reindexY`: a block code read through a relabelling of its physical register.
 * `SteaneKit.WS`, `eqW`: the configurations of the workspace, and a block as its data qubits
   and its workspace.
 * `SteaneKit.steaneCode`: **the code of a block**.
@@ -46,10 +45,6 @@ namespace BlockCode
 
 variable {Y Y' Lb Rb : Type} [Fintype Y] [DecidableEq Y] [Fintype Y'] [DecidableEq Y']
   [Fintype Lb] [DecidableEq Lb] [Fintype Rb] [DecidableEq Rb]
-
-/-- **A block code read through a relabelling of its physical register.** -/
-noncomputable def reindexY (Q : BlockCode Y Lb Rb) (e : Y' ≃ Y) : BlockCode Y' Lb Rb :=
-  Q.relabel e (Equiv.refl _) (Equiv.refl _)
 
 /-- The relabelling of the register of the blocks `B` by a relabelling of the register of one
 block. -/
@@ -232,7 +227,7 @@ theorem isECb_of_blkOpM {R : Type} [Fintype R] [DecidableEq R] (e₁ : EME R) (e
   · ext ⟨l, ⟨ρ, w⟩, u⟩ ⟨σ, u'⟩
     simp only [envExt, steaneCode, reindexY, relabel, sCodeF, submatrix_apply, kroneckerMap_apply,
       Equiv.prodCongr_apply, Prod.map, Equiv.prodAssoc_symm_apply, Equiv.prodAssoc_apply,
-      Equiv.refl_apply, id, eqM_symm_apply]
+      Equiv.refl_apply, eqM_symm_apply]
     by_cases hw : w = (eqW σ).2 <;> by_cases hu : u = u' <;> simp [Matrix.one_apply, hw, hu]
   · ext ⟨⟨ρ, w⟩, u⟩ ⟨⟨ρ', w'⟩, u'⟩
     simp only [envExt, steaneCode, reindexY, relabel, sCodeF, submatrix_apply, kroneckerMap_apply,

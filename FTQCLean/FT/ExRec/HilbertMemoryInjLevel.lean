@@ -30,30 +30,6 @@ open scoped Kronecker
 
 namespace HilbertMB
 
-namespace CMLevelF
-
-open HilbertStrip
-
-variable {Out : Type} [Fintype Out] {n n' : ℕ} {Lk Le Lg : Type} [Fintype Lk] [DecidableEq Lk]
-  [Fintype Le] [DecidableEq Le] [Fintype Lg] [DecidableEq Lg]
-  {𝒩' : NoisyCircuit.{0, 0, 1} (Fin (n' + 2)) Out}
-  {𝒩 : NoisyCircuit.{0, 0, 1} (Fin (n + 2)) Out} {Wr : DagExRec.Wiring (Fin (n + 2)) Lk} {t : ℕ}
-
-omit [Fintype Lk] in
-/-- Membership in the fragile locations of `j`. -/
-theorem mem_fragPre_iff (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) {j : Fin (n + 2)}
-    {x : Fin (n' + 2)} :
-    x ∈ H.fragPre j ↔ ∃ a ∈ H.frag j, H.e x = DagExRec.Site.gad (Lg := fun _ => Lg) j a := by
-  simp [fragPre]
-
-/-- Membership in the exRec of `j`. -/
-theorem mem_exRecPre_iff (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) {j : Fin (n + 2)}
-    {x : Fin (n' + 2)} :
-    x ∈ H.exRecPre j ↔ H.e x ∈ Wr.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false := by
-  simp [exRecPre]
-
-end CMLevelF
-
 namespace MemTower
 
 open HilbertStrip MemEC BlockCode EnvSlice EnvCode PauliFrame.TInjection SteaneCh
@@ -99,7 +75,7 @@ noncomputable def cmLevelF [Nonempty Q] [Fintype Out] [DecidableEq Out] :
     obtain ⟨q₀⟩ := ‹Nonempty Q›
     let e₀ : EM r.Eb := (0, fun _ => f (q₀, dq 0))
     obtain ⟨r0, h0⟩ := A.exists_simI e₀ r.real
-    exact ⟨⟨Sb r.Eb, r0⟩, h0⟩
+    exact ⟨(⟨Sb r.Eb, r0⟩ : A.circuit.AnyViewRealization A.blk _), h0⟩
 
 omit [Fintype Q] [DecidableEq Q] in
 /-- In a segment, the only injection is the location `1` of the encoder of an injection. -/
@@ -199,7 +175,7 @@ variable [Nonempty Q] [Fintype Out] [DecidableEq Out]
 encoder of the injection `j` at the same position. -/
 theorem mem_fragPre {j : Fin (n + 2)} {x : Fin (A.nc + 2)} (hx : x ∈ A.cmLevelF.fragPre j) :
     (A.locEq.symm x).1 = j ∧ (A.kind j).IsInj ∧ (A.locEq.symm x).2.val < 21 := by
-  obtain ⟨a, ha, hxa⟩ := CMLevelF.mem_fragPre_iff _ |>.1 hx
+  obtain ⟨a, ha, hxa⟩ := FragLevel.mem_fragPre_iff |>.1 hx
   obtain ⟨h1, h2⟩ := A.siteE_eq_gad hxa
   obtain ⟨hI, h21⟩ := A.mem_fragSites ha
   exact ⟨h1, hI, h2 ▸ h21⟩
@@ -219,9 +195,9 @@ theorem cmLevelF_ord {j : Fin (n + 2)} {x : Fin (A.nc + 2)} (hx : x ∈ A.cmLeve
   obtain ⟨hI', h1⟩ := A.compile_isInj hI
   have hs := A.siteE_of_isInj hI' (by omega)
   have hmem : A.siteE x ∈ A.layout.W.exRec (Le := Fin 226) (Lg := fun _ => Fin 459) j
-      fun _ => false := CMLevelF.mem_exRecPre_iff _ |>.1 hx
+      fun _ => false := FragLevel.mem_exRecPre_iff |>.1 hx
   rw [hs, DagExRec.Wiring.mem_exRec, DagExRec.Wiring.inExRec_gad] at hmem
-  refine hxf (CMLevelF.mem_fragPre_iff _ |>.2 ⟨ ⟨(A.locEq.symm x).2.val, by omega⟩, ?_, ?_⟩)
+  refine hxf (FragLevel.mem_fragPre_iff |>.2 ⟨ ⟨(A.locEq.symm x).2.val, by omega⟩, ?_, ?_⟩)
   · change _ ∈ A.fragSites j
     rw [← hmem]
     simp only [fragSites, hI', ite_true, mem_filter, mem_univ, true_and]

@@ -16,7 +16,8 @@ the good part has the outcome law `τ`, whatever the coefficients are.
 
 This covers the circuits in which the recorded outcomes are used for corrections, as in gate
 teleportation, and circuits with one noiseless run (`Kit.ACircuit.IsPure`). A circuit whose outcome
-is itself, in part, a random outcome recorded during the run is not covered.
+is itself, in part, a random outcome recorded during the run is not covered here; for a noise that
+does not depend on the input see `QHam.statDist_le_of_inputs_of_dec`.
 
 ## Main definitions
 

@@ -19,20 +19,24 @@ wire leaving it (in the time order `FTIx` of `FTQCLean.FT.ExRec.CompiledIndex`).
 
 ## Main definitions
 
-* `WCode X Rb`: the codes of a qubit and of a bit on the wires `X`, with the classical decoding
-  of the final readout.
-* `WCode.codeE`: the codes of the blocks with the environments in the syndrome registers.
+* `WCode X Rb R`: the codes of a qubit and of a bit on the wires `X`, with the classical decoding
+  of the final readout for the types of wires with `R`; `BCode X Rb`: only the bits are read.
+* `envCodes`: the codes of the blocks with the environments in the syndrome registers.
 * `WGad W X`: gadgets as lists of locations with classical wires; `WGad.WF`: they are well
   typed, act on the blocks of their locations, and write copies onto bits they reset;
   `WGad.Correct`: the EC gadgets satisfy the ECRP and ECCP, the gadgets the GPP and the GCP up
   to the labels, for chains of block-local faults and coherently ideal locations.
 * `WSpec.ftOf`, `WSpec.ft`: the compiled circuit.
+* `WSpec.ReadsOn`, `WSpec.ReadsBits`: the outcome of the circuit depends only on the wires of some
+  types, on its bits.
 
 ## Main statements
 
 * `WLoc.spanLE_map_liftK`: the labelled Kraus operators of a location placed on other wires.
 * `WSpec.ft_ok`, `WSpec.ft_fresh`, `WSpec.ftInput_norm`: the compiled circuit is a circuit with
   classical wires.
+* `WSpec.ft_readsOn`: the outcome of the compiled circuit depends only on the wires of some types,
+  the bits among them, if that of the circuit does.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Section 15.3.1 (pp. 286–290, Figures 15.4, 15.5), Definitions 10.5, 10.6,
@@ -137,17 +141,41 @@ end WLoc
 
 /-! ### Two codes and their gadgets -/
 
-/-- **The codes of the wires of one level** (Gottesman, Section 15.3.1, p. 287): the code
-`code false` of a qubit and the code `code true` of a bit, both on the wires `X` of a block
-with the syndrome register `Rb`, and the classical decoding `rd b` of the readout of a block:
-the \*-decoder maps a basis state `y` of the block to logical basis states `rd b y` only. -/
-structure WCode (X Rb : Type) [Fintype X] [DecidableEq X] [Fintype Rb] [DecidableEq Rb] where
+/-- **The codes of the wires of one level, by the type of the wire** (Gottesman, Section 15.3.1,
+p. 287): the code `code false` of a qubit and the code `code true` of a bit, both on the wires `X`
+of a block with the syndrome register `Rb`, and the classical decoding `rd b` of the readout of a
+block. For the types `b` with `R b`, by default both, the \*-decoder maps a basis state `y` of the
+block to logical basis states `rd b y` only. -/
+structure WCode (X Rb : Type) [Fintype X] [DecidableEq X] [Fintype Rb] [DecidableEq Rb]
+    (R : Bool → Prop := fun _ => True) where
   /-- The code of a qubit (`false`) and of a bit (`true`). -/
   code : Bool → BlockCode (X → F2) F2 Rb
   /-- The classical decoding of the readout of a block. -/
   rd : Bool → (X → F2) → F2
-  /-- Decoding a basis state gives the logical basis state of its classical decoding. -/
-  reads : ∀ b l r y, (code b).D (l, r) y ≠ 0 → rd b y = l
+  /-- Decoding a basis state gives the logical basis state of its classical decoding, for the
+  blocks that are read. -/
+  reads : ∀ b, R b → ∀ l r y, (code b).D (l, r) y ≠ 0 → rd b y = l
+
+/-- **The codes of the wires of one level of which only the bits are read** (Gottesman,
+Section 15.3.1, p. 287): the \*-decoder of the code of a bit maps a basis state `y` of the block to
+the logical basis state `rd true y` only; the code of a qubit is any block code. -/
+abbrev BCode (X Rb : Type) [Fintype X] [DecidableEq X] [Fintype Rb] [DecidableEq Rb] : Type :=
+  WCode X Rb fun b => b = true
+
+/-- **The types of wires whose code can be read**: the \*-decoder of the code of the type `b` maps a
+basis state `y` of the block to the logical basis state `rd b y` only. For the block of a qubit
+this holds when the logical `Z` is decoded from a measurement of every wire in the computational
+basis, as for a CSS code. -/
+def WCode.Read {X Rb : Type} [Fintype X] [DecidableEq X] [Fintype Rb] [DecidableEq Rb]
+    {R : Bool → Prop} (Wc : WCode X Rb R) (b : Bool) : Prop :=
+  ∀ l r y, (Wc.code b).D (l, r) y ≠ 0 → Wc.rd b y = l
+
+/-- Codes that are read for all types of wires, of which only those with `R` are read. -/
+def WCode.restrict {X Rb : Type} [Fintype X] [DecidableEq X] [Fintype Rb] [DecidableEq Rb]
+    (Wc : WCode X Rb) (R : Bool → Prop) : WCode X Rb R where
+  code := Wc.code
+  rd := Wc.rd
+  reads b _ := Wc.reads b trivial
 
 /-- **The codes `Cc` of a qubit and of a bit with the environments of the wires in the syndrome
 registers**: the block of the wire `w` carries the code `Cc (bit w)`, extended by the
@@ -157,15 +185,6 @@ noncomputable def envCodes {W X Rb : Type} [Fintype X] [DecidableEq X] [Fintype 
     [Fintype Eb] [DecidableEq Eb] (e : W × X → Eb) (w : W) :
     BlockCode ((X → F2) × (X → Eb)) F2 (Rb × (X → Eb)) :=
   (Cc (bit w)).envExt (X → Eb) fun x => e (w, x)
-
-/-- **The codes of the blocks with the environments of their wires in the syndrome
-registers**: the block of the wire `w` carries the code of a bit or of a qubit, extended by
-the environments of its wires, the trivial syndrome having the environments `e`. -/
-noncomputable def WCode.codeE {W X Rb : Type} [Fintype X] [DecidableEq X] [Fintype Rb]
-    [DecidableEq Rb] (Wc : WCode X Rb) (bit : W → Bool) {Eb : Type} [Fintype Eb]
-    [DecidableEq Eb] (e : W × X → Eb) (w : W) :
-    BlockCode ((X → F2) × (X → Eb)) F2 (Rb × (X → Eb)) :=
-  (Wc.code (bit w)).envExt (X → Eb) fun x => e (w, x)
 
 /-- **Gadgets of one level as lists of locations with classical wires** (Gottesman,
 Section 15.3.1): the EC gadget `ec b` of a qubit block (`b = false`) and of a bit block
@@ -216,8 +235,8 @@ wires of their locations and are coherently ideal locations outside the fault pa
 * the chain of the `M + 1` locations of the gadget of a location `k ∈ dom`, grouped by block,
   satisfies the GPP and the GCP up to the labels for the ideal channel of `k` with `#F`
   faults. -/
-structure Correct {Rb : Type} [Fintype Rb] [DecidableEq Rb] (Wc : WCode X Rb) (bit : W → Bool)
-    (dom : Set (WLoc W)) (t : ℕ) : Prop where
+structure Correct {Rb : Type} [Fintype Rb] [DecidableEq Rb] {R : Bool → Prop} (Wc : WCode X Rb R)
+    (bit : W → Bool) (dom : Set (WLoc W)) (t : ℕ) : Prop where
   ec : ∀ (b : Bool) {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e₀ : X → Eb)
     (f : ℕ → KFam ((X → F2) × (X → Eb))) (a0 : ℕ) (F : Finset ℕ),
     (∀ l < G.N, ∀ x, IsBlockLocal ((f (a0 + l)).op x) (G.ec b l).supp) →
@@ -227,7 +246,7 @@ structure Correct {Rb : Type} [Fintype Rb] [DecidableEq Rb] (Wc : WCode X Rb) (b
     (f : ℕ → KFam ((W × X → F2) × (W × X → Eb))) (a0 : ℕ) (F : Finset ℕ),
     (∀ l ≤ G.M, ∀ x, IsBlockLocal ((f (a0 + l)).op x) (G.gad k l).supp) →
     (∀ l ≤ G.M, l ∉ F → KFam.CohIdealOn (G.gad k l).fam (f (a0 + l))) →
-    ∀ p, BlockCode.IsGaCoh (Wc.codeE bit e) t k.supp k.fam
+    ∀ p, BlockCode.IsGaCoh (envCodes Wc.code bit e) t k.supp k.fam
       (CompiledEC.gOp ((KFam.chain f a0 (G.M + 1)).op p)) F.card
 
 end WGad
@@ -236,9 +255,26 @@ end WGad
 
 namespace WSpec
 
+/-- **The outcome of the circuit depends only on the wires `w` whose type satisfies `R`.** -/
+def ReadsOn {W : Type} [Fintype W] [DecidableEq W] {n : ℕ} {Out : Type} (Ws : WSpec W n Out)
+    (R : Bool → Prop) : Prop :=
+  ∀ σ σ' : W → F2, (∀ w, R (Ws.bit w) → σ w = σ' w) → Ws.read σ = Ws.read σ'
+
+/-- The outcome depends on fewer wires than those of a larger set of types. -/
+theorem ReadsOn.mono {W : Type} [Fintype W] [DecidableEq W] {n : ℕ} {Out : Type}
+    {Ws : WSpec W n Out} {R T : Bool → Prop} (h : Ws.ReadsOn R) (hRT : ∀ b, R b → T b) :
+    Ws.ReadsOn T := fun _ _ hσ => h _ _ fun w hw => hσ w (hRT _ hw)
+
+/-- **The outcome of the circuit depends on its bits only**: every qubit that contributes to the
+outcome has been copied onto a bit before the final readout (Gottesman, Section 15.3.1: the
+measurements at the end of the computation). -/
+abbrev ReadsBits {W : Type} [Fintype W] [DecidableEq W] {n : ℕ} {Out : Type}
+    (Ws : WSpec W n Out) : Prop :=
+  Ws.ReadsOn fun b => b = true
+
 variable {W X Rb : Type} [Fintype W] [DecidableEq W] [Fintype X] [DecidableEq X] [Fintype Rb]
   [DecidableEq Rb] {n : ℕ} {Out : Type} (Ws : WSpec W n Out) (G : WGad W X)
-  (Cc : Bool → BlockCode (X → F2) F2 Rb) (Wc : WCode X Rb)
+  (Cc : Bool → BlockCode (X → F2) F2 Rb) {R : Bool → Prop} (Wc : WCode X Rb R)
 
 /-- The links of the circuit: a location and a wire it acts on, if a later location acts on
 the wire. -/
@@ -375,10 +411,22 @@ noncomputable def ftOf (rd : (W × X → F2) → Out) (hG : G.WF Ws.bit dom)
 a block, in the code of a qubit or of a bit; every location becomes the `M + 1` locations of
 its gadget followed, for every link leaving it, by the `N` locations of the EC gadget of the
 code of the wire of the link. The bits of a block of a bit are all its wires. The input is
-encoded with trivial syndromes; the readout decodes every block classically. -/
+encoded with trivial syndromes; the readout decodes the blocks classically. When only the bits of
+the circuit are read, the code of a qubit is any block code (`BCode`). -/
 noncomputable def ft (hG : G.WF Ws.bit dom) (hdom : ∀ j, Ws.kind j ∈ dom) :
     WSpec (W × X) (Ws.ftN G) Out :=
   Ws.ftOf G Wc.code (fun σ => Ws.read fun w => Wc.rd (Ws.bit w) fun x => σ (w, x)) hG hdom
+
+/-- **The outcome of the compiled circuit depends on its wires of the types `T` only**, if that of
+the circuit does and the bits are among these types: every wire of a block of a bit is a bit, and
+a wire of a block of a qubit is a bit or a qubit. -/
+theorem ft_readsOn {T : Bool → Prop} (hT : T true) (hb : Ws.ReadsOn T) (hG : G.WF Ws.bit dom)
+    (hdom : ∀ j, Ws.kind j ∈ dom) : (Ws.ft G Wc hG hdom).ReadsOn T := fun σ σ' h =>
+  hb _ _ fun w hw => congrArg (Wc.rd (Ws.bit w)) (funext fun x => h (w, x) (by
+    change T (Ws.bit w || G.xbit x)
+    cases G.xbit x
+    · rwa [Bool.or_false]
+    · rwa [Bool.or_true]))
 
 end WSpec
 

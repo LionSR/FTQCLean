@@ -12,8 +12,10 @@ import FTQCLean.FT.Generic.CompileLead
 # Lemma 15.7 for a general protocol: the steps of one level
 
 Gottesman, Section 15.8.3, Lemma 15.7. The circuit `C` is compiled with a kit of gadgets that is
-fault tolerant for a code correcting `t` errors (Definition 10.5). This file proves the two steps
-of the induction along the compiled circuit; `Lemma157OneLevel` puts them together.
+fault tolerant for a code correcting `t` errors (Definition 10.5), or has some gadgets that are
+only correct without faults (fragile gadgets) and a fault path that puts no fault on them unless
+their location is bad. This file proves the two steps of the induction along the compiled circuit;
+`Lemma157OneLevel` puts them together.
 
 The proof follows the state gadget by gadget (`Kit.Inv`). Between two segments, the blocks whose
 next location is bad carry an arbitrary operator, which is made a part of the bad location, and
@@ -224,7 +226,10 @@ theorem ops_congr {V Mm I : Type} [Fintype V] [DecidableEq V] (D : LocData A V M
     D.ops F v l m = D.ops G v l m := by
   rw [show F = G from funext fun i => propext (h i)]
 
-variable [Inhabited Lb] {K C t F'} (hK : K.IsFT t) (v : ∀ x, A.Ov ((K.cdata C).sh x))
+variable [Inhabited Lb] {K C t F'} (hec : K.ECFT t)
+  (hK : ∀ j p, j ∉ Bd K C t F' → K.GadFTAt t (C.prog.sh j) p ∨
+    #(gF K C F' j) = 0 ∧ K.GadFT0 t (C.prog.sh j) p)
+  (v : ∀ x, A.Ov ((K.cdata C).sh x))
   {V V' : Submodule ℂ ((B → Lb') → ℂ)}
 
 include hK in
@@ -258,8 +263,8 @@ theorem gad_step (j : Fin (n + 2)) (m : M × (B → Sc))
       · have hb : b ∉ univ.map (C.prog.pos j) := fun h => h1 (pend_zero_iff.2 h)
         exact Or.inl ⟨hb, hRj b r hb h2⟩
       · exact absurd hj h2
-  · have hM := GadFTAt.mem_prodSub K (hK.gad (C.prog.sh j) (C.prog.sel j m.1))
-      (F := gF K C F' j) (fun i => v (.inl ⟨j, i⟩)) (fun c => m.2 (C.prog.pos j c))
+  · have hM := K.mem_prodSub_of_or (hK j (C.prog.sel j m.1) hj)
+      (fun i => v (.inl ⟨j, i⟩)) (fun c => m.2 (C.prog.pos j c))
       (fun c => lead K C F' j (C.prog.pos j c)) (tot_le K C t F' hj)
       ((ops_congr _ (fun i => by simp [gF]) _ _ _).le hN₀)
     rw [fin_memL_eq_dvis] at hM
@@ -275,7 +280,7 @@ theorem gad_step (j : Fin (n + 2)) (m : M × (B → Sc))
       · obtain ⟨c, -, hc⟩ := h1
         exact Or.inr ⟨c, hc, place1_mul_gFilt (fun _ => tot K C F' j) c⟩
 
-include hK in
+include hec in
 /-- **The step of the EC gadget after `j` on its block with index `c`** (ECRP and ECCP). -/
 theorem ec_step (j : Fin (n + 2)) (c : Fin (A'.ar (C.prog.sh j))) (m : M × (B → Sc))
     (hV : j ∈ Bd K C t F' → ∀ (N : Matrix (Fin (A'.ar (C.prog.sh j)) → Lb') _ ℂ), ∀ w ∈ V,
@@ -333,7 +338,7 @@ theorem ec_step (j : Fin (n + 2)) (c : Fin (A'.ar (C.prog.sh j))) (m : M × (B �
       obtain ⟨u, hu1, hu2, -⟩ := hRb r h
       exact hu2 (hfu.unique hu1 ▸ hu)
     exact ⟨hbb, hRne b' r hbb h⟩
-  have hEC := ECFT.isECb_of_mem_ops K hK.ec (F := eF K C F' k) (fun i => v (.inr (k, i)))
+  have hEC := ECFT.isECb_of_mem_ops K hec (F := eF K C F' k) (fun i => v (.inr (k, i)))
     (m.2 k.val.2) ((ops_congr _ (fun i => by simp [eF]) _ _ _).le hN₀)
   have hs : #(eF K C F' k) ≤ lead K C F' (C.layout.W.cons k) b := card_eF_le_lead K C F' k
   have hst : #(eF K C F' k) ≤ t := hs.trans (lead_le K C t F' hu hfu.2.1)

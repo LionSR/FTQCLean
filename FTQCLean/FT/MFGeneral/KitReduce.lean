@@ -280,7 +280,7 @@ theorem isGaCoh_of_runs {bit : W → Bool} {pass : ℕ → Rq → Prop}
     (hloc : ∀ l < N, ∀ x, IsBlockLocal ((f (a0 + l)).op x) (L.getD l (WLoc.idle ∅)).supp)
     (hid : ∀ l < N, l ∉ F → KFam.CohIdealOn (L.getD l (WLoc.idle ∅)).fam (f (a0 + l)))
     (p : (KFam.chain f a0 N).idx) :
-    BlockCode.IsGaCoh ((kitCode cp hP Cq).codeEB bit e) t k.supp k.fam
+    BlockCode.IsGaCoh (envCodes (kitCode cp hP Cq).code bit e) t k.supp k.fam
       (gOp ((KFam.chain f a0 N).op p)) F.card := by
   have hC := DepthOne.isBlockLocal_chain f a0 N
     (fun l hl x => Matrix.IsSupportedOn.mono (hloc l (by omega) x) (hsupp l)) _ le_rfl p

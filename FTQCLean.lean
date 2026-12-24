@@ -25,6 +25,7 @@ import FTQCLean.Circuit.RecordedContinuation
 import FTQCLean.Circuit.CoherentRecordedTail
 import FTQCLean.Circuit.PreparedColumn
 import FTQCLean.Circuit.Dem
+import FTQCLean.Circuit.TimedCore
 import FTQCLean.Circuit.ZBack
 import FTQCLean.Circuit.Timed
 import FTQCLean.Circuit.TimedParity
@@ -785,7 +786,6 @@ import FTQCLean.FT.NeutralAtoms.PulseDetectors
 import FTQCLean.FT.MFGeneral.Agree
 import FTQCLean.FT.MFGeneral.BitLayer
 import FTQCLean.FT.MFGeneral.BitProgram
-import FTQCLean.FT.MFGeneral.BitRead
 import FTQCLean.FT.MFGeneral.FanIn
 import FTQCLean.FT.MFGeneral.KitAdaptive
 import FTQCLean.FT.MFGeneral.KitCode
@@ -924,6 +924,8 @@ import FTQCLean.FT.Noise.BasicModel
 import FTQCLean.FT.Noise.EventProb
 import FTQCLean.FT.Noise.Exclusive
 import FTQCLean.FT.Noise.ExclusiveLower
+import FTQCLean.FT.Noise.HamiltonianForm
+import FTQCLean.FT.Noise.HamiltonianPaths
 import FTQCLean.FT.Noise.LocalStochastic
 import FTQCLean.FT.Noise.Hamiltonian
 import FTQCLean.FT.Noise.HamiltonianClifford
@@ -934,6 +936,7 @@ import FTQCLean.FT.Noise.KrausNoise
 import FTQCLean.FT.Noise.Pushforward
 import FTQCLean.FT.Noise.TimedDepolarizing
 import FTQCLean.FT.Noise.TimedOperation
+import FTQCLean.FT.Noise.HamiltonianIntegrable
 import FTQCLean.FT.PermutationGadgets
 import FTQCLean.FT.PastawskiYoshida
 import FTQCLean.FT.PastawskiYoshidaThreshold
@@ -1905,6 +1908,7 @@ import FTQCLean.Semantics.CircuitBridge
 import FTQCLean.Semantics.LossSemantics
 import FTQCLean.Semantics.ParityLaw
 import FTQCLean.Semantics.CheckRegion
+import FTQCLean.Semantics.SupportedGate
 import FTQCLean.Semantics.XStabilizerState
 import FTQCLean.Stabilizer.Basic
 import FTQCLean.Stabilizer.BivariateBicycle
@@ -2104,8 +2108,11 @@ import FTQCLean.FT.FTPreparation
 import FTQCLean.FT.FTProtocol
 import FTQCLean.FT.HierarchyTeleportation
 import FTQCLean.FT.ExRec.BadRectangles
+import FTQCLean.FT.ExRec.CoreCircuit
 import FTQCLean.FT.ExRec.Generic
 import FTQCLean.FT.ExRec.Malignant
+import FTQCLean.FT.ExRec.SimLevel
+import FTQCLean.FT.ExRec.SimLevelFragile
 import FTQCLean.FT.ExRec.Simulation
 import FTQCLean.FT.GenericThreshold
 import FTQCLean.Clifford.StandardEncoder
@@ -2926,6 +2933,11 @@ import FTQCLean.FT.Threshold.AGP.CSSTapeShift
 import FTQCLean.FT.Threshold.AGP.CSSTrackTape
 import FTQCLean.FT.Threshold.AGP.CSSTrackLive
 import FTQCLean.FT.Threshold.AGP.CSSSelectCompile
+import FTQCLean.FT.Threshold.AGP.CSSPieceRun
+import FTQCLean.FT.Threshold.AGP.CSSPieceChecks
+import FTQCLean.FT.Threshold.AGP.CSSPieceWords
+import FTQCLean.FT.Threshold.AGP.CSSLiveWords
+import FTQCLean.FT.Threshold.AGP.CSSDecodeTape
 import FTQCLean.FT.Threshold.PostSelectExRec
 import FTQCLean.FT.Threshold.PostSelectWiring
 import FTQCLean.FT.Threshold.PostSelectDag
@@ -2945,6 +2957,9 @@ import FTQCLean.FT.Universal.FinalState
 import FTQCLean.FT.Universal.GateWord
 import FTQCLean.FT.Universal.SharpWord
 import FTQCLean.FT.Universal.LoadedCircuit
+import FTQCLean.FT.Universal.InputRegister
+import FTQCLean.FT.Universal.InputRegisterRuns
+import FTQCLean.FT.Universal.InputWord
 import FTQCLean.FT.Coherent.UnitaryNoise
 import FTQCLean.FT.Coherent.UnitaryOverhead
 import FTQCLean.FT.Coherent.UnitaryThreshold
@@ -2962,6 +2977,7 @@ import FTQCLean.FT.LocalCP.Book
 import FTQCLean.FT.LocalCP.Tower
 import FTQCLean.FT.LocalCP.Walk
 import FTQCLean.FT.LocalCP.Hamiltonian
+import FTQCLean.FT.LocalCP.Extent
 import FTQCLean.FT.LineCP.LineAmplitude
 import FTQCLean.FT.LineCP.SpreadAmplitude
 import FTQCLean.FT.MeasurementFree.CPModel
@@ -3291,6 +3307,14 @@ import FTQCLean.FT.Generic.Lemma157Law
 import FTQCLean.FT.Generic.SharpCompile
 import FTQCLean.FT.Generic.KitSharedThreshold
 import FTQCLean.FT.Generic.KitSharedUniv
+import FTQCLean.FT.Generic.KitHamiltonianShared
+import FTQCLean.FT.Generic.KitStabMagicHam
+import FTQCLean.FT.Generic.KitStabSharing
+import FTQCLean.FT.Generic.Lemma157Fragile
+import FTQCLean.FT.Generic.Lemma157FragileTower
+import FTQCLean.FT.Generic.Lemma157Inputs
+import FTQCLean.FT.Generic.Lemma157Register
+import FTQCLean.FT.Generic.RegisterSharing
 import FTQCLean.FT.Hamiltonian.Uniform157Lift
 import FTQCLean.FT.Hamiltonian.Uniform157Pauli
 import FTQCLean.FT.Hamiltonian.Uniform157PauliB
@@ -3338,7 +3362,6 @@ import FTQCLean.FT.MFUniversal.DistInj
 import FTQCLean.FT.MFUniversal.DistMerge
 import FTQCLean.FT.MFUniversal.DistSim
 import FTQCLean.FT.MFUniversal.DistSlot
-import FTQCLean.FT.MFUniversal.DistThreshold
 import FTQCLean.FT.MFUniversal.FinalAdaptive
 import FTQCLean.FT.MFUniversal.FinalThreshold
 import FTQCLean.FT.MFUniversal.FinalWord
@@ -3407,9 +3430,11 @@ import FTQCLean.FT.Hamiltonian.General157Purify
 import FTQCLean.FT.Hamiltonian.StepIntegral
 import FTQCLean.FT.Hamiltonian.BathTensor
 import FTQCLean.FT.Hamiltonian.General157Ops
-import FTQCLean.FT.Hamiltonian.General157Model
 import FTQCLean.FT.Hamiltonian.General157Cells
 import FTQCLean.FT.Hamiltonian.WaitSchedule
 import FTQCLean.FT.Hamiltonian.Listing
 import FTQCLean.FT.Hamiltonian.MalBound
 import FTQCLean.FT.Hamiltonian.RawHeisenberg
+import FTQCLean.FT.SafeSwap.Route
+import FTQCLean.FT.SafeSwap.Transversal
+import FTQCLean.FT.SafeSwap.View

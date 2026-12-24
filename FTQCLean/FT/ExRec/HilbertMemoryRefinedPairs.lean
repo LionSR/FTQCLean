@@ -12,7 +12,7 @@ Gottesman, *Surviving as a Quantum Computer in a Classical World*, Theorem 14.7 
 (p. 273), Procedure 14.1, Lemma 14.5 and Section 14.4.1.
 
 Theorem 14.7 counts the *minimal malignant sets* `M_r` of an exRec. The level reduction of the
-memory-model tower (`HilbertMB.CMLevelF.levelReduction`) takes as malignant sets of a location
+memory-model tower (`HilbertMB.FragLevel.toSimLevel`) takes as malignant sets of a location
 all sets of `t + 1` non-fragile locations of its exRec, `C(A, t + 1)` of them. This file removes
 the sets that lie in one trailing EC gadget: if `t + 1` faults lie in the EC on an output link
 `k` of `j`, the next location `cons k` is bad, so Procedure 14.1 cuts this EC from the exRec
@@ -75,14 +75,14 @@ def ecPre (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) (k : Lk) : Finset (Fin (n' + 2)) 
 /-- **The refined sets of `t + 1` faults of a location** (Theorem 14.7, Section 14.4.1): the
 sets of `t + 1` non-fragile locations of the exRec of `j` that do not lie in the EC gadget of
 one output link of `j`. -/
-def refPairs (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) (j : Fin (n + 2)) :
+noncomputable def refPairs (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) (j : Fin (n + 2)) :
     Finset (Finset (Fin (n' + 2))) :=
   ((H.exRecPre j \ H.fragPre j).powersetCard (t + 1)).filter fun S =>
     ∀ k, Wr.prod k = j → ¬ S ⊆ H.ecPre k
 
 /-- **The refined malignant sets of a location**: the refined sets of `t + 1` faults and the
 singletons of its fragile locations. -/
-def refMal (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) (j : Fin (n + 2)) :
+noncomputable def refMal (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) (j : Fin (n + 2)) :
     Finset (Finset (Fin (n' + 2))) :=
   H.refPairs j ∪ (H.fragPre j).image fun x => {x}
 
@@ -120,8 +120,8 @@ theorem exists_disjoint_witness_ref (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg)
     obtain ⟨hsub, hcard⟩ := mem_powersetCard.1 (hg0 j hj).1
     have hc : #(F'.filter fun x => H.e x ∈ g0 j) = t + 1 := by
       rw [← card_map H.e, map_filter_mem_of_subset H.e (hg0 j hj).2, hcard]
-    refine ⟨mem_powersetCard.2 ⟨fun x hx => mem_filter.2 ⟨mem_univ _,
-      Wr.exRec_anti (fun _ h => absurd h (by simp)) (hsub (mem_filter.1 hx).2)⟩, hc⟩,
+    refine ⟨mem_powersetCard.2 ⟨fun x hx => FragLevel.mem_exRecPre_iff.2
+      (Wr.exRec_anti (fun _ h => absurd h (by simp)) (hsub (mem_filter.1 hx).2)), hc⟩,
       fun k hk hS => ?_⟩
     obtain ⟨x, hx⟩ : (F'.filter fun x => H.e x ∈ g0 j).Nonempty := card_pos.1 (by omega)
     obtain ⟨a, ha⟩ := (mem_filter.1 (hS hx)).2
@@ -196,7 +196,8 @@ theorem profileReduces_ref (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) {c N : ℕ}
   refine H.levelReductionRef.profileReduces fun j => ?_
   refine (H.rate_le_ref (hc j) (fun x => hr _) (hr false) fun x hx hx' => by
     rw [hord j x hx hx']).trans ?_
-  exact add_sum_le_fragStep hr _ t (fun hk => by simp [fragPre, hfrag j hk]) (hone j) (hN j)
+  exact add_sum_le_fragStep hr _ t (fun hk => by simp [FragLevel.fragPre, hfrag j hk]) (hone j)
+    (hN j)
 
 /-- **The number of refined sets** (Theorem 14.7, Section 14.4.1): at most the number of sets of
 `t + 1` locations of the untruncated exRec of `j`, less those inside the EC gadget of one output
@@ -235,7 +236,7 @@ theorem card_refPairs_le_choose (H : CMLevelF 𝒩' 𝒩 Wr t Le Lg) (j : Fin (n
     obtain ⟨hsub, hc⟩ := mem_powersetCard.1 hS1
     refine mem_sdiff.2 ⟨mem_powersetCard.2 ⟨fun y hy => ?_, by rw [card_map, hc]⟩, fun hR' => ?_⟩
     · obtain ⟨x, hx, rfl⟩ := mem_map.1 hy
-      exact (mem_filter.1 (mem_sdiff.1 (hsub hx)).1).2
+      exact FragLevel.mem_exRecPre_iff.1 (mem_sdiff.1 (hsub hx)).1
     · obtain ⟨k, hk, hk'⟩ := mem_biUnion.1 hR'
       refine hS2 k (mem_filter.1 hk).2 fun x hx => ?_
       obtain ⟨a, -, ha⟩ := mem_map.1 ((mem_powersetCard.1 hk').1 (mem_map_of_mem H.e hx))

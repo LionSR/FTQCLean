@@ -21,7 +21,6 @@ codeword.
 ## Main definitions
 
 * `MFGad.dW`, `MFGad.Wk`, `MFGad.MRb`, `MFGad.wkEquiv`: data wires, workspace, syndrome register.
-* `BlockCode.onReg`: a code on another description of its register.
 * `MFGad.maj7`, `MFGad.repMap`, `MFGad.repCode`: the repetition code of seven bits.
 * `MFGad.mfCodeOf`, `MFGad.mfRd`, `MFGad.mfCode`: the codes of a qubit and of a bit.
 
@@ -39,22 +38,6 @@ open scoped Kronecker
 namespace HilbertMB
 
 open HilbertStrip SteaneCh Wire MemTower PauliFrame.TInjection
-
-/-- **A code on another description of its physical register.** -/
-def BlockCode.onReg {Y Y' Lb Rb : Type} [Fintype Y] [DecidableEq Y] [Fintype Y']
-    [DecidableEq Y'] [Fintype Lb] [DecidableEq Lb] [Fintype Rb] [DecidableEq Rb]
-    (Q : BlockCode Y Lb Rb) (e : Y ≃ Y') : BlockCode Y' Lb Rb where
-  D := Q.D.submatrix id e.symm
-  D_isometry := by
-    rw [conjTranspose_submatrix, ← Equiv.coe_refl, submatrix_mul_equiv, Q.D_isometry,
-      submatrix_one_equiv]
-  D_unitary := by
-    rw [conjTranspose_submatrix, submatrix_mul_equiv, Q.D_unitary, submatrix_id_id]
-  filt := Q.filt
-  filt_isHermitian := Q.filt_isHermitian
-  filt_mono := Q.filt_mono
-  zero := Q.zero
-  filt_zero := Q.filt_zero
 
 namespace MFGad
 
@@ -148,32 +131,8 @@ def repWt (s : Fin 6 → F2) : ℕ := min (hammingNorm s) (7 - hammingNorm s)
 /-- **The repetition code of seven bits** (Gottesman, Section 15.3.1), as a code whose logical
 register is the bit: the \*-decoder maps a word to its majority and its syndrome, the
 `r`-filter keeps the syndromes of weight at most `r`. -/
-noncomputable def repCode : BlockCode (Fin 7 → F2) F2 (κS → F2) where
-  D := (1 : Matrix (F2 × (κS → F2)) (F2 × (κS → F2)) ℂ).submatrix id repEq
-  D_isometry := by
-    rw [conjTranspose_submatrix, conjTranspose_one, ← Equiv.coe_refl, submatrix_mul_equiv,
-      Matrix.one_mul, submatrix_one_equiv]
-  D_unitary := by
-    rw [conjTranspose_submatrix, conjTranspose_one, submatrix_mul_equiv, Matrix.one_mul,
-      submatrix_id_id]
-  filt r := Matrix.diagonal fun s => if repWt (synE.symm s) ≤ r then 1 else 0
-  filt_isHermitian r := by
-    rw [IsHermitian, diagonal_conjTranspose]
-    congr 1
-    funext s
-    simp only [Pi.star_apply]
-    split_ifs <;> simp
-  filt_mono r r' h := by
-    rw [diagonal_mul_diagonal]
-    congr 1
-    funext s
-    by_cases hs : repWt (synE.symm s) ≤ r
-    · simp [hs, hs.trans h]
-    · simp [hs]
-  zero := synE 0
-  filt_zero r := by
-    rw [diagonal_mulVec_single, Equiv.symm_apply_apply]
-    simp [repWt]
+noncomputable def repCode : BlockCode (Fin 7 → F2) F2 (κS → F2) :=
+  BlockCode.ofDecoding repEq (fun s => repWt (synE.symm s)) (synE 0) (by simp [repWt])
 
 /-! ### The codes of a qubit and of a bit on the wires of a block -/
 
@@ -181,7 +140,7 @@ noncomputable def repCode : BlockCode (Fin 7 → F2) F2 (κS → F2) where
 code)** on the wires of a block: the code on the seven data wires, the workspace in the
 syndrome register. -/
 noncomputable def mfCodeOf (b : Bool) : BlockCode Reg2 F2 MRb :=
-  ((if b then repCode else sCodeF).envExt Wk wk0).onReg wkEquiv
+  ((if b then repCode else sCodeF).envExt Wk wk0).reindexY wkEquiv.symm
 
 /-- **The classical decoding of the readout of a block**: the majority of the data wires of a
 block of a bit, the Hamming decoding of the data wires of a block of a qubit. -/
@@ -211,7 +170,7 @@ p. 287): the 7-qubit code for the qubits, the repetition code of seven bits for 
 noncomputable def mfCode : WCode ECQ2 MRb where
   code := mfCodeOf
   rd := mfRd
-  reads := mfRd_of_ne_zero
+  reads b _ := mfRd_of_ne_zero b
 
 end MFGad
 

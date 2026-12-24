@@ -306,8 +306,8 @@ theorem mfCode_conj_logOp {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e₀ : ECQ2
         (1 : Matrix Wk Wk ℂ)).submatrix wkEquiv.symm wkEquiv.symm ⊗ₖ
         (1 : Matrix (ECQ2 → Eb) (ECQ2 → Eb) ℂ) := by
   rw [MemTower.envExt_conj_log,
-    show mfCodeOf false = (MemTower.sCodeF.envExt Wk wk0).onReg wkEquiv from rfl, onReg_conj,
-    MemTower.envExt_conj_log, MemTower.sCodeF_conj_log]
+    show mfCodeOf false = (MemTower.sCodeF.envExt Wk wk0).reindexY wkEquiv.symm from rfl,
+    BlockCode.reindexY_conj, MemTower.envExt_conj_log, MemTower.sCodeF_conj_log]
   rfl
 
 section Block
@@ -399,7 +399,7 @@ theorem gadOK0_prepT {bit : W → Bool} {a : W} (ha : bit a = false)
     (h2 : ∀ l ≤ (mfGad W).M,
       KFam.CohIdealOn ((tPrepG a).getD l (WLoc.idle ∅)).fam (f (a0 + l)))
     (p : (KFam.chain f a0 ((mfGad W).M + 1)).idx) :
-    BlockCode.IsGaCoh (mfCode.codeE bit e) 1 (prepT a).supp (prepT a).fam
+    BlockCode.IsGaCoh (envCodes mfCode.code bit e) 1 (prepT a).supp (prepT a).fam
       (CompiledEC.gOp ((KFam.chain f a0 ((mfGad W).M + 1)).op p)) 0 := by
   set g0 : W → (ECQ2 → F2) × (ECQ2 → Eb) := fun c => (0, fun x => e (c, x))
   have hloc : ∀ l ≤ (mfGad W).M, ∀ x, IsBlockLocal ((f (a0 + l)).op x)
@@ -429,8 +429,9 @@ theorem gadOK0_prepT {bit : W → Bool} {a : W} (ha : bit a = false)
   have hn : 21 ≤ (mfGad W).M + 1 := by
     change 21 ≤ vList.length + 112 + 1
     omega
-  have hQ : mfCode.codeE bit e a = (mfCodeOf false).envExt (ECQ2 → Eb) fun x => e (a, x) := by
-    rw [WCode.codeE, ha]
+  have hQ : envCodes mfCode.code bit e a =
+      (mfCodeOf false).envExt (ECQ2 → Eb) fun x => e (a, x) := by
+    rw [envCodes, ha]
     rfl
   rw [(CompiledEC.eq_place1_res hs g0).trans (congrArg (BlockCode.place1 a) hres)]
   refine isGaCoh_place1_prepT _ a _ ?_ ?_

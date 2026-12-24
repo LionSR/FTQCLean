@@ -120,51 +120,15 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out]
   {Lk Le Lg : Type} [Fintype Lk] [DecidableEq Lk] [Fintype Le] [DecidableEq Le] [Fintype Lg]
   [DecidableEq Lg]
 
-/-- **A simulation of a realization of the next level by `FT(C)`, for a malignant family**: as
-`LevelWitness`, the exRecs whose faults contain no member of the family `mal` being correct with
-local filters. -/
-structure LevelWitnessMal (C : StripCircuit n (B → Lb) Out) (Λ : Layout n B Lk)
-    (mal : Fin (n + 2) → Finset (Finset (Site n Lk Le Lg)))
-    (Φ : Finset (Site n Lk Le Lg)) (out : Out → ℝ) : Type 1 where
-  /-- The physical system of a block. -/
-  Y : Type
-  /-- The syndrome register of a block. -/
-  Rb : Type
-  [instFintypeY : Fintype Y]
-  [instDecEqY : DecidableEq Y]
-  [instFintypeRb : Fintype Rb]
-  [instDecEqRb : DecidableEq Rb]
-  /-- The block code. -/
-  Q : BlockCode Y Lb Rb
-  /-- The simulation `FT(C)`. -/
-  P : MBSim C Λ (fun _ : B => Y) (B → Rb) Le Lg
-  /-- Its \*-decoder is the product of the decoders of the blocks. -/
-  dec_eq : P.dec = Q.gDec B
-  /-- The exRecs whose faults contain no member of the family are correct, with local filters. -/
-  correct : P.CorrectFL (MBSim.famBad mal)
-  /-- The realization of the noisy `FT(C)`. -/
-  real : P.Realization Φ
-  /-- It has the outcome distribution `out`. -/
-  out_eq : real.out = out
-
-attribute [instance] LevelWitnessMal.instFintypeY LevelWitnessMal.instDecEqY
-  LevelWitnessMal.instFintypeRb LevelWitnessMal.instDecEqRb
-
 /-- **One level of a Hilbert-space tower with a malignant family** (Gottesman, Section 14.3 and
 Definitions 10.5, 14.7): as `HilbertLevel`, every realization of `C'` with block-local faults
 being a realization of the noisy `FT(C)` of a simulation whose exRecs are correct unless their
 faults contain a member of the family `mal`. -/
-structure HilbertLevelMal {n' : ℕ} {B' Lb' : Type} [Fintype B'] [DecidableEq B'] [Fintype Lb']
+abbrev HilbertLevelMal {n' : ℕ} {B' Lb' : Type} [Fintype B'] [DecidableEq B'] [Fintype Lb']
     [DecidableEq Lb'] (C' : StripCircuit n' (B' → Lb') Out) (blk' : Fin (n' + 2) → Finset B')
     (C : StripCircuit n (B → Lb) Out) (Λ : Layout n B Lk)
-    (mal : Fin (n + 2) → Finset (Finset (Site n Lk Le Lg))) where
-  /-- The location of `FT(C)` of each location of `C'`. -/
-  e : Fin (n' + 2) ↪ Site n Lk Le Lg
-  /-- The gates of `C` act on their blocks. -/
-  gate_local : ∀ j, Matrix.IsSupportedOn (X := fun _ : B => Lb) (C.gate j) (Λ.blk j)
-  /-- Every realization of `C'` with block-local faults is a realization of `FT(C)`. -/
-  sim : ∀ {F' : Finset (Fin (n' + 2))} (r : C'.AnyLocalRealization blk' F'),
-    Nonempty (LevelWitnessMal C Λ mal (F'.map e) r.real.toRealization.out)
+    (mal : Fin (n + 2) → Finset (Finset (Site n Lk Le Lg))) :=
+  HilbertLevelBy C' blk' C Λ (MBSim.famBad mal)
 
 variable {n' : ℕ} {B' Lb' : Type} [Fintype B'] [DecidableEq B'] [Fintype Lb'] [DecidableEq Lb']
   {C' : StripCircuit n' (B' → Lb') Out} {blk' : Fin (n' + 2) → Finset B'}
@@ -187,56 +151,20 @@ namespace HilbertLevelMal
 
 variable {mal : Fin (n + 2) → Finset (Finset (Site n Lk Le Lg))}
 
-/-- The members of the family of `j` as sets of locations of `C'`: the sets of locations of `C'`
-whose image in `FT(C)` is a member. -/
-def malPre (H : HilbertLevelMal C' blk' C Λ mal) (j : Fin (n + 2)) :
-    Finset (Finset (Fin (n' + 2))) :=
-  univ.filter fun T => T.map H.e ∈ mal j
-
-omit [Fintype Out] in
-theorem mem_malPre {H : HilbertLevelMal C' blk' C Λ mal} {j : Fin (n + 2)}
-    {T : Finset (Fin (n' + 2))} : T ∈ H.malPre j ↔ T.map H.e ∈ mal j := by
-  simp [malPre]
-
-omit [Fintype Out] in
-/-- **Disjoint witnesses** (Procedure 14.1, Section 14.4.1): the bad locations of a fault path of
-`C'` have pairwise disjoint witnesses in it, each a member of the family of its location. -/
-theorem exists_disjoint_witness (H : HilbertLevelMal C' blk' C Λ mal)
-    (F' : Finset (Fin (n' + 2))) :
-    ∃ g : Fin (n + 2) → Finset (Fin (n' + 2)),
-      (∀ j ∈ Λ.W.badBy (MBSim.famBad mal) (F'.map H.e), g j ∈ H.malPre j ∧ g j ⊆ F') ∧
-      ∀ j ∈ Λ.W.badBy (MBSim.famBad mal) (F'.map H.e),
-        ∀ j' ∈ Λ.W.badBy (MBSim.famBad mal) (F'.map H.e), j ≠ j' → Disjoint (g j) (g j') := by
-  obtain ⟨g, hg, hd⟩ := Λ.W.exists_disjoint_witnessBy (Bad := MBSim.famBad mal) (fam := mal)
-    (fun _ _ _ h => h) (F'.map H.e)
-  refine ⟨fun j => F'.filter fun x => H.e x ∈ g j, fun j hj => ⟨?_, filter_subset _ _⟩,
-    fun j hj j' hj' hne => ?_⟩
-  · obtain ⟨hgm, hgs⟩ := hg j hj
-    have hmap : (F'.filter fun x => H.e x ∈ g j).map H.e = g j := by
-      ext y
-      simp only [mem_map, mem_filter]
-      refine ⟨fun ⟨x, ⟨_, hx⟩, hxy⟩ => hxy ▸ hx, fun hy => ?_⟩
-      obtain ⟨x, hx, rfl⟩ := mem_map.1 (Λ.W.faultsIn_subset _ _ _ (hgs hy))
-      exact ⟨x, ⟨hx, hy⟩, rfl⟩
-    exact mem_malPre.2 (hmap ▸ hgm)
-  · rw [disjoint_left]
-    intro x hx hx'
-    exact disjoint_left.1 (hd j hj j' hj' hne) (mem_filter.1 hx).2 (mem_filter.1 hx').2
-
 /-- **The level reduction of one level of a Hilbert-space tower with a malignant family**
 (Gottesman, Lemma 14.5, Theorem 14.6, Procedure 14.1): the noisy `C'` with block-local faults
 reduces to the noisy `C` with block-local faults; Procedure 14.1 marks the exRecs whose faults
 contain a member of the family, and the malignant sets of a location are the members of its
-family. -/
+family in its exRec. -/
 noncomputable def levelReduction (H : HilbertLevelMal C' blk' C Λ mal) :
-    LevelReduction (C'.noisyLocalAny blk') (C.noisyLocalAny Λ.blk) where
-  bad F' := Λ.W.badBy (MBSim.famBad mal) (F'.map H.e)
-  malignant j := H.malPre j
-  sim {F'} r := by
-    obtain ⟨w⟩ := H.sim r
-    exact ⟨(w.real.simRealLocal _ w.Q w.dec_eq H.gate_local w.correct).toAny,
-      (w.real.simRealLocal_out w.Q w.dec_eq H.gate_local w.correct).trans w.out_eq⟩
-  exists_disjoint_witness F' := H.exists_disjoint_witness F'
+    LevelReduction (C'.noisyLocalAny blk') (C.noisyLocalAny Λ.blk) :=
+  (HilbertLevelBy.toSimLevel H
+    (R := BadRule.byCriterion Λ.W (MBSim.famBad mal) mal fun _ _ _ h => h) rfl).levelReduction
+
+/-- A malignant set of the level reduction is, in `FT(C)`, a member of the family. -/
+theorem map_mem_of_mem_malignant (H : HilbertLevelMal C' blk' C Λ mal) {j : Fin (n + 2)}
+    {T : Finset (Fin (n' + 2))} (hT : T ∈ H.levelReduction.malignant j) : T.map H.e ∈ mal j :=
+  BadRule.mem_of_mem_mal_byCriterion ((SimLevel.mem_malPre _).1 hT)
 
 /-- The enumerator of the level reduction is at most the enumerator of the family. -/
 theorem enumerator_le (H : HilbertLevelMal C' blk' C Λ mal) (j : Fin (n + 2)) {q : ℝ}
@@ -245,12 +173,12 @@ theorem enumerator_le (H : HilbertLevelMal C' blk' C Λ mal) (j : Fin (n + 2)) {
   refine sum_le_sum_of_injOn (fun T => T.map H.e) (map_injective H.e).injOn
     (fun M hM => ?_) (fun T _ => by rw [card_map]) fun _ _ _ => pow_nonneg hq _
   obtain ⟨T, hT, rfl⟩ := mem_image.1 hM
-  exact mem_malPre.1 hT
+  exact H.map_mem_of_mem_malignant hT
 
 theorem lt_card_of_mem_malignant (H : HilbertLevelMal C' blk' C Λ mal) {t : ℕ}
     (hmal : ∀ j, ∀ M ∈ mal j, t + 1 ≤ #M) (j : Fin (n + 2))
     {T : Finset (Fin (n' + 2))} (hT : T ∈ H.levelReduction.malignant j) : t + 1 ≤ #T := by
-  have h := hmal j _ (mem_malPre.mp hT)
+  have h := hmal j _ (H.map_mem_of_mem_malignant hT)
   rwa [card_map] at h
 
 end HilbertLevelMal

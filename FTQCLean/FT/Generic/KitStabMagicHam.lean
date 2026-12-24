@@ -1,0 +1,356 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.Generic.KitHamiltonianShared
+import FTQCLean.FT.Generic.KitStabSharing
+import FTQCLean.FT.Generic.Lemma157FragileTower
+import FTQCLean.FT.Generic.Lemma157Inputs
+import FTQCLean.FT.Generic.Lemma157Register
+import FTQCLean.FT.RoutedCP.SharpThreshold
+import FTQCLean.FT.Universal.InputWord
+
+/-!
+# Theorem 15.5 for universal circuits on a stabilizer code with the magic state at every level
+
+Gottesman, Theorem 15.5 with Sections 13.3-13.5 and 15.8.3. A Clifford + `T` word is run as a
+program with magic state distillation on qubits (`MemTower.FProg.uProgIn`). The qubits are placed at
+places of registers of `k ^ (L + 1)` qubits (`StabKit.towPlace`), several of them in one register,
+each raw magic state in a register of its own, and the circuit on registers is simulated by the
+concatenation `StabKit.towK` of a stabilizer code with `k` logical qubits, in which the magic states
+are encoded level by level. Under Hamiltonian noise with `m η = p`:
+
+* one decoder for all inputs maps the fault-path operators to families with the rate
+  `p / 2 ^ (L + 1)` at the ordinary locations and `9 a p` at the injections
+  (`StabKit.exists_dec_tower_magic`, `StabKit.isLocallyBounded_tower_magic`);
+* on the good fault paths the free places of the registers are counted to the bath
+  (`Kit.KSpec.eq_zero_of_place`);
+* the fault paths for which every factory of magic states succeeds have a small complement
+  (`MemTower.FProg.ampLE_goodPaths`), and on the input that the word maps to `|o⟩` they give the
+  outcome `o` (`MemTower.FProg.runsIn_uProgIn`);
+* the input `|0…0⟩` is a superposition of these inputs, with the amplitudes of the state of the
+  word, and the noise does not depend on the input (`QHam.statDist_le_of_inputs_of_dec`).
+
+## Main statements
+
+* `StabKit.statDist_tower_magic_le_of_hamModel`: the bound for one Hamiltonian model.
+* `StabKit.threshold_hamiltonian_tower_cliffordT`: **Theorem 15.5 for Clifford + `T` words** with
+  the code and the magic state at every level.
+* `StabKit.threshold_hamiltonian_tower_gateSet`: the same for circuits over a finite gate set.
+
+**Scope restriction (input):** the register of the ideal circuit starts in the encoded state
+`|0…0⟩`, prepared without noise, as in `StabKit.exists_level_statDist_tower_regs`; the ancillas and
+the magic states are prepared by gadgets with noise. The circuit ends with the measurement of every
+qubit of the register, by gadgets with noise. Two raw magic states are never placed in the same
+register, and the threshold is not optimized.
+
+Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
+31 March 2026), Definition 10.1, Sections 13.3-13.5, 14.3, 15.1.1, 15.8.3, Definition 15.2,
+Theorems 13.3 and 15.5, Lemmas 15.6 and 15.7.
+-/
+
+open Finset Matrix
+
+namespace HilbertMB
+
+namespace Kit
+
+open QHam QCoh CoherentTower NonMarkovianModel
+
+variable {Lb Rd : Type} [Fintype Lb] [DecidableEq Lb] {A : Alphabet Lb} {Out : Type}
+
+/-- The runs through a list of locations do not depend on the part of the final readout that is
+shown. -/
+theorem LocData.ops_withRd (rdL : Lb → Rd) {V Mm I : Type} [Fintype V] [DecidableEq V]
+    (D : LocData A V Mm I) (F : I → Prop) (v : ∀ i, A.Ov (D.sh i)) : ∀ (l : List I) (m : Mm),
+      LocData.ops (A := A.withRd rdL) ⟨D.sh, D.pos, D.sel, D.upd⟩ F v l m = D.ops F v l m
+  | [], _ => rfl
+  | i :: l, m => congrArg (· * (locSp (D.sh i) (F i) (D.sel i m) (v i)).map
+      (liftA (D.pos i)).toLinearMap) (ops_withRd rdL D F v l (D.upd i m (v i)))
+
+/-- The fault runs of a circuit do not depend on the part of the final readout that is shown. -/
+theorem KSpec.runSpan_withRd (s : KSpec A Out) (rdL : Lb → Rd) (f : s.M → (s.B → Rd) → Out)
+    (Φ : Finset (Fin (s.n + 2))) : (s.withRd rdL f).circ.runSpan Φ = s.circ.runSpan Φ :=
+  Submodule.ext fun ξ => forall_congr' fun o => iff_of_eq (congrArg
+    (fun U : Submodule ℂ _ => (fun q => ξ (o, q)) ∈ U.map s.circ.onInput)
+      (LocData.ops_withRd rdL s.circ.prog.data (· ∈ Φ) (s.circ.visR o) _ s.circ.m0))
+
+end Kit
+
+namespace StabKit
+
+open Kit KitMeas SteaneKit MemTower FProg MagicRealize QHam QCoh CoherentTower NonMarkovianModel
+  Compile DistillTower CDist
+
+universe w
+
+variable {ι : Type} [Fintype ι] [DecidableEq ι] {S : StabCode ι} {t : ℕ}
+
+/-! ### Constants -/
+
+omit [DecidableEq ι] in
+/-- The gadgets have at least `35` locations, by the crude bound that defines the threshold. -/
+theorem thirtyfive_le_cL (S : StabCode ι) (ht : 1 ≤ t) : 35 ≤ cL ι (Fin S.rank) t := by
+  have h1 : ∀ d m : ℕ, 8 ≤ lmB t d (m + 1) := fun d m => by
+    have h4 : 4 ≤ nR t := Nat.mul_le_mul (Nat.succ_le_succ ht) (Nat.succ_le_succ ht)
+    calc 8 = 4 * (1 * 2) := rfl
+      _ ≤ _ := Nat.mul_le_mul h4 (Nat.mul_le_mul (Nat.succ_le_succ (Nat.zero_le m)) (by omega))
+  have h2 := h1 (Fintype.card ((Fin 2 × Unit) × ι)) (Fintype.card ((Fin 2 × Unit) × Fin S.rank))
+  rw [cL, gB]
+  omega
+
+omit [DecidableEq ι] in
+/-- **Below the threshold of the concatenation the rate of the preparations of the magic state is
+one that distillation tolerates**, for coherent faults. -/
+theorem magicRate_tower_le (hk : 0 < S.numLogical) (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p ≤ towThreshold S t) : 210 * (9 * (6 * cL ι (Fin S.rank) t) * p) ≤ 1 / 2 := by
+  have h3 : (35 : ℝ) ≤ cL ι (Fin S.rank) t := by exact_mod_cast thirtyfive_le_cL S ht
+  have hg := one_le_growth hk
+  set a : ℝ := 6 * cL ι (Fin S.rank) t with ha
+  have h4 : (4 * a) ^ 2 ≤ (4 * a * (S.numLogical : ℝ) ^ 2) ^ (t + 1) :=
+    (pow_le_pow_left₀ (by positivity) (le_mul_of_one_le_right (by positivity) hg) 2).trans
+      (pow_le_pow_right₀ (by nlinarith) (by omega))
+  have h5 : towThreshold S t ≤ 1 / (4 * (4 * a) ^ 2) :=
+    one_div_le_one_div_of_le (by positivity) (by linarith)
+  have h6 := hp.trans h5
+  rw [le_div_iff₀ (by positivity)] at h6
+  have h7 : 0 ≤ a * p := by positivity
+  nlinarith
+
+/-! ### The distance for one Hamiltonian model -/
+
+variable {Out : Type} [Fintype Out] [DecidableEq Out]
+
+/-- **The outcome distribution of the simulation by the concatenation with the magic state at every
+level** (Gottesman, Theorem 15.5, eqs. (15.97)-(15.104), with Section 13.5). Let `s` be a circuit on
+registers of `k ^ L` qubits with injections of raw magic states, whose input is the superposition
+`∑ o, c o • u o` of inputs `u o` on which the fault runs on the good fault paths `𝒢` give the
+outcome `o`. Let `e` be the total amplitude of the other fault paths for the rate `9 a m η` at the
+injections and `m η / 2 ^ L` at the other locations. Then for a Hamiltonian model of the simulation
+of `s` by `L` levels with coupling terms of norm at most `η`, at most `m` of them at each location,
+and `m η ≤ StabKit.towThreshold S t`, the outcome distribution is within `e (2 + 3 e)` of
+`‖c o‖ ^ 2`. -/
+theorem statDist_tower_magic_le_of_hamModel (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
+    (ht : 1 ≤ t) {L : ℕ} {s : KSpec (towA S.numLogical True L) Out}
+    {H : Type w} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {r : ℕ}
+    (Mh : (levSeq (towK hk t True) L s).circ.HamModel H r) {η : ℝ} {m : ℕ}
+    (hη : ∀ a, ∀ x ∈ Set.Icc (0 : ℝ) Mh.steps, ‖Mh.hSB a x‖ ≤ η)
+    (hm : ∀ i, locCount Mh.cloc Mh.steps (some i) ≤ m) (hle : m * η ≤ towThreshold S t)
+    {𝒢 : Set (Finset (Fin (s.n + 2)))} {e : ℝ}
+    (he : AmpLE.{w} 𝒢 (fun j => if towInj S.numLogical True L (s.circ.prog.sh j) = true then
+      9 * (6 * cL ι (Fin S.rank) t) * (m * η) else m * η / 2 ^ L) e)
+    {u : Out → (s.B → TowLb S.numLogical L) → ℂ} (hu : ∀ o, star (u o) ⬝ᵥ u o = 1) {c : Out → ℂ}
+    (hc : ∑ o, ‖c o‖ ^ 2 = 1) (hin : s.circ.input = ∑ o, c o • u o)
+    (hG : ∀ o, ∀ Φ ∈ 𝒢, ∀ ξ ∈ (s.circ.withInput (u o) (hu o)).runSpan Φ,
+      ∀ p, s.circ.readR p ≠ o → ξ p = 0) {h₀ : H} (h1 : ‖h₀‖ = 1) :
+    statDist (outDistQ (levSeq (towK hk t True) L s).circ.readR
+      (Mh.evolution (Mh.initI h₀))) (fun o => ‖c o‖ ^ 2) ≤ e * (2 + 3 * e) := by
+  have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
+  obtain ⟨J, hJ, Dec, hDec⟩ := exists_dec_tower_magic hk hd True L s
+  exact statDist_le_of_inputs_of_hamModel (s := s) (enc := encSeq (towK hk t True) L s)
+    (fun ψ hψ => encSeq_norm (towK hk t True) L s hψ) (encSeq_input (towK hk t True) L s)
+    (J := J) (Dec := Dec) hDec Mh hη hm
+    (fun Wt hW => isLocallyBounded_tower_magic hk ht True L s (by positivity) hle Wt hW)
+    he hu hc hin hG h1
+
+/-! ### Clifford + `T` words -/
+
+section Word
+
+variable {κ : Type} [Fintype κ] [DecidableEq κ]
+
+/-- **The program of a Clifford + `T` word with `r` rounds of distillation on the input `|0…0⟩` of
+its register**, as a circuit over the alphabet of the concatenation: the outcomes of the final
+measurements are kept in the classical memory. -/
+noncomputable def magicSpec (gl : List (RGate κ)) (r : ℕ) :
+    KSpec (alph True fun _ => ()) (κ → F2) :=
+  (ofQSpec (uProgIn gl r ket0 ket0_norm)).withRd (fun _ => ()) fun m _ =>
+    (uProgIn gl r ket0 ket0_norm).read m 0
+
+/-- The input of the program that the word maps to `|o⟩`. -/
+noncomputable def magicIn (gl : List (RGate κ)) (r : ℕ) (o : κ → F2) : (WQ gl r → F2) → ℂ :=
+  regInp (fun i => (Sum.inl (wordReg gl r i) : WQ gl r)) (wordIn gl o)
+
+theorem magicIn_norm (gl : List (RGate κ)) (r : ℕ) (o : κ → F2) :
+    star (magicIn gl r o) ⬝ᵥ magicIn gl r o = 1 :=
+  regInp_norm (wordRegQ_injective gl r) (wordIn_norm gl o)
+
+/-- The input `|0…0⟩` of the program is a superposition of the inputs `magicIn`. -/
+theorem magicSpec_input (gl : List (RGate κ)) (r : ℕ) :
+    (magicSpec gl r).circ.input = ∑ o, wordVec gl o • magicIn gl r o :=
+  (congrArg (regInp _) (ket0_eq_sum gl)).trans (regInp_sum _ _ _ _)
+
+/-- **On the input that the word maps to `|o⟩` the good fault paths give the outcome `o`.** -/
+theorem magicSpec_good (gl : List (RGate κ)) (r : ℕ) (o : κ → F2)
+    {Φ : Finset (Fin ((magicSpec gl r).n + 2))}
+    (hΦ : Φ ∈ goodPaths (ccirc gl.get) (cmag gl.get) (Fac.depth r))
+    {ξ : (magicSpec gl r).circ.Rec × ((magicSpec gl r).B → F2) → ℂ}
+    (hξ : ξ ∈ ((magicSpec gl r).circ.withInput (magicIn gl r o) (magicIn_norm gl r o)).runSpan Φ)
+    (p : (magicSpec gl r).circ.Rec × ((magicSpec gl r).B → F2))
+    (hp : (magicSpec gl r).circ.readR p ≠ o) : ξ p = 0 := by
+  have h1 : ξ ∈ (ofQSpec (uProgIn gl r (wordIn gl o) (wordIn_norm gl o))).circ.runSpan Φ :=
+    (KSpec.runSpan_withRd (ofQSpec (uProgIn gl r (wordIn gl o) (wordIn_norm gl o))) (fun _ => ())
+      (fun m _ => (uProgIn gl r (wordIn gl o) (wordIn_norm gl o)).read m 0) Φ).le hξ
+  have h2 := slice_mem_of_runsIn (fun _ => injOK_true _) (runsIn_uProgIn gl r o hΦ) h1 p.1
+  exact congrFun (eq_zero_of_mem_outSub h2 hp) p.2
+
+/-- **The total amplitude of the bad fault paths of the program.** -/
+theorem ampLE_magicSpec (gl : List (RGate κ)) (r : ℕ) {q ω : ℝ} (hq : 0 ≤ q) (hω : 0 ≤ ω) :
+    AmpLE.{w} (L := Fin ((magicSpec gl r).n + 2))
+      (goodPaths (ccirc gl.get) (cmag gl.get) (Fac.depth r))
+      (fun j => if isInj ((magicSpec gl r).circ.prog.sh j) = true then ω else q)
+      ((1 + q) ^ locU r gl.length (Fintype.card κ) * (1 + malCost r ω) ^ gl.length - 1) := by
+  intro V _ _ W hW
+  have h0 := malCost_nonneg r hω
+  refine (ampLE_goodPaths (ccirc gl.get) (cmag gl.get) r hq hω V W ?_).trans
+    (sub_le_sub_right (mul_le_mul (pow_le_pow_right₀ (by linarith) (length_uProg_le gl r))
+      (pow_le_pow_right₀ (by linarith) (card_TIdx_le gl.get)) (by positivity) (by positivity)) _)
+  refine (congrArg (IsLocallyBounded W ·) (funext fun j => if_congr ?_ rfl rfl)).mp hW
+  have h1 := isInj_sh_ofQSpec (uProgIn gl r ket0 ket0_norm) j
+  refine (Eq.congr_left h1).trans (decide_eq_true_iff.trans ?_)
+  exact isInj_unK _ _
+
+/-- The faults of the good fault paths are at the preparations of the raw magic states. -/
+theorem isInj_of_mem_goodPaths (gl : List (RGate κ)) (r : ℕ)
+    {Φ : Finset (Fin ((magicSpec gl r).n + 2))}
+    (hΦ : Φ ∈ goodPaths (ccirc gl.get) (cmag gl.get) (Fac.depth r)) {j} (hj : j ∈ Φ) :
+    isInj ((magicSpec gl r).circ.prog.sh j) = true := by
+  have h1 := isInj_sh_ofQSpec (uProgIn gl r ket0 ket0_norm) j
+  refine (Eq.congr_left h1).mpr (decide_eq_true_iff.mpr ?_)
+  exact (isInj_unK _ _).mpr (hΦ.1 j hj)
+
+/-- **On registers, on the input that the word maps to `|o⟩`, the good fault paths give the outcome
+`o`**, if the raw magic states are alone in their registers. -/
+theorem towPlace_good (gl : List (RGate κ)) (r : ℕ) {k L : ℕ} {V : Type} [Fintype V]
+    [DecidableEq V] {e : (magicSpec gl r).B ↪ V × Lam k L} (he : (magicSpec gl r).Alone e isInj)
+    (o : κ → F2) {Φ : Finset (Fin ((magicSpec gl r).n + 2))}
+    (hΦ : Φ ∈ goodPaths (ccirc gl.get) (cmag gl.get) (Fac.depth r))
+    {ξ : (towPlace (magicSpec gl r) L e).circ.Rec ×
+      ((towPlace (magicSpec gl r) L e).B → TowLb k (L + 1)) → ℂ}
+    (hξ : ξ ∈ ((towPlace (magicSpec gl r) L e).circ.withInput (placeInput e (magicIn gl r o))
+      (placeInput_norm e (magicIn_norm gl r o))).runSpan Φ)
+    (p : (towPlace (magicSpec gl r) L e).circ.Rec ×
+      ((towPlace (magicSpec gl r) L e).B → TowLb k (L + 1)))
+    (hp : (towPlace (magicSpec gl r) L e).circ.readR p ≠ o) : ξ p = 0 :=
+  KSpec.eq_zero_of_place (fun _ hi b => he.mem_blk (isInj_of_mem_goodPaths gl r hΦ hi) b)
+    (magicIn_norm gl r o) (fun _ hξ p hp => magicSpec_good gl r o hΦ hξ p hp) hξ p hp
+
+omit [DecidableEq ι] in
+/-- **Rounds and levels for a given precision** (Gottesman, Theorem 15.5 with Section 13.4). -/
+theorem exists_rounds_levels (hk : 0 < S.numLogical) (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p ≤ towThreshold S t) (k n : ℕ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ r L₀ : ℕ, ∀ L ≥ L₀, ∃ e : ℝ, e * (2 + 3 * e) ≤ ε ∧
+      (1 + p / 2 ^ (L + 1)) ^ locU r k n *
+        (1 + malCost r (9 * (6 * cL ι (Fin S.rank) t) * p)) ^ k - 1 = e := by
+  have hω := magicRate_tower_le hk ht hp0 hp
+  set ω : ℝ := 9 * (6 * cL ι (Fin S.rank) t) * p with hωd
+  have hω0 : 0 ≤ ω := by positivity
+  set δ : ℝ := min ε 1 / 16 with hδ
+  have hδ0 : 0 < δ := div_pos (lt_min hε one_pos) (by norm_num)
+  have hδ1 : 16 * δ ≤ 1 := by rw [hδ]; linarith [min_le_right ε 1]
+  have hδε : 16 * δ ≤ ε := by rw [hδ]; linarith [min_le_left ε 1]
+  obtain ⟨r, hr⟩ : ∃ r : ℕ, k * malCost r ω ≤ δ / 2 := by
+    have h1 : Filter.Tendsto (fun r : ℕ => (k : ℝ) * (1 / 2) ^ r) Filter.atTop (nhds 0) := by
+      simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
+        (by norm_num)).const_mul (k : ℝ)
+    obtain ⟨r, h2⟩ := (h1.eventually_le_const (half_pos hδ0)).exists
+    refine ⟨r, (mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)).trans h2⟩
+    have h3 : (210 * ω) ^ 2 ^ r ≤ (1 / 2 : ℝ) ^ r :=
+      (pow_le_pow_left₀ (by positivity) hω _).trans
+        (pow_le_pow_of_le_one (by norm_num) (by norm_num) Nat.lt_two_pow_self.le)
+    have h4 : (0 : ℝ) ≤ (210 * ω) ^ 2 ^ r := by positivity
+    linarith [malCost_le r hω0 (by linarith)]
+  obtain ⟨L₀, hL₀⟩ := exists_level_mul_le (locU r k n) p (half_pos hδ0)
+  refine ⟨r, L₀, fun L hL => ⟨_, ?_, rfl⟩⟩
+  have hc : 0 ≤ p / 2 ^ (L + 1) := by positivity
+  have hY := malCost_nonneg r hω0
+  have he : (1 + p / 2 ^ (L + 1)) ^ locU r k n * (1 + malCost r ω) ^ k - 1 ≤ 2 * δ :=
+    one_add_pow_mul_sub_one_le hc hY (by linarith [hL₀ L hL]) (by linarith)
+  have he0 : 0 ≤ (1 + p / 2 ^ (L + 1)) ^ locU r k n * (1 + malCost r ω) ^ k - 1 :=
+    sub_nonneg.2 (one_le_mul_of_one_le_of_one_le (one_le_pow₀ (by linarith))
+      (one_le_pow₀ (by linarith)))
+  generalize (1 + p / 2 ^ (L + 1)) ^ locU r k n * (1 + malCost r ω) ^ k - 1 = e at he he0
+  nlinarith
+
+/-- **The threshold theorem for Hamiltonian noise and Clifford + `T` words, with the magic state at
+every level** (Gottesman, Theorem 15.5 with Sections 13.3-13.5). Let `S` be a stabilizer code with a
+logical qubit and distance at least `2 t + 1`, `t ≥ 1`, and let `m η ≤ StabKit.towThreshold S t`.
+For every Clifford + `T` word and every `ε > 0` there is a number of rounds of distillation such
+that, from some level of concatenation on, for every placement of the qubits of the program at
+logical qubits of blocks of the highest level in which the raw magic states are alone in their
+blocks, for every Hamiltonian model of Definition 15.2 on the data of the simulation, with terms
+integrable in time, a bath on any Hilbert space, coupling terms of norm at most `η` and at most `m`
+of them at each location, and for every mixed state of the bath, the outcome distribution is within
+`ε` of the measurement distribution of the word applied to `|0…0⟩`. All gadgets are subject to the
+noise, those of the magic states and of the final measurement included. -/
+theorem threshold_hamiltonian_tower_cliffordT (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
+    (ht : 1 ≤ t) {η : ℝ} (hη0 : 0 ≤ η) {m : ℕ} (hle : m * η ≤ towThreshold S t)
+    (gl : List (RGate κ)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ r L₀ : ℕ, ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
+      (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L), (magicSpec gl r).Alone e isInj →
+      ∀ (H : Type w) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {n : ℕ}
+      (b : (levSeq (towK hk t True) (L + 1) (towPlace (magicSpec gl r) L e)).circ.Rec)
+      (Mh : HamNoise.HamModel (HamNoise.kitData
+        (levSeq (towK hk t True) (L + 1) (towPlace (magicSpec gl r) L e)).circ b) H n),
+      Mh.IsRegular → (∀ a, ∀ x ∈ Set.Icc (0 : ℝ) Mh.steps, ‖Mh.hSB a x‖ ≤ η) →
+      (∀ i, locCount Mh.cloc Mh.steps (some i) ≤ m) → ∀ {β : Type} (ρ : BathMixture H β),
+        statDist (ρ.law fun h => outDistQ
+          (levSeq (towK hk t True) (L + 1) (towPlace (magicSpec gl r) L e)).circ.readR
+            (Mh.evolution (tensV (HamNoise.kitInput
+              (levSeq (towK hk t True) (L + 1) (towPlace (magicSpec gl r) L e)).circ b) h)))
+          (wordLaw gl) ≤ ε := by
+  have hp0 : 0 ≤ m * η := by positivity
+  obtain ⟨r, L₀, h⟩ := exists_rounds_levels hk ht hp0 hle gl.length (Fintype.card κ) hε
+  refine ⟨r, L₀, fun L hL V _ _ e he H _ _ _ n b Mh hM hη hm β ρ =>
+    HamNoise.statDist_law_le_of_isRegular (fun Mh hη hm => ρ.statDist_law_le fun h₀ h1 => ?_)
+      hM hη hm⟩
+  obtain ⟨x, hx, hxe⟩ := h L hL
+  have hA := ampLE_magicSpec.{w} gl r (q := m * η / 2 ^ (L + 1))
+    (ω := 9 * (6 * cL ι (Fin S.rank) t) * (m * η)) (by positivity) (by positivity)
+  rw [hxe] at hA
+  have h3 : (towPlace (magicSpec gl r) L e).circ.input =
+      ∑ o, wordVec gl o • placeInput e (magicIn gl r o) :=
+    (congrArg (placeInput e) (magicSpec_input gl r)).trans
+      ((map_sum (placeInput e) _ _).trans (sum_congr rfl fun o _ => map_smul (placeInput e) _ _))
+  have h2 := statDist_tower_magic_le_of_hamModel hk hd ht (s := towPlace (magicSpec gl r) L e) Mh
+    hη hm hle hA (fun o => placeInput_norm e (magicIn_norm gl r o)) (sum_norm_wordVec_sq gl) h3
+    (fun o Φ hΦ ξ hξ p hp => towPlace_good gl r he o hΦ hξ p hp) h1
+  rw [show (fun o => ‖wordVec gl o‖ ^ 2) = wordLaw gl from funext (norm_wordVec_sq gl)] at h2
+  exact h2.trans hx
+
+/-- **The threshold theorem for Hamiltonian noise and circuits over a finite gate set, with the
+magic state at every level** (Gottesman, Theorem 15.5 with Sections 13.3-13.5, 15.1.1 and
+Theorem 15.1): under the hypotheses of `StabKit.threshold_hamiltonian_tower_cliffordT`, for every
+finite family of unitary gates, every circuit `c` of gates of the family and every `ε > 0` there are
+a word over `H`, `T`, `T†` and `CNOT`, a number of rounds and a number of levels from which on the
+outcome distribution of the simulation of the program of the word is within `ε` of the measurement
+distribution of `c` on `|0…0⟩`. -/
+theorem threshold_hamiltonian_tower_gateSet (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1))
+    (ht : 1 ≤ t) {η : ℝ} (hη0 : 0 ≤ η) {m : ℕ} (hle : m * η ≤ towThreshold S t)
+    {G : Type} [Finite G] {θ : G → Type} [∀ g, Fintype (θ g)] [∀ g, DecidableEq (θ g)]
+    [∀ g, Nonempty (θ g)] (U : ∀ g, Matrix.unitaryGroup (θ g → F2) ℂ)
+    (c : List (Σ g, θ g ↪ κ)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (gl : List (RGate κ)) (r L₀ : ℕ), ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
+      (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L), (magicSpec gl r).Alone e isInj →
+      ∀ (H : Type w) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {n : ℕ}
+      (b : (levSeq (towK hk t True) (L + 1) (towPlace (magicSpec gl r) L e)).circ.Rec)
+      (Mh : HamNoise.HamModel (HamNoise.kitData
+        (levSeq (towK hk t True) (L + 1) (towPlace (magicSpec gl r) L e)).circ b) H n),
+      Mh.IsRegular → (∀ a, ∀ x ∈ Set.Icc (0 : ℝ) Mh.steps, ‖Mh.hSB a x‖ ≤ η) →
+      (∀ i, locCount Mh.cloc Mh.steps (some i) ≤ m) → ∀ {β : Type} (ρ : BathMixture H β),
+        statDist (ρ.law fun h => outDistQ
+          (levSeq (towK hk t True) (L + 1) (towPlace (magicSpec gl r) L e)).circ.readR
+            (Mh.evolution (tensV (HamNoise.kitInput
+              (levSeq (towK hk t True) (L + 1) (towPlace (magicSpec gl r) L e)).circ b) h)))
+          (gateSetLaw U c) ≤ ε := by
+  obtain ⟨gl, hgl⟩ := exists_word_statDist_le U c hε
+  obtain ⟨r, L₀, h⟩ := threshold_hamiltonian_tower_cliffordT hk hd ht hη0 hle gl (half_pos hε)
+  exact ⟨gl, r, L₀, fun L hL V _ _ e he H _ _ _ n b Mh hM hη hm β ρ =>
+    hgl _ (h L hL V e he H b Mh hM hη hm ρ)⟩
+
+end Word
+
+end StabKit
+
+end HilbertMB

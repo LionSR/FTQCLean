@@ -257,7 +257,7 @@ theorem one_kronecker_repCode_filt (m : ℕ) :
     (1 : Matrix F2 F2 ℂ) ⊗ₖ repCode.filt m =
       diagonal fun x => if repWt (synE.symm x.2) ≤ m then 1 else 0 := by
   ext ⟨l, σ⟩ ⟨l', σ'⟩
-  simp [repCode, Matrix.one_apply, diagonal_apply]
+  simp [repCode, BlockCode.ofDecoding_filt, Matrix.one_apply, diagonal_apply]
   split_ifs <;> simp_all
 
 /-- The filters of the Steane code are diagonal in decoded coordinates. -/
@@ -266,7 +266,8 @@ theorem one_kronecker_sCodeF_filt (m : ℕ) :
       diagonal fun x => if ∃ E : Pauli (Fin 7), E.weight ≤ m ∧
         Pauli.syndrome DepthOne.sFrame.gen E = x.2 then 1 else 0 := by
   ext ⟨l, σ⟩ ⟨l', σ'⟩
-  simp [MemTower.sCodeF, Stab.blockCode, Pauli.syndromeFilter, Matrix.one_apply, diagonal_apply]
+  simp [MemTower.sCodeF_filt, Stab.blockCode, Pauli.syndromeFilter, Matrix.one_apply,
+    diagonal_apply]
   split_ifs <;> simp_all
 
 /-- **The gadget properties of the Steane code, with the logical register as `F2`.** -/

@@ -54,10 +54,14 @@ on the strip and `2 B - 1` per coordinate on the grid, whatever the level.
 
 ## Restrictions (explicit)
 
-The level reductions `R k` of the simulations remain hypotheses of the threshold theorems (for a
-quantum code these are the in-progress `FTQCLean.FT.Tower` constructions); the theorem here
-removes the range hypothesis. The construction `transTower` is the transversal part of a
-simulation only (no error correction), and serves to show that every level can be laid out.
+The level reductions `R k` of the simulations are hypotheses of the threshold theorems of this
+file, which remove the range hypothesis only. The thresholds for self-similar towers with all
+gadgets constructed, under completely positive noise and without level hypotheses, are
+`HilbertMB.MemTower.FProg.threshold_gateSet_grid` on the square lattice and
+`HilbertMB.MemTower.FProg.threshold_gateSet_local` on two lines, with the extents of the layouts in
+`FTQCLean.FT.GridCP.Extent` and `FTQCLean.FT.LocalCP.Extent`. The construction `transTower` is the
+transversal part of a simulation only (no error correction), and serves to show that every level
+can be laid out.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (2026 draft),
 Section 15.2.2 (Figures 15.2 and 15.3), Section 15.2.3, Definition 10.6.

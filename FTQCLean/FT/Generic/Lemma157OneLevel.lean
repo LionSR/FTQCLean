@@ -81,9 +81,11 @@ theorem Maps.mul {S₁ S₂ : Submodule ℂ (Matrix (B × W → Lb) (B × W → 
 end Maps
 
 variable [DecidableEq Out] [Inhabited Lb] {t : ℕ} {F' : Finset (Fin (K.nc C + 2))}
-  (hK : K.IsFT t) (v : ∀ x, A.Ov ((K.cdata C).sh x))
+  (hec : K.ECFT t) (hK : ∀ j p, j ∉ Bd K C t F' → K.GadFTAt t (C.prog.sh j) p ∨
+    #(gF K C F' j) = 0 ∧ K.GadFT0 t (C.prog.sh j) p)
+  (v : ∀ x, A.Ov ((K.cdata C).sh x))
 
-include hK in
+include hec in
 /-- The EC gadgets after `j`. -/
 theorem maps_ecs (j : Fin (n + 2)) {V : Submodule ℂ ((B → Lb') → ℂ)}
     (hV : j ∈ Bd K C t F' → ∀ (N : Matrix (Fin (A'.ar (C.prog.sh j)) → Lb') _ ℂ), ∀ w ∈ V,
@@ -99,9 +101,9 @@ theorem maps_ecs (j : Fin (n + 2)) {V : Submodule ℂ ((B → Lb') → ℂ)}
       simp
     rw [List.take_add_one, hfr, List.flatMap_append, LocData.ops_append]
     refine Maps.mul (fun N hN x hx => ?_) (maps_ecs j hV m c (Nat.le_of_succ_le hc))
-    exact ec_step hK v j ⟨c, hc⟩ _ hV (by simpa using hN) hx
+    exact ec_step hec v j ⟨c, hc⟩ _ hV (by simpa using hN) hx
 
-include hK in
+include hec hK in
 /-- **The step of the segment of `j`**: its gadget and the EC gadgets after it. -/
 theorem seg_step (j : Fin (n + 2)) (m : M × (B → Sc)) {V V' : Submodule ℂ ((B → Lb') → ℂ)}
     (hV : ∀ N ∈ locSp (C.prog.sh j) (j ∈ Bd K C t F') (C.prog.sel j m.1) (K.dvis C v j),
@@ -113,7 +115,7 @@ theorem seg_step (j : Fin (n + 2)) (m : M × (B → Sc)) {V V' : Submodule ℂ (
       (Inv K.code V' (Pk K C t F' (j.val + 1)) (Rk K C t F' (j.val + 1))) := by
   unfold segL
   rw [LocData.ops_append]
-  have h := maps_ecs hK v j hV' ((K.cdata C).memL v (K.gadL C j) m) _ le_rfl
+  have h := maps_ecs hec v j hV' ((K.cdata C).memL v (K.gadL C j) m) _ le_rfl
   rw [List.take_of_length_le List.length_finRange.le] at h
   refine Maps.mul (fun N hN x hx => ?_) fun N hN x hx => gad_step hK v j m hV hN hx
   exact inv_mono le_rfl (fun b hb => hb.2) (fun b r hr => Or.inl ⟨not_pend_top, hr⟩) (h N hN x hx)
@@ -172,7 +174,7 @@ theorem vk_succ (j : Fin (n + 2)) : Vk K C t F' v (j.val + 1) =
     ((LocData.ops_append _ _ _ _ _ _).trans (congrArg₂ (· * ·) ?_ rfl))
   exact one_mul _
 
-include hK in
+include hec hK in
 theorem maps_all : ∀ k ≤ n + 2, Maps K.code ((K.cdata C).ops (Fc K C F') v
       (((List.finRange (n + 2)).take k).flatMap (K.segL C)) (C.m0, fun _ => K.s0))
       (Inv K.code (Vk K C t F' v 0) (Pk K C t F' 0) (Rk K C t F' 0))
@@ -184,7 +186,7 @@ theorem maps_all : ∀ k ≤ n + 2, Maps K.code ((K.cdata C).ops (Fc K C F') v
       simp
     rw [List.take_add_one, hfr, List.flatMap_append, LocData.ops_append]
     refine Maps.mul (fun N hN x hx => ?_) (maps_all k (Nat.le_of_succ_le hk))
-    refine seg_step hK v ⟨k, hk⟩ _ ?_ ?_ N (by simpa using hN) x hx
+    refine seg_step hec hK v ⟨k, hk⟩ _ ?_ ?_ N (by simpa using hN) x hx
     · rw [memL_flatMap_segL_fst]
       rintro N₁ hN₁ _ ⟨N₂, hN₂, rfl⟩
       rw [vk_succ v ⟨k, hk⟩]
@@ -238,7 +240,7 @@ theorem memL_compile_fst (w : ∀ x, A.Ov ((K.compile C).prog.sh x)) :
   refine (congrArg Prod.fst h).trans ?_
   exact memL_flatMap_segL_fst (toC w) _ _
 
-include hK in
+include hec hK in
 /-- **Lemma 15.7 for one level** (Gottesman, Section 15.8.3), for one fault path: a fault run of
 the compiled circuit on `F'` with the visible outcomes `w` is, in decoded coordinates and for
 every value `s` of the syndromes, a fault run of `C` on the bad locations of `F'`, with the
@@ -272,7 +274,7 @@ theorem slice_mem_runV {w : ∀ x, A.Ov ((K.compile C).prog.sh x)} {ξ : (B × W
       rw [encIn, mulVec_mulVec, gd_unitary, one_mulVec, piKron_one, one_mulVec]
       funext x
       rw [tens, Pi.single_apply]
-  have h1 := maps_all hK (toC w) (n + 2) le_rfl N hN' _ hstart
+  have h1 := maps_all hec hK (toC w) (n + 2) le_rfl N hN' _ hstart
   have h2 := slice_mem_of_mem_inv (fun b ⟨u, hu, _⟩ => absurd u.isLt hu.1.not_gt) h1 s
   have h3 : bdec K.code N *ᵥ (gd K.code (Equiv.refl (B × W)) *ᵥ (K.compile C).input) =
       gd K.code (Equiv.refl (B × W)) *ᵥ (K.compile C).onInput N := by

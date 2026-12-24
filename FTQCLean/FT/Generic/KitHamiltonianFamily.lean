@@ -155,15 +155,9 @@ namespace HamModel
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {r : ℕ}
   (Mh : C.HamModel H r)
 
-/-- The ideal evolution of a location over its time step: the evolution of the term of the
-parameter chosen from the record. -/
-noncomputable def ideal (i : Fin (n + 2)) :
-    Matrix (C.Rec × (B → Lb)) (C.Rec × (B → Lb)) ℂ :=
-  (C.locCell Mh.time Mh.blank i).op fun o => cellEvol (Mh.k i (C.selAt i o))
-
-/-- **The fault-path operators of the model** on the initial states. -/
+/-- **The fault-path operators of the model** (`HamNoise.HamModel.W`) on the initial states. -/
 noncomputable def fam (Φ : Finset (Fin (n + 2))) : H →L[ℂ] StateSp (C.Rec × (B → Lb)) H :=
-  Mh.toSpan.W Φ ∘L Mh.initI.toContinuousLinearMap
+  Mh.2.val.W Φ ∘L Mh.initI.toContinuousLinearMap
 
 variable (C) in
 theorem nonempty_conf : Nonempty (C.Rec × (B → Lb)) := by
@@ -172,11 +166,8 @@ theorem nonempty_conf : Nonempty (C.Rec × (B → Lb)) := by
 
 /-- **The fault-path operators sum to the evolution** from the initial states (eq. (15.33)). -/
 theorem sum_fam_apply (h₀ : H) : (∑ Φ, Mh.fam Φ) h₀ = Mh.evolution (Mh.initI h₀) := by
-  have := nonempty_conf C
-  rcases subsingleton_or_nontrivial H with hH | hH
-  · exact PiLp.ext fun _ => Subsingleton.elim _ _
-  · rw [evolution_eq_toSpan, ← Mh.toSpan.sum_W, _root_.sum_apply, _root_.sum_apply]
-    rfl
+  rw [evolution, ← Mh.2.val.sum_W, _root_.sum_apply, _root_.sum_apply]
+  rfl
 
 /-- The initial amplitudes are those of the fault runs before all locations. -/
 theorem initA_mem_ampS (Φ : Finset (Fin (n + 2))) :
@@ -200,22 +191,19 @@ outside `Φ`, so its values on the initial states have the amplitudes of the fau
 theorem fam_mem_tensSp (Φ : Finset (Fin (n + 2))) (h₀ : H) :
     Mh.fam Φ h₀ ∈ tensSp H (C.runSpan Φ) := by
   have := nonempty_conf C
-  rcases subsingleton_or_nontrivial H with hH | hH
-  · rw [show Mh.fam Φ h₀ = 0 from PiLp.ext fun _ => Subsingleton.elim _ _]
-    exact Submodule.zero_mem _
   refine tensSp_mono (ampS_nil_le_runSpan Mh.blank Φ) ?_
-  refine Mh.toSpan.W_mem_tensSp (ev := Mh.ideal) (S := C.ampS Mh.blank) (fun i => ⟨_, rfl⟩)
-    (fun i => Cell.timeOrderedExp_matB_op _ fun o => Mh.k_continuousOn i (C.selAt i o))
+  refine Mh.2.property.W_mem_tensSp (HamNoise.isLocal_kitData C Mh.blank) (S := C.ampS Mh.blank)
     (fun Φ Φ' h ξ hξ o => ⟨(hξ o).1, fun pre hp => Submodule.map_mono
       (LocData.ops_mono _ (fun _ hi => h hi) _ _ _) ((hξ o).2 pre hp)⟩)
-    (fun Φ pre i l hl hi ξ hξ => op_mulVec_mem_ampS hl (fun o => ?_) hξ)
-    (fun Φ pre i l hl hi N hN ξ hξ => ?_)
+    (fun Φ pre i l hl hi ξ hξ => ?_) (fun Φ pre i l hl hi N hN ξ hξ => ?_)
     (fun Φ => tensV_mem_tensSp (Mh.initA_mem_ampS Φ) h₀) Φ
-  · refine Submodule.subset_span (Or.inr ⟨o i, rfl, ?_⟩)
+  · rw [HamNoise.HamModel.idealOp, Cell.op_mapCtl]
+    refine op_mulVec_mem_ampS hl (fun o => Submodule.subset_span (Or.inr ⟨o i, rfl, ?_⟩)) hξ
     ext x y
     have hs : C.selAt i (C.earlier Mh.time Mh.blank i o) = C.selAt i o :=
       Mh.causal i _ _ fun j hj => ite_eq_left hj
-    rw [of_apply, Mh.k_ideal, hs]
+    rw [of_apply, hs]
+    exact Mh.2.val.k_ideal i _ _ x y
   · obtain ⟨N, rfl⟩ := hN
     exact op_mulVec_mem_ampS hl (fun o => by rw [locSp_of_fault hi]; exact Submodule.mem_top) hξ
 
@@ -226,27 +214,22 @@ theorem isSpanFamily_fam {η : ℝ} {m : ℕ}
     (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) Mh.steps, ‖Mh.hSB a s‖ ≤ η)
     (hm : ∀ i, locCount Mh.cloc Mh.steps (some i) ≤ m) :
     IsSpanFamily C.runSpan Mh.fam (m * η) := by
-  have := nonempty_conf C
   have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
   refine ⟨Mh.fam_mem_tensSp, fun S => ?_⟩
   refine ContinuousLinearMap.opNorm_le_bound _ (prod_nonneg fun _ _ => by positivity)
     fun h₀ => ?_
-  rcases subsingleton_or_nontrivial H with hH | hH
-  · have e : (∑ Φ with S ⊆ Φ, Mh.fam Φ) h₀ = 0 := PiLp.ext fun _ => Subsingleton.elim _ _
-    rw [e, norm_zero]
-    exact mul_nonneg (prod_nonneg fun _ _ => by positivity) (norm_nonneg _)
-  · calc ‖(∑ Φ with S ⊆ Φ, Mh.fam Φ) h₀‖
-        = ‖(∑ Φ with S ⊆ Φ, Mh.toSpan.W Φ) (Mh.initI h₀)‖ := by
-          rw [_root_.sum_apply, _root_.sum_apply]
-          rfl
-      _ ≤ ‖∑ Φ with S ⊆ Φ, Mh.toSpan.W Φ‖ * ‖Mh.initI h₀‖ := ContinuousLinearMap.le_opNorm _ _
-      _ ≤ (∏ i ∈ S, (m : ℝ) * η) * ‖h₀‖ := by
-          rw [LinearIsometry.norm_map]
-          gcongr
-          refine (Mh.toSpan.isLocallyBounded_W hη S).trans
-            (prod_le_prod₀ (fun _ _ => by positivity) fun i _ => ?_)
-          gcongr
-          exact_mod_cast hm i
+  calc ‖(∑ Φ with S ⊆ Φ, Mh.fam Φ) h₀‖
+      = ‖(∑ Φ with S ⊆ Φ, Mh.2.val.W Φ) (Mh.initI h₀)‖ := by
+        rw [_root_.sum_apply, _root_.sum_apply]
+        rfl
+    _ ≤ ‖∑ Φ with S ⊆ Φ, Mh.2.val.W Φ‖ * ‖Mh.initI h₀‖ := ContinuousLinearMap.le_opNorm _ _
+    _ ≤ (∏ i ∈ S, (m : ℝ) * η) * ‖h₀‖ := by
+        rw [LinearIsometry.norm_map]
+        gcongr
+        refine (Mh.2.property.isRegular.isLocallyBounded_W hη S).trans
+          (prod_le_prod₀ (fun _ _ => by positivity) fun i _ => ?_)
+        gcongr
+        exact_mod_cast hm i
 
 /-- From a normalized state of the bath the final state is normalized. -/
 theorem norm_sum_fam_apply (h₀ : H) : ‖(∑ Φ, Mh.fam Φ) h₀‖ = ‖h₀‖ := by

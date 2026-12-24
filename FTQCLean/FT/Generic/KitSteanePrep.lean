@@ -330,14 +330,6 @@ set_option synthInstance.maxSize 256
 noncomputable abbrev gd1 : Matrix ((Fin 1 → F2) × (Fin 1 → (κS → F2) × WS)) (Fin 1 × MQ → F2) ℂ :=
   gd steaneCode (Equiv.refl (Fin 1 × MQ))
 
-/-- A block code read through a relabelling of its physical register, conjugated. -/
-theorem reindexY_conj {Y Y' Lb Rb : Type} [Fintype Y] [DecidableEq Y] [Fintype Y']
-    [DecidableEq Y'] [Fintype Lb] [DecidableEq Lb] [Fintype Rb] [DecidableEq Rb]
-    (Q : BlockCode Y Lb Rb) (e : Y' ≃ Y) (X : Matrix (Lb × Rb) (Lb × Rb) ℂ) :
-    (Q.reindexY e).Dᴴ * X * (Q.reindexY e).D = (Q.Dᴴ * X * Q.D).submatrix e e := by
-  ext i j
-  simp [reindexY, relabel, Matrix.mul_apply, Matrix.submatrix_apply, Matrix.conjTranspose_apply]
-
 /-- **An operator on the data qubits of the block, in the coordinates of the slices.** -/
 theorem place1_eqW (Φ : Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ) :
     (place1 (0 : Fin 1) ((Φ ⊗ₖ (1 : Matrix WS WS ℂ)).submatrix eqW eqW)).submatrix

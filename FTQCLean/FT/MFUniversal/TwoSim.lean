@@ -23,7 +23,7 @@ correct phase errors), and the simulated location is coherently ideal (`KFam.Coh
   the labels, and correctness of all good exRecs.
 * `HilbertMB.MBSim.Realization.simRealCoh`: the realization of the noisy `C` with block-local
   faults and coherently ideal locations simulating a realization of the noisy `FT(C)`.
-* `HilbertMB.CohWitness`, `HilbertMB.CohLevel.ofWitness`: one level of a tower from simulations.
+* `HilbertMB.CohWitness`: a simulation of a realization of the next level of a tower.
 
 ## Main statements
 
@@ -347,10 +347,11 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out]
 
 /-- **A simulation of a realization of the next level by `FT(C)`, correct up to the labels**:
 a simulation `P` of the channel circuit `C` whose \*-decoder keeps operators on the blocks they
-act on and whose good exRecs are correct up to the labels with local filters, and a
-realization of the noisy `FT(C)` confined to `Φ` with the outcome distribution `out`. -/
-structure CohWitness (C : ChCircuit n (B → Lb) Out) (Λ : Layout n B Lk) (t : ℕ)
-    (Le Lg : Type) [Fintype Le] [DecidableEq Le] [Fintype Lg] [DecidableEq Lg]
+act on and whose exRecs without the criterion `Bad` are correct up to the labels with local
+filters, and a realization of the noisy `FT(C)` confined to `Φ` with the outcome distribution
+`out`. -/
+structure CohWitness (C : ChCircuit n (B → Lb) Out) (Λ : Layout n B Lk)
+    (Bad : Fin (n + 2) → (Lk → Bool) → Finset (Site n Lk Le Lg) → Prop)
     (Φ : Finset (Site n Lk Le Lg)) (out : Out → ℝ) : Type 1 where
   /-- The physical system of a block. -/
   Y : Type
@@ -366,7 +367,7 @@ structure CohWitness (C : ChCircuit n (B → Lb) Out) (Λ : Layout n B Lk) (t : 
   dec_local : ∀ (S : Finset B) (M : Matrix (B → Y) (B → Y) ℂ),
     Matrix.IsSupportedOn (X := fun _ : B => Y) M S → IsBlockLocal (P.dec * M * P.decᴴ) S
   /-- Theorem 14.1 up to the labels, with local filters. -/
-  correct : P.CorrectCohL (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
+  correct : P.CorrectCohL Bad
   /-- The realization of the noisy `FT(C)`. -/
   real : P.Realization Φ
   /-- It has the outcome distribution `out`. -/
@@ -374,25 +375,6 @@ structure CohWitness (C : ChCircuit n (B → Lb) Out) (Λ : Layout n B Lk) (t : 
 
 attribute [instance] CohWitness.instFintypeY CohWitness.instDecEqY CohWitness.instFintypeRb
   CohWitness.instDecEqRb
-
-/-- **One level of a tower of circuits with coherently ideal locations from simulations by
-codes** (Gottesman, Lemma 14.5 and Theorem 14.6, with Section 15.3.1): if every realization of
-`C'` with block-local faults and coherently ideal locations is a realization of a simulation
-`FT(C)` whose good exRecs are correct up to the labels (`CohWitness`), then `C'` and `C` form a
-level of a tower. -/
-noncomputable def CohLevel.ofWitness {n' : ℕ} {B' Lb' : Type} [Fintype B'] [DecidableEq B']
-    [Fintype Lb'] [DecidableEq Lb'] {C' : ChCircuit n' (B' → Lb') Out}
-    {blk' : Fin (n' + 2) → Finset B'} {C : ChCircuit n (B → Lb) Out} {Λ : Layout n B Lk}
-    {t : ℕ} (e : Fin (n' + 2) ↪ Site n Lk Le Lg) (hgate : C.GateLocal Λ.blk)
-    (sim : ∀ {F' : Finset (Fin (n' + 2))} (r : C'.AnyCohRealization blk' F'),
-      Nonempty (CohWitness C Λ t Le Lg (F'.map e) r.real.toCohRealization.out)) :
-    CohLevel C' blk' C Λ t Le Lg where
-  e := e
-  sim r := by
-    obtain ⟨w⟩ := sim r
-    exact ⟨⟨⟨w.Rb, inferInstance, inferInstance⟩,
-        w.real.simRealCoh _ w.dec_local hgate w.correct⟩,
-      (w.real.simRealCoh_out w.dec_local hgate w.correct).trans w.out_eq⟩
 
 end Level
 

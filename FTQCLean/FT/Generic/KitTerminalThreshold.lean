@@ -330,12 +330,12 @@ theorem initL_eq (ψ : (B → Lb) → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1) :
 /-- **The fault-path operators of the model as linear functions of the input state.** -/
 noncomputable def famL (Φ : Finset (Fin (n + 2))) :
     ((B → Lb) → ℂ) →ₗ[ℂ] H →L[ℂ] StateSp (C.Rec × (B → Lb)) H :=
-  (ContinuousLinearMap.compL ℂ H _ _ (Mh.toSpan.W Φ)).toLinearMap ∘ₗ Mh.initL
+  (ContinuousLinearMap.compL ℂ H _ _ (Mh.2.val.W Φ)).toLinearMap ∘ₗ Mh.initL
 
 /-- On a normalized input state the linear functions give the fault-path operators of the model. -/
 theorem famL_eq (Φ : Finset (Fin (n + 2))) (ψ : (B → Lb) → ℂ) (hψ : star ψ ⬝ᵥ ψ = 1) :
     Mh.famL Φ ψ = (Mh.withInput ψ hψ).fam Φ :=
-  congrArg (Mh.toSpan.W Φ ∘L ·) (Mh.initL_eq ψ hψ)
+  congrArg (Mh.2.val.W Φ ∘L ·) (Mh.initL_eq ψ hψ)
 
 end ACircuit.HamModel
 

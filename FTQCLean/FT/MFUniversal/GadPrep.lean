@@ -497,14 +497,6 @@ theorem mem_prodSet_pSet {F : Finset ℕ} {n : ℕ} (hn : vList.length ≤ n)
 
 /-! ### The decoded data wires -/
 
-/-- **A code read on another description of its register, pulled back.** -/
-theorem onReg_conj {Y Y' Lb Rb : Type} [Fintype Y] [DecidableEq Y] [Fintype Y'] [DecidableEq Y']
-    [Fintype Lb] [DecidableEq Lb] [Fintype Rb] [DecidableEq Rb] (Q : BlockCode Y Lb Rb)
-    (e : Y ≃ Y') (A : Matrix (Lb × Rb) (Lb × Rb) ℂ) :
-    (Q.onReg e).Dᴴ * A * (Q.onReg e).D = (Q.Dᴴ * A * Q.D).submatrix e.symm e.symm := by
-  ext y y'
-  simp [BlockCode.onReg, Matrix.mul_apply]
-
 /-- The projector of a qubit on `0`, read on the logical qubit of the Steane code. -/
 theorem hZ_zero_submatrix_eF :
     (hZ 0).submatrix MemTower.eF.symm MemTower.eF.symm = AdaptiveCM.projL 0 := by
@@ -526,8 +518,9 @@ theorem mfCode_conj_log {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e₀ : ECQ2 �
       (MemTower.phiL (AdaptiveCM.projL 0) ⊗ₖ (1 : Matrix Wk Wk ℂ)).submatrix wkEquiv.symm
         wkEquiv.symm ⊗ₖ (1 : Matrix (ECQ2 → Eb) (ECQ2 → Eb) ℂ) := by
   rw [MemTower.envExt_conj_log,
-    show mfCodeOf false = (MemTower.sCodeF.envExt Wk wk0).onReg wkEquiv from rfl, onReg_conj,
-    MemTower.envExt_conj_log, MemTower.sCodeF_conj_log, hZ_zero_submatrix_eF]
+    show mfCodeOf false = (MemTower.sCodeF.envExt Wk wk0).reindexY wkEquiv.symm from rfl,
+    BlockCode.reindexY_conj, MemTower.envExt_conj_log, MemTower.sCodeF_conj_log,
+    hZ_zero_submatrix_eF]
   rfl
 
 /-- **The filter of the code of a qubit with the environments, pulled back**, is the filter of
@@ -540,10 +533,10 @@ theorem mfCode_conj_filt {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e₀ : ECQ2 
         (1 : Matrix (ECQ2 → Eb) (ECQ2 → Eb) ℂ) := by
   rw [MemTower.envExt_conj_filt]
   congr 1
-  change ((MemTower.sCodeF.envExt Wk wk0).onReg wkEquiv).Dᴴ *
+  change ((MemTower.sCodeF.envExt Wk wk0).reindexY wkEquiv.symm).Dᴴ *
       ((1 : Matrix F2 F2 ℂ) ⊗ₖ (MemTower.sCodeF.envExt Wk wk0).filt s) *
-      ((MemTower.sCodeF.envExt Wk wk0).onReg wkEquiv).D = _
-  rw [onReg_conj, MemTower.envExt_conj_filt, MemTower.sCodeF_conj_filt]
+      ((MemTower.sCodeF.envExt Wk wk0).reindexY wkEquiv.symm).D = _
+  rw [BlockCode.reindexY_conj, MemTower.envExt_conj_filt, MemTower.sCodeF_conj_filt]
 
 /-- The wires of the verified preparation placed on the wires of a block, read from the data
 wires and the workspace. -/
@@ -778,8 +771,9 @@ theorem gadOK_prep0 {bit : W → Bool} (q : W) (h : (prep0 q).Ok bit) :
   have hn : vList.length ≤ (mfGad W).M + 1 := by
     change vList.length ≤ vList.length + 112 + 1
     omega
-  have hQ : mfCode.codeE bit e q = (mfCodeOf false).envExt (ECQ2 → Eb) fun x => e (q, x) := by
-    rw [WCode.codeE, hbit]
+  have hQ : envCodes mfCode.code bit e q =
+      (mfCodeOf false).envExt (ECQ2 → Eb) fun x => e (q, x) := by
+    rw [envCodes, hbit]
     rfl
   rw [(CompiledEC.eq_place1_res hs g0).trans (congrArg (BlockCode.place1 q) hres)]
   refine isGaCoh_place1_prep0 _ q _ fun hs1 => ⟨?_, ?_⟩

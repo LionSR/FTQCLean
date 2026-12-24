@@ -200,8 +200,8 @@ variable {bit : W → Bool} {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e : W × 
 omit [Fintype W] [DecidableEq W] in
 /-- The code of a block of a bit with environments. -/
 theorem codeE_of_bit {w : W} (h : bit w = true) :
-    mfCode.codeE bit e w = (mfCode.code true).envExt (ECQ2 → Eb) fun x => e (w, x) := by
-  simp only [WCode.codeE, h]
+    envCodes mfCode.code bit e w = (mfCode.code true).envExt (ECQ2 → Eb) fun x => e (w, x) := by
+  simp only [envCodes, h]
 
 /-- **A gadget on blocks of bits is correct up to the labels** when the nonzero entries of its
 operator move the words of the blocks as a gate `π` on the logical values: every output word
@@ -217,9 +217,9 @@ theorem isGaCoh_bits {T : Finset W} (hT : ∀ w ∈ T, bit w = true) {G : KFam (
       (∀ w ∈ T, repWt (syn7 (dat (z' w).1)) ≤ r w) →
       (∀ w ∈ T, repWt (syn7 (dat (z w).1)) ≤ ∑ w ∈ T, r w + s) ∧
         ∀ w ∈ T, maj7 (dat (z w).1) = π (fun v => maj7 (dat (z' v).1)) w) :
-    IsGaCoh (mfCode.codeE bit e) 1 T G Op s := by
+    IsGaCoh (envCodes mfCode.code bit e) 1 T G Op s := by
   let : DecidableEq ((W → F2) × (W → MRb × (ECQ2 → Eb))) := instDecidableEqProd
-  set Q := mfCode.codeE bit e
+  set Q := envCodes mfCode.code bit e
   set X := fDec Q * Op * (fDec Q)ᴴ with hXdef
   have hX : IsBlockLocal X T := isBlockLocal_fDec_conj Q hsupp
   have hfilt := one_kronecker_fFilt_eq_diagonal Q T

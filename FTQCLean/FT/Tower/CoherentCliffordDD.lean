@@ -451,38 +451,17 @@ end Twirl
 /-! ## Part 4: coherent noise with decoupled waits on a Clifford circuit, and the threshold -/
 
 /-- **Coherent non-Markovian noise with dynamically decoupled waits on a Clifford circuit**
-(Gottesman, Section 18.5 combined with Theorem 15.5). The locations `l` with `ddQ l = some b` are
-plain waits on the qubit `b`, implemented physically by the eight-pulse Eulerian sequence
-`X Z X Z Z X Z X` on `b` (followed by the write of `0` into the cell of the wait): free
-evolutions `e^{-iτ H_l}` under a system-bath coupling `H_l` acting on `b` and the bath (any bath
-Hamiltonian included), and imperfect pulses `X e^{-iw F_{l,X}}`, `Z e^{-iw F_{l,Z}}` with pulse
-errors acting on `b` and the bath. The other locations are coherent noise of amplitude `q` as in
-`QCoh.QNoise`. The bath is shared by all locations, with arbitrary memory. -/
-structure QDDNoise {Out : Type} (D : STower.Circuit Out) (H : Type*) [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] [CompleteSpace H] (q τ w hmax fmax : ℝ) where
-  /-- The qubit of a decoupled wait (`none` for the other locations). -/
-  ddQ : D.L → Option D.Q
-  /-- The decoupled locations are plain waits. -/
-  wait_of : ∀ x ∈ D.prog, ∀ b, ddQ x.1 = some b →
-    x.2 = Op.wait b ∧ D.had x.1 = false ∧ D.ph x.1 = false
-  /-- The operators of the other locations. -/
-  V : D.L → CoherentTower.Op (Cfg D.L D.Q) H
-  /-- Their ideal parts. -/
-  G : D.L → CoherentTower.Op (Cfg D.L D.Q) H
-  norm_V_le : ∀ l, ddQ l = none → ‖V l‖ ≤ 1
-  ideal : ∀ x ∈ D.prog, ddQ x.1 = none → ∃ A : Bool → H →L[ℂ] H, G x.1 = slotOp x.1 (idealK D x) A
-  local_fault : ∀ x ∈ D.prog, ddQ x.1 = none → IsLocalFault D x (V x.1 - G x.1)
-  norm_sub_le : ∀ l, ddQ l = none → ‖V l - G l‖ ≤ q
-  /-- The system-bath coupling during a decoupled wait. -/
-  Hf : D.L → CoherentTower.Op (Cfg D.L D.Q) H
-  /-- The errors of the two pulses of a decoupled wait. -/
-  Fe : D.L → Bool → CoherentTower.Op (Cfg D.L D.Q) H
-  sa_Hf : ∀ l, IsSelfAdjoint (Hf l)
-  sa_Fe : ∀ l a, IsSelfAdjoint (Fe l a)
-  local_Hf : ∀ l b, ddQ l = some b → Hf l ∈ qloc D.L H {b}
-  local_Fe : ∀ l b a, ddQ l = some b → Fe l a ∈ qloc D.L H {b}
-  norm_Hf_le : ∀ l, ‖Hf l‖ ≤ hmax
-  norm_Fe_le : ∀ l, ∑ a, ‖Fe l a‖ ≤ fmax
+(Gottesman, Section 18.5 combined with Theorem 15.5): a coherent noise of amplitude `q` on the
+circuit (`QCoh.QNoise`), together with decoupling sequences (`DecoupledWaits.PulsedWaits`) at some
+of its plain waits, which replace the operators of the noise there: the pulse sequence on the
+waiting qubit, followed by the write of `0` into the cell of the wait. The bath is shared by all
+locations, with arbitrary memory. -/
+abbrev QDDNoise {Out : Type} (D : STower.Circuit Out) (H : Type*) [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] [CompleteSpace H] (q τ w hmax fmax : ℝ) : Type _ :=
+  {N : QNoise D H q × PulsedWaits D.L D.Q (Cfg D.L D.Q) H (fun b O => O ∈ qloc D.L H {b})
+      τ w hmax fmax //
+    ∀ x ∈ D.prog, ∀ b, N.2.site x.1 = some b →
+      x.2 = Op.wait b ∧ D.had x.1 = false ∧ D.ph x.1 = false}
 
 namespace QDDNoise
 
@@ -493,18 +472,19 @@ variable {Out : Type} {D : STower.Circuit Out} {H : Type*} [NormedAddCommGroup H
 decoupled wait. -/
 noncomputable def Vact (Nz : QDDNoise D H q τ w hmax fmax) (l : D.L) :
     CoherentTower.Op (Cfg D.L D.Q) H :=
-  match Nz.ddQ l with
-  | some b => cellP l * pulsedEvolution (ddPulse (qX D.L H b) (qZ D.L H b)) (Nz.Fe l) (Nz.Hf l)
-      τ w eulerXZ
-  | none => Nz.V l
+  match Nz.val.2.site l with
+  | some b => cellP l * pulsedEvolution (ddPulse (qX D.L H b) (qZ D.L H b)) (Nz.val.2.Fe l)
+      (Nz.val.2.Hf l) τ w eulerXZ
+  | none => Nz.val.1.V l
 
 /-- The ideal part of a location: the cell write after the decoupled evolution for a decoupled
 wait. -/
 noncomputable def Gact (Nz : QDDNoise D H q τ w hmax fmax) (l : D.L) :
     CoherentTower.Op (Cfg D.L D.Q) H :=
-  match Nz.ddQ l with
-  | some b => cellP l * NormedSpace.exp (ddExp (qX D.L H b) (qZ D.L H b) (Nz.Fe l) (Nz.Hf l) τ w)
-  | none => Nz.G l
+  match Nz.val.2.site l with
+  | some b => cellP l *
+      NormedSpace.exp (ddExp (qX D.L H b) (qZ D.L H b) (Nz.val.2.Fe l) (Nz.val.2.Hf l) τ w)
+  | none => Nz.val.1.G l
 
 omit [CompleteSpace H] in
 /-- The ideal Kraus operators of a plain wait: the identity (outcome `0`) and `0`. -/
@@ -519,55 +499,59 @@ theorem idealK_wait {x : D.L × Op D.Q} {b : D.Q} (hx : x.2 = Op.wait b)
     pmat_zero_zero]
 
 theorem Vact_some (Nz : QDDNoise D H q τ w hmax fmax) {l : D.L} {b : D.Q}
-    (h : Nz.ddQ l = some b) : Nz.Vact l = cellP l *
-      pulsedEvolution (ddPulse (qX D.L H b) (qZ D.L H b)) (Nz.Fe l) (Nz.Hf l) τ w eulerXZ := by
+    (h : Nz.val.2.site l = some b) : Nz.Vact l = cellP l *
+      pulsedEvolution (ddPulse (qX D.L H b) (qZ D.L H b)) (Nz.val.2.Fe l) (Nz.val.2.Hf l)
+        τ w eulerXZ := by
   simp only [Vact, h]
 
-theorem Vact_none (Nz : QDDNoise D H q τ w hmax fmax) {l : D.L} (h : Nz.ddQ l = none) :
-    Nz.Vact l = Nz.V l := by
+theorem Vact_none (Nz : QDDNoise D H q τ w hmax fmax) {l : D.L} (h : Nz.val.2.site l = none) :
+    Nz.Vact l = Nz.val.1.V l := by
   simp only [Vact, h]
 
 theorem Gact_some (Nz : QDDNoise D H q τ w hmax fmax) {l : D.L} {b : D.Q}
-    (h : Nz.ddQ l = some b) : Nz.Gact l = cellP l *
-      NormedSpace.exp (ddExp (qX D.L H b) (qZ D.L H b) (Nz.Fe l) (Nz.Hf l) τ w) := by
+    (h : Nz.val.2.site l = some b) : Nz.Gact l = cellP l *
+      NormedSpace.exp (ddExp (qX D.L H b) (qZ D.L H b) (Nz.val.2.Fe l) (Nz.val.2.Hf l) τ w) := by
   simp only [Gact, h]
 
-theorem Gact_none (Nz : QDDNoise D H q τ w hmax fmax) {l : D.L} (h : Nz.ddQ l = none) :
-    Nz.Gact l = Nz.G l := by
+theorem Gact_none (Nz : QDDNoise D H q τ w hmax fmax) {l : D.L} (h : Nz.val.2.site l = none) :
+    Nz.Gact l = Nz.val.1.G l := by
   simp only [Gact, h]
 
 theorem norm_Vact_le [Nontrivial H] (Nz : QDDNoise D H q τ w hmax fmax) (l : D.L) :
     ‖Nz.Vact l‖ ≤ 1 := by
-  cases h : Nz.ddQ l with
-  | none => rw [Nz.Vact_none h]; exact Nz.norm_V_le l h
+  cases h : Nz.val.2.site l with
+  | none => rw [Nz.Vact_none h]; exact Nz.val.1.norm_V_le l
   | some b =>
     rw [Nz.Vact_some h]
     refine (norm_mul_le _ _).trans ?_
     calc _ ≤ 1 * 1 := mul_le_mul (norm_cellP_le l)
-          (norm_pulsed_le_dd (Nz.sa_Fe l) (Nz.sa_Hf l) τ w eulerXZ) (norm_nonneg _) zero_le_one
+          (norm_pulsed_le_dd (Nz.val.2.sa_Fe l) (Nz.val.2.sa_Hf l) τ w eulerXZ)
+          (norm_nonneg _) zero_le_one
       _ = 1 := one_mul 1
 
 theorem ideal_Gact (Nz : QDDNoise D H q τ w hmax fmax) (x : D.L × Op D.Q) (hx : x ∈ D.prog) :
     ∃ A : Bool → H →L[ℂ] H, Nz.Gact x.1 = slotOp x.1 (idealK D x) A := by
-  cases h : Nz.ddQ x.1 with
-  | none => rw [Nz.Gact_none h]; exact Nz.ideal x hx h
+  cases h : Nz.val.2.site x.1 with
+  | none => rw [Nz.Gact_none h]; exact Nz.val.1.ideal x hx
   | some b =>
-    obtain ⟨hw, hh, hp⟩ := Nz.wait_of x hx b h
-    obtain ⟨E, hE⟩ := exp_ddExp_eq_qbOp b (Nz.local_Fe x.1 b · h) (Nz.local_Hf x.1 b h) τ w
+    obtain ⟨hw, hh, hp⟩ := Nz.property x hx b h
+    obtain ⟨E, hE⟩ :=
+      exp_ddExp_eq_qbOp b (Nz.val.2.local_Fe x.1 b · h) (Nz.val.2.local_Hf x.1 b h) τ w
     refine ⟨fun _ => E, ?_⟩
     rw [Nz.Gact_some h, hE, cellP_mul_qbOp, idealK_wait hw hh hp]
 
 theorem local_fault_act (Nz : QDDNoise D H q τ w hmax fmax) (x : D.L × Op D.Q)
     (hx : x ∈ D.prog) : IsLocalFault D x (Nz.Vact x.1 - Nz.Gact x.1) := by
-  cases h : Nz.ddQ x.1 with
-  | none => rw [Nz.Vact_none h, Nz.Gact_none h]; exact Nz.local_fault x hx h
+  cases h : Nz.val.2.site x.1 with
+  | none => rw [Nz.Vact_none h, Nz.Gact_none h]; exact Nz.val.1.local_fault x hx
   | some b =>
     rw [Nz.Vact_some h, Nz.Gact_some h, ← mul_sub]
-    obtain ⟨hw, -, -⟩ := Nz.wait_of x hx b h
-    obtain ⟨E, hE⟩ := exp_ddExp_eq_qbOp b (Nz.local_Fe x.1 b · h) (Nz.local_Hf x.1 b h) τ w
+    obtain ⟨hw, -, -⟩ := Nz.property x hx b h
+    obtain ⟨E, hE⟩ :=
+      exp_ddExp_eq_qbOp b (Nz.val.2.local_Fe x.1 b · h) (Nz.val.2.local_Hf x.1 b h) τ w
     rw [hE]
-    have hmem := Subalgebra.sub_mem _ (pulsed_mem_qloc b (Nz.local_Fe x.1 b · h)
-      (Nz.local_Hf x.1 b h) τ w eulerXZ)
+    have hmem := Subalgebra.sub_mem _ (pulsed_mem_qloc b (Nz.val.2.local_Fe x.1 b · h)
+      (Nz.val.2.local_Hf x.1 b h) τ w eulerXZ)
       (qloc_mono (empty_subset {b}) (qbOp_mem_qloc (L := D.L) (isLocalMat_one _) E))
     have hS : opSupp x.2 = {b} := by rw [hw]; rfl
     obtain ⟨n, M, E', hM, heq⟩ := cellP_mul_mem_qloc hmem x.1
@@ -575,20 +559,20 @@ theorem local_fault_act (Nz : QDDNoise D H q τ w hmax fmax) (x : D.L × Op D.Q)
 
 theorem norm_sub_act [Nontrivial H] (Nz : QDDNoise D H q τ w hmax fmax) (l : D.L) :
     ‖Nz.Vact l - Nz.Gact l‖ ≤ max q (ddRes (ddStrength τ w hmax fmax)) := by
-  cases h : Nz.ddQ l with
+  cases h : Nz.val.2.site l with
   | none =>
     rw [Nz.Vact_none h, Nz.Gact_none h]
-    exact (Nz.norm_sub_le l h).trans (le_max_left _ _)
+    exact (Nz.val.1.norm_sub_le l).trans (le_max_left _ _)
   | some b =>
     rw [Nz.Vact_some h, Nz.Gact_some h, ← mul_sub]
     refine (norm_mul_le _ _).trans ?_
     refine (mul_le_of_le_one_left (norm_nonneg _) (norm_cellP_le l)).trans ?_
     refine le_trans ?_ (le_max_right _ _)
     refine (norm_pulsed_sub_exp_le_dd (𝔸 := CoherentTower.Op (Cfg D.L D.Q) H)
-      (X := qX D.L H b) (Z := qZ D.L H b) (qX_mul_self b) (qZ_mul_self b) (qZ_mul_qX b) (Nz.Fe l)
-      (Nz.Hf l) τ w).trans (ddRes_mono ?_ ?_)
+      (X := qX D.L H b) (Z := qZ D.L H b) (qX_mul_self b) (qZ_mul_self b) (qZ_mul_qX b)
+      (Nz.val.2.Fe l) (Nz.val.2.Hf l) τ w).trans (ddRes_mono ?_ ?_)
     · exact ddStrength_nonneg τ w (norm_nonneg _) (sum_nonneg fun _ _ => norm_nonneg _)
-    · exact ddStrength_mono τ w (Nz.norm_Hf_le l) (Nz.norm_Fe_le l)
+    · exact ddStrength_mono τ w (Nz.val.2.norm_Hf_le l) (Nz.val.2.norm_Fe_le l)
 
 /-- **Decoupled waits are coherent noise of second-order amplitude on the Clifford circuit.** The
 noise model with decoupled waits is a `QCoh.QNoise` of amplitude `max q (ddRes S)`,
@@ -654,7 +638,8 @@ variable {L Q : Type} [Fintype L] [DecidableEq L] [Fintype Q] [DecidableEq Q]
   {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
 /-- The bit-flip coupling `X_q` (and the dephasing coupling `Z_q`) of the waiting qubit meets the
-hypotheses of `QDDNoise`: self-adjoint, acting only on `q`, of norm at most `1`. -/
+hypotheses of `DecoupledWaits.PulsedWaits`: self-adjoint, acting only on `q`, of norm at most
+`1`. -/
 theorem qX_coupling [Nontrivial H] (q : Q) :
     IsSelfAdjoint (qX L H q : CoherentTower.Op (Cfg L Q) H) ∧
       (qX L H q : CoherentTower.Op (Cfg L Q) H) ∈ qloc L H {q} ∧

@@ -194,7 +194,7 @@ theorem switchedEvolution_mem_runSpan (Ξ : Finset (Option D.L)) (h₀ : H) :
 the circuit on `Ω` tensored with bath vectors. -/
 theorem W_mem_runSpan (Ω : Finset D.L) (h₀ : H) :
     M.W Ω (initVec D.L D.Q h₀) ∈ runSpan D Ω D.prog := by
-  rw [W, limitW, _root_.sum_apply]
+  rw [W_eq_limitW, limitW, _root_.sum_apply]
   refine Submodule.sum_mem _ fun Ξ hΞ => ?_
   have hsub : Ξ.eraseNone ⊆ Ω := fun l hl => by
     have := Finset.mem_powerset.mp hΞ (Finset.mem_eraseNone.mp hl)

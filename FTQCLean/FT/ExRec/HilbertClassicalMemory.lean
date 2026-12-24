@@ -45,8 +45,7 @@ nonlinear, functions of it. This file sets up that model and its multi-level thr
   summed over the realization memories above a memory value, is the ideal state**) and
   `CMCircuit.Realization.out_eq_ideal_of_empty`.
 * `CMCircuit.Realization.isProbDist_out`, `CMCircuit.isProbDist_ideal`.
-* `HilbertMB.CMLevel.levelReduction`, `HilbertMB.CMLevel.levelReduces`,
-  `HilbertMB.toleratesRate_cmTower`, `HilbertMB.statDist_le_cmTower` (**Theorem 10.4 for circuits
+* `HilbertMB.toleratesRate_cmTower`, `HilbertMB.statDist_le_cmTower` (**Theorem 10.4 for circuits
   with noiseless classical memory and classical control under arbitrary block-local CP faults,
   multi-level, from one-level data**).
 
@@ -718,64 +717,16 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out]
   [Fintype Lg] [DecidableEq Lg]
 
 /-- **One level of a tower of circuits with a noiseless classical memory** (Gottesman,
-Section 14.3 and Definition 10.5): the locations of `C'` are locations of an `FT(C)` laid out by
-`Λ` (`e`, injective), and every realization of `C'` with block-local faults confined to `F'` has
-the outcome distribution of a realization of `C` with block-local faults confined to the bad
-locations of `F'` (Procedure 14.1 for at most `t` faults per exRec). -/
-structure CMLevel {n' : ℕ} {B' Lb' M' : Type} [Fintype B'] [DecidableEq B'] [Fintype Lb']
+Section 14.3 and Definition 10.5): `SimLevel` for block-local noise. The locations of `C'` are
+locations of an `FT(C)` laid out by `Λ` (`e`, injective), and every realization of `C'` with
+block-local faults confined to `F'` has the outcome distribution of a realization of `C` with
+block-local faults confined to the bad locations of `F'` (Procedure 14.1 for at most `t` faults per
+exRec). -/
+abbrev CMLevel {n' : ℕ} {B' Lb' M' : Type} [Fintype B'] [DecidableEq B'] [Fintype Lb']
     [DecidableEq Lb'] [Fintype M'] [DecidableEq M'] (C' : CMCircuit n' (B' → Lb') M' Out)
     (blk' : Fin (n' + 2) → Finset B') (C : CMCircuit n (B → Lb) M Out) (Λ : Layout n B Lk)
-    (t : ℕ) (Le Lg : Type) [Fintype Le] [DecidableEq Le] [Fintype Lg] [DecidableEq Lg] where
-  /-- The location of `FT(C)` of each location of `C'`. -/
-  e : Fin (n' + 2) ↪ Site n Lk Le Lg
-  /-- Lemma 14.5 into block-local noise. -/
-  sim : ∀ {F' : Finset (Fin (n' + 2))} (r : C'.AnyLocalRealization blk' F'),
-    ∃ r0 : C.AnyLocalRealization Λ.blk
-      (Λ.W.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t) (F'.map e)),
-      r0.real.toRealization.out = r.real.toRealization.out
-
-namespace CMLevel
-
-variable {n' : ℕ} {B' Lb' M' : Type} [Fintype B'] [DecidableEq B'] [Fintype Lb'] [DecidableEq Lb']
-  [Fintype M'] [DecidableEq M'] {C' : CMCircuit n' (B' → Lb') M' Out}
-  {blk' : Fin (n' + 2) → Finset B'} {C : CMCircuit n (B → Lb) M Out} {Λ : Layout n B Lk}
-  {t : ℕ}
-
-/-- The locations of `C'` in the exRec of the location `j` of `C`. -/
-def exRecPre (H : CMLevel C' blk' C Λ t Le Lg) (j : Fin (n + 2)) : Finset (Fin (n' + 2)) :=
-  univ.filter fun x => H.e x ∈ Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false
-
-omit [Fintype Out] [Fintype M] [DecidableEq M] in
-theorem card_exRecPre_le (H : CMLevel C' blk' C Λ t Le Lg) (j : Fin (n + 2)) :
-    #(H.exRecPre j) ≤ #(Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false) :=
-  card_le_card_of_injOn H.e (fun _ hx => (mem_filter.1 hx).2) H.e.injective.injOn
-
-/-- **The level reduction of one level of a tower with noiseless classical memory** (Gottesman,
-Lemma 14.5, Theorem 14.6, Procedure 14.1). -/
-noncomputable def levelReduction (H : CMLevel C' blk' C Λ t Le Lg) :
-    LevelReduction (C'.noisyLocalAny blk') (C.noisyLocalAny Λ.blk) where
-  bad F' := Λ.W.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t) (F'.map H.e)
-  malignant j := (H.exRecPre j).powersetCard (t + 1)
-  sim r := H.sim r
-  exists_disjoint_witness F' := Λ.exists_disjoint_witness_map H.e F'
-
-theorem malignant_subset (H : CMLevel C' blk' C Λ t Le Lg) (j : Fin (n + 2)) :
-    H.levelReduction.malignant j ⊆ (H.exRecPre j).powersetCard (t + 1) :=
-  subset_rfl
-
-omit [DecidableEq Lk] in
-/-- **One level of the threshold theorem with noiseless classical memory** (Gottesman,
-Theorem 14.6, eq. (14.49)). -/
-theorem levelReduces (H : CMLevel C' blk' C Λ t Le Lg) {A : ℕ}
-    (hA : ∀ j, #(Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false) ≤ A)
-    (I : Type*) [Fintype I] {q : ℝ} (hq : 0 ≤ q) :
-    LevelReduces I (C'.noisyLocalAny blk') (C.noisyLocalAny Λ.blk) q
-      (A.choose (t + 1) * q ^ (t + 1)) := by
-  classical
-  exact H.levelReduction.levelReduces_choose H.exRecPre H.malignant_subset
-    (fun j => (H.card_exRecPre_le j).trans (hA j)) hq
-
-end CMLevel
+    (t : ℕ) (Le Lg : Type) [Fintype Le] [Fintype Lg] : Type :=
+  SimLevel (C'.noisyLocalAny blk') (C.noisyLocalAny Λ.blk) (BadRule.count Λ.W t Le Lg)
 
 end Level
 
@@ -785,11 +736,8 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out] {n : ℕ → ℕ}
   {B Lb M Lk Le Lg : ℕ → Type} [∀ k, Fintype (B k)] [∀ k, DecidableEq (B k)]
   [∀ k, Fintype (Lb k)] [∀ k, DecidableEq (Lb k)]
   [∀ k, Fintype (M k)] [∀ k, DecidableEq (M k)]
-  [∀ k, Fintype (Lk k)] [∀ k, Fintype (Le k)] [∀ k, DecidableEq (Le k)]
-  [∀ k, Fintype (Lg k)] [∀ k, DecidableEq (Lg k)]
-  [∀ k, DecidableEq (Lk k)]
+  [∀ k, Fintype (Lk k)] [∀ k, Fintype (Le k)] [∀ k, Fintype (Lg k)]
 
-omit [∀ k, DecidableEq (Lk k)] in
 /-- **Theorem 10.4 for circuits with noiseless classical memory and arbitrary classical control
 under arbitrary block-local CP faults, multi-level, from one-level compilation data** (Gottesman,
 Theorem 10.4 with Definition 10.1 item 5, Definitions 10.2, 10.3, Theorem 14.7 and
@@ -801,13 +749,9 @@ theorem toleratesRate_cmTower (C : ∀ k, CMCircuit (n k) (B k → Lb k) (M k) O
     (hA : ∀ k j, #((Λ k).W.exRec (Le := Le k) (Lg := fun _ => Lg k) j fun _ => false) ≤ A)
     (I : Type*) [Fintype I] {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < thresholdRate (A.choose (t + 1)) t) :
-    ToleratesRate I (fun k => (C k).noisyLocalAny (Λ k).blk) p := by
-  classical
-  exact toleratesRate_of_lt_thresholdRate _ (fun k => (H k).levelReduction) ht hAt
-    (fun k => (H k).exRecPre) (fun k => (H k).malignant_subset)
-    (fun k j => ((H k).card_exRecPre_le j).trans (hA k j)) hp0 hp
+    ToleratesRate I (fun k => (C k).noisyLocalAny (Λ k).blk) p :=
+  SimLevel.toleratesRate H ht hAt hA I hp0 hp
 
-omit [∀ k, DecidableEq (Lk k)] in
 /-- **The accuracy of the level `l`** of a tower with noiseless classical memory under arbitrary
 block-local CP faults below the threshold (Gottesman, Theorem 14.7, eq. (14.57)). -/
 theorem statDist_le_cmTower (C : ∀ k, CMCircuit (n k) (B k → Lb k) (M k) Out)
@@ -820,14 +764,9 @@ theorem statDist_le_cmTower (C : ∀ k, CMCircuit (n k) (B k → Lb k) (M k) Out
     (ν : AdvNoise ((C l).noisyLocalAny (Λ l).blk) I) (hν : ∀ L, ν.rate L ≤ p) :
     statDist ν.out (C 0).ideal ≤ (n 0 + 2 : ℕ) *
       (thresholdRate (A.choose (t + 1)) t * (p / thresholdRate (A.choose (t + 1)) t) ^
-        ((t + 1) ^ l)) := by
-  classical
-  have h := statDist_le_thresholdRate_pow_of_exRecs (fun k => (C k).noisyLocalAny (Λ k).blk)
-    (fun k => (H k).levelReduction) ht hAt (fun k => (H k).exRecPre)
-    (fun k => (H k).malignant_subset) (fun k j => ((H k).card_exRecPre_le j).trans (hA k j))
-    hp0 hp l ν hν
-  rw [Fintype.card_fin] at h
-  exact h
+        ((t + 1) ^ l)) :=
+  SimLevel.statDist_le (N := fun k => (C k).noisyLocalAny (Λ k).blk) (W := fun k => (Λ k).W)
+    H ht hAt hA hp0 hp l ν hν
 
 end Tower
 

@@ -384,7 +384,7 @@ from the register of `p`. -/
 theorem W_apply (hg : IGood A lv) (Ω : Finset lv.B.L) (Ψ : StateSp (Cfg lv.B.L lv.B.Q) H)
     (p : Cfg lv.B.L lv.B.Q) :
     M.W Ω Ψ p = (M.slice (lv.dec (regRec lv.B.prog p.1))).W Ω Ψ p := by
-  simp only [W, HamModel.W, limitW, FunLike.coe_sum, Finset.sum_apply,
+  simp only [W_eq_limitW, HamModel.W_eq_limitW, limitW, FunLike.coe_sum, Finset.sum_apply,
     WithLp.ofLp_sum, FunLike.coe_smul, Pi.smul_apply, WithLp.ofLp_smul]
   exact sum_congr rfl fun Ξ _ => congrArg _ (M.switchedEvolution_apply hg Ξ Ψ p)
 

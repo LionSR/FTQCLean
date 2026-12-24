@@ -3,7 +3,6 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.MFGeneral.BitRead
 import FTQCLean.FT.MFUniversal.FragTower
 /-!
 # The tower of any kit of measurement-free gadgets (Sections 13.5, 15.3.1)
@@ -19,8 +18,12 @@ wires, correct with at most `t` faults (GPP, GCP, ECRP, ECCP); the gadget prepar
 magic state is correct without faults, as in Section 13.5. The code of a qubit is any block
 code, and `t` is any number.
 
-The circuits are those whose outcome depends on their bits only (`WSpec.ReadsBits`): the
-final measurements are locations of the circuit, as noisy as the others.
+The outcome of a circuit may depend on the wires of the types whose code can be read
+(`WCode.Read`). The code of a bit can always be read, so every kit applies to the circuits whose
+outcome depends on their bits only (`WSpec.ReadsBits`), the final measurements being locations of
+the circuit, as noisy as the others. If the code of a qubit can be read as well, as for the CSS
+codes with a transversal measurement, the kit also applies to circuits with an ideal final readout
+of all wires.
 
 ## Main definitions
 
@@ -32,7 +35,7 @@ final measurements are locations of the circuit, as noisy as the others.
 
 * `MFKit.exists_advNoise_zero_tower`: noise of rate `p` on the level `l` of the tower is noise
   on the circuit of rate `(C p) ^ ((t + 1) ^ l) / C` at the locations other than preparations
-  of magic states, and of rate `(2 M + 5) p` at these.
+  of magic states, and of rate `(2 E + 3) p` at these, `E` the size of the encoder.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Section 15.3.1 (pp. 286–291), Section 13.5, Theorems 10.4, 14.6, 14.7.
@@ -142,10 +145,21 @@ most `t` faults for the codes of the table, and act on boundedly many wires; the
 preparation of a magic state is correct without faults and contains at most one such
 preparation. The circuits are made of the locations `MFGad.mfDomT`: `CNOT`, `H`, powers of the
 phase gate, reversible gates on bits, copies of qubits onto fresh bits, Pauli and phase gates
-controlled by bits, preparations of `|0⟩` and of the magic state `T|+⟩`. -/
+controlled by bits, preparations of `|0⟩` and of the magic state `T|+⟩`.
+
+A kit without measurement is not read as a gadget table (`HilbertMB.Kit`), as a kit with
+measurements is by `Kit.ofMeas`. A gadget of a table without faults acts as one labelled Kraus
+operator of its location for every value of the classical memory (`Kit.IsFTF`). A gadget of an
+`MFKit` without faults acts as its location up to operators diagonal in the bits it reads
+(`correct`): the code of a bit does not correct phase errors, and the bits are part of the register
+(Section 15.3.1, p. 287). The two kinds of ideal locations define different noise
+(`QSpec.not_realizedIn_mfNoisy`). The codes of both kinds of kits are block codes `BlockCode`. -/
 structure MFKit (t : ℕ) extends MFTable where
   /-- A bound of the number of wires of the locations of the gadgets. -/
   m₀ : ℕ
+  /-- A bound of the number of locations of the gadget of the preparation of a magic state that are
+  not such preparations. -/
+  encN : ℕ
   /-- The gadgets are well formed. -/
   wf : ∀ {W : Type} [Fintype W] [DecidableEq W] (bit : W → Bool),
     (toMFTable.gadget W).WF bit (mfDomT bit)
@@ -168,6 +182,10 @@ structure MFKit (t : ℕ) extends MFTable where
   gad_unique : ∀ {W : Type} [Fintype W] [DecidableEq W] {k : WLoc W},
     k ∈ (tFr : Set (WLoc W)) → ∀ l l', gad k l ∈ (tFr : Set (WLoc (W × X))) →
       gad k l' ∈ (tFr : Set (WLoc (W × X))) → l = l'
+  /-- The gadget of the preparation of a magic state has at most `encN` other locations. -/
+  gad_encN : ∀ {W : Type} [Fintype W] [DecidableEq W] {k : WLoc W},
+    k ∈ (tFr : Set (WLoc W)) → ∃ s : Finset ℕ, s.card ≤ encN ∧
+      ∀ l ≤ M, gad k l ∉ (tFr : Set (WLoc (W × X))) → l ∈ s
   /-- The EC gadgets contain no preparation of a magic state. -/
   ec_notMem : ∀ {W : Type} (b : Bool) (w : W) (l : ℕ),
     (ec b l).map (Function.Embedding.sectR w X) ∉ (tFr : Set (WLoc (W × X)))
@@ -184,10 +202,10 @@ variable {t : ℕ} (K : MFKit t) {Out : Type} [Fintype Out] [DecidableEq Out]
 
 omit [Fintype Out] [DecidableEq Out] in
 /-- The locations of the compiled circuit have gadgets. -/
-theorem ftB_mem_dom {W : Type} [Fintype W] [DecidableEq W] {n : ℕ} (Ws : WSpec W n Out)
+theorem ft_mem_dom {W : Type} [Fintype W] [DecidableEq W] {n : ℕ} (Ws : WSpec W n Out)
     (hdom : ∀ j, Ws.kind j ∈ mfDomT Ws.bit) (p : Fin (Ws.ftN (K.gadget W) + 2)) :
-    (Ws.ftB (K.gadget W) K.code (K.wf Ws.bit) hdom).kind p ∈
-      mfDomT (Ws.ftB (K.gadget W) K.code (K.wf Ws.bit) hdom).bit := by
+    (Ws.ft (K.gadget W) K.code (K.wf Ws.bit) hdom).kind p ∈
+      mfDomT (Ws.ft (K.gadget W) K.code (K.wf Ws.bit) hdom).bit := by
   obtain ⟨⟨v, s⟩, rfl⟩ := FTIx.exists_pos Ws.supp (K.gadget W).N (K.gadget W).M p
   change Ws.ftKind (K.gadget W) _ ∈ mfDomT ((K.gadget W).bit1 Ws.bit)
   rw [WSpec.ftKind_pos]
@@ -200,32 +218,50 @@ Section 15.3.1): a circuit of the same kind on the blocks. -/
 noncomputable def next (L : LvlT Out) : LvlT Out where
   W := L.W × K.X
   n := L.Ws.ftN (K.gadget L.W)
-  Ws := L.Ws.ftB (K.gadget L.W) K.code (K.wf L.Ws.bit) L.hdom
-  hdom := K.ftB_mem_dom L.Ws L.hdom
+  Ws := L.Ws.ft (K.gadget L.W) K.code (K.wf L.Ws.bit) L.hdom
+  hdom := K.ft_mem_dom L.Ws L.hdom
 
 /-- **The tower of compilations of a circuit with a kit.** -/
 noncomputable def tower (L : LvlT Out) : ℕ → LvlT Out
   | 0 => L
   | k + 1 => K.next (tower L k)
 
-/-- The outcome of every circuit of the tower depends on its bits only, if that of the circuit
-does. -/
-theorem tower_readsBits {L : LvlT Out} (hb : L.Ws.ReadsBits) :
-    ∀ k, (K.tower L k).Ws.ReadsBits
+omit [Fintype Out] [DecidableEq Out] in
+/-- **A kit applies to every circuit whose outcome depends on its bits only**: the code of a bit
+can be read. -/
+theorem readsOn_of_readsBits {W : Type} [Fintype W] [DecidableEq W] {n : ℕ} {Ws : WSpec W n Out}
+    (hb : Ws.ReadsBits) : Ws.ReadsOn K.code.Read :=
+  hb.mono K.code.reads
+
+/-- If the code of a qubit can be read, both codes can be read. -/
+theorem read_of_read (hK : K.code.Read false) : ∀ b, K.code.Read b
+  | false => hK
+  | true => K.code.reads true rfl
+
+omit [Fintype Out] [DecidableEq Out] in
+/-- **If the code of a qubit can be read, the kit applies to every circuit.** -/
+theorem readsOn_of_read (hK : K.code.Read false) {W : Type} [Fintype W] [DecidableEq W] {n : ℕ}
+    (Ws : WSpec W n Out) : Ws.ReadsOn K.code.Read := fun _ _ h =>
+  congrArg Ws.read (funext fun w => h w (K.read_of_read hK _))
+
+/-- The outcome of every circuit of the tower depends only on the wires whose code can be read, if
+that of the circuit does. -/
+theorem tower_readsOn {L : LvlT Out} (hb : L.Ws.ReadsOn K.code.Read) :
+    ∀ k, (K.tower L k).Ws.ReadsOn K.code.Read
   | 0 => hb
-  | k + 1 => (K.tower L k).Ws.ftB_readsBits (K.gadget (K.tower L k).W) K.code
-      (K.wf (K.tower L k).Ws.bit) (K.tower L k).hdom
+  | k + 1 => (K.tower L k).Ws.ft_readsOn (K.gadget (K.tower L k).W) K.code (K.code.reads true rfl)
+      (tower_readsOn hb k) (K.wf (K.tower L k).Ws.bit) (K.tower L k).hdom
 
 /-- **One level of the tower of a kit** (Gottesman, Sections 13.5, 15.3.1, Lemma 14.5): the
 compiled circuit simulates the circuit, a preparation of a magic state being bad as soon as one
 location of its gadget is faulty, every other location when its extended rectangle has more than
 `t` faults. -/
-noncomputable def level (L : LvlT Out) (hb : L.Ws.ReadsBits) :
-    CohLevelF (K.next L).Ws.circuit (K.next L).Ws.supp L.Ws.circuit L.Ws.lay t
+noncomputable def level (L : LvlT Out) (hb : L.Ws.ReadsOn K.code.Read) :
+    CohLevelF (K.next L).Ws.isClassical (K.next L).Ws.supp L.Ws.isClassical L.Ws.lay t
       (Fin (K.gadget L.W).N) (Fin ((K.gadget L.W).M + 1)) :=
-  L.Ws.cohLevelDFB (K.gadget L.W) K.code (K.wf L.Ws.bit) L.hdom hb (K.correct L.Ws.bit)
+  L.Ws.cohLevelDFB (K.gadget L.W) (K.wf L.Ws.bit) L.hdom K.code hb (K.correct L.Ws.bit)
 
-variable (L : LvlT Out) (hb : L.Ws.ReadsBits)
+variable (L : LvlT Out) (hb : L.Ws.ReadsOn K.code.Read)
 
 /-- A location that is not the preparation of a magic state has no fragile gadget location. -/
 theorem level_frag_of_isT_eq_false {j : Fin (L.n + 2)} (h : L.isT j = false) :
@@ -274,7 +310,7 @@ theorem mem_fragPre_iff (j : Fin (L.n + 2)) (x : Fin ((K.next L).n + 2)) :
     x ∈ (K.level L hb).fragPre j ↔ L.isT j = true ∧
       ∃ i, x = FTIx.pos L.Ws.supp (K.gadget L.W).N (K.gadget L.W).M j (Sum.inl i) := by
   have he := FTIx.emb_pos L.Ws.supp (K.gadget L.W).N (K.gadget L.W).M
-  simp only [CohLevelF.fragPre, mem_filter, mem_univ, true_and]
+  rw [FragLevel.mem_fragPre_iff]
   by_cases hT : L.isT j = true
   · have hf : (K.level L hb).frag j = univ :=
       WSpec.fragOf_of_mem (by simpa [LvlT.isT] using hT)
@@ -305,7 +341,7 @@ theorem level_isT_eq_false (j : Fin (L.n + 2)) (x : Fin ((K.next L).n + 2))
   rcases s with i | s
   · rw [Bool.eq_false_iff]
     intro hT
-    have hx' := (mem_filter.1 hx).2
+    have hx' := FragLevel.mem_exRecPre_iff.1 hx
     change FTIx.emb _ _ _ _ ∈ _ at hx'
     rw [FTIx.emb_pos] at hx'
     have hvj : v = j := by simpa [FTIx.slotSite] using hx'
@@ -324,19 +360,22 @@ theorem card_fragPre_isT_le (j : Fin (L.n + 2)) :
   obtain ⟨-, i', rfl⟩ := (K.mem_fragPre_iff L hb j y).1 hy
   rw [K.next_isT_inl_unique L j i i' hxT hyT]
 
-/-- The gadget of a preparation of a magic state has at most `M + 1` other locations. -/
+/-- The gadget of a preparation of a magic state has at most `encN` other locations. -/
 theorem card_fragPre_not_isT_le (j : Fin (L.n + 2)) :
-    #(((K.level L hb).fragPre j).filter fun x => (K.next L).isT x = false) ≤ K.M + 1 := by
-  calc #(((K.level L hb).fragPre j).filter fun x => (K.next L).isT x = false)
-      ≤ #(univ.image fun i : Fin ((K.gadget L.W).M + 1) =>
-          FTIx.pos L.Ws.supp (K.gadget L.W).N (K.gadget L.W).M j (Sum.inl i)) := by
-        refine card_le_card fun x hx => ?_
-        obtain ⟨-, i, rfl⟩ := (K.mem_fragPre_iff L hb j x).1 (mem_filter.1 hx).1
-        exact mem_image_of_mem _ (mem_univ i)
-    _ ≤ #(univ : Finset (Fin ((K.gadget L.W).M + 1))) := card_image_le
-    _ = K.M + 1 := by
-        rw [card_univ, Fintype.card_fin]
-        rfl
+    #(((K.level L hb).fragPre j).filter fun x => (K.next L).isT x = false) ≤ K.encN := by
+  by_cases hj : L.isT j = true
+  · obtain ⟨s, hs, hsl⟩ := K.gad_encN (k := L.Ws.kind j) (by simpa [LvlT.isT] using hj)
+    refine (card_le_card fun x hx => ?_).trans ((card_image_le (s := s) (f := fun l =>
+      FTIx.pos L.Ws.supp (K.gadget L.W).N (K.gadget L.W).M j (Sum.inl (Fin.ofNat _ l)))).trans hs)
+    obtain ⟨hx, hxT⟩ := mem_filter.1 hx
+    obtain ⟨-, i, rfl⟩ := (K.mem_fragPre_iff L hb j x).1 hx
+    refine mem_image.2 ⟨i, hsl i (Nat.lt_succ_iff.1 i.isLt) ?_, by rw [Fin.ofNat_val_eq_self]⟩
+    simp only [LvlT.isT, decide_eq_false_iff_not] at hxT
+    change L.Ws.ftKind (K.gadget L.W) _ ∉ _ at hxT
+    rwa [L.Ws.ftKind_pos] at hxT
+  · rw [card_eq_zero.2 (filter_eq_empty_iff.2 fun x hx =>
+      absurd ((K.mem_fragPre_iff L hb j x).1 hx).1 hj)]
+    exact Nat.zero_le _
 
 /-- **The number of wires of the locations of the tower** of circuits whose locations act on at
 most `m` wires. -/
@@ -360,10 +399,10 @@ theorem card_supp_tower_le {m : ℕ} (hm : ∀ j, (L.Ws.supp j).card ≤ max m 1
     · rw [WSpec.slotKind, WLoc.supp_map, Finset.card_map]
       exact (K.card_supp_ec _ l).trans (le_max_right _ _)
 
-/-- The number of locations of an extended rectangle of the tower, for circuits whose locations
-act on at most `m` wires, plus `t + 1`. -/
+/-- A bound of the number of locations of an extended rectangle of the tower, for circuits whose
+locations act on at most `m` wires, not less than `t + 1`. -/
 def exSize (m : ℕ) : ℕ :=
-  2 * K.wires m * K.N + (K.M + 1) + (t + 1)
+  max (t + 1) (2 * K.wires m * K.N + (K.M + 1))
 
 /-- **The constant of the level reduction** of the tower of a kit for circuits whose locations
 act on at most `m` wires: `C(A, t + 1)`, `A` the size of an extended rectangle
@@ -373,34 +412,35 @@ def thrC (m : ℕ) : ℕ :=
 
 /-- The constant of the level reduction is positive. -/
 theorem thrC_pos (m : ℕ) : 0 < K.thrC m :=
-  Nat.choose_pos (Nat.le_add_left _ _)
+  Nat.choose_pos (le_max_left _ _)
 
-/-- **`l` levels of the measurement-free tower of a kit** (Gottesman, Section 15.3.1,
-pp. 290–291, with Section 13.5 and Theorems 10.4, 14.6, 14.7): for a circuit with classical
-wires whose outcome depends on its bits only and whose locations act on at most `max m 15` wires,
-adversarial noise of rate `p` with `C p ≤ 1 / 2` on the level `l` of its tower (block-local CP
-faults on every location, the other locations ideal up to operators diagonal in the data they
-read) is such noise on the circuit, with the rate `(2 (M + 1) + 3) p` at the preparations of
-magic states and `(C p) ^ ((t + 1) ^ l) / C` at every other location, `C` the constant
+/-- **`l` levels of the measurement-free tower of a kit** (Gottesman, Section 15.3.1, pp. 290–291,
+with Section 13.5 and Theorems 10.4, 14.6, 14.7): for a circuit with classical wires whose outcome
+depends only on the wires whose code can be read (on its bits, or on any wires if the code of a
+qubit can be read) and whose locations act on at most `max m 15` wires, adversarial noise of rate
+`p` with `C p ≤ 1 / 2` on the level `l` of its tower (block-local CP faults on every location, the
+other locations ideal up to operators diagonal in the data they read) is such noise on the circuit,
+with the rate `(2 E + 3) p` at the preparations of magic states, `E = K.encN` the size of the
+encoder of a magic state, and `(C p) ^ ((t + 1) ^ l) / C` at every other location, `C` the constant
 `K.thrC m`. -/
-theorem exists_advNoise_zero_tower (ht : 1 ≤ t) (hb : L.Ws.ReadsBits) {m : ℕ}
+theorem exists_advNoise_zero_tower (ht : 1 ≤ t) (hb : L.Ws.ReadsOn K.code.Read) {m : ℕ}
     (hm : ∀ j, (L.Ws.supp j).card ≤ max m 15) {I : Type*} [Fintype I] {p : ℝ} (hp0 : 0 ≤ p)
     (hp : (K.thrC m : ℝ) * p ≤ 1 / 2) (l : ℕ)
     (ν : AdvNoise (K.tower L l).Ws.noisy I) (hν : ∀ x, ν.rate x ≤ p) :
     ∃ ν₀ : AdvNoise L.Ws.noisy I, ν₀.out = ν.out ∧
-      ∀ j, ν₀.rate j ≤ if L.isT j = true then (2 * ((K.M : ℝ) + 1) + 3) * p
+      ∀ j, ν₀.rate j ≤ if L.isT j = true then (2 * (K.encN : ℝ) + 3) * p
         else 1 / (K.thrC m : ℝ) * ((K.thrC m : ℝ) * p) ^ (t + 1) ^ l := by
   have hC1 : (1 : ℝ) ≤ K.thrC m := by exact_mod_cast K.thrC_pos m
-  have hN0 : (0 : ℝ) ≤ ((K.M + 1 : ℕ) : ℝ) := Nat.cast_nonneg _
+  have hN0 : (0 : ℝ) ≤ (K.encN : ℝ) := Nat.cast_nonneg _
   have hx : (0 : Bool → ℝ) ≤ fun _ => p := fun _ => hp0
   obtain ⟨ν₀, hout, hrate⟩ := exists_advNoise_zero_of_profileReduces
     (N := fun k => (K.tower L k).Ws.circuit.noisyCoh (K.tower L k).Ws.lay.blk
       (K.tower L k).Ws.isClassical) (I := I) (kind := fun k => (K.tower L k).isT)
-    (F := fragStep (K.thrC m) ((K.M + 1 : ℕ) : ℝ) t) (mapsTo_fragStep (by linarith) hN0 t)
-    (fun k r hr => (K.level (K.tower L k) (K.tower_readsBits hb k)).profileReduces
-      (K.tower L (k + 1)).Ws.isClassical (K.tower L k).Ws.isClassical
-      (fun j => ((K.tower L k).Ws.card_exRec_ft_le (K.gadget (K.tower L k).W)
-        (K.card_supp_tower_le hm k) j).trans (Nat.le_add_right _ _))
+    (F := fragStep (K.thrC m) (K.encN : ℝ) t) (mapsTo_fragStep (by linarith) hN0 t)
+    (fun k r hr => (K.level (K.tower L k) (K.tower_readsOn hb k)).profileReduces
+      (fun j => (FragLevel.card_exRecPre_le _ j).trans
+        (((K.tower L k).Ws.card_exRec_ft_le (K.gadget (K.tower L k).W)
+          (K.card_supp_tower_le hm k) j).trans (le_max_right _ _)))
       (K.tower L (k + 1)).isT (K.tower L k).isT
       (fun _ h => K.level_frag_of_isT_eq_false _ _ h) (K.level_isT_eq_false _ _)
       (K.card_fragPre_isT_le _ _) (K.card_fragPre_not_isT_le _ _) I hr) l (fun _ => p) hx ν hν
@@ -409,9 +449,7 @@ theorem exists_advNoise_zero_tower (ht : 1 ≤ t) (hb : L.Ws.ReadsBits) {m : ℕ
   split_ifs with hk
   · change (fragStep _ _ t)^[l] _ (L.isT j) ≤ _
     rw [hk]
-    refine h2.trans (le_of_eq ?_)
-    push_cast
-    ring
+    exact h2
   · change (fragStep _ _ t)^[l] _ (L.isT j) ≤ _
     rw [Bool.eq_false_iff.2 hk]
     exact h1

@@ -239,7 +239,7 @@ vectors. -/
 theorem HamModel.W_mem_runSpanF {D : STower.Circuit Out} {r : ℕ} (M : HamModel D H r)
     (Ω : Finset D.L) (φ : (D.Q → F2) → ℂ) (h₀ : H) :
     M.W Ω (vec 0 φ h₀) ∈ QRead.runSpanF D Ω (QRead.cfgOf φ) D.prog := by
-  rw [W, limitW, _root_.sum_apply]
+  rw [W_eq_limitW, limitW, _root_.sum_apply]
   refine Submodule.sum_mem _ fun Ξ hΞ => ?_
   have hsub : Ξ.eraseNone ⊆ Ω := fun l hl => by
     have := Finset.mem_powerset.mp hΞ (Finset.mem_eraseNone.mp hl)

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Generic.KitSteaneCode
-import FTQCLean.FT.MFGeneral.BitRead
+import FTQCLean.FT.MFUniversal.FragReal
 import FTQCLean.FT.MFGeneral.Agree
 /-!
 # The code of a qubit and the code of a bit on one block (Section 15.3.1)
@@ -183,58 +183,36 @@ theorem maj_bitVal (hP : Odd (Fintype.card P)) (Cq : BlockCode (A → F2) F2 Rq)
 def zeroVal (hP : Odd (Fintype.card P)) : ZeroVal cp A :=
   ⟨fun _ => 0, maj_eq (by simpa [copies] using hP.pos)⟩
 
+/-- The syndrome of the value `0` has no wrong copies. -/
+theorem synWt_zeroVal (hP : Odd (Fintype.card P)) (Cq : BlockCode (A → F2) F2 Rq) :
+    synWt cp hP Cq ((synEquiv cp hP Cq).symm (zeroVal cp hP)) = 0 := by
+  refine (wrongAt_bitEquiv cp hP 0 _).trans (card_eq_zero.2 (filter_eq_empty_iff.2 ?_))
+  intro i _ hi
+  exact hi (congrFun (congrArg (fun ρ : ZeroVal cp A => copies cp ρ.val)
+    (Equiv.apply_symm_apply (synEquiv cp hP Cq) (zeroVal cp hP))) i)
+
 /-- **The code of a block that holds a bit** (Gottesman, Section 15.3.1): the majority of the
 copies `cp i`; the filter `r` accepts at most `r` wrong copies. -/
 noncomputable def bitCode (hP : Odd (Fintype.card P)) (Cq : BlockCode (A → F2) F2 Rq) :
-    BlockCode (A ⊕ Bt → F2) F2 (Rq × (Bt → F2)) where
-  D := (1 : Matrix (A ⊕ Bt → F2) (A ⊕ Bt → F2) ℂ).submatrix (bitVal cp hP Cq) (Equiv.refl _)
-  D_isometry := by
-    rw [conjTranspose_submatrix, submatrix_mul_equiv, conjTranspose_one, Matrix.one_mul,
-      submatrix_one_equiv]
-  D_unitary := by
-    rw [conjTranspose_submatrix, submatrix_mul_equiv, conjTranspose_one, Matrix.one_mul,
-      submatrix_one_equiv]
-  filt r := diagonal fun ρ => if synWt cp hP Cq ρ ≤ r then 1 else 0
-  filt_isHermitian r := by
-    rw [IsHermitian, diagonal_conjTranspose]
-    congr 1
-    funext ρ
-    simp only [Pi.star_apply]
-    split_ifs <;> simp
-  filt_mono r r' h := by
-    rw [diagonal_mul_diagonal]
-    congr 1
-    funext ρ
-    split_ifs <;> first | omega | simp
-  zero := (synEquiv cp hP Cq).symm (zeroVal cp hP)
-  filt_zero r := by
-    rw [mulVec_single_one]
-    funext ρ
-    rw [col_apply, diagonal_apply, Pi.single_apply]
-    split_ifs with h1
-    · rfl
-    · refine absurd ?_ ‹¬_›
-      rw [h1]
-      refine (Nat.le_of_eq ?_).trans (Nat.zero_le r)
-      refine (wrongAt_bitEquiv cp hP 0 _).trans (card_eq_zero.2 (filter_eq_empty_iff.2 ?_))
-      intro i _ hi
-      exact hi (congrFun (congrArg (fun ρ : ZeroVal cp A => copies cp ρ.val)
-        (Equiv.apply_symm_apply (synEquiv cp hP Cq) (zeroVal cp hP))) i)
-    · rfl
+    BlockCode (A ⊕ Bt → F2) F2 (Rq × (Bt → F2)) :=
+  BlockCode.ofDecoding (bitVal cp hP Cq).symm (synWt cp hP Cq)
+    ((synEquiv cp hP Cq).symm (zeroVal cp hP)) (synWt_zeroVal cp hP Cq)
 
 /-- The entries of the decoder of a block that holds a bit. -/
 theorem bitCode_D_apply (hP : Odd (Fintype.card P)) (Cq : BlockCode (A → F2) F2 Rq) (l : F2)
     (ρ : Rq × (Bt → F2)) (σ : A ⊕ Bt → F2) :
-    (bitCode cp hP Cq).D (l, ρ) σ = if bitVal cp hP Cq (l, ρ) = σ then 1 else 0 :=
-  Matrix.one_apply
+    (bitCode cp hP Cq).D (l, ρ) σ = if bitVal cp hP Cq (l, ρ) = σ then 1 else 0 := by
+  rw [bitCode, BlockCode.ofDecoding_D, submatrix_apply, Matrix.one_apply]
+  exact if_congr (Equiv.eq_symm_apply _) rfl rfl
 
 /-- **The codes of the blocks of a kit** (Gottesman, Section 15.3.1): the code of the protocol
 for the qubits, a repetition code for the bits. -/
 noncomputable def kitCode (hP : Odd (Fintype.card P)) (Cq : BlockCode (A → F2) F2 Rq) :
     BCode (A ⊕ Bt) (Rq × (Bt → F2)) where
   code b := if b then bitCode cp hP Cq else qubitCode Cq
-  rd σ := maj (copies cp σ)
-  reads l ρ σ h := by
+  rd _ σ := maj (copies cp σ)
+  reads b hb l ρ σ h := by
+    subst hb
     change (bitCode cp hP Cq).D (l, ρ) σ ≠ 0 at h
     rw [bitCode_D_apply] at h
     rw [← (ite_ne_right_iff.1 h).1, maj_bitVal]

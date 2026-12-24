@@ -665,7 +665,8 @@ theorem decode_of_ne_zero (e₀ : ECQ2 → Eb) {x : F2 × (MRb × (ECQ2 → Eb))
     x.1 = maj7 (dat z.1) ∧ synE.symm x.2.1.1 = syn7 (dat z.1) := by
   obtain ⟨l, ⟨⟨σ, w⟩, e⟩⟩ := x
   obtain ⟨y, e'⟩ := z
-  simp only [BlockCode.envExt, mfCode, mfCodeOf, BlockCode.onReg, ↓reduceIte, repCode, repEq,
+  simp only [BlockCode.envExt, mfCode, mfCodeOf, BlockCode.reindexY_D, ↓reduceIte, repCode,
+    BlockCode.ofDecoding_D, repEq,
     Equiv.coe_trans, Equiv.prodCongr_apply, Equiv.coe_refl, Equiv.coe_ofBijective,
     submatrix_submatrix, CompTriple.comp_eq, submatrix_apply, Equiv.prodAssoc_symm_apply, id_eq,
     kroneckerMap_apply, Matrix.one_apply, Function.comp_apply, mul_ite, mul_one, mul_zero, ne_eq,
@@ -681,8 +682,8 @@ theorem one_kronecker_filt_ecB (e₀ : ECQ2 → Eb) (r : ℕ) :
     (1 : Matrix F2 F2 ℂ) ⊗ₖ ((mfCode.code true).envExt (ECQ2 → Eb) e₀).filt r =
       diagonal fun x => if repWt (synE.symm x.2.1.1) ≤ r then 1 else 0 := by
   ext ⟨l, ⟨⟨σ, w⟩, e⟩⟩ ⟨l', ⟨⟨σ', w'⟩, e'⟩⟩
-  simp [BlockCode.envExt, mfCode, mfCodeOf, BlockCode.onReg, repCode, Matrix.one_apply,
-    diagonal_apply]
+  simp [BlockCode.envExt, mfCode, mfCodeOf, BlockCode.reindexY_filt, repCode,
+    BlockCode.ofDecoding_filt, Matrix.one_apply, diagonal_apply]
   split_ifs <;> simp_all
 
 /-- A nonzero entry of `A N B†` comes from nonzero entries of `A`, `N` and `B`. -/

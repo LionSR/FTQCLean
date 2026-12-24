@@ -439,21 +439,35 @@ theorem subset_bad_insert_iff {t : ℕ} {T : Finset Loc} {Ξ : Finset (Site Lk L
     obtain ⟨w, hw, hm⟩ := mem_biUnion.1 hs
     exact mem_biUnion.2 ⟨w, hw, h ▸ gad_mem_trR.2 (gad_mem_trR.1 hm)⟩
 
+variable (κ : Loc → ℕ)
+
 variable (ρ frag) in
 open Classical in
 /-- The weight of the faults in the truncated exRec of a location of `T`: one fragile fault at its
-rate, or at least two faults at twice their rates. -/
+rate, or at least `κ j` faults at twice their rates. -/
 noncomputable def fragWt (j : Loc) (Y : Finset (Site Lk Le Lg)) : ℝ :=
-  if 2 ≤ #Y then ∏ x ∈ Y, 2 * ρ x else
+  if κ j ≤ #Y then ∏ x ∈ Y, 2 * ρ x else
     ∑ b ∈ frag j, if Y = {Site.gad j b} then ρ (Site.gad j b) else 0
 
 omit [Fintype Loc] [Fintype Lk] [Fintype Le] [∀ j, Fintype (Lg j)] in
 theorem fragWt_nonneg (hρ : ∀ x, 0 ≤ ρ x) (j : Loc) (Y : Finset (Site Lk Le Lg)) :
-    0 ≤ fragWt frag ρ j Y := by
+    0 ≤ fragWt frag ρ κ j Y := by
   unfold fragWt
   split_ifs
   · exact prod_nonneg fun x _ => mul_nonneg zero_le_two (hρ x)
   · exact sum_nonneg fun b _ => by split_ifs <;> [exact hρ _; exact le_rfl]
+
+variable (W frag ρ) in
+/-- **The rate of a location with fragile gadget locations**: the rates of its fragile locations,
+and the sets of at least `κ j` faults of its exRec at four times their rates. -/
+noncomputable def fragRateC (j : Loc) : ℝ :=
+  ∑ b ∈ frag j, ρ (Site.gad j b) +
+    ∑ Y ∈ (W.exRec j fun _ => false).powerset with κ j ≤ #Y, ∏ x ∈ Y, 4 * ρ x
+
+omit [DecidableEq Lk] [DecidableEq Le] [∀ j, DecidableEq (Lg j)] in
+theorem fragRateC_nonneg (hρ : ∀ x, 0 ≤ ρ x) (j : Loc) : 0 ≤ W.fragRateC frag ρ κ j :=
+  add_nonneg (sum_nonneg fun _ _ => hρ _)
+    (sum_nonneg fun _ _ => prod_nonneg fun x _ => mul_nonneg (by norm_num) (hρ x))
 
 variable (W frag ρ) in
 /-- **The rate of a location with fragile gadget locations**: the rates of its fragile locations,
@@ -468,18 +482,20 @@ theorem fragRate_nonneg (hρ : ∀ x, 0 ≤ ρ x) (j : Loc) : 0 ≤ W.fragRate f
     (sum_nonneg fun _ _ => prod_nonneg fun x _ => mul_nonneg (by norm_num) (hρ x))
 
 /-- **The representation of "all of `T` is bad" with fragile locations** (Gottesman, Lemma 15.7,
-eqs. (15.79)-(15.90), Procedure 14.1): at rates `ρ` for which the product of `1 + 4 ρ` over every
-exRec is at most `2`, it has the cost `∏_T fragRate`. -/
-theorem hasRepW_subset_badFrag (hρ : ∀ x, 0 ≤ ρ x)
+eqs. (15.79)-(15.90), Procedure 14.1), for a code correcting `t` errors: let `κ j` be at most
+`t + 1`, and at most `2` at the locations with fragile gadget locations. At rates `ρ` for which the
+product of `1 + 4 ρ` over every exRec is at most `2`, it has the cost `∏_T fragRateC`. -/
+theorem hasRepW_subset_badFragC {t : ℕ} (hκ : ∀ j, κ j ≤ t + 1)
+    (hκ2 : ∀ j, (frag j).Nonempty → κ j ≤ 2) (hρ : ∀ x, 0 ≤ ρ x)
     (hs : ∀ j, ∏ x ∈ W.exRec (Le := Le) (Lg := Lg) j fun _ => false, (1 + 4 * ρ x) ≤ 2)
     (T : Finset Loc) :
     AmplitudeRep.HasRepW ρ univ
-      (fun Φ : Finset (Site Lk Le Lg) => if T ⊆ W.bad 1 (fillFrag frag Φ) then 1 else 0)
-      (∏ j ∈ T, W.fragRate frag ρ j) := by
+      (fun Φ : Finset (Site Lk Le Lg) => if T ⊆ W.bad t (fillFrag frag Φ) then 1 else 0)
+      (∏ j ∈ T, W.fragRateC frag ρ κ j) := by
   classical
   have h4 : ∀ x, 0 ≤ 4 * ρ x := fun x => mul_nonneg (by norm_num) (hρ x)
   have h2 : ∀ x, 0 ≤ 2 * ρ x := fun x => mul_nonneg (by norm_num) (hρ x)
-  have hg := fragWt_nonneg (frag := frag) hρ
+  have hg := fragWt_nonneg (frag := frag) κ hρ
   -- the count of the explored fault sets
   have hle : ∀ v (Y : Finset (Site Lk Le Lg)), (2 : ℝ) ^ #(W.outAct T v Y) * ∏ x ∈ Y, 2 * ρ x ≤
       ∏ x ∈ Y, 4 * ρ x := by
@@ -496,13 +512,13 @@ theorem hasRepW_subset_badFrag (hρ : ∀ x, 0 ≤ ρ x)
     refine le_trans ?_ (hs v)
     exact prod_le_prod_of_subset_of_one_le₀ (trR_subset_full T v)
       (fun x _ => by linarith [h4 x]) fun x _ _ => by linarith [h4 x]
-  have hexp := W.explW_le (T := T) (g := fragWt frag ρ) (y := fun x => 2 * ρ x)
-    (P := W.fragRate frag ρ) one_le_two (fragRate_nonneg hρ) hg h2
+  have hexp := W.explW_le (T := T) (g := fragWt frag ρ κ) (y := fun x => 2 * ρ x)
+    (P := W.fragRateC frag ρ κ) one_le_two (fragRateC_nonneg κ hρ) hg h2
     (fun v _ => (sum_le_sum fun Y _ => hle v Y).trans (hsum v)) (fun v _ => ?_) T
   swap
-  · rw [← sum_filter_add_sum_filter_not (W.trR T v).powerset (2 ≤ #·), add_comm]
+  · rw [← sum_filter_add_sum_filter_not (W.trR T v).powerset (κ v ≤ #·), add_comm]
     refine add_le_add ?_ ?_
-    · calc _ ≤ ∑ Y ∈ (W.trR T v).powerset with ¬2 ≤ #Y,
+    · calc _ ≤ ∑ Y ∈ (W.trR T v).powerset with ¬κ v ≤ #Y,
               ∑ b ∈ frag v, if Y = {Site.gad v b} then ρ (Site.gad v b) else 0 := by
             refine sum_le_sum fun Y hY => ?_
             rw [fragWt, ite_eq_right (mem_filter.1 hY).2, mul_sum]
@@ -515,7 +531,7 @@ theorem hasRepW_subset_badFrag (hρ : ∀ x, 0 ≤ ρ x)
                 exact Sum.inl_ne_inr ha
               rw [h0, card_empty, pow_zero, one_mul]
             · rw [mul_zero]
-        _ = ∑ b ∈ frag v, ∑ Y ∈ (W.trR T v).powerset with ¬2 ≤ #Y,
+        _ = ∑ b ∈ frag v, ∑ Y ∈ (W.trR T v).powerset with ¬κ v ≤ #Y,
               if Y = {Site.gad v b} then ρ (Site.gad v b) else 0 := sum_comm
         _ ≤ _ := sum_le_sum fun b _ => by
             rw [sum_ite_eq']
@@ -530,7 +546,7 @@ theorem hasRepW_subset_badFrag (hρ : ∀ x, 0 ≤ ρ x)
   -- the Möbius coefficients
   refine (AmplitudeRep.hasRepW_of_moebius hρ _ (fun Φ => by split_ifs <;> simp)
     (fun Υ => if Υ ⊆ W.tReg T (W.tClo T T Υ) then
-      W.explWt T (fragWt frag ρ) (fun x => 2 * ρ x) T Υ else 0)
+      W.explWt T (fragWt frag ρ κ) (fun x => 2 * ρ x) T Υ else 0)
     (fun Υ => by split_ifs <;> [exact explWt_nonneg hg h2 _ _; exact le_rfl]) fun Υ => ?_).mono
     subset_rfl (le_of_eq_of_le (sum_filter _ _).symm hexp)
   by_cases hsub : Υ ⊆ W.tReg T (W.tClo T T Υ)
@@ -542,7 +558,7 @@ theorem hasRepW_subset_badFrag (hρ : ∀ x, 0 ≤ ρ x)
       hx (tReg_mono (tClo_mono (hΞ.trans (erase_subset x Υ))) h)
     simp only [subset_bad_insert_iff hxR]
   by_cases hw : ∀ j ∈ T, (∃ b ∈ frag j, (Site.gad j b : Site Lk Le Lg) ∈ Υ) ∨
-      2 ≤ #(Υ ∩ W.trR T j)
+      κ j ≤ #(Υ ∩ W.trR T j)
   swap
   · left
     push Not at hw
@@ -551,7 +567,8 @@ theorem hasRepW_subset_badFrag (hρ : ∀ x, 0 ≤ ρ x)
     refine ite_eq_right_iff.mpr fun hT => ?_
     rcases fragile_or_card_of_subset_bad hT hj with ⟨b, hb, h⟩ | h
     · exact absurd (hΞ h) (h1 b hb)
-    · exact absurd (h.trans (card_le_card (inter_subset_inter_right hΞ))) (not_le.mpr h3)
+    · exact absurd ((hκ j).trans (h.trans (card_le_card (inter_subset_inter_right hΞ))))
+        (not_le.mpr h3)
   right; right
   rw [ite_eq_left hsub]
   set F := Υ.filter fun x => ∃ j ∈ T, Υ ∩ W.trR T j = {x} with hF
@@ -595,6 +612,7 @@ theorem hasRepW_subset_badFrag (hρ : ∀ x, 0 ≤ ρ x)
   split_ifs with h
   · exact prod_le_prod₀ (fun x _ => hc0 x) fun x _ => hc2 x
   · obtain ⟨b, hb, hbΥ⟩ := (hw j hj).resolve_right h
+    have hκj := hκ2 j ⟨b, hb⟩
     have h1 : Υ ∩ W.trR T j = {Site.gad j b} :=
       eq_singleton_iff_unique_mem.2 ⟨mem_inter.2 ⟨hbΥ, gad_mem_trR.2 rfl⟩, fun x hx =>
         card_le_one.1 (by omega) x hx _ (mem_inter.2 ⟨hbΥ, gad_mem_trR.2 rfl⟩)⟩
@@ -605,6 +623,17 @@ theorem hasRepW_subset_badFrag (hρ : ∀ x, 0 ≤ ρ x)
       {Site.gad j b'} then ρ (Site.gad j b') else 0)
       (fun b' _ => by split_ifs <;> [exact hρ _; exact le_rfl]) hb)
     rw [ite_eq_left rfl]
+
+omit κ in
+/-- **The representation of "all of `T` is bad" with fragile locations** for a code correcting one
+error (`hasRepW_subset_badFragC`), with the cost `∏_T fragRate`. -/
+theorem hasRepW_subset_badFrag (hρ : ∀ x, 0 ≤ ρ x)
+    (hs : ∀ j, ∏ x ∈ W.exRec (Le := Le) (Lg := Lg) j fun _ => false, (1 + 4 * ρ x) ≤ 2)
+    (T : Finset Loc) :
+    AmplitudeRep.HasRepW ρ univ
+      (fun Φ : Finset (Site Lk Le Lg) => if T ⊆ W.bad 1 (fillFrag frag Φ) then 1 else 0)
+      (∏ j ∈ T, W.fragRate frag ρ j) :=
+  hasRepW_subset_badFragC (fun _ => 2) (fun _ => le_rfl) (fun _ _ => le_rfl) hρ hs T
 
 end Frag
 

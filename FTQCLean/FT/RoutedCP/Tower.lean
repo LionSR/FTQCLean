@@ -39,6 +39,7 @@ qubit with its own environment, the ancillas of a path those of the moved qubit 
 * `QSpec.routed`: a scheduled circuit, its `CNOT`s routed, filled with wait locations.
 * `LevelLayout`, `LevelLayout.next`, `rtowerQ`, `LevelLayout.tower`: the layout of a level, one
   level, the tower.
+* `rtowerOwner`: the qubit of the level `0` a qubit of a level descends from.
 * `rD`, `rF`, `rC`, `rInj`: waits, size factor, constant of the level reduction, factor of the rate
   of an injection.
 
@@ -278,6 +279,12 @@ instance rtowerQ.instNonempty (R : ℕ) (Q : Type) [Nonempty Q] : ∀ k, Nonempt
   | k + 1 =>
     letI := rtowerQ.instNonempty R Q k
     inferInstanceAs (Nonempty (LQ (rtowerQ R Q k × MQ) R))
+
+/-- **The qubit of the level `0` a qubit of the level `k` descends from**: every qubit of a level,
+data or ancilla, replaces one qubit of the level below. -/
+def rtowerOwner (R : ℕ) (Q : Type) : ∀ k, rtowerQ R Q k → Q
+  | 0, q => q
+  | k + 1, X => rtowerOwner R Q k (Prod.fst (Prod.fst (show LQ (rtowerQ R Q k × MQ) R from X)))
 
 namespace LevelLayout
 

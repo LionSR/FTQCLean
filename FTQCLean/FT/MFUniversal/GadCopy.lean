@@ -2115,8 +2115,8 @@ theorem one_kronecker_sCodeF_filt_eq_sPass (m : ℕ) :
     (1 : Matrix F2 F2 ℂ) ⊗ₖ MemTower.sCodeF.filt m =
       diagonal fun x => if sPass m x.2 then 1 else 0 := by
   ext ⟨l, σ⟩ ⟨l', σ'⟩
-  simp [MemTower.sCodeF, Stab.blockCode, Pauli.syndromeFilter, Matrix.one_apply, diagonal_apply,
-    sPass]
+  simp [MemTower.sCodeF_filt, Stab.blockCode, Pauli.syndromeFilter, Matrix.one_apply,
+    diagonal_apply, sPass]
   split_ifs <;> simp_all
 
 /-- The decoded state of a vector within `m` errors of the Steane code vanishes at the
@@ -2213,9 +2213,9 @@ omit [DecidableEq W] in
 environments, and the identity on the environments. -/
 theorem fDec_grp (bit : W → Bool) (e : W × ECQ2 → Eb) (u : DU W Eb) (y : W × ECQ2 → F2)
     (ε : W × ECQ2 → Eb) :
-    BlockCode.fDec (mfCode.codeE bit e) u (CompiledEC.grp W ECQ2 Eb (y, ε)) =
+    BlockCode.fDec (envCodes mfCode.code bit e) u (CompiledEC.grp W ECQ2 Eb (y, ε)) =
       dRow bit u y * if envOf u = ε then 1 else 0 := by
-  have e1 : BlockCode.fDec (mfCode.codeE bit e) u (CompiledEC.grp W ECQ2 Eb (y, ε)) =
+  have e1 : BlockCode.fDec (envCodes mfCode.code bit e) u (CompiledEC.grp W ECQ2 Eb (y, ε)) =
       ∏ b, ((mfCodeOf (bit b)).D (u.1 b, (u.2 b).1) (fun x => y (b, x)) *
         (1 : Matrix (ECQ2 → Eb) (ECQ2 → Eb) ℂ) (u.2 b).2 (fun x => ε (b, x))) := rfl
   have hiff : (∀ b, (u.2 b).2 = fun x => ε (b, x)) ↔ envOf u = ε :=
@@ -2229,14 +2229,14 @@ environment slice of the operator applied to the conjugate row of the decoder of
 theorem fDec_conj_gOp_apply (bit : W → Bool) (e : W × ECQ2 → Eb)
     (Ch : Matrix ((W × ECQ2 → F2) × (W × ECQ2 → Eb)) ((W × ECQ2 → F2) × (W × ECQ2 → Eb)) ℂ)
     (u' u : DU W Eb) :
-    (BlockCode.fDec (mfCode.codeE bit e) * CompiledEC.gOp Ch *
-        (BlockCode.fDec (mfCode.codeE bit e))ᴴ) u' u =
+    (BlockCode.fDec (envCodes mfCode.code bit e) * CompiledEC.gOp Ch *
+        (BlockCode.fDec (envCodes mfCode.code bit e))ᴴ) u' u =
       ∑ y, dRow bit u' y *
         (EnvSlice.esl (envOf u') (envOf u) Ch *ᵥ fun y' => star (dRow bit u y')) y := by
   set G := CompiledEC.grp W ECQ2 Eb
   set R : Matrix (DU W Eb) ((W × ECQ2 → F2) × (W × ECQ2 → Eb)) ℂ :=
     Matrix.of fun u p => dRow bit u p.1 * if envOf u = p.2 then 1 else 0
-  have hR : BlockCode.fDec (mfCode.codeE bit e) = R.submatrix id G.symm := by
+  have hR : BlockCode.fDec (envCodes mfCode.code bit e) = R.submatrix id G.symm := by
     ext u z
     have h := fDec_grp bit e u (G.symm z).1 (G.symm z).2
     rw [show ((G.symm z).1, (G.symm z).2) = G.symm z from rfl, Equiv.apply_symm_apply] at h
@@ -2386,15 +2386,15 @@ theorem one_kronecker_filt_ecQ (e₀ : ECQ2 → Eb) (m : ℕ) :
     (1 : Matrix F2 F2 ℂ) ⊗ₖ ((mfCode.code false).envExt (ECQ2 → Eb) e₀).filt m =
       diagonal fun x => if sPass m x.2.1.1 then 1 else 0 := by
   ext ⟨l, ⟨⟨σ, w⟩, e⟩⟩ ⟨l', ⟨⟨σ', w'⟩, e'⟩⟩
-  simp [BlockCode.envExt, mfCode, mfCodeOf, BlockCode.onReg, MemTower.sCodeF, Stab.blockCode,
-    Pauli.syndromeFilter, Matrix.one_apply, diagonal_apply, sPass]
+  simp [BlockCode.envExt, mfCode, mfCodeOf, BlockCode.reindexY_filt, MemTower.sCodeF_filt,
+    Stab.blockCode, Pauli.syndromeFilter, Matrix.one_apply, diagonal_apply, sPass]
   split_ifs <;> simp_all
 
 omit [Fintype W] [DecidableEq W] in
 /-- The code of a block with environments. -/
 theorem codeE_eq {bit : W → Bool} (e : W × ECQ2 → Eb) {w : W} {b : Bool} (h : bit w = b) :
-    mfCode.codeE bit e w = (mfCode.code b).envExt (ECQ2 → Eb) fun x => e (w, x) := by
-  simp only [WCode.codeE, h]
+    envCodes mfCode.code bit e w = (mfCode.code b).envExt (ECQ2 → Eb) fun x => e (w, x) := by
+  simp only [envCodes, h]
 
 /-- The filter predicate of the blocks of the copy gadget. -/
 def cpPass (q : W) (b : W) (m : ℕ) (x : F2 × (MRb × (ECQ2 → Eb))) : Prop :=
@@ -2413,7 +2413,7 @@ theorem gadOK_copy {bit : W → Bool} (q c : W) (h : (WLoc.copy q c).Ok bit) :
   let : DecidableEq ((W → F2) × (W → MRb × (ECQ2 → Eb))) := instDecidableEqProd
   obtain ⟨hq, hc⟩ : bit q = false ∧ bit c = true := h
   have hqc : q ≠ c := fun h' => by rw [h', hc] at hq; exact Bool.noConfusion hq
-  set Q := mfCode.codeE bit e
+  set Q := envCodes mfCode.code bit e
   set Ch := (KFam.chain f a0 ((mfGad W).M + 1)).op p
   set X := BlockCode.fDec Q * CompiledEC.gOp Ch * (BlockCode.fDec Q)ᴴ with hXdef
   have hsupp : Matrix.IsSupportedOn (X := fun _ : W => (ECQ2 → F2) × (ECQ2 → Eb))

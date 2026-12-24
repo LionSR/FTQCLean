@@ -3,7 +3,6 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.GeneralCode.UniversalFrom
 import FTQCLean.FT.Magic133Det.AnyUBlocks
 
 /-!
@@ -75,7 +74,7 @@ noncomputable def protocolOnlyBlockGate (𝔈 : ECFamily t) (m : ℕ) {f : Fin k
     (Bs : ∀ n, BlockFrame F (n + 1)) {r : ℕ} [NeZero r] {Bm : BlockFrame F r}
     (B : AncFrame Bm.Fm Bm.zm) {U : Matrix.unitaryGroup (Fin r × Fin k → F2) ℂ}
     (hU : U ∈ Clifford.hierarchy (Fin r × Fin k) 3) (hUC : U ∉ _root_.Clifford (Fin r × Fin k)) :
-    FTUniversalProtocol S.codeSpace t (Fin k → F2) where
+    FTProtocol S.codeSpace t (Fin k → F2) r where
   dec := F.toIdealDecoder z hMin hd
   prepState := Pi.single 0 1
   prepState_ne_zero h := by
@@ -111,9 +110,9 @@ noncomputable def protocolOnlyBlockGate (𝔈 : ECFamily t) (m : ℕ) {f : Fin k
   gate_ft g b := match g, b with
     | Sum.inl g, b => cliffordBlockGadget_isFTBlockGate z hMin hd (Bs g.1) g.2 b
     | Sum.inr _, b => blockGateGadget_isFTBlockGate z hMin hd 𝔈 B hU b
-  universal := ⟨r, isUniversalFrom_cliffordBlocks
+  universal := isUniversalFrom_cliffordBlocks
     (fun n C => ⟨Sum.inl ⟨n, C⟩, Function.Embedding.refl _, (applyOnBlocks_refl _).symm⟩) hUC
-    fun _ e => ⟨Sum.inr (), e, rfl⟩⟩
+    fun _ e => ⟨Sum.inr (), e, rfl⟩
   storage := waitGadget ι m
   storage_ft b := waitGadget_isFTGate F z hMin hd m b
   ec := 𝔈.gadget S
@@ -141,7 +140,7 @@ theorem exists_protocol_only_blockGate (S : StabCode ι) {k : ℕ} [NeZero k]
       (hMin : F.IsMinWeight) (f : Fin k → F2)
       (hf : ∀ j, Pauli.toMatrix (F.zbar j) = sgn (f j) • Matrix.piKron (zWj F j))
       (Bs : ∀ n, BlockFrame F (n + 1)) (Bm : BlockFrame F r) (B : AncFrame Bm.Fm Bm.zm)
-      (P : FTUniversalProtocol S.codeSpace t (Fin k → F2)) (g : P.Gate) (hg : P.arity g = r),
+      (P : FTProtocol S.codeSpace t (Fin k → F2) r) (g : P.Gate) (hg : P.arity g = r),
         P = protocolOnlyBlockGate F z hMin hd 𝔈 m hf Bs B hU hUC ∧
         P.dec = F.toIdealDecoder z hMin hd ∧ P.ec = 𝔈.gadget S ∧ P.storage = waitGadget ι m ∧
         IsUniversalFrom r P.gate₁Logical P.arity P.gateLogical ∧
@@ -155,9 +154,8 @@ theorem exists_protocol_only_blockGate (S : StabCode ι) {k : ℕ} [NeZero k]
   obtain ⟨Bm⟩ := nonempty_blockFrame F r
   obtain ⟨B⟩ := nonempty_ancFrame Bm.Fm Bm.zm
   exact ⟨hι, F, z, hMin, f, hf, Bs, Bm, B, protocolOnlyBlockGate F z hMin hd 𝔈 m hf Bs B hU hUC,
-    Sum.inr (), rfl, rfl, rfl, rfl, rfl, isUniversalFrom_cliffordBlocks
-      (fun n C => ⟨Sum.inl ⟨n, C⟩, Function.Embedding.refl _, (applyOnBlocks_refl _).symm⟩) hUC
-      fun _ e => ⟨Sum.inr (), e, rfl⟩, fun _ _ => rfl⟩
+    Sum.inr (), rfl, rfl, rfl, rfl, rfl,
+    (protocolOnlyBlockGate F z hMin hd 𝔈 m hf Bs B hU hUC).universal, fun _ _ => rfl⟩
 
 /-- **Theorem 13.3 (Gottesman) with the Toffoli gate**: a stabilizer code with one logical qubit and
 distance at least `2 t + 1` has a fault-tolerant protocol whose only gate that is not a Clifford
@@ -165,7 +163,7 @@ gate is the Toffoli gate between the logical qubits of three blocks. Its gates a
 three or more blocks. -/
 theorem exists_protocol_toffoli (S : StabCode ι) (hk : S.numLogical = 1) {t : ℕ}
     (hd : S.DistGE (2 * t + 1)) (𝔈 : ECFamily t) (m : ℕ) :
-    ∃ (_ : Nonempty ι) (P : FTUniversalProtocol S.codeSpace t (Fin 1 → F2)) (g : P.Gate)
+    ∃ (_ : Nonempty ι) (P : FTProtocol S.codeSpace t (Fin 1 → F2) 3) (g : P.Gate)
       (hg : P.arity g = 3),
       P.ec = 𝔈.gadget S ∧ P.storage = waitGadget ι m ∧
       IsUniversalFrom 3 P.gate₁Logical P.arity P.gateLogical ∧

@@ -157,6 +157,7 @@ computed by the processors that use them. -/
 noncomputable def toMFKit : MFKit t where
   toMFTable := K.toMFTable
   m₀ := 3 * K.L + 3
+  encN := K.gadM + 1
   wf bit := K.wf bit
   correct bit := K.correct bit
   gad_mem hk l := K.getD_gadL_mem hk l
@@ -170,6 +171,8 @@ noncomputable def toMFKit : MFKit t where
   gad_unique {W _ _ k} hk l l' h h' := by
     obtain ⟨a, rfl⟩ := hk
     exact eq_of_pairwise_tFr (K.pairwise_gadL_prepT a) h h'
+  gad_encN _ := ⟨range (K.gadM + 1), (card_range _).le, fun _ hl _ =>
+    mem_range.2 (Nat.lt_succ_of_le hl)⟩
   ec_notMem {W} b w l := map_notMem_tFr (Function.Embedding.sectR w K.X)
     (mem_mfDomT_of_mem_mfDom (K.getD_ecL_mem b l)) (notMem_tFr_of_mem_mfDom (K.getD_ecL_mem b l))
   card_supp_gad {W _ _ bit k} hk l := by

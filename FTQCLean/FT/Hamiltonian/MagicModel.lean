@@ -199,10 +199,15 @@ theorem evolution_eq_tprod : M.evolution = tprod (fun j => timeOrderedExp
     (fun s => M.HS (j + s) + M.HB (j + s) + ∑ a, M.hSB a (j + s)) 1) M.steps :=
   M.property.evolution_eq
 
-/-- **The fault-path operators of the model** (eq. (15.34)): the coupling at the locations of
-`Ω`, with the ideal evolution subtracted at each of them. -/
-noncomputable def W (Ω : Finset lv.B.L) : CoherentTower.Op (Cfg lv.B.L lv.B.Q) H :=
-  limitW M.HS M.HB M.hSB M.cloc M.steps (Ω.map Function.Embedding.some)
+/-- **The fault-path operators of the model** (eq. (15.34), `HamNoise.HamModel.W`): the coupling at
+the locations of `Ω`, with the ideal evolution subtracted at each of them. -/
+noncomputable def W (Ω : Finset lv.B.L) : CoherentTower.Op (Cfg lv.B.L lv.B.Q) H := M.val.W Ω
+
+/-- The fault-path operators are combinations of the evolutions with the coupling switched off
+outside a set of locations, each a product over the time steps. -/
+theorem W_eq_limitW (Ω : Finset lv.B.L) : M.W Ω =
+    limitW M.HS M.HB M.hSB M.cloc M.steps (Ω.map Function.Embedding.some) :=
+  M.property.W_eq_limitW Ω
 
 /-- The system Hamiltonian with feed-forward is self-adjoint. -/
 theorem HS_isSelfAdjoint (s : ℝ) : IsSelfAdjoint (M.HS s) := M.val.HS_isSelfAdjoint s
@@ -210,66 +215,17 @@ theorem HS_isSelfAdjoint (s : ℝ) : IsSelfAdjoint (M.HS s) := M.val.HS_isSelfAd
 /-- The system Hamiltonian with feed-forward is continuous during each time step. -/
 theorem HS_stepwise : IsStepwiseContinuous M.HS M.steps := M.property.HS_stepwise
 
-/-- Adding the coupling terms without location to the switched-on terms does not change the
-evolution: these terms vanish during every time step. -/
-theorem switchedEvolution_insert_none (Ξ : Finset (Option lv.B.L)) :
-    switchedEvolution M.HS M.HB M.hSB M.cloc M.steps (insert none Ξ) =
-      switchedEvolution M.HS M.HB M.hSB M.cloc M.steps Ξ := by
-  refine tprod_congr fun j hj => timeOrderedExp_congr_Ico fun s hs => ?_
-  simp only [blockTerms, sum_fullTerms]
-  congr 1
-  refine sum_congr rfl fun a _ => ?_
-  by_cases ha : M.cloc j a = none
-  · rw [M.cloc_none j hj a ha s hs]
-    simp
-  · simp [mem_insert, ha]
-
-/-- A fault path through the coupling terms without location vanishes. -/
-theorem limitW_eq_zero_of_none_mem {Ω : Finset (Option lv.B.L)} (h : none ∈ Ω) :
-    limitW M.HS M.HB M.hSB M.cloc M.steps Ω = 0 := by
-  rw [limitW, ← insert_erase h, sum_powerset_insert (notMem_erase _ _), ← sum_add_distrib]
-  refine sum_eq_zero fun t ht => ?_
-  have ht' := mem_powerset.mp ht
-  have hn : none ∉ t := fun h' => notMem_erase none Ω (ht' h')
-  rw [card_insert_of_notMem (notMem_erase _ _), card_insert_of_notMem hn,
-    switchedEvolution_insert_none, Nat.add_sub_add_right, Nat.sub_add_comm (card_le_card ht'),
-    pow_succ]
-  simp
-
 /-- **The fault-path expansion of the evolution** (eq. (15.33)): the fault-path operators sum to
 the evolution of the model. -/
-theorem sum_W : ∑ Ω, M.W Ω = M.evolution := by
-  rcases subsingleton_or_nontrivial H with hH | hH
-  · ext Ψ p
-    exact Subsingleton.elim _ _
-  have h := sum_filter_eq_sum_map_some (fun _ => True)
-    (limitW M.HS M.HB M.hSB M.cloc M.steps) fun _ => M.limitW_eq_zero_of_none_mem
-  simp only [filter_true] at h
-  rw [evolution_eq_tprod, ← sum_limitW_of_stepwise (cloc := M.cloc) M.one_le_steps M.HS_stepwise
-    M.HB_stepwise M.hSB_stepwise, h]
-  rfl
+theorem sum_W : ∑ Ω, M.W Ω = M.evolution := M.val.sum_W
 
 /-- **The fault-path operators are locally bounded** (the hypothesis of Lemma 15.6): the sum of
 the fault paths through the locations of `S` has norm at most the product over `S` of `η` times
 the number of coupling terms of the location. -/
 theorem isLocallyBounded_W {η : ℝ}
     (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η) :
-    IsLocallyBounded M.W fun l => locCount M.cloc M.steps (some l) * η := by
-  intro S
-  rcases subsingleton_or_nontrivial H with hH | hH
-  · have hη0 : 0 ≤ η := (norm_nonneg _).trans
-      (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
-    have h0 : ∑ Φ with S ⊆ Φ, M.W Φ = 0 := by
-      ext Ψ p
-      exact Subsingleton.elim _ _
-    rw [h0, norm_zero]
-    exact prod_nonneg fun l _ => by positivity
-  have h := isLocallyBounded_limitW_of_stepwise (cloc := M.cloc) M.one_le_steps
-    M.HS_isSelfAdjoint M.HB_isSelfAdjoint M.hSB_isSelfAdjoint M.HS_stepwise M.HB_stepwise
-    M.hSB_stepwise hη (S.map Function.Embedding.some)
-  rw [sum_filter_eq_sum_map_some _ _ fun _ => M.limitW_eq_zero_of_none_mem, prod_map] at h
-  simp only [map_subset_map, Function.Embedding.some_apply] at h
-  exact h
+    IsLocallyBounded M.W fun l => locCount M.cloc M.steps (some l) * η :=
+  M.property.isRegular.isLocallyBounded_W hη
 
 /-- **The evolution with feed-forward is unitary.** -/
 theorem evolution_mem_unitary :
