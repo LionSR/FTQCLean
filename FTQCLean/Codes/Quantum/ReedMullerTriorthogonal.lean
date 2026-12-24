@@ -582,18 +582,6 @@ theorem logicalZErrProb_le_choose_of_zDistGE (C : CSSCode ι) {d : ℕ} (hd1 : 1
   rw [Nat.sub_add_cancel hd1, card_univ] at h2
   exact h1.trans h2
 
-theorem one_sub_mul_le_one_sub_pow {p : ℝ} (hp1 : p ≤ 1) (n : ℕ) :
-    1 - (n : ℝ) * p ≤ (1 - p) ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ]
-    have hmul : (1 - (n : ℝ) * p) * (1 - p) ≤ (1 - p) ^ n * (1 - p) :=
-      mul_le_mul_of_nonneg_right ih (by linarith)
-    have hsq : 0 ≤ (n : ℝ) * p ^ 2 := mul_nonneg (Nat.cast_nonneg n) (sq_nonneg p)
-    push_cast
-    nlinarith
-
 /-- **Post-selected order-`d` error suppression**: for `0 ≤ p ≤ 1 / (2n)`, the output error rate
 of a distillation round on a code with `C.ZDistGE d` is at most `2 (n choose d) p^d`. -/
 theorem postSelectedErr_le_of_zDistGE (C : CSSCode ι) {d : ℕ} (hd1 : 1 ≤ d) (hd : C.ZDistGE d)

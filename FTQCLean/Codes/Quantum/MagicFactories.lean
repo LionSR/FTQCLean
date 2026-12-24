@@ -2286,18 +2286,6 @@ per-qubit `Z` error rate `p`. -/
 noncomputable def logicalZErrProb (C : CSSCode ι) (p : ℝ) : ℝ :=
   ∑ Φ with faultVec Φ ∈ C.C_X.dual ∧ faultVec Φ ∉ C.C_Z, faultWeight (fun _ => p) Φ
 
-private theorem one_sub_mul_le_one_sub_pow' {p : ℝ} (hp1 : p ≤ 1) (n : ℕ) :
-    1 - (n : ℝ) * p ≤ (1 - p) ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ]
-    have hmul : (1 - (n : ℝ) * p) * (1 - p) ≤ (1 - p) ^ n * (1 - p) :=
-      mul_le_mul_of_nonneg_right ih (by linarith)
-    have hsq : 0 ≤ (n : ℝ) * p ^ 2 := mul_nonneg (Nat.cast_nonneg n) (sq_nonneg p)
-    push_cast
-    nlinarith
-
 /-- For any CSS code on `|ι|` qubits and `0 ≤ p ≤ 1`, the acceptance probability is at least
 `(1 - p) ^ |ι|`. -/
 theorem acceptProb_ge (C : CSSCode ι) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
@@ -2364,7 +2352,7 @@ theorem postSelectedErr_le_of_zDistGE_two (C : CSSCode ι) (hd : C.ZDistGE 2)
       _ = 1 / 2 := by field_simp
   have hacc : (1 / 2 : ℝ) ≤ C.acceptProb p :=
     calc (1 / 2 : ℝ) ≤ 1 - (Fintype.card ι : ℝ) * p := by linarith
-      _ ≤ (1 - p) ^ Fintype.card ι := one_sub_mul_le_one_sub_pow' hp1 (Fintype.card ι)
+      _ ≤ (1 - p) ^ Fintype.card ι := CSSCode.one_sub_mul_le_one_sub_pow hp1 (Fintype.card ι)
       _ ≤ C.acceptProb p := C.acceptProb_ge hp0 hp1
   have hacc_pos : 0 < C.acceptProb p := by linarith
   have hnum := C.logicalZErrProb_le_choose_two_of_zDistGE_two hd hp0 hp1
@@ -2404,17 +2392,7 @@ private theorem qrm15_acceptProb_ge_17_div_20 {p : ℝ} (hp0 : 0 ≤ p) (hp : p 
     (17 : ℝ) / 20 ≤ QRM15.acceptProb p := by
   have hp1 : p ≤ 1 := by linarith
   have hbern : 1 - 15 * p ≤ (1 - p) ^ 15 := by
-    have h : 1 - (15 : ℕ) * p ≤ (1 - p) ^ 15 := by
-      clear hp
-      induction (15 : ℕ) with
-      | zero => simp
-      | succ n ih =>
-        rw [pow_succ]
-        have hmul : (1 - (n : ℝ) * p) * (1 - p) ≤ (1 - p) ^ n * (1 - p) :=
-          mul_le_mul_of_nonneg_right ih (by linarith)
-        have hsq : 0 ≤ (n : ℝ) * p ^ 2 := mul_nonneg (Nat.cast_nonneg n) (sq_nonneg p)
-        push_cast; nlinarith
-    simpa using h
+    simpa using CSSCode.one_sub_mul_le_one_sub_pow hp1 15
   calc (17 : ℝ) / 20 ≤ 1 - 15 * p := by linarith
     _ ≤ (1 - p) ^ 15 := hbern
     _ ≤ QRM15.acceptProb p := QRM15.acceptProb_ge hp0 hp1
@@ -2662,17 +2640,8 @@ theorem distillBHErr_le_doubly_exp (m : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
             _ = 1 / 2 := by field_simp
         have hcard : Fintype.card (BHQubit m) = 6 * m + 8 := bravyiHaah_card m
         have hbern : 1 - (Fintype.card (BHQubit m) : ℝ) * q ≤
-            (1 - q) ^ Fintype.card (BHQubit m) := by
-          have : ∀ n : ℕ, 1 - (n : ℝ) * q ≤ (1 - q) ^ n := fun n => by
-            induction n with
-            | zero => simp
-            | succ n ih =>
-              rw [pow_succ]
-              have hmul : (1 - (n : ℝ) * q) * (1 - q) ≤ (1 - q) ^ n * (1 - q) :=
-                mul_le_mul_of_nonneg_right ih (by linarith)
-              have hsq : 0 ≤ (n : ℝ) * q ^ 2 := mul_nonneg (Nat.cast_nonneg n) (sq_nonneg q)
-              push_cast; nlinarith
-          exact this _
+            (1 - q) ^ Fintype.card (BHQubit m) :=
+          CSSCode.one_sub_mul_le_one_sub_pow hq1 _
         have hge := (bravyiHaah m).acceptProb_ge hq0 hq1
         rw [hcard] at hbern hge
         push_cast at hbern

@@ -1717,6 +1717,7 @@ import FTQCLean.Pauli.Matrix.Tensor
 import FTQCLean.Pauli.Matrix.Trace
 import FTQCLean.Pauli.Matrix.Weyl
 import FTQCLean.Pauli.PhaseFree
+import FTQCLean.Pauli.Generated
 import FTQCLean.Pauli.Qubit
 import FTQCLean.Pauli.Qudit
 import FTQCLean.Pauli.Tensor

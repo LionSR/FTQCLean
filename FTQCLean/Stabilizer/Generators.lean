@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Pauli.Generated
 import FTQCLean.Pauli.Independent
 import FTQCLean.Stabilizer.Basic
 import Mathlib.LinearAlgebra.Dimension.Constructions
@@ -51,19 +52,8 @@ variable {ι κ : Type*} [Fintype ι]
 classes of the family (Gottesman, Table 3.6, p. 57). -/
 theorem toSympSubmodule_closure_range (M : κ → Pauli ι) :
     toSympSubmodule (Subgroup.closure (Set.range M)) =
-      Submodule.span F2 (Set.range fun i => (M i).toSymp) := by
-  refine le_antisymm ?_ ?_
-  · rintro _ ⟨P, hP, rfl⟩
-    induction hP using Subgroup.closure_induction with
-    | mem _ h =>
-      obtain ⟨i, rfl⟩ := h
-      exact Submodule.subset_span ⟨i, rfl⟩
-    | one => rw [GenPauli.toSymp_one]; exact zero_mem _
-    | mul _ _ _ _ hP hQ => rw [GenPauli.toSymp_mul]; exact add_mem hP hQ
-    | inv _ _ hP => rw [GenPauli.toSymp_inv]; exact neg_mem hP
-  · rw [Submodule.span_le]
-    rintro _ ⟨i, rfl⟩
-    exact toSymp_mem_toSympSubmodule (Subgroup.subset_closure ⟨i, rfl⟩)
+      Submodule.span F2 (Set.range fun i => (M i).toSymp) :=
+  GenPauli.toZModSubmodule_closure_range 2 M
 
 /-- Pauli operators that commute with each other commute pairwise on every set of indices. -/
 theorem setPairwise_commute {M : κ → Pauli ι} (hc : ∀ i j, Commute (M i) (M j)) (s : Set κ) :

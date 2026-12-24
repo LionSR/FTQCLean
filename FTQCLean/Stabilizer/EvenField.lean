@@ -320,12 +320,10 @@ theorem mem_normalizer {S : EvenFieldStabCode F ι} {P : EvenFieldPauli F ι} :
 
 /-- A `GF(2 ^ m)` stabilizer with `r` independent generators over `GF(2)` has `2 ^ r`
 elements. -/
-theorem card_eq [Finite F] (S : EvenFieldStabCode F ι) : Nat.card S = 2 ^ S.rank := by
-  classical
-  have e : S ≃ S.hat := Equiv.ofBijective (fun P => ⟨P.val.toSymp, toSymp_mem_hat P.property⟩)
-    ⟨fun P Q h => Subtype.ext (S.eq_of_toSymp_eq P.property Q.property (congrArg Subtype.val h)),
-      fun ⟨_, P, hP, h⟩ => ⟨⟨P, hP⟩, Subtype.ext h⟩⟩
-  rw [Nat.card_congr e, Module.natCard_eq_pow_finrank (K := ZMod 2), Nat.card_zmod, rank]
+theorem card_eq [Finite F] (S : EvenFieldStabCode F ι) : Nat.card S = 2 ^ S.rank :=
+  (GenPauli.PhaseFree.card_toSympAddSubgroup S.trivial_scalar).symm.trans <|
+    (Module.natCard_eq_pow_finrank (K := ZMod 2) (V := S.hat)).trans (by
+    rw [Nat.card_zmod, rank])
 
 /-- `N(S)` corresponds to the orthogonal of `S.hat` for the trace form. -/
 theorem mem_normalizer_iff_toSymp {S : EvenFieldStabCode F ι} {P : EvenFieldPauli F ι} :

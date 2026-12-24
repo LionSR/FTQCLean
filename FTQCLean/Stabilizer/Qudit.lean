@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Classical.Certificate
 import FTQCLean.Classical.Dual
 import FTQCLean.ForMathlib.Coding.Hamming
+import FTQCLean.Pauli.Generated
 import FTQCLean.Pauli.Image
 import FTQCLean.Pauli.Independent
 import FTQCLean.Pauli.Lift
@@ -146,19 +147,8 @@ theorem mem_centralizer_iff {S : Subgroup (QuditPauli p ι)} {P : QuditPauli p �
 span of the classes of the family. -/
 theorem toSympSubmodule_closure_range (M : κ → QuditPauli p ι) :
     toSympSubmodule (Subgroup.closure (Set.range M)) =
-      Submodule.span (ZMod p) (Set.range fun i => (M i).toSymp) := by
-  refine le_antisymm ?_ ?_
-  · rintro _ ⟨P, hP, rfl⟩
-    induction hP using Subgroup.closure_induction with
-    | mem _ h =>
-      obtain ⟨i, rfl⟩ := h
-      exact Submodule.subset_span ⟨i, rfl⟩
-    | one => rw [GenPauli.toSymp_one]; exact zero_mem _
-    | mul _ _ _ _ hP hQ => rw [GenPauli.toSymp_mul]; exact add_mem hP hQ
-    | inv _ _ hP => rw [GenPauli.toSymp_inv]; exact neg_mem hP
-  · rw [Submodule.span_le]
-    rintro _ ⟨i, rfl⟩
-    exact toSymp_mem_toSympSubmodule (Subgroup.subset_closure ⟨i, rfl⟩)
+      Submodule.span (ZMod p) (Set.range fun i => (M i).toSymp) :=
+  GenPauli.toZModSubmodule_closure_range p M
 
 /-- The error syndrome of a qudit Pauli operator `E` with respect to a family `M` of check
 operators: entry `i` is the symplectic pairing `form (M i) E ∈ ZMod p`. -/
@@ -443,14 +433,10 @@ theorem rank_add_numLogical (S : QuditStabCode p ι) : S.rank + S.numLogical = F
   rw [rank, hat_bot, finrank_bot]
 
 /-- A qudit stabilizer with `r` independent generators has `p ^ r` elements. -/
-theorem card_eq (S : QuditStabCode p ι) : Nat.card S = p ^ S.rank := by
-  classical
-  have e : S ≃ S.hat := Equiv.ofBijective (fun P => ⟨P.val.toSymp, toSymp_mem_hat P.property⟩)
-    ⟨fun P Q h => Subtype.ext (S.eq_of_toSymp_eq P.property Q.property (congrArg Subtype.val h)),
-      fun ⟨_, P, hP, h⟩ => ⟨⟨P, hP⟩, Subtype.ext h⟩⟩
-  have : Fintype S.hat := Fintype.ofFinite _
-  rw [Nat.card_congr e, Nat.card_eq_fintype_card, Module.card_eq_pow_finrank (K := ZMod p),
-    ZMod.card, rank]
+theorem card_eq (S : QuditStabCode p ι) : Nat.card S = p ^ S.rank :=
+  (GenPauli.PhaseFree.card_toSympAddSubgroup S.trivial_scalar).symm.trans <|
+    (Module.natCard_eq_pow_finrank (K := ZMod p) (V := S.hat)).trans (by
+    rw [Nat.card_zmod, rank])
 
 /-! ### Generating families, bases, and construction from an isotropic subspace -/
 
@@ -679,14 +665,11 @@ theorem finrank_dual_hat (S : QuditStabCode p ι) :
 `p * p ^ (n + k)` elements. -/
 theorem card_normalizer (S : QuditStabCode p ι) :
     Nat.card S.normalizer = p * p ^ (Fintype.card ι + S.numLogical) := by
-  let e : S.normalizer ≃ Symp.dual S.hat × ZMod p :=
-    { toFun := fun P => (⟨P.val.toSymp, mem_normalizer_iff_toSymp.1 P.property⟩, P.val.phase)
-      invFun := fun q => ⟨GenPauli.scalar q.2 * GenPauli.ofSymp q.1.val,
-        mem_normalizer_iff_toSymp.2 (by simp [q.1.property])⟩
-      left_inv := fun P => Subtype.ext (GenPauli.eq_scalar_mul_ofSymp P.val).symm
-      right_inv := fun q => Prod.ext (Subtype.ext (by simp)) (by simp [GenPauli.scalar_mul_eq]) }
-  rw [Nat.card_congr e, Nat.card_prod, Module.natCard_eq_pow_finrank (K := ZMod p),
-    finrank_dual_hat, Nat.card_zmod, mul_comm]
+  rw [GenPauli.card_of_mem_iff_toSymp (V := Symp.dual S.hat) fun _ => mem_normalizer_iff_toSymp,
+    Nat.card_zmod, mul_comm]
+  exact congrArg _ (by
+    rw [SetLike.coe_sort_coe, Module.natCard_eq_pow_finrank (K := ZMod p), finrank_dual_hat,
+      Nat.card_zmod])
 
 /-- A qudit stabilizer encodes no logical qudit iff `S.hat` is self-dual. -/
 theorem numLogical_eq_zero_iff (S : QuditStabCode p ι) :
@@ -793,22 +776,8 @@ iff `E⁻¹ * F ∈ S.normalizer`. -/
 theorem IsGeneratedBy.syndrome_eq_iff {S : QuditStabCode p ι} {M : κ → QuditPauli p ι}
     (hM : S.IsGeneratedBy M) (E F : QuditPauli p ι) :
     QuditPauli.syndrome M E = QuditPauli.syndrome M F ↔ E⁻¹ * F ∈ S.normalizer := by
-  rw [mem_normalizer_iff_toSymp, hM.hat_eq, Symp.mem_dual, funext_iff]
-  constructor
-  · intro h v hv
-    induction hv using Submodule.span_induction with
-    | mem _ hmem =>
-      obtain ⟨i, rfl⟩ := hmem
-      have hi := h i
-      simp only [QuditPauli.syndrome_apply] at hi
-      rw [GenPauli.toSymp_mul, GenPauli.toSymp_inv, map_add, map_neg, hi, neg_add_cancel]
-    | zero => simp
-    | add _ _ _ _ h1 h2 => rw [map_add, LinearMap.add_apply, h1, h2, add_zero]
-    | smul a _ _ h1 => rw [map_smul, LinearMap.smul_apply, h1, smul_zero]
-  · intro h i
-    have hi := h (M i).toSymp (Submodule.subset_span ⟨i, rfl⟩)
-    rw [GenPauli.toSymp_mul, GenPauli.toSymp_inv, map_add, map_neg] at hi
-    exact neg_add_eq_zero.1 hi
+  rw [normalizer, ← coe_toSubgroup, ← hM, GenPauli.inv_mul_mem_centralizer_closure_iff, funext_iff]
+  rfl
 
 /-- For a nondegenerate qudit stabilizer of distance at least `2 * t + 1`, Pauli errors of weight
 at most `t` with the same syndrome have the same symplectic class. -/

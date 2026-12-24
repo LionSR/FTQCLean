@@ -318,12 +318,10 @@ theorem mem_normalizer {S : FieldStabCode p F ι} {P : FieldPauli p F ι} :
 variable [Finite F]
 
 /-- A `GF(q)` stabilizer with `r` independent generators over `GF(p)` has `p ^ r` elements. -/
-theorem card_eq (S : FieldStabCode p F ι) : Nat.card S = p ^ S.rank := by
-  classical
-  have e : S ≃ S.hat := Equiv.ofBijective (fun P => ⟨P.val.toSymp, toSymp_mem_hat P.property⟩)
-    ⟨fun P Q h => Subtype.ext (S.eq_of_toSymp_eq P.property Q.property (congrArg Subtype.val h)),
-      fun ⟨_, P, hP, h⟩ => ⟨⟨P, hP⟩, Subtype.ext h⟩⟩
-  rw [Nat.card_congr e, Module.natCard_eq_pow_finrank (K := ZMod p), Nat.card_zmod, rank]
+theorem card_eq (S : FieldStabCode p F ι) : Nat.card S = p ^ S.rank :=
+  (GenPauli.PhaseFree.card_toSympAddSubgroup S.trivial_scalar).symm.trans <|
+    (Module.natCard_eq_pow_finrank (K := ZMod p) (V := S.hat)).trans (by
+    rw [Nat.card_zmod, rank])
 
 end FieldStabCode
 
