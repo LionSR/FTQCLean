@@ -2099,6 +2099,7 @@ import FTQCLean.FT.Tower.PhaseCodeQGadget
 import FTQCLean.FT.Tower.PhaseCodeSGadget
 import FTQCLean.FT.ConstantOverheadSpace
 import FTQCLean.FT.ConstantOverheadTeleport
+import FTQCLean.FT.ConstantOverheadTeleportFactory
 import FTQCLean.FT.ConstantOverheadTeleportNoise
 import FTQCLean.FT.Tower.CoherentFeedForward
 import FTQCLean.FT.Tower.CoherentFeedForwardTower
