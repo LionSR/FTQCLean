@@ -90,7 +90,23 @@ theorem two_flag_comb : ∀ (L₁ L₂ : FLoc 4) (b₁ c₁ b₂ c₂ : F2), L�
     flagB L₁ b₁ c₁ + flagB L₂ b₂ c₂ = 0 → ∃ a : F2,
       (univ.filter (fun k => locMask L₁ b₁ k + locMask L₂ b₂ k + a ≠ 0) ∪ locJ L₁ ∪
         locJ L₂).card ≤ 2 := by
-  decide +kernel
+  -- A location fault enters only through its flag flip, mask and touched qubits. Their values
+  -- are those of fourteen location faults, listed with the flag flip; the kernel checks the pairs.
+  obtain ⟨S, hS, key⟩ : ∃ S : List (FLoc 4 × F2 × F2),
+      (∀ (L : FLoc 4) (b c : F2), ∃ y ∈ S, flagB L b c = y.2.2 ∧
+        locMask L b = locMask y.1 y.2.1 ∧ locJ L = locJ y.1) ∧
+      ∀ x ∈ S, ∀ y ∈ S, x.2.2 + y.2.2 = 0 → ∃ a : F2, (univ.filter (fun k =>
+        locMask x.1 x.2.1 k + locMask y.1 y.2.1 k + a ≠ 0) ∪ locJ x.1 ∪ locJ y.1).card ≤ 2 :=
+    ⟨[(.prepA, 0, 0), (.prepA, 0, 1), (.prepA, 1, 0), (.cnot 0, 1, 0), (.cnot 0, 1, 1),
+      (.cnot 1, 1, 0), (.cnot 1, 1, 1), (.gate 0, 0, 0), (.gate 0, 1, 0), (.gate 1, 0, 0),
+      (.gate 1, 1, 1), (.gate 2, 0, 0), (.gate 2, 1, 1), (.gate 3, 0, 0)],
+      by decide +kernel, by decide +kernel⟩
+  intro L₁ L₂ b₁ c₁ b₂ c₂ _ h
+  obtain ⟨y₁, hy₁, f₁, m₁, j₁⟩ := hS L₁ b₁ c₁
+  obtain ⟨y₂, hy₂, f₂, m₂, j₂⟩ := hS L₂ b₂ c₂
+  rw [f₁, f₂] at h
+  rw [m₁, m₂, j₁, j₂]
+  exact key y₁ hy₁ y₂ hy₂ h
 
 /-- **Triples of location faults of a weight-four flagged circuit**: if the flag flips cancel, the
 suffixes and the touched qubits lie in at most three qubits, up to the measured operator. -/
@@ -98,7 +114,47 @@ theorem three_flag_comb : ∀ (L₁ L₂ L₃ : FLoc 4) (b₁ c₁ b₂ c₂ b�
     flagB L₁ b₁ c₁ + flagB L₂ b₂ c₂ + flagB L₃ b₃ c₃ = 0 → ∃ a : F2,
       (univ.filter (fun k => locMask L₁ b₁ k + locMask L₂ b₂ k + locMask L₃ b₃ k + a ≠ 0) ∪
         locJ L₁ ∪ locJ L₂ ∪ locJ L₃).card ≤ 3 := by
-  decide +kernel
+  -- A location fault enters only through its flag flip, the gates it copies onto the data and
+  -- the gate qubits it touches; code the last two by numbers whose bit `k` stands for qubit `k`.
+  -- Fourteen codes occur, and the kernel checks their triples.
+  obtain ⟨S, hS, key⟩ : ∃ S : List (ℕ × ℕ × ℕ),
+      (∀ (L : FLoc 4) (b c : F2), ∃ y ∈ S, flagB L b c = (y.1 : F2) ∧ ∀ k : Fin 4,
+        locMask L b k = (if y.2.1.testBit k then 1 else 0) ∧ (k ∈ locJ L ↔ y.2.2.testBit k)) ∧
+      (S.all fun x => S.all fun y => S.all fun z => (x.1 + y.1 + z.1) % 2 != 0 ||
+        [false, true].any fun a => (List.range 4).any fun k =>
+          !((x.2.1 ^^^ y.2.1 ^^^ z.2.1 ^^^ if a then 15 else 0) ||| x.2.2 ||| y.2.2 |||
+            z.2.2).testBit k) :=
+    ⟨[(0, 0, 0), (1, 0, 0), (0, 15, 0), (0, 14, 0), (1, 14, 0), (0, 8, 0), (1, 8, 0), (0, 0, 1),
+      (0, 14, 1), (0, 0, 2), (1, 12, 2), (0, 0, 4), (1, 8, 4), (0, 0, 8)],
+      by decide +kernel, by decide +kernel⟩
+  have hsum : ∀ b₁ b₂ b₃ a : Bool, (b₁ ^^ b₂ ^^ b₃ ^^ a) = false →
+      ((if b₁ then 1 else 0) + (if b₂ then 1 else 0) + (if b₃ then 1 else 0) +
+        (if a then 1 else 0) : F2) = 0 := by
+    decide
+  have h15 : ∀ (a : Bool) (k : ℕ), k < 4 → (if a then 15 else 0 : ℕ).testBit k = a := by
+    decide
+  intro L₁ L₂ L₃ b₁ c₁ b₂ c₂ b₃ c₃ h
+  obtain ⟨y₁, hy₁, f₁, e₁⟩ := hS L₁ b₁ c₁
+  obtain ⟨y₂, hy₂, f₂, e₂⟩ := hS L₂ b₂ c₂
+  obtain ⟨y₃, hy₃, f₃, e₃⟩ := hS L₃ b₃ c₃
+  rw [f₁, f₂, f₃, ← Nat.cast_add, ← Nat.cast_add, ZMod.natCast_eq_zero_iff] at h
+  have hkey :=
+    List.all_eq_true.1 (List.all_eq_true.1 (List.all_eq_true.1 key y₁ hy₁) y₂ hy₂) y₃ hy₃
+  simp only [Nat.mod_eq_zero_of_dvd h, bne_self_eq_false, Bool.false_or, List.any_eq_true,
+    List.mem_range] at hkey
+  obtain ⟨a, -, k, hk, hbit⟩ := hkey
+  simp only [Nat.testBit_or, Nat.testBit_xor, h15 a k hk, Bool.not_eq_true', Bool.or_eq_false_iff]
+    at hbit
+  refine ⟨if a then 1 else 0, ?_⟩
+  have hnot : (⟨k, hk⟩ : Fin 4) ∉ univ.filter (fun k => locMask L₁ b₁ k + locMask L₂ b₂ k +
+      locMask L₃ b₃ k + (if a then 1 else 0) ≠ 0) ∪ locJ L₁ ∪ locJ L₂ ∪ locJ L₃ := by
+    simp only [mem_union, mem_filter, mem_univ, true_and, not_or, not_not, (e₁ _).1, (e₂ _).1,
+      (e₃ _).1, (e₁ _).2, (e₂ _).2, (e₃ _).2, hbit.1.1.2, hbit.1.2, hbit.2]
+    exact ⟨⟨⟨hsum _ _ _ _ hbit.1.1.1, Bool.false_ne_true⟩, Bool.false_ne_true⟩,
+      Bool.false_ne_true⟩
+  have := card_lt_univ_of_notMem hnot
+  rw [Fintype.card_fin] at this
+  omega
 
 end Local
 

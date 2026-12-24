@@ -570,9 +570,11 @@ theorem mbSimCh_correctL (hff : Λ.FedOrFresh) (hσf : ∀ b, place1 b (Q.filt 0
         ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt S ρ) = (C.gate j).op g ⊗ₖ A := by
     rintro ⟨a₁, a₂⟩
     -- Transport `a₂` along `listK` of `realizationOfCh r` (the same maps) without unifying the
-    -- two simulation structures, which is expensive.
+    -- two simulation structures, which is expensive. Rewriting with the equation of
+    -- `realizationOfCh` before the projection is reduced keeps the kernel from comparing the two
+    -- structures (a `simp` or `rfl` proof of `e` costs about a minute of kernel time).
     have e : (Q.realizationOfCh r).listK outs = r.listK outs := by
-      simp only [MBSim.Realization.listK, realizationOfCh]
+      rw [MBSim.Realization.listK, MBSim.Realization.listK, realizationOfCh]
     have key : ∀ (X Y : KFam (B → Y)) (e : X = Y) (a : Y.idx),
         X.op (cast (congrArg KFam.idx e).symm a) = Y.op a := by
       rintro X _ rfl a

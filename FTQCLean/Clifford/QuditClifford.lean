@@ -1442,7 +1442,7 @@ theorem fourierMatrix_mul_toMatrix (j : ι) (P : QuditPauli p ι) :
     · subst hij
       rw [QuditPauliAut.fourier_X, fourierMatrix, toMatrix_X_eq_onSite, toMatrix_Z_eq_onSite,
         Qudit.onSite_mul, Qudit.onSite_mul]
-      congr 1
+      refine congrArg _ ?_
       ext y x
       simp only [Matrix.mul_apply, Qudit.fourier, Qudit.matX, Qudit.matZ, Matrix.smul_apply,
         Matrix.of_apply, Matrix.diagonal_apply, smul_eq_mul, mul_ite, mul_one, mul_zero,
@@ -1455,7 +1455,7 @@ theorem fourierMatrix_mul_toMatrix (j : ι) (P : QuditPauli p ι) :
     · subst hij
       rw [QuditPauliAut.fourier_Z, fourierMatrix, toMatrix_Z_eq_onSite, toMatrix_X_inv_eq_onSite,
         Qudit.onSite_mul, Qudit.onSite_mul]
-      congr 1
+      refine congrArg _ ?_
       ext y x
       simp only [Matrix.mul_apply, Qudit.fourier, Qudit.matZ, Qudit.matXInv, Matrix.smul_apply,
         Matrix.of_apply, Matrix.diagonal_apply, smul_eq_mul, mul_ite, mul_zero, ite_mul,
@@ -1483,7 +1483,7 @@ theorem phaseMatrix_mul_toMatrix (hp : Odd p) (j : ι) (P : QuditPauli p ι) :
     · subst hij
       rw [QuditPauliAut.phaseGate_X, phaseMatrix, toMatrix_X_eq_onSite, toMatrix_X_mul_Z_eq_onSite,
         Qudit.onSite_mul, Qudit.onSite_mul]
-      congr 1
+      refine congrArg _ ?_
       ext y x
       rw [Qudit.phase, Matrix.diagonal_mul, Matrix.mul_diagonal]
       simp only [Qudit.matX, Qudit.matXZ, Matrix.of_apply, mul_ite, mul_one, mul_zero, ite_mul,
@@ -1491,7 +1491,7 @@ theorem phaseMatrix_mul_toMatrix (hp : Odd p) (j : ι) (P : QuditPauli p ι) :
       split_ifs with h
       · subst h
         rw [← AddChar.map_add_eq_mul]
-        congr 1
+        refine congrArg _ ?_
         calc (2 : ZMod p)⁻¹ * (x + 1) * (x + 1 - 1)
             = (2 : ZMod p)⁻¹ * x * (x - 1) + ((2 : ZMod p) * (2 : ZMod p)⁻¹) * x := by ring
           _ = (2 : ZMod p)⁻¹ * x * (x - 1) + x := by rw [h2, one_mul]
@@ -1505,9 +1505,7 @@ theorem phaseMatrix_mul_toMatrix (hp : Odd p) (j : ι) (P : QuditPauli p ι) :
         Qudit.onSite_mul, Qudit.onSite_mul]
       refine congrArg _ ?_
       rw [Qudit.phase, Qudit.matZ, Matrix.diagonal_mul_diagonal, Matrix.diagonal_mul_diagonal]
-      congr 1
-      funext a
-      exact mul_comm _ _
+      exact congrArg Matrix.diagonal (funext fun _ => mul_comm _ _)
     · rw [QuditPauliAut.phaseGate_apply_of_eq_zero hp j (by simp), phaseMatrix,
         toMatrix_Z_eq_onSite, Qudit.onSite_mul_comm (Ne.symm hij)]
 
@@ -1963,8 +1961,7 @@ theorem measProj_isHermitian {P : QuditPauli p ι} (hP : P ^ p = 1) (k : ZMod p)
     (fun _ _ _ _ h => neg_injective h) (fun b _ => ⟨-b, Finset.mem_univ _, neg_neg b⟩)
     fun a _ => ?_
   rw [Matrix.conjTranspose_smul, GenPauli.star_addChar, conjTranspose_toMatrix, pow_val_inv hP a]
-  congr 1
-  congr 1
+  congr! 2
   ring
 
 /-- `toMatrix (P ^ b.val) * measProj P k = ω^(b * k) • measProj P k` whenever `P ^ p = 1`. -/
@@ -1977,8 +1974,7 @@ theorem toMatrix_pow_mul_measProj {P : QuditPauli p ι} (hP : P ^ p = 1) (b k : 
     (fun _ _ _ _ h => add_left_cancel h) (fun c _ => ⟨c - b, Finset.mem_univ _, add_sub_cancel _ _⟩)
     fun a _ => ?_
   rw [Matrix.mul_smul, ← map_mul, ← pow_val_add hP b a, smul_smul, ← AddChar.map_add_eq_mul]
-  congr 1
-  congr 1
+  congr! 2
   ring
 
 /-- `measProj P k` projects onto the `ω^k`-eigenspace of `toMatrix P`. -/
