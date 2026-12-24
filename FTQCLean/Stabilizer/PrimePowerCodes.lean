@@ -299,6 +299,34 @@ theorem exists_pow_card_ne_and_norm_eq_one {F L : Type*} [Field F] [Fintype F] [
     omega
   · rw [← Units.val_pow_eq_pow_val, ← pow_mul, ← hsq, ← hord, pow_orderOf_eq_one, Units.val_one]
 
+/-- For an additive subgroup `W` of symplectic vectors, the set `{x + α z}` is closed under `L`
+exactly when `W` is closed under `F` and under the map `mulExt` induced by `α`. -/
+theorem smul_mem_map_toExt_iff {F L ι : Type*} [Finite ι] [Field F] [Field L] [Algebra F L]
+    [FiniteDimensional F L] (hL : finrank F L = 2) {α : L} (hα : α ∉ Set.range (algebraMap F L))
+    (W : AddSubgroup (Symp ι F)) :
+    (∀ c : L, ∀ a ∈ W.map (toExt (ι := ι) (F := F) α).toAddMonoidHom,
+        c • a ∈ W.map (toExt (ι := ι) (F := F) α).toAddMonoidHom) ↔
+      (∀ v ∈ W, ∀ c : F, c • v ∈ W) ∧ ∀ v ∈ W, mulExt hL hα v ∈ W := by
+  have hinj := toExt_injective (ι := ι) (F := F) hα
+  constructor
+  · intro h
+    have key : ∀ c : L, ∀ v ∈ W, ∃ w ∈ W, toExt α w = c • toExt α v :=
+      fun c v hv => h c _ ⟨v, hv, rfl⟩
+    refine ⟨fun v hv c => ?_, fun v hv => ?_⟩
+    · obtain ⟨w, hw, hwv⟩ := key (algebraMap F L c) v hv
+      rwa [← hinj (hwv.trans ((algebraMap_smul L c (toExt α v)).trans
+        ((toExt α).map_smul c v).symm))]
+    · obtain ⟨w, hw, hwv⟩ := key α v hv
+      rwa [← hinj (hwv.trans (toExt_mulExt (hL := hL) (hα := hα) v).symm)]
+  · rintro ⟨hS, hT⟩ c a ha
+    obtain ⟨v, hv, rfl⟩ := ha
+    obtain ⟨a', b', rfl⟩ := exists_eq_algebraMap_add_mul hL hα c
+    refine ⟨a' • v + b' • mulExt hL hα v,
+      W.add_mem (hS v hv a') (hS _ (hT v hv) b'), ?_⟩
+    change toExt α (a' • v + b' • mulExt hL hα v) = _ • toExt α v
+    rw [map_add, map_smul, map_smul, toExt_mulExt, add_smul, ← algebraMap_smul L a',
+      mul_smul, ← algebraMap_smul L b', smul_comm (algebraMap F L b') α]
+
 end Symp
 
 namespace FieldStabCode
@@ -318,25 +346,8 @@ the `ω`-symmetry of `GF(4)`-linear qubit codes. -/
 theorem smul_mem_additiveCode_iff (hL : finrank F L = 2) {α : L}
     (hα : α ∉ Set.range (algebraMap F L)) (S : FieldStabCode p F ι) :
     (∀ c : L, ∀ a ∈ S.additiveCode α, c • a ∈ S.additiveCode α) ↔
-      S.IsTrue ∧ ∀ v ∈ S.hat, Symp.mulExt hL hα v ∈ S.hat := by
-  have hinj := Symp.toExt_injective (ι := ι) (F := F) hα
-  constructor
-  · intro h
-    have key : ∀ c : L, ∀ v ∈ S.hat, ∃ w ∈ S.hat, Symp.toExt α w = c • Symp.toExt α v :=
-      fun c v hv => mem_additiveCode.1 (h c _ (mem_additiveCode.2 ⟨v, hv, rfl⟩))
-    refine ⟨fun v hv c => ?_, fun v hv => ?_⟩
-    · obtain ⟨w, hw, hwv⟩ := key (algebraMap F L c) v hv
-      rwa [← hinj (hwv.trans ((algebraMap_smul L c (Symp.toExt α v)).trans
-        ((Symp.toExt α).map_smul c v).symm))]
-    · obtain ⟨w, hw, hwv⟩ := key α v hv
-      rwa [← hinj (hwv.trans (Symp.toExt_mulExt (hL := hL) (hα := hα) v).symm)]
-  · rintro ⟨hS, hT⟩ c a ha
-    obtain ⟨v, hv, rfl⟩ := mem_additiveCode.1 ha
-    obtain ⟨a', b', rfl⟩ := Symp.exists_eq_algebraMap_add_mul hL hα c
-    refine mem_additiveCode.2 ⟨a' • v + b' • Symp.mulExt hL hα v,
-      S.hat.add_mem (hS v hv a') (hS _ (hT v hv) b'), ?_⟩
-    rw [map_add, map_smul, map_smul, Symp.toExt_mulExt, add_smul, ← algebraMap_smul L a',
-      mul_smul, ← algebraMap_smul L b', smul_comm (algebraMap F L b') α]
+      S.IsTrue ∧ ∀ v ∈ S.hat, Symp.mulExt hL hα v ∈ S.hat :=
+  Symp.smul_mem_map_toExt_iff hL hα S.hat.toAddSubgroup
 
 end FieldStabCode
 
@@ -359,25 +370,8 @@ analogue of `FieldStabCode.smul_mem_additiveCode_iff`. -/
 theorem smul_mem_additiveCode_iff [FiniteDimensional F L] (hL : finrank F L = 2) {α : L}
     (hα : α ∉ Set.range (algebraMap F L)) (S : EvenFieldStabCode F ι) :
     (∀ c : L, ∀ a ∈ S.additiveCode α, c • a ∈ S.additiveCode α) ↔
-      S.IsTrue ∧ ∀ v ∈ S.hat, Symp.mulExt hL hα v ∈ S.hat := by
-  have hinj := Symp.toExt_injective (ι := ι) (F := F) hα
-  constructor
-  · intro h
-    have key : ∀ c : L, ∀ v ∈ S.hat, ∃ w ∈ S.hat, Symp.toExt α w = c • Symp.toExt α v :=
-      fun c v hv => mem_additiveCode.1 (h c _ (mem_additiveCode.2 ⟨v, hv, rfl⟩))
-    refine ⟨fun v hv c => ?_, fun v hv => ?_⟩
-    · obtain ⟨w, hw, hwv⟩ := key (algebraMap F L c) v hv
-      rwa [← hinj (hwv.trans ((algebraMap_smul L c (Symp.toExt α v)).trans
-        ((Symp.toExt α).map_smul c v).symm))]
-    · obtain ⟨w, hw, hwv⟩ := key α v hv
-      rwa [← hinj (hwv.trans (Symp.toExt_mulExt (hL := hL) (hα := hα) v).symm)]
-  · rintro ⟨hS, hT⟩ c a ha
-    obtain ⟨v, hv, rfl⟩ := mem_additiveCode.1 ha
-    obtain ⟨a', b', rfl⟩ := Symp.exists_eq_algebraMap_add_mul hL hα c
-    refine mem_additiveCode.2 ⟨a' • v + b' • Symp.mulExt hL hα v,
-      S.hat.add_mem (hS v hv a') (hS _ (hT v hv) b'), ?_⟩
-    rw [map_add, map_smul, map_smul, Symp.toExt_mulExt, add_smul, ← algebraMap_smul L a',
-      mul_smul, ← algebraMap_smul L b', smul_comm (algebraMap F L b') α]
+      S.IsTrue ∧ ∀ v ∈ S.hat, Symp.mulExt hL hα v ∈ S.hat :=
+  Symp.smul_mem_map_toExt_iff hL hα S.hat.toAddSubgroup
 
 variable [Fintype F]
 
