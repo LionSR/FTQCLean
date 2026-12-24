@@ -31,18 +31,28 @@ namespace FowlerCircuit
 variable {m T : ℕ} {b : CheckBasis}
 
 /-- The matching graph has at most `(T + 2) (m + 2) (m + 1)` vertices, boundary included. -/
-theorem card_vert_le : Fintype.card (matchingGraph b m T).Vert ≤ (T + 2) * ((m + 2) * (m + 1)) := by
-  let f : (matchingGraph b m T).Vert → Fin (T + 2) × Fin (m + 2) × Fin (m + 1) := fun v =>
-    have h := v.property
-    have hb : (0 ≤ v.val.1 ∧ v.val.1 ≤ T + 1) ∧ (0 ≤ v.val.2.1 ∧ v.val.2.1 ≤ m + 1) ∧
-        0 ≤ v.val.2.2 ∧ v.val.2.2 ≤ m := by
-      obtain ⟨⟨e, μ, he⟩, hv⟩ := h
-      exact mem_box_of_lab he hv
+theorem card_vertex_le :
+    Fintype.card (matchingGraph b m T).Vertex ≤ (T + 2) * ((m + 2) * (m + 1)) := by
+  have hbox : ∀ v ∈ (matchingGraph b m T).vertices, (0 ≤ v.1 ∧ v.1 ≤ T + 1) ∧
+      (0 ≤ v.2.1 ∧ v.2.1 ≤ m + 1) ∧ 0 ≤ v.2.2 ∧ v.2.2 ≤ m := by
+    intro v hv
+    rcases mem_union.1 hv with h | h
+    · obtain ⟨d, -, rfl⟩ := mem_image.1 h
+      have h1 := d.1.isLt
+      have h2 := d.2.1.isLt
+      have h3 := d.2.2.isLt
+      simp only [matchingGraph, detPos]
+      omega
+    · obtain ⟨e, he, hve⟩ := mem_biUnion.1 h
+      obtain ⟨μ, hμ⟩ := MatchingGraph.mem_links.1 he
+      exact mem_box_of_lab hμ (Sym2.mem_toFinset.1 hve)
+  let f : (matchingGraph b m T).Vertex → Fin (T + 2) × Fin (m + 2) × Fin (m + 1) := fun v =>
+    have hb := hbox _ v.property
     (⟨v.val.1.toNat, by omega⟩, ⟨v.val.2.1.toNat, by omega⟩, ⟨v.val.2.2.toNat, by omega⟩)
   have hf : Function.Injective f := by
-    rintro ⟨⟨t, X, Y⟩, ⟨e, μ, he⟩, hv⟩ ⟨⟨t', X', Y'⟩, ⟨e', μ', he'⟩, hv'⟩ h
-    have h1 := mem_box_of_lab he hv
-    have h2 := mem_box_of_lab he' hv'
+    rintro ⟨⟨t, X, Y⟩, hv⟩ ⟨⟨t', X', Y'⟩, hv'⟩ h
+    have h1 := hbox _ hv
+    have h2 := hbox _ hv'
     simp only [f, Prod.mk.injEq, Fin.mk.injEq] at h h1 h2
     refine Subtype.ext ?_
     simp only [Prod.mk.injEq]
@@ -83,7 +93,7 @@ theorem mean_growth_le_of_bounds {p h N W₁ W₂ W₃ W₄ W₅ : ℝ} (hN : 10
     (κ := 2) one_le_two (rate_le hp.le hh hm) hρ0 hρ1
     (sum_lineRate_le (g := fun ε => 2 * √ε / (ρ + 2 * √ε)) (by simp) (by positivity)
       (by positivity) (by positivity) (by positivity) s₁.2 s₂.2 s₃.2 s₄.2 s₅.2 hsum hsum')
-    card_vert_le).trans_eq ?_
+    card_vertex_le).trans_eq ?_
   · rcases lineRate_of_lab (p := p) (h := h) he with h1 | ⟨x, h1⟩ <;> rw [h1]
     · linarith
     · unfold dirRate
