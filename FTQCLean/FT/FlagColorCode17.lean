@@ -121,7 +121,41 @@ theorem core_masks : ∀ S : Finset (Fin 8), S.card ≤ 2 → ∀ T ∈ S.powers
     (dataMask (fcode3 (threeFlagEight.flagOf (FlagSchedule.ind T) (FlagSchedule.ind A)
       (FlagSchedule.ind B) (FlagSchedule.ind P) (FlagSchedule.ind Q)))
       (S.card + R.card + P.card + Q.card)).testBit (encW (indPat D)) = true := by
-  decide +kernel
+  -- The table check of `FlagSchedule` for each number `m` of faults, with the tables for `m`.
+  have hN : ∀ m ≤ 2, threeFlagEight.tableN m (fun f => hookMask f m) (fun f => dataMask f m) =
+      true := by
+    intro m hm
+    interval_cases m <;> decide +kernel
+  intro S _ T hT R _ P Q hc A hA B hB hAB hfl D hD
+  rw [mem_powerset] at hT hA hB hD
+  -- The faults as a fault configuration of the circuit: ancilla faults `T` and data faults `D`
+  -- after the gates, faults `A`, `B` after the flag gates, `P`, `Q` on the flags.
+  let φ : SchedFaults 8 3 6 := ⟨0, FlagSchedule.ind P, Symp.mk (FlagSchedule.ind T) 0,
+    Symp.mk (indPat D) 0, Symp.mk (FlagSchedule.ind A) 0, Symp.mk (FlagSchedule.ind B) 0, 0,
+    FlagSchedule.ind Q⟩
+  have hS : Symp.support φ.gateA ∪ Symp.support φ.gateData ⊆ S := fun k hk => by
+    simp only [φ, mem_union, Symp.mem_support, Symp.mk_inl, Symp.mk_inr, Pi.zero_apply, ne_eq,
+      not_true_eq_false, or_false, FlagSchedule.ind, indPat, ite_eq_right_iff, one_ne_zero,
+      imp_false, not_not] at hk
+    exact hk.elim (fun h => hT h) fun h => hD h
+  have hR : Symp.support φ.cnotA ∪ Symp.support φ.cnotF ⊆ R := fun k hk => by
+    simp only [φ, mem_union, Symp.mem_support, Symp.mk_inl, Symp.mk_inr, Pi.zero_apply, ne_eq,
+      not_true_eq_false, or_false, FlagSchedule.ind, ite_eq_right_iff, one_ne_zero, imp_false,
+      not_not] at hk
+    exact hk.elim (fun h => hA h) fun h => hB h
+  have hcount : φ.count ≤ S.card + R.card + P.card + Q.card := by
+    have h0 : hammingNorm ![(0 : F2), 0] = 0 := by decide
+    have := card_le_card hS
+    have := card_le_card hR
+    simp only [SchedFaults.count, φ, h0, FlagSchedule.hammingNorm_ind] at *
+    omega
+  have hfc : ∀ c : Fin 3 → F2, fcode3 c = encW c := fun c => by
+    simp only [fcode3, encW, Fin.sum_univ_three]
+    norm_num
+    ring
+  obtain ⟨h1, -, h2, -⟩ := FlagSchedule.patterns_of_tableN (hN _ (by omega)) φ hcount hfl
+  rw [hfc]
+  exact ⟨h1, h2⟩
 
 end ThreeFlag
 
@@ -348,12 +382,45 @@ def yTwo : List ℕ :=
   195, 196, 197, 198, 199, 208, 209, 210, 211, 212, 213, 214, 215, 258, 261, 262, 264, 265, 296,
   297, 304, 305, 321, 322, 325, 326, 384, 385, 400, 401]
 
-theorem code_single_mem_yOne : ∀ i : Fin 17, code (Pi.single i (1 : F2)) ∈ yOne := by decide
+/-- The codes of the single qubits. -/
+private def codeSingle : List ℕ :=
+  [261, 265, 297, 305, 401, 385, 321, 325, 262, 326, 322, 258, 296, 264, 304, 400, 384]
 
-theorem code_single_mem_yTwo : ∀ i : Fin 17, code (Pi.single i (1 : F2)) ∈ yTwo := by decide
+private theorem code_single_eq : ∀ i : Fin 17, code (Pi.single i 1) = codeSingle.getD i 0 := by
+  decide +kernel
+
+/-- A list of numbers as the set bits of one number, for fast membership tests. -/
+private def bitsOf (l : List ℕ) : ℕ := List.rec 0 (fun a _ r => Nat.lor (Nat.pow 2 a) r) l
+
+private theorem testBit_bitsOf (l : List ℕ) (x : ℕ) : (bitsOf l).testBit x = true ↔ x ∈ l := by
+  induction l with
+  | nil => simp [bitsOf]
+  | cons a l ih =>
+    change (2 ^ a ||| bitsOf l).testBit x = true ↔ _
+    rw [Nat.testBit_lor, Nat.testBit_two_pow, Bool.or_eq_true, ih, List.mem_cons,
+      decide_eq_true_iff, eq_comm]
+
+private theorem notMem_of_bitsOf {l : List ℕ} {x : ℕ} (h : (!(bitsOf l).testBit x) = true) :
+    x ∉ l := fun hx => by
+  rw [(testBit_bitsOf l x).2 hx] at h
+  exact absurd h (by decide)
+
+theorem code_single_mem_yOne : ∀ i : Fin 17, code (Pi.single i (1 : F2)) ∈ yOne := by
+  simp only [code_single_eq]
+  decide +kernel
+
+theorem code_single_mem_yTwo : ∀ i : Fin 17, code (Pi.single i (1 : F2)) ∈ yTwo := by
+  simp only [code_single_eq]
+  decide +kernel
 
 theorem code_pair_mem_yTwo :
-    ∀ i j : Fin 17, code (Pi.single i (1 : F2) + Pi.single j 1) ∈ yTwo := by decide
+    ∀ i j : Fin 17, code (Pi.single i (1 : F2) + Pi.single j 1) ∈ yTwo := by
+  have h : ∀ i j : Fin 17,
+      (bitsOf yTwo).testBit (codeSingle.getD i 0 ^^^ codeSingle.getD j 0) = true := by
+    decide +kernel
+  intro i j
+  rw [code_add, code_single_eq, code_single_eq, ← testBit_bitsOf]
+  exact h i j
 
 theorem code_mem_yOne {u : Fin 17 → F2} (hu : hammingNorm u ≤ 1) : code u ∈ yOne := by
   rcases eq_of_hammingNorm_le_one hu with rfl | ⟨i, rfl⟩
@@ -399,25 +466,63 @@ def sqCirc (f : ℕ) (isX : Bool) : FlagCircuit (Fin 17) 4 :=
 
 /-! ### The tables -/
 
+/-- The code of a transported pattern as the exclusive or of the codes of its qubits. -/
+private theorem patCode_eq {w : ℕ} (pos : Fin w → Fin 17) (n : ℕ) :
+    patCode pos n = ((List.finRange w).map fun k : Fin w =>
+      if n.testBit k then codeSingle.getD (pos k : ℕ) 0 else 0).foldr (· ^^^ ·) 0 := by
+  rw [patCode, x_push_eq_sum, Fin.sum_univ_def]
+  induction List.finRange w with
+  | nil => exact code_zero
+  | cons k L ih =>
+    have hk : code (Symp.x (Symp.mk (decodeW w n) 0) k • Pi.single (pos k) (1 : F2)) =
+        if n.testBit k then codeSingle.getD (pos k : ℕ) 0 else 0 := by
+      rw [Symp.x_mk]
+      by_cases h : n.testBit k
+      · rw [ite_eq_left h, ← code_single_eq, decodeW, ite_eq_left h, one_smul]
+      · rw [ite_eq_right h, ← code_zero, decodeW, ite_eq_right h, zero_smul]
+    rw [List.map_cons, List.sum_cons, code_add, ih, List.map_cons, List.foldr_cons, hk]
+
 theorem oct_hook_table : ∀ fc : Fin 8, ∀ m v : Fin 3, 1 ≤ m.val → m.val ≤ v.val →
     ∀ n : Fin 256, (ThreeFlag.hookMask fc m).testBit n = true →
       patCode octPos n ∈ hookTable 0 fc v := by
-  decide +kernel
+  have h : ∀ fc : Fin 8, ∀ m v : Fin 3, 1 ≤ m.val → m.val ≤ v.val →
+      ((List.range 256).all fun n => !(ThreeFlag.hookMask fc m).testBit n ||
+        (bitsOf (hookTable 0 fc v)).testBit (((List.finRange 8).map fun k : Fin 8 =>
+          if n.testBit k then codeSingle.getD (octPos k : ℕ) 0 else 0).foldr (· ^^^ ·) 0)) =
+        true := by
+    decide +kernel
+  intro fc m v h1 h2 n hn
+  have h3 := List.all_eq_true.1 (h fc m v h1 h2) n (List.mem_range.2 n.isLt)
+  rw [hn, Bool.not_true, Bool.false_or] at h3
+  rw [patCode_eq, ← testBit_bitsOf]
+  exact h3
 
 theorem oct_data_table : ∀ fc : Fin 8, ∀ m v : Fin 3, 1 ≤ m.val → m.val ≤ v.val →
     ∀ n : Fin 256, (ThreeFlag.dataMask fc m).testBit n = true →
       patCode octPos n ∈ dataTable 0 fc v := by
-  decide +kernel
+  have h : ∀ fc : Fin 8, ∀ m v : Fin 3, 1 ≤ m.val → m.val ≤ v.val →
+      ((List.range 256).all fun n => !(ThreeFlag.dataMask fc m).testBit n ||
+        (bitsOf (dataTable 0 fc v)).testBit (((List.finRange 8).map fun k : Fin 8 =>
+          if n.testBit k then codeSingle.getD (octPos k : ℕ) 0 else 0).foldr (· ^^^ ·) 0)) =
+        true := by
+    decide +kernel
+  intro fc m v h1 h2 n hn
+  have h3 := List.all_eq_true.1 (h fc m v h1 h2) n (List.mem_range.2 n.isLt)
+  rw [hn, Bool.not_true, Bool.false_or] at h3
+  rw [patCode_eq, ← testBit_bitsOf]
+  exact h3
 
 theorem sq_hook_table : ∀ f : Fin 7, ∀ m v : Fin 3, 1 ≤ m.val → m.val ≤ v.val →
     ∀ n : Fin 16, (FlagCircuit.sqHookMask m).testBit n = true →
       patCode (sqPos (f + 1)) n ∈ hookTable (f + 1) 1 v := by
-  decide
+  simp only [patCode_eq]
+  decide +kernel
 
 theorem sq_data_table : ∀ f : Fin 7, ∀ m v : Fin 3, 1 ≤ m.val → m.val ≤ v.val →
     ∀ n : Fin 16, (FlagCircuit.sqDataMask m).testBit n = true →
       patCode (sqPos (f + 1)) n ∈ dataTable (f + 1) 1 v := by
-  decide
+  simp only [patCode_eq]
+  decide +kernel
 
 /-! ### The protocol data -/
 
@@ -546,7 +651,13 @@ theorem codes_mem {j : ℕ} {c : Fin 3 → F2} {v : ℕ} {h : Symp (Fin 17) F2}
 
 /-! ### The finite conditions -/
 
-theorem nil_cond : ∀ a ∈ yTwo, ∀ b ∈ yTwo, a ^^^ b ≠ 256 := by decide +kernel
+theorem nil_cond : ∀ a ∈ yTwo, ∀ b ∈ yTwo, a ^^^ b ≠ 256 := by
+  have h := List.all_eq_true.1
+    (show yTwo.all (fun a => !(bitsOf yTwo).testBit (a ^^^ 256)) = true by decide +kernel)
+  intro a ha b hb hab
+  refine notMem_of_bitsOf (h a ha) ?_
+  rw [← hab, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+  exact hb
 
 theorem PX_eq_nil {j : ℕ} (hj : ¬ j < 16) (c : Fin 3 → F2) (v : ℕ) : PX j c v = [] := by
   simp [PX, hj, show ¬ j < 8 by omega]
@@ -554,13 +665,43 @@ theorem PX_eq_nil {j : ℕ} (hj : ¬ j < 16) (c : Fin 3 → F2) (v : ℕ) : PX j
 theorem PZ_eq_nil {j : ℕ} (hj : ¬ j < 16) (c : Fin 3 → F2) (v : ℕ) : PZ j c v = [] := by
   simp [PZ, hj, show ¬ j < 8 by omega]
 
+/-- `PX` with the flag value as a number. -/
+private def PXn (j fc v : ℕ) : List ℕ :=
+  if j < 8 then hookTable (j % 8) fc v
+  else if j < 16 then dataTable (j % 8) fc v else []
+
+/-- `PZ` with the flag value as a number. -/
+private def PZn (j fc v : ℕ) : List ℕ :=
+  if j < 8 then dataTable (j % 8) fc v
+  else if j < 16 then hookTable (j % 8) fc v else []
+
+/-- The conditions on the codes `L1`, `L2` of the flagged errors of one generator and flag value
+for at most one and two faults, with membership tested on bits. -/
+private def singleCheck (L1 L2 : List ℕ) : Bool :=
+  (L1.all fun a => L1.all fun b => !(bitsOf yTwo).testBit (a ^^^ b ^^^ 256)) &&
+  (L1.all fun a => L2.all fun b => !(bitsOf yOne).testBit (a ^^^ b ^^^ 256)) &&
+  L2.all fun a => !(bitsOf L2).testBit (a ^^^ 256)
+
+private theorem of_singleCheck {L1 L2 : List ℕ} (h : singleCheck L1 L2 = true) :
+    (∀ a ∈ L1, ∀ b ∈ L1, a ^^^ b ^^^ 256 ∉ yTwo) ∧
+    (∀ a ∈ L1, ∀ b ∈ L2, a ^^^ b ^^^ 256 ∉ yOne) ∧
+    (∀ a ∈ L2, ∀ b ∈ L2, a ^^^ b ≠ 256) := by
+  simp only [singleCheck, Bool.and_eq_true, List.all_eq_true] at h
+  refine ⟨fun a ha b hb => notMem_of_bitsOf (h.1.1 a ha b hb),
+    fun a ha b hb => notMem_of_bitsOf (h.1.2 a ha b hb), fun a ha b hb hab => ?_⟩
+  refine notMem_of_bitsOf (h.2 a ha) ?_
+  rw [← hab, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+  exact hb
+
 set_option maxHeartbeats 0 in
 -- The kernel checks the conditions for every generator and flag value.
 theorem PX_single : ∀ j : Fin 16, ∀ c : Fin 3 → F2,
     (∀ a ∈ PX j c 1, ∀ b ∈ PX j c 1, a ^^^ b ^^^ 256 ∉ yTwo) ∧
     (∀ a ∈ PX j c 1, ∀ b ∈ PX j c 2, a ^^^ b ^^^ 256 ∉ yOne) ∧
     (∀ a ∈ PX j c 2, ∀ b ∈ PX j c 2, a ^^^ b ≠ 256) := by
-  decide +kernel
+  have h : ∀ j : Fin 16, ∀ fc : Fin 8, singleCheck (PXn j fc 1) (PXn j fc 2) = true := by
+    decide +kernel
+  exact fun j c => of_singleCheck (h j ⟨_, ThreeFlag.fcode3_lt c⟩)
 
 set_option maxHeartbeats 0 in
 -- The kernel checks the conditions for every generator and flag value.
@@ -568,19 +709,46 @@ theorem PZ_single : ∀ j : Fin 16, ∀ c : Fin 3 → F2,
     (∀ a ∈ PZ j c 1, ∀ b ∈ PZ j c 1, a ^^^ b ^^^ 256 ∉ yTwo) ∧
     (∀ a ∈ PZ j c 1, ∀ b ∈ PZ j c 2, a ^^^ b ^^^ 256 ∉ yOne) ∧
     (∀ a ∈ PZ j c 2, ∀ b ∈ PZ j c 2, a ^^^ b ≠ 256) := by
-  decide +kernel
+  have h : ∀ j : Fin 16, ∀ fc : Fin 8, singleCheck (PZn j fc 1) (PZn j fc 2) = true := by
+    decide +kernel
+  exact fun j c => of_singleCheck (h j ⟨_, ThreeFlag.fcode3_lt c⟩)
+
+/-- The sums `a ^^^ b` of two codes in the table `P j fc 1` of one fault, over all generators
+`j` and flag values `fc`. -/
+private def pairSums (P : ℕ → ℕ → ℕ → List ℕ) : List ℕ :=
+  (List.range 16).flatMap fun j => (List.range 8).flatMap fun fc =>
+    (P j fc 1).flatMap fun a => (P j fc 1).map fun b => a ^^^ b
+
+private theorem mem_pairSums {P : ℕ → ℕ → ℕ → List ℕ} {j fc a b : ℕ} (hj : j < 16)
+    (hfc : fc < 8) (ha : a ∈ P j fc 1) (hb : b ∈ P j fc 1) : a ^^^ b ∈ pairSums P := by
+  simp only [pairSums, List.mem_flatMap, List.mem_range, List.mem_map]
+  exact ⟨j, hj, fc, hfc, a, ha, b, hb, rfl⟩
+
+/-- If no two sums of `pairSums P` differ by `256`, then the pair condition holds: a sum
+`a ^^^ b ^^^ a' ^^^ 256` in `P j' fc' 1` would make `a ^^^ b` and its sum with `a'` such a pair. -/
+private theorem pair_of_check {P : ℕ → ℕ → ℕ → List ℕ}
+    (h : ((pairSums P).all fun x => !(bitsOf (pairSums P)).testBit (x ^^^ 256)) = true)
+    {j fc j' fc' : ℕ} (hj : j < 16) (hfc : fc < 8) (hj' : j' < 16) (hfc' : fc' < 8) :
+    ∀ a ∈ P j fc 1, ∀ b ∈ P j fc 1, ∀ a' ∈ P j' fc' 1, a ^^^ b ^^^ a' ^^^ 256 ∉ P j' fc' 1 := by
+  intro a ha b hb a' ha' hmem
+  refine notMem_of_bitsOf (List.all_eq_true.1 h _ (mem_pairSums hj hfc ha hb)) ?_
+  have h2 := mem_pairSums hj' hfc' ha' hmem
+  rwa [show a ^^^ b ^^^ a' ^^^ 256 = a' ^^^ (a ^^^ b ^^^ 256) by ac_rfl, ← Nat.xor_assoc,
+    Nat.xor_self, Nat.zero_xor] at h2
 
 set_option maxHeartbeats 0 in
 -- The kernel checks the conditions for every pair of generators and flag values.
 theorem PX_pair : ∀ j : Fin 16, ∀ c : Fin 3 → F2, ∀ j' : Fin 16, ∀ c' : Fin 3 → F2,
-    ∀ a ∈ PX j c 1, ∀ b ∈ PX j c 1, ∀ a' ∈ PX j' c' 1, a ^^^ b ^^^ a' ^^^ 256 ∉ PX j' c' 1 := by
-  decide +kernel
+    ∀ a ∈ PX j c 1, ∀ b ∈ PX j c 1, ∀ a' ∈ PX j' c' 1, a ^^^ b ^^^ a' ^^^ 256 ∉ PX j' c' 1 :=
+  fun j c j' c' => pair_of_check (P := PXn) (by decide +kernel) j.isLt
+    (ThreeFlag.fcode3_lt c) j'.isLt (ThreeFlag.fcode3_lt c')
 
 set_option maxHeartbeats 0 in
 -- The kernel checks the conditions for every pair of generators and flag values.
 theorem PZ_pair : ∀ j : Fin 16, ∀ c : Fin 3 → F2, ∀ j' : Fin 16, ∀ c' : Fin 3 → F2,
-    ∀ a ∈ PZ j c 1, ∀ b ∈ PZ j c 1, ∀ a' ∈ PZ j' c' 1, a ^^^ b ^^^ a' ^^^ 256 ∉ PZ j' c' 1 := by
-  decide +kernel
+    ∀ a ∈ PZ j c 1, ∀ b ∈ PZ j c 1, ∀ a' ∈ PZ j' c' 1, a ^^^ b ^^^ a' ^^^ 256 ∉ PZ j' c' 1 :=
+  fun j c j' c' => pair_of_check (P := PZn) (by decide +kernel) j.isLt
+    (ThreeFlag.fcode3_lt c) j'.isLt (ThreeFlag.fcode3_lt c')
 
 theorem codeConditions_X : CodeConditions 256 yOne yTwo PX where
   nil := nil_cond
