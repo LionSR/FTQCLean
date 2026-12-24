@@ -13,9 +13,9 @@ import Mathlib.FieldTheory.Finiteness
 # Counting in the symplectic space and the Gilbert-Varshamov argument
 
 The symplectic space `Symp ι K` over a finite field `K` with `q` elements: the number of vectors
-of a given weight, the transitivity of the symplectic group on nonzero vectors, and the averaging
-argument of the quantum Gilbert-Varshamov bound. The bounds for stabilizer codes on qubits, on
-qudits of prime dimension and on registers of prime-power dimension are instances.
+of a given weight, and the averaging argument of the quantum Gilbert-Varshamov bound. The bounds
+for stabilizer codes on qubits, on qudits of prime dimension and on registers of prime-power
+dimension are instances.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 7 May
 2024), Section 7.1 (Theorem 7.1), pp. 109-111.
@@ -24,7 +24,6 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 
 * `Symp.card_weight_eq_of_field`, `Symp.card_weight_lt_of_field`: the number of symplectic vectors
   of a given weight, and of weight less than `d`.
-* `Symp.exists_symplectic_apply_eq`: the symplectic group is transitive on nonzero vectors.
 * `Symp.exists_isIsotropic_avoiding`: the averaging argument, for any set of nonzero vectors.
 * `Symp.exists_isIsotropic_of_gilbertVarshamov`: the Gilbert-Varshamov bound, symplectic form.
 -/
@@ -118,46 +117,6 @@ theorem exists_isIsotropic_finrank_eq_of_le {r : ℕ} (hr : r ≤ Fintype.card �
   · rw [finrank_span_eq_card hli, Fintype.card_fin]
 
 omit [Fintype K] [DecidableEq K] [DecidableEq ι] in
-/-- **The symplectic group is transitive on nonzero vectors**, over every field. -/
-theorem exists_symplectic_apply_eq {v w : Symp ι K} (hv : v ≠ 0) (hw : w ≠ 0) :
-    ∃ f : Symp ι K ≃ₗ[K] Symp ι K, (∀ a b, form (f a) (f b) = form a b) ∧ f v = w := by
-  classical
-  have mkFam : ∀ u : Symp ι K, u ≠ 0 →
-      ∃ x : Symp ι K, form.IsSymplecticFamily (fun _ : Unit => x) (fun _ : Unit => u) := by
-    intro u hu
-    obtain ⟨x, hx⟩ := LinearMap.BilinForm.exists_forall_apply_eq form_nondegenerate
-      (fun _ : Unit => u) (linearIndependent_unique_iff.2 hu) (fun _ => (1 : K))
-    exact ⟨x, ⟨fun _ _ => form_self x, fun _ _ => form_self u, fun _ => hx (),
-      fun _ _ h => absurd rfl h⟩⟩
-  obtain ⟨x, hx⟩ := mkFam v hv
-  obtain ⟨y, hy⟩ := mkFam w hw
-  obtain ⟨m, x', z', hfv, hcard_v⟩ := hx.exists_extend_basis form_nondegenerate form_isAlt
-  obtain ⟨m', y', w', hfw, hcard_w⟩ := hy.exists_extend_basis form_nondegenerate form_isAlt
-  have hm : m' = m := by omega
-  subst m'
-  have hcard : finrank K (Symp ι K) = 2 * Fintype.card (Unit ⊕ Fin m) := by
-    simpa [Fintype.card_sum] using hcard_v
-  let bv := hfv.basis form_isAlt hcard
-  let bw := hfw.basis form_isAlt hcard
-  let f : Symp ι K ≃ₗ[K] Symp ι K := bv.equiv bw (Equiv.refl _)
-  have hbasis : ∀ i j, form (bw i) (bw j) = form (bv i) (bv j) := by
-    rintro (i | i) (j | j)
-    · simp [bv, bw, hfv.apply_x_x, hfw.apply_x_x]
-    · simp [bv, bw, hfv.apply_x_z form_isAlt, hfw.apply_x_z form_isAlt]
-    · simp [bv, bw, hfv.apply_z_x, hfw.apply_z_x]
-    · simp [bv, bw, hfv.apply_z_z, hfw.apply_z_z]
-  refine ⟨f, fun a b => ?_, ?_⟩
-  · rw [← bv.sum_repr a, ← bv.sum_repr b]
-    simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
-      f, Module.Basis.equiv_apply, Equiv.refl_apply]
-    refine sum_congr rfl fun i _ => congrArg (_ * ·) (sum_congr rfl fun j _ => ?_)
-    rw [hbasis j i]
-  · have hv' : v = bv (Sum.inr (Sum.inl ())) := by simp [bv]
-    have hw' : w = bw (Sum.inr (Sum.inl ())) := by simp [bw]
-    rw [hv', hw']
-    simp [f]
-
-omit [Fintype K] [DecidableEq K] [DecidableEq ι] in
 /-- A symplectic automorphism maps isotropic subspaces of dimension `r` to isotropic subspaces of
 dimension `r`, the dual of the image being the image of the dual. -/
 private theorem map_symplectic {f : Symp ι K ≃ₗ[K] Symp ι K}
@@ -214,7 +173,8 @@ theorem exists_isIsotropic_avoiding {k : ℕ} (hk : k ≤ Fintype.card ι) (E : 
     fun v => ℐ.filter fun V => v ∈ dual V ∧ v ∉ V
   have hcount_eq : ∀ v : Symp ι K, v ≠ 0 → #(bad v) = #(bad v₀) := by
     intro v hv
-    obtain ⟨f, hf, hfv⟩ := exists_symplectic_apply_eq hv hv₀
+    obtain ⟨f, hf, hfv⟩ := LinearMap.BilinForm.exists_isometry_apply_eq form_nondegenerate
+      form_isAlt hv hv₀
     have hfsymm : ∀ a b, form (f.symm a) (f.symm b) = form a b := fun a b => by
       rw [← hf, f.apply_symm_apply, f.apply_symm_apply]
     refine card_nbij' (Submodule.map f.toLinearMap) (Submodule.map f.symm.toLinearMap) ?_ ?_ ?_ ?_
