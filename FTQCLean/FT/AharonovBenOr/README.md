@@ -109,11 +109,12 @@ in `Lattice/Main.lean`. No code is among its hypotheses, and the output is again
 
 | Files | Content |
 |---|---|
-| `Layout`, `Transport*` | `LaidOut`: a circuit whose wires have sites and whose gates act at allowed sites. It is preserved by scheduling, compilation gate by gate, and stretching of the lattice |
+| `Transport*` | Circuits laid out on sites (`LaidOut`, in `Computation/Layout/Sites`) stay laid out under scheduling, compilation gate by gate, and stretching of the lattice |
 | `Routing*` | Every circuit without geometry runs on a connected set of sites with SWAP gates between neighbours; `Behaviour` is the calculus of operator spaces that keeps track of the faults |
 | `Release`, `Simulation` | The recursive simulation for a gate set with SWAP |
 | `Cell`, `Library`, `CodeBook`, `Backend` | The cells of the gates in the stretched lattice, and the three layers of the simulation in them: gate library, code, hardware |
 | `Threshold`, `Main` | The theorem for a supplied code, and Theorem 15 |
+| `LayeredCircuits`, `SharedThreshold` | Theorem 15 for the layered circuits of `QICLean`, and with the threshold of a protocol family |
 
 The code must tolerate as many faults in one procedure as a faulty SWAP gate can cause.
 `Computation/Concatenation/ManyFaults*.lean` builds a code that tolerates any given number of faults.
