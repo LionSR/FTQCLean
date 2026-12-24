@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Circuit.Dem
 import FTQCLean.Clifford.Matrix.Stabilizer
 import FTQCLean.Machine.AtomArray
+import FTQCLean.Semantics.LayerIndex
 import QICLean.Circuit.Core.Channel
 import QICLean.Circuit.Core.Circuit
 import QICLean.Circuit.Core.Layer
@@ -383,36 +384,13 @@ def mppLayer (P : Pauli Q) :
 def mppOutcome (P : Pauli Q) (i : (mppLayer P).Index) : F2 :=
   i.1 ⟨Finset.univ, Finset.mem_singleton_self _⟩
 
-instance instUniqueCliffLayerIndex (g : CliffordGate Q) : Unique (cliffLayer g).Index where
-  default :=
-    (fun x => by
-      rcases x with ⟨D, hD⟩
-      obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
-      exact (),
-     fun s => False.elim (s.property (by simp [cliffLayer, Layer.single])))
-  uniq i := by
-    refine Prod.ext (funext fun x => ?_) (funext fun s => ?_)
-    · rcases x with ⟨D, hD⟩
-      obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
-      rfl
-    · exact False.elim (s.property (by simp [cliffLayer, Layer.single]))
+instance instUniqueCliffLayerIndex (g : CliffordGate Q) : Unique (cliffLayer g).Index :=
+  @Equiv.unique _ _ PUnit.instUnique
+    (Layer.singleIndexEquiv (Γ := Geometry.subsets Q) Finset.univ (mkCliff g))
 
 /-- Bijection between layer indices of `mppLayer P` and binary measurement outcomes `F2`. -/
-def mppLayerIndexEquiv (P : Pauli Q) : (mppLayer P).Index ≃ F2 where
-  toFun := mppOutcome P
-  invFun b :=
-    (fun x => by
-      rcases x with ⟨D, hD⟩
-      obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
-      exact b,
-     fun s => False.elim (s.property (by simp [mppLayer, Layer.single])))
-  left_inv i := by
-    refine Prod.ext (funext fun x => ?_) (funext fun s => ?_)
-    · rcases x with ⟨D, hD⟩
-      obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
-      rfl
-    · exact False.elim (s.property (by simp [mppLayer, Layer.single]))
-  right_inv _ := rfl
+def mppLayerIndexEquiv (P : Pauli Q) : (mppLayer P).Index ≃ F2 :=
+  Layer.singleIndexEquiv (Γ := Geometry.subsets Q) Finset.univ (mkMpp P)
 
 @[simp] theorem mppLayerIndexEquiv_apply (P : Pauli Q) (i : (mppLayer P).Index) :
     mppLayerIndexEquiv P i = mppOutcome P i := rfl
@@ -435,18 +413,12 @@ theorem mppOutcome_injective (P : Pauli Q) : Function.Injective (mppOutcome P) :
     (place_full_submatrix (QubitSystem Q) Finset.mem_univ (Pauli.measProj P (mppOutcome P i)))
 
 theorem forall_isTP_cliffLayer (g : CliffordGate Q) :
-    (cliffLayer g).Forall ev KrausFamily.IsTP := by
-  refine ⟨fun b => ?_, fun s => False.elim (s.property (by simp [cliffLayer, Layer.single]))⟩
-  rcases b with ⟨D, hD⟩
-  obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
-  exact isTP_cliff g Finset.mem_univ
+    (cliffLayer g).Forall ev KrausFamily.IsTP :=
+  Layer.forall_isTP_single (Γ := Geometry.subsets Q) _ _ (isTP_cliff g Finset.mem_univ)
 
 theorem forall_isTP_mppLayer {P : Pauli Q} (hP : P.IsHermitian) :
-    (mppLayer P).Forall ev KrausFamily.IsTP := by
-  refine ⟨fun b => ?_, fun s => False.elim (s.property (by simp [mppLayer, Layer.single]))⟩
-  rcases b with ⟨D, hD⟩
-  obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
-  exact isTP_mpp hP Finset.mem_univ
+    (mppLayer P).Forall ev KrausFamily.IsTP :=
+  Layer.forall_isTP_single (Γ := Geometry.subsets Q) _ _ (isTP_mpp hP Finset.mem_univ)
 
 end StabGate
 
@@ -2116,36 +2088,13 @@ def mppLayer (P : Pauli Q) :
 def mppOutcome (P : Pauli Q) (i : (mppLayer P).Index) : Option F2 :=
   i.1 ⟨Finset.univ, Finset.mem_singleton_self _⟩
 
-instance instUniqueCliffLayerIndex (g : CliffordGate Q) : Unique (cliffLayer g).Index where
-  default :=
-    (fun x => by
-      rcases x with ⟨D, hD⟩
-      obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
-      exact (),
-     fun s => False.elim (s.property (by simp [cliffLayer, Layer.single])))
-  uniq i := by
-    refine Prod.ext (funext fun x => ?_) (funext fun s => ?_)
-    · rcases x with ⟨D, hD⟩
-      obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
-      rfl
-    · exact False.elim (s.property (by simp [cliffLayer, Layer.single]))
+instance instUniqueCliffLayerIndex (g : CliffordGate Q) : Unique (cliffLayer g).Index :=
+  @Equiv.unique _ _ PUnit.instUnique
+    (Layer.singleIndexEquiv (Γ := Geometry.subsets Q) Finset.univ (mkCliff g))
 
 /-- Bijection between layer indices of `StabGate3.mppLayer P` and outcomes `Option F2`. -/
-def mppLayerIndexEquiv (P : Pauli Q) : (mppLayer P).Index ≃ Option F2 where
-  toFun := mppOutcome P
-  invFun o :=
-    (fun x => by
-      rcases x with ⟨D, hD⟩
-      obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
-      exact o,
-     fun s => False.elim (s.property (by simp [mppLayer, Layer.single])))
-  left_inv i := by
-    refine Prod.ext (funext fun x => ?_) (funext fun s => ?_)
-    · rcases x with ⟨D, hD⟩
-      obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
-      rfl
-    · exact False.elim (s.property (by simp [mppLayer, Layer.single]))
-  right_inv _ := rfl
+def mppLayerIndexEquiv (P : Pauli Q) : (mppLayer P).Index ≃ Option F2 :=
+  Layer.singleIndexEquiv (Γ := Geometry.subsets Q) Finset.univ (mkMpp P)
 
 @[simp] theorem mppLayerIndexEquiv_apply (P : Pauli Q) (i : (mppLayer P).Index) :
     mppLayerIndexEquiv P i = mppOutcome P i := rfl
@@ -2165,18 +2114,12 @@ def mppLayerIndexEquiv (P : Pauli Q) : (mppLayer P).Index ≃ Option F2 where
     (place_full_submatrix (LossSystem Q) Finset.mem_univ (measProj3 P (mppOutcome P i)))
 
 theorem forall_isTP_cliffLayer (g : CliffordGate Q) :
-    (cliffLayer g).Forall ev KrausFamily.IsTP := by
-  refine ⟨fun b => ?_, fun s => False.elim (s.property (by simp [cliffLayer, Layer.single]))⟩
-  rcases b with ⟨D, hD⟩
-  obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
-  exact isTP_cliff g Finset.mem_univ
+    (cliffLayer g).Forall ev KrausFamily.IsTP :=
+  Layer.forall_isTP_single (Γ := Geometry.subsets Q) _ _ (isTP_cliff g Finset.mem_univ)
 
 theorem forall_isTP_mppLayer {P : Pauli Q} (hP : P.IsHermitian) :
-    (mppLayer P).Forall ev KrausFamily.IsTP := by
-  refine ⟨fun b => ?_, fun s => False.elim (s.property (by simp [mppLayer, Layer.single]))⟩
-  rcases b with ⟨D, hD⟩
-  obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
-  exact isTP_mpp hP Finset.mem_univ
+    (mppLayer P).Forall ev KrausFamily.IsTP :=
+  Layer.forall_isTP_single (Γ := Geometry.subsets Q) _ _ (isTP_mpp hP Finset.mem_univ)
 
 end StabGate3
 

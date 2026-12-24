@@ -1746,6 +1746,7 @@ import FTQCLean.Quantum.Code.Singleton
 import FTQCLean.Quantum.Code.WeightEnumerator
 import FTQCLean.Quantum.Register.Basic
 import FTQCLean.Quantum.Register.Support
+import FTQCLean.Semantics.LayerIndex
 import FTQCLean.Semantics.CircuitBridge
 import FTQCLean.Semantics.LossSemantics
 import FTQCLean.Semantics.ParityLaw
