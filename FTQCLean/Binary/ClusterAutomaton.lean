@@ -56,11 +56,11 @@ variable {V E : Type*}
   act : V → F2
 
 /-- The other half of an edge. -/
-def flip (h : E × Bool) : E × Bool := (h.1, !h.2)
+def mirror (h : E × Bool) : E × Bool := (h.1, !h.2)
 
-@[simp] theorem flip_flip (h : E × Bool) : flip (flip h) = h := by simp [flip]
+@[simp] theorem mirror_mirror (h : E × Bool) : mirror (mirror h) = h := by simp [mirror]
 
-@[simp] theorem flip_fst (h : E × Bool) : (flip h).1 = h.1 := rfl
+@[simp] theorem mirror_fst (h : E × Bool) : (mirror h).1 = h.1 := rfl
 
 /-- A fixed rule to choose an element of a finite set. -/
 noncomputable def pick {α : Type*} (S : Finset α) : Option α :=
@@ -91,26 +91,26 @@ def links (X : Finset E) (v : V) : Finset (E × Bool) :=
 
 /-- The new label. -/
 def newLab (X : Finset E) (lab : V → ℕ) (v : V) : ℕ :=
-  (insert (base O num v) ((links ends X v).image fun h => lab (endOf ends (flip h)) + 1)).min'
+  (insert (base O num v) ((links ends X v).image fun h => lab (endOf ends (mirror h)) + 1)).min'
     (insert_nonempty _ _)
 
 /-- The new pointer. -/
 noncomputable def newPar (X : Finset E) (lab : V → ℕ) (v : V) : Option (E × Bool) :=
   if lab v = base O num v then none
-  else pick ((links ends X v).filter fun h => lab (endOf ends (flip h)) + 1 = lab v)
+  else pick ((links ends X v).filter fun h => lab (endOf ends (mirror h)) + 1 = lab v)
 
 /-- The new subtree parity. -/
 def newY (σ : V → F2) (par : V → Option (E × Bool)) (y : V → F2) (v : V) : F2 :=
   if O v then 0 else
-    σ v + ∑ h with endOf ends h = v ∧ par (endOf ends (flip h)) = some (flip h),
-      y (endOf ends (flip h))
+    σ v + ∑ h with endOf ends h = v ∧ par (endOf ends (mirror h)) = some (mirror h),
+      y (endOf ends (mirror h))
 
 /-- The new cluster parity. -/
 def newAct (par : V → Option (E × Bool)) (y act : V → F2) (v : V) : F2 :=
   if O v then 0 else
     match par v with
     | none => y v
-    | some h => act (endOf ends (flip h))
+    | some h => act (endOf ends (mirror h))
 
 /-- **One step of the automaton** on the edges `X` with the syndrome `σ`. -/
 noncomputable def comm (X : Finset E) (σ : V → F2) (s : Cell V E) : Cell V E where
@@ -129,14 +129,14 @@ theorem newLab_le_base (X : Finset E) (lab : V → ℕ) (v : V) :
     newLab ends O num X lab v ≤ base O num v := min'_le _ _ (mem_insert_self _ _)
 
 theorem newLab_le {X : Finset E} (lab : V → ℕ) {h : E × Bool} (hh : h.1 ∈ X) :
-    newLab ends O num X lab (endOf ends h) ≤ lab (endOf ends (flip h)) + 1 :=
+    newLab ends O num X lab (endOf ends h) ≤ lab (endOf ends (mirror h)) + 1 :=
   min'_le _ _ (mem_insert_of_mem (mem_image.2 ⟨h, mem_links.2 ⟨hh, rfl⟩, rfl⟩))
 
 theorem newLab_cases (X : Finset E) (lab : V → ℕ) (v : V) :
     newLab ends O num X lab v = base O num v ∨ ∃ h ∈ links ends X v,
-      newLab ends O num X lab v = lab (endOf ends (flip h)) + 1 := by
+      newLab ends O num X lab v = lab (endOf ends (mirror h)) + 1 := by
   have h := min'_mem (insert (base O num v)
-    ((links ends X v).image fun h => lab (endOf ends (flip h)) + 1)) (insert_nonempty _ _)
+    ((links ends X v).image fun h => lab (endOf ends (mirror h)) + 1)) (insert_nonempty _ _)
   rcases mem_insert.1 h with h | h
   · exact Or.inl h
   · obtain ⟨g, hg, h⟩ := mem_image.1 h
@@ -208,7 +208,7 @@ theorem dep_lt (v : V) : dep ends O num X v < Fintype.card V := by
 
 omit [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E] in
 theorem endOf_reachable {h : E × Bool} (hh : h.1 ∈ X) :
-    (LabelledCycles.graph ends X).Reachable (endOf ends h) (endOf ends (flip h)) := by
+    (LabelledCycles.graph ends X).Reachable (endOf ends h) (endOf ends (mirror h)) := by
   obtain ⟨e, b⟩ := h
   cases b
   · exact reachable_ends hh
@@ -216,24 +216,24 @@ theorem endOf_reachable {h : E × Bool} (hh : h.1 ∈ X) :
 
 omit [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E] in
 theorem exists_half_of_adj {u v : V} (h : (LabelledCycles.graph ends X).Adj u v) :
-    ∃ h : E × Bool, h.1 ∈ X ∧ endOf ends h = v ∧ endOf ends (flip h) = u := by
+    ∃ h : E × Bool, h.1 ∈ X ∧ endOf ends h = v ∧ endOf ends (mirror h) = u := by
   obtain ⟨-, e, he, h⟩ := h
   rcases Sym2.eq_iff.1 (h : s((ends e).1, (ends e).2) = s(u, v)) with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · exact ⟨(e, true), he, by simpa [endOf] using h2, by simpa [endOf, flip] using h1⟩
-  · exact ⟨(e, false), he, by simpa [endOf] using h1, by simpa [endOf, flip] using h2⟩
+  · exact ⟨(e, true), he, by simpa [endOf] using h2, by simpa [endOf, mirror] using h1⟩
+  · exact ⟨(e, false), he, by simpa [endOf] using h1, by simpa [endOf, mirror] using h2⟩
 
 omit [Fintype E] [DecidableEq V] [DecidableEq E] in
 theorem pot_le_succ {h : E × Bool} (hh : h.1 ∈ X) :
-    pot ends O num X (endOf ends h) ≤ pot ends O num X (endOf ends (flip h)) + 1 := by
-  obtain ⟨u, hu, hpot⟩ := exists_pot_eq (O := O) (num := num) (X := X) (endOf ends (flip h))
+    pot ends O num X (endOf ends h) ≤ pot ends O num X (endOf ends (mirror h)) + 1 := by
+  obtain ⟨u, hu, hpot⟩ := exists_pot_eq (O := O) (num := num) (X := X) (endOf ends (mirror h))
   have hr := (endOf_reachable (ends := ends) hh).symm
   refine (pot_le (hu.trans hr)).trans ?_
   rw [hpot, add_assoc]
   refine Nat.add_le_add_left ?_ _
-  by_cases heq : endOf ends (flip h) = endOf ends h
+  by_cases heq : endOf ends (mirror h) = endOf ends h
   · rw [heq]; exact Nat.le_succ _
   · obtain ⟨p, hp⟩ := hu.exists_walk_length_eq_dist
-    have hadj : (LabelledCycles.graph ends X).Adj (endOf ends (flip h)) (endOf ends h) := by
+    have hadj : (LabelledCycles.graph ends X).Adj (endOf ends (mirror h)) (endOf ends h) := by
       refine ⟨heq, h.1, hh, ?_⟩
       obtain ⟨e, b⟩ := h
       cases b
@@ -246,7 +246,7 @@ omit [Fintype E] [DecidableEq V] [DecidableEq E] in
 /-- A vertex that is not a root has a neighbour whose potential is smaller by one. -/
 theorem exists_pred {v : V} (hv : pot ends O num X v ≠ base O num v) :
     ∃ h : E × Bool, h.1 ∈ X ∧ endOf ends h = v ∧
-      pot ends O num X (endOf ends (flip h)) + 1 = pot ends O num X v := by
+      pot ends O num X (endOf ends (mirror h)) + 1 = pot ends O num X v := by
   obtain ⟨u, hu, hpot⟩ := exists_pot_eq (ends := ends) (O := O) (num := num) (X := X) v
   obtain ⟨p, hp⟩ := hu.symm.exists_walk_length_eq_dist
   cases p with
@@ -343,7 +343,7 @@ noncomputable def tpar : V → Option (E × Bool) := newPar ends O num X (pot en
 
 theorem tpar_some {v : V} {h : E × Bool} (hh : tpar ends O num X v = some h) :
     h.1 ∈ X ∧ endOf ends h = v ∧
-      pot ends O num X (endOf ends (flip h)) + 1 = pot ends O num X v := by
+      pot ends O num X (endOf ends (mirror h)) + 1 = pot ends O num X v := by
   unfold tpar newPar at hh
   split_ifs at hh with hb
   obtain ⟨h1, h2⟩ := mem_filter.1 (pick_mem hh)
@@ -391,7 +391,7 @@ theorem iterate_comm_eq {R : ℕ} (hR : ∀ v, dep ends O num X v ≤ R) {s s' :
       · refine congrArg _ (sum_congr rfl fun h hh => ih _ ?_)
         obtain ⟨-, h1, h2⟩ := mem_filter.1 hh
         have h3 := dep_of_succ (tpar_some h2).2.2
-        rw [flip_flip, h1] at h3
+        rw [mirror_mirror, h1] at h3
         omega
   have hact : ∀ j v, dep ends O num X v < j →
       (f^[2 * R + 3 + j] s).act v = (f^[2 * R + 3 + j] s').act v := by
@@ -453,8 +453,8 @@ theorem fix_par : (fix ends O num X σ).par = tpar ends O num X := by
   rw [fix_lab]; rfl
 
 theorem fix_y {v : V} (hv : ¬ O v) : (fix ends O num X σ).y v =
-    σ v + ∑ h with endOf ends h = v ∧ tpar ends O num X (endOf ends (flip h)) = some (flip h),
-      (fix ends O num X σ).y (endOf ends (flip h)) := by
+    σ v + ∑ h with endOf ends h = v ∧ tpar ends O num X (endOf ends (mirror h)) = some (mirror h),
+      (fix ends O num X σ).y (endOf ends (mirror h)) := by
   conv_lhs => rw [← comm_fix]
   change newY ends O σ (fix ends O num X σ).par _ v = _
   rw [newY, ite_eq_right hv, fix_par]
@@ -469,7 +469,7 @@ theorem fix_act_none {v : V} (hv : ¬ O v) (h : tpar ends O num X v = none) :
   rw [newAct, ite_eq_right hv, fix_par, h]
 
 theorem fix_act_some {v : V} (hv : ¬ O v) {h : E × Bool} (hh : tpar ends O num X v = some h) :
-    (fix ends O num X σ).act v = (fix ends O num X σ).act (endOf ends (flip h)) := by
+    (fix ends O num X σ).act v = (fix ends O num X σ).act (endOf ends (mirror h)) := by
   conv_lhs => rw [← comm_fix]
   change newAct ends O (fix ends O num X σ).par _ _ v = _
   rw [newAct, ite_eq_right hv, fix_par, hh]
@@ -505,10 +505,10 @@ theorem corr_fix_mem : corr ends (fix ends O num X σ) ∈ supp (tree ends O num
 omit [Fintype V] [Fintype E] [DecidableEq E] in
 theorem mark_eq (h : E × Bool) (v : V) :
     EndpointPairing.mark (ends h.1).1 (ends h.1).2 v =
-      (if endOf ends h = v then 1 else 0) + if endOf ends (flip h) = v then 1 else 0 := by
+      (if endOf ends h = v then 1 else 0) + if endOf ends (mirror h) = v then 1 else 0 := by
   obtain ⟨e, b⟩ := h
   cases b <;>
-    simp [EndpointPairing.mark, Pi.single_apply, endOf, flip, eq_comm, add_comm]
+    simp [EndpointPairing.mark, Pi.single_apply, endOf, mirror, eq_comm, add_comm]
 
 /-- **The boundary of the correction** is the syndrome, up to the parity bits of the roots. -/
 theorem relBd_corr {v : V} (hv : ¬ O v) : relBd ends O (corr ends (fix ends O num X σ)) v =
@@ -519,7 +519,7 @@ theorem relBd_corr {v : V} (hv : ¬ O v) : relBd ends O (corr ends (fix ends O n
   have h1 : ∑ e, corr ends f e * EndpointPairing.mark (ends e).1 (ends e).2 v =
       ∑ h : E × Bool, (if tpar ends O num X (endOf ends h) = some h then f.y (endOf ends h)
         else 0) * ((if endOf ends h = v then 1 else 0) +
-          if endOf ends (flip h) = v then 1 else 0) := by
+          if endOf ends (mirror h) = v then 1 else 0) := by
     rw [Fintype.sum_prod_type]
     refine sum_congr rfl fun e _ => ?_
     rw [corr, sum_mul]
@@ -546,18 +546,18 @@ theorem relBd_corr {v : V} (hv : ¬ O v) : relBd ends O (corr ends (fix ends O n
         · rw [h1, hp] at h2; exact absurd (Option.some.inj h2).symm hne
         · rfl
         · rfl
-  have h3 : ∑ h : E × Bool, (if endOf ends (flip h) = v then
+  have h3 : ∑ h : E × Bool, (if endOf ends (mirror h) = v then
       (if tpar ends O num X (endOf ends h) = some h then f.y (endOf ends h) else 0) else 0) =
-      ∑ h with endOf ends h = v ∧ tpar ends O num X (endOf ends (flip h)) = some (flip h),
-        f.y (endOf ends (flip h)) := by
+      ∑ h with endOf ends h = v ∧ tpar ends O num X (endOf ends (mirror h)) = some (mirror h),
+        f.y (endOf ends (mirror h)) := by
     rw [sum_filter]
-    refine Fintype.sum_equiv ⟨flip, flip, flip_flip, flip_flip⟩ _ _ fun h => ?_
-    simp only [Equiv.coe_fn_mk, flip_flip, ite_and]
+    refine Fintype.sum_equiv ⟨mirror, mirror, mirror_mirror, mirror_mirror⟩ _ _ fun h => ?_
+    simp only [Equiv.coe_fn_mk, mirror_mirror, ite_and]
   have h4 := fix_y (ends := ends) (O := O) (num := num) (X := X) (σ := σ) hv
   rw [← hf] at h4
   rw [h2, h3]
-  set S := ∑ h with endOf ends h = v ∧ tpar ends O num X (endOf ends (flip h)) = some (flip h),
-        f.y (endOf ends (flip h))
+  set S := ∑ h with endOf ends h = v ∧ tpar ends O num X (endOf ends (mirror h)) = some (mirror h),
+        f.y (endOf ends (mirror h))
   have h5 : S = f.y v + σ v := by rw [h4, add_comm (σ v), add_assoc, F2.add_self, add_zero]
   rw [h5]
   split_ifs
@@ -583,7 +583,7 @@ theorem isForest_tree : IsForest ends O (tree ends O num X) := by
   have h0 := congrFun hbd v
   rw [relBd_apply, ite_eq_right hvO, sum_eq_single_of_mem h.1 (mem_univ _) fun e _ hne' => ?_] at h0
   · refine hwh ?_
-    have hv' : endOf ends (flip h) ≠ v := fun h' => by rw [h'] at hpot; omega
+    have hv' : endOf ends (mirror h) ≠ v := fun h' => by rw [h'] at hpot; omega
     rwa [mark_eq h v, ite_eq_left hhv, ite_eq_right hv', add_zero, mul_one] at h0
   · -- any other edge at `v` is the tree edge of a neighbour of larger potential
     by_contra hprod
@@ -597,7 +597,7 @@ theorem isForest_tree : IsForest ends O (tree ends O num X) := by
     by_cases h3 : endOf ends (e, b) = v
     · rw [h3, hh] at hb
       exact hne' (congrArg Prod.fst (Option.some.inj hb)).symm
-    · by_cases h4 : endOf ends (flip (e, b)) = v
+    · by_cases h4 : endOf ends (mirror (e, b)) = v
       · have := hmax _ (mem_filter.2 ⟨mem_univ _, _, hb, hwe⟩)
         rw [h4] at h2
         omega
@@ -666,7 +666,7 @@ theorem fix_act_iff (hnum : Function.Injective num) (v : V) :
     | some h =>
       obtain ⟨hX, hv, hpot⟩ := tpar_some hp
       rw [fix_act_some hO hp, ih _ (by omega) _ rfl]
-      have h1 : endOf ends (flip h) ∈ cluster ends X v :=
+      have h1 : endOf ends (mirror h) ∈ cluster ends X v :=
         mem_cluster.2 (hv ▸ endOf_reachable hX)
       rw [cluster_eq_of_mem h1]
 
