@@ -292,7 +292,10 @@ import FTQCLean.FT.AharonovBenOr.Computation.Code.FaultSpan
 import FTQCLean.FT.AharonovBenOr.Computation.Code.GateSpread
 import FTQCLean.FT.AharonovBenOr.Computation.Code.LargerSpread
 import FTQCLean.FT.AharonovBenOr.Computation.Code.Marginals
+import FTQCLean.FT.AharonovBenOr.Computation.Code.ProgramFault
+import FTQCLean.FT.AharonovBenOr.Computation.Code.SingleFault
 import FTQCLean.FT.AharonovBenOr.Computation.Code.Threshold
+import FTQCLean.FT.AharonovBenOr.Computation.Code.UnitSpread
 import FTQCLean.FT.AharonovBenOr.Computation.Coding.OpenCompiler
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.Decoder
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.OneLevel
@@ -327,6 +330,11 @@ import FTQCLean.FT.AharonovBenOr.Computation.DigitPress.Compiler
 import FTQCLean.FT.AharonovBenOr.Computation.DigitPress.Files
 import FTQCLean.FT.AharonovBenOr.Computation.Digits.Comparison
 import FTQCLean.FT.AharonovBenOr.Computation.Digits.Threshold
+import FTQCLean.FT.AharonovBenOr.Computation.Direct.Decoder
+import FTQCLean.FT.AharonovBenOr.Computation.Direct.Feed
+import FTQCLean.FT.AharonovBenOr.Computation.Direct.Programs
+import FTQCLean.FT.AharonovBenOr.Computation.Direct.Restore
+import FTQCLean.FT.AharonovBenOr.Computation.Direct.Sources
 import FTQCLean.FT.AharonovBenOr.Computation.Exposure.Threshold
 import FTQCLean.FT.AharonovBenOr.Computation.Input.NoiseExpansion
 import FTQCLean.FT.AharonovBenOr.Computation.Input.Response
