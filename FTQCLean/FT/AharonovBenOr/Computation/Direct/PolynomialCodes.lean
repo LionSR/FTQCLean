@@ -11,13 +11,16 @@ import FTQCLean.FT.AharonovBenOr.Computation.Direct.LoadLetter
 # The polynomial codes are computation codes of spread one
 
 The polynomial codes of Aharonov and Ben-Or, Section 5, with `3d + 1` sites are computation codes in
-the sense of their Definition 20, for `q` errors with `4q ≤ d` and with spread one, over a finite
-universal set of gates on five sites.
+the sense of their Definition 20, for `q` errors with `2q ≤ d` and with spread one, over a finite
+universal set of gates on five sites. The distance of the code is `d + 1`, so no larger `q` is
+possible.
 
 The spread is bounded for all faults together, as in `Spread`. For `q ≥ 2` we do not prove the
 printed condition of Definition 17, which adds the faults one at a time. For `q = 1` it is proved in
 `polynomialUnitCode_stepwise`. The procedures are not those of the paper: each of them is protected
-by a concatenated code over thirteen sites that is used only inside the procedure.
+by a concatenated code over thirteen sites that is used only inside the procedure. The thirteen
+sites are the reason for the hypothesis that the field has more than thirteen elements. It
+follows from `2q ≤ d` for `q > 0`, except in the fields of 11 and 13 elements.
 -/
 
 open Matrix Finset
@@ -30,12 +33,23 @@ noncomputable section
 
 variable {p : ℕ} [Fact p.Prime] {I : Type} [Fintype I] [DecidableEq I] (f : PolynomialFrame I p)
 
+/-- Without faults the recovery circuit corrects as many errors as the distance of the code allows.
+It does not depend on the error budget of the frame. -/
+theorem recoverBlock_corrects_all [Nonempty I] (hd : 0 < f.degree) {q : ℕ}
+    (hq : 2 * q ≤ f.degree) : Corrects (polynomialCode f hd) q (recoverBlock f) := by
+  refine Corrects.transfer (u := recovery f) (corrects_of_sector fun i T ht => ?_)
+    ((physical_exact p).script_ideal _)
+  obtain ⟨z, hz⟩ := f.sector_zero (f.repair_sector (n := 0) hq (Nat.zero_le 1)
+    (recovery_act f (ideal_branch _ i)) ((sector_iff f hd _ T).mp ht))
+  exact ⟨z, output_injective ((output_mul _ T).trans (hz.trans
+    (congrArg (z • ·) (embed_block f hd).symm)))⟩
+
 /-- The circuits of a polynomial code: recovery, encoding, decoding and copying of a letter. -/
-def polynomialCircuits [Nonempty I] (hd : 0 < f.degree) (hk : 0 < f.budget) :
-    BlockCircuits (hardware p) (polynomialCode f hd) f.budget where
+def polynomialCircuits [Nonempty I] (hd : 0 < f.degree) {q : ℕ} (hq : 2 * q ≤ f.degree) :
+    BlockCircuits (hardware p) (polynomialCode f hd) q where
   recovery := recoverBlock f
   recovery_timed := recoverBlock_timed f
-  corrects := recoverBlock_corrects f hd hk
+  corrects := recoverBlock_corrects_all f hd hq
   range := recoverBlock_range f hd
   load := loadBlock f
   load_timed := loadBlock_timed f
@@ -63,25 +77,14 @@ def segment (d k : ℕ) (hk : 4 * k ≤ d) (hp : 3 * d + 1 < p) :
   budget := k
   room := hk
 
-omit [DecidableEq I] in
-/-- A polynomial code that corrects an error needs more than thirteen letters. -/
-theorem thirteen_lt (hk : 0 < f.budget) : 13 < p := by
-  have h : Fintype.card I ≤ (univ.erase (0 : ZMod p)).card :=
-    card_le_card_of_injOn f.points (fun i _ => mem_coe.mpr (mem_erase.mpr ⟨f.nz i, mem_univ _⟩))
-      f.inj.injOn
-  rw [f.length, card_erase_of_mem (mem_univ _), card_univ, ZMod.card] at h
-  have := f.room
-  omega
-
-/-- **Definition 20 of Aharonov and Ben-Or for the polynomial codes**, with the number of errors
-of the frame and spread one. -/
-def polynomialComputationCode (hd : 0 < f.degree) (hk : 0 < f.budget) :
-    Definition20 (alphabet (primeSetUp p)) (primeSetUp p) (positionsOf I) f.budget 1 :=
-  have hp := thirteen_lt f hk
+/-- **Definition 20 of Aharonov and Ben-Or for the polynomial codes**, with `q` errors for every
+`q ≤ d / 2` and spread one. -/
+def polynomialComputationCode (hp : 13 < p) (hd : 0 < f.degree) {q : ℕ} (hq : 2 * q ≤ f.degree) :
+    Definition20 (alphabet (primeSetUp p)) (primeSetUp p) (positionsOf I) q 1 :=
   have : Nonempty I := Fintype.card_pos_iff.mp (by rw [f.length]; omega)
   let s : PolynomialFrame (Fin 13) p := segment 4 1 le_rfl hp
-  shieldedCode (r := f.budget) (primeSetUp_valid (by omega)) primeSetUp_letters
-    (polynomialCircuits f hd hk) (polynomialCircuits s four_pos one_pos)
+  shieldedCode (r := q) (primeSetUp_valid (by omega)) primeSetUp_letters
+    (polynomialCircuits f hd hq) (polynomialCircuits s four_pos (by change 2 * 1 ≤ 4; decide))
     (hardwareBook_rule s four_pos one_pos rfl)
     (hardwareBook_schedule s four_pos one_pos rfl) (fresh_timed p)
     (fun M => by
@@ -94,16 +97,20 @@ def polynomialComputationCode (hd : 0 < f.degree) (hk : 0 < f.budget) :
     ((Nat.lt_succ_self _).trans Nat.lt_two_pow_self)
 
 /-- The code of `polynomialComputationCode` is the polynomial code. -/
-theorem polynomialComputationCode_code (hd : 0 < f.degree) (hk : 0 < f.budget) :
-    (polynomialComputationCode f hd hk).code = polynomialCode f hd := rfl
+theorem polynomialComputationCode_code (hp : 13 < p) (hd : 0 < f.degree) {q : ℕ}
+    (hq : 2 * q ≤ f.degree) :
+    (polynomialComputationCode f hp hd hq).code = polynomialCode f hd := rfl
 
-/-- For every `q > 0` some polynomial code is a computation code for `q` errors with spread one. -/
-theorem exists_spread_one {q : ℕ} (hq : 0 < q) : ∃ (p : ℕ) (_ : Fact p.Prime) (S : Ports),
-    Nonempty (Definition20 (alphabet (primeSetUp p)) (primeSetUp p) S q 1) := by
-  obtain ⟨p, hp, hprime⟩ := Nat.exists_infinite_primes (3 * (4 * q) + 2)
+/-- For every `q > 0` some polynomial code with `6q + 1` sites is a computation code for `q` errors
+with spread one. -/
+theorem exists_spread_one {q : ℕ} (hq : 0 < q) : ∃ (p : ℕ) (_ : Fact p.Prime),
+    Nonempty (Definition20 (alphabet (primeSetUp p)) (primeSetUp p)
+      (positionsOf (Fin (3 * (2 * q) + 1))) q 1) := by
+  obtain ⟨p, hp, hprime⟩ := Nat.exists_infinite_primes (3 * (2 * q) + 14)
   have : Fact p.Prime := ⟨hprime⟩
-  let f := segment (4 * q) q le_rfl (Nat.lt_of_succ_le hp)
-  exact ⟨p, this, _, ⟨polynomialComputationCode f (Nat.mul_pos four_pos hq) hq⟩⟩
+  let f : PolynomialFrame (Fin (3 * (2 * q) + 1)) p :=
+    segment (2 * q) 0 (Nat.zero_le _) (by omega)
+  exact ⟨p, this, ⟨polynomialComputationCode f (by omega) (Nat.mul_pos two_pos hq) le_rfl⟩⟩
 
 end
 

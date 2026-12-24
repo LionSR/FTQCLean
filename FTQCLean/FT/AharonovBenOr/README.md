@@ -147,7 +147,7 @@ Lemmas 2 to 13 are Lemmas 1 to 12. All names start with `FTQCLean.AharonovBenOr`
 | Theorem 11 | `theorem11` in `Gates/CSS/Universality` | |
 | Theorems 12, 13 | `theorem12`, `theorem13` in `Computation/Code/Threshold` | for any supplied code of Definition 20 |
 | Definitions 17, 20 | `StepwiseSpread`, `Spread`, `Definition20`, `Definition20.Stepwise` in `Computation/Code/Definition` | `Definition20` bounds the damage of all faults together. The printed clauses, one fault at a time, are `Stepwise`; they imply the others |
-| Polynomial codes as computation codes | `polynomialComputationCode` in `Computation/Direct/PolynomialCodes`; `polynomialUnitCode_stepwise` in `Computation/Direct/UnitCode` | `3d + 1` sites, `q ≤ d/4` errors, spread one; the printed clauses for `q = 1` only. The procedures are not the printed ones |
+| Polynomial codes as computation codes | `polynomialComputationCode` in `Computation/Direct/PolynomialCodes`; `polynomialUnitCode_stepwise` in `Computation/Direct/UnitCode` | `3d + 1` sites, `q ≤ d/2` errors (all that the distance allows), spread one, more than 13 letters; the printed clauses for `q = 1` only. The procedures are not the printed ones |
 | Theorem 14 | `theorem14` in `Computation/Concatenation/Threshold` | no code among the hypotheses |
 | Theorem 15 | `theorem15` in `Lattice/Main` | |
 | Lemma 1 | `lemma_one` in `Gadget/Rectangle/FieldGates` | |
@@ -166,6 +166,6 @@ Lemmas 2 to 13 are Lemmas 1 to 12. All names start with `FTQCLean.AharonovBenOr`
   than one error. `polynomialComputationCode` proves the bound for all faults together, which is
   what Theorems 12 and 13 use: `docs/paper-gaps/abo08_computation_spread.tex`.
 - That the procedures of the paper for its own codes have spread one. The procedures here are others.
-- Definition 20 for the polynomial codes with more than `d/4` errors, and for the CSS codes of
-  Section 4.
+- Definition 20 for the polynomial codes over the fields of 11 and 13 elements that correct one error,
+  and for the CSS codes of Section 4.
 - The schedule of Section 7.2 as printed. The procedures here have other depths and constants.
