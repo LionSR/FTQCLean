@@ -44,7 +44,7 @@
 2. **AGP 的阈值 2.73×10⁻⁵**（quant-ph/0504218 定理 3）。现有的最好值是 CSS 线路的 1/206985（`CSSTower.SemMal.towerQ_born_toleratesRate_sem`）。完成：Lean 检查有害故障对的计数，并得到该定理。
 3. **量子 Tanner 码的扩展图**。Cayley 图的存在仍是假设（`QuantumTannerExpanders`）。完成：常数开销定理不再有关于图的假设。
 4. **`dist_spread`**。从带横向门的线路证明有效距离，使 C1 不再有条件。
-5. **常数开销与工厂**。对一个码块上的隐形传态门，`ConstantOverheadTeleport.teleported_family_factory` 已经证明：每个辅助态由 O(log(N/η)) 次尝试的工厂供给时，N 个门的失败概率不超过 η。`ConstantOverheadTeleport.regRun_eq` 把计算的正确性推广到多码块的寄存器：门作用在任选的几块上，其余码块可以与它们纠缠，前提是每一步都解码成功。`ConstantOverheadProtocol.constant_overhead_teleported` 再把它与带噪声的存储合起来：等待中的码块用上一次隐形传态以来的全部综合征解码，失败概率有界，因此不再需要 `ConstantOverheadCircuit.constant_overhead_with_factories` 的可靠性假设。`ConstantOverheadProtocol.constant_overhead_teleported_output` 再加上最终读出，得到输出分布的定理。还缺两部分：证明无噪声的提取线路确实测量稳定子，以及一个具体的工厂线路。
+5. **常数开销与工厂**。对一个码块上的隐形传态门，`ConstantOverheadTeleport.teleported_family_factory` 已经证明：每个辅助态由 O(log(N/η)) 次尝试的工厂供给时，N 个门的失败概率不超过 η。`ConstantOverheadTeleport.regRun_eq` 把计算的正确性推广到多码块的寄存器：门作用在任选的几块上，其余码块可以与它们纠缠，前提是每一步都解码成功。`ConstantOverheadProtocol.constant_overhead_teleported` 再把它与带噪声的存储合起来：等待中的码块用上一次隐形传态以来的全部综合征解码，失败概率有界，因此不再需要 `ConstantOverheadCircuit.constant_overhead_with_factories` 的可靠性假设。`ConstantOverheadProtocol.constant_overhead_teleported_output` 再加上最终读出，得到输出分布的定理。`ConstantOverheadProtocol.constant_overhead_circuit_output` 把每一轮综合征提取换成真实的线路（辅助比特、CNOT、泡利错误、测量），并由线路推出原来的错误模型；门的次序要满足 `ExtractionSchedule.IsMeasuringCSS`，深度 2·max(r, c) 时总能做到。还缺一个具体的工厂线路。
 6. **一般 t 的塔**（议题 #166）。现在只有 t = 1 的 Steane 码和 t = 2 的 [[25,1,5]] Bacon–Shor 码。
 7. **蒸馏一轮的晶格手术实现**，去掉 `SurfaceComputation.universal_surgery_threshold_grown` 的假设。
 8. **对数长度的合成**（Gottesman 定理 15.2）。缺范数方程的解的存在性 `CliffordTExact.NormEquationHyp`，这是数论问题。
