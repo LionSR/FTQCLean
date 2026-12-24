@@ -27,8 +27,9 @@ This file joins the parts of Gottesman's constant-overhead theorem (`arXiv:1310.
 * `decodes_of_not_runFail`, `regRun_of_not_runFail`: if no window fails, every teleportation
   decodes, and the register is in the ideal state up to a scalar and a Pauli error.
 * `constant_overhead_teleported`: **constant overhead**, for every `CSSLDPCFamily` with codes
-  (`IsCodeOf`), at the block size of `exists_block_size`. Soundness of the teleported gates and the decoding of the waiting blocks are proved,
-  not assumed. `isCodeOf_hgp`: the theorem applies to the hypergraph-product codes.
+  (`IsCodeOf`), at the block size of `exists_block_size`. Soundness of the teleported gates and the
+  decoding of the waiting blocks are proved, not assumed. `isCodeOf_hgp`: the theorem applies to
+  the hypergraph-product codes.
 
 ## Restrictions
 
