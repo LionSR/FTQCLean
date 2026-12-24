@@ -15,7 +15,7 @@ identities on hidden blocks, and elimination of any number of levels.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -286,7 +286,7 @@ theorem Corrects.compress (hc : Corrects c q v) (hk : ρ ≤ q)
     (hp : P.LocalRule (cut c ρ) k) (x : Q) (ha : ∀ j, Labels.Sparse k (a j))
     (hl : L ∈ (P.compile r u).response (flatten m r a)) :
     (repeatedEncode c r A).adjoint.map.comp (L.comp (repeatedRead c v r B).adjoint.map) ∈
-      LevelReduction.cross (u.path (fun _ => false)) := by
+      Network.cross (u.path (fun _ => false)) := by
   refine cross_enclose _ _ ?_ ((Net.response_le _ _) hl)
   intro M hm i j
   have he : (fun y => Labels.bad k (a y)) = (fun _ => false) := funext ha
@@ -453,4 +453,4 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

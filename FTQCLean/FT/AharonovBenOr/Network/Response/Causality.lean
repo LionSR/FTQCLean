@@ -18,7 +18,7 @@ past does not depend on the way the network is cut into time steps.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -229,4 +229,4 @@ theorem Rows.operate_avoids {h : J → Bool} (t : Rows G J A B) (d : t.Noise h)
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

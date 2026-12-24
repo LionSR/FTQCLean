@@ -17,7 +17,7 @@ open Matrix Finset
 
 namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
 
 noncomputable section
 
@@ -43,7 +43,7 @@ theorem polynomial_bounded (p : ℕ) [Fact p.Prime] :
   · change 0 < max (Fintype.card (Option Unit)) (Fintype.card (Option Unit))
     decide
   change 0 < max (Fintype.card (Extra.input g)) (Fintype.card (Extra.output g))
-  have h₁ : 0 < Fintype.card LevelReduction.one := by decide
+  have h₁ : 0 < Fintype.card Network.one := by decide
   have h₃ : 0 < Fintype.card three := by decide
   cases g
   · exact lt_max_of_lt_left h₁
@@ -76,7 +76,7 @@ theorem universal_field (T : Target.SetUp (fieldPorts 17)) (h : T.Valid) :
       ∀ (J : Type) (A B : Ports) [Nonempty A] [Nonempty B] (u : Net K J A B),
       u.Timed → ∀ ε : ℝ, 0 < ε →
       ∃ (r : ℕ) (I : Ports) (z : Net (Target.alphabet T) I
-        (LevelReduction.region Sites r A) (LevelReduction.region Sites r B)),
+        (Network.region Sites r A) (Network.region Sites r B)),
         Entrance.Compiled u z (Entrance.repetition Sites r) (sourceDecoder.ballot r B)
           w d (Fintype.card Sites) Count Period Storage
           1 Y.slots Y.ticks Y.width Y.threshold ε := by
@@ -133,8 +133,8 @@ theorem universal_registers {T F : Ports} [Nonempty F]
       ∀ (J : Type) (A B : Ports) [Nonempty A] [Nonempty B] (u : Net K J A B),
       u.Timed → ∀ ε : ℝ, 0 < ε →
       ∃ (r : ℕ) (I : Ports) (z : Net (Target.alphabet W) I
-        (grid (LevelReduction.region Sites r (grid A E)) F)
-        (grid (LevelReduction.region Sites r (grid B E)) F)),
+        (grid (Network.region Sites r (grid A E)) F)
+        (grid (Network.region Sites r (grid B E)) F)),
         Entrance.Compiled u z (g.load ∘ Entrance.repetition Sites r ∘ a.load)
           (a.read ∘ sourceDecoder.ballot r (grid B E) ∘ g.read)
           w d (Fintype.card Sites) Count Period Storage
@@ -200,11 +200,11 @@ theorem theorem14_finite {T : Ports} (W : Target.SetUp T) (hw : W.Valid) :
       ∀ (J : Type) (A B : Ports) [Nonempty A] [Nonempty B] (u : Net K J A B),
       u.Timed → ∀ ε : ℝ, 0 < ε →
       ∃ (r : ℕ) (I : Ports) (z : Net (Target.alphabet W) I
-        (grid (LevelReduction.region Sites r (grid A X)) Q₁)
-        (grid (LevelReduction.region Sites r (grid B X)) Q₁)),
+        (grid (Network.region Sites r (grid A X)) Q₁)
+        (grid (Network.region Sites r (grid B X)) Q₁)),
         z.Numbered ∧ z.Timed ∧ C.Holds u z u.space ε ∧
-        ∀ (x : LevelReduction.Wire A X) (O : Type) [Fintype O] [DecidableEq O]
-          (f : LevelReduction.Wire B X → O),
+        ∀ (x : Network.Wire A X) (O : Type) [Fintype O] [DecidableEq O]
+          (f : Network.Wire B X → O),
           z.LocalOutput (g.load (Entrance.repetition Sites r (a.load x)))
             (f ∘ a.read ∘ sourceDecoder.ballot r (grid B X) ∘ g.read)
             (Entrance.expected u x f) q (ε / 2) := by
@@ -246,7 +246,7 @@ abbrev five : Ports := Ports.of (Fin 5)
 
 def digit (x : Bool) : ZMod 17 := if x then 1 else 0
 
-def liftBit : Adapter bit (words LevelReduction.one (fieldPorts 17)) where
+def liftBit : Adapter bit (words Network.one (fieldPorts 17)) where
   embed := ⟨fun x _ => digit x, by
     intro x y h
     have e := congrFun h ()
@@ -309,10 +309,10 @@ copies of each input bit. Every supplied letter is an ordinary bit.
 section
 
 local notation "Sites" => positionsOf (Fin 13)
-local notation "U" => LevelReduction.one
+local notation "U" => Network.one
 
 def bundle (r : ℕ) (A : Ports) : Ports :=
-  grid (LevelReduction.region Sites r (grid A U)) five
+  grid (Network.region Sites r (grid A U)) five
 
 theorem bundle_card (r : ℕ) (A : Ports) :
     Fintype.card (bundle r A) = Fintype.card A * (13 ^ r * 5) := by
@@ -320,15 +320,15 @@ theorem bundle_card (r : ℕ) (A : Ports) :
     show Fintype.card U = 1 by decide, show Fintype.card five = 5 by decide,
     show Fintype.card Sites = 13 by decide, Nat.mul_one, Nat.mul_assoc]
 
-def supply (r : ℕ) {A : Ports} (x : LevelReduction.Wire A bit) :
-    LevelReduction.Wire (bundle r A) bit :=
+def supply (r : ℕ) {A : Ports} (x : Network.Wire A bit) :
+    Network.Wire (bundle r A) bit :=
   Entrance.duplicate (Entrance.repetition Sites r (Entrance.duplicate (S := U) x))
 
 def tallyBits (r : ℕ) (B : Ports) :
-    LevelReduction.Wire (bundle r B) bit → LevelReduction.Wire B bit :=
+    Network.Wire (bundle r B) bit → Network.Wire B bit :=
   liftBit.read ∘ sourceDecoder.ballot r (grid B U) ∘ panel.read
 
-theorem digit_repetition (r : ℕ) {A : Ports} (x : LevelReduction.Wire A bit) :
+theorem digit_repetition (r : ℕ) {A : Ports} (x : Network.Wire A bit) :
     Entrance.repetition Sites r (Q := fieldPorts 17) (digit ∘ x) =
       digit ∘ Entrance.repetition Sites r x := by
   induction r generalizing A with
@@ -339,7 +339,7 @@ theorem supply_eq (r : ℕ) (A : Ports) :
     (panel.load ∘ Entrance.repetition Sites r ∘ liftBit.load) =
       supply (A := A) r := by
   funext x i
-  let y : LevelReduction.Wire (grid A U) bit := Entrance.duplicate x
+  let y : Network.Wire (grid A U) bit := Entrance.duplicate x
   change bitPattern (Entrance.repetition Sites r (Q := fieldPorts 17) (digit ∘ y) i.1) i.2 =
     Entrance.repetition Sites r y i.1
   rw [digit_repetition]
@@ -379,7 +379,7 @@ local notation "Count" => frame.boundarySlots positive radius Thirteen.single
 local notation "Period" => Entrance.cycleTime sourceLoader sourceDecoder frame.machineTime
 local notation "Storage" => Entrance.workspace sourceLoader sourceDecoder synchronized.capacity
 
-local instance dx26one : Nonempty LevelReduction.one.Carrier :=
+local instance dx26one : Nonempty Network.one.Carrier :=
   inferInstanceAs (Nonempty Unit)
 
 local instance dx26five : Nonempty five.Carrier := inferInstanceAs (Nonempty (Fin 5))
@@ -395,11 +395,11 @@ theorem universal_qubits (W : Target.SetUp bit) (h : W.Valid) :
           w d 13 Count Period Storage 5 Y.slots Y.ticks (5 * Y.width) Y.threshold ε := by
   obtain ⟨Y, hy, hall⟩ := universal_registers W h panel
   refine ⟨Y, hy, fun b => ?_⟩
-  obtain ⟨w, d, hw, hs⟩ := hall bit LevelReduction.one liftBit b
+  obtain ⟨w, d, hw, hs⟩ := hall bit Network.one liftBit b
   refine ⟨w, d, hw, ?_⟩
   intro K hk J A B _ _ u ht ε he
   obtain ⟨r, I, z, hz⟩ := hs K hk J A B u ht ε he
-  rw [supply_eq, show Fintype.card LevelReduction.one = 1 by decide,
+  rw [supply_eq, show Fintype.card Network.one = 1 by decide,
     show Fintype.card five = 5 by decide, show Fintype.card Sites = 13 by decide,
     Nat.one_mul, Nat.one_mul] at hz
   exact ⟨r, I, z, hz⟩
@@ -438,8 +438,8 @@ theorem theorem14_mixed (W : Target.SetUp bit) (hw : W.Valid) :
       u.Timed → ∀ ε : ℝ, 0 < ε →
       ∃ (r : ℕ) (I : Ports) (z : Net (Target.alphabet W) I (bundle r A) (bundle r B)),
         z.Numbered ∧ z.Timed ∧ C.Holds u z u.space ε ∧
-        ∀ (x : LevelReduction.Wire A bit) (O : Type) [Fintype O] [DecidableEq O]
-          (f : LevelReduction.Wire B bit → O),
+        ∀ (x : Network.Wire A bit) (O : Type) [Fintype O] [DecidableEq O]
+          (f : Network.Wire B bit → O),
           z.LocalOutput (supply r x) (f ∘ tallyBits r B) (Entrance.expected u x f) q (ε / 2) := by
   obtain ⟨Y, hy, hs⟩ := universal_qubits W hw
   refine ⟨Y.threshold, hy, fun b => ?_⟩
@@ -455,8 +455,8 @@ theorem theorem14_qubits (K W : Target.SetUp bit) (hk : K.Valid) (hw : W.Valid) 
       ∀ ε : ℝ, 0 < ε →
       ∃ (r : ℕ) (I : Ports) (z : Net (Target.alphabet W) I (bundle r A) (bundle r B)),
         z.Numbered ∧ z.Timed ∧ C.Holds u z (Fintype.card A) ε ∧
-        ∀ (x : LevelReduction.Wire A bit) (O : Type) [Fintype O] [DecidableEq O]
-          (f : LevelReduction.Wire B bit → O),
+        ∀ (x : Network.Wire A bit) (O : Type) [Fintype O] [DecidableEq O]
+          (f : Network.Wire B bit → O),
         ∀ η : ℝ, 0 ≤ η → η < q →
         ∀ d : PostGate (Target.alphabet W) I, d.Within η →
           let out := z.noisy d.after (Entrance.density (supply r x)) (f ∘ tallyBits r B)

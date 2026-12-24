@@ -31,7 +31,7 @@ variable {S : Set (Matrix.unitaryGroup E ℂ)} {e : Fin d ≃ E}
     {g : Fin m → Matrix.specialUnitaryGroup (Fin d) ℂ} {q : Data (Fin m) d}
     {A : Fin m → Matrix.unitaryGroup E ℂ} {on : Fin m → Bool}
 
-open Turing BitTime LevelReduction
+open Turing BitTime Network
 
 -- All natural matrix registers use the binary encoding.
 example (j : ℕ) : (binary (2 ^ j)).length = 4 * (j + 1) + 1 := by

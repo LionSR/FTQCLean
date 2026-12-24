@@ -18,7 +18,7 @@ statement among the hypotheses. The simulating circuit uses any universal gate s
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -92,4 +92,4 @@ end Lattice
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

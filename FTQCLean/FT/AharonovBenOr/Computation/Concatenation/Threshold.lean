@@ -18,7 +18,7 @@ hypotheses. The code comes from the concatenated polynomial code.
 
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -98,4 +98,4 @@ theorem theorem14_programs {Y : SetUp T} (hw : Y.Valid) :
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

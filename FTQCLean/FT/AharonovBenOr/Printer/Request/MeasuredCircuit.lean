@@ -15,7 +15,7 @@ readout programs.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+namespace FTQCLean.AharonovBenOr.Network.CircuitCode
 
 noncomputable section
 
@@ -438,13 +438,13 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+end FTQCLean.AharonovBenOr.Network.CircuitCode
 
 namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
 noncomputable section
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
 
 variable {I J O : Type} {A B : Ports} {r : ℕ} {ε μ : ℝ}
 
@@ -533,15 +533,15 @@ theorem Delivery.install (h : Delivery M L R C u s k n l p μ ε)
     let q := query (compact u) k
     v.net.events.Nodup ∧ v.net.Timed ∧ C.Holds u v.net s ε ∧
     v.net.ticks = p.ticks ∧ v.net.events.length = p.size ∧
-    (∀ z : LevelReduction.Wire A T, ∃! t : LevelReduction.Wire X T,
+    (∀ z : Network.Wire A T, ∃! t : Network.Wire X T,
       RunsIn (T := T) L M.read q (rawWord z) (symbols ht.first t) n) ∧
-    (∀ b : LevelReduction.Wire Y T, ∃! t : LevelReduction.Wire B T,
+    (∀ b : Network.Wire Y T, ∃! t : Network.Wire B T,
       RunsIn (T := T) R M.read q (symbols ht.last b) (rawWord t) n) ∧
-    ∀ (z : LevelReduction.Wire A T) (t : LevelReduction.Wire X T),
+    ∀ (z : Network.Wire A T) (t : Network.Wire X T),
     RunsIn (T := T) L M.read q (rawWord z) (symbols ht.first t) n →
-    ∀ f : LevelReduction.Wire Y T → LevelReduction.Wire B T,
+    ∀ f : Network.Wire Y T → Network.Wire B T,
     (∀ b, RunsIn (T := T) R M.read q (symbols ht.last b) (rawWord (f b)) n) →
-    ∀ (O : Type) [Fintype O] [DecidableEq O] (j : LevelReduction.Wire B T → O),
+    ∀ (O : Type) [Fintype O] [DecidableEq O] (j : Network.Wire B T → O),
       physicalAccuracy v t (j ∘ f) (Entrance.expected u z j) μ ε := by
   obtain ⟨_, _, _, hv⟩ := h.issued
   have h' := hv.installed ht

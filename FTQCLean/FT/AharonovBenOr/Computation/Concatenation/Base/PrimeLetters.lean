@@ -24,7 +24,7 @@ of blanks, waiting and discarding.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -276,4 +276,4 @@ end ComputationCode.PolynomialBase
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

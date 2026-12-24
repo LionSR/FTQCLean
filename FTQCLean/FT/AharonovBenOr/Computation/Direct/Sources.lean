@@ -23,7 +23,7 @@ open Matrix Finset
 
 namespace FTQCLean.AharonovBenOr.PolynomialMachine
 
-open LevelReduction ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame RecoveryFaultSets
+open Network ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame RecoveryFaultSets
 
 noncomputable section
 
@@ -601,7 +601,7 @@ end FTQCLean.AharonovBenOr.PolynomialMachine
 
 namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
 
 noncomputable section
 

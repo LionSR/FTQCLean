@@ -12,7 +12,7 @@ import FTQCLean.FT.AharonovBenOr.Computation.Recast.ChangeOfGates
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -71,4 +71,4 @@ example {W : SetUp Q} (h : Definition20 (alphabet W) W S q ℓ) :
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

@@ -12,7 +12,7 @@ import FTQCLean.FT.AharonovBenOr.Computation.Press.Compiler
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -65,4 +65,4 @@ example {M : Printer G H} {L R : Processor} {C : Launch.Cost}
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

@@ -16,7 +16,7 @@ second compilation, and the threshold for open circuits with an arbitrary finite
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -422,7 +422,7 @@ theorem supported_shadow (a : Adapter Q T) {o : B → C} {y : Net G J A C}
     {M : Device T (region S r A) (region S r B)}
     (hm : ((P.compile r u).guard a).Supports
       ((G.guard a).intact _) (flatten m r z) M) :
-    ∃ N ∈ LevelReduction.cross ((P.compile r y).path (flatten m r z)),
+    ∃ N ∈ Network.cross ((P.compile r y).path (flatten m r z)),
       ∀ X, N (expose (regionMap S r o) X) = (a.compress M).adjoint.map X := by
   have hh := hs.compile hp r
   rw [regionMap_id] at hh
@@ -733,7 +733,7 @@ end Seam
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode
 
 /-!
 ## Universal noisy hardware with arbitrary finite source dimension and quantum interfaces
@@ -743,8 +743,8 @@ namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
 noncomputable section
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
-open LevelReduction.ComputationCode
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network.ComputationCode
 
 variable {I J O : Type} {A B : Ports} {r : ℕ} {ε μ : ℝ}
 
@@ -772,10 +772,10 @@ theorem theorem14_open_hardware {T : Ports} (V : Alphabet T) (hw : V.UniversalFa
       ∀ K : Alphabet X, K.Bounded b →
       ∀ (J : Type) (A B : Ports) (u : Net K J A B), u.Timed → ∀ ε : ℝ, 0 < ε →
       ∃ (r : ℕ) (I : Ports) (z : Rows V I
-        (grid (LevelReduction.region Sites r (grid A X)) Q₁)
-        (grid (LevelReduction.region Sites r (grid B X)) Q₁)),
+        (grid (Network.region Sites r (grid A X)) Q₁)
+        (grid (Network.region Sites r (grid B X)) Q₁)),
         C.Holds u z.net u.space ε ∧
-        (∀ U : Ports, (Fintype.card (grid (LevelReduction.region Sites r (grid U X)) Q₁) : ℝ)
+        (∀ U : Ports, (Fintype.card (grid (Network.region Sites r (grid U X)) Q₁) : ℝ)
           ≤ Fintype.card U * E.cost u.events.length ε) ∧
         Seam.Implemented (Seam.encodedPort comparison a g r A)
           (Seam.decodedPort comparison a g r B) z u μ ε := by

@@ -24,7 +24,7 @@ and because `k` faults leave no gadget of `P` with more than `k` faults.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -248,4 +248,4 @@ end Book
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

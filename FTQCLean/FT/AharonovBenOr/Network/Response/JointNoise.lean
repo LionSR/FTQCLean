@@ -16,7 +16,7 @@ threshold under this noise.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -841,7 +841,7 @@ theorem JointAccuracy.independent {u : Net G J start B} {ht : (P.compile r u).Ti
     {f : Wire B Q → O} {ε q η : ℝ} (h : P.JointAccuracy c r u ht f q ε)
     (h₀ : 0 ≤ η) (h₁ : η ≤ 1) (hq : η ≤ q)
     (d : ∀ F : Finset (P.Occurrence r u), P.Joint r u ht F) :
-    let out := LevelReduction.independent η fun F => P.conditional c r u ht f F (d F)
+    let out := Network.independent η fun F => P.conditional c r u ht f F (d F)
     IsProbDist out ∧ statDist out (u.expected f) ≤ ε := by
   dsimp only
   rw [independent_eq h₀ h₁]
@@ -855,4 +855,4 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

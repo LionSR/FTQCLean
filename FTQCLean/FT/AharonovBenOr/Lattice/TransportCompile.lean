@@ -14,7 +14,7 @@ their sites and the encoder and the decoder run on one tile, then the simulation
 out on `R` is laid out on the `r`-fold tiles of `R`.
 -/
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -249,4 +249,4 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

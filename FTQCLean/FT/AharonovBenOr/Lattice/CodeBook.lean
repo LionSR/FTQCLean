@@ -16,7 +16,7 @@ with SWAP gates; one fault of a SWAP gate counts as at most `k` faults of the pr
 
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -249,4 +249,4 @@ end Lattice
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

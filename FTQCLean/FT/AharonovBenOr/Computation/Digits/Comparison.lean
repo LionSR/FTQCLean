@@ -16,7 +16,7 @@ comparison at the input and for the decoder at the output.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -52,7 +52,7 @@ theorem Loaded.normalized {u' : Companion G} {o : B → C} {p : J → Bool} {y :
     (h : Loaded c v P L y e p t) (hr : RecoveryRange c v)
     (hy : y.Simple) (hs : Shadow u' id o u y) (hF : t.project F = ∅) (x : Wire A Q)
     {K : Pull Q (region S r A) (region S r B)} {N : Pull Q (region S r A) (region S r C)}
-    (hn : N ∈ LevelReduction.cross ((Entrance.compile P L r e y).path
+    (hn : N ∈ Network.cross ((Entrance.compile P L r e y).path
       (retain (scope m r p) (flatten m r (marks F)))))
     (he : ∀ X, N (expose (regionMap S r o) X) = K X)
     (ht : K 1 (repetition S r x) (repetition S r x) = 1) (M : Act Q B B) :
@@ -261,7 +261,7 @@ theorem matched_outcome [DecidableEq O] (a : Adapter Q (words E T))
 theorem measured_tail (a : Adapter Q (words E T)) (z : J → Bool)
     (d : Hardware (InputMap.alphabet (a.gates G)) J) (t : Net G J B B) :
     let N := ((a.expand t).primeInputs none).run z d
-    gather N.adjoint.map ∈ LevelReduction.cross ((t.guard a).path z) ∧
+    gather N.adjoint.map ∈ Network.cross ((t.guard a).path z) ∧
       gather N.adjoint.map 1 = 1 := by
   intro N
   constructor
@@ -471,4 +471,4 @@ end Seam
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

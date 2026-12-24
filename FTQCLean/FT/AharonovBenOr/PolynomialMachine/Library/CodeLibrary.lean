@@ -28,7 +28,7 @@ open Matrix Finset
 
 namespace FTQCLean.AharonovBenOr.PolynomialMachine
 
-open LevelReduction LevelReduction.Layout ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame
+open Network Network.Layout ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame
 
 noncomputable section
 

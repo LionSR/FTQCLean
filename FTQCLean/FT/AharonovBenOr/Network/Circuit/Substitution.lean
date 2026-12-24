@@ -17,7 +17,7 @@ at every gate.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -329,7 +329,7 @@ theorem Fits.route_mem (u : Fits b U S) (e : D ≃ B) (d : C ≃ A)
   refine Submodule.span_induction (p := fun T _ => rename e d T ∈ W) ?_ ?_ ?_ ?_ (u.inside hm)
   · rintro _ ⟨L, R, G, hl, hr, hg, rfl⟩
     rw [← rename_mul e d d, ← rename_mul e e d, rename_bank, rename_bank]
-    exact b.factor (hl.relabel d) (hr.relabel e) (LevelReduction.route_mem e d hg)
+    exact b.factor (hl.relabel d) (hr.relabel e) (Network.route_mem e d hg)
   · exact W.zero_mem
   · intro M N _ _ hm hn
     exact W.add_mem hm hn
@@ -868,4 +868,4 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

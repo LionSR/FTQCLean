@@ -16,8 +16,8 @@ namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
 noncomputable section
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
-open LevelReduction.ComputationCode
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network.ComputationCode
 
 variable {I J O : Type} {A B : Ports} {r : ℕ} {ε μ : ℝ}
 
@@ -35,7 +35,7 @@ local notation "Sites" => positionsOf (Fin 13)
 example {b : ℕ} (K : Alphabet Q₁) (hk : K.Bounded b)
     (u : Net K J A B) (ht : u.Timed) (hε : 0 < ε) :
     ∃ (r : ℕ) (I : Ports) (z : Rows G₁ I
-        (LevelReduction.region Sites r A) (LevelReduction.region Sites r B)),
+        (Network.region Sites r A) (Network.region Sites r B)),
       Seam.Channel (comparison.load r A) (comparison.unpack r B) z u channelRate ε := by
   obtain ⟨_, _, h⟩ := theorem14_open.2 b
   obtain ⟨r, I, z, _, _, hh⟩ := h K hk J A B u ht ε hε
@@ -43,7 +43,7 @@ example {b : ℕ} (K : Alphabet Q₁) (hk : K.Bounded b)
 
 -- A timeline without explicit waits would not satisfy this requirement.
 example {K : Alphabet Q₁} {u : Net K J A B} [DecidableEq I]
-    {z : Rows G₁ I (LevelReduction.region Sites r A) (LevelReduction.region Sites r B)}
+    {z : Rows G₁ I (Network.region Sites r A) (Network.region Sites r B)}
     (h : Seam.Channel (comparison.load r A) (comparison.unpack r B) z u μ ε) :
     z.net.Timed ∧ z.net.events.Nodup :=
   ⟨h.timed, h.once⟩

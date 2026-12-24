@@ -16,7 +16,7 @@ loader from a coherent quantum encoding.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -98,8 +98,8 @@ example (u : Net (polynomialAlphabet 17) J A B)
       frame.machineTime synchronized.capacity 1 ε r z,
       Fintype.card (Entrance.Occurrence sourceBook sourceLoader sourceDecoder r z) =
         (Entrance.executed sourceBook sourceLoader sourceDecoder r z).events.length ∧
-      ∀ (a : LevelReduction.Wire A (fieldPorts 17)) (O : Type) [Fintype O] [DecidableEq O]
-        (g : LevelReduction.Wire B (fieldPorts 17) → O),
+      ∀ (a : Network.Wire A (fieldPorts 17)) (O : Type) [Fintype O] [DecidableEq O]
+        (g : Network.Wire B (fieldPorts 17) → O),
         ∀ η : ℝ, 0 ≤ η → η < sourceRate →
         ∀ d : ∀ F : Finset (Entrance.Occurrence sourceBook sourceLoader sourceDecoder r z),
           Entrance.Joint sourceBook sourceLoader sourceDecoder r z ho.timed F,
@@ -117,8 +117,8 @@ example (u : Net (polynomialAlphabet 17) J A B)
       synchronized.capacity 1 (min (ε / 2) (1 / 2)) r z ∧
     (Entrance.physical sourceBook sourceLoader sourceDecoder r z).Numbered ∧
     (Entrance.physical sourceBook sourceLoader sourceDecoder r z).Timed ∧
-    ∀ (a : LevelReduction.Wire A (fieldPorts 17)) (O : Type) [Fintype O] [DecidableEq O]
-      (g : LevelReduction.Wire B (fieldPorts 17) → O),
+    ∀ (a : Network.Wire A (fieldPorts 17)) (O : Type) [Fintype O] [DecidableEq O]
+      (g : Network.Wire B (fieldPorts 17) → O),
       ∀ η : ℝ, 0 ≤ η → η < sourceLimit →
       ∀ d : PostGate (polynomialAlphabet 17)
         (Entrance.Occurrence sourceBook sourceLoader sourceDecoder r z),
@@ -129,4 +129,4 @@ example (u : Net (polynomialAlphabet 17) J A B)
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

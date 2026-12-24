@@ -17,7 +17,7 @@ open Matrix Finset
 
 namespace FTQCLean.AharonovBenOr.PolynomialMachine
 
-open LevelReduction ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame
+open Network ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame
 
 noncomputable section
 
@@ -323,7 +323,7 @@ end FTQCLean.AharonovBenOr.PolynomialMachine
 
 namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
 
 noncomputable section
 
@@ -359,7 +359,7 @@ local notation "Γi" => positionsOf I
 local notation "Ωb" => words Γi Σp
 local notation "ZeroC" => zeroLabelCode f.points f.nz f.degree
 
-def blankVector (p : ℕ) [Fact p.Prime] : Act (fieldPorts p) one LevelReduction.start :=
+def blankVector (p : ℕ) [Fact p.Prime] : Act (fieldPorts p) one Network.start :=
   loadWord (fun _ => (0 : ZMod p))
 
 theorem zero_allowed (q : ℕ) [Fact q.Prime] :
@@ -385,12 +385,12 @@ theorem zero_encoded : f.encodeWord * freshState (0 : κ) = uniformColumn ZeroC 
   change syndromeTarget (ZeroC).toAddSubgroup (x - 0) = syndromeTarget _ x
   rw [sub_zero]
 
-def blankBody : LevelReduction.Program G₁ ((vacuum p).many I) Letters :=
+def blankBody : Network.Program G₁ ((vacuum p).many I) Letters :=
   liftSource (verified ZeroC)
 
-theorem blank_carries {P : LevelReduction.Program G₁ ∅ₚ Letters}
+theorem blank_carries {P : Network.Program G₁ ∅ₚ Letters}
     (h : Source P (uniformColumn ZeroC) 1)
-    {u : Stage G₁ m Γi LevelReduction.start one} (he : u.forget = (liftSource P).net) :
+    {u : Stage G₁ m Γi Network.start one} (he : u.forget = (liftSource P).net) :
     Carries (f.polynomialCoding hp hk) u (alphabetSpace G₁ (Sum.inr Extra.blank)) := by
   refine Moves.carries (L := vacuum p) (M := cell p) (f.polynomial_site_code hp hk)
     hk (zero_allowed p) (P := liftSource P) ?_ he
@@ -399,7 +399,7 @@ theorem blank_carries {P : LevelReduction.Program G₁ ∅ₚ Letters}
   rw [cell_encoded, zero_read, zero_encoded]
   exact h.moves _
 
-def blankStage : Stage G₁ f.blankBody.size Γi LevelReduction.start one :=
+def blankStage : Stage G₁ f.blankBody.size Γi Network.start one :=
   Script.place f.blankBody.net le_rfl
 
 theorem blank_stage : f.blankStage.events.Nodup ∧ f.blankStage.Timed ∧
@@ -605,7 +605,7 @@ def loadedPart (hw : f.factoryTime ≤ w) :
   let D := P.seq (delay (cell p) I n)
   have hd : (liftSource D).time = f.guardTime w := by
     unfold D
-    rw [lift_time, LevelReduction.Program.seq_time, delay_time]
+    rw [lift_time, Network.Program.seq_time, delay_time]
     exact hn
   refine TimedPart.fresh ⟨fun x => Empty.elim x⟩ _ (liftSource D).net
     (liftSource D).timed hd ?_
@@ -625,13 +625,13 @@ def rotationPart (hb : f.budget = 1) (a : κˣ) (hw : (f.physicalFourier a).time
 
 def discardBody (I : Type) [Fintype I] [DecidableEq I] [Nonempty I] (p w : ℕ)
     [Fact p.Prime] :
-    LevelReduction.Program (polynomialAlphabet p) ((cell p).many I) ((vacuum p).many I) :=
+    Network.Program (polynomialAlphabet p) ((cell p).many I) ((vacuum p).many I) :=
   (delay (cell p) I (w - 1)).seq
-    (LevelReduction.Program.Batch.assemble (t := 1) (fun _ : I => drop p)
+    (Network.Program.Batch.assemble (t := 1) (fun _ : I => drop p)
       (fun _ => rfl)).program
 
 theorem discard_time (hw : 1 ≤ w) : (discardBody I p w).time = w + 1 := by
-  rw [discardBody, LevelReduction.Program.seq_time, delay_time, LevelReduction.Program.Batch.time]
+  rw [discardBody, Network.Program.seq_time, delay_time, Network.Program.Batch.time]
   omega
 
 def releasePart (hb : f.budget = 1) (hw : 1 ≤ w) :
@@ -653,7 +653,7 @@ recovery passes, followed by paid output waits.
 section
 
 def fieldLayout (p : ℕ) [Fact p.Prime] (b : Bool) :
-    Layout (fieldPorts p) (LevelReduction.Wire (width b) (fieldPorts p)) :=
+    Layout (fieldPorts p) (Network.Wire (width b) (fieldPorts p)) :=
   ⟨width b, Equiv.refl _⟩
 
 variable {b : Bool}
@@ -664,16 +664,16 @@ instance : Occupied (fieldLayout p b) := by
   exact ⟨⟨none⟩⟩
 
 def fieldStep (g : FieldGate p b) :
-    LevelReduction.Program G₁ (fieldLayout p b) (fieldLayout p b) :=
-  LevelReduction.Program.vertex (G := G₁) (Sum.inl ⟨b, g⟩) (Equiv.refl _) (Equiv.refl _)
+    Network.Program G₁ (fieldLayout p b) (fieldLayout p b) :=
+  Network.Program.vertex (G := G₁) (Sum.inl ⟨b, g⟩) (Equiv.refl _) (Equiv.refl _)
 
 theorem field_exact (g : FieldGate p b) :
     (fieldStep g).Exact (Layout.readGate (fieldLayout p b) (fieldLayout p b) g.matrix) :=
-  LevelReduction.Program.vertex_exact (G := G₁) (Sum.inl ⟨b, g⟩) _ _ g.matrix rfl
+  Network.Program.vertex_exact (G := G₁) (Sum.inl ⟨b, g⟩) _ _ g.matrix rfl
 
 def fieldLayer (g : FieldGate p b) :
-    LevelReduction.Program.Batch (fun i => fieldStep (f.angles g i)) 1 :=
-  LevelReduction.Program.Batch.assemble _ fun _ => rfl
+    Network.Program.Batch (fun i => fieldStep (f.angles g i)) 1 :=
+  Network.Program.Batch.assemble _ fun _ => rfl
 
 theorem field_allowed (g : FieldGate p b) :
     g.matrix ∈ alphabetSpace G₁ (Sum.inl ⟨b, g⟩) :=
@@ -709,13 +709,13 @@ theorem triple_encoded :
 theorem triple_gate :
     Layout.readGate (threeCells p) (threeCells p) (forwardMatrix (productShift p)) =
       forwardMatrix (tripleAdd p) :=
-  LevelReduction.Program.exposed_perm (threeCells p).unpack _
+  Network.Program.exposed_perm (threeCells p).unpack _
 
 def multiplyLayer (p : ℕ) [Fact p.Prime] (I : Type) [Fintype I] [DecidableEq I]
     [Nonempty I] :=
-  LevelReduction.Program.Batch.assemble (t := 1) (fun _ : I => multiply p) (fun _ => rfl)
+  Network.Program.Batch.assemble (t := 1) (fun _ : I => multiply p) (fun _ => rfl)
 
-def physicalToffoli : LevelReduction.Program G₁ Triple Triple :=
+def physicalToffoli : Network.Program G₁ Triple Triple :=
   ((spectators (twoCells p) f.physicalRaise).seq (multiplyLayer p I).program).seq
     (spectators (twoCells p) f.physicalLower)
 

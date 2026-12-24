@@ -14,7 +14,7 @@ Time, space and occurrences after iterated substitution, and the comparison map 
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -455,4 +455,4 @@ theorem one_bank (L : Mat Q X) :
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

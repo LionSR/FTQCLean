@@ -15,7 +15,7 @@ spread of a fault in the preparation, the gate or the release.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -35,10 +35,10 @@ variable {W : SetUp Q} {c : Code Q S} {D : Type}
 
 section
 
-def blocksPort (Q A S : Ports) : LevelReduction.Layout Q (Wire A (words S Q)) :=
+def blocksPort (Q A S : Ports) : Network.Layout Q (Wire A (words S Q)) :=
   ⟨grid A S, collect A S Q⟩
 
-def block (Q S : Ports) : LevelReduction.Layout Q (Wire S Q) := ⟨S, Equiv.refl _⟩
+def block (Q S : Ports) : Network.Layout Q (Wire S Q) := ⟨S, Equiv.refl _⟩
 
 def turnRows (Q A S : Ports) :
     Wiring (blocksPort Q A S) ((block Q S).many A) where
@@ -49,13 +49,13 @@ def turnRows (Q A S : Ports) :
 variable [Fintype D] [DecidableEq D]
 
 def vacancies (Q : Ports) (D : Type) [Fintype D] [DecidableEq D] :
-    Wiring (LevelReduction.Layout.nil Q) ((LevelReduction.Layout.nil Q).many D) where
+    Wiring (Network.Layout.nil Q) ((Network.Layout.nil Q).many D) where
   ports := ⟨Prod.fst, fun i => Empty.elim i, fun i => Empty.elim i.1, fun i => Empty.elim i⟩
   basis := ⟨fun _ _ => (), fun _ => (), fun _ => rfl, fun _ => rfl⟩
   law _ i := Empty.elim i.1
 
 def free (Q S : Ports) (D : Type) [Fintype D] [DecidableEq D] :
-    Wiring (block Q S) ((block Q S).pair ((LevelReduction.Layout.nil Q).many D)) :=
+    Wiring (block Q S) ((block Q S).pair ((Network.Layout.nil Q).many D)) :=
   (Wiring.addRight (block Q S)).trans ((Wiring.refl _).pair (vacancies Q D))
 
 def grouped (Q S : Ports) (e : A ≃ Unit ⊕ D) :
@@ -78,8 +78,8 @@ def wait (G : Alphabet Q) (S : Ports) [Nonempty S] (t : ℕ) :
     Program G.clocked (block Q S) (block Q S) :=
   ⟨passes (delayBlock G S) (t - 1), passes_timed (delayBlock_timed G S) _⟩
 
-theorem wait_time {X Y : Type} {L : LevelReduction.Layout Q X}
-    {N : LevelReduction.Layout Q Y} (P : Program G.clocked L N) :
+theorem wait_time {X Y : Type} {L : Network.Layout Q X}
+    {N : Network.Layout Q Y} (P : Program G.clocked L N) :
     (wait G S P.time).time = P.time := by
   change (passes (delayBlock G S) (P.time - 1)).ticks = P.time
   rw [passes_time, delayBlock_ticks, mul_one, Nat.sub_add_cancel]
@@ -91,18 +91,18 @@ theorem wait_bound {M : Act Q S S} (h : (wait G S t).act n M) :
   exact waits_limited (t - 1) hr
 
 def erase (W : SetUp Q) (S : Ports) [Nonempty S] :
-    Program (alphabet W).clocked (block Q S) (LevelReduction.Layout.nil Q) :=
+    Program (alphabet W).clocked (block Q S) (Network.Layout.nil Q) :=
   ⟨(discardLine W S).wires (Panel.oneRow S).symm (emptyInput S).symm, discard_timed W S⟩
 
 variable [Fintype D] [DecidableEq D] [Nonempty D]
 
-def spreadOut {X Y : Type} {L : LevelReduction.Layout Q X} {N : LevelReduction.Layout Q Y}
+def spreadOut {X Y : Type} {L : Network.Layout Q X} {N : Network.Layout Q Y}
     (P : Program G L N) (D : Type) [Fintype D] [DecidableEq D] [Nonempty D] :
     Program.Batch (fun _ : D => P) P.time :=
   Program.Batch.assemble _ (fun _ => rfl)
 
 def seed (h : Definition20 G W S q ℓ) :
-    Program G.clocked (LevelReduction.Layout.nil Q) (block Q S) :=
+    Program G.clocked (Network.Layout.nil Q) (block Q S) :=
   ⟨h.prepare, h.prepareSpread.choose⟩
 
 def allocate (h : Definition20 G W S q ℓ) (e : A ≃ Unit ⊕ D) :
@@ -140,7 +140,7 @@ theorem allocate_act (h : Definition20 G W S q ℓ) {e : A ≃ Unit ⊕ D}
       a + ∑ j, b j = n ∧ LimitedSites L a ∧ (∀ j, Branch h.prepare (b j) (R j)) ∧
         ∀ x y, M x y =
           L (x (e.symm (.inl ()))) y *
-            ∏ j, R j (x (e.symm (.inr j))) ((LevelReduction.Layout.nil Q).unpack.symm ()) := by
+            ∏ j, R j (x (e.symm (.inr j))) ((Network.Layout.nil Q).unpack.symm ()) := by
   obtain ⟨_, hx, rfl⟩ := Program.route_act hm
   obtain ⟨a, k, L, N, rfl, hl, hn, rfl⟩ := Program.par_act hx
   obtain ⟨b, R, rfl, hb, rfl⟩ := (spreadOut (seed h) D).factors hn
@@ -729,4 +729,4 @@ end Reserve
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

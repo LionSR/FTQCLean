@@ -14,7 +14,7 @@ import FTQCLean.FT.AharonovBenOr.Gadget.Target.Accuracy
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -79,4 +79,4 @@ example (h : Definition20 (alphabet W) W S q 1) (D : Control (alphabet W).clocke
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

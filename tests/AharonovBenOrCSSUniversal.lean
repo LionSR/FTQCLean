@@ -18,7 +18,7 @@ three-tick padded implementation from a single operation.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -110,4 +110,4 @@ example : ∃ q : ℝ, 0 < q ∧ ∃ C : Entrance.Budget,
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

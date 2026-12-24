@@ -15,7 +15,7 @@ Here these are made from circuits whose faults are counted (`Branch`), and the s
 
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -177,4 +177,4 @@ end Entrance
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

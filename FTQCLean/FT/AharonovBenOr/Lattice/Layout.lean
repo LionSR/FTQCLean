@@ -19,7 +19,7 @@ carry a direction, and a gate of arity `b` acts on `b` consecutive sites in that
 `d`-dimensional quantum computers").
 -/
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -144,4 +144,4 @@ end Target
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

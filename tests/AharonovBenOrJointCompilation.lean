@@ -17,7 +17,7 @@ error metric and order of quantification.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -110,4 +110,4 @@ example (K : Target.SetUp bit) (hk : K.Valid) :
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

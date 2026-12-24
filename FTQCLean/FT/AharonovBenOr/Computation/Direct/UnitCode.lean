@@ -26,7 +26,7 @@ The case of more than one fault is not treated here.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode.PolynomialBase
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode.PolynomialBase
 
 open Target TwoBlockSumBoundary TwoBlockSumBoundary.PolynomialFrame PolynomialMachine
 
@@ -42,15 +42,15 @@ section Blocks
 /-- A program on the letters of a block as a circuit on its sites. -/
 def onBlock (P : Program (polynomialAlphabet p) Letters Letters) :
     Script (polynomialAlphabet p) (positionsOf I) (positionsOf I) :=
-  (P.route (LevelReduction.Wiring.flatten (fieldPorts p) I)
-    (LevelReduction.Wiring.flatten (fieldPorts p) I)).net
+  (P.route (Network.Wiring.flatten (fieldPorts p) I)
+    (Network.Wiring.flatten (fieldPorts p) I)).net
 
 theorem onBlock_act {P : Program (polynomialAlphabet p) Letters Letters} {n : ℕ}
     {M : Act (fieldPorts p) (positionsOf I) (positionsOf I)} (h : Branch (onBlock P) n M) :
     P.act n M := by
-  obtain ⟨N, hN, he⟩ := LevelReduction.Program.route_act (P := P)
-    (i := LevelReduction.Wiring.flatten (fieldPorts p) I)
-    (o := LevelReduction.Wiring.flatten (fieldPorts p) I) (⟨M, h, rfl⟩ : Program.act _ n M)
+  obtain ⟨N, hN, he⟩ := Network.Program.route_act (P := P)
+    (i := Network.Wiring.flatten (fieldPorts p) I)
+    (o := Network.Wiring.flatten (fieldPorts p) I) (⟨M, h, rfl⟩ : Program.act _ n M)
   have : (M : Matrix (I → ZMod p) (I → ZMod p) ℂ) = N := he
   rwa [this]
 
@@ -59,8 +59,8 @@ theorem onBlock_hit {P : Program (polynomialAlphabet p) Letters Letters}
     {K : Pull (fieldPorts p) (positionsOf I) (positionsOf I)} (h : Net.Hit (onBlock P) K) :
     ∃ F, P.Hit F ∧ ∀ R : Matrix (I → ZMod p) (I → ZMod p) ℂ, K R = F R := by
   obtain ⟨F, hF, he⟩ := Program.Hit.route (P := P)
-    (i := LevelReduction.Wiring.flatten (fieldPorts p) I)
-    (o := LevelReduction.Wiring.flatten (fieldPorts p) I) ⟨K, h, rfl⟩
+    (i := Network.Wiring.flatten (fieldPorts p) I)
+    (o := Network.Wiring.flatten (fieldPorts p) I) ⟨K, h, rfl⟩
   exact ⟨F, hF, fun R => he R⟩
 
 /-- A program that takes the code words to `V` up to damage on one site, as a circuit over the
@@ -204,4 +204,4 @@ end Thirteen
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode.PolynomialBase
+end FTQCLean.AharonovBenOr.Network.ComputationCode.PolynomialBase

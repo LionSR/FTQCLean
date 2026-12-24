@@ -15,7 +15,7 @@ cannot hide as an idle, and mismatched parallel clocks are rejected.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -87,4 +87,4 @@ example (he : 0 < ε) (hb : ε ≤ 1) :
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

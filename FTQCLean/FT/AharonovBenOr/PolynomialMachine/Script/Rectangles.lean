@@ -15,7 +15,7 @@ names for their occurrences.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -589,7 +589,7 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network
 
 /-!
 ## Installed hardware for a charged program
@@ -601,7 +601,7 @@ budget includes previously damaged columns.
 
 namespace FTQCLean.AharonovBenOr.PolynomialMachine
 
-open LevelReduction ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame
+open Network ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame
 
 noncomputable section
 
@@ -614,7 +614,7 @@ local notation "C₁" => cell p
 local notation "∅ₚ" => vacuum p
 local notation "Wₚ" => registers p
 
-open LevelReduction.Layout
+open Network.Layout
 
 variable [Fintype I] [DecidableEq I] [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
   {L : Layout (fieldPorts p) X} {M : Layout (fieldPorts p) Y} {m ℓ : ℕ}
@@ -661,8 +661,8 @@ theorem Moves.carries (hc : SiteCode c ℓ) (hk : 1 ≤ ℓ) (hv : V ∈ U)
 /-- The operators of a program on one block are those of every numbering of its gates. -/
 theorem Program.act_of_run {R : Program G ((cell p).many I) ((cell p).many I)}
     {u : Stage G m Γi one one} (he : u.forget = R.net) (h : Fin m → Bool)
-    (d : LevelReduction.Hardware G (Fin m)) (i : (u.run h d).Index) :
-    R.act (u.fired h) (stripOne (LevelReduction.blocks ((u.run h d).op i))) := by
+    (d : Network.Hardware G (Fin m)) (i : (u.run h d).Index) :
+    R.act (u.fired h) (stripOne (Network.blocks ((u.run h d).op i))) := by
   have hb := Net.run_branch h d u i
   rw [he] at hb
   exact ⟨_, hb, rfl⟩
@@ -686,7 +686,7 @@ end FTQCLean.AharonovBenOr.PolynomialMachine
 
 namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
 
 noncomputable section
 
@@ -723,11 +723,11 @@ local notation "Ωb" => words Γi Σp
 
 omit [Nonempty I] in
 theorem cell_encoded {E : Mat Ωb Σp} : (cell p).encoded (I := I) E = E := by
-  exact congrArg (fun R : Matrix (LevelReduction.Wire one Ωb) (LevelReduction.Wire one Σp) ℂ =>
+  exact congrArg (fun R : Matrix (Network.Wire one Ωb) (Network.Wire one Σp) ℂ =>
     R.submatrix ((cell p).byColumn I).symm (cell p).unpack.symm)
     (one_bank E)
 
-theorem cell_carries {P : LevelReduction.Program G₁ Letters Letters}
+theorem cell_carries {P : Network.Program G₁ Letters Letters}
     {V : Act Σp one one} {U : Space Σp one one} (hv : V ∈ U)
     (h : Moves P 1 f.encodeWord (f.encodeWord * Layout.readGate (cell p) (cell p) V))
     {u : Stage G₁ m Γi one one} (he : u.forget = P.net) :
@@ -787,9 +787,9 @@ theorem window_sector {s : Finset I} {n : ℕ} (hs : s.card ≤ n)
 variable [Nonempty I]
 
 theorem physical_repair_reset {A} (ha : f.physicalRepair.act 0 A) : f.Resets A := by
-  obtain ⟨B, D, hb, hd, rfl⟩ := LevelReduction.Program.seq_clean ha
-  obtain ⟨T, R, ht, hr, rfl⟩ := LevelReduction.Program.seq_clean hb
-  obtain ⟨P, F, hp, hf, rfl⟩ := LevelReduction.Program.seq_clean ht
+  obtain ⟨B, D, hb, hd, rfl⟩ := Network.Program.seq_clean ha
+  obtain ⟨T, R, ht, hr, rfl⟩ := Network.Program.seq_clean hb
+  obtain ⟨P, F, hp, hf, rfl⟩ := Network.Program.seq_clean ht
   rw [spin_exact _ _ hf, spin_exact _ _ hd, negative_weight]
   apply f.resets_of_columns
   intro v
@@ -866,7 +866,7 @@ theorem transfer_repetition (a : κ) :
 
 variable [Nonempty I]
 
-def writeWord : LevelReduction.Program G₁ Letters Letters :=
+def writeWord : Network.Program G₁ Letters Letters :=
   ((attachFresh C₁ (verified ZeroC)).seq (writeBatch I p).program).seq
     (eraseRight C₁ C₁ I)
 
@@ -880,7 +880,7 @@ theorem write_moves (a : κ) :
   intro n A hn ha
   exact Moves.seq (Moves.seq (Source.live C₁ (verified_source ZeroC) _) h) erase_moves hn ha
 
-def physicalLoader : LevelReduction.Program G₁ (Wₚ I) (Wₚ I) :=
+def physicalLoader : Network.Program G₁ (Wₚ I) (Wₚ I) :=
   f.writeWord.route (Wiring.flatten Σp I) (Wiring.flatten Σp I)
 
 theorem physicalLoader_window {T : Matrix Wd Wd ℂ} {n : ℕ} {s : Finset I}
@@ -888,7 +888,7 @@ theorem physicalLoader_window {T : Matrix Wd Wd ℂ} {n : ℕ} {s : Finset I}
     (hx : ∀ i ∉ s, x i = a) :
     ∃ t : Finset I, t.card ≤ s.card + n ∧
       T * freshState x ∈ Window t (f.encodeWord * freshState a) := by
-  obtain ⟨U, hu, rfl⟩ := LevelReduction.Program.route_act h
+  obtain ⟨U, hu, rfl⟩ := Network.Program.route_act h
   obtain ⟨d, hd, he⟩ := f.write_moves a (by omega) hu
   exact ⟨d ∪ s, (card_union_le _ _).trans (by omega), he _ hn (fresh_agrees _ hx)⟩
 
@@ -950,15 +950,15 @@ private theorem strip_product {X : Ports} (A B : Act X one one) :
 theorem installed_handoff (hk : 0 < f.budget) {v : Stage G₁ m Γi one one}
     (hu : u.forget = f.physicalRepair.net) (hv : v.forget = f.physicalRepair.net)
     (hd : (u.thenDo v).events.Nodup)
-    (h : Fin m → Bool) (hh : tally h ≤ 1) (d : LevelReduction.Hardware G₁ (Fin m))
+    (h : Fin m → Bool) (hh : tally h ≤ 1) (d : Network.Hardware G₁ (Fin m))
     (i : ((u.thenDo v).run h d).Index) :
     f.Handoff (v.fired h) (stripOne
-      (LevelReduction.blocks (((u.thenDo v).run h d).op i))) := by
+      (Network.blocks (((u.thenDo v).run h d).op i))) := by
   have ht := ((u.thenDo v).fired_le h hd).trans hh
   rw [Net.fired, Net.events, List.filter_append, List.length_append] at ht
   have hor := f.two_repair_handoff hk (Program.act_of_run hu h d i.2)
     (Program.act_of_run hv h d i.1) ht
-  change f.Handoff _ (stripOne (LevelReduction.blocks ((v.run h d).op i.1 * (u.run h d).op i.2)))
+  change f.Handoff _ (stripOne (Network.blocks ((v.run h d).op i.1 * (u.run h d).op i.2)))
   rw [blocks_mul, strip_product]
   exact hor
 

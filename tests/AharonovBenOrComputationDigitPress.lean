@@ -12,7 +12,7 @@ import FTQCLean.FT.AharonovBenOr.Computation.DigitPress.Compiler
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -72,4 +72,4 @@ example (x y : Wire A Q) (h : x ≠ y) :
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

@@ -44,7 +44,7 @@ are positive naturals. The logarithm agrees with p.\ 1274 for
 \(0<\epsilon\leq 1/2\). Capping the denominator also covers a
 one-location circuit and arbitrary large requested error.
 The lemmas \texttt{digits\_scale}, \texttt{absorb} and
-\texttt{Budget.Holds.half} in \texttt{LevelReduction.Entrance}
+\texttt{Budget.Holds.half} in \texttt{Network.Entrance}
 derive these bounds from the gate synthesis and recursion costs.
 \texttt{Target.source\_width} proves the input width bound.
 
@@ -70,7 +70,7 @@ Its Kraus matrices are \(J^\dagger\) and
 \(|x_0\rangle\langle b|\) for each label \(b\) outside the image.
 Thus valid superpositions remain coherent. The reset records an
 invalid label in the environment and returns a fixed fallback
-letter. The \texttt{Adapter} lemmas in \texttt{LevelReduction}
+letter. The \texttt{Adapter} lemmas in \texttt{Network}
 show that this works on the whole space, including entangled inputs.
 Each mixed gate is replaced by the tensor of the input resets,
 then the gate, then the output inclusions. The hardware substitution

@@ -15,7 +15,7 @@ of sites grows by the factor `M ^ r`. Placements on lines and tiles are invarian
 translations, so it is enough to place each recipe at the origin.
 -/
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -494,4 +494,4 @@ theorem Reader.laidOn_of_origin {L : Reader G S m} {ℓ : Lines G d} (hM : 0 < M
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

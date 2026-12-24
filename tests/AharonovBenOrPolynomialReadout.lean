@@ -17,7 +17,7 @@ location count and a clean codeword on which a raw vote fails.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -86,4 +86,4 @@ example (u : Net G₁ J start B) (hn : u.Numbered) (ht : u.Timed)
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

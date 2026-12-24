@@ -22,7 +22,7 @@ read a word perfectly and then encode the result.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -396,7 +396,7 @@ theorem repair_blocks {w t : ℕ} (hP : P.Schedule w t) (r : ℕ) (A : Ports) [N
     have c₁ := h₁.coarsen Prod.fst
     have c₂ := h₂.coarsen Prod.fst
     have d₁ := (hv.coarsen Prod.fst).compiled hP (r + 1)
-    have d₂ : Blockwise _ (LevelReduction.ComputationCode.compiled P (r + 1) _) :=
+    have d₂ : Blockwise _ (Network.ComputationCode.compiled P (r + 1) _) :=
       (hb.coarsen Prod.fst).compiled (r + 1)
     exact ⟨(c₁.sequence d₁ d₂).sequence c₁ c₂, (c₂.thenDo d₂).thenDo c₂⟩
 
@@ -404,4 +404,4 @@ end ComputationCode
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

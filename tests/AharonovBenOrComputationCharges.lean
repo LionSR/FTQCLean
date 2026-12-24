@@ -12,7 +12,7 @@ import FTQCLean.FT.AharonovBenOr.Computation.Charge.SignedWeights
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -58,4 +58,4 @@ example : Seam.mass (∅ : Finset Unit) {()} = 1 ∧ Seam.mass (univ : Finset Un
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

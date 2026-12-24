@@ -46,7 +46,7 @@ of the right input and output dimensions.
 \section{Why a trace needs another argument}
 
 The Kraus rows of a discard are linearly independent on two different
-letters. This is \texttt{LevelReduction.trace\_not\_line}.
+letters. This is \texttt{Network.trace\_not\_line}.
 A proof that all output operators belong to the linear span of
 the ideal Kraus family can therefore leave the probabilities
 undetermined. For example, even on a one-dimensional input the span
@@ -61,7 +61,7 @@ discarded wires. For a map \(i\) identifying the visible ports, let
 \]
 The operation is linear, respects reindexing and tensor products,
 and takes diagonal event tests to the tests on the visible letters.
-The relation \texttt{LevelReduction.Extension} compares a circuit
+The relation \texttt{Network.Extension} compares a circuit
 \(u\) with a larger circuit \(v\). For an input map \(i\)
 and an output map \(o\) the channels obey
 \[

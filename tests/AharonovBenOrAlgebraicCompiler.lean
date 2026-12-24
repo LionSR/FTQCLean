@@ -20,7 +20,7 @@ noncomputable section
 open scoped Matrix.Norms.L2Operator
 open SolovayKitaev GateDensity
 
-open Turing BitTime LevelReduction CircuitCode PolynomialMachine
+open Turing BitTime Network CircuitCode PolynomialMachine
 
 private theorem half_alg : IsAlgebraic ℤ ((1 : ℝ) / 2) := by
   rw [one_div, ← one_add_one_eq_two]
@@ -81,7 +81,7 @@ open TwoBlockSumBoundary.PolynomialFrame.Thirteen
 
 -- Expand both normalized output guarantees for precisely the same clock.
 example [DecidableEq J] {O : Type} [Fintype O] [DecidableEq O]
-    {z : Rows H J X Y} {x : LevelReduction.Wire X Q} {f : LevelReduction.Wire Y Q → O}
+    {z : Rows H J X Y} {x : Network.Wire X Q} {f : Network.Wire Y Q → O}
     {a : O → ℝ} {q ε : ℝ} (h : physicalAccuracy z x f a q ε)
     {Ω : Type} [Fintype Ω] (p : FaultRecordLaw z.net.Live Ω)
     (hp : ∀ i, p.rates i ≤ q) (d : ∀ F, Ω → z.Strategy F)

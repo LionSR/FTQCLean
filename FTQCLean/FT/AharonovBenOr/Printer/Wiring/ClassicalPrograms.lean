@@ -16,7 +16,7 @@ the original circuit.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+namespace FTQCLean.AharonovBenOr.Network.CircuitCode
 
 noncomputable section
 
@@ -256,11 +256,11 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+end FTQCLean.AharonovBenOr.Network.CircuitCode
 
 namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
 
 noncomputable section
 
@@ -275,7 +275,7 @@ attribute [local irreducible] SignedClock.limit
 
 open CircuitCode Turing BitTime
 
-local notation "U" => LevelReduction.one
+local notation "U" => Network.one
 local notation "Sites" => positionsOf (Fin 13)
 local notation "Q₁" => fieldPorts 17
 
@@ -283,14 +283,14 @@ local notation "Q₁" => fieldPorts 17
 ## Word-level interfaces for the preparation and measurement hardware
 -/
 
-def logicalWord {A : Ports} (x : LevelReduction.Wire A bit) : Bits :=
+def logicalWord {A : Ports} (x : Network.Wire A bit) : Bits :=
   symbols (natural_order A) x
 
 theorem ordered_hardware (r : ℕ) (A : Ports) :
     Numbering (A := bundle r A) (orderBits r A) :=
   hardware_order U Sites five r A
 
-def hardwareWord {A : Ports} (r : ℕ) (x : LevelReduction.Wire (bundle r A) bit) : Bits :=
+def hardwareWord {A : Ports} (r : ℕ) (x : Network.Wire (bundle r A) bit) : Bits :=
   symbols (ordered_hardware r A) x
 
 def prepareWord (r : ℕ) (x : Bits) : Bits :=
@@ -301,7 +301,7 @@ def recoverWord (r : ℕ) (x : Bits) : Bits :=
   groups U liftBit.report (0 : ZMod 17) ((groups Sites sourceDecoder.vote (0 : ZMod 17))^[r]
     (groups five panel.report false x))
 
-theorem prepare_word {A : Ports} (r : ℕ) (x : LevelReduction.Wire A bit) :
+theorem prepare_word {A : Ports} (r : ℕ) (x : Network.Wire A bit) :
     prepareWord r (logicalWord x) = hardwareWord r (supply r x) := by
   let a := Entrance.duplicate (S := U) (Q := bit) x
   let n := (natural_order A).blocks U
@@ -312,7 +312,7 @@ theorem prepare_word {A : Ports} (r : ℕ) (x : LevelReduction.Wire A bit) :
   exact (congrArg (broadcast (Fintype.card five)) h).trans
     (broadcast_word five (n.region Sites r) (Entrance.repetition Sites r a))
 
-theorem recover_word {B : Ports} (r : ℕ) (x : LevelReduction.Wire (bundle r B) bit) :
+theorem recover_word {B : Ports} (r : ℕ) (x : Network.Wire (bundle r B) bit) :
     recoverWord r (hardwareWord r x) = logicalWord (tallyBits r B x) := by
   let h := (natural_order B).blocks U
   have e := digit_word panel false (h.region Sites r) x
@@ -355,14 +355,14 @@ theorem after_fast : Fast (payload a) (lists flag) (after (E := E) c) := by
 
 variable {K : Alphabet bit} {A B : Ports}
 
-theorem before_exact (u : Net K J A B) (k : ℕ) (x : LevelReduction.Wire A bit) :
+theorem before_exact (u : Net K J A B) (k : ℕ) (x : Network.Wire A bit) :
     let r := rounds c k u.events.length
     before c (query u k, logicalWord x) = hardwareWord r (supply r x) := by
   dsimp only [before]
   rw [levels_query, prepare_word]
 
 theorem after_exact (u : Net K J A B) (k : ℕ)
-    (x : LevelReduction.Wire (bundle (rounds c k u.events.length) B) bit) :
+    (x : Network.Wire (bundle (rounds c k u.events.length) B) bit) :
     after c (query u k, hardwareWord _ x) =
       logicalWord (tallyBits (rounds c k u.events.length) B x) := by
   dsimp only [after]
@@ -385,15 +385,15 @@ theorem logical_inj (A : Ports) : Function.Injective (@logicalWord A) :=
 theorem hardware_inj (r : ℕ) (A : Ports) : Function.Injective (@hardwareWord A r) :=
   symbols_inj (ordered_hardware r A)
 
-theorem logical_length (x : LevelReduction.Wire A bit) :
+theorem logical_length (x : Network.Wire A bit) :
     (logicalWord x).length = Fintype.card A :=
   symbols_length (natural_order A) x
 
-theorem hardware_length {r : ℕ} (x : LevelReduction.Wire (bundle r A) bit) :
+theorem hardware_length {r : ℕ} (x : Network.Wire (bundle r A) bit) :
     (hardwareWord r x).length = Fintype.card A * (13 ^ r * 5) :=
   (symbols_length (ordered_hardware r A) x).trans (bundle_card _ _)
 
-theorem input_fits (x : LevelReduction.Wire A bit) :
+theorem input_fits (x : Network.Wire A bit) :
     (logicalWord x).length ≤ terminalCapacity a c (query u k) := by
   have hp : 0 < 13 ^ levels c (query u k) * 5 := by positivity
   rw [logical_length, terminalCapacity]
@@ -402,7 +402,7 @@ theorem input_fits (x : LevelReduction.Wire A bit) :
   omega
 
 theorem measurement_fits
-    (x : LevelReduction.Wire (bundle (rounds c k u.events.length) B) bit) :
+    (x : Network.Wire (bundle (rounds c k u.events.length) B) bit) :
     (hardwareWord _ x).length ≤ terminalCapacity a c (query u k) := by
   rw [hardware_length, terminalCapacity, levels_query]
   apply Nat.mul_le_mul_right
@@ -412,9 +412,9 @@ theorem measurement_fits
 theorem classical_endpoints (K : Alphabet bit) (a : K.Symbol → Bits) (c : ℕ) :
     ∃ L R : Processor, ∀ {J : Type} {A B : Ports} (u : Net K J A B) (k : ℕ),
       let r := rounds c k u.events.length
-      (∀ x : LevelReduction.Wire A bit,
+      (∀ x : Network.Wire A bit,
         L.Runs a (query u k) (logicalWord x) (hardwareWord r (supply r x))) ∧
-      (∀ y : LevelReduction.Wire (bundle r B) bit,
+      (∀ y : Network.Wire (bundle r B) bit,
         R.Runs a (query u k) (hardwareWord r y) (logicalWord (tallyBits r B y))) := by
   obtain ⟨L, hl⟩ := processor a c (before_fast c a)
   obtain ⟨R, hr⟩ := processor a c (after_fast c a)
@@ -445,15 +445,15 @@ structure Execution {K W : Alphabet bit} (M : Printer K W) (L R : Processor)
   once : z.net.events.Nodup
   timed : z.net.Timed
   cost : C.Holds u z.net n ε
-  start : ∀ x : LevelReduction.Wire A bit,
+  start : ∀ x : Network.Wire A bit,
     L.Runs M.read (query u k) (logicalWord x) (hardwareWord r (supply r x))
-  finish : ∀ y : LevelReduction.Wire (bundle r B) bit,
+  finish : ∀ y : Network.Wire (bundle r B) bit,
     R.Runs M.read (query u k) (hardwareWord r y) (logicalWord (tallyBits r B y))
-  accurate : ∀ (x : LevelReduction.Wire A bit) (w : LevelReduction.Wire (bundle r A) bit),
+  accurate : ∀ (x : Network.Wire A bit) (w : Network.Wire (bundle r A) bit),
     L.Runs M.read (query u k) (logicalWord x) (hardwareWord r w) →
-    ∀ g : LevelReduction.Wire (bundle r B) bit → LevelReduction.Wire B bit,
+    ∀ g : Network.Wire (bundle r B) bit → Network.Wire B bit,
     (∀ y, R.Runs M.read (query u k) (hardwareWord r y) (logicalWord (g y))) →
-    ∀ (O : Type) [Fintype O] [DecidableEq O] (f : LevelReduction.Wire B bit → O),
+    ∀ (O : Type) [Fintype O] [DecidableEq O] (f : Network.Wire B bit → O),
       physicalAccuracy z w (f ∘ g) (Entrance.expected u x f) q ε
 
 variable {K W : Alphabet bit} {A B : Ports} {u : Net K J A B}
@@ -461,9 +461,9 @@ variable {K W : Alphabet bit} {A B : Ports} {u : Net K J A B}
     {n k r : ℕ} {D : Ports} {z : Rows W D (bundle r A) (bundle r B)} {q ε : ℝ}
 
 theorem ProtectedFile.execute (h : ProtectedFile M C u n k r z q ε)
-    (hl : ∀ x : LevelReduction.Wire A bit,
+    (hl : ∀ x : Network.Wire A bit,
       L.Runs M.read (query u k) (logicalWord x) (hardwareWord r (supply r x)))
-    (hr : ∀ y : LevelReduction.Wire (bundle r B) bit,
+    (hr : ∀ y : Network.Wire (bundle r B) bit,
       R.Runs M.read (query u k) (hardwareWord r y) (logicalWord (tallyBits r B y))) :
     Execution M L R C u n k r z q ε := by
   refine ⟨h.printed, h.once, h.timed, h.cost, hl, hr, ?_⟩
@@ -480,7 +480,7 @@ theorem Execution.protectedFile (h : Execution M L R C u n k r z q ε) :
     fun x => h.accurate x _ (h.start x) _ h.finish⟩
 
 theorem Execution.distribution (h : Execution M L R C u n k r z q ε)
-    (x : LevelReduction.Wire A bit) :
+    (x : Network.Wire A bit) :
     physicalAccuracy z (supply r x) (tallyBits r B) (Entrance.expected u x id) q ε :=
   h.protectedFile.robust x _ id
 
@@ -535,8 +535,8 @@ theorem physicalAccuracy_transport {Q A B X Y : Ports} {W : Alphabet Q}
     [DecidableEq J] [DecidableEq I] {u : Rows W J A B} {v : Rows W I X Y}
     {i : A ≃ X} {o : B ≃ Y} {f : J → ℕ} {g : I → ℕ} {n : ℕ} {q ε : ℝ}
     {O : Type} [Fintype O] [DecidableEq O] {ideal : O → ℝ}
-    {x : LevelReduction.Wire A Q} {a : LevelReduction.Wire B Q → O}
-    {b : LevelReduction.Wire Y Q → O}
+    {x : Network.Wire A Q} {a : Network.Wire B Q → O}
+    {b : Network.Wire Y Q → O}
     (h : Exchange u v i o f g n) (he : ∀ y, a y = b (move Q o y))
     (hp : physicalAccuracy u x a ideal q ε) :
     physicalAccuracy v (move Q i x) b ideal q ε := by
@@ -561,15 +561,15 @@ structure Installed {K W : Alphabet bit} (M : Printer K W) (L R : Processor)
   gates : v.net.events.length = p.size
   ticks : v.net.ticks = p.ticks
   cost : C.Holds u v.net n ε
-  start : ∀ x : LevelReduction.Wire A bit, ∃ w : LevelReduction.Wire X bit,
+  start : ∀ x : Network.Wire A bit, ∃ w : Network.Wire X bit,
     L.Runs M.read (query u k) (logicalWord x) (symbols l.first w)
-  finish : ∃ g : LevelReduction.Wire Y bit → LevelReduction.Wire B bit,
+  finish : ∃ g : Network.Wire Y bit → Network.Wire B bit,
     ∀ y, R.Runs M.read (query u k) (symbols l.last y) (logicalWord (g y))
-  accurate : ∀ (x : LevelReduction.Wire A bit) (w : LevelReduction.Wire X bit),
+  accurate : ∀ (x : Network.Wire A bit) (w : Network.Wire X bit),
     L.Runs M.read (query u k) (logicalWord x) (symbols l.first w) →
-    ∀ g : LevelReduction.Wire Y bit → LevelReduction.Wire B bit,
+    ∀ g : Network.Wire Y bit → Network.Wire B bit,
     (∀ y, R.Runs M.read (query u k) (symbols l.last y) (logicalWord (g y))) →
-    ∀ (O : Type) [Fintype O] [DecidableEq O] (f : LevelReduction.Wire B bit → O),
+    ∀ (O : Type) [Fintype O] [DecidableEq O] (f : Network.Wire B bit → O),
       physicalAccuracy v w (f ∘ g) (Entrance.expected u x f) q ε
 
 /-!

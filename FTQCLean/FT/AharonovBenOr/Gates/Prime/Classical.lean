@@ -91,7 +91,7 @@ end
 
 section
 
-open GateDensity ClosedSubgroupTangent LevelReduction
+open GateDensity ClosedSubgroupTangent Network
 
 local notation "U₂" => Matrix.unitaryGroup (ZMod p × ZMod p) ℂ
 local notation "U₃" => Matrix.unitaryGroup ((ZMod p × ZMod p) × ZMod p) ℂ
@@ -472,7 +472,7 @@ identically on every branch.
 
 section
 
-open GateDensity ClosedSubgroupTangent LevelReduction ReversibleArithmetic
+open GateDensity ClosedSubgroupTangent Network ReversibleArithmetic
 
 local notation "U₂" => Matrix.unitaryGroup (ZMod p × ZMod p) ℂ
 local notation "U₃" => Matrix.unitaryGroup ((ZMod p × ZMod p) × ZMod p) ℂ

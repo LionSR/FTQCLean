@@ -15,7 +15,7 @@ the responses that remain after the repeated data is loaded.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -239,15 +239,15 @@ variable [Nonempty Q] [Nonempty S] [Nonempty A] {u : Net G J A B} {a : J → Lab
 theorem Corrects.loaded_cross (hc : Corrects c q v) (hk : radius ≤ q)
     (l : P.LocalRule (cut c radius) k) (hl : Loads L c k radius)
     (ha : ∀ j, Labels.Sparse k (a j))
-    (ht : T ∈ LevelReduction.cross ((compile P L r e u).path (flatten m r a))) (x : Wire A Q) :
+    (ht : T ∈ Network.cross ((compile P L r e u).path (flatten m r a))) (x : Wire A Q) :
     (prepare (repetition S r x)).adjoint.map.comp (T.comp (repeatedRead c v r B).adjoint.map) ∈
-      LevelReduction.cross (serial (u.path (fun _ => false)) (basis x (Clean A))) :=
+      Network.cross (serial (u.path (fun _ => false)) (basis x (Clean A))) :=
   cross_enclose _ _ (fun M hm i _ => hc.loaded_sparse hk l hl r u e ha x M hm i) ht
 
 theorem Corrects.loaded_simple (hc : Corrects c q v) (hk : radius ≤ q)
     (l : P.LocalRule (cut c radius) k) (hl : Loads L c k radius) (hu : u.Simple)
     (ha : ∀ j, Labels.Sparse k (a j))
-    (ht : T ∈ LevelReduction.cross ((compile P L r e u).path (flatten m r a))) (x : Wire A Q) :
+    (ht : T ∈ Network.cross ((compile P L r e u).path (flatten m r a))) (x : Wire A Q) :
     ∃ z : ℂ, (prepare (repetition S r x)).adjoint.map.comp
       (T.comp (repeatedRead c v r B).adjoint.map) =
       z • (u.ideal.comp (prepare x)).adjoint.map := by
@@ -566,4 +566,4 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

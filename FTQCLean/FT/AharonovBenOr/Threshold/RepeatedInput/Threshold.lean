@@ -17,7 +17,7 @@ circuits and for the prime-field gate set.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -439,11 +439,11 @@ end Entrance
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network
 
 namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
 
 noncomputable section
 
@@ -487,8 +487,8 @@ theorem repeated_registers_of_complete {T F : Ports} [Nonempty F]
       ∀ (J : Type) (A B : Ports) [Nonempty A] [Nonempty B] (u : Net K J A B),
       u.Timed → ∀ ε : ℝ, 0 < ε →
       ∃ (r : ℕ) (I : Ports) (z : Rows W I
-        (grid (LevelReduction.region Sites r (grid A E)) F)
-        (grid (LevelReduction.region Sites r (grid B E)) F)),
+        (grid (Network.region Sites r (grid A E)) F)
+        (grid (Network.region Sites r (grid B E)) F)),
         Entrance.JointCompiled u z (Entrance.copies Sites E F r)
           (a.read ∘ sourceDecoder.ballot r (grid B E) ∘ g.read)
           w d (Fintype.card Sites) Count Period Storage
@@ -524,8 +524,8 @@ theorem repeated_registers {T F : Ports} [Nonempty F]
       ∀ (J : Type) (A B : Ports) [Nonempty A] [Nonempty B] (u : Net K J A B),
       u.Timed → ∀ ε : ℝ, 0 < ε →
       ∃ (r : ℕ) (I : Ports) (z : Rows W I
-        (grid (LevelReduction.region Sites r (grid A E)) F)
-        (grid (LevelReduction.region Sites r (grid B E)) F)),
+        (grid (Network.region Sites r (grid A E)) F)
+        (grid (Network.region Sites r (grid B E)) F)),
         Entrance.JointCompiled u z (Entrance.copies Sites E F r)
           (a.read ∘ sourceDecoder.ballot r (grid B E) ∘ g.read)
           w d (Fintype.card Sites) Count Period Storage
@@ -564,11 +564,11 @@ theorem repeated_mixed_of_complete {T : Ports} (W : Alphabet T) (hn : Nontrivial
       ∀ (J : Type) (A B : Ports) [Nonempty A] [Nonempty B] (u : Net K J A B),
       u.Timed → ∀ ε : ℝ, 0 < ε →
       ∃ (r : ℕ) (I : Ports) (z : Rows W I
-        (grid (LevelReduction.region Sites r (grid A T)) Q₁)
-        (grid (LevelReduction.region Sites r (grid B T)) Q₁)),
+        (grid (Network.region Sites r (grid A T)) Q₁)
+        (grid (Network.region Sites r (grid B T)) Q₁)),
         z.net.events.Nodup ∧ z.net.Timed ∧ C.Holds u z.net u.space ε ∧
-        ∀ (x : LevelReduction.Wire A T) (O : Type) [Fintype O] [DecidableEq O]
-          (f : LevelReduction.Wire B T → O),
+        ∀ (x : Network.Wire A T) (O : Type) [Fintype O] [DecidableEq O]
+          (f : Network.Wire B T → O),
           let x' := Entrance.copies Sites T Q₁ r x
           let f' := f ∘ a.read ∘ sourceDecoder.ballot r (grid B T) ∘ g.read
           z.Accurate x' f' (Entrance.expected u x f) q (ε / 2) ∧
@@ -593,11 +593,11 @@ theorem repeated_mixed {T : Ports} (W : Alphabet T) (hw : W.UniversalFamily) :
       ∀ (J : Type) (A B : Ports) [Nonempty A] [Nonempty B] (u : Net K J A B),
       u.Timed → ∀ ε : ℝ, 0 < ε →
       ∃ (r : ℕ) (I : Ports) (z : Rows W I
-        (grid (LevelReduction.region Sites r (grid A T)) Q₁)
-        (grid (LevelReduction.region Sites r (grid B T)) Q₁)),
+        (grid (Network.region Sites r (grid A T)) Q₁)
+        (grid (Network.region Sites r (grid B T)) Q₁)),
         z.net.events.Nodup ∧ z.net.Timed ∧ C.Holds u z.net u.space ε ∧
-        ∀ (x : LevelReduction.Wire A T) (O : Type) [Fintype O] [DecidableEq O]
-          (f : LevelReduction.Wire B T → O),
+        ∀ (x : Network.Wire A T) (O : Type) [Fintype O] [DecidableEq O]
+          (f : Network.Wire B T → O),
           let x' := Entrance.copies Sites T Q₁ r x
           let f' := f ∘ a.read ∘ sourceDecoder.ballot r (grid B T) ∘ g.read
           z.Accurate x' f' (Entrance.expected u x f) q (ε / 2) ∧
@@ -629,7 +629,7 @@ local notation "Period" => Entrance.cycleTime sourceLoader sourceDecoder frame.m
 local notation "Storage" => Entrance.workspace sourceLoader sourceDecoder synchronized.capacity
 
 def ports (T : Ports) (r : ℕ) (A : Ports) :=
-  grid (LevelReduction.region Sites r (grid A T)) Q₁
+  grid (Network.region Sites r (grid A T)) Q₁
 
 theorem ports_size (T : Ports) (r : ℕ) (A : Ports) :
     Fintype.card (ports T r A) = Fintype.card A * Fintype.card T * 13 ^ r * 17 := by
@@ -640,7 +640,7 @@ theorem ports_size (T : Ports) (r : ℕ) (A : Ports) :
 
 def readQudits {T : Ports} (g : Adapter Q₁ (words Q₁ T)) (a : Adapter T (words T Q₁))
     (r : ℕ) (B : Ports) :
-    LevelReduction.Wire (ports T r B) T → LevelReduction.Wire B T :=
+    Network.Wire (ports T r B) T → Network.Wire B T :=
   a.read ∘ sourceDecoder.ballot r (grid B T) ∘ g.read
 
 theorem theorem14_qudits {T : Ports} (K W : Target.SetUp T) (hk : K.Valid) (hw : W.Valid) :
@@ -650,8 +650,8 @@ theorem theorem14_qudits {T : Ports} (K W : Target.SetUp T) (hk : K.Valid) (hw :
       ∀ ε : ℝ, 0 < ε →
       ∃ (r : ℕ) (I : Ports) (z : Rows (Target.alphabet W) I (ports T r A) (ports T r B)),
         z.net.events.Nodup ∧ z.net.Timed ∧ C.Holds u z.net (Fintype.card A) ε ∧
-        ∀ (x : LevelReduction.Wire A T) (O : Type) [Fintype O] [DecidableEq O]
-          (f : LevelReduction.Wire B T → O),
+        ∀ (x : Network.Wire A T) (O : Type) [Fintype O] [DecidableEq O]
+          (f : Network.Wire B T → O),
         (∀ (Ω : Type) [Fintype Ω] (p : FaultRecordLaw z.net.Live Ω),
           (∀ i, p.rates i ≤ q) → ∀ d : ∀ F, Ω → z.Strategy F,
           let out := z.law (Entrance.copies Sites T Q₁ r x) (f ∘ readQudits g a r B) p d
@@ -707,8 +707,8 @@ theorem theorem14_native {T : Ports} {m k : ℕ} (K W : Target.SetUp T)
       ∀ ε : ℝ, 0 < ε →
       ∃ (r : ℕ) (I : Ports) (z : Rows H I (ports T r A) (ports T r B)),
         z.net.events.Nodup ∧ z.net.Timed ∧ C.Holds u z.net (Fintype.card A) ε ∧
-        ∀ (x : LevelReduction.Wire A T) (O : Type) [Fintype O] [DecidableEq O]
-          (f : LevelReduction.Wire B T → O),
+        ∀ (x : Network.Wire A T) (O : Type) [Fintype O] [DecidableEq O]
+          (f : Network.Wire B T → O),
         (∀ (Ω : Type) [Fintype Ω] (p : FaultRecordLaw z.net.Live Ω),
           (∀ i, p.rates i ≤ q) → ∀ d : ∀ F, Ω → z.Strategy F,
           let out := z.law (Entrance.copies Sites T Q₁ r x) (f ∘ readQudits g a r B) p d
@@ -769,8 +769,8 @@ theorem prime_mixed (hp : 3 < p) :
       u.Timed → ∀ ε : ℝ, 0 < ε →
       ∃ (r : ℕ) (I : Ports) (z : Rows Gₚ I (ports Σₚ r A) (ports Σₚ r B)),
         z.net.events.Nodup ∧ z.net.Timed ∧ C.Holds u z.net u.space ε ∧
-        ∀ (x : LevelReduction.Wire A Σₚ) (O : Type) [Fintype O] [DecidableEq O]
-          (f : LevelReduction.Wire B Σₚ → O),
+        ∀ (x : Network.Wire A Σₚ) (O : Type) [Fintype O] [DecidableEq O]
+          (f : Network.Wire B Σₚ → O),
         (∀ (Ω : Type) [Fintype Ω] (law : FaultRecordLaw z.net.Live Ω),
           (∀ i, law.rates i ≤ q) → ∀ d : ∀ F, Ω → z.Strategy F,
           let out := z.law (Entrance.copies Sites Σₚ Q₁ r x) (f ∘ readQudits g a r B) law d
@@ -833,8 +833,8 @@ theorem theorem14_prime (hp : 3 < p) (K : Target.SetUp Σₚ) (hk : K.Valid) :
       ∀ ε : ℝ, 0 < ε →
       ∃ (r : ℕ) (I : Ports) (z : Rows Gₚ I (ports Σₚ r A) (ports Σₚ r B)),
         z.net.events.Nodup ∧ z.net.Timed ∧ C.Holds u z.net (Fintype.card A) ε ∧
-        ∀ (x : LevelReduction.Wire A Σₚ) (O : Type) [Fintype O] [DecidableEq O]
-          (f : LevelReduction.Wire B Σₚ → O),
+        ∀ (x : Network.Wire A Σₚ) (O : Type) [Fintype O] [DecidableEq O]
+          (f : Network.Wire B Σₚ → O),
         (∀ (Ω : Type) [Fintype Ω] (law : FaultRecordLaw z.net.Live Ω),
           (∀ i, law.rates i ≤ q) → ∀ d : ∀ F, Ω → z.Strategy F,
           let out := z.law (Entrance.copies Sites Σₚ Q₁ r x) (f ∘ readQudits g a r B) law d

@@ -15,7 +15,7 @@ uniformly in the input state, with the cost of both boundary registers.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -105,7 +105,7 @@ variable [Nonempty Q] {t : Chain m w r (univ : Finset J)}
 
 theorem Trimmed.pure (h : Trimmed c v P u p t) (hu : u.Simple) (hF : t.project F = ∅)
     {K : Pull Q (region S r A) (region S r B)}
-    (hk : K ∈ LevelReduction.cross ((P.compile r u).path
+    (hk : K ∈ Network.cross ((P.compile r u).path
       (retain (scope m r p) (flatten m r (marks F))))) :
     ∃ z : ℂ, (repeatedEncode c r A).adjoint.map.comp
       (K.comp (repeatedRead c v r B).adjoint.map) = z • u.ideal.adjoint.map := by
@@ -781,4 +781,4 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

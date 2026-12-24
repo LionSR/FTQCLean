@@ -14,7 +14,7 @@ placement is replaced by a circuit that runs on the tiles of the sites of that g
 laid out on a set of sites is replaced by a circuit laid out on the union of the tiles.
 -/
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -284,4 +284,4 @@ theorem Implementation.Schedule.laidOn {G : Alphabet Q} {H : Alphabet T}
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

@@ -18,7 +18,7 @@ open Matrix Finset
 
 namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
 
 noncomputable section
 
@@ -75,7 +75,7 @@ theorem linear_sector : LinearWrites Pc :=
   ⟨Submodule.zero_mem (f.sector f.budget),
     fun _ _ => (f.sector f.budget).add_mem, fun z _ => (f.sector f.budget).smul_mem z⟩
 
-theorem loader_supplies : LevelReduction.Reader.Supplies Pc 1 f.physicalLoader.net := by
+theorem loader_supplies : Network.Reader.Supplies Pc 1 f.physicalLoader.net := by
   intro n s hs T ht x a hx
   have ht' : f.physicalLoader.act n T := ⟨_, ht, rfl⟩
   obtain ⟨t, hts, hm⟩ := f.physicalLoader_window (s := s) (x := x) (a := a) ht' hs hx
@@ -100,24 +100,24 @@ local instance in29Inst1 : Nonempty (positionsOf I).Carrier := inferInstanceAs (
 local notation "D₁" => jointScripts f hp hk hb
 local notation "P₁" => jointRecipes f hp hk hb
 
-def writeSlots := LevelReduction.Reader.slots f.physicalLoader.net 0
+def writeSlots := Network.Reader.slots f.physicalLoader.net 0
 
-def actualLoader : LevelReduction.Reader G₁ Γi f.writeSlots :=
-  LevelReduction.Reader.install f.physicalLoader.net 0 f.physicalLoader.timed (0 : κ)
+def actualLoader : Network.Reader G₁ Γi f.writeSlots :=
+  Network.Reader.install f.physicalLoader.net 0 f.physicalLoader.timed (0 : κ)
 
 theorem actualLoader_writes : f.actualLoader.Writes Pc 1 :=
-  LevelReduction.Reader.install_writes _ _ _ _ (f.linear_sector hp hk) (f.loader_supplies hp hk)
+  Network.Reader.install_writes _ _ _ _ (f.linear_sector hp hk) (f.loader_supplies hp hk)
 
 def boundarySlots := max (D₁).slots (max f.writeSlots (f.readSlots 0))
 
 def fullBook : Book G₁ Γi (f.boundarySlots hp hk hb) :=
-  (P₁).widen (LevelReduction.widen (le_max_left _ _))
+  (P₁).widen (Network.widen (le_max_left _ _))
 
-def fullLoader : LevelReduction.Reader G₁ Γi (f.boundarySlots hp hk hb) :=
-  f.actualLoader.widen (LevelReduction.widen ((le_max_left _ _).trans (le_max_right _ _)))
+def fullLoader : Network.Reader G₁ Γi (f.boundarySlots hp hk hb) :=
+  f.actualLoader.widen (Network.widen ((le_max_left _ _).trans (le_max_right _ _)))
 
-def fullDecoder : LevelReduction.Reader G₁ Γi (f.boundarySlots hp hk hb) :=
-  (f.actualReader 0).widen (LevelReduction.widen ((le_max_right _ _).trans (le_max_right _ _)))
+def fullDecoder : Network.Reader G₁ Γi (f.boundarySlots hp hk hb) :=
+  (f.actualReader 0).widen (Network.widen ((le_max_right _ _).trans (le_max_right _ _)))
 
 local notation "n₁" => boundarySlots f hp hk hb
 local notation "P₃" => fullBook f hp hk hb
@@ -136,10 +136,10 @@ theorem full_aligned : (P₃).Aligned (companion p) :=
   Book.Aligned.widen _ (f.aligned hp hk hb)
 
 theorem full_writes : (L₃).Writes Pc 1 :=
-  LevelReduction.Reader.Writes.widen _ (f.actualLoader_writes hp hk)
+  Network.Reader.Writes.widen _ (f.actualLoader_writes hp hk)
 
 theorem full_correct : (R₃).Correct Pc 1 :=
-  LevelReduction.Reader.Correct.widen _ (f.actualReader_correct hp hk 0)
+  Network.Reader.Correct.widen _ (f.actualReader_correct hp hk 0)
 
 end
 
@@ -162,8 +162,8 @@ local notation "B₁" => jointRecipes f hp hk hb
 
 theorem coherent_threshold :
     0 < limit (D).slots ∧ ∀ ε : ℝ, 0 < ε →
-      ∀ v : Net G₁ J LevelReduction.start B, v.Numbered → v.Timed →
-      ∀ read : LevelReduction.Wire B Σp → O,
+      ∀ v : Net G₁ J Network.start B, v.Numbered → v.Timed →
+      ∀ read : Network.Wire B Σp → O,
       let r := depth 1 v.events.length ε
       (B₁).Overhead f.machineTime (D).capacity 1 (min (ε / 2) (1 / 2)) r v ∧
       ((B₁).physical r v).Numbered ∧ ((B₁).physical r v).Timed ∧
@@ -174,9 +174,9 @@ theorem coherent_threshold :
     (f.joint_schedule hp hk hb) f.machineTime_pos (D).capacity_pos
     (D).slots_pos (by decide) v (polynomial_complete v) hn ht read hε
 
-theorem coherent_uniform (v : X → Net G₁ J LevelReduction.start B)
+theorem coherent_uniform (v : X → Net G₁ J Network.start B)
     (hn : ∀ x, (v x).Numbered) (ht : ∀ x, (v x).Timed)
-    (read : LevelReduction.Wire B Σp → O) {ε : ℝ} (hε : 0 < ε) :
+    (read : Network.Wire B Σp → O) {ε : ℝ} (hε : 0 < ε) :
     let r := depth 1 (Fintype.card J) ε
     ∀ x, (B₁).Overhead f.machineTime (D).capacity 1 (min (ε / 2) (1 / 2)) r (v x) ∧
       (B₁).CoherentAccuracy Pc r (v x) read (limit (D).slots) ε := by
@@ -213,9 +213,9 @@ theorem coherentRate_pos : 0 < (limit synchronized.slots) :=
 
 variable {O : Type} {B : Ports} [Fintype J] [DecidableEq J] [Fintype O] [DecidableEq O]
 
-theorem local_approximation (v : Net (polynomialAlphabet 17) J LevelReduction.start B)
+theorem local_approximation (v : Net (polynomialAlphabet 17) J Network.start B)
     (hn : v.Numbered) (ht : v.Timed)
-    (read : LevelReduction.Wire B (fieldPorts 17) → O) {ε : ℝ} (hε : 0 < ε) :
+    (read : Network.Wire B (fieldPorts 17) → O) {ε : ℝ} (hε : 0 < ε) :
     let r := depth 1 v.events.length ε
     0 < (limit synchronized.slots) ∧
     secured.Overhead frame.machineTime synchronized.capacity 1 (min (ε / 2) (1 / 2)) r v ∧
@@ -224,9 +224,9 @@ theorem local_approximation (v : Net (polynomialAlphabet 17) J LevelReduction.st
   ⟨coherentRate_pos,
     (frame.coherent_threshold positive radius Thirteen.single).2 ε hε v hn ht read⟩
 
-theorem general_noise (v : Net (polynomialAlphabet 17) J LevelReduction.start B)
+theorem general_noise (v : Net (polynomialAlphabet 17) J Network.start B)
     (hn : v.Numbered) (ht : v.Timed)
-    (read : LevelReduction.Wire B (fieldPorts 17) → O) {ε : ℝ} (hε : 0 < ε) :
+    (read : Network.Wire B (fieldPorts 17) → O) {ε : ℝ} (hε : 0 < ε) :
     let r := depth 1 v.events.length ε
     0 < (limit synchronized.slots) ∧
     secured.Overhead frame.machineTime synchronized.capacity 1 (min (ε / 2) (1 / 2)) r v ∧
@@ -257,8 +257,8 @@ variable {K H : Alphabet (fieldPorts 17)} {s₀ t₀ w₀ s₁ t₁ w₁ : ℕ} 
 theorem translated_noise {U : Implementation (polynomialAlphabet 17) H s₁}
     (hu : U.Fits t₁ w₁) (he : U.Approximates μ)
     (hμ : 0 ≤ μ) (hq : μ < limit synchronized.slots)
-    (u : Net K J LevelReduction.start B) (hn : u.events.Nodup) (ht : u.Timed)
-    (read : LevelReduction.Wire B (fieldPorts 17) → O) (hε : 0 < ε)
+    (u : Net K J Network.start B) (hn : u.events.Nodup) (ht : u.Timed)
+    (read : Network.Wire B (fieldPorts 17) → O) (hε : 0 < ε)
     {L : Implementation K (polynomialAlphabet 17) s₀} (hl : L.Fits t₀ w₀)
     (ha : L.Approximates (sourceTolerance u.events.length ε)) :
     let r := depth 1 (L.compile u).events.length (ε / 2)
@@ -301,8 +301,8 @@ theorem polynomial_small (p : ℕ) [Fact p.Prime] : Entrance.Small (polynomialAl
   · change max (Fintype.card (Option Unit)) (Fintype.card (Option Unit)) ≤ 3
     decide
   change max (Fintype.card (Extra.input g)) (Fintype.card (Extra.output g)) ≤ 3
-  have h₀ : Fintype.card LevelReduction.start ≤ 3 := by decide
-  have h₁ : Fintype.card LevelReduction.one ≤ 3 := by decide
+  have h₀ : Fintype.card Network.start ≤ 3 := by decide
+  have h₁ : Fintype.card Network.one ≤ 3 := by decide
   have h₃ : Fintype.card three ≤ 3 := by decide
   cases g
   · exact max_le h₁ h₁
@@ -343,8 +343,8 @@ theorem full_stochastic (u : Net G₁ J A B) (hn : u.Numbered) (ht : u.Timed)
     ∃ ho : Entrance.Bounds P₃ L₃ R₃ f.machineTime (D₁).capacity 1 ε r u,
       Fintype.card (Entrance.Occurrence P₃ L₃ R₃ r u) =
         (Entrance.executed P₃ L₃ R₃ r u).events.length ∧
-      ∀ (a : LevelReduction.Wire A Σp) (O : Type) [Fintype O] [DecidableEq O]
-        (g : LevelReduction.Wire B Σp → O),
+      ∀ (a : Network.Wire A Σp) (O : Type) [Fintype O] [DecidableEq O]
+        (g : Network.Wire B Σp → O),
         Entrance.Accuracy P₃ L₃ R₃ r u ho.timed a g (cap n₁ 1) ε := by
   intro r
   have ho := f.full_bounds hp hk hb u hn ht hε
@@ -397,8 +397,8 @@ theorem stochastic_basis (u : Net (polynomialAlphabet 17) J A B)
       frame.machineTime synchronized.capacity 1 ε r z,
       Fintype.card (Entrance.Occurrence sourceBook sourceLoader sourceDecoder r z) =
         (Entrance.executed sourceBook sourceLoader sourceDecoder r z).events.length ∧
-      ∀ (a : LevelReduction.Wire A (fieldPorts 17)) (O : Type) [Fintype O] [DecidableEq O]
-        (g : LevelReduction.Wire B (fieldPorts 17) → O),
+      ∀ (a : Network.Wire A (fieldPorts 17)) (O : Type) [Fintype O] [DecidableEq O]
+        (g : Network.Wire B (fieldPorts 17) → O),
         Entrance.Accuracy sourceBook sourceLoader sourceDecoder r z ho.timed a g sourceRate ε := by
   have h := frame.full_stochastic positive radius Thirteen.single (Entrance.canonical u)
     (Entrance.canonical_numbered _) ((Entrance.canonical_timed _).mpr ht) hε
@@ -414,8 +414,8 @@ theorem theorem12_polynomial (u : Net (polynomialAlphabet 17) J A B)
       frame.machineTime synchronized.capacity 1 ε r z,
       Fintype.card (Entrance.Occurrence sourceBook sourceLoader sourceDecoder r z) =
         (Entrance.executed sourceBook sourceLoader sourceDecoder r z).events.length ∧
-      ∀ (a : LevelReduction.Wire A (fieldPorts 17)) (O : Type) [Fintype O] [DecidableEq O]
-        (g : LevelReduction.Wire B (fieldPorts 17) → O),
+      ∀ (a : Network.Wire A (fieldPorts 17)) (O : Type) [Fintype O] [DecidableEq O]
+        (g : Network.Wire B (fieldPorts 17) → O),
         ∀ η : ℝ, 0 ≤ η → η < sourceRate →
         ∀ d : ∀ F : Finset (Entrance.Occurrence sourceBook sourceLoader sourceDecoder r z),
           Entrance.Joint sourceBook sourceLoader sourceDecoder r z ho.timed F,
@@ -444,16 +444,16 @@ section
 
 variable {O : Type} {B : Ports} [Fintype J] [DecidableEq J] [Fintype O] [DecidableEq O]
 
-theorem stochastic_threshold (v : Net (polynomialAlphabet 17) J LevelReduction.start B)
+theorem stochastic_threshold (v : Net (polynomialAlphabet 17) J Network.start B)
     (hn : v.Numbered) (ht : v.Timed)
-    (read : LevelReduction.Wire B (fieldPorts 17) → O) {ε : ℝ} (hε : 0 < ε) :
+    (read : Network.Wire B (fieldPorts 17) → O) {ε : ℝ} (hε : 0 < ε) :
     let r := depth 1 v.events.length ε
     0 < rate ∧ recipes.Overhead frame.machineTime scripts.capacity 1 ε r v ∧
     Fintype.card (recipes.Occurrence r v) = (recipes.compile r v).events.length ∧
     ∀ (Ω : Type) [Fintype Ω] (law : FaultRecordLaw (recipes.Occurrence r v) Ω),
       (∀ j, law.rates j ≤ rate) →
       ∀ d : Finset (recipes.Occurrence r v) × Ω →
-        LevelReduction.Hardware (polynomialAlphabet 17) (sites scripts.slots r J),
+        Network.Hardware (polynomialAlphabet 17) (sites scripts.slots r J),
       IsProbDist (recipes.measured comparison r v read law d) ∧
         statDist (recipes.measured comparison r v read law d) (v.expected read) ≤ ε :=
   ⟨rate_pos, (frame.machine_total positive radius Thirteen.single).2 ε hε v
@@ -501,8 +501,8 @@ theorem full_coherent (u : Net G₁ J A B) (hn : u.Numbered) (ht : u.Timed)
     let r := depth 1 (Entrance.volume u) ε
     Entrance.Bounds P₃ L₃ R₃ f.machineTime (D₁).capacity 1 (min (ε / 2) (1 / 2)) r u ∧
     (Entrance.physical P₃ L₃ R₃ r u).Numbered ∧ (Entrance.physical P₃ L₃ R₃ r u).Timed ∧
-    ∀ (a : LevelReduction.Wire A Σp) (O : Type) [Fintype O] [DecidableEq O]
-      (g : LevelReduction.Wire B Σp → O),
+    ∀ (a : Network.Wire A Σp) (O : Type) [Fintype O] [DecidableEq O]
+      (g : Network.Wire B Σp → O),
       Entrance.Coherent P₃ L₃ R₃ r u a g (limit n₁) ε := by
   intro r
   have hδ : 0 < min (ε / 2) (1 / 2) := by positivity
@@ -551,8 +551,8 @@ theorem coherent_basis (u : Net (polynomialAlphabet 17) J A B)
       synchronized.capacity 1 (min (ε / 2) (1 / 2)) r z ∧
     (Entrance.physical sourceBook sourceLoader sourceDecoder r z).Numbered ∧
     (Entrance.physical sourceBook sourceLoader sourceDecoder r z).Timed ∧
-    ∀ (a : LevelReduction.Wire A (fieldPorts 17)) (O : Type) [Fintype O] [DecidableEq O]
-      (g : LevelReduction.Wire B (fieldPorts 17) → O),
+    ∀ (a : Network.Wire A (fieldPorts 17)) (O : Type) [Fintype O] [DecidableEq O]
+      (g : Network.Wire B (fieldPorts 17) → O),
       Entrance.Coherent sourceBook sourceLoader sourceDecoder r z a g sourceLimit ε := by
   have h := frame.full_coherent positive radius Thirteen.single (Entrance.canonical u)
     (Entrance.canonical_numbered _) ((Entrance.canonical_timed _).mpr ht) hε
@@ -568,8 +568,8 @@ theorem theorem13_polynomial (u : Net (polynomialAlphabet 17) J A B)
       synchronized.capacity 1 (min (ε / 2) (1 / 2)) r z ∧
     (Entrance.physical sourceBook sourceLoader sourceDecoder r z).Numbered ∧
     (Entrance.physical sourceBook sourceLoader sourceDecoder r z).Timed ∧
-    ∀ (a : LevelReduction.Wire A (fieldPorts 17)) (O : Type) [Fintype O] [DecidableEq O]
-      (g : LevelReduction.Wire B (fieldPorts 17) → O),
+    ∀ (a : Network.Wire A (fieldPorts 17)) (O : Type) [Fintype O] [DecidableEq O]
+      (g : Network.Wire B (fieldPorts 17) → O),
       ∀ η : ℝ, 0 ≤ η → η < sourceLimit →
       ∀ d : PostGate (polynomialAlphabet 17)
         (Entrance.Occurrence sourceBook sourceLoader sourceDecoder r z),
@@ -602,7 +602,7 @@ This gives a check on the classical nature of the input theorem.
 
 namespace FTQCLean.AharonovBenOr.PolynomialMachine
 
-open LevelReduction ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame
+open Network ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame
 
 noncomputable section
 
@@ -656,7 +656,7 @@ end FTQCLean.AharonovBenOr.PolynomialMachine
 
 namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
 
 noncomputable section
 
@@ -692,9 +692,9 @@ variable [Nonempty I]
 
 theorem physicalLoader_record {T : Matrix Wd Wd ℂ} (h : f.physicalLoader.act 0 T) :
     ∃ v : Wd, ∀ a : κ, v ≠ (fun _ => a) → T * freshState (fun _ : I => a) = 0 := by
-  obtain ⟨T, ht, rfl⟩ := LevelReduction.Program.route_act h
+  obtain ⟨T, ht, rfl⟩ := Network.Program.route_act h
   change f.writeWord.act 0 T at ht
-  obtain ⟨P, B, hp, hb, rfl⟩ := LevelReduction.Program.seq_clean ht
+  obtain ⟨P, B, hp, hb, rfl⟩ := Network.Program.seq_clean ht
   obtain ⟨v, hv⟩ := clean_erase (J := Unit) hb
   refine ⟨v, ?_⟩
   intro a ha

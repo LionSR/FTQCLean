@@ -16,7 +16,7 @@ program that prints the protected circuit.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+namespace FTQCLean.AharonovBenOr.Network.CircuitCode
 
 noncomputable section
 
@@ -719,4 +719,4 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+end FTQCLean.AharonovBenOr.Network.CircuitCode

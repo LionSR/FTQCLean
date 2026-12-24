@@ -20,7 +20,7 @@ open Matrix Finset
 ## Unary accuracy and the arbitrary positive tolerance formulation
 -/
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+namespace FTQCLean.AharonovBenOr.Network.CircuitCode
 
 noncomputable section
 
@@ -60,11 +60,11 @@ theorem Precision.log (h : Precision k ε) (hv : 0 < v) :
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+end FTQCLean.AharonovBenOr.Network.CircuitCode
 
 namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
 
 noncomputable section
 
@@ -98,7 +98,7 @@ open Turing CircuitCode
 
 attribute [local instance] jrjoint34one jrjoint34five
 
-local notation "U" => LevelReduction.one
+local notation "U" => Network.one
 local notation "H" => (panel.gates G₁)
 
 variable {K W : Alphabet bit} {w d k : ℕ} {A B : Ports} [Nonempty A] [Nonempty B]
@@ -158,7 +158,7 @@ open Turing CircuitCode
 
 attribute [local instance] jrjoint34one jrjoint34five
 
-local notation "U" => LevelReduction.one
+local notation "U" => Network.one
 local notation "H" => (panel.gates G₁)
 
 variable {K W : Alphabet bit} {w d k : ℕ} {A B : Ports} [Nonempty A] [Nonempty B]
@@ -169,8 +169,8 @@ def orderBits (r : ℕ) (A : Ports) : bundle r A → ℕ := hardwareOrder U Site
 /-- Keep exactly the equality test used to form the events of this installation. -/
 def deploymentPorts {I : Type} {inst : DecidableEq I} [Fintype I] {C D : Ports}
     {u : Net K J A B} {z : Rows W I C D}
-    {s : LevelReduction.Wire A bit → LevelReduction.Wire C bit}
-    {f : LevelReduction.Wire D bit → LevelReduction.Wire B bit}
+    {s : Network.Wire A bit → Network.Wire C bit}
+    {f : Network.Wire D bit → Network.Wire B bit}
     {w d a b c g h j l n : ℕ} {q ε : ℝ}
     (_ : @Entrance.JointCompiled bit A B C D K J bit W I inst
       u z s f w d a b c g h j l n q ε) : Ports :=
@@ -196,7 +196,7 @@ theorem deployed_file (Y : JointBackend H W Count) (u : Net K J A B) (ht : u.Tim
     (frame.full_correct positive radius Thirteen.single)
     (frame.full_aligned positive radius Thirteen.single) (polynomial_complete _)
     (reserve_pos _ _ _) Y e
-  rw [supply_eq, show Fintype.card LevelReduction.one = 1 by decide,
+  rw [supply_eq, show Fintype.card Network.one = 1 by decide,
     show Fintype.card five = 5 by decide, show Fintype.card Sites = 13 by decide,
     Nat.one_mul, Nat.one_mul] at hz
   exact ⟨deploymentPorts hz, e.rows,
@@ -225,8 +225,8 @@ local notation "Storage" => Entrance.workspace sourceLoader sourceDecoder synchr
 open Turing CircuitCode
 
 theorem physical_of_reserve {T A B : Ports} {G : Alphabet T} [DecidableEq I]
-    {z : Rows G I A B} {x : LevelReduction.Wire A T}
-    {O : Type} [Fintype O] [DecidableEq O] {f : LevelReduction.Wire B T → O}
+    {z : Rows G I A B} {x : Network.Wire A T}
+    {O : Type} [Fintype O] [DecidableEq O] {f : Network.Wire B T → O}
     {ideal : O → ℝ} {q ε : ℝ} {k c v : ℕ} (hp : Precision k ε)
     (hs : z.Accurate x f ideal q (reserve c k v))
     (hd : z.net.LocalOutput x f ideal q (reserve c k v)) :
@@ -265,7 +265,7 @@ open Turing CircuitCode
 
 attribute [local instance] jrjoint34one jrjoint34five
 
-local notation "U" => LevelReduction.one
+local notation "U" => Network.one
 local notation "H" => (panel.gates G₁)
 
 structure ProtectedFile {K W : Alphabet bit} (M : Printer K W) (C : Entrance.Budget)
@@ -275,8 +275,8 @@ structure ProtectedFile {K W : Alphabet bit} (M : Printer K W) (C : Entrance.Bud
   once : z.net.events.Nodup
   timed : z.net.Timed
   cost : C.Holds u z.net n ε
-  robust : ∀ (x : LevelReduction.Wire A bit) (O : Type) [Fintype O] [DecidableEq O]
-      (f : LevelReduction.Wire B bit → O),
+  robust : ∀ (x : Network.Wire A bit) (O : Type) [Fintype O] [DecidableEq O]
+      (f : Network.Wire B bit → O),
     physicalAccuracy z (supply r x) (f ∘ tallyBits r B) (Entrance.expected u x f) q ε
 
 /-- A single backend and a single error threshold work for all sources.
@@ -347,7 +347,7 @@ open Turing CircuitCode
 
 attribute [local instance] jrjoint34one jrjoint34five
 
-local notation "U" => LevelReduction.one
+local notation "U" => Network.one
 local notation "H" => (panel.gates G₁)
 
 theorem polytime_universal (W : Alphabet bit) (hw : Script.Complete W) :
@@ -410,7 +410,7 @@ open Turing CircuitCode
 
 attribute [local instance] jrjoint34one jrjoint34five
 
-local notation "U" => LevelReduction.one
+local notation "U" => Network.one
 local notation "H" => (panel.gates G₁)
 
 /-- Here even the interface uses only the circuit and a natural number.
@@ -469,7 +469,7 @@ namespace FTQCLean.AharonovBenOr.CSSGates
 noncomputable section
 
 open GateDensity FinitePrecision BitTime
-open LevelReduction LevelReduction.CircuitCode
+open Network Network.CircuitCode
 
 theorem unary_algebraic (g : Unary) : Algebraic (unary g).val := by
   cases g with
@@ -505,7 +505,7 @@ end FTQCLean.AharonovBenOr.CSSGates
 
 namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
 
 noncomputable section
 
@@ -533,7 +533,7 @@ open Turing CircuitCode
 
 attribute [local instance] jrjoint34one jrjoint34five
 
-local notation "U" => LevelReduction.one
+local notation "U" => Network.one
 local notation "H" => (panel.gates G₁)
 
 /-- Any inverse-closed universal presentation implemented by fixed

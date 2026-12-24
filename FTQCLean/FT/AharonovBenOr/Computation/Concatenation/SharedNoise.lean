@@ -14,7 +14,7 @@ of the rest of the library (`Threshold/Replay/SharedNoise.lean`).
 
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -58,4 +58,4 @@ theorem theorem14_advNoise {Y : SetUp T} (hw : Y.Valid) :
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

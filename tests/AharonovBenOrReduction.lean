@@ -12,7 +12,7 @@ import FTQCLean.FT.AharonovBenOr.Gadget.Rectangle.SUMThreshold
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -65,4 +65,4 @@ example [DecidableEq L] (e : frame.GuardClock (withTurns waits) ↪ L)
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

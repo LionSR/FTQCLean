@@ -16,7 +16,7 @@ source operations, and both directions of an empty data bus.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -68,4 +68,4 @@ example : ∃ w d : ℕ, 0 < w ∧ ∀ T : KrausFamily Q₁ Unit, T.IsTP →
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

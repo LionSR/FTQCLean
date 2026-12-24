@@ -12,7 +12,7 @@ import FTQCLean.FT.AharonovBenOr.Computation.Bridge.Threshold
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -46,7 +46,7 @@ space rules it out as soon as the register has distinct basis states. -/
 example (x y : Wire A Q) (h : x ≠ y) :
     let G := measuredId Q A
     let u : Net G Unit A A := Net.gate () ()
-    (LinearMap.id : Pull Q A A) ∈ LevelReduction.cross (u.path (fun _ => false)) ∧
+    (LinearMap.id : Pull Q A A) ∈ Network.cross (u.path (fun _ => false)) ∧
     (LinearMap.id : Pull Q A A) ∉ u.full (G.intact _) (fun _ => false) := by
   intro G u
   constructor
@@ -87,4 +87,4 @@ example (a : Adapter Q T) (u : Net G J A B) (v : Net G J B C) (h : J → Bool)
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

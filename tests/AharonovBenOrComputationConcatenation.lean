@@ -11,7 +11,7 @@ import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Correlations
 
 open Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -42,4 +42,4 @@ run_cmd
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

@@ -17,7 +17,7 @@ open Matrix Finset
 
 namespace FTQCLean.AharonovBenOr.PolynomialMachine
 
-open LevelReduction ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame
+open Network ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame
 
 noncomputable section
 
@@ -638,7 +638,7 @@ end FTQCLean.AharonovBenOr.PolynomialMachine
 
 namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
 
 noncomputable section
 
@@ -671,10 +671,10 @@ section
 
 variable [Nonempty I]
 
-def physicalLower : LevelReduction.Program G₁ Letters Letters :=
+def physicalLower : Network.Program G₁ Letters Letters :=
   f.lower (verified Low)
 
-def physicalFourier (c : κˣ) : LevelReduction.Program G₁ Letters Letters :=
+def physicalFourier (c : κˣ) : Network.Program G₁ Letters Letters :=
   f.connectedFourier (verified Low) c
 
 theorem physical_lower_moves (hd : 2 ≤ f.degree) :
@@ -745,7 +745,7 @@ theorem supported_phase : SupportedRows High ((Rot).op * f.encodeWord) := by
 
 variable [Nonempty I]
 
-def physicalRepair : LevelReduction.Program G₁ Letters Letters :=
+def physicalRepair : Network.Program G₁ Letters Letters :=
   (((ditPass Low).seq (spin f.weights)).seq (ditPass High)).seq
     (spin fun i => -f.weights i)
 
@@ -798,7 +798,7 @@ theorem cancel_logical_fourier (p : ℕ) [Fact p.Prime] :
 
 variable [Nonempty I]
 
-def physicalRaise : LevelReduction.Program G₁ Letters Letters :=
+def physicalRaise : Network.Program G₁ Letters Letters :=
   (f.physicalFourier (-1)).seq (spin fun i => f.weights i * 1)
 
 theorem physical_raise_moves (hd : 2 ≤ f.degree) :

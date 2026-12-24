@@ -24,7 +24,7 @@ follows from `2q ≤ d` for `q > 0`, except in the fields of 11 and 13 elements.
 
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode.PolynomialBase
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode.PolynomialBase
 
 open Target TwoBlockSumBoundary TwoBlockSumBoundary.PolynomialFrame
 
@@ -85,4 +85,4 @@ theorem exists_spread_one {q : ℕ} (hq : 0 < q) : ∃ (p : ℕ) (_ : Fact p.Pri
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode.PolynomialBase
+end FTQCLean.AharonovBenOr.Network.ComputationCode.PolynomialBase

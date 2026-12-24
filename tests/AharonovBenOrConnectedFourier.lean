@@ -18,7 +18,7 @@ tests are about individual implementations.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -71,4 +71,4 @@ example (D : Fin 13 → ZMod 17 → ZMod 17 → ℂ) :
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

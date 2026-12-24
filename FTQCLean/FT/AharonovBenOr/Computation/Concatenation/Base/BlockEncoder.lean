@@ -27,7 +27,7 @@ The polynomial codes and the CSS codes are the examples.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -245,20 +245,20 @@ theorem blockCode_sector (n : ℕ) (T : Act (fieldPorts p) (positionsOf I) one) 
 /-- A program on the letters of one block, as a circuit on the sites of the block. -/
 def onSites (R : Program G ((cell p).many I) ((cell p).many I)) :
     Script G (positionsOf I) (positionsOf I) :=
-  (R.route (LevelReduction.Wiring.flatten (fieldPorts p) I)
-    (LevelReduction.Wiring.flatten (fieldPorts p) I)).net
+  (R.route (Network.Wiring.flatten (fieldPorts p) I)
+    (Network.Wiring.flatten (fieldPorts p) I)).net
 
 variable {R : Program G ((cell p).many I) ((cell p).many I)}
 
 theorem onSites_timed : (onSites R).Timed :=
-  (R.route (LevelReduction.Wiring.flatten (fieldPorts p) I)
-    (LevelReduction.Wiring.flatten (fieldPorts p) I)).timed
+  (R.route (Network.Wiring.flatten (fieldPorts p) I)
+    (Network.Wiring.flatten (fieldPorts p) I)).timed
 
 theorem onSites_act {n : ℕ} {M : Act (fieldPorts p) (positionsOf I) (positionsOf I)}
     (h : Branch (onSites R) n M) : R.act n M := by
-  obtain ⟨N, hN, he⟩ := LevelReduction.Program.route_act (P := R)
-    (⟨M, h, rfl⟩ : (R.route (LevelReduction.Wiring.flatten (fieldPorts p) I)
-      (LevelReduction.Wiring.flatten (fieldPorts p) I)).act n M)
+  obtain ⟨N, hN, he⟩ := Network.Program.route_act (P := R)
+    (⟨M, h, rfl⟩ : (R.route (Network.Wiring.flatten (fieldPorts p) I)
+      (Network.Wiring.flatten (fieldPorts p) I)).act n M)
   have : (M : Matrix (I → ZMod p) (I → ZMod p) ℂ) = N := he
   rwa [this]
 
@@ -534,4 +534,4 @@ end ComputationCode
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

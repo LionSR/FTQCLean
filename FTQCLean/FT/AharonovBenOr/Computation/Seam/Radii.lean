@@ -16,7 +16,7 @@ decisions of a synchronized circuit at spread two.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -328,7 +328,7 @@ theorem Fit.route_mem (u : Fit c a b U P) (e : F ≃ B) (d : C ≃ A)
   · rintro _ ⟨L, R, G, hl, hr, hg, rfl⟩
     rw [← rename_mul e d d, ← rename_mul e e d, rename_bank, rename_bank]
     exact factor (a := a ∘ d) (b := b ∘ e)
-      (fun i => hl (d i)) (fun j => hr (e j)) (LevelReduction.route_mem e d hg)
+      (fun i => hl (d i)) (fun j => hr (e j)) (Network.route_mem e d hg)
   · exact W.zero_mem
   · intro M N _ _ hm hn
     exact W.add_mem hm hn
@@ -558,4 +558,4 @@ end Seam
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

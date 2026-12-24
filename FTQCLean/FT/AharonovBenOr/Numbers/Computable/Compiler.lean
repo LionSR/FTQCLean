@@ -580,7 +580,7 @@ end FTQCLean.AharonovBenOr.FinitePrecision
 ## Effective Stinespring dilation for a fixed Kraus presentation
 -/
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.Program
+namespace FTQCLean.AharonovBenOr.Network.Program
 
 noncomputable section
 
@@ -607,9 +607,9 @@ theorem poly_environment (P : Program G L M) (R : Program G M N)
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.Program
+end FTQCLean.AharonovBenOr.Network.Program
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+namespace FTQCLean.AharonovBenOr.Network.CircuitCode
 
 noncomputable section
 
@@ -692,4 +692,4 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+end FTQCLean.AharonovBenOr.Network.CircuitCode

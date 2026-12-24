@@ -214,7 +214,7 @@ theorem universal : Universal letters := by
 
 section
 
-open LevelReduction
+open Network
 
 /-!
 ## The three-port presentation and its placement on five qubits

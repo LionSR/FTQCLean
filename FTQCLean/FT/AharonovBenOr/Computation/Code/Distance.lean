@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Computation.Code.GateSpread
+import FTQCLean.FT.GeneralCode.Gadgets
 import FTQCLean.Quantum.Channel.Correction
 import FTQCLean.Quantum.Code.Distance
 
@@ -11,14 +12,14 @@ import FTQCLean.Quantum.Code.Distance
 # The distance of a computation code
 
 A code with a recovery circuit that corrects `q` sites is a quantum error-correcting code in the
-sense of the rest of the library (`IsQECC`), and its distance is at least `2q + 1`
-(`Definition20.distGE`). If the letter of a word can be read on `m` sites then the distance is at
-most `m`, so `2q < m` (`Corrects.two_mul_lt`).
+sense of the rest of the library (`IsQECCWith`, `QCode.IdealDecoder`), and its distance is at least
+`2q + 1` (`Definition20.distGE`). If the letter of a word can be read on `m` sites then the
+distance is at most `m`, so `2q < m` (`Corrects.two_mul_lt`).
 -/
 
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -38,6 +39,14 @@ theorem Corrects.isQECCWith [Nonempty Q] (hc : Corrects c q v) (hr : RecoveryRan
   refine ⟨hr.logical_tp, fun N hN i => ?_⟩
   rw [Matrix.mul_assoc]
   exact hc.logical_reads le_rfl i _ (supported_sector c hN (isSupportedOn_opSupport N))
+
+/-- The code as a code with an ideal decoder for `q` errors, the data of the fault-tolerance
+properties for a general code in `FT/GeneralCode/Gadgets` (Gottesman, Section 10.2). -/
+def Corrects.idealDecoder [Nonempty Q] (hc : Corrects c q v) (hr : RecoveryRange c v) :
+    c.space.IdealDecoder q (Wire one Q) where
+  enc := ⟨c.embed, c.gram, rfl⟩
+  dec := logical c v
+  isQECCWith := hc.isQECCWith hr
 
 /-- A code that corrects `q` sites has distance at least `2q + 1`. -/
 theorem Corrects.distGE [Nonempty Q] (hc : Corrects c q v) : c.space.DistGE (2 * q + 1) := by
@@ -100,4 +109,4 @@ theorem Definition20.distGE (c : Definition20 G W S q ℓ) : c.code.space.DistGE
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

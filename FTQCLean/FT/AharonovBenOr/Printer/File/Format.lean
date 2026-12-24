@@ -15,7 +15,7 @@ graph of a timed circuit.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+namespace FTQCLean.AharonovBenOr.Network.CircuitCode
 
 noncomputable section
 
@@ -61,9 +61,9 @@ theorem Numbering.along (h : Numbering (A := A) x) (e : C ≃ A) :
   exact h.lt _
 
 theorem Numbering.side (h : Numbering (A := A) x) (g : Numbering (A := B) y) :
-    Numbering (A := LevelReduction.side A B) (concatenate x y) := by
+    Numbering (A := Network.side A B) (concatenate x y) := by
   constructor
-  · rw [show Fintype.card (LevelReduction.side A B) =
+  · rw [show Fintype.card (Network.side A B) =
       Fintype.card A + Fintype.card B from Fintype.card_sum]
     rintro (i | j)
     · exact lt_of_lt_of_le (h.lt i) (Nat.le_add_right _ _)
@@ -462,4 +462,4 @@ theorem graph_preserved {u v : Net G J A B} (e : Reorders u v) : graph u = graph
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+end FTQCLean.AharonovBenOr.Network.CircuitCode

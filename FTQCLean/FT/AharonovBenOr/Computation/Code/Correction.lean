@@ -16,7 +16,7 @@ inputs that are correctable, with input errors and faults charged to one budget.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -720,4 +720,4 @@ theorem bank_span {D : A → Set (Mat X Y)} {L : A → Mat X Y}
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

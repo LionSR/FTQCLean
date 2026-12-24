@@ -27,7 +27,7 @@ The final decoding is ideal here. The readout with faults is in `Computation/Res
 
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -143,7 +143,7 @@ certificates for that. -/
 def Corrects.levelReduction [Nonempty Q] (hc : Corrects c q v) (hr : RecoveryRange c v)
     (hk : ρ ≤ q) (hp : P.LocalRule (cut c ρ) k) (e : Shadow D id o u w) (hw : w.Simple)
     {σ : Act Q A A} (hσ : σ.PosSemidef) (ht : σ.trace = 1) (f : Wire B Q → O) (r : ℕ) :
-    _root_.LevelReduction (encodedCircuit hc hr hk hp e hw hσ ht f r)
+    LevelReduction (encodedCircuit hc hr hk hp e hw hσ ht f r)
       (sourceCircuit e hw hσ ht f) where
   bad := classify k
   malignant := family m r k
@@ -179,4 +179,4 @@ theorem Corrects.statDist_encoded (hc : Corrects c q v) (hr : RecoveryRange c v)
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

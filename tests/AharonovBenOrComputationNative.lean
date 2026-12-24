@@ -12,7 +12,7 @@ import FTQCLean.FT.AharonovBenOr.Computation.Run.UnitSpread
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -88,4 +88,4 @@ example [Nonempty B] (u : Net (alphabet W).clocked J start B)
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

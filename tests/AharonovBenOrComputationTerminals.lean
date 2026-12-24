@@ -16,7 +16,7 @@ namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
 noncomputable section
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
 
 variable {I J O : Type} {A B : Ports} {r : ℕ} {ε μ : ℝ}
 
@@ -45,15 +45,15 @@ variable [DecidableEq I] {X Y : Ports} {x : X → ℕ} {y : Y → ℕ}
 
 -- Two actually returned pin words cannot differ, including on an invalid codeword.
 example (h : QuditInstalled M L R C u s k p v ht μ ε)
-    (z : LevelReduction.Wire Y T) {b b' : LevelReduction.Wire B T}
+    (z : Network.Wire Y T) {b b' : Network.Wire B T}
     (hb : R.applies (T := T) M.read (query u k) (symbols ht.last z) (rawWord b))
     (hb' : R.applies (T := T) M.read (query u k) (symbols ht.last z) (rawWord b'))
     (he : b ≠ b') : False :=
   he ((h.word_unique z).unique hb hb')
 
 -- The actual start and finish programs supply values for all their inputs.
-example (h : QuditInstalled M L R C u s k p v ht μ ε) (z : LevelReduction.Wire A T) :
-    ∃ (i : LevelReduction.Wire X T) (o : LevelReduction.Wire Y T → LevelReduction.Wire B T),
+example (h : QuditInstalled M L R C u s k p v ht μ ε) (z : Network.Wire A T) :
+    ∃ (i : Network.Wire X T) (o : Network.Wire Y T → Network.Wire B T),
       L.applies (T := T) M.read (query u k) (rawWord z) (symbols ht.first i) ∧
       (∀ b, R.applies (T := T) M.read (query u k) (symbols ht.last b) (rawWord (o b))) ∧
       physicalAccuracy v i o (Entrance.expected u z id) μ ε := by

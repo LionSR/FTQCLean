@@ -16,7 +16,7 @@ realization of its file.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+namespace FTQCLean.AharonovBenOr.Network.CircuitCode
 
 noncomputable section
 
@@ -114,13 +114,13 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+end FTQCLean.AharonovBenOr.Network.CircuitCode
 
 namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
 noncomputable section
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
 
 variable {I J O : Type} {A B : Ports} {r : ℕ} {ε μ : ℝ}
 
@@ -186,8 +186,8 @@ theorem raw_simulation (u : Net K J A B) (ht : u.Timed) (k : ℕ) :
 /-- Retain the equality operation used by the occupancy ledger. -/
 def rawPorts {I : Type} {inst : DecidableEq I} [Fintype I] {C D : Ports}
     {u : Net K J A B} {z : Rows W I C D}
-    {s : LevelReduction.Wire A T → LevelReduction.Wire C T}
-    {f : LevelReduction.Wire D T → LevelReduction.Wire B T}
+    {s : Network.Wire A T → Network.Wire C T}
+    {f : Network.Wire D T → Network.Wire B T}
     {w d a b c g h j l n : ℕ} {q ε : ℝ}
     (_ : @Entrance.JointCompiled T A B C D K J T W I inst
       u z s f w d a b c g h j l n q ε) : Ports :=
@@ -275,8 +275,8 @@ structure QuditFile (M : Printer K W) (C : Entrance.Budget)
     ∃ (i : ports T r A ≃ X) (o : ports T r B ≃ Y),
       (∀ j, hardwareOrder T Sites Q₁ r A j = b (i j)) ∧
       (∀ j, hardwareOrder T Sites Q₁ r B j = d (o j)) ∧
-      ∀ (x : LevelReduction.Wire A T) (O : Type) [Fintype O] [DecidableEq O]
-        (f : LevelReduction.Wire B T → O),
+      ∀ (x : Network.Wire A T) (O : Type) [Fintype O] [DecidableEq O]
+        (f : Network.Wire B T → O),
         physicalAccuracy v (move T i (Entrance.copies Sites T Q₁ r x))
           (f ∘ readQudits g a r B ∘ (move T o).symm) (Entrance.expected u x f) μ ε
 
@@ -304,8 +304,8 @@ theorem issue_qudit [Nonempty T] {I : Ports} {z : Rows W I (ports T r A) (ports 
     (hl : M.Halts (query u k) l) (hp : p.Parses l)
     (hz : Indexed z.net (hardwareOrder T Sites Q₁ r A) (hardwareOrder T Sites Q₁ r B) p)
     (hc : C.Holds u z.net s ε)
-    (hr : ∀ (x : LevelReduction.Wire A T) (O : Type) [Fintype O] [DecidableEq O]
-        (f : LevelReduction.Wire B T → O),
+    (hr : ∀ (x : Network.Wire A T) (O : Type) [Fintype O] [DecidableEq O]
+        (f : Network.Wire B T → O),
       physicalAccuracy z (Entrance.copies Sites T Q₁ r x) (f ∘ readQudits g a r B)
         (Entrance.expected u x f) μ ε) :
     QuditFile M C u s k r g a l p μ ε := by

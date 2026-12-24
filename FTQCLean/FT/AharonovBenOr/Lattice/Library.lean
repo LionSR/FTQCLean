@@ -17,7 +17,7 @@ that tolerate several faults become a book that is laid out on tiles and tolerat
 
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -142,4 +142,4 @@ end Lattice
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

@@ -25,7 +25,7 @@ open Matrix Finset
 
 namespace FTQCLean.AharonovBenOr.PolynomialMachine
 
-open LevelReduction ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame RecoveryFaultSets
+open Network ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame RecoveryFaultSets
 
 noncomputable section
 
@@ -68,7 +68,7 @@ end FTQCLean.AharonovBenOr.PolynomialMachine
 
 namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
-open LevelReduction ReversibleArithmetic PolynomialMachine
+open Network ReversibleArithmetic PolynomialMachine
 
 noncomputable section
 
@@ -81,15 +81,15 @@ local notation "Low" => reedSolomon f.points (f.degree + 1)
 local notation "High" => reedSolomon f.points (2 * f.degree + 1)
 
 /-- The uniform superposition over the words of low degree. -/
-def lowSource : LevelReduction.Program G₁ (vacuum p) Letters :=
+def lowSource : Network.Program G₁ (vacuum p) Letters :=
   guarded (zeroLabelCode f.points f.nz (2 * f.degree)) fun i => -f.weights i
 
 /-- The uniform superposition over the words of high degree. -/
-def highSource : LevelReduction.Program G₁ (vacuum p) Letters :=
+def highSource : Network.Program G₁ (vacuum p) Letters :=
   guarded (zeroLabelCode f.points f.nz f.degree) f.weights
 
 /-- Correction of a block with two syndromes of each kind. -/
-def refresh : LevelReduction.Program G₁ Letters Letters :=
+def refresh : Network.Program G₁ Letters Letters :=
   (((doublePass Low (pairSource f.lowSource f.lowSource rfl)).seq (spin f.weights)).seq
     (doublePass High (pairSource f.highSource f.highSource rfl))).seq (spin fun i => -f.weights i)
 

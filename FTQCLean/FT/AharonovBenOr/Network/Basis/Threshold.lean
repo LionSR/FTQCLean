@@ -15,7 +15,7 @@ error bounds.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -376,7 +376,7 @@ theorem independent {u : Net G J A B} {ht : (executed P L R r u).Timed}
     {a : Wire A Q} {f : Wire B Q → O} {ε q η : ℝ} (h : Accuracy P L R r u ht a f q ε)
     (h₀ : 0 ≤ η) (h₁ : η ≤ 1) (hq : η ≤ q)
     (d : ∀ F : Finset (Occurrence P L R r u), Joint P L R r u ht F) :
-    let out := LevelReduction.independent η fun F => conditional P L R r u ht a f F (d F)
+    let out := Network.independent η fun F => conditional P L R r u ht a f F (d F)
     IsProbDist out ∧ statDist out (expected u a f) ≤ ε := by
   dsimp only
   rw [independent_eq h₀ h₁]
@@ -597,4 +597,4 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

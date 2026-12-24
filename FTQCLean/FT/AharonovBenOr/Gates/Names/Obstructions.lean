@@ -116,7 +116,7 @@ The two entries record the parameter independently of scalar lifts.
 
 section
 
-open ReversibleArithmetic LevelReduction
+open ReversibleArithmetic Network
 
 def observe (i j k : N) (X : Mat) := X i j * star (X k k)
 
@@ -267,7 +267,7 @@ persists with no bound at all on the classical running time.
 
 section
 
-open LevelReduction
+open Network
 
 abbrev wires := CSSGates.triple.ports
 

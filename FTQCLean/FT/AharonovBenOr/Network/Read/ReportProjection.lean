@@ -16,7 +16,7 @@ that determine a report.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -213,7 +213,7 @@ theorem test_through {L : Matrix (Wire B Q) (Wire C D) ℂ} {M : Act D C A}
   rw [h x y a hl hm, mul_left_comm]
 
 theorem LeftClosed.selected (h : LeftClosed U β) (hf : Insensitive U β f) (z : O) :
-    LeftClosed (LevelReduction.selected f z U) β := by
+    LeftClosed (Network.selected f z U) β := by
   rintro _ ⟨M, hm, rfl⟩ L hl
   change bank L * (test f z * M) ∈ _
   have he := test_through (L := bank L) (M := M) (g := f) (f := f) (z := z)
@@ -222,7 +222,7 @@ theorem LeftClosed.selected (h : LeftClosed U β) (hf : Insensitive U β f) (z :
   exact selected_mem _ _ (h hm hl)
 
 theorem RightClosed.selected (h : RightClosed U α) (f : Wire B Q → O) (z : O) :
-    RightClosed (LevelReduction.selected f z U) α := by
+    RightClosed (Network.selected f z U) α := by
   rintro _ ⟨M, hm, rfl⟩ L hl
   change test f z * M * bank L ∈ _
   rw [Matrix.mul_assoc]
@@ -650,4 +650,4 @@ end Panel
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

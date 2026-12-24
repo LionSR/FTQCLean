@@ -16,7 +16,7 @@ give a computation code of Definition 20 of Aharonov and Ben-Or with one fault a
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 open Target
 
@@ -129,4 +129,4 @@ end Library
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

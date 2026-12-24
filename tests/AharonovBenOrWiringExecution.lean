@@ -16,7 +16,7 @@ namespace FTQCLean.AharonovBenOr
 
 noncomputable section
 
-open LevelReduction CircuitCode BitTime
+open Network CircuitCode BitTime
 
 variable {Q A B : Ports} {G : Alphabet Q} {J I : Type}
 
@@ -50,12 +50,12 @@ example {a : G.Symbol → Bits} {p : Request G.Symbol} {P : Processor} {x y z : 
 
 open TwoBlockSumBoundary.PolynomialFrame.Thirteen
 
-example {r : ℕ} (x : LevelReduction.Wire (bundle r A) bit) :
+example {r : ℕ} (x : Network.Wire (bundle r A) bit) :
     (hardwareWord r x).length = Fintype.card A * (13 ^ r * 5) ∧
       recoverWord r (hardwareWord r x) = logicalWord (tallyBits r A x) :=
   ⟨hardware_length x, recover_word r x⟩
 
-example (r : ℕ) (x : LevelReduction.Wire A bit) :
+example (r : ℕ) (x : Network.Wire A bit) :
     prepareWord r (logicalWord x) = hardwareWord r (supply r x) :=
   prepare_word r x
 

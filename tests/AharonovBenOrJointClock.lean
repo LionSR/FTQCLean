@@ -17,7 +17,7 @@ has no restriction on the use of internal traces.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -85,4 +85,4 @@ example (v : Net G₁ J start B) (hn : v.Numbered) (ht : v.Timed) (read : Wire B
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

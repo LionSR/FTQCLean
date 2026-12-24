@@ -76,7 +76,7 @@ end FTQCLean.BitTime
 ## Theorem 7 from bit algorithms for fixed source and target entries
 -/
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+namespace FTQCLean.AharonovBenOr.Network.CircuitCode
 
 noncomputable section
 
@@ -111,7 +111,7 @@ theorem theorem7_universal_polytime {K W : SetUp Q}
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+end FTQCLean.AharonovBenOr.Network.CircuitCode
 
 namespace FTQCLean.AharonovBenOr.GateNames
 
@@ -127,7 +127,7 @@ variable {α β L J : Type} {n m k : ℕ}
 
 section
 
-open LevelReduction FinitePrecision
+open Network FinitePrecision
 
 theorem root_poly {x : ℝ} (h : PolyNumber (x : ℂ)) (hx : 0 ≤ x) :
     PolyNumber (Real.sqrt x : ℂ) := by
@@ -181,7 +181,7 @@ end
 
 section
 
-open LevelReduction FinitePrecision CircuitCode
+open Network FinitePrecision CircuitCode
 
 def parameterL := Real.log (liouvilleNumber 2)
 
@@ -228,7 +228,7 @@ end FTQCLean.AharonovBenOr.GateNames
 
 namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
 
 noncomputable section
 
@@ -243,7 +243,7 @@ attribute [local irreducible] SignedClock.limit
 
 open CircuitCode Turing BitTime
 
-local notation "U" => LevelReduction.one
+local notation "U" => Network.one
 local notation "Sites" => positionsOf (Fin 13)
 local notation "Q₁" => fieldPorts 17
 
@@ -354,13 +354,13 @@ theorem Execution.installed [DecidableEq I] (h : Execution M L R C u n k r z q �
   obtain ⟨i, o, f, g, hi, ho, he⟩ :=
     hp.exchange (ordered_hardware r A) (ordered_hardware r B) l
   obtain ⟨hn, ht, hc⟩ := he.billing h.cost
-  have left (x : LevelReduction.Wire (bundle r A) bit) :
+  have left (x : Network.Wire (bundle r A) bit) :
       hardwareWord r x = symbols l.first (move bit i x) :=
     symbols_move (ordered_hardware r A) l.first i hi x
-  have right (y : LevelReduction.Wire (bundle r B) bit) :
+  have right (y : Network.Wire (bundle r B) bit) :
       hardwareWord r y = symbols l.last (move bit o y) :=
     symbols_move (ordered_hardware r B) l.last o ho y
-  have back (y : LevelReduction.Wire Y bit) :
+  have back (y : Network.Wire Y bit) :
       symbols l.last y = hardwareWord r ((move bit o).symm y) := by
     rw [right, Equiv.apply_symm_apply]
   refine ⟨hn, ht, he.size.2, he.clock.symm.trans hp.ticks.symm, hc, ?_, ?_, ?_⟩
@@ -375,7 +375,7 @@ theorem Execution.installed [DecidableEq I] (h : Execution M L R C u n k r z q �
       (hardwareWord r ((move bit i).symm w)) := by
     rw [left, Equiv.apply_symm_apply]
     exact hw
-  have hb' (y : LevelReduction.Wire (bundle r B) bit) :
+  have hb' (y : Network.Wire (bundle r B) bit) :
       R.Runs M.read (query u k) (hardwareWord r y) (logicalWord (b (move bit o y))) := by
     rw [right]
     exact hb _
@@ -384,8 +384,8 @@ theorem Execution.installed [DecidableEq I] (h : Execution M L R C u n k r z q �
   rwa [Equiv.apply_symm_apply] at res
 
 theorem Installed.distribution [DecidableEq I] {l : FitsTable p.table v a b}
-    (h : Installed M L R C u n k p v l q ε) (x : LevelReduction.Wire A bit) :
-    ∃ (w : LevelReduction.Wire X bit) (g : LevelReduction.Wire Y bit → LevelReduction.Wire B bit),
+    (h : Installed M L R C u n k p v l q ε) (x : Network.Wire A bit) :
+    ∃ (w : Network.Wire X bit) (g : Network.Wire Y bit → Network.Wire B bit),
       L.Runs M.read (query u k) (logicalWord x) (symbols l.first w) ∧
       (∀ y, R.Runs M.read (query u k) (symbols l.last y) (logicalWord (g y))) ∧
       physicalAccuracy v w g (Entrance.expected u x id) q ε := by

@@ -17,7 +17,7 @@ field target and arbitrary local replacements.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -87,4 +87,4 @@ example (T : Target.SetUp (fieldPorts 17)) (h : T.Valid) :
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

@@ -517,7 +517,7 @@ end
 ## Halting configurations are unique independently of any time bound
 -/
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+namespace FTQCLean.AharonovBenOr.Network.CircuitCode
 
 noncomputable section
 
@@ -551,7 +551,7 @@ theorem terminal_unique {f : E → Option E} {x y z : E}
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+end FTQCLean.AharonovBenOr.Network.CircuitCode
 
 /-!
 ## Qudit basis partition for a sparse mixed-symbol readout

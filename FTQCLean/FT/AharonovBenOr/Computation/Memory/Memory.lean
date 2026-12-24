@@ -16,7 +16,7 @@ noise, and the corresponding bound for coherent noise.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -317,7 +317,7 @@ theorem load_zero (b : Wire A Q) {L : Act Q A A} (h : L b b = 0) :
 
 theorem test_zero {U : Space Q B A} {b : Wire A Q} {f : Wire B Q → Bool}
     (hu : ∀ M ∈ U, ∀ c, M c b ≠ 0 → f c ≠ true)
-    {K : Device Q A B} (hk : K.adjoint.map ∈ LevelReduction.cross U) :
+    {K : Device Q A B} (hk : K.adjoint.map ∈ Network.cross U) :
     born f (K.map (density b)) true = 0 := by
   rw [born, ← trace_test, Matrix.trace_mul_comm, K.trace_map_mul]
   suffices (K.adjoint.map (test f true)) b b = 0 by rw [load_zero b this, Complex.zero_re]
@@ -342,7 +342,7 @@ variable (z : Relay x t) (S : Ports) [Nonempty S]
 theorem report (b : Wire S Q) {F : Finset (S × z.names)}
     {h : S × z.names → Bool} (hd : Hits F h) {T : Finset S}
     (hT : ¬T ⊆ z.flags S F) {K : Device Q (grid z.pins S) S}
-    (hm : K.adjoint.map ∈ LevelReduction.cross ((z.net S).path h)) :
+    (hm : K.adjoint.map ∈ Network.cross ((z.net S).path h)) :
     born (wrong b T) (K.map (density (z.coding S b))) true = 0 := by
   refine test_zero ?_ hm
   intro M hM c hc he
@@ -624,4 +624,4 @@ end Stored
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

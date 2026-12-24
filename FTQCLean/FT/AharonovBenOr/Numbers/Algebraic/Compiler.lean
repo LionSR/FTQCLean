@@ -391,7 +391,7 @@ The machine reads just the gate number and precision. The same
 output addresses control the channel, workspace, duration and size.
 -/
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.Program
+namespace FTQCLean.AharonovBenOr.Network.Program
 
 noncomputable section
 
@@ -434,13 +434,13 @@ end Builder
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.Program
+end FTQCLean.AharonovBenOr.Network.Program
 
 /-!
 ## Physical compilation into arbitrary algebraic universal hardware
 -/
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -468,7 +468,7 @@ end Target
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network
 
 /-!
 ## Algebraic generation of the prime-field instruction addresses
@@ -485,7 +485,7 @@ local notation "D" => ZMod p × ZMod p
 local notation "T" => (ZMod p × ZMod p) × ZMod p
 
 open Equiv
-open GateDensity ClosedSubgroupTangent LevelReduction
+open GateDensity ClosedSubgroupTangent Network
 
 local notation "U₂" => Matrix.unitaryGroup (ZMod p × ZMod p) ℂ
 local notation "U₃" => Matrix.unitaryGroup ((ZMod p × ZMod p) × ZMod p) ℂ
@@ -792,7 +792,7 @@ end FTQCLean.BitTime.Column
 ## Subfield-preserving Stinespring dilation on the actual work layout
 -/
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.Program
+namespace FTQCLean.AharonovBenOr.Network.Program
 
 noncomputable section
 
@@ -860,7 +860,7 @@ theorem algebraic_environment (P : Program G L M) (R : Program G M N)
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.Program
+end FTQCLean.AharonovBenOr.Network.Program
 
 /-!
 ## The installed connected polynomial library has a timed instruction compiler
@@ -870,7 +870,7 @@ namespace FTQCLean.AharonovBenOr.PolynomialMachine
 
 noncomputable section
 
-open LevelReduction ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame
+open Network ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame
 open FinitePrecision
 
 variable {p : ℕ} [Fact p.Prime] {I J X Y Z : Type}

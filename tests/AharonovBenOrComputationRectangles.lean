@@ -12,7 +12,7 @@ import FTQCLean.FT.AharonovBenOr.Computation.Procedure.Procedures
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -78,4 +78,4 @@ example {ρ : Act Q (side one R) (side one R)}
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

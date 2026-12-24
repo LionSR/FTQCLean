@@ -17,7 +17,7 @@ the three resource inequalities.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -123,4 +123,4 @@ example {W : Target.SetUp Q} {e ℓ : ℕ} (hb : Basic W G) (c : Definition20 G 
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

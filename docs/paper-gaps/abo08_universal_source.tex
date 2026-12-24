@@ -35,7 +35,7 @@ The theorem chooses two positive noise thresholds independently of
 such alphabets of arity at most \(b\). For every timed source net
 \(u\) with \(v\) locations and every \(\epsilon>0\), it supplies a
 numbered field-17 polynomial net \(z\), a recursion depth \(r\) and
-the proof \texttt{LevelReduction.Entrance.Simulation}. The whole
+the proof \texttt{Network.Entrance.Simulation}. The whole
 noisy implementation is \texttt{Entrance.physical} at that depth.
 The theorem fixes these before the input word, reported observable
 and noise. The input word is repeated over \(13^r\) physical sites
@@ -54,7 +54,7 @@ conclusion does not cover an environment with memory.
 
 \section{Composition and precision}
 
-In the namespace \texttt{LevelReduction}, the theorem
+In the namespace \texttt{Network}, the theorem
 \texttt{machine\_complete} applies the proved channel compiler.
 The proof of \texttt{Script.Complete.libraries} reindexes
 finitely many pairs of arities and takes common constants.

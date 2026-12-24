@@ -12,7 +12,7 @@ import FTQCLean.FT.AharonovBenOr.Computation.Reference.ReferenceSystem
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -62,4 +62,4 @@ example {y : Rows G I (region S r A) (region S r B)}
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

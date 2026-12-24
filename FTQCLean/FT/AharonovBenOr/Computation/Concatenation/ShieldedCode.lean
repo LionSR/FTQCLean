@@ -25,7 +25,7 @@ used only inside the procedures.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 open Target
 
@@ -210,4 +210,4 @@ def shieldedCode [Nonempty Q] {G : Alphabet Q} {W : SetUp Q} (hW : W.Valid) (hG 
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

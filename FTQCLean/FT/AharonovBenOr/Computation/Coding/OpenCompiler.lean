@@ -15,7 +15,7 @@ every depth, and reports by physical digits.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -107,7 +107,7 @@ variable {c : Coding Q S} {P : Book G S m} {u : Net G J A B} {D : Companion G}
 
 theorem coding_pure (h : P.LocalRule c.cut k) (hu : u.Simple)
     (ha : ∀ j, Labels.Sparse k (a j)) {T : Pull Q (region S r A) (region S r B)}
-    (ht : T ∈ LevelReduction.cross ((P.compile r u).path (flatten m r a))) :
+    (ht : T ∈ Network.cross ((P.compile r u).path (flatten m r a))) :
     ∃ z : ℂ, (c.load r A).adjoint.map.comp (T.comp (c.unpack r B).adjoint.map) =
       z • u.ideal.adjoint.map := by
   refine cross_pure u.ideal u.ideal_tp c.letter u.ideal_mem (u.simple_thin hu)
@@ -359,14 +359,14 @@ end Seam
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode
 
 namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
 noncomputable section
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
-open LevelReduction.ComputationCode
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network.ComputationCode
 
 variable {I J O : Type} {A B : Ports} {r : ℕ} {ε μ : ℝ}
 
@@ -403,9 +403,9 @@ theorem theorem14_open :
     ∀ K : Alphabet Q₁, K.Bounded b →
     ∀ (J : Type) (A B : Ports) (u : Net K J A B), u.Timed → ∀ ε : ℝ, 0 < ε →
     ∃ (r : ℕ) (I : Ports) (z : Rows G₁ I
-        (LevelReduction.region Sites r A) (LevelReduction.region Sites r B)),
+        (Network.region Sites r A) (Network.region Sites r B)),
       C.Holds u z.net u.space ε ∧
-      (∀ X : Ports, (Fintype.card (LevelReduction.region Sites r X) : ℝ) ≤
+      (∀ X : Ports, (Fintype.card (Network.region Sites r X) : ℝ) ≤
         Fintype.card X * E.cost u.events.length ε) ∧
       Seam.Channel (comparison.load r A) (comparison.unpack r B) z u channelRate ε := by
   refine ⟨channelRate_pos, fun b => ?_⟩
@@ -446,13 +446,13 @@ theorem theorem14_open_measured :
     ∀ K : Alphabet Q₁, K.Bounded b →
     ∀ (J : Type) (A B : Ports) (u : Net K J A B), u.Timed → ∀ ε : ℝ, 0 < ε →
     ∃ (r : ℕ) (I : Ports) (z : Rows G₁ I
-        (LevelReduction.region Sites r A) (LevelReduction.region Sites r B)),
+        (Network.region Sites r A) (Network.region Sites r B)),
       C.Holds u z.net u.space ε ∧
-      (∀ X : Ports, (Fintype.card (LevelReduction.region Sites r X) : ℝ) ≤
+      (∀ X : Ports, (Fintype.card (Network.region Sites r X) : ℝ) ≤
         Fintype.card X * E.cost u.events.length ε) ∧
       Seam.Channel (comparison.load r A) (comparison.unpack r B) z u channelRate ε ∧
       ∀ ρ : Act Q₁ A A, ρ.PosSemidef → ρ.trace.re = 1 →
-      ∀ (O : Type) [Fintype O] [DecidableEq O] (f : LevelReduction.Wire B Q₁ → O),
+      ∀ (O : Type) [Fintype O] [DecidableEq O] (f : Network.Wire B Q₁ → O),
         let M := (comparison.load r A).map ρ
         let p := born f (u.ideal.map ρ)
         let g := f ∘ comparison.outcome r B

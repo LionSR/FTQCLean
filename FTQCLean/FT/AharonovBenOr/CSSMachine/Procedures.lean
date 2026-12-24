@@ -27,7 +27,7 @@ open Matrix Finset
 
 namespace FTQCLean.AharonovBenOr.CSSMachine
 
-open LevelReduction ReversibleArithmetic PolynomialMachine TwoBlockSumBoundary.PolynomialFrame
+open Network ReversibleArithmetic PolynomialMachine TwoBlockSumBoundary.PolynomialFrame
   RecoveryFaultSets
 
 noncomputable section
@@ -37,10 +37,10 @@ local notation "κ" => ZMod 2
 /-! ### The alphabet -/
 
 /-- The phases of the gate `|a⟩ ↦ i^a |a⟩`. -/
-def quarterPhase (x : LevelReduction.Wire one (fieldPorts 2)) : ℂ :=
+def quarterPhase (x : Network.Wire one (fieldPorts 2)) : ℂ :=
   if FieldGate.letter (x ()) = 0 then 1 else Complex.I
 
-theorem quarter_norm (x : LevelReduction.Wire one (fieldPorts 2)) :
+theorem quarter_norm (x : Network.Wire one (fieldPorts 2)) :
     star (quarterPhase x) * quarterPhase x = 1 := by
   unfold quarterPhase
   split_ifs <;> simp
@@ -174,7 +174,7 @@ theorem gate_procedure (g : cssAlphabet.Symbol) :
   · exact ⟨quarterLayer I, gate_of_moves C.encode_gram (cssAlphabet.complete none) C.quarter_moves⟩
   by_cases hg : g = Sum.inr Extra.discard
   · subst hg
-    let P : Program cssAlphabet (raw one) (raw LevelReduction.start) :=
+    let P : Program cssAlphabet (raw one) (raw Network.start) :=
       Program.vertex (G := cssAlphabet) (some (Sum.inr Extra.discard)) (Equiv.refl _)
         (Equiv.refl _)
     exact ⟨(Program.Batch.assemble (t := 1) (fun _ : I => P) fun _ => rfl).program,

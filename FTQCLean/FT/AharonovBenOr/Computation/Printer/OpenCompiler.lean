@@ -16,7 +16,7 @@ of Theorem 14 for open channels.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -394,14 +394,14 @@ end Seam
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode
 
 namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
 noncomputable section
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
-open LevelReduction.ComputationCode
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network.ComputationCode
 
 variable {I J O : Type} {A B : Ports} {r : ℕ} {ε μ : ℝ}
 
@@ -436,8 +436,8 @@ theorem theorem14_open_polytime {T : Ports} (V : Alphabet T) (hw : V.UniversalFa
       ∀ (k : ℕ) (ε : ℝ), Precision k ε →
         let r := rounds c k u.events.length
         ∃ (I : Ports) (z : Rows V I
-          (grid (LevelReduction.region Sites r (grid A X)) Q₁)
-          (grid (LevelReduction.region Sites r (grid B X)) Q₁)),
+          (grid (Network.region Sites r (grid A X)) Q₁)
+          (grid (Network.region Sites r (grid B X)) Q₁)),
           Seam.OpenOutput M C E comparison a g u k r z μ ε := by
   have hd : Nontrivial (fieldPorts 17).Carrier := inferInstanceAs (Nontrivial (ZMod 17))
   obtain ⟨g⟩ := indicator_adapter (fieldPorts 17) T hw.dimension
@@ -565,7 +565,7 @@ end FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 ## Effective source descriptions for a computation code and its occupied waits
 -/
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+namespace FTQCLean.AharonovBenOr.Network.CircuitCode
 
 noncomputable section
 
@@ -598,7 +598,7 @@ theorem writable_letters (w : ℕ)
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+end FTQCLean.AharonovBenOr.Network.CircuitCode
 
 /-!
 ## Polynomial compilation on the alphabet of a computation code
@@ -608,7 +608,7 @@ namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
 noncomputable section
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
 
 variable {I J O : Type} {A B : Ports} {r : ℕ} {ε μ : ℝ}
 

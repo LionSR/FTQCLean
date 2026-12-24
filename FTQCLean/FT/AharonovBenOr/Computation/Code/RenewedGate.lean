@@ -24,7 +24,7 @@ site is determined by the fault.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -318,7 +318,7 @@ def renewed (P : Book G S m) (v r : Script G S S) (g : G.Symbol) [Nonempty (G.ou
 
 variable {P : Book G S m} {g : G.Symbol} [Nonempty (G.output g)]
 
-theorem _root_.FTQCLean.AharonovBenOr.LevelReduction.Net.Spot.branch {u : Script G A B}
+theorem _root_.FTQCLean.AharonovBenOr.Network.Net.Spot.branch {u : Script G A B}
     {T : Set (Act Q B A)} (h : Net.Spot u T) {M : Act Q B A} (hm : M ∈ T) : Branch u 1 M := by
   induction u with
   | gate => exact .inr rfl
@@ -443,4 +443,4 @@ end ComputationCode
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

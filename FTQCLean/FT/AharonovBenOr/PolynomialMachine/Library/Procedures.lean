@@ -27,7 +27,7 @@ open Matrix Finset
 
 namespace FTQCLean.AharonovBenOr.PolynomialMachine
 
-open LevelReduction ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame RecoveryFaultSets
+open Network ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame RecoveryFaultSets
 
 noncomputable section
 
@@ -57,14 +57,14 @@ theorem gate_of_moves {A B : Ports} {P : Program G ((raw A).many I) ((raw B).man
   rwa [KrausFamily.isTP_iff_effect_eq_one, KrausFamily.effect_single] at hV
 
 theorem discard_procedure
-    (P : Program G ((raw one).many I) ((raw (p := p) LevelReduction.start).many I)) :
+    (P : Program G ((raw one).many I) ((raw (p := p) Network.start).many I)) :
     FaultTolerant P 1 ((raw one).encoded (I := I) (blockEncoder E))
-      ((raw LevelReduction.start).encoded (I := I) (blockEncoder E))
+      ((raw Network.start).encoded (I := I) (blockEncoder E))
         (traceWord (fieldPorts p) one) := by
-  let : Unique (LevelReduction.Wire LevelReduction.start (fieldPorts p)) :=
+  let : Unique (Network.Wire Network.start (fieldPorts p)) :=
     ⟨⟨fun e => Empty.elim e⟩, fun _ => funext fun e => Empty.elim e⟩
-  refine FaultTolerant.of_unique (Y := LevelReduction.Wire LevelReduction.start (fieldPorts p))
-    (K := LevelReduction.Wire LevelReduction.start (fieldPorts p)) _ (encoded_gram hE _)
+  refine FaultTolerant.of_unique (Y := Network.Wire Network.start (fieldPorts p))
+    (K := Network.Wire Network.start (fieldPorts p)) _ (encoded_gram hE _)
       (encoded_gram hE _) (traceWord_tp (fieldPorts p) one) ?_ 1
   symm
   rw [eq_top_iff]
@@ -151,7 +151,7 @@ theorem gate_procedures {E : Matrix (I → ZMod p) (ZMod p) ℂ} (hE : Eᴴ * E 
           ((polynomialAlphabet p).gate g) := by
   by_cases hg : g = Sum.inr Extra.discard
   · subst hg
-    let P : Program (polynomialAlphabet p) (raw one) (raw LevelReduction.start) :=
+    let P : Program (polynomialAlphabet p) (raw one) (raw Network.start) :=
       Program.vertex (G := polynomialAlphabet p) (Sum.inr Extra.discard) (Equiv.refl _)
         (Equiv.refl _)
     exact ⟨(Program.Batch.assemble (t := 1) (fun _ : I => P) fun _ => rfl).program,
@@ -192,7 +192,7 @@ end FTQCLean.AharonovBenOr.PolynomialMachine
 
 namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
 
 noncomputable section
 
@@ -219,7 +219,7 @@ another, the exchange, the multiplications, the phase rotations, the Fourier tra
 generalized Toffoli gate. It also contains the preparation and the removal of a qudit, waiting, and
 three gates which are products of gates of `𝒢₂`. -/
 theorem gate_procedure (hd : 2 ≤ f.degree) (g : (G₁).Symbol) :
-    ∃ P : LevelReduction.Program G₁ ((raw ((G₁).input g)).many I) ((raw ((G₁).output g)).many I),
+    ∃ P : Network.Program G₁ ((raw ((G₁).input g)).many I) ((raw ((G₁).output g)).many I),
       FaultTolerant P 1 ((raw ((G₁).input g)).encoded f.encoder)
         ((raw ((G₁).output g)).encoded f.encoder) ((G₁).gate g) := by
   refine gate_procedures f.encodeWord_gram (fun g => ⟨f.angles g, f.lemma_one g⟩)
@@ -238,7 +238,7 @@ theorem encode_procedure (a : κ) :
   Moves.faultTolerant (f.write_moves a) (fresh_gram _) f.encodeWord_gram (fresh_gram _)
 
 /-- Every column computes the label of the block and adds it to a fresh qudit. -/
-def decoder : LevelReduction.Program G₁ Letters Letters := readOut f.reportWord
+def decoder : Network.Program G₁ Letters Letters := readOut f.reportWord
 
 theorem decoder_moves (hd : 1 ≤ f.degree) (a : κ) :
     Moves f.decoder 1 (f.encodeWord * freshState a) (freshState fun _ : I => a) := by

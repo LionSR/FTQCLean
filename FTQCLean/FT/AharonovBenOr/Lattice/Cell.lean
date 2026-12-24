@@ -14,7 +14,7 @@ SWAP gates on neighbouring sites of the cell exchange any two of its qudits, and
 has room for one gate.
 -/
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -196,4 +196,4 @@ end Lattice
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

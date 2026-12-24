@@ -16,7 +16,7 @@ the general circuits of `BlockEncoder.lean` to this encoder.
 
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode.CSSBase
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode.CSSBase
 
 open TwoBlockSumBoundary.PolynomialFrame ReversibleArithmetic PolynomialMachine CSSMachine
 
@@ -111,4 +111,4 @@ theorem cssUnload_performs :
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode.CSSBase
+end FTQCLean.AharonovBenOr.Network.ComputationCode.CSSBase

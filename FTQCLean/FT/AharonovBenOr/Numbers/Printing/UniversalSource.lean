@@ -20,7 +20,7 @@ namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
 noncomputable section
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
 open Turing CircuitCode
 
 variable {I J : Type}
@@ -121,7 +121,7 @@ end
 
 section
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
 
 noncomputable section
 
@@ -237,8 +237,8 @@ theorem printed_mixed (W : Alphabet T) (hn : Nontrivial T) (hw : Script.Complete
           (some (file b (encode v)))
           (p.eval (2 * k + 1 + (file s (encode (a.expand u))).length))) ∧
         z.net.events.Nodup ∧ z.net.Timed ∧ C.Holds u z.net u.space ε ∧
-        ∀ (x : LevelReduction.Wire A T) (O : Type) [Fintype O] [DecidableEq O]
-          (f : LevelReduction.Wire B T → O),
+        ∀ (x : Network.Wire A T) (O : Type) [Fintype O] [DecidableEq O]
+          (f : Network.Wire B T → O),
           let x' := Entrance.copies Sites T Q₁ r x
           let f' := f ∘ readQudits g a r B
           z.Accurate x' f' (Entrance.expected u x f) Y.threshold (ε / 2) ∧
@@ -292,8 +292,8 @@ local notation "Storage" => Entrance.workspace sourceLoader sourceDecoder synchr
 open Turing CircuitCode BitTime
 
 def physicalAccuracy {T A B : Ports} {H : Alphabet T} [DecidableEq I]
-    (z : Rows H I A B) (x : LevelReduction.Wire A T)
-    {O : Type} [Fintype O] [DecidableEq O] (f : LevelReduction.Wire B T → O)
+    (z : Rows H I A B) (x : Network.Wire A T)
+    {O : Type} [Fintype O] [DecidableEq O] (f : Network.Wire B T → O)
     (ideal : O → ℝ) (q ε : ℝ) :=
   (∀ (Ω : Type) [Fintype Ω] (p : FaultRecordLaw z.net.Live Ω),
     (∀ i, p.rates i ≤ q) → ∀ d : ∀ F, Ω → z.Strategy F,
@@ -326,8 +326,8 @@ theorem theorem14_printed {T : Ports} [Nonempty T] (W : Target.SetUp T) (hw : W.
           (some (file b (encode v)))
           (p.eval (2 * k + 1 + (file s (encode (a.expand u))).length))) ∧
         z.net.events.Nodup ∧ z.net.Timed ∧ C.Holds u z.net (Fintype.card A) ε ∧
-        ∀ (x : LevelReduction.Wire A T) (O : Type) [Fintype O] [DecidableEq O]
-          (f : LevelReduction.Wire B T → O),
+        ∀ (x : Network.Wire A T) (O : Type) [Fintype O] [DecidableEq O]
+          (f : Network.Wire B T → O),
         physicalAccuracy z (Entrance.copies Sites T Q₁ r x) (f ∘ readQudits g a r B)
           (Entrance.expected u x f) Y.threshold ε := by
   have hu := Alphabet.universal_target hw

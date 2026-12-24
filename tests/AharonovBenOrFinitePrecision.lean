@@ -31,7 +31,7 @@ variable {S : Set (Matrix.unitaryGroup E ℂ)} {e : Fin d ≃ E}
     {g : Fin m → Matrix.specialUnitaryGroup (Fin d) ℂ} {q : Data (Fin m) d}
     {A : Fin m → Matrix.unitaryGroup E ℂ} {on : Fin m → Bool}
 
-open LevelReduction
+open Network
 
 -- These small simulations run the integer code. They make no density claim.
 def quarter (s : ℕ) : Grid 1 := fun _ _ => ((0, 0), (2 ^ s, 0))

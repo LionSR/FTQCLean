@@ -12,7 +12,7 @@ import FTQCLean.FT.AharonovBenOr.Computation.Radius.Threshold
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -76,4 +76,4 @@ example (h : Definition20 (alphabet W) W S 6 2) (hf : W.letters.Finite)
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

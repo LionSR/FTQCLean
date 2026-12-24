@@ -16,7 +16,7 @@ batches of programs, one for each row. In a batch the faulty gate belongs to one
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -92,7 +92,7 @@ theorem Hit.ops [Fintype Y] [DecidableEq X] {P : Program G L M}
   rw [← h, see_apply, Matrix.submatrix_one_equiv, pull_one _ hd, Matrix.submatrix_one_equiv]
 
 theorem pull_one [DecidableEq Y] [DecidableEq X] (P : Program G L M) : P.pull 1 = 1 := by
-  rw [pull, see_apply, Matrix.submatrix_one_equiv, LevelReduction.pull_one _ P.net.ideal_tp,
+  rw [pull, see_apply, Matrix.submatrix_one_equiv, Network.pull_one _ P.net.ideal_tp,
     Matrix.submatrix_one_equiv]
 
 theorem Hit.one [DecidableEq Y] [DecidableEq X] {P : Program G L M}
@@ -406,4 +406,4 @@ end Program
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

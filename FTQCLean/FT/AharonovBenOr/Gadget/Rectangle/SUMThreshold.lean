@@ -39,7 +39,7 @@ local notation "Cols" => Matrix Pair Log ℂ
 local notation "Both" => Matrix Pair Pair ℂ
 local notation "Gate" => Matrix Log Log ℂ
 
-open LevelReduction
+open Network
 
 /-!
 ## Native polynomial comparison maps for recursive simulation
@@ -233,7 +233,7 @@ from the installed gates to the native hardware must work at every
 single marked slot. -/
 structure RepairWiring (u : Stage G m Γi one one) (j : Bool)
     (e : f.NativeClock (withTurns w) ↪ Fin m) where
-  install : LevelReduction.Hardware G (Fin m) → f.NativeStation (withTurns w)
+  install : Network.Hardware G (Fin m) → f.NativeStation (withTurns w)
   map_eq : ∀ h : Fin m → Bool, tally h ≤ 1 → ∀ a,
     (Stage.singleRun u h a).map = (f.liveRepair hp e (slotSet h) (install a) j).map
 
@@ -304,7 +304,7 @@ theorem out_of_sector (hp : 0 < f.degree) :
 theorem raw_delay_excluded (hp : 0 < f.degree) (U : Space Σp one one) :
     (1 : Act Ωb one one) ∉ f.nativeBoundary.through (Clean one) (Clean one) U := by
   obtain ⟨x, hx⟩ := f.out_of_sector hp
-  let y : LevelReduction.Wire one Ωb := fun _ => x
+  let y : Network.Wire one Ωb := fun _ => x
   intro h
   have he : (1 : Act Ωb one one) y y = 0 := by
     refine Submodule.span_induction (p := fun M _ => M y y = 0) ?_ ?_ ?_ ?_ h
@@ -343,7 +343,7 @@ local notation "Cols" => Matrix Pair Log ℂ
 local notation "Both" => Matrix Pair Pair ℂ
 local notation "Gate" => Matrix Log Log ℂ
 
-open LevelReduction
+open Network
 
 local notation "Σp" => fieldPorts p
 local notation "Γi" => positionsOf I
@@ -372,7 +372,7 @@ def sumContract : Space Ωb two two :=
   f.nativeBoundary.through (Clean two) (Clean two) (Submodule.span ℂ {sumOnWires p})
 
 def pairedBlocks (T : Both) : Act Ωb two two :=
-  LevelReduction.blocks (A := two) (B := two) (S := Γi) (Q := Σp) T
+  Network.blocks (A := two) (B := two) (S := Γi) (Q := Σp) T
 
 private theorem rearrange_sum {X Y U V : Type} [Fintype Y] [Fintype V]
     (d : U ≃ X) (e : V ≃ Y) (T : Matrix X Y ℂ) (G : Matrix Y Y ℂ) (M : Matrix Y X ℂ) :
@@ -442,7 +442,7 @@ local notation "Cols" => Matrix Pair Log ℂ
 local notation "Both" => Matrix Pair Pair ℂ
 local notation "Gate" => Matrix Log Log ℂ
 
-open LevelReduction
+open Network
 
 local notation "Σp" => fieldPorts p
 local notation "Γi" => positionsOf I
@@ -465,8 +465,8 @@ variable [Nonempty I] (hp : 0 < f.degree) (hk : 0 < f.budget)
 
 structure SumWiring (u : Stage G m Γi two two)
     (e : f.GuardClock (withTurns w) ↪ Fin m) where
-  first : LevelReduction.Hardware G (Fin m) → f.NativeStation (withTurns w)
-  second : LevelReduction.Hardware G (Fin m) → f.NativeStation (withTurns w)
+  first : Network.Hardware G (Fin m) → f.NativeStation (withTurns w)
+  second : Network.Hardware G (Fin m) → f.NativeStation (withTurns w)
   map_eq : ∀ h : Fin m → Bool, tally h ≤ 1 → ∀ a,
     (u.run h a).map =
       (f.protectedSUM hp e (slotSet h) (first a) (second a)).map
@@ -610,7 +610,7 @@ inductive Assembly :
       Assembly (KrausFamily.single V) (x.thenDo (y.thenDo u))
   | discard {A : Ports} {x y : Stage G m Γi A A}
       (hx : f.RoutedRepair hp x) (hy : f.RoutedRepair hp y)
-      (v : Stage G m Γi A LevelReduction.start) :
+      (v : Stage G m Γi A Network.start) :
       Assembly (traceWord Σp A) (x.thenDo (y.thenDo v))
   | sum {u : Stage G m Γi two two} {w : Waits I p} {e : f.GuardClock (withTurns w) ↪ Fin m}
       (a : f.SumWiring hp u e) : Assembly (KrausFamily.single (sumOnWires p)) u
@@ -656,8 +656,8 @@ include hs ha in
 theorem assembly_threshold {J O : Type} {Y : Ports}
     [Fintype J] [DecidableEq J] [Fintype O] [DecidableEq O]
     (hw : 1 ≤ w) (hb : 1 ≤ b) (hm : 1 ≤ m)
-    (u : Net G J LevelReduction.start Y) (hu : u.Simple) (hn : u.Numbered) (ht : u.Timed)
-    (read : LevelReduction.Wire Y Σp → O) {ε : ℝ} (hε : 0 < ε) :
+    (u : Net G J Network.start Y) (hu : u.Simple) (hn : u.Numbered) (ht : u.Timed)
+    (read : Network.Wire Y Σp → O) {ε : ℝ} (hε : 0 < ε) :
     let r := depth 1 u.events.length ε
     0 < cap m 1 ∧ P.Overhead w b 1 ε r u ∧
     Fintype.card (P.Occurrence r u) = (P.compile r u).events.length ∧
@@ -682,7 +682,7 @@ neither a decoder nor any recursive assertion is a hypothesis.
 
 section
 
-open LevelReduction
+open Network
 
 local notation "Σp" => fieldPorts p
 local notation "Γi" => positionsOf I
@@ -698,14 +698,14 @@ theorem polynomial_book_threshold (hp : 0 < f.degree) (hk : 0 < f.budget)
     (localProof : ∀ (g : G.Symbol) (h : Fin m → Bool), tally h ≤ 1 →
       grouping ((P.recipe g).path h) ≤ f.nativeBoundary.through
         (Clean (G.input g)) (Clean (G.output g)) (alphabetSpace G g))
-    (u : Net G J LevelReduction.start Y) (hu : u.Simple) (hn : u.Numbered) (ht : u.Timed)
-    (read : LevelReduction.Wire Y Σp → O) {ε : ℝ} (hε : 0 < ε) (μ : ℕ) :
+    (u : Net G J Network.start Y) (hu : u.Simple) (hn : u.Numbered) (ht : u.Timed)
+    (read : Network.Wire Y Σp → O) {ε : ℝ} (hε : 0 < ε) (μ : ℕ) :
     let r := depth 1 u.events.length ε
     0 < cap m 1 ^ μ ∧ P.Overhead w b 1 ε r u ∧
     ∀ (L Ξ : Type) [Fintype L] [DecidableEq L] [Fintype Ξ]
       (wire : J × Address m r → Option L), ReuseLE wire μ →
       ∀ (law : FaultRecordLaw L Ξ), (∀ a, law.rates a ≤ cap m 1 ^ μ) →
-      ∀ (d : Finset L × Ξ → LevelReduction.Hardware G (sites m r J)),
+      ∀ (d : Finset L × Ξ → Network.Hardware G (sites m r J)),
         IsProbDist (P.average (f.polynomialCoding hp hk) r u read wire law d) ∧
           statDist (P.average (f.polynomialCoding hp hk) r u read wire law d)
             (u.expected read) ≤ ε := by

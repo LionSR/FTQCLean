@@ -16,7 +16,7 @@ computation code with clean correction and a universal gate set.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -266,7 +266,7 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode
 
 /-!
 ## Removing multiplicative constants in the printed resource estimate
@@ -277,7 +277,7 @@ regularization of the logarithm. At argument one the bare positive
 power would bound the duration of a nonempty circuit by zero.
 -/
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -350,11 +350,11 @@ end Entrance
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network
 
 namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
 
 noncomputable section
 
@@ -404,8 +404,8 @@ theorem theorem12_13 {T : Ports} (G : Alphabet T) (W : Target.SetUp T)
       ∀ ε : ℝ, 0 < ε →
       ∃ (r : ℕ) (I : Ports) (z : Rows G.clocked I (ports T r A) (ports T r B)),
         z.net.events.Nodup ∧ z.net.Timed ∧ C.Holds u z.net (Fintype.card A) ε ∧
-        ∀ (x : LevelReduction.Wire A T) (O : Type) [Fintype O] [DecidableEq O]
-          (f : LevelReduction.Wire B T → O),
+        ∀ (x : Network.Wire A T) (O : Type) [Fintype O] [DecidableEq O]
+          (f : Network.Wire B T → O),
         ∀ η : ℝ, 0 ≤ η → η < q →
           let y := Entrance.copies Sites T Q₁ r x
           let report := f ∘ readQudits g a r B
@@ -467,8 +467,8 @@ theorem theorem12 {T S : Ports} {e ℓ : ℕ} (G : Alphabet T) (W : Target.SetUp
       ∀ ε : ℝ, 0 < ε →
       ∃ (r : ℕ) (I : Ports) (z : Rows G.clocked I (ports T r A) (ports T r B)),
         z.net.events.Nodup ∧ z.net.Timed ∧ C.Holds u z.net (Fintype.card A) ε ∧
-        ∀ (x : LevelReduction.Wire A T) (O : Type) [Fintype O] [DecidableEq O]
-          (f : LevelReduction.Wire B T → O),
+        ∀ (x : Network.Wire A T) (O : Type) [Fintype O] [DecidableEq O]
+          (f : Network.Wire B T → O),
         ∀ η : ℝ, 0 ≤ η → η < q →
           let y := Entrance.copies Sites T Q₁ r x
           let report := f ∘ readQudits g a r B
@@ -503,8 +503,8 @@ theorem theorem13 {T S : Ports} {e ℓ : ℕ} (G : Alphabet T) (W : Target.SetUp
           (z.net.ticks : ℝ) ≤ u.ticks * Real.log (u.events.length / ε) ^ C.time.exponent ∧
           (z.net.events.length : ℝ) ≤ u.events.length *
             Real.log (u.events.length / ε) ^ C.size.exponent) ∧
-        ∀ (x : LevelReduction.Wire A T) (O : Type) [Fintype O] [DecidableEq O]
-          (f : LevelReduction.Wire B T → O),
+        ∀ (x : Network.Wire A T) (O : Type) [Fintype O] [DecidableEq O]
+          (f : Network.Wire B T → O),
         ∀ η : ℝ, 0 ≤ η → η < q →
           let y := Entrance.copies Sites T Q₁ r x
           let report := f ∘ readQudits g a r B

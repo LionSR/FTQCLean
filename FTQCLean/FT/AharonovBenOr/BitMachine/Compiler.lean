@@ -453,7 +453,7 @@ universal target synthesis. It charges the Turing machine for
 producing the finite list of hardware instructions.
 -/
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.Program
+namespace FTQCLean.AharonovBenOr.Network.Program
 
 noncomputable section
 
@@ -495,7 +495,7 @@ end Builder
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.Program
+end FTQCLean.AharonovBenOr.Network.Program
 
 namespace FTQCLean.AharonovBenOr.GateNames
 

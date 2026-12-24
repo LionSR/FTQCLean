@@ -19,7 +19,7 @@ through a Stinespring dilation on a work register.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -202,9 +202,9 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.Program
+namespace FTQCLean.AharonovBenOr.Network.Program
 
 noncomputable section
 
@@ -364,9 +364,9 @@ end Builder
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.Program
+end FTQCLean.AharonovBenOr.Network.Program
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -681,4 +681,4 @@ end Program
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

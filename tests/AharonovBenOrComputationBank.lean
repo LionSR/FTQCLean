@@ -12,7 +12,7 @@ import FTQCLean.FT.AharonovBenOr.Computation.Bank.Threshold
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -66,4 +66,4 @@ example (z : Seam.Panel H A B) (x : Q) :
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

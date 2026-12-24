@@ -26,7 +26,7 @@ open Matrix Finset
 
 namespace FTQCLean.AharonovBenOr.CSSMachine
 
-open LevelReduction ReversibleArithmetic PolynomialMachine TwoBlockSumBoundary.PolynomialFrame
+open Network ReversibleArithmetic PolynomialMachine TwoBlockSumBoundary.PolynomialFrame
   RecoveryFaultSets NativeReset
 
 noncomputable section
@@ -96,9 +96,9 @@ variable [Nonempty I]
 /-- Without faults, error correction sends every state of a block to an encoded state. -/
 theorem correct_reset {A : Matrix (I → κ) (I → κ) ℂ} (hA : C.correct.act 0 A) :
     ∃ L, A = E * L := by
-  obtain ⟨B, D, hB, hD, rfl⟩ := LevelReduction.Program.seq_clean hA
-  obtain ⟨T, R, hT, hR, rfl⟩ := LevelReduction.Program.seq_clean hB
-  obtain ⟨P, U, hP, hU, rfl⟩ := LevelReduction.Program.seq_clean hT
+  obtain ⟨B, D, hB, hD, rfl⟩ := Network.Program.seq_clean hA
+  obtain ⟨T, R, hT, hR, rfl⟩ := Network.Program.seq_clean hB
+  obtain ⟨P, U, hP, hU, rfl⟩ := Network.Program.seq_clean hT
   rw [spin_exact _ _ hU, spin_exact _ _ hD, negative_weight,
     ← QuantumCircuit.UnitaryCircuit.op_adjoint]
   have h (v : (I → κ) → ℂ) : ∃ a, ((F).adjoint.op * (R * ((F).op * P))) *ᵥ v = E *ᵥ a := by
@@ -172,7 +172,7 @@ theorem exists_implements (g : cssAlphabet.Symbol) :
   · exact ⟨quarterLayer I, .inl ⟨quarterGate, Submodule.subset_span ⟨(), rfl⟩, C.quarter_moves⟩⟩
   by_cases hg : g = Sum.inr Extra.discard
   · subst hg
-    let P : Program cssAlphabet (raw one) (raw LevelReduction.start) :=
+    let P : Program cssAlphabet (raw one) (raw Network.start) :=
       Program.vertex (G := cssAlphabet) (some (Sum.inr Extra.discard)) (Equiv.refl _)
         (Equiv.refl _)
     exact ⟨(Program.Batch.assemble (t := 1) (fun _ : I => P) fun _ => rfl).program,

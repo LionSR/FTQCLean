@@ -22,7 +22,7 @@ program over to an alphabet with one more gate.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -72,11 +72,11 @@ theorem channel_map [Fintype X] [Fintype Y] [DecidableEq X] [Fintype J]
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network
 
 namespace FTQCLean.AharonovBenOr.PolynomialMachine
 
-open LevelReduction ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame
+open Network ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame
 
 noncomputable section
 
@@ -403,7 +403,7 @@ end
 
 end FTQCLean.AharonovBenOr.PolynomialMachine
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -475,11 +475,11 @@ theorem Program.Exact.adjoin {P : Program G L M} {V : Matrix Y X ℂ}
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network
 
 namespace FTQCLean.AharonovBenOr.PolynomialMachine
 
-open LevelReduction TwoBlockSumBoundary.PolynomialFrame
+open Network TwoBlockSumBoundary.PolynomialFrame
 
 theorem Moves.adjoin {p : ℕ} [Fact p.Prime] {I J X Y : Type} [Fintype I] [DecidableEq I]
     [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y] {G : Alphabet (fieldPorts p)}

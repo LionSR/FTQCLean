@@ -18,7 +18,7 @@ noise, but not on the outcomes of the measurements in the circuit.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -96,4 +96,4 @@ theorem spread_of_hits [Nonempty Q] {u : Script G A B} (ht : u.Timed) {E : Act Q
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

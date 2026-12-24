@@ -17,7 +17,7 @@ whenever `2q ≤ d`, which is all that the distance allows.
 
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode.PolynomialBase
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode.PolynomialBase
 
 open TwoBlockSumBoundary TwoBlockSumBoundary.PolynomialFrame PolynomialMachine
 
@@ -49,4 +49,4 @@ def polynomialCircuits (hd : 0 < f.degree) {q : ℕ} (hq : 2 * q ≤ f.degree) :
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode.PolynomialBase
+end FTQCLean.AharonovBenOr.Network.ComputationCode.PolynomialBase

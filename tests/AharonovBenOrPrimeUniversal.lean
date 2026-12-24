@@ -26,7 +26,7 @@ local notation "T" => (ZMod p × ZMod p) × ZMod p
 
 open Equiv
 
-open GateDensity ClosedSubgroupTangent LevelReduction
+open GateDensity ClosedSubgroupTangent Network
 
 local notation "U₂" => Matrix.unitaryGroup (ZMod p × ZMod p) ℂ
 local notation "U₃" => Matrix.unitaryGroup ((ZMod p × ZMod p) × ZMod p) ℂ
@@ -93,8 +93,8 @@ example (hp : 3 < p) :
       u.Timed → ∀ ε : ℝ, 0 < ε →
       ∃ (r : ℕ) (I : Ports) (z : Rows Gₚ I (ports Σₚ r A) (ports Σₚ r B)),
         z.net.events.Nodup ∧ z.net.Timed ∧ C.Holds u z.net u.space ε ∧
-        ∀ (x : LevelReduction.Wire A Σₚ) (O : Type) [Fintype O] [DecidableEq O]
-          (f : LevelReduction.Wire B Σₚ → O),
+        ∀ (x : Network.Wire A Σₚ) (O : Type) [Fintype O] [DecidableEq O]
+          (f : Network.Wire B Σₚ → O),
         (∀ (Ω : Type) [Fintype Ω] (law : FaultRecordLaw z.net.Live Ω),
           (∀ i, law.rates i ≤ q) → ∀ d : ∀ mask, Ω → z.Strategy mask,
           let out := z.law (Entrance.copies Sites Σₚ Q₁ r x) (f ∘ readQudits g a r B) law d

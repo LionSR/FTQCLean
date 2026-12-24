@@ -17,7 +17,7 @@ open Matrix Finset
 
 namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
 
 noncomputable section
 
@@ -265,10 +265,10 @@ theorem transfer_effective {k : ℕ} (hk : 2 * k ≤ f.degree) :
 
 variable [Nonempty I]
 
-def lower (P : LevelReduction.Program G₁ ∅ₚ Letters) : LevelReduction.Program G₁ Letters Letters :=
+def lower (P : Network.Program G₁ ∅ₚ Letters) : Network.Program G₁ Letters Letters :=
   interact (cell p) (cell p) f.transferDecision P (subtractIntoRaw p)
 
-theorem lower_moves {P : LevelReduction.Program G₁ ∅ₚ Letters} {k : ℕ} (hk : 2 * k ≤ f.degree)
+theorem lower_moves {P : Network.Program G₁ ∅ₚ Letters} {k : ℕ} (hk : 2 * k ≤ f.degree)
     (hp : Source P (uniformColumn Low) k) :
     Moves (f.lower P) k f.highEncoding f.encodeWord :=
   interact_moves _ _ _ hp _ (f.transfer_effective hk)
@@ -374,7 +374,7 @@ local notation "Pc" => polynomialCoding f hp hk
 def readDecision : Decision I κ κ :=
   fun _ v => Equiv.addRight (f.reportWord v)
 
-def physicalDecoder : LevelReduction.Program G₁ (Wₚ I) (Wₚ I) :=
+def physicalDecoder : Network.Program G₁ (Wₚ I) (Wₚ I) :=
   readProgram f.readDecision
 
 omit [Fintype I] [DecidableEq I] [Fact p.Prime] in
@@ -386,7 +386,7 @@ theorem adjacent_agrees {x y : I → ZMod p} {s : Finset I}
   obtain ⟨i, hi⟩ := h0
   exact ⟨i, fun j hj => h j (fun hj' => hj (card_le_one.mp hs j hj' i hi))⟩
 
-theorem physicalDecoder_restores : LevelReduction.Reader.Restores Pc 1 f.physicalDecoder.net := by
+theorem physicalDecoder_restores : Network.Reader.Restores Pc 1 f.physicalDecoder.net := by
   intro n hn T ht E he x a hx
   have ht' : f.physicalDecoder.act n T := ⟨_, ht, rfl⟩
   rw [Matrix.mul_apply] at hx
@@ -400,13 +400,13 @@ theorem physicalDecoder_restores : LevelReduction.Reader.Restores Pc 1 f.physica
   change x i = 0 + f.reportWord w at hw'
   exact hw'.trans ((zero_add _).trans ha)
 
-def readSlots (m : ℕ) := LevelReduction.Reader.slots f.physicalDecoder.net m
+def readSlots (m : ℕ) := Network.Reader.slots f.physicalDecoder.net m
 
-def actualReader (m : ℕ) : LevelReduction.Reader G₁ Γi (f.readSlots m) :=
-  LevelReduction.Reader.install f.physicalDecoder.net m f.physicalDecoder.timed (0 : κ)
+def actualReader (m : ℕ) : Network.Reader G₁ Γi (f.readSlots m) :=
+  Network.Reader.install f.physicalDecoder.net m f.physicalDecoder.timed (0 : κ)
 
 theorem actualReader_correct (m : ℕ) : (f.actualReader m).Correct Pc 1 := by
-  apply LevelReduction.Reader.install_correct _ _ _ _ (f.physicalDecoder_restores hp hk)
+  apply Network.Reader.install_correct _ _ _ _ (f.physicalDecoder_restores hp hk)
   change 2 * 1 < Fintype.card I
   have h := f.length
   omega
@@ -423,7 +423,7 @@ returns zero even on this fault-free record.
 
 theorem no_repetition (x : Wd) (hx : Function.Injective x)
     (hI : 2 ≤ Fintype.card I) :
-    LevelReduction.Reader.voteRow (Q := fieldPorts p) (positionsOf I) (0 : κ) x = (0 : κ) := by
+    Network.Reader.voteRow (Q := fieldPorts p) (positionsOf I) (0 : κ) x = (0 : κ) := by
   let e := Fintype.equivFin I
   let y := x ∘ e.symm
   have hh (a : κ) : Word.score y a ≤ 1 := by
@@ -444,7 +444,7 @@ theorem no_repetition (x : Wd) (hx : Function.Injective x)
 
 theorem raw_vote_fails (hp : 0 < f.degree) :
     ∃ x : Wd, f.encodeWord x 1 ≠ 0 ∧ f.reportWord x = 1 ∧
-      LevelReduction.Reader.voteRow (Q := fieldPorts p) (positionsOf I) (0 : κ) x ≠
+      Network.Reader.voteRow (Q := fieldPorts p) (positionsOf I) (0 : κ) x ≠
         f.reportWord x := by
   let x : Wd := fun i => f.points i + 1
   have hx : Function.Injective x := fun _ _ h => f.inj (add_right_cancel h)
@@ -476,7 +476,7 @@ Fourier symbol at every position.
 
 namespace FTQCLean.AharonovBenOr.PolynomialMachine
 
-open LevelReduction ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame
+open Network ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame
 
 noncomputable section
 
@@ -563,7 +563,7 @@ marks share the same output support budget.
 
 namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
 
 noncomputable section
 
@@ -623,11 +623,11 @@ theorem spin_weighted_high (c : κˣ) :
 
 variable [Nonempty I]
 
-def connectedFourier (P : LevelReduction.Program G₁ ∅ₚ Letters) (c : κˣ) :
-    LevelReduction.Program G₁ Letters Letters :=
+def connectedFourier (P : Network.Program G₁ ∅ₚ Letters) (c : κˣ) :
+    Network.Program G₁ Letters Letters :=
   (spin fun i => f.weights i * c).seq (f.lower P)
 
-theorem connected_fourier_moves {P : LevelReduction.Program G₁ ∅ₚ Letters}
+theorem connected_fourier_moves {P : Network.Program G₁ ∅ₚ Letters}
     {k : ℕ} (hk : 2 * k ≤ f.degree) (hp : Source P (uniformColumn Low) k) (c : κˣ) :
     Moves (f.connectedFourier P c) k f.encodeWord (f.encodeWord * weightedFourier p c) := by
   have h : Moves (spin fun i => f.weights i * c) k f.encodeWord

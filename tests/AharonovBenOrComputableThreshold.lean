@@ -17,7 +17,7 @@ namespace FTQCLean.AharonovBenOr
 
 noncomputable section
 
-open LevelReduction CircuitCode BitTime
+open Network CircuitCode BitTime
 
 variable {Q A B : Ports} {G : Alphabet Q} {I J : Type}
 

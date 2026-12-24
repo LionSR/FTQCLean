@@ -18,7 +18,7 @@ of three ticks over the gates of the library. Both statements are equalities of 
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -271,4 +271,4 @@ end ComputationCode.PolynomialBase
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

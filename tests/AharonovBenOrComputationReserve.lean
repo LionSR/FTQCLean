@@ -13,7 +13,7 @@ import FTQCLean.FT.AharonovBenOr.Computation.Code.LargerSpread
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -52,4 +52,4 @@ example : 2 * 1 * 2 ≤ (4 : ℕ) ∧ ¬ insertion 4 2 1 ∧ ¬ (2 + 1) * 2 ≤ 
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

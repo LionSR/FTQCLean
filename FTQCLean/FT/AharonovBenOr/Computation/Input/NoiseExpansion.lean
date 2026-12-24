@@ -15,7 +15,7 @@ expansion of the executed circuit.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -336,7 +336,7 @@ theorem Corrects.loaded_point (hc : Corrects c q v) (hr : RecoveryRange c v)
     (hw : w.Simple) (hs : Shadow D id o u w)
     (ha : ∀ j, Labels.Sparse k (a j)) (x : Wire A Q)
     {K : Pull Q (region S r A) (region S r B)} {N : Pull Q (region S r A) (region S r C)}
-    (hn : N ∈ LevelReduction.cross ((compile P L r e w).path (flatten m r a)))
+    (hn : N ∈ Network.cross ((compile P L r e w).path (flatten m r a)))
     (he : ∀ X, N (expose (regionMap S r o) X) = K X)
     (ht : K 1 (repetition S r x) (repetition S r x) = 1) (M : Act Q B B) :
     K ((repeatedRead c v r B).adjoint.map M) (repetition S r x) (repetition S r x) =
@@ -507,4 +507,4 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

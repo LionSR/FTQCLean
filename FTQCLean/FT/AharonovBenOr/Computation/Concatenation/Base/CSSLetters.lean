@@ -23,7 +23,7 @@ generator is the phase rotation itself.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode.CSSBase
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode.CSSBase
 
 noncomputable section
 
@@ -298,4 +298,4 @@ theorem cssSetUp_letters : Letters (alphabet cssSetUp) cssSetUp :=
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode.CSSBase
+end FTQCLean.AharonovBenOr.Network.ComputationCode.CSSBase

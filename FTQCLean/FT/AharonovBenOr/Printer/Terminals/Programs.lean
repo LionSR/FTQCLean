@@ -19,7 +19,7 @@ open Matrix Finset
 ## Classical terminal programs over arbitrary finite symbol alphabets
 -/
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+namespace FTQCLean.AharonovBenOr.Network.CircuitCode
 
 noncomputable section
 
@@ -79,13 +79,13 @@ theorem word_processor (T : Ports) (a : E → Bits) (c : ℕ)
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+end FTQCLean.AharonovBenOr.Network.CircuitCode
 
 namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
 noncomputable section
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
 
 variable {I J O : Type} {A B : Ports} {r : ℕ} {ε μ : ℝ}
 
@@ -108,13 +108,13 @@ variable {T : Ports} {K W : Alphabet T} {w d k : ℕ}
 ## Ordered lists of raw qudits at both boundaries
 -/
 
-def rawWord (x : LevelReduction.Wire A T) := symbols (natural_order A) x
+def rawWord (x : Network.Wire A T) := symbols (natural_order A) x
 
 theorem rawOrder (T : Ports) (r : ℕ) (A : Ports) :
     Numbering (A := ports T r A) (hardwareOrder T Sites Q₁ r A) :=
   hardware_order T Sites Q₁ r A
 
-def pinWord (r : ℕ) (x : LevelReduction.Wire (ports T r A) T) :=
+def pinWord (r : ℕ) (x : Network.Wire (ports T r A) T) :=
   symbols (rawOrder T r A) x
 
 def copyLetters (r : ℕ) (x : List T) : List T :=
@@ -126,7 +126,7 @@ def decodeLetters (g : Adapter Q₁ (words Q₁ T)) (a : Adapter T (words T Q₁
   groups T a.report (0 : ZMod 17) ((groups Sites sourceDecoder.vote (0 : ZMod 17))^[r]
     (groups Q₁ g.report zero x))
 
-theorem copy_letters (r : ℕ) (x : LevelReduction.Wire A T) :
+theorem copy_letters (r : ℕ) (x : Network.Wire A T) :
     copyLetters (T := T) r (rawWord x) =
       pinWord (A := A) (T := T) r (Entrance.copies Sites T Q₁ r x) := by
   let a := Entrance.duplicate (S := T) (Q := T) x
@@ -140,7 +140,7 @@ theorem copy_letters (r : ℕ) (x : LevelReduction.Wire A T) :
 
 theorem decode_letters [Nonempty T] (g : Adapter Q₁ (words Q₁ T))
     (a : Adapter T (words T Q₁)) (zero : T) (r : ℕ)
-    (x : LevelReduction.Wire (ports T r B) T) :
+    (x : Network.Wire (ports T r B) T) :
     decodeLetters g a zero r (pinWord (A := B) r x) = rawWord (readQudits g a r B x) := by
   let : Nonempty Q₁ := ⟨(0 : ZMod 17)⟩
   let h := (natural_order B).blocks T
@@ -201,7 +201,7 @@ section
 
 variable [Nonempty T] (K : Alphabet T) (b : K.Symbol → Bits) (c : ℕ)
 
-theorem raw_fits (u : Net K J A B) (k : ℕ) (x : LevelReduction.Wire A T) :
+theorem raw_fits (u : Net K J A B) (k : ℕ) (x : Network.Wire A T) :
     (rawWord x).length ≤ wordCapacity T b c (query u k) := by
   rw [rawWord, symbols_length, wordCapacity, query_length]
   have hc : 0 < Fintype.card T := Fintype.card_pos
@@ -212,7 +212,7 @@ theorem raw_fits (u : Net K J A B) (k : ℕ) (x : LevelReduction.Wire A T) :
 
 omit [Nonempty T] in
 theorem pins_fit (u : Net K J A B) (k : ℕ)
-    (x : LevelReduction.Wire (ports T (rounds c k u.events.length) B) T) :
+    (x : Network.Wire (ports T (rounds c k u.events.length) B) T) :
     (pinWord (A := B) _ x).length ≤ wordCapacity T b c (query u k) := by
   have hx : (pinWord (A := B) _ x).length = Fintype.card (ports T
       (rounds c k u.events.length) B) :=
@@ -226,9 +226,9 @@ theorem pins_fit (u : Net K J A B) (k : ℕ)
 theorem qudit_endpoints (g : Adapter Q₁ (words Q₁ T)) (a : Adapter T (words T Q₁)) :
     ∃ L R : Processor, ∀ {J : Type} {A B : Ports} (u : Net K J A B) (k : ℕ),
       let r := rounds c k u.events.length
-      (∀ x : LevelReduction.Wire A T, L.applies (T := T) b (query u k) (rawWord x)
+      (∀ x : Network.Wire A T, L.applies (T := T) b (query u k) (rawWord x)
         (pinWord (A := A) (T := T) r (Entrance.copies Sites T Q₁ r x))) ∧
-      (∀ y : LevelReduction.Wire (ports T r B) T,
+      (∀ y : Network.Wire (ports T r B) T,
         R.applies (T := T) b (query u k) (pinWord (A := B) r y)
           (rawWord (readQudits g a r B y))) := by
   obtain ⟨z⟩ := ‹Nonempty T›
@@ -260,10 +260,10 @@ structure QuditIssued (M : Printer K W) (L R : Processor) (C : Entrance.Budget)
     (a : Adapter T (words T Q₁)) (l : List (Token W.Symbol))
     (p : CircuitCode.Wiring W) (μ ε : ℝ) : Prop where
   file : QuditFile M C u s k r g a l p μ ε
-  start : ∀ x : LevelReduction.Wire A T,
+  start : ∀ x : Network.Wire A T,
     L.applies (T := T) M.read (query u k) (rawWord x)
       (pinWord (A := A) (T := T) r (Entrance.copies Sites T Q₁ r x))
-  finish : ∀ y : LevelReduction.Wire (ports T r B) T,
+  finish : ∀ y : Network.Wire (ports T r B) T,
     R.applies (T := T) M.read (query u k) (pinWord (A := B) r y)
       (rawWord (readQudits g a r B y))
 
@@ -276,15 +276,15 @@ structure QuditInstalled [DecidableEq I] {X Y : Ports}
   gates : v.net.events.length = p.size
   ticks : v.net.ticks = p.ticks
   cost : C.Holds u v.net s ε
-  start : ∀ z : LevelReduction.Wire A T, ∃ t : LevelReduction.Wire X T,
+  start : ∀ z : Network.Wire A T, ∃ t : Network.Wire X T,
     L.applies (T := T) M.read (query u k) (rawWord z) (symbols h.first t)
-  finish : ∃ f : LevelReduction.Wire Y T → LevelReduction.Wire B T, ∀ b,
+  finish : ∃ f : Network.Wire Y T → Network.Wire B T, ∀ b,
     R.applies (T := T) M.read (query u k) (symbols h.last b) (rawWord (f b))
-  accurate : ∀ (z : LevelReduction.Wire A T) (t : LevelReduction.Wire X T),
+  accurate : ∀ (z : Network.Wire A T) (t : Network.Wire X T),
     L.applies (T := T) M.read (query u k) (rawWord z) (symbols h.first t) →
-    ∀ f : LevelReduction.Wire Y T → LevelReduction.Wire B T,
+    ∀ f : Network.Wire Y T → Network.Wire B T,
     (∀ b, R.applies (T := T) M.read (query u k) (symbols h.last b) (rawWord (f b))) →
-    ∀ (O : Type) [Fintype O] [DecidableEq O] (j : LevelReduction.Wire B T → O),
+    ∀ (O : Type) [Fintype O] [DecidableEq O] (j : Network.Wire B T → O),
       physicalAccuracy v t (j ∘ f) (Entrance.expected u z j) μ ε
 
 /-!
@@ -297,21 +297,21 @@ theorem QuditIssued.installed [DecidableEq I] {X Y : Ports}
     (ht : FitsTable p.table v x y) :
     QuditInstalled M L R C u s k p v ht μ ε := by
   obtain ⟨hn, hu, hg, hc, hb, i, o, hi, ho, ha⟩ := h.file.every I X Y v x y ht
-  have left (b : LevelReduction.Wire (ports T r A) T) :
+  have left (b : Network.Wire (ports T r A) T) :
       pinWord (A := A) r b = symbols ht.first (move T i b) :=
     symbols_move (rawOrder T r A) ht.first i hi b
-  have right (b : LevelReduction.Wire Y T) :
+  have right (b : Network.Wire Y T) :
       symbols ht.last b = pinWord (A := B) r ((move T o).symm b) := by
     have hh := symbols_move (rawOrder T r B) ht.last o ho ((move T o).symm b)
     rw [Equiv.apply_symm_apply] at hh
     exact hh.symm
-  let init (b : LevelReduction.Wire A T) := move T i (Entrance.copies Sites T Q₁ r b)
+  let init (b : Network.Wire A T) := move T i (Entrance.copies Sites T Q₁ r b)
   let pick := readQudits g a r B ∘ (move T o).symm
-  have hl (b : LevelReduction.Wire A T) :
+  have hl (b : Network.Wire A T) :
       L.applies (T := T) M.read (query u k) (rawWord b) (symbols ht.first (init b)) := by
     exact (congrArg (L.applies (T := T) M.read (query u k) (rawWord b))
       (left (Entrance.copies Sites T Q₁ r b))).mp (h.start b)
-  have hr (b : LevelReduction.Wire Y T) :
+  have hr (b : Network.Wire Y T) :
       R.applies (T := T) M.read (query u k) (symbols ht.last b) (rawWord (pick b)) := by
     rw [right]
     exact h.finish _
@@ -406,8 +406,8 @@ variable [DecidableEq I] {X Y : Ports} {x : X → ℕ} {y : Y → ℕ}
     {v : Rows W I X Y} {ht : FitsTable p.table v x y}
 
 theorem QuditInstalled.run (h : QuditInstalled M L R C u s k p v ht μ ε) :
-    ∃ (input : LevelReduction.Wire A T → LevelReduction.Wire X T)
-      (read : LevelReduction.Wire Y T → LevelReduction.Wire B T),
+    ∃ (input : Network.Wire A T → Network.Wire X T)
+      (read : Network.Wire Y T → Network.Wire B T),
       (∀ z, L.applies (T := T) M.read (query u k) (rawWord z) (symbols ht.first (input z))) ∧
       (∀ t, R.applies (T := T) M.read (query u k) (symbols ht.last t) (rawWord (read t))) ∧
       ∀ z, physicalAccuracy v (input z) read (Entrance.expected u z id) μ ε := by
@@ -416,15 +416,15 @@ theorem QuditInstalled.run (h : QuditInstalled M L R C u s k p v ht μ ε) :
   exact ⟨i, o, hi, ho, fun z => h.accurate z _ (hi z) o ho _ id⟩
 
 theorem QuditInstalled.pin_unique (h : QuditInstalled M L R C u s k p v ht μ ε)
-    (z : LevelReduction.Wire A T) :
-    ∃! q : LevelReduction.Wire X T,
+    (z : Network.Wire A T) :
+    ∃! q : Network.Wire X T,
       L.applies (T := T) M.read (query u k) (rawWord z) (symbols ht.first q) := by
   obtain ⟨q, hq⟩ := h.start z
   exact ⟨q, hq, fun _ hw => symbols_inj ht.first (Processor.deterministic hw hq)⟩
 
 theorem QuditInstalled.word_unique (h : QuditInstalled M L R C u s k p v ht μ ε)
-    (z : LevelReduction.Wire Y T) :
-    ∃! q : LevelReduction.Wire B T,
+    (z : Network.Wire Y T) :
+    ∃! q : Network.Wire B T,
       R.applies (T := T) M.read (query u k) (symbols ht.last z) (rawWord q) := by
   obtain ⟨o, ho⟩ := h.finish
   exact ⟨o z, ho z,

@@ -15,7 +15,7 @@ doubled alphabet, and the reset of leakage.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -160,7 +160,7 @@ theorem table_route (i : C ≃ A) (o : F ≃ B) (U : PullSpace Q A B) :
   apply le_antisymm
   · rintro _ ⟨_, ⟨M, hm, rfl⟩, rfl⟩
     rw [matrix_align]
-    exact LevelReduction.route_mem o i (inside hm)
+    exact Network.route_mem o i (inside hm)
   rintro _ ⟨_, ⟨M, hm, rfl⟩, rfl⟩
   exact ⟨_, ⟨M, hm, rfl⟩, matrix_align _ _ _⟩
 
@@ -231,18 +231,18 @@ theorem gate_matrix (G : Alphabet Q) (g : G.Symbol) :
 /-- At every sequential cut the two adjacent masks absorb arbitrary
 leakage at damaged wires. Clean letters retain their full CP map. -/
 def full_fit (u : Net G J A B) (h : J → Bool) :
-    LevelReduction.Fits (border a) (table (u.full (G.intact J) h))
+    Network.Fits (border a) (table (u.full (G.intact J) h))
       (table ((u.guard a).full ((G.guard a).intact J) h)) := by
   induction u with
   | gate j g =>
-    change LevelReduction.Fits (border a)
+    change Network.Fits (border a)
       (table (if h j then ⊤ else Submodule.span ℂ {(G.gate g).adjoint.map}))
       (table (if h j then ⊤ else Submodule.span ℂ {
         ((a.pack (G.output g)).comp ((G.gate g).comp (a.unpack (G.input g)))).adjoint.map}))
     split
     · rw [table_top]
-      exact LevelReduction.Fits.bad _ (a.fallback, a.fallback) _
-    apply LevelReduction.Fits.good
+      exact Network.Fits.bad _ (a.fallback, a.fallback) _
+    apply Network.Fits.good
     apply Submodule.map_le_iff_le_comap.mpr
     apply Submodule.span_le.mpr
     rintro _ rfl
@@ -277,4 +277,4 @@ end Transit
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

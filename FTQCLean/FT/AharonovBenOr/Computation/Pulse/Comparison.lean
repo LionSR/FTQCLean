@@ -15,7 +15,7 @@ the logical circuit under local replacements and joint faults.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -409,7 +409,7 @@ omit [Nonempty S] [Nonempty A] in
 theorem Admitted.extend {a : J → Bool} {K : Device Q A B}
     {D : Companion G} {y : Net G J A C} {o : B → C}
     (h : Admitted u a K) (hs : Shadow D id o u y) :
-    ∃ N ∈ LevelReduction.cross (y.path a), ∀ M, N (expose o M) = K.adjoint.map M := by
+    ∃ N ∈ Network.cross (y.path a), ∀ M, N (expose o M) = K.adjoint.map M := by
   rcases h with h | ⟨d, rfl⟩
   · obtain ⟨N, hn, he⟩ := hs.response _ h
     exact ⟨N, y.response_le _ hn, fun M => (he M).trans (expose_id _)⟩
@@ -430,7 +430,7 @@ variable [DecidableEq J] [Fintype J] [Nonempty Q] [Nonempty S] [Nonempty A]
 
 theorem Loaded.thin (h : Loaded c v P L y e p t) (hy : y.Simple) (hF : t.project F = ∅)
     {N : Pull Q (region S r A) (region S r C)}
-    (hn : N ∈ LevelReduction.cross ((Entrance.compile P L r e y).path
+    (hn : N ∈ Network.cross ((Entrance.compile P L r e y).path
       (retain (scope m r p) (flatten m r (marks F))))) (x : Wire A Q) :
     ∃ z : ℂ, (prepare (repetition S r x)).adjoint.map.comp
       (N.comp (repeatedRead c v r C).adjoint.map) =
@@ -722,4 +722,4 @@ end Seam
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

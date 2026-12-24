@@ -27,7 +27,7 @@ use only this property.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -549,7 +549,7 @@ end Adversary
 
 /-! Memoryless noise is noise with an environment that never interacts. -/
 
-theorem _root_.FTQCLean.AharonovBenOr.LevelReduction.Environment.interact_tensor (s : B → Bool)
+theorem _root_.FTQCLean.AharonovBenOr.Network.Environment.interact_tensor (s : B → Bool)
     (K : Device Q (active s) (active s)) :
     (interact s (tensorDevice K (still Q Z))).adjoint.map =
       (tensorDevice (jointLift s K) (still Q Z)).adjoint.map := by
@@ -611,4 +611,4 @@ end Rows
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

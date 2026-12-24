@@ -16,7 +16,7 @@ namespace FTQCLean.AharonovBenOr
 
 noncomputable section
 
-open LevelReduction CircuitCode
+open Network CircuitCode
 
 variable {Q T A B X Y : Ports} {G : Alphabet Q} {W : Alphabet T}
     {I J : Type} {M : Printer G W} {u : Net G J A B} {z : Rows W I X Y}

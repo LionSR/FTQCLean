@@ -16,7 +16,7 @@ polynomial-time program.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+namespace FTQCLean.AharonovBenOr.Network.CircuitCode
 
 noncomputable section
 
@@ -340,7 +340,7 @@ def regionOrder (S : Ports) : (r : ℕ) → {A : Ports} → (A → ℕ) → (reg
   | r + 1, _, x => regionOrder S r (blocksOf S x)
 
 theorem Numbering.region {x : A → ℕ} (h : Numbering (A := A) x) (S : Ports) (r : ℕ) :
-    Numbering (A := LevelReduction.region S r A) (regionOrder S r x) := by
+    Numbering (A := Network.region S r A) (regionOrder S r x) := by
   induction r generalizing A with
   | zero => exact h
   | succ r ih => exact ih (h.blocks S)
@@ -686,4 +686,4 @@ theorem query_length (u : Net G J A B) (k : ℕ) (a : G.Symbol → Bits) :
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+end FTQCLean.AharonovBenOr.Network.CircuitCode

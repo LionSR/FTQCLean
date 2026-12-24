@@ -17,7 +17,7 @@ open Matrix Finset
 
 namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
 
 noncomputable section
 
@@ -62,7 +62,7 @@ local notation "D" => physicalLibrary f hp hk hb
 
 theorem machine_sparse {r : ℕ} (v : Net G₁ J A B)
     (a : J → Labels (D).slots r)
-    (w : LevelReduction.Hardware G₁ (sites (D).slots r J))
+    (w : Network.Hardware G₁ (sites (D).slots r J))
     (ha : ∀ j, Labels.Sparse 1 (a j))
     (i : ((D).book.decoded Pc r v a w).Index) :
     ((D).book.decoded Pc r v a w).op i ∈ v.path (fun _ => false) :=
@@ -72,8 +72,8 @@ variable [Fintype J] [DecidableEq J] [Fintype O] [DecidableEq O]
 
 theorem machine_threshold :
     0 < cap (D).slots 1 ∧ ∀ ε : ℝ, 0 < ε →
-      ∀ v : Net G₁ J LevelReduction.start B, v.Simple → v.Numbered → v.Timed →
-      ∀ read : LevelReduction.Wire B Σp → O,
+      ∀ v : Net G₁ J Network.start B, v.Simple → v.Numbered → v.Timed →
+      ∀ read : Network.Wire B Σp → O,
       let r := depth 1 v.events.length ε
       (D).book.Overhead f.machineTime (D).capacity 1 ε r v ∧
       Fintype.card ((D).book.Occurrence r v) = ((D).book.compile r v).events.length ∧
@@ -84,9 +84,9 @@ theorem machine_threshold :
     (f.library_schedule hp hk hb) f.machineTime_pos (D).capacity_pos (D).slots_pos
     (by decide) v hv hn ht read hε
 
-theorem machine_uniform (v : X → Net G₁ J LevelReduction.start B)
+theorem machine_uniform (v : X → Net G₁ J Network.start B)
     (hv : ∀ x, (v x).Simple) (hn : ∀ x, (v x).Numbered) (ht : ∀ x, (v x).Timed)
-    (read : LevelReduction.Wire B Σp → O) {ε : ℝ} (hε : 0 < ε) :
+    (read : Network.Wire B Σp → O) {ε : ℝ} (hε : 0 < ε) :
     let r := depth 1 (Fintype.card J) ε
     ∀ x, (D).book.Overhead f.machineTime (D).capacity 1 ε r (v x) ∧
       (D).book.Accurate Pc r (v x) read (cap (D).slots 1) ε := by
@@ -155,16 +155,16 @@ theorem reduction : recipes.LocalRule frame.nativeBoundary 1 :=
 
 variable {O : Type} {B : Ports} [Fintype J] [DecidableEq J] [Fintype O] [DecidableEq O]
 
-theorem retained_threshold (v : Net (polynomialAlphabet 17) J LevelReduction.start B)
+theorem retained_threshold (v : Net (polynomialAlphabet 17) J Network.start B)
     (hv : retains v) (hn : v.Numbered) (ht : v.Timed)
-    (read : LevelReduction.Wire B (fieldPorts 17) → O) {ε : ℝ} (hε : 0 < ε) :
+    (read : Network.Wire B (fieldPorts 17) → O) {ε : ℝ} (hε : 0 < ε) :
     let r := depth 1 v.events.length ε
     0 < rate ∧ recipes.Overhead frame.machineTime scripts.capacity 1 ε r v ∧
     Fintype.card (recipes.Occurrence r v) = (recipes.compile r v).events.length ∧
     ∀ (Ω : Type) [Fintype Ω] (law : FaultRecordLaw (recipes.Occurrence r v) Ω),
       (∀ j, law.rates j ≤ rate) →
       ∀ d : Finset (recipes.Occurrence r v) × Ω →
-        LevelReduction.Hardware (polynomialAlphabet 17) (sites scripts.slots r J),
+        Network.Hardware (polynomialAlphabet 17) (sites scripts.slots r J),
       IsProbDist (recipes.measured comparison r v read law d) ∧
         statDist (recipes.measured comparison r v read law d) (v.expected read) ≤ ε :=
   ⟨rate_pos, (frame.machine_threshold positive radius Thirteen.single).2 ε hε v
@@ -210,9 +210,9 @@ variable {A B : Ports} {O : Type}
 
 local notation "D" => physicalLibrary f hp hk hb
 
-theorem machine_output {r : ℕ} [DecidableEq O] (v : Net G₁ J LevelReduction.start B)
-    (read : LevelReduction.Wire B Σp → O) (a : J → Labels (D).slots r)
-    (w : LevelReduction.Hardware G₁ (sites (D).slots r J)) (ha : ∀ j, Labels.Sparse 1 (a j)) :
+theorem machine_output {r : ℕ} [DecidableEq O] (v : Net G₁ J Network.start B)
+    (read : Network.Wire B Σp → O) (a : J → Labels (D).slots r)
+    (w : Network.Hardware G₁ (sites (D).slots r J)) (ha : ∀ j, Labels.Sparse 1 (a j)) :
     (D).book.output Pc r v read a w = v.expected read :=
   Book.LocalRule.retained_output (c := Pc) (f.library_rule hp hk hb) v
     (polynomial_retainable v) read a w ha
@@ -221,8 +221,8 @@ variable [Fintype J] [DecidableEq J] [Fintype O] [DecidableEq O]
 
 theorem machine_total :
     0 < cap (D).slots 1 ∧ ∀ ε : ℝ, 0 < ε →
-      ∀ v : Net G₁ J LevelReduction.start B, v.Numbered → v.Timed →
-      ∀ read : LevelReduction.Wire B Σp → O,
+      ∀ v : Net G₁ J Network.start B, v.Numbered → v.Timed →
+      ∀ read : Network.Wire B Σp → O,
       let r := depth 1 v.events.length ε
       (D).book.Overhead f.machineTime (D).capacity 1 ε r v ∧
       Fintype.card ((D).book.Occurrence r v) = ((D).book.compile r v).events.length ∧
@@ -233,9 +233,9 @@ theorem machine_total :
     (f.library_schedule hp hk hb) f.machineTime_pos (D).capacity_pos (D).slots_pos
     (by decide) v (polynomial_retainable v) hn ht read hε
 
-theorem machine_total_uniform (v : X → Net G₁ J LevelReduction.start B)
+theorem machine_total_uniform (v : X → Net G₁ J Network.start B)
     (hn : ∀ x, (v x).Numbered) (ht : ∀ x, (v x).Timed)
-    (read : LevelReduction.Wire B Σp → O) {ε : ℝ} (hε : 0 < ε) :
+    (read : Network.Wire B Σp → O) {ε : ℝ} (hε : 0 < ε) :
     let r := depth 1 (Fintype.card J) ε
     ∀ x, (D).book.Overhead f.machineTime (D).capacity 1 ε r (v x) ∧
       (D).book.Accurate Pc r (v x) read (cap (D).slots 1) ε := by
@@ -260,7 +260,7 @@ def idleLabel (p : ℕ) [Fact p.Prime] : (polynomialAlphabet p).Symbol :=
 def traceLabel (p : ℕ) [Fact p.Prime] : (polynomialAlphabet p).Symbol :=
   Sum.inr Extra.discard
 
-def emptyView : LevelReduction.start → one := Empty.elim
+def emptyView : Network.start → one := Empty.elim
 
 inductive ReleasePair (p : ℕ) [Fact p.Prime] :
     ∀ g e : (polynomialAlphabet p).Symbol,
@@ -320,14 +320,14 @@ section
 variable {w : ℕ}
 
 def lastIdle (I : Type) [Fintype I] [DecidableEq I] [Nonempty I] (p : ℕ) [Fact p.Prime] :=
-  LevelReduction.Program.Batch.assemble (t := 1)
+  Network.Program.Batch.assemble (t := 1)
     (fun _ : I => PolynomialMachine.single (.idle : FieldGate p false)) (fun _ => rfl)
 
 def keepBody (I : Type) [Fintype I] [DecidableEq I] [Nonempty I] (p w : ℕ) [Fact p.Prime] :=
   (delay (cell p) I (w - 1)).seq (lastIdle I p).program
 
 theorem keep_time (hw : 1 ≤ w) : (keepBody I p w).time = w + 1 := by
-  rw [keepBody, LevelReduction.Program.seq_time, delay_time, LevelReduction.Program.Batch.time]
+  rw [keepBody, Network.Program.seq_time, delay_time, Network.Program.Batch.time]
   omega
 
 theorem keep_moves : Moves (keepBody I p w) 1 f.encodeWord f.encodeWord := by
@@ -455,8 +455,8 @@ local notation "B₁" => jointRecipes f hp hk hb
 
 theorem joint_threshold :
     0 < cap (D).slots 1 ∧ ∀ ε : ℝ, 0 < ε →
-      ∀ v : Net G₁ J LevelReduction.start B, v.Numbered → ∀ ht : v.Timed,
-      ∀ read : LevelReduction.Wire B Σp → O,
+      ∀ v : Net G₁ J Network.start B, v.Numbered → ∀ ht : v.Timed,
+      ∀ read : Network.Wire B Σp → O,
       let r := depth 1 v.events.length ε
       (B₁).Overhead f.machineTime (D).capacity 1 ε r v ∧
       Fintype.card ((B₁).Occurrence r v) = ((B₁).compile r v).events.length ∧
@@ -468,9 +468,9 @@ theorem joint_threshold :
     (f.aligned hp hk hb) (f.joint_schedule hp hk hb) f.machineTime_pos (D).capacity_pos
     (D).slots_pos (by decide) v (polynomial_complete v) hn ht read hε
 
-theorem joint_uniform (v : X → Net G₁ J LevelReduction.start B)
+theorem joint_uniform (v : X → Net G₁ J Network.start B)
     (hn : ∀ x, (v x).Numbered) (ht : ∀ x, (v x).Timed)
-    (read : LevelReduction.Wire B Σp → O) {ε : ℝ} (hε : 0 < ε) :
+    (read : Network.Wire B Σp → O) {ε : ℝ} (hε : 0 < ε) :
     let r := depth 1 (Fintype.card J) ε
     ∀ x, (B₁).Overhead f.machineTime (D).capacity 1 ε r (v x) ∧
       (B₁).JointAccuracy Pc r (v x) ((f.joint_schedule hp hk hb).timed_compile r (v x) (ht x))
@@ -514,18 +514,18 @@ theorem ready : secured.Schedule frame.machineTime synchronized.capacity :=
 
 variable {O : Type} {B : Ports} [Fintype J] [DecidableEq J] [Fintype O] [DecidableEq O]
 
-theorem joint_stochastic (v : Net (polynomialAlphabet 17) J LevelReduction.start B)
+theorem joint_stochastic (v : Net (polynomialAlphabet 17) J Network.start B)
     (hn : v.Numbered) (ht : v.Timed)
-    (read : LevelReduction.Wire B (fieldPorts 17) → O) {ε : ℝ} (hε : 0 < ε) :
+    (read : Network.Wire B (fieldPorts 17) → O) {ε : ℝ} (hε : 0 < ε) :
     let r := depth 1 v.events.length ε
     0 < jointRate ∧ secured.Overhead frame.machineTime synchronized.capacity 1 ε r v ∧
     Fintype.card (secured.Occurrence r v) = (secured.compile r v).events.length ∧
     secured.JointAccuracy comparison r v (ready.timed_compile r v ht) read jointRate ε :=
   ⟨jointRate_pos, (frame.joint_threshold positive radius Thirteen.single).2 ε hε v hn ht read⟩
 
-theorem independent_stochastic (v : Net (polynomialAlphabet 17) J LevelReduction.start B)
+theorem independent_stochastic (v : Net (polynomialAlphabet 17) J Network.start B)
     (hn : v.Numbered) (ht : v.Timed)
-    (read : LevelReduction.Wire B (fieldPorts 17) → O) {ε : ℝ} (hε : 0 < ε) :
+    (read : Network.Wire B (fieldPorts 17) → O) {ε : ℝ} (hε : 0 < ε) :
     let r := depth 1 v.events.length ε
     let clock := ready.timed_compile r v ht
     0 < jointRate ∧ secured.Overhead frame.machineTime synchronized.capacity 1 ε r v ∧
@@ -587,8 +587,8 @@ theorem slots_pos : 1 ≤ f.readSlots (D₁).slots :=
 variable {B : Ports} [Nonempty B] {O : Type}
     [Fintype J] [DecidableEq J] [DecidableEq O] [Fintype O]
 
-theorem release_threshold (u : Net G₁ J LevelReduction.start B)
-    (hn : u.Numbered) (ht : u.Timed) (g : LevelReduction.Wire B Σp → O)
+theorem release_threshold (u : Net G₁ J Network.start B)
+    (hn : u.Numbered) (ht : u.Timed) (g : Network.Wire B Σp → O)
     {ε : ℝ} (hε : 0 < ε) :
     let r := depth 1 (Release.volume u) ε
     ∃ ho : Release.Cost P₂ R₂ f.machineTime (D₁).capacity 1 ε r u,
@@ -629,9 +629,9 @@ theorem decoderRate_pos : 0 < decoderRate := cap_pos _ _
 variable {O : Type} {B : Ports} [Nonempty B] [Fintype J] [DecidableEq J]
     [Fintype O] [DecidableEq O]
 
-theorem readout_stochastic (u : Net (polynomialAlphabet 17) J LevelReduction.start B)
+theorem readout_stochastic (u : Net (polynomialAlphabet 17) J Network.start B)
     (hn : u.Numbered) (ht : u.Timed)
-    (g : LevelReduction.Wire B (fieldPorts 17) → O) {ε : ℝ} (hε : 0 < ε) :
+    (g : Network.Wire B (fieldPorts 17) → O) {ε : ℝ} (hε : 0 < ε) :
     let r := depth 1 (Release.volume u) ε
     0 < decoderRate ∧
     ∃ ho : Release.Cost withReader decoder frame.machineTime synchronized.capacity 1 ε r u,
@@ -640,9 +640,9 @@ theorem readout_stochastic (u : Net (polynomialAlphabet 17) J LevelReduction.sta
       Release.Accuracy withReader decoder r u ho.timed g decoderRate ε :=
   ⟨decoderRate_pos, frame.release_threshold positive radius Thirteen.single u hn ht g hε⟩
 
-theorem readout_independent (u : Net (polynomialAlphabet 17) J LevelReduction.start B)
+theorem readout_independent (u : Net (polynomialAlphabet 17) J Network.start B)
     (hn : u.Numbered) (ht : u.Timed)
-    (g : LevelReduction.Wire B (fieldPorts 17) → O) {ε : ℝ} (hε : 0 < ε) :
+    (g : Network.Wire B (fieldPorts 17) → O) {ε : ℝ} (hε : 0 < ε) :
     let r := depth 1 (Release.volume u) ε
     0 < decoderRate ∧
     ∃ ho : Release.Cost withReader decoder frame.machineTime synchronized.capacity 1 ε r u,
@@ -689,8 +689,8 @@ local notation "R₂" => releaseReader f hp hk hb
 variable {B : Ports} [Nonempty B] {O : Type}
     [Fintype J] [DecidableEq J] [DecidableEq O] [Fintype O]
 
-theorem release_coherent (u : Net G₁ J LevelReduction.start B)
-    (hn : u.Numbered) (ht : u.Timed) (g : LevelReduction.Wire B Σp → O)
+theorem release_coherent (u : Net G₁ J Network.start B)
+    (hn : u.Numbered) (ht : u.Timed) (g : Network.Wire B Σp → O)
     {ε : ℝ} (hε : 0 < ε) :
     let r := depth 1 (Release.volume u) ε
     Release.Cost P₂ R₂ f.machineTime (D₁).capacity 1 (min (ε / 2) (1 / 2)) r u ∧
@@ -711,9 +711,9 @@ local instance ou39Inst2 : Nonempty (positionsOf (Fin 13)).Carrier :=
 
 def decoderLimit : ℝ := limit (frame.readSlots synchronized.slots)
 
-theorem readout_coherent (u : Net (polynomialAlphabet 17) J LevelReduction.start B)
+theorem readout_coherent (u : Net (polynomialAlphabet 17) J Network.start B)
     (hn : u.Numbered) (ht : u.Timed)
-    (g : LevelReduction.Wire B (fieldPorts 17) → O) {ε : ℝ} (hε : 0 < ε) :
+    (g : Network.Wire B (fieldPorts 17) → O) {ε : ℝ} (hε : 0 < ε) :
     let r := depth 1 (Release.volume u) ε
     0 < decoderLimit ∧
     Release.Cost withReader decoder frame.machineTime synchronized.capacity 1

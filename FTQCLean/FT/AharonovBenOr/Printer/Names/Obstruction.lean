@@ -117,7 +117,7 @@ theorem ProgramCode.Output.unique {C : ProgramCode} {x y z : Bits}
     (h : C.Output x y) (g : C.Output x z) : y = z := by
   obtain ⟨a⟩ := h
   obtain ⟨b⟩ := g
-  have he := LevelReduction.CircuitCode.terminal_unique a b rfl rfl
+  have he := Network.CircuitCode.terminal_unique a b rfl rfl
   exact congrArg (fun s : State (Fin C.1) => s.stk Lane.main) he
 
 theorem program_outputs (B : BitTime.Block) {x y : Bits}
@@ -158,7 +158,7 @@ variable {α β L J : Type} {n m k : ℕ}
 
 section
 
-open LevelReduction
+open Network
 
 def bias (x : ℝ) := (1 + Real.exp x)⁻¹
 
@@ -206,7 +206,7 @@ end
 
 section
 
-open LevelReduction GateDensity
+open Network GateDensity
 
 def withCoin (x : ℝ) : Target.SetUp CSSGates.bit :=
   ⟨false, wires, insert (rotation x) (insert (rotation x)⁻¹ CSSGates.presentation.letters)⟩

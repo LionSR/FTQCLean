@@ -18,7 +18,7 @@ radius. Recompile both sides with an exact implementation.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -77,4 +77,4 @@ example (v : Net G₁ J start B) (hn : v.events.Nodup) (ht : v.Timed)
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

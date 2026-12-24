@@ -16,7 +16,7 @@ the parameter of a gate can be visible in one probability.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+namespace FTQCLean.AharonovBenOr.Network.CircuitCode
 
 noncomputable section
 
@@ -346,7 +346,7 @@ variable {u : Net G I A B} {v : Net G J C D} {s : Finset X}
 theorem Tiling.dimensions (h : Tiling u X s v i o) :
     Fintype.card C = s.card * Fintype.card A ∧ Fintype.card D = s.card * Fintype.card B ∧
       v.ticks = u.ticks := by
-  have hw (A B : Ports) : Fintype.card (LevelReduction.side A B) =
+  have hw (A B : Ports) : Fintype.card (Network.side A B) =
       Fintype.card A + Fintype.card B := Fintype.card_sum
   induction h with
   | leaf =>
@@ -651,7 +651,7 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+end FTQCLean.AharonovBenOr.Network.CircuitCode
 
 namespace FTQCLean.AharonovBenOr.GateNames
 
@@ -661,7 +661,7 @@ open Turing StateTransition BitTime
 
 variable {α β L J : Type} {n m k : ℕ}
 
-open LevelReduction CircuitCode
+open Network CircuitCode
 
 /-!
 ## A single-event probability identifiable from a finite description
@@ -763,7 +763,7 @@ end
 
 end FTQCLean.AharonovBenOr.GateNames
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+namespace FTQCLean.AharonovBenOr.Network.CircuitCode
 
 noncomputable section
 
@@ -886,4 +886,4 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+end FTQCLean.AharonovBenOr.Network.CircuitCode

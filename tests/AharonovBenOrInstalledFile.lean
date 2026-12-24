@@ -17,7 +17,7 @@ namespace FTQCLean.AharonovBenOr
 
 noncomputable section
 
-open LevelReduction CircuitCode BitTime
+open Network CircuitCode BitTime
 
 variable {Q A B X Y : Ports} {G : Alphabet Q} {I J : Type}
 
@@ -49,8 +49,8 @@ example (h : Issued M L R C u n k r l p q ε) (bad : ¬ v.net.events.Nodup) :
 
 -- An independent installation uses its own register and event types.
 example [DecidableEq I] (h : Issued M L R C u n k r l p q ε)
-    (t : FitsTable p.table v a b) (x : LevelReduction.Wire A bit) :
-    ∃ (w : LevelReduction.Wire X bit) (g : LevelReduction.Wire Y bit → LevelReduction.Wire B bit),
+    (t : FitsTable p.table v a b) (x : Network.Wire A bit) :
+    ∃ (w : Network.Wire X bit) (g : Network.Wire Y bit → Network.Wire B bit),
       L.Runs M.read (query u k) (logicalWord x) (symbols t.first w) ∧
       (∀ y, R.Runs M.read (query u k) (symbols t.last y) (logicalWord (g y))) ∧
       physicalAccuracy v w g (Entrance.expected u x id) q ε :=

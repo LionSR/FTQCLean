@@ -18,7 +18,7 @@ older pure-source route.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -94,4 +94,4 @@ example {J O : Type} [Fintype J] [DecidableEq J] [Fintype O] [DecidableEq O]
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

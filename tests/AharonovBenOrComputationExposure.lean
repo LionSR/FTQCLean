@@ -12,7 +12,7 @@ import FTQCLean.FT.AharonovBenOr.Computation.Exposure.Threshold
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -56,4 +56,4 @@ example (h : Definition20 (alphabet W) W S 4 2) (D : Control (alphabet W).clocke
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

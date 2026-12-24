@@ -18,7 +18,7 @@ the letters made from them this is the exchange at `p = 2`; what remains is the 
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -206,4 +206,4 @@ end ComputationCode.CSSBase
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

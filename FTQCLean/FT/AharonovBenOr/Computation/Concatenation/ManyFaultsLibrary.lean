@@ -21,7 +21,7 @@ is applied in Section 8 of D. Aharonov and M. Ben-Or, SIAM J. Comput. 38 (2008).
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -239,4 +239,4 @@ end PolynomialBase
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

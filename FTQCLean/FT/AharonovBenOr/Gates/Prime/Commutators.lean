@@ -35,7 +35,7 @@ namespace FTQCLean.AharonovBenOr.PrimeCommutators
 
 noncomputable section
 
-open PrimeGates GateDensity LevelReduction ClosedSubgroupTangent SubspaceDensity
+open PrimeGates GateDensity Network ClosedSubgroupTangent SubspaceDensity
 open TwoBlockSumBoundary.PolynomialFrame
 
 variable {p : ℕ} [Fact p.Prime]

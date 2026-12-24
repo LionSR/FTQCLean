@@ -15,7 +15,7 @@ gates are grouped into time steps, when the sites are moved by an injective map,
 symbol is replaced by a circuit on the same sites.
 -/
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -304,4 +304,4 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

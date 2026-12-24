@@ -23,7 +23,7 @@ procedure.
 
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode.CSSBase
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode.CSSBase
 
 open Target CSSMachine PolynomialMachine TwoBlockSumBoundary.PolynomialFrame
 
@@ -86,4 +86,4 @@ theorem css_computation_code (C : DoublyEvenCode I) {q : ℕ}
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode.CSSBase
+end FTQCLean.AharonovBenOr.Network.ComputationCode.CSSBase

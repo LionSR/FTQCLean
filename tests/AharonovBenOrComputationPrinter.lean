@@ -12,7 +12,7 @@ import FTQCLean.FT.AharonovBenOr.Computation.Printer.OpenCompiler
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -55,4 +55,4 @@ example [DecidableEq I] (h : OpenIssued M C E c a g u k r l p μ ε)
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

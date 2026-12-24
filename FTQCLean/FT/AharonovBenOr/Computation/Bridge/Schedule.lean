@@ -16,7 +16,7 @@ digit circuit with its noise estimates and its space, time and gate counts.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -271,7 +271,7 @@ theorem visible (a : Adapter Q T) (hs : Visible c v P R u o s)
       (fun z => (a.unpack _).adjoint.map ((repeatedRead c v r B).adjoint.map (test f z))) := by
   rw [← slot_record F] at hm ⊢
   have hh := (hs _ he O f).guard a
-  have hM : M ∈ LevelReduction.cross
+  have hM : M ∈ Network.cross
       ((((Terminal.root G o).compile P R r).guard a).directions
         (flatten m r (marks (pull (slotsWire m r J) F)))) := by
     rw [Terminal.directions, Terminal.guard, ha]
@@ -757,4 +757,4 @@ end Transit
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

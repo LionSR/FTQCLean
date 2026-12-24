@@ -21,7 +21,7 @@ open Matrix Finset
 
 namespace FTQCLean.AharonovBenOr
 
-open LevelReduction PolynomialMachine ReversibleArithmetic
+open Network PolynomialMachine ReversibleArithmetic
 
 noncomputable section
 
@@ -58,7 +58,7 @@ end TwoBlockSumBoundary.PolynomialFrame
 
 /-! ### The code -/
 
-namespace LevelReduction.ComputationCode.PolynomialBase
+namespace Network.ComputationCode.PolynomialBase
 
 open TwoBlockSumBoundary TwoBlockSumBoundary.PolynomialFrame
 
@@ -148,7 +148,7 @@ theorem library_cut_rule (hk : 0 < f.budget) (hb : f.budget = 1) :
     (f.physicalLibrary hd hk hb).book.LocalRule (cut (polynomialCode f hd) 1) 1 :=
   cut_rule (f.single_site hd hk hb) (embed_block f hd).symm (f.library_rule hd hk hb)
 
-end LevelReduction.ComputationCode.PolynomialBase
+end Network.ComputationCode.PolynomialBase
 
 end
 

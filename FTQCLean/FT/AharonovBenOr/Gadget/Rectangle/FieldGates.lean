@@ -36,7 +36,7 @@ local notation "Cols" => Matrix Pair Log ℂ
 local notation "Both" => Matrix Pair Pair ℂ
 local notation "Gate" => Matrix Log Log ℂ
 
-open LevelReduction
+open Network
 
 local notation "Σp" => fieldPorts p
 local notation "Γi" => positionsOf I
@@ -74,10 +74,10 @@ namespace FieldGate
 
 variable {b : Bool}
 
-def onOne (e : Equiv.Perm Q) : Equiv.Perm (LevelReduction.Wire one Σp) :=
+def onOne (e : Equiv.Perm Q) : Equiv.Perm (Network.Wire one Σp) :=
   (oneBasis Σp).trans (e.trans (oneBasis Σp).symm)
 
-def onTwo (e : Equiv.Perm Log) : Equiv.Perm (LevelReduction.Wire two Σp) :=
+def onTwo (e : Equiv.Perm Log) : Equiv.Perm (Network.Wire two Σp) :=
   (twoBasis Σp).trans (e.trans (twoBasis Σp).symm)
 
 def adder (p : ℕ) [Fact p.Prime] := onTwo (controlledAdd (id : ZMod p → ZMod p))
@@ -92,10 +92,10 @@ def reflected (p : ℕ) : Equiv.Perm (ZMod p × ZMod p) where
   left_inv _ := Prod.ext rfl (sub_sub_cancel _ _)
   right_inv _ := Prod.ext rfl (sub_sub_cancel _ _)
 
-def linear (a : Q) (x : LevelReduction.Wire one Σp) : ℂ :=
+def linear (a : Q) (x : Network.Wire one Σp) : ℂ :=
   QuditPauli.phaseChar p (a * letter (x ()))
 
-def quadratic (a : Q) (x : LevelReduction.Wire two Σp) : ℂ :=
+def quadratic (a : Q) (x : Network.Wire two Σp) : ℂ :=
   QuditPauli.phaseChar p (a * (letter (x none) * letter (x (some ()))))
 
 def matrix : {b : Bool} → FieldGate p b → Act Σp (width b) (width b)
@@ -278,7 +278,7 @@ theorem coset_linear {w : I → Q}
 private theorem encoded_id {D S A : Ports} (c : Mat (words S D) D) :
     Encodes c (fun _ => (1 : Act D A A)) 1 := by
   refine ⟨fun _ => by simp, ?_⟩
-  rw [weave_one, LevelReduction.blocks, Matrix.submatrix_one_equiv,
+  rw [weave_one, Network.blocks, Matrix.submatrix_one_equiv,
     Matrix.one_mul, Matrix.mul_one]
 
 /-- The gates of a field on the blocks of a coset encoder: apply the gate, with its angle multiplied
@@ -727,7 +727,7 @@ local notation "Cols" => Matrix Pair Log ℂ
 local notation "Both" => Matrix Pair Pair ℂ
 local notation "Gate" => Matrix Log Log ℂ
 
-open LevelReduction
+open Network
 
 local notation "Σp" => fieldPorts p
 local notation "Γi" => positionsOf I
@@ -738,11 +738,11 @@ open ReversibleArithmetic
 abbrev three : Ports := side two one
 
 def tripleBasis (p : ℕ) [Fact p.Prime] :
-    LevelReduction.Wire three (fieldPorts p) ≃ ((ZMod p × ZMod p) × ZMod p) :=
-  (LevelReduction.split two one (fieldPorts p)).trans
+    Network.Wire three (fieldPorts p) ≃ ((ZMod p × ZMod p) × ZMod p) :=
+  (Network.split two one (fieldPorts p)).trans
     ((twoBasis (fieldPorts p)).prodCongr (oneBasis (fieldPorts p)))
 
-def productShift (p : ℕ) [Fact p.Prime] : Equiv.Perm (LevelReduction.Wire three (fieldPorts p)) :=
+def productShift (p : ℕ) [Fact p.Prime] : Equiv.Perm (Network.Wire three (fieldPorts p)) :=
   (tripleBasis p).trans ((controlledAdd (fun x : ZMod p × ZMod p => x.1 * x.2)).trans
     (tripleBasis p).symm)
 
@@ -772,14 +772,14 @@ namespace Extra
 def input : Extra p → Ports
   | .fourier _ => one
   | .toffoli => three
-  | .blank => LevelReduction.start
+  | .blank => Network.start
   | .discard => one
 
 def output : Extra p → Ports
   | .fourier _ => one
   | .toffoli => three
   | .blank => one
-  | .discard => LevelReduction.start
+  | .discard => Network.start
 
 def operation : (g : Extra p) → Device Σp g.input g.output
   | .fourier a => KrausFamily.single (rotation a)
@@ -814,7 +814,7 @@ local notation "Cols" => Matrix Pair Log ℂ
 local notation "Both" => Matrix Pair Pair ℂ
 local notation "Gate" => Matrix Log Log ℂ
 
-open LevelReduction
+open Network
 
 local notation "Σp" => fieldPorts p
 local notation "Γi" => positionsOf I
@@ -829,7 +829,7 @@ leading passes align its duration with the field gates.
 
 namespace RecoveryCircuit
 
-local instance rndisInst1 : IsEmpty LevelReduction.start.Carrier := ⟨fun e => Empty.elim e⟩
+local instance rndisInst1 : IsEmpty Network.start.Carrier := ⟨fun e => Empty.elim e⟩
 
 variable [Nonempty I] {f} {hp : 0 < f.degree} {n m : ℕ}
     (u : f.RecoveryCircuit hp (Extra.alphabet p) n) (e : Packing I n m)
@@ -837,13 +837,13 @@ variable [Nonempty I] {f} {hp : 0 < f.degree} {n m : ℕ}
 local instance rndisInst2 : Nonempty (positionsOf I).Carrier := inferInstanceAs (Nonempty I)
 
 def discardLine (p : ℕ) [Fact p.Prime] :
-    Stage (polynomialAlphabet p) m Γi (width false) LevelReduction.start :=
+    Stage (polynomialAlphabet p) m Γi (width false) Network.start :=
   lineOf (G := polynomialAlphabet p) (Sum.inr Extra.discard) (gateSlot e)
 
 theorem discard_tick (p : ℕ) [Fact p.Prime] : Tick (gateSlot e) (discardLine e p) :=
   line_tick (G := polynomialAlphabet p) (Sum.inr Extra.discard) (gateSlot e)
 
-def disposal : Stage (polynomialAlphabet p) m Γi one LevelReduction.start :=
+def disposal : Stage (polynomialAlphabet p) m Γi one Network.start :=
   (u.copyBank e false false).thenDo ((u.copyBank e true false).thenDo (discardLine e p))
 
 theorem discard_assembly (hk : 0 < f.budget) :
@@ -861,7 +861,7 @@ theorem discard_ticks : (u.disposal e).ticks = u.net.ticks + (u.net.ticks + 1) :
 
 theorem discard_space : (u.disposal e).space = max u.net.space (Fintype.card I) := by
   have h1 : Fintype.card (width false) = 1 := Fintype.card_unit
-  have h0 : Fintype.card LevelReduction.start = 0 := Fintype.card_empty
+  have h0 : Fintype.card Network.start = 0 := Fintype.card_empty
   change max (u.copyBank e false false).space
     (max (u.copyBank e true false).space (discardLine e p).space) = _
   rw [(u.copy_cost e false false).2.2.1, (u.copy_cost e true false).2.2.1,
@@ -980,7 +980,7 @@ variable [Nonempty I] {f} {hp : 0 < f.degree} {hk : 0 < f.budget} {n m z : ℕ}
     {J O : Type} {A B : Ports}
 
 theorem sparse {r : ℕ} (v : Net (polynomialAlphabet p) J A B)
-    (a : J → Labels m r) (w : LevelReduction.Hardware (polynomialAlphabet p) (sites m r J))
+    (a : J → Labels m r) (w : Network.Hardware (polynomialAlphabet p) (sites m r J))
     (ha : ∀ j, Labels.Sparse 1 (a j))
     (i : ((u.library e d).decoded (f.polynomialCoding hp hk) r v a w).Index) :
     ((u.library e d).decoded (f.polynomialCoding hp hk) r v a w).op i ∈
@@ -989,9 +989,9 @@ theorem sparse {r : ℕ} (v : Net (polynomialAlphabet p) J A B)
 
 variable [Fintype J] [DecidableEq J] [Fintype O] [DecidableEq O]
 
-theorem threshold (v : Net (polynomialAlphabet p) J LevelReduction.start B)
+theorem threshold (v : Net (polynomialAlphabet p) J Network.start B)
     (hv : v.Simple) (hn : v.Numbered) (ht : v.Timed)
-    (read : LevelReduction.Wire B Σp → O) {ε : ℝ} (hε : 0 < ε) :
+    (read : Network.Wire B Σp → O) {ε : ℝ} (hε : 0 < ε) :
     let P := u.library e d
     let r := depth 1 v.events.length ε
     0 < cap m 1 ∧ P.Overhead u.spanTime (u.spanSpace z) 1 ε r v ∧
@@ -1009,9 +1009,9 @@ theorem threshold (v : Net (polynomialAlphabet p) J LevelReduction.start B)
 /-- A family of classical inputs of uniform size uses the same level
 and rate cap. The source devices that load those inputs have locations. -/
 theorem uniform {X : Type}
-    (v : X → Net (polynomialAlphabet p) J LevelReduction.start B)
+    (v : X → Net (polynomialAlphabet p) J Network.start B)
     (hv : ∀ x, (v x).Simple) (hn : ∀ x, (v x).Numbered) (ht : ∀ x, (v x).Timed)
-    (read : LevelReduction.Wire B Σp → O) {ε : ℝ} (hε : 0 < ε) :
+    (read : Network.Wire B Σp → O) {ε : ℝ} (hε : 0 < ε) :
     let P := u.library e d
     let r := depth 1 (Fintype.card J) ε
     ∀ x, P.Overhead u.spanTime (u.spanSpace z) 1 ε r (v x) ∧

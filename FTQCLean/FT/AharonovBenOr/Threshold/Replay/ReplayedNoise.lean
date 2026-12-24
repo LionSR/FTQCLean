@@ -17,7 +17,7 @@ accuracy on a compiled schedule.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -438,9 +438,9 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.Draw
+namespace FTQCLean.AharonovBenOr.Network.Draw
 
 noncomputable section
 
@@ -590,9 +590,9 @@ theorem parent_rate (law : FaultRecordLaw I Ω) (i : I ↪ J × Fin s)
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.Draw
+end FTQCLean.AharonovBenOr.Network.Draw
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -718,9 +718,9 @@ end
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.Calibrate
+namespace FTQCLean.AharonovBenOr.Network.Calibrate
 
 noncomputable section
 
@@ -932,4 +932,4 @@ theorem residual {K M N : KrausFamily X Y} (hk : K.IsTP) (hn : N.IsTP)
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.Calibrate
+end FTQCLean.AharonovBenOr.Network.Calibrate

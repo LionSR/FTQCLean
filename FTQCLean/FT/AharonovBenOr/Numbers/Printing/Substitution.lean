@@ -15,7 +15,7 @@ operations and dilations.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+namespace FTQCLean.AharonovBenOr.Network.CircuitCode
 
 noncomputable section
 
@@ -250,7 +250,7 @@ end Bank
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.CircuitCode
+end FTQCLean.AharonovBenOr.Network.CircuitCode
 
 /-!
 ## Printing a mixed operation into a Definition 19 target
@@ -259,7 +259,7 @@ The work ports are fixed for the chosen Kraus presentation.
 The padding argument also covers empty input and output registers.
 -/
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -313,7 +313,7 @@ end Target
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network
 
 /-!
 ## Printing a mixed operation into the installed field-17 library
@@ -323,7 +323,7 @@ namespace FTQCLean.AharonovBenOr.PolynomialMachine
 
 noncomputable section
 
-open LevelReduction ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame
+open Network ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame
 open FinitePrecision CircuitCode
 
 variable {p : ℕ} [Fact p.Prime] {I J X Y Z : Type}

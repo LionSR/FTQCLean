@@ -17,7 +17,7 @@ on the local trajectories.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -264,7 +264,7 @@ theorem StrongTests.trial (h : StrongTests c v P R u o w r)
       (repeatedEncode c r start).trace_map_mul, hp]
   intro E he L hl M hm h₁ z
   rw [← slot_record E] at hl hm
-  have hM : M ∈ LevelReduction.cross
+  have hM : M ∈ Network.cross
       (((Terminal.root G o).compile P R r).directions
         (flatten m r (marks (pull (slotsWire m r J) E)))) := by
     rw [Terminal.directions, ha]
@@ -489,4 +489,4 @@ end Seam
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode

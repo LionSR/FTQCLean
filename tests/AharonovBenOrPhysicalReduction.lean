@@ -13,7 +13,7 @@ import FTQCLean.FT.AharonovBenOr.Network.Induction.ProcedureTests
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction
+namespace FTQCLean.AharonovBenOr.Network
 
 noncomputable section
 
@@ -77,4 +77,4 @@ example {H : Alphabet Q₁₇} (u : Stage H m Sites one one) (V : Device Q₁₇
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction
+end FTQCLean.AharonovBenOr.Network

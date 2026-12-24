@@ -25,7 +25,7 @@ open Matrix Finset
 
 namespace FTQCLean.AharonovBenOr.PolynomialMachine
 
-open LevelReduction ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame
+open Network ReversibleArithmetic TwoBlockSumBoundary.PolynomialFrame
 
 noncomputable section
 
@@ -321,7 +321,7 @@ end FTQCLean.AharonovBenOr.PolynomialMachine
 
 namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
 
 noncomputable section
 
@@ -344,7 +344,7 @@ theorem reportWord_near {x c : Wd} {a : κ} (hx : f.encodeWord x a ≠ 0) {s : F
 variable [Nonempty I]
 
 /-- The coherent decoder of the polynomial code, with a Reed–Solomon decoder in every lane. -/
-def coherentRead : LevelReduction.Program (polynomialAlphabet p) Letters Letters :=
+def coherentRead : Network.Program (polynomialAlphabet p) Letters Letters :=
   coherentDecoder f.reportWord
 
 /-- Without faults the encoded letter `a` becomes `|a, a, …, a⟩`, with an amplitude which does not

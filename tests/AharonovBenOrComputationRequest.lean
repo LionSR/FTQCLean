@@ -17,7 +17,7 @@ namespace FTQCLean.AharonovBenOr.TwoBlockSumBoundary.PolynomialFrame
 
 noncomputable section
 
-open LevelReduction ReversibleArithmetic PolynomialMachine RecoveryFaultSets
+open Network ReversibleArithmetic PolynomialMachine RecoveryFaultSets
 
 variable {I J O : Type} {A B : Ports} {r : ℕ} {ε μ : ℝ}
 
@@ -71,8 +71,8 @@ example (m : ℕ) (u : Net K J A B) (a : K.Symbol → Bits) :
 -- words when an installer provides a longer time allowance.
 example (h : Delivery M L R C u s k n l p μ ε)
     [DecidableEq I] {X Y : Ports} {x : X → ℕ} {y : Y → ℕ} {v : Rows W I X Y}
-    (ht : FitsTable p.table v x y) (z : LevelReduction.Wire A T)
-    (b : LevelReduction.Wire X T) (j : ℕ)
+    (ht : FitsTable p.table v x y) (z : Network.Wire A T)
+    (b : Network.Wire X T) (j : ℕ)
     (hb : RunsIn (T := T) L M.read (query (compact u) k) (rawWord z) (symbols ht.first b) j) :
     RunsIn (T := T) L M.read (query (compact u) k) (rawWord z) (symbols ht.first b) n := by
   obtain ⟨t, h₁, _⟩ := (h.install ht).2.2.2.2.2.1 z

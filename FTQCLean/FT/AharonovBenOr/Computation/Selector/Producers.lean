@@ -15,7 +15,7 @@ each wire, and the incidence between selector faults and those gates.
 open scoped Kronecker
 open Matrix Finset
 
-namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+namespace FTQCLean.AharonovBenOr.Network.ComputationCode
 
 noncomputable section
 
@@ -367,9 +367,9 @@ theorem physical_pair (hu : Signal y b p U) (hv : Acts x b p V)
 
 theorem physical_terms (hu : Signal y b p U) (hv : Acts x b p V)
     (hp : ∀ i, u.struck h i = false → p i.2 = false)
-    {M : Pull Q A S} (hm : M ∈ LevelReduction.cross U)
+    {M : Pull Q A S} (hm : M ∈ Network.cross U)
     {L : Pull Q C (grid Q S)} (hl : L ∈ u.full d' h)
-    {N : Pull Q (grid (side one Q) S) (grid Q S)} (hn : N ∈ LevelReduction.cross V) :
+    {N : Pull Q (grid (side one Q) S) (grid Q S)} (hn : N ∈ Network.cross V) :
     (atWords C y y).comp ((pullPair M L).comp (realign (connect Q S) (.refl _) N)) ∈
       (selected x b u).full d' h := by
   let f : Pull Q A S →ₗ[ℂ] Pull Q (grid (side one Q) S) (grid Q S) →ₗ[ℂ]
@@ -618,4 +618,4 @@ end Selector
 
 end
 
-end FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
+end FTQCLean.AharonovBenOr.Network.ComputationCode
