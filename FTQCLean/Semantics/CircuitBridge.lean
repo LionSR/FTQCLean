@@ -1487,6 +1487,51 @@ private theorem exists_signed_backPropPauli_mem (c : FlatCircuit Q) (hc : MeasHe
   · exact ⟨1, by rw [Pauli.signed_one, h1, neg_neg, ← h2]; exact hM⟩
   · exact ⟨0, by rw [Pauli.signed_zero, h1, ← h2]; exact hM⟩
 
+/-- If `S` fixes a code state `ψ` up to the sign `b` of the back-propagated check `w`, every branch
+whose record violates `w ⬝ r = b` annihilates `ψ`. -/
+private theorem branchOp_mulVec_eq_zero (c : FlatCircuit Q) (hc : MeasHermitian c) {S : StabCode Q}
+    {ψ : (Q → F2) → ℂ} (hψ : ψ ∈ S.codeSpace) {w : Fin (numMeas c) → F2} {b : F2}
+    (hw : IsCommutingCheck c w) (hmem : Pauli.signed b (backPropPauli c w) ∈ S)
+    {r : Fin (numMeas c) → F2} (hne : w ⬝ᵥ r ≠ b) : branchOp c r *ᵥ ψ = 0 := by
+  have hfix : Pauli.toMatrix (Pauli.signed b (backPropPauli c w)) *ᵥ ψ = ψ := hψ _ hmem
+  have heig : Pauli.toMatrix (backPropPauli c w) *ᵥ ψ = (-1 : ℂ) ^ b.val • ψ := by
+    rw [toMatrix_signed_eq_smul, Matrix.smul_mulVec] at hfix
+    have hmul := congrArg (fun v => (-1 : ℂ) ^ b.val • v) hfix
+    simpa only [smul_smul, ← mul_pow, neg_mul_neg, one_mul, one_pow, one_smul] using hmul
+  have h1 : (branchOp c r * Pauli.toMatrix (backPropPauli c w)) *ᵥ ψ =
+      (-1 : ℂ) ^ (w ⬝ᵥ r).val • (branchOp c r *ᵥ ψ) := by
+    rw [branchOp_mul_toMatrix_backPropPauli c hc hw r, Matrix.smul_mulVec]
+  have h2 : (branchOp c r * Pauli.toMatrix (backPropPauli c w)) *ᵥ ψ =
+      (-1 : ℂ) ^ b.val • (branchOp c r *ᵥ ψ) := by
+    rw [← Matrix.mulVec_mulVec, heig, Matrix.mulVec_smul]
+  have hsign : (-1 : ℂ) ^ (w ⬝ᵥ r).val = -((-1 : ℂ) ^ b.val) := by
+    rcases F2.eq_zero_or_eq_one (w ⬝ᵥ r) with hwr | hwr <;>
+      rcases F2.eq_zero_or_eq_one b with hb | hb <;>
+      rw [hwr, hb] at hne ⊢
+    · exact absurd rfl hne
+    · norm_num [show (1 : F2).val = 1 from rfl]
+    · norm_num [show (1 : F2).val = 1 from rfl]
+    · exact absurd rfl hne
+  have heq : (-1 : ℂ) ^ b.val • (branchOp c r *ᵥ ψ) =
+      -((-1 : ℂ) ^ b.val • (branchOp c r *ᵥ ψ)) := by
+    rw [← neg_smul, ← hsign, ← h1, h2]
+  have hzero : (-1 : ℂ) ^ b.val • (branchOp c r *ᵥ ψ) = 0 :=
+    funext fun s => CharZero.eq_neg_self_iff.1 (congrFun heq s)
+  have hpow_ne : (-1 : ℂ) ^ b.val ≠ 0 := pow_ne_zero _ (by norm_num)
+  exact (smul_eq_zero.1 hzero).resolve_left hpow_ne
+
+/-- An outcome all of whose branches annihilate `ψ` has probability zero. -/
+private theorem cleanDetObsProb_eq_zero {D O : Type} [Fintype D] [Fintype O] [DecidableEq D]
+    [DecidableEq O] (c : FlatCircuit Q) (δ : DetectorData c D O) {ψ : (Q → F2) → ℂ}
+    {y : (D → F2) × (O → F2)} (h : ∀ r : Fin (numMeas c) → F2, (δ.det *ᵥ r, δ.obs *ᵥ r) = y →
+      branchOp c r *ᵥ ψ = 0) :
+    cleanDetObsProb c δ (Matrix.vecMulVec ψ (star ψ)) y = 0 := by
+  rw [cleanDetObsProb, Circuit.outcomeProb]
+  refine Finset.sum_eq_zero fun p hp => ?_
+  rw [Circuit.prob, toQICCircuit_kraus_eq_branchOp c p, Matrix.mul_vecMulVec,
+    h _ (Finset.mem_filter.1 hp).2, Matrix.zero_vecMulVec, Matrix.zero_mul, Matrix.trace_zero,
+    Complex.zero_re]
+
 /-- **Stabilizer-state determinism sufficiency theorem**: on any normalized code state
 `ψ ∈ S.codeSpace` (`star ψ ⬝ᵥ ψ = 1`) of a stabilizer code `S`, if `δ` is state-deterministic
 (`δ.IsStateDeterministic S`) and every detector and observable row is a commuting check, then the
@@ -1509,61 +1554,16 @@ theorem cleanDetObsProb_deterministic_of_isStateDeterministic {D O : Type}
   choose d₀ hd₀ using hd_ex
   choose o₀ ho₀ using ho_ex
   refine ⟨d₀, o₀, fun {ψ} hψ hnorm x => ?_⟩
-  have hvanish : ∀ (w : Fin (numMeas c) → F2) (b : F2),
-      IsCommutingCheck c w → Pauli.signed b (backPropPauli c w) ∈ S →
-      ∀ r : Fin (numMeas c) → F2, w ⬝ᵥ r ≠ b → branchOp c r *ᵥ ψ = 0 := by
-    intro w b hw hmem r hne
-    have hfix : Pauli.toMatrix (Pauli.signed b (backPropPauli c w)) *ᵥ ψ = ψ := hψ _ hmem
-    have heig : Pauli.toMatrix (backPropPauli c w) *ᵥ ψ = (-1 : ℂ) ^ b.val • ψ := by
-      rw [toMatrix_signed_eq_smul, Matrix.smul_mulVec] at hfix
-      have hmul := congrArg (fun v => (-1 : ℂ) ^ b.val • v) hfix
-      simpa only [smul_smul, ← mul_pow, neg_mul_neg, one_mul, one_pow, one_smul] using hmul
-    have h1 : (branchOp c r * Pauli.toMatrix (backPropPauli c w)) *ᵥ ψ =
-        (-1 : ℂ) ^ (w ⬝ᵥ r).val • (branchOp c r *ᵥ ψ) := by
-      rw [branchOp_mul_toMatrix_backPropPauli c hc hw r, Matrix.smul_mulVec]
-    have h2 : (branchOp c r * Pauli.toMatrix (backPropPauli c w)) *ᵥ ψ =
-        (-1 : ℂ) ^ b.val • (branchOp c r *ᵥ ψ) := by
-      rw [← Matrix.mulVec_mulVec, heig, Matrix.mulVec_smul]
-    have hsign : (-1 : ℂ) ^ (w ⬝ᵥ r).val = -((-1 : ℂ) ^ b.val) := by
-      rcases F2.eq_zero_or_eq_one (w ⬝ᵥ r) with hwr | hwr <;>
-        rcases F2.eq_zero_or_eq_one b with hb | hb <;>
-        rw [hwr, hb] at hne ⊢
-      · exact absurd rfl hne
-      · norm_num [show (1 : F2).val = 1 from rfl]
-      · norm_num [show (1 : F2).val = 1 from rfl]
-      · exact absurd rfl hne
-    have heq : (-1 : ℂ) ^ b.val • (branchOp c r *ᵥ ψ) =
-        -((-1 : ℂ) ^ b.val • (branchOp c r *ᵥ ψ)) := by
-      rw [← neg_smul, ← hsign, ← h1, h2]
-    have hzero : (-1 : ℂ) ^ b.val • (branchOp c r *ᵥ ψ) = 0 :=
-      funext fun s => CharZero.eq_neg_self_iff.1 (congrFun heq s)
-    have hpow_ne : (-1 : ℂ) ^ b.val ≠ 0 := pow_ne_zero _ (by norm_num)
-    exact (smul_eq_zero.1 hzero).resolve_left hpow_ne
   have hprob_zero : ∀ y : (D → F2) × (O → F2), y ≠ (d₀, o₀) →
       cleanDetObsProb c δ (Matrix.vecMulVec ψ (star ψ)) y = 0 := by
     intro y hy
-    rw [cleanDetObsProb, Circuit.outcomeProb]
-    refine Finset.sum_eq_zero fun p hp => ?_
-    have hp' := (Finset.mem_filter.1 hp).2
-    rw [Circuit.prob, toQICCircuit_kraus_eq_branchOp c p]
-    have hbranch_zero : branchOp c (readout c p) *ᵥ ψ = 0 := by
-      by_cases hd_eq : δ.det *ᵥ readout c p = d₀
-      · have ho_ne : δ.obs *ᵥ readout c p ≠ o₀ := fun ho_eq =>
-          hy (hp'.symm.trans (Prod.ext hd_eq ho_eq))
-        have ⟨o, ho⟩ : ∃ o : O, (δ.obs *ᵥ readout c p) o ≠ o₀ o := by
-          by_contra hall
-          push Not at hall
-          exact ho_ne (funext hall)
-        exact hvanish (δ.obs.row o) (o₀ o) (hcommO o) (ho₀ o) (readout c p) ho
-      · have ⟨d, hd⟩ : ∃ d : D, (δ.det *ᵥ readout c p) d ≠ d₀ d := by
-          by_contra hall
-          push Not at hall
-          exact hd_eq (funext hall)
-        exact hvanish (δ.det.row d) (d₀ d) (hcommD d) (hd₀ d) (readout c p) hd
-    have hvmv : Matrix.vecMulVec (0 : (Q → F2) → ℂ) (star ψ) = 0 := by
-      ext i j; simp [Matrix.vecMulVec]
-    rw [Matrix.mul_vecMulVec, hbranch_zero, hvmv, Matrix.zero_mul, Matrix.trace_zero,
-      Complex.zero_re]
+    refine cleanDetObsProb_eq_zero c δ fun r hr => ?_
+    by_cases hd_eq : δ.det *ᵥ r = d₀
+    · obtain ⟨o, ho⟩ := Function.ne_iff.1 fun ho_eq : δ.obs *ᵥ r = o₀ =>
+        hy (hr.symm.trans (Prod.ext hd_eq ho_eq))
+      exact branchOp_mulVec_eq_zero c hc hψ (hcommO o) (ho₀ o) ho
+    · obtain ⟨d, hd⟩ := Function.ne_iff.1 hd_eq
+      exact branchOp_mulVec_eq_zero c hc hψ (hcommD d) (hd₀ d) hd
   by_cases hx : x = (d₀, o₀)
   · subst hx
     rw [ite_eq_left rfl]
@@ -1595,51 +1595,10 @@ theorem cleanDetObsProb_eq_zero_of_isDeterministic {D O : Type}
     fun d => exists_signed_backPropPauli_mem c hc (hcommD d) (hdet d)
   choose d₀ hd₀ using hd_ex
   refine ⟨d₀, fun {ψ} hψ d o hne => ?_⟩
-  have hvanish : ∀ (w : Fin (numMeas c) → F2) (b : F2),
-      IsCommutingCheck c w → Pauli.signed b (backPropPauli c w) ∈ S →
-      ∀ r : Fin (numMeas c) → F2, w ⬝ᵥ r ≠ b → branchOp c r *ᵥ ψ = 0 := by
-    intro w b hw hmem r hne
-    have hfix : Pauli.toMatrix (Pauli.signed b (backPropPauli c w)) *ᵥ ψ = ψ := hψ _ hmem
-    have heig : Pauli.toMatrix (backPropPauli c w) *ᵥ ψ = (-1 : ℂ) ^ b.val • ψ := by
-      rw [toMatrix_signed_eq_smul, Matrix.smul_mulVec] at hfix
-      have hmul := congrArg (fun v => (-1 : ℂ) ^ b.val • v) hfix
-      simpa only [smul_smul, ← mul_pow, neg_mul_neg, one_mul, one_pow, one_smul] using hmul
-    have h1 : (branchOp c r * Pauli.toMatrix (backPropPauli c w)) *ᵥ ψ =
-        (-1 : ℂ) ^ (w ⬝ᵥ r).val • (branchOp c r *ᵥ ψ) := by
-      rw [branchOp_mul_toMatrix_backPropPauli c hc hw r, Matrix.smul_mulVec]
-    have h2 : (branchOp c r * Pauli.toMatrix (backPropPauli c w)) *ᵥ ψ =
-        (-1 : ℂ) ^ b.val • (branchOp c r *ᵥ ψ) := by
-      rw [← Matrix.mulVec_mulVec, heig, Matrix.mulVec_smul]
-    have hsign : (-1 : ℂ) ^ (w ⬝ᵥ r).val = -((-1 : ℂ) ^ b.val) := by
-      rcases F2.eq_zero_or_eq_one (w ⬝ᵥ r) with hwr | hwr <;>
-        rcases F2.eq_zero_or_eq_one b with hb | hb <;>
-        rw [hwr, hb] at hne ⊢
-      · exact absurd rfl hne
-      · norm_num [show (1 : F2).val = 1 from rfl]
-      · norm_num [show (1 : F2).val = 1 from rfl]
-      · exact absurd rfl hne
-    have heq : (-1 : ℂ) ^ b.val • (branchOp c r *ᵥ ψ) =
-        -((-1 : ℂ) ^ b.val • (branchOp c r *ᵥ ψ)) := by
-      rw [← neg_smul, ← hsign, ← h1, h2]
-    have hzero : (-1 : ℂ) ^ b.val • (branchOp c r *ᵥ ψ) = 0 :=
-      funext fun s => CharZero.eq_neg_self_iff.1 (congrFun heq s)
-    have hpow_ne : (-1 : ℂ) ^ b.val ≠ 0 := pow_ne_zero _ (by norm_num)
-    exact (smul_eq_zero.1 hzero).resolve_left hpow_ne
-  rw [cleanDetObsProb, Circuit.outcomeProb]
-  refine Finset.sum_eq_zero fun p hp => ?_
-  have hp' := (Finset.mem_filter.1 hp).2
-  rw [Circuit.prob, toQICCircuit_kraus_eq_branchOp c p]
-  have hbranch_zero : branchOp c (readout c p) *ᵥ ψ = 0 := by
-    have hdr : δ.det *ᵥ readout c p = d := congrArg Prod.fst hp'
-    have ⟨k, hk⟩ : ∃ k : D, (δ.det *ᵥ readout c p) k ≠ d₀ k := by
-      by_contra hall
-      push Not at hall
-      exact hne (hdr.symm.trans (funext hall))
-    exact hvanish (δ.det.row k) (d₀ k) (hcommD k) (hd₀ k) (readout c p) hk
-  have hvmv : Matrix.vecMulVec (0 : (Q → F2) → ℂ) (star ψ) = 0 := by
-    ext i j; simp [Matrix.vecMulVec]
-  rw [Matrix.mul_vecMulVec, hbranch_zero, hvmv, Matrix.zero_mul, Matrix.trace_zero,
-    Complex.zero_re]
+  refine cleanDetObsProb_eq_zero c δ fun r hr => ?_
+  obtain ⟨k, hk⟩ := Function.ne_iff.1 fun h : δ.det *ᵥ r = d₀ =>
+    hne ((congrArg Prod.fst hr).symm.trans h)
+  exact branchOp_mulVec_eq_zero c hc hψ (hcommD k) (hd₀ k) hk
 
 /-- End-to-end `dem_sound_law` specialized directly to any normalized stabilizer code state
 `ψ ∈ S.codeSpace` with `DetectorData.IsStateDeterministic` and commuting checks. -/
