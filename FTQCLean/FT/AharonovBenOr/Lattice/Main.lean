@@ -1,0 +1,82 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.ManyFaultsLibrary
+import FTQCLean.FT.AharonovBenOr.Lattice.Cell
+import FTQCLean.FT.AharonovBenOr.Lattice.Routing
+import FTQCLean.FT.AharonovBenOr.Lattice.Threshold
+
+/-!
+# The threshold theorem for circuits on a lattice
+
+Theorem 15 of Aharonov and Ben-Or, for every dimension at least one and without a code or a routing
+statement among the hypotheses. The simulating circuit uses any universal gate set, and SWAP.
+-/
+
+open scoped Kronecker
+open Matrix Finset
+
+namespace FTQCLean.AharonovBenOr.LevelReduction
+
+noncomputable section
+
+namespace Lattice
+
+open Target Program Entrance ComputationCode
+
+variable {Q T : Ports} {W : SetUp Q} {d n M : ℕ}
+
+/-- Every circuit that fits in the cell of a gate can be routed in it. -/
+theorem cell_routing (hW : W.Valid) (hM : spread W ≤ M) (hn : 0 < n) (μ : Fin (d + 1)) :
+    CellRouting W d n M μ := by
+  let : Nonempty Q := ⟨W.blank⟩
+  let : Nonempty W.arity := hW.fan_in.to_nonempty
+  have hV : Fintype.card (Cell n M) = n * M := by
+    change Fintype.card (Fin n × Fin M) = _
+    rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_fin]
+  have hM₀ : 0 < M := two_pos.trans_le ((le_max_right (Fintype.card W.arity) 2).trans hM)
+  let site : Cell n M ↪ Lattice d := ⟨cellSite 0 μ, cellSite_injective 0 μ⟩
+  have one (v : Cell n M) := shape_one (W := W) (site v) 0
+  obtain ⟨C, hC⟩ := exists_routed (Cell n M)
+  refine ⟨C, fun u hu p q T hT => ?_⟩
+  obtain ⟨z, ht, hk, hs, he, hl, hi, hf, hw⟩ := hC (lines W d).shape site
+    (fun v => ⟨0, (one v).1⟩)
+    (fun v => ⟨0, Eq.subst (motive := fun f => (lines W d).shape _ f _)
+      (funext fun i => Empty.elim i) (one v).2.1⟩)
+    (fun v => ⟨0, Eq.subst (motive := fun f => (lines W d).shape _ _ f)
+      (funext fun i => Empty.elim i) (one v).2.2⟩)
+    ⟨0, shape_line 0 μ hn ((le_max_left _ _).trans hM)⟩
+    (fun v w => (connected 0 μ hM₀ v w).mono fun _ _ h => h.shape)
+    u (hu.trans_eq hV.symm) p q T hT
+  rw [hV] at hs he
+  exact ⟨z, ht, hk, hs, he, hl, hi, hf, hw⟩
+
+/-- **Theorem 15 of Aharonov and Ben-Or**, on lattices of dimension `d + 1`. The threshold depends
+on the gate set `V` of the hardware and on `d` only. The circuit `u` has gates from any alphabet
+`K`, each on at most `b` consecutive sites of a line. The simulating circuit has gates from `V` and
+SWAP on consecutive sites of a line, waits, discards and fresh blanks; it runs on the sites of `u`
+stretched by a polylogarithmic factor `N` in the direction `0`. The model is discussed in
+`docs/paper-gaps/abo08_lattice_theorem.tex`. -/
+theorem theorem15 (V : SetUp T) (hV : V.Valid) (d : ℕ) :
+    ∃ η : ℝ, 0 < η ∧ ∀ (X : Ports) [Nonempty X] (b : ℕ), ∃ (C : Budget) (σ : Polylog),
+      ∀ (K : Alphabet X) (ℓ : Lines K d), (∀ g, 0 < ℓ.len g ∧ ℓ.len g ≤ b) →
+      ∀ (J : Type) (A B : Ports) [Nonempty A] [Nonempty B] (u : Net K J A B), u.Timed →
+      ∀ (R : Set (Lattice d)) p q, LaidOut ℓ.shape u R p q → ∀ ε : ℝ, 0 < ε →
+      ∃ (N : ℕ) (I A' B' : Ports) (z : Rows (latticeAlphabet V d) I A' B') (p' : A' → Lattice d)
+        (q' : B' → Lattice d) (load : Wire A X → Wire A' T) (read : Wire B' T → Wire B X),
+        Simulates u R p q z N p' q' load read η (ε / 2) ∧
+        0 < N ∧ (N : ℝ) ≤ σ.cost u.events.length ε ∧ C.Holds u z.net u.space ε := by
+  let _ := TwoBlockSumBoundary.PolynomialFrame.Thirteen.prime
+  have hW := PolynomialBase.primeSetUp_valid (p := 17) (by norm_num)
+  obtain ⟨S, c, hc⟩ :=
+    PolynomialBase.Thirteen.exists_library (spread (PolynomialBase.primeSetUp 17))
+  exact threshold_of_code hW PolynomialBase.letters_finite hV
+    (fun _ hM _ hn μ => cell_routing hW hM hn μ) (fun _ hM _ hn μ => cell_routing hV hM hn μ) hc
+
+end Lattice
+
+end
+
+end FTQCLean.AharonovBenOr.LevelReduction

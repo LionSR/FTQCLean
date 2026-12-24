@@ -29,6 +29,7 @@ start a module for one lemma.
 | `Numbers/` | Polynomial-time computable and algebraic matrix entries, and printing of approximating circuits (Theorems 7 and 8) | no |
 | `Printer/` | Polynomial-time machines that print the fault-tolerant circuit, and the reader of the printed file | yes |
 | `Computation/` | Quantum computation codes (Definitions 17 and 20) and the theorems for a supplied code (Theorems 12–14) | yes |
+| `Lattice/` | Circuits laid out on a set of sites, routing by SWAP gates, and the threshold on a lattice (Theorem 15) | partly |
 
 ## Inside `Computation/`
 
@@ -65,6 +66,22 @@ for exponentially decaying correlations (`theorem14_decaying`), with the same th
 the library: the noisy circuit is a `NoisyCircuit`, and the noise is any local stochastic `AdvNoise`
 (`theorem14_advNoise`).
 
+Theorem 15, for circuits with gates between neighbours on a lattice of any dimension, is `theorem15`
+in `Lattice/Main.lean`. No code is among its hypotheses.
+
+## Inside `Lattice/`
+
+| Files | Content |
+|---|---|
+| `Layout`, `Transport*` | `LaidOut`: a circuit whose wires have sites and whose gates act at allowed sites. It is preserved by scheduling, compilation gate by gate, and stretching of the lattice |
+| `Routing*` | Every circuit without geometry runs on a connected set of sites with SWAP gates between neighbours; `Behaviour` is the calculus of operator spaces that keeps track of the faults |
+| `Release`, `Simulation` | The recursive simulation for a gate set with SWAP |
+| `Cell`, `Library`, `CodeBook`, `Backend` | The cells of the gates in the stretched lattice, and the three layers of the simulation in them: gate library, code, hardware |
+| `Threshold`, `Main` | The theorem for a supplied code, and Theorem 15 |
+
+The code must tolerate as many faults in one procedure as a faulty SWAP gate can cause.
+`Computation/Concatenation/ManyFaults*.lean` builds a code that tolerates any given number of faults.
+
 ## The computation code
 
 `Computation/Concatenation/Existence.lean` gives instances of `Definition20`. The construction is general:
@@ -85,5 +102,4 @@ To use another code, give its `Level` and apply `Level.exists_code`.
   codes of spread one. The instances here have spread larger than one, and use the concatenated code.
 - Correlated noise with a quantum environment that lasts from one time step to the next. The noise here is
   one joint channel in every time step, conditional on the whole fault path.
-- Theorem 15: gates between nearest neighbours on a lattice.
 - The schedule of Section 7.2 as printed. The procedures here have other depths and constants.
