@@ -48,6 +48,32 @@ def Alphabet.facing (G : Alphabet Q) (D : Type) : Alphabet Q where
   gate g := G.gate g.1
   complete g := G.complete g.1
 
+/-- The operator SWAP on two wires. -/
+def swapOperator (Q : Ports) : Act Q two two :=
+  rename (Equiv.swap none (some ())) (Equiv.refl two) 1
+
+theorem swapOperator_tp (Q : Ports) : (KrausFamily.single (swapOperator Q)).IsTP := by
+  have h : (swapOperator Q).conjTranspose =
+      rename (Equiv.refl two) (Equiv.swap none (some ())) (1 : Act Q two two) := by
+    unfold swapOperator
+    exact congrArg (rename (Equiv.refl two) (Equiv.swap none (some ())))
+      (Matrix.conjTranspose_one (n := Wire two Q) (α := ℂ))
+  rw [KrausFamily.isTP_iff_effect_eq_one, KrausFamily.effect_single, h, swapOperator, rename_mul,
+    Matrix.one_mul]
+  rfl
+
+/-- The alphabet with SWAP on two wires as an additional symbol, `Sum.inr ()`. -/
+def Alphabet.withSwap (G : Alphabet Q) : Alphabet Q where
+  Symbol := G.Symbol ⊕ Unit
+  input := Sum.elim G.input fun _ => two
+  output := Sum.elim G.output fun _ => two
+  gate
+    | .inl g => G.gate g
+    | .inr _ => KrausFamily.single (swapOperator Q)
+  complete
+    | .inl g => G.complete g
+    | .inr _ => swapOperator_tp Q
+
 /-- The points of the lattice in dimension `d + 1`. -/
 abbrev Lattice (d : ℕ) : Type := Fin (d + 1) → ℤ
 
@@ -55,45 +81,64 @@ abbrev Lattice (d : ℕ) : Type := Fin (d + 1) → ℤ
 def Lattice.shift {d : ℕ} (x : Lattice d) (μ : Fin (d + 1)) (n : ℤ) : Lattice d :=
   Function.update x μ (x μ + n)
 
+/-- Placements on lines: the symbol `g` acts on `len g` consecutive sites in the direction
+`dir g`. Every one of these sites is an input or an output. -/
+structure Lines (G : Alphabet Q) (d : ℕ) where
+  dir : G.Symbol → Fin (d + 1)
+  len : G.Symbol → ℕ
+  source : ∀ g, G.input g ↪ Fin (len g)
+  target : ∀ g, G.output g ↪ Fin (len g)
+  cover : ∀ g i, (∃ a, source g a = i) ∨ ∃ a, target g a = i
+
+/-- The set of placements described by `Lines`. -/
+def Lines.shape {d : ℕ} (ℓ : Lines G d) : Shape G (Lattice d) := fun g p q => ∃ x : Lattice d,
+  (∀ i, p i = x.shift (ℓ.dir g) (ℓ.source g i : ℕ)) ∧
+  ∀ i, q i = x.shift (ℓ.dir g) (ℓ.target g i : ℕ)
+
 namespace Target
 
-/-- The operator that permutes the ports by `π`. -/
-def permute (Q A : Ports) (π : Equiv.Perm A) : Matrix.unitaryGroup (Wire A Q) ℂ :=
-  ⟨rename π (Equiv.refl A) (1 : Act Q A A), by
-    have h : star (rename π (Equiv.refl A) (1 : Act Q A A)) =
-        rename (Equiv.refl A) π (1 : Act Q A A) :=
-      congrArg (rename (Equiv.refl A) π) (Matrix.conjTranspose_one (n := Wire A Q) (α := ℂ))
-    rw [Matrix.mem_unitaryGroup_iff', h, rename_mul, Matrix.one_mul]
-    rfl⟩
+/-- The gates that run on the lattice: the instructions of the set-up, waits and SWAP, each with a
+direction. -/
+abbrev latticeAlphabet (W : SetUp Q) (d : ℕ) : Alphabet Q :=
+  (alphabet W).clocked.withSwap.facing (Fin (d + 1))
 
-/-- The set-up with the permutations of the ports of a gate as additional gates. For arity two
-the only new gate is SWAP. -/
-def SetUp.swapping (W : SetUp Q) : SetUp Q where
-  blank := W.blank
-  arity := W.arity
-  letters := W.letters ∪ Set.range (permute Q W.arity)
+/-- The placement of a single wire. -/
+def single : one ↪ Fin 1 := ⟨fun _ => 0, fun _ _ _ => rfl⟩
 
-/-- The ports of a gate in a fixed order. -/
-def SetUp.place (W : SetUp Q) : W.arity ≃ Fin (Fintype.card W.arity) :=
-  Fintype.equivFin W.arity
+/-- The placement of two neighbouring wires. -/
+def double : two ↪ Fin 2 := ⟨fun x => x.elim 0 fun _ => 1, by decide⟩
 
-/-- The position of a port in the line of a gate. -/
-def Instruction.offset {W : SetUp Q} : (g : Instruction W) → g.input ⊕ g.output → ℤ
-  | .apply _, i => (W.place (i.elim id id) : ℕ)
-  | _, _ => 0
+theorem double_surjective : Function.Surjective double := by decide
 
-/-- The placements of the instructions on the lattice: the ports of a gate are at consecutive
-sites in the direction of the symbol, and every other instruction acts at one site. -/
-def lineShape (W : SetUp Q) (d : ℕ) : Shape ((alphabet W).facing (Fin (d + 1))) (Lattice d) :=
-  fun g p q => ∃ x : Lattice d,
-    (∀ i, p i = x.shift g.2 (Instruction.offset g.1 (.inl i))) ∧
-    ∀ i, q i = x.shift g.2 (Instruction.offset g.1 (.inr i))
-
-/-- The same placements with the additional wait of the clocked alphabet. -/
-def clockedShape (W : SetUp Q) (d : ℕ) :
-    Shape ((alphabet W).clocked.facing (Fin (d + 1))) (Lattice d)
-  | (none, _), p, q => ∃ x : Lattice d, (∀ i, p i = x) ∧ ∀ i, q i = x
-  | (some g, μ), p, q => lineShape W d (g, μ) p q
+/-- A gate acts on consecutive sites, SWAP on two neighbours, and every other instruction acts
+at one site. -/
+def lines (W : SetUp Q) (d : ℕ) : Lines (latticeAlphabet W d) d where
+  dir g := g.2
+  len
+    | (.inl (some (.apply _)), _) => Fintype.card W.arity
+    | (.inr _, _) => 2
+    | _ => 1
+  source
+    | (.inl none, _) => single
+    | (.inl (some (.apply _)), _) => (Fintype.equivFin W.arity).toEmbedding
+    | (.inl (some .wait), _) => single
+    | (.inl (some .fresh), _) => ⟨fun x => Empty.elim x, fun x => Empty.elim x⟩
+    | (.inl (some .discard), _) => single
+    | (.inr _, _) => double
+  target
+    | (.inl none, _) => single
+    | (.inl (some (.apply _)), _) => (Fintype.equivFin W.arity).toEmbedding
+    | (.inl (some .wait), _) => single
+    | (.inl (some .fresh), _) => single
+    | (.inl (some .discard), _) => ⟨fun x => Empty.elim x, fun x => Empty.elim x⟩
+    | (.inr _, _) => double
+  cover
+    | (.inl none, _) => fun i => .inl ⟨(), Subsingleton.elim (α := Fin 1) _ i⟩
+    | (.inl (some (.apply _)), _) => fun i => .inl ((Fintype.equivFin W.arity).surjective i)
+    | (.inl (some .wait), _) => fun i => .inl ⟨(), Subsingleton.elim (α := Fin 1) _ i⟩
+    | (.inl (some .fresh), _) => fun i => .inr ⟨(), Subsingleton.elim (α := Fin 1) _ i⟩
+    | (.inl (some .discard), _) => fun i => .inl ⟨(), Subsingleton.elim (α := Fin 1) _ i⟩
+    | (.inr _, _) => fun i => .inl (double_surjective i)
 
 end Target
 

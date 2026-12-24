@@ -501,6 +501,8 @@ import FTQCLean.FT.AharonovBenOr.Hardware.Universal.PolynomialMachine
 import FTQCLean.FT.AharonovBenOr.Hardware.Universal.TargetClock
 import FTQCLean.FT.AharonovBenOr.Hardware.Universal.Threshold
 import FTQCLean.FT.AharonovBenOr.Lattice.Layout
+import FTQCLean.FT.AharonovBenOr.Lattice.Release
+import FTQCLean.FT.AharonovBenOr.Lattice.Simulation
 import FTQCLean.FT.AharonovBenOr.Network.Basis.RepeatedInput
 import FTQCLean.FT.AharonovBenOr.Network.Basis.Threshold
 import FTQCLean.FT.AharonovBenOr.Network.Channel.DiamondNorm
