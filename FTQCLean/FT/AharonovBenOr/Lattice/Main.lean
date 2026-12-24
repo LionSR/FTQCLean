@@ -53,6 +53,19 @@ theorem cell_routing (hW : W.Valid) (hM : spread W ≤ M) (hn : 0 < n) (μ : Fin
   rw [hV] at hs he
   exact ⟨z, ht, hk, hs, he, hl, hi, hf, hw⟩
 
+/-- The simulations of Theorem 15 tolerate every noise of the library's model: adversarial local
+stochastic noise with a hidden variable and an environment that persists. -/
+theorem Simulates.statDist_advNoise {X A B A' B' : Ports} {J I : Type} [DecidableEq I]
+    {K : Alphabet X} {u : Net K J A B} {R : Set (Lattice d)} {p : A → Lattice d}
+    {q : B → Lattice d} {V : SetUp T} {z : Rows (latticeAlphabet V d) I A' B'} {N : ℕ}
+    {p' : A' → Lattice d} {q' : B' → Lattice d} {load : Wire A X → Wire A' T}
+    {read : Wire B' T → Wire B X} {η ε : ℝ}
+    (h : Simulates u R p q z N p' q' load read η ε) (x : Wire A X) {O : Type} [Fintype O]
+    [DecidableEq O] (f : Wire B X → O) {Ω : Type} [Fintype Ω]
+    (ν : AdvNoise (z.noisyCircuit (load x) (f ∘ read)) Ω) (hν : ∀ l, ν.rate l ≤ η) :
+    statDist ν.out (expected u x f) ≤ ε :=
+  (h.robust x O f).1.statDist_advNoise ν hν
+
 /-- **Theorem 15 of Aharonov and Ben-Or**, on lattices of dimension `d + 1`. The threshold depends
 on the gate set `V` of the hardware and on `d` only. The circuit `u` has gates from any alphabet
 `K`, each on at most `b` consecutive sites of a line. The simulating circuit has gates from `V` and

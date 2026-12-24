@@ -73,6 +73,25 @@ zero, and two damaged sites after one more fault would contradict the
 insertion step. A proof must exclude that a fault at \(j\) makes an
 earlier harmless one harmful.
 
+For a decoding procedure we expect the converse to fail when several
+faults share a time step. This is a sketch; it is not formalized. The
+ideal output is \(\sum_a c_a|a,\dots,a\rangle\), one letter per site. Its
+restriction to fewer than all sites is the mixture of the
+\(|a,\dots,a\rangle\) with weights \(|c_a|^2\). Let \(F\) consist of three
+faults: one can change site 3 arbitrarily, one strikes only a work wire
+of site 1 in the same time step and is harmless alone, and a later one
+can only multiply the state by a phase that depends on the letter at
+site 2. Phases do not change a mixture, so all noise on \(F\) has an
+exceptional set of one site, site 3. Let the new fault \(j\) strike the
+letter and the work wire of site 1 in the time step of the third fault.
+The noise can now measure site 3 in the Fourier basis, record the outcome
+on the work wire, measure site 1 in the same way, and multiply by the
+phase at site 2 that compensates both outcomes. The other sites are then
+in the superposition \(\sum_a c_a|a,\dots,a\rangle\) and not in the
+mixture. Sites 1 and 3 can be reset, so the exceptional set needs three
+sites: one more fault adds two. The counted condition allows four. Whether
+the procedures of the library contain such faults was not examined.
+
 What is proved about the two conditions is the following.
 \begin{itemize}
 \item The polynomial codes with \(3d+1\) sites satisfy Definition~20

@@ -629,6 +629,7 @@ import FTQCLean.FT.AharonovBenOr.Threshold.RepeatedInput.Threshold
 import FTQCLean.FT.AharonovBenOr.Threshold.Replacement.JointReplacement
 import FTQCLean.FT.AharonovBenOr.Threshold.Replay.Exchange
 import FTQCLean.FT.AharonovBenOr.Threshold.Replay.ReplayedNoise
+import FTQCLean.FT.AharonovBenOr.Threshold.Replay.SharedNoise
 import FTQCLean.FT.Location.FlaggedGate
 import FTQCLean.FT.Location.SignedWitnessUnion
 import FTQCLean.FT.Location.SignedDecodedBound

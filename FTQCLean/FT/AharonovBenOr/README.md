@@ -82,9 +82,10 @@ for exponentially decaying correlations (`theorem14_decaying`), with the same th
 In these theorems the noise of a fault path is a `Rows.Adversary`: blank environment wires that
 persist through the computation, and in every time step one channel on them and the struck wires
 (`Network/Response/Environment.lean`).
-`Computation/Concatenation/SharedNoise.lean` states Theorem 14 with the noise model of the rest of
+`Threshold/Replay/SharedNoise.lean` connects this to the noise model of the rest of
 the library: the noisy circuit is a `NoisyCircuit`, and the noise is any local stochastic `AdvNoise`
-(`theorem14_advNoise`).
+(`Rows.Accurate.statDist_advNoise`). `theorem14_advNoise` and `Lattice.Simulates.statDist_advNoise` are
+Theorems 14 and 15 in it.
 
 Theorem 15, for circuits with gates between neighbours on a lattice of any dimension, is `theorem15`
 in `Lattice/Main.lean`. No code is among its hypotheses.

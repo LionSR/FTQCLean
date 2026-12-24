@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Threshold
+import FTQCLean.FT.AharonovBenOr.Threshold.Replay.SharedNoise
 
 /-!
 # Exponentially decaying correlations
@@ -144,46 +145,6 @@ theorem variation_dominated {w : I → ℝ} {p : I → Ω → ℝ} {c ε : ℝ}
 end
 
 /-!
-## Noise that does nothing
--/
-
-section
-
-variable {A B : Ports}
-
-theorem jointLift_one (s : B → Bool) :
-    (jointLift s (KrausFamily.single (1 : Act Q (active s) (active s)))).map = LinearMap.id := by
-  apply LinearMap.ext
-  intro ρ
-  rw [KrausFamily.map_apply]
-  have h (i) : (jointLift s (KrausFamily.single (1 : Act Q (active s) (active s)))).op i = 1 := by
-    refine (congrArg (Matrix.submatrix · (parts s Q) (parts s Q))
-      Matrix.one_kronecker_one).trans ?_
-    exact Matrix.submatrix_one_equiv _
-  refine (sum_congr rfl fun i _ => ?_).trans 
-    (show ∑ _ : Unit × Unit, ρ = ρ by simp)
-  rw [h, Matrix.one_mul, Matrix.conjTranspose_one, Matrix.mul_one]
-
-def Rows.idle (h : J → Bool) : {A B : Ports} → (z : Rows G J A B) → z.Noise h
-  | _, _, .last _ _ => ⟨KrausFamily.single 1, Coding.identity_tp _ _⟩
-  | _, _, .cons _ _ t => (⟨KrausFamily.single 1, Coding.identity_tp _ _⟩, idle h t)
-
-theorem Rows.operate_idle (h k : J → Bool) (z : Rows G J A B) (ρ : Act Q A A) :
-    (z.operate h (z.idle h)).map ρ = (z.operate k (z.idle k)).map ρ := by
-  induction z with
-  | last s _ => simp only [operate, idle, KrausFamily.map_comp, jointLift_one]
-  | cons s _ t ih => simp only [operate, idle, KrausFamily.map_comp, jointLift_one, ih]
-
-/-- The adversary that does nothing. -/
-def Rows.passive (h : J → Bool) (z : Rows G J A B) : z.Adversary h := (z.idle h).adversary
-
-theorem Rows.channel_passive (h k : J → Bool) (z : Rows G J A B) (ρ : Act Q A A) :
-    (z.passive h).channel.map ρ = (z.passive k).channel.map ρ := by
-  rw [passive, passive, Noise.channel_map, Noise.channel_map, z.operate_idle h k]
-
-end
-
-/-!
 ## Theorem 14 with decaying correlations
 -/
 
@@ -217,12 +178,6 @@ in every time step on the struck wires and an environment that persists. -/
 def Rows.decaying (z : Rows H J A B) (x : Wire A T) (f : Wire B T → O) {c η : ℝ}
     (p : DecayingLaw z.net.Live Ω c η) (d : ∀ F, Ω → z.Strategy F) (o : O) : ℝ :=
   ∑ F, ∑ ω, p.joint F ω * born f ((d F ω).channel.map (density x)) o
-
-theorem Rows.Strategy.output_dist [Fintype O] {z : Rows H J A B} (x : Wire A T)
-    (f : Wire B T → O) {F : Finset z.net.Live} (d : z.Strategy F) :
-    IsProbDist (born f (d.channel.map (density x))) := by
-  refine born_dist _ (d.channel.map_posSemidef (density_psd x)) ?_
-  rw [KrausFamily.trace_map d.channel_tp, density_trace, Complex.one_re]
 
 omit [DecidableEq J] in
 /-- A simulation within `ε` under independent faults is one within `(2 * c + 1) * ε` under
