@@ -154,6 +154,43 @@ theorem singles : ∀ (n : ℕ) (A : Ports) (p : A → X) (_ : p.Injective), Fin
     exact Fintype.prod_sum_type _
 
 omit hp in
+/-- One time step of gates on blocks of one or two wires, with the gates on single wires left over
+and applied first. -/
+theorem blocks_step {I : Type} [Fintype I] [DecidableEq I] [Nonempty I] (A : I → Ports)
+    (hA : ∀ i, Fintype.card (A i) = 1 ∨ Fintype.card (A i) = 2) {p : (Σ i, A i) → X}
+    (hp : p.Injective) (U : ∀ i, Matrix.unitaryGroup (Wire (A i) Q) ℂ) :
+    ∃ (P : Act Q (Ports.of (Σ i, A i)) (Ports.of (Σ i, A i)))
+      (w : (Σ i, A i) → Matrix.unitaryGroup Q ℂ),
+      ComputesMatrix (anywhere q X) p 1 P ∧ joined (fun i => (U i).val) = P * tensor w ∧
+      ((∀ i, Fintype.card (A i) = 1) → P = 1) := by
+  have hs : ∀ i, ∃ (M : Act Q (A i) (A i)) (w : Matrix.unitaryGroup Q ℂ),
+      ComputesMatrix (anywhere q X) (fun a => p ⟨i, a⟩) 1 M ∧
+        (U i).val = M * tensor (fun _ : A i => w) ∧ (Fintype.card (A i) = 1 → M = 1) := by
+    intro i
+    have hq : (fun a => p ⟨i, a⟩).Injective := hp.comp sigma_mk_injective
+    rcases hA i with h | h
+    · obtain ⟨x, hx⟩ := Fintype.card_eq_one_iff.mp h
+      let : Unique (A i) := ⟨⟨x⟩, hx⟩
+      refine ⟨1, GateDensity.relabel (Equiv.funUnique (A i) Q).symm (U i),
+        wait_of_card hq h, ?_, fun _ => rfl⟩
+      ext y z
+      rw [one_mul, tensor, piKronecker_apply, Fintype.prod_unique, GateDensity.relabel_apply]
+      exact congrArg₂ _ ((Equiv.funUnique (A i) Q).symm_apply_apply y).symm
+        ((Equiv.funUnique (A i) Q).symm_apply_apply z).symm
+    refine ⟨_, 1, gate_of_card hq h (U i), ?_, fun h' => absurd (h.symm.trans h') (by decide)⟩
+    rw [show tensor (fun _ : A i => (1 : Matrix.unitaryGroup Q ℂ)) = 1 from piKronecker_one,
+      mul_one]
+  choose M w hM hw h1 using hs
+  refine ⟨joined M, fun a => w a.1, ComputesMatrix.blocks A p hp M hM, ?_, fun h => ?_⟩
+  · rw [show (fun i => (U i).val) = fun i => M i * tensor (fun _ : A i => w i) from funext hw,
+      ← joined_mul]
+    refine congrArg (joined M * ·) ?_
+    ext y x
+    exact (Fintype.prod_sigma fun a : Σ i, A i => (w a.1).val (y a) (x a)).symm
+  rw [show M = fun _ => 1 from funext fun i => h1 i (h i)]
+  exact joined_one
+
+omit hp in
 /-- Unitaries on disjoint blocks of one or two wires take three time steps. -/
 theorem blocks {I : Type} [Fintype I] [DecidableEq I] (A : I → Ports)
     (hA : ∀ i, Fintype.card (A i) = 1 ∨ Fintype.card (A i) = 2)
@@ -162,31 +199,9 @@ theorem blocks {I : Type} [Fintype I] [DecidableEq I] (A : I → Ports)
     ComputesMatrix (A := Ports.of (Σ i, A i)) (anywhere q X) p 3 (joined fun i => (U i).val) := by
   have : Nonempty I := (Fintype.card_pos_iff.mp (by omega : 0 < Fintype.card (Σ i, A i))).map
     Sigma.fst
-  have hs : ∀ i, ∃ (M : Act Q (A i) (A i)) (w : Matrix.unitaryGroup Q ℂ),
-      ComputesMatrix (anywhere q X) (fun a => p ⟨i, a⟩) 1 M ∧
-        (U i).val = tensor (fun _ : A i => w) * M := by
-    intro i
-    have hq : (fun a => p ⟨i, a⟩).Injective := hp.comp sigma_mk_injective
-    rcases hA i with h | h
-    · obtain ⟨x, hx⟩ := Fintype.card_eq_one_iff.mp h
-      let : Unique (A i) := ⟨⟨x⟩, hx⟩
-      refine ⟨1, GateDensity.relabel (Equiv.funUnique (A i) Q).symm (U i),
-        wait_of_card hq h, ?_⟩
-      ext y z
-      rw [mul_one, tensor, piKronecker_apply, Fintype.prod_unique, GateDensity.relabel_apply]
-      exact congrArg₂ _ ((Equiv.funUnique (A i) Q).symm_apply_apply y).symm
-        ((Equiv.funUnique (A i) Q).symm_apply_apply z).symm
-    exact ⟨_, 1, gate_of_card hq h (U i), (by
-      rw [show tensor (fun _ : A i => (1 : Matrix.unitaryGroup Q ℂ)) = 1 from piKronecker_one,
-        one_mul])⟩
-  choose M w hM hw using hs
-  have hN := singles (q := q) _ (Ports.of (Σ i, A i)) p hp rfl h fun a => w a.1
-  refine ((ComputesMatrix.blocks A p hp M hM).mul hN).of_eq ?_
-  rw [show (fun i => (U i).val) = fun i => tensor (fun _ : A i => w i) * M i from funext hw,
-    ← joined_mul]
-  refine congrArg (· * joined M) ?_
-  ext y x
-  exact (Fintype.prod_sigma fun a : Σ i, A i => (w a.1).val (y a) (x a)).symm
+  obtain ⟨P, w, hP, hw, -⟩ := blocks_step (q := q) A hA hp U
+  rw [hw]
+  exact (singles _ (Ports.of (Σ i, A i)) p hp rfl h w).mul hP
 
 omit hp in
 /-- A circuit of `L` layers of unitary gates on cells of one or two qudits takes `3 * L + 1` time
