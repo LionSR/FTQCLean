@@ -87,7 +87,10 @@ theorem Grows.of_coupling {I L : Type*} {ℓ : ℕ} {s : B → O}
   obtain ⟨i, hi⟩ := h l
   exact hi bounds (hb i)
 
-def Spread (q ℓ : ℕ) (p : A → J) (s : B → O)
+/-- Definition 17 of Aharonov and Ben-Or as printed: with `f` damaged sites in every block of the
+input and faults at `F`, where `(f + |F|) ℓ ≤ q - ℓ`, one more fault damages at most `ℓ` more sites
+in every block of the output. -/
+def StepwiseSpread (q ℓ : ℕ) (p : A → J) (s : B → O)
     (E : Act Q A X) (u : Script G A B) :=
   ∃ ht : u.Timed,
     let z := schedule u ht
@@ -100,6 +103,26 @@ def Spread (q ℓ : ℕ) (p : A → J) (s : B → O)
       (fun d : z.Fault F => withReference (z.operate (z.flags F) d) σ)
       (fun e : z.Fault (insert j F) =>
         withReference (z.operate (z.flags (insert j F)) e) σ)
+
+/-- The spread condition, with all faults counted at once: with `f` damaged sites in every block of
+the input and `n` faults, where `(f + n) ℓ ≤ q`, the faults damage at most `n ℓ` more sites in every
+block of the output than the circuit without faults leaves damaged.
+
+The printed condition, `StepwiseSpread`, adds one fault at a time and implies this one
+(`StepwiseSpread.spread`). The threshold theorems use only this condition. -/
+def Spread (q ℓ : ℕ) (p : A → J) (s : B → O)
+    (E : Act Q A X) (u : Script G A B) :=
+  ∃ ht : u.Timed,
+    let z := schedule u ht
+    ∀ (R : Ports) (ρ : Act Q (side X R) (side X R)), ρ.PosSemidef → ρ.trace = 1 →
+    ∀ (σ : Act Q (side A R) (side A R)), σ.PosSemidef → σ.trace = 1 →
+    let base := withReference (KrausFamily.single E) ρ
+    ∀ f : ℕ, Deviation p (fun _ => f) σ base →
+    ∀ F : Finset z.net.Live, (f + F.card) * ℓ ≤ q →
+    ∀ bounds : O → ℕ,
+      Deviation s bounds (withReference u.ideal σ) (withReference u.ideal base) →
+    ∀ d : z.Fault F, Deviation s (fun b => bounds b + F.card * ℓ)
+      (withReference (z.operate (z.flags F) d) σ) (withReference u.ideal base)
 
 end ComputationCode
 
@@ -469,6 +492,8 @@ def blocksOf (A S : Ports) : grid A S → A := Prod.fst
 
 /-- Definitions 9, 13 and 20 together with the larger-spread
 paragraph on page 1263. The parameter q counts correctable sites.
+The spread is bounded for all faults together (`Spread`). The printed clauses, which add the faults
+one at a time, are `Definition20.Stepwise` and imply the ones here.
 The separate numerical restriction for Lemma 9 is not needed for
 the existence proof via universal compilation. -/
 structure Definition20 (G : Alphabet Q) (W : SetUp Q) (S : Ports) (q ℓ : ℕ) where
@@ -498,6 +523,17 @@ structure Definition20 (G : Alphabet Q) (W : SetUp Q) (S : Ports) (q ℓ : ℕ) 
     (code.columns W.arity) (rectangle recovery (procedure g) universal.fan_in)
 
 variable {W : SetUp Q} {u ℓ : ℕ}
+
+/-- The spread clauses of Definition 20 as printed, with the faults added one at a time. -/
+structure Definition20.Stepwise (c : Definition20 G W S u ℓ) : Prop where
+  prepare : StepwiseSpread u ℓ (oneBlock start) (oneBlock S) (1 : Act Q start start) c.prepare
+  read : StepwiseSpread u ℓ (oneBlock S) (oneBlock S) c.code.embed c.decode
+  repair : ℓ = 1 → StepwiseSpread u 1 (oneBlock S) (oneBlock S) c.code.embed c.recovery
+  gate : ℓ = 1 → ∀ g, StepwiseSpread u 1 (blocksOf W.arity S) (blocksOf W.arity S)
+    (c.code.columns W.arity) (c.procedure g)
+  rectangle : 1 < ℓ → ∀ g, StepwiseSpread u ℓ (blocksOf W.arity S) (blocksOf W.arity S)
+    (c.code.columns W.arity)
+    (ComputationCode.rectangle c.recovery (c.procedure g) c.universal.fan_in)
 
 def Definition20.clean (c : Definition20 G W S u ℓ) : RangeWitness G.clocked :=
   witness c.code c.recovery c.range

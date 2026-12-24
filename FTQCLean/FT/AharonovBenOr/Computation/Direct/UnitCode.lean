@@ -178,9 +178,14 @@ fault and spread one. The letters are a finite universal set of gates on five si
 def polynomialUnitCode (hd : 0 < f.degree) (hk : 0 < f.budget) (hb : f.budget = 1)
     (hp : (primeSetUp p).Valid) :
     Definition20 (alphabet (primeSetUp p)) (primeSetUp p) (positionsOf I) 1 1 :=
-  unitCode hp (hardwareBook_rule f hd hk hb) (hardwareBook_schedule f hd hk hb)
-    (renewal f hd hk hb) (recoverBlock_timed f) (refreshBlock_timed f) (recoverBlock_range f hd)
+  unitCode (hardwareBook_rule f hd hk hb) (hardwareBook_schedule f hd hk hb)
+    (renewal f hd hk hb) hp (recoverBlock_timed f) (refreshBlock_timed f) (recoverBlock_range f hd)
     (coherentBlock_timed f) (coherentBlock_oneSite f hd)
+
+/-- The spread clauses hold as printed. -/
+theorem polynomialUnitCode_stepwise (hd : 0 < f.degree) (hk : 0 < f.budget) (hb : f.budget = 1)
+    (hp : (primeSetUp p).Valid) : (polynomialUnitCode f hd hk hb hp).Stepwise :=
+  unitCode_stepwise ..
 
 namespace Thirteen
 
@@ -192,6 +197,8 @@ attribute [local instance] prime
 of 17 elements. -/
 def unitCode : Definition20 (alphabet (primeSetUp 17)) (primeSetUp 17) (positionsOf (Fin 13)) 1 1 :=
   polynomialUnitCode frame positive single.symm.le single setUp_valid
+
+theorem unitCode_stepwise : unitCode.Stepwise := polynomialUnitCode_stepwise ..
 
 end Thirteen
 

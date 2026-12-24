@@ -98,8 +98,8 @@ variable {C D : Ports} {u : Script G A B} {E : Act Q A X} {V : Act Q B X}
 theorem performs (h : OneSite u E V) : Performs u E V := performs_of_pull h.exact
 
 /-- Definition 17 for one fault and spread one, whatever the blocks are. -/
-theorem spread [Nonempty Q] {J O : Type} (h : OneSite u E V) (ht : u.Timed) (p : A → J)
-    (s : B → O) : Spread 1 1 p s E u := by
+theorem stepwise [Nonempty Q] {J O : Type} (h : OneSite u E V) (ht : u.Timed) (p : A → J)
+    (s : B → O) : StepwiseSpread 1 1 p s E u := by
   refine spread_of_hits ht h.performs p s fun L hL => ?_
   obtain ⟨t, hc, hm⟩ := h.hit L hL
   exact ⟨t, fun o => (@card_filter_le _ t _ (_)).trans hc, hm⟩

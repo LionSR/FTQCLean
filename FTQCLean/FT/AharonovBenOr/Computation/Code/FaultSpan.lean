@@ -315,25 +315,12 @@ theorem Spread.accumulate [Nonempty Q] (h : Spread q ℓ p a E u)
     Deviation a (fun _ => F.card * ℓ)
       (probe ((z.operate (z.flags F) e).comp D))
       (probe (u.ideal.comp (KrausFamily.single E))) := by
-  let z := schedule u ht
   obtain ⟨_, hc⟩ := h
-  dsimp only
-  induction F using Finset.induction_on with
-  | empty =>
-    have he : ((z.operate (z.flags ∅) e).comp D).map = (u.ideal.comp D).map := by
-      apply LinearMap.ext
-      intro M
-      rw [KrausFamily.map_comp, KrausFamily.map_comp, unmarked ht]
-    rw [probe_congr (he.trans hclean)]
-    exact .refl _ _ _
-  | @insert j F hj ih =>
-    rw [card_insert_of_notMem hj, ← Nat.add_assoc, Nat.add_mul, one_mul] at hb
-    have hi := ih (by omega)
-    have h' := hc X (source Q X) (source_pos Q X) (source_trace Q X)
-      (probe D) (probe_positive D) (probe_trace hD)
-    simp only [Grows, source_probe, probe_forward] at h'
-    have hstep := h' s hin F j hj (by omega) (fun _ => F.card * ℓ) hi e
-    simpa only [card_insert_of_notMem hj, Nat.add_mul, one_mul] using hstep
+  have h' := hc X (source Q X) (source_pos Q X) (source_trace Q X)
+    (probe D) (probe_positive D) (probe_trace hD)
+  simp only [source_probe, probe_forward] at h'
+  have hstep := h' s hin F hb (fun _ => 0) (by rw [probe_congr hclean]; exact .refl _ _ _) e
+  simpa only [Nat.zero_add] using hstep
 
 end
 

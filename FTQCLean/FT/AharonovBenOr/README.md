@@ -116,6 +116,18 @@ The code must tolerate as many faults in one procedure as a faulty SWAP gate can
 
 To use another code, give its `Level` and apply `Level.exists_code`.
 
+The spread of these codes is larger than one. `shieldedCode` in `Concatenation/ShieldedCode.lean` shows
+that every block code `C` with exact circuits is a computation code of spread one:
+
+1. `BlockCircuits` is the input: circuits for `C`, exact without faults, that correct `q` errors, encode,
+   decode and copy a letter. A `Level` for another code over the same gates is needed too.
+2. `CircuitRows`, `SiteEncoding`: circuits that encode every site of a register into a concatenated code
+   and decode it again, with no interaction between the sites.
+3. `ShieldedCircuit`: a circuit between these two, in its fault-tolerant version. With `n` faults at most
+   `n` sites of the output are damaged.
+
+`Computation/Direct/PolynomialCodes.lean` applies it to the polynomial codes.
+
 ## Statement by statement
 
 The numbers are those of the journal. In the arXiv version Theorems 2 to 6 are Theorems 1 to 5, and
@@ -134,7 +146,8 @@ Lemmas 2 to 13 are Lemmas 1 to 12. All names start with `FTQCLean.AharonovBenOr`
 | Theorem 10 | `PrimeGates.theorem10` | five qudits |
 | Theorem 11 | `theorem11` in `Gates/CSS/Universality` | |
 | Theorems 12, 13 | `theorem12`, `theorem13` in `Computation/Code/Threshold` | for any supplied code of Definition 20 |
-| Definitions 17, 20 | `polynomialUnitCode`, `Thirteen.unitCode` in `Computation/Direct/UnitCode` | polynomial codes, one error, spread one; the correction is not the printed one |
+| Definitions 17, 20 | `StepwiseSpread`, `Spread`, `Definition20`, `Definition20.Stepwise` in `Computation/Code/Definition` | `Definition20` bounds the damage of all faults together. The printed clauses, one fault at a time, are `Stepwise`; they imply the others |
+| Polynomial codes as computation codes | `polynomialComputationCode` in `Computation/Direct/PolynomialCodes`; `polynomialUnitCode_stepwise` in `Computation/Direct/UnitCode` | `3d + 1` sites, `q ≤ d/4` errors, spread one; the printed clauses for `q = 1` only. The procedures are not the printed ones |
 | Theorem 14 | `theorem14` in `Computation/Concatenation/Threshold` | no code among the hypotheses |
 | Theorem 15 | `theorem15` in `Lattice/Main` | |
 | Lemma 1 | `lemma_one` in `Gadget/Rectangle/FieldGates` | |
@@ -149,9 +162,10 @@ Lemmas 2 to 13 are Lemmas 1 to 12. All names start with `FTQCLean.AharonovBenOr`
 
 ## What is not proved
 
-- That the codes of the paper that correct more than one error are quantum computation codes of
-  spread one (Definitions 17 and 20). For one error this is `PolynomialBase.polynomialUnitCode`,
-  with another correction than the paper's. The paper's simulation by the code itself needs a code
-  that corrects at least two errors per fault; for it `Computation/` uses a concatenated code, whose
-  spread is larger.
+- The printed condition of Definition 17, one fault at a time, for codes of spread one that correct more
+  than one error. `polynomialComputationCode` proves the bound for all faults together, which is
+  what Theorems 12 and 13 use: `docs/paper-gaps/abo08_computation_spread.tex`.
+- That the procedures of the paper for its own codes have spread one. The procedures here are others.
+- Definition 20 for the polynomial codes with more than `d/4` errors, and for the CSS codes of
+  Section 4.
 - The schedule of Section 7.2 as printed. The procedures here have other depths and constants.

@@ -40,13 +40,50 @@ an arbitrary joint channel on its struck outputs in the sense
 of Definition~8. We impose no independence between its old
 and new channel choices.
 
-This interpretation in \texttt{Grows} is sufficient for the two
-inductions from a clean comparison, \texttt{Spread.accumulate}
-and its state version. The inductive hypothesis provides the
+This interpretation in \texttt{Grows} is sufficient for the
+induction in \texttt{StepwiseSpread.spread} below. The inductive
+hypothesis provides the
 old bound for all choices. A pointwise proof that retains a
 suitable old choice for each extension also suffices by
 \texttt{Grows.of\_coupling}. This implication does not assume
 that a joint channel factors.
+
+\section*{Counting all faults at once}
+
+Let \(\rho\) be the output with faults at \(F\) and damaged input, and
+let \(\rho_0\) be the output without faults for the same input. The
+condition \texttt{Spread}, which Definition~20 uses in Lean, is
+\[
+  (f+|F|)\ell\le q\ \text{ and }\ D(N,\rho_0)
+  \ \Longrightarrow\ D(N+|F|\ell,\rho).
+\]
+The insertion step implies it by induction on \(|F|\)
+(\texttt{StepwiseSpread.spread}). All theorems of the library about
+computation codes, in particular Theorems~12 and~13, use only this
+condition, so they hold for the printed Definition~20 as well.
+
+We do not know whether the converse holds. The insertion step
+compares the best bound for all noise on \(F\) with the best bound for
+all noise on \(F\cup\{j\}\). Suppose that every fault of a circuit
+damages at most one site, and that the site depends only on the
+location of the fault. Then \(|F|\) faults damage at most \(|F|\)
+sites, which is the counted condition for \(\ell=1\). If the noise on
+\(F\) alone happens to be harmless, however, the bound for \(F\) is
+zero, and two damaged sites after one more fault would contradict the
+insertion step. A proof must exclude that a fault at \(j\) makes an
+earlier harmless one harmful.
+
+What is proved about the two conditions is the following.
+\begin{itemize}
+\item The polynomial codes with \(3d+1\) sites satisfy Definition~20
+with the counted condition for \(\ell=1\) and every \(q\le d/4\)
+(\texttt{polynomialComputationCode}). The procedures are not those of
+the paper.
+\item For \(q=\ell=1\) they satisfy the printed clauses
+(\texttt{polynomialUnitCode\_stepwise}).
+\item The concatenated codes of \texttt{exists\_code}, with
+\(\ell>1\), satisfy the printed clauses for every number of errors.
+\end{itemize}
 
 \section*{A separating experiment}
 

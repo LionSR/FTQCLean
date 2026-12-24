@@ -170,8 +170,7 @@ theorem reference {D : Device Q A B} {D' : Device Q A B}
     withReference D σ = withReference D' σ := by
   rw [withReference, withReference, ← forward_product, ← forward_product, h]
 
-/-- The old uniform quantifier travels back through the schedule,
-whereas the new adversarial choice travels in the opposite direction. -/
+/-- The spread condition is the same for circuits with the same schedule of fault locations. -/
 theorem transfer_growth (he : u.ideal.map = v.ideal.map) (hk : u.Timed → v.Timed)
     (hrun : ∀ ht : u.Timed,
       let a := schedule u ht
@@ -182,25 +181,15 @@ theorem transfer_growth (he : u.ideal.map = v.ideal.map) (hk : u.Timed → v.Tim
     Spread q ℓ p s E₀ v := by
   obtain ⟨ht, hs⟩ := hs
   obtain ⟨r, hr⟩ := hrun ht
-  let a := schedule u ht
   refine ⟨hk ht, ?_⟩
-  intro b R ρ hρ hρ' σ hσ hσ' base f hf F j hj hq bounds hold d
-  have hx : r j ∉ F.map r := by simpa using hj
-  have hc : (f + (F.map r).card) * ℓ ≤ q - ℓ := by rwa [Finset.card_map]
-  have hw := hs R ρ hρ hρ' σ hσ hσ' f hf (F.map r) (r j) hx hc
-  have hd := (hr (insert j F) (b.operate (b.flags (insert j F)) d).map).mpr ⟨d, rfl⟩
-  rw [Finset.map_insert] at hd
-  obtain ⟨z, hz⟩ := hd
-  change Deviation s (fun b => bounds b + ℓ)
-    (withReference (b.operate (b.flags (insert j F)) d) σ) (withReference v.ideal base)
+  intro b R ρ hρ hρ' σ hσ hσ' base f hf F hq bounds hold d
+  obtain ⟨z, hz⟩ := (hr F (b.operate (b.flags F) d).map).mpr ⟨d, rfl⟩
+  rw [← reference he σ, ← reference he base] at hold
+  have hw := hs R ρ hρ hρ' σ hσ hσ' f hf (F.map r) (by rwa [Finset.card_map]) bounds hold z
+  change Deviation s (fun b => bounds b + F.card * ℓ)
+    (withReference (b.operate (b.flags F) d) σ) (withReference v.ideal base)
   rw [← reference hz σ, ← reference he base]
-  refine hw bounds ?_ z
-  intro i
-  obtain ⟨y, hy⟩ := (hr F (a.operate (a.flags (F.map r)) i).map).mp ⟨i, rfl⟩
-  change Deviation s bounds (withReference (a.operate (a.flags (F.map r)) i) σ)
-    (withReference u.ideal base)
-  rw [← reference hy σ, reference he base]
-  exact hold y
+  rwa [Finset.card_map] at hw
 
 theorem SameSites.growth [Nonempty Q] (h : SameSites u v) (hs : Spread q ℓ p s E₀ u) :
     Spread q ℓ p s E₀ v :=

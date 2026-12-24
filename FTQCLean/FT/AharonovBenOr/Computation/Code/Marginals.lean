@@ -100,6 +100,22 @@ theorem ref_comp (K : Device Q B C) (D : Device Q A B)
 
 variable {u : Script G A B} {p : A → J} {a : B → O} {E : Act Q A X}
 
+/-- The printed spread condition implies the bound for all faults together. -/
+theorem StepwiseSpread.spread [Nonempty Q] (h : StepwiseSpread q ℓ p a E u) :
+    Spread q ℓ p a E u := by
+  obtain ⟨ht, hc⟩ := h
+  refine ⟨ht, ?_⟩
+  intro z R ρ hρ hρ₁ σ hσ hσ₁ base f hf F hb bounds hi e
+  induction F using Finset.induction_on with
+  | empty =>
+    rw [ref_congr (unmarked ht e), card_empty]
+    simpa only [Nat.zero_mul, Nat.add_zero] using hi
+  | @insert j F hj ih =>
+    rw [card_insert_of_notMem hj, ← Nat.add_assoc, Nat.add_mul, one_mul] at hb
+    have hstep := hc R ρ hρ hρ₁ σ hσ hσ₁ f hf F j hj (by omega)
+      (fun b => bounds b + F.card * ℓ) (ih (by omega)) e
+    simpa only [card_insert_of_notMem hj, Nat.add_mul, one_mul, Nat.add_assoc] using hstep
+
 theorem Spread.accumulate_state [Nonempty Q] (h : Spread q ℓ p a E u)
     (ht : u.Timed) {ρ : Act Q (side X R) (side X R)} {σ : Act Q (side A R) (side A R)}
     (hp : ρ.PosSemidef) (htp : ρ.trace = 1) (hs : σ.PosSemidef) (hts : σ.trace = 1)
@@ -111,18 +127,10 @@ theorem Spread.accumulate_state [Nonempty Q] (h : Spread q ℓ p a E u)
     let z := schedule u ht
     Deviation a (fun _ => F.card * ℓ) (withReference (z.operate (z.flags F) e) σ)
       (withReference u.ideal (withReference (KrausFamily.single E) ρ)) := by
-  let z := schedule u ht
   obtain ⟨_, hc⟩ := h
-  dsimp only
-  induction F using Finset.induction_on with
-  | empty =>
-    rw [ref_congr (unmarked ht e), hclean]
-    exact .refl _ _ _
-  | @insert j F hj ih =>
-    rw [card_insert_of_notMem hj, ← Nat.add_assoc, Nat.add_mul, one_mul] at hb
-    have hi := ih (by omega)
-    have hstep := hc R ρ hp htp σ hs hts s hin F j hj (by omega) (fun _ => F.card * ℓ) hi e
-    simpa only [card_insert_of_notMem hj, Nat.add_mul, one_mul] using hstep
+  have hstep := hc R ρ hp htp σ hs hts s hin F hb (fun _ => 0)
+    (by rw [hclean]; exact .refl _ _ _) e
+  simpa only [Nat.zero_add] using hstep
 
 end
 

@@ -86,16 +86,16 @@ theorem Finish.performs (hz : Finish c v r z p W) (hE : Eᴴ * E = 1)
     (reads_clean (V := V) (hz.reads _ (z.ideal_mem i)) (T := w.ideal.op j * E)
       (h _ (ideal_branch w j)))
 
-/-- The spread clause of a procedure that ends with a perfect reading. At most `N` faults and
-damaged input sites per block are counted; `ℓ` bounds the sites of `N` output blocks. -/
-theorem Finish.spread [Nonempty Q] [Fintype J] (hz : Finish c v r z p W) (hs : Splits u w z)
+/-- The printed spread clause of a procedure that ends with a perfect reading. At most `N` faults
+and damaged input sites per block are counted; `ℓ` bounds the sites of `N` output blocks. -/
+theorem Finish.stepwise [Nonempty Q] [Fintype J] (hz : Finish c v r z p W) (hs : Splits u w z)
     (hE : Eᴴ * E = 1) (hV : (W * V)ᴴ * (W * V) = 1) {N ℓ : ℕ}
     (hN : 0 < N) (hl : ∀ D : Finset B, D.card ≤ N → (blockSites p D).card ≤ ℓ) (hl₀ : 0 < ℓ)
     (partIn : A → J) (partOut : F → O)
     (h : ∀ (f n : ℕ) (s : Finset A), f + n ≤ N → s.card ≤ Fintype.card J * f →
       ∀ M, Branch w n M → ∀ T ∈ hurt Q (fun a => decide (a ∈ s)), ∀ i,
         (repeatedRead c v r B).op i * (M * (T * E)) ∈ Submodule.span ℂ {V}) :
-    Spread (N * ℓ) ℓ partIn partOut E u := by
+    StepwiseSpread (N * ℓ) ℓ partIn partOut E u := by
   classical
   obtain ⟨hu, hzt, hi, hs⟩ := hs
   refine ⟨hu, ?_⟩

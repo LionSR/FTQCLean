@@ -103,21 +103,21 @@ structure ParallelHits (u : Script G S S) (w : Script G (grid A S) (grid A S)) :
   hit : ∀ L, Net.Hit w L → ∃ a M, Net.Hit u M ∧ ∀ y : A → Act Q S S,
     L (tensorRows y) = tensorRows fun i => if i = a then M (y i) else u.ideal.adjoint.map (y i)
 
-theorem rename_oneRow (M : Act Q S S) :
-    rename (Panel.oneRow S) (Panel.oneRow S) M = tensorRows fun _ : one => M := by
+theorem rename_oneRow (M : Act Q C F) :
+    rename (Panel.oneRow C) (Panel.oneRow F) M = tensorRows fun _ : one => M := by
   ext x y
   exact (Fintype.prod_unique fun _ : Unit =>
     M (fun f => x ((), f)) fun f => y ((), f)).symm
 
-theorem rename_splitGrid (y : A → Act Q S S) (z : B → Act Q S S) :
-    rename (splitGrid A B S) (splitGrid A B S) (beside (tensorRows y) (tensorRows z)) =
+theorem rename_splitGrid (y : A → Act Q C F) (z : B → Act Q C F) :
+    rename (splitGrid A B C) (splitGrid A B F) (beside (tensorRows y) (tensorRows z)) =
       tensorRows (A := side A B) (Sum.elim y z) := by
   ext x x'
-  exact (Fintype.prod_sum_type fun c : A ⊕ B => (Sum.elim y z : A ⊕ B → Act Q S S) c
+  exact (Fintype.prod_sum_type fun c : A ⊕ B => (Sum.elim y z : A ⊕ B → Act Q C F) c
     (fun f => x (c, f)) fun f => x' (c, f)).symm
 
-theorem rename_gridMove (e : B ≃ A) (y : A → Act Q S S) :
-    rename (gridMove S e) (gridMove S e) (tensorRows y) = tensorRows fun b => y (e b) := by
+theorem rename_gridMove (e : B ≃ A) (y : A → Act Q C F) :
+    rename (gridMove C e) (gridMove F e) (tensorRows y) = tensorRows fun b => y (e b) := by
   ext x x'
   change ∏ a, y a (fun f => x (e.symm a, f)) (fun f => x' (e.symm a, f)) = _
   refine (Fintype.prod_equiv e _ _ fun b => ?_).symm

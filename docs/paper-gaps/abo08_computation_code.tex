@@ -82,9 +82,13 @@ encoded letters, preparation of the logical zero and decoding to
 the computational repetition isometry.
 \item \texttt{Deviation} tests equal marginals on the complement
 as in Definition 15, retaining a reference system.
-\texttt{Spread} uses actual layer faults and the printed condition
-\((f+|F|)\ell\le q-\ell\) of Definition 17. It compares blockwise
-bounds before and after a new occupied location is struck.
+\texttt{StepwiseSpread} uses actual layer faults and the printed
+condition \((f+|F|)\ell\le q-\ell\) of Definition 17. It compares
+blockwise bounds before and after a new occupied location is struck.
+Definition 20 is stated in Lean with the weaker condition
+\texttt{Spread}, which counts all faults at once; the clauses with
+the printed condition are \texttt{Definition20.Stepwise}. The note on
+spread compares the two.
 The premise of \texttt{Grows} is a uniform bound over noise
 choices on the old path. Its conclusion allows arbitrary noise
 choices on the new path. Both permit a joint channel at each

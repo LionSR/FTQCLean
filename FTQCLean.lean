@@ -305,7 +305,9 @@ import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.OneLevel
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.PolynomialCode
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.PrimeExchange
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Base.PrimeLetters
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.BlockCircuits
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.BrokenInput
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.CircuitRows
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Cone
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.CorrectedStep
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Correlations
@@ -320,6 +322,9 @@ import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.ManyFaultsReadout
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.ParallelBranches
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Registers
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.SharedNoise
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.ShieldedCircuit
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.ShieldedCode
+import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.SiteEncoding
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.SparseFaults
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.Split
 import FTQCLean.FT.AharonovBenOr.Computation.Concatenation.SpreadOfSteps
@@ -336,8 +341,10 @@ import FTQCLean.FT.AharonovBenOr.Computation.Digits.Threshold
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.Decoder
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.Expectation
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.Feed
+import FTQCLean.FT.AharonovBenOr.Computation.Direct.LoadLetter
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.OneFault
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.Pass
+import FTQCLean.FT.AharonovBenOr.Computation.Direct.PolynomialCodes
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.Programs
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.Restore
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.Sources

@@ -90,19 +90,20 @@ theorem gateway_performs [Nonempty Q] [Nonempty A] {u : Script G A A} {V : Act Q
   refine L.gateFront_branch hu (pow_pos two_pos _) (N := 0) (pow_pos two_pos _) hM
     (Submodule.subset_span ⟨∅, Nat.zero_le _, 1, one_hurt _, (Matrix.one_mul _).symm⟩) i
 
-theorem gateway_spread [Nonempty Q] (hA : Nontrivial A) {u : Script G A A} (ht : u.Timed)
+theorem gateway_stepwise [Nonempty Q] (hA : Nontrivial A) {u : Script G A A} (ht : u.Timed)
     {V : Act Q A A} (hu : letI := hA.to_nonempty; Acts u (fun _ => false) 1 V)
     (hV : Vᴴ * V = 1) (hN : 0 < N) (hNt : N < 2 ^ (t + 1))
     (hNr : Fintype.card A * N < 2 ^ (r + 1)) :
     letI := hA.to_nonempty
-    Spread (N * spreadSize S N t) (spreadSize S N t) (blocksOf A (region S (t + 1) (block S r)))
+    StepwiseSpread (N * spreadSize S N t) (spreadSize S N t)
+      (blocksOf A (region S (t + 1) (block S r)))
       (blocksOf A (region S (t + 1) (block S r))) ((c.tower (t + 1) r).columns A)
       (rectangle (L.towerRecovery t r) (L.gateway t r u) hA) := by
   let := hA.to_nonempty
   have hz := L.gateBack_finish t r A
   have hs := (splits_two (L.gateFront_timed t r ht) (L.gateBack_timed t r A)).before
     (parallel_timed (L.towerRecovery_timed t r) A)
-  refine hz.spread (V := c.deep (r + 1) A * V) hs (Code.columns_gram _ _) ?_ hN ?_
+  refine hz.stepwise (V := c.deep (r + 1) A * V) hs (Code.columns_gram _ _) ?_ hN ?_
     (spreadSize_pos hN) _ _ ?_
   · rw [gate_word]
     exact gate_gram hV t r
@@ -162,13 +163,13 @@ theorem towerPrepare_performs [Nonempty Q] {u : Script G start one} {V : Act Q o
     (by rw [Matrix.mul_one, Matrix.conjTranspose_one]) (prepare_gram hV t r) fun M hM i => ?_
   exact L.prepareFront_branch hu (pow_pos two_pos _) hM 1 i
 
-theorem towerPrepare_spread [Nonempty Q] {u : Script G start one} (ht : u.Timed)
+theorem towerPrepare_stepwise [Nonempty Q] {u : Script G start one} (ht : u.Timed)
     {V : Act Q one start} (hu : Acts u (fun _ => false) 1 V) (hV : Vᴴ * V = 1) (hN : 0 < N)
     (hNt : N < 2 ^ (t + 1)) (partIn : start → Unit)
     (partOut : region S (t + 1) (block S r) → Unit) :
-    Spread (N * spreadSize S N t) (spreadSize S N t) partIn partOut
+    StepwiseSpread (N * spreadSize S N t) (spreadSize S N t) partIn partOut
       (1 : Act Q start start) (L.towerPrepare t r u) := by
-  refine (L.repair_finish t (block S r)).spread
+  refine (L.repair_finish t (block S r)).stepwise
     (splits_two (L.prepareFront_timed t r ht) (repair_timed L.schedule L.timed t _))
     (by rw [Matrix.mul_one, Matrix.conjTranspose_one]) (prepare_gram hV t r) hN
     (root_bound (t := t)) (spreadSize_pos hN) partIn partOut fun f n s hf hs M hM T hT i => ?_
@@ -214,13 +215,13 @@ theorem towerDecode_performs [Nonempty Q] {d : Script G S S}
     (one_hurt _) i
   rwa [Matrix.one_mul] at h
 
-theorem towerDecode_spread [Nonempty Q] {d : Script G S S} (ht : d.Timed)
+theorem towerDecode_stepwise [Nonempty Q] {d : Script G S S} (ht : d.Timed)
     (hd : Performs d c.embed (Code.repeat Q S)) (hN : 0 < N) (hNt : N < 2 ^ (t + 1))
     (hNr : N < 2 ^ (r + 1)) (partOut : region S (t + 1) (block S r) → Unit) :
-    Spread (N * spreadSize S N t) (spreadSize S N t)
+    StepwiseSpread (N * spreadSize S N t) (spreadSize S N t)
       (oneBlock (region S (t + 1) (block S r))) partOut (c.tower (t + 1) r).embed
       (L.towerDecode d t r) := by
-  refine (L.decodeBack_finish hd t r).spread (V := fan Q (root S (r + 1) one))
+  refine (L.decodeBack_finish hd t r).stepwise (V := fan Q (root S (r + 1) one))
     (splits_two (L.decodeFront_timed ht t r)
       (L.decodeBack_timed ht t r))
     (Code.gram _) ?_ hN (root_bound (t := t)) (spreadSize_pos hN) _ partOut
@@ -231,6 +232,11 @@ theorem towerDecode_spread [Nonempty Q] {d : Script G S S} (ht : d.Timed)
   exact L.decodeFront_branch hd (by omega) (s := s) (by omega) hM hT i
 
 /-! ### Definition 20 -/
+
+theorem blank_gram (W : SetUp Q) : (loadWord (A := one) (Q := Q) fun _ => W.blank)ᴴ *
+    loadWord (A := one) (Q := Q) (fun _ => W.blank) = 1 := by
+  have h := loadWord_tp (A := one) (Q := Q) fun _ => W.blank
+  rwa [KrausFamily.isTP_iff_effect_eq_one, KrausFamily.effect_single] at h
 
 /-- The concatenated code is a quantum computation code: Definition 20 of Aharonov and Ben-Or.
 The hypotheses are the one-level data. The code corrects `N` spreads, for every `N`, once the
@@ -251,10 +257,6 @@ def towerCode [Nonempty Q] {G : Alphabet Q} {W : SetUp Q} (L : Level G.clocked c
     (Nat.one_lt_pow (Nat.succ_ne_zero t) c.longer).trans_le (Nat.le_mul_of_pos_left _ hN)
   have hNr' : N < 2 ^ (r + 1) :=
     (Nat.le_mul_of_pos_left N Fintype.card_pos).trans_lt hNr
-  have hb : (loadWord (A := one) (Q := Q) fun _ => W.blank)ᴴ *
-      loadWord (A := one) (Q := Q) (fun _ => W.blank) = 1 := by
-    have h := loadWord_tp (A := one) (Q := Q) fun _ => W.blank
-    rwa [KrausFamily.isTP_iff_effect_eq_one, KrausFamily.effect_single] at h
   { code := c.tower (t + 1) r
     positive := spreadSize_pos hN
     universal := hW
@@ -264,18 +266,39 @@ def towerCode [Nonempty Q] {G : Alphabet Q} {W : SetUp Q} (L : Level G.clocked c
     corrects := L.towerRecovery_corrects hq
     range := L.towerRecovery_range
     prepare := L.towerPrepare t r fresh
-    zero := L.towerPrepare_performs hf'.acts hb t r
-    prepareSpread := L.towerPrepare_spread hf hf'.acts hb hN hNt _ _
+    zero := L.towerPrepare_performs hf'.acts (blank_gram W) t r
+    prepareSpread := (L.towerPrepare_stepwise hf hf'.acts (blank_gram W) hN hNt _ _).spread
     decode := L.towerDecode d t r
     copies := L.towerDecode_performs hd' t r
-    readSpread := L.towerDecode_spread hd hd' hN hNt hNr' _
+    readSpread := (L.towerDecode_stepwise hd hd' hN hNt hNr' _).spread
     procedure := fun g => L.gateway t r (play g)
     timed := fun g => L.gateway_timed t r (hp g)
     realizes := fun g => L.gateway_performs (hp' g).acts (hg g) t r
     repairSpread := fun h => absurd h h1.ne'
     gateSpread := fun h => absurd h h1.ne'
     rectangleSpread := fun _ g =>
-      L.gateway_spread hW.fan_in (hp g) (hp' g).acts (hg g) hN hNt hNr }
+      (L.gateway_stepwise hW.fan_in (hp g) (hp' g).acts (hg g) hN hNt hNr).spread }
+
+/-- The concatenated code satisfies the spread clauses of Definition 20 as printed. -/
+theorem towerCode_stepwise [Nonempty Q] {G : Alphabet Q} {W : SetUp Q} (L : Level G.clocked c m)
+    (hW : W.Valid) (hG : Letters G W) {fresh : Script G.clocked start one} (hf : fresh.Timed)
+    (hf' : Performs fresh (1 : Act Q start start) (loadWord (A := one) fun _ => W.blank))
+    {d : Script G.clocked S S} (hd : d.Timed) (hd' : Performs d c.embed (Code.repeat Q S))
+    {play : W.letters → Script G.clocked W.arity W.arity} (hp : ∀ g, (play g).Timed)
+    (hp' : ∀ g, Performs (play g) (1 : Act Q W.arity W.arity) g.val.val)
+    (hN : 0 < N) (hNt : N < 2 ^ (t + 1)) (hNr : Fintype.card W.arity * N < 2 ^ (r + 1))
+    (hq : N * spreadSize S N t < 2 ^ (r + 1)) :
+    (L.towerCode hW hG hf hf' hd hd' hp hp' hN hNt hNr hq).Stepwise :=
+  let _ : Nonempty W.arity := hW.fan_in.to_nonempty
+  have h1 : 1 < spreadSize S N t :=
+    (Nat.one_lt_pow (Nat.succ_ne_zero t) c.longer).trans_le (Nat.le_mul_of_pos_left _ hN)
+  { prepare := L.towerPrepare_stepwise hf hf'.acts (blank_gram W) hN hNt _ _
+    read := L.towerDecode_stepwise hd hd' hN hNt
+      ((Nat.le_mul_of_pos_left N Fintype.card_pos).trans_lt hNr) _
+    repair := fun h => absurd h h1.ne'
+    gate := fun h => absurd h h1.ne'
+    rectangle := fun _ g => L.gateway_stepwise hW.fan_in (hp g) (hp' g).acts
+      (Matrix.mem_unitaryGroup_iff'.mp g.val.property) hN hNt hNr }
 
 end Level
 

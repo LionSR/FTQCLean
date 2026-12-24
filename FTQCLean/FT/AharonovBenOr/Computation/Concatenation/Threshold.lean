@@ -69,7 +69,7 @@ theorem theorem14 {Y : SetUp T} (hw : Y.Valid) :
           (Fintype.card z.outputs : ℝ) ≤ n * C.output.cost v ε ∧
           (∃ r, V.Reads r z) ∧
           Launch.Physical z u μ ε := by
-  obtain ⟨_, _, _, ⟨h⟩⟩ := PolynomialBase.Thirteen.exists_code two_pos
+  obtain ⟨_, _, _, h, _⟩ := PolynomialBase.Thirteen.exists_code two_pos
   exact h.theorem14_selected_dimensions PolynomialBase.letters_finite le_rfl hw
 
 /-- Theorem 14 of Aharonov and Ben-Or with polynomial-time compilation, for gate sets whose
@@ -92,7 +92,7 @@ theorem theorem14_programs {Y : SetUp T} (hw : Y.Valid) :
           (p.size : ℝ) ≤ v * C.program.size.cost v ε ∧
           (p.inputs : ℝ) ≤ n * C.input.cost v ε ∧
           (p.outputs : ℝ) ≤ n * C.output.cost v ε := by
-  obtain ⟨_, _, _, ⟨h⟩⟩ := PolynomialBase.Thirteen.exists_code two_pos
+  obtain ⟨_, _, _, h, _⟩ := PolynomialBase.Thirteen.exists_code two_pos
   exact h.theorem14_selected_programs PolynomialBase.letters_finite le_rfl
     PolynomialBase.letters_algebraic.poly hw
 

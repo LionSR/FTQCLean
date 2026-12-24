@@ -45,12 +45,12 @@ theorem eq_of_outside {ρ σ : Act Q (side A R) (side A R)}
   simp only [outside, Fintype.sum_unique] at this
   rwa [Subsingleton.elim d default, Subsingleton.elim d' default]
 
-/-- The spread condition for `q = ℓ = 1`, from the runs with exactly one faulty gate. -/
+/-- The printed spread condition for `q = ℓ = 1`, from the runs with exactly one faulty gate. -/
 theorem spread_of_hits [Nonempty Q] {u : Script G A B} (ht : u.Timed) {E : Act Q A X}
     {V : Act Q B X} (hu : Performs u E V) (p : A → J) (s : B → O)
     (h : ∀ L, Net.Hit u L → ∃ t : Finset B, Limited s 1 t ∧
       ∀ M ∈ seenBy Q (fun b => b ∉ t), Eᴴ * L M * E = Vᴴ * M * V) :
-    Spread 1 1 p s E u := by
+    StepwiseSpread 1 1 p s E u := by
   classical
   refine ⟨ht, ?_⟩
   intro z R ρ _ _ σ _ _ base f hdev F j hj hb bounds _ d
