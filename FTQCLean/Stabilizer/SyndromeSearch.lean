@@ -115,67 +115,68 @@ theorem not_reach_of_search : ∀ {L : List (ℕ × ℕ)} {k s : ℕ} {C : List 
         · exact absurd (Nat.eq_of_beq_eq_true h1) (Nat.succ_ne_zero _)
         · exact not_reach_of_search h1 hV2 c hcC h
 
+/-- Splitting off the first qubit: the code of the rest is the code of a vector one shorter. -/
+theorem code_split {n : ℕ} (ε : (Fin (n + 1) → F2) → ℕ) (hε : ∀ u v, ε (u + v) = ε u ^^^ ε v)
+    (u : Fin (n + 1) → F2) :
+    ε u = (if u 0 = 0 then 0 else ε (Pi.single 0 1)) ^^^ ε (Fin.cons 0 fun i => u i.succ) ∧
+      (∀ u v : Fin n → F2, ε (Fin.cons 0 (u + v)) = ε (Fin.cons 0 u) ^^^ ε (Fin.cons 0 v)) ∧
+      (∀ i : Fin n, ε (Fin.cons 0 (Pi.single i 1)) = ε (Pi.single i.succ 1)) := by
+  have hε0 : ε 0 = 0 := by
+    have h := hε 0 0
+    rw [add_zero] at h
+    have : ε 0 ^^^ ε 0 = 0 := Nat.xor_self _
+    omega
+  have hcadd : ∀ u v : Fin n → F2, (Fin.cons 0 (u + v) : Fin (n + 1) → F2) =
+      Fin.cons 0 u + Fin.cons 0 v := fun u v => by
+    funext i
+    refine Fin.cases ?_ (fun j => ?_) i <;> simp
+  have hcsingle : ∀ i : Fin n, (Fin.cons 0 (Pi.single i 1) : Fin (n + 1) → F2) =
+      Pi.single i.succ 1 := fun i => by
+    funext j
+    refine Fin.cases ?_ (fun j => ?_) j
+    · simp [(Fin.succ_ne_zero i).symm]
+    · simp [Pi.single_apply, Fin.succ_inj]
+  have hsplit : u = Fin.cons (u 0) 0 + Fin.cons 0 (fun i => u i.succ) := by
+    funext i
+    refine Fin.cases ?_ (fun j => ?_) i <;> simp
+  refine ⟨?_, fun u v => by rw [hcadd, hε], fun i => by rw [hcsingle]⟩
+  conv_lhs => rw [hsplit, hε]
+  congr 1
+  rcases F2.eq_zero_or_eq_one (u 0) with h | h
+  · have hz : (Fin.cons 0 0 : Fin (n + 1) → F2) = 0 := by
+      funext i
+      refine Fin.cases ?_ (fun j => ?_) i <;> simp
+    rw [h, ite_eq_left rfl, hz, hε0]
+  · have hs : (Fin.cons 1 0 : Fin (n + 1) → F2) = Pi.single 0 1 := by
+      funext i
+      refine Fin.cases ?_ (fun j => ?_) i
+      · simp
+      · simp [Fin.succ_ne_zero]
+    rw [h, ite_eq_right one_ne_zero, hs]
+
 /-- The codes of the vectors of weight at most `k` are reached from `s` along the list of the
 qubits. -/
 theorem reach_code : ∀ {n : ℕ} (g : Fin n → ℕ × ℕ) (ε : (Fin n → F2) → ℕ),
     (∀ u v, ε (u + v) = ε u ^^^ ε v) → (∀ i, ε (Pi.single i 1) = (g i).2) →
     ∀ (u : Fin n → F2) (k s : ℕ), hammingNorm u ≤ k → Reach (List.ofFn g) k s (s ^^^ ε u)
   | 0, g, ε, hε, _, u, k, s, _ => by
-    have hε0 : ε 0 = 0 := by
-      have h := hε 0 0
-      rw [add_zero] at h
-      have : ε 0 ^^^ ε 0 = 0 := Nat.xor_self _
-      omega
-    rw [Subsingleton.elim u 0, hε0, Nat.xor_zero, List.ofFn_zero]
+    have h : ε 0 = ε 0 ^^^ ε 0 := by simpa using hε 0 0
+    rw [Subsingleton.elim u 0, h, Nat.xor_self, Nat.xor_zero, List.ofFn_zero]
     exact Reach.nil k s
   | n + 1, g, ε, hε, hg, u, k, s, hu => by
-    have hε0 : ε 0 = 0 := by
-      have h := hε 0 0
-      rw [add_zero] at h
-      have : ε 0 ^^^ ε 0 = 0 := Nat.xor_self _
-      omega
-    have hcadd : ∀ u v : Fin n → F2, (Fin.cons 0 (u + v) : Fin (n + 1) → F2) =
-        Fin.cons 0 u + Fin.cons 0 v := fun u v => by
-      funext i
-      refine Fin.cases ?_ (fun j => ?_) i <;> simp
-    have hcsingle : ∀ i : Fin n, (Fin.cons 0 (Pi.single i 1) : Fin (n + 1) → F2) =
-        Pi.single i.succ 1 := fun i => by
-      funext j
-      refine Fin.cases ?_ (fun j => ?_) j
-      · simp [(Fin.succ_ne_zero i).symm]
-      · simp [Pi.single_apply, Fin.succ_inj]
-    set ε' : (Fin n → F2) → ℕ := fun v => ε (Fin.cons 0 v) with hε'
-    have hε'a : ∀ u v, ε' (u + v) = ε' u ^^^ ε' v := fun u v => by
-      simp only [hε', hcadd, hε]
-    have hε'g : ∀ i, ε' (Pi.single i 1) = (g i.succ).2 := fun i => by
-      simp only [hε', hcsingle, hg]
-    have hsplit : u = Fin.cons (u 0) 0 + Fin.cons 0 (fun i => u i.succ) := by
-      funext i
-      refine Fin.cases ?_ (fun j => ?_) i <;> simp
-    have hu' := hu
-    rw [hammingNorm_fin_succ] at hu'
-    have hfirst : ε (Fin.cons (u 0) 0) = if u 0 = 0 then 0 else (g 0).2 := by
-      rcases F2.eq_zero_or_eq_one (u 0) with h | h
-      · have hz : (Fin.cons 0 0 : Fin (n + 1) → F2) = 0 := by
-          funext i
-          refine Fin.cases ?_ (fun j => ?_) i <;> simp
-        rw [h, ite_eq_left rfl, hz, hε0]
-      · have hs : (Fin.cons 1 0 : Fin (n + 1) → F2) = Pi.single 0 1 := by
-          funext i
-          refine Fin.cases ?_ (fun j => ?_) i
-          · simp
-          · simp [Fin.succ_ne_zero]
-        rw [h, ite_eq_right one_ne_zero, hs, hg]
-    rw [hsplit, hε, hfirst, List.ofFn_succ]
-    have hrest := reach_code (fun i => g i.succ) ε' hε'a hε'g (fun i => u i.succ)
+    obtain ⟨hsplit, hεa, hεg⟩ := code_split ε hε u
+    have hrest := reach_code (fun i => g i.succ) (fun v => ε (Fin.cons 0 v)) hεa
+      (fun i => (hεg i).trans (hg _)) fun i => u i.succ
+    rw [hammingNorm_fin_succ] at hu
+    rw [hsplit, List.ofFn_succ]
     by_cases h0 : u 0 = 0
-    · rw [ite_eq_left h0, Nat.zero_xor]
-      exact Reach.skip _ (hrest k s (by rw [ite_eq_left h0] at hu'; omega))
-    · rw [ite_eq_right h0] at hu' ⊢
+    · rw [ite_eq_left h0] at hu ⊢
+      rw [Nat.zero_xor]
+      exact Reach.skip _ (hrest k s (by omega))
+    · rw [ite_eq_right h0] at hu ⊢
       obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
-      refine Reach.take _ ?_
-      rw [← Nat.xor_assoc]
-      exact hrest k' _ (by omega)
+      rw [hg, ← Nat.xor_assoc]
+      exact Reach.take _ (hrest k' _ (by omega))
 
 /-- **No vector of weight at most `k` has its code in `C`**, from a search. -/
 theorem code_notMem_of_search {n : ℕ} {ε : (Fin n → F2) → ℕ}
@@ -512,53 +513,21 @@ theorem reachNZ_code : ∀ {n : ℕ} (g : Fin n → ℕ × ℕ) (ε : (Fin n →
       ReachNZ (List.ofFn g) k s (s ^^^ ε u)
   | 0, _, _, _, _, u, _, _, hu0, _ => absurd (Subsingleton.elim u 0) hu0
   | n + 1, g, ε, hε, hg, u, k, s, hu0, hu => by
-    have hε0 : ε 0 = 0 := by
-      have h := hε 0 0
-      rw [add_zero] at h
-      have : ε 0 ^^^ ε 0 = 0 := Nat.xor_self _
-      omega
-    have hcadd : ∀ u v : Fin n → F2, (Fin.cons 0 (u + v) : Fin (n + 1) → F2) =
-        Fin.cons 0 u + Fin.cons 0 v := fun u v => by
-      funext i
-      refine Fin.cases ?_ (fun j => ?_) i <;> simp
-    have hcsingle : ∀ i : Fin n, (Fin.cons 0 (Pi.single i 1) : Fin (n + 1) → F2) =
-        Pi.single i.succ 1 := fun i => by
-      funext j
-      refine Fin.cases ?_ (fun j => ?_) j
-      · simp [(Fin.succ_ne_zero i).symm]
-      · simp [Pi.single_apply, Fin.succ_inj]
-    set ε' : (Fin n → F2) → ℕ := fun v => ε (Fin.cons 0 v) with hε'
-    have hε'a : ∀ u v, ε' (u + v) = ε' u ^^^ ε' v := fun u v => by
-      simp only [hε', hcadd, hε]
-    have hε'g : ∀ i, ε' (Pi.single i 1) = (g i.succ).2 := fun i => by
-      simp only [hε', hcsingle, hg]
-    have hsplit : u = Fin.cons (u 0) 0 + Fin.cons 0 (fun i => u i.succ) := by
-      funext i
-      refine Fin.cases ?_ (fun j => ?_) i <;> simp
-    have hu' := hu
-    rw [hammingNorm_fin_succ] at hu'
-    rw [List.ofFn_succ]
+    obtain ⟨hsplit, hεa, hεg⟩ := code_split ε hε u
+    rw [hammingNorm_fin_succ] at hu
+    rw [hsplit, List.ofFn_succ]
     by_cases h0 : u 0 = 0
-    · have hz : (Fin.cons 0 0 : Fin (n + 1) → F2) = 0 := by
-        funext i
-        refine Fin.cases ?_ (fun j => ?_) i <;> simp
-      have htail : (fun i : Fin n => u i.succ) ≠ 0 := fun h => hu0 (by
-        rw [hsplit, h0, h, hz, zero_add])
-      rw [hsplit, hε, h0, hz, hε0, Nat.zero_xor]
-      exact ReachNZ.skip _ (reachNZ_code (fun i => g i.succ) ε' hε'a hε'g _ k s htail
-        (by rw [ite_eq_left h0] at hu'; omega))
-    · have h1 : u 0 = 1 := F2.eq_one_of_ne_zero h0
-      have hs : (Fin.cons 1 0 : Fin (n + 1) → F2) = Pi.single 0 1 := by
-        funext i
-        refine Fin.cases ?_ (fun j => ?_) i
-        · simp
-        · simp [Fin.succ_ne_zero]
-      rw [ite_eq_right h0] at hu'
+    · have htail : (fun i : Fin n => u i.succ) ≠ 0 := fun h =>
+        hu0 (funext fun i => Fin.cases h0 (congrFun h) i)
+      rw [ite_eq_left h0] at hu ⊢
+      rw [Nat.zero_xor]
+      exact ReachNZ.skip _ (reachNZ_code (fun i => g i.succ) (fun v => ε (Fin.cons 0 v)) hεa
+        (fun i => (hεg i).trans (hg _)) _ k s htail (by omega))
+    · rw [ite_eq_right h0] at hu ⊢
       obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
-      rw [hsplit, hε, h1, hs, hg]
-      refine ReachNZ.take _ ?_
-      rw [← Nat.xor_assoc]
-      exact reach_code (fun i => g i.succ) ε' hε'a hε'g _ k' _ (by omega)
+      rw [hg, ← Nat.xor_assoc]
+      exact ReachNZ.take _ (reach_code (fun i => g i.succ) (fun v => ε (Fin.cons 0 v)) hεa
+        (fun i => (hεg i).trans (hg _)) _ k' _ (by omega))
 
 /-- **No nonzero vector of weight at most `k` has code zero**, from a search. -/
 theorem lt_hammingNorm_of_searchNZ {n : ℕ} {ε : (Fin n → F2) → ℕ}
@@ -641,45 +610,6 @@ theorem not_reach_of_searchG {b w F : ℕ} {bad : ℕ → Bool} (hF : F < 2 ^ b)
         rcases h1 with h1 | h1
         · exact absurd (Nat.eq_of_beq_eq_true h1) (Nat.succ_ne_zero _)
         · exact not_reach_of_searchG hF h1 hV2 hP' hb hc h
-
-/-- Splitting off the first qubit: the code of the rest is the code of a vector one shorter. -/
-theorem code_split {n : ℕ} (ε : (Fin (n + 1) → F2) → ℕ) (hε : ∀ u v, ε (u + v) = ε u ^^^ ε v)
-    (u : Fin (n + 1) → F2) :
-    ε u = (if u 0 = 0 then 0 else ε (Pi.single 0 1)) ^^^ ε (Fin.cons 0 fun i => u i.succ) ∧
-      (∀ u v : Fin n → F2, ε (Fin.cons 0 (u + v)) = ε (Fin.cons 0 u) ^^^ ε (Fin.cons 0 v)) ∧
-      (∀ i : Fin n, ε (Fin.cons 0 (Pi.single i 1)) = ε (Pi.single i.succ 1)) := by
-  have hε0 : ε 0 = 0 := by
-    have h := hε 0 0
-    rw [add_zero] at h
-    have : ε 0 ^^^ ε 0 = 0 := Nat.xor_self _
-    omega
-  have hcadd : ∀ u v : Fin n → F2, (Fin.cons 0 (u + v) : Fin (n + 1) → F2) =
-      Fin.cons 0 u + Fin.cons 0 v := fun u v => by
-    funext i
-    refine Fin.cases ?_ (fun j => ?_) i <;> simp
-  have hcsingle : ∀ i : Fin n, (Fin.cons 0 (Pi.single i 1) : Fin (n + 1) → F2) =
-      Pi.single i.succ 1 := fun i => by
-    funext j
-    refine Fin.cases ?_ (fun j => ?_) j
-    · simp [(Fin.succ_ne_zero i).symm]
-    · simp [Pi.single_apply, Fin.succ_inj]
-  have hsplit : u = Fin.cons (u 0) 0 + Fin.cons 0 (fun i => u i.succ) := by
-    funext i
-    refine Fin.cases ?_ (fun j => ?_) i <;> simp
-  refine ⟨?_, fun u v => by rw [hcadd, hε], fun i => by rw [hcsingle]⟩
-  conv_lhs => rw [hsplit, hε]
-  congr 1
-  rcases F2.eq_zero_or_eq_one (u 0) with h | h
-  · have hz : (Fin.cons 0 0 : Fin (n + 1) → F2) = 0 := by
-      funext i
-      refine Fin.cases ?_ (fun j => ?_) i <;> simp
-    rw [h, ite_eq_left rfl, hz, hε0]
-  · have hs : (Fin.cons 1 0 : Fin (n + 1) → F2) = Pi.single 0 1 := by
-      funext i
-      refine Fin.cases ?_ (fun j => ?_) i
-      · simp
-      · simp [Fin.succ_ne_zero]
-    rw [h, ite_eq_right one_ne_zero, hs]
 
 /-- **No vector with a first or second qubit has a code with `bad` and no bit of `F`**, from
 the searches after these two qubits. -/
