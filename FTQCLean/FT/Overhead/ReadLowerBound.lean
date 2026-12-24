@@ -8,6 +8,21 @@ import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 /-!
 # Noisy quantum computation needs `Ω(s log s)` gates
+
+Two consequences of the inequality `NoisyReads.sum_val_le`, for quantum protocols whose gates read
+the classical input through noise.
+
+* `card_mul_log_le`. If the reads are the same on every path, as in a circuit, a function whose
+  value at `x` changes on each of `b` disjoint blocks of inputs needs of order `b * log b` reads.
+  With blocks of one bit, `b` is the sensitivity `s`. For classical circuits of noisy gates this is
+  the theorem of P. Gács and A. Gál (IEEE Trans. Inform. Theory 40, 1994), and for nonadaptive noisy
+  queries that of R. Reischuk and B. Schmeltz (FOCS 1991).
+* `influence_mul_log_le`. If the reads may depend on earlier outcomes, the mean number of reads on a
+  uniformly random input is at least of order `I * log I`, where `I` is the total influence. For
+  classical noisy queries this is arXiv:2606.11448. The sensitivity cannot take the place of `I`:
+  the function `OR` has `s = n` and needs only `O(n)` adaptive noisy queries.
+
+The error may be any constant `δ < 1/2`. The constants depend on the noise through `log (k / η)`.
 -/
 
 open Matrix Finset
@@ -396,7 +411,8 @@ variable [Fintype ι] {η δ : ℝ} {k : ℕ}
 def flip (x : ι → Bool) (i : ι) : ι → Bool := Function.update x i (!x i)
 
 /-- The bits to which `f` is sensitive at `x`. -/
-def sens (f : (ι → Bool) → Bool) (x : ι → Bool) : Finset ι := univ.filter fun i => f (flip x i) ≠ f x
+def sens (f : (ι → Bool) → Bool) (x : ι → Bool) : Finset ι :=
+  univ.filter fun i => f (flip x i) ≠ f x
 
 omit [Fintype ι] in
 theorem flip_flip (x : ι → Bool) (i : ι) : flip (flip x i) i = x := by
@@ -446,7 +462,7 @@ theorem two_mul_sq_mul_card_le (hη : 0 < η) (hη1 : η ≤ 1) (hk : 0 < k) (h�
   have hθ0 : 0 < θ := by positivity
   have key := sum_val_le (κ := {i // i ∈ sens f x}) (θ := θ) (u := fun _ => 1 / s)
     (m := fun _ => m) hε0 hε1 (by rw [hε, mul_div_cancel₀ _ hk'.ne']) hθ0
-    (x := x) (y := fun c => flip x c) (B := fun c => {c.1})
+    (x := x) (y := fun c => flip x c) (B := fun c => {c.val})
     (fun c i hi => Function.update_of_ne (by simpa using hi) _ _)
     (fun c d hcd => disjoint_singleton.2 fun h => hcd (Subtype.ext h)) hP hρ
     (fun c => by positivity)
@@ -464,12 +480,12 @@ theorem two_mul_sq_mul_card_le (hη : 0 < η) (hη1 : η ≤ 1) (hk : 0 < k) (h�
   have hz : -1 ≤ 2 * θ - 1 / 2 := by linarith
   have hx0 : P.accept x ρ ≤ δ := by simpa [h0] using hf x
   have hval : ∀ c : {i // i ∈ sens f x}, 1 - δ + (2 * θ - 1 / 2) - (2 * θ + 1 / 2) *
-      (P.hits (fun I => if Disjoint I {c.1} then 0 else 1) (flip x c) ρ / (m + 1)) ≤
-      P.val (2 * θ - 1 / 2) (flip x c) {c.1} m ρ := by
+      (P.hits (fun I => if Disjoint I {c.val} then 0 else 1) (flip x c) ρ / (m + 1)) ≤
+      P.val (2 * θ - 1 / 2) (flip x c) {c.val} m ρ := by
     intro c
-    have h2 := Protocol.le_val hz {c.1} hP (flip x c) m hρ
+    have h2 := Protocol.le_val hz {c.val} hP (flip x c) m hρ
     have h3 : f (flip x c) = true := by
-      have := (mem_filter.1 c.2).2
+      have := (mem_filter.1 c.property).2
       rw [h0] at this
       simpa using this
     have h4 : 1 - δ ≤ P.accept (flip x c) ρ := by simpa [h3] using hf (flip x c)
@@ -483,12 +499,12 @@ theorem two_mul_sq_mul_card_le (hη : 0 < η) (hη1 : η ≤ 1) (hk : 0 < k) (h�
   simp only [mul_sub] at h6
   rw [sum_sub_distrib, ← sum_mul, h1, one_mul] at h6
   have h7 : ∑ c : {i // i ∈ sens f x}, 1 / s * ((2 * θ + 1 / 2) *
-      (P.hits (fun I => if Disjoint I {c.1} then 0 else 1) (flip x c) ρ / (m + 1))) ≤
+      (P.hits (fun I => if Disjoint I {c.val} then 0 else 1) (flip x c) ρ / (m + 1))) ≤
       (2 * θ + 1 / 2) * (γ ^ 2 / 3) := by
     have e : ∀ c : {i // i ∈ sens f x}, 1 / s * ((2 * θ + 1 / 2) *
-        (P.hits (fun I => if Disjoint I {c.1} then 0 else 1) (flip x c) ρ / (m + 1))) =
+        (P.hits (fun I => if Disjoint I {c.val} then 0 else 1) (flip x c) ρ / (m + 1))) =
         (2 * θ + 1 / 2) / (s * (m + 1)) *
-          P.hits (fun I => if Disjoint I {c.1} then 0 else 1) (flip x c) ρ := fun c => by
+          P.hits (fun I => if Disjoint I {c.val} then 0 else 1) (flip x c) ρ := fun c => by
       field_simp
     rw [sum_congr rfl fun c _ => e c, ← mul_sum, sum_coe_sort (sens f x) fun i =>
       P.hits (fun I => if Disjoint I {i} then 0 else 1) (flip x i) ρ]

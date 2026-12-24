@@ -8,6 +8,29 @@ import QICLean.Channel.Basic
 
 /-!
 # Quantum protocols that read a classical input through noisy gates
+
+A protocol acts on a quantum register and wants to compute a function of a classical input
+`x : ι → α`. It has access to `x` only through gates `G x`, each of which depends on the values
+`x i` for `i` in a small set `I`. Everything else, quantum or classical, is free and noiseless, and
+the protocol may be adaptive.
+
+A gate is a *noisy read* with parameter `η` if `G x - η G y` is a positive map for all inputs `x`
+and `y` (`IsNoisyRead`): with probability `η` the gate `G x` behaves like `G y`. This holds for a
+gate followed by depolarizing noise (`FTQCLean.FT.Overhead.ScrambledGates`).
+
+## The main inequality
+
+Let `B c` be disjoint sets of inputs, and let `y c` be an input that differs from `x` in `B c` only.
+A read of `k` inputs sees at most `k` of the sets, so with `ε = η / k` it can be written as
+`G x = ε ∑ G (y c) + rest`, where the sum is over the sets it sees. After the whole computation the
+state for `x` contains the state for `y c` with weight `ε ^ m`, where `m` is the number of reads
+that see `B c`. If the function changes at every `y c`, these parts are nearly disjoint events for
+the measurement, and `sum_val_le` bounds the sum of their weights. The proof is an induction on the
+protocol for the quadratic function `price` of the weights.
+
+This is the quantum and adaptive form of the argument for classical circuits of
+R. Reischuk and B. Schmeltz (FOCS 1991) and of P. Gács and A. Gál (IEEE Trans. Inform. Theory 40,
+1994). The consequences are in `FTQCLean.FT.Overhead.ReadLowerBound`.
 -/
 
 open Matrix Finset
@@ -38,7 +61,8 @@ structure IsNoisyRead (η : ℝ) (I : Finset ι)
 
 namespace Protocol
 
-/-- The value. -/
+/-- The value of the protocol on the input `x` and the state `ρ`, for the payoff `E + z` at the end,
+if the protocol is stopped with payoff `0` as soon as more than `m` reads have seen `B`. -/
 noncomputable def val (z : ℝ) (x : ι → α) (B : Finset ι) :
     Protocol ι α n → ℕ → Matrix n n ℂ → ℝ
   | .done E, _, ρ => (E * ρ).trace.re + z * ρ.trace.re
@@ -47,7 +71,7 @@ noncomputable def val (z : ℝ) (x : ι → α) (B : Finset ι) :
       if Disjoint I B then next.val z x B m (G x ρ)
       else if m = 0 then 0 else next.val z x B (m - 1) (G x ρ)
 
-/-- The probability of acceptance. -/
+/-- The probability of acceptance on the input `x`, from the state `ρ`. -/
 noncomputable def accept (P : Protocol ι α n) (x : ι → α) (ρ : Matrix n n ℂ) : ℝ :=
   P.val 0 x ∅ 0 ρ
 
@@ -78,7 +102,8 @@ theorem val_sum (z : ℝ) (x : ι → α) (B : Finset ι) (P : Protocol ι α n)
   | empty => simpa using P.val_smul z x B m 0 0
   | insert a s ha ih => rw [sum_insert ha, sum_insert ha, val_add, ih]
 
-/-- Validity -/
+/-- The final effect lies between `0` and `1`, the free operations are instruments, and every gate
+is a noisy read of at most `k` inputs with parameter `η`. -/
 def IsValid [DecidableEq n] (η : ℝ) (k : ℕ) : Protocol ι α n → Prop
   | .done E => E.PosSemidef ∧ (1 - E).PosSemidef
   | .free Φ next => (∀ c, IsPositiveMap (Φ c)) ∧ (∀ ρ, ∑ c, (Φ c ρ).trace = ρ.trace) ∧
