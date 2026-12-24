@@ -463,7 +463,8 @@ theorem zBarrier_hgp3_comb_lt (hm : 3 ≤ m) :
     let A := nz (checks ((m + 1) * (m + 1) * (m + 1)) m ((m + 1) * (m + 1)))
     let N := (m + 1) * (m + 1) * (m + 1) + (m + 1) * (m + 1)
     zBarrier (hgp3X A A A) (hgp3Z A A A) ≤ 4 * N ∧ (m + 1) * N ≤ distance A * barrier A ∧
-      zBarrier (hgp3X A A A) (hgp3Z A A A) < distance A * barrier A := by
+      zBarrier (hgp3X A A A) (hgp3Z A A A) < distance A * barrier A ∧
+      ∃ e, ZBarrierLE (hgp3X A A A) (hgp3Z A A A) e := by
   intro A N
   have hS : (m + 1) * (m + 1) = (m + 1) * (m + 1) := rfl
   have hm1 : 1 ≤ m := by omega
@@ -487,8 +488,10 @@ theorem zBarrier_hgp3_comb_lt (hm : 3 ≤ m) :
     barrier (checks ((m + 1) * (m + 1) * (m + 1)) m ((m + 1) * (m + 1))))
     (barrier (checks ((m + 1) * (m + 1) * (m + 1)) m ((m + 1) * (m + 1))) *
     distance (checks ((m + 1) * (m + 1) * (m + 1)) m ((m + 1) * (m + 1))))
+  obtain ⟨T, hT, hTc⟩ := hasCodeword_tensor hcA hcA
   rw [hdE]
-  exact ⟨hz.trans hup, hlow.trans hmin, hz.trans_lt (hlt.trans_le hmin)⟩
+  exact ⟨hz.trans hup, hlow.trans hmin, hz.trans_lt (hlt.trans_le hmin),
+    _, zBarrierLE_hgp3 hv hU (barrierLE_of_isCodeword hT hTc)⟩
 
 end Comb
 
