@@ -180,7 +180,9 @@ def colCode : Fin 31 → ℕ := ![32769, 32833, 33025, 33089, 32898, 33026, 3309
   34052, 33796, 32904, 33416, 33552, 34064, 33824, 34848, 36872, 37384, 41488, 42000, 50208, 51232,
   36864, 37376, 41472, 41984, 50176, 51200, 34816]
 
-theorem code_single : ∀ i : Fin 31, code (Pi.single i 1) = colCode i := by
+theorem code_single (i : Fin 31) : code (Pi.single i 1) = colCode i := by
+  rw [code, Matrix.mulVec_single_one]
+  revert i
   decide +kernel
 
 /-- The code of the pattern with the binary digits of `n` on the qubits `pos`. -/
@@ -419,39 +421,6 @@ theorem colCode_mem_yOne : ∀ i : Fin 31, colCode i ∈ yOne := by decide +kern
 
 theorem colCode_mem_yTwo : ∀ i : Fin 31, colCode i ∈ yTwo := by decide +kernel
 
-set_option maxHeartbeats 0 in
--- The kernel looks up the codes of the pairs of qubits with the first in a range.
-theorem colCode_pair_mem_yTwo_0 : ∀ i j : Fin 31, 0 ≤ i.val → i.val < 8 →
-    colCode i ^^^ colCode j ∈ yTwo := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
--- The kernel looks up the codes of the pairs of qubits with the first in a range.
-theorem colCode_pair_mem_yTwo_1 : ∀ i j : Fin 31, 8 ≤ i.val → i.val < 16 →
-    colCode i ^^^ colCode j ∈ yTwo := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
--- The kernel looks up the codes of the pairs of qubits with the first in a range.
-theorem colCode_pair_mem_yTwo_2 : ∀ i j : Fin 31, 16 ≤ i.val → i.val < 24 →
-    colCode i ^^^ colCode j ∈ yTwo := by
-  decide +kernel
-
-set_option maxHeartbeats 0 in
--- The kernel looks up the codes of the pairs of qubits with the first in a range.
-theorem colCode_pair_mem_yTwo_3 : ∀ i j : Fin 31, 24 ≤ i.val → i.val < 31 →
-    colCode i ^^^ colCode j ∈ yTwo := by
-  decide +kernel
-
-theorem colCode_pair_mem_yTwo (i j : Fin 31) : colCode i ^^^ colCode j ∈ yTwo := by
-  by_cases h1 : i.val < 8
-  · exact colCode_pair_mem_yTwo_0 i j (by omega) h1
-  by_cases h2 : i.val < 16
-  · exact colCode_pair_mem_yTwo_1 i j (by omega) h2
-  by_cases h3 : i.val < 24
-  · exact colCode_pair_mem_yTwo_2 i j (by omega) h3
-  · exact colCode_pair_mem_yTwo_3 i j (by omega) i.isLt
-
 theorem forall_mem_yTwo {p : ℕ → Prop} (h0 : ∀ a ∈ yTwo0, p a) (h1 : ∀ a ∈ yTwo1, p a)
     (h2 : ∀ a ∈ yTwo2, p a) (h3 : ∀ a ∈ yTwo3, p a) : ∀ a ∈ yTwo, p a := by
   intro a ha
@@ -464,6 +433,11 @@ theorem colCode_mem_tree : ∀ i : Fin 31, yTwoTree.mem (colCode i) = true := by
 theorem colCode_pair_mem_tree :
     ∀ i j : Fin 31, yTwoTree.mem (colCode i ^^^ colCode j) = true := by
   decide +kernel
+
+theorem yTwoTree_toList : yTwoTree.toList = yTwo := by decide +kernel
+
+theorem colCode_pair_mem_yTwo (i j : Fin 31) : colCode i ^^^ colCode j ∈ yTwo :=
+  NatTree.mem_of_toList_eq yTwoTree_toList (colCode_pair_mem_tree i j)
 
 theorem code_mem_yOne {u : Fin 31 → F2} (hu : hammingNorm u ≤ 1) : code u ∈ yOne := by
   rcases eq_of_hammingNorm_le_one hu with rfl | ⟨i, rfl⟩
@@ -537,21 +511,15 @@ theorem two_one_one_check :
     ∀ a ∈ oneCodes, ∀ b ∈ oneCodes, yTwoTree.mem (a ^^^ b ^^^ 32768) = false :=
   mem_false_of_crossCheck (by decide +kernel)
 
-set_option maxHeartbeats 0 in
--- The kernel compares every sum with the codes of weight at most one.
 theorem two_one_two_check :
-    ∀ a ∈ oneCodes, ∀ b ∈ twoCodes, a ^^^ b ^^^ 32768 ∉ yOne := by
-  decide +kernel
+    ∀ a ∈ oneCodes, ∀ b ∈ twoCodes, a ^^^ b ^^^ 32768 ∉ yOne :=
+  notMem_of_notMemCheck (by decide +kernel)
 
-set_option maxHeartbeats 0 in
--- The kernel compares every pair.
-theorem two_one_check : ∀ a ∈ oneCodes, ∀ b ∈ faceCodes, a ^^^ b ≠ 32768 := by
-  decide +kernel
+theorem two_one_check : ∀ a ∈ oneCodes, ∀ b ∈ faceCodes, a ^^^ b ≠ 32768 :=
+  ne_of_neCheck (by decide +kernel)
 
-set_option maxHeartbeats 0 in
--- The kernel compares every pair.
-theorem two_two_check : ∀ a ∈ twoCodes, ∀ b ∈ twoCodes, a ^^^ b ≠ 32768 := by
-  decide +kernel
+theorem two_two_check : ∀ a ∈ twoCodes, ∀ b ∈ twoCodes, a ^^^ b ≠ 32768 :=
+  ne_of_neCheck (by decide +kernel)
 
 theorem oneTree_complete : ∀ c ∈ oneCodes, oneTree.mem c = true := by decide +kernel
 
