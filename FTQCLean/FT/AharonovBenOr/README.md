@@ -134,6 +134,7 @@ Lemmas 2 to 13 are Lemmas 1 to 12. All names start with `FTQCLean.AharonovBenOr`
 | Theorem 10 | `PrimeGates.theorem10` | five qudits |
 | Theorem 11 | `theorem11` in `Gates/CSS/Universality` | |
 | Theorems 12, 13 | `theorem12`, `theorem13` in `Computation/Code/Threshold` | for any supplied code of Definition 20 |
+| Definitions 17, 20 | `polynomialUnitCode`, `Thirteen.unitCode` in `Computation/Direct/UnitCode` | polynomial codes, one error, spread one; the correction is not the printed one |
 | Theorem 14 | `theorem14` in `Computation/Concatenation/Threshold` | no code among the hypotheses |
 | Theorem 15 | `theorem15` in `Lattice/Main` | |
 | Lemma 1 | `lemma_one` in `Gadget/Rectangle/FieldGates` | |
@@ -148,6 +149,9 @@ Lemmas 2 to 13 are Lemmas 1 to 12. All names start with `FTQCLean.AharonovBenOr`
 
 ## What is not proved
 
-- That the codes of the paper are quantum computation codes of spread one in the sense of
-  Definition 17. The instance in `Computation/` has larger spread and uses the concatenated code.
+- That the codes of the paper that correct more than one error are quantum computation codes of
+  spread one (Definitions 17 and 20). For one error this is `PolynomialBase.polynomialUnitCode`,
+  with another correction than the paper's. The paper's simulation by the code itself needs a code
+  that corrects at least two errors per fault; for it `Computation/` uses a concatenated code, whose
+  spread is larger.
 - The schedule of Section 7.2 as printed. The procedures here have other depths and constants.
