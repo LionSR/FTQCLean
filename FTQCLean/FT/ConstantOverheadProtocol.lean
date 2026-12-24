@@ -27,7 +27,7 @@ This file joins the parts of Gottesman's constant-overhead theorem (`arXiv:1310.
 * `decodes_of_not_runFail`, `regRun_of_not_runFail`: if no window fails, every teleportation
   decodes, and the register is in the ideal state up to a scalar and a Pauli error.
 * `constant_overhead_teleported`: **constant overhead**, for every `CSSLDPCFamily` with codes
-  (`IsCodeOf`). Soundness of the teleported gates and the decoding of the waiting blocks are proved,
+  (`IsCodeOf`), at the block size of `exists_block_size`. Soundness of the teleported gates and the decoding of the waiting blocks are proved,
   not assumed. `isCodeOf_hgp`: the theorem applies to the hypergraph-product codes.
 
 ## Restrictions
@@ -39,8 +39,9 @@ This file joins the parts of Gottesman's constant-overhead theorem (`arXiv:1310.
   stabilizers is not proved. The initial code state is noiseless.
 * The corrections stay in the Pauli frame, and the outcomes are relative to this frame.
 * The final state still has the errors that every block has collected since its last teleportation
-  (`regFrame`), which the controller does not know. The final readout of the register, whose
-  decoding is again that of a window, is not part of the statement.
+  (`regFrame`), which the controller does not know. `FTQCLean.FT.ConstantOverheadReadout` adds the
+  final readout of the register, whose decoding is again that of a window, and proves the statement
+  for the output distribution.
 * At most two blocks are active per step (one gate at a time, as in the source).
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
@@ -368,22 +369,25 @@ theorem regRun_of_not_runFail {C : CSSCode Q} (hC : IsCodeOf C Pp Pb)
       (steps t).U *ᵥ χ ∈ (blockCSS {b // act t b} C).toStabCode.codeSpace)
     (hF : ∀ t, FaultSupports (steps t).G (steps t).Mx (steps t).Mz (steps t).Cf)
     {Ψ₀ : (β × Q → F2) → ℂ} (hΨ₀ : Ψ₀ ∈ (blockCSS β C).toStabCode.codeSpace) :
-    ∃ z : ℂ, regRun (regSteps C Pp τp Pb τb act e steps) Ψ₀ D =
-      z • (Pauli.toMatrix (GenPauli.ofSymp (regFrame (regSteps C Pp τp Pb τb act e steps) D)) *ᵥ
-        regIdeal (regSteps C Pp τp Pb τb act e steps) Ψ₀ D) := by
-  obtain ⟨z, -, h⟩ := regRun_eq (regSteps C Pp τp Pb τb act e steps) hΨ₀ hU hF D fun t ht => by
-    have h := decodes_of_not_runFail hC hf hgood ht
+    ∃ z : ℂ, (z ≠ 0 → regIdeal (regSteps C Pp τp Pb τb act e steps) Ψ₀ D ∈
+        (blockCSS β C).toStabCode.codeSpace) ∧
+      regRun (regSteps C Pp τp Pb τb act e steps) Ψ₀ D =
+        z • (Pauli.toMatrix (GenPauli.ofSymp
+          (regFrame (regSteps C Pp τp Pb τb act e steps) D)) *ᵥ
+            regIdeal (regSteps C Pp τp Pb τb act e steps) Ψ₀ D) := by
+  refine regRun_eq (regSteps C Pp τp Pb τb act e steps) hΨ₀ hU hF D fun t ht => ?_
+  · have h := decodes_of_not_runFail hC hf hgood ht
     change (steps t).Decodes _ (onA (blockSplit Q (act t))
       ((GenPauli.ofSymp (roundErr Pp τp Pb τb e t) : Pauli (β × Q)).toSymp + _))
     rwa [GenPauli.toSymp_ofSymp]
-  exact ⟨z, h⟩
 
 variable (Pp τp Pb τb) in
 /-- **The computation is exact under the noise `e`**: for all teleportations that follow `e` and
 the decoders, with any gates preserving the code space, any split of the errors among the
 locations of a gadget and any records of the measurements, and for every initial code state, the
 register ends in the ideal state up to a scalar and the Pauli error `regFrame`, the errors that
-the blocks have collected since their last teleportations. -/
+the blocks have collected since their last teleportations. The scalar is `0` only on branches of
+probability zero, where the unnormalized state of the register vanishes. -/
 def Exact (C : CSSCode Q) (decP : ∀ T, Decoder (spacetime Pp T))
     (decB : ∀ T, Decoder (spacetime Pb T)) (act : ℕ → β → Prop) [∀ t, DecidablePred (act t)]
     (e : RegLoc β Q Cp Cb S D → Pauli2) : Prop :=
@@ -441,6 +445,20 @@ section Overhead
 
 open ConstantOverhead
 
+/-- With at most two active blocks per step, `D` steps teleport at most `2 D` blocks. -/
+theorem card_active_le {B D : ℕ} {act : ℕ → Fin B → Prop} [∀ t, DecidablePred (act t)]
+    (hact : ∀ t, #(univ.filter (act t)) ≤ 2) :
+    #(univ.filter fun x : Fin D × Fin B => act x.1 x.2) ≤ 2 * D := by
+  have h1 : (univ.filter fun x : Fin D × Fin B => act x.1 x.2) =
+      univ.biUnion fun t : Fin D => (univ.filter (act t)).image (Prod.mk t) := by
+    ext ⟨t, b⟩
+    simp
+  have h2 : ∀ t ∈ (univ : Finset (Fin D)),
+      #((univ.filter (act t)).image (Prod.mk t)) ≤ 2 := fun t _ => card_image_le.trans (hact t)
+  rw [h1]
+  refine card_biUnion_le.trans ((sum_le_sum h2).trans ?_)
+  simp [mul_comm]
+
 variable (F : CSSLDPCFamily)
 
 /-- **The threshold with teleported gates and waiting blocks**,
@@ -472,95 +490,44 @@ theorem spRate_lt_of_lt_histThreshold {S : ℕ} {p : ℝ} (hp0 : 0 ≤ p) (hp : 
   refine lt_of_pow_lt_pow_left₀ (secM F.r F.c) hpth.le ?_
   rwa [spRate_pow _ hm hp0]
 
-open scoped Classical in
-/-- **Gottesman's constant-overhead theorem with noisy memory and teleported gates** (Gottesman
-`1310.2984v3`, Main Theorem, Sections 3–7). Let `F` be a CSS LDPC family of constant rate and
-super-logarithmic distance, with codes `C m`. Below `histThreshold F S > 0`, all sufficiently wide
-computations of width `W` with `D ≤ A W ^ β` steps have a block size `n_m ≈ W ^ α` such that
-
-* the memory and two factories of `C_f n (log (n / ε₀)) ^ a` qubits use at most `(κ / R + η) W`
-  qubits, for ancillas of failure probability `ε₀ = ancTarget ε (2 D (D + 1))`;
-* every computation in which each step is a noisy extraction round on all blocks and the
-  teleportation of a gate on at most two blocks is `Exact` except with probability `ε`. The noise
-  is local stochastic of rate `p` on all locations, hooks included, with arbitrary (adversarial)
-  Pauli errors, up to a complete failure of probability `δ ≤ 2 D ε₀` of some of the `2 D` ancillas.
-
-That every teleportation is decoded, also after a long wait of its blocks, is proved. The
-factories are not: their size and the quality `IsNearLS` of the ancillas are hypotheses. The
-extraction rounds are modelled by the Pauli errors that they leave and by their outcomes. -/
-theorem constant_overhead_teleported {C : ∀ m, CSSCode (F.Q m)}
-    (hC : ∀ m, IsCodeOf (C m) (F.Pp m) (F.Pb m)) (S κ : ℕ) {α β A Cf a ε η p : ℝ}
-    (hα0 : 0 < α) (hα1 : α < 1) (hβ : 0 ≤ β) (hA : 0 ≤ A) (hCf : 0 ≤ Cf) (ha : 0 ≤ a)
-    (hε0 : 0 < ε) (hε1 : ε ≤ 1) (hη : 0 < η) (hp0 : 0 ≤ p) (hp : p < histThreshold F S) :
+/-- **The block size**: for wide computations there is a block size with the space bound of the
+memory and the factories, at which the Peierls bounds of `D` rounds of both sectors, for `2 D`
+teleported blocks and one final measurement of every block, and the failures of the ancillas add up
+to at most `ε`. -/
+theorem exists_block_size (S κ : ℕ) {α β A Cf a ε η p : ℝ} (hα0 : 0 < α) (hα1 : α < 1)
+    (hβ : 0 ≤ β) (hA : 0 ≤ A) (hCf : 0 ≤ Cf) (ha : 0 ≤ a) (hε0 : 0 < ε) (hε1 : ε ≤ 1)
+    (hη : 0 < η) (hp0 : 0 ≤ p) (hp : p < histThreshold F S) :
     ∃ W₀ : ℕ, ∀ W D : ℕ, W₀ ≤ W → (D : ℝ) ≤ A * (W : ℝ) ^ β →
       ∃ m : ℕ, F.k m ≤ W ∧ (W : ℝ) ^ α < F.n m ∧ (F.n m : ℝ) ≤ F.γ * (W : ℝ) ^ α ∧
         ((F.spacetimeFamily 0).physQubits κ m W : ℝ) +
-            2 * facQubits Cf a (F.n m) (ancTarget ε (2 * D * (D + 1))) ≤ (κ / F.R + η) * W ∧
-        ∀ (τp : F.Cp m → F.Q m → Fin S) (τb : F.Cb m → F.Q m → Fin S)
-          (decP : ∀ T, Decoder (spacetime (F.Pp m) T))
-          (decB : ∀ T, Decoder (spacetime (F.Pb m) T)),
-          (∀ T, (decP T).IsClusterHalving) → (∀ T, (decB T).IsClusterHalving) →
-        ∀ act : ℕ → Fin ((F.spacetimeFamily 0).numBlocks m W) → Prop,
-          (∀ t, #(univ.filter (act t)) ≤ 2) →
-        ∀ {w : Finset (RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
-            (F.Cb m) S D) → ℝ} {δ : ℝ},
-          IsNearLS w (fun _ => p) δ → δ ≤ 2 * D * ancTarget ε (2 * D * (D + 1)) →
-        ∀ {adv : Finset (RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
-            (F.Cb m) S D) → (RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
-            (F.Cb m) S D → Pauli2) → ℝ},
-          (∀ ω e, 0 ≤ adv ω e) → (∀ ω, ∑ e, adv ω e = 1) →
-          ∑ ω, ∑ e, (if ¬ Exact (F.Pp m) τp (F.Pb m) τb (C m) decP decB act (regRealize ω e)
-            then w ω * adv ω e else 0) ≤ ε := by
-  obtain ⟨hlt, hK1⟩ := spRate_lt_of_lt_histThreshold F hp0 hp
+            2 * facQubits Cf a (F.n m) (ancTarget ε (2 * (D + 1) ^ 2)) ≤ (κ / F.R + η) * W ∧
+        (2 * D + (F.spacetimeFamily 0).numBlocks m W) *
+            (peierlsBlockFail (Fintype.card (Bit (F.Q m) (F.Cp m) D)) F.cssΔ (F.d m)
+                (spRate (secK F.r F.c S + 2) (secM F.r F.c) p) +
+              peierlsBlockFail (Fintype.card (Bit (F.Q m) (F.Cb m) D)) F.cssΔ (F.d m)
+                (spRate (secK F.r F.c S + 2) (secM F.r F.c) p)) +
+          2 * D * ancTarget ε (2 * (D + 1) ^ 2) ≤ ε := by
+  obtain ⟨hlt, -⟩ := spRate_lt_of_lt_histThreshold F hp0 hp
   have hq0 := spRate_nonneg (secK F.r F.c S + 2) (secM F.r F.c) hp0
   set q := spRate (secK F.r F.c S + 2) (secM F.r F.c) p with hq
   obtain ⟨W₀, hW₀⟩ := teleported_constant_overhead (F.spacetimeFamily 0) κ (α := α) (β := 2 * β)
-    (A := 2 * A ^ 2 + 2 * A) (Cf := Cf) (a := a) hα0 hα1 (by positivity) (by positivity) hCf ha
+    (A := 2 * (A + 1) ^ 2) (Cf := Cf) (a := a) hα0 hα1 (by positivity) (by positivity) hCf ha
     hε0 hε1 hη hq0 hlt
   refine ⟨max W₀ 1, fun W D hW hD => ?_⟩
   have hW1 : (1 : ℝ) ≤ W := by exact_mod_cast le_of_max_le_right hW
-  have hD' : ((2 * D * (D + 1) : ℕ) : ℝ) ≤ (2 * A ^ 2 + 2 * A) * (W : ℝ) ^ (2 * β) := by
+  have hD0 : (0 : ℝ) ≤ D := Nat.cast_nonneg D
+  have hD' : ((2 * (D + 1) ^ 2 : ℕ) : ℝ) ≤ 2 * (A + 1) ^ 2 * (W : ℝ) ^ (2 * β) := by
     have hx1 : (1 : ℝ) ≤ (W : ℝ) ^ β := Real.one_le_rpow hW1 hβ
     have hx2 : (W : ℝ) ^ (2 * β) = ((W : ℝ) ^ β) ^ 2 := by
       rw [mul_comm, Real.rpow_mul (by positivity)]
       norm_num
-    rw [hx2]
+    have h1 : (D : ℝ) + 1 ≤ (A + 1) * (W : ℝ) ^ β := by linarith
+    have h2 := pow_le_pow_left₀ (by positivity) h1 2
+    rw [hx2, mul_assoc, ← mul_pow]
     push_cast
-    have hD0 : (0 : ℝ) ≤ D := Nat.cast_nonneg D
-    have h1 : (D : ℝ) ^ 2 ≤ (A * (W : ℝ) ^ β) ^ 2 := pow_le_pow_left₀ hD0 hD 2
-    have h2 : A * (W : ℝ) ^ β ≤ A * ((W : ℝ) ^ β) ^ 2 :=
-      mul_le_mul_of_nonneg_left (le_self_pow₀ hx1 two_ne_zero) hA
-    nlinarith
+    linarith
   obtain ⟨m, hk, hn1, hn2, hspace, hfail⟩ := hW₀ W _ (le_of_max_le_left hW) hD'
-  refine ⟨m, hk, hn1, hn2, hspace, fun τp τb decP decB hdP hdB act hact w δ hw hδ adv ha0 ha1 =>
-    ?_⟩
-  have hN : #(univ.filter fun x : Fin D × Fin ((F.spacetimeFamily 0).numBlocks m W) =>
-      act x.1 x.2) ≤ 2 * D := by
-    have h1 : (univ.filter fun x : Fin D × Fin ((F.spacetimeFamily 0).numBlocks m W) =>
-        act x.1 x.2) = univ.biUnion fun t : Fin D => (univ.filter (act t)).image (Prod.mk t) := by
-      ext ⟨t, b⟩
-      simp
-    rw [h1]
-    have h2 : ∀ t ∈ (univ : Finset (Fin D)),
-        #((univ.filter (act t)).image (Prod.mk t)) ≤ 2 := fun t _ => card_image_le.trans (hact t)
-    refine card_biUnion_le.trans ((sum_le_sum h2).trans ?_)
-    simp [mul_comm]
-  have hrun := prob_runFail_le (F.Pp m) τp (F.Pb m) τb hdP hdB (F.hrowp m) (F.hcolp m)
-    (F.hrowb m) (F.hcolb m) (F.distp m) (F.distb m) (F.hd_pos m) act hN hw ha0 ha1 hp0 hK1 hlt
-  have hw0 : ∀ ω e, 0 ≤ w ω * adv ω e := fun ω e => mul_nonneg (hw.nonneg ω) (ha0 ω e)
-  have hstep : ∑ ω, ∑ e, (if ¬ Exact (F.Pp m) τp (F.Pb m) τb (C m) decP decB act (regRealize ω e)
-      then w ω * adv ω e else 0) ≤ ∑ ω, ∑ e, (if RunFail (F.Pp m) τp (F.Pb m) τb decP decB act
-        (regRealize ω e) then w ω * adv ω e else 0) := by
-    refine sum_le_sum fun ω _ => sum_le_sum fun e _ => ?_
-    by_cases h : RunFail (F.Pp m) τp (F.Pb m) τb decP decB act (regRealize ω e)
-    · rw [ite_eq_left h]
-      split_ifs
-      · exact hw0 ω e
-      · exact le_rfl
-    · have hex : Exact (F.Pp m) τp (F.Pb m) τb (C m) decP decB act (regRealize ω e) :=
-        fun steps hf hU hF Ψ₀ hΨ₀ => regRun_of_not_runFail (hC m) hf h hU hF hΨ₀
-      rw [ite_eq_right h, ite_eq_right (not_not.2 hex)]
-  refine hstep.trans (hrun.trans ?_)
+  refine ⟨m, hk, hn1, hn2, hspace, ?_⟩
   -- the volume of `D` rounds
   set P := (F.spacetimeFamily 0).blockFail m q with hP
   have hP0 : 0 ≤ P := peierlsBlockFail_nonneg
@@ -586,21 +553,95 @@ theorem constant_overhead_teleported {C : ∀ m, CSSCode (F.Q m)}
     push_cast
     ring
   have hv := add_le_add (hvol (F.card_Cp m)) (hvol (F.card_Cb m))
-  have hD0 : (0 : ℝ) ≤ D := Nat.cast_nonneg D
   have hB0 : (0 : ℝ) ≤ (F.spacetimeFamily 0).numBlocks m W := Nat.cast_nonneg _
-  have hanc : 0 ≤ ancTarget ε (2 * D * (D + 1)) := by unfold ancTarget; positivity
+  have hanc : 0 ≤ ancTarget ε (2 * (D + 1) ^ 2) := by unfold ancTarget; positivity
   push_cast at hfail ⊢
-  calc _ ≤ 2 * (D : ℝ) * ((D + 1) * (P / 2) + (D + 1) * (P / 2)) +
-        2 * D * ancTarget ε (2 * D * (D + 1)) :=
-        add_le_add (mul_le_mul_of_nonneg_left hv (by positivity)) hδ
-    _ ≤ ((F.spacetimeFamily 0).numBlocks m W + 2) * (2 * D * (D + 1)) * P +
-        2 * (2 * D * (D + 1)) * ancTarget ε (2 * D * (D + 1)) := by
-        have h1 : 0 ≤ (D : ℝ) * (D + 1) * P := by positivity
-        have h2 : 0 ≤ (D : ℝ) * ancTarget ε (2 * D * (D + 1)) := by positivity
-        have h3 : 0 ≤ (D : ℝ) ^ 2 * ancTarget ε (2 * D * (D + 1)) := by positivity
+  calc _ ≤ (2 * (D : ℝ) + (F.spacetimeFamily 0).numBlocks m W) *
+          ((D + 1) * (P / 2) + (D + 1) * (P / 2)) + 2 * D * ancTarget ε (2 * (D + 1) ^ 2) :=
+        add_le_add_left (mul_le_mul_of_nonneg_left hv (by positivity)) _
+    _ ≤ ((F.spacetimeFamily 0).numBlocks m W + 2) * (2 * (D + 1) ^ 2) * P +
+        2 * (2 * (D + 1) ^ 2) * ancTarget ε (2 * (D + 1) ^ 2) := by
+        refine add_le_add ?_ (mul_le_mul_of_nonneg_right (by nlinarith) hanc)
+        have h1 : 0 ≤ (D : ℝ) * P := by positivity
+        have h2 : 0 ≤ (D : ℝ) ^ 2 * P := by positivity
+        have h3 := mul_nonneg hB0 hP0
         have h4 := mul_nonneg hB0 h1
+        have h5 := mul_nonneg hB0 h2
         nlinarith
     _ ≤ ε := hfail
+
+open scoped Classical in
+/-- **Gottesman's constant-overhead theorem with noisy memory and teleported gates** (Gottesman
+`1310.2984v3`, Main Theorem, Sections 3–7). Let `F` be a CSS LDPC family of constant rate and
+super-logarithmic distance, with codes `C m`. Below `histThreshold F S > 0`, all sufficiently wide
+computations of width `W` with `D ≤ A W ^ β` steps have a block size `n_m ≈ W ^ α` such that
+
+* the memory and two factories of `C_f n (log (n / ε₀)) ^ a` qubits use at most `(κ / R + η) W`
+  qubits, for ancillas of failure probability `ε₀ = ancTarget ε (2 (D + 1) ^ 2)`;
+* every computation in which each step is a noisy extraction round on all blocks and the
+  teleportation of a gate on at most two blocks is `Exact` except with probability `ε`. The noise
+  is local stochastic of rate `p` on all locations, hooks included, with arbitrary (adversarial)
+  Pauli errors, up to a complete failure of probability `δ ≤ 2 D ε₀` of some of the `2 D` ancillas.
+
+That every teleportation is decoded, also after a long wait of its blocks, is proved. The
+factories are not: their size and the quality `IsNearLS` of the ancillas are hypotheses. The
+extraction rounds are modelled by the Pauli errors that they leave and by their outcomes. -/
+theorem constant_overhead_teleported {C : ∀ m, CSSCode (F.Q m)}
+    (hC : ∀ m, IsCodeOf (C m) (F.Pp m) (F.Pb m)) (S κ : ℕ) {α β A Cf a ε η p : ℝ}
+    (hα0 : 0 < α) (hα1 : α < 1) (hβ : 0 ≤ β) (hA : 0 ≤ A) (hCf : 0 ≤ Cf) (ha : 0 ≤ a)
+    (hε0 : 0 < ε) (hε1 : ε ≤ 1) (hη : 0 < η) (hp0 : 0 ≤ p) (hp : p < histThreshold F S) :
+    ∃ W₀ : ℕ, ∀ W D : ℕ, W₀ ≤ W → (D : ℝ) ≤ A * (W : ℝ) ^ β →
+      ∃ m : ℕ, F.k m ≤ W ∧ (W : ℝ) ^ α < F.n m ∧ (F.n m : ℝ) ≤ F.γ * (W : ℝ) ^ α ∧
+        ((F.spacetimeFamily 0).physQubits κ m W : ℝ) +
+            2 * facQubits Cf a (F.n m) (ancTarget ε (2 * (D + 1) ^ 2)) ≤ (κ / F.R + η) * W ∧
+        ∀ (τp : F.Cp m → F.Q m → Fin S) (τb : F.Cb m → F.Q m → Fin S)
+          (decP : ∀ T, Decoder (spacetime (F.Pp m) T))
+          (decB : ∀ T, Decoder (spacetime (F.Pb m) T)),
+          (∀ T, (decP T).IsClusterHalving) → (∀ T, (decB T).IsClusterHalving) →
+        ∀ act : ℕ → Fin ((F.spacetimeFamily 0).numBlocks m W) → Prop,
+          (∀ t, #(univ.filter (act t)) ≤ 2) →
+        ∀ {w : Finset (RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
+            (F.Cb m) S D) → ℝ} {δ : ℝ},
+          IsNearLS w (fun _ => p) δ → δ ≤ 2 * D * ancTarget ε (2 * (D + 1) ^ 2) →
+        ∀ {adv : Finset (RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
+            (F.Cb m) S D) → (RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
+            (F.Cb m) S D → Pauli2) → ℝ},
+          (∀ ω e, 0 ≤ adv ω e) → (∀ ω, ∑ e, adv ω e = 1) →
+          ∑ ω, ∑ e, (if ¬ Exact (F.Pp m) τp (F.Pb m) τb (C m) decP decB act (regRealize ω e)
+            then w ω * adv ω e else 0) ≤ ε := by
+  obtain ⟨hlt, hK1⟩ := spRate_lt_of_lt_histThreshold F hp0 hp
+  have hq0 := spRate_nonneg (secK F.r F.c S + 2) (secM F.r F.c) hp0
+  obtain ⟨W₀, hW₀⟩ := exists_block_size F S κ hα0 hα1 hβ hA hCf ha hε0 hε1 hη hp0 hp
+  refine ⟨W₀, fun W D hW hD => ?_⟩
+  obtain ⟨m, hk, hn1, hn2, hspace, hfail⟩ := hW₀ W D hW hD
+  refine ⟨m, hk, hn1, hn2, hspace, fun τp τb decP decB hdP hdB act hact w δ hw hδ adv ha0 ha1 =>
+    ?_⟩
+  have hN := card_active_le (D := D) hact
+  have hrun := prob_runFail_le (F.Pp m) τp (F.Pb m) τb hdP hdB (F.hrowp m) (F.hcolp m)
+    (F.hrowb m) (F.hcolb m) (F.distp m) (F.distb m) (F.hd_pos m) act hN hw ha0 ha1 hp0 hK1 hlt
+  have hw0 : ∀ ω e, 0 ≤ w ω * adv ω e := fun ω e => mul_nonneg (hw.nonneg ω) (ha0 ω e)
+  have hstep : ∑ ω, ∑ e, (if ¬ Exact (F.Pp m) τp (F.Pb m) τb (C m) decP decB act (regRealize ω e)
+      then w ω * adv ω e else 0) ≤ ∑ ω, ∑ e, (if RunFail (F.Pp m) τp (F.Pb m) τb decP decB act
+        (regRealize ω e) then w ω * adv ω e else 0) := by
+    refine sum_le_sum fun ω _ => sum_le_sum fun e _ => ?_
+    by_cases h : RunFail (F.Pp m) τp (F.Pb m) τb decP decB act (regRealize ω e)
+    · rw [ite_eq_left h]
+      split_ifs
+      · exact hw0 ω e
+      · exact le_rfl
+    · have hex : Exact (F.Pp m) τp (F.Pb m) τb (C m) decP decB act (regRealize ω e) :=
+        fun steps hf hU hF Ψ₀ hΨ₀ =>
+          (regRun_of_not_runFail (hC m) hf h hU hF hΨ₀).imp fun _ hz => hz.2
+      rw [ite_eq_right h, ite_eq_right (not_not.2 hex)]
+  refine hstep.trans (hrun.trans ?_)
+  have hb0 := add_nonneg (peierlsBlockFail_nonneg (Δ := F.cssΔ) (d := F.d m)
+    (Nat.cast_nonneg (Fintype.card (Bit (F.Q m) (F.Cp m) D))) F.cssΔ_pos hq0 hlt)
+    (peierlsBlockFail_nonneg (Δ := F.cssΔ) (d := F.d m)
+    (Nat.cast_nonneg (Fintype.card (Bit (F.Q m) (F.Cb m) D))) F.cssΔ_pos hq0 hlt)
+  have hB0 : (0 : ℝ) ≤ (F.spacetimeFamily 0).numBlocks m W := Nat.cast_nonneg _
+  refine le_trans (add_le_add ?_ hδ) hfail
+  push_cast
+  exact mul_le_mul_of_nonneg_right (by linarith) hb0
 
 /-- The decoding problems of a CSS code with given checks are those of the code. -/
 theorem isCodeOf_distProblem {Q Cp Cb : Type} [Fintype Q] [Fintype Cp] [Fintype Cb]
