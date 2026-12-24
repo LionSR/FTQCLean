@@ -25,10 +25,13 @@ set of errors on a shortest nontrivial cycle, or path between two boundary verti
 No geometry of the code is used: that walks off the cycle cannot help the decoder follows from the
 minimality of `d`.
 
-Source: Yoshida, Lake and Yamasaki, arXiv:2602.20238, Methods, "Effective distance of the greedy
-decoder", describe such errors for the surface code, of weight at most
-`3.803 (d - 3/4) ^ log_3 2`; the pattern goes back to Reingold and Tarjan, SIAM J. Comput. 10, 676
-(1981). A code with boundary whose shortest nontrivial cycle is a closed walk is not covered.
+Sources: the pattern goes back to Reingold and Tarjan, SIAM J. Comput. 10, 676 (1981). For the
+planar code Wootton, arXiv:1310.2393, uses it with gaps one less than the clusters, as here, for
+about `(L/2) ^ log_3 2` errors at suitable sizes; Yoshida, Lake and Yamasaki, arXiv:2602.20238,
+Methods, "Effective distance of the greedy decoder", have weight at most
+`3.803 (d - 3/4) ^ log_3 2` for every `d`. New here are the proof for every code, and for every `d`
+the smaller constant. A code with boundary whose shortest nontrivial cycle is a closed walk is not
+covered.
 -/
 
 open Finset Peeling
