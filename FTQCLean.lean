@@ -345,6 +345,7 @@ import FTQCLean.FT.AharonovBenOr.Computation.DigitPress.Files
 import FTQCLean.FT.AharonovBenOr.Computation.Digits.Comparison
 import FTQCLean.FT.AharonovBenOr.Computation.Digits.Threshold
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.CSSCodes
+import FTQCLean.FT.AharonovBenOr.Computation.Direct.CodeSpaces
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.Decoder
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.Expectation
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.Feed
