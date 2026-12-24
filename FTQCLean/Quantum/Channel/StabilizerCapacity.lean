@@ -495,13 +495,8 @@ theorem sum_negMulLog_depolarizing' (p : ℝ) :
 theorem hashing_le_quantumCapacity_depolarizingChannel {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     1 - (Real.binEntropy p + p * Real.log 3) / Real.log 2 ≤
       quantumCapacity (depolarizingChannel p) := by
-  have hw : ∀ i, 0 ≤ (![1 - p, p / 3, p / 3, p / 3] : Fin 4 → ℝ) i := fun i ↦ by
-    fin_cases i <;> simp <;> linarith
-  have hs : ∑ i, (![1 - p, p / 3, p / 3, p / 3] : Fin 4 → ℝ) i = 1 := by
-    simp only [Fin.sum_univ_four]
-    simp
-    ring
-  have h := one_sub_entropy_le_quantumCapacity_pauliChannel hw hs
+  have h := one_sub_entropy_le_quantumCapacity_pauliChannel (depolarizing_weight_nonneg hp0 hp1)
+    (sum_depolarizing_weight p)
   rwa [sum_negMulLog_depolarizing'] at h
 
 end Hashing
