@@ -331,7 +331,10 @@ import FTQCLean.FT.AharonovBenOr.Computation.DigitPress.Files
 import FTQCLean.FT.AharonovBenOr.Computation.Digits.Comparison
 import FTQCLean.FT.AharonovBenOr.Computation.Digits.Threshold
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.Decoder
+import FTQCLean.FT.AharonovBenOr.Computation.Direct.Expectation
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.Feed
+import FTQCLean.FT.AharonovBenOr.Computation.Direct.OneFault
+import FTQCLean.FT.AharonovBenOr.Computation.Direct.Pass
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.Programs
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.Restore
 import FTQCLean.FT.AharonovBenOr.Computation.Direct.Sources
