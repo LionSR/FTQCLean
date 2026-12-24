@@ -27,11 +27,12 @@ the Clifford hierarchy.
   fault-tolerant preparation of `V |ξ⟩`. No hypothesis on the cat states, the correction or the
   measured state remains.
 
-**Scope restriction (transversal implementations by one-qubit involutions):** the proof of
-Lemma 13.5 is carried out here for its first case, transversal implementations, and the
-one-qubit factors of the implementations of the measured operators `V P_a V†` are assumed to
-square to the identity (the qubit cat-state measurement). Factors of higher order are treated,
-with a supplied correction, in `FTQCLean.FT.EncodedQuditCat`, and gadgets of unitary gates in
+The measured logical operators `V P_a V†` square to the identity, so qubit cat states suffice.
+The one-qubit factors of their transversal implementations are arbitrary unitaries, as in the
+book; no power of them is assumed to be the identity.
+
+**Scope restriction (transversal implementations):** the proof of Lemma 13.5 is carried out here
+for its first case, transversal implementations. Gadgets of unitary gates are treated in
 `FTQCLean.FT.Lemma135.ControlledGadget` (`Lemma135Derived.lemma135_deterministic_of_isMeasRound`
 constructs the correction for them).
 
@@ -49,9 +50,9 @@ open CliffordCat
 variable {ι lam κ : Type} [Fintype ι] [DecidableEq ι] [Fintype lam] [DecidableEq lam]
   [Fintype κ] [DecidableEq κ]
 
-/-- **Lemma 13.5, deterministic form, transversal involutions, any stabilizer code, with the
+/-- **Lemma 13.5, deterministic form, transversal implementations, any stabilizer code, with the
 correction derived.** Let `P_0, …, P_{k-1}` generate the stabilizer `S'` of a stabilizer state
-`|ξ⟩` of the logical qubits, `V` be unitary, and `⨂ W a` (`W a i² = 1`) implement
+`|ξ⟩` of the logical qubits, `V` be unitary, and `⨂ W a` (`W a i` invertible) implement
 `U_a = V P_a V†` on the code. Measure the `U_a` by cat-state rounds as in
 `StabCode.Frame.catBlocks_correct_isFTPrep`, let `Q` be a Pauli operator whose syndrome is the
 reported majorities, and apply a fault-tolerant gate branch for `V Q V†`. The output is a
@@ -62,7 +63,7 @@ theorem StabCode.Frame.catBlocks_derived_isFTPrep {S : StabCode ι} (F : S.Frame
     (hV : V ∈ Matrix.unitaryGroup (lam → F2) ℂ) {S' : StabCode lam} {P : ℕ → Pauli lam}
     (hP : S'.IsGeneratedBy fun i : Fin k => P i) (hS' : S'.numLogical = 0)
     {ξ : (lam → F2) → ℂ} (hξ : ξ ∈ S'.codeSpace) (hξ0 : ξ ≠ 0)
-    {W : ℕ → ι → Matrix F2 F2 ℂ} (hW : ∀ a < k, ∀ i, W a i * W a i = 1)
+    {W : ℕ → ι → Matrix F2 F2 ℂ} (hW : ∀ a < k, ∀ i, IsUnit (W a i))
     (hU : ∀ a < k, Matrix.piKron (W a) * F.encoderMatrix z = F.encoderMatrix z * conjOps V P a)
     {γ : ℕ → ℕ → (ι → F2) → ℂ} {sc : ℕ → ℕ → ℕ}
     (hγ : ∀ a i, γ a i ∈ filterSpace (X := fun _ : ι => F2) (catCode ι) (sc a i))
@@ -87,10 +88,9 @@ theorem StabCode.Frame.catBlocks_derived_isFTPrep {S : StabCode ι} (F : S.Frame
     hξ hξ0 (U := fun a => Matrix.piKron (W a))
     (A := fun a i => round (W a) (γ a i) (G a i) (M a i) (mm a i))
     (sA := fun a i => sc a i + (T a i).card + (T' a i).card) (oA := roundSums mm)
-    (fun a ha => IdealDecoder.isLogicalOrder_piKron
-      (fun i => by rw [pow_two, hW a ha i]) (hU a ha))
-    (fun a ha i _ => (round_isCliffRound (hW a ha) (mm a i) (hγ a i) (hG a i)
-      (hM a i)).isQuditRound)
+    (fun a ha => IdealDecoder.isLogicalOrder_piKron (hW a ha) (hU a ha) (by
+      rw [pow_two, conjOps_mul_self hV (S'.isHermitian (hP.mem ⟨a, ha⟩))]))
+    (fun a ha i _ => round_isQuditRound (hW a ha) (mm a i) (hγ a i) (hG a i) (hM a i))
     hB hQ hC hB₀ ψ
 
 /-- **Lemma 13.5 (Gottesman), deterministic clause, for a stabilizer code with a transversal
@@ -103,10 +103,8 @@ sequence, each by `2 t + 1` cat-state rounds interleaved with EC branches, the c
 (read on the qubits of the block through `e`), with arbitrary gate and readout faults. Then
 there is a Pauli operator `Q` whose syndrome is the reported one, `V Q V†` is a Clifford gate,
 and its transversal implementation (followed by any error `E` on `s` qubits) completes a
-fault-tolerant preparation of `V |ξ⟩`, whatever the outcomes.
-
-**Scope restriction (one-qubit involutions):** the factors of the implementations of the
-measured operators are assumed to square to the identity (`hinv`). -/
+fault-tolerant preparation of `V |ξ⟩`, whatever the outcomes. The unitary factors `w U i` may
+have any order. -/
 theorem StabCode.Frame.lemma135_deterministic_of_involutions {S : StabCode ι} (F : S.Frame lam κ)
     (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) {t k n : ℕ}
     (hd : S.DistGE (2 * t + 1))
@@ -117,7 +115,6 @@ theorem StabCode.Frame.lemma135_deterministic_of_involutions {S : StabCode ι} (
     {V : Matrix.unitaryGroup (lam → F2) ℂ} (hV3 : V ∈ Clifford.hierarchy lam 3)
     {S' : StabCode lam} {P : ℕ → Pauli lam} (hP : S'.IsBasis fun i : Fin k => P i)
     (hS' : S'.numLogical = 0) {ξ : (lam → F2) → ℂ} (hξ : ξ ∈ S'.codeSpace) (hξ0 : ξ ≠ 0)
-    (hinv : ∀ a < k, ∀ i, w (teleportCorr V (P a)) i * w (teleportCorr V (P a)) i = 1)
     (e : Fin (n + 1) ≃ ι) (cb : ℕ → ℕ → VerifiedCatChain.VerCat n) (tv : ℕ)
     {T T' : ℕ → ℕ → Finset ι} {G : ℕ → ℕ → ι → Matrix (F2 × F2) (F2 × F2) ℂ}
     (hG : ∀ a i, ∀ j ∉ T a i, G a i j = 1) {M : ℕ → ℕ → ι → Matrix F2 F2 ℂ}
@@ -145,7 +142,10 @@ theorem StabCode.Frame.lemma135_deterministic_of_involutions {S : StabCode ι} (
   have hC := F.transversal1_isFTGate z hMin hd (hwu _ hcl) (hw _ hcl) hE
   rw [coe_teleportCorr] at hC
   refine F.catBlocks_derived_isFTPrep z hMin hd V.property hP.isGeneratedBy hS' hξ hξ0
-    (W := fun a => w (teleportCorr V (P a))) hinv (fun a _ => ?_)
+    (W := fun a => w (teleportCorr V (P a)))
+    (fun a _ i => IsUnit.of_mul_eq_one _
+      (Unitary.mul_star_self_of_mem (hwu _ (teleportCorr_mem_clifford hV3 (P a)) i)))
+    (fun a _ => ?_)
     (fun a i => VerifiedCatChain.reindexVec_mem_filterSpace e ((cb a i).mem_filterSpace tv))
     hG hM mm hB hQ hC hB₀ ψ
   have h := hw _ (teleportCorr_mem_clifford hV3 (P a))

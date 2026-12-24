@@ -34,6 +34,7 @@ with itself with all its logical qubits at every level.
 * `StabKit.threshold_tower_regs_cliffordT`, `StabKit.threshold_tower_regs_gateSet`: **Theorem 14.7
   for the concatenation of a stabilizer code with all its logical qubits at every level**, below
   `StabKit.towThreshold`.
+* `StabKit.threshold_tower_regs_of_distills`: the same given distillation programs on qubits.
 * `StabKit.exists_level_statDist_tower_qubits`: the same for a circuit of Clifford gates on qubits.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
@@ -247,6 +248,29 @@ theorem exists_level_statDist_tower_qubits {Out : Type} [Fintype Out] [Decidable
   rw [← s.ideal_toReg j₀]
   exact (statDist_tower_regs_le hk hd ht hu (towSpec s L j₀) hp0 hp ν hν).trans (h L hL)
 
+/-- **Theorem 14.7 with all logical qubits of a stabilizer code at every level, given distillation
+programs on qubits** (Gottesman, Theorems 10.4, 13.3 and 14.7 with Sections 13.5 and 14.3): let `S`
+have `k ≥ 1` logical qubits and distance at least `2 t + 1`, `t ≥ 1`, and let `p` be at most
+`StabKit.towThreshold S t`. Distillation programs for `τ` at the bound on the rate of the
+preparations of the magic state give, for every `ε > 0`, a number `r` of rounds of distillation and
+a number of levels from which on the simulation of the program with `r` rounds, each of whose qubits
+is the logical qubit `j₀` of its own block of the highest level, has an outcome distribution within
+`ε` of `τ`. -/
+theorem threshold_tower_regs_of_distills {Out : Type} [Fintype Out] [DecidableEq Out]
+    (hk : 0 < S.numLogical) (hd : S.DistGE (2 * t + 1)) (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p ≤ towThreshold S t) {τ : Out → ℝ}
+    (D : Distills (alph True fun _ => ()) isInj τ (4 * (6 * cL ι (Fin S.rank) t) * p)) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∃ r L₀ : ℕ, ∀ L ≥ L₀, ∀ (j₀ : Lam S.numLogical L) (I : Type) [Fintype I]
+      (ν : AdvNoise (levSeq (towK hk t True) (L + 1) (towSpec (D.spec r) L j₀)).noisy I),
+      (∀ l, ν.rate l ≤ p) → statDist ν.out τ ≤ ε := by
+  obtain ⟨r, hr⟩ := (D.err_lim.eventually_le_const (half_pos hε)).exists
+  obtain ⟨L₀, h⟩ := exists_level_mul_le ((D.spec r).n + 2) p (half_pos hε)
+  refine ⟨r, L₀, fun L hL j₀ I _ ν hν => ?_⟩
+  have h1 := statDist_tower_regs_le_of_fragTol hk hd ht (s := towSpec (D.spec r) L j₀)
+    ((D.tol r).toReg j₀) hp0 hp le_rfl ν hν
+  exact (h1.trans (add_le_add (h L hL) hr)).trans (add_halves ε).le
+
 /-- **Theorem 14.7 with all logical qubits of a stabilizer code at every level, Clifford + `T`
 words** (Gottesman, Theorems 10.4, 13.3 and 14.7 with Sections 13.3–13.5 and 14.3). Let `S` have
 `k ≥ 1` logical qubits and distance at least `2 t + 1`, `t ≥ 1`, and let `p` be at most
@@ -261,14 +285,9 @@ theorem threshold_tower_regs_cliffordT (hk : 0 < S.numLogical) (hd : S.DistGE (2
     (hε : 0 < ε) :
     ∃ r L₀ : ℕ, ∀ L ≥ L₀, ∀ (j₀ : Lam S.numLogical L) (I : Type) [Fintype I]
       (ν : AdvNoise (levSeq (towK hk t True) (L + 1) (towSpec (wordSpec gl r) L j₀)).noisy I),
-      (∀ l, ν.rate l ≤ p) → statDist ν.out (wordLaw gl) ≤ ε := by
-  let D := distillsWordMem gl (injRate_tower_lt hk ht hp)
-  obtain ⟨r, hr⟩ := (D.err_lim.eventually_le_const (half_pos hε)).exists
-  obtain ⟨L₀, h⟩ := exists_level_mul_le ((wordSpec gl r).n + 2) p (half_pos hε)
-  refine ⟨r, L₀, fun L hL j₀ I _ ν hν => ?_⟩
-  have h1 := statDist_tower_regs_le_of_fragTol hk hd ht (s := towSpec (wordSpec gl r) L j₀)
-    ((D.tol r).toReg j₀) hp0 hp le_rfl ν hν
-  exact (h1.trans (add_le_add (h L hL) hr)).trans (add_halves ε).le
+      (∀ l, ν.rate l ≤ p) → statDist ν.out (wordLaw gl) ≤ ε :=
+  threshold_tower_regs_of_distills hk hd ht hp0 hp (distillsWordMem gl (injRate_tower_lt hk ht hp))
+    hε
 
 /-- **Theorem 14.7 with all logical qubits of a stabilizer code at every level, circuits over a
 finite gate set** (Gottesman, Theorems 10.4, 13.3 and 14.7 with Sections 13.3–13.5 and 14.3,

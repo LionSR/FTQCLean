@@ -41,7 +41,7 @@ preparation of its eigenstates.
   `Ū^r = 1` and pushing corrupted encoders through (`U G enc = G' enc Ū`, `wt G' ≤ wt G`).
   It holds for every fault-free fault-tolerant gate gadget
   (`QCode.IdealDecoder.IsLogicalOrder.of_isFTGate`, so transversality is not needed) and for
-  transversal `⨂ W_i` with `W_i^r = 1` (`QCode.IdealDecoder.isLogicalOrder_piKron`).
+  transversal `⨂ W_i` with invertible factors (`QCode.IdealDecoder.isLogicalOrder_piKron`).
 * `QCode.IdealDecoder.IsLogicalOrder.repProdQ_mul_enc`, `repProdQ_isFTMeas`,
   `repProdQ_isFTPrep`, `repProdQ_correct_isFTPrep`: Lemma 13.5 for one operator of order `r`
   (measurement, post-selected preparation, deterministic preparation with a correction).
@@ -51,7 +51,8 @@ preparation of its eigenstates.
   the `s`-filter of the qudit cat code, the gates `C−W_i` of eq. (13.19), arbitrary faults on
   the gates and on the cat qudits, and the inverse Fourier transform before the readout.
 * `StabCode.Frame.catRoundsQ_isFTMeas`, `StabCode.Frame.catRoundsQ_isFTPrep`: Lemma 13.5 for
-  every stabilizer code and every transversal `⨂ W_i` with `W_i^r = 1`.
+  every stabilizer code and every transversal `⨂ W_i` with invertible factors implementing an
+  operator of order `r`.
 * `SteaneQuditCat.sCat_isFTMeas`, `SteaneQuditCat.sCat_zero_isFTPrep`: the instance `r = 4`
   of the transversal `S^⊗7 = S̄†` of the Steane code, and a deterministic preparation of `|0̄⟩`
   (correction `X^⊗7` for the outcomes `c ≠ 0`).
@@ -60,10 +61,11 @@ preparation of its eigenstates.
 
 Faults are arbitrary operators on the pair (data qubit, cat qudit) of each faulty gate and on
 each faulty cat qudit before its readout. The cat state is any state passing the `s`-filter of
-the code `ℂ ∑_b |b…b⟩` (a verified qudit cat; the verification circuit itself is not
-formalized for `r > 2`). The data blocks are qubits. The physical `W_i` must satisfy
-`W_i^r = 1`; for a Clifford with `U^r = c · 1` one first rephases it
-(`CliffordMeasurement.exists_rephase_pow_eq_one`).
+the code `ℂ ∑_b |b…b⟩` (a verified qudit cat; the verification circuit is
+in `FTQCLean.FT.Lemma135.QuditVerifiedCat`). The data blocks are qubits. As in the book, `r` is
+the order of the logical operator; the physical factors `W_i` are only assumed invertible (for
+example unitary), and may have any order, or infinite order. For a Clifford with `U^r = c · 1`
+one first rephases it (`CliffordMeasurement.exists_rephase_pow_eq_one`).
 
 ## References
 
@@ -716,32 +718,33 @@ noncomputable def roundLin (W : ι → Matrix F2 F2 ℂ) (G : ι → Matrix (F2 
   map_add' γ γ' := by rw [round, round, round, catEmbed_add, Matrix.mul_add]
   map_smul' c γ := by rw [round, round, catEmbed_smul, Matrix.mul_smul]; rfl
 
-/-- `W^{-b} W^b = 1` for `W^r = 1`. -/
-theorem zpowMod_neg_mul {w : Matrix F2 F2 ℂ} (hw : w ^ r = 1) (b : ZMod r) :
-    zpowMod w (-b) * zpowMod w b = 1 := by
-  rw [← zpowMod_add hw, neg_add_cancel, zpowMod_zero]
+omit [NeZero r] in
+/-- `(W^b)⁻¹ W^b = 1` for an invertible `W`. -/
+theorem inv_zpowMod_mul {w : Matrix F2 F2 ℂ} (hw : IsUnit w) (b : ZMod r) :
+    (zpowMod w b)⁻¹ * zpowMod w b = 1 :=
+  Matrix.nonsing_inv_mul _ ((Matrix.isUnit_iff_isUnit_det _).1 (hw.pow _))
 
 /-- **The algebra of a round**: a sum over the cat value `b` of product operators which, off a
 set `T` of sites, are `h b i • W i ^ b`, is `∑_b F_b (⨂ W)^b` with `F_b` supported on `T`. -/
-theorem sum_piKron_eq {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i ^ r = 1)
+theorem sum_piKron_eq {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, IsUnit (W i))
     (A : ZMod r → ι → Matrix F2 F2 ℂ) (h : ZMod r → ι → ℂ) (T : Finset ι)
     (hA : ∀ b, ∀ i ∉ T, A b i = h b i • zpowMod (W i) b) :
     ∑ b, Matrix.piKron (A b) =
-      ∑ b, Matrix.piKron (fun i => if i ∈ T then A b i * zpowMod (W i) (-b) else h b i • 1) *
+      ∑ b, Matrix.piKron (fun i => if i ∈ T then A b i * (zpowMod (W i) b)⁻¹ else h b i • 1) *
         zpowMod (Matrix.piKron W) b := by
   refine Finset.sum_congr rfl fun b _ => ?_
   rw [zpowMod, ← CliffordMeasurement.piKron_pow, Matrix.piKron_mul]
   congr 1
   funext i
   split_ifs with hi
-  · rw [Matrix.mul_assoc, ← zpowMod, zpowMod_neg_mul (hW i), Matrix.mul_one]
+  · rw [Matrix.mul_assoc, ← zpowMod, inv_zpowMod_mul (hW i), Matrix.mul_one]
   · rw [Matrix.smul_mul, Matrix.one_mul, hA b i hi, zpowMod]
 
 /-- **One round with a cat state having errors on the sites `S`** (a product operator `⨂ N i`,
 `N i = 1` off `S`, applied to the qudit cat state), gate faults on the sites `T` and cat faults
 on the sites `T'`, is a round of the measurement of `⨂ W i` with `#S + #T + #T'` faults reporting
 `∑ m`. -/
-theorem round_piKron_catVec {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i ^ r = 1) (m : ι → ZMod r)
+theorem round_piKron_catVec {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, IsUnit (W i)) (m : ι → ZMod r)
     {S : Finset ι} (N : ι → Matrix (ZMod r) (ZMod r) ℂ) (hN : ∀ i ∉ S, N i = 1) {T : Finset ι}
     {G : ι → Matrix (F2 × ZMod r) (F2 × ZMod r) ℂ} (hG : ∀ i ∉ T, G i = 1) {T' : Finset ι}
     {M : ι → Matrix (ZMod r) (ZMod r) ℂ} (hM : ∀ i ∉ T', M i = 1) :
@@ -783,7 +786,7 @@ theorem round_piKron_catVec {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i ^ r =
 /-- **One round with a qudit cat state passing the `s`-filter of the cat code** (for example a
 verified cat with `s` faults), gate faults on the sites `T` and cat faults on the sites `T'`, is
 a round of the measurement of `⨂ W i` with `s + #T + #T'` faults reporting `∑ m`. -/
-theorem round_isQuditRound {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i ^ r = 1) (m : ι → ZMod r)
+theorem round_isQuditRound {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, IsUnit (W i)) (m : ι → ZMod r)
     {s : ℕ} {γ : (ι → ZMod r) → ℂ}
     (hγ : γ ∈ filterSpace (X := fun _ : ι => ZMod r) (catCode r ι) s)
     {T : Finset ι} {G : ι → Matrix (F2 × ZMod r) (F2 × ZMod r) ℂ} (hG : ∀ i ∉ T, G i = 1)
@@ -819,7 +822,7 @@ theorem catVec_mem_filterSpace :
 
 end QuditCat
 
-/-! ### Transversal operators of order `r` -/
+/-! ### Transversal implementations of operators of order `r` -/
 
 section Transversal
 
@@ -856,42 +859,48 @@ theorem piKron_mul_mul_piKron_mem_siteErrors {P Q : ι → Matrix F2 F2 ℂ}
 
 variable {r : ℕ} [NeZero r] {C : QCode (ι → F2)} {t : ℕ} {L : Type} [Fintype L] [DecidableEq L]
 
-/-- **A transversal operator `⨂ W_i` with `W_i^r = 1` implementing a logical operator `Ū` is a
-logical operator of order `r`** for every ideal decoder (in particular `Ū^r = 1`). -/
-theorem QCode.IdealDecoder.isLogicalOrder_piKron {D : IdealDecoder C t L}
+omit [NeZero r] in
+/-- The powers of a transversal implementation `⨂ W_i` of `Ū` implement the powers of `Ū`. -/
+theorem QCode.IdealDecoder.piKron_pow_mul_enc {D : IdealDecoder C t L} {W : ι → Matrix F2 F2 ℂ}
+    {Ubar : Matrix L L ℂ} (hU : Matrix.piKron W * D.enc.toMatrix = D.enc.toMatrix * Ubar) (k : ℕ) :
+    Matrix.piKron W ^ k * D.enc.toMatrix = D.enc.toMatrix * Ubar ^ k := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ', Matrix.mul_assoc, ih, ← Matrix.mul_assoc, hU, Matrix.mul_assoc, ← pow_succ']
+
+omit [NeZero r] in
+/-- **An operator with a transversal implementation whose factors have order dividing `r` has
+order dividing `r`.** -/
+theorem QCode.IdealDecoder.pow_eq_one_of_piKron {D : IdealDecoder C t L}
     {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i ^ r = 1) {Ubar : Matrix L L ℂ}
-    (hU : Matrix.piKron W * D.enc.toMatrix = D.enc.toMatrix * Ubar) :
+    (hU : Matrix.piKron W * D.enc.toMatrix = D.enc.toMatrix * Ubar) : Ubar ^ r = 1 := by
+  have h := D.piKron_pow_mul_enc hU r
+  rw [← CliffordMeasurement.piKron_pow, funext hW, Matrix.piKron_one, Matrix.one_mul] at h
+  calc Ubar ^ r = D.enc.toMatrixᴴ * (D.enc.toMatrix * Ubar ^ r) := by
+        rw [← Matrix.mul_assoc, D.enc.isometry, Matrix.one_mul]
+    _ = 1 := by rw [← h, D.enc.isometry]
+
+omit [NeZero r] in
+/-- **A transversal implementation `⨂ W_i` with invertible factors of a logical operator `Ū` of
+order `r` is a logical operator of order `r`** for every ideal decoder. The factors themselves
+need not have finite order. -/
+theorem QCode.IdealDecoder.isLogicalOrder_piKron {D : IdealDecoder C t L}
+    {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, IsUnit (W i)) {Ubar : Matrix L L ℂ}
+    (hU : Matrix.piKron W * D.enc.toMatrix = D.enc.toMatrix * Ubar) (hr : Ubar ^ r = 1) :
     D.IsLogicalOrder r (Matrix.piKron W) Ubar := by
-  have hpow : ∀ k : ℕ, Matrix.piKron W ^ k * D.enc.toMatrix = D.enc.toMatrix * Ubar ^ k := by
-    intro k
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ', Matrix.mul_assoc, ih, ← Matrix.mul_assoc, hU, Matrix.mul_assoc, ← pow_succ']
-  have hr1 : Matrix.piKron W ^ r = 1 := by
-    rw [← CliffordMeasurement.piKron_pow]
-    simp only [hW]
+  have hdet : ∀ i, IsUnit (W i).det := fun i => (Matrix.isUnit_iff_isUnit_det _).1 (hW i)
+  have hinv : Matrix.piKron (fun i => (W i)⁻¹) * Matrix.piKron W = 1 := by
+    rw [Matrix.piKron_mul, funext fun i => Matrix.nonsing_inv_mul _ (hdet i)]
     exact Matrix.piKron_one
-  have hr : r - 1 + 1 = r := Nat.sub_add_cancel (NeZero.one_le)
-  have hinv : ∀ i, W i * W i ^ (r - 1) = 1 := fun i => by rw [← pow_succ', hr, hW]
-  have hinv' : Matrix.piKron (fun i => W i ^ (r - 1)) * Matrix.piKron W = 1 := by
-    rw [Matrix.piKron_mul]
-    simp only [← pow_succ, hr, hW]
-    exact Matrix.piKron_one
-  refine ⟨?_, hU, fun w _ G hG => ?_⟩
-  · have h := hpow r
-    rw [hr1, Matrix.one_mul] at h
-    calc Ubar ^ r = D.enc.toMatrixᴴ * (D.enc.toMatrix * Ubar ^ r) := by
-          rw [← Matrix.mul_assoc, D.enc.isometry, Matrix.one_mul]
-      _ = 1 := by rw [← h, D.enc.isometry]
-  · refine ⟨Matrix.piKron W * G * Matrix.piKron (fun i => W i ^ (r - 1)),
-      piKron_mul_mul_piKron_mem_siteErrors hinv hG, ?_⟩
-    calc Matrix.piKron W * G * D.enc.toMatrix
-        = Matrix.piKron W * G * (Matrix.piKron (fun i => W i ^ (r - 1)) * Matrix.piKron W) *
-            D.enc.toMatrix := by rw [hinv', Matrix.mul_one]
-      _ = Matrix.piKron W * G * Matrix.piKron (fun i => W i ^ (r - 1)) *
-            (Matrix.piKron W * D.enc.toMatrix) := by simp only [Matrix.mul_assoc]
-      _ = _ := by rw [hU]; simp only [Matrix.mul_assoc]
+  refine ⟨hr, hU, fun w _ G hG => ⟨Matrix.piKron W * G * Matrix.piKron (fun i => (W i)⁻¹),
+    piKron_mul_mul_piKron_mem_siteErrors (fun i => Matrix.mul_nonsing_inv _ (hdet i)) hG, ?_⟩⟩
+  calc Matrix.piKron W * G * D.enc.toMatrix
+      = Matrix.piKron W * G * (Matrix.piKron (fun i => (W i)⁻¹) * Matrix.piKron W) *
+          D.enc.toMatrix := by rw [hinv, Matrix.mul_one]
+    _ = Matrix.piKron W * G * Matrix.piKron (fun i => (W i)⁻¹) *
+          (Matrix.piKron W * D.enc.toMatrix) := by simp only [Matrix.mul_assoc]
+    _ = _ := by rw [hU]; simp only [Matrix.mul_assoc]
 
 end Transversal
 
@@ -905,19 +914,19 @@ variable {ι lam κ : Type} [Fintype ι] [DecidableEq ι] [Fintype lam] [Decidab
   [Fintype κ] [DecidableEq κ] {r : ℕ} [NeZero r]
 
 /-- **Lemma 13.5 (measurement form) for a Clifford operator of order `r` of a stabilizer code.**
-Let `⨂ W i` (`W i^r = 1`) be a transversal operator of a stabilizer code of distance at least
-`2 t + 1` implementing the logical `Ū`. Run `2 t + 1` rounds of the qudit cat-state measurement
-of `⨂ W i` (round `i`: a qudit cat state passing the `sc i`-filter, the gates `C−W_j`, arbitrary
-operators `G i j` on the gates of the sites `T i` and `M i j` on the cat qudits of the sites
-`T' i`, the inverse Fourier transforms, readout record `m i`), interleaved with `2 t` EC branches
-`B j` with `sB j` faults, and report the plurality `qmaj` of the sums `∑ m i`. Every Kraus
-operator satisfies the MCP for the spectral projector of `Ū` for `ω^{qmaj}`, with the total
-number of faults. -/
+Let `⨂ W i` (`W i` invertible) be a transversal operator of a stabilizer code of distance at
+least `2 t + 1` implementing the logical `Ū` with `Ū^r = 1`. Run `2 t + 1` rounds of the qudit
+cat-state measurement of `⨂ W i` (round `i`: a qudit cat state passing the `sc i`-filter, the
+gates `C−W_j`, arbitrary operators `G i j` on the gates of the sites `T i` and `M i j` on the cat
+qudits of the sites `T' i`, the inverse Fourier transforms, readout record `m i`), interleaved
+with `2 t` EC branches `B j` with `sB j` faults, and report the plurality `qmaj` of the sums
+`∑ m i`. Every Kraus operator satisfies the MCP for the spectral projector of `Ū` for `ω^{qmaj}`,
+with the total number of faults. -/
 theorem StabCode.Frame.catRoundsQ_isFTMeas {S : StabCode ι} (F : S.Frame lam κ)
     (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) {t : ℕ}
-    (hd : S.DistGE (2 * t + 1)) {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i ^ r = 1)
+    (hd : S.DistGE (2 * t + 1)) {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, IsUnit (W i))
     {Ubar : Matrix (lam → F2) (lam → F2) ℂ}
-    (hU : Matrix.piKron W * F.encoderMatrix z = F.encoderMatrix z * Ubar)
+    (hU : Matrix.piKron W * F.encoderMatrix z = F.encoderMatrix z * Ubar) (hr : Ubar ^ r = 1)
     {γ : ℕ → (ι → ZMod r) → ℂ} {sc : ℕ → ℕ}
     (hγ : ∀ i, γ i ∈ filterSpace (X := fun _ : ι => ZMod r) (catCode r ι) (sc i))
     {T T' : ℕ → Finset ι} {G : ℕ → ι → Matrix (F2 × ZMod r) (F2 × ZMod r) ℂ}
@@ -929,7 +938,7 @@ theorem StabCode.Frame.catRoundsQ_isFTMeas {S : StabCode ι} (F : S.Frame lam κ
       (repProd (fun i => round W (γ i) (G i) (M i) (m i)) B (2 * t))
       (∑ i ∈ range (2 * t + 1), (sc i + (T i).card + (T' i).card) +
         ∑ j ∈ range (2 * t), sB j) :=
-  (IdealDecoder.isLogicalOrder_piKron (D := F.toIdealDecoder z hMin hd) hW hU).repProdQ_isFTMeas
+  (IdealDecoder.isLogicalOrder_piKron (D := F.toIdealDecoder z hMin hd) hW hU hr).repProdQ_isFTMeas
     (fun i _ => round_isQuditRound hW (m i) (hγ i) (hG i) (hM i)) hB
 
 /-- **Lemma 13.5 (preparation form) for a Clifford operator of order `r` of a stabilizer code**:
@@ -937,9 +946,9 @@ an EC branch on any input, then the rounds of `StabCode.Frame.catRoundsQ_isFTMea
 reported value is `c` with `Π̄_c y ∈ ℂ v`, prepare `v` fault-tolerantly. -/
 theorem StabCode.Frame.catRoundsQ_isFTPrep {S : StabCode ι} (F : S.Frame lam κ)
     (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) {t : ℕ}
-    (hd : S.DistGE (2 * t + 1)) {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i ^ r = 1)
+    (hd : S.DistGE (2 * t + 1)) {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, IsUnit (W i))
     {Ubar : Matrix (lam → F2) (lam → F2) ℂ}
-    (hU : Matrix.piKron W * F.encoderMatrix z = F.encoderMatrix z * Ubar)
+    (hU : Matrix.piKron W * F.encoderMatrix z = F.encoderMatrix z * Ubar) (hr : Ubar ^ r = 1)
     {γ : ℕ → (ι → ZMod r) → ℂ} {sc : ℕ → ℕ}
     (hγ : ∀ i, γ i ∈ filterSpace (X := fun _ : ι => ZMod r) (catCode r ι) (sc i))
     {T T' : ℕ → Finset ι} {G : ℕ → ι → Matrix (F2 × ZMod r) (F2 × ZMod r) ℂ}
@@ -955,7 +964,7 @@ theorem StabCode.Frame.catRoundsQ_isFTPrep {S : StabCode ι} (F : S.Frame lam κ
       (repProd (fun i => round W (γ i) (G i) (M i) (m i)) B (2 * t) *ᵥ (B₀ *ᵥ ψ))
       (f₀ + (∑ i ∈ range (2 * t + 1), (sc i + (T i).card + (T' i).card) +
         ∑ j ∈ range (2 * t), sB j)) :=
-  (IdealDecoder.isLogicalOrder_piKron (D := F.toIdealDecoder z hMin hd) hW hU).repProdQ_isFTPrep
+  (IdealDecoder.isLogicalOrder_piKron (D := F.toIdealDecoder z hMin hd) hW hU hr).repProdQ_isFTPrep
     (fun i _ => round_isQuditRound hW (m i) (hγ i) (hG i) (hM i)) hB hB₀ hv ψ
 
 end Stabilizer
@@ -1100,8 +1109,10 @@ theorem sCat_isFTMeas {γ : ℕ → (Fin 7 → ZMod 4) → ℂ} {sc : ℕ → �
       (repProd (fun i => round (fun _ => phOne Complex.I) (γ i) (G i) (M i) (m i)) B (2 * 1))
       (∑ i ∈ range (2 * 1 + 1), (sc i + (T i).card + (T' i).card) +
         ∑ j ∈ range (2 * 1), sB j) :=
-  F.catRoundsQ_isFTMeas z hMin steane_distGE (fun _ => sOne_pow_four) (hU_sOne hZ hX) hγ hG hM m
-    hB
+  F.catRoundsQ_isFTMeas z hMin steane_distGE
+    (fun _ => IsUnit.of_pow_eq_one sOne_pow_four four_ne_zero) (hU_sOne hZ hX)
+    (IdealDecoder.pow_eq_one_of_piKron (D := F.toIdealDecoder z hMin steane_distGE)
+      (fun _ => sOne_pow_four) (hU_sOne hZ hX)) hγ hG hM m hB
 
 include hZ hX in
 /-- **A deterministic fault-tolerant preparation of `|0̄⟩` of the Steane code from the order-`4`
@@ -1126,10 +1137,12 @@ theorem sCat_zero_isFTPrep {γ : ℕ → (Fin 7 → ZMod 4) → ℂ} {sc : ℕ �
       (f₀ + ((∑ i ∈ range (2 * 1 + 1), (sc i + (T i).card + (T' i).card) +
         ∑ j ∈ range (2 * 1), sB j) + s)) := by
   set c := qmaj 1 (fun i => ∑ j, m i j)
+  have hu : ∀ _ : Fin 7, IsUnit (phOne Complex.I) := fun _ =>
+    IsUnit.of_pow_eq_one sOne_pow_four four_ne_zero
   have hL := IdealDecoder.isLogicalOrder_piKron (D := F.toIdealDecoder z hMin steane_distGE)
-    (fun _ : Fin 7 => sOne_pow_four) (hU_sOne hZ hX)
-  have hA := fun i (_ : i ≤ 2 * 1) => round_isQuditRound (fun _ : Fin 7 => sOne_pow_four) (m i)
-    (hγ i) (hG i) (hM i)
+    hu (hU_sOne hZ hX) (IdealDecoder.pow_eq_one_of_piKron
+      (D := F.toIdealDecoder z hMin steane_distGE) (fun _ => sOne_pow_four) (hU_sOne hZ hX))
+  have hA := fun i (_ : i ≤ 2 * 1) => round_isQuditRound hu (m i) (hγ i) (hG i) (hM i)
   by_cases hc : c = 0
   · have hC : (F.toIdealDecoder z hMin steane_distGE).IsFTGate 1
         (E * FT.transversal1 (fun _ => if c = 0 then 1 else xOne)) s := by

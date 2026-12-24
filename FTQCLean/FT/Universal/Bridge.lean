@@ -28,6 +28,8 @@ locations (Definition 14.1, `CMCircuit.noisySharedAny`); block-local faults are 
 * `FProg.injKind_prog_iff`: the injections of the program are the resets of its magic qubits.
 * `FProg.exists_out_eq_adaptLaw`: a realization with faults at injections only.
 * `FProg.wgt_eq_zero_of_facT`: a leaf in `|T⟩` has no weight out of `|T⟩`.
+* `FProg.statDist_prog_comp_le_of_confined`: the bound for noise confined to the injections, whose
+  faults may act on several raw magic states.
 * `FProg.statDist_prog_comp_le`: the bound.
 * `FProg.statDist_prog_depth_le_shared`, `FProg.statDist_prog_depth_le`,
   `FProg.statDist_prog_of_profileReduces`: the bound with `r` rounds of distillation, for the noise
@@ -119,6 +121,18 @@ theorem resetLoc_injective {Q : Type} [Fintype Q] [DecidableEq Q] :
     Function.Injective (resetLoc : Q → ℕ) := fun a _ h =>
   (@List.idxOf_inj _ instBEqOfDecidableEq _ _ _ _ (Finset.mem_toList.mpr (mem_univ a))).1 h
 
+/-- The reset of a qubit acts on this qubit only. -/
+theorem blk_prog_resetLoc (B : FCircuit Out) (J : Finset B.C.Q) {x : UQ B}
+    {j : Fin ((progKs B J).length + 2)} (hj : (j : ℕ) = resetLoc x) :
+    (prog B J).layout.blk j = {x} := by
+  have hl : (j : ℕ) < (univ : Finset (UQ B)).toList.length := by
+    rw [hj]
+    simpa using resetLoc_lt x
+  have h1 : (kindOfList (.inr none) (progKs B J) j).supp = {(univ : Finset (UQ B)).toList[j.val]} :=
+    (congrArg QK.supp (kindOfList_resetKs _ _ _ hl)).trans (supp_resetK _ _)
+  refine Eq.trans h1 (congrArg _ ?_)
+  simp only [hj, getElem_resetLoc]
+
 /-- **The outcome distribution is additive** in the classical-quantum state. -/
 theorem lawK_sum {Q : Type} [Fintype Q] [DecidableEq Q] [DecidableEq Out]
     (read : (Q → F2) → (Q → F2) → Out) {ι : Type*} (s : Finset ι)
@@ -153,20 +167,24 @@ theorem sum_norm_sq_liftQ (B : FCircuit Out) (ψ : (B.C.Q → F2) → ℂ) :
   · simp
 
 /-- **A realization of the program whose faults are all at injections**, with one environment shared
-by all locations, has the outcome
-distribution of the circuit on a mixture of vectors of total weight `1`, with every qubit
-outside `J` in `|0⟩` and every qubit of `J` whose injection is not faulty in the magic state. -/
+by all locations, the fault at the injection `j` acting on a set `S j` of qubits of `J`, has the
+outcome distribution of the circuit on a mixture of vectors of total weight `1`, with every qubit
+outside `J` in `|0⟩` and every qubit of `J` whose injection is not faulty and on which no fault acts
+in the magic state. -/
 theorem exists_out_eq_adaptLaw [DecidableEq Out] (B : FCircuit Out) (hB : Plain B)
     (J : Finset B.C.Q) {E : Type} [Fintype E] [DecidableEq E]
     {F : Finset (Fin ((progKs B J).length + 2))} (r : (prog B J).circuit.ViewRealization E F)
-    (hr : ∀ j m k, ∀ u u' : E, Matrix.IsSupportedOn (X := fun _ : UQ B => F2)
-      (fun σ τ => r.op j ((prog B J).circuit.gate j m) k (σ, u) (τ, u')) ((prog B J).layout.blk j))
-    (hF : ∀ j ∈ F, (prog B J).injKind j = true) :
+    {S : Fin ((progKs B J).length + 2) → Finset (UQ B)}
+    (hr : ∀ j ∈ F, ∀ m k, ∀ u u' : E, Matrix.IsSupportedOn (X := fun _ : UQ B => F2)
+      (fun σ τ => r.op j ((prog B J).circuit.gate j m) k (σ, u) (τ, u')) (S j))
+    (hF : ∀ j ∈ F, (prog B J).injKind j = true)
+    (hS : ∀ j ∈ F, S j ⊆ J.map ⟨Sum.inl, Sum.inl_injective⟩) :
     ∃ (n : ℕ) (ψ : Fin n → (B.C.Q → F2) → ℂ),
       r.out = B.adaptLaw (∑ k, vecMulVec (ψ k) (star (ψ k))) ∧
       ∑ k, ∑ τ, ‖ψ k τ‖ ^ 2 = 1 ∧
       (∀ q ∉ J, ∀ k, ZeroAt (ψ k) q) ∧
-      ∀ q ∈ J, (∀ j ∈ F, (j : ℕ) ≠ resetLoc (Sum.inl q : UQ B)) → ∀ k, FacT (ψ k) q := by
+      ∀ q ∈ J, (∀ j ∈ F, (j : ℕ) ≠ resetLoc (Sum.inl q : UQ B) ∧ Sum.inl q ∉ S j) →
+        ∀ k, FacT (ψ k) q := by
   set J' : Finset (UQ B) := J.map ⟨Sum.inl, Sum.inl_injective⟩ with hJ'
   obtain ⟨n, ψ', hst, hn, hψ'⟩ := exists_resetState_shared (Sum.inr none) J' (bodyKs B)
     (valid_progKs B J) (fun m _ => B.C.readout (recOf B m)) r hr
@@ -177,7 +195,7 @@ theorem exists_out_eq_adaptLaw [DecidableEq Out] (B : FCircuit Out) (hB : Plain 
     obtain ⟨q, hq, e'⟩ := hfault j hj
     exact hx (resetLoc_injective (e.symm.trans e') ▸ Finset.mem_map_of_mem _ hq)
   have hzero : ∀ x : UQ B, x ∉ J' → ∀ k, ZeroAt (ψ' k) x := fun x hx =>
-    (hψ' x (hfree x hx)).1 hx
+    (hψ' x (hfree x hx) fun j hj _ h => hx (hS j hj h)).1 hx
   let ψ : Fin n → (B.C.Q → F2) → ℂ := fun k σ => ψ' k (Sum.elim σ 0)
   have hlift : ∀ k, ψ' k = liftQ B (ψ k) := by
     intro k
@@ -220,7 +238,8 @@ theorem exists_out_eq_adaptLaw [DecidableEq Out] (B : FCircuit Out) (hB : Plain 
   · intro q hq k τ hτ
     exact hzero (Sum.inl q) (by simpa [hJ'] using hq) k _ hτ
   · intro q hq hnf k τ
-    have h := (hψ' (Sum.inl q) hnf).2 (Finset.mem_map_of_mem _ hq) k (Sum.elim τ 0)
+    have h := (hψ' (Sum.inl q) (fun j hj => (hnf j hj).1) fun j hj _ => (hnf j hj).2).2
+      (Finset.mem_map_of_mem _ hq) k (Sum.elim τ 0)
     simpa only [ψ, Sum.update_elim_inl] using h
 
 /-- **Updating a leaf of an extension** is extending the updated leaf values. -/
@@ -285,6 +304,114 @@ theorem wgt_eq_zero_of_facT {Q Y : Type} [Fintype Q] [DecidableEq Q] [Fintype Y]
 
 variable {Rm : Type} [Fintype Rm] [DecidableEq Rm] [Fintype Out] [DecidableEq Out]
 
+/-- **The logical bridge for noise confined to the preparations of the raw magic states**
+(Gottesman, Sections 13.4 and 13.5): on the program of the consumer `A` with a factory `F` on every
+magic qubit, let the fault paths consist of preparations of raw magic states, a fault at the
+preparation `j` acting on a set `S j` of raw magic states and on one environment shared by all
+locations. If the probability that faults act on all raw magic states of a set is at most `q` to the
+number of its elements, the outcome distribution is within `√X + X / 2` of the law of `A` on perfect
+magic states, `X = |R| 105 ^ (2 ^ r - 1) q ^ (2 ^ r)`, `r = F.dep`. -/
+theorem statDist_prog_comp_le_of_confined (A : FCircuit Out) (M : MagicIn A Rm) (F : Fac)
+    (hP : Plain (comp A M F)) {I : Type} [Fintype I] {q : ℝ} (hq : 0 ≤ q)
+    {S : Fin ((progKs (comp A M F) (leafSet A M F)).length + 2) → Finset (UQ (comp A M F))}
+    (hS : ∀ j, (prog (comp A M F) (leafSet A M F)).injKind j = true →
+      S j ⊆ (leafSet A M F).map ⟨Sum.inl, Sum.inl_injective⟩)
+    (ν : AdvNoise ((prog (comp A M F) (leafSet A M F)).circuit.noisySharedAny S) I)
+    (hpath : ∀ i, ∀ j ∈ ν.path i, (prog (comp A M F) (leafSet A M F)).injKind j = true)
+    (hν : ∀ (T : Finset (Rm × F.Lv)) (G : Finset I), (∀ i ∈ G, ∀ y ∈ T, ∃ j ∈ ν.path i,
+      (j : ℕ) = resetLoc (Sum.inl (leafQ A M F y) : UQ (comp A M F)) ∨
+        Sum.inl (leafQ A M F y) ∈ S j) → ∑ i ∈ G, ν.w i ≤ q ^ T.card) :
+    statDist ν.out (A.adaptLaw (embed M.ι sigmaT)) ≤
+      √(Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * q ^ 2 ^ F.dep)) +
+        Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * q ^ 2 ^ F.dep) / 2 := by
+  have hex := fun i => @exists_out_eq_adaptLaw Out _ (comp A M F) hP (leafSet A M F)
+    (ν.real i).1.1 _ _ _ ((ν.real i).2.val.ofMeets (ν.real i).2.property) S
+    (fun j _ m k => (ν.real i).2.property.2 j m k) (hpath i) fun j hj => hS j (hpath i j hj)
+  choose n ψ hout hnorm hzero hfac using hex
+  let e := Fintype.equivFin (Σ i, Fin (n i))
+  let Ψ : Fin (Fintype.card (Σ i, Fin (n i))) → ((comp A M F).C.Q → F2) → ℂ := fun t =>
+    ((√(ν.w (e.symm t).1) : ℝ) : ℂ) • ψ (e.symm t).1 (e.symm t).2
+  have hsum : ∀ {X : Type} [AddCommMonoid X] (f : (Σ i, Fin (n i)) → X),
+      ∑ t, f (e.symm t) = ∑ i, ∑ k, f ⟨i, k⟩ := fun f => by
+    rw [e.symm.sum_comp, Fintype.sum_sigma]
+  have hc : ∀ i, ‖((√(ν.w i) : ℝ) : ℂ)‖ ^ 2 = ν.w i := fun i => by
+    rw [Complex.norm_real, Real.norm_eq_abs, sq_abs, Real.sq_sqrt (ν.w_nonneg i)]
+  have hO : ν.out = (comp A M F).adaptLaw (∑ t, vecMulVec (Ψ t) (star (Ψ t))) := by
+    funext x
+    rw [QEnt.adaptLaw_sum]
+    simp only [Ψ]
+    rw [hsum (fun p => (comp A M F).adaptLaw (vecMulVec
+      (((√(ν.w p.1) : ℝ) : ℂ) • ψ p.1 p.2) (star (((√(ν.w p.1) : ℝ) : ℂ) • ψ p.1 p.2))) x)]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Finset.sum_congr rfl fun k _ => QEnt.adaptLaw_smul_pure _ _ _ _]
+    dsimp only
+    rw [hc, ← Finset.mul_sum, ← QEnt.adaptLaw_sum]
+    exact congrArg (ν.w i * ·) (congrFun (hout i) x)
+  have hn : ∑ t, ∑ τ, ‖Ψ t τ‖ ^ 2 = 1 := by
+    simp only [Ψ]
+    rw [hsum (fun p => ∑ τ, ‖(((√(ν.w p.1) : ℝ) : ℂ) • ψ p.1 p.2) τ‖ ^ 2)]
+    dsimp only
+    simp only [Pi.smul_apply, smul_eq_mul, norm_mul, mul_pow, hc, ← Finset.mul_sum, hnorm,
+      mul_one]
+    exact ν.w_sum
+  have hz : ∀ t q', (∀ r, M.ι r ≠ q') → ZeroAt (Ψ t) (.inl q') := by
+    intro t q' hq' τ hτ
+    have hnot : (Sum.inl q' : (comp A M F).C.Q) ∉ leafSet A M F := by
+      intro hm
+      obtain ⟨⟨r, y⟩, -, hy⟩ := Finset.mem_image.mp hm
+      simp only [leafQ, gr] at hy
+      split_ifs at hy
+      exact hq' r (Sum.inl_injective hy)
+    simp only [Ψ, Pi.smul_apply, hzero _ _ hnot _ τ hτ, smul_zero]
+  have hL : QEnt.LeafStochMix (leafQ A M F) Ψ q := by
+    classical
+    intro S'
+    have hW : ∀ β : Rm × F.Lv → Bool, ∑ t, QDistill.wgt (leafQ A M F) (Ψ t) β =
+        ∑ i, ν.w i * ∑ k, QDistill.wgt (leafQ A M F) (ψ i k) β := by
+      intro β
+      simp only [Ψ]
+      rw [hsum (fun p => QDistill.wgt (leafQ A M F) ((((√(ν.w p.1) : ℝ) : ℂ)) • ψ p.1 p.2) β)]
+      dsimp only
+      simp only [QEnt.wgt_smul, hc, ← Finset.mul_sum]
+    have hvan : ∀ i, (¬ ∀ y ∈ S', ∃ j ∈ ν.path i,
+        (j : ℕ) = resetLoc (Sum.inl (leafQ A M F y) : UQ (comp A M F)) ∨
+          Sum.inl (leafQ A M F y) ∈ S j) → ∀ β : Rm × F.Lv → Bool, (∀ y ∈ S', β y = true) →
+        ∑ k, QDistill.wgt (leafQ A M F) (ψ i k) β = 0 := by
+      intro i hi β hβ
+      push Not at hi
+      obtain ⟨y, hy, hfree⟩ := hi
+      refine Finset.sum_eq_zero fun k _ => ?_
+      exact wgt_eq_zero_of_facT (leafQ_injective A M F)
+        (hfac i _ (Finset.mem_image_of_mem _ (mem_univ y)) hfree k) (hβ y hy)
+    calc ∑ β with ∀ y ∈ S', β y = true, ∑ t, QDistill.wgt (leafQ A M F) (Ψ t) β
+        = ∑ β with ∀ y ∈ S', β y = true, ∑ i with ∀ y ∈ S', ∃ j ∈ ν.path i,
+            (j : ℕ) = resetLoc (Sum.inl (leafQ A M F y) : UQ (comp A M F)) ∨
+              Sum.inl (leafQ A M F y) ∈ S j,
+            ν.w i * ∑ k, QDistill.wgt (leafQ A M F) (ψ i k) β := by
+          refine Finset.sum_congr rfl fun β hβ => ?_
+          rw [hW, Finset.sum_filter]
+          refine Finset.sum_congr rfl fun i _ => ?_
+          split_ifs with h
+          · rfl
+          · rw [hvan i h β (Finset.mem_filter.mp hβ).2, mul_zero]
+      _ ≤ ∑ β, ∑ i with ∀ y ∈ S', ∃ j ∈ ν.path i,
+            (j : ℕ) = resetLoc (Sum.inl (leafQ A M F y) : UQ (comp A M F)) ∨
+              Sum.inl (leafQ A M F y) ∈ S j,
+            ν.w i * ∑ k, QDistill.wgt (leafQ A M F) (ψ i k) β :=
+          Finset.sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun β _ _ =>
+            Finset.sum_nonneg fun i _ => mul_nonneg (ν.w_nonneg i)
+              (Finset.sum_nonneg fun k _ => QDistill.wgt_nonneg _ _)
+      _ = ∑ i with ∀ y ∈ S', ∃ j ∈ ν.path i,
+            (j : ℕ) = resetLoc (Sum.inl (leafQ A M F y) : UQ (comp A M F)) ∨
+              Sum.inl (leafQ A M F y) ∈ S j, ν.w i := by
+          rw [Finset.sum_comm]
+          refine Finset.sum_congr rfl fun i _ => ?_
+          rw [← Finset.mul_sum, Finset.sum_comm]
+          simp only [← QDistill.sum_norm_sq_eq_sum_wgt (leafQ_injective A M F), hnorm, mul_one]
+      _ ≤ q ^ S'.card := hν S' _ fun i hi => (Finset.mem_filter.1 hi).2
+  rw [hO]
+  exact QEnt.comp_statDist_le_mix A M F Ψ hn hz hq hL
+
 /-- **The logical bridge** (Gottesman, Sections 13.4, 13.5 and eq. (14.59)): on the program of
 the consumer `A` with a factory `F` on every magic qubit, adversarial noise of rate at most `q`
 at the preparations of the raw magic states and at most `δ` at the other locations gives an
@@ -319,46 +446,8 @@ theorem statDist_prog_comp_le (A : FCircuit Out) (M : MagicIn A Rm) (F : Fac)
       _ ≤ ∑ _L : Fin ((progKs (comp A M F) (leafSet A M F)).length + 2), δ :=
           Finset.sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ => hδ
       _ = _ := by simp
-  have hex := fun i => @exists_out_eq_adaptLaw Out _ (comp A M F) hP (leafSet A M F)
-    (ν'.real i).1.1 _ _ _ ((ν'.real i).2.val.ofMeets (ν'.real i).2.property)
-    (fun j m k => (ν'.real i).2.property.2 j m k)
-    (fun j hj => by simpa [S] using hpath i hj)
-  choose n ψ hout hnorm hzero hfac using hex
-  let e := Fintype.equivFin (Σ i, Fin (n i))
-  let Ψ : Fin (Fintype.card (Σ i, Fin (n i))) → ((comp A M F).C.Q → F2) → ℂ := fun t =>
-    ((√(ν'.w (e.symm t).1) : ℝ) : ℂ) • ψ (e.symm t).1 (e.symm t).2
-  have hsum : ∀ {X : Type} [AddCommMonoid X] (f : (Σ i, Fin (n i)) → X),
-      ∑ t, f (e.symm t) = ∑ i, ∑ k, f ⟨i, k⟩ := fun f => by
-    rw [e.symm.sum_comp, Fintype.sum_sigma]
-  have hc : ∀ i, ‖((√(ν'.w i) : ℝ) : ℂ)‖ ^ 2 = ν'.w i := fun i => by
-    rw [Complex.norm_real, Real.norm_eq_abs, sq_abs, Real.sq_sqrt (ν'.w_nonneg i)]
-  have hO : ν'.out = (comp A M F).adaptLaw (∑ t, vecMulVec (Ψ t) (star (Ψ t))) := by
-    funext x
-    rw [QEnt.adaptLaw_sum]
-    simp only [Ψ]
-    rw [hsum (fun p => (comp A M F).adaptLaw (vecMulVec
-      (((√(ν'.w p.1) : ℝ) : ℂ) • ψ p.1 p.2) (star (((√(ν'.w p.1) : ℝ) : ℂ) • ψ p.1 p.2))) x)]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.sum_congr rfl fun k _ => QEnt.adaptLaw_smul_pure _ _ _ _]
-    dsimp only
-    rw [hc, ← Finset.mul_sum, ← QEnt.adaptLaw_sum]
-    exact congrArg (ν'.w i * ·) (congrFun (hout i) x)
-  have hn : ∑ t, ∑ τ, ‖Ψ t τ‖ ^ 2 = 1 := by
-    simp only [Ψ]
-    rw [hsum (fun p => ∑ τ, ‖(((√(ν'.w p.1) : ℝ) : ℂ) • ψ p.1 p.2) τ‖ ^ 2)]
-    dsimp only
-    simp only [Pi.smul_apply, smul_eq_mul, norm_mul, mul_pow, hc, ← Finset.mul_sum, hnorm,
-      mul_one]
-    exact ν'.w_sum
-  have hz : ∀ t q', (∀ r, M.ι r ≠ q') → ZeroAt (Ψ t) (.inl q') := by
-    intro t q' hq' τ hτ
-    have hnot : (Sum.inl q' : (comp A M F).C.Q) ∉ leafSet A M F := by
-      intro hm
-      obtain ⟨⟨r, y⟩, -, hy⟩ := Finset.mem_image.mp hm
-      simp only [leafQ, gr] at hy
-      split_ifs at hy
-      exact hq' r (Sum.inl_injective hy)
-    simp only [Ψ, Pi.smul_apply, hzero _ _ hnot _ τ hτ, smul_zero]
+  have hinj : ∀ i, ∀ j ∈ ν'.path i, (prog (comp A M F) (leafSet A M F)).injKind j = true :=
+    fun i j hj => by simpa [S] using hpath i hj
   have hlt : ∀ x : UQ (comp A M F),
       resetLoc x < (progKs (comp A M F) (leafSet A M F)).length + 2 := by
     intro x
@@ -371,59 +460,29 @@ theorem statDist_prog_comp_le (A : FCircuit Out) (M : MagicIn A Rm) (F : Fac)
     ⟨resetLoc (Sum.inl (leafQ A M F y) : UQ (comp A M F)), hlt _⟩
   have hg : Function.Injective g := fun y y' h =>
     leafQ_injective A M F (Sum.inl_injective (resetLoc_injective (Fin.mk.inj_iff.mp h)))
-  have hL : QEnt.LeafStochMix (leafQ A M F) Ψ q := by
-    intro S'
-    let T := S'.image g
-    have hW : ∀ β : Rm × F.Lv → Bool, ∑ t, QDistill.wgt (leafQ A M F) (Ψ t) β =
-        ∑ i, ν'.w i * ∑ k, QDistill.wgt (leafQ A M F) (ψ i k) β := by
-      intro β
-      simp only [Ψ]
-      rw [hsum (fun p => QDistill.wgt (leafQ A M F) ((((√(ν'.w p.1) : ℝ) : ℂ)) • ψ p.1 p.2) β)]
-      dsimp only
-      simp only [QEnt.wgt_smul, hc, ← Finset.mul_sum]
-    have hvan : ∀ i, ¬ T ⊆ ν'.path i → ∀ β : Rm × F.Lv → Bool, (∀ y ∈ S', β y = true) →
-        ∑ k, QDistill.wgt (leafQ A M F) (ψ i k) β = 0 := by
-      intro i hi β hβ
-      obtain ⟨L, hLT, hLp⟩ := Finset.not_subset.mp hi
-      obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hLT
-      have hfree : ∀ j ∈ ν'.path i,
-          (j : ℕ) ≠ resetLoc (Sum.inl (leafQ A M F y) : UQ (comp A M F)) :=
-        fun j hj e => hLp (by rwa [show g y = j from Fin.ext e.symm])
-      refine Finset.sum_eq_zero fun k _ => ?_
-      exact wgt_eq_zero_of_facT (leafQ_injective A M F)
-        (hfac i _ (Finset.mem_image_of_mem _ (mem_univ y)) hfree k) (hβ y hy)
-    calc ∑ β with ∀ y ∈ S', β y = true, ∑ t, QDistill.wgt (leafQ A M F) (Ψ t) β
-        = ∑ β with ∀ y ∈ S', β y = true, ∑ i with T ⊆ ν'.path i,
-            ν'.w i * ∑ k, QDistill.wgt (leafQ A M F) (ψ i k) β := by
-          refine Finset.sum_congr rfl fun β hβ => ?_
-          rw [hW, Finset.sum_filter]
-          refine Finset.sum_congr rfl fun i _ => ?_
-          split_ifs with h
-          · rfl
-          · rw [hvan i h β (Finset.mem_filter.mp hβ).2, mul_zero]
-      _ ≤ ∑ β, ∑ i with T ⊆ ν'.path i, ν'.w i * ∑ k, QDistill.wgt (leafQ A M F) (ψ i k) β :=
-          Finset.sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun β _ _ =>
-            Finset.sum_nonneg fun i _ => mul_nonneg (ν'.w_nonneg i)
-              (Finset.sum_nonneg fun k _ => QDistill.wgt_nonneg _ _)
-      _ = ∑ i with T ⊆ ν'.path i, ν'.w i := by
-          rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl fun i _ => ?_
-          rw [← Finset.mul_sum, Finset.sum_comm]
-          simp only [← QDistill.sum_norm_sq_eq_sum_wgt (leafQ_injective A M F), hnorm, mul_one]
-      _ ≤ ∏ L ∈ T, ν'.rate L := ν'.sum_superset_le T
-      _ ≤ ∏ _L ∈ T, q := Finset.prod_le_prod₀ (fun L _ => ν'.rate_nonneg L) fun L hL => by
+  refine (statDist_triangle _ ν'.out _).trans (add_le_add h1
+    (statDist_prog_comp_le_of_confined A M F hP hq (fun j hj => ?_) ν' hinj fun T G hG => ?_))
+  · obtain ⟨x, hx, hjx⟩ := (injKind_prog_iff _ _ j).1 hj
+    rw [blk_prog_resetLoc _ _ hjx, Finset.singleton_subset_iff]
+    exact Finset.mem_map_of_mem _ hx
+  · calc _ ≤ ∑ i with T.image g ⊆ ν'.path i, ν'.w i := by
+          refine Finset.sum_le_sum_of_subset_of_nonneg (fun i hi => ?_) fun i _ _ => ν'.w_nonneg i
+          refine Finset.mem_filter.2 ⟨mem_univ i, fun L hL => ?_⟩
+          obtain ⟨y, hy, rfl⟩ := Finset.mem_image.1 hL
+          obtain ⟨j, hj, h⟩ := hG i hi y hy
+          have h3 : g y = j := by
+            refine Fin.ext (h.elim Eq.symm fun h => ?_)
+            obtain ⟨x, -, hjx⟩ := (injKind_prog_iff _ _ j).1 (hinj i j hj)
+            rw [blk_prog_resetLoc _ _ hjx, Finset.mem_singleton] at h
+            exact (congrArg resetLoc h).trans hjx.symm
+          exact h3 ▸ hj
+      _ ≤ ∏ L ∈ T.image g, ν'.rate L := ν'.sum_superset_le _
+      _ ≤ ∏ _L ∈ T.image g, q := Finset.prod_le_prod₀ (fun L _ => ν'.rate_nonneg L) fun L hL => by
           obtain ⟨y, -, rfl⟩ := Finset.mem_image.mp hL
           have hinj : (prog (comp A M F) (leafSet A M F)).injKind (g y) = true :=
             (injKind_prog_iff _ _ _).2 ⟨_, Finset.mem_image_of_mem _ (mem_univ y), rfl⟩
           simpa [hrate, hinj] using hν (g y)
-      _ = q ^ S'.card := by rw [Finset.prod_const, Finset.card_image_of_injective _ hg]
-  calc statDist ν.out (A.adaptLaw (embed M.ι sigmaT))
-      ≤ statDist ν.out ν'.out + statDist ν'.out (A.adaptLaw (embed M.ι sigmaT)) :=
-        statDist_triangle _ _ _
-    _ ≤ _ := by
-      refine add_le_add h1 ?_
-      rw [hO]
-      exact QEnt.comp_statDist_le_mix A M F Ψ hn hz hq hL
+      _ = q ^ T.card := by rw [Finset.prod_const, Finset.card_image_of_injective _ hg]
 
 /-- **The bound with `r` rounds of distillation**, for a consumer with at most `k` magic qubits
 whose law on perfect magic states is `D`: noise of rate at most `q` at the preparations of the raw

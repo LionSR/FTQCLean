@@ -22,17 +22,27 @@ fragile location reaches unused places only, which count to the environment. All
 may share registers. For distillation the fragile locations are the preparations of the raw magic
 states.
 
+The systems of several fragile locations may also share registers, if these registers hold no other
+systems (`Kit.KSpec.Apart`). A fault then acts on all of them, and the circuit has to tolerate
+faults that act on the systems in the registers of their location
+(`Kit.KSpec.sharedTol_place_of_kindTol`).
+
 ## Main definitions
 
 * `Kit.KSpec.place`: the circuit on registers, the system `b` being the place `e b`.
 * `Kit.KSpec.Alone`: the systems of the fragile locations are alone in their registers.
+* `Kit.KSpec.Apart`: the systems of the fragile locations are in registers of their own, at most `m`
+  in each.
 
 ## Main statements
 
 * `Kit.KSpec.cm_place`: the circuit on registers is the given circuit next to an idle register.
 * `Kit.KSpec.SharedTol.place`: **the circuit on registers tolerates the fragile faults that the
   given circuit tolerates.**
+* `Kit.KSpec.sharedTol_place_of_kindTol`: the same for faults that act on several systems.
 * `Kit.KSpec.exists_alone`: a placement in which all the systems of no fragile location share few
+  registers.
+* `Kit.KSpec.exists_apart`: a placement in which the systems of the fragile locations fill their
   registers.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
@@ -50,6 +60,26 @@ namespace Kit
 
 /-! ### Noise confined to the locations of a kind -/
 
+/-- **It suffices to bound the noise confined to the locations of the kind** (Gottesman,
+eq. (14.59)): faults at the other locations are removed by a union bound. -/
+theorem _root_.NoisyCircuit.KindTol.of_forall_confined {Out : Type} [Fintype Out] {n : ℕ}
+    {N : NoisyCircuit.{0, 0, 1} (Fin n) Out} {kind : Fin n → Bool} {x η : ℝ} {τ : Out → ℝ}
+    (r₀ : N.Real ∅) (h : ∀ (I : Type) [Fintype I] (ν : AdvNoise N I),
+      (∀ i, ∀ L ∈ ν.path i, kind L = true) → (∀ L, kind L = true → ν.rate L ≤ x) →
+        statDist ν.out τ ≤ η) : N.KindTol kind x η τ := by
+  intro I _ q hq ν hν
+  obtain ⟨ν', hpath, hrate, hd⟩ := ν.exists_confined (univ.filter fun L => kind L = true) r₀
+  have h1 := h I ν' (fun i L hL => by simpa using hpath i hL) fun L hL => by
+    simpa [hrate, hL] using hν L
+  have h2 : ∑ L ∈ (univ.filter fun L => kind L = true)ᶜ, ν.rate L ≤ (n : ℝ) * q := by
+    calc ∑ L ∈ (univ.filter fun L => kind L = true)ᶜ, ν.rate L
+        ≤ ∑ _L ∈ (univ.filter fun L => kind L = true)ᶜ, q := sum_le_sum fun L hL => by
+          have hL' : kind L ≠ true := by simpa using hL
+          simpa [hL'] using hν L
+      _ ≤ ∑ _L : Fin n, q := sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ => hq
+      _ = _ := by simp
+  exact (statDist_triangle _ ν'.out _).trans (add_le_add (hd.trans h2) h1)
+
 /-- **It suffices to compare the realizations confined to the locations of the kind** (Gottesman,
 eq. (14.59)): if every realization of `N'` whose fault path consists of locations of the kind has
 the outcome distribution of a realization of `N` with the same fault path, `N'` tolerates what `N`
@@ -59,42 +89,31 @@ theorem _root_.NoisyCircuit.KindTol.of_confined {Out : Type} [Fintype Out] {n : 
     (h : N.KindTol kind x η τ) (r₀ : N'.Real ∅)
     (hN : ∀ F : Finset (Fin n), (∀ L ∈ F, kind L = true) → ∀ r : N'.Real F,
       ∃ r' : N.Real F, N.out r' = N'.out r) : N'.KindTol kind x η τ := by
-  intro I _ q hq ν hν
-  obtain ⟨ν', hpath, hrate, hd⟩ := ν.exists_confined (univ.filter fun L => kind L = true) r₀
-  have hp : ∀ i, ∀ L ∈ ν'.path i, kind L = true := fun i L hL => by simpa using hpath i hL
-  choose f hf using fun i => hN (ν'.path i) (hp i) (ν'.real i)
+  refine .of_forall_confined r₀ fun I _ ν hp hν => ?_
+  choose f hf using fun i => hN (ν.path i) (hp i) (ν.real i)
   let ν₁ : AdvNoise N I :=
-    { w := ν'.w
-      w_nonneg := ν'.w_nonneg
-      w_sum := ν'.w_sum
-      path := ν'.path
+    { w := ν.w
+      w_nonneg := ν.w_nonneg
+      w_sum := ν.w_sum
+      path := ν.path
       real := f
       rate := fun L => if kind L = true then ν.rate L else 0
       sum_superset_le := fun T => by
         by_cases hT : ∀ L ∈ T, kind L = true
-        · rw [prod_congr rfl fun L hL => ite_eq_left (hT L hL), ← hrate]
-          exact ν'.sum_superset_le T
+        · rw [prod_congr rfl fun L hL => ite_eq_left (hT L hL)]
+          exact ν.sum_superset_le T
         · push Not at hT
           obtain ⟨L, hL, hk⟩ := hT
           rw [filter_false_of_mem fun i _ hi => hk (hp i L (hi hL)), sum_empty]
           exact (prod_eq_zero hL (ite_eq_right hk)).ge }
-  have ho : ν₁.out = ν'.out := funext fun o => sum_congr rfl fun i _ =>
-    congrArg (ν'.w i * ·) (congrFun (hf i) o)
-  have h1 : statDist ν'.out τ ≤ η := by
-    have h2 := h I 0 le_rfl ν₁ fun L => by
-      by_cases hk : kind L = true
-      · simpa [ν₁, hk] using hν L
-      · simp [ν₁, hk]
-    rw [ho] at h2
-    simpa using h2
-  have h2 : ∑ L ∈ (univ.filter fun L => kind L = true)ᶜ, ν.rate L ≤ (n : ℝ) * q := by
-    calc ∑ L ∈ (univ.filter fun L => kind L = true)ᶜ, ν.rate L
-        ≤ ∑ _L ∈ (univ.filter fun L => kind L = true)ᶜ, q := sum_le_sum fun L hL => by
-          have hL' : kind L ≠ true := by simpa using hL
-          simpa [hL'] using hν L
-      _ ≤ ∑ _L : Fin n, q := sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ => hq
-      _ = _ := by simp
-  exact (statDist_triangle _ ν'.out _).trans (add_le_add (hd.trans h2) h1)
+  have ho : ν₁.out = ν.out := funext fun o => sum_congr rfl fun i _ =>
+    congrArg (ν.w i * ·) (congrFun (hf i) o)
+  have h2 := h I 0 le_rfl ν₁ fun L => by
+    by_cases hk : kind L = true
+    · simpa [ν₁, hk] using hν L hk
+    · simp [ν₁, hk]
+  rw [ho] at h2
+  simpa using h2
 
 variable {Lb : Type} [Fintype Lb] [DecidableEq Lb] {lam : Type} [Fintype lam] [DecidableEq lam]
   {B V : Type} [Fintype B] [DecidableEq B] [Fintype V] [DecidableEq V] (e : B ↪ V × lam)
@@ -261,11 +280,31 @@ theorem KSpec.cm_place :
       (s.circ.prog.sel i m) o)) (s.place e).circ.cm.gate_proj (input := (s.place e).circ.cm.input)
     (fun _ => rfl) (s.place e).circ.cm.input_norm (read := (s.place e).circ.cm.read) fun _ _ => rfl
 
+/-- The registers of a location. -/
+theorem KSpec.mem_blk_place_iff {i : Fin (s.n + 2)} {v : V} :
+    v ∈ (s.place e).circ.prog.blk i ↔ ∃ b ∈ s.circ.prog.blk i, (e b).1 = v := by
+  obtain ⟨b₀⟩ := s.neB
+  have h1 := mem_map_regPos (Equiv.refl (V × lam)) ((s.circ.prog.pos i).trans e)
+    (v := (v, (e b₀).2))
+  refine h1.trans (mem_spread.trans ⟨fun ⟨q, hq, h⟩ => ?_, fun ⟨b, hb, h⟩ => ?_⟩)
+  · obtain ⟨a, -, rfl⟩ := mem_map.1 hq
+    exact ⟨_, mem_map_of_mem _ (mem_univ a), h⟩
+  · obtain ⟨a, -, rfl⟩ := mem_map.1 hb
+    exact ⟨_, mem_map_of_mem ((s.circ.prog.pos i).trans e) (mem_univ a), h⟩
+
 /-- **The systems of the fragile locations are alone in their registers**: a register of a fragile
 location holds systems of this location only. -/
 def KSpec.Alone (fr : A.Sh → Bool) : Prop :=
   ∀ i, fr (s.circ.prog.sh i) = true → ∀ a b, (e b).1 = (e (s.circ.prog.pos i a)).1 →
     b ∈ s.circ.prog.blk i
+
+/-- **The systems of the fragile locations are apart from the other systems, at most `m` in one
+register**: a register that holds a system of a fragile location holds at most `m` systems, all of
+them of fragile locations. -/
+def KSpec.Apart (fr : A.Sh → Bool) (m : ℕ) : Prop :=
+  ∀ i, fr (s.circ.prog.sh i) = true → ∀ b ∈ s.circ.prog.blk i,
+    #{b' | (e b').1 = (e b).1} ≤ m ∧
+      ∀ b', (e b').1 = (e b).1 → ∃ j, fr (s.circ.prog.sh j) = true ∧ b' ∈ s.circ.prog.blk j
 
 variable {s e} {fr : A.Sh → Bool} {τ : Out → ℝ}
 
@@ -273,16 +312,10 @@ variable {s e} {fr : A.Sh → Bool} {τ : Out → ℝ}
 theorem KSpec.Alone.mem_blk (h : s.Alone e fr) {i : Fin (s.n + 2)}
     (hi : fr (s.circ.prog.sh i) = true) (b : s.B) :
     b ∈ s.circ.prog.blk i ↔ (e b).1 ∈ (s.place e).circ.prog.blk i := by
-  refine Iff.trans ?_ (mem_map_regPos (Equiv.refl (V × lam)) ((s.circ.prog.pos i).trans e)
-    (v := e b)).symm
-  rw [mem_spread]
-  constructor
-  · intro hb
-    obtain ⟨a, -, rfl⟩ := mem_map.1 hb
-    exact ⟨e (s.circ.prog.pos i a), mem_map_of_mem ((s.circ.prog.pos i).trans e) (mem_univ a), rfl⟩
-  · rintro ⟨q, hq, hqe⟩
-    obtain ⟨a, -, rfl⟩ := mem_map.1 hq
-    exact h i hi a b hqe.symm
+  refine Iff.trans ⟨fun hb => ⟨b, hb, rfl⟩, ?_⟩ (KSpec.mem_blk_place_iff s e).symm
+  rintro ⟨b', hb', h'⟩
+  obtain ⟨a, -, rfl⟩ := mem_map.1 hb'
+  exact h i hi a b h'.symm
 
 variable [Fintype Out] [DecidableEq Out]
 
@@ -309,23 +342,35 @@ theorem exists_real_addIdle {n : ℕ} {M : Type} [Fintype M] [DecidableEq M]
     exact (congrArg (fun N => Matrix.IsSupportedOn (X := fun _ : B => Lb) N (blk j)) h1).mpr
       ((hg j m _).smul _)
 
-/-- **The circuit on registers tolerates the fragile faults that the given circuit tolerates**, for
-one environment shared by all locations (Gottesman, Definition 14.1 with Section 13.5), if the
-systems of the fragile locations are alone in their registers. -/
-theorem KSpec.SharedTol.place {x η : ℝ} (h : s.SharedTol fr x η τ) (he : s.Alone e fr) :
+/-- **The circuit on registers tolerates the fragile faults that the given circuit tolerates when a
+fault acts on more systems**, those in the registers of its location (Gottesman, Definition 14.1
+with Section 13.5), for one environment shared by all locations: the sets `S i` contain the systems
+of the locations, and for a fragile location `S i` consists of all systems in its registers. -/
+theorem KSpec.sharedTol_place_of_kindTol {x η : ℝ} {S : Fin (s.n + 2) → Finset s.B}
+    (hS : ∀ i, s.circ.prog.blk i ⊆ S i) (he : ∀ i, fr (s.circ.prog.sh i) = true →
+      ∀ b, b ∈ S i ↔ (e b).1 ∈ (s.place e).circ.prog.blk i)
+    (h : (s.circ.cm.noisySharedAny S).KindTol (fun L => fr (s.circ.prog.sh L)) x η τ) :
     (s.place e).SharedTol (fun σ => fr σ.1) x η τ := by
   have key : ∀ C' : CMCircuit s.n (V → lam → Lb) s.M Out,
       C' = s.circ.cm.addIdle (splitAt e Lb) (freeKet_norm e) → ∀ F : Finset (Fin (s.n + 2)),
         (∀ L ∈ F, fr (s.circ.prog.sh L) = true) →
           ∀ r : (C'.noisySharedAny (s.place e).circ.layout.blk).Real F,
-            ∃ r' : s.noisyShared.Real F, s.noisyShared.out r' =
+            ∃ r' : (s.circ.cm.noisySharedAny S).Real F, (s.circ.cm.noisySharedAny S).out r' =
               (C'.noisySharedAny (s.place e).circ.layout.blk).out r := by
     rintro _ rfl F hF r
-    exact exists_real_addIdle (gateLocal s.circ) (fun i hi b => he.mem_blk (hF i hi) b) r
+    exact exists_real_addIdle (fun j m o => (gateLocal s.circ j m o).mono (hS j))
+      (fun i hi => he i (hF i hi)) r
   let r₁ : (s.place e).noisy.Real ∅ := ⟨Unit,
     CMCircuit.trivialViewLocalRealization (gateLocal (s.place e).circ) Unit fun _ => ()⟩
   obtain ⟨r₀, -⟩ := (s.place e).noisy_realizedIn_noisyShared r₁
   exact NoisyCircuit.KindTol.of_confined h r₀ (key _ (s.cm_place e))
+
+/-- **The circuit on registers tolerates the fragile faults that the given circuit tolerates**, for
+one environment shared by all locations (Gottesman, Definition 14.1 with Section 13.5), if the
+systems of the fragile locations are alone in their registers. -/
+theorem KSpec.SharedTol.place {x η : ℝ} (h : s.SharedTol fr x η τ) (he : s.Alone e fr) :
+    (s.place e).SharedTol (fun σ => fr σ.1) x η τ :=
+  KSpec.sharedTol_place_of_kindTol (fun _ => subset_rfl) (fun _ hi b => he.mem_blk hi b) h
 
 /-! ### Placements -/
 
@@ -370,6 +415,79 @@ theorem KSpec.exists_alone (s : KSpec A Out) (fr : A.Sh → Bool) [Nonempty lam]
   have ha : s.circ.prog.pos i a ∈ s.circ.prog.blk i := mem_map_of_mem _ (mem_univ a)
   rw [key _ ((hJ _).2 ⟨i, hi, ha⟩) b h]
   exact ha
+
+omit [Inhabited Lb] [Fintype lam] [DecidableEq lam] [Fintype V] [Fintype Out] [DecidableEq Out] in
+/-- **Systems of fragile locations that are alone in their registers are apart**, one in each
+register, if every fragile location acts on one system. -/
+theorem KSpec.Alone.apart (he : s.Alone e fr)
+    (hw : ∀ i, fr (s.circ.prog.sh i) = true → ∃ b, s.circ.prog.blk i = {b}) :
+    s.Apart e fr 1 := by
+  intro i hi b hb
+  obtain ⟨w, hw'⟩ := hw i hi
+  obtain ⟨a, -, rfl⟩ := mem_map.1 hb
+  have h1 : ∀ b', (e b').1 = (e (s.circ.prog.pos i a)).1 → b' ∈ s.circ.prog.blk i :=
+    fun b' h => he i hi a b' h
+  refine ⟨card_le_one.2 fun x hx y hy => ?_, fun b' h => ⟨i, hi, h1 b' h⟩⟩
+  have h2 := h1 x (mem_filter.1 hx).2
+  have h3 := h1 y (mem_filter.1 hy).2
+  rw [hw', mem_singleton] at h2 h3
+  exact h2.trans h3.symm
+
+omit [Inhabited Lb] [DecidableEq lam] [Fintype V] [DecidableEq V] [Fintype Out] [DecidableEq Out] in
+/-- **A placement in which the systems of the fragile locations fill `r` registers with `m` systems
+each**, and the other systems `r'` registers. -/
+theorem KSpec.exists_apart (s : KSpec A Out) (fr : A.Sh → Bool) {m r r' : ℕ}
+    (hm : m ≤ Fintype.card lam) {J : Finset s.B}
+    (hJ : ∀ b, b ∈ J ↔ ∃ i, fr (s.circ.prog.sh i) = true ∧ b ∈ s.circ.prog.blk i)
+    (h1 : #J ≤ r * m) (h2 : #Jᶜ ≤ r' * Fintype.card lam) :
+    ∃ e : s.B ↪ (Fin r ⊕ Fin r') × lam, s.Apart e fr m := by
+  classical
+  have h3 : Fintype.card {b // b ∉ J} ≤ Fintype.card (Fin r' × lam) := by
+    rw [Fintype.card_prod, Fintype.card_fin]
+    refine le_trans (le_of_eq ?_) h2
+    rw [Fintype.card_subtype, compl_eq_univ_sdiff]
+    congr 1
+    ext b
+    simp
+  obtain ⟨g⟩ := Function.Embedding.nonempty_of_card_le h3
+  obtain ⟨g'⟩ : Nonempty ({b // b ∈ J} ↪ Fin r × Fin m) :=
+    Function.Embedding.nonempty_of_card_le (by simpa using h1)
+  obtain ⟨c⟩ : Nonempty (Fin m ↪ lam) := Function.Embedding.nonempty_of_card_le (by simpa using hm)
+  let f : s.B → (Fin r ⊕ Fin r') × lam := fun b =>
+    if h : b ∈ J then (.inl (g' ⟨b, h⟩).1, c (g' ⟨b, h⟩).2) else (.inr (g ⟨b, h⟩).1, (g ⟨b, h⟩).2)
+  have hf1 : ∀ b (h : b ∈ J), f b = (.inl (g' ⟨b, h⟩).1, c (g' ⟨b, h⟩).2) := fun b h =>
+    dite_eq_left h
+  have hf2 : ∀ b (h : b ∉ J), f b = (.inr (g ⟨b, h⟩).1, (g ⟨b, h⟩).2) := fun b h => dite_eq_right h
+  have key : ∀ b (_ : b ∈ J) b', (f b').1 = (f b).1 → b' ∈ J := by
+    intro b hb b' h
+    by_contra hb'
+    rw [hf1 b hb, hf2 b' hb'] at h
+    exact absurd h Sum.inr_ne_inl
+  have hf : Function.Injective f := by
+    intro b b' h
+    by_cases hb : b ∈ J
+    · have hb' := key b hb b' (congrArg Prod.fst h).symm
+      rw [hf1 b hb, hf1 b' hb'] at h
+      have h4 : g' ⟨b, hb⟩ = g' ⟨b', hb'⟩ :=
+        Prod.ext (Sum.inl_injective (Prod.ext_iff.1 h).1) (c.injective (Prod.ext_iff.1 h).2)
+      exact congrArg Subtype.val (g'.injective h4)
+    · by_cases hb' : b' ∈ J
+      · exact absurd (key b' hb' b (congrArg Prod.fst h)) hb
+      · rw [hf2 b hb, hf2 b' hb'] at h
+        have h4 : g ⟨b, hb⟩ = g ⟨b', hb'⟩ :=
+          Prod.ext (Sum.inr_injective (Prod.ext_iff.1 h).1) (Prod.ext_iff.1 h).2
+        exact congrArg Subtype.val (g.injective h4)
+  refine ⟨⟨f, hf⟩, fun i hi b hb => ⟨?_, fun b' h => (hJ b').1 (key b ((hJ b).2 ⟨i, hi, hb⟩) b' h)⟩⟩
+  have hbJ := (hJ b).2 ⟨i, hi, hb⟩
+  refine (card_le_card_of_injOn (t := univ.map c) (fun b' => (f b').2) (fun b' hb' => ?_)
+    fun x hx y hy hxy => hf (Prod.ext ?_ hxy)).trans (by simp)
+  · have h5 : (f b').1 = (f b).1 := (mem_filter.1 hb').2
+    change (f b').2 ∈ ((univ.map c : Finset lam) : Set lam)
+    rw [hf1 b' (key b hbJ b' h5)]
+    simp
+  · have h5 : (f x).1 = (f b).1 := (mem_filter.1 hx).2
+    have h6 : (f y).1 = (f b).1 := (mem_filter.1 hy).2
+    exact h5.trans h6.symm
 
 end Kit
 

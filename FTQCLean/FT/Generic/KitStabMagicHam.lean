@@ -7,7 +7,7 @@ import FTQCLean.FT.Generic.KitHamiltonianShared
 import FTQCLean.FT.Generic.KitStabSharing
 import FTQCLean.FT.Generic.Lemma157FragileTower
 import FTQCLean.FT.Generic.Lemma157Inputs
-import FTQCLean.FT.Generic.Lemma157Register
+import FTQCLean.FT.Generic.Lemma157RegisterShare
 import FTQCLean.FT.RoutedCP.SharpThreshold
 import FTQCLean.FT.Universal.InputWord
 
@@ -17,33 +17,41 @@ import FTQCLean.FT.Universal.InputWord
 Gottesman, Theorem 15.5 with Sections 13.3-13.5 and 15.8.3. A Clifford + `T` word is run as a
 program with magic state distillation on qubits (`MemTower.FProg.uProgIn`). The qubits are placed at
 places of registers of `k ^ (L + 1)` qubits (`StabKit.towPlace`), several of them in one register,
-each raw magic state in a register of its own, and the circuit on registers is simulated by the
-concatenation `StabKit.towK` of a stabilizer code with `k` logical qubits, in which the magic states
-are encoded level by level. Under Hamiltonian noise with `m η = p`:
+the raw magic states in registers of their own with at most `a` of them in each, and the circuit on
+registers is simulated by the concatenation `StabKit.towK` of a stabilizer code with `k` logical
+qubits, in which the magic states are encoded level by level. Under Hamiltonian noise with
+`m η = p`:
 
 * one decoder for all inputs maps the fault-path operators to families with the rate
-  `p / 2 ^ (L + 1)` at the ordinary locations and `9 a p` at the injections
-  (`StabKit.exists_dec_tower_magic`, `StabKit.isLocallyBounded_tower_magic`);
-* on the good fault paths the free places of the registers are counted to the bath
-  (`Kit.KSpec.eq_zero_of_place`);
-* the fault paths for which every factory of magic states succeeds have a small complement
-  (`MemTower.FProg.ampLE_goodPaths`), and on the input that the word maps to `|o⟩` they give the
-  outcome `o` (`MemTower.FProg.runsIn_uProgIn`);
+  `p / 2 ^ (L + 1)` at the ordinary locations and `9 c p`, `c` six times the length of a gadget, at
+  the injections (`StabKit.exists_dec_tower_magic`, `StabKit.isLocallyBounded_tower_magic`);
+* a fault of an injection acts on a whole register; on the fault paths of injections the free places
+  of the registers are counted to the bath, and the fault counts as one at every raw magic state of
+  the register (`Kit.KSpec.Apart.eq_zero_of_place`);
+* the fault paths for which every factory of magic states succeeds after this enlargement have a
+  small complement (`StabKit.ampLE_towPlace`), and on the input that the word maps to `|o⟩` they
+  give the outcome `o` (`MemTower.FProg.runsIn_uProgIn`);
 * the input `|0…0⟩` is a superposition of these inputs, with the amplitudes of the state of the
   word, and the noise does not depend on the input (`QHam.statDist_le_of_inputs_of_dec`).
 
 ## Main statements
 
 * `StabKit.statDist_tower_magic_le_of_hamModel`: the bound for one Hamiltonian model.
-* `StabKit.threshold_hamiltonian_tower_cliffordT`: **Theorem 15.5 for Clifford + `T` words** with
-  the code and the magic state at every level.
-* `StabKit.threshold_hamiltonian_tower_gateSet`: the same for circuits over a finite gate set.
+* `StabKit.threshold_hamiltonian_tower_shared_cliffordT`: **Theorem 15.5 for Clifford + `T` words**
+  with the code and the magic state at every level.
+* `StabKit.threshold_hamiltonian_tower_shared_gateSet`: the same for circuits over a finite gate
+  set.
+* `StabKit.threshold_hamiltonian_tower_cliffordT`, `StabKit.threshold_hamiltonian_tower_gateSet`:
+  the case of raw magic states that are alone in their registers.
 
 **Scope restriction (input):** the register of the ideal circuit starts in the encoded state
 `|0…0⟩`, prepared without noise, as in `StabKit.exists_level_statDist_tower_regs`; the ancillas and
 the magic states are prepared by gadgets with noise. The circuit ends with the measurement of every
-qubit of the register, by gadgets with noise. Two raw magic states are never placed in the same
-register, and the threshold is not optimized.
+qubit of the register, by gadgets with noise. In the theorem for the concatenated Steane code,
+`QHam.thm155WordDistance_linear_reg`, the register is prepared by locations with noise too.
+
+The classical control is without noise and the records are kept, which is part of Definition 15.2
+and of Definition 10.1. The threshold is not optimized.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definition 10.1, Sections 13.3-13.5, 14.3, 15.1.1, 15.8.3, Definition 15.2,
@@ -220,32 +228,126 @@ theorem isInj_of_mem_goodPaths (gl : List (RGate κ)) (r : ℕ)
   refine (Eq.congr_left h1).mpr (decide_eq_true_iff.mpr ?_)
   exact (isInj_unK _ _).mpr (hΦ.1 j hj)
 
-/-- **On registers, on the input that the word maps to `|o⟩`, the good fault paths give the outcome
-`o`**, if the raw magic states are alone in their registers. -/
+/-- The number of qubits of the program, all of which are prepared at its beginning. -/
+theorem card_WQ_le (gl : List (RGate κ)) (r : ℕ) :
+    Fintype.card (WQ gl r) ≤ (magicSpec gl r).n := by
+  change Fintype.card (UQ (wordCirc gl r)) ≤ (progKs (wordCirc gl r) _).length
+  rw [progKs, List.length_append, length_resetKs]
+  exact Nat.le_add_right _ _
+
+/-- The qubit prepared by a location of the beginning of the program. -/
+noncomputable def magicWire (gl : List (RGate κ)) (r : ℕ) (j : Fin ((magicSpec gl r).n + 2)) :
+    (magicSpec gl r).B :=
+  progWire gl r j
+
+/-- The program begins with a preparation of every qubit. -/
+theorem blk_magicSpec (gl : List (RGate κ)) (r : ℕ) {j : Fin ((magicSpec gl r).n + 2)}
+    (hj : j.val < Fintype.card (WQ gl r)) :
+    (magicSpec gl r).circ.prog.blk j = {magicWire gl r j} := by
+  have hl : j.val < (univ : Finset (WQ gl r)).toList.length := by simpa using hj
+  have h1 : (magicSpec gl r).circ.prog.blk j = ((uProgIn gl r ket0 ket0_norm).kind j).supp :=
+    congrFun (blk_ofQSpec (uProgIn gl r ket0 ket0_norm)) j
+  have h2 : (uProg gl r).kind j = resetK ((leafSet (ccirc gl.get) (cmag gl.get)
+      (Fac.depth r)).map ⟨Sum.inl, Sum.inl_injective⟩) (univ : Finset (WQ gl r)).toList[j.val] :=
+    kindOfList_resetKs (Q := UQ (wordCirc gl r)) _ _ _ hl
+  have h3 : ∀ (R : Finset (WQ gl r)) (a : QK (WQ gl r)), (unK R a).supp = a.supp := by
+    intro R a
+    cases a with
+    | prep q =>
+      rw [unK_prep]
+      split_ifs <;> rfl
+    | _ => rfl
+  rw [h1, magicWire, progWire_eq gl r hl]
+  exact (h3 _ _).trans ((congrArg QK.supp h2).trans (FProg.supp_resetK _ _))
+
+/-- The preparations of the raw magic states are at the beginning of the program. -/
+theorem lt_card_of_isInj (gl : List (RGate κ)) (r : ℕ) {j : Fin ((magicSpec gl r).n + 2)}
+    (hj : isInj ((magicSpec gl r).circ.prog.sh j) = true) : j.val < Fintype.card (WQ gl r) := by
+  have h1 := isInj_sh_ofQSpec (uProgIn gl r ket0 ket0_norm) j
+  have h2 := (isInj_unK _ _).1 (decide_eq_true_iff.1 ((Eq.congr_left h1).mp hj))
+  obtain ⟨q, -, hq⟩ := (isInj_kindOfList_progKs_iff _ _ _).1 h2
+  rw [hq]
+  exact resetLoc_lt _
+
+/-- **On registers, on the input that the word maps to `|o⟩`, the fault paths that are good after
+every fault is spread over the raw magic states in its register give the outcome `o`**, if the raw
+magic states are apart from the other qubits. -/
 theorem towPlace_good (gl : List (RGate κ)) (r : ℕ) {k L : ℕ} {V : Type} [Fintype V]
-    [DecidableEq V] {e : (magicSpec gl r).B ↪ V × Lam k L} (he : (magicSpec gl r).Alone e isInj)
-    (o : κ → F2) {Φ : Finset (Fin ((magicSpec gl r).n + 2))}
-    (hΦ : Φ ∈ goodPaths (ccirc gl.get) (cmag gl.get) (Fac.depth r))
+    [DecidableEq V] {e : (magicSpec gl r).B ↪ V × Lam k L} {m : ℕ}
+    (he : (magicSpec gl r).Apart e isInj m) (o : κ → F2)
+    {Φ : Finset (Fin ((magicSpec gl r).n + 2))}
+    (hΦ : (univ.filter fun j => j ∈ Φ ∨ isInj ((magicSpec gl r).circ.prog.sh j) = true ∧ ∃ i ∈ Φ,
+      isInj ((magicSpec gl r).circ.prog.sh i) = true ∧
+        (e (magicWire gl r i)).1 = (e (magicWire gl r j)).1) ∈
+          goodPaths (ccirc gl.get) (cmag gl.get) (Fac.depth r))
     {ξ : (towPlace (magicSpec gl r) L e).circ.Rec ×
       ((towPlace (magicSpec gl r) L e).B → TowLb k (L + 1)) → ℂ}
     (hξ : ξ ∈ ((towPlace (magicSpec gl r) L e).circ.withInput (placeInput e (magicIn gl r o))
       (placeInput_norm e (magicIn_norm gl r o))).runSpan Φ)
     (p : (towPlace (magicSpec gl r) L e).circ.Rec ×
       ((towPlace (magicSpec gl r) L e).B → TowLb k (L + 1)))
-    (hp : (towPlace (magicSpec gl r) L e).circ.readR p ≠ o) : ξ p = 0 :=
-  KSpec.eq_zero_of_place (fun _ hi b => he.mem_blk (isInj_of_mem_goodPaths gl r hΦ hi) b)
-    (magicIn_norm gl r o) (fun _ hξ p hp => magicSpec_good gl r o hΦ hξ p hp) hξ p hp
+    (hp : (towPlace (magicSpec gl r) L e).circ.readR p ≠ o) : ξ p = 0 := by
+  have h1 : ∀ i ∈ Φ, isInj ((magicSpec gl r).circ.prog.sh i) = true := fun i hi =>
+    isInj_of_mem_goodPaths gl r hΦ (mem_filter.2 ⟨mem_univ i, .inl hi⟩)
+  have h2 : ∀ i, isInj ((magicSpec gl r).circ.prog.sh i) = true →
+      (magicSpec gl r).circ.prog.blk i = {magicWire gl r i} := fun i hi =>
+    blk_magicSpec gl r (lt_card_of_isInj gl r hi)
+  refine he.eq_zero_of_place (a := Fintype.card (WQ gl r)) (fun i => lt_card_of_isInj gl r)
+    (fun i hi => ⟨_, h2 i hi⟩) (fun i j hi hj hij => ?_) h1 (magicIn_norm gl r o)
+    (fun ξ hξ p hp => magicSpec_good gl r o hΦ ?_ p hp) hξ p hp
+  · rw [blk_magicSpec gl r hi, blk_magicSpec gl r hj, disjoint_singleton]
+    exact fun h => hij (Fin.ext (progWire_inj gl r hi hj h))
+  · refine (congrArg (fun Φ' => ξ ∈ ((magicSpec gl r).circ.withInput (magicIn gl r o)
+      (magicIn_norm gl r o)).runSpan Φ') (filter_congr fun j _ => ?_)).mp hξ
+    constructor
+    · rintro ⟨hj, i, hi, b, hb, b', hb', h⟩
+      rw [h2 j hj, mem_singleton] at hb
+      rw [h2 i (h1 i hi), mem_singleton] at hb'
+      subst hb hb'
+      exact .inr ⟨hj, i, hi, h1 i hi, h.symm⟩
+    · rintro (hj | ⟨hj, i, hi, hi', h⟩)
+      · have h3 := h2 j (h1 j hj) ▸ mem_singleton_self (magicWire gl r j)
+        exact ⟨h1 j hj, j, hj, _, h3, _, h3, rfl⟩
+      · exact ⟨hj, i, hi, _, h2 j hj ▸ mem_singleton_self _, _,
+          h2 i hi' ▸ mem_singleton_self _, h.symm⟩
 
-omit [DecidableEq ι] in
-/-- **Rounds and levels for a given precision** (Gottesman, Theorem 15.5 with Section 13.4). -/
-theorem exists_rounds_levels (hk : 0 < S.numLogical) (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p)
-    (hp : p ≤ towThreshold S t) (k n : ℕ) {ε : ℝ} (hε : 0 < ε) :
+/-- **The total amplitude of the fault paths of the program that are bad after every fault is spread
+over the raw magic states in its register**, if at most `m` raw magic states share a register and
+`(1 + ω) ^ m ≤ 1 + ω' ^ m`. -/
+theorem ampLE_towPlace (gl : List (RGate κ)) (r : ℕ) {k L : ℕ} {V : Type} [DecidableEq V]
+    {e : (magicSpec gl r).B ↪ V × Lam k L} {m : ℕ}
+    (he : (magicSpec gl r).Apart e isInj m) {q ω ω' : ℝ} (hq : 0 ≤ q) (hω : 0 ≤ ω) (h0 : 0 ≤ ω')
+    (h1 : ω' ≤ 1) (h : (1 + ω) ^ m ≤ 1 + ω' ^ m) :
+    AmpLE.{w} (L := Fin ((magicSpec gl r).n + 2))
+      {Φ | (univ.filter fun j => j ∈ Φ ∨ isInj ((magicSpec gl r).circ.prog.sh j) = true ∧
+        ∃ i ∈ Φ, isInj ((magicSpec gl r).circ.prog.sh i) = true ∧
+          (e (magicWire gl r i)).1 = (e (magicWire gl r j)).1) ∈
+            goodPaths (ccirc gl.get) (cmag gl.get) (Fac.depth r)}
+      (fun j => if isInj ((magicSpec gl r).circ.prog.sh j) = true then ω else q)
+      ((1 + q) ^ locU r gl.length (Fintype.card κ) * (1 + malCost r ω') ^ gl.length - 1) := by
+  have h3 : ∀ i, isInj ((magicSpec gl r).circ.prog.sh i) = true →
+      #{j | isInj ((magicSpec gl r).circ.prog.sh j) = true ∧
+        (e (magicWire gl r j)).1 = (e (magicWire gl r i)).1} ≤ m := by
+    intro i hi
+    have h2 : magicWire gl r i ∈ (magicSpec gl r).circ.prog.blk i :=
+      blk_magicSpec gl r (lt_card_of_isInj gl r hi) ▸ mem_singleton_self _
+    refine (card_le_card_of_injOn (magicWire gl r) (fun j hj => ?_)
+      fun j hj j' hj' hjj => ?_).trans (he i hi _ h2).1
+    · exact mem_filter.2 ⟨mem_univ _, (mem_filter.1 hj).2.2⟩
+    · exact Fin.ext (progWire_inj gl r (lt_card_of_isInj gl r (mem_filter.1 hj).2.1)
+        (lt_card_of_isInj gl r (mem_filter.1 hj').2.1) hjj)
+  convert (ampLE_magicSpec.{w} gl r hq h0).shared
+    (fun j => isInj ((magicSpec gl r).circ.prog.sh j))
+    (fun j => (e (magicWire gl r j)).1) h3 hq hω h0 h1 h
+  exact iff_of_eq (congrArg (· ∈ goodPaths (ccirc gl.get) (cmag gl.get) (Fac.depth r))
+    (Finset.ext fun j => by simp only [mem_filter]))
+
+/-- **Rounds and levels for a given precision** (Gottesman, Theorem 15.5 with Section 13.4), for the
+rate `ω` at the preparations of the raw magic states. -/
+theorem exists_rounds_levels {p ω : ℝ} (hp0 : 0 ≤ p) (hω0 : 0 ≤ ω) (hω : 210 * ω ≤ 1 / 2)
+    (k n : ℕ) {ε : ℝ} (hε : 0 < ε) :
     ∃ r L₀ : ℕ, ∀ L ≥ L₀, ∃ e : ℝ, e * (2 + 3 * e) ≤ ε ∧
-      (1 + p / 2 ^ (L + 1)) ^ locU r k n *
-        (1 + malCost r (9 * (6 * cL ι (Fin S.rank) t) * p)) ^ k - 1 = e := by
-  have hω := magicRate_tower_le hk ht hp0 hp
-  set ω : ℝ := 9 * (6 * cL ι (Fin S.rank) t) * p with hωd
-  have hω0 : 0 ≤ ω := by positivity
+      (1 + p / 2 ^ (L + 1)) ^ locU r k n * (1 + malCost r ω) ^ k - 1 = e := by
   set δ : ℝ := min ε 1 / 16 with hδ
   have hδ0 : 0 < δ := div_pos (lt_min hε one_pos) (by norm_num)
   have hδ1 : 16 * δ ≤ 1 := by rw [hδ]; linarith [min_le_right ε 1]
@@ -272,6 +374,49 @@ theorem exists_rounds_levels (hk : 0 < S.numLogical) (ht : 1 ≤ t) {p : ℝ} (h
       (one_le_pow₀ (by linarith)))
   generalize (1 + p / 2 ^ (L + 1)) ^ locU r k n * (1 + malCost r ω) ^ k - 1 = e at he he0
   nlinarith
+
+/-- **Theorem 15.5 with raw magic states that share registers, for a given rate `ω'`** (Gottesman,
+Theorem 15.5 with Sections 13.3-13.5): the statement of
+`StabKit.threshold_hamiltonian_tower_shared_cliffordT` for every rate `ω' ≤ 1 / 420` with
+`(1 + ω) ^ a ≤ 1 + ω' ^ a`, `ω` the rate at the preparations of the raw magic states and `a` the
+number of raw magic states in one register. -/
+theorem exists_level_hamiltonian_tower_of_apart (hk : 0 < S.numLogical)
+    (hd : S.DistGE (2 * t + 1)) (ht : 1 ≤ t) {η : ℝ} (hη0 : 0 ≤ η) {m : ℕ}
+    (hle : m * η ≤ towThreshold S t) {a : ℕ} {ω' : ℝ} (h0 : 0 ≤ ω') (h1 : 210 * ω' ≤ 1 / 2)
+    (ha : (1 + 9 * (6 * cL ι (Fin S.rank) t) * (m * η)) ^ a ≤ 1 + ω' ^ a)
+    (gl : List (RGate κ)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ r L₀ : ℕ, ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
+      (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L), (magicSpec gl r).Apart e isInj a →
+      ∀ (H : Type w) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {n : ℕ}
+      (b : (levSeq (towK hk t True) (L + 1) (towPlace (magicSpec gl r) L e)).circ.Rec)
+      (Mh : HamNoise.HamModel (HamNoise.kitData
+        (levSeq (towK hk t True) (L + 1) (towPlace (magicSpec gl r) L e)).circ b) H n),
+      Mh.IsRegular → (∀ a, ∀ x ∈ Set.Icc (0 : ℝ) Mh.steps, ‖Mh.hSB a x‖ ≤ η) →
+      (∀ i, locCount Mh.cloc Mh.steps (some i) ≤ m) → ∀ {β : Type} (ρ : BathMixture H β),
+        statDist (ρ.law fun h => outDistQ
+          (levSeq (towK hk t True) (L + 1) (towPlace (magicSpec gl r) L e)).circ.readR
+            (Mh.evolution (tensV (HamNoise.kitInput
+              (levSeq (towK hk t True) (L + 1) (towPlace (magicSpec gl r) L e)).circ b) h)))
+          (wordLaw gl) ≤ ε := by
+  have hp0 : 0 ≤ m * η := by positivity
+  obtain ⟨r, L₀, h⟩ := exists_rounds_levels hp0 h0 h1 gl.length (Fintype.card κ) hε
+  refine ⟨r, L₀, fun L hL V _ _ e he H _ _ _ n b Mh hM hη hm β ρ =>
+    HamNoise.statDist_law_le_of_isRegular (fun Mh hη hm => ρ.statDist_law_le fun h₀ h2 => ?_)
+      hM hη hm⟩
+  obtain ⟨x, hx, hxe⟩ := h L hL
+  have hA := ampLE_towPlace.{w} gl r he (q := m * η / 2 ^ (L + 1))
+    (ω := 9 * (6 * cL ι (Fin S.rank) t) * (m * η)) (by positivity) (by positivity) h0
+    (by linarith) ha
+  rw [hxe] at hA
+  have h3 : (towPlace (magicSpec gl r) L e).circ.input =
+      ∑ o, wordVec gl o • placeInput e (magicIn gl r o) :=
+    (congrArg (placeInput e) (magicSpec_input gl r)).trans
+      ((map_sum (placeInput e) _ _).trans (sum_congr rfl fun o _ => map_smul (placeInput e) _ _))
+  have h4 := statDist_tower_magic_le_of_hamModel hk hd ht (s := towPlace (magicSpec gl r) L e) Mh
+    hη hm hle hA (fun o => placeInput_norm e (magicIn_norm gl r o)) (sum_norm_wordVec_sq gl) h3
+    (fun o Φ hΦ ξ hξ p hp => towPlace_good gl r he o hΦ hξ p hp) h2
+  rw [show (fun o => ‖wordVec gl o‖ ^ 2) = wordLaw gl from funext (norm_wordVec_sq gl)] at h4
+  exact h4.trans hx
 
 /-- **The threshold theorem for Hamiltonian noise and Clifford + `T` words, with the magic state at
 every level** (Gottesman, Theorem 15.5 with Sections 13.3-13.5). Let `S` be a stabilizer code with a
@@ -301,23 +446,10 @@ theorem threshold_hamiltonian_tower_cliffordT (hk : 0 < S.numLogical) (hd : S.Di
               (levSeq (towK hk t True) (L + 1) (towPlace (magicSpec gl r) L e)).circ b) h)))
           (wordLaw gl) ≤ ε := by
   have hp0 : 0 ≤ m * η := by positivity
-  obtain ⟨r, L₀, h⟩ := exists_rounds_levels hk ht hp0 hle gl.length (Fintype.card κ) hε
-  refine ⟨r, L₀, fun L hL V _ _ e he H _ _ _ n b Mh hM hη hm β ρ =>
-    HamNoise.statDist_law_le_of_isRegular (fun Mh hη hm => ρ.statDist_law_le fun h₀ h1 => ?_)
-      hM hη hm⟩
-  obtain ⟨x, hx, hxe⟩ := h L hL
-  have hA := ampLE_magicSpec.{w} gl r (q := m * η / 2 ^ (L + 1))
-    (ω := 9 * (6 * cL ι (Fin S.rank) t) * (m * η)) (by positivity) (by positivity)
-  rw [hxe] at hA
-  have h3 : (towPlace (magicSpec gl r) L e).circ.input =
-      ∑ o, wordVec gl o • placeInput e (magicIn gl r o) :=
-    (congrArg (placeInput e) (magicSpec_input gl r)).trans
-      ((map_sum (placeInput e) _ _).trans (sum_congr rfl fun o _ => map_smul (placeInput e) _ _))
-  have h2 := statDist_tower_magic_le_of_hamModel hk hd ht (s := towPlace (magicSpec gl r) L e) Mh
-    hη hm hle hA (fun o => placeInput_norm e (magicIn_norm gl r o)) (sum_norm_wordVec_sq gl) h3
-    (fun o Φ hΦ ξ hξ p hp => towPlace_good gl r he o hΦ hξ p hp) h1
-  rw [show (fun o => ‖wordVec gl o‖ ^ 2) = wordLaw gl from funext (norm_wordVec_sq gl)] at h2
-  exact h2.trans hx
+  obtain ⟨r, L₀, h⟩ := exists_level_hamiltonian_tower_of_apart.{w} hk hd ht hη0 hle (a := 1)
+    (by positivity) (magicRate_tower_le hk ht hp0 hle) (by rw [pow_one, pow_one]) gl hε
+  exact ⟨r, L₀, fun L hL V _ _ e he => h L hL V e
+    (he.apart fun i hi => ⟨_, blk_magicSpec gl r (lt_card_of_isInj gl r hi)⟩)⟩
 
 /-- **The threshold theorem for Hamiltonian noise and circuits over a finite gate set, with the
 magic state at every level** (Gottesman, Theorem 15.5 with Sections 13.3-13.5, 15.1.1 and
@@ -346,6 +478,65 @@ theorem threshold_hamiltonian_tower_gateSet (hk : 0 < S.numLogical) (hd : S.Dist
           (gateSetLaw U c) ≤ ε := by
   obtain ⟨gl, hgl⟩ := exists_word_statDist_le U c hε
   obtain ⟨r, L₀, h⟩ := threshold_hamiltonian_tower_cliffordT hk hd ht hη0 hle gl (half_pos hε)
+  exact ⟨gl, r, L₀, fun L hL V _ _ e he H _ _ _ n b Mh hM hη hm β ρ =>
+    hgl _ (h L hL V e he H b Mh hM hη hm ρ)⟩
+
+/-! ### Raw magic states that share registers -/
+
+/-- **The threshold theorem for Hamiltonian noise and Clifford + `T` words with raw magic states
+that share registers** (Gottesman, Theorem 15.5 with Sections 13.3-13.5). Let `S` be a stabilizer
+code with a logical qubit and distance at least `2 t + 1`, `t ≥ 1`, and let `m η` be at most
+`StabKit.shareThreshold S t a`. The statement is that of
+`StabKit.threshold_hamiltonian_tower_cliffordT` for all placements of the qubits of the program at
+logical qubits of blocks of the highest level in which the blocks of the raw magic states hold no
+other qubit and at most `a` raw magic states each, of the same factory or of different ones. A fault
+of a preparation acts on the whole block, so that all its raw magic states can fail together; for
+this reason the threshold depends on `a`. -/
+theorem threshold_hamiltonian_tower_shared_cliffordT (hk : 0 < S.numLogical)
+    (hd : S.DistGE (2 * t + 1)) (ht : 1 ≤ t) {η : ℝ} (hη0 : 0 ≤ η) {m a : ℕ}
+    (hle : m * η ≤ shareThreshold S t a) (gl : List (RGate κ)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ r L₀ : ℕ, ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
+      (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L), (magicSpec gl r).Apart e isInj a →
+      ∀ (H : Type w) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {n : ℕ}
+      (b : (levSeq (towK hk t True) (L + 1) (towPlace (magicSpec gl r) L e)).circ.Rec)
+      (Mh : HamNoise.HamModel (HamNoise.kitData
+        (levSeq (towK hk t True) (L + 1) (towPlace (magicSpec gl r) L e)).circ b) H n),
+      Mh.IsRegular → (∀ a, ∀ x ∈ Set.Icc (0 : ℝ) Mh.steps, ‖Mh.hSB a x‖ ≤ η) →
+      (∀ i, locCount Mh.cloc Mh.steps (some i) ≤ m) → ∀ {β : Type} (ρ : BathMixture H β),
+        statDist (ρ.law fun h => outDistQ
+          (levSeq (towK hk t True) (L + 1) (towPlace (magicSpec gl r) L e)).circ.readR
+            (Mh.evolution (tensV (HamNoise.kitInput
+              (levSeq (towK hk t True) (L + 1) (towPlace (magicSpec gl r) L e)).circ b) h)))
+          (wordLaw gl) ≤ ε :=
+  exists_level_hamiltonian_tower_of_apart.{w} hk hd ht hη0 (hle.trans (min_le_left _ _))
+    (by norm_num) (by norm_num) (shareRate_le (by positivity) hle) gl hε
+
+/-- **The threshold theorem for Hamiltonian noise and circuits over a finite gate set with raw magic
+states that share registers** (Gottesman, Theorem 15.5 with Sections 13.3-13.5, 15.1.1 and
+Theorem 15.1): the statement of `StabKit.threshold_hamiltonian_tower_gateSet` for the placements and
+the threshold of `StabKit.threshold_hamiltonian_tower_shared_cliffordT`. -/
+theorem threshold_hamiltonian_tower_shared_gateSet (hk : 0 < S.numLogical)
+    (hd : S.DistGE (2 * t + 1)) (ht : 1 ≤ t) {η : ℝ} (hη0 : 0 ≤ η) {m a : ℕ}
+    (hle : m * η ≤ shareThreshold S t a)
+    {G : Type} [Finite G] {θ : G → Type} [∀ g, Fintype (θ g)] [∀ g, DecidableEq (θ g)]
+    [∀ g, Nonempty (θ g)] (U : ∀ g, Matrix.unitaryGroup (θ g → F2) ℂ)
+    (c : List (Σ g, θ g ↪ κ)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (gl : List (RGate κ)) (r L₀ : ℕ), ∀ L ≥ L₀, ∀ (V : Type) [Fintype V] [DecidableEq V]
+      (e : (magicSpec gl r).B ↪ V × Lam S.numLogical L), (magicSpec gl r).Apart e isInj a →
+      ∀ (H : Type w) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {n : ℕ}
+      (b : (levSeq (towK hk t True) (L + 1) (towPlace (magicSpec gl r) L e)).circ.Rec)
+      (Mh : HamNoise.HamModel (HamNoise.kitData
+        (levSeq (towK hk t True) (L + 1) (towPlace (magicSpec gl r) L e)).circ b) H n),
+      Mh.IsRegular → (∀ a, ∀ x ∈ Set.Icc (0 : ℝ) Mh.steps, ‖Mh.hSB a x‖ ≤ η) →
+      (∀ i, locCount Mh.cloc Mh.steps (some i) ≤ m) → ∀ {β : Type} (ρ : BathMixture H β),
+        statDist (ρ.law fun h => outDistQ
+          (levSeq (towK hk t True) (L + 1) (towPlace (magicSpec gl r) L e)).circ.readR
+            (Mh.evolution (tensV (HamNoise.kitInput
+              (levSeq (towK hk t True) (L + 1) (towPlace (magicSpec gl r) L e)).circ b) h)))
+          (gateSetLaw U c) ≤ ε := by
+  obtain ⟨gl, hgl⟩ := exists_word_statDist_le U c hε
+  obtain ⟨r, L₀, h⟩ := threshold_hamiltonian_tower_shared_cliffordT hk hd ht hη0 hle gl
+    (half_pos hε)
   exact ⟨gl, r, L₀, fun L hL V _ _ e he H _ _ _ n b Mh hM hη hm β ρ =>
     hgl _ (h L hL V e he H b Mh hM hη hm ρ)⟩
 

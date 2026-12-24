@@ -634,6 +634,25 @@ def _root_.HilbertMB.AmpLE {L : Type} [Fintype L] [DecidableEq L] (𝒢 : Set (F
   ∀ (V : Type w) [NormedAddCommGroup V] [NormedSpace ℝ V] (W : Finset L → V),
     IsLocallyBounded W ρ → ‖∑ Φ with Φ ∉ 𝒢, W Φ‖ ≤ e
 
+/-- **The total amplitude of the fault paths whose bad locations do not form a good fault path**: it
+is at most that of the bad fault paths at the rates `ρ`, if the sums over the fault paths with the
+same bad locations are locally bounded with the rates `ρ`. -/
+theorem _root_.HilbertMB.AmpLE.comap {L L' : Type} [Fintype L] [DecidableEq L] [Fintype L']
+    [DecidableEq L'] {𝒢 : Set (Finset L)} {ρ : L → ℝ} {ρ' : L' → ℝ} {e : ℝ}
+    (h : AmpLE.{w} 𝒢 ρ e) (bad : Finset L' → Finset L)
+    (hb : ∀ (V : Type w) [NormedAddCommGroup V] [NormedSpace ℝ V] (W : Finset L' → V),
+      IsLocallyBounded W ρ' → IsLocallyBounded (fun Ω => ∑ Φ with bad Φ = Ω, W Φ) ρ) :
+    AmpLE.{w} {Φ | bad Φ ∈ 𝒢} ρ' e := by
+  classical
+  intro V _ _ W hW
+  refine le_of_eq_of_le (congrArg norm ?_) (h V _ (hb V W hW))
+  rw [← sum_fiberwise_of_maps_to (s := univ.filter fun Φ => Φ ∉ {Φ | bad Φ ∈ 𝒢})
+    (t := univ.filter fun Ω => Ω ∉ 𝒢) (g := bad) fun Φ hΦ => by simpa using hΦ]
+  refine sum_congr (filter_congr fun _ _ => Iff.rfl) fun Ω hΩ => ?_
+  rw [filter_filter]
+  refine sum_congr (filter_congr fun Φ _ => ?_) fun _ _ => rfl
+  exact ⟨fun h => h.2, fun h => ⟨fun h' => (mem_filter.1 hΩ).2 (h ▸ h'), h⟩⟩
+
 /-- **The good fault paths have the outcome law `τ`, the bad ones the total amplitude `e`** at the
 rates `ρ` of the locations. -/
 def SharpClose (S : QSpec Q n Out) (ρ : Fin (n + 2) → ℝ) (τ : Out → ℝ) (e : ℝ) : Prop :=
@@ -650,16 +669,8 @@ theorem SharpClose.step {S : QSpec Q n Out} {Q' : Type} [Fintype Q'] [DecidableE
     (hb : ∀ (V : Type w) [NormedAddCommGroup V] [NormedSpace ℝ V] (W : Finset (Fin (n' + 2)) → V),
       IsLocallyBounded W ρ' → IsLocallyBounded (fun Ω => ∑ Φ with bad Φ = Ω, W Φ) ρ) :
     SharpClose.{w} S' ρ' τ e := by
-  classical
   obtain ⟨𝒢, h𝒢, hA⟩ := h
-  refine ⟨_, hs 𝒢 h𝒢, fun V _ _ W hW => ?_⟩
-  refine le_of_eq_of_le (congrArg norm ?_) (hA V _ (hb V W hW))
-  rw [← sum_fiberwise_of_maps_to (s := univ.filter fun Φ => Φ ∉ {Φ | bad Φ ∈ 𝒢})
-    (t := univ.filter fun Ω => Ω ∉ 𝒢) (g := bad) fun Φ hΦ => by simpa using hΦ]
-  refine sum_congr (filter_congr fun _ _ => Iff.rfl) fun Ω hΩ => ?_
-  rw [filter_filter]
-  refine sum_congr (filter_congr fun Φ _ => ?_) fun _ _ => rfl
-  exact ⟨fun h => h.2, fun h => ⟨fun h' => (mem_filter.1 hΩ).2 (h ▸ h'), h⟩⟩
+  exact ⟨_, hs 𝒢 h𝒢, hA.comap bad hb⟩
 
 end QSpec
 

@@ -50,15 +50,15 @@ open MagicRealize
 
 /-- **The size bound of a compiled circuit in time steps**: if a circuit of `T ≥ 1` locations is
 replaced by a word in time steps of size `T' ≤ K₂ T log (2 + T / (ε / 2)) ^ 4`, a bound
-`K₁ T' log (2 + T' / (ε / 2)) ^ 24` is a bound `K T log (2 + T / ε) ^ 28`. -/
-theorem polyBound_comp_lin {K₁ K₂ : ℝ} (h₁ : 0 ≤ K₁) (h₂ : 0 ≤ K₂) :
+`K₁ T' log (2 + T' / (ε / 2)) ^ a` is a bound `K T log (2 + T / ε) ^ (a + 4)`. -/
+theorem polyBound_comp_exp (a : ℕ) {K₁ K₂ : ℝ} (h₁ : 0 ≤ K₁) (h₂ : 0 ≤ K₂) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (T T' : ℕ) {ε : ℝ}, 0 < T → 0 < ε →
       (T' : ℝ) ≤ polyBound K₂ 4 T (ε / 2) →
-      polyBound K₁ 24 T' (ε / 2) ≤ polyBound K 28 T ε := by
+      polyBound K₁ a T' (ε / 2) ≤ polyBound K (a + 4) T ε := by
   set c : ℝ := 5 + 2 * Real.log (32 * (K₂ + 1)) with hc
   have hlc : 0 ≤ Real.log (32 * (K₂ + 1)) := Real.log_nonneg (by linarith)
   have hc0 : 0 ≤ c := by positivity
-  refine ⟨K₁ * (16 * (K₂ + 1)) * c ^ 24, by positivity, ?_⟩
+  refine ⟨K₁ * (16 * (K₂ + 1)) * c ^ a, by positivity, ?_⟩
   intro T T' ε hT hε hN
   unfold polyBound at hN ⊢
   have hn : (0 : ℝ) ≤ T := Nat.cast_nonneg T
@@ -104,11 +104,18 @@ theorem polyBound_comp_lin {K₁ K₂ : ℝ} (h₁ : 0 ≤ K₁) (h₂ : 0 ≤ K
       _ ≤ c * Λ := by nlinarith
   have hL0 : 0 ≤ Real.log (2 + T' / (ε / 2)) :=
     Real.log_nonneg (by linarith [show 0 ≤ (T' : ℝ) / (ε / 2) by positivity])
-  have h4 : Real.log (2 + T' / (ε / 2)) ^ 24 ≤ (c * Λ) ^ 24 := pow_le_pow_left₀ hL0 h3 24
-  calc K₁ * T' * Real.log (2 + T' / (ε / 2)) ^ 24
-      ≤ K₁ * (16 * (K₂ + 1) * T * Λ ^ 4) * (c * Λ) ^ 24 :=
-        mul_le_mul (mul_le_mul_of_nonneg_left hN' h₁) h4 (pow_nonneg hL0 24) (by positivity)
-    _ = _ := by ring
+  have h4 : Real.log (2 + T' / (ε / 2)) ^ a ≤ (c * Λ) ^ a := pow_le_pow_left₀ hL0 h3 a
+  calc K₁ * T' * Real.log (2 + T' / (ε / 2)) ^ a
+      ≤ K₁ * (16 * (K₂ + 1) * T * Λ ^ 4) * (c * Λ) ^ a :=
+        mul_le_mul (mul_le_mul_of_nonneg_left hN' h₁) h4 (pow_nonneg hL0 a) (by positivity)
+    _ = _ := by rw [mul_pow, pow_add]; ring
+
+/-- `FProg.polyBound_comp_exp` for the exponent `24` of the Steane tower with wait locations. -/
+theorem polyBound_comp_lin {K₁ K₂ : ℝ} (h₁ : 0 ≤ K₁) (h₂ : 0 ≤ K₂) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (T T' : ℕ) {ε : ℝ}, 0 < T → 0 < ε →
+      (T' : ℝ) ≤ polyBound K₂ 4 T (ε / 2) →
+      polyBound K₁ 24 T' (ε / 2) ≤ polyBound K 28 T ε :=
+  polyBound_comp_exp 24 h₁ h₂
 
 /-! ### Circuits in time steps over a gate set -/
 

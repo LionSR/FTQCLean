@@ -2960,6 +2960,9 @@ import FTQCLean.FT.Universal.LoadedCircuit
 import FTQCLean.FT.Universal.InputRegister
 import FTQCLean.FT.Universal.InputRegisterRuns
 import FTQCLean.FT.Universal.InputWord
+import FTQCLean.FT.Universal.CrInstrument
+import FTQCLean.FT.Universal.CrInstrumentCirc
+import FTQCLean.FT.Universal.CrInstrumentFinal
 import FTQCLean.FT.Coherent.UnitaryNoise
 import FTQCLean.FT.Coherent.UnitaryOverhead
 import FTQCLean.FT.Coherent.UnitaryThreshold
@@ -3315,6 +3318,10 @@ import FTQCLean.FT.Generic.Lemma157FragileTower
 import FTQCLean.FT.Generic.Lemma157Inputs
 import FTQCLean.FT.Generic.Lemma157Register
 import FTQCLean.FT.Generic.RegisterSharing
+import FTQCLean.FT.Generic.KitPolylog
+import FTQCLean.FT.Generic.KitStabAdaptive
+import FTQCLean.FT.Generic.AmplitudeClasses
+import FTQCLean.FT.Generic.Lemma157RegisterShare
 import FTQCLean.FT.Hamiltonian.Uniform157Lift
 import FTQCLean.FT.Hamiltonian.Uniform157Pauli
 import FTQCLean.FT.Hamiltonian.Uniform157PauliB

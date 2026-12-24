@@ -8,21 +8,18 @@ import FTQCLean.FT.Lemma135.QuditVerifiedCat
 import FTQCLean.FT.Lemma135.MeasRound
 
 /-!
-# Lemma 13.5, deterministic form, for transversal factors of any finite order (skeleton)
+# Lemma 13.5, deterministic form, with cat states of any even order
 
 Gottesman, *Surviving as a Quantum Computer in a Classical World*, Lemma 13.5 (§13.3). The
-deterministic clause on main (`StabCode.Frame.lemma135_deterministic_of_involutions`) assumes
-that the one-qubit factors of the transversal implementations of the measured operators square
-to the identity. Here the factors have order dividing `r`: the measured logical operators
-`U_a = V P_a V†` are still involutions, the cat states and the rounds are those of order `r`
-(`QuditCat.round`), and a reported value `o : ZMod r` is read as the bit `orderBit o`
-(`0 ↦ 0`, `r / 2 ↦ 1`; no other value survives the logical projector).
+measured logical operators `U_a = V P_a V†` are involutions, so they can be measured with qubit
+cat states (`StabCode.Frame.lemma135_deterministic_of_involutions`) or with cat states of any
+even order `r`, for example the order of the physical factors. Here the cat states and the
+rounds are those of order `r` (`QuditCat.round`), and a reported value `o : ZMod r` is read as
+the bit `orderBit o` (`0 ↦ 0`, `r / 2 ↦ 1`; no other value survives the logical projector).
 
-**Scope restriction (finite order):** the factors are assumed to have finite order (`hord`).
-This cannot be removed for a measurement with finite cat states: a transversal implementation
-may use factors of infinite order.
-
-Unit `g13.td_order`.
+The one-qubit factors of the transversal implementations are arbitrary unitaries: the controlled
+gate of a cat qudit in the state `b` applies the power `W^b`, `b < r`, and only the logical
+operator needs to have order dividing `r`.
 -/
 
 open Finset Matrix QCode HierarchyTeleportation Lemma135Derived
@@ -174,23 +171,20 @@ theorem correction_mulVec_of_order {V : Matrix (lam → F2) (lam → F2) ℂ}
 variable {ι κ : Type} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
 /-- **Lemma 13.5 (Gottesman), deterministic clause, for a stabilizer code with a transversal
-implementation of the Clifford group whose factors have order dividing `r`, with verified cat
-states of order `r`.** Let the code have distance at least `2 t + 1` and a transversal
-implementation `⨂ w U` of every logical Clifford gate `U`. Let `V ∈ C₃` and let
-`P_0, …, P_{k-1}` be a basis of the stabilizer of a stabilizer state `|ξ⟩`. Starting from an EC
-branch on any input, measure the Clifford operators `U_a = V P_a V†` in sequence, each by
-`2 t + 1` rounds with cat states of order `r` interleaved with EC branches, the cat state of
-round `i` of block `a` being the accepted output of the branch `cb a i` of the verified
-preparation, with arbitrary gate and readout faults. Then there is a Pauli operator `Q` whose
-syndrome is the bits of the reported values, `V Q V†` is a Clifford gate, and its transversal
-implementation (followed by any error `E` on `s` qubits) completes a fault-tolerant preparation
-of `V |ξ⟩`, whatever the outcomes.
-
-**Scope restriction (finite order):** the factors of the implementations of the measured
-operators are assumed to have order dividing `r` (`hord`). -/
+implementation of the Clifford group, with verified cat states of an even order `r`.** Let the
+code have distance at least `2 t + 1` and a transversal implementation `⨂ w U` of every logical
+Clifford gate `U`. Let `V ∈ C₃` and let `P_0, …, P_{k-1}` be a basis of the stabilizer of a
+stabilizer state `|ξ⟩`. Starting from an EC branch on any input, measure the Clifford operators
+`U_a = V P_a V†` in sequence, each by `2 t + 1` rounds with cat states of order `r` interleaved
+with EC branches, the cat state of round `i` of block `a` being the accepted output of the branch
+`cb a i` of the verified preparation, with arbitrary gate and readout faults. Then there is a
+Pauli operator `Q` whose syndrome is the bits of the reported values, `V Q V†` is a Clifford gate,
+and its transversal implementation (followed by any error `E` on `s` qubits) completes a
+fault-tolerant preparation of `V |ξ⟩`, whatever the outcomes. The unitary factors `w U i` may have
+any order. -/
 theorem _root_.StabCode.Frame.lemma135_deterministic_of_order {S : StabCode ι}
-    (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) {k m : ℕ}
-    (hd : S.DistGE (2 * t + 1))
+    (hr : Even r) (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight)
+    {k m : ℕ} (hd : S.DistGE (2 * t + 1))
     (w : Matrix.unitaryGroup (lam → F2) ℂ → ι → Matrix F2 F2 ℂ)
     (hwu : ∀ U ∈ Clifford lam, ∀ i, w U i ∈ Matrix.unitaryGroup F2 ℂ)
     (hw : ∀ U ∈ Clifford lam, Matrix.piKron (w U) * F.encoderMatrix z =
@@ -198,7 +192,6 @@ theorem _root_.StabCode.Frame.lemma135_deterministic_of_order {S : StabCode ι}
     {V : Matrix.unitaryGroup (lam → F2) ℂ} (hV3 : V ∈ Clifford.hierarchy lam 3)
     {S' : StabCode lam} {P : ℕ → Pauli lam} (hP : S'.IsBasis fun i : Fin k => P i)
     (hS' : S'.numLogical = 0) {ξ : (lam → F2) → ℂ} (hξ : ξ ∈ S'.codeSpace) (hξ0 : ξ ≠ 0)
-    (hord : ∀ a < k, ∀ i, w (teleportCorr V (P a)) i ^ r = 1)
     (e : Fin (m + 1) ≃ ι) (cb : ℕ → ℕ → QuditVerifiedCat.QVerCat r m) (tv : ℕ)
     {T T' : ℕ → ℕ → Finset ι} {G : ℕ → ℕ → ι → Matrix (F2 × ZMod r) (F2 × ZMod r) ℂ}
     (hG : ∀ a i, ∀ j ∉ T a i, G a i j = 1) {M : ℕ → ℕ → ι → Matrix (ZMod r) (ZMod r) ℂ}
@@ -227,15 +220,21 @@ theorem _root_.StabCode.Frame.lemma135_deterministic_of_order {S : StabCode ι}
   refine ⟨Q, hQ, hcl, ?_⟩
   have hC := F.transversal1_isFTGate z hMin hd (hwu _ hcl) (hw _ hcl) hE
   rw [coe_teleportCorr] at hC
+  have hunit : ∀ a i, IsUnit (w (teleportCorr V (P a)) i) := fun a i =>
+    IsUnit.of_mul_eq_one _
+      (Unitary.mul_star_self_of_mem (hwu _ (teleportCorr_mem_clifford hV3 (P a)) i))
   have hU : ∀ a < k, (F.toIdealDecoder z hMin hd).IsLogicalOrder r
       (Matrix.piKron (w (teleportCorr V (P a))))
       (conjOps (V : Matrix (lam → F2) (lam → F2) ℂ) P a) := by
     intro a ha
     have h := hw _ (teleportCorr_mem_clifford hV3 (P a))
     rw [coe_teleportCorr] at h
-    exact IdealDecoder.isLogicalOrder_piKron (hord a ha) h
+    obtain ⟨j, rfl⟩ := hr
+    refine IdealDecoder.isLogicalOrder_piKron (hunit a) h ?_
+    rw [← two_mul, pow_mul, pow_two,
+      conjOps_mul_self V.property (S'.isHermitian (hP.isGeneratedBy.mem ⟨a, ha⟩)), one_pow]
   exact IdealDecoder.measBlocksQ_correct_isFTPrep (oA := fun a i => ∑ q, mm a i q) hU
-    (fun a ha i _ => QuditCat.round_isQuditRound (hord a ha) (mm a i)
+    (fun a _ i _ => QuditCat.round_isQuditRound (hunit a) (mm a i)
       (QuditVerifiedCat.reindex_mem_filterSpace e ((cb a i).mem_filterSpace tv)) (hG a i)
       (hM a i))
     hB hC hB₀ (fun y => correction_mulVec_of_order V.property hP.isGeneratedBy hS' hξ hξ0

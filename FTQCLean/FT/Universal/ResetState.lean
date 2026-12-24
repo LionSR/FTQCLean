@@ -217,25 +217,26 @@ theorem mul_vecMulVec_star_mul_conjTranspose {X : Type} [Fintype X] (M : Matrix 
 variable {Out : Type}
 
 /-- **The reduced state after the resets** (Gottesman, Section 13.5): for a realization
-of a program beginning with a reset of every qubit whose locations act on the registers of their
-qubits and on one environment shared by all of them, after the resets the memory is `0` and the
-reduced state of the register is a mixture of vectors `ψ k` of total weight `1`; at every qubit
-whose reset is not faulty, every `ψ k` has the factor `|0⟩` (reset by a preparation) or the magic
-state (reset by an injection). -/
+of a program beginning with a reset of every qubit whose faulty locations `j` act on the qubits of
+the sets `S j` and on one environment shared by all of them, after the resets the memory is `0` and
+the reduced state of the register is a mixture of vectors `ψ k` of total weight `1`; at every qubit
+whose reset is not faulty and on which no faulty reset acts, every `ψ k` has the factor `|0⟩` (reset
+by a preparation) or the magic state (reset by an injection). -/
 theorem exists_resetState_shared (q₀ : Q) (J : Finset Q) (body : List (QK Q))
     (hv : ∀ a ∈ resetKs J ++ body, a.Valid) (read : (Q → F2) → (Q → F2) → Out)
     [DecidableEq E] {F : Finset (Fin ((resetKs J ++ body).length + 2))}
     (r : (QSpec.ofList q₀ (resetKs J ++ body) hv read).circuit.ViewRealization E F)
-    (hr : ∀ j m k, ∀ u u' : E, Matrix.IsSupportedOn (X := fun _ : Q => F2) (fun σ τ =>
+    {S : Fin ((resetKs J ++ body).length + 2) → Finset Q}
+    (hr : ∀ j ∈ F, ∀ m k, ∀ u u' : E, Matrix.IsSupportedOn (X := fun _ : Q => F2) (fun σ τ =>
       r.op j ((QSpec.ofList q₀ (resetKs J ++ body) hv read).circuit.gate j m) k (σ, u) (τ, u'))
-        ((QSpec.ofList q₀ (resetKs J ++ body) hv read).layout.blk j)) :
+        (S j)) :
     ∃ (n : ℕ) (ψ : Fin n → (Q → F2) → ℂ),
       (fun m : Q → F2 => partialTraceRight
         (r.toRealization.state (Fintype.card Q) m)) =
         (Pi.single (0 : Q → F2) (∑ k, vecMulVec (ψ k) (star (ψ k))) :
           (Q → F2) → Matrix (Q → F2) (Q → F2) ℂ) ∧
       ∑ k, ∑ τ, ‖ψ k τ‖ ^ 2 = 1 ∧
-      ∀ q, (∀ j ∈ F, (j : ℕ) ≠ resetLoc q) →
+      ∀ q, (∀ j ∈ F, (j : ℕ) ≠ resetLoc q) → (∀ j ∈ F, (j : ℕ) < Fintype.card Q → q ∉ S j) →
         (q ∉ J → ∀ k, DistillTower.ZeroAt (ψ k) q) ∧
         (q ∈ J → ∀ k, DistillTower.FacT (ψ k) q) := by
   let A := QSpec.ofList q₀ (resetKs J ++ body) hv read
@@ -247,6 +248,7 @@ theorem exists_resetState_shared (q₀ : Q) (J : Finset Q) (body : List (QK Q))
         (Pi.single (0 : Q → F2) (∑ i, vecMulVec (Φ i) (star (Φ i))) :
           (Q → F2) → Matrix ((Q → F2) × E) ((Q → F2) × E) ℂ) m) ∧
       ∀ q, resetLoc q < t → (∀ j ∈ F, (j : ℕ) ≠ resetLoc q) →
+        (∀ j ∈ F, (j : ℕ) < Fintype.card Q → q ∉ S j) →
         (q ∉ J → ∀ i, ZeroAtE (Φ i) q) ∧ (q ∈ J → ∀ i, FacTE (Φ i) q) := by
     intro t ht
     induction t with
@@ -280,7 +282,7 @@ theorem exists_resetState_shared (q₀ : Q) (J : Finset Q) (body : List (QK Q))
       have hupd : ∀ m (k : r.I j), A.circuit.upd j m (r.outc j (A.circuit.gate j m) k) = m :=
         fun m k => upd_op_of_reset (by rw [hkind]; exact resetK_eq J _) m _
       refine ⟨r.I j × ι, inferInstance, fun p => r.op j (A.circuit.gate j 0) p.1 *ᵥ Φ p.2,
-        fun m' => ?_, fun q hq hF => ?_⟩
+        fun m' => ?_, fun q hq hF hS => ?_⟩
       · rw [R.state_succ, show R.locN t = r.loc j from dite_eq_left hlt]
         change ∑ m : Q → F2, ∑ k : r.I j,
           (if A.circuit.upd j m (r.outc j (A.circuit.gate j m) k) = m' then
@@ -303,9 +305,22 @@ theorem exists_resetState_shared (q₀ : Q) (J : Finset Q) (body : List (QK Q))
             rintro rfl
             rw [resetLoc_getElem htQ] at hq
             exact lt_irrefl _ hq
-          obtain ⟨h1, h2⟩ := hP q hq hF
-          exact ⟨fun hJ p => zeroAtE_mulVec (hr j 0 p.1) hqne (h1 hJ p.2),
-            fun hJ p => facTE_mulVec (hr j 0 p.1) hqne (h2 hJ p.2)⟩
+          obtain ⟨h1, h2⟩ := hP q hq hF hS
+          obtain ⟨Y, hqY, hY⟩ : ∃ Y : Finset Q, q ∉ Y ∧ ∀ k, ∀ u u' : E,
+              Matrix.IsSupportedOn (X := fun _ : Q => F2)
+                (fun σ τ => r.op j (A.circuit.gate j 0) k (σ, u) (τ, u')) Y := by
+            by_cases hjF : j ∈ F
+            · exact ⟨S j, hS j hjF (Nat.lt_of_succ_le ht), hr j hjF 0⟩
+            · obtain ⟨Aenv, hAenv, -⟩ := r.ideal j hjF 0
+              refine ⟨A.layout.blk j, hqne, fun k u u' => ?_⟩
+              have h3 : (fun σ τ => r.op j (A.circuit.gate j 0) k (σ, u) (τ, u')) =
+                  Aenv k u u' • A.circuit.gate j 0 (r.outc j (A.circuit.gate j 0) k) := by
+                ext σ τ
+                exact (congrFun (congrFun (hAenv k) (σ, u)) (τ, u')).trans (mul_comm _ _)
+              exact (congrArg (fun N => Matrix.IsSupportedOn (X := fun _ : Q => F2) N
+                (A.layout.blk j)) h3).mpr ((A.gateLocal j 0 _).smul _)
+          exact ⟨fun hJ p => zeroAtE_mulVec (hY p.1) hqY (h1 hJ p.2),
+            fun hJ p => facTE_mulVec (hY p.1) hqY (h2 hJ p.2)⟩
         · have hjF : j ∉ F := fun hjF => hF j hjF hq.symm
           obtain ⟨Aenv, hAenv, -⟩ := r.ideal j hjF 0
           have hqq : (Finset.univ : Finset Q).toList[t] = q := by
@@ -333,7 +348,7 @@ theorem exists_resetState_shared (q₀ : Q) (J : Finset Q) (body : List (QK Q))
     simp only [Matrix.sum_apply, vecMulVec_apply, Pi.star_apply, ψ]
     rw [Equiv.sum_comp eq.symm (fun p => Φ p.1 (x, p.2) * star (Φ p.1 (y, p.2))),
       Fintype.sum_prod_type, Finset.sum_comm]
-  refine ⟨_, ψ, funext fun m => ?_, ?_, fun q hF => ?_⟩
+  refine ⟨_, ψ, funext fun m => ?_, ?_, fun q hF hS => ?_⟩
   · refine (congrArg partialTraceRight (hst m)).trans ?_
     rcases eq_or_ne m 0 with rfl | hm
     · rw [Pi.single_eq_same, Pi.single_eq_same, hpt]
@@ -352,7 +367,7 @@ theorem exists_resetState_shared (q₀ : Q) (J : Finset Q) (body : List (QK Q))
       push_cast
       simp only [Complex.mul_conj', RCLike.star_def]
     exact_mod_cast h2
-  · obtain ⟨h1, h2⟩ := hP q (resetLoc_lt q) hF
+  · obtain ⟨h1, h2⟩ := hP q (resetLoc_lt q) hF hS
     exact ⟨fun hJ k => h1 hJ (eq.symm k).1 (eq.symm k).2,
       fun hJ k => h2 hJ (eq.symm k).1 (eq.symm k).2⟩
 
@@ -372,9 +387,15 @@ theorem exists_resetState (q₀ : Q) (J : Finset Q) (body : List (QK Q))
       ∑ k, ∑ τ, ‖ψ k τ‖ ^ 2 = 1 ∧
       ∀ q, (∀ j ∈ F, (j : ℕ) ≠ resetLoc q) →
         (q ∉ J → ∀ k, DistillTower.ZeroAt (ψ k) q) ∧
-        (q ∈ J → ∀ k, DistillTower.FacT (ψ k) q) :=
-  exists_resetState_shared q₀ J body hv read r.toViewRealization fun j m k u u' =>
-    (r.loc_local j m k).isSupportedOn_slice u u'
+        (q ∈ J → ∀ k, DistillTower.FacT (ψ k) q) := by
+  obtain ⟨n, ψ, h1, h2, h3⟩ := exists_resetState_shared q₀ J body hv read r.toViewRealization
+    fun j _ m k u u' => (r.loc_local j m k).isSupportedOn_slice u u'
+  refine ⟨n, ψ, h1, h2, fun q hq => h3 q hq fun j hj hlt hqj => hq j hj ?_⟩
+  have hl : (j : ℕ) < (Finset.univ : Finset Q).toList.length := by simpa using hlt
+  have h4 : q ∈ (kindOfList q₀ (resetKs J ++ body) j).supp := hqj
+  rw [kindOfList_resetKs q₀ J body hl, supp_resetK, Finset.mem_singleton] at h4
+  rw [h4]
+  exact (resetLoc_getElem hl).symm
 
 end MemTower
 

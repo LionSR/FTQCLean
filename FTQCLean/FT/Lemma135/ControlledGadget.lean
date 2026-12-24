@@ -28,7 +28,9 @@ gate of the gadget by its own qudit of a verified cat state.
   Lemma 13.5 for such a gadget with verified cat states of qudits of dimension `r`: no
   hypothesis on the cat states remains.
 * `catRoundsQ_verified_isFTMeas`, `catRoundsQ_verified_isFTPrep`: the same for a transversal
-  implementation of order `r`.
+  implementation, with factors of any order, of an operator of order `r`.
+* `lemma135_postselected`: the post-selected form of Lemma 13.5 for a state determined by its
+  eigenvalues under several commuting operators with transversal implementations.
 * `lemma135_deterministic_of_isMeasRound`: the deterministic form of Lemma 13.5 for rounds of
   either kind.
 
@@ -351,9 +353,9 @@ branch `cb i` of the verified preparation with `tv` rounds of checks, read on th
 block through `e`. No hypothesis on the cat states remains. -/
 theorem StabCode.Frame.catRoundsQ_verified_isFTMeas {S : StabCode ι} (F : S.Frame lam κ)
     (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) {t : ℕ}
-    (hd : S.DistGE (2 * t + 1)) {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i ^ r = 1)
+    (hd : S.DistGE (2 * t + 1)) {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, IsUnit (W i))
     {Ubar : Matrix (lam → F2) (lam → F2) ℂ}
-    (hU : Matrix.piKron W * F.encoderMatrix z = F.encoderMatrix z * Ubar)
+    (hU : Matrix.piKron W * F.encoderMatrix z = F.encoderMatrix z * Ubar) (hr : Ubar ^ r = 1)
     (e : Fin (m₀ + 1) ≃ ι) (cb : ℕ → QVerCat r m₀) (tv : ℕ)
     {T T' : ℕ → Finset ι} {G : ℕ → ι → Matrix (F2 × ZMod r) (F2 × ZMod r) ℂ}
     (hG : ∀ i, ∀ j ∉ T i, G i j = 1) {M : ℕ → ι → Matrix (ZMod r) (ZMod r) ℂ}
@@ -365,7 +367,7 @@ theorem StabCode.Frame.catRoundsQ_verified_isFTMeas {S : StabCode ι} (F : S.Fra
         (M i) (m i)) B (2 * t))
       (∑ i ∈ range (2 * t + 1), ((cb i).faults tv + (T i).card + (T' i).card) +
         ∑ j ∈ range (2 * t), sB j) :=
-  F.catRoundsQ_isFTMeas z hMin hd hW hU
+  F.catRoundsQ_isFTMeas z hMin hd hW hU hr
     (fun i => QuditVerifiedCat.reindex_mem_filterSpace e ((cb i).mem_filterSpace tv)) hG hM m hB
 
 /-- **Lemma 13.5 (preparation form) for a transversal operator of order `r` of a stabilizer
@@ -374,9 +376,9 @@ code, with verified qudit cat states**: an EC branch on any input, then the roun
 spanned by `v`, prepare `v` fault-tolerantly. -/
 theorem StabCode.Frame.catRoundsQ_verified_isFTPrep {S : StabCode ι} (F : S.Frame lam κ)
     (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) {t : ℕ}
-    (hd : S.DistGE (2 * t + 1)) {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i ^ r = 1)
+    (hd : S.DistGE (2 * t + 1)) {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, IsUnit (W i))
     {Ubar : Matrix (lam → F2) (lam → F2) ℂ}
-    (hU : Matrix.piKron W * F.encoderMatrix z = F.encoderMatrix z * Ubar)
+    (hU : Matrix.piKron W * F.encoderMatrix z = F.encoderMatrix z * Ubar) (hr : Ubar ^ r = 1)
     (e : Fin (m₀ + 1) ≃ ι) (cb : ℕ → QVerCat r m₀) (tv : ℕ)
     {T T' : ℕ → Finset ι} {G : ℕ → ι → Matrix (F2 × ZMod r) (F2 × ZMod r) ℂ}
     (hG : ∀ i, ∀ j ∉ T i, G i j = 1) {M : ℕ → ι → Matrix (ZMod r) (ZMod r) ℂ}
@@ -392,9 +394,80 @@ theorem StabCode.Frame.catRoundsQ_verified_isFTPrep {S : StabCode ι} (F : S.Fra
         (M i) (m i)) B (2 * t) *ᵥ (B₀ *ᵥ ψ))
       (f₀ + (∑ i ∈ range (2 * t + 1), ((cb i).faults tv + (T i).card + (T' i).card) +
         ∑ j ∈ range (2 * t), sB j)) :=
-  F.catRoundsQ_isFTPrep z hMin hd hW hU
+  F.catRoundsQ_isFTPrep z hMin hd hW hU hr
     (fun i => QuditVerifiedCat.reindex_mem_filterSpace e ((cb i).mem_filterSpace tv)) hG hM m hB
     hB₀ hv ψ
+
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
+/-- **After the measurements of commuting operators the logical state is a joint eigenvector**
+with the reported eigenvalues: `Ū_a Π̄_{k-1} ⋯ Π̄_0 = ω^{c_a} Π̄_{k-1} ⋯ Π̄_0`. -/
+theorem QCode.IdealDecoder.mul_blockProjQ {L : Type} [Fintype L] [DecidableEq L]
+    {Ubar : ℕ → Matrix L L ℂ} {t k : ℕ} (hr : ∀ a < k, Ubar a ^ r = 1)
+    (hcomm : ∀ a < k, ∀ b < k, Commute (Ubar a) (Ubar b)) (oA : ℕ → ℕ → ZMod r) :
+    ∀ a < k, Ubar a * IdealDecoder.blockProjQ oA Ubar t k =
+      CliffordMeasurement.ω (qmaj t (oA a)) • IdealDecoder.blockProjQ oA Ubar t k := by
+  induction k with
+  | zero => intro a ha; omega
+  | succ k ih =>
+    intro a ha
+    change Ubar a * (eigProj (Ubar k) (qmaj t (oA k)) * IdealDecoder.blockProjQ oA Ubar t k) =
+      _ • (eigProj (Ubar k) (qmaj t (oA k)) * IdealDecoder.blockProjQ oA Ubar t k)
+    rcases Nat.lt_succ_iff_lt_or_eq.1 ha with hak | rfl
+    · have h1 : ∀ b : ZMod r, Commute (Ubar a) (zpowMod (Ubar k) b) := fun b =>
+        (hcomm a ha k (by omega)).pow_right _
+      have hc : Commute (Ubar a) (eigProj (Ubar k) (qmaj t (oA k))) := by
+        rw [eigProj]
+        exact (Commute.sum_right _ _ _ fun b _ => (h1 b).smul_right _).smul_right _
+      rw [← Matrix.mul_assoc, hc.eq, Matrix.mul_assoc,
+        ih (fun b hb => hr b (by omega)) (fun b hb c hc => hcomm b (by omega) c (by omega)) a hak,
+        Matrix.mul_smul]
+    · rw [← Matrix.mul_assoc, CliffordMeasurement.mul_eigProj (hr a ha), Matrix.smul_mul]
+
+/-- **Lemma 13.5 (Gottesman), post-selected clause, for a stabilizer code with transversal
+implementations and verified cat states.** Let `|v⟩` be a logical state determined, up to a
+scalar, by its eigenvalues `ω^{c_a}` under the operators `Ū_0, …, Ū_{k-1}` (`Ū_a^r = 1`), which
+commute, and let `⨂ W a`, with invertible factors of any order, implement `Ū_a` on a stabilizer
+code of distance at least `2 t + 1`. Start from an EC branch on any input and measure
+`Ū_0, …, Ū_{k-1}` in sequence, each by `2 t + 1` rounds with verified cat states of order `r`
+interleaved with EC branches, with arbitrary gate and readout faults. When the reported values are
+`c_0, …, c_{k-1}` the output is a fault-tolerant preparation of `|v⟩`.
+
+**Correction (commuting operators):** the book does not say that the `Ū_a` commute, but its
+sequential measurements need it. The state `|00⟩` is the only state fixed by `Z ⊗ 1` and by the
+controlled `X` from the second to the first qubit; these do not commute, and the outcomes `+1`,
+`+1` of their measurements, in either order, leave other states as well. -/
+theorem StabCode.Frame.lemma135_postselected {S : StabCode ι} (F : S.Frame lam κ)
+    (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) {t k : ℕ}
+    (hd : S.DistGE (2 * t + 1)) {W : ℕ → ι → Matrix F2 F2 ℂ}
+    (hW : ∀ a < k, ∀ i, IsUnit (W a i)) {Ubar : ℕ → Matrix (lam → F2) (lam → F2) ℂ}
+    (hU : ∀ a < k, Matrix.piKron (W a) * F.encoderMatrix z = F.encoderMatrix z * Ubar a)
+    (hr : ∀ a < k, Ubar a ^ r = 1) (hcomm : ∀ a < k, ∀ b < k, Commute (Ubar a) (Ubar b))
+    {v : (lam → F2) → ℂ} {c : ℕ → ZMod r}
+    (hv : ∀ y, (∀ a < k, Ubar a *ᵥ y = CliffordMeasurement.ω (c a) • y) → ∃ s : ℂ, y = s • v)
+    (e : Fin (m₀ + 1) ≃ ι) (cb : ℕ → ℕ → QVerCat r m₀) (tv : ℕ)
+    {T T' : ℕ → ℕ → Finset ι} {G : ℕ → ℕ → ι → Matrix (F2 × ZMod r) (F2 × ZMod r) ℂ}
+    (hG : ∀ a i, ∀ j ∉ T a i, G a i j = 1) {M : ℕ → ℕ → ι → Matrix (ZMod r) (ZMod r) ℂ}
+    (hM : ∀ a i, ∀ j ∉ T' a i, M a i j = 1) {m : ℕ → ℕ → ι → ZMod r}
+    (hm : ∀ a < k, (qmaj t fun i => ∑ j, m a i j) = c a)
+    {B : ℕ → ℕ → Matrix (ι → F2) (ι → F2) ℂ} {sB : ℕ → ℕ → ℕ}
+    (hB : ∀ a < k, ∀ j < 2 * t, (F.toIdealDecoder z hMin hd).IsFTEC (B a j) (sB a j))
+    {B₀ : Matrix (ι → F2) (ι → F2) ℂ} {f₀ : ℕ} (hB₀ : (F.toIdealDecoder z hMin hd).IsFTEC B₀ f₀)
+    (ψ : (ι → F2) → ℂ) :
+    (F.toIdealDecoder z hMin hd).IsFTPrep v
+      (IdealDecoder.measBlocks (fun a i => QuditCat.round (W a)
+        (QuditVerifiedCat.reindex e ((cb a i).state tv)) (G a i) (M a i) (m a i)) B t k *ᵥ
+          (B₀ *ᵥ ψ))
+      (f₀ + IdealDecoder.blockFaults
+        (fun a i => (cb a i).faults tv + (T a i).card + (T' a i).card) sB t k) := by
+  have hL : ∀ a < k, (F.toIdealDecoder z hMin hd).IsLogicalOrder r (Matrix.piKron (W a))
+      (Ubar a) := fun a ha => IdealDecoder.isLogicalOrder_piKron
+    (D := F.toIdealDecoder z hMin hd) (hW a ha) (hU a ha) (hr a ha)
+  refine IdealDecoder.measBlocksQ_isFTPrep (oA := fun a i => ∑ j, m a i j) hL
+    (fun a ha i _ => QuditCat.round_isQuditRound (hW a ha) (m a i)
+      (QuditVerifiedCat.reindex_mem_filterSpace e ((cb a i).mem_filterSpace tv)) (hG a i)
+      (hM a i)) hB hB₀ (fun y => hv _ fun a ha => ?_) ψ
+  rw [Matrix.mulVec_mulVec, IdealDecoder.mul_blockProjQ hr hcomm _ a ha, hm a ha,
+    Matrix.smul_mulVec]
 
 end Transversal
 

@@ -205,7 +205,9 @@ the parameter `a` of the gate `V k a` (the book allows the record to choose any 
 set: take one kind per footprint shape with `A k` the whole finite gate set of that shape); a
 preparation in the middle of the circuit is a measurement followed by a controlled `X`; the
 measurements are in the `Z` basis; within one time step the instructions act in the order of
-the list, so a gate may depend on a measurement listed before it in the same step. -/
+the list, so a gate may depend on a measurement listed before it in the same step. Preparations,
+general channels and measurements in any basis are locations in `CRec.threshold_instrument`, and
+`StabKit.threshold_stabCode_instrument` is the theorem for any stabilizer code. -/
 theorem threshold_adaptive (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ) :
     ∃ Kc : ℝ, ∀ {p : ℝ}, 0 ≤ p → p < wThreshold →
       ∀ {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype R] [DecidableEq R]
