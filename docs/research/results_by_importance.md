@@ -735,9 +735,8 @@ and none of this has been refereed.
    fresh ancillas and location faults block diagonal on their qubits outside at most `t`
    locations (acting on the bath only elsewhere), every record with a nonzero branch decodes, by
    majorities, to the common outcomes of an ideal record of some input; `coherent_mem_sum` for the
-   good part as a sum over good fault paths. The classical record semantics (`mem_decode`,
-   `MXQ.mx_decode` with `dec(X̄) = x + dec(EC₁)`) are proved for general `t`. Not done: the coherent
-   `M_X̄` rectangle, the other exRecs, the output state, and composing with the one-level amplitude
+   good part as a sum over good fault paths; `MXQ.coherent_mx` for the `M_X̄` rectangle, with
+   `dec(X̄) = x + dec(EC₁)` for an input of logical value `x`. Not done: the other exRecs, the output state, and composing with the one-level amplitude
    bound; faults at `|+⟩` and `M_X` enter as diagonal faults by `exists_mul_plusProj`, cited, not
    composed.
 
@@ -761,6 +760,17 @@ and none of this has been refereed.
    the library's own constant. In the form `1/q_th = C(810,2)·c` it has `c ≈ 1.05`, matching the
    refined form of AGP's Lemma 10 (eq. (79)) up to `K² ≈ 1.04`; it is not a better constant than that
    (AGP compute no number for local noise).
+
+17j. **Preskill's `k`-body correlated-noise threshold (arXiv:1207.6131, Theorem 1), with better
+   constants and without his condition on the growth in `k`.** `KBodyThreshold.preskill_theorem1`:
+   his statement (if `η̃^{(k)}₁ ≤ f_k α^k` for all `k`, fault paths have rate
+   `ε = 2mα exp(Σ_k g_k/(2k!))`), derived from a weighted version of the library's covering bound
+   (`isLocallyBounded_coverWeight_weighted`). `kbody_rate_two_m_alpha`: for `f_k = 1` the rate is
+   `2mα` (his Corollary 1 gives about `4.72 mα`); `kbody_rate_four_m_alpha`: for `f_k = k!` the rate
+   is `4mα`, uniformly in the largest term size, where his Corollary 2 needs `f_k ≤ k!/k^p` with
+   `p > 1`. Not found in the sources checked. Not formalized: the continuum limit of the fine-step
+   expansion (his eqs. (18)–(21)); the per-location form of his eq. (4) is a hypothesis; the
+   corollaries assume the rate is at most `1`.
 
 17i. **Postselection under coherent and correlated noise: a rigorous acceptance bound for one gadget,
    and no guarantee for unbounded postselection without an independence assumption.**
