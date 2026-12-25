@@ -324,7 +324,7 @@ every power of `1/L`, but not of the form `exp(-c L^β)`.
 choice, not by an explicit circuit. All sites update together, although no site knows the time; the
 simulation of Statement 12 would add counters. The noise ends with the round `T`, and the outcomes
 of the following `6(D+2)R` rounds are correct. An explicit `β > 0` with polylogarithmic memory and
-full invariance is proved for `D = 1` only (Statement 15).
+full invariance is proved for `D = 1, 2` only (Statements 15 and 16).
 
 ## Statement 15 (translation invariance, polylogarithmic memory and exponent 1/6 for the repetition code)
 
@@ -364,8 +364,53 @@ proof uses only the two facts above, for any rule of a level. The ratio `64` is 
 noise ends with the round `T`, and the outcomes of the following `110 · 64^m + 13 ≤ L` rounds are
 correct. Corrections are added in software. No bound on the number of gates is stated in Lean,
 although the rule is explicit and compares and increments counters of `O(log L)` bits on `O(log L)`
-levels. For `D ≥ 2` one needs a level with the same two facts: the leftmost charge of a cluster has
-to find the others, which are no longer on a line.
+levels. The case `D = 2` is Statement 16.
+
+## Statement 16 (the same for the toric code, with exponent 1/7)
+
+*Setting.* One type of errors of the toric code on the torus `(ℤ/L)²`, with wrong outcomes, for all
+local stochastic noise. The machine is an `InvariantMachine`: one initial state and one rule for
+all sites and rounds.
+
+*One level of width `w`.* It has two halves. In the first half a charge of age `3w` that sees no
+charge in the `w` columns on its left (up to `w` rows away) nor below it in its own column starts a
+wave: two seeds run `w` steps up and down the column, and from every site that they pass a carrier
+runs `w` steps to the right and collects the charges of its row. Sight and wave both need `d + |e|`
+rounds for `d` columns and `e` rows. So in an isolated box all charges wait for the wave of the
+lexicographically first one, and are handed on in one column, within `w + 1` rounds. The second
+half is the level of Statement 15 in every column, which removes them.
+
+*Locality.* A first idea, to let every charge walk to the least row or column of its cluster, needs
+a common reference for all charges. The wave provides it: it starts at one charge only, and it ends
+at a fixed distance. Everything stays within `12w + 4` of an insertion.
+
+*All levels.* The widths are `160 · 128^k + 2`. The induction is that of Statement 15; what is
+removed near an isolated point is now a cycle of the torus without winding, instead of zero.
+
+*Result.* For every `L ≥ 5000` there is one machine with at most `2 (log₂ L)²` bits for every site
+and latency at most `L`, such that for every number `T` of rounds and all local stochastic noise of
+rate `exp(-A)`, `A ≥ 92`, the memory fails with probability at most `(T+1) L² exp(-A L^(1/7) / 7)`.
+
+*Literature.* A short search (December 2026) found no explicit exponent for a translation-invariant
+local decoder with noisy outcomes; it was not exhaustive. An explicit exponent is known without
+invariance: Balasubramanian–Davydova–Lake (arXiv:2412.19803, informal main theorem) have a
+hierarchical automaton for the toric code whose logical error rate is `(A p^γ)^(L^((log_3 2)/k))`
+with `k ≤ 34` (the exponent is printed there inside a floor, which we read as a misprint). This is
+an exponent of at least about `0.018`, for circuit-level gadget noise, with a reliable read-only
+program of `O(log L)` bits that depends on the site and the time. So neither result implies the
+other. Selub–Bhardwaj–Lake (arXiv:2609.11457) prove `T C' exp(-c L^α)` for translation-invariant
+decoders of the repetition, toric and surface codes, where "there exist constants" `p_*, c, α > 0`;
+their memory is as small as `poly(log log L)`. Their proof also goes through a hierarchy of scales
+with a fixed ratio, so an explicit `α` could probably be extracted from it. Lake (arXiv:2510.08056)
+has a `β < 1` that is not specified. Harrington's decoder (thesis, Caltech 2004) is hierarchical
+with fixed blocks; we did not read the thesis for its exponent. Kubica–Preskill (arXiv:1809.10145)
+treat codes in three dimensions with the sweep rule. Bravyi–Haah (arXiv:1112.3252) decode with
+perfect outcomes and are not local.
+
+*Limits.* One type of errors; the other type needs a second copy on the dual lattice, and a joint
+statement is not formulated. The threshold is far below practical rates. All sites update together.
+The noise ends with the round `T`, and the outcomes of the following `2000 · 128^m + 30 ≤ L` rounds
+are correct. Corrections are added in software. No number of gates is stated in Lean.
 
 ## Not covered
 
@@ -373,7 +418,8 @@ An automaton with `O(log L)` bits and mean time `O(log L)`; uniform
 circuits; exactly `exp(-Ω(L))` with polylogarithmic
 memory; circuit-level noise; faulty classical processors; an order of activation that depends on the
 faults; invariant machines with polylogarithmic memory and an explicit
-exponent in dimension `D ≥ 2` (Statement 15 has `D = 1`); memory lower bounds; optimized constants;
+exponent in dimension `D ≥ 3` (Statements 15 and 16 have `D = 1, 2`); memory lower bounds;
+optimized constants;
 Lake's conjecture `η = 1` for his own message-passing decoder.
 
 ## Status
@@ -435,3 +481,10 @@ Lake's conjecture `η = 1` for his own message-passing decoder.
   `FTQCLean/FT/Sweep/Machine.lean` (`sweeper`, `card_state`, `sweeper_corrects`),
   `FTQCLean/FT/Sweep/Memory.lean` (`hierarchy_of_no_chunk`, `prob_chunk_le`,
   `prob_sweeper_fails_le`, `polylog_invariant_memory`).
+* Statement 16: proved. `FTQCLean/FT/Sweep/Gather.lean` (`gconservation`, `gcover`),
+  `FTQCLean/FT/Sweep/GatherBox.lean`, `FTQCLean/FT/Sweep/GatherWave.lean` (`Isolated₂.gathered`),
+  `FTQCLean/FT/Sweep/PlaneChain.lean`, `FTQCLean/FT/Sweep/PlaneLevel.lean` (`planeLevel`,
+  `clear_box`), `FTQCLean/FT/Sweep/PlaneStep.lean` (`level_step₂`),
+  `FTQCLean/FT/Sweep/PlaneMachine.lean` (`planeSweeper`, `card_planeState`,
+  `planeSweeper_corrects`), `FTQCLean/FT/Sweep/PlaneMemory.lean` (`prob_chunk_le₂`,
+  `prob_planeSweeper_fails_le`, `toric_invariant_memory`).
