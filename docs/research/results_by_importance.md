@@ -1348,8 +1348,10 @@ and none of this has been refereed.
   in Lean for `t ≤ 9`, this gives every `n` for `t ≤ 9`; Rains for every `t` is being formalized (the change of variables for power series, `PowerSeries.coeff_eq_coeff_subst`,
   ForMathlib/PowerSeries, is done). For qudits (`qhb_qudit.md`): the route works for `q ≥ 5`
   with the quantum Singleton bound in place of Rains, is thin for `q = 4` and fails for `q = 3`
-  at `t = 25` without a better length bound; Zhang–Chen (2606.22538) and Grishin–Zabokritskiy
-  claim the qudit case, unrefereed. **Open dependency, shared with
+  at `t = 25` without a better length bound, but the exact qutrit shadow LP excludes lengths up
+  to about `4.5t − 1` (first feasible `n` for `t ≤ 10`), enough numerically (the route needs
+  `≈ 4.44t`, a thin asymptotic margin); Zhang–Chen (2606.22538) and Grishin–Zabokritskiy claim
+  the qudit case, unrefereed. **Open dependency, shared with
   Zhang–Chen and Grishin–Zabokritskiy:** Rains states Thm 15 without proof ("Also from [6]", a
   manuscript on shadow bounds for self-dual codes); v1 had it for pure codes only ("it seems likely
   that this corollary holds for impure codes as well"), and v2 extends it to impure codes without a
