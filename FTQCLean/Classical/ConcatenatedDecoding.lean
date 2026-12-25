@@ -97,12 +97,13 @@ theorem decode_eq [DecidableEq K] {C : LinearCode K ι} {decOut : (ι → K) →
 
 /-! ### Decoding the Zyablov codes -/
 
-/-- **The Zyablov codes are efficiently decodable.** Over a field `K` with `2^m` elements,
-`m ≥ 2`, there is an inner encoder `E : K → 𝔽₂^{2m}` such that the concatenation of the
+/-- **The Zyablov codes are decoded by the concatenated decoder.** Over a field `K` with `2^m`
+elements, `m ≥ 2`, there is an inner encoder `E : K → 𝔽₂^{2m}` such that the concatenation of the
 Reed–Solomon code of dimension `2^{m-1}` on all of `K` with `E` (length `n = 2 m 2^m`, dimension
 `n / 4`, distance at least `n / 32`) is decoded by nearest-codeword inner decoding and
 Berlekamp–Welch outer decoding from every pattern of `e` errors with
-`2 e < (2^{m-2} + 1)(m / 8 + 1)`. -/
+`2 e < (2^{m-2} + 1)(m / 8 + 1)`. Only the correctness of the decoder is proved, not its running
+time: the inner encoder is found by a search, and `BerlekampWelch.decode` is defined by choice. -/
 theorem exists_zyablov_decodable {m : ℕ} (hK : Fintype.card K = 2 ^ m)
     (hm : 2 ≤ m) (hKm : finrank F2 K = m) :
     ∃ E : K →ₗ[F2] (Fin (2 * m) → F2), Injective E ∧

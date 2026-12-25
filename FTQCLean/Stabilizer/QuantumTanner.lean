@@ -31,7 +31,7 @@ checks commute.
 
 * `QuantumTanner.code`: the quantum Tanner code, a `CSSCode` on the `|G| |A| |B|` squares.
 * `QuantumTanner.place_dotProduct_place_*`: the four kinds of `X`/`Z` overlaps are orthogonal.
-* `QuantumTanner.numLogical_add_le`:
+* `QuantumTanner.card_le_numLogical_add`:
   `|G| |A| |B| ≤ k + 2 |G| (k_A k_B + (|A| - k_A)(|B| - k_B))`. With `k_A = ρ |A|` and
   `k_B = (1 - ρ) |B|` this gives rate at least `(1 - 2 ρ)²`.
 
