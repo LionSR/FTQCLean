@@ -1,0 +1,737 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.MergeSplit.SeamGadget
+
+/-!
+# One circuit with several merges
+
+A row of patches with several seams between them. Every seam `Y` has its own window: the two patches
+next to it are merged in the rounds `r` with `t₁ Y ≤ r < t₂ Y` (`Windows`). The windows of different
+seams are independent: merges can overlap, or follow each other in any order. The circuit
+(`Strip.seamCircuit`) is made from the printed circuit of Fowler (`1206.0800v2`) as in
+`SeamCircuit.lean`, which is the case of one seam. The definitions have the same names, in the
+namespace `FowlerCircuit.Strip`.
+
+* `isRegionT_seam`: the regions of both bases.
+* `faultSign_seam`: the sign of a fault for a function on the vertices.
+-/
+
+open Finset Matrix FTQCLean.Semantics QuantumCircuit ComposableFT
+
+namespace FowlerCircuit.Strip
+
+variable {m T : ℕ} {a b : CheckBasis}
+
+/-! ### Windows -/
+
+/-- **The seams and their windows**: the seam `Y` lies between the checks `Y` and `Y + 1` of the
+preserved basis, and the two patches next to it are merged in the rounds `t₁ Y ≤ r < t₂ Y`. -/
+structure Windows where
+  /-- The seams. -/
+  cut : ℕ → Prop
+  /-- The first round of the merge. -/
+  t₁ : ℕ → ℕ
+  /-- The first round after the merge. -/
+  t₂ : ℕ → ℕ
+
+variable {W : Windows}
+
+/-- The column of a qubit, by its role in the basis `b`. -/
+def col (b : CheckBasis) (q : Qubit m T) : ℕ :=
+  match q.role b with
+  | .v _ Y | .xa _ _ Y => Y
+  | _ => 0
+
+/-- The first round of the merge at the seam of a qubit. -/
+def Windows.start (W : Windows) (b : CheckBasis) (q : Qubit m T) : ℕ := W.t₁ (col b q)
+
+/-- The first round after the merge at the seam of a qubit. -/
+def Windows.stop (W : Windows) (b : CheckBasis) (q : Qubit m T) : ℕ := W.t₂ (col b q)
+
+/-- Every seam has a merge of at least one round, in the `T + 1` rounds of the circuit. -/
+def Windows.Valid (W : Windows) (T : ℕ) : Prop := ∀ Y, W.cut Y → W.t₁ Y < W.t₂ Y ∧ W.t₂ Y ≤ T + 1
+
+/-! ### The circuit -/
+
+/-- A qubit of the seam, by its role in the basis `b`. -/
+def IsSeamQubit (b : CheckBasis) (W : Windows) (q : Qubit m T) : Prop :=
+  match q.role b with
+  | .v _ Y => W.cut Y
+  | _ => False
+
+/-- An ancilla of a check on the seam in a round without merge. -/
+def IsIdleSeamAncilla (b : CheckBasis) (W : Windows) (q : Qubit m T) : Prop :=
+  match q.role b with
+  | .xa r _ Y => W.cut Y ∧ ¬ (W.t₁ Y ≤ r.val ∧ r.val < W.t₂ Y)
+  | _ => False
+
+/-- The qubit has no operation in step `n`: a qubit of the seam outside the merge, or an ancilla of
+a check on the seam in a round without merge. -/
+def Absent (b : CheckBasis) (W : Windows) (n : ℕ) (q : Qubit m T) : Prop :=
+  (IsSeamQubit b W q ∧ ¬ (8 * W.start b q ≤ n ∧ n < 8 * W.stop b q)) ∨ IsIdleSeamAncilla b W q
+
+open Classical in
+/-- **The operation of the new circuit** in the place of an operation of the printed circuit. -/
+noncomputable def convert (b : CheckBasis) (W : Windows) (n : ℕ) :
+    TimedOp (Qubit m T) → Option (TimedOp (Qubit m T))
+  | .prep b' q => if Absent b W n q then none
+      else if IsData q ∧ ¬ IsSeamQubit b W q then some (.idle q) else some (.prep b' q)
+  | .idle q => if Absent b W n q then none
+      else if IsSeamQubit b W q ∧ n = 8 * W.start b q then some (.prep b q)
+      else if IsSeamQubit b W q ∧ n + 1 = 8 * W.stop b q then some (.meas b q) else some (.idle q)
+  | .had q => if Absent b W n q then none else some (.had q)
+  | .cnot c t => if Absent b W n c then
+        (if Absent b W n t then none else some (.idle t))
+      else if Absent b W n t then some (.idle c) else some (.cnot c t)
+  | .meas b' q => if Absent b W n q then none
+      else if IsData q ∧ ¬ IsSeamQubit b W q then none else some (.meas b' q)
+
+theorem support_convert {n : ℕ} {op op' : TimedOp (Qubit m T)}
+    (h : convert b W n op = some op') : op'.support ⊆ op.support := by
+  cases op <;> simp only [convert] at h <;> split_ifs at h <;>
+    cases h <;> simp [TimedOp.support]
+
+/-- An operation on one qubit becomes an operation on this qubit. -/
+theorem support_mem_of_convert {n : ℕ} {op op' : TimedOp (Qubit m T)} {q : Qubit m T}
+    (h : convert b W n op = some op') (ho : op.support = {q}) : q ∈ op'.support := by
+  have h1 := support_convert h
+  rw [ho] at h1
+  obtain ⟨q', hq'⟩ : op'.support.Nonempty := by cases op' <;> simp [TimedOp.support]
+  exact mem_singleton.1 (h1 hq') ▸ hq'
+
+/-- A qubit of an operation of the new circuit is present. -/
+theorem not_absent_of_convert {n : ℕ} {op op' : TimedOp (Qubit m T)}
+    (h : convert b W n op = some op') {q : Qubit m T} (hq : q ∈ op'.support) :
+    ¬ Absent b W n q := by
+  cases op <;> simp only [convert] at h <;> split_ifs at h <;>
+    cases h <;> simp only [TimedOp.support, mem_singleton, mem_insert] at hq <;>
+    first
+    | (subst hq; assumption)
+    | (rcases hq with rfl | rfl <;> assumption)
+
+open Classical in
+/-- **The circuit with separate rounds, merge, and separate rounds.** -/
+noncomputable def seamCircuit (b : CheckBasis) (m T : ℕ) (W : Windows) :
+    TimedCircuit (Qubit m T) where
+  N := 8 * T + 8
+  ops n := ((circuit b m T).ops n).biUnion fun op => (convert b W n op).toFinset
+  disjoint n op h op' h' hne := by
+    obtain ⟨o, ho, h1⟩ := mem_biUnion.1 h
+    obtain ⟨o', ho', h1'⟩ := mem_biUnion.1 h'
+    rw [Option.mem_toFinset, Option.mem_def] at h1 h1'
+    refine disjoint_of_subset_left (support_convert h1) (disjoint_of_subset_right
+      (support_convert h1') ((circuit b m T).disjoint n o ho o' ho' ?_))
+    rintro rfl
+    exact hne (Option.some.inj (h1.symm.trans h1'))
+  cnot_ne n c t h := by
+    obtain ⟨o, ho, h1⟩ := mem_biUnion.1 h
+    rw [Option.mem_toFinset, Option.mem_def] at h1
+    cases o <;> simp only [convert] at h1 <;> split_ifs at h1 <;>
+      cases h1
+    exact (circuit b m T).cnot_ne n _ _ ho
+
+theorem seam_N (b : CheckBasis) (m T : ℕ) (W : Windows) :
+    (seamCircuit b m T W).N = 8 * T + 8 := rfl
+
+theorem mem_seam {n : ℕ} {op' : TimedOp (Qubit m T)} :
+    op' ∈ (seamCircuit b m T W).ops n ↔
+      ∃ op, HasOp b n op ∧ convert b W n op = some op' := by
+  refine mem_biUnion.trans (exists_congr fun op => ?_)
+  rw [mem_ops, Option.mem_toFinset, Option.mem_def]
+
+/-! ### Regions -/
+
+open Classical in
+/-- The frames of the regions: those of the memory experiment in the basis `a`, but an ancilla that
+is never used keeps its frame. -/
+noncomputable def seamFrame (b : CheckBasis) (W : Windows) (a : CheckBasis) (n : ℕ)
+    (q : Qubit m T) : CheckBasis :=
+  if IsIdleSeamAncilla b W q then .Z else frame a n q
+
+open Classical in
+/-- **The region of a function on the vertices**: that of the memory experiment on the present
+qubits. A qubit of the seam keeps its region before the preparation and has none after the
+measurement, and the other data qubits keep their region after the last round. -/
+noncomputable def seamRegion (b : CheckBasis) (W : Windows) (a : CheckBasis) (f : ℤ × ℤ × ℤ → F2)
+    (n : ℕ) (q : Qubit m T) : F2 :=
+  if IsIdleSeamAncilla b W q then 0
+  else if IsSeamQubit b W q then
+    if n < 8 * W.stop b q then potential a f (max n (8 * W.start b q)) (q.role a) else 0
+  else if IsData q then potential a f (min n (8 * T + 7)) (q.role a)
+  else potential a f n (q.role a)
+
+open Classical in
+/-- The outcomes in the parity of a function on the vertices. -/
+noncomputable def seamParity (b : CheckBasis) (W : Windows) (a : CheckBasis) (f : ℤ × ℤ × ℤ → F2)
+    (q : Qubit m T) : F2 :=
+  if IsIdleSeamAncilla b W q then 0
+  else if IsSeamQubit b W q then potential a f (8 * W.stop b q - 1) (q.role a)
+  else if IsData q then 0
+  else potential a f (measStep q) (q.role a)
+
+theorem IsSeamQubit.isData {q : Qubit m T} (h : IsSeamQubit b W q) : IsData q := by
+  rw [← isData_role b]
+  unfold IsSeamQubit at h
+  cases hq : q.role b <;> rw [hq] at h
+  · exact h.elim
+  · trivial
+  · exact h.elim
+  · exact h.elim
+
+theorem IsSeamQubit.window {q : Qubit m T} (h : IsSeamQubit b W q) (hW : W.Valid T) :
+    W.start b q < W.stop b q ∧ W.stop b q ≤ T + 1 := by
+  unfold Windows.start Windows.stop col
+  unfold IsSeamQubit at h
+  cases hq : q.role b <;> rw [hq] at h
+  · exact h.elim
+  · exact hW _ h
+  · exact h.elim
+  · exact h.elim
+
+theorem IsIdleSeamAncilla.not_isData {q : Qubit m T} (h : IsIdleSeamAncilla b W q) :
+    ¬ IsData q := by
+  rw [← isData_role b]
+  unfold IsIdleSeamAncilla at h
+  cases hq : q.role b <;> rw [hq] at h
+  · exact h.elim
+  · exact h.elim
+  · exact id
+  · exact h.elim
+
+/-- **The qubits of the seam are prepared in the basis `b`** in the first step of the merge. -/
+theorem prep_mem_seam (hW : W.Valid T) {q : Qubit m T} (h : IsSeamQubit b W q) :
+    .prep b q ∈ (seamCircuit b m T W).ops (8 * W.start b q) := by
+  have hd := h.isData
+  have hw := h.window hW
+  have hA : ¬ Absent b W (8 * W.start b q) q := by
+    rintro (⟨-, h1⟩ | h1)
+    · exact h1 (by omega)
+    · exact h1.not_isData hd
+  by_cases h0 : W.start b q = 0
+  · refine mem_seam.2 ⟨.prep b q, ?_, ?_⟩
+    · cases q <;> first | exact ⟨rfl, by omega⟩ | exact hd.elim
+    · simp only [convert]
+      rw [ite_eq_right hA, ite_eq_right fun h' => h'.2 h]
+  · refine mem_seam.2 ⟨.idle q, ?_, ?_⟩
+    · cases q
+      · exact ⟨by omega, by omega, Or.inl (by omega)⟩
+      · exact ⟨by omega, by omega, Or.inl (by omega)⟩
+      all_goals exact hd.elim
+    · simp only [convert]
+      rw [ite_eq_right hA, ite_eq_left ⟨h, rfl⟩]
+
+/-- **The qubits of the seam are measured in the basis `b`** in the last step of the merge. -/
+theorem meas_mem_seam (hW : W.Valid T) {q : Qubit m T} (h : IsSeamQubit b W q) :
+    .meas b q ∈ (seamCircuit b m T W).ops (8 * W.stop b q - 1) := by
+  have hd := h.isData
+  have hw := h.window hW
+  have hA : ¬ Absent b W (8 * W.stop b q - 1) q := by
+    rintro (⟨-, h1⟩ | h1)
+    · exact h1 (by omega)
+    · exact h1.not_isData hd
+  by_cases h0 : W.stop b q = T + 1
+  · refine mem_seam.2 ⟨.meas b q, ?_, ?_⟩
+    · cases q
+      · exact ⟨rfl, show 8 * W.stop b _ - 1 = 8 * T + 7 by omega⟩
+      · exact ⟨rfl, show 8 * W.stop b _ - 1 = 8 * T + 7 by omega⟩
+      all_goals exact hd.elim
+    · simp only [convert]
+      rw [ite_eq_right hA, ite_eq_right fun h' => h'.2 h]
+  · refine mem_seam.2 ⟨.idle q, ?_, ?_⟩
+    · cases q
+      · exact ⟨by omega, by omega, Or.inr (Or.inr (Or.inr (Or.inl (by omega))))⟩
+      · exact ⟨by omega, by omega, Or.inr (Or.inr (Or.inr (by omega)))⟩
+      all_goals exact hd.elim
+    · simp only [convert]
+      rw [ite_eq_right hA, ite_eq_right fun h' => by have := h'.2; omega,
+        ite_eq_left ⟨h, by omega⟩]
+
+section Region
+
+variable {f : ℤ × ℤ × ℤ → F2} {n : ℕ} {q : Qubit m T}
+
+theorem seamRegion_eq (h : ¬ Absent b W n q) (hd : IsData q → n ≤ 8 * T + 7) :
+    seamRegion b W a f n q = potential a f n (q.role a) := by
+  have h0 : ¬ IsIdleSeamAncilla b W q := fun h' => h (Or.inr h')
+  have h4 : IsSeamQubit b W q → 8 * W.start b q ≤ n ∧ n < 8 * W.stop b q := fun h1 => by
+    by_contra h2
+    exact h (Or.inl ⟨h1, h2⟩)
+  unfold seamRegion
+  rw [ite_eq_right h0]
+  split_ifs with h1 h2 h3
+  · rw [max_eq_left (h4 h1).1]
+  · exact absurd (h4 h1).2 h2
+  · rw [min_eq_left (hd h3)]
+  · rfl
+
+theorem seamRegion_succ_eq (h : ¬ Absent b W n q) (hs : IsSeamQubit b W q → n + 1 ≠ 8 * W.stop b q)
+    (hd : IsData q → n + 1 ≤ 8 * T + 7) :
+    seamRegion b W a f (n + 1) q = potential a f (n + 1) (q.role a) := by
+  refine seamRegion_eq (fun h' => h ?_) hd
+  simp only [Absent] at h' ⊢
+  rcases h' with ⟨h1, h2⟩ | h1
+  · have := hs h1
+    refine Or.inl ⟨h1, fun h3 => h2 ?_⟩
+    omega
+  · exact Or.inr h1
+
+theorem seamFrame_eq (h : ¬ Absent b W n q) (n' : ℕ) :
+    seamFrame b W a n' q = frame a n' q :=
+  ite_eq_right fun h' => h (Or.inr h')
+
+/-- **The condition for the regions**: an absent qubit has no region after a step in which a gate of
+the printed circuit would copy its region to a present qubit, and a qubit of the seam has no region
+when it is measured in the other basis. -/
+structure IsSeamFun (b : CheckBasis) (m T : ℕ) (W : Windows) (a : CheckBasis) (f : ℤ × ℤ × ℤ → F2) :
+    Prop where
+  /-- The function is constant on the first side. -/
+  left : ∃ c, ∀ t Y, f (t, 0, Y) = c
+  /-- The function is constant on the second side. -/
+  right : ∃ c, ∀ t Y, f (t, (m : ℤ) + 1, Y) = c
+  /-- An absent target in the frame `Z`. -/
+  target : a = .Z → ∀ n (c t : Qubit m T), HasCNOT n c t → ¬ Absent b W n c →
+    Absent b W n t → potential a f (n + 1) (t.role a) = 0
+  /-- An absent control in the frame `X`. -/
+  control : a = .X → ∀ n (c t : Qubit m T), HasCNOT n c t → Absent b W n c →
+    ¬ Absent b W n t → potential a f (n + 1) (c.role a) = 0
+  /-- The measurement of the seam in the other basis. -/
+  meas : a ≠ b → ∀ q : Qubit m T, IsSeamQubit b W q →
+    potential a f (8 * W.stop b q - 1) (q.role a) = 0
+
+/-- A present qubit with an operation in the printed circuit has one in the new circuit, except a
+data qubit off the seam in the last step. -/
+theorem last_of_no_op {n : ℕ} {q : Qubit m T} {op : TimedOp (Qubit m T)}
+    (hA : ¬ Absent b W n q) (hop : HasOp b n op) (hqo : q ∈ op.support)
+    (hq : ∀ op ∈ (seamCircuit b m T W).ops n, q ∉ op.support) :
+    IsData q ∧ ¬ IsSeamQubit b W q ∧ n = 8 * T + 7 := by
+  have hsome : ∀ op', convert b W n op = some op' → q ∉ op'.support := fun op' h1 =>
+    hq op' (mem_seam.2 ⟨op, hop, h1⟩)
+  cases op with
+  | cnot c t =>
+    exfalso
+    by_cases hAc : Absent b W n c <;> by_cases hAt : Absent b W n t <;>
+      simp only [convert, hAc, hAt, ite_true, ite_false, Option.some.injEq, forall_eq',
+        TimedOp.support, mem_singleton, mem_insert, reduceCtorEq] at hsome hqo
+    · rcases hqo with rfl | rfl
+      · exact hA hAc
+      · exact hA hAt
+    · rcases hqo with rfl | rfl
+      · exact hA hAc
+      · exact hsome rfl
+    · rcases hqo with rfl | rfl
+      · exact hsome rfl
+      · exact hA hAt
+    · exact hsome hqo
+  | meas b' q' =>
+    obtain rfl := mem_singleton.1 hqo
+    by_cases hd : IsData q ∧ ¬ IsSeamQubit b W q
+    · refine ⟨hd.1, hd.2, ?_⟩
+      have hd1 := hd.1
+      cases q <;> first | exact hop.2 | exact hd1.elim
+    · simp only [convert, ite_eq_right hA, ite_eq_right hd, Option.some.injEq, forall_eq',
+        TimedOp.support, mem_singleton, not_true_eq_false] at hsome
+  | had q' =>
+    obtain rfl := mem_singleton.1 hqo
+    exact absurd (mem_singleton_self q) (hsome (.had q) (ite_eq_right hA))
+  | _ =>
+    obtain rfl := mem_singleton.1 hqo
+    exfalso
+    simp only [convert, ite_eq_right hA] at hsome
+    split_ifs at hsome <;> exact hsome _ rfl (mem_singleton_self _)
+
+/-- **The regions of the circuit with separate rounds, merge, and separate rounds.** -/
+theorem isRegionT_seam (hW : W.Valid T) (hf : IsSeamFun b m T W a f) :
+    (seamCircuit b m T W).IsRegionT (seamFrame b W a) (seamParity b W a f)
+      (seamRegion b W a f) := by
+  obtain ⟨c₀, ha⟩ := hf.left
+  obtain ⟨c₁, hb⟩ := hf.right
+  have h := isRegion_potential (b := a) (T := T) ha hb
+  -- a preparation or a waiting qubit of the printed circuit
+  have hone : ∀ n < 8 * T + 8, ∀ q : Qubit m T,
+      (∃ b', HasOp b n (.prep b' q)) ∨ HasOp b n (.idle q) →
+      frame a n q = frame a (n + 1) q ∧
+        potential a f n (q.role a) = potential a f (n + 1) (q.role a) := by
+    rintro n hn q (⟨b', h1⟩ | h1)
+    · have h2 := h.pull n hn _ (mem_ops.2 (h1.rebase a))
+      cases q <;> exact h2
+    · exact h.pull n hn _ (mem_ops.2 (h1.rebase a))
+  have hcnot : ∀ n < 8 * T + 8, ∀ c t : Qubit m T, HasOp b n (.cnot c t) → _ :=
+    fun n hn c t h1 => h.pull n hn _ (mem_ops.2 (h1.rebase a))
+  refine ⟨fun n hn op' hop' => ?_, fun n hn q hq => ?_⟩
+  · have hn : n < 8 * T + 8 := hn
+    obtain ⟨op, hop, hc⟩ := mem_seam.1 hop'
+    have hab := fun q hq => not_absent_of_convert (q := q) hc hq
+    -- a qubit of a new operation that is neither the last one of the seam nor in the last step
+    have hq2 : ∀ q ∈ op'.support, (IsSeamQubit b W q → n + 1 ≠ 8 * W.stop b q) →
+        (IsData q → n + 1 ≤ 8 * T + 7) → frame a n q = frame a (n + 1) q →
+        potential a f n (q.role a) = potential a f (n + 1) (q.role a) →
+        seamFrame b W a n q = seamFrame b W a (n + 1) q ∧
+          seamRegion b W a f n q = seamRegion b W a f (n + 1) q := by
+      intro q hq hs hd h1 h2
+      rw [seamFrame_eq (hab q hq), seamFrame_eq (hab q hq), seamRegion_succ_eq (hab q hq) hs hd,
+        seamRegion_eq (hab q hq) fun h => by have := hd h; omega]
+      exact ⟨h1, h2⟩
+    -- the measurement of a qubit of the seam
+    have hseam : ∀ q : Qubit m T, op' = .meas b q → IsSeamQubit b W q → n + 1 = 8 * W.stop b q →
+        op'.Pull (seamParity b W a f) (seamFrame b W a n)
+          (seamFrame b W a (n + 1)) (seamRegion b W a f n)
+          (seamRegion b W a f (n + 1)) := by
+      rintro q rfl hs hn2
+      have hq := hab q (mem_singleton_self _)
+      have hi : ¬ IsIdleSeamAncilla b W q := fun h' => hq (Or.inr h')
+      have hdat := frame_of_isData (a := a) hs.isData
+      have h0 : seamRegion b W a f (n + 1) q = 0 := by
+        unfold seamRegion
+        rw [ite_eq_right hi, ite_eq_left hs, ite_eq_right (by omega)]
+      have hu : seamParity b W a f q = potential a f n (q.role a) := by
+        unfold seamParity
+        rw [ite_eq_right hi, ite_eq_left hs, show 8 * W.stop b q - 1 = n by omega]
+      refine ⟨by rw [seamFrame_eq hq, seamFrame_eq hq, hdat, hdat], ?_, fun hne => ⟨?_, h0⟩⟩
+      · rw [h0, zero_add, hu, seamRegion_eq hq fun _ => by omega]
+      · rw [seamFrame_eq hq, hdat] at hne
+        rw [hu, show n = 8 * W.stop b q - 1 by omega]
+        exact hf.meas hne q hs
+    cases op with
+    | prep b' q =>
+      obtain ⟨h1, h2⟩ := hone n hn q (Or.inl ⟨b', hop⟩)
+      have hd : IsData q → n = 0 := fun hd => by
+        cases q <;> first | exact hop.2 | exact hd.elim
+      have hgoal := hq2 q (support_mem_of_convert hc rfl)
+        (fun hs => by have := hd hs.isData; omega) (fun h' => by have := hd h'; omega) h1 h2
+      simp only [convert] at hc
+      split_ifs at hc <;> cases hc <;> exact hgoal
+    | idle q =>
+      obtain ⟨h1, h2⟩ := hone n hn q (Or.inr hop)
+      have hd : IsData q → n + 1 ≤ 8 * T + 7 := fun hd => by
+        cases q <;> first | exact hop.2.1 | exact hd.elim
+      by_cases hlast : IsSeamQubit b W q ∧ n + 1 = 8 * W.stop b q
+      · refine hseam q ?_ hlast.1 hlast.2
+        have hne : ¬ (IsSeamQubit b W q ∧ n = 8 * W.start b q) := fun h' => by
+          have := h'.2; have := hlast.2; omega
+        simp only [convert, ite_eq_right hne, ite_eq_left hlast] at hc
+        split_ifs at hc
+        cases hc
+        rfl
+      · have hgoal := hq2 q (support_mem_of_convert hc rfl) (fun hs h' => hlast ⟨hs, h'⟩) hd h1 h2
+        simp only [convert, ite_eq_right hlast] at hc
+        split_ifs at hc <;> cases hc <;> exact hgoal
+    | had q =>
+      have h1 := h.pull n hn _ (mem_ops.2 (hop.rebase a))
+      have hd : ¬ IsData q := fun hd => by cases q <;> first | exact hop | exact hd
+      have hq := hab q (support_mem_of_convert hc rfl)
+      simp only [convert] at hc
+      split_ifs at hc
+      cases hc
+      refine h1.congr fun q' hq' => ?_
+      obtain rfl := mem_singleton.1 hq'
+      exact ⟨(seamFrame_eq hq _).symm, (seamFrame_eq hq _).symm,
+        (seamRegion_eq hq fun h' => (hd h').elim).symm,
+        (seamRegion_succ_eq hq (fun h' => (hd h'.isData).elim) fun h' => (hd h').elim).symm⟩
+    | cnot c t =>
+      obtain ⟨p1, p2, -, p4, p5⟩ := hcnot n hn c t hop
+      have hn8 : 2 ≤ n % 8 ∧ n % 8 ≤ 5 ∧ n + 1 ≤ 8 * T + 7 := by
+        cases c <;> cases t <;> simp only [HasOp, HasCNOT] at hop <;> omega
+      have hfr : frame a (n + 1) c = a := (HasCNOT.frame_eq (b := a) hop).1
+      by_cases hAc : Absent b W n c
+      · by_cases hAt : Absent b W n t
+        · simp only [convert, ite_eq_left hAc, ite_eq_left hAt] at hc
+          cases hc
+        · simp only [convert, ite_eq_left hAc, ite_eq_right hAt] at hc
+          cases hc
+          refine hq2 t (mem_singleton_self _) (fun _ => by omega) (fun _ => hn8.2.2) p2 ?_
+          rw [hfr] at p5
+          refine p5.trans ?_
+          cases a
+          · rw [ite_eq_right (by decide)]
+            exact (congrArg (_ + ·) (hf.control rfl n c t hop hAc hAt)).trans (add_zero _)
+          · rw [ite_eq_left rfl, add_zero]
+      · by_cases hAt : Absent b W n t
+        · simp only [convert, ite_eq_right hAc, ite_eq_left hAt] at hc
+          cases hc
+          refine hq2 c (mem_singleton_self _) (fun _ => by omega) (fun _ => hn8.2.2) p1 ?_
+          rw [hfr] at p4
+          refine p4.trans ?_
+          cases a
+          · rw [ite_eq_right (by decide), add_zero]
+          · rw [ite_eq_left rfl]
+            exact (congrArg (_ + ·) (hf.target rfl n c t hop hAc hAt)).trans (add_zero _)
+        · simp only [convert, ite_eq_right hAc, ite_eq_right hAt] at hc
+          cases hc
+          refine (hcnot n hn c t hop).congr fun q' hq' => ?_
+          have hq := hab q' hq'
+          exact ⟨(seamFrame_eq hq _).symm, (seamFrame_eq hq _).symm,
+            (seamRegion_eq hq fun _ => by omega).symm,
+            (seamRegion_succ_eq hq (fun _ => by omega) fun _ => by omega).symm⟩
+    | meas b' q =>
+      have hq := hab q (support_mem_of_convert hc rfl)
+      by_cases hs : IsSeamQubit b W q
+      · have hd := hs.isData
+        have hn7 : b' = b ∧ n = 8 * T + 7 := by cases q <;> first | exact hop | exact hd.elim
+        have hrange : n < 8 * W.stop b q := by
+          by_contra h'
+          exact hq (Or.inl ⟨hs, fun h'' => h' h''.2⟩)
+        have hw := hs.window hW
+        refine hseam q ?_ hs (by omega)
+        have hne : ¬ (IsData q ∧ ¬ IsSeamQubit b W q) := fun h' => h'.2 hs
+        simp only [convert, ite_eq_right hq, ite_eq_right hne] at hc
+        cases hc
+        rw [hn7.1]
+      · have hd : ¬ IsData q := fun hd => by
+          simp only [convert, ite_eq_right hq, ite_eq_left (And.intro hd hs)] at hc
+          cases hc
+        have h1 := h.pull n hn _ (mem_ops.2 (hop.rebase a))
+        simp only [convert, ite_eq_right hq, ite_eq_right fun h' : IsData q ∧ _ => hd h'.1] at hc
+        cases hc
+        have hi : ¬ IsIdleSeamAncilla b W q := fun h' => hq (Or.inr h')
+        have hu : seamParity b W a f q = potential a f (measStep q) (q.role a) := by
+          unfold seamParity
+          rw [ite_eq_right hi, ite_eq_right hs, ite_eq_right hd]
+        have h2 : (TimedOp.meas b' q).Pull (fun q => potential a f (measStep q) (q.role a))
+            (frame a n) (frame a (n + 1)) (fun q => potential a f n (q.role a))
+            fun q => potential a f (n + 1) (q.role a) := by
+          cases q <;> first | exact (hd trivial).elim | exact h1
+        have h3 := h2.congr (ψ := seamFrame b W a n) (ψ' := seamFrame b W a (n + 1))
+          (s := seamRegion b W a f n) (s' := seamRegion b W a f (n + 1))
+          fun q' hq' => by
+            obtain rfl := mem_singleton.1 hq'
+            exact ⟨(seamFrame_eq hq _).symm, (seamFrame_eq hq _).symm,
+              (seamRegion_eq hq fun h' => (hd h').elim).symm,
+              (seamRegion_succ_eq hq (fun h' => (hs h').elim) fun h' => (hd h').elim).symm⟩
+        simpa only [TimedOp.Pull, hu] using h3
+  · have hn : n < 8 * T + 8 := hn
+    -- a data qubit off the seam at the last step
+    have hlast : IsData q → ¬ IsSeamQubit b W q → n = 8 * T + 7 →
+        seamFrame b W a n q = seamFrame b W a (n + 1) q ∧
+          seamRegion b W a f n q = seamRegion b W a f (n + 1) q := by
+      intro hd hs hn7
+      have hi : ¬ IsIdleSeamAncilla b W q := fun h' => h'.not_isData hd
+      unfold seamFrame seamRegion
+      simp only [ite_eq_right hi, ite_eq_right hs, ite_eq_left hd, frame_of_isData hd, true_and]
+      rw [min_eq_left (by omega), min_eq_right (by omega), hn7]
+    by_cases hi : IsIdleSeamAncilla b W q
+    · unfold seamFrame seamRegion
+      simp only [ite_eq_left hi, and_self]
+    by_cases hA : Absent b W n q
+    · obtain ⟨hs, hr⟩ := hA.resolve_right hi
+      have hw := hs.window hW
+      unfold seamFrame seamRegion
+      simp only [ite_eq_right hi, ite_eq_left hs, frame_of_isData hs.isData, true_and]
+      by_cases h1 : n < 8 * W.start b q
+      · rw [ite_eq_left (by omega), ite_eq_left (by omega), max_eq_right (by omega),
+          max_eq_right (by omega)]
+      · rw [ite_eq_right (by omega), ite_eq_right (by omega)]
+    by_cases hop : ∃ op, HasOp b n op ∧ q ∈ op.support
+    · obtain ⟨op, hop, hqo⟩ := hop
+      obtain ⟨h1, h2, h3⟩ := last_of_no_op hA hop hqo hq
+      exact hlast h1 h2 h3
+    · have hno : ∀ op ∈ (circuit a m T).ops n, q ∉ op.support := fun op h1 h2 =>
+        hop ⟨rebase b op, (mem_ops.1 h1).rebase b, by rwa [rebase_support]⟩
+      have hd : ¬ IsData q := fun hd => by
+        obtain ⟨op, ⟨h1, h2⟩, -⟩ := existsUnique_op b hn (q := q)
+          (by cases q <;> trivial)
+        exact hop ⟨op, h1, h2⟩
+      obtain ⟨h1, h2⟩ := h.stay n hn q hno
+      rw [seamFrame_eq hA, seamFrame_eq hA, seamRegion_eq hA fun h' => (hd h').elim,
+        seamRegion_succ_eq hA (fun h' => (hd h'.isData).elim) fun h' => (hd h').elim]
+      exact ⟨h1, h2⟩
+
+end Region
+
+/-! ### The links of the faults -/
+
+/-- The operations in the last step are measurements. -/
+theorem lt_of_mem_seam {n : ℕ} {op : TimedOp (Qubit m T)}
+    (h : op ∈ (seamCircuit b m T W).ops n) (hm : ∀ b' q, op ≠ .meas b' q) {q : Qubit m T}
+    (hq : q ∈ op.support) :
+    (IsSeamQubit b W q → n + 1 ≠ 8 * W.stop b q) ∧ (IsData q → n + 1 ≤ 8 * T + 7) := by
+  obtain ⟨o, ho, hc⟩ := mem_seam.1 h
+  cases o with
+  | prep b' q' =>
+    obtain rfl := mem_singleton.1 (support_convert hc hq)
+    have hd : IsData q → n = 0 := fun hd => by
+      cases q <;> first | exact ho.2 | exact hd.elim
+    exact ⟨fun hs => by have := hd hs.isData; omega, fun h' => by have := hd h'; omega⟩
+  | idle q' =>
+    obtain rfl := mem_singleton.1 (support_convert hc hq)
+    refine ⟨fun hs h2 => ?_, fun hd => ?_⟩
+    · have hA := not_absent_of_convert hc hq
+      simp only [convert, ite_eq_right hA, ite_eq_left (And.intro hs h2)] at hc
+      split_ifs at hc with h3
+      · have h4 := h3.2
+        have hn : ¬ (8 * W.start b q + 1 = 8 * W.stop b q) := by omega
+        exact hn (h4 ▸ h2)
+      · cases hc
+        exact hm b q rfl
+    · cases q <;> first | exact ho.2.1 | exact hd.elim
+  | had q' =>
+    obtain rfl := mem_singleton.1 (support_convert hc hq)
+    have hd : ¬ IsData q := fun hd => by cases q <;> first | exact ho | exact hd
+    exact ⟨fun hs => (hd hs.isData).elim, fun h' => (hd h').elim⟩
+  | cnot c t =>
+    have hn8 : 2 ≤ n % 8 ∧ n % 8 ≤ 5 ∧ n + 1 ≤ 8 * T + 7 := by
+      cases c <;> cases t <;> simp only [HasOp, HasCNOT] at ho <;> omega
+    exact ⟨fun _ => by omega, fun _ => hn8.2.2⟩
+  | meas b' q' =>
+    simp only [convert] at hc
+    split_ifs at hc
+    cases hc
+    exact (hm b' q' rfl).elim
+
+/-- The wires of the faults, with the frames of the memory experiment. -/
+theorem wire_seam (a : CheckBasis) (μ : (seamCircuit b m T W).Mech) :
+    (seamCircuit b m T W).wire (seamFrame b W a) μ =
+      (seamCircuit b m T W).wire (frame a) μ := by
+  unfold TimedCircuit.wire
+  split_ifs with h
+  · obtain ⟨o, ho, hc⟩ := mem_seam.1 h
+    have hA := fun q hq => seamFrame_eq (a := a) (not_absent_of_convert (q := q) hc hq)
+    generalize μ.2.1 = op at hA
+    cases op with
+    | cnot c t =>
+      simp only [TimedOp.wire, hA c (by simp [TimedOp.support])]
+    | _ => simp only [TimedOp.wire, hA _ (mem_singleton_self _)]
+  · rfl
+
+/-- **The link of a fault**, as in the memory experiment. -/
+noncomputable def seamLab (b : CheckBasis) (m T : ℕ) (W : Windows) (a : CheckBasis)
+    (μ : (seamCircuit b m T W).Mech) : Option (Sym2 (ℤ × ℤ × ℤ)) :=
+  ((seamCircuit b m T W).wire (frame a) μ).bind fun w => link a w.1 (w.2.role a)
+
+/-- **The sign of a fault for a function on the vertices** is the sum of the function over the ends
+of the link of the fault. -/
+theorem faultSign_seam {f : ℤ × ℤ × ℤ → F2} (hW : W.Valid T)
+    (hf : IsSeamFun b m T W a f) (μ : (seamCircuit b m T W).Mech) :
+    (seamCircuit b m T W).faultSign (seamFrame b W a) (seamRegion b W a f) μ =
+      (seamLab b m T W a μ).elim 0 (endSum f) := by
+  rw [(isRegionT_seam hW hf).faultSign_eq, wire_seam]
+  unfold seamLab
+  cases hw : (seamCircuit b m T W).wire (frame a) μ with
+  | none => rfl
+  | some w =>
+    rw [Option.elim_some, Option.bind_some]
+    refine Eq.trans ?_ (show potential a f w.1 (w.2.role a) = _ from rfl)
+    unfold TimedCircuit.wire at hw
+    split_ifs at hw with h
+    obtain ⟨n, op, P⟩ := μ
+    have hA := fun q hq => (mem_seam.1 h).elim fun o ho => not_absent_of_convert (q := q) ho.2 hq
+    obtain ⟨hq, hn⟩ := TimedOp.wire_mem hw
+    rcases hn with hn | ⟨hn, hm⟩
+    · rw [hn]
+      exact seamRegion_eq (hA _ hq) fun _ => by
+        have h1 : (n : ℕ) < 8 * T + 8 := n.isLt
+        change (n : ℕ) ≤ 8 * T + 7
+        omega
+    · rw [hn]
+      obtain ⟨h1, h2⟩ := lt_of_mem_seam h hm hq
+      exact seamRegion_succ_eq (hA _ hq) h1 h2
+
+/-! ### Functions on the vertices with regions -/
+
+/-- A qubit of the seam and an ancilla of a check in the same column are absent at the same time. -/
+theorem absent_iff_of_col {n : ℕ} {q q' : Qubit m T} {r : Fin (T + 1)} {X : Fin (m + 1)}
+    {Y i Y' : Fin m} (hq : q.role b = .xa r X Y) (hq' : q'.role b = .v i Y')
+    (h : Y'.val = Y.val) (hn : n / 8 = r) : Absent b W n q ↔ Absent b W n q' := by
+  unfold Absent IsSeamQubit IsIdleSeamAncilla Windows.start Windows.stop col
+  rw [hq, hq']
+  simp only [false_and, false_or, or_false, h]
+  refine and_congr_right fun _ => ?_
+  omega
+
+theorem not_absent_of_role {n : ℕ} {q : Qubit m T}
+    (h : (∃ X Y, q.role b = .h X Y) ∨ ∃ r i Y, q.role b = .za r i Y) : ¬ Absent b W n q := by
+  unfold Absent IsSeamQubit IsIdleSeamAncilla
+  rcases h with ⟨X, Y, h⟩ | ⟨r, i, Y, h⟩ <;> rw [h] <;>
+    exact fun h' => h'.elim (fun h => h.1) id
+
+/-- In the preserved basis every function on the vertices that is constant on the two sides has
+regions. -/
+theorem isSeamFun_preserved {f : ℤ × ℤ × ℤ → F2} {c c' : F2} (hl : ∀ t Y, f (t, 0, Y) = c)
+    (hr : ∀ t Y, f (t, (m : ℤ) + 1, Y) = c') : IsSeamFun b m T W b f where
+  left := ⟨c, hl⟩
+  right := ⟨c', hr⟩
+  target := by
+    rintro rfl n c t h hc ht
+    exfalso
+    cases c <;> cases t <;> try exact h.elim
+    · exact not_absent_of_role (Or.inr ⟨_, _, _, rfl⟩) ht
+    · exact not_absent_of_role (Or.inr ⟨_, _, _, rfl⟩) ht
+    · exact not_absent_of_role (Or.inl ⟨_, _, rfl⟩) ht
+    · exact hc ((absent_iff_of_col rfl rfl (by simp only [HasCNOT] at h; omega)
+        (by simp only [HasCNOT] at h; omega)).2 ht)
+  control := by
+    rintro rfl n c t h hc ht
+    exfalso
+    cases c <;> cases t <;> try exact h.elim
+    · exact not_absent_of_role (Or.inl ⟨_, _, rfl⟩) hc
+    · exact ht ((absent_iff_of_col rfl rfl (by simp only [HasCNOT] at h ⊢; omega)
+        (by simp only [HasCNOT] at h; omega)).2 hc)
+    · exact not_absent_of_role (Or.inr ⟨_, _, _, rfl⟩) hc
+    · exact not_absent_of_role (Or.inr ⟨_, _, _, rfl⟩) hc
+  meas h := absurd rfl h
+
+/-- **A function on the vertices for the measured basis** is constant on the two sides, and on the
+past and on the future of every seam. -/
+structure IsStripFun (m : ℕ) (W : Windows) (f : ℤ × ℤ × ℤ → F2) : Prop where
+  /-- The first side. -/
+  left : ∃ c, ∀ t Y, f (t, 0, Y) = c
+  /-- The second side. -/
+  right : ∃ c, ∀ t Y, f (t, (m : ℤ) + 1, Y) = c
+  /-- The past of a seam. -/
+  past : ∀ k, W.cut k → ∃ c, ∀ t Y, t ≤ (W.t₁ k : ℤ) → f (t, (k : ℤ) + 1, Y) = c
+  /-- The future of a seam. -/
+  future : ∀ k, W.cut k → ∃ c, ∀ t Y, (W.t₂ k : ℤ) ≤ t → f (t, (k : ℤ) + 1, Y) = c
+
+/-- The role of an absent qubit in the measured basis. -/
+theorem absent_role (hab : a ≠ b) {n : ℕ} {q : Qubit m T}
+    (h : (IsSeamQubit b W q ∧ (n ≤ 8 * W.start b q ∨ 8 * W.stop b q ≤ n + 1)) ∨
+      IsIdleSeamAncilla b W q) :
+    (∃ i Y, q.role a = .v i Y ∧ W.cut i ∧ (n ≤ 8 * W.t₁ i ∨ 8 * W.t₂ i ≤ n + 1)) ∨
+      ∃ r i Y, q.role a = .za r i Y ∧ W.cut i ∧ ¬ (W.t₁ i ≤ r.val ∧ r.val < W.t₂ i) := by
+  cases a <;> cases b <;> try exact absurd rfl hab
+  all_goals
+    cases q <;> simp only [IsSeamQubit, IsIdleSeamAncilla, Windows.start, Windows.stop, col,
+      Qubit.role, Qubit.transpose, false_and, false_or, or_false] at h <;>
+      first
+      | exact Or.inl ⟨_, _, rfl, h⟩
+      | exact Or.inr ⟨_, _, _, rfl, h⟩
+
+/-- The region of an absent qubit in the measured basis. -/
+theorem potential_absent (hab : a ≠ b) {f : ℤ × ℤ × ℤ → F2} (hf : IsStripFun m W f) {n : ℕ}
+    {q : Qubit m T} (h : (IsSeamQubit b W q ∧ (n ≤ 8 * W.start b q ∨ 8 * W.stop b q ≤ n + 1)) ∨
+      IsIdleSeamAncilla b W q) : potential a f n (q.role a) = 0 := by
+  have hl := lag_mem a
+  have hcc : ∀ x : F2, x + x = 0 := CharTwo.add_self_eq_zero
+  rcases absent_role hab h with ⟨i, Y, hr, hi, hn⟩ | ⟨r, i, Y, hr, hi, hr2⟩
+  · obtain ⟨c, hp⟩ := hf.past _ hi
+    obtain ⟨c', hq⟩ := hf.future _ hi
+    rw [hr]
+    by_cases hT : n ≤ 8 * T + 7
+    · rw [potential_v f hT rfl rfl]
+      rcases hn with hn | hn
+      · rw [hp _ _ (by omega), hp _ _ (by omega), hcc]
+      · rw [hq _ _ (by omega), hq _ _ (by omega), hcc]
+    · exact potential_data_last f (by omega)
+  · obtain ⟨c, hp⟩ := hf.past _ hi
+    obtain ⟨c', hq⟩ := hf.future _ hi
+    rw [hr]
+    by_cases hT : n ≤ 8 * r + 7
+    · rw [potential_za f hT]
+      by_cases h1 : W.t₁ i ≤ r.val
+      · rw [hq _ _ (by omega), hq _ _ (by omega), hcc]
+      · rw [hp _ _ (by omega), hp _ _ (by omega), hcc]
+    · exact potential_za_eq_zero f (by omega) _ _
+
+theorem IsStripFun.isSeamFun (hab : a ≠ b) {f : ℤ × ℤ × ℤ → F2} (hf : IsStripFun m W f) :
+    IsSeamFun b m T W a f where
+  left := hf.left
+  right := hf.right
+  target _ n c t _ _ h := potential_absent hab hf
+    (h.imp (fun h => ⟨h.1, by have := h.2; omega⟩) id)
+  control _ n c t _ h _ := potential_absent hab hf
+    (h.imp (fun h => ⟨h.1, by have := h.2; omega⟩) id)
+  meas _ q h := potential_absent hab hf (Or.inl ⟨h, by omega⟩)
+
+end FowlerCircuit.Strip
