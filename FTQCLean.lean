@@ -1013,6 +1013,7 @@ import FTQCLean.Stabilizer.BivariateBicycleCluster
 import FTQCLean.Stabilizer.Bounds
 import FTQCLean.Stabilizer.CSS
 import FTQCLean.Stabilizer.CSSCleaning
+import FTQCLean.Stabilizer.CSSInformationSets
 import FTQCLean.Classical.DualTensorCodes
 import FTQCLean.Classical.Robustness
 import FTQCLean.Classical.ProductExpansion
@@ -1575,6 +1576,7 @@ import FTQCLean.FT.MinWeightConverse
 import FTQCLean.FT.MinWeightUnion
 import FTQCLean.FT.DecoderLaw
 import FTQCLean.FT.DecoderLower
+import FTQCLean.FT.DecodingNoise
 import FTQCLean.FT.ExclusiveDecoderLower
 import FTQCLean.FT.ExclusiveTie
 import FTQCLean.FT.ParityLower
