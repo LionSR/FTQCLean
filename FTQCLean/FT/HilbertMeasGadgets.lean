@@ -358,44 +358,6 @@ noncomputable def seqBilQ :
       Matrix (Q → F2) (Q → F2) ℂ :=
   (LinearMap.mul ℂ _).flip
 
-omit [DecidableEq Q] in
-/-- A layer of Pauli faults vanishes on every qubit outside the supports of its faulty
-locations. -/
-theorem lprod_eq_zero_of {P : L → Pauli Q} {Φ : Finset L} {supp : L → Finset Q}
-    (h1 : ∀ l ∈ Φ, (P l).support ⊆ supp l) (h2 : ∀ l ∉ Φ, P l = 1) {q : Q}
-    (hq : ∀ l ∈ Φ, q ∉ supp l) : (lprod P).x q = 0 ∧ (lprod P).z q = 0 := by
-  by_contra hne
-  have hmem : q ∈ (lprod P).support := by
-    rw [GenPauli.mem_support]
-    tauto
-  obtain ⟨l, hl, hql⟩ := mem_support_lprod h1 h2 hmem
-  exact hq l hl hql
-
-/-- The Pauli operator `P` read on the sites `e i`, as a symplectic vector. -/
-def siteSymp {ι : Type*} (e : ι → Q) (P : Pauli Q) : Symp ι F2 :=
-  Symp.mk (fun i => P.x (e i)) (fun i => P.z (e i))
-
-omit [Fintype L] [Fintype Q] [DecidableEq Q] in
-@[simp] theorem x_siteSymp {ι : Type*} (e : ι → Q) (P : Pauli Q) (i : ι) :
-    Symp.x (siteSymp e P) i = P.x (e i) := rfl
-
-omit [Fintype L] [Fintype Q] [DecidableEq Q] in
-@[simp] theorem z_siteSymp {ι : Type*} (e : ι → Q) (P : Pauli Q) (i : ι) :
-    Symp.z (siteSymp e P) i = P.z (e i) := rfl
-
-omit [DecidableEq Q] in
-/-- **The faults of a transversal layer are supported on its faulty locations.** If the location
-`i` of a layer acts on qubits meeting the image of `e` only at `e i`, the part of the layer on the
-sites `e` is supported on the fault path. -/
-theorem support_siteSymp_lprod_subset {ι : Type*} [Fintype ι] {P : ι → Pauli Q}
-    {Φ : Finset ι} {supp : ι → Finset Q} (h1 : ∀ i ∈ Φ, (P i).support ⊆ supp i)
-    (h2 : ∀ i ∉ Φ, P i = 1) {e : ι → Q} (he : ∀ i, ∀ q ∈ supp i, ∀ j, q = e j → j = i) :
-    Symp.support (siteSymp e (lprod P)) ⊆ Φ := by
-  intro j hj
-  by_contra hjΦ
-  have h0 := lprod_eq_zero_of h1 h2 (q := e j) fun l hl hql => hjΦ (he l _ hql j rfl ▸ hl)
-  simp [Symp.mem_support, siteSymp, h0.1, h0.2] at hj
-
 end Layers
 
 section Pair
@@ -579,35 +541,9 @@ theorem ancPrep_pauli {L0 Φ0 : Type*} {P0 : LocGadget ι L0 ((ι → F2) → �
     (h1 : ∀ l ∈ Ψ, (Pf l).support ⊆ (P0.supp l).image Sum.inr) (h2 : ∀ l ∉ Ψ, Pf l = 1) :
     ∃ φ : Φ0, A.faults φ ≤ Ψ.card ∧ ∃ c : ℂ,
       ancPrep P0 (fun l => Pauli.toMatrix (Pf l)) = c • frameState (A.out φ) α := by
-  have hinj : Function.Injective (Sum.inr : ι → ι ⊕ ι) := Sum.inr_injective
-  have hr : ∀ P : Pauli (ι ⊕ ι), (∀ q ∉ Set.range (Sum.inr : ι → ι ⊕ ι), P.x q = 0 ∧ P.z q = 0) →
-      restrictLin Sum.inr (Pauli.toMatrix P) = Pauli.toMatrix (pullP Sum.inr P) :=
-    fun P hP => restrictLin_toMatrix hinj hP
-  have hPF : P0.IsPauliFault Ψ (fun l => pullP Sum.inr (Pf l)) := by
-    refine ⟨fun l hl j hj => ?_, fun l hl => ?_⟩
-    · have hq : Sum.inr j ∈ (Pf l).support := by simpa [GenPauli.mem_support] using hj
-      obtain ⟨j', hj', hjj⟩ := Finset.mem_image.1 (h1 l hl hq)
-      rw [Sum.inr_injective hjj] at hj'
-      exact hj'
-    · change pullP _ (Pf l) = 1
-      rw [h2 l hl]
-      rfl
-  obtain ⟨φ, hφ, c, hc⟩ := hP0 _ _ hPF
-  refine ⟨φ, hφ, c, ?_⟩
-  rw [← hc]
-  change P0.eval _ = P0.eval _
-  congr 1
-  funext l
-  refine hr _ fun q hq => ?_
-  by_cases hl : l ∈ Ψ
-  · by_contra hne
-    have hq' : q ∈ (Pf l).support := by
-      rw [GenPauli.mem_support]
-      tauto
-    obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 (h1 l hl hq')
-    exact hq ⟨j, rfl⟩
-  · rw [h2 l hl]
-    exact ⟨rfl, rfl⟩
+  obtain ⟨hF, hr⟩ := restrict_pauli P0 Sum.inr_injective h1 h2
+  obtain ⟨φ, hφ, c, hc⟩ := hP0 Ψ _ hF
+  exact ⟨φ, hφ, c, (congrArg P0.eval hr).trans hc⟩
 
 end TwoBlock
 
@@ -780,42 +716,26 @@ theorem steaneMeasCircuit_realizesNDMeas (C : CSSCode ι) (H : Matrix ρ ι F2)
     (hPf : (steaneMeasCircuit P0 m).IsPauliFault Φ Pf) :
     RealizesNDMeas C.toStabCode (steaneMeas C H δ A) (transversalZIdeal C) (zParityProj C)
       Φ.card (zOutcome C H δ m) ((steaneMeasCircuit P0 m).pauliBranch Pf) := by
-  obtain ⟨hPf1, hPf2⟩ := hPf
   obtain ⟨φa, hφa, ca, hca⟩ := ancPrep_pauli hP0 (Ψ := Φ.toLeft) (Pf := fun l => Pf (Sum.inl l))
-    (fun l hl => hPf1 _ (by simpa using hl)) (fun l hl => hPf2 _ (by simpa using hl))
+    (fun l hl => hPf.1 _ (by simpa using hl)) (fun l hl => hPf.2 _ (by simpa using hl))
   set G := lprod fun i => Pf (Sum.inr (Sum.inl i))
   set M := lprod fun i => Pf (Sum.inr (Sum.inr i))
-  have hG1 : ∀ i ∈ Φ.toRight.toLeft, (Pf (Sum.inr (Sum.inl i))).support ⊆
-      {Sum.inl i, Sum.inr i} := fun i hi => hPf1 _ (by simpa using hi)
-  have hG2 : ∀ i ∉ Φ.toRight.toLeft, Pf (Sum.inr (Sum.inl i)) = 1 :=
-    fun i hi => hPf2 _ (by simpa using hi)
-  have hM1 : ∀ i ∈ Φ.toRight.toRight, (Pf (Sum.inr (Sum.inr i))).support ⊆ {Sum.inr i} :=
-    fun i hi => hPf1 _ (by simpa using hi)
-  have hM2 : ∀ i ∉ Φ.toRight.toRight, Pf (Sum.inr (Sum.inr i)) = 1 :=
-    fun i hi => hPf2 _ (by simpa using hi)
-  have hMd : ∀ i, M.x (Sum.inl i) = 0 ∧ M.z (Sum.inl i) = 0 := fun i =>
-    lprod_eq_zero_of hM1 hM2 (by intro l _ h; simp at h)
+  have hG : IsFaultLayer (fun i => Pf (.inr (.inl i))) Φ.toRight.toLeft
+      fun i => {.inl i, .inr i} :=
+    IsFaultLayer.of_isPauliFault hPf (fun i => .inr (.inl i)) (by simp)
+  have hM : IsFaultLayer (fun i => Pf (.inr (.inr i))) Φ.toRight.toRight
+      fun i => {.inr i} :=
+    IsFaultLayer.of_isPauliFault hPf (fun i => .inr (.inr i)) (by simp)
+  have hMd : ∀ i, M.x (Sum.inl i) = 0 ∧ M.z (Sum.inl i) = 0 := fun i => hM.eq_zero (by simp)
   -- the frame branch and its number of faults
   set φ : SteaneMeasFaults ι Φ0 := ⟨φa, siteSymp Sum.inl G, siteSymp Sum.inr G,
     fun i => M.x (Sum.inr i)⟩ with hφdef
   have hcount : (steaneMeas C H δ A).faults φ ≤ Φ.card := by
     have c1 : gateCount (siteSymp Sum.inl G) (siteSymp Sum.inr G) ≤ Φ.toRight.toLeft.card :=
       Finset.card_le_card (Finset.union_subset
-        (support_siteSymp_lprod_subset hG1 hG2 (by
-          intro i q hq j hj
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hq
-          rcases hq with rfl | rfl <;> simp_all))
-        (support_siteSymp_lprod_subset hG1 hG2 (by
-          intro i q hq j hj
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hq
-          rcases hq with rfl | rfl <;> simp_all)))
+        (hG.support_siteSymp_subset (by simp)) (hG.support_siteSymp_subset (by simp)))
     have c2 : hammingNorm (fun i => M.x (Sum.inr i)) ≤ Φ.toRight.toRight.card :=
-      (hammingNorm_x_le_weight (siteSymp Sum.inr M)).trans (Finset.card_le_card
-        (support_siteSymp_lprod_subset hM1 hM2 (by
-          intro i q hq j hj
-          rw [Finset.mem_singleton] at hq
-          subst hq
-          simpa using hj.symm)))
+      hM.hammingNorm_x_le (by simp)
     have hc := card_steaneMeasLoc Φ
     change A.faults φa + gateCount (siteSymp Sum.inl G) (siteSymp Sum.inr G) +
       hammingNorm (fun i => M.x (Sum.inr i)) ≤ Φ.card
@@ -1150,56 +1070,33 @@ theorem knillMeasCircuit_realizesMeas (S : StabCode ι) (M : κ' → Symp ι F2)
       (fun ρ₀ l => Symp.form ((ρ₀ : Symp ι F2) + l) g.toSymp) (pauliProj g) Φ.card
       (Symp.form (Symp.mk mx mz + δ (syn M (Symp.mk mx mz))) g.toSymp)
       ((knillMeasCircuit P0 mx mz).pauliBranch Pf) := by
-  obtain ⟨hPf1, hPf2⟩ := hPf
   obtain ⟨φa, hφa, ca, hca⟩ := ancPrep_pauli hP0 (Ψ := Φ.toLeft) (Pf := fun l => Pf (Sum.inl l))
-    (fun l hl => hPf1 _ (by simpa using hl)) (fun l hl => hPf2 _ (by simpa using hl))
+    (fun l hl => hPf.1 _ (by simpa using hl)) (fun l hl => hPf.2 _ (by simpa using hl))
   set G := lprod fun i => Pf (Sum.inr (Sum.inl i))
   set Mx := lprod fun i => Pf (Sum.inr (Sum.inr (Sum.inl i)))
   set Mz := lprod fun i => Pf (Sum.inr (Sum.inr (Sum.inr i)))
-  have hG1 : ∀ i ∈ Φ.toRight.toLeft, (Pf (Sum.inr (Sum.inl i))).support ⊆
-      {Sum.inl i, Sum.inr i} := fun i hi => hPf1 _ (by simpa using hi)
-  have hG2 : ∀ i ∉ Φ.toRight.toLeft, Pf (Sum.inr (Sum.inl i)) = 1 :=
-    fun i hi => hPf2 _ (by simpa using hi)
-  have hX1 : ∀ i ∈ Φ.toRight.toRight.toLeft, (Pf (Sum.inr (Sum.inr (Sum.inl i)))).support ⊆
-      {Sum.inl i} := fun i hi => hPf1 _ (by simpa using hi)
-  have hX2 : ∀ i ∉ Φ.toRight.toRight.toLeft, Pf (Sum.inr (Sum.inr (Sum.inl i))) = 1 :=
-    fun i hi => hPf2 _ (by simpa using hi)
-  have hZ1 : ∀ i ∈ Φ.toRight.toRight.toRight, (Pf (Sum.inr (Sum.inr (Sum.inr i)))).support ⊆
-      {Sum.inr i} := fun i hi => hPf1 _ (by simpa using hi)
-  have hZ2 : ∀ i ∉ Φ.toRight.toRight.toRight, Pf (Sum.inr (Sum.inr (Sum.inr i))) = 1 :=
-    fun i hi => hPf2 _ (by simpa using hi)
-  have hMx : ∀ i, Mx.x (Sum.inr i) = 0 ∧ Mx.z (Sum.inr i) = 0 := fun i =>
-    lprod_eq_zero_of hX1 hX2 (by intro l _ h; simp at h)
-  have hMz : ∀ i, Mz.x (Sum.inl i) = 0 ∧ Mz.z (Sum.inl i) = 0 := fun i =>
-    lprod_eq_zero_of hZ1 hZ2 (by intro l _ h; simp at h)
+  have hG : IsFaultLayer (fun i => Pf (.inr (.inl i))) Φ.toRight.toLeft
+      fun i => {.inl i, .inr i} :=
+    IsFaultLayer.of_isPauliFault hPf (fun i => .inr (.inl i)) (by simp)
+  have hX : IsFaultLayer (fun i => Pf (.inr (.inr (.inl i)))) Φ.toRight.toRight.toLeft
+      fun i => {.inl i} :=
+    IsFaultLayer.of_isPauliFault hPf (fun i => .inr (.inr (.inl i))) (by simp)
+  have hZ : IsFaultLayer (fun i => Pf (.inr (.inr (.inr i)))) Φ.toRight.toRight.toRight
+      fun i => {.inr i} :=
+    IsFaultLayer.of_isPauliFault hPf (fun i => .inr (.inr (.inr i))) (by simp)
+  have hMx : ∀ i, Mx.x (Sum.inr i) = 0 ∧ Mx.z (Sum.inr i) = 0 := fun i => hX.eq_zero (by simp)
+  have hMz : ∀ i, Mz.x (Sum.inl i) = 0 ∧ Mz.z (Sum.inl i) = 0 := fun i => hZ.eq_zero (by simp)
   -- the frame branch and its number of faults
   set φ : KnillMeasFaults ι Φ0 := ⟨φa, ⟨siteSymp Sum.inl G, siteSymp Sum.inr G,
     fun i => Mz.x (Sum.inr i), fun i => Mx.z (Sum.inl i)⟩⟩ with hφdef
   have hcount : (knillMeas S.hat M δ g.toSymp A).faults φ ≤ Φ.card := by
     have c1 : gateCount (siteSymp Sum.inl G) (siteSymp Sum.inr G) ≤ Φ.toRight.toLeft.card :=
       Finset.card_le_card (Finset.union_subset
-        (support_siteSymp_lprod_subset hG1 hG2 (by
-          intro i q hq j hj
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hq
-          rcases hq with rfl | rfl <;> simp_all))
-        (support_siteSymp_lprod_subset hG1 hG2 (by
-          intro i q hq j hj
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hq
-          rcases hq with rfl | rfl <;> simp_all)))
+        (hG.support_siteSymp_subset (by simp)) (hG.support_siteSymp_subset (by simp)))
     have c2 : hammingNorm (fun i => Mz.x (Sum.inr i)) ≤ Φ.toRight.toRight.toRight.card :=
-      (hammingNorm_x_le_weight (siteSymp Sum.inr Mz)).trans (Finset.card_le_card
-        (support_siteSymp_lprod_subset hZ1 hZ2 (by
-          intro i q hq j hj
-          rw [Finset.mem_singleton] at hq
-          subst hq
-          simpa using hj.symm)))
+      hZ.hammingNorm_x_le (by simp)
     have c3 : hammingNorm (fun i => Mx.z (Sum.inl i)) ≤ Φ.toRight.toRight.toLeft.card :=
-      (hammingNorm_z_le_weight (siteSymp Sum.inl Mx)).trans (Finset.card_le_card
-        (support_siteSymp_lprod_subset hX1 hX2 (by
-          intro i q hq j hj
-          rw [Finset.mem_singleton] at hq
-          subst hq
-          simpa using hj.symm)))
+      hX.hammingNorm_z_le (by simp)
     have hc := card_knillMeasLoc Φ
     change A.faults φa + (gateCount (siteSymp Sum.inl G) (siteSymp Sum.inr G) +
       hammingNorm (fun i => Mz.x (Sum.inr i)) + hammingNorm (fun i => Mx.z (Sum.inl i))) ≤

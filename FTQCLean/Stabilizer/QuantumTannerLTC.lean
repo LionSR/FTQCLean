@@ -162,30 +162,72 @@ theorem sum_placeG_mem_C_X {u : Bool × G → A × B → F2} (hu : ∀ t, u t �
     ∑ t, placeG t (u t) ∈ (code CA CB).C_X :=
   Submodule.sum_mem _ fun t _ => placeG_mem_C_X (hu t) t
 
+/-! ### Gluing local views -/
+
+omit [Group G] [Fintype G] [DecidableEq G] in
+theorem hammingNorm_sum_le {ι : Type*} [Fintype ι] {κ : Type*} (s : Finset κ)
+    (f : κ → ι → F2) : hammingNorm (∑ i ∈ s, f i) ≤ ∑ i ∈ s, hammingNorm (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, Finset.sum_insert ha]
+    exact (hammingNorm_add_le _ _).trans (Nat.add_le_add_left ih _)
+
+/-- **Gluing**: arrays of `C_A ⊗ C_B` at the generator vertices whose placements sum to zero
+are the local views of a word of the classical Tanner code, namely the sum of the type-`00`
+placements. -/
+theorem glue_mem_ltcCode {u : Bool × G → A × B → F2} (hu : ∀ t, u t ∈ productCode CA CB)
+    (h0 : ∑ t, placeG t (u t) = 0) :
+    ∑ h, place (L00 A B) h (u (false, h)) ∈ ltcCode CA CB := by
+  rw [sum_placeG] at h0
+  have h11 : ∑ h, place (L11 A B) h (u (true, h)) = -∑ h, place (L00 A B) h (u (false, h)) :=
+    eq_neg_of_add_eq_zero_right h0
+  rw [mem_ltcCode]
+  rintro ⟨_ | _, h⟩
+  · have e0 : genView (∑ h, place (L00 A B) h (u (false, h))) (false, h) =
+        view sq00 h (∑ h, place (L00 A B) h (u (false, h))) := rfl
+    rw [e0, view_sum_place isChart_00]; exact hu _
+  · have e1 : genView (∑ h, place (L00 A B) h (u (false, h))) (true, h) =
+        view sq11 h (∑ h, place (L00 A B) h (u (false, h))) := rfl
+    rw [e1]
+    have e : view sq11 h (∑ h, place (L00 A B) h (u (false, h))) =
+        -view sq11 h (∑ h, place (L11 A B) h (u (true, h))) := by
+      rw [h11]; funext p; simp [view]
+    rw [e, view_sum_place isChart_11]
+    exact Submodule.neg_mem _ (hu _)
+
 /-! ### Decomposition into local generators -/
+
+section
+
+/- The Leverrier–Zémor hypotheses, as in `QuantumTanner.distGE_code`. -/
+variable {Δ d w κ d₁ d' w' m₀ W : ℕ} {lam : ℝ}
+  (hΔA : A.card ≤ Δ) (hΔB : B.card ≤ Δ) (hlam : 0 ≤ lam)
+  (hA : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, leftOp A v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
+  (hB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
+  (hdA : ∀ a ∈ CA, a ≠ 0 → d ≤ hammingNorm a) (hdB : ∀ b ∈ CB, b ≠ 0 → d ≤ hammingNorm b)
+  (hrob : IsRobust CA CB d d w) (hκ : ∀ m, m * d ≤ w → m ≤ κ) (hκd : κ < d)
+  (hpunct : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ d₁ →
+    IsRobust (CA.puncture A') (CB.puncture B') d' d' w')
+  (hd' : 0 < d') (hd'd : d' + d₁ ≤ d) (hw' : 2 * w' ≤ d' * d')
+  (hκw' : (A.card + B.card) * κ ≤ w')
+  (hdec : 3 * ((A.card + B.card) * κ) + 2 * (d₁ * (A.card + B.card)) < m₀ * (d - κ))
+  (hw0 : 0 < w)
+  (hC1 : 4 * Δ * W ≤ (d - κ) * d * Fintype.card G)
+  (hC2 : 4 * Δ ^ 2 * W ≤ w * d * Fintype.card G)
+  (hC3 : 16 * lam ^ 4 ≤ (w : ℝ) ^ 2)
+  (hC4 : 64 * m₀ * lam ^ 2 ≤ ((d - κ : ℕ) : ℝ) ^ 2)
+  (hC5 : 2 * ((A.card + B.card : ℕ) : ℝ) * (32 * lam ^ 6 + 16 * lam ^ 4 * w) <
+    (d₁ + 1) * (w : ℝ) ^ 2 * ((d - κ : ℕ) : ℝ))
+
+include hΔA hΔB hlam hA hB hdA hdB hrob hκ hκd hpunct hd' hd'd hw' hκw' hdec hw0 hC1
+  hC2 hC3 hC4 hC5
 
 /-- **Low-weight words of `C_Z^⊥` are sums of local generators** (iterating the reduction step
 of the distance proof): a word of weight at most `W` is a sum of placed codewords of
 `C_A ⊗ C_B`, using at most as many generator vertices as its weight. -/
-theorem exists_decomp {Δ d w κ d₁ d' w' m₀ W : ℕ} {lam : ℝ}
-    (hΔA : A.card ≤ Δ) (hΔB : B.card ≤ Δ) (hlam : 0 ≤ lam)
-    (hA : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, leftOp A v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
-    (hB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
-    (hdA : ∀ a ∈ CA, a ≠ 0 → d ≤ hammingNorm a) (hdB : ∀ b ∈ CB, b ≠ 0 → d ≤ hammingNorm b)
-    (hrob : IsRobust CA CB d d w) (hκ : ∀ m, m * d ≤ w → m ≤ κ) (hκd : κ < d)
-    (hpunct : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ d₁ →
-      IsRobust (CA.puncture A') (CB.puncture B') d' d' w')
-    (hd' : 0 < d') (hd'd : d' + d₁ ≤ d) (hw' : 2 * w' ≤ d' * d')
-    (hκw' : (A.card + B.card) * κ ≤ w')
-    (hdec : 3 * ((A.card + B.card) * κ) + 2 * (d₁ * (A.card + B.card)) < m₀ * (d - κ))
-    (hw0 : 0 < w)
-    (hC1 : 4 * Δ * W ≤ (d - κ) * d * Fintype.card G)
-    (hC2 : 4 * Δ ^ 2 * W ≤ w * d * Fintype.card G)
-    (hC3 : 16 * lam ^ 4 ≤ (w : ℝ) ^ 2)
-    (hC4 : 64 * m₀ * lam ^ 2 ≤ ((d - κ : ℕ) : ℝ) ^ 2)
-    (hC5 : 2 * ((A.card + B.card : ℕ) : ℝ) * (32 * lam ^ 6 + 16 * lam ^ 4 * w) <
-      (d₁ + 1) * (w : ℝ) ^ 2 * ((d - κ : ℕ) : ℝ))
-    {z : Sq A B → F2} (hz : z ∈ (code CA CB).C_Z.dual) (hzW : hammingNorm z ≤ W) :
+theorem exists_decomp {z : Sq A B → F2} (hz : z ∈ (code CA CB).C_Z.dual) (hzW : hammingNorm z ≤ W) :
     ∃ y : Bool × G → A × B → F2, (∀ t, y t ∈ productCode CA CB) ∧
       z = ∑ t, placeG t (y t) ∧ #{t | y t ≠ 0} ≤ hammingNorm z := by
   induction hn : hammingNorm z using Nat.strong_induction_on generalizing z with
@@ -223,60 +265,10 @@ theorem exists_decomp {Δ d w κ d₁ d' w' m₀ W : ℕ} {lam : ℝ}
 
 /-! ### Local testability -/
 
-omit [Group G] [Fintype G] [DecidableEq G] in
-theorem hammingNorm_sum_le {ι : Type*} [Fintype ι] {κ : Type*} (s : Finset κ)
-    (f : κ → ι → F2) : hammingNorm (∑ i ∈ s, f i) ≤ ∑ i ∈ s, hammingNorm (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha]
-    exact (hammingNorm_add_le _ _).trans (Nat.add_le_add_left ih _)
-
-/-- **Gluing**: arrays of `C_A ⊗ C_B` at the generator vertices whose placements sum to zero
-are the local views of a word of the classical Tanner code, namely the sum of the type-`00`
-placements. -/
-theorem glue_mem_ltcCode {u : Bool × G → A × B → F2} (hu : ∀ t, u t ∈ productCode CA CB)
-    (h0 : ∑ t, placeG t (u t) = 0) :
-    ∑ h, place (L00 A B) h (u (false, h)) ∈ ltcCode CA CB := by
-  rw [sum_placeG] at h0
-  have h11 : ∑ h, place (L11 A B) h (u (true, h)) = -∑ h, place (L00 A B) h (u (false, h)) :=
-    eq_neg_of_add_eq_zero_right h0
-  rw [mem_ltcCode]
-  rintro ⟨_ | _, h⟩
-  · have e0 : genView (∑ h, place (L00 A B) h (u (false, h))) (false, h) =
-        view sq00 h (∑ h, place (L00 A B) h (u (false, h))) := rfl
-    rw [e0, view_sum_place isChart_00]; exact hu _
-  · have e1 : genView (∑ h, place (L00 A B) h (u (false, h))) (true, h) =
-        view sq11 h (∑ h, place (L00 A B) h (u (false, h))) := rfl
-    rw [e1]
-    have e : view sq11 h (∑ h, place (L00 A B) h (u (false, h))) =
-        -view sq11 h (∑ h, place (L11 A B) h (u (true, h))) := by
-      rw [h11]; funext p; simp [view]
-    rw [e, view_sum_place isChart_11]
-    exact Submodule.neg_mem _ (hu _)
-
 /-- **Local testability of the classical Tanner code** (Leverrier–Zémor §4.4, Claims 22–23).
 Let `T` contain every generator vertex at which the local view of `x` is not in `C_A ⊗ C_B`.
 If `|A||B||T| ≤ W`, then `x` is within distance `|A||B|(1 + |A||B|)|T|` of the code. -/
-theorem exists_ltcCode_close {Δ d w κ d₁ d' w' m₀ W : ℕ} {lam : ℝ}
-    (hΔA : A.card ≤ Δ) (hΔB : B.card ≤ Δ) (hlam : 0 ≤ lam)
-    (hA : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, leftOp A v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
-    (hB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
-    (hdA : ∀ a ∈ CA, a ≠ 0 → d ≤ hammingNorm a) (hdB : ∀ b ∈ CB, b ≠ 0 → d ≤ hammingNorm b)
-    (hrob : IsRobust CA CB d d w) (hκ : ∀ m, m * d ≤ w → m ≤ κ) (hκd : κ < d)
-    (hpunct : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ d₁ →
-      IsRobust (CA.puncture A') (CB.puncture B') d' d' w')
-    (hd' : 0 < d') (hd'd : d' + d₁ ≤ d) (hw' : 2 * w' ≤ d' * d')
-    (hκw' : (A.card + B.card) * κ ≤ w')
-    (hdec : 3 * ((A.card + B.card) * κ) + 2 * (d₁ * (A.card + B.card)) < m₀ * (d - κ))
-    (hw0 : 0 < w)
-    (hC1 : 4 * Δ * W ≤ (d - κ) * d * Fintype.card G)
-    (hC2 : 4 * Δ ^ 2 * W ≤ w * d * Fintype.card G)
-    (hC3 : 16 * lam ^ 4 ≤ (w : ℝ) ^ 2)
-    (hC4 : 64 * m₀ * lam ^ 2 ≤ ((d - κ : ℕ) : ℝ) ^ 2)
-    (hC5 : 2 * ((A.card + B.card : ℕ) : ℝ) * (32 * lam ^ 6 + 16 * lam ^ 4 * w) <
-      (d₁ + 1) * (w : ℝ) ^ 2 * ((d - κ : ℕ) : ℝ))
+theorem exists_ltcCode_close
     (x : Sq A B → F2) (T : Finset (Bool × G)) (hT : ∀ t ∉ T, genView x t ∈ productCode CA CB)
     (hTW : A.card * B.card * T.card ≤ W) :
     ∃ g ∈ ltcCode CA CB,
@@ -355,24 +347,7 @@ theorem exists_ltcCode_close {Δ d w κ d₁ d' w' m₀ W : ℕ} {lam : ℝ}
 `W · d(x, C) ≤ (W |A||B| (1 + |A||B|) + |G| |A|² |B|²) · |T|`. Since the tester samples one of the
 `2|G|` generator vertices, the rejection probability is at least a constant times `d(x, C) / n`
 for `W = Θ(|G|)`. -/
-theorem ltc_soundness {Δ d w κ d₁ d' w' m₀ W : ℕ} {lam : ℝ}
-    (hΔA : A.card ≤ Δ) (hΔB : B.card ≤ Δ) (hlam : 0 ≤ lam)
-    (hA : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, leftOp A v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
-    (hB : ∀ v : G → ℝ, ∑ g, v g = 0 → ∑ g, rightOp B v g ^ 2 ≤ lam ^ 2 * ∑ g, v g ^ 2)
-    (hdA : ∀ a ∈ CA, a ≠ 0 → d ≤ hammingNorm a) (hdB : ∀ b ∈ CB, b ≠ 0 → d ≤ hammingNorm b)
-    (hrob : IsRobust CA CB d d w) (hκ : ∀ m, m * d ≤ w → m ≤ κ) (hκd : κ < d)
-    (hpunct : ∀ (A' : Finset A) (B' : Finset B), A'ᶜ.card + B'ᶜ.card ≤ d₁ →
-      IsRobust (CA.puncture A') (CB.puncture B') d' d' w')
-    (hd' : 0 < d') (hd'd : d' + d₁ ≤ d) (hw' : 2 * w' ≤ d' * d')
-    (hκw' : (A.card + B.card) * κ ≤ w')
-    (hdec : 3 * ((A.card + B.card) * κ) + 2 * (d₁ * (A.card + B.card)) < m₀ * (d - κ))
-    (hw0 : 0 < w)
-    (hC1 : 4 * Δ * W ≤ (d - κ) * d * Fintype.card G)
-    (hC2 : 4 * Δ ^ 2 * W ≤ w * d * Fintype.card G)
-    (hC3 : 16 * lam ^ 4 ≤ (w : ℝ) ^ 2)
-    (hC4 : 64 * m₀ * lam ^ 2 ≤ ((d - κ : ℕ) : ℝ) ^ 2)
-    (hC5 : 2 * ((A.card + B.card : ℕ) : ℝ) * (32 * lam ^ 6 + 16 * lam ^ 4 * w) <
-      (d₁ + 1) * (w : ℝ) ^ 2 * ((d - κ : ℕ) : ℝ))
+theorem ltc_soundness
     (x : Sq A B → F2) (T : Finset (Bool × G)) (hT : ∀ t ∉ T, genView x t ∈ productCode CA CB) :
     ∃ g ∈ ltcCode CA CB, W * hammingNorm (x - g) ≤
       (W * (A.card * B.card * (1 + A.card * B.card)) +
@@ -396,5 +371,7 @@ theorem ltc_soundness {Δ d w κ d₁ d' w' m₀ W : ℕ} {lam : ℝ}
           Nat.mul_le_mul hTW.le hx
       _ ≤ _ := by nlinarith [Nat.zero_le (W * (A.card * B.card * (1 + A.card * B.card)) *
           T.card)]
+
+end
 
 end QuantumTanner

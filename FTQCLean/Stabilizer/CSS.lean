@@ -458,6 +458,26 @@ theorem zDistGE_ofCheck_iff {ρX ρZ : Type*} [Fintype ρX] [Fintype ρZ] (HX : 
       ∀ z : ι → F2, HX *ᵥ z = 0 → hammingNorm z < d → z ∈ LinearCode.ofGenerator HZ := by
   simp only [ZDistGE, ofCheck_C_X, ofCheck_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
 
+/-- Relabeling checks and qubits does not change the check-matrix form of `XDistGE` and `ZDistGE`.
+-/
+theorem forall_mem_ofGenerator_submatrix_iff {ι' ρ ρ' τ τ' : Type*} [Fintype ι'] [Finite τ]
+    [Finite τ'] (M : Matrix ρ ι F2) (N : Matrix τ ι F2) (r : ρ' ≃ ρ) (t : τ' ≃ τ) (e : ι' ≃ ι)
+    (d : ℕ) :
+    (∀ v, M.submatrix r e *ᵥ v = 0 → hammingNorm v < d →
+        v ∈ LinearCode.ofGenerator (N.submatrix t e)) ↔
+      ∀ v, M *ᵥ v = 0 → hammingNorm v < d → v ∈ LinearCode.ofGenerator N := by
+  have := Fintype.ofFinite τ
+  have := Fintype.ofFinite τ'
+  rw [(e.arrowCongr (Equiv.refl F2)).forall_congr_left]
+  refine forall_congr' fun v => ?_
+  change M.submatrix r e *ᵥ (v ∘ e) = 0 → hammingNorm (v ∘ e) < d → v ∘ e ∈ _ ↔ _
+  have hv : (v ∘ e) ∘ e.symm = v := by rw [Function.comp_assoc, e.self_comp_symm, Function.comp_id]
+  rw [submatrix_mulVec_equiv, hv, hammingNorm_comp_equiv, LinearCode.mem_ofGenerator,
+    LinearCode.mem_ofGenerator]
+  refine imp_congr (r.surjective.injective_comp_right.eq_iff' rfl) (imp_congr_right fun _ => ?_)
+  simp only [submatrix_vecMul_equiv, e.surjective.injective_comp_right.eq_iff]
+  exact ⟨fun ⟨c, hc⟩ => ⟨_, hc⟩, fun ⟨c, hc⟩ => ⟨c ∘ t, by simpa [Function.comp_assoc] using hc⟩⟩
+
 /-- The `X`-distance of a CSS code: the least Hamming weight of a vector in `C_Z.dual \ C_X`
 (and `⊤` when `C_Z.dual = C_X`). -/
 noncomputable def xDistance (C : CSSCode ι) : ℕ∞ :=
@@ -475,6 +495,26 @@ theorem le_xDistance_iff {C : CSSCode ι} {d : ℕ} : (d : ℕ∞) ≤ C.xDistan
 /-- `d ≤ C.zDistance` if and only if `C.ZDistGE d`. -/
 theorem le_zDistance_iff {C : CSSCode ι} {d : ℕ} : (d : ℕ∞) ≤ C.zDistance ↔ C.ZDistGE d :=
   ENat.natCast_le_iInf_and_not_iff
+
+/-- Relabeling checks and qubits does not change the `X`-distance. -/
+theorem xDistance_ofCheck_of_submatrix {ι' ρX ρX' ρZ ρZ' : Type*} [Fintype ι'] [Fintype ρX]
+    [Fintype ρX'] [Fintype ρZ] [Fintype ρZ'] {HX : Matrix ρX ι F2} {HZ : Matrix ρZ ι F2}
+    {HX' : Matrix ρX' ι' F2} {HZ' : Matrix ρZ' ι' F2} (r : ρX' ≃ ρX) (t : ρZ' ≃ ρZ) (e : ι' ≃ ι)
+    (hX : HX' = HX.submatrix r e) (hZ : HZ' = HZ.submatrix t e) (h' : HX' * HZ'ᵀ = 0)
+    (h : HX * HZᵀ = 0) : (ofCheck HX' HZ' h').xDistance = (ofCheck HX HZ h).xDistance := by
+  refine ENat.eq_of_forall_natCast_le_iff fun d => ?_
+  rw [le_xDistance_iff, le_xDistance_iff, xDistGE_ofCheck_iff, xDistGE_ofCheck_iff, hX, hZ,
+    forall_mem_ofGenerator_submatrix_iff]
+
+/-- Relabeling checks and qubits does not change the `Z`-distance. -/
+theorem zDistance_ofCheck_of_submatrix {ι' ρX ρX' ρZ ρZ' : Type*} [Fintype ι'] [Fintype ρX]
+    [Fintype ρX'] [Fintype ρZ] [Fintype ρZ'] {HX : Matrix ρX ι F2} {HZ : Matrix ρZ ι F2}
+    {HX' : Matrix ρX' ι' F2} {HZ' : Matrix ρZ' ι' F2} (r : ρX' ≃ ρX) (t : ρZ' ≃ ρZ) (e : ι' ≃ ι)
+    (hX : HX' = HX.submatrix r e) (hZ : HZ' = HZ.submatrix t e) (h' : HX' * HZ'ᵀ = 0)
+    (h : HX * HZᵀ = 0) : (ofCheck HX' HZ' h').zDistance = (ofCheck HX HZ h).zDistance := by
+  refine ENat.eq_of_forall_natCast_le_iff fun d => ?_
+  rw [le_zDistance_iff, le_zDistance_iff, zDistGE_ofCheck_iff, zDistGE_ofCheck_iff, hX, hZ,
+    forall_mem_ofGenerator_submatrix_iff]
 
 /-- A CSS code has stabilizer distance at least `d` if and only if both its `X`-distance and its
 `Z`-distance are at least `d`. -/

@@ -344,30 +344,6 @@ end PauliOnFinset
 
 section HexArithmetic
 
-private theorem zmod_one_ne_zero {k : ℕ} (hk : 3 ≤ k) : (1 : ZMod k) ≠ 0 := by
-  have : NeZero k := ⟨by omega⟩
-  intro h
-  have hv := congrArg ZMod.val h
-  rw [ZMod.val_one_eq_one_mod, ZMod.val_zero, Nat.mod_eq_of_lt (by omega)] at hv
-  omega
-
-private theorem zmod_neg_one_ne_zero {k : ℕ} (hk : 3 ≤ k) : (-1 : ZMod k) ≠ 0 :=
-  fun h => zmod_one_ne_zero hk (neg_eq_zero.1 h)
-
-private theorem zmod_sub_one_ne_self {k : ℕ} (hk : 3 ≤ k) (a : ZMod k) : a - 1 ≠ a := by
-  intro h
-  have h0 : (-1 : ZMod k) = 0 := by
-    have h1 := congrArg (· - a) h
-    simpa [sub_eq_add_neg, add_comm] using h1
-  exact zmod_neg_one_ne_zero hk h0
-
-private theorem zmod_add_one_ne_self {k : ℕ} (hk : 3 ≤ k) (a : ZMod k) : a + 1 ≠ a := by
-  intro h
-  have h0 : (1 : ZMod k) = 0 := by
-    have h1 := congrArg (· - a) h
-    simpa [add_comm] using h1
-  exact zmod_one_ne_zero hk h0
-
 private theorem hexColor_sub_left (m n : ℕ) (a : ZMod (3 * m)) (b : ZMod (3 * n)) :
     hexColor m n (a - 1, b) = hexColor m n (a, b) - 1 := by
   change (hexMod3 m (a - 1) - hexMod3 n b : ZMod 3) =
@@ -1171,10 +1147,6 @@ private theorem isgCheckMap_ker_at_vert (m n : ℕ) [NeZero m] [NeZero n] (r : F
     let a1 : F2 := g (Sum.inl f1) + if c₀ + 1 = r then g (Sum.inr e0) else 0
     let a2 : F2 := g (Sum.inl f2) + if c₀ + 2 = r then g (Sum.inr e0) else 0
     a0 = a1 ∧ a1 = a2 := by
-  have hm3 : 3 ≤ 3 * m := by have := Nat.pos_of_ne_zero (NeZero.ne m); omega
-  have hn3 : 3 ≤ 3 * n := by have := Nat.pos_of_ne_zero (NeZero.ne n); omega
-  have ha : x + 1 ≠ x := zmod_add_one_ne_self hm3 x
-  have hb : y + 1 ≠ y := zmod_add_one_ne_self hn3 y
   let v : HexVert m n := (x, y, t)
   let c₀ : Fin 3 := hexColor m n (x, y)
   let f0 : HexFace m n := if t then (x + 1, y + 1) else (x, y)
@@ -1204,90 +1176,33 @@ private theorem isgCheckMap_ker_at_vert (m n : ℕ) [NeZero m] [NeZero n] (r : F
         exact (Equiv.eq_symm_apply _).2 hmp
       · rintro rfl
         simp
-  have hker : isgCheckMap m n r g = 0 := LinearMap.mem_ker.1 hg
-  have heval_coord : ∀ (k : Fin 3 → F2),
-      (∑ p : HexFace m n, g (Sum.inl p) * k (hexColor m n p) * colorIndicator (hexFace m n p) v) +
-        (∑ e : HexFace m n, g (Sum.inr e) * k r * colorIndicator (edgeVerts m n r e) v) = 0 →
-      (g (Sum.inl f0) + if c₀ = r then g (Sum.inr e0) else 0) * k c₀ +
-      (g (Sum.inl f1) + if c₀ + 1 = r then g (Sum.inr e0) else 0) * k (c₀ + 1) +
-      (g (Sum.inl f2) + if c₀ + 2 = r then g (Sum.inr e0) else 0) * k (c₀ + 2) = 0 := by
-    intro k hsum
-    have hface_sum :
-        (∑ p : HexFace m n,
-          g (Sum.inl p) * k (hexColor m n p) * colorIndicator (hexFace m n p) v) =
-        g (Sum.inl f0) * k c₀ + g (Sum.inl f1) * k (c₀ + 1) + g (Sum.inl f2) * k (c₀ + 2) := by
-      have hfilt : (∑ p : HexFace m n,
-            g (Sum.inl p) * k (hexColor m n p) * colorIndicator (hexFace m n p) v) =
-          ∑ p ∈ Finset.univ.filter (fun p : HexFace m n => v ∈ (hex666 m n).face p),
-            g (Sum.inl p) * k (hexColor m n p) := by
-        simp only [colorIndicator, mul_ite, mul_one, mul_zero, ← Finset.sum_filter]
-        rfl
-      rw [hfilt, hex666_faces_containing m n v]
-      cases t
-      · simp only [v, f0, f1, f2, Bool.false_eq_true, ↓reduceIte] at hcol0 ⊢
-        rw [Finset.sum_insert (by simp [ha.symm, hb.symm]),
-          Finset.sum_insert (by simp [ha, hb.symm]), Finset.sum_singleton,
-          hcol0, hcol1, hcol2, add_assoc]
-      · simp only [v, f0, f1, f2, ↓reduceIte] at hcol0 ⊢
-        rw [Finset.sum_insert (by simp [ha, hb]),
-          Finset.sum_insert (by simp [ha, hb.symm]), Finset.sum_singleton,
-          hcol0, hcol1, hcol2, add_assoc]
-    have hedge_sum :
-        (∑ e : HexFace m n,
-          g (Sum.inr e) * k r * colorIndicator (edgeVerts m n r e) v) =
-        g (Sum.inr e0) * k r := by
-      rw [Finset.sum_eq_single e0]
-      · simp [colorIndicator, (hv_edge e0).2 rfl]
-      · intro e _ he
-        simp [colorIndicator, hv_edge, he]
-      · intro h; exact absurd (Finset.mem_univ e0) h
-    rw [hface_sum, hedge_sum] at hsum
-    have hsplit : g (Sum.inr e0) * k r =
-        (if c₀ = r then g (Sum.inr e0) else 0) * k c₀ +
-        (if c₀ + 1 = r then g (Sum.inr e0) else 0) * k (c₀ + 1) +
-        (if c₀ + 2 = r then g (Sum.inr e0) else 0) * k (c₀ + 2) := by
-      rcases fin3_cases c₀ with hc | hc | hc <;>
-        rcases fin3_cases r with rfl | rfl | rfl <;> simp [hc]
-    rw [hsplit] at hsum
-    linear_combination hsum
-  have hx0 : Symp.x (isgCheckMap m n r g) v = 0 := by rw [hker]; rfl
-  have hz0 : Symp.z (isgCheckMap m n r g) v = 0 := by rw [hker]; rfl
-  have hsympX : ∀ (c : Fin 3) (s : Finset (HexVert m n)),
-      Symp.x (sympOn c s) v = (if c = 0 ∨ c = 1 then (1 : F2) else 0) * colorIndicator s v := by
-    intro c s; rcases fin3_cases c with rfl | rfl | rfl <;> simp [sympOn]
-  have hsympZ : ∀ (c : Fin 3) (s : Finset (HexVert m n)),
-      Symp.z (sympOn c s) v = (if c = 1 ∨ c = 2 then (1 : F2) else 0) * colorIndicator s v := by
-    intro c s; rcases fin3_cases c with rfl | rfl | rfl <;> simp [sympOn]
-  have hx_eq :
-      (∑ p : HexFace m n,
-          g (Sum.inl p) * (if hexColor m n p = 0 ∨ hexColor m n p = 1 then 1 else 0) *
-            colorIndicator (hexFace m n p) v) +
-      (∑ e : HexFace m n,
-          g (Sum.inr e) * (if r = 0 ∨ r = 1 then 1 else 0) *
-            colorIndicator (edgeVerts m n r e) v) = 0 := by
-    simpa only [isgCheckMap, LinearMap.coe_mk, AddHom.coe_mk, Fintype.sum_sum_type, map_add,
-      map_sum, map_smul, Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, isgGen,
-      toSymp_plaquetteOp, Pauli.toSymp_signed, edgeCheck, toSymp_pauliOn, hsympX, mul_assoc]
-      using hx0
-  have hz_eq :
-      (∑ p : HexFace m n,
-          g (Sum.inl p) * (if hexColor m n p = 1 ∨ hexColor m n p = 2 then 1 else 0) *
-            colorIndicator (hexFace m n p) v) +
-      (∑ e : HexFace m n,
-          g (Sum.inr e) * (if r = 1 ∨ r = 2 then 1 else 0) *
-            colorIndicator (edgeVerts m n r e) v) = 0 := by
-    simpa only [isgCheckMap, LinearMap.coe_mk, AddHom.coe_mk, Fintype.sum_sum_type, map_add,
-      map_sum, map_smul, Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, isgGen,
-      toSymp_plaquetteOp, Pauli.toSymp_signed, edgeCheck, toSymp_pauliOn, hsympZ, mul_assoc]
-      using hz0
-  have eqX := heval_coord (fun c => if c = 0 ∨ c = 1 then 1 else 0) hx_eq
-  have eqZ := heval_coord (fun c => if c = 1 ∨ c = 2 then 1 else 0) hz_eq
-  dsimp only
-  generalize g (Sum.inl f0) + (if c₀ = r then g (Sum.inr e0) else 0) = a0 at eqX eqZ ⊢
-  generalize g (Sum.inl f1) + (if c₀ + 1 = r then g (Sum.inr e0) else 0) = a1 at eqX eqZ ⊢
-  generalize g (Sum.inl f2) + (if c₀ + 2 = r then g (Sum.inr e0) else 0) = a2 at eqX eqZ ⊢
-  rcases fin3_cases c₀ with hc | hc | hc <;>
-    rw [hc] at eqX eqZ <;> revert a0 a1 a2 eqX eqZ <;> decide
+  -- a linear functional that reads the Pauli type at `v` sees the three faces and the edge at `v`
+  have heval : ∀ (k : Fin 3 → F2) (φ : Symp (HexVert m n) F2 →ₗ[F2] F2),
+      (∀ c s, φ (sympOn c s) = k c * colorIndicator s v) →
+      g (Sum.inl f0) * k c₀ + (g (Sum.inl f1) * k (c₀ + 1) + g (Sum.inl f2) * k (c₀ + 2)) +
+        g (Sum.inr e0) * k r = 0 := by
+    intro k φ hφ
+    have h0 : φ (isgCheckMap m n r g) = 0 := by rw [LinearMap.mem_ker.1 hg, map_zero]
+    simp only [isgCheckMap, LinearMap.coe_mk, AddHom.coe_mk, Fintype.sum_sum_type, map_add,
+      map_sum, map_smul, smul_eq_mul, isgGen, toSymp_plaquetteOp, Pauli.toSymp_signed, edgeCheck,
+      toSymp_pauliOn, hφ, colorIndicator, hv_edge, mul_ite, mul_one, mul_zero,
+      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] at h0
+    rw [← h0, ← Finset.sum_filter]
+    refine congrArg (· + _) (Eq.trans ?_ (hex666_sum_faces_containing m n _ x y t).symm)
+    rw [← hcol1, ← hcol2, ← hcol0]
+  -- the `X` and `Z` components of this identity determine the claim, by enumeration
+  have key : ∀ (kX kZ : Fin 3 → F2), kX = ![1, 1, 0] → kZ = ![0, 1, 1] →
+      ∀ (c r : Fin 3) (a₀ a₁ a₂ d : F2),
+      a₀ * kX c + (a₁ * kX (c + 1) + a₂ * kX (c + 2)) + d * kX r = 0 →
+      a₀ * kZ c + (a₁ * kZ (c + 1) + a₂ * kZ (c + 2)) + d * kZ r = 0 →
+      (a₀ + if c = r then d else 0) = (a₁ + if c + 1 = r then d else 0) ∧
+        (a₁ + if c + 1 = r then d else 0) = (a₂ + if c + 2 = r then d else 0) := by
+    rintro _ _ rfl rfl; decide
+  exact key _ _ rfl rfl _ _ _ _ _ _
+    (heval _ (LinearMap.proj v ∘ₗ Symp.x) fun c s => by
+      rcases fin3_cases c with rfl | rfl | rfl <;> simp [sympOn])
+    (heval _ (LinearMap.proj v ∘ₗ Symp.z) fun c s => by
+      rcases fin3_cases c with rfl | rfl | rfl <;> simp [sympOn])
 
 /-- **Exact Kernel Theorem for `ISG r`**: every linear dependency among the `18 * m * n` check
 generators of `ISG r` is a linear combination of the two global relation vectors `isgRelColor r`
@@ -1993,446 +1908,104 @@ def horizEdgeSupport (m n : ℕ) [NeZero m] [NeZero n] (c : Fin 3) : Finset (Hex
 def vertEdgeSupport (m n : ℕ) [NeZero m] [NeZero n] (c : Fin 3) : Finset (HexVert m n) :=
   (vertEdges m n c).biUnion (edgeVerts m n c)
 
-private theorem mem_horizEdges_iff (m n : ℕ) [NeZero m] [NeZero n] (c : Fin 3)
-    (e : HexFace m n) :
-    e ∈ horizEdges m n c ↔ e.2 = 0 ∧ hexMod3 m e.1 ≠ toZ3 c + 1 := by
-  have hn3 : 3 ≤ 3 * n := by have := Nat.pos_of_ne_zero (NeZero.ne n); omega
-  have hneg1 : (-1 : ZMod (3 * n)) ≠ 0 := zmod_neg_one_ne_zero hn3
-  rcases e with ⟨x, y⟩
-  simp only [horizEdges, Finset.mem_filter, Finset.mem_univ, true_and]
-  constructor
-  · rintro ⟨rfl, hmp⟩
-    refine ⟨rfl, ?_⟩
-    have hcol : toZ3 (hexColor m n (x, 0)) = hexMod3 m x := by
-      change hexMod3 m _ - hexMod3 n _ = _
-      simp
-    change (matchPartnerFun m n c (x, 0)).2 = 0 at hmp
-    unfold matchPartnerFun at hmp
-    rcases fin3_cases (c - hexColor m n (x, 0)) with hd | hd | hd
-    · intro heq
-      have h0 : toZ3 c - hexMod3 m x = 0 := hcol ▸ hd
-      rw [heq] at h0
-      exact (by decide : (-1 : ZMod 3) ≠ 0) (by linear_combination h0)
-    · intro heq
-      have h1 : toZ3 c - hexMod3 m x = 1 := hcol ▸ hd
-      rw [heq] at h1
-      exact (by decide : (-1 : ZMod 3) ≠ 1) (by linear_combination h1)
-    · simp only [hd, zero_sub] at hmp
-      exact absurd hmp hneg1
-  · rintro ⟨rfl, hx⟩
-    refine ⟨rfl, ?_⟩
-    have hcol : toZ3 (hexColor m n (x, 0)) = hexMod3 m x := by
-      change hexMod3 m _ - hexMod3 n _ = _
-      simp
-    change (matchPartnerFun m n c (x, 0)).2 = 0
-    unfold matchPartnerFun
-    rcases fin3_cases (c - hexColor m n (x, 0)) with hd | hd | hd
-    · simp [hd]
-    · simp [hd]
-    · exfalso
-      apply hx
-      have h2 : toZ3 c - hexMod3 m x = 2 := hcol ▸ hd
-      have h3 : (3 : ZMod 3) = 0 := by decide
-      linear_combination -h2 - h3
+section Lattice
+
+variable {m n : ℕ}
+
+/-- A color-`r` edge stays in its row unless it is the vertical edge at its `false` endpoint. -/
+private theorem matchPartner_snd_eq_iff [NeZero n] (r : Fin 3) (e : HexFace m n) :
+    (matchPartner m n r e).2 = e.2 ↔ r - hexColor m n e ≠ 2 := by
+  have h := zmod_sub_one_ne_self (k := 3 * n) (by have := NeZero.pos n; omega) e.2
+  change (matchPartnerFun m n r e).2 = _ ↔ _
+  unfold matchPartnerFun
+  rcases fin3_cases (r - hexColor m n e) with hd | hd | hd <;> simp [hd, h]
+
+private theorem matchPartner_fst_eq_iff [NeZero m] (r : Fin 3) (e : HexFace m n) :
+    (matchPartner m n r e).1 = e.1 ↔ r - hexColor m n e ≠ 1 := by
+  have h := zmod_sub_one_ne_self (k := 3 * m) (by have := NeZero.pos m; omega) e.1
+  change (matchPartnerFun m n r e).1 = _ ↔ _
+  unfold matchPartnerFun
+  rcases fin3_cases (r - hexColor m n e) with hd | hd | hd <;> simp [hd, h]
+
+private theorem matchPartner_symm_snd_eq_iff [NeZero n] (r : Fin 3) (v : HexFace m n) :
+    ((matchPartner m n r).symm v).2 = v.2 ↔ r - hexColor m n v ≠ 1 := by
+  have h := zmod_add_one_ne_self (k := 3 * n) (by have := NeZero.pos n; omega) v.2
+  change (matchPartnerInv m n r v).2 = _ ↔ _
+  unfold matchPartnerInv
+  rcases fin3_cases (r - hexColor m n v) with hd | hd | hd <;> simp [hd, h]
+
+private theorem matchPartner_symm_fst_eq_iff [NeZero m] (r : Fin 3) (v : HexFace m n) :
+    ((matchPartner m n r).symm v).1 = v.1 ↔ r - hexColor m n v ≠ 2 := by
+  have h := zmod_add_one_ne_self (k := 3 * m) (by have := NeZero.pos m; omega) v.1
+  change (matchPartnerInv m n r v).1 = _ ↔ _
+  unfold matchPartnerInv
+  rcases fin3_cases (r - hexColor m n v) with hd | hd | hd <;> simp [hd, h]
+
+/-- A vertex is covered by a set `E` of color-`c` edges iff its color-`c` edge is in `E`. -/
+private theorem mem_biUnion_edgeVerts (c : Fin 3) (E : Finset (HexFace m n)) (x : ZMod (3 * m))
+    (y : ZMod (3 * n)) (b : Bool) :
+    (x, y, b) ∈ E.biUnion (edgeVerts m n c) ↔
+      (if b then (matchPartner m n c).symm (x, y) else (x, y)) ∈ E := by
+  cases b
+  · simp [edgeVerts]
+  · simp only [Finset.mem_biUnion, edgeVerts, Finset.mem_insert, Finset.mem_singleton,
+      Prod.mk.injEq, Bool.true_eq_false, and_false, false_or, and_true, ↓reduceIte]
+    constructor
+    · rintro ⟨e, he, h1, h2⟩
+      rwa [show (x, y) = matchPartner m n c e from Prod.ext h1 h2, Equiv.symm_apply_apply]
+    · exact fun h => ⟨_, h, by simp⟩
+
+end Lattice
 
 private theorem mem_horizEdgeSupport_iff (m n : ℕ) [NeZero m] [NeZero n] (c : Fin 3)
     (v : HexVert m n) :
     v ∈ horizEdgeSupport m n c ↔
       v.2.1 = 0 ∧ (if v.2.2 then hexMod3 m v.1 ≠ toZ3 c + 2
         else hexMod3 m v.1 ≠ toZ3 c + 1) := by
-  have hn3 : 3 ≤ 3 * n := by have := Nat.pos_of_ne_zero (NeZero.ne n); omega
-  have h1ne0 : (1 : ZMod (3 * n)) ≠ 0 := zmod_one_ne_zero hn3
-  rcases v with ⟨x, y, b⟩
-  cases b
-  · simp only [horizEdgeSupport, Finset.mem_biUnion, edgeVerts, Finset.mem_insert,
-      Finset.mem_singleton, Prod.mk.injEq, Bool.false_eq_true, and_false, or_false, and_true,
-      ↓reduceIte]
-    constructor
-    · rintro ⟨e, he, h1, h2⟩
-      have heq : e = (x, y) := Prod.ext h1.symm h2.symm
-      subst heq
-      exact (mem_horizEdges_iff m n c (x, y)).1 he
-    · intro h
-      exact ⟨(x, y), (mem_horizEdges_iff m n c (x, y)).2 h, rfl, rfl⟩
-  · simp only [horizEdgeSupport, Finset.mem_biUnion, edgeVerts, Finset.mem_insert,
-      Finset.mem_singleton, Prod.mk.injEq, Bool.true_eq_false, and_false, false_or, and_true,
-      ↓reduceIte]
-    have hiff : (∃ e ∈ horizEdges m n c, x = (matchPartner m n c e).1 ∧
-        y = (matchPartner m n c e).2) ↔ (matchPartner m n c).symm (x, y) ∈ horizEdges m n c := by
-      constructor
-      · rintro ⟨e, he, h1, h2⟩
-        have hmp : matchPartner m n c e = (x, y) := Prod.ext h1.symm h2.symm
-        rwa [← (Equiv.eq_symm_apply _).2 hmp]
-      · intro h
-        refine ⟨(matchPartner m n c).symm (x, y), h, ?_⟩
-        simp
-    rw [hiff]
-    simp only [horizEdges, Finset.mem_filter, Finset.mem_univ, true_and, Equiv.apply_symm_apply]
-    constructor
-    · rintro ⟨hinv, rfl⟩
-      refine ⟨rfl, ?_⟩
-      have hcol : toZ3 (hexColor m n (x, 0)) = hexMod3 m x := by
-        change hexMod3 m _ - hexMod3 n _ = _
-        simp
-      change (matchPartnerInv m n c (x, 0)).2 = 0 at hinv
-      unfold matchPartnerInv at hinv
-      rcases fin3_cases (c - hexColor m n (x, 0)) with hd | hd | hd
-      · intro heq
-        have h0 : toZ3 c - hexMod3 m x = 0 := hcol ▸ hd
-        rw [heq] at h0
-        exact (by decide : (-2 : ZMod 3) ≠ 0) (by linear_combination h0)
-      · simp only [hd, zero_add] at hinv
-        exact absurd hinv h1ne0
-      · intro heq
-        have h2 : toZ3 c - hexMod3 m x = 2 := hcol ▸ hd
-        rw [heq] at h2
-        exact (by decide : (-2 : ZMod 3) ≠ 2) (by linear_combination h2)
-    · rintro ⟨rfl, hx⟩
-      refine ⟨?_, rfl⟩
-      have hcol : toZ3 (hexColor m n (x, 0)) = hexMod3 m x := by
-        change hexMod3 m _ - hexMod3 n _ = _
-        simp
-      change (matchPartnerInv m n c (x, 0)).2 = 0
-      unfold matchPartnerInv
-      rcases fin3_cases (c - hexColor m n (x, 0)) with hd | hd | hd
-      · simp [hd]
-      · exfalso
-        apply hx
-        have h1 : toZ3 c - hexMod3 m x = 1 := hcol ▸ hd
-        have h3 : (3 : ZMod 3) = 0 := by decide
-        linear_combination -h1 - h3
-      · simp [hd]
-
-private theorem mem_vertEdges_iff (m n : ℕ) [NeZero m] [NeZero n] (c : Fin 3)
-    (e : HexFace m n) :
-    e ∈ vertEdges m n c ↔ e.1 = 0 ∧ toZ3 c + hexMod3 n e.2 ≠ 1 := by
-  have hm3 : 3 ≤ 3 * m := by have := Nat.pos_of_ne_zero (NeZero.ne m); omega
-  have hneg1 : (-1 : ZMod (3 * m)) ≠ 0 := zmod_neg_one_ne_zero hm3
-  rcases e with ⟨x, y⟩
-  simp only [vertEdges, Finset.mem_filter, Finset.mem_univ, true_and]
-  constructor
-  · rintro ⟨rfl, hmp⟩
-    refine ⟨rfl, ?_⟩
-    have hcol : toZ3 (hexColor m n (0, y)) = -hexMod3 n y := by
-      change hexMod3 m _ - hexMod3 n _ = _
-      simp
-    change (matchPartnerFun m n c (0, y)).1 = 0 at hmp
-    unfold matchPartnerFun at hmp
-    rcases fin3_cases (c - hexColor m n (0, y)) with hd | hd | hd
-    · have h0 : toZ3 c - (-hexMod3 n y) = 0 := hcol ▸ hd
-      intro heq
-      exact (by decide : (1 : ZMod 3) ≠ 0) (by linear_combination -heq + h0)
-    · simp only [hd, zero_sub] at hmp
-      exact absurd hmp hneg1
-    · have h2 : toZ3 c - (-hexMod3 n y) = 2 := hcol ▸ hd
-      intro heq
-      exact (by decide : (1 : ZMod 3) ≠ 2) (by linear_combination -heq + h2)
-  · rintro ⟨rfl, hy⟩
-    refine ⟨rfl, ?_⟩
-    have hcol : toZ3 (hexColor m n (0, y)) = -hexMod3 n y := by
-      change hexMod3 m _ - hexMod3 n _ = _
-      simp
-    change (matchPartnerFun m n c (0, y)).1 = 0
-    unfold matchPartnerFun
-    rcases fin3_cases (c - hexColor m n (0, y)) with hd | hd | hd
-    · simp [hd]
-    · exfalso
-      apply hy
-      have h1 : toZ3 c - (-hexMod3 n y) = 1 := hcol ▸ hd
-      linear_combination h1
-    · simp [hd]
+  obtain ⟨x, y, b⟩ := v
+  have hcol : hexColor m n (x, 0) = (hexMod3 m x : ZMod 3) := by
+    change (hexMod3 m x - hexMod3 n 0 : ZMod 3) = _
+    simp
+  rw [horizEdgeSupport, mem_biUnion_edgeVerts]
+  cases b <;> simp only [horizEdges, Finset.mem_filter, Finset.mem_univ, true_and, ↓reduceIte,
+    Equiv.apply_symm_apply, Bool.false_eq_true]
+  · refine and_congr_right fun hy => ?_
+    subst hy
+    rw [matchPartner_snd_eq_iff c (x, 0), hcol]
+    change toZ3 c - hexMod3 m x ≠ 2 ↔ _
+    generalize hexMod3 m x = z
+    revert z c; decide
+  · rw [and_comm]
+    refine and_congr_right fun hy => ?_
+    subst hy
+    rw [matchPartner_symm_snd_eq_iff c (x, 0), hcol]
+    change toZ3 c - hexMod3 m x ≠ 1 ↔ _
+    generalize hexMod3 m x = z
+    revert z c; decide
 
 private theorem mem_vertEdgeSupport_iff (m n : ℕ) [NeZero m] [NeZero n] (c : Fin 3)
     (v : HexVert m n) :
     v ∈ vertEdgeSupport m n c ↔
       v.1 = 0 ∧ (if v.2.2 then toZ3 c + hexMod3 n v.2.1 ≠ 2
         else toZ3 c + hexMod3 n v.2.1 ≠ 1) := by
-  have hm3 : 3 ≤ 3 * m := by have := Nat.pos_of_ne_zero (NeZero.ne m); omega
-  have h1ne0 : (1 : ZMod (3 * m)) ≠ 0 := zmod_one_ne_zero hm3
-  rcases v with ⟨x, y, b⟩
-  cases b
-  · simp only [vertEdgeSupport, Finset.mem_biUnion, edgeVerts, Finset.mem_insert,
-      Finset.mem_singleton, Prod.mk.injEq, Bool.false_eq_true, and_false, or_false, and_true,
-      ↓reduceIte]
-    constructor
-    · rintro ⟨e, he, h1, h2⟩
-      have heq : e = (x, y) := Prod.ext h1.symm h2.symm
-      subst heq
-      exact (mem_vertEdges_iff m n c (x, y)).1 he
-    · intro h
-      exact ⟨(x, y), (mem_vertEdges_iff m n c (x, y)).2 h, rfl, rfl⟩
-  · simp only [vertEdgeSupport, Finset.mem_biUnion, edgeVerts, Finset.mem_insert,
-      Finset.mem_singleton, Prod.mk.injEq, Bool.true_eq_false, and_false, false_or, and_true,
-      ↓reduceIte]
-    have hiff : (∃ e ∈ vertEdges m n c, x = (matchPartner m n c e).1 ∧
-        y = (matchPartner m n c e).2) ↔ (matchPartner m n c).symm (x, y) ∈ vertEdges m n c := by
-      constructor
-      · rintro ⟨e, he, h1, h2⟩
-        have hmp : matchPartner m n c e = (x, y) := Prod.ext h1.symm h2.symm
-        rwa [← (Equiv.eq_symm_apply _).2 hmp]
-      · intro h
-        refine ⟨(matchPartner m n c).symm (x, y), h, ?_⟩
-        simp
-    rw [hiff]
-    simp only [vertEdges, Finset.mem_filter, Finset.mem_univ, true_and, Equiv.apply_symm_apply]
-    constructor
-    · rintro ⟨hinv, rfl⟩
-      refine ⟨rfl, ?_⟩
-      have hcol : toZ3 (hexColor m n (0, y)) = -hexMod3 n y := by
-        change hexMod3 m _ - hexMod3 n _ = _
-        simp
-      change (matchPartnerInv m n c (0, y)).1 = 0 at hinv
-      unfold matchPartnerInv at hinv
-      rcases fin3_cases (c - hexColor m n (0, y)) with hd | hd | hd
-      · have h0 : toZ3 c - (-hexMod3 n y) = 0 := hcol ▸ hd
-        intro heq
-        exact (by decide : (2 : ZMod 3) ≠ 0) (by linear_combination -heq + h0)
-      · have h1 : toZ3 c - (-hexMod3 n y) = 1 := hcol ▸ hd
-        intro heq
-        exact (by decide : (2 : ZMod 3) ≠ 1) (by linear_combination -heq + h1)
-      · simp only [hd, zero_add] at hinv
-        exact absurd hinv h1ne0
-    · rintro ⟨rfl, hy⟩
-      refine ⟨?_, rfl⟩
-      have hcol : toZ3 (hexColor m n (0, y)) = -hexMod3 n y := by
-        change hexMod3 m _ - hexMod3 n _ = _
-        simp
-      change (matchPartnerInv m n c (0, y)).1 = 0
-      unfold matchPartnerInv
-      rcases fin3_cases (c - hexColor m n (0, y)) with hd | hd | hd
-      · simp [hd]
-      · simp [hd]
-      · exfalso
-        apply hy
-        have h2 : toZ3 c - (-hexMod3 n y) = 2 := hcol ▸ hd
-        linear_combination h2
-
-/-- Color-sum identity along the horizontal zig-zag cycle: every vertex on `y = 0` belongs to
-exactly 2 of the 3 edge-color supports, so their binary indicators sum to `0`. -/
-private theorem horizEdgeSupport_colorIndicator_sum (m n : ℕ) [NeZero m] [NeZero n] :
-    colorIndicator (horizEdgeSupport m n 0) + colorIndicator (horizEdgeSupport m n 1) =
-      colorIndicator (horizEdgeSupport m n 2) := by
-  funext ⟨x, y, b⟩
-  simp only [Pi.add_apply, colorIndicator, mem_horizEdgeSupport_iff]
-  by_cases hy : y = 0
-  · subst hy
-    cases b <;>
-    · simp only [Bool.false_eq_true, ↓reduceIte, true_and]
-      generalize hexMod3 m x = z
-      revert z; decide
-  · simp [hy]
-
-/-- Color-sum identity along the vertical zig-zag cycle: every vertex on `x = 0` belongs to
-exactly 2 of the 3 edge-color supports, so their binary indicators sum to `0`. -/
-private theorem vertEdgeSupport_colorIndicator_sum (m n : ℕ) [NeZero m] [NeZero n] :
-    colorIndicator (vertEdgeSupport m n 0) + colorIndicator (vertEdgeSupport m n 1) =
-      colorIndicator (vertEdgeSupport m n 2) := by
-  funext ⟨x, y, b⟩
-  simp only [Pi.add_apply, colorIndicator, mem_vertEdgeSupport_iff]
-  by_cases hx : x = 0
-  · subst hx
-    cases b <;>
-    · simp only [Bool.false_eq_true, ↓reduceIte, true_and]
-      generalize hexMod3 n y = z
-      revert z; decide
-  · simp [hx]
-
-/-- Every hexagonal plaquette intersects `horizEdgeSupport m n c` in an even number of vertices. -/
-private theorem horizEdgeSupport_inter_hexFace_even (m n : ℕ) [NeZero m] [NeZero n]
-    (c : Fin 3) (p : HexFace m n) :
-    2 ∣ (horizEdgeSupport m n c ∩ hexFace m n p).card := by
-  by_cases hc : c = hexColor m n p
-  · subst hc
-    rcases p with ⟨a, b⟩
-    have hm3 : 3 ≤ 3 * m := by have := Nat.pos_of_ne_zero (NeZero.ne m); omega
-    have hn3 : 3 ≤ 3 * n := by have := Nat.pos_of_ne_zero (NeZero.ne n); omega
-    have ha : a - 1 ≠ a := zmod_sub_one_ne_self hm3 a
-    have hb1 : (1 : ZMod (3 * n)) ≠ 0 := zmod_one_ne_zero hn3
-    by_cases hb0 : b = 0
-    · subst hb0
-      have hcol : toZ3 (hexColor m n (a, 0)) = hexMod3 m a := by
-        change hexMod3 m _ - hexMod3 n _ = _
-        simp
-      have heq : horizEdgeSupport m n (hexColor m n (a, 0)) ∩ hexFace m n (a, 0) =
-          {(a, 0, false), (a - 1, 0, false)} := by
-        ext ⟨x, y, t⟩
-        simp only [Finset.mem_inter, mem_horizEdgeSupport_iff, hexFace, Finset.mem_insert,
-          Finset.mem_singleton, Prod.mk.injEq]
-        simp only [hcol]
-        have hneg1 : (-1 : ZMod (3 * n)) ≠ 0 := zmod_neg_one_ne_zero hn3
-        constructor
-        · rintro ⟨⟨rfl, hmod⟩, hmem⟩
-          rcases hmem with ⟨rfl, _, rfl⟩ | ⟨rfl, _, rfl⟩ | ⟨_, h0, _⟩ | ⟨_, h0, _⟩ |
-              ⟨rfl, _, rfl⟩ | ⟨_, h0, _⟩
-          · exact Or.inl ⟨rfl, rfl, rfl⟩
-          · exact Or.inr ⟨rfl, rfl, rfl⟩
-          · exact absurd (by simpa using h0.symm) hneg1
-          · exact absurd (by simpa using h0.symm) hneg1
-          · exfalso
-            simp only [↓reduceIte, map_sub, map_one] at hmod
-            exact hmod (by
-              have h3 : (3 : ZMod 3) = 0 := by decide
-              linear_combination -h3)
-          · exact absurd (by simpa using h0.symm) hneg1
-        · rintro (⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩)
-          · refine ⟨⟨rfl, ?_⟩, Or.inl ⟨rfl, rfl, rfl⟩⟩
-            simp only [Bool.false_eq_true, ↓reduceIte]
-            intro h; exact (by decide : (1 : ZMod 3) ≠ 0) (by linear_combination -h)
-          · refine ⟨⟨rfl, ?_⟩, Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)⟩
-            simp only [Bool.false_eq_true, ↓reduceIte, map_sub, map_one]
-            intro h; exact (by decide : (2 : ZMod 3) ≠ 0) (by linear_combination -h)
-      rw [heq, Finset.card_pair (by simp [ha.symm])]
-    · by_cases hbe1 : b = 1
-      · subst hbe1
-        have hcol : toZ3 (hexColor m n (a, 1)) = hexMod3 m a - 1 := by
-          change hexMod3 m _ - hexMod3 n _ = _
-          simp
-        have heq : horizEdgeSupport m n (hexColor m n (a, 1)) ∩ hexFace m n (a, 1) =
-            {(a - 1, 0, true), (a, 0, true)} := by
-          ext ⟨x, y, t⟩
-          simp only [Finset.mem_inter, mem_horizEdgeSupport_iff, hexFace, Finset.mem_insert,
-            Finset.mem_singleton, Prod.mk.injEq]
-          simp only [hcol, sub_self]
-          constructor
-          · rintro ⟨⟨rfl, hmod⟩, hmem⟩
-            rcases hmem with ⟨_, h0, _⟩ | ⟨_, h0, _⟩ | ⟨rfl, _, rfl⟩ | ⟨rfl, _, rfl⟩ |
-                ⟨_, h0, _⟩ | ⟨rfl, _, rfl⟩
-            · exact absurd h0.symm hb1
-            · exact absurd h0.symm hb1
-            · exfalso
-              simp only [Bool.false_eq_true, ↓reduceIte, sub_add_cancel] at hmod
-              exact hmod rfl
-            · exact Or.inl ⟨rfl, rfl, rfl⟩
-            · exact absurd h0.symm hb1
-            · exact Or.inr ⟨rfl, rfl, rfl⟩
-          · rintro (⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩)
-            · refine ⟨⟨rfl, ?_⟩, Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)))⟩
-              simp only [↓reduceIte, map_sub, map_one]
-              intro h; exact (by decide : (2 : ZMod 3) ≠ 0) (by linear_combination -h)
-            · refine ⟨⟨rfl, ?_⟩, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩))))⟩
-              simp only [↓reduceIte]
-              intro h; exact (by decide : (1 : ZMod 3) ≠ 0) (by linear_combination -h)
-        rw [heq, Finset.card_pair (by simp [ha])]
-      · have hemp : horizEdgeSupport m n (hexColor m n (a, b)) ∩ hexFace m n (a, b) = ∅ := by
-          rw [Finset.eq_empty_iff_forall_notMem]
-          intro ⟨x, y, t⟩ hv
-          simp only [Finset.mem_inter, mem_horizEdgeSupport_iff, hexFace, Finset.mem_insert,
-            Finset.mem_singleton, Prod.mk.injEq] at hv
-          rcases hv with ⟨⟨rfl, _⟩, hmem⟩
-          rcases hmem with ⟨_, h0, _⟩ | ⟨_, h0, _⟩ | ⟨_, h0, _⟩ | ⟨_, h0, _⟩ |
-              ⟨_, h0, _⟩ | ⟨_, h0, _⟩
-          · exact hb0 h0.symm
-          · exact hb0 h0.symm
-          · exact hbe1 (sub_eq_zero.1 h0.symm)
-          · exact hbe1 (sub_eq_zero.1 h0.symm)
-          · exact hb0 h0.symm
-          · exact hbe1 (sub_eq_zero.1 h0.symm)
-        rw [hemp, Finset.card_empty]
-        exact dvd_zero 2
-  · -- `c ≠ hexColor m n p`: every color-`c` edge intersects `hexFace m n p` in `0` or `2` vertices.
-    rw [horizEdgeSupport, Finset.biUnion_inter]
-    rw [Finset.card_biUnion]
-    · exact Finset.dvd_sum fun e _ => edgeVerts_inter_hexFace_even m n p hc e
-    · intro e₁ _ e₂ _ hne
-      exact (edgeVerts_disjoint m n c hne).mono Finset.inter_subset_left Finset.inter_subset_left
-
-/-- Every hexagonal plaquette intersects `vertEdgeSupport m n c` in an even number of vertices. -/
-private theorem vertEdgeSupport_inter_hexFace_even (m n : ℕ) [NeZero m] [NeZero n]
-    (c : Fin 3) (p : HexFace m n) :
-    2 ∣ (vertEdgeSupport m n c ∩ hexFace m n p).card := by
-  by_cases hc : c = hexColor m n p
-  · subst hc
-    rcases p with ⟨a, b⟩
-    have hm3 : 3 ≤ 3 * m := by have := Nat.pos_of_ne_zero (NeZero.ne m); omega
-    have hn3 : 3 ≤ 3 * n := by have := Nat.pos_of_ne_zero (NeZero.ne n); omega
-    have hb : b - 1 ≠ b := zmod_sub_one_ne_self hn3 b
-    have ha1 : (1 : ZMod (3 * m)) ≠ 0 := zmod_one_ne_zero hm3
-    by_cases ha0 : a = 0
-    · subst ha0
-      have hcol : toZ3 (hexColor m n (0, b)) = -hexMod3 n b := by
-        change hexMod3 m _ - hexMod3 n _ = _
-        simp
-      have heq : vertEdgeSupport m n (hexColor m n (0, b)) ∩ hexFace m n (0, b) =
-          {(0, b, false), (0, b - 1, false)} := by
-        ext ⟨x, y, t⟩
-        simp only [Finset.mem_inter, mem_vertEdgeSupport_iff, hexFace, Finset.mem_insert,
-          Finset.mem_singleton, Prod.mk.injEq]
-        simp only [hcol]
-        have hneg1 : (-1 : ZMod (3 * m)) ≠ 0 := zmod_neg_one_ne_zero hm3
-        constructor
-        · rintro ⟨⟨rfl, hmod⟩, hmem⟩
-          rcases hmem with ⟨_, rfl, rfl⟩ | ⟨h0, _, _⟩ | ⟨_, rfl, rfl⟩ | ⟨h0, _, _⟩ |
-              ⟨h0, _, _⟩ | ⟨_, rfl, rfl⟩
-          · exact Or.inl ⟨rfl, rfl, rfl⟩
-          · exact absurd (by simpa using h0.symm) hneg1
-          · exact Or.inr ⟨rfl, rfl, rfl⟩
-          · exact absurd (by simpa using h0.symm) hneg1
-          · exact absurd (by simpa using h0.symm) hneg1
-          · exfalso
-            simp only [↓reduceIte, map_sub, map_one] at hmod
-            exact hmod (by
-              have h3 : (3 : ZMod 3) = 0 := by decide
-              linear_combination -h3)
-        · rintro (⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩)
-          · refine ⟨⟨rfl, ?_⟩, Or.inl ⟨rfl, rfl, rfl⟩⟩
-            simp only [Bool.false_eq_true, ↓reduceIte, neg_add_cancel]
-            decide
-          · refine ⟨⟨rfl, ?_⟩, Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))⟩
-            simp only [Bool.false_eq_true, ↓reduceIte, map_sub, map_one]
-            intro h; exact (by decide : (-1 : ZMod 3) ≠ 1) (by linear_combination h)
-      rw [heq, Finset.card_pair (by simp [hb.symm])]
-    · by_cases hae1 : a = 1
-      · subst hae1
-        have hcol : toZ3 (hexColor m n (1, b)) = 1 - hexMod3 n b := by
-          change hexMod3 m _ - hexMod3 n _ = _
-          simp
-        have heq : vertEdgeSupport m n (hexColor m n (1, b)) ∩ hexFace m n (1, b) =
-            {(0, b - 1, true), (0, b, true)} := by
-          ext ⟨x, y, t⟩
-          simp only [Finset.mem_inter, mem_vertEdgeSupport_iff, hexFace, Finset.mem_insert,
-            Finset.mem_singleton, Prod.mk.injEq]
-          simp only [hcol, sub_self]
-          constructor
-          · rintro ⟨⟨rfl, hmod⟩, hmem⟩
-            rcases hmem with ⟨h0, _, _⟩ | ⟨_, rfl, rfl⟩ | ⟨h0, _, _⟩ | ⟨_, rfl, rfl⟩ |
-                ⟨_, rfl, rfl⟩ | ⟨h0, _, _⟩
-            · exact absurd h0.symm ha1
-            · exfalso
-              simp only [Bool.false_eq_true, ↓reduceIte, sub_add_cancel] at hmod
-              exact hmod rfl
-            · exact absurd h0.symm ha1
-            · exact Or.inl ⟨rfl, rfl, rfl⟩
-            · exact Or.inr ⟨rfl, rfl, rfl⟩
-            · exact absurd h0.symm ha1
-          · rintro (⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩)
-            · refine ⟨⟨rfl, ?_⟩, Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)))⟩
-              simp only [↓reduceIte, map_sub, map_one]
-              intro h; exact (by decide : (0 : ZMod 3) ≠ 2) (by linear_combination h)
-            · refine ⟨⟨rfl, ?_⟩, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))))⟩
-              simp only [↓reduceIte, sub_add_cancel]
-              decide
-        rw [heq, Finset.card_pair (by simp [hb])]
-      · have hemp : vertEdgeSupport m n (hexColor m n (a, b)) ∩ hexFace m n (a, b) = ∅ := by
-          rw [Finset.eq_empty_iff_forall_notMem]
-          intro ⟨x, y, t⟩ hv
-          simp only [Finset.mem_inter, mem_vertEdgeSupport_iff, hexFace, Finset.mem_insert,
-            Finset.mem_singleton, Prod.mk.injEq] at hv
-          rcases hv with ⟨⟨rfl, _⟩, hmem⟩
-          rcases hmem with ⟨h0, _, _⟩ | ⟨h0, _, _⟩ | ⟨h0, _, _⟩ | ⟨h0, _, _⟩ |
-              ⟨h0, _, _⟩ | ⟨h0, _, _⟩
-          · exact ha0 h0.symm
-          · exact hae1 (sub_eq_zero.1 h0.symm)
-          · exact ha0 h0.symm
-          · exact hae1 (sub_eq_zero.1 h0.symm)
-          · exact hae1 (sub_eq_zero.1 h0.symm)
-          · exact ha0 h0.symm
-        rw [hemp, Finset.card_empty]
-        exact dvd_zero 2
-  · rw [vertEdgeSupport, Finset.biUnion_inter]
-    rw [Finset.card_biUnion]
-    · exact Finset.dvd_sum fun e _ => edgeVerts_inter_hexFace_even m n p hc e
-    · intro e₁ _ e₂ _ hne
-      exact (edgeVerts_disjoint m n c hne).mono Finset.inter_subset_left Finset.inter_subset_left
+  obtain ⟨x, y, b⟩ := v
+  have hcol : hexColor m n (0, y) = (-hexMod3 n y : ZMod 3) := by
+    change (hexMod3 m 0 - hexMod3 n y : ZMod 3) = _
+    simp
+  rw [vertEdgeSupport, mem_biUnion_edgeVerts]
+  cases b <;> simp only [vertEdges, Finset.mem_filter, Finset.mem_univ, true_and, ↓reduceIte,
+    Equiv.apply_symm_apply, Bool.false_eq_true]
+  · refine and_congr_right fun hx => ?_
+    subst hx
+    rw [matchPartner_fst_eq_iff c (0, y), hcol]
+    generalize hexMod3 n y = z
+    revert z c; decide
+  · rw [and_comm]
+    refine and_congr_right fun hx => ?_
+    subst hx
+    rw [matchPartner_symm_fst_eq_iff c (0, y), hcol]
+    generalize hexMod3 n y = z
+    revert z c; decide
 
 /-- The Pauli type (`0 = X, 1 = Y, 2 = Z`) of the 6-round honeycomb logical string orbit at
 step `t : Fin 6`: `(Z, Y, Y, X, X, Z)`. -/
@@ -2459,6 +2032,170 @@ def logOrbitColor (t : Fin 6) : Fin 3 :=
 /-- The active measurement round `t mod 3` at Floquet step `t : Fin 6`. -/
 def stepRound (t : Fin 6) : Fin 3 :=
   roundColor t.val
+
+/-! #### Logical strings of an arbitrary cycle
+
+Let `E c` be the color-`c` edges of a cycle of the honeycomb lattice, and let `S c` be the set of
+vertices they cover. A vertex of the cycle has two of its edges in it, so `S 0`, `S 1` and `S 2`
+sum to zero modulo two (`IsCycle`). The evolution of the logical strings uses only this. -/
+
+section Cycle
+
+variable {m n : ℕ} [NeZero m] [NeZero n]
+
+/-- Every vertex is covered by an even number of the three color classes of `E`. -/
+private def IsCycle (E : Fin 3 → Finset (HexFace m n)) : Prop :=
+  ∀ c, colorIndicator ((E c).biUnion (edgeVerts m n c)) +
+    colorIndicator ((E (c + 1)).biUnion (edgeVerts m n (c + 1))) =
+      colorIndicator ((E (c + 2)).biUnion (edgeVerts m n (c + 2)))
+
+/-- The logical string of the cycle `E` at step `t`. -/
+private def cycleLog (E : Fin 3 → Finset (HexFace m n)) (t : Fin 6) : Pauli (HexVert m n) :=
+  pauliOn (logOrbitPauli t) ((E (logOrbitColor t)).biUnion (edgeVerts m n (logOrbitColor t)))
+
+/-- The product of the round-`t` edge checks on the cycle `E`. -/
+private def cycleUpdate (E : Fin 3 → Finset (HexFace m n)) (t : Fin 6) (s : HexFace m n → F2) :
+    Pauli (HexVert m n) :=
+  (E (stepRound t)).noncommProd (fun e => Pauli.signed (s e) (edgeCheck m n (stepRound t) e))
+    (Pauli.setPairwise_commute (fun e₁ e₂ =>
+      (GenPauli.commute_congr (Pauli.toSymp_signed _ _).symm
+        (Pauli.toSymp_signed _ _).symm).1
+        (commute_edgeCheck_same_round m n (stepRound t) e₁ e₂)) _)
+
+variable {E : Fin 3 → Finset (HexFace m n)}
+
+/-- A plaquette meets each color class of a cycle in an even number of vertices. For a color other
+than that of the plaquette this holds edge by edge, and the third class is the sum of the other
+two. -/
+private theorem IsCycle.inter_hexFace_even (hE : IsCycle E) (c : Fin 3) (p : HexFace m n) :
+    2 ∣ ((E c).biUnion (edgeVerts m n c) ∩ hexFace m n p).card := by
+  have h : ∀ r, r ≠ hexColor m n p →
+      colorIndicator ((E r).biUnion (edgeVerts m n r)) ⬝ᵥ colorIndicator (hexFace m n p) = 0 := by
+    intro r hr
+    rw [dotProduct_colorIndicator_eq_zero_iff, Finset.biUnion_inter,
+      Finset.card_biUnion fun e₁ _ e₂ _ hne =>
+        (edgeVerts_disjoint m n r hne).mono Finset.inter_subset_left Finset.inter_subset_left]
+    exact Finset.dvd_sum fun e _ => edgeVerts_inter_hexFace_even m n p hr e
+  rw [← dotProduct_colorIndicator_eq_zero_iff]
+  by_cases hc : c = hexColor m n p
+  · have hF : ∀ c : Fin 3, c + 1 + 2 = c ∧ c + 1 ≠ c ∧ c + 1 + 1 ≠ c := by decide
+    obtain ⟨h0, h1, h2⟩ := hF c
+    have h3 := hE (c + 1)
+    rw [h0] at h3
+    rw [← h3, add_dotProduct, h _ (hc ▸ h1), h _ (hc ▸ h2), add_zero]
+  · exact h c hc
+
+private theorem toSymp_cycleUpdate (t : Fin 6) (s : HexFace m n → F2) :
+    (cycleUpdate E t s).toSymp =
+      sympOn (stepRound t) ((E (stepRound t)).biUnion (edgeVerts m n (stepRound t))) := by
+  rw [cycleUpdate, noncommProd_signed _ s _ (commute_edgeCheck_same_round m n _),
+    Pauli.toSymp_signed, ← toSymp_pauliOn,
+    pauliOn_biUnion_of_pairwiseDisjoint _ _ _ (edgeVerts_pairwiseDisjoint m n _ _)]
+  rfl
+
+private theorem cycleUpdate_mem (t : Fin 6) (s : HexFace m n → F2)
+    (hs : ∑ e : HexFace m n, s e = ((m * n : ℕ) : F2)) :
+    cycleUpdate E t s ∈ isgWithOutcome m n (stepRound t) s hs :=
+  noncommProd_mem_subgroup _ _ _ _ fun e _ =>
+    signed_edgeCheck_mem_isgWithOutcome m n (stepRound t) s hs e
+
+/-- One round of measurements changes either the Pauli type of the string, on the same edges, or
+the color of its edges, with the same Pauli type. -/
+private theorem IsCycle.step (hE : IsCycle E) (t : Fin 6) (s : HexFace m n → F2) :
+    (cycleLog E t).toSymp + (cycleUpdate E t s).toSymp = (cycleLog E (t + 1)).toSymp := by
+  rw [cycleLog, cycleLog, toSymp_pauliOn, toSymp_pauliOn, toSymp_cycleUpdate]
+  fin_cases t
+  · exact sympOn_add_sympOn_succ 1 _
+  · exact sympOn_add_colorIndicator 1 (hE 0)
+  · exact sympOn_add_sympOn_succ 0 _
+  · exact sympOn_add_colorIndicator 0 (hE 2)
+  · exact sympOn_add_sympOn_succ 2 _
+  · exact sympOn_add_colorIndicator 2 (hE 1)
+
+private theorem IsCycle.three_steps (hE : IsCycle E) (t : Fin 6) (s₀ s₁ s₂ : HexFace m n → F2) :
+    (cycleLog E t * cycleUpdate E t s₀ * cycleUpdate E (t + 1) s₁ *
+      cycleUpdate E (t + 2) s₂).toSymp = (cycleLog E (t + 3)).toSymp := by
+  have h1 := hE.step (t + 1) s₁
+  have h2 := hE.step (t + 2) s₂
+  rw [show t + 1 + 1 = t + 2 by rw [add_assoc]; rfl] at h1
+  rw [show t + 2 + 1 = t + 3 by rw [add_assoc]; rfl] at h2
+  rw [GenPauli.toSymp_mul, GenPauli.toSymp_mul, GenPauli.toSymp_mul, hE.step, h1, h2]
+
+private theorem IsCycle.six_steps (hE : IsCycle E) (t : Fin 6)
+    (s₀ s₁ s₂ s₃ s₄ s₅ : HexFace m n → F2) :
+    (cycleLog E t * cycleUpdate E t s₀ * cycleUpdate E (t + 1) s₁ * cycleUpdate E (t + 2) s₂ *
+      cycleUpdate E (t + 3) s₃ * cycleUpdate E (t + 4) s₄ * cycleUpdate E (t + 5) s₅).toSymp =
+        (cycleLog E t).toSymp := by
+  have h1 := hE.three_steps t s₀ s₁ s₂
+  have h2 := hE.three_steps (t + 3) s₃ s₄ s₅
+  rw [show t + 3 + 1 = t + 4 by rw [add_assoc]; rfl, show t + 3 + 2 = t + 5 by rw [add_assoc]; rfl,
+    show t + 3 + 3 = t by rw [add_assoc]; exact add_zero t] at h2
+  simp only [GenPauli.toSymp_mul] at h1 h2 ⊢
+  rw [h1, h2]
+
+/-- The strings at steps `t` and `t + 3` differ by the product of all edge checks on the cycle. -/
+private theorem IsCycle.add_shift3 (hE : IsCycle E) (t : Fin 6) :
+    (cycleLog E t).toSymp + (cycleLog E (t + 3)).toSymp =
+      Symp.mk (colorIndicator ((E 2).biUnion (edgeVerts m n 2)))
+        (colorIndicator ((E 0).biUnion (edgeVerts m n 0))) := by
+  have h0 := hE 0
+  have h1 := hE 1
+  simp only [zero_add, show (1 : Fin 3) + 1 = 2 by decide, show (1 : Fin 3) + 2 = 0 by decide]
+    at h0 h1
+  rw [cycleLog, cycleLog, toSymp_pauliOn, toSymp_pauliOn]
+  fin_cases t <;> apply Symp.ext_xz <;>
+    simp [logOrbitPauli, logOrbitColor, sympOn, h0, h1, add_comm]
+
+private theorem IsCycle.mem_normalizer (hE : IsCycle E) (t : Fin 6) :
+    cycleLog E t ∈ (isg m n (stepRound t)).normalizer := by
+  rw [isg, ← (isgWithOutcome_isGeneratedBy m n (stepRound t) _ _).syndrome_eq_zero_iff,
+    Pauli.syndrome_eq_zero_iff]
+  rintro (p | e)
+  · change Commute (plaquetteOp m n p) (cycleLog E t)
+    rw [Pauli.commute_iff, toSymp_plaquetteOp, cycleLog, ← toSymp_pauliOn, ← Pauli.commute_iff,
+      commute_pauliOn_iff, Finset.inter_comm]
+    exact Or.inr (hE.inter_hexFace_even _ p)
+  · change Commute (Pauli.signed _ (edgeCheck m n (stepRound t) e)) (cycleLog E t)
+    rw [GenPauli.commute_congr (Pauli.toSymp_signed _ _) rfl, edgeCheck, cycleLog,
+      commute_pauliOn_iff]
+    have hcase : stepRound t = logOrbitPauli t ∨ stepRound t = logOrbitColor t := by
+      revert t; decide
+    refine hcase.imp_right fun h => ?_
+    rw [h, Finset.inter_biUnion, Finset.card_biUnion fun e₁ _ e₂ _ hne =>
+      (edgeVerts_disjoint m n _ hne).mono Finset.inter_subset_right Finset.inter_subset_right]
+    refine Finset.dvd_sum fun e' _ => ?_
+    by_cases he : e = e'
+    · rw [he, Finset.inter_self, edgeVerts_card]
+    · rw [Finset.disjoint_iff_inter_eq_empty.1 (edgeVerts_disjoint m n _ he), Finset.card_empty]
+      exact dvd_zero 2
+
+end Cycle
+
+private theorem horizEdges_isCycle (m n : ℕ) [NeZero m] [NeZero n] : IsCycle (horizEdges m n) := by
+  intro c
+  funext ⟨x, y, b⟩
+  change colorIndicator (horizEdgeSupport m n c) _ + colorIndicator (horizEdgeSupport m n _) _ =
+    colorIndicator (horizEdgeSupport m n _) _
+  simp only [colorIndicator, mem_horizEdgeSupport_iff]
+  by_cases hy : y = 0
+  · simp only [hy, true_and]
+    generalize hexMod3 m x = z
+    revert z b c; decide
+  · simp [hy]
+
+private theorem vertEdges_isCycle (m n : ℕ) [NeZero m] [NeZero n] : IsCycle (vertEdges m n) := by
+  intro c
+  funext ⟨x, y, b⟩
+  change colorIndicator (vertEdgeSupport m n c) _ + colorIndicator (vertEdgeSupport m n _) _ =
+    colorIndicator (vertEdgeSupport m n _) _
+  simp only [colorIndicator, mem_vertEdgeSupport_iff]
+  by_cases hx : x = 0
+  · simp only [hx, true_and]
+    generalize hexMod3 n y = z
+    revert z b c; decide
+  · simp [hx]
+
+/-! #### The horizontal and vertical strings -/
 
 /-- The **6-round horizontal logical string orbit** `horizLog m n t` along the horizontal cycle
 `y = 0`: `t = 0` is the electric string `e_H` (`Z` on Red edges), `t = 3` is the magnetic string
@@ -2518,32 +2255,13 @@ def vertStepUpdate (m n : ℕ) [NeZero m] [NeZero n] (t : Fin 6) (s : HexFace m 
 theorem horizStepUpdate_mem_isgWithOutcome (m n : ℕ) [NeZero m] [NeZero n] (t : Fin 6)
     (s : HexFace m n → F2) (hs : ∑ e : HexFace m n, s e = ((m * n : ℕ) : F2)) :
     horizStepUpdate m n t s ∈ isgWithOutcome m n (stepRound t) s hs :=
-  noncommProd_mem_subgroup _ _ _ _ fun e _ =>
-    signed_edgeCheck_mem_isgWithOutcome m n (stepRound t) s hs e
-
-theorem vertStepUpdate_mem_isgWithOutcome (m n : ℕ) [NeZero m] [NeZero n] (t : Fin 6)
-    (s : HexFace m n → F2) (hs : ∑ e : HexFace m n, s e = ((m * n : ℕ) : F2)) :
-    vertStepUpdate m n t s ∈ isgWithOutcome m n (stepRound t) s hs :=
-  noncommProd_mem_subgroup _ _ _ _ fun e _ =>
-    signed_edgeCheck_mem_isgWithOutcome m n (stepRound t) s hs e
+  cycleUpdate_mem t s hs
 
 theorem toSymp_horizStepUpdate (m n : ℕ) [NeZero m] [NeZero n] (t : Fin 6)
     (s : HexFace m n → F2) :
     (horizStepUpdate m n t s).toSymp =
-      sympOn (stepRound t) (horizEdgeSupport m n (stepRound t)) := by
-  rw [horizStepUpdate, noncommProd_signed _ s _ (commute_edgeCheck_same_round m n _),
-    Pauli.toSymp_signed, ← toSymp_pauliOn, horizEdgeSupport,
-    pauliOn_biUnion_of_pairwiseDisjoint _ _ _ (edgeVerts_pairwiseDisjoint m n _ _)]
-  rfl
-
-theorem toSymp_vertStepUpdate (m n : ℕ) [NeZero m] [NeZero n] (t : Fin 6)
-    (s : HexFace m n → F2) :
-    (vertStepUpdate m n t s).toSymp =
-      sympOn (stepRound t) (vertEdgeSupport m n (stepRound t)) := by
-  rw [vertStepUpdate, noncommProd_signed _ s _ (commute_edgeCheck_same_round m n _),
-    Pauli.toSymp_signed, ← toSymp_pauliOn, vertEdgeSupport,
-    pauliOn_biUnion_of_pairwiseDisjoint _ _ _ (edgeVerts_pairwiseDisjoint m n _ _)]
-  rfl
+      sympOn (stepRound t) (horizEdgeSupport m n (stepRound t)) :=
+  toSymp_cycleUpdate t s
 
 /-- **One-round horizontal logical transport**: multiplying `horizLog m n t` by the
 round-`(t mod 3)` stabilizer `horizStepUpdate m n t s` yields `horizLog m n (t + 1)` up to a
@@ -2551,151 +2269,39 @@ phase. -/
 theorem horizLog_step_transition (m n : ℕ) [NeZero m] [NeZero n] (t : Fin 6)
     (s : HexFace m n → F2) :
     (horizLog m n t * horizStepUpdate m n t s).toSymp = (horizLog m n (t + 1)).toSymp := by
-  have hsum := horizEdgeSupport_colorIndicator_sum m n
-  have h01 : colorIndicator (horizEdgeSupport m n 0) + colorIndicator (horizEdgeSupport m n 1) =
-      colorIndicator (horizEdgeSupport m n 2) := hsum
-  have h20 : colorIndicator (horizEdgeSupport m n 2) + colorIndicator (horizEdgeSupport m n 0) =
-      colorIndicator (horizEdgeSupport m n 1) := by
-    rw [← h01, add_comm (colorIndicator (horizEdgeSupport m n 0)), add_assoc, F2.vec_add_self,
-      add_zero]
-  have h12 : colorIndicator (horizEdgeSupport m n 1) + colorIndicator (horizEdgeSupport m n 2) =
-      colorIndicator (horizEdgeSupport m n 0) := by
-    rw [← h01, add_comm (colorIndicator (horizEdgeSupport m n 0)), ← add_assoc, F2.vec_add_self,
-      zero_add]
-  rw [GenPauli.toSymp_mul, horizLog, horizLog, toSymp_pauliOn, toSymp_pauliOn,
-    toSymp_horizStepUpdate]
-  fin_cases t
-  · change sympOn 2 (horizEdgeSupport m n 0) + sympOn 0 (horizEdgeSupport m n 0) =
-      sympOn 1 (horizEdgeSupport m n 0)
-    exact sympOn_add_sympOn_succ 1 _
-  · change sympOn 1 (horizEdgeSupport m n 0) + sympOn 1 (horizEdgeSupport m n 1) =
-      sympOn 1 (horizEdgeSupport m n 2)
-    exact sympOn_add_colorIndicator 1 h01
-  · change sympOn 1 (horizEdgeSupport m n 2) + sympOn 2 (horizEdgeSupport m n 2) =
-      sympOn 0 (horizEdgeSupport m n 2)
-    exact sympOn_add_sympOn_succ 0 _
-  · change sympOn 0 (horizEdgeSupport m n 2) + sympOn 0 (horizEdgeSupport m n 0) =
-      sympOn 0 (horizEdgeSupport m n 1)
-    exact sympOn_add_colorIndicator 0 h20
-  · change sympOn 0 (horizEdgeSupport m n 1) + sympOn 1 (horizEdgeSupport m n 1) =
-      sympOn 2 (horizEdgeSupport m n 1)
-    exact sympOn_add_sympOn_succ 2 _
-  · change sympOn 2 (horizEdgeSupport m n 1) + sympOn 2 (horizEdgeSupport m n 2) =
-      sympOn 2 (horizEdgeSupport m n 0)
-    exact sympOn_add_colorIndicator 2 h12
+  rw [GenPauli.toSymp_mul]
+  exact (horizEdges_isCycle m n).step t s
+
+/-- At every step `t : Fin 6`, `horizLog m n t` commutes with all plaquettes and all active
+round-`(stepRound t)` edge checks, hence lies in `(isg m n (stepRound t)).normalizer` (and also
+in `(isg m n (stepRound (t - 1))).normalizer`). -/
+theorem horizLog_mem_normalizer (m n : ℕ) [NeZero m] [NeZero n] (t : Fin 6) :
+    horizLog m n t ∈ (isg m n (stepRound t)).normalizer :=
+  (horizEdges_isCycle m n).mem_normalizer t
+
+theorem vertStepUpdate_mem_isgWithOutcome (m n : ℕ) [NeZero m] [NeZero n] (t : Fin 6)
+    (s : HexFace m n → F2) (hs : ∑ e : HexFace m n, s e = ((m * n : ℕ) : F2)) :
+    vertStepUpdate m n t s ∈ isgWithOutcome m n (stepRound t) s hs :=
+  cycleUpdate_mem t s hs
+
+theorem toSymp_vertStepUpdate (m n : ℕ) [NeZero m] [NeZero n] (t : Fin 6)
+    (s : HexFace m n → F2) :
+    (vertStepUpdate m n t s).toSymp =
+      sympOn (stepRound t) (vertEdgeSupport m n (stepRound t)) :=
+  toSymp_cycleUpdate t s
 
 /-- **One-round vertical logical transport**: multiplying `vertLog m n t` by the round-`(t mod 3)`
 stabilizer `vertStepUpdate m n t s` yields `vertLog m n (t + 1)` up to a phase. -/
 theorem vertLog_step_transition (m n : ℕ) [NeZero m] [NeZero n] (t : Fin 6)
     (s : HexFace m n → F2) :
     (vertLog m n t * vertStepUpdate m n t s).toSymp = (vertLog m n (t + 1)).toSymp := by
-  have hsum := vertEdgeSupport_colorIndicator_sum m n
-  have h01 : colorIndicator (vertEdgeSupport m n 0) + colorIndicator (vertEdgeSupport m n 1) =
-      colorIndicator (vertEdgeSupport m n 2) := hsum
-  have h20 : colorIndicator (vertEdgeSupport m n 2) + colorIndicator (vertEdgeSupport m n 0) =
-      colorIndicator (vertEdgeSupport m n 1) := by
-    rw [← h01, add_comm (colorIndicator (vertEdgeSupport m n 0)), add_assoc, F2.vec_add_self,
-      add_zero]
-  have h12 : colorIndicator (vertEdgeSupport m n 1) + colorIndicator (vertEdgeSupport m n 2) =
-      colorIndicator (vertEdgeSupport m n 0) := by
-    rw [← h01, add_comm (colorIndicator (vertEdgeSupport m n 0)), ← add_assoc, F2.vec_add_self,
-      zero_add]
-  rw [GenPauli.toSymp_mul, vertLog, vertLog, toSymp_pauliOn, toSymp_pauliOn, toSymp_vertStepUpdate]
-  fin_cases t
-  · change sympOn 2 (vertEdgeSupport m n 0) + sympOn 0 (vertEdgeSupport m n 0) =
-      sympOn 1 (vertEdgeSupport m n 0)
-    exact sympOn_add_sympOn_succ 1 _
-  · change sympOn 1 (vertEdgeSupport m n 0) + sympOn 1 (vertEdgeSupport m n 1) =
-      sympOn 1 (vertEdgeSupport m n 2)
-    exact sympOn_add_colorIndicator 1 h01
-  · change sympOn 1 (vertEdgeSupport m n 2) + sympOn 2 (vertEdgeSupport m n 2) =
-      sympOn 0 (vertEdgeSupport m n 2)
-    exact sympOn_add_sympOn_succ 0 _
-  · change sympOn 0 (vertEdgeSupport m n 2) + sympOn 0 (vertEdgeSupport m n 0) =
-      sympOn 0 (vertEdgeSupport m n 1)
-    exact sympOn_add_colorIndicator 0 h20
-  · change sympOn 0 (vertEdgeSupport m n 1) + sympOn 1 (vertEdgeSupport m n 1) =
-      sympOn 2 (vertEdgeSupport m n 1)
-    exact sympOn_add_sympOn_succ 2 _
-  · change sympOn 2 (vertEdgeSupport m n 1) + sympOn 2 (vertEdgeSupport m n 2) =
-      sympOn 2 (vertEdgeSupport m n 0)
-    exact sympOn_add_colorIndicator 2 h12
-
-/-- At every step `t : Fin 6`, `horizLog m n t` commutes with all plaquettes and all active
-round-`(stepRound t)` edge checks, hence lies in `(isg m n (stepRound t)).normalizer` (and also
-in `(isg m n (stepRound (t - 1))).normalizer`). -/
-theorem horizLog_mem_normalizer (m n : ℕ) [NeZero m] [NeZero n] (t : Fin 6) :
-    horizLog m n t ∈ (isg m n (stepRound t)).normalizer := by
-  rw [isg, ← (isgWithOutcome_isGeneratedBy m n (stepRound t) _ _).syndrome_eq_zero_iff,
-    Pauli.syndrome_eq_zero_iff]
-  intro i
-  cases i with
-  | inl p =>
-    change Commute (plaquetteOp m n p) (horizLog m n t)
-    rw [Pauli.commute_iff, toSymp_plaquetteOp, horizLog, toSymp_pauliOn, form_sympOn]
-    by_cases h : hexColor m n p = logOrbitPauli t
-    · simp [h]
-    · simp only [h, ↓reduceIte, ZMod.natCast_eq_zero_iff]
-      rw [Finset.inter_comm]
-      exact horizEdgeSupport_inter_hexFace_even m n (logOrbitColor t) p
-  | inr e =>
-    change Commute (Pauli.signed _ (edgeCheck m n (stepRound t) e)) (horizLog m n t)
-    rw [GenPauli.commute_congr (Pauli.toSymp_signed _ _) rfl, edgeCheck, horizLog,
-      commute_pauliOn_iff]
-    have hcase : stepRound t = logOrbitPauli t ∨ stepRound t = logOrbitColor t := by
-      fin_cases t <;> decide
-    rcases hcase with h | h
-    · exact Or.inl h
-    · right
-      rw [h]
-      by_cases he : e ∈ horizEdges m n (logOrbitColor t)
-      · have hsub : edgeVerts m n (logOrbitColor t) e ⊆ horizEdgeSupport m n (logOrbitColor t) :=
-          Finset.subset_biUnion_of_mem _ he
-        rw [Finset.inter_eq_left.2 hsub, edgeVerts_card]
-      · have hdisj : Disjoint (edgeVerts m n (logOrbitColor t) e)
-            (horizEdgeSupport m n (logOrbitColor t)) := by
-          rw [horizEdgeSupport, Finset.disjoint_biUnion_right]
-          intro e' he'
-          exact edgeVerts_disjoint m n _ (fun h' => he (h' ▸ he'))
-        rw [Finset.disjoint_iff_inter_eq_empty.1 hdisj, Finset.card_empty]
-        exact dvd_zero 2
+  rw [GenPauli.toSymp_mul]
+  exact (vertEdges_isCycle m n).step t s
 
 /-- At every step `t : Fin 6`, `vertLog m n t` lies in `(isg m n (stepRound t)).normalizer`. -/
 theorem vertLog_mem_normalizer (m n : ℕ) [NeZero m] [NeZero n] (t : Fin 6) :
-    vertLog m n t ∈ (isg m n (stepRound t)).normalizer := by
-  rw [isg, ← (isgWithOutcome_isGeneratedBy m n (stepRound t) _ _).syndrome_eq_zero_iff,
-    Pauli.syndrome_eq_zero_iff]
-  intro i
-  cases i with
-  | inl p =>
-    change Commute (plaquetteOp m n p) (vertLog m n t)
-    rw [Pauli.commute_iff, toSymp_plaquetteOp, vertLog, toSymp_pauliOn, form_sympOn]
-    by_cases h : hexColor m n p = logOrbitPauli t
-    · simp [h]
-    · simp only [h, ↓reduceIte, ZMod.natCast_eq_zero_iff]
-      rw [Finset.inter_comm]
-      exact vertEdgeSupport_inter_hexFace_even m n (logOrbitColor t) p
-  | inr e =>
-    change Commute (Pauli.signed _ (edgeCheck m n (stepRound t) e)) (vertLog m n t)
-    rw [GenPauli.commute_congr (Pauli.toSymp_signed _ _) rfl, edgeCheck, vertLog,
-      commute_pauliOn_iff]
-    have hcase : stepRound t = logOrbitPauli t ∨ stepRound t = logOrbitColor t := by
-      fin_cases t <;> decide
-    rcases hcase with h | h
-    · exact Or.inl h
-    · right
-      rw [h]
-      by_cases he : e ∈ vertEdges m n (logOrbitColor t)
-      · have hsub : edgeVerts m n (logOrbitColor t) e ⊆ vertEdgeSupport m n (logOrbitColor t) :=
-          Finset.subset_biUnion_of_mem _ he
-        rw [Finset.inter_eq_left.2 hsub, edgeVerts_card]
-      · have hdisj : Disjoint (edgeVerts m n (logOrbitColor t) e)
-            (vertEdgeSupport m n (logOrbitColor t)) := by
-          rw [vertEdgeSupport, Finset.disjoint_biUnion_right]
-          intro e' he'
-          exact edgeVerts_disjoint m n _ (fun h' => he (h' ▸ he'))
-        rw [Finset.disjoint_iff_inter_eq_empty.1 hdisj, Finset.card_empty]
-        exact dvd_zero 2
+    vertLog m n t ∈ (isg m n (stepRound t)).normalizer :=
+  (vertEdges_isCycle m n).mem_normalizer t
 
 theorem stepRound_add_three (t : Fin 6) : stepRound (t + 3) = stepRound t := by
   fin_cases t <;> decide
@@ -2714,103 +2320,92 @@ theorem vertLog_shift3_mem_normalizer (m n : ℕ) [NeZero m] [NeZero n] (t : Fin
 
 private theorem horizEdgeSupport_0_inter_2_even (m n : ℕ) [NeZero m] [NeZero n] :
     2 ∣ (horizEdgeSupport m n 0 ∩ horizEdgeSupport m n 2).card := by
-  let S := horizEdgeSupport m n 0 ∩ horizEdgeSupport m n 2
-  let SF := S.filter fun v => !v.2.2
-  let ST := S.filter fun v => v.2.2
-  have hcard : S.card = SF.card + ST.card := by
-    have := Finset.card_filter_add_card_filter_not (s := S) (p := fun v => v.2.2)
-    have hneg : S.filter (fun v => ¬ v.2.2) = SF := by
-      ext v; simp [SF]
-    rw [hneg] at this
-    change ST.card + SF.card = S.card at this
-    omega
-  have hbij : SF.card = ST.card := by
-    refine Finset.card_bij (fun v _ => (v.1 + 1, v.2.1, true)) ?_ ?_ ?_
-    · intro ⟨x, y, b⟩ hv
-      simp only [SF, ST, S, Finset.mem_filter, Finset.mem_inter, mem_horizEdgeSupport_iff,
-        Bool.not_eq_true'] at hv ⊢
-      rcases hv with ⟨⟨⟨rfl, h0⟩, ⟨_, h2⟩⟩, rfl⟩
-      simp only [Bool.false_eq_true, ↓reduceIte] at h0 h2
-      have hx2 : hexMod3 m x = 2 := by
-        generalize hexMod3 m x = z at h0 h2; revert z h0 h2; decide
-      refine ⟨⟨⟨rfl, ?_⟩, ⟨rfl, ?_⟩⟩, trivial⟩ <;>
-        simp only [↓reduceIte, map_add, map_one, ne_eq, hx2] <;> decide
-    · intro ⟨x₁, y₁, b₁⟩ h₁ ⟨x₂, y₂, b₂⟩ h₂ heq
-      simp only [SF, Finset.mem_filter, Bool.not_eq_true'] at h₁ h₂
-      simp only [Prod.mk.injEq] at heq
-      rw [h₁.2, h₂.2]
-      exact Prod.ext (add_right_cancel heq.1) (Prod.ext heq.2.1 rfl)
-    · intro ⟨x, y, b⟩ hv
-      simp only [ST, S, Finset.mem_filter, Finset.mem_inter, mem_horizEdgeSupport_iff] at hv
-      rcases hv with ⟨⟨⟨rfl, h0⟩, ⟨_, h2⟩⟩, rfl⟩
-      simp only [↓reduceIte] at h0 h2
-      have hx0 : hexMod3 m x = 0 := by
-        generalize hexMod3 m x = z at h0 h2; revert z h0 h2; decide
-      refine ⟨(x - 1, 0, false), ?_, by simp⟩
-      simp only [SF, S, Finset.mem_filter, Finset.mem_inter, mem_horizEdgeSupport_iff,
-        Bool.not_eq_true', Bool.false_eq_true, ↓reduceIte, map_sub, map_one, hx0]
-      exact ⟨⟨⟨trivial, by decide⟩, ⟨trivial, by decide⟩⟩, trivial⟩
-  rw [hcard, hbij, ← two_mul]
-  exact dvd_mul_right 2 _
+  -- the intersection consists of the pairs `(x, 0, false)`, `(x + 1, 0, true)` with `x ≡ 2 mod 3`
+  have h : (horizEdgeSupport m n 0 ∩ horizEdgeSupport m n 2).card =
+      ((univ.filter fun x => hexMod3 m x = 2) ×ˢ (univ : Finset Bool)).card := by
+    refine Finset.card_nbij' (fun v => (if v.2.2 then v.1 - 1 else v.1, v.2.2))
+      (fun q => (if q.2 then q.1 + 1 else q.1, 0, q.2)) ?_ ?_ ?_ ?_
+    · rintro ⟨x, y, b⟩ hv
+      simp only [Finset.coe_inter, Set.mem_inter_iff, Finset.mem_coe, mem_horizEdgeSupport_iff]
+        at hv
+      obtain ⟨⟨-, h0⟩, -, h2⟩ := hv
+      cases b <;> simp only [Bool.false_eq_true, ↓reduceIte, Finset.coe_product, Set.mem_prod,
+        Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, and_true, map_sub,
+        map_one] at h0 h2 ⊢ <;>
+      · generalize hexMod3 m x = z at h0 h2 ⊢
+        revert z; decide
+    · rintro ⟨x, b⟩ hx
+      have hz : hexMod3 m x = 2 := by simpa using hx
+      rw [Finset.mem_coe, Finset.mem_inter, mem_horizEdgeSupport_iff, mem_horizEdgeSupport_iff]
+      cases b <;> simp only [Bool.false_eq_true, ↓reduceIte, map_add, map_one, hz] <;> decide
+    · rintro ⟨x, y, b⟩ hv
+      have hy : y = 0 := ((mem_horizEdgeSupport_iff m n 0 _).1 (Finset.mem_inter.1 hv).1).1
+      cases b <;> simp [hy]
+    · rintro ⟨x, b⟩ -
+      cases b <;> simp
+  rw [h, Finset.card_product]
+  exact Dvd.intro_left _ rfl
 
 private theorem vertEdgeSupport_0_inter_2_even (m n : ℕ) [NeZero m] [NeZero n] :
     2 ∣ (vertEdgeSupport m n 0 ∩ vertEdgeSupport m n 2).card := by
-  let S := vertEdgeSupport m n 0 ∩ vertEdgeSupport m n 2
-  let SF := S.filter fun v => !v.2.2
-  let ST := S.filter fun v => v.2.2
-  have hcard : S.card = SF.card + ST.card := by
-    have := Finset.card_filter_add_card_filter_not (s := S) (p := fun v => v.2.2)
-    have hneg : S.filter (fun v => ¬ v.2.2) = SF := by
-      ext v; simp [SF]
-    rw [hneg] at this
-    change ST.card + SF.card = S.card at this
-    omega
-  have hbij : SF.card = ST.card := by
-    refine Finset.card_bij (fun v _ => (v.1, v.2.1 + 1, true)) ?_ ?_ ?_
-    · intro ⟨x, y, b⟩ hv
-      simp only [SF, ST, S, Finset.mem_filter, Finset.mem_inter, mem_vertEdgeSupport_iff,
-        Bool.not_eq_true'] at hv ⊢
-      rcases hv with ⟨⟨⟨rfl, h0⟩, ⟨_, h2⟩⟩, rfl⟩
-      simp only [Bool.false_eq_true, ↓reduceIte] at h0 h2
-      have hy0 : hexMod3 n y = 0 := by
-        generalize hexMod3 n y = z at h0 h2; revert z h0 h2; decide
-      refine ⟨⟨⟨rfl, ?_⟩, ⟨rfl, ?_⟩⟩, trivial⟩ <;>
-        simp only [↓reduceIte, map_add, map_one, ne_eq, hy0] <;> decide
-    · intro ⟨x₁, y₁, b₁⟩ h₁ ⟨x₂, y₂, b₂⟩ h₂ heq
-      simp only [SF, Finset.mem_filter, Bool.not_eq_true'] at h₁ h₂
-      simp only [Prod.mk.injEq] at heq
-      rw [h₁.2, h₂.2]
-      exact Prod.ext heq.1 (Prod.ext (add_right_cancel heq.2.1) rfl)
-    · intro ⟨x, y, b⟩ hv
-      simp only [ST, S, Finset.mem_filter, Finset.mem_inter, mem_vertEdgeSupport_iff] at hv
-      rcases hv with ⟨⟨⟨rfl, h0⟩, ⟨_, h2⟩⟩, rfl⟩
-      simp only [↓reduceIte] at h0 h2
-      have hy1 : hexMod3 n y = 1 := by
-        generalize hexMod3 n y = z at h0 h2; revert z h0 h2; decide
-      refine ⟨(0, y - 1, false), ?_, by simp⟩
-      simp only [SF, S, Finset.mem_filter, Finset.mem_inter, mem_vertEdgeSupport_iff,
-        Bool.not_eq_true', Bool.false_eq_true, ↓reduceIte, map_sub, map_one, hy1]
-      exact ⟨⟨⟨trivial, by decide⟩, ⟨trivial, by decide⟩⟩, trivial⟩
-  rw [hcard, hbij, ← two_mul]
-  exact dvd_mul_right 2 _
+  -- the intersection consists of the pairs `(0, y, false)`, `(0, y + 1, true)` with `y ≡ 0 mod 3`
+  have h : (vertEdgeSupport m n 0 ∩ vertEdgeSupport m n 2).card =
+      ((univ.filter fun y => hexMod3 n y = 0) ×ˢ (univ : Finset Bool)).card := by
+    refine Finset.card_nbij' (fun v => (if v.2.2 then v.2.1 - 1 else v.2.1, v.2.2))
+      (fun q => (0, if q.2 then q.1 + 1 else q.1, q.2)) ?_ ?_ ?_ ?_
+    · rintro ⟨x, y, b⟩ hv
+      simp only [Finset.coe_inter, Set.mem_inter_iff, Finset.mem_coe, mem_vertEdgeSupport_iff]
+        at hv
+      obtain ⟨⟨-, h0⟩, -, h2⟩ := hv
+      cases b <;> simp only [Bool.false_eq_true, ↓reduceIte, Finset.coe_product, Set.mem_prod,
+        Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, and_true, map_sub,
+        map_one] at h0 h2 ⊢ <;>
+      · generalize hexMod3 n y = z at h0 h2 ⊢
+        revert z; decide
+    · rintro ⟨y, b⟩ hy
+      have hz : hexMod3 n y = 0 := by simpa using hy
+      rw [Finset.mem_coe, Finset.mem_inter, mem_vertEdgeSupport_iff, mem_vertEdgeSupport_iff]
+      cases b <;> simp only [Bool.false_eq_true, ↓reduceIte, map_add, map_one, hz] <;> decide
+    · rintro ⟨x, y, b⟩ hv
+      have hx : x = 0 := ((mem_vertEdgeSupport_iff m n 0 _).1 (Finset.mem_inter.1 hv).1).1
+      cases b <;> simp [hx]
+    · rintro ⟨y, b⟩ -
+      cases b <;> simp
+  rw [h, Finset.card_product]
+  exact Dvd.intro_left _ rfl
 
-private theorem form_step_invariant (m n : ℕ) [NeZero m] [NeZero n] (t : Fin 6)
-    {A B A' B' U_A U_B : Pauli (HexVert m n)}
-    (hA : A ∈ (isg m n (stepRound t)).normalizer)
-    (hB : B ∈ (isg m n (stepRound t)).normalizer)
-    (hUA : U_A ∈ isg m n (stepRound t))
-    (hUB : U_B ∈ isg m n (stepRound t))
-    (hA' : (A * U_A).toSymp = A'.toSymp)
-    (hB' : (B * U_B).toSymp = B'.toSymp) :
-    Symp.form A'.toSymp B'.toSymp = Symp.form A.toSymp B.toSymp := by
-  rw [← hA', ← hB', GenPauli.toSymp_mul, GenPauli.toSymp_mul, map_add, map_add,
-    LinearMap.add_apply, LinearMap.add_apply]
-  have h1 : Symp.form A.toSymp U_B.toSymp = 0 :=
-    Symp.form_eq_zero_comm.2 (Pauli.commute_iff.1 (hA U_B hUB))
-  have h2 : Symp.form U_A.toSymp B.toSymp = 0 := Pauli.commute_iff.1 (hB U_A hUA)
-  have h3 : Symp.form U_A.toSymp U_B.toSymp = 0 :=
-    Pauli.commute_iff.1 ((isg m n (stepRound t)).commute hUA hUB)
-  simp only [h1, h2, h3, add_zero]
+/-- `A t` commutes with the round-`t` stabilizer group and becomes `A (t + 1)` on multiplication by
+one of its elements. -/
+private def IsTransported {m n : ℕ} [NeZero m] [NeZero n] (A : Fin 6 → Pauli (HexVert m n)) :
+    Prop :=
+  ∀ t, A t ∈ (isg m n (stepRound t)).normalizer ∧
+    ∃ U ∈ isg m n (stepRound t), (A t).toSymp + U.toSymp = (A (t + 1)).toSymp
+
+private theorem IsTransported.add_three {m n : ℕ} [NeZero m] [NeZero n]
+    {A : Fin 6 → Pauli (HexVert m n)} (hA : IsTransported A) :
+    IsTransported fun t => A (t + 3) := fun t => by
+  have h := hA (t + 3)
+  rwa [stepRound_add_three, add_right_comm] at h
+
+/-- The symplectic form of two transported operators does not depend on the step. -/
+private theorem IsTransported.form_eq {m n : ℕ} [NeZero m] [NeZero n]
+    {A B : Fin 6 → Pauli (HexVert m n)} (hA : IsTransported A) (hB : IsTransported B)
+    (t : Fin 6) : Symp.form (A t).toSymp (B t).toSymp = Symp.form (A 0).toSymp (B 0).toSymp := by
+  induction t using Fin.induction with
+  | zero => rfl
+  | succ t ih =>
+    obtain ⟨hAt, U, hU, hAU⟩ := hA t.castSucc
+    obtain ⟨hBt, V, hV, hBV⟩ := hB t.castSucc
+    rw [Fin.coeSucc_eq_succ] at hAU hBV
+    rw [← hAU, ← hBV, map_add, map_add, LinearMap.add_apply, LinearMap.add_apply, ih,
+      Symp.form_eq_zero_comm.2 (Pauli.commute_iff.1 (hAt V hV)),
+      Pauli.commute_iff.1 (hBt U hU),
+      Pauli.commute_iff.1 ((isg m n (stepRound t.castSucc)).commute hU hV)]
+    simp only [add_zero]
+
+private theorem IsCycle.isTransported {m n : ℕ} [NeZero m] [NeZero n]
+    {E : Fin 3 → Finset (HexFace m n)} (hE : IsCycle E) : IsTransported (cycleLog E) := fun t =>
+  ⟨hE.mem_normalizer t, _, cycleUpdate_mem t _ (sum_canonicalOutcome m n), hE.step t _⟩
 
 private theorem form_horiz_vert_base (m n : ℕ) [NeZero m] [NeZero n] :
     Symp.form (horizLog m n 0).toSymp (vertLog m n 3).toSymp = 1 ∧
@@ -2878,60 +2473,12 @@ private theorem logical_forms (m n : ℕ) [NeZero m] [NeZero n] (k : Fin 6) :
     Symp.form (vertLog m n k).toSymp (vertLog m n (k + 3)).toSymp = 0 ∧
     Symp.form (horizLog m n k).toSymp (vertLog m n k).toSymp = 0 ∧
     Symp.form (horizLog m n (k + 3)).toSymp (vertLog m n (k + 3)).toSymp = 0 := by
-  have hstep : ∀ k : Fin 6,
-      (Symp.form (horizLog m n k).toSymp (vertLog m n (k + 3)).toSymp = 1 ∧
-       Symp.form (horizLog m n (k + 3)).toSymp (vertLog m n k).toSymp = 1 ∧
-       Symp.form (horizLog m n k).toSymp (horizLog m n (k + 3)).toSymp = 0 ∧
-       Symp.form (vertLog m n k).toSymp (vertLog m n (k + 3)).toSymp = 0 ∧
-       Symp.form (horizLog m n k).toSymp (vertLog m n k).toSymp = 0 ∧
-       Symp.form (horizLog m n (k + 3)).toSymp (vertLog m n (k + 3)).toSymp = 0) →
-      (Symp.form (horizLog m n (k + 1)).toSymp (vertLog m n (k + 1 + 3)).toSymp = 1 ∧
-       Symp.form (horizLog m n (k + 1 + 3)).toSymp (vertLog m n (k + 1)).toSymp = 1 ∧
-       Symp.form (horizLog m n (k + 1)).toSymp (horizLog m n (k + 1 + 3)).toSymp = 0 ∧
-       Symp.form (vertLog m n (k + 1)).toSymp (vertLog m n (k + 1 + 3)).toSymp = 0 ∧
-       Symp.form (horizLog m n (k + 1)).toSymp (vertLog m n (k + 1)).toSymp = 0 ∧
-       Symp.form (horizLog m n (k + 1 + 3)).toSymp (vertLog m n (k + 1 + 3)).toSymp = 0) := by
-    intro k ⟨h1, h2, h3, h4, h5, h6⟩
-    have hshift : k + 1 + 3 = k + 3 + 1 := add_right_comm k 1 3
-    rw [hshift]
-    have hHk := horizLog_mem_normalizer m n k
-    have hHk3 := horizLog_shift3_mem_normalizer m n k
-    have hVk := vertLog_mem_normalizer m n k
-    have hVk3 := vertLog_shift3_mem_normalizer m n k
-    have hUHk : horizStepUpdate m n k (canonicalOutcome m n) ∈ isg m n (stepRound k) :=
-      horizStepUpdate_mem_isgWithOutcome m n k _ _
-    have hUHk3 : horizStepUpdate m n (k + 3) (canonicalOutcome m n) ∈ isg m n (stepRound k) := by
-      rw [← stepRound_add_three k]
-      exact horizStepUpdate_mem_isgWithOutcome m n (k + 3) _ _
-    have hUVk : vertStepUpdate m n k (canonicalOutcome m n) ∈ isg m n (stepRound k) :=
-      vertStepUpdate_mem_isgWithOutcome m n k _ _
-    have hUVk3 : vertStepUpdate m n (k + 3) (canonicalOutcome m n) ∈ isg m n (stepRound k) := by
-      rw [← stepRound_add_three k]
-      exact vertStepUpdate_mem_isgWithOutcome m n (k + 3) _ _
-    have tH := horizLog_step_transition m n k (canonicalOutcome m n)
-    have tH3 := horizLog_step_transition m n (k + 3) (canonicalOutcome m n)
-    have tV := vertLog_step_transition m n k (canonicalOutcome m n)
-    have tV3 := vertLog_step_transition m n (k + 3) (canonicalOutcome m n)
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-    · exact (form_step_invariant m n k hHk hVk3 hUHk hUVk3 tH tV3).trans h1
-    · exact (form_step_invariant m n k hHk3 hVk hUHk3 hUVk tH3 tV).trans h2
-    · exact (form_step_invariant m n k hHk hHk3 hUHk hUHk3 tH tH3).trans h3
-    · exact (form_step_invariant m n k hVk hVk3 hUVk hUVk3 tV tV3).trans h4
-    · exact (form_step_invariant m n k hHk hVk hUHk hUVk tH tV).trans h5
-    · exact (form_step_invariant m n k hHk3 hVk3 hUHk3 hUVk3 tH3 tV3).trans h6
-  have h0 := form_horiz_vert_base m n
-  have h1 := hstep 0 h0
-  have h2 := hstep 1 h1
-  have h3 := hstep 2 h2
-  have h4 := hstep 3 h3
-  have h5 := hstep 4 h4
-  fin_cases k
-  · exact h0
-  · exact h1
-  · exact h2
-  · exact h3
-  · exact h4
-  · exact h5
+  have hH : IsTransported (horizLog m n) := (horizEdges_isCycle m n).isTransported
+  have hV : IsTransported (vertLog m n) := (vertEdges_isCycle m n).isTransported
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := form_horiz_vert_base m n
+  exact ⟨(hH.form_eq hV.add_three k).trans h1, (hH.add_three.form_eq hV k).trans h2,
+    (hH.form_eq hH.add_three k).trans h3, (hV.form_eq hV.add_three k).trans h4,
+    (hH.form_eq hV k).trans h5, (hH.add_three.form_eq hV.add_three k).trans h6⟩
 
 /-- **Canonical 2-Qubit Symplectic Relations at Every Round**: at every Floquet step `t : Fin 6`,
 the pair of horizontal logical operators `![horizLog t, horizLog (t + 3)]` and vertical logical
@@ -2970,27 +2517,15 @@ theorem logical_isSymplecticFamily (m n : ℕ) [NeZero m] [NeZero n] (t : Fin 6)
 the invariant inner (fermion) logical operator `innerHoriz m n`. -/
 theorem toSymp_horizLog_add_shift3 (m n : ℕ) [NeZero m] [NeZero n] (t : Fin 6) :
     (horizLog m n t).toSymp + (horizLog m n (t + 3)).toSymp = (innerHoriz m n).toSymp := by
-  have hsum := horizEdgeSupport_colorIndicator_sum m n
-  have h12 : colorIndicator (horizEdgeSupport m n 1) + colorIndicator (horizEdgeSupport m n 2) =
-      colorIndicator (horizEdgeSupport m n 0) := by
-    rw [← hsum, add_comm (colorIndicator (horizEdgeSupport m n 0)), ← add_assoc, F2.vec_add_self,
-      zero_add]
-  rw [innerHoriz, Pauli.toSymp_herm, horizLog, horizLog, toSymp_pauliOn, toSymp_pauliOn]
-  fin_cases t <;> apply Symp.ext_xz <;>
-    simp [logOrbitPauli, logOrbitColor, sympOn, hsum, h12, add_comm]
+  rw [innerHoriz, Pauli.toSymp_herm]
+  exact (horizEdges_isCycle m n).add_shift3 t
 
 /-- At every Floquet step `t : Fin 6`, the electric and magnetic vertical strings differ by
 the invariant inner (fermion) logical operator `innerVert m n`. -/
 theorem toSymp_vertLog_add_shift3 (m n : ℕ) [NeZero m] [NeZero n] (t : Fin 6) :
     (vertLog m n t).toSymp + (vertLog m n (t + 3)).toSymp = (innerVert m n).toSymp := by
-  have hsum := vertEdgeSupport_colorIndicator_sum m n
-  have h12 : colorIndicator (vertEdgeSupport m n 1) + colorIndicator (vertEdgeSupport m n 2) =
-      colorIndicator (vertEdgeSupport m n 0) := by
-    rw [← hsum, add_comm (colorIndicator (vertEdgeSupport m n 0)), ← add_assoc, F2.vec_add_self,
-      zero_add]
-  rw [innerVert, Pauli.toSymp_herm, vertLog, vertLog, toSymp_pauliOn, toSymp_pauliOn]
-  fin_cases t <;> apply Symp.ext_xz <;>
-    simp [logOrbitPauli, logOrbitColor, sympOn, hsum, h12, add_comm]
+  rw [innerVert, Pauli.toSymp_herm]
+  exact (vertEdges_isCycle m n).add_shift3 t
 
 /-- The inner logical operator `innerHoriz m n` lies in the honeycomb gauge group up to phase
 (as the product of all `6 * m` weight-2 edge checks along `y = 0`), yet commutes with the entire
@@ -3007,11 +2542,10 @@ theorem innerHoriz_toSymp_mem_gaugeGroup (m n : ℕ) [NeZero m] [NeZero n] :
     exact noncommProd_mem_subgroup _ _ _ _ fun e _ => edgeCheck_mem_gaugeGroup m n c e
   refine ⟨Q0 * Q1 * Q2, (gaugeGroup m n).mul_mem ((gaugeGroup m n).mul_mem (hmem 0) (hmem 1))
     (hmem 2), ?_⟩
-  have hsum := horizEdgeSupport_colorIndicator_sum m n
+  have hsum : colorIndicator (horizEdgeSupport m n 0) + colorIndicator (horizEdgeSupport m n 1) =
+      colorIndicator (horizEdgeSupport m n 2) := horizEdges_isCycle m n 0
   have h12 : colorIndicator (horizEdgeSupport m n 1) + colorIndicator (horizEdgeSupport m n 2) =
-      colorIndicator (horizEdgeSupport m n 0) := by
-    rw [← hsum, add_comm (colorIndicator (horizEdgeSupport m n 0)), ← add_assoc, F2.vec_add_self,
-      zero_add]
+      colorIndicator (horizEdgeSupport m n 0) := horizEdges_isCycle m n 1
   rw [GenPauli.toSymp_mul, GenPauli.toSymp_mul, toSymp_pauliOn, toSymp_pauliOn, toSymp_pauliOn,
     innerHoriz, Pauli.toSymp_herm]
   apply Symp.ext_xz
@@ -3095,42 +2629,8 @@ theorem honeycomb_period3_automorphism (m n : ℕ) [NeZero m] [NeZero n] (t : Fi
       vertStepUpdate m n (t + 2) s₂).toSymp = (vertLog m n (t + 3)).toSymp ∧
     (horizLog m n t).toSymp + (horizLog m n (t + 3)).toSymp ∉ (isg m n (stepRound t)).hat ∧
     (vertLog m n t).toSymp + (vertLog m n (t + 3)).toSymp ∉ (isg m n (stepRound t)).hat := by
-  have hH : (horizLog m n t * horizStepUpdate m n t s₀ *
-      horizStepUpdate m n (t + 1) s₁ * horizStepUpdate m n (t + 2) s₂).toSymp =
-      (horizLog m n (t + 3)).toSymp := by
-    calc (horizLog m n t * horizStepUpdate m n t s₀ *
-            horizStepUpdate m n (t + 1) s₁ * horizStepUpdate m n (t + 2) s₂).toSymp
-        = (horizLog m n t * horizStepUpdate m n t s₀).toSymp +
-            (horizStepUpdate m n (t + 1) s₁).toSymp +
-            (horizStepUpdate m n (t + 2) s₂).toSymp := by
-          simp [GenPauli.toSymp_mul]
-      _ = (horizLog m n (t + 1) * horizStepUpdate m n (t + 1) s₁).toSymp +
-            (horizStepUpdate m n (t + 2) s₂).toSymp := by
-          rw [horizLog_step_transition m n t s₀, GenPauli.toSymp_mul]
-      _ = (horizLog m n (t + 1 + 1) * horizStepUpdate m n (t + 2) s₂).toSymp := by
-          rw [horizLog_step_transition m n (t + 1) s₁, GenPauli.toSymp_mul]
-      _ = (horizLog m n (t + 3)).toSymp := by
-          rw [show t + 1 + 1 = t + 2 by rw [add_assoc]; rfl,
-            horizLog_step_transition m n (t + 2) s₂,
-            show t + 2 + 1 = t + 3 by rw [add_assoc]; rfl]
-  have hV : (vertLog m n t * vertStepUpdate m n t s₀ *
-      vertStepUpdate m n (t + 1) s₁ * vertStepUpdate m n (t + 2) s₂).toSymp =
-      (vertLog m n (t + 3)).toSymp := by
-    calc (vertLog m n t * vertStepUpdate m n t s₀ *
-            vertStepUpdate m n (t + 1) s₁ * vertStepUpdate m n (t + 2) s₂).toSymp
-        = (vertLog m n t * vertStepUpdate m n t s₀).toSymp +
-            (vertStepUpdate m n (t + 1) s₁).toSymp +
-            (vertStepUpdate m n (t + 2) s₂).toSymp := by
-          simp [GenPauli.toSymp_mul]
-      _ = (vertLog m n (t + 1) * vertStepUpdate m n (t + 1) s₁).toSymp +
-            (vertStepUpdate m n (t + 2) s₂).toSymp := by
-          rw [vertLog_step_transition m n t s₀, GenPauli.toSymp_mul]
-      _ = (vertLog m n (t + 1 + 1) * vertStepUpdate m n (t + 2) s₂).toSymp := by
-          rw [vertLog_step_transition m n (t + 1) s₁, GenPauli.toSymp_mul]
-      _ = (vertLog m n (t + 3)).toSymp := by
-          rw [show t + 1 + 1 = t + 2 by rw [add_assoc]; rfl, vertLog_step_transition m n (t + 2) s₂,
-            show t + 2 + 1 = t + 3 by rw [add_assoc]; rfl]
-  refine ⟨hH, hV, ?_, ?_⟩
+  refine ⟨(horizEdges_isCycle m n).three_steps t s₀ s₁ s₂,
+    (vertEdges_isCycle m n).three_steps t s₀ s₁ s₂, ?_, ?_⟩
   · rw [toSymp_horizLog_add_shift3]; exact innerHoriz_notMem_isg_hat m n t
   · rw [toSymp_vertLog_add_shift3]; exact innerVert_notMem_isg_hat m n t
 
@@ -3146,40 +2646,9 @@ theorem honeycomb_period6_identity (m n : ℕ) [NeZero m] [NeZero n] (t : Fin 6)
     (vertLog m n t *
       vertStepUpdate m n t s₀ * vertStepUpdate m n (t + 1) s₁ * vertStepUpdate m n (t + 2) s₂ *
       vertStepUpdate m n (t + 3) s₃ * vertStepUpdate m n (t + 4) s₄ *
-      vertStepUpdate m n (t + 5) s₅).toSymp = (vertLog m n t).toSymp := by
-  obtain ⟨hH1, hV1, _, _⟩ := honeycomb_period3_automorphism m n t s₀ s₁ s₂
-  obtain ⟨hH2, hV2, _, _⟩ := honeycomb_period3_automorphism m n (t + 3) s₃ s₄ s₅
-  have h6 : t + 3 + 3 = t := by fin_cases t <;> decide
-  have h4 : t + 3 + 1 = t + 4 := by rw [add_assoc]; rfl
-  have h5 : t + 3 + 2 = t + 5 := by rw [add_assoc]; rfl
-  rw [h4, h5, h6] at hH2 hV2
-  constructor
-  · calc (horizLog m n t * horizStepUpdate m n t s₀ * horizStepUpdate m n (t + 1) s₁ *
-            horizStepUpdate m n (t + 2) s₂ * horizStepUpdate m n (t + 3) s₃ *
-            horizStepUpdate m n (t + 4) s₄ * horizStepUpdate m n (t + 5) s₅).toSymp
-        = (horizLog m n t * horizStepUpdate m n t s₀ * horizStepUpdate m n (t + 1) s₁ *
-            horizStepUpdate m n (t + 2) s₂).toSymp +
-            (horizStepUpdate m n (t + 3) s₃).toSymp +
-            (horizStepUpdate m n (t + 4) s₄).toSymp +
-            (horizStepUpdate m n (t + 5) s₅).toSymp := by
-          simp [GenPauli.toSymp_mul]
-      _ = (horizLog m n (t + 3) * horizStepUpdate m n (t + 3) s₃ *
-            horizStepUpdate m n (t + 4) s₄ * horizStepUpdate m n (t + 5) s₅).toSymp := by
-          rw [hH1]; simp [GenPauli.toSymp_mul]
-      _ = (horizLog m n t).toSymp := hH2
-  · calc (vertLog m n t * vertStepUpdate m n t s₀ * vertStepUpdate m n (t + 1) s₁ *
-            vertStepUpdate m n (t + 2) s₂ * vertStepUpdate m n (t + 3) s₃ *
-            vertStepUpdate m n (t + 4) s₄ * vertStepUpdate m n (t + 5) s₅).toSymp
-        = (vertLog m n t * vertStepUpdate m n t s₀ * vertStepUpdate m n (t + 1) s₁ *
-            vertStepUpdate m n (t + 2) s₂).toSymp +
-            (vertStepUpdate m n (t + 3) s₃).toSymp +
-            (vertStepUpdate m n (t + 4) s₄).toSymp +
-            (vertStepUpdate m n (t + 5) s₅).toSymp := by
-          simp [GenPauli.toSymp_mul]
-      _ = (vertLog m n (t + 3) * vertStepUpdate m n (t + 3) s₃ *
-            vertStepUpdate m n (t + 4) s₄ * vertStepUpdate m n (t + 5) s₅).toSymp := by
-          rw [hV1]; simp [GenPauli.toSymp_mul]
-      _ = (vertLog m n t).toSymp := hV2
+      vertStepUpdate m n (t + 5) s₅).toSymp = (vertLog m n t).toSymp :=
+  ⟨(horizEdges_isCycle m n).six_steps t s₀ s₁ s₂ s₃ s₄ s₅,
+    (vertEdges_isCycle m n).six_steps t s₀ s₁ s₂ s₃ s₄ s₅⟩
 
 end LogicalAutomorphism
 

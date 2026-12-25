@@ -407,60 +407,41 @@ theorem exists_layers_of_isPauliFault {Φb : Type*} {Gb : TwoPrepGadget ι Φb}
             (Pauli.toMatrix Mz *ᵥ (Pauli.toMatrix Mx *ᵥ (Pauli.toMatrix G *ᵥ (cnotMat 0 1 *ᵥ
               tensor (dataAncEquiv ι) ψ (Pauli.toMatrix (glueP (pairEquiv ι)
                 (GenPauli.ofSymp (Gb.out φb).1) (GenPauli.ofSymp (Gb.out φb).2)) *ᵥ Γ)))))))) := by
-  obtain ⟨hPf1, hPf2⟩ := hPf
   have he : Function.Injective fun p : Fin 2 × ι => ((p.1.succ, p.2) : Fin 3 × ι) := by
     rintro ⟨a, i⟩ ⟨b, j⟩ h
     simp only [Prod.mk.injEq, Fin.succ_inj] at h
     rw [h.1, h.2]
   obtain ⟨hFb, hrb⟩ := restrict_pauli Pb he (Pf := fun l => Pf (Sum.inl l))
-    (Φ' := Φ.toLeft) (fun l hl => hPf1 _ (by simpa using hl))
-    (fun l hl => hPf2 _ (by simpa using hl))
+    (Φ' := Φ.toLeft) (fun l hl => hPf.1 _ (by simpa using hl))
+    (fun l hl => hPf.2 _ (by simpa using hl))
   obtain ⟨φb, hφb, cb, hb⟩ := hPb _ _ hFb
   set G := lprod fun i => Pf (Sum.inr (Sum.inl i))
   set Mx := lprod fun i => Pf (Sum.inr (Sum.inr (Sum.inl i)))
   set Mz := lprod fun i => Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inl i))))
   set Cf := lprod fun i => Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inr i))))
-  have L1 : IsLayer (fun i => Pf (Sum.inr (Sum.inl i))) Φ.toRight.toLeft {0, 1} :=
-    isLayer_of (fun i => {(0, i), (1, i)}) (fun i hi => hPf1 _ (by simpa using hi))
-      (fun i hi => hPf2 _ (by simpa using hi)) (by
-        intro i q hq
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hq
-        rcases hq with rfl | rfl <;> simp)
-  have L2 : IsLayer (fun i => Pf (Sum.inr (Sum.inr (Sum.inl i)))) Φ.toRight.toRight.toLeft {0} :=
-    isLayer_of (fun i => {(0, i)}) (fun i hi => hPf1 _ (by simpa using hi))
-      (fun i hi => hPf2 _ (by simpa using hi)) (by
-        intro i q hq
-        rw [Finset.mem_singleton] at hq
-        subst hq
-        simp)
-  have L3 : IsLayer (fun i => Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inl i)))))
-      Φ.toRight.toRight.toRight.toLeft {1} :=
-    isLayer_of (fun i => {(1, i)}) (fun i hi => hPf1 _ (by simpa using hi))
-      (fun i hi => hPf2 _ (by simpa using hi)) (by
-        intro i q hq
-        rw [Finset.mem_singleton] at hq
-        subst hq
-        simp)
-  have L4 : IsLayer (fun i => Pf (Sum.inr (Sum.inr (Sum.inr (Sum.inr i)))))
-      Φ.toRight.toRight.toRight.toRight {2} :=
-    isLayer_of (fun i => {(2, i)}) (fun i hi => hPf1 _ (by simpa using hi))
-      (fun i hi => hPf2 _ (by simpa using hi)) (by
-        intro i q hq
-        rw [Finset.mem_singleton] at hq
-        subst hq
-        simp)
-  refine ⟨φb, G, Mx, Mz, Cf, cb, ?_, fun i => L1.eq_zero (Or.inr (by decide)),
-    fun i => ⟨L2.eq_zero (Or.inr (by decide)), L2.eq_zero (Or.inr (by decide))⟩,
-    fun i => ⟨L3.eq_zero (Or.inr (by decide)), L3.eq_zero (Or.inr (by decide))⟩,
-    fun i => ⟨L4.eq_zero (Or.inr (by decide)), L4.eq_zero (Or.inr (by decide))⟩, fun ψ => ?_⟩
+  have L1 : IsFaultLayer (fun i => Pf (.inr (.inl i))) Φ.toRight.toLeft fun i => {(0, i), (1, i)} :=
+    .of_isPauliFault hPf (fun i => .inr (.inl i)) (by simp)
+  have L2 : IsFaultLayer (fun i => Pf (.inr (.inr (.inl i)))) Φ.toRight.toRight.toLeft
+      fun i => {(0, i)} :=
+    .of_isPauliFault hPf (fun i => .inr (.inr (.inl i))) (by simp)
+  have L3 : IsFaultLayer (fun i => Pf (.inr (.inr (.inr (.inl i)))))
+      Φ.toRight.toRight.toRight.toLeft fun i => {(1, i)} :=
+    .of_isPauliFault hPf (fun i => .inr (.inr (.inr (.inl i)))) (by simp)
+  have L4 : IsFaultLayer (fun i => Pf (.inr (.inr (.inr (.inr i)))))
+      Φ.toRight.toRight.toRight.toRight fun i => {(2, i)} :=
+    .of_isPauliFault hPf (fun i => .inr (.inr (.inr (.inr i)))) (by simp)
+  refine ⟨φb, G, Mx, Mz, Cf, cb, ?_, fun i => L1.eq_zero (by simp),
+    fun i => ⟨L2.eq_zero (by simp), L2.eq_zero (by simp)⟩,
+    fun i => ⟨L3.eq_zero (by simp), L3.eq_zero (by simp)⟩,
+    fun i => ⟨L4.eq_zero (by simp), L4.eq_zero (by simp)⟩, fun ψ => ?_⟩
   · have c1 : gateCount (blkSymp 0 G) (blkSymp 1 G) ≤ Φ.toRight.toLeft.card :=
-      L1.gateCount_le 0 1
+      L1.gateCount_le (by simp) (by simp)
     have c2 : hammingNorm (fun i => Mx.z (0, i)) ≤ Φ.toRight.toRight.toLeft.card :=
-      (L2.hammingNorm_le 0).2
+      L2.hammingNorm_z_le (by simp)
     have c3 : hammingNorm (fun i => Mz.x (1, i)) ≤ Φ.toRight.toRight.toRight.toLeft.card :=
-      (L3.hammingNorm_le 1).1
+      L3.hammingNorm_x_le (by simp)
     have c4 : Symp.weight (blkSymp 2 Cf) ≤ Φ.toRight.toRight.toRight.toRight.card :=
-      L4.weight_le 2
+      L4.weight_le (by simp)
     have hc := card_knillLoc Φ
     omega
   · have hanc : knillAnc Pb (fun l => Pauli.toMatrix (Pf (Sum.inl l))) =
