@@ -364,5 +364,8 @@ leaves a gap unless t + 2s ≥ d − 1 (the largest fully grown run is at most 2
 would bound the growth of each interval in terms of the error inside it, which is a 1D argument
 that does not extend to general graphs as is.
 
+**Conjecture (margin one).** Weighted growth with tie "all" and key `bverts` or `size` corrects every
+error with t + 2s ≤ d − 2, on every graph. The data above support it; it is not proved.
+
 **Status.** Margin one is observed for `bverts` and `size` on every family tested. It is false for
 arbitrary keys. It is not proved.
