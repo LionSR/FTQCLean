@@ -79,12 +79,16 @@ Status legend: **refuted (Lean)**, **refuted (literature)**, **proved (literatur
   doubly-even self-dual codes of length `≡ 0 (mod 8)`; at length `40` these have `d ≤ 8`
   (Mallows–Sloane), so it gives `d ≤ 7` at `n = 39`, and its smallest code with `d ≥ 9` is
   `[[47,1,11]]`. Those two facts are cited, not formalized.
-- Checked numerically: among CSS codes with transversal `H` and `S` (equivalently doubly-even
-  self-orthogonal `[n,(n−1)/2]` codes), a SAT search shows that `[[17,1,5]]` is the smallest at
-  `d = 5` (no solution for `n = 11, 13, 15`); a shadow argument (`n ≡ ±1 mod 8`) with Gleason's
-  theorem rules out `n = 17` at `d = 7`, so `[[23,1,7]]` is the smallest there; a floating-point
-  linear program over weight enumerators rules out `d = 9` for `n < 41` (not rigorous; the same
-  program is unreliable at larger `n`).
+- Proved in Lean at `d = 5` and `d = 7` (`FTQCLean/Codes/Quantum/TransversalCliffordLength.lean`):
+  every self-dual doubly-even CSS code with one logical qubit has `n ≥ 17` if `d ≥ 5`
+  (`seventeen_le_card`) and `n ≥ 23` if `d ≥ 7` (`twentyThree_le_card`), so `[[17,1,5]]` and the
+  Golay `[[23,1,7]]` are the smallest in this class, as the conjecture says. The proof is a
+  linear-programming argument: with `C^⊥ = C ⊕ ⟨1⟩`, the MacWilliams identities in coefficient
+  form `∑_w A_w K_k(w) = 2^m (A_k + A_{n-k})` for `k ≤ 4` are inconsistent for every odd `n` below
+  the bound (checked by `omega` case by case). Not covered: non-CSS codes, and gates other than
+  the uniform `H^{⊗n}`, `S^{⊗n}`. We did not find these bounds in the literature.
+- Checked numerically only: a floating-point linear program suggests that `[[41,1,9]]` is the
+  smallest at `d = 9` (not rigorous; the program is unreliable at larger `n`).
 - Not done: the doubling map of the paper should give a weakly triply-even code with transversal
   `T` at `d = 9` on `2 · 41 + 95 = 177` qubits, smaller than their `[[189,1,9]]`; not checked.
 - Impact: moderate. It shows that the smallest transversal-Clifford codes need not come from
