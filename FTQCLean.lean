@@ -1740,3 +1740,7 @@ import FTQCLean.FT.ExRec.HilbertMemoryMPRects
 import FTQCLean.FT.SurfaceFactoryDelivery
 import FTQCLean.FT.SurfaceRegisterCNOT
 import FTQCLean.FT.Tower.WordMap
+import FTQCLean.FT.Tower.CausalFaults
+import FTQCLean.FT.Tower.PureBranch
+import FTQCLean.FT.Tower.TimeOrder
+import FTQCLean.FT.Tower.CausalWord

@@ -130,14 +130,18 @@ another; a parallel schedule of the gadgets would make `w` much smaller.
 | Waits | No location of a factory acts after its outputs are finished, and a factory takes no more time steps than the bound on its size | `CDist.inTime_wordTower`, `CDist.exists_level_waits` |
 | Main theorem | At every time only the factories of one gate and its correction run, or that of one block | `ConstantOverheadProtocol.sum_runs_le` |
 | Main theorem | The theorem for all circuits, with faults on all waits of the factories and at most `(κ / R + η) W` qubits at every time. Every gate comes after `2 u` steps without gates, `u = ⌈(κ / R + η) W⌉` | `ConstantOverheadProtocol.constant_overhead_universal_timed_law` |
+| Causal faults | The Born rule is normalized if the gates and the Pauli faults at a location depend on the outcomes of earlier time steps | `MTower.sum_timed_recDistI` |
+| Causal faults | A factory whose Pauli faults depend on earlier outcomes, at places that do not: on every record the output is `P_e U \|0…0⟩`, with an error `e` at the outputs that have a fault next to them | `CDist.wordTower_causal` |
 
 The noise is one law on all locations. The regions of two different outputs must be disjoint, which
 is why every output ends with a wait: the leading error correction of a wait acts on one block only.
 
 ## Not proved
 
-* **Faults that depend on the outcomes of the factory.** `STower.exists_factory_ancilla` is for Pauli
-  faults that are fixed before the factory runs, and for the state averaged over its records.
+* **Faults that depend on outcomes, in the main theorem.** For the factories with distillation and
+  all waits the Pauli faults may depend on earlier outcomes (`CDist.wordTower_causal`). The main
+  theorem does not use this yet: its errors are fixed before the computation. The *places* of the
+  faults do not depend on the outcomes in any theorem.
 * **Classical computation.** It has no faults. In the factories with all waits it has more than
   `270^k` steps for `k` levels, and it is not proved that these are enough. In the main computation
   it takes no time.
