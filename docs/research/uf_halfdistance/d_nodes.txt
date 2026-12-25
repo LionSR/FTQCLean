@@ -1,0 +1,1 @@
+nodes seed 5 deficiency histogram {0: 655725, 1: 29797, 2: 2} tested >= 2: 2 no failure

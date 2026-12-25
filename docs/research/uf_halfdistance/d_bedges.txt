@@ -1,0 +1,1 @@
+bedges seed 5 deficiency histogram {0: 684545, 1: 979} tested >= 2: 0 no failure
