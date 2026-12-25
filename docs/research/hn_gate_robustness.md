@@ -79,5 +79,9 @@ unitaries also give gaps of 0.08 to 0.23 (PPT lower bound for `R_g` against the 
 The qubit-controlled qutrit shift and `Z₃`, and the qutrit SUM gate, give equality; they satisfy
 the hypothesis of Theorem 5.
 
-Status: numerical lower bound `R_g ≥ 1` (SDP dual); not yet an exact rational certificate. Not
-in Lean.
+Status: proved in Lean in `FTQCLean/Quantum/GateRobustness.lean`
+(`stateRob_lt_globalRob_eq_sepRob`): `R(ρ(U)) ≤ 379/400`, `R(ρ(U)) < R_g(U)`, `R_g(U) = 1`,
+`R_s(U) = 1`. The witness has exact integer entries (`16 W = Γ(3qq†)`), and the upper bounds
+are explicit four-term product decompositions. Not proved in Lean: the exact value
+`R(ρ(U)) = 2√2/3` (Vidal–Tarrach formula, HN eq. (41)), and HN's Theorems 1–3, which are used
+as the definitions of the Choi states of trace-preserving (separable) operations.
