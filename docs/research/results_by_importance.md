@@ -176,10 +176,13 @@ and none of this has been refereed.
     catalysts.
 
 15. **The weight-4 conjecture, graph case.** `WeightFour.sq_le_of_graph`: stabilizer codes whose
-    qubits are the edges of a connected graph of degree at most 4, under a link condition, have
-    `d² ≤ 128 n + 384`. The conjecture of arXiv:2601.19848 is `d = O(√n)` for every code with checks
-    of weight 4. Not proved: edges with fewer than two link neighbours, boundaries, qubits in three
-    or more X checks, the general case.
+    qubits are the edges of a connected graph of degree at most 4, with every check on the edges at
+    one vertex or on a closed walk of length at most 4, and a link condition at the vertices of
+    degree at least 3, have `d² ≤ 128 n + 384`. The conjecture of arXiv:2601.19848 is `d = O(√n)`
+    for every code with checks of weight 4. Not proved: edges with only one link partner at a vertex
+    of degree 3 or 4, boundaries, qubits in three or more X checks, the general case; the class of
+    Wang et al. (arXiv:2601.15446) should be covered, but this is argued on paper only. A random
+    search over small graph codes found nothing beyond `d = 3`.
 
 ## C. Supporting results
 
