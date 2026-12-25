@@ -271,8 +271,8 @@ layer the check is Clifford, so the script uses a Pauli frame for it.
 | `d = 3` | 3 | **2** | `X3` mid-check (after `CX 3 1 5 6 9 12`), then `X7` after the check: accepted, wrong amplitude `0.354`, right `0.354` |
 | `d = 5` | 5 | **4** | `X3` after the second forward CNOT layer, then `X` on data `24, 31, 7` after the check: accepted, wrong amplitude `0.478`, right `0.148` |
 
-* For `S`, no completion with at most `k` extra faults exists below the values in the table,
-  checked exactly for `k ≤ 1` (`d = 3`) and `k ≤ 3` (`d = 5`).
+* For `S` each surviving frame gives a single Pauli, so its cost is exact (given the `X^n`
+  equivalence) and needs no state-vector check. At `d = 3` it agrees with the exact §5 result.
 * For `T`, 27 completions with 3 extra faults are verified at `d = 5`, coming from `X` faults
   on data `3` or partner `12` after the second CNOT layer, among others.
 
