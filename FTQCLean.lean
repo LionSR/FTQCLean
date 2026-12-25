@@ -1486,6 +1486,8 @@ import FTQCLean.FT.Tower.OutputState
 import FTQCLean.FT.Tower.OutputFrame
 import FTQCLean.FT.Tower.OutputDecoder
 import FTQCLean.FT.Tower.OutputRegion
+import FTQCLean.FT.Tower.IdlePadding
+import FTQCLean.FT.Tower.IdleSchedule
 import FTQCLean.FT.Tower.OutputTower
 import FTQCLean.FT.Tower.CliffordPreparation
 import FTQCLean.FT.Tower.CliffordAncilla

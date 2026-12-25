@@ -415,26 +415,27 @@ theorem exists_prepare_ancilla (S : StabCode ι) (D : List (Gate ι)) :
 /-- **A factory of the ancilla of a Clifford gate.** For every Clifford circuit `D` and stabilizer
 code `S` on `n` qubits there are a list `W` of at most `119 n ^ 2` gates on `2 n` qubits and a
 number `c ≠ 0` such that, for every number `k` of levels and all faults in `Φ` that contain no set
-of `common`, the output of the tower over `prepareC W`, corrected as its record says and averaged
-over the records, is `c vecState (U Π)` with a Pauli error `e`. The error on the qubit `q` is zero
-unless `Φ` contains a set of `wit q`. -/
+of `common`, the output of the tower over `factory idle W`, corrected as its record says and
+averaged over the records, is `c vecState (U Π)` with a Pauli error `e`. The error on the qubit `q`
+is zero unless `Φ` contains a set of `wit q`. -/
 theorem exists_factory_ancilla (S : StabCode ι) (D : List (Gate ι)) :
     ∃ (W : List (Gate (Fin 2 × ι))) (c : ℂ), c ≠ 0 ∧ W.length ≤ 119 * Fintype.card ι ^ 2 ∧
-      ∀ (k : ℕ) {Φ : Finset (((prepareOut W).tower k).C.L)}
-        {F : ((prepareOut W).tower k).C.L → Fault},
-        (∀ s, s ∉ Φ → F s = 0) → (∀ M ∈ (prepareOut W).common k, ¬ M ⊆ Φ) →
+      ∀ (idle : Bool) (w k : ℕ) {Φ : Finset (((factory idle W).tower w k).C.L)}
+        {F : ((factory idle W).tower w k).C.L → Fault},
+        (∀ s, s ∉ Φ → F s = 0) → (∀ M ∈ (factory idle W).common w k, ¬ M ⊆ Φ) →
         ∃ e : (Fin 2 × ι → Bool) × (Fin 2 × ι → Bool),
-          (∀ q, (∀ M ∈ (prepareOut W).wit q k, ¬ M ⊆ Φ) → e.1 q = false ∧ e.2 q = false) ∧
+          (∀ q, (∀ M ∈ (factory idle W).wit w q k, ¬ M ⊆ Φ) → e.1 q = false ∧ e.2 q = false) ∧
           ∀ a a' : Fin 2 × ι → Bool,
-            ∑ r : ((prepareOut W).tower k).C.L → Bool,
-              sg (bf (sgnI ((prepareOut W).corT k r) a a')) *
-                ((prepareOut W).tower k).C.outVal F (opI ((prepareOut W).tower k).o a a') r =
+            ∑ r : ((factory idle W).tower w k).C.L → Bool,
+              sg (bf (sgnI ((factory idle W).corT w k r) a a')) *
+                ((factory idle W).tower w k).C.outVal F
+                  (opI ((factory idle W).tower w k).o a a') r =
             sg (bf (sgnI e a a')) *
               (star (c • vecState (gatesMat D * S.projector)) ⬝ᵥ
                 pmat (toF a) (toF a') *ᵥ (c • vecState (gatesMat D * S.projector))) := by
   obtain ⟨W, c, hc, hl, h⟩ := exists_prepare_ancilla S D
-  refine ⟨W, c, hc, hl, fun k Φ F hF hΦ => ?_⟩
-  obtain ⟨e, he, h1⟩ := factory_out W k hF hΦ
+  refine ⟨W, c, hc, hl, fun idle w k Φ F hF hΦ => ?_⟩
+  obtain ⟨e, he, h1⟩ := factory_out idle w W k hF hΦ
   refine ⟨e, he, fun a a' => (h1 a a').trans (congrArg _ ?_)⟩
   rw [← h, Matrix.star_mulVec, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec,
     Matrix.mulVec_mulVec]

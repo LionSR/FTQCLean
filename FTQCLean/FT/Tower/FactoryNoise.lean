@@ -14,16 +14,17 @@ A protocol uses many factories, and one noise acts on all of them and on the res
 ## Main statements
 
 * `STower.OutCircuit.isNearLS_factories`: under one local stochastic law of rate `p` on all
-  locations, the places of the protocol with an error are local stochastic of rate `(c + 1644) p`,
-  up to the sum of the failure weights of the factories. The factories need not be independent.
+  locations, the places of the protocol with an error are local stochastic of rate
+  `(c + 2 nears w) p`, up to the sum of the failure weights of the factories. The factories need
+  not be independent.
 * `STower.OutCircuit.errPlaces`, `STower.OutCircuit.isNearLS_errPlaces`: the largest set of such
   places, and its law.
-* `STower.exists_levels`: for circuits of at most `K n ^ 2` locations there is a number of levels
-  with failure weight at most `ε₀` and at most `C n ^ 2 (log (n / ε₀)) ^ a` qubits.
+* `STower.exists_levels`: for circuits of at most `K n ^ b` locations there is a number of levels
+  with failure weight at most `ε₀` and at most `C n ^ b (log (n / ε₀)) ^ a` qubits.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
-`arXiv:1310.2984v3`, Sections 5 and 6. The power `n ^ 2` instead of `n` comes from circuits whose
-gates act one after another.
+`arXiv:1310.2984v3`, Sections 5 and 6. The power `b = 2` or `3` instead of `1` comes from
+circuits whose gates act one after another.
 -/
 
 open Finset ConstantOverheadTeleport DecodingNoise
@@ -36,60 +37,61 @@ variable {Out τ X R : Type} {J : τ → Type} [Fintype τ] [DecidableEq τ] [Fi
   [Fintype R] [DecidableEq R] [∀ t, Fintype (J t)] [∀ t, DecidableEq (J t)]
 
 /-- **The locations of the factories `T t` with `k` levels and of the rest `X` of a protocol.** -/
-abbrev FacLoc (T : ∀ t, OutCircuit Out (J t)) (k : ℕ) (X : Type) : Type :=
-  X ⊕ Σ t, ((T t).tower k).C.L
+abbrev FacLoc (T : ∀ t, OutCircuit Out (J t)) (w k : ℕ) (X : Type) : Type :=
+  X ⊕ Σ t, ((T t).tower w k).C.L
 
 /-- The faults of `Φ` in the factory `t`. -/
-noncomputable def inFac {T : ∀ t, OutCircuit Out (J t)} {k : ℕ} (Φ : Finset (FacLoc T k X))
-    (t : τ) : Finset ((T t).tower k).C.L :=
+noncomputable def inFac {T : ∀ t, OutCircuit Out (J t)} {w k : ℕ} (Φ : Finset (FacLoc T w k X))
+    (t : τ) : Finset ((T t).tower w k).C.L :=
   univ.filter fun s => Sum.inr ⟨t, s⟩ ∈ Φ
 
 omit [Fintype τ] [DecidableEq τ] [Fintype X] [DecidableEq X] in
-theorem facEmb_injective (T : ∀ t, OutCircuit Out (J t)) (k : ℕ) (t : τ) :
-    Function.Injective fun s : ((T t).tower k).C.L => (Sum.inr ⟨t, s⟩ : FacLoc T k X) :=
+theorem facEmb_injective (T : ∀ t, OutCircuit Out (J t)) (w k : ℕ) (t : τ) :
+    Function.Injective fun s : ((T t).tower w k).C.L => (Sum.inr ⟨t, s⟩ : FacLoc T w k X) :=
   Sum.inr_injective.comp (sigma_mk_injective (i := t))
 
 omit [Fintype τ] [Fintype X] in
-theorem image_subset_iff_inFac {T : ∀ t, OutCircuit Out (J t)} {k : ℕ}
-    {Φ : Finset (FacLoc T k X)} {t : τ} {M : Finset ((T t).tower k).C.L} :
-    (M.image fun s => (Sum.inr ⟨t, s⟩ : FacLoc T k X)) ⊆ Φ ↔ M ⊆ inFac Φ t := by
+theorem image_subset_iff_inFac {T : ∀ t, OutCircuit Out (J t)} {w k : ℕ}
+    {Φ : Finset (FacLoc T w k X)} {t : τ} {M : Finset ((T t).tower w k).C.L} :
+    (M.image fun s => (Sum.inr ⟨t, s⟩ : FacLoc T w k X)) ⊆ Φ ↔ M ⊆ inFac Φ t := by
   rw [image_subset_iff]
   exact ⟨fun h s hs => mem_filter.2 ⟨mem_univ _, h s hs⟩, fun h s hs => (mem_filter.1 (h hs)).2⟩
 
 open Classical in
 /-- **One noise on several factories and on the rest of a protocol** (Gottesman `1310.2984v3`,
-Sections 5 and 6). The noise `w` is one local stochastic law of rate `p` on all locations: those of
+Sections 5 and 6). The noise `μ` is one local stochastic law of rate `p` on all locations: those of
 the factories `T t`, with `k` levels each, and the other locations `X`. The errors of the protocol
 sit at places `R`. A place `r` has an error only if one of the at most `c` locations `x` with
 `d x = r` is faulty, or if it holds the output `j` of a factory (`f j = r`) and the faults of that
 factory contain a set of `wit j`, unless some factory fails (`common`). Then the places with an
-error are local stochastic of rate `(c + 1644) p`, up to the sum of the failure weights of the
+error are local stochastic of rate `(c + 2 nears w) p`, up to the sum of the failure weights of the
 factories. No independence of the factories is assumed. -/
-theorem isNearLS_factories (T : ∀ t, OutCircuit Out (J t)) (k : ℕ) {w : Finset (FacLoc T k X) → ℝ}
-    {p : ℝ} (hw : IsLocalStochastic w fun _ => p) (hp0 : 0 ≤ p) (hp : 2 * (327645 * p) ≤ 1)
+theorem isNearLS_factories (T : ∀ t, OutCircuit Out (J t)) (w k : ℕ)
+    {μ : Finset (FacLoc T w k X) → ℝ}
+    {p : ℝ} (hw : IsLocalStochastic μ fun _ => p) (hp0 : 0 ≤ p) (hp : 2 * (pairs w * p) ≤ 1)
     (d : X → R) {c : ℕ} (hd : ∀ r, #{x | d x = r} ≤ c) {f : (Σ t, J t) → R}
-    (hf : Function.Injective f) (out : Finset (FacLoc T k X) → Finset R)
-    (hout : ∀ Φ, (∀ t, ∀ M ∈ (T t).common k, ¬ M ⊆ inFac Φ t) → ∀ r ∈ out Φ,
+    (hf : Function.Injective f) (out : Finset (FacLoc T w k X) → Finset R)
+    (hout : ∀ Φ, (∀ t, ∀ M ∈ (T t).common w k, ¬ M ⊆ inFac Φ t) → ∀ r ∈ out Φ,
       (∃ x, d x = r ∧ Sum.inl x ∈ Φ) ∨
-        ∃ j, f j = r ∧ ∃ M ∈ (T j.1).wit j.2 k, M ⊆ inFac Φ j.1) :
-    IsNearLS (mapLaw out w) (fun _ => (c + 1644) * p)
-      (∑ t, Fintype.card (T t).C.L * ((327645 * p) ^ 2 ^ k / 327645)) := by
-  let emb : ∀ t, ((T t).tower k).C.L → FacLoc T k X := fun t s => Sum.inr ⟨t, s⟩
-  let com : Finset (Finset (FacLoc T k X)) :=
-    univ.biUnion fun t => ((T t).common k).image fun M => M.image (emb t)
-  let W : R → Finset (Finset (FacLoc T k X)) := fun r =>
+        ∃ j, f j = r ∧ ∃ M ∈ (T j.1).wit w j.2 k, M ⊆ inFac Φ j.1) :
+    IsNearLS (mapLaw out μ) (fun _ => (c + 2 * nears w) * p)
+      (∑ t, Fintype.card (T t).C.L * ((pairs w * p) ^ 2 ^ k / pairs w)) := by
+  let emb : ∀ t, ((T t).tower w k).C.L → FacLoc T w k X := fun t s => Sum.inr ⟨t, s⟩
+  let com : Finset (Finset (FacLoc T w k X)) :=
+    univ.biUnion fun t => ((T t).common w k).image fun M => M.image (emb t)
+  let W : R → Finset (Finset (FacLoc T w k X)) := fun r =>
     (univ.filter fun x => d x = r).image (fun x => {Sum.inl x}) ∪
       (univ.filter fun j => f j = r).biUnion fun j =>
-        ((T j.1).wit j.2 k).image fun M => M.image (emb j.1)
-  let Reg : R → Finset (FacLoc T k X) := fun r => univ.filter fun s =>
+        ((T j.1).wit w j.2 k).image fun M => M.image (emb j.1)
+  let Reg : R → Finset (FacLoc T w k X) := fun r => univ.filter fun s =>
     Sum.elim (fun x => d x = r)
-      (fun s => ∃ j : J s.1, f ⟨s.1, j⟩ = r ∧ s.2 ∈ ((T s.1).tower k).regs.reg j) s
-  have hE : ∑ Φ with ∃ M ∈ com, M ⊆ Φ, w Φ ≤
-      ∑ t, Fintype.card (T t).C.L * ((327645 * p) ^ 2 ^ k / 327645) := by
+      (fun s => ∃ j : J s.1, f ⟨s.1, j⟩ = r ∧ s.2 ∈ ((T s.1).tower w k).regs.reg j) s
+  have hE : ∑ Φ with ∃ M ∈ com, M ⊆ Φ, μ Φ ≤
+      ∑ t, Fintype.card (T t).C.L * ((pairs w * p) ^ 2 ^ k / pairs w) := by
     refine (hw.sum_exists_le com).trans ((mass_biUnion_le (fun _ => hp0) _ _).trans
       (sum_le_sum fun t _ => ?_))
-    rw [mass_image (facEmb_injective T k t)]
-    exact (T t).mass_common_le k hp0
+    rw [mass_image (facEmb_injective T w k t)]
+    exact (T t).mass_common_le w k hp0
   refine (isNearLS_of_region hw out W Reg (fun r r' hr => ?_) (fun r M hM s hs => ?_)
     (fun Φ => ∃ M ∈ com, M ⊆ Φ) hE fun Φ hΦ r hr => ?_).mono (fun r => ?_) le_rfl
   · refine disjoint_left.2 fun s hs hs' => ?_
@@ -99,7 +101,7 @@ theorem isNearLS_factories (T : ∀ t, OutCircuit Out (J t)) (k : ℕ) {w : Fins
     · exact hr ((show d x = r from h1).symm.trans h2)
     · obtain ⟨j, rfl, h1⟩ := h1
       obtain ⟨j', rfl, h2⟩ := h2
-      refine Set.disjoint_left.1 (((T t).tower k).regs.disjoint j j' fun h => hr ?_) h1 h2
+      refine Set.disjoint_left.1 (((T t).tower w k).regs.disjoint j j' fun h => hr ?_) h1 h2
       rw [h]
   · refine mem_filter.2 ⟨mem_univ _, ?_⟩
     rcases mem_union.1 hM with hM | hM
@@ -109,7 +111,7 @@ theorem isNearLS_factories (T : ∀ t, OutCircuit Out (J t)) (k : ℕ) {w : Fins
     · obtain ⟨⟨t, j⟩, hj, hM⟩ := mem_biUnion.1 hM
       obtain ⟨N, hN, rfl⟩ := mem_image.1 hM
       obtain ⟨s', hs', rfl⟩ := mem_image.1 hs
-      exact ⟨j, (mem_filter.1 hj).2, (T t).wit_subset j k N hN s' hs'⟩
+      exact ⟨j, (mem_filter.1 hj).2, (T t).wit_subset w j k N hN s' hs'⟩
   · rcases hout Φ (fun t M hM hs => hΦ ⟨M.image (emb t), mem_biUnion.2 ⟨t, mem_univ _,
       mem_image_of_mem _ hM⟩, image_subset_iff_inFac.2 hs⟩) r hr with
       ⟨x, hx, hs⟩ | ⟨j, hj, M, hM, hs⟩
@@ -122,9 +124,9 @@ theorem isNearLS_factories (T : ∀ t, OutCircuit Out (J t)) (k : ℕ) {w : Fins
       simp only [prod_singleton, sum_const, nsmul_eq_mul]
       exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 (hd r)) hp0
     · refine (mass_biUnion_le (fun _ => hp0) _ _).trans ?_
-      refine (sum_le_card_nsmul _ _ (1644 * p) fun j _ => ?_).trans ?_
-      · rw [mass_image (facEmb_injective T k j.1)]
-        exact (T j.1).mass_wit_le j.2 k hp0 hp
+      refine (sum_le_card_nsmul _ _ (2 * nears w * p) fun j _ => ?_).trans ?_
+      · rw [mass_image (facEmb_injective T w k j.1)]
+        exact (T j.1).mass_wit_le w j.2 k hp0 hp
       · rw [nsmul_eq_mul]
         refine mul_le_of_le_one_left (by positivity) ?_
         exact_mod_cast card_le_one.2 fun j hj j' hj' =>
@@ -135,24 +137,26 @@ open Classical in
 outside the factories, and the outputs of a factory whose faults contain a witness. If a factory
 fails, that is, its faults contain a set of `common`, nothing is known about its outputs, and every
 place can have an error. -/
-noncomputable def errPlaces (T : ∀ t, OutCircuit Out (J t)) (k : ℕ) (d : X → R)
-    (f : (Σ t, J t) → R) (Φ : Finset (FacLoc T k X)) : Finset R :=
-  univ.filter fun r => (∃ t, ∃ M ∈ (T t).common k, M ⊆ inFac Φ t) ∨
-    (∃ x, d x = r ∧ Sum.inl x ∈ Φ) ∨ ∃ j, f j = r ∧ ∃ M ∈ (T j.1).wit j.2 k, M ⊆ inFac Φ j.1
+noncomputable def errPlaces (T : ∀ t, OutCircuit Out (J t)) (w k : ℕ) (d : X → R)
+    (f : (Σ t, J t) → R) (Φ : Finset (FacLoc T w k X)) : Finset R :=
+  univ.filter fun r => (∃ t, ∃ M ∈ (T t).common w k, M ⊆ inFac Φ t) ∨
+    (∃ x, d x = r ∧ Sum.inl x ∈ Φ) ∨ ∃ j, f j = r ∧ ∃ M ∈ (T j.1).wit w j.2 k, M ⊆ inFac Φ j.1
 
 /-- The noise of `errPlaces`: see `isNearLS_factories`. -/
-theorem isNearLS_errPlaces (T : ∀ t, OutCircuit Out (J t)) (k : ℕ)
-    {w : Finset (FacLoc T k X) → ℝ} {p : ℝ} (hw : IsLocalStochastic w fun _ => p) (hp0 : 0 ≤ p)
-    (hp : 2 * (327645 * p) ≤ 1) (d : X → R) {c : ℕ} (hd : ∀ r, #{x | d x = r} ≤ c)
+theorem isNearLS_errPlaces (T : ∀ t, OutCircuit Out (J t)) (w k : ℕ)
+    {μ : Finset (FacLoc T w k X) → ℝ} {p : ℝ} (hw : IsLocalStochastic μ fun _ => p) (hp0 : 0 ≤ p)
+    (hp : 2 * (pairs w * p) ≤ 1) (d : X → R) {c : ℕ} (hd : ∀ r, #{x | d x = r} ≤ c)
     {f : (Σ t, J t) → R} (hf : Function.Injective f) :
-    IsNearLS (mapLaw (errPlaces T k d f) w) (fun _ => (c + 1644) * p)
-      (∑ t, Fintype.card (T t).C.L * ((327645 * p) ^ 2 ^ k / 327645)) :=
-  isNearLS_factories T k hw hp0 hp d hd hf _ fun _ hΦ _ hr =>
+    IsNearLS (mapLaw (errPlaces T w k d f) μ) (fun _ => (c + 2 * nears w) * p)
+      (∑ t, Fintype.card (T t).C.L * ((pairs w * p) ^ 2 ^ k / pairs w)) :=
+  isNearLS_factories T w k hw hp0 hp d hd hf _ fun _ hΦ _ hr =>
     (mem_filter.1 hr).2.resolve_left fun ⟨t, M, hM, hs⟩ => hΦ t M hM hs
 
 end OutCircuit
 
 /-! ### The size of a factory -/
+
+open OutCircuit (pairs pairs_pos)
 
 /-- The qubits on which a location of a circuit acts. -/
 def Circuit.used {Out : Type} (C : Circuit Out) : Finset C.Q :=
@@ -176,16 +180,16 @@ theorem Circuit.card_used_le {Out : Type} (C : Circuit Out) :
     _ = 2 * Fintype.card C.L := mul_comm _ _
 
 /-- The power of the logarithm in the size of a factory. -/
-noncomputable def facExp : ℝ := Real.log 462 / Real.log 2
+noncomputable def facExp (w : ℕ) : ℝ := Real.log (462 * (2 * w + 1) : ℕ) / Real.log 2
 
-/-- The constant in the size of a factory whose circuit has at most `K n ^ 2` locations. -/
-noncomputable def facConst (K : ℕ) : ℝ :=
-  2 * K * (2 * (Real.log (2 * K) / Real.log 2 + 2) / Real.log 2) ^ facExp
+/-- The constant in the size of a factory whose circuit has at most `K n ^ b` locations. -/
+noncomputable def facConst (w b K : ℕ) : ℝ :=
+  2 * K * (2 * (Real.log (2 * K) / Real.log 2 + b) / Real.log 2) ^ facExp w
 
-theorem facExp_nonneg : 0 ≤ facExp :=
-  div_nonneg (Real.log_nonneg (by norm_num)) (Real.log_nonneg (by norm_num))
+theorem facExp_nonneg (w : ℕ) : 0 ≤ facExp w :=
+  div_nonneg (Real.log_natCast_nonneg _) (Real.log_nonneg (by norm_num))
 
-theorem facConst_nonneg {K : ℕ} (hK : 1 ≤ K) : 0 ≤ facConst K := by
+theorem facConst_nonneg (w b : ℕ) {K : ℕ} (hK : 1 ≤ K) : 0 ≤ facConst w b K := by
   have h1 : (1 : ℝ) ≤ K := by exact_mod_cast hK
   have h2 : 0 ≤ Real.log (2 * K) := Real.log_nonneg (by linarith)
   have h3 : 0 < Real.log 2 := Real.log_pos (by norm_num)
@@ -193,81 +197,88 @@ theorem facConst_nonneg {K : ℕ} (hK : 1 ≤ K) : 0 ≤ facConst K := by
   positivity
 
 /-- **The number of levels of a factory** (Gottesman `1310.2984v3`, Section 6). For circuits of at
-most `K n ^ 2` locations and the target `ε₀ ≤ 1/2` there is a number `k` of levels such that the
-failure weight is at most `ε₀` at every rate `p ≤ 1 / (2 · 327645)`, and the factory has at most
-`facConst K · n ^ 2 (log (n / ε₀)) ^ facExp` qubits. -/
-theorem exists_levels {K n : ℕ} (hK : 1 ≤ K) (hn : 1 ≤ n) {ε₀ : ℝ} (h0 : 0 < ε₀)
-    (h1 : ε₀ ≤ 1 / 2) : ∃ k : ℕ,
-      (∀ p : ℝ, 0 ≤ p → 2 * (327645 * p) ≤ 1 →
-        ((K * n ^ 2 : ℕ) : ℝ) * ((327645 * p) ^ 2 ^ k / 327645) ≤ ε₀) ∧
-      2 * ((462 : ℝ) ^ k * ((K * n ^ 2 : ℕ) : ℝ)) ≤ facQubits (facConst K) 2 facExp n ε₀ := by
-  set N : ℕ := K * n ^ 2 with hN
-  have hN1 : 1 ≤ N := Nat.mul_pos hK (pow_pos hn 2)
+most `K n ^ b` locations and the target `ε₀ ≤ 1/2` there is a number `k` of levels such that the
+failure weight is at most `ε₀` at every rate `p ≤ 1 / (2 pairs w)`, and the factory has at most
+`facConst w b K · n ^ b (log (n / ε₀)) ^ facExp w` qubits. -/
+theorem exists_levels (w : ℕ) {b K n : ℕ} (hb : 1 ≤ b) (hK : 1 ≤ K) (hn : 1 ≤ n) {ε₀ : ℝ}
+    (h0 : 0 < ε₀) (h1 : ε₀ ≤ 1 / 2) : ∃ k : ℕ,
+      (∀ p : ℝ, 0 ≤ p → 2 * (pairs w * p) ≤ 1 →
+        ((K * n ^ b : ℕ) : ℝ) * ((pairs w * p) ^ 2 ^ k / pairs w) ≤ ε₀) ∧
+      2 * (((462 * (2 * w + 1) : ℕ) : ℝ) ^ k * ((K * n ^ b : ℕ) : ℝ)) ≤
+        facQubits (facConst w b K) b (facExp w) n ε₀ := by
+  set N : ℕ := K * n ^ b with hN
+  set S : ℕ := 462 * (2 * w + 1) with hS
+  have hN1 : 1 ≤ N := Nat.mul_pos hK (pow_pos hn b)
   have hNr : (1 : ℝ) ≤ N := by exact_mod_cast hN1
   have hKr : (1 : ℝ) ≤ K := by exact_mod_cast hK
   have hnr : (1 : ℝ) ≤ n := by exact_mod_cast hn
   have l2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have e1 : (N : ℝ) / (327645 * (ε₀ / (2 * 327645))) = 2 * N / ε₀ := by field_simp
-  have e2 : (1 : ℝ) / (327645 * (1 / (2 * 327645))) = 2 := by norm_num
-  obtain ⟨k, hk1, hk2⟩ := concat_factory_le (N := N) (S := 462) (ε₀ := ε₀ / (2 * 327645))
-    (C := 327645) (p := 1 / (2 * 327645)) (w := N) hN1 (by positivity) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num) (by positivity) (by
+  have hC1 : (1 : ℝ) ≤ pairs w := by exact_mod_cast pairs_pos w
+  have hC : (0 : ℝ) < pairs w := one_pos.trans_le hC1
+  generalize (pairs w : ℝ) = C at hC hC1 ⊢
+  have e1 : (N : ℝ) / (C * (ε₀ / (2 * C))) = 2 * N / ε₀ := by field_simp
+  have e2 : (1 : ℝ) / (C * (1 / (2 * C))) = 2 := by field_simp
+  have e3 : C * (1 / (2 * C)) = 1 / 2 := by field_simp
+  obtain ⟨k, hk1, hk2⟩ := concat_factory_le (N := N) (S := S) (ε₀ := ε₀ / (2 * C))
+    (C := C) (p := 1 / (2 * C)) (w := N) hN1 (by positivity) hC (by omega)
+    (by positivity) (by
+      rw [inv_eq_one_div]
+      exact one_div_lt_one_div_of_lt hC (by linarith)) (by positivity) (by
       rw [e1, e2, le_div_iff₀ h0]
       linarith)
   rw [e1, e2] at hk2
   refine ⟨k, fun p hp0 hp => ?_, ?_⟩
-  · rw [ConcatThreshold.levelErr_two_eq (by norm_num)] at hk1
-    have h2 : (327645 * p) ^ 2 ^ k ≤ (327645 * (1 / (2 * 327645))) ^ 2 ^ k :=
-      pow_le_pow_left₀ (by positivity) (by norm_num; linarith) _
-    calc (N : ℝ) * ((327645 * p) ^ 2 ^ k / 327645)
-        ≤ N * (327645⁻¹ * (327645 * (1 / (2 * 327645))) ^ 2 ^ k) := by
+  · rw [ConcatThreshold.levelErr_two_eq hC.ne'] at hk1
+    have h2 : (C * p) ^ 2 ^ k ≤ (C * (1 / (2 * C))) ^ 2 ^ k :=
+      pow_le_pow_left₀ (by positivity) (by rw [e3]; linarith) _
+    calc (N : ℝ) * ((C * p) ^ 2 ^ k / C)
+        ≤ N * (C⁻¹ * (C * (1 / (2 * C))) ^ 2 ^ k) := by
           rw [div_eq_inv_mul]
           gcongr
-      _ ≤ ε₀ / (2 * 327645) := hk1
-      _ ≤ ε₀ := div_le_self h0.le (by norm_num)
+      _ ≤ ε₀ / (2 * C) := hk1
+      _ ≤ ε₀ := div_le_self h0.le (by linarith)
   · have hx : Real.log 2 ≤ Real.log (n / ε₀) := by
       refine Real.log_le_log (by norm_num) ((le_div_iff₀ h0).2 ?_)
       linarith
     have hL : Real.log (2 * N / ε₀) ≤
-        (Real.log (2 * K) / Real.log 2 + 2) * Real.log (n / ε₀) := by
-      have h3 : 2 * (N : ℝ) / ε₀ ≤ 2 * K * (n / ε₀) ^ 2 := by
+        (Real.log (2 * K) / Real.log 2 + b) * Real.log (n / ε₀) := by
+      have h3 : 2 * (N : ℝ) / ε₀ ≤ 2 * K * (n / ε₀) ^ b := by
         rw [hN]
         push_cast
         rw [div_pow, mul_div_assoc', div_le_div_iff₀ h0 (by positivity)]
-        have : ε₀ ^ 2 ≤ ε₀ := by nlinarith
-        calc 2 * (↑K * (n : ℝ) ^ 2) * ε₀ ^ 2 ≤ 2 * (↑K * (n : ℝ) ^ 2) * ε₀ := by gcongr
-          _ = 2 * ↑K * (n : ℝ) ^ 2 * ε₀ := by ring
+        have : ε₀ ^ b ≤ ε₀ := pow_le_of_le_one h0.le (by linarith) (by omega)
+        calc 2 * (↑K * (n : ℝ) ^ b) * ε₀ ^ b ≤ 2 * (↑K * (n : ℝ) ^ b) * ε₀ := by gcongr
+          _ = 2 * ↑K * (n : ℝ) ^ b * ε₀ := by ring
       have h4 : 0 ≤ Real.log (2 * K) := Real.log_nonneg (by linarith)
       have h5 : Real.log (2 * K) ≤ Real.log (2 * K) / Real.log 2 * Real.log (n / ε₀) := by
         rw [div_mul_eq_mul_div, le_div_iff₀ l2]
         gcongr
-      calc Real.log (2 * N / ε₀) ≤ Real.log (2 * K * (n / ε₀) ^ 2) :=
+      calc Real.log (2 * N / ε₀) ≤ Real.log (2 * K * (n / ε₀) ^ b) :=
             Real.log_le_log (by positivity) h3
-        _ = Real.log (2 * K) + 2 * Real.log (n / ε₀) := by
+        _ = Real.log (2 * K) + b * Real.log (n / ε₀) := by
             rw [Real.log_mul (by positivity) (by positivity), Real.log_pow]
-            norm_num
         _ ≤ _ := by rw [add_mul]; linarith
     have hl0 : 0 ≤ Real.log (2 * N / ε₀) := Real.log_nonneg ((one_le_div h0).2 (by linarith))
-    have hB : 0 ≤ 2 * (Real.log (2 * K) / Real.log 2 + 2) / Real.log 2 := by
+    have hB : 0 ≤ 2 * (Real.log (2 * K) / Real.log 2 + b) / Real.log 2 := by
       have h4 : 0 ≤ Real.log (2 * K) := Real.log_nonneg (by linarith)
       positivity
-    have h6 : (2 * Real.log (2 * N / ε₀) / Real.log 2) ^ facExp ≤
-        (2 * (Real.log (2 * K) / Real.log 2 + 2) / Real.log 2) ^ facExp *
-          Real.log (n / ε₀) ^ facExp := by
+    have h6 : (2 * Real.log (2 * N / ε₀) / Real.log 2) ^ facExp w ≤
+        (2 * (Real.log (2 * K) / Real.log 2 + b) / Real.log 2) ^ facExp w *
+          Real.log (n / ε₀) ^ facExp w := by
       rw [← Real.mul_rpow hB (l2.le.trans hx)]
-      refine Real.rpow_le_rpow (by positivity) ?_ facExp_nonneg
+      refine Real.rpow_le_rpow (by positivity) ?_ (facExp_nonneg w)
       rw [div_mul_eq_mul_div, mul_assoc]
       exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hL (by norm_num)) l2.le
-    have h7 : (n : ℝ) ^ (2 : ℝ) = (n : ℝ) ^ 2 := by norm_cast
-    have h8 : (N : ℝ) = K * (n : ℝ) ^ 2 := by rw [hN]; push_cast; ring
-    have hk3 : (N : ℝ) * 462 ^ k ≤ N * (2 * Real.log (2 * N / ε₀) / Real.log 2) ^ facExp := by
-      simpa [facExp] using hk2
-    calc 2 * ((462 : ℝ) ^ k * N) = 2 * (N * 462 ^ k) := by ring
-      _ ≤ 2 * (N * ((2 * (Real.log (2 * K) / Real.log 2 + 2) / Real.log 2) ^ facExp *
-          Real.log (n / ε₀) ^ facExp)) := by
+    have h7 : (n : ℝ) ^ (b : ℝ) = (n : ℝ) ^ b := Real.rpow_natCast _ _
+    have h8 : (N : ℝ) = K * (n : ℝ) ^ b := by rw [hN]; push_cast; ring
+    have hk3 : (N : ℝ) * (S : ℝ) ^ k ≤
+        N * (2 * Real.log (2 * N / ε₀) / Real.log 2) ^ facExp w := hk2
+    calc 2 * ((S : ℝ) ^ k * N) = 2 * (N * (S : ℝ) ^ k) := by ring
+      _ ≤ 2 * (N * ((2 * (Real.log (2 * K) / Real.log 2 + b) / Real.log 2) ^ facExp w *
+          Real.log (n / ε₀) ^ facExp w)) := by
         exact mul_le_mul_of_nonneg_left
           (hk3.trans (mul_le_mul_of_nonneg_left h6 (Nat.cast_nonneg _))) (by norm_num)
-      _ = facQubits (facConst K) 2 facExp n ε₀ := by
+      _ = facQubits (facConst w b K) b (facExp w) n ε₀ := by
         rw [facQubits, facConst, h7, h8]
         ring
 
