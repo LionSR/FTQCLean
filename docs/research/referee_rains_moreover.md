@@ -120,8 +120,8 @@ All pass, in about 16 s in total.
 
 The note says: "Since the case `K ≤ 1` is trivial and `K = 2` codes exist, this is exactly 'in particular, K = 2'."
 - Existence of `((6t − 1, 2, 2t + 1))` codes for every `t` is neither proved nor needed.
-- For large `t` it is not expected: such codes come from extremal self-dual codes, which do not exist at large
-  length.
+- For large `t` it is not expected: such codes would come from extremal self-dual codes, and those are not
+  expected to exist at large length. I did not check the literature on this.
 
 Write instead: "so every such code with `K > 1` has `K = 2`", which is Rains' parenthetical, read as an upper bound.
 The structural part (the even subcode) remains unproved, as the note says.
