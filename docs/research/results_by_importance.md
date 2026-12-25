@@ -856,6 +856,17 @@ and none of this has been refereed.
 
 ## In progress, nothing proved yet
 
+* Uniform long-range `ZZ` crosstalk between data qubits with random Pauli frames
+  (`docs/research/local_decoders.md`, Statement 32, paper proof, checked by an independent referee
+  with numerics; Lean in progress, `FT/PairPhases` so far). With a fresh random `X` frame around each
+  idle period and `H = Σ J_ab Z_a Z_b`, `|J_ab| ≤ λ(1+d)^{-α}`, any fixed signs (all equal allowed),
+  the library's invariant machine keeps the 2D toric code for every `α > 1 = D/2` and small `λ`,
+  failure `≤ 2(T+1)L² exp(-c L^{1/(7q)})`. The frames turn amplitudes into probabilities, so
+  `Σ J²` must converge, not `Σ |J|` (Aharonov–Kitaev–Preskill need `α > D`). The key estimate is
+  `P(E ⊇ S) ≤ (e·max(ρ_S, κ_S))^{|S|}`, which is not a local-stochastic bound for dense `S`; the
+  memory argument uses it only on trees. Not covered: no frames, ancilla couplings, an environment,
+  `α ≤ 1`.
+
 * Quenched random error rates for the toric code with noisy syndromes (`docs/research/local_decoders.md`,
   Statements 30–31). Proposition 3 (complete paper proof): if each check is broken for
   all time with probability `q > 0` (outcome a uniform bit), every decoder, even one that knows the
