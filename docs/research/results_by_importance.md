@@ -1244,6 +1244,18 @@ and none of this has been refereed.
 
 ## In progress, nothing proved yet
 
+* **Knill's question whether postselected thresholds are strictly higher (2004)**
+  (`knill_postselection.md`, paper only, not refereed). (a) In the model of
+  Buhrman–Cleve–Laurent–Linden–Schrijver–Unger (perfect Clifford operations, depolarized
+  non-Clifford gates) the standard and postselected thresholds coincide at `(6−2√2)/7`, at every
+  acceptance. (b) In the noisy-CNOT model of Virmani–Huelga–Plenio, above the bi-entangling
+  point `(8−2√6)/5` postselected circuits produce only mixtures of products over pairings of the
+  qubits, so no GHZ₃ fidelity above `1/2` (VHP's simulation argument extended to postselection;
+  the standard bound there is KRUW's `1 − 1/√2`, and the window between is open). (c) In the
+  model of Aharonov–Ben-Or–Impagliazzo–Nisan without fresh qubits, postselection with acceptance
+  `2^(−poly)` gives a positive threshold where the standard one is `0`, a strict separation, but
+  by removing entropy rather than by detecting errors. No separation in a model with fresh qubits.
+
 * **Noisy quantum circuits without fresh qubits (Aharonov–Ben-Or–Impagliazzo–Nisan, 1996): a
   complete proof that QNC¹ ⊆ Noisy_p[n^{O(polyloglog n)}]** (`abin_qnc1.md` §3, paper only;
   refereed, `referee_abin_qnc1.md`: correct modulo the unrefereed arXiv:2612.27326 of
