@@ -708,6 +708,15 @@ and none of this has been refereed.
    `B q² + (K+1) C(A,3) q³` for `K ≥ (1+q)^{A−3}`. Not done: overlapping Recs, and the use in the
    coherent Clifford tower.
 
+17g. **The coherent Clifford-tower threshold raised about 30-fold.**
+   `QCoh.exists_level_wrongProbQ_exact` (FT/Tower/CoherentCliffordExact): Gottesman's Theorem 15.5
+   for the Steane-code Clifford tower under coherent non-Markovian noise with a shared bath, below
+   `1/c` with `c = 327645 · 2601/2500 · 101/100` (about `1/344291`), in place of the library's
+   earlier `1/10484640`. The gain is from exact Möbius coefficients in the truncated Lemma 15.7
+   (`DagExRec.Wiring.norm_sum_superset_bad_le_exactRate`, rate `C(A,t+1)(Kq)^{t+1}(1+Kq)^{2A}`,
+   `K = 51/50`) in place of the bound `2^{|Υ|}`; no malignant-pair certificate is used. This improves
+   the library's own constant; the source gives no explicit threshold for this tower.
+
 17d. **Ogburn–Preskill's question on solvable groups, in the flux-braiding model (formalization,
    not new).** `FluxToffoli.no_toffoli_of_solvable` (Quantum/FluxToffoli): for a solvable group no
    product of control fluxes, their inverses and fixed ancilla fluxes conjugates the target as

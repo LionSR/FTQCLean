@@ -1896,3 +1896,4 @@ import FTQCLean.FT.Assumptions.DiagonalCircuitRound
 import FTQCLean.FT.Tower.CoherentExactCoeff
 import FTQCLean.FT.Sweep.NoisyProcessors
 import FTQCLean.FT.Assumptions.DiagonalCircuitRepeat
+import FTQCLean.FT.Tower.CoherentCliffordExact
