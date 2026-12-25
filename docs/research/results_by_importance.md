@@ -87,7 +87,11 @@ and none of this has been refereed.
    qubits of one colour beside them, bridge cat qubits of the other colour, parity ancillas between
    them), with `d` rounds, keeps distance `d` for any stabilizer code, so for the octagon codes at
    every distance; as mathematics this is Shor-style repeated verification (the source's
-   Corollary 37); the face checks, and so a whole cultivation round, are not yet on the grid. This family is known (Bombin, arXiv:1311.0277, draws the `[[73,1,9]]`
+   Corollary 37). `VerifiedCat.octagon_grid_cultivation`: a whole cultivation round (the X and Z
+   check of every face, then the logical check) with every two-qubit gate between grid neighbours,
+   from any input, tolerates `2k` gate-level faults at distance `2k + 1`, for every `k`; the data
+   sit in a row and every check uses a cat along all `n` columns, so the gates are local but the
+   layout is not (`O(n)` qubits and `O(nd)` parities per face check); no acceptance probability. This family is known (Bombin, arXiv:1311.0277, draws the `[[73,1,9]]`
    member) and its distance is regarded as known; no written proof of the lower bound at every
    distance was found in a short search. `FaultCriterion.one_code_decides`: Theorem 1 of
    arXiv:2611.24852 (whether a fault in a postselected Clifford circuit with diagonal one-qubit
