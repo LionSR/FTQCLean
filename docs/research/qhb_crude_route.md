@@ -3,7 +3,7 @@
 Status: **(★) below is proved for every `t`, on paper. It is not yet refereed.**
 - §§1–5 and §7 are proofs.
 - §6 is an exact computer check for `t ≤ 59`.
-- §7 uses explicit numerical constants, checked in 60-digit decimal arithmetic.
+- §7 uses explicit numerical constants, certified by ball arithmetic (`crude_closing_arb.py`).
 
 With Rains' bound, this gives Zhang–Chen's Theorem 1 for every `t` without their supplement.
 The checks are in `qhb/crude_bounds.py`, `qhb/crude_closing.py` and `qhb/uniform_t_int.py`.
@@ -232,7 +232,8 @@ because `(2t − 1)(5t − 4) < 10t(t − 1)` for `t ≥ 2`. So this is at most 
 For `s = 5`: `R = 15(t − 1)`. By Wendel's inequality, `Γ(t − 1)/Γ(t − 3/2) ≤ (t − 3/2)^{1/2}`,
 so `F(5/2) ≤ t(t−1)(t−3/2)^{1/2}/R^{5/2} ≤ t/(15^{5/2}(t − 1))`. The same steps give `G₅(T₀)`.
 
-Computed (`crude_closing.py`): `G₄(60) = 0.6609` and `G₅(60) = 0.6025`.
+Computed (`crude_closing.py`): `G₄(60) = 0.6609` and `G₅(60) = 0.6025`. Certified by ball
+arithmetic in `crude_closing_arb.py`.
 
 **Step 3: `E(s+2) ≤ E(s)` at `n₀` for `4 ≤ s ≤ 2t − 2`.**
 
@@ -278,7 +279,9 @@ The total is `≤ 7.367/t`.
 
 *Interval check.* `Φ_∞` is a sum of three terms that decrease in `x` and two that increase. So
 on `[a, b]`, `Φ_∞ ≤ dec(a) + inc(b)`. With 4000 intervals, this gives
-`max_{[0,2]} Φ_∞ ≤ −0.14456` (`crude_closing.py`, 60-digit decimal). Since
+`max_{[0,2]} Φ_∞ ≤ −0.14456`. The certified check is `crude_closing_arb.py` (python-flint
+`arb` balls at 200 bits; each printed `True` holds for every point of the balls). The 60-digit
+decimal version is `crude_closing.py`. Since
 `7.367/60 = 0.12278`, `Φ < 0` for every `t ≥ 60`.
 
 **Conclusion.** Let `t ≥ 60`, `n ≥ 6t − 1` and `1 ≤ s ≤ 2t`.
@@ -329,3 +332,76 @@ and no step here depends on it.
 The case `t ≤ 59` is a problem for Lean. A smaller `T₀` would help; it needs sharper error terms
 in §7, as `T₀ = 51` already passes with no margin. A Lean proof for every `t` needs the analytic
 argument down to small `t` and certificates below that, or a cleaner bound.
+
+## 10. Rains' bound, as used
+
+Rains, *Quantum shadow enumerators*, quant-ph/9611001 v2. The journal reference is IEEE Trans.
+Inf. Theory 45 (1999) 2361–2366. The quotes below are from the arXiv HTML rendering, read through
+a fetch tool; the PDF text was not readable. Please check them against the PDF.
+
+- **Theorem 15.** "If a ((6m−1+l, K, d)) exists for K > 1, with 0 ≤ l ≤ 5, then d ≤ 2m + 1
+  for l < 5, and d ≤ 2m + 2 for l = 5." The theorem adds: "Moreover, any ((6m−1, K, 2m+1)) is
+  the even subcode of a ((6m−1, 1, 2m+1)) (in particular, K = 2)."
+- The text then says: "In particular, any quantum code of length n can correct at most
+  ⌊(n+1)/6⌋ errors."
+- The abstract says the same for every code.
+- v2 strengthened the `n/6` bound "to impure codes". So it covers general codes, degenerate
+  ones included, with `K > 1`.
+
+**What it gives.** Let `d = 2t + 1` and write `n = 6m − 1 + l`.
+- If `l < 5`, then `2t + 1 ≤ 2m + 1`, so `t ≤ m` and `n ≥ 6m − 1 ≥ 6t − 1`.
+- If `l = 5`, then `2t + 1 ≤ 2m + 2`, so `t ≤ m` and `n = 6m + 4 ≥ 6t + 4`.
+
+So every `((n, K, 2t+1))` with `K > 1` has `n ≥ 6t − 1`, exactly as used. Equivalently,
+`t ≤ ⌊(n + 1)/6⌋`.
+
+**Caveat.** According to the fetched text, Theorem 15 is proved by reference to Rains, *Shadow
+bounds for self-dual codes*, and the proof is not in this paper. I have not checked that proof.
+The new proof of Zhang–Chen depends on it, as Zhang–Chen's does. In Lean the library has Rains
+only through per-`t` certificates: `t ≤ 3` for every code here, and `t ≤ 7` for stabilizer
+codes (`StabCode.rains_odd`).
+
+## 11. Toward Lean for every `t`
+
+**Where the analytic argument starts.** The table is at `n₀ = 6t − 1`, from `crude_closing.py`;
+`Φ` is from Step 3, before the `7.367/t` relaxation.
+
+| `t` | `max_{s≥4} log E(s)` | `max_s Φ(t, s)` |
+|---|---|---|
+| 3 | +0.29 | +0.63 |
+| 4 | −0.007 | +0.45 |
+| 5 | −0.135 | +0.29 |
+| 10 | −0.300 | +0.039 |
+| 12 | −0.325 | +0.004 |
+| 13 | −0.334 | −0.009 |
+| 20 | −0.374 | −0.060 |
+
+So:
+- **The exact `Φ` is negative from `t = 13` on.** With a two-variable interval check on
+  `(1/t, x)` instead of the `7.367/t` relaxation, Step 3 works for `t ≥ 13`. The relaxation
+  forces `t ≥ 51`.
+- **`E(s) ≤ 1` itself holds for every `s ≥ 4` from `t = 4` on.** For `4 ≤ t ≤ 12`, a finite check
+  of `E(t, s) ≤ 1` at `n₀` (at most 24 values of `s` each) replaces Step 3. Step 1 then extends
+  it to every `n`.
+- `t ≤ 3` is already in Lean (`hamming_bound_three`, `five`, `seven`).
+
+**A route with no polynomial checks.**
+1. Lemmas 2–3 and Corollary 3.
+2. Lemma 5, split by the parity of `s` to avoid `Γ` at half-integers. For even `s`, `F(s/2)` is a
+   falling factorial. For odd `s`, use `k_r ≥ (s+1)/2` and
+   `∑_r C(s, r) q^{⌊r/2⌋} ≤ (1+√q)^{s+1}/(2√q)`.
+3. Step 1 (monotonicity in real `n`).
+4. Turn the inequalities into algebraic ones: exponentiate, and bound `log` and `exp` by
+   rational functions (`Real.add_one_le_exp`, `Real.log_le_sub_one_of_pos`). Then check by
+   `norm_num` on:
+   - rational intervals of `x` for `t ≥ T₁`;
+   - finitely many `(t, s)` for `4 ≤ t < T₁`.
+   The number of checks is in the hundreds to thousands.
+5. Rains for every `t`. This is the expensive part, and it is not in the library.
+
+Estimate: 2500–5000 lines for (★) for every `t`, plus Rains (1500–3000 lines, low confidence;
+its proof is in a second Rains paper).
+
+**A uniform symbolic proof that the coefficients of `L² − V B` in `n − (6t − 1)` are
+nonnegative:** I see no structure that would give it. The coefficients have no evident
+closed form. I would not plan on it.
