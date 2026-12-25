@@ -1298,8 +1298,9 @@ exponent unchanged (any value < 1.1165, e.g. 21/20).
 | Recursion check | λτ tolerated for Q > λ + 1; background poly(l); exponent unchanged | §17, F4 |
 
 **Open (status: open):**
-- *Either* the sustained lag is ≤ D_max (§18), *or* the switch count along a chain is bounded
-  by the debris structure (§20). Either one closes XB.
+- *Either* the sustained lag is ≤ D_max (§18), *or* the switch count along a chain is O(1) (§22).
+  Either one closes XB. Lemma S1 (§22) bounds the switches deterministically by (τ+1)(v+2), which
+  suffices together with a bounded lag.
 
 **Numerics only (status: numerics):**
 - κ ≈ 2.2 at v = 3, flat in size; κ creeps up to ≈ 2 at v = 4, 6 over 60–250 edges.
@@ -1314,3 +1315,66 @@ exponent unchanged (any value < 1.1165, e.g. 21/20).
 constant L₀ at v = 3, and E2.
 
 **Not covered:** v below v₀ (≈ 92–95 for the pattern part, §6, §10).
+
+## 22. The switch bound: numerics, a deterministic count, and what it buys
+
+**Numerics** (`nl_switch.c`).
+- Every X-event records the world-line id of its outer ray: `nl.c` messages carry the hit
+  world-line's id set. A *switch* is a pair of same-side chain events two links apart whose outer
+  ids are disjoint.
+- Pre-τ deaths (annihilations) are logged. The *cone* of a frontier at τ is the region within
+  (τ+1)v beyond it.
+- Hill-climb on 10·switches + chain events (`swsearch.sh`):
+
+| v | N | max switches per chain | chain events | pre-τ deaths in the cones |
+|---|---|---|---|---|
+| 3 | 120 | 1 | 4 | 7 |
+| 3 | 250 | 2 | 5 | 28 |
+| 4 | 120 | 1 | 3 | 8 |
+| 4 | 250 | 1 | 4 | 8 |
+| 6 | 120 | 0 | 2 | 12 |
+| 6 | 250 | 1 | 3 | 60 |
+
+- The earlier examples: the length-5 chain has 1 switch (26 deaths); the early burst has 2
+  switches (51 deaths); the 120-edge C3 example has 1 switch (8 deaths).
+- **Switches are far fewer than the cone deaths, and at most 2 in every case found.**
+
+**Lemma S1 (switch ⇒ a distinct dead world-line; paper).** Let u₁ = Ψ(u₂) be same-side chain
+events whose outer rays hit pre-τ world-lines Y and Y₂ ≠ Y.
+- By W1's geometry the u₂-ray is outward of the u₁-ray at every pre-τ time, since ΔP = 2Av > 0.
+- Going back in time it moves outward at speed v > 1 ≥ |Ẏ|. So it meets Y only between τ − s₁
+  and Y's death time t_Y.
+- It misses Y exactly when Y died before the crossing. So **a switch passes Y's death point**, and
+  that death lies in the cone.
+- A passed world-line lies inward of every later ray, so it is never hit again. Hence the world-
+  lines Y involved in switches along one chain are distinct, and
+  **#switches ≤ #pre-τ world-lines ending in the cone ≤ #initial anyons within
+  [F(τ) − τ, F(τ) + (τ+1)v + τ] ≤ (τ+1)(v+2) + 1**, deterministically.
+
+**Time accounting along a chain** (W1, LS and Step 3 together).
+- *Pairs on one world-line:* c drops ≥ 2Av²/(v+1) over time ≈ 2A. Total time ≤ (τ+1)(v+1)/v.
+- *Switch pairs:* c drops ≥ 1 (Step 3) over time 2A, with A ≈ D after the geometric phase of LS.
+  Total time ≤ 2D·#switches ≤ 2D·(τ+1)(v+2).
+- *Geometric phase:* ≤ (v+1)A₀/2 + O(log A₀) with A₀ ≤ S_max/(v−1), plus the ghost and stall
+  budgets of §19, which are O(W).
+
+Therefore
+
+  lateness ≤ O(v)·W/(v−1) + (τ+1)·[(v+1)/v + 2D(v+2)].
+
+**What this buys:**
+- **Lag D bounded by D_max:** XB(κ = O(v), λ = O(v·D_max)) holds, with no assumption on the
+  debris. Lemma S1's deterministic count suffices. The recursion closes for Q > λ + 1.
+- **Switch count O(1) per chain**, as in all data: the switch time is 2D·O(1) ≤ O(W/(v−1)), so XB
+  holds with any lag.
+- **The coordinator's question.** O(w_k) switches per chain (the debris-weight bound) is enough
+  iff the lag is bounded: the term is 2D·O(w_k), linear when D = O(1). With D up to
+  D₀ = O(W/(v−1)) it would be O(w_k²), i.e. a = 2, which fails (§11).
+
+**The gate, final form.** XB holds as soon as **either**
+- (a) the sustained lag is bounded by an absolute D_max, **or**
+- (b) the number of switches per chain is O(1), or more generally the product
+  (sustained lag)·(switches) is O(W + τ).
+
+The data give lag 1 and switches ≤ 2. Neither (a) nor (b) is proved; everything else in the chain
+is proved on paper (§21 plus S1 here).
