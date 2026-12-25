@@ -858,7 +858,7 @@ and none of this has been refereed.
 
 * Uniform long-range `ZZ` crosstalk between data qubits with random Pauli frames
   (`docs/research/local_decoders.md`, Statement 32, paper proof, checked by an independent referee
-  with numerics; Lean in progress, `FT/PairPhases` so far). With a fresh random `X` frame around each
+  with numerics; Lean in progress: the key estimate is proved, `PairPhases.sum_errorProb_superset_le`). With a fresh random `X` frame around each
   idle period and `H = Σ J_ab Z_a Z_b`, `|J_ab| ≤ λ(1+d)^{-α}`, any fixed signs (all equal allowed),
   the library's invariant machine keeps the 2D toric code for every `α > 1 = D/2` and small `λ`,
   failure `≤ 2(T+1)L² exp(-c L^{1/(7q)})`. The frames turn amplitudes into probabilities, so
