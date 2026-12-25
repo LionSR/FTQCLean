@@ -17,7 +17,10 @@ location has a Pauli error with the probability `sin² φ`. The field is a sum o
 `128^i`, `i < J`, which have a finite range and the standard deviation `lam 128^(-δ i)`. So the
 correlations of `φ` can decay as slowly as the power `r^(-2δ)` of the distance.
 
-* `prob_causes_le`, `exists_cause`: the causes of the faults of every scale and their probability.
+* `gaussian_memory`: **for every `δ > 0`, however small, there is a threshold for `lam`**, which
+  does not depend on the size `L` of the code, the number of rounds and the number of scales. The
+  error of the translation-invariant local memory for the toric code decays as `exp(-A (L/5000)^κ)`,
+  `κ = min δ (1/12)`.
 
 ## The question
 
@@ -293,6 +296,286 @@ theorem prob_causes_le {A β q R θ : ℝ} (hβ : 1 < β) (hq0 : 0 ≤ q)
   rw [pow_succ _ (42 * i + 90)]
   ring
 
+/-! ### The distribution of the faulty locations -/
+
+/-- The event that `Φ` is the set of faulty locations. -/
+def faultEvent (lam δ : ℝ) (Φ : Finset (Fin T × Slot L)) : Set (Var L T J → ℝ) :=
+  {x | ∀ l, l ∈ Φ ↔ l ∈ K.faults lam δ x}
+
+theorem measurableSet_faultEvent (lam δ : ℝ) (Φ : Finset (Fin T × Slot L)) :
+    MeasurableSet (K.faultEvent lam δ Φ) := by
+  have h1 : ∀ l, MeasurableSet {x : Var L T J → ℝ | l ∈ K.faults lam δ x} := fun l =>
+    measurableSet_lt (measurable_pi_apply _)
+      ((Real.measurable_sin.comp (K.measurable_field lam δ l)).pow_const 2)
+  rw [show K.faultEvent lam δ Φ = ⋂ l, {x | l ∈ Φ ↔ l ∈ K.faults lam δ x} by
+    ext x; simp [faultEvent]]
+  refine MeasurableSet.iInter fun l => ?_
+  by_cases hl : l ∈ Φ
+  · simpa only [hl, true_iff] using h1 l
+  · simp only [hl, false_iff]; exact (h1 l).compl
+
+open Classical in
+/-- The probability that the set of faulty locations is in a family. -/
+theorem sum_faultEvent (lam δ : ℝ) (𝓕 : Finset (Finset (Fin T × Slot L))) :
+    ∑ Φ ∈ 𝓕, (fieldLaw L T J).real (K.faultEvent lam δ Φ) =
+      (fieldLaw L T J).real {x | univ.filter (fun l => l ∈ K.faults lam δ x) ∈ 𝓕} := by
+  have h : ∀ Φ x, x ∈ K.faultEvent lam δ Φ ↔ univ.filter (fun l => l ∈ K.faults lam δ x) = Φ := by
+    intro Φ x
+    rw [Finset.ext_iff]
+    exact forall_congr' fun l => by rw [mem_filter]; simp [iff_comm]
+  rw [← measureReal_biUnion_finset (fun Φ _ Φ' _ hne => Set.disjoint_left.2 fun x hx hx' =>
+    hne (((h Φ x).1 hx).symm.trans ((h Φ' x).1 hx'))) fun Φ _ => K.measurableSet_faultEvent _ _ _]
+  congr 1
+  ext x
+  simp only [Set.mem_iUnion, h, exists_prop, exists_eq_right']
+  rfl
+
+/-- The labels of the faulty locations have the total probability `1`. -/
+theorem sum_errorLaw (lam δ : ℝ) {r : Fin T × Slot L → Label → ℝ}
+    (hr : ∀ l, ∑ a with a ≠ 0, r l a = 1) (Φ : Finset (Fin T × Slot L)) :
+    ∑ ω with faulty ω = Φ, K.errorLaw lam δ r ω =
+      (fieldLaw L T J).real (K.faultEvent lam δ Φ) := by
+  classical
+  have h1 : (univ.filter fun ω : Fin T × Slot L → Label => faulty ω = Φ) =
+      Fintype.piFinset fun l => if l ∈ Φ then univ.filter (fun a : Label => a ≠ 0) else {0} := by
+    ext ω
+    simp only [mem_filter, mem_univ, true_and, Fintype.mem_piFinset, Finset.ext_iff, faulty]
+    refine forall_congr' fun l => ?_
+    by_cases hl : l ∈ Φ <;> simp [hl]
+  have h2 : ∀ ω ∈ univ.filter fun ω : Fin T × Slot L → Label => faulty ω = Φ,
+      K.errorLaw lam δ r ω = (fieldLaw L T J).real (K.faultEvent lam δ Φ) *
+        ∏ l, if ω l = 0 then 1 else r l (ω l) := by
+    intro ω hω
+    have h3 : ∀ l, ω l ≠ 0 ↔ l ∈ Φ := fun l => by
+      rw [← (mem_filter.1 hω).2]; simp [faulty]
+    unfold errorLaw faultEvent
+    simp only [h3]
+  rw [sum_congr rfl h2, ← mul_sum, h1,
+    ← prod_univ_sum (fun l => if l ∈ Φ then univ.filter (fun a : Label => a ≠ 0) else {0})
+      fun l a => if a = 0 then 1 else r l a]
+  rw [prod_eq_one, mul_one]
+  intro l _
+  split_ifs with hl
+  · rw [← hr l]
+    exact sum_congr rfl fun a ha => ite_eq_right (mem_filter.1 ha).2
+  · simp
+
+/-! ### The probability of a failure -/
+
+/-- **The probability that the memory fails**, for the decoder with the levels `0, …, m`. -/
+theorem prob_fails_le (h2 : 2 ≤ L) {m : ℕ} (hL : 5000 * 128 ^ m ≤ L)
+    {lam lam₀ δ θ q R A β : ℝ} (hθ : θ ^ 2 = (128 : ℝ) ^ (-δ)) (hθ0 : 0 < θ) (hθ1 : θ < 1)
+    (hlam : 0 ≤ lam) (hlam₀ : lam ≤ lam₀) (hR0 : 0 ≤ R)
+    (hqR : (lam₀ * R / (1 - θ)) ^ 2 ≤ q) (hA : 2 ≤ A) (hβ : 1 < β) (hβ1 : β ≤ 3 / 2)
+    (hq : q ≤ (2 : ℝ)⁻¹ ^ 91 * Real.exp (-A)) (hθβ : β * θ ^ 2 ≤ 1)
+    (hR : 2 * (A + 92 + 42 / (β - 1)) ≤ R ^ 2) {x₀ : Set (Var L T J → ℝ)}
+    (hx₀ : ∀ x ∈ x₀, ∃ Φ : Finset (Fin T × Slot L), (∀ l ∈ Φ, l ∈ K.faults lam δ x) ∧
+      PhysicalFails h2 (planeSweeper m) (2000 * 128 ^ m + 30) Φ) :
+    (fieldLaw L T J).real x₀ ≤ (T + 1) * (L : ℝ) ^ 2 * Real.exp (-(A * β ^ (m + 1))) := by
+  classical
+  set μ := fieldLaw L T J
+  set H := K.causes q R θ with hH
+  have hq0 : 0 ≤ q := (sq_nonneg _).trans hqR
+  have hp := K.prob_causes_le hβ hq0 hq hθ0 hθβ hR0 hR
+  set y := Real.exp (-(A * β ^ (m + 1))) with hy
+  have hy0 : 0 ≤ y := Real.exp_nonneg _
+  let I := (Finset.range J).filter fun i => m + 1 < i
+  have hsub : x₀ ⊆ (⋃ u ∈ spaceTime L T, badAt (spaceTime L T) H (m + 1) u) ∪
+      ⋃ p ∈ I ×ˢ (univ : Finset (Fin T × Slot L)), H p.1 p.2 := by
+    intro x hx
+    obtain ⟨Φ, hΦ, hf⟩ := hx₀ x hx
+    by_contra hno
+    simp only [Set.mem_union, Set.mem_iUnion, exists_prop, not_or, not_exists, not_and] at hno
+    refine restores_of_no_badAt h2 hL (fun l hl => K.exists_cause hθ hθ0 hθ1 hlam hlam₀ hR0 hqR
+      (hΦ l hl)) hno.1 (fun i hi l hl => ?_) hf
+    have hiJ : i < J := by
+      rcases hl with h | ⟨h, -⟩
+      · exact absurd h.1 (by omega)
+      · exact h
+    exact hno.2 (i, l) (mem_product.2 ⟨mem_filter.2 ⟨mem_range.2 hiJ, hi⟩, mem_univ _⟩) hl
+  have hbad : μ.real (⋃ u ∈ spaceTime L T, badAt (spaceTime L T) H (m + 1) u) ≤
+      (T + 1) * (L : ℝ) ^ 2 * (2⁻¹ * y) := by
+    refine (measureReal_biUnion_finset_le _ _).trans ?_
+    calc _ ≤ ∑ _u ∈ spaceTime L T, 2⁻¹ * y := sum_le_sum fun u _ => by
+          refine (prob_badAt_le (K.measurableSet_causes q R θ) (K.eventOn_causes q R θ) hA hβ.le hβ1
+            hp (m + 1) u).trans ?_
+          gcongr
+          exact pow_le_of_le_one (by norm_num) (by norm_num) (by omega)
+      _ = _ := by
+          rw [sum_const, nsmul_eq_mul, spaceTime, card_product, card_range, card_univ,
+            Fintype.card_prod, ZMod.card]
+          push_cast; ring
+  have hlarge : μ.real (⋃ p ∈ I ×ˢ (univ : Finset (Fin T × Slot L)), H p.1 p.2) ≤
+      (T + 1) * (L : ℝ) ^ 2 * (2⁻¹ * y) := by
+    have h1 : ∀ i ∈ I, (2 : ℝ)⁻¹ ^ (42 * i + 90) * Real.exp (-(A * β ^ i)) ≤
+        (2 : ℝ)⁻¹ ^ 90 * (2 : ℝ)⁻¹ ^ i * y := by
+      intro i hi
+      rw [← pow_add]
+      refine mul_le_mul (pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)) ?_
+        (Real.exp_nonneg _) (by positivity)
+      refine Real.exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_left ?_ (by linarith)))
+      exact pow_le_pow_right₀ hβ.le (mem_filter.1 hi).2.le
+    have h3 : ∑ i ∈ I, (2 : ℝ)⁻¹ ^ i ≤ 2 := by
+      have h4 : (2 : ℝ)⁻¹ < 1 := by norm_num
+      calc _ ≤ ∑' i : ℕ, (2 : ℝ)⁻¹ ^ i :=
+            (summable_geometric_of_lt_one (by norm_num) h4).sum_le_tsum _ fun _ _ => by positivity
+        _ = 2 := by rw [tsum_geometric_of_lt_one (by norm_num) h4]; norm_num
+    refine (measureReal_biUnion_finset_le _ _).trans ?_
+    calc _ ≤ ∑ p ∈ I ×ˢ (univ : Finset (Fin T × Slot L)),
+            (2 : ℝ)⁻¹ ^ 90 * (2 : ℝ)⁻¹ ^ p.1 * y := sum_le_sum fun p hp' =>
+              (hp p.1 p.2).trans (h1 p.1 (mem_product.1 hp').1)
+      _ = Fintype.card (Fin T × Slot L) * ((2 : ℝ)⁻¹ ^ 90 * (∑ i ∈ I, (2 : ℝ)⁻¹ ^ i) * y) := by
+          rw [sum_product_right]
+          simp only [sum_const, card_univ, nsmul_eq_mul, mul_sum, sum_mul]
+      _ ≤ (32 * (T * L ^ 2) : ℕ) * ((2 : ℝ)⁻¹ ^ 90 * 2 * y) := by
+          gcongr
+          exact card_loc_le
+      _ = T * (L : ℝ) ^ 2 * (32 * (2 : ℝ)⁻¹ ^ 90 * 2 * y) := by push_cast; ring
+      _ ≤ _ := by
+          have h5 : 32 * (2 : ℝ)⁻¹ ^ 90 * 2 ≤ 2⁻¹ := by norm_num
+          gcongr
+          linarith
+  refine (measureReal_mono hsub).trans ((measureReal_union_le _ _).trans
+    ((add_le_add hbad hlarge).trans (le_of_eq (by ring))))
+
 end ScaleWeights
+
+/-! ### The memory -/
+
+/-- The exponent of the memory. -/
+noncomputable def fieldExponent (δ : ℝ) : ℝ := min δ (1 / 12)
+
+/-- The bound for `R²`, in the proof. -/
+noncomputable def fieldLevel (δ A : ℝ) : ℝ :=
+  2 * (A + 92 + 42 / ((128 : ℝ) ^ fieldExponent δ - 1))
+
+/-- **The threshold** for the strength `lam` of the field. It depends only on the exponent `δ` of
+the correlations and on `A`. -/
+noncomputable def fieldThreshold (δ A : ℝ) : ℝ :=
+  √((2 : ℝ)⁻¹ ^ 91 * Real.exp (-A)) * (1 - (128 : ℝ) ^ (-(δ / 2))) / √(fieldLevel δ A)
+
+theorem one_lt_base {δ : ℝ} (hδ : 0 < δ) : 1 < (128 : ℝ) ^ fieldExponent δ :=
+  Real.one_lt_rpow (by norm_num) (lt_min hδ (by norm_num))
+
+theorem fieldLevel_pos {δ A : ℝ} (hδ : 0 < δ) (hA : 2 ≤ A) : 0 < fieldLevel δ A := by
+  have h1 := one_lt_base hδ
+  have h2 : 0 ≤ 42 / ((128 : ℝ) ^ fieldExponent δ - 1) := div_nonneg (by norm_num) (by linarith)
+  unfold fieldLevel
+  linarith
+
+theorem fieldThreshold_pos {δ A : ℝ} (hδ : 0 < δ) (hA : 2 ≤ A) : 0 < fieldThreshold δ A := by
+  have h1 : (128 : ℝ) ^ (-(δ / 2)) < 1 := Real.rpow_lt_one_of_one_lt_of_neg (by norm_num)
+    (by linarith)
+  have h2 := fieldLevel_pos hδ hA
+  unfold fieldThreshold
+  have : 0 < 1 - (128 : ℝ) ^ (-(δ / 2)) := by linarith
+  positivity
+
+theorem base_le (δ : ℝ) : (128 : ℝ) ^ fieldExponent δ ≤ 3 / 2 := by
+  calc (128 : ℝ) ^ fieldExponent δ ≤ (128 : ℝ) ^ ((1 : ℝ) / 12) :=
+        Real.rpow_le_rpow_of_exponent_le (by norm_num) (min_le_right _ _)
+    _ ≤ (((3 : ℝ) / 2) ^ (12 : ℕ)) ^ ((1 : ℝ) / 12) :=
+        Real.rpow_le_rpow (by norm_num) (by norm_num) (by norm_num)
+    _ = 3 / 2 := by rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]; norm_num
+
+/-- The probability of a failure, with the threshold. -/
+theorem prob_fails_le_of_threshold (h2 : 2 ≤ L) {m : ℕ} (hL : 5000 * 128 ^ m ≤ L) {δ A lam : ℝ}
+    (hδ : 0 < δ) (hA : 2 ≤ A) (K : ScaleWeights L T J) (hlam : 0 ≤ lam)
+    (hlam₀ : lam ≤ fieldThreshold δ A) {x₀ : Set (Var L T J → ℝ)}
+    (hx₀ : ∀ x ∈ x₀, ∃ Φ : Finset (Fin T × Slot L), (∀ l ∈ Φ, l ∈ K.faults lam δ x) ∧
+      PhysicalFails h2 (planeSweeper m) (2000 * 128 ^ m + 30) Φ) :
+    (fieldLaw L T J).real x₀ ≤ (T + 1) * (L : ℝ) ^ 2 *
+      Real.exp (-(A * ((128 : ℝ) ^ fieldExponent δ) ^ (m + 1))) := by
+  have hθ0 : 0 < (128 : ℝ) ^ (-(δ / 2)) := by positivity
+  have hθ1 : (128 : ℝ) ^ (-(δ / 2)) < 1 :=
+    Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) (by linarith)
+  have hθ2 : ((128 : ℝ) ^ (-(δ / 2))) ^ 2 = (128 : ℝ) ^ (-δ) := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]; congr 1; push_cast; ring
+  have hθβ : (128 : ℝ) ^ fieldExponent δ * ((128 : ℝ) ^ (-(δ / 2))) ^ 2 ≤ 1 := by
+    rw [hθ2, ← Real.rpow_add (by norm_num)]
+    exact Real.rpow_le_one_of_one_le_of_nonpos (by norm_num)
+      (by linarith [show fieldExponent δ ≤ δ from min_le_left _ _])
+  have hR0 := fieldLevel_pos hδ hA
+  have hRpos : 0 < √(fieldLevel δ A) := Real.sqrt_pos.2 hR0
+  refine K.prob_fails_le h2 hL (q := (2 : ℝ)⁻¹ ^ 91 * Real.exp (-A)) (R := √(fieldLevel δ A)) hθ2
+    hθ0 hθ1 hlam hlam₀ hRpos.le ?_ hA (one_lt_base hδ) (base_le δ) le_rfl hθβ ?_ hx₀
+  · have h4 : fieldThreshold δ A * √(fieldLevel δ A) / (1 - (128 : ℝ) ^ (-(δ / 2))) =
+        √((2 : ℝ)⁻¹ ^ 91 * Real.exp (-A)) := by
+      have h5 : 1 - (128 : ℝ) ^ (-(δ / 2)) ≠ 0 := by linarith
+      rw [fieldThreshold, div_mul_cancel₀ _ hRpos.ne', mul_div_cancel_right₀ _ h5]
+    rw [h4, Real.sq_sqrt (by positivity)]
+  · rw [Real.sq_sqrt hR0.le]
+    exact le_rfl
+
+/-- The trace distance for the decoder with the levels `0, …, m`. -/
+theorem traceDistance_gaussian_le (h2 : 2 ≤ L) {m : ℕ} (hL : 5000 * 128 ^ m ≤ L) {δ A lam : ℝ}
+    (hδ : 0 < δ) (hA : 2 ≤ A) (K : ScaleWeights L T J) (hlam : 0 ≤ lam)
+    (hlam₀ : lam ≤ fieldThreshold δ A) {r : Fin T × Slot L → Label → ℝ} (hr : ∀ l a, 0 ≤ r l a)
+    (hr1 : ∀ l, ∑ a with a ≠ 0, r l a = 1) {ψ : (Toric.Edge L → F2) → ℂ}
+    (hψ : ψ ∈ (toricCode L h2).toStabCode.codeSpace) (hψ1 : star ψ ⬝ᵥ ψ = 1) :
+    traceDistance (vecMulVec ψ (star ψ))
+      (decodedState (planeSweeper m) (2000 * 128 ^ m + 30) (K.errorLaw lam δ r) ψ) ≤
+        (T + 1) * (L : ℝ) ^ 2 * Real.exp (-(A * ((128 : ℝ) ^ fieldExponent δ) ^ (m + 1))) := by
+  classical
+  have hnn : ∀ ω, 0 ≤ K.errorLaw lam δ r ω := fun ω =>
+    mul_nonneg measureReal_nonneg (prod_nonneg fun l _ => by split_ifs <;> simp [hr])
+  have htot : ∑ ω, K.errorLaw lam δ r ω = 1 := by
+    rw [← sum_fiberwise_of_maps_to (t := univ) (g := faulty) fun _ _ => mem_univ _]
+    simp only [K.sum_errorLaw lam δ hr1, K.sum_faultEvent, mem_univ]
+    exact probReal_univ
+  refine (traceDistance_decodedState_le h2 _ _ hnn htot hψ hψ1).trans ?_
+  simp only [K.sum_errorLaw lam δ hr1, K.sum_faultEvent]
+  exact prob_fails_le_of_threshold h2 hL hδ hA K hlam hlam₀ fun x hx =>
+    ⟨_, fun l hl => (mem_filter.1 hl).2, (mem_filter.1 hx).2⟩
+
+/-- **A translation-invariant local memory for the toric code with a Gaussian field whose
+correlations decay as any power of the distance.** For every `L ≥ 5000` there is one machine without
+positions and without a clock, with at most `2 (log₂ L)²` bits for every site and latency at most
+`L`, such that the following holds for every `δ > 0`, `A ≥ 2`, every number `T` of rounds and every
+number `J` of scales.
+
+Let `φ = ∑ i < J, lam 128^(-δ i) φ_i` on the locations of the syndrome extraction in space and time,
+where the `φ_i` are independent Gaussian fields with variance at most `1` and range `128^i / 4`. For
+given `φ`, every location has independently with the probability `sin² φ` a Pauli error, with any
+distribution `r`. If `lam ≤ fieldThreshold δ A`, which is positive and does not depend on `L`, `T`
+and `J`, the decoded state has trace distance at most `(T+1) L² exp(-A (L/5000)^κ)`, `κ = min δ
+(1/12)`, to the encoded pure state `ψ`. The probability is averaged over the field.
+
+The field is classical, and the errors are random Pauli errors; see the introduction of this file.
+-/
+theorem gaussian_memory (hL : 5000 ≤ L) :
+    ∃ (B : Type) (_ : Fintype B) (M : InvariantMachine 2 B) (ℓ : ℕ),
+      Fintype.card B ≤ 2 ^ (2 * Nat.log 2 L ^ 2) ∧ ℓ ≤ L ∧
+      ∀ (δ A : ℝ), 0 < δ → 2 ≤ A → ∀ (T J : ℕ) (K : ScaleWeights L T J) (lam : ℝ), 0 ≤ lam →
+        lam ≤ fieldThreshold δ A → ∀ r : Fin T × Slot L → Label → ℝ, (∀ l a, 0 ≤ r l a) →
+        (∀ l, ∑ a with a ≠ 0, r l a = 1) →
+        ∀ ψ ∈ (toricCode L (le_trans (by norm_num) hL)).toStabCode.codeSpace, star ψ ⬝ᵥ ψ = 1 →
+          traceDistance (vecMulVec ψ (star ψ)) (decodedState M ℓ (K.errorLaw lam δ r) ψ) ≤
+            (T + 1) * (L : ℝ) ^ 2 *
+              Real.exp (-(A * ((L : ℝ) / 5000) ^ fieldExponent δ)) := by
+  classical
+  set m := Nat.log 128 (L / 5000) with hm
+  have hpos : L / 5000 ≠ 0 := by omega
+  have h1 : 128 ^ m ≤ L / 5000 := Nat.pow_log_le_self _ hpos
+  have h2 : 5000 * 128 ^ m ≤ L := by omega
+  have h3 : L < 5000 * 128 ^ (m + 1) := by
+    have : L / 5000 < 128 ^ (m + 1) := Nat.lt_pow_succ_log_self (by norm_num) _
+    omega
+  have hone : 1 ≤ 128 ^ m := Nat.one_le_pow _ _ (by norm_num)
+  refine ⟨PlaneState m, inferInstance, planeSweeper m, 2000 * 128 ^ m + 30, card_planeState_le h2,
+    by omega, fun δ A hδ hA T J K lam hlam hlam₀ r hr hr1 ψ hψ hψ1 => ?_⟩
+  refine (traceDistance_gaussian_le _ h2 hδ hA K hlam hlam₀ hr hr1 hψ hψ1).trans ?_
+  have hfin : ((L : ℝ) / 5000) ^ fieldExponent δ ≤
+      ((128 : ℝ) ^ fieldExponent δ) ^ (m + 1) := by
+    have h4 : (L : ℝ) / 5000 ≤ (128 : ℝ) ^ (m + 1) := by
+      rw [div_le_iff₀ (by norm_num)]
+      have : (L : ℝ) < 5000 * 128 ^ (m + 1) := by exact_mod_cast h3
+      linarith
+    calc _ ≤ ((128 : ℝ) ^ (m + 1)) ^ fieldExponent δ :=
+          Real.rpow_le_rpow (by positivity) h4 (lt_min hδ (by norm_num)).le
+      _ = _ := by
+          rw [← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul (by norm_num),
+            ← Real.rpow_mul (by norm_num), mul_comm]
+  gcongr
 
 end LocalDecoder.Sweep.Circuit
