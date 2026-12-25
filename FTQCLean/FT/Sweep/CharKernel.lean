@@ -31,14 +31,30 @@ open Toric.Extraction (Anc Bits Slot)
 
 variable {L T : ℕ}
 
-/-- **A combination of products of real characters of the ket and the bra**, with coefficients
-of total modulus at most `τ`, on the words of the circuit. -/
-def CharBounded (τ : ℝ) (K : FreeMonoid (Letter L T) → FreeMonoid (Letter L T) → ℂ) : Prop :=
-  ∃ (ι : Type) (_ : Fintype ι) (t : ι → ℂ) (c c' : ι → Letter L T → ℂ),
-    (∀ i a, star (c i a) = c i a ∧ c i a * c i a = 1) ∧
-    (∀ i a, star (c' i a) = c' i a ∧ c' i a * c' i a = 1) ∧ ∑ i, ‖t i‖ ≤ τ ∧
+theorem monoChar_mul (D D' : Finset (Fin T × Slot L)) (a : Letter L T) :
+    monoChar D a * monoChar D' a = monoChar (symmDiff D D') a := by
+  classical
+  simp only [monoChar_eq]
+  set g : Fin T × Slot L → ℂ := fun l => SignExpansion.sgn (decide (pat a l < 0))
+  have hI : (∏ l ∈ D ∩ D', g l) * ∏ l ∈ D ∩ D', g l = 1 := by
+    rw [← prod_mul_distrib]
+    exact prod_eq_one fun l _ => SignExpansion.sgn_mul_self _
+  have h1 := prod_sdiff (f := g) (inter_subset_left : D ∩ D' ⊆ D)
+  have h2 := prod_sdiff (f := g) (inter_subset_right : D ∩ D' ⊆ D')
+  rw [sdiff_inter_self_left] at h1
+  rw [sdiff_inter_self_right] at h2
+  rw [symmDiff_def, prod_union disjoint_sdiff_sdiff, ← h1, ← h2]
+  linear_combination (∏ l ∈ D \ D', g l) * (∏ l ∈ D' \ D, g l) * hI
+
+/-- **A combination of products of sign monomials of the ket and the bra** at locations of `U`,
+with coefficients of total modulus at most `τ`, on the words of the circuit. -/
+def CharBounded (U : Finset (Fin T × Slot L)) (τ : ℝ)
+    (K : FreeMonoid (Letter L T) → FreeMonoid (Letter L T) → ℂ) : Prop :=
+  ∃ (ι : Type) (_ : Fintype ι) (t : ι → ℂ) (D D' : ι → Finset (Fin T × Slot L)),
+    (∀ i, D i ⊆ U ∧ D' i ⊆ U) ∧ ∑ i, ‖t i‖ ≤ τ ∧
     ∀ w w', IsCanon w → IsCanon w' →
-      K w w' = ∑ i, t i * FreeMonoid.lift (c' i) w' * FreeMonoid.lift (c i) w
+      K w w' = ∑ i, t i * FreeMonoid.lift (monoChar (D' i)) w' *
+        FreeMonoid.lift (monoChar (D i)) w
 
 theorem lift_mul_pointwise {α : Type*} (c d : α → ℂ) (w : FreeMonoid α) :
     FreeMonoid.lift (fun a => c a * d a) w = FreeMonoid.lift c w * FreeMonoid.lift d w := by
@@ -46,46 +62,57 @@ theorem lift_mul_pointwise {α : Type*} (c d : α → ℂ) (w : FreeMonoid α) :
   | one => simp
   | of_mul a w ih => simp only [map_mul, FreeMonoid.lift_eval_of, ih]; ring
 
+theorem lift_monoChar_mul (D D' : Finset (Fin T × Slot L)) (w : FreeMonoid (Letter L T)) :
+    FreeMonoid.lift (monoChar D) w * FreeMonoid.lift (monoChar D') w =
+      FreeMonoid.lift (monoChar (symmDiff D D')) w := by
+  rw [← lift_mul_pointwise, show (fun a => monoChar D a * monoChar D' a) =
+    monoChar (symmDiff D D') from funext fun a => monoChar_mul D D' a]
+
+theorem monoChar_empty (a : Letter L T) : monoChar ∅ a = 1 := by
+  simp [monoChar, roundSlots]
+
 namespace CharBounded
 
+variable {U : Finset (Fin T × Slot L)}
+
 theorem nonneg {τ : ℝ} {K : FreeMonoid (Letter L T) → FreeMonoid (Letter L T) → ℂ}
-    (h : CharBounded τ K) : 0 ≤ τ := by
-  obtain ⟨ι, _, t, -, -, -, -, h, -⟩ := h
+    (h : CharBounded U τ K) : 0 ≤ τ := by
+  obtain ⟨ι, _, t, -, -, -, h, -⟩ := h
   exact (sum_nonneg fun i _ => norm_nonneg (t i)).trans h
 
-theorem mono {τ τ' : ℝ} {K : FreeMonoid (Letter L T) → FreeMonoid (Letter L T) → ℂ}
-    (h : CharBounded τ K) (hτ : τ ≤ τ') : CharBounded τ' K := by
-  obtain ⟨ι, hι, t, c, c', hc, hc', ht, hK⟩ := h
-  exact ⟨ι, hι, t, c, c', hc, hc', ht.trans hτ, hK⟩
+theorem mono {U' : Finset (Fin T × Slot L)} {τ τ' : ℝ}
+    {K : FreeMonoid (Letter L T) → FreeMonoid (Letter L T) → ℂ}
+    (h : CharBounded U τ K) (hU : U ⊆ U') (hτ : τ ≤ τ') : CharBounded U' τ' K := by
+  obtain ⟨ι, hι, t, D, D', hD, ht, hK⟩ := h
+  exact ⟨ι, hι, t, D, D', fun i => ⟨(hD i).1.trans hU, (hD i).2.trans hU⟩, ht.trans hτ, hK⟩
 
 theorem congr {τ : ℝ} {K K' : FreeMonoid (Letter L T) → FreeMonoid (Letter L T) → ℂ}
-    (h : CharBounded τ K) (e : ∀ w w', IsCanon w → IsCanon w' → K w w' = K' w w') :
-    CharBounded τ K' := by
-  obtain ⟨ι, hι, t, c, c', hc, hc', ht, hK⟩ := h
-  exact ⟨ι, hι, t, c, c', hc, hc', ht, fun w w' hw hw' => (e w w' hw hw').symm.trans
+    (h : CharBounded U τ K) (e : ∀ w w', IsCanon w → IsCanon w' → K w w' = K' w w') :
+    CharBounded U τ K' := by
+  obtain ⟨ι, hι, t, D, D', hD, ht, hK⟩ := h
+  exact ⟨ι, hι, t, D, D', hD, ht, fun w w' hw hw' => (e w w' hw hw').symm.trans
     (hK w w' hw hw')⟩
 
-theorem one : CharBounded (L := L) (T := T) 1 fun _ _ => 1 :=
-  ⟨Unit, inferInstance, fun _ => 1, fun _ _ => 1, fun _ _ => 1, fun _ _ => by simp,
-    fun _ _ => by simp, by simp, fun w w' _ _ => by simp [FreeMonoid.lift_apply]⟩
+theorem one : CharBounded (L := L) (T := T) U 1 fun _ _ => 1 :=
+  ⟨Unit, inferInstance, fun _ => 1, fun _ => ∅, fun _ => ∅, fun _ => ⟨empty_subset _,
+    empty_subset _⟩, by simp, fun w w' _ _ => by
+      have : monoChar (L := L) (T := T) ∅ = fun _ => 1 := funext monoChar_empty
+      simp [FreeMonoid.lift_apply, this]⟩
 
-theorem zero : CharBounded (L := L) (T := T) 0 fun _ _ => 0 :=
-  ⟨Empty, inferInstance, fun _ => 1, fun _ _ => 1, fun _ _ => 1, fun i => i.elim,
-    fun i => i.elim, by simp, fun w w' _ _ => by simp⟩
+theorem zero : CharBounded (L := L) (T := T) U 0 fun _ _ => 0 :=
+  ⟨Empty, inferInstance, fun _ => 1, fun _ => ∅, fun _ => ∅, fun i => i.elim, by simp,
+    fun w w' _ _ => by simp⟩
 
 theorem add {τ τ' : ℝ} {K K' : FreeMonoid (Letter L T) → FreeMonoid (Letter L T) → ℂ}
-    (h : CharBounded τ K) (h' : CharBounded τ' K') :
-    CharBounded (τ + τ') fun w w' => K w w' + K' w w' := by
-  obtain ⟨ι, hι, t, c, c', hc, hc', ht, hK⟩ := h
-  obtain ⟨κ, hκ, s, d, d', hd, hd', hs, hK'⟩ := h'
+    (h : CharBounded U τ K) (h' : CharBounded U τ' K') :
+    CharBounded U (τ + τ') fun w w' => K w w' + K' w w' := by
+  obtain ⟨ι, hι, t, c, c', hc, ht, hK⟩ := h
+  obtain ⟨κ, hκ, s, d, d', hd, hs, hK'⟩ := h'
   refine ⟨ι ⊕ κ, inferInstance, Sum.elim t s, fun i => Sum.elim c d i, fun i => Sum.elim c' d' i,
-    ?_, ?_, ?_, fun w w' hw hw' => ?_⟩
-  · rintro (i | i) a
-    · exact hc i a
-    · exact hd i a
-  · rintro (i | i) a
-    · exact hc' i a
-    · exact hd' i a
+    ?_, ?_, fun w w' hw hw' => ?_⟩
+  · rintro (i | i)
+    · exact hc i
+    · exact hd i
   · rw [Fintype.sum_sum_type]
     exact add_le_add ht hs
   · beta_reduce
@@ -93,36 +120,32 @@ theorem add {τ τ' : ℝ} {K K' : FreeMonoid (Letter L T) → FreeMonoid (Lette
     rfl
 
 theorem mul {τ τ' : ℝ} {K K' : FreeMonoid (Letter L T) → FreeMonoid (Letter L T) → ℂ}
-    (h : CharBounded τ K) (h' : CharBounded τ' K') :
-    CharBounded (τ * τ') fun w w' => K w w' * K' w w' := by
+    (h : CharBounded U τ K) (h' : CharBounded U τ' K') :
+    CharBounded U (τ * τ') fun w w' => K w w' * K' w w' := by
   have h0 := h.nonneg
-  obtain ⟨ι, hι, t, c, c', hc, hc', ht, hK⟩ := h
-  obtain ⟨κ, hκ, s, d, d', hd, hd', hs, hK'⟩ := h'
-  refine ⟨ι × κ, inferInstance, fun i => t i.1 * s i.2, fun i a => c i.1 a * d i.2 a,
-    fun i a => c' i.1 a * d' i.2 a, fun i a => ?_, fun i a => ?_, ?_, fun w w' hw hw' => ?_⟩
-  · rw [star_mul', (hc i.1 a).1, (hd i.2 a).1]
-    refine ⟨rfl, ?_⟩
-    calc c i.1 a * d i.2 a * (c i.1 a * d i.2 a) = (c i.1 a * c i.1 a) * (d i.2 a * d i.2 a) := by
-          ring
-      _ = 1 := by rw [(hc i.1 a).2, (hd i.2 a).2, one_mul]
-  · rw [star_mul', (hc' i.1 a).1, (hd' i.2 a).1]
-    refine ⟨rfl, ?_⟩
-    calc c' i.1 a * d' i.2 a * (c' i.1 a * d' i.2 a) =
-        (c' i.1 a * c' i.1 a) * (d' i.2 a * d' i.2 a) := by ring
-      _ = 1 := by rw [(hc' i.1 a).2, (hd' i.2 a).2, one_mul]
+  obtain ⟨ι, hι, t, c, c', hc, ht, hK⟩ := h
+  obtain ⟨κ, hκ, s, d, d', hd, hs, hK'⟩ := h'
+  refine ⟨ι × κ, inferInstance, fun i => t i.1 * s i.2, fun i => symmDiff (c i.1) (d i.2),
+    fun i => symmDiff (c' i.1) (d' i.2), fun i => ⟨?_, ?_⟩, ?_, fun w w' hw hw' => ?_⟩
+  · change symmDiff (c i.1) (d i.2) ⊆ U
+    rw [symmDiff_def]
+    exact union_subset (sdiff_subset.trans (hc i.1).1) (sdiff_subset.trans (hd i.2).1)
+  · change symmDiff (c' i.1) (d' i.2) ⊆ U
+    rw [symmDiff_def]
+    exact union_subset (sdiff_subset.trans (hc i.1).2) (sdiff_subset.trans (hd i.2).2)
   · rw [Fintype.sum_prod_type]
     simp only [norm_mul, ← mul_sum, ← sum_mul]
     exact mul_le_mul ht hs (sum_nonneg fun _ _ => norm_nonneg _) h0
   · beta_reduce
     rw [hK w w' hw hw', hK' w w' hw hw', sum_mul_sum, Fintype.sum_prod_type]
     refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
-    simp only [lift_mul_pointwise]
+    simp only [← lift_monoChar_mul]
     ring
 
 theorem sum {ι : Type*} (s : Finset ι) {τ : ι → ℝ}
     {K : ι → FreeMonoid (Letter L T) → FreeMonoid (Letter L T) → ℂ}
-    (h : ∀ i ∈ s, CharBounded (τ i) (K i)) :
-    CharBounded (∑ i ∈ s, τ i) fun w w' => ∑ i ∈ s, K i w w' := by
+    (h : ∀ i ∈ s, CharBounded U (τ i) (K i)) :
+    CharBounded U (∑ i ∈ s, τ i) fun w w' => ∑ i ∈ s, K i w w' := by
   classical
   induction s using Finset.induction_on with
   | empty => simpa using zero
@@ -134,8 +157,8 @@ theorem sum {ι : Type*} (s : Finset ι) {τ : ι → ℝ}
 
 theorem prod {ι : Type*} (s : Finset ι) {τ : ι → ℝ}
     {K : ι → FreeMonoid (Letter L T) → FreeMonoid (Letter L T) → ℂ}
-    (h : ∀ i ∈ s, CharBounded (τ i) (K i)) :
-    CharBounded (∏ i ∈ s, τ i) fun w w' => ∏ i ∈ s, K i w w' := by
+    (h : ∀ i ∈ s, CharBounded U (τ i) (K i)) :
+    CharBounded U (∏ i ∈ s, τ i) fun w w' => ∏ i ∈ s, K i w w' := by
   classical
   induction s using Finset.induction_on with
   | empty => simpa using one
@@ -213,26 +236,30 @@ theorem chi_toSig {e : Finset (Fin T × Slot L)} (C : Finset (Side e))
       filter_congr fun v _ => by simp]
     exact prod_congr rfl fun v hv => by simp [toSig, (mem_filter.1 hv).2]
 
-theorem monoChar_real (C : Finset (Fin T × Slot L)) (a : Letter L T) :
-    star (monoChar C a) = monoChar C a ∧ monoChar C a * monoChar C a = 1 := by
-  refine ⟨?_, monoChar_mul_self C a⟩
-  rw [monoChar, star_prod]
-  exact prod_congr rfl fun s _ => by cases a.2.2 s <;> simp [SignExpansion.sgn]
-
-/-- **The factor of an edge is a combination of sign characters** with coefficients of total
-modulus at most `∑_σ |E_e(σ)|` (`docs/research/noncommuting_bath_proof.md`, Lemma 3). -/
+/-- **The factor of an edge is a combination of sign monomials at its ends**, with coefficients
+of total modulus at most `∑_σ |E_e(σ)|` (`docs/research/noncommuting_bath_proof.md`, Lemma 3). -/
 theorem charBounded_edge (f : Fin T × Slot L → H) (e : Finset (Fin T × Slot L)) :
-    CharBounded (∑ σ, ‖edgeFn f e σ‖)
+    CharBounded e (∑ σ, ‖edgeFn f e σ‖)
       fun w w' => cexp (edgeExp f e (bitsOf w) (bitsOf w')) - 1 := by
   classical
+  have hs : ∀ (C : Finset (Side e)) b, sideSet C b ⊆ e := fun C b l hl => by
+    obtain ⟨v, -, rfl⟩ := mem_image.1 hl
+    exact v.1.property
   refine ⟨Finset (Side e), inferInstance, SignExpansion.coef (edgeFn f e),
-    fun C => monoChar (sideSet C false), fun C => monoChar (sideSet C true),
-    fun C a => monoChar_real _ a, fun C a => monoChar_real _ a,
+    fun C => sideSet C false, fun C => sideSet C true, fun C => ⟨hs C false, hs C true⟩,
     SignExpansion.sum_norm_coef_le _, fun w w' hw hw' => ?_⟩
   beta_reduce
   rw [← edgeFn_toSig, SignExpansion.expand (edgeFn f e)]
   refine sum_congr rfl fun C _ => ?_
   rw [chi_toSig, lift_monoChar (canon_distinct hw), lift_monoChar (canon_distinct hw'), mul_assoc]
+
+/-- The product of the factors of a set of edges is a combination of sign monomials at their
+ends. -/
+theorem charBounded_edgeProd (f : Fin T × Slot L → H) (S : Finset (Finset (Fin T × Slot L))) :
+    CharBounded (S.biUnion id) (∏ e ∈ S, ∑ σ, ‖edgeFn f e σ‖)
+      fun w w' => ∏ e ∈ S, (cexp (edgeExp f e (bitsOf w) (bitsOf w')) - 1) :=
+  CharBounded.prod S fun e he =>
+    (charBounded_edge f e).mono (subset_biUnion_of_mem id he) le_rfl
 
 theorem norm_edgeFn_le (f : Fin T × Slot L → H) (e : Finset (Fin T × Slot L))
     (he : 5 / 2 * gsum f e ≤ 1) (σ : Side e → Bool) : ‖edgeFn f e σ‖ ≤ 5 * gsum f e := by
@@ -308,7 +335,7 @@ noncomputable def coverKernel (f : Fin T × Slot L → H) (Q : Finset (Fin T × 
 weight at most `(q e^{q²})^#Q`** (`docs/research/noncommuting_bath_proof.md`, Lemmas 3 and 6). -/
 theorem charBounded_cover (f : Fin T × Slot L → H) {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
     (hf : ∀ x, 160 * ∑ m, ‖⟪f x, f m⟫_ℂ‖ ≤ q ^ 2) (Q : Finset (Fin T × Slot L)) :
-    CharBounded ((q * Real.exp (q ^ 2)) ^ #Q) (coverKernel f Q) := by
+    CharBounded univ ((q * Real.exp (q ^ 2)) ^ #Q) (coverKernel f Q) := by
   classical
   set wt : Finset (Fin T × Slot L) → ℝ := fun e => 80 * gsum f e
   have hw0 : ∀ e, 0 ≤ wt e := fun e => mul_nonneg (by norm_num)
@@ -323,14 +350,14 @@ theorem charBounded_cover (f : Fin T × Slot L → H) {q : ℝ} (hq0 : 0 ≤ q) 
     obtain ⟨x, hx⟩ := hne
     have := gsum_le f he hx
     nlinarith [hf x, pow_le_one₀ hq0 hq1 (n := 2)]
-  have hedge : ∀ e ∈ edges L T, CharBounded (wt e)
+  have hedge : ∀ e ∈ edges L T, CharBounded univ (wt e)
       fun w w' => cexp (edgeExp f e (bitsOf w) (bitsOf w')) - 1 := fun e he =>
-    (charBounded_edge f e).mono (sum_edgeFn_le f (by rcases (mem_filter.1 he).2 with h | h <;>
-      omega) (hsmall e he))
+    (charBounded_edge f e).mono (subset_univ _) (sum_edgeFn_le f
+      (by rcases (mem_filter.1 he).2 with h | h <;> omega) (hsmall e he))
   have h1 := CharBounded.sum ((touchEdges Q).powerset.filter fun S => Q ⊆ S.biUnion id)
     (τ := fun S => ∏ e ∈ S, wt e) fun S hS => CharBounded.prod S fun e he =>
       hedge e (mem_filter.1 (mem_powerset.1 (mem_filter.1 hS).1 he)).1
-  refine h1.mono ?_
+  refine h1.mono subset_rfl ?_
   -- the covering bound
   set tr : Finset (Fin T × Slot L) → Finset (Fin T × Slot L) := fun e =>
     if e.card ≤ 2 then e else ∅
