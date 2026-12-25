@@ -241,7 +241,7 @@ A failing copy is a whole processor here, not a gate.
 
 *Also found.* D. Ponarovsky, arXiv:2610.38847, says that it answers the question of A. Kubica and J. Preskill on sweep
 rules in higher dimensions, with noiseless classical processing of constant depth. N. Drechsler, Y. Oreg and D. Aharonov,
-arXiv:2610.05589, prove a threshold for the 4D toric code with Toom's rule. C. Pattison, J. Haah and J. Preskill have announced
+arXiv:2610.05589, show that the 4D toric code with Toom's rule is an autonomous memory; the classical threshold is taken from Ahn's thesis. C. Pattison, J. Haah and J. Preskill have announced
 a fault-tolerant computer with a constant number of control lines (cited as to appear in arXiv:2609.11457).
 
 **Recommendation.** Do not choose this as the next large target. The old question is answered, what remains is a combination that
