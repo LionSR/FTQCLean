@@ -216,35 +216,71 @@ variable {Out : Type} [DecidableEq Out] {H : Type*} [NormedAddCommGroup H]
 
 variable [Nontrivial H]
 
+/-- **Fault-path weights of a noisy Clifford circuit**: the three properties of the noise that
+the proof of Theorem 15.5 uses. The evolution of computer and bath is the sum `∑ Φ, W Φ` over
+fault paths (`FaultWeights.evolution`); the weights are locally bounded with rate `q` (Gottesman,
+eqs. (15.41)-(15.42)); and every fault path `Φ` acts on the initial state as a combination of
+circuits with Pauli faults confined to `Φ` (Lemma 14.5 in its support form). Coherent
+non-Markovian noise (`QNoise.toFaultWeights`) has these properties; so do noise models obtained
+by regrouping, such as leakage after the reduction of Aliferis and Terhal. -/
+structure FaultWeights (D : STower.Circuit Out) (H : Type*) [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] (q : ℝ) where
+  /-- The weight (fault-path operator) of each fault path. -/
+  W : Finset D.L → CoherentTower.Op (Cfg D.L D.Q) H
+  /-- The weights are locally bounded with rate `q`. -/
+  isLocallyBounded : IsLocallyBounded W fun _ => q
+  /-- Each fault path acts as a combination of circuits with Pauli faults on its locations. -/
+  pauli : ∀ (Φ : Finset D.L) (h₀ : H) (p : Cfg D.L D.Q), W Φ (initVec D.L D.Q h₀) p ≠ 0 →
+    ∃ F : D.L → Fault, (∀ l, l ∉ Φ → F l = 0) ∧
+      0 < D.bornLaw F (D.readout (regRec D.prog p.1))
+
+/-- The evolution of computer and bath: the sum of the weights. -/
+noncomputable def FaultWeights.evolution {D : STower.Circuit Out} {q : ℝ}
+    (N : FaultWeights D H q) : CoherentTower.Op (Cfg D.L D.Q) H :=
+  ∑ Φ, N.W Φ
+
+/-- Coherent non-Markovian noise gives fault-path weights. -/
+noncomputable def QNoise.toFaultWeights {D : STower.Circuit Out} {q : ℝ} (N : QNoise D H q) :
+    FaultWeights D H q where
+  W := N.pathOp
+  isLocallyBounded := N.sum_pathOp_and_isLocallyBounded.2
+  pauli := N.bornLaw_pos_of_pathOp_ne_zero
+
+theorem QNoise.toFaultWeights_evolution {D : STower.Circuit Out} {q : ℝ} (N : QNoise D H q) :
+    N.toFaultWeights.evolution = N.evolution :=
+  N.sum_pathOp_and_isLocallyBounded.1
+
+omit [Nontrivial H] in
 /-- **Theorem 15.5 for the quantum Clifford tower, the bound** (Gottesman, Theorem 15.5 with
 Lemmas 15.6, 15.7, Procedure 14.1 and eqs. (15.97)-(15.104)). Let `C` be a Clifford circuit with
 `T` locations acting on prepared qubits, `L` a level of its Steane tower, and let the level-`L`
-circuit undergo coherent non-Markovian noise with a shared bath (`QNoise`) with amplitude `q₀` per
-location, `(1 + 4 q₀) ^ 810 ≤ 2` and `q₀ ≤ p_th = 1 / 10484640` (`thresholdRate cohX 1`). From
-`|0⟩ ⊗ |0…0⟩ ⊗ h₀`, the final state gives an outcome that the ideal circuit `C` never produces
-with probability at most `(((1 + p_L) ^ T - 1) ‖h₀‖) ^ 2`, `p_L = p_th (q₀ / p_th) ^ (2 ^ L)`.
-Nothing is assumed of the levels. -/
-theorem wrongProbQ_tower_le_exact (C : STower.Circuit Out) (hC : PrepFirstH C.gates ∅ C.prog)
+circuit undergo noise given by fault-path weights (`FaultWeights`) with amplitude `q₀` per location,
+`q₀ ≤ p_th = 1 / cohX` (`thresholdRate cohX 1`). From `|0⟩ ⊗ |0…0⟩ ⊗ h₀`, the final state gives an
+outcome that the ideal circuit `C` never produces with probability at most
+`(((1 + p_L) ^ T - 1) ‖h₀‖) ^ 2`, `p_L = p_th (q₀ / p_th) ^ (2 ^ L)`. Nothing is assumed of the
+levels. -/
+theorem wrongProbQ_tower_le_weights (C : STower.Circuit Out) (hC : PrepFirstH C.gates ∅ C.prog)
     (L : ℕ) {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hth : q₀ ≤ thresholdRate cohX 1)
-    (N : QNoise (towerS C L) H q₀) (h₀ : H) :
+    (N : FaultWeights (towerS C L) H q₀) (h₀ : H) :
     wrongProbQ C (towerS C L) (N.evolution (initVec _ _ h₀)) ≤
       (((1 + NonMarkovianLevel.towerRate cohX 1 q₀ L) ^ Fintype.card C.L - 1) * ‖h₀‖) ^ 2 := by
-  obtain ⟨hsum, hW⟩ := N.sum_pathOp_and_isLocallyBounded
+  have hsum : ∑ Φ, N.W Φ = N.evolution := rfl
+  have hW := N.isLocallyBounded
   set ψ₀ := initVec (towerS C L).L (towerS C L).Q h₀
-  set good := ∑ Φ with cbadS C L Φ = ∅, N.pathOp Φ with hgooddef
-  set bad := ∑ Φ with ¬ cbadS C L Φ = ∅, N.pathOp Φ with hbaddef
+  set good := ∑ Φ with cbadS C L Φ = ∅, N.W Φ with hgooddef
+  set bad := ∑ Φ with ¬ cbadS C L Φ = ∅, N.W Φ with hbaddef
   have hev : N.evolution = good + bad := by
     rw [← hsum]
     exact (sum_filter_add_sum_filter_not _ _ _).symm
   have hbad : ‖bad‖ ≤ (1 + NonMarkovianLevel.towerRate cohX 1 q₀ L) ^ Fintype.card C.L - 1 :=
-    norm_sum_cbadS_ne_le_exact C hq₀ hth L N.pathOp hW
+    norm_sum_cbadS_ne_le_exact C hq₀ hth L N.W hW
   have hgood : ∀ p, C.bornLaw 0 ((towerS C L).readout (regRec (towerS C L).prog p.1)) = 0 →
       good ψ₀ p = 0 := by
     intro p hp
     rw [hgooddef, FunLike.coe_sum, Finset.sum_apply, sum_apply']
     refine sum_eq_zero fun Φ hΦ => ?_
     by_contra hne
-    obtain ⟨F, hF, hpos⟩ := N.bornLaw_pos_of_pathOp_ne_zero Φ h₀ p hne
+    obtain ⟨F, hF, hpos⟩ := N.pauli Φ h₀ p hne
     rw [bornLaw_eq_of_cbadS_eq_empty C hC L Φ F hF (mem_filter.mp hΦ).2, hp] at hpos
     exact lt_irrefl _ hpos
   rw [hev]
@@ -265,17 +301,30 @@ theorem wrongProbQ_tower_le_exact (C : STower.Circuit Out) (hC : PrepFirstH C.ga
         rw [norm_initVec]
         gcongr
 
+/-- **Theorem 15.5 for the quantum Clifford tower, the bound, for coherent non-Markovian noise**:
+`wrongProbQ_tower_le_weights` for the weights of `QNoise`. -/
+theorem wrongProbQ_tower_le_exact (C : STower.Circuit Out) (hC : PrepFirstH C.gates ∅ C.prog)
+    (L : ℕ) {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hth : q₀ ≤ thresholdRate cohX 1)
+    (N : QNoise (towerS C L) H q₀) (h₀ : H) :
+    wrongProbQ C (towerS C L) (N.evolution (initVec _ _ h₀)) ≤
+      (((1 + NonMarkovianLevel.towerRate cohX 1 q₀ L) ^ Fintype.card C.L - 1) * ‖h₀‖) ^ 2 := by
+  rw [← N.toFaultWeights_evolution]
+  exact wrongProbQ_tower_le_weights C hC L hq₀ hth N.toFaultWeights h₀
+
+omit [Nontrivial H] in
 /-- **Theorem 15.5 for the quantum Clifford tower, the threshold**: below the threshold, for every
-`ε > 0` there is a level from which on every simulation of `C` under every coherent non-Markovian
-noise of amplitude `q₀` gives an impossible outcome with probability at most `ε ^ 2 ‖h₀‖ ^ 2`. -/
-theorem exists_level_wrongProbQ_le_exact (C : STower.Circuit Out) (hC : PrepFirstH C.gates ∅ C.prog)
+`ε > 0` there is a level from which on every simulation of `C` under every noise given by
+fault-path weights of amplitude `q₀` gives an impossible outcome with probability at most
+`ε ^ 2 ‖h₀‖ ^ 2`. -/
+theorem exists_level_wrongProbQ_le_weights (C : STower.Circuit Out)
+    (hC : PrepFirstH C.gates ∅ C.prog)
     {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hlt : q₀ < thresholdRate cohX 1) {ε : ℝ} (hε : 0 < ε) :
-    ∃ L₀, ∀ L ≥ L₀, ∀ (N : QNoise (towerS C L) H q₀) (h₀ : H),
+    ∃ L₀, ∀ L ≥ L₀, ∀ (N : FaultWeights (towerS C L) H q₀) (h₀ : H),
       wrongProbQ C (towerS C L) (N.evolution (initVec _ _ h₀)) ≤ ε ^ 2 * ‖h₀‖ ^ 2 := by
   obtain ⟨L₀, hL₀⟩ := NonMarkovianLevel.exists_level_tower_lt cohX_pos one_ne_zero hq₀
     hlt (Fintype.card C.L) hε
   refine ⟨L₀, fun L hL N h₀ => ?_⟩
-  refine (wrongProbQ_tower_le_exact C hC L hq₀ hlt.le N h₀).trans ?_
+  refine (wrongProbQ_tower_le_weights C hC L hq₀ hlt.le N h₀).trans ?_
   have h0 : 0 ≤ (1 + NonMarkovianLevel.towerRate cohX 1 q₀ L) ^ Fintype.card C.L - 1 := by
     have := NonMarkovianLevel.towerRate_nonneg (t := 1) cohX_pos hq₀ L
     have : (1 : ℝ) ≤ (1 + NonMarkovianLevel.towerRate cohX 1 q₀ L) ^ Fintype.card C.L :=
@@ -284,6 +333,14 @@ theorem exists_level_wrongProbQ_le_exact (C : STower.Circuit Out) (hC : PrepFirs
   rw [← mul_pow]
   gcongr
   exact (hL₀ L hL).le
+
+/-- `exists_level_wrongProbQ_le_weights` for coherent non-Markovian noise. -/
+theorem exists_level_wrongProbQ_le_exact (C : STower.Circuit Out) (hC : PrepFirstH C.gates ∅ C.prog)
+    {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hlt : q₀ < thresholdRate cohX 1) {ε : ℝ} (hε : 0 < ε) :
+    ∃ L₀, ∀ L ≥ L₀, ∀ (N : QNoise (towerS C L) H q₀) (h₀ : H),
+      wrongProbQ C (towerS C L) (N.evolution (initVec _ _ h₀)) ≤ ε ^ 2 * ‖h₀‖ ^ 2 := by
+  obtain ⟨L₀, h⟩ := exists_level_wrongProbQ_le_weights C hC hq₀ hlt hε (H := H)
+  exact ⟨L₀, fun L hL N h₀ => N.toFaultWeights_evolution ▸ h L hL N.toFaultWeights h₀⟩
 
 end Threshold
 
@@ -300,5 +357,16 @@ theorem exists_level_wrongProbQ_exact (C : STower.Circuit Out) (hC : PrepFirstH 
     ∃ L₀, ∀ L ≥ L₀, ∀ (N : QNoise (towerS C L) H q₀) (h₀ : H),
       wrongProbQ C (towerS C L) (N.evolution (initVec _ _ h₀)) ≤ ε ^ 2 * ‖h₀‖ ^ 2 :=
   exists_level_wrongProbQ_le_exact C hC hq₀ (by rw [thresholdRate_cohX]; exact hlt) hε
+
+omit [Nontrivial H] in
+/-- **Theorem 15.5 for the quantum Clifford tower below `1 / cohX`, for any fault-path weights**
+(`FaultWeights`): the threshold of `exists_level_wrongProbQ_exact` for every noise whose fault-path
+weights are locally bounded with rate `q₀` and act as Pauli-fault circuits on their paths. -/
+theorem exists_level_wrongProbQ_exact_weights (C : STower.Circuit Out)
+    (hC : PrepFirstH C.gates ∅ C.prog) {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hlt : q₀ < 1 / cohX) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∃ L₀, ∀ L ≥ L₀, ∀ (N : FaultWeights (towerS C L) H q₀) (h₀ : H),
+      wrongProbQ C (towerS C L) (N.evolution (initVec _ _ h₀)) ≤ ε ^ 2 * ‖h₀‖ ^ 2 :=
+  exists_level_wrongProbQ_le_weights C hC hq₀ (by rw [thresholdRate_cohX]; exact hlt) hε
 
 end QCoh
