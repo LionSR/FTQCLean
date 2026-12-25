@@ -266,6 +266,42 @@ theorem faults_pair_le {f : ℕ → ℕ} {i j : ℕ} (hi : i < m) (hj : j < m) (
     · rw [Finset.mem_singleton.1 hk]
       exact Finset.mem_range.2 hj
 
+/-- One flagged measurement, with at most one input error or fault: the data stays within the input
+errors and the faults of the frame `l` if the flag is not raised, and has an error of `H j` if it
+is. -/
+theorem flagTraj_step (hMV : ∀ j < m, M j ∈ V) (hG : ∀ j, (G j).IsFlagStep (M j) (H j))
+    {e l : Symp ι F2} {ψ : (j : ℕ) → Ψ j} {j a : ℕ} (hj : j < m)
+    (hd : Decodes V a (locationFlagTraj G e ψ j) l) (hs : a + (G j).faults (ψ j) ≤ 1) :
+    ∃ g, locationFlagTraj G e ψ (j + 1) + g + l ∈ V ∧
+      ((G j).flag (ψ j) = 0 → Symp.weight g ≤ a + (G j).faults (ψ j)) ∧
+      ((G j).flag (ψ j) ≠ 0 → g ∈ H j) := by
+  obtain ⟨f, hf, hm⟩ := hd
+  by_cases h0 : (G j).faults (ψ j) = 0
+  · obtain ⟨⟨b, hb⟩, -, hfl⟩ := (hG j).clean (locationFlagTraj G e ψ j) (ψ j) h0
+    refine ⟨f, ?_, fun _ => hf.trans (Nat.le_add_right _ _), fun h => absurd hfl h⟩
+    rw [show locationFlagTraj G e ψ (j + 1) = locationFlagTraj G e ψ j + b • M j from hb,
+      show ∀ x y : Symp ι F2, x + y + f + l = x + f + l + y from fun _ _ => by f2_abel]
+    exact V.add_mem hm (V.smul_mem b (hMV j hj))
+  · obtain ⟨b, g, hb, hg0, hgH⟩ := (hG j).single (locationFlagTraj G e ψ j) (ψ j) (by omega)
+    refine ⟨g, ?_, fun h => (hg0 h).trans (Nat.le_add_left _ _), hgH⟩
+    rw [Symp.weight_eq_zero.1 (show Symp.weight f = 0 by omega), add_zero] at hm
+    rw [show locationFlagTraj G e ψ (j + 1) = locationFlagTraj G e ψ j + b • M j + g from hb,
+      show ∀ x y : Symp ι F2, x + y + g + g + l = x + l + y from fun _ _ => by f2_abel]
+    exact V.add_mem hm (V.smul_mem b (hMV j hj))
+
+/-- As long as no measurement stops the round, the data stays within the input errors and the faults
+so far of the frame `l`. -/
+theorem flagTraj_decodes (hMV : ∀ j < m, M j ∈ V) (hG : ∀ j, (G j).IsFlagStep (M j) (H j))
+    {e l : Symp ι F2} {ψ : (j : ℕ) → Ψ j} {r : ℕ} (hd : Decodes V r e l) :
+    ∀ k ≤ m, (∀ j < k, ¬ Trig G e ψ j) → r + ∑ j ∈ range k, (G j).faults (ψ j) ≤ 1 →
+      Decodes V (r + ∑ j ∈ range k, (G j).faults (ψ j)) (locationFlagTraj G e ψ k) l
+  | 0, _, _, _ => by rwa [sum_range_zero, add_zero]
+  | k + 1, hk, hnt, hs => by
+    rw [sum_range_succ, ← add_assoc] at hs ⊢
+    obtain ⟨g, hm, hg, -⟩ := flagTraj_step hMV hG hk
+      (flagTraj_decodes hMV hG hd k (by omega) (fun j hj => hnt j (by omega)) (by omega)) hs
+    exact ⟨g, hg (not_not.1 fun h => hnt k k.lt_succ_self (Or.inr h)), hm⟩
+
 /-- **Flag error correction, sharp form.** With `r` input errors and `s` faults, `r + s ≤ 1`, the
 output of the flag error-correction gadget is at most `r + s` errors away from the input logical
 frame, provided the decoder corrects every error of weight at most one without flag information
@@ -278,163 +314,43 @@ theorem flagEC_decodes (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
     {r : ℕ} {e l : Symp ι F2} (φ : LocationFlagFaults ι Ψ Ψ') (hl : l ∈ Symp.dual V)
     (hd : Decodes V r e l) (hs : r + (locationFlagEC G B m δ).faults φ ≤ 1) :
     Decodes V (r + (locationFlagEC G B m δ).faults φ) ((locationFlagEC G B m δ).out e φ) l := by
-  set Mm : Fin m → Symp ι F2 := fun j => M j with hMm
-  set s1 := ∑ j ∈ range m, (G j).faults (φ.flagged j) with hs1
-  set s2 := roundFaults B m φ.bare with hs2
-  have hfa : (locationFlagEC G B m δ).faults φ = s1 + s2 + Symp.weight φ.corr := rfl
+  have hfa : (locationFlagEC G B m δ).faults φ = ∑ j ∈ range m, (G j).faults (φ.flagged j) +
+    roundFaults B m φ.bare + Symp.weight φ.corr := rfl
   rw [hfa] at hs ⊢
-  suffices hcore : Decodes V (r + s1 + s2) (flagCore G B m δ e φ) l by
-    exact (hcore.add_weight le_rfl).mono (by omega)
-  -- the decoded logical frame is unchanged by a frame `y` with `x + y ∈ V`
-  have hfin : ∀ {x : Symp ι F2} {o : Option ℕ} {g : Symp ι F2} {j : ℕ},
-      flagStop G m e φ.flagged = some j → s2 = 0 →
-      locationFlagTraj G e φ.flagged (j + 1) + x ∈ V → x + g + l ∈ V →
-      flagInfo G φ.flagged j = o → g + δ o (syn Mm g) ∈ V →
-      syn Mm x = syn Mm g → Decodes V 0 (flagCore G B m δ e φ) l := by
-    intro x o g j hst h2 hx hgl ho hδ hxg
-    obtain ⟨hb, ht⟩ := round_clean hV hMV hB (locationFlagTraj G e φ.flagged (j + 1)) φ.bare h2
-    have hsyn : roundBits B m (locationFlagTraj G e φ.flagged (j + 1)) φ.bare = syn Mm g := by
-      rw [hb, syn_eq_of_add_mem hV hMV hx, hxg]
-    refine decodes_zero_iff.2 ?_
-    have : flagCore G B m δ e φ + l =
-        (roundTraj B (locationFlagTraj G e φ.flagged (j + 1)) φ.bare m +
-          locationFlagTraj G e φ.flagged (j + 1)) + (locationFlagTraj G e φ.flagged (j + 1) + x) +
-          (x + g + l) + (g + δ o (syn Mm g)) := by
-      simp only [flagCore, hst, ho, hsyn]
-      f2_abel
-    rw [this]
-    exact V.add_mem (V.add_mem (V.add_mem ht hx) hgl) hδ
-  by_cases h1 : s1 = 0
-  · -- a fault-free flagged round
-    have hz : ∀ j < m, (G j).faults (φ.flagged j) = 0 := fun j hj =>
-      (Finset.sum_eq_zero_iff.1 h1) j (Finset.mem_range.2 hj)
-    have htr : ∀ k ≤ m, locationFlagTraj G e φ.flagged k + e ∈ V := fun k hk =>
-      flagTraj_clean (k₀ := 0) hMV hG e φ.flagged k (Nat.zero_le _) hk
-        fun j _ hj => hz j (by omega)
-    obtain ⟨f, hf, hm⟩ := hd
-    cases hst : flagStop G m e φ.flagged with
-    | none =>
-      have h : Decodes V r (locationFlagTraj G e φ.flagged m) l := by
-        refine ⟨f, hf, ?_⟩
-        have : locationFlagTraj G e φ.flagged m + f + l = (locationFlagTraj G e φ.flagged m + e) +
-            (e + f + l) := by
-          f2_abel
-        rw [this]
-        exact V.add_mem (htr m le_rfl) hm
-      have hc : flagCore G B m δ e φ = locationFlagTraj G e φ.flagged m := by
-        simp only [flagCore, hst]
-      rw [hc]
-      exact h.mono (by omega)
-    | some j =>
-      obtain ⟨hj, ht, -⟩ := flagStop_eq_some hst
-      obtain ⟨hti, hfl⟩ := trig_clean hV hMV hG hj (hz j hj) (htr j hj.le)
-      have hne : Symp.form e (M j) ≠ 0 := hti.1 ht
-      have hef : e + f ∈ Symp.dual V := by
-        have : e + f = (e + f + l) + l := by f2_abel
-        rw [this]
-        exact (Symp.dual V).add_mem (hV hm) hl
-      have hr : r ≠ 0 := by
-        rintro rfl
-        rw [Symp.weight_eq_zero.1 (Nat.le_zero.1 hf), add_zero] at hef
-        exact hne ((Symp.mem_dual'.1 hef) _ (hMV j hj))
-      have h2 : s2 = 0 := by omega
-      have hsyn : syn Mm e = syn Mm f := by
-        have h0 := syn_eq_zero_of_dual hMV hef
-        rw [syn_add] at h0
-        rw [← sub_eq_zero, f2_sub]
-        exact h0
-      have ho : flagInfo G φ.flagged j = none := by
-        simp [flagInfo, hfl]
-      exact (hfin hst h2 (htr (j + 1) hj) hm ho (hδ0 f (hf.trans (by omega))) hsyn).mono
-        (Nat.zero_le _)
-  · -- exactly one faulty flagged measurement, no input errors
-    obtain ⟨j0, hj0m, hj0⟩ : ∃ j0 ∈ range m, (G j0).faults (φ.flagged j0) ≠ 0 := by
-      by_contra hcon
-      push Not at hcon
-      exact h1 (Finset.sum_eq_zero hcon)
-    have hj0m' := Finset.mem_range.1 hj0m
-    have hr : r = 0 := by
-      have := Finset.single_le_sum (f := fun j => (G j).faults (φ.flagged j))
-        (fun _ _ => Nat.zero_le _) hj0m
-      omega
-    have h2 : s2 = 0 := by
-      have := Finset.single_le_sum (f := fun j => (G j).faults (φ.flagged j))
-        (fun _ _ => Nat.zero_le _) hj0m
-      omega
-    have hone : (G j0).faults (φ.flagged j0) ≤ 1 := by
-      have := Finset.single_le_sum (f := fun j => (G j).faults (φ.flagged j))
-        (fun _ _ => Nat.zero_le _) hj0m
-      omega
-    have hz : ∀ j < m, j ≠ j0 → (G j).faults (φ.flagged j) = 0 := by
-      intro j hj hne
-      have := faults_pair_le (f := fun j => (G j).faults (φ.flagged j)) hj hj0m' hne
-      omega
-    subst hr
-    have hel : e + l ∈ V := decodes_zero_iff.1 hd
-    have he : e ∈ Symp.dual V := by
-      have : e = (e + l) + l := by f2_abel
-      rw [this]
-      exact (Symp.dual V).add_mem (hV hel) hl
-    have hpre : ∀ k ≤ j0, locationFlagTraj G e φ.flagged k + e ∈ V := fun k hk =>
-      flagTraj_clean (k₀ := 0) hMV hG e φ.flagged k (Nat.zero_le _) (by omega)
-        fun j _ hj => hz j (by omega) (by omega)
-    obtain ⟨a, g, hout, hg0, hgH⟩ := (hG j0).single (locationFlagTraj G e φ.flagged j0)
-        (φ.flagged j0) hone
-    have hpost : ∀ k, j0 + 1 ≤ k → k ≤ m → locationFlagTraj G e φ.flagged k + (e + g) ∈ V := by
-      intro k hk hkm
-      have h := flagTraj_clean (k₀ := j0 + 1) hMV hG e φ.flagged k hk hkm
-        fun j hj1 hj2 => hz j (by omega) (by omega)
-      have : locationFlagTraj G e φ.flagged k + (e + g) = (locationFlagTraj G e φ.flagged k +
-          locationFlagTraj G e φ.flagged (j0 + 1)) + (locationFlagTraj G e φ.flagged j0 + e) +
-              a • M j0 := by
-        change _ = _ + ((G j0).out _ _) + _ + _
-        rw [hout]
-        f2_abel
-      rw [this]
-      exact V.add_mem (V.add_mem h (hpre j0 le_rfl)) (V.smul_mem a (hMV j0 hj0m'))
-    have hsyng : syn Mm (e + g) = syn Mm g := by
-      rw [syn_add, syn_eq_zero_of_dual hMV he, zero_add]
-    have hgl : e + g + g + l ∈ V := by
-      rwa [show e + g + g + l = e + l by f2_abel]
-    cases hst : flagStop G m e φ.flagged with
-    | none =>
-      have hnt := flagStop_eq_none hst j0 hj0m'
-      have hf0 : (G j0).flag (φ.flagged j0) = 0 := by
-        by_contra h
-        exact hnt (Or.inr h)
-      have hw : Symp.weight g ≤ 1 := (hg0 hf0).trans hone
-      have hc : flagCore G B m δ e φ = locationFlagTraj G e φ.flagged m := by
-        simp only [flagCore, hst]
-      rw [hc]
-      refine ⟨g, hw.trans (by omega), ?_⟩
-      have : locationFlagTraj G e φ.flagged m + g + l =
-          (locationFlagTraj G e φ.flagged m + (e + g)) + (e + l) := by f2_abel
-      rw [this]
-      exact V.add_mem (hpost m (by omega) le_rfl) hel
-    | some j =>
-      obtain ⟨hj, ht, hmin⟩ := flagStop_eq_some hst
-      have hjj0 : j0 ≤ j := by
-        by_contra hlt
-        push Not at hlt
-        have hc := trig_clean hV hMV hG (hlt.trans hj0m') (hz j (by omega) (by omega))
-          (hpre j hlt.le)
-        exact hc.1.1 ht ((Symp.mem_dual'.1 he) _ (hMV j (by omega)))
-      have hx := hpost (j + 1) (by omega) (by omega)
-      by_cases hfl : (G j0).flag (φ.flagged j0) = 0
-      · have hw : Symp.weight g ≤ 1 := (hg0 hfl).trans hone
-        have ho : flagInfo G φ.flagged j = none := by
-          rcases Nat.eq_or_lt_of_le hjj0 with rfl | hlt
-          · simp [flagInfo, hfl]
-          · have hc := trig_clean hV hMV hG hj (hz j hj (by omega)) (hpost j hlt (by omega))
-            simp [flagInfo, hc.2]
-        exact (hfin hst h2 hx hgl ho (hδ0 g hw) hsyng).mono (Nat.zero_le _)
-      · have hjeq : j = j0 := by
-          by_contra hne
-          exact hmin j0 (lt_of_le_of_ne hjj0 (Ne.symm hne)) (Or.inr hfl)
-        subst hjeq
-        have ho : flagInfo G φ.flagged j = some j := by
-          simp [flagInfo, hfl]
-        exact (hfin hst h2 hx hgl ho (hδF j hj g (hgH hfl)) hsyng).mono (Nat.zero_le _)
+  suffices hcore : Decodes V (r + ∑ j ∈ range m, (G j).faults (φ.flagged j))
+      (flagCore G B m δ e φ) l from (hcore.add_weight le_rfl).mono (by omega)
+  cases hst : flagStop G m e φ.flagged with
+  | none =>
+    simp only [flagCore, hst]
+    exact flagTraj_decodes hMV hG hd m le_rfl (flagStop_eq_none hst) (by omega)
+  | some j =>
+    obtain ⟨hj, ht, hmin⟩ := flagStop_eq_some hst
+    have hle := sum_le_sum_of_subset (f := fun j => (G j).faults (φ.flagged j))
+      (range_subset_range.2 (Nat.succ_le_of_lt hj))
+    rw [sum_range_succ] at hle
+    have hdj := flagTraj_decodes hMV hG hd j hj.le hmin (by omega)
+    -- the round is stopped only by an input error or a fault, so the second round has none
+    have h1 : r + (∑ i ∈ range j, (G i).faults (φ.flagged i) + (G j).faults (φ.flagged j)) ≠ 0 :=
+      fun h => by
+        rw [show r + ∑ i ∈ range j, (G i).faults (φ.flagged i) = 0 by omega] at hdj
+        exact (trig_clean hV hMV hG hj (by omega) (decodes_zero_iff.1 hdj)).1.1 ht
+          (Symp.mem_dual'.1 hl _ (hMV j hj))
+    obtain ⟨g, hm, hg0, hgH⟩ := flagTraj_step hMV hG hj hdj (by omega)
+    obtain ⟨hb, hr⟩ := round_clean hV hMV hB (locationFlagTraj G e φ.flagged (j + 1)) φ.bare
+      (by omega)
+    have hsyn : roundBits B m (locationFlagTraj G e φ.flagged (j + 1)) φ.bare =
+        syn (fun j : Fin m => M j) g := by
+      rw [hb, syn_eq_of_add_mem hV hMV (y := g + l) (by rwa [← add_assoc]), syn_add,
+        syn_eq_zero_of_dual hMV hl, add_zero]
+    have hδ : g + δ (flagInfo G φ.flagged j) (syn (fun j : Fin m => M j) g) ∈ V := by
+      unfold flagInfo
+      split_ifs with hfl
+      · exact hδ0 g ((hg0 hfl).trans (by omega))
+      · exact hδF j hj g (hgH hfl)
+    refine (decodes_zero_iff.2 ?_).mono (Nat.zero_le _)
+    simp only [flagCore, hst, hsyn]
+    convert V.add_mem (V.add_mem hr hm) hδ using 1
+    f2_abel
 
 /-- **Flag error correction satisfies ECCP for one fault** (Chao–Reichardt; Gottesman,
 Definition 10.18 with `t = 1`). -/
