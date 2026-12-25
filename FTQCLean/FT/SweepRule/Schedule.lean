@@ -336,7 +336,11 @@ open Classical in
 /-- **A period of logarithmic length is enough.** The directions are any sequence `w`, each used for
 `τ` rounds, for example the eight directions in turn. If `p ≤ slowThreshold / e` and both `τ` and
 `⌊L/4⌋` are at least `56000 log (T L³ / ε)`, the errors after `T` noisy rounds and `L` rounds
-without noise are a stabilizer, except with a probability of at most `ε`. -/
+without noise are a stabilizer, except with a probability of at most `ε`.
+
+Compare `SweepRule.Balanced.no_threshold_periodic`: for the eight directions in turn with a
+*constant* period `τ`, for every rate `p > 0` some local stochastic noise destroys the memory within
+a time of order `log L`. -/
 theorem slow_threshold_log {T τ : ℕ} (hT : 0 < T) (hL : 8 ≤ L) (hτ : 0 < τ)
     (w : ℕ → Fin 3 → Bool) (hφ : ∀ t, IsSweep (w (t / τ)) (φ t)) {P : Finset (Loc T L) → ℝ}
     {p ε : ℝ} (hP : IsLocalStochastic P fun _ => p) (hp : 0 < p)
