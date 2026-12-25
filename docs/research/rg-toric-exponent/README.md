@@ -20,8 +20,8 @@ i.e. two charges end up farther apart than the last scale `2^(clog₂ Lt - 1) �
 
 | `Lt` | method | failing error size |
 |---|---|---|
-| 8 | exhaustive (`d1.c`) | 4 (minimal) |
-| 16 | exhaustive (`d1.c`) | 6 (minimal), e.g. edges 0 1 3 5 7 8 |
+| 8 | exhaustive (`docs/research/rg-toric-exponent/d1.c`) | 4 (minimal) |
+| 16 | exhaustive (`docs/research/rg-toric-exponent/d1.c`) | 6 (minimal), e.g. edges 0 1 3 5 7 8 |
 | 32 | simulated annealing (`sa.c`) | ≤ 10 |
 | 64 | simulated annealing | ≤ 15 (the Cantor pattern has 16) |
 | 128 | simulated annealing | ≤ 24 |
@@ -32,7 +32,7 @@ i.e. two charges end up farther apart than the last scale `2^(clog₂ Lt - 1) �
   `ρ` at the scale `ρ`. The dyadic scales force the lengths to grow by `×8` per `×4` errors over two
   levels: the exponent `2/3`, the Cantor pattern. Minimal costs for the length `≥ 2^s + 1`:
   33:16, 65:25, 129:40, 257:64, 513:100, 1025:160, 2049:256, 4097:400.
-* Three-block chains with a short middle block (`beam.c`): an odd run `{r_A, l_B, r_B}` lets a block
+* Three-block chains with a short middle block (`docs/research/rg-toric-exponent/beam.c`): an odd run `{r_A, l_B, r_B}` lets a block
   `B` shorter than the scale wait and attach; beam search over compositions, simulated exactly.
   Costs 65:24, 129:39, 257:61, 513:96, 1025:152, 2049:243: a gain of about 5% only; local exponents
   0.654, 0.663, 0.677, consistent with `2/3`.

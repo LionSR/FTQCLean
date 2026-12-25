@@ -14,12 +14,12 @@ These texts were read in full: 1904.09474v4, 1905.00450v1, 0710.1301v3, 0806.038
 1211.1400v2 and 1509.05032v2.
 
 - **Aliferis–Preskill (0710.1301).**
-  - The fundamental gates are `CPHASE`, `P|+⟩`, `M_X` (and `P|+i⟩`, `P|T⟩`), eq. (1). They do
+  - The fundamental gates are CPHASE, `P|+⟩`, `M_X` (and `P|+i⟩`, `P|T⟩`), eq. (1). They do
     **not** assume a bias-preserving `CNOT`. Their logical `CNOT` is a measurement-based gadget
-    built from `CPHASE` gates (Fig. 4, Appendix A).
+    built from CPHASE gates (Fig. 4, Appendix A).
   - The noise model is local stochastic biased noise: rate `ε` for preparations, measurements and
-    dephasing faults in `CPHASE` (Kraus operators diagonal), and rate `ε′` for all other faults in
-    `CPHASE`.
+    dephasing faults in CPHASE (Kraus operators diagonal), and rate `ε′` for all other faults in
+    CPHASE.
   - Storage faults are excluded by staggering.
 - **Guillaud–Mirrahimi (1904.09474), Appendix A.**
   - Definition 1: `U ∈ U(4)` is bias preserving if `[U Z_j U†, Z_k] = 0`, `j, k ∈ {1, 2}`. This is
@@ -296,7 +296,7 @@ bias-preserving either.
 
 **C2.2. Phase faults commute through diagonal circuits.**
 - Statement: with `Z` faults `ρ` at the locations, the Born outcome distribution is the ideal
-  one pushed forward by `XOR` with a flip pattern `F(ρ)`. `F` is linear: a `Z` fault on qubit
+  one pushed forward by XOR with a flip pattern `F(ρ)`. `F` is linear: a `Z` fault on qubit
   `q` flips every later `X` measurement of `q`, and nothing else, because `Z` commutes with `CZ`
   and with waits.
 - This is the Hilbert-space content of the phase-pattern semantics of `PhaseCodeThreshold`
@@ -325,7 +325,7 @@ bias-preserving either.
 
 **Total for (c2):** about 1.7–2k lines, 1–2 weeks.
 
-**A cheaper alternative, not recommended.** Reuse `QCoh` and `PFT` (`CNOT` gadgets) and assume
+**A cheaper alternative, not recommended.** Reuse `QCoh` and PFT (`PhaseTower.ftProg`) (`CNOT` gadgets) and assume
 dephasing faults at `CNOT` locations. This is about 600 lines, but the noise model is the one the
 no-go excludes for qubits. Its scope would have to say so.
 

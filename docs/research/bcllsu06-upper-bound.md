@@ -20,23 +20,23 @@ explicit and piecewise linear. The numerical checks are in
 
 ## The 48 Clifford quaternions
 
-`V48` consists of:
+V48 consists of:
 - the 8 vectors `±e_i`,
 - the 16 vectors `(±1, ±1, ±1, ±1)/2`,
 - the 24 vectors `(±e_i ± e_j)/√2`.
 
 These are the binary octahedral group. For each `v ∈ V48`, `U_v` is a Clifford unitary, and
-every Clifford unitary is a phase times some `U_v`; both were checked numerically. The set `V48`
+every Clifford unitary is a phase times some `U_v`; both were checked numerically. The set V48
 is invariant under all permutations and sign changes of the four coordinates.
 
 Its convex hull `K` is the disphenoidal 288-cell. It has 288 tetrahedral facets, all at distance
-exactly `h` from the origin (scipy `ConvexHull`). So the inradius of `K` is `h`.
+exactly `h` from the origin (scipy ConvexHull). So the inradius of `K` is `h`.
 
 ## Step 1: the covering, an explicit two-piece certificate
 
 **Claim.** For every unit `u ∈ ℝ⁴`, `h·u ∈ K`.
 
-**Reduction.** By the coordinate symmetries of `V48`, we may assume
+**Reduction.** By the coordinate symmetries of V48, we may assume
 `u₀ ≥ u₁ ≥ u₂ ≥ u₃ ≥ 0`. Exactly two facets meet this chamber. They are separated by the sign of
 `s = u₀ − u₁ − u₂ + u₃`. In each case `u = Σ c_i w_i` with `c_i ≥ 0`.
 
@@ -60,7 +60,7 @@ Hence `h·u = Σ (h c_i) w_i + (1 − hΣc_i)·0` is a convex combination of poi
 
 ## Step 2: from the covering to a decomposition
 
-Let `U = U_q` and choose a probability `μ` on `V48` with `Σ_v μ_v v = h q` (Step 1).
+Let `U = U_q` and choose a probability `μ` on V48 with `Σ_v μ_v v = h q` (Step 1).
 
 1. Put `M = Σ_v μ_v vvᵀ`.
 2. For every `x`, Jensen gives `xᵀMx = Σ μ_v (v·x)² ≥ (Σ μ_v v·x)² = h²(q·x)²`. So
@@ -91,7 +91,7 @@ The script `upper_bound_check.py` checks, on 20000 random `U`:
 |---|---|
 | `SU(2)` matrices on `Fin 1 → F2` as `Σ q_j τ_j`, with `q` a real unit vector | about 100 |
 | `Φ_G`: Kraus form from `G = BᵀB`, trace preservation, `Ad_q = Φ_{qqᵀ}`, linearity in `G` | about 150 |
-| `V48` as a predicate; invariance under signed permutations; `U_v ∈ Clifford (Fin 1)` (`U_v` permutes `X, Y, Z` up to signs) | about 200 |
-| Step 1: sorting reduction (`Tuple.sort` or explicit case analysis) and the two cells | about 200 |
+| V48 as a predicate; invariance under signed permutations; `U_v ∈ Clifford (Fin 1)` (`U_v` permutes `X, Y, Z` up to signs) | about 200 |
+| Step 1: sorting reduction (Tuple.sort or explicit case analysis) and the two cells | about 200 |
 | Step 2 and the assembly `p* ∈ admissible U`, `thetaTilde ≤ p*`, `thetaTilde = p*` | about 150 |
 | **Total** | **about 800** |

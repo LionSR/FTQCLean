@@ -163,7 +163,7 @@ and `d / log² d`) is correct, but it does not measure novelty.
 *Why the exponent is `d / log² d`, and how to get `d`.* Our clusters depend on the errors alone.
 Then small clusters of all sizes, each at a distance proportional to its size from the others, can
 together cover half of a connected set with `d` qubits although no cluster is large; the factor
-`log²` excludes this. Counting connected sets of the check graph instead of trees does not help.
+log² excludes this. Counting connected sets of the check graph instead of trees does not help.
 Han et al. use the components of errors *and correction* and sum over the syndromes outside a
 component before they take norms. Then half of every component is faulty, and the exponent is `d`.
 

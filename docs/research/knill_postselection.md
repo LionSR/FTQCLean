@@ -235,7 +235,7 @@ two-qubit pure states over some pairing of the qubits; call this set `P₂`.
 
 **Consequences.**
 - **(i) No GHZ.** No postselected circuit in `V_p`, at any acceptance, prepares a 3-qubit state
-  with fidelity `> 1/2` to `GHZ₃`. Every element of `P₂` is biseparable, and the GHZ fidelity of
+  with fidelity `> 1/2` to GHZ₃. Every element of `P₂` is biseparable, and the GHZ fidelity of
   biseparable states is at most `1/2`. So postselected universality (PostBQP-universality via
   state preparation) fails.
 - **(ii) Decision problems.** A trajectory sampler stores the list of pair states, samples Kraus

@@ -164,7 +164,7 @@ Status legend: **refuted (Lean)**, **refuted (literature)**, **proved (literatur
 
 | # | Conjecture (source, location) | Smallest computer-checkable case | Judgement |
 |---|---|---|---|
-| 12 | Impure distance-3 codes: "Any impure `[[n,k,3]]` stabilizer code satisfies `log₂(3(n−2)+1) ≤ (n−1)−k`." (arXiv:2302.01527, Conjecture `boundconj`) | an impure `[[8,3,3]]`, or impure `[[13,7,3]]`…`[[21,15,3]]`, `[[24,17,3]]` would refute it | promising target; small cases searchable by SAT |
+| 12 | Impure distance-3 codes: "Any impure `[[n,k,3]]` stabilizer code satisfies `log₂(3(n−2)+1) ≤ (n−1)−k`." (arXiv:2302.01527, Conjecture boundconj) | an impure `[[8,3,3]]`, or impure `[[13,7,3]]`…`[[21,15,3]]`, `[[24,17,3]]` would refute it | promising target; small cases searchable by SAT |
 | 14 | Anderson et al., arXiv:1409.8320, Conclusion: for multi-qubit diagonal transversal gates, logical gates of a code lie in one level of the hierarchy | 3-qubit logical gates on small CSS codes | plausible; not checked |
 | 15 | Anderson Conjecture D.1 (quoted in arXiv:2410.11818): every permutation in `C₃` is a product of commuting Toffolis up to Clifford permutations | 7 qubits (≤ 6 done, arXiv:2510.04993) | open, hard |
 | 16 | arXiv:2610.06402: for `n = 4`, the hierarchy is generalized semi-Clifford (conjecture in abstract) | `n = 4`, `k = 4` | open |

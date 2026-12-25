@@ -94,7 +94,7 @@ should not be called an improvement of ABIN's bound without this qualification.
 This section combines Anshu–Chen–Liu–Nguyen–Pattison (ACLNP), arXiv:2612.27326, with ABIN's
 gadgets. No statement of this form appears in either paper. ACLNP do not mention QNC¹; their
 Theorem 1.1 concerns QNC⁰_f. All quotes are verbatim from the text extracted from the ACLNP PDF
-(`pdftotext`). Mathematical symbols may be rendered slightly differently.
+(pdftotext). Mathematical symbols may be rendered slightly differently.
 
 ### 3.1 The model (ABIN), made precise
 
@@ -118,7 +118,7 @@ The rest of the model:
   1) with probability of at least 49/100 each".
 - The gates come from "some fixed set of gates … finite and "universal"", with no fan-out.
 
-**Model `NoisyQ_p` used here:**
+**Model NoisyQ_p used here:**
 - **Gates and qubits.** The gates are `H, S, CNOT, CCZ`, all noiseless. The number of qubits `N`
   is fixed, and all qubits are present from time 0.
 - **Time.** The circuit alternates noise steps with computation steps (layers of gates on
@@ -155,14 +155,14 @@ with:
 - error at most `1/3`.
 
 `{H, S, CNOT, CCZ}` is a finite universal set. Other finite gate sets cost a constant factor in
-depth, or use ACLNP Lemma 5.4 for arbitrary single-qubit gates (depth `polyloglog`), which does
+depth, or use ACLNP Lemma 5.4 for arbitrary single-qubit gates (depth polyloglog), which does
 not change the result.
 
 **Theorem 3.1** (new). There is a constant `p₀ > 0` such that for every `p ≤ p₀`:
 
 > `QNC¹ ⊆ Noisy_p[n^{O(polyloglog n)}]`.
 
-More precisely, a QNC¹ family of width `W` and depth `D = c log n` is simulated in `NoisyQ_p`
+More precisely, a QNC¹ family of width `W` and depth `D = c log n` is simulated in NoisyQ_p
 with error at most `1/3 + 1/50`, depth `D·polyloglog n + O(log n)` and size
 `n^{O(c·polyloglog n)}`. The general form, for any depth `D ≤ poly(W)`, is size
 `2^{O(D·polyloglog(WD) + log(WD))}`. ABIN's printed Thm 4 has `2^{O(D·polylog D)}`; their proof
@@ -203,7 +203,7 @@ it from |0^W⟩ in C. At the end we measure each output block in the computation
 measured word v, we apply the log-depth decoder of Lemma 4.1 to H_Z v to obtain the X correction
 f_X and return f(v) = ⟨ℓ, v + f_X⟩ mod 2".
 
-*Hypothesis check of (I1) against `NoisyQ_p`:*
+*Hypothesis check of (I1) against NoisyQ_p:*
 
 - **Measurement.** There are no mid-circuit measurements and no feed-forward, but the output
   blocks are measured at the end and decoded by a noiseless classical decoder. ABIN have no
@@ -240,7 +240,7 @@ f_X and return f(v) = ⟨ℓ, v + f_X⟩ mod 2".
 The construction: 3^j time-0 qubits, j = ⌊t/5⌋ levels of `M : (a,b,c) ↦ (MAJ(a,b,c), a⊕b, a⊕c)`.
 
 *Check:*
-- It uses only time-0 qubits, Clifford+CCZ, and "discards". In `NoisyQ_p` a discarded qubit stays
+- It uses only time-0 qubits, Clifford+CCZ, and "discards". In NoisyQ_p a discarded qubit stays
   idle and is never measured, which is allowed.
 - No measurement.
 - Its noise model is the same locally stochastic one.
@@ -285,7 +285,7 @@ include decoding logical values from a CSS codeword string in Section 4."
   faults). Under Pauli faults, X and Y flip bits. Z faults commute with the final Z-basis
   measurement up to phases, and Toffoli/CNOT/Id map Z-type operators to diagonal operators, which
   leave every computational-basis outcome unchanged.
-- The INIT used inside (I3) and (I4) is mid-circuit. It is replaced by `Gad_t` as in (S3).
+- The INIT used inside (I3) and (I4) is mid-circuit. It is replaced by Gad_t as in (S3).
 
 **(I5) ACLNP Lemma 4.1(1)**: "An O(log n)-depth algorithm computes a correction f_P such that
 |e_P + f_P|_R = 0", for errors with `|e_P|_R ≤ δn`. Together with `⟨ℓ,·⟩ mod 2` this is a
@@ -323,7 +323,7 @@ classical-input/classical-output Clifford+CCZ circuit.
 - Copies used: at most `n·n_L·3^{⌊T_0/5⌋} = poly(n)` input wires, so `r(n) = n_L·3^{O(T_0)}`.
 
 **(S3) Mid-circuit initializations.**
-- Replace every INIT at time `t > 0` in `C̃`, and in (S4) below, by `Gad_t` (I2). This is
+- Replace every INIT at time `t > 0` in `C̃`, and in (S4) below, by Gad_t (I2). This is
   verbatim ACLNP's step in Thm 5.5: "Replace each initialization at time t > 0 by Gad_t of Lemma
   5.1 running from time zero to t."
 - Their fault argument carries over unchanged: "an F_fanout-avoiding support then gives an

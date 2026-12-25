@@ -80,7 +80,7 @@ unknowns.
   block is adjacent to no interior cycle vertex; two specific pairs non-adjacent). These hold
   for a shortest Berge cycle of length `≥ 5` in a linear pattern;
 * `not_liftable_of_square`: a cycle of 4 blocks (six non-adjacencies, all implied by being a
-  shortest cycle; the diagonals `w₀w₂`, `w₁w₃` may be adjacent);
+  shortest cycle; the diagonals w₀w₂, w₁w₃ may be adjacent);
 * `not_liftable_of_triangle`: three blocks `{a,b,c},{a,d,e},{b,d,f}` with `a` not adjacent to
   `f`; all other pairs may be adjacent through further blocks.
 

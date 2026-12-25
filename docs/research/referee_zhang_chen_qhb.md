@@ -141,7 +141,7 @@ powers of 2.
 
 All are in `docs/research/scripts/referee_zhang_chen/`:
 * `ratio.py`: identity (3), the values of `R`, and the Lloyd values that must not vanish;
-* `steps.py`: every intermediate claim of S4–S6 at `n₀ = 6t − 1`; the run for `t ≤ 30` is in `steps30.log`;
+* `steps.py`: every intermediate claim of S4–S6 at `n₀ = 6t − 1`; the run for `t ≤ 30` is in `docs/research/scripts/referee_zhang_chen/steps30.log`;
 * `certs.py`: the certificates P1–P4;
 * `lowsupport.py`: S8;
 * `below.py`: the range below the Rains length.

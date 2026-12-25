@@ -115,7 +115,7 @@ The Lean theorem has these features:
 1. **Locality.** In (E) the bath is split per qubit and the record travels along the gates. Lean does not model this, so
    (E) is a strengthening on paper and is not implied by the Lean theorem. The text says so in "Lean".
 2. **The mechanism of the bias.** In Lean the flag is rotated coherently and rejects with certainty. In (E) the detector
-   is measured between the rotations, so each measurement rejects only with probability `sin²θ'`. Hence (E) gives
+   is measured between the rotations, so each measurement rejects only with probability sin²θ'. Hence (E) gives
    P(fail | acc) → 1, not = 1.
    * "B2 already has the abstract mechanism" is true for the record. It is not true for the repeated measured bias. Say
      this in one sentence.

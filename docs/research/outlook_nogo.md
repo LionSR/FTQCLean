@@ -33,7 +33,7 @@ Notation: depolarizing noise of strength `q` replaces a qubit by `I/2` with prob
 | B5 | "can one actually propose an error correction scheme that is local, yet achieves `m/k ∼ √f` […], or can our bound be tightened?" | Baspin, Fawzi, Shayeghi, 2302.04317, "Open questions" | lower `√f`, local codes `f²` | high | low |
 | B6 | "Can one find an intuitive explanation for this difference?" (`k√d = O(n)` against `k d² = O(n)`). | 2302.04317, "Open questions" | – | low | low |
 | B7 | "It is not clear if there is a cleverer approach which allows exponentially long computations in one dimension with non-unital noise." | Ben-Or, Gottesman, Hassidim, 1301.1995 | – | medium | low |
-| B8 | "Can noisy quantum circuits be made noise resistance with only a constant blow-up in depth?" (no fresh qubits). | Aharonov et al., quant-ph/9611028, "Open Question" | between `QNC¹` and quasi-polynomial | high | low |
+| B8 | "Can noisy quantum circuits be made noise resistance with only a constant blow-up in depth?" (no fresh qubits). | Aharonov et al., quant-ph/9611028, "Open Question" | between QNC¹ and quasi-polynomial | high | low |
 | B9 | "it would be interesting to study the maximal storage times of quantum memories" with superactivated zero-error capacity. | 2202.00119, Sec. 1 | – | low | medium |
 | B10 | "Tightening of the converse bounds for an error correction framework with more modest error correction capabilities is left for future work." | 2410.04156 | coherent-information bound | low | medium |
 | B11 | "we would like to combine our approach with techniques developed in [Razborov, Kempe et al., Fawzi et al.] for tightening the bound". | Uthirakalyani, Nayak, Chatterjee, 2211.00697, Sec. 6 | `g / I_c(N^{⊗g})` | medium | medium |

@@ -19,7 +19,7 @@ stated: Pauli noise only, perfect encoding, `L` fault-free final rounds, fresh a
   `(v,{j})` of `f = (v,{i,j})`, this is `toomRule` (`Dim/Model.lean`: `∏ i ∈ S, s (v, {i})`).
 
 **Second sector.**
-- `b_c` starts in `|0⟩`, the CNOTs run from the faces into `b_c`, and `CCX` applies `X_f`.
+- `b_c` starts in `|0⟩`, the CNOTs run from the faces into `b_c`, and CCX applies `X_f`.
 - The controls `ctrl2(f, k) = dual(ctrl1(dual f, k))` are the 3-cells `(v, {i}ᶜ)` for `i ∉ S`.
   This matches `coerrors`: `dual (correction toomRule (dual …))` with `dualCell c = (−c.1, c.2ᶜ)`.
 
@@ -48,21 +48,21 @@ The specific cases raised by the coordinator:
     counted in `C'(f)` through the `a_l` locations of steps 0–6.
   - After `H`, the ancilla is still in a basis state.
   - During steps 8–10, a `Z` on an ancilla is a global phase. An `X` flips the value and changes
-    the `CCZ` action, counted in `C(f)` through the controls in steps 8–10.
-- **A `Z` error on a data qubit that is a `CCZ` target.** `CCZ` is diagonal and commutes with
+    the CCZ action, counted in `C(f)` through the controls in steps 8–10.
+- **A `Z` error on a data qubit that is a CCZ target.** CCZ is diagonal and commutes with
   `Z_f`. No effect.
-- **An `X` error on a `CCZ` target.** It gives the phase `(−1)^{x x'}`. This is global, because
+- **An `X` error on a CCZ target.** It gives the phase `(−1)^{x x'}`. This is global, because
   `x, x'` are definite.
 
 **Independent state-vector check** (my own script):
 - Steane code, 7 data, 3 `X`-check ancillas, 3 `Z`-check ancillas, 13 qubits.
-- Both sectors, with interleaved CNOT layers, three `CCZ` and three `CCX` gates with shared
+- Both sectors, with interleaved CNOT layers, three CCZ and three CCX gates with shared
   controls, and random Pauli faults after every layer on all qubits, data targets included.
 - Rates 0, 0.05, 0.2 and 0.5.
 - In **255/255** runs the final state equals the Pauli-frame prediction, up to a global phase.
 
 **Caveat** (stated in the note): the claim needs Pauli faults. A coherent fault leaves an ancilla
-in superposition, and then `CCZ` does kick back.
+in superposition, and then CCZ does kick back.
 
 ## (3) The reduction is an exact step of `Dim.errors`, and `N` is local stochastic: correct
 
@@ -79,7 +79,7 @@ in superposition, and then `CCZ` does kick back.
   - a first-sector CNOT never copies `Z` onto a target;
   - a second-sector CNOT copies `Z` from `b_c` only if `b_c` has a `Z` from a fault on it, which
     is in `C(f)`;
-  - the `CCZ` uses the values, which equal `r` unless a control has a fault in steps 8–10, which
+  - the CCZ uses the values, which equal `r` unless a control has a fault in steps 8–10, which
     is in `C(f)`.
 
   The second sector is the dual, with the `a_l` locations of steps 0–6 included. Correct. The
@@ -95,11 +95,11 @@ in superposition, and then `CCZ` does kick back.
 ## (4) `β = 102` is valid but very loose; the exact value is `β = 24`, and `κ = 203`
 
 The note's count multiplies worst cases that do not occur together:
-- a CNOT location in steps 1–6 is not in the `CCZ`-control part of `C(f)`;
-- a `CCZ` location is not in `C'(f)`;
+- a CNOT location in steps 1–6 is not in the CCZ-control part of `C(f)`;
+- a CCZ location is not in `C'(f)`;
 - the faces at an edge share `M`-edges.
 
-Per location type, the counts are at most 30 (`CCZ`/`CCX`) and at most 36 (CNOT), before using
+Per location type, the counts are at most 30 (CCZ/CCX) and at most 36 (CNOT), before using
 overlaps. With the note's own cause sets, the exact maxima computed by the script's counting code
 are **`κ = 203`** (the `M` sets; the `N` sets have 49) and **`β = 24`**, the same for `L = 3, 4, 5`.
 The cause sets are local and translation-invariant, and the counts do not change from `L = 3` to

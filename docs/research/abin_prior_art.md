@@ -4,7 +4,7 @@ Date: 2026-12-25.
 
 **Method.** I searched independently first (web search, arXiv abstracts and HTML), then read
 `abin_noisy_qnc1.md` §§2–4. The ABIN, Aharonov–Ben-Or and Gottesman quotes are verbatim from the
-arXiv PDFs (`pdftotext`). The quotes from Anshu et al. come from a fetch agent: the abstract and
+arXiv PDFs (pdftotext). The quotes from Anshu et al. come from a fetch agent: the abstract and
 §1.1 are verbatim, and the rest is from a summary, as marked.
 
 ## 1. The question, verbatim

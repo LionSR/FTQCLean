@@ -68,7 +68,7 @@ between its CNOTs is copied to later faces, and a `Z` error of `b_c` likewise.
 At the end of a round the ancillas are in a product state with the data. So discarding them leaves `E'|ψ⟩`, a pure state.
 
 **The values.** Let `z, x` be the sets of `Z` and `X` errors at the start of a round, `z⁺, x⁺` those at its end. Let `r_l` be the
-value of `a_l` right after step 7, with the faults of step 7, and `r'_c` the value of `b_c` right after step 17. Values may change
+value of `a_l` right after step 7, with the faults of step 7, and `r_c'` the value of `b_c` right after step 17. Values may change
 later by faults; `r` and `r'` do not include this.
 
 ## 3. Reduction to the phenomenological model

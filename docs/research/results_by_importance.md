@@ -789,7 +789,7 @@ and none of this has been refereed.
      polynomials of odd weight, any code-preserving product of single-qubit `T`, `T†`, `S`, `S†`,
      `Z` gives logical phases in `{±1, ±i}` (no logical `T`); if moreover the weights agree mod 4
      (every weight-6 bivariate bicycle code), it acts on every coset state by `±1` (no logical `T`,
-     `S` or `CS`; logical `CCZ`-type actions are not excluded). Our `[[30, 2, 3]]` code shows the
+     `S` or `CS`; logical CCZ-type actions are not excluded). Our `[[30, 2, 3]]` code shows the
      odd weights are needed. `TwoBlockDiagonalGates.four_mul_eq_zero`: for any CSS code whose X
      checks cover every qubit and whose `C_Z^⊥` has full Schur square, every such gate uses only
      powers of `S`, hence is Clifford; a computer scan finds the Schur square full for every
@@ -800,7 +800,7 @@ and none of this has been refereed.
      and acts as a logical Clifford (the last step is standard and not restated);
      `four_mul_eq_zero_of_unit_products` gives the same for every two-block code with two pairs of
      check rows meeting in one qubit of each block.
-     Not proved: non-diagonal gates, levels above 3, `CCZ` for general odd weights. Fu–Zheng–Li–Liu,
+     Not proved: non-diagonal gates, levels above 3, CCZ for general odd weights. Fu–Zheng–Li–Liu,
      arXiv:2507.16797, prove the analogue for hypergraph products; arXiv:2611.31953 uses the same
      Schur-square mechanism for qudit codes with `p ≥ 5`; no such statement for these qubit codes
      was found.
@@ -895,18 +895,18 @@ and none of this has been refereed.
     weaker there than the linear programs). Not proved: non-CSS codes, other transversal gates, several logical qubits for
     the distance-5 and -7 bounds; the smallest known code at distance 5 has 49 qubits.
 
-14. **The `T`-count of `CCZ` patterns: one direction of a conjecture of Mazumder.**
+14. **The `T`-count of CCZ patterns: one direction of a conjecture of Mazumder.**
     `TCount.Circuit.tCount_ge_of_not_liftable`: a test by linear algebra over `𝔽₂` (the quartic
     lifting system); if it fails, every Hadamard-free circuit needs at least `2n + 3` `T` gates, two
     above the floor. `TCount.Circuit.cycle_tCount_ge`, `TCount.Circuit.square_tCount_ge`,
-    `TCount.Circuit.triangle_tCount_ge`: `CCZ` gates on blocks that form a cycle fail the test, so the
+    `TCount.Circuit.triangle_tCount_ge`: CCZ gates on blocks that form a cycle fail the test, so the
     sharing floor `2n + 1` is not attained (arXiv:2610.01024v3, Conjecture 40, "only if" direction,
     for these patterns). `TCount.Circuit.triangle_tCount_eq_fifteen`: the triangle of Remark 41 has
     `T`-count exactly 15, which the source reports from exact Reed–Muller decoding only.
-    `TCount.Circuit.cycleLayer_tCount_eq`: for every `k ≥ 3`, the cycle of `k` `CCZ` gates on
+    `TCount.Circuit.cycleLayer_tCount_eq`: for every `k ≥ 3`, the cycle of `k` CCZ gates on
     `n = 2k` qubits has Hadamard-free `T`-count exactly `2n + 3`, with an explicit circuit (one clean
     ancilla) and a matching lower bound; the source has only `k = 3`.
-    `TCount.Circuit.tCount_ge_of_not_isAcyclic`: every linear pattern of `CCZ` gates covering the
+    `TCount.Circuit.tCount_ge_of_not_isAcyclic`: every linear pattern of CCZ gates covering the
     qubits whose qubit–block incidence graph has a cycle needs at least `2n + 3`, unless all its
     triangles of blocks are fully crossed: the "only if" direction of Conjecture 40 of the source
     outside that case (proof through a shortest cycle); `TCount.Circuit.tCount_ge_of_fano_or_ag33`:
@@ -923,12 +923,12 @@ and none of this has been refereed.
     which every qubit lies in at most two blocks: `2n + 1` is reached exactly when the qubit–block
     incidence graph is a forest, and otherwise at least `2n + 3` are needed (the construction for
     forests is the source's Proposition 39).
-    `TCount.Circuit.chainLayer_tCount_eq` (the chain of `CCZ` gates, `2n + 1`, as in the source) and
+    `TCount.Circuit.chainLayer_tCount_eq` (the chain of CCZ gates, `2n + 1`, as in the source) and
     `TCount.Circuit.tCount_ge_slice` (the lower bound of Campbell–Howard, Appendix C, for
     controlled diagonal Cliffords, with a short new proof; controlled-`S^{⊗k}` needs
     `2k + (k mod 2)`) are known results, formalized.
     `TCount.Circuit.cczLayer_tCount_eq`: the exact `T`-count `6m + 1` of a layer of `m` disjoint
-    `CCZ` gates (the source's theorem, formalized). Not proved: patterns in which every triangle is
+    CCZ gates (the source's theorem, formalized). Not proved: patterns in which every triangle is
     fully crossed (Steiner triple systems, by computer only); the reduction of the general case to a
     shortest cycle; the "if" direction; circuits with internal Hadamard gates, measurement or
     catalysts.
@@ -1441,7 +1441,7 @@ and none of this has been refereed.
   code of length 2^m −1 is doubly even whenever the code contains its dual", checked there for
   `n ≤ 127` and used for transversal gates of `[[255,143,15]]`). Stronger, five-line proof: every
   self-orthogonal binary cyclic code of odd length is doubly even (the overlaps `c_k` of a word
-  with its cyclic shifts sum to `wt²`, are even for `k ≠ 0` and pair up as `c_k = c_{−k}` since
+  with its cyclic shifts sum to wt², are even for `k ≠ 0` and pair up as `c_k = c_{−k}` since
   `n` is odd, so `wt² ≡ wt mod 4`). Probably folklore (it also follows from McEliece's 1972
   divisibility theorem); no source found that makes the connection. Lean in progress.
 * An attempt at Aharonov–Ben-Or–Impagliazzo–Nisan's 1996 question "is the power of noisy quantum
