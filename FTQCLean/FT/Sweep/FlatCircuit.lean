@@ -32,21 +32,23 @@ def flat {n m : Type} (M : Matrix (n × Unit) (m × Unit) (Matrix E E ℂ)) :
     Matrix (n × E) (m × E) ℂ :=
   fun i j => M (i.1, ()) (j.1, ()) i.2 j.2
 
+set_option backward.isDefEq.respectTransparency false in
 omit [DecidableEq E] in
 theorem flat_mul {n m l : Type} [Fintype m] (M : Matrix (n × Unit) (m × Unit) (Matrix E E ℂ))
     (N : Matrix (m × Unit) (l × Unit) (Matrix E E ℂ)) : flat (M * N) = flat M * flat N := by
-  ext i j
-  simp only [flat, Matrix.mul_apply, Fintype.sum_prod_type, Fintype.univ_unit, sum_singleton]
-  rw [Matrix.sum_apply, Matrix.sum_apply]
-  simp only [Matrix.mul_apply]
+  ext ⟨a, e⟩ ⟨b, e'⟩
+  change (∑ c : m × Unit, M (a, ()) c * N c (b, ())) e e' =
+    ∑ x : m × E, M (a, ()) (x.1, ()) e x.2 * N (x.1, ()) (b, ()) x.2 e'
+  rw [Matrix.sum_apply, Fintype.sum_prod_type, Fintype.sum_prod_type]
+  simp only [Fintype.univ_unit, sum_singleton]
+  exact Finset.sum_congr rfl fun c _ => Matrix.mul_apply
 
 theorem flat_ideal {n m : Type} (C : Matrix n m ℂ) :
     flat (ideal (R := Matrix E E ℂ) C) = onSystem E C := by
   ext i j
-  simp only [flat, ideal, map_apply, kroneckerMap_apply, Matrix.algebraMap_eq_diagonal,
-    Algebra.algebraMap_self, RingHom.id_apply, mul_one]
-  rw [diagonal_apply, one_apply]
-  split_ifs <;> simp
+  simp only [flat, ideal, map_apply, kroneckerMap_apply, Algebra.algebraMap_eq_smul_one,
+    Matrix.smul_apply, smul_eq_mul]
+  simp
 
 theorem flat_symRound (U : ℕ → Matrix (Bits L × Unit) (Bits L × Unit) (Matrix E E ℂ))
     (D : Matrix ((Toric.Edge L → F2) × Unit) ((Toric.Edge L → F2) × Unit) (Matrix E E ℂ))
