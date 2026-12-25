@@ -61,60 +61,26 @@ variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
 
 /-- **The EC gadgets of the outgoing links of `l` in the X picture**: they act on their blocks
 only, write their own records only, and keep the parity of a block when fault-free. -/
-theorem ecs_x (l : L) : ∀ (qs : List Q), qs.Nodup → ∀ s : PSt (PQ P) (PSite P),
+theorem ecs_x (l : L) (qs : List Q) (hnd : qs.Nodup) (s : PSt (PQ P) (PSite P)) :
     (∀ q, (q ∉ qs ∨ ¬BitTower.IsLink (skel P) (l, q)) →
       bw (run (ftBasis P β) (ecsOf P l qs) F ω s) q = bw s q) ∧
     (∀ l', (∀ (k : Lnk P) e, k.val.1 = l → k.val.2 ∈ qs → l' ≠ pe P k e) →
       (run (ftBasis P β) (ecsOf P l qs) F ω s).r l' = s.r l') ∧
     ∀ q ∈ qs, ∀ hk : BitTower.IsLink (skel P) (l, q), (∀ e, F (pe P ⟨(l, q), hk⟩ e) = 0) →
-      par3 (bw (run (ftBasis P β) (ecsOf P l qs) F ω s) q) = par3 (bw s q)
-  | [], _, _ => ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ h => by simp at h⟩
-  | q₀ :: qs, hnd, s => by
-    rw [List.nodup_cons] at hnd
-    have hrun : run (ftBasis P β) (ecsOf P l (q₀ :: qs)) F ω s = run (ftBasis P β)
-        (ecsOf P l qs) F ω (run (ftBasis P β) (if h : BitTower.IsLink (skel P) (l, q₀) then
-          ecProg P ⟨(l, q₀), h⟩ else []) F ω s) := by
-      rw [← run_append]
-      rfl
-    rw [hrun]
-    set s1 := run (ftBasis P β) (if h : BitTower.IsLink (skel P) (l, q₀) then
-      ecProg P ⟨(l, q₀), h⟩ else []) F ω s
-    obtain ⟨i1, i2, i3⟩ := ecs_x l qs hnd.2 s1
-    have hfirst : (∀ q, q ≠ q₀ → bw s1 q = bw s q) ∧
-        (∀ l', (∀ (k : Lnk P) e, k.val.1 = l → k.val.2 = q₀ → l' ≠ pe P k e) →
-          s1.r l' = s.r l') := by
-      by_cases hl : BitTower.IsLink (skel P) (l, q₀)
-      · have e1 : s1 = run (ftBasis P β) (ecProg P ⟨(l, q₀), hl⟩) F ω s := by
-          simp only [s1, dite_eq_left hl]
-        obtain ⟨c1, c2⟩ := ec_loc (βf := ftBasis P β) (F := F) (ω := ω) ⟨(l, q₀), hl⟩ s
-        rw [e1]
-        exact ⟨c1, fun l' hl' => c2 l' fun e => hl' _ e rfl rfl⟩
-      · have e1 : s1 = s := by simp only [s1, dite_eq_right hl]; rfl
-        rw [e1]
-        exact ⟨fun _ _ => rfl, fun _ _ => rfl⟩
-    refine ⟨fun q hq => ?_, fun l' hl' => ?_, fun q hq hk hc => ?_⟩
-    · have hq' : q ∉ qs ∨ ¬BitTower.IsLink (skel P) (l, q) := by
-        rcases hq with hq | hq
-        · exact Or.inl fun h => hq (List.mem_cons_of_mem _ h)
-        · exact Or.inr hq
-      rw [i1 q hq']
-      by_cases hqq : q = q₀
-      · subst hqq
-        rcases hq with hq | hq
-        · exact absurd List.mem_cons_self hq
-        · have e1 : s1 = s := by simp only [s1, dite_eq_right hq]; rfl
-          rw [e1]
-      · exact hfirst.1 q hqq
-    · rw [i2 l' fun k e hk hq => hl' k e hk (List.mem_cons_of_mem _ hq)]
-      exact hfirst.2 l' fun k e hk hq => hl' k e hk (hq ▸ List.mem_cons_self)
-    · rcases List.mem_cons.mp hq with rfl | hq
-      · rw [i1 q (Or.inl hnd.1)]
-        have e1 : s1 = run (ftBasis P β) (ecProg P ⟨(l, q), hk⟩) F ω s := by
-          simp only [s1, dite_eq_left hk]
-        rw [e1]
-        exact (ec_x (βf := ftBasis P β) ⟨(l, q), hk⟩ (fun e => rfl) hc s).1
-      · have hne : q ≠ q₀ := fun he => hnd.1 (he ▸ hq)
-        rw [i3 q hq hk hc, hfirst.1 q hne]
+      par3 (bw (run (ftBasis P β) (ecsOf P l qs) F ω s) q) = par3 (bw s q) := by
+  obtain ⟨h1, -, h3, h4⟩ := run_gadgets (β := ftBasis P β) (F := F) (ω := ω)
+    (lk := fun q => BitTower.IsLink (skel P) (l, q)) (fun q h => ecProg P ⟨(l, q), h⟩)
+    (fun q h => pe P ⟨(l, q), h⟩)
+    (fun q q' h h' hne => ec_ne_of_snd_ne (k := ⟨(l, q), h⟩) (k' := ⟨(l, q'), h'⟩) hne) bw
+    (fun (_ : Unit) _ => ()) id (fun _ _ => id) 0 (fun _ => False)
+    (fun q h v _ v' _ => (∀ e, F (pe P ⟨(l, q), h⟩ e) = 0) → par3 v' = par3 v)
+    (fun q h s _ _ => by
+      obtain ⟨c1, c2⟩ := ec_loc (βf := ftBasis P β) (F := F) (ω := ω) ⟨(l, q), h⟩ s
+      exact ⟨fun q' hq' => ⟨c1 q' hq', rfl⟩, rfl, c2, fun hc =>
+        (ec_x (βf := ftBasis P β) ⟨(l, q), h⟩ (fun e => rfl) hc s).1⟩) qs hnd s ()
+    fun _ _ _ _ h => h.elim
+  exact ⟨fun q hq => (h1 q hq).1, fun l' hl' => h3 l' fun q hq h e => hl' ⟨(l, q), h⟩ e rfl hq,
+    h4⟩
 
 variable (β B) in
 /-- **The invariant of Lemma 14.5 in the X picture**: the decoded record is the record of `D`,
