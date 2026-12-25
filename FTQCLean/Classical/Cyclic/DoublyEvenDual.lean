@@ -184,7 +184,9 @@ variable {L : Type*} [Field L] [Algebra (ZMod 2) L]
 
 /-- **Steane's conjecture** (arXiv:quant-ph/9809054, §4): "the dual of a BCH code of length
 2^m −1 is doubly even whenever the code contains its dual." Here the BCH code is
-`gen n (bchGen 𝔽₂ α b δ)`, with `n = 2^m − 1`, any `α` in an extension of `𝔽₂`, any `b`, `δ`. -/
+`gen n (bchGen 𝔽₂ α b δ)`, with `n = 2^m − 1`, any `α` in an extension of `𝔽₂`, any `b`, `δ`.
+The instance `NeZero (2 ^ m - 1)`, needed to form the dual on `ZMod (2 ^ m - 1)`, follows from
+`1 ≤ m`. -/
 theorem steane_conjecture {m : ℕ} (hm : 1 ≤ m) [NeZero (2 ^ m - 1)] (α : L) (b δ : ℕ)
     (hdc : (gen (2 ^ m - 1) (bchGen (ZMod 2) α b δ)).dual ≤ gen (2 ^ m - 1) (bchGen (ZMod 2) α b δ))
     {y : ZMod (2 ^ m - 1) → ZMod 2} (hy : y ∈ (gen (2 ^ m - 1) (bchGen (ZMod 2) α b δ)).dual) :
