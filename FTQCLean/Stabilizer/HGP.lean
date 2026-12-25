@@ -281,140 +281,43 @@ theorem finrank_ofCheck_hgpHX_transpose {r₁ n₁ r₂ n₂ : Type*}
     (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) :
     Module.finrank F2 (LinearCode.ofCheck (hgpHX H₁ H₂)ᵀ) =
       Module.finrank F2 (LinearCode.ofCheck H₁ᵀ) * Module.finrank F2 (LinearCode.ofCheck H₂) := by
-  set V₁ := LinearCode.ofCheck H₁ᵀ
-  set V₂ := LinearCode.ofCheck H₂
-  set W := LinearCode.ofCheck (hgpHX H₁ H₂)ᵀ
-  let b₁ := Module.finBasis F2 V₁
-  let b₂ := Module.finBasis F2 V₂
-  have htoMem : ∀ c : Fin (Module.finrank F2 V₁) × Fin (Module.finrank F2 V₂) → F2,
-      (fun p : r₁ × n₂ => ∑ q, c q * (b₁ q.1 : r₁ → F2) p.1 * (b₂ q.2 : n₂ → F2) p.2) ∈ W := by
-    intro c
-    rw [mem_ofCheck_hgpHX_transpose_iff]
-    constructor
-    · intro j₂
-      have heq : (fun i₁ => ∑ q, c q * (b₁ q.1 : r₁ → F2) i₁ * (b₂ q.2 : n₂ → F2) j₂) =
-          ∑ k₁, (∑ k₂, c (k₁, k₂) * (b₂ k₂ : n₂ → F2) j₂) • (b₁ k₁ : r₁ → F2) := by
-        funext i₁
-        simp only [Fintype.sum_prod_type, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
-          Finset.sum_mul]
-        refine Finset.sum_congr rfl fun k₁ _ => Finset.sum_congr rfl fun k₂ _ => ?_
-        ring
-      rw [heq]
-      exact Submodule.sum_mem _ fun k₁ _ => Submodule.smul_mem _ _ (b₁ k₁).property
-    · intro i₁
-      have heq : (fun j₂ => ∑ q, c q * (b₁ q.1 : r₁ → F2) i₁ * (b₂ q.2 : n₂ → F2) j₂) =
-          ∑ k₂, (∑ k₁, c (k₁, k₂) * (b₁ k₁ : r₁ → F2) i₁) • (b₂ k₂ : n₂ → F2) := by
-        funext j₂
-        simp only [Fintype.sum_prod_type_right, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
-          Finset.sum_mul]
-      rw [heq]
-      exact Submodule.sum_mem _ fun k₂ _ => Submodule.smul_mem _ _ (b₂ k₂).property
-  have hcolRowMem : ∀ (u : W) (k₁ : Fin (Module.finrank F2 V₁)),
-      (fun j₂ : n₂ => b₁.equivFun ⟨fun i₁ => u.val (i₁, j₂),
-        (mem_ofCheck_hgpHX_transpose_iff H₁ H₂ u.val).1 u.property |>.1 j₂⟩ k₁) ∈ V₂ := by
-    intro u k₁
-    rw [LinearCode.mem_ofCheck]
-    ext i₂
-    simp only [Matrix.mulVec, dotProduct, Pi.zero_apply]
-    have hlin : ∑ j₂ : n₂, H₂ i₂ j₂ * b₁.equivFun ⟨fun i₁ => u.val (i₁, j₂),
-        ((mem_ofCheck_hgpHX_transpose_iff H₁ H₂ u.val).1 u.property).1 j₂⟩ k₁ =
-        b₁.equivFun (∑ j₂ : n₂, H₂ i₂ j₂ • (⟨fun i₁ => u.val (i₁, j₂),
-          ((mem_ofCheck_hgpHX_transpose_iff H₁ H₂ u.val).1 u.property).1 j₂⟩ : V₁)) k₁ := by
-      rw [map_sum, Finset.sum_apply]
-      refine Finset.sum_congr rfl fun j₂ _ => ?_
-      rw [map_smul, Pi.smul_apply, smul_eq_mul]
-    rw [hlin]
-    have hzero : (∑ j₂ : n₂, H₂ i₂ j₂ • (⟨fun i₁ => u.val (i₁, j₂),
-        ((mem_ofCheck_hgpHX_transpose_iff H₁ H₂ u.val).1 u.property).1 j₂⟩ : V₁)) = 0 := by
-      apply Subtype.ext
+  -- expand the rows of a matrix in the kernel in a basis `b` of `ker H₂`: the coefficients of each
+  -- basis vector form an element of `ker H₁ᵀ`
+  let b := Module.finBasis F2 (LinearCode.ofCheck H₂)
+  let φ : (Fin (Module.finrank F2 (LinearCode.ofCheck H₂)) → LinearCode.ofCheck H₁ᵀ) →ₗ[F2]
+      (r₁ × n₂ → F2) :=
+    { toFun := fun c p => (∑ k, (c k : r₁ → F2) p.1 • b k : LinearCode.ofCheck H₂).val p.2
+      map_add' := fun c c' => by funext p; simp [add_mul, Finset.sum_add_distrib]
+      map_smul' := fun a c => by funext p; simp [Finset.mul_sum, mul_assoc] }
+  have hφ : Function.Injective φ := by
+    intro c c' h
+    funext k
+    refine Subtype.ext (funext fun i₁ => ?_)
+    refine congrFun (b.equivFun.symm.injective (a₁ := fun k => (c k : r₁ → F2) i₁)
+      (a₂ := fun k => (c' k : r₁ → F2) i₁) ?_) k
+    rw [b.equivFun_symm_apply, b.equivFun_symm_apply]
+    exact Subtype.ext (funext fun j₂ => congrFun h (i₁, j₂))
+  have hrange : LinearMap.range φ = LinearCode.ofCheck (hgpHX H₁ H₂)ᵀ := by
+    refine le_antisymm ?_ fun u hu => ?_
+    · rintro _ ⟨c, rfl⟩
+      refine (mem_ofCheck_hgpHX_transpose_iff H₁ H₂ _).2 ⟨fun j₂ => ?_, fun i₁ =>
+        (∑ k, (c k : r₁ → F2) i₁ • b k : LinearCode.ofCheck H₂).property⟩
+      convert Submodule.sum_mem _ fun k (_ : k ∈ Finset.univ) =>
+        Submodule.smul_mem _ ((b k : n₂ → F2) j₂) (c k).property using 1
       funext i₁
-      have h2 := congrFun (LinearCode.mem_ofCheck.1
-        (((mem_ofCheck_hgpHX_transpose_iff H₁ H₂ u.val).1 u.property).2 i₁)) i₂
-      simpa [Matrix.mulVec, dotProduct, Submodule.coe_sum, Finset.sum_apply] using h2
-    rw [hzero, map_zero, Pi.zero_apply]
-  let e : (Fin (Module.finrank F2 V₁) × Fin (Module.finrank F2 V₂) → F2) ≃ₗ[F2] W :=
-    { toFun := fun c =>
-        ⟨fun p => ∑ q, c q * (b₁ q.1 : r₁ → F2) p.1 * (b₂ q.2 : n₂ → F2) p.2, htoMem c⟩
-      map_add' := fun c c' => by
-        apply Subtype.ext; funext p
-        simp [add_mul, Finset.sum_add_distrib]
-      map_smul' := fun a c => by
-        apply Subtype.ext; funext p
-        simp [Finset.mul_sum, mul_assoc]
-      invFun := fun u q =>
-        b₂.equivFun ⟨fun j₂ => b₁.equivFun ⟨fun i₁ => u.val (i₁, j₂),
-          ((mem_ofCheck_hgpHX_transpose_iff H₁ H₂ u.val).1 u.property).1 j₂⟩ q.1,
-          hcolRowMem u q.1⟩ q.2
-      left_inv := fun c => by
-        funext ⟨k₁, k₂⟩
-        have hv : ∀ j₂ : n₂,
-            (⟨fun i₁ => ∑ q, c q * (b₁ q.1 : r₁ → F2) i₁ * (b₂ q.2 : n₂ → F2) j₂,
-              ((mem_ofCheck_hgpHX_transpose_iff H₁ H₂ _).1 (htoMem c)).1 j₂⟩ : V₁) =
-            ∑ i, (∑ j, c (i, j) * (b₂ j : n₂ → F2) j₂) • b₁ i := by
-          intro j₂
-          apply Subtype.ext; funext i₁
-          simp only [Fintype.sum_prod_type, Submodule.coe_sum, Finset.sum_apply,
-            SetLike.val_smul, Pi.smul_apply, smul_eq_mul, Finset.sum_mul]
-          refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-          ring
-        have hstep1 : ∀ j₂ : n₂,
-            b₁.equivFun ⟨fun i₁ => ∑ q, c q * (b₁ q.1 : r₁ → F2) i₁ * (b₂ q.2 : n₂ → F2) j₂,
-              ((mem_ofCheck_hgpHX_transpose_iff H₁ H₂ _).1 (htoMem c)).1 j₂⟩ k₁ =
-            ∑ j, c (k₁, j) * (b₂ j : n₂ → F2) j₂ := by
-          intro j₂
-          rw [hv j₂, map_sum, Finset.sum_apply]
-          rw [Finset.sum_eq_single k₁]
-          · simp
-          · intro i _ hi
-            simp [hi]
-          · intro hmem; exact absurd (Finset.mem_univ k₁) hmem
-        have hv2 : (⟨fun j₂ => b₁.equivFun
-              ⟨fun i₁ => ∑ q, c q * (b₁ q.1 : r₁ → F2) i₁ * (b₂ q.2 : n₂ → F2) j₂,
-                ((mem_ofCheck_hgpHX_transpose_iff H₁ H₂ _).1 (htoMem c)).1 j₂⟩ k₁,
-              hcolRowMem ⟨_, htoMem c⟩ k₁⟩ : V₂) =
-            ∑ j, c (k₁, j) • b₂ j := by
-          apply Subtype.ext; funext j₂
-          dsimp only
-          rw [hstep1 j₂]
-          simp [Finset.sum_apply]
-        dsimp only
-        rw [hv2, map_sum, Finset.sum_apply]
-        rw [Finset.sum_eq_single k₂]
-        · simp
-        · intro j _ hj
-          simp [hj]
-        · intro hmem; exact absurd (Finset.mem_univ k₂) hmem
-      right_inv := fun u => by
-        apply Subtype.ext
-        funext ⟨i₁, j₂⟩
-        dsimp only
-        rw [Fintype.sum_prod_type]
-        have hinner : ∀ k₁, ∑ k₂,
-            b₂.equivFun ⟨fun j₂' => b₁.equivFun ⟨fun i₁' => u.val (i₁', j₂'),
-              ((mem_ofCheck_hgpHX_transpose_iff H₁ H₂ u.val).1 u.property).1 j₂'⟩ k₁,
-              hcolRowMem u k₁⟩ k₂ * (b₁ k₁ : r₁ → F2) i₁ * (b₂ k₂ : n₂ → F2) j₂ =
-            (b₁ k₁ : r₁ → F2) i₁ * b₁.equivFun ⟨fun i₁' => u.val (i₁', j₂),
-              ((mem_ofCheck_hgpHX_transpose_iff H₁ H₂ u.val).1 u.property).1 j₂⟩ k₁ := by
-          intro k₁
-          have hsum := congrFun (congrArg Subtype.val
-            (b₂.sum_equivFun ⟨fun j₂' => b₁.equivFun ⟨fun i₁' => u.val (i₁', j₂'),
-              ((mem_ofCheck_hgpHX_transpose_iff H₁ H₂ u.val).1 u.property).1 j₂'⟩ k₁,
-              hcolRowMem u k₁⟩)) j₂
-          simp only [Submodule.coe_sum, Finset.sum_apply, SetLike.val_smul, Pi.smul_apply,
-            smul_eq_mul] at hsum
-          rw [← hsum, Finset.mul_sum]
-          refine Finset.sum_congr rfl fun k₂ _ => ?_
-          ring
-        simp_rw [hinner]
-        have hsum1 := congrFun (congrArg Subtype.val
-          (b₁.sum_equivFun ⟨fun i₁' => u.val (i₁', j₂),
-            ((mem_ofCheck_hgpHX_transpose_iff H₁ H₂ u.val).1 u.property).1 j₂⟩)) i₁
-        simp only [Submodule.coe_sum, Finset.sum_apply, SetLike.val_smul, Pi.smul_apply,
-          smul_eq_mul] at hsum1
-        rw [← hsum1]
-        exact Finset.sum_congr rfl fun k₁ _ => mul_comm _ _ }
-  rw [← e.finrank_eq, Module.finrank_fintype_fun_eq_card, Fintype.card_prod, Fintype.card_fin,
-    Fintype.card_fin]
+      simp [φ, mul_comm]
+    · obtain ⟨hcol, hrow⟩ := (mem_ofCheck_hgpHX_transpose_iff H₁ H₂ u).1 hu
+      refine ⟨fun k => ⟨fun i₁ => b.equivFun ⟨_, hrow i₁⟩ k, funext fun j₁ => ?_⟩, ?_⟩
+      · have h0 : ∑ i₁, H₁ i₁ j₁ • (⟨_, hrow i₁⟩ : LinearCode.ofCheck H₂) = 0 :=
+          Subtype.ext (funext fun j₂ => by
+            simpa using (show ∑ i₁, H₁ i₁ j₁ * u (i₁, j₂) = 0 from congrFun (hcol j₂) j₁))
+        change ∑ i₁, H₁ i₁ j₁ * b.equivFun ⟨_, hrow i₁⟩ k = 0
+        simpa only [map_sum, map_smul, map_zero, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+          Pi.zero_apply] using congrFun (congrArg b.equivFun h0) k
+      · funext p
+        exact congrFun (congrArg Subtype.val (b.sum_equivFun ⟨_, hrow p.1⟩)) p.2
+  rw [← hrange, LinearMap.finrank_range_of_inj hφ, Module.finrank_pi_fintype, Finset.sum_const,
+    Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_comm]
 
 /-- Exact rank relation for `hgpHX H₁ H₂`:
 `finrank (ker H₁ᵀ) * finrank (ker H₂) + rank (hgpHX H₁ H₂) = |r₁| * |n₂|`. -/
@@ -759,6 +662,69 @@ theorem CSSCode.zDistance_hgp_eq_xDistance_swap {r₁ n₁ r₂ n₂ : Type*}
   refine ENat.eq_of_forall_natCast_le_iff fun d => ?_
   rw [CSSCode.le_zDistance_iff, CSSCode.le_xDistance_iff, CSSCode.zDistGE_hgp_iff]
 
+/-- If the columns of `A` lie in the range of `M`, the rows of `B` in the row space of `N`, and
+`A * N = M * B`, then one matrix `W` has `M * W = A` and `W * N = B`. -/
+private theorem exists_mul_eq_and_mul_eq {K l m n o : Type*} [Field K] [Finite l] [Fintype m]
+    [Fintype n] {M : Matrix l m K} {N : Matrix n o K}
+    (U V : Matrix m n K) (h : M * U * N = M * (V * N)) :
+    ∃ W, M * W = M * U ∧ W * N = V * N := by
+  classical
+  have := Fintype.ofFinite l
+  -- `G` is a generalized inverse of `M`
+  obtain ⟨G, hG⟩ : ∃ G : Matrix m l K, M * G * M = M := by
+    obtain ⟨g, hg⟩ := M.mulVecLin.rangeRestrict.exists_rightInverse_of_surjective
+      (LinearMap.range_rangeRestrict _)
+    obtain ⟨g', hg'⟩ := g.exists_extend
+    refine ⟨LinearMap.toMatrix' g', Matrix.mulVecLin_injective (LinearMap.ext fun x => ?_)⟩
+    have h1 := congrArg Subtype.val (LinearMap.congr_fun hg (M.mulVecLin.rangeRestrict x))
+    have h2 := LinearMap.congr_fun hg' (M.mulVecLin.rangeRestrict x)
+    simp only [mulVecLin_mul, LinearMap.mulVecLin_toMatrix', LinearMap.comp_apply] at h1 h2 ⊢
+    exact (congrArg M.mulVecLin h2).trans h1
+  refine ⟨U + (1 - G * M) * (V - U), ?_, ?_⟩
+  · have h0 : M * (1 - G * M) = 0 := by
+      rw [Matrix.mul_sub, Matrix.mul_one, ← Matrix.mul_assoc, hG, sub_self]
+    rw [Matrix.mul_add, ← Matrix.mul_assoc, h0, Matrix.zero_mul, add_zero]
+  · have h0 : M * ((V - U) * N) = 0 := by
+      rw [Matrix.sub_mul, Matrix.mul_sub, ← h, Matrix.mul_assoc, sub_self]
+    rw [Matrix.add_mul, Matrix.mul_assoc, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_assoc G, h0,
+      Matrix.mul_zero, sub_zero, Matrix.sub_mul, add_sub_cancel]
+
+/-- Let `A * H₂ᵀ = H₁ᵀ * B`. If `A` has fewer nonzero entries than the minimum distance of
+`ker H₂`, then the columns of `A` lie in the row space of `H₁`: a combination `x ᵥ* A` with
+`H₁ᵀ`-syndrome zero is a codeword of `ker H₂` of too small weight. -/
+private theorem exists_transpose_mul_eq {r₁ n₁ r₂ n₂ : Type*}
+    [Fintype r₁] [Fintype n₁] [Fintype n₂] [Finite r₂]
+    {H₁ : Matrix r₁ n₁ F2} {H₂ : Matrix r₂ n₂ F2} {A : Matrix n₁ n₂ F2}
+    {B : Matrix r₁ r₂ F2} (hAB : A * H₂ᵀ = H₁ᵀ * B) {d : ℕ}
+    (hd : (d : ℕ∞) ≤ ClassicalCode.minDist (LinearCode.ofCheck H₂ : Set (n₂ → F2)))
+    (hA : hammingNorm (fun p : n₁ × n₂ => A p.1 p.2) < d) :
+    ∃ U : Matrix r₁ n₂ F2, H₁ᵀ * U = A := by
+  classical
+  have := Fintype.ofFinite r₂
+  have hcol : ∀ j₂, ∃ u : r₁ → F2, u ᵥ* H₁ = A.col j₂ := by
+    intro j₂
+    rw [← LinearCode.mem_ofGenerator, ← LinearCode.dual_ofCheck, LinearCode.mem_dual]
+    intro x hx
+    have hker : x ᵥ* A ∈ LinearCode.ofCheck H₂ := by
+      rw [LinearCode.mem_ofCheck, ← vecMul_transpose, vecMul_vecMul, hAB, ← vecMul_vecMul,
+        vecMul_transpose, LinearCode.mem_ofCheck.1 hx, zero_vecMul]
+    have hlt : hammingNorm (x ᵥ* A) < d := by
+      refine lt_of_le_of_lt (le_trans (hammingNorm_le_card_of_forall_notMem
+        (S := {p : n₁ × n₂ | A p.1 p.2 ≠ 0}.toFinset.image Prod.snd) fun j hj => ?_)
+        Finset.card_image_le) (by simpa [hammingNorm] using hA)
+      refine Finset.sum_eq_zero fun i _ => ?_
+      have h0 : A i j = 0 := by
+        by_contra hne
+        exact hj (Finset.mem_image.2 ⟨(i, j), by simpa using hne, rfl⟩)
+      exact mul_eq_zero_of_right _ h0
+    by_contra hne
+    exact absurd ((LinearCode.natCast_le_minDist_iff _).1 hd _ hker
+      fun h => hne (congrFun h j₂)) (not_le.2 hlt)
+  choose u hu using hcol
+  refine ⟨Matrix.of fun i₁ j₂ => u j₂ i₁, ?_⟩
+  ext j₁ j₂
+  simpa [Matrix.mul_apply, Matrix.vecMul, dotProduct, mul_comm] using congrFun (hu j₂) j₁
+
 /-- **Tillich–Zémor `X`-distance lower bound:** `min (d(ker H₂), d(ker H₁ᵀ)) ≤ xDistance`. -/
 theorem CSSCode.min_minDist_le_xDistance_hgp {r₁ n₁ r₂ n₂ : Type*}
     [Fintype r₁] [Fintype n₁] [Fintype r₂] [Fintype n₂]
@@ -774,145 +740,21 @@ theorem CSSCode.min_minDist_le_xDistance_hgp {r₁ n₁ r₂ n₂ : Type*}
   set A : Matrix n₁ n₂ F2 := Matrix.of fun j₁ j₂ => v (Sum.inl (j₁, j₂))
   set B : Matrix r₁ r₂ F2 := Matrix.of fun i₁ i₂ => v (Sum.inr (i₁, i₂))
   have hAB : A * H₂ᵀ = H₁ᵀ * B := (hgpHZ_mulVec_eq_zero_iff H₁ H₂ v).1 hv
-  have hwA : (Finset.univ.filter fun p : n₁ × n₂ => A p.1 p.2 ≠ 0).card < d := by
-    have hle : (Finset.univ.filter fun p : n₁ × n₂ => A p.1 p.2 ≠ 0).card ≤ hammingNorm v := by
-      have hv' : v = Sum.elim (fun p : n₁ × n₂ => A p.1 p.2) (fun p : r₁ × r₂ => B p.1 p.2) := by
-        funext q; cases q <;> rfl
-      rw [hv', hammingNorm_sum_elim]
-      exact Nat.le_add_right _ _
-    exact lt_of_le_of_lt hle hw
-  have hwB : (Finset.univ.filter fun p : r₁ × r₂ => B p.1 p.2 ≠ 0).card < d := by
-    have hle : (Finset.univ.filter fun p : r₁ × r₂ => B p.1 p.2 ≠ 0).card ≤ hammingNorm v := by
-      have hv' : v = Sum.elim (fun p : n₁ × n₂ => A p.1 p.2) (fun p : r₁ × r₂ => B p.1 p.2) := by
-        funext q; cases q <;> rfl
-      rw [hv', hammingNorm_sum_elim]
-      exact Nat.le_add_left _ _
-    exact lt_of_le_of_lt hle hw
-  -- Step 1: every column of `A` lies in `ofGenerator H₁`, so `A = H₁ᵀ * U`.
-  have hAcol : ∀ j₂ : n₂, A.col j₂ ∈ LinearCode.ofGenerator H₁ := by
-    intro j₂
-    rw [← LinearCode.dual_ofCheck, LinearCode.mem_dual]
-    intro x hx
-    set w : n₂ → F2 := x ᵥ* A
-    have hw_ker : w ∈ LinearCode.ofCheck H₂ := by
-      rw [LinearCode.mem_ofCheck]
-      ext i₂
-      have h1 : (H₂ *ᵥ w) i₂ = (x ᵥ* (A * H₂ᵀ)) i₂ := by
-        simp only [w, Matrix.mulVec, Matrix.vecMul, dotProduct, Matrix.mul_apply,
-          Matrix.transpose_apply, Finset.mul_sum]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun j₁ _ => Finset.sum_congr rfl fun j₂' _ => ?_
-        ring
-      rw [h1, hAB, ← Matrix.vecMul_vecMul]
-      have hx' : x ᵥ* H₁ᵀ = 0 := by
-        ext i₁
-        have h := congrFun (LinearCode.mem_ofCheck.1 hx) i₁
-        simpa [Matrix.vecMul, Matrix.mulVec, dotProduct, mul_comm] using h
-      rw [hx', Matrix.zero_vecMul, Pi.zero_apply]
-    have hw_lt : hammingNorm w < d := by
-      set SA := Finset.univ.filter fun p : n₁ × n₂ => A p.1 p.2 ≠ 0
-      have hle1 : hammingNorm w ≤ (SA.image Prod.snd).card := by
-        refine hammingNorm_le_card_of_forall_notMem fun j₂' hj₂' => ?_
-        simp only [w, Matrix.vecMul, dotProduct]
-        refine Finset.sum_eq_zero fun j₁ _ => ?_
-        have h0 : A j₁ j₂' = 0 := by
-          by_contra hne
-          exact hj₂' (Finset.mem_image.2 ⟨(j₁, j₂'), Finset.mem_filter.2 ⟨Finset.mem_univ _, hne⟩,
-            rfl⟩)
-        rw [h0, mul_zero]
-      exact lt_of_le_of_lt (hle1.trans Finset.card_image_le) hwA
-    have hw0 : w = 0 := by
-      by_contra hne
-      have := (LinearCode.natCast_le_minDist_iff _).1 hd₂ w hw_ker hne
-      omega
-    exact congrFun hw0 j₂
-  have hU_ex : ∀ j₂ : n₂, ∃ u : r₁ → F2, u ᵥ* H₁ = A.col j₂ := fun j₂ =>
-    LinearCode.mem_ofGenerator.1 (hAcol j₂)
-  choose u hu using hU_ex
-  let U : Matrix r₁ n₂ F2 := Matrix.of fun i₁ j₂ => u j₂ i₁
-  have hHU : H₁ᵀ * U = A := by
-    ext j₁ j₂
-    have h := congrFun (hu j₂) j₁
-    simpa [U, Matrix.mul_apply, Matrix.vecMul, dotProduct, mul_comm] using h
-  -- Step 2: every row of `B` lies in `ofGenerator H₂ᵀ`, so `B = V * H₂ᵀ`.
-  have hBrow : ∀ i₁ : r₁, B.row i₁ ∈ LinearCode.ofGenerator H₂ᵀ := by
-    intro i₁
-    rw [← LinearCode.dual_ofCheck, LinearCode.mem_dual]
-    intro y hy
-    set z : r₁ → F2 := B *ᵥ y
-    have hz_ker : z ∈ LinearCode.ofCheck H₁ᵀ := by
-      rw [LinearCode.mem_ofCheck]
-      change H₁ᵀ *ᵥ (B *ᵥ y) = 0
-      rw [Matrix.mulVec_mulVec, ← hAB, ← Matrix.mulVec_mulVec, LinearCode.mem_ofCheck.1 hy,
-        Matrix.mulVec_zero]
-    have hz_lt : hammingNorm z < d := by
-      set SB := Finset.univ.filter fun p : r₁ × r₂ => B p.1 p.2 ≠ 0
-      have hle1 : hammingNorm z ≤ (SB.image Prod.fst).card := by
-        refine hammingNorm_le_card_of_forall_notMem fun i₁' hi₁' => ?_
-        simp only [z, Matrix.mulVec, dotProduct]
-        refine Finset.sum_eq_zero fun i₂ _ => ?_
-        have h0 : B i₁' i₂ = 0 := by
-          by_contra hne
-          exact hi₁' (Finset.mem_image.2 ⟨(i₁', i₂), Finset.mem_filter.2 ⟨Finset.mem_univ _, hne⟩,
-            rfl⟩)
-        rw [h0, zero_mul]
-      exact lt_of_le_of_lt (hle1.trans Finset.card_image_le) hwB
-    have hz0 : z = 0 := by
-      by_contra hne
-      have := (LinearCode.natCast_le_minDist_iff _).1 hd₁t z hz_ker hne
-      omega
-    rw [dotProduct_comm]
-    exact congrFun hz0 i₁
-  have hV_ex : ∀ i₁ : r₁, ∃ v' : n₂ → F2, v' ᵥ* H₂ᵀ = B.row i₁ := fun i₁ =>
-    LinearCode.mem_ofGenerator.1 (hBrow i₁)
-  choose v' hv' using hV_ex
-  let V : Matrix r₁ n₂ F2 := Matrix.of fun i₁ j₂ => v' i₁ j₂
-  have hVH : V * H₂ᵀ = B := by
-    ext i₁ i₂
-    have h := congrFun (hv' i₁) i₂
-    simpa [V, Matrix.mul_apply, Matrix.vecMul, dotProduct] using h
-  -- Step 3: reconcile `U` and `V` via a linear projection onto `ker H₁ᵀ`.
-  set K := LinearCode.ofCheck H₁ᵀ
-  obtain ⟨L, hKL⟩ := K.exists_isCompl
-  let proj : (r₁ → F2) →ₗ[F2] (r₁ → F2) := K.projection L hKL
-  let P : Matrix r₁ r₁ F2 := LinearMap.toMatrix' proj
-  have hP_apply : ∀ x : r₁ → F2, P *ᵥ x = proj x := fun x =>
-    congrFun (congrArg DFunLike.coe (LinearMap.mulVecLin_toMatrix' proj)) x
-  have hHP : H₁ᵀ * P = 0 := by
-    apply Matrix.toLin'.injective
-    apply LinearMap.ext
-    intro x
-    rw [map_zero, LinearMap.zero_apply]
-    change (H₁ᵀ * P) *ᵥ x = 0
-    rw [← Matrix.mulVec_mulVec, hP_apply]
-    exact LinearCode.mem_ofCheck.1 (Submodule.projection_apply_mem hKL x)
-  have hM0 : H₁ᵀ * ((U - V) * H₂ᵀ) = 0 := by
-    rw [← Matrix.mul_assoc, Matrix.mul_sub, Matrix.sub_mul, hHU, Matrix.mul_assoc, hVH, hAB,
-      sub_self]
-  have h1PM : (1 - P) * (U - V) * H₂ᵀ = 0 := by
-    rw [Matrix.mul_assoc]
-    ext i₁ i₂
-    have hcol : ((U - V) * H₂ᵀ).col i₂ ∈ K := by
-      rw [LinearCode.mem_ofCheck]
-      ext j₁
-      have h := congrFun (congrFun hM0 j₁) i₂
-      simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct] using h
-    have hfix : P *ᵥ ((U - V) * H₂ᵀ).col i₂ = ((U - V) * H₂ᵀ).col i₂ := by
-      rw [hP_apply]
-      exact Submodule.projection_apply_left hKL ⟨_, hcol⟩
-    have hdiff : ((1 - P) *ᵥ ((U - V) * H₂ᵀ).col i₂) i₁ = 0 := by
-      rw [Matrix.sub_mulVec, Matrix.one_mulVec, hfix, sub_self, Pi.zero_apply]
-    simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct] using hdiff
-  let W : Matrix r₁ n₂ F2 := U - P * (U - V)
-  have hHW : H₁ᵀ * W = A := by
-    simp only [W, Matrix.mul_sub, ← Matrix.mul_assoc, hHP, Matrix.zero_mul, sub_zero, hHU]
-  have hWH : W * H₂ᵀ = B := by
-    have hW_eq : W = V + (1 - P) * (U - V) := by
-      simp only [W, Matrix.sub_mul, Matrix.one_mul]
-      abel
-    rw [hW_eq, Matrix.add_mul, h1PM, add_zero, hVH]
+  have hv' : v = Sum.elim (fun p : n₁ × n₂ => A p.1 p.2) (fun p : r₁ × r₂ => B p.1 p.2) := by
+    funext q; cases q <;> rfl
+  rw [hv', hammingNorm_sum_elim] at hw
+  obtain ⟨U, hU⟩ := exists_transpose_mul_eq hAB hd₂ (by omega)
+  -- the same statement for the transposed matrices
+  obtain ⟨V, hV⟩ := exists_transpose_mul_eq (H₁ := H₂ᵀ) (H₂ := H₁ᵀ) (A := Bᵀ) (B := Aᵀ)
+    (by simpa only [transpose_mul, transpose_transpose] using (congrArg transpose hAB).symm) hd₁t
+    (lt_of_eq_of_lt (hammingNorm_comp_equiv (Equiv.prodComm r₂ r₁) fun p => B p.1 p.2)
+      (lt_of_le_of_lt (Nat.le_add_left _ _) hw))
+  have hV' : Vᵀ * H₂ᵀ = B := by
+    simpa only [transpose_mul, transpose_transpose] using congrArg transpose hV
+  obtain ⟨W, hW₁, hW₂⟩ := exists_mul_eq_and_mul_eq U Vᵀ (by rw [hU, hV', hAB])
   rw [LinearCode.mem_ofGenerator]
-  exact ⟨fun q : r₁ × n₂ => W q.1 q.2, (vecMul_hgpHX_eq_iff H₁ H₂ W v).2 ⟨hHW, hWH⟩⟩
+  exact ⟨fun q : r₁ × n₂ => W q.1 q.2,
+    (vecMul_hgpHX_eq_iff H₁ H₂ W v).2 ⟨hW₁.trans hU, hW₂.trans hV'⟩⟩
 
 /-- **Tillich–Zémor `Z`-distance lower bound:** `min (d(ker H₁), d(ker H₂ᵀ)) ≤ zDistance`. -/
 theorem CSSCode.min_minDist_le_zDistance_hgp {r₁ n₁ r₂ n₂ : Type*}
