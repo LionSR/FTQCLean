@@ -12,6 +12,15 @@ may be exponentially small in `M`. It needs `n_r q ≤ 1/(132e) ≈ 1/360` per r
 Scope: one level (no concatenation), fixed local fault operators (adversarial but fixed in
 advance), no bath. Large per-round amplitude is not covered.
 
+**Assumptions of the instantiation** (§5, §9; the referee's fixes, `referee_postselection_G.md`):
+* **(A1)** Every round, or block of rounds, measures a complete generating set of the stabilizer.
+  Alternating or partial schedules must be grouped into such blocks.
+* **(A2)** The round's logical circuit preserves the fault-unit weight. This holds for memory or
+  detection rounds and for single-block transversal single-qubit gates. Transversal `CNOT`s
+  between blocks and non-transversal gates are out of scope.
+* **(A3)** `d` in the statement is the round's fault distance `d_f` of §9 (word length in
+  single-fault data errors, hooks included), not the code distance.
+
 ---
 
 ## 1. The abstract theorem
