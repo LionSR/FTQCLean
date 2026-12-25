@@ -586,13 +586,14 @@ with a schedule that measures them (`IsMeasuringCSS`; it exists for
 measurements of the ancillas, whose outcomes the controller decodes. The factories remain a
 hypothesis: their size, and the errors of the ancillas that they deliver. -/
 theorem constant_overhead_circuit_output {C : ∀ m, CSSCode (F.Q m)}
-    (hC : ∀ m, IsCodeOf (C m) (F.Pp m) (F.Pb m)) (S κ : ℕ) {α β A Cf a ε η p : ℝ}
-    (hα0 : 0 < α) (hα1 : α < 1) (hβ : 0 ≤ β) (hA : 0 ≤ A) (hCf : 0 ≤ Cf) (ha : 0 ≤ a)
+    (hC : ∀ m, IsCodeOf (C m) (F.Pp m) (F.Pb m)) (S κ : ℕ) {α β A Cf b a ε η p : ℝ}
+    (hα0 : 0 < α) (hα1 : α < 1) (hβ : 0 ≤ β) (hA : 0 ≤ A) (hCf : 0 ≤ Cf) (hb : 0 ≤ b)
+    (hαb : α * b < 1) (ha : 0 ≤ a)
     (hε0 : 0 < ε) (hε1 : ε ≤ 1) (hη : 0 < η) (hp0 : 0 ≤ p) (hp : p < histThreshold F S) :
     ∃ W₀ : ℕ, ∀ W D : ℕ, W₀ ≤ W → (D : ℝ) ≤ A * (W : ℝ) ^ β →
       ∃ m : ℕ, F.k m ≤ W ∧ (W : ℝ) ^ α < F.n m ∧ (F.n m : ℝ) ≤ F.γ * (W : ℝ) ^ α ∧
         ((F.spacetimeFamily 0).physQubits κ m W : ℝ) +
-            2 * facQubits Cf a (F.n m) (ancTarget ε (2 * (D + 1) ^ 2)) ≤ (κ / F.R + η) * W ∧
+            2 * facQubits Cf b a (F.n m) (ancTarget ε (2 * (D + 1) ^ 2)) ≤ (κ / F.R + η) * W ∧
         ∀ (τp : F.Cp m → F.Q m → Fin S) (τb : F.Cb m → F.Q m → Fin S)
           (decP : ∀ T, Decoder (spacetime (F.Pp m) T))
           (decB : ∀ T, Decoder (spacetime (F.Pb m) T)),
@@ -609,7 +610,7 @@ theorem constant_overhead_circuit_output {C : ∀ m, CSSCode (F.Q m)}
           (∀ ω e, 0 ≤ adv ω e) → (∀ ω, ∑ e, adv ω e = 1) →
           ∑ ω, ∑ e, (if ¬ CircuitExactOutput (F.Pp m) τp (F.Pb m) τb (C m) decP decB act
             (regRealize ω e) then w ω * adv ω e else 0) ≤ ε := by
-  obtain ⟨W₀, hW₀⟩ := constant_overhead_decoding F S κ hα0 hα1 hβ hA hCf ha hε0 hε1 hη hp0 hp
+  obtain ⟨W₀, hW₀⟩ := constant_overhead_decoding F S κ hα0 hα1 hβ hA hCf hb hαb ha hε0 hε1 hη hp0 hp
   refine ⟨W₀, fun W D hW hD => ?_⟩
   obtain ⟨m, hk, hn1, hn2, hspace, h⟩ := hW₀ W D hW hD
   exact ⟨m, hk, hn1, hn2, hspace, fun τp τb decP decB hτ hdP hdB act hact hDpos hlast w δ hw hδ

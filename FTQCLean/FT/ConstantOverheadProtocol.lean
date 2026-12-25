@@ -497,13 +497,14 @@ theorem spRate_lt_of_lt_histThreshold {S : ℕ} {p : ℝ} (hp0 : 0 ≤ p) (hp : 
 memory and the factories, at which the Peierls bounds of `D` rounds of both sectors, for `2 D`
 teleported blocks and one final measurement of every block, and the failures of the ancillas add up
 to at most `ε`. -/
-theorem exists_block_size (S κ : ℕ) {α β A Cf a ε η p : ℝ} (hα0 : 0 < α) (hα1 : α < 1)
-    (hβ : 0 ≤ β) (hA : 0 ≤ A) (hCf : 0 ≤ Cf) (ha : 0 ≤ a) (hε0 : 0 < ε) (hε1 : ε ≤ 1)
+theorem exists_block_size (S κ : ℕ) {α β A Cf b a ε η p : ℝ} (hα0 : 0 < α) (hα1 : α < 1)
+    (hβ : 0 ≤ β) (hA : 0 ≤ A) (hCf : 0 ≤ Cf) (hb : 0 ≤ b) (hαb : α * b < 1) (ha : 0 ≤ a)
+    (hε0 : 0 < ε) (hε1 : ε ≤ 1)
     (hη : 0 < η) (hp0 : 0 ≤ p) (hp : p < histThreshold F S) :
     ∃ W₀ : ℕ, ∀ W D : ℕ, W₀ ≤ W → (D : ℝ) ≤ A * (W : ℝ) ^ β →
       ∃ m : ℕ, F.k m ≤ W ∧ (W : ℝ) ^ α < F.n m ∧ (F.n m : ℝ) ≤ F.γ * (W : ℝ) ^ α ∧
         ((F.spacetimeFamily 0).physQubits κ m W : ℝ) +
-            2 * facQubits Cf a (F.n m) (ancTarget ε (2 * (D + 1) ^ 2)) ≤ (κ / F.R + η) * W ∧
+            2 * facQubits Cf b a (F.n m) (ancTarget ε (2 * (D + 1) ^ 2)) ≤ (κ / F.R + η) * W ∧
         (2 * D + (F.spacetimeFamily 0).numBlocks m W) *
             (peierlsBlockFail (Fintype.card (Bit (F.Q m) (F.Cp m) D)) F.cssΔ (F.d m)
                 (spRate (secK F.r F.c S + 2) (secM F.r F.c) p) +
@@ -514,8 +515,8 @@ theorem exists_block_size (S κ : ℕ) {α β A Cf a ε η p : ℝ} (hα0 : 0 < 
   have hq0 := spRate_nonneg (secK F.r F.c S + 2) (secM F.r F.c) hp0
   set q := spRate (secK F.r F.c S + 2) (secM F.r F.c) p with hq
   obtain ⟨W₀, hW₀⟩ := teleported_constant_overhead (F.spacetimeFamily 0) κ (α := α) (β := 2 * β)
-    (A := 2 * (A + 1) ^ 2) (Cf := Cf) (a := a) hα0 hα1 (by positivity) (by positivity) hCf ha
-    hε0 hε1 hη hq0 hlt
+    (A := 2 * (A + 1) ^ 2) (Cf := Cf) (b := b) (a := a) hα0 hα1 (by positivity) (by positivity)
+    hCf hb hαb ha hε0 hε1 hη hq0 hlt
   refine ⟨max W₀ 1, fun W D hW hD => ?_⟩
   have hW1 : (1 : ℝ) ≤ W := by exact_mod_cast le_of_max_le_right hW
   have hD0 : (0 : ℝ) ≤ D := Nat.cast_nonneg D
