@@ -117,15 +117,8 @@ theorem card_boundary_ge_half (hd : G.IsRegularOfDegree d) {lam : ℝ} (hlam : 0
   have hS' : (2 : ℝ) * #S ≤ Fintype.card V := by exact_mod_cast hS
   have hdl : 0 ≤ (d - lam) * #S := mul_nonneg (by linarith) (Nat.cast_nonneg _)
   -- `|Sᶜ| ≥ n / 2`
-  have : (d - lam) * #S * (Fintype.card V / 2) ≤ Fintype.card V * bil G (ind S) (ind Sᶜ) := by
-    calc (d - lam) * #S * (Fintype.card V / 2) ≤ (d - lam) * #S * #Sᶜ := by
-          apply mul_le_mul_of_nonneg_left _ hdl
-          rw [hc]
-          linarith
-      _ ≤ _ := h
-  have : Fintype.card V * ((d - lam) * #S / 2) ≤ Fintype.card V * bil G (ind S) (ind Sᶜ) := by
-    linarith
-  exact le_of_mul_le_mul_left this hn0
+  rw [hc] at h
+  exact le_of_mul_le_mul_left (by linarith [mul_le_mul_of_nonneg_left hS' hdl]) hn0
 
 /-- **Vertex expansion:** a set with at most half the vertices has at least `(d - λ) |S| / (2 d)`
 neighbours outside it. Each outside neighbour absorbs at most `d` boundary edges. -/
