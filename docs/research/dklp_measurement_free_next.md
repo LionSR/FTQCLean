@@ -58,7 +58,9 @@ Suggested limits: 650 for part A, then a report; 1400 in all. Part A is useful a
 **Risks.**
 1. B1. The Hamiltonian module needs a labelling of the errors by locations. The locations here overlap (a data qubit has its own location in a step with gates), so disjoint locations have to be chosen. I have not checked the exact hypotheses.
 2. A1 has bookkeeping of a dyadic sum. No hard step is known to me, but the sketch is not refereed.
-3. Novelty. One web search and two searches of an index found no such theorem for a 4D code or a measurement-free circuit. `local_decoders.md` cites the nearest: Zhao, Han, Liu, arXiv:2612.22323, general channels at all locations of the circuit
-   for codes with linear confinement. **It has to be read first**, to see whether it covers the 4D toric code. It would still be another decoder, with measurement.
+3. Novelty. One web search and two searches of an index found no such theorem for a 4D code or a measurement-free circuit. The nearest paper is Zhao, Han, Liu, arXiv:2612.22323 (searched, not read in full): independent
+   general channels at all locations of a circuit with measurement, noiseless classical decoding and an ideal final recovery, for qLDPC codes with *linear confinement* `|E|_σ ≤ κ |σ(E)|` up to a scale that grows with the code.
+   The 4D toric code does not have this: an `ℓ × ℓ` square of faces has a syndrome of `4 ℓ` edges and no equivalent error with fewer than `ℓ²` faces. For a common environment they write: "establishing sustainable
+   single-shot thresholds in non-Markovian settings remains an important future direction." So the Hamiltonian version would be new as far as this search goes, for a code outside their class.
 
 **Not covered even then.** An environment of infinite dimension, unbounded couplings, a perfect start, the last `L + 1` rounds.
