@@ -71,9 +71,14 @@ and none of this has been refereed.
    only `(d+1)/2` faults. So one verification is not a new idea; what is new is the proof at full
    distance `d` for every distance, with the parities taken from the generators. The step from an
    ideal to an arbitrary input is short (some round has no fault).
-   Not proved: the color codes of the library have distance 3, 5 and 9 only, so the general theorem
-   takes the distance as a hypothesis; no layout on the square grid; the growth stage is not
-   analysed (the input is arbitrary instead).
+   `OctagonCode.distGE_code`, `VerifiedCat.octagon_cultivation`: a triangular family on the 4.8.8
+   lattice with `n = d² - d + 1` and distance at least `d` for every odd `d`, so cultivation with
+   one verification per cat holds at every odd distance with no distance hypothesis
+   (`VerifiedCat.pattern_cultivation`: a pattern of `T` and `T†` replaces uniform `T`, since some
+   faces have weight 6). The cut of the lattice differs from the usual triangle (`n = (d²-1)/2 + d`);
+   whether this cut or its distance proof is known was not searched.
+   Not proved: the usual triangular 4.8.8 family at every distance; no layout on the square grid;
+   the growth stage is not analysed (the input is arbitrary instead).
 
 6. **Postselection by the matching gap multiplies the error exponent by exactly `1 + g`.**
    `Toric.postselection_exponents`, `FowlerCircuit.postselection_exponents`,
