@@ -58,8 +58,9 @@ and none of this has been refereed.
    `n = 26, 27, 35–39, 47–58`. Not in Lean: `n ≥ 60` (their analytic proof, so the full `t = 2` case
    combines the two); `t ≥ 3`.
 
-0c. **The quantum Hamming bound holds for every qubit code of distance at most 8, checked in
-   Lean.** `QCode.hamming_bound_three`, `_four`, `_five`, `_six`, `_seven`, `_eight`
+0c. **The quantum Hamming bound holds for every qubit code, of every distance and length, checked
+   in Lean** (`QCode.hamming_bound_qubit`; with Rains's Thm 15 for every `t`, both parities; see
+   the Gottesman §7.3 bullet below). The first step was distance at most 8: `QCode.hamming_bound_three`, `_four`, `_five`, `_six`, `_seven`, `_eight`
    (Quantum/Code/LiXing, HammingFive, HammingSmall, about 1290 lines). For `d = 5`: every qubit code
    `Q` (any subspace, not necessarily stabilizer, degenerate or not) with `dim Q ≥ 2` and distance
    at least 5 on `n` qubits satisfies `dim Q · (1 + 3n + 9 C(n,2)) ≤ 2^n`. This is Zhang–Chen's
@@ -1375,9 +1376,12 @@ and none of this has been refereed.
   by `norm_num`, QHBStage5 for `2 ≤ t ≤ 59` by exact kernel checks); with Rains's length bound,
   in Lean for `t ≤ 9`, this gives every `n` for `t ≤ 9` (`QCode.hamming_bound_of_le_nine` and
   `_even`, Quantum/Code/QHBUpToNine: Zhang–Chen's Theorem 1 in Lean for every distance
-  `3 ≤ d ≤ 20`, no length hypothesis); Rains for every `t` is being formalized (done so far: the
-  change of variables for power series, the binomial substitution, the lift lemma, the kernel and
-  left-side identities, about 780 lines; the combinatorial end remains). For qudits (`qhb_qudit.md`): the route works for `q ≥ 5`
+  `3 ≤ d ≤ 20`, no length hypothesis). **Now in Lean for every qubit code, every `d` and every
+  `n`, with no citation left** (`QCode.hamming_bound_qubit`, Quantum/Code/QHBEvery: `K ≥ 2` and
+  distance `≥ d` give `K · V_{⌊(d−1)/2⌋}(n) ≤ 2^n`, Zhang–Chen's Theorem 1), from Rains's Thm 15,
+  odd distance, for every `t` in Lean (`QCode.six_mul_sub_one_le_card_of_distGE`, Quantum/Code/
+  RainsFinal with RainsLift, RainsKernel, RainsLHS, RainsCert and ForMathlib/PowerSeries/
+  BinomialSubst: one closed-form certificate at `n = 6t − 2` and the lift to shorter lengths). For qudits (`qhb_qudit.md`): the route works for `q ≥ 5`
   with the quantum Singleton bound in place of Rains, is thin for `q = 4` and fails for `q = 3`
   at `t = 25` without a better length bound, but the exact qutrit shadow LP excludes lengths up
   to about `4.5t − 1` (first feasible `n` for `t ≤ 10`), enough numerically (the route needs
