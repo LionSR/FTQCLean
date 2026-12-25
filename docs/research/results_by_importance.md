@@ -623,6 +623,30 @@ and none of this has been refereed.
    boundaries and simulate independent noise; this says nothing about independent noise.
    Refereed on paper (`referee_statement37.md`: no error, independent torus simulation).
 
+10e. **The toric code with Toom's rule, asynchronous: a threshold uniform in the update rate, so a
+   time-independent local memory in the limit.** `SweepRule.Dim.async_threshold`
+   (FT/SweepRule/Async, about 2530 lines): on `(ℤ/L)^d`, `d ≥ 2`, qubits on faces, in each small
+   step every face is active with probability `q`, independently of everything else, and an active
+   face flips if both its forward edges are marked; errors are local stochastic with rate `p`.
+   There are `p₀ > 0`, `Δ`, `b`, `L₀` depending on `d` only such that for `L ≥ L₀`,
+   `0 < q ≤ 1/2`, `p ≤ p₀ q` and `T = M⌈Δ/q⌉` steps, one explicit decoder of the exact final
+   syndrome fails with probability at most `M L^d 2^(−⌊L/b⌋)`. One sector in Lean; both sectors for
+   `d = 4` under way. On paper (`docs/research/async_toom.md`, refereed, `referee_async_toom.md`:
+   no error left): the limit `q → 0` is a Lindbladian with jumps `X_f Π_f`, `Z_f Π_f` at rate 1 per
+   face and Pauli noise, with no dependence on time or place, so the 4D toric code keeps all six
+   logical qubits for times exponential in `L` in a time-independent local translation-invariant
+   dynamics; also syndrome-dependent and sector-mixing Pauli jumps (§3.2). Pastawski–Clemente–Cirac
+   (arXiv:1010.2901) wrote this master equation with numerics only; Drechsler–Oreg–Aharonov
+   (arXiv:2610.05589, §1.5.3): "Proving memory in the asynchronous setting for this model is an
+   open problem"; their results are synchronous or Floquet. Why Gray's instability of asynchronous
+   eroders does not apply: the coordinate functions lose nothing for every subset of simultaneous
+   updates; only the height must gain, and it needs one isolated activation. Classical Toom
+   stability in continuous time is Gray's (1999); the new part is the quantum code, whose rule is
+   not monotone on syndromes, both sectors, and the bound uniform in `q`. Not covered: measurement
+   errors (the updates read the exact syndrome), coherent or non-Pauli noise, circuit noise, gates;
+   `T` a multiple of a block. By-product on paper: cooperative branching with the identity map
+   has `p_c(r) = Θ(r)` (arXiv:2501.09660 prove `p ≤ c r²` and conjecture `p_c ~ c r`).
+
 11. **Three published conjectures and one published claim are false.**
    * `EnergyBarrier.not_zhaoConjecture` (Zhao, arXiv:2506.19219, Conjecture 12, on energy barriers
      of tensor product codes): it fails by an unbounded factor, also for LDPC codes
@@ -1173,6 +1197,16 @@ and none of this has been refereed.
 
 ## In progress, nothing proved yet
 
+* **The degenerate quantum Hamming bound (Gottesman's thesis §7.3, open since 1997) is settled for
+  qubit codes by Zhang–Chen (arXiv:2606.15558, unrefereed):** every qubit code `((n, K, d))`,
+  `K > 1`, degenerate or not, satisfies the quantum Hamming bound. Our referee found no error
+  (`referee_zhang_chen_qhb.md`: the Li–Xing LP re-derived from Rains's enumerators for every `K`;
+  Rains's length bound `n ≥ 6t − 1` is the one external input; the key inequality checked exactly
+  for `t ≤ 30`, certificates rebuilt). Grishin–Zabokritskiy (arXiv:2610.30088) claim a different
+  proof of a more general statement. Frontier and what remains (Nemec–Tansuwannont's stronger
+  bound for `t ≥ 2`, `n < N(t)`): `qhb_frontier.md`. Lean: NT's bound at `t = 2` for
+  `11 ≤ n ≤ 59` by exact LP certificates is under way; a staged Lean check of Zhang–Chen is
+  planned. Not our theorem.
 * **The degenerate quantum Hamming bound (Gottesman's thesis §7.3, open since 1997) is settled for
   qubit codes by Zhang–Chen (arXiv:2606.15558, unrefereed):** every qubit code `((n, K, d))`,
   `K > 1`, degenerate or not, satisfies the quantum Hamming bound. Our referee found no error
