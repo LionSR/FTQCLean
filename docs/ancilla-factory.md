@@ -222,7 +222,7 @@ with feed-forward.
   depends only on earlier outcomes, that the weights of the slices sum to one, and that the *places*
   that can have an error do not depend on `κ`. So the theorem of the main computation can still be
   used: its adversary may choose the errors at random, given the fault path.
-* **Total.** Nothing remains on this route.
+* **Total.** Only the time of the factories remains (see "Not proved").
 
 ### (b) The adaptive tower of AGP
 
