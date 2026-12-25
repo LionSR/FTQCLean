@@ -179,3 +179,67 @@ under coherent noise at the level of the circuit (Statement 20, `general_channel
 *Not proved.* Errors in the syndrome measurement (the next step), codes on expanding graphs, an
 efficient decoder for general codes. Whether an exponent `d` holds for minimum-weight decoding is
 open to us.
+
+## Harrington's decoder and translation invariance (assessment, December 2026)
+
+*The question.* Is there a translation-invariant cellular automaton with constant memory per site that keeps
+quantum information in two dimensions, for the 2D toric code with noisy measurements? J. Harrington (thesis,
+Caltech 2004) has a hierarchical decoder for the toric code. The thesis could not be reached from here; what we say
+about it is from the two papers below.
+
+**Result of the reading: the main question was answered in 2026, but not for the toric code.**
+
+| | code | rule invariant in | classical part | memory per site | clock | start |
+|---|---|---|---|---|---|---|
+| Harrington 2004, as described in arXiv:2412.19803 and arXiv:2609.11457 | toric | no | noiseless | `O(log L)` or `poly(log L)` | common | |
+| Balasubramanian, Davydova, Lake, arXiv:2412.19803 | toric | no; in 3D invariant in time only | no computation; reliable read-only program | program of `O(log L)` bits; constant in 3D | common | |
+| Lake, arXiv:2510.08056 | toric | space and time | noiseless | `poly(log L)` | not needed | uniform |
+| Selub, Bhardwaj, Lake, arXiv:2609.11457 | toric, surface | space and time | noiseless | `poly(log log L)` | common | uniform |
+| the same | toric, surface | time only | noiseless | constant | common | |
+| **Dünnweber, Styliaris, Trivedi, arXiv:2601.20818** | **concatenated** | **space and time** | **noisy** | **constant** | common; continuous time only as an outline | hierarchical |
+| this library, `physical_invariant_memory` | toric | space and time | noiseless | `2 (log₂ L)²` bits | common | uniform |
+
+**(i) Where Balasubramanian, Davydova and Lake use positions.** The gadget at a qubit in a time step (idle, split, merge, or error
+correction) is given by a substitution that is applied `log₃ L` times in space and time. At the level `k` it needs the
+position in cells of side `3^k`, and the step in the period of the level `k`. The gadgets are of a fixed finite number of types,
+but the sequence of the types at a site has a period that is polynomial in `L`. So the site needs a program of `O(log L)` bits,
+which must be reliable. In 3D the time is replaced by the third coordinate and the layers move. The rule is then
+constant in time but still depends on the position. The authors list invariance in space and time as open.
+
+*Does self-simulation remove it?* Yes for a concatenated code: in arXiv:2601.20818 every site stores its believed position in
+a block of constant size, corrected by Toom's rule, and the block simulates one site of the same automaton. That paper
+suggests, in one sentence, to use this structure for the automaton of arXiv:2412.19803, "thereby enabling fully
+translation-invariant correction of the toric code in two dimensions". It does not prove this. The authors of
+arXiv:2609.11457 also name noisy classical processing as the next step.
+
+**(ii) Our tools.** They do not give a new route. `physical_invariant_memory` needs more memory than arXiv:2609.11457. The
+sweeping machine and `ScaleEvents.lean` assume noiseless processors. If the state of a site is corrupted at a constant rate, the
+levels do not survive: the level `k` uses about `4^k` sites for a time of about `2^k`, so it almost always contains a
+corrupted site. One needs error rates that decrease with the level. This is what the self-simulation does, and it is not in the library.
+
+**(iii) What is open.**
+
+1. The toric code with a rule invariant in space and time, constant memory and noisy processors. Two groups have
+   stated it as a next step. The proof would combine the two long papers above.
+2. The same with noiseless processors and a uniform start. Known: `poly(log log L)`. If the start may depend on the position, the rule
+   can be made invariant at once: store the type of the site as a constant number of bits at the start, if the number of
+   types is finite. We did not check this for the layout of arXiv:2609.11457.
+3. Self-organization: a noisy rule that builds its hierarchy from a uniform start. Open according to arXiv:2601.20818.
+4. A lower bound on the memory for uniform starts. We have none. We do not expect a general one: for classical
+   information P. Gács, "Reliable cellular automata with self-organization" (2001), has such a rule with a constant number of
+   states. (From memory, not checked again.)
+
+*A first theorem that is within reach, but small.* Noisy processors with `R` copies of each site: every copy computes its new state from the
+majorities of the copies of the neighbours, and is wrong with probability `q`. The machine is exact unless half of the copies of some site
+are wrong at some time, with probability at most `(4q)^(R/2)` for each site and time. So the machine of `physical_invariant_memory`
+with `R = (log L)^c` works for times up to `exp(c' (log L)^c)`, invariant in space and time. This is a standard
+argument, about 200 to 300 lines. It is weaker than arXiv:2601.20818 in memory and in lifetime, but it is for the toric code.
+A failing copy is a whole processor here, not a gate.
+
+*Also found.* D. Ponarovsky, arXiv:2610.38847, says that it answers the question of A. Kubica and J. Preskill on sweep
+rules in higher dimensions, with noiseless classical processing of constant depth. N. Drechsler, Y. Oreg and D. Aharonov,
+arXiv:2610.05589, prove a threshold for the 4D toric code with Toom's rule. C. Pattison, J. Haah and J. Preskill have announced
+a fault-tolerant computer with a constant number of control lines (cited as to appear in arXiv:2609.11457).
+
+**Recommendation.** Do not choose this as the next large target. The old question is answered, what remains is a combination that
+others have announced as their next step, and our tools have no advantage.
