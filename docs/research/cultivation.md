@@ -56,6 +56,30 @@ tolerate `r` faults on an arbitrary input. The input is the encoded eigenvector 
 eigenvalue `-1`, and each round has one wrong readout. So exactly `d` rounds are needed. This says
 nothing about inputs that already cost faults to prepare.
 
+## Every odd distance
+
+`FTQCLean/Stabilizer/OctagonCode/` defines a family of triangular `4.8.8` color codes, one for each
+odd `d = 2 k + 1`, with `d² - d + 1` qubits.
+
+* `OctagonCode.numLogical_code`: one logical qubit.
+* `OctagonCode.distGE_code`: distance at least `d`. The operator `X` on the base has weight `d`, so
+  this is the distance; the upper bound is not formalized.
+* `VerifiedCat.octagon_cultivation` (`FTQCLean/FT/VerifiedCat/Pattern.lean`): `d` rounds of checks
+  with one verification each, with real `T` and `T†` gates, on any input, tolerate fewer than `d`
+  faults. No hypothesis on the distance is left.
+* `VerifiedCat.pattern_cultivation`: the same for every self-dual CSS code with one logical qubit, an
+  odd number of qubits and a pattern `D` of `T†` with `|S| + 2 |S ∩ D| ≡ 0 (mod 4)` on every face `S`.
+
+The triangle is not the usual one: `ColorCode2D.tri17` and `tri49` have `(d² - 1) / 2 + d` qubits and
+are doubly even, while here some octagons at the legs have weight six, so a pattern with `T†` is
+needed. The pattern exists because the faces are independent; it is not written down.
+
+Distance proof. An operator meets the base in a set `S`. If `|S|` is odd, laminar intervals of the
+base with an odd number of points of `S` give `(d - |S|) / 2` disjoint cuts, sets of squares that the
+operator must hit, and it has two qubits on each square that it hits. The intervals come from a stack
+matching. The same linear bound fails for the usual triangle: its value is `2.5` instead of `3` at
+`d = 7`.
+
 ## Folds
 
 `FTQCLean/FT/VerifiedCat/Fold.lean`: a fold contracts `X^{⊗ n}` onto one data qubit by a tree of CNOT
@@ -108,8 +132,6 @@ the last layer has noise. No matching protocol and no crossover with distillatio
 * The ladder and path circuits of Proposition 12 use fewer parities; they are not decided at `d > 9`.
 * No layout on a square grid. The parities are between qubits of a common generator, so they are
   local when the code is.
-* The library has no family of color codes with unbounded distance; the theorems take the distance
-  of the code as a hypothesis.
 * With two or more logical qubits the argument fails: two separate blocks have a piece each.
 
 ## Theorem 1 of arXiv:2611.24852
