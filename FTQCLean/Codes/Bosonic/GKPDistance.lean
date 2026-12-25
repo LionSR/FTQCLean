@@ -16,12 +16,12 @@ Decoding by the shortest shift consistent with the syndrome succeeds when the tr
 shift differ by an element of `L` (a stabilizer) and fails when they differ by a nontrivial
 logical operator, an element of `L^⊥ \ L`. The *distance* of the code is the length of the
 shortest vector of `L^⊥ \ L`; every shift of length below half the distance is corrected
-(arXiv:quant-ph/0008040v3, §III and §V; arXiv:2109.14645v2, §2.3, eq. (22)).
+(arXiv:quant-ph/0008040v3, §IV and §VI; arXiv:2109.14645v3, §5, Definition 3 and eq. (59)).
 
 Lengths are Euclidean in the normalization of `GKP.Lattice`: the displacement by `v` is
 `exp(i √(2π) (v_p q̂ - v_q p̂))`, so a vector of length `ℓ` here is a shift by `ℓ √(2π)` in the
 usual quadrature units. With this normalization the square qubit code corrects shifts of length
-below `1/(2√2)`, i.e. `√π / 2` in quadrature units (arXiv:quant-ph/0008040v3, §III).
+below `1/(2√2)`, i.e. `√π / 2` in quadrature units (arXiv:quant-ph/0008040v3, §IV).
 
 ## Main definitions
 
@@ -29,8 +29,8 @@ below `1/(2√2)`, i.e. `√π / 2` in quadrature units (arXiv:quant-ph/0008040v
 * `GKP.DistGE L δ`: every vector of `L^⊥ \ L` has length at least `δ`; `GKP.Code.DistGE`
   for the stabilizer lattice of a code, and `GKP.Code.IsLogical` for nontrivial logical vectors.
 * `GKP.squareCode ι d`: the square-lattice code `√d ℤ^{2n}` on `n = |ι|` modes, with `d^n` levels
-  (the qudit code of arXiv:quant-ph/0008040v3, §III, on each mode).
-* `GKP.hexCode`: the hexagonal-lattice qubit code on one mode (arXiv:quant-ph/0008040v3, §III).
+  (the qudit code of arXiv:quant-ph/0008040v3, §IV, on each mode).
+* `GKP.hexCode`: the hexagonal-lattice qubit code on one mode (arXiv:quant-ph/0008040v3, §VI).
 
 ## Main statements
 
@@ -69,14 +69,14 @@ theorem sq_le_pnorm_sq (y : Symp ι ℝ) (i : ι ⊕ ι) : y i ^ 2 ≤ pnorm y ^
   exact Finset.single_le_sum (f := fun j => y j ^ 2) (fun j _ => sq_nonneg _) (Finset.mem_univ i)
 
 /-- `DistGE L δ`: every vector of `L^⊥ \ L` (every nontrivial logical vector, for a stabilizer
-lattice `L`) has length at least `δ` (arXiv:2109.14645v2, eq. (22)). -/
+lattice `L`) has length at least `δ` (arXiv:2109.14645v3, eq. (59)). -/
 def DistGE (L : Submodule ℤ (Symp ι ℝ)) (δ : ℝ) : Prop :=
   ∀ y ∈ symplecticDual L, y ∉ L → δ ≤ pnorm y
 
 /-- **Correction of small shifts.** If every nontrivial logical vector has length at least `δ`,
 then two shifts of length below `δ/2` with the same syndrome differ by a stabilizer vector, so
 decoding either one as the other leaves the encoded state unchanged
-(arXiv:quant-ph/0008040v3, §III; arXiv:2109.14645v2, §2.3). -/
+(arXiv:quant-ph/0008040v3, §IV; arXiv:2109.14645v3, §5). -/
 theorem sub_mem_of_distGE {L : Submodule ℤ (Symp ι ℝ)} {δ : ℝ} (hL : DistGE L δ)
     {e e' : Symp ι ℝ} (he : pnorm e < δ / 2) (he' : pnorm e' < δ / 2)
     (hsyn : e - e' ∈ symplecticDual L) : e - e' ∈ L := by
@@ -159,7 +159,7 @@ theorem squareLattice_gram (d : ℕ) (hd : 0 < d) :
     Real.sq_sqrt (Nat.cast_nonneg d)]
 
 /-- The square-lattice GKP code `√d ℤ^{2n}` on the modes `ι`: on each mode the qudit code of
-dimension `d` (arXiv:quant-ph/0008040v3, §III; `d = 2` is the square qubit code). -/
+dimension `d` (arXiv:quant-ph/0008040v3, §IV; `d = 2` is the square qubit code). -/
 noncomputable def squareCode (ι : Type*) [Fintype ι] [DecidableEq ι] (d : ℕ) (hd : 0 < d) :
     Code ι where
   toLattice := squareLattice ι d hd

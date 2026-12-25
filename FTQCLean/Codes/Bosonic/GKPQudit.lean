@@ -3,21 +3,22 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Codes.Bosonic.GKPStabilizer
+import FTQCLean.Codes.Bosonic.GKPDistance
 import FTQCLean.Stabilizer.Qudit
 
 /-!
 # GKP codes from qudit stabilizer codes
 
-The qudit version of `FTQCLean.Codes.Bosonic.GKPStabilizer`. Concatenating a stabilizer code on
+Concatenating a stabilizer code on
 `n` qudits of prime dimension `p` with the square GKP qudit code of dimension `p` on each of `n`
 modes gives a GKP code on `n` modes, whose stabilizer lattice is obtained from the symplectic
 subspace `V = S.hat ⊆ (ℤ/p)^{2n}` by Construction A:
 
 `Λ_p(V) = { v / √p : v ∈ ℤ^{2n}, v mod p ∈ V }`
 
-(arXiv:quant-ph/0008040v3, §V; Conrad, Eisert, Seifert, arXiv:2109.14645v2, §4.1). The lattice
-contains `√p ℤ^{2n}`, the stabilizer lattice of `n` single-mode square codes with `p` levels.
+(arXiv:quant-ph/0008040v3, §VI; Conrad, Eisert, Arzani, arXiv:2109.14645v3, §2, eq. (43), for
+`p = 2`). The lattice contains `√p ℤ^{2n}`, the stabilizer lattice of `n` single-mode square codes
+with `p` levels.
 
 We prove, for any symplectic subspace `V` over `ZMod p`:
 
@@ -90,7 +91,7 @@ theorem embedSqrt_injective : Function.Injective (embedSqrt (ι := ι) p) := by
 /-! ## Construction A over `ZMod p` -/
 
 /-- Construction A: the lattice `Λ_p(V) = {v/√p : v ∈ ℤ^{2n}, v mod p ∈ V}` of a subspace
-`V ⊆ (ℤ/p)^{2n}` (arXiv:2109.14645v2, §4.1). -/
+`V ⊆ (ℤ/p)^{2n}` (arXiv:2109.14645v3, §2, eq. (43)). -/
 noncomputable def quditConstructionA (V : Submodule (ZMod p) (Symp ι (ZMod p))) :
     Submodule ℤ (Symp ι ℝ) :=
   ((V.toAddSubgroup.comap (reduceModP p)).map (embedSqrt p)).toIntSubmodule
@@ -196,7 +197,7 @@ theorem quditConstructionA_le_symplecticDual {V : Submodule (ZMod p) (Symp ι (Z
     quditConstructionA p V ≤ symplecticDual (quditConstructionA p V) :=
   fun _ hy _ hx => quditConstructionA_isIntegral hV hx hy
 
-/-- **Duality.** `Λ_p(V)^⊥ = Λ_p(V^⊥)` for every subspace `V` (arXiv:2109.14645v2, §4.1). -/
+/-- **Duality.** `Λ_p(V)^⊥ = Λ_p(V^⊥)` for every subspace `V`. -/
 theorem symplecticDual_quditConstructionA (V : Submodule (ZMod p) (Symp ι (ZMod p))) :
     symplecticDual (quditConstructionA p V) = quditConstructionA p (Symp.dual V) := by
   classical
@@ -233,6 +234,33 @@ theorem symplecticDual_quditConstructionA (V : Submodule (ZMod p) (Symp ι (ZMod
 /-! ## The index -/
 
 omit [Fintype ι] in
+/-- The index of a subgroup of a finite vector space over `ZMod p` in a larger one. -/
+theorem relIndex_toAddSubgroup_zmod {p : ℕ} [Fact p.Prime] [Finite ι]
+    {V W : Submodule (ZMod p) (Symp ι (ZMod p))}
+    (h : V ≤ W) :
+    V.toAddSubgroup.relIndex W.toAddSubgroup = p ^ (finrank (ZMod p) W - finrank (ZMod p) V) := by
+  classical
+  cases nonempty_fintype ι
+  have hp := (Fact.out : p.Prime).pos
+  have h1 := AddSubgroup.relIndex_mul_index (H := V.toAddSubgroup) (K := W.toAddSubgroup) h
+  have h2 := AddSubgroup.card_mul_index V.toAddSubgroup
+  have h3 := AddSubgroup.card_mul_index W.toAddSubgroup
+  have hcard : ∀ U : Submodule (ZMod p) (Symp ι (ZMod p)),
+      Nat.card U.toAddSubgroup = p ^ finrank (ZMod p) U := by
+    intro U
+    change Nat.card U = _
+    rw [Nat.card_eq_fintype_card, Module.card_eq_pow_finrank (K := ZMod p) (V := U), ZMod.card]
+  rw [hcard] at h2 h3
+  have hWi : W.toAddSubgroup.index ≠ 0 := AddSubgroup.index_ne_zero_of_finite
+  have hle : finrank (ZMod p) V ≤ finrank (ZMod p) W := Submodule.finrank_mono h
+  have key : p ^ finrank (ZMod p) V * V.toAddSubgroup.relIndex W.toAddSubgroup =
+      p ^ finrank (ZMod p) V * p ^ (finrank (ZMod p) W - finrank (ZMod p) V) := by
+    rw [← pow_add, Nat.add_sub_cancel' hle]
+    apply Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hWi)
+    rw [mul_assoc, h1, h2, h3]
+  exact Nat.eq_of_mul_eq_mul_left (by positivity) key
+
+omit [Fintype ι] in
 theorem toAddSubgroup_quditConstructionA (V : Submodule (ZMod p) (Symp ι (ZMod p))) :
     (quditConstructionA p V).toAddSubgroup =
       (V.toAddSubgroup.comap (reduceModP p)).map (embedSqrt p) := by
@@ -251,6 +279,24 @@ theorem relIndex_quditConstructionA [Finite ι] {V W : Submodule (ZMod p) (Symp 
   exact relIndex_toAddSubgroup_zmod h
 
 /-! ## Distance -/
+
+/-- The weight of a phase-space vector vanishing wherever the integer vector `v` does is at most the
+squared length of `v`: each site of the support contributes at least `1`. -/
+theorem weight_le_sum_sq {R : Type*} [Zero R] [DecidableEq R] (v : Symp ι ℤ) {s : Symp ι R}
+    (h : ∀ i, v i = 0 → s i = 0) : (Symp.weight s : ℝ) ≤ ∑ i, (v i : ℝ) ^ 2 := by
+  classical
+  have hv : ∀ i, s i ≠ 0 → (1 : ℝ) ≤ (v i : ℝ) ^ 2 := fun i hi => by
+    have : (1 : ℤ) ≤ v i ^ 2 := by
+      nlinarith [Int.one_le_abs (mt (h i) hi), sq_abs (v i)]
+    exact_mod_cast this
+  rw [Fintype.sum_sum_type, ← Finset.sum_add_distrib]
+  calc (Symp.weight s : ℝ) = ∑ j ∈ Symp.support s, (1 : ℝ) := by simp [Symp.weight]
+    _ ≤ ∑ j ∈ Symp.support s, ((v (Sum.inl j) : ℝ) ^ 2 + (v (Sum.inr j) : ℝ) ^ 2) := by
+        refine Finset.sum_le_sum fun j hj => ?_
+        rcases Symp.mem_support.1 hj with hj | hj
+        · linarith [hv _ hj, sq_nonneg (v (Sum.inr j) : ℝ)]
+        · linarith [hv _ hj, sq_nonneg (v (Sum.inl j) : ℝ)]
+    _ ≤ _ := Finset.sum_le_univ_sum_of_nonneg fun j => by positivity
 
 /-- The squared length of `v/√p` is at least `1/p` times the weight of `v mod p`. -/
 theorem weight_le_prime_mul_pnorm_sq (v : Symp ι ℤ) :
@@ -285,7 +331,7 @@ namespace QuditStabCode
 variable {p : ℕ} [Fact p.Prime] {ι : Type*} [Fintype ι]
 
 /-- The stabilizer lattice of the GKP code obtained by concatenating the qudit stabilizer code
-`S` with the square GKP code of dimension `p` on every mode (arXiv:2109.14645v2, §4.1). -/
+`S` with the square GKP code of dimension `p` on every mode (arXiv:2109.14645v3, §2, eq. (43)). -/
 noncomputable def gkp (S : QuditStabCode p ι) : Submodule ℤ (Symp ι ℝ) :=
   GKP.quditConstructionA p S.hat
 
@@ -315,7 +361,7 @@ theorem relIndex_gkp (S : QuditStabCode p ι) :
   omega
 
 /-- **Distance of the concatenated code.** If `S` has distance at least `d`, every nontrivial
-logical vector of `S.gkp` has length at least `√(d/p)` (arXiv:2109.14645v2, §4.1). -/
+logical vector of `S.gkp` has length at least `√(d/p)` (arXiv:2109.14645v3, §5.1, eq. (65)). -/
 theorem distGE_gkp {S : QuditStabCode p ι} {d : ℕ} (hS : S.DistGE d) :
     GKP.DistGE S.gkp (Real.sqrt (d / p)) := by
   intro y hy hyL

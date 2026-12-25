@@ -10,26 +10,18 @@ import FTQCLean.Stabilizer.ClusterSearch
 # The search for the `[[144, 12, 12]]` bivariate bicycle code: data
 
 The bivariate bicycle code with `ℓ = 12`, `m = 6`, `A = x³ + y + y²` and `B = y³ + x + x²` (Bravyi
-et al., Nature 2024, Table 1). This file numbers the qubits in the order of the search, from the
-origin with the two qubits of each group element in turn, and the `Z`-checks in the opposite order,
-so that the search follows the flipped check nearest the origin. The matrix of the search has the
-`Z`-checks as its first 72 rows and 12 `Z`-logical operators as its other rows, dual to the
-`X`-logical operators `xMask`. The search `ClusterSearch.grow` runs from the two qubits of the
-origin; its open nodes 3 levels down are `frontier`, checked in chunks in
+et al., Nature 2024, Table 1; `GrossCode.css`). This file numbers the qubits in the order of the
+search, from the origin with the two qubits of each group element in turn, and the `Z`-checks in the
+opposite order, so that the search follows the flipped check nearest the origin. The matrix of the
+search has the `Z`-checks as its first 72 rows and 12 `Z`-logical operators as its other rows, dual
+to the `X`-logical operators `xMask`. The search `ClusterSearch.grow` runs from the two qubits of
+the origin; its open nodes 3 levels down are `frontier`, checked in chunks in
 `FTQCLean.Stabilizer.BB144.Search0` and the following files.
 -/
 
-open Matrix
+open Matrix GrossCode
 
 namespace BB144
-
-/-- Support of `A = x³ + y + y²` in `ZMod 12 × ZMod 6`. -/
-def A : Finset (ZMod 12 × ZMod 6) :=
-  {(3, 0), (0, 1), (0, 2)}
-
-/-- Support of `B = y³ + x + x²` in `ZMod 12 × ZMod 6`. -/
-def B : Finset (ZMod 12 × ZMod 6) :=
-  {(0, 3), (1, 0), (2, 0)}
 
 /-- The position of the group elements in the order of the search. -/
 def diagIndex : Fin 72 → Fin 72 :=

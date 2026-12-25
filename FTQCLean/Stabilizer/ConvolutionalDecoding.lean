@@ -50,6 +50,8 @@ Section 9.2, Tables 9.2 and 9.3 (p. 148), Algorithm 9.2 (pp. 150–151), Definit
 
 * `QConvCode.syndrome`: the syndrome of a Pauli on the terminated code.
 * `QConvCode.syndTrellis`, `QConvCode.viterbiDecode`: the quantum Viterbi decoder.
+* `QConvCode.syndTrellisCost`, `QConvCode.viterbiDecodeCost`: the decoder for an arbitrary cost of
+  each block error; `QConvCode.blockCost` is the total cost of a Pauli on the terminated code.
 * `QConvCode.Decoder`, `QConvCode.residual`, `QConvCode.Decoder.IsCatastrophic`,
   `QConvCode.IsCatastrophic`: Definition 9.4.
 * `Convolutional.qwt`: the number of qubits on which a Pauli of the infinite chain acts.
@@ -59,7 +61,8 @@ Section 9.2, Tables 9.2 and 9.3 (p. 148), Algorithm 9.2 (pp. 150–151), Definit
 
 ## Main statements
 
-* `QConvCode.viterbiDecode_spec`: **correctness of the quantum Viterbi algorithm**.
+* `QConvCode.viterbiDecodeCost_spec`, `QConvCode.viterbiDecode_spec`: **correctness of the quantum
+  Viterbi algorithm**, for arbitrary costs and for the weight.
 * `QConvCode.syndrome_residual`: `R_Q` is a logical operator.
 * `QConvCode.weight_residual_le`, `QConvCode.not_isCatastrophic_of_minWeight`: lowest-weight
   decoders are not catastrophic; `QConvCode.viterbiDecoder_not_isCatastrophic`.
@@ -289,12 +292,91 @@ theorem feasible_syndTrellis_iff (hQ : ∀ j, SupportedIn (Q.gen j) 0 (m + 1)) {
     intro p hp
     rw [← hp, hwin _ (by omega), ← syndrome_eq_localSyn hQ, hs (by omega)]
 
-theorem total_syndTrellis {W : ℕ} (σ : Q.FitsIn 0 W → F2) (y : ℕ → Symp ι F2) :
-    (Q.syndTrellis m W σ).total W y = Symp.weight (ofSeq W y) := by
-  classical
-  rw [Trellis.total, Symp.weight_eq_sum_block, ← Fin.sum_univ_eq_sum_range
-    (fun t => (Q.syndTrellis m W σ).cost t (y t))]
+/-! ### Arbitrary per-block costs -/
+
+section Cost
+
+variable (Q) {C : Type*}
+
+/-- The trellis of the quantum Viterbi algorithm with an arbitrary cost `cost t P` of the
+Pauli error `P` on block `t` (Gottesman, Algorithm 9.2: "the probability (or weight) of `P`"):
+the constraints are those of `QConvCode.syndTrellis`, the measured syndrome `σ`. -/
+abbrev syndTrellisCost (m W : ℕ) (σ : Q.FitsIn 0 W → F2) (cost : ℕ → Symp ι F2 → C) :
+    Trellis (Symp ι F2) C where
+  m := m
+  pad := 0
+  ok := (Q.syndTrellis m W σ).ok
+  cost := cost
+
+/-- The total cost `∑_t cost t (e_t)` of a Pauli error `e` on the code terminated to `W`
+blocks. -/
+def blockCost [AddCommMonoid C] (cost : ℕ → Symp ι F2 → C) (W : ℕ)
+    (e : Symp (Fin W × ι) F2) : C :=
+  ∑ t : Fin W, cost t (Symp.block t e)
+
+/-- The quantum Viterbi decoder with per-block costs: run the Viterbi algorithm for `W` steps
+on the syndrome trellis with costs `cost`, and return the cost and the estimated error. -/
+def viterbiDecodeCost [DecidableEq ι] [AddCommMonoid C] [LinearOrder C] (m W : ℕ)
+    (σ : Q.FitsIn 0 W → F2) (cost : ℕ → Symp ι F2 → C) : Option (C × Symp (Fin W × ι) F2) :=
+  ((Q.syndTrellisCost m W σ cost).decode (Finset.univ : Finset (Symp ι F2)).toList W).map
+    fun p => (p.1, ofSeq W p.2)
+
+variable {Q} {m : ℕ}
+
+/-- The feasible paths of the trellis with costs are those of `QConvCode.syndTrellis`: the
+sequences of block errors with the measured syndrome. -/
+theorem feasible_syndTrellisCost_iff (hQ : ∀ j, SupportedIn (Q.gen j) 0 (m + 1)) {W : ℕ}
+    (σ : Q.FitsIn 0 W → F2) (cost : ℕ → Symp ι F2 → C) (y : ℕ → Symp ι F2) :
+    (Q.syndTrellisCost m W σ cost).Feasible W y ↔ (0 < W → Q.syndrome W (ofSeq W y) = σ) :=
+  feasible_syndTrellis_iff hQ σ y
+
+theorem total_syndTrellisCost [AddCommMonoid C] {W : ℕ} (σ : Q.FitsIn 0 W → F2)
+    (cost : ℕ → Symp ι F2 → C) (y : ℕ → Symp ι F2) :
+    (Q.syndTrellisCost m W σ cost).total W y = blockCost cost W (ofSeq W y) := by
+  rw [Trellis.total, blockCost, ← Fin.sum_univ_eq_sum_range (fun t => cost t (y t))]
   simp
+
+/-- **Correctness of the quantum Viterbi algorithm with arbitrary per-block costs**
+(Gottesman, Algorithm 9.2). For a convolutional code whose generators reach over `m + 1`
+blocks, terminated to `W` blocks, any cost function with values in a linearly ordered additive
+monoid, and the syndrome of any error `r`, the decoder returns a Pauli `e` with the same
+syndrome and total cost `c`, and no Pauli with that syndrome has smaller total cost. -/
+theorem viterbiDecodeCost_spec [DecidableEq ι] [AddCommMonoid C] [LinearOrder C]
+    [IsOrderedAddMonoid C] (hQ : ∀ j, SupportedIn (Q.gen j) 0 (m + 1)) {W : ℕ}
+    (cost : ℕ → Symp ι F2 → C) (r : Symp (Fin W × ι) F2) :
+    ∃ c e, Q.viterbiDecodeCost m W (Q.syndrome W r) cost = some (c, e) ∧
+      blockCost cost W e = c ∧ Q.syndrome W e = Q.syndrome W r ∧
+      ∀ e', Q.syndrome W e' = Q.syndrome W r → c ≤ blockCost cost W e' := by
+  set T := Q.syndTrellisCost m W (Q.syndrome W r) cost
+  have halph : ∀ a : Symp ι F2, a ∈ (Finset.univ : Finset (Symp ι F2)).toList := by simp
+  have hW0 : ∀ e e' : Symp (Fin W × ι) F2, ¬0 < W → Q.syndrome W e = Q.syndrome W e' :=
+    fun e e' hW => by
+      have : W = 0 := by omega
+      subst this; exact congrArg _ (Subsingleton.elim _ _)
+  have hfeas : ∀ e', Q.syndrome W e' = Q.syndrome W r → T.Feasible W (errSeq e') :=
+    fun e' he' => (feasible_syndTrellisCost_iff hQ _ _ _).2 fun _ => by rw [ofSeq_errSeq, he']
+  cases hd : T.decode (Finset.univ : Finset (Symp ι F2)).toList W with
+  | none => exact absurd (hfeas r rfl) ((T.decode_eq_none_iff halph _).1 hd _)
+  | some p =>
+    obtain ⟨c, y⟩ := p
+    obtain ⟨hf, hc, hopt⟩ := T.decode_spec halph hd
+    have hs := (feasible_syndTrellisCost_iff hQ _ cost y).1 hf
+    refine ⟨c, ofSeq W y, by simp [viterbiDecodeCost, T, hd], by
+      rw [← hc, total_syndTrellisCost], ?_, fun e' he' => ?_⟩
+    · by_cases hW : 0 < W
+      · exact hs hW
+      · exact hW0 _ _ hW
+    · have := hopt _ (hfeas e' he')
+      rwa [total_syndTrellisCost, ofSeq_errSeq] at this
+
+/-- With the Pauli weight as the cost of a block, the decoder with costs is a lowest-weight
+decoder: `QConvCode.viterbiDecode_spec` is the special case `cost t P = wt P`. -/
+theorem blockCost_weight {W : ℕ} (e : Symp (Fin W × ι) F2) :
+    blockCost (fun _ (a : Symp ι F2) => Symp.weight a) W e = Symp.weight e := by
+  classical
+  rw [blockCost, Symp.weight_eq_sum_block]
+
+end Cost
 
 /-- **Correctness of the quantum Viterbi algorithm** (Gottesman, Algorithm 9.2). For a
 convolutional code whose generators reach over `m + 1` blocks, terminated to `W` blocks, and the
@@ -307,27 +389,9 @@ theorem viterbiDecode_spec [DecidableEq ι] (hQ : ∀ j, SupportedIn (Q.gen j) 0
     ∃ c e, Q.viterbiDecode m W (Q.syndrome W r) = some (c, e) ∧ Symp.weight e = c ∧
       Q.syndrome W e = Q.syndrome W r ∧
       ∀ e', Q.syndrome W e' = Q.syndrome W r → c ≤ Symp.weight e' := by
-  set T := Q.syndTrellis m W (Q.syndrome W r)
-  have halph : ∀ a : Symp ι F2, a ∈ (Finset.univ : Finset (Symp ι F2)).toList := by simp
-  have hW0 : ∀ e e' : Symp (Fin W × ι) F2, ¬0 < W → Q.syndrome W e = Q.syndrome W e' :=
-    fun e e' hW => by
-      have : W = 0 := by omega
-      subst this; exact congrArg _ (Subsingleton.elim _ _)
-  have hfeas : ∀ e', Q.syndrome W e' = Q.syndrome W r → T.Feasible W (errSeq e') :=
-    fun e' he' => (feasible_syndTrellis_iff hQ _ _).2 fun _ => by rw [ofSeq_errSeq, he']
-  cases hd : T.decode (Finset.univ : Finset (Symp ι F2)).toList W with
-  | none => exact absurd (hfeas r rfl) ((T.decode_eq_none_iff halph _).1 hd _)
-  | some p =>
-    obtain ⟨c, y⟩ := p
-    obtain ⟨hf, hc, hopt⟩ := T.decode_spec halph hd
-    have hs := (feasible_syndTrellis_iff hQ _ y).1 hf
-    refine ⟨c, ofSeq W y, by simp [viterbiDecode, T, hd], by rw [← hc, total_syndTrellis], ?_,
-      fun e' he' => ?_⟩
-    · by_cases hW : 0 < W
-      · exact hs hW
-      · exact hW0 _ _ hW
-    · have := hopt _ (hfeas e' he')
-      rwa [total_syndTrellis, ofSeq_errSeq] at this
+  have h := viterbiDecodeCost_spec hQ (fun _ => Symp.weight) r
+  simp only [blockCost_weight] at h
+  exact h
 
 /-! ### Catastrophic decoders (Definition 9.4) -/
 

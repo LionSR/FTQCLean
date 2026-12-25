@@ -42,77 +42,50 @@ variable {𝕜 : Type*} [RCLike 𝕜] {E : Type*} [NormedAddCommGroup E] [InnerP
 noncomputable abbrev eigenspan (s : Finset (Fin n)) : Submodule 𝕜 E :=
   Submodule.span 𝕜 (Set.range fun i : s => hT.eigenvectorBasis hn i)
 
-/-- On the span of eigenvectors with negative eigenvalues, the form is negative definite. -/
-lemma re_inner_neg {x : E} (hx : x ∈ eigenspan hn hT (univ.filter fun j => hT.eigenvalues hn j < 0))
-    (hx0 : x ≠ 0) : re (inner 𝕜 (T x) x) < 0 := by
-  set N := univ.filter fun j => hT.eigenvalues hn j < 0
-  rw [re_inner_eq hn hT]
-  have hpos : 0 < ∑ j, ‖coord hn hT x j‖ ^ 2 := by
-    rw [← norm_sq_eq hn hT]; positivity
-  obtain ⟨j, -, hj⟩ := exists_lt_of_sum_lt (by simpa using hpos :
-    ∑ j : Fin n, (0 : ℝ) < ∑ j, ‖coord hn hT x j‖ ^ 2)
-  have hjN : j ∈ N := by
-    by_contra h
-    rw [coord_eq_zero_of_mem hn hT hx h] at hj
-    simp at hj
-  have : ∑ i, hT.eigenvalues hn i * ‖coord hn hT x i‖ ^ 2 < ∑ _i : Fin n, (0 : ℝ) := by
-    refine sum_lt_sum (fun i _ => ?_) ⟨j, mem_univ _, ?_⟩
-    · by_cases hi : i ∈ N
-      · exact mul_nonpos_of_nonpos_of_nonneg (mem_filter.1 hi).2.le (by positivity)
-      · rw [coord_eq_zero_of_mem hn hT hx hi]; simp
-    · exact mul_neg_of_neg_of_pos (mem_filter.1 hjN).2 hj
-  simpa using this
+/-- On the span of the eigenvectors whose eigenvalues have the sign of `s`, so has the form. -/
+lemma mul_re_inner_pos (s : ℝ) {x : E}
+    (hx : x ∈ eigenspan hn hT (univ.filter fun j => 0 < s * hT.eigenvalues hn j)) (hx0 : x ≠ 0) :
+    0 < s * re (inner 𝕜 (T x) x) := by
+  have hpos : ∑ j : Fin n, (0 : ℝ) < ∑ j, ‖coord hn hT x j‖ ^ 2 := by
+    rw [sum_const_zero, ← norm_sq_eq hn hT]; positivity
+  obtain ⟨j, -, hj⟩ := exists_lt_of_sum_lt hpos
+  have h0 : ∀ i, ¬0 < s * hT.eigenvalues hn i → coord hn hT x i = 0 := fun i hi =>
+    coord_eq_zero_of_mem hn hT hx (by simpa using hi)
+  rw [re_inner_eq hn hT, mul_sum]
+  refine sum_pos' (fun i _ => ?_) ⟨j, mem_univ _, ?_⟩ <;> rw [← mul_assoc]
+  · by_cases hi : 0 < s * hT.eigenvalues hn i
+    · positivity
+    · simp [h0 i hi]
+  · exact mul_pos (not_not.1 fun h => by simp [h0 j h] at hj) hj
 
-/-- On the span of eigenvectors with positive eigenvalues, the form is positive definite. -/
-lemma re_inner_pos {x : E} (hx : x ∈ eigenspan hn hT (univ.filter fun j => 0 < hT.eigenvalues hn j))
-    (hx0 : x ≠ 0) : 0 < re (inner 𝕜 (T x) x) := by
-  set P := univ.filter fun j => 0 < hT.eigenvalues hn j
-  rw [re_inner_eq hn hT]
-  have hpos : 0 < ∑ j, ‖coord hn hT x j‖ ^ 2 := by
-    rw [← norm_sq_eq hn hT]; positivity
-  obtain ⟨j, -, hj⟩ := exists_lt_of_sum_lt (by simpa using hpos :
-    ∑ j : Fin n, (0 : ℝ) < ∑ j, ‖coord hn hT x j‖ ^ 2)
-  have hjP : j ∈ P := by
-    by_contra h
-    rw [coord_eq_zero_of_mem hn hT hx h] at hj
-    simp at hj
-  have : ∑ _i : Fin n, (0 : ℝ) < ∑ i, hT.eigenvalues hn i * ‖coord hn hT x i‖ ^ 2 := by
-    refine sum_lt_sum (fun i _ => ?_) ⟨j, mem_univ _, ?_⟩
-    · by_cases hi : i ∈ P
-      · exact mul_nonneg (mem_filter.1 hi).2.le (by positivity)
-      · rw [coord_eq_zero_of_mem hn hT hx hi]; simp
-    · exact mul_pos (mem_filter.1 hjP).2 hj
-  simpa using this
+/-- A subspace on which `s` times the form is nonpositive has dimension at most the number of
+eigenvalues `λ` with `s λ ≤ 0`. -/
+theorem finrank_le_card (s : ℝ) (V : Submodule 𝕜 E)
+    (hV : ∀ x ∈ V, s * re (inner 𝕜 (T x) x) ≤ 0) :
+    finrank 𝕜 V ≤ #(univ.filter fun j => s * hT.eigenvalues hn j ≤ 0) := by
+  by_contra h
+  push Not at h
+  have hc := card_filter_add_card_filter_not (s := (univ : Finset (Fin n)))
+    (fun j => s * hT.eigenvalues hn j ≤ 0)
+  simp only [not_le, card_univ, Fintype.card_fin] at hc
+  obtain ⟨x, hxV, hxW, hx0⟩ := exists_mem_inf_ne_zero hn V
+    (eigenspan hn hT (univ.filter fun j => 0 < s * hT.eigenvalues hn j))
+    (by rw [finrank_span]; omega)
+  exact absurd (hV x hxV) (not_le.2 (mul_re_inner_pos hn hT s hxW hx0))
 
 /-- A subspace on which the form is nonnegative has dimension at most the number of
 nonnegative eigenvalues. -/
 theorem finrank_le_card_nonneg (V : Submodule 𝕜 E)
     (hV : ∀ x ∈ V, 0 ≤ re (inner 𝕜 (T x) x)) :
     finrank 𝕜 V ≤ #(univ.filter fun j => 0 ≤ hT.eigenvalues hn j) := by
-  by_contra h
-  push Not at h
-  have hc := card_filter_add_card_filter_not (s := (univ : Finset (Fin n)))
-    (fun j => 0 ≤ hT.eigenvalues hn j)
-  simp only [not_le, card_univ, Fintype.card_fin] at hc
-  obtain ⟨x, hxV, hxW, hx0⟩ := exists_mem_inf_ne_zero hn V
-    (eigenspan hn hT (univ.filter fun j => hT.eigenvalues hn j < 0))
-    (by rw [finrank_span]; omega)
-  exact absurd (hV x hxV) (not_le.2 (re_inner_neg hn hT hxW hx0))
+  simpa using finrank_le_card hn hT (-1) V (by simpa using hV)
 
 /-- A subspace on which the form is nonpositive has dimension at most the number of
 nonpositive eigenvalues. -/
 theorem finrank_le_card_nonpos (V : Submodule 𝕜 E)
     (hV : ∀ x ∈ V, re (inner 𝕜 (T x) x) ≤ 0) :
     finrank 𝕜 V ≤ #(univ.filter fun j => hT.eigenvalues hn j ≤ 0) := by
-  by_contra h
-  push Not at h
-  have hc := card_filter_add_card_filter_not (s := (univ : Finset (Fin n)))
-    (fun j => hT.eigenvalues hn j ≤ 0)
-  simp only [not_le, card_univ, Fintype.card_fin] at hc
-  obtain ⟨x, hxV, hxW, hx0⟩ := exists_mem_inf_ne_zero hn V
-    (eigenspan hn hT (univ.filter fun j => 0 < hT.eigenvalues hn j))
-    (by rw [finrank_span]; omega)
-  exact absurd (hV x hxV) (not_le.2 (re_inner_pos hn hT hxW hx0))
+  simpa using finrank_le_card hn hT 1 V (by simpa using hV)
 
 /-- **Inertia bound** for a totally isotropic subspace. -/
 theorem finrank_le_of_isotropic (V : Submodule 𝕜 E) (hV : ∀ x ∈ V, re (inner 𝕜 (T x) x) = 0) :

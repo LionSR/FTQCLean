@@ -19,7 +19,7 @@ codeword `i` supported on photon numbers `p (S + 1)` with `p ≡ i (mod q)`) as 
   (`Fock.SpacedCode.rotOp_mulVec_lossOp_word`), so measuring it reveals `ℓ mod (S + 1)`: the
   syndrome of the losses `ℓ ≤ S` corrected by `Fock.SpacedCode.corrects_loss_iff`.
 
-This is the rotation symmetry of the binomial codes (arXiv:1602.00008v2, §II), which
+This is the rotation symmetry of the binomial codes (arXiv:1602.00008v3, §II), which
 Grimsmo–Combes–Baragiola take as the defining property of rotation-symmetric bosonic codes
 (arXiv:1901.08071, version unverified); the statements below are the library's.
 

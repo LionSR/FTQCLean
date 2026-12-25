@@ -1,6 +1,6 @@
 # Open paper gaps
 
-Written by `tools/gaps.py --write`; do not edit. 18 of the 183 notes in [paper-gaps](paper-gaps/) are open.
+Written by `tools/gaps.py --write`; do not edit. 20 of the 188 notes in [paper-gaps](paper-gaps/) are open.
 
 A note is open if a statement of the source is neither proved nor refuted in the library.
 Theorems that keep a declared hypothesis are listed in [assumptions.md](assumptions.md).
@@ -89,6 +89,14 @@ Proved so far: `TwoBlockSumBoundary.nativeSUM_goodTerminalMass`, `PolynomialMach
 ## [agp_cnot_exrec_order](paper-gaps/agp_cnot_exrec_order.tex)
 
 *open-gap.* The order of the syndrome measurements in the threshold of Aliferis, Gottesman and Preskill
+
+## [binomial16_corrections](paper-gaps/binomial16_corrections.tex)
+
+*local-correction.* Local corrections to the paper on binomial codes
+
+## [gkp01_corrections](paper-gaps/gkp01_corrections.tex)
+
+*local-correction.* Local corrections to the paper of Gottesman, Kitaev and Preskill
 
 ## [gottesman14_theorem3_residual](paper-gaps/gottesman14_theorem3_residual.tex)
 

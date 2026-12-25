@@ -97,75 +97,40 @@ theorem card_mul_le (L : Finset (ι → F2)) (y : ι → F2) {e d : ℕ}
     (hd : ∀ c ∈ L, ∀ c' ∈ L, c ≠ c' → d ≤ hammingDist c c')
     (he : ∀ c ∈ L, hammingDist c y ≤ e) (he2 : 2 * e ≤ Fintype.card ι) :
     (#L : ℝ) * (d * Fintype.card ι - 2 * e * (Fintype.card ι - e)) ≤ d * Fintype.card ι := by
-  classical
   set n := Fintype.card ι
-  set a : ι → ℕ := fun t => #{c ∈ L | c t ≠ y t}
-  have hab : ∀ t, #{c ∈ L | ¬ c t ≠ y t} = #L - a t := fun t => by
-    have := card_filter_add_card_filter_not (s := L) (fun c => c t ≠ y t)
-    simp only [a]; omega
-  have hale : ∀ t, a t ≤ #L := fun t => card_filter_le _ _
-  -- lower bound on the pair sum
-  have hlow : #L * ((#L - 1) * d) ≤ ∑ c ∈ L, ∑ c' ∈ L, hammingDist c c' := by
-    rw [← smul_eq_mul, ← sum_const]
-    refine sum_le_sum fun c hc => ?_
-    calc (#L - 1) * d = ∑ _c' ∈ L.erase c, d := by
-          rw [sum_const, card_erase_of_mem hc, smul_eq_mul]
-      _ ≤ ∑ c' ∈ L.erase c, hammingDist c c' :=
-          sum_le_sum fun c' hc' => hd c hc c' (mem_of_mem_erase hc') (ne_of_mem_erase hc').symm
-      _ ≤ ∑ c' ∈ L, hammingDist c c' := sum_le_sum_of_subset (erase_subset _ _)
-  rw [sum_sum_hammingDist L y] at hlow
-  -- the sum of the `a t`
-  have hS : ∑ t, a t ≤ #L * e := by
-    rw [sum_card_ne]
-    calc ∑ c ∈ L, hammingDist c y ≤ ∑ _c ∈ L, e := sum_le_sum he
-      _ = #L * e := by rw [sum_const, smul_eq_mul]
-  -- pass to the reals
+  set a : ι → ℝ := fun t => #{c ∈ L | c t ≠ y t}
   set l : ℝ := (#L : ℝ)
-  set S : ℝ := ∑ t, (a t : ℝ)
-  set Q : ℝ := ∑ t, (a t : ℝ) ^ 2
-  have hlow' : l * ((l - 1) * d) ≤ 2 * l * S - 2 * Q := by
-    have h1 : ((#L * ((#L - 1) * d) : ℕ) : ℝ) ≤
-        ((∑ t, 2 * (a t * #{c ∈ L | ¬ c t ≠ y t}) : ℕ) : ℝ) := by exact_mod_cast hlow
-    simp only [hab] at h1
-    push_cast at h1
-    rcases Nat.eq_zero_or_pos #L with h0 | hpos
-    · simp only [l, S, Q, h0, Nat.cast_zero, zero_mul]
-      have : ∀ t, a t = 0 := fun t => by have := hale t; omega
-      simp [this]
-    · rw [Nat.cast_sub (by omega), Nat.cast_one] at h1
-      have h2 : ∑ t, (2 : ℝ) * ((a t : ℝ) * ((#L : ℝ) - (a t : ℝ))) = 2 * l * S - 2 * Q := by
-        simp only [S, Q, mul_sum, ← sum_sub_distrib]
-        exact sum_congr rfl fun t _ => by ring
-      have h3 : ∀ t, (((#L - a t : ℕ)) : ℝ) = (#L : ℝ) - a t := fun t => by
-        rw [Nat.cast_sub (hale t)]
-      simp only [h3] at h1
-      rw [h2] at h1
-      exact h1
-  have hS' : S ≤ l * e := by
-    have : ((∑ t, a t : ℕ) : ℝ) ≤ ((#L * e : ℕ) : ℝ) := by exact_mod_cast hS
-    push_cast at this; exact this
-  have hS0 : 0 ≤ S := sum_nonneg fun t _ => by positivity
-  have hCS : S ^ 2 ≤ n * Q := by
-    have := sq_sum_le_card_mul_sum_sq (s := (univ : Finset ι)) (f := fun t => (a t : ℝ))
-    simpa [card_univ] using this
+  set S := ∑ t, a t
+  -- the sum of the distances, over ordered pairs, is at least `l (l - 1) d`
+  have hlow : l * ((l - 1) * d) ≤ ∑ t, 2 * (a t * (l - a t)) := by
+    have hab : ∀ t, (#{c ∈ L | ¬ c t ≠ y t} : ℝ) = l - a t := fun t => by
+      rw [eq_sub_iff_add_eq', ← Nat.cast_add, card_filter_add_card_filter_not]
+    have h := congrArg (Nat.cast : ℕ → ℝ) (sum_sum_hammingDist L y)
+    push_cast [hab] at h
+    rw [← h, ← nsmul_eq_mul]
+    refine card_nsmul_le_sum _ _ _ fun c hc => ?_
+    rw [← add_sum_erase _ _ hc, hammingDist_self, Nat.cast_zero, zero_add,
+      ← Nat.cast_pred (card_pos.2 ⟨c, hc⟩), ← card_erase_of_mem hc, ← nsmul_eq_mul]
+    exact card_nsmul_le_sum _ _ _ fun c' hc' =>
+      Nat.cast_le.2 (hd c hc c' (mem_of_mem_erase hc') (ne_of_mem_erase hc').symm)
+  have hS : S ≤ l * e := by
+    simp only [S, a, l]
+    exact_mod_cast (sum_card_ne L y).trans_le (sum_le_card_nsmul L _ e he)
+  have hCS : S ^ 2 ≤ n * ∑ t, a t ^ 2 := by
+    simpa [card_univ] using sq_sum_le_card_mul_sum_sq (s := (univ : Finset ι)) (f := a)
+  have hsum : ∑ t, 2 * (a t * (l - a t)) = 2 * l * S - 2 * ∑ t, a t ^ 2 := by
+    simp only [S, mul_sum, ← sum_sub_distrib]
+    exact sum_congr rfl fun t _ => by ring
   have hn : (2 * e : ℝ) ≤ n := by exact_mod_cast he2
-  have hl0 : 0 ≤ l := by positivity
-  have he0 : (0 : ℝ) ≤ e := by positivity
-  -- combine
-  have key : l * ((l - 1) * d) * n ≤ 2 * l * l * e * (n - e) := by
-    have h1 : l * ((l - 1) * d) * n ≤ 2 * l * S * n - 2 * S ^ 2 := by nlinarith
-    have h2 : 2 * l * S * n - 2 * S ^ 2 ≤ 2 * l * (l * e) * n - 2 * (l * e) ^ 2 := by
-      nlinarith [mul_nonneg (sub_nonneg.2 hS') (by nlinarith : (0 : ℝ) ≤ l * n - l * e - S)]
-    nlinarith
+  have hl0 : 0 ≤ l := Nat.cast_nonneg _
+  -- `S (l n - S)` increases up to `S = l e ≤ l n / 2`
+  have key : l * ((l - 1) * d * n) ≤ l * (2 * l * e * (n - e)) := by
+    have h1 : l * ((l - 1) * d) * n ≤ 2 * (S * (l * n - S)) := by
+      nlinarith [mul_le_mul_of_nonneg_right hlow (Nat.cast_nonneg (α := ℝ) n)]
+    nlinarith [mul_nonneg (sub_nonneg.2 hS) (by nlinarith : (0 : ℝ) ≤ l * n - l * e - S)]
   rcases eq_or_lt_of_le hl0 with h | hpos
-  · rw [← h]; simp only [zero_mul, ge_iff_le]; positivity
-  · have : (l - 1) * d * n ≤ 2 * l * e * (n - e) := by
-      have := key
-      have e1 : l * ((l - 1) * d) * n = l * ((l - 1) * d * n) := by ring
-      have e2 : 2 * l * l * e * (n - e) = l * (2 * l * e * (n - e)) := by ring
-      rw [e1, e2] at this
-      exact le_of_mul_le_mul_left this hpos
-    nlinarith
+  · rw [← h, zero_mul]; positivity
+  · linarith [le_of_mul_le_mul_left key hpos]
 
 /-! ### The Elias–Bassalygo bound -/
 

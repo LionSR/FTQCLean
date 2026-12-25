@@ -11,7 +11,7 @@ import FTQCLean.Codes.Bosonic.GKPDistance
 `GKP.Code.ofGram` builds a GKP code from vectors whose symplectic Gram matrix is a given integer
 matrix with nonzero determinant; the invertibility of the generator matrix follows from
 `det (M J Mᵀ) = (det M)² det J`. We use it for the hexagonal-lattice qubit code of
-arXiv:quant-ph/0008040v3, §III: the stabilizer lattice is the triangular lattice spanned by
+arXiv:quant-ph/0008040v3, §VI: the stabilizer lattice is the triangular lattice spanned by
 `c (1, 0)` and `c (1/2, √3/2)` with `c² = 4/√3`, so that the cell has symplectic area `2`.
 Among one-mode qubit codes it has the largest distance; we prove that its distance is
 `3^{-1/4} ≈ 0.760`, against `2^{-1/2} ≈ 0.707` for the square qubit code (`GKP.squareCode`).
@@ -154,7 +154,7 @@ theorem form_hexGen (i j : Unit ⊕ Unit) :
   rcases i with ⟨⟩ | ⟨⟩ <;> rcases j with ⟨⟩ | ⟨⟩ <;>
     simp [hexGen, J, Matrix.smul_apply] <;> nlinarith [hc]
 
-/-- The hexagonal-lattice GKP qubit code on one mode (arXiv:quant-ph/0008040v3, §III). -/
+/-- The hexagonal-lattice GKP qubit code on one mode (arXiv:quant-ph/0008040v3, §VI). -/
 noncomputable def hexCode : Code Unit :=
   Code.ofGram hexGen ((2 : ℕ) • J Unit ℤ) form_hexGen (by
     rw [← Nat.cast_smul_eq_nsmul ℤ, Matrix.det_smul, Matrix.det_J]; simp)
