@@ -568,11 +568,110 @@ exact).
   the natural tool is Zeilberger/WZ: define `wB`, `wS` by closed forms and verify the
   transform identity. I have not done it. Its validity is checked exactly for `t ≤ 80`.
 
+**(7) The shadow weights in closed form; what is proved.** Notation as in (6), with
+`(a)_k↓ = a(a−1)⋯(a−k+1)`.
+- **Support and vanishing — proved.**
+  - `deg g_B ≤ 2t`, and `K_j(i)` has degree `j` in `i`, so `wB_j = 0` for `j > 2t`.
+  - `Dp` and `Dm` have the same leading term `2 i^{2t}`, so `deg h ≤ 2t − 1` and `wS_j = 0` for
+    `j ≥ 2t`.
+  - For `i > 2t`: `g_B(i) − (−1)^i h(i)` is `Dm(i)` (even `i`) or `Dp(i)` (odd `i`). Both vanish
+    there, and `wB_i = 0`, so `w_i = 0`.
+- **`w_{2t} = 0`, which also explains the constant `−5t/2` — proved.**
+  - The leading coefficient of `K_j(i)` in `i` is `(−4)^j/j!`. So `wB_{2t} = 2 (2t)!/16^t`.
+  - Then `w_{2t} = Dm(2t) − 2^{n−1} wB_{2t}`.
+  - `Dm(2t) = (4t − c) ∏_{k=t+1}^{3t−1} (2t − 2k) = (c − 4t) 2^{2t−1} (2t−1)!`, where `c` is the
+    constant (here `c = 5t`), while `2^{n−1} wB_{2t} = 2^{2t−2} (2t)!`.
+  - So `w_{2t} = 0` iff `c − 4t = t`, i.e. `c = 5t`.
+- **The constant `−(15t−8)/2`.** By symmetry,
+  `wS_1 = 4^{−n} ∑_i h(i) 3^i C(n,i)(3n − 4i)/(3n)`. So `wS_1 = 0` is
+  `Cov(h(I), I) = 0` for `I ~ Bin(n, 3/4)`. That condition is linear in the constant of `Dp`
+  and fixes it. Its value `15t − 8` is checked exactly for `t ≤ 80` but not derived in closed
+  form.
+- **Closed form of `wS`** (exact for every `t ≤ 25`):
+
+      wS_{2k}   = (wB_0/2) · C(t−1, k) / C(3t−1, k),
+      wS_{2k+1} = (wB_0/2) · 3k · (t−1)_k↓ / ((3t−1) (3t−2)_k↓).
+
+  - This includes `wS_0 = wB_0/2`, `wS_1 = 0`, the values at `j = 2, 3`, the two-step ratios of
+    (6), and `wS_j = 0` for `j ≥ 2t`.
+  - Every term is `≥ 0`, so **`wS ≥ 0` follows once this closed form is proved.**
+  - The `w` family has the same even part, `w_{2k} = w_0 C(t−1, k)/C(3t−1, k)`. I have sent
+    this to the session working on it.
+- **Proof route, not finished.** It remains to show `∑_j wS_j K_j(i) = h(i)` for all `i`.
+  - Write `1/C(3t−1, k) = 3t ∫₀¹ x^k (1−x)^{3t−1−k} dx`, and similarly for the odd part.
+  - The `wS` generating functional becomes an integral of a constant-term extraction:
+    `∑_k C(t−1, k) λ^k K_{2k}(i) = [y^0] (1+3y)^{n−i} (1−y)^i (1 + λ y^{−2})^{t−1}`.
+  - The identity then reduces to evaluating `∫₀¹ (1−x)^{2t} [y^{2t−2}] G_i(y) (x + (1−x) y²)^{t−1} dx`
+    against the product form of `h`.
+  - Alternatively, use a Zeilberger recurrence in `i` for the single sum `∑_k (closed form)·K_{2k}(i)`,
+    with Maxima's `zeilberger` package (now installed here), and compare with the explicit
+    polynomial. I have not completed either.
+
+**(8) Proof of the shadow weights for every `t`** (`qhb/rains_wS_proof_check.py`). This uses
+the residue method of the tcount session's proof of the `w` family (`docs/research/rains_w_family.md`,
+branch `claude/tcount-lower-bounds-lean`, 63973b46), with the same notation.
+- *Claim.* Put `u_j = 2^{n−1} wS_j`. Then
+  - `u_{2k} = 2^{2t−1} (3t−1−k)!/(t−1−k)!` and `u_{2k+1} = 2^{2t−1} · 3k (3t−2−k)!/(t−1−k)!`
+    for `0 ≤ k ≤ t−1`;
+  - `u_j = 0` for `j ≥ 2t`.
+  This is the closed form of (7), using `2^{n−1} wB_0 = v_0 = 2^{2t}·t·(3t−1)!/t!`. By Krawtchouk
+  inversion, it is equivalent to
+
+      (II)  ∑_j u_j K_j(i) = 2^{n−1} h(i) = 2^{n−2} (Dp − Dm)(i)   for 0 ≤ i ≤ n.
+
+- *Left side.* Write `u_j = 2^{2t−1} (2t−1)! c_{2t−j}`. Then
+  `c_{2l} = l C(2t−1+l, l)` and `c_{2l+1} = 3(t−1−l) C(2t−1+l, l)`.
+  - From the series `∑ l C(2t−1+l, l) x^l = 2t x (1−x)^{−2t−1}` and
+    `∑ (t−1−l) C(2t−1+l, l) x^l = ((t−1) − (3t−1) x)(1−x)^{−2t−1}`:
+    `∑_r c_r z^r = P_u(z) (1−z²)^{−2t−1}`, with `P_u(z) = 2t z² + 3(t−1) z − 3(3t−1) z³`.
+  - So `LHS/2^{2t−1} = (2t−1)! [z^{2t}] P_u(z) (1+3z)^{n−i} (1−z)^{i−2t−1} (1+z)^{−2t−1}`.
+  - With `z = −s/(4+3s)` this becomes
+    `(2t−1)! 2^{6t−5} Res_s R_u(s) (1+s)^{i−2t−1} u^{−2t−1}`, where `u = s(2+s)` and
+    `R_u(s) = P_u(z)(4+3s)³`.
+- *Right side, separately for `Dm` and `Dp`.* Put `F = (1+s)^{i−2t−1}` and `η = u^{−2t}`. From
+  the w-family proof's Step 5:
+  - `Dm = 2^{2t}(2t−1)! Res (2i − 5t) F η`;
+  - `Dp = 2^{2t}(2t−1)! Res (2i − 15t + 8)(1+s) F η`.
+  - Use `iF = (1+s)F' + (2t+1)F`, `i(1+s)F = (1+s)((1+s)F)' + 2t(1+s)F`,
+    `((1+s)η)' = u^{−2t−1}(u − 4t(1+s)²)`, and integrate by parts. Then
+    `Dm = 2^{2t}(2t−1)! Res F u^{−2t−1} Q_m` and `Dp = 2^{2t}(2t−1)! Res F u^{−2t−1} Q_p`,
+    where
+
+        Q_m = −2(u − 4t(1+s)²) + (2 − t) u,
+        Q_p = (1+s) (−2(u − 4t(1+s)²) + (8 − 11t) u).
+
+    (`Q_m + Q_p` is the `Q` of the w-family proof.)
+- *Conclusion.* (II) is equivalent to `Res F u^{−2t−1} (R_u − 4(Q_p − Q_m)) = 0`. A direct
+  expansion gives
+
+      R_u(s) = 4(Q_p − Q_m)(s) = (48 − 48t) s + (72 − 64t) s² + (24 − 12t) s³
+
+  identically in `s` and `t` (sympy, symbolic). So (II) holds for every `t` and every `i`. ∎
+- *Consequences.*
+  - Every `u_j ≥ 0`, so **`wS ≥ 0`**.
+  - `wS_1 = 0`, and the constant `−(15t−8)/2` is now derived: it is the value for which (II)
+    holds.
+- *Checks.* The closed form of `u_j` agrees with the definition, exactly, for `t ≤ 20`. The
+  binomial series are checked exactly, and the cubic identity symbolically.
+
+**Theorem (Rains for every qubit code at `d = 2t + 1`, impure included), on paper.** No
+`((n, K, 2t+1))` code with `K ≥ 2` exists for `n ≤ 6t − 2`. The proof assembles four parts:
+- the closed-form certificate of (6), valid by (7) (support and vanishing), (8) (`wS ≥ 0`) and
+  the tcount session's `w`-family proof (`w ≥ 0`, `w_0 > 0`, `2^r wB = v`);
+- `QCode.not_distGE_of_shadowLP_le` with `r = n − 1` applied to a `K = 2` subcode;
+- shorter lengths by the referee session's padding lift. Tensoring with `|0⟩` maps the
+  enumerators to `A(x+y)^m`, `B(x+y)^m` and `S(2y)^m`. A certificate at `N` then becomes one at
+  `N − m`, with weights `ω_l = ∑_k C(m, k) w_{l+k} ≥ 0`, `wS'_l = 4^m wS_{l+m} ≥ 0`, and
+  `wB'_l = 2^m ∑_k C(m, k) wB_{l+k}`, which is `0` for `l ≥ d`.
+
+This settles the impure case of Rains' Theorem 15, the dependency shared with Zhang–Chen, once
+both proofs are refereed.
+
 **Status.**
 - Rains for impure codes is proved, by exact certificates, for `t ≤ 80` (closed form, §12 (6)),
   at `n = 6t − 2`. This covers all `n` only once the lengthening lemma for `QCode` is proved.
-- For every `t`, an explicit certificate family is known (§12 (6)). What is missing is a proof of
-  its hypergeometric closed forms. The Bell-form `K = 1` route does not work for impure codes
+- For every `t`: proved on paper (§12 (8) and the Theorem after it), with the `w` family from the
+  tcount session. Not yet refereed. The Bell-form `K = 1` route does not work for impure codes
   (§12 (5)).
 
 ## 13. Lean interface: the parity form of Lemma 5 (shared by Stages 2–5)

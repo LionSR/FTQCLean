@@ -88,3 +88,33 @@ def recurrences(t, K=None):
     for i in range(1, 2 * t - 2, 2):
         ok &= w[i + 2] == w[i] * Fr((2 * t - 1 - i) * (n - 3 - i), (n - 1 - i) ** 2)
     return ok
+
+
+def ff(a, k):
+    """Falling factorial a (a-1) ... (a-k+1)."""
+    p = 1
+    for i in range(k):
+        p *= a - i
+    return p
+
+
+def wS_closed(t, j, wB0):
+    """Conjectured closed form of wS_j (Section 12 (7))."""
+    k, odd = divmod(j, 2)
+    if not odd:
+        return wB0 / 2 * Fr(comb(t - 1, k), comb(3 * t - 1, k))
+    return wB0 / 2 * Fr(3 * k * ff(t - 1, k), (3 * t - 1) * ff(3 * t - 2, k))
+
+
+def check_wS_closed(t):
+    n = 6 * t - 2
+    K = kraw_table(n)
+    Dm = [(2 * i - 5 * t) * prod(i - 2 * k for k in range(t + 1, 3 * t)) for i in range(n + 1)]
+    Dp = [(2 * i - 15 * t + 8) * prod(i - 2 * k - 1 for k in range(t, 3 * t - 1))
+          for i in range(n + 1)]
+    gB = [Fr(Dp[i] + Dm[i], 2) for i in range(n + 1)]
+    h = [Fr(Dp[i] - Dm[i], 2) for i in range(n + 1)]
+    N4 = 4 ** n
+    wB0 = sum(gB[i] * K[i][0] for i in range(n + 1)) / N4
+    wS = [sum(h[i] * K[i][j] for i in range(n + 1)) / N4 for j in range(n + 1)]
+    return all(wS[j] == wS_closed(t, j, wB0) for j in range(n + 1))
