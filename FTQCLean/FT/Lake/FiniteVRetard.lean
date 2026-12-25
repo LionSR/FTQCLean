@@ -35,6 +35,12 @@ anyon reads, in terms of anyon world-lines.
   `t` are pairwise at distance at least `3`, the anyons at step `t + 1` are the anyons at step `t`,
   each moved by its own decision `dlt`.
 
+* `LakeFin.moveRF_of_linear`, `LakeFin.moveLF_of_linear`, **a clean decision**: in a history where
+  every anyon moved at unit speed in a fixed direction over the last `L` steps, an anyon moves
+  towards an approaching anyon at distance `D` if everything on its other side is farther than
+  `B + (B - 1) / v` with `B = D + j`, `D + j ≤ (j + 1) v`, `j ≤ L`.
+* `LakeFin.An_succ_eq_image`: one step of an indexed separated configuration.
+
 ## Scope
 
 These are tools for the collapse of the Gerrymandered pattern at finite speed (plan in
@@ -470,5 +476,137 @@ theorem mem_An_succ_iff_of_sep {t : ℕ}
   generalize (MoveLF (Mp v E t) (Mm v E t) y) = l2 at n1 n2 n3 this ⊢
   generalize (MoveLF (Mp v E t) (Mm v E t) (y + 1)) = l3 at n1 n2 n3 this ⊢
   tauto
+
+
+/-! ### A clean step of a linearly moving configuration -/
+
+/-- **The decision of a right-moving anyon in a linear history.** Over the last `L` steps the anyons
+were `z k - d k * q` (`q` steps back), with `d k = ± 1`. The anyon at `z i` has an anyon `n` on its
+right that moves left, at distance `D`, with `D + j ≤ (j + 1) v` for some `j ≤ L`. Every anyon on
+its left is at distance more than `B + (B - 1) / v`, where `B = D + j`. Then the anyon at `z i`
+moves right, whichever way it moved before. Anyons between `z i` and `n` are allowed. -/
+theorem moveRF_of_linear (hv : 1 ≤ v) {t L M : ℕ} {z d : ℕ → ℤ}
+    (hhist : ∀ q ≤ L, q ≤ t → An v E (t - q) = (range M).image (fun k => z k - d k * q))
+    (hd : ∀ k < M, d k = 1 ∨ d k = -1)
+    {i n : ℕ} (hn : n < M) (hdn : d n = -1) (hlt : z i < z n)
+    {j : ℕ} (hjL : j ≤ L) (hjt : j ≤ t) (hreach : z n - z i + j ≤ ((j + 1) * v : ℕ))
+    (hBL : ((z n - z i).toNat + j - 1) / v ≤ L)
+    (hfar : ∀ k < M, z k < z i →
+      z k + ((z n - z i).toNat + j : ℕ) + (((z n - z i).toNat + j - 1) / v : ℕ) < z i) :
+    MoveRF (Mp v E t) (Mm v E t) (z i) := by
+  set D := (z n - z i).toNat with hD
+  have hDz : (D : ℤ) = z n - z i := by rw [hD]; omega
+  set B := D + j with hB
+  -- the near side: the track of `n`
+  set Y : ℕ → ℤ := fun s => z n + ((t - s : ℕ) : ℤ) with hY
+  have hYq : ∀ q ≤ t, Y (t - q) = z n + q := by
+    intro q hq; simp only [hY]; congr 2; omega
+  have hYt : Y t = z n := by simp [hY]
+  have hnear := Mm_pos_le_of_track (E := E) hv hjt (x := z i) (Y := Y)
+    (fun q hq => by
+      rw [hYq q (hq.trans hjt), hhist q (hq.trans hjL) (hq.trans hjt), mem_image]
+      exact ⟨n, mem_range.2 hn, by rw [hdn]; ring⟩)
+    (fun q hq => by
+      rw [hYq q (by omega), hYq (q + 1) (by omega)]; push_cast; constructor <;> linarith)
+    (by rw [hYt]; exact hlt)
+    (by rw [hYq j hjt]; linarith)
+  rw [hYt] at hnear
+  obtain ⟨hpos, -, hle⟩ := hnear
+  have hleB : Mm v E t (z i) ≤ B := by
+    have : (Mm v E t (z i) : ℤ) ≤ B := by push_cast [hB]; rw [hDz]; linarith
+    exact_mod_cast this
+  -- the far side: a clear ray
+  have hfarray := Mp_eq_zero_or_lt_of_ray (E := E) hv (t := t) (K := B) (x := z i)
+    (fun i' h1 h2 h3 hmem => by
+      have hq : (i' - 1) / v ≤ (B - 1) / v := Nat.div_le_div_right (by omega)
+      have hqi : (i' - 1) / v < i' := by
+        have := Nat.div_le_self (i' - 1) v; omega
+      rw [hhist _ (hq.trans hBL) (by
+        have := (div_ray hv h1 h3).2; exact this), mem_image] at hmem
+      obtain ⟨k, hk, hkx⟩ := hmem
+      rw [mem_range] at hk
+      have hqi' : (((i' - 1) / v : ℕ) : ℤ) < i' := by exact_mod_cast hqi
+      have hq' : (((i' - 1) / v : ℕ) : ℤ) ≤ (((B - 1) / v : ℕ) : ℤ) := by exact_mod_cast hq
+      have hi'B : (i' : ℤ) ≤ B := by exact_mod_cast h2
+      have hq0 : (0 : ℤ) ≤ (((i' - 1) / v : ℕ) : ℤ) := by positivity
+      by_cases hki : z k < z i
+      · have := hfar k hk hki
+        rcases hd k hk with h | h <;> rw [h] at hkx <;> linarith
+      · rcases hd k hk with h | h <;> rw [h] at hkx <;> linarith)
+  exact moveRF_of_lt hpos hleB hfarray
+
+/-- **The decision of a left-moving anyon in a linear history**: the mirror of
+`moveRF_of_linear`. -/
+theorem moveLF_of_linear (hv : 1 ≤ v) {t L M : ℕ} {z d : ℕ → ℤ}
+    (hhist : ∀ q ≤ L, q ≤ t → An v E (t - q) = (range M).image (fun k => z k - d k * q))
+    (hd : ∀ k < M, d k = 1 ∨ d k = -1)
+    {i n : ℕ} (hn : n < M) (hdn : d n = 1) (hlt : z n < z i)
+    {j : ℕ} (hjL : j ≤ L) (hjt : j ≤ t) (hreach : z i - z n + j ≤ ((j + 1) * v : ℕ))
+    (hBL : ((z i - z n).toNat + j - 1) / v ≤ L)
+    (hfar : ∀ k < M, z i < z k →
+      z i + ((z i - z n).toNat + j : ℕ) + (((z i - z n).toNat + j - 1) / v : ℕ) < z k) :
+    MoveLF (Mp v E t) (Mm v E t) (z i) := by
+  set D := (z i - z n).toNat with hD
+  have hDz : (D : ℤ) = z i - z n := by rw [hD]; omega
+  set B := D + j with hB
+  set Y : ℕ → ℤ := fun s => z n - ((t - s : ℕ) : ℤ) with hY
+  have hYq : ∀ q ≤ t, Y (t - q) = z n - q := by
+    intro q hq; simp only [hY]; congr 2; omega
+  have hYt : Y t = z n := by simp [hY]
+  have hnear := Mp_pos_le_of_track (E := E) hv hjt (x := z i) (Y := Y)
+    (fun q hq => by
+      rw [hYq q (hq.trans hjt), hhist q (hq.trans hjL) (hq.trans hjt), mem_image]
+      exact ⟨n, mem_range.2 hn, by rw [hdn]; ring⟩)
+    (fun q hq => by
+      rw [hYq q (by omega), hYq (q + 1) (by omega)]; push_cast; constructor <;> linarith)
+    (by rw [hYt]; exact hlt)
+    (by rw [hYq j hjt]; linarith)
+  rw [hYt] at hnear
+  obtain ⟨hpos, -, hle⟩ := hnear
+  have hleB : Mp v E t (z i) ≤ B := by
+    have : (Mp v E t (z i) : ℤ) ≤ B := by push_cast [hB]; rw [hDz]; linarith
+    exact_mod_cast this
+  have hfarray := Mm_eq_zero_or_lt_of_ray (E := E) hv (t := t) (K := B) (x := z i)
+    (fun i' h1 h2 h3 hmem => by
+      have hq : (i' - 1) / v ≤ (B - 1) / v := Nat.div_le_div_right (by omega)
+      have hqi : (i' - 1) / v < i' := by
+        have := Nat.div_le_self (i' - 1) v; omega
+      rw [hhist _ (hq.trans hBL) (by
+        have := (div_ray hv h1 h3).2; exact this), mem_image] at hmem
+      obtain ⟨k, hk, hkx⟩ := hmem
+      rw [mem_range] at hk
+      have hqi' : (((i' - 1) / v : ℕ) : ℤ) < i' := by exact_mod_cast hqi
+      have hq' : (((i' - 1) / v : ℕ) : ℤ) ≤ (((B - 1) / v : ℕ) : ℤ) := by exact_mod_cast hq
+      have hi'B : (i' : ℤ) ≤ B := by exact_mod_cast h2
+      have hq0 : (0 : ℤ) ≤ (((i' - 1) / v : ℕ) : ℤ) := by positivity
+      by_cases hki : z i < z k
+      · have := hfar k hk hki
+        rcases hd k hk with h | h <;> rw [h] at hkx <;> linarith
+      · rcases hd k hk with h | h <;> rw [h] at hkx <;> linarith)
+  exact moveLF_of_lt hpos hleB hfarray
+
+/-- **One step of an indexed configuration.** If the anyons at step `t` are `z 0, …, z (M - 1)`,
+pairwise at distance at least `3`, and anyon `i` moves by `δ i`, the anyons at step `t + 1` are the
+`z i + δ i`. -/
+theorem An_succ_eq_image {t M : ℕ} {z δ : ℕ → ℤ} (hA : An v E t = (range M).image z)
+    (hsep : ∀ i < M, ∀ j < M, i ≠ j → 3 ≤ |z i - z j|)
+    (hδ : ∀ i < M, dlt (Mp v E t) (Mm v E t) (z i) = δ i) :
+    An v E (t + 1) = (range M).image (fun i => z i + δ i) := by
+  have hsep' : ∀ x ∈ An v E t, ∀ y ∈ An v E t, x ≠ y → 3 ≤ |x - y| := by
+    intro x hx y hy hxy
+    rw [hA, mem_image] at hx hy
+    obtain ⟨i, hi, rfl⟩ := hx
+    obtain ⟨j, hj, rfl⟩ := hy
+    rw [mem_range] at hi hj
+    exact hsep i hi j hj (fun h => hxy (h ▸ rfl))
+  ext y
+  rw [mem_An_succ_iff_of_sep hsep', mem_image]
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    rw [hA, mem_image] at hx
+    obtain ⟨i, hi, rfl⟩ := hx
+    exact ⟨i, hi, by rw [hδ i (mem_range.1 hi)]⟩
+  · rintro ⟨i, hi, rfl⟩
+    exact ⟨z i, by rw [hA]; exact mem_image_of_mem z hi, by rw [hδ i (mem_range.1 hi)]⟩
 
 end LakeFin
