@@ -215,7 +215,7 @@ and none of this has been refereed.
      `n ≥ 41` at distance 9, so with `DoublyEven41.css` the smallest length of the class at
      distance 9 is exactly 41 (`smallest_length_five`: exactly 17 at distance 5); since `41 + 1` is
      not divisible by 8, this code cannot come from puncturing a doubly-even self-dual code, which
-     is why the source's construction misses it. The Golay code attains 23 at distance 7, but that
+     is consistent with the source's construction missing it. The Golay code attains 23 at distance 7, but that
      exact-minimum statement is not packaged.
    The refutations are complete, but these conjectures were side remarks of their papers.
 
