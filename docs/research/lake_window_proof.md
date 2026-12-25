@@ -708,3 +708,92 @@ bounds a chain only by ≈ W links.
 **Window family: does a chain delay the decoder?** No. At finite v ∈ {3, 6, 11, 12, 20} and
 levels l ≤ 12, the decoding time equals the speed-∞ time exactly (§1 numerics: 17302 at l = 12).
 Hence no ping-pong chain in the window family delays decoding at all at these sizes.
+
+## 10. Second review pass on §6 (cubic-barrier): fixes P1–P5
+
+Verdict of the second pass: the joint induction closes item C, up to P2 and P3. The dark case
+enters only through (A), and the constant for (A) was pessimistic. The fixes:
+
+**P1. (A_k) uses the offsets of phase k−1, so v₀ is lower.** τ′ and τ_h are merges inside one
+copy of O_{2k} during phase k−1. Their asynchrony comes from the offsets of A′, B′, C′ at τ_{k−1},
+i.e. from w_{k−1} = (ω/Λ)·L/(v−1), not from w_k. Add the phase-(k−1) transients of the g′- and
+h′-gaps, δ′ ≈ (S″ + Q′)/(v−1) ≈ 0.04·L/(v−1) each. Then:
+- (A_k) losses × (v−1) ≈ S′ + g′ + 2ω/Λ + 2·0.04 ≈ 0.268 + 0.145 + 0.08 ≈ 0.49, against the
+  margin 0.0084. So (A) needs **v ≳ 60**.
+- (B_k) correctly uses w_k, because recessor and partner lie in different copies of O_{2k}.
+  It needs v ≳ 92 and is now the **binding** condition.
+- (C_k) uses w_k: v ≳ 47, or less with P5.
+
+**v₀ ≈ 92–95** with the crude ω = 0.34. This replaces the ≈ 115 of §6.
+
+**P2. Start of the joint induction.** Near readings at t ∈ [τ_k, τ_k + Q) can be leaks from
+receding steps e ∈ [t − Q, τ_k) of the partner. With asynchronous coalescence, the partner's far
+ray may already have passed its z-merge before τ_k. **Fix:** run J from τ_k^min − Q, where
+τ_k^min is the earlier of the two coalescence times. On [τ_k^min − Q, τ_k), (a) is proved by the
+same two cases: case 1 is the unpassed ray; case 2 uses (C_k) with D measured at τ_k^min − Q,
+which is larger by ≤ 2Q. That is absorbed into the 4Q term of (C_k) by doubling it to 6Q, so v₀
+is not changed at this precision.
+
+**P3. F_max needs z's near reading to be genuine at the ray time** (my weak point 1). The
+relevant far rays of x leave at e ≥ τ_k^min − Q and pass z at ray time ≈ e − S′/v. That is late in
+phase k−1, after z's own transient at τ_{k−1} + δ_{k−1}, provided
+
+  (P3)  (g′/2)(v − 1) ≥ S′ + S″ + 2Q,
+
+which holds for v ≳ 8. Then z's near reading is ≤ g′ + Q, with no leak from B′'s left end, so
+F_max = S′ + g′ + 2Q + 2w stands.
+
+**P4. "Approach" is strict.** (C_k) is strict, so the far reading exceeds the near reading. The
+near reading is nonzero: the partner is within D < (t+1)v, and a leak through y hits y's far run.
+So MoveLF/MoveRF holds, not a tie.
+
+**P5. Optional sharpening.** The true distance to C′'s right end at the end of phase k−1 is
+L − L′ − 2a′ = (S − S′) + G_{2k−2} ≈ 0.767L, not 0.712L. With it the (C_k) margin rises from
+0.088 to ≈ 0.143, and (C) no longer binds.
+
+Confirmed by the reviewer: the (B_k) margin 0.06L, ω ≈ 0.34 for the offset recursion as defined,
+the distance S′ + g′ = 0.268L, the (C_k) margin 0.088 with R⁺ = S − S′, and no lag.
+
+## 11. Does the multi-scale argument need XB with κ = O(1)? (answer to the coordinator, corrected)
+
+**No, but the tolerated lateness is sub-quadratic: ℓ(W) = O(W^a) with a < 2.** An earlier draft
+of this section said "any fixed degree". That is wrong, because the widths in the Gács hierarchy
+grow with the isolation. Exponential lateness fails, and so does a = 2.
+
+Suppose a weak XB: X-events stop by u − τ ≤ ℓ(W). Erosion from HC fields then has clearing time
+T(W) = O(ℓ(W) + W) (§5, §9: t₀″ = τ + O(ℓ(W)), then the fronts).
+
+**The hierarchy.** A level-k island of width w_k needs isolation r_k ≥ (v + 2)·T(w_k). A
+level-(k+1) island groups level-k islands that lie within r_k of each other, so
+w_{k+1} = Θ(r_k) = Θ(w_k^a) when T(w) = Θ(w^a). Hence w_k ≈ w₀^{a^k}.
+
+**Counting.** A level-k tree has 2^{k−j} nodes of level j, each placed within r_j of its sibling.
+The failure bound is card·Π_j (c r_j)^{2^{k−j}}·p^{2^k}, whose logarithm is
+
+  2^k·[log p + log w₀·Σ_{j≤k} (a/2)^j + O(1)].
+
+- **a < 2:** the sum converges, and the bound is (C(a, w₀)·p)^{2^k}, doubly exponentially small
+  for p < p₀(a, v).
+- **a = 2:** the sum is k·log w₀, so the bound is (C p w₀^k)^{2^k}. At the needed level
+  K′ = Θ(log l) this requires p ≤ l^{−c}, which is not a fixed rate. **This fails.**
+- **a > 2:** worse still.
+
+**Times for a < 2.** The needed level is K′ = log₂(Θ(l)), where 2^{K′} beats the window size
+4.70^{l/2}·poly. Then w_{K′} = w₀^{a^{K′}} = exp(O(l^{log₂ a})), which is sub-exponential in l
+since log₂ a < 1. So the background clearing time exp(O(l^{log₂ a})) is ≪ 4.70^{l/2} for large l.
+The zone and coarsening adapt, and **the exponent is unchanged:** any κ < 1.1165, e.g. 21/20.
+
+**Exponential lateness** ℓ(W) = exp(cW/v) is not tolerated: the hierarchy collapses already at the
+second level.
+
+**What (E1) alone gives.** Chains have ≤ W + v links. By the link inequality the lateness can grow
+by (v+1)/(v−1) per link, so ℓ(W) = exp(O(W/v)). **Not enough.**
+
+**What would suffice:**
+- **(E1) + (LD)**, where (LD) is "u − u′ ≤ C·W/(v−1) for consecutive links", gives
+  ℓ(W) = O(W²/v): a = 2, **borderline, not enough**.
+- **(E1′) + (LD)**, where (E1′) bounds the first-link excess by c₁ ≤ C·W^{1−ε} (or by O(v)), gives
+  a = 2 − ε (or a = 1). **Enough.**
+- On the HC lock example, c₁ ≈ 10 with W = 13 and v = 4, so the data cannot distinguish
+  O(v) from O(W). A scaling test of c₁ against W at fixed v would settle which bound to aim for.
+- **XB(κ = O(1))** gives a = 1 and is of course enough.
