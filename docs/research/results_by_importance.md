@@ -169,8 +169,11 @@ and none of this has been refereed.
    `docs/paper-gaps/bh11_energy_barrier_lemma2.tex`. `RGDecoder.Cubic.cubic_barrier_theta`: for
    `L = 2^n`, `n ≥ 7`, the X-type barrier lies between `log₂₀ L − 1` and `12n + 4`, so it is
    `Θ(log L)` with explicit constants on both sides (the upper bound is the source's fractal
-   operator, with a cruder count than its `4n + 4` and a new parity proof of nontriviality). Not
-   done: the source's Theorems 2 and 3; the upper bound when `L` is not a power of 2.
+   operator, with a cruder count than its `4n + 4` and a new parity proof of nontriviality).
+   `RGDecoder.Cubic.cubic_barrier_isolated_log`: the source's Theorem 2 for a single defect: making
+   one defect with no other defect within `R` costs more than `log₂₀ R − 2` defects on the way
+   (`1000 ≤ R ≤ L`). Not done: Theorem 2 for general charged clusters, Theorem 3; the upper bound
+   when `L` is not a power of 2.
    Not proved: the exact exponent; the source assumes `Lt ≤ L/2`, here
    `3 Lt ≤ L`; windowed decoding for longer memories; noise is per space-time site.
 
