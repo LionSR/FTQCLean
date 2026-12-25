@@ -1331,12 +1331,12 @@ and none of this has been refereed.
   referee), so with the Li–Xing reduction (`QCode.hamming_bound_of_lloyd`, in Lean) and Rains's
   length bound (quant-ph/9611001, Thm 15: `n ≥ 6t − 1` for every `((n, K > 1, 2t+1))`) it gives Zhang–Chen's
   Theorem 1 without their supplement S2–S8 (the exact intersection count, the length monotonicity,
-  the node–edge charging and the certificates P1–P4). Lean, in progress: for `n ≥ 6t − 1` the
-  bound is proved for every `t ≥ 60` (`QCode.hamming_bound_of_sixty_le`, Quantum/Code/QHBLarge,
-  with QHBStage2, QHBStep1, QHBParity, QHBStage4: a purely rational route, the step
-  `E(s+2) ≤ κE(s)` checked on 40 intervals by `norm_num`) and for `t ≤ 3`; `4 ≤ t ≤ 59` is a
-  finite check under way; Rains's length bound is in Lean for `t ≤ 9` and being formalized for
-  every `t` (the change of variables for power series, `PowerSeries.coeff_eq_coeff_subst`,
+  the node–edge charging and the certificates P1–P4). **Lean: for every `t ≥ 1` and every
+  `n ≥ 6t − 1`, every qubit code, degenerate or not** (`QCode.hamming_bound_of_six_mul_sub_one_le'`,
+  Quantum/Code/QHBAll, about 2300 lines: QHBStage2, QHBStep1, the bases, QHBParity and QHBStage4
+  for `t ≥ 60` by a purely rational route with the step `E(s+2) ≤ κE(s)` checked on 40 intervals
+  by `norm_num`, QHBStage5 for `2 ≤ t ≤ 59` by exact kernel checks); with Rains's length bound,
+  in Lean for `t ≤ 9`, this gives every `n` for `t ≤ 9`; Rains for every `t` is being formalized (the change of variables for power series, `PowerSeries.coeff_eq_coeff_subst`,
   ForMathlib/PowerSeries, is done). For qudits (`qhb_qudit.md`): the route works for `q ≥ 5`
   with the quantum Singleton bound in place of Rains, is thin for `q = 4` and fails for `q = 3`
   at `t = 25` without a better length bound; Zhang–Chen (2606.22538) and Grishin–Zabokritskiy
