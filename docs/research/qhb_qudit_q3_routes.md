@@ -315,3 +315,50 @@ or `2`.
 
 **Small `t`.** Zhang–Chen treat `t = 1` separately: `n ≥ 6`,
 `(8n − 17)² − 2(8n + 1) > 0` (SM, after (S159)).
+
+## Bridge interval survey: go
+
+Scripts: `qhb/qutrit_bridge/survey_tail.py`, `survey_all.py` (log `survey_all.log`),
+`survey_core.py`. Zhang–Chen's filter (`A = 0`). The tail check is exact rational arithmetic
+with only **provable** ingredients:
+- the exact coefficients `a_d(s)` of `9⁻ⁿΓ_s = ∑ a_d C_{s+d}`;
+- the termwise ratio bounds `I_{k−1}/I_k ≥ ℓ_k = 7(t − r_k)²/(k(r_k + 1))`;
+- the geometric tail bound `C_{s+2}/I_{s+1} ≤ (1/ℓ_{s+2})/(1 − 1/ℓ_{s+2})`;
+- the sign structure, checked at each point: every increment coefficient except `k₋₂` is `≥ 0`.
+
+**Thresholds.**
+- `s_F(t, n)` is the least `s` such that the provable tail inequality holds for every
+  `s ≤ s' ≤ 2t + 2`. This includes `s' = 2t + 1, 2t + 2`, where it reads `Γ ≤ 0`.
+- `s_L3(t, n)` is the largest `s` at which Lemma 3's corner hypothesis
+  `(B − 2)H^B_{t−1} ≥ 2(t − 1)(2c + B)`, `H^B_t > 0` holds, for some `B ∈ {5, 6, 7, 8}`. It is
+  then valid for every smaller `s`.
+
+**Result: the split works whenever `s_F ≤ s_L3`.**
+
+| `t` range | `n` | failures | worst `s_L3 − s_F` |
+|---|---|---|---|
+| 21–120 | every `n` in the bridge | 3: `(t, n) = (25, 106), (33, 140), (38, 161)`, each by one | `−1` |
+| 121–400 | every `n` | 0 | `0` (`t = 127`, `n = 538`) |
+| 401–5000, step 37 | `lo`, `lo + 1`, mid, `hi` | 0 | `0.0102t` (`t = 586`) |
+| samples `t = 300`–`2000` | `lo`/mid/`hi` | 0 | `0.0115t` / `0.083t` / `0.15t` |
+
+So the gap is about `0.0115t` at the lower end of the bridge, stable as `t` grows, and larger
+for larger `n/t`. The thin band is the lower end, `ν ≈ 4.236`. For `t ≲ 200` the integer gap is
+`0`–`2` steps, so a certificate should check `t ≤ T₀ ≈ 200`–`400` pointwise. That is cheap: the
+tail check involves no binomials, only `a_d(s)`, the `ℓ_k`, and the polynomial Lemma 3 condition.
+For `t > T₀` it should use cells in `(ν, σ = s/t, 1/t)`, with `σ`-width well below the gap
+`0.01`.
+
+**Core** (`survey_core.py`). Bound `L(s) ≥ L(1)∏ fac6(σ)` with the `β = 3` factor, and
+`V · ∑_{a_d>0} a_d B(s+d) ≤ h(s) L(1)² Λ(s)²`. The maximum over `5 ≤ s ≤ s_F` is `0.862` at
+`t = 100` and `0.897` at `t = 320`, both at `s = 5`. It decreases fast in `s`, to `10⁻¹⁹` and
+`10⁻⁵⁶` near the split. So the chain lower bound on `L` costs nothing that matters. `s ≤ 4` needs
+the exact small-`s` expansions (exact ratio `≤ 0.66`). The `s = 5` value creeps up with `t`
+(`0.86 → 0.90`). Its limit, about `0.91` by extrapolation, must be checked in the certificate;
+otherwise include `s = 5, 6` among the exact small `s`.
+
+**Verdict: GO for the bridge.** The provable tail bound meets the Lemma 3 range at every `t` from
+121 to 400 and every `n`, and at sampled `t` up to 5000. The integer gap is `≥ 0`, and the
+continuous gap is about `0.01t`. Small `t` (`≤ 120`) has three off-by-one points and belongs in
+the pointwise region anyway. Remaining risk: a `t`-uniform cell certificate must resolve
+`σ`-cells of width well below `0.01` near the split; this is a matter of size, not of truth.
