@@ -997,16 +997,7 @@ theorem pauliDepolarize_singleton (q : ι) (ρ : Matrix (ι → F2) (ι → F2) 
   refine congrArg ((4 : ℂ)⁻¹ • ·) ?_
   let e : F2 × F2 ≃
       ({i // i ∈ ({q} : Finset ι)} → F2) × ({i // i ∈ ({q} : Finset ι)} → F2) :=
-    { toFun := fun p => (fun _ => p.1, fun _ => p.2)
-      invFun := fun p => (p.1 ⟨q, Finset.mem_singleton_self q⟩,
-        p.2 ⟨q, Finset.mem_singleton_self q⟩)
-      left_inv := fun _ => rfl
-      right_inv := fun p => by
-        apply Prod.ext <;> funext ⟨i, hi⟩
-        · have hiq : i = q := Finset.mem_singleton.1 hi
-          subst hiq; rfl
-        · have hiq : i = q := Finset.mem_singleton.1 hi
-          subst hiq; rfl }
+    (Equiv.funUnique _ F2).symm.prodCongr (Equiv.funUnique _ F2).symm
   have hsum2 : ∀ f : F2 → Matrix (ι → F2) (ι → F2) ℂ, ∑ a : F2, f a = f 0 + f 1 :=
     fun f => Fin.sum_univ_two f
   rw [← Equiv.sum_comp (e.trans (sympSupportedEquiv {q}).symm), Fintype.sum_prod_type]
