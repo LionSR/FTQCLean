@@ -181,3 +181,101 @@ No fatal error found. The main gap is the locality of the bad events in §5, and
   gain. It is plausible, but it is a sketch, and possibly known from Gray. Not refereed.
 * The quotes from Drechsler–Oreg–Aharonov (2610.05589) and Pastawski–Clemente–Cirac (1010.2901)
   were not re-fetched.
+
+## Addendum: §3.1–3.3, §3.2 and §9 (version 40be91e3)
+
+| part | verdict |
+|---|---|
+| §3.1 generator, reduction to classical chains, `M_δ = 1 + δG + O(δ²)` | **no error found** |
+| §3.2 thinning (state-dependent rates, syndrome-dependent small jumps) | **gap (plausible, to be written)** |
+| §3.3 comparison with PCC and DOA | **fixable**: citation and attribution errors (below) |
+| §9 cooperative branching, `c r ≤ p_c(r) ≤ r/(1+r)` | **no error found**; it inherits the §5 locality gap; novelty open |
+
+### §3.1
+
+* **Reduction to classical chains.** A Pauli `A` on a code state, also one entangled with a
+  reference, gives an eigenvector of every check. So `D[Z_f P_f]` maps `AρA†` to
+  `[s(A)]·((Z_f A)ρ(Z_f A)† − AρA†)`, since the anticommutator term is `{P_f, AρA†}/2`. The noise
+  terms map `AρA†` to `(A_f A)ρ(A_f A)† − AρA†`.
+* So the ansatz `Σ_A P_t(A) AρA†` solves the master equation with `P_t` a Markov chain, and the
+  solution is unique.
+* **Each sector is a Markov chain.** The `Z`-part rates do not depend on the `X` part, so the `Z`
+  part is itself Markov (lumpable). Its noise rate is `γ_Z + γ_Y`. Correct.
+* **The small-step limit.** On the finite state space,
+  `M_δ = 1 + δG + O(δ²) ⇒ M_δ^{⌊t/δ⌋} → e^{tG}`. The fixed decoder makes the failure set
+  independent of `δ`, and `p = δ(γ_Z+γ_Y) ≤ γδ` gives `γ ≤ p₀`. Correct.
+* The added stabilizer Hamiltonian commutes with every `AρA†`. The union bound over the two sectors
+  needs no independence. Correct.
+
+### §3.2
+
+The idea is right. The proof uses only two things: an "alone" ring acts for certain, and the
+actions are dominated by independent rings. It is not yet written:
+
+* **State-dependent rates `κ_f ∈ [1, κ]`.** Lemma C must use the rate-1 clock's "alone" event,
+  with probability `≥ q(1−κq)^{O(D)}` per step, for `q ≤ 1/(2κ)`. Lemma D must use all rings,
+  with rate `≤ κ`.
+  * A lower rate `κ_min < 1`, for example missed corrections, needs a rescaling of time. Say so.
+* **Syndrome-dependent jumps `A_f f(s)`.**
+  * Accepted rings are a subset of independent rings, so "no ring near" covers the good cubes.
+  * The jump term is diagonal on Pauli mixtures with weight `|f(s)|²`. This needs
+    `|f(s)|² ≤ γ₀` pointwise; that is the acceptance probability.
+* **Outside DOA's class.** Jumps whose syndrome function mixes the sectors violate DOA's rate
+  condition (Def. 2.22, eq. (33)), and the per-sector chains are no longer Markov. The proof does
+  not need DOA, but the joint domination should be written out, as the author says.
+
+### §3.3 (PCC v2, DOA v1 fetched; quotes verified by fetch)
+
+* **PCC (arXiv:1010.2901v2).**
+  * Eq. (2): `ℒ_dep(ρ) = Σ_n (𝟙_n/2 ⊗ tr_n ρ − ρ) = Σ_n ¼ Σ_{A=X,Y,Z} (A_nρA_n − ρ)`. So
+    `γ_X = γ_Y = γ_Z = Γ_ε/4` and `γ = Γ_ε/2`. ✓
+  * Eqs. (36)–(38) are as stated: `Γ ℒ_4DToom + Γ_ε ℒ_dep`, with `L^Z = Z P^X` and `L^X = X P^Z`.
+  * **Fix the citation:** the rule is in Appendix **IX.4** ("4D Quantum Toom's rule"), not
+    "Appendix D".
+  * **Fix the labelling:** PCC's edge stabilizer (eq. 29) is `Z`-type, and their rule is "XX
+    'flip' a qubit if both its neighboring lower side ZZ edge stabilizers are not satisfied". So in
+    PCC, edge checks detect `X` errors. The note's convention ("Edge checks see `Z` errors") is the
+    opposite. This is harmless, since `X ↔ Z` is a relabelling, but the table should say so.
+  * PCC itself gives two critical values, 0.004 (§IV, IX.7) and 7.5% (Fig. 4, IX.8). Not our
+    concern.
+  * PCC read out with "a sweep through the lattice" (IX.5, IX.8). The note's "different decoder"
+    is correct.
+* **DOA (arXiv:2610.05589v1).**
+  * **Fix the citation:** "Proving memory in the asynchronous setting for this model is an open
+    problem (see Section 1.8)" is in **§1.5.3**, not §1.4.1. §1.8 has "whether autonomous quantum
+    memories in the time-independent asynchronous setting, namely, without any periodicity, exist"
+    and "no fully autonomous quantum memory, i.e., one that uses a time-independent local TI
+    Lindbladian, is rigorously proven to exist (beyond the thermal equilibrium setting)". Both are
+    verified.
+  * **Fix the attribution:** Def. 2.23 is **`R`-locality only**. Time-independence and translation
+    invariance are not part of Defs. 2.22–2.25. They are the "fully autonomous" wording of §1.3.1
+    and §1.8. The table should cite them so.
+  * Def. 2.24 requires single-qubit jumps `Z_i f` with `f ∈ A_X`, and `X_i f` with `f ∈ A_Z`. The
+    note's `Z_f P_f`, with `P_f` built from the checks that see `Z` errors, fits. So does `X_f Q_f`.
+    `H = 0` in Def. 2.24; the noise is the separate Def. 2.25 (eq. (36), `η = max γ`, `γ ≤ 2η`).
+    The note's "correction plus noise" is DOA's "motivating example", not literally Def. 2.24.
+  * Def. 2.20: `ε_mem`-memory on `I = [0,t]` with `inf F_min ≥ 1 − ε`. This matches.
+  * Def. 6.2 could not be fetched (§6 is beyond the readable HTML), so "the same rule up to
+    orientation" is unverified.
+* **The conclusion.** DOA's proven results are synchronous (Ahn's PCA) and Floquet. They state that
+  the time-independent case is open. If §§4–6 stand, with the §5 gap fixed, the note's theorem does
+  answer DOA's §1.8 question for this model and Pauli noise. The other two questions remain open,
+  as the note says.
+
+### §9
+
+* **Upper bound.** A one at `(x,t)` has a predecessor one at `x`, under either map, or at
+  `x + (1,0)` when `φ_coop` acts. The expected number of such backward paths is
+  `((1−p)(1+r))^n → 0` for `p > r/(1+r)`. Correct, and elementary.
+* **Lower bound.**
+  * Without noise, a zero at `x` stays a zero backwards under both maps: `φ_coop` outputs 0 only if
+    `x(0) = 0`. So `−x₁` and `−x₂` have zero loss.
+  * At the last `φ_coop` step, a neighbour `x+(1,0)` or `x+(0,1)` was 0, so the height gains 1.
+    The sites are distinct, so the waiting times are independent and geometric with parameter `r`.
+  * With squares of side `⌊g/4⌋`, the gain is `≥ g/s − 2 ≥ 2`, and the displacement is `≤ 6`.
+  * This is the same structure as §§4–5, with the same correctness. It also has **the same locality
+    gap**: define "slow" through the `2^g` fixed courses and their clock events, not through the
+    dynamic trace.
+* **What it proves.** `p_c(r) = Θ(r)`, which improves STT's `p ≤ c r²` (Theorem 5(ii)) to
+  `p ≤ c r`. It does not prove `p_c(r) ∼ cr`, and the note says so.
+* **Novelty is open.** STT point to Gray's methods; Gray (1999) was not read.
