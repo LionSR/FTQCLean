@@ -366,12 +366,13 @@ open scoped Classical in
 /-- **Gottesman's constant-overhead theorem for the outcome law of adaptive Clifford + `T`
 circuits** (Gottesman `1310.2984v3`, Main Theorem, Sections 3–7). The setting is that of
 `constant_overhead_word_output`, with ancillas for the code of the active blocks. For every fault
-path `Φ` and every choice `e` of the Pauli errors let `run Φ e` be a computation with this noise,
-whose gate in step `t` is one of the `a` words `G (t, i)`. The index `i`, and the readout, may
-depend on the earlier outcomes. If the ideal computation has the outcome law `l` on every record
-that the noise can cause (`AdaptiveRun.HasIdealLaw`), then the outcome law of the noisy computation,
-summed over all records and averaged over the noise, differs from `l` by at most `2 ε` in the sum of
-the absolute values, that is by at most `ε` in total variation distance.
+path `Φ` and every strategy `e` of the adversary (`Strategy`: the Pauli errors may depend on the
+earlier outcomes of the computation) let `run Φ e` be a computation with this noise, whose gate in
+step `t` is one of the `a` words `G (t, i)`. The index `i`, and the readout, may depend on the
+earlier outcomes. If the ideal computation has the outcome law `l` on every record that the noise
+can cause (`AdaptiveRun.HasIdealLaw`), then the outcome law of the noisy computation, summed over
+all records and averaged over the noise, differs from `l` by at most `2 ε` in the sum of the
+absolute values, that is by at most `ε` in total variation distance.
 
 The restrictions are those of `constant_overhead_word_output`, except the last one. The hypothesis
 `HasIdealLaw` says that the gates correct the logical Pauli operators of the Bell outcomes.
@@ -414,13 +415,13 @@ theorem constant_overhead_word_law {C : ∀ m, CSSCode (F.Q m)}
             IsLocalStochastic μ (fun _ => p) →
           ∀ {adv : Finset (X ⊕ Σ x, (((wordConsumer (facWord V P x).get).distilled
               (Fac.depth k)).tower k).C.L) →
-              (RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
-                (F.Cb m) S D → Pauli2) → ℝ},
+              Strategy (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m) (F.Cb m)
+                act S D → ℝ},
             (∀ Φ e, 0 ≤ adv Φ e) → (∀ Φ, ∑ e, adv Φ e = 1) →
           ∀ {O : Type} [Fintype O] [DecidableEq O]
             (run : ∀ Φ e, AdaptiveRun (F.Pp m) τp (F.Pb m) τb (C m) decP decB act
-              (regRealize (Consumer.errPlaces (fun x => wordConsumer (facWord V P x).get)
-                (fun _ => Fac.depth k) k d (facPlace act pt) Φ) e) O),
+              (fun r => regRealize (Consumer.errPlaces (fun x => wordConsumer (facWord V P x).get)
+                (fun _ => Fac.depth k) k d (facPlace act pt) Φ) (e.val r)) O),
             (∀ Φ e r (t : Fin D), ∃ i, ((run Φ e).steps r t).U = wordMat (G (t, i))) →
           ∀ Ψ₀ ∈ (blockCSS (Fin ((F.spacetimeFamily 0).numBlocks m W)) (C m)).toStabCode.codeSpace,
             sqNorm Ψ₀ = 1 →
@@ -437,11 +438,11 @@ theorem constant_overhead_word_law {C : ∀ m, CSSCode (F.Q m)}
     (fun t => (blockCSS {b // act t b} (C m)).toStabCode) G hG pt hpt P hP
   refine ⟨V, hV, hs, hsP, fun {X} _ _ d hd μ hw adv ha0 ha1 O _ _ run hrun Ψ₀ hΨ₀ h1 l hl hl1
     hid => ?_⟩
-  have h := h d hd hw ha0 ha1
-  exact AdaptiveRun.sum_abs_mean_law_le hτ hw.nonneg hw.sum_eq_one ha0 ha1 run (fun Φ e r t => by
-    obtain ⟨i, hi⟩ := hrun Φ e r t
-    rw [hi]
-    exact wordMat_mem _) hΨ₀ h1 hl hl1 hid h
+  exact AdaptiveRun.sum_abs_mean_strategy_le hτ hw.nonneg hw.sum_eq_one
+    (fun κ h0 h1 => h d hd hw (adv := κ) h0 h1) ha0 ha1 run (fun Φ e r t => by
+      obtain ⟨i, hi⟩ := hrun Φ e r t
+      rw [hi]
+      exact wordMat_mem _) hΨ₀ h1 hl hl1 hid
 
 end Word
 

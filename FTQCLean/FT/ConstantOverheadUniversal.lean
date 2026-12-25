@@ -113,8 +113,10 @@ theorem exists_controller (C : CSSCode Q) {k n : ℕ} (hk : k ≤ C.toStabCode.n
               (frame : Record β Q Cp Cb (actOf s L) (2 * (N + 1)) → Symp (β × Q) F2),
               (∀ (t : ℕ) r r', (∀ i : Fin (2 * (N + 1)), i.val < t → r i = r' i) →
                 ctrl r t = ctrl r' t) ∧
-              ∀ e : RegLoc β Q Cp Cb S (2 * (N + 1)) → Pauli2,
-                (∃ run : AdaptiveRun Pp τp Pb τb C decP decB (actOf s L) e (Fin n → F2),
+              ∀ e : Record β Q Cp Cb (actOf s L) (2 * (N + 1)) →
+                  RegLoc β Q Cp Cb S (2 * (N + 1)) → Pauli2,
+                (IsCausal e → ∃ run :
+                    AdaptiveRun Pp τp Pb τb C decP decB (actOf s L) e (Fin n → F2),
                   (∀ r (t : Fin (2 * (N + 1))), (run.steps r t).U = wordMat (G t (ctrl r t))) ∧
                   run.read = fun r y => E.out (y + Symp.x (frame r))) ∧
                 ∀ run : AdaptiveRun Pp τp Pb τb C decP decB (actOf s L) e (Fin n → F2),
@@ -148,12 +150,12 @@ theorem exists_controller (C : CSSCode Q) {k n : ℕ} (hk : k ≤ C.toStabCode.n
   have hodd : ∀ j, ¬ (2 * j + 1) % 2 = 0 := fun j => by omega
   have hhalf : ∀ j, (2 * j + 1) / 2 = j := fun j => by omega
   refine ⟨fun r t => if t % 2 = 0 then 0 else ctrl r (t / 2), frame, fun t r r' hr => ?_,
-    fun e => ⟨?_, fun run hr1 => ?_⟩⟩
+    fun e => ⟨fun he => ?_, fun run hr1 => ?_⟩⟩
   · beta_reduce
     split_ifs with h0
     · rfl
     · exact hc _ r r' fun i hi => hr i (by omega)
-  · obtain ⟨run, hr1, hr2⟩ := (h e).1
+  · obtain ⟨run, hr1, hr2⟩ := (h e).1 he
     refine ⟨run, fun r t => ?_, hr2⟩
     obtain ⟨t, ht⟩ := t
     obtain ⟨j, rfl | rfl⟩ : ∃ j, t = 2 * j ∨ t = 2 * j + 1 := ⟨t / 2, by omega⟩
@@ -262,14 +264,20 @@ There is one controller for all noises: the gate of the step `t` is `G (t, ctrl 
 the encoded state of `L`, up to a phase and the Pauli operator `frame r`
 (`AdaptiveRun.HasIdealState`). The result is the readout `E.out` of the outcomes of the final
 measurement, after the corrections by `recDecode` and `frame r`. So the classical computation finds
-only Pauli corrections and the choice of the phase gates. For every noise there are computations
-`run` with this controller, and the bound holds for all of them.
+only Pauli corrections and the choice of the phase gates.
+
+The faulty locations have the law `μ`. At them an adversary chooses the Pauli errors by a strategy
+with the law `adv Φ`, and the errors may depend on the earlier outcomes of the computation
+(`Strategy`, `IsCausal`). For every such noise there are computations `run` with this controller,
+and the bound holds for all of them.
 
 Restrictions:
 
 * The waits that the factories need are not listed as locations, so they have no faults.
   `constant_overhead_universal_timed_law` does not have this restriction.
-* The faults of a factory do not depend on its measurement outcomes.
+* The errors of the factories sit at the places `facPlace` by `CDist.word_out`, which is for faults
+  that do not depend on the measurement outcomes of the factory.
+* The places of the faults do not depend on outcomes.
 * The classical computation has no faults and takes no time. Its size is not bounded.
 * The time that a factory needs is not compared with the length of a step of the computation. The
   bound on the space is for the factories of two steps.
@@ -316,7 +324,8 @@ theorem constant_overhead_universal_law {C : ∀ m, CSSCode (F.Q m)}
               (2 * (W + N + 1)) → Symp (Fin ((F.spacetimeFamily 0).numBlocks m W) × F.Q m) F2),
           (∀ (t : ℕ) r r', (∀ i : Fin (2 * (W + N + 1)), i.val < t → r i = r' i) →
             ctrl r t = ctrl r' t) ∧
-          (∀ e, (∃ run : AdaptiveRun (F.Pp m) τp (F.Pb m) τb (C m) decP decB act e (Fin W → F2),
+          (∀ e, (IsCausal e → ∃ run :
+              AdaptiveRun (F.Pp m) τp (F.Pb m) τb (C m) decP decB act e (Fin W → F2),
             (∀ r (t : Fin (2 * (W + N + 1))), (run.steps r t).U = wordMat (G (t, ctrl r t))) ∧
               run.read = fun r y => E.out (y + Symp.x (frame r))) ∧
             ∀ run : AdaptiveRun (F.Pp m) τp (F.Pb m) τb (C m) decP decB act e (Fin W → F2),
@@ -330,12 +339,13 @@ theorem constant_overhead_universal_law {C : ∀ m, CSSCode (F.Q m)}
             IsLocalStochastic μ (fun _ => p) →
           ∀ {adv : Finset (X ⊕ Σ x, (((wordConsumer (facWord V E.blockWord x).get).distilled
               (Fac.depth k)).tower k).C.L) →
-              (RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
-                (F.Cb m) S (2 * (W + N + 1)) → Pauli2) → ℝ},
+              Strategy (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m) (F.Cb m)
+                act S (2 * (W + N + 1)) → ℝ},
             (∀ Φ e, 0 ≤ adv Φ e) → (∀ Φ, ∑ e, adv Φ e = 1) →
           ∀ run : ∀ Φ e, AdaptiveRun (F.Pp m) τp (F.Pb m) τb (C m) decP decB act
-              (regRealize (Consumer.errPlaces (fun x => wordConsumer (facWord V E.blockWord x).get)
-                (fun _ => Fac.depth k) k d (facPlace act pt) Φ) e) (Fin W → F2),
+              (fun r => regRealize
+                (Consumer.errPlaces (fun x => wordConsumer (facWord V E.blockWord x).get)
+                (fun _ => Fac.depth k) k d (facPlace act pt) Φ) (e.val r)) (Fin W → F2),
             (∀ Φ e r (t : Fin (2 * (W + N + 1))),
               ((run Φ e).steps r t).U = wordMat (G (t, ctrl r t))) →
             (∀ Φ e, (run Φ e).read = fun r y => E.out (y + Symp.x (frame r))) →

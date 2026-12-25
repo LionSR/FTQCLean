@@ -117,9 +117,10 @@ location for every step in which a qubit waits (`CDist.tight_wordTower`), and th
 these locations. The errors of the factories sit at the places `DistillTower.Consumer.errPlacesW`
 by `CDist.wordTower_out`.
 
-The faults of a factory do not depend on its measurement outcomes, and the classical computation has
-no faults. The active blocks of a step do not depend on the outcomes, and the theorem does not sum
-over the branches. A factory takes at most `facQubits` time steps. -/
+The errors `e` are fixed here. `constant_overhead_waits_law` has errors that depend on earlier
+outcomes. The classical computation has no faults. The active blocks of a step do not depend on the
+outcomes, and the theorem does not sum over the branches. A factory takes at most `facQubits` time
+steps. -/
 theorem constant_overhead_waits_output {C : ∀ m, CSSCode (F.Q m)}
     (hC : ∀ m, IsCodeOf (C m) (F.Pp m) (F.Pb m)) (S κ c a K : ℕ) (ha : 1 ≤ a)
     {α β A ε η p : ℝ} (hα0 : 0 < α) (hα : α * 4 < 1) (hβ : 0 ≤ β) (hA : 0 ≤ A)
@@ -261,7 +262,8 @@ open scoped Classical in
 factories** (Gottesman `1310.2984v3`, Main Theorem, Sections 3–7): `constant_overhead_word_law` with
 the factories of `constant_overhead_waits_output`. If the ideal computation has the outcome law `l`
 on every record that the noise can cause (`AdaptiveRun.HasIdealLaw`), then the outcome law of the
-noisy computation differs from `l` by at most `ε` in total variation distance. -/
+noisy computation differs from `l` by at most `ε` in total variation distance. The adversary chooses
+the Pauli errors from the earlier outcomes of the computation (`Strategy`). -/
 theorem constant_overhead_waits_law {C : ∀ m, CSSCode (F.Q m)}
     (hC : ∀ m, IsCodeOf (C m) (F.Pp m) (F.Pb m)) (S κ c a K : ℕ) (ha : 1 ≤ a)
     {α β A ε η p : ℝ} (hα0 : 0 < α) (hα : α * 4 < 1) (hβ : 0 ≤ β) (hA : 0 ≤ A)
@@ -300,13 +302,13 @@ theorem constant_overhead_waits_law {C : ∀ m, CSSCode (F.Q m)}
           ∀ {μ : Finset (X ⊕ Σ x, (wordTower (facWord V P x).get k k).X.C.L) → ℝ},
             IsLocalStochastic μ (fun _ => p) →
           ∀ {adv : Finset (X ⊕ Σ x, (wordTower (facWord V P x).get k k).X.C.L) →
-              (RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
-                (F.Cb m) S D → Pauli2) → ℝ},
+              Strategy (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m) (F.Cb m)
+                act S D → ℝ},
             (∀ Φ e, 0 ≤ adv Φ e) → (∀ Φ, ∑ e, adv Φ e = 1) →
           ∀ {O : Type} [Fintype O] [DecidableEq O]
             (run : ∀ Φ e, AdaptiveRun (F.Pp m) τp (F.Pb m) τb (C m) decP decB act
-              (regRealize (Consumer.errPlacesW (fun x => wordEnd (facWord V P x).get)
-                (fun _ => Fac.depth k) k d (facPlace act pt) Φ) e) O),
+              (fun r => regRealize (Consumer.errPlacesW (fun x => wordEnd (facWord V P x).get)
+                (fun _ => Fac.depth k) k d (facPlace act pt) Φ) (e.val r)) O),
             (∀ Φ e r (t : Fin D), ∃ i, ((run Φ e).steps r t).U = wordMat (G (t, i))) →
           ∀ Ψ₀ ∈ (blockCSS (Fin ((F.spacetimeFamily 0).numBlocks m W)) (C m)).toStabCode.codeSpace,
             sqNorm Ψ₀ = 1 →
@@ -323,11 +325,11 @@ theorem constant_overhead_waits_law {C : ∀ m, CSSCode (F.Q m)}
     (fun t => (blockCSS {b // act t b} (C m)).toStabCode) G hG pt hpt P hP
   refine ⟨V, hV, hs, hsP, hT, fun {X} _ _ d hd μ hw adv ha0 ha1 O _ _ run hrun Ψ₀ hΨ₀ h1 l hl hl1
     hid => ?_⟩
-  have h := h d hd hw ha0 ha1
-  exact AdaptiveRun.sum_abs_mean_law_le hτ hw.nonneg hw.sum_eq_one ha0 ha1 run (fun Φ e r t => by
-    obtain ⟨i, hi⟩ := hrun Φ e r t
-    rw [hi]
-    exact wordMat_mem _) hΨ₀ h1 hl hl1 hid h
+  exact AdaptiveRun.sum_abs_mean_strategy_le hτ hw.nonneg hw.sum_eq_one
+    (fun κ h0 h1 => h d hd hw (adv := κ) h0 h1) ha0 ha1 run (fun Φ e r t => by
+      obtain ⟨i, hi⟩ := hrun Φ e r t
+      rw [hi]
+      exact wordMat_mem _) hΨ₀ h1 hl hl1 hid
 
 end Word
 

@@ -254,9 +254,15 @@ source, and `u` grows like `W`. So the number of steps is of the order `W ^ 2 + 
 `κ`, `R` and `η`. The bound on the time of a factory is that on its size. A smaller `u` needs a
 better bound on the time.
 
-**The noise.** If all locations have local stochastic noise with a rate `p` below a constant, and an
-adversary that sees the faults chooses the Pauli errors, then the law of the outcomes differs from
-that of `L` by at most `ε` in total variation distance.
+**The noise.** All locations have local stochastic noise with a rate `p` below a constant. An
+adversary that sees the set `Φ` of all faulty locations chooses the Pauli errors, and they may
+depend on the earlier outcomes of the computation. So `adv Φ` is a law on strategies (`Strategy`,
+`IsCausal`). Then the law of the outcomes differs from that of `L` by at most `ε` in total variation
+distance.
+
+A factory enters by the errors of its outputs, at the places `Consumer.errPlacesW`. This is
+justified by `CDist.wordTower_causal`: for Pauli faults that depend on earlier outcomes of the
+factory, the output is on every record the ideal ancilla with a Pauli error at such places.
 
 As in the basic model of the source, the classical computation is free and has no faults. In the
 main computation it also takes no time. Its size is not bounded, so it is not proved that `270 ^ k`
@@ -264,7 +270,10 @@ time units are enough for it in the factories.
 
 Restrictions:
 
-* The faults of a factory are Pauli faults that do not depend on its measurement outcomes.
+* The places of the faults do not depend on outcomes, and the faults are Pauli operators.
+* `CDist.wordTower_causal` is for one factory. The factories run at the same time as the rest of the
+  computation, and the outcomes of all of them enter this theorem only through the law `adv Φ` on
+  the strategies. It is not proved that one circuit with all locations gives such a law.
 * All qubits of a factory count while it runs, and all blocks count from the start. A factory uses
   every ancilla once. -/
 theorem constant_overhead_universal_timed_law {C : ∀ m, CSSCode (F.Q m)}
@@ -313,7 +322,8 @@ theorem constant_overhead_universal_timed_law {C : ∀ m, CSSCode (F.Q m)}
               (numSteps u W N) → Symp (Fin ((F.spacetimeFamily 0).numBlocks m W) × F.Q m) F2),
           (∀ (t : ℕ) r r', (∀ i : Fin (numSteps u W N), i.val < t → r i = r' i) →
             ctrl r t = ctrl r' t) ∧
-          (∀ e, (∃ run : AdaptiveRun (F.Pp m) τp (F.Pb m) τb (C m) decP decB act e (Fin W → F2),
+          (∀ e, (IsCausal e → ∃ run :
+              AdaptiveRun (F.Pp m) τp (F.Pb m) τb (C m) decP decB act e (Fin W → F2),
             (∀ r (t : Fin (numSteps u W N)), (run.steps r t).U = wordMat (G (t, ctrl r t))) ∧
               run.read = fun r y => E.out (y + Symp.x (frame r))) ∧
             ∀ run : AdaptiveRun (F.Pp m) τp (F.Pb m) τb (C m) decP decB act e (Fin W → F2),
@@ -325,12 +335,13 @@ theorem constant_overhead_universal_timed_law {C : ∀ m, CSSCode (F.Q m)}
           ∀ {μ : Finset (X ⊕ Σ x, (wordTower (facWord V E.blockWord x).get k k).X.C.L) → ℝ},
             IsLocalStochastic μ (fun _ => p) →
           ∀ {adv : Finset (X ⊕ Σ x, (wordTower (facWord V E.blockWord x).get k k).X.C.L) →
-              (RegLoc (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m)
-                (F.Cb m) S (numSteps u W N) → Pauli2) → ℝ},
+              Strategy (Fin ((F.spacetimeFamily 0).numBlocks m W)) (F.Q m) (F.Cp m) (F.Cb m)
+                act S (numSteps u W N) → ℝ},
             (∀ Φ e, 0 ≤ adv Φ e) → (∀ Φ, ∑ e, adv Φ e = 1) →
           ∀ run : ∀ Φ e, AdaptiveRun (F.Pp m) τp (F.Pb m) τb (C m) decP decB act
-              (regRealize (Consumer.errPlacesW (fun x => wordEnd (facWord V E.blockWord x).get)
-                (fun _ => Fac.depth k) k d (facPlace act pt) Φ) e) (Fin W → F2),
+              (fun r => regRealize
+                (Consumer.errPlacesW (fun x => wordEnd (facWord V E.blockWord x).get)
+                (fun _ => Fac.depth k) k d (facPlace act pt) Φ) (e.val r)) (Fin W → F2),
             (∀ Φ e r (t : Fin (numSteps u W N)),
               ((run Φ e).steps r t).U = wordMat (G (t, ctrl r t))) →
             (∀ Φ e, (run Φ e).read = fun r y => E.out (y + Symp.x (frame r))) →
