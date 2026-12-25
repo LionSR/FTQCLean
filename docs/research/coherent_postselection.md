@@ -335,7 +335,7 @@ identifies the missing ingredient and one narrower lemma that is provable.
   Terhal–Burkard allow, is also open. It would show the local-bath case fails. It would not
   settle the Markovian case.
 
-## (E) Local baths: the no-threshold construction survives spatial locality (paper)
+## (E) Local baths: unbounded postselection has no threshold even with spatially local baths (paper; scope: unbounded postselection only)
 
 Status: paper only, 2026-12-25. The construction below is a sketch, not in Lean.
 
