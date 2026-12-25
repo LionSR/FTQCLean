@@ -794,7 +794,6 @@ import FTQCLean.FT.HGPSingleShotFamily
 import FTQCLean.FT.SingleShotCSS
 import FTQCLean.FT.HGPSingleShotCSSCircuit
 import FTQCLean.FT.HGPSingleShotOverhead
-import FTQCLean.FT.SingleShotGates
 import FTQCLean.FT.SingleShotBlocks
 import FTQCLean.FT.HGPSingleShotGates
 import FTQCLean.FT.HGPSingleShotGatesCSS

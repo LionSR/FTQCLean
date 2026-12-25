@@ -87,44 +87,6 @@ namespace AncCircuit
 
 open ECCircuit
 
-/-! ### Sub-registers -/
-
-section Restrict
-
-variable {Q Q₁ L W : Type*} [Fintype Q] [DecidableEq Q] [Fintype Q₁] [DecidableEq Q₁]
-  [AddCommMonoid W] [Module ℂ W]
-
-/-- **A sub-circuit on a sub-register.** Pauli faults of a big circuit at the locations of a
-circuit `P` placed on the sub-register `e (Q₁)` restrict to a Pauli branch of `P`, and the
-restricted operators are the matrices of these Pauli operators. -/
-theorem restrict_pauli (P : LocGadget Q₁ L W) {e : Q₁ → Q} (he : Function.Injective e)
-    {Pf : L → Pauli Q} {Φ' : Finset L}
-    (h1 : ∀ l ∈ Φ', (Pf l).support ⊆ (P.supp l).image e) (h2 : ∀ l ∉ Φ', Pf l = 1) :
-    P.IsPauliFault Φ' (fun l => pullP e (Pf l)) ∧
-      (fun l => restrictLin e (Pauli.toMatrix (Pf l))) =
-        fun l => Pauli.toMatrix (pullP e (Pf l)) := by
-  refine ⟨⟨fun l hl j hj => ?_, fun l hl => ?_⟩, funext fun l => restrictLin_toMatrix he ?_⟩
-  · have hq : e j ∈ (Pf l).support := by
-      simpa [GenPauli.mem_support] using hj
-    obtain ⟨j', hj', hjj⟩ := Finset.mem_image.1 (h1 l hl hq)
-    rw [he hjj] at hj'
-    exact hj'
-  · change pullP _ (Pf l) = 1
-    rw [h2 l hl]
-    rfl
-  · intro q hq
-    by_cases hl : l ∈ Φ'
-    · by_contra hne
-      have hq' : q ∈ (Pf l).support := by
-        rw [GenPauli.mem_support]
-        tauto
-      obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 (h1 l hl hq')
-      exact hq ⟨j, rfl⟩
-    · rw [h2 l hl]
-      exact ⟨rfl, rfl⟩
-
-end Restrict
-
 /-! ### Sequential composition of circuits from the data block to itself -/
 
 section Seq

@@ -10,7 +10,7 @@ import FTQCLean.FT.HGPSingleShotGates
 
 Gate teleportation measures some code blocks transversally in the middle of a computation. The
 outcome is decoded classically: the measured bits give the perfect syndrome of the error of the
-block, which is decoded once. In the error-propagation picture of `FTQCLean.FT.SingleShotGates`:
+block, which is decoded once. In the error-propagation picture of `FTQCLean.FT.SingleShotRounds`:
 
 * the measured outcome is wrong (`MeasError`) when the error of the block after `s` rounds,
   corrected by the decoder of one block from its perfect syndrome, ends outside `S`;
@@ -24,8 +24,6 @@ over the rounds, the measurements and the final read-out gives `blocks_memory_ga
 
 ## Main statements
 
-* `SingleShotPerc.sum_not_noFrac_mk_le`: a perfect round on a local stochastic residual fails
-  with probability at most `(|V| / (e Δ_G)) (2 e Δ_G q₀)^t / (1 - 2 e Δ_G q₀)`.
 * `SingleShotBlocks.resetMat`, `SingleShotBlocks.blin_resetMat`: resetting a block is a
   block-linear gate with one nonzero entry per row and column.
 * `SingleShotBlocks.blocks_memory_gates_meas`: a wrong measured outcome or a logical error at the
@@ -35,61 +33,6 @@ over the rounds, the measurements and the final read-out gives `blocks_memory_ga
 -/
 
 open Finset Matrix Relation SingleShot SingleShotPerc
-
-namespace SingleShotPerc
-
-section Final
-
-variable {κ Q ι : Type*} [Fintype κ] [Fintype Q] [DecidableEq κ] [DecidableEq Q]
-variable {HX : Matrix κ Q F2} {G : ι → Finset Q}
-
-/-- **A perfect round on a local stochastic residual fails rarely.** If the support of `v Φ`
-contains a given set `A` with probability at most `ρ^{|A|}` and `ρ ≤ q₀^M`, then `v Φ` has a large
-cluster with a fraction `1/M` of faults with probability at most
-`(|V| / (e Δ_G)) (2 e Δ_G q₀)^t / (1 - 2 e Δ_G q₀)`. -/
-theorem sum_not_noFrac_mk_le [DecidableRel (clusterGraph HX G).Adj] {M t ΔG : ℕ} (hM : 1 ≤ M)
-    (hΔG : ∀ v, ((clusterGraph HX G).neighborFinset v).card ≤ ΔG) (hΔG1 : 1 ≤ ΔG) (ht1 : 1 ≤ t)
-    {Ω : Type*} [Fintype Ω] [DecidableEq Ω] {w : Finset Ω → ℝ} {p : Ω → ℝ}
-    (h : IsLocalStochastic w p) (v : Finset Ω → Q → F2) {ρ q₀ : ℝ} (hρ0 : 0 ≤ ρ)
-    (hρM : ρ ≤ q₀ ^ M) (hq₀0 : 0 ≤ q₀) (hq₀1 : q₀ ≤ 1)
-    (hr₀ : 2 * Real.exp 1 * (ΔG : ℝ) * q₀ < 1)
-    (hv : ∀ A : Finset Q, ∑ Φ with ∀ x ∈ A, v Φ x ≠ 0, w Φ ≤ ρ ^ #A) :
-    ∑ Φ with ¬ NoFrac HX G M t (mk (v Φ) ∅), w Φ ≤
-      (Fintype.card (Q ⊕ κ) : ℝ) / (Real.exp 1 * (ΔG : ℝ)) *
-        (2 * Real.exp 1 * (ΔG : ℝ) * q₀) ^ t / (1 - 2 * Real.exp 1 * (ΔG : ℝ) * q₀) := by
-  classical
-  set fin : Finset Ω → Finset (Q ⊕ κ) := fun Φ => mk (v Φ) ∅
-  have hlaw : IsLocalStochastic (push w fin) (fun _ => q₀ ^ M) := by
-    refine isLocalStochastic_push h fin fun A => ?_
-    rw [prod_const]
-    by_cases hR : A.toRight = ∅
-    · have hA : #A = #A.toLeft := by
-        rw [← card_toLeft_add_card_toRight (u := A), hR, card_empty, add_zero]
-      refine le_trans (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => mem_filter.2 ⟨mem_univ _,
-        fun x hx => ?_⟩) fun _ _ _ => h.nonneg _) ((hv A.toLeft).trans ?_)
-      · have := (mem_filter.1 hΦ).2 (mem_toLeft.1 hx)
-        simpa [fin, mk] using this
-      · rw [← hA]
-        exact pow_le_pow_left₀ hρ0 hρM _
-    · obtain ⟨k, hk⟩ := ne_empty_iff_nonempty.1 hR
-      have : (univ.filter fun Φ => A ⊆ fin Φ) = ∅ := by
-        refine filter_eq_empty_iff.2 fun Φ _ hA => ?_
-        have := hA (mem_toRight.1 hk)
-        simp [fin, mk] at this
-      rw [this, sum_empty]
-      positivity
-  rw [← sum_push_filter w fin fun B => ¬ NoFrac HX G M t B]
-  refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ fun _ _ _ => hlaw.nonneg _)
-    (SimpleGraph.prob_exists_fracFaulty_connected_le (clusterGraph HX G) (M := M)
-      hM hΔG hΔG1 ht1 hlaw (pow_nonneg hq₀0 _) hq₀0 hq₀1 le_rfl hr₀)
-  intro B hB
-  simp only [mem_filter, mem_univ, true_and, NoFrac, not_forall, not_lt] at hB ⊢
-  obtain ⟨C, h1, h2, h3⟩ := hB
-  exact ⟨C, h1, h2, h3⟩
-
-end Final
-
-end SingleShotPerc
 
 namespace SingleShotBlocks
 
@@ -203,23 +146,9 @@ theorem blocks_memory_gates_meas [Finite ι] [DecidableRel (clusterGraph HX G).A
   set ρ := 2 * Real.exp 1 * q / (1 - 2 * Real.exp 1 * (ΔG : ℝ) * q) with hρdef
   have hr0 : 0 ≤ 2 * Real.exp 1 * (ΔG : ℝ) * q := by positivity
   have hρ0 : 0 ≤ ρ := div_nonneg (by positivity) (by linarith)
-  have hqM1 : q₀ ^ M ≤ 1 := pow_le_one₀ hq₀0 hq₀1
-  have haσ0 : 0 ≤ (a : ℝ) * σ := by positivity
-  have haσM : (a : ℝ) * σ ≤ q₀ ^ M := by
-    have hs : Real.sqrt ((a : ℝ) * σ) ≤ q₀ ^ M :=
-      le_trans (le_add_of_nonneg_right (Real.sqrt_nonneg _)) hρQ
-    calc (a : ℝ) * σ = Real.sqrt ((a : ℝ) * σ) * Real.sqrt ((a : ℝ) * σ) :=
-          (Real.mul_self_sqrt haσ0).symm
-      _ ≤ Real.sqrt ((a : ℝ) * σ) * 1 :=
-          mul_le_mul_of_nonneg_left (hs.trans hqM1) (Real.sqrt_nonneg _)
-      _ = Real.sqrt ((a : ℝ) * σ) := mul_one _
-      _ ≤ q₀ ^ M := hs
   have hρM : ρ ≤ q₀ ^ M :=
-    calc ρ ≤ σ ^ b := hρσ
-      _ ≤ σ ^ 1 := pow_le_pow_of_le_one hσ0 hσ1 hb1
-      _ = σ := pow_one σ
-      _ ≤ (a : ℝ) * σ := le_mul_of_one_le_left hσ0 (by exact_mod_cast ha1)
-      _ ≤ q₀ ^ M := haσM
+    let h := residual_rate_le ha1 hb1 hσ0 hσ1 hq₀0 hq₀1 hρσ hρQ
+    h.1.trans h.2
   -- The final round and the measurements fail rarely.
   have hfin : ∑ Φ with ¬ NoFrac (bdiag HX) (bgen G) M t (mk (residG rep L T Φ) ∅), w Φ ≤
       failB :=

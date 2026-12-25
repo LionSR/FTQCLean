@@ -369,118 +369,88 @@ theorem fhatI_sft (C : STower.Circuit Out) (ρ : Matrix (C.Q → F2) (C.Q → F2
     fhat (recDistI (sft C) (encIn C ρ) 0) c = fhat (recDistI C ρ 0) (aOf C.prog c) := by
   rw [fourier_recDistI, fourier_recDistI, heisI_sft C ρ c hc]
 
-/-- An admissible character with decoded character `0` vanishes on every ideal record of
-`FT(C)` on an encoded input. -/
-theorem dot_of_supportI (C : STower.Circuit Out) {ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ}
-    (hρ : IsDensity ρ) (c : (sft C).L → Bool) (hc : Adm C.prog c)
-    (ha : aOf C.prog c = fun _ => false) (r : (sft C).L → Bool)
-    (hr : recDistI (sft C) (encIn C ρ) 0 r ≠ 0) : c ⬝ᵥ r = false := by
-  have h1 := fhatI_sft C ρ c hc
-  rw [ha] at h1
-  have h2 : fhat (recDistI C ρ 0) (fun _ => false) = 1 := by
-    rw [← sum_recDistI_eq_one C hρ 0]
-    simp [fhat, chiR]
-  have hρ' := isDensity_encIn C hρ
-  have hsum : ∑ r', recDistI (sft C) (encIn C ρ) 0 r' * (1 - chiR c r') = 0 := by
-    have := sum_recDistI_eq_one (sft C) hρ' 0
-    simp only [mul_sub, mul_one, Finset.sum_sub_distrib]
-    rw [this, ← fhat, h1, h2, sub_self]
-  have hnn : ∀ r', 0 ≤ recDistI (sft C) (encIn C ρ) 0 r' * (1 - chiR c r') := by
-    intro r'
-    refine mul_nonneg (recDistI_nonneg (sft C) hρ'.psd 0 r') ?_
-    rcases chiR_pm c r' with h | h <;> rw [h] <;> norm_num
-  have hz := (Finset.sum_eq_zero_iff_of_nonneg fun r' _ => hnn r').mp hsum r (Finset.mem_univ r)
-  have hchi : chiR c r = 1 := by
-    rcases mul_eq_zero.mp hz with h | h
-    · exact absurd h hr
-    · linarith
-  exact (chiR_eq_one_iff c r).mp hchi
-
-/-- **The ideal records of `FT(C)` on an encoded input are valid.** -/
-theorem good_of_supportI (C : STower.Circuit Out) {ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ}
-    (hρ : IsDensity ρ) (r : (sft C).L → Bool)
-    (hr : recDistI (sft C) (encIn C ρ) 0 r ≠ 0) : GoodRec C.prog r := by
-  have d := dot_of_supportI C hρ
-  refine ⟨fun l => ⟨?_, fun j => ⟨?_, ?_⟩⟩, fun k h => ⟨?_, fun j => ⟨?_, ?_⟩⟩⟩
-  · refine (syn_iff_rows _).mpr fun k => ?_
-    have := d _ (adm_chkG l (syn_rowW k) (par_rowW k)).1 (adm_chkG l (syn_rowW k) (par_rowW k)).2
-      r hr
-    exact (chkG_dot _ _ _).symm.trans this
-  · refine (syn_iff_rows _).mpr fun k => ?_
-    have := d _ (adm_chkGP l j (syn_rowW k)).1 (adm_chkGP l j (syn_rowW k)).2 r hr
-    exact (chkGP_dot _ _ _ _).symm.trans this
-  · rw [par_eq_ones]
-    have := d _ (adm_chkGP l j syn_ones).1 (adm_chkGP l j syn_ones).2 r hr
-    exact (chkGP_dot _ _ _ _).symm.trans this
-  · refine (syn_iff_rows _).mpr fun k' => ?_
-    have := d _ (adm_chkE k h ⟨syn_rowW k', par_rowW k'⟩).1
-      (adm_chkE k h ⟨syn_rowW k', par_rowW k'⟩).2 r hr
-    exact (chkE_dot _ _ _ _).symm.trans this
-  · refine (syn_iff_rows _).mpr fun k' => ?_
-    have := d _ (adm_chkEP k h j (syn_rowW k')).1 (adm_chkEP k h j (syn_rowW k')).2 r hr
-    exact (chkEP_dot _ _ _ _ _).symm.trans this
-  · rw [par_eq_ones]
-    have := d _ (adm_chkEP k h j syn_ones).1 (adm_chkEP k h j syn_ones).2 r hr
-    exact (chkEP_dot _ _ _ _ _).symm.trans this
-
-
 end Ideal
 
 /-! ### The simulation theorem on encoded inputs -/
 
 section Main
 
-variable {Out : Type}
-
-/-- **The decoded ideal records of `FT(C)` on the encoded input have the ideal record
-distribution of `C` on the input.** -/
-theorem pushI_sft (C : STower.Circuit Out) (ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ) :
-    (fun m => ∑ r, if tm C.prog r = m then recDistI (sft C) (encIn C ρ) 0 r else 0) =
-      recDistI C ρ 0 := by
-  refine eq_of_fhat_eq fun a => ?_
-  have e1 : fhat (fun m => ∑ r, if tm C.prog r = m then recDistI (sft C) (encIn C ρ) 0 r
-      else 0) a = fhat (recDistI (sft C) (encIn C ρ) 0) (cOf C.prog a) := by
-    simp only [fhat, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    rw [Finset.sum_eq_single (tm C.prog r)]
-    · simp only [↓reduceIte]
-      congr 1
-      exact chiR_tm a r
-    · intro m _ hm
-      simp [Ne.symm hm]
-    · simp
-  rw [e1, fhatI_sft C ρ _ (adm_cOf a).1, (adm_cOf a).2]
-  exact fhat_maskI C ρ 0 fun x hx hm => by
-    rw [isMeasAt_of_mem C.nodup (l := x.1) (op := x.2) hx, hm, Bool.and_true]
+variable {Out : Type} {C : STower.Circuit Out}
 
 /-- **Trivial faults at the good locations can be removed**, on any input. -/
-theorem exists_confinedI (C : STower.Circuit Out) (ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ)
-    (B : Finset C.L) (G : C.L → Fault)
+theorem recDistI_confine (ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ) (B : Finset C.L)
+    (G : C.L → Fault)
     (hG : ∀ x ∈ C.prog, x.1 ∉ B → ∃ b, G x.1 = gaugeF (C.basis x.1) x.2 b) :
-    ∃ G' : C.L → Fault, (∀ l, l ∉ B → G' l = 0) ∧ recDistI C ρ G' = recDistI C ρ G := by
-  have hx : ∀ l, ∃ op, (l, op) ∈ C.prog := fun l => by
-    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (C.complete l)
-    exact ⟨x.2, hx⟩
-  choose op hop using hx
-  have hop' : ∀ y ∈ C.prog, op y.1 = y.2 := fun y hy =>
-    congrArg Prod.snd (List.inj_on_of_nodup_map C.nodup (hop y.1) hy rfl)
-  have hb : ∀ l, l ∉ B → ∃ b, G l = gaugeF (C.basis l) (op l) b := fun l hl =>
-    hG (l, op l) (hop l) hl
-  choose! b hb using hb
-  refine ⟨fun l => if l ∈ B then G l else 0, fun l hl => by simp [hl], ?_⟩
-  have e : G = fun l => (if l ∈ B then G l else 0) +
-      gaugeF (C.basis l) (op l) (if l ∈ B then false else b l) := by
-    funext l
-    by_cases hl : l ∈ B
-    · simp [hl, gaugeF_false]
-    · simp [hl, ← hb l hl]
-  have h := recDistI_gauge C ρ (fun l => if l ∈ B then G l else 0)
-    (fun l => if l ∈ B then false else b l) op hop'
-  rw [← e] at h
-  exact h.symm
+    recDistI C ρ (fun l => if l ∈ B then G l else 0) = recDistI C ρ G :=
+  confine_eq_of_gauge C.nodup C.complete (recDistI_gauge C ρ) B G hG
+
+variable (C) in
+/-- **An input of `FT(C)` simulating an input of `C`**: on every admissible character, the
+expectation on `ω` of the Heisenberg evolution of the identity through `FT(C)` is the expectation
+on `ρ` of that through `C` with the decoded character. The encoded input `MTower.encIn C ρ` is
+one (`MTower.simIn_encIn`). -/
+def SimIn (ω : Matrix ((sft C).Q → F2) ((sft C).Q → F2) ℂ) (ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ) :
+    Prop :=
+  ∀ c : (sft C).L → Bool, Adm C.prog c →
+    trace (ω * pmatO ((sft C).heis 0 c)) = trace (ρ * pmatO (C.heis 0 (aOf C.prog c)))
+
+variable {ω : Matrix ((sft C).Q → F2) ((sft C).Q → F2) ℂ}
+  {ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ}
+
+variable (C ρ) in
+/-- The encoded input of `FT(C)` simulates the input of `C`. -/
+theorem simIn_encIn : SimIn C (encIn C ρ) ρ := heisI_sft C ρ
+
+/-- The Fourier transform of the ideal records of `FT(C)` at an admissible character is that of `C`
+at the decoded character. -/
+theorem SimIn.fhat_eq (hs : SimIn C ω ρ) (c : (sft C).L → Bool) (hc : Adm C.prog c) :
+    fhat (recDistI (sft C) ω 0) c = fhat (recDistI C ρ 0) (aOf C.prog c) := by
+  rw [fourier_recDistI, fourier_recDistI, hs c hc]
+
+/-- **The ideal records of `FT(C)` are valid.** -/
+theorem SimIn.goodRec (hs : SimIn C ω ρ) (hω : IsDensity ω) (hρ : IsDensity ρ)
+    {r : (sft C).L → Bool} (hr : recDistI (sft C) ω 0 r ≠ 0) : GoodRec C.prog r :=
+  goodRec_of_fhat (recDistI_nonneg (sft C) hω.psd 0) (sum_recDistI_eq_one (sft C) hω 0)
+    (sum_recDistI_eq_one C hρ 0) hs.fhat_eq hr
+
+/-- **The decoded ideal records of `FT(C)` have the ideal record distribution of `C`.** -/
+theorem SimIn.push_eq (hs : SimIn C ω ρ) :
+    (fun m => ∑ r, if tm C.prog r = m then recDistI (sft C) ω 0 r else 0) = recDistI C ρ 0 :=
+  push_eq_of_fhat chiR_tm fun a =>
+    (hs.fhat_eq _ (adm_cOf a).1).trans <| (congrArg _ (adm_cOf a).2).trans <|
+      fhat_maskI C ρ 0 (and_isMeasAt C.nodup a)
 
 variable [DecidableEq Out]
+
+/-- **The simulation theorem for an input of `FT(C)` simulating one of `C`, from given simulated
+faults** (`MTower.bornLawI_sft_of` with the faults of `C` explicit): any faults `G` of `C` trivial
+at the good locations whose Pauli frame has the decoded record of `FT(C)` give, once confined to
+the bad locations, the Born law of `FT(C)`. -/
+theorem bornLawI_sft_of_G (hs : SimIn C ω ρ) (hω : IsDensity ω)
+    (hρ : IsDensity ρ) {Φ : Finset (sft C).L} {F : (sft C).L → Fault} (G : C.L → Fault)
+    (hG : ∀ x ∈ C.prog, x.1 ∉ badX C.nodup Φ → ∃ b, G x.1 = gaugeF (C.basis x.1) x.2 b)
+    (hfr : C.frec G = decRecS C.prog C.had C.ph C.basis false ((sft C).frec F)) :
+    bornLawI C ρ (fun l => if l ∈ badX C.nodup Φ then G l else 0) = bornLawI (sft C) ω F := by
+  have hd := recDistI_confine ρ (badX C.nodup Φ) G hG
+  refine funext fun x => ?_
+  rw [bornLawI_eq, bornLawI_eq, hd, recDistI_shift (sft C) _ F, recDistI_shift C ρ G]
+  refine sum_readout_eq hs.push_eq (fun r h0 => ?_) x
+  have hg := hs.goodRec hω hρ h0
+  refine (sft_readout C _).trans (congrArg C.readout ?_)
+  refine (congrArg _ (add_comm r _)).trans ((decRecS_add C.had C.ph C.basis _ r hg).trans ?_)
+  rw [← hfr, decRecS_good C.nodup _ _ _ hg, add_comm]
+
+/-- **The simulation theorem for an input of `FT(C)` simulating one of `C`** (Lemma 14.5 and
+Theorem 14.6 for the Born rule): with Pauli faults `F` confined to `Φ`, the Born-rule outcome
+distribution of `FT(C)` on `ω` is that of `C` on `ρ` with Pauli faults confined to the bad
+locations of `Φ`. `MTower.bornLawI_sft` is the case of the encoded input. -/
+theorem bornLawI_sft_of (hs : SimIn C ω ρ) (hω : IsDensity ω)
+    (hρ : IsDensity ρ) {Φ : Finset (sft C).L} {F : (sft C).L → Fault}
+    (hF : ∀ s, s ∉ Φ → F s = 0) :
+    ∃ G : C.L → Fault, (∀ l, l ∉ badX C.nodup Φ → G l = 0) ∧
+      bornLawI C ρ G = bornLawI (sft C) ω F := by
+  obtain ⟨G, hG, hfr⟩ := frame_simS C hF
+  exact ⟨_, fun _ hl => ite_eq_right hl, bornLawI_sft_of_G hs hω hρ G hG hfr⟩
 
 /-- **The simulation theorem on encoded inputs** (Lemma 14.5 and Theorem 14.6 for the Born
 rule, any input): with Pauli faults `F` confined to `Φ`, the Born-rule outcome distribution of
@@ -490,53 +460,8 @@ theorem bornLawI_sft (C : STower.Circuit Out) {ρ : Matrix (C.Q → F2) (C.Q →
     (hρ : IsDensity ρ) {Φ : Finset (sft C).L} {F : (sft C).L → Fault}
     (hF : ∀ s, s ∉ Φ → F s = 0) :
     ∃ G : C.L → Fault, (∀ l, l ∉ badX C.nodup Φ → G l = 0) ∧
-      bornLawI C ρ G = bornLawI (sft C) (encIn C ρ) F := by
-  obtain ⟨G, hG, hfr⟩ := frame_simS C hF
-  obtain ⟨G', hG', hd⟩ := exists_confinedI C ρ _ G hG
-  refine ⟨G', hG', funext fun x => ?_⟩
-  rw [bornLawI_eq, bornLawI_eq, hd, recDistI_shift (sft C) _ F, recDistI_shift C ρ G]
-  set φ := (sft C).frec F
-  set R : (C.L → Bool) → Prop := fun m => C.readout (m + C.frec G) = x
-  have step1 : ∑ r, (if (sft C).readout r = x then recDistI (sft C) (encIn C ρ) 0 (r + φ)
-      else 0) = ∑ r', if R (tm C.prog r') then recDistI (sft C) (encIn C ρ) 0 r' else 0 := by
-    refine (Equiv.sum_comp (Equiv.addRight φ) _).symm.trans (Finset.sum_congr rfl fun r' _ => ?_)
-    simp only [Equiv.coe_addRight]
-    rw [add_assoc, bvec_add_self, add_zero]
-    by_cases h0 : recDistI (sft C) (encIn C ρ) 0 r' = 0
-    · simp [h0]
-    · have hg := good_of_supportI C hρ r' h0
-      have hr : (sft C).readout (r' + φ) = C.readout (tm C.prog r' + C.frec G) := by
-        rw [sft_readout, add_comm]
-        refine congrArg C.readout ((decRecS_add C.had C.ph C.basis φ r' hg).trans ?_)
-        rw [← hfr, decRecS_good C.nodup _ _ _ hg, add_comm]
-      simp only [hr, R]
-  have step2 : ∑ r', (if R (tm C.prog r') then recDistI (sft C) (encIn C ρ) 0 r' else 0) =
-      ∑ m, if R m then ∑ r', (if tm C.prog r' = m then recDistI (sft C) (encIn C ρ) 0 r'
-        else 0) else 0 := by
-    have e : ∀ m, (if R m then ∑ r', (if tm C.prog r' = m then
-        recDistI (sft C) (encIn C ρ) 0 r' else 0) else 0) =
-        ∑ r', if tm C.prog r' = m then (if R (tm C.prog r') then
-          recDistI (sft C) (encIn C ρ) 0 r' else 0) else 0 := by
-      intro m
-      split_ifs with hR
-      · refine Finset.sum_congr rfl fun r' _ => ?_
-        split_ifs <;> simp_all
-      · symm
-        refine Finset.sum_eq_zero fun r' _ => ?_
-        split_ifs <;> simp_all
-    simp only [e]
-    rw [Finset.sum_comm]
-    simp
-  have step3 : ∑ m, (if R m then recDistI C ρ 0 m else 0) =
-      ∑ r, if C.readout r = x then recDistI C ρ 0 (r + C.frec G) else 0 := by
-    refine ((Equiv.sum_comp (Equiv.addRight (C.frec G)) _).symm.trans
-      (Finset.sum_congr rfl fun m _ => ?_)).symm
-    simp only [Equiv.coe_addRight, R, add_assoc, bvec_add_self, add_zero]
-  have hp : ∀ m, ∑ r', (if tm C.prog r' = m then recDistI (sft C) (encIn C ρ) 0 r'
-      else 0) = recDistI C ρ 0 m := fun m => congrFun (pushI_sft C ρ) m
-  rw [step1, step2]
-  simp only [hp]
-  exact step3.symm
+      bornLawI C ρ G = bornLawI (sft C) (encIn C ρ) F :=
+  bornLawI_sft_of (simIn_encIn C ρ) (isDensity_encIn C hρ) hρ hF
 
 end Main
 

@@ -519,96 +519,15 @@ theorem inj_simD {wl : C.Q → C.L} (hok : InjOK C R wl) {Φ : Finset (IL C R)}
               (BS5Tower.piHom C.prog C.basis false (fun s => ω (.inr s)) + h)) := by
   obtain ⟨hG, h, hsim⟩ := exists_simD false C (Φ := phiS C R wl Φ) (F := simF C R wl F)
     (simF_eq_zero C R wl hF)
-  refine ⟨hG, h, fun X Z x z hx hz ω => ?_⟩
-  set ω' : BS5Tower.Site C.prog → Bool := fun s => ω (.inr s)
-  set VX := vStar C R encB ω X
-  set VZ := vStar C R (fun e => !encB e) ω Z
-  have hX : EncP false (fun q => if q ∈ R then X (.inl (q, (0, 0))) else false) VX :=
-    encP_vStar C R encB false encX ω X
-  have hZ : EncP (!false) (fun q => if q ∈ R then Z (.inl (q, (0, 0))) else false) VZ :=
-    encP_vStar C R (fun e => !encB e) true encZ ω Z
-  have key := hsim _ _ VX VZ hX hZ ω'
-  have hrec : (fun s => grecord (injC C R) X Z F ω (.inr s)) =
-      grecord (BS5Tower.ftR false C) VX VZ (simF C R wl F) ω' := by
-    have cX := picture_core C R hok encB (BS5Tower.ftBasis C.prog C.basis false)
-      (fun l => (F l).1) ω X
-    have cZ := picture_core C R hok (fun e => !encB e)
-      (fun s => !BS5Tower.ftBasis C.prog C.basis false s) (fun l => (F l).2) ω Z
-    have bX : pBasis C R encB (BS5Tower.ftBasis C.prog C.basis false) = (injC C R).basis := by
-      funext l
-      rcases l with e | s <;> rfl
-    have bZ : pBasis C R (fun e => !encB e) (fun s => !BS5Tower.ftBasis C.prog C.basis false s) =
-        fun l => !(injC C R).basis l := by
-      funext l
-      rcases l with e | s <;> rfl
-    rw [bX] at cX
-    rw [bZ] at cZ
-    funext s
-    have eX := congrFun cX s
-    have eZ := congrFun cZ s
-    change (if (injC C R).basis (.inr s) then
-        (run (fun l => !(injC C R).basis l) (injC C R).prog (fun l => (F l).2) ω ⟨Z, 0⟩).r
-          (.inr s)
-      else (run (injC C R).basis (injC C R).prog (fun l => (F l).1) ω ⟨X, 0⟩).r (.inr s)) =
-      (if (BS5Tower.ftR false C).basis s then
-        (run (fun l => !(BS5Tower.ftR false C).basis l) (BS5Tower.ftR false C).prog
-          (fun l => (simF C R wl F l).2) ω' ⟨VZ, 0⟩).r s
-      else (run (BS5Tower.ftR false C).basis (BS5Tower.ftR false C).prog
-          (fun l => (simF C R wl F l).1) ω' ⟨VX, 0⟩).r s)
-    have hb : (injC C R).basis (.inr s) = (BS5Tower.ftR false C).basis s := rfl
-    rw [hb]
-    split_ifs
-    · exact eZ
-    · exact eX
-  change (BS5Tower.ftR false C).readout (fun s => grecord (injC C R) X Z F ω (.inr s)) = _
-  rw [hrec, key]
-  congr 1
-  refine grecord_fresh C R hok _ _ (fun r hr => ?_) (fun r hr => ?_)
-  · simp [hr, hx r hr]
-  · simp [hr, hz r hr]
+  exact ⟨hG, h, injSim_of_sim C R hok hsim⟩
 
 /-- **Lemma 14.5 and Theorem 14.6 with injection, Born rule, deterministic faults**
 (`BS5Inj.bornLawI_inj` with the faults `simGI`). -/
 theorem bornLawI_injD [DecidableEq Out] {wl : C.Q → C.L} (hok : InjOK C R wl)
     {Φ : Finset (IL C R)} {F : IL C R → Fault} (hF : ∀ s, s ∉ Φ → F s = 0) (ρ) :
     bornLawI (injC C R) (liftM C ρ) F = bornLawI C ρ (simGI C R wl Φ F) := by
-  obtain ⟨-, h, hsim⟩ := inj_simD C R hok hF
-  set G := simGI C R wl Φ F
-  funext out
-  rw [bornLawI_eq_wtr, bornLawI_eq_wtr, liftM_sum]
-  conv_rhs => rw [← sum_ppCoef_smul ρ]
-  congr 1
-  rw [wtr_finsum, wtr_finsum]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  rw [wtr_sum, wtr_sum]
-  refine Finset.sum_congr rfl fun z _ => ?_
-  congr 1
-  rw [liftM_ppoB, wtr_smul, wtr_finsum]
-  have hpt : ∀ w : BQ C.prog → Bool,
-      wtr (injC C R) F (fun r => if (injC C R).readout r = out then 1 else 0)
-        (ppoB (liftB C x) (extZ C z w)) =
-      wtr C G (fun r => if C.readout r = out then 1 else 0) (ppoB x z) := by
-    intro w
-    rw [wtr_ppoB, wtr_ppoB]
-    have e1 := lawOf_eq_avg
-      (fun ω => (injC C R).readout (grecord (injC C R) (liftB C x) (extZ C z w) F ω)) out
-    have e2 := lawOf_eq_avg (fun τ => C.readout (grecord C x z G τ)) out
-    rw [← e1, ← e2]
-    refine congrArg Complex.ofReal ?_
-    have e3 : (fun ω => (injC C R).readout (grecord (injC C R) (liftB C x) (extZ C z w) F ω)) =
-        fun ω => C.readout (grecord C x z G
-          (((BS5Tower.piHom C.prog C.basis false).comp (resH C R)) ω + h)) :=
-      funext fun ω => hsim _ _ x z (fun r _ => by simp [liftB]) (fun r _ => by simp [extZ]) ω
-    rw [e3]
-    have hs : Function.Surjective ((BS5Tower.piHom C.prog C.basis false).comp (resH C R)) := by
-      rw [AddMonoidHom.coe_comp]
-      exact (BS5Tower.piHom_surjective C.basis false).comp (resH_surjective C R)
-    exact congrFun (lawOf_comp_add ((BS5Tower.piHom C.prog C.basis false).comp (resH C R)) hs h
-      fun τ => C.readout (grecord C x z G τ)) out
-  rw [Finset.sum_congr rfl fun w _ => hpt w, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fun, Fintype.card_bool, nsmul_eq_mul]
-  push_cast
-  field_simp
+  obtain ⟨-, _, hsim⟩ := inj_simD C R hok hF
+  exact bornLawI_of_injSim C R hsim ρ
 
 end Circ
 

@@ -110,6 +110,48 @@ theorem isLogical_roZSet_seamCheck (hd : 1 ≤ d) {M : ℕ} (hM : Windows k T m0
   exact isLogical_roZSet (S := chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1)
     (fun o => (chainW_detCond_bot hd hM o).1) b hwin.1 hj1 hE0 hE1 ho
 
+/-- **The timelike lower bound.** Suppose that every logical set `G` of mechanisms at distinct
+locations gives the lower bound `C(|G|, i) aⁱ bⁱ ≤ R` for `|G| / 2 < i ≤ |G|`. The readout errors of
+the seam check of seam `j`, which number `L = m1 + 1 - m0`, give it with `|G| = L`,
+`i = L / 2 + 1`. -/
+theorem choose_le_of_seamCheck (hd : 1 ≤ d) {M : ℕ} (hM : Windows k T m0 m1 M) (j : Fin k)
+    (hj0 : 1 ≤ m0 (j.val + 1)) (hj1 : m1 (j.val + 1) < T) {a b R : ℝ}
+    (h : ∀ {G : Finset (Mech (RQ (chainR d k) d) (rectSched (chainR d k) d).nX
+        (rectSched (chainR d k) d).nZ (rectSched (chainR d k) d).W T)},
+      Set.InjOn (mechLoc (S := rectSched (chainR d k) d) (T := T)) (G : Set _) →
+      (memDemTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1)).IsLogical
+        (F2.indicator G) → ∀ {i : ℕ}, G.card < 2 * i → i ≤ G.card →
+        (G.card.choose i : ℝ) * (a ^ i * b ^ i) ≤ R) :
+    (((m1 (j.val + 1) + 1 - m0 (j.val + 1)).choose
+        ((m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2 + 1) : ℕ) : ℝ) *
+      (a ^ ((m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2 + 1) *
+        b ^ ((m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2 + 1)) ≤ R := by
+  have hwin := (hM (j.val + 1) (by omega) (by omega)).1
+  have hcard := card_roZSet_window (S := chainSched d k T m0 m1) (m0 := m0 (j.val + 1))
+    (seamCheck d k (j.val + 1) (by omega)) hj1.le
+  have h' := h (mechLoc_injOn_roZSet (S := chainSched d k T m0 m1) _ _)
+    (isLogical_roZSet_seamCheck hd hM j hj0 hj1)
+    (i := (m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2 + 1) (by rw [hcard]; omega)
+    (by rw [hcard]; omega)
+  rwa [hcard] at h'
+
+/-- **The spacelike lower bound**: as `choose_le_of_seamCheck`, with the `d` idle errors on the
+first column, `|G| = d` and `i = d / 2 + 1`. -/
+theorem choose_le_of_patchCol (hd : 1 ≤ d) {M : ℕ} (hM : Windows k T m0 m1 M) {a b R : ℝ}
+    (h : ∀ {G : Finset (Mech (RQ (chainR d k) d) (rectSched (chainR d k) d).nX
+        (rectSched (chainR d k) d).nZ (rectSched (chainR d k) d).W T)},
+      Set.InjOn (mechLoc (S := rectSched (chainR d k) d) (T := T)) (G : Set _) →
+      (memDemTM (chainSched d k T m0 m1) (chainE d k T m0 m1) (chainW d k T m0 m1)).IsLogical
+        (F2.indicator G) → ∀ {i : ℕ}, G.card < 2 * i → i ≤ G.card →
+        (G.card.choose i : ℝ) * (a ^ i * b ^ i) ≤ R) :
+    ((d.choose (d / 2 + 1) : ℕ) : ℝ) * (a ^ (d / 2 + 1) * b ^ (d / 2 + 1)) ≤ R := by
+  have hcard : (idleSet (chainSched d k T m0 m1) (patchCol d k)).card = d := by
+    rw [card_idleSet, card_patchCol d k hd]
+  have h' := h (mechLoc_injOn_idleSet (S := chainSched d k T m0 m1) _)
+    (isLogical_idleSet_patchCol hd hM) (i := d / 2 + 1) (by rw [hcard]; omega)
+    (by rw [hcard]; omega)
+  rwa [hcard] at h'
+
 /-- **Lattice surgery needs a merge window of order `d`.** For the chain surgery of `k + 1`
 distance-`d` rotated surface-code patches with merge windows of at least `M ≥ 1` rounds, under
 location-wise depolarizing noise of strength `p ∈ [0, 1]`, let seam `j` be merged in the rounds
@@ -183,25 +225,12 @@ theorem chain_window_lower (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1
     cut_isSub (chainE d k T m0 m1) cut_constAt chainE_detCond _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le (le_min hd hM1) hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
-  refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec => ?_, fun dec => ?_⟩
-  · have h := hup hψ hnorm hw hp0 hp
-    rwa [e] at h
-  · have hwin := (hM (j.val + 1) (by omega) (by omega)).1
-    have hlog := isLogical_roZSet_seamCheck hd hM j hj0 hj1
-    have hcard := card_roZSet_window (S := chainSched d k T m0 m1) (m0 := m0 (j.val + 1))
-      (seamCheck d k (j.val + 1) (by omega)) hj1.le
-    have h := hlow dec (mechLoc_injOn_roZSet (S := chainSched d k T m0 m1) _ _) hlog
-      (k := (m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2 + 1) (by rw [hcard]; omega)
-      (by rw [hcard]; omega) hp0 hp1
-    rw [e, hcard] at h
-    exact h
-  · have hlog := isLogical_idleSet_patchCol hd hM
-    have hcard : (idleSet (chainSched d k T m0 m1) (patchCol d k)).card = d := by
-      rw [card_idleSet, card_patchCol d k hd]
-    have h := hlow dec (mechLoc_injOn_idleSet (S := chainSched d k T m0 m1) _) hlog
-      (k := d / 2 + 1) (by rw [hcard]; omega) (by rw [hcard]; omega) hp0 hp1
-    rw [e, hcard] at h
-    exact h
+  rw [e] at hup hlow
+  exact ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp,
+    fun dec => choose_le_of_seamCheck hd hM j hj0 hj1
+      fun hG hl _ hi hiG => hlow dec hG hl hi hiG hp0 hp1,
+    fun dec => choose_le_of_patchCol hd hM
+      fun hG hl _ hi hiG => hlow dec hG hl hi hiG hp0 hp1⟩
 
 /-- **The spacelike sandwich for chain surgery with arbitrary merge windows.** For the chain
 surgery of `k + 1` distance-`d` rotated surface-code patches with merge windows of at least
@@ -250,16 +279,10 @@ theorem chain_window_spacelike (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd
     cut_isSub (chainE d k T m0 m1) cut_constAt chainE_detCond _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le (le_min hd hM1) hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
-  refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec => ?_⟩
-  · have h := hup hψ hnorm hw hp0 hp
-    rwa [e] at h
-  · have hlog := isLogical_idleSet_patchCol hd hM
-    have hcard : (idleSet (chainSched d k T m0 m1) (patchCol d k)).card = d := by
-      rw [card_idleSet, card_patchCol d k hd]
-    have h := hlow dec (mechLoc_injOn_idleSet (S := chainSched d k T m0 m1) _) hlog
-      (k := d / 2 + 1) (by rw [hcard]; omega) (by rw [hcard]; omega) hp0 hp1
-    rw [e, hcard] at h
-    exact h
+  rw [e] at hup hlow
+  exact ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp,
+    fun dec => choose_le_of_patchCol hd hM
+      fun hG hl _ hi hiG => hlow dec hG hl hi hiG hp0 hp1⟩
 
 /-- **Surface-code memory for any number of rounds.** For the `T`-round memory of the
 distance-`d` rotated surface code under location-wise depolarizing noise of strength `p ∈ [0, 1]`,

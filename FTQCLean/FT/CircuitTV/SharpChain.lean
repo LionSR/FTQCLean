@@ -247,25 +247,12 @@ theorem chain_window_sharp (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 1
     cut_isSub (chainE d k T m0 m1) cut_constAt chainE_detCond _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le (le_min hd hM1) hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
-  refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec => ?_, fun dec => ?_⟩
-  · have h := hup hψ hnorm hw hp0 hp
-    rwa [e] at h
-  · have hwin := (hM (j.val + 1) (by omega) (by omega)).1
-    have hlog := isLogical_roZSet_seamCheck hd hM j hj0 hj1
-    have hcard := card_roZSet_window (S := chainSched d k T m0 m1) (m0 := m0 (j.val + 1))
-      (seamCheck d k (j.val + 1) (by omega)) hj1.le
-    have h := hlow dec (mechLoc_injOn_roZSet (S := chainSched d k T m0 m1) _ _) hlog
-      (k := (m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2 + 1) (by rw [hcard]; omega)
-      (by rw [hcard]; omega) hp0 hp1
-    rw [e, hcard] at h
-    exact h
-  · have hlog := isLogical_idleSet_patchCol hd hM
-    have hcard : (idleSet (chainSched d k T m0 m1) (patchCol d k)).card = d := by
-      rw [card_idleSet, card_patchCol d k hd]
-    have h := hlow dec (mechLoc_injOn_idleSet (S := chainSched d k T m0 m1) _) hlog
-      (k := d / 2 + 1) (by rw [hcard]; omega) (by rw [hcard]; omega) hp0 hp1
-    rw [e, hcard] at h
-    exact h
+  rw [e] at hup hlow
+  exact ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp,
+    fun dec => choose_le_of_seamCheck hd hM j hj0 hj1
+      fun hG hl _ hi hiG => hlow dec hG hl hi hiG hp0 hp1,
+    fun dec => choose_le_of_patchCol hd hM
+      fun hG hl _ hi hiG => hlow dec hG hl hi hiG hp0 hp1⟩
 
 /-- **`X`-type lattice surgery with merge windows, with the sharp exponent.** For the `X`-type chain
 surgery of `k + 1` distance-`d` rotated surface-code patches with merge windows of at least
@@ -340,25 +327,12 @@ theorem chainX_window_sharp (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : ℕ) (hd : 
     cut_isSub (chainE d k T m0 m1) cut_constAt chainE_detCond _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le (le_min hd hM1) hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
-  refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec => ?_, fun dec => ?_⟩
-  · have h := hup hψ hnorm hw hp0 hp
-    rwa [e] at h
-  · have hwin := (hM (j.val + 1) (by omega) (by omega)).1
-    have hlog := isLogical_roZSet_seamCheck hd hM j hj0 hj1
-    have hcard := card_roZSet_window (S := chainSched d k T m0 m1) (m0 := m0 (j.val + 1))
-      (seamCheck d k (j.val + 1) (by omega)) hj1.le
-    have h := hlow dec (mechLoc_injOn_roZSet (S := chainSched d k T m0 m1) _ _) hlog
-      (k := (m1 (j.val + 1) + 1 - m0 (j.val + 1)) / 2 + 1) (by rw [hcard]; omega)
-      (by rw [hcard]; omega) hp0 hp1
-    rw [e, hcard] at h
-    exact h
-  · have hlog := isLogical_idleSet_patchCol hd hM
-    have hcard : (idleSet (chainSched d k T m0 m1) (patchCol d k)).card = d := by
-      rw [card_idleSet, card_patchCol d k hd]
-    have h := hlow dec (mechLoc_injOn_idleSet (S := chainSched d k T m0 m1) _) hlog
-      (k := d / 2 + 1) (by rw [hcard]; omega) (by rw [hcard]; omega) hp0 hp1
-    rw [e, hcard] at h
-    exact h
+  rw [e] at hup hlow
+  exact ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp,
+    fun dec => choose_le_of_seamCheck hd hM j hj0 hj1
+      fun hG hl _ hi hiG => hlow dec hG hl hi hiG hp0 hp1,
+    fun dec => choose_le_of_patchCol hd hM
+      fun hG hl _ hi hiG => hlow dec hG hl hi hiG hp0 hp1⟩
 
 /-- **The sharp spacelike sandwich for chain surgery with arbitrary merge windows.** For the chain
 surgery of `k + 1` distance-`d` rotated surface-code patches with merge windows of at least `M ≥ 1`
@@ -409,16 +383,10 @@ theorem chain_window_spacelike_sharp (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : �
     cut_isSub (chainE d k T m0 m1) cut_constAt chainE_detCond _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le (le_min hd hM1) hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
-  refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec => ?_⟩
-  · have h := hup hψ hnorm hw hp0 hp
-    rwa [e] at h
-  · have hlog := isLogical_idleSet_patchCol hd hM
-    have hcard : (idleSet (chainSched d k T m0 m1) (patchCol d k)).card = d := by
-      rw [card_idleSet, card_patchCol d k hd]
-    have h := hlow dec (mechLoc_injOn_idleSet (S := chainSched d k T m0 m1) _) hlog
-      (k := d / 2 + 1) (by rw [hcard]; omega) (by rw [hcard]; omega) hp0 hp1
-    rw [e, hcard] at h
-    exact h
+  rw [e] at hup hlow
+  exact ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp,
+    fun dec => choose_le_of_patchCol hd hM
+      fun hG hl _ hi hiG => hlow dec hG hl hi hiG hp0 hp1⟩
 
 /-- **The sharp spacelike sandwich for `X`-type chain surgery with arbitrary merge windows.** For
 the `X`-type chain surgery of `k + 1` distance-`d` rotated surface-code patches with merge windows
@@ -468,16 +436,10 @@ theorem chainX_window_spacelike_sharp (d k T : ℕ) (m0 m1 : ℕ → ℕ) (M : �
     cut_isSub (chainE d k T m0 m1) cut_constAt chainE_detCond _
     (fun o => (hW o).1) (fun o => (hW o).2.2) card_sX_le card_sZ_le (le_min hd hM1) hdist
     (DistProblem.isMinWeight_minWeightDecoder _)
-  refine ⟨d₀, fun {ψ} hψ hnorm hp => ?_, fun dec => ?_⟩
-  · have h := hup hψ hnorm hw hp0 hp
-    rwa [e] at h
-  · have hlog := isLogical_idleSet_patchCol hd hM
-    have hcard : (idleSet (chainSched d k T m0 m1) (patchCol d k)).card = d := by
-      rw [card_idleSet, card_patchCol d k hd]
-    have h := hlow dec (mechLoc_injOn_idleSet (S := chainSched d k T m0 m1) _) hlog
-      (k := d / 2 + 1) (by rw [hcard]; omega) (by rw [hcard]; omega) hp0 hp1
-    rw [e, hcard] at h
-    exact h
+  rw [e] at hup hlow
+  exact ⟨d₀, fun hψ hnorm hp => hup hψ hnorm hw hp0 hp,
+    fun dec => choose_le_of_patchCol hd hM
+      fun hG hl _ hi hiG => hlow dec hG hl hi hiG hp0 hp1⟩
 
 /-- **The exact spacelike exponent of chain surgery.** For the chain surgery of `k + 1` distance-`d`
 rotated surface-code patches, `d` odd, with merge windows of at least `M ≥ d` rounds, under

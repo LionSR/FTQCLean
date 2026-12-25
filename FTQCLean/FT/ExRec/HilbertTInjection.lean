@@ -545,7 +545,7 @@ theorem tCircuit_chain {PA : LocGadget ι LA ((ι → F2) → ℂ)} {A : (ι →
     fun l hl => hP1 _ (Finset.mem_toLeft.1 hl)
   have hA2 : ∀ l ∉ ΨA, Pf (Sum.inl l) = 1 :=
     fun l hl => hP2 _ fun h => hl (Finset.mem_toLeft.2 h)
-  obtain ⟨hAf, hAeq⟩ := AncCircuit.restrict_pauli PA (e := fun i : ι => ((1 : Fin 2), i))
+  obtain ⟨hAf, hAeq⟩ := restrict_pauli PA (e := fun i : ι => ((1 : Fin 2), i))
     (fun _ _ h => (Prod.mk.inj h).2) hA1 hA2
   obtain ⟨Pa, cA, hPa, hPaeq⟩ := hPA ΨA _ hAf
   have hanc : ancPrep PA (fun l => Pauli.toMatrix (Pf (Sum.inl l))) =

@@ -112,7 +112,7 @@ variable {Out : Type} {A : FCircuit Out}
 
 theorem frec_zero (D : STower.Circuit Out) : D.frec 0 = 0 := by
   unfold STower.Circuit.frec
-  rw [DLocal.frun_zero_zero]
+  rw [QLocal.frun_zero_zero]
   funext l
   unfold crec
   split_ifs <;> rfl
