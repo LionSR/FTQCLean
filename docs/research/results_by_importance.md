@@ -884,7 +884,12 @@ and none of this has been refereed.
   found by exhaustive search, not in Lean), so the mean decoding time is infinite there and the
   uncapped `LakeRing.exists_log_rpow_le_mean_time` is vacuous for even `N`. This is an artefact of
   the tie rule, not a refutation worth claiming. So at infinite speed the only gap to Conjecture 1
-  is the finite speed. At finite speed `v` (Lake's Definition 3.1 exactly,
+  is the finite speed. Numerically (`docs/research/lake_finite_v_turn.md`, "Route (a)"), a two-copy
+  family `O_{j+1} = O_j 0^{G_j} O_j` with alternating gap ratios `(0.26, 0.08)` has growth exponent
+  `1.116` at infinite speed, its turning gaps sit inside the window that the finite-`v` time
+  induction needs (margin `0.42` at every level `5..11`), and at `v ∈ {3,…,20}` and levels `7..10`
+  its decoding time equals the infinite-speed time exactly; a paper proof is being written, nothing
+  is proved yet. At finite speed `v` (Lake's Definition 3.1 exactly,
   namespace `LakeFin`): `LakeFin.zone_iterate`, an island of width `W` with margins at least
   `W + T + 1` evolves as if alone for `T + 1` steps, provided every anyon of the isolated run
   receives some message; stale messages from outside are covered; `LakeFin.island_clear`: an
