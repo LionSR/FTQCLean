@@ -314,6 +314,12 @@ theorem M_mul_le (t n s : ℕ) (ht : 1 ≤ t) (hn : 6 * t ≤ n + 1) (hs : 1 ≤
 /-- The factor `1 − 4ū_σ = 1 − 4t/(3n − 5σ + 2)` of Corollary 3. -/
 noncomputable def fac (t n σ : ℕ) : ℝ := 1 - 4 * t / (3 * (n : ℝ) - 5 * σ + 2)
 
+/-- `ū_σ = t/(3n − 5σ + 2)`, the bound of Lemma 3 on `u_σ = M(σ)/L_t(σ)`. -/
+noncomputable def ubar (t n σ : ℕ) : ℝ := t / (3 * (n : ℝ) - 5 * σ + 2)
+
+theorem fac_eq (t n σ : ℕ) : fac t n σ = 1 - 4 * ubar t n σ := by
+  rw [fac, ubar, mul_div_assoc]
+
 /-- `Λ(s) = ∏_{σ=1}^{s−1} (1 − 4t/(3n − 5σ + 2))`. -/
 noncomputable def Λ (t n s : ℕ) : ℝ := ∏ σ ∈ Ico 1 s, fac t n σ
 

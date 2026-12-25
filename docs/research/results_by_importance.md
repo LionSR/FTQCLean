@@ -277,6 +277,17 @@ and none of this has been refereed.
    stated in the interaction picture; constants are coarser than the paper's (`16η` for `8η`).
    Paper proof refereed (`referee_postselection_G.md`: no fatal error). Contrast: with a bath of
    unbounded memory, postselection has no threshold (In progress, section (E)).
+   **An instance, so the hypotheses can be met:** `RepetitionInstance.repetition_memory_bound`
+   (FT/Postselection/Repetition*, 1115 lines): the repetition memory of `d = N + 1` qubits under
+   coherent bit-flip noise `I + β_i I + α_i X_i` per qubit and round, each check `Z_jZ_{j+1}`
+   measured by a fresh ancilla and postselected on `+1`, with misreports `m_j Π_odd`, all
+   amplitudes `≤ q`, varying from round to round; for `2(2N+1)q ≤ 1/128` and `D ≤ 1/4` the
+   accepted state from `|0…0⟩` has junk at most `4D` times its no-syndrome norm (`η = ρ = 8(2N+1)q`,
+   `ν = 1`). Junk survives in this model, so the bound is not vacuous. `RepetitionCircuit
+   .repetition_circuit_bound` (312 lines) states it for the circuit: data gates, fresh ancillas,
+   two CNOTs per check, an ancilla fault `(1+c_j)I + m_jX` before readout (the misreport),
+   postselection on `0` (`roundCircuit_eq`). Not covered: phase faults (the code does not detect
+   them), inputs other than `|0…0⟩`, faults between the CNOTs of a check or on the CNOTs.
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
@@ -558,8 +569,21 @@ and none of this has been refereed.
    of probability `sin² g ≈ λ²(1+d)^(-2α)` (the main step, `average_sign`); `α > D/2` is the
    summability of probabilities, the expected stochastic analogue of the AKP condition `α > D`
    for amplitudes. A useful but expected result. Not covered: quasi-static signs (the usual
-   disorder case), typical sign choices (on paper only, through the infidelity), failure for
-   `α < 1` (paper sketch). `traceDistance_corrected_le_of_linked`
+   disorder case), typical sign choices (on paper only, through the infidelity). The converse,
+   `random_sign_no_memory` and `tendsto_eta_zero` (FT/Sweep/RandomSignFailure, 855 lines; paper
+   refereed, `referee_zero_mean_field.md`): for every `λ > 0` and `α < 1`, couplings in the same
+   class (`Z_sZ_s'`, `g = min(λ,1/2)(1+d)^(−α)`) make the sign-averaged state of one data period
+   from `ψ` and from `Z̄ψ` (orthogonal code states, `L ≥ 2`) differ by at most `η_L → 0` in trace
+   distance, so every positive trace-preserving recovery fails for one of them with probability
+   at least `(1 − η_L)/2`. So in `D = 2` the dichotomy is sharp at `2α = D` up to `α = 1`, which is
+   open. Elementary; stated for one data period applied to a code state, not for the full circuit
+   with extraction rounds and records. Audited (`audit_vacuity_2026-12-25.md`, round 5): same
+   noise class as the memory theorem, genuine orthogonal code states for every `L ≥ 2`, nothing
+   hidden in `min(λ,1/2)`, `max α 0`; the convergence `η_L → 0` is very slow near `α = 1` or for
+   small `λ`. The full circuit follows from a witness supported on the data period (then
+   extraction is ideal and the rest is a sign-independent channel); "sharp" means sharp for this
+   circuit and noise class, not for every scheme.
+   `traceDistance_corrected_le_of_linked`
    (FT/LinkedSets): any decoder whose failures need a linked set of `n₀` faults (clusters with
    polynomial gaps) keeps the stochastic exponent `n₀` under arbitrary independent channels; applied
    to the Bravyi–Haah renormalization-group decoder (`RGDecoder.css_channel_le`,
@@ -681,11 +705,24 @@ and none of this has been refereed.
    code (`async_threshold_both`): every face has one clock per sector, all independent; one joint
    error law, independent of the clocks and required to be local stochastic only on each sector
    separately (so `Y` errors are included: depolarizing noise of rate `p_dep` needs
-   `p_dep ≤ (3/2) p₀ q`; audited, `audit_vacuity_2026-12-25.md`, round 3), fails with probability at most `2 M L^4 2^(−⌊L/b⌋)`. On paper (`docs/research/async_toom.md`, refereed, `referee_async_toom.md`:
-   no error left): the limit `q → 0` is a Lindbladian with jumps `X_f Π_f`, `Z_f Π_f` at rate 1 per
-   face and Pauli noise, with no dependence on time or place, so the 4D toric code keeps all six
-   logical qubits for times exponential in `L` in a time-independent local translation-invariant
-   dynamics; also syndrome-dependent and sector-mixing Pauli jumps (§3.2). Pastawski–Clemente–Cirac
+   `p_dep ≤ (3/2) p₀ q`; audited, `audit_vacuity_2026-12-25.md`, round 3), fails with probability at most `2 M L^4 2^(−⌊L/b⌋)`. The limit `q → 0`, in Lean
+   (`SweepRule.Dim.toom_memory`, Async/Lindblad and three more files, 1350 lines): for the
+   Lindbladian with jumps `Z_f P_f`, `X_f Q_f` at rate 1 per face and single-qubit Pauli noise
+   with rates constant in time (`γ_Z + γ_Y ≤ p₀`, `γ_X + γ_Y ≤ p₀` on every face), for every
+   `t > 0` and every state `ρ ⪰ 0` with all checks `+1`, `R(e^{tL}ρ) − cρ ⪰ 0` with
+   `c ≥ 1 − 2⌈t/Δ⌉L⁴2^(−⌊L/b⌋)`, where `R` measures all checks without error and applies a
+   fixed Pauli correction (`e^{tL}ρ` is the unique solution, `solution_eq`). So the 4D toric
+   code keeps all six logical qubits for times exponential in `L` under a time-independent local
+   dynamics. Audited (`audit_vacuity_2026-12-25.md`, round 4): not vacuous (the code space has
+   rank `2^6`, depolarizing rates `p₀/2` qualify), faithful to PCC up to `X ↔ Z` and
+   lower ↔ forward, and `R(σ) ⪰ cρ` gives fidelity at least `c`. Since proved in Lean
+   (Async/CodeSpace): a code state exists (`exists_codeState`), `R` preserves the trace, the
+   generator is a sum over faces (`toomLindbladian_apply`); not in Lean: the code space has
+   dimension `2^6`, `e^{tL}` preserves the trace, translation invariance. PCC's printed eqs. (32), (33), (38) condition a `Z` flip on stabilizers it
+   cannot violate, a typo against their text. Not proved: a reference system, coherent or correlated
+   noise, noisy measurement in `R`, explicit constants. On paper (`docs/research/async_toom.md`,
+   refereed, `referee_async_toom.md`: no error left): also syndrome-dependent and sector-mixing
+   Pauli jumps (§3.2). Pastawski–Clemente–Cirac
    (arXiv:1010.2901) wrote this master equation with numerics only; Drechsler–Oreg–Aharonov
    (arXiv:2610.05589, §1.5.3): "Proving memory in the asynchronous setting for this model is an
    open problem"; their results are synchronous or Floquet. Why Gray's instability of asynchronous
@@ -1251,8 +1288,11 @@ and none of this has been refereed.
   (`constant_depth_overhead.md`, paper only, not refereed). In their model (no mid-circuit
   measurement, fresh qubits, block-wise decoding of each output from `r ≤ log^(2−δ)(1/ε)` qubits),
   simulating a depth-2 Bell-sampling circuit to error `ε` needs depth `≥ c δ log log(1/ε)`, so
-  constant overhead uniform in `ε` fails there; one imported concentration step for shallow
-  quantum circuits (arXiv:2204.03455) is still to be checked. The same holds for classical
+  constant overhead uniform in `ε` fails there. Refereed (`referee_constant_depth.md`): three
+  fixable errors (Le Cam instead of the Hellinger step; the Poincaré inequality of
+  arXiv:2204.03455, Prop. III.2 and eq. (12), instead of a sub-Gaussian bound they do not prove;
+  Efron–Stein instead of McDiarmid), after which the bound is unconditional; it covers
+  `Θ(log)`-size blocks but not AB's own recursive scheme (blocks of about `(log 1/ε)^2.8`). The same holds for classical
   circuits, so this does not address the fixed-`ε` reading ABO meant; that stays open. Also: with
   noiseless polynomial-time post-processing, any depth lower bound for a no-input task implies a
   classical sampling lower bound (a barrier).
@@ -1301,8 +1341,22 @@ and none of this has been refereed.
   Thm 14 via `(|0⟩|c₀⟩ + |1⟩|c₁⟩)/√2` works exactly for pure codes (`A_Ψ = x A_C + y (B_C − A_C)`).
   Not readable from here: Rains, IEEE TIT 44 (1998), and Nebe–Rains–Sloane Thm 13.4.1. So the
   quantum Hamming bound is unconditional for `n ≥ 6t − 1` (every `t`), for pure codes, and for every
-  `n` when `t ≤ 7` (shadow certificates valid for general codes; in Lean for `t ≤ 3`); impure codes
-  with `t ≥ 8` and `n < 6t − 1` rest on the citation.
+  `n` when `t ≤ 9` (exact Farkas certificates of the general-code shadow LP at `n = 6t − 2`, checked
+  in integers, `qhb/rains_certs/`; in Lean for `t ≤ 9`, `QCode.six_mul_sub_one_le_card`,
+  Quantum/Code/RainsGeneral, the shorter lengths by a padding lift of the certificate).
+  **New, on paper for every `t`, not yet refereed:** Rains's Thm 15 for every qubit code, impure
+  and nonadditive included. An explicit dual certificate of the general-code shadow LP at
+  `n = 6t − 2` in closed form (product polynomials `g_B ± h` with constants `−5t/2`,
+  `−(15t−8)/2`; weights by Krawtchouk inversion, `w_{2k} = w_0 C(t−1,k)/C(3t−1,k)` and
+  hypergeometric companions), proved valid for every `t` by a residue computation (substitution
+  `z = −s/(4+3s)`, then two cubics coincide); the `w` family in `rains_w_family.md` (tcount
+  session), the shadow weights twice independently (`rains_w_family.md` and
+  `qhb_crude_route.md` §12 (8)); exact step checks for small `t`, the whole certificate exact for
+  `t ≤ 80`; the padding lift gives every `n ≤ 6t − 2`; the `w` part refereed by the other session (no
+  error), the assembled proof in `rains_thm15_proof.md`. With the crude route this makes the
+  quantum Hamming bound unconditional on paper for every `t` and every `n`, with no citation
+  left. The reduction to Thm 14 cannot cover impure codes: the
+  Bell-form `K = 1` LP is feasible at `6t − 1` once purity is dropped (`qhb_crude_route.md` §12).
 * Postselected computation under spatially local non-Markovian coherent noise has no threshold
   (`docs/research/coherent_postselection.md`, section (E); paper only; refereed,
   `referee_postselection_E.md`: no fatal error, two fixable points, the variant (L′) restricted to

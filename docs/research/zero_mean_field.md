@@ -47,7 +47,9 @@ The quantities to compare with the sources:
 * Ng–Preskill, arXiv:0810.4953v1, eq. (27): `ε² = C max_Loc ∫_{1,Loc} ∫_{2,All} |Δ̄(1,2)|`, and for
   critical baths eq. (36), `D + z < 2δ`. "If it is not satisfied, then scalable quantum computing
   might still be possible, but our version of the threshold theorem does not guarantee it."
-* Novais–Mucciolo–Baranger, arXiv:quant-ph/0607155v2, eq. (14), `dλ*/dℓ = (D + z − 2δ) λ*`, and
+* Novais–Mucciolo–Baranger, arXiv:quant-ph/0607155v2, eq. (14), printed as
+  `dλ*_α/dℓ = (D + z − dim[F_α]) λ*_α`, with the critical condition `D + z = 2δ` in the next
+  sentence, and
   "An important question that remains open is if there is also a "lower critical dimension",
   namely a criterion for the impossibility of proving resilience."
 
@@ -101,20 +103,38 @@ So each averaged state is within trace norm `2 TV(N, unif_V) ≤ √η` of
 `n π_min ≥ (4c/π²) λ² d_max^{D−2α}`. So `η ≤ ε'` as soon as
 `2 n π_min ≥ log n + log(1/log(1 + ε'))`, i.e. for
 `d_max^{D−2α} ≳ (π²/(8cλ²)) (D log d_max + log(1/ε'))`. This holds for all large systems when
-`2α < D`, for every `λ > 0`. For the toric code (`D = 2`, `n = 2L²`, `d_max ≤ L`) with `α < 1`,
+`2α < D`, for every `λ ≤ π/4`. For the toric code (`D = 2`, `n = 2L²`, `d_max ≤ L`) with `α < 1`,
 `L^{2−2α} ≥ (π²/(16 λ²)) (log(2L²) + log(1/log(1 + ε')))` suffices.
 
 **Quenched form.** `TD(ψ, E_ε ρ_ε) ≤ E_ε TD(ψ, ρ_ε)` (convexity). So the theorem implies that,
 for every recovery, one of `ψ_±` has expected trace distance at least `(1 − √η)/2` over the signs.
 Hence it is at least `(1 − √η)/4` with probability at least `(1 − √η)/4`.
 
-**What it shows.** For random-sign (zero mean field) pair couplings with fresh signs, the
-threshold side `2α > D` (`random_sign_power_law_memory`) is sharp: for `2α < D` no code with an
-even-weight `Z`-logical, no decoder and no recovery survives even one noise period on large
-systems, for every `λ > 0`. The couplings are the natural uniform-magnitude ones between data
-qubits only; no ancilla and no adversarial choice of magnitudes is used. This answers, for this
-model, the "lower critical dimension" question of Novais–Mucciolo–Baranger: the two critical
-dimensions coincide at `2α = D`, away from the marginal case.
+**The range of `λ`** (referee point 1). The step `(1 − 2π)² ≤ e^{−4π}` needs `π_ij ≤ 1/2` for
+every pair, so the argument as written needs `λ ≤ π/4` for the couplings `g = λ d^{−α}`. For larger
+`λ`, either keep in the cut only the pairs at distance `≥ d₀(λ)` (this costs a constant), or, as
+in the Lean, take the couplings `g = min(λ, 1/2) (1 + d)^{−max(α, 0)}`. These lie in the class
+`|g| ≤ λ (1 + d)^{−α}` of the threshold theorem, so the converse holds for every `λ > 0` in the
+sense of that class.
+
+**Even weight is necessary** (referee). For odd `L`, a `Z̄` along one cycle has odd weight, and
+`Z^𝟙` (all edges) is a logical operator that commutes with every `Z^N`. Its eigenvalue survives the
+noise exactly, so one logical bit is kept. The Lean uses `Z̄` along a loop of both windings, which
+has weight `2L`. The pair of states `ψ, Z̄ψ` it uses is therefore not protected for any `L`.
+
+**What it shows.** For random-sign (zero mean field) pair couplings with fresh signs, for `D = 2`
+the threshold side `2α > D` (`random_sign_power_law_memory`, in Lean only for the 2D toric code) is
+sharp. For `2α < D`, no code with an even-weight `Z`-logical, no decoder and no recovery survives
+even one noise period on large systems. In a simple classical-sign model, this is the analogue of
+the "lower critical dimension" question of Novais–Mucciolo–Baranger; there it coincides with the
+upper critical dimension at `2α = D`, away from the marginal case. NMB ask the question for a
+quantum bath with dynamics (`z`), which this model does not have.
+
+**Prior work** (checked from the abstracts only). J. P. Clemens, S. Siddiqui and
+J. Gea-Banacloche, Phys. Rev. A 69, 062313 (2004), find for concatenated CSS codes a threshold that
+depends on the correlation strength and goes to zero for perfect correlation. R. Klesse and
+S. Frank, arXiv:quant-ph/0505153, find that spin-boson correlations strongly hamper CSS codes. In
+neither abstract did I find a power-law exponent criterion or a converse of this form.
 
 **What it does not show.**
 
@@ -131,14 +151,111 @@ dimensions coincide at `2α = D`, away from the marginal case.
 * Quantum baths with non-commuting couplings (Ng–Preskill's setting). Here the couplings commute
   within a period.
 
-## 3. Lean estimate
+## 3. Lean
 
-About 450 lines on top of `RandomSigns.lean`, `SignExpansion.lean` and the trace-distance tools:
+`FTQCLean/FT/Sweep/RandomSignFailure.lean` (about 850 lines) proves the theorem for the toric code
+(`D = 2`) in the model of `random_sign_power_law_memory`:
 
-* the Fourier bound on `𝔽₂^n` (Parseval on the even-weight subspace, the product formula for the
-  characteristic function of a sum of independent Bernoulli pair vectors, the binomial sum), about
-  200 lines; the library's Walsh–Fourier files under `ForMathlib/Combinatorics` may shorten it;
-* the averaged noise period as `E_N Z^N · Z^N`, reusing `average_sign`, about 80 lines;
-* the two-input indistinguishability and the recovery bound, as in `power_law_no_memory`, about
-  120 lines;
-* the size estimate on the torus, about 50 lines.
+* `random_sign_no_memory`: for every `lam > 0`, `α` and `L ≥ 2`, the terms `Z_s Z_{s'}` with
+  `g = min lam (1/2) (1 + d)^(-max α 0)` (in the class `|g| ≤ lam (1 + d)^(-α)`), and two orthogonal
+  code states `ψ`, `Z̄ψ` (`Z̄` a loop of both windings, weight `2L`): after one averaged data
+  period the trace distance is at most `η_L`. For every positive trace-preserving recovery, one input
+  ends at trace distance at least `(1 - η_L) / 2`.
+* `tendsto_eta_zero`: `η_L → 0` for `α < 1`.
+
+In place of Parseval, the proof bounds the trace norm by the sum of the norms of the entries. That
+gives `η = 2((1 + q)^m - 1)` instead of `√η`. The statement is about one period applied to a code
+state, followed by a recovery. It is not stated for the full circuit of `randomSignState`.
+
+**The full circuit** (referee point 2, not in Lean). In the library's round, extraction, with its
+own averaged noise, comes before the data period. Extraction and the averaged `Z`-type channels
+commute with conjugation by `Z̄ ⊗ 1`. `Z̄` commutes with the measured checks, and the `Z`'s it
+propagates to each check ancilla cancel in pairs. So the joint state of data and records before
+the data period satisfies `σ_− = Z̄ σ_+ Z̄`. The entrywise bound works for any mixed state σ, since
+`|σ_{ab}| ≤ (σ_aa + σ_bb)/2`. The rest of the circuit is a channel, so the bound carries over to
+`randomSignState` with records. In Lean this needs three things:
+- the `Z̄`-covariance of the noisy extraction round at the matrix level, from `layer_pauli`,
+  `readK_pauli` and `faultyOperator_eq` in `ToricPropagation.lean`;
+- the mixed-state form of `traceDistance_periodAverage_le`;
+- the channel form of the later rounds (`Preserves`).
+My estimate is 400–600 more lines.
+
+## 4. The critical case `2α = D` (paper)
+
+### 4.1 An exact reduction to a random graph (proved)
+
+Model as in §1, with `π_p = sin² g_p ≤ 1/2` for every pair `p`. With capped couplings, as in the
+Lean, this holds for every `λ`.
+
+**Splitting the coins.** Write `X_p = B_p Y_p`, with `B_p ~ Bernoulli(2π_p)` and
+`Y_p ~ Bernoulli(1/2)`, all independent. Then `X_p ~ Bernoulli(π_p)`, as needed. Let `G_B` be the
+random graph on the qubits whose edges are the pairs `p` with `B_p = 1`. Let
+`W_B = span{e_i + e_j : (i, j) ∈ G_B}`. That is the set of vectors of even weight on every
+connected component of `G_B`. Given `B`, `N = Σ_{B_p = 1} Y_p v_p` is **exactly uniform on
+`W_B`**, because a uniform random combination of generators is uniform on their span.
+
+**Proposition.** Let `ψ_+` be a code state and `ψ_− = Z^z ψ_+`, with `Z^z` a logical `Z`. Let
+`S_Z` be the span of the plaquettes. Then
+
+`‖E[Z^N ψ_+ψ_+† Z^N] − E[Z^N ψ_−ψ_−† Z^N]‖₁ ≤ 2 P_B(z ∉ W_B + S_Z)`.
+
+So for every recovery, `max_± TD ≥ 1/2 − P_B(z ∉ W_B + S_Z)`.
+
+*Proof.* Condition on `B`. If `z = w + s` with `w ∈ W_B` and `s ∈ S_Z`, then
+`Z^N ψ_− = Z^{N + w} Z^s ψ_+ = Z^{N + w} ψ_+` up to a phase. Also `N + w` has the same law as `N`
+(uniform on `W_B`). So the two conditional states are equal. Otherwise their difference has trace
+norm at most 2. ∎
+
+**A sufficient event.** `z ∈ W_B + S_Z` holds if some representative `z'` of the logical class (a
+`(1,1)` loop, of even length) meets every connected component of `G_B` in an even number of qubits.
+For instance, this holds if `z'` lies inside one component of `G_B`.
+
+**Consequences.**
+* `2α < D`. `P(G_B` is not connected`) ≤ Σ_{1 ≤ k ≤ n/2} C(n,k) e^{−2 k (n − k) π_min}`. This tends
+  to 0 as in §2, so the Proposition gives the theorem of §2 again, with `η` replaced by this
+  probability.
+* `2α = D`. The edge probabilities `2π_p ≈ 2λ² d^{−D}` are those of **long-range percolation at the
+  critical exponent `s = D`**. The question becomes: on the `L × L` torus, with high probability,
+  does some `(1,1)` loop meet every cluster evenly? It would be enough for such a loop to lie inside
+  one cluster.
+
+### 4.2 What is known for that random graph
+
+* **Infinite volume, connected for every `λ > 0`.** On `ℤ²` with `p(x) = min(1, β |x|^{−2})` and
+  `β > 0`, `Σ_x p(x) = ∞`. So by the second Borel–Cantelli lemma (independent edges) every vertex
+  has infinite degree almost surely. The infinite cluster is unique (Gandolfi–Keane–Newman 1992, for
+  translation-invariant long-range percolation). A vertex with infinitely many neighbours lies in an
+  infinite cluster, so every vertex lies in the unique infinite cluster, and the graph is connected
+  almost surely. (I did not re-check the reference for the exact hypotheses.)
+* **Finite tori, slow.** On the torus the expected degree is only `≈ 2πβ log L`. The probability
+  that a qubit is isolated is about `L^{−cβ}`. For small `β` there are about `L^{2 − cβ}` isolated
+  qubits, so `G_B` is **not** connected. The Proposition does not need connectivity, only a loop
+  that avoids the small clusters or meets them evenly.
+
+### 4.3 Status of the critical case
+
+* **Proved:** the reduction of §4.1 (Proposition). It holds for every `α`. It turns the question
+  into a statement about long-range percolation at `s = D`.
+* **Not proved:** the torus statement
+  `P(∃ (1,1)` loop `z'` meeting every cluster of `G_B` evenly`) → 1` as `L → ∞`, for `s = D` and
+  every `β > 0`. The infinite-volume connectivity suggests it, with the needed size growing like
+  `L ≳ e^{C/β}`. Turning connectivity on `ℤ²` into a statement uniform in `L` on the torus needs:
+  * a sprinkling argument at all scales that merges the large clusters;
+  * a proof that a winding loop can avoid the remaining small clusters.
+
+  I did not complete it.
+* **Evidence for failure.** Every `X`-type observable `X^u` that reads the logical (`u` in the
+  logical coset) is damped by the factor `|μ̂(u)| = Π_{p cut by u} |cos 2g_p|`. For a thin loop `u`
+  of length `k ≥ L`, every qubit of `u` sees `Σ_{j ∉ u} π_{ij} ≈ c λ² log L`. So
+  `|μ̂(u)| ≤ L^{−c λ² k}`. These loops number at most `L² μ^k`, so their total contribution is
+  `Σ_{k ≥ L} L² μ^k L^{−cλ²k} → 0` once `L^{cλ²} > μ`. The union bound of §2 fails only on fat `u`,
+  sets `x + δV` that are dense over large regions. Those have low entropy, but I have no Peierls
+  bound for them.
+* **No evidence for memory.** The total flip probability of each qubit tends to `1/2`: its bias is
+  `Π_j cos 2g_{ij} ≈ L^{−cλ²}`. The local marginals of `N` tend to uniform. I see no mechanism by
+  which a decoder could keep the logical information, and I did not try to build one.
+
+**Conclusion.** The critical case reduces exactly to a percolation statement for long-range
+percolation at `s = D` on the torus (Proposition, proved). The statement holds in infinite volume
+for every `β > 0`. Its finite-torus form, and so the claim "no memory at `2α = D` for every
+`λ > 0`", remains open.
