@@ -120,7 +120,9 @@ dimensions coincide at `2α = D`, away from the marginal case.
 
 * `2α = D` exactly. The cut bound uses only `π_min ≈ λ² d_max^{−D}`, so `n π_min` stays bounded.
   The per-qubit sum `∑_j π_{ij} ≈ λ² log d_max` diverges, which suggests failure, but large sets
-  `U` are not controlled. Open.
+  `U` are not controlled. Open. Tried: for `|U| = k`, `cut(U) ≈ c k λ² log L`, so the union bound
+  gives `∑_k L^{k(D − 4cλ²)}`, which diverges for small `λ`; single qubits are dephased only like
+  `L^{−2cλ²}`. A proof would need the logical structure, not total dephasing.
 * Quasi-static signs (Statement 29). The averaged process is no longer a composition of averaged
   periods. If the noise acts in one period only, the theorem applies unchanged, since only one
   period's signs occur; that is a choice of couplings, not the natural all-period interaction.
