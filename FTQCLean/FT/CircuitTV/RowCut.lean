@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.CircuitMemory.Surgery
+import FTQCLean.FT.CircuitMemory.RotRect
 import FTQCLean.FT.CircuitTV.Multi
 
 /-!
@@ -44,7 +44,7 @@ or off (`TVRowCut.chgE`) and the first outcomes of the checks random on the inpu
 * `TVRowCut.distGE_cutSched`, `TVRowCut.distGE_cutSched_readout`: the distance certificates.
 -/
 
-open Finset Matrix FlatCircuit ComposableFT CSSExtraction TVExtraction RotRect
+open Finset Matrix FlatCircuit CSSExtraction TVExtraction RotRect
 
 namespace TVRowCut
 
@@ -199,7 +199,7 @@ theorem cutX_dot_zrow (o : ℕ → Bool) (r : Fin (R + 1)) (c : Fin (C + 1)) (i 
   simp only [cutX, slotRow, rotX, Fin.isValue, Fin.coe_ofNat_eq_mod, Nat.zero_mod,
     Order.lt_two_iff, zero_le, ↓reduceIte, Nat.one_mod, Std.le_refl, Nat.mod_succ, one_ne_zero,
     Nat.reduceMod, lt_self_iff_false, Nat.mod_self, Nat.not_ofNat_le_one,
-    RotatedMemory.zAt_ite_none, zAt_qAt, zrow]
+    zAt_ite_none, zAt_qAt, zrow]
   split_ifs <;> first | rfl | omega
 
 theorem cut_hX_dot_zrow (ρ : Fin (T + 1)) (a : Fin (rectSched R C).nX) (i : ℕ) :
@@ -219,7 +219,7 @@ theorem cutX_hook_row (o : ℕ → Bool) (r : Fin (R + 1)) (c : Fin (C + 1)) (k 
   fin_cases k <;>
     simp only [Order.lt_two_iff, zero_le, ↓reduceIte, Fin.zero_eta, Fin.isValue, cutX,
       slotRow, rotX,
-      RotatedMemory.zAt_ite_none, zAt_qAt, zrow, Fin.sum_univ_four, lt_self_iff_false,
+      zAt_ite_none, zAt_qAt, zrow, Fin.sum_univ_four, lt_self_iff_false,
       zero_lt_one, Fin.coe_ofNat_eq_mod, Nat.one_mod, Std.le_refl, Nat.mod_succ, one_ne_zero,
       dite_eq_ite, zero_add, Fin.reduceLT, Nat.reduceMod, Nat.not_ofNat_le_one, Nat.mod_self,
       Nat.zero_mod, mul_ite, mul_dite, mul_one, mul_zero, Fin.mk_one, not_lt_zero, add_zero,
@@ -240,7 +240,7 @@ def band (R C lo hi : ℕ) : Finset (Fin (rectSched R C).nZ) :=
 /-- **The product of the checks of a band** is the pair of data rows bounding it. -/
 theorem sum_band {lo hi : ℕ} (hlh : lo < hi) (hhi : hi < R) :
     ∑ b ∈ band R C lo hi, (rectSched R C).hZ b = zrow R C lo + zrow R C hi := by
-  rw [CircuitSurgery.zrow_add_zrow _ _ (by omega) hhi, band, Finset.sum_filter]
+  rw [zrow_add_zrow _ _ (by omega) hhi, band, Finset.sum_filter]
   refine Finset.sum_congr rfl fun b _ => ?_
   simp only [lamR]
   split_ifs <;> first | (exfalso; omega) |

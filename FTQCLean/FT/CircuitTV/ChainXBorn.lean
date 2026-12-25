@@ -99,7 +99,7 @@ theorem chainXR_born_threshold (k : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
                 (Matrix.vecMulVec ψ (star ψ)) w)
               (liftIdeal (xBornLaw (fun o => dataZ (S := rectSched (chainR d k) d)
                 (T := 3 * d) (chainLog d k o)) ψ)) ≤ ε := by
-  obtain ⟨D, hD⟩ := RotatedMemory.eventually_cubic_bound_le' (K := 420 * ((k : ℝ) + 1))
+  obtain ⟨D, hD⟩ := eventually_cubic_bound_le (K := 420 * ((k : ℝ) + 1))
     (by positivity) hp0 hp hε
   refine ⟨D, fun d hd => ?_⟩
   obtain ⟨hd1, hN⟩ := hD d hd
@@ -139,6 +139,6 @@ theorem chainXR_born_threshold_depol (k : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
   obtain ⟨D, hD⟩ := chainXR_born_threshold k hp0 hp hε
   exact ⟨D, fun d hd => let ⟨d₀, h⟩ := hD d hd
     ⟨d₀, fun hψ hnorm => h hψ hnorm (isLocalStochastic_depolWeight hp0
-      (hp.le.trans RotatedMemory.threshold_le_one))⟩⟩
+      (hp.le.trans (threshold_le_one_memDelta _ _ _)))⟩⟩
 
 end TVChain

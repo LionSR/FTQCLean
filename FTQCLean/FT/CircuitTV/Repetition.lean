@@ -99,14 +99,13 @@ theorem card_sZ (q : Fin (n + 1)) : (Finset.univ.filter fun p : Fin (repSched n)
   have he' : p1.2.val = p2.2.val := congrArg Fin.val he
   exact Prod.ext (Fin.ext (by omega)) he
 
-theorem hXZ (b : Fin n) : (repSched n).hZ b ⬝ᵥ F2.indicator (univ : Finset (Fin (n + 1))) = 0 := by
+theorem hXZ (b : Fin n) : (repSched n).hZ b ⬝ᵥ (fun _ => 1) = 0 := by
   rw [hZ_dotProduct]
-  simp only [F2.indicator_apply, mem_univ, ite_true]
   exact CharTwo.add_self_eq_zero 1
 
-theorem hXo : zL n ⬝ᵥ F2.indicator (univ : Finset (Fin (n + 1))) ≠ 0 := by
+theorem hXo : zL n ⬝ᵥ (fun _ => 1) ≠ 0 := by
   rw [zL, single_dotProduct, one_mul]
-  simp
+  exact one_ne_zero
 
 /-- The circuit has at most `40 (T + 1) (n + 1)` fault mechanisms. -/
 theorem card_mech_le (T : ℕ) :
@@ -130,47 +129,22 @@ while minimum-weight decoding is within
 theorem repetition_theta (n T : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < ((2 * Real.exp 1 * (memDelta 2 0 2 : ℝ)) ^ 2)⁻¹) :
     ∃ d₀ : Fin (T + 2) × Fin n → F2,
-      (∀ dec : Decoder (memDemTM (TSched.ofSched (repSched n) T) ∅
-          fun _ : Unit => obsRow (zL n)),
-        ∀ {k : ℕ}, n + 1 ≤ 2 * k → k ≤ n + 1 →
-        ((T + 1 : ℕ) : ℝ) * (((n + 1).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)) /
-            (2 * (1 + ((T + 1 : ℕ) : ℝ) *
-              (((n + 1).choose k : ℝ) * ((p / 16) ^ k * (1 - p) ^ k)))) ≤
-          tvDist (mixedDecodedOutLaw (circT (TSched.ofSched (repSched n) T))
-              (detectorsTM (TSched.ofSched (repSched n) T) ∅ fun _ : Unit => obsRow (zL n))
-              (faultModelT (TSched.ofSched (repSched n) T)) dec d₀
-              (vecMulVec (zeroInput (S := repSched n) (T := T) (zSpan (repSched n))
-                  (zSpan_le_dual_bot (repSched n)))
-                (star (zeroInput (S := repSched n) (T := T) (zSpan (repSched n))
-                  (zSpan_le_dual_bot (repSched n)))))
-              (depolWeight (repSched n) T p))
-            (liftIdeal (zBornLaw (fun _ : Unit => dataZ (S := repSched n) (T := T) (zL n))
-              (zeroInput (S := repSched n) (T := T) (zSpan (repSched n))
-                (zSpan_le_dual_bot (repSched n)))))) ∧
-      tvDist (mixedDecodedOutLaw (circT (TSched.ofSched (repSched n) T))
-          (detectorsTM (TSched.ofSched (repSched n) T) ∅ fun _ : Unit => obsRow (zL n))
-          (faultModelT (TSched.ofSched (repSched n) T))
-          (memDemTM (TSched.ofSched (repSched n) T) ∅
-            fun _ : Unit => obsRow (zL n)).minWeightDecoder d₀
-          (vecMulVec (zeroInput (S := repSched n) (T := T) (zSpan (repSched n))
-              (zSpan_le_dual_bot (repSched n)))
-            (star (zeroInput (S := repSched n) (T := T) (zSpan (repSched n))
-              (zSpan_le_dual_bot (repSched n)))))
-          (depolWeight (repSched n) T p))
-        (liftIdeal (zBornLaw (fun _ : Unit => dataZ (S := repSched n) (T := T) (zL n))
-          (zeroInput (S := repSched n) (T := T) (zSpan (repSched n))
-            (zSpan_le_dual_bot (repSched n))))) ≤
-        40 * ((T : ℝ) + 1) * ((n : ℝ) + 1) / (Real.exp 1 * (memDelta 2 0 2 : ℝ)) *
-          (2 * Real.exp 1 * (memDelta 2 0 2 : ℝ)) ^ (n + 1) * p ^ ((n + 1 + 1) / 2) *
-            (1 + 2 * Real.exp 1 * (memDelta 2 0 2 : ℝ)) /
-          (1 - 2 * Real.exp 1 * (memDelta 2 0 2 : ℝ) * Real.sqrt p) := by
+      (∀ (dec : Decoder (memDemTM (TSched.ofSched (repSched n) T) ∅
+          fun _ : Unit => obsRow (zL n))) {k : ℕ},
+        n + 1 ≤ 2 * k → k ≤ n + 1 →
+        (T + 1 : ℕ) * depolTerm (n + 1) k p / (2 * (1 + (T + 1 : ℕ) * depolTerm (n + 1) k p)) ≤
+          memErr (repSched n) T (fun _ : Unit => (zL n)) dec d₀ (zeroIn (repSched n) T)
+            (depolWeight (repSched n) T p)) ∧
+      memErr (repSched n) T (fun _ : Unit => (zL n)) (DistProblem.minWeightDecoder _) d₀
+          (zeroIn (repSched n) T) (depolWeight (repSched n) T p) ≤
+        clusterBound (40 * ((T : ℝ) + 1) * ((n : ℝ) + 1)) (memDelta 2 0 2) (n + 1) p := by
   have h1r := one_sub_sqrt_pos_memDelta hp0 hp
-  have hΔ : (0 : ℝ) < memDelta 2 0 2 := by exact_mod_cast one_le_memDelta 2 0 2
-  obtain ⟨d₀, hlow, hup⟩ := ofSched_theta (repSched n) T (zL n) horth hzL hD card_sX card_sZ
-    (by simp [repSched]) (by omega) hXZ hXo (Finset.card_fin _) hp0 hp
-  have hW2 : memDelta (repSched n).W 0 2 = memDelta 2 0 2 := rfl
-  rw [hW2] at hup
+  obtain ⟨d₀, hlow, hup⟩ := ofSched_theta_logical (repSched n) T (zL n) horth hzL card_sX card_sZ
+    (Nat.le_add_left 1 n) (distGE_ofSched _ T (fun _ : Unit => zL n) horth (fun _ => hzL)
+      (fun _ => hD) (by simp [repSched])) (fun _ => 1) hXZ hXo (by simp [hammingNorm]) hp0 hp
   refine ⟨d₀, hlow, hup.trans ?_⟩
+  change clusterBound _ (memDelta 2 0 2) _ _ ≤ _
+  unfold clusterBound
   gcongr
   exact card_mech_le T
 
@@ -191,15 +165,8 @@ theorem repetition_family (T : ℕ → ℕ) {C : ℝ} {k : ℕ}
             ∀ {wt : Finset (Mech (Fin (m + 1)) (repSched m).nX (repSched m).nZ (repSched m).W
               (T m)) → ℝ},
               IsLocalStochastic wt (fun _ => p) →
-              tvDist (mixedDecodedOutLaw (circT (TSched.ofSched (repSched m) (T m)))
-                  (detectorsTM (TSched.ofSched (repSched m) (T m)) ∅
-                    fun _ : Unit => obsRow (zL m))
-                  (faultModelT (TSched.ofSched (repSched m) (T m)))
-                  (memDemTM (TSched.ofSched (repSched m) (T m)) ∅
-                    fun _ : Unit => obsRow (zL m)).minWeightDecoder (d₀ m)
-                  (vecMulVec ψ (star ψ)) wt)
-                (liftIdeal (zBornLaw (fun _ : Unit => dataZ (S := repSched m) (T := T m) (zL m))
-                  ψ)) ≤ ε := by
+              memErr (repSched m) (T m) (fun _ : Unit => zL m) (DistProblem.minWeightDecoder _)
+                (d₀ m) ψ wt ≤ ε := by
   refine ofSched_family_threshold (V := fun m => Fin (m + 1)) (fun m => repSched m) T
     (fun m => zL m) (fun _ => horth) (fun _ => hzL) (fun m => m + 1) (fun _ => by omega)
     (fun _ => hD) (W := 2) (fun _ => rfl) (fun _ => card_sX) (fun _ => card_sZ) ?_
@@ -219,7 +186,6 @@ theorem repetition_family (T : ℕ → ℕ) {C : ℝ} {k : ℕ}
         gcongr
         exact hT m
     _ = 40 * C * (((m : ℝ) + 1) ^ (k + 1) * σ ^ (m + 1)) := by ring
-
 
 /-- `Δ = 4018` for the repetition-code schedule. -/
 theorem memDelta_rep : memDelta 2 0 2 = 4018 := rfl
@@ -252,15 +218,8 @@ theorem repetition_family_explicit (T : ℕ → ℕ) {C : ℝ} {k : ℕ}
             ∀ {wt : Finset (Mech (Fin (m + 1)) (repSched m).nX (repSched m).nZ (repSched m).W
               (T m)) → ℝ},
               IsLocalStochastic wt (fun _ => p) →
-              tvDist (mixedDecodedOutLaw (circT (TSched.ofSched (repSched m) (T m)))
-                  (detectorsTM (TSched.ofSched (repSched m) (T m)) ∅
-                    fun _ : Unit => obsRow (zL m))
-                  (faultModelT (TSched.ofSched (repSched m) (T m)))
-                  (memDemTM (TSched.ofSched (repSched m) (T m)) ∅
-                    fun _ : Unit => obsRow (zL m)).minWeightDecoder (d₀ m)
-                  (vecMulVec ψ (star ψ)) wt)
-                (liftIdeal (zBornLaw (fun _ : Unit => dataZ (S := repSched m) (T := T m) (zL m))
-                  ψ)) ≤ ε := by
+              memErr (repSched m) (T m) (fun _ : Unit => zL m) (DistProblem.minWeightDecoder _)
+                (d₀ m) ψ wt ≤ ε := by
   obtain ⟨d₀, h⟩ := repetition_family T hT
   exact ⟨d₀, fun hp0 hp => h hp0 (threshold_ge hp)⟩
 

@@ -36,7 +36,7 @@ the rows `0, …, d - 1` and `d + 1, …, 2d`, and the seam row `d` is merged in
   circuit-level distances.
 -/
 
-open Finset Matrix FlatCircuit ComposableFT CSSExtraction TVExtraction RotRect TVRowCut
+open Finset Matrix FlatCircuit CSSExtraction TVExtraction RotRect TVRowCut
 
 namespace TVChain
 
