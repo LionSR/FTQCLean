@@ -23,6 +23,7 @@ def run(v, Nst, S0, s, R, tmax):
         a, e = feedback(a, mp, mm)
         if a[off - s//2: off + v + 1 + s//2].any(): last = t + 1
     return last
+if __name__ != "__main__": raise SystemExit
 v = int(sys.argv[1])
 for Nst in [5, 20]:
     for S0 in [2*v, 10**6]:
