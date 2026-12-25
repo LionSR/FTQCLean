@@ -1297,10 +1297,15 @@ exponent unchanged (any value < 1.1165, e.g. 21/20).
 | Lemma W1 | single-world-line drop; time on one world-line O(τ), independent of the lag | §20 |
 | Recursion check | λτ tolerated for Q > λ + 1; background poly(l); exponent unchanged | §17, F4 |
 
-**Open (status: open):**
-- *Either* the sustained lag is ≤ D_max (§18), *or* the switch count along a chain is O(1) (§22).
-  Either one closes XB. Lemma S1 (§22) bounds the switches deterministically by (τ+1)(v+2), which
-  suffices together with a bounded lag.
+**Also proved (§22–23):**
+- Lemma S1: switches pass distinct death points; ≤ 1 switch per death point per chain-side.
+- The hierarchy's debris bound: ≤ 4R/μ + 2^{k+2} death points in the cone.
+- Hence ErosionHC holds with λ = (v+1)/v + 8D_max·v/μ, stated with the debris hypothesis that the
+  multi-scale layer supplies.
+
+**Open (status: open):** **the sustained lag is ≤ an absolute D_max** (§18), or alternatively
+O(1) switches per chain. Without one of these the switch term is ≈ τW/μ, a product, and fails
+(§23(2)).
 
 **Numerics only (status: numerics):**
 - κ ≈ 2.2 at v = 3, flat in size; κ creeps up to ≈ 2 at v = 4, 6 over 60–250 edges.
@@ -1378,3 +1383,48 @@ Therefore
 
 The data give lag 1 and switches ≤ 2. Neither (a) nor (b) is proved; everything else in the chain
 is proved on paper (§21 plus S1 here).
+
+## 23. The debris hypothesis is supplied by the hierarchy; D must still be bounded (answers to the coordinator)
+
+cubic-barrier's referee notes on §18–20:
+- W1's ΔP = 2Av is correct, with the caveat that Y must be alive at ray₂'s crossing; otherwise
+  it is a switch by definition.
+- Lockstep spacing contracts: δ(v+1) ≤ δ′(v−1) + 4.
+- "A death point serves one switch per chain-side" is airtight, since the strips between
+  consecutive parallel rays are disjoint.
+
+**(1) Does the hierarchy supply sparse pre-τ debris in the ray cone? Yes, deterministically.**
+- The ray cone of a level-k island restarted at τ ≈ τ_{k−1} ≤ C′Q^{k−1} reaches
+  R = W + (τ+1)v ≤ 2Q^k + vC′Q^{k−1} beyond the island.
+- For μQ > vC′ + 2, which holds for Q large (F4), the cone lies inside the isolation radius μQ^k.
+  So every pre-τ world-line in it belongs to a lower-level island (level j < k) or to the island's
+  own history.
+- In the Gács hierarchy a level-j island has ≤ 2^j errors, hence ≤ 2^{j+1} anyons, and is ≥ μQ^j
+  away from every other structure of level ≥ j. A region of size R therefore meets
+  ≤ R/(μQ^j) + 1 level-j islands.
+- The number of pre-τ death points in the cone is at most
+  Σ_{j<k} (R/(μQ^j) + 1)·2^{j+1} + 2^{k+1} ≤ (2R/μ)·Σ_j (2/Q)^j + 2^{k+2} ≤ **4R/μ + 2^{k+2}**
+  for Q ≥ 4.
+- This bound comes from the deterministic island structure, which the multi-scale layer already
+  provides. The raw density p enters only through the Gács counting that makes the structure
+  likely. Anyons that drift in from outside the cone during [0, τ] move ≤ τ ≪ μQ^k, so the margin
+  covers them.
+
+**(2) Does λ need D bounded separately? Yes.**
+- The time cost of a switch is ≈ 2A ≈ 2D. Each death point serves ≤ 1 switch per chain-side
+  (cubic-barrier), and the lateness is a maximum over chains, so the switch time is
+  ≤ 2D·(4R/μ + 2^{k+2}).
+- Hence lateness ≤ O(v)W/(v−1) + (τ+1)[(v+1)/v + 8Dv/μ] + 2D·(2^{k+2} + 8W/μ).
+- With D ≤ D_max: λ = (v+1)/v + 8D_max·v/μ, and the additive term 2D_max·2^{k+2} ≤ O(w_k).
+  **Linear: closes.**
+- With D up to D₀ = O(W/(v−1)): the term 8Dvτ/μ ≈ τW/μ is a product, so a = 2, which **fails**,
+  even with the sparse debris.
+- The debris hypothesis improves λ from O(vD) (adversarial E₀, §22) to O(1 + vD/μ). It does not
+  remove the need for a bounded lag.
+
+**(3) §21 updated below:**
+- Lemma S1, the per-chain-side death-point uniqueness, and the hierarchy's debris bound are
+  proved on paper.
+- The open gate is **the sustained lag is ≤ D_max**, or alternatively O(1) switches per chain.
+- ErosionHC is to be stated with the debris hypothesis "pre-τ death points within distance R of
+  the island ≤ 4R/μ + 2^{k+2}", supplied by the hierarchy as isolation is.
