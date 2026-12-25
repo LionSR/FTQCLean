@@ -97,6 +97,38 @@ theorem _root_.IsLocalStochastic.choose_at {Loc Loc' : Type*} [Fintype Loc] [Dec
       exact hg Φ f ((mem_filter.1 hΦ).2 hf)
     · rw [prod_const, prod_const, card_image_of_injective _ hinj]
 
+/-- Some faults at the faulty places `Φ` are not corrected. -/
+def SomeFail [NeZero L] {B : Type} (M : InvariantMachine 2 B) (ℓ : ℕ) {Loc : Type*}
+    (place : Fault 2 L T → Loc) (Φ : Finset Loc) : Prop :=
+  ∃ X : Finset (Fault 2 L T), (∀ f ∈ X, place f ∈ Φ) ∧ RunFails M ℓ (chi X)
+
+open Classical in
+/-- **The worst choice of faults at faulty places** fails with the same probability. -/
+theorem exists_fails_le [NeZero L] {B : Type} {M : InvariantMachine 2 B} {ℓ : ℕ} {p ε : ℝ}
+    (hM : ∀ w : Finset (Fault 2 L T) → ℝ, IsLocalStochastic w (fun _ => p) →
+      ∑ Φ with RunFails M ℓ (chi Φ), w Φ ≤ ε) {Loc : Type*} [Fintype Loc] [DecidableEq Loc]
+    {w : Finset Loc → ℝ} (h : IsLocalStochastic w fun _ => p) (place : Fault 2 L T → Loc)
+    (hinj : Function.Injective place) :
+    ∑ Φ with SomeFail M ℓ place Φ, w Φ ≤ ε := by
+  let g : Finset Loc → Finset (Fault 2 L T) := fun Φ =>
+    if h : SomeFail M ℓ place Φ then h.choose else ∅
+  have hg : ∀ Φ, ∀ f ∈ g Φ, place f ∈ Φ := by
+    intro Φ f hf
+    by_cases hex : SomeFail M ℓ place Φ
+    · have h1 : g Φ = hex.choose := dite_eq_left hex
+      exact hex.choose_spec.1 f (h1 ▸ hf)
+    · have h1 : g Φ = ∅ := dite_eq_right hex
+      rw [h1] at hf
+      exact absurd hf (notMem_empty _)
+  have h2 := hM _ (h.choose_at place hinj g hg)
+  rw [sum_pathPushWeight] at h2
+  refine le_trans (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => h.nonneg Φ) h2
+  have hex := (mem_filter.1 hΦ).2
+  have h1 : g Φ = hex.choose := dite_eq_left hex
+  refine mem_filter.2 ⟨mem_univ _, ?_⟩
+  rw [h1]
+  exact hex.choose_spec.2
+
 open Classical in
 /-- **Two copies correct both types**, with twice the failure probability. -/
 theorem joint_fails_le [NeZero L] {B : Type} {M : InvariantMachine 2 B} {ℓ : ℕ} {p ε : ℝ}
@@ -104,32 +136,8 @@ theorem joint_fails_le [NeZero L] {B : Type} {M : InvariantMachine 2 B} {ℓ : �
       ∑ Φ with RunFails M ℓ (chi Φ), w Φ ≤ ε)
     {w : Finset (Place L T) → ℝ} (h : IsLocalStochastic w fun _ => p) :
     ∑ Φ with JointFails M ℓ Φ, w Φ ≤ 2 * ε := by
-  -- the worst choice of the faults of one type
-  have key : ∀ place : Fault 2 L T → Place L T, Function.Injective place →
-      ∑ Φ with ∃ X : Finset (Fault 2 L T), (∀ f ∈ X, place f ∈ Φ) ∧ RunFails M ℓ (chi X), w Φ ≤
-        ε := by
-    intro place hinj
-    let g : Finset (Place L T) → Finset (Fault 2 L T) := fun Φ =>
-      if h : ∃ X : Finset (Fault 2 L T), (∀ f ∈ X, place f ∈ Φ) ∧ RunFails M ℓ (chi X) then
-        h.choose else ∅
-    have hg : ∀ Φ, ∀ f ∈ g Φ, place f ∈ Φ := by
-      intro Φ f hf
-      by_cases hex : ∃ X : Finset (Fault 2 L T), (∀ f ∈ X, place f ∈ Φ) ∧ RunFails M ℓ (chi X)
-      · have h1 : g Φ = hex.choose := dite_eq_left hex
-        exact hex.choose_spec.1 f (h1 ▸ hf)
-      · have h1 : g Φ = ∅ := dite_eq_right hex
-        rw [h1] at hf
-        exact absurd hf (notMem_empty _)
-    have h2 := hM _ (h.choose_at place hinj g hg)
-    rw [sum_pathPushWeight] at h2
-    refine le_trans (sum_le_sum_of_subset_of_nonneg (fun Φ hΦ => ?_) fun Φ _ _ => h.nonneg Φ) h2
-    have hex := (mem_filter.1 hΦ).2
-    have h1 : g Φ = hex.choose := dite_eq_left hex
-    refine mem_filter.2 ⟨mem_univ _, ?_⟩
-    rw [h1]
-    exact hex.choose_spec.2
-  have h1 := key place₁ place₁_injective
-  have h2 := key place₂ place₂_injective
+  have h1 := exists_fails_le hM h place₁ place₁_injective
+  have h2 := exists_fails_le hM h place₂ place₂_injective
   rw [two_mul]
   refine le_trans ?_ (add_le_add h1 h2)
   rw [← sum_union_inter]
