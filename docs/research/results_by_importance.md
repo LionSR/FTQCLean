@@ -710,9 +710,10 @@ and none of this has been refereed.
    code keeps all six logical qubits for times exponential in `L` under a time-independent local
    dynamics. Audited (`audit_vacuity_2026-12-25.md`, round 4): not vacuous (the code space has
    rank `2^6`, depolarizing rates `p₀/2` qualify), faithful to PCC up to `X ↔ Z` and
-   lower ↔ forward, and `R(σ) ⪰ cρ` gives fidelity at least `c`; true but not lemmas in Lean:
-   the code space is nonzero, `R` and `e^{tL}` preserve the trace, the jumps on non-face cells
-   are the identity. PCC's printed eqs. (32), (33), (38) condition a `Z` flip on stabilizers it
+   lower ↔ forward, and `R(σ) ⪰ cρ` gives fidelity at least `c`. Since proved in Lean
+   (Async/CodeSpace): a code state exists (`exists_codeState`), `R` preserves the trace, the
+   generator is a sum over faces (`toomLindbladian_apply`); not in Lean: the code space has
+   dimension `2^6`, `e^{tL}` preserves the trace, translation invariance. PCC's printed eqs. (32), (33), (38) condition a `Z` flip on stabilizers it
    cannot violate, a typo against their text. Not proved: a reference system, coherent or correlated
    noise, noisy measurement in `R`, explicit constants. On paper (`docs/research/async_toom.md`,
    refereed, `referee_async_toom.md`: no error left): also syndrome-dependent and sector-mixing
@@ -1346,7 +1347,8 @@ and none of this has been refereed.
   `z = −s/(4+3s)`, then two cubics coincide); the `w` family in `rains_w_family.md` (tcount
   session), the shadow weights twice independently (`rains_w_family.md` and
   `qhb_crude_route.md` §12 (8)); exact step checks for small `t`, the whole certificate exact for
-  `t ≤ 80`; the padding lift gives every `n ≤ 6t − 2`. With the crude route this makes the
+  `t ≤ 80`; the padding lift gives every `n ≤ 6t − 2`; the `w` part refereed by the other session (no
+  error), the assembled proof in `rains_thm15_proof.md`. With the crude route this makes the
   quantum Hamming bound unconditional on paper for every `t` and every `n`, with no citation
   left. The reduction to Thm 14 cannot cover impure codes: the
   Bell-form `K = 1` LP is feasible at `6t − 1` once purity is dropped (`qhb_crude_route.md` §12).
