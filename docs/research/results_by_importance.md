@@ -609,6 +609,13 @@ and none of this has been refereed.
   two; the result shows that the mechanism, nearest-anyon attraction, is incompatible with
   `O(log L)`, and the finite-speed automaton still needs its own recursion with message delays,
   decoupling and background clearing.
+* Two-state probabilistic cellular automata on `ℤ` whose new state depends on a site and its right
+  neighbour (Toom et al. 1990 conjecture ergodicity when `p01 = p10`, all rates in `(0,1)`; open
+  for about 10% of parameters per Casse, arXiv:2212.02176, quoted, original not read).
+  `SimpleAutomaton.forgets_of_additive`: exponential forgetting when `p01 = p10` and `p00 ≤ p11`,
+  half of the conjectured cube, by the Leontovitch–Vaserstein criterion with a suitable basis
+  (possibly known); `SimpleAutomaton.forgets_of_monotone`: Gray's monotone case. Open here: the
+  half `p11 < p00`, in particular near `p11 = 0`, `p01 = 1`.
 * Magic states: the conjecture on entanglement-breaking Pauli channels of Kitzinger–Eisert–Kunjwal
   (arXiv:2611.34872). That there is no bound magic from PPT Pauli channels on two qubits
   (`B_2 = STAB_2`) was checked by the authors by computer; an independent check with exact
