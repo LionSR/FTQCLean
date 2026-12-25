@@ -9,8 +9,8 @@ import FTQCLean.FT.Tower.TimedTower
 /-!
 # Distilled magic states in the Steane tower with all its waits
 
-`FTQCLean.FT.Tower.DistilledOutput` and `FTQCLean.FT.Tower.DistilledNoise` describe the output of the
-Steane tower over factories of magic states and a consumer. There the waits are not listed. Here
+`FTQCLean.FT.Tower.DistilledOutput` and `FTQCLean.FT.Tower.DistilledNoise` describe the output of
+the Steane tower over factories of magic states and a consumer. There the waits are not listed. Here
 every qubit has a location in every time step from its first to its last location, and all of them
 can be faulty.
 
@@ -20,8 +20,8 @@ can be faulty.
   `tight_timed`: it has no unlisted waits. `lag_timed`: a gate that depends on outcomes acts more
   than four steps after them.
 * `DistillTower.Consumer.EndWaits.timed`: the factories and the consumer, with their waits.
-* `DistillTower.Consumer.EndWaits.timed_out` (**the output of the tower with distilled magic states and with
-  all waits**): the statement of `DistillTower.Consumer.distilled_out` for this tower.
+* `DistillTower.Consumer.EndWaits.timed_out` (**the output of the tower with distilled magic states
+  and with all waits**): the statement of `DistillTower.Consumer.distilled_out` for this tower.
 * `DistillTower.Consumer.isNearLS_timed`: its noise.
 
 ## Restrictions
@@ -171,8 +171,8 @@ noncomputable def EndWaits.layers : (D.distilled F).Layers :=
 /-- **The factories and the consumer with all their waits**, and their schedule. -/
 noncomputable def EndWaits.timed : TInj (Rm × F.Lv) I (compW D.A D.M F).rk := (W.layers F).timed
 
-/-- **The sets of locations whose failure can spoil the output**: those of `malSet`, and every single
-added wait. -/
+/-- **The sets of locations whose failure can spoil the output**: those of `malSet`, and every
+single added wait. -/
 noncomputable def EndWaits.malSet : Finset (Finset (W.timed F).X.C.L) :=
   (DistillTower.malSet D.A D.M F).image (fun S => S.image Sum.inl) ∪
     univ.image fun k : FillLab (W.layers F).Ls => {Sum.inr k}
@@ -261,9 +261,9 @@ theorem EndWaits.mass_common_le (k : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 
   ring
 
 open Classical in
-/-- **The noise of factories with distilled magic states and all their waits.** The statement is that
-of `isNearLS_distilled`, for `p ≤ waitThreshold / 2`. The places with an error are local stochastic
-of rate `(c + 1777164 a) p`, up to the sum of the failure weights. -/
+/-- **The noise of factories with distilled magic states and all their waits.** The statement is
+that of `isNearLS_distilled`, for `p ≤ waitThreshold / 2`. The places with an error are local
+stochastic of rate `(c + 1777164 a) p`, up to the sum of the failure weights. -/
 theorem isNearLS_timed {τ X P : Type} {Rm J : τ → Type} [Fintype τ] [DecidableEq τ]
     [Fintype X] [DecidableEq X] [Fintype P] [DecidableEq P] [∀ t, Fintype (Rm t)]
     [∀ t, DecidableEq (Rm t)] [∀ t, Fintype (J t)] [∀ t, DecidableEq (J t)]
@@ -293,8 +293,8 @@ theorem isNearLS_timed {τ X P : Type} {Rm J : τ → Type} [Fintype τ] [Decida
   · exact (((W j.1).timed (F j.1)).sim k).exists_wit j.2 _ h
 
 open Classical in
-/-- **The places that can have an error**, for the faults `Φ`: as `errPlaces`, for the factories with
-all their waits. -/
+/-- **The places that can have an error**, for the faults `Φ`: as `errPlaces`, for the factories
+with all their waits. -/
 noncomputable def errPlacesW {τ X P : Type} {Rm J : τ → Type} [DecidableEq τ] [DecidableEq X]
     [Fintype P] [∀ t, Fintype (Rm t)] [∀ t, DecidableEq (Rm t)] [∀ t, Fintype (J t)]
     [∀ t, DecidableEq (J t)] {T : ∀ t, Consumer (Rm t) (J t)} (W : ∀ t, (T t).EndWaits)
