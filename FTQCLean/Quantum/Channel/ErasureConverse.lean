@@ -409,22 +409,13 @@ theorem erasureCoherent_add_le {Ω : EuclideanSpace ℂ (∀ v, Fin (siteDim n d
   set X := dataSites (H \ E)
   set Y := dataSites E
   set Z := dataSites Hᶜ
-  have hE : dataSites Eᶜ = X ∪ Z := by
-    ext v
-    rcases v with i | b
-    · simp only [dataSites, X, Z, Finset.mem_map, Function.Embedding.inl_apply, Sum.inl.injEq,
-        exists_eq_right, Finset.mem_compl, Finset.mem_union, Finset.mem_sdiff]
-      have := @hEH i
-      tauto
-    · simp [dataSites, X, Z]
-  have hHE : dataSites (H \ E)ᶜ = Y ∪ Z := by
-    ext v
-    rcases v with i | b
-    · simp only [dataSites, Y, Z, Finset.mem_map, Function.Embedding.inl_apply, Sum.inl.injEq,
-        exists_eq_right, Finset.mem_compl, Finset.mem_union, Finset.mem_sdiff]
-      have := @hEH i
-      tauto
-    · simp [dataSites, Y, Z]
+  obtain ⟨hE, hHE, hcY, hcXG⟩ : dataSites Eᶜ = X ∪ Z ∧ dataSites (H \ E)ᶜ = Y ∪ Z ∧
+      (refSite ∪ Z ∪ (X ∪ envSite))ᶜ = Y ∧ (X ∪ envSite)ᶜ = Y ∪ Z ∪ refSite := by
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> ext (i | _ | _) <;>
+      simp only [X, Y, Z, dataSites, refSite, envSite, Finset.mem_compl, Finset.mem_union,
+        Finset.mem_map, Function.Embedding.inl_apply, Sum.inl.injEq, exists_eq_right,
+        Finset.mem_singleton, Finset.mem_sdiff, reduceCtorEq] <;>
+      grind
   set A := refSite ∪ Z
   have hdisj : ∀ {T T' : Finset (Fin n)}, Disjoint T T' → Disjoint (dataSites T) (dataSites T') :=
     fun h ↦ by
@@ -443,25 +434,6 @@ theorem erasureCoherent_add_le {Ω : EuclideanSpace ℂ (∀ v, Fin (siteDim n d
     ⟨by simp [refSite, envSite], hdG _⟩
   have hXG : Disjoint X envSite := hdG _
   have hssa := Entropy.regionEntropy_ssa hAX hAG hXG Ω
-  -- complements
-  have hcY : (A ∪ (X ∪ envSite))ᶜ = Y := by
-    ext v
-    rcases v with i | b
-    · simp only [A, X, Y, Z, dataSites, refSite, envSite, Finset.mem_compl, Finset.mem_union,
-        Finset.mem_map, Function.Embedding.inl_apply, Sum.inl.injEq, exists_eq_right,
-        Finset.mem_singleton, Finset.mem_sdiff, reduceCtorEq, false_or, or_false]
-      have := @hEH i
-      tauto
-    · cases b <;> simp [A, X, Y, Z, dataSites, refSite, envSite]
-  have hcXG : (X ∪ envSite)ᶜ = Y ∪ Z ∪ refSite := by
-    ext v
-    rcases v with i | b
-    · simp only [X, Y, Z, dataSites, refSite, envSite, Finset.mem_compl, Finset.mem_union,
-        Finset.mem_map, Function.Embedding.inl_apply, Sum.inl.injEq, exists_eq_right,
-        Finset.mem_singleton, Finset.mem_sdiff, reduceCtorEq, or_false]
-      have := @hEH i
-      tauto
-    · cases b <;> simp [X, Y, Z, dataSites, refSite, envSite]
   have h1 : ManyBody.regionEntropy Ω (A ∪ (X ∪ envSite)) = ManyBody.regionEntropy Ω Y := by
     rw [← hcY, ManyBody.regionEntropy_compl]
   have h2 : ManyBody.regionEntropy Ω (X ∪ envSite) =
