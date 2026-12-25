@@ -23,6 +23,8 @@ This file has the probabilistic part, for any code and any circuits:
   `mass_pull_le`: their mass is at most `(A p) ^ (2 ^ j) / A`.
 * `isLocalStochastic_of_region`: outputs whose errors have witnesses in disjoint regions have
   local stochastic errors.
+* `isNearLS_of_region`: the same up to `δ`, if the witnesses exist except on an event of probability
+  at most `δ`.
 * `isLocalStochastic_decoded`: **the decoded qubits have local stochastic errors of rate
   `2 m p`**, if every output depends on at most `m` locations of each level.
 
@@ -188,6 +190,40 @@ theorem isLocalStochastic_of_region {w : Finset L → ℝ} {r : L → ℝ} (hw :
     choose! g hg hgΦ using hout Φ
     exact ⟨g, fun i hi => ⟨hg i (hΦ hi), hgΦ i (hΦ hi)⟩, fun i hi i' hi' hne =>
       (hR i i' hne).mono (hWR i _ (hg i (hΦ hi))) (hWR i' _ (hg i' (hΦ hi')))⟩
+
+/-- **Outputs with a common failure.** As `isLocalStochastic_of_region`, but the errors of the
+outputs need their witnesses only if the event `E` does not occur. If `E` has probability at most
+`δ`, the errors of the outputs are local stochastic up to `δ`. The event and the errors come from
+the same noise `w`; nothing is assumed about the law of `w` given `E`. -/
+theorem isNearLS_of_region {w : Finset L → ℝ} {r : L → ℝ} (hw : IsLocalStochastic w r)
+    (out : Finset L → Finset I) (W : I → Finset (Finset L)) (R : I → Finset L)
+    (hR : ∀ i i', i ≠ i' → Disjoint (R i) (R i')) (hWR : ∀ i, ∀ M ∈ W i, M ⊆ R i)
+    (E : Finset L → Prop) [DecidablePred E] {δ : ℝ} (hE : ∑ Φ with E Φ, w Φ ≤ δ)
+    (hout : ∀ Φ, ¬ E Φ → ∀ i ∈ out Φ, ∃ M ∈ W i, M ⊆ Φ) :
+    IsNearLS (mapLaw out w) (fun i => mass r (W i)) δ where
+  nonneg := mapLaw_nonneg hw.nonneg
+  sum_eq_one := by rw [sum_mapLaw, hw.sum_eq_one]
+  dom := by
+    refine ⟨mapLaw (fun Φ => if E Φ then ∅ else out Φ) w,
+      mapLaw out fun Φ => if E Φ then w Φ else 0,
+      isLocalStochastic_of_region hw _ W R hR hWR fun Φ i hi => ?_, mapLaw_nonneg fun Φ => ?_, ?_,
+      fun Ψ => ?_⟩
+    · split_ifs at hi with h
+      · exact absurd hi (notMem_empty i)
+      · exact hout Φ h i hi
+    · split_ifs
+      · exact hw.nonneg Φ
+      · exact le_rfl
+    · rwa [sum_mapLaw, ← sum_filter]
+    · unfold mapLaw
+      rw [← sum_add_distrib]
+      refine sum_le_sum fun Φ _ => ?_
+      have := hw.nonneg Φ
+      by_cases h : E Φ
+      · simp only [h, ite_true]
+        split_ifs <;> linarith
+      · simp only [h, ite_false]
+        split_ifs <;> linarith
 
 end Output
 
