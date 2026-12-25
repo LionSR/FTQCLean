@@ -1399,7 +1399,9 @@ and none of this has been refereed.
   `≈ 4.44t`, a thin asymptotic margin; no all-`t` certificate pattern found, the line is
   stopped); Zhang–Chen (2606.22538) and Grishin–Zabokritskiy claim
   the qudit case, unrefereed. **Our proof for every `q ≥ 5`, uniform in `q`**
-  (`qhb_qudit_uniform.md`, paper, not yet refereed): the crude count `V·B_q(n,s) ≤ L(s)²` for
+  (`qhb_qudit_uniform.md`, paper; **refereed: correct**, `referee_qhb_qudit_uniform.md`, margins
+  recomputed independently in 50-digit arithmetic; the Li–Xing LP and two-centre identity for
+  `q`-ary codes are standard steps not re-proved; Lean infrastructure under way): the crude count `V·B_q(n,s) ≤ L(s)²` for
   every `q ≥ 5`, `t ≥ 1`, `n ≥ 4t+1` (shorter lengths excluded by Singleton); `s = 1` and the
   reduction of every `s` to one step inequality hold for all `c = q² − 1 ≥ 24`; the remaining
   sufficient condition is monotone in `c` and `n`, closed for `q ≥ 8` at `c = 63`, `n = 4t+1` by
