@@ -128,8 +128,18 @@ transverse plane (the phase is a multiple of `π/4`). Put `β = γ e^λ = √2 a
   `√2 (β^j + β'^j) ≤ 1 + (3a − 1)(e^{2jλ} + 1)/2`. The left side decreases in `j` and the right
   side increases (`3a ≥ 1`), so `j = 2` suffices:
   `√2 (β² + β'²) ≤ 1 + (3a − 1)(e^{4λ} + 1)/2` on `1/3 ≤ a ≤ √2 − 1`, a one-variable inequality
-  between rational functions, true with margin at least `0.116` (checked on a grid of `10⁵` points;
-  a polynomial proof is routine and not written).
+  between rational functions, true with margin at least `0.116` (checked on a grid of `10⁵` points).
+  A cleaner route, the one formalized: with `P = (1 + a)^k (1 − a)^l`, `Q = (1 − a)^k (1 + a)^l`,
+  `W = (√2 a)^n`, the claim is `2 √2 W + |P − Q| ≤ 3 a (P + Q)`; writing `k = l + j` and dividing by
+  `(1 − a²)^l`, the cases `j = 0, 1` need `2 √2 a ≤ 3 (1 − a²)` and `2 a² ≤ 1 − a²`, and `j ≥ 2`
+  reduces (with `√2 a ≤ 1 − a`) to `4 √2 a² ≤ 2 a + 6 a³`, that is `a (3 a² − 2 √2 a + 1) ≥ 0`,
+  whose quadratic has negative discriminant `8 − 12`. The edge planes need `√2 a ≤ 1 − a` and,
+  for the diagonal pair, `2 (2 a²)^n ≤ (1 − a²)^n` with AM–GM.
+
+Formalized: `FTQCLean/Quantum/RepetitionMagic.lean`, `RepetitionMagic.no_edge`,
+`RepetitionMagic.no_gain`, `RepetitionMagic.edge_sharp` (for every `n ≥ 1`; the input identified
+with the `T`-type state by `RepetitionMagic.ent_eq`, the syndrome space by
+`RepetitionMagic.mem_syn_iff`).
 
 So the repetition codes, at every `n`, neither cross an edge plane nor improve `r` below `r₁`: the
 near misses of the search approach the edge plane only as `n → ∞`. This is uniform in `n`, unlike
