@@ -143,55 +143,6 @@ theorem mark_ne_zero {u v : V} (huv : u ≠ v) : EndpointPairing.mark u v ≠ 0 
 
 /-! #### Extracting a path from an edge set with nonzero boundary -/
 
-private theorem reachable_of_odd [Finite V] (S : Finset E)
-    (good : ∀ i ∈ S, (ends i).1 ≠ (ends i).2) (u : V)
-    (hu : (∑ i ∈ S, LabelledCycles.edgeMark ends i) u ≠ 0) :
-    ∃ v ≠ u, (∑ i ∈ S, LabelledCycles.edgeMark ends i) v ≠ 0 ∧
-      (LabelledCycles.graph ends S).Reachable u v := by
-  classical
-  let := Fintype.ofFinite V
-  let G := LabelledCycles.graph ends S
-  let K := univ.filter (G.Reachable u)
-  set s := ∑ i ∈ S, LabelledCycles.edgeMark ends i with hs
-  have mass (a b : V) : ∑ k ∈ K, EndpointPairing.mark a b k =
-      (if a ∈ K then 1 else 0) + (if b ∈ K then 1 else 0) := by
-    simp [EndpointPairing.mark, Pi.single_apply, sum_add_distrib]
-  have zero (i) (hi : i ∈ S) : ∑ k ∈ K, LabelledCycles.edgeMark ends i k = 0 := by
-    have adj : G.Adj (ends i).1 (ends i).2 := ⟨good i hi, i, hi, rfl⟩
-    have iff : (ends i).1 ∈ K ↔ (ends i).2 ∈ K := by
-      simp only [K, mem_filter, mem_univ, true_and]
-      exact ⟨fun h => h.trans adj.reachable, fun h => h.trans adj.symm.reachable⟩
-    simp only [LabelledCycles.edgeMark, mass, iff, F2.add_self]
-  have parity : ∑ k ∈ K, s k = 0 := by
-    simp only [hs, Finset.sum_apply]
-    rw [sum_comm]
-    exact sum_eq_zero zero
-  have huK : u ∈ K := mem_filter.mpr ⟨mem_univ _, SimpleGraph.Reachable.rfl⟩
-  by_contra hno
-  push Not at hno
-  have hrest : ∀ k ∈ K.erase u, s k = 0 := by
-    intro k hk
-    obtain ⟨hku, hkK⟩ := mem_erase.1 hk
-    by_contra hk0
-    exact hno k hku hk0 (mem_filter.1 hkK).2 |>.elim
-  rw [← Finset.add_sum_erase K s huK, Finset.sum_eq_zero hrest, add_zero] at parity
-  exact hu parity
-
-omit [DecidableEq V] in
-private theorem lift_walk (S : Finset E) {u v : V}
-    (p : (LabelledCycles.graph ends S).Walk u v) :
-    ∃ ls : List E, (∀ i ∈ ls, i ∈ S) ∧ ls.map (LabelledCycles.footprint ends) = p.edges := by
-  induction p with
-  | nil => exact ⟨[], by simp, rfl⟩
-  | @cons u v w adj p ih =>
-    obtain ⟨_, i, hi, eq⟩ := adj
-    obtain ⟨ls, mem, hp⟩ := ih
-    refine ⟨i :: ls, ?_, ?_⟩
-    · simpa using And.intro hi mem
-    · change LabelledCycles.footprint ends i :: ls.map (LabelledCycles.footprint ends) =
-        s(u, v) :: p.edges
-      rw [eq, hp]
-
 /-- **Extracting a path.** If an edge set has odd degree at `u`, it contains a simple path from
 `u` to another vertex of odd degree. -/
 theorem exists_isPath [Finite V] [DecidableEq E] (S : Finset E) (u : V)
@@ -208,10 +159,10 @@ theorem exists_isPath [Finite V] [DecidableEq E] (S : Finset E) (u : V)
     rw [LabelledCycles.edgeMark, EndpointPairing.mark, heq]
     exact F2.vec_add_self _
   rw [← hsum] at hu ⊢
-  obtain ⟨v, hvu, hv, hreach⟩ := reachable_of_odd ends S'
+  obtain ⟨v, hvu, hv, hreach⟩ := LabelledCycles.reachable_of_odd ends S'
     (fun i hi => (mem_filter.1 hi).2) u hu
   obtain ⟨p, hp⟩ := hreach.exists_isPath
-  obtain ⟨ls, mem, walk⟩ := lift_walk ends S' p
+  obtain ⟨ls, mem, walk, -⟩ := LabelledCycles.lift_walk ends S' p
   have nd : ls.Nodup := List.Nodup.of_map _ (walk ▸ hp.edges_nodup)
   let route := p.transfer (⊤ : SimpleGraph V) (fun e he =>
     SimpleGraph.edgeSet_mono le_top (p.edges_subset_edgeSet he))
