@@ -532,7 +532,9 @@ and none of this has been refereed.
   namespace `LakeFin`): `LakeFin.zone_iterate`, an island of width `W` with margins at least
   `W + T + 1` evolves as if alone for `T + 1` steps, provided every anyon of the isolated run
   receives some message (Lake's (40) in one dimension, checked by computer up to width 14 and still
-  open in Lean); stale messages from outside are covered.
+  open in Lean); stale messages from outside are covered. `LakeFin.decouple`: two error sets whose
+  isolated runs stay apart and keep off each other's rays within each anyon's own message range
+  evolve together as the union of their isolated runs.
   **Scope.** All of this is for Lake's rule with infinite message speed (every anyon moves toward
   the strictly nearest anyon), which is his automaton with speed `v ≥ L`, not local. Conjecture 1
   is about the decoder at a fixed finite speed (`v = 3` in his numerics, `v > 2` in Theorem 5.1). No formal statement relates the
