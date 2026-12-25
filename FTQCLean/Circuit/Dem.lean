@@ -323,10 +323,6 @@ def cliffordBetween (c : FlatCircuit ι) (t₁ t₂ : ℕ) : PauliAut ι :=
     c.cliffordBetween 0 t = c.cliffordPrefix t := by
   simp [cliffordBetween]
 
-theorem cliffordBetween_mul_cliffordBetween (c : FlatCircuit ι) (t₁ t₂ t₃ : ℕ) :
-    c.cliffordBetween t₂ t₃ * c.cliffordBetween t₁ t₂ = c.cliffordBetween t₁ t₃ := by
-  simp [cliffordBetween, mul_assoc]
-
 @[simp] theorem cliffordBetween_inv (c : FlatCircuit ι) (t₁ t₂ : ℕ) :
     (c.cliffordBetween t₁ t₂)⁻¹ = c.cliffordBetween t₂ t₁ := by
   simp [cliffordBetween]
@@ -445,16 +441,6 @@ theorem cumErr_succ (c : FlatCircuit ι) (faults : Fin (c.length + 1) → Pauli 
     (k : Fin c.length) :
     c.cumErr faults k.succ =
       faults k.succ * (c[k.val]'k.isLt).toPauliAut (c.cumErr faults k.castSucc) := rfl
-
-theorem cumErr_succ_gate (c : FlatCircuit ι) (faults : Fin (c.length + 1) → Pauli ι)
-    (k : Fin c.length) {g : CliffordGate ι} (hk : c[k.val]'k.isLt = .gate g) :
-    c.cumErr faults k.succ = faults k.succ * g.toPauliAut (c.cumErr faults k.castSucc) := by
-  rw [cumErr_succ, hk, CircuitInstr.toPauliAut_gate]
-
-theorem cumErr_succ_mpp (c : FlatCircuit ι) (faults : Fin (c.length + 1) → Pauli ι)
-    (k : Fin c.length) {P : Pauli ι} (hk : c[k.val]'k.isLt = .mpp P) :
-    c.cumErr faults k.succ = faults k.succ * c.cumErr faults k.castSucc := by
-  rw [cumErr_succ, hk, CircuitInstr.toPauliAut_mpp, PauliAut.one_apply]
 
 /-- Closed-form symplectic vector of the cumulative error: at step `k`, `(c.cumErr faults k).toSymp`
 is the sum over all steps `t ≤ k` of the propagated symplectic vectors of `faults t`. -/
@@ -700,17 +686,6 @@ section DeterministicCheck
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-theorem deterministicCheck_zero (c : FlatCircuit ι) (S : StabCode ι) :
-    DeterministicCheck c S 0 := by
-  rw [DeterministicCheck, FlatCircuit.backPropSymp_zero]
-  exact S.hat.zero_mem
-
-theorem deterministicCheck_add {c : FlatCircuit ι} {S : StabCode ι} {w₁ w₂ : Fin c.numMeas → F2}
-    (h₁ : DeterministicCheck c S w₁) (h₂ : DeterministicCheck c S w₂) :
-    DeterministicCheck c S (w₁ + w₂) := by
-  rw [DeterministicCheck, FlatCircuit.backPropSymp_add]
-  exact S.hat.add_mem h₁ h₂
-
 /-- Any measurement parity check whose back-propagated check operator vanishes is deterministic for
 every stabilizer code `S`. -/
 theorem deterministicCheck_of_backPropSymp_eq_zero {c : FlatCircuit ι} {w : Fin c.numMeas → F2}
@@ -734,12 +709,6 @@ theorem DeterministicCheck.dotProduct_pauliFlipVec_eq_zero {c : FlatCircuit ι} 
   rw [FlatCircuit.dotProduct_pauliFlipVec_eq_form_backProp]
   have hmem : E.toSymp ∈ Symp.dual S.hat := StabCode.mem_normalizer_iff_toSymp.1 hE
   exact Symp.mem_dual'.1 hmem (c.backPropSymp w) hw
-
-theorem DeterministicCheck.dotProduct_pauliFlipVec_eq_zero_of_mem {c : FlatCircuit ι}
-    {S : StabCode ι} {w : Fin c.numMeas → F2} (hw : DeterministicCheck c S w) {E : Pauli ι}
-    (hE : E ∈ S) :
-    w ⬝ᵥ c.pauliFlipVec 0 E = 0 :=
-  hw.dotProduct_pauliFlipVec_eq_zero (StabCode.le_normalizer S hE)
 
 end DeterministicCheck
 
@@ -770,11 +739,6 @@ theorem IsDeterministic.det_mulVec_pauliFlipVec_eq_zero {δ : DetectorData c D O
     δ.det *ᵥ c.pauliFlipVec 0 E = 0 := by
   funext d
   exact (hdet d).dotProduct_pauliFlipVec_eq_zero hE
-
-theorem IsDeterministic.det_mulVec_pauliFlipVec_eq_zero_of_mem {δ : DetectorData c D O}
-    {S : StabCode ι} (hdet : δ.IsDeterministic S) {E : Pauli ι} (hE : E ∈ S) :
-    δ.det *ᵥ c.pauliFlipVec 0 E = 0 :=
-  hdet.det_mulVec_pauliFlipVec_eq_zero (StabCode.le_normalizer S hE)
 
 /-- Initial stabilizer errors in `S` never flip logical observables whose back-propagated check
 operators lie in the normalizer `Symp.dual S.hat`. -/

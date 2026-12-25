@@ -351,12 +351,6 @@ theorem gauge₁_emb (h : a ≤ a') (s : RX a' b → F2) : gauge₁ a s ∘ emb�
     omega
   · rfl
 
-theorem gauge₁_new (h : a ≤ a') (s : RX a' b → F2) (p : RQ a' b) (hp : ¬ IsNew (emb₁ h) p) :
-    gauge₁ a s p = 0 := by
-  simp only [IsNew, not_forall, not_not] at hp
-  obtain ⟨q, rfl⟩ := hp
-  exact congrFun (gauge₁_emb h s) q
-
 /-- **The merge of the `a × b` patch with `|0⟩` qubits into the `a' × b` patch** (growth along
 the first coordinate) as a growth step: the grown code is the `a' × b` rectangle, the input is
 the small patch with the new qubits in `|0⟩`, every `Z` check is old (deterministic) and the

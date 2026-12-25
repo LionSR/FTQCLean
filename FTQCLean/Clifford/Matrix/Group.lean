@@ -187,6 +187,38 @@ theorem Matrix.exists_smul_eq_of_forall_conj_eq {n : Type*} [Fintype n] [Decidab
   rw [hUc, Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, hV'', smul_smul] at this
   simpa using congrFun (congrFun this i) i
 
+/-- If `U` is unitary and `U A = B U`, then `U` carries the vectors fixed by `A` to the vectors
+fixed by `B`. -/
+theorem Matrix.mulVec_eq_self_iff_of_mul_eq {n : Type*} [Fintype n] [DecidableEq n]
+    {U A B : Matrix n n ℂ} (hU : U ∈ Matrix.unitaryGroup n ℂ) (h : U * A = B * U) (ψ : n → ℂ) :
+    A *ᵥ ψ = ψ ↔ B *ᵥ (U *ᵥ ψ) = U *ᵥ ψ := by
+  rw [Matrix.mulVec_mulVec, ← h, ← Matrix.mulVec_mulVec]
+  refine ⟨fun hψ => by rw [hψ], fun hψ => ?_⟩
+  have hUU : Uᴴ * U = 1 := Unitary.star_mul_self_of_mem hU
+  simpa only [Matrix.mulVec_mulVec, ← Matrix.mul_assoc, hUU, Matrix.one_mul, Matrix.one_mulVec]
+    using congrArg (Uᴴ *ᵥ ·) hψ
+
+/-- An element of a group normalizes the image of a finite group `G` under an injective
+homomorphism if it conjugates every element of the image into the image. -/
+theorem MonoidHom.mem_normalizer_range_iff {G H : Type*} [Group G] [Finite G] [Group H]
+    {f : G →* H} (hf : Function.Injective f) {U : H} :
+    U ∈ Subgroup.normalizer (f.range : Set H) ↔ ∀ P, ∃ Q, U * f P * U⁻¹ = f Q := by
+  constructor
+  · intro hU P
+    obtain ⟨Q, hQ⟩ := (hU (f P)).mp ⟨P, rfl⟩
+    exact ⟨Q, hQ.symm⟩
+  · intro h
+    choose φ hφ using h
+    have hinj : Function.Injective φ := fun P P' hPP' => hf <|
+      mul_left_cancel (mul_right_cancel ((hφ P).trans (hPP' ▸ (hφ P').symm)))
+    intro M
+    constructor
+    · rintro ⟨P, rfl⟩
+      exact ⟨φ P, (hφ P).symm⟩
+    · rintro ⟨Q, hQ⟩
+      obtain ⟨P, rfl⟩ := (Finite.injective_iff_surjective.mp hinj) Q
+      exact ⟨P, mul_left_cancel (mul_right_cancel ((hφ P).trans hQ))⟩
+
 namespace Clifford
 
 open Pauli
@@ -218,23 +250,9 @@ matrix (Gottesman, eq. (6.2), p. 88). -/
 theorem mem_iff {U : Matrix.unitaryGroup (ι → F2) ℂ} :
     U ∈ Clifford ι ↔ ∀ P : Pauli ι, ∃ Q : Pauli ι,
       (U : Matrix (ι → F2) (ι → F2) ℂ) * toMatrix P * (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ =
-        toMatrix Q := by
-  constructor
-  · intro hU P
-    obtain ⟨Q, hQ⟩ := (hU (toUnitary P)).mp ⟨P, rfl⟩
-    exact ⟨Q, (congrArg Subtype.val hQ).symm⟩
-  · intro h
-    choose φ hφ using h
-    have hφ' : ∀ P, U * toUnitary P * U⁻¹ = toUnitary (φ P) := fun P => Subtype.ext (hφ P)
-    have hinj : Function.Injective φ := fun P P' hPP' => toUnitary_injective <|
-      mul_left_cancel (mul_right_cancel ((hφ' P).trans (hPP' ▸ (hφ' P').symm)))
-    intro M
-    constructor
-    · rintro ⟨P, rfl⟩
-      exact ⟨φ P, (hφ' P).symm⟩
-    · rintro ⟨Q, hQ⟩
-      obtain ⟨P, rfl⟩ := (Finite.injective_iff_surjective.mp hinj) Q
-      exact ⟨P, mul_left_cancel (mul_right_cancel ((hφ' P).trans hQ))⟩
+        toMatrix Q :=
+  (MonoidHom.mem_normalizer_range_iff toUnitary_injective).trans
+    (forall_congr' fun _ => exists_congr fun _ => Subtype.ext_iff)
 
 /-- The Pauli group inside the Clifford group. -/
 noncomputable def ofPauli : Pauli ι →* Clifford ι :=

@@ -446,17 +446,6 @@ def parity (x : ZOmega) : ZMod 2 := x.a + x.b + x.c + x.d
 /-- The residue condition for divisibility by `√2`: `a ≡ c` and `b ≡ d` modulo `2`. -/
 def IsS2Dvd (x : ZOmega) : Prop := (x.a : ZMod 2) = x.c ∧ (x.b : ZMod 2) = x.d
 
-theorem isS2Dvd_s2_mul (y : ZOmega) : IsS2Dvd (s2 * y) := by
-  rw [s2_mul_eq, IsS2Dvd]
-  constructor
-  · rw [ZMod.intCast_eq_intCast_iff_dvd_sub]; exact ⟨y.d, by push_cast; ring⟩
-  · rw [ZMod.intCast_eq_intCast_iff_dvd_sub]; exact ⟨-y.a, by push_cast; ring⟩
-
-theorem parity_s2_mul (y : ZOmega) : parity (s2 * y) = 0 := by
-  rw [s2_mul_eq, parity, ← Int.cast_add, ← Int.cast_add, ← Int.cast_add,
-    ZMod.intCast_zmod_eq_zero_iff_dvd]
-  exact ⟨y.b + y.c, by push_cast; ring⟩
-
 /-- `√2` divides `x` when `a ≡ c` and `b ≡ d` modulo `2`. -/
 theorem exists_eq_s2_mul {x : ZOmega} (h : IsS2Dvd x) : ∃ y, x = s2 * y := by
   obtain ⟨h1, h2⟩ := h

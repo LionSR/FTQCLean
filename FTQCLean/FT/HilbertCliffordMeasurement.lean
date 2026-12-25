@@ -568,6 +568,85 @@ theorem IsLogicalInvolution.repProd_mul_enc [Nonempty L] {U : Matrix (∀ i, X i
         rw [hsum, Matrix.mul_one]
     _ = _ := by rw [Matrix.mul_add, hkill, add_zero, hY]
 
+/-- The weight bound of the output error of `IsLogicalInvolution.repProd_mul_enc` is at most the
+input weight plus the number of faults. -/
+theorem roundInput_le {sA sB : ℕ → ℕ} (r t' : ℕ) :
+    sA (2 * t') + roundInput r sB (2 * t') ≤
+      r + (∑ i ∈ range (2 * t' + 1), sA i + ∑ j ∈ range (2 * t'), sB j) := by
+  have hsA : sA (2 * t') ≤ ∑ i ∈ range (2 * t' + 1), sA i :=
+    Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 (by omega))
+  rcases Nat.eq_zero_or_pos t' with ht | ht
+  · subst ht
+    change sA 0 + r ≤ _
+    simp only [Nat.mul_zero, zero_add, Finset.sum_range_one, Finset.sum_range_zero, add_zero]
+    omega
+  · obtain ⟨k, hk⟩ : ∃ k, 2 * t' = k + 1 := ⟨2 * t' - 1, by omega⟩
+    have hsB : sB k ≤ ∑ j ∈ range (2 * t'), sB j :=
+      Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 (by omega))
+    have hin : roundInput r sB (2 * t') = sB k := by rw [hk]; rfl
+    rw [hin]
+    omega
+
+open PauliFrame.CatMeasCircuit in
+/-- **The repeated measurement of a logical involution acts on corrupted encoders**:
+`K E enc = G enc Π̄_b` with `G` on at most `r + s` sites, `s` the total number of faults. -/
+theorem IsLogicalInvolution.repProd_mul_enc_le [Nonempty L]
+    {U : Matrix (∀ i, X i) (∀ i, X i) ℂ} {Ubar : Matrix L L ℂ} (hU : D.IsLogicalInvolution U Ubar)
+    {A B : ℕ → Matrix (∀ i, X i) (∀ i, X i) ℂ} {sA sB : ℕ → ℕ} {oA : ℕ → F2}
+    (hA : ∀ i ≤ 2 * t, IsCliffRound U (sA i) (oA i) (A i))
+    (hB : ∀ j < 2 * t, D.IsFTEC (B j) (sB j)) {r : ℕ}
+    (hr : r + (∑ i ∈ range (2 * t + 1), sA i + ∑ j ∈ range (2 * t), sB j) ≤ t)
+    {E : Matrix (∀ i, X i) (∀ i, X i) ℂ} (hE : E ∈ siteErrors X r) :
+    ∃ G ∈ siteErrors X (r + (∑ i ∈ range (2 * t + 1), sA i + ∑ j ∈ range (2 * t), sB j)),
+      repProd A B (2 * t) * E * D.enc.toMatrix =
+        G * D.enc.toMatrix * logProj Ubar (majority (2 * t + 1) oA) := by
+  obtain ⟨G, hG, hY⟩ := hU.repProd_mul_enc hA hB hr hE
+  exact ⟨G, siteErrors_mono (roundInput_le r t) hG, hY⟩
+
+/-- **Fault-tolerant preparation from a corrupted-encoder identity.** If an operator `K` maps
+every corrupted encoder `E enc` (`E` on at most `f₀` sites) to a corrupted encoder `G enc P`
+(`G` on at most `f₀ + s` sites) whenever `f₀ + s ≤ t`, and the logical operator `P` has range in
+`ℂ v`, then `K` applied after an EC branch with `f₀` faults to **any** input prepares `v`
+(Definitions 10.13–10.14) with `f₀ + s` faults. -/
+theorem isFTPrep_of_forall_mul_enc {K : Matrix (∀ i, X i) (∀ i, X i) ℂ}
+    {P : Matrix L L ℂ} {s f₀ : ℕ}
+    (hK : f₀ + s ≤ t → ∀ E ∈ siteErrors X f₀, ∃ G ∈ siteErrors X (f₀ + s),
+      K * E * D.enc.toMatrix = G * D.enc.toMatrix * P)
+    {v : L → ℂ} (hv : ∀ y, ∃ a : ℂ, P *ᵥ y = a • v) {B₀ : Matrix (∀ i, X i) (∀ i, X i) ℂ}
+    (hB₀ : D.IsFTEC B₀ f₀) (ψ : (∀ i, X i) → ℂ) :
+    D.IsFTPrep v (K *ᵥ (B₀ *ᵥ ψ)) (f₀ + s) := by
+  have key : ∀ w ∈ filterSpace C f₀, f₀ + s ≤ t →
+      K *ᵥ w ∈ filterSpace C (f₀ + s) ∧ ∀ k, ∃ a : ℂ, D.dec.op k *ᵥ (K *ᵥ w) = a • v := by
+    intro w hw hs
+    rw [filterSpace_eq_errorRange D.enc] at hw
+    induction hw using Submodule.span_induction with
+    | mem φ hφ =>
+      obtain ⟨E, hE, x, rfl⟩ := hφ
+      obtain ⟨G, hG, hY⟩ := hK hs E hE
+      obtain ⟨a, ha⟩ := hv x
+      have hval : K *ᵥ (E *ᵥ (D.enc.toMatrix *ᵥ x)) = a • (G *ᵥ (D.enc.toMatrix *ᵥ v)) := by
+        rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, hY, ← Matrix.mulVec_mulVec, ha,
+          Matrix.mulVec_smul, Matrix.mulVec_mulVec]
+      refine ⟨?_, fun k => ?_⟩
+      · rw [hval]
+        exact Submodule.smul_mem _ _ (mulVec_mem_filterSpace hG (D.enc.mulVec_mem v))
+      · obtain ⟨b, hb⟩ := D.exists_scalar_of_le hs hG k
+        refine ⟨a * b, ?_⟩
+        rw [hval, Matrix.mulVec_smul, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, hb,
+          Matrix.smul_mulVec, Matrix.one_mulVec, smul_smul]
+    | zero => exact ⟨by simp, fun k => ⟨0, by simp⟩⟩
+    | add v₁ v₂ _ _ h₁ h₂ =>
+      refine ⟨by rw [Matrix.mulVec_add]; exact add_mem h₁.1 h₂.1, fun k => ?_⟩
+      obtain ⟨a, ha⟩ := h₁.2 k
+      obtain ⟨b, hb⟩ := h₂.2 k
+      exact ⟨a + b, by rw [Matrix.mulVec_add, Matrix.mulVec_add, ha, hb, add_smul]⟩
+    | smul c v₁ _ h₁ =>
+      refine ⟨by rw [Matrix.mulVec_smul]; exact Submodule.smul_mem _ _ h₁.1, fun k => ?_⟩
+      obtain ⟨a, ha⟩ := h₁.2 k
+      exact ⟨c * a, by rw [Matrix.mulVec_smul, Matrix.mulVec_smul, ha, smul_smul]⟩
+  have hin : ∀ hs : f₀ + s ≤ t, B₀ *ᵥ ψ ∈ filterSpace C f₀ := fun hs => hB₀.ecrp (by omega) ψ
+  exact ⟨fun hs => (key _ (hin hs) hs).1, fun hs => (key _ (hin hs) hs).2⟩
+
 open PauliFrame.CatMeasCircuit in
 /-- **The MCP for the repeated measurement of a logical involution** (Theorem 12.1 for Clifford
 operators, as used in Lemma 13.5, Definition 10.15). The Kraus operator
@@ -603,57 +682,7 @@ theorem IsLogicalInvolution.repProd_isFTPrep [Nonempty L] {U : Matrix (∀ i, X 
     (ψ : (∀ i, X i) → ℂ) :
     D.IsFTPrep v (repProd A B (2 * t) *ᵥ (B₀ *ᵥ ψ))
       (f₀ + (∑ i ∈ range (2 * t + 1), sA i + ∑ j ∈ range (2 * t), sB j)) := by
-  set s := f₀ + (∑ i ∈ range (2 * t + 1), sA i + ∑ j ∈ range (2 * t), sB j)
-  -- the weight of the output error is at most the total number of faults
-  have hlast : sA (2 * t) + roundInput f₀ sB (2 * t) ≤ s := by
-    have hsA : sA (2 * t) ≤ ∑ i ∈ range (2 * t + 1), sA i :=
-      Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 (by omega))
-    rcases Nat.eq_zero_or_pos t with ht | ht
-    · subst ht
-      simp only [s, Nat.mul_zero, zero_add, Finset.sum_range_one, Finset.sum_range_zero,
-        add_zero]
-      change sA 0 + f₀ ≤ f₀ + sA 0
-      omega
-    · obtain ⟨k, hk⟩ : ∃ k, 2 * t = k + 1 := ⟨2 * t - 1, by omega⟩
-      have hsB : sB k ≤ ∑ j ∈ range (2 * t), sB j :=
-        Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 (by omega))
-      have hin : roundInput f₀ sB (2 * t) = sB k := by rw [hk]; rfl
-      rw [hin]
-      omega
-  have key : ∀ w ∈ filterSpace C f₀, s ≤ t →
-      repProd A B (2 * t) *ᵥ w ∈ filterSpace C s ∧
-        ∀ k, ∃ a : ℂ, D.dec.op k *ᵥ (repProd A B (2 * t) *ᵥ w) = a • v := by
-    intro w hw hs
-    rw [filterSpace_eq_errorRange D.enc] at hw
-    induction hw using Submodule.span_induction with
-    | mem φ hφ =>
-      obtain ⟨E, hE, x, rfl⟩ := hφ
-      obtain ⟨G, hG, hY⟩ := hU.repProd_mul_enc hA hB (r := f₀) (by omega) hE
-      obtain ⟨a, ha⟩ := hv x
-      have hval : repProd A B (2 * t) *ᵥ (E *ᵥ (D.enc.toMatrix *ᵥ x)) =
-          a • (G *ᵥ (D.enc.toMatrix *ᵥ v)) := by
-        rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, hY, ← Matrix.mulVec_mulVec, ha,
-          Matrix.mulVec_smul, Matrix.mulVec_mulVec]
-      refine ⟨?_, fun k => ?_⟩
-      · rw [hval]
-        exact Submodule.smul_mem _ _
-          (filterSpace_mono C hlast (mulVec_mem_filterSpace hG (D.enc.mulVec_mem v)))
-      · obtain ⟨b, hb⟩ := D.exists_scalar_of_le (by omega) hG k
-        refine ⟨a * b, ?_⟩
-        rw [hval, Matrix.mulVec_smul, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, hb,
-          Matrix.smul_mulVec, Matrix.one_mulVec, smul_smul]
-    | zero => exact ⟨by simp, fun k => ⟨0, by simp⟩⟩
-    | add v₁ v₂ _ _ h₁ h₂ =>
-      refine ⟨by rw [Matrix.mulVec_add]; exact add_mem h₁.1 h₂.1, fun k => ?_⟩
-      obtain ⟨a, ha⟩ := h₁.2 k
-      obtain ⟨b, hb⟩ := h₂.2 k
-      exact ⟨a + b, by rw [Matrix.mulVec_add, Matrix.mulVec_add, ha, hb, add_smul]⟩
-    | smul c v₁ _ h₁ =>
-      refine ⟨by rw [Matrix.mulVec_smul]; exact Submodule.smul_mem _ _ h₁.1, fun k => ?_⟩
-      obtain ⟨a, ha⟩ := h₁.2 k
-      exact ⟨c * a, by rw [Matrix.mulVec_smul, Matrix.mulVec_smul, ha, smul_smul]⟩
-  have hin : ∀ hs : s ≤ t, B₀ *ᵥ ψ ∈ filterSpace C f₀ := fun hs => hB₀.ecrp (by omega) ψ
-  exact ⟨fun hs => (key _ (hin hs) hs).1, fun hs => (key _ (hin hs) hs).2⟩
+  exact isFTPrep_of_forall_mul_enc (fun hs _ hE => hU.repProd_mul_enc_le hA hB hs hE) hv hB₀ ψ
 
 end IdealDecoder
 

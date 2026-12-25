@@ -871,6 +871,22 @@ theorem getElem_stepDurs (M : Machine) (c₀ : M.Conf) (σ : Schedule M) (k : �
     | zero => rfl
     | succ k => exact ih (M.next c₀ op) k (Nat.lt_of_succ_lt_succ hk)
 
+/-- A run of `op :: ops` succeeds exactly when `op` is valid and the rest of the schedule runs from
+the next configuration; the trace is then the trace of the rest with the moment and the duration
+of `op` added. -/
+theorem run_cons_eq_some {M : Machine} {c₀ : M.Conf} {op : M.Op} {ops : Schedule M}
+    {tr : Trace M} (hrun : run M c₀ (op :: ops) = some tr) :
+    M.valid c₀ op = true ∧ ∃ tr', run M (M.next c₀ op) ops = some tr' ∧
+      tr = ⟨if (M.emit c₀ op).isEmpty then tr'.moments else M.emit c₀ op :: tr'.moments,
+        M.dur c₀ op + tr'.totalDur, tr'.finalConf⟩ := by
+  unfold run at hrun
+  split_ifs at hrun with hv
+  cases hr : run M (M.next c₀ op) ops with
+  | none => simp [hr] at hrun
+  | some tr' =>
+    simp only [hr, Option.some.injEq] at hrun
+    exact ⟨hv, tr', rfl, hrun.symm⟩
+
 /-- The non-empty moments recorded in a trace equal `(rawMoments M c₀ σ).eraseEmpty`. -/
 theorem run_moments_eq_eraseEmpty (M : Machine) (c₀ : M.Conf) (σ : Schedule M) {tr : Trace M}
     (hrun : σ.run M c₀ = some tr) :
@@ -881,17 +897,8 @@ theorem run_moments_eq_eraseEmpty (M : Machine) (c₀ : M.Conf) (σ : Schedule M
     subst hrun
     rfl
   | cons op ops ih =>
-    unfold run at hrun
-    cases hv : M.valid c₀ op with
-    | false => simp [hv] at hrun
-    | true =>
-      simp only [hv, ↓reduceIte] at hrun
-      cases hr : run M (M.next c₀ op) ops with
-      | none => simp [hr] at hrun
-      | some tr' =>
-        simp only [hr, Option.some.injEq] at hrun
-        subst hrun
-        rw [rawMoments, MomentCircuit.eraseEmpty_cons, ih (M.next c₀ op) hr]
+    obtain ⟨-, tr', hr, rfl⟩ := run_cons_eq_some hrun
+    rw [rawMoments, MomentCircuit.eraseEmpty_cons, ih (M.next c₀ op) hr]
 
 /-- **Total-time additive theorem**: the trace duration `tr.totalDur` equals the exact sum of the
 operation durations along the schedule trajectory. -/
@@ -904,17 +911,8 @@ theorem run_totalDur_eq_sum (M : Machine) (c₀ : M.Conf) (σ : Schedule M) {tr 
     subst hrun
     rfl
   | cons op ops ih =>
-    unfold run at hrun
-    cases hv : M.valid c₀ op with
-    | false => simp [hv] at hrun
-    | true =>
-      simp only [hv, ↓reduceIte] at hrun
-      cases hr : run M (M.next c₀ op) ops with
-      | none => simp [hr] at hrun
-      | some tr' =>
-        simp only [hr, Option.some.injEq] at hrun
-        subst hrun
-        simp only [stepDurs, List.sum_cons, ih (M.next c₀ op) hr]
+    obtain ⟨-, tr', hr, rfl⟩ := run_cons_eq_some hrun
+    simp only [stepDurs, List.sum_cons, ih (M.next c₀ op) hr]
 
 /-- Total-time sum written as a `Fin σ.length` sum over step indices. -/
 theorem run_totalDur_eq_fin_sum (M : Machine) (c₀ : M.Conf) (σ : Schedule M) {tr : Trace M}
@@ -942,17 +940,8 @@ theorem run_all_valid (M : Machine) (c₀ : M.Conf) (σ : Schedule M) {tr : Trac
   induction σ generalizing c₀ tr with
   | nil => exact Fin.elim0 k
   | cons op ops ih =>
-    unfold run at hrun
-    cases hv : M.valid c₀ op with
-    | false => simp [hv] at hrun
-    | true =>
-      simp only [hv, ↓reduceIte] at hrun
-      cases hr : run M (M.next c₀ op) ops with
-      | none => simp [hr] at hrun
-      | some tr' =>
-        refine Fin.cases ?_ (fun k' => ?_) k
-        · exact hv
-        · exact ih (M.next c₀ op) hr k'
+    obtain ⟨hv, tr', hr, -⟩ := run_cons_eq_some hrun
+    exact Fin.cases hv (fun k' => ih (M.next c₀ op) hr k') k
 
 /-- If every valid operation of `M` emits a conflict-free moment, then every moment in any valid
 execution trace is conflict-free. -/
@@ -967,23 +956,14 @@ theorem run_moments_isDisjoint (M : Machine) (c₀ : M.Conf) (σ : Schedule M) {
     intro m hm
     simp at hm
   | cons op ops ih =>
-    unfold run at hrun
-    cases hv : M.valid c₀ op with
-    | false => simp [hv] at hrun
-    | true =>
-      simp only [hv, ↓reduceIte] at hrun
-      cases hr : run M (M.next c₀ op) ops with
-      | none => simp [hr] at hrun
-      | some tr' =>
-        simp only [hr, Option.some.injEq] at hrun
-        subst hrun
-        intro m hm
-        dsimp only at hm
-        split_ifs at hm with hempty
-        · exact ih (M.next c₀ op) hr m hm
-        · rcases List.mem_cons.1 hm with rfl | hm'
-          · exact hM c₀ op hv
-          · exact ih (M.next c₀ op) hr m hm'
+    obtain ⟨hv, tr', hr, rfl⟩ := run_cons_eq_some hrun
+    intro m hm
+    dsimp only at hm
+    split_ifs at hm with hempty
+    · exact ih (M.next c₀ op) hr m hm
+    · rcases List.mem_cons.1 hm with rfl | hm'
+      · exact hM c₀ op hv
+      · exact ih (M.next c₀ op) hr m hm'
 
 /-- Start time (in ns) of step `k` along schedule `σ` from `c₀`. -/
 def startTime (M : Machine) (c₀ : M.Conf) (σ : Schedule M) (k : ℕ) : ℕ :=

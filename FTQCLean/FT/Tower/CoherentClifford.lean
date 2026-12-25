@@ -436,13 +436,7 @@ theorem mem_span_gens_prod (Φ : Finset L) (h₀ : H) :
     rw [one_mulVec]
   | append_singleton P x ih =>
     intro hnd y hy
-    have hnd' : (P.map Prod.fst).Nodup := by
-      rw [List.map_append] at hnd
-      exact (List.nodup_append.mp hnd).1
-    have hx : x.1 ∉ P.map Prod.fst := by
-      rw [List.map_append] at hnd
-      intro h
-      exact (List.nodup_append.mp hnd).2.2 _ h _ (List.mem_singleton_self _) rfl
+    obtain ⟨hnd', hx⟩ := nodup_map_fst_append_singleton hnd
     have ih' := ih hnd' y fun z hz => hy z (List.mem_append_left _ hz)
     rw [List.map_append, List.reverse_append, List.map_singleton, List.reverse_singleton,
       List.singleton_append, List.prod_cons]

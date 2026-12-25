@@ -685,34 +685,6 @@ theorem hsNormSq_cut {i : ι} {X : Op ι} (hX : twirl i X = X) :
   rw [h2, h1, sum_update_zero i G]
   ring
 
-/-- The purity bound `Tr ρ² ≤ (Tr ρ) ²` for positive semidefinite matrices. -/
-theorem hsNormSq_le_sq_trace {α : Type} [Fintype α] {ρ : Matrix α α ℂ} (hρ : ρ.PosSemidef) :
-    hsNormSq ρ ≤ ρ.trace.re ^ 2 := by
-  classical
-  obtain ⟨B, rfl⟩ : ∃ B : Matrix α α ℂ, ρ = Bᴴ * B := by
-    refine ⟨CFC.sqrt ρ, ?_⟩
-    have hs : (CFC.sqrt ρ)ᴴ = CFC.sqrt ρ := (CFC.sqrt_nonneg ρ).posSemidef.isHermitian.eq
-    rw [hs, CFC.sqrt_mul_sqrt_self ρ hρ.nonneg]
-  set c : α → ℝ := fun x => ∑ z, ‖B z x‖ ^ 2
-  have hc : ∑ x, c x = (Bᴴ * B).trace.re := by
-    simp only [c, trace, diag_apply, Matrix.mul_apply, conjTranspose_apply, Complex.re_sum]
-    refine sum_congr rfl fun x _ => sum_congr rfl fun z _ => ?_
-    rw [RCLike.star_def, mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
-    norm_cast
-  have hentry : ∀ x y, Complex.normSq ((Bᴴ * B) x y) ≤ c x * c y := by
-    intro x y
-    rw [Complex.normSq_eq_norm_sq, Matrix.mul_apply]
-    have h1 : ‖∑ z, Bᴴ x z * B z y‖ ≤ ∑ z, ‖B z x‖ * ‖B z y‖ := by
-      refine (norm_sum_le _ _).trans (le_of_eq (sum_congr rfl fun z _ => ?_))
-      rw [norm_mul, conjTranspose_apply, norm_star]
-    calc ‖∑ z, Bᴴ x z * B z y‖ ^ 2 ≤ (∑ z, ‖B z x‖ * ‖B z y‖) ^ 2 := by
-          gcongr
-      _ ≤ c x * c y := sum_mul_sq_le_sq_mul_sq _ _ _
-  calc hsNormSq (Bᴴ * B) ≤ ∑ x, ∑ y, c x * c y :=
-        sum_le_sum fun x _ => sum_le_sum fun y _ => hentry x y
-    _ = (∑ x, c x) * ∑ y, c y := by rw [sum_mul_sum]
-    _ = _ := by rw [hc]; ring
-
 /-- **The reduced state on `n - |R|` qubits has purity at most one**: a positive semidefinite
 operator `X` fixed by the twirl of every qubit of `R`, that is `X = (I / 2 ^ |R|) ⊗ Y`, has
 `‖X‖² = ‖Y‖² / 2 ^ |R| ≤ (Tr X) ² / 2 ^ |R|`. -/

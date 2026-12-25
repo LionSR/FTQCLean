@@ -116,19 +116,16 @@ theorem coding_pure (h : P.LocalRule c.cut k) (hu : u.Simple)
   have he : (fun x => Labels.bad k (a x)) = (fun _ => false) := funext ha
   exact he ▸ h.recursive r u a M hm i j
 
-theorem coding_pull (h : P.LocalRule c.cut k) (hp : P.Aligned D)
-    (hu : Completed D u) (ha : ∀ j, Labels.Sparse k (a j))
-    {K : Device Q (region S r A) (region S r B)} (ht : K.IsTP)
-    (hk : Admitted (P.compile r u) (flatten m r a) K) (M : Act Q B B) :
-    (c.load r A).adjoint.map (K.adjoint.map ((c.unpack r B).adjoint.map M)) =
-      u.ideal.adjoint.map M := by
-  obtain ⟨_, o, y, hy, hs⟩ := hu
-  have hh := hs.compile hp r
-  rw [regionMap_id] at hh
-  obtain ⟨N, hn, he⟩ := hk.extend hh
-  obtain ⟨z, hz⟩ := coding_pure h hy ha hn
+/-- A unital map that agrees with a multiple of the ideal circuit after hiding the spare outputs
+agrees with the ideal circuit. -/
+theorem coding_shadow {y : Net G J A C} {o : B → C} (hs : Shadow D id o u y)
+    {K : Pull Q (region S r A) (region S r B)} {N : Pull Q (region S r A) (region S r C)}
+    (he : ∀ M, N (expose (regionMap S r o) M) = K M) (ht : K 1 = 1) {z : ℂ}
+    (hz : (c.load r A).adjoint.map.comp (N.comp (c.unpack r C).adjoint.map) =
+      z • y.ideal.adjoint.map) (M : Act Q B B) :
+    (c.load r A).adjoint.map (K ((c.unpack r B).adjoint.map M)) = u.ideal.adjoint.map M := by
   have h1 := he 1
-  rw [expose_one, pull_one _ ht] at h1
+  rw [expose_one, ht] at h1
   have hi := LinearMap.congr_fun hz 1
   rw [LinearMap.comp_apply, LinearMap.comp_apply, pull_one _ (c.unpack_tp _ _), h1,
     pull_one _ (c.load_tp _ _), LinearMap.smul_apply, pull_one _ y.ideal_tp] at hi
@@ -141,6 +138,19 @@ theorem coding_pull (h : P.LocalRule c.cut k) (hp : P.Aligned D)
   have hm : Link id o u.ideal y.ideal := hs.extension.run _ _
   rwa [LinearMap.comp_apply, LinearMap.comp_apply, unpack_link c r (visible_injection hs),
     he, hm, expose_id] at hv
+
+theorem coding_pull (h : P.LocalRule c.cut k) (hp : P.Aligned D)
+    (hu : Completed D u) (ha : ∀ j, Labels.Sparse k (a j))
+    {K : Device Q (region S r A) (region S r B)} (ht : K.IsTP)
+    (hk : Admitted (P.compile r u) (flatten m r a) K) (M : Act Q B B) :
+    (c.load r A).adjoint.map (K.adjoint.map ((c.unpack r B).adjoint.map M)) =
+      u.ideal.adjoint.map M := by
+  obtain ⟨_, o, y, hy, hs⟩ := hu
+  have hh := hs.compile hp r
+  rw [regionMap_id] at hh
+  obtain ⟨N, hn, he⟩ := hk.extend hh
+  obtain ⟨z, hz⟩ := coding_pure h hy ha hn
+  exact coding_shadow hs he (pull_one _ ht) hz M
 
 end
 

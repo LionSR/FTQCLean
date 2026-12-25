@@ -590,28 +590,6 @@ theorem contractX_mulVec_tensor (r : κ → F2) (χ : (ι → F2) → ℂ) (ζ :
   simp only [tensor, Equiv.refl_apply, Sum.elim_inl, Sum.elim_inr]
   ring
 
-/-- **The ancilla attached to the data**: the matrix of `χ ↦ χ ⊗ ζ`, linear in `ζ`. -/
-noncomputable def embedX : ((κ → F2) → ℂ) →ₗ[ℂ] Matrix (ι ⊕ κ → F2) (ι → F2) ℂ where
-  toFun ζ := Matrix.of fun t d =>
-    if (fun i => t (Sum.inl i)) = d then ζ (fun k => t (Sum.inr k)) else 0
-  map_add' ζ ζ' := by
-    ext t d
-    simp only [Matrix.of_apply, Pi.add_apply, Matrix.add_apply]
-    split_ifs <;> simp
-  map_smul' c ζ := by
-    ext t d
-    simp only [Matrix.of_apply, Pi.smul_apply, Matrix.smul_apply, RingHom.id_apply]
-    split_ifs <;> simp
-
-omit [Fintype κ] [DecidableEq κ] in
-theorem embedX_mulVec (ζ : (κ → F2) → ℂ) (χ : (ι → F2) → ℂ) :
-    embedX ζ *ᵥ χ = tensor (Equiv.refl (ι ⊕ κ)) χ ζ := by
-  funext t
-  simp only [Matrix.mulVec, dotProduct, embedX, LinearMap.coe_mk, AddHom.coe_mk,
-    Matrix.of_apply, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true, tensor,
-    Equiv.refl_apply]
-  ring
-
 /-- **The ideal controlled layer leaves `χ ⊗ ζ` invariant** when every data operator `word c`
 for an ancilla basis state `c` in the support of `ζ` fixes `χ`. -/
 theorem CtrlLayer.mat_mulVec_tensor (L : CtrlLayer ι κ) {χ : (ι → F2) → ℂ}
@@ -732,16 +710,6 @@ noncomputable def seqBilQ {Q : Type*} [Fintype Q] [DecidableEq Q] :
       Matrix (Q → F2) (Q → F2) ℂ :=
   (LinearMap.mul ℂ _).flip
 
-/-- The bilinear map `(ζ, M) ↦ K_r M (· ⊗ ζ)` of a step with the record `r`. -/
-noncomputable def stepBil (r : κ → F2) :
-    ((κ → F2) → ℂ) →ₗ[ℂ] Matrix (ι ⊕ κ → F2) (ι ⊕ κ → F2) ℂ →ₗ[ℂ]
-      Matrix (ι → F2) (ι → F2) ℂ :=
-  LinearMap.mk₂ ℂ (fun ζ M => contractX r * M * embedX ζ)
-    (fun ζ ζ' M => by rw [map_add, Matrix.mul_add])
-    (fun c ζ M => by rw [map_smul, Matrix.mul_smul])
-    (fun ζ M M' => by rw [Matrix.mul_add, Matrix.add_mul])
-    (fun c ζ M => by rw [Matrix.mul_smul, Matrix.smul_mul])
-
 /-- **One ancilla-assisted step as a circuit** with the record `r` of the ancilla readout: the
 preparation circuit `Pc` of the ancilla, the controlled layer `L` (gate of ancilla qubit `k` on
 the data qubit `pos k`), its faults, the faults before the readout and the transversal `X`
@@ -750,7 +718,8 @@ noncomputable def stepGadget (L : CtrlLayer ι κ) (pos : κ → ι)
     (Pc : LocGadget κ Lc ((κ → F2) → ℂ)) (r : κ → F2) :
     LocGadget (ι ⊕ κ) (StepLoc Lc κ) (Matrix (ι → F2) (ι → F2) ℂ) where
   supp := stepSupp Pc pos
-  eval := mlSumElim (stepBil r) (Pc.eval.compLinearMap fun _ => restrictLin Sum.inr)
+  eval := mlSumElim (gadgetBil (Equiv.refl _) (contractX r))
+    (Pc.eval.compLinearMap fun _ => restrictLin Sum.inr)
     (mlSumElim seqBilQ (layerQ L.mat) (layerQ 1))
 
 theorem stepGadget_pauliBranch (L : CtrlLayer ι κ) (pos : κ → ι)
@@ -758,9 +727,10 @@ theorem stepGadget_pauliBranch (L : CtrlLayer ι κ) (pos : κ → ι)
     (stepGadget L pos Pc r).pauliBranch Pf =
       contractX r * (Pauli.toMatrix (lprod fun k => Pf (Sum.inr (Sum.inr k))) * 1 *
         (Pauli.toMatrix (lprod fun k => Pf (Sum.inr (Sum.inl k))) * L.mat)) *
-        embedX (Pc.eval fun l => restrictLin Sum.inr (Pauli.toMatrix (Pf (Sum.inl l)))) := by
+        attach (Equiv.refl _)
+          (Pc.eval fun l => restrictLin Sum.inr (Pauli.toMatrix (Pf (Sum.inl l)))) := by
   simp only [LocGadget.pauliBranch, stepGadget, mlSumElim_apply, seqBilQ, LinearMap.flip_apply,
-    LinearMap.mul_apply', layerQ_pauli, stepBil, LinearMap.mk₂_apply,
+    LinearMap.mul_apply', layerQ_pauli, gadgetBil, LinearMap.mk₂_apply,
     MultilinearMap.compLinearMap_apply]
 
 end StepGadget
@@ -913,7 +883,7 @@ theorem stepGadget_realizes (L : CtrlLayer ι κ) (C : CatCircuit ι κ)
       exact congrArg Pc.eval hr
     rw [stepGadget_pauliBranch, hanc, map_smul, Matrix.mul_smul, Matrix.smul_mulVec,
       Matrix.mul_one, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
-      ← Matrix.mulVec_mulVec, embedX_mulVec, hc₂ χ hχ', hdata, smul_smul]
+      ← Matrix.mulVec_mulVec, attach_mulVec, hc₂ χ hχ', hdata, smul_smul]
 
 end StepReal
 
@@ -1744,7 +1714,8 @@ theorem applyGadget_pauli {Q Qp Lp Ld : Type*} [Fintype Q] [DecidableEq Q] [Fint
       (applyGadget P ep D).pauliBranch Pf =
         D.pauliBranch (fun l => Pf (Sum.inr l)) *ᵥ
           P.pauliBranch (fun l => pullP ep (Pf (Sum.inl l))) := by
-  obtain ⟨hF, hr⟩ := restrict_pauli P hep (Pf := fun l => Pf (Sum.inl l)) (Φ' := Φ.toLeft)
+  obtain ⟨hF, hr⟩ := restrict_pauli P hep
+    (Pf := fun l => Pf (Sum.inl l)) (Φ' := Φ.toLeft)
     (fun l hl => hPf.1 _ (Finset.mem_toLeft.1 hl))
     (fun l hl => hPf.2 _ fun h' => hl (Finset.mem_toLeft.2 h'))
   refine ⟨hF, ⟨fun l hl => hPf.1 (Sum.inr l) (Finset.mem_toRight.1 hl),

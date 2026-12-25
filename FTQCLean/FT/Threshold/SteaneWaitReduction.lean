@@ -34,18 +34,6 @@ theorem safe_prefix_cover [Finite E] (Φ : Finset (Wiring.Site E n)) {h : Histor
   | zero => exact safe_zero_on ..
   | succ k ih => exact safe_step_cover s l h Φ (i := ⟨k,hk⟩) c (ih (Nat.le_of_succ_le hk))
 
-theorem safe_prefix_data [Finite E] (Φ : Finset (Wiring.Site E n)) {h : History E n}
-    (conf : h.DataConfined Φ) (k : ℕ) (hk : k ≤ n) :
-    Safe s l h Φ k (frames (assembly s l h) (ownsOutput s l Φ) k hk) := by
-  induction k with
-  | zero => exact safe_zero ..
-  | succ k ih => exact safe_step_data s l h Φ (i := ⟨k,hk⟩) (ih (Nat.le_of_succ_le hk)) conf
-
-theorem safe_prefix [Finite E] (Φ : Finset (Wiring.Site E n)) {h : History E n}
-    (conf : h.Confined Φ) (k : ℕ) (hk : k ≤ n) :
-    Safe s l h Φ k (frames (assembly s l h) (ownsOutput s l Φ) k hk) :=
-  safe_prefix_data s l Φ conf.data k hk
-
 def normals (Φ : Finset (Wiring.Site E n)) (h : History E n) :=
   noiseAt (assembly s l h) (ownsOutput s l Φ)
 

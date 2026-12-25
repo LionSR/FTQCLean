@@ -568,16 +568,8 @@ theorem universal_statDist_le_of_advNoise {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 
 /-- **The physical noisy circuit of a level**: Pauli faults fixed in advance, confined to the
 fault path, and the physical outcome distribution (the controller decoding in time order and
 choosing the bases on the decoded record). -/
-noncomputable def pnoisy (lv : ULevel A) (hg : UGood A lv) : NoisyCircuit lv.B.L Out where
-  Real Φ := {F : lv.B.L → Fault // ∀ l, l ∉ Φ → F l = 0}
-  out F := lv.physLaw F.val
-  ideal := lv.physLaw 0
-  isProbDist_out F := ULevel.isProbDist_physLaw hg F.val
-  isProbDist_ideal := ULevel.isProbDist_physLaw hg 0
-  out_empty F := by
-    have : F.val = 0 := funext fun l => F.property l (Finset.notMem_empty l)
-    change lv.physLaw F.val = _
-    rw [this]
+noncomputable def pnoisy (lv : ULevel A) (hg : UGood A lv) : NoisyCircuit lv.B.L Out :=
+  .ofFaults lv.physLaw (ULevel.isProbDist_physLaw hg)
 
 /-- **Theorem 14.7 for universal circuits on a distance-5 code, physical form** (`t = 2`): let
 the Pauli faults on the level `l` of the tower be local stochastic of rate at most

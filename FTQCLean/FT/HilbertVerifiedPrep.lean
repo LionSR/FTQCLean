@@ -187,7 +187,7 @@ theorem bcnotMat_mulVec_plus_zero (C : CSSCode ι) :
     have : 0 < Nat.card C.C_X := Nat.card_pos
     exact_mod_cast this.ne'
   funext u
-  rw [bcnotMat_mulVec, Function.comp_apply, Pi.smul_apply, smul_eq_mul, bellState]
+  rw [bcnotMat_mulVec, Function.comp_apply, Pi.smul_apply, smul_eq_mul, bellState, vecState]
   set a : ι → F2 := fun i => u (0, i)
   set c : ι → F2 := fun i => u (1, i)
   have hP : C.toStabCode.projector c a = (C.toStabCode.projector *ᵥ Pi.single a 1) c := by
@@ -648,11 +648,7 @@ block `ea (ι)` of the copy, faults, and the transversal `Z` readout of the copy
 noncomputable def bitGadgetQ (Pc : LocGadget Qa Lc ((ι → F2) → ℂ)) (ea : ι → Qa) (r : ι → F2) :
     LocGadget (ι ⊕ Qa) (StepLoc Lc ι) (Matrix (ι → F2) (ι → F2) ℂ) where
   supp := bitSuppQ Pc ea
-  eval := mlSumElim (LinearMap.mk₂ ℂ (fun ζ M => contractZ r * M * embedX ζ)
-      (fun ζ ζ' M => by rw [map_add, Matrix.mul_add])
-      (fun c ζ M => by rw [map_smul, Matrix.mul_smul])
-      (fun ζ M M' => by rw [Matrix.mul_add, Matrix.add_mul])
-      (fun c ζ M => by rw [Matrix.mul_smul, Matrix.smul_mul]))
+  eval := mlSumElim (gadgetBil (Equiv.refl _) (contractZ r))
     (Pc.eval.compLinearMap fun _ => restrictLin Sum.inr)
     (mlSumElim seqBilQ (layerR ea cnotDAMat) (layerR ea 1))
 
@@ -712,14 +708,14 @@ theorem bitGadgetQ_realizes {A : Submodule F2 (ι → F2)} {X : Set ((ι → F2)
     omega
   have hval : (bitGadgetQ Pc ea r).pauliBranch Pf =
       contractZ r * (Pauli.toMatrix Mf * 1 * (Pauli.toMatrix G * cnotDAMat)) *
-        embedX (cα • frameState (OutA bA) (subState A)) := by
+        attach (Equiv.refl _) (cα • frameState (OutA bA) (subState A)) := by
     rw [← hα]
     change _ = contractZ r * (Pauli.toMatrix Mf * 1 * (Pauli.toMatrix G * cnotDAMat)) *
-      embedX (Pc.eval fun l => Pauli.toMatrix (pullP Sum.inr (Pf (Sum.inl l))))
+      attach (Equiv.refl _) (Pc.eval fun l => Pauli.toMatrix (pullP Sum.inr (Pf (Sum.inl l))))
     rw [← hr]
     simp only [LocGadget.pauliBranch, bitGadgetQ, mlSumElim_apply, seqBilQ, LinearMap.flip_apply,
       LinearMap.mul_apply', layerR_pauli hGr, layerR_pauli hMr, MultilinearMap.compLinearMap_apply,
-      LinearMap.mk₂_apply]
+      gadgetBil, LinearMap.mk₂_apply]
     rfl
   intro k
   refine ⟨(bA, bitFaults G Mf), hcount, ?_⟩
@@ -751,7 +747,7 @@ theorem bitGadgetQ_realizes {A : Submodule F2 (ι → F2)} {X : Set ((ι → F2)
     simp [subState, hA']
   · rw [hval, map_smul, Matrix.mul_smul, Matrix.smul_mulVec, Matrix.mul_one,
       ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
-      ← Matrix.mulVec_mulVec, embedX_mulVec, bit_chain r G Mf k _ (hX χ hχ), hdata, smul_smul]
+      ← Matrix.mulVec_mulVec, attach_mulVec, bit_chain r G Mf k _ (hX χ hχ), hdata, smul_smul]
 
 /-- **The bit-flip comparison as a circuit** with the record `r`: the preparation circuit `Pc` of
 the copy, the transversal `CNOT` from the kept block to the copy, its faults, the faults before

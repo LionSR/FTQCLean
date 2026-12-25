@@ -60,9 +60,6 @@ theorem pnorm_sub_le (y y' : Symp ι ℝ) : pnorm (y - y') ≤ pnorm y + pnorm y
   rw [pnorm, pnorm, pnorm, WithLp.toLp_sub]
   exact norm_sub_le _ _
 
-theorem pnorm_neg (y : Symp ι ℝ) : pnorm (-y) = pnorm y := by
-  rw [pnorm, pnorm, WithLp.toLp_neg, norm_neg]
-
 /-- A single coordinate is bounded by the length. -/
 theorem sq_le_pnorm_sq (y : Symp ι ℝ) (i : ι ⊕ ι) : y i ^ 2 ≤ pnorm y ^ 2 := by
   rw [pnorm_sq]

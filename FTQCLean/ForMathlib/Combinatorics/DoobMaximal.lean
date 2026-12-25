@@ -43,16 +43,6 @@ theorem le_runMax (f : ℕ → ℝ) {k t : ℕ} (hk : k ≤ t) : f k ≤ runMax 
     · exact (ih (by omega)).trans (le_max_left _ _)
     · subst h; exact le_max_right _ _
 
-theorem exists_runMax_eq (f : ℕ → ℝ) (t : ℕ) : ∃ k ≤ t, runMax f t = f k := by
-  induction t with
-  | zero => exact ⟨0, le_rfl, rfl⟩
-  | succ t ih =>
-    obtain ⟨k, hk, he⟩ := ih
-    simp only [runMax]
-    rcases le_total (runMax f t) (f (t + 1)) with h | h
-    · exact ⟨t + 1, le_rfl, max_eq_right h⟩
-    · exact ⟨k, by omega, (max_eq_left h).trans he⟩
-
 /-- **Pathwise Doob inequality.** -/
 theorem pathwise (f : ℕ → ℝ) (T : ℕ) :
     runMax f T ^ 2 + (runMax f T - 2 * f T) ^ 2 ≤

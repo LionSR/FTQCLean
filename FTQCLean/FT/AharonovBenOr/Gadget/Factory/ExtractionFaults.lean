@@ -277,7 +277,7 @@ theorem phaseReplacement_uniform (sX sZ : Schedule I) (α : W) (ha : Function.In
   have hw : ∀ y, w y ≠ 0 → y.2 ∈ D :=
     attachEarlier_rotated_support p D c enc η hD
   have hcd : ((2 * d + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W) :=
-    radius_le_minDist p α ha (k := d + 1) (q := d) (by omega) (by omega)
+    radius_le_minDist α ha (k := d + 1) (q := d) (by omega) (by omega)
   change L (replacedDitRun sZ D (d / 2) bZ f F
     (wordAction (weightedFourierCircuit p c).op
       (keepEarlierPorts (ditRun p sX C d bX (dataWeyl e 0 enc))))) = _

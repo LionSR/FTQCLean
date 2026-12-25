@@ -149,12 +149,6 @@ def wait [DecidableEq Q] (q : Q) : Op Q G where
 @[simp]
 theorem wait_act [DecidableEq Q] (q : Q) : (wait q : Op Q G).act = AddMonoidHom.id _ := rfl
 
-theorem prop_replicate_wait [DecidableEq Q] (n : ℕ) (q : Q) :
-    prop (List.replicate n (wait q : Op Q G)) = AddMonoidHom.id _ := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [List.replicate_succ, prop_cons, ih]; rfl
-
 end Op
 
 /-! ### Running a list of locations with errors -/
@@ -305,9 +299,6 @@ def toNoisy (C : Circuit Loc Q G Out) : NoisyCircuit Loc Out where
     change pointMass (C.obs (C.run r.val)) = _
     rw [C.run_eq_zero fun l => r.property.2 l (notMem_empty l)]
 
-theorem toNoisy_out (C : Circuit Loc Q G Out) {Φ : Finset Loc} (r : C.toNoisy.Real Φ) :
-    C.toNoisy.out r = pointMass (C.obs (C.run r.val)) := rfl
-
 end Circuit
 
 /-! ### Circuits given by a list of locations, and circuits made of blocks -/
@@ -352,9 +343,6 @@ theorem run_ofBlocks (obs : (Q → G) → Out) (E : (Σ k : Fin m, Fin (B k).len
   congr 1
   simp only [List.sigma, List.map_flatMap, List.map_map]
   rfl
-
-theorem run_ofFn (N : Fin m → Op Q G) (obs : (Q → G) → Out) (E : Fin m → Q → G) :
-    (ofFn N obs).run E = runPairs ((List.finRange m).map fun k => (N k, E k)) 0 := rfl
 
 end Circuit
 

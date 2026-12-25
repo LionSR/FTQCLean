@@ -53,11 +53,6 @@ omit [Fintype G] in
 theorem shift_apply (a t s : G) : shift a t s = if t = s + a then 1 else 0 := rfl
 
 omit [Fintype G] in
-theorem clock_apply (χ : AddChar G ℂ) (t s : G) :
-    clock χ t s = if t = s then χ t else 0 :=
-  Matrix.diagonal_apply _ _ _
-
-omit [Fintype G] in
 @[simp] theorem shift_zero : shift (0 : G) = 1 := by
   ext t s
   simp [shift, Matrix.one_apply]

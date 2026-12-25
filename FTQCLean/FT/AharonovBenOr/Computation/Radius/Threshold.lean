@@ -547,20 +547,9 @@ theorem Definition20.theorem14_radius
           (∀ η : ℝ, 0 ≤ η → η < μ →
             ∀ d : PostGate V I, d.Within η →
             let out := z.net.noisy d.after (density x') f'
-            IsProbDist out ∧ variation out (expected u x f) ≤ ε) := by
-  intro Y
-  obtain ⟨g, a, μ, hp, hall⟩ :=
-    Y.hardware h (h.radius_verified D hf hq hd)
-      (Definition20.margin_radius hq h.positive) V hw.dimension hw.complete
-  refine ⟨g, a, μ, hp, fun b => ?_⟩
-  obtain ⟨C, E, hr⟩ := hall b
-  refine ⟨C, E, ?_⟩
-  intro K hk J A B _ _ u ht ε he
-  obtain ⟨r, I, z, hn, ht', hc, hi, ho, hz⟩ := hr K hk J A B u ht ε he
-  refine ⟨r, I, z, hn, ht', hc, hi, ho, ?_⟩
-  intro x O _ _ f
-  obtain ⟨hs, hl⟩ := hz x O f
-  exact ⟨fun _ _ p => hs.recorded p, fun _ => hl.physical⟩
+            IsProbDist out ∧ variation out (expected u x f) ≤ ε) :=
+  (h.radiusLibrary D hf hq).hardware h (h.radius_verified D hf hq hd)
+    (Definition20.margin_radius hq h.positive) V hw.dimension hw.complete
 
 end
 

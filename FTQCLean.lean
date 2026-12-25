@@ -779,12 +779,7 @@ import FTQCLean.FT.HGPSingleShotGates
 import FTQCLean.FT.HGPSingleShotGatesCSS
 import FTQCLean.FT.ExtractionSchedule
 import FTQCLean.FT.CSSExtractionSchedule
-import FTQCLean.FT.SingleShotMeasure
-import FTQCLean.FT.HGPSingleShotMeasCSS
 import FTQCLean.FT.SingleShotCircuitGates
-import FTQCLean.FT.HGPSingleShotCSSCircuitGates
-import FTQCLean.FT.HGPSingleShotOverheadGates
-import FTQCLean.FT.HGPSingleShotCSSCircuitMeas
 import FTQCLean.FT.SingleShotNoisyMeasure
 import FTQCLean.FT.HGPSingleShotNoisyMeasCSS
 import FTQCLean.FT.SingleShotCircuitNoisyMeas
@@ -1559,6 +1554,7 @@ import FTQCLean.FT.Tower.CliffordTowerBookkeeping
 import FTQCLean.FT.GeneralCode.BlockBridge
 import FTQCLean.FT.GeneralCode.CliffordTUniversalBlocks
 import FTQCLean.FT.GeneralCode.CSSMagicTGadget
+import FTQCLean.FT.GeneralCode.StabGadgets
 import FTQCLean.FT.GeneralCode.StabProtocol
 import FTQCLean.FT.Lemma135General
 import FTQCLean.FT.VerifiedCatChain
@@ -1767,6 +1763,7 @@ import FTQCLean.FT.Tower.BaconShor5Causal
 import FTQCLean.FT.Tower.BaconShor5InjectCompile
 import FTQCLean.FT.Tower.CoherentEntangledInput
 import FTQCLean.FT.Tower.CoherentEntangledDistill
+import FTQCLean.FT.Tower.EventSchedule
 import FTQCLean.FT.ExRec.HilbertMemoryRectPath
 import FTQCLean.FT.ExRec.HilbertMemoryColumns
 import FTQCLean.FT.ExRec.HilbertMemoryRectsMeas

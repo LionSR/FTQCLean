@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.SteaneMagicTGadget
+import FTQCLean.FT.GeneralCode.StabGadgets
 
 /-!
 # Theorem 13.3 for every CSS code with one logical qubit
@@ -23,7 +23,8 @@ is a multiple of the indicator of the coset `C_X + ∑ l_j u_j` (`CSSProtocol.en
 The transversal `CNOT` acts on such coset states as the logical `CNOT`
 (`CSSProtocol.transversalOp_blkCX_mul_cosetEnc`, for any encoder of coset form).
 
-The protocol (`CSSProtocol.protocol`) uses:
+The protocol (`CSSProtocol.protocol`) uses the gadgets of
+`FTQCLean.FT.GeneralCode.StabGadgets`:
 * preparation of `|0̄⟩`: Knill EC on an arbitrary input and `2 t + 1` rounds of the cat-state
   measurement of `Z^{v}` (Lemma 13.5 with `W_i = Z^{v_i}`), kept when the majority is `0`;
 * measurement of `Z̄` by the same rounds (Lemma 13.5);
@@ -68,7 +69,7 @@ open PauliFrame.CatMeasCircuit (repProd)
 
 namespace CSSProtocol
 
-open PauliFrame PauliFrame.ECCircuit HilbertMB.Stab SteaneMagicT
+open PauliFrame PauliFrame.ECCircuit HilbertMB.Stab SteaneMagicT StabProtocol
 
 /-! ### The transversal `CNOT` on coset encoders -/
 
@@ -437,152 +438,16 @@ section Gadgets
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
-/-- The Knill EC circuit of a CSS code. -/
-noncomputable abbrev knill (C : CSSCode ι) (mx mz : ι → F2) :=
-  knillCircuit (Subtype.val : C.toStabCode.hat → Symp ι F2)
-    (minWeightSympDecoder Subtype.val) (idealPrep (bellState C.toStabCode)) mx mz
-
-/-- **A Kraus branch of the noisy Knill EC gadget** of a CSS code: a measurement record, a fault
-path and fault operators on it. -/
-structure KnillBranch (C : CSSCode ι) where
-  /-- The record of the transversal Bell measurement. -/
-  mx : ι → F2
-  /-- The record of the transversal Bell measurement. -/
-  mz : ι → F2
-  /-- The fault path. -/
-  Φ : Finset (KnillLoc ι (Fin 2 × ι))
-  /-- The fault operators. -/
-  N : KnillLoc ι (Fin 2 × ι) → Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ
-  isFault : (knill C mx mz).IsFaultFamily Φ N
-
-/-- The Kraus operator of a Knill branch. -/
-noncomputable def KnillBranch.op {C : CSSCode ι} (b : KnillBranch C) :
-    Matrix (ι → F2) (ι → F2) ℂ :=
-  (knill C b.mx b.mz).krausOp (A := fun _ => Unit) (fun l _ => b.N l) fun _ => ()
-
-/-- **One round of the cat-state measurement of `Z^{v}`**: a cat state passing the `sc`-filter of
-the cat code, fault operators on the controlled gates of the sites `T` and on the cat qubits of
-the sites `T'`, and the readout record `m`. -/
-structure CatRound (ι : Type) [Fintype ι] [DecidableEq ι] where
-  /-- The cat state. -/
-  γ : (ι → F2) → ℂ
-  /-- The faults of the cat preparation. -/
-  sc : ℕ
-  hγ : γ ∈ filterSpace (X := fun _ : ι => F2) (catCode ι) sc
-  /-- The faulty controlled gates. -/
-  T : Finset ι
-  /-- The faults of the controlled gates. -/
-  G : ι → Matrix (F2 × F2) (F2 × F2) ℂ
-  hG : ∀ j ∉ T, G j = 1
-  /-- The faulty readouts. -/
-  T' : Finset ι
-  /-- The faults of the readouts. -/
-  M : ι → Matrix F2 F2 ℂ
-  hM : ∀ j ∉ T', M j = 1
-  /-- The readout record. -/
-  m : ι → F2
-
-/-- The bit reported by a round. -/
-def CatRound.bit (c : CatRound ι) : F2 := ∑ j, c.m j
-
-/-- The number of faults of a round. -/
-def CatRound.faults (c : CatRound ι) : ℕ := c.sc + c.T.card + c.T'.card
-
-/-- **A Kraus branch of the repeated measurement of `Z̄`** (Lemma 13.5): rounds interleaved with
-Knill EC branches. -/
-structure MeasBranch (C : CSSCode ι) where
-  /-- The rounds. -/
-  rounds : ℕ → CatRound ι
-  /-- The EC branches between the rounds. -/
-  ecs : ℕ → KnillBranch C
-
-variable {C : CSSCode ι}
-
-/-- The Kraus operator of a measurement branch with `2 t + 1` rounds of the cat-state
-measurement of `Z^{w}`. -/
-noncomputable def MeasBranch.op (t : ℕ) (w : ι → F2) (b : MeasBranch C) :
-    Matrix (ι → F2) (ι → F2) ℂ :=
-  repProd (fun i => round (fun k => zPow (w k)) (b.rounds i).γ (b.rounds i).G (b.rounds i).M
-    (b.rounds i).m) (fun j => (b.ecs j).op) (2 * t)
-
-/-- The outcome of a measurement branch: the majority of the reported bits. -/
-noncomputable def MeasBranch.outcome (t : ℕ) (b : MeasBranch C) : F2 :=
-  majority (2 * t + 1) fun i => (b.rounds i).bit
-
-/-- The number of faults of a measurement branch. -/
-def MeasBranch.faults (t : ℕ) (b : MeasBranch C) : ℕ :=
-  ∑ i ∈ range (2 * t + 1), (b.rounds i).faults + ∑ j ∈ range (2 * t), (b.ecs j).Φ.card
-
 /-- **A Kraus branch of the preparation of `|0̄⟩`**: Knill EC on an arbitrary input and a
 measurement branch, post-selected on the outcome `0`. -/
 structure PrepBranch (C : CSSCode ι) (t : ℕ) where
   /-- The input. -/
   ψ : (ι → F2) → ℂ
   /-- The first EC branch. -/
-  ec₀ : KnillBranch C
+  ec₀ : KnillBranch C.toStabCode
   /-- The measurement branch. -/
-  meas : MeasBranch C
+  meas : MeasBranch C.toStabCode
   outcome_eq : meas.outcome t = 0
-
-/-- The Hadamard as an element of the Clifford group of one logical qubit. -/
-noncomputable def hadCliff : _root_.Clifford (Fin 1) :=
-  ⟨⟨Clifford.hadamard 0, Clifford.hadamard_mem_unitaryGroup 0⟩, Clifford.hadamard_mem_clifford 0⟩
-
-variable {κ : Type} [Fintype κ] [DecidableEq κ]
-
-/-- The Clifford-teleportation circuit of the logical Hadamard (Theorem 13.2). -/
-noncomputable abbrev hadCircuit (F : C.toStabCode.Frame (Fin 1) κ)
-    (z : F.toLogicalFrame.ZeroState) (mx mz : ι → F2) :=
-  teleCircuit (Subtype.val : C.toStabCode.hat → Symp ι F2) (minWeightSympDecoder Subtype.val)
-    (cliffordAction F.toLogicalFrame hadCliff) (idealPrep (cliffordAncState C.toStabCode
-      (encodedGate F z ((hadCliff : Matrix.unitaryGroup (Fin 1 → F2) ℂ) :
-        Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ)))) mx mz
-
-/-- A Kraus branch of the teleported Hadamard gadget. -/
-structure HBranch (F : C.toStabCode.Frame (Fin 1) κ) (z : F.toLogicalFrame.ZeroState) where
-  /-- The records. -/
-  mx : ι → F2
-  /-- The records. -/
-  mz : ι → F2
-  /-- The fault path. -/
-  Φ : Finset (KnillLoc ι (Fin 2 × ι))
-  /-- The fault operators. -/
-  N : KnillLoc ι (Fin 2 × ι) → Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ
-  isFault : (hadCircuit F z mx mz).IsFaultFamily Φ N
-
-/-- The Kraus operator of a Hadamard branch. -/
-noncomputable def HBranch.op {F : C.toStabCode.Frame (Fin 1) κ} {z : F.toLogicalFrame.ZeroState}
-    (b : HBranch F z) : Matrix (ι → F2) (ι → F2) ℂ :=
-  (hadCircuit F z b.mx b.mz).krausOp (A := fun _ => Unit) (fun l _ => b.N l) fun _ => ()
-
-/-- The magic-state injection circuit of the logical `T`. -/
-noncomputable abbrev tCircuit (F : C.toStabCode.Frame (Fin 1) κ)
-    (z : F.toLogicalFrame.ZeroState) (mx mz mx' mz' : ι → F2) :=
-  magicCircuit F z (Clifford.tGate_mem_hierarchy_three (0 : Fin 1))
-    (Subtype.val : C.toStabCode.hat → Symp ι F2) (minWeightSympDecoder Subtype.val) mx mz mx' mz'
-
-/-- A Kraus branch of the `T` gadget. -/
-structure TBranch (F : C.toStabCode.Frame (Fin 1) κ) (z : F.toLogicalFrame.ZeroState) where
-  /-- The records. -/
-  mx : ι → F2
-  /-- The records. -/
-  mz : ι → F2
-  /-- The records. -/
-  mx' : ι → F2
-  /-- The records. -/
-  mz' : ι → F2
-  /-- The fault path. -/
-  Φ : Finset (KnillLoc ι (Fin 2 × ι) ⊕ KnillLoc ι (Fin 2 × ι))
-  /-- The fault operators. -/
-  N : KnillLoc ι (Fin 2 × ι) ⊕ KnillLoc ι (Fin 2 × ι) →
-    Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ
-  isFault : (tCircuit F z mx mz mx' mz').IsFaultFamily Φ N
-
-/-- The Kraus operator of a `T` branch. -/
-noncomputable def TBranch.op {F : C.toStabCode.Frame (Fin 1) κ} {z : F.toLogicalFrame.ZeroState}
-    (b : TBranch F z) : Matrix (ι → F2) (ι → F2) ℂ :=
-  (tCircuit F z b.mx b.mz b.mx' b.mz').krausOp (A := fun _ => Unit) (fun l _ => b.N l)
-    fun _ => ()
 
 /-- A Kraus branch of the transversal `CNOT` gadget between two blocks: a fault path, a bound on
 its size and fault operators on the pairs of qubits of the path. -/
@@ -601,24 +466,11 @@ noncomputable def CXBranch.op (b : CXBranch ι) :
     Matrix (Fin 2 → ι → F2) (Fin 2 → ι → F2) ℂ :=
   QCode.transversalOp (X := fun _ : ι => F2) fun i => b.Fo i * blkCX (0 : Fin 2) 1 F2
 
-/-- A branch of the storage gadget: the transversal identity followed by an error on at most `s`
-qubits. -/
-structure ErrBranch (ι : Type) [Fintype ι] [DecidableEq ι] where
-  /-- The error. -/
-  E : Matrix (ι → F2) (ι → F2) ℂ
-  /-- The bound on its support. -/
-  s : ℕ
-  hE : E ∈ siteErrors (fun _ : ι => F2) s
-
 /-! ### Fault tolerance of the gadgets -/
 
+variable {C : CSSCode ι} {κ : Type} [Fintype κ] [DecidableEq κ]
 variable (F : C.toStabCode.Frame (Fin 1) κ) (z : F.toLogicalFrame.ZeroState)
   (hMin : F.IsMinWeight) {t : ℕ} (hd : C.toStabCode.DistGE (2 * t + 1))
-
-theorem KnillBranch.isFTEC (b : KnillBranch C) :
-    (F.toIdealDecoder z hMin hd).IsFTEC b.op b.Φ.card :=
-  StabCode.Frame.knillCircuit_isFTEC C.toStabCode hd F z hMin b.mx b.mz
-    (A := fun _ => Unit) (fun _ => b.isFault) _
 
 variable {u v : ι → F2} (hu : F.xbar 0 = Pauli.ofX u) (hv : F.zbar 0 = Pauli.ofZ v)
 
@@ -644,40 +496,25 @@ theorem hU_zPow : piKron (fun i => zPow (v i)) * F.encoderMatrix z = F.encoderMa
 include hu hv in
 /-- **Lemma 13.5 for the logical `Z̄` of a CSS code**: every Kraus operator of the repeated
 cat-state measurement of `Z^{v}` satisfies the MCP for the measurement of `Z̄`. -/
-theorem MeasBranch.isFTMeas (b : MeasBranch C) :
-    (F.toIdealDecoder z hMin hd).IsFTMeas (logProj zL (b.outcome t)) (b.op t v) (b.faults t) := by
-  unfold MeasBranch.outcome MeasBranch.op MeasBranch.faults CatRound.faults CatRound.bit
-  exact F.catRounds_isFTMeas z hMin hd (fun _ => zPow_mul_self _) (hU_zPow F z hu hv)
-    (fun i => (b.rounds i).hγ) (fun i => (b.rounds i).hG) (fun i => (b.rounds i).hM)
-    (fun i => (b.rounds i).m) (fun j _ => (b.ecs j).isFTEC F z hMin hd)
+theorem measBranch_isFTMeas (b : MeasBranch C.toStabCode) :
+    (F.toIdealDecoder z hMin hd).IsFTMeas (logProj zL (b.outcome t))
+      (b.op t fun i => zPow (v i)) (b.faults t) :=
+  b.isFTMeas F z hMin hd (fun _ => zPow_mul_self _) (hU_zPow F z hu hv)
 
 include hu hv in
 /-- **Lemma 13.5 (preparation form) for `|0̄⟩` of a CSS code.** -/
 theorem PrepBranch.isFTPrep (b : PrepBranch C t) :
-    (F.toIdealDecoder z hMin hd).IsFTPrep (Pi.single 0 1) (b.meas.op t v *ᵥ (b.ec₀.op *ᵥ b.ψ))
+    (F.toIdealDecoder z hMin hd).IsFTPrep (Pi.single 0 1)
+      (b.meas.op t (fun i => zPow (v i)) *ᵥ (b.ec₀.op *ᵥ b.ψ))
       (b.ec₀.Φ.card + b.meas.faults t) := by
-  have hmaj := b.outcome_eq
-  unfold MeasBranch.outcome CatRound.bit at hmaj
-  unfold MeasBranch.op MeasBranch.faults CatRound.faults
   refine F.catRounds_isFTPrep z hMin hd (fun _ => zPow_mul_self _) (hU_zPow F z hu hv)
     (fun i => (b.meas.rounds i).hγ) (fun i => (b.meas.rounds i).hG)
     (fun i => (b.meas.rounds i).hM) (fun i => (b.meas.rounds i).m)
     (fun j _ => (b.meas.ecs j).isFTEC F z hMin hd) (b.ec₀.isFTEC F z hMin hd)
     (fun y => ⟨y 0, ?_⟩) b.ψ
-  rw [hmaj, logProj_zL]
+  rw [show majority (2 * t + 1) (fun i => ∑ j, (b.meas.rounds i).m j) = 0 from b.outcome_eq,
+    logProj_zL]
   exact single_mulVec_eq _ y
-
-/-- **The teleported Hadamard of a CSS code is fault-tolerant** (Theorem 13.2). -/
-theorem HBranch.isFTGate (b : HBranch F z) :
-    (F.toIdealDecoder z hMin hd).IsFTGate (Clifford.hadamard (0 : Fin 1)) b.op b.Φ.card :=
-  teleCircuit_clifford_isFTGate C.toStabCode hd F z hMin hadCliff b.mx b.mz
-    (A := fun _ => Unit) (fun _ => b.isFault) _
-
-/-- **The magic-state injection of `T` for a CSS code is fault-tolerant.** -/
-theorem TBranch.isFTGate (b : TBranch F z) :
-    (F.toIdealDecoder z hMin hd).IsFTGate (Clifford.tGate (0 : Fin 1)) b.op b.Φ.card :=
-  magicCircuit_tGate_isFTGate C.toStabCode hd F z hMin 0 b.mx b.mz b.mx' b.mz'
-    (A := fun _ => Unit) (fun _ => b.isFault) _
 
 /-! ### The protocol -/
 
@@ -693,7 +530,7 @@ noncomputable def protocol (F : C.toStabCode.Frame (Fin 1) κ) (z : F.toLogicalF
   prepState_ne_zero h := by
     have h0 := congrFun h 0
     simp at h0
-  prep := ⟨PrepBranch C t, fun b => b.meas.op t v *ᵥ (b.ec₀.op *ᵥ b.ψ),
+  prep := ⟨PrepBranch C t, fun b => b.meas.op t (fun i => zPow (v i)) *ᵥ (b.ec₀.op *ᵥ b.ψ),
     fun b => b.ec₀.Φ.card + b.meas.faults t⟩
   prep_ft b := b.isFTPrep F z hMin hd hu hv
   Outcome := F2
@@ -704,13 +541,14 @@ noncomputable def protocol (F : C.toStabCode.Frame (Fin 1) κ) (z : F.toLogicalF
     rw [show (Finset.univ : Finset F2) = {0, 1} by decide, Finset.sum_pair (by decide)]
     exact logProj_zero_add_one zL
   Residual := ι → F2
-  meas := ⟨MeasBranch C, MeasBranch.outcome t, MeasBranch.op t v, MeasBranch.faults t⟩
-  meas_ft b := b.isFTMeas F z hMin hd hu hv
+  meas := ⟨MeasBranch C.toStabCode, MeasBranch.outcome t, MeasBranch.op t fun i => zPow (v i),
+    MeasBranch.faults t⟩
+  meas_ft b := measBranch_isFTMeas F z hMin hd hu hv b
   Gate₁ := Bool
   gate₁Logical := hadamardOrTFin1
   gate₁ g := match g with
-    | false => ⟨HBranch F z, HBranch.op, fun b => b.Φ.card⟩
-    | true => ⟨TBranch F z, TBranch.op, fun b => b.Φ.card⟩
+    | false => ⟨CliffBranch F z (hadC 0), CliffBranch.op, fun b => b.Φ.card⟩
+    | true => ⟨TBranch F z 0, TBranch.op, fun b => b.Φ.card⟩
   gate₁_ft g b := match g, b with
     | false, b => b.isFTGate F z hMin hd
     | true, b => b.isFTGate F z hMin hd
@@ -726,7 +564,7 @@ noncomputable def protocol (F : C.toStabCode.Frame (Fin 1) κ) (z : F.toLogicalF
   storage := ⟨ErrBranch ι, fun b => b.E * FT.transversal1 (fun _ => 1), ErrBranch.s⟩
   storage_ft b := F.transversal1_isFTGate z hMin hd (fun _ => SteaneFTProtocol.one_unitary)
     (by rw [FT.transversal1, Matrix.piKron_one, Matrix.one_mul, Matrix.mul_one]) b.hE
-  ec := ⟨KnillBranch C, KnillBranch.op, fun b => b.Φ.card⟩
+  ec := ⟨KnillBranch C.toStabCode, KnillBranch.op, fun b => b.Φ.card⟩
   ec_ft b := b.isFTEC F z hMin hd
   switch := none
 
@@ -743,28 +581,15 @@ the ideal cat state, all readout records `0`), so none of the fault-tolerance pr
 `protocol` holds vacuously. -/
 theorem nonempty_branches (C : CSSCode ι) {κ : Type}
     (F : C.toStabCode.Frame (Fin 1) κ) (z : F.toLogicalFrame.ZeroState) (t : ℕ) :
-    Nonempty (PrepBranch C t) ∧ Nonempty (MeasBranch C) ∧ Nonempty (KnillBranch C) ∧
-      Nonempty (HBranch F z) ∧ Nonempty (TBranch F z) ∧ Nonempty (CXBranch ι) ∧
-        Nonempty (ErrBranch ι) := by
-  have kb : KnillBranch C := ⟨0, 0, ∅, fun _ => 1,
-    ⟨fun l hl => absurd hl (Finset.notMem_empty l),
-      fun _ _ => Submodule.mem_span_singleton_self 1⟩⟩
-  let cr : CatRound ι := ⟨PauliFrame.CatMeasCircuit.catVec ι, 0, catVec_mem_filterSpace,
-    ∅, fun _ => 1, fun _ _ => rfl, ∅, fun _ => 1, fun _ _ => rfl, 0⟩
-  let mb : MeasBranch C := ⟨fun _ => cr, fun _ => kb⟩
-  have hmb : mb.outcome t = 0 := by
-    refine majority_eq (t := t) ?_
-    have : (Finset.range (2 * t + 1)).filter (fun i => (mb.rounds i).bit ≠ 0) = ∅ := by
-      refine Finset.filter_eq_empty_iff.2 fun i _ => ?_
-      simp [mb, cr, CatRound.bit]
-    rw [this, Finset.card_empty]
-    exact Nat.zero_le _
-  exact ⟨⟨⟨0, kb, mb, hmb⟩⟩, ⟨mb⟩, ⟨kb⟩,
-    ⟨⟨0, 0, ∅, fun _ => 1, ⟨fun l hl => absurd hl (Finset.notMem_empty l),
-      fun _ _ => Submodule.mem_span_singleton_self 1⟩⟩⟩,
-    ⟨⟨0, 0, 0, 0, ∅, fun _ => 1, ⟨fun l hl => absurd hl (Finset.notMem_empty l),
-      fun _ _ => Submodule.mem_span_singleton_self 1⟩⟩⟩,
-    ⟨⟨∅, 0, le_rfl, fun _ => 1, fun _ _ => rfl⟩⟩, ⟨⟨1, 0, one_mem_siteErrors 0⟩⟩⟩
+    Nonempty (PrepBranch C t) ∧ Nonempty (MeasBranch C.toStabCode) ∧
+      Nonempty (KnillBranch C.toStabCode) ∧ Nonempty (CliffBranch F z (hadC 0)) ∧
+        Nonempty (TBranch F z 0) ∧ Nonempty (CXBranch ι) ∧ Nonempty (ErrBranch ι) := by
+  obtain ⟨kb⟩ := nonempty_knillBranch C.toStabCode
+  let mb : MeasBranch C.toStabCode := ⟨fun _ => .ideal 0, fun _ => kb⟩
+  have hmb : mb.outcome t = 0 :=
+    mb.outcome_eq_of_bit (fun _ => by simp [mb, CatRound.ideal, CatRound.bit]) t
+  exact ⟨⟨⟨0, kb, mb, hmb⟩⟩, ⟨mb⟩, ⟨kb⟩, nonempty_cliffBranch F z _, nonempty_tBranch F z 0,
+    ⟨⟨∅, 0, le_rfl, fun _ => 1, fun _ _ => rfl⟩⟩, nonempty_errBranch⟩
 
 /-- **Theorem 13.3 for every CSS code with one logical qubit** (Definition 10.5): for a code of
 distance at least `2 t + 1`, a CSS frame of least weight and an encoded zero state exist, so the

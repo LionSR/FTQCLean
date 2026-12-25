@@ -168,32 +168,32 @@ end F2
 
 /-! ### Connected components of induced subgraphs -/
 
-namespace PeierlsPrivate
+namespace SimpleGraph
 
 /-- The connected component of `u` inside the induced subgraph `G.induce S`. -/
-private noncomputable def componentOf {V : Type*} (G : SimpleGraph V) (S : Finset V)
+noncomputable def componentOf {V : Type*} (G : SimpleGraph V) (S : Finset V)
     (u : V) : Finset V :=
   open Classical in
   S.filter fun v =>
     ∃ hu : u ∈ S, ∃ hv : v ∈ S, (G.induce (S : Set V)).Reachable ⟨u, hu⟩ ⟨v, hv⟩
 
-private lemma mem_componentOf {V : Type*} {G : SimpleGraph V} {S : Finset V} {u v : V} :
+theorem mem_componentOf {V : Type*} {G : SimpleGraph V} {S : Finset V} {u v : V} :
     v ∈ componentOf G S u ↔
       ∃ hu : u ∈ S, ∃ hv : v ∈ S, (G.induce (S : Set V)).Reachable ⟨u, hu⟩ ⟨v, hv⟩ := by
   classical
   simp only [componentOf, mem_filter]
   exact ⟨fun h => h.2, fun ⟨hu, hv, hr⟩ => ⟨hv, hu, hv, hr⟩⟩
 
-private lemma self_mem_componentOf {V : Type*} {G : SimpleGraph V} {S : Finset V} {u : V}
+theorem self_mem_componentOf {V : Type*} {G : SimpleGraph V} {S : Finset V} {u : V}
     (hu : u ∈ S) : u ∈ componentOf G S u :=
   mem_componentOf.2 ⟨hu, hu, SimpleGraph.Reachable.refl _⟩
 
-private lemma componentOf_subset {V : Type*} (G : SimpleGraph V) (S : Finset V) (u : V) :
+theorem componentOf_subset {V : Type*} (G : SimpleGraph V) (S : Finset V) (u : V) :
     componentOf G S u ⊆ S := by
   classical
   exact filter_subset _ _
 
-private lemma componentOf_eq_of_mem {V : Type*} {G : SimpleGraph V} {S : Finset V} {u v : V}
+theorem componentOf_eq_of_mem {V : Type*} {G : SimpleGraph V} {S : Finset V} {u v : V}
     (hv : v ∈ componentOf G S u) : componentOf G S v = componentOf G S u := by
   obtain ⟨huS, hvS, huv⟩ := mem_componentOf.1 hv
   ext w
@@ -204,14 +204,14 @@ private lemma componentOf_eq_of_mem {V : Type*} {G : SimpleGraph V} {S : Finset 
   · rintro ⟨_, hwS, huw⟩
     exact ⟨hvS, hwS, huv.symm.trans huw⟩
 
-private lemma disjoint_componentOf_of_ne {V : Type*} {G : SimpleGraph V}
+theorem disjoint_componentOf_of_ne {V : Type*} {G : SimpleGraph V}
     {S : Finset V} {u₁ u₂ : V} (hne : componentOf G S u₁ ≠ componentOf G S u₂) :
     Disjoint (componentOf G S u₁) (componentOf G S u₂) := by
-  rw [disjoint_left]
+  rw [Finset.disjoint_left]
   intro w hw₁ hw₂
   exact hne ((componentOf_eq_of_mem hw₁).symm.trans (componentOf_eq_of_mem hw₂))
 
-private lemma componentOf_isolated {V : Type*} [DecidableEq V] {G : SimpleGraph V} {S : Finset V}
+theorem componentOf_isolated {V : Type*} [DecidableEq V] {G : SimpleGraph V} {S : Finset V}
     {u : V} :
     ∀ x ∈ componentOf G S u, ∀ y ∈ S \ componentOf G S u, ¬ G.Adj x y := by
   intro x hx y hy hadj
@@ -220,7 +220,7 @@ private lemma componentOf_isolated {V : Type*} [DecidableEq V] {G : SimpleGraph 
   have hadj' : (G.induce (S : Set V)).Adj ⟨x, hxS⟩ ⟨y, hyS⟩ := hadj
   exact hyNot (mem_componentOf.2 ⟨huS, hyS, hux.trans hadj'.reachable⟩)
 
-private lemma reachable_induce_componentOf {V : Type*} {G : SimpleGraph V} {S : Finset V}
+theorem reachable_induce_componentOf {V : Type*} {G : SimpleGraph V} {S : Finset V}
     {u : V} (hu : u ∈ S) {a b : (S : Set V)}
     (ha : (G.induce (S : Set V)).Reachable ⟨u, hu⟩ a)
     (W : (G.induce (S : Set V)).Walk a b) :
@@ -236,7 +236,7 @@ private lemma reachable_induce_componentOf {V : Type*} {G : SimpleGraph V} {S : 
         ⟨y.val, mem_componentOf.2 ⟨hu, y.property, hy⟩⟩ := hxy
     exact hstep.reachable.trans (ih hy)
 
-private lemma isConnectedFinset_componentOf {V : Type*} {G : SimpleGraph V} {S : Finset V}
+theorem isConnectedFinset_componentOf {V : Type*} {G : SimpleGraph V} {S : Finset V}
     {u : V} (hu : u ∈ S) : G.IsConnectedFinset (componentOf G S u) := by
   have : Nonempty (componentOf G S u : Set V) := ⟨⟨u, self_mem_componentOf hu⟩⟩
   refine SimpleGraph.Connected.mk fun a b => ?_
@@ -247,6 +247,12 @@ private lemma isConnectedFinset_componentOf {V : Type*} {G : SimpleGraph V} {S :
   have hrb :=
     reachable_induce_componentOf hu (SimpleGraph.Reachable.refl (⟨u, hu⟩ : (S : Set V))) Wb
   exact hra.symm.trans hrb
+
+end SimpleGraph
+
+namespace PeierlsPrivate
+
+open SimpleGraph
 
 private lemma sum_restrict_components {ι : Type*} [Fintype ι] [DecidableEq ι]
     (G : SimpleGraph ι) (e : ι → F2) :
@@ -278,7 +284,7 @@ theorem SimpleGraph.exists_isolated_connected_sum_ne_zero {V M : Type*} [Decidab
     ∃ C : Finset V, C ⊆ S ∧ G.IsConnectedFinset C ∧
       (∀ i ∈ C, ∀ j ∈ S \ C, ¬ G.Adj i j) ∧ ∑ v ∈ C, f v ≠ 0 := by
   classical
-  let comp := PeierlsPrivate.componentOf G S
+  let comp := SimpleGraph.componentOf G S
   let parts := S.image comp
   have fiber {C : Finset V} (hC : C ∈ parts) : S.filter (fun j => comp j = C) = C := by
     obtain ⟨u,hu,rfl⟩ := mem_image.mp hC
@@ -286,18 +292,18 @@ theorem SimpleGraph.exists_isolated_connected_sum_ne_zero {V M : Type*} [Decidab
     constructor
     · intro hv
       obtain ⟨hS,he⟩ := mem_filter.mp hv
-      exact he ▸ PeierlsPrivate.self_mem_componentOf (G := G) hS
+      exact he ▸ SimpleGraph.self_mem_componentOf (G := G) hS
     · intro hv
-      exact mem_filter.mpr ⟨PeierlsPrivate.componentOf_subset G S u hv,
-        PeierlsPrivate.componentOf_eq_of_mem hv⟩
+      exact mem_filter.mpr ⟨SimpleGraph.componentOf_subset G S u hv,
+        SimpleGraph.componentOf_eq_of_mem hv⟩
   have hsum : ∑ C ∈ parts, ∑ v ∈ C, f v = ∑ v ∈ S, f v := by
     rw [← Finset.sum_fiberwise_of_maps_to (g := comp) (t := parts)
       (fun i (hi : i ∈ S) => Finset.mem_image_of_mem _ hi) f]
     exact Finset.sum_congr rfl fun C hC => by rw [fiber hC]
   obtain ⟨C,hC,hf⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hsum ▸ hne)
   obtain ⟨u,hu,rfl⟩ := mem_image.mp hC
-  exact ⟨comp u, PeierlsPrivate.componentOf_subset G S u,
-    PeierlsPrivate.isConnectedFinset_componentOf hu, PeierlsPrivate.componentOf_isolated, hf⟩
+  exact ⟨comp u, SimpleGraph.componentOf_subset G S u,
+    SimpleGraph.isConnectedFinset_componentOf hu, SimpleGraph.componentOf_isolated, hf⟩
 
 
 /-! ### Binary distance problems and adjacency graphs -/
@@ -408,7 +414,7 @@ theorem exists_connected_logical_component [DecidableEq ι] (P : DistProblem Con
       P.adjGraph.IsConnectedFinset C ∧
       (∀ u ∈ C, ∀ v ∈ F2.support e \ C, ¬ P.adjGraph.Adj u v) ∧
       P.IsLogical (F2.restrict C e) := by
-  set 𝒞 := (F2.support e).image (PeierlsPrivate.componentOf P.adjGraph (F2.support e))
+  set 𝒞 := (F2.support e).image (SimpleGraph.componentOf P.adjGraph (F2.support e))
   have hsum : ∑ C ∈ 𝒞, P.L *ᵥ F2.restrict C e = P.L *ᵥ e := by
     conv_rhs => rw [← PeierlsPrivate.sum_restrict_components P.adjGraph e]
     exact (map_sum P.L.mulVecLin (fun C => F2.restrict C e) 𝒞).symm
@@ -420,16 +426,16 @@ theorem exists_connected_logical_component [DecidableEq ι] (P : DistProblem Con
     exact sum_eq_zero fun C hC => hzero C hC
   obtain ⟨C, hCmem, hCL⟩ := hex
   obtain ⟨u, hu, rfl⟩ := mem_image.1 hCmem
-  have hsub : PeierlsPrivate.componentOf P.adjGraph (F2.support e) u ⊆ F2.support e :=
-    PeierlsPrivate.componentOf_subset P.adjGraph (F2.support e) u
+  have hsub : SimpleGraph.componentOf P.adjGraph (F2.support e) u ⊆ F2.support e :=
+    SimpleGraph.componentOf_subset P.adjGraph (F2.support e) u
   have hconn : P.adjGraph.IsConnectedFinset
-      (PeierlsPrivate.componentOf P.adjGraph (F2.support e) u) :=
-    PeierlsPrivate.isConnectedFinset_componentOf hu
-  have hiso : ∀ x ∈ PeierlsPrivate.componentOf P.adjGraph (F2.support e) u,
-      ∀ y ∈ F2.support e \ PeierlsPrivate.componentOf P.adjGraph (F2.support e) u,
+      (SimpleGraph.componentOf P.adjGraph (F2.support e) u) :=
+    SimpleGraph.isConnectedFinset_componentOf hu
+  have hiso : ∀ x ∈ SimpleGraph.componentOf P.adjGraph (F2.support e) u,
+      ∀ y ∈ F2.support e \ SimpleGraph.componentOf P.adjGraph (F2.support e) u,
       ¬ P.adjGraph.Adj x y :=
-    PeierlsPrivate.componentOf_isolated
-  refine ⟨PeierlsPrivate.componentOf P.adjGraph (F2.support e) u, hsub, hconn, hiso, ?_, hCL⟩
+    SimpleGraph.componentOf_isolated
+  refine ⟨SimpleGraph.componentOf P.adjGraph (F2.support e) u, hsub, hconn, hiso, ?_, hCL⟩
   exact P.mulVec_eq_zero_of_component he.1 hiso
 
 end DistProblem

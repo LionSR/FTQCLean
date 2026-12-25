@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.ExchangeAndRouting
 import FTQCLean.Clifford.HierarchyLevels
+import FTQCLean.ForMathlib.Matrix.SpecialUnitary
 
 /-!
 # Every encoded two-qubit gate from exchange pulses on two DFS blocks
@@ -242,39 +243,12 @@ theorem PhaseRealizes.of_smul {M : Matrix (ZMod 2 × ZMod 2) (ZMod 2 × ZMod 2) 
 theorem det_bit (A : Matrix (ZMod 2) (ZMod 2) ℂ) : A.det = A 0 0 * A 1 1 - A 0 1 * A 1 0 :=
   Matrix.det_fin_two A
 
-theorem norm_det_of_mem_unitaryGroup {n : Type} [Fintype n] [DecidableEq n] {u : Matrix n n ℂ}
-    (hu : u ∈ Matrix.unitaryGroup n ℂ) : ‖u.det‖ = 1 := by
-  have h := congrArg Matrix.det (Matrix.mem_unitaryGroup_iff'.mp hu)
-  rw [Matrix.det_mul, Matrix.det_one, Matrix.star_eq_conjTranspose, Matrix.det_conjTranspose,
-    Complex.star_def, Complex.conj_mul'] at h
-  exact_mod_cast (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp (by exact_mod_cast h)
-
-theorem smul_mem_unitaryGroup {n : Type} [Fintype n] [DecidableEq n] {u : Matrix n n ℂ}
-    (hu : u ∈ Matrix.unitaryGroup n ℂ) {c : ℂ} (hc : ‖c‖ = 1) :
-    c • u ∈ Matrix.unitaryGroup n ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff'] at hu ⊢
-  rw [star_smul, Matrix.smul_mul, Matrix.mul_smul, hu, smul_smul, Complex.star_def,
-    Complex.conj_mul', hc]
-  simp
-
-/-- A one-qubit unitary has determinant `1` after multiplication by a phase. -/
-theorem exists_smul_mem_specialUnitaryGroup {u : Matrix (ZMod 2) (ZMod 2) ℂ}
-    (hu : u ∈ Matrix.unitaryGroup (ZMod 2) ℂ) :
-    ∃ c : ℂ, ‖c‖ = 1 ∧ c • u ∈ Matrix.specialUnitaryGroup (ZMod 2) ℂ := by
-  obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq u.det (show 0 < 2 by norm_num)
-  have hμn : ‖μ‖ = 1 := by
-    have h : ‖μ‖ ^ 2 = 1 := by rw [← norm_pow, hμ, norm_det_of_mem_unitaryGroup hu]
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) (by norm_num)).mp h
-  have hμ0 : μ ≠ 0 := fun h ↦ by simp [h] at hμn
-  have hn : ‖μ⁻¹‖ = 1 := by rw [norm_inv, hμn, inv_one]
-  refine ⟨μ⁻¹, hn, Matrix.mem_specialUnitaryGroup_iff.2 ⟨smul_mem_unitaryGroup hu hn, ?_⟩⟩
-  rw [Matrix.det_smul, ZMod.card, ← hμ, ← mul_pow, inv_mul_cancel₀ hμ0, one_pow]
-
 /-- **Every encoded single-qubit unitary is realized up to a phase.** -/
 theorem phaseRealizes_blockGate (b : Bool) {u : Matrix (ZMod 2) (ZMod 2) ℂ}
     (hu : u ∈ Matrix.unitaryGroup (ZMod 2) ℂ) : PhaseRealizes (blockGate b u) := by
-  obtain ⟨c, hn, hv⟩ := exists_smul_mem_specialUnitaryGroup hu
-  refine ⟨c, hn, ?_⟩
+  obtain ⟨μ, hμn, hv⟩ := Matrix.exists_phase_mem_specialUnitaryGroup ⟨u, hu⟩
+  have hn : ‖μ⁻¹‖ = 1 := by rw [norm_inv, hμn, inv_one]
+  refine ⟨μ⁻¹, hn, ?_⟩
   rw [← blockGate_smul]
   exact realizes_blockGate b ⟨_, hv⟩
 
@@ -486,7 +460,7 @@ theorem I_smul_mem_specialUnitaryGroup {M : Matrix (ZMod 2) (ZMod 2) ℂ}
     (hM : M ∈ Matrix.unitaryGroup (ZMod 2) ℂ) (hdet : M.det = -1) :
     Complex.I • M ∈ Matrix.specialUnitaryGroup (ZMod 2) ℂ := by
   rw [Matrix.mem_specialUnitaryGroup_iff]
-  refine ⟨smul_mem_unitaryGroup hM (by simp), ?_⟩
+  refine ⟨Matrix.smul_mem_unitaryGroup (by simp) hM, ?_⟩
   rw [Matrix.det_smul, ZMod.card, hdet, Complex.I_sq]
   norm_num
 

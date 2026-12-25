@@ -74,10 +74,6 @@ of the alphabet: the words orthogonal to every codeword for `∑ i, b (x i) (y i
 def dualWith (b : BilinForm F L) (C : Submodule F (ι → L)) : Submodule F (ι → L) :=
   (wordForm b).orthogonal C
 
-theorem mem_dualWith {b : BilinForm F L} {C : Submodule F (ι → L)} {y : ι → L} :
-    y ∈ dualWith b C ↔ ∀ x ∈ C, ∑ i, b (x i) (y i) = 0 :=
-  Iff.rfl
-
 theorem dualWith_anti (b : BilinForm F L) {C D : Submodule F (ι → L)} (h : C ≤ D) :
     dualWith b D ≤ dualWith b C :=
   LinearMap.BilinForm.orthogonal_le h
@@ -239,10 +235,6 @@ def IsWeaklySelfDual (C : LinearCode K ι) : Prop :=
 /-- A code is self-dual if it is equal to its dual (Gottesman, Definition 4.11, p. 68). -/
 def IsSelfDual (C : LinearCode K ι) : Prop :=
   C.dual = C
-
-theorem IsSelfDual.isWeaklySelfDual {C : LinearCode K ι} (h : IsSelfDual C) :
-    IsWeaklySelfDual C :=
-  le_of_eq h.symm
 
 /-- A code is weakly self-dual if and only if any two codewords are orthogonal. -/
 theorem isWeaklySelfDual_iff {C : LinearCode K ι} :

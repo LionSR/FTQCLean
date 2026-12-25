@@ -650,16 +650,8 @@ theorem towerQ_statDist_le (C : Circuit Out) (hC : PrepFirst ∅ C.prog) {p : �
 fixed Pauli fault at every location of `Φ`; its outcome distribution is the Born-rule outcome
 distribution of the quantum circuit with these faults on `|0…0⟩` (`Circuit.bornLaw`), and the
 ideal outcome distribution is the Born rule of the ideal quantum circuit. -/
-noncomputable def qnoisy (C : Circuit Out) : NoisyCircuit C.L Out where
-  Real Φ := {F : C.L → Fault // ∀ l, l ∉ Φ → F l = 0}
-  out F := C.bornLaw F.val
-  ideal := C.bornLaw 0
-  isProbDist_out _ := C.isProbDist_bornLaw _
-  isProbDist_ideal := C.isProbDist_bornLaw _
-  out_empty F := by
-    have : F.val = 0 := funext fun l => F.property l (Finset.notMem_empty l)
-    change C.bornLaw F.val = _
-    rw [this]
+noncomputable def qnoisy (C : Circuit Out) : NoisyCircuit C.L Out :=
+  .ofFaults C.bornLaw fun _ => C.isProbDist_bornLaw _
 
 theorem qnoisy_out (C : Circuit Out) {Φ : Finset C.L} (F : (qnoisy C).Real Φ) :
     (qnoisy C).out F = C.bornLaw F.val := rfl

@@ -129,12 +129,6 @@ def runIdeal : List (Step Ω V S) → Ω → Matrix V V ℂ
   | [], _ => 1
   | g :: l, ω => runIdeal l ω * g.ideal ω
 
-theorem runIdeal_maps : ∀ (l : List (Step Ω V S)) (ω : Ω), ∀ ψ ∈ S, runIdeal l ω *ᵥ ψ ∈ S
-  | [], _, ψ, hψ => by simpa [runIdeal] using hψ
-  | g :: l, ω, ψ, hψ => by
-    rw [runIdeal, ← Matrix.mulVec_mulVec]
-    exact runIdeal_maps l ω _ (g.maps ω ψ hψ)
-
 /-- **Composition of outgoing-state laws.** If no step of the sequence fails and every
 prerequisite holds, the sequence acts on the code space as a scalar multiple of the composite
 ideal operation. -/

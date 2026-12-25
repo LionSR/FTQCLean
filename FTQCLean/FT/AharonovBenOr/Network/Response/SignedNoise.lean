@@ -199,20 +199,26 @@ theorem changes_insert (hu : u.events.Nodup)
 
 variable [Fintype J]
 
-theorem reports_insert (i : J) (x : J → Mode) (F : Finset J) :
-    inclusive (paths (u.reports d M f) x) (insert i F) =
-      inclusive (paths (u.reports d M f) x) F -
-      inclusive (paths (u.reports d M f) (update x i .ideal)) F := by
+omit [DecidableEq O] in
+/-- An inclusive sum over paths that must use `i` is a difference of two without that condition. -/
+theorem inclusive_insert {N : Type} [AddCommGroup N] (T : (J → Mode) → N) (i : J) (x : J → Mode)
+    (F : Finset J) :
+    inclusive (paths T x) (insert i F) =
+      inclusive (paths T x) F - inclusive (paths T (update x i .ideal)) F := by
   unfold inclusive
   rw [← sum_sub_distrib, sum_filter, sum_filter]
   exact sum_congr rfl fun _ _ => path_insert _ _ _ _ _
 
-theorem reports_vacant (x : J → Mode) (F : Finset J) {i : J} (hi : i ∈ F)
-    (hv : i ∉ u.events) : inclusive (paths (u.reports d M f) x) F = 0 := by
-  have he : paths (u.reports d M f) (update x i .ideal) = paths (u.reports d M f) x := by
+/-- A quantity `φ` read from the network has no path through an occurrence absent from the
+network. -/
+theorem read_vacant {N : Type} [AddCommGroup N] (φ : Pull Q B A → N) (x : J → Mode)
+    (F : Finset J) {i : J} (hi : i ∈ F) (hv : i ∉ u.events) :
+    inclusive (paths (fun y => φ (u.run (enabled y) d).map) x) F = 0 := by
+  set R := fun y => φ (u.run (enabled y) d).map with hR
+  have he : paths R (update x i .ideal) = paths R x := by
     funext S
     refine coefficients_congr fun T _ => ?_
-    simp only [reports, ← evaluate_run]
+    simp only [hR, ← evaluate_run]
     have hh : u.evaluate (switches (enabled (mask (update x i .ideal) T)) d) =
         u.evaluate (switches (enabled (mask x T)) d) := by
       apply evaluate_eq
@@ -221,7 +227,35 @@ theorem reports_vacant (x : J → Mode) (F : Finset J) {i : J} (hi : i ∈ F)
       funext g
       simp [switches, enabled, mask, hji]
     rw [hh]
-  rw [← insert_eq_of_mem hi, reports_insert, he, sub_self]
+  rw [← insert_eq_of_mem hi, inclusive_insert, he, sub_self]
+
+/-- **Inclusive sums recombine the other gates**: for an additive quantity `φ` of the network, the
+sum of all paths through `F` is `φ` of the network with the noise differences at `F` and the noisy
+gates elsewhere. -/
+theorem read_inclusive {N : Type} [AddCommGroup N] (φ : Pull Q B A → N)
+    (hφ : ∀ S T, φ (S - T) = φ S - φ T) (hu : u.events.Nodup) (x : J → Mode) (F : Finset J)
+    (ho : ∀ i ∈ F, i ∈ u.events) (hx : ∀ i ∈ F, x i = .actual) :
+    inclusive (paths (fun y => φ (u.run (enabled y) d).map) x) F =
+      φ (u.evaluate (changes d x F)) := by
+  induction F using Finset.induction_on generalizing x with
+  | empty =>
+    have he : changes d x ∅ = switches (enabled x) d := by
+      funext j g
+      simp [changes]
+    rw [total, he, evaluate_run]
+  | @insert i F hi ih =>
+    have hv := ho i (mem_insert_self _ _)
+    have hf : ∀ j ∈ F, j ∈ u.events := fun j hj => ho j (mem_insert_of_mem hj)
+    have he : ∀ j ∈ F, x j = .actual := fun j hj => hx j (mem_insert_of_mem hj)
+    have ht : ∀ j ∈ F, update x i .ideal j = .actual := by
+      intro j hj
+      rw [update_of_ne (show j ≠ i from fun h => hi (h ▸ hj)), he j hj]
+    rw [inclusive_insert, ih x hf he, ih _ hf ht,
+      changes_insert u d hu _ _ _ hv hi (hx i (mem_insert_self _ _)), hφ]
+
+theorem reports_vacant (x : J → Mode) (F : Finset J) {i : J} (hi : i ∈ F)
+    (hv : i ∉ u.events) : inclusive (paths (u.reports d M f) x) F = 0 :=
+  u.read_vacant d (fun S => born f (S M)) x F hi hv
 
 end Net
 
@@ -704,24 +738,9 @@ variable [Fintype J] [DecidableEq J] [DecidableEq O]
 theorem reports_inclusive (u : Net G J A B) (hu : u.events.Nodup)
     (d : Hardware G J) (M : Act Q A A) (f : Wire B Q → O)
     (x : J → Mode) (F : Finset J) (ho : ∀ i ∈ F, i ∈ u.events) (hx : ∀ i ∈ F, x i = .actual) :
-    inclusive (paths (u.reports d M f) x) F = born f (u.evaluate (changes d x F) M) := by
-  induction F using Finset.induction_on generalizing x with
-  | empty =>
-    have he : changes d x ∅ = switches (enabled x) d := by
-      funext j g
-      simp [changes]
-    rw [total, he, evaluate_run]
-    rfl
-  | @insert i F hi ih =>
-    have hv := ho i (mem_insert_self _ _)
-    have hf : ∀ j ∈ F, j ∈ u.events := fun j hj => ho j (mem_insert_of_mem hj)
-    have he : ∀ j ∈ F, x j = .actual := fun j hj => hx j (mem_insert_of_mem hj)
-    have ht : ∀ j ∈ F, update x i .ideal j = .actual := by
-      intro j hj
-      rw [update_of_ne (show j ≠ i from fun h => hi (h ▸ hj)), he j hj]
-    rw [reports_insert, ih x hf he, ih _ hf ht,
-      changes_insert u d hu _ _ _ hv hi (hx i (mem_insert_self _ _)),
-      LinearMap.sub_apply, read_sub]
+    inclusive (paths (u.reports d M f) x) F = born f (u.evaluate (changes d x F) M) :=
+  u.read_inclusive d (fun S => born f (S M))
+    (fun S T => by rw [LinearMap.sub_apply, read_sub]) hu x F ho hx
 
 end Net
 

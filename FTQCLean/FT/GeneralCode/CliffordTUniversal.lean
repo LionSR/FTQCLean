@@ -56,22 +56,29 @@ namespace QCode
 
 section Qubit
 
-/-- **A one-qubit gate on block `c`** of `N` blocks of one logical qubit each is the gate on
-qubit `c`. -/
-theorem applyOnBlock_eq_onSite {N : ℕ} (c : Fin N) (K : Matrix F2 F2 ℂ) :
-    applyOnBlock c K = Qubit.onSite c K := by
+/-- **A one-block operator applied to block `c`** is the product operator with that factor at
+`c` and the identity elsewhere. -/
+theorem applyOnBlock_eq_piKron {L : Type} [DecidableEq L] {N : ℕ} (c : Fin N)
+    (K : Matrix L L ℂ) :
+    applyOnBlock c K = Matrix.piKron (Function.update (fun _ => (1 : Matrix L L ℂ)) c K) := by
   ext σ τ
-  rw [applyOnBlock, Matrix.of_apply, Qubit.onSite, Matrix.piKron_apply,
-    Fintype.prod_eq_mul_prod_compl c, Function.update_self]
+  rw [applyOnBlock, Matrix.of_apply, Matrix.piKron_apply, Fintype.prod_eq_mul_prod_compl c,
+    Function.update_self]
   congr 1
   have h : ∏ d ∈ ({c}ᶜ : Finset (Fin N)),
-      Function.update (fun _ => (1 : Matrix F2 F2 ℂ)) c K d (σ d) (τ d) =
+      Function.update (fun _ => (1 : Matrix L L ℂ)) c K d (σ d) (τ d) =
         ∏ d ∈ ({c}ᶜ : Finset (Fin N)), if σ d = τ d then (1 : ℂ) else 0 := by
     refine Finset.prod_congr rfl fun d hd => ?_
     have hdc : d ≠ c := by simpa using hd
     rw [Function.update_of_ne hdc, Matrix.one_apply]
   rw [h, Finset.prod_boole]
   simp only [Finset.mem_compl, Finset.mem_singleton]
+
+/-- **A one-qubit gate on block `c`** of `N` blocks of one logical qubit each is the gate on
+qubit `c`. -/
+theorem applyOnBlock_eq_onSite {N : ℕ} (c : Fin N) (K : Matrix F2 F2 ℂ) :
+    applyOnBlock c K = Qubit.onSite c K :=
+  applyOnBlock_eq_piKron c K
 
 /-- **The two-block `CNOT` applied to the blocks `f 0, f 1`** of `N` blocks of one logical qubit
 each is `CNOT_{f 0, f 1}`. -/
@@ -137,6 +144,36 @@ theorem tGate_pow_sixteen {ι : Type*} [Fintype ι] [DecidableEq ι] (j : ι) :
 noncomputable def hadamardOrT (b : Bool) : Matrix F2 F2 ℂ :=
   if b then Qubit.rot (Real.pi / 8) else Qubit.hadamard
 
+/-- A set of matrices closed under products that contains `H`, `T` and `CNOT` contains the group
+that they generate. -/
+theorem coe_mem_of_mem_cliffordTSubgroup {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {P : Submonoid (Matrix (ι → F2) (ι → F2) ℂ)} (hH : ∀ j, Clifford.hadamard j ∈ P)
+    (hT : ∀ j, Clifford.tGate j ∈ P) (hCX : ∀ c t, c ≠ t → Clifford.cnot c t ∈ P)
+    {x : Matrix.unitaryGroup (ι → F2) ℂ} (hx : x ∈ Universality.cliffordTSubgroup ι) :
+    x.val ∈ P := by
+  have hinv : ∀ {x : Matrix.unitaryGroup (ι → F2) ℂ} {n : ℕ}, x.val ∈ P →
+      x ^ (n + 1) = 1 → (x⁻¹).val ∈ P := by
+    intro x n hx hn
+    rw [inv_eq_of_mul_eq_one_right (b := x ^ n) (by rw [← pow_succ']; exact hn),
+      SubmonoidClass.coe_pow]
+    exact Submonoid.pow_mem _ hx n
+  induction hx using Subgroup.closure_induction'' with
+  | mem x hx =>
+    rcases hx with (⟨j, rfl⟩ | ⟨j, rfl⟩) | ⟨c, t, h, rfl⟩
+    · exact hH j
+    · exact hT j
+    · exact hCX c t h
+  | inv_mem x hx =>
+    rcases hx with (⟨j, rfl⟩ | ⟨j, rfl⟩) | ⟨c, t, h, rfl⟩
+    · exact hinv (n := 1) (hH j) (Subtype.ext (by
+        rw [SubmonoidClass.coe_pow, pow_two]; exact Clifford.hadamard_mul_self j))
+    · exact hinv (n := 15) (hT j) (Subtype.ext (by
+        rw [SubmonoidClass.coe_pow]; exact tGate_pow_sixteen j))
+    · exact hinv (n := 1) (hCX c t h) (Subtype.ext (by
+        rw [SubmonoidClass.coe_pow, pow_two]; exact Clifford.cnot_mul_cnot h))
+  | one => exact Submonoid.one_mem _
+  | mul x y _ _ hx hy => exact Submonoid.mul_mem _ hx hy
+
 /-- **`H`, `T` on one block and `CNOT` on two blocks form a universal set of logical gates**
 (Definition 10.5, Section 13.2.3), for one logical qubit per block: every unitary of determinant
 one on `N` blocks is approximated to any accuracy by products of these gates applied to blocks. -/
@@ -161,31 +198,8 @@ theorem isUniversal_hadamard_tGate_cnot :
       intro i j hij
       fin_cases i <;> fin_cases j <;> simp_all [eq_comm]⟩
     exact Submonoid.subset_closure (Or.inr ⟨(), f, (applyOnBlocks_cnot f).symm⟩)
-  have hinv : ∀ {x : Matrix.unitaryGroup (Fin N → F2) ℂ} {n : ℕ}, x.val ∈ Submonoid.closure S →
-      x ^ (n + 1) = 1 → (x⁻¹).val ∈ Submonoid.closure S := by
-    intro x n hx hn
-    rw [inv_eq_of_mul_eq_one_right (b := x ^ n) (by rw [← pow_succ']; exact hn),
-      SubmonoidClass.coe_pow]
-    exact Submonoid.pow_mem _ hx n
-  have hmem : ∀ x ∈ Universality.cliffordTSubgroup (Fin N), x.val ∈ Submonoid.closure S := by
-    intro x hx
-    induction hx using Subgroup.closure_induction'' with
-    | mem x hx =>
-      rcases hx with (⟨j, rfl⟩ | ⟨j, rfl⟩) | ⟨c, t, h, rfl⟩
-      · exact hH j
-      · exact hT j
-      · exact hCX c t h
-    | inv_mem x hx =>
-      rcases hx with (⟨j, rfl⟩ | ⟨j, rfl⟩) | ⟨c, t, h, rfl⟩
-      · exact hinv (n := 1) (hH j) (Subtype.ext (by
-          rw [SubmonoidClass.coe_pow, pow_two]; exact Clifford.hadamard_mul_self j))
-      · exact hinv (n := 15) (hT j) (Subtype.ext (by
-          rw [SubmonoidClass.coe_pow]; exact tGate_pow_sixteen j))
-      · exact hinv (n := 1) (hCX c t h) (Subtype.ext (by
-          rw [SubmonoidClass.coe_pow, pow_two]; exact Clifford.cnot_mul_cnot h))
-    | one => exact Submonoid.one_mem _
-    | mul x y _ _ hx hy => exact Submonoid.mul_mem _ hx hy
-  exact ⟨V.val, hmem V hV, hnorm⟩
+  exact ⟨V.val, coe_mem_of_mem_cliffordTSubgroup hH hT
+    (fun c t h => hCX c t h) hV, hnorm⟩
 
 end Qubit
 

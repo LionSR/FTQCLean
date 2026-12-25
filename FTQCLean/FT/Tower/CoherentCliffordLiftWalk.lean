@@ -1253,6 +1253,56 @@ section Lift
 
 variable {Out : Type}
 
+/-- The record flip of a lifted path is codeword-shaped over the record flip of the path of `R`:
+the measured sites of `FT(P)` record exactly the outcomes of the lifted path. -/
+theorem cwFlip_of_lift {Q L : Type} [DecidableEq Q] [DecidableEq L] {P R : List (L × Op Q)}
+    (hnd : (P.map Prod.fst).Nodup) (hPR : P.map Prod.fst = R.map Prod.fst)
+    (hR : ∀ l, l ∈ R.map Prod.fst) {β h p : Site P → Bool} {A : Finset (Site P)} {W W' : Fr (FQ P)}
+    {F' : Site P → Bool} (hs : SPath β h p A (ftProg P) W W' F') {F : L → Bool}
+    (hgad : ∀ x ∈ R, GadOK P F' x.1 (isMeas x.2 && F x.1))
+    (hec : ∀ k : Lnk P, k.val.1 ∈ R.map Prod.fst → EcOK P F' k) :
+    CwFlip P (regRec (ftProg P) F') (regRec R F) := by
+  have hndF : ((ftProg P).map Prod.fst).Nodup := nodup_ftProg hnd
+  have hc : ∀ l : L, ∃ op, (l, op) ∈ R := fun l => by
+    obtain ⟨⟨l', op⟩, hm, rfl⟩ := List.mem_map.mp (hR l)
+    exact ⟨op, hm⟩
+  have hcP : ∀ l : L, ∃ op, (l, op) ∈ P := fun l => by
+    obtain ⟨⟨l', op⟩, hm, rfl⟩ := List.mem_map.mp (hPR ▸ hR l)
+    exact ⟨op, hm⟩
+  -- the record of `FT(D')` at the measured sites is the flip
+  have hrg : ∀ l g, (isMeas (gadOp (Lk := Lnk P) l ((hcP l).choose) g) = true ∨
+      opWait (gadOp (Lk := Lnk P) l ((hcP l).choose) g) = true) →
+      regRec (ftProg P) F' (gs P l g) = F' (gs P l g) := fun l g h =>
+    regRec_eq_of_mw hndF hs (mem_ftProg_gad P (hcP l).choose_spec g) h
+  have hre : ∀ (k : Lnk P) b g, (isMeas (ecOp (L := L) k.val.2 k b g) = true ∨
+      opWait (ecOp (L := L) k.val.2 k b g) = true) →
+      regRec (ftProg P) F' (es P k b g) = F' (es P k b g) := fun k b g h => by
+    obtain ⟨op, hm⟩ := hcP k.val.1
+    exact regRec_eq_of_mw hndF hs (mem_ftProg_ec P hnd hm k rfl b g) h
+  have hkind : ∀ (l : L) (op : Op Q) (j : Fin 2) (i : Fin 7),
+      (isMeas (gadOp (Lk := Lnk P) l op (Sum.inl (Sum.inr (j, true, i)))) = true ∨
+        opWait (gadOp (Lk := Lnk P) l op (Sum.inl (Sum.inr (j, true, i)))) = true) ∧
+      (isMeas (gadOp (Lk := Lnk P) l op (Sum.inr (true, i))) = true ∨
+        opWait (gadOp (Lk := Lnk P) l op (Sum.inr (true, i))) = true) := fun l op j i => by
+    cases op <;> simp [gadOp, pOp, hOp, isMeas, opWait]
+  have hpg : ∀ l j, pRec (gs P l) (regRec (ftProg P) F') j = pRec (gs P l) F' j :=
+    fun l j => funext fun i => hrg l _ (hkind l _ j i).1
+  have hhg : ∀ l, hRec (gs P l) (regRec (ftProg P) F') = hRec (gs P l) F' :=
+    fun l => funext fun i => hrg l _ (hkind l _ 0 i).2
+  have hpe : ∀ k b j, pRec (es P k b) (regRec (ftProg P) F') j = pRec (es P k b) F' j :=
+    fun k b j => funext fun i => hre k b _ (Or.inl rfl)
+  have hhe : ∀ k b, hRec (es P k b) (regRec (ftProg P) F') = hRec (es P k b) F' :=
+    fun k b => funext fun i => hre k b _ (Or.inl rfl)
+  refine ⟨fun k b j => ?_, fun k b => ?_, fun l j => ?_, fun l => ?_, fun l => ?_⟩
+  · rw [hpe]; exact (hec k (hR _) b).1 j
+  · rw [hhe]; exact (hec k (hR _) b).2
+  · rw [hpg]; obtain ⟨op, hm⟩ := hc l; exact (hgad (l, op) hm).1 j
+  · rw [hhg]; obtain ⟨op, hm⟩ := hc l; exact (hgad (l, op) hm).2.1
+  · rw [hhg]
+    obtain ⟨op, hm⟩ := hc l
+    rw [(hgad (l, op) hm).2.2]
+    exact (regRec_of_mem (hPR ▸ hnd) F hm).symm
+
 /-- **The lifting step of Lemma 15.7 from an admissible choice of lines**: for a Clifford circuit
 `D` whose locations act on prepared qubits, a binary symplectic path of `D` avoiding `Ψ` from an
 `X`-free start lifts to one of `FT(D')` from the trivial frame avoiding `A`, with a
@@ -1267,7 +1317,6 @@ theorem lift_of_lineOK (D : STower.Circuit Out) (hD : PrepFirstH D.gates ∅ D.p
         F' ∧ CwFlip D.fixC.prog (regRec (sft D.fixC).prog F') (regRec D.prog F) := by
   set P := D.fixC.prog
   have hnd : (P.map Prod.fst).Nodup := D.fixC.nodup
-  have hndF : ((ftProg P).map Prod.fst).Nodup := nodup_ftProg hnd
   let cur : D.Q → Fin 7 := fun q => (BitTower.firstUse (skel D.prog) q).elim 0 ln
   obtain ⟨W', F', hs, hgad, hec⟩ := walk P D.basis D.had D.ph A Ψ ln hnd hok D.prog ∅ ∅ (0, z₀) w
     F cur (0, 0) ⟨[], rfl⟩ (fun q h => absurd h (Set.notMem_empty q)) hD hpath
@@ -1276,49 +1325,7 @@ theorem lift_of_lineOK (D : STower.Circuit Out) (hD : PrepFirstH D.gates ∅ D.p
     ⟨fun _ _ _ _ => ⟨rfl, rfl⟩, fun _ _ _ _ _ => ⟨rfl, rfl⟩⟩
   refine ⟨W', F', hs, ?_⟩
   change CwFlip P (regRec (ftProg P) F') (regRec D.prog F)
-  have hc : ∀ l : D.L, ∃ op, (l, op) ∈ D.prog := fun l => by
-    obtain ⟨⟨l', op⟩, hm, rfl⟩ := List.mem_map.mp (D.complete l)
-    exact ⟨op, hm⟩
-  have hcP : ∀ l : D.L, ∃ op, (l, op) ∈ P := fun l => by
-    obtain ⟨⟨l', op⟩, hm, rfl⟩ := List.mem_map.mp (D.fixC.complete l)
-    exact ⟨op, hm⟩
-  -- the record of `FT(D')` at the measured sites is the flip
-  have hrg : ∀ l g, (isMeas (gadOp (Lk := Lnk P) l ((hcP l).choose) g) = true ∨
-      opWait (gadOp (Lk := Lnk P) l ((hcP l).choose) g) = true) →
-      regRec (ftProg P) F' (gs P l g) = F' (gs P l g) := fun l g h =>
-    regRec_eq_of_mw hndF hs (mem_ftProg_gad P (hcP l).choose_spec g) h
-  have hre : ∀ (k : Lnk P) b g, (isMeas (ecOp (L := D.L) k.val.2 k b g) = true ∨
-      opWait (ecOp (L := D.L) k.val.2 k b g) = true) →
-      regRec (ftProg P) F' (es P k b g) = F' (es P k b g) := fun k b g h => by
-    obtain ⟨op, hm⟩ := hcP k.val.1
-    exact regRec_eq_of_mw hndF hs (mem_ftProg_ec P hnd hm k rfl b g) h
-  have hkind : ∀ (l : D.L) (op : Op D.Q) (j : Fin 2) (i : Fin 7),
-      (isMeas (gadOp (Lk := Lnk P) l op (Sum.inl (Sum.inr (j, true, i)))) = true ∨
-        opWait (gadOp (Lk := Lnk P) l op (Sum.inl (Sum.inr (j, true, i)))) = true) ∧
-      (isMeas (gadOp (Lk := Lnk P) l op (Sum.inr (true, i))) = true ∨
-        opWait (gadOp (Lk := Lnk P) l op (Sum.inr (true, i))) = true) := fun l op j i => by
-    cases op <;> simp [gadOp, pOp, hOp, isMeas, opWait]
-  have hpg : ∀ l j, pRec (gs P l) (regRec (ftProg P) F') j = pRec (gs P l) F' j :=
-    fun l j => funext fun i => hrg l _ (hkind l _ j i).1
-  have hhg : ∀ l, hRec (gs P l) (regRec (ftProg P) F') = hRec (gs P l) F' :=
-    fun l => funext fun i => hrg l _ (hkind l _ 0 i).2
-  have hpe : ∀ k b j, pRec (es P k b) (regRec (ftProg P) F') j = pRec (es P k b) F' j :=
-    fun k b j => funext fun i => hre k b _ (Or.inl rfl)
-  have hhe : ∀ k b, hRec (es P k b) (regRec (ftProg P) F') = hRec (es P k b) F' :=
-    fun k b => funext fun i => hre k b _ (Or.inl rfl)
-  have hkl : ∀ k : Lnk P, k.val.1 ∈ D.prog.map Prod.fst := fun k => by
-    have := BitTower.mem_of_mem_outs k.property.1
-    have e : P.map Prod.fst = D.prog.map Prod.fst := map_fst_fixP ∅ D.prog
-    rwa [map_fst_skel, e] at this
-  refine ⟨fun k b j => ?_, fun k b => ?_, fun l j => ?_, fun l => ?_, fun l => ?_⟩
-  · rw [hpe]; exact (hec k (hkl k) b).1 j
-  · rw [hhe]; exact (hec k (hkl k) b).2
-  · rw [hpg]; obtain ⟨op, hm⟩ := hc l; exact (hgad (l, op) hm).1 j
-  · rw [hhg]; obtain ⟨op, hm⟩ := hc l; exact (hgad (l, op) hm).2.1
-  · rw [hhg]
-    obtain ⟨op, hm⟩ := hc l
-    rw [(hgad (l, op) hm).2.2]
-    exact (regRec_of_mem D.nodup F hm).symm
+  exact cwFlip_of_lift hnd (map_fst_fixP ∅ D.prog) D.complete hs hgad hec
 
 end Lift
 

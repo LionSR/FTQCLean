@@ -339,39 +339,6 @@ noncomputable def convBody (R : Matrix (ι ⊕ (ι ⊕ ι₂) → F2) (ι ⊕ (�
   mlSumElim seqBilQ (layerQ (L := ι) cnotM) (mlSumElim seqBilQ (layerQ (L := ι) 1)
     (mlSumElim seqBilQ (layerQ (L := ι) 1) (layerQ (L := ι₂) R)))
 
-/-- **The input of the conversion circuit**: the matrix of `ψ ↦ ψ ⊗ Γ`, linear in `Γ`. -/
-noncomputable def convEmbed :
-    ((ι ⊕ ι₂ → F2) → ℂ) →ₗ[ℂ] Matrix (ι ⊕ (ι ⊕ ι₂) → F2) (ι → F2) ℂ where
-  toFun Γ := Matrix.of fun t d =>
-    if (fun i => t (Sum.inl i)) = d then Γ (fun p => t (Sum.inr p)) else 0
-  map_add' Γ Γ' := by
-    ext t d
-    simp only [Matrix.of_apply, Pi.add_apply, Matrix.add_apply]
-    split_ifs <;> simp
-  map_smul' c Γ := by
-    ext t d
-    simp only [Matrix.of_apply, Pi.smul_apply, Matrix.smul_apply, RingHom.id_apply]
-    split_ifs <;> simp
-
-omit [Fintype ι₂] [DecidableEq ι₂] in
-theorem convEmbed_mulVec (Γ : (ι ⊕ ι₂ → F2) → ℂ) (ψ : (ι → F2) → ℂ) :
-    convEmbed Γ *ᵥ ψ = tensor (Equiv.refl (ι ⊕ (ι ⊕ ι₂))) ψ Γ := by
-  funext t
-  simp only [Matrix.mulVec, dotProduct, convEmbed, LinearMap.coe_mk, AddHom.coe_mk,
-    Matrix.of_apply, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true, tensor,
-    Equiv.refl_apply]
-  ring
-
-/-- The bilinear map `(Γ, M) ↦ K M (· ⊗ Γ)`. -/
-noncomputable def convBil (K : Matrix (ι₂ → F2) (ι ⊕ (ι ⊕ ι₂) → F2) ℂ) :
-    ((ι ⊕ ι₂ → F2) → ℂ) →ₗ[ℂ] Matrix (ι ⊕ (ι ⊕ ι₂) → F2) (ι ⊕ (ι ⊕ ι₂) → F2) ℂ →ₗ[ℂ]
-      Matrix (ι₂ → F2) (ι → F2) ℂ :=
-  LinearMap.mk₂ ℂ (fun Γ M => K * M * convEmbed Γ)
-    (fun Γ Γ' M => by rw [map_add, Matrix.mul_add])
-    (fun c Γ M => by rw [map_smul, Matrix.mul_smul])
-    (fun Γ M M' => by rw [Matrix.mul_add, Matrix.add_mul])
-    (fun c Γ M => by rw [Matrix.mul_smul, Matrix.smul_mul])
-
 /-- The Pauli operator with symplectic vector `v` on the output block (trivial phase). -/
 def outPauli (v : Symp ι₂ F2) : Pauli (ι ⊕ (ι ⊕ ι₂)) :=
   ⟨Sum.elim 0 (Sum.elim 0 (Symp.x v)), Sum.elim 0 (Sum.elim 0 (Symp.z v)), 0⟩
@@ -396,7 +363,7 @@ noncomputable def convCircuit (M : κ' → Symp ι F2) (δ : (κ' → F2) → Sy
     (mx mz : ι → F2) :
     LocGadget (ι ⊕ (ι ⊕ ι₂)) (ConvLoc ι ι₂ Lb) (Matrix (ι₂ → F2) (ι → F2) ℂ) where
   supp := convSupp Pb
-  eval := mlSumElim (convBil (contr mz mx)) (convAnc Pb)
+  eval := mlSumElim (gadgetBil (Equiv.refl _) (contr mz mx)) (convAnc Pb)
     (convBody (Pauli.toMatrix (convCorr M δ Lm mx mz)))
 
 theorem convBody_pauli (R : Matrix (ι ⊕ (ι ⊕ ι₂) → F2) (ι ⊕ (ι ⊕ ι₂) → F2) ℂ)
@@ -615,10 +582,11 @@ theorem convCircuit_realizesConv (S : StabCode ι) {S₂ : StabCode ι₂} (M : 
       convBody_pauli _ _
     change (contr (ι₂ := ι₂) mz mx * convBody (Pauli.toMatrix (convCorr M δ L.toLin mx mz))
         (fun l => Pauli.toMatrix (Pf (Sum.inr l))) *
-          convEmbed (convAnc Pb fun l => Pauli.toMatrix (Pf (Sum.inl l)))) *ᵥ
+          attach (Equiv.refl (ι ⊕ (ι ⊕ ι₂)))
+            (convAnc Pb fun l => Pauli.toMatrix (Pf (Sum.inl l)))) *ᵥ
         (Pauli.toMatrix E *ᵥ χ) = _
     rw [hbody, hanc, map_smul, Matrix.mul_smul, Matrix.smul_mulVec, ← Matrix.mulVec_mulVec,
-      ← Matrix.mulVec_mulVec, convEmbed_mulVec]
+      ← Matrix.mulVec_mulVec, attach_mulVec]
     simp only [Matrix.mul_one, ← Matrix.mulVec_mulVec]
     rw [conv_chain, smul_smul, ← Matrix.mulVec_mulVec _ Ubar S.projector]
   intro E

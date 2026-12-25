@@ -68,65 +68,24 @@ theorem path_eq_span_histories (u : Net G J A B) (h : J → Bool) (hd : u.events
   | gate j g => exact gate_generated h j g
   | thenDo u v a b =>
     have hs := List.nodup_append.mp hd
-    let W := Submodule.span ℂ ((u.thenDo v).histories h)
     rw [path]
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨M, hm, N, hn, rfl⟩
-    refine Submodule.span_induction₂ (p := fun m n _ _ => m * n ∈ W)
-      ?_ ?_ ?_ ?_ ?_ ?_ ?_ (b hs.2.1 hm) (a hs.1 hn)
-    · exact fun _ _ hx hy => Submodule.subset_span (serial_history hd hx hy)
-    · simp
-    · simp
-    · intro x y z _ _ _ hx hy
-      rw [Matrix.add_mul]
-      exact W.add_mem hx hy
-    · intro x y z _ _ _ hy hz
-      rw [Matrix.mul_add]
-      exact W.add_mem hy hz
-    · intro c x y _ _ hx
-      rw [Matrix.smul_mul]
-      exact W.smul_mem c hx
-    · intro c x y _ _ hx
-      rw [Matrix.mul_smul]
-      exact W.smul_mem c hx
+    refine mul_mem_of_span ?_ (b hs.2.1 hm) (a hs.1 hn)
+    exact fun _ _ hx hy => Submodule.subset_span (serial_history hd hx hy)
   | both u v a b =>
     have hs := List.nodup_append.mp hd
-    let W := Submodule.span ℂ ((u.both v).histories h)
     rw [path]
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨M, hm, N, hn, rfl⟩
-    refine Submodule.span_induction₂ (p := fun m n _ _ => beside m n ∈ W)
-      ?_ ?_ ?_ ?_ ?_ ?_ ?_ (a hs.1 hm) (b hs.2.1 hn)
-    · exact fun _ _ hx hy => Submodule.subset_span (parallel_history hd hx hy)
-    · intro x _
-      simp [beside]
-    · intro x _
-      simp [beside]
-    · intro x y z _ _ _ hx hy
-      rw [beside, Matrix.add_kronecker, Matrix.submatrix_add]
-      exact W.add_mem hx hy
-    · intro x y z _ _ _ hy hz
-      rw [beside, Matrix.kronecker_add, Matrix.submatrix_add]
-      exact W.add_mem hy hz
-    · intro c x y _ _ hx
-      rw [beside, Matrix.smul_kronecker, Matrix.submatrix_smul]
-      exact W.smul_mem c hx
-    · intro c x y _ _ hx
-      rw [beside, Matrix.kronecker_smul, Matrix.submatrix_smul]
-      exact W.smul_mem c hx
+    refine beside_mem_of_span ?_ (a hs.1 hm) (b hs.2.1 hn)
+    exact fun _ _ hx hy => Submodule.subset_span (parallel_history hd hx hy)
   | wires u i o a =>
-    let W := Submodule.span ℂ ((u.wires i o).histories h)
     rw [path]
     rintro _ ⟨M, hm, rfl⟩
-    refine Submodule.span_induction (p := fun m _ => rename o i m ∈ W)
-      ?_ ?_ ?_ ?_ (a hd hm)
-    · rintro _ ⟨d, j, rfl⟩
-      exact Submodule.subset_span ⟨d, j, rfl⟩
-    · exact W.zero_mem
-    · intro x y _ _ hx hy
-      exact W.add_mem hx hy
-    · intro c x _ hx
-      exact W.smul_mem c hx
+    refine rename_mem_of_span ?_ (a hd hm)
+    rintro _ ⟨d, j, rfl⟩
+    exact Submodule.subset_span ⟨d, j, rfl⟩
 
 end Net
 

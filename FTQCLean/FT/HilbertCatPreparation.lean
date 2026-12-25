@@ -151,7 +151,7 @@ noncomputable def ancZero : (Unit → F2) → ℂ := Pi.single 0 1
 /-- `M ↦ (I ⊗ ⟨b|) M (· ⊗ |0⟩)`. -/
 noncomputable def parOut (b : F2) :
     Matrix (κ ⊕ Unit → F2) (κ ⊕ Unit → F2) ℂ →ₗ[ℂ] Matrix (κ → F2) (κ → F2) ℂ where
-  toFun M := measZ (fun _ : Unit => b) * M * embed2 ancZero
+  toFun M := measZ (fun _ : Unit => b) * M * attach (Equiv.refl _) ancZero
   map_add' M M' := by rw [Matrix.mul_add, Matrix.add_mul]
   map_smul' c M := by rw [Matrix.mul_smul, Matrix.smul_mul, RingHom.id_apply]
 
@@ -171,9 +171,6 @@ theorem zzPauli_isHermitian (i j : κ) : (zzPauli i j).IsHermitian :=
   (Pauli.isHermitian_Z i).mul (Pauli.isHermitian_Z j) (Pauli.commute_iff.2 (by
     rw [Symp.form_eq_add]
     simp))
-
-theorem toSymp_zzPauli (i j : κ) : (zzPauli i j).toSymp = zz i j := by
-  apply Symp.ext_xz <;> funext k <;> simp [zzPauli, zz, GenPauli.toSymp]
 
 /-- **The ideal parity check**: the record `b` keeps the part of the cat state of parity `b` on
 the qubits `i`, `j`, that is the projection onto the eigenvalue `(-1)^b` of `Z_i Z_j`. -/
@@ -272,7 +269,7 @@ theorem parityCircuit_realizesStep (i j : κ) (b : F2) {Φ : Finset ParLoc}
   have hval : (parityCircuit i j b).pauliBranch Pf =
       measZ (fun _ : Unit => b) * (Pauli.toMatrix M3 * 1 * (Pauli.toMatrix G2 *
         cnotM (Sum.inl j) (Sum.inr ())) * (Pauli.toMatrix G1 * cnotM (Sum.inl i) (Sum.inr ())) *
-          (Pauli.toMatrix P0 * 1)) * embed2 ancZero := by
+          (Pauli.toMatrix P0 * 1)) * attach (Equiv.refl _) ancZero := by
     simp only [LocGadget.pauliBranch, parityCircuit, parOut, LinearMap.compMultilinearMap_apply,
       LinearMap.coe_mk, AddHom.coe_mk, parBody, mlSumElim_apply, seqBilQ, LinearMap.flip_apply,
       LinearMap.mul_apply', slayer_apply]
@@ -293,7 +290,7 @@ theorem parityCircuit_realizesStep (i j : κ) (b : F2) {Φ : Finset ParLoc}
     funext u
     cases u
     rfl
-  rw [hval, ← Matrix.mulVec_mulVec, embed2_mulVec, hg]
+  rw [hval, ← Matrix.mulVec_mulVec, attach_mulVec, hg]
   simp only [Matrix.mul_one, ← Matrix.mulVec_mulVec]
   rw [toMatrix_mulVec_toMatrix P0, cnotM_mulVec_toMatrix hij, toMatrix_mulVec_toMatrix G1,
     cnotM_mulVec_toMatrix hjj, toMatrix_mulVec_toMatrix G2, toMatrix_mulVec_toMatrix M3,

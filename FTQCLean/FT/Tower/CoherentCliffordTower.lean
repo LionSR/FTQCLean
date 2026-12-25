@@ -116,29 +116,6 @@ noncomputable def pushS (C : STower.Circuit Out) (m : ℕ) (Wt : Finset (towerS 
     (Ω : Finset C.L) : E :=
   ∑ Φ with cbadS C m Φ = Ω, Wt Φ
 
-omit [NormedSpace ℝ E] in
-/-- Summing over the fibres of a composite map. -/
-theorem sum_filter_comp_eq {A B C₀ : Type*} [Fintype A] [Fintype B]
-    [DecidableEq B] [DecidableEq C₀] (bad : Finset A → Finset B) (cb : Finset B → Finset C₀)
-    (W : Finset A → E) (Ω : Finset C₀) :
-    ∑ Φ with cb (bad Φ) = Ω, W Φ = ∑ Ψ with cb Ψ = Ω, ∑ Φ with bad Φ = Ψ, W Φ := by
-  rw [sum_filter, sum_filter, ← sum_fiberwise univ bad
-    (fun Φ : Finset A => if cb (bad Φ) = Ω then W Φ else 0)]
-  refine sum_congr rfl fun Ψ _ => ?_
-  split_ifs with h
-  · refine sum_congr rfl fun Φ hΦ => ?_
-    exact ite_eq_left ((congrArg cb (mem_filter.mp hΦ).2).trans h)
-  · refine sum_eq_zero fun Φ hΦ => ?_
-    exact ite_eq_right fun h' => h (((congrArg cb (mem_filter.mp hΦ).2).symm.trans h'))
-
-omit [NormedSpace ℝ E] in
-theorem pushS_succ (C : STower.Circuit Out) (m : ℕ) (Wt : Finset (towerS C (m + 1)).L → E) :
-    pushS C (m + 1) Wt = pushS C m
-      (NonMarkovianLevel.levelWeight (badX (towerS C m).fixC.nodup) (AddMonoidHom.id E) Wt) := by
-  funext Ω
-  simp only [pushS, NonMarkovianLevel.levelWeight, AddMonoidHom.id_apply]
-  exact sum_filter_comp_eq (badX (towerS C m).fixC.nodup) (cbadS C m) Wt Ω
-
 /-- The constant of the coherent level map of the Steane tower: `c = 2 C(810, 2) 4 ^ 2`. -/
 noncomputable abbrev cohS : ℝ := truncConst 810 1
 
@@ -157,38 +134,13 @@ theorem isLocallyBounded_pushS (C : STower.Circuit Out) {q₀ : ℝ}
     (hsmall : (1 + 4 * q₀) ^ 810 ≤ 2) (hth : q₀ ≤ thresholdRate cohS 1) :
     ∀ (m : ℕ) (Wt : Finset (towerS C m).L → E) (q : ℝ), 0 ≤ q → q ≤ q₀ →
       IsLocallyBounded Wt (fun _ => q) →
-        IsLocallyBounded (pushS C m Wt) fun _ => NonMarkovianLevel.towerRate cohS 1 q m := by
-  intro m
-  induction m with
-  | zero =>
-    intro Wt q _ _ hW S
-    have h : pushS C 0 Wt = Wt := by
-      funext Ω
-      change ∑ Φ ∈ univ.filter (fun Φ : Finset C.L => Φ = Ω), Wt Φ = Wt Ω
-      rw [filter_eq', ite_eq_left (mem_univ _)]
-      exact sum_singleton _ _
-    rw [h, NonMarkovianLevel.towerRate_zero cohS_pos]
-    exact hW S
-  | succ m ih =>
-    intro Wt q hq hle hW
-    have hsq : (1 + 4 * q) ^ 810 ≤ 2 :=
-      (pow_le_pow_left₀ (by linarith) (by linarith) _).trans hsmall
-    have hstep := DagExRec.Wiring.isLocallyBounded_bad
+        IsLocallyBounded (pushS C m Wt) fun _ => NonMarkovianLevel.towerRate cohS 1 q m :=
+  BitTower.isLocallyBounded_push (L := fun m => (towerS C m).L)
+    (fun m => badX (towerS C m).fixC.nodup) (cbadS C) (fun _ => rfl) (fun _ _ => rfl)
+    le_rfl (by norm_num)
+    (fun m _ _ hq hsq hW => DagExRec.Wiring.isLocallyBounded_bad
       (W := wir (towerS C m).fixC.nodup) (Le := Bool × HLoc) (Lg := fun _ => HLoc) (t := 1) hq hW
-      (fun j => card_exRec_le (towerS C m).fixC.toHCircuit.toCircuit j _) hsq
-    have hstep' := NonMarkovianLevel.IsLocallyBounded.mono_const hstep
-      (truncRate_nonneg _ _ hq) (truncRate_le (t := 1) hq hsq)
-    have hq' : 0 ≤ cohS * q ^ (1 + 1) := by have := cohS_pos; positivity
-    have hle' : cohS * q ^ (1 + 1) ≤ q₀ := by
-      refine (mul_pow_le_self cohS_pos (r := 1 + 1) (by omega) hq ?_).trans hle
-      rw [Nat.add_sub_cancel]
-      exact hle.trans hth
-    have h := ih _ (cohS * q ^ (1 + 1)) hq' hle' hstep'
-    rw [pushS_succ]
-    refine fun S => (h S).trans (le_of_eq ?_)
-    congr 1
-    rw [BitTower.towerRate_eq_iterate' 1 cohS_pos le_rfl,
-      BitTower.towerRate_eq_iterate' 1 cohS_pos le_rfl, Function.iterate_succ_apply]
+      (fun j => card_exRec_le (towerS C m).fixC.toHCircuit.toCircuit j _) hsq) hsmall hth
 
 /-- **The bad part of the coherent Clifford tower** (eqs. (15.97)-(15.102)): the sum of the
 fault-path operators over the fault paths with a nonempty level-`0` fault path has norm at most
@@ -198,22 +150,9 @@ theorem norm_sum_cbadS_ne_le (C : STower.Circuit Out) {q₀ : ℝ} (hq₀ : 0 �
     (Wt : Finset (towerS C m).L → E) (hW : IsLocallyBounded Wt fun _ => q₀) :
     ‖∑ Φ with cbadS C m Φ ≠ ∅, Wt Φ‖ ≤
       (1 + NonMarkovianLevel.towerRate cohS 1 q₀ m) ^ Fintype.card C.L - 1 := by
-  have h := NonMarkovianThreshold.norm_sum_nonempty_le
+  have h := NonMarkovianThreshold.norm_sum_fiber_ne_le
     (isLocallyBounded_pushS C hsmall hth m Wt q₀ hq₀ le_rfl hW)
-  rw [prod_const, card_univ] at h
-  refine le_trans (le_of_eq ?_) h
-  congr 1
-  unfold pushS
-  rw [sum_filter, sum_filter, ← sum_fiberwise univ (cbadS C m)
-    (fun Φ => if cbadS C m Φ ≠ ∅ then Wt Φ else 0)]
-  refine sum_congr rfl fun Ω _ => ?_
-  by_cases h : Ω.Nonempty
-  · rw [ite_eq_left h]
-    refine sum_congr rfl fun Φ hΦ => ?_
-    rw [(mem_filter.mp hΦ).2, ite_eq_left (ne_empty_iff_nonempty.mpr h)]
-  · rw [ite_eq_right h]
-    refine sum_eq_zero fun Φ hΦ => ?_
-    rw [(mem_filter.mp hΦ).2, ite_eq_right fun h' => h (ne_empty_iff_nonempty.mp h')]
+  rwa [prod_const, card_univ] at h
 
 end Tower
 
@@ -396,6 +335,25 @@ theorem polylog_level_le (T : ℕ) {q : ℝ} (hq : 0 < q) (hq1 : q < 1 / 1048464
     (by rw [cohS_eq]; linarith) hδ hδ1
   simpa only [cohS_eq] using h
 
+/-- **The level of `polylog_level_le` and its overhead**: at this level the bad part `e` of the
+tower satisfies `0 ≤ e ≤ δ`, and a circuit of at most `450 ^ L T` locations has at most
+`450 x ^ (log₂ 450) T`. -/
+theorem polylog_level_bounds {T n : ℕ} {q : ℝ} (hq : 0 < q) (hq1 : q < 1 / 10484640) {δ x : ℝ}
+    (hδ : 0 < δ) (hδ1 : δ ≤ 1)
+    (hx : x = max 1 (Real.log (Real.exp 1 * T / (10484640 * δ)) / Real.log (1 / (10484640 * q))))
+    (hn : n ≤ 450 ^ ⌈Real.logb 2 x⌉₊ * T) :
+    0 ≤ (1 + NonMarkovianLevel.towerRate cohS 1 q ⌈Real.logb 2 x⌉₊) ^ T - 1 ∧
+      (1 + NonMarkovianLevel.towerRate cohS 1 q ⌈Real.logb 2 x⌉₊) ^ T - 1 ≤ δ ∧
+        (n : ℝ) ≤ 450 * x ^ Real.logb 2 450 * T := by
+  have h2 := pow_natCeil_logb_le one_lt_two (by norm_num : (1 : ℝ) ≤ 450)
+    (hx ▸ le_max_left _ _ : 1 ≤ x)
+  refine ⟨sub_nonneg.2 (one_le_pow₀ (le_add_of_nonneg_right
+    (NonMarkovianLevel.towerRate_nonneg (t := 1) cohS_pos hq.le _))), ?_, ?_⟩
+  · rw [hx]
+    exact polylog_level_le T hq hq1 hδ hδ1
+  · calc (n : ℝ) ≤ 450 ^ ⌈Real.logb 2 x⌉₊ * T := by exact_mod_cast hn
+      _ ≤ _ := by gcongr
+
 /-- **Theorem 15.5 with its overhead, for the quantum Clifford tower** (Gottesman, Theorem 15.5:
 "the overhead is polylogarithmic in `T / ε`"). For every coherent amplitude
 `0 < q < 1 / 10484640` and every accuracy `0 < δ ≤ 1` there is a level `L` such that every
@@ -410,25 +368,11 @@ theorem exists_level_polylog (C : STower.Circuit Out) (hC : PrepFirstH C.gates �
       (Fintype.card (towerS C L).L : ℝ) ≤ 450 *
         max 1 (Real.log (Real.exp 1 * Fintype.card C.L / (10484640 * δ)) /
           Real.log (1 / (10484640 * q))) ^ Real.logb 2 450 * Fintype.card C.L := by
-  set T := Fintype.card C.L with hT
-  have hth : q ≤ thresholdRate cohS 1 := by rw [thresholdRate_cohS]; exact hq1.le
-  set x := max 1 (Real.log (Real.exp 1 * T / (10484640 * δ)) /
-    Real.log (1 / (10484640 * q))) with hx
-  have hx1 : 1 ≤ x := le_max_left _ _
-  set L := ⌈Real.logb 2 x⌉₊ with hL
-  refine ⟨L, fun N h₀ => ?_, ?_⟩
-  · refine (wrongProbQ_tower_le C hC L hq.le (small_cohS hq.le hq1.le) hth N h₀).trans ?_
-    have h0 : 0 ≤ (1 + NonMarkovianLevel.towerRate cohS 1 q L) ^ T - 1 :=
-      sub_nonneg.2 (one_le_pow₀ (by
-        linarith [NonMarkovianLevel.towerRate_nonneg (t := 1) cohS_pos hq.le L]))
-    gcongr
-    exact polylog_level_le T hq hq1 hδ hδ1
-  · have h1 : (Fintype.card (towerS C L).L : ℝ) ≤ ((450 ^ L : ℕ) : ℝ) * T := by
-      exact_mod_cast card_towerS_le C L
-    refine h1.trans (mul_le_mul_of_nonneg_right ?_ (Nat.cast_nonneg _))
-    have h2 := pow_natCeil_logb_le one_lt_two (by norm_num : (1 : ℝ) ≤ 450) hx1
-    push_cast
-    exact h2
+  obtain ⟨h0, hle, hn⟩ := polylog_level_bounds hq hq1 hδ hδ1 rfl (card_towerS_le C _)
+  refine ⟨_, fun N h₀ => ?_, hn⟩
+  refine (wrongProbQ_tower_le C hC _ hq.le (small_cohS hq.le hq1.le)
+    (by rw [thresholdRate_cohS]; exact hq1.le) N h₀).trans ?_
+  gcongr
 
 end Constants
 

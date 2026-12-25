@@ -435,7 +435,6 @@ theorem lift_roughProj_mulVec {i j : Fin n} (hij : i ≠ j) (s : F2) {Ψ : SurfR
 
 end Code
 
-
 /-! ### The logical `CNOT` -/
 
 /-- **The logical `CNOT_{c → t}` of the register**: `½ (1 + Z̄_c + X̄_t − Z̄_c X̄_t)`, i.e.
@@ -457,12 +456,6 @@ theorem rel2 : Rel2 (ZL (m := m) c) (XL c) (ZL t) (XL t) :=
 theorem cnotL_mul_self : cnotL (m := m) c t * cnotL c t = 1 := by
   simp only [cnotL, Matrix.smul_mul, Matrix.mul_smul, smul_smul, (cnot_relations (rel2 hct)).1]
   module
-
-theorem cnotL_comm_ZL : cnotL (m := m) c t * ZL c = ZL c * cnotL c t := by
-  simp only [cnotL, Matrix.smul_mul, Matrix.mul_smul, (cnot_relations (rel2 hct)).2.1]
-
-theorem cnotL_comm_XL : cnotL (m := m) c t * XL t = XL t * cnotL c t := by
-  simp only [cnotL, Matrix.smul_mul, Matrix.mul_smul, (cnot_relations (rel2 hct)).2.2.1]
 
 /-- `CNOT X̄_c = X̄_c X̄_t CNOT`. -/
 theorem cnotL_XL_c : cnotL (m := m) c t * XL c = XL c * XL t * cnotL c t := by
@@ -710,7 +703,6 @@ theorem cnot_run {Ω : Type*} (hca : c ≠ a) (hat : a ≠ t) (hct : c ≠ t)
   simp only [List.map, Step.runIdeal, Matrix.one_mul, ← Matrix.mulVec_mulVec, e₁, e₂, e₃, e₄]
 
 end Composite
-
 
 /-! ### The `CNOT` as four operations of `universal_surgery_threshold` -/
 

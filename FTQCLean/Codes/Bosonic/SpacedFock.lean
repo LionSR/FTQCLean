@@ -98,43 +98,47 @@ theorem ext_mul_ext_eq_zero {i j : Fin q} (hij : i ≠ j) (n : ℕ) :
   · rw [h2, mul_zero]
   exact absurd (Fin.ext ((C.ext_supp h1).2.symm.trans (C.ext_supp h2).2)) hij
 
-/-- **The Knill–Laflamme matrix elements of a spaced code**: for `ℓ, ℓ' ≤ S`,
-`⟨W_i| (a†)^ℓ a^{ℓ'} |W_j⟩ = δ_{ℓ ℓ'} δ_{i j} · moment_i(ℓ)`. -/
-theorem star_lossOp_dotProduct {ℓ ℓ' : ℕ} (hℓ : ℓ ≤ S) (hℓ' : ℓ' ≤ S) (i j : Fin q) :
-    star (lossOp D ℓ *ᵥ C.word i) ⬝ᵥ (lossOp D ℓ' *ᵥ C.word j) =
-      if ℓ = ℓ' ∧ i = j then (C.moment i ℓ : ℂ) else 0 := by
-  rw [C.word_eq i, C.word_eq j, dotProduct]
-  simp only [Pi.star_apply,
-    lossOp_mulVec_apply D ℓ (C.ext i) (fun n hn => C.ext_eq_zero_of_le i hn),
-    lossOp_mulVec_apply D ℓ' (C.ext j) (fun n hn => C.ext_eq_zero_of_le j hn)]
-  have hterm : ∀ m : ℕ, star (((Real.sqrt ((m + ℓ).descFactorial ℓ) : ℝ) : ℂ) * C.ext i (m + ℓ)) *
-      (((Real.sqrt ((m + ℓ').descFactorial ℓ') : ℝ) : ℂ) * C.ext j (m + ℓ')) =
-      ((Real.sqrt ((m + ℓ).descFactorial ℓ) * Real.sqrt ((m + ℓ').descFactorial ℓ') : ℝ) : ℂ) *
-        (star (C.ext i (m + ℓ)) * C.ext j (m + ℓ')) := by
-    intro m
-    rw [star_mul', Complex.star_def, Complex.conj_ofReal, Complex.ofReal_mul]
-    ring
-  simp_rw [hterm]
+/-- Matrix elements of two losses with a weight `g` of the number of photons left. -/
+theorem sum_star_shift_mul {ℓ ℓ' : ℕ} (hℓ : ℓ ≤ S) (hℓ' : ℓ' ≤ S) (g : ℝ → ℝ) (i j : Fin q) :
+    ∑ m : Fin D, ((g (m : ℕ) * (Real.sqrt (((m : ℕ) + ℓ).descFactorial ℓ) *
+        Real.sqrt (((m : ℕ) + ℓ').descFactorial ℓ')) : ℝ) : ℂ) *
+        (star (C.ext i ((m : ℕ) + ℓ)) * C.ext j ((m : ℕ) + ℓ')) =
+      if ℓ = ℓ' ∧ i = j then ((∑ n ∈ range D, g ((n : ℝ) - ℓ) * (n.descFactorial ℓ : ℝ) *
+        Complex.normSq (C.ext i n) : ℝ) : ℂ) else 0 := by
   by_cases heq : ℓ = ℓ'
   · subst heq
     by_cases hij : i = j
     · subst hij
-      rw [ite_eq_left ⟨rfl, rfl⟩, moment]
-      -- shift the summation index
+      rw [ite_eq_left ⟨rfl, rfl⟩]
       have hshift := Binomial.sum_range_shift D ℓ
-        (fun n => (n.descFactorial ℓ : ℝ) * Complex.normSq (C.ext i n))
+        (fun n => g ((n : ℝ) - ℓ) * (n.descFactorial ℓ : ℝ) * Complex.normSq (C.ext i n))
         (fun n hn => by simp [Nat.descFactorial_eq_zero_iff_lt.2 hn])
         (fun n hn => by simp [C.ext_eq_zero_of_le i hn])
       rw [← hshift, Complex.ofReal_sum, ← Fin.sum_univ_eq_sum_range]
       refine Finset.sum_congr rfl fun m _ => ?_
-      have := Real.mul_self_sqrt (Nat.cast_nonneg (α := ℝ) ((m + ℓ).descFactorial ℓ))
-      rw [this, Complex.star_def, ← Complex.normSq_eq_conj_mul_self]
+      have := Real.mul_self_sqrt (Nat.cast_nonneg (α := ℝ) (((m : ℕ) + ℓ).descFactorial ℓ))
+      rw [this, Complex.star_def, ← Complex.normSq_eq_conj_mul_self, Nat.cast_add,
+        add_sub_cancel_right]
       push_cast
       ring
     · rw [ite_eq_right (fun h => hij h.2)]
       simp only [C.ext_mul_ext_eq_zero hij, mul_zero, Finset.sum_const_zero]
   · rw [ite_eq_right (fun h => heq h.1)]
     simp only [C.ext_mul_ext_shift_eq_zero hℓ hℓ' heq, mul_zero, Finset.sum_const_zero]
+
+/-- **The Knill–Laflamme matrix elements of a spaced code**: for `ℓ, ℓ' ≤ S`,
+`⟨W_i| (a†)^ℓ a^{ℓ'} |W_j⟩ = δ_{ℓ ℓ'} δ_{i j} · moment_i(ℓ)`. -/
+theorem star_lossOp_dotProduct {ℓ ℓ' : ℕ} (hℓ : ℓ ≤ S) (hℓ' : ℓ' ≤ S) (i j : Fin q) :
+    star (lossOp D ℓ *ᵥ C.word i) ⬝ᵥ (lossOp D ℓ' *ᵥ C.word j) =
+      if ℓ = ℓ' ∧ i = j then (C.moment i ℓ : ℂ) else 0 := by
+  have h := C.sum_star_shift_mul hℓ hℓ' (fun _ => 1) i j
+  simp only [one_mul] at h
+  rw [moment, ← h, C.word_eq i, C.word_eq j, dotProduct]
+  refine Finset.sum_congr rfl fun m _ => ?_
+  rw [Pi.star_apply, lossOp_mulVec_apply D ℓ (C.ext i) (fun n hn => C.ext_eq_zero_of_le i hn),
+    lossOp_mulVec_apply D ℓ' (C.ext j) (fun n hn => C.ext_eq_zero_of_le j hn), star_mul',
+    Complex.star_def, Complex.conj_ofReal, Complex.ofReal_mul]
+  ring
 
 theorem moment_zero (i : Fin q) : C.moment i 0 = 1 := by
   have h := C.star_lossOp_dotProduct (Nat.zero_le S) (Nat.zero_le S) i i
@@ -210,8 +214,6 @@ noncomputable def spacedCode : SpacedCode 2 (dim N S) S where
     obtain ⟨⟨h1, -, h3⟩, -⟩ := h
     exact ⟨h1, h3⟩
   norm i := by rw [word_orthonormal, ite_eq_left rfl]
-
-theorem spacedCode_code : (spacedCode N S).code = code N S := rfl
 
 /-- The moments of the two binomial codewords agree up to order `min(N, S)`. -/
 theorem spacedCode_moment_eq (ℓ : ℕ) (hS : ℓ ≤ S) (hN : ℓ ≤ N) :

@@ -133,10 +133,6 @@ end MOp
 def mskel {Q L : Type} (P : List (L × MOp Q)) : List (L × BitTower.Instr Q Unit) :=
   skel (P.map fun x => (x.1, x.2.skelOp))
 
-theorem map_fst_mskel {Q L : Type} (P : List (L × MOp Q)) :
-    (mskel P).map Prod.fst = P.map Prod.fst := by
-  simp [mskel, Function.comp_def]
-
 /-! ### States and the X picture -/
 
 /-- **The state of one picture**: the bits of the qubits, the record, and the log of the inputs
@@ -310,9 +306,6 @@ end CSS
 section Frame
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L]
-
-theorem bool_four (x y : Bool) : x + y + x + y = false := by
-  cases x <;> cases y <;> rfl
 
 theorem pf_add_zero_add_add_zero (f : PF) : f + 0 + f + 0 = 0 := by
   obtain ⟨⟨a, b⟩, c⟩ := f
@@ -510,16 +503,8 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out]
 
 /-- **The noisy circuit**: a realization confined to `Φ` is a fixed fault at every location of
 `Φ`; its outcome distribution is the law of the outcome under the uniform tape. -/
-noncomputable def noisy (C : Circuit Out) : NoisyCircuit C.L Out where
-  Real Φ := {F : C.L → Fault // ∀ l, l ∉ Φ → F l = 0}
-  out F := lawOf (C.outcome F.val)
-  ideal := lawOf (C.outcome 0)
-  isProbDist_out _ := isProbDist_lawOf _
-  isProbDist_ideal := isProbDist_lawOf _
-  out_empty F := by
-    have : F.val = 0 := funext fun l => F.property l (notMem_empty l)
-    change lawOf (C.outcome F.val) = _
-    rw [this]
+noncomputable def noisy (C : Circuit Out) : NoisyCircuit C.L Out :=
+  .ofFaults (fun F => lawOf (C.outcome F)) fun _ => isProbDist_lawOf _
 
 theorem noisy_ideal (C : Circuit Out) : (noisy C).ideal = lawOf (C.outcome 0) := rfl
 

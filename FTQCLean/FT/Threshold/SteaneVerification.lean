@@ -250,11 +250,6 @@ def Location.arity : Location → ℕ
   | .check (.gate _) => 2
   | .check _ => 1
 
-set_option maxRecDepth 100000 in
-theorem arity_counts :
-    (univ.filter (fun l : Location => l.arity = 2)).card = 25 ∧
-    (univ.filter (fun l : Location => l.arity = 1)).card = 216 := by decide
-
 /-- Perfect classical acceptance checks the four nonpivot bits of the inverse-encoded raw word. -/
 def accepts (m : Word) : Bool := decide (∀ j ∉ pivots, before encoderGates m j = 0)
 

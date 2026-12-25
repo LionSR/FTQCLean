@@ -259,8 +259,6 @@ def zBar (m : ℕ) : Qb m → F2 := fun q => if q.val.1.val = 0 then 1 else 0
 
 theorem xBar_comp_tau : xBar m ∘ tau m = zBar m := rfl
 
-theorem zBar_comp_tau : zBar m ∘ tau m = xBar m := rfl
-
 theorem xBar_mem_dual (hm : m % 2 = 1) : xBar m ∈ (code m).C_Z.dual := by
   rw [code, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
   funext v

@@ -256,10 +256,6 @@ def recoverySpace (S : StabCode ι) (s : ℕ) : Submodule ℂ (Matrix (ι → F2
     rw [Matrix.smul_mulVec]
     exact Submodule.smul_mem _ c (ha ψ)
 
-theorem mem_recoverySpace {S : StabCode ι} {s : ℕ} {op : Matrix (ι → F2) (ι → F2) ℂ} :
-    op ∈ recoverySpace S s ↔ ∀ ψ, op *ᵥ ψ ∈ S.errorSpace s :=
-  Iff.rfl
-
 /-- The operators satisfying `MapsErrorSpace S r s`, a subspace (Gottesman, Definition 10.10:
 gate propagation from an `r`-filter to an `s`-filter). -/
 def passesSpace (S : StabCode ι) (r s : ℕ) : Submodule ℂ (Matrix (ι → F2) (ι → F2) ℂ) where

@@ -25,10 +25,6 @@ namespace FTQCLean
 def witnessRate {A : Type*} (W : Finset (Finset A)) (p : A → ℝ) : ℝ :=
   ∑ S ∈ W, ∏ a ∈ S, p a
 
-theorem witnessRate_nonneg {A : Type*} (W : Finset (Finset A)) {p : A → ℝ}
-    (hp : ∀ a, 0 ≤ p a) : 0 ≤ witnessRate W p :=
-  sum_nonneg fun _ _ => prod_nonneg fun a _ => hp a
-
 theorem witnessRate_mono {A : Type*} (W : Finset (Finset A)) {p q : A → ℝ}
     (hp : ∀ a, 0 ≤ p a) (hpq : ∀ a, p a ≤ q a) :
     witnessRate W p ≤ witnessRate W q :=

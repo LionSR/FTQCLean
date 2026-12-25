@@ -15,17 +15,16 @@ with the bath**. A raw state produced by a noisy process (an over-rotation whose
 the environment, or a faulty injection encoder) is entangled with the environment, and under
 non-Markovian noise that environment is the bath that drives the rest of the computation. Here
 the raw register is any state `∑ₖ ψₖ ⊗ eₖ` of the leaves and the bath (`eₖ` orthonormal), and its
-leaf errors are locally stochastic in the reduced state (`QEnt.LeafStochMix`). The good part of the
-distillation, `QDistill.GoodIn`, is a subspace, so every component `ψₖ` splits into a good part
+leaf errors are locally stochastic in the reduced state (`QDistill.LeafStochMix`). The good part of
+the distillation, `QDistill.GoodIn`, is a subspace, so every component `ψₖ` splits into a good part
 and a malignant part, and the amplitudes of the malignant parts add up in quadrature over `k`.
 
 ## Main statements
 
-* `QEnt.comp_statDist_le_mix` (**distillation of bath-entangled raw states**, ideal Clifford
-  part): on the reduced state `∑ₖ |ψₖ⟩⟨ψₖ|` the composite is within `√X + X / 2` of the consumer
-  on perfect magic states, `X = |R| 105 ^ (2 ^ r - 1) p ^ (2 ^ r)`. Ingredients:
-  `QDistill.sum_abs_adaptLaw_sub_le'` (continuity in an unnormalized input),
-  `QEnt.comp_adaptLaw_goodIn'` (good inputs, unnormalized), `QEnt.sum_wgt_badSet_le_mix`.
+* `QDistill.comp_statDist_le_mix` (`FTQCLean.FT.Tower.CoherentDistill`, **distillation of
+  bath-entangled raw states**, ideal Clifford part): on the reduced state `∑ₖ |ψₖ⟩⟨ψₖ|` the
+  composite is within `√X + X / 2` of the consumer on perfect magic states,
+  `X = |R| 105 ^ (2 ^ r - 1) p ^ (2 ^ r)`.
 * `QEnt.statDist_distill_ff_ent` (**Theorem 15.5 under coherent noise, magic states distilled in
   the tower from bath-entangled raw states**): the composite on `∑ₖ Enc_L ψₖ ⊗ eₖ` is within
   `2 ε (1 + ε) + √X + X / 2` of `A` on perfect magic states; `QEnt.statDist_distill_ff_ent_of_near`
@@ -61,222 +60,6 @@ namespace QEnt
 
 open CSSTower HTower STower QCoh CoherentTower MTower QRead ATower QIn QFF MagicTwirl
   GateTeleportation DistillTower QDistill
-
-/-! ### The adaptive Born law of mixtures and unnormalized inputs -/
-
-section Mix
-
-variable {Out : Type} [DecidableEq Out] (A : FCircuit Out)
-
-/-- **The adaptive Born law is linear in the input.** -/
-theorem adaptLaw_sum {ι : Type*} (s : Finset ι) (ρ : ι → Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ)
-    (x : Out) : A.adaptLaw (∑ k ∈ s, ρ k) x = ∑ k ∈ s, A.adaptLaw (ρ k) x := by
-  unfold FCircuit.adaptLaw
-  simp only [recDistI_sum]
-  rw [sum_comm]
-  refine sum_congr rfl fun r _ => ?_
-  split_ifs <;> simp
-
-/-- The adaptive Born law of a pure input scales with its squared norm. -/
-theorem adaptLaw_smul_pure (c : ℂ) (ψ : (A.C.Q → F2) → ℂ) (x : Out) :
-    A.adaptLaw (vecMulVec (c • ψ) (star (c • ψ))) x =
-      ‖c‖ ^ 2 * A.adaptLaw (vecMulVec ψ (star ψ)) x := by
-  rw [adaptLaw_brK, adaptLaw_brK, mul_sum]
-  refine sum_congr rfl fun m _ => ?_
-  split_ifs
-  · rw [mul_sum]
-    refine sum_congr rfl fun τ _ => ?_
-    rw [mulVec_smul, Pi.smul_apply, smul_eq_mul, norm_mul, mul_pow]
-  · simp
-
-end Mix
-
-/-! ### Distillation of bath-entangled raw states -/
-
-section Distill
-
-variable {Out Rm : Type} [Fintype Out] [DecidableEq Out] [Fintype Rm] [DecidableEq Rm]
-  (A : FCircuit Out) (M : MInj.MagicIn A Rm) (F : Fac)
-
-/-- **Bath-entangled coherent leaf errors of infidelity at most `p`, locally stochastic**: for the
-raw register `∑ₖ ψₖ ⊗ eₖ` entangled with the bath (`eₖ` orthonormal bath vectors), measuring
-every leaf in the basis `|T⟩, Z|T⟩` finds the leaves of every set `S` all out of `|T⟩` with
-probability at most `p ^ |S|`. The probability of a pattern `β` is `∑ₖ wgt ψₖ β`, the weights of
-the reduced state `∑ₖ |ψₖ⟩⟨ψₖ|`. For `n = 1` this is `QDistill.LeafStoch`. -/
-def LeafStochMix {Q Y : Type} [Fintype Q] [DecidableEq Q] [Fintype Y] [DecidableEq Y]
-    (ℓ : Y → Q) {n : ℕ} (ψ : Fin n → (Q → F2) → ℂ) (p : ℝ) : Prop :=
-  ∀ S : Finset Y, ∑ β with ∀ y ∈ S, β y = true, ∑ k, wgt ℓ (ψ k) β ≤ p ^ S.card
-
-omit [Fintype Out] [DecidableEq Out] in
-/-- **The weight of the malignant components of a bath-entangled raw register** is at most
-`|R| 105 ^ (2 ^ r - 1) p ^ (2 ^ r)`. -/
-theorem sum_wgt_badSet_le_mix {n : ℕ} {ψ : Fin n → (A.C.Q ⊕ (Rm × F.Q) → F2) → ℂ} {p : ℝ}
-    (hp : 0 ≤ p) (hL : LeafStochMix (leafQ A M F) ψ p) :
-    ∑ β ∈ badSet F, ∑ k, wgt (leafQ A M F) (ψ k) β ≤
-      Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * p ^ (2 ^ F.dep)) := by
-  refine (sum_biUnion_le_of_nonneg (fun β => sum_nonneg fun k _ => wgt_nonneg (ψ k) β) _
-    _).trans ?_
-  have h1 : ∀ rS ∈ (Finset.univ : Finset Rm) ×ˢ F.mal,
-      ∑ β ∈ Finset.univ.filter (fun β : Rm × F.Lv → Bool => ∀ x ∈ rS.2, β (rS.1, x) = true),
-        ∑ k, wgt (leafQ A M F) (ψ k) β ≤ p ^ (2 ^ F.dep) := by
-    rintro ⟨r, S⟩ hrS
-    have hS : S ∈ F.mal := (Finset.mem_product.mp hrS).2
-    have e : Finset.univ.filter (fun β : Rm × F.Lv → Bool => ∀ x ∈ S, β (r, x) = true) =
-        Finset.univ.filter (fun β : Rm × F.Lv → Bool =>
-          ∀ y ∈ S.map ⟨fun x => (r, x), fun _ _ h => (Prod.mk.inj h).2⟩, β y = true) := by
-      refine Finset.filter_congr fun β _ => ?_
-      simp only [Finset.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
-      rfl
-    have h := hL (S.map ⟨fun x => (r, x), fun _ _ h => (Prod.mk.inj h).2⟩)
-    rw [Finset.card_map, F.card_S S hS] at h
-    change ∑ β ∈ Finset.univ.filter (fun β : Rm × F.Lv → Bool => ∀ x ∈ S, β (r, x) = true),
-      ∑ k, wgt (leafQ A M F) (ψ k) β ≤ _
-    rw [e]
-    exact h
-  refine (Finset.sum_le_sum h1).trans ?_
-  rw [Finset.sum_const, Finset.card_product, Finset.card_univ, nsmul_eq_mul]
-  push_cast
-  rw [mul_assoc]
-  refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right ?_ (by positivity))
-    (Nat.cast_nonneg _)
-  exact_mod_cast F.card_mal
-
-omit [Fintype Out] in
-/-- **The good inputs give the consumer's law on perfect magic states, scaled by their squared
-norm** (`QDistill.comp_adaptLaw_goodIn` without normalization). -/
-theorem comp_adaptLaw_goodIn' [Finite Out] (g : (A.C.Q ⊕ (Rm × F.Q) → F2) → ℂ) (hg : GoodIn A M F g)
-    (x : Out) :
-    (comp A M F).adaptLaw (vecMulVec g (star g)) x =
-      vn g ^ 2 * A.adaptLaw (MInj.embed M.ι sigmaT) x := by
-  by_cases h0 : vn g = 0
-  · have hg0 : g = (0 : ℂ) • g := by
-      funext τ
-      have hs : ∑ τ, ‖g τ‖ ^ 2 = 0 := by rw [← vn_sq, h0]; ring
-      have := (sum_eq_zero_iff_of_nonneg (fun _ _ => by positivity)).mp hs τ (mem_univ _)
-      simp only [Pi.smul_apply, zero_smul]
-      exact norm_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp this)
-    conv_lhs => rw [hg0]
-    rw [adaptLaw_smul_pure, h0]
-    simp
-  · have hpos : 0 < vn g := lt_of_le_of_ne (vn_nonneg g) (Ne.symm h0)
-    set u : (A.C.Q ⊕ (Rm × F.Q) → F2) → ℂ := (((vn g)⁻¹ : ℝ) : ℂ) • g with hu
-    have hun : ∑ τ, ‖u τ‖ ^ 2 = 1 := by
-      simp only [hu, Pi.smul_apply, smul_eq_mul, norm_mul, mul_pow, ← mul_sum, Complex.norm_real,
-        Real.norm_eq_abs, sq_abs, ← vn_sq]
-      rw [inv_pow, inv_mul_cancel₀ (pow_ne_zero 2 h0)]
-    have hgu : g = ((vn g : ℝ) : ℂ) • u := by
-      rw [hu, smul_smul, ← Complex.ofReal_mul, mul_inv_cancel₀ h0, Complex.ofReal_one, one_smul]
-    conv_lhs => rw [hgu]
-    rw [adaptLaw_smul_pure, comp_adaptLaw_goodIn A M F u hun (hg.smul _), Complex.norm_real,
-      Real.norm_eq_abs, abs_of_pos hpos]
-
-/-- **One component of the reduced state**: the composite on `ψ` is within
-`2 ‖b‖ ‖ψ‖ + ‖b‖²` (in `ℓ¹`) of `‖ψ‖²` times the consumer on perfect magic states, `b` the
-malignant part of `ψ`. -/
-theorem sum_abs_comp_sub_le (ψ : (A.C.Q ⊕ (Rm × F.Q) → F2) → ℂ)
-    (hz : ∀ q, (∀ r, M.ι r ≠ q) → ZeroAt ψ (.inl q)) :
-    ∑ x, |(comp A M F).adaptLaw (vecMulVec ψ (star ψ)) x -
-        vn ψ ^ 2 * A.adaptLaw (MInj.embed M.ι sigmaT) x| ≤
-      2 * vn (∑ β ∈ badSet F, piB (leafQ A M F) ψ β) * vn ψ +
-        vn (∑ β ∈ badSet F, piB (leafQ A M F) ψ β) ^ 2 := by
-  classical
-  set ℓ := leafQ A M F with hℓdef
-  have hℓ : Function.Injective ℓ := leafQ_injective A M F
-  set g := ∑ β ∈ Finset.univ \ badSet F, piB ℓ ψ β with hg
-  set b := ∑ β ∈ badSet F, piB ℓ ψ β with hb
-  have hψgb : ψ = g + b := by
-    rw [hg, hb, Finset.sum_sdiff (Finset.subset_univ _), sum_piB hℓ]
-  have hgood : GoodIn A M F g := GoodIn.sum _ fun β hβ =>
-    goodIn_piB A M F hz (Finset.mem_sdiff.mp hβ).2
-  have hgb : vn g ^ 2 + vn b ^ 2 = vn ψ ^ 2 := by
-    rw [vn_sq, vn_sq, vn_sq, hg, hb, sum_norm_sq_sum_piB hℓ, sum_norm_sq_sum_piB hℓ,
-      Finset.sum_sdiff (Finset.subset_univ _), ← sum_norm_sq_eq_sum_wgt hℓ]
-  have hgψ : vn g ≤ vn ψ := by
-    nlinarith [vn_nonneg g, vn_nonneg ψ, vn_nonneg b]
-  have hPA : ∑ x, A.adaptLaw (MInj.embed M.ι sigmaT) x = 1 :=
-    sum_adaptLaw A (MInj.isDensity_embed M.inj isDensity_sigmaT)
-  have hPA0 : ∀ x, 0 ≤ A.adaptLaw (MInj.embed M.ι sigmaT) x :=
-    (isProbDist_adaptLaw A (MInj.isDensity_embed M.inj isDensity_sigmaT)).nonneg
-  have h1 := sum_abs_adaptLaw_sub_le' (comp A M F) ψ g
-  have e1 : ψ - g = b := by rw [hψgb]; abel
-  rw [e1] at h1
-  have h2 : ∑ x, |vn g ^ 2 * A.adaptLaw (MInj.embed M.ι sigmaT) x -
-      vn ψ ^ 2 * A.adaptLaw (MInj.embed M.ι sigmaT) x| = vn b ^ 2 := by
-    have e : ∀ x, |vn g ^ 2 * A.adaptLaw (MInj.embed M.ι sigmaT) x -
-        vn ψ ^ 2 * A.adaptLaw (MInj.embed M.ι sigmaT) x| =
-        vn b ^ 2 * A.adaptLaw (MInj.embed M.ι sigmaT) x := fun x => by
-      rw [← sub_mul, abs_mul, abs_of_nonneg (hPA0 x), ← hgb]
-      rw [show vn g ^ 2 - (vn g ^ 2 + vn b ^ 2) = -(vn b ^ 2) by ring, abs_neg,
-        abs_of_nonneg (sq_nonneg _)]
-    rw [sum_congr rfl fun x _ => e x, ← mul_sum, hPA, mul_one]
-  calc ∑ x, |(comp A M F).adaptLaw (vecMulVec ψ (star ψ)) x -
-        vn ψ ^ 2 * A.adaptLaw (MInj.embed M.ι sigmaT) x|
-      ≤ ∑ x, (|(comp A M F).adaptLaw (vecMulVec ψ (star ψ)) x -
-          (comp A M F).adaptLaw (vecMulVec g (star g)) x| +
-          |vn g ^ 2 * A.adaptLaw (MInj.embed M.ι sigmaT) x -
-            vn ψ ^ 2 * A.adaptLaw (MInj.embed M.ι sigmaT) x|) := by
-        refine sum_le_sum fun x _ => ?_
-        rw [← comp_adaptLaw_goodIn' A M F g hgood x]
-        exact abs_sub_le _ _ _
-    _ ≤ vn b * (vn ψ + vn g) + vn b ^ 2 := by
-        rw [sum_add_distrib, h2]
-        linarith
-    _ ≤ 2 * vn b * vn ψ + vn b ^ 2 := by
-        nlinarith [vn_nonneg b]
-
-/-- **Distillation of bath-entangled raw magic states with coherent, correlated errors**: let
-the raw register of the factories be `∑ₖ ψₖ ⊗ eₖ`, entangled with the bath through orthonormal
-bath vectors `eₖ`, with `|0⟩` on the qubits of the consumer that are not magic and
-bath-entangled locally stochastic leaf errors of infidelity `p`. Then the composite on the
-reduced state `∑ₖ |ψₖ⟩⟨ψₖ|` is within statistical distance `√X + X / 2` of the consumer on
-perfect magic states, `X = |R| 105 ^ (2 ^ r - 1) p ^ (2 ^ r)`. -/
-theorem comp_statDist_le_mix {n : ℕ} (ψ : Fin n → (A.C.Q ⊕ (Rm × F.Q) → F2) → ℂ)
-    (hn : ∑ k, ∑ τ, ‖ψ k τ‖ ^ 2 = 1)
-    (hz : ∀ k q, (∀ r, M.ι r ≠ q) → ZeroAt (ψ k) (.inl q)) {p : ℝ} (hp : 0 ≤ p)
-    (hL : LeafStochMix (leafQ A M F) ψ p) :
-    statDist ((comp A M F).adaptLaw (∑ k, vecMulVec (ψ k) (star (ψ k))))
-        (A.adaptLaw (MInj.embed M.ι sigmaT)) ≤
-      Real.sqrt (Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * p ^ (2 ^ F.dep))) +
-        Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * p ^ (2 ^ F.dep)) / 2 := by
-  classical
-  set X := (Fintype.card Rm : ℝ) * (105 ^ (2 ^ F.dep - 1) * p ^ (2 ^ F.dep)) with hX
-  set bk : Fin n → ℝ := fun k => vn (∑ β ∈ badSet F, piB (leafQ A M F) (ψ k) β) with hbk
-  have hbk2 : ∀ k, bk k ^ 2 = ∑ β ∈ badSet F, wgt (leafQ A M F) (ψ k) β := fun k => by
-    rw [hbk, vn_sq, sum_norm_sq_sum_piB (leafQ_injective A M F)]
-  have hB : ∑ k, bk k ^ 2 ≤ X := by
-    simp only [hbk2]
-    rw [sum_comm]
-    exact sum_wgt_badSet_le_mix A M F hp hL
-  have hw : ∑ k, vn (ψ k) ^ 2 = 1 := by simp only [vn_sq]; exact hn
-  have hPA : ∀ x, A.adaptLaw (MInj.embed M.ι sigmaT) x =
-      ∑ k, vn (ψ k) ^ 2 * A.adaptLaw (MInj.embed M.ι sigmaT) x := fun x => by
-    rw [← sum_mul, hw, one_mul]
-  have hsum : ∑ x, |(comp A M F).adaptLaw (∑ k, vecMulVec (ψ k) (star (ψ k))) x -
-      A.adaptLaw (MInj.embed M.ι sigmaT) x| ≤ 2 * Real.sqrt X + X := by
-    calc ∑ x, |(comp A M F).adaptLaw (∑ k, vecMulVec (ψ k) (star (ψ k))) x -
-          A.adaptLaw (MInj.embed M.ι sigmaT) x|
-        ≤ ∑ x, ∑ k, |(comp A M F).adaptLaw (vecMulVec (ψ k) (star (ψ k))) x -
-            vn (ψ k) ^ 2 * A.adaptLaw (MInj.embed M.ι sigmaT) x| := by
-          refine sum_le_sum fun x _ => ?_
-          conv_lhs => rw [adaptLaw_sum, hPA x, ← sum_sub_distrib]
-          exact abs_sum_le_sum_abs _ _
-      _ ≤ ∑ k, (2 * bk k * vn (ψ k) + bk k ^ 2) := by
-          rw [sum_comm]
-          exact sum_le_sum fun k _ => sum_abs_comp_sub_le A M F (ψ k) (hz k)
-      _ = 2 * ∑ k, bk k * vn (ψ k) + ∑ k, bk k ^ 2 := by
-          rw [sum_add_distrib, mul_sum]
-          congr 1
-          exact sum_congr rfl fun k _ => by ring
-      _ ≤ 2 * (Real.sqrt (∑ k, bk k ^ 2) * Real.sqrt (∑ k, vn (ψ k) ^ 2)) + X := by
-          gcongr
-          exact Real.sum_mul_le_sqrt_mul_sqrt _ _ _
-      _ ≤ 2 * Real.sqrt X + X := by
-          rw [hw, Real.sqrt_one, mul_one]
-          gcongr
-  unfold statDist
-  linarith
-
-end Distill
 
 /-! ### Theorem 15.5 with distillation from bath-entangled raw states -/
 
@@ -345,29 +128,6 @@ theorem statDist_distill_ff_ent_of_near {n : ℕ} (ψ : Fin n → (A.C.Q ⊕ (Rm
   (statDist_triangle _ _ _).trans (add_le_add
     (statDist_ff_ent_of_near (comp A M F) ψ hn he rfl L hq₀ hsmall hth N hN hB Ψ₀ hΨ₀)
     (comp_statDist_le_mix A M F ψ hn hz hp hL))
-
-omit [Nontrivial H] [Fintype Out] [DecidableEq Out] [Fintype Rm] [DecidableEq Rm] in
-/-- The tower part of the bound is below any `δ > 0` from some level on. -/
-theorem exists_level_eps_le (T : ℕ) {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hlt : q₀ < 1 / 10484640) {δ : ℝ}
-    (hδ : 0 < δ) : ∃ L₀, ∀ L ≥ L₀,
-      2 * ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ T - 1) *
-        (1 + ((1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ T - 1)) ≤ δ := by
-  have hth : q₀ < thresholdRate cohS 1 := by rw [thresholdRate_cohS]; exact hlt
-  set η := min 1 (δ / 4) with hη
-  have hη0 : 0 < η := lt_min one_pos (by positivity)
-  obtain ⟨L₀, hL₀⟩ := NonMarkovianLevel.exists_level_tower_lt cohS_pos one_ne_zero hq₀ hth T hη0
-  refine ⟨L₀, fun L hL => ?_⟩
-  set e := (1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ T - 1
-  have he : e < η := hL₀ L hL
-  have he0 : 0 ≤ e := by
-    have := NonMarkovianLevel.towerRate_nonneg (t := 1) cohS_pos hq₀ L
-    have : (1 : ℝ) ≤ (1 + NonMarkovianLevel.towerRate cohS 1 q₀ L) ^ T :=
-      one_le_pow₀ (by linarith)
-    simp only [e]
-    linarith
-  have h1 : η ≤ 1 := min_le_left _ _
-  have h2 : η ≤ δ / 4 := min_le_right _ _
-  nlinarith
 
 omit [Nontrivial H] [Fintype Out] [DecidableEq Out] [DecidableEq Rm] in
 /-- The distillation part of the bound is below `δ / 2` after enough rounds. -/

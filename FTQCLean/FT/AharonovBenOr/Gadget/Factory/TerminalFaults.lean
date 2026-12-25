@@ -444,7 +444,7 @@ theorem forwardResidual_recovered (α : W) (ha : Function.Injective α)
     have hs : 2 * hammingNorm phase ≤ d := hbudget t.2.1
     have hdist : ((2 * hammingNorm phase + 1 : ℕ) : ℕ∞) ≤
         ClassicalCode.minDist (D : Set W) :=
-      CompiledRecoveryAttachment.radius_le_minDist p α ha (k := 2 * d + 1)
+      RecoveryFaultSets.radius_le_minDist α ha (k := 2 * d + 1)
         (q := hammingNorm phase) (by omega) (by omega)
     change idealPhaseBranch c D r
       (wordAction (terminalMatrix i t.1 t.2.1 t.2.2) (dataWeyl 0 z enc)) = _

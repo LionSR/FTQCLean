@@ -93,9 +93,6 @@ variable {m : ℕ} {ι : Type*}
 def blkSlice (b : Fin m) : Symp (Fin m × ι) F2 →ₗ[F2] Symp ι F2 :=
   LinearMap.funLeft F2 F2 (Sum.map (Prod.mk b) (Prod.mk b))
 
-theorem blkSlice_apply (b : Fin m) (v : Symp (Fin m × ι) F2) (s : ι ⊕ ι) :
-    blkSlice b v s = v (Sum.map (Prod.mk b) (Prod.mk b) s) := rfl
-
 /-- The frame of `m` blocks with the given blocks. -/
 def blkGlue (u : Fin m → Symp ι F2) : Symp (Fin m × ι) F2 :=
   Sum.elim (fun p => u p.1 (Sum.inl p.2)) (fun p => u p.1 (Sum.inr p.2))
@@ -392,10 +389,6 @@ def LogicalCoords.blocks (m : ℕ) : LogicalCoords (blockHat V m) (Fin m × lam)
 theorem LogicalCoords.blkSlice_blocks_lift (m : ℕ) (a : Symp (Fin m × lam) F2) (b : Fin m) :
     blkSlice b ((Λ.blocks m).lift a) = Λ.lift (blkSlice b a) :=
   blkSlice_blkGlue (fun b => Λ.lift (blkSlice b a)) b
-
-theorem LogicalCoords.blkSlice_blocks_coords (m : ℕ) (v : Symp (Fin m × ι) F2) (b : Fin m) :
-    blkSlice b ((Λ.blocks m).coords v) = Λ.coords (blkSlice b v) :=
-  blkSlice_blkGlue (fun b => Λ.coords (blkSlice b v)) b
 
 end LogicalCoords
 

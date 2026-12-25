@@ -759,16 +759,6 @@ end ExRec
 def exRecSize (bp : Bool) (t : ℕ) : ℕ :=
   if bp then 8 * (2 * t + 1) ^ 2 + 17 * (2 * t + 1) else 13 * (2 * t + 1) ^ 2 + 24 * (2 * t + 1)
 
-theorem card_ecLoc (t : ℕ) : Fintype.card (ECLoc t) = 2 * (2 * t + 1) ^ 2 + 4 * (2 * t + 1) := by
-  simp only [ECLoc, MeasLoc, RoundLoc, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin,
-    Fintype.card_unique]
-  ring
-
-theorem card_mcLoc (t : ℕ) : Fintype.card (MCLoc t) = 5 * (2 * t + 1) ^ 2 + 8 * (2 * t + 1) := by
-  simp only [MCLoc, MeasLoc, RoundLoc, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin,
-    Fintype.card_unique]
-  ring
-
 /-- The extended rectangle of the measurement-based `CNOT` has `13 n² + 24 n` locations: `189`
 for `t = 1`, against `123` for the transversal `CNOT`. -/
 theorem card_measCnotExRec (t : ℕ) :
@@ -994,9 +984,6 @@ theorem pX_lt_of_inDerivedRegion {bp : Bool} {pT pZ pX : ℝ} (h : InDerivedRegi
     mul_le_mul_of_nonneg_right (by exact_mod_cast exRecSize_zero_le bp t) hX
   have h2 : 0 ≤ ((exRecSize bp t).choose (t + 1) : ℝ) * pZ ^ (t + 1) := by positivity
   linarith
-
-theorem exRecSize_zero (bp : Bool) : exRecSize bp 0 = if bp then 25 else 37 := by
-  cases bp <;> rfl
 
 /-- **Phase errors above the outer threshold are tolerated** when the outer threshold is small:
 if `C(A₁, 2) p_T < 1`, then `(p_Z, 0)` is in the derived region for some `p_Z > p_T`. -/

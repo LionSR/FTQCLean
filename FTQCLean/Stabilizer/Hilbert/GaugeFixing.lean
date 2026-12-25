@@ -65,11 +65,6 @@ section Single
 
 variable {g h : Matrix n n ℂ}
 
-omit [Fintype n] in
-theorem proj_add_projNeg (g : Matrix n n ℂ) : proj g + projNeg g = 1 := by
-  rw [proj, projNeg, ← smul_add, add_add_sub_cancel, ← two_smul ℂ, smul_smul]
-  norm_num
-
 theorem mul_proj (hg : g * g = 1) : g * proj g = proj g := by
   rw [proj, Matrix.mul_smul, Matrix.mul_add, Matrix.mul_one, hg, add_comm]
 

@@ -181,47 +181,6 @@ theorem slice_support (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i 
   rw [funext fun f => selectionPrefix_branch p α ha h₀ e j fault i (hF i) f]
   exact (selection_gate_support p α ha h₀ e hk j (fault.op i) (hF i)).2 ψ b
 
-/-- A complete local replacement at an actual selection gate yields a
-complete decoded instrument. No renormalization on success appears. -/
-theorem decoded_isTP (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d) (e : Fin d ↪ I)
-    (j : SelectionTick (I := I) p) {fault : KrausFamily Grid Grid}
-    (hF : fault.IsTP)
-    (hloc : ∀ i, fault.op i ∈ ManyBody.supportedOperators Sys (gates (I := I) p)[j.val].ports) :
-    let T := terminal p (selectionPrefix (R := R) p α ha h₀ e j fault)
-    (decode p α ha h₀ d T).IsTP :=
-  (terminal_decoded_isTP_iff p α ha h₀ hm hd _
-    (slice_support p α ha h₀ e (by omega) j fault hloc)).mpr
-      (selectionPrefix_isTP p α ha h₀ e j hF)
-
-/-- The probability of each report comes from the actual faulty gate
-schedule and is unchanged by the ideal label decoder. -/
-theorem report_trace (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d) (e : Fin d ↪ I)
-    (j : SelectionTick (I := I) p) (fault : KrausFamily Grid Grid)
-    (hloc : ∀ i, fault.op i ∈ ManyBody.supportedOperators Sys (gates (I := I) p)[j.val].ports)
-    (ρ : Matrix R R ℂ) (f : W) :
-    let K := selectionPrefix p α ha h₀ e j fault
-    let T := terminal p K
-    (outcome (decode p α ha h₀ d T) (report p K) ρ f).trace =
-      (outcome T (report p K) ρ f).trace :=
-  decode_outcome_trace p α ha h₀ hm hd _ _ ρ f fun i _ =>
-    slice_support p α ha h₀ e (by omega) j fault hloc i
-
-/-- The selected word decodes to zero for each true report, with
-unconditioned quantum syndrome and reference outputs. -/
-theorem outcome_zero (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (hm : Fintype.card I = 3 * d + 1) (hd : 2 ≤ d) (e : Fin d ↪ I)
-    (j : SelectionTick (I := I) p) (fault : KrausFamily Grid Grid)
-    (hloc : ∀ i, fault.op i ∈ ManyBody.supportedOperators Sys (gates (I := I) p)[j.val].ports)
-    (ρ : Matrix R R ℂ) (f : W) :
-    let K := selectionPrefix p α ha h₀ e j fault
-    let D := decode p α ha h₀ d (terminal p K)
-    outcome D (report p K) ρ f =
-      Matrix.single 0 0 (1 : ℂ) ⊗ₖ outcome (restrictLabel D 0) (report p K) ρ f := by
-  apply FactoryDecodedInstrument.outcome_zero p α ha h₀ hm hd
-  exact fun i _ => slice_support p α ha h₀ e (by omega) j fault hloc i
-
 end FTQCLean.AharonovBenOr.FactorySelectionInstrument
 
 /-!
@@ -400,18 +359,6 @@ theorem scratchPrefix_branch (α : W) (ha : Function.Injective α) (h₀ : ∀ i
   change Q * (U * (E * ((A * B) * H))) = (Q * ((U * E) * (A * B))) * H
   simp only [Matrix.mul_assoc]
 
-theorem scratch_slice_support (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (e : Fin d ↪ I) (hd : d < Fintype.card I) (i : I) (K : KrausFamily PUnit D) :
-    let T := terminal p (scratchPrefix (R := R) p α ha h₀ e i K)
-    ∀ j a r, SelectedSupport p (syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup)
-      (fun x => T.op j (x, r) a) := by
-  dsimp only
-  apply terminal_slice_support p α h₀ d
-  intro t ψ b
-  rw [funext fun f => scratchPrefix_branch p α ha h₀ e i K t f]
-  exact RecoveryComplementaryBirth.support p α ha h₀ e hd (.scratch i)
-    (fun x => K.op t x PUnit.unit) ψ b
-
 section DitTarget
 
 /-- The physical weighted Fourier on selected data, with the reference held live. -/
@@ -437,54 +384,6 @@ theorem fourierWithReference_column (α : W) (ha : Function.Injective α)
   simp only [fourierWithReference, Matrix.mul_apply, Fintype.sum_prod_type,
     Matrix.kronecker_apply, Matrix.one_apply, mul_ite, mul_one, mul_zero, ite_mul,
     zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true, Matrix.mulVec, dotProduct]
-
-/-- The complementary factory prepares the source of degree twice the
-code degree, then applies the actual ideal Fourier rotation. -/
-noncomputable abbrev ditInstrument (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (e : Fin (2 * d) ↪ I) (i : I) (K : KrausFamily PUnit D) :
-    KrausFamily R (W × R) :=
-  followMatrix (terminal p (scratchPrefix p α ha h₀ e i K)) (fourierWithReference p α ha h₀)
-
-theorem ditInstrument_isTP (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (e : Fin (2 * d) ↪ I) (i : I) {K : KrausFamily PUnit D} (hK : K.IsTP) :
-    (ditInstrument (R := R) p α ha h₀ e i K).IsTP := by
-  rw [KrausFamily.isTP_iff_effect_eq_one, ditInstrument,
-    followMatrix_effect _ (fourierWithReference_isometry p α ha h₀), terminal_effect]
-  exact KrausFamily.isTP_iff_effect_eq_one.mp (scratchPrefix_isTP p α ha h₀ e i hK)
-
-/-- No new fault is assigned to the final rotation. The original
-reported word retains its exact effect on the live input. -/
-theorem ditInstrument_reportEffect (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    {d : ℕ} (e : Fin (2 * d) ↪ I) (i : I) (K : KrausFamily PUnit D) (f : W) :
-    let P := scratchPrefix (R := R) p α ha h₀ e i K
-    reportEffect (ditInstrument p α ha h₀ e i K) (report p P) f =
-      reportEffect (terminal p P) (report p P) f := by
-  dsimp only
-  let P := scratchPrefix (R := R) p α ha h₀ e i K
-  let T := terminal p P
-  let U := fourierWithReference (R := R) p α ha h₀
-  apply reportEffect_of_gram T (fun j => U * T.op j)
-  intro j _
-  have hU : Uᴴ * U = 1 := fourierWithReference_isometry p α ha h₀
-  rw [gram_mul, hU, Matrix.mul_one]
-
-/-- Each quantum column of the complementary output lies in the
-advertised dit target error space. This is a support statement, not a
-claim that its word is decoded by the earlier polynomial label map. -/
-theorem ditInstrument_slice_support (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
-    (e : Fin (2 * d) ↪ I) (i : I) (K : KrausFamily PUnit D) :
-    let T := ditInstrument (R := R) p α ha h₀ e i K
-    ∀ j a r, SelectedSupport p (syndromeTarget (reedSolomon α (d + 1)).toAddSubgroup)
-      (fun x => T.op j (x, r) a) := by
-  dsimp only
-  intro j a r
-  let P := scratchPrefix (R := R) p α ha h₀ e i K
-  change SelectedSupport p _ (fun x =>
-    (fourierWithReference (R := R) p α ha h₀ * (terminal p P).op j : Matrix (W × R) R ℂ) (x, r) a)
-  rw [fourierWithReference_column]
-  apply RecoveryComplementaryFactory.dit_rotate_support p hm α ha h₀
-  exact scratch_slice_support p α ha h₀ e (by omega) i K j a r
 
 end DitTarget
 
@@ -721,62 +620,6 @@ theorem workspacePrefix_branch (α : W) (ha : Function.Injective α)
   simp only [← Matrix.mul_assoc]
   rw [show ((Q * T) * (J ⊗ₖ U)) * (J ⊗ₖ X) = (Q * T) * (J ⊗ₖ (U * X)) by
     rw [Matrix.mul_assoc, h]]
-
-theorem workspace_slice_support (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (hd : d < Fintype.card I)
-    (lane : I) (s : S) (K : KrausFamily PUnit D) :
-    let T := terminal p (workspacePrefix (R := R) p α ha h₀ e lane s K)
-    ∀ j a r, SelectedSupport p (syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup)
-      (fun x => T.op j (x, r) a) := by
-  dsimp only
-  apply terminal_slice_support p α h₀ d
-  intro t ψ b
-  rw [funext fun f => workspacePrefix_branch p α ha h₀ e lane s K t f]
-  exact RecoveryComplementaryBirth.support p α ha h₀ e hd (.finalWorkspace lane s)
-    (fun x => K.op t x PUnit.unit) ψ b
-
-/-- The complementary source goes through the ideal weighted Fourier
-gate after the real private predicate birth and recorded terminal. -/
-noncomputable abbrev ditInstrument (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin (2 * d) ↪ I) (lane : I) (s : S)
-    (K : KrausFamily PUnit D) : KrausFamily R (W × R) :=
-  followMatrix (terminal p (workspacePrefix p α ha h₀ e lane s K)) (fourierWithReference p α ha h₀)
-
-theorem ditInstrument_isTP (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin (2 * d) ↪ I) (lane : I) (s : S)
-    {K : KrausFamily PUnit D} (hK : K.IsTP) :
-    (ditInstrument (R := R) p α ha h₀ e lane s K).IsTP := by
-  rw [KrausFamily.isTP_iff_effect_eq_one, ditInstrument,
-    followMatrix_effect _ (fourierWithReference_isometry p α ha h₀), terminal_effect]
-  exact KrausFamily.isTP_iff_effect_eq_one.mp (workspacePrefix_isTP p α ha h₀ e lane s hK)
-
-theorem ditInstrument_reportEffect (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin (2 * d) ↪ I) (lane : I) (s : S)
-    (K : KrausFamily PUnit D) (f : W) :
-    let P := workspacePrefix (R := R) p α ha h₀ e lane s K
-    reportEffect (ditInstrument p α ha h₀ e lane s K) (report p P) f =
-      reportEffect (terminal p P) (report p P) f := by
-  dsimp only
-  let P := workspacePrefix (R := R) p α ha h₀ e lane s K
-  apply reportEffect_of_gram (terminal p P) (fun j => fourierWithReference p α ha h₀ *
-    (terminal p P).op j)
-  intro j _
-  rw [gram_mul, fourierWithReference_isometry, Matrix.mul_one]
-
-theorem ditInstrument_slice_support (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (hm : Fintype.card I = 3 * d + 1)
-    (e : Fin (2 * d) ↪ I) (lane : I) (s : S) (K : KrausFamily PUnit D) :
-    let T := ditInstrument (R := R) p α ha h₀ e lane s K
-    ∀ j a r, SelectedSupport p (syndromeTarget (reedSolomon α (d + 1)).toAddSubgroup)
-      (fun x => T.op j (x, r) a) := by
-  dsimp only
-  intro j a r
-  let P := workspacePrefix (R := R) p α ha h₀ e lane s K
-  change SelectedSupport p _ (fun x =>
-    (fourierWithReference (R := R) p α ha h₀ * (terminal p P).op j : Matrix (W × R) R ℂ) (x, r) a)
-  rw [fourierWithReference_column]
-  apply RecoveryComplementaryFactory.dit_rotate_support p hm α ha h₀
-  exact workspace_slice_support p α ha h₀ e (by omega) lane s K j a r
 
 end FTQCLean.AharonovBenOr.FactoryWorkspaceInstrument
 

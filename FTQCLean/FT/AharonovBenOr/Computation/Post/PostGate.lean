@@ -102,44 +102,19 @@ theorem post_tick (u : Net G J A B) (ht : u.ticks = 1) (h : J → Bool) :
     have hs := u.ticks_pos
     have hr := v.ticks_pos
     rw [Net.ticks] at ht
-    let W := Submodule.span ℂ (postBasis (u.both v) h)
     rw [Net.path]
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨M, hm, N, hn, rfl⟩
-    refine Submodule.span_induction₂ (p := fun a b _ _ => beside a b ∈ W)
-      ?_ ?_ ?_ ?_ ?_ ?_ ?_ (hu (by omega) hm) (hv (by omega) hn)
-    · exact fun _ _ hx hy => Submodule.subset_span (post_pair h hx hy)
-    · intro x _
-      simp [beside]
-    · intro x _
-      simp [beside]
-    · intro x y z _ _ _ hx hy
-      rw [beside, Matrix.add_kronecker, Matrix.submatrix_add]
-      exact W.add_mem hx hy
-    · intro x y z _ _ _ hy hz
-      rw [beside, Matrix.kronecker_add, Matrix.submatrix_add]
-      exact W.add_mem hy hz
-    · intro c x y _ _ hx
-      rw [beside, Matrix.smul_kronecker, Matrix.submatrix_smul]
-      exact W.smul_mem c hx
-    · intro c x y _ _ hx
-      rw [beside, Matrix.kronecker_smul, Matrix.submatrix_smul]
-      exact W.smul_mem c hx
+    refine beside_mem_of_span ?_ (hu (by omega) hm) (hv (by omega) hn)
+    exact fun _ _ hx hy => Submodule.subset_span (post_pair h hx hy)
   | wires u i o hu =>
-    let W := Submodule.span ℂ (postBasis (u.wires i o) h)
     rw [Net.path]
     rintro _ ⟨M, hm, rfl⟩
-    refine Submodule.span_induction (p := fun m _ => rename o i m ∈ W)
-      ?_ ?_ ?_ ?_ (hu ht hm)
-    · rintro _ ⟨L, j, hl, rfl⟩
-      refine Submodule.subset_span ⟨L ∘ o, j, fun b => hl (o b), ?_⟩
-      rw [← rename_mul o o i, rename_bank]
-      rfl
-    · exact W.zero_mem
-    · intro x y _ _ hx hy
-      exact W.add_mem hx hy
-    · intro c x _ hx
-      exact W.smul_mem c hx
+    refine rename_mem_of_span ?_ (hu ht hm)
+    rintro _ ⟨L, j, hl, rfl⟩
+    refine Submodule.subset_span ⟨L ∘ o, j, fun b => hl (o b), ?_⟩
+    rw [← rename_mul o o i, rename_bank]
+    rfl
 
 /-!
 ## From independent matrix factors to a single physical fault
@@ -196,28 +171,12 @@ theorem played_spans (z : Rows G J A B) (h : J → Bool) :
     rintro _ ⟨d, i, j, rfl⟩
     exact ⟨d, (i, j), rfl⟩
   | cons u ht z ih =>
-    let W := Submodule.span ℂ (played (.cons u ht z) h)
     rw [Rows.net, Net.path]
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨M, hm, N, hn, rfl⟩
-    refine Submodule.span_induction₂ (p := fun m n _ _ => m * n ∈ W)
-      ?_ ?_ ?_ ?_ ?_ ?_ ?_ (ih hm) (slice_spans u ht h hn)
-    · rintro _ _ ⟨e, k, rfl⟩ ⟨d, i, j, rfl⟩
-      exact Submodule.subset_span ⟨(d, e), (k, i, j), rfl⟩
-    · simp
-    · simp
-    · intro x y z _ _ _ hx hy
-      rw [Matrix.add_mul]
-      exact W.add_mem hx hy
-    · intro x y z _ _ _ hy hz
-      rw [Matrix.mul_add]
-      exact W.add_mem hy hz
-    · intro c x y _ _ hx
-      rw [Matrix.smul_mul]
-      exact W.smul_mem c hx
-    · intro c x y _ _ hx
-      rw [Matrix.mul_smul]
-      exact W.smul_mem c hx
+    refine mul_mem_of_span ?_ (ih hm) (slice_spans u ht h hn)
+    rintro _ _ ⟨e, k, rfl⟩ ⟨d, i, j, rfl⟩
+    exact Submodule.subset_span ⟨(d, e), (k, i, j), rfl⟩
 
 /-!
 ## Retiming preserves the replacement span on the same event ledger

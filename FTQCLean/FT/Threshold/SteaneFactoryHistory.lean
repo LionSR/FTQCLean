@@ -48,8 +48,6 @@ def Tick.number : Tick → Nat
   | .prep => 0 | .hadamard => 1 | .encoder n => 2 + n.val
   | .check j => 11 + j.val | .read => 18
 
-theorem clock_exact : ∀ b j t, Layout.factoryClock (site b j t) = t.number := by decide +kernel
-
 theorem covers_factory : ∀ l : Location, ∃ (b : Bool) (j : Wire) (t : Tick), site b j t = l := by
   decide +kernel
 
@@ -74,10 +72,6 @@ theorem insert_product (h : History) (t : Tick) (u v : Ket) (i : (h.insert t).la
   rfl
 
 def repack (w : JointKet) : State := w ∘ columns.symm
-
-theorem cells_repack (w : JointKet) : cells (repack w) = w := by
-  funext p
-  exact congrArg w (columns.symm_apply_apply p)
 
 theorem repack_cells (u : State) : repack (cells u) = u := by
   funext p

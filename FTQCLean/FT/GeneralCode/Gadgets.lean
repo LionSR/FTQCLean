@@ -141,11 +141,6 @@ def decodeCorrectSpace (Din : KrausFamily n L) (P : Matrix n n ℂ) (Dout : Krau
     refine Finset.sum_congr rfl fun j _ => ?_
     rw [Matrix.smul_apply, smul_eq_mul, mul_smul]
 
-theorem mem_decodeCorrectSpace {Din : KrausFamily n L} {P : Matrix n n ℂ}
-    {Dout : KrausFamily n' L'} {U : Matrix L' L ℂ} {op : Matrix n' n ℂ} :
-    op ∈ decodeCorrectSpace Din P Dout U ↔ DecodeCorrectWith Din P Dout U op :=
-  Iff.rfl
-
 /-- **Composition** (the step of Proposition 11.2 and of the exRec lemmas): if `op₁` is correct
 for `U₁` on the `P`-filtered states and maps them into the `P'`-filtered states, and `op₂` is
 correct for `U₂` on the `P'`-filtered states, then `op₂ * op₁` is correct for `U₂ * U₁`. -/

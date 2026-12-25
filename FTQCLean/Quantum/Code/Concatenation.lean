@@ -181,10 +181,6 @@ def blockPower [Fintype ι₁] (V : Matrix (ι₂ → α₂) α₁ ℂ) :
     Matrix (ι₁ × ι₂ → α₂) (ι₁ → α₁) ℂ :=
   (piKron fun _ : ι₁ ↦ V).submatrix (Register.blocks fun _ : ι₁ × ι₂ ↦ α₂) id
 
-theorem blockPower_apply [Fintype ι₁] (V : Matrix (ι₂ → α₂) α₁ ℂ) (x : ι₁ × ι₂ → α₂)
-    (y : ι₁ → α₁) : blockPower V x y = ∏ i, V (fun j ↦ x (i, j)) (y i) :=
-  rfl
-
 /-- The tensor power of an isometry is an isometry. -/
 theorem blockPower_isometry [Fintype ι₁] [DecidableEq ι₁] [Fintype ι₂] [DecidableEq ι₂]
     [Fintype α₂] [DecidableEq α₁] {V : Matrix (ι₂ → α₂) α₁ ℂ} (hV : Vᴴ * V = 1) :

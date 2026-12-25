@@ -783,8 +783,6 @@ theorem had_mul_op (t : Bool) (v : Fin n → F2) : had n * op t v = op (!t) v * 
   · exact hadamardAll_mul_ofZ v
   · exact hadamardAll_mul_ofX v
 
-theorem had_mul_self : had n * had n = 1 := hadamardAll_mul_self
-
 theorem had_mul_proj (t : Bool) (v : Fin n → F2) (a : F2) :
     had n * proj t v a = proj (!t) v a * had n := by
   simp only [proj, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_add, Matrix.add_mul,

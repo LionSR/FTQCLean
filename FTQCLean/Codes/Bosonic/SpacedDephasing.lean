@@ -44,12 +44,6 @@ namespace Fock
 operator. -/
 noncomputable def lossDephOp (D ℓ d : ℕ) : Matrix (Fin D) (Fin D) ℂ := numOp D ^ d * lossOp D ℓ
 
-theorem lossDephOp_zero_right (D ℓ : ℕ) : lossDephOp D ℓ 0 = lossOp D ℓ := by
-  rw [lossDephOp, pow_zero, one_mul]
-
-theorem lossDephOp_zero_left (D d : ℕ) : lossDephOp D 0 d = numOp D ^ d := by
-  rw [lossDephOp, lossOp_zero, mul_one]
-
 namespace SpacedCode
 
 variable {q D S : ℕ} (C : SpacedCode q D S)
@@ -62,9 +56,6 @@ noncomputable def wmoment (i : Fin q) (ℓ K : ℕ) : ℝ :=
 /-- The power moment `⟨n̂^k⟩ = ∑_n n^k |⟨n|W_i⟩|²`. -/
 noncomputable def powMoment (i : Fin q) (k : ℕ) : ℝ :=
   ∑ n ∈ range D, (n : ℝ) ^ k * Complex.normSq (C.ext i n)
-
-theorem wmoment_zero (i : Fin q) (ℓ : ℕ) : C.wmoment i ℓ 0 = C.moment i ℓ := by
-  simp only [wmoment, moment, pow_zero, one_mul]
 
 theorem lossDephOp_mulVec_apply (ℓ d : ℕ) (i : Fin q) (m : Fin D) :
     (lossDephOp D ℓ d *ᵥ C.word i) m =
@@ -81,39 +72,12 @@ theorem star_lossDephOp_dotProduct {ℓ ℓ' : ℕ} (hℓ : ℓ ≤ S) (hℓ' : 
     (i j : Fin q) :
     star (lossDephOp D ℓ d *ᵥ C.word i) ⬝ᵥ (lossDephOp D ℓ' d' *ᵥ C.word j) =
       if ℓ = ℓ' ∧ i = j then (C.wmoment i ℓ (d + d') : ℂ) else 0 := by
-  rw [dotProduct]
-  simp only [Pi.star_apply, C.lossDephOp_mulVec_apply]
-  have hterm : ∀ m : ℕ,
-      star ((((m : ℝ) ^ d * Real.sqrt ((m + ℓ).descFactorial ℓ) : ℝ) : ℂ) * C.ext i (m + ℓ)) *
-        ((((m : ℝ) ^ d' * Real.sqrt ((m + ℓ').descFactorial ℓ') : ℝ) : ℂ) * C.ext j (m + ℓ')) =
-      (((m : ℝ) ^ (d + d') * (Real.sqrt ((m + ℓ).descFactorial ℓ) *
-        Real.sqrt ((m + ℓ').descFactorial ℓ')) : ℝ) : ℂ) *
-        (star (C.ext i (m + ℓ)) * C.ext j (m + ℓ')) := by
-    intro m
-    rw [star_mul', Complex.star_def, Complex.conj_ofReal, pow_add]
-    push_cast
-    ring
-  simp_rw [hterm]
-  by_cases heq : ℓ = ℓ'
-  · subst heq
-    by_cases hij : i = j
-    · subst hij
-      rw [ite_eq_left ⟨rfl, rfl⟩, wmoment]
-      have hshift := Binomial.sum_range_shift D ℓ
-        (fun n => ((n : ℝ) - ℓ) ^ (d + d') * (n.descFactorial ℓ : ℝ) *
-          Complex.normSq (C.ext i n))
-        (fun n hn => by simp [Nat.descFactorial_eq_zero_iff_lt.2 hn])
-        (fun n hn => by simp [C.ext_eq_zero_of_le i hn])
-      rw [← hshift, Complex.ofReal_sum, ← Fin.sum_univ_eq_sum_range]
-      refine Finset.sum_congr rfl fun m _ => ?_
-      have := Real.mul_self_sqrt (Nat.cast_nonneg (α := ℝ) ((m + ℓ).descFactorial ℓ))
-      rw [this, Complex.star_def, ← Complex.normSq_eq_conj_mul_self]
-      push_cast
-      ring
-    · rw [ite_eq_right (fun h => hij h.2)]
-      simp only [C.ext_mul_ext_eq_zero hij, mul_zero, Finset.sum_const_zero]
-  · rw [ite_eq_right (fun h => heq h.1)]
-    simp only [C.ext_mul_ext_shift_eq_zero hℓ hℓ' heq, mul_zero, Finset.sum_const_zero]
+  rw [wmoment, ← C.sum_star_shift_mul hℓ hℓ' (fun x => x ^ (d + d')) i j, dotProduct]
+  refine Finset.sum_congr rfl fun m _ => ?_
+  rw [Pi.star_apply, C.lossDephOp_mulVec_apply, C.lossDephOp_mulVec_apply, star_mul',
+    Complex.star_def, Complex.conj_ofReal, pow_add]
+  push_cast
+  ring
 
 /-- **Loss and dephasing correction is moment matching.** For `L ≤ S`, a spaced code corrects
 the errors `n̂^d a^ℓ` with `ℓ ≤ L` and `d ≤ M` if and only if all its codewords have the same

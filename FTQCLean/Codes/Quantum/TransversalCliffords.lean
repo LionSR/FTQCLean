@@ -566,9 +566,6 @@ open Pauli
 def omegaGate : PauliAut Unit :=
   phaseGate () * hadamard ()
 
-theorem omegaGate_pow_three : omegaGate ^ 3 = 1 :=
-  phaseGate_mul_hadamard_pow_three ()
-
 @[simp] theorem omegaGate_x (Q : Pauli Unit) : (omegaGate Q).x () = Q.z () := by
   simp [omegaGate, phaseFun, hadamardFun]
 

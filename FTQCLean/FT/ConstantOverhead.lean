@@ -200,19 +200,6 @@ theorem peierlsBlockFail_mono_vol {V₁ V₂ p : ℝ} {Δ d : ℕ} (hV : V₁ �
       (pow_nonneg (peierlsRatio_nonneg Δ p) d))
     hsub.le
 
-theorem peierlsBlockFail_antitone_dist {V p : ℝ} {Δ d₁ d₂ : ℕ} (hV : 0 ≤ V) (hΔ : 1 ≤ Δ)
-    (hd : d₁ ≤ d₂) (hp0 : 0 ≤ p) (hp : p < peierlsThreshold Δ) :
-    peierlsBlockFail V Δ d₂ p ≤ peierlsBlockFail V Δ d₁ p := by
-  have hΔ' : (0 : ℝ) < (Δ : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hr1 : peierlsRatio Δ p < 1 := (peierlsRatio_lt_one_iff hΔ hp0).mpr hp
-  have hsub : 0 < 1 - peierlsRatio Δ p := sub_pos.mpr hr1
-  unfold peierlsBlockFail
-  exact div_le_div_of_nonneg_right
-    (mul_le_mul_of_nonneg_left
-      (pow_le_pow_of_le_one (peierlsRatio_nonneg Δ p) hr1.le hd)
-      (div_nonneg hV (by positivity)))
-    hsub.le
-
 /-- **Logarithmic distance sufficiency for Peierls suppression**: below `p < (2 * e * Δ)⁻²`,
 any distance `d ≥ log (V / (e * Δ * (1 - r) * δ)) / log (1 / r)` achieves
 `peierlsBlockFail V Δ d p ≤ δ`. -/
@@ -634,13 +621,6 @@ noncomputable def totalFail (F : GoodLDPCFamily) (m W T : ℕ) (p : ℝ) : ℝ :
 noncomputable def blockBad (F : GoodLDPCFamily) (m : ℕ) : BadFamily (F.ι m) :=
   open Classical in
   BadFamily.halfBad ((F.problem m).adjGraph.connectedClustersGE (F.d m))
-
-theorem numBlocks_pos (F : GoodLDPCFamily) (m : ℕ) {W : ℕ} (hW : 1 ≤ W) :
-    1 ≤ F.numBlocks m W := by
-  unfold numBlocks
-  have hk0 : (0 : ℝ) < (F.k m : ℝ) := Nat.cast_pos.mpr (F.hk_pos m)
-  have hW0 : (0 : ℝ) < (W : ℝ) := Nat.cast_pos.mpr (by omega)
-  exact Nat.succ_le_of_lt (Nat.ceil_pos.mpr (div_pos hW0 hk0))
 
 /-- Exact single-block count: encoding `W = k m` logical qubits uses exactly `1` block. -/
 @[simp]

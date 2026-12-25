@@ -597,18 +597,20 @@ theorem rate_pow_le {Δ d : ℕ} {p : ℝ} (hp : 0 ≤ p) (hr : 2 * Real.exp 1 *
         rw [pow_mul, mul_pow, Real.sq_sqrt hp]
 
 /-- **Choosing the distance: `d = O(log (1 / η))`.** For `0 ≤ c`, `0 < ρ < 1` and `η > 0` there
-is a distance `d ≥ 1` with `c d³ ρ^d ≤ η` and `d ≤ max 1 ((2 / s) log (48 c / (s³ η)) + 1)`,
+is, for every `m`, a distance `d ≥ m` with `c d³ ρ^d ≤ η` and
+`d ≤ max m ((2 / s) log (48 c / (s³ η)) + 1)`,
 where `s = log (1 / ρ)`. -/
-theorem exists_distance_le_log {c ρ η : ℝ} (hc : 0 ≤ c) (hρ0 : 0 < ρ) (hρ1 : ρ < 1)
-    (hη : 0 < η) :
-    ∃ d : ℕ, 1 ≤ d ∧ c * (d : ℝ) ^ 3 * ρ ^ d ≤ η ∧
-      (d : ℝ) ≤ max 1 (2 / Real.log ρ⁻¹ * Real.log (48 * c / (Real.log ρ⁻¹ ^ 3 * η)) + 1) := by
+theorem exists_distance_ge_le_log {c ρ η : ℝ} (hc : 0 ≤ c) (hρ0 : 0 < ρ) (hρ1 : ρ < 1)
+    (hη : 0 < η) (m : ℕ) :
+    ∃ d : ℕ, m ≤ d ∧ c * (d : ℝ) ^ 3 * ρ ^ d ≤ η ∧
+      (d : ℝ) ≤ max (m : ℝ)
+        (2 / Real.log ρ⁻¹ * Real.log (48 * c / (Real.log ρ⁻¹ ^ 3 * η)) + 1) := by
   set s := Real.log ρ⁻¹ with hs
   have hs0 : 0 < s := Real.log_pos ((one_lt_inv₀ hρ0).mpr hρ1)
   set K := 48 * c / (s ^ 3 * η) with hK
   set x := 2 / s * Real.log K with hx
-  refine ⟨max 1 ⌈x⌉₊, le_max_left _ _, ?_, ?_⟩
-  · set d := max 1 ⌈x⌉₊
+  refine ⟨max m ⌈x⌉₊, le_max_left _ _, ?_, ?_⟩
+  · set d := max m ⌈x⌉₊
     have hd : x ≤ d := (Nat.le_ceil x).trans (by exact_mod_cast le_max_right _ _)
     -- `d³ ≤ 48 / s³ · exp (s d / 2)` from `y³ / 3! ≤ exp y`
     have hcube : (d : ℝ) ^ 3 ≤ 48 / s ^ 3 * Real.exp (s * d / 2) := by
@@ -657,6 +659,13 @@ theorem exists_distance_le_log {c ρ η : ℝ} (hc : 0 ≤ c) (hρ0 : 0 < ρ) (h
     · rw [Nat.ceil_eq_zero.mpr hx0]
       simp
     · exact le_max_of_le_right (Nat.ceil_lt_add_one hx0.le).le
+
+/-- `exists_distance_ge_le_log` with `d ≥ 1`. -/
+theorem exists_distance_le_log {c ρ η : ℝ} (hc : 0 ≤ c) (hρ0 : 0 < ρ) (hρ1 : ρ < 1)
+    (hη : 0 < η) :
+    ∃ d : ℕ, 1 ≤ d ∧ c * (d : ℝ) ^ 3 * ρ ^ d ≤ η ∧
+      (d : ℝ) ≤ max 1 (2 / Real.log ρ⁻¹ * Real.log (48 * c / (Real.log ρ⁻¹ ^ 3 * η)) + 1) := by
+  exact_mod_cast exists_distance_ge_le_log hc hρ0 hρ1 hη 1
 
 end Uniform
 

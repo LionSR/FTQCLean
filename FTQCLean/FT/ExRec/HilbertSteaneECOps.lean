@@ -1001,7 +1001,7 @@ theorem resetV_mul_resetV_gl (ζz ζp : (Fin 7 → F2) → ℂ) (x y d0 a0 c0 d 
 theorem embedLin_tensor_gl (ζz ζp : (Fin 7 → F2) → ℂ) (d0 a0 c0 d : Fin 7 → F2) :
     embedLin (tensor (pairEquiv (Fin 7)) ζz ζp) (gl d0 a0 c0) d =
       if d0 = d then ζz a0 * ζp c0 else 0 := by
-  simp only [embedLin, LinearMap.coe_mk, AddHom.coe_mk, Matrix.of_apply, tensor]
+  simp only [PauliFrame.ECCircuit.attach, LinearMap.coe_mk, AddHom.coe_mk, Matrix.of_apply, tensor]
   rfl
 
 /-- **The two ancilla preparations on the ancilla blocks found in `x`, `y`**, sliced at the input

@@ -398,29 +398,6 @@ theorem measZ_mulVec_toMatrix (m : κ → F2) (P : Pauli (ι ⊕ κ)) (Ψ : (ι 
     Function.comp_def]
   ring
 
-/-- The input of a gadget on two blocks: the matrix of `ψ ↦ ψ ⊗ Γ` (data on `inl`, ancilla
-state `Γ` on `inr`), linear in `Γ`. -/
-noncomputable def embed2 : ((κ → F2) → ℂ) →ₗ[ℂ] Matrix (ι ⊕ κ → F2) (ι → F2) ℂ where
-  toFun Γ := Matrix.of fun t d =>
-    if (fun i => t (Sum.inl i)) = d then Γ (fun i => t (Sum.inr i)) else 0
-  map_add' Γ Γ' := by
-    ext t d
-    simp only [Matrix.of_apply, Pi.add_apply, Matrix.add_apply]
-    split_ifs <;> simp
-  map_smul' c Γ := by
-    ext t d
-    simp only [Matrix.of_apply, Pi.smul_apply, Matrix.smul_apply, RingHom.id_apply]
-    split_ifs <;> simp
-
-omit [Fintype κ] [DecidableEq κ] in
-theorem embed2_mulVec (Γ : (κ → F2) → ℂ) (ψ : (ι → F2) → ℂ) :
-    embed2 Γ *ᵥ ψ = tensor (Equiv.refl (ι ⊕ κ)) ψ Γ := by
-  funext t
-  simp only [Matrix.mulVec, dotProduct, embed2, LinearMap.coe_mk, AddHom.coe_mk,
-    Matrix.of_apply, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true, tensor,
-    Equiv.refl_apply]
-  ring
-
 end Pair
 
 section TwoBlock
@@ -489,16 +466,6 @@ theorem rowX_mulVec_toMatrix (m : ι → F2) (P : Pauli ι) (ψ : (ι → F2) �
     hadRow_add_right, hadRow_add_left]
   ring
 
-/-- The bilinear map `(Γ, M) ↦ K M (· ⊗ Γ)` of a gadget on two blocks with final measurement
-Kraus operator `K`. -/
-noncomputable def circBil2 {X : Type*} (K : Matrix X (ι ⊕ ι → F2) ℂ) :
-    ((ι → F2) → ℂ) →ₗ[ℂ] Matrix (ι ⊕ ι → F2) (ι ⊕ ι → F2) ℂ →ₗ[ℂ] Matrix X (ι → F2) ℂ :=
-  LinearMap.mk₂ ℂ (fun Γ M => K * M * embed2 Γ)
-    (fun Γ Γ' M => by rw [map_add, Matrix.mul_add])
-    (fun c Γ M => by rw [map_smul, Matrix.mul_smul])
-    (fun Γ M M' => by rw [Matrix.mul_add, Matrix.add_mul])
-    (fun c Γ M => by rw [Matrix.mul_smul, Matrix.smul_mul])
-
 /-- **A measurement gadget on a data block and an ancilla block**, as a circuit with locations:
 the ancilla preparation (locations `La`, output `anc N`), the rest of the circuit (locations `Lb`,
 operator `body N` on the two blocks) and the Kraus operator `K` of the final measurements. -/
@@ -509,7 +476,7 @@ noncomputable def measCircuit {X La Lb : Type*} (supp : La ⊕ Lb → Finset (ι
       (Matrix (ι ⊕ ι → F2) (ι ⊕ ι → F2) ℂ))
     (K : Matrix X (ι ⊕ ι → F2) ℂ) : LocGadget (ι ⊕ ι) (La ⊕ Lb) (Matrix X (ι → F2) ℂ) where
   supp := supp
-  eval := mlSumElim (circBil2 K) anc body
+  eval := mlSumElim (gadgetBil (Equiv.refl _) K) anc body
 
 theorem measCircuit_pauliBranch {X La Lb : Type*} (supp : La ⊕ Lb → Finset (ι ⊕ ι))
     (anc : MultilinearMap (RingHom.id ℂ) (fun _ : La => Matrix (ι ⊕ ι → F2) (ι ⊕ ι → F2) ℂ)
@@ -519,7 +486,7 @@ theorem measCircuit_pauliBranch {X La Lb : Type*} (supp : La ⊕ Lb → Finset (
     (K : Matrix X (ι ⊕ ι → F2) ℂ) (Pf : La ⊕ Lb → Pauli (ι ⊕ ι)) :
     (measCircuit supp anc body K).pauliBranch Pf =
       K * body (fun l => Pauli.toMatrix (Pf (Sum.inr l))) *
-        embed2 (anc fun l => Pauli.toMatrix (Pf (Sum.inl l))) :=
+        attach (Equiv.refl _) (anc fun l => Pauli.toMatrix (Pf (Sum.inl l))) :=
   rfl
 
 /-- The ancilla preparation inside a two-block gadget: the preparation circuit `P0` on the
@@ -755,7 +722,7 @@ theorem steaneMeasCircuit_realizesNDMeas (C : CSSCode ι) (H : Matrix ρ ι F2)
         LinearMap.mul_apply', layerQ_pauli]
       rfl
     rw [steaneMeasCircuit, measCircuit_pauliBranch, hbody, hca, map_smul, Matrix.mul_smul,
-      Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, embed2_mulVec]
+      Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, attach_mulVec]
     simp only [Matrix.mul_one, ← Matrix.mulVec_mulVec]
     rw [steaneMeas_chain, smul_smul]
   have hframe : ∀ E : Pauli ι, pullP0 Sum.inl (steaneMeasTotal G M E (A.out φa)) =
@@ -1118,7 +1085,7 @@ theorem knillMeasCircuit_realizesMeas (S : StabCode ι) (M : κ' → Symp ι F2)
         LinearMap.mul_apply', layerQ_pauli]
       rfl
     rw [knillMeasCircuit, measCircuit_pauliBranch, hbody, hca, map_smul, Matrix.mul_smul,
-      Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, embed2_mulVec]
+      Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, attach_mulVec]
     simp only [Matrix.mul_one, ← Matrix.mulVec_mulVec]
     rw [knillMeas_chain]
     funext u

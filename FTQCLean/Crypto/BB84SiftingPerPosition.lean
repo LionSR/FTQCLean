@@ -186,11 +186,6 @@ computational basis, the phase-error test positions kept in the Hadamard basis. 
 noncomputable def validSel (β : BasisData L) : Finset (Fin N × Fin 3 ↪ Fin L) :=
   {ι | ∀ q, β (ι q) = (roleBasis q.2, roleBasis q.2)}
 
-theorem mem_keptPos_of_mem_validSel {β : BasisData L} {ι : Fin N × Fin 3 ↪ Fin L}
-    (h : ι ∈ validSel β) (q : Fin N × Fin 3) : ι q ∈ keptPos β := by
-  have := (mem_filter.1 h).2 q
-  simp [keptPos, this]
-
 /-- Alice's bases. -/
 def aliceB (β : BasisData L) : Fin L → Bool := fun p => (β p).1
 
@@ -209,11 +204,6 @@ part the test positions `ι (g, 1)`, `ι (g, 2)`. -/
 theorem keptBits_skel_selRoles (ι : Fin N × Fin 3 ↪ Fin L) (a : Fin L → F2) (g : Fin N)
     (k : Fin 3) : keptBits (selSplit ι) a (g, selRoles ι g k) = a (ι (g, k)) := by
   simp only [keptBits, selSplit, splitEquiv_symm_inl, skel_apply_selRoles]
-
-theorem keyPart_keptBits_selSplit (ι : Fin N × Fin 3 ↪ Fin L) (a : Fin L → F2) :
-    keyPart (selRoles ι) (keptBits (selSplit ι) a) = fun g => a (ι (g, 0)) := by
-  funext g
-  exact keptBits_skel_selRoles ι a g 0
 
 /-- On a valid selection the bases at the selected positions are those of the roles. -/
 theorem keptBases_selSplit {β : BasisData L} {ι : Fin N × Fin 3 ↪ Fin L} (h : ι ∈ validSel β)

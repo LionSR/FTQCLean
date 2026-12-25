@@ -208,13 +208,6 @@ theorem WF.exists_idx (h : WF E T Ω cyc) {B : Finset V} (hB : B ∈ Ω) {v : V}
   obtain ⟨i, hi, hv⟩ := hv
   exact ⟨i, mem_range.mp hi, hv⟩
 
-theorem WF.a_ne_b (h : WF E T Ω cyc) {B : Finset V} (hB : B ∈ Ω) {i : ℕ}
-    (hi : i < (cyc B).n) : (cyc B).a i ≠ (cyc B).b i := by
-  intro hab
-  have := h.disj B hB i hi _ (nxt_lt (h.n_pos hB)) _ (h.a_mem B hB i hi)
-    (hab ▸ h.b_mem B hB i hi)
-  exact nxt_ne_self (by have := h.three B hB; omega) hi this.symm
-
 /-- A cycle edge is not inside any sub-node. -/
 theorem WF.edge_not_sub (h : WF E T Ω cyc) {B : Finset V} (hB : B ∈ Ω) {i k : ℕ}
     (hi : i < (cyc B).n) (hk : k < (cyc B).n) : ¬ ((cyc B).edge i).toFinset ⊆ (cyc B).C k := by

@@ -10,7 +10,7 @@ import FTQCLean.FT.AharonovBenOr.Computation.Digits.Threshold
 /-!
 # Comparison and readout tests for a selected circuit
 
-Two tests on one fault record, their extension to all marked replacements, and signed cancellation
+The logical and the readout test on one fault record, at a closed input, and signed cancellation
 on the local trajectories.
 -/
 
@@ -32,157 +32,6 @@ open PhysicalClock SupportedChannel
 
 variable {W : Target.SetUp Q} {c : Code Q S} {v : Script H S S}
     {P : Book G S m} {R : Reader G S m}
-
-section
-
-open PhysicalClock SignedClock RecordChronology
-
-/-!
-## A logical test for the full marked replacement space
--/
-
-section
-
-variable [DecidableEq J] [Fintype J] {u : Net G J A B} {p : J → Bool}
-
-variable [Nonempty Q] {t : Chain m w r (univ : Finset J)} {D : Companion G}
-
-/-- A unital element of the full marked space suffices. This allows
-linear comparison maps after restricting a noisy input to one basis word. -/
-def Strong (c : Code Q S) (v : Script H S S) (P : Book G S m)
-    (u : Net G J A B) (t : Chain m w r (univ : Finset J)) :=
-  ∀ F, t.project F = ∅ → ∀ K : Pull Q (region S r A) (region S r B),
-    K ∈ (P.compile r u).full (G.intact _) (flatten m r (marks F)) → K 1 = 1 →
-      ∀ M : Act Q B B, (repeatedEncode c r A).adjoint.map
-        (K ((repeatedRead c v r B).adjoint.map M)) = u.ideal.adjoint.map M
-
-theorem Trimmed.strong {y : Net G J A C} {o : B → C}
-    (h : Trimmed c v P y p t) (hr : RecoveryRange c v)
-    (hy : y.Simple) (hs : Shadow D id o u y) (ha : P.Aligned D)
-    (hu : ∀ i ∈ u.events, p i) : Strong c v P u t := by
-  intro F hF K hm ht M
-  have hh := hs.compile ha r
-  rw [regionMap_id] at hh
-  rw [← full_restrict _ (enclosed_scope P hu r)] at hm
-  obtain ⟨N, hn, he⟩ := hh.full (Classical.arbitrary Q) _ hm
-  obtain ⟨z, hz⟩ := h.pure hy hF (Net.full_le _ _ hn)
-  have h1 := he 1
-  rw [expose_id] at h1
-  rw [expose_one, ht] at h1
-  have hi := LinearMap.congr_fun hz 1
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, pull_one _ (hr.repeatedRead_tp _ _), h1,
-    pull_one _ (repeatedEncode_tp _ _ _), LinearMap.smul_apply, pull_one _ y.ideal_tp] at hi
-  let x : Wire A Q := fun _ => Classical.arbitrary Q
-  have hu : z = 1 := by
-    have hdiag := congrArg (fun Z : Act Q A A => Z x x) hi
-    simpa only [Matrix.one_apply_eq, Matrix.smul_apply, smul_eq_mul, mul_one] using hdiag.symm
-  rw [hu, one_smul] at hz
-  have hv := LinearMap.congr_fun hz (expose o M)
-  have hm : Link id o u.ideal y.ideal := hs.extension.run _ _
-  rwa [LinearMap.comp_apply, LinearMap.comp_apply, hr.repeated_link r (visible_injection hs),
-    he, expose_id, hm, expose_id] at hv
-
-theorem strong_recursion [Nonempty B] (hc : Corrects c q v) (hr : RecoveryRange c v)
-    (hl : 1 < ℓ) (hk : ℓ ≤ q) (hp : Holds P c ℓ) (hw : Bounded G w)
-    (hs : P.Schedule d b) (ha : P.Aligned D) (r : ℕ)
-    (hu : Completed D u) {o : B ↪ J} (hn : (Terminal.root G o).Paid u) :
-    ∃ t : Chain m w r univ, Strong c v P u t := by
-  let i := Classical.arbitrary B
-  let p := fun j => decide (j ≠ o i)
-  have hc' (j) (hj : j ∈ u.events) : p j := by
-    change decide (j ≠ o i) = true
-    exact decide_eq_true fun he => hn.fresh i (he ▸ hj)
-  obtain ⟨_, _, y, hy, hx⟩ := hu
-  obtain ⟨z, hz, hz', hm⟩ := hide_spares hx hy (o i) (by simp [p] : p (o i) = false)
-  rw [List.filter_eq_self.mpr hc'] at hm
-  obtain ⟨t, ht⟩ := trimmed_recursion hc hl hk (Classical.arbitrary Q) hp hs hw r z
-    (p := p) (by rw [hm]; exact hn.once)
-  exact ⟨t, ht.strong hr hz' hz ha hc'⟩
-
-end
-
-/-!
-## Logical and readout tests for all positive spreads
--/
-
-section
-
-variable [DecidableEq J] [Fintype J] [Nonempty S] [Nonempty B]
-    {u : Net G J A B} {o : B ↪ J} {U : Finset J} {s : Chain m w r U}
-
-def StrongTests (c : Code Q S) (v : Script H S S) (P : Book G S m) (R : Reader G S m)
-    (u : Net G J A B) (o : B ↪ J) (w r : ℕ) :=
-  ∃ (t : Chain m w r (univ : Finset J)) (U : Finset J) (s : Chain m w r U),
-    Strong c v P u t ∧ Visible c v P R u o s
-
-variable [Nonempty Q] {D : Companion G}
-
-theorem standard_strong (hc : Corrects c q v) (hr : RecoveryRange c v) (hq : 2 ≤ q)
-    (hp : P.LocalRule (cut c 1) 1) (hd : Consistent R c 1)
-    (ha : P.Aligned D) (r : ℕ) (hu : Completed D u) (o : B ↪ J) :
-    StrongTests c v P R u o 1 r := by
-  obtain ⟨t, ht⟩ := ordinary m r J
-  obtain ⟨_, _, y, hy, hx⟩ := hu
-  refine ⟨t, univ, t, (ht.trimmed hc (by omega) hp y).strong hr hy hx ha (fun _ _ => rfl),
-    fun _ hF _ _ f => ?_⟩
-  exact sparse_observation hc hr hq hp hd u o f (ht.sparse hF)
-
-theorem charged_strong (hc : Corrects c q v) (hr : RecoveryRange c v)
-    (hl : 1 < ℓ) (hq : 2 * ℓ ≤ q) (hp : Holds P c ℓ) (hd : Consistent R c 1)
-    (hw : Bounded G w) (h₂ : 2 ≤ w) (hs : P.Schedule d b) (ha : P.Aligned D)
-    (r : ℕ) (hu : Completed D u) (hn : (Terminal.root G o).Paid u) :
-    StrongTests c v P R u o w r := by
-  obtain ⟨t, ht⟩ := strong_recursion hc hr hl (by omega) hp hw hs ha r hu hn
-  obtain ⟨s, hg⟩ := read_recursion hc hr hl (by omega) hp hd hw h₂ hs r hn
-  exact ⟨t, _, s, ht, fun _ hF _ _ f => hg.report hF f⟩
-
-end
-
-end
-
-/-!
-## Obtaining the two tests from the self-recursive code
--/
-
-section
-
-open PhysicalClock Release Target
-
-variable (h : Definition20 (alphabet W) W S q ℓ) (hf : W.letters.Finite)
-    (hl : 1 < ℓ) (hq : 2 * ℓ ≤ q)
-
-def StrongCompiler [Nonempty S] (Y : NativeCompiler W S 1) (h : Definition20 (alphabet W) W S q ℓ)
-    (w : ℕ) :=
-  ∀ (I : Type) [DecidableEq I] [Fintype I] (A B : Ports) [Nonempty B]
-    (u : Net (alphabet W).clocked I A B), u.events.Nodup → u.Timed → ∀ r,
-      StrongTests h.code h.recovery Y.book Y.reader (front u) (Release.leaf I B) w r
-
-include hf hq in
-theorem strong_compiler :
-    let _ := h.sites
-    ∃ (Y : NativeCompiler W S 1) (w : ℕ), StrongCompiler Y h w := by
-  let _ := h.sites
-  let _ := h.universal.alphabet_size
-  by_cases he : ℓ = 1
-  · subst ℓ
-    have hy := h.native_compatible hf hq
-    refine ⟨h.native hf hq, 1, ?_⟩
-    intro I _ _ A B _ u hn ht r
-    exact standard_strong h.corrects h.range (by omega) hy.localRule hy.readerRule
-      hy.alignment r (source_completed _) _
-  have hl : 1 < ℓ := by have := h.positive; omega
-  let _ := clockedFinite hf
-  let L := prepared h hf hl hq
-  let m := Reader.slots h.decode L.count
-  have hm : L.count ≤ m := by unfold m Reader.slots; omega
-  obtain ⟨w, hw⟩ := finite_width (G := (alphabet W).clocked)
-  refine ⟨aligned h hf hl hq, max w 2, ?_⟩
-  intro I _ _ A B _ u hn ht r
-  exact charged_strong h.corrects h.range hl hq (prepared_holds h hl hq hf hm)
-    (h.cool_install L.count hq) (fun g => (hw g).trans (le_max_left _ _)) (le_max_right _ _)
-    (L.schedule hm h.ports) (L.aligned hm) r (source_completed _) (Release.paid u hn ht)
-
-end
 
 section
 
@@ -246,7 +95,7 @@ variable [DecidableEq J] [Fintype J] [DecidableEq (sites m r J)] [Finite O] [Dec
     [Nonempty S] [Nonempty B] {o : B ↪ J} {u : Net G J start B}
     {a : Net G (sites m r J) (region S r B) (region S r B)}
 
-theorem StrongTests.trial (h : StrongTests c v P R u o w r)
+theorem AlignedTests.trial (h : AlignedTests c v P R u o w r)
     (ha : ((Terminal.root G o).compile P R r).body = some a)
     (y : Wire (region S r start) Q) (f : Wire B Q → O) :
     ∃ (t : Chain m w r (univ : Finset J)) (U : Finset J) (s : Chain m w r U),
@@ -457,29 +306,11 @@ theorem Trial.replay (t : Chain m w r U) (s : Chain m w r V)
     (c : K.Calibration δ) (p : K.Schedule (u.thenDo a)) (hu : (u.thenDo a).Numbered)
     (hi : IsProbDist ideal) (hδ : 0 ≤ δ) (h₁ : δ ≤ 1) (hη : 0 ≤ η)
     (he : k * η + δ ≤ μ) :
-    p.rows.Accurate y g ideal η (2 * amount m w r (Fintype.card L)) := by
-  intro Ω _ a hr d
-  let M (ω : Finset p.rows.net.Live × Ω) (V : Finset J) :=
-    (p.replay (p.rows.flags ω.1) (d ω.1 ω.2)).run (c.virtual V)
-  let out (ω : Finset p.rows.net.Live × Ω) (V : Finset J) :=
-    born g ((M ω V).map (Entrance.density y))
-  let z (ω : Finset (p.rows.net.Live ⊕ J) × Ω) := (ω.1.toLeft, ω.2)
-  let b := Draw.withCoins a J δ hδ h₁
-  let w (ω : Finset (p.rows.net.Live ⊕ J) × Ω) := out (z ω) ω.1.toRight
-  have ho (ω) : IsProbDist (w ω) := by
-    have ht := ((p.replay _ (d (z ω).1 (z ω).2)).accounts (c.virtual ω.1.toRight)).tp
-    refine born_dist _ ((M (z ω) ω.1.toRight).map_posSemidef (Entrance.density_psd y)) ?_
-    rw [KrausFamily.trace_map ht, Entrance.density_trace, Complex.one_re]
-  have ha : p.rows.law y g a d = mix b w := by
-    refine Eq.trans ?_ (Draw.withCoins_mix a hδ h₁ out).symm
-    funext o
-    refine sum_congr rfl fun ω _ => congrArg (a.joint ω.1 ω.2 * ·) ?_
-    exact c.average hu (p.replay _ (d ω.1 ω.2)) g (Entrance.density y) o
-  rw [ha]
-  refine ⟨mix_isProbDist b w ho, hc.parents t s b (Draw.parent p.rows.ledger)
-    (fun j => (Draw.parent_rate a _ hδ h₁ hη hr j).trans he) wire hw w ho hi ?_⟩
-  intro ω hy hz
-  exact h.together _ hy hz _ (c.charged p ω.1 (d ω.1.toLeft ω.2))
+    p.rows.Accurate y g ideal η (2 * amount m w r (Fintype.card L)) :=
+  c.accurate p hu y g (fun E => t.coarse wire (φ E) = ∅ ∧ s.coarse wire (φ E) = ∅)
+    (fun E he => h.together E he.1 he.2) hδ h₁ hη fun law owner hb out ho h =>
+    hc.parents t s law owner (fun j => (hb j).trans he) wire hw out ho hi
+      fun ω hy hz => h ω ⟨hy, hz⟩
 
 end
 

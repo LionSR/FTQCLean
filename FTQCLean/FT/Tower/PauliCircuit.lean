@@ -574,16 +574,8 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out]
 /-- **The noisy circuit**: a realization confined to the fault path `Φ` is a fixed fault at every
 location of `Φ`, the other locations being ideal; its outcome distribution is the law of the
 outcome under the uniform tape. The ideal outcome distribution is the one without faults. -/
-noncomputable def noisy (C : Circuit Out) : NoisyCircuit C.L Out where
-  Real Φ := {F : C.L → Fault // ∀ l, l ∉ Φ → F l = 0}
-  out F := lawOf (C.outcome F.val)
-  ideal := lawOf (C.outcome 0)
-  isProbDist_out _ := isProbDist_lawOf _
-  isProbDist_ideal := isProbDist_lawOf _
-  out_empty F := by
-    have : F.val = 0 := funext fun l => F.property l (notMem_empty l)
-    change lawOf (C.outcome F.val) = _
-    rw [this]
+noncomputable def noisy (C : Circuit Out) : NoisyCircuit C.L Out :=
+  .ofFaults (fun F => lawOf (C.outcome F)) fun _ => isProbDist_lawOf _
 
 theorem noisy_out (C : Circuit Out) {Φ : Finset C.L} (F : (noisy C).Real Φ) :
     (noisy C).out F = lawOf (C.outcome F.val) := rfl

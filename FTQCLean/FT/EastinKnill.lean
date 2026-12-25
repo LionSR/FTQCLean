@@ -7,6 +7,7 @@ import FTQCLean.Quantum.Code.Distance
 import FTQCLean.Quantum.Code.Encoder
 import FTQCLean.Stabilizer.Hilbert.Detection
 import FTQCLean.FT.Transversal
+import FTQCLean.ForMathlib.Matrix.SpecialUnitary
 import FTQCLean.ForMathlib.Analysis.UnitaryTangent
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential
@@ -1040,14 +1041,6 @@ def transversalLogicalSet {Q : QCode (∀ i, X i)} {κ : Type*} [Fintype κ] [De
   {W | ∃ u : TransversalGroup Q, ∃ c : ℂ, ‖c‖ = 1 ∧
     (W : Matrix κ κ ℂ) = c • (logicalUnitary V u : Matrix κ κ ℂ)}
 
-/-- Scaling a unitary matrix by a unit-modulus complex scalar preserves unitarity. -/
-private theorem smul_mem_unitaryGroup {κ : Type*} [Fintype κ] [DecidableEq κ]
-    {c : ℂ} (hc : ‖c‖ = 1) {W : Matrix κ κ ℂ} (hW : W ∈ Matrix.unitaryGroup κ ℂ) :
-    c • W ∈ Matrix.unitaryGroup κ ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul,
-    Matrix.smul_mul, Matrix.mul_smul, smul_smul, unitary_conjTranspose_mul hW,
-    star_mul_self_of_norm_eq_one hc, one_smul]
-
 /-- The phase-saturated transversal logical set is compact. -/
 theorem isCompact_transversalLogicalSet {Q : QCode (∀ i, X i)} {κ : Type*} [Fintype κ]
     [DecidableEq κ] (V : Encoder Q κ) :
@@ -1058,7 +1051,7 @@ theorem isCompact_transversalLogicalSet {Q : QCode (∀ i, X i)} {κ : Type*} [F
     isCompact_iff_compactSpace.mp (isCompact_sphere (0 : ℂ) 1)
   let Φ : TransversalGroup Q × Metric.sphere (0 : ℂ) 1 → Matrix.unitaryGroup κ ℂ :=
     fun p ↦ ⟨p.2.val • (logicalUnitary V p.1 : Matrix κ κ ℂ),
-      smul_mem_unitaryGroup (dist_zero_right p.2.val ▸ Metric.mem_sphere.mp p.2.property)
+      Matrix.smul_mem_unitaryGroup (dist_zero_right p.2.val ▸ Metric.mem_sphere.mp p.2.property)
         (logicalUnitary V p.1).property⟩
   have hΦ_cont : Continuous Φ := by
     refine Continuous.subtype_mk ?_ _
@@ -1212,7 +1205,7 @@ theorem exists_pos_dist_logicalAction {Q : QCode (∀ i, X i)} {κ : Type*} [Fin
   refine ⟨W, ε, hε_pos, fun u c hc ↦ ?_⟩
   let W' : Matrix.unitaryGroup κ ℂ :=
     ⟨c • (logicalUnitary V u : Matrix κ κ ℂ),
-      smul_mem_unitaryGroup hc (logicalUnitary V u).property⟩
+      Matrix.smul_mem_unitaryGroup hc (logicalUnitary V u).property⟩
   have hW'_mem : W' ∈ transversalLogicalSet V := ⟨u, c, hc, rfl⟩
   have hnot_ball : W' ∉ Metric.ball W ε := fun hb ↦ hball hb hW'_mem
   rw [Metric.mem_ball, not_lt] at hnot_ball

@@ -93,29 +93,10 @@ theorem replay_pair (t : Chain m w r U) (t' : Chain m w r V)
         born f (M.map (Entrance.density x)) = ideal)
     (hδ : 0 ≤ δ) (h₁ : δ ≤ 1) (hη : 0 ≤ η)
     (he : s * η + δ ≤ strength m w) :
-    p.rows.Accurate x f ideal η (2 * amount m w r (Fintype.card I)) := by
-  intro Ω _ a hr d
-  let M (y : Finset p.rows.net.Live × Ω) (V : Finset J) :=
-    (p.replay (p.rows.flags y.1) (d y.1 y.2)).run (c.virtual V)
-  let out (y : Finset p.rows.net.Live × Ω) (V : Finset J) :=
-    born f ((M y V).map (Entrance.density x))
-  let z (y : Finset (p.rows.net.Live ⊕ J) × Ω) := (y.1.toLeft, y.2)
-  let b := Draw.withCoins a J δ hδ h₁
-  let w (y : Finset (p.rows.net.Live ⊕ J) × Ω) := out (z y) y.1.toRight
-  have ho (y) : IsProbDist (w y) := by
-    have ht := ((p.replay _ (d (z y).1 (z y).2)).accounts (c.virtual y.1.toRight)).tp
-    refine born_dist _ ((M (z y) y.1.toRight).map_posSemidef (Entrance.density_psd x)) ?_
-    rw [KrausFamily.trace_map ht, Entrance.density_trace, Complex.one_re]
-  have ha : p.rows.law x f a d = mix b w := by
-    refine Eq.trans ?_ (Draw.withCoins_mix a hδ h₁ out).symm
-    funext o
-    refine sum_congr rfl fun y _ => congrArg (a.joint y.1 y.2 * ·) ?_
-    exact c.average hu (p.replay _ (d y.1 y.2)) f (Entrance.density x) o
-  rw [ha]
-  refine ⟨mix_isProbDist b w ho, parents t t' b (Draw.parent p.rows.ledger)
-    (fun j => (Draw.parent_rate a _ hδ h₁ hη hr j).trans he) wire hw w ho hi ?_⟩
-  intro y hy hz
-  exact hgood _ hy hz _ (c.charged p y.1 (d y.1.toLeft y.2))
+    p.rows.Accurate x f ideal η (2 * amount m w r (Fintype.card I)) :=
+  c.accurate p hu x f (fun F => t.coarse wire F = ∅ ∧ t'.coarse wire F = ∅)
+    (fun F h => hgood F h.1 h.2) hδ h₁ hη fun law owner hb out ho h =>
+    parents t t' law owner (fun j => (hb j).trans he) wire hw out ho hi fun y hy hz => h y ⟨hy, hz⟩
 
 end
 
@@ -284,40 +265,6 @@ theorem compiled_local (g : Adapter Q (words E T)) {u : Net K J A B} {v : Net G 
 end
 
 /-!
-## Calibrate to a smaller rate without changing the address width
--/
-
-section
-
-variable {E D : Ports} {ε : ℝ} {U : Alphabet X} {V : Alphabet T} {I : Type}
-    {p : ℕ} {a : Adapter X (words E Q)} {g : Adapter Q (words F T)}
-
-variable {u : Net U J A B} {z : Net G I C D}
-
-theorem charged_bill (j : InputMap.Plan T (grid C F))
-    (Y : JointBackend (InputMap.alphabet (g.gates G)) V k)
-    (P : Y.compiler.Schedule ((g.expand z).primeInputs j))
-    (hn : z.events.Nodup) (ht : z.Timed)
-    (h : Resources (a.expand u) z w d s m t p ε) :
-    P.rows.net.events.Nodup ∧ P.rows.net.Timed ∧
-      Estimate u P.rows.net w d s m t p
-        (Fintype.card E * Fintype.card F) Y.slots Y.ticks
-        (Fintype.card E * (Fintype.card F * Y.width)) ε := by
-  obtain ⟨hn', ht', he, hs, hv⟩ := Y.costs P (by rw [Net.prime_events, g.events]; exact hn)
-    ((Net.prime_timed _ _).mpr ((g.timed z).mpr ht))
-  refine ⟨hn', ht', change_bill h (grid_card _ _) (grid_card _ _)
-    (congrArg List.length (a.events u)) (a.ticks u) (a.space u)
-    (grid_card _ _).le (grid_card _ _).le ?_ ?_ ?_⟩
-  · rw [Net.prime_events, g.events] at hv
-    exact hv
-  · rw [Net.prime_ticks, g.ticks] at he
-    exact he.le
-  rw [Net.prime_space, g.space, Nat.mul_assoc] at hs
-  exact hs
-
-end
-
-/-!
 ## One timed execution for the source word and both hardware noise models
 -/
 
@@ -344,7 +291,7 @@ theorem compiled_copies {u : Net U J A B} {v : Net G I (grid A E) (grid B E)}
       n d (Fintype.card S) m (cycleTime L R t) (workspace L R p)
       (Fintype.card E * Fintype.card F) Y.slots Y.ticks
       (Fintype.card E * (Fintype.card F * Y.width)) Y.threshold ε := by
-  obtain ⟨hn, ht, hs⟩ := charged_bill _ Y P' h.packed.once h.clock h.cost
+  obtain ⟨hn, ht, hs⟩ := primed_bill _ Y P' h.packed.once h.clock h.cost
   refine ⟨hn, ht, hs, ?_⟩
   intro x O _ _ f
   have hh := Entrance.selected S r a g x
@@ -354,107 +301,6 @@ theorem compiled_copies {u : Net U J A B} {v : Net G I (grid A E) (grid B E)}
   exact ⟨hg, Y.coherent P' hx⟩
 
 end
-
-end
-
-section
-
-open Entrance Target
-
-variable {E : Ports} {V : Alphabet T}
-
-attribute [local irreducible] SignedClock.limit
-
-/-!
-## Fix a single backend independently of the input and source arity
--/
-
-theorem registers (Y : InputCompiler W S 1) [Nonempty F]
-    (h : Definition20 (alphabet W) W S q ℓ) (hc : Valid Y h k)
-    (hl : 1 < ℓ) (hq : 2 * ℓ ≤ q)
-    (V : Alphabet T) (ht : Nonempty T) (hw : Script.Complete V)
-    (g : Adapter Q (words F T)) :
-    ∃ Z : JointBackend (InputMap.alphabet (g.gates (alphabet W).clocked)) V
-        (accuracyIndex Y.slots k),
-      0 < Z.threshold ∧
-      ∀ (E : Ports) [Nonempty E] (a : Adapter T (words E Q)) (b : ℕ),
-      ∃ n d : ℕ, ∀ K : Alphabet T, K.Bounded b →
-      ∀ (J : Type) (A B : Ports) [Nonempty A] [Nonempty B] (u : Net K J A B),
-      u.Timed → ∀ ε : ℝ, 0 < ε →
-      ∃ (r : ℕ) (I : Ports) (z : Rows V I
-        (grid (region S r (grid A E)) F) (grid (region S r (grid B E)) F)),
-        JointCompiled u z (Entrance.copies S E F r)
-          (a.read ∘ Y.reader.ballot r (grid B E) ∘ g.read)
-          n d (Fintype.card S) Y.slots Y.cycle Y.columns
-          (Fintype.card E * Fintype.card F) Z.slots Z.ticks
-          (Fintype.card E * (Fintype.card F * Z.width)) Z.threshold ε := by
-  let _ := h.sites
-  let _ := h.universal.alphabet_size
-  obtain ⟨Z⟩ := JointBackend.exists_of_complete ht hw
-    (InputMap.bounded (g.bounded (clocked_arity h.universal))) (accuracyIndex Y.slots k)
-  refine ⟨Z, Z.positive, ?_⟩
-  intro E _ a b
-  obtain ⟨w, d, _, all⟩ := (clocked_complete h.universal).libraries (b * Fintype.card E)
-  refine ⟨registerPrice W w, d, ?_⟩
-  intro K hk J A B _ _ u hu ε he
-  obtain ⟨I, v, tr⟩ := translate (all _ (a.bounded hk)) (a.expand u) ((a.timed u).mpr hu)
-    (lt_min he zero_lt_one)
-  have hv := Y.supply tr he
-  let r := PhysicalClock.depth 1 (volume v) (precision ε)
-  let z := g.expand (physical Y.book Y.loader Y.reader r v)
-  let e := Z.clock (z.primeInputs (selection S r A a g))
-    ((Net.prime_timed _ _).mpr ((g.timed _).mpr hv.clock))
-    (by rw [Net.prime_events, g.events]; exact hv.packed.once)
-  let U := Occurrence Y.book Y.loader Y.reader r v
-  refine ⟨r, Ports.of (U × Fin Z.slots), e.rows, ?_⟩
-  obtain ⟨_, _, h₁, h₂⟩ := hc.retained hl hq v tr.numbered tr.timed r
-  exact compiled_copies hv h.range h₁ h₂ he Z e
-
-/-!
-## Resource bounds for the second physical compilation
--/
-
-theorem hardware (Y : InputCompiler W S 1)
-    (h : Definition20 (alphabet W) W S q ℓ) (hc : Valid Y h k)
-    (hl : 1 < ℓ) (hq : 2 * ℓ ≤ q)
-    (V : Alphabet T) (ht : Nontrivial T) (hw : Script.Complete V) :
-    ∃ (g : Adapter Q (words Q T)) (a : Adapter T (words T Q)) (μ : ℝ), 0 < μ ∧
-      ∀ b : ℕ, ∃ (C : Budget) (E : Polylog),
-      ∀ K : Alphabet T, K.Bounded b →
-      ∀ (J : Type) (A B : Ports) [Nonempty A] [Nonempty B] (u : Net K J A B),
-      u.Timed → ∀ ε : ℝ, 0 < ε →
-      ∃ (r : ℕ) (I : Ports) (z : Rows V I
-        (grid (region S r (grid A T)) Q) (grid (region S r (grid B T)) Q)),
-        z.net.events.Nodup ∧ z.net.Timed ∧ C.Holds u z.net u.space ε ∧
-        (Fintype.card (grid (region S r (grid A T)) Q) : ℝ) ≤
-          Fintype.card A * E.cost u.events.length ε ∧
-        (Fintype.card (grid (region S r (grid B T)) Q) : ℝ) ≤
-          Fintype.card B * E.cost u.events.length ε ∧
-        ∀ (x : Wire A T) (O : Type) [Fintype O] [DecidableEq O] (f : Wire B T → O),
-          let x' := Entrance.copies S T Q r x
-          let f' := f ∘ a.read ∘ Y.reader.ballot r (grid B T) ∘ g.read
-          z.Accurate x' f' (expected u x f) μ (ε / 2) ∧
-          z.net.LocalOutput x' f' (expected u x f) μ (ε / 2) := by
-  let _ := h.universal.alphabet_size
-  let _ := h.sites
-  let _ : Nonempty T := @Nontrivial.to_nonempty T ht
-  obtain ⟨g⟩ := TwoBlockSumBoundary.PolynomialFrame.Thirteen.indicator_adapter Q T ht
-  obtain ⟨Z, hz, hs⟩ := registers Y h hc hl hq V inferInstance hw g
-  obtain ⟨a⟩ := TwoBlockSumBoundary.PolynomialFrame.Thirteen.indicator_adapter T Q
-    h.universal.alphabet_size
-  refine ⟨g, a, Z.threshold, hz, fun b => ?_⟩
-  obtain ⟨n, d, hall⟩ := hs T a b
-  let l := Fintype.card T * (Fintype.card Q * Z.width)
-  let e := charge n d (Fintype.card S) (Fintype.card T * Fintype.card Q)
-  refine ⟨(charges n d Y.columns Y.cycle Y.slots l Z.ticks Z.slots).increase, e.increase, ?_⟩
-  intro K hk J A B _ _ u hu ε he
-  have hp : 0 < ε / 2 := by positivity
-  obtain ⟨r, I, z, hr⟩ := hall K hk J A B u hu (ε / 2) hp
-  have ha (X : Ports) := (absorb u.events_pos hp n d (Fintype.card S)
-    (Fintype.card T * Fintype.card Q) (Fintype.card X)).trans
-      (mul_le_mul_of_nonneg_left (e.half u.events_pos he) (by positivity))
-  exact ⟨r, I, z, hr.once, hr.timed, (hr.cost.budget hp).half he,
-    hr.cost.input.trans (ha A), hr.cost.output.trans (ha B), hr.robust⟩
 
 end
 
@@ -511,16 +357,13 @@ theorem Definition20.theorem14_two_spread
   have hl : 1 < ℓ := by have := h.positive; omega
   let Y := Seam.library h D hf hl hq
   obtain ⟨k, hv⟩ := Seam.library_valid h D hf hl hq hd
-  obtain ⟨g, a, μ, hp, hall⟩ := Seam.hardware Y h hv hl hq V hw.dimension hw.complete
-  refine ⟨Y, g, a, μ, hp, fun b => ?_⟩
-  obtain ⟨C, E, hr⟩ := hall b
-  refine ⟨C, E, ?_⟩
-  intro K hk J A B _ _ u ht ε he
-  obtain ⟨r, I, z, hn, ht', hc, hi, ho, hz⟩ := hr K hk J A B u ht ε he
-  refine ⟨r, I, z, hn, ht', hc, hi, ho, ?_⟩
-  intro x O _ _ f
-  obtain ⟨hs, hl⟩ := hz x O f
-  exact ⟨fun _ _ p => hs.recorded p, fun _ => hl.physical⟩
+  let _ := h.universal.alphabet_size
+  let _ := h.sites
+  let _ : Nonempty T := @Nontrivial.to_nonempty T hw.dimension
+  exact ⟨Y, Y.hardware_of h (Seam.accuracyIndex Y.slots k) V hw.dimension
+    hw.complete fun hs he Z P =>
+      let ⟨_, _, h₁, h₂⟩ := hv.retained hl hq _ hs.translation.numbered hs.translation.timed _
+      Seam.compiled_copies hs h.range h₁ h₂ he Z P⟩
 
 end
 

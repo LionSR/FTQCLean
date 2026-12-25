@@ -6,72 +6,32 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Tower.HadamardIdeal
 
 /-!
-# An unconditional threshold theorem with Born-rule statistics for circuits with Hadamard gates
+# Lemma 14.5 at the Hadamard gates, and the decoder on valid records
 
-This file extends the unconditional concatenated threshold theorem of
-`FTQCLean.FT.Tower.QuantumTower` (`CSSTower.towerQ_born_statDist_le`) from CSS circuits to circuits
-with Hadamard gates (`FTQCLean.FT.Tower.HadamardCircuit`): preparations of `|0⟩` and `|+⟩`,
-`CNOT`s, Hadamard gates, waits and `Z`/`X` measurements, with the Born-rule statistics of the
-quantum circuit. The Hadamard gates are simulated by the transversal `H̄ = H^⊗7` of the Steane code
-(`HTower.ft`, `FTQCLean.FT.Tower.HadamardIdeal`), and the theorem holds for every level of the
-tower, with no hypothesis on the levels.
-
-## The proof
-
-1. **Lemma 14.5 on the Pauli frames** (`HTower.exists_run_xz`, `HTower.frame_sim`). The Pauli
-   frame of `FT(C)` with faults `F` confined to `Φ` (`HTower.frun`, two pictures exchanged by every
-   Hadamard gate) is decoded by `HTower.decRec` into the record of the Pauli frame of `C` with
-   faults `G` that are trivial (`HTower.gaugeF`) at the good locations (outside
-   `CSSTower.badX Φ`). The invariants of the CSS proof of `FTQCLean.FT.Tower.QuantumThreshold`
-   (`CSSTower.Inv`, one per picture) are kept through the CSS gadgets by `CSSTower.inv_step`, and
-   through the transversal Hadamard gadget, which exchanges the two pictures, by
-   `HTower.inv_step_had`.
-2. **The ideal records of `FT(C)` are valid** (`HTower.good_of_support`): every syndrome and
-   comparison of a record of positive ideal Born probability vanishes. Each check is a parity
-   `c ⬝ r` with an admissible character `c` of decoded character `0`, so its Fourier coefficient is
-   that of `C` at `0`, which is `1` (`HTower.fhat_ft`, `HTower.dot_eq_false_of_fhat`).
-3. **The decoder is additive along valid records** (`HTower.decRec_add`) and decodes a valid
-   record to the parities of its logical measurements (`HTower.decRec_good`).
-4. **The decoded ideal records of `FT(C)` have the ideal record distribution of `C`**
-   (`HTower.push_ft`), by Fourier inversion from `HTower.fhat_ft`.
-5. **The simulation theorem** (`HTower.bornLaw_ft`): by the frame lemma
-   (`HTower.Circuit.recDist_shift`) for `FT(C)` and `C`, and 1–4, the Born-rule outcome
-   distribution of `FT(C)` with faults `F` confined to `Φ` is that of `C` with faults confined to
-   `CSSTower.badX Φ` (`HTower.exists_confined` removes the trivial faults by
-   `HTower.Circuit.recDist_gauge`).
-6. **The tower** (`HTower.towerH`): `C_{k+1} = FT(C_k')`, `C_k'` being `C_k` with its waits on
-   unprepared qubits turned into preparations, which changes no probability when the Hadamard gates
-   act on prepared qubits (`HTower.Circuit.recDist_fixC`); every level satisfies this
-   (`HTower.prepFirstH_towerH`). The malignant sets are those of `CSSTower.levelReduction`.
+The ingredients of the concatenated threshold theorem for Clifford circuits
+(`FTQCLean.FT.Tower.PhaseThreshold`, `STower.towerS_born_statDist_le`) that concern the Hadamard
+gates and the decoder of the Steane simulation `HTower.ft`
+(`FTQCLean.FT.Tower.HadamardIdeal`). Circuits with Hadamard gates and no phase gates are the
+special case of that theorem without flagged phase gates.
 
 ## Main statements
 
-* `HTower.bornLaw_ft`: the simulation theorem for one level (Lemma 14.5, Theorem 14.6).
-* `HTower.levelReductionH`: `FT(D')` and `D` form a `LevelReduction`, for every circuit `D`
-  whose locations other than waits act on prepared qubits.
-* `HTower.towerH_born_statDist_le` (**Theorem 14.7, unconditional**): for `0 ≤ p ≤ p_th =
-  1 / 327645`, under every adversarial local stochastic Pauli noise of rate at most `p` on the
-  level `l` of the tower of `C` (`T` locations), the Born-rule outcome distribution is within
-  `T * p_th * (p / p_th) ^ (2 ^ l)` of the ideal Born-rule outcome distribution of `C`.
-* `HTower.towerH_born_toleratesRate` (Theorem 10.4): every rate below `p_th` is tolerated.
-* `HTower.card_towerH_le`: the level `l` has at most `450 ^ l` times the locations of `C`.
-* `HTower.hadPlus_towerH_born`: the example `|0⟩`, `H`, `X` measurement, whose ideal outcome is
-  `0` (`HTower.hadPlus_ideal`).
-
-## The model
-
-* Pauli faults (Definition 14.1) fixed in advance by an adversarial local stochastic noise of the
-  locations of the circuit (`HTower.hnoisy`); every location, Hadamard gates included, can fail.
-* All qubits start in `|0⟩`; the statistics are those of the Born rule (`HTower.Circuit.bornLaw`).
-
-## Restrictions
-
-* No `S` gate (phase gate). The transversal `S̄ = (S†)^⊗7` of the Steane code maps a fault
-  `X_i Z_j` (`i ≠ j`), which one fault in a verified ancilla of the Steane error correction can
-  leave, to an error of `Z` weight `2`. The invariants used here bound the `X` and `Z` parts of
-  the errors separately, one per picture, and do not survive the transversal `S̄`.
-* Every location of `C` other than a wait acts on prepared qubits, and so does every Hadamard
-  gate (`HTower.PrepFirstH`).
+* `HTower.inv_step_had` (**Lemma 14.5 at a Hadamard gate**): the invariants of the CSS proof of
+  `FTQCLean.FT.Tower.QuantumThreshold` (`CSSTower.Inv`, one per picture) are kept through the
+  transversal Hadamard gadget, which exchanges the two pictures.
+* `HTower.goodRec_of_fhat`: the records of `FT(C)` of positive ideal probability are valid (every
+  syndrome and comparison vanishes, `HTower.GoodRec`), since the Fourier transform of the ideal
+  law is `1` at every admissible character of decoded character `0`
+  (`HTower.dot_eq_false_of_fhat`).
+* `HTower.trackH_congr`, `HTower.trStepH_rel`, `HTower.trStepH_good`: one step of the decoder
+  reads each picture on its own measurements, is additive along valid records, and decodes a valid
+  record to the parities of its logical measurements.
+* `HTower.push_eq_of_fhat`, `HTower.sum_readout_eq` (**the simulation theorem on records**): two
+  record laws with matching Fourier transforms, shifted by the frame records of the faults, give
+  the same outcome law.
+* `HTower.confine_eq_of_gauge`: the faults that act trivially at the good locations are split
+  off (`HTower.gaugeF`).
+* `HTower.prepFirstH_flatMap`: every gate of `FT(C)` acts on prepared qubits if those of `C` do.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Theorem 10.4, Definitions 10.6, 14.1, 14.9, Lemma 14.5, Theorems 14.6 and 14.7,
@@ -151,9 +111,6 @@ end FrameRuns
 section HGad
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
-
-theorem ftHad_ec (had : L → Bool) (k : Lnk P) (a : Bool × HLoc) :
-    ftHad P had (DagExRec.Site.ec k a) = false := rfl
 
 theorem frun_ecs (β had : L → Bool) (F : Site P → Fault) (l : L) (qs : List Q)
     (s : PSt (FQ P) (Site P) × PSt (FQ P) (Site P)) :
@@ -503,15 +460,6 @@ theorem gw_gauge (b : Bool) (op : Op Q) (wx wz : Bool) :
     | exact ⟨wz, by simp [gw, gaugeF, isPM]; rfl⟩
     | exact ⟨wx, by simp [gw, gaugeF, isPM]; rfl⟩
 
-theorem frun_congr (β had : L → Bool) {F G : L → Fault} {P : List (L × Op Q)}
-    (h : ∀ x ∈ P, F x.1 = G x.1) (s : PSt Q L × PSt Q L) : frun β had F P s = frun β had G P s := by
-  induction P generalizing s with
-  | nil => rfl
-  | cons x P ih =>
-    simp only [frun, List.foldl_cons]
-    rw [h x List.mem_cons_self]
-    exact ih (fun y hy => h y (List.mem_cons_of_mem _ hy)) _
-
 end Run
 
 section Run2
@@ -629,72 +577,6 @@ theorem exists_inv_step (hF : ∀ s, s ∉ Φ → F s = 0) {rX rZ : Site P → B
       exact ix
     · rw [hfs, htrs, hcss]
       exact iz
-
-/-- **Lemma 14.5 for circuits with Hadamard gates, on the Pauli frames** (both pictures): from
-states satisfying the invariants of the two pictures before the locations `rest`, the Pauli frame of
-`C` with faults `G` that vanish at the good locations up to trivial faults (`gaugeF`) has the
-records decoded from the Pauli frame of `FT(C)`. -/
-theorem exists_run_xz (hF : ∀ s, s ∉ Φ → F s = 0) (rX rZ : Site P → Bool) :
-    ∀ (rest pre : List (L × Op Q)), pre ++ rest = P → ∀ (sCx sCz : PSt Q L)
-      (sF : PSt (FQ P) (Site P) × PSt (FQ P) (Site P)) (trx trz : TrSt Q L),
-      Inv hP β Φ (fun s => (F s).1) rest sCx sF.1 trx →
-      Inv hP (fun l => !β l) Φ (fun s => (F s).2) rest sCz sF.2 trz →
-      rX = (frun (ftBasis P β false) (ftHad P had) F (rest.flatMap (blockProg P)) sF).1.r →
-      rZ = (frun (ftBasis P β false) (ftHad P had) F (rest.flatMap (blockProg P)) sF).2.r →
-      ∃ G : L → Fault, (∀ x ∈ rest, x.1 ∉ badX hP Φ → ∃ b, G x.1 = gaugeF (β x.1) x.2 b) ∧
-        (∀ l, β l = false → (frun β had G rest (sCx, sCz)).1.r l =
-          (trackH P had β false rX rZ rest (trx, trz)).1.reg l) ∧
-        (∀ l, β l = true → (frun β had G rest (sCx, sCz)).2.r l =
-          (trackH P had β false rX rZ rest (trx, trz)).2.reg l)
-  | [], _, _, sCx, sCz, sF, trx, trz, hix, hiz, _, _ =>
-    ⟨0, fun _ h _ => absurd h List.not_mem_nil, fun l hl => hix.1 l hl,
-      fun l hl => hiz.1 l (by simp [hl])⟩
-  | (l, op) :: rest, pre, hpre, sCx, sCz, sF, trx, trz, hix, hiz, hrX, hrZ => by
-    have hlrest := (link_facts hP hpre).2.2
-    have hpre' : (pre ++ [(l, op)]) ++ rest = P := by simpa using hpre
-    obtain ⟨sB, hsB⟩ : ∃ x, x = frun (ftBasis P β false) (ftHad P had) F (blockProg P (l, op)) sF :=
-      ⟨_, rfl⟩
-    have hsplit : frun (ftBasis P β false) (ftHad P had) F (((l, op) :: rest).flatMap
-        (blockProg P)) sF = frun (ftBasis P β false) (ftHad P had) F (rest.flatMap (blockProg P))
-          sB := by
-      rw [List.flatMap_cons, frun_append, hsB]
-    have hnot : ∀ s ∈ (blockProg P (l, op)).map Prod.fst,
-        s ∉ (rest.flatMap (blockProg P)).map Prod.fst := by
-      intro s hs hm
-      rw [List.map_flatMap, List.mem_flatMap] at hm
-      obtain ⟨y, hy, hsy⟩ := hm
-      have h1 : owner P s = l := owner_of_mem_block hs
-      have h2 : owner P s = y.1 := owner_of_mem_block hsy
-      exact hlrest (List.mem_map.mpr ⟨y, hy, h2.symm.trans h1⟩)
-    have hrBX : ∀ s ∈ (blockProg P (l, op)).map Prod.fst, rX s = sB.1.r s := by
-      intro s hs
-      rw [hrX, hsplit]
-      exact (frun_r_notMem _ _ _ (hnot s hs) sB).1
-    have hrBZ : ∀ s ∈ (blockProg P (l, op)).map Prod.fst, rZ s = sB.2.r s := by
-      intro s hs
-      rw [hrZ, hsplit]
-      exact (frun_r_notMem _ _ _ (hnot s hs) sB).2
-    obtain ⟨g, hg, hix', hiz'⟩ := exists_inv_step (had := had) hF hpre hix hiz hsB hrBX hrBZ
-    obtain ⟨G, hG, hrx, hrz⟩ := exists_run_xz hF rX rZ rest (pre ++ [(l, op)]) hpre' _ _ sB _ _
-      hix' hiz' (by rw [hrX, hsplit]) (by rw [hrZ, hsplit])
-    have hcong : frun β had (Function.update G l g) rest
-        (fstep (β l) (had l) l op g (sCx, sCz)) =
-        frun β had G rest (fstep (β l) (had l) l op g (sCx, sCz)) :=
-      frun_congr β had (fun x hx => by
-        have : x.1 ≠ l := fun he => hlrest (he ▸ List.mem_map.mpr ⟨x, hx, rfl⟩)
-        simp [this]) _
-    refine ⟨Function.update G l g, fun x hx hxb => ?_, fun l' hl' => ?_, fun l' hl' => ?_⟩
-    · rcases List.mem_cons.mp hx with rfl | hx
-      · simpa using hg hxb
-      · have : x.1 ≠ l := fun he => hlrest (he ▸ List.mem_map.mpr ⟨x, hx, rfl⟩)
-        rw [Function.update_of_ne this]
-        exact hG x hx hxb
-    · simp only [frun, List.foldl_cons, Function.update_self]
-      rw [← frun, hcong]
-      exact hrx l' hl'
-    · simp only [frun, List.foldl_cons, Function.update_self]
-      rw [← frun, hcong]
-      exact hrz l' hl'
 
 end Run2
 
@@ -1175,12 +1057,6 @@ theorem goodRec_of_fhat {p : (Site P → Bool) → ℝ} {p' : (L → Bool) → �
   · exact (par_eq_ones _).trans
       ((chkEP_dot _ _ _ _ _).symm.trans (d _ (adm_chkEP k h j syn_ones)))
 
-/-- **The ideal records of `FT(C)` are valid.** -/
-theorem good_of_support {Out : Type} (C : Circuit Out) (hC : PrepFirstS ∅ C.prog)
-    (r : (ft C).L → Bool) (hr : (ft C).recDist 0 r ≠ 0) : GoodRec C.prog r :=
-  goodRec_of_fhat ((ft C).recDist_nonneg 0) ((ft C).sum_recDist 0) (C.sum_recDist 0)
-    (fhat_ft C hC) hr
-
 end Support3
 
 /-! ### The decoder on valid records -/
@@ -1245,29 +1121,6 @@ theorem trStepH_rel (had β : L → Bool) {φ ρ : Site P → Bool} (hρ : GoodR
         trEcs_rel l φ ρ [q] (fun _ _ _ => validEC_of_good hρ _ _) (hsw q).2⟩
     · exact ⟨trStep_rel β false hρ _ h1, trStep_rel (fun l => !β l) true hρ _ h2⟩
   | _ => exact ⟨trStep_rel β false hρ _ h1, trStep_rel (fun l => !β l) true hρ _ h2⟩
-
-theorem trackH_rel (had β : L → Bool) {φ ρ : Site P → Bool} (hρ : GoodRec P ρ) :
-    ∀ (xs : List (L × Op Q)) {A B C : TrSt Q L × TrSt Q L}, TrRel A.1 B.1 C.1 →
-      TrRel A.2 B.2 C.2 →
-      TrRel (trackH P had β false (φ + ρ) (φ + ρ) xs A).1 (trackH P had β false φ φ xs B).1
-        (trackH P had β false ρ ρ xs C).1 ∧
-      TrRel (trackH P had β false (φ + ρ) (φ + ρ) xs A).2 (trackH P had β false φ φ xs B).2
-        (trackH P had β false ρ ρ xs C).2
-  | [], _, _, _, h1, h2 => ⟨h1, h2⟩
-  | x :: xs, _, _, _, h1, h2 => by
-    obtain ⟨k1, k2⟩ := trStepH_rel had β hρ x h1 h2
-    exact trackH_rel had β hρ xs k1 k2
-
-/-- **The decoder is additive along valid records**: on `φ + ρ`, with `ρ` valid, it decodes the
-sum of the decoded records. -/
-theorem decRec_add (had β : L → Bool) (φ ρ : Site P → Bool) (hρ : GoodRec P ρ) :
-    decRec P had β false (φ + ρ) = decRec P had β false φ + decRec P had β false ρ := by
-  have h0 : TrRel (⟨0, 0⟩ : TrSt Q L) ⟨0, 0⟩ ⟨0, 0⟩ := ⟨rfl, rfl, by funext l; rfl⟩
-  obtain ⟨k1, k2⟩ := trackH_rel (φ := φ) had β hρ P (A := (⟨0, 0⟩, ⟨0, 0⟩)) (B := (⟨0, 0⟩, ⟨0, 0⟩))
-    (C := (⟨0, 0⟩, ⟨0, 0⟩)) h0 h0
-  funext l
-  simp only [decRec, Pi.add_apply, k1.2.2, k2.2.2]
-  split_ifs <;> rfl
 
 end Additive
 
@@ -1359,26 +1212,6 @@ theorem trStepH_good (had β : L → Bool) {ρ : Site P → Bool} (hρ : GoodRec
       exact hgen
   | _ => exact hgen
 
-theorem trackH_good (hP : (P.map Prod.fst).Nodup) (had β : L → Bool) {ρ : Site P → Bool}
-    (hρ : GoodRec P ρ) : ∀ (xs : List (L × Op Q)), (xs.map Prod.fst).Nodup →
-      (∀ x ∈ xs, x ∈ P) → ∀ (t : TrSt Q L × TrSt Q L), t.1.est = 0 → t.2.est = 0 →
-      ∀ l, comb β (trackH P had β false ρ ρ xs t) l =
-        if l ∈ xs.map Prod.fst ∧ isMeasAt P l = true then par (hRec (gs P l) ρ) else comb β t l
-  | [], _, _, t, _, _, l => by simp [trackH]
-  | x :: xs, hnd, hsub, t, h1, h2, l => by
-    rw [List.map_cons, List.nodup_cons] at hnd
-    obtain ⟨e1, e2, e3⟩ := trStepH_good had β hρ x t h1 h2
-    have ih := trackH_good hP had β hρ xs hnd.2 (fun y hy => hsub y (List.mem_cons_of_mem _ hy))
-      _ e1 e2 l
-    have hx : x ∈ P := hsub x List.mem_cons_self
-    change comb β (trackH P had β false ρ ρ xs (trStepH P had β false ρ ρ t x)) l = _
-    rw [ih, e3]
-    by_cases hl : l = x.1
-    · subst hl
-      simp only [hnd.1, List.map_cons, List.mem_cons, true_or, true_and, isMeasAt_of_mem hP hx]
-      cases isMeas x.2 <;> simp
-    · simp only [hl, false_and, ↓reduceIte, List.map_cons, List.mem_cons, false_or]
-
 end Formula
 
 /-! ### The simulation -/
@@ -1407,13 +1240,6 @@ theorem hback_mask (β had : L → Bool) {a a' : L → Bool} (F : L → Fault) {
       · rw [h x List.mem_cons_self hm]
 
 end Mask
-
-/-- **The record distribution of a circuit sees the characters on its measurements only.** -/
-theorem fhat_mask {Out : Type} (C : Circuit Out) (F : C.L → Fault) {a a' : C.L → Bool}
-    (h : ∀ x ∈ C.prog, isMeas x.2 = true → a x.1 = a' x.1) :
-    fhat (C.recDist F) a = fhat (C.recDist F) a' := by
-  apply Complex.ofReal_injective
-  rw [C.fourier_recDist, C.fourier_recDist, Circuit.heis, Circuit.heis, hback_mask _ _ _ h]
 
 section Push
 
@@ -1474,57 +1300,6 @@ end Push
 
 section Main
 
-variable {Out : Type}
-
-theorem decRec_good {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
-    (hP : (P.map Prod.fst).Nodup) (had β : L → Bool) {ρ : Site P → Bool} (hρ : GoodRec P ρ) :
-    decRec P had β false ρ = tm P ρ := by
-  funext l
-  have h := trackH_good hP had β hρ P hP (fun _ h => h) (⟨0, 0⟩, ⟨0, 0⟩) rfl rfl l
-  change comb β _ l = _
-  rw [h, tm]
-  by_cases hm : isMeasAt P l = true
-  · have hl : l ∈ P.map Prod.fst := by
-      unfold isMeasAt at hm
-      simp only [List.any_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hm
-      obtain ⟨x, hx, hxl, -⟩ := hm
-      exact List.mem_map.mpr ⟨x, hx, hxl⟩
-    simp [hl, hm]
-  · simp only [Bool.not_eq_true] at hm
-    simp only [hm, Bool.false_eq_true, and_false, ↓reduceIte, Bool.false_and, comb]
-    split_ifs <;> rfl
-
-/-- **The frame of `FT(C)` decodes to a frame of `C`** (Lemma 14.5 for the Pauli frames): the
-decoded record of the Pauli frame of `FT(C)` with the faults `F` confined to `Φ` is the record of
-the Pauli frame of `C` with faults `G` that are trivial (`gaugeF`) at the good locations. -/
-theorem frame_sim (C : Circuit Out) {Φ : Finset (ft C).L} {F : (ft C).L → Fault}
-    (hF : ∀ s, s ∉ Φ → F s = 0) :
-    ∃ G : C.L → Fault, (∀ x ∈ C.prog, x.1 ∉ badX C.nodup Φ →
-      ∃ b, G x.1 = gaugeF (C.basis x.1) x.2 b) ∧
-      C.frec G = decRec C.prog C.had C.basis false ((ft C).frec F) := by
-  have hfr : (ft C).frec F = crec (ftBasis C.prog C.basis false) (frun (ftBasis C.prog C.basis
-      false) (ftHad C.prog C.had) F (C.prog.flatMap (blockProg C.prog)) 0) := rfl
-  rw [hfr]
-  generalize hS : frun (ftBasis C.prog C.basis false) (ftHad C.prog C.had) F
-    (C.prog.flatMap (blockProg C.prog)) 0 = S
-  obtain ⟨G, hG, h1, h2⟩ := exists_run_xz (hP := C.nodup) (β := C.basis) (had := C.had)
-    (Φ := Φ) (F := F) hF S.1.r S.2.r C.prog [] rfl 0 0 0 ⟨0, 0⟩ ⟨0, 0⟩
-    (inv_init C.nodup C.basis Φ _) (inv_init C.nodup _ Φ _) (by rw [← hS]) (by rw [← hS])
-  refine ⟨G, hG, ?_⟩
-  have hc := trackH_congr (P := C.prog) C.had C.basis (rX := S.1.r) (rZ := S.2.r)
-    (r := crec (ftBasis C.prog C.basis false) S) (fun s hs => by simp [crec, hs])
-    (fun s hs => by simp [crec, hs]) C.prog (⟨0, 0⟩, ⟨0, 0⟩)
-  funext l
-  have e : decRec C.prog C.had C.basis false (crec (ftBasis C.prog C.basis false) S) l =
-      if C.basis l then (trackH C.prog C.had C.basis false S.1.r S.2.r C.prog
-        (⟨0, 0⟩, ⟨0, 0⟩)).2.reg l
-      else (trackH C.prog C.had C.basis false S.1.r S.2.r C.prog (⟨0, 0⟩, ⟨0, 0⟩)).1.reg l := by
-    rw [decRec, hc]
-  rw [e, Circuit.frec, crec]
-  split_ifs with hb
-  · exact h2 l hb
-  · exact h1 l (by simpa using hb)
-
 /-- A character and its restriction to the measurements agree on the measurements. -/
 theorem and_isMeasAt {Q L : Type} [DecidableEq L] {P : List (L × Op Q)}
     (hP : (P.map Prod.fst).Nodup) (a : L → Bool) (x : L × Op Q) (hx : x ∈ P)
@@ -1536,38 +1311,6 @@ theorem chiR_tm {Q L : Type} [Fintype Q] [DecidableEq Q] [Fintype L] [DecidableE
     chiR a (tm P ρ) = chiR (cOf P a) ρ := by
   apply Complex.ofReal_injective
   rw [chiR_eq_sg, chiR_eq_sg, cOf_dot]
-
-/-- **The decoded ideal records of `FT(C)` have the ideal record distribution of `C`.** -/
-theorem push_ft (C : Circuit Out) (hC : PrepFirstS ∅ C.prog) :
-    (fun m => ∑ ρ, if tm C.prog ρ = m then (ft C).recDist 0 ρ else 0) = C.recDist 0 :=
-  push_eq_of_fhat chiR_tm fun a =>
-    (fhat_ft C hC _ (adm_cOf a).1).trans <| (congrArg _ (adm_cOf a).2).trans <|
-      fhat_mask C 0 (and_isMeasAt C.nodup a)
-
-/-- **Trivial faults at the good locations can be removed.** -/
-theorem exists_confined (C : Circuit Out) (B : Finset C.L) (G : C.L → Fault)
-    (hG : ∀ x ∈ C.prog, x.1 ∉ B → ∃ b, G x.1 = gaugeF (C.basis x.1) x.2 b) :
-    ∃ G' : C.L → Fault, (∀ l, l ∉ B → G' l = 0) ∧ C.recDist G' = C.recDist G :=
-  ⟨_, fun _ hl => ite_eq_right hl, confine_eq_of_gauge C.nodup C.complete C.recDist_gauge B G hG⟩
-
-variable [DecidableEq Out]
-
-/-- **The simulation theorem for circuits with Hadamard gates** (Lemma 14.5 and Theorem 14.6 for
-the Born rule): with Pauli faults `F` confined to `Φ`, the Born-rule outcome distribution of
-`FT(C)` is that of `C` with Pauli faults confined to the bad locations of `Φ`. -/
-theorem bornLaw_ft (C : Circuit Out) (hC : PrepFirstS ∅ C.prog) {Φ : Finset (ft C).L}
-    {F : (ft C).L → Fault} (hF : ∀ s, s ∉ Φ → F s = 0) :
-    ∃ G : C.L → Fault, (∀ l, l ∉ badX C.nodup Φ → G l = 0) ∧
-      C.bornLaw G = (ft C).bornLaw F := by
-  obtain ⟨G, hG, hfr⟩ := frame_sim C hF
-  obtain ⟨G', hG', hd⟩ := exists_confined C _ G hG
-  refine ⟨G', hG', funext fun x => ?_⟩
-  rw [Circuit.bornLaw_eq, Circuit.bornLaw_eq, hd, (ft C).recDist_shift F, C.recDist_shift G]
-  refine sum_readout_eq (push_ft C hC) (fun r h0 => ?_) x
-  have hg := good_of_support C hC r h0
-  refine (ft_readout C _).trans (congrArg C.readout ?_)
-  refine (congrArg _ (add_comm r _)).trans ((decRec_add C.had C.basis _ r hg).trans ?_)
-  rw [← hfr, decRec_good C.nodup _ _ hg, add_comm]
 
 end Main
 
@@ -1689,154 +1432,5 @@ theorem prepFirstH_flatMap (hP : (P.map Prod.fst).Nodup) (had : L → Bool) :
       · exact Or.inl ⟨q', hq', hy⟩
 
 end PFH
-
-/-! ### The tower -/
-
-section HTowerSec
-
-variable {Out : Type}
-
-/-- **`FT(D')` has its Hadamard gates on prepared qubits**, if `D` does. -/
-theorem prepFirstH_ft_fixC (D : Circuit Out) (hD : PrepFirstH D.had ∅ D.prog) :
-    PrepFirstH (ft D.fixC).had ∅ (ft D.fixC).prog :=
-  (prepFirstH_flatMap D.fixC.nodup D.fixC.had D.fixC.prog ∅
-    (CSSTower.prepFirstS_fixC D.toCircuit hD.prepFirst) fun _ h => h).mono
-    fun _ hy => by obtain ⟨_, hq, _⟩ := hy; exact hq.elim
-
-/-- **The tower for circuits with Hadamard gates**: `C_0 = C` and `C_{k+1} = FT(C_k')`, where
-`C_k'` is `C_k` with its waits on unprepared qubits turned into preparations (`HTower.fixC`), the
-Hadamard gates of `C_k` being transversal Hadamard gates in `FT(C_k')`. -/
-noncomputable def towerH (C : Circuit Out) : ℕ → Circuit Out
-  | 0 => C
-  | k + 1 => ft ((towerH C k).fixC)
-
-@[simp]
-theorem towerH_zero (C : Circuit Out) : towerH C 0 = C := rfl
-
-/-- **Every level of the tower acts on prepared qubits**, Hadamard gates included, if `C`
-does. -/
-theorem prepFirstH_towerH (C : Circuit Out) (hC : PrepFirstH C.had ∅ C.prog) :
-    ∀ k, PrepFirstH (towerH C k).had ∅ (towerH C k).prog
-  | 0 => hC
-  | k + 1 => prepFirstH_ft_fixC _ (prepFirstH_towerH C hC k)
-
-/-- **The overhead of the tower**: at most `450 ^ l` times the locations of `C`. -/
-theorem card_towerH_le (C : Circuit Out) (l : ℕ) :
-    Fintype.card (towerH C l).L ≤ 450 ^ l * Fintype.card C.L :=
-  card_loc_le_pow_mul (Loc := fun k => (towerH C k).L)
-    (fun k => card_ft_le ((towerH C k).fixC)) l
-
-variable [Fintype Out] [DecidableEq Out]
-
-/-- **Level reduction for circuits with Hadamard gates** (Theorem 14.6 in the Born-rule
-semantics): `FT(D')` and `D` form a `LevelReduction`, with the bad locations and the malignant
-sets of `CSSTower.levelReduction` for `D'`. No hypothesis on the faults. -/
-noncomputable def levelReductionH (D : Circuit Out) (hD : PrepFirstH D.had ∅ D.prog) :
-    LevelReduction (hnoisy (ft D.fixC)) (hnoisy D) where
-  bad Φ := badX D.fixC.nodup Φ
-  malignant := (CSSTower.levelReduction false D.fixC.toCircuit).malignant
-  sim {Φ} F := by
-    obtain ⟨G, hG, h⟩ := bornLaw_ft D.fixC
-      (CSSTower.prepFirstS_fixC D.toCircuit hD.prepFirst) (Φ := Φ) F.property
-    refine ⟨⟨G, hG⟩, ?_⟩
-    change D.bornLaw G = (ft D.fixC).bornLaw F.val
-    rw [← h]
-    exact (D.bornLaw_fixC hD G).symm
-  exists_disjoint_witness :=
-    (CSSTower.levelReduction false D.fixC.toCircuit).exists_disjoint_witness
-
-variable {I : Type} [Fintype I]
-
-/-- **Theorem 14.7 for circuits with Hadamard gates and the Steane code, unconditionally.** Let
-`C` be a circuit of preparations, `CNOT`s, Hadamard gates, waits and measurements (in the `Z` or
-`X` basis) with `T` locations, whose locations other than waits act on prepared qubits, and
-`0 ≤ p ≤ p_th = 1 / 327645`. Under every adversarial local stochastic noise of rate at most `p`
-(Pauli faults) on the level `l` of the tower of `C`, the Born-rule outcome distribution of the
-noisy level `l` is within `T * p_th * (p / p_th) ^ (2 ^ l)` of the Born-rule outcome
-distribution of the ideal circuit `C` (both on `|0…0⟩`). No hypothesis on the levels. -/
-theorem towerH_born_statDist_le (C : Circuit Out) (hC : PrepFirstH C.had ∅ C.prog) {p : ℝ}
-    (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold) (l : ℕ) (ν : AdvNoise (hnoisy (towerH C l)) I)
-    (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (hnoisy C).ideal ≤
-      Fintype.card C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) :=
-  statDist_le_thresholdRate_pow_of_exRecs (Loc := fun k => (towerH C k).L) (A := 810)
-    (fun k => hnoisy (towerH C k))
-    (fun k => levelReductionH (towerH C k) (prepFirstH_towerH C hC k)) one_ne_zero (by norm_num)
-    (fun k j => (wir ((towerH C k).fixC).nodup).exRec (Le := Bool × HLoc) (Lg := fun _ => HLoc) j
-      fun _ => false)
-    (fun _ _ => subset_rfl) (fun k j => card_exRec_le ((towerH C k).fixC).toCircuit j _) hp0 hp
-    l ν hν
-
-/-- **Theorem 10.4 for circuits with Hadamard gates and the Steane code, unconditionally**: every
-rate below `p_th = 1 / 327645` is tolerated by the tower, in the Born-rule semantics. -/
-theorem towerH_born_toleratesRate (C : Circuit Out) (hC : PrepFirstH C.had ∅ C.prog) {p : ℝ}
-    (hp0 : 0 ≤ p) (hp : p < towerThreshold) :
-    ToleratesRate (Loc := fun k => (towerH C k).L) I (fun k => hnoisy (towerH C k)) p :=
-  toleratesRate_of_lt_thresholdRate (Loc := fun k => (towerH C k).L) (A := 810) (I := I)
-    (fun k => hnoisy (towerH C k))
-    (fun k => levelReductionH (towerH C k) (prepFirstH_towerH C hC k)) one_ne_zero (by norm_num)
-    (fun k j => (wir ((towerH C k).fixC).nodup).exRec (Le := Bool × HLoc) (Lg := fun _ => HLoc) j
-      fun _ => false)
-    (fun _ _ => subset_rfl) (fun k j => card_exRec_le ((towerH C k).fixC).toCircuit j _) hp0 hp
-
-end HTowerSec
-
-/-! ### A circuit with a Hadamard gate -/
-
-section Example
-
-/-- **The Hadamard circuit**: prepare `|0⟩`, apply a Hadamard gate, and measure in the `X`
-basis; the readout is the outcome. Without the Hadamard gate the outcome would be uniform. -/
-abbrev hadPlus : Circuit Bool where
-  Q := Fin 1
-  L := Fin 3
-  prog := [(0, .prep 0), (1, .wait 0), (2, .meas 0)]
-  nodup := by decide
-  complete := by decide
-  basis l := l == 2
-  readout r := r 2
-  had l := l == 1
-
-/-- The Hadamard circuit acts on prepared qubits. -/
-theorem prepFirstH_hadPlus : PrepFirstH hadPlus.had ∅ hadPlus.prog :=
-  ⟨fun _ => Set.mem_insert _ _, Set.mem_insert _ _, trivial⟩
-
-theorem hadPlus_heis (a : hadPlus.L → Bool) : hadPlus.heis 0 a = some (false, 0, 0) := by
-  simp only [Circuit.heis, hback, List.foldr, Option.bind, Pi.zero_apply, hstep_zero]
-  generalize a 2 = c2
-  generalize a 1 = c1
-  generalize a 0 = c0
-  revert c0 c1 c2
-  decide +kernel
-
-/-- **The ideal outcome of the Hadamard circuit is `0`** (`H|0⟩ = |+⟩`). -/
-theorem hadPlus_ideal : (hnoisy hadPlus).ideal = fun b => if b then 0 else 1 := by
-  have hrd : hadPlus.recDist 0 = fun r => if r = 0 then 1 else 0 := by
-    refine eq_of_fhat_eq fun a => Complex.ofReal_injective ?_
-    rw [hadPlus.fourier_recDist, hadPlus_heis, hadPlus.hmatO_apply_zero]
-    simp [fhat, chiR_zero]
-  rw [hnoisy_ideal]
-  funext b
-  rw [Circuit.bornLaw_eq, hrd, Finset.sum_eq_single 0 (fun r _ hr => by simp [hr]) (by simp)]
-  cases b <;> simp
-
-variable {I : Type} [Fintype I]
-
-/-- **The Hadamard circuit under the tower**: for `p ≤ 1 / 327645`, the Born-rule outcome
-distribution of the level `l` of the tower of the Hadamard circuit, under every adversarial local
-stochastic Pauli noise of rate `p`, gives `0` up to `3 * (1 / 327645) * (327645 p) ^ (2 ^ l)` in
-statistical distance. -/
-theorem hadPlus_towerH_born (p : ℝ) (hp0 : 0 ≤ p) (hp : p ≤ 1 / 327645) (l : ℕ)
-    (ν : AdvNoise (hnoisy (towerH hadPlus l)) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (fun b : Bool => if b then 0 else 1) ≤
-      3 * (1 / 327645 * (327645 * p) ^ (2 ^ l)) := by
-  have h := towerH_born_statDist_le hadPlus prepFirstH_hadPlus hp0 (towerThreshold_eq ▸ hp) l ν
-    hν
-  rw [hadPlus_ideal, towerThreshold_eq, show Fintype.card hadPlus.L = 3 from rfl,
-    Nat.cast_ofNat] at h
-  convert h using 3
-  ring
-
-end Example
 
 end HTower

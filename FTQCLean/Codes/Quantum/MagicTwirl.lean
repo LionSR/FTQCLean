@@ -929,9 +929,6 @@ noncomputable def tBasis : Bool → F2 → ℂ
   | false => magicStateT
   | true => magicStateTPerp
 
-theorem tPhase_mul_star : tPhase * starRingEnd ℂ tPhase = 1 := by
-  rw [star_tPhase, mul_inv_cancel₀ tPhase_ne_zero]
-
 theorem tBasis_orthonormal (i j : Bool) :
     star (tBasis i) ⬝ᵥ tBasis j = if i = j then 1 else 0 := by
   cases i <;> cases j <;>

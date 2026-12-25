@@ -46,7 +46,7 @@ section
 variable [DecidableEq O] [DecidableEq J] [Fintype J] [DecidableEq (sites m r J)]
     {u : Net G J start B} {t : Chain m w r (univ : Finset J)}
 
-theorem closed (ht : Strong c v P u t)
+theorem closed (ht : Logical c v P u t)
     {F : Finset (sites m r J)} (he : t.coarse (slotsWire m r J) F = ∅)
     (y : Wire (region S r start) Q) (f : Wire B Q → O)
     {L : Pull Q (region S r start) (region S r B)}
@@ -299,8 +299,8 @@ variable [DecidableEq J] [Fintype J] [DecidableEq (sites m r (J ⊕ B))]
 variable [Fintype (sites m r (J ⊕ B))] [Nonempty (region S r A).Carrier]
 
 theorem probe (a : Adapter Q T)
-    (h : StrongTests c v P R (front (chosenRun u x b p)) (Release.leaf J B) w r)
-    (hp : StrongTests c v P R (front p) (Release.leaf J B) w r)
+    (h : AlignedTests c v P R (front (chosenRun u x b p)) (Release.leaf J B) w r)
+    (hp : AlignedTests c v P R (front p) (Release.leaf J B) w r)
     (ha : (tail P R r (u.thenDo p)).body = some d')
     (z : Stored.Relay x t) (hg : G.Bounded k) (hu : (bankOut P r u B).events.Nodup)
     (y : Wire (region S r start) Q) (f : Wire B Q → O) :
@@ -480,9 +480,9 @@ theorem panel_report (hr : RecoveryRange c v)
     (Z : JointBackend (InputMap.alphabet (g.gates (menu G x))) Y n)
     (q : Z.compiler.Schedule (schedule g a P u p x r d'))
     (b : Wire A T) (f : Wire B T → O)
-    (h : StrongTests c v P R (front (chosenRun u x (a.load b) p))
+    (h : AlignedTests c v P R (front (chosenRun u x (a.load b) p))
       (Release.leaf J (grid B X)) w r)
-    (hp : StrongTests c v P R (front p) (Release.leaf J (grid B X)) w r) :
+    (hp : AlignedTests c v P R (front p) (Release.leaf J (grid B X)) w r) :
     (panel g a P R u p x Z q).Gives b f
       ((chosenRun u x (a.load b) p).expected (f ∘ a.read)) Z.threshold
       (2 * amount m w r (Fintype.card (J ⊕ grid B X))) := by

@@ -328,7 +328,7 @@ def compile (P : Book G S m) (L : Reader G S m) :
 
 variable [Nonempty A]
 
-private theorem column_assoc {I J K X T : Type} [Fintype J] [Fintype K] [Fintype X]
+theorem column_assoc {I J K X T : Type} [Fintype J] [Fintype K] [Fintype X]
     (D : Matrix I J ℂ) (E : Matrix J K ℂ) (M : Matrix K X ℂ) (N : Matrix X T ℂ)
     {U : Submodule ℂ (Matrix I T ℂ)} (h : D * (E * M * N) ∈ U) : D * E * M * N ∈ U := by
   simpa only [Matrix.mul_assoc] using h

@@ -481,9 +481,6 @@ theorem support_hConj (P : Pauli (Fin 7)) : (hConj P).support = P.support := by
   simp only [GenPauli.mem_support, hConj]
   tauto
 
-theorem sgn_mul_sgn_self (v : F2) : sgn v * sgn v = 1 := by
-  rw [← sgn_add, f2_add_self, sgn_zero]
-
 /-- **Pauli operators through the transversal Hadamard.** -/
 theorem hadMat_mulVec_toMatrix (P : Pauli (Fin 7)) (ψ : (Fin 7 → F2) → ℂ) :
     hadMat *ᵥ (Pauli.toMatrix P *ᵥ ψ) =
@@ -496,7 +493,7 @@ theorem hadMat_mulVec_toMatrix (P : Pauli (Fin 7)) (ψ : (Fin 7 → F2) → ℂ)
   simp only [Finset.mul_sum]
   refine Finset.sum_congr rfl fun b _ => ?_
   rw [hadRow_add_left, dotProduct_add, sgn_add, dotProduct_comm d P.x]
-  have := sgn_mul_sgn_self (P.x ⬝ᵥ P.z)
+  have := sgn_mul_self (P.x ⬝ᵥ P.z)
   linear_combination (-(Pauli.phaseChar P.phase * sgn (P.x ⬝ᵥ d) * hadRow d b *
     sgn (P.z ⬝ᵥ b) * ψ b)) * this
 

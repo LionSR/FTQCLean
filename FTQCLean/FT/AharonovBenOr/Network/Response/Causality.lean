@@ -52,30 +52,13 @@ theorem mapsTo_seenBy {o : B → Prop} {p : A → Prop} {L : Pull Q A B}
 theorem beside_seenBy {o : side A B → Prop} {M : Act Q A A} {N : Act Q B B}
     (hm : M ∈ seenBy Q fun a => o (.inl a)) (hn : N ∈ seenBy Q fun b => o (.inr b)) :
     beside M N ∈ seenBy Q o := by
-  refine Submodule.span_induction₂ (p := fun M N _ _ => beside M N ∈ seenBy Q o)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ hm hn
-  · rintro _ _ ⟨X, hx, rfl⟩ ⟨Y, hy, rfl⟩
-    rw [beside_bank]
-    refine Submodule.subset_span ⟨_, ?_, rfl⟩
-    rintro (a | b) h
-    · exact hx a h
-    exact hy b h
-  · intro N _
-    simp [beside]
-  · intro M _
-    simp [beside]
-  · intro x y z _ _ _ h k
-    simpa only [beside, Matrix.add_kronecker, Matrix.submatrix_add, Pi.add_apply]
-      using Submodule.add_mem _ h k
-  · intro x y z _ _ _ h k
-    simpa only [beside, Matrix.kronecker_add, Matrix.submatrix_add, Pi.add_apply]
-      using Submodule.add_mem _ h k
-  · intro r x y _ _ h
-    simpa only [beside, Matrix.smul_kronecker, Matrix.submatrix_smul, Pi.smul_apply]
-      using Submodule.smul_mem _ r h
-  intro r x y _ _ h
-  simpa only [beside, Matrix.kronecker_smul, Matrix.submatrix_smul, Pi.smul_apply]
-    using Submodule.smul_mem _ r h
+  refine beside_mem_of_span ?_ hm hn
+  rintro _ _ ⟨X, hx, rfl⟩ ⟨Y, hy, rfl⟩
+  rw [beside_bank]
+  refine Submodule.subset_span ⟨_, ?_, rfl⟩
+  rintro (a | b) h
+  · exact hx a h
+  exact hy b h
 
 namespace Net
 

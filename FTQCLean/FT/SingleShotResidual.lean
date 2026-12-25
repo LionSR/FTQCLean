@@ -8,6 +8,10 @@ import FTQCLean.FT.SingleShotPercolation
 /-!
 # The residual error of single-shot decoding is local stochastic
 
+`SingleShotPerc.decodes_of_noFracCluster`: if no connected set of at least `t` vertices of the
+cluster graph contains a fraction `1/M` of faults, `M = (1 + 2 K)(1 + Δ)`, and
+`(1 + 2 K (Δ + 1)) t ≤ W`, every stopped run leaves a residual within `20 K |D|` of the
+stabilizers, whatever the total number of faults. Under local stochastic noise,
 `SingleShotPerc.prob_fails_le` bounds the probability that the noisy-syndrome small-set-flip
 decoder leaves a residual heavier than `20 K |D|` (up to stabilizers). To decode over many rounds,
 Fawzi–Grospellier–Leverrier need more (Theorem 13 of arXiv:1808.03821): up to stabilizers, the
@@ -33,12 +37,17 @@ errors with probability at most `(2 q)^s`. Summing gives the local stochastic bo
   most `20 K` times the syndrome error (Fawzi–Grospellier–Leverrier, Corollary 16).
 * `SingleShotPerc.witnessed_of_terminal`: witnesses for one cluster (their Lemma 25).
 * `SingleShotPerc.witnessed_of_noFracCluster`: witnesses for the whole residual (their Lemma 26).
+* `SingleShotPerc.decodes_of_noFracCluster`: the residual weighs at most `20 K` times the syndrome
+  error, up to stabilizers.
+* `SingleShotPerc.prob_not_noFrac_le`, `SingleShotPerc.prob_fails_le`: the probabilities that a
+  large cluster has a fraction `1/M` of faults, and that the decoder fails.
 * `SingleShotPerc.prob_good_le`: the probability that a set `T` has a witness.
 * `SingleShotPerc.exists_residual_localStochastic`: the residual is local stochastic up to
   stabilizers (their Theorem 13).
 -/
 
 open Finset Matrix Relation SingleShot
+open SimpleGraph (componentOf componentOf_subset self_mem_componentOf isConnectedFinset_componentOf)
 
 namespace SingleShotPerc
 
@@ -290,8 +299,8 @@ theorem witnessed_of_terminal [Finite ι] {S : Submodule F2 (Q → F2)} {W : ℕ
     intro v hv hvA
     obtain ⟨-, t, ht, hvt⟩ := mem_filter.1 hvA
     have hcomp : componentOf Γ X (.inl t) ⊆ A ∪ B := fun u hu =>
-      mem_union_left _ (mem_filter.2 ⟨componentOf_subset X _ hu, t, ht, hu⟩)
-    have hconn := isConnectedFinset_componentOf (Γ := Γ) (hTX t ht)
+      mem_union_left _ (mem_filter.2 ⟨componentOf_subset Γ X _ hu, t, ht, hu⟩)
+    have hconn := isConnectedFinset_componentOf (G := Γ) (hTX t ht)
     exact ⟨t, ht, reachable_induce_mono (coe_subset.2 hcomp)
       (hconn.preconnected ⟨.inl t, self_mem_componentOf (hTX t ht)⟩ ⟨v, hvt⟩)⟩
   refine ⟨A ∪ B, ⟨fun v hv => ?_, fun v hv => ?_⟩, ?_, ?_⟩
@@ -445,6 +454,41 @@ theorem witnessed_of_noFracCluster [Finite ι] {S : Submodule F2 (Q → F2)} {W 
   obtain ⟨P, hc, hr, hn⟩ := hw T fun q hq => by simpa using hT q hq
   exact ⟨P, hc, fun k hk => (mem_inter.1 (hr hk)).2, hn⟩
 
+/-- **Single-shot decoding of errors with small clusters.** Let `Δ` bound the column weights and
+`M = (1 + 2 K)(1 + Δ)`. Suppose no connected set `C` of at least `t` vertices of the cluster
+graph contains a fraction `1/M` of faults (`M |C ∩ Φ| < |C|`), and `(1 + 2 K (Δ + 1)) t ≤ W`.
+Then every stopped run of the decoder from the noisy syndrome of the faults leaves a residual
+within `20 K |D|` of `S`, however many faults there are. -/
+theorem decodes_of_noFracCluster [Finite ι] {S : Submodule F2 (Q → F2)} {W t : ℕ}
+    (hS0 : ∀ z ∈ S, HX *ᵥ z = 0)
+    (hdist : ∀ x, HX *ᵥ x = 0 → hammingNorm x < W → x ∈ S) (hkey : Key HX G S K W)
+    (hcol : ∀ q, #(FlipDecoder.nbr HX q) ≤ Δ) (ht : (1 + 2 * K * (Δ + 1)) * t ≤ W)
+    (hΦ : ∀ C : Finset (Q ⊕ κ), t ≤ #C → (clusterGraph HX G).IsConnectedFinset C →
+      (1 + 2 * K) * (1 + Δ) * #(C ∩ Φ) < #C)
+    (s : (κ → F2) × (Q → F2))
+    (hrun : ReflTransGen (Step HX G K) (HX *ᵥ errQ Φ + errC Φ, 0) s)
+    (hterm : Terminal HX G K s) :
+    ∃ y ∈ S, hammingNorm (errQ Φ + s.2 + y) ≤ 20 * K * hammingNorm (errC Φ) := by
+  obtain ⟨y, hy, hgood⟩ := witnessed_of_noFracCluster hS0 hdist hkey hcol ht hΦ s hrun hterm
+  refine ⟨y, hy, ?_⟩
+  set T : Finset Q := univ.filter fun q => (errQ Φ + s.2 + y) q ≠ 0
+  obtain ⟨P, hc, hr, hn⟩ := hgood T fun q hq => (mem_filter.1 hq).2
+  have hT : hammingNorm (errQ Φ + s.2 + y) = #T := rfl
+  have hTP : #T ≤ #P.toLeft := card_le_card fun q hq =>
+    mem_toLeft.2 (hc.1 (inl_mem_disjSum.2 hq))
+  have hD : hammingNorm (errC Φ) = #Φ.toRight := by
+    unfold hammingNorm
+    congr 1
+    ext k
+    simp [errC_ne_zero]
+  have hPD : #P.toRight ≤ #Φ.toRight := card_le_card hr
+  have hP := card_toLeft_add_card_toRight (u := P)
+  rw [hT, hD]
+  have h1 : #T ≤ 20 * K * #P.toRight := by
+    rw [add_mul, one_mul] at hn
+    omega
+  exact h1.trans (Nat.mul_le_mul_left _ hPD)
+
 end Residual
 
 /-! ### The local stochastic bound -/
@@ -565,6 +609,68 @@ def NoFrac (M t : ℕ) (Φ : Finset (Q ⊕ κ)) : Prop :=
 
 noncomputable instance (M t : ℕ) : DecidablePred (NoFrac HX G M t) := Classical.decPred _
 
+/-- **Large clusters with a fraction `1/M` of faults are rare.** Under local stochastic noise of
+rate `q₀^M` in a cluster graph of degree at most `Δ_G ≥ 1`, with `2 e Δ_G q₀ < 1`, the event
+`NoFrac M t` fails with probability at most
+`(|V| / (e Δ_G)) (2 e Δ_G q₀)^t / (1 - 2 e Δ_G q₀)`. -/
+theorem prob_not_noFrac_le [DecidableRel (clusterGraph HX G).Adj] {M t ΔG : ℕ} (hM : 1 ≤ M)
+    (hΔG : ∀ v, ((clusterGraph HX G).neighborFinset v).card ≤ ΔG) (hΔG1 : 1 ≤ ΔG) (ht1 : 1 ≤ t)
+    {w : Finset (Q ⊕ κ) → ℝ} {q₀ : ℝ} (h : IsLocalStochastic w fun _ => q₀ ^ M)
+    (hq₀0 : 0 ≤ q₀) (hq₀1 : q₀ ≤ 1) (hr₀ : 2 * Real.exp 1 * (ΔG : ℝ) * q₀ < 1) :
+    ∑ Φ with ¬ NoFrac HX G M t Φ, w Φ ≤
+      (Fintype.card (Q ⊕ κ) : ℝ) / (Real.exp 1 * (ΔG : ℝ)) *
+        (2 * Real.exp 1 * (ΔG : ℝ) * q₀) ^ t / (1 - 2 * Real.exp 1 * (ΔG : ℝ) * q₀) := by
+  classical
+  refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ fun _ _ _ => h.nonneg _)
+    (SimpleGraph.prob_exists_fracFaulty_connected_le (clusterGraph HX G) hM hΔG hΔG1 ht1 h
+      (pow_nonneg hq₀0 _) hq₀0 hq₀1 le_rfl hr₀)
+  intro Φ hΦ
+  simp only [mem_filter, mem_univ, true_and, NoFrac, not_forall, not_lt] at hΦ ⊢
+  obtain ⟨C, h1, h2, h3⟩ := hΦ
+  exact ⟨C, h1, h2, h3⟩
+
+theorem one_le_fraction (K Δ : ℕ) : 1 ≤ (1 + 2 * K) * (1 + Δ) :=
+  Nat.mul_pos (by omega) (by omega)
+
+variable (HX G K) in
+/-- **Failure of the decoder** on the faults `Φ`: some stopped run from their noisy syndrome
+leaves a residual farther than `20 K |D|` from `S`. -/
+def Fails (S : Submodule F2 (Q → F2)) (Φ : Finset (Q ⊕ κ)) : Prop :=
+  ∃ s, ReflTransGen (Step HX G K) (HX *ᵥ errQ Φ + errC Φ, 0) s ∧ Terminal HX G K s ∧
+    ∀ y ∈ S, 20 * K * hammingNorm (errC Φ) < hammingNorm (errQ Φ + s.2 + y)
+
+noncomputable instance (S : Submodule F2 (Q → F2)) : DecidablePred (Fails HX G K S) :=
+  Classical.decPred _
+
+/-- **Single-shot decoding of random errors** (Fawzi–Grospellier–Leverrier, Section 5, with the
+residual bounded in weight). Faults `Φ` (qubit errors and syndrome errors) follow a local
+stochastic distribution `w` of rate `p ≤ q^M`, `M = (1 + 2 K)(1 + Δ)`, where `Δ` bounds the
+column weights and `Δ_G ≥ 1` the degrees of the cluster graph, with `2 e Δ_G q < 1`. Let
+`1 ≤ t` and `(1 + 2 K (Δ + 1)) t ≤ W`. Then the probability that the decoder fails, i.e. some
+stopped run leaves a residual farther than `20 K |D|` from `S`, is at most
+`(|V| / (e Δ_G)) (2 e Δ_G q)^t / (1 - 2 e Δ_G q)`. -/
+theorem prob_fails_le [Finite ι] {S : Submodule F2 (Q → F2)} {W t ΔG : ℕ}
+    (hS0 : ∀ z ∈ S, HX *ᵥ z = 0)
+    (hdist : ∀ x, HX *ᵥ x = 0 → hammingNorm x < W → x ∈ S) (hkey : Key HX G S K W)
+    (hcol : ∀ q, #(FlipDecoder.nbr HX q) ≤ Δ) (ht : (1 + 2 * K * (Δ + 1)) * t ≤ W) (ht1 : 1 ≤ t)
+    [DecidableRel (clusterGraph HX G).Adj]
+    (hΔG : ∀ v, ((clusterGraph HX G).neighborFinset v).card ≤ ΔG) (hΔG1 : 1 ≤ ΔG)
+    {w : Finset (Q ⊕ κ) → ℝ} {p q : ℝ} (h : IsLocalStochastic w (fun _ => p))
+    (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (hpq : p ≤ q ^ ((1 + 2 * K) * (1 + Δ)))
+    (hr : 2 * Real.exp 1 * (ΔG : ℝ) * q < 1) :
+    ∑ Φ with Fails HX G K S Φ, w Φ ≤
+      (Fintype.card (Q ⊕ κ) : ℝ) / (Real.exp 1 * (ΔG : ℝ)) *
+        (2 * Real.exp 1 * (ΔG : ℝ) * q) ^ t / (1 - 2 * Real.exp 1 * (ΔG : ℝ) * q) := by
+  classical
+  refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ fun _ _ _ => h.nonneg _)
+    (prob_not_noFrac_le (one_le_fraction K Δ) hΔG hΔG1 ht1 (h.mono fun _ => hpq) hq0 hq1 hr)
+  intro Φ hΦ
+  simp only [mem_filter, mem_univ, true_and] at hΦ ⊢
+  obtain ⟨s, hrun, hterm, hfar⟩ := hΦ
+  intro hno
+  obtain ⟨y, hy, hle⟩ := decodes_of_noFracCluster hS0 hdist hkey hcol ht hno s hrun hterm
+  exact absurd (hfar y hy) (not_lt.2 hle)
+
 /-- **The residual of single-shot decoding is local stochastic** (Fawzi–Grospellier–Leverrier,
 Theorem 13). Let `Δ` bound the column weights, `M = (1 + 2 K)(1 + Δ)`, `Δ_G ≥ 1` the degrees of
 the cluster graph, `1 ≤ t` and `(1 + 2 K (Δ + 1)) t ≤ W`. Let the faults follow a local stochastic
@@ -605,17 +711,7 @@ theorem exists_residual_localStochastic [Finite ι] [DecidableRel (clusterGraph 
         ∑ Φ with NoFrac HX G ((1 + 2 * K) * (1 + Δ)) t Φ ∧ ∀ x ∈ T, rep Φ x ≠ 0, w Φ ≤
           Real.exp ((#T : ℝ) - 1) * (2 * q) ^ #T / (1 - 2 * Real.exp 1 * (ΔG : ℝ) * q) := by
   classical
-  refine ⟨?_, ?_⟩
-  · have h' := h.mono hp₀
-    refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ fun _ _ _ => h.nonneg _)
-      (SimpleGraph.prob_exists_fracFaulty_connected_le (clusterGraph HX G)
-        (M := (1 + 2 * K) * (1 + Δ))
-        (Nat.one_le_iff_ne_zero.mpr (Nat.mul_ne_zero (by omega) (by omega))) hΔG hΔG1 ht1 h'
-        (pow_nonneg hq₀0 _) hq₀0 hq₀1 le_rfl hr₀)
-    intro Φ hΦ
-    simp only [mem_filter, mem_univ, true_and, NoFrac, not_forall, not_lt] at hΦ ⊢
-    obtain ⟨C, h1, h2, h3⟩ := hΦ
-    exact ⟨C, h1, h2, h3⟩
+  refine ⟨prob_not_noFrac_le (one_le_fraction K Δ) hΔG hΔG1 ht1 (h.mono hp₀) hq₀0 hq₀1 hr₀, ?_⟩
   have hW : ∀ Φ, NoFrac HX G ((1 + 2 * K) * (1 + Δ)) t Φ → ∃ y ∈ S, ∀ T : Finset Q,
       (∀ x ∈ T, (errQ Φ + (dec Φ).2 + y) x ≠ 0) → Good HX G (20 * K + 1) Φ T :=
     fun Φ hΦ => witnessed_of_noFracCluster hS0 hdist hkey hcol ht (fun C h1 h2 => hΦ C h1 h2)

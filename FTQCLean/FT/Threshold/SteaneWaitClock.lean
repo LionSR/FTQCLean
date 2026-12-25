@@ -29,20 +29,10 @@ def Clock.site (w : Clock) (j : Wire) : Layout.Site := match w with
   | .disabled => .disabledWait .data j
   | .read => .read .data j
 
-theorem Clock.address_injective : Function.Injective (fun p : Clock × Wire => p.1.site p.2) := by
-  rintro ⟨k,i⟩ ⟨l,j⟩ eq
-  cases k <;> cases l <;> simp_all [Clock.site]
-
-theorem wait_count : Fintype.card (ThreeRound.Position × Axis × Clock × Wire) = 924 := by
-  rw [Fintype.card_prod, Fintype.card_prod, Fintype.card_prod]
-  decide
-
 def early (backup : Bool) : List Clock :=
   (List.finRange 19).map Clock.factory ++ [.convert] ++ (if backup then [.disabled] else [])
 
 def late (backup : Bool) : List Clock := (if backup then [] else [.disabled]) ++ [.read]
-
-theorem clocks_once : ∀ (b : Bool) (k : Clock), ((early b ++ late b).count k) = 1 := by decide
 
 theorem chronology : ∀ (b : Bool) (j : Wire),
     (∀ k ∈ early b, (k.site j).clock b < (Layout.Site.enabled j).clock b) ∧
@@ -124,14 +114,6 @@ theorem accumulate_mul (w : Waits) (cs : List Clock) (Q P : Pauli Wire) :
 
 theorem accumulate_one (w : Waits) (cs : List Clock) (P : Pauli Wire) :
     accumulate w cs 1 * P = accumulate w cs P := by rw [← accumulate_mul, one_mul]
-
-theorem half_hardware (h : Half) (a : Axis) (r : HalfRaw) (d : Ket) :
-    h.branch a r d = clockRun h.waits (late (halfRecord r).port)
-      (physicalHalf h.detector a r (clockRun h.waits (early (halfRecord r).port) d)) := by
-  have run (cs : List Clock) (v : Ket) : clockRun h.waits cs v = act (accumulate h.waits cs 1) v :=
-    by simpa only [act, map_one, one_mulVec] using clock_run h.waits cs 1 v
-  rw [run, run, half_physical]
-  rfl
 
 theorem half_pauli (f : Detector) (a : Axis) (r : HalfRaw) (P : Pauli Wire) {d : Ket}
     (hd : d ∈ code.codeSpace) : half f a r (act P d) =

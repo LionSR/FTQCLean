@@ -50,22 +50,10 @@ The cost of attempt `i` is its conditional expected cost given that it is reache
 def work (cost : ℕ → ℝ) (n : ℕ) : ℝ :=
   ∑ i ∈ range n, r.reach i * cost i
 
-theorem reject_le_one (i : ℕ) : r.reject i ≤ 1 := by
-  linarith [r.reject_add_acceptBad_le_one i, r.acceptBad_nonneg i]
-
-theorem acceptBad_le_accept (i : ℕ) : r.acceptBad i ≤ 1 - r.reject i := by
-  linarith [r.reject_add_acceptBad_le_one i]
-
 theorem reach_nonneg (i : ℕ) : 0 ≤ r.reach i := by
   induction i with
   | zero => simp [reach]
   | succ i ih => exact mul_nonneg ih (r.reject_nonneg i)
-
-theorem reach_succ_le (i : ℕ) : r.reach (i + 1) ≤ r.reach i := by
-  exact mul_le_of_le_one_right (r.reach_nonneg i) (r.reject_le_one i)
-
-theorem reach_antitone : Antitone r.reach :=
-  antitone_nat_of_succ_le r.reach_succ_le
 
 theorem accepted_add_reach (n : ℕ) : r.accepted n + r.reach n = 1 := by
   induction n with
@@ -77,17 +65,6 @@ theorem accepted_add_reach (n : ℕ) : r.accepted n + r.reach n = 1 := by
 
 theorem bad_nonneg (n : ℕ) : 0 ≤ r.bad n :=
   sum_nonneg fun i _ => mul_nonneg (r.reach_nonneg i) (r.acceptBad_nonneg i)
-
-theorem bad_le_accepted (n : ℕ) : r.bad n ≤ r.accepted n :=
-  sum_le_sum fun i _ =>
-    mul_le_mul_of_nonneg_left (r.acceptBad_le_accept i) (r.reach_nonneg i)
-
-theorem bad_monotone : Monotone r.bad := by
-  apply monotone_nat_of_le_succ
-  intro i
-  rw [show r.bad (i + 1) = r.bad i + r.reach i * r.acceptBad i by
-    simp only [bad, sum_range_succ]]
-  exact le_add_of_nonneg_right (mul_nonneg (r.reach_nonneg i) (r.acceptBad_nonneg i))
 
 theorem accepted_le_one (n : ℕ) : r.accepted n ≤ 1 := by
   linarith [r.accepted_add_reach n, r.reach_nonneg n]
@@ -111,10 +88,6 @@ theorem bad_le_mul_accepted {ε : ℝ} (h : ∀ i, r.acceptBad i ≤ ε * (1 - r
   intro i _
   rw [mul_left_comm ε]
   exact mul_le_mul_of_nonneg_left (h i) (r.reach_nonneg i)
-
-theorem bad_given_accept_le {ε : ℝ} (h : ∀ i, r.acceptBad i ≤ ε * (1 - r.reject i))
-    {n : ℕ} (hn : 0 < r.accepted n) : r.bad n / r.accepted n ≤ ε :=
-  (div_le_iff₀ hn).2 (r.bad_le_mul_accepted h n)
 
 /-- With conditional bad mass at most `b`, a rejection rate at most `q < 1`
 gives the cap-independent bound `b / (1 - q)` even for adaptive attempts. -/

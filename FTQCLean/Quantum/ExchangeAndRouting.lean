@@ -365,9 +365,6 @@ theorem blockSwap_eq : blockSwap = Equiv.swap ((false, 0) : TwoBlocks) (true, 0)
     Equiv.swap ((false, 3) : TwoBlocks) (true, 3) := by
   decide
 
-theorem blockSwap_mul_self : blockSwap * blockSwap = 1 := by
-  decide
-
 /-- **Exchanging the blocks is the logical `SWAP`**: `P_{block} V₂ = V₂ SWAP_L`. -/
 theorem permOp_blockSwap_mul_dfs8Encoder :
     permOp blockSwap * dfs8Encoder = dfs8Encoder * logicalSwap := by
@@ -421,7 +418,7 @@ theorem exchangeGate_blockSwap_eq_exp (θ : ℝ) :
   let _ : NormedAlgebra ℂ (Matrix (TwoBlocks → ZMod 2) (TwoBlocks → ZMod 2) ℂ) :=
     Matrix.linftyOpNormedAlgebra
   have h : permOp blockSwap * permOp blockSwap = 1 := by
-    rw [permOp_mul, blockSwap_mul_self]
+    rw [permOp_mul, show blockSwap * blockSwap = 1 by decide]
     ext x y
     simp [permOp, Matrix.one_apply, eq_comm]
   exact (exp_neg_I_mul_smul_of_mul_self_eq_one (by exact h) θ).symm

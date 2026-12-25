@@ -26,7 +26,7 @@ namespace Seam
 open Selector
 
 #check selected_threshold
-#check strong_compiler
+#check certified
 #check columns_select
 #check layout_cost
 #check Trial.connected

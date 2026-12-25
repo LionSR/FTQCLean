@@ -104,10 +104,6 @@ theorem gf4Equiv_apply (v : Symp ι F2) (i : ι) :
     gf4Equiv ι v i = ⟨x v i, z v i⟩ :=
   rfl
 
-theorem gf4Equiv_symm_apply (u : ι → GF4) :
-    (gf4Equiv ι).symm u = mk (fun i => (u i).re) (fun i => (u i).im) :=
-  rfl
-
 @[simp]
 theorem x_gf4Equiv_symm (u : ι → GF4) (i : ι) :
     x ((gf4Equiv ι).symm u) i = (u i).re :=
@@ -165,10 +161,6 @@ def traceHermDual (C : Submodule F2 (ι → GF4)) : Submodule F2 (ι → GF4) :=
 theorem mem_traceHermDual {C : Submodule F2 (ι → GF4)} {y : ι → GF4} :
     y ∈ traceHermDual C ↔ ∀ x ∈ C, ∑ i, GF4.traceHerm (x i) (y i) = 0 :=
   Iff.rfl
-
-theorem traceHermDual_anti {C D : Submodule F2 (ι → GF4)} (h : C ≤ D) :
-    traceHermDual D ≤ traceHermDual C :=
-  dualWith_anti _ h
 
 /-- The `F2`-dimensions of an additive `GF4` code and its trace-Hermitian dual add up to `2 |ι|`
 (Gottesman, Section 5.2.3, p. 83). -/

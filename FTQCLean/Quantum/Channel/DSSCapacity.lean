@@ -122,10 +122,6 @@ def catHat [Fintype B] (S : StabCode B) : Submodule F2 (Symp (B × Fin 3 ⊕ P) 
   smul_mem' c u hu := ⟨by rw [map_smul, hu.1, smul_zero], by rw [map_smul, hu.2.1, smul_zero],
     by rw [map_smul]; exact Submodule.smul_mem _ _ hu.2.2⟩
 
-theorem mem_catHat [Fintype B] {S : StabCode B} {u : Symp (B × Fin 3 ⊕ P) F2} :
-    u ∈ catHat S ↔ catSyn u = 0 ∧ catPadX u = 0 ∧ catLog u ∈ S.hat :=
-  Iff.rfl
-
 /-- Without inner syndrome the three bit flips of a block agree. -/
 theorem bx_eq_of_catSyn_eq_zero {u : Symp (B × Fin 3 ⊕ P) F2} (h : catSyn u = 0) (i : B) :
     bx u i 1 = bx u i 0 ∧ bx u i 2 = bx u i 0 := by

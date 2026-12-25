@@ -89,18 +89,6 @@ theorem re_trace_pure' {n : Type} [Fintype n] (K : Matrix n n ℂ) (v : n → �
   rw [Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, ← Matrix.star_mulVec, Matrix.trace_vecMulVec,
     re_dotProduct_star']
 
-/-- A pure state of norm one is a density matrix. -/
-theorem isDensity_pure {n : Type} [Fintype n] {v : n → ℂ} (hv : ∑ s, ‖v s‖ ^ 2 = 1) :
-    IsDensity (vecMulVec v (star v)) where
-  psd := posSemidef_vecMulVec_self_star v
-  trace_eq := by
-    rw [Matrix.trace_vecMulVec]
-    apply Complex.ext
-    · rw [re_dotProduct_star', hv, Complex.one_re]
-    · simp only [dotProduct, Pi.star_apply, Complex.im_sum, Complex.one_im]
-      refine Finset.sum_eq_zero fun s _ => ?_
-      rw [Complex.star_def, Complex.mul_conj, Complex.ofReal_im]
-
 /-- **The encoded pure input**: the input of the level `k` of a pure state is the pure state of
 its encoding. -/
 theorem inputI_pure (C : STower.Circuit Out) (v : (C.Q → F2) → ℂ) :
@@ -565,8 +553,8 @@ theorem exists_spath (C : STower.Circuit Out) (w : Fr C.Q) :
 
 /-- **A dead character is flipped by a spacetime stabilizer from the trivial frame**: if the
 Heisenberg evolution of `χ_a` dies, the operator conjugate to it, inserted where it dies, starts a
-path of the ideal circuit from the trivial frame whose record flip `χ_a` detects (the first case
-of `QCoh.exists_stab_of_fhat_eq_zero`, which does not see the input). -/
+path of the ideal circuit from the trivial frame whose record flip `χ_a` detects
+(`QCoh.exists_chain_of_heis_eq_none`). -/
 theorem exists_spath_flip (C : STower.Circuit Out) (a : C.L → Bool) (hW : C.heis 0 a = none) :
     ∃ (wf : Fr C.Q) (F : C.L → Bool), SPath C.basis C.had C.ph ∅ C.prog (0, 0) wf F ∧
       chiR a (regRec C.prog F) = -1 := by

@@ -150,11 +150,6 @@ theorem sum_prodWeight_mul_prod (w : Ω → ℝ) {N : ℕ} (F : Fin N → Ω →
   refine Finset.sum_congr rfl fun xs _ ↦ ?_
   rw [prodWeight, ← Finset.prod_mul_distrib]
 
-theorem sum_prodWeight {w : Ω → ℝ} (hsum : ∑ x, w x = 1) (N : ℕ) :
-    ∑ xs, prodWeight w N xs = 1 := by
-  have := sum_prodWeight_mul_prod w (N := N) fun _ _ ↦ 1
-  simpa [hsum] using this
-
 omit [Fintype Ω] in
 theorem prodWeight_nonneg {w : Ω → ℝ} (hw : ∀ x, 0 ≤ w x) (N : ℕ) (xs : Fin N → Ω) :
     0 ≤ prodWeight w N xs :=

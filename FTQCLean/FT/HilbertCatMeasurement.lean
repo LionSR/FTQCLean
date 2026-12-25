@@ -573,10 +573,10 @@ operator of the cat-state measurement for the record `m` is a multiple of the pr
 ideal measurement of the measured operator onto the parity `∑ m` of the record:
 `(I ⊗ ⟨m| H^{⊗w}) U (· ⊗ (|0…0⟩ + |1…1⟩)) = 2^{1 - w/2} Π_{∑ m}`. -/
 theorem measX_catU_catVec (m : κ → F2) :
-    measX m * catU C * embed2 (catVec κ) =
+    measX m * catU C * attach (Equiv.refl _) (catVec κ) =
       (2 * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card κ) • catProj C (∑ k, m k) := by
   refine matrix_eq_of_forall_mulVec fun χ => ?_
-  rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, embed2_mulVec, catVec]
+  rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, attach_mulVec, catVec]
   have hlin : tensor (Equiv.refl (ι ⊕ κ)) χ
       (Pi.single (0 : κ → F2) (1 : ℂ) + Pi.single (1 : κ → F2) (1 : ℂ)) =
       tensor (Equiv.refl (ι ⊕ κ)) χ (Pi.single (0 : κ → F2) 1) +
@@ -670,16 +670,6 @@ noncomputable def catBody (e : κ → Qc) :
   (mlSumElim seqBilQ (layerQ (L := κ) (catU C)) (layerQ (L := κ) 1)).compLinearMap
     fun _ => restrictLin (Sum.map id e)
 
-/-- The bilinear map `(γ, M) ↦ (I ⊗ ⟨m| H^{⊗w}) M (· ⊗ γ)`. -/
-noncomputable def catBil (m : κ → F2) :
-    ((κ → F2) → ℂ) →ₗ[ℂ] Matrix (ι ⊕ κ → F2) (ι ⊕ κ → F2) ℂ →ₗ[ℂ]
-      Matrix (ι → F2) (ι → F2) ℂ :=
-  LinearMap.mk₂ ℂ (fun γ M => measX m * M * embed2 γ)
-    (fun γ γ' M => by rw [map_add, Matrix.mul_add])
-    (fun c γ M => by rw [map_smul, Matrix.mul_smul])
-    (fun γ M M' => by rw [Matrix.mul_add, Matrix.add_mul])
-    (fun c γ M => by rw [Matrix.mul_smul, Matrix.smul_mul])
-
 /-- **The non-destructive cat-state measurement circuit in Hilbert space** for the record `m`
 (Gottesman, Section 12.1.2, Figure 12.2): the cat preparation circuit `Pc` prepares the cat state
 on the qubits `e k` of its register, the cat qubit `k` controls the single-qubit Pauli `ctrl k` on
@@ -690,7 +680,7 @@ the record `m`, from the data block to the data block. -/
 noncomputable def catMeasCircuit (Pc : LocGadget Qc Lc ((κ → F2) → ℂ)) (e : κ → Qc)
     (m : κ → F2) : LocGadget (ι ⊕ Qc) (CatLoc κ Lc) (Matrix (ι → F2) (ι → F2) ℂ) where
   supp := catSupp C Pc e
-  eval := mlSumElim (catBil m) (catPrepML Pc) (catBody C e)
+  eval := mlSumElim (gadgetBil (Equiv.refl _) (measX m)) (catPrepML Pc) (catBody C e)
 
 /-- The total Pauli operator of a Pauli branch of the cat-state measurement circuit, pushed through
 the controlled gates to the final measurements: the data error `E`, the cat frame `f`, the gate
@@ -735,7 +725,7 @@ theorem cat_chain (m : κ → F2) (M G : Pauli (ι ⊕ κ)) (E : Pauli ι) (f : 
       (catU C *ᵥ tensor (Equiv.refl (ι ⊕ κ)) χ (catVec κ)) =
       (2 * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card κ) •
         (catProj C (∑ k, (m + fun k => T.z (Sum.inr k)) k) *ᵥ χ) := by
-    rw [← embed2_mulVec, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, hid, Matrix.smul_mulVec]
+    rw [← attach_mulVec, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, hid, Matrix.smul_mulVec]
   rw [frameState, e1, Matrix.mulVec_smul, e2]
   simp only [Matrix.mulVec_smul]
   rw [e3, measX_mulVec_toMatrix, e4]
@@ -920,11 +910,11 @@ theorem catMeasCircuit_realizesStep {Φc : Type*} {Gc : PrepGadget κ Φc}
   refine ⟨(φc, cf), hcount, cγ * c, fun χ => ?_⟩
   have hval : (catMeasCircuit C Pc e m).pauliBranch Pf =
       measX m * (Pauli.toMatrix M * 1 * (Pauli.toMatrix G * catU C)) *
-        embed2 (cγ • frameState (Gc.out φc) (catVec κ)) := by
+        attach (Equiv.refl _) (cγ • frameState (Gc.out φc) (catVec κ)) := by
     rw [← hbody, ← hγ']
     rfl
   rw [hval, map_smul, Matrix.mul_smul, Matrix.smul_mulVec, ← Matrix.mulVec_mulVec,
-    embed2_mulVec, Matrix.mul_one, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
+    attach_mulVec, Matrix.mul_one, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
     ← Matrix.mulVec_mulVec, hc, smul_smul, pullP0_catTotal C M G E (Gc.out φc) _ hMd hGd,
     sum_catTotal_record]
   rfl
@@ -1135,7 +1125,7 @@ theorem catMeasCircuit_ideal_eval (C : CatCircuit ι κ) (m : κ → F2) :
       restrictLin (Sum.map id id) (1 : Matrix (ι ⊕ κ → F2) (ι ⊕ κ → F2) ℂ))
       (layerQ (L := κ) 1 fun _ =>
         restrictLin (Sum.map id id) (1 : Matrix (ι ⊕ κ → F2) (ι ⊕ κ → F2) ℂ))) *
-      embed2 ((idealPrep (catVec κ)).eval fun _ =>
+      attach (Equiv.refl _) ((idealPrep (catVec κ)).eval fun _ =>
         restrictLin (Sum.inr : κ → ι ⊕ κ) (1 : Matrix (ι ⊕ κ → F2) (ι ⊕ κ → F2) ℂ)) = _
   rw [restrictLin_one (Function.Injective.sumMap Function.injective_id Function.injective_id),
     restrictLin_one Sum.inr_injective]

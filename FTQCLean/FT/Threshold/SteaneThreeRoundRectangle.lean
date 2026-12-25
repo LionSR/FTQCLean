@@ -152,14 +152,6 @@ theorem leading_arbitrary (c : Circuit) (b t : Transcript) (d : Ket) :
     (Fault.leading c).full b t d ∈ code.codeSpace :=
   t.ideal_code ((Arm.ec c).prefix b d)
 
-theorem Fault.full_arbitrary (f : Fault) (b t : Transcript) (d : Ket) :
-    f.full b t d ∈ code.errorSpace 1 := by
-  cases f with
-  | leading c => exact errorSpan_le_filter (leading_arbitrary c b t d) (self_mem _)
-  | remaining f =>
-    exact errorSpan_le_filter (hadamard_encoded (b.ideal_code d))
-      (f.suffix_clean t (b.ideal_code d))
-
 theorem Fault.full_clean (f : Fault) (b t : Transcript) {ψ : Ket} (hψ : ψ ∈ code.codeSpace) :
     f.full b t ψ ∈ errorSpan (H *ᵥ ψ) := by
   cases f with

@@ -358,50 +358,6 @@ theorem hasRep_indicator (hq : 0 ≤ q) {E U : Finset Loc → Prop} [DecidablePr
 /-! ### Positive sums over disjoint blocks -/
 
 omit [Fintype Loc] in
-/-- Splitting a subset of a disjoint union of blocks into its pieces, with a threshold `θ i` on
-the block `i`: a positive weight multiplicative over the blocks sums to at most the product over
-the blocks (the counting of eqs. (15.85)-(15.89)). -/
-theorem sum_pow_le_prod_blocks {ι : Type*} (T : Finset ι) (R : ι → Finset Loc)
-    (hR : (T : Set ι).PairwiseDisjoint R) (θ : ι → ℕ) {x : ℝ} (hx : 0 ≤ x) :
-    ∑ Υ ∈ (T.biUnion R).powerset with ∀ i ∈ T, θ i ≤ #(Υ ∩ R i), x ^ #Υ ≤
-      ∏ i ∈ T, ∑ Y ∈ (R i).powerset with θ i ≤ #Y, x ^ #Y := by
-  classical
-  rw [prod_sum]
-  let φ : Finset Loc → ∀ i ∈ T, Finset Loc := fun Υ i _ => Υ ∩ R i
-  have hpieces : ∀ Υ ∈ (T.biUnion R).powerset, Υ = T.biUnion fun i => Υ ∩ R i := by
-    intro Υ hΥ
-    rw [← inter_biUnion, inter_eq_left.mpr (mem_powerset.mp hΥ)]
-  have hcard : ∀ Υ ∈ (T.biUnion R).powerset, #Υ = ∑ i ∈ T, #(Υ ∩ R i) := by
-    intro Υ hΥ
-    conv_lhs => rw [hpieces Υ hΥ]
-    refine card_biUnion fun i hi j hj hij => ?_
-    exact Disjoint.mono inter_subset_right inter_subset_right (hR hi hj hij)
-  have hinj : Set.InjOn φ ↑((T.biUnion R).powerset.filter
-      fun Υ => ∀ i ∈ T, θ i ≤ #(Υ ∩ R i)) := by
-    intro Υ hΥ Υ' hΥ' h
-    rw [hpieces Υ (mem_filter.mp hΥ).1, hpieces Υ' (mem_filter.mp hΥ').1]
-    refine biUnion_congr rfl fun i hi => ?_
-    exact congrFun (congrFun h i) hi
-  calc ∑ Υ ∈ (T.biUnion R).powerset with ∀ i ∈ T, θ i ≤ #(Υ ∩ R i), x ^ #Υ
-      = ∑ Υ ∈ (T.biUnion R).powerset with ∀ i ∈ T, θ i ≤ #(Υ ∩ R i),
-          ∏ i ∈ T.attach, x ^ #(φ Υ i.val i.property) := by
-        refine sum_congr rfl fun Υ hΥ => ?_
-        rw [hcard Υ (mem_filter.mp hΥ).1, ← prod_pow_eq_pow_sum]
-        exact (prod_attach T fun i => x ^ #(Υ ∩ R i)).symm
-    _ = ∑ g ∈ ((T.biUnion R).powerset.filter fun Υ => ∀ i ∈ T, θ i ≤ #(Υ ∩ R i)).image φ,
-          ∏ i ∈ T.attach, x ^ #(g i.val i.property) :=
-        (sum_image (f := fun g : ∀ i ∈ T, Finset Loc => ∏ i ∈ T.attach, x ^ #(g i.val i.property))
-          hinj).symm
-    _ ≤ ∑ g ∈ T.pi fun i => (R i).powerset.filter fun Y => θ i ≤ #Y,
-          ∏ i ∈ T.attach, x ^ #(g i.val i.property) := by
-        refine sum_le_sum_of_subset_of_nonneg ?_ fun g _ _ => prod_nonneg fun i _ =>
-          pow_nonneg hx _
-        intro g hg
-        obtain ⟨Υ, hΥ, rfl⟩ := mem_image.mp hg
-        refine mem_pi.mpr fun i hi => mem_filter.mpr ⟨mem_powerset.mpr inter_subset_right, ?_⟩
-        exact (mem_filter.mp hΥ).2 i hi
-
-omit [Fintype Loc] in
 /-- **Counting witnesses inside a region** (eqs. (15.85)-(15.90)): the sets `Υ ⊆ C` meeting each
 of the disjoint blocks `R i ⊆ C` in at least `θ i` locations have total weight at most the product
 of the block sums times `(1 + x) ^ |C|`, the factor for the locations of `C` outside the blocks
@@ -445,7 +401,7 @@ theorem sum_witness_le {ι : Type*} (C : Finset Loc) (T : Finset ι) (R : ι →
     have h := sum_pow_mul_eq_add_pow x 1 (C \ B)
     simpa [add_comm] using h
   rw [h2, ← sum_filter]
-  exact mul_le_mul (sum_pow_le_prod_blocks T R hR θ hx)
+  exact mul_le_mul (NonMarkovianThreshold.sum_pow_le_prod_blocks T R hR θ hx)
     (pow_le_pow_right₀ (by linarith) (card_le_card sdiff_subset)) (pow_nonneg (by linarith) _)
     (prod_nonneg fun i _ => sum_nonneg fun Y _ => pow_nonneg hx _)
 

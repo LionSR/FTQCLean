@@ -346,8 +346,8 @@ theorem one_native_polynomial_uniform (sX sZ : Schedule I) (α : W) (ha : Functi
       runBoth (R := R) sX sZ C₁ C₂ d (d / 2) c bX bZ j k (M.op ⟨i, l⟩ *ᵥ v) =
         nativeExpansion C₁ C₂ d (d / 2) c bX bZ j k B v := by
   intro V T M C₁ C₂ c
-  have hX := radius_le_minDist p α ha (k := d + 1) (q := d) (by omega) (by omega)
-  have hZ := radius_le_minDist p α ha (k := 2 * d + 1) (q := d / 2) (by omega) (by omega)
+  have hX := radius_le_minDist α ha (k := d + 1) (q := d) (by omega) (by omega)
+  have hZ := radius_le_minDist α ha (k := 2 * d + 1) (q := d / 2) (by omega) (by omega)
   obtain ⟨B, hB⟩ := one_native_both_uniform sX sZ α ha h₀ hm (by omega)
     e₁ e₂ l₁ l₂ K j k hjk i l C₂ (d / 2) (by omega) bX bZ c hX hZ
   refine ⟨B, fun ψ => ?_⟩
@@ -588,9 +588,9 @@ theorem polynomial_radii (α : W) (ha : Function.Injective α) {d : ℕ}
       ClassicalCode.minDist (reedSolomon α (2 * d + 1) : Set W) := by
   have he := ditLabel_weight j l a b
   have hz := phaseLabel_weight l z
-  exact ⟨radius_le_minDist p α ha (k := d + 1) (q := hammingNorm (ditLabel j l a b))
+  exact ⟨radius_le_minDist α ha (k := d + 1) (q := hammingNorm (ditLabel j l a b))
       (by omega) (by omega),
-    radius_le_minDist p α ha (k := 2 * d + 1) (q := hammingNorm (Pi.single l z : W))
+    radius_le_minDist α ha (k := 2 * d + 1) (q := hammingNorm (Pi.single l z : W))
       (by omega) (by omega)⟩
 
 /-- All coefficients of a component after the final data Weyl and two

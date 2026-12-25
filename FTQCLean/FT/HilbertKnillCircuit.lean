@@ -74,12 +74,18 @@ section Bell
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
+/-- **The vectorized operator** `Γ_A(a, c) = A(c, a)` on two blocks (block `0` carries the input
+index `a`, block `1` the output index `c`): `∑_a |a⟩ ⊗ A|a⟩`. For the code projector it is the
+encoded Bell pair (`bellState`), and for `Ū Π` it is `(I ⊗ Ū)|Φ̄⟩`. -/
+noncomputable def vecState (A : Matrix (ι → F2) (ι → F2) ℂ) : (Fin 2 × ι → F2) → ℂ :=
+  fun u => A (fun i => u (1, i)) (fun i => u (0, i))
+
 /-- **The encoded Bell pair** of a stabilizer code (unnormalized) on two blocks: the vectorized
 projector onto the code space, `Γ(a, c) = Π(c, a)`, that is `∑_j |j̄⟩^* ⊗ |j̄⟩` for an orthonormal
 basis `|j̄⟩` of the code space. It is stabilized by `M ⊗ I` and `I ⊗ M` (up to phases) for every
 stabilizer `M` and by `L^* ⊗ L` for every logical Pauli `L` (`PauliFrame.bellHat`). -/
 noncomputable def bellState (S : StabCode ι) : (Fin 2 × ι → F2) → ℂ :=
-  fun u => S.projector (fun i => u (1, i)) (fun i => u (0, i))
+  vecState S.projector
 
 /-- The projector onto the code space absorbs the stabilizers on the right. -/
 theorem projector_mul_toMatrix (S : StabCode ι) {g : Pauli ι} (hg : g ∈ S) :
@@ -136,14 +142,15 @@ theorem projector_mulVec_toMatrix_of_notMem (S : StabCode ι) {χ : (ι → F2) 
   funext x
   exact CharZero.eq_neg_self_iff.1 (congrFun h1 x)
 
-/-- **Teleportation through the encoded Bell pair.** After the transversal `CNOT` from the data
-(block `0`) to the first Bell block (block `1`), the transversal `X` measurement of the data with
-record `mz` and the transversal `Z` measurement of block `1` with record `mx` leave the second
-Bell block (block `2`) in the state `2^{-n/2} Π X^{mx} Z^{mz} ψ`. -/
-theorem knill_contract_ideal (S : StabCode ι) (mz mx : ι → F2) (ψ : (ι → F2) → ℂ) :
-    contract (knillEquiv ι) mz mx *ᵥ (cnotMat 0 1 *ᵥ tensor (dataAncEquiv ι) ψ (bellState S)) =
+/-- **Teleportation through a vectorized operator.** After the transversal `CNOT` from the data
+(block `0`) to the first block of `Γ_A` (block `1`), the transversal `X` measurement of the data
+with record `mz` and the transversal `Z` measurement of block `1` with record `mx` leave the
+second block (block `2`) in the state `2^{-n/2} A X^{mx} Z^{mz} ψ`. -/
+theorem teleport_contract_ideal (A : Matrix (ι → F2) (ι → F2) ℂ) (mz mx : ι → F2)
+    (ψ : (ι → F2) → ℂ) :
+    contract (knillEquiv ι) mz mx *ᵥ (cnotMat 0 1 *ᵥ tensor (dataAncEquiv ι) ψ (vecState A)) =
       (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card ι) •
-        (S.projector *ᵥ (Pauli.toMatrix (GenPauli.ofSymp (Symp.mk mx mz)) *ᵥ ψ)) := by
+        (A *ᵥ (Pauli.toMatrix (GenPauli.ofSymp (Symp.mk mx mz)) *ᵥ ψ)) := by
   funext c
   rw [contract_mulVec, Pi.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct, Finset.mul_sum]
   conv_rhs => rw [← Equiv.sum_comp (Equiv.addRight mx)]
@@ -161,10 +168,20 @@ theorem knill_contract_ideal (S : StabCode ι) (mz mx : ι → F2) (ψ : (ι →
       (dataAncEquiv ι (Sum.inr (0, i)))) = d + mx := by
     funext i
     simp [cnotMap, glue, dataAncEquiv, add_comm]
-  simp only [tensor, bellState, e1, e2, e3, hadRow, Equiv.coe_addRight, GenPauli.ofSymp_phase,
+  simp only [tensor, vecState, e1, e2, e3, hadRow, Equiv.coe_addRight, GenPauli.ofSymp_phase,
     GenPauli.ofSymp_x, GenPauli.ofSymp_z, Symp.x_mk, Symp.z_mk, AddChar.map_zero_eq_one, one_mul,
     add_assoc, f2_add_self, add_zero]
   ring
+
+/-- **Teleportation through the encoded Bell pair.** After the transversal `CNOT` from the data
+(block `0`) to the first Bell block (block `1`), the transversal `X` measurement of the data with
+record `mz` and the transversal `Z` measurement of block `1` with record `mx` leave the second
+Bell block (block `2`) in the state `2^{-n/2} Π X^{mx} Z^{mz} ψ`. -/
+theorem knill_contract_ideal (S : StabCode ι) (mz mx : ι → F2) (ψ : (ι → F2) → ℂ) :
+    contract (knillEquiv ι) mz mx *ᵥ (cnotMat 0 1 *ᵥ tensor (dataAncEquiv ι) ψ (bellState S)) =
+      (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card ι) •
+        (S.projector *ᵥ (Pauli.toMatrix (GenPauli.ofSymp (Symp.mk mx mz)) *ᵥ ψ)) :=
+  teleport_contract_ideal S.projector mz mx ψ
 
 end Bell
 
@@ -454,7 +471,7 @@ theorem exists_layers_of_isPauliFault {Φb : Type*} {Gb : TwoPrepGadget ι Φb}
           (Pauli.toMatrix Mx * 1) * (Pauli.toMatrix G * cnotMat 0 1) :=
       knillBody_pauli _ _
     rw [ecCircuit_pauliBranch, hbody, hanc, map_smul, Matrix.mul_smul,
-      Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, embedLin_mulVec]
+      Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, attach_mulVec]
     simp only [Matrix.mul_one, ← Matrix.mulVec_mulVec]
 
 /-- **The Pauli branches of the Knill EC circuit realize the frame Knill gadget.** Let the

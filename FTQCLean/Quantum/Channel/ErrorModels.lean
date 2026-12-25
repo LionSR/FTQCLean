@@ -253,13 +253,6 @@ theorem map_bitFlipChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (ρ : Matrix
   rw [bitFlipChannel, KrausFamily.map_mixture (two_weights_nonneg hp hp1), Fin.sum_univ_two]
   simp [pauliX_conjTranspose]
 
-theorem map_bitPhaseFlipChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1)
-    (ρ : Matrix (ZMod 2) (ZMod 2) ℂ) :
-    (bitPhaseFlipChannel p).map ρ = ((1 - p : ℝ) : ℂ) • ρ + (p : ℂ) • (pauliY * ρ * pauliY) := by
-  rw [bitPhaseFlipChannel, KrausFamily.map_mixture (two_weights_nonneg hp hp1),
-    Fin.sum_univ_two]
-  simp [pauliY_conjTranspose]
-
 /-- **The dephasing channel in components** (Gottesman, eq. (1.12), p. 12): the diagonal entries
 are kept and the off-diagonal entries are multiplied by `1 - 2p`. -/
 theorem map_dephasingChannel_apply {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1)

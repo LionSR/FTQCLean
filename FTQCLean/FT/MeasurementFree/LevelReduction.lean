@@ -174,7 +174,6 @@ theorem distGE_V : DistGE V (2 * 1 + 1) := by
 
 end Code
 
-
 /-! ## Part 2: the gadget does not depend on the logical frame -/
 
 section Translation
@@ -364,7 +363,6 @@ theorem mfEC_isFTEC (Np : ℕ) : (mfEC Np).IsFTEC V 1 :=
 
 end Gadget
 
-
 /-! ## Part 4: one level of measurement-free fault tolerance -/
 
 section Protocol
@@ -414,16 +412,9 @@ theorem mfProtocol_isDeterministic {n : ℕ} (c : Fin n → Gt) :
     (mfProtocol Np act hact hP).IsDeterministic c :=
   LocatedProtocol.isDeterministic_of_prepTarget_eq _ c rfl
 
-
-
-
 /-- The size of the largest exRec of `mfProtocol`: a gate exRec, two measurement-free EC gadgets
 and a gate. -/
 def mfExRecSize : ℕ := 2 * Fintype.card (ECLoc Np) + 7
-
-theorem card_ECLoc : Fintype.card (ECLoc Np) = 2 * (Np + 14 + nDec) := by
-  simp only [Fintype.card_sum, Fintype.card_fin]
-  ring
 
 theorem exRecSizeLE_mfProtocol :
     ExRecSizeLE (ECLoc Np) (Fin 7) (Fin (2 * 1 + 1)) (fun _ : Gt => Fin 7) (mfExRecSize Np) := by

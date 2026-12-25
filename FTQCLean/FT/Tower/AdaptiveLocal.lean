@@ -177,19 +177,10 @@ theorem exists_conv_law (lv : Level A) (hg : Good A lv) {σ : lv.B.Q → P}
     ∃ G' : (A.C.L → Bool) → lv.B.L → Fault,
       (∀ κ l, l ∉ Φ.image (fun y => y.val.1) → G' κ l = 0) ∧
       ∀ κ, (lv.slice κ).bornLaw (G' κ) = ((convLevel lv σ path).slice κ).bornLaw (G.val κ) := by
-  have hS : ∀ κ, ∃ G' : lv.B.L → Fault, (∀ l, l ∉ Φ.image (fun y => y.val.1) → G' l = 0) ∧
-      (lv.slice κ).bornLaw G' = ((convLevel lv σ path).slice κ).bornLaw (G.val κ) := by
-    intro κ
-    obtain ⟨G', hG', h⟩ := bornLaw_conv (lv.slice κ) σ path hs o₀ hWF hocc (G.val κ)
-    refine ⟨G', fun l hl => ?_,
-      h.symm.trans (bornLaw_of_eq (slice_convLevel lv σ path κ) (G.val κ) (G.val κ) HEq.rfl)⟩
-    by_contra hne
-    obtain ⟨y, hy, hFy⟩ := hG' l hne
-    by_cases hΦ : y ∈ Φ
-    · exact hl (Finset.mem_image.mpr ⟨y, hΦ, hy⟩)
-    · exact hFy (G.property.1 κ y hΦ)
-  choose G' hG' hlaw using hS
-  exact ⟨G', hG', hlaw⟩
+  refine ⟨fun κ => convG (lv.slice κ) σ path (G.val κ), fun κ l hl =>
+    convG_eq_zero_of_image (lv.slice κ) σ path (G.property.1 κ) hl, fun κ => ?_⟩
+  exact (bornLaw_conv (lv.slice κ) σ path hs o₀ hWF hocc (G.val κ)).symm.trans
+    (bornLaw_of_eq (slice_convLevel lv σ path κ) (G.val κ) (G.val κ) HEq.rfl)
 
 /-- **The conversion of a level as a location refinement** of the record-dependent noisy
 circuits: the parent of a location is the location whose block it belongs to. -/

@@ -128,10 +128,6 @@ theorem form_liftD (v : Symp (ι ⊕ Fin 2) F2) (P : Pauli ι) :
 omit [DecidableEq ι] in
 theorem emb_x_inr_zero (F : FFrame ι) : Symp.x (emb F) (Sum.inr 0) = F.xa := rfl
 omit [DecidableEq ι] in
-theorem emb_z_inr_zero (F : FFrame ι) : Symp.z (emb F) (Sum.inr 0) = F.za := rfl
-omit [DecidableEq ι] in
-theorem emb_x_inr_one (F : FFrame ι) : Symp.x (emb F) (Sum.inr 1) = F.xf := rfl
-omit [DecidableEq ι] in
 theorem emb_z_inr_one (F : FFrame ι) : Symp.z (emb F) (Sum.inr 1) = F.zf := rfl
 
 omit [DecidableEq ι] in
@@ -186,12 +182,6 @@ theorem gateMat_pushes (g : FGate w) : Pushes (H.gateMat g) (H.gateH g) := by
       (Pauli.isHermitian_herm (xF : Symp (ι ⊕ Fin 2) F2))
       (by rw [Pauli.toSymp_herm, Pauli.toSymp_herm]; exact form_zA_xF)
     rwa [Pauli.toSymp_herm, Pauli.toSymp_herm] at this
-
-theorem gateOp_eq (k : Fin w) :
-    H.C.gateOp k = Symp.mk (Pi.single (H.C.pos k) (Symp.x H.C.ctrl k))
-      (Pi.single (H.C.pos k) (Symp.z H.C.ctrl k)) := by
-  rw [← push_single1, LocationFlagCircuit.gateOp, mask, single1, ← Pi.single_mul_left,
-    ← Pi.single_mul_left, one_mul, one_mul]
 
 /-- **The gates act on the register frame as in the frame model.** -/
 theorem emb_act (g : FGate w) (F : FFrame ι) :
@@ -719,7 +709,7 @@ theorem emb_faultFrame_locFault (L : FLoc w) {P : Pauli (ι ⊕ Fin 2)}
 /-- The bilinear readout `M ↦ (⟨o|_X ⊗ ⟨r|_Z) M (· ⊗ |+⟩ ⊗ |0⟩)`. -/
 noncomputable def readout (o r : F2) :
     Matrix (ι ⊕ Fin 2 → F2) (ι ⊕ Fin 2 → F2) ℂ →ₗ[ℂ] Matrix (ι → F2) (ι → F2) ℂ where
-  toFun M := read o r * M * embed2 inState
+  toFun M := read o r * M * attach (Equiv.refl _) inState
   map_add' M M' := by rw [Matrix.mul_add, Matrix.add_mul]
   map_smul' c M := by rw [Matrix.mul_smul, Matrix.smul_mul, RingHom.id_apply]
 
@@ -737,7 +727,8 @@ noncomputable def flagMeasCircuit (hS : ScheduleOK w) (o r : F2) :
 theorem flagMeasCircuit_pauliBranch (hS : ScheduleOK w) (o r : F2)
     (P : FLoc w → Pauli (ι ⊕ Fin 2)) :
     (H.flagMeasCircuit hS o r).pauliBranch P =
-      read o r * H.opProd (fun L => Pauli.toMatrix (P L)) (FLoc.events w) * embed2 inState :=
+      read o r * H.opProd (fun L => Pauli.toMatrix (P L)) (FLoc.events w) *
+        attach (Equiv.refl _) inState :=
   rfl
 
 end FlagHCircuit
@@ -795,12 +786,12 @@ theorem flagMeas_chain (hS : ScheduleOK w) (o r : F2) {Φ : Finset (FLoc w)}
   refine ⟨c₀ * c₁ * (Pauli.phaseChar Q.phase * sgn (o * Q.x (Sum.inr 0)) *
     sgn (Q.z (Sum.inr 1) * (r + Q.x (Sum.inr 1)))) * (2 * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹),
     fun χ hχ => ?_⟩
-  have hin : embed2 inState *ᵥ frameState e χ =
+  have hin : attach (Equiv.refl _) inState *ᵥ frameState e χ =
       c₀ • (sympMat (emb (LocationFlagCircuit.input e)) *ᵥ tens χ inState) := by
     have h := toMatrix_glueP_mulVec_tensor (Equiv.refl (ι ⊕ Fin 2)) (GenPauli.ofSymp e : Pauli ι)
       (P₂ := (1 : Pauli (Fin 2))) rfl χ inState
     rw [map_one, Matrix.one_mulVec] at h
-    rw [embed2_mulVec, frameState, h]
+    rw [attach_mulVec, frameState, h]
     change Pauli.toMatrix (liftD (GenPauli.ofSymp e : Pauli ι)) *ᵥ _ = _
     rw [hc₀, Matrix.smul_mulVec, toSymp_liftD_ofSymp]
   have hpull : pullP0 Sum.inl Q = GenPauli.ofSymp Vf.data := by

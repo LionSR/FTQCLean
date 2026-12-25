@@ -167,10 +167,6 @@ theorem exists_word_of_mem_closure {S : Set SU[n]} (hS : IsInvClosed S) {g : SU[
     obtain ⟨l, hl, rfl⟩ := ihx
     exact ⟨SolovayKitaev.wordInv l, hl.wordInv hS, prod_wordInv l⟩
 
-theorem prod_mem_closure_of_isWord {S : Set SU[n]} {l : List SU[n]} (h : IsWord S l) :
-    l.prod ∈ Subgroup.closure S :=
-  list_prod_mem fun g hg => Subgroup.subset_closure (h g hg)
-
 /-- An `(L, ε)`-net of words: every `U ∈ SU(n)` is approximated within `ε` (in the `L²`
 operator norm) by the product of a word over `S` of length at most `L`. -/
 def IsNet (S : Set SU[n]) (L : ℕ) (ε : ℝ) : Prop :=
@@ -469,6 +465,104 @@ theorem IsNet.sk_iterate {S : Set SU[n]} (hS : IsInvClosed S) {C r : ℝ} (hC : 
 
 end Algorithm
 
+/-! ### Choosing the recursion depth -/
+
+section Depth
+
+/-- `b^m = ((3/2)^m)^{log b / log (3/2)}` for `b > 0`. -/
+theorem pow_eq_rpow_log_div {b : ℝ} (hb : 0 < b) (m : ℕ) :
+    b ^ m = ((3 / 2 : ℝ) ^ m) ^ (Real.log b / Real.log (3 / 2)) := by
+  have hlog : Real.log (3 / 2) ≠ 0 := (Real.log_pos (by norm_num)).ne'
+  rw [Real.rpow_def_of_pos (by positivity), Real.log_pow,
+    show (m : ℝ) * Real.log (3 / 2) * (Real.log b / Real.log (3 / 2)) = (m : ℝ) * Real.log b by
+      field_simp,
+    ← Real.log_pow, Real.exp_log (by positivity)]
+
+/-- **Choice of the recursion depth.** If `c ≥ 1` and `x₀ = c² ε₀ < 1`, then for every
+`0 < ε ≤ 1` there is a depth `k` with `ε_k = skEps c ε₀ k < ε` and, for every branching factor
+`b ≥ 1`, `b^k ≤ 1 + b (log (1/ε) / log (1/x₀))^{log b / log (3/2)}`. -/
+theorem exists_skDepth {c ε₀ ε : ℝ} (hc : 1 ≤ c) (hε₀ : 0 < ε₀) (hsmall : c ^ 2 * ε₀ < 1)
+    (hε : 0 < ε) (hε1 : ε ≤ 1) :
+    ∃ k : ℕ, skEps c ε₀ k < ε ∧ ∀ b : ℝ, 1 ≤ b →
+      b ^ k ≤ 1 + b * (Real.log (1 / ε) / Real.log (1 / (c ^ 2 * ε₀))) ^
+        (Real.log b / Real.log (3 / 2)) := by
+  have hc2 : 1 ≤ c ^ 2 := by nlinarith
+  set x₀ := c ^ 2 * ε₀
+  have hx₀ : 0 < x₀ := by positivity
+  set a := Real.log (1 / x₀)
+  have ha : 0 < a := Real.log_pos (by rw [lt_one_div (by norm_num) hx₀]; simpa using hsmall)
+  set ℓ := Real.log (1 / ε)
+  have hℓ : 0 ≤ ℓ := Real.log_nonneg (by rw [le_one_div (by norm_num) hε]; simpa using hε1)
+  rcases lt_or_ge ε₀ ε with hlt | hle
+  · refine ⟨0, hlt, fun b hb => ?_⟩
+    have : 0 ≤ b * (ℓ / a) ^ (Real.log b / Real.log (3 / 2)) :=
+      mul_nonneg (by linarith) (Real.rpow_nonneg (div_nonneg hℓ ha.le) _)
+    rw [pow_zero]
+    linarith
+  · set y := c ^ 2 * ε
+    have hy : 0 < y := by positivity
+    have hyx : y ≤ x₀ := mul_le_mul_of_nonneg_left hle (by positivity)
+    set R := Real.log (1 / y) / a
+    have hR1 : 1 ≤ R := by
+      rw [le_div_iff₀ ha, one_mul]
+      exact Real.log_le_log (by positivity) (one_div_le_one_div_of_le hy hyx)
+    have hRℓ : R ≤ ℓ / a := by
+      apply div_le_div_of_nonneg_right _ ha.le
+      apply Real.log_le_log (by positivity)
+      apply one_div_le_one_div_of_le hε
+      nlinarith
+    have hex : ∃ k : ℕ, R < (3 / 2 : ℝ) ^ k := pow_unbounded_of_one_lt R (by norm_num)
+    classical
+    set k := Nat.find hex
+    have hk : R < (3 / 2 : ℝ) ^ k := Nat.find_spec hex
+    have hk0 : k ≠ 0 := by
+      intro h0
+      rw [h0, pow_zero] at hk
+      linarith
+    obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero hk0
+    have hmR : (3 / 2 : ℝ) ^ m ≤ R := by
+      have := Nat.find_min hex (show m < k by omega)
+      exact not_lt.mp this
+    refine ⟨k, ?_, fun b hb => ?_⟩
+    · have hcf := skEps_closed_form (by linarith : (0 : ℝ) ≤ c) hε₀.le k
+      have hlt : x₀ ^ ((3 / 2 : ℝ) ^ k) < y := by
+        rw [Real.rpow_def_of_pos hx₀, ← Real.exp_log hy]
+        apply Real.exp_lt_exp.mpr
+        have hlogx : Real.log x₀ = -a := by simp [a, Real.log_inv]
+        have hlogy : Real.log y = -(R * a) := by
+          simp [R, div_mul_cancel₀ _ ha.ne', Real.log_inv]
+        rw [hlogx, hlogy]
+        nlinarith
+      have hc2pos : 0 < c ^ 2 := by positivity
+      have : c ^ 2 * skEps c ε₀ k < c ^ 2 * ε := by rw [hcf]; exact hlt
+      exact lt_of_mul_lt_mul_left this hc2pos.le
+    · have hbm : b ^ m ≤ (ℓ / a) ^ (Real.log b / Real.log (3 / 2)) := by
+        rw [pow_eq_rpow_log_div (by linarith) m]
+        exact Real.rpow_le_rpow (by positivity) (hmR.trans hRℓ)
+          (div_nonneg (Real.log_nonneg hb) (Real.log_pos (by norm_num)).le)
+      rw [hm, pow_succ]
+      have : 0 ≤ (ℓ / a) ^ (Real.log b / Real.log (3 / 2)) :=
+        Real.rpow_nonneg (div_nonneg hℓ ha.le) _
+      nlinarith
+
+/-- `1 + b (ℓ / a)^κ ≤ (1 / (log 2)^κ + b / a^κ) ℓ^κ` whenever `ℓ ≥ log 2`. -/
+theorem one_add_mul_div_rpow_le {a b ℓ κ : ℝ} (ha : 0 < a) (hb : 0 ≤ b) (hκ : 0 ≤ κ)
+    (hℓ2 : Real.log 2 ≤ ℓ) :
+    1 + b * (ℓ / a) ^ κ ≤ (1 / Real.log 2 ^ κ + b / a ^ κ) * ℓ ^ κ := by
+  have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  have hℓ : 0 < ℓ := hlog2.trans_le hℓ2
+  have h1 : 1 ≤ ℓ ^ κ / Real.log 2 ^ κ := by
+    rw [← Real.div_rpow hℓ.le hlog2.le]
+    exact Real.one_le_rpow ((one_le_div hlog2).mpr hℓ2) hκ
+  have h2 : (ℓ / a) ^ κ = ℓ ^ κ / a ^ κ := Real.div_rpow hℓ.le ha.le _
+  have hpow : 0 < a ^ κ := Real.rpow_pos_of_pos ha _
+  have hpow2 : 0 < Real.log 2 ^ κ := Real.rpow_pos_of_pos hlog2 _
+  rw [h2]
+  calc 1 + b * (ℓ ^ κ / a ^ κ) ≤ ℓ ^ κ / Real.log 2 ^ κ + b * (ℓ ^ κ / a ^ κ) := by linarith
+    _ = (1 / Real.log 2 ^ κ + b / a ^ κ) * ℓ ^ κ := by field_simp
+
+end Depth
+
 /-! ### Polylogarithmic word length -/
 
 section Complexity
@@ -485,15 +579,6 @@ noncomputable def skExponent : ℝ :=
 theorem skExponent_pos : 0 < skExponent :=
   div_pos (Real.log_pos (by norm_num)) (Real.log_pos (by norm_num))
 
-/-- `5^m = ((3/2)^m)^κ`. -/
-theorem five_pow_eq_rpow_skExponent (m : ℕ) :
-    (5 : ℝ) ^ m = ((3 / 2 : ℝ) ^ m) ^ skExponent := by
-  have hlog : Real.log (3 / 2) ≠ 0 := (Real.log_pos (by norm_num)).ne'
-  rw [Real.rpow_def_of_pos (by positivity), Real.log_pow, skExponent,
-    show (m : ℝ) * Real.log (3 / 2) * (Real.log 5 / Real.log (3 / 2)) = (m : ℝ) * Real.log 5 by
-      field_simp,
-    ← Real.log_pow, Real.exp_log (by positivity)]
-
 /-- **The Solovay–Kitaev theorem with explicit polylogarithmic length** (Gottesman,
 Theorem 15.1; Dawson–Nielsen, Section 3). Let `S ⊆ SU(n)` be an inverse-closed gate set
 admitting an `(L₀, ε₀)`-net of words, and suppose `SU(n)` has balanced commutators with
@@ -508,72 +593,12 @@ theorem IsNet.solovayKitaev {S : Set SU[n]} (hS : IsInvClosed S) {C r : ℝ} (hC
     ∃ l : List SU[n], IsWord S l ∧ ‖((l.prod : SU[n]) : Matrix n n ℂ) - U‖ < ε ∧
       (l.length : ℝ) ≤ L₀ * (1 + 5 * (Real.log (1 / ε) /
         Real.log (1 / (skConst C ^ 2 * ε₀))) ^ skExponent) := by
-  set c := skConst C
-  have hc1 : 1 ≤ c := one_le_skConst hC
-  have hc2 : 1 ≤ c ^ 2 := one_le_pow₀ hc1
-  set x₀ := c ^ 2 * ε₀
-  have hx₀ : 0 < x₀ := by positivity
-  set a := Real.log (1 / x₀)
-  have ha : 0 < a := Real.log_pos (by rw [lt_one_div (by norm_num) hx₀]; simpa using hsmall)
-  set ℓ := Real.log (1 / ε)
-  have hℓ : 0 ≤ ℓ := Real.log_nonneg (by rw [le_one_div (by norm_num) hε]; simpa using hε1)
-  have hbound_nonneg : 0 ≤ (ℓ / a) ^ skExponent := Real.rpow_nonneg (div_nonneg hℓ ha.le) _
-  have hL₀ : (L₀ : ℝ) ≤ L₀ * (1 + 5 * (ℓ / a) ^ skExponent) := by
-    linarith [mul_nonneg (Nat.cast_nonneg L₀ : (0 : ℝ) ≤ L₀) hbound_nonneg]
-  rcases lt_or_ge ε₀ ε with hlt | hle
-  · -- the initial net is already accurate enough
-    obtain ⟨l, hl, hlen, hdist⟩ := hnet U
-    exact ⟨l, hl, hdist.trans_lt hlt, le_trans (by exact_mod_cast hlen) hL₀⟩
-  · set y := c ^ 2 * ε
-    have hy : 0 < y := by positivity
-    have hyx : y ≤ x₀ := mul_le_mul_of_nonneg_left hle (by positivity)
-    set R := Real.log (1 / y) / a
-    have hR1 : 1 ≤ R := by
-      rw [le_div_iff₀ ha, one_mul]
-      exact Real.log_le_log (by positivity) (one_div_le_one_div_of_le hy hyx)
-    have hRℓ : R ≤ ℓ / a := by
-      apply div_le_div_of_nonneg_right _ ha.le
-      apply Real.log_le_log (by positivity)
-      exact one_div_le_one_div_of_le hε (le_mul_of_one_le_left hε.le hc2)
-    have hex : ∃ k : ℕ, R < (3 / 2 : ℝ) ^ k := pow_unbounded_of_one_lt R (by norm_num)
-    classical
-    set k := Nat.find hex
-    have hk : R < (3 / 2 : ℝ) ^ k := Nat.find_spec hex
-    have hk0 : k ≠ 0 := by
-      intro h0
-      rw [h0, pow_zero] at hk
-      linarith
-    obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero hk0
-    have hmR : (3 / 2 : ℝ) ^ m ≤ R := by
-      have := Nat.find_min hex (show m < k by omega)
-      exact not_lt.mp this
-    obtain ⟨l, hl, hlen, hdist⟩ :=
-      hnet.sk_iterate hS hC hdec hε₀.le hε₀r hsmall.le k U
-    refine ⟨l, hl, ?_, ?_⟩
-    · -- accuracy: `c² ε_k = x₀^{(3/2)^k} < y = c² ε`
-      refine hdist.trans_lt ?_
-      have hcf := skEps_closed_form (by linarith : (0 : ℝ) ≤ c) hε₀.le k
-      have hlt : x₀ ^ ((3 / 2 : ℝ) ^ k) < y := by
-        rw [Real.rpow_def_of_pos hx₀, ← Real.exp_log hy]
-        apply Real.exp_lt_exp.mpr
-        have hlogx : Real.log x₀ = -a := by simp [a, Real.log_inv]
-        have hlogy : Real.log y = -(R * a) := by
-          simp [R, div_mul_cancel₀ _ ha.ne', Real.log_inv]
-        rw [hlogx, hlogy]
-        linarith [mul_lt_mul_of_pos_right hk ha]
-      have hc2pos : 0 < c ^ 2 := by positivity
-      have : c ^ 2 * skEps c ε₀ k < c ^ 2 * ε := by rw [hcf]; exact hlt
-      exact lt_of_mul_lt_mul_left this hc2pos.le
-    · -- length: `5^k L₀ = 5 · 5^m L₀ ≤ 5 L₀ (ℓ/a)^κ`
-      have h5m : (5 : ℝ) ^ m ≤ (ℓ / a) ^ skExponent := by
-        rw [five_pow_eq_rpow_skExponent]
-        exact Real.rpow_le_rpow (by positivity) (hmR.trans hRℓ) skExponent_pos.le
-      have hlen' : (l.length : ℝ) ≤ 5 ^ k * L₀ := by exact_mod_cast hlen
-      rw [hm, pow_succ] at hlen'
-      have hL0 : (0 : ℝ) ≤ L₀ := Nat.cast_nonneg L₀
-      calc (l.length : ℝ) ≤ 5 ^ m * 5 * L₀ := hlen'
-        _ ≤ (ℓ / a) ^ skExponent * 5 * L₀ := by gcongr
-        _ ≤ L₀ * (1 + 5 * (ℓ / a) ^ skExponent) := by linarith
+  obtain ⟨k, hkε, hkb⟩ := exists_skDepth (one_le_skConst hC) hε₀ hsmall hε hε1
+  obtain ⟨l, hl, hlen, hdist⟩ := hnet.sk_iterate hS hC hdec hε₀.le hε₀r hsmall.le k U
+  refine ⟨l, hl, hdist.trans_lt hkε, ?_⟩
+  have hlen' : (l.length : ℝ) ≤ 5 ^ k * L₀ := by exact_mod_cast hlen
+  rw [mul_comm] at hlen'
+  exact hlen'.trans (mul_le_mul_of_nonneg_left (hkb 5 (by norm_num)) (Nat.cast_nonneg L₀))
 
 /-- **Solovay–Kitaev, `O(log^κ (1/ε))` form**: under the hypotheses of
 `IsNet.solovayKitaev` there is a constant `K` such that every `U ∈ SU(n)` is `ε`-approximated,
@@ -588,33 +613,15 @@ theorem IsNet.solovayKitaev_polylog {S : Set SU[n]} (hS : IsInvClosed S) {C r : 
   have hx₀ : 0 < skConst C ^ 2 * ε₀ := by
     have := one_le_skConst hC; positivity
   have ha : 0 < a := Real.log_pos (by rw [lt_one_div (by norm_num) hx₀]; simpa using hsmall)
-  have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
   refine ⟨L₀ * (1 / Real.log 2 ^ skExponent + 5 / a ^ skExponent), ?_⟩
   intro U ε hε hε2
   obtain ⟨l, hl, hdist, hlen⟩ := hnet.solovayKitaev hS hC hdec hε₀ hε₀r hsmall U hε (by linarith)
   refine ⟨l, hl, hdist, hlen.trans ?_⟩
-  set ℓ := Real.log (1 / ε)
-  have hℓ2 : Real.log 2 ≤ ℓ :=
+  have hℓ2 : Real.log 2 ≤ Real.log (1 / ε) :=
     Real.log_le_log (by norm_num) (by rw [le_one_div (by norm_num) hε]; linarith)
-  have hℓ : 0 < ℓ := hlog2.trans_le hℓ2
-  have hκ := skExponent_pos
-  have h1 : 1 ≤ ℓ ^ skExponent / Real.log 2 ^ skExponent := by
-    rw [← Real.div_rpow hℓ.le hlog2.le]
-    exact Real.one_le_rpow ((one_le_div hlog2).mpr hℓ2) hκ.le
-  have h2 : (ℓ / a) ^ skExponent = ℓ ^ skExponent / a ^ skExponent :=
-    Real.div_rpow hℓ.le ha.le _
-  have hL0 : (0 : ℝ) ≤ L₀ := Nat.cast_nonneg L₀
-  rw [h2]
-  have hpow : 0 < a ^ skExponent := Real.rpow_pos_of_pos ha _
-  have hpow2 : 0 < Real.log 2 ^ skExponent := Real.rpow_pos_of_pos hlog2 _
-  have e1 : (1 / Real.log 2 ^ skExponent + 5 / a ^ skExponent) * ℓ ^ skExponent =
-      ℓ ^ skExponent / Real.log 2 ^ skExponent + 5 * (ℓ ^ skExponent / a ^ skExponent) := by
-    field_simp
-  calc (L₀ : ℝ) * (1 + 5 * (ℓ ^ skExponent / a ^ skExponent))
-      ≤ L₀ * (ℓ ^ skExponent / Real.log 2 ^ skExponent +
-          5 * (ℓ ^ skExponent / a ^ skExponent)) := by gcongr
-    _ = L₀ * (1 / Real.log 2 ^ skExponent + 5 / a ^ skExponent) * ℓ ^ skExponent := by
-        rw [mul_assoc, e1]
+  rw [mul_assoc]
+  exact mul_le_mul_of_nonneg_left
+    (one_add_mul_div_rpow_le ha (by norm_num) skExponent_pos.le hℓ2) (Nat.cast_nonneg L₀)
 
 end Complexity
 
@@ -771,7 +778,7 @@ theorem solovayKitaev_cliffordT_unitary :
         (l.length : ℝ) ≤ K * Real.log (1 / ε) ^ skExponent := by
   obtain ⟨K, hK⟩ := solovayKitaev_cliffordT
   refine ⟨K, fun U ε hε hε2 => ?_⟩
-  obtain ⟨μ, hμn, hμU⟩ := exists_phase_mem_specialUnitaryGroup U
+  obtain ⟨μ, hμn, hμU⟩ := Matrix.exists_phase_mem_specialUnitaryGroup U
   obtain ⟨l, hl, hdist, hlen⟩ := hK ⟨_, hμU⟩ ε hε hε2
   have hμ0 : μ ≠ 0 := fun h => by simp [h] at hμn
   refine ⟨μ, l, hμn, hl, ?_, hlen⟩

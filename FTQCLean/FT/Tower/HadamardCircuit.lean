@@ -11,10 +11,10 @@ import FTQCLean.FT.Tower.QuantumTower
 The CSS circuits of `FTQCLean.FT.Tower.PauliCircuit` (preparations, `CNOT`, waits, `Z` and `X`
 measurements) are given a two-bit sampling semantics, which is the Born rule
 (`FTQCLean.FT.Tower.BornBridge`) but which does not extend to the Hadamard gate
-(`FTQCLean.FT.Tower.HadamardNoGo`). This file sets up circuits with Hadamard gates and their
-Born-rule semantics, and proves the two facts about it on which the threshold theorem of
-`FTQCLean.FT.Tower.HadamardThreshold` rests, by a signed Heisenberg-picture calculus instead of a
-sampling model.
+(`FTQCLean.FT.Tower.HadamardNoGo`). This file sets up circuits with Hadamard gates and the signed
+Heisenberg-picture calculus that replaces the sampling model. The Born rule itself is stated and
+used for all Clifford circuits, in `FTQCLean.FT.Tower.PhaseCircuit`; circuits with Hadamard gates
+are those without phase gates.
 
 ## The circuit class
 
@@ -22,10 +22,8 @@ A circuit (`HTower.Circuit`) is a CSS circuit of `FTQCLean.FT.Tower.PauliCircuit
 wait locations are flagged (`Circuit.had`) as Hadamard gates. The quantum circuit has the Kraus
 operators of `FTQCLean.FT.Tower.BornBridge` (`CSSTower.kraus`) at the unflagged locations, and
 `P_f H_q` (outcome `0`) and `0` (outcome `1`) at a flagged wait on `q` (`HTower.hkraus`), where
-`P_f` is the Pauli fault. The Born probability of a branch is `‖K_m |0…0⟩‖²`
-(`HTower.Circuit.branchProb`), the record of a branch is that of `CSSTower.qrec`, and
-`HTower.Circuit.recDist F r` is the Born probability of the record `r` with the Pauli faults `F`.
-The Born-rule outcome distribution is `HTower.Circuit.bornLaw`.
+`P_f` is the Pauli fault. The record of a branch is that of `CSSTower.qrec`
+(`HTower.Circuit.qrecord`).
 
 ## The Heisenberg calculus
 
@@ -39,21 +37,13 @@ product. The program acts by `HTower.hback` (from the last location to the first
 
 ## Main statements
 
-* `HTower.Circuit.fourier_recDist` (**the Born rule in the Heisenberg picture**): the Fourier
-  transform of the record distribution at a character `a` is `⟨0…0| W |0…0⟩`, where `W` is the
-  Heisenberg evolution `hback` of the identity with the character `a`.
 * `HTower.eq_of_fhat_eq` (Fourier inversion): a function of the records is determined by its
   Fourier transform.
-* `HTower.Circuit.recDist_shift` (**the frame lemma**): the record distribution with Pauli faults
-  `F` is the ideal record distribution shifted by the record `frec F` of the Pauli frame of the
-  faults (`HTower.frun`, the two pictures of `FTQCLean.FT.Tower.PauliCircuit` with the tape `0`, a
-  Hadamard exchanging them). It is proved in the Heisenberg picture by the adjointness of the
-  forward frame propagation and the backward evolution (`HTower.frame_local`).
-* `HTower.Circuit.recDist_gauge`: faults that act trivially (`X` after a `|+⟩` preparation or an
-  `X` measurement, `Z` after a `|0⟩` preparation or a `Z` measurement) change no probability.
-* `HTower.Circuit.recDist_fixC`: turning the waits on unprepared qubits into preparations
-  changes no probability.
-* `HTower.Circuit.isProbDist_bornLaw`, `HTower.hnoisy`: the noisy circuit.
+* `HTower.frame_local`: at one location, the forward propagation of the Pauli frame
+  (`HTower.frun`, the two pictures of `FTQCLean.FT.Tower.PauliCircuit` with the tape `0`, a
+  Hadamard gate exchanging them) and the backward evolution are adjoint.
+* `HTower.hstep_gauge`: faults that act trivially (`X` after a `|+⟩` preparation or an `X`
+  measurement, `Z` after a `|0⟩` preparation or a `Z` measurement) change no backward evolution.
 
 ## Restrictions
 
@@ -483,18 +473,6 @@ theorem hkraus_heis (β h c : Bool) (op : Op Q) (f : Fault) (w : HV Q) :
     _ = _ := baseH_heis β h c op _
     _ = hmatO (hstep β h c op f (s, u, v)) := by simp only [hstep, fsgn, add_assoc]
 
-theorem hkraus_heisO (β h c : Bool) (op : Op Q) (f : Fault) (W : HW Q) :
-    ∑ m : Bool, (((if c && isMeas op && (m + flipOf β f) then -1 else 1 : ℝ)) : ℂ) •
-      ((hkraus β h op f m)ᴴ * hmatO W * hkraus β h op f m) = hmatO (W.bind (hstep β h c op f)) := by
-  cases W with
-  | none => simp [hmatO]
-  | some w =>
-    rw [Option.bind_some, ← hkraus_heis β h c op f w]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    congr 1
-    simp only [apply_ite (fun x : ℝ => (x : ℂ)), Complex.ofReal_neg, Complex.ofReal_one]
-    cases op <;> simp [isMeas, measFlip]
-
 end Kraus
 
 /-! ### The Born rule in the Heisenberg picture -/
@@ -526,22 +504,7 @@ theorem hback_none (β had a : L → Bool) (F : L → Fault) (P : List (L × Op 
   | nil => rfl
   | cons x P ih => rw [hback_cons, ih]; rfl
 
-/-- The Kraus operator of the branch `m` of a program with Hadamard gates. -/
-noncomputable def hkprod (β had : L → Bool) (F : L → Fault) (P : List (L × Op Q))
-    (m : L → Bool) : Matrix (Q → F2) (Q → F2) ℂ :=
-  P.foldl (fun M x => hkraus (β x.1) (had x.1) x.2 (F x.1) (m x.1) * M) 1
-
-theorem hkprod_snoc (β had : L → Bool) (F : L → Fault) (P : List (L × Op Q)) (x : L × Op Q)
-    (m : L → Bool) : hkprod β had F (P ++ [x]) m =
-      hkraus (β x.1) (had x.1) x.2 (F x.1) (m x.1) * hkprod β had F P m := by
-  simp [hkprod, List.foldl_append]
-
 variable [DecidableEq L]
-
-theorem hkprod_update (β had : L → Bool) (F : L → Fault) {P : List (L × Op Q)} {l : L}
-    (hl : l ∉ P.map Prod.fst) (m : L → Bool) (c : Bool) :
-    hkprod β had F P (Function.update m l c) = hkprod β had F P m :=
-  foldl_congr_mem (fun x hx _ => by rw [Function.update_of_ne (ne_of_not_mem_fst hl hx)]) 1
 
 omit [Fintype Q] [DecidableEq Q] in
 theorem qrec_notMem (β : L → Bool) (F : L → Fault) {P : List (L × Op Q)} {l : L}
@@ -586,51 +549,6 @@ theorem chiR_qupd (β : L → Bool) (F : L → Fault) {P : List (L × Op Q)} {l 
   cases op with
   | meas q => simp only [qupd, isMeas, Bool.and_true]; exact chiR_update (qrec_notMem β F hl m) c
   | _ => simp [qupd, isMeas]
-
-/-- **The Heisenberg identity along a program**: summed over the branches with the weight of
-the character `a` of their records, the Kraus evolution `K_mᴴ W K_m` of a signed Pauli operator
-is its Heisenberg evolution `hback` (up to the count of the labels outside the program). -/
-theorem heis_prog (β had a : L → Bool) (F : L → Fault) (P : List (L × Op Q))
-    (hP : (P.map Prod.fst).Nodup) (W : HW Q) :
-    (2 : ℂ) ^ P.length • ∑ m, (chiR a (qrec β F P m) : ℂ) •
-        ((hkprod β had F P m)ᴴ * hmatO W * hkprod β had F P m) =
-      (2 : ℂ) ^ Fintype.card L • hmatO (hback β had a F P W) := by
-  induction P using List.reverseRecOn generalizing W with
-  | nil =>
-    simp only [List.length_nil, pow_zero, one_smul, hkprod, List.foldl_nil, conjTranspose_one,
-      Matrix.one_mul, Matrix.mul_one, hback_nil]
-    have h0 : ∀ m : L → Bool, qrec β F ([] : List (L × Op Q)) m = 0 := fun m => rfl
-    simp only [h0, chiR_zero, Complex.ofReal_one, one_smul, Finset.sum_const, Finset.card_univ,
-      Fintype.card_fun, Fintype.card_bool]
-    rw [← Nat.cast_smul_eq_nsmul ℂ]
-    push_cast
-    rfl
-  | append_singleton P x ih =>
-    obtain ⟨l, op⟩ := x
-    rw [List.map_append, List.nodup_append] at hP
-    have hl : l ∉ P.map Prod.fst := fun h => hP.2.2 l h l List.mem_cons_self rfl
-    have ih := ih hP.1
-    rw [hback_append]
-    refine (smul_right_injective _ (two_ne_zero : (2 : ℂ) ≠ 0)) ?_
-    simp only
-    rw [← ih (hback β had a F [(l, op)] W)]
-    rw [List.length_append, List.length_singleton, pow_succ, mul_comm, mul_smul, smul_comm]
-    congr 1
-    simp only [qrec_snoc, hkprod_snoc, chiR_qupd β F hl]
-    rw [smul_comm (2 : ℂ), sum_flip l (fun m b => (((if a l && isMeas op &&
-        (b + flipOf (β l) (F l)) then -1 else 1 : ℝ) * chiR a (qrec β F P m) : ℝ) : ℂ) •
-          ((hkraus (β l) (had l) op (F l) b * hkprod β had F P m)ᴴ * hmatO W *
-            (hkraus (β l) (had l) op (F l) b * hkprod β had F P m)))
-      (fun m c b => by simp only [qrec_update β F hl, hkprod_update β had F hl])]
-    congr 1
-    refine Finset.sum_congr rfl fun m _ => ?_
-    simp only [heis_mul, Complex.ofReal_mul, mul_comm _ ((chiR a (qrec β F P m) : ℝ) : ℂ),
-      mul_smul, ← Finset.smul_sum]
-    congr 1
-    rw [show hback β had a F [(l, op)] W = W.bind (hstep (β l) (had l) (a l) op (F l)) from rfl,
-      ← hkraus_heisO, Finset.mul_sum, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun b _ => ?_
-    rw [Matrix.mul_smul, Matrix.smul_mul]
 
 end Global
 
@@ -691,30 +609,31 @@ theorem sum_chiR (r : L → Bool) :
     refine Finset.prod_eq_zero (mem_univ l) ?_
     simp [hl]
 
+/-- **Fourier inversion** for functions of the records. -/
+theorem sum_chiR_mul_fhat (μ : (L → Bool) → ℝ) (r : L → Bool) :
+    ∑ a, chiR a r * fhat μ a = (2 : ℝ) ^ Fintype.card L * μ r := by
+  simp only [fhat, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  have e : ∀ r', ∑ a, chiR a r * (μ r' * chiR a r') = μ r' * ∑ a, chiR a (r + r') := by
+    intro r'
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rw [chiR_add]
+    ring
+  simp only [e, sum_chiR]
+  rw [Finset.sum_eq_single r]
+  · simp only [bvec_add_self, ↓reduceIte]
+    ring
+  · intro r' _ hr'
+    have : ¬ r + r' = 0 := fun he => hr' (bvec_eq_of_add_eq_zero he).symm
+    simp [this]
+  · simp
+
 /-- **Fourier inversion**: a function of the records is determined by its Fourier transform. -/
 theorem eq_of_fhat_eq {μ ν : (L → Bool) → ℝ} (h : ∀ a, fhat μ a = fhat ν a) : μ = ν := by
-  have key : ∀ (μ : (L → Bool) → ℝ) (r : L → Bool),
-      ∑ a, chiR a r * fhat μ a = (2 : ℝ) ^ Fintype.card L * μ r := by
-    intro μ r
-    simp only [fhat, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    have e : ∀ r', ∑ a, chiR a r * (μ r' * chiR a r') = μ r' * ∑ a, chiR a (r + r') := by
-      intro r'
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun a _ => ?_
-      rw [chiR_add]
-      ring
-    simp only [e, sum_chiR]
-    rw [Finset.sum_eq_single r]
-    · simp only [bvec_add_self, ↓reduceIte]
-      ring
-    · intro r' _ hr'
-      have : ¬ r + r' = 0 := fun he => hr' (bvec_eq_of_add_eq_zero he).symm
-      simp [this]
-    · simp
   funext r
-  have h1 := key μ r
-  have h2 := key ν r
+  have h1 := sum_chiR_mul_fhat μ r
+  have h2 := sum_chiR_mul_fhat ν r
   simp only [h] at h1
   have hpos : (2 : ℝ) ^ Fintype.card L ≠ 0 := pow_ne_zero _ two_ne_zero
   exact mul_left_cancel₀ hpos (h1.symm.trans h2)
@@ -734,90 +653,19 @@ theorem fhat_shift (μ : (L → Bool) → ℝ) (d a : L → Bool) :
 
 end Fourier
 
-/-! ### The Born rule of a circuit -/
+/-! ### The record of a branch -/
 
 namespace Circuit
 
 variable {Out : Type} (C : Circuit Out)
 
-/-- **The Kraus operator of the branch `m`** of the quantum circuit with the Pauli faults `F`. -/
-noncomputable def krausOf (F : C.L → Fault) (m : C.L → Bool) : Matrix (C.Q → F2) (C.Q → F2) ℂ :=
-  hkprod C.basis C.had F C.prog m
-
 /-- The record of the branch `m`: the outcomes of the measurements plus their record flips. -/
 def qrecord (F : C.L → Fault) (m : C.L → Bool) : C.L → Bool :=
   qrec C.basis F C.prog m
 
-/-- **The Born probability of the branch `m`** on `|0…0⟩`: `‖K_m |0…0⟩‖²`. -/
-noncomputable def branchProb (F : C.L → Fault) (m : C.L → Bool) : ℝ :=
-  ∑ u, Complex.normSq (C.krausOf F m u 0)
-
-/-- **The Born probability of the record `r`** with the Pauli faults `F`. -/
-noncomputable def recDist (F : C.L → Fault) (r : C.L → Bool) : ℝ :=
-  ∑ m, if C.qrecord F m = r then C.branchProb F m else 0
-
-/-- **The Born-rule outcome distribution** of the quantum circuit with the Pauli faults `F`. -/
-noncomputable def bornLaw [DecidableEq Out] (F : C.L → Fault) (x : Out) : ℝ :=
-  ∑ r, if C.readout r = x then C.recDist F r else 0
-
-/-- The Heisenberg evolution of the identity through the circuit, with the character `a`. -/
-def heis (F : C.L → Fault) (a : C.L → Bool) : HW C.Q :=
-  hback C.basis C.had a F C.prog (some (false, 0, 0))
-
-theorem branchProb_nonneg (F : C.L → Fault) (m : C.L → Bool) : 0 ≤ C.branchProb F m :=
-  Finset.sum_nonneg fun _ _ => Complex.normSq_nonneg _
-
-theorem recDist_nonneg (F : C.L → Fault) (r : C.L → Bool) : 0 ≤ C.recDist F r :=
-  Finset.sum_nonneg fun m _ => by split_ifs <;> simp [C.branchProb_nonneg]
-
-theorem fhat_recDist (F : C.L → Fault) (a : C.L → Bool) :
-    fhat (C.recDist F) a = ∑ m, chiR a (C.qrecord F m) * C.branchProb F m := by
-  simp only [fhat, recDist, Finset.sum_mul]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun m _ => ?_
-  rw [Finset.sum_eq_single (C.qrecord F m)]
-  · simp [mul_comm]
-  · intro r _ hr
-    simp [Ne.symm hr]
-  · simp
-
 theorem pmat_zero : pmat (0 : C.Q → F2) 0 = 1 := by
   rw [pmat]
   exact map_one _
-
-theorem hmatO_apply_zero (W : HW C.Q) :
-    hmatO W 0 0 = match W with
-      | none => 0
-      | some w => if w.2.1 = 0 then sg (bf w.1) else 0 := by
-  rcases W with _ | ⟨s, u, v⟩
-  · simp [hmatO]
-  · simp only [hmatO, hmat, Matrix.smul_apply, pmat_apply, smul_eq_mul, zero_add, dotProduct_zero,
-      sg_zero]
-    by_cases hu : u = 0
-    · subst hu; simp
-    · have h0 : ¬ (0 : C.Q → F2) = toF u := fun h => hu (toF_injective (by rw [← h, toF_zero]))
-      simp [h0, hu]
-
-/-- **The Born rule in the Heisenberg picture**: the Fourier transform of the record
-distribution at the character `a` is the vacuum expectation `⟨0…0| W |0…0⟩` of the Heisenberg
-evolution `W` of the identity with the character `a`. -/
-theorem fourier_recDist (F : C.L → Fault) (a : C.L → Bool) :
-    (fhat (C.recDist F) a : ℂ) = hmatO (C.heis F a) 0 0 := by
-  have h := heis_prog C.basis C.had a F C.prog C.nodup (some (false, 0, 0))
-  rw [C.toCircuit.length_prog] at h
-  have h' := smul_right_injective _ (pow_ne_zero (Fintype.card C.L) (two_ne_zero : (2 : ℂ) ≠ 0)) h
-  have hm : hmatO (some ((false, 0, 0) : HV C.Q)) = 1 := by
-    simp only [hmatO, hmat, bf_false, sg_zero, one_smul, toF_zero]
-    exact C.pmat_zero
-  simp only [hm, Matrix.mul_one] at h'
-  rw [heis, ← h', fhat_recDist, Matrix.sum_apply, Complex.ofReal_sum]
-  refine Finset.sum_congr rfl fun m _ => ?_
-  rw [Matrix.smul_apply, smul_eq_mul, Complex.ofReal_mul, branchProb, Matrix.mul_apply,
-    Complex.ofReal_sum]
-  congr 1
-  refine Finset.sum_congr rfl fun u _ => ?_
-  rw [conjTranspose_apply, Complex.star_def, Complex.normSq_eq_conj_mul_self]
-  rfl
 
 end Circuit
 
@@ -837,16 +685,6 @@ omit [Fintype Q] [DecidableEq Q] in
 omit [Fintype Q] [DecidableEq Q] in
 theorem hshift_zero (W : HW Q) : hshift false W = W := by
   rcases W with _ | ⟨s, u, v⟩ <;> simp [hshift]
-
-omit [Fintype Q] [DecidableEq Q] in
-theorem hshift_hshift (c c' : Bool) (W : HW Q) : hshift c (hshift c' W) = hshift (c' + c) W := by
-  rcases W with _ | ⟨s, u, v⟩ <;> simp [hshift, add_assoc]
-
-theorem hmatO_hshift (c : Bool) (W : HW Q) : hmatO (hshift c W) = sg (bf c) • hmatO W := by
-  rcases W with _ | ⟨s, u, v⟩
-  · simp [hshift, hmatO]
-  · simp only [hshift, Option.map_some, hmatO]
-    exact hmat_sign s c u v
 
 omit [Fintype Q] in
 theorem hbase_shift (β h c : Bool) (op : Op Q) (w : HV Q) (t : Bool) :
@@ -913,12 +751,6 @@ def crec (β : L → Bool) (s : PSt Q L × PSt Q L) : L → Bool :=
 omit [Fintype Q] [DecidableEq Q] [DecidableEq L] in
 theorem crec_mk (β : L → Bool) (x y : Q → Bool) (r₁ r₂ : L → Bool) :
     crec β (⟨x, r₁⟩, ⟨y, r₂⟩) = fun l => if β l then r₂ l else r₁ l := rfl
-
-omit [Fintype Q] in
-theorem frun_snoc (β had : L → Bool) (F : L → Fault) (P : List (L × Op Q)) (x : L × Op Q)
-    (s : PSt Q L × PSt Q L) : frun β had F (P ++ [x]) s =
-      fstep (β x.1) (had x.1) x.1 x.2 (F x.1) (frun β had F P s) := by
-  simp [frun, List.foldl_append]
 
 omit [Fintype Q] [DecidableEq Q] in
 theorem crec_upd1 {β : L → Bool} {l : L} (hb : β l = false) (v₁ v₂ : Q → Bool)
@@ -1013,42 +845,6 @@ theorem frun_r_notMem (β had : L → Bool) (F : L → Fault) {P : List (L × Op
     obtain ⟨h3, h4⟩ := fstep_r_of_ne (β x.1) (had x.1) hl.1 x.2 (F x.1) s
     exact ⟨h1.trans h3, h2.trans h4⟩
 
-/-- **The frame lemma in the Heisenberg picture**: the Heisenberg evolution with the faults `F`
-is the one without faults, with the sign of the record of the Pauli frame of `F` (paired with the
-character) and of the symplectic pairing of the final frame with the operator. -/
-theorem hback_frame (β had a : L → Bool) (F : L → Fault) (P : List (L × Op Q))
-    (hP : (P.map Prod.fst).Nodup) (w : HV Q) :
-    hback β had a F P (some w) = hshift (a ⬝ᵥ crec β (frun β had F P 0) +
-      hpair (frun β had F P 0) w) (hback β had a 0 P (some w)) := by
-  induction P using List.reverseRecOn generalizing w with
-  | nil =>
-    simp only [hback_nil, frun, List.foldl_nil]
-    have h0 : a ⬝ᵥ crec β (0 : PSt Q L × PSt Q L) + hpair (0 : PSt Q L × PSt Q L) w = false := by
-      have e1 : crec β (0 : PSt Q L × PSt Q L) = 0 := by funext l; simp [crec]
-      rw [e1, dotProduct_zero]
-      simp [hpair]
-      rfl
-    rw [h0, hshift_zero]
-  | append_singleton P x ih =>
-    obtain ⟨l, op⟩ := x
-    rw [List.map_append, List.nodup_append] at hP
-    have hl : l ∉ P.map Prod.fst := fun h => hP.2.2 l h l List.mem_cons_self rfl
-    have ih := ih hP.1
-    rw [hback_append, hback_append]
-    simp only [hback_cons, hback_nil, Option.bind_some, Pi.zero_apply, hstep_zero]
-    have hs : hstep (β l) (had l) (a l) op (F l) w =
-        hshift (fsgn (β l) (a l) op (F l) w) (hbase (β l) (had l) (a l) op w) := by
-      rw [hstep, ← hbase_shift]
-    rw [hs]
-    cases hw : hbase (β l) (had l) (a l) op w with
-    | none =>
-      simp only [hshift_none, hback_none]
-    | some w' =>
-      rw [hback_shift, ih, hshift_hshift, frun_snoc]
-      congr 1
-      obtain ⟨r1, r2⟩ := frun_r_notMem β had F hl (0 : PSt Q L × PSt Q L)
-      exact frame_local β (had l) a l op (F l) _ w w' hw r1 r2
-
 end Frame
 
 /-! ### Faults that do nothing, and the identity -/
@@ -1141,33 +937,11 @@ theorem hstep_zero_one (β h : Bool) (op : Op Q) :
 
 end Gauge
 
-/-! ### The frame lemma, the trivial faults and the normalization, for circuits -/
+/-! ### The characters of the records as signs -/
 
 section CircLemmas
 
 variable {Q L : Type} [Fintype Q] [DecidableEq Q] [DecidableEq L]
-
-omit [DecidableEq L] in
-theorem hback_congr (β had a : L → Bool) {F G : L → Fault} {P : List (L × Op Q)}
-    (h : ∀ x ∈ P, ∀ w, hstep (β x.1) (had x.1) (a x.1) x.2 (F x.1) w =
-      hstep (β x.1) (had x.1) (a x.1) x.2 (G x.1) w) (W : HW Q) :
-    hback β had a F P W = hback β had a G P W := by
-  induction P with
-  | nil => rfl
-  | cons x P ih =>
-    rw [hback_cons, hback_cons, ih fun y hy => h y (List.mem_cons_of_mem _ hy)]
-    rcases hback β had a G P W with _ | w
-    · rfl
-    · exact h x List.mem_cons_self w
-
-omit [DecidableEq L] in
-theorem hback_one (β had : L → Bool) (P : List (L × Op Q)) :
-    hback β had (fun _ => false) 0 P (some (false, 0, 0)) = some (false, 0, 0) := by
-  induction P with
-  | nil => rfl
-  | cons x P ih =>
-    rw [hback_cons, ih, Option.bind_some]
-    exact hstep_zero_one _ _ _
 
 omit [Fintype Q] [DecidableEq Q] [DecidableEq L] in
 theorem chiR_eq_sg [Fintype L] (a d : L → Bool) : (chiR a d : ℂ) = sg (bf (a ⬝ᵥ d)) := by
@@ -1182,73 +956,6 @@ theorem chiR_eq_sg [Fintype L] (a d : L → Bool) : (chiR a d : ℂ) = sg (bf (a
     cases a i <;> cases d i <;> simp
 
 end CircLemmas
-
-namespace Circuit
-
-variable {Out : Type} (C : Circuit Out)
-
-/-- **The record of the Pauli frame** of the faults `F` (the outcome flips they cause). -/
-def frec (F : C.L → Fault) : C.L → Bool :=
-  crec C.basis (frun C.basis C.had F C.prog 0)
-
-/-- **The frame lemma**: with the Pauli faults `F`, the record distribution is the ideal one
-shifted by the record of the Pauli frame of `F`. -/
-theorem recDist_shift (F : C.L → Fault) :
-    C.recDist F = fun r => C.recDist 0 (r + C.frec F) := by
-  refine eq_of_fhat_eq fun a => Complex.ofReal_injective ?_
-  rw [fhat_shift, Complex.ofReal_mul, C.fourier_recDist, C.fourier_recDist, heis, heis,
-    hback_frame _ _ _ _ _ C.nodup, hmatO_hshift, chiR_eq_sg]
-  have hp : hpair (frun C.basis C.had F C.prog 0) ((false, 0, 0) : HV C.Q) = false := by
-    simp [hpair]
-    rfl
-  rw [hp, bool_add_false]
-  simp only [Matrix.smul_apply, smul_eq_mul]
-  rfl
-
-/-- **Trivial faults change no probability**: adding to the fault of every location an `X` after a
-`|+⟩` preparation or an `X` measurement, or a `Z` after a `|0⟩` preparation or a `Z`
-measurement, does not change the record distribution. -/
-theorem recDist_gauge (F : C.L → Fault) (x : C.L → Bool) (op : C.L → Op C.Q)
-    (hop : ∀ y ∈ C.prog, op y.1 = y.2) :
-    C.recDist (fun l => F l + gaugeF (C.basis l) (op l) (x l)) = C.recDist F := by
-  refine eq_of_fhat_eq fun a => Complex.ofReal_injective ?_
-  have e : hback C.basis C.had a (fun l => F l + gaugeF (C.basis l) (op l) (x l)) C.prog
-      (some (false, 0, 0)) = hback C.basis C.had a F C.prog (some (false, 0, 0)) :=
-    hback_congr C.basis C.had a (fun y hy w => by
-      rw [hop y hy]
-      exact hstep_gauge _ _ _ _ _ _ _) _
-  rw [C.fourier_recDist, C.fourier_recDist, heis, heis, e]
-
-theorem sum_recDist (F : C.L → Fault) : ∑ r, C.recDist F r = 1 := by
-  have h := C.fourier_recDist F (fun _ => false)
-  have h1 : fhat (C.recDist F) (fun _ => false) = ∑ r, C.recDist F r := by
-    simp [fhat, chiR]
-  rw [h1, heis, hback_frame _ _ _ _ _ C.nodup, hback_one] at h
-  have hz : (fun _ => false : C.L → Bool) ⬝ᵥ crec C.basis (frun C.basis C.had F C.prog 0) +
-      hpair (frun C.basis C.had F C.prog 0) ((false, 0, 0) : HV C.Q) = false := by
-    simp [hpair, dotProduct]
-  rw [hz, hshift_zero, hmatO_apply_zero] at h
-  simp only [↓reduceIte, bf_false, sg_zero] at h
-  exact_mod_cast h
-
-variable [DecidableEq Out]
-
-theorem bornLaw_nonneg (F : C.L → Fault) (x : Out) : 0 ≤ C.bornLaw F x :=
-  Finset.sum_nonneg fun r _ => by split_ifs <;> simp [C.recDist_nonneg]
-
-/-- The Born-rule outcome distribution is a probability distribution. -/
-theorem isProbDist_bornLaw [Fintype Out] (F : C.L → Fault) : IsProbDist (C.bornLaw F) where
-  nonneg := C.bornLaw_nonneg F
-  sum_eq_one := by
-    unfold bornLaw
-    rw [Finset.sum_comm]
-    simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
-    exact C.sum_recDist F
-
-theorem bornLaw_eq (F : C.L → Fault) (x : Out) :
-    C.bornLaw F x = ∑ r, if C.readout r = x then C.recDist F r else 0 := rfl
-
-end Circuit
 
 /-! ### Waits on unprepared qubits -/
 
@@ -1278,10 +985,6 @@ theorem PrepFirstH.prepFirst {had : L → Bool} {S : Set Q} {P : List (L × Op Q
     | cnot a b _ => exact ⟨h.1, h.2.1, ih h.2.2⟩
     | meas q => exact ⟨h.1, ih h.2⟩
     | wait q => exact ih h.2
-
-/-- A signed Pauli operator (or zero) acting only on the qubits of `S`. -/
-def ZeroOut (S : Set Q) (W : HW Q) : Prop :=
-  ∀ w, W = some w → ∀ q ∉ S, w.2.1 q = false ∧ w.2.2 q = false
 
 variable [Fintype Q] [DecidableEq Q]
 
@@ -1322,150 +1025,6 @@ theorem hstep_wait_eq_prep {β c : Bool} {q : Q} {f : Fault} {w : HV Q} (hu : w.
 
 variable [DecidableEq L]
 
-omit [DecidableEq L] in
-/-- **Turning the waits on unprepared qubits into preparations does not change the Heisenberg
-evolution** of the identity, which moreover acts only on the prepared qubits. -/
-theorem hback_fixP (β had a : L → Bool) (F : L → Fault) :
-    ∀ (P : List (L × Op Q)) (S : Set Q) (T : Finset Q), S ⊆ ↑T → PrepFirstH had S P →
-      hback β had a F (fixP T P) (some (false, 0, 0)) =
-        hback β had a F P (some (false, 0, 0)) ∧
-      ZeroOut S (hback β had a F P (some (false, 0, 0)))
-  | [], S, T, _, _ => ⟨rfl, fun w hw q _ => by cases hw; exact ⟨rfl, rfl⟩⟩
-  | (l, op) :: P, S, T, hST, hP => by
-    cases op with
-    | prep q =>
-      obtain ⟨e, z⟩ := hback_fixP β had a F P (insert q S) (insert q T)
-        (by rw [Finset.coe_insert]; exact Set.insert_subset_insert hST) hP
-      refine ⟨by simp only [fixP, hback_cons, e], fun w' hw' q' hq' => ?_⟩
-      rw [hback_cons] at hw'
-      cases hW : hback β had a F P (some (false, 0, 0)) with
-      | none => rw [hW] at hw'; cases hw'
-      | some w =>
-        rw [hW, Option.bind_some] at hw'
-        by_cases hqq : q' = q
-        · subst hqq; exact hstep_prep_clear hw'
-        · obtain ⟨h1, h2⟩ := hstep_local hw' (by simpa [Op.supp] using hqq)
-          obtain ⟨z1, z2⟩ := z w hW q' (by simp [hqq, hq'])
-          exact ⟨h1.trans z1, h2.trans z2⟩
-    | cnot x y hxy =>
-      obtain ⟨hx, hy, hP⟩ := hP
-      obtain ⟨e, z⟩ := hback_fixP β had a F P S T hST hP
-      refine ⟨by simp only [fixP, hback_cons, e], fun w' hw' q' hq' => ?_⟩
-      rw [hback_cons] at hw'
-      cases hW : hback β had a F P (some (false, 0, 0)) with
-      | none => rw [hW] at hw'; cases hw'
-      | some w =>
-        rw [hW, Option.bind_some] at hw'
-        have hq2 : q' ∉ (Op.cnot x y hxy).supp := by
-          simp only [Op.supp, List.mem_cons, List.not_mem_nil, or_false, not_or]
-          exact ⟨fun h => hq' (h ▸ hx), fun h => hq' (h ▸ hy)⟩
-        obtain ⟨h1, h2⟩ := hstep_local hw' hq2
-        obtain ⟨z1, z2⟩ := z w hW q' hq'
-        exact ⟨h1.trans z1, h2.trans z2⟩
-    | meas q =>
-      obtain ⟨hq, hP⟩ := hP
-      obtain ⟨e, z⟩ := hback_fixP β had a F P S T hST hP
-      refine ⟨by simp only [fixP, hback_cons, e], fun w' hw' q' hq' => ?_⟩
-      rw [hback_cons] at hw'
-      cases hW : hback β had a F P (some (false, 0, 0)) with
-      | none => rw [hW] at hw'; cases hw'
-      | some w =>
-        rw [hW, Option.bind_some] at hw'
-        obtain ⟨h1, h2⟩ := hstep_local (q := q') hw' (by
-          simp only [Op.supp, List.mem_singleton]; exact fun h => hq' (h ▸ hq))
-        obtain ⟨z1, z2⟩ := z w hW q' hq'
-        exact ⟨h1.trans z1, h2.trans z2⟩
-    | wait q =>
-      obtain ⟨hH, hP⟩ := hP
-      have zW : ZeroOut S (hback β had a F ((l, Op.wait q) :: P) (some (false, 0, 0))) := by
-        obtain ⟨-, z⟩ := hback_fixP β had a F P S T hST hP
-        intro w' hw' q' hq'
-        rw [hback_cons] at hw'
-        cases hW : hback β had a F P (some (false, 0, 0)) with
-        | none => rw [hW] at hw'; cases hw'
-        | some w =>
-          rw [hW, Option.bind_some] at hw'
-          obtain ⟨z1, z2⟩ := z w hW q' hq'
-          cases hh : had l
-          · rw [hh] at hw'
-            rw [hstep_wait_plain hw']
-            exact ⟨z1, z2⟩
-          · have hqS := hH hh
-            obtain ⟨h1, h2⟩ := hstep_local (q := q') hw' (by
-              simp only [Op.supp, List.mem_singleton]; exact fun h => hq' (h ▸ hqS))
-            exact ⟨h1.trans z1, h2.trans z2⟩
-      refine ⟨?_, zW⟩
-      simp only [fixP]
-      split_ifs with hqT
-      · obtain ⟨e, -⟩ := hback_fixP β had a F P S T hST hP
-        simp only [hback_cons, e]
-      · obtain ⟨e, z⟩ := hback_fixP β had a F P S (insert q T)
-          (hST.trans (by simp)) hP
-        have hqS : q ∉ S := fun h => hqT (hST h)
-        have hh : had l = false := by
-          cases hh : had l
-          · rfl
-          · exact absurd (hH hh) hqS
-        simp only [hback_cons, e]
-        cases hW : hback β had a F P (some (false, 0, 0)) with
-        | none => rfl
-        | some w =>
-          simp only [Option.bind_some, hh]
-          obtain ⟨z1, z2⟩ := z w hW q hqS
-          exact (hstep_wait_eq_prep z1 z2).symm
-
 end Fix
-
-namespace Circuit
-
-variable {Out : Type}
-
-/-- **`C` with its waits on unprepared qubits turned into preparations** (the Hadamard gates act
-on prepared qubits and are unchanged). -/
-def fixC (C : Circuit Out) : Circuit Out where
-  toCircuit := CSSTower.fixC C.toCircuit
-  had := C.had
-
-theorem fixC_prog (C : Circuit Out) : (fixC C).prog = fixP ∅ C.prog := rfl
-
-/-- **Turning the waits on unprepared qubits into preparations changes no probability.** -/
-theorem recDist_fixC (C : Circuit Out) (hC : PrepFirstH C.had ∅ C.prog) (F : C.L → Fault) :
-    (fixC C).recDist F = C.recDist F := by
-  refine eq_of_fhat_eq fun a => Complex.ofReal_injective ?_
-  have h1 := (fixC C).fourier_recDist F a
-  have h2 := C.fourier_recDist F a
-  refine h1.trans (Eq.trans ?_ h2.symm)
-  change hmatO (hback C.basis C.had a F (fixP ∅ C.prog) (some (false, 0, 0))) 0 0 = _
-  rw [(hback_fixP C.basis C.had a F C.prog ∅ ∅ (by simp) hC).1]
-  rfl
-
-theorem bornLaw_fixC [DecidableEq Out] (C : Circuit Out) (hC : PrepFirstH C.had ∅ C.prog)
-    (F : C.L → Fault) : (fixC C).bornLaw F = C.bornLaw F := by
-  funext x
-  change (∑ r, if C.readout r = x then (fixC C).recDist F r else 0) = _
-  rw [C.recDist_fixC hC]
-  rfl
-
-end Circuit
-
-/-! ### The noisy circuit -/
-
-variable {Out : Type} [Fintype Out] [DecidableEq Out]
-
-/-- **The noisy quantum circuit with Hadamard gates**: a realization confined to the fault path
-`Φ` is a Pauli fault at every location of `Φ`; its outcome distribution is the Born rule
-(`Circuit.bornLaw`); the ideal outcome distribution is the Born rule without faults. -/
-noncomputable def hnoisy (C : Circuit Out) : NoisyCircuit C.L Out where
-  Real Φ := {F : C.L → Fault // ∀ l, l ∉ Φ → F l = 0}
-  out F := C.bornLaw F.val
-  ideal := C.bornLaw 0
-  isProbDist_out F := C.isProbDist_bornLaw F.val
-  isProbDist_ideal := C.isProbDist_bornLaw 0
-  out_empty F := by
-    have : F.val = 0 := funext fun l => F.property l (Finset.notMem_empty l)
-    change C.bornLaw F.val = _
-    rw [this]
-
-theorem hnoisy_ideal (C : Circuit Out) : (hnoisy C).ideal = C.bornLaw 0 := rfl
 
 end HTower

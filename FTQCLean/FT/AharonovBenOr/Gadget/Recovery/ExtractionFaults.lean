@@ -653,7 +653,7 @@ theorem stitched_extraction_tail_histories {R : Type}
   rwa [show extendCode B ψ' = _ from extendCode_restrict B _ hψz] at h
 
 omit [DecidableEq I] in
-private theorem radius_le_minDist (α : W) (hα : Function.Injective α) {k q : ℕ}
+theorem radius_le_minDist (α : W) (hα : Function.Injective α) {k q : ℕ}
     (hk : 1 ≤ k) (h : 2 * q + k ≤ Fintype.card I) :
     ((2 * q + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (reedSolomon α k : Set W) := by
   have hm := minDist_reedSolomon hα hk (by omega : k ≤ Fintype.card I)

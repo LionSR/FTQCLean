@@ -1024,25 +1024,6 @@ theorem steaneEC_X_propagation [DecidableEq ι] (e_x e_z a_x a_z : ι → F2) :
   · cases b <;> simp [Pauli.transversalCNOTFun]
   · simp [Pauli.transversalCNOTFun]
 
-/-- Helper: every codeword of a CSS code `C` is supported on `C.C_Z.dual`. -/
-private theorem cssCode_codeSpace_support [DecidableEq ι] {C : CSSCode ι}
-    {ψ : (ι → F2) → ℂ} (hψ : ψ ∈ C.toStabCode.codeSpace) {y : ι → F2}
-    (hy : y ∉ C.C_Z.dual) : ψ y = 0 := by
-  rw [LinearCode.mem_dual] at hy
-  push Not at hy
-  obtain ⟨z, hz, hzy⟩ := hy
-  have hfix := congrFun (hψ (Pauli.ofZ z) (CSSCode.ofZ_mem_toStabCode hz)) y
-  simp only [Matrix.mulVec, dotProduct] at hfix
-  rw [Finset.sum_eq_single y] at hfix
-  · rw [Pauli.toMatrix_apply, GenPauli.ofZ_x, GenPauli.ofZ_z, GenPauli.ofZ_phase, add_zero,
-      ite_eq_left rfl, show (0 : ZMod 4).val = 0 from rfl, pow_zero, one_mul,
-      F2.eq_one_of_ne_zero hzy, show (1 : F2).val = 1 from rfl, pow_one, neg_one_mul] at hfix
-    exact CharZero.neg_eq_self_iff.1 hfix
-  · intro s _ hs
-    rw [Pauli.toMatrix_apply, GenPauli.ofZ_x, add_zero, ite_eq_right hs.symm, zero_mul]
-  · intro habs
-    exact absurd (Finset.mem_univ _) habs
-
 /-- Transversal CNOT (`data → anc`) acts as the identity on `ψ ⊗ |+̄⟩_C` for every CSS codeword
 `ψ ∈ C.toStabCode.codeSpace`. -/
 theorem transversalCNOT_mulVec_tensorBlock_steanePlusState [DecidableEq ι] {C : CSSCode ι}
@@ -1093,7 +1074,7 @@ theorem transversalCNOT_mulVec_tensorBlock_steanePlusState [DecidableEq ι] {C :
       · intro ht
         exact C.C_Z.dual.add_mem ht hd
     simp [hiff]
-  · rw [cssCode_codeSpace_support hψ hd, zero_mul, zero_mul]
+  · rw [CSSCode.apply_eq_zero_of_mem_codeSpace _ hψ hd, zero_mul, zero_mul]
 
 /-- **Exact post-measurement state of Steane `X`-error extraction (Gottesman, Section 11.2)**:
 for any codeword `ψ ∈ C.toStabCode.codeSpace`, data error `X^{e_x} Z^{e_z}`, ancilla error
@@ -1811,10 +1792,6 @@ def blockEmbed (b : Fin 3) : Pauli ι →* Pauli (Fin 3 × ι) where
 
 @[simp] theorem blockEmbed_phase (b : Fin 3) (P : Pauli ι) :
     (blockEmbed b P).phase = P.phase := rfl
-
-theorem blockEmbed_scalar (b : Fin 3) (k : ZMod 4) :
-    blockEmbed b (Pauli.scalar k : Pauli ι) = Pauli.scalar k := by
-  ext ⟨c, i⟩ <;> simp
 
 theorem form_blockEmbed_same (b : Fin 3) (P Q : Pauli ι) :
     Symp.form (blockEmbed b P).toSymp (blockEmbed b Q).toSymp = Symp.form P.toSymp Q.toSymp := by
