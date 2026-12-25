@@ -1776,6 +1776,7 @@ import FTQCLean.FT.RG.CubicBarrier
 import FTQCLean.FT.RG.CubicUpper
 import FTQCLean.FT.RG.CubicCharged
 import FTQCLean.FT.RG.CubicZhao
+import FTQCLean.FT.RG.CubicGenBarrier
 import FTQCLean.Codes.Quantum.TransversalT.SplitProjLength
 import FTQCLean.FT.FaultCriterion.TCount
 import FTQCLean.Clifford.TCount.GirthObstruction
