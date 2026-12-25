@@ -1,7 +1,9 @@
 # Fault tolerance under power-law correlated noise: the exponent α ≤ D
 
-Status: the proposition of §3.1 is formalized in `FTQCLean/FT/LongRangeMeanField.lean`
-(`exists_meanField_rotation`, `exp_pi_div_two_onSite`, `pow_le_card_shell`; 404 lines). The rest is paper.
+Status: paper. The proposition of §3.1 was formalized (commit efa12a70, 404 lines) and then not kept,
+because `LocalDecoder.Sweep.Circuit.power_law_no_memory` (FT/Sweep/LongRangeFailure.lean) already
+proves the same mean-field construction for the toric code in `D = 2`, with a stronger conclusion
+(no recovery works).
 A referee check (a separate reviewing agent) found the errors corrected below; its labels E1–E4, G1–G2 are cited. Quotes were read through a fetch tool, from the arXiv HTML of
 the versions named, not from the journal versions; a referee should check them. Quotes cut for
 length are joined with "…".

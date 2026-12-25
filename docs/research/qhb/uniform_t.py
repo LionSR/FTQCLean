@@ -60,7 +60,8 @@ def check(t, nmax=200):
     return neg, worst
 
 if __name__ == "__main__":
-    for t in range(1, int(sys.argv[1]) + 1):
+    lo, hi = (1, int(sys.argv[1])) if len(sys.argv) == 2 else (int(sys.argv[1]), int(sys.argv[2]))
+    for t in range(lo, hi + 1):
         neg, worst = check(t)
         print(t, "worst ratio %.4f at (n,s)=%s" % (float(worst[0]), worst[1]),
               "neg coeffs:" if neg else "all coeffs >= 0",
