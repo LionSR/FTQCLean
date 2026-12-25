@@ -33,6 +33,16 @@ data part `X^a Z^b` passes `fineM a b` or `fineM (a + 1) b`: every component
 stabilizer. Every single fault is accepted (`singles_ok`, kernel `decide`); every pair of
 distinct faults is accepted in `FlaggedPairs.pair_ok`.
 
+**The `T` convention.** The modules on this circuit use the uniform layers `T^{⊗7}` and
+`T^{†⊗7}` (`CheckCircuit.tN`, shared with the GSJ circuit, where the layer is uniform). Figure 8
+puts `T` on `{3, 10, 12}` and `T†` on `{0, 6, 8, 13}` (and the inverse after). Since `T = S T†`,
+the two differ by `S` on `{3, 10, 12}` at both ends. The referee
+(`docs/research/referee_flagged_check.md`) found that this changes nothing proved here: the
+ideal check acts on the code as the same logical operator (so `m̄` is the same state), and a
+frame `X^a Z^b` has the same set of components `X^a Z^{b ⊕ c}`, `c ⊆ a`, under both conventions
+(only phases differ), so the certificates, `flagged_bound` and the witness carry over. That
+argument is the referee's; the Lean proofs are for the uniform convention.
+
 Build: about 80 s; peak memory of the `lean` process 4.1 GB (measured, Dec. 2026). The pair
 modules `FlaggedPairsA`, `FlaggedPairsB`, `FlaggedPairs` take about 60–80 s each, with peaks of
 4.9, 4.5 and 4.7 GB.

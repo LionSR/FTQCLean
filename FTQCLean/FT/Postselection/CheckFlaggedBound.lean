@@ -247,7 +247,9 @@ over the sets `S` of the 912 fault terms of `FlaggedCertificate.faults`, with
 before the first (flags excluded there), the nine two-qubit Paulis on the qubits of every
 CNOT after its layer, and faults on the reset root. They include 6 locations on the flags
 between the last CNOT layer and their measurement, which the paper's tick model does not have;
-they only enlarge the constant. Faults on the `T` gates and on the measurements are covered only
+they only enlarge the constant. The `T` layers are uniform; Figure 8's `T`/`T†` pattern differs
+by `S` on `{3, 10, 12}` at both ends (see `FlaggedCertificate`, "The `T` convention"). Faults on
+the `T` gates and on the measurements are covered only
 as faults just after `T†` or just before `T` (and before a measurement), with other
 coefficients.
 
