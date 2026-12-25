@@ -199,28 +199,14 @@ theorem hgpHZ_eq_submatrix_hgpHX {r₁ n₁ r₂ n₂ : Type*}
     [DecidableEq n₁] [DecidableEq r₂]
     (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) :
     hgpHZ H₁ H₂ = (hgpHX H₂ H₁).submatrix Prod.swap (hgpSwapEquiv r₁ n₁ r₂ n₂) := by
-  ext ⟨j₁, i₂⟩ q
-  cases q with
-  | inl p =>
-    obtain ⟨j₁', j₂⟩ := p
-    simp [hgpSwapEquiv]
-  | inr p =>
-    obtain ⟨i₁, i₂'⟩ := p
-    simp [hgpSwapEquiv]
+  ext ⟨j₁, i₂⟩ (⟨j₁', j₂⟩ | ⟨i₁, i₂'⟩) <;> simp [hgpSwapEquiv]
 
 /-- Swapping the two input matrices turns `hgpHZ` into `hgpHX` up to coordinate relabeling. -/
 theorem hgpHX_eq_submatrix_hgpHZ {r₁ n₁ r₂ n₂ : Type*}
     [DecidableEq r₁] [DecidableEq n₂]
     (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) :
     hgpHX H₁ H₂ = (hgpHZ H₂ H₁).submatrix Prod.swap (hgpSwapEquiv r₁ n₁ r₂ n₂) := by
-  ext ⟨i₁, j₂⟩ q
-  cases q with
-  | inl p =>
-    obtain ⟨j₁, j₂'⟩ := p
-    simp [hgpSwapEquiv]
-  | inr p =>
-    obtain ⟨i₁', i₂⟩ := p
-    simp [hgpSwapEquiv]
+  ext ⟨i₁, j₂⟩ (⟨j₁, j₂'⟩ | ⟨i₁', i₂⟩) <;> simp [hgpSwapEquiv]
 
 /-- The Tillich–Zémor hypergraph product CSS code built from two binary parity-check matrices
 `H₁` and `H₂` (Tillich–Zémor, Definition 3; Gottesman, Chapter 20). -/
@@ -808,6 +794,17 @@ theorem CSSCode.xDistance_hgp_le_right {r₁ n₁ r₂ n₂ : Type*}
   exact iInf_le (fun x : {x // x ∈ (CSSCode.hgp H₁ H₂).C_Z.dual ∧ x ∉ (CSSCode.hgp H₁ H₂).C_X} =>
     (hammingNorm x.val : ℕ∞)) ⟨v, hv_ker, hv_not⟩
 
+/-- Exchanging the two blocks of qubits exchanges `(H₁, H₂)` with `(H₂ᵀ, H₁ᵀ)`. -/
+theorem CSSCode.xDistance_hgp_transpose {r₁ n₁ r₂ n₂ : Type*}
+    [Fintype r₁] [Fintype n₁] [Fintype r₂] [Fintype n₂]
+    [DecidableEq r₁] [DecidableEq n₁] [DecidableEq r₂] [DecidableEq n₂]
+    (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) :
+    (CSSCode.hgp H₁ H₂).xDistance = (CSSCode.hgp H₂ᵀ H₁ᵀ).xDistance := by
+  refine CSSCode.xDistance_ofCheck_of_submatrix (Equiv.prodComm r₁ n₂) (Equiv.prodComm n₁ r₂)
+    ((Equiv.sumComm _ _).trans (Equiv.sumCongr (Equiv.prodComm r₁ r₂) (Equiv.prodComm n₁ n₂)))
+    ?_ ?_ _ _ <;>
+  · ext ⟨i, j⟩ (⟨k, l⟩ | ⟨k, l⟩) <;> simp [hgpHX, hgpHZ, Matrix.one_apply, mul_comm]
+
 /-- Upper bound on the `X`-distance of `CSSCode.hgp H₁ H₂`: whenever `ker H₂ᵀ ≠ ⊥`,
 `xDistance ≤ minDist (ker H₁ᵀ)`. -/
 theorem CSSCode.xDistance_hgp_le_leftTranspose {r₁ n₁ r₂ n₂ : Type*}
@@ -816,48 +813,8 @@ theorem CSSCode.xDistance_hgp_le_leftTranspose {r₁ n₁ r₂ n₂ : Type*}
     (H₁ : Matrix r₁ n₁ F2) (H₂ : Matrix r₂ n₂ F2) (h₂t : LinearCode.ofCheck H₂ᵀ ≠ ⊥) :
     (CSSCode.hgp H₁ H₂).xDistance ≤
       ClassicalCode.minDist (LinearCode.ofCheck H₁ᵀ : Set (r₁ → F2)) := by
-  by_cases h₁t : LinearCode.ofCheck H₁ᵀ = ⊥
-  · rw [h₁t, LinearCode.minDist_bot]; exact le_top
-  obtain ⟨c₁, hc₁, hc₁0, hdist⟩ := LinearCode.exists_hammingNorm_eq_minDist _ h₁t
-  obtain ⟨i₂, hi₂⟩ := exists_single_notMem_ofGenerator h₂t
-  let v : (n₁ × n₂) ⊕ (r₁ × r₂) → F2 :=
-    Sum.elim (0 : n₁ × n₂ → F2) (fun p : r₁ × r₂ => if i₂ = p.2 then c₁ p.1 else 0)
-  have hv_ker : v ∈ (CSSCode.hgp H₁ H₂).C_Z.dual := by
-    rw [CSSCode.hgp, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck,
-      hgpHZ_mulVec_eq_zero_iff]
-    ext j₁ i₂'
-    simp only [v, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply, Sum.elim_inl,
-      Sum.elim_inr, Pi.zero_apply, zero_mul, Finset.sum_const_zero]
-    by_cases h : i₂ = i₂'
-    · subst h
-      have hc := congrFun (LinearCode.mem_ofCheck.1 hc₁) j₁
-      simpa [Matrix.mulVec, dotProduct] using hc.symm
-    · simp [h]
-  have hv_not : v ∉ (CSSCode.hgp H₁ H₂).C_X := by
-    rw [CSSCode.hgp, CSSCode.ofCheck_C_X, LinearCode.mem_ofGenerator]
-    rintro ⟨u, hu⟩
-    let W : Matrix r₁ n₂ F2 := Matrix.of fun i₁ j₂ => u (i₁, j₂)
-    have hWH := ((vecMul_hgpHX_eq_iff H₁ H₂ W v).1 hu).2
-    obtain ⟨i₁, hi₁⟩ := Function.ne_iff.1 hc₁0
-    have hc₁1 : c₁ i₁ = 1 := F2.eq_one_of_ne_zero hi₁
-    apply hi₂
-    rw [LinearCode.mem_ofGenerator]
-    refine ⟨W.row i₁, ?_⟩
-    funext i₂'
-    have h := congrFun (congrFun hWH i₁) i₂'
-    simp only [v, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply, Sum.elim_inr,
-      hc₁1] at h
-    have hvec : (W.row i₁ ᵥ* H₂ᵀ) i₂' = ∑ j₂, W i₁ j₂ * H₂ i₂' j₂ := by
-      simp [Matrix.vecMul, dotProduct, Matrix.row]
-    rw [hvec, h]
-    by_cases heq : i₂' = i₂
-    · subst heq; simp
-    · simp [heq, Ne.symm heq]
-  have hv_wt : hammingNorm v = hammingNorm c₁ := by
-    simp only [v, hammingNorm_sum_elim, hammingNorm_prod_ite_right, hammingNorm_zero, zero_add]
-  rw [hdist, ← hv_wt]
-  exact iInf_le (fun x : {x // x ∈ (CSSCode.hgp H₁ H₂).C_Z.dual ∧ x ∉ (CSSCode.hgp H₁ H₂).C_X} =>
-    (hammingNorm x.val : ℕ∞)) ⟨v, hv_ker, hv_not⟩
+  rw [CSSCode.xDistance_hgp_transpose]
+  exact CSSCode.xDistance_hgp_le_right H₂ᵀ H₁ᵀ h₂t
 
 /-- Upper bound on the `Z`-distance of `CSSCode.hgp H₁ H₂`: whenever `ker H₂ ≠ ⊥`,
 `zDistance ≤ minDist (ker H₁)`. -/
