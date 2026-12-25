@@ -547,6 +547,38 @@ theorem eventProb_pairRest_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 4900) (hk : 
   rw [mulVec_add, add_comm]
   exact fun h0 => h (congrFun h0 0)
 
+/-- **The probability of a logical failure** of the joint measurement: some flip remains after the
+correction. -/
+theorem eventProb_rest_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 4900) (hk : k < m)
+    {dec : Decoder (surgeryProblem b.other m T k)} (hdec : IsSurgeryDecoder p dec)
+    {dec' : Decoder (pairProblem b m T hk)} (hdec' : IsPairDecoder p dec') :
+    (eventProb (openWeight m T p) fun E => ¬ (surgeryRest dec E = 0 ∧ pairRest dec' E = 0)) ≤
+      5 * (T + 2) * (m + 1) * √(p * 980) ^ (k + 1) / (1 - √(p * 980)) +
+      5 * (T + 2) * (m + 1) * √(p * 980) ^ (m - k) / (1 - √(p * 980)) +
+      (5 * (m + 1) * √(p * 980) ^ (T + 1) / (1 - √(p * 980)) +
+        5 * (m + 1) * √(p * 980) ^ min (k + 1) (m - k) / (1 - √(p * 980))) +
+      4 * (T + 2) * (m + 1) * √(p * 4900) ^ (m + 1) / (1 - √(p * 4900)) := by
+  classical
+  have hp2 : p < 1 / 980 := by linarith
+  have hw := isLocalStochastic_openWeight (m := m) (T := T) hp.le (by linarith)
+  refine (eventProb_le_sum hw.nonneg (univ : Finset (Fin 4))
+    ![fun E => surgeryRest dec E 0 ≠ 0, fun E => surgeryRest dec E 1 ≠ 0,
+      fun E => surgeryRest dec E 2 ≠ 0, fun E => pairRest dec' E ≠ 0]
+    (fun E hE => ?_) (fun j _ => le_rfl)).trans ?_
+  · by_contra hall
+    push Not at hall
+    refine hE ⟨funext fun j => ?_, not_not.1 (hall 3 (mem_univ _))⟩
+    fin_cases j
+    · exact not_not.1 (hall 0 (mem_univ _))
+    · exact not_not.1 (hall 1 (mem_univ _))
+    · exact not_not.1 (hall 2 (mem_univ _))
+  · rw [Fin.sum_univ_four]
+    exact add_le_add (add_le_add (add_le_add
+      ((eventProb_surgeryRest_le hp hp2 hk hdec 0).trans (readVertices_patch_le hp2 hp 0))
+      ((eventProb_surgeryRest_le hp hp2 hk hdec 1).trans (readVertices_patch_le hp2 hp 1)))
+      ((eventProb_surgeryRest_le hp hp2 hk hdec 2).trans (readVertices_outcome_le hp2 hp)))
+      (eventProb_pairRest_le hp hp0 hk hdec')
+
 /-! ### The main theorem -/
 
 /-- **The decoded output of merge and split**: the state of the register and of the two logical
@@ -585,10 +617,7 @@ theorem traceDistance_decodedOutput_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 490
       4 * (T + 2) * (m + 1) * √(p * 4900) ^ (m + 1) / (1 - √(p * 4900)) := by
   classical
   have hp1 : p ≤ 1 := by linarith
-  have hp2 : p < 1 / 980 := by linarith
   have hw := isLocalStochastic_openWeight (m := m) (T := T) hp.le hp1
-  have hwa := isLocalStochastic_openWeight_circuit (m := m) (T := T) b.other hp.le hp1
-  have hwb := isLocalStochastic_openWeight_circuit (m := m) (T := T) b hp.le hp1
   have hE := fun E => decodedState_eq (E := E) dec dec' h h'
   refine (traceDistance_mixture_le hw.nonneg hw.sum_eq_one (fun E h0 => ?_) posSemidef_idealOutput
     (trace_idealOutput h.norm) (fun E => ¬ (surgeryRest dec E = 0 ∧ pairRest dec' E = 0))
@@ -600,22 +629,6 @@ theorem traceDistance_decodedOutput_le {p : ℝ} (hp : 0 < p) (hp0 : p < 1 / 490
     rw [hE E (mem_ops_of_openWeight hp.le hp1 h0), h1, h2]
     exact shiftState_zero _
   · rw [sum_filter_eq_eventProb]
-    refine (eventProb_le_sum hw.nonneg (univ : Finset (Fin 4))
-      ![fun E => surgeryRest dec E 0 ≠ 0, fun E => surgeryRest dec E 1 ≠ 0,
-        fun E => surgeryRest dec E 2 ≠ 0, fun E => pairRest dec' E ≠ 0]
-      (fun E hE => ?_) (fun j _ => le_rfl)).trans ?_
-    · by_contra hall
-      push Not at hall
-      refine hE ⟨funext fun j => ?_, not_not.1 (hall 3 (mem_univ _))⟩
-      fin_cases j
-      · exact not_not.1 (hall 0 (mem_univ _))
-      · exact not_not.1 (hall 1 (mem_univ _))
-      · exact not_not.1 (hall 2 (mem_univ _))
-    · rw [Fin.sum_univ_four]
-      exact add_le_add (add_le_add (add_le_add
-        ((eventProb_surgeryRest_le hp hp2 hk hdec 0).trans (readVertices_patch_le hp2 hp 0))
-        ((eventProb_surgeryRest_le hp hp2 hk hdec 1).trans (readVertices_patch_le hp2 hp 1)))
-        ((eventProb_surgeryRest_le hp hp2 hk hdec 2).trans (readVertices_outcome_le hp2 hp)))
-        (eventProb_pairRest_le hp hp0 hk hdec')
+    exact eventProb_rest_le hp hp0 hk hdec hdec'
 
 end FowlerCircuit

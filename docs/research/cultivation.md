@@ -138,16 +138,79 @@ for `θ` rounds when at most `θ` faults occur in a gadget. The cost is `d` roun
 parities per check, against one round of all pairs in a common generator in
 `VerifiedCat.colorCode_check` and `VerifiedCat.octagon_cultivation`. Not new as mathematics.
 
-The nearest-neighbour layout on the square grid is **not** done. What is proved
-(`VerifiedCat.sameColor_of_commonNeighbour`): a parity measured by a single ancilla that receives a
-CNOT from each of two cat qubits joins two sites with a common neighbour, which have the same colour
-of the chessboard, while the growth of a cat by CNOT gates between neighbours alternates colours.
-So with these parity gadgets no round is connected on a cat whose growth uses a CNOT between two of
-its qubits, and the argument above does not apply. The paper gets around this with parities on two
-ancillas joined by a CNOT (its diagonals) and with path qubits that carry no data. Both need a
-larger model of the check: a parity location on two ancillas, or cat sites without a data qubit.
-The paper's own nearest-neighbour results (ring at `δ = 3`, ladder at `δ = 5, 7, 9`) use one round
-and the order in which the cat grows, and are certified by computer at those distances only.
+A check with nearest-neighbour gates (`FTQCLean/FT/VerifiedCat/NNCheck.lean`,
+`TreeCheck.lean`). `VerifiedCat.sameColor_of_commonNeighbour`: a parity on one ancilla with a CNOT
+from each of two cat qubits joins two sites with a common neighbour, which have the same colour of
+the chessboard, while a cat grown by CNOT gates between neighbours alternates colours. So the cat
+qubits coupled to data are put on one colour and the cat grows through bridge qubits of the other
+colour, which are not coupled to data.
+
+* Layout (`VerifiedCat.nnPos`), for any code on `n` qubits: data qubit of column `i` at `(2 i, 2)`,
+  its cat qubit at `(2 i, 1)`, the ancilla of the parity of columns `i` and `i + 1` at
+  `(2 i + 1, 1)`, `2 n - 1` bridges at `(j, 0)`. The bridges are indexed like data qubits; their
+  data qubits, at `(j, -1)`, are never touched.
+* `VerifiedCat.Check.tree`, `Check.tree_ideal`: a cat grown along a tree; without faults the check
+  measures `M`. `VerifiedCat.nnCheck_ideal` for this check.
+* `VerifiedCat.nnCheck_adj`: every two-qubit gate of the check acts on neighbours of the grid.
+  `VerifiedCat.nnPos_injective`: distinct qubits have distinct positions, except that the ancilla of
+  a parity is reused in every round.
+* `VerifiedCat.nnCheck_distance`: with `R ≥ d` rounds and fewer than `d` faulty locations, each an
+  arbitrary operator on its qubits, the data, with the bridges in `|0⟩`, keep a projection onto the
+  code that is a multiple of `ψ`, for any stabilizer code of distance `d`.
+* `VerifiedCat.octagon_nnCheck`: the octagon codes at every distance `2 k + 1`, with a pattern of
+  `T` and `T†` and the magic state.
+
+A whole round on the grid (`FTQCLean/FT/VerifiedCat/NNCultivation.lean`). The check
+`VerifiedCat.nnCheck` takes the set `T` of data qubits it couples; the cat still runs along all
+the columns. `VerifiedCat.nnRound`: the `X` and the `Z` check of every face, with `T` the face,
+then the check of `M`, all of them `nnCheck`s with `R` rounds of parities.
+
+* `VerifiedCat.ext_rounds_distance`: `VerifiedCat.rounds_distance` for checks on the data and the
+  bridges, from `ψ` with the bridges in `|0⟩`.
+* `VerifiedCat.Rounds.isExt`: no location of an `nnCheck` touches the data qubit of a bridge
+  (`VerifiedCat.nnCheck_avoids`), so the bridges stay in `|0⟩` whatever the faults. The bridges'
+  data qubits are a device of the model: they need not exist.
+* `VerifiedCat.pattern_cultivation_nn`: from an encoded `ψ`, any number of rounds with fewer than
+  `d` faults. `VerifiedCat.pattern_cultivation_nn_noisy`: at least `d` rounds from any input on
+  the data, as `VerifiedCat.pattern_cultivation_path`.
+* `VerifiedCat.octagon_grid_cultivation`: the octagon codes at every distance `2 k + 1`, every
+  check with `R ≥ 2 k + 1` rounds, every two-qubit gate between neighbours of the square grid.
+
+Limits. The data sit in a row, not in the plane of the code, and every face check has a cat along
+all `n` columns: the gates are nearest-neighbour, the layout is not local, and a face check costs
+`O(n)` qubits and `O(n d)` parities instead of `O(1)`. A layout with the data in the plane and
+short cats for the faces is not done. The paper's ring and ladders use one round and the order of
+growth, certified by computer at `δ ≤ 9`; here `d` rounds of `n - 1` parities per check. Not new
+as mathematics: the content is that the whole round, with gate-level faults, is checked in Lean.
+
+The data in the plane (`FTQCLean/FT/VerifiedCat/Gadget.lean`, `OctagonLayout.lean`). A check
+may be drawn once as a template (`VerifiedCat.Tmpl`): cat qubits at points of the grid, grown along
+a tree, some coupled to the data qubit at an offset, and parities with their ancillas. Placed at a
+point, it gives a check (`VerifiedCat.gCheck`); a cat qubit with no data qubit at its offset is a
+bridge. Validity and locality of a template are finite statements, checked by `decide`.
+
+* `VerifiedCat.round_cultivation`: the round theorem for any checks that measure the face
+  generators and `M`, need no fault to measure, act on the data only, have `d` rounds of parities,
+  and leave the bridges alone. `VerifiedCat.pattern_cultivation_nn_noisy` is an instance in
+  substance.
+* `VerifiedCat.octPos`: the octagon code drawn as the `4.8.8` lattice scaled by `8`; octagon
+  `(a, b)` centred at `(8 a, 8 b)` with its qubits at `(±1, ±4)`, `(±4, ±1)`; square of cell `(x, y)`
+  centred at `(8 x + 4, 8 y + 4)` with its qubits at `(±3, 0)`, `(0, ±3)`; base qubits at
+  `(8 i + 4, -1)`. `VerifiedCat.faceFits`: the qubits of every face, boundary faces included, are
+  at offsets of its template.
+* `VerifiedCat.octTmpl` (`28` cat qubits on a ring with `8` teeth and `4` corners, `11` parities
+  a round) and `VerifiedCat.sqTmpl` (`13` cat qubits, `7` parities). A missing qubit of a
+  boundary octagon leaves its tooth as a bridge, so one template serves all octagons.
+* `VerifiedCat.octagon_plane_cultivation`: for every `k` and `R ≥ 2 k + 1`, every two-qubit gate
+  of every face check acts on neighbours, every qubit of a face check lies within `4` of the face
+  centre, and at least `2 k + 1` rounds from any input with fewer than `2 k + 1` faults leave a
+  multiple of the magic state. `VerifiedCat.faceCheck_sites`: the qubits of a face check are at
+  distinct points, away from all data qubits outside the face.
+
+Limits. The check of `M` is the one non-local part: its cat qubits sit next to the data, so its
+coupling gates are local, but its cat grows and its parities run between cat qubits of data qubits
+numbered consecutively, which can be far apart. Every check has `2 k + 1` rounds of parities. Not
+new as mathematics; the content is the checked layout.
 
 ## Without verification
 

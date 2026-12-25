@@ -324,18 +324,183 @@ every power of `1/L`, but not of the form `exp(-c L^β)`.
 choice, not by an explicit circuit. All sites update together, although no site knows the time; the
 simulation of Statement 12 would add counters. The noise ends with the round `T`, and the outcomes
 of the following `6(D+2)R` rounds are correct. An explicit `β > 0` with polylogarithmic memory and
-full invariance is not proved. A window that stores only a list of the defects left by a first
-decoder of radius `polylog L` is not enough: one cluster of `polylog L` faults can leave more defects
-than the list holds. The blocks of Statements 9–11 solve this by coarse-graining, and an invariant
-substitute for the blocks is missing.
+full invariance is proved for `D = 1, 2` only (Statements 15 and 16).
+
+## Statement 15 (translation invariance, polylogarithmic memory and exponent 1/6 for the repetition code)
+
+*Setting.* `D = 1`: the repetition code on a ring of `L` sites, with wrong outcomes, for all local
+stochastic noise. The machine is an `InvariantMachine` as in Statement 14: one initial state and
+one rule for all sites and rounds.
+
+*One level of width `w`.* The inputs are charges (changes of the outcomes) at arbitrary sites and
+times. A site holds at most one charge with its age. A charge of age `2w` that sees no charge
+within distance `w` on its left becomes a carrier. A carrier moves to the right, one site in every
+round, absorbs all charges that it meets, and stops after `w` steps; if its parity is odd, it hands
+one charge to the next level. A charge of age `4w + 1` is handed on where it is. Sight and carriers
+have the same speed, so that a charge to the right of the leftmost one is blocked exactly until the
+carrier arrives.
+
+*Two facts.* All activity stays within `w` sites and `5w + 1` rounds of an insertion. An even
+number of charges in a box of width and duration `w`, with nothing else near, disappears
+completely. So a level removes the errors near isolated points, and what it does near other points
+stays near them.
+
+*All levels.* The widths are `20 · 64^k + 2`, `k = 0, …, m`. Take chunks as in Bravyi–Haah
+(arXiv:1112.3252, after Gács): a chunk of level `k + 1` consists of two disjoint chunks of level
+`k` with diameter at most `4 · 64^(k+1)`. Without a chunk of level `m + 1` the faults have a
+hierarchy of isolated points, and all errors are corrected. A chunk of level `m + 1` has `2^(m+1)`
+points, and the chunks of level `k` have probability at most `(T+1) L (2^33 p)^(2^k)`.
+
+*Result.* For every `L ≥ 248` there is one machine with at most `(log₂ L)²` bits for every site and
+latency at most `L`, such that for every number `T` of rounds and all local stochastic noise of
+rate `exp(-A)`, `A ≥ 46`, the memory fails with probability at most `(T+1) L exp(-A L^(1/6) / 6)`.
+
+*Comparison.* Lake (arXiv:2510.08056) and Selub–Bhardwaj–Lake (arXiv:2609.11457) have `β > 0`
+unspecified, also for the toric code, and the second paper has fewer bits. Here
+`β = 1/6 = log 2 / log 64`, the threshold and the rule are explicit, but only in one dimension. The
+proof uses only the two facts above, for any rule of a level. The ratio `64` is not optimized.
+
+*Limits.* Only `D = 1`, which protects against one type of errors. All sites update together. The
+noise ends with the round `T`, and the outcomes of the following `110 · 64^m + 13 ≤ L` rounds are
+correct. Corrections are added in software. No bound on the number of gates is stated in Lean,
+although the rule is explicit and compares and increments counters of `O(log L)` bits on `O(log L)`
+levels. The case `D = 2` is Statement 16.
+
+## Statement 16 (the same for the toric code, with exponent 1/7)
+
+*Setting.* One type of errors of the toric code on the torus `(ℤ/L)²`, with wrong outcomes, for all
+local stochastic noise. The machine is an `InvariantMachine`: one initial state and one rule for
+all sites and rounds.
+
+*One level of width `w`.* It has two halves. In the first half a charge of age `3w` that sees no
+charge in the `w` columns on its left (up to `w` rows away) nor below it in its own column starts a
+wave: two seeds run `w` steps up and down the column, and from every site that they pass a carrier
+runs `w` steps to the right and collects the charges of its row. Sight and wave both need `d + |e|`
+rounds for `d` columns and `e` rows. So in an isolated box all charges wait for the wave of the
+lexicographically first one, and are handed on in one column, within `w + 1` rounds. The second
+half is the level of Statement 15 in every column, which removes them.
+
+*Locality.* A first idea, to let every charge walk to the least row or column of its cluster, needs
+a common reference for all charges. The wave provides it: it starts at one charge only, and it ends
+at a fixed distance. Everything stays within `12w + 4` of an insertion.
+
+*All levels.* The widths are `160 · 128^k + 2`. The induction is that of Statement 15; what is
+removed near an isolated point is now a cycle of the torus without winding, instead of zero.
+
+*Result.* For every `L ≥ 5000` there is one machine with at most `2 (log₂ L)²` bits for every site
+and latency at most `L`, such that for every number `T` of rounds and all local stochastic noise of
+rate `exp(-A)`, `A ≥ 92`, the memory fails with probability at most `(T+1) L² exp(-A L^(1/7) / 7)`.
+
+*Literature.* A short search (December 2026) found no explicit exponent for a translation-invariant
+local decoder with noisy outcomes; it was not exhaustive. An explicit exponent is known without
+invariance: Balasubramanian–Davydova–Lake (arXiv:2412.19803, informal main theorem) have a
+hierarchical automaton for the toric code whose logical error rate is `(A p^γ)^(L^((log_3 2)/k))`
+with `k ≤ 34` (the exponent is printed there inside a floor, which we read as a misprint). This is
+an exponent of at least about `0.018`, for circuit-level gadget noise, with a reliable read-only
+program of `O(log L)` bits that depends on the site and the time. So neither result implies the
+other. Selub–Bhardwaj–Lake (arXiv:2609.11457) prove `T C' exp(-c L^α)` for translation-invariant
+decoders of the repetition, toric and surface codes, where "there exist constants" `p_*, c, α > 0`;
+their memory is as small as `poly(log log L)`. Their proof also goes through a hierarchy of scales
+with a fixed ratio, so an explicit `α` could probably be extracted from it. Lake (arXiv:2510.08056)
+has a `β < 1` that is not specified. Harrington's decoder (thesis, Caltech 2004) is hierarchical
+with fixed blocks; we did not read the thesis for its exponent. Kubica–Preskill (arXiv:1809.10145)
+treat codes in three dimensions with the sweep rule. Bravyi–Haah (arXiv:1112.3252) decode with
+perfect outcomes and are not local.
+
+*Limits.* One type of errors; for both types and faulty gates see Statement 17. The threshold is far below practical rates. All sites update together.
+The noise ends with the round `T`, and the outcomes of the following `2000 · 128^m + 30 ≤ L` rounds
+are correct. Corrections are added in software. No number of gates is stated in Lean.
+
+## Statement 17 (both types of errors, and faulty gates)
+
+*Both types.* The faults are at places: a qubit in a round, the outcome of a vertex, the outcome of
+a plaquette. A faulty qubit may have any Pauli error. Two copies of the machine of Statement 16,
+one on the dual lattice, fail with probability at most `2 (T+1) L² exp(-A L^(1/7) / 7)` for all
+local stochastic noise of rate `exp(-A)`, `A ≥ 92`, on the places. The two types may be correlated
+in any way.
+
+*Faulty gates.* One round has one ancilla for every vertex and every plaquette, a preparation, four
+layers of CNOT gates (north, west, east, south for all ancillas), and a measurement. In every layer
+every data qubit takes part in exactly one gate. Every location may be faulty: preparations, gates,
+measurements, and data qubits that wait during preparation and measurement. A fault inserts an
+arbitrary Pauli error on the qubits of the location, and an error on an ancilla spreads to the data
+by the remaining gates.
+
+*Reduction.* Define the data errors of a round as the change of the error during this round, and
+call an outcome wrong if it is not the syndrome at the beginning of its round. These faults of the
+phenomenological model have the same outcomes and the same final error. A location causes at most
+`8` of them, and at most `144` locations cause a given one. So local stochastic noise of rate `p`
+on the locations becomes local stochastic noise of rate `r` if `144 p ≤ r^8`. This works for every
+decoder that is good for all local stochastic noise. The circuit is dual to itself, so that the
+second type sees the same circuit.
+
+*Result.* For every `L ≥ 5000` there is one machine with at most `2 (log₂ L)²` bits for every site,
+such that for every number `T` of rounds and all local stochastic noise of rate `exp(-A)`,
+`A ≥ 828`, on the locations, two copies fail with probability at most
+`2 (T+1) L² exp(-A L^(1/7) / 63)`.
+
+*Limits.* The circuit is described by its action on Pauli frames; for the circuit on Hilbert space
+see Statement 19. After `T` noisy rounds the outcomes are correct. The processors
+have no faults, which is weaker than the model of arXiv:2412.19803. The rate `exp(-828)` only shows
+that there is a threshold; the numbers `8` and `144` are crude.
+
+## Statement 18 (additive machines fail)
+
+Call a machine additive if its states are vectors over `F₂`, the initial states are zero, and rule
+and corrections are additive, as for a linear cellular automaton. The rule may depend on site and
+round; memory, computation and latency are unbounded. For independent faults of rate `p ≤ 1/2`
+every additive machine fails with probability at least `p`, for all `L`, `T` and `D ≥ 1`.
+
+*Proof.* The faults that an additive machine corrects are closed under sums. If it corrected every
+single fault, it would correct the errors along a line around the torus, which have no syndrome. So
+it fails for a single fault `f`, and for one of `Φ` and `Φ Δ {f}` for every `Φ`.
+
+*Memory lower bounds.* This is a restriction on the class of rules, not on the memory. We have no
+lower bound on the memory of general invariant machines, and we do not know whether a constant
+number of bits is impossible. Selub–Bhardwaj–Lake (arXiv:2609.11457) have constant memory for the
+toric code without translation invariance, and `poly(log log L)` with it; we found no lower bound
+stated there or in arXiv:2510.08056. `uniform_fails` (Statement 13) says nothing about memory.
+Simple attempts do not work: a cluster of few faults is small, so an adversary with few faults does
+not force a site to count far, and charges can be held in place with one bit. A proof of
+impossibility for constant memory would have to use noise at all scales.
+
+## Statement 19 (the physical circuit on Hilbert space)
+
+*The circuit.* The library has the syndrome extraction of the toric code as a product of Kraus
+operators: preparations, four layers of CNOT gates in the order east, north, south, west, and the
+readout, with a Pauli operator inserted after every faulty location. Without faults one round is the
+joint measurement of the commuting star and plaquette generators (`dataOperator_on_syndromeSpace`,
+proved before this work). `memoryOperator hs rs` is the operator of all rounds for the history `hs`
+of faults and the measured records `rs`, with a perfect syndrome measurement at the end.
+
+*The link.* A rotation of the torus by a quarter turn takes this circuit to the circuit of Statement
+17, gate by gate. The `Z` errors on the data and the outcomes of the stars agree in all rounds with
+the Pauli frames of Statement 17, and a physical fault gives errors only at its own location. For
+the `X` errors and the plaquettes use the duality of the physical circuit.
+
+*Result.* For every `L ≥ 5000` there is one machine with at most `2 (log₂ L)²` bits for every site,
+such that for every number `T` of rounds and all local stochastic noise of rate `exp(-A)`,
+`A ≥ 828`, on the locations of the physical circuit, the following holds except with probability at
+most `2 (T+1) L² exp(-A L^(1/7) / 63)`. For all Pauli errors at the faulty locations, all encoded
+states `ψ` and all measured records, the operator of the circuit followed by the correction that two
+copies of the machine compute from the records gives `ψ` up to a phase if these records occur, and
+zero if they do not. The state is also restored after a superposition of Pauli errors at the faulty
+locations.
+
+*Limits.* The noise is a probability distribution of the set of faulty locations; a general noise
+channel is not treated. The encoded state is prepared without errors, the last syndrome measurement
+is perfect, and its outcome is repeated for the machines in the last rounds. The correction is
+applied once, at the end, without faults. The processors have no faults.
 
 ## Not covered
 
 An automaton with `O(log L)` bits and mean time `O(log L)`; uniform
 circuits; exactly `exp(-Ω(L))` with polylogarithmic
-memory; circuit-level noise; faulty classical processors; an order of activation that depends on the
+memory; general noise channels on the physical circuit (Statement 19 has stochastic sets of faulty
+locations); faulty classical processors; an order of activation that depends on the
 faults; invariant machines with polylogarithmic memory and an explicit
-exponent (Statement 14); memory lower bounds; optimized constants;
+exponent in dimension `D ≥ 3` (Statements 15 and 16 have `D = 1, 2`); memory lower bounds;
+optimized constants;
 Lake's conjecture `η = 1` for his own message-passing decoder.
 
 ## Status
@@ -392,3 +557,24 @@ Lake's conjecture `η = 1` for his own message-passing decoder.
   `FTQCLean/FT/InvariantMachine.lean` (`run_floodMachine`, `not_runFails`),
   `FTQCLean/FT/InvariantMemory.lean` (`invariant_memory`, `invariant_memory_exp`,
   `invariant_memory_linear`).
+* Statement 15: proved. `FTQCLean/FT/Sweep/Level.lean` (`conservation`, `cover`,
+  `Isolated.out_eq_zero`), `FTQCLean/FT/Sweep/Chain.lean` (`level_step`),
+  `FTQCLean/FT/Sweep/Machine.lean` (`sweeper`, `card_state`, `sweeper_corrects`),
+  `FTQCLean/FT/Sweep/Memory.lean` (`hierarchy_of_no_chunk`, `prob_chunk_le`,
+  `prob_sweeper_fails_le`, `polylog_invariant_memory`).
+* Statement 16: proved. `FTQCLean/FT/Sweep/Gather.lean` (`gconservation`, `gcover`),
+  `FTQCLean/FT/Sweep/GatherBox.lean`, `FTQCLean/FT/Sweep/GatherWave.lean` (`Isolated₂.gathered`),
+  `FTQCLean/FT/Sweep/PlaneChain.lean`, `FTQCLean/FT/Sweep/PlaneLevel.lean` (`planeLevel`,
+  `clear_box`), `FTQCLean/FT/Sweep/PlaneStep.lean` (`level_step₂`),
+  `FTQCLean/FT/Sweep/PlaneMachine.lean` (`planeSweeper`, `card_planeState`,
+  `planeSweeper_corrects`), `FTQCLean/FT/Sweep/PlaneMemory.lean` (`prob_chunk_le₂`,
+  `prob_planeSweeper_fails_le`, `toric_invariant_memory`).
+* Statement 17: proved. `FTQCLean/FT/Sweep/JointMemory.lean` (`relBd_dual`, `exists_fails_le`,
+  `toric_invariant_memory_joint`), `FTQCLean/FT/Sweep/CircuitFrame.lean` (`layer_bijective`,
+  `outcomes_phen`, `accum_phen`), `FTQCLean/FT/Sweep/CircuitMemory.lean` (`cause`,
+  `circuit_fails_le`, `dual_faceEdge`, `dual_starEdge`, `circuit_invariant_memory`).
+* Statement 18: proved. `FTQCLean/FT/AdditiveMachine.lean` (`additive_fails`).
+* Statement 19: proved. `FTQCLean/FT/Sweep/CircuitHilbert.lean` (`partner_star`, `partner_face`,
+  `frame_link`, `start_eq_evolved`, `record_eq_outcome`, `compat_errorsOf`),
+  `FTQCLean/FT/Sweep/HilbertMemory.lean` (`records_dual`, `restores_of_not_fails`,
+  `restores_superposition`, `physical_invariant_memory`).

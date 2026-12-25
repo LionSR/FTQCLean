@@ -1,14 +1,15 @@
-# Lake's decoding-time conjecture (Conjecture 1 of arXiv:2506.03266v4)
+# Lake's Conjecture 1 (decoding time `O(log L)`): evidence, and what is proved
 
 **Status.** The sections up to "A route to a proof" are numerical evidence and a heuristic
-argument. The section "What is proved in Lean" says what is now proved, for the decoder with
+argument. The finite-`v` sections are notes from the outlook-nogo session. The section "What is
+proved in Lean" says what is now proved, for the decoder with
 instantaneous messages (`v = ∞`) only. The file name keeps the old numbering; in v4 the conjecture
 is Conjecture 1.
 
 ## The conjecture
 
 E. Lake, *Fast offline decoding with local message-passing automata*, arXiv:2506.03266v4,
-Conjecture 1, eq. (104), Sec. 5.3: "If `E` is a `p`-bounded error
+Conjecture 1 (eq. (104), end of Sec. 5.3; earlier notes here called it Conjecture 2): "If `E` is a `p`-bounded error
 model with local correlations, then for `p < p_c`, `t_dec = O(log L)`." Here `t_dec` is the expected
 number of steps until no anyon is left, and "local correlations" means exponentially decaying
 connected correlations (section 2.2). Lake proves `t_dec = O((log L)^η)` with `η < log_2 13`, and
@@ -82,6 +83,98 @@ the robustness assumption with `ρ → 1`, and the lower bound above with expone
 `1/(log_6 5 + ε)` for every `ε > 0`. Neither 2510.08056 nor Selub–Bhardwaj–Lake, arXiv:2609.11457 (who
 write that Lake's decoding time "appears to grow as log L") draw this consequence for the decoding
 time.
+
+## Which decoder the conjecture is about: finite versus infinite message speed
+
+Read from the arXiv HTML of v4, 16 Oct 2025. Section 6.3, Section 7 and the appendices could not be
+retrieved.
+
+* **Numbering.** In v4 the conjecture is **Conjecture 1** (eq. (104), end of Sec. 5.3): "If ℰ is a
+  p-bounded error model with local correlations, then for p < p_c, T_dec^(ℰ) = O(log L)." Earlier
+  versions of this document called it Conjecture 2, after the order of labels in the source. No
+  "Conjecture 2" appears in the parts of v4 that were read. The file name is kept so that links
+  stay valid.
+* **Decoder.** `p_c` is the threshold of the message-passing decoder of Definition 3.1 / 3.4, at
+  finite speed `v`. Its threshold theorem (Thm 5.1) needs `v > 2`, and `v ≥ 3` is used from Sec. 4.2.3
+  on. The conjecture names no `v`. The natural reading is "for the decoder of Thm 5.1, any fixed
+  `v` for which it has a threshold".
+* **Definition 3.1.** Each site has messages `m⁺_r, m⁻_r ∈ {0, …, m_max}`, eq. (13).
+  * Substep, eq. (15): `m⁺_r ← 1` if `r - 1` is an anyon, else `m⁺_{r-1} + 1` if that is nonzero, else
+    `0`. This is a shift register at speed one site per substep, with no minimum taken.
+  * One time step is `v` synchronous substeps, eq. (16), then the feedback.
+  * Feedback: an anyon moves one site towards the smaller nonzero message, and does not move on a
+    tie. The edge `⟨r, r+1⟩` is flipped by OR-feedback, eq. (17)–(18).
+  * The printed force `f_r = sgn(-m⁺_r + m⁻_r)` points the other way from the verbal rule when both
+    messages are nonzero; the verbal rule is the intended one.
+  * Initial messages are `0`. `m_max = L` is allowed with `2D log₂ L` bits per site.
+* **Infinite speed.** Lake states it only informally (Fig. 1 and Fig. 3 captions): at `v = ∞` each
+  anyon moves towards its nearest neighbour. At finite `v` it moves towards the nearest anyon in its
+  past light front, possibly towards a site where an anyon was annihilated recently. The Lean modules
+  `FT/Lake/Inf*.lean` and `FT/Lake/Background*.lean` treat `v = ∞`.
+
+### What changes at finite `v`
+
+1. **Gerrymandered pattern.** Lake, Sec. 5.3: the recursion "takes ρ to (|1⟩⟨1|)^{⊗L} only if
+   v ≥ 5. For n = 6 however, any v ≥ 3 is sufficient", and "T_dec is still clearly Θ(L) since taking
+   v<∞ only slows down the decoding" (about `0.35 L` at `v = 3`, `n = 6`). That sentence is a claim,
+   not a proof. The experiments above are at `v = 3`, so the numerical evidence is already for finite
+   `v`. The Lean nominal recursion is at `v = ∞`. Transferring it needs a comparison principle: if
+   every anyon's nearest neighbours stay within `v`, the finite-`v` step equals the `v = ∞` step. In
+   the Gerrymandered pattern the gaps grow to `Θ(r)`, so this fails at the late stages, and a real
+   finite-`v` argument is needed there.
+2. **Background clearing.** Two things change.
+   * Influence from outside an island now travels as messages. A message from an anyon at distance
+     `g` carries a value `≥ g`, also when it is stale, so it does not beat an in-island partner at
+     distance `< g`. The zone lemma should therefore survive, with margins increased by `O(v)` per
+     step.
+   * The erosion of an isolated island is the delicate part. With trivial initial messages an
+     anyon does not move until a message reaches it. Stale messages can pull an anyon towards a
+     recently annihilated partner. Lake's Sec. 4.2.2 says the unmodified rules erode clusters "in the
+     limit v = ∞". For finite `v` his erosion lemma is proved for the rules as stated there, which were
+     not checked here. An erosion lemma for Definition 3.1 at finite `v` is the first thing to prove.
+
+### Finite `v`: an outward wobble, and a numerical check of Lake's erosion bound
+
+**Fact about Definition 3.1** (`v = 3`, initial messages `0`, anyons at `0, 1, 5, 10`, i.e. errors on
+edges `{0} ∪ [5, 10)`): the anyon sets at steps `0, 1, 2, 3, 4, 5` are `{0,1,5,10}`, `{5,10}`,
+`{4,9}`, `{5,8}`, `{6,7}`, `∅`. At step 1 the anyon at `5` receives `m⁺ = 4`: the backward ray
+from `5` hits the anyon at `1` during substep 2, which had already annihilated. It also receives
+`m⁻ = 5` from the anyon at `10`, so it moves left. The hull `[5, 10]` becomes `[4, 9]`. At infinite
+speed this cannot happen, since the outermost anyons only move inwards.
+
+This contradicts no printed statement of Lake, as far as the parts read go:
+
+* Lemma 4.4 only claims that anyons initially in the ball never leave it. `LakeFin.Confined.iterate`
+  proves this in 1D for any initial state without messages entering from outside.
+* The slice claim (40) is stated only after `t_move = W/v`. The wobble happens before (`t = 2 <
+  10/3`).
+
+It does break the naive invariant "the hull never grows", so proofs at finite `v` need Lake's
+start-up time.
+
+**Numerical check** (`lake_conjecture2/finite_v_erosion.py`): every isolated error set on at most
+14 consecutive edges, `v ∈ {3, 4, 6}`, initial messages `0`.
+
+* Every set is cleared, within at most `0.8 w + 1` steps (`w` = anyon hull width). This is below
+  Lake's bound `w (1 + 1/v)` (Lemma 4.4).
+* For `v ∈ {3, 4}`, with `t₀ = ⌈w/v⌉`, the anyons at every step `t ≥ t₀` lie in
+  `[c + (t - t₀), d - (t - t₀)]`. This is Lake's slice claim (40) in 1D; there are no violations.
+
+So in 1D the start-up time `t₀ = ⌈w / v⌉` suffices, and clearing takes at most `⌈w/v⌉ + w/2` steps.
+
+**Obstacle to a formal proof.**
+
+* The anyon on the outer line of the band never receives a message from outside: every backward ray
+  outwards stays ahead of the band, which moves at speed one, slower than the ray. This part goes
+  through.
+* What must also be shown is that it receives some message from inside. The set of sites reached by
+  `m⁻` messages is the union of the anyon trails shifted left by one site per substep. Such a trail
+  has a one-site gap whenever its anyon moves right, because a backward ray crosses an anyon moving
+  away from it within one step boundary without meeting it.
+* Lake's argument ("B ⊂ PLF(r, t ≥ t_move)") treats the past light front as covered. A gap-free
+  version needs an extra argument, for instance that some inside trail has no gap at the relevant
+  site. No counterexample was found up to width 14. Whether this is a gap in Lake's proof or only in
+  its exposition is open here.
 
 ## What is proved in Lean, and how it compares with the conjecture
 
