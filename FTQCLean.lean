@@ -1975,6 +1975,8 @@ import FTQCLean.Quantum.Code.HammingFive
 import FTQCLean.Clifford.NoisyGates.BiEntanglingCNOT
 import FTQCLean.Quantum.Code.HammingSmall
 import FTQCLean.Quantum.Code.RainsGeneral
+import FTQCLean.Quantum.Code.RainsGeneralEight
+import FTQCLean.Quantum.Code.RainsGeneralNine
 import FTQCLean.Quantum.GateRobustness
 import FTQCLean.FT.SweepRule.Async.Dual
 import FTQCLean.Quantum.Code.HammingCrude

@@ -87,7 +87,7 @@ The certificates at the critical length `6t − 2` are transported to the shorte
 `6t − 7, …, 6t − 3` by the lengthening identities `A' = A (x+y)^m`, `B' = B (x+y)^m`,
 `S' = S (2y)^m`, that is, `wB'_l = 2^m ∑_k C(m,k) wB_{l+k}` and `wS'_l = 4^m wS_{l+m}`
 (checked exactly in `qhb/rains_lift.py`, and by `decide +kernel` in Lean). Lengths below
-`6t − 7` follow from `t − 1`. Build time is about 6 minutes, mostly for `t = 8, 9`.
+`6t − 7` follow from `t − 1`. Build times: `RainsGeneral` (t ≤ 7) about 2.4 min, `RainsGeneralEight` 1.5 min, `RainsGeneralNine` 2.3 min.
 
 ## 4. Consequences
 

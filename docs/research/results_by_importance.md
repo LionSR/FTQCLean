@@ -1343,7 +1343,8 @@ and none of this has been refereed.
   quantum Hamming bound is unconditional for `n ≥ 6t − 1` (every `t`), for pure codes, and for every
   `n` when `t ≤ 9` (exact Farkas certificates of the general-code shadow LP at `n = 6t − 2`, checked
   in integers, `qhb/rains_certs/`; in Lean for `t ≤ 9`, `QCode.six_mul_sub_one_le_card`,
-  Quantum/Code/RainsGeneral, the shorter lengths by a padding lift of the certificate).
+  Quantum/Code/RainsGeneral{,Eight,Nine}, the shorter lengths by a padding lift of the
+  certificate).
   **New, on paper for every `t`, not yet refereed:** Rains's Thm 15 for every qubit code, impure
   and nonadditive included. An explicit dual certificate of the general-code shadow LP at
   `n = 6t − 2` in closed form (product polynomials `g_B ± h` with constants `−5t/2`,
