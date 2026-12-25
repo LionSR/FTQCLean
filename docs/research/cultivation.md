@@ -1,0 +1,109 @@
+# Checks of magic state cultivation with one verification
+
+Sources: arXiv:2611.24852 (Balada Gaggioli, Mareček), arXiv:2409.17595 (Gidney, Shutty, Jones),
+arXiv:2609.17706 (Chan et al.), arXiv:2603.05429 and arXiv:2410.02213 (gauging measurements).
+
+## Question
+
+A check measures `M = ∏ U_q X_q U_q†` (`U_q = T` or `T†`) on an encoded `T` state with a cat state.
+arXiv:2611.24852 proves the full fault distance at every code distance `d` for a cat verified
+`d - 1` times (Corollary 37) and certifies single verifications by integer programs up to `d = 9`
+(Proposition 12). It leaves open whether one verification is enough at every distance.
+
+## Result
+
+One verification is enough at every distance if it measures the parities of all pairs of qubits
+that lie in a common stabilizer generator. This holds for every stabilizer code with one logical
+qubit.
+
+* `StabCode.exists_logicalRegion` (`FTQCLean/Stabilizer/LogicalRegion.lean`): remove a correctable
+  set `W`; one connected piece `C` of the rest carries the logical qubit and `Cᶜ` is correctable.
+* `VerifiedCat.full_distance` (`FTQCLean/FT/VerifiedCat/Basic.lean`): any sequence of verified checks
+  and stabilizer measurements, on an ideal encoded input, with an ideal decoder at the end.
+* `VerifiedCat.exists_check` (`.../Explicit.lean`): explicit circuit, at most `Δ (w - 1)` parities at
+  each cat qubit and `(5 + 4 Δ (w - 1)) n` locations, where generators have weight at most `w` and
+  each qubit is in at most `Δ` of their supports.
+* `VerifiedCat.colorCode_check` and the instances `tri7_check`, `tri17_check`, `tri49_check`.
+
+Model: every preparation, gate, measurement and waiting step is a location; a fault replaces its
+operator by an arbitrary operator on its qubits. All measurements are postselected.
+
+Proof idea. Charge each fault to one data qubit; this gives a set `W` with `|W| < d`. Off `W` the cat
+qubits agree on each verified pair, so their value is constant on `C`. Then the check acts on the
+data as an operator on `Cᶜ`, or as such an operator times `M`. The code detects both.
+
+The gadget is not fault tolerant in the sense of Shor: few faults can leave many `X` errors.
+
+## Arbitrary input
+
+`VerifiedCat.colorCode_cultivation` (`FTQCLean/FT/VerifiedCat/NoisyInput.lean`): on a self-dual
+doubly even color code of distance at least `d`, run `d` rounds, each measuring all stabilizer
+generators and then `H_XY^{⊗ n}`, with every cat verified once. For any input state, fewer than `d`
+faults never let a wrong state pass the ideal decoder. `VerifiedCat.noisy_full_distance` is the
+statement for a general code. Some round has no fault and projects any state onto the magic state;
+the earlier theorem covers the rest. All rounds are on the final code; the savings of a gradual
+growth, as in arXiv:2409.17595, are not analysed.
+
+## Without verification
+
+`VerifiedCat.unverified_two_faults` (`FTQCLean/FT/VerifiedCat/Unverified.lean`): the same circuit
+without verified parities, with real `T` gates, on any self-dual doubly even code with one logical
+qubit and `n` odd. For some order of growth of the cat, two faults let a wrong state pass, at every
+distance. `VerifiedCat.unverified_harmful` is the general count, `1 + |L \ P|` faults. This is
+Lemma 5 of arXiv:2611.24852 in circuit form; the paper describes the example with two faults in
+words. The order is chosen for the attack; other orders may do better.
+
+## The cost of postselection
+
+`PostselectionCost.attempts_ge` (`FTQCLean/FT/PostselectionCost.lean`): if a protocol ends by
+postselecting on the checks of a code (weight at most `w`, at most `Δ` checks at a qubit) after one
+layer of independent `X` errors of rate `p`, the expected number of attempts is at least
+`(1/ε)^c`, `c = p / (w² Δ log(1/p))`. This is an elementary bound for a simple model, in which only
+the last layer has noise. No matching protocol and no crossover with distillation are proved.
+
+## Relation to earlier work
+
+* The gauging papers ask for a graph with Cheeger constant at least 1 (arXiv:2410.02213, Theorem on
+  graph desiderata). For one logical qubit and a cat, no expansion is needed here.
+* Chamberland and Noh (arXiv:2003.03049) already verify the GHZ state once in each check of the
+  triangular color codes, with nearest-neighbour gates, by the parities of some pairs of its qubits.
+  They treat `d = 3, 5, 7`, by numerical search, and leave larger distances open. Their notion is a
+  `t`-flag circuit with `t = (d - 1) / 2`, which guarantees that `(d + 1) / 2` faults are needed, and
+  they repeat the pair of a check and a round of error correction `(d - 1) / 2` times.
+* arXiv:2409.17595, 2612.05984, 2612.17257 and 2610.06828 contain no such statement; the first says
+  that GHZ states prevent the method at large distances.
+* No statement of a bounded number of verifications at every distance was found in a search of
+  arXiv on 24 December 2026. This is not a proof of novelty.
+
+## Not proved
+
+* Fewer than `d` rounds on the final code after a gradual growth.
+* The ladder and path circuits of Proposition 12 use fewer parities; they are not decided at `d > 9`.
+* No layout on a square grid. The parities are between qubits of a common generator, so they are
+  local when the code is.
+* The library has no family of color codes with unbounded distance; the theorems take the distance
+  of the code as a hypothesis.
+* With two or more logical qubits the argument fails: two separate blocks have a piece each.
+
+## Distance of the triangular `6.6.6` family: a partial argument, not formalized
+
+Let `d = 2M + 1` and `m = 3M`. Take the points `(a, b, c)` with `a, b, c ≥ 0` and `a + b + c = m`.
+Points with `a - b ≡ 1 (mod 3)` are faces, the others are the `(3d² + 1)/4` qubits, and a face
+contains the qubits next to it. Let `C` be a set of qubits of odd size that meets every face evenly.
+
+* The rows `a ∈ {3j + 1, 3j + 2, 3j + 3}` are a union of faces of one colour, which cover all
+  qubits off the side `a = 0`. So `C` has an even number of qubits in each of these `M` blocks and an
+  odd number on the side `a = 0`. The same holds for `b` and `c`.
+* If `C` meets every block in one direction, then `|C| ≥ 1 + 2M = d`.
+* If `C` misses the block `j` of `a`, no face meets both sides of it, so the part of `C` with
+  `a ≤ 3j` is again such a set and is no larger.
+
+What is left is a set confined away from all three corners, a string net with three arms. An
+exhaustive count of the `2^|F|` sets gives `1` such set at `d = 5` and `536` at `d = 7`; all have
+weight at least `d`. A proof must count two arms in one block, which parity alone does not give. A
+linear certificate from the pairings inside the faces does not reach `d` (its value is 2.25 at
+`d = 7` and `9`).
+
+The checks of `VerifiedCat.colorCode_check` and `colorCode_cultivation` use the same `T` gate on
+every qubit and need a doubly even code (`4.8.8`). The `6.6.6` family needs a pattern of `T` and
+`T†`; `VerifiedCat.exists_check` allows it, but the magic state is not worked out there.
