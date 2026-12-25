@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.Pauli.Product
 import FTQCLean.Semantics.CircuitBridge
 import FTQCLean.Circuit.ZBack
 
@@ -185,51 +186,45 @@ theorem cnot_ofZ_apply (c t : Q) (h : c ≠ t) (v : Q → F2) :
 
 theorem cnot_inv_ofZ (c t : Q) (h : c ≠ t) (v : Q → F2) :
     (PauliAut.cnot c t h)⁻¹ (Pauli.ofZ v) = Pauli.ofZ (Function.update v c (v c + v t)) := by
-  have e : PauliAut.cnot c t h (Pauli.ofZ (Function.update v c (v c + v t))) = Pauli.ofZ v := by
-    rw [cnot_ofZ_apply]
-    congr 1
-    funext i
-    by_cases hi : i = c
-    · subst hi
-      simp only [Function.update_self, Function.update_of_ne h.symm, add_assoc]
-      rw [show v t + v t = 0 by generalize v t = a; revert a; decide, add_zero]
-    · simp only [Function.update_of_ne hi]
-  rw [← e, PauliAut.inv_apply_apply]
+  rw [inv_eq_of_mul_eq_one_left (PauliAut.cnot_mul_cnot c t h), cnot_ofZ_apply]
 
-/-- **Back-propagated `Z`-parities are `Z`-type operators with trivial phase**: in a circuit of
-`CNOT` gates, identity gates and measurements, a parity of measurements of `Z`-type operators
-back-propagates to a `Z`-type operator. -/
-theorem backPropPauli_eq_ofZ : ∀ (c : FlatCircuit Q) (w : Fin (numMeas c) → F2),
-    (∀ i ∈ c, i.IsCnotInstr) → (∀ m, w m ≠ 0 → ∃ v, c.measPauli m = Pauli.ofZ v) →
-    ∃ v, backPropPauli c w = Pauli.ofZ v
-  | [], _, _, _ => ⟨0, rfl⟩
+/-- If a subgroup of the Pauli group is stable under the inverses of the `CNOT` gates and contains
+the measured operators in a parity, then in a circuit of `CNOT` gates, identity gates and
+measurements it contains the back-propagated operator. -/
+private theorem backPropPauli_mem {H : Subgroup (Pauli Q)}
+    (hH : ∀ a t h, ∀ P ∈ H, (PauliAut.cnot a t h)⁻¹ P ∈ H) :
+    ∀ (c : FlatCircuit Q) (w : Fin (numMeas c) → F2), (∀ i ∈ c, i.IsCnotInstr) →
+      (∀ m, w m ≠ 0 → c.measPauli m ∈ H) → backPropPauli c w ∈ H
+  | [], _, _, _ => H.one_mem
   | .gate g :: c, w, hc, hw => by
-    obtain ⟨v, hv⟩ := backPropPauli_eq_ofZ c w (fun i hi => hc i (List.mem_cons_of_mem _ hi))
-      (fun m hm => hw m hm)
+    have ih := backPropPauli_mem hH c w (fun i hi => hc i (List.mem_cons_of_mem _ hi)) hw
     have hg := hc _ List.mem_cons_self
-    rw [backPropPauli, hv]
     cases g with
-    | CNOT a b h => exact ⟨_, cnot_inv_ofZ a b h v⟩
+    | CNOT a b h => exact hH a b h _ ih
     | pauli P =>
-      change P = 1 at hg
-      subst hg
-      exact ⟨v, by simp [CliffordGate.toPauliAut]⟩
+      obtain rfl : P = 1 := hg
+      simpa [backPropPauli, CliffordGate.toPauliAut] using ih
     | H _ => exact hg.elim
     | S _ => exact hg.elim
     | CZ _ _ _ => exact hg.elim
   | .mpp P :: c, w, hc, hw => by
-    obtain ⟨v, hv⟩ := backPropPauli_eq_ofZ c (fun m => w m.succ)
-      (fun i hi => hc i (List.mem_cons_of_mem _ hi)) (fun m hm => by
-        obtain ⟨u, hu⟩ := hw m.succ hm
-        exact ⟨u, by simpa [measPauli] using hu⟩)
-    rw [backPropPauli, hv]
-    by_cases h0 : w (0 : Fin (numMeas c + 1)) = 1
-    · obtain ⟨u, hu⟩ := hw (0 : Fin (numMeas c + 1)) (by rw [h0]; exact one_ne_zero)
-      change P = Pauli.ofZ u at hu
-      simp only [h0, ↓reduceIte, hu]
-      exact ⟨u + v, (GenPauli.ofZ_add u v).symm⟩
-    · simp only [h0, ↓reduceIte, one_mul]
-      exact ⟨v, rfl⟩
+    refine H.mul_mem ?_ (backPropPauli_mem hH c (fun m => w m.succ)
+      (fun i hi => hc i (List.mem_cons_of_mem _ hi)) fun m hm => hw m.succ hm)
+    split_ifs with h0
+    · exact hw (0 : Fin (numMeas c + 1)) (by rw [h0]; exact one_ne_zero)
+    · exact H.one_mem
+
+/-- **Back-propagated `Z`-parities are `Z`-type operators with trivial phase**: in a circuit of
+`CNOT` gates, identity gates and measurements, a parity of measurements of `Z`-type operators
+back-propagates to a `Z`-type operator. -/
+theorem backPropPauli_eq_ofZ (c : FlatCircuit Q) (w : Fin (numMeas c) → F2)
+    (hc : ∀ i ∈ c, i.IsCnotInstr) (hw : ∀ m, w m ≠ 0 → ∃ v, c.measPauli m = Pauli.ofZ v) :
+    ∃ v, backPropPauli c w = Pauli.ofZ v := by
+  obtain ⟨v, hv⟩ := backPropPauli_mem
+    (H := (GenPauli.ofZHom : Multiplicative (Q → F2) →* Pauli Q).range)
+    (by rintro a t h _ ⟨v, rfl⟩; exact ⟨_, (cnot_inv_ofZ a t h v.toAdd).symm⟩) c w hc
+    fun m hm => (hw m hm).imp fun _ h => h.symm
+  exact ⟨v, hv.symm⟩
 
 /-! ### The Born law of commuting `Z`-type operators -/
 
@@ -299,51 +294,19 @@ theorem cnot_ofX_apply (c t : Q) (h : c ≠ t) (v : Q → F2) :
 
 theorem cnot_inv_ofX (c t : Q) (h : c ≠ t) (v : Q → F2) :
     (PauliAut.cnot c t h)⁻¹ (Pauli.ofX v) = Pauli.ofX (Function.update v t (v t + v c)) := by
-  have e : PauliAut.cnot c t h (Pauli.ofX (Function.update v t (v t + v c))) = Pauli.ofX v := by
-    rw [cnot_ofX_apply]
-    congr 1
-    funext i
-    by_cases hi : i = t
-    · subst hi
-      simp only [Function.update_self, Function.update_of_ne h, add_assoc]
-      rw [show v c + v c = 0 by generalize v c = a; revert a; decide, add_zero]
-    · simp only [Function.update_of_ne hi]
-  rw [← e, PauliAut.inv_apply_apply]
+  rw [inv_eq_of_mul_eq_one_left (PauliAut.cnot_mul_cnot c t h), cnot_ofX_apply]
 
 /-- **Back-propagated `X`-parities are `X`-type operators with trivial phase**: in a circuit of
 `CNOT` gates, identity gates and measurements, a parity of measurements of `X`-type operators
 back-propagates to an `X`-type operator. -/
-theorem backPropPauli_eq_ofX : ∀ (c : FlatCircuit Q) (w : Fin (numMeas c) → F2),
-    (∀ i ∈ c, i.IsCnotInstr) → (∀ m, w m ≠ 0 → ∃ v, c.measPauli m = Pauli.ofX v) →
-    ∃ v, backPropPauli c w = Pauli.ofX v
-  | [], _, _, _ => ⟨0, rfl⟩
-  | .gate g :: c, w, hc, hw => by
-    obtain ⟨v, hv⟩ := backPropPauli_eq_ofX c w (fun i hi => hc i (List.mem_cons_of_mem _ hi))
-      (fun m hm => hw m hm)
-    have hg := hc _ List.mem_cons_self
-    rw [backPropPauli, hv]
-    cases g with
-    | CNOT a b h => exact ⟨_, cnot_inv_ofX a b h v⟩
-    | pauli P =>
-      change P = 1 at hg
-      subst hg
-      exact ⟨v, by simp [CliffordGate.toPauliAut]⟩
-    | H _ => exact hg.elim
-    | S _ => exact hg.elim
-    | CZ _ _ _ => exact hg.elim
-  | .mpp P :: c, w, hc, hw => by
-    obtain ⟨v, hv⟩ := backPropPauli_eq_ofX c (fun m => w m.succ)
-      (fun i hi => hc i (List.mem_cons_of_mem _ hi)) (fun m hm => by
-        obtain ⟨u, hu⟩ := hw m.succ hm
-        exact ⟨u, by simpa [measPauli] using hu⟩)
-    rw [backPropPauli, hv]
-    by_cases h0 : w (0 : Fin (numMeas c + 1)) = 1
-    · obtain ⟨u, hu⟩ := hw (0 : Fin (numMeas c + 1)) (by rw [h0]; exact one_ne_zero)
-      change P = Pauli.ofX u at hu
-      simp only [h0, ↓reduceIte, hu]
-      exact ⟨u + v, (GenPauli.ofX_add u v).symm⟩
-    · simp only [h0, ↓reduceIte, one_mul]
-      exact ⟨v, rfl⟩
+theorem backPropPauli_eq_ofX (c : FlatCircuit Q) (w : Fin (numMeas c) → F2)
+    (hc : ∀ i ∈ c, i.IsCnotInstr) (hw : ∀ m, w m ≠ 0 → ∃ v, c.measPauli m = Pauli.ofX v) :
+    ∃ v, backPropPauli c w = Pauli.ofX v := by
+  obtain ⟨v, hv⟩ := backPropPauli_mem
+    (H := (GenPauli.ofXHom : Multiplicative (Q → F2) →* Pauli Q).range)
+    (by rintro a t h _ ⟨v, rfl⟩; exact ⟨_, (cnot_inv_ofX a t h v.toAdd).symm⟩) c w hc
+    fun m hm => (hw m hm).imp fun _ h => h.symm
+  exact ⟨v, hv.symm⟩
 
 /-- **The joint Born law of commuting `X`-type operators** `X^{z_o}`, `o ∈ O`, on a vector `ψ`, in
 Fourier form. -/
