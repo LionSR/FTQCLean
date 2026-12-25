@@ -1,7 +1,7 @@
 # A local circuit without measurement for Toom's rule on the 4D toric code
 
 **Status, 2026-12-25.** The first version was refereed (`referee_dklp_measurement_free.md`: correct in all parts). **Section 3 was
-changed after that:** late faults are charged to the next round, and the sectors are reduced separately. The changed reduction and
+changed after that:** late faults are charged to the next round, and the sectors are reduced separately. The changed reduction was refereed again (second report: correct). It and
 Lemma 1 are proved in Lean, and with them the theorem for the state vector of the circuit: `SweepRule.Unitary.circuit_threshold`
 (`FTQCLean/FT/SweepRule/Unitary/`), with cruder constants (Section 7).
 Arbitrary operators on the faulty locations and an environment are done as well: `SweepRule.Unitary.decouples_threshold` (Section 9).
@@ -142,7 +142,7 @@ choice; for the other `Φ` take any. This gives a function `g` as in Lemma 4, so
 faults, so `y_(T+1+L) = E_(T+1+L)` in both. So the `Z` error is a boundary of 3-cells and the `X` error a coboundary of edges. Such errors are
 products of checks, and act on `|ψ⟩` as a phase. ∎
 
-So there is a threshold, `p₁ = (θ/55)^6`. It is absurdly small. In Lean the statement is about frames, with `p ≤ r^7` and `q = 1368576 r`. The asynchronous theorem
+So there is a threshold, `p₁ = (θ/55)^6`; with the value `κ = 49` counted by computer, `p₁ = (θ/49)^6`. It is absurdly small. In Lean the statement is about frames, with `p ≤ r^7` and `q = 1368576 r`. The asynchronous theorem
 is not needed, because the circuit has a clock.
 
 ## 5. What this does not cover
@@ -210,6 +210,9 @@ lines against an estimate of 760. The locations there allow slightly more faults
 
 The referee ran an independent state-vector test with the Steane code, 13 qubits and both sectors: 255 of 255 runs agree with the frame.
 `scripts/dklp_measurement_free_counts.py` counts `κ` and `β` for Section 3 as it is now.
+
+The referee's second report tests Lemma 2 for Section 3 as it is now: `scripts/referee_dklp/causes_next_round.py`, random Pauli faults in 4 rounds, `L = 3`. None of 76422 nonzero `N` and `M`
+lacks a cause in the stated set, and the test fails if one of four clauses of the cause sets is removed.
 
 These are tests of small cases and replace no step of the proof.
 
