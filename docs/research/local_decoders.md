@@ -732,6 +732,77 @@ topological codes the remarks of Statement 25 apply; there was no new search for
 
 *Limits.* Those of Statement 25, but only preparations and readouts are instantaneous.
 
+## Statement 27 (slow decay; plan, no Lean proof yet)
+
+**Question.** Statement 25 needs `α > 2`, as Aharonov, Kitaev and Preskill need `α > D`. What happens
+for `α ≤ D`?
+
+**Claim.** For the noise model of Statement 25, `α > 2` is sharp. For every `α ≤ 2` and every `λ > 0`
+there is `L₀` such that for all `L ≥ L₀` one noise Hamiltonian, with an environment of one qubit in a
+known state, in the first noise period of the first round only, has the following properties. Its terms
+act on pairs of qubits with norm at most `λ (1 + d)^(-α)`, and no term acts on a single qubit of the
+computer. For every code state `ψ`, the records and the data qubits have the same joint state for the
+inputs `ψ` and `X̄ψ`, where `X̄` is a logical operator. So for any recovery, also one that knows the noise,
+one of two orthogonal code states has trace distance at least `1/2` to the output.
+
+*Argument.* The ancillas of the faces are prepared in `|0⟩`, so `Z_u = 1` for all of them at the same
+time. They act on a data qubit as an ordered medium, and the fields of distant ancillas add up.
+
+1. Let `S` be the support of a logical operator `X̄ = ∏_{e ∈ S} X_e`, and `w(e,u) = (1 + d(e,u))^(-α)`.
+   Take `H = ∑_{e ∈ S} ∑_u θ(e,u) X_e Z_u ⊗ |1⟩⟨1|`, where `u` runs over the face ancillas and
+   `θ(e,u) = (π/2) w(e,u) / W(e)`, `W(e) = ∑_u w(e,u)`. The norm of a term is `θ(e,u)`, which is at most
+   `λ w(e,u)` if `W(e) ≥ π / (2λ)`.
+2. There are about `8 r` faces at the distance `r`, so `W(e)` grows as `L^(2-α)` for `α < 2` and as
+   `8 log L` for `α = 2`. So the condition holds for large `L`.
+3. After the preparation `Z_u = 1`, and `H` acts as `(π/2) ∑_{e ∈ S} X_e ⊗ |1⟩⟨1|`. After the time `1` this
+   is `X̄`, up to a phase, if the qubit of the environment is `1`, and the identity if it is `0`.
+4. The environment starts in `(|0⟩ + |1⟩)/√2` and has no further interaction. The state of the computer
+   is the equal mixture of `ψ` and `X̄ψ`. It is the same for the input `X̄ψ`.
+
+The argument is for a period of the length `1` and uses the geometry only in step 2. In `D` dimensions it
+gives `α ≤ D`, for every code with a logical operator that is a product of Pauli operators and
+sufficiently many ancillas in a known product state.
+
+**What this does and does not say.**
+
+* The right quantity is the sum of the strengths at a location, not the exponent. `gate_pair_memory`
+  allows any `α`, also `α = 0`, if this sum is at most `exp(-2A)`, for example for couplings divided by
+  their sum (Kac normalization). The claim shows failure if the sum over the face ancillas is `π/2`.
+* The noise is the worst case in the class: the signs of the couplings are chosen. The claim is not that
+  a given physical interaction, for example `λ ∑ d^(-α) Z_i Z_j`, destroys the memory.
+* If single-qubit terms are allowed as parts of the pair terms, the claim is trivial, because a sum of
+  many of them is one strong single-qubit term. The ancillas in a known state are what makes it work
+  with terms that are products of two nontrivial Pauli operators.
+* For `α = 2` the size `L₀` is about `exp(π / (16 λ))`. For small `λ` this has no practical meaning.
+* For couplings with independent random signs the field at a qubit has the variance `λ² ∑ w²`, which is
+  finite for `α > D/2`. A threshold in `D/2 < α ≤ D` is possible there. We have no proof.
+
+**Literature.**
+
+* Aharonov, Kitaev and Preskill, quant-ph/0510231, prove that `z > D` in their equation (6) is
+  sufficient. The paper does not discuss `z ≤ D`, neither as an open problem nor as a failure. Preskill,
+  arXiv:1207.6131, says in his conclusions that his condition is sufficient and not necessary.
+* Fowler and Martinis, arXiv:1401.2466, say for independent two-qubit errors with probability `p/r²`
+  on the surface code that every qubit has an unbounded error and that there is no threshold. This is a
+  remark with numerical data, not a proof, and the noise is stochastic. So the failure at `α = D` is
+  expected; new would be a proof, for Hamiltonian noise and any decoder.
+* Fellous-Asiani et al., arXiv:2007.01966, treat `z ≤ d` for concatenated codes at finite size, with the
+  upper bounds of Aharonov, Kitaev and Preskill. They prove no failure.
+* Novais, Mucciolo and Baranger, quant-ph/0607155, and Ng and Preskill, arXiv:0810.4953, have the
+  criterion `D + z < 2δ` for critical environments. Ng and Preskill say that computation may be scalable
+  if it is violated. Novais et al. identify the model of Aharonov, Kitaev and Preskill with `z = 0` and
+  couplings `r^(-2δ)`, which gives the same criterion.
+* Hutter and Loss, arXiv:1402.3108: for the surface code and an Ohmic bath in two dimensions the time
+  between corrections must go to zero as `L` grows. This is not a proof of failure for any decoder.
+* Van Venrooij and Flatté, arXiv:2611.13156, derive correlations `1/r²` for qubits that share a
+  diffusive conductor, and note that the known sufficient condition is violated at this exponent.
+
+We found no theorem that says that a threshold fails for `α ≤ D`. The search was short.
+
+**Plan for Lean**, 600 to 800 lines: the lower bound for `W(e)` (120), the pair Hamiltonian and its
+conditions (150), its evolution on prepared ancillas (150), equality of the output states for `ψ` and
+`X̄ψ` (150), the bound for any recovery and the combination with `power_law_memory` (150).
+
 ## Not covered
 
 An automaton with `O(log L)` bits and mean time `O(log L)`; uniform
