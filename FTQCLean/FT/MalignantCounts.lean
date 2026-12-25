@@ -148,133 +148,58 @@ theorem sum_image_singleton (s : Finset Loc) :
 theorem sum_malignant_le (hw : IsLocalStochastic w p) {N : ℕ} {att : α → ℕ → Finset Loc}
     (hdisj : ∀ a i a' i', i < N → i' < N → (a, i) ≠ (a', i') →
       Disjoint (att a i) (att a' i'))
-    {j : α → ℕ} (hj : ∀ a, j a < N) {M : Finset (Finset Loc)}
+    {j : α → ℕ} (hj : ∀ a, j a ≤ N) {M : Finset (Finset Loc)}
     (hMdisj : ∀ S ∈ M, ∀ a, ∀ i < j a, Disjoint S (att a i)) {P : ℝ}
     (hP : ∑ S ∈ M, ∏ l ∈ S, p l ≤ P) {Q : α → ℝ} (hQ : ∀ a, ∀ i < N, ∑ l ∈ att a i, p l ≤ Q a) :
     ∑ Φ with ((∃ S ∈ M, S ⊆ Φ) ∧ ∀ a, ∀ i < j a, ¬ Disjoint Φ (att a i)), w Φ ≤
       P * ∏ a, Q a ^ j a := by
   classical
   have hp0 := hw.rate_nonneg
-  let T : Finset (Option (α × ℕ)) :=
-    insert none (univ.biUnion fun a => (range (j a)).image fun i => some (a, i))
-  let Mal : Option (α × ℕ) → Finset (Finset Loc) :=
-    fun o => o.elim M fun ai => (att ai.1 ai.2).image fun l => {l}
-  have key := hw.sum_le_prod_of_disjoint_witness T Mal
+  have hN : ∀ x : Σ a, Fin (j a), (x.2 : ℕ) < N := fun x => x.2.isLt.trans_le (hj x.1)
+  -- the witnesses are the malignant set and one faulty location in every earlier attempt
+  have key := hw.sum_le_prod_of_disjoint_witness (univ : Finset (Option (Σ a, Fin (j a))))
+    (fun o => o.elim M fun x => (att x.1 x.2).image fun l => {l})
     (fun Φ => (∃ S ∈ M, S ⊆ Φ) ∧ ∀ a, ∀ i < j a, ¬ Disjoint Φ (att a i)) (by
       rintro Φ ⟨⟨S, hSM, hSΦ⟩, hpre⟩
-      have hl : ∀ a i, i < j a → ∃ l, l ∈ Φ ∧ l ∈ att a i := fun a i hi => by
-        obtain ⟨l, hlΦ, hla⟩ := Finset.not_disjoint_iff.1 (hpre a i hi)
-        exact ⟨l, hlΦ, hla⟩
-      let g : α → ℕ → Finset Loc := fun a i =>
-        if h : i < j a then {Classical.choose (hl a i h)} else ∅
-      have hg : ∀ a i (h : i < j a), g a i = {Classical.choose (hl a i h)} := fun a i h => by
-        simp only [g, dite_eq_left h]
-      have hlΦ : ∀ a i (h : i < j a), Classical.choose (hl a i h) ∈ Φ := fun a i h =>
-        (Classical.choose_spec (hl a i h)).1
-      have hlatt : ∀ a i (h : i < j a), Classical.choose (hl a i h) ∈ att a i := fun a i h =>
-        (Classical.choose_spec (hl a i h)).2
-      refine ⟨fun o => o.elim S fun ai => g ai.1 ai.2, ?_, ?_⟩
-      · intro o ho
-        rcases o with _ | ⟨a, i⟩
+      choose l hlΦ hl using fun x : Σ a, Fin (j a) =>
+        Finset.not_disjoint_iff.1 (hpre x.1 x.2 x.2.isLt)
+      have hlS : ∀ x, l x ∉ S := fun x h =>
+        Finset.disjoint_left.1 (hMdisj S hSM x.1 x.2 x.2.isLt) h (hl x)
+      refine ⟨fun o => o.elim S fun x => {l x}, ?_, ?_⟩
+      · rintro (_ | x) -
         · exact ⟨hSM, hSΦ⟩
-        · have hi : i < j a := by
-            simp only [T, Finset.mem_insert, reduceCtorEq, false_or, Finset.mem_biUnion,
-              Finset.mem_univ, true_and, Finset.mem_image, Finset.mem_range, Option.some.injEq,
-              Prod.mk.injEq] at ho
-            obtain ⟨a', i', hi', rfl, rfl⟩ := ho
-            exact hi'
-          simp only [Option.elim, hg a i hi]
-          exact ⟨Finset.mem_image_of_mem _ (hlatt a i hi),
-            Finset.singleton_subset_iff.2 (hlΦ a i hi)⟩
-      · have hmem : ∀ a i, some (a, i) ∈ T → i < j a := fun a i ho => by
-          simp only [T, Finset.mem_insert, reduceCtorEq, false_or, Finset.mem_biUnion,
-            Finset.mem_univ, true_and, Finset.mem_image, Finset.mem_range, Option.some.injEq,
-            Prod.mk.injEq] at ho
-          obtain ⟨a', i', hi', rfl, rfl⟩ := ho
-          exact hi'
-        intro o ho o' ho' hne
-        rcases o with _ | ⟨a, i⟩ <;> rcases o' with _ | ⟨a', i'⟩
+        · exact ⟨Finset.mem_image_of_mem _ (hl x), Finset.singleton_subset_iff.2 (hlΦ x)⟩
+      · rintro (_ | x) - (_ | y) - hne
         · exact absurd rfl hne
-        · have hi := hmem a' i' ho'
-          simp only [Option.elim, hg a' i' hi]
-          exact Finset.disjoint_singleton_right.2 fun h =>
-            Finset.disjoint_left.1 (hMdisj S hSM a' i' hi) h (hlatt a' i' hi)
-        · have hi := hmem a i ho
-          simp only [Option.elim, hg a i hi]
-          exact Finset.disjoint_singleton_left.2 fun h =>
-            Finset.disjoint_left.1 (hMdisj S hSM a i hi) h (hlatt a i hi)
-        · have hi := hmem a i ho
-          have hi' := hmem a' i' ho'
-          simp only [Option.elim, hg a i hi, hg a' i' hi']
-          refine Finset.disjoint_singleton.2 fun h => ?_
-          have hne' : (a, i) ≠ (a', i') := fun h' => hne (by rw [h'])
-          exact Finset.disjoint_left.1 (hdisj a i a' i' (by have := hj a; omega)
-            (by have := hj a'; omega) hne') (hlatt a i hi) (h ▸ hlatt a' i' hi'))
+        · exact Finset.disjoint_singleton_right.2 (hlS y)
+        · exact Finset.disjoint_singleton_left.2 (hlS x)
+        · refine Finset.disjoint_singleton.2 fun h => Finset.disjoint_left.1
+            (hdisj x.1 x.2 y.1 y.2 (hN x) (hN y) fun e => hne ?_) (hl x) (h ▸ hl y)
+          obtain ⟨a, i⟩ := x
+          obtain ⟨a', i'⟩ := y
+          obtain ⟨rfl, e⟩ := Prod.mk.inj e
+          obtain rfl : i = i' := Fin.ext e
+          rfl)
   refine key.trans ?_
-  have hnone : none ∉ univ.biUnion fun a => (range (j a)).image fun i => some (a, i) := by
-    simp
-  rw [Finset.prod_insert hnone]
-  have hpd : (↑(univ : Finset α) : Set α).PairwiseDisjoint
-      fun a => (range (j a)).image fun i => some (a, i) := by
-    intro a _ a' _ hne
-    refine Finset.disjoint_left.2 fun o h h' => ?_
-    simp only [Finset.mem_image, Finset.mem_range] at h h'
-    obtain ⟨i, -, rfl⟩ := h
-    obtain ⟨i', -, h''⟩ := h'
-    simp only [Option.some.injEq, Prod.mk.injEq] at h''
-    exact hne h''.1.symm
-  rw [Finset.prod_biUnion hpd]
-  have hinner : ∀ a, ∏ o ∈ (range (j a)).image (fun i => some (a, i)),
-      ∑ S ∈ Mal o, ∏ l ∈ S, p l = ∏ i ∈ range (j a), ∑ l ∈ att a i, p l := fun a => by
-    rw [Finset.prod_image fun i _ i' _ h => by simpa using h]
-    refine Finset.prod_congr rfl fun i _ => ?_
-    exact sum_image_singleton (att a i)
-  simp_rw [hinner]
-  refine mul_le_mul (by simpa [Mal] using hP) ?_ (Finset.prod_nonneg fun a _ =>
-    Finset.prod_nonneg fun i _ => Finset.sum_nonneg fun l _ => hp0 l)
-    (le_trans (Finset.sum_nonneg fun S _ => Finset.prod_nonneg fun l _ => hp0 l) hP)
-  refine Finset.prod_le_prod₀ (fun a _ => Finset.prod_nonneg fun i _ =>
-    Finset.sum_nonneg fun l _ => hp0 l) fun a _ => ?_
-  calc ∏ i ∈ range (j a), ∑ l ∈ att a i, p l ≤ ∏ _i ∈ range (j a), Q a :=
-        Finset.prod_le_prod₀ (fun i _ => Finset.sum_nonneg fun l _ => hp0 l)
-          fun i hi => hQ a i (by have := hj a; rw [Finset.mem_range] at hi; omega)
-    _ = Q a ^ j a := by rw [Finset.prod_const, Finset.card_range]
+  simp only [Fintype.prod_option, Option.elim, Fintype.prod_sigma, sum_image_singleton]
+  have h0 : ∀ a i, 0 ≤ ∑ l ∈ att a i, p l := fun a i => Finset.sum_nonneg fun l _ => hp0 l
+  refine mul_le_mul hP (Finset.prod_le_prod₀ (fun a _ => Finset.prod_nonneg fun i _ => h0 a i)
+    fun a _ => ?_) (Finset.prod_nonneg fun a _ => Finset.prod_nonneg fun i _ => h0 a i)
+    ((Finset.sum_nonneg fun S _ => Finset.prod_nonneg fun l _ => hp0 l).trans hP)
+  calc ∏ i : Fin (j a), ∑ l ∈ att a i, p l ≤ ∏ _i : Fin (j a), Q a :=
+        Finset.prod_le_prod₀ (fun i _ => h0 a i) fun i _ => hQ a i (hN ⟨a, i⟩)
+    _ = Q a ^ j a := by simp
 
-/-- **Every attempt has a fault** (the case where all attempts of an ancilla are rejected). -/
+/-- **Every attempt has a fault** (the case where all attempts of an ancilla are rejected): the
+case of one ancilla and no malignant set of the preceding bound. -/
 theorem sum_all_faulty_le (hw : IsLocalStochastic w p) {N : ℕ} {att : ℕ → Finset Loc}
     (hdisj : ∀ i i', i < N → i' < N → i ≠ i' → Disjoint (att i) (att i')) {Q : ℝ}
     (hQ : ∀ i < N, ∑ l ∈ att i, p l ≤ Q) :
     ∑ Φ with (∀ i < N, ¬ Disjoint Φ (att i)), w Φ ≤ Q ^ N := by
-  classical
-  have hp0 := hw.rate_nonneg
-  have key := hw.sum_le_prod_of_disjoint_witness (range N)
-    (fun i => (att i).image fun l => {l}) (fun Φ => ∀ i < N, ¬ Disjoint Φ (att i)) (by
-      intro Φ hpre
-      have hl : ∀ i, i < N → ∃ l, l ∈ Φ ∧ l ∈ att i := fun i hi => by
-        obtain ⟨l, hlΦ, hla⟩ := Finset.not_disjoint_iff.1 (hpre i hi)
-        exact ⟨l, hlΦ, hla⟩
-      let g : ℕ → Finset Loc := fun i =>
-        if h : i < N then {Classical.choose (hl i h)} else ∅
-      have hg : ∀ i (h : i < N), g i = {Classical.choose (hl i h)} := fun i h => by
-        simp only [g, dite_eq_left h]
-      have hlΦ : ∀ i (h : i < N), Classical.choose (hl i h) ∈ Φ := fun i h =>
-        (Classical.choose_spec (hl i h)).1
-      have hlatt : ∀ i (h : i < N), Classical.choose (hl i h) ∈ att i := fun i h =>
-        (Classical.choose_spec (hl i h)).2
-      refine ⟨g, fun i hi => ?_, fun i hi i' hi' hne => ?_⟩
-      · rw [Finset.mem_range] at hi
-        rw [hg i hi]
-        exact ⟨Finset.mem_image_of_mem _ (hlatt i hi), Finset.singleton_subset_iff.2 (hlΦ i hi)⟩
-      · rw [Finset.mem_range] at hi hi'
-        rw [hg i hi, hg i' hi']
-        refine Finset.disjoint_singleton.2 fun h => ?_
-        exact Finset.disjoint_left.1 (hdisj i i' hi hi' hne) (hlatt i hi) (h ▸ hlatt i' hi'))
-  refine key.trans ?_
-  simp_rw [sum_image_singleton]
-  calc ∏ i ∈ range N, ∑ l ∈ att i, p l ≤ ∏ _i ∈ range N, Q :=
-        Finset.prod_le_prod₀ (fun i _ => Finset.sum_nonneg fun l _ => hp0 l)
-          fun i hi => hQ i (Finset.mem_range.1 hi)
-    _ = Q ^ N := by rw [Finset.prod_const, Finset.card_range]
+  simpa using sum_malignant_le (α := Unit) (att := fun _ => att) (j := fun _ => N) (M := {∅})
+    (P := 1) (Q := fun _ => Q) hw
+    (fun _ i _ i' hi hi' h => hdisj i i' hi hi' fun e => h (by rw [e]))
+    (fun _ => le_rfl) (by simp) (by simp) fun _ => hQ
 
 open Classical in
 /-- **Section 14.5.2, eq. (14.33), for several post-selected ancillas.** Suppose that a
@@ -328,7 +253,7 @@ theorem Layout.sum_bad_le (L : Layout Loc α) (hw : IsLocalStochastic w p)
   have h1 : ∀ j ∈ J, ∑ Φ with E1 j Φ, w Φ ≤ P * ∏ a, Q a ^ j a := fun j hj => by
     have hjN : ∀ a, j a < L.N := fun a =>
       Finset.mem_range.1 (Fintype.mem_piFinset.1 hj a)
-    exact sum_malignant_le hw hdisj hjN (hMdisj j hjN) (hP j hjN) hQ
+    exact sum_malignant_le hw hdisj (fun a => (hjN a).le) (hMdisj j hjN) (hP j hjN) hQ
   have h2 : ∀ a, ∑ Φ with E2 a Φ, w Φ ≤ Q a ^ L.N := fun a =>
     sum_all_faulty_le hw (fun i i' hi hi' hne => hdisj a i a i' hi hi'
       (fun h => hne (Prod.mk.inj h).2)) (hQ a)
