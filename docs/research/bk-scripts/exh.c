@@ -18,7 +18,9 @@ static void best(P*gens,P lx,P lz,double*bT,double*bH){
   double BT=-1,BH=-1;
   for(int s=0;s<M;s++){ double v1=fabs(c[1][s]/c[0][s]),v2=fabs(c[2][s]/c[0][s]),v3=fabs(c[3][s]/c[0][s]);
     double rT=(v1+v2+v3)/sqrt(3.0), rH=fmax(v1+v2,fmax(v1+v3,v2+v3));
-    if(rT>BT)BT=rT; if(rH>BH)BH=rH; }
+    if(rT>BT) BT=rT;
+    if(rH>BH) BH=rH;
+  }
   *bT=BT; *bH=BH;
 }
 int main(int argc,char**argv){
