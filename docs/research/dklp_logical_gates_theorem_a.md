@@ -208,6 +208,89 @@ My estimates have been too low before; a limit of 1000 is realistic. An alternat
 3. Lemma 8 and step 3 of Proposition 9.
 4. Part 1: the claim that the composed rule is not an eroder, and Lemma 2.
 
+## Part 3. Sketch of Theorem B
+
+**A sketch, not a proof.** Written before the referee's verdict on Part 2. No check by computer.
+
+### 3.1 The circuit
+
+There are blocks `b ∈ B`, each with the data and the ancillas of `Unitary/`, stored folded (Part 1). In every round all blocks run the two half rounds of `Unitary/` in parallel: 22 steps. Then follows one layer of logical gates, step 23: transversal CNOT on disjoint pairs of blocks, `H_π` on other blocks, nothing on the rest. The
+circuit is fixed in advance. After `T` rounds there are `L + 1` rounds without faults. No measurement, no classical computation.
+
+*A simplification for `H_π`.* `H_π` is the operator `dualize` of `Circuit.lean`, on one block. Every half round already ends with `dualize`, as a change of coordinates, and `dualize_dualize` says that two of them cancel. So a block with a gate `H_π` just skips one change of coordinates.
+
+*The ideal circuit.* Let `V` be the product of the gate layers alone, a unitary on the data of all blocks. It maps the code space (`IsCode` in every block, the other blocks fixed) to itself.
+
+**Theorem B (target).** With the noise of `memory_threshold` (adversary on random faulty locations), the state of data and reference is within `linkedBound` of `V Ψ`. With the noise of `hamiltonian_threshold` or `hamiltonian_threshold_correlated` it is within `3` or `4` times this bound. The threshold and the bound have the constants of 3.4.
+
+### 3.2 What changes in the conclusion
+
+Very little. For a harmless fault set every Pauli branch maps `ψ` to `c • V ψ` instead of `c • ψ`. For the fixed `V` the operators `M` with `M ψ = c • V ψ` on the code space, for one `c`, form a linear space, so the expansion in Pauli operators works as before. `traceDistance_le_of_amplitudes` has a free target state, so take `V ψ`. The
+environment part (`V_ks` on `E`, amplitudes, isometries, the correlated case) does not see the gates, except that the gate layer is one more isometric step.
+
+### 3.3 Where the labels enter
+
+1. **Frames.** The frame of a block after a half round depends only on its own frame and errors, so the lemmas on one half round (`run_record`, `run_spread`, `exists_cause_spread`) can be used for every block. New is the recursion between rounds: CNOT adds the `X` part of `a` to `b` and the `Z` part of `b` to `a`, and `H_π` applies
+   `conj` once more. So the observed chains `obs` are those of Theorem A, with new errors `N_t(j)` that are defined as what is missing, as in `newE`.
+2. **Causes.** Sector 0 is corrected in the first half round. Errors that it gets in the second half round pass through the gate layer before the next correction. So one fault can cause new errors in the label *and* its partner. In the model of 2.1 the gates act first and errors come later, so such errors are counted as `N_t` of both labels. With both
+   sectors and the partner, a location causes at most `4 · 7` faults of the reduced model instead of 7 for each sector. After `H_π` a chain waits for up to 3 half rounds for its next correction, so the time offset of Lemma 3 of `dklp_measurement_free_next.md` grows by about 1.
+3. **Crowded walks.** Theorem A is used only up to "no crowded walk, so every label is a boundary at the end". Its probability part is *not* needed: the event is handled by linked sets.
+4. **The distance of locations. This is the point that needs a new idea, a small one.** In `Unitary/Linked.lean` the position of a location is its position `v` in the primal lattice, and a cell of the second sector stored at `v` is at `−v`. Without gates this is consistent. With `H_π` it is not: a mark stored at `v` moves from the label (`b`, sector 0), at the
+   primal position `v`, to the label (`b`, sector 1), at the primal position `−v`. So a walk can jump from `v` to `−v`, and the hypothesis of `exists_linked_of_walk` (distance at most `2 |j − k| + 8`) fails.
+   *Repair:* use the folded distance `min(|v − v'|, |v + v'|)`. It satisfies the triangle inequality, since it is the distance on the quotient by `v ↦ −v`. The step of a walk changes it by at most 2. Balls have at most twice as many points. It is also the true distance of the folded block. For CNOT alone no change is needed.
+5. **Distance of blocks.** `expands_linked` needs balls with polynomially many points.
+   (a) *A fixed number of blocks, any gates:* the distance ignores the block. Then `c` is multiplied by `#B`, and the threshold is divided by `#B`.
+   (b) *Blocks on `ℤ^k`, gates between neighbours:* add the distance of the blocks. Then `D = 5 + k`, and the threshold does not depend on the number of blocks. I would prove a version with a distance on `B` as a parameter, with (a) and (b) as cases.
+
+### 3.4 Constants
+
+With `β' = 4 · 7 · 352 = 9856`: `G = 64 · 82 · 9856 = 51 724 288 < e^18 ≈ 6.6 · 10^7`, so `a = 18`; `n₀ = ⌊⌊L/4⌋ / 12 931 072⌋ + 1`. With folded balls and 23 steps `c = 2 · 32 · 23 · 16 = 23 552` for one block.
+
+| | `log₁₀` of the threshold, about |
+|---|---|
+| (a) `K` blocks, any gates | `−225 − log₁₀ K` |
+| (b) blocks on a line, neighbours | `−256` |
+| (b) blocks in a plane, neighbours | `−288` |
+
+The bound improves with `L` only from `L ≈ 5 · 10^7` on. These are estimates, the constants of offset and causes in 3.3 are not worked out.
+
+### 3.5 What is reused, and the estimate
+
+`Hilbert.lean` is for any data and ancilla registers, and `BathAmplitudes`, `PeriodAmplitudes`, `PeriodHamiltonian`, `LinkedWalk`, `LinkedSets` and the abstract half of `Correlated.lean` are general. The other files of `Unitary/` are written for one block: `Dat L`, `Anc L`, `CLoc T L`, 22 steps in each round. From `Gadget.lean` to `Correlated.lean`
+these are about 1750 lines.
+
+*Two ways.* (i) Copy these files for blocks: at least 1500 lines, most of them a repetition. (ii) Generalize them in place: a register index `B`, a distance on `B` and a sequence of gate layers as parameters, with the present theorems as the case of one block without gates. **I recommend (ii).** It changes files that are already merged, so the coordinator has to agree, and the
+present statements have to come out unchanged.
+
+| Part | Lines, new or changed |
+|---|---|
+| A. Theorem A without its probability part | 500–750 |
+| B1. Frames with blocks and gates, causes | 250–350 |
+| B2. State vectors: blocks, CNOT and `H_π`, code space, ideal circuit, `circ_eq`, `Harmless` | 350–500 |
+| B3. Folded distance, blocks, linked sets, the failure event | 200–300 |
+| B4. Generalization of gadget, environment, mixture, periods, Hamiltonian, correlated state | 400–700 |
+| **Total** | **1700–2600** |
+
+This is more than the 1150–1750 of the proposal, which did not count B4 properly. My estimates have been too low more often than too high. **CNOT alone** saves the folded distance and parts of B1 and B2, about 200–300 lines.
+
+### 3.6 Risks
+
+1. **B4 in place.** Dependent types (`Fin` of the number of steps) and time-outs have cost time before. An alternative is an abstract structure "clocked circuit with resets" that has all that these files use, with two instances. I have not checked how much they use.
+2. **Causes with gates (3.3, 2).** The bookkeeping of which errors pass the gate before the next correction. An enumeration by computer should come first, as for the memory.
+3. **Folding.** The theorem is about a circuit whose gate `H_π` acts on pairs `(c, π(c))`. That this is local is a remark on the layout, not a part of the theorem.
+4. No other mathematical gap is known to me, but nothing in Part 3 has been written as a proof.
+
+### 3.7 What it would not say
+
+- No universal gates: Clifford gates only, and only those generated by CNOT and `H_π` on all 6 logical qubits of a block at once. Such circuits can be simulated classically. So it is a theorem on fault-tolerant logical gates, not on quantum computation.
+- Encoded states are given perfectly at the start, and the last `L + 1` rounds have no faults.
+- Discarded ancillas are removed cleanly, for Hamiltonian noise.
+
+### 3.8 Is it worth it?
+
+*For:* as far as the prior-art note knows, no logical gates with a local rule have been treated under coherent or Hamiltonian noise, and none without measurement in the 4D code. *Against:* 1700–2600 lines, much of it generalization of finished files; the gates are only Clifford; the constants are absurd. **A cheaper version** is CNOT only, a fixed number of blocks, adversarial noise on random
+locations: A, B1, B2, a part of B3 and of B4, about 1300–1900 lines. The Hamiltonian case then costs little more, so I would not stop there. If the effort is too large, Theorem A with `H_π` alone (stochastic, phenomenological) is a natural end, but it is close to what Ponarovsky has.
+
 ## Checks by computer
 
 - `scripts/hadamard_orientation_check.py`: Lemmas 1 and 2 for all faces for `L = 5`; both dualities map the `X` checks to `Z` checks; the islands under a fixed and an alternating direction.
