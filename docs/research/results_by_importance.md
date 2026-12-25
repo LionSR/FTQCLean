@@ -210,8 +210,13 @@ and none of this has been refereed.
      a self-dual doubly-even CSS code with one logical qubit (uniform transversal `H` and `S`) needs
      `n ≥ 17` at distance 5 and `n ≥ 23` at distance 7, so the `[[17,1,5]]` color code and the
      Golay `[[23,1,7]]` code are the smallest of this class; no prior statement was found, but they
-     may follow from classifications of short self-dual codes, which were not checked; `n ≥ 41` at
-     distance 9 is suggested by a floating-point linear program only.
+     may follow from classifications of short self-dual codes, which were not checked.
+     `TransversalCliffordLength.fortyOne_le_card`, `TransversalCliffordLength.smallest_length_nine`:
+     `n ≥ 41` at distance 9, so with `DoublyEven41.css` the smallest length of the class at
+     distance 9 is exactly 41 (`smallest_length_five`: exactly 17 at distance 5); since `41 + 1` is
+     not divisible by 8, this code cannot come from puncturing a doubly-even self-dual code, which
+     is why the source's construction misses it. The Golay code attains 23 at distance 7, but that
+     exact-minimum statement is not packaged.
    The refutations are complete, but these conjectures were side remarks of their papers.
 
 12. **Reaction time of logical measurements.** `LocalDecoder.Reaction.reaction_time_theta`: if

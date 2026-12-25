@@ -1781,3 +1781,4 @@ import FTQCLean.FT.FaultCriterion.Cultivation
 import FTQCLean.FT.MergeSplit.Joint
 import FTQCLean.Clifford.TCount.Steiner
 import FTQCLean.Codes.Quantum.TransversalCliffordLength
+import FTQCLean.Codes.Quantum.TransversalCliffordMinimal
