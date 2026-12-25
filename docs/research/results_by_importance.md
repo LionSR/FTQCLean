@@ -91,7 +91,12 @@ and none of this has been refereed.
    check of every face, then the logical check) with every two-qubit gate between grid neighbours,
    from any input, tolerates `2k` gate-level faults at distance `2k + 1`, for every `k`; the data
    sit in a row and every check uses a cat along all `n` columns, so the gates are local but the
-   layout is not (`O(n)` qubits and `O(nd)` parities per face check); no acceptance probability. This family is known (Bombin, arXiv:1311.0277, draws the `[[73,1,9]]`
+   layout is not (`O(n)` qubits and `O(nd)` parities per face check); no acceptance probability.
+   `VerifiedCat.octagon_plane_cultivation`: with the data at fixed positions of the 4.8.8 lattice,
+   every face check uses only qubits within distance 4 of its face (28 cat qubits and 11 parities
+   for an octagon, 13 and 7 for a square) and nearest-neighbour gates, and the same fault tolerance
+   holds; the logical check is the only non-local piece (its cat couples to the data locally, but
+   is grown between consecutively numbered data qubits). This family is known (Bombin, arXiv:1311.0277, draws the `[[73,1,9]]`
    member) and its distance is regarded as known; no written proof of the lower bound at every
    distance was found in a short search. `FaultCriterion.one_code_decides`: Theorem 1 of
    arXiv:2611.24852 (whether a fault in a postselected Clifford circuit with diagonal one-qubit

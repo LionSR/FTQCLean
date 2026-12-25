@@ -1828,3 +1828,4 @@ import FTQCLean.FT.Lake.FiniteVZone
 import FTQCLean.FT.Lake.FiniteVDecouple
 import FTQCLean.FT.AdditiveMachine
 import FTQCLean.FT.Sweep.CircuitMemory
+import FTQCLean.FT.VerifiedCat.OctagonLayout
