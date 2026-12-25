@@ -236,7 +236,11 @@ Dennis, Kitaev, Landahl and Preskill (arXiv:quant-ph/0110143, Section X) argue f
 threshold for another, isotropic rule; that rule is not in the class. For Toom's rule
 (`isEroding_toomRule`) arXiv:2610.05589 imports a bound of this kind, Proposition 6.4, from Ahn's
 thesis, which we have not read. That bound is for one round, given that there was no failure before,
-and it reads the class with a decoder and not with `L` rounds without faults. -/
+and it reads the class with a decoder and not with `L` rounds without faults.
+
+The rules sweep in the direction `(1, …, 1)` of the lattice and of the dual lattice, the positive
+orientation of Definition 6.2. The other directions follow by reflections; this is not
+formalized. -/
 theorem threshold_both (hL : 8 ≤ L) (hφ : ∀ t, IsEroding (φ t)) (hψ : ∀ t, IsEroding (ψ t))
     (hP : IsLocalStochastic P fun _ => p) (hp : 0 < p) (hp0 : p ≤ thresholdRate 4) :
     ∑ Φ with ¬ (Success₁ φ Φ (T + L) ∧ Success₂ ψ Φ (T + L)), P Φ ≤ 2 * failureBound T L p := by

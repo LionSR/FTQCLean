@@ -1867,9 +1867,52 @@ So a threshold theorem for local stochastic noise, as in Statement 34, is imposs
 * *Rough boundaries of the cubic lattice*, direction pointing into two rough boundaries for all times: the errors at the edge between them grow into the bulk, and the class is lost after about `0.08 L/p` rounds (`L = 7, 11, 15`, `p = 0.002, 0.008`). So a fixed direction is no solution, but with a period of `c log L` this region stays much smaller than `L`.
   With one rough boundary and periodic conditions the syndrome stays within about 12 layers. (Here the rule does nothing at a vertex with a single edge.)
 
-**What to conclude.** For the lattice with smooth boundaries of this type, the period must be bounded for a threshold with local stochastic noise. For a bounded period the bulk needs a new argument (part 1 above). For the cubic lattice with boundaries we expect a threshold with a period `C log(L T)`; we have no proof.
+**What to conclude.** For the lattice with smooth boundaries of this type, the period must be bounded for a threshold with local stochastic noise. For a bounded period the bulk needs a new argument (part 1 above). For the cubic lattice with boundaries the same is true for another reason, see Statement 36. (An earlier version of this text expected a threshold there with a period `C log(L T)`. That was wrong for local stochastic noise.)
 
 **Status.** One author, no second reader. The proof rests on a computer check with a Python program (step 1), which was written once and not repeated independently. The scripts are in `docs/research/scripts/sweep_boundaries/`.
+
+## Statement 36 (cubic lattice with boundaries: no threshold for a growing period and local stochastic noise; paper and simulation, not refereed)
+
+**The lattice.** Supplementary Note 2 of arXiv:2004.07247: vertices in `[0, L] × [0, L] × [0, H-1]` (there `H = L`), qubits on faces, checks on edges, but no qubits and no checks in the planes `x = 0, L` and `y = 0, L` (rough boundaries). The boundaries in the `z` direction are smooth. The eight sweep directions `(±1, ±1, ±1)` are used in turn, each for `τ` rounds.
+The paper reports `p_sus ≈ 1.7%` for independent noise, from simulations.
+
+**The rule.** In the direction `ω`, a vertex whose marked edges all point forward and are two, `i` and `j`, flips its forward face `ij`. A vertex with a single marked edge does nothing. Such vertices exist, without measurement errors, only at rough boundaries. This is how we read the paper: its condition 5 asks for a set of faces with the same causal diamond as the marked edges, which does not exist here, and syndromes at such vertices are called immobile.
+
+**Theorem.** Let `p > 0`, `δ = 34 τ e^(-pτ/2) ≤ 1/2` (true for all `τ ≥ C log(1/p)/p`), and any order of the eight directions. There is a local stochastic noise of rate `p`, with perfect measurements, such that after `L` cycles (`8 τ L` rounds), with probability at least `1 - 2 L δ^L`:
+
+* no later sequence of sweeps without noise, of any length and in any directions, brings the error back to a stabilizer. It ends with a syndrome or with a logical error.
+
+Directly after the last phase with noise, the expected number of faces in which the error differs from a logical operator of `L²` faces is at most `4 δ L`. So a better final decoder does not help either, if the memory is read at this time.
+
+So for every rate `p` there is a finite period `τ₀(p)` from which on the memory time is only linear in `L`. In particular there is no threshold for periods that grow with `L`, for example `c log L` with any `c`, which the paper recommends in the error-suppression phase.
+
+*Proof.* Fix `z₀`. The faces in the plane `z = z₀` form columns `x = 0, …, L-1` of `L` faces each. All of them together are a logical operator `S`.
+
+1. *Height model.* Consider errors of the form: the first `n(x)` faces of each column `x`, `0 ≤ n(x) ≤ L`. The marked edges lie in the plane, on the graph of `n`. A vertex on this graph has exactly two marked edges that are both forward only at a step, and then the rule flips the face in the plane at this step. So the form is preserved. In a round with the direction `ω`, with `x' = x - ω_x` (if `x'` is a column):
+   * *up phase*, `ω_y = +1`: `n(x)` increases by 1 if `n(x') > n(x) > 0`;
+   * *down phase*, `ω_y = -1`: `n(x)` decreases by 1 if `n(x') < n(x) < L`.
+
+   A constant `n` does not change: a straight wall is immobile.
+2. *The noise.* Every face has in every round independently a candidate with probability `p`. The noise uses only the following candidates. In the first up phase of cycle `j`, if `n(x) < j`, the candidate at the next face of the column `x`. The set of used candidates is part of the independent set, so it is local stochastic of rate `p`.
+3. *Deficits.* Let `d_j(x) = j - n(x) ≥ 0` after this phase. In up phases `n(x)` does not decrease, and the rule never raises it above a neighbour. In `s` rounds of down phases it decreases at most to the smallest value at distance `≤ s`. Hence
+
+   `d_j(x) ≤ max(0, max_{|x'-x| ≤ 8τ} d_{j-1}(x') + 1 - K_j(x))`,
+
+   where the `K_j(x)` are independent and binomial with parameters `τ, p` (in each round the relevant candidate is new).
+4. *Counting.* If `d_L(x) ≥ r ≥ 1`, follow the maximum back until the deficit is 0. This gives `m ≥ r` columns in successive cycles with `∑ (1 - K) ≥ r`, so `∑ K ≤ m - r`. For fixed columns this has probability at most `2^(m-r) (1 - p/2)^(mτ) ≤ 2^m e^(-pτm/2)`, and there are at most `(17 τ)^m` choices. The sum over `m ≥ r` is at most `2 δ^r`.
+5. *End.* `r = 1, 2, …` gives an expected number of missing faces of at most `4 δ L` after the up phase with noise of cycle `L`. `r = L` gives: `n(x) ≥ 1` for all `x`, with probability at least `1 - 2 L δ^L`. By 1 this remains true in all later rounds without noise, since a height decreases only to the height of a neighbour. An error with `n ≥ 1` is not a stabilizer: it has no syndrome only if `n = L` everywhere, and then it is `S`. ∎
+
+**What it does not say.**
+
+* Nothing about independent noise, and so nothing against the numerical threshold. The noise here withholds its errors in the down phases. Independent noise lowers the wall there as much as it raises it in the up phases, by the reflection `y → -y`.
+* The sizes have no practical meaning: `τ = c log L ≥ τ₀(p)` needs `L ≥ exp(C log(1/p) / (c p))`. The rule helps the noise, since one new face in an up phase grows along the wall with speed 1. So we expect the true condition to be `p τ² ≥ C log(1/p)`; this is not proved.
+* Nothing for periods below `τ₀(p)`. **Open:** is there a constant period with a threshold for local stochastic noise on this lattice?
+* Not covered: the variant in which a vertex with a single marked edge at a rough boundary flips a face. Then the ends of the wall move, and the height model is wrong.
+* The torus is not concerned. Statement 34 holds there; the walls here exist because strings can end at the rough boundaries.
+
+**Simulation.** `docs/research/scripts/sweep_boundaries/cubic_wall.py` runs the three-dimensional rule on the whole lattice and compares it in every round with the height model: no difference. With the noise of step 2: `(L, p, τ) = (8, 0.05, 100), (12, 0.05, 120), (16, 0.1, 60)`: logical error in each run. For the smaller periods `(12, 0.02, 60)` and `(16, 0.05, 30)` the wall does not form, and the state is corrected.
+
+**Status.** One author, no second reader, not in Lean.
 
 ## Not covered
 
