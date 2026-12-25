@@ -1472,7 +1472,16 @@ and none of this has been refereed.
   before its non-Clifford correction (forced by Lemma H; Lemma G: a Clifford online part with any
   offline ancillas, magic states included, gives only logical Cliffords) have overhead
   `≥ (c log n)^{1/log₂(t+1)}`. Not covered: codes with a transversal non-Clifford gate, codes
-  growing with the level, non-concatenated schemes.
+  growing with the level, non-concatenated schemes. Refereed (`referee_sparse_ec_window.md`,
+  §§1–8): Theorem B and Proposition D correct; the verdict "fails as sketched" right, but for the
+  data-gate obstruction (Toffoli gadgets), not the EC cost, which is specific to distance 3: a
+  code family with an `O(log n)`-depth coherent decoder and `t = n^{Ω(1)}` might evade the EC
+  part; the nesting restart is needed only around mixing layers; Lemma C correct and extends to
+  every Clifford decoder, but its corollary "Toffoli depth ≥ 2 for every distance-3 CSS code" is
+  false (Shor's [[9,1,3]]); Lemma F correct and generalizes (exact unitaries from monomial or
+  Clifford gates with ancillas are monomial or Clifford); the step to "a correction at every
+  level" becomes a proof under the gadget hypothesis for codes with monomial or Clifford
+  transversal groups, up to one gap (an Eastin–Knill statement with entangled ancillas).
 * Dennis–Kitaev–Landahl–Preskill's own local rule for the 4D toric code (quant-ph/0110143, compared
   there with a heat bath only through an "effective temperature") has no threshold for local
   stochastic noise (`dklp_no_threshold.md`, paper; refereed, `referee_dklp_no_threshold.md`:

@@ -4,7 +4,7 @@ Refereed: the version on `claude/eager-pasteur-1slsni` at `446c4ebd` (25 Decembe
 writing it. I read its context, `abin_noisy_qnc1.md` §4. I re-derived every claim below on paper. The two
 finite checks are in `scripts/referee_sparse_ec/checks.py`.
 
-Referee: Claude Opus 5.5 (claude-opus-5-5).
+Referee: the audit session (an AI referee), independent of the author.
 
 ## Verdict
 
