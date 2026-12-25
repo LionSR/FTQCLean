@@ -1,0 +1,19 @@
+bverts seed 11 it 0 runs 2 deficiency {0: 2} no failure so far
+bverts seed 11 it 20000 runs 26561 deficiency {0: 26529, 1: 32} no failure so far
+bverts seed 11 it 40000 runs 52988 deficiency {0: 52920, 1: 68} no failure so far
+bverts seed 11 it 60000 runs 79188 deficiency {0: 79081, 1: 107} no failure so far
+bverts seed 11 it 80000 runs 105287 deficiency {0: 105138, 1: 149} no failure so far
+bverts seed 11 it 100000 runs 131684 deficiency {0: 131490, 1: 194} no failure so far
+bverts seed 11 it 120000 runs 157954 deficiency {0: 157729, 1: 225} no failure so far
+bverts seed 11 it 140000 runs 184070 deficiency {0: 183804, 1: 266} no failure so far
+bverts seed 11 it 160000 runs 210589 deficiency {0: 210281, 1: 308} no failure so far
+bverts seed 11 it 180000 runs 236787 deficiency {0: 236446, 1: 341} no failure so far
+bverts seed 11 it 200000 runs 262892 deficiency {0: 262515, 1: 377} no failure so far
+bverts seed 11 it 220000 runs 289299 deficiency {0: 288893, 1: 406} no failure so far
+bverts seed 11 it 240000 runs 315462 deficiency {0: 315022, 1: 440} no failure so far
+bverts seed 11 it 260000 runs 341982 deficiency {0: 341502, 1: 480} no failure so far
+bverts seed 11 it 280000 runs 368097 deficiency {0: 367574, 1: 523} no failure so far
+bverts seed 11 it 300000 runs 394263 deficiency {0: 393704, 1: 559} no failure so far
+bverts seed 11 it 320000 runs 420428 deficiency {0: 419837, 1: 591} no failure so far
+bverts seed 11 it 340000 runs 446483 deficiency {0: 445852, 1: 631} no failure so far
+bverts seed 11 it 360000 runs 472555 deficiency {0: 471876, 1: 679} no failure so far

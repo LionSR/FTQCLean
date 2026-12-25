@@ -1,0 +1,1 @@
+bverts seed 8 deficiency histogram {0: 1026085, 1: 3623} tested >= 2: 0 no failure

@@ -225,3 +225,55 @@ returns the edges 1, 3, 4, and the residual is the whole cycle.
 Each round is proved to equal `growSome` with these choices, and to grow only odd clusters of
 smallest boundary size and smallest vertex count (`WeightedRound`). Reachability is decided by a
 component labelling (`reachable_iff_label`).
+
+## 7. DN Section 5's own rule fails Theorem 1
+
+**The rule** (arXiv:1709.06218v3, Section 5, verbatim): "The Weighted Growth version of the
+Union-Find decoder is achieved by always growing the cluster with the smallest boundary size."
+The boundary is defined in Section 4: "By a boundary vertex, we mean a vertex of the lattice such
+that at least one of the incident edges is not in the erasure, ε", and each cluster stores a
+"Boundary List: The list of all the boundary vertices of C". So the boundary size is the number of
+boundary vertices, the key `bverts`. Ties are not discussed.
+
+**Counterexample without erasures.** `ringmin.py bverts 0 15`. Ring of length 13, S = 0, d = 13.
+Errors on the edges 0, 1, 3, 6, 8, 9 (edge i joins i and i + 1), so s = 6 and 2s = 12 < 13. The
+syndrome is {0, 2, 3, 4, 6, 7, 8, 10}. With ties "grow every cluster of smallest boundary size":
+
+| Round | Odd clusters (boundary size) | Clusters grown | Deficiency |
+|---|---|---|---|
+| 1 | eight singletons (1 each) | all eight | 0 |
+| 2 | {0} (1), {2,3,4} (2), {6,7,8} (2), {10} (1) | {0} and {10} | 0 |
+| 3 | {0,1,12}, {2,3,4}, {6,7,8}, {9,10,11}, all 2 | all four | 2 |
+
+The double takes in round 3 are on the halves of edges 1 and 9. After round 3 every edge is fully
+grown, and a spanning tree that omits an edge of the error makes peeling return the complement:
+the residual is the whole ring.
+
+The same error is corrected by uniform growth, and by grow-one ties with any key. Among the
+weighted keys with tie "all", it fails for `bverts` (DN) and `size`, and is corrected under
+`bedges`, `frontier` and `nodes`. Exhaustive search over all errors finds no such failure on rings
+of length up to 15 for `bedges`, `frontier` and `nodes`.
+
+**With erasures (smaller s).** `dn_counterexample.py`. Ring of length 11, d = 11, erased edges 4
+and 6 (t = 2), errors on edges 1, 3, 7, 9 (s = 4), t + 2s = 10 < 11.
+- Round 1: only the singletons grow; each erased edge is a cluster with boundary size 2.
+- Round 2: the clusters {1,2,3}, {4,5}, {6,7} and {8,9,10} all have boundary size 2 and all grow,
+  with deficiency 2.
+- The whole ring is then erased.
+
+**Why the earlier searches missed it.** It needs two gadgets in one final cluster and a long
+cycle (d ≥ 11), so random graphs with at most 13 vertices, or with a cycle space of dimension at
+most 12, rarely contain it. The ring search with erasures (`ringerase.py`) found an L = 11
+instance independently.
+
+**Correction to §6.** "Total deficiency per run ≤ 1" is false as stated: two disjoint gadgets
+give δ = 2 with no failure (`compdef.py`). The radius argument needs δ ≤ 1 only within each final
+cluster, and the counterexamples above have δ = 2 within one cluster.
+
+**Status of DN Section 5:**
+
+| Tie rule | Result |
+|---|---|
+| grow one cluster of smallest boundary size | Theorem 1 holds (`UnionFind.uf_corrects_sequential`) |
+| grow every cluster of smallest boundary size | Theorem 1 fails (13-ring above) |
+| grow any nonempty subset of them | Theorem 1 fails (5-ring, `UnionFind.Ring.ring_counterexample`) |

@@ -4,7 +4,7 @@ import sys, random, adversary as A, rules, sdr_lib as L
 key, seed, N = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 rng = random.Random(seed); hist = {}; tested = 0
 for it in range(N):
-    n = rng.randint(5, 14); m = n + rng.randint(0, 3)
+    import os; n = rng.randint(int(os.environ.get("NMIN", 5)), int(os.environ.get("NMAX", 14))); m = n + rng.randint(0, int(os.environ.get("EXTRA", 3)))
     ends = []
     for _ in range(m):
         a = rng.randrange(n); b = rng.randrange(n)
