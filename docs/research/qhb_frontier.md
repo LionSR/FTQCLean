@@ -182,3 +182,65 @@ Ingredients:
 For `t = 2`, `B₂` also works (worst ratio 0.744), but `HammingFive` already proves that case.
 Numerically, the worst ratio `V B / L²` is 1.0 at `t = 1` (`n = 5`, `s = 2`) and 0.69 at `t = 3`
 (`n = 17`, `s = 2`). `t ≥ 4` is not proved; the uniform bound `B_t` has not been checked there.
+
+## 8. Does the crude route work for every t? (numerics, no Lean)
+
+**The bound.** For `wt z = s`, every `y` with `wt y ≤ t` and `wt(y + z) ≤ t` is fixed by its
+nonzero coordinates `Q` off the support of `z` and the coordinates `R` of the support where it is
+neither `0` nor `z`. Then `s + #R + 2#Q ≤ 2t`, and at most `2^s 3^#Q` words share `Q` and `R`. So
+`c(s) ≤ B_t(n, s) = 2^s ∑_{j} 3^j C(n − s, j) ∑_{r ≤ 2t − s − 2j} C(s, r)`
+(`QHBGen.card_inter_le_B`). Zhang–Chen use the exact count `c(s)` instead.
+
+**(1) Numerics, exact in rationals (`qhb/uniform_t.py`).** For every `t ≤ 30` and every
+`1 ≤ s ≤ 2t`:
+- `L_t(s)² − V_t(n) B_t(n, s)` is a polynomial in `x = n − (6t − 1)` with all coefficients `≥ 0`.
+  So `V B ≤ L²` holds for all `n ≥ 6t − 1`.
+- The largest ratio `V B / L²` is always at `n = 6t − 1`, `s = 2`. It is 1 at `t = 1`, 0.744 at
+  `t = 2`, 0.690 at `t = 3`, 0.629 at `t = 10` and 0.614 at `t = 30`.
+- At `n = 6t − 1` for `t = 60, 100, 150, 400`, the worst `s` is still 2, with ratio 0.6078 at
+  `t = 400`. At `s = 2t` the ratio is about `10⁻⁵⁸` at `t = 150`.
+
+**Limit for fixed `s`.** At `n = 6t` and `t → ∞`, the ratio of consecutive volume terms tends to
+15. This gives `L(s) ≈ V (7/9)^s` and
+`V B / L² → (135/49)^s ∑_r C(s, r) 15^{−⌈(s + r)/2⌉}`.
+- The values are 0.3673, 0.6072, 0.3963, 0.4321 for `s = 1, …, 4`, matching the computed values
+  at `t = 400`.
+- The limit decays like `0.895^s`, and its maximum is at `s = 2`.
+
+So the crude bound never fails for `t ≤ 30`, and by this heuristic not for large `t` either. The
+margin tends to about `1/0.607`.
+
+**(2) Towards a uniform proof (not done).** This follows Zhang–Chen's frame but replaces their
+node–edge charging (S4–S8, certificates P1–P4) by the explicit `B`. The account of S2–S8 below
+comes from a summary of their HTML; I checked only the main text verbatim.
+- *Separation step.* With `u_s = (L(s) − L(s+1)) / (4 L(s))`, their bound (as reported) is
+  `u_s ≤ t / (18t − 5s − 1)` at `n₀ = 6t − 1`. It holds numerically for `t ≤ 30`.
+- Using it, the two-step inequality `B(s+2)/B(s) ≤ ((1 − 4ū_s)(1 − 4ū_{s+1}))²` holds at `n₀` for
+  all `2 ≤ s ≤ 2t − 2`, for `t ≤ 60` (`qhb/chain_t.py`). The minimum margin is 1.149, at
+  `s = 3`.
+- It fails at `s = 1` (margin 0.93), and the one-step version fails at `s = 3`. So the bases are
+  `s = 1, 2, 3`, with limits 0.367, 0.607, 0.396.
+- *Length step.* `V B / L²` decreases in `n` for `n₀ ≤ n ≤ n₀ + 60` and `t ≤ 16`. This is
+  numerical only. Zhang–Chen's eq. (6) is for the exact `c`, and I have no proof for `B`.
+- *What a uniform proof needs:*
+  1. a closed-form bound on `B(s+2)/B(s)` at `n₀` (sums of binomials, plausibly termwise);
+  2. bases `s = 1, 2, 3` for all `t`, in closed form;
+  3. their `u_s` bound, or a proof of it;
+  4. a length step for `B`, or nonnegativity of the coefficients in `x` for every `t`.
+  None of these is proved. If 1 and 4 have short proofs, this replaces S4–S8; I have not found
+  them.
+
+**(3) Rains for every `t` in Lean.** The library has `StabCode.rains_odd` for stabilizer codes,
+`t ≤ 7`, by per-`t` certificates. For every code, I have per-`t` certificates (`r = n − 1`) at
+`t = 1, 2, 3`.
+- Per `t`, certificates for `n ≤ 6t − 2` cost about `12t` table lines. The `decide` check takes
+  4 s at `n = 16`. Digits grow with `n`, so `t ≈ 6–8` is probably reachable this way.
+- Rains' Theorem 15 for every `t` needs a parametric dual certificate with closed-form Krawtchouk
+  and shadow values for all `n`. My estimate is 1500–3000 lines, with low confidence. I have not
+  worked out his proof's certificate.
+
+**Line estimates.**
+- One more `t` by the current route is 80–150 lines plus tables. The polynomial lemma has
+  degree `2t`, and `ring_nf` gets slower with `t`.
+- The uniform theorem, given paper proofs of items 1–4 above, is 2500–5000 lines, including
+  general Rains.
