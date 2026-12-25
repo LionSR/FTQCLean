@@ -31,9 +31,8 @@ merge on contact, the growth stops when all clusters are solvable) on the codes 
 (181, 761 and 2813 qubits): with priorities from belief propagation (sum-product, `p = 0.01`, 40
 iterations) the error was decoded correctly for all three; with random priorities it was decoded
 correctly for `j = 2, 3` and not for `j = 1`. The counterexample is therefore specific to growth
-layer
-by layer. It does not show that localized statistics decoding or ambiguity clustering fail on codes
-of bounded weight with a large distance; that question remains open here.
+layer by layer. It does not show that localized statistics decoding or ambiguity clustering fail on
+codes of bounded weight with a large distance; that question remains open here.
 -/
 
 open Finset Matrix UnionFind
