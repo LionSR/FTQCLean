@@ -272,6 +272,10 @@ on at most `3` further qubits makes the cut harmful, so such attacks cost at lea
 for `k = 1` one further qubit can suffice, which costs `1 + R + 1 ≥ d`. The least weight that
 corrects the syndrome of the comb cut is `d − 2` for `k ≤ 8` (integer programming).
 
+`VerifiedCat.cut_data_harmless`: a cut `P` with any operators on a set `W` of data qubits before
+and after the coupling is harmless if `|W ∪ P| < d` or `|W ∪ Pᶜ| < d` (because `E_P ψ = E_{Pᶜ} ψ`
+and `E_P O E_P` stays on the support of `O`). A cut is worth the smaller of its two sides only.
+
 The least number of faults for a harmful run of one check of `M` on the path comb, followed by the
 ideal projection onto the code, in an effective model (numerical, exact state vectors, not
 formalized). Model: one cut at a point of the serpentine order of the data (`1` growth fault and `R`

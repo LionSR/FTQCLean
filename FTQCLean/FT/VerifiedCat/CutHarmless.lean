@@ -37,6 +37,8 @@ with `M`.
   tree with one cut and the masks of the parities that cross it (`VerifiedCat.Check.tree_cut_state`)
   leaves, for every outcome, a state whose projection onto the code, with the bridges in `|0⟩`, is a
   multiple of `ψ`.
+* `VerifiedCat.cut_data_harmless`: a cut `P` with any operators on a set `W` of data qubits before
+  and after the coupling is harmless if `|W ∪ P| < d` or `|W ∪ Pᶜ| < d`.
 -/
 
 open Matrix
@@ -223,5 +225,126 @@ theorem tree_cut_harmless {D : Finset κ} (hD : IsPattern H D) {ψ : (κ → F2)
   exact proj_smul_ext_add h₀ h₁ _
 
 end Tree
+
+section Data
+
+variable {κ : Type} [Fintype κ] [DecidableEq κ]
+
+/-- Products over disjoint sets multiply to the product over the union. -/
+theorem prodOn_union {A B : Finset κ} (hAB : Disjoint A B) (g : κ → Matrix F2 F2 ℂ) :
+    prodOn A g * prodOn B g = prodOn (A ∪ B) g := by
+  rw [prodOn, prodOn, prodOn, piKron_mul]
+  congr 1
+  funext q
+  by_cases hA : q ∈ A
+  · have hB : q ∉ B := Finset.disjoint_left.1 hAB hA
+    simp [hA, hB]
+  · by_cases hB : q ∈ B <;> simp [hA, hB]
+
+/-- A product of involutions squares to `1`. -/
+theorem prodOn_mul_self_of {g : κ → Matrix F2 F2 ℂ} (hg : ∀ q, g q * g q = 1) (A : Finset κ) :
+    prodOn A g * prodOn A g = 1 := by
+  rw [prodOn, piKron_mul, ← piKron_one]
+  congr 1
+  funext q
+  by_cases hA : q ∈ A <;> simp [hA, hg q]
+
+/-- An operator on `W` conjugated by the factors of `M` on any set stays on `W`. -/
+theorem prodOn_conj_supported (D P : Finset κ) {W : Finset κ} {O : Matrix (κ → F2) (κ → F2) ℂ}
+    (hO : O.IsSupportedOn (X := fun _ : κ => F2) W) :
+    (prodOn P (patFactor D) * O * prodOn P (patFactor D)).IsSupportedOn
+      (X := fun _ : κ => F2) W := by
+  have hsplit : prodOn P (patFactor D) =
+      prodOn (P ∩ W) (patFactor D) * prodOn (P \ W) (patFactor D) := by
+    rw [prodOn_union (Finset.disjoint_sdiff_inter P W).symm, Finset.union_comm,
+      Finset.sdiff_union_inter]
+  have hcomm : prodOn (P ∩ W) (patFactor D) * prodOn (P \ W) (patFactor D) =
+      prodOn (P \ W) (patFactor D) * prodOn (P ∩ W) (patFactor D) := by
+    rw [prodOn_union (Finset.disjoint_sdiff_inter P W).symm,
+      prodOn_union (Finset.disjoint_sdiff_inter P W), Finset.union_comm]
+  have hO' : O * prodOn (P \ W) (patFactor D) = prodOn (P \ W) (patFactor D) * O :=
+    mul_piKron_comm hO fun q hq => by simp [hq]
+  have hsq := prodOn_mul_self_of (patFactor_mul_self D) (P \ W)
+  have e : prodOn P (patFactor D) * O * prodOn P (patFactor D) =
+      prodOn (P ∩ W) (patFactor D) * O * prodOn (P ∩ W) (patFactor D) := by
+    rw [hsplit, hcomm]
+    calc prodOn (P \ W) (patFactor D) * prodOn (P ∩ W) (patFactor D) * O *
+          (prodOn (P \ W) (patFactor D) * prodOn (P ∩ W) (patFactor D))
+        = prodOn (P \ W) (patFactor D) * prodOn (P ∩ W) (patFactor D) *
+          (O * prodOn (P \ W) (patFactor D)) * prodOn (P ∩ W) (patFactor D) := by
+          simp only [Matrix.mul_assoc]
+      _ = prodOn (P \ W) (patFactor D) * prodOn (P ∩ W) (patFactor D) *
+          (prodOn (P \ W) (patFactor D) * O) * prodOn (P ∩ W) (patFactor D) := by rw [hO']
+      _ = prodOn (P \ W) (patFactor D) * (prodOn (P ∩ W) (patFactor D) *
+          prodOn (P \ W) (patFactor D)) * O * prodOn (P ∩ W) (patFactor D) := by
+          simp only [Matrix.mul_assoc]
+      _ = _ := by
+          rw [hcomm, ← Matrix.mul_assoc, hsq, Matrix.one_mul]
+  rw [e]
+  have hA : (prodOn (P ∩ W) (patFactor D)).IsSupportedOn (X := fun _ : κ => F2) W :=
+    (isSupportedOn_piKron_ite _ _).mono Finset.inter_subset_right
+  exact (hA.mul hO).mul hA
+
+variable {Φ : Type} [Fintype Φ] {H : Matrix Φ κ F2} (h : H * Hᵀ = 0)
+
+/-- An operator on fewer than `d` qubits acts on the code as a multiple of the identity. -/
+theorem harmless_of_card_lt {d : ℕ} (hd : (CSSCode.ofCheck H H h).toStabCode.DistGE d)
+    {ψ : (κ → F2) → ℂ} (hψ : ψ ∈ (CSSCode.ofCheck H H h).toStabCode.codeSpace) {T : Finset κ}
+    (hT : T.card < d) {O : Matrix (κ → F2) (κ → F2) ℂ}
+    (hO : O.IsSupportedOn (X := fun _ : κ => F2) T) :
+    ∃ y : ℂ, ∀ φ ∈ (CSSCode.ofCheck H H h).toStabCode.codeSpace,
+      star φ ⬝ᵥ (O *ᵥ ψ) = y * (star φ ⬝ᵥ ψ) := by
+  have hCe := StabCode.correctsErasure_of_card_lt hd hT
+  have hdet : QCode.Detects (CSSCode.ofCheck H H h).toStabCode.codeSpace
+      (supportedOperators (fun _ : κ => F2) T) :=
+    StabCode.detects_supportedOperators_codeSpace fun v hv hvD =>
+      StabCode.correctsErasure_iff_symp.1 hCe
+        ⟨hvD, Symp.mem_supported_iff.2 (Finset.coe_subset.2 hv)⟩
+  obtain ⟨y, hy⟩ := hdet hO
+  exact ⟨y, fun φ hφ => hy φ hφ ψ hψ⟩
+
+/-- **A cut with errors on few data qubits.** Let `ψ` be a magic state of a code of distance at
+least `d`, `E_P = ∏_{q ∈ P} U X U†` the error of a cut, and `O_a`, `O_b` any operators on a set `W`
+of data qubits (after and before the coupling). If `|W ∪ P| < d` or `|W ∪ Pᶜ| < d`, the projection
+onto the code of `O_a E_P O_b ψ` is a multiple of `ψ`. The second case uses `E_P ψ = E_{Pᶜ} ψ`: a
+cut is worth only the smaller of its two sides. -/
+theorem cut_data_harmless {D : Finset κ} {d : ℕ}
+    (hd : (CSSCode.ofCheck H H h).toStabCode.DistGE d) {ψ : (κ → F2) → ℂ}
+    (hψ : ψ ∈ (CSSCode.ofCheck H H h).toStabCode.codeSpace) (hψM : patM D *ᵥ ψ = ψ)
+    {W P : Finset κ} {Oa Ob : Matrix (κ → F2) (κ → F2) ℂ}
+    (ha : Oa.IsSupportedOn (X := fun _ : κ => F2) W)
+    (hb : Ob.IsSupportedOn (X := fun _ : κ => F2) W)
+    (hc : (W ∪ P).card < d ∨ (W ∪ Pᶜ).card < d) :
+    ∃ y : ℂ, ∀ φ ∈ (CSSCode.ofCheck H H h).toStabCode.codeSpace,
+      star φ ⬝ᵥ ((Oa * prodOn P (patFactor D) * Ob) *ᵥ ψ) = y * (star φ ⬝ᵥ ψ) := by
+  have hE : (prodOn P (patFactor D)).IsSupportedOn (X := fun _ : κ => F2) P :=
+    isSupportedOn_piKron_ite _ _
+  rcases hc with hc | hc
+  · refine harmless_of_card_lt h hd hψ hc ?_
+    exact ((ha.mono Finset.subset_union_left).mul (hE.mono Finset.subset_union_right)).mul
+      (hb.mono Finset.subset_union_left)
+  · -- `E_P ψ = E_{Pᶜ} ψ` and `E_P O_b = (E_P O_b E_P) E_P`
+    have hM : prodOn P (patFactor D) * prodOn Pᶜ (patFactor D) = patM D := by
+      rw [prodOn_union disjoint_compl_right, Finset.union_compl, patM, prodOn]
+      simp
+    have hsq := prodOn_mul_self_of (patFactor_mul_self D) P
+    have e : (Oa * prodOn P (patFactor D) * Ob) *ᵥ ψ =
+        (Oa * (prodOn P (patFactor D) * Ob * prodOn P (patFactor D)) *
+          prodOn Pᶜ (patFactor D)) *ᵥ ψ := by
+      calc (Oa * prodOn P (patFactor D) * Ob) *ᵥ ψ =
+            (Oa * prodOn P (patFactor D) * Ob) *ᵥ (patM D *ᵥ ψ) := by rw [hψM]
+        _ = (Oa * prodOn P (patFactor D) * Ob *
+            (prodOn P (patFactor D) * prodOn Pᶜ (patFactor D))) *ᵥ ψ := by
+          rw [hM, Matrix.mulVec_mulVec]
+        _ = _ := by simp only [Matrix.mul_assoc]
+    rw [e]
+    refine harmless_of_card_lt h hd hψ hc ?_
+    have hE' : (prodOn Pᶜ (patFactor D)).IsSupportedOn (X := fun _ : κ => F2) Pᶜ :=
+      isSupportedOn_piKron_ite _ _
+    exact ((ha.mono Finset.subset_union_left).mul
+      ((prodOn_conj_supported D P hb).mono Finset.subset_union_left)).mul
+      (hE'.mono Finset.subset_union_right)
+
+end Data
 
 end VerifiedCat
