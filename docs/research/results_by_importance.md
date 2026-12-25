@@ -743,9 +743,15 @@ and none of this has been refereed.
    locations (acting on the bath only elsewhere), every record with a nonzero branch decodes, by
    majorities, to the common outcomes of an ideal record of some input; `coherent_mem_sum` for the
    good part as a sum over good fault paths; `MXQ.coherent_mx` for the `M_X̄` rectangle, with
-   `dec(X̄) = x + dec(EC₁)` for an input of logical value `x`. Not done: the other exRecs, the output state, and composing with the one-level amplitude
-   bound; faults at `|+⟩` and `M_X` enter as diagonal faults by `exists_mul_plusProj`, cited, not
-   composed.
+   `dec(X̄) = x + dec(EC₁)` for an input of logical value `x`. Composed with the amplitude bound for
+   the `M_X̄` exRec: `DiagCirc.MXQ.prob_fail_le` (FT/Assumptions/DiagonalCircuitMXFail): with
+   measurements deferred, the probability that the decoded `X̄` outcome is wrong is at most `κ²`
+   times the input norm, `κ` the bound above, for location operators `G + D + O` with `G` acting
+   on the bath only and `D` diagonal on the location's qubits. These forms are hypotheses: at `CZ`
+   and waits they follow from `location_decomposition`, at `|+⟩` and `M_X` they are assumed
+   (`exists_mul_plusProj` is cited, not composed). For the memory exRec no failure event can be read
+   from the records alone for arbitrary input, so no such bound is stated there. Not done: the
+   other exRecs, the output state, and the concatenated threshold.
 
 17f. **AGP Lemma 10 for local non-Markovian noise, nonoverlapping Recs (formalization).**
    `AGPLemma10.norm_sum_allBad_le` (FT/Assumptions/MalignantPairsAmplitude): Aliferis–Gottesman–
