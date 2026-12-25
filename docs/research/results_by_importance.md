@@ -307,8 +307,16 @@ and none of this has been refereed.
    an ideal decoded logical check before each noisy round; after any number of rounds
    `|v(1…1)| ≤ (256/25)(N+3)(16η)^{N+1}‖(v(0…0), v(1…1))‖`, for `N = 2`, `q ≤ 10⁻⁵` a constant
    `≤ 2·10⁻⁵` (`_d3`); the wrong amplitude is not projected away (a flip of all bits), but its
-   nonvanishing is not proved. Not covered: a check implemented as a circuit, phase faults, a
-   cultivation stage.
+   nonvanishing is not proved (audit round 8: the killed slice is exactly 0 and the ideal check
+   resets the wrong slice before every round, so in effect a one-round bound). A Clifford-check
+   version for general stabilizer codes, `CheckInstance.check_rounds_bound`
+   (FT/Postselection/{CheckFrame,CheckRound,CheckMagic,CheckInstance}, 1300 lines): for a code of
+   distance 3 with a check `(1+U)/2`, `U` a weight-preserving Clifford involution preserving the
+   code (the GSJ-type `H_XY` check), coherent single-qubit data faults of any form, misreports and
+   faulty syndrome rounds, all coefficients `≤ q`, after any `M` rounds the accepted component of
+   the code sector orthogonal to the target magic state is at most `(256/5)(64Tq)³` times its
+   norm, `T = 4n + r`, no factor `M`. Not yet: the `[[7,1,3]]` instance (`H_XY^{⊗7}`), the check as
+   a circuit (hook errors). Not covered: a cultivation stage.
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
