@@ -62,7 +62,7 @@ theorem four_mul_eq_zero {Q : CSSCode ι} {e : ι → ZMod 8}
     by_cases hr : r = q
     · subst hr
       simp [hsq]
-    · simp [Pi.single_apply, hr]
+    · simp [hr]
   rw [hprod] at h
   have hwt : wt e (Pi.single q 1) = e q := by
     simp only [wt]
