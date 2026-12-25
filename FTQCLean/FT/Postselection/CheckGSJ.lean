@@ -162,4 +162,47 @@ theorem gB_mul_gA : CliffordCircuit.toMatrix gB * CliffordCircuit.toMatrix gA = 
   rw [gB, hrev gA hg]
   exact (Matrix.mem_unitaryGroup_iff').1 (CliffordCircuit.toMatrix_mem_unitaryGroup gA)
 
+/-- The root postselected on the sign `s` of `X` (`s = 1`: outcome `+`, then reset to `|+⟩`). -/
+noncomputable def p5 (s : ℂ) : Matrix (Fin 13 → F2) (Fin 13 → F2) ℂ :=
+  (1 / 2 : ℂ) • (1 + s • toMatrix x5)
+
+theorem form_x5 (E : Pauli (Fin 13)) : Symp.form x5.toSymp E.toSymp = E.z 5 := by
+  simp [Symp.form, x5, GenPauli.toSymp]
+
+theorem x5_mul_self : toMatrix x5 * toMatrix x5 = 1 := by
+  rw [← map_mul, show x5 * x5 = 1 by ext i <;> simp [x5, CharTwo.add_self_eq_zero], map_one]
+
+/-- **The root measurement on a frame**: an `X` on the root is absorbed, a `Z` flips the sign. -/
+theorem p5_mul_toMatrix (E : Pauli (Fin 13)) :
+    p5 1 * toMatrix E = match meas E with
+      | some E' => toMatrix E' * p5 1
+      | none => toMatrix E * p5 (-1) := by
+  unfold meas
+  split_ifs with hz
+  · have h := toMatrix_mul_eq_neg_iff.2 ((form_x5 E).trans hz)
+    simp only [p5, Matrix.add_mul, Matrix.mul_add, one_mul, mul_one, smul_mul_assoc,
+      mul_smul_comm, h]
+    simp
+  · have hz0 : E.z 5 = 0 := by rcases F2.eq_zero_or_eq_one (E.z 5) with h | h <;> simp_all
+    obtain ⟨E', hE'⟩ : ∃ E' : Pauli (Fin 13), E' = ⟨Function.update E.x 5 0, E.z, E.phase⟩ :=
+      ⟨_, rfl⟩
+    rw [← hE']
+    have hc : toMatrix x5 * toMatrix E' = toMatrix E' * toMatrix x5 :=
+      toMatrix_mul_eq_iff.2 ((form_x5 E').trans (by rw [hE']; exact hz0))
+    have hp : p5 1 * toMatrix E' = toMatrix E' * p5 1 := by
+      simp only [p5, one_smul, Matrix.smul_mul, Matrix.mul_smul, Matrix.add_mul, Matrix.mul_add,
+        one_mul, mul_one, hc]
+    rcases F2.eq_zero_or_eq_one (E.x 5) with hx | hx
+    · have hE : E = E' := by
+        subst hE'; ext i <;> simp; by_cases hi : i = 5 <;> simp [hi, hx]
+      rw [hE]; exact hp
+    · have hE : E = E' * x5 := by
+        subst hE'
+        ext i <;> simp [x5]
+        · by_cases hi : i = 5 <;> simp [hi, hx]
+        · simp [hz0]
+      have h5 : p5 1 * toMatrix x5 = p5 1 := by
+        simp only [p5, one_smul, Matrix.smul_mul, Matrix.add_mul, one_mul, x5_mul_self, add_comm]
+      rw [hE, map_mul, ← Matrix.mul_assoc, hp, Matrix.mul_assoc, h5]
+
 end CheckGSJ
