@@ -104,3 +104,34 @@ theorem hBG_of_background {N K l R B D i Q K' : ℕ} (hQ : 16 ≤ Q) {p : ℝ} (
   linarith
 
 end LakeInf
+
+namespace LakeInf
+
+variable {n : ℕ}
+
+open Classical in
+/-- **Lake's decoder with instantaneous messages is slow on independent noise** (unconditional,
+explicit parameters). Edges `Fin N`, independent errors of rate `p`; `Q ≥ 16`, `T = 2 Q^K'`,
+`s = 2T + 1`; the window geometry as in `prob_not_decoded`. If `N (13 Q p)^(2^(K'+1)) ≤ 1/4` and
+the expected number `m f` of windows holding the coarsened pattern with empty zones lies in
+`[1/2, 1]`, then with probability at least `1/4` the decoder has not removed all anyons at any time
+`t` with `4t + 2 n^K + 8 ≤ n^l`. -/
+theorem prob_slow (hn : 5 ≤ n) {K l : ℕ} (hK : 1 ≤ K) (hKl : K < l)
+    {N R B D m Q K' : ℕ} (hQ : 16 ≤ Q) (hmN : m * width n l R B ≤ N)
+    (hTK : 2 * Q ^ K' ≤ tau n K)
+    (hD1 : (n : ℤ) ^ K + 2 * (2 * Q ^ K' : ℕ) + 3 ≤ D + 1)
+    (hD2 : ((2 * (2 * Q ^ K' : ℕ) + 1 : ℕ) : ℤ) + 2 * (2 * Q ^ K' : ℕ) + 3 ≤ D + 1)
+    (hB : ((2 * (2 * Q ^ K' : ℕ) + 1 : ℕ) : ℤ) + 2 * (2 * Q ^ K' : ℕ) + 3 ≤ B + 1)
+    (hR : 4 * (n : ℤ) ^ l + 2 * (2 * Q ^ K' : ℕ) + 3 ≤ R + B)
+    {t : ℕ} (ht : 4 * t + 2 * n ^ K + 8 ≤ n ^ l) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    (hε : (N : ℝ) * (13 * Q * p) ^ (2 ^ (K' + 1)) ≤ 1 / 4)
+    (hmf : 1 / 2 ≤ m * (p ^ (coarse n K l).card * (1 - p) ^ (zone n K l R B D 0).card) ∧
+      m * (p ^ (coarse n K l).card * (1 - p) ^ (zone n K l R B D 0).card) ≤ 1) :
+    1 / 4 ≤ ∑ Φ with anyons (step^[t] (emb Φ)) ≠ ∅, faultWeight (fun _ : Fin N => p) Φ := by
+  refine prob_not_decoded_ge hn hK hKl hmN hTK (by positivity) hD1 hD2 hB hR ht hp0 hp1
+    (ε := (N : ℝ) * (13 * Q * p) ^ (2 ^ (K' + 1))) (fun i _ => ?_) hε hmf
+  have := hBG_of_background (n := n) (N := N) (K := K) (l := l) (R := R) (B := B) (D := D)
+    (i := i) (K' := K') hQ hp0 hp1
+  rwa [Fintype.card_fin] at this
+
+end LakeInf
