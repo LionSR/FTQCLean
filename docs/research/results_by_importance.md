@@ -289,7 +289,9 @@ and none of this has been refereed.
     condition is not free); without it the bound stays 33. `TransversalT.BH49.smallest`: the
     49-qubit code of Bravyi–Haah (arXiv:1209.2426, Appendix B) meets all these hypotheses, so 49 is
     the exact minimum at distance 5 for CSS codes with transversal `T` and no Z stabilizer of weight
-    1 or 2. `TransversalT.seventySeven_le_card_of_transversalT`: under the same
+    1 or 2. `TransversalT.DoublingExact.seventySeven_le_and_ninetyFive`: at distance 7 the same
+    hypotheses give `77 ≤ n`, and the 95-qubit code of the doubling chain meets them, so the minimum
+    lies in `[77, 95]`. `TransversalT.seventySeven_le_card_of_transversalT`: under the same
     condition, `n ≥ 77` at distance 7 (certificates for every length 50 to 76); the linear program
     is feasible at 77, so this method stops there. `TransversalT.two_pow_succ_le_of_transversalRot`: a CSS code (any number of logical
     qubits) with Z distance at least 3 on which `R_{π/2^l}^{⊗n}` preserves the code space and its
@@ -438,7 +440,8 @@ and none of this has been refereed.
 
 ## In progress, nothing proved yet
 
-* Lake's Conjecture 2 (arXiv:2506.03266: his message-passing decoder takes time `O(log L)`):
+* Lake's Conjecture 1 (arXiv:2506.03266, eq. (104), in every version v1–v4; earlier notes here
+  called it Conjecture 2: his message-passing decoder takes time `O(log L)` below threshold):
   numerical evidence that it fails even for independent noise. A Gerrymandered pattern of extent
   `r = 6^l` with `5^l` errors, placed in independent background noise, takes at least `0.4 r` steps
   in every trial up to `r = 46656`; if this holds at all scales, the expected decoding time is at
@@ -465,7 +468,7 @@ and none of this has been refereed.
   give mean decoding time at least `c (log L)^(1/γ - o(1))`, `γ = log_n(n-1)`.
   **Scope.** All of this is for Lake's rule with infinite message speed (every anyon moves toward
   the strictly nearest anyon), which is his automaton with speed `v ≥ L`, not local. Conjecture 2
-  is stated for a fixed finite speed (`v = 3` in his numerics). No formal statement relates the
+  is about the decoder at a fixed finite speed (`v = 3` in his numerics, `v > 2` in Theorem 5.1). No formal statement relates the
   two; the result shows that the mechanism, nearest-anyon attraction, is incompatible with
   `O(log L)`, and the finite-speed automaton still needs its own recursion with message delays,
   decoupling and background clearing.
