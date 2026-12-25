@@ -97,4 +97,23 @@ theorem exists_schedule (L : ℕ) [NeZero L] : ∃ F : ℕ → Finset (Cell 4 L)
   · have := (f c).isLt
     exact mem_filter.2 ⟨mem_univ _, hc, by omega⟩
 
+open Classical in
+/-- **`no_threshold` without a hypothesis on the schedule.** For all `0 < p < 1` and `ε > 0` there
+are `L₀` and `T₀` such that, for every `L ≥ L₀`, the schedule of `exists_schedule` (classes of
+faces without common edges, every face in every window of 21 steps) has, for every `T ≥ T₀`, a
+noise that is local stochastic with the rate `p` for all coins and under which the memory fails
+(`Fails`) with probability at least `1 − ε`. -/
+theorem no_threshold_of_schedule {p ε : ℝ} (hp : 0 < p) (hp1 : p < 1) (hε : 0 < ε) :
+    ∃ L₀ T₀ : ℕ, ∀ (L : ℕ) [NeZero L], L₀ ≤ L → ∃ F : ℕ → Finset (Cell 4 L),
+      (∀ t, ∀ c ∈ F t, ∀ c' ∈ F t, c ≠ c' → Disjoint (edges c) (edges c')) ∧
+      (∀ s c, #c.2 = 2 → ∃ t, s ≤ t ∧ t < s + 21 ∧ c ∈ F t) ∧ ∀ T ≥ T₀,
+        ∃ P : Finset (Loc T 4 L) → Finset (Loc T 4 L) → ℝ,
+          (∀ Γ, IsLocalStochastic (P Γ) fun _ => p) ∧
+          ∑ Γ, faultWeight (fun _ => 1 / 2) Γ *
+            ∑ Φ with ¬ Fails (errors F Γ Φ T), P Γ Φ ≤ ε := by
+  obtain ⟨L₀, T₀, h⟩ := no_threshold hp hp1 hε 21
+  refine ⟨L₀, T₀, fun L _ hL => ?_⟩
+  obtain ⟨F, hF1, hF2⟩ := exists_schedule L
+  exact ⟨F, hF1, hF2, h L hL F hF1 hF2⟩
+
 end SweepRule.Isotropic
