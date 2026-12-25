@@ -1488,6 +1488,8 @@ import FTQCLean.FT.Tower.IdleSchedule
 import FTQCLean.FT.Tower.OutputTower
 import FTQCLean.FT.Tower.OutputWait
 import FTQCLean.FT.Tower.FeedForwardOutput
+import FTQCLean.FT.Tower.OutputInput
+import FTQCLean.FT.Tower.InjectedOutput
 import FTQCLean.FT.Tower.CliffordPreparation
 import FTQCLean.FT.Tower.CliffordAncilla
 import FTQCLean.FT.Tower.FactoryNoise
