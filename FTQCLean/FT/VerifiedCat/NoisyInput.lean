@@ -236,35 +236,41 @@ open Cultivation
 
 variable {n : ℕ} {Φ : Type} [Fintype Φ] [DecidableEq Φ]
 
+section Std
+
+variable {κ : Type} [Fintype κ] [LinearOrder κ]
+
 /-- The explicit check of `∏_{q ∈ T} U_q X_q U_q†` with a cat on the qubits `T`, grown from the
 least of them, in which every pair in a common set of `P` is verified. -/
-noncomputable def stdCheck (T : Finset (Fin n)) (hT : T.Nonempty) (P : Finset (Finset (Fin n)))
-    (U : Matrix F2 F2 ℂ) (hU : U * Uᴴ = 1) : AnyCheck (Fin n) where
+noncomputable def patCheck (T : Finset κ) (hT : T.Nonempty) (P : Finset (Finset κ))
+    (U : κ → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1) : AnyCheck κ where
   E := Pairs P
-  check := Check.std (fun _ => U) (fun _ => hU) (fun e => e.val) 0 (T.min' hT)
+  check := Check.std U hU (fun e => e.val) 0 (T.min' hT)
     (T.erase (T.min' hT)).toList
     (List.nodup_cons.2 ⟨by simp, Finset.nodup_toList _⟩) T
     (fun q hq => by by_cases h : q = T.min' hT <;> simp [h, hq])
     Finset.univ.toList (Finset.nodup_toList _) (fun e => by simp)
 
-variable {T : Finset (Fin n)} {hT : T.Nonempty} {P : Finset (Finset (Fin n))}
-  {U : Matrix F2 F2 ℂ} {hU : U * Uᴴ = 1}
+section
 
-theorem stdCheck_measured : (stdCheck T hT P U hU).check.measured =
-    piKron fun q => if q ∈ T then U * xpow 1 * Uᴴ else 1 := rfl
+variable {T : Finset κ} {hT : T.Nonempty} {P : Finset (Finset κ)}
+  {U : κ → Matrix F2 F2 ℂ} {hU : ∀ q, U q * (U q)ᴴ = 1}
 
-theorem stdCheck_paired {f : Finset (Fin n)} (hf : f ∈ P) {u v : Fin n} (hu : u ∈ f) (hv : v ∈ f)
-    (huv : u ≠ v) : (stdCheck T hT P U hU).check.Paired u v := by
+theorem patCheck_measured : (patCheck T hT P U hU).check.measured =
+    piKron fun q => if q ∈ T then U q * xpow 1 * (U q)ᴴ else 1 := rfl
+
+theorem patCheck_paired {f : Finset κ} (hf : f ∈ P) {u v : κ} (hu : u ∈ f) (hv : v ∈ f)
+    (huv : u ≠ v) : (patCheck T hT P U hU).check.Paired u v := by
   rcases lt_or_gt_of_ne huv with h | h
   · exact ⟨⟨(u, v), h, f, hf, hu, hv⟩, Or.inl rfl⟩
   · exact ⟨⟨(v, u), h, f, hf, hv, hu⟩, Or.inr rfl⟩
 
-theorem stdCheck_ideal (hP : ∀ f ∈ P, f ⊆ T) : (stdCheck T hT P U hU).Ideal := by
+theorem patCheck_ideal (hP : ∀ f ∈ P, f ⊆ T) : (patCheck T hT P U hU).Ideal := by
   intro K v m hK
   rw [hK.eq_ideal]
   have hmem : ∀ q ∈ T, q ∈ T.min' hT :: (T.erase (T.min' hT)).toList := fun q hq => by
     by_cases h : q = T.min' hT <;> simp [h, hq]
-  obtain ⟨a, -, ha⟩ := Check.std_ideal (fun _ => U) (fun _ => hU) (fun e : Pairs P => e.val) 0
+  obtain ⟨a, -, ha⟩ := Check.std_ideal U hU (fun e : Pairs P => e.val) 0
     (T.min' hT) (T.erase (T.min' hT)).toList
     (List.nodup_cons.2 ⟨by simp, Finset.nodup_toList _⟩) T hmem Finset.univ.toList
     (Finset.nodup_toList _) (fun e => by simp) fun e => by
@@ -273,6 +279,28 @@ theorem stdCheck_ideal (hP : ∀ f ∈ P, f ⊆ T) : (stdCheck T hT P U hU).Idea
   have h1 := ha v m
   simp only [Pi.zero_apply, ↓reduceIte, Finset.prod_const_one, one_smul] at h1
   exact ⟨_, h1⟩
+
+end
+
+end Std
+
+/-- `VerifiedCat.patCheck` with the same gate on every qubit. -/
+noncomputable def stdCheck (T : Finset (Fin n)) (hT : T.Nonempty) (P : Finset (Finset (Fin n)))
+    (U : Matrix F2 F2 ℂ) (hU : U * Uᴴ = 1) : AnyCheck (Fin n) :=
+  patCheck T hT P (fun _ => U) fun _ => hU
+
+variable {T : Finset (Fin n)} {hT : T.Nonempty} {P : Finset (Finset (Fin n))}
+  {U : Matrix F2 F2 ℂ} {hU : U * Uᴴ = 1}
+
+theorem stdCheck_measured : (stdCheck T hT P U hU).check.measured =
+    piKron fun q => if q ∈ T then U * xpow 1 * Uᴴ else 1 := rfl
+
+theorem stdCheck_paired {f : Finset (Fin n)} (hf : f ∈ P) {u v : Fin n} (hu : u ∈ f) (hv : v ∈ f)
+    (huv : u ≠ v) : (stdCheck T hT P U hU).check.Paired u v :=
+  patCheck_paired hf hu hv huv
+
+theorem stdCheck_ideal (hP : ∀ f ∈ P, f ⊆ T) : (stdCheck T hT P U hU).Ideal :=
+  patCheck_ideal hP
 
 theorem sqrt_inv_mul_self : (√2 : ℂ)⁻¹ * (√2 : ℂ)⁻¹ = 2⁻¹ := by
   rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
@@ -312,7 +340,7 @@ theorem hadamard_conj : hadamard * xpow 1 * hadamardᴴ =
     norm_num [hadamard, x00, x01, x10, x11, sqrt_inv_mul_self, ZMod.val_one]
 
 /-- The product of `X` over a set is the matrix of a Pauli operator. -/
-theorem piKron_X (f : Finset (Fin n)) :
+theorem piKron_X {κ : Type} [Fintype κ] [DecidableEq κ] (f : Finset κ) :
     piKron (fun q => if q ∈ f then (1 : Matrix F2 F2 ℂ) * xpow 1 * 1ᴴ else 1) =
       Pauli.toMatrix (Pauli.ofX (colorIndicator f)) := by
   ext t s
@@ -331,10 +359,10 @@ theorem piKron_X (f : Finset (Fin n)) :
   simp
 
 /-- The product of `Z` over a set is the matrix of a Pauli operator. -/
-theorem piKron_Z (f : Finset (Fin n)) :
+theorem piKron_Z {κ : Type} [Fintype κ] [DecidableEq κ] (f : Finset κ) :
     piKron (fun q => if q ∈ f then hadamard * xpow 1 * hadamardᴴ else 1) =
       Pauli.toMatrix (Pauli.ofZ (colorIndicator f)) := by
-  have hsgn : ∀ (g : Finset (Fin n)) (s : Fin n → F2),
+  have hsgn : ∀ (g : Finset κ) (s : κ → F2),
       ∏ q ∈ g, (-1 : ℂ) ^ (s q).val = (-1) ^ (∑ q ∈ g, s q).val := by
     intro g s
     induction g using Finset.induction_on with
