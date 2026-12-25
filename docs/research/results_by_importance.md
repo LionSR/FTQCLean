@@ -82,6 +82,11 @@ and none of this has been refereed.
    gates is harmless is decided by one stabilizer code on the gates), formalized by a different
    proof (a Lagrangian subspace of Pauli pairs followed through the circuit); its consequence
    `FaultCriterion.card_gates_ge` (`k + 2(d-1)` gates) is weaker than the paper's Theorem 3.
+   `FaultCriterion.octagon_one_code_decides`: its hypotheses hold for one round of cultivation on
+   the octagon codes (each Pauli measurement one operation). `FaultCriterion.exists_distillation_circuit`:
+   the converse part of the paper's Theorem 22 (a code on the `T` states that collapses low-weight
+   errors gives a circuit of that fault distance, with one round of cat comparisons on all pairs
+   instead of `d - 1`), in the model of arbitrary operators as faults.
    Not proved: the usual triangular 4.8.8 family at every distance; no layout on the square grid;
    the growth stage is not analysed (the input is arbitrary instead).
 
@@ -321,7 +326,10 @@ and none of this has been refereed.
     term `ρ^min(k+1, m-k)` of the ideal one, and the conjugate product keeps its law up to
     `ρ'^(m+1)`; explicit thresholds and constants by path counting; the library already had
     circuit-level surgery for the rotated code by cluster bounds; no split rounds, and the two
-    sectors are two experiments, so this is not a statement about the output state); `FowlerCircuit.injected_magic_state`, `FowlerCircuit.postselected_magic_state`:
+    sectors are two experiments, so this is not a statement about the output state;
+    `FowlerCircuit.tvDist_jointLaw_le`: the conjugate product and the outcome have the right joint
+    law in one experiment, so the conjugate product is right given the outcome; no logical Y-type
+    operator is measured, so there is still no trace-distance bound on the post-measurement state); `FowlerCircuit.injected_magic_state`, `FowlerCircuit.postselected_magic_state`:
     every qubit state with the two decoded expectations has fidelity at least `1 - δ` with the magic
     state; logical Y is not measured, the two expectations come from two circuits whose
     postselections are not treated jointly, and the trace-distance `2δ` statement models the decoded
