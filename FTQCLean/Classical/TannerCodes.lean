@@ -135,6 +135,28 @@ theorem sum_ind_sq (S : Finset V) : ∑ v, ind S v ^ 2 = S.card := by
   unfold ind
   split_ifs <;> norm_num
 
+/-- The centred indicator `1_S - |S| / n` is orthogonal to the constants. -/
+theorem sum_ind_sub [Nonempty V] (S : Finset V) :
+    ∑ v, (ind S v - #S / Fintype.card V) = 0 := by
+  rw [sum_sub_distrib, sum_ind, sum_const, card_univ, nsmul_eq_mul]
+  field_simp
+  ring
+
+/-- The squared norm of a centred indicator is `|S| (n - |S|) / n`. -/
+theorem sum_ind_sub_sq [Nonempty V] (S : Finset V) :
+    ∑ v, (ind S v - #S / Fintype.card V) ^ 2 =
+      #S * (Fintype.card V - #S) / Fintype.card V := by
+  simp only [sub_sq, sum_add_distrib, sum_sub_distrib, mul_right_comm _ (ind S _), ← mul_sum,
+    sum_ind_sq, sum_ind, sum_const, card_univ, nsmul_eq_mul]
+  field_simp
+  ring
+
+/-- The squared norm of a centred indicator is at most the size of the set. -/
+theorem sum_ind_sub_sq_le [Nonempty V] (S : Finset V) :
+    ∑ v, (ind S v - #S / Fintype.card V) ^ 2 ≤ #S := by
+  rw [sum_ind_sub_sq, div_le_iff₀ (by exact_mod_cast Fintype.card_pos)]
+  exact mul_le_mul_of_nonneg_left (sub_le_self _ (Nat.cast_nonneg _)) (Nat.cast_nonneg _)
+
 /-- `B(1_S, 1_T)` counts, for each vertex of `S`, its neighbours in `T`. -/
 theorem bil_ind (S T : Finset V) :
     bil G (ind S) (ind T) = ∑ u ∈ S, ((G.neighborFinset u ∩ T).card : ℝ) := by
@@ -149,54 +171,20 @@ theorem mixing [Nonempty V] (hd : G.IsRegularOfDegree d) {lam : ℝ}
     (hG : IsSpectralExpander G lam) (S T : Finset V) :
     (bil G (ind S) (ind T) - d * S.card * T.card / Fintype.card V) ^ 2 ≤
       lam ^ 2 * S.card * T.card := by
-  set n : ℝ := ((Fintype.card V : ℕ) : ℝ) with hn
-  have hn0 : 0 < n := by rw [hn]; exact_mod_cast Fintype.card_pos
-  set a : ℝ := S.card / n
-  set b : ℝ := T.card / n
-  set x : V → ℝ := fun v => ind S v - a
-  set y : V → ℝ := fun v => ind T v - b
-  have hsx : ∑ v, x v = 0 := by
-    simp only [x, Finset.sum_sub_distrib, sum_ind, Finset.sum_const, Finset.card_univ,
-      nsmul_eq_mul, a]
-    field_simp
-    ring
-  have hsy : ∑ v, y v = 0 := by
-    simp only [y, Finset.sum_sub_distrib, sum_ind, Finset.sum_const, Finset.card_univ,
-      nsmul_eq_mul, b]
-    field_simp
-    ring
-  have hnorm : ∀ (U : Finset V) (c : ℝ), c = U.card / n →
-      ∑ v, (ind U v - c) ^ 2 ≤ U.card := by
-    intro U c hc
-    have hexp : ∑ v, (ind U v - c) ^ 2 =
-        ∑ v, ind U v ^ 2 - 2 * c * ∑ v, ind U v + n * c ^ 2 := by
-      simp only [sub_sq, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.sum_mul,
-        Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hn]
-      rw [← Finset.mul_sum]
-      ring
-    rw [hexp, sum_ind_sq, sum_ind, hc]
-    have : (U.card : ℝ) / n * (U.card / n) * n = U.card / n * U.card := by
-      field_simp
-    have h0 : 0 ≤ (U.card : ℝ) / n * U.card := by positivity
-    nlinarith
-  have hx : ind S = fun u => x u + a := by funext u; simp [x]
-  have hy : ind T = fun w => y w + b := by funext w; simp [y]
-  have hB : bil G (ind S) (ind T) - d * S.card * T.card / n = bil G x y := by
+  set x : V → ℝ := fun v => ind S v - #S / Fintype.card V
+  set y : V → ℝ := fun v => ind T v - #T / Fintype.card V
+  have hsx : ∑ v, x v = 0 := sum_ind_sub S
+  have hsy : ∑ v, y v = 0 := sum_ind_sub T
+  have hx : ind S = fun u => x u + #S / Fintype.card V := by funext u; simp [x]
+  have hy : ind T = fun w => y w + #T / Fintype.card V := by funext w; simp [y]
+  have hB : bil G (ind S) (ind T) - d * #S * #T / Fintype.card V = bil G x y := by
     rw [hx, hy, bil_add_const hd, hsx, hsy]
-    simp only [a, b]
     field_simp
     ring
   rw [hB]
-  calc bil G x y ^ 2 ≤ lam ^ 2 * (∑ v, x v ^ 2) * ∑ v, y v ^ 2 := hG x y hsx hsy
-    _ ≤ lam ^ 2 * S.card * T.card := by
-        have h1 := hnorm S a rfl
-        have h2 := hnorm T b rfl
-        have h3 : 0 ≤ ∑ v, x v ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
-        have h4 : 0 ≤ ∑ v, y v ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
-        have h5 : 0 ≤ lam ^ 2 := sq_nonneg _
-        calc lam ^ 2 * (∑ v, x v ^ 2) * ∑ v, y v ^ 2
-            ≤ lam ^ 2 * S.card * ∑ v, y v ^ 2 := by gcongr
-          _ ≤ lam ^ 2 * S.card * T.card := by gcongr
+  refine (hG x y hsx hsy).trans ?_
+  gcongr
+  exacts [sum_nonneg fun _ _ => sq_nonneg _, sum_ind_sub_sq_le S, sum_ind_sub_sq_le T]
 
 /-- In a `d`-regular `λ`-spectral expander, a set `W` has at most `d |W|² / n + λ |W|` ordered
 edges inside it. -/

@@ -86,69 +86,43 @@ theorem choose_mul_pow_mul_one_sub_pow_nonneg (n k : ℕ) {p : ℝ} (hp0 : 0 ≤
   have : 0 ≤ 1 - p := by linarith
   positivity
 
+/-- At `p = j / n`, the terms of the binomial expansion of `(p + (1 - p)) ^ n` decrease after the
+term `j`. -/
+private theorem choose_mul_pow_le_of_le {n j k : ℕ} (hjk : j ≤ k) (hk : k ≤ n) :
+    (n.choose k : ℝ) * (j / n : ℝ) ^ k * (1 - j / n) ^ (n - k) ≤
+      (n.choose j : ℝ) * (j / n : ℝ) ^ j * (1 - j / n) ^ (n - j) := by
+  induction k, hjk using Nat.le_induction with
+  | base => rfl
+  | succ k hjk ih =>
+    refine le_trans ?_ (ih (by omega))
+    have hn : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
+    have hp1 : 0 < 1 - (j / n : ℝ) := by
+      rw [sub_pos, div_lt_one hn]; exact_mod_cast (by omega : j < n)
+    have hle : ((n - k : ℕ) : ℝ) * (j / n) ≤ ((k : ℝ) + 1) * (1 - j / n) := by
+      rw [Nat.cast_sub (by omega)]
+      have : (j : ℝ) ≤ k := by exact_mod_cast hjk
+      have hnp : (n : ℝ) * (j / n) = j := by field_simp
+      nlinarith
+    refine le_of_mul_le_mul_right ?_ (by positivity : 0 < ((k : ℝ) + 1) * (1 - j / n))
+    rw [choose_succ_mul_pow_mul_one_sub_pow (by omega)]
+    exact mul_le_mul_of_nonneg_left hle
+      (choose_mul_pow_mul_one_sub_pow_nonneg n k (by positivity) (by linarith))
+
 /-- At `p = j / n`, the term `j` of the binomial expansion of `(p + (1 - p)) ^ n` is the largest
 one. -/
 theorem choose_mul_pow_le_choose_mul_pow {n j k : ℕ} (hj : j ≤ n) (hk : k ≤ n) :
     (n.choose k : ℝ) * (j / n : ℝ) ^ k * (1 - j / n) ^ (n - k) ≤
       (n.choose j : ℝ) * (j / n : ℝ) ^ j * (1 - j / n) ^ (n - j) := by
-  set p : ℝ := j / n with hp
-  set b : ℕ → ℝ := fun k ↦ (n.choose k : ℝ) * p ^ k * (1 - p) ^ (n - k) with hb
-  change b k ≤ b j
-  have hn0 : 0 < n → (0 : ℝ) < n := fun h ↦ by exact_mod_cast h
-  have hp0 : 0 ≤ p := by positivity
-  have hp1 : p ≤ 1 := by
-    rcases Nat.eq_zero_or_pos n with rfl | h
-    · simp [hp]
-    · rw [hp, div_le_one (hn0 h)]; exact_mod_cast hj
-  have hb0 : ∀ k, 0 ≤ b k := fun k ↦ choose_mul_pow_mul_one_sub_pow_nonneg n k hp0 hp1
-  have step := fun k (hk : k < n) ↦ choose_succ_mul_pow_mul_one_sub_pow hk p
-  have up : ∀ k, k < j → b k ≤ b (k + 1) := by
-    intro k hkj
-    have hn : (0 : ℝ) < n := hn0 (by omega)
-    have hpos : 0 < ((n - k : ℕ) : ℝ) * p := by
-      have : (0 : ℝ) < ((n - k : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < n - k)
-      have hj0 : (0 : ℝ) < j := Nat.cast_pos.mpr (by omega)
-      have : 0 < p := by rw [hp]; positivity
-      positivity
-    have hle : ((k : ℝ) + 1) * (1 - p) ≤ ((n - k : ℕ) : ℝ) * p := by
-      rw [Nat.cast_sub (by omega : k ≤ n)]
-      have : (k : ℝ) + 1 ≤ j := by exact_mod_cast hkj
-      have hnp : (n : ℝ) * p = j := by rw [hp]; field_simp
-      nlinarith
-    have := step k (by omega)
-    refine le_of_mul_le_mul_right ?_ hpos
-    rw [← this]
-    exact mul_le_mul_of_nonneg_left hle (hb0 _)
-  have down : ∀ k, j ≤ k → k < n → b (k + 1) ≤ b k := by
-    intro k hjk hkn
-    have hn : (0 : ℝ) < n := hn0 (by omega)
-    have hp1' : 0 < 1 - p := by
-      rw [hp, sub_pos, div_lt_one hn]; exact_mod_cast (by omega : j < n)
-    have hpos : 0 < ((k : ℝ) + 1) * (1 - p) := by positivity
-    have hle : ((n - k : ℕ) : ℝ) * p ≤ ((k : ℝ) + 1) * (1 - p) := by
-      rw [Nat.cast_sub hkn.le]
-      have : (j : ℝ) ≤ k := by exact_mod_cast hjk
-      have hnp : (n : ℝ) * p = j := by rw [hp]; field_simp
-      nlinarith
-    have := step k hkn
-    refine le_of_mul_le_mul_right ?_ hpos
-    rw [this]
-    exact mul_le_mul_of_nonneg_left hle (hb0 _)
-  rcases le_total k j with hkj | hjk
-  · have key : ∀ m, m ≤ j → b (j - m) ≤ b j := by
-      intro m
-      induction m with
-      | zero => simp
-      | succ m ih =>
-        intro hm
-        refine (up _ (by omega)).trans ?_
-        rw [show j - (m + 1) + 1 = j - m by omega]
-        exact ih (by omega)
-    simpa [Nat.sub_sub_self hkj] using key (j - k) (by omega)
-  · induction k, hjk using Nat.le_induction with
-    | base => rfl
-    | succ k hjk ih => exact (down k hjk (by omega)).trans (ih (by omega))
-
+  rcases le_total j k with hjk | hkj
+  · exact choose_mul_pow_le_of_le hjk hk
+  · -- exchange the two outcomes: `p ↦ 1 - p`, `k ↦ n - k`
+    rcases Nat.eq_zero_or_pos n with rfl | hn
+    · simp [Nat.le_zero.1 hj, Nat.le_zero.1 hk]
+    have h := choose_mul_pow_le_of_le (Nat.sub_le_sub_left hkj n) (Nat.sub_le n k)
+    have hp : (((n - j : ℕ) : ℝ) / n) = 1 - j / n := by
+      rw [Nat.cast_sub hj]; field_simp
+    simpa only [hp, sub_sub_cancel, Nat.choose_symm hj, Nat.choose_symm hk, Nat.sub_sub_self hj,
+      Nat.sub_sub_self hk, mul_right_comm] using h
 
 /-- For `j ≤ n`, the ratio `j / n` is at most one. -/
 theorem cast_div_cast_le_one {n j : ℕ} (hj : j ≤ n) : (j / n : ℝ) ≤ 1 :=

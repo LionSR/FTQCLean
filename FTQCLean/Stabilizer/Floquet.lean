@@ -544,41 +544,15 @@ private theorem matchPartner_on_faceFalseVerts (m n : ℕ) (p : HexFace m n) {r 
     rcases fin3_cases r with rfl | rfl | rfl <;>
       rcases fin3_cases c with hc | hc | hc <;>
       simp [hc] at hne ⊢
+  obtain ⟨e1, e2, e4, e5, e6⟩ : c + 1 - c = 1 ∧ c + 1 - (c - 1) = 2 ∧
+      c + 2 - c = 2 ∧ c + 2 - (c - 1) = 0 ∧ c + 2 - (c + 1) = 1 := by
+    generalize c = c; revert c; decide
+  have hm : ∀ r e, matchPartner m n r e = matchPartnerFun m n r e := fun _ _ => rfl
   rcases hdiff with hr1 | hr2
-  · left
-    refine ⟨hr1, ?_, ?_, ?_⟩
-    · change matchPartnerFun m n r (p.1, p.2) = (p.1 - 1, p.2)
-      unfold matchPartnerFun
-      have hd : r - hexColor m n (p.1, p.2) = 1 := by
-        rw [hc0, hr1]; rcases fin3_cases c with hc | hc | hc <;> rw [hc] <;> decide
-      simp [hd]
-    · change matchPartnerFun m n r (p.1 - 1, p.2) = (p.1 - 1, p.2 - 1)
-      unfold matchPartnerFun
-      have hd : r - hexColor m n (p.1 - 1, p.2) = 2 := by
-        rw [hc1, hr1]; rcases fin3_cases c with hc | hc | hc <;> rw [hc] <;> decide
-      simp [hd]
-    · change matchPartnerFun m n r (p.1, p.2 - 1) = (p.1, p.2 - 1)
-      unfold matchPartnerFun
-      have hd : r - hexColor m n (p.1, p.2 - 1) = 0 := by
-        rw [hc2, hr1]; rcases fin3_cases c with hc | hc | hc <;> rw [hc] <;> decide
-      simp [hd]
-  · right
-    refine ⟨hr2, ?_, ?_, ?_⟩
-    · change matchPartnerFun m n r (p.1, p.2) = (p.1, p.2 - 1)
-      unfold matchPartnerFun
-      have hd : r - hexColor m n (p.1, p.2) = 2 := by
-        rw [hc0, hr2]; rcases fin3_cases c with hc | hc | hc <;> rw [hc] <;> decide
-      simp [hd]
-    · change matchPartnerFun m n r (p.1 - 1, p.2) = (p.1 - 1, p.2)
-      unfold matchPartnerFun
-      have hd : r - hexColor m n (p.1 - 1, p.2) = 0 := by
-        rw [hc1, hr2]; rcases fin3_cases c with hc | hc | hc <;> rw [hc] <;> decide
-      simp [hd]
-    · change matchPartnerFun m n r (p.1, p.2 - 1) = (p.1 - 1, p.2 - 1)
-      unfold matchPartnerFun
-      have hd : r - hexColor m n (p.1, p.2 - 1) = 1 := by
-        rw [hc2, hr2]; rcases fin3_cases c with hc | hc | hc <;> rw [hc] <;> decide
-      simp [hd]
+  · exact Or.inl ⟨hr1, by simp [hm, matchPartnerFun, hc0, hr1, e1],
+      by simp [hm, matchPartnerFun, hc1, hr1, e2], by simp [hm, matchPartnerFun, hc2, hr1]⟩
+  · exact Or.inr ⟨hr2, by simp [hm, matchPartnerFun, hc0, hr2, e4],
+      by simp [hm, matchPartnerFun, hc1, hr2, e5], by simp [hm, matchPartnerFun, hc2, hr2, e6]⟩
 
 /-- For every face `p` and every color `r ≠ hexColor p`, the 3 boundary edges of color `r`
 partition the 6 vertices of `hexFace m n p`. -/
@@ -926,28 +900,18 @@ theorem prod_plaquetteOp_all (m n : ℕ) [NeZero m] [NeZero n] :
     Finset.univ.filter fun p : HexFace m n => hexColor m n p = c
   have hpart : (Finset.univ : Finset (HexFace m n)) = (S 0 ∪ S 1) ∪ S 2 := by
     ext p
-    simp only [Finset.mem_univ, Finset.mem_union, S, Finset.mem_filter, true_and, true_iff]
-    rcases fin3_cases (hexColor m n p) with hc | hc | hc <;> simp [hc]
-  have hd01 : Disjoint (S 0) (S 1) := by
-    rw [Finset.disjoint_left]
-    intro p h0 h1
-    simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at h0 h1
-    exact (by decide : (0 : Fin 3) ≠ 1) (h0.symm.trans h1)
-  have hd012 : Disjoint (S 0 ∪ S 1) (S 2) := by
-    rw [Finset.disjoint_left]
-    intro p h01 h2
-    simp only [S, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and] at h01 h2
-    rcases h01 with h0 | h1
-    · exact (by decide : (0 : Fin 3) ≠ 2) (h0.symm.trans h2)
-    · exact (by decide : (1 : Fin 3) ≠ 2) (h1.symm.trans h2)
+    rcases fin3_cases (hexColor m n p) with hc | hc | hc <;> simp [S, hc]
+  have hd01 : Disjoint (S 0) (S 1) := Finset.disjoint_filter.2 fun p _ h => by simp [h]
+  have hd012 : Disjoint (S 0 ∪ S 1) (S 2) := Finset.disjoint_union_left.2
+    ⟨Finset.disjoint_filter.2 fun p _ h => by simp [h],
+      Finset.disjoint_filter.2 fun p _ h => by simp [h]⟩
   have hcomm : ∀ s : Finset (HexFace m n),
       (s : Set (HexFace m n)).Pairwise (Function.onFun Commute (plaquetteOp m n)) :=
     fun s => Pauli.setPairwise_commute (commute_plaquetteOp_plaquetteOp m n) (s : Set _)
   set ph : ZMod 4 := F2.toPhase ((m * n : ℕ) : F2)
-  have hph_cases : ph = 0 ∨ ph = 2 := by
-    rcases F2.eq_zero_or_eq_one ((m * n : ℕ) : F2) with h | h
-    · left; simp [ph, h]
-    · right; simp [ph, h]
+  -- phases are central
+  have hcen : ∀ P Q : Pauli (HexVert m n), P * (Pauli.scalar ph * Q) = Pauli.scalar ph * (P * Q) :=
+    fun P Q => by rw [← mul_assoc, ← GenPauli.scalar_mul_comm, mul_assoc]
   calc (Finset.univ : Finset (HexFace m n)).noncommProd (plaquetteOp m n) (hcomm _)
       = ((S 0 ∪ S 1) ∪ S 2).noncommProd (plaquetteOp m n) (hcomm _) := by
         refine Finset.noncommProd_congr hpart (fun _ _ => rfl) _
@@ -965,22 +929,8 @@ theorem prod_plaquetteOp_all (m n : ℕ) [NeZero m] [NeZero n] :
           prod_plaquetteOp_color m n 2]
     _ = Pauli.scalar (ph + ph + ph) *
           (pauliOn 0 Finset.univ * pauliOn 1 Finset.univ * pauliOn 2 Finset.univ) := by
-        simp only [Pauli.signed_eq_scalar_mul, show F2.toPhase ((m * n : ℕ) : F2) = ph from rfl]
-        have hstep1 :
-            (Pauli.scalar ph * pauliOn 0 (Finset.univ : Finset (HexVert m n))) *
-              (Pauli.scalar ph * pauliOn 1 (Finset.univ : Finset (HexVert m n))) =
-              Pauli.scalar (ph + ph) *
-                (pauliOn 0 (Finset.univ : Finset (HexVert m n)) *
-                  pauliOn 1 (Finset.univ : Finset (HexVert m n))) := by
-          rw [mul_assoc (Pauli.scalar ph), ← mul_assoc (pauliOn 0 Finset.univ),
-            ← GenPauli.scalar_mul_comm ph (pauliOn 0 Finset.univ),
-            mul_assoc (Pauli.scalar ph) (pauliOn 0 Finset.univ),
-            ← mul_assoc (Pauli.scalar ph) (Pauli.scalar ph), ← GenPauli.scalar_add]
-        rw [hstep1, mul_assoc (Pauli.scalar (ph + ph)),
-          ← mul_assoc (pauliOn 0 Finset.univ * pauliOn 1 Finset.univ),
-          ← GenPauli.scalar_mul_comm ph (pauliOn 0 Finset.univ * pauliOn 1 Finset.univ),
-          mul_assoc (Pauli.scalar ph) (pauliOn 0 Finset.univ * pauliOn 1 Finset.univ),
-          ← mul_assoc (Pauli.scalar (ph + ph)) (Pauli.scalar ph), ← GenPauli.scalar_add]
+        simp only [Pauli.signed_eq_scalar_mul, show F2.toPhase ((m * n : ℕ) : F2) = ph from rfl,
+          GenPauli.scalar_add, mul_assoc, hcen]
     _ = 1 := by
         rw [pauliOn_triple_prod, Finset.card_univ, hex666_card_qubits, ← GenPauli.scalar_add,
           GenPauli.scalar_eq_one]
@@ -989,7 +939,7 @@ theorem prod_plaquetteOp_all (m n : ℕ) [NeZero m] [NeZero n] :
             show ((9 : ℕ) : ZMod 4) = 1 by decide, one_mul, show ((2 : ℕ) : ZMod 4) = 2 by rfl,
             two_mul, Pauli.natCast_add_natCast_eq_toPhase]
         rw [h18]
-        rcases hph_cases with h | h <;> rw [h] <;> decide
+        exact (by decide : ∀ x : ZMod 4, x + x + x + x = 0) ph
 
 end Lattice
 

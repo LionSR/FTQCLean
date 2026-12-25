@@ -196,6 +196,32 @@ theorem exists_generator {p : ℝ} (h0 : 0 ≤ p) (h1 : p ≤ 1) (k r : ℕ)
   obtain ⟨G, -, hG⟩ := exists_le_of_sum_le univ_nonempty hsum
   exact ⟨G, hG⟩
 
+/-- For large `N`, both `e^{-cN}` and the Chebyshev bound `p (1 - p) N / x²` for the deviation
+`x ≥ γ N` are small. -/
+theorem exists_forall_ge_chebyshev_le {c γ η : ℝ} (hc : 0 < c) (hγ : 0 < γ) (hη : 0 < η) :
+    ∃ N0 : ℕ, ∀ N : ℕ, N0 ≤ N → 0 < (N : ℝ) ∧ Real.exp (-(c * N)) ≤ η / 4 ∧
+      ∀ p x : ℝ, 0 ≤ p → p ≤ 1 → γ * N ≤ x → p * (1 - p) * N / x ^ 2 ≤ η / 2 := by
+  refine ⟨⌈4 / (c * η) + 1 / (2 * γ ^ 2 * η)⌉₊ + 1, fun N hN => ?_⟩
+  have hN1 := Nat.lt_of_ceil_lt hN
+  have h1 : 0 < 4 / (c * η) := by positivity
+  have h2 : 0 < 1 / (2 * γ ^ 2 * η) := by positivity
+  have hNa : 4 / (c * η) < N := by linarith
+  have hNb : 1 / (2 * γ ^ 2 * η) < N := by linarith
+  have hNpos : (0 : ℝ) < N := h1.trans hNa
+  rw [div_lt_iff₀ (by positivity)] at hNa hNb
+  refine ⟨hNpos, ?_, fun p x h0 h1 hx => ?_⟩
+  · rw [Real.exp_neg, inv_le_comm₀ (Real.exp_pos _) (by positivity), inv_div, div_le_iff₀ hη]
+    linarith [mul_le_mul_of_nonneg_right (Real.add_one_le_exp (c * N)) hη.le]
+  · have hpp : p * (1 - p) ≤ 1 / 4 := by nlinarith [sq_nonneg (p - 1 / 2)]
+    have hnum : 0 ≤ p * (1 - p) * N := by
+      have : 0 ≤ 1 - p := by linarith
+      positivity
+    calc p * (1 - p) * N / x ^ 2 ≤ p * (1 - p) * N / (γ * N) ^ 2 :=
+          div_le_div_of_nonneg_left hnum (by positivity) (pow_le_pow_left₀ (by positivity) hx 2)
+      _ ≤ η / 2 := by
+          rw [div_le_iff₀ (by positivity)]
+          linarith [mul_le_mul_of_nonneg_right hpp hNpos.le, mul_lt_mul_of_pos_right hNb hNpos]
+
 /-- **Shannon's theorem for the BSC.** For crossover probability `0 ≤ p < 1/2`, every rate
 `R ≥ 0` with `R log 2 + h(p) < log 2` (that is, `R < 1 - h₂(p)`), and every `η > 0`, there is a
 binary linear code of length `N` and dimension `k ≥ R N` with a decoding radius `r` at which it
@@ -223,22 +249,8 @@ theorem exists_linear_code {p R η : ℝ} (h0 : 0 ≤ p) (hp : p < 1 / 2) (hR0 :
     linarith [le_abs_self (Real.binEntropy (p + γ) - Real.binEntropy p)]
   set c := c0 / 2 with hc
   have hcpos : 0 < c := by positivity
-  set N : ℕ := ⌈4 / (c * η) + 1 / (2 * γ ^ 2 * η)⌉₊ + 1
-  have hN1 : 4 / (c * η) + 1 / (2 * γ ^ 2 * η) < N := by
-    have := Nat.le_ceil (4 / (c * η) + 1 / (2 * γ ^ 2 * η))
-    push_cast [N]
-    linarith
-  have hNa : 4 < c * η * N := by
-    have : 0 ≤ 1 / (2 * γ ^ 2 * η) := by positivity
-    have h' : 4 / (c * η) < N := by linarith
-    rw [div_lt_iff₀ (by positivity)] at h'
-    linarith
-  have hNb : 1 < 2 * γ ^ 2 * η * N := by
-    have : 0 ≤ 4 / (c * η) := by positivity
-    have h' : 1 / (2 * γ ^ 2 * η) < N := by linarith
-    rw [div_lt_iff₀ (by positivity)] at h'
-    linarith
-  have hNpos : (0 : ℝ) < N := by positivity
+  obtain ⟨N, hN⟩ := exists_forall_ge_chebyshev_le hcpos hγ0 hη
+  obtain ⟨hNpos, hexp, hcheb⟩ := hN N le_rfl
   set k : ℕ := ⌈R * N⌉₊
   have hk : (k : ℝ) < R * N + 1 := Nat.ceil_lt_add_one (by positivity)
   set r : ℕ := ⌊(p + γ) * N⌋₊
@@ -249,19 +261,7 @@ theorem exists_linear_code {p R η : ℝ} (h0 : 0 ≤ p) (hp : p < 1 / 2) (hR0 :
     (by rw [hcard]; linarith [mul_pos hγ0 hNpos])
   refine ⟨N, k, r, G, Nat.le_ceil _, hG.trans ?_⟩
   rw [hcard, Fintype.card_fin]
-  have hcheb : p * (1 - p) * N / (r + 1 - p * N) ^ 2 ≤ η / 2 := by
-    have hx : γ * N ≤ r + 1 - p * N := by linarith
-    have hpp : p * (1 - p) ≤ 1 / 4 := by nlinarith [sq_nonneg (p - 1 / 2)]
-    have hnum : 0 ≤ p * (1 - p) * N := by
-      have : 0 ≤ 1 - p := by linarith
-      positivity
-    calc p * (1 - p) * N / (r + 1 - p * N) ^ 2 ≤ p * (1 - p) * N / (γ * N) ^ 2 :=
-          div_le_div_of_nonneg_left hnum (by positivity)
-            (pow_le_pow_left₀ (by positivity) hx 2)
-      _ ≤ η / 2 := by
-          rw [div_le_iff₀ (by positivity)]
-          linarith [mul_le_mul_of_nonneg_right hpp hNpos.le,
-            mul_lt_mul_of_pos_right hNb hNpos]
+  have hcheb := hcheb p (r + 1 - p * N) h0 (by linarith) (by linarith)
   have hball : (hammingBallCard 2 N r : ℝ) ≤ Real.exp (N * Real.binEntropy (p + γ)) := by
     have h2r : r * 2 + N ≤ N * 2 := by
       have : (r : ℝ) * 2 + N ≤ N * 2 := by
@@ -276,11 +276,6 @@ theorem exists_linear_code {p R η : ℝ} (h0 : 0 ≤ p) (hp : p < 1 / 2) (hR0 :
     have hrN0 : 0 ≤ (r : ℝ) / N := by positivity
     exact Real.binEntropy_strictMonoOn.monotoneOn ⟨hrN0, by norm_num; linarith⟩
       ⟨by linarith, by norm_num; linarith⟩ hrN
-  have hexp : 2 * Real.exp (-(c * N)) ≤ η / 2 := by
-    have h1 : c * N + 1 ≤ Real.exp (c * N) := Real.add_one_le_exp _
-    have hpos : 0 < Real.exp (c * N) := Real.exp_pos _
-    rw [Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ hpos]
-    linarith [mul_le_mul_of_nonneg_left h1 (by positivity : (0 : ℝ) ≤ η / 2)]
   have h2pow : ∀ n : ℕ, (2 : ℝ) ^ n = Real.exp (n * Real.log 2) := fun n => by
     rw [Real.exp_natCast_mul, Real.exp_log two_pos]
   have hvol : (2 : ℝ) ^ k * hammingBallCard 2 N r / 2 ^ N ≤ η / 2 := by
@@ -301,6 +296,7 @@ theorem exists_linear_code {p R η : ℝ} (h0 : 0 ≤ p) (hp : p < 1 / 2) (hR0 :
       _ ≤ η / 2 * 2 ^ N := by
           rw [mul_comm]
           gcongr
+          linarith
   linarith
 
 end BSC

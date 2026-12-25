@@ -33,7 +33,6 @@ hold when the half-edge radius is below `d`.
 
 ## Main results
 
-* `sum_even_mem`: an even number of vectors whose pairwise sums lie in `S` sums into `S`.
 * `mem_of_centers`: the algebraic generation statement.
 * `exists_pathVec`: a shortest path gives a vector of weight `dist` with two-point boundary.
 * `mem_of_dist`: the metric form.
@@ -49,28 +48,6 @@ namespace Peeling
 
 variable {V E : Type*} [DecidableEq V] [Fintype V] [Fintype E] [DecidableEq E]
 variable {ends : E → V × V} {O : V → Prop} [DecidablePred O]
-
-omit [DecidableEq V] [Fintype V] [Fintype E] [DecidableEq E] in
-/-- An even number of vectors whose pairwise sums lie in `S` sums into `S`. -/
-theorem sum_even_mem {ι : Type*} {S : Submodule F2 (E → F2)} (A : Finset ι)
-    (hA : Even #A) (π : ι → E → F2) (hpair : ∀ a ∈ A, ∀ b ∈ A, π a + π b ∈ S) :
-    ∑ a ∈ A, π a ∈ S := by
-  classical
-  rcases A.eq_empty_or_nonempty with rfl | ⟨o, ho⟩
-  · simp
-  have hodd : Odd #(A.erase o) := by
-    rw [card_erase_of_mem ho]
-    obtain ⟨k, hk⟩ := hA
-    have : 0 < #A := card_pos.2 ⟨o, ho⟩
-    exact ⟨k - 1, by omega⟩
-  have key : ∑ a ∈ A, π a = ∑ a ∈ A.erase o, (π a + π o) := by
-    rw [Finset.sum_add_distrib, Finset.sum_const, ← Finset.add_sum_erase A π ho, add_comm]
-    congr 1
-    obtain ⟨k, hk⟩ := hodd
-    rw [hk, add_smul, one_smul, mul_comm, mul_smul, two_smul, F2.vec_add_self, smul_zero,
-      zero_add]
-  rw [key]
-  exact Submodule.sum_mem _ fun a ha => hpair a (mem_of_mem_erase ha) o ho
 
 omit [Fintype V] in
 /-- **Generation of relative cycles by fundamental cycles.** Let `c` assign to each vertex a
@@ -97,76 +74,39 @@ theorem mem_of_centers [Finite V] {S : Submodule F2 (E → F2)} {D : Finset E} (
     · simp
     · intro b _ hb; simp [Ne.symm hb]
     · intro h; exact absurd (mem_univ e) h
-  -- the remainder is a combination of the `π v` with the boundary of `w` as coefficients
-  have hrem : ∑ f, w f • (π (ends f).1 + π (ends f).2) = ∑ v, bd ends w v • π v := by
+  -- a sum over the edges of `w` of vectors at the ends is weighted by the boundary of `w`
+  have hsum : ∀ τ : V → E → F2,
+      ∑ f, w f • (τ (ends f).1 + τ (ends f).2) = ∑ v, bd ends w v • τ v := by
+    intro τ
     simp only [bd_apply, Finset.sum_smul]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun f _ => ?_
-    simp only [mul_smul, ← Finset.smul_sum, EndpointPairing.mark, Pi.add_apply, add_smul,
-      Finset.sum_add_distrib]
-    congr 1
-    congr 1
-    · rw [Finset.sum_eq_single (ends f).1]
-      · simp
-      · intro b _ hb; simp [hb]
-      · intro h; exact absurd (mem_univ _) h
-    · rw [Finset.sum_eq_single (ends f).2]
-      · simp
-      · intro b _ hb; simp [hb]
-      · intro h; exact absurd (mem_univ _) h
-  -- the boundary of `w` is supported on open vertices
-  set T := univ.filter fun v => bd ends w v ≠ 0
-  have hTO : ∀ v ∈ T, O v := by
-    intro v hv
-    by_contra hO
-    have := congrFun hw0 v
-    rw [relBd_eq_ite] at this
-    simp only [hO, ↓reduceIte] at this
-    exact (mem_filter.1 hv).2 this
-  have hT : ∑ v, bd ends w v • π v = ∑ v ∈ T, π v := by
-    rw [← Finset.sum_filter_of_ne (p := fun v => bd ends w v ≠ 0)]
-    · refine Finset.sum_congr rfl fun v hv => ?_
-      rw [F2.eq_one_of_ne_zero (mem_filter.1 hv).2, one_smul]
-    · intro v _ h h0
-      exact h (by rw [h0, zero_smul])
-  -- each component carries an even number of vertices of `T`
-  have heven : ∀ k, Even #(T.filter fun v => c v = k) := by
-    intro k
-    rw [← ZMod.natCast_eq_zero_iff_even]
-    have h1 : ((#(T.filter fun v => c v = k) : ℕ) : F2) =
-        ∑ v ∈ univ.filter (fun v => c v = k), bd ends w v := by
-      rw [Finset.card_eq_sum_ones, Nat.cast_sum, Finset.filter_filter]
-      rw [← Finset.sum_filter_of_ne (s := univ.filter (fun v => c v = k))
-        (p := fun v => bd ends w v ≠ 0)]
-      · rw [Finset.filter_filter]
-        refine Finset.sum_congr (by ext v; simp [and_comm]) fun v hv => ?_
-        simp only [Nat.cast_one]
-        exact (F2.eq_one_of_ne_zero (mem_filter.1 hv).2.2).symm
-      · intro v _ h; exact h
-    rw [h1]
-    simp only [bd_apply]
-    rw [Finset.sum_comm]
-    refine Finset.sum_eq_zero fun e _ => ?_
-    rw [← Finset.mul_sum, sum_mark]
-    by_cases he : e ∈ D
-    · simp only [mem_filter, mem_univ, true_and, hc e he]
-      split_ifs <;> simp [F2.add_self]
-    · rw [hw e he, zero_mul]
-  have hr : ∑ v ∈ T, π v ∈ S := by
-    rw [← Finset.sum_fiberwise_of_maps_to (g := c) (t := T.image c)
-      (fun v hv => mem_image_of_mem c hv)]
-    refine Submodule.sum_mem _ fun k _ => sum_even_mem _ (heven k) π fun a ha b hb => ?_
-    obtain ⟨ha, hak⟩ := mem_filter.1 ha
-    obtain ⟨hb, hbk⟩ := mem_filter.1 hb
-    exact hopen a b (hTO a ha) (hTO b hb) (hak.trans hbk.symm)
-  have hdecomp : ∑ f, w f • (π (ends f).1 + π (ends f).2 + Pi.single f 1) =
-      ∑ v ∈ T, π v + w := by
-    rw [show ∑ f, w f • (π (ends f).1 + π (ends f).2 + Pi.single f 1) =
-        ∑ f, w f • (π (ends f).1 + π (ends f).2) + ∑ f, w f • (Pi.single f (1 : F2) : E → F2)
-      from by simp only [smul_add, Finset.sum_add_distrib]]
-    rw [hrem, hT, ← hwsum]
-  have : w = ∑ f, w f • (π (ends f).1 + π (ends f).2 + Pi.single f 1) + ∑ v ∈ T, π v := by
-    rw [hdecomp, add_comm (∑ v ∈ T, π v) w, add_assoc, F2.vec_add_self, add_zero]
+    simp [mul_smul, ← Finset.smul_sum, EndpointPairing.mark, add_smul, Finset.sum_add_distrib]
+  -- `σ v` is the vector of a chosen open vertex with the same centre as `v`; the ends of an edge
+  -- have the same one, so these cancel
+  let σ : V → E → F2 := fun v => if h : ∃ o, O o ∧ c o = c v then π h.choose else 0
+  have hσ : ∑ v, bd ends w v • σ v = 0 := by
+    rw [← hsum]
+    refine Finset.sum_eq_zero fun f _ => ?_
+    by_cases hf : f ∈ D
+    · rw [show σ (ends f).1 = σ (ends f).2 by simp only [σ, hc f hf], F2.vec_add_self, smul_zero]
+    · rw [hw f hf, zero_smul]
+  have hr : ∑ v, bd ends w v • π v ∈ S := by
+    rw [← add_zero (∑ v, _), ← hσ, ← Finset.sum_add_distrib]
+    refine Submodule.sum_mem _ fun v _ => ?_
+    rw [← smul_add]
+    by_cases hv : O v
+    · have h : ∃ o, O o ∧ c o = c v := ⟨v, hv, rfl⟩
+      simp only [σ, dite_eq_left h]
+      exact Submodule.smul_mem _ _ (hopen _ _ hv h.choose_spec.1 h.choose_spec.2.symm)
+    · have := congrFun hw0 v
+      rw [relBd_eq_ite, ite_eq_right hv] at this
+      rw [show bd ends w v = 0 from this, zero_smul]
+      exact S.zero_mem
+  have : w = ∑ f, w f • (π (ends f).1 + π (ends f).2 + Pi.single f 1) +
+      ∑ v, bd ends w v • π v := by
+    rw [← hsum, Finset.sum_congr rfl fun f _ => smul_add (w f) _ _, Finset.sum_add_distrib,
+      ← hwsum, add_right_comm, F2.vec_add_self, zero_add]
   rw [this]
   exact Submodule.add_mem _ hγ hr
 

@@ -138,34 +138,21 @@ theorem inv_step {t : ℕ} {S : L[X]} {s : State L} (h : Inv t S s) (hc : Contin
     have := EuclideanDomain.div_add_mod s.r₀ s.r₁
     rw [← hq_def] at this
     linear_combination this
-  have e1 : s.step.r₀ = s.r₁ := rfl
-  have e2 : s.step.r₁ = s.r₀ % s.r₁ := rfl
-  have e3 : s.step.u₀ = s.u₁ := rfl
-  have e4 : s.step.u₁ = s.u₀ - q * s.u₁ := by rw [hq_def]; rfl
-  have e5 : s.step.v₀ = s.v₁ := rfl
-  have e6 : s.step.v₁ = s.v₀ - q * s.v₁ := by rw [hq_def]; rfl
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [e1, e3, e5]
-    exact h.eq₁
-  · rw [e2, e4, e6, hmod, h.eq₀, h.eq₁]
+  have hstep : s.step =
+      ⟨s.r₁, s.r₀ - q * s.r₁, s.u₁, s.u₀ - q * s.u₁, s.v₁, s.v₀ - q * s.v₁⟩ := by
+    rw [← hmod, hq_def]
+    rfl
+  have hr := degree_mod_lt s.r₀ hr₁
+  rw [hstep]
+  refine ⟨h.eq₁, ?_, ?_, hr₁, ht, hmod ▸ hr, hsub0, ?_, ?_⟩ <;> dsimp only
+  · rw [h.eq₀, h.eq₁]
     ring
-  · rw [e3, e4, e5, e6]
-    have : s.u₁ * (s.v₀ - q * s.v₁) - (s.u₀ - q * s.u₁) * s.v₁ =
-        -(s.u₀ * s.v₁ - s.u₁ * s.v₀) := by ring
-    rw [this]
+  · rw [show s.u₁ * (s.v₀ - q * s.v₁) - (s.u₀ - q * s.u₁) * s.v₁ =
+      -(s.u₀ * s.v₁ - s.u₁ * s.v₀) by ring]
     exact h.det.neg
-  · rw [e1]
-    exact hr₁
-  · rw [e1]
-    exact ht
-  · rw [e1, e2]
-    exact degree_mod_lt _ hr₁
-  · rw [e6]
-    exact hsub0
-  · rw [e6, e1]
-    have := h.deg_sum
+  · have := h.deg_sum
     omega
-  · rw [e5, e6, degree_eq_natDegree h.v₁_ne, degree_eq_natDegree hsub0, hsubn]
+  · rw [degree_eq_natDegree h.v₁_ne, degree_eq_natDegree hsub0, hsubn]
     exact_mod_cast (by omega : s.v₁.natDegree < q.natDegree + s.v₁.natDegree)
 
 open Classical in

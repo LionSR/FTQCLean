@@ -155,97 +155,53 @@ theorem pi_add_self {n : ℕ} (x : (Fin n → Bool) → F2) : x + x = 0 := by
   simp only [Pi.add_apply, Pi.zero_apply]
   generalize x v = a; revert a; decide
 
+/-- The words of length `2^(n+1)` are the words `join (a + b) b`, with transform
+`join (enc a) (enc b)`; the condition at `c ∷ w` in terms of `a` and `b`. -/
+theorem bad_cons {n : ℕ} (E : (Fin (n + 1) → Bool) → Bool) (c : Bool) (w : Fin n → Bool) :
+    Bad (n + 1) E (Fin.cons c w) ↔ ∃ a b : (Fin n → Bool) → F2,
+      (∀ v, rank n v < rank n w → a v = 0 ∧ b v = 0) ∧
+      (if c then a w + b w = 0 ∧ b w = 1 else a w + b w = 1) ∧
+      (∀ p, half false E p = false → enc n a p = 0) ∧
+      ∀ p, half true E p = false → enc n b p = 0 := by
+  have hsurj : ∀ P : ((Fin (n + 1) → Bool) → F2) → Prop,
+      (∃ u, P u) ↔ ∃ a b, P (join (a + b) b) := fun P =>
+    ⟨fun ⟨u, hu⟩ => ⟨half false u + half true u, half true u, by
+      rwa [add_assoc, pi_add_self, add_zero, join_half]⟩, fun ⟨a, b, h⟩ => ⟨_, h⟩⟩
+  rw [Bad, hsurj]
+  refine exists₂_congr fun a b => ?_
+  simp only [Fin.forall_fin_succ_pi, Bool.forall_bool, rank_cons_lt_cons, enc_succ,
+    (half_join _ _).1, (half_join _ _).2, add_assoc, pi_add_self, add_zero]
+  simp only [join, half, Fin.cons_zero, Fin.tail_cons, Bool.false_eq_true, ite_false, ite_true,
+    Pi.add_apply]
+  have h : ∀ x y : F2, y = 0 → (x + y = 0 ↔ x = 0) := by decide
+  cases c <;> simp only [Bool.false_eq_true, and_false, or_false, and_true, ite_false,
+    ite_true, reduceCtorEq] <;> grind
+
 /-- `0 ∷ w` is undetermined iff `w` is undetermined in one of the halves. -/
 theorem bad_cons_false {n : ℕ} (E : (Fin (n + 1) → Bool) → Bool) (w : Fin n → Bool) :
     Bad (n + 1) E (Fin.cons false w) ↔ Bad n (half false E) w ∨ Bad n (half true E) w := by
+  rw [bad_cons]
   constructor
-  · rintro ⟨u, hlt, hw, henc⟩
-    set a := half false u + half true u
-    set b := half true u
-    have hzero : ∀ v, rank n v < rank n w → a v = 0 ∧ b v = 0 := by
-      intro v hv
-      have h0 := hlt (Fin.cons false v) (rank_cons_lt_cons.2 (Or.inl hv))
-      have h1 := hlt (Fin.cons true v) (rank_cons_lt_cons.2 (Or.inl hv))
-      simp only [a, b, half, Pi.add_apply]
-      rw [h0, h1]; simp
-    have hab : a w + b w = 1 := by
-      simp only [a, b, half, Pi.add_apply]
-      rw [add_assoc, CharTwo.add_self_eq_zero, add_zero]; exact hw
-    have hencs : ∀ p, (E (Fin.cons false p) = false → enc n a p = 0) ∧
-        (E (Fin.cons true p) = false → enc n b p = 0) := by
-      intro p
-      constructor
-      · intro hp; have := henc _ hp; simpa [enc_succ, join] using this
-      · intro hp; have := henc _ hp; simpa [enc_succ, join] using this
-    by_cases ha : a w = 1
-    · exact Or.inl ⟨a, fun v hv => (hzero v hv).1, ha, fun p hp => (hencs p).1 hp⟩
-    · have hb : b w = 1 := by
-        have : a w = 0 := by
-          by_contra h; exact ha (F2.eq_one_of_ne_zero h)
-        rw [this, zero_add] at hab; exact hab
-      exact Or.inr ⟨b, fun v hv => (hzero v hv).2, hb, fun p hp => (hencs p).2 hp⟩
-  · rintro (⟨a, hlt, hw, henc⟩ | ⟨b, hlt, hw, henc⟩)
-    · refine ⟨join a 0, fun v hv => ?_, by simp [join, hw], fun p hp => ?_⟩
-      · rw [← Fin.cons_self_tail v] at hv ⊢
-        rcases rank_cons_lt_cons.1 hv with h | ⟨_, _, h⟩
-        · cases v 0 <;> simp [join, hlt _ h]
-        · exact absurd h (by simp)
-      · rw [enc_succ, (half_join a 0).1, (half_join a 0).2, add_zero, enc_zero]
-        rw [← Fin.cons_self_tail p] at hp ⊢
-        cases hp0 : p 0
-        · simp only [join, Fin.cons_zero, Fin.tail_cons, Bool.false_eq_true, ite_false]
-          exact henc _ (by simpa [half, hp0] using hp)
-        · simp [join]
-    · refine ⟨join b b, fun v hv => ?_, by simp [join, hw], fun p hp => ?_⟩
-      · rw [← Fin.cons_self_tail v] at hv ⊢
-        rcases rank_cons_lt_cons.1 hv with h | ⟨_, _, h⟩
-        · cases v 0 <;> simp [join, hlt _ h]
-        · exact absurd h (by simp)
-      · rw [enc_succ, (half_join b b).1, (half_join b b).2, pi_add_self, enc_zero]
-        rw [← Fin.cons_self_tail p] at hp ⊢
-        cases hp0 : p 0
-        · simp [join]
-        · simp only [join, Fin.cons_zero, Fin.tail_cons, ite_true]
-          exact henc _ (by simpa [half, hp0] using hp)
+  · rintro ⟨a, b, hv, hw, ha, hb⟩
+    rcases F2.eq_zero_or_eq_one (a w) with h | h
+    · exact Or.inr ⟨b, fun v h => (hv v h).2, by simpa [h] using hw, hb⟩
+    · exact Or.inl ⟨a, fun v h => (hv v h).1, h, ha⟩
+  · rintro (⟨a, hv, hw, ha⟩ | ⟨b, hv, hw, hb⟩)
+    · exact ⟨a, 0, fun v h => ⟨hv v h, rfl⟩, by simp [hw], ha, by simp [enc_zero]⟩
+    · exact ⟨0, b, fun v h => ⟨rfl, hv v h⟩, by simp [hw], by simp [enc_zero], hb⟩
 
 /-- `1 ∷ w` is undetermined iff `w` is undetermined in both halves. -/
 theorem bad_cons_true {n : ℕ} (E : (Fin (n + 1) → Bool) → Bool) (w : Fin n → Bool) :
     Bad (n + 1) E (Fin.cons true w) ↔ Bad n (half false E) w ∧ Bad n (half true E) w := by
+  rw [bad_cons]
   constructor
-  · rintro ⟨u, hlt, hw, henc⟩
-    set a := half false u + half true u
-    set b := half true u
-    have hzero : ∀ v, rank n v < rank n w → a v = 0 ∧ b v = 0 := by
-      intro v hv
-      have h0 := hlt (Fin.cons false v) (rank_cons_lt_cons.2 (Or.inl hv))
-      have h1 := hlt (Fin.cons true v) (rank_cons_lt_cons.2 (Or.inl hv))
-      simp only [a, b, half, Pi.add_apply]
-      rw [h0, h1]; simp
-    have hf : u (Fin.cons false w) = 0 :=
-      hlt _ (rank_cons_lt_cons.2 (Or.inr ⟨rfl, rfl, rfl⟩))
-    have hb : b w = 1 := hw
-    have ha : a w = 1 := by simp only [a, half, Pi.add_apply]; rw [hf, zero_add]; exact hw
-    refine ⟨⟨a, fun v hv => (hzero v hv).1, ha, fun p hp => ?_⟩,
-      ⟨b, fun v hv => (hzero v hv).2, hb, fun p hp => ?_⟩⟩
-    · have := henc (Fin.cons false p) hp; simpa [enc_succ, join] using this
-    · have := henc (Fin.cons true p) hp; simpa [enc_succ, join] using this
-  · rintro ⟨⟨a, hlta, hwa, henca⟩, ⟨b, hltb, hwb, hencb⟩⟩
-    refine ⟨join (a + b) b, fun v hv => ?_, by simp [join, hwb], fun p hp => ?_⟩
-    · rw [← Fin.cons_self_tail v] at hv ⊢
-      rcases rank_cons_lt_cons.1 hv with h | ⟨h, h0, _⟩
-      · cases v 0 <;> simp [join, hlta _ h, hltb _ h]
-      · rw [h, h0]
-        simp only [join, Fin.cons_zero, Fin.tail_cons, Bool.false_eq_true, ite_false,
-          Pi.add_apply, hwa, hwb]
-        decide
-    · rw [enc_succ, (half_join (a + b) b).1, (half_join (a + b) b).2, add_assoc,
-        pi_add_self, add_zero]
-      rw [← Fin.cons_self_tail p] at hp ⊢
-      cases hp0 : p 0
-      · simp only [join, Fin.cons_zero, Fin.tail_cons, Bool.false_eq_true, ite_false]
-        exact henca _ (by simpa [half, hp0] using hp)
-      · simp only [join, Fin.cons_zero, Fin.tail_cons, ite_true]
-        exact hencb _ (by simpa [half, hp0] using hp)
+  · rintro ⟨a, b, hv, hw, ha, hb⟩
+    obtain ⟨hab, hbw⟩ : a w + b w = 0 ∧ b w = 1 := hw
+    exact ⟨⟨a, fun v h => (hv v h).1, by rw [CharTwo.add_eq_zero.1 hab, hbw], ha⟩,
+      b, fun v h => (hv v h).2, hbw, hb⟩
+  · rintro ⟨⟨a, hva, hwa, ha⟩, b, hvb, hwb, hb⟩
+    exact ⟨a, b, fun v h => ⟨hva v h, hvb v h⟩, by simp [hwa, hwb, CharTwo.add_self_eq_zero],
+      ha, hb⟩
 
 /-- At length zero the single bit is undetermined iff its position is erased. -/
 theorem bad_zero (E : (Fin 0 → Bool) → Bool) (w : Fin 0 → Bool) : Bad 0 E w ↔ E w = true := by

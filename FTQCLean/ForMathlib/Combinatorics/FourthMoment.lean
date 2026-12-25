@@ -22,7 +22,7 @@ This is the moment bound behind Cantelli's proof of the strong law of large numb
 bounded i.i.d. summands the right side is `O(n²)`, so `Pr[|S_n| ≥ ε n] = O(n⁻²)` is summable.
 -/
 
-open Finset EfronStein KolmogorovMaximal HoffmannJorgensen HajekRenyi DoobWeak
+open Finset EfronStein KolmogorovMaximal HoffmannJorgensen HajekRenyi DoobWeak Etemadi
 
 namespace FourthMoment
 
