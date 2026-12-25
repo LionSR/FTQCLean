@@ -692,6 +692,7 @@ import FTQCLean.FT.CircuitTV.Extraction
 import FTQCLean.FT.CircuitTV.HDual
 import FTQCLean.FT.CircuitTV.Locality
 import FTQCLean.FT.CircuitTV.Memory
+import FTQCLean.FT.CircuitTV.Merge
 import FTQCLean.FT.CircuitTV.Multi
 import FTQCLean.FT.CircuitTV.Region
 import FTQCLean.FT.CircuitTV.RowCut
