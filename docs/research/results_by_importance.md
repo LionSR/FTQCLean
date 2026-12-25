@@ -1395,22 +1395,15 @@ and none of this has been refereed.
   steps (the claim "for any `H_S`" is false), and the corollary holds only for parameters
   continuous and small at `p = 0` (the operator norm on the support is continuous here, `3π/4`).
   Low priority.
-* A possible defect of the Clifford proxy in magic-state cultivation (Gidney–Shutty–Jones,
-  arXiv:2409.17595; `cultivation_coherent_circuit.md` §5, exact state-vector scripts, **under
-  independent verification**): in the `d = 3` double-cat check of their repository's circuit
-  with `T` in place of the `S` proxy, a single `X` fault on data 3 mid-check propagates to
-  `X₀X₃`, invisible to the check and the flags; with a later `X` on data 7 the ideal stabilizer
-  round accepts a state of conditional infidelity `1/2`, while with `S` the same pair gives no
-  logical error. So the fault distance of the `T` circuit would be 2, not 3 as the proxy shows.
-  At `d = 5` (§6, Pauli frame plus exact expansion of the final `T` layer, completions checked
-  on the state vector): fault distance 5 with the proxy, 4 with `T` (an `X` fault on data 3 mid
-  check plus three `X` faults after it, accepted with wrong amplitude 0.478 against right 0.148;
-  27 such completions). Mechanism at both distances: the check's tree spreads an invisible `X`
-  fault onto two data qubits, the real `T` layer turns it into `H_XY^{⊗2}`, whose `X`-type part
-  completes to a harmful logical with one fault fewer than the proxy's `Y`-type part (harmless
-  for the proxy's `Ȳ`-eigenstate). No logical check follows the last double check in their
-  end-to-end circuit. GSJ's Assumption 3.1 warns that the proxy may fail; their reported numbers
-  are not claimed wrong (the effect at `p = 10⁻³` is not yet estimated).
+* Not new: the degraded fault distance of magic-state cultivation with real `T` gates
+  (Gidney–Shutty–Jones, arXiv:2409.17595). Already published by Chan–Strikis–Sun–Cai,
+  arXiv:2609.17706 (Sept. 2026): fault distance 2 (3) for `d = 3` (5) against the `S` proxy's
+  3 (5), by the same mechanism (`X` hook errors through the physical `T` gates become `H_±`
+  errors), with a flagged-check fix; corroborated by Wan–Zapirain; real-`T` simulations
+  (2512.23037, 2604.27058) measure the effect. Our `cultivation_coherent_circuit.md` §§5–7 is an
+  independent re-derivation (exact `d = 3` pair, `d = 5` fault distance at most 4 from single
+  check faults, consistent with their 3; the `p²` coefficient at `d = 3` is 10–30% of the
+  logical error at `p = 10⁻³`), not a finding.
 * Postselected computation under spatially local non-Markovian coherent noise has no threshold
   (`docs/research/coherent_postselection.md`, section (E); paper only; refereed,
   `referee_postselection_E.md`: no fatal error, two fixable points, the variant (L′) restricted to
