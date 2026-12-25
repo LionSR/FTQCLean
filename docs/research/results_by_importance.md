@@ -619,6 +619,13 @@ and none of this has been refereed.
   half of the conjectured cube, by the Leontovitch–Vaserstein criterion with a suitable basis
   (possibly known); `SimpleAutomaton.forgets_of_monotone`: Gray's monotone case. Open here: the
   half `p11 < p00`, in particular near `p11 = 0`, `p01 = 1`.
+* The converse of Veitch–Ferrie–Gross–Emerson (2012) in odd prime dimension, that every state with
+  negative Wigner function is distillable, is claimed false for `d ≥ 5` by Yu Luo
+  (arXiv:2611.41046, unrefereed). Being verified in Lean:
+  `BoundMagicQudit.exists_wigner_neg_mem_boundSet`, for every odd `d ≥ 5` the set of outputs of PPT
+  Weyl channels contains a state with `W(0) = -1/(4d)`, and this set is closed under Clifford
+  unitaries; closure under measurement, partial trace and ancillas, and that its pure states are
+  stabilizer states, are not yet proved, so the counterexample is not yet verified.
 * Magic states: the conjecture on entanglement-breaking Pauli channels of Kitzinger–Eisert–Kunjwal
   (arXiv:2611.34872). That there is no bound magic from PPT Pauli channels on two qubits
   (`B_2 = STAB_2`) was checked by the authors by computer; an independent check with exact
