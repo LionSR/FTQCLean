@@ -1148,7 +1148,7 @@ late partner p₁ and late second partner p₂ = Ψ(u), n is the number of same-
 
 | v | N = 120 | N = 250 |
 |---|---|---|
-| 3 | lagdur 0 (max n = 7) | **lagdur 12, max n 12, W = 16, κ = 1.88** |
+| 3 | lagdur 0 (max n = 7) | **lagdur 12, max n 12, κ = 1.88** (W = 34 at τ = 17) |
 | 4 | lagdur 0 (max n = 5) | lagdur 2 (max n 4) |
 | 6 | lagdur 0 | — |
 
@@ -1187,3 +1187,130 @@ multi-lock, reachable or seeded**.
 C·W/(v−1) steps) is bounded by an absolute D_max. Numerically, sustained lag ≥ 2 does not occur,
 so D_max = 1. Early bursts produce a transient lag that ends within ≈ 1.5W/(v−1). **Open on
 paper.**
+
+## 19. Referee pass on §15–17 (cubic-barrier): fixes F1–F5
+
+**F1. Step 1 misses stalls and ghost-driven outward moves.**
+- (a) *Stalls.* A frontier with both readings old can tie, or read 0 and 0, and then stays put.
+- (b) *Ghost moves.* The outer reading can be fresh: a hit of an island world-line that died
+  beyond the frontier after τ. It can be below the inner reading, and then the frontier moves
+  outward.
+
+Corrected statement and bookkeeping:
+- **Step 1′.** For s ≥ t₀: F_R(s+1) ≤ F_R(s) − 1 + 2·[X_R(s)] + 1·[stall_R(s)] + 2·[ghost_R(s)].
+- **Ghost budget (cubic-barrier).** A fresh outer hit at s of a world-line Y with Y(s′) > F_R(s)
+  forces a frontier drop between s′ and s, with s − s′ ≤ (F_R(s′) − F_R(s))/v + 1. So
+  #ghost ≤ (S_max + 2#X + 2#ghost)/v + O(W). For v ≥ 3 this gives **#ghost = O(W + #X/v)**.
+- **Stalls** have an old inner reading, so Lemma R gives them an injective partner as well. They
+  end chains, since a stall is no leak point, but they count in n. #stall ≤ #X on the other side.
+- **Lemma LS, restated:**
+
+    A(v + 1) ≤ B(v − 1) + 2 + 2(n_X + n_stall + n_ghost),
+
+  with each n counting events of that kind on the chain's side strictly between u″ and u. The
+  proof is unchanged, with Step 1′ in place of Step 1.
+- Summed along a chain: ΣA_i ≤ (v+1)A₀/2 + ℓ + Σ(n_X + n_stall + n_ghost). Over all chains,
+  Σn_ghost = O(W + #X/v) and Σn_stall ≤ #X.
+- The lag lemma bounds **only n_X** (n_X = d − 1). n_stall and n_ghost are bounded globally, not
+  per link, as above. On the length-5 chain of §15 all three are 0, and LS holds with equality.
+
+**F2 (the lag lemma): correct, with two points.**
+- Index all right X-events after τ, not only those after t₀, so that σ(j) stays in range.
+- Ψ is defined only while π(x_j) is late; an early partner ends the chain.
+
+**F3 (the unit-link count): correct, with one added sentence.** Lag 1 means σ(j) = j − 1, so all
+late right X-events lie on **one** chain. Along it c is strictly monotone with c ≤ τv, so there
+are ≤ τv unit links. Without "lag 1 ⇒ one chain" the count would be per chain and give O(τW).
+
+**F4 (the recursion): fine.** μ depends on Q through C′ = 2C/(1 − (v+1)/Q). Since C′ → 2C as
+Q → ∞, the condition Q ≥ 2μ + 3 can be met by taking Q large.
+
+**F5 (the first link may start before t₀).** Lemma LS needs every step of [u″, u] to be ≥ t₀.
+The first link of each chain may start earlier. It is handled separately: its duration is
+≤ S_max/(v−1) by the link bound (u − u′)(v − 1) ≤ S_max (cubic-barrier's Step 5).
+
+## 20. Paper attempt at "sustained lag ≤ D_max", via cubic-barrier's world-line switches
+
+**Lemma W1 (single-world-line drop; proved).** Let two right X-events u₁ < u₂, two links apart
+in one chain (u₁ = Ψ(u₂)), have outer rays that both hit the same pre-τ world-line Y. Let A be
+the duration of the later link. Then
+
+  c(u₁) − c(u₂) ≥ ΔP·v/(v + 1), with ΔP = 2Av.
+
+*Proof.*
+- The outer ray from (F_R(u), u) crosses time τ at P_τ(u) = F_R(u) + (u − τ)v. Since
+  F_R(u₂) − F_R(u₁) = v(A − B) (§15) and u₂ − u₁ = A + B, we get ΔP = P_τ(u₂) − P_τ(u₁) = 2Av.
+- Before τ the ray is the line x = P_τ + vs at time τ − s, and it hits Y where
+  Y(τ − s) = P_τ + vs, with c = vs.
+- Y moves ≤ 1 per step, so shifting P_τ by ΔP shortens s by ≥ ΔP/(v+1). ∎
+
+**Consequence (no switches).** While the chain's outer rays stay on one world-line, c drops by
+≥ 2Av²/(v+1) per two links, which take time A + B ≈ 2A near the fixed point. So the rate is
+≥ v²/(v+1) per step. With c ≤ (τ+1)v, the time spent is ≤ (τ+1)(v+1)/v = **O(τ), independent of
+the lag D.** So a multi-lock fed by single world-lines is absorbed by the λτ term (λ ≈ 1 + 1/v),
+and lag decay is not needed. This is cubic-barrier's observation, now with the exact constant.
+
+**Switches.**
+- A switch is a link at which the outer ray stops hitting Y, because Y's world-line ended
+  (annihilated) before the hit time, and hits a farther world-line Y₂. c then jumps up by the
+  distance between Y and Y₂ along the ray. It must still satisfy c-monotonicity (Step 3).
+- Total time ≤ (c_max + Σ jumps)·(v+1)/v².
+- **What I can bound.** The hit points move monotonically outward, since P_τ increases. So each
+  pre-τ dead interval is crossed at most once per chain, and Σ jumps ≤ the spatial range of the
+  hit positions, ≤ W + (v+1)·T_chain.
+- **Why it does not close.** Inserted above this gives
+  T_chain ≤ (c_max + W + (v+1)T_chain)(v+1)/v², and the coefficient (v+1)²/v² of T_chain on the
+  right exceeds 1. The jump budget can in principle keep pace with the drop.
+- **What would close it.** Switches cost more than one step each, e.g. a switch needs a pre-τ
+  annihilation point inside the ray's cone, and these are ≤ (pre-τ anyons in the window)/2, which
+  are debris of weight ≤ the lower-level structure. Then
+  T_chain ≤ (τ+1)(v+1)/v + (#debris annihilations)·O(D), and the second term is controlled by
+  the debris weight, i.e. by the Gács counting. Making this precise is open.
+
+**Verdict for (2).**
+- Neither lag decay nor the switch bound is proved.
+- Proved: the single-world-line part (W1) gives O(τ) independent of D.
+- Open: the switches. The cleanest open statement is **"the number of switches along a chain is
+  ≤ the number of pre-τ annihilation points in its ray cone"**, together with a bound on those
+  points by the debris weight.
+- The HC example of §9 (c: 10 → 9 over 3 steps) is a switch.
+
+## 21. XB: status (self-contained summary)
+
+**Goal (gate XB, form needed by the multi-scale argument).** In a run from trivial messages, after
+the island's restart time τ (span W), X-events stop by τ + κW/(v−1) + λ(τ+1), with constants κ
+and λ, where λ < Q − 1. This gives ErosionHC and closes the recursion for Q > λ + 1, with the
+exponent unchanged (any value < 1.1165, e.g. 21/20).
+
+**Proved on paper (status: proved):**
+
+| Item | Content | Where |
+|---|---|---|
+| Lemma R | a late old reading forces an X-event of the extreme anyon on that side, with exact ray coincidence | lake_nl.md §3 |
+| Step 1′ | frontier drift with X, stall and ghost terms | F1, §19 |
+| Ghost budget | #ghost = O(W + #X/v) | §19 |
+| Steps 2, 4 | the partner map is injective and order-preserving | lake_nl.md §5 |
+| Step 3 | c-monotonicity along chains; c ≤ (τ+1)v | lake_nl.md §5, §5(1) here |
+| Lemma LS | A(v+1) ≤ B(v−1) + 2 + 2(n_X + n_stall + n_ghost); first link separately (F5) | §15, §19 |
+| Lag lemma | d non-increasing; n_X = d − 1 | §16, F2 |
+| Unit-link count with lag 1 | one chain, ≤ τv unit links | F3 |
+| Lemma W1 | single-world-line drop; time on one world-line O(τ), independent of the lag | §20 |
+| Recursion check | λτ tolerated for Q > λ + 1; background poly(l); exponent unchanged | §17, F4 |
+
+**Open (status: open):**
+- *Either* the sustained lag is ≤ D_max (§18), *or* the switch count along a chain is bounded
+  by the debris structure (§20). Either one closes XB.
+
+**Numerics only (status: numerics):**
+- κ ≈ 2.2 at v = 3, flat in size; κ creeps up to ≈ 2 at v = 4, 6 over 60–250 edges.
+- Chains have length 3, 4, 5 at v = 3 for N = 80, 160, 250. Length-3 chains exist at v = 3, 4;
+  none were found at v = 6.
+- No sustained multi-lock: in the hill-climb the only long lag is an early burst, and hand-seeded
+  multi-locks die in ≈ w steps.
+- LS holds with equality on the longest chain.
+- Exhaustively (N ≤ 22–24) there are no late X-events at all.
+
+**Refuted along the way:** Lemma NL, Lemma 1′ (as first stated), C3, the c₁ route, Lk with
+constant L₀ at v = 3, and E2.
+
+**Not covered:** v below v₀ (≈ 92–95 for the pattern part, §6, §10).
