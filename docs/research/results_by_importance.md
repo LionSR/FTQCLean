@@ -1645,7 +1645,10 @@ and none of this has been refereed.
   environment (any continuous self-adjoint `H_B`, `‖H_l‖ ≤ η`), the trace distance from the
   encoded state is `≤ 3(exp(352·T·L⁴(η/p₀)^{n₀}) − 1)`. Restrictions, in the docstring: discarded
   ancillas leave cleanly, the environment starts in a product state, steps are instantaneous,
-  perfect start and noiseless final rounds. Statement refereed faithful
+  perfect start and noiseless final rounds. The product-state restriction is removed by
+  `hamiltonian_threshold_correlated` (Unitary/Correlated, 344 lines): any initial state of
+  data ⊗ environment ⊗ reference with every component encoded, arbitrarily entangled, with the
+  constant 4 instead of 3. Statement refereed faithful
   (`referee_dklp_hamiltonian.md`: no hidden triviality, `η` is exactly the AGP/AKP noise strength
   with `t₀ = 1`). Prior art
   (`dklp_nonmarkovian_prior_art.md`): no paper combines the 4D code, no measurement,
