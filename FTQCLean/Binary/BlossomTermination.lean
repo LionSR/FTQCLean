@@ -202,8 +202,8 @@ theorem measure_lt {σ τ : State V} (hinv : Inv E w σ) (h : Step E w σ τ) :
   | grow hv hX hY hYO hYI ha hb hab ht hZ hc hd hYZ hcd =>
     rename_i X Y Z a b c d
     have hZO : Z ∉ σ.O := fun h' =>
-      hYI ((hinv.medge _ hcd Z hZ Y hY d (Sym2.mem_mk_right _ _) c (Sym2.mem_mk_left _ _) hd
-        hc (Ne.symm hYZ)).1 h')
+      hYI ((hinv.medge hcd hZ hY (Sym2.mem_mk_right _ _) (Sym2.mem_mk_left _ _) hd hc
+        (Ne.symm hYZ)).1 h')
     have hsub : σ.Overt ⊆ (State.Overt { σ with O := insert Z σ.O, I := insert Y σ.I }) :=
       Overt_mono (subset_insert _ _)
     have h3 := outN_lt hsub (State.mem_Overt.mpr ⟨Z, mem_insert_self _ _, hd⟩)
@@ -233,8 +233,8 @@ theorem measure_lt {σ τ : State V} (hinv : Inv E w σ) (h : Step E w σ τ) :
       have hne : c.C 1 ≠ c.C (nxt c.n 1) := fun h' => by
         have := hinj 1 h1 _ h2 h'
         exact nxt_ne_self (by omega) h1 this.symm
-      have hm := hinv.medge _ hM _ (hd.C_S hinv h1) _ (hd.C_S hinv h2) _ (Sym2.mem_mk_left _ _)
-        _ (Sym2.mem_mk_right _ _) (ha 1 h1) (hb 1 h1) hne
+      have hm := hinv.medge hM (hd.C_S hinv h1) (hd.C_S hinv h2) (Sym2.mem_mk_left _ _)
+        (Sym2.mem_mk_right _ _) (ha 1 h1) (hb 1 h1) hne
       rcases hC 1 h1 with h' | h'
       · exact ⟨_, h2, hm.1 h'⟩
       · exact ⟨1, h1, h'⟩
@@ -353,8 +353,7 @@ either at a node not matched to the outside (odd length) or at a vertex `y` of w
 length). The result covers the root and every matched vertex except possibly `y`. -/
 theorem exists_lift (hinv : Inv E w σ) (hroot : σ.r ∉ cover σ.M) {k : ℕ} (P : APath E w σ k)
     {y : V} (hy : Even k → y ∈ P.node k ∧ σ.x y = 0)
-    (hend : Odd k → ∀ e ∈ σ.M, ∀ u ∈ e, u ∈ P.node k → e.toFinset ⊆ P.node k)
-    (hE : Loopless E) :
+    (hend : Odd k → ∀ e ∈ σ.M, ∀ u ∈ e, u ∈ P.node k → e.toFinset ⊆ P.node k) :
     ∃ M', IsMatching E M' ∧ (∀ e ∈ M', Tight w σ e) ∧ (∀ B ∈ σ.Ω, Fits M' B (σ.cyc B)) ∧
       ∀ v, v ∈ cover σ.M ∨ v = σ.r → v ∈ cover M' ∨ σ.x v = 0 := by
   classical
@@ -473,13 +472,13 @@ theorem exists_lift (hinv : Inv E w σ) (hroot : σ.r ∉ cover σ.M) {k : ℕ} 
       -- `e` leaves `node t`, so it is not matched by an edge of the path
       have onPath : ∀ t' < k, Odd t' → ∀ z ∈ s(P.src t', P.tgt t'), z ∉ P.node t := by
         intro t' ht' ho z hz hzt
-        obtain rfl := hinv.ext_unique hE (P.mem_S t ht) he ((P.alt t' ht').mpr ho) hu hut hout
+        obtain rfl := hinv.ext_unique (P.mem_S t ht) he ((P.alt t' ht').mpr ho) hu hut hout
           hz hzt (notsub t' ht' t ht)
         obtain ⟨i, hi, hvi, -⟩ := onP t' ht' v hve
         exact hPV ⟨i, hi, hvi⟩
       rcases Nat.even_or_odd t with hev | hodd
       · obtain rfl | htpos := Nat.eq_zero_or_pos t
-        · exact hout (hinv.no_ext_of_exposed hE (P.mem_S 0 ht) P.root hroot he hu hut)
+        · exact hout (hinv.no_ext_of_exposed (P.mem_S 0 ht) P.root hroot he hu hut)
         · refine onPath (t - 1) (by omega) (Nat.Even.sub_odd htpos hev odd_one) _
             (Sym2.mem_mk_right _ _) ?_
           simpa [Nat.sub_add_cancel htpos] using P.tgt_mem (t - 1) (by omega)
@@ -525,7 +524,7 @@ theorem exists_simple_walk_inner (hinv : Inv E w σ) {Y : Finset V} (hY : Y ∈ 
   rw [← Nat.not_even_iff_odd, hpar, Nat.not_even_iff_odd]; exact hn
 
 /-- Event `Δ₁` allows an augmentation (step 6(a) of Algorithm 17.6). -/
-theorem step_of_ev1 (hE : Loopless E) (hinv : Inv E w σ) (hv : Valid σ) (h : Ev1 σ) :
+theorem step_of_ev1 (hinv : Inv E w σ) (hv : Valid σ) (h : Ev1 σ) :
     ∃ τ, Step E w σ τ := by
   obtain ⟨y, hyO, -, hy0⟩ := h
   obtain ⟨X, hX, hyX⟩ := State.mem_Overt.mp hyO
@@ -533,11 +532,11 @@ theorem step_of_ev1 (hE : Loopless E) (hinv : Inv E w σ) (hv : Valid σ) (h : E
   have hroot : σ.r ∉ cover σ.M := hinv.root ⟨X, hX⟩
   obtain ⟨M', hm, ht, hf, hc⟩ := exists_lift hinv hroot (W.toAPath hinv hs) (y := y)
     (fun _ => ⟨by change y ∈ W.node n; rw [hW]; exact hyX, hy0⟩)
-    (fun ho => absurd hn (Nat.not_even_iff_odd.mpr ho)) hE
+    (fun ho => absurd hn (Nat.not_even_iff_odd.mpr ho))
   exact ⟨_, Step.augment hv M' hm ht hf hc⟩
 
 /-- Event `Δ₂` allows growing the tree (Subroutine 17.5, case 2) or augmenting (case 1). -/
-theorem step_of_ev2 (hE : Loopless E) (hinv : Inv E w σ) (hv : Valid σ) (h : Ev2 E w σ) :
+theorem step_of_ev2 (hinv : Inv E w σ) (hv : Valid σ) (h : Ev2 E w σ) :
     ∃ τ, Step E w σ τ := by
   classical
   obtain ⟨a, b, hab, ha, hbO, hbI, htab⟩ := h
@@ -559,8 +558,8 @@ theorem step_of_ev2 (hE : Loopless E) (hinv : Inv E w σ) (hv : Valid σ) (h : E
     obtain ⟨n, W, hs, hn, hW⟩ := exists_simple_walk hinv hX
     have hroot : σ.r ∉ cover σ.M := hinv.root ⟨X, hX⟩
     have hXY : X ≠ Y := fun h => hYO (h ▸ hX)
-    have habM : s(a, b) ∉ σ.M := fun hM => hYI ((hinv.medge _ hM X (hinv.O_sub hX) Y hY a
-      (Sym2.mem_mk_left _ _) b (Sym2.mem_mk_right _ _) haX hbY hXY).1 hX)
+    have habM : s(a, b) ∉ σ.M := fun hM => hYI ((hinv.medge hM (hinv.O_sub hX) hY
+      (Sym2.mem_mk_left _ _) (Sym2.mem_mk_right _ _) haX hbY hXY).1 hX)
     have hWY : ∀ t ≤ n, W.node t ≠ Y := fun t ht h => by
       rcases Nat.even_or_odd t with he | ho
       · exact hYO (h ▸ (W.lab t ht).1 he)
@@ -608,7 +607,7 @@ theorem step_of_ev2 (hE : Loopless E) (hinv : Inv E w σ) (hv : Valid σ) (h : E
       (fun he => absurd hn (by rw [Nat.even_add_one] at he; exact he))
       (fun _ e he u hue huY => by
         have h := hext e he u hue (by simpa [P] using huY)
-        simpa [P] using h) hE
+        simpa [P] using h)
     exact ⟨_, Step.augment hv M' hm ht' hf hc⟩
 
 /-- The even path through a blossom from the sub-node `C α` to the base sub-node `C j`, the
@@ -683,7 +682,7 @@ theorem exists_cycPath {T : Sym2 V → Prop} {Ω : Finset (Finset V)} {cyc : Fin
       · rintro ⟨a, ha⟩; exact ⟨a + b, by omega⟩
 
 /-- Event `Δ₄` allows expanding an inner blossom (step 6(c) and Subroutine 17.3). -/
-theorem step_of_ev4 (hE : Loopless E) (hinv : Inv E w σ) (hv : Valid σ) (h : Ev4 σ) :
+theorem step_of_ev4 (hinv : Inv E w σ) (hv : Valid σ) (h : Ev4 σ) :
     ∃ τ, Step E w σ τ := by
   obtain ⟨B, hBI, hB, hz⟩ := h
   obtain ⟨q, W, hs, hq, hWB⟩ := exists_simple_walk_inner hinv hBI
@@ -696,7 +695,7 @@ theorem step_of_ev4 (hE : Loopless E) (hinv : Inv E w σ) (hv : Valid σ) (h : E
   obtain ⟨α, hα, hαC⟩ := hinv.wf.exists_idx hB hent
   obtain ⟨j, hj⟩ := hinv.fits B hB
   obtain ⟨β, hβC, hcov⟩ := exists_base_step hinv.wf hinv.matching hB hj fun i hi =>
-    exists_base hE hinv.wf hinv.matching hinv.fits _ (hinv.wf.node B hB i hi)
+    exists_erase_subset hinv.wf hinv.matching hinv.fits _ (hinv.wf.node B hB i hi)
   obtain ⟨m, π, ps, pt, hπ, hinj, h0, hend, hps, hpt, hedge, halt⟩ :=
     exists_cycPath hinv.wf hB hj hα
   refine ⟨_, Step.expand hv hB hBI hz q W hq hWB hWs m π ps pt hπ hinj (h0 ▸ hαC) hps hpt
@@ -709,15 +708,15 @@ set_option linter.longDeclaration false in
 /-- **Blossom detection** (Subroutine 17.5, case 3). Event `Δ₃`, a tight edge between two outer
 nodes, closes with the walks from the root an odd cycle of tree nodes, which can be collapsed.
 The cycle starts at the last node of one walk that lies on the other. -/
-theorem step_of_ev3 (hinv : Inv E w σ) (hv : Valid σ) (h : Ev3 E w σ) (hE : Loopless E) :
+theorem step_of_ev3 (hinv : Inv E w σ) (hv : Valid σ) (h : Ev3 E w σ) :
     ∃ τ, Step E w σ τ := by
   classical
   obtain ⟨a0, b0, hab, ha, hb, hsep, htab⟩ := h
   obtain ⟨X, hX, haX⟩ := State.mem_Overt.mp ha
   obtain ⟨Y, hY, hbY⟩ := State.mem_Overt.mp hb
   have hXY : X ≠ Y := fun h => hsep X (hinv.O_sub hX) haX (h ▸ hbY)
-  have habM : s(a0, b0) ∉ σ.M := fun hM => hinv.OI Y hY ((hinv.medge _ hM X (hinv.O_sub hX) Y
-    (hinv.O_sub hY) a0 (Sym2.mem_mk_left _ _) b0 (Sym2.mem_mk_right _ _) haX hbY hXY).1 hX)
+  have habM : s(a0, b0) ∉ σ.M := fun hM => hinv.OI Y hY ((hinv.medge hM (hinv.O_sub hX)
+    (hinv.O_sub hY) (Sym2.mem_mk_left _ _) (Sym2.mem_mk_right _ _) haX hbY hXY).1 hX)
   obtain ⟨p1, Wu, hsu, hp1, hWu⟩ := exists_simple_walk hinv hX
   obtain ⟨p2, Wv, hsv, hp2, hWv⟩ := exists_simple_walk hinv hY
   -- the last node of the second walk that lies on the first
@@ -743,7 +742,7 @@ theorem step_of_ev3 (hinv : Inv E w σ) (hv : Valid σ) (h : Ev3 E w σ) (hE : L
       have := hsu _ hip _ hi h'; omega
     have hv1 : Wv.node (k + 1) ≠ Wv.node k := fun h' => by
       have := hsv _ hkp _ hk h'; omega
-    have heq := hinv.ext_unique hE hNS ((Wu.alt i hip).mpr hio) ((Wv.alt k hkp).mpr hko)
+    have heq := hinv.ext_unique hNS ((Wu.alt i hip).mpr hio) ((Wv.alt k hkp).mpr hko)
       (Sym2.mem_mk_left _ _) (Wu.src_mem i hip)
       (fun hs => hu1 (hinv.node_eq (Wu.node_mem_S hinv hip) hNS (Wu.tgt_mem i hip)
         (hs (Sym2.mem_toFinset.mpr (Sym2.mem_mk_right _ _)))))
@@ -861,20 +860,20 @@ variable {σ : State V}
 
 /-- **When no step applies, every unmatched vertex has weight `0`** (the termination condition
 after Algorithm 17.6). -/
-theorem unmatched_zero_of_terminal (hE : Loopless E) (hinv : Inv E w σ)
+theorem unmatched_zero_of_terminal (hinv : Inv E w σ)
     (hterm : ∀ τ, ¬ Step E w σ τ) : ∀ v, v ∉ cover σ.M → σ.x v = 0 := by
   intro u hu
   by_contra hxu
   have hpos : 0 < σ.x u := lt_of_le_of_ne (hinv.x_nonneg u) (Ne.symm hxu)
   by_cases hv : Valid σ
   · by_cases h1 : Ev1 σ
-    · obtain ⟨τ, h⟩ := step_of_ev1 hE hinv hv h1; exact hterm τ h
+    · obtain ⟨τ, h⟩ := step_of_ev1 hinv hv h1; exact hterm τ h
     by_cases h2 : Ev2 E w σ
-    · obtain ⟨τ, h⟩ := step_of_ev2 hE hinv hv h2; exact hterm τ h
+    · obtain ⟨τ, h⟩ := step_of_ev2 hinv hv h2; exact hterm τ h
     by_cases h3 : Ev3 E w σ
-    · obtain ⟨τ, h⟩ := step_of_ev3 hinv hv h3 hE; exact hterm τ h
+    · obtain ⟨τ, h⟩ := step_of_ev3 hinv hv h3; exact hterm τ h
     by_cases h4 : Ev4 σ
-    · obtain ⟨τ, h⟩ := step_of_ev4 hE hinv hv h4; exact hterm τ h
+    · obtain ⟨τ, h⟩ := step_of_ev4 hinv hv h4; exact hterm τ h
     exact hterm _ (Step.adjust hv h1 h2 h3 h4)
   · obtain ⟨X, hX, huX⟩ := hinv.S_cover u
     exact hterm _ (Step.reroot hv u hu hpos X hX huX)
@@ -894,7 +893,7 @@ theorem Inv.card_inside (hE : Loopless E) (hinv : Inv E w σ) {B : Finset V} (hB
 matching. -/
 theorem slack_of_terminal (hE : Loopless E) (hinv : Inv E w σ)
     (hterm : ∀ τ, ¬ Step E w σ τ) : σ.dual.Slack w σ.M :=
-  ⟨hinv.tight, unmatched_zero_of_terminal hE hinv hterm,
+  ⟨hinv.tight, unmatched_zero_of_terminal hinv hterm,
     fun _ hB _ => hinv.card_inside hE hB⟩
 
 /-- **Correctness.** When no step applies, the matching has maximum weight. -/
@@ -996,7 +995,7 @@ theorem inv_init (hE : Loopless E) (r : V) : Inv E w (init E w r) where
   I_sub := empty_subset _
   OI := by simp [init]
   root := by simp [init]
-  medge := by simp [init]
+  medge_inner := by simp [init]
   inner_cover := by simp [init]
   outer_walk := by simp [init]
   inner_walk := by simp [init]
@@ -1049,9 +1048,8 @@ theorem algorithm_correct (hE : Loopless E) (r : V) :
     exact ⟨τ, hrun, hterm⟩
   · have hinv := inv_of_run hE hrun (inv_init hE r)
     refine ⟨isMaxWeight_of_terminal hE hinv hterm, hinv.feasible_dual,
-      slack_of_terminal hE hinv hterm, fun B hB => ?_, fun B hB B' hB' => hinv.laminar hB hB'⟩
-    obtain ⟨β, hβ, hcov⟩ := exists_base hE hinv.wf hinv.matching hinv.fits B (Or.inl hB)
-    exact ⟨(inside τ.M B).card, (Blossom.card_inside hE hinv.matching hβ hcov).symm⟩
+      slack_of_terminal hE hinv hterm, fun B hB => hinv.wf.odd_card B (Or.inl hB),
+      fun B hB B' hB' => hinv.laminar hB hB'⟩
 
 omit [Fintype V] in
 /-- **Strong duality with a laminar family of odd sets**, obtained from the algorithm: some

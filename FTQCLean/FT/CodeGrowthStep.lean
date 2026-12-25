@@ -1128,7 +1128,7 @@ theorem witnessed_fails {T : ℕ} (B : Matrix Q P F2) (old : Q → Bool) (lo : P
     (hloc : ∀ ω, (loc ω).map emb ⊆ path ω) :
     SurfaceComputation.Witnessed path (fun _ => p) (univ.map emb)
       (fun ω => Fails dec (F2.indicator (loc ω)))
-      (SurfaceComputation.clusterBound (Fintype.card (FrameDem.Fault P Q T)) 20 d p) :=
+      (ComposableFT.clusterBound (Fintype.card (FrameDem.Fault P Q T)) 20 d p) :=
   SurfaceComputation.witnessed_decoder (prob B old lo T) hdec (prob_degree_le B old lo hw hc)
     (by norm_num) (prob_distGE B old lo hP) hd emb hp (by exact_mod_cast hr) loc hloc
 

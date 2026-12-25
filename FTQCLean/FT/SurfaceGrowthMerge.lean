@@ -902,7 +902,7 @@ theorem witnessed [DecidableEq Loc]
     (hX₂ : ∀ ω, (S.locX₂ ω).map eX₂ ⊆ path ω) (hZ₂ : ∀ ω, (S.locZ₂ ω).map eZ₂ ⊆ path ω) :
     SurfaceComputation.Witnessed path (fun _ => p)
       ((univ.map eX₁ ∪ univ.map eZ₁) ∪ (univ.map eX₂ ∪ univ.map eZ₂)) S.gadget.fails
-      (SurfaceComputation.clusterBound (vol m m' T) 20 (m + 1) p) := by
+      (ComposableFT.clusterBound (vol m m' T) 20 (m + 1) p) := by
   have w1 := witnessed_fails (path := path) _ _ _ S.decX₁ S.hX₁ (HZ_rowWeightLe m' m)
     (HZ_colWeightLe m' m) (d := m + 1) (by omega) (grow₁_protX h) eX₁ hp hr S.locX₁ hX₁
   have w2 := witnessed_fails (path := path) _ _ _ S.decZ₁ S.hZ₁ (HX_rowWeightLe m' m)
@@ -914,8 +914,8 @@ theorem witnessed [DecidableEq Loc]
     (fun v hv hw => grow₂_protZ h v hv (by omega)) eZ₂ hp hr S.locZ₂ hZ₂
   refine (((w1.or (fun _ => hp) w2).or (fun _ => hp) (w3.or (fun _ => hp) w4))).mono subset_rfl
     (fun ω hω => (S.gadget_fails ω).mp hω) ?_
-  rw [SurfaceComputation.clusterBound_add, SurfaceComputation.clusterBound_add,
-    SurfaceComputation.clusterBound_add]
+  rw [ComposableFT.clusterBound_add, ComposableFT.clusterBound_add,
+    ComposableFT.clusterBound_add]
   refine le_of_eq ?_
   congr 1
   simp only [vol, Nat.cast_add]

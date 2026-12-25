@@ -57,6 +57,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 20
 -/
 
 open Finset Matrix
+open ComposableFT (clusterBound)
 
 namespace SurfaceComputation
 
@@ -181,27 +182,12 @@ theorem witnessed_grownMagic [DecidableEq Loc] (alg : Selection) {m T : ℕ} (hm
     (fun ω h => injection_bad_imp alg loc input α β Renc henc ω h) ?_
   rw [sum_const, nsmul_eq_mul]
   set V : ℝ := ((Fintype.card (Slot m T) : ℕ) : ℝ)
-  have hg := SurfaceGateSet.growth_error_le 1 (N₀ := N₀) (V := V)
-    (fun k => if k = 0 then clusterBound V 10 (distance m T) p else 0)
-    (fun k => if k = 0 then V else 0) (fun k => if k = 0 then distance m T else k + 2) hp
-    (by positivity) hr
-    (fun k => by
-      split_ifs with hk
-      · subst hk
-        simp
-      · positivity)
-    (fun k => by
-      split_ifs with hk
-      · subst hk
-        simp only [distance]
-        omega
-      · exact le_rfl)
-    (fun k => by
-      split_ifs with hk
-      · simp only [clusterBound, Nat.cast_ofNat]
-        exact le_rfl
-      · simp)
-  simp only [sum_range_one, ↓reduceIte] at hg
+  have hg := ComposableFT.sum_clusterBound_le 1 10 (by norm_num) (N₀ := N₀) (V := V)
+    (fun _ => V) (fun _ => distance m T) hp (by positivity) (by exact_mod_cast hr)
+    (fun _ _ => by positivity) (fun k hk => by simp [Nat.lt_one_iff.1 hk])
+    fun k hk => by simp only [distance]; omega
+  push_cast at hg
+  rw [sum_range_one] at hg
   have : (#Renc : ℝ) * p ≤ N₀ * p := mul_le_mul_of_nonneg_right hN₀ hp
   linarith
 
