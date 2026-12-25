@@ -1410,6 +1410,16 @@ and none of this has been refereed.
   quantum Hamming bound unconditional on paper for every `t` and every `n`, with no citation
   left. The reduction to Thm 14 cannot cover impure codes: the
   Bell-form `K = 1` LP is feasible at `6t − 1` once purity is dropped (`qhb_crude_route.md` §12).
+* A route to Aharonov–Ben-Or–Impagliazzo–Nisan's 1996 question "is the power of noisy quantum
+  circuit exactly QNC¹?" (quant-ph/9611028 §7; `abin_noisy_qnc1.md`, paper, not refereed).
+  Proved from ABIN's theorems: `NoisyP = QNC¹` (local stochastic noise, no fresh qubits,
+  measurement only at the end) iff some measurement-free scheme with fresh qubits has constant
+  depth overhead (size `2^{O(depth)}` allowed); ABIN's quasi-polynomial bound comes exactly from
+  the polylog depth overhead. Candidate (sketch, a lemma to prove): concatenation with
+  measurement-free error correction at level `k` only every `m_k = k²` steps; depth overhead
+  `∏(1 + r/k²) < ∞`, and `L_k ≥ 2L_{k−1} − 2k² − O(log k)` still gives doubly exponential
+  suppression. Closest known: Anshu et al. 2612.27326 (QNC⁰ only). Open: the full ExRec analysis
+  for long windows (five points listed).
 * A malicious bath for Terhal–Burkard's question (quant-ph/0402104 §6; `malicious_bath.md`, paper
   only, not refereed): a finite-dimensional bath with `H_B = 0` and system-local couplings of
   bounded norm (`λ₀t₀ = 3π/4`, not small) whose flag, shared by all qubits of a step, is `1` with
