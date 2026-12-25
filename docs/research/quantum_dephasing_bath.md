@@ -437,3 +437,32 @@ E w_{k+1}(b) ≤ P(HC_{k+1}(b)) + E[1[Over]] + C₁ E[X(b)]
 
 **Constants:** `C₁ = 4 e^{4(1+Δ)}` with `Δ ≈ 35³` is astronomically large. The theorem only asserts
 that a threshold exists, as `general_channel_memory` does.
+
+### Lean status (route B, complete at a fixed scale)
+
+The chain is in Lean, without `sorry`, and its axioms are `propext`, `Classical.choice` and
+`Quot.sound`.
+
+- `Sweep/KickMemory.field_kick_memory`, the final theorem:
+  - Setup: the Gaussian field of `gaussian_memory`, any `δ > 0`. For every value `x` of the field
+    the noise is a `ForcedPeriodNoise`: forced slots where `|φ| > η`, rate `q` elsewhere.
+  - Conclusion: for every `x` the trace distance is at most `g x`. The mean of `g` is at most
+    `#locations · exp(-A β^(20K+1)) + 18 (T+1) L² exp(-(A/(2β^19)) β^(20K))`, at the scale `K`
+    (`R^K ≤ L`).
+- The chain:
+  - `ForcedTrace.traceDistance_forced_le`: the fixed-field bound.
+  - `ForcedMemory.forcedAmplitudes_memory`: the circuit with forced slots.
+  - `BathDeclared.integral_boxWeight_le`: the recursion closes.
+  - `BathDeclared.bad_union_iff_of_causes`: forced faults lie in declared boxes.
+  - `BoxCauses`: the causes of the boxes and their probabilities.
+  - `DeclaredRecursion`, `DeclaredStep`, `SignedNoiseDeclared`, `BoxHierarchyNonAdj`.
+- Model choices, stated in the docstring:
+  - Forced slots may carry any noise. Elsewhere only the rate `q` is used.
+  - The commutator is represented by coherent terms in the noise periods.
+  - The field statistics are assumed.
+- Not proved:
+  - The trace distance of the field-averaged state. The theorem bounds the mean of a function that
+    dominates the trace distance for every realization.
+  - The choice of `K` as a function of `L` (the bound `exp(-c L^κ)`, `κ = log₂ β / 7`).
+  - The construction of a `ForcedPeriodNoise` from kicks and a period Hamiltonian, round by round.
+- Constants: `A` is of order `exp(4 · 128^60)`. Only the existence of a threshold is asserted.
