@@ -21,6 +21,7 @@ Modules in `FTQCLean/Quantum/BoundMagic/`:
 | Thm 1 (vi) `B_1 =` octahedron | `mem_boundSet_unit_iff` | `Octahedron.lean` |
 | flag channel is PPT | `isPPTPauli_flagRates` (every `n ≥ 2`) | `Flag.lean` |
 | `ρ_B ∈ B_n`, `ρ_B ∉ STAB_n` | `rhoB_mem_boundSet`, `rhoB_not_mem_stabSet` (odd `n ≥ 3`) | `Example.lean` |
+| relabelling qubits keeps `B` | `relabel_mem_boundSet` | `Relabel.lean` |
 | Corollary (bound magic) | `bound_magic`, `Reach.isInCone` | `Main.lean` |
 
 Measurement and discarding are proved for a register `κ` of any size split off as `ι ⊕ κ`, not
@@ -32,7 +33,7 @@ Not formalized: that the octahedron is the convex hull of the Clifford orbit of 
 standard description of `STAB_1`; `B_1 =` octahedron and `STAB_1 ⊆ B_1` are proved);
 `B_2 = STAB_2` (KEK verified it numerically only);
 Reichardt's reduction of `n`-qubit pure magic to one qubit, which KEK use to pass from a
-single-qubit target to any pure target; relabelling of qubits in `Reach` other than by Cliffords.
+single-qubit target to any pure target.
 
 ## Findings
 
