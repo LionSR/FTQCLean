@@ -183,7 +183,7 @@ and none of this has been refereed.
    `RingParity.mass_ge`: on a ring, a sum of functions of adjacent blocks is wrong about the logical
    bit with probability bounded below independently of the number of blocks.
 
-11. **Three published conjectures are false.**
+11. **Three published conjectures and one published claim are false.**
    * `EnergyBarrier.not_zhaoConjecture` (Zhao, arXiv:2506.19219, Conjecture 12, on energy barriers
      of tensor product codes): it fails by an unbounded factor, also for LDPC codes
      (`EnergyBarrier.Comb.barrier_tensor_lt`) and in the bound the source derives from it for 3D
@@ -195,6 +195,12 @@ and none of this has been refereed.
    * `not_A2BGATransversalCliffordConjecture` (Hopkin et al., arXiv:2605.19298v1): a `[[30, 2, 3]]`
      two-block code with a transversal logical `T†`, and `not_A2BGATransversalCliffordConjecture_sqrtT`,
      a `[[62, 2, 3]]` code with a transversal `√T`, a gate of the fourth level.
+   * `DoublyEven41.css` (Jain et al., arXiv:2408.12752, claim that CSS codes from classically
+     optimal doubly-even codes subsume the smallest codes with transversal Clifford group at each
+     distance; their smallest at `d ≥ 9` is `[[47,1,11]]`): a self-dual doubly-even `[[41,1,9]]` code
+     on which `H^{⊗41}` and `S^{⊗41}` act as logical `H` and `S`; that their construction gives
+     nothing at `d = 9` below 47 uses a cited classical bound (Mallows–Sloane). Whether a
+     `[[41,1,9]]` code with transversal Clifford group appears elsewhere was not checked.
    The refutations are complete, but these conjectures were side remarks of their papers.
 
 12. **Reaction time of logical measurements.** `LocalDecoder.Reaction.reaction_time_theta`: if
