@@ -34,6 +34,13 @@ data as an operator on `Cᶜ`, or as such an operator times `M`. The code detect
 
 The gadget is not fault tolerant in the sense of Shor: few faults can leave many `X` errors.
 
+## Earlier modules of the library
+
+`FTQCLean/FT/CultivationCatCheck.lean` treats a check with a cat whose qubits fail one at a time: a
+flipped cat qubit costs one fault. It has no preparation or verification circuit, so it does not see
+one fault that flips many cat qubits. The modules here model that circuit.
+`FTQCLean/FT/CultivationGrowth.lean` treats the growth of the code.
+
 ## Arbitrary input
 
 `VerifiedCat.colorCode_cultivation` (`FTQCLean/FT/VerifiedCat/NoisyInput.lean`): on a self-dual
