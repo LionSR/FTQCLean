@@ -328,6 +328,28 @@ noncomputable def tower (X : InjCircuit R I rJ) : ℕ → InjCircuit R I rJ
   | 0 => X
   | k + 1 => (X.tower k).next
 
+/-- **The size of the tower with injected magic states**: every level multiplies it by at most
+`462`. The input counts as `|R|` locations. -/
+theorem card_tower_le (X : InjCircuit R I rJ) : ∀ k, Fintype.card (X.tower k).C.L + Fintype.card R ≤
+    462 ^ k * (Fintype.card X.C.L + Fintype.card R)
+  | 0 => (one_mul _).ge
+  | k + 1 => by
+    have ih := card_tower_le X k
+    have h1 : Fintype.card (X.tower (k + 1)).C.L = Fintype.card R * 18 +
+        (Fintype.card (sft (X.tower k).fix).L + Fintype.card I * 12) := by
+      change Fintype.card ((R × Fin 18) ⊕ ((sft (X.tower k).fix).L ⊕ (I × Fin 12))) = _
+      simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
+    have h2 : Fintype.card I ≤ Fintype.card (X.tower k).C.L :=
+      Fintype.card_le_of_injective (X.tower k).regs.last fun i j h => by
+        by_contra hij
+        exact Set.disjoint_left.1 ((X.tower k).regs.disjoint i j hij) ((X.tower k).regs.last_mem i)
+          (h ▸ (X.tower k).regs.last_mem j)
+    have h3 : Fintype.card (sft (X.tower k).fix).L ≤ 450 * Fintype.card (X.tower k).C.L :=
+      card_sft_le (X.tower k).fix
+    calc _ ≤ 462 * (Fintype.card (X.tower k).C.L + Fintype.card R) := by omega
+      _ ≤ 462 * (462 ^ k * (Fintype.card X.C.L + Fintype.card R)) := Nat.mul_le_mul_left _ ih
+      _ = _ := by ring
+
 omit [Fintype R] [DecidableEq R] [Fintype I] [DecidableEq I] in
 /-- **A circuit with feed-forward and magic qubits, with outputs.** The logical record is the record
 of the circuit itself. -/

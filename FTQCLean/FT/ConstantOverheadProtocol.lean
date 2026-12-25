@@ -23,7 +23,8 @@ This file joins the parts of Gottesman's constant-overhead theorem (`arXiv:1310.
 
 * `Follows`: the teleportations have the errors of a noise configuration, and the controller
   estimates the error of a Bell record from the syndromes since the last teleportation of the block
-  (`histEst`). `exists_follows`: such teleportations exist.
+  (`histEst`). `exists_follows`: such teleportations exist
+  (`noisyStep`).
 * `decodes_of_not_runFail`, `regRun_of_not_runFail`: if no window fails, every teleportation
   decodes, and the register is in the ideal state up to a scalar and a Pauli error.
 * `exists_block_size`: the block size at which memory and factories have constant overhead and the
@@ -372,8 +373,10 @@ theorem regRun_of_not_runFail {C : CSSCode Q} (hC : IsCodeOf C Pp Pb)
     (hF : ∀ t, FaultSupports (steps t).G (steps t).Mx (steps t).Mz (steps t).Cf)
     {Ψ₀ : (β × Q → F2) → ℂ} (hΨ₀ : Ψ₀ ∈ (blockCSS β C).toStabCode.codeSpace) {n : ℕ}
     (hn : n ≤ D) :
-    ∃ z : ℂ, (z ≠ 0 → regIdeal (regSteps C Pp τp Pb τb act e steps) Ψ₀ n ∈
-        (blockCSS β C).toStabCode.codeSpace) ∧
+    ∃ z : ℂ, (z ≠ 0 →
+        (∀ t < n, (steps t).out ∈ Symp.dual (blockCSS {b // act t b} C).toStabCode.hat) ∧
+          regIdeal (regSteps C Pp τp Pb τb act e steps) Ψ₀ n ∈
+            (blockCSS β C).toStabCode.codeSpace) ∧
       regRun (regSteps C Pp τp Pb τb act e steps) Ψ₀ n =
         z • (Pauli.toMatrix (GenPauli.ofSymp
           (regFrame (regSteps C Pp τp Pb τb act e steps) n)) *ᵥ
@@ -404,6 +407,46 @@ def Exact (C : CSSCode Q) (decP : ∀ T, Decoder (spacetime Pp T))
           (regFrame (regSteps C Pp τp Pb τb act e steps) D)) *ᵥ
             regIdeal (regSteps C Pp τp Pb τb act e steps) Ψ₀ D)
 
+variable (Pp τp Pb τb) in
+/-- **The step that follows the noise `e`** with the gate `U` and the Bell record `mx`, `mz`: all
+errors are in the ancilla, and the estimate is that of the decoders. -/
+def noisyStep (decP : ∀ T, Decoder (spacetime Pp T)) (decB : ∀ T, Decoder (spacetime Pb T))
+    (act : ℕ → β → Prop) [∀ t, DecidablePred (act t)] (e : RegLoc β Q Cp Cb S D → Pauli2) (t : ℕ)
+    (U : Matrix ({b // act t b} × Q → F2) ({b // act t b} × Q → F2) ℂ)
+    (mx mz : {b // act t b} × Q → F2) : Step ({b // act t b} × Q) :=
+  let est : {b // act t b} × Q → Symp Q F2 := fun x => if h : t < D then
+    histEst Pp τp Pb τb decP decB e x.1.val (start act x.1.val t) (t + 1 - start act x.1.val t)
+      (start_add_le act x.1.val h) (fun q => mx (x.1, q)) fun q => mz (x.1, q) else 0
+  { U := U, mem := 1, G := 1, Mx := 1, Mz := 1, Cf := 1, c := 0, mx := mx, mz := mz
+    a₁ := Symp.mk (fun x => measErr e (fun P => P.1.1) x.1.val t x.2)
+      fun x => measErr e (fun P => P.1.2) x.1.val t x.2
+    a₂ := Symp.mk (fun x => startErr e (fun P => P.1.1) x.1.val (t + 1) x.2)
+      fun x => startErr e (fun P => P.1.2) x.1.val (t + 1) x.2
+    est := Symp.mk (fun x => Symp.x (est x) x.2) fun x => Symp.z (est x) x.2 }
+
+omit [DecidableEq β] in
+theorem follows_noisyStep (decP : ∀ T, Decoder (spacetime Pp T))
+    (decB : ∀ T, Decoder (spacetime Pb T))
+    (act : ℕ → β → Prop) [∀ t, DecidablePred (act t)] (e : RegLoc β Q Cp Cb S D → Pauli2)
+    (U : ∀ t, Matrix ({b // act t b} × Q → F2) ({b // act t b} × Q → F2) ℂ)
+    (mx mz : ∀ t, {b // act t b} × Q → F2) : Follows Pp τp Pb τb decP decB act e
+      fun t => noisyStep Pp τp Pb τb decP decB act e t (U t) (mx t) (mz t) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro t h x
+    simp [noisyStep, Step.outErr, blkSymp, startErr, Nat.succ_le_of_lt h]
+  · intro t h x
+    simp [noisyStep, Step.outErr, blkSymp, startErr, Nat.succ_le_of_lt h]
+  · intro t h x
+    refine (recErr_x_apply _ _ _ _ _ x).trans ?_
+    simp [noisyStep, measErr, h]
+  · intro t h x
+    refine (recErr_z_apply _ _ _ _ _ x).trans ?_
+    simp [noisyStep, measErr, h]
+  · intro t h x
+    simp [noisyStep, h]
+  · intro t h x
+    simp [noisyStep, h]
+
 omit [DecidableEq β] in
 /-- The definition of `Follows` is not empty: for all gates and all records there are steps that
 follow the noise `e`, with fault layers of the right supports. -/
@@ -413,32 +456,9 @@ theorem exists_follows (decP : ∀ T, Decoder (spacetime Pp T)) (decB : ∀ T, D
     (mx mz : ∀ t, {b // act t b} × Q → F2) :
     ∃ steps : ∀ t, Step ({b // act t b} × Q), Follows Pp τp Pb τb decP decB act e steps ∧
       (∀ t, FaultSupports (steps t).G (steps t).Mx (steps t).Mz (steps t).Cf) ∧
-      ∀ t, (steps t).U = U t ∧ (steps t).mx = mx t ∧ (steps t).mz = mz t := by
-  let est : ∀ t, {b // act t b} × Q → Symp Q F2 := fun t x => if h : t < D then
-    histEst Pp τp Pb τb decP decB e x.1.val (start act x.1.val t) (t + 1 - start act x.1.val t)
-      (start_add_le act x.1.val h) (fun q => mx t (x.1, q)) fun q => mz t (x.1, q) else 0
-  refine ⟨fun t =>
-    { U := U t, mem := 1, G := 1, Mx := 1, Mz := 1, Cf := 1, c := 0, mx := mx t, mz := mz t
-      a₁ := Symp.mk (fun x => measErr e (fun P => P.1.1) x.1.val t x.2)
-        fun x => measErr e (fun P => P.1.2) x.1.val t x.2
-      a₂ := Symp.mk (fun x => startErr e (fun P => P.1.1) x.1.val (t + 1) x.2)
-        fun x => startErr e (fun P => P.1.2) x.1.val (t + 1) x.2
-      est := Symp.mk (fun x => Symp.x (est t x) x.2) fun x => Symp.z (est t x) x.2 },
-    ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, fun _ => faultSupports_one, fun _ => ⟨rfl, rfl, rfl⟩⟩
-  · intro t h x
-    simp [Step.outErr, blkSymp, startErr, Nat.succ_le_of_lt h]
-  · intro t h x
-    simp [Step.outErr, blkSymp, startErr, Nat.succ_le_of_lt h]
-  · intro t h x
-    refine (recErr_x_apply _ _ _ _ _ x).trans ?_
-    simp [measErr, h]
-  · intro t h x
-    refine (recErr_z_apply _ _ _ _ _ x).trans ?_
-    simp [measErr, h]
-  · intro t h x
-    simp [est, h]
-  · intro t h x
-    simp [est, h]
+      ∀ t, (steps t).U = U t ∧ (steps t).mx = mx t ∧ (steps t).mz = mz t :=
+  ⟨_, follows_noisyStep decP decB act e U mx mz, fun _ => faultSupports_one,
+    fun _ => ⟨rfl, rfl, rfl⟩⟩
 
 end Protocol
 

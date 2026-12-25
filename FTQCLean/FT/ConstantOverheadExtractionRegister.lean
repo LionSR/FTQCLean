@@ -443,7 +443,7 @@ theorem circRun_eq {C : CSSCode Q} (hC : IsCodeOf C Pp Pb)
       rw [hstep, circRun, ih, hrun, smul_zero, ite_self, hE0, mulVec_zero, hP0, smul_zero,
         ite_self]
     obtain ⟨c', hc', hround⟩ := extractionRound_block hC hτ (hFG ⟨n, hn⟩)
-      (regFrame (regSteps C Pp τp Pb τb act e steps) n) (hz h0)
+      (regFrame (regSteps C Pp τp Pb τb act e steps) n) (hz h0).2
     refine ⟨c * c', by rw [norm_mul, hc, hc', one_mul], fun mP mB => ?_⟩
     have hoP : ∀ b, (roundOut Pp.H τp (phaseVec Pp.H τp Pb.H τb fun l => e (.inl (b, l)))
         ⟨n, hn⟩ fun q => Symp.z (regFrame (regSteps C Pp τp Pb τb act e steps) n) (b, q)) =
@@ -498,6 +498,7 @@ def CircuitExactOutput (C : CSSCode Q) (decP : ∀ T, Decoder (spacetime Pp T))
       (∀ t : Fin D, RoundFaults (blockMat β Pp.H) (blockSched β τp) (blockMat β Pb.H)
         (blockSched β τb) (regErr e) t (F t) (G t)) →
     ∀ Ψ₀ ∈ (blockCSS β C).toStabCode.codeSpace, ∃ z : ℂ,
+      (z ≠ 0 → ∀ t < D, (steps t).out ∈ Symp.dual (blockCSS {b // act t b} C).toStabCode.hat) ∧
       ∀ {V : Type} [DecidableEq V] (g : (β × Q → F2) → V),
         (∀ y, ∀ c ∈ (blockCSS β C).C_X, g (y + c) = g y) → ∀ v mP mB,
         ∑ y with g (decodeOut Pp τp Pb τb decB act e y) = v,
@@ -517,9 +518,9 @@ theorem circuitExactOutput_of_good {C : CSSCode Q} (hC : IsCodeOf C Pp Pb)
     (hgood : ∀ b, ¬ FinalFail Pp τp Pb τb decB act e b) (hlast : ∀ b, start act b D < D) :
     CircuitExactOutput Pp τp Pb τb C decP decB act e := by
   intro steps hf hU hF F G hFG Ψ₀ hΨ₀
-  obtain ⟨z, hz⟩ := exactOutput_of_good hC hrun hgood hlast steps hf hU hF Ψ₀ hΨ₀
+  obtain ⟨z, hz0, hz⟩ := exactOutput_of_good hC hrun hgood hlast steps hf hU hF Ψ₀ hΨ₀
   obtain ⟨c, hc, h⟩ := circRun_eq hC hτ hf hrun hU hF hFG hΨ₀ le_rfl
-  refine ⟨z, fun {V} _ g hg v mP mB => ?_⟩
+  refine ⟨z, hz0, fun {V} _ g hg v mP mB => ?_⟩
   rw [h]
   simp only [Fin.is_lt, true_implies]
   split_ifs
