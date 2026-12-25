@@ -22,6 +22,7 @@ is made from the printed circuit of Fowler (`1206.0800v2`) by a rule for every o
 All these operations are noisy. In the rounds with separate patches the checks at the seam act on
 two or three qubits, like the checks at the sides.
 
+* `prep_mem_seam`, `meas_mem_seam`: the preparation and the measurement of the seam.
 * `isRegionT_seam`: the regions of both bases, from the regions of the memory experiment.
 -/
 
@@ -235,6 +236,52 @@ theorem frame_of_isData {q : Qubit m T} (h : IsData q) (n : ℕ) : frame a n q =
     | h X Y => exact Or.inl ⟨X, Y, rfl⟩
     | v i Y => exact Or.inr ⟨i, Y, rfl⟩
     | _ => exact h.elim)
+
+/-- **The qubits of the seam are prepared in the basis `b`** in the first step of the merge. -/
+theorem prep_mem_seam (ht : t₁ < t₂) (ht₂ : t₂ ≤ T + 1) {q : Qubit m T} (h : IsSeamQubit b k q) :
+    .prep b q ∈ (seamCircuit b m T k t₁ t₂).ops (8 * t₁) := by
+  have hd := h.isData
+  have hA : ¬ Absent b k t₁ t₂ (8 * t₁) q := by
+    rintro (⟨-, h1⟩ | h1)
+    · exact h1 (by omega)
+    · exact h1.not_isData hd
+  by_cases h0 : t₁ = 0
+  · refine mem_seam.2 ⟨.prep b q, ?_, ?_⟩
+    · cases q <;> first | exact ⟨rfl, by omega⟩ | exact hd.elim
+    · simp only [convert]
+      rw [ite_eq_right hA, ite_eq_right fun h' => h'.2 h]
+  · refine mem_seam.2 ⟨.idle q, ?_, ?_⟩
+    · cases q
+      · exact ⟨by omega, by omega, Or.inl (by omega)⟩
+      · exact ⟨by omega, by omega, Or.inl (by omega)⟩
+      all_goals exact hd.elim
+    · simp only [convert]
+      rw [ite_eq_right hA, ite_eq_left ⟨h, rfl⟩]
+
+/-- **The qubits of the seam are measured in the basis `b`** in the last step of the merge. -/
+theorem meas_mem_seam (ht : t₁ < t₂) (ht₂ : t₂ ≤ T + 1) {q : Qubit m T} (h : IsSeamQubit b k q) :
+    .meas b q ∈ (seamCircuit b m T k t₁ t₂).ops (8 * t₂ - 1) := by
+  have hd := h.isData
+  have hA : ¬ Absent b k t₁ t₂ (8 * t₂ - 1) q := by
+    rintro (⟨-, h1⟩ | h1)
+    · exact h1 (by omega)
+    · exact h1.not_isData hd
+  by_cases h0 : t₂ = T + 1
+  · refine mem_seam.2 ⟨.meas b q, ?_, ?_⟩
+    · cases q
+      · exact ⟨rfl, show 8 * t₂ - 1 = 8 * T + 7 by omega⟩
+      · exact ⟨rfl, show 8 * t₂ - 1 = 8 * T + 7 by omega⟩
+      all_goals exact hd.elim
+    · simp only [convert]
+      rw [ite_eq_right hA, ite_eq_right fun h' => h'.2 h]
+  · refine mem_seam.2 ⟨.idle q, ?_, ?_⟩
+    · cases q
+      · exact ⟨by omega, by omega, Or.inr (Or.inr (Or.inr (Or.inl (by omega))))⟩
+      · exact ⟨by omega, by omega, Or.inr (Or.inr (Or.inr (by omega)))⟩
+      all_goals exact hd.elim
+    · simp only [convert]
+      rw [ite_eq_right hA, ite_eq_right fun h' => by have := h'.2; omega,
+        ite_eq_left ⟨h, by omega⟩]
 
 section Region
 

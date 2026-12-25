@@ -9,7 +9,12 @@ import FTQCLean.FT.MergeSplit.SeamCircuit
 # The rates of the links for separate rounds, merge, and separate rounds
 
 The rate of a link in `seamCircuit` is compared with its rate in the memory experiment, operation by
-operation.
+operation. A qubit that waits because its partner is absent has the rate `2/3` in place of `4/15`,
+and a qubit of the seam that is prepared or measured has the rate `1` in place of `2/3`.
+
+* `IsExtraWire.unique`: a link has at most one wire with an additional rate.
+* `linkRate_seamLab_le`: the rate of a link is at most that of the memory experiment plus the
+  additional rate of this wire.
 -/
 
 open Finset Matrix FTQCLean.Semantics QuantumCircuit ComposableFT
