@@ -318,8 +318,13 @@ and none of this has been refereed.
    norm, `T = 4n + r`, no factor `M`. **The `[[7,1,3]]` instance** (`CheckSteane.steane_check_bound`,
    250 lines; Steane code, `U = H_XY^{⊗7}`): for coefficients `≤ q ≤ 1/4352` and any `M`, the
    accepted component orthogonal to the target magic state is at most `(256/5)(2176q)³` times the
-   code-sector norm (frame and basis existential). Not covered: the check as a circuit (hook
-   errors), a cultivation stage.
+   code-sector norm (frame and basis existential). **Audit round 9: both bounds are trivially
+   true.** In this model the ideal check `(1+U)/2` is the last operation on the data, and on the
+   code sector it is the rank-one block at the target state, so the bounded component is
+   identically 0 for every `q` and `M`; the theorems are correct but say nothing (docstrings now
+   say so). A nontrivial statement needs faults after the check or the check as a circuit: the
+   GSJ check circuit with faults inside it (`CheckGSJ.single_fault`, fault distance ≥ 2) is under
+   way. Not covered: a cultivation stage.
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
