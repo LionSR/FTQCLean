@@ -1434,40 +1434,10 @@ theorem baconShor_gauge_eq_closure_adj (m n : ℕ) (hm : 1 ≤ m) (hn : 1 ≤ n)
       (Subgroup.subset_closure (Or.inl (Or.inl ⟨P.phase, rfl⟩))) ?_) ?_
     · have hxeq : P.x = ∑ i : Fin m, ∑ j : Fin n,
           P.x (i, j) • (Pi.single (i, j) (1 : F2) + Pi.single (i, ⟨0, hn⟩) 1) := by
+        simp only [smul_add, Finset.sum_add_distrib, ← Finset.sum_smul, hPx, zero_smul,
+          add_zero]
         ext ⟨i', j'⟩
-        simp only [Finset.sum_apply, Pi.smul_apply, Pi.add_apply, smul_eq_mul]
-        rw [Finset.sum_eq_single i']
-        · by_cases hj0 : j' = ⟨0, hn⟩
-          · subst hj0
-            have hterm : ∀ j : Fin n,
-                P.x (i', j) * ((Pi.single (i', j) (1 : F2) : Fin m × Fin n → F2) (i', ⟨0, hn⟩) +
-                  (Pi.single (i', ⟨0, hn⟩) (1 : F2) : Fin m × Fin n → F2) (i', ⟨0, hn⟩)) =
-                if j = ⟨0, hn⟩ then 0 else P.x (i', j) := fun j => by
-              by_cases hj : j = ⟨0, hn⟩
-              · subst hj; simp [F2.add_self]
-              · simp [Prod.mk.injEq, Ne.symm hj, hj]
-            simp only [hterm, Finset.sum_ite, Finset.sum_const_zero, zero_add]
-            have hrow := hPx i'
-            rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (⟨0, hn⟩ : Fin n))] at hrow
-            have hfilt : (Finset.univ.filter fun x : Fin n => ¬x = ⟨0, hn⟩) =
-                Finset.univ.erase ⟨0, hn⟩ := by
-              ext j; simp
-            rw [hfilt]
-            calc P.x (i', ⟨0, hn⟩)
-                = P.x (i', ⟨0, hn⟩) + (∑ j ∈ Finset.univ.erase ⟨0, hn⟩, P.x (i', j) +
-                    ∑ j ∈ Finset.univ.erase ⟨0, hn⟩, P.x (i', j)) := by rw [F2.add_self, add_zero]
-              _ = (P.x (i', ⟨0, hn⟩) + ∑ j ∈ Finset.univ.erase ⟨0, hn⟩, P.x (i', j)) +
-                    ∑ j ∈ Finset.univ.erase ⟨0, hn⟩, P.x (i', j) := by abel
-              _ = ∑ j ∈ Finset.univ.erase ⟨0, hn⟩, P.x (i', j) := by rw [hrow, zero_add]
-          · rw [Finset.sum_eq_single j']
-            · simp [Prod.mk.injEq, hj0]
-            · intro j _ hjj'
-              simp [Prod.mk.injEq, hj0, Ne.symm hjj']
-            · intro h; exact absurd (Finset.mem_univ j') h
-        · intro i _ hii'
-          refine Finset.sum_eq_zero fun j _ => ?_
-          simp [Prod.mk.injEq, Ne.symm hii']
-        · intro h; exact absurd (Finset.mem_univ i') h
+        simp [Finset.sum_apply, Pi.single_apply, Prod.mk.injEq, ite_and, Finset.sum_ite_eq]
       rw [hxeq]
       refine ofX_sum_mem_subgroup H _ _ fun i _ =>
         ofX_sum_mem_subgroup H _ _ fun j _ =>
@@ -1476,40 +1446,10 @@ theorem baconShor_gauge_eq_closure_adj (m n : ℕ) (hm : 1 ≤ m) (hn : 1 ≤ n)
       exact baconShorGaugeX_mem_closure_adj i j ⟨0, hn⟩
     · have hzeq : P.z = ∑ j : Fin n, ∑ i : Fin m,
           P.z (i, j) • (Pi.single (i, j) (1 : F2) + Pi.single (⟨0, hm⟩, j) 1) := by
+        simp only [smul_add, Finset.sum_add_distrib, ← Finset.sum_smul, hPz, zero_smul,
+          add_zero]
         ext ⟨i', j'⟩
-        simp only [Finset.sum_apply, Pi.smul_apply, Pi.add_apply, smul_eq_mul]
-        rw [Finset.sum_eq_single j']
-        · by_cases hi0 : i' = ⟨0, hm⟩
-          · subst hi0
-            have hterm : ∀ i : Fin m,
-                P.z (i, j') * ((Pi.single (i, j') (1 : F2) : Fin m × Fin n → F2) (⟨0, hm⟩, j') +
-                  (Pi.single (⟨0, hm⟩, j') (1 : F2) : Fin m × Fin n → F2) (⟨0, hm⟩, j')) =
-                if i = ⟨0, hm⟩ then 0 else P.z (i, j') := fun i => by
-              by_cases hi : i = ⟨0, hm⟩
-              · subst hi; simp [F2.add_self]
-              · simp [Prod.mk.injEq, Ne.symm hi, hi]
-            simp only [hterm, Finset.sum_ite, Finset.sum_const_zero, zero_add]
-            have hcol := hPz j'
-            rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (⟨0, hm⟩ : Fin m))] at hcol
-            have hfilt : (Finset.univ.filter fun x : Fin m => ¬x = ⟨0, hm⟩) =
-                Finset.univ.erase ⟨0, hm⟩ := by
-              ext i; simp
-            rw [hfilt]
-            calc P.z (⟨0, hm⟩, j')
-                = P.z (⟨0, hm⟩, j') + (∑ i ∈ Finset.univ.erase ⟨0, hm⟩, P.z (i, j') +
-                    ∑ i ∈ Finset.univ.erase ⟨0, hm⟩, P.z (i, j')) := by rw [F2.add_self, add_zero]
-              _ = (P.z (⟨0, hm⟩, j') + ∑ i ∈ Finset.univ.erase ⟨0, hm⟩, P.z (i, j')) +
-                    ∑ i ∈ Finset.univ.erase ⟨0, hm⟩, P.z (i, j') := by abel
-              _ = ∑ i ∈ Finset.univ.erase ⟨0, hm⟩, P.z (i, j') := by rw [hcol, zero_add]
-          · rw [Finset.sum_eq_single i']
-            · simp [Prod.mk.injEq, hi0]
-            · intro i _ hii'
-              simp [Prod.mk.injEq, hi0, Ne.symm hii']
-            · intro h; exact absurd (Finset.mem_univ i') h
-        · intro j _ hjj'
-          refine Finset.sum_eq_zero fun i _ => ?_
-          simp [Prod.mk.injEq, Ne.symm hjj']
-        · intro h; exact absurd (Finset.mem_univ j') h
+        simp [Finset.sum_apply, Pi.single_apply, Prod.mk.injEq, ite_and, Finset.sum_ite_eq]
       rw [hzeq]
       refine ofZ_sum_mem_subgroup H _ _ fun j _ =>
         ofZ_sum_mem_subgroup H _ _ fun i _ =>
@@ -2070,6 +2010,17 @@ theorem baconShor_bareDistance (m n : ℕ) (hm : 1 ≤ m) (hn : 1 ≤ n) :
   rw [← baconShor_dressedDistance m n hm hn]
   exact (baconShor m n hm hn).dressedDistance_le_bareDistance
 
+/-- An array with equal row sums, at least two rows and at most one nonzero entry is zero. -/
+private theorem eq_zero_of_row_sums_eq {α β : Type*} [Nontrivial α] [Fintype β] {w : α → β → F2}
+    (hw : ∀ i j i' j', w i j ≠ 0 → w i' j' ≠ 0 → i = i' ∧ j = j')
+    (hsum : ∀ i i', ∑ j, w i j = ∑ j, w i' j) (i : α) (j : β) : w i j = 0 := by
+  by_contra h
+  obtain ⟨i', hi'⟩ := exists_ne i
+  have hi : ∑ j', w i j' = w i j := Finset.sum_eq_single j
+    (fun j' _ hj' => by_contra fun h' => hj' (hw i j' i j h' h).2) (by simp)
+  obtain ⟨j', -, hj'⟩ := Finset.exists_ne_zero_of_sum_ne_zero ((hsum i' i).trans hi ▸ h)
+  exact hi' (hw i' j' i j hj' h).1
+
 /-- For `m ≥ 2` and `n ≥ 2`, the underlying stabilizer code `S` of the `m × n` Bacon–Shor code
 has distance `2` (attained by any weight-2 gauge check), strictly smaller than `min m n`
 whenever `m ≥ 3` and `n ≥ 3`. -/
@@ -2108,68 +2059,17 @@ theorem baconShor_stab_distance {m n : ℕ} (hm : 2 ≤ m) (hn : 2 ≤ n) :
     change P.z ∈ (baconShorSX m n (by omega)).dual at hPz
     rw [mem_dual_baconShorSZ (by omega) (by omega)] at hPx
     rw [mem_dual_baconShorSX (by omega) (by omega)] at hPz
-    have hPx0 : P.x = 0 := by
-      by_contra hx0
-      obtain ⟨⟨i₀, j₀⟩, hij⟩ := Function.ne_iff.1 hx0
-      have hother : ∀ p : Fin m × Fin n, p ≠ (i₀, j₀) → P.x p = 0 := by
-        intro p hp
-        by_contra hpx
-        have h2 : 2 ≤ P.weight := by
-          have hsub : ({(i₀, j₀), p} : Finset (Fin m × Fin n)) ⊆ P.support := by
-            intro q hq
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hq
-            rcases hq with rfl | rfl
-            · exact GenPauli.mem_support.2 (Or.inl hij)
-            · exact GenPauli.mem_support.2 (Or.inl hpx)
-          calc 2 = ({(i₀, j₀), p} : Finset (Fin m × Fin n)).card :=
-                (Finset.card_pair hp.symm).symm
-            _ ≤ P.support.card := Finset.card_le_card hsub
-        omega
-      obtain ⟨i₁, hi₁⟩ : ∃ i₁ : Fin m, i₁ ≠ i₀ := by
-        by_cases h0 : i₀ = ⟨0, by omega⟩
-        · exact ⟨⟨1, by omega⟩, by simp [h0, Fin.ext_iff]⟩
-        · exact ⟨⟨0, by omega⟩, Ne.symm h0⟩
-      have hs0 : ∑ j : Fin n, P.x (i₀, j) = P.x (i₀, j₀) := by
-        rw [Finset.sum_eq_single j₀]
-        · intro j _ hj; exact hother (i₀, j) (fun h => hj (congrArg Prod.snd h))
-        · intro h; exact absurd (Finset.mem_univ j₀) h
-      have hs1 : ∑ j : Fin n, P.x (i₁, j) = 0 :=
-        Finset.sum_eq_zero fun j _ => hother (i₁, j) (fun h => hi₁ (congrArg Prod.fst h))
-      have heq : ∑ j : Fin n, P.x (i₀, j) = ∑ j : Fin n, P.x (i₁, j) :=
-        (hPx i₀).trans (hPx i₁).symm
-      rw [hs0, hs1] at heq
-      exact hij heq
-    have hPz0 : P.z = 0 := by
-      by_contra hz0
-      obtain ⟨⟨i₀, j₀⟩, hij⟩ := Function.ne_iff.1 hz0
-      have hother : ∀ p : Fin m × Fin n, p ≠ (i₀, j₀) → P.z p = 0 := by
-        intro p hp
-        by_contra hpz
-        have h2 : 2 ≤ P.weight := by
-          have hsub : ({(i₀, j₀), p} : Finset (Fin m × Fin n)) ⊆ P.support := by
-            intro q hq
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hq
-            rcases hq with rfl | rfl
-            · exact GenPauli.mem_support.2 (Or.inr hij)
-            · exact GenPauli.mem_support.2 (Or.inr hpz)
-          calc 2 = ({(i₀, j₀), p} : Finset (Fin m × Fin n)).card :=
-                (Finset.card_pair hp.symm).symm
-            _ ≤ P.support.card := Finset.card_le_card hsub
-        omega
-      obtain ⟨j₁, hj₁⟩ : ∃ j₁ : Fin n, j₁ ≠ j₀ := by
-        by_cases h0 : j₀ = ⟨0, by omega⟩
-        · exact ⟨⟨1, by omega⟩, by simp [h0, Fin.ext_iff]⟩
-        · exact ⟨⟨0, by omega⟩, Ne.symm h0⟩
-      have hs0 : ∑ i : Fin m, P.z (i, j₀) = P.z (i₀, j₀) := by
-        rw [Finset.sum_eq_single i₀]
-        · intro i _ hi; exact hother (i, j₀) (fun h => hi (congrArg Prod.fst h))
-        · intro h; exact absurd (Finset.mem_univ i₀) h
-      have hs1 : ∑ i : Fin m, P.z (i, j₁) = 0 :=
-        Finset.sum_eq_zero fun i _ => hother (i, j₁) (fun h => hj₁ (congrArg Prod.snd h))
-      have heq : ∑ i : Fin m, P.z (i, j₀) = ∑ i : Fin m, P.z (i, j₁) :=
-        (hPz j₀).trans (hPz j₁).symm
-      rw [hs0, hs1] at heq
-      exact hij heq
+    have : Nontrivial (Fin m) := Fin.nontrivial_iff_two_le.2 hm
+    have : Nontrivial (Fin n) := Fin.nontrivial_iff_two_le.2 hn
+    have hone : ∀ p ∈ P.support, ∀ q ∈ P.support, p = q := Finset.card_le_one.1 hle1
+    have hPx0 : P.x = 0 := funext fun p => eq_zero_of_row_sums_eq (w := fun i j => P.x (i, j))
+      (fun i j i' j' h h' => Prod.ext_iff.1 (hone (i, j) (GenPauli.mem_support.2 (Or.inl h))
+        (i', j') (GenPauli.mem_support.2 (Or.inl h'))))
+      (fun i i' => (hPx i).trans (hPx i').symm) p.1 p.2
+    have hPz0 : P.z = 0 := funext fun p => eq_zero_of_row_sums_eq (w := fun j i => P.z (i, j))
+      (fun j i j' i' h h' => (Prod.ext_iff.1 (hone (i, j) (GenPauli.mem_support.2 (Or.inr h))
+        (i', j') (GenPauli.mem_support.2 (Or.inr h')))).symm)
+      (fun j j' => (hPz j).trans (hPz j').symm) p.2 p.1
     have h0 : P.toSymp = 0 := Symp.ext_xz hPx0 hPz0
     rw [h0]
     exact zero_mem _
