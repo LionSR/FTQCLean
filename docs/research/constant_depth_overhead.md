@@ -57,8 +57,11 @@ fixed distribution `P_n` to TV error `ε`. If one proves that no polynomial-size
 depth `≤ 1` (plus post-processing) achieves `X_n`, then `P_n` has no classical polynomial-time
 sampler. The same holds for any fixed depth bound `D₀ ≥ 1`.
 
-*Proof.* A depth-1 noisy circuit can measure fresh qubits after `H` to produce random bits (biased
-by noise, but extractable). Together with the post-processing it is a randomized classical
+*Proof.* A depth-1 noisy circuit can measure fresh qubits after `H` to produce random bits. With AB's
+arbitrary operations at independent faulty locations, each measured `H|0⟩` bit is uniform with
+probability `≥ 1 − η` and arbitrary otherwise. So its bias is at most `η`, independently across
+locations, and the XOR of `k` such bits has bias at most `η^k`. Near-uniform bits are therefore
+extractable; von Neumann's extractor would not do, since it needs identical distributions. Together with the post-processing it is a randomized classical
 algorithm, and every randomized classical sampler arises this way. So the lower bound for the
 circuit gives a lower bound for every classical sampler. ∎
 
@@ -89,9 +92,9 @@ The library's parity theorem avoids the barrier because the input is read throug
 - The final measurement locations are noisy: each outcome is flipped with probability `q ≥ p/2`,
   independently.
 
-**Theorem 4.1** (new; conditional on the concentration inequality (★) below). There is a constant
-`c > 0` such that every circuit in `AB_r` that simulates `BELL` to error `ε`, with block size
-`r ≤ log^{2−δ}(1/ε)`, has depth `D' ≥ (cδ)·log₂ log(1/ε) − O(1)`. In particular `D*/D` is unbounded
+**Theorem 4.1** (new; unconditional after the referee's fixes,
+`docs/research/referee_constant_depth.md`). Every circuit in `AB_r` that simulates `BELL` to error `ε`,
+with block size `r ≤ log^{2−δ}(1/ε)`, has depth `D' ≥ (δ/3)·log₂ log(1/ε) − O(1)`. In particular `D*/D` is unbounded
 as `ε → 0`: constant overhead fails in reading (b).
 
 *Proof.*
@@ -102,22 +105,31 @@ as `ε → 0`: constant overhead fails in reading (b).
    - With `A_1 = {Tg_1 ≥ 1 − √ε}` and `A_0 = {Tg_1 ≤ √ε}` we get `Pr[X_1 ∉ A_0 ∪ A_1] ≤ √ε`.
    - Fairness of `b` gives `Pr[X_1 ∈ A_0], Pr[X_1 ∈ A_1] ≥ 1/2 − O(√ε)`.
 2. **Separation.** For `x ∈ A_1` and `y ∈ A_0`, the laws of `x⊕E` and `y⊕E` have TV distance at
-   least `1 − 2√ε`. If `x` and `y` differ in `m` coordinates, this TV distance is at most
-   `1 − (1 − 2√(q(1−q)))^{…}` and, more simply, at most `1 − (2√(q(1−q)))^m / 2` by the Hellinger
-   bound. Hence `m ≥ m_ε := c_q log(1/ε)`.
-3. **Concentration (★).** Let `f(x) = d_H(x, A_0)`, which is 1-Lipschitz. Then `f(X_1) = 0` with
-   probability `≥ 1/2 − O(√ε)`, and `f(X_1) ≥ m_ε` with probability `≥ 1/2 − O(√ε)`. A
-   sub-Gaussian concentration `Pr[|f − med f| ≥ t] ≤ 2 exp(−t²/σ²)` therefore forces
-   `m_ε ≤ C σ`.
-4. **(★), imported.** For the outcome distribution of `r` qubits of a state produced by a depth-`D'`
-   circuit of 2-qubit gates from a product state, with independent random faults, every
-   1-Lipschitz `f` satisfies (★) with `σ² ≤ C' r·8^{D'}`.
-   - **Fault randomness:** McDiarmid. A fault affects at most `2^{D'}` outputs, and at most
-     `r·2^{D'}` faults lie in the light cone of `B_1`.
-   - **Measurement randomness, for fixed faults:** the shallow-circuit concentration of De Palma,
-     Marvian, Rouzé and Stilck França (PRX Quantum 4, 010309 (2023), arXiv:2204.03455), whose
-     constant grows like `2^{O(D')}`. **To verify:** the exact constant and its applicability to
-     a subset of output qubits.
+   least `1 − 2√ε`. If `x` and `y` differ in `m` coordinates, the two laws are `Bern(q)^m` against
+   `Bern(1−q)^m` on those coordinates. Le Cam's inequality `1 − TV ≥ ½ BC²`, with Bhattacharyya
+   coefficient `BC = (2√(q(1−q)))^m`, gives `1 − TV ≥ ½ (4q(1−q))^m`. Hence
+   `m ≥ m_ε := log(1/(4√ε)) / log(1/(4q(1−q))) = c_q log(1/ε)`.
+3. **Two-set bound.** `A_0` and `A_1` each have measure `≥ 1/2 − O(√ε)` under the law of
+   `X_1`, and Hamming distance `≥ m_ε`. De Palma–Marvian–Rouzé–Stilck França (DMRS,
+   arXiv:2204.03455) give, from a (2,∞)-Poincaré inequality with constant `C`, Thm III.1(2),
+   eq. (12):
+   `d_H(A, B) ≤ √(C|V|)·(μ(A)^{−1/2} + μ(B)^{−1/2})`.
+   So `m_ε ≤ 2√2 (1 + o(1))·√(C|V|)`. No sub-Gaussian bound is needed. DMRS prove sub-Gaussian
+   concentration only near the fixed point of noisy circuits (§IV), not for the noiseless or
+   fixed-fault circuits used here.
+4. **The Poincaré constant.** Restrict to the past light cone of `B_1`: at most `|V| ≤ r·2^{D'}`
+   qubits, fresh ones included, in a product initial state, with depth `≤ D'`. The marginal on
+   `B_1` is unchanged, and the lifted sets differ only on `B_1`.
+   - **For a fixed fault realization** (each depolarizing fault is a uniformly random Pauli or
+     the identity), the circuit is unitary. DMRS Prop. III.2 gives a (2,∞)-Poincaré inequality
+     with `C ≤ 4 I²`, where the largest light cone is `I ≤ 2^{D'}`. So `C|V| ≤ 4r·8^{D'}`.
+   - **For the mixture over faults:** `Var(f) = E_F Var(f|F) + Var_F(E[f|F])`. The first term is
+     at most `C|V|`. For the second, Efron–Stein over the at most `r·2^{D'+1}` independent fault
+     locations in the light cone. Changing one fault moves `E[f|F]` by at most its forward light
+     cone, `2^{D'}`, by a coupling that agrees outside that cone. So the mixture satisfies a
+     (2,∞)-Poincaré inequality with constant `O(r·8^{D'})`.
+   - DMRS's derivation of eq. (12) from Poincaré is classical (transport–variance duality), so
+     it applies to the mixture.
 5. **Conclusion.** `c_q log(1/ε) ≤ C√r·2^{1.5D'}`. With `r ≤ log^{2−δ}(1/ε)` this gives
    `2^{1.5D'} ≥ c log^{δ/2}(1/ε)`, which is the claim. ∎
 
@@ -126,6 +138,10 @@ as `ε → 0`: constant overhead fails in reading (b).
   `Ω(log log(1/ε))`, against ACLNP's additive `O(log(WD/ε))` and AB08's multiplicative
   `polylog(v/ε)`. It settles reading (b) of Conjecture AB in `AB_r` with small blocks, by an
   argument close to the classical one.
+- **Which schemes it covers.** It covers schemes with blocks of `r = Θ(log(1/ε))`, such as
+  ACLNP's `n_L = Θ(log(WD/ε))`. It does **not** cover AB08's own construction: its
+  recursive-majority blocks at level `k` have `n_c^k` qubits with `2^k ≈ log(1/ε)`, i.e.
+  `(log 1/ε)^{log₂ n_c} ≈ (log 1/ε)^{2.8}` for the 7-qubit code, above `log^{2−δ}(1/ε)`.
 - **It does not separate quantum from classical.** A classical noisy circuit with block decoding
   needs the same fan-out of `Θ(log 1/ε)` copies. ABO's "as in the classical case" refers to
   constant `ε` (reading (a)), where von Neumann and Pippenger give constant overhead classically.
@@ -133,15 +149,19 @@ as `ε → 0`: constant overhead fails in reading (b).
   barrier of §3 says that a no-input witness for it needs restricted post-processing, a
   quantum-output task, or an assumption.
 - **The block-size restriction is necessary for this argument.** With huge blocks
-  (`r ≫ log²(1/ε)`), majority-like decoders over many weakly correlated bits evade the
-  concentration step. I do not know whether depth `O(1)` then suffices for `BELL` at error `ε`.
+  (`r ≫ log²(1/ε)`), majority-like decoders over many weakly correlated bits evade the two-set
+  step. I do not know whether depth `O(1)` then suffices for `BELL` at error `ε`.
+  - The referee suggests a route: Witsenhausen's maximal-correlation bound for non-interactive
+    correlation distillation would keep the agreement of balanced decoders away from 1, for any
+    `r`, if the source were a product seen through flips.
+  - This is not worked out.
 
 ## 5. Status and Lean estimate
 
 | Item | Status | Lean estimate |
 |---|---|---|
 | Prop. 3.1 (barrier) | proved, elementary | not worth formalizing |
-| Thm 4.1 (`Ω(log log 1/ε)` with block decoding, `r ≤ log^{2−δ}(1/ε)`) | new; proof above; one imported step (★) to verify | 1500–3000 lines (McDiarmid for faults, the light-cone influence count; quantum concentration (★) is the hard part) |
-| Thm 4.1 with *classical* (stochastic) circuits only | same proof with McDiarmid alone, no (★) | 600–1000 lines |
+| Thm 4.1 (`Ω(log log 1/ε)` with block decoding, `r ≤ log^{2−δ}(1/ε)`) | new; proof above, refereed (fixes applied), unconditional | 1500–3000 lines (Efron–Stein for faults, the light-cone count; DMRS's Poincaré inequality is the hard part) |
+| Thm 4.1 with *classical* (stochastic) circuits only | same proof with Efron–Stein alone | 600–1000 lines |
 | Reading (a), fixed `ε`, in AB08's model | open; ACLNP's `polyloglog` is the best upper bound | — |
 | Refutation in the instantaneous-classical model | in the literature (Bombín; Zhou et al.), with decoder time ignored | — |
