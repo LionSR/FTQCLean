@@ -199,3 +199,43 @@ The level accounting pays per wrong step: each wrong step costs a delay of 1.
    recursion per chain.
 3. *Extracting the recursion.* Deriving the per-link recursion from `Leak.leak_identity` on
    consecutive links.
+
+## The accounting, and the fallback statement
+
+These are the conclusions agreed with cubic-barrier.
+
+**Cost of a wrong step.** A wrong step (an end moving away instead of approaching) costs `O(1)`:
+the gap closes by 2 sites less, a delay of one step. The quantity to bound is the number `W` of
+wrong steps per merge at level `k`. At fixed `v` the budget is one of:
+- `O(1)` leaked seeds per end, so `W = O(k)` per level and `O(l²)` in total;
+- `W ≤ C D / v` with `C` independent of `k`.
+
+**What the leak arithmetic gives.** This is on paper; the pieces marked are in Lean.
+- *Seeds.* Seeds are recessions in the transient before the turn. While the reader approaches and
+  the emitter's past recession had unit speed, the leak equation becomes
+  `e (v + 1) = w (v + 1) + C - 2 r_X(w)`, where `r_X` counts the reader's wrong steps. So seeds
+  leak in lockstep runs, and each leaked seed causes a wrong step that breaks the congruence. The
+  congruence returns only after about `(v + 1) / 2` more wrong steps. Hence
+  `S ≤ 1 + W / ((v + 1) / 2)` per end.
+- *Chains.* `W ≤ S m` with `m ≤ 1 + log_{(v+1)/2} (D / v)` (`LakeFin.Leak.chain_length_le`).
+- *Together.* The bound closes only if `m < (v + 1) / 2` up to constants, that is
+  `v ≳ log (6^k) / log v`.
+
+**Fallback statement**, if the asymmetric route below fails. The finite-`v` collapse, and with it
+the lower bound on the decoding time, would hold for speeds `v ≥ c · l / log l` that grow slowly
+with the level `l ≈ log_6 log N`, i.e. `v` of order `log log N / log log log N`. That is weaker
+than the target and does **not** refute Conjecture 1 at any fixed finite `v`. It is not proved:
+the per-link recursion and the seed count above are not yet formalised.
+
+**Values do not stop chains.** A leaked value is `D` plus the emitter's far reading, so it climbs
+by about `D` per link. That is more than the spacing `N` of the ghost ladder (`D ≈ 1.5 N`).
+
+**A worry at `v = 11`.** There `(v + 1) / 2 = 6 = n`, so the pattern's natural distances are the
+`u₁` that allow long chains. cubic-barrier's numerics show no landed leak at `v = 11` (`l = 5, 6`),
+but this is not proved.
+
+**Next (approved).** An asymmetric pattern in which the facing ends never recede before the turn.
+Then `LakeFin.Turn.approach` applies from the merge on, with no leaks at all. The numerics come
+first:
+- the slow growth at `v = ∞`;
+- that no end recedes before the turn at `v = 3, 6, 11` for `l = 4..7`.
