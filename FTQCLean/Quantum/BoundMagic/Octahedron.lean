@@ -20,8 +20,10 @@ the vertices.
 ## Main statements
 
 * `BoundMagic.isPPTPauli_dephasingAlong`: dephasing along a single-qubit Pauli is PPT.
-* `BoundMagic.mem_boundSet_unit_iff`: a Hermitian single-qubit operator of trace one lies in
-  `B_1` iff `|r_X| + |r_Y| + |r_Z| ≤ 1`.
+* `BoundMagic.mem_boundSet_of_blochSum_le`: the octahedron is contained in `B_1`.
+* `BoundMagic.mem_boundSet_unit_iff`: `B_1` is the octahedron: a single-qubit operator lies in
+  `B_1` iff it is Hermitian of trace one with `|r_X| + |r_Y| + |r_Z| ≤ 1`.
+* `BoundMagic.isState_of_mem_boundSet`: elements of `B_n` are states.
 -/
 
 open Matrix
@@ -124,5 +126,110 @@ theorem vertex_mem_boundSet {a : Symp Unit F2} (ha : a ≠ 0) {s : ℝ} (hs : s 
     · simp
   exact subset_boundSet ⟨dephasingAlong a, vertex a s, isPPTPauli_dephasingAlong ha,
     ⟨hpsd, htr⟩, hfix.symm⟩
+
+theorem lab_zero : lab 0 0 = 0 := by
+  funext x; cases x <;> rfl
+
+theorem lab_ne_zero_X : lab 1 0 ≠ 0 := fun h => by
+  have := congrFun h (Sum.inl ()); exact absurd this (by decide)
+
+theorem lab_ne_zero_Y : lab 1 1 ≠ 0 := fun h => by
+  have := congrFun h (Sum.inl ()); exact absurd this (by decide)
+
+theorem lab_ne_zero_Z : lab 0 1 ≠ 0 := fun h => by
+  have := congrFun h (Sum.inr ()); exact absurd this (by decide)
+
+/-- `|r| (1 + sgn(r) σ_a)/2 = |r|/2 + (r/2) σ_a`. -/
+theorem abs_smul_vertex (a : Symp Unit F2) (r : ℝ) :
+    ((|r| : ℝ) : ℂ) • vertex a (if 0 ≤ r then 1 else -1) =
+      ((|r| / 2 : ℝ) : ℂ) • 1 + ((r / 2 : ℝ) : ℂ) • pauli a := by
+  by_cases h : 0 ≤ r
+  · rw [ite_pos' h, abs_of_nonneg h, vertex]
+    push_cast; module
+  · rw [ite_neg' h, abs_of_neg (lt_of_not_ge h), vertex]
+    push_cast; module
+
+/-- The Pauli expansion of a Hermitian single-qubit operator of trace one:
+`ρ = (1 + r_X σ_X + r_Y σ_Y + r_Z σ_Z)/2`. -/
+theorem eq_bloch_expansion {ρ : Op Unit} (hρ : ρ.IsHermitian) (htr : ρ.trace = 1) :
+    ρ = (2⁻¹ : ℂ) • 1 + ((blochCoord (lab 0 1) ρ / 2 : ℝ) : ℂ) • pauli (lab 0 1) +
+      (((blochCoord (lab 1 0) ρ / 2 : ℝ) : ℂ) • pauli (lab 1 0) +
+        ((blochCoord (lab 1 1) ρ / 2 : ℝ) : ℂ) • pauli (lab 1 1)) := by
+  have hreal : ∀ a, (pauli a * ρ).trace = (blochCoord a ρ : ℂ) := fun a => by
+    have h : star ((pauli a * ρ).trace) = (pauli a * ρ).trace := by
+      rw [← trace_conjTranspose, conjTranspose_mul, hρ.eq, conjTranspose_pauli,
+        Matrix.trace_mul_comm]
+    exact (Complex.conj_eq_iff_re.1 h).symm
+  conv_lhs => rw [Pauli.eq_sum_trace_smul_toMatrix_herm ρ]
+  change ∑ v : Symp Unit F2, (((2 : ℂ) ^ Fintype.card Unit)⁻¹ * (pauli v * ρ).trace) • pauli v = _
+  rw [sum_symp_unit, lab_zero, pauli_zero, Matrix.one_mul, htr, hreal, hreal, hreal]
+  simp only [Fintype.card_unit, pow_one]
+  push_cast
+  module
+
+/-- **Theorem 1 (vi)** of arXiv:2611.34872, `STAB_1 ⊆ B_1` in octahedron form: every Hermitian
+single-qubit operator of trace one with `|r_X| + |r_Y| + |r_Z| ≤ 1` lies in `B_1`. -/
+theorem mem_boundSet_of_blochSum_le {ρ : Op Unit} (hρ : ρ.IsHermitian) (htr : ρ.trace = 1)
+    (hb : blochSum ρ ≤ 1) : ρ ∈ boundSet Unit := by
+  set rX := blochCoord (lab 1 0) ρ
+  set rY := blochCoord (lab 1 1) ρ
+  set rZ := blochCoord (lab 0 1) ρ
+  have hS : 0 ≤ (1 - (|rX| + |rY| + |rZ|)) / 2 := by unfold blochSum at hb; linarith
+  have hsgn : ∀ r : ℝ, (if 0 ≤ r then (1 : ℝ) else -1) * (if 0 ≤ r then 1 else -1) = 1 :=
+    fun r => by split_ifs <;> norm_num
+  have hin : ∀ {X : Op Unit}, X ∈ boundSet Unit → IsInCone (boundSet Unit) X :=
+    fun hX => ⟨1, zero_le_one, _, hX, by simp⟩
+  have cX := (hin (vertex_mem_boundSet lab_ne_zero_X (hsgn rX))).smul (abs_nonneg rX)
+  have cY := (hin (vertex_mem_boundSet lab_ne_zero_Y (hsgn rY))).smul (abs_nonneg rY)
+  have cZ := (hin (vertex_mem_boundSet lab_ne_zero_Z (hsgn rZ))).smul (abs_nonneg rZ)
+  have cP := (hin (vertex_mem_boundSet lab_ne_zero_Z (by norm_num : (1 : ℝ) * 1 = 1))).smul hS
+  have cM := (hin (vertex_mem_boundSet lab_ne_zero_Z (by norm_num : (-1 : ℝ) * -1 = 1))).smul hS
+  have hsum := (((cX.add convex_boundSet cY).add convex_boundSet cZ).add convex_boundSet
+    cP).add convex_boundSet cM
+  rw [abs_smul_vertex, abs_smul_vertex, abs_smul_vertex] at hsum
+  have e : ((|rX| / 2 : ℝ) : ℂ) • (1 : Op Unit) + ((rX / 2 : ℝ) : ℂ) • pauli (lab 1 0) +
+      (((|rY| / 2 : ℝ) : ℂ) • 1 + ((rY / 2 : ℝ) : ℂ) • pauli (lab 1 1)) +
+      (((|rZ| / 2 : ℝ) : ℂ) • 1 + ((rZ / 2 : ℝ) : ℂ) • pauli (lab 0 1)) +
+      (((1 - (|rX| + |rY| + |rZ|)) / 2 : ℝ) : ℂ) • vertex (lab 0 1) 1 +
+      (((1 - (|rX| + |rY| + |rZ|)) / 2 : ℝ) : ℂ) • vertex (lab 0 1) (-1) = ρ := by
+    conv_rhs => rw [eq_bloch_expansion hρ htr]
+    simp only [vertex]
+    push_cast
+    module
+  rw [e] at hsum
+  obtain ⟨c, _, σ, hσ, he⟩ := hsum
+  have hc : (c : ℂ) = 1 := by
+    have := congrArg Matrix.trace he
+    rwa [htr, trace_smul, trace_of_mem_boundSet hσ, smul_eq_mul, mul_one, eq_comm] at this
+  rw [he, hc, one_smul]
+  exact hσ
+
+/-- Every element of `B_n` is a state. -/
+theorem isState_of_mem_boundSet {ι : Type*} [Fintype ι] [DecidableEq ι] {ρ : Op ι}
+    (hρ : ρ ∈ boundSet ι) : IsState ρ := by
+  have hc : Convex ℝ {X : Op ι | IsState X} := by
+    intro X hX Y hY a b ha hb hab
+    refine ⟨?_, ?_⟩
+    · rw [← Complex.coe_smul, ← Complex.coe_smul]
+      exact (hX.1.smul (by exact_mod_cast ha)).add (hY.1.smul (by exact_mod_cast hb))
+    · rw [trace_add, trace_smul, trace_smul, hX.2, hY.2, Complex.real_smul, Complex.real_smul,
+        mul_one, mul_one, ← Complex.ofReal_add, hab, Complex.ofReal_one]
+  refine convexHull_min ?_ hc hρ
+  rintro _ ⟨p, ω, hp, hω, rfl⟩
+  refine ⟨?_, ?_⟩
+  · refine Matrix.posSemidef_sum _ fun v _ => ?_
+    have := hω.1.mul_mul_conjTranspose_same (pauli v)
+    rw [conjTranspose_pauli] at this
+    exact this.smul (by exact_mod_cast hp.nonneg v)
+  · rw [trace_pauliChannel, hp.sum_eq_one, hω.2]; simp
+
+/-- **Theorem 1 (vi)** of arXiv:2611.34872, `B_1 = STAB_1`, with `STAB_1` in its octahedron
+form: a single-qubit operator lies in `B_1` iff it is Hermitian of trace one with
+`|r_X| + |r_Y| + |r_Z| ≤ 1`. -/
+theorem mem_boundSet_unit_iff {ρ : Op Unit} :
+    ρ ∈ boundSet Unit ↔ ρ.IsHermitian ∧ ρ.trace = 1 ∧ blochSum ρ ≤ 1 :=
+  ⟨fun h => ⟨(isState_of_mem_boundSet h).1.1, trace_of_mem_boundSet h,
+    blochSum_le_one_of_mem_boundSet h⟩,
+    fun ⟨h1, h2, h3⟩ => mem_boundSet_of_blochSum_le h1 h2 h3⟩
 
 end BoundMagic

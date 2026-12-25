@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Quantum.BoundMagic.Example
-import FTQCLean.Quantum.BoundMagic.Qubit
+import FTQCLean.Quantum.BoundMagic.Octahedron
 
 /-!
 # Bound magic exists on every odd number `n ≥ 3` of qubits
@@ -30,9 +30,10 @@ cover classical randomness, adaptivity and discarding, since `Tr_κ X = ∑_s �
   reduction is not formalized; the theorem below is the single-qubit statement.
 * `Reach` lets measurements act only on the right summand `μ` of a register `κ ⊕ μ`; relabelling
   of qubits other than through Clifford unitaries on a fixed register is not included.
-* The octahedron `blochSum ρ ≤ 1` is the stabilizer polytope `STAB_1`; the inclusion
-  `STAB_1 ⊆ B_1` is `stabSet_subset_boundSet`, the converse inclusion of the octahedron in
-  `stabSet Unit` is not formalized.
+* `B_1` is proved equal to the octahedron `blochSum ρ ≤ 1` (`mem_boundSet_unit_iff`), and
+  `STAB_1 ⊆ B_1` (`stabSet_subset_boundSet`); that the octahedron is contained in the convex
+  hull of the Clifford orbit of `|0⟩` (`stabSet Unit`) is the standard description of
+  `STAB_1` and is not formalized here.
 
 ## Main statements
 

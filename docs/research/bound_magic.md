@@ -17,8 +17,8 @@ Modules in `FTQCLean/Quantum/BoundMagic/`:
 | Thm 1 (iii) appending `|0⟩` | `tensorOp_zeroState_mem_boundSet` | `Tensor.lean` |
 | Thm 1 (iv) discarding qubits | `partialTrace_mem_boundSet` | `Register.lean` |
 | Thm 1 (v) measurement (computational basis) | `isInCone_measure`, `isInCone_project` | `Register.lean` |
-| Prop 1, "only if" direction | `IsPPTPauli.theta_mul_sum_nonneg` | `Qubit.lean` |
-| Thm 1 (vi) `B_1 ⊆ STAB_1` (octahedron form) | `blochSum_le_one_of_mem_boundSet` | `Qubit.lean` |
+| Prop 1 (PPT criterion), both directions | `isPPTPauli_iff`, `transpose_pauliChannel_eq` | `Criterion.lean` |
+| Thm 1 (vi) `B_1 =` octahedron | `mem_boundSet_unit_iff` | `Octahedron.lean` |
 | flag channel is PPT | `isPPTPauli_flagRates` (every `n ≥ 2`) | `Flag.lean` |
 | `ρ_B ∈ B_n`, `ρ_B ∉ STAB_n` | `rhoB_mem_boundSet`, `rhoB_not_mem_stabSet` (odd `n ≥ 3`) | `Example.lean` |
 | Corollary (bound magic) | `bound_magic`, `Reach.isInCone` | `Main.lean` |
@@ -28,8 +28,9 @@ only for one qubit. Item (v) is proved for computational-basis measurement, whic
 closure covers KEK's definition of stabilizer operations; the reduction of an arbitrary Pauli
 measurement to a `Z` measurement by a Clifford is not formalized.
 
-Not formalized: the octahedron `⊆ STAB_1` (so `B_1 = STAB_1` is proved only as
-`B_1 ⊆ octahedron` and `STAB_1 ⊆ B_1`); `B_2 = STAB_2` (KEK verified it numerically only);
+Not formalized: that the octahedron is the convex hull of the Clifford orbit of `|0⟩` (the
+standard description of `STAB_1`; `B_1 =` octahedron and `STAB_1 ⊆ B_1` are proved);
+`B_2 = STAB_2` (KEK verified it numerically only);
 Reichardt's reduction of `n`-qubit pure magic to one qubit, which KEK use to pass from a
 single-qubit target to any pure target; relabelling of qubits in `Reach` other than by Cliffords.
 
