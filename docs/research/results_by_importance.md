@@ -713,7 +713,9 @@ and none of this has been refereed.
    span the logical group at `L = 8` and all but one dimension at `L = 16`; this suggests
    `ε = Θ(log L)`, which would give Temme an explicit mixing time `L^{O(β)}`. Not proved: that the
    `T_c` are not stabilizers, generation of the logical group, the decomposition for all
-   syndromes, any upper bound on `ε`.
+   syndromes, any upper bound on `ε`. The certificate classes are incomplete (a cut planar
+   operator lies outside their span, though a direct walk is cheap), so no uniform proof method
+   is known; the line is stopped there.
 
 18. **Minor.** `ArbitraryGates.forgetsInput_two` (two-qubit gates, critical noise at most
     `0.3925`); `two_mul_sq_div_le_of_noise_step` (the χ² method cannot go below about `0.3596`;
