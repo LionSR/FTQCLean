@@ -869,6 +869,17 @@ and none of this has been refereed.
    the [[4,2,2]] and Steane codes. The hypothesis is shown satisfiable only for `d = 1`. In the
    no-threshold example, code checks are not modelled (the ideal circuit is the identity); locality is described in the
    docstring, not checked.
+   `RepeatUntilSuccess.factory_norm`, `cultivation_factory` (FT/Postselection/RepeatUntilSuccess):
+   repeating a bounded postselected unit until it succeeds removes the division by the acceptance
+   amplitude. If one attempt's rejected branch has norm at most `r < 1` and its accepted branch is
+   within `β` of a target (after a decoder, for instance), the whole factory, records kept, is within
+   `β/(1−r) + r^N` of the target in operator norm, for every bath state. Instance: the coherent
+   cultivation check stage repeated until success, with `β = C(L,t+1)(2eq)^{t+1}`; the rejected
+   branch is a hypothesis (from the acceptance bound, `r ≈ √(2((1+q)^L − 1))`). This is the piece
+   of AGP's own architecture (only bounded preparations postselected) under coherent noise with a
+   bath that unbounded postselection lacks; a threshold for that architecture still needs a
+   coherent version of AGP's level reduction for the teleported gates (their Lemma 6, §9), which is
+   open (`docs/research/coherent_postselection.md`, (F)).
 
 17k. **A rigorous explicit threshold for coherent non-Markovian leakage (Aliferis–Terhal,
    quant-ph/0511065).** `QCoh.exists_level_wrongProbQ_leaky` (FT/Tower/CoherentLeakage): if every
