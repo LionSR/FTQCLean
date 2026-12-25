@@ -374,6 +374,12 @@ theorem openRepCheck_zero_right (m : ℕ) (i : Fin (m + 1)) :
   apply propext
   omega
 
+private theorem hammingNorm_col_openRepCheck_zero (m : ℕ) :
+    hammingNorm ((openRepCheck (m + 1)).col 0) ≤ 1 :=
+  hammingNorm_le_card_of_forall_notMem (S := {0}) fun i hi => by
+    rw [Matrix.col_apply, openRepCheck_zero_right,
+      ite_eq_right fun h : i.val = 0 => hi (mem_singleton.2 (Fin.ext h))]
+
 /-- **A planar patch has classical distance at most `3`** in its cycle code: the incomplete face
 at a rough boundary has three edges. The value `4` printed in §17.3.2 holds only away from the
 boundaries. -/
@@ -391,26 +397,10 @@ theorem minDist_cycleCode_le_three (m : ℕ) :
     have := congrFun h (.inl (0, 0))
     simp [w, H, openRepCheck_zero_left] at this
   have hw : hammingNorm w ≤ 3 := by
-    have hsub : univ.filter (w · ≠ 0) ⊆ {.inl (0, 0), .inl (0, 1), .inr (0, 0)} := by
-      intro q hq
-      obtain ⟨-, hq⟩ := mem_filter.mp hq
-      simp only [mem_insert, mem_singleton]
-      rcases q with ⟨a, b⟩ | ⟨a, b⟩
-      · simp only [w, hgpHZ_apply_inl, H, openRepCheck_zero_left] at hq
-        split_ifs at hq with h1 h2
-        · subst h1
-          rcases h2 with h2 | h2
-          · left; congr; exact Fin.ext h2
-          · right; left; congr; exact Fin.ext h2
-        · exact absurd rfl hq
-        · exact absurd rfl hq
-      · simp only [w, hgpHZ_apply_inr, H, openRepCheck_zero_right] at hq
-        split_ifs at hq with h1 h2
-        · subst h1
-          right; right; congr; exact Fin.ext h2
-        · exact absurd rfl hq
-        · exact absurd rfl hq
-    exact (card_le_card hsub).trans card_le_three
+    have h := hammingNorm_row_hgpHZ H H 0 0
+    have h₁ : hammingNorm (H.row 0) ≤ 2 := rowWeightLe_openRepCheck (m + 1) 0
+    have h₂ : hammingNorm (H.col 0) ≤ 1 := hammingNorm_col_openRepCheck_zero m
+    exact h.trans_le (by omega)
   exact (LinearCode.minDist_le_hammingNorm _ hmem hne).trans (by exact_mod_cast hw)
 
 /-- **The cocycle code of a planar patch has distance at most `3`**: the vertex check at a
@@ -429,26 +419,10 @@ theorem minDist_cocycleCode_le_three (m : ℕ) :
     have := congrFun h (.inl (0, 0))
     simp [w, H, openRepCheck_zero_right] at this
   have hw : hammingNorm w ≤ 3 := by
-    have hsub : univ.filter (w · ≠ 0) ⊆ {.inl (0, 0), .inl (1, 0), .inr (0, 0)} := by
-      intro q hq
-      obtain ⟨-, hq⟩ := mem_filter.mp hq
-      simp only [mem_insert, mem_singleton]
-      rcases q with ⟨a, b⟩ | ⟨a, b⟩
-      · simp only [w, hgpHX_apply_inl, H, openRepCheck_zero_left] at hq
-        split_ifs at hq with h1 h2
-        · subst h1
-          rcases h2 with h2 | h2
-          · left; congr; exact Fin.ext h2
-          · right; left; congr; exact Fin.ext h2
-        · exact absurd rfl hq
-        · exact absurd rfl hq
-      · simp only [w, hgpHX_apply_inr, H, openRepCheck_zero_right] at hq
-        split_ifs at hq with h1 h2
-        · subst h1
-          right; right; congr; exact Fin.ext h2
-        · exact absurd rfl hq
-        · exact absurd rfl hq
-    exact (card_le_card hsub).trans card_le_three
+    have h := hammingNorm_row_hgpHX H H 0 0
+    have h₁ : hammingNorm (H.row 0) ≤ 2 := rowWeightLe_openRepCheck (m + 1) 0
+    have h₂ : hammingNorm (H.col 0) ≤ 1 := hammingNorm_col_openRepCheck_zero m
+    exact h.trans_le (by omega)
   exact (LinearCode.minDist_le_hammingNorm _ hmem hne).trans (by exact_mod_cast hw)
 
 end Planar
