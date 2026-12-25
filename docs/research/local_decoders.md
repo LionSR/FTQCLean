@@ -1212,8 +1212,8 @@ Citation indexes could not be reached.
 
 ## Statement 31 (fixed bad data qubits: a multiscale proof outline)
 
-**Status: a detailed outline of a proof on paper, not a checked proof.** The points that still need to be written
-out are listed at the end. Nothing is in Lean. It replaces the attempt at the end of Statement 30.
+**Status: a detailed outline of a proof on paper, not a checked proof.** What is missing is listed
+below under "What is still missing". Nothing is in Lean. It replaces the attempt at the end of Statement 30.
 
 *Model.* The toric code on the `L × L` torus for `T` rounds, one type of errors. Every edge is bad with probability `r`,
 independently, for all time. Bad edges have any errors in any round, chosen without knowledge of the
@@ -1260,10 +1260,10 @@ excursion is present at almost all times. Let `K` be the pair `K₁, K₂`.
 
 1. Run the decoder of the stage `j-1` in two disjoint boxes around `K₁` and `K₂`, with free boundary. They
    give estimators `Y¹_s`, `Y²_s` relative to the local estimates `E^i`.
-2. The decoder knows `E_j` and `E^i`, so it knows the difference `W^i = E_j + E^i`. If no chain connects `K_i` to the boundary of its
-   box, the parity relative to `E_j` is the sum of the parity relative to `E^i` and a parity that is read off
-   from `W^i`. So `Y_s = Y¹_s + Y²_s +` (known) is an estimator for `K`.
-3. This fails only if there is a long chain, with probability at most `η_j ≤ w_j λ_j^C exp(-c m_{j-1} λ_{j-1})`. For this the
+2. The decoder knows `E_j` and `E^i`, so it knows the difference `W^i = E_j + E^i`. If `W^i` is zero near `K_i` at the times
+   near `s`, the excursions of `E + E_j` and of `E + E^i` at `K_i` at the time `s` are the same, and
+   `Y_s = Y¹_s + Y²_s +` (known) is an estimator for `K`. Otherwise `Y_s` is not used (see "Stability" below).
+3. The probability that `Y_s` is not used is at most `η_j ≤ w_j λ_j^C exp(-c m_{j-1} λ_{j-1})`. For this the
    side of the boxes is a fixed fraction of the distance of `K₁` and `K₂`, which is at least of order `λ_{j-1}`.
 4. The errors of `Y¹` and `Y²` depend on disjoint sets of the noise, so they are independent and the biases
    multiply: `β_j ≥ β_{j-1}² - 2η_j`.
@@ -1275,17 +1275,68 @@ does not have to survive a large number of errors from small scales.
 **End.** At the last stage there are no free columns, so `Z_J` consists of cycles. A noncontractible cycle has length at least `L`
 and probability at most `T L² exp(-m_J L)`, with `m_J ≥ (log L)^(-C)`, since `J` is of order `log log L`.
 
-**What must still be checked.**
+**Stability (the critical point of B_j).** The first version of this outline compared arbitrary decoders in the box and
+outside, and excluded chains of the *union* of `E + E_j` and `E + E^i` from `K_i` to the boundary of the box. *This is
+false as a rare event.* Let `K'` be a small cluster in the box, of level `k < j-1`. It has excursions all the time, so the
+union contains long pieces of the column of `K'`. A chain from `K_i` to `K'`, which has a cost of only about
+`m_k λ_{k+1}`, is then connected to the top of the box. For small `k` this is not rare in a window of length `w_j`.
 
-1. The bound C_j for hops together with the majorities through all stages, with the entropy of the coarse paths,
-   and the same for the decoders in boxes with free boundary.
-2. Step 2 of B_j: the parity from `W^i` is well defined only if no chain of the *union* of `Z_j`, `E + E^i` connects `K_i` to the
-   boundary. The chains of the two sets can be mixed, and the bound for mixed chains is only sketched.
-3. Clusters of more than two parts. The probabilities are small enough to move them to a higher level, but
-   the decomposition is not written out.
-4. Distances between the pieces of a cluster can be of the order of the previous scale. The boxes in B_j must fit there.
-5. The adversary in the bad edges: it may know the errors on good edges. Then the excursions must be bounded for the
-   worst case.
+The repair uses that both decoders are the same procedure on the same graph inside the box: `K_i` is free, and
+all other clusters there have a level below `j-1` and are used as checks. Let the weights be such that all
+minimizers are unique.
+
+*Lemma.* Let the stages `0, …, k` be run in a box `D` with free boundary and in a larger region. Let `u` be a point at the
+distance `ℓ ≥ λ_k` from the sides of `D`, and more than `w_k` from its ends in time. Then the two results differ at `u`
+with probability at most `|D| exp(-c m_k ℓ)`, `c > 0` a constant, up to the entropy factors of C_k.
+
+*Proof.* Induction on `k`. The data of the stage `k` at a cluster (the majorities) depend on the noise near the cluster and
+on the results of the stage `k-1` there. So they are the same in both runs, except where the runs of the stage `k-1`
+differ. Let `B` be the union of the boundary and these places. Let `Q` be the component at `u` of the difference `W` of
+the two results of the stage `k`, in the coarse graph. If `Q` does not touch `B`, both results are minimal on `Q`, so
+their weights on `Q` are equal, which the uniqueness excludes. So `Q` connects `u` with `B`. Every step of `Q` belongs to
+exactly one of `E + E¹` and `E + E²`. So one of them contains at least half of the weight of `Q`, and in every chain of this
+one at least half of the weight are true events, hops and wrong majorities. So `Q` contains or touches chains with true
+events of at least a quarter of its weight. The number of such coarse sets is controlled as in C_k. ∎
+
+*Why the bad case does not occur.* A cluster `K'` with an excursion that both results describe in the same way does not
+contribute to `W`. If the difference follows the column of `K'` for a time, the two results disagree about the parity of `K'` in all
+these blocks. So one of them disagrees with the truth, at a cost of about `λ_k` for each block of length `θ_k`. The
+window `w_j` is at least `λ_j θ_{j-2}`, so it is too long for this.
+
+*Unused times.* The unused `Y_s` may depend on the data in any way. In a block with `N` times the majority of the others is
+wrong only if at least `β_j N / 8` times are not used, or if the sum of the independent local errors differs from its mean by
+`β_j N / 8`. Both have probability at most `exp(-λ_j)` for `N ≥ C β_j^(-2) λ_j`: many unused times need chains
+near many disjoint windows.
+
+**The other points of the first list.**
+
+* *Hops and majorities (C_j).* A chain of `Z_{j+1}` is a path of hops and vertical steps in the coarse graph. If a hop occurs
+  in a block, the majority there may be the value before or after it, for both ends separately. So the coarse graph needs hops that
+  end one block earlier or later, with the same weight. For edge-disjoint chains with lengths `R_i` the probabilities for the hops and for the
+  majorities are separated by the Cauchy-Schwarz inequality: at most `∏ exp(-m_j R_i / 4)` times the number of
+  paths. Every step costs at least `m_j λ_{j+1} / 4` or `λ_j / 4`, and has `(θ_j λ_j r)^C` choices for a hop of
+  length `r`. So `m_{j+1} = m_j / 8` is enough, instead of `m_j / 4` above, for `λ_0` large. This changes only the power of `log L`.
+  *Short hops need a separate rate:* the bound for lengths between `λ_k` and `λ_{k+1}` is `exp(-m_k R)`, with the
+  larger `m_k`, and not `exp(-m_j R)`. The sums over all scales have not been written out.
+* *Clusters of many parts.* A group of `n` clusters of level `j`, linked by distances below `λ_{j+1}`, has probability at most
+  `λ_j^(-13 n)` in a box of side `λ_{j+1}`. If `4^(i-1) < n ≤ 4^i`, `i ≥ 2`, give it the level `j+i`. This is consistent, because
+  `13 · 4^(i-1) ≥ 14 · (3/2)^i`. Then a cluster of level `j` has at most `4^j` elementary parts, and
+  `β_j ≥ exp(-C 4^j)`, still much larger than `η_j`.
+* *Boxes.* Clusters that are not grouped at the level `j-1` have distance at least `λ_{j-1}`. So boxes of radius
+  `λ_{j-1} / 3` are disjoint and contain no other cluster of level `≥ j-1`. A smaller cluster that meets the side of a box
+  is made part of its free boundary.
+* *Adversary.* The decoder uses only the parity of the outcomes of a cluster. Errors on bad edges do not change
+  this parity or anything outside the cluster. So all estimates are functions of the errors on good edges and
+  of the measurement errors. The errors on bad edges may depend on everything.
+
+**What is still missing.** (1) The sums over all scales in C_j, with constants. This is needed for the Lemma and for the unused times
+too. (2) The first and last block and the start of the induction in time. (3) A second reader. Until then this
+is an outline. We know of no step that fails.
+
+*Constants at the stage 0.* There are no resolved clusters. A connected set of `n` edges of the space-time lattice at a
+given vertex can be chosen in at most `30^n` ways, and a true error on a quarter of it has probability at most
+`2^n p^(n/4)`. So for `p ≤ 2^(-32)` the sum over `n ≥ ℓ` is at most `2 · 4^(-ℓ)`. The scale `λ_0` must be large compared with the constants
+above, `p ≤ λ_0^(-C)` and `r ≤ λ_0^(-16)`. So the thresholds are positive and extremely small.
 
 *Limits.* The decoder knows the bad edges and `p`. It is not local, and it is not efficient as described. A decoder without this
 knowledge is open. Learning the bad edges from the record is a possible way, not studied. Checks with rates near `1/2`
@@ -1297,9 +1348,14 @@ regions in time, from expansions. The logical errors that they discuss there are
 for stability experiments. The claim here is for chains in space, where the bound has only a power of `log L` in the exponent. So the
 two do not contradict each other, and neither implies the other. Klein, Ann. Probab. 22, 1227 (1994), treats extinction
 in a random environment by a multiscale method; from the abstract we know the condition on moments of logarithms, but we
-could not read the proof and cannot say how close it is. The new problem here is that the
-correction of a decoder is not a percolation process: the parity of a cluster must be estimated from noisy
-data. The step with the multiplied biases is for this.
+could not read the proof. M. Hilário, D. Ungaretti, D. Valesin and M. E. Vares, arXiv:2108.03219, say only that Klein's
+"method is a multi-scale construction that has similarities to the one we employ". Their own scales grow
+geometrically in space and time, `l_{k+1} = α l_k`, `h_{k+1} = β h_k`: a half-crossing of a box implies two half-crossings
+of boxes of the previous scale that are far from each other. arXiv:2506.17444 has a one-step renormalization and does
+not mention Klein. So we do not know Klein's scales. A multiscale analysis with rare bad regions in space
+and long times is not new in any case. What seems specific here is that the correction of a decoder is not a
+percolation process: the parity of a cluster must be estimated from noisy data, with the product of the biases over the
+parts and the comparison of two runs of the decoder. We make no claim of novelty before the paper of Klein has been read.
 
 ## Not covered
 
