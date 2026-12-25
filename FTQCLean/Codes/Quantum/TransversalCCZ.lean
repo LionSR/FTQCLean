@@ -1141,23 +1141,8 @@ private theorem exp_signedWeight_linWord (a : Fin 3 → F2) :
 private theorem exp_signedWeight_one_add_linWord (a : Fin 3 → F2) :
     Complex.exp ((signedWeight (1 + linWord a) : ℂ) * (Real.pi / 4) * Complex.I) =
       (-1 : ℂ) ^ ((a 0).val * (a 1).val * (a 2).val) := by
-  rw [signedWeight_one_add, signedWeight_linWord]
-  by_cases ha : a 0 = 1 ∧ a 1 = 1 ∧ a 2 = 1
-  · obtain ⟨h0, h1, h2⟩ := ha
-    simp only [h0, h1, h2, and_self, ↓reduceIte, neg_neg, show (1 : F2).val = 1 from rfl, mul_one,
-      pow_one, Int.cast_ofNat]
-    have harg : (4 : ℂ) * ((Real.pi : ℂ) / 4) * Complex.I = Real.pi * Complex.I := by ring
-    rw [harg, Complex.exp_pi_mul_I]
-  · simp only [ha, ↓reduceIte, neg_zero, Int.cast_zero, zero_mul, Complex.exp_zero]
-    have hzero : (a 0).val * (a 1).val * (a 2).val = 0 := by
-      rcases F2.eq_zero_or_eq_one (a 0) with h0 | h0
-      · simp [h0]
-      · rcases F2.eq_zero_or_eq_one (a 1) with h1 | h1
-        · simp [h1]
-        · rcases F2.eq_zero_or_eq_one (a 2) with h2 | h2
-          · simp [h2]
-          · exact absurd ⟨h0, h1, h2⟩ ha
-    rw [hzero, pow_zero]
+  rw [signedWeight_one_add, Int.cast_neg, neg_mul, neg_mul, Complex.exp_neg,
+    exp_signedWeight_linWord, ← inv_pow, inv_neg, inv_one]
 
 /-- **Intra-block transversal logical `CCZ` on the `[[8, 3, 2]]` 3D cube code** (Bluvstein et al.,
 Nature 2023/2025): the alternating `T / T†` transversal gate acts on the 8 logical basis states

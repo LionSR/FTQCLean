@@ -635,6 +635,29 @@ theorem exists_loop_or_path_of_logical [DecidableEq E] {z : E → F2}
   · exact Or.inl (exists_isLoop_not_mem K.ends _ z h0 hnt)
   · exact Or.inr (K.exists_isPath_of_bd_ne_zero R S hz h0)
 
+/-- The `Z` distance is attained on cycles that are not stabilizers or on paths joining two distinct
+rough boundaries. -/
+theorem zDistance_eq_min_cycle [DecidableEq E] :
+    (K.code R S).zDistance =
+      min (⨅ z : {z : E → F2 // bd K.ends z = 0 ∧ z ∉ (K.code R S).C_Z},
+          (hammingNorm z.val : ℕ∞))
+        (⨅ C : {C : Finset E // ∃ r₁ ∈ R, ∃ r₂ ∈ R, r₁ ≠ r₂ ∧ IsPath K.ends C r₁ r₂},
+          (C.val.card : ℕ∞)) := by
+  apply le_antisymm
+  · refine le_min (le_iInf fun ⟨z, hz, hnt⟩ => ?_)
+      (le_iInf fun ⟨C, r₁, h₁, r₂, h₂, hne, hC⟩ => ?_)
+    · exact iInf_le_of_le
+        ⟨z, (K.mem_C_X_dual_iff R S z).2 fun v _ => congrFun hz v, hnt⟩ le_rfl
+    · rw [← hammingNorm_indicator C]
+      exact iInf_le_of_le ⟨indicator C, K.indicator_mem_C_X_dual_of_isPath R S h₁ h₂ hC,
+        K.indicator_not_mem_C_Z_of_isPath R S hne hC⟩ le_rfl
+  · rw [CSSCode.zDistance]
+    refine le_iInf fun ⟨z, hz, hnt⟩ => ?_
+    by_cases h0 : bd K.ends z = 0
+    · exact min_le_left _ _ |>.trans (iInf_le_of_le ⟨z, h0, hnt⟩ le_rfl)
+    · obtain ⟨C, hC, hcard⟩ := K.exists_isPath_of_bd_ne_zero R S hz h0
+      exact min_le_right _ _ |>.trans (iInf_le_of_le ⟨C, hC⟩ (by exact_mod_cast hcard))
+
 /-- **The `Z` distance of a surface code with boundaries** (§17.1.4, p. 334): the length of the
 shortest simple loop that is not a stabilizer (a homologically nontrivial loop of the surface
 with the smooth boundaries cut out), or of the shortest simple path joining two distinct rough
@@ -645,21 +668,13 @@ theorem zDistance_eq [DecidableEq E] :
           (C.val.card : ℕ∞))
         (⨅ C : {C : Finset E // ∃ r₁ ∈ R, ∃ r₂ ∈ R, r₁ ≠ r₂ ∧ IsPath K.ends C r₁ r₂},
           (C.val.card : ℕ∞)) := by
-  apply le_antisymm
-  · refine le_min (le_iInf fun ⟨C, hC, hnt⟩ => ?_)
-      (le_iInf fun ⟨C, r₁, h₁, r₂, h₂, hne, hC⟩ => ?_)
-    · rw [← hammingNorm_indicator C]
-      exact iInf_le_of_le ⟨indicator C, K.indicator_mem_C_X_dual_of_isLoop R S hC, hnt⟩ le_rfl
-    · rw [← hammingNorm_indicator C]
-      exact iInf_le_of_le ⟨indicator C, K.indicator_mem_C_X_dual_of_isPath R S h₁ h₂ hC,
-        K.indicator_not_mem_C_Z_of_isPath R S hne hC⟩ le_rfl
-  · rw [CSSCode.zDistance]
-    refine le_iInf fun ⟨z, hz, hnt⟩ => ?_
-    by_cases h0 : bd K.ends z = 0
-    · obtain ⟨C, hC, hCnt, hcard⟩ := exists_isLoop_not_mem K.ends _ z h0 hnt
-      exact min_le_left _ _ |>.trans (iInf_le_of_le ⟨C, hC, hCnt⟩ (by exact_mod_cast hcard))
-    · obtain ⟨C, hC, hcard⟩ := K.exists_isPath_of_bd_ne_zero R S hz h0
-      exact min_le_right _ _ |>.trans (iInf_le_of_le ⟨C, hC⟩ (by exact_mod_cast hcard))
+  rw [zDistance_eq_min_cycle]
+  congr 1
+  refine le_antisymm (le_iInf fun ⟨C, hC, hnt⟩ => ?_) (le_iInf fun ⟨z, hz, hnt⟩ => ?_)
+  · rw [← hammingNorm_indicator C]
+    exact iInf_le_of_le ⟨indicator C, bd_indicator_of_isLoop K.ends hC, hnt⟩ le_rfl
+  · obtain ⟨C, hC, hCnt, hcard⟩ := exists_isLoop_not_mem K.ends _ z hz hnt
+    exact iInf_le_of_le ⟨C, hC, hCnt⟩ (by exact_mod_cast hcard)
 
 /-- **The `X` distance of a surface code with boundaries**: the length of the shortest simple
 loop of the dual graph that is not a stabilizer, or of the shortest simple dual path joining two
@@ -921,34 +936,21 @@ theorem zDistance_eq_of_acyclic [DecidableEq E]
           (hammingNorm (a.val ᵥ* incid K.sides) : ℕ∞))
         (⨅ C : {C : Finset E // ∃ r₁ ∈ R, ∃ r₂ ∈ R, r₁ ≠ r₂ ∧ IsPath K.ends C r₁ r₂},
           (C.val.card : ℕ∞)) := by
-  apply le_antisymm
-  · refine le_min (le_iInf fun ⟨a, ⟨s₁, hs₁, h₁⟩, ⟨s₀, hs₀, h₀⟩⟩ => ?_)
-      (le_iInf fun ⟨C, r₁, h₁, r₂, h₂, hne, hC⟩ => ?_)
-    · refine iInf_le_of_le ⟨a ᵥ* incid K.sides, ?_, ?_⟩ le_rfl
-      · rw [mem_C_X_dual_iff]
-        intro v _
-        rw [K.bd_vecMul_sides]
-        rfl
-      · rw [K.vecMul_sides_mem_C_Z_iff R S hF]
-        rintro (h | h)
-        · rw [h s₁ hs₁] at h₁; exact zero_ne_one h₁
-        · rw [h s₀ hs₀] at h₀; exact one_ne_zero h₀
-    · rw [← hammingNorm_indicator C]
-      exact iInf_le_of_le ⟨indicator C, K.indicator_mem_C_X_dual_of_isPath R S h₁ h₂ hC,
-        K.indicator_not_mem_C_Z_of_isPath R S hne hC⟩ le_rfl
-  · rw [CSSCode.zDistance]
-    refine le_iInf fun ⟨z, hz, hnt⟩ => ?_
-    by_cases h0 : bd K.ends z = 0
-    · obtain ⟨a, rfl⟩ := hacyc z h0
-      have hsep : (∃ s ∈ S, a s = 1) ∧ ∃ s ∈ S, a s = 0 := by
-        rw [K.vecMul_sides_mem_C_Z_iff R S hF] at hnt
-        push Not at hnt
-        obtain ⟨⟨s₁, hs₁, h₁⟩, ⟨s₀, hs₀, h₀⟩⟩ := hnt
-        exact ⟨⟨s₁, hs₁, (F2.eq_zero_or_eq_one _).resolve_left h₁⟩,
-          ⟨s₀, hs₀, (F2.eq_zero_or_eq_one _).resolve_right h₀⟩⟩
-      exact min_le_left _ _ |>.trans (iInf_le_of_le ⟨a, hsep⟩ le_rfl)
-    · obtain ⟨C, hC, hcard⟩ := K.exists_isPath_of_bd_ne_zero R S hz h0
-      exact min_le_right _ _ |>.trans (iInf_le_of_le ⟨C, hC⟩ (by exact_mod_cast hcard))
+  rw [zDistance_eq_min_cycle]
+  congr 1
+  refine le_antisymm (le_iInf fun ⟨a, ⟨s₁, hs₁, h₁⟩, ⟨s₀, hs₀, h₀⟩⟩ => ?_)
+    (le_iInf fun ⟨z, hz, hnt⟩ => ?_)
+  · refine iInf_le_of_le ⟨a ᵥ* incid K.sides, K.bd_vecMul_sides a, ?_⟩ le_rfl
+    rw [K.vecMul_sides_mem_C_Z_iff R S hF]
+    rintro (h | h)
+    · rw [h s₁ hs₁] at h₁; exact zero_ne_one h₁
+    · rw [h s₀ hs₀] at h₀; exact one_ne_zero h₀
+  · obtain ⟨a, rfl⟩ := hacyc z hz
+    rw [K.vecMul_sides_mem_C_Z_iff R S hF] at hnt
+    push Not at hnt
+    obtain ⟨⟨s₁, hs₁, h₁⟩, ⟨s₀, hs₀, h₀⟩⟩ := hnt
+    exact iInf_le_of_le ⟨a, ⟨s₁, hs₁, (F2.eq_zero_or_eq_one _).resolve_left h₁⟩,
+      ⟨s₀, hs₀, (F2.eq_zero_or_eq_one _).resolve_right h₀⟩⟩ le_rfl
 
 /-- **The exact `X` distance when the closed-up surface is a sphere**: the least length of a dual
 loop separating the rough boundaries (the coboundary of a set of vertices containing some but not
