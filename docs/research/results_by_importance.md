@@ -1326,7 +1326,10 @@ and none of this has been refereed.
   `n` when `t ≤ 9` (exact Farkas certificates of the general-code shadow LP at `n = 6t − 2`, checked
   in integers, `qhb/rains_certs/`; in Lean for `t ≤ 7`, `QCode.six_mul_sub_one_le_card`,
   Quantum/Code/RainsGeneral); impure codes with `t ≥ 10` and
-  `n < 6t − 1` rest on the citation. The reduction to Thm 14 cannot cover impure codes: the
+  `n < 6t − 1` rest on the citation, but an explicit dual certificate in closed form (product
+  polynomials `g_B ± h`, weights by Krawtchouk inversion) is checked exactly for every `t ≤ 80`;
+  that it works for every `t` reduces to hypergeometric identities, not yet proved
+  (`qhb_crude_route.md` §12). The reduction to Thm 14 cannot cover impure codes: the
   Bell-form `K = 1` LP is feasible at `6t − 1` once purity is dropped (`qhb_crude_route.md` §12).
 * Postselected computation under spatially local non-Markovian coherent noise has no threshold
   (`docs/research/coherent_postselection.md`, section (E); paper only; refereed,
