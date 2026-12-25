@@ -40,6 +40,9 @@ by branch. `stab ψ` is the group of Pauli operators fixing `ψ`.
 | `card_stab_runOps` | `|stab ψ| ≤ 2^t · |stab(final)|` (Beverland et al., arXiv:1904.01124, Thm 3.2 for these operations) |
 | `mem_stab_cczState`, `card_stab_cczState` | `CCZ^{⊗m}|+⟩ ⊗ |0⟩^A` is fixed only by `Z`'s on the ancillas (nullity `3m`) |
 | `cczLayer_numT_ge` | a postselected computation preparing `CCZ^{⊗m}|+⟩ ⊗ |0⟩` uses `≥ 3m` gates `T^k` |
+| `mem_stab_mczState`, `mcz_numT_ge` | `C^{n-1}Z|+⟩ ⊗ |0⟩`, `n ≥ 3`: nullity `n`, so `≥ n` gates `T^k` |
+| `mem_stab_tState`, `tState_numT_ge` | `|T⟩^{⊗n} ⊗ |0⟩`: nullity `n`, so `≥ n` gates `T^k` |
+| `numT_ge_of_stab` | generic: trivial data stabilizers give `≥ |D|` |
 
 So for `m` CCZ gates: `3m` (nullity, measurement + feedforward, formal here), `4m` attained with
 measurement (not formalized), `6m+1` exact without Hadamards (formal), `≈ 3.63m` from stabilizer
