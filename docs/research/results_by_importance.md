@@ -355,7 +355,9 @@ and none of this has been refereed.
    is attained; the fault-free output is exactly `m̄` (`CheckFlaggedWitness.out_empty`). About
    1220 lines in all, after sharing the circuit and tail lemmas with the GSJ modules. Same limits
    as the GSJ bound (one round, exact magic input, faults on `T` and on measurements only as
-   Pauli faults next to them). Not covered: a cultivation stage.
+   Pauli faults next to them). Refereed correct (`referee_flagged_check.md`; the Lean `T` layers
+   are uniform `T^{⊗7}`, the paper mixes `T` and `T†`, which changes nothing in the bound or the
+   witness). Not covered: a cultivation stage.
 
 7. **Aliferis–Gottesman–Preskill's syndrome-class bound, eq. (80), fails as an operator bound.**
    `AGP80.eq80_operator_form_fails` (FT/Tower/AGPSyndromeClasses): AGP (quant-ph/0504218, §11.6)
