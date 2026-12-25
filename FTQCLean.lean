@@ -1934,3 +1934,5 @@ import FTQCLean.FT.Assumptions.DiagonalCircuitMXMeasLast
 import FTQCLean.FT.SweepRule.Explanation
 import FTQCLean.FT.SweepRule.Model
 import FTQCLean.FT.Tower.CoherentLeakageFlags
+import FTQCLean.FT.Sweep.KickPairPeriods
+import FTQCLean.FT.WeylClassical
