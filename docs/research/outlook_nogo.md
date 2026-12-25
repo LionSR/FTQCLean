@@ -435,3 +435,50 @@ Candidate counterexamples considered:
   Such a family would refute the conjecture for codes at `c = 1/2`.
 
 No result either way. Nothing to formalize yet.
+
+### Next fallback target: A2 with a divergence other than `χ²` (not started)
+
+Recorded as the next fallback after the weight-4 work. Goal: the contraction coefficient
+`2λ²/(1+λ)` of the qubit depolarizing channel with quantum side information, for some divergence
+that is monotone under all channels and controls the test advantage. This would improve
+`ArbitraryGates.forgetsInput_two` from `0.3925` to about `0.3597`, and `1/√(3k)` to `1/√(2k)`.
+`ChiSquareLimit.lean` proves that the `χ²` divergence used now cannot do better than `0.3596`, so a
+different divergence is needed (relative entropy, or a tailored monotone metric). Novelty check
+(2026-12-25, web and Delphi): nothing beyond Kempe–Regev–Unger–de Wolf (2008) and Razborov (2003).
+
+### A2 revisited (2026-12-25): the conjecture `2λ²/(1+λ)` is false for the noise step
+
+Numerics only, nothing proved. Scripts: `docs/research/a2_numerics/`.
+
+Quantity: the best `η` with `D(Dep_λ ρ, Dep_λ σ) ≤ η D(ρ, σ) + (1 - η) D(ρ_R, σ_R)` for a qubit `A`
+and side system `R`, which is the noise step that the threshold argument needs. Computed by BFGS over
+pairs of states, `λ = 0.5` unless stated.
+
+| divergence | side dimension 2 | side dimension 3 | `2λ²/(1+λ)` | `3λ²/(1+2λ)` |
+| --- | --- | --- | --- | --- |
+| `χ²`, symmetric logarithmic derivative (the library's) | 0.33333 | 0.37458 | 0.33333 | 0.375 |
+| `χ²`, Bogoliubov–Kubo–Mori (relative entropy to second order) | 0.3333 | 0.37476 | | |
+| `χ²`, largest monotone metric (harmonic mean) | | 0.37500 | | |
+
+With side dimension 2 the best value is `2λ²/(1+λ)` (also at `λ = 0.25, 0.8`), which is what the
+earlier searches saw. With side dimension 3 all three metrics reach `3λ²/(1+2λ)`. The extremal pairs
+are a limit in which `ρ - σ` is close to its twirled part plus a small twirl-free part. In that limit
+the step reduces exactly to the inequality `λ² Q(D, λM + (1-λ)τ⊗M_R) ≤ η Q(D, M)` for twirl-free `D`,
+where `Q(D, M) = ⟨D, J_M⁻¹ D⟩`. This follows from the identity
+`g(t) - g(0) = t² Q(D, M_t)` for `g(t) = Q(X₀ + tX₁, M₀ + tM₁)`, which holds because the twirl-free
+parts are orthogonal to `J_{M₀}⁻¹X₀`. A direct search on that reduced inequality also gives 0.3744 at
+side dimension 3.
+
+Consequences, if the numerics are right:
+
+* The library's coefficient `3λ²/(1+2λ)` (`ChiBound.depolSite`) is optimal for its divergence. The
+  bound `2λ²/(1+λ)` of `ChiSquareLimit.lean` is a valid lower bound, but it is not attained.
+* The relative entropy cannot do better either: its step coefficient is at least that of its local
+  form, the Bogoliubov–Kubo–Mori `χ²`, which numerically reaches 0.3748. The earlier conjecture (side
+  dimension at most 3, random search) was an artefact of the search.
+* So a one-qubit noise step with any of these divergences cannot improve `0.3925` for arbitrary
+  two-qubit operations. An improvement needs a different argument, such as noise on several qubits
+  at once.
+
+Not done: a closed-form extremal family. It would give a Lean proof that `3λ²/(1+2λ)` is optimal for
+the library's divergence, strengthening `ChiSquareLimit`.
