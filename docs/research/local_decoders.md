@@ -919,18 +919,66 @@ the proof needs signed weights for step 3, which we do not have. The decay must 
 field that is constant in time is not covered. For `δ = 0` there is no threshold, because one global
 fluctuation has a probability that does not depend on `L`.
 
-**Related.** Sriram, O'Dea, Li, Rakovszky and Khemani, arXiv:2409.03325, study error rates with rare
-regions and find, with arguments from statistical mechanics, that rare planar regions with a high rate
-destroy the threshold of the toric code. In example C large regions with a high rate are too rare for
-this. Clader, Trout, Barnes, Schultz, Quiroz and Titum, arXiv:2101.11631, study classical rotation
-angles with correlations in space and time. For Gaussian angles that are the same for all qubits they
-find that a code of a fixed distance suppresses the noise, but that there is no threshold, which agrees
-with the case `δ = 0`; for distributions with heavy tails the codes fail. This shows that the fast decay
-of the Gaussian tail, step 2, is essential. Aitchison et al., arXiv:2611.26506, treat error rates
-that are random variables, with the replica trick and numerics. A second, longer search (six more
-queries: correlated and disordered error rates, rare events, the criterion of Novais et al., multiscale
-proofs) found no earlier proof of B or C, and no rigorous example for the question of Novais et al.
-A search cannot exclude one.
+**Literature for example C** (`gaussian_memory`). Searches in several rounds over web search, the arXiv
+interface and the papers themselves. Citation indexes (Semantic Scholar, OpenAlex) could not be reached
+from here, so the papers that cite the ones below were not checked systematically. We found no earlier
+theorem of this kind. The mechanism is not new.
+
+*Closest.*
+
+* Klesse and Frank, quant-ph/0505153 (2005): `n` qubits with a dephasing coupling to one bosonic bath,
+  perfect error correction with random CSS codes. They replace all distances by the largest one, so all
+  pairs have the same correlation `Γ`. Then the error is an average over one common Gaussian variable
+  (their equation (6)), and has the limit `erfc(√(q/Γ))` for `n → ∞`: no threshold for a fixed `Γ`. This is
+  our case `δ = 0`. If `Γ` decreases as a power of the size, which they have for a spectral exponent
+  `s > 2`, they conclude that scalable correction is possible. So the reason why any power law is enough,
+  a Gaussian tail with a variance that decreases as a power of the scale, is already visible there.
+  New here: all distances and scales are treated, not one common variable; repeated noisy
+  syndrome extraction; a local decoder; a proof. They keep the coherences of the rotations, we do
+  not. They omit the phases that the bath gives between qubits (their note 13), as we do.
+* Muirhead and Severo, arXiv:2206.10723 and 2206.10724: for Gaussian fields with correlations `r^(-α)`,
+  any `α > 0`, the sets where the field is larger than a high level do not percolate, and for `α < 1` the
+  probability of a connection to the distance `R` is about `exp(-c R^α)`. Such phase transitions for
+  algebraic decays are an active subject; Molchanov and Stepanov (1983, cited there) proved, under
+  conditions that we did not check, that the critical level is finite. Our recursion is of the
+  same type as the renormalization arguments of this field. Their theorems do not give a decoder: a set
+  without large connected parts can still have errors that are not correctable, and independent errors
+  are added. With `α = 2δ` they indicate that the exponent in `gaussian_memory` could be `2δ` instead of
+  `min δ (1/12)` for small `δ`.
+
+*Criteria for summable correlations*, which `gaussian_memory` does not need, for classical noise only:
+Aharonov, Kitaev and Preskill, quant-ph/0510231; Ng and Preskill, arXiv:0810.4953; Novais, Mucciolo and
+Baranger, quant-ph/0607155 and arXiv:0710.1624; Preskill, arXiv:1207.6131. Terhal and Burkard,
+quant-ph/0402104, and Aliferis, Gottesman and Preskill, quant-ph/0504218, need bounded couplings instead.
+For bounded fields the correlations need not decay at all (example A). A Gaussian field is not bounded.
+
+*Claims of failure for long-range correlations.* No contradiction with `gaussian_memory`:
+
+* Novais and Mucciolo, arXiv:1209.2157, Jouzdani et al., arXiv:1304.2975, Hutter and Loss, arXiv:1402.3108,
+  Novais and Castro Neto, arXiv:2604.18968: quantum bosonic baths, which also give interactions between
+  the qubits.
+* Sriram, O'Dea, Li, Rakovszky and Khemani, arXiv:2409.03325: rare events with a high error rate on the
+  whole code and a fixed rate in time destroy the threshold of the toric code. Here a large fluctuation
+  is much less probable than a small one. Tan, Pattison, McEwen and Preskill, arXiv:2406.18897, find
+  numerically that single bursts on the whole code for one round can be tolerated.
+* Clader, Trout, Barnes, Schultz, Quiroz and Titum, arXiv:2101.11631: classical rotation angles. For
+  Gaussian angles that are the same for all qubits a code of a fixed distance suppresses the noise, but
+  there is no threshold (`δ = 0`); for heavy tails the codes fail. So the Gaussian tail is essential.
+* Clemens, Siddiqui and Gea-Banacloche, Phys. Rev. A 69, 062313 (2004), only the abstract was read: the
+  threshold of concatenated codes goes to zero for perfectly correlated noise.
+* Van Venrooij and Flatté, arXiv:2611.13156: a physical source of `1/r²` correlations; they note that the
+  known criteria do not apply. If this noise is treated as a classical Gaussian field with random
+  Pauli errors and with a decay also in time, `gaussian_memory` has a threshold. We did not check these
+  conditions for their model.
+
+*Other work.* Fowler and Martinis, arXiv:1401.2466 (pairs of errors, numerics); Aitchison et al.,
+arXiv:2611.26506 (random error rates, replica trick and numerics); Chubb and Flammia, arXiv:1809.10704
+(statistical models for correlated noise, short range); Kim and McGinley, arXiv:2607.21706 (rigorous
+thresholds, also for noise with short-range correlations); Kam et al., arXiv:2410.23779 (numerics for
+correlations in time). For disorder with algebraic correlations in statistical models (Weinrib and
+Halperin) we found no application to error correction.
+
+For B we found no earlier proof.
 
 **Cost in Lean**, estimated: A 200 lines, B 750 lines without the converse.
 
