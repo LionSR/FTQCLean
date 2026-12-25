@@ -226,7 +226,13 @@ and none of this has been refereed.
     known result); `BoundMagic.bound_magic` (bound magic on every odd number `n ≥ 3` of qubits, the
     theorem of Kitzinger–Eisert–Kunjwal, arXiv:2611.34872, formalized for single-qubit targets);
     `PostselectionCost.attempts_ge` (postselection on bounded checks costs a power of the target
-    error, in a simple model).
+    error, in a simple model); `FowlerCircuit.injectionFail_le`,
+    `FowlerCircuit.tvDist_injectedLaw_le`, `FowlerCircuit.injected_magic_fidelity_ge` (corner
+    injection of a magic state into a surface-code patch with the printed Fowler circuit under
+    depolarizing noise: the logical X and Z laws are those of the raw state up to
+    `430 p + O(p^(3/2)) + O(T d ρ^d)`, uniformly in `d`; linear injection error is well known from
+    fault counting and simulation, Li arXiv:1410.7808; no trace-distance statement, no logical Y,
+    and the constants are useful only for very small `p`).
 
 ## In progress, nothing proved yet
 
