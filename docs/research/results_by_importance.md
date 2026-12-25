@@ -1128,7 +1128,9 @@ and none of this has been refereed.
 ## In progress, nothing proved yet
 
 * Postselected computation under spatially local non-Markovian coherent noise has no threshold
-  (`docs/research/coherent_postselection.md`, section (E); paper only, not refereed). In the
+  (`docs/research/coherent_postselection.md`, section (E); paper only; refereed,
+  `referee_postselection_E.md`: no fatal error, two fixable points, the variant (L′) restricted to
+  schedules that repeat a pair of qubits). In the
   Terhal–Burkard model (a bath per qubit, baths interacting only when their qubits do), for every
   fixed fault amplitude, a bath that records a minimal top-level logical fault and relays the
   record along the gates can bias the repeated postselected checks so that the accepted output is
