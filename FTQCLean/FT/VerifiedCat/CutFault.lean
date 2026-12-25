@@ -192,4 +192,141 @@ theorem Check.faulty_verify (pq₀ : ι × ι) (X : Finset E) (m₀ : ι ⊕ E �
     rw [List.flatMap_cons, Check.faulty_append, ← Matrix.mulVec_mulVec, h1,
       Check.faulty_verify pq₀ X m₀ v h0 hX es]
 
+/-- The coupling on any basis state of the cat. -/
+theorem Check.ideal_couple_ket (m₀ : ι ⊕ E → F2) (l : List ι) (v : (ι → F2) → ℂ) :
+    c.ideal (l.flatMap coupleLocs) *ᵥ ket m₀ v =
+      ket m₀ (l.foldl (fun w q => single q (c.U q * xpow (m₀ (Sum.inl q)) * (c.U q)ᴴ) *ᵥ w)
+        v) := by
+  induction l generalizing v with
+  | nil => simp [Check.ideal]
+  | cons q l ih =>
+    have h1 : c.ideal (coupleLocs q) *ᵥ ket m₀ v =
+        ket m₀ (single q (c.U q * xpow (m₀ (Sum.inl q)) * (c.U q)ᴴ) *ᵥ v) := by
+      simp only [coupleLocs, Check.ideal, Check.op, Matrix.one_mul, ← Matrix.mulVec_mulVec]
+      rw [single_data_ket, cnot_data_ket, single_data_ket, Matrix.mulVec_mulVec,
+        Matrix.mulVec_mulVec]
+      congr 2
+      rw [single, single, single, single, piKron_mul, piKron_mul]
+      congr 1
+      funext q'
+      by_cases h : q' = q
+      · simp [h, Matrix.mul_assoc]
+      · simp [h]
+    rw [List.flatMap_cons, Check.ideal_append, ← Matrix.mulVec_mulVec, h1, ih, List.foldl_cons]
+
+theorem projX_zero (i j : F2) : projX 0 i j = 2⁻¹ := by simp [projX]
+
+/-- **The state after a check with a cut and its masked parities.** For the outcomes `m` with the
+ancillas in `|0⟩`, the data in the state `v` are left in a multiple of `E₀ v + E₁ v`, where `E₀`
+applies `U X U†` to the data qubits of the support in `S` and `E₁` to those outside `S`. -/
+theorem Check.tree_cut_state (U : ι → Matrix F2 F2 ℂ) (hU : ∀ q, U q * (U q)ᴴ = 1)
+    (ends : E → ι × ι) (r : ι) (gs : List (ι × ι)) (hl : (r :: gs.map Prod.snd).Nodup)
+    (supp : Finset ι) (hsupp : ∀ q ∈ supp, q ∈ r :: gs.map Prod.snd) (es : List E)
+    (hes : es.Nodup) (hall : ∀ e, e ∈ es)
+    (hends : ∀ e, (ends e).1 ∈ r :: gs.map Prod.snd ∧ (ends e).2 ∈ r :: gs.map Prod.snd)
+    (htree : IsTreeFrom {r} gs) (S : Finset ι) (pq₀ : ι × ι)
+    (hS : ∀ pq ∈ gs, ind S pq.2 = ind S pq.1 + if pq = pq₀ then 1 else 0) (hr : r ∉ S)
+    (X : Finset E)
+    (hX : ∀ e, (if e ∈ X then (1 : F2) else 0) = ind S (ends e).1 + ind S (ends e).2)
+    (v : (ι → F2) → ℂ) (m : ι ⊕ E → F2) :
+    slice ((Check.tree U hU ends 0 r gs hl supp hsupp es hes hall).faulty (cutFaults pq₀ X)
+      (Check.tree U hU ends 0 r gs hl supp hsupp es hes hall).circuit *ᵥ input v) m =
+      (if ∀ j, (∀ q ∈ r :: gs.map Prod.snd, j ≠ Sum.inl q) → m j = 0 then
+        (√2 : ℂ)⁻¹ * (2⁻¹) ^ (r :: gs.map Prod.snd).toFinset.card else 0) •
+        (prodOn supp (fun q => U q * xpow (ind S q) * (U q)ᴴ) *ᵥ v +
+          prodOn supp (fun q => U q * xpow (1 + ind S q) * (U q)ᴴ) *ᵥ v) := by
+  set c := Check.tree U hU ends 0 r gs hl supp hsupp es hes hall with hc
+  set T : Finset ι := (r :: gs.map Prod.snd).toFinset with hT
+  have hprep : c.prep = .root r :: gs.map (fun pq => .grow pq.1 pq.2) := rfl
+  have hmain : c.main = es.flatMap verifyLocs ++
+    ((r :: gs.map Prod.snd).filter (· ∈ supp)).flatMap coupleLocs := rfl
+  have hread : c.readout = (r :: gs.map Prod.snd).map .read := rfl
+  -- the root
+  have hroot : c.op (.root r) *ᵥ (ket 0 v : (Site ι E → F2) → ℂ) =
+      (√2 : ℂ)⁻¹ • ket (valOn (E := E) S {r} 0) v +
+        (√2 : ℂ)⁻¹ • ket (valOn (E := E) S {r} 1) v := by
+    have hp : ∀ β, Function.update (0 : ι ⊕ E → F2) (Sum.inl r) β = valOn S {r} β := by
+      intro β
+      funext k
+      rcases k with k | e
+      · by_cases hk : k = r
+        · subst hk; simp [valOn, ind, hr]
+        · simp [valOn, hk]
+      · simp [valOn]
+    rw [Check.op, single_other_ket, hp, hp]
+    simp [hadamard]
+  -- the growth
+  have hgrow : ∀ β, c.faulty (cutFaults pq₀ X) (gs.map fun pq => .grow pq.1 pq.2) *ᵥ
+      ket (valOn (E := E) S {r} β) v = ket (valOn (E := E) S T β) v := by
+    intro β
+    rw [c.faulty_grow S pq₀ X β v gs {r} htree hS]
+    congr 2
+    rw [hT, List.toFinset_cons, Finset.insert_eq]
+  -- the main part
+  have hfilter : ((r :: gs.map Prod.snd).filter (· ∈ supp)).toFinset = supp := by
+    ext q
+    simp only [List.mem_toFinset, List.mem_filter, decide_eq_true_eq]
+    exact ⟨fun h => h.2, fun h => ⟨hsupp q h, h⟩⟩
+  have hmainβ : ∀ β, c.faulty (cutFaults pq₀ X) c.main *ᵥ ket (valOn (E := E) S T β) v =
+      ket (valOn S T β) (prodOn supp (fun q => U q * xpow (β + ind S q) * (U q)ᴴ) *ᵥ v) := by
+    intro β
+    rw [hmain, Check.faulty_append, ← Matrix.mulVec_mulVec,
+      c.faulty_verify pq₀ X _ v (fun e => rfl) (fun e => by
+        have h1 : (ends e).1 ∈ T := List.mem_toFinset.2 (hends e).1
+        have h2 : (ends e).2 ∈ T := List.mem_toFinset.2 (hends e).2
+        change (valOn S T β) (Sum.inl (ends e).1) + (valOn S T β) (Sum.inl (ends e).2) = _
+        rw [hX e]
+        simp only [valOn, Sum.elim_inl, h1, h2, ↓reduceIte]
+        linear_combination CharTwo.add_self_eq_zero β) es,
+      Check.faulty_eq_ideal _ (fun ℓ hℓ => by
+        obtain ⟨q, -, hq⟩ := List.mem_flatMap.1 hℓ
+        simp only [coupleLocs, List.mem_cons, List.not_mem_nil, or_false] at hq
+        rcases hq with rfl | rfl | rfl <;> rfl),
+      c.ideal_couple_ket, prod_single_factor _ (hl.filter _), hfilter]
+    have hP : prodOn supp (fun q => c.U q * xpow ((valOn (E := E) S T β) (Sum.inl q)) *
+        (c.U q)ᴴ) = prodOn supp (fun q => U q * xpow (β + ind S q) * (U q)ᴴ) := by
+      unfold prodOn
+      refine congrArg piKron (funext fun q => ?_)
+      by_cases hq : q ∈ supp
+      · have : q ∈ T := List.mem_toFinset.2 (hsupp q hq)
+        simp only [hq, ↓reduceIte, valOn, Sum.elim_inl, this]
+        rfl
+      · simp only [hq, ↓reduceIte]
+    rw [hP]
+  -- the readout
+  have hpat : ∀ β, ∀ j, (∀ q ∈ r :: gs.map Prod.snd, j ≠ Sum.inl q) →
+      (valOn S T β : ι ⊕ E → F2) j = 0 := by
+    intro β j hj
+    rcases j with q | e
+    · have : q ∉ T := fun h => hj q (List.mem_toFinset.1 h) rfl
+      simp [valOn, this]
+    · rfl
+  have hfin : ∀ β w, slice (c.faulty (cutFaults pq₀ X) c.readout *ᵥ
+      ket (valOn (E := E) S T β) w) m =
+      (if ∀ j, (∀ q ∈ r :: gs.map Prod.snd, j ≠ Sum.inl q) → m j = 0 then
+        (2⁻¹ : ℂ) ^ T.card else 0) • w := by
+    intro β w
+    rw [Check.faulty_eq_ideal _ (fun ℓ hℓ => by
+        rw [hread] at hℓ
+        obtain ⟨q, -, rfl⟩ := List.mem_map.1 hℓ
+        rfl), hread, c.ideal_read _ hl]
+    have h1 : (∀ j, (∀ q ∈ r :: gs.map Prod.snd, j ≠ Sum.inl q) →
+        m j = (valOn S T β : ι ⊕ E → F2) j) ↔
+        ∀ j, (∀ q ∈ r :: gs.map Prod.snd, j ≠ Sum.inl q) → m j = 0 :=
+      forall_congr' fun j => forall_congr' fun hj => by rw [hpat β j hj]
+    have h2 : ∏ q ∈ T, projX (c.sign q) (m (Sum.inl q)) ((valOn S T β : ι ⊕ E → F2)
+        (Sum.inl q)) = (2⁻¹ : ℂ) ^ T.card := by
+      exact Finset.prod_eq_pow_card fun q _ => projX_zero _ _
+    simp only [h1]
+    rw [← hT, h2]
+  rw [Check.circuit, Check.faulty_append, Check.faulty_append, ← Matrix.mulVec_mulVec,
+    ← Matrix.mulVec_mulVec, hprep, Check.faulty, ← Matrix.mulVec_mulVec, input_eq_ket]
+  have hr0 : (cutFaults (E := E) pq₀ X (.root r)).getD (c.op (.root r)) = c.op (.root r) := rfl
+  rw [hr0, hroot]
+  simp only [Matrix.mulVec_add, Matrix.mulVec_smul, hgrow, hmainβ, slice_add, slice_smul, hfin,
+    zero_add]
+  by_cases h : ∀ j, (∀ q ∈ r :: gs.map Prod.snd, j ≠ Sum.inl q) → m j = 0
+  · simp only [eq_true h, ↓reduceIte, smul_smul, smul_add]
+  · simp only [eq_false h, ↓reduceIte, zero_smul, smul_zero, add_zero]
+
 end VerifiedCat
