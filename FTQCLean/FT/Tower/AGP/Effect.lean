@@ -341,6 +341,88 @@ theorem vrec_congr {r r' : FL L → Bool} {σ : Slot L}
   have : ∀ t, vrec r σ t = vrec r' σ t := fun t => funext fun i => h t i
   rw [pick, pick, this, this]
 
+/-- **The coupling and the measurement of a half** `h` of the error correction `e` on the block
+`q`, the ancilla being the block `(σ, 0, false)`: the coupling adds the ancilla to the data in the
+picture `h`, and the measurement records the sum of the data and the ancilla in the picture `!h`.
+-/
+theorem arun_cplMeas (e : L × Bool) (q : Q) (h : Bool) (s : St (FQ Q L) (FL L) (FL L × Bool)) :
+    let s' := frun β F ω (tloc (ecl e h false) (fun i =>
+      .cnot ((.inl q, i) : FQ Q L) (.inr (.inr (e, h), 0, false), i) (by simp)) ++
+      tloc (ecl e h true) fun i => .meas ((.inr (.inr (e, h), 0, false), i) : FQ Q L)) s
+    (∀ l, (∀ m i, l ≠ ecl e h m i) → s'.o l = s.o l) ∧
+      (∀ i, s'.ctx (ecl e h false i) =
+          (s.last (.inl q, i), s.last (.inr (.inr (e, h), 0, false), i)) ∧
+        s'.ctx (ecl e h true i) = (some (ecl e h false i, true), none)) ∧
+      (∀ i, s'.last (.inl q, i) = some (ecl e h false i, false)) ∧
+      (∀ i, s'.pic h (.inl q, i) = s.pic h (.inl q, i) +
+        s.pic h (.inr (.inr (e, h), 0, false), i) + fcp F e h h false i) ∧
+      (∀ i, s'.pic (!h) (.inl q, i) = s.pic (!h) (.inl q, i) + fcp F e h (!h) false i) ∧
+      mrec s'.r e h = (fun i => s.pic (!h) (.inl q, i) +
+        s.pic (!h) (.inr (.inr (e, h), 0, false), i) + fcp F e h (!h) true i +
+        fms F e h (!h) i) ∧
+      (∀ B i, B ≠ .inl q → B ≠ .inr (.inr (e, h), 0, false) → s'.w (B, i) = s.w (B, i)) := by
+  intro s'
+  obtain ⟨c1, c2⟩ := arun_tloc (mk := (Prod.mk : FL L → Bool → _)) (β := ftB β) (F := F)
+    (ω := ω) (ecl e h false) (fun i j hij => by simpa using hij)
+    (fun i => .cnot ((.inl q, i) : FQ Q L) (.inr (.inr (e, h), 0, false), i) (by simp))
+    (fun i u hu => by
+      simp only [Op.supp, List.mem_cons, List.not_mem_nil, or_false] at hu
+      rcases hu with rfl | rfl <;> rfl) s
+  set s₃ := frun β F ω (tloc (ecl e h false) fun i =>
+    .cnot ((.inl q, i) : FQ Q L) (.inr (.inr (e, h), 0, false), i) (by simp)) s with hs₃
+  obtain ⟨d1, d2⟩ := arun_tloc (mk := (Prod.mk : FL L → Bool → _)) (β := ftB β) (F := F)
+    (ω := ω) (ecl e h true) (fun i j hij => by simpa using hij)
+    (fun i => .meas ((.inr (.inr (e, h), 0, false), i) : FQ Q L))
+    (fun i u hu => by
+      simp only [Op.supp, List.mem_singleton] at hu
+      rw [hu]) s₃
+  have hs' : s' = arun Prod.mk (ftB β) F ω (tloc (ecl e h true) fun i =>
+      .meas ((.inr (.inr (e, h), 0, false), i) : FQ Q L)) s₃ := by
+    simp only [s', hs₃, frun, arun_append]
+  rw [← hs'] at d1 d2
+  have w3 : ∀ i, s'.w (.inl q, i) = s₃.w (.inl q, i) := fun i => by
+    rw [d1]
+    exact exec_loc_w_of_notMem (by simp [Op.supp])
+  have w3l : ∀ i, s₃.last (.inl q, i) = some (ecl e h false i, false) := fun i => by
+    rw [(w_eq_iff.mp (c1 (.inl q, i))).2.2]
+    simp [exec, after]
+  have w3a : ∀ i, s₃.last (.inr (.inr (e, h), 0, false), i) = some (ecl e h false i, true) :=
+    fun i => by
+      rw [(w_eq_iff.mp (c1 (.inr (.inr (e, h), 0, false), i))).2.2]
+      simp [exec, after]
+  have x3 : ∀ i, s₃.pic (!h) (.inr (.inr (e, h), 0, false), i) = s.pic (!h) (.inl q, i) +
+      s.pic (!h) (.inr (.inr (e, h), 0, false), i) + fcp F e h (!h) true i := fun i => by
+    rw [w_pic (c1 (.inr (.inr (e, h), 0, false), i)) (!h)]
+    cases h <;> simp [St.pic, exec, step, kill, ftB, fcp, fpic] <;> grind
+  have e3 : ∀ l, (∀ i, l ≠ ecl e h true i) → s'.o l = s₃.o l := fun l hl => hs' ▸
+    arun_o_of_notMem (by
+      rw [labels_map_loc]
+      intro hm
+      obtain ⟨i, -, hi⟩ := List.mem_map.mp hm
+      exact hl i hi.symm) s₃
+  refine ⟨fun l hl => ?_, fun i => ⟨?_, ?_⟩, fun i => ?_, fun i => ?_, fun i => ?_, ?_,
+    fun B i hB ha => ?_⟩
+  · have e2 : s₃.o l = s.o l := arun_o_of_notMem (by
+      rw [labels_map_loc]
+      intro hm
+      obtain ⟨i, -, hi⟩ := List.mem_map.mp hm
+      exact hl false i hi.symm) s
+    exact (e3 l (hl true)).trans e2
+  · rw [(o_eq_iff.mp (e3 _ (by simp))).2, (o_eq_iff.mp (c2 i)).2]
+    simp [exec, inputs]
+  · rw [(o_eq_iff.mp (d2 i)).2, ← w3a]
+    simp [exec, inputs]
+  · rw [(w_eq_iff.mp (w3 i)).2.2, w3l]
+  · rw [w_pic (w3 i) h, w_pic (c1 (.inl q, i)) h]
+    cases h <;> simp [St.pic, exec, step, kill, ftB, fcp, fpic]
+  · rw [w_pic (w3 i) (!h), w_pic (c1 (.inl q, i)) (!h)]
+    cases h <;> simp [St.pic, exec, step, kill, ftB, fcp, fpic]
+  · funext i
+    rw [mrec, (o_eq_iff.mp (d2 i)).1, ← x3]
+    cases h <;> simp [St.pic, exec, step, ftB, fms, fpic]
+  · rw [d1, exec_loc_w_of_notMem (by simp [Op.supp, ha]), c1,
+      exec_loc_w_of_notMem (by simp [Op.supp, ha, hB])]
+
 theorem arun_halfS (e : L × Bool) (q : Q) (h : Bool) (s : St (FQ Q L) (FL L) (FL L × Bool))
     (hf : ∀ t x, fresh s (att (.inr (e, h)) t x)) :
     let σ : Slot L := .inr (e, h)
@@ -364,22 +446,11 @@ theorem arun_halfS (e : L × Bool) (q : Q) (h : Bool) (s : St (FQ Q L) (FL L) (F
     (ω := ω) (.inr (σ, 0, false) : FB Q L) (fun r => .inr (σ, pick r σ, false)) s₁
   set s₂ := frun β F ω ((List.finRange 7).map fun i => .sel (.inr (σ, 0, false), i)
       fun r => (.inr (σ, pick r σ, false), i)) s₁ with hs₂
-  obtain ⟨c1, c2⟩ := arun_tloc (mk := (Prod.mk : FL L → Bool → _)) (β := ftB β) (F := F)
-    (ω := ω) (ecl e h false) (fun i j hij => by simpa using hij)
-    (fun i => .cnot ((.inl q, i) : FQ Q L) (.inr (σ, 0, false), i) (by simp))
-    (fun i u hu => by
-      simp only [Op.supp, List.mem_cons, List.not_mem_nil, or_false] at hu
-      rcases hu with rfl | rfl <;> rfl) s₂
-  set s₃ := frun β F ω (tloc (ecl e h false) fun i =>
-    .cnot ((.inl q, i) : FQ Q L) (.inr (σ, 0, false), i) (by simp)) s₂ with hs₃
-  obtain ⟨d1, d2⟩ := arun_tloc (mk := (Prod.mk : FL L → Bool → _)) (β := ftB β) (F := F)
-    (ω := ω) (ecl e h true) (fun i j hij => by simpa using hij)
-    (fun i => .meas ((.inr (σ, 0, false), i) : FQ Q L))
-    (fun i u hu => by
-      simp only [Op.supp, List.mem_singleton] at hu
-      rw [hu]) s₃
-  set s₄ := frun β F ω (tloc (ecl e h true) fun i =>
-    .meas ((.inr (σ, 0, false), i) : FQ Q L)) s₃ with hs₄
+  obtain ⟨c1, c2, c3, c4, c5, c6, c7⟩ := arun_cplMeas (β := β) (F := F) (ω := ω) e q h s₂
+  set s₄ := frun β F ω (tloc (ecl e h false) (fun i =>
+      .cnot ((.inl q, i) : FQ Q L) (.inr (.inr (e, h), 0, false), i) (by simp)) ++
+      tloc (ecl e h true) fun i => .meas ((.inr (.inr (e, h), 0, false), i) : FQ Q L)) s₂
+    with hs₄
   obtain ⟨g1, g2, g3, g4, g5, g6⟩ := arun_tfix (mk := (Prod.mk : FL L → Bool → _)) (β := ftB β)
     (F := F) (ω := ω) (.inl q : FB Q L)
     (fun r => if h then corr (syn (mrec r e h)) else 0)
@@ -387,25 +458,14 @@ theorem arun_halfS (e : L × Bool) (q : Q) (h : Bool) (s : St (FQ Q L) (FL L) (F
   have hrun : s' = arun Prod.mk (ftB β) F ω ((List.finRange 7).map fun i =>
       .fix (.inl q, i) (fun r => (if h then corr (syn (mrec r e h)) else 0) i)
         fun r => (if h then 0 else corr (syn (mrec r e h))) i) s₄ := by
-    rw [hs₄, hs₃, hs₂, hs₁]
+    rw [hs₄, hs₂, hs₁]
     simp only [s', halfS, frun, arun_append]
     rfl
   rw [← hrun] at g1 g2 g3 g4 g5 g6
   -- the entries outside the coupling and the measurement
-  have ho : ∀ l, (∀ m i, l ≠ ecl e h m i) → s'.o l = s₁.o l := by
-    intro l hl
-    have e4 : s'.o l = s₄.o l := o_eq_iff.mpr ⟨congrFun g4 l, congrFun g6 l⟩
-    have e3 : s₄.o l = s₃.o l := arun_o_of_notMem (by
-      rw [labels_map_loc]
-      intro hm
-      obtain ⟨i, -, hi⟩ := List.mem_map.mp hm
-      exact hl true i hi.symm) s₃
-    have e2 : s₃.o l = s₂.o l := arun_o_of_notMem (by
-      rw [labels_map_loc]
-      intro hm
-      obtain ⟨i, -, hi⟩ := List.mem_map.mp hm
-      exact hl false i hi.symm) s₂
-    exact e4.trans (e3.trans (e2.trans (o_eq_iff.mpr ⟨congrFun b2 l, congrFun b3 l⟩)))
+  have ho : ∀ l, (∀ m i, l ≠ ecl e h m i) → s'.o l = s₁.o l := fun l hl =>
+    (o_eq_iff.mpr ⟨congrFun g4 l, congrFun g6 l⟩).trans
+      ((c1 l hl).trans (o_eq_iff.mpr ⟨congrFun b2 l, congrFun b3 l⟩))
   have hτ : pick s₁.r σ = τ := (vrec_congr fun t i => (o_eq_iff.mp (ho _ (by simp))).1).symm
   -- the wires before the coupling
   have wq : ∀ i, s₂.w (.inl q, i) = s.w (.inl q, i) := fun i => by
@@ -420,64 +480,34 @@ theorem arun_halfS (e : L × Bool) (q : Q) (h : Bool) (s : St (FQ Q L) (FL L) (F
   have lq : ∀ i, s₂.last (.inl q, i) = s.last (.inl q, i) := fun i => (w_eq_iff.mp (wq i)).2.2
   have la : ∀ i, s₂.last (.inr (σ, 0, false), i) = some (att σ τ (.inr (2, i)), false) := fun i =>
     (w_eq_iff.mp (wa i)).2.2.trans ((attRun_last _ _).1 i)
-  -- the wires after the coupling
-  have w3 : ∀ i, s₄.w (.inl q, i) = s₃.w (.inl q, i) := fun i => by
-    rw [d1]
-    exact exec_loc_w_of_notMem (by simp [Op.supp])
-  have w3l : ∀ i, s₃.last (.inl q, i) = some (ecl e h false i, false) := fun i => by
-    rw [(w_eq_iff.mp (c1 (.inl q, i))).2.2]
-    simp [exec, after]
-  have w3a : ∀ i, s₃.last (.inr (σ, 0, false), i) = some (ecl e h false i, true) := fun i => by
-    rw [(w_eq_iff.mp (c1 (.inr (σ, 0, false), i))).2.2]
-    simp [exec, after]
-  have x1 : ∀ i, s₃.pic h (.inl q, i) =
-      bl s h q i + awE β F ω σ τ h i + fcp F e h h false i := fun i => by
-    rw [w_pic (c1 (.inl q, i)) h, ← xq, ← xa]
-    cases h <;> simp [St.pic, exec, step, kill, ftB, fcp, fpic]
-  have x2 : ∀ i, s₃.pic (!h) (.inl q, i) = bl s (!h) q i + fcp F e h (!h) false i := fun i => by
-    rw [w_pic (c1 (.inl q, i)) (!h), ← xq]
-    cases h <;> simp [St.pic, exec, step, kill, ftB, fcp, fpic]
-  have x3 : ∀ i, s₃.pic (!h) (.inr (σ, 0, false), i) =
-      bl s (!h) q i + awE β F ω σ τ (!h) i + fcp F e h (!h) true i := fun i => by
-    rw [w_pic (c1 (.inr (σ, 0, false), i)) (!h), ← xq, ← xa]
-    cases h <;> simp [St.pic, exec, step, kill, ftB, fcp, fpic] <;> grind
   -- the record of the measurement
   have hm : mrec s₄.r e h = bl s (!h) q + awE β F ω σ τ (!h) + fcp F e h (!h) true +
       fms F e h (!h) := by
+    rw [c6]
     funext i
-    rw [mrec, (o_eq_iff.mp (d2 i)).1]
     simp only [Pi.add_apply]
-    rw [← x3]
-    cases h <;> simp [St.pic, exec, step, ftB, fms, fpic]
+    rw [xq, xa]
   refine ⟨fun t x => (ho _ (by simp)).trans (a2 t x), fun i => ⟨?_, ?_⟩, fun l hl hl' =>
     (ho l hl').trans (a3 l hl), fun i => ?_, ?_, ?_, fun B i hB hB' => ?_, by rw [g4]; exact hm⟩
-  · have e4 : s'.ctx (ecl e h false i) = s₄.ctx (ecl e h false i) := congrFun g6 _
-    have e3 : s₄.o (ecl e h false i) = s₃.o (ecl e h false i) := arun_o_of_notMem (by
-      rw [labels_map_loc]
-      simp) s₃
-    rw [e4, (o_eq_iff.mp e3).2, (o_eq_iff.mp (c2 i)).2, ← lq, ← la]
-    simp [exec, inputs]
-  · rw [g6, (o_eq_iff.mp (d2 i)).2, ← w3a]
-    simp [exec, inputs]
-  · rw [g5, (w_eq_iff.mp (w3 i)).2.2, w3l]
+  · rw [show s'.ctx (ecl e h false i) = s₄.ctx (ecl e h false i) from congrFun g6 _, (c2 i).1,
+      lq, la]
+  · rw [g6, (c2 i).2]
+  · rw [g5, c3]
   · funext i
     have : s'.pic h (.inl q, i) = s₄.pic h (.inl q, i) := by
       cases h
       · simpa [St.pic] using g1 i
       · simpa [St.pic] using g2 i
-    exact this.trans ((w_pic (w3 i) h).trans (x1 i))
+    exact this.trans ((c4 i).trans (by rw [xq, xa]; rfl))
   · funext i
     have : s'.pic (!h) (.inl q, i) = s₄.pic (!h) (.inl q, i) + corr (syn (mrec s₄.r e h)) i := by
       cases h
       · simpa [St.pic] using g2 i
       · simpa [St.pic] using g1 i
-    rw [bl, this, w_pic (w3 i) (!h), x2, hm]
+    rw [bl, this, c5, xq, hm]
     rfl
-  · rw [g3 B i hB, d1]
-    have h0 : B ≠ .inr (σ, 0, false) := hB' 0 false
-    rw [exec_loc_w_of_notMem (by simp [Op.supp, h0]), c1,
-      exec_loc_w_of_notMem (by simp [Op.supp, h0, hB]), b1,
-      Equiv.swap_apply_of_ne_of_ne h0 (hB' _ _)]
+  · rw [g3 B i hB, c7 B i hB (hB' 0 false), b1,
+      Equiv.swap_apply_of_ne_of_ne (hB' 0 false) (hB' _ _)]
     exact a4 _ _ hB'
 
 /-! ### The error correction -/
