@@ -1277,7 +1277,8 @@ and none of this has been refereed.
   ball arithmetic for `t ≥ 60`; an exact integer coefficient check for `t ≤ 59`, rerun by the
   referee), so with the Li–Xing reduction (`QCode.hamming_bound_of_lloyd`, in Lean) and Rains's
   length bound (quant-ph/9611001, Thm 15, which rests on his shadow paper) it gives Zhang–Chen's
-  Theorem 1 without their Lemmas 1–4, the charging argument and the certificates P1–P8. Lean for
+  Theorem 1 without their supplement S2–S8 (the exact intersection count, the length monotonicity,
+  the node–edge charging and the certificates P1–P4). Lean for
   every `t` is not planned yet (estimate several thousand lines; `t ≤ 59` is the bottleneck).
 * Postselected computation under spatially local non-Markovian coherent noise has no threshold
   (`docs/research/coherent_postselection.md`, section (E); paper only; refereed,
