@@ -1352,8 +1352,11 @@ and none of this has been refereed.
   Quantum/Code/QHBAll, about 2300 lines: QHBStage2, QHBStep1, the bases, QHBParity and QHBStage4
   for `t ≥ 60` by a purely rational route with the step `E(s+2) ≤ κE(s)` checked on 40 intervals
   by `norm_num`, QHBStage5 for `2 ≤ t ≤ 59` by exact kernel checks); with Rains's length bound,
-  in Lean for `t ≤ 9`, this gives every `n` for `t ≤ 9`; Rains for every `t` is being formalized (the change of variables for power series, `PowerSeries.coeff_eq_coeff_subst`,
-  ForMathlib/PowerSeries, is done). For qudits (`qhb_qudit.md`): the route works for `q ≥ 5`
+  in Lean for `t ≤ 9`, this gives every `n` for `t ≤ 9` (`QCode.hamming_bound_of_le_nine` and
+  `_even`, Quantum/Code/QHBUpToNine: Zhang–Chen's Theorem 1 in Lean for every distance
+  `3 ≤ d ≤ 20`, no length hypothesis); Rains for every `t` is being formalized (done so far: the
+  change of variables for power series, the binomial substitution, the lift lemma, the kernel and
+  left-side identities, about 780 lines; the combinatorial end remains). For qudits (`qhb_qudit.md`): the route works for `q ≥ 5`
   with the quantum Singleton bound in place of Rains, is thin for `q = 4` and fails for `q = 3`
   at `t = 25` without a better length bound, but the exact qutrit shadow LP excludes lengths up
   to about `4.5t − 1` (first feasible `n` for `t ≤ 10`), enough numerically (the route needs
@@ -1380,8 +1383,10 @@ and none of this has been refereed.
   `Dm(i) = ∏_{k=t+1}^{3t+1}(i − 2k)`, `Dp(i) = Dm(i−1)`, weights `2^{2t}(3t+1−m)!/(t−m)!`, no
   free constants; at `n = 6t+3` every power of `4+3s` cancels and the residue integrands coincide
   exactly); checks exact for `t ≤ 40`. So the whole length bound of Rains's Thm 15 holds for
-  impure codes. Not covered: the "Moreover" part (`K ≥ 3` excluded at `6t−1` numerically for
-  `t ≤ 4`). An explicit dual certificate of the general-code shadow LP at
+  impure codes. The "Moreover" part ("any `((6m−1, K, 2m+1))` is the even subcode of a
+  `((6m−1, 1, 2m+1))`, in particular `K = 2`"): its count part, no `((6t−1, K ≥ 3, 2t+1))`, is
+  certified exactly for `t ≤ 25` by a two-parameter certificate (§10, constants `16t/3` and
+  `(76t+30)/15`), not yet for every `t`; the structural part is not treated. An explicit dual certificate of the general-code shadow LP at
   `n = 6t − 2` in closed form (product polynomials `g_B ± h` with constants `−5t/2`,
   `−(15t−8)/2`; weights by Krawtchouk inversion, `w_{2k} = w_0 C(t−1,k)/C(3t−1,k)` and
   hypergeometric companions), proved valid for every `t` by a residue computation (substitution

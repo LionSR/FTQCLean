@@ -2000,3 +2000,4 @@ import FTQCLean.FT.SweepRule.Async.TracePreserving
 import FTQCLean.Quantum.Code.RainsLift
 import FTQCLean.ForMathlib.PowerSeries.BinomialSubst
 import FTQCLean.Quantum.Code.RainsLHS
+import FTQCLean.Quantum.Code.QHBUpToNine
