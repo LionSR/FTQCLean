@@ -964,8 +964,9 @@ and none of this has been refereed.
   and the finite-`v` phase induction for this family look sound for `v ≥ v₀ ≈ 95` (an earlier
   `v₀ = 43` was withdrawn). The remaining gate is erosion from the fields reached from trivial
   messages: the natural lemma "no double leak" is false (exhaustive counterexamples,
-  `docs/research/lake_nl.md`), and the gate reduces to a bound `XB` on ping-pong chains between
-  the two frontier anyons of an island, open (numerically lateness `≤ 1.2 W/(v−1)`). Nothing is
+  `docs/research/lake_nl.md`), and the gate reduces to one statement on ping-pong chains between
+  the two frontier anyons of an island, "no late X-event has a late partner" (Lemma C3), open;
+  no counterexample in exhaustive searches on 20 edges or in random runs on 120 edges. Nothing is
   proved in Lean for this route. At finite speed `v` (Lake's Definition 3.1 exactly,
   namespace `LakeFin`): `LakeFin.zone_iterate`, an island of width `W` with margins at least
   `W + T + 1` evolves as if alone for `T + 1` steps, provided every anyon of the isolated run
