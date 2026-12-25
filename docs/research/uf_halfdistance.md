@@ -306,7 +306,7 @@ are grown together.
 | d | Smallest failing s | Method |
 |---|---|---|
 | ≤ 11 | none (Theorem 1 holds) | exhaustive (`ringmin.py`) |
-| 13, 15, 17, 19, 21 | (d − 1)/2 | exhaustive (`effdist.py`) |
+| 13, 15, 17, 19, 21, 23 | (d − 1)/2 | exhaustive (`effdist.py`) |
 | 21–31 | none found at (d − 1)/2 − 1 | 4000 random errors per d; at s = (d − 1)/2, 6–11% of random errors fail |
 | 21–41 | none found at (d − 1)/2 − 1 or − 2 | hill-climbing on the largest fully grown run (`effclimb.py`) |
 
@@ -317,7 +317,7 @@ The key `size` behaves the same: no failure at (d − 1)/2 − 1 for d = 21–31
 
 So on rings the failure is a boundary effect. The grown erasure exceeds 2s by a bounded amount
 (about 2 edges), so only the last step s = (d − 1)/2 is lost: the guaranteed radius of the
-weighted rule is (d − 1)/2 − 1. Rings of length 23 and the toric and planar codes beyond d = 9
+weighted rule is (d − 1)/2 − 1. Rings beyond length 23 and the toric and planar codes beyond d = 9
 were not searched exhaustively.
 
 **Lean instance** (`FTQCLean/Binary/UnionFindRing13.lean`, `UnionFind.Ring13.ring13_counterexample`):
