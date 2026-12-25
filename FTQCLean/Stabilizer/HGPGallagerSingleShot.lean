@@ -30,8 +30,9 @@ This is the adversarial single-shot statement of Fawzi–Grospellier–Leverrier
 bounded linearly by the syndrome error and does not accumulate over rounds.
 
 Source: O. Fawzi, A. Grospellier, A. Leverrier, *Constant overhead quantum fault-tolerance with
-quantum expander codes*, arXiv:1808.03821, Theorem 17 and Lemma 18 (with unique-neighbour
-expansion of random Gallager codes in place of their expansion hypothesis).
+quantum expander codes*, arXiv:1808.03821, Proposition 14 and Corollary 16 (with the
+`39/40`-unique-neighbour expansion of random Gallager codes in place of their weaker hypothesis
+`δ < 1/16`; `FTQCLean.Stabilizer.HGPSingleShot` has the decoder and its constants).
 -/
 
 open Finset Matrix SingleShot
@@ -85,7 +86,8 @@ theorem exists_gallager_uniq40 {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c ≤ r
   exact ⟨H, hcn, hrn, sq_le_numLogical_hgp_gallager σ, hdistX, hdist, hUA40, hUB40⟩
 
 /-- **Single-shot decoding of hypergraph products of Gallager codes** (Fawzi–Grospellier–Leverrier,
-arXiv:1808.03821, Theorem 17, adversarial form). For `121 ≤ c ≤ r` and
+arXiv:1808.03821, Proposition 14 and Corollary 16, for bit degree at least `121` and with the
+constant `100`). For `121 ≤ c ≤ r` and
 `4 · 36^r · r² · A ≤ n = b r`, some Gallager code `H` (bit degree `c`, check degree `r`) has the
 following properties. Its hypergraph product has at least `(n - c b)²` logical qubits and both
 distances greater than `A`. For an `X`-error `e` and a syndrome error `D` with

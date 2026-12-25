@@ -15,8 +15,8 @@ constant fraction of faults. Taking a union bound over the `T + 1` rounds, the s
 suffers a logical error (the total physical error ends outside `S`) with probability at most
 `(T + 1)` times the failure probability of one round, which is exponentially small in `t`.
 
-This is the memory statement of Fawzi–Grospellier–Leverrier (arXiv:1808.03821, Theorem 1 and
-the discussion after it), with the final perfect round standing for the ideal read-out.
+This is the memory part of Fawzi–Grospellier–Leverrier (arXiv:1808.03821), whose Theorem 1 is about
+universal computation, with the final perfect round standing for the ideal read-out.
 
 ## Main statements
 
@@ -116,10 +116,10 @@ theorem sum_exists_le {α β : Type*} [Fintype α] {w : α → ℝ}
         exact mem_biUnion.2 ⟨i, hi, mem_filter.2 ⟨mem_univ _, hP⟩⟩
     _ ≤ ∑ i ∈ I, ∑ a with P i a, w a := sum_biUnion_le_sum_of_nonneg _ _ _ fun a => hw a
 
-/-- **A quantum memory from single-shot decoding** (Fawzi–Grospellier–Leverrier, Theorem 1).
-Under the hypotheses of `single_shot_rounds`, run `T` noisy rounds and one final round with a
-perfect syndrome. The total physical error ends outside `S` (a logical error) with probability
-at most `(T + 1) (|V| / (e Δ_G)) (2 e Δ_G q₀)^t / (1 - 2 e Δ_G q₀)`. -/
+/-- **A quantum memory from single-shot decoding** (a step toward Fawzi–Grospellier–Leverrier,
+Theorem 1). Under the hypotheses of `single_shot_rounds`, run `T` noisy rounds and one final round
+with a perfect syndrome. The total physical error ends outside `S` (a logical error) with
+probability at most `(T + 1) (|V| / (e Δ_G)) (2 e Δ_G q₀)^t / (1 - 2 e Δ_G q₀)`. -/
 theorem single_shot_memory [Finite ι] [DecidableRel (clusterGraph HX G).Adj]
     {S : Submodule F2 (Q → F2)} {W t ΔG : ℕ}
     (hS0 : ∀ z ∈ S, HX *ᵥ z = 0)

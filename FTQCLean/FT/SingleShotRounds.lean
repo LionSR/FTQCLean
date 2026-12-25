@@ -14,8 +14,8 @@ measured with a fresh syndrome error. The faults of all rounds form one spacetim
 `Φ ⊆ Fin T × (Q ⊕ κ)`, drawn from a local stochastic distribution with qubit rates at most `p_Q`
 and syndrome-error rates at most `p_D`.
 
-`SingleShotPerc.exists_residual_localStochastic` handles one round. This file iterates it, which
-is Fawzi–Grospellier–Leverrier, Theorem 1 (arXiv:1808.03821):
+`SingleShotPerc.exists_residual_localStochastic` handles one round. This file iterates it, a
+step toward Fawzi–Grospellier–Leverrier, Theorem 1 (arXiv:1808.03821), which is about circuits:
 
 * the physical residual (accumulated errors plus corrections) equals, up to `S`, a representative
   `resid t Φ`, as long as no round failed (`phys_add_resid_mem`);
@@ -349,12 +349,12 @@ theorem pow_bound {q r : ℝ} (hq0 : 0 ≤ q) (hr0 : 0 ≤ r) (hr : r < 1) {n : 
         gcongr
     _ = (2 * Real.exp 1 * q / (1 - r)) ^ n := by rw [div_pow, mul_pow, mul_pow]; ring
 
-/-- **Single-shot decoding over many rounds of random noise** (Fawzi–Grospellier–Leverrier,
-Theorem 1). Let `Δ` bound the column weights, `M = (1 + 2 K)(1 + Δ)`, `Δ_G ≥ 1` the degrees of
-the cluster graph, `1 ≤ t` and `(1 + 2 K (Δ + 1)) t ≤ W`. Let the spacetime faults
-`Φ ⊆ Fin T × (Q ⊕ κ)` of `T` rounds follow a local stochastic distribution with qubit rates at
-most `p_Q` and syndrome-error rates at most `p_D`, and let `decS σ` be a stopped state of the
-decoder from the observed syndrome `σ`. Put `ρ = 2 e q / (1 - 2 e Δ_G q)` and suppose
+/-- **Single-shot decoding over many rounds of random noise** (a step toward
+Fawzi–Grospellier–Leverrier, Theorem 1). Let `Δ` bound the column weights, `M = (1 + 2 K)(1 + Δ)`,
+`Δ_G ≥ 1` the degrees of the cluster graph, `1 ≤ t` and `(1 + 2 K (Δ + 1)) t ≤ W`. Let the
+spacetime faults `Φ ⊆ Fin T × (Q ⊕ κ)` of `T` rounds follow a local stochastic distribution with
+qubit rates at most `p_Q` and syndrome-error rates at most `p_D`, and let `decS σ` be a stopped
+state of the decoder from the observed syndrome `σ`. Put `ρ = 2 e q / (1 - 2 e Δ_G q)` and suppose
 `2 e Δ_G q₀ < 1`, `2 e Δ_G q < 1`, `√ρ + √p_Q ≤ q₀^M`, `√p_D ≤ q₀^M` and `√p_D ≤ q^{20 K + 1}`.
 Then there are representatives `resid t Φ` of the residuals such that:
 

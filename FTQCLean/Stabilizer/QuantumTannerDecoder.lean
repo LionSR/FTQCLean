@@ -746,7 +746,8 @@ omit [Group G] [DecidableEq G] in
     noiseWordU τ₀ (0 : Bool × G → A × B → F2) = 0 := by
   simp [noiseWordU]
 
-/-- **The mismatch has a decomposition of norm `O(|e|)`**: `ρ Δ ‖Z‖ ≤ 4 |e|`. -/
+/-- **The mismatch has a decomposition of norm `O(|e|)`**: `ρ Δ ‖Z‖ ≤ 4 |e|`
+(Leverrier–Zémor, decoder paper, Lemma 17, second bound). -/
 theorem exists_decomp_mismatchU (τ₀ : Bool × Bool) (hρ : 0 ≤ ρ)
     (hpe : IsProductExpanding CA CB ρ) (hA : A.card = Δ) (hB : B.card = Δ) (e : Sq A B → F2) :
     ∃ D : Decomp CA CB (mismatchU CA CB τ₀ (locSynU CA CB τ₀ e)),
@@ -889,7 +890,8 @@ theorem mismatch_eq_mismatchU (σ : Bool × G → LocSyn CA CB) :
   cases b <;> rfl
 
 variable (CA CB) in
-/-- **The mismatch is small**: `|Z(e)| ≤ 4 |e|` (Leverrier–Zémor, decoder paper, Lemma 17). -/
+/-- **The mismatch is small**: `|Z(e)| ≤ 4 |e|` (Leverrier–Zémor, decoder paper, Lemma 17, first
+bound). -/
 theorem hammingNorm_mismatch_le (e : Sq A B → F2) :
     hammingNorm (mismatch CA CB (locSyn CA CB e)) ≤ 4 * hammingNorm e := by
   rw [mismatch_eq_mismatchU, locSyn_eq_locSynU]

@@ -204,13 +204,13 @@ theorem famK_le_famN (c r m : ℕ) : famK c r m ≤ famN c r m := by
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 2048 in
 /-- **A constant-overhead quantum memory with single-shot decoding under circuit noise**
-(Fawzi–Grospellier–Leverrier, Theorem 1). Let `121 ≤ c < r`. There are Gallager codes `H m` whose
-hypergraph products have at least `k_m = (b_m (r - c))²` logical qubits and both distances
-greater than `A_m`, such that the following holds. Fix a schedule depth `S`, a composite-fault
-structure `(s, K')`, a rate `0 ≤ p ≤ p_comp(r, S, s, K')`, a polynomial `A W^β` and a target
-`ε > 0`. Then every large number `W` of logical qubits fits in `B` blocks of some `hgp (H m) (H m)`,
-`W ≤ B k_m`, with at most `2 (r² + c²) / (r - c)² · W` data qubits, and for every number
-`T ≤ A W^β` of rounds every circuit on these blocks fails with probability at most `ε`
+(a step toward Fawzi–Grospellier–Leverrier, Theorem 1). Let `121 ≤ c < r`. There are Gallager codes
+`H m` whose hypergraph products have at least `k_m = (b_m (r - c))²` logical qubits and both
+distances greater than `A_m`, such that the following holds. Fix a schedule depth `S`, a
+composite-fault structure `(s, K')`, a rate `0 ≤ p ≤ p_comp(r, S, s, K')`, a polynomial `A W^β` and
+a target `ε > 0`. Then every large number `W` of logical qubits fits in `B` blocks of some
+`hgp (H m) (H m)`, `W ≤ B k_m`, with at most `2 (r² + c²) / (r - c)² · W` data qubits, and for
+every number `T ≤ A W^β` of rounds every circuit on these blocks fails with probability at most `ε`
 (`MultiBlockBound`). -/
 theorem exists_css_constant_overhead_memory {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) :
     ∃ H : ∀ m, Matrix (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) F2,

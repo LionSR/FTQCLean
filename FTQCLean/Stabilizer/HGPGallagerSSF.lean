@@ -22,6 +22,9 @@ decoding theorem `HGPSSF.decodes` this gives `exists_hgp_ssf`: **for `14 ≤ c �
 product has `Z`-distance greater than `A`, and on which small-set-flip corrects every `X`-error
 `e` with `(1 + r)|e| ≤ A`.**
 
+This is a special case of Leverrier–Tillich–Zémor, Theorem 2. The bit degree is at least `14`,
+only `X`-errors are corrected, and the running time of the decoder is not bounded.
+
 Sources: A. Leverrier, J.-P. Tillich, G. Zémor, *Quantum expander codes*, arXiv:1504.00822,
 Theorem 2; M. Sipser and D. A. Spielman, *Expander codes* (1996).
 -/
@@ -172,7 +175,8 @@ theorem exists_hgp_ssf {b r c A : ℕ} (hc14 : 14 ≤ c) (hc : c ≤ r)
     (by omega)
 
 /-- **Quantum expander codes: small-set-flip corrects errors of weight linear in `n`**
-(Leverrier–Tillich–Zémor, Theorem 2, for hypergraph products of random Gallager codes). For
+(a special case of Leverrier–Tillich–Zémor, Theorem 2: random Gallager codes of bit degree at
+least `14`, `X`-errors only, and no bound on the running time). For
 `14 ≤ c ≤ r` and `4 · 36^r r² A ≤ n = b r`, some Gallager code `H` (bit degree `c`, check degree
 `r`, `n` bits) has the following property. The hypergraph product `hgp H H`, on `n² + (c b)²`
 qubits, has `Z`-distance greater than `A`, and small-set-flip corrects every `X`-error `e` with
