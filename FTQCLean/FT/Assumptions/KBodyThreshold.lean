@@ -41,6 +41,8 @@ in `PowerLawThreshold`.
   `g_k = ∑_l (k-1)! f_{k+l} (2α)^l / (k+l-1)!` (eqs. (5)–(7)).
 * `kbody_rate_two_m_alpha`: **strengthening (a)** of Preskill's Corollary 1, rate `2 m α`
   (Preskill: `≈ 4.72 m α`).
+* `kbody_tower`, `kbody_tower_factorial`, `kbody_threshold`: the threshold in the tower form of
+  `PowerLawThreshold.akp_tower`, with the rates `2 m α` and `4 m α`.
 * `kbody_rate_four_m_alpha`: **strengthening (b)** of Preskill's Corollary 2, rate `4 m α` for
   `η̃^{(k)}₁ ≤ k! α^k`. Preskill's Corollary 2 needs `f_k ≤ k!/k^p` with `p > 1`; here `p = 0`.
 
@@ -516,5 +518,77 @@ theorem kbody_rate_four_m_alpha (M : MultilinearMap (RingHom.id ℂ) (fun _ : J 
     _ = 1 := by field_simp
 
 end Theorem
+
+/-! ### The threshold in tower form -/
+
+section Tower
+
+open NonMarkovianLevel
+
+variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [NormOneClass A]
+  {J : Type*} [Fintype J] [LinearOrder J]
+  {Loc : ℕ → Type*} [∀ k, Fintype (Loc k)] [∀ k, DecidableEq (Loc k)]
+
+/-- **The `k`-body threshold in tower form**, for the rate of strengthening (a). Let the physical
+level `L` of a tower of level reductions be a `k`-body model with `η̃^{(k)}₁ ≤ α^k`, and let every
+level reduce a locally bounded rate `q ≤ 2 m α` to `c q ^ (t + 1)` (Lemma 15.7 of Gottesman's
+book, a hypothesis as in `PowerLawThreshold.akp_tower`). If `2 m α ≤ thresholdRate c t`, the
+fault-path operators of the simulated circuit are locally bounded with the rate
+`towerRate c t (2 m α) L`, and the bad part of its evolution has norm at most
+`(1 + towerRate c t (2 m α) L) ^ #locations - 1`. -/
+theorem kbody_tower {c : ℝ} {t : ℕ} (hc : 0 < c) (ht : t ≠ 0) (W : ∀ k, Finset (Loc k) → A)
+    (L : ℕ) (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A)
+    (hM : ∀ y, ‖M y‖ ≤ ∏ j, ‖y j‖) (supp : J → Finset (Loc L)) (X : J → A)
+    (hX : ∀ j, ‖X j‖ ≤ 1) (κ : J → ℕ) {K : ℕ} (hκ : ∀ j, 1 ≤ κ j ∧ κ j ≤ K)
+    (hsupp : ∀ j, #(supp j) ≤ κ j) {m : ℝ} (hm : 1 ≤ m) (η : ℕ → ℝ) (hη0 : ∀ i, 0 ≤ η i)
+    (hη : ∀ l, ∀ i < K,
+      ∑ j with l ∈ supp j ∧ κ j = i + 1, ‖X j - 1‖ ≤ m * η i / i.factorial)
+    {α : ℝ} (hα : 0 < α) (hηα : ∀ i, η i ≤ α ^ (i + 1)) (hmα : 2 * m * α ≤ 1)
+    (hWL : W L = coverWeight M supp X) (hth : 2 * m * α ≤ thresholdRate c t)
+    (hstep : ∀ k < L, ∀ q, 0 ≤ q → q ≤ 2 * m * α →
+      IsLocallyBounded (W (k + 1)) (fun _ => q) → IsLocallyBounded (W k) fun _ => c * q ^ (t + 1)) :
+    IsLocallyBounded (W 0) (fun _ => towerRate c t (2 * m * α) L) ∧
+      ‖∑ Ω with Ω.Nonempty, W 0 Ω‖ ≤
+        (1 + towerRate c t (2 * m * α) L) ^ Fintype.card (Loc 0) - 1 := by
+  have hq : 0 ≤ 2 * m * α := by positivity
+  have hL : IsLocallyBounded (W L) fun _ => 2 * m * α := by
+    rw [hWL]
+    exact kbody_rate_two_m_alpha M hM supp X hX κ hκ hsupp hm η hη0 hη hα hηα hmα
+  exact ⟨isLocallyBounded_tower (E := fun _ => A) hc ht hq hth W L hL hstep,
+    norm_bad_le_tower (E := fun _ => A) hc ht hq hth W L hL hstep⟩
+
+/-- The same for strengthening (b): `η̃^{(k)}₁ ≤ k! α^k` and the rate `4 m α`. -/
+theorem kbody_tower_factorial {c : ℝ} {t : ℕ} (hc : 0 < c) (ht : t ≠ 0)
+    (W : ∀ k, Finset (Loc k) → A) (L : ℕ) (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A)
+    (hM : ∀ y, ‖M y‖ ≤ ∏ j, ‖y j‖) (supp : J → Finset (Loc L)) (X : J → A)
+    (hX : ∀ j, ‖X j‖ ≤ 1) (κ : J → ℕ) {K : ℕ} (hκ : ∀ j, 1 ≤ κ j ∧ κ j ≤ K)
+    (hsupp : ∀ j, #(supp j) ≤ κ j) {m : ℝ} (hm : 1 ≤ m) (η : ℕ → ℝ)
+    (hη : ∀ l, ∀ i < K,
+      ∑ j with l ∈ supp j ∧ κ j = i + 1, ‖X j - 1‖ ≤ m * η i / i.factorial)
+    {α : ℝ} (hα : 0 < α) (hηα : ∀ i, η i ≤ (i + 1).factorial * α ^ (i + 1))
+    (hmα : 4 * m * α ≤ 1) (hWL : W L = coverWeight M supp X)
+    (hth : 4 * m * α ≤ thresholdRate c t)
+    (hstep : ∀ k < L, ∀ q, 0 ≤ q → q ≤ 4 * m * α →
+      IsLocallyBounded (W (k + 1)) (fun _ => q) → IsLocallyBounded (W k) fun _ => c * q ^ (t + 1)) :
+    IsLocallyBounded (W 0) (fun _ => towerRate c t (4 * m * α) L) ∧
+      ‖∑ Ω with Ω.Nonempty, W 0 Ω‖ ≤
+        (1 + towerRate c t (4 * m * α) L) ^ Fintype.card (Loc 0) - 1 := by
+  have hq : 0 ≤ 4 * m * α := by positivity
+  have hL : IsLocallyBounded (W L) fun _ => 4 * m * α := by
+    rw [hWL]
+    exact kbody_rate_four_m_alpha M hM supp X hX κ hκ hsupp hm η hη hα hηα hmα
+  exact ⟨isLocallyBounded_tower (E := fun _ => A) hc ht hq hth W L hL hstep,
+    norm_bad_le_tower (E := fun _ => A) hc ht hq hth W L hL hstep⟩
+
+/-- **The `k`-body threshold.** If `2 m α < thresholdRate c t` (strengthening (a)), or
+`4 m α < thresholdRate c t` (strengthening (b)), then for every number `n` of locations and
+every `ε > 0`, all sufficiently high levels of the tower have a bad part below `ε`. Stated for a
+rate `q₀` equal to either. -/
+theorem kbody_threshold {c : ℝ} (hc : 0 < c) {t : ℕ} (ht : t ≠ 0) {q₀ : ℝ} (hq₀ : 0 ≤ q₀)
+    (hlt : q₀ < thresholdRate c t) (n : ℕ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ L₀, ∀ L ≥ L₀, (1 + towerRate c t q₀ L) ^ n - 1 < ε :=
+  exists_level_tower_lt hc ht hq₀ hlt n hε
+
+end Tower
 
 end KBodyThreshold
