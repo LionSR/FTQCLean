@@ -114,7 +114,6 @@ import FTQCLean.Classical.Cyclic.QuantumBCHHermitian
 import FTQCLean.Classical.Cyclic.BinaryBCH
 import FTQCLean.Classical.Cyclic.Dual
 import FTQCLean.Classical.Cyclic.Quantum
-import FTQCLean.Classical.Cyclic.Steane
 import FTQCLean.Classical.Cyclic.QuantumHamming
 import FTQCLean.Classical.Cyclic.QuadraticResidue
 import FTQCLean.Classical.Cyclic.QuantumBCH
@@ -238,13 +237,16 @@ import FTQCLean.Clifford.QuditGeneration
 import FTQCLean.Clifford.Tableau
 import FTQCLean.Codes.Bosonic.GKPLattice
 import FTQCLean.Codes.Bosonic.Fock
+import FTQCLean.Codes.Bosonic.PhotonLossChannel
 import FTQCLean.Codes.Bosonic.Binomial
 import FTQCLean.Codes.Bosonic.BinomialDephasing
 import FTQCLean.Codes.Bosonic.BinomialGain
+import FTQCLean.Codes.Bosonic.BinomialExamples
 import FTQCLean.Codes.Bosonic.GKPConcat
 import FTQCLean.Codes.Bosonic.GKPDistance
 import FTQCLean.Codes.Bosonic.GKPDualBounds
 import FTQCLean.Codes.Bosonic.GKPEquivalence
+import FTQCLean.Codes.Bosonic.GKPClifford
 import FTQCLean.Codes.Bosonic.GKPExamples
 import FTQCLean.Codes.Bosonic.GKPHexagonal
 import FTQCLean.Codes.Bosonic.GKPLevels
@@ -254,6 +256,7 @@ import FTQCLean.Codes.Bosonic.GKPQudit
 import FTQCLean.Codes.Bosonic.GKPSingleMode
 import FTQCLean.Codes.Bosonic.GKPStabilizer
 import FTQCLean.Codes.Bosonic.GKPStandardForm
+import FTQCLean.Codes.Bosonic.ShiftResistant
 import FTQCLean.Codes.Bosonic.GKPTensor
 import FTQCLean.Codes.Bosonic.SpacedDephasing
 import FTQCLean.Codes.Bosonic.SpacedFock

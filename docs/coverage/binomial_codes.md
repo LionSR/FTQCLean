@@ -20,10 +20,10 @@ number that occurs. The names below are in `Fock`, `Fock.Binomial` or `Fock.Spac
 |---|---|---|
 | The binomial words (7) are orthonormal | proved | `Fock.Binomial.word_orthonormal` |
 | Code (2) corrects `{1, a}` | proved | `Fock.Binomial.kitten_corrects`, `kitten_word_zero`, `kitten_word_one` |
-| Code (2) has mean photon number 2 and error words `3`, `1` | narrower | The mean is `Fock.Binomial.mean_photon`. The error words are missing (20 lines) |
-| Code (3) corrects `{1, a, a², n}` and, alternatively, `{1, a, a†, n}` | narrower | The case `N = S = 2` of `Fock.Binomial.corrects_loss_gain_dephasing`; there is no theorem for the printed words (60 lines with the next two rows) |
-| Error words of code (3) and the dephased state (4) | missing | Checked by hand |
-| Code (5) corrects `{1, a, n}` | narrower | The case `N = 2`, `S = 1` of the same theorem, not for the printed words |
+| Code (2) has mean photon number 2 and error words `3`, `1` | proved | `Fock.Binomial.mean_photon`, `Fock.Binomial.annihilation_mulVec_kitten_zero`, `Fock.Binomial.annihilation_mulVec_kitten_one` |
+| Code (3) corrects `{1, a, a², n}` and, alternatively, `{1, a, a†, n}` | proved | `Fock.Binomial.corrects_two_two_loss`, `Fock.Binomial.corrects_two_two_loss_gain`; the words are `Fock.Binomial.word_two_two_zero`, `Fock.Binomial.word_two_two_one` |
+| Error words of code (3) and the dephased state (4) | proved | `Fock.Binomial.annihilation_mulVec_word_two_two_zero`, `Fock.Binomial.annihilation_mulVec_word_two_two_one`, `Fock.Binomial.numOp_mulVec_word_two_two` |
+| Code (5) corrects `{1, a, n}` | proved | `Fock.Binomial.corrects_two_one`; the words are `Fock.Binomial.word_two_one_zero`, `Fock.Binomial.word_two_one_one` |
 | The codes (7) with `S = L + G`, `N = max(L, G, 2D)` correct the set (6) | proved | `Fock.Binomial.corrects_loss_gain_dephasing`, for `S ≥ L + G` and `N ≥ max(L, G, 2D)` |
 | The moments of `n` up to order `N` agree, (8) and Appendix B | proved | `Fock.sum_even_choose_eval_eq_sum_odd`, `Fock.SpacedCode.spacedCode_powMoment_eq` |
 | Conditions on moments are equivalent to correction of losses | proved | `Fock.SpacedCode.corrects_loss_iff` |
@@ -32,14 +32,14 @@ number that occurs. The names below are in `Fock`, `Fock.Binomial` or `Fock.Spac
 | Dephasing up to order `⌊max(L, G)/2⌋` comes for free | proved | The choice of `D` in `Fock.Binomial.corrects_loss_gain_dephasing` |
 | Superpositions of correctable errors are correctable | proved | `QCode.corrects_span_iff` |
 | Condition (11) on `(a†)^j a^k` | narrower | `Fock.Binomial.corrects_shift_dephasing` has the errors `n^d a^ℓ`, `n^d (a†)^g` |
-| Correction of `A = Σ ξ_jk (a†)^j a^k`, (12) | source | The printed range `0 ≤ j - k ≤ G`, `0 ≤ k - j ≤ L` forces `j = k`; the example after it needs `-L ≤ j - k ≤ G`. The corrected statement is missing (100 lines) |
+| Correction of `A = Σ ξ_jk (a†)^j a^k`, (12) | source | The printed range `0 ≤ j - k ≤ G`, `0 ≤ k - j ≤ L` forces `j = k`. Corrected, with `-L ≤ j - k ≤ G`: `Fock.Binomial.corrects_creation_annihilation`. The example `a† + n²` needs `N ≥ 4`, not `N ≥ 2`: `Fock.Binomial.not_corrects_creation_add_numOp_sq` |
 | Qudit words (9) with extended binomial coefficients: equal moments, correction | missing | See Appendix C below. `Fock.SpacedCode` has `q` words, without this choice of coefficients |
 
 ## Section III: approximate correction
 
 | Assertion | Status | Lean, or what is missing |
 |---|---|---|
-| The channel has the Kraus operators (15) and they are complete (Appendix D) | missing | Checked by hand (100 lines on the truncated space, without the master equation) |
+| The channel has the Kraus operators (15) and they are complete (Appendix D) | narrower | The operators (15) are complete: `Fock.sum_lossKraus`, on the truncated space. That they solve the master equation is missing |
 | The master equation (13) has the solution (14) | missing | Needs the differential equation for the semigroup |
 | Without a jump, code (2) changes by (16) | missing | Checked by hand |
 | `U₀` of (17) is unitary and restores the state to first order | missing | Checked by hand |

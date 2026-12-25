@@ -59,18 +59,10 @@ theorem card_le (F : Finset (Finset ι)) (h : ∀ A ∈ F, ∀ B ∈ F, Even #(A
     #F ≤ 2 ^ (Fintype.card ι / 2) := by
   set W : LinearCode (ZMod 2) ι := Submodule.span (ZMod 2) (ind '' (F : Set (Finset ι)))
   have hW : W ≤ W.dual := by
-    refine Submodule.span_le.mpr ?_
-    rintro _ ⟨A, hA, rfl⟩
-    rw [SetLike.mem_coe, LinearCode.mem_dual]
-    intro x hx
-    induction hx using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨B, hB, rfl⟩ := hx
-      rw [ind_dotProduct, ZMod.natCast_eq_zero_iff_even]
-      exact h B hB A hA
-    | zero => simp
-    | add x y _ _ hx hy => rw [add_dotProduct, hx, hy, add_zero]
-    | smul a x _ hx => rw [smul_dotProduct, hx, smul_zero]
+    refine LinearCode.span_le_dual_iff.2 ?_
+    rintro _ ⟨B, hB, rfl⟩ _ ⟨A, hA, rfl⟩
+    rw [ind_dotProduct, ZMod.natCast_eq_zero_iff_even]
+    exact h B hB A hA
   have hdim : finrank (ZMod 2) W ≤ Fintype.card ι / 2 := by
     have h1 := LinearCode.finrank_dual_add_finrank W
     have h2 := Submodule.finrank_mono hW

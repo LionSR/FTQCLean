@@ -546,7 +546,7 @@ theorem golay_sixteen (T : Finset ι) (hT : #T = 5) : through C 16 T = 78 := by
   have hall : ∀ S : Finset ι, #S = 5 → through C 16 S = through C 16 T₀ :=
     fun S hS => golay_design h24 hsd h4 h8 16 hS hT₀
   have := mul_choose_eq hall
-  rw [A_sixteen h24 hsd h4, card_octads h24 hk hsd h4 h8, h24] at this
+  rw [A_sixteen h24 hsd, card_octads h24 hk hsd h4 h8, h24] at this
   have hc1 : (24 : ℕ).choose 5 = 42504 := by decide
   have hc2 : (16 : ℕ).choose 5 = 4368 := by decide
   rw [hc1, hc2] at this

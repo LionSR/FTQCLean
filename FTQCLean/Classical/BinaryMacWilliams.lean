@@ -39,7 +39,7 @@ def sgn (a : ZMod 2) : ℂ := (-1) ^ a.val
   rw [sgn, show (1 : ZMod 2).val = 1 from rfl, pow_one]
 
 theorem sgn_add (a b : ZMod 2) : sgn (a + b) = sgn a * sgn b := by
-  rcases zmod2_cases a with rfl | rfl <;> rcases zmod2_cases b with rfl | rfl <;>
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [show (1 : ZMod 2) + 1 = 0 from rfl]
 
 theorem isPrimitiveRoot_neg_one : IsPrimitiveRoot (-1 : ℂ) 2 :=

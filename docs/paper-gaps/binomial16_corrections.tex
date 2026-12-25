@@ -18,7 +18,7 @@ We compared M.~H.~Michael et al., \emph{New class of quantum error-correcting co
 mode}, arXiv:1602.00008v3, Phys.\ Rev.\ X 6, 031006 (2016), with the library; see
 \texttt{docs/coverage/binomial\_codes.md}. The library proves the exact statements of Sections I and
 II on losses, gains and dephasing. It has no Lean theorem on the approximate correction of Section
-III, so the corrections below were checked by hand only. None of them changes a conclusion of the
+III, so the corrections in the next section were checked by hand only. None of them changes a conclusion of the
 paper.
 
 \section{The conditions of Section III}
@@ -42,7 +42,14 @@ Write \(x=\kappa\,\delta t\).
 \begin{enumerate}
 \setcounter{enumi}{3}
 \item Below (12): the range should be \(-L\le j-k\le G\). As printed, \(0\le j-k\) and
-  \(0\le k-j\) force \(j=k\).
+  \(0\le k-j\) force \(j=k\). The corrected statement is
+  \leanid{Fock.Binomial.corrects_creation_annihilation}.
+\item The example after (12) says that \(a^\dagger+\hat n^2\) needs \(G\ge1\), \(N\ge2\), \(L\ge0\). But
+  \(\hat n^2=(a^\dagger)^2a^2+a^\dagger a\) has four operators, so the rule of the text gives
+  \(N\ge4\). For \(N=2\) and \(S=1\) the code does not correct this error: the expectation values of
+  \(A^\dagger A\) in the two words are \(196\) and \(340\)
+  (\leanid{Fock.Binomial.not_corrects_creation_add_numOp_sq}). For \(N=3\) the fourth moments of
+  \(\hat n\) differ as well.
 \item Section V.D: the GKP code corrects shifts strictly below \(\sqrt\pi/2\). The shifts by
   \(\pm\sqrt\pi/2\) differ by a logical operator.
 \item Equation (C1): the recursion needs \(\binom nm_1=\delta_{m0}\), not \(1\), to give the binomial
