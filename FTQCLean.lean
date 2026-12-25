@@ -1770,6 +1770,7 @@ import FTQCLean.FT.Injection.DistilledInjection
 import FTQCLean.FT.Injection.ExactCoefficient
 import FTQCLean.FT.RG.CubicCode
 import FTQCLean.FT.RG.CubicMemory
+import FTQCLean.FT.RG.LogBarrier
 import FTQCLean.Codes.Quantum.TransversalT.SplitProjLength
 import FTQCLean.FT.FaultCriterion.TCount
 import FTQCLean.Clifford.TCount.GirthObstruction
