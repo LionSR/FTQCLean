@@ -1498,6 +1498,6 @@ open, and so does the alternative, O(1) switches per chain.
 - the sustained lag is 1 in every search;
 - at most 2 switches per chain;
 - κ ≤ 2.2;
-- no late X-events in exhaustive searches on ≤ 22–24 edges.
+- no late X-events in exhaustive searches on 22 and 24 edges (v = 3, 4, 6) and 26 edges (v = 3).
 
 **This line is paused here.**
