@@ -582,9 +582,11 @@ and none of this has been refereed.
    hidden in `min(λ,1/2)`, `max α 0`; the convergence `η_L → 0` is very slow near `α = 1` or for
    small `λ`. The full circuit follows from a witness supported on the data period (then
    extraction is ideal and the rest is a sign-independent channel); "sharp" means sharp for this
-   circuit and noise class, not for every scheme. The critical case `α = 1` (paper only, not
-   refereed, `critical_random_sign.md`): it fails too, for every `λ > 0`, so the random-sign
-   threshold of the toric code is exactly `α = 1`; the activated-pair graph is reduced to
+   circuit and noise class, not for every scheme. The critical case `α = 1` (paper only;
+   refereed, `referee_critical_random_sign.md`: correct, no gap, BJR's hypotheses checked in the
+   original; four wording and constant fixes): it fails too, for every `λ > 0` (capped
+   couplings), so for small `λ` the random-sign threshold of the toric code is exactly `α = 1`
+   (for `α > 1` and large `λ` nothing is known); the activated-pair graph is reduced to
    long-range percolation at `s = D` and a winding open circuit of both classes is built by
    block clusters (citing Bollobás–Janson–Riordan, math/0504589, Thm 3.1, for a truncated
    kernel), sprinkling over dyadic scales and planar duality; no rate.
