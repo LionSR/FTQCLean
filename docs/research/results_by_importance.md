@@ -1636,8 +1636,13 @@ and none of this has been refereed.
   fault set that is not harmless contains a linked set of `≥ ⌊L/4⌋/3232768 + 1` locations
   (`linked_of_not_harmless`), so `memory_threshold` holds with threshold `p₀ = e^{−477}/45056 ≈
   10^{−212}` (instead of `< 10^{−10⁶}`) and bound `exp(352·T·L⁴(p/p₀)^{n₀}) − 1`; the bound decays
-  in `L` only from `L ≈ 1.3·10⁷`, so neither version contains the other. Part B (Hamiltonian bath
-  noise) under way. Prior art
+  in `L` only from `L ≈ 1.3·10⁷`, so neither version contains the other. **Part B in Lean**
+  (`SweepRule.Unitary.hamiltonian_threshold`, Unitary/{Periods,Hamiltonian}, 619 lines): with
+  Hamiltonian noise `1⊗H_B(t) + ∑_l H_l(t)` coupling the qubits to one finite-dimensional
+  environment (any continuous self-adjoint `H_B`, `‖H_l‖ ≤ η`), the trace distance from the
+  encoded state is `≤ 3(exp(352·T·L⁴(η/p₀)^{n₀}) − 1)`. Restrictions, in the docstring: discarded
+  ancillas leave cleanly, the environment starts in a product state, steps are instantaneous,
+  perfect start and noiseless final rounds. Statement under referee review. Prior art
   (`dklp_nonmarkovian_prior_art.md`): no paper combines the 4D code, no measurement,
   non-Markovian bath noise and a trace-distance conclusion; closest is Dünnweber–Styliaris–Trivedi
   2601.20818 (2D concatenated, fault-path bound assumed), and 2610.05589 and 2612.22323 name this
