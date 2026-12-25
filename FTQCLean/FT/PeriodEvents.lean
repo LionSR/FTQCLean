@@ -18,6 +18,7 @@ all locations in the set `supp a`, for example of two distant locations, and on 
   `ρ ^ #Q`. In the library this is `PowerLawThreshold.isLocallyBounded_coverWeight` for a finite
   time step; here it is proved for the limit of continuous time, with a different bound for every
   term.
+* `amplitudes_pairs`: the case of pairs of locations.
 * `amplitudes_events`: **the evolution is a sum over fault paths with locally bounded amplitudes**,
   with the rate `ρ`.
 
@@ -307,5 +308,88 @@ theorem amplitudes_events [Finite S] (hP : IsLabelling P) (hl : ls.Nodup)
     refine timeOrderedExp_star_mul (Continuous.continuousOn ?_) fun t => ?_
     · exact hcB.add (continuous_finsetSum _ fun a _ => hH.continuous_term a)
     · exact (hsB t).add (isSelfAdjoint_sum _ fun a _ => hH.isHermitian_term a t)
+
+/-! ### Pairs of locations -/
+
+/-- **The conditions for a period with interactions of pairs of locations.** The term `H s s' t` is
+a sum of Pauli errors at `s` and `s'` times operators on the environment, and has norm at most
+`g s s'`. The pair `(s, s)` is the term of one location. -/
+structure IsPairPeriod (f : (S → X → ℂ) → Matrix (ι → F2) (ι → F2) ℂ) (A : Finset S)
+    (HB : ℝ → Matrix E E ℂ) (H : S → S → ℝ → Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ)
+    (g : S → S → ℝ) : Prop where
+  isHermitian_bath : ∀ t, (HB t).IsHermitian
+  continuous_bath : Continuous HB
+  isHermitian_term : ∀ s ∈ A, ∀ s' ∈ A, ∀ t, (H s s' t).IsHermitian
+  continuous_term : ∀ s ∈ A, ∀ s' ∈ A, Continuous (H s s')
+  mem_term : ∀ s ∈ A, ∀ s' ∈ A, ∀ t, H s s' t ∈ faultSpan E f {s, s'}
+  norm_term_le : ∀ s ∈ A, ∀ s' ∈ A, ∀ t ∈ Set.Icc (0 : ℝ) 1, ‖H s s' t‖ ≤ g s s'
+
+/-- The Hamiltonian `1 ⊗ HB t + ∑ s s', H s s' t` with all pairs of locations in `A`. -/
+noncomputable def pairHamiltonian (ι : Type) [Fintype ι] [DecidableEq ι] (A : Finset S)
+    (HB : ℝ → Matrix E E ℂ) (H : S → S → ℝ → Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ) (t : ℝ) :
+    Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ :=
+  (1 : Matrix (ι → F2) (ι → F2) ℂ) ⊗ₖ HB t + ∑ s ∈ A, ∑ s' ∈ A, H s s' t
+
+omit [Nonempty Ev] [Fintype Ev] in
+/-- **A period with interactions of pairs** has locally bounded amplitudes. The rate `ρ` is the
+square root of the total strength of the terms at a location. -/
+theorem amplitudes_pairs [Finite S] (hP : IsLabelling P) (hl : ls.Nodup)
+    (hne : (ls.toFinset.filter q).Nonempty) {HB : ℝ → Matrix E E ℂ}
+    {H : S → S → ℝ → Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ} {g : S → S → ℝ}
+    (hH : IsPairPeriod (listOp P q ls) (ls.toFinset.filter q) HB H g) {ρ : ℝ} (hρ0 : 0 ≤ ρ)
+    (hρ1 : ρ ≤ 1) (hsum : ∀ l, ∑ s ∈ ls.toFinset.filter q, (g l s + g s l) ≤ ρ ^ 2) :
+    ∃ K : Finset S → Matrix ((ι → F2) × E) ((ι → F2) × E) ℂ,
+      Amplitudes (R := Unit) (ls.toFinset.filter q) ρ (fun Φ _ => K Φ)
+        (fun _ => timeOrderedExp (pairHamiltonian ι (ls.toFinset.filter q) HB H) 1)
+        fun _ => listOp P q ls := by
+  classical
+  set A := ls.toFinset.filter q with hA
+  have : Nonempty A := hne.to_subtype
+  have hg0 : ∀ a : A × A, 0 ≤ g a.1 a.2 := fun a =>
+    (norm_nonneg _).trans (hH.norm_term_le _ a.1.property _ a.2.property 0 ⟨le_rfl, zero_le_one⟩)
+  have hev : IsEventPeriod (listOp P q ls) A HB (fun a : A × A => H a.1 a.2)
+      (fun a => {(a.1 : S), (a.2 : S)}) (fun a => g a.1 a.2) 2 ρ := by
+    refine ⟨hρ0, hρ1, two_pos, hH.isHermitian_bath, hH.continuous_bath,
+      fun a => hH.isHermitian_term _ a.1.property _ a.2.property,
+      fun a => hH.continuous_term _ a.1.property _ a.2.property,
+      fun a => hH.mem_term _ a.1.property _ a.2.property, fun a => ?_, fun a => card_le_two,
+      fun a => hH.norm_term_le _ a.1.property _ a.2.property, fun l => ?_⟩
+    · exact insert_subset a.1.property (singleton_subset_iff.2 a.2.property)
+    · by_cases hlA : l ∈ A
+      · refine le_trans ?_ (hsum l)
+        rw [sum_filter]
+        calc _ ≤ ∑ a : A × A, ((if a.1 = ⟨l, hlA⟩ then g a.1 a.2 else 0) +
+              if a.2 = ⟨l, hlA⟩ then g a.1 a.2 else 0) := by
+              refine sum_le_sum fun a _ => ?_
+              have h0 := hg0 a
+              by_cases h3 : l ∈ ({(a.1 : S), (a.2 : S)} : Finset S)
+              · rw [ite_eq_left h3]
+                rcases mem_insert.1 h3 with h4 | h4
+                · rw [ite_eq_left (Subtype.ext h4.symm : a.1 = ⟨l, hlA⟩)]
+                  split_ifs <;> linarith
+                · rw [ite_eq_left (Subtype.ext (mem_singleton.1 h4).symm : a.2 = ⟨l, hlA⟩)]
+                  split_ifs <;> linarith
+              · rw [ite_eq_right h3]
+                split_ifs <;> linarith
+          _ = ∑ s : A, g l s + ∑ s : A, g s l := by
+              rw [sum_add_distrib, Fintype.sum_prod_type, Fintype.sum_prod_type_right]
+              congr 1
+              · rw [sum_eq_single ⟨l, hlA⟩] <;> simp +contextual
+              · rw [sum_eq_single ⟨l, hlA⟩] <;> simp +contextual
+          _ = _ := by
+              rw [sum_add_distrib, sum_coe_sort A fun s => g l s, sum_coe_sort A fun s => g s l]
+      · rw [filter_eq_empty_iff.2, sum_empty]
+        · positivity
+        · intro a _ h
+          rcases mem_insert.1 h with h | h
+          · exact hlA (h ▸ a.1.property)
+          · exact hlA (mem_singleton.1 h ▸ a.2.property)
+  obtain ⟨K, hK⟩ := amplitudes_events hP hl hev
+  have hE : eventHamiltonian ι HB (fun a : A × A => H a.1 a.2) = pairHamiltonian ι A HB H := by
+    funext t
+    unfold eventHamiltonian pairHamiltonian
+    rw [Fintype.sum_prod_type, ← sum_coe_sort A]
+    exact congrArg _ (sum_congr rfl fun s _ => sum_coe_sort A fun s' => H s s' t)
+  exact ⟨K, hE ▸ hK⟩
 
 end PeriodEvents
