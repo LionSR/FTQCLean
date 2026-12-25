@@ -128,3 +128,129 @@ needs a coherent tower over two code layers.
 
 A medium deliverable that stops at the gadget level, (a) + (b) + the one-level statement, takes
 about 2 weeks. It would be the coherent analogue of `sum_isBad_le` in `PhaseCodeThreshold.lean`.
+
+## Status of (i) and (a)
+
+Both are done:
+
+- `FTQCLean/FT/Assumptions/BiasPreservingNoGo.lean`
+- `FTQCLean/FT/Assumptions/BiasedHamiltonian.lean`, with the Duhamel bound instantiated on
+  matrices with the `L²` operator norm (`norm_matrix_exp_sub_exp_le`).
+
+## Part (b): the two-type amplitude count, paper proof
+
+The target is the coherent analogue, for one extended rectangle, of
+`PhaseCodeThreshold.sum_isBad_le`. That lemma states:
+
+> `P(bad) ≤ C(A, t+1) p_Z^{t+1} + A p_X`
+
+### Setting
+
+**Locations.** `L` is a finite set of locations, those of one extended rectangle, with `|L| = A`.
+Each location `l` acts by an operator `V_l = G_l + D_l + O_l` in a normed algebra, for example
+operators on computer ⊗ bath, with:
+
+- `‖G_l + D_l + O_l‖ ≤ 1`, `‖D_l‖ ≤ q_Z`, `‖O_l‖ ≤ q_X`;
+- `G_l` the ideal part, `D_l` the dephasing part, `O_l` the rest.
+
+By (a), every location of the Aliferis–Preskill gate set has this form: `CZ`, idle and
+`Z`-rotations with `q_Z = T ‖H_D‖` and `q_X = T ‖H_O‖`. At `|+⟩` and `M_X` locations every fault
+is of dephasing type.
+
+**Typed fault paths.** These are `Φ ⊆ L ⊕ L`, as in `PhaseCodeThreshold`: `inl l` marks a
+dephasing fault at `l`, and `inr l` any other fault. The operator `W_Φ` is the time-ordered
+product of the factors
+
+| `inl l ∈ Φ` | `inr l ∈ Φ` | factor |
+|---|---|---|
+| no | no | `G_l` |
+| yes | no | `D_l` |
+| no | yes | `O_l` |
+| yes | yes | `0` |
+
+So `∑_Φ W_Φ = ∏ V_l`, time-ordered.
+
+### B1. Two-type local boundedness
+
+**Claim.** `W` is `IsLocallyBounded` with the rates `biasedRate q_Z q_X`:
+
+`‖∑_{Φ ⊇ S} W_Φ‖ ≤ q_Z^{|S ∩ inl|} q_X^{|S ∩ inr|}`.
+
+**Proof.** `∑_{Φ ⊇ S} W_Φ` is the time-ordered product with the following factor at each `l`:
+
+- `0` if both `inl l` and `inr l` are in `S`;
+- `D_l` if only `inl l` is in `S`;
+- `O_l` if only `inr l` is in `S`;
+- `V_l` otherwise.
+
+The norm is submultiplicative and `‖V_l‖ ≤ 1`, which gives the bound. This is the two-type form
+of `QCoh.QNoise.sum_pathOp_and_isLocallyBounded` (eq. (15.61)). In Lean it is proved for lists of
+elements of a normed ring, by induction on the list.
+
+### B2. Amplitude representation with non-uniform rates
+
+This generalizes `NonMarkovianLevelReduction.hasRep_indicator` together with `norm_sum_smul_le`.
+
+**Statement.** Let `W` be locally bounded with nonnegative rates `p : X → ℝ`. Let `E` be a set of
+fault paths that depends only on the faults inside `C`, and let `U ⊇ E` be upward closed. Then
+
+`‖∑_{Φ ∈ E} W_Φ‖ ≤ ∑_{Υ ⊆ C, U Υ} ∏_{x ∈ Υ} 2 p(x)`.
+
+**Proof.** The same Möbius argument as eqs. (15.79)–(15.84):
+
+1. Write `1_E(Φ) = ∑_{Υ ⊆ Φ ∩ C} a_Υ` with `a_Υ = ∑_{Ξ ⊆ Υ} (-1)^{|Υ| - |Ξ|} 1_E(Ξ)`, using
+   `sum_powerset_moebius`.
+2. Then `∑_{Φ∈E} W_Φ = ∑_{Υ ⊆ C} a_Υ ∑_{Φ ⊇ Υ} W_Φ`.
+3. `|a_Υ| ≤ 2^{|Υ|}`, and `a_Υ = 0` unless `U Υ`.
+4. Bound `‖∑_{Φ ⊇ Υ} W_Φ‖` by `∏_{Υ} p`.
+
+The only change from the library is the cost term, `∏_{x∈Υ} p(x)` in place of `q^{|Υ|}`.
+
+### B3. The one-level bound
+
+**Setting.** Let the extended rectangle tolerate `t` dephasing faults: `Good ρ` holds whenever
+`count ρ ≤ t`. This is the hypothesis `hG` of `sum_isBad_le`, proved for every gadget of
+`PhaseCodeThreshold` (`memGood_of`, …, `measCnotGood_of`, with `bp = false` for the gate set
+without `CNOT`). Let `bad = IsBad Good`, the library's definition: a non-dephasing fault, or a
+realization of the dephasing faults that is not `Good`.
+
+**Theorem.**
+
+`‖∑_{Φ bad} W_Φ‖ ≤ (C(A, t+1) (2 q_Z)^{t+1} + 2 A q_X) (1 + 2 q_Z)^A (1 + 2 q_X)^A`.
+
+**Proof.**
+
+1. Apply B2 with `C = L ⊕ L` (the event is trivially local) and `U Υ` = "`Υ` contains a set of
+   `malFamily t`". `U` is upward closed, and `U ⊇ bad` by `exists_malFamily_subset hG`.
+2. Bound the cost by a union over the malignant sets `M`:
+   `∑_{Υ ⊇ M} ∏_Υ 2p = ∏_M 2p · ∏_{x ∉ M} (1 + 2 p(x)) ≤ ∏_M 2p · ∏_{L ⊕ L} (1 + 2p)`.
+3. Then `∑_{M ∈ malFamily} ∏_M 2p ≤ C(A, t+1)(2q_Z)^{t+1} + A (2 q_X)`. This is
+   `sum_malFamily_le` at the rates `2 q_Z`, `2 q_X`.
+
+**Corollary.** With `A = exRecSize false t`, every extended rectangle of the Aliferis–Preskill
+protocol (`CZ`, `|+⟩`, `M_X`, measurement-based `CNOT`) under Hamiltonian biased noise has a bad
+part of norm at most
+
+`c(t) (q_Z^{t+1} + q_X)`, for `q_Z, q_X ≤ 1/(2A)`, with `c(t) = (2^{t+1} C(A,t+1) + 2A) e²`.
+
+### What (b) does not give
+
+- **Overlapping extended rectangles.** The bound `‖∑_{Φ ⊇ S} W_Φ‖ ≤ (c₁ q_Z^{t+1} + c₂ q_X)^{|S|}`
+  for sets `S` of bad extended rectangles that overlap needs the truncation of Procedure 14.1,
+  as in `norm_sum_superset_bad_le_truncRate`, with types. It belongs to (c).
+- **The meaning of the good part in Hilbert space.** A path with at most `t` dephasing faults and
+  no other fault expands into `Z`-string faults at at most `t` locations. The gadget lemmas then
+  give the right decoded outcome. This needs a Hilbert-space semantics of the phase-code gadgets,
+  which `PhaseCodeThreshold` does not have (its semantics is combinatorial, by phase patterns).
+  It belongs to (c).
+
+### Lean plan for (b)
+
+| piece | lines |
+|---|---|
+| B1, the time-ordered product over a list in a normed ring | about 120 |
+| B2, the weighted Möbius bound | about 100 |
+| B3, with `malFamily` and `exists_malFamily_subset` from `PhaseCodeThreshold` | about 120 |
+| the corollary with `exRecSize` | about 40 |
+
+Total about 380 lines, under the 500-line checkpoint.
