@@ -199,7 +199,7 @@ theorem fano [DecidableEq α] (hp0 : ∀ x, 0 ≤ p x) (hp1 : ∑ x, p x = 1) (g
     have : (2 : ℝ) ≤ K := by rw [hKdef]; exact_mod_cast hK
     linarith
   have hS := one_sub_err hp1 g
-  rw [← hP] at hS
+  simp only [← hP, ne_eq, not_not] at hS
   have hP0 : 0 ≤ P := sum_nonneg fun x _ => hp0 x
   have hP1 : 0 ≤ 1 - P := hS ▸ sum_nonneg fun x _ => hp0 x
   let f : α × β → ℝ := fun x => if x.1 = g x.2 then 1 - P else P / (K - 1)
@@ -208,52 +208,36 @@ theorem fano [DecidableEq α] (hp0 : ∀ x, 0 ≤ p x) (hp1 : ∑ x, p x = 1) (g
     split_ifs
     · exact hP1
     · exact div_nonneg hP0 hK1.le
-  have hfsum : ∀ b, ∑ a, f (a, b) = 1 := by
-    intro b
-    have : ∀ a, f (a, b) = P / (K - 1) + if a = g b then 1 - P - P / (K - 1) else 0 := by
-      intro a
+  have hfsum : ∀ b, ∑ a, f (a, b) = 1 := fun b => by
+    have : ∀ a, f (a, b) = P / (K - 1) + if a = g b then 1 - P - P / (K - 1) else 0 := fun a => by
       simp only [f]
       split_ifs <;> ring
-    simp_rw [this]
-    rw [sum_add_distrib, sum_const, card_univ, nsmul_eq_mul, sum_ite_eq']
-    simp only [mem_univ, ↓reduceIte]
-    rw [← hKdef]
+    simp only [this, sum_add_distrib, sum_const, card_univ, nsmul_eq_mul, sum_ite_eq', mem_univ,
+      ↓reduceIte, ← hKdef]
     field_simp
     ring
-  have hfpos : ∀ x, 0 < p x → 0 < f x := by
-    intro x hx
-    simp only [f]
-    split_ifs with h
-    · rw [hS]
-      exact hx.trans_le (single_le_sum (fun y _ => hp0 y) (by simp [h]))
-    · refine div_pos ?_ hK1
-      exact hx.trans_le (single_le_sum (fun y _ => hp0 y) (by simp [h]))
-  have key := gibbs (q := fun x => snd p x.2 * f x) hp0 hp1
-    (fun x => mul_nonneg (snd_nonneg hp0 _) (hf0 x))
-    (le_of_eq (by
-      rw [Fintype.sum_prod_type, sum_comm]
-      simp_rw [← mul_sum, hfsum, mul_one]
-      rw [sum_snd, hp1]))
-    (fun x hx => mul_pos (hx.trans_le (le_snd hp0 x.1 x.2)) (hfpos x hx))
-  have hsum : ∑ x, p x * log (snd p x.2 * f x) =
-      ∑ x, p x * log (snd p x.2) + ∑ x, p x * log (f x) := by
-    rw [← sum_add_distrib]
-    refine sum_congr rfl fun x _ => ?_
+  -- compare `p` with `snd p · f`, which also has total mass one
+  have hpt : ∀ x, negMulLog (p x) + (p x * log (snd p x.2) + p x * log (f x)) ≤
+      snd p x.2 * f x - p x := fun x => by
     rcases (hp0 x).eq_or_lt with h | h
-    · rw [← h]
-      simp
-    · rw [log_mul (h.trans_le (le_snd hp0 x.1 x.2)).ne' (hfpos x h).ne', mul_add]
-  have hlogf : ∑ x, p x * log (f x) = (1 - P) * log (1 - P) + P * log (P / (K - 1)) := by
-    have : ∀ x, p x * log (f x) =
-        if x.1 ≠ g x.2 then p x * log (P / (K - 1)) else p x * log (1 - P) := by
-      intro x
+    · simpa [← h] using mul_nonneg (snd_nonneg hp0 x.2) (hf0 x)
+    have hs := h.trans_le (le_snd hp0 x.1 x.2)
+    have hf : 0 < f x := by
       simp only [f]
-      split_ifs <;> first | rfl | contradiction
-    simp_rw [this]
-    have hPdef : ∑ x ∈ univ.filter (fun x : α × β => x.1 ≠ g x.2), p x = P := rfl
-    rw [sum_ite, ← sum_mul, ← sum_mul, ← hS, hPdef]
-    ring
-  rw [hsum, sum_mul_snd p (fun b => log (snd p b)), hlogf] at key
+      split_ifs with hx
+      · exact hS ▸ h.trans_le (single_le_sum (fun y _ => hp0 y) (by simp [hx]))
+      · exact div_pos (h.trans_le (single_le_sum (fun y _ => hp0 y) (by simp [hx]))) hK1
+    rw [← mul_add, ← log_mul hs.ne' hf.ne']
+    exact negMulLog_add_mul_log_le h.le (mul_pos hs hf).le fun _ => mul_pos hs hf
+  have key := sum_le_sum fun x (_ : x ∈ univ) => hpt x
+  have hq : ∑ x : α × β, snd p x.2 * f x = 1 := by
+    rw [Fintype.sum_prod_type_right]
+    simp_rw [← mul_sum, hfsum, mul_one, sum_snd, hp1]
+  have hlogf : ∑ x, p x * log (f x) = (1 - P) * log (1 - P) + P * log (P / (K - 1)) := by
+    simp only [f, apply_ite log, mul_ite, sum_ite, ← sum_mul, hS]
+    rfl
+  simp only [sum_add_distrib, sum_sub_distrib, hq, hp1, sub_self,
+    sum_mul_snd p (fun b => log (snd p b)), hlogf] at key
   have hPlog : P * log (P / (K - 1)) = P * log P - P * log (K - 1) := by
     rcases hP0.eq_or_lt with h | h
     · rw [← h]
@@ -261,9 +245,9 @@ theorem fano [DecidableEq α] (hp0 : ∀ x, 0 ≤ p x) (hp1 : ∑ x, p x = 1) (g
     · rw [log_div h.ne' hK1.ne']
       ring
   rw [hPlog] at key
-  rw [binEntropy_eq_negMulLog_add_negMulLog_one_sub, H_eq_sum_mul_neg_log (snd p),
+  rw [binEntropy_eq_negMulLog_add_negMulLog_one_sub, H_eq_sum_mul_neg_log (snd p), H,
     negMulLog, negMulLog]
-  simp only [mul_neg, sum_neg_distrib] at key ⊢
+  simp only [mul_neg, sum_neg_distrib]
   linarith
 
 end Joint
