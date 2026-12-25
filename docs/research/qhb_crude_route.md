@@ -455,8 +455,8 @@ closed form. I would not plan on it.
 python-flint `fmpq`, Bland's rule).
 - *Validation.* For `t = 1, 2, 3` the program is infeasible at `n = 6t − 2` and feasible at
   `n = 6t − 1`. This matches the known thresholds.
-- *Results.* The LP is infeasible at `n = 6t − 2` for every `t ≤ 9` checked (`t = 10, 11, 12`
-  were still running). For example, `t = 9` (`n = 52`) has phase-1 optimum `3.6 · 10¹⁵`.
+- *Results.* The LP is infeasible at `n = 6t − 2` for every `t ≤ 9`. Runs for `t = 10, 11, 12` did not
+  finish within about 10 minutes and were stopped. For example, `t = 9` (`n = 52`) has phase-1 optimum `3.6 · 10¹⁵`.
 - *Certificates.* The Farkas vector converts exactly into the library's format: `wB_j ≤ 0` for
   `j ≥ d`, `wS ≥ 0`, `w_0 > 0`, `w_i ≥ 0`. `check_certificate` verifies this in integers.
 - *Size.* The certificates are small: at most 9 digits at `t = 6`, compared with 38 digits from
