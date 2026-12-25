@@ -1469,7 +1469,10 @@ and none of this has been refereed.
   (2512.23037, 2604.27058) measure the effect. Our `cultivation_coherent_circuit.md` §§5–7 is an
   independent re-derivation (exact `d = 3` pair, `d = 5` fault distance at most 4 from single
   check faults, consistent with their 3; the `p²` coefficient at `d = 3` is 10–30% of the
-  logical error at `p = 10⁻³`), not a finding.
+  logical error at `p = 10⁻³`), not a finding. Independently confirmed at `d = 3` by the referee
+  session (`referee_gsj_hook.md`, own 13-qubit simulation of the repository circuit, exhaustive
+  over pairs of single-qubit Pauli faults: 50 accepted wrong-logical pairs with `T`, none with
+  `S`).
 * Postselected computation under spatially local non-Markovian coherent noise has no threshold
   (`docs/research/coherent_postselection.md`, section (E); paper only; refereed,
   `referee_postselection_E.md`: no fatal error, two fixable points, the variant (L′) restricted to
