@@ -278,7 +278,11 @@ and none of this has been refereed.
     triangles of blocks are fully crossed: the "only if" direction of Conjecture 40 of the source
     outside that case (proof through a shortest cycle); `TCount.Circuit.tCount_ge_of_fano_or_ag33`:
     the same bound for every linear pattern containing a Fano plane or `AG(2,3)` (Fano at least 17,
-    `AG(2,3)` at least 21), by certificates of lifting equations summing to `0 = 1`.
+    `AG(2,3)` at least 21), by certificates of lifting equations summing to `0 = 1`;
+    `TCount.Circuit.degreeTwo_tCount_ge` with `TCount.Circuit.leafOrder_tCount_eq`: for linear
+    patterns in which every qubit lies in at most two blocks, `2n + 1` is reached exactly when the
+    incidence graph is a forest (the existence of a leaf order for a forest is not yet formalized;
+    the leaf-order construction is the source's Proposition 39).
     `TCount.Circuit.chainLayer_tCount_eq` (the chain of `CCZ` gates, `2n + 1`, as in the source) and
     `TCount.Circuit.tCount_ge_slice` (the lower bound of Campbell–Howard, Appendix C, for
     controlled diagonal Cliffords, with a short new proof; controlled-`S^{⊗k}` needs
@@ -380,7 +384,9 @@ and none of this has been refereed.
   `r = 6^l` with `5^l` errors, placed in independent background noise, takes at least `0.4 r` steps
   in every trial up to `r = 46656`; if this holds at all scales, the expected decoding time is at
   least `c (log L)^(log_5 6)`. The robustness step follows Lake's own argument in arXiv:2510.08056
-  at his level of rigor; nothing is in Lean (`docs/research/lake_conjecture2.md`).
+  at his level of rigor (`docs/research/lake_conjecture2.md`). In Lean, only the deterministic part
+  with infinite message speed and no background: `LakeInf.anyons_ne_empty_of_four_mul_lt`, Lake's
+  pattern `S^l(X)` of weight `(n-1)^l` is not decoded before time `n^l / 4` (`n ≥ 5`).
 * Magic states: the conjecture on entanglement-breaking Pauli channels of Kitzinger–Eisert–Kunjwal
   (arXiv:2611.34872). That there is no bound magic from PPT Pauli channels on two qubits
   (`B_2 = STAB_2`) was checked by the authors by computer; an independent check with exact

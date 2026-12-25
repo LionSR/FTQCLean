@@ -1783,3 +1783,5 @@ import FTQCLean.Clifford.TCount.Steiner
 import FTQCLean.Codes.Quantum.TransversalCliffordLength
 import FTQCLean.Codes.Quantum.TransversalCliffordMinimal
 import FTQCLean.FT.PolylogMemory
+import FTQCLean.Clifford.TCount.DegreeTwo
+import FTQCLean.FT.Lake.InfGerry
