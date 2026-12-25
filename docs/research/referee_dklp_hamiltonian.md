@@ -141,3 +141,94 @@ sense. The docstring does not claim it is, but the comparison should keep this d
 2. Optionally list `0 < T` and `L ≥ 8` among the hypotheses in the docstring.
 3. Optionally note that a mixed initial environment follows by convexity, and that the comparison
    with DOA is between a clocked circuit and an autonomous QCA or Lindbladian.
+
+---
+
+# Addendum (2026-12-25): `LongRange.lean`, statement level
+
+Reviewed: `many_body_threshold`, `long_range_threshold` and `power_law_threshold` in
+`FTQCLean/FT/SweepRule/Unitary/LongRange.lean` (on `claude/eager-pasteur-1slsni`), with
+`IsCoupling`, `manyBodyEvolution`, `locs`, `cellLabels`, `qdist` and `card_qdist_le`. I compared
+them with Aharonov, Kitaev and Preskill, quant-ph/0510231: eqs. (4), (5), (6), (21)–(25), from
+the PDF.
+
+**Verdict: the statements are faithful to AKP's long-range model.** There is no hidden
+triviality. I found no error. There is one wording point (the three-body root) and one remark on
+coordinates.
+
+## (1) `long_range_threshold` against AKP (5): matches, as the author says
+
+AKP (4)–(5) read: `H_SB = Σ_{<ij>} H_ij`, over all pairs, with the condition "for each qubit `i`
+and at each time `Σ_j ‖H_ij‖ t₀ < η₀`". The Lean hypotheses are:
+- `‖H i {q,q′} t‖ ≤ g i q q′` for all `t ∈ [0,1]`;
+- `Σ_{q′} g i q q′ ≤ η` (with `t₀ = 1`).
+
+So Lean asks for `Σ_{q′} sup_t ‖H‖ ≤ η`, while AKP ask for `sup_t Σ_{q′} ‖H‖ < η₀`. Lean's
+condition is stronger exactly when the couplings vary in time within a step. For couplings
+constant on a step the two coincide. This is what the docstring says.
+
+Two small differences, both harmless:
+- `q′ = q` is allowed, which adds single-qubit terms to the same budget.
+- `H i ∅` (#S = 0 is included in `#S ≤ 2`) is unconstrained. It lies in `interactionsOn ∅`,
+  which consists of operators `1 ⊗ V`, so it is part of the environment's Hamiltonian, and
+  `locs ∅ = ∅` gives it no fault.
+
+**The square root.** The rate `√η` matches AKP (21)–(24): "the norm of the sum over fault paths
+… is bounded by `η′^r`, where `η′ = O(√η)`", and `ε = e^{1+1/2e} √(2η)` for gates. AKP have
+constants `e^{1+1/2e}` and a factor 2 for two-qubit gates. The Lean condition `η ≤ linkedRate²`
+absorbs its constants into its own locally bounded amplitudes, through
+`PeriodEvents.amplitudes_events`. At the statement level this is consistent.
+
+**`many_body_threshold`.** The hypothesis `Σ_{S ∋ q, #S ≤ m} g ≤ ρ^m` with rate `ρ` is AKP's
+many-body remark (25): for three-body terms `η = max Σ ‖H_ijk‖ t₀` and `ε = O(η^{1/3})`.
+*Wording:* the docstring's "mention `m = 3` with the same root of the strength" should say "with
+`ε = O(η^{1/3})`", the cube root.
+
+## (2) The power-law corollary: correct
+
+- **`card_qdist_le`.** The qubits at max-norm distance exactly `r` are counted as follows. One
+  coordinate has `|d_k| = r`: 4 choices of `k` and 2 signs. The other three coordinates take
+  `(2r+1)³ ≤ 8(r+1)³` values. There are at most 16 direction sets `S` per vertex (an ancilla has
+  `#S = 1`, data `#S = 2`). That gives `4 · 2 · 8 · 16 = 1024`, so `≤ 1024 (r+1)³`. The map
+  through `valMinAbs` is injective because `cellOf` is. For `r = 0` the count is `≤ 16`. Correct.
+- **The sum.** `Σ_{q′} λ(1+d)^{−α} ≤ Σ_r 1024 (r+1)³ λ (r+1)^{−α} = 1024 λ Σ_r (r+1)^{3−α}`. This
+  is finite iff `α − 3 > 1`, that is `α > 4 = D`. That is AKP's "provided that `z > D`" under
+  (6). Their `δ/|i−j|^z` is singular at distance 0, while Lean's `(1 + d)^{−α}` is not. The two
+  forms agree up to the constant `2^α` for `d ≥ 1`.
+- `shellSum` is a `tsum`. It is a true sum, not a junk value, because the series is summable for
+  `α > 4`, and `hα` is a hypothesis.
+- **Remark on coordinates.** `qdist` uses the vertex of `cellOf q` in Lean's coordinates. In odd
+  half rounds these are dual coordinates, `x ↦ −x`, which preserve distances. Two qubits whose
+  vertices coincide are at most about one cell apart physically. So a physical power law with
+  constant `λ` gives Lean's hypothesis with `λ·2^α`, or with a slightly different constant. The
+  docstring could say this.
+
+## (3) Locations of qubits and discarded ancillas: sensible
+
+- `locs T i S` puts each qubit `q ∈ S` at the location `(step i, cellOf q)`, its own cell.
+- `cellLabels` restricts the Pauli to `{q′ : cellOf q′ = l.2}`, which is the qubit itself.
+- `self_mem_supp` makes this compatible with the qubits of the location. So a `k`-body term is a
+  fault at at most `k` locations (`card_locs_le`), possibly far apart. That is exactly how AKP
+  count it.
+- The sum in `manyBodyEvolution` runs over subsets of the register `Anc ⊕ Dat`, that is, the
+  qubits present in the current half round. Discarded ancillas are not in the register, so no
+  term acts on them, as the docstring states.
+- After `22T` steps the condition `i < 22T` removes all couplings, so only `HB` acts.
+
+## (4) No hidden triviality
+
+`IsCoupling` asks only for Hermitian, continuous terms in `interactionsOn S`, with no size
+condition. The conditions on `g` are sums for each qubit. They do not grow with `L` for a power
+law: `λ = linkedRate²/(1024 · shellSum α) > 0` satisfies `hs` for every `L`. So nothing forces
+the couplings to vanish for large `L`.
+
+Example: a nearest-neighbour `X_q X_{q′} ⊗ V` coupling plus a weak all-to-all `λ d^{−5}` tail.
+It satisfies the hypotheses of `power_law_threshold` with `α = 5` for suitable small `λ`.
+
+The initial state `Ψ` may be correlated with the environment (`hΨ` asks only that every slice be
+a code state). The constant 4 in place of 3 goes with that generality.
+
+## Requested changes (optional)
+1. `many_body_threshold` docstring: write "AKP note three-body terms with `ε = O(η^{1/3})`".
+2. `power_law_threshold` docstring: note that `qdist` is measured between the base vertices of the
+   cells, so a physical power law transfers with a constant factor.
