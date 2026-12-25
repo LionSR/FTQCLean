@@ -229,17 +229,205 @@ corrupted site. One needs error rates that decrease with the level. This is what
    information P. Gács, "Reliable cellular automata with self-organization" (2001), has such a rule with a constant number of
    states. (From memory, not checked again.)
 
-*A first theorem that is within reach, but small.* Noisy processors with `R` copies of each site: every copy computes its new state from the
+*Done in Lean:* `noisy_invariant_memory` and `noisy_polylog_memory` (`FTQCLean/FT/Sweep/NoisyProcessors.lean`), the small
+theorem that is described next. The Pauli frame is kept by the noisy copies, too. The final readout of the majorities has no faults.
+
+*The argument.* Noisy processors with `R` copies of each site: every copy computes its new state from the
 majorities of the copies of the neighbours, and is wrong with probability `q`. The machine is exact unless half of the copies of some site
 are wrong at some time, with probability at most `(4q)^(R/2)` for each site and time. So the machine of `physical_invariant_memory`
 with `R = (log L)^c` works for times up to `exp(c' (log L)^c)`, invariant in space and time. This is a standard
-argument, about 200 to 300 lines. It is weaker than arXiv:2601.20818 in memory and in lifetime, but it is for the toric code.
+argument. It is weaker than arXiv:2601.20818 in memory and in lifetime, but it is for the toric code.
 A failing copy is a whole processor here, not a gate.
 
 *Also found.* D. Ponarovsky, arXiv:2610.38847, says that it answers the question of A. Kubica and J. Preskill on sweep
 rules in higher dimensions, with noiseless classical processing of constant depth. N. Drechsler, Y. Oreg and D. Aharonov,
-arXiv:2610.05589, prove a threshold for the 4D toric code with Toom's rule. C. Pattison, J. Haah and J. Preskill have announced
+arXiv:2610.05589, show that the 4D toric code with Toom's rule is an autonomous memory; the classical threshold is taken from Ahn's thesis. C. Pattison, J. Haah and J. Preskill have announced
 a fault-tolerant computer with a constant number of control lines (cited as to appear in arXiv:2609.11457).
 
 **Recommendation.** Do not choose this as the next large target. The old question is answered, what remains is a combination that
 others have announced as their next step, and our tools have no advantage.
+
+## Next targets: a ranked proposal (December 2026)
+
+Nothing here is proved. Targets of other sessions are left out.
+
+*Preskill, arXiv:1207.6131, Theorem 1 (`k`-body noise)* is not on the list. `isLocallyBounded_coverWeight` covers events that touch
+at most `m` locations, with the rate `R^(1/m)`, `R` the total norm at a location. So for noise with one fixed `k` the qualitative
+content is in the library. Not covered: all `k` at the same time without a largest one, with the rate `2 m α exp(∑ g_k/(2 k!))` that is linear in `α`
+if the `k`-body strength is at most `f_k α^k`. With a largest `k` the library gives a rate too, but a weaker one. This is a refinement and not
+a new target.
+
+**1. A uniform interaction `λ ∑ d(a,b)^(-α) Z_a Z_b` between the data qubits.**
+
+* *Origin.* Aharonov, Kitaev and Preskill, quant-ph/0510231, need `α > D` for all Hamiltonians. `power_law_no_memory`
+  shows that `α > 2` is necessary for couplings chosen by an adversary, which use the ancillas in a product state. The physical
+  case, all signs equal and only data qubits, is not decided by either. For dipoles, `α = 3` in `D = 2` is
+  inside the theorem; `α = 2` and `1 < α < 2` (ions) are not.
+* *New angle.* The code itself gives random signs. A product `g` of vertex operators does not change the encoded state, and `g U g`
+  has the couplings `ε_a ε_b J_{ab}` with signs `ε` that depend on `g`. So the average over the stabilizer group is free, and no
+  randomness of the couplings is needed. The field `h_a = ∑_b J_{ab} Z_b` has mean zero and the variance `∑_b J_{ab}²`, finite for `α > 1`. Its
+  correlations decay as `r^(-2(α-1))`. This is the situation of `gaussian_memory` with `δ = α - 1`. So we expect that the
+  toric code tolerates this noise for every `α > D/2`, on average and also for the given couplings.
+* *First theorem.* One round of noise, then an ideal syndrome measurement and a global decoder.
+* *Risk.* The errors are coherent, and the field and the flipped qubits are the same spins. A large deviation of the field gives an error on a whole ball of radius `r` with
+  probability about `exp(-c r^(2α-2)/λ²)`, so the noise is not locally stochastic for `α < 2`. A multiscale argument for amplitudes is necessary. This is the
+  difficulty of the mixed recursion that the session on the quantum dephasing bath studies. In noisy extraction the ancillas have a definite sign and give a
+  static field; this needs echo pulses or a separate treatment.
+* *Literature.* Two searches found no proof and no numerical study of a critical `α` for this noise. Found: nearest-neighbour coherent
+  crosstalk (arXiv:2609.40279, 2503.04642) and bosonic baths (arXiv:2604.18968). Fowler and Martinis, arXiv:1401.2466, treat stochastic pairs.
+* *Why it matters.* It would say that the condition `α > D` is too strict for natural crosstalk.
+
+**2. Computation with anyons of nilpotent groups.**
+
+* *Origin.* C. Mochon, quant-ph/0306063 (then at Caltech): solvable groups that are not nilpotent are universal by braiding,
+  fusion and measurement; the nilpotent case is left open. It is still called open in arXiv:2611.18237 (search excerpt).
+* *New angle.* A limited statement for groups of class 2, for example `D₄`: describe all operations with flux and charge measurements as operations in a
+  fixed level of the Clifford hierarchy for the prime `p`, and decide if adaptive measurements leave this level.
+* *Risk.* High. The answer may depend on which measurements and ancillas are allowed. Recent work gets non-Clifford gates from
+  surface codes with an interface to a non-Abelian code (cited in arXiv:2609.11457), so the exact model must be fixed first. No tools for
+  adaptive protocols with anyons are in the library, apart from `FluxToffoli.lean`.
+* *Why it matters.* `D₄` is the non-Abelian order that has been prepared in experiments.
+
+**3. Unknown bad qubits, fixed in time.**
+
+* *Origin.* Statements 29 to 31 of `local_decoders.md`. The question is not from the Preskill era. The model behind it, unmodelled static
+  noise below a threshold, is.
+* *Open.* A threshold if a small fraction of the data qubits is bad for all time and the checks are good, with an unchanged circuit.
+* *New angle.* The scales and the stability lemma of Statement 31. Missing: clusters of very many parts, by a polymer expansion in boxes.
+* *Risk.* High, and long. A formal proof would need several thousand lines.
+* *Why it matters.* It is the difference between a broken check, where the memory is lost in a time of order `log L`
+  (`toric_memory_time`), and a broken data qubit.
+
+*Recommendation:* 1, on paper first: the case of one round, with the exact formula for the probabilities of the syndromes.
+
+## Proposed target: the sweep rule with measurement errors, in three and four dimensions
+
+Status: for `d = 3` there is now a proof on paper, not refereed (Statement 34 of `local_decoders.md`). It also corrects the second step below: `SparseMemory` does not apply directly. The text here is the original proposal. The literature check was short; we read abstracts, introductions and the passages named here, not the full proofs.
+
+**The question.** Vasmer, Browne and Kubica, arXiv:2004.07247, end their discussion with: "we would like to prove the existence of a non-zero error threshold when measurements are unreliable. [...] it seems
+that the proof technique in Supplementary Note 1 breaks down for this case." Kubica and Preskill, arXiv:1809.10145, prove a threshold for the sweep rule applied without errors (Theorem 3), and have only
+numbers for noisy syndromes. The question for four dimensions is older: Dennis, Kitaev, Landahl and Preskill, quant-ph/0110143, proposed local rules of Toom type, and Ahn (thesis, 2004) studied one.
+
+**What is known in 2026.**
+
+* Ponarovsky, arXiv:2610.38847v3 (preprint): a circuit threshold for the sweep rule on `(d, d')` toric codes with `d' ≥ 2` and `d - d' ≥ 2`, so for `d = 4`, with local stochastic Pauli noise, by a version of Toom's contours. It says
+  that Ahn's proof has gaps and refers to a companion paper, which we did not find. The three-dimensional code has `d - d' = 1` and is not in the statement; for its loop syndrome alone the method probably applies.
+* Drechsler, Oreg and Aharonov, arXiv:2610.05589: the four-dimensional code with Toom's rule as an autonomous memory. It imports the threshold from Ahn. So if there is a gap, it matters there.
+* We found no treatment of coherent or long-range noise for these rules, and no machine-checked proof.
+
+**The theorem to prove.** Qubits on the faces of the cubic lattice `(Z/L)^d`, `d ≥ 3`, syndrome on the edges, a fixed sweep rule with **no memory at all**, with errors of the qubits and of the measurements in every round. There is `p₀ > 0` such that for local
+stochastic noise of rate `p < p₀` the logical class is wrong after `T` rounds with probability at most `T poly(L) (p/p₀)^(c L)`, or `exp(-c L^β)` if only the hierarchical argument works.
+
+* `d = 3` answers the question of Vasmer, Browne and Kubica for the periodic cubic lattice (not for their lattice with boundaries).
+* `d = 4` for both sectors gives a memory for the four-dimensional code, with an independent proof of what Ponarovsky claims and Ahn is cited for.
+* Second step, where our methods add something: the failure as a statement about sets of faults, and then general channels (`ChannelMemory`) and correlated noise that is controlled only on sparse sets (`SparseMemory`).
+
+**Steps.**
+
+1. The rule. At a vertex with an odd number of marked positive edges, which happens only with measurement errors, it does a fixed local thing. The proof must allow this.
+2. Without noise a set of loops in a simplex `{x_i ≤ a_i, ∑ x_i ≥ b}` stays in it, and `b` grows in every round.
+3. With noise: every syndrome edge has a space-time explanation with a number of faults proportional to its size (Toom's contours, in the short form of Gács, arXiv:2105.05968).
+4. While all connected parts of the syndrome are small, the homology class of the error does not change.
+
+**Risks.** Step 3 is the main cost: the library has no proof of Toom's theorem. The novelty for `d = 4` is small if Ponarovsky's proof is correct. The answer for `d = 3` may appear soon as a corollary of it.
+
+**Rejected in this search.**
+
+* *Constant memory for the two-dimensional toric code with measurement errors* (Harrington): done with noiseless processors by Selub, Bhardwaj and Lake, arXiv:2609.11457, with constant memory if the rule may depend on the position and `poly(log log L)` if not.
+* *Refute a threshold for the signal rule* (Paletta, arXiv:2603.02328) *or SCALA* (arXiv:2604.21866) with measurement errors. The authors claim only a pseudothreshold, or give evidence against a threshold themselves, and arXiv:2609.11457 also expects none.
+  A proof would have to show that a complicated noisy automaton forgets, and we have no method.
+
+## The four-dimensional toric code with a local rule: what is proved (December 2026)
+
+Read for this: Section X of Dennis, Kitaev, Landahl and Preskill (quant-ph/0110143); Section 6 of Drechsler, Oreg and Aharonov (arXiv:2610.05589); Sections 3 to 6 of Ponarovsky (arXiv:2610.38847v3), the statements and most
+proofs, but not as a full referee. **Ahn's thesis (2004) could not be read** (the server is blocked from here); what is said about it is second hand.
+
+**1. Dennis, Kitaev, Landahl, Preskill (2002).** Their rule is *not* Toom's rule. On sets of plaquettes without common links: "If three or four of the plaquette's links are occupied by string, we always flip the plaquette. If zero or one link is occupied, we never flip it. And if two links are
+occupied, we flip the plaquette with probability 1/2." On Toom's rule they say only: "following the ideas of Toom [41], it is possible to devise anisotropic deterministic procedures that also are guaranteed to remove all strings. These procedures, in fact, remove the strings more efficiently than our nondeterministic one, but are a little more difficult to analyze."
+
+* With errors in every round they *argue* and do not prove: the rule is compared with a heat bath algorithm by "assigning to it an effective temperature", and the heat bath is ordered for `e^(-β) < 1/μ₄`, `μ₄ ≈ 6.77`, by counting loops. There is no theorem.
+* We know no proof for this isotropic rule with errors, and our method does not apply: the rule has no direction in which a wall moves.
+
+**2. Ahn (2004), as quoted in arXiv:2610.05589.** Definition 6.2 there: a plaquette is flipped if and only if both of its positively oriented boundary edges carry syndrome, all plaquettes at the same time. Proposition 6.4 there ("Ahn's encoded-step failure bound", Section 7.2.3 of the thesis): below a constant rate the probability of a logical failure in one round is at most `C exp(-c L)`.
+The paper imports this and does not prove it. Ponarovsky writes "we discuss gaps in her proof in a companion paper". We did not find that paper, and do not know what the gaps are.
+
+**3. Ponarovsky (preprint, version 3 of 3 December 2026; no response found).**
+
+* *Rule* (Definition 4.6): a vertex flips a set of faces rooted at it whose boundary agrees with its marked positive edges, inside the span of these edges. For qubits on 2-faces: it pairs the marked positive edges. This is a sweep rule and not the rule of item 2, which can flip all six faces at a vertex.
+* *Codes*: qubits on `d'`-cells of the `d`-torus, `d' ≥ 2`, `d - d' ≥ 2`; both sectors, by a transversal map to the dual code (Definition 4.9).
+* *Noise* (Definitions 3.4 and 3.7): local stochastic faults in layers *between* the cycles, assumed to be Pauli errors, and "constant depth cycles that don't observe faults". Classical processing is perfect. Errors of the measurement records are not modelled separately. One can treat them as errors of the qubits after the round, since the rule is local and has no memory; we did not find this step in the text.
+* *Theorem 6.3*: a simulation of any circuit with failure probability `poly · p^(Ω(n))`. With no gates it is a memory theorem for `d = 4`.
+* *Completeness.* We found no error in Sections 4 to 6. Not proved there: the initialization with encoded states ("We neither prove nor describe that phase here"). The argument is of the same kind as Statement 34: excuses (Claim 4.28), disjoint histories (Claim 5.22), counting, and a class that cannot change while components are small (Corollary 5.11).
+
+**So** the memory theorem for `d = 4` with a sweep rule is claimed, and we have no reason to doubt it. It does not cover the isotropic rule of 2002, and by its text not the rule of item 2, on which arXiv:2610.05589 depends.
+
+**4. Does Statement 34 adapt?** Yes, for all rules of the following kind, in every dimension `d ≥ 3` with qubits on 2-faces:
+
+> (R) a face is flipped only if both of its forward edges at its first corner are marked, and a vertex whose marked edges are all forward (their number is then even) loses all of them.
+
+* The rule of item 2 satisfies (R): with `k` marked forward edges every edge is in `k - 1` flipped faces, which is odd for even `k`. The sweep rule and the rule of item 3 satisfy it too.
+* Lemma 1 of Statement 34 uses only (R). The proof is the same with the functionals `-h, x_1, …, x_d`. Simulation for `d = 3, 4, 5` and three rules (`docs/research/scripts/sweep_boundaries/excuses_any_dimension.py`): no violation at 25071 points.
+* For `d = 4` the dual of a 2-face is a 2-face, so the other sector is the same statement on the dual lattice.
+* This would prove, with measurement errors in the model, what arXiv:2610.05589 takes from Ahn (their Corollary 6.6), whatever the gaps are.
+
+*Changes in Lean.*
+
+| Module | Change | Lines (new or changed) |
+|---|---|---|
+| `Explanation`, `Paths` | none | 0 |
+| `Model`, `Excuses` | directions `Fin d`, faces for pairs, rule (R) | 350 |
+| `Lift`, `Size`, `Window` | `Fin 3` to `Fin d` | 200 |
+| `Probability` | counts as functions of `d` | 200 |
+| `Filling` | one lemma that moves chains of any degree into a plane, instead of two | 350 |
+| `LogicalClass`, `Threshold` | faces for pairs | 400 |
+| second sector | the duality for `d = 4` | 150 |
+
+About 1650 lines; with the usual factor 1.5 up to 2500. The three-dimensional theorem would become a special case, and the present modules could be replaced.
+
+**Is it worth it?** The theorem for `d = 4` would not be new as a statement about some sweep rule. New would be: the rule that the literature attributes to Ahn, measurement errors in the model, and a checked proof of an input that one paper uses and another one calls incomplete.
+
+### Specification for the formal proof (before the Lean code)
+
+*Rules.* The lattice is `(Z/L)^d`, `d ≥ 3`, qubits on 2-faces, checks on edges. A face belongs to its first corner `v`; its forward edges are the two edges at `v`. In every round a rule decides from the record which faces are flipped. It is in the class if at every vertex `v` with an even number of marked edges
+
+1. a face at `v` is flipped only if both of its forward edges are marked;
+2. if only forward edges are marked at `v`, then after the flips of the faces at `v` no edge at `v` is marked.
+
+At vertices with an odd number, which exist only because of measurement errors, the rule is arbitrary.
+
+*Ahn's rule, as quoted.* **Ahn's thesis itself was not read.** Drechsler, Oreg and Aharonov, arXiv:2610.05589, Definition 6.2: "Fix the standard coordinate orientation of Λ. If a plaquette i lies in the coordinate plane spanned by (û_µ, û_ν), let e⁺_{i,µ} and e⁺_{i,ν} be its two positively oriented boundary edges.
+For s ∈ Σ_X, define the X-sector Toom predicate by a_i^(X)(s) = s_{e⁺_{i,µ}} s_{e⁺_{i,ν}}. Equivalently, a_i^(X)(s) = 1 if and only if both positively oriented boundary edges of i carry syndrome. The Z-sector predicate a_i^(Z) is defined by the same construction on the dual lattice."
+
+*Check.* Condition 1 is the definition. Condition 2: with marks `s_i` the edge `i` has after the flips `s_i + ∑_{j≠i} s_i s_j = s_i (1 + s_i + ∑_j s_j) = s_i (1 + s_i) = 0` modulo 2, as `∑_j s_j = 0`.
+
+The text does not say which two of the four edges are "positively oriented". We take the two at the corner with the smallest coordinates. For the two at the opposite corner the same holds after reversing all coordinates.
+
+*Not in the class:* the isotropic random rule of Dennis, Kitaev, Landahl and Preskill. The method needs walls that move in a fixed direction, so that rule is out of reach.
+
+*Theorem to prove.* For every `d ≥ 3` there are explicit constants such that with jointly local stochastic new errors and measurement errors in `T` rounds, followed by `L` rounds without faults, the probability that the errors are not a boundary of 3-cells decreases exponentially with `L`. For `d = 4` the same for the dual sector (syndrome on 3-cells) and for both sectors together.
+
+### Result: proved in Lean (December 2026)
+
+Modules `FTQCLean/FT/SweepRule/Dim/` (2230 lines), namespace `SweepRule.Dim`. The final theorems use only the axioms `propext`, `Classical.choice` and `Quot.sound`.
+
+| Theorem | Statement |
+|---|---|
+| `isEroding_toomRule` | the rule of Definition 6.2 of arXiv:2610.05589 is in the class `IsEroding` (conditions 1 and 2 above) |
+| `threshold` | every `d ≥ 1`, `L ≥ 8`, every sequence of rules of the class: the probability that the errors after `T` noisy and `L` clean rounds are not a boundary of 3-cells is at most `T L^d (p/p_d)^(⌊L/4⌋/c_d)`, for `p ≤ p_d` |
+| `threshold_second` | the same for the dual sector for `d = 4`: syndrome on 3-cells, stabilizers are coboundaries of edges |
+| `threshold_both` | `d = 4`, both sectors, one joint local stochastic distribution of all faults: at most twice this bound |
+| `threshold_toomRule` | `threshold_both` for Toom's rule |
+
+For `d ≤ 2` the statement `threshold` is true, but it is not about a quantum memory.
+
+*What is not proved.*
+
+* Nothing about the isotropic rule of Dennis, Kitaev, Landahl and Preskill.
+* No circuit noise: the faults are errors of the qubits and of the measurement records, not of the gates of the syndrome extraction.
+* The last `L` rounds are without faults, the usual idealization. There are no logical gates and no preparation of the state.
+* The threshold `p_d` is explicit and extremely small.
+* A `Y` error counts as two faults, one in each sector. Noise with `Y` errors of probability `q` satisfies the hypothesis with `p = √q`.
+* We do not know whether the proof in Ahn's thesis is complete, since we have not read it. Our proof does not depend on it.
+* The bound is for `T` rounds from the state without errors. Proposition 6.4 of arXiv:2610.05589 bounds the failure in one round, given that there was none before, and reads the class with a decoder instead of `L` rounds without faults. So it is not literally the theorem here. What that paper needs after it, a bound linear in the number of rounds, has the same form as ours.
+
+The three-dimensional theorem `SweepRule.sweep_threshold` is kept: it allows all eight sweep directions, and `threshold` has only the direction `(1, …, 1)`.
