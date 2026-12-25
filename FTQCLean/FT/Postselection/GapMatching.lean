@@ -52,15 +52,14 @@ variable {Con Obs ι V : Type*} [Fintype Con] [Fintype Obs] [Fintype ι]
 
 open Classical in
 /-- **A biased wrong correction gives a path from `A` to `B`** on which the links that occurred have
-at least half of the cost, up to `δ`. -/
-theorem exists_biased_path [DecidableEq ι] [DecidableEq V] {steps : Finset V}
+at least half of the cost, up to `δ`. The form with the end of the path. -/
+theorem exists_biased_path_end [DecidableEq ι] [DecidableEq V] {steps : Finset V}
     (hsteps : ∀ μ u v, G.lab μ = some s(u, v) → v - u ∈ steps)
-    {h : V →+ ℤ} (hh : ∀ x ∈ steps, h x ≤ 1) {d : ℕ} (hA : ∀ a ∈ G.A, h a ≤ 0)
-    (hB : ∀ b ∈ G.B, (d : ℤ) ≤ h b) (hd : 1 ≤ d)
+    (hAB : ∀ v ∈ G.A, v ∉ G.B)
     {δ : ℝ} {Φ : Finset ι} {n : ι → F2}
     (hn : P.IsBiased (G.linkCost ε) δ (F2.indicator Φ) n) :
     ∃ a ∈ G.A, (∃ μ e, G.lab μ = some e ∧ a ∈ e) ∧ ∃ l : List V, (∀ x ∈ l, x ∈ steps) ∧
-      d ≤ l.length ∧ l.length ≤ Fintype.card ι ∧
+      a + l.sum ∈ G.B ∧ 0 < l.length ∧ l.length ≤ Fintype.card ι ∧
       (∀ e ∈ stepEdges a l, ∃ μ, G.lab μ = some e) ∧ (stepEdges a l).Nodup ∧
       ((stepEdges a l).toFinset.filter fun e => ∃ v ∈ e, v ∈ G.A ∪ G.B).card ≤ 2 ∧
       ∃ C ⊆ (stepEdges a l).toFinset, (∀ e ∈ C, ∃ μ ∈ Φ, G.lab μ = some e) ∧
@@ -101,20 +100,19 @@ theorem exists_biased_path [DecidableEq ι] [DecidableEq V] {steps : Finset V}
     obtain ⟨μ, -, hμ⟩ := hR _ (hpR _ hu)
     simpa using hsteps μ _ _ hμ
   have hnodup : (stepEdges a l).Nodup := hl ▸ hp.isTrail.edges_nodup
-  have hlen : d ≤ l.length := by
-    have h1 := map_sum_le_length fun x hx => hh x (hlsteps x hx)
-    have h2 := hA a ha
-    have h3 := hB b hb
-    rw [← hlb, map_add] at h3
-    omega
+  have hlen : 0 < l.length := by
+    rcases l with _ | ⟨x, l⟩
+    · rw [List.sum_nil, add_zero] at hlb
+      exact absurd hb (hAB b (hlb ▸ ha))
+    · simp
   have hsubR : (stepEdges a l).toFinset ⊆ R := fun e he =>
     hpR e (hl ▸ List.mem_toFinset.1 he)
   have hne : (stepEdges a l) ≠ [] := by
     rw [ne_eq, ← List.length_eq_zero_iff, length_stepEdges]
     omega
   obtain ⟨e₀, he₀⟩ := List.exists_mem_of_ne_nil _ hne
-  refine ⟨a, ha, ?_, l, hlsteps, hlen, ?_, fun e he => ?_, hnodup, ?_, ?_⟩
-  · have hpos : 0 < l.length := by omega
+  refine ⟨a, ha, ?_, l, hlsteps, hlb ▸ hb, hlen, ?_, fun e he => ?_, hnodup, ?_, ?_⟩
+  · have hpos := hlen
     cases l with
     | nil => simp at hpos
     | cons x l =>
@@ -149,14 +147,7 @@ theorem exists_biased_path [DecidableEq ι] [DecidableEq V] {steps : Finset V}
       exact G.pos_notMem d (Or.inl ha)
     · rintro rfl
       exact G.pos_notMem d (Or.inr hb)
-  have hab : a ∉ G.B ∧ b ∉ G.A := by
-    have h2 := hA a ha
-    have h3 := hB b hb
-    refine ⟨fun h' => ?_, fun h' => ?_⟩
-    · have := hB a h'
-      omega
-    · have := hA b h'
-      omega
+  have hab : a ∉ G.B ∧ b ∉ G.A := ⟨hAB a ha, fun h' => hAB b h' hb⟩
   have hlogical : P.L *ᵥ F2.indicator (E.image g) ≠ 0 := by
     obtain ⟨o, -⟩ := Function.ne_iff.1 hfail
     refine Function.ne_iff.2 ⟨o, ?_⟩
@@ -180,6 +171,34 @@ theorem exists_biased_path [DecidableEq ι] [DecidableEq V] {steps : Finset V}
   · rw [sum_congr rfl hcost, sum_congr rfl fun e he => hcost e (mem_filter.1 he).1] at hhalf
     simp only [sum_neg_distrib] at hhalf
     linarith
+
+open Classical in
+/-- **A biased wrong correction gives a path from `A` to `B`** on which the links that occurred have
+at least half of the cost, up to `δ`. -/
+theorem exists_biased_path [DecidableEq ι] [DecidableEq V] {steps : Finset V}
+    (hsteps : ∀ μ u v, G.lab μ = some s(u, v) → v - u ∈ steps)
+    {h : V →+ ℤ} (hh : ∀ x ∈ steps, h x ≤ 1) {d : ℕ} (hA : ∀ a ∈ G.A, h a ≤ 0)
+    (hB : ∀ b ∈ G.B, (d : ℤ) ≤ h b) (hd : 1 ≤ d)
+    {δ : ℝ} {Φ : Finset ι} {n : ι → F2}
+    (hn : P.IsBiased (G.linkCost ε) δ (F2.indicator Φ) n) :
+    ∃ a ∈ G.A, (∃ μ e, G.lab μ = some e ∧ a ∈ e) ∧ ∃ l : List V, (∀ x ∈ l, x ∈ steps) ∧
+      d ≤ l.length ∧ l.length ≤ Fintype.card ι ∧
+      (∀ e ∈ stepEdges a l, ∃ μ, G.lab μ = some e) ∧ (stepEdges a l).Nodup ∧
+      ((stepEdges a l).toFinset.filter fun e => ∃ v ∈ e, v ∈ G.A ∪ G.B).card ≤ 2 ∧
+      ∃ C ⊆ (stepEdges a l).toFinset, (∀ e ∈ C, ∃ μ ∈ Φ, G.lab μ = some e) ∧
+        2 * ∑ e ∈ C, Real.log (ε e) ≤
+          ∑ e ∈ (stepEdges a l).toFinset, Real.log (ε e) + δ := by
+  have hAB : ∀ v ∈ G.A, v ∉ G.B := fun v h1 h2 => by
+    have h3 := hA v h1
+    have h4 := hB v h2
+    omega
+  obtain ⟨a, ha, h1, l, hl, hb, -, h2⟩ := G.exists_biased_path_end hsteps hAB hn
+  refine ⟨a, ha, h1, l, hl, ?_, h2⟩
+  have h3 := map_sum_le_length fun x hx => hh x (hl x hx)
+  have h4 := hA a ha
+  have h5 := hB _ hb
+  rw [map_add] at h5
+  omega
 
 section Probability
 
