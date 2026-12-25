@@ -1903,3 +1903,4 @@ import FTQCLean.FT.Assumptions.DiagonalCircuitEC
 import FTQCLean.FT.PairPhases
 import FTQCLean.FT.Sweep.BoxHierarchyNonAdj
 import FTQCLean.FT.Sweep.DeclaredStep
+import FTQCLean.FT.Assumptions.DiagonalCircuitMem
