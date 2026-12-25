@@ -1402,7 +1402,7 @@ parts and the comparison of two runs of the decoder. We make no claim of novelty
 
 ## Statement 32 (uniform long-range `ZZ` interaction with random Pauli frames, on paper)
 
-The theorem is not proved in Lean; some lemmas are, see below. The estimate (E) was compared with exact numbers for 12 qubits.
+The theorem is not proved in Lean; the estimate (E) is, see below. It was also compared with exact numbers for 12 qubits.
 
 **The noise.** `H = ∑_{a<b} J_{ab} Z_a Z_b` between the data qubits, with fixed and known or unknown signs,
 `|J_{ab}| ≤ λ (1 + d(a,b))^(-α)`. The physical case has all signs equal. The noise of a round is `U = exp(-iH)` in one idle
@@ -1492,7 +1492,9 @@ Constants are not computed.
 So the new part is the treatment of couplings that are not summable, without randomness of the couplings, at the price of active frames. We do not claim
 more than this. The frames also remove the case of adversarial signs, but only for `ZZ` terms between data qubits.
 
-**Lean.** `FTQCLean/FT/PairPhases.lean`: steps 2 and 3 in part (`expect_prod_lin_le`, `sum_superset_le_topPart`, `norm_topPart_le`). The estimate (E) itself is not finished.
+**Lean.** The estimate (E), steps 2 to 4, is proved: `sum_errorProb_superset_le` in `FTQCLean/FT/PairPhases.lean`, for arbitrary couplings on a finite set. The moments (step 3) are
+proved by an induction that pairs one sign at a time (`expect_prod_lin_le`), without the hafnian. Not in Lean: that the channel with random frames has these probabilities (step 1), the
+trees and sums (steps 5 and 6), and the connection to the memory.
 
 **Checks.** Exact distributions for 12 qubits, 60 random configurations with `1 ≤ α ≤ 2.5`: in 5760 sets `S`, those with `x² ≤ 1`, the estimate (E) always held. The largest value of
 `(P(E ⊇ S) / bound)^(1/#S)` was `0.39`. The proof has been written by one session and not read by a second one.

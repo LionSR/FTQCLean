@@ -15,8 +15,15 @@ import Mathlib.Tactic.LinearCombination
 Let qubits evolve with `exp (-i H)`, `H = ∑ J (a, b) Z_a Z_b`, between a random string of bit flips
 and the same string. The result is a Pauli channel. The probability of the set `E` of `Z` errors is
 `errorProb J E`, the squared Fourier coefficient of the phase as a function of the signs of the
-qubits. That this is the channel is not proved here. This file has tools for the probability that
-the errors contain a given set `S`.
+qubits. That this is the channel is not proved here.
+
+* `sum_errorProb_superset_le`: **the errors contain `S` with probability at most `(e R) ^ #S`**, if
+  `R ≤ 1` bounds the row sums inside `S` of the strengths `|J (a, b)| + |J (b, a)|`, and twice the
+  row sums inside `S` of the square of this matrix. The couplings have any signs. For couplings
+  `(1 + d) ^ (-α)` in two dimensions with `1 < α ≤ 2` such an `R` exists for sparse sets `S`, but
+  not for all sets, so the noise need not be locally stochastic.
+
+The steps are:
 
 * `expect_prod_lin_le`: the mean of a product of linear forms in random signs, with nonnegative
   coefficients, is at most `ρ ^ n` for `2 n` forms, if `ρ` bounds the row sums of their covariances.
@@ -534,5 +541,134 @@ theorem norm_topPart_le (J : ι × ι → ℝ) (S : Finset ι) (z : ι → F2) :
   have h3 : p.2 ∉ S \ sitesOf F := fun h => (mem_sdiff.1 h).2
     (mem_union_right _ (mem_image_of_mem _ hp))
   simp only [σ, piecewise_eq_of_notMem _ _ _ h2, piecewise_eq_of_notMem _ _ _ h3]
+
+/-- The mean of the product of the squares of the fields. -/
+theorem expect_prod_field_sq_le (J : ι × ι → ℝ) {S A : Finset ι} (hA : A ⊆ S) {R : ℝ}
+    (h2 : ∀ a ∈ S, 2 * ∑ a' ∈ S, ∑ b, strength J a b * strength J a' b ≤ R) :
+    𝔼 z, (∏ a ∈ A, |lin (fieldCoef J S a) z|) ^ 2 ≤ R ^ #A := by
+  have h0 : ∀ a b, 0 ≤ strength J a b := fun a b => by unfold strength; split_ifs <;> positivity
+  let C : ι × Bool → ι → ℝ := fun k b => if b ∈ S then 0 else strength J k.1 b
+  have hC0 : ∀ k b, 0 ≤ C k b := fun k b => by simp only [C]; split_ifs; exacts [le_rfl, h0 _ _]
+  let c : ι × Bool → ι → ℝ := fun k b => if k.1 ∈ S then fieldCoef J S k.1 b else 0
+  have hc : ∀ k b, |c k b| ≤ C k b := fun k b => by
+    by_cases hk : k.1 ∈ S <;> by_cases hb : b ∈ S <;> simp only [c, C, fieldCoef, hk, hb, ite_true,
+      ite_false, abs_zero, le_refl, h0]
+    have hne : k.1 ≠ b := fun h => hb (by rw [← h]; exact hk)
+    rw [strength, ite_eq_right hne]
+    exact abs_add_le _ _
+  calc _ = 𝔼 z, ∏ k ∈ A ×ˢ univ, lin (c k) z := expect_congr rfl fun z _ => by
+        rw [prod_product, ← prod_pow]
+        refine prod_congr rfl fun a ha => ?_
+        have h3 : ∀ i, lin (c (a, i)) z = lin (fieldCoef J S a) z := fun i =>
+          sum_congr rfl fun b _ => by simp only [c, hA ha, ite_true]
+        simp only [h3, prod_const, card_univ, Fintype.card_bool, sq_abs]
+    _ ≤ 𝔼 z, ∏ k ∈ A ×ˢ univ, lin (C k) z := by
+        have := (le_abs_self _).trans (dom_prod (A ×ˢ (univ : Finset Bool)) hc ∅)
+        simpa [ch] using this
+    _ ≤ _ := by
+        refine expect_prod_lin_le hC0 #A _ (by rw [card_product]; simp [mul_comm]) fun k hk => ?_
+        refine le_trans ?_ (h2 k.1 (hA (mem_product.1 hk).1))
+        have hCs : ∀ a b, C (a, true) b ≤ strength J a b ∧ C (a, false) b ≤ strength J a b :=
+          fun a b => by simp only [C]; split_ifs <;> simp [h0]
+        have hCk : ∀ b, C k b ≤ strength J k.1 b := fun b => by
+          simp only [C]; split_ifs; exacts [h0 _ _, le_rfl]
+        rw [sum_product, mul_sum]
+        refine (sum_le_sum fun a _ => ?_).trans (sum_le_sum_of_subset_of_nonneg hA fun a _ _ =>
+          mul_nonneg two_pos.le (sum_nonneg fun b _ => mul_nonneg (h0 _ _) (h0 _ _)))
+        rw [Fintype.sum_bool, two_mul]
+        exact add_le_add
+          (sum_le_sum fun b _ => mul_le_mul (hCk b) (hCs a b).1 (hC0 _ _) (h0 _ _))
+          (sum_le_sum fun b _ => mul_le_mul (hCk b) (hCs a b).2 (hC0 _ _) (h0 _ _))
+
+/-- **The error sets that contain `S`.** Let `R ≤ 1` be a bound for the row sums of the strengths
+inside `S`, and for twice the row sums of the square of the matrix of the strengths. Then the errors
+contain `S` with probability at most `(e R) ^ #S`. -/
+theorem sum_errorProb_superset_le (J : ι × ι → ℝ) (S : Finset ι) {R : ℝ} (hR0 : 0 < R) (hR1 : R ≤ 1)
+    (h1 : ∀ a ∈ S, ∑ b ∈ S, strength J a b ≤ R)
+    (h2 : ∀ a ∈ S, 2 * ∑ a' ∈ S, ∑ b, strength J a b * strength J a' b ≤ R) :
+    ∑ E with S ⊆ E, errorProb J E ≤ (Real.exp 1 * R) ^ #S := by
+  set x := √R
+  have hx0 : 0 < x := Real.sqrt_pos.2 hR0
+  have hx1 : x ≤ 1 := Real.sqrt_le_one.2 hR1
+  have hxR : x ^ 2 = R := Real.sq_sqrt hR0.le
+  let α : Finset (ι × ι) → ℝ := fun F => ∏ p ∈ F, |J p|
+  let ξ : Finset (ι × ι) → ℝ := fun F => x ^ #(S \ sitesOf F)
+  let X : Finset (ι × ι) → (ι → F2) → ℝ := fun F z =>
+    ∏ a ∈ S \ sitesOf F, |lin (fieldCoef J S a) z|
+  have hα : ∀ F, 0 ≤ α F := fun F => prod_nonneg fun _ _ => abs_nonneg _
+  have hξ : ∀ F, 0 < ξ F := fun F => pow_pos hx0 _
+  set Pw := (pairsIn S).powerset
+  set W₀ := ∑ F ∈ Pw, α F * ξ F
+  have hW0 : 0 ≤ W₀ := sum_nonneg fun F _ => mul_nonneg (hα F) (hξ F).le
+  -- the triangle inequality in the mean square
+  have hmean : ∑ E with S ⊆ E, errorProb J E ≤ W₀ ^ 2 := by
+    calc _ ≤ 𝔼 z, ‖topPart S (fun z => Complex.exp (-(Complex.I * energy J z))) z‖ ^ 2 :=
+          sum_superset_le_topPart S _
+      _ ≤ 𝔼 z, W₀ * ∑ F ∈ Pw, α F / ξ F * X F z ^ 2 := expect_le_expect fun z _ => by
+          refine (pow_le_pow_left₀ (norm_nonneg _) (norm_topPart_le J S z) 2).trans ?_
+          refine sum_sq_le_sum_mul_sum_of_sq_le_mul _ (fun F _ => mul_nonneg (hα F) (hξ F).le)
+            (fun F _ => mul_nonneg (div_nonneg (hα F) (hξ F).le) (sq_nonneg _)) fun F _ =>
+              le_of_eq ?_
+          have := (hξ F).ne'
+          simp only [α, X]
+          field_simp
+      _ = W₀ * ∑ F ∈ Pw, α F / ξ F * 𝔼 z, X F z ^ 2 := by
+          rw [← mul_expect, expect_sum_comm]
+          simp only [mul_expect]
+      _ ≤ W₀ * W₀ := by
+          refine mul_le_mul_of_nonneg_left (sum_le_sum fun F _ => ?_) hW0
+          calc _ ≤ α F / ξ F * ξ F ^ 2 := by
+                refine mul_le_mul_of_nonneg_left ?_ (div_nonneg (hα F) (hξ F).le)
+                refine (expect_prod_field_sq_le J sdiff_subset h2).trans (le_of_eq ?_)
+                rw [← hxR, ← pow_mul, ← pow_mul, mul_comm]
+            _ = _ := by have := (hξ F).ne'; field_simp
+      _ = _ := (sq _).symm
+  -- the sum over the sets of pairs
+  have hstr : 2 * ∑ p ∈ pairsIn S, |J p| ≤ #S * R := by
+    have h3 : ∑ a ∈ S, ∑ b ∈ S, strength J a b = 2 * ∑ p ∈ pairsIn S, |J p| := by
+      have h4 : ∑ p ∈ pairsIn S, |J p| =
+          ∑ a ∈ S, ∑ b ∈ S, if a = b then 0 else |J (a, b)| := by
+        rw [← sum_product' (f := fun a b => if a = b then 0 else |J (a, b)|),
+          show pairsIn S = (S ×ˢ S).filter fun p => ¬ p.1 = p.2 by
+            ext p; simp only [pairsIn, mem_filter, mem_univ, true_and, mem_product]; tauto,
+          sum_filter]
+        exact sum_congr rfl fun p _ => by split_ifs <;> simp_all
+      have h5 : ∑ a ∈ S, ∑ b ∈ S, (if a = b then 0 else |J (b, a)|) =
+          ∑ a ∈ S, ∑ b ∈ S, if a = b then 0 else |J (a, b)| := by
+        rw [sum_comm]
+        exact sum_congr rfl fun a _ => sum_congr rfl fun b _ => by simp only [eq_comm]
+      rw [h4, two_mul]
+      nth_rw 2 [← h5]
+      simp only [← sum_add_distrib]
+      exact sum_congr rfl fun a _ => sum_congr rfl fun b _ => by
+        unfold strength; split_ifs <;> simp
+    rw [← h3, ← nsmul_eq_mul]
+    exact sum_le_card_nsmul _ _ _ h1
+  have hsum : W₀ ≤ x ^ #S * Real.exp (∑ p ∈ pairsIn S, |J p| / R) := by
+    calc W₀ ≤ ∑ F ∈ Pw, x ^ #S * ∏ p ∈ F, |J p| / R := sum_le_sum fun F _ => by
+          have h3 : #S ≤ #(S \ sitesOf F) + 2 * #F := by
+            have h4 := card_union_le (F.image Prod.fst) (F.image Prod.snd)
+            have h5 := card_image_le (s := F) (f := Prod.fst)
+            have h6 := card_image_le (s := F) (f := Prod.snd)
+            have h7 := le_card_sdiff (sitesOf F) S
+            simp only [sitesOf] at h7 ⊢
+            omega
+          rw [prod_div_distrib, prod_const, ← hxR, ← pow_mul, mul_div_assoc', le_div_iff₀
+            (pow_pos hx0 _), mul_comm (x ^ #S), mul_assoc, ← pow_add]
+          exact mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hx0.le hx1 h3) (hα F)
+      _ = x ^ #S * ∏ p ∈ pairsIn S, (1 + |J p| / R) := by rw [← mul_sum, prod_one_add]
+      _ ≤ _ := by
+          rw [Real.exp_sum]
+          gcongr with p
+          rw [add_comm]; exact Real.add_one_le_exp _
+  calc _ ≤ W₀ ^ 2 := hmean
+    _ ≤ (x ^ #S * Real.exp (∑ p ∈ pairsIn S, |J p| / R)) ^ 2 := pow_le_pow_left₀ hW0 hsum 2
+    _ = R ^ #S * Real.exp (2 * ∑ p ∈ pairsIn S, |J p| / R) := by
+        rw [mul_pow, ← pow_mul, mul_comm #S, pow_mul, hxR, two_mul, Real.exp_add, sq (Real.exp _)]
+    _ ≤ R ^ #S * Real.exp #S := by
+        gcongr
+        rw [← sum_div, ← mul_div_assoc, div_le_iff₀ hR0]
+        exact hstr
+    _ = _ := by rw [mul_pow, ← Real.exp_natCast_mul, mul_one, mul_comm]
 
 end PairPhases
