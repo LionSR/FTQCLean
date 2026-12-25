@@ -119,4 +119,47 @@ theorem readout_kill (P : Pauli (Fin 13)) {i₀ : Fin 6} (h : P.z (pq i₀) = 1)
   simp only [readout, Pi.zero_apply]
   linear_combination -hs / 2
 
+/-! ### The circuit with one fault -/
+
+theorem toMatrix_append (C D : CliffordCircuit (Fin 13)) : CliffordCircuit.toMatrix (C ++ D) =
+    CliffordCircuit.toMatrix D * CliffordCircuit.toMatrix C := by
+  induction C with
+  | nil => simp [CliffordCircuit.toMatrix]
+  | cons g C ih => simp [CliffordCircuit.toMatrix, ih, Matrix.mul_assoc]
+
+theorem cnot_conjTranspose (c t : Fin 13) (h : c ≠ t) :
+    (Clifford.cnot c t)ᴴ = Clifford.cnot c t := by
+  have inv : ∀ a : Fin 13 → F2, Function.update (Function.update a t (a t + a c)) t
+      (Function.update a t (a t + a c) t + Function.update a t (a t + a c) c) = a := fun a => by
+    funext i
+    by_cases hi : i = t
+    · subst hi; simp [Function.update_of_ne h, add_assoc, CharTwo.add_self_eq_zero]
+    · simp [hi]
+  ext a b
+  simp only [conjTranspose_apply, Clifford.cnot, of_apply]
+  have : b = Function.update a t (a t + a c) ↔ a = Function.update b t (b t + b c) :=
+    ⟨fun h1 => by rw [h1, inv], fun h1 => by rw [h1, inv]⟩
+  simp only [this]
+  split_ifs <;> simp
+
+/-- **The backward half undoes the forward half.** -/
+theorem gB_mul_gA : CliffordCircuit.toMatrix gB * CliffordCircuit.toMatrix gA = 1 := by
+  have hrev : ∀ C : CliffordCircuit (Fin 13), (∀ g ∈ C, g.toMatrixᴴ = g.toMatrix) →
+      CliffordCircuit.toMatrix C.reverse = (CliffordCircuit.toMatrix C)ᴴ := fun C hC => by
+    induction C with
+    | nil => simp [CliffordCircuit.toMatrix]
+    | cons g C ih =>
+      rw [List.reverse_cons, toMatrix_append, ih fun g' hg' => hC g' (List.mem_cons_of_mem _ hg'),
+        show CliffordCircuit.toMatrix [g] = g.toMatrix by simp [CliffordCircuit.toMatrix],
+        show CliffordCircuit.toMatrix (g :: C) = CliffordCircuit.toMatrix C * g.toMatrix from rfl,
+        conjTranspose_mul, hC g List.mem_cons_self]
+  have hg : ∀ g ∈ gA, g.toMatrixᴴ = g.toMatrix := fun g hg => by
+    obtain ⟨⟨c, t⟩, _, rfl⟩ := List.mem_map.1 hg
+    dsimp only
+    split_ifs with h
+    · exact cnot_conjTranspose c t h
+    · simp [CliffordGate.toMatrix]
+  rw [gB, hrev gA hg]
+  exact (Matrix.mem_unitaryGroup_iff').1 (CliffordCircuit.toMatrix_mem_unitaryGroup gA)
+
 end CheckGSJ
