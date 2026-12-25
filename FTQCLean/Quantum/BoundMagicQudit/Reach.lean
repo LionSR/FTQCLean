@@ -25,9 +25,7 @@ and discarding, since `Tr_κ X = ∑_s ⟨s|X|s⟩`).
 * `BoundMagicQudit.Reach.isInCone`: every operator reachable from `ρ₀ ∈ B` lies in the cone
   over `B`.
 
-## Not proved here
-
-That the pure states of `B_n` are excluded as distillation targets; that is a separate step.
+The exclusion of pure targets is in `FTQCLean.Quantum.BoundMagicQudit.Pure` and `.Main`.
 -/
 
 open Matrix

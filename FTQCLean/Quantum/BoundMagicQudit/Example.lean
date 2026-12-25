@@ -29,11 +29,8 @@ The paper then twirls `σ`; that step is not needed for the negativity, and is n
 * `BoundMagicQudit.exists_wigner_neg_mem_boundSet`: for odd `d ≥ 5`, `B_1` contains a state with
   negative Wigner function.
 
-## Not proved here
-
-That the states of `B_n` are undistillable by stabilizer operations (the closure of `B_n` under
-stabilizer operations and the fact that its pure states are stabilizer states); together with
-this file that would give the counterexample to the converse of Veitch–Ferrie–Gross–Emerson.
+The undistillability of `σ` (closure of `B_n` under stabilizer operations, and the exclusion of
+pure targets) is in `FTQCLean.Quantum.BoundMagicQudit.Reach`, `.Pure` and `.Main`.
 -/
 
 open Matrix
@@ -358,13 +355,6 @@ theorem wigner_sigma {r : ZMod d} (hr : 2 * r + 1 = 0) (h3 : (3 : ZMod d) ≠ 0)
     Finset.mem_univ, ite_true]
   field_simp
   norm_num
-
-/-- The output of a PPT Weyl channel on a state is a state. -/
-theorem IsState.weylChannel {ι : Type*} [Fintype ι] [DecidableEq ι] {p : Lab d ι → ℝ}
-    (hp : IsPPTWeyl p) {ω : Op d ι} (hω : IsState ω) : IsState (weylChannel p ω) :=
-  ⟨posSemidef_sum _ fun v _ => (hω.1.mul_mul_conjTranspose_same (weyl v)).smul
-      (Complex.zero_le_real.2 (hp.nonneg v)),
-    by rw [trace_weylChannel, hp.sum_eq_one, hω.2]; simp⟩
 
 /-- **A Wigner-negative state in `B_1`** (arXiv:2611.41046, Section 4): for every odd `d ≥ 5`
 there is a single-qudit state in the set `B_1` (the convex hull of the outputs of PPT Weyl

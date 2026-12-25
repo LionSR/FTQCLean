@@ -204,6 +204,13 @@ structure IsPPTWeyl (p : Lab d ι → ℝ) : Prop where
 /-- A density matrix: positive semidefinite of trace one. -/
 def IsState (ρ : Op d ι) : Prop := ρ.PosSemidef ∧ ρ.trace = 1
 
+/-- The output of a PPT Weyl channel on a state is a state. -/
+theorem IsState.weylChannel {p : Lab d ι → ℝ}
+    (hp : IsPPTWeyl p) {ω : Op d ι} (hω : IsState ω) : IsState (weylChannel p ω) :=
+  ⟨posSemidef_sum _ fun v _ => (hω.1.mul_mul_conjTranspose_same (weyl v)).smul
+      (Complex.zero_le_real.2 (hp.nonneg v)),
+    by rw [trace_weylChannel, hp.sum_eq_one, hω.2]; simp⟩
+
 variable (d ι) in
 /-- The outputs `E(ω)` of PPT Weyl channels `E` on states `ω`. -/
 noncomputable def pptOutputs : Set (Op d ι) :=
