@@ -345,8 +345,15 @@ and none of this has been refereed.
    environment with norm at most `exp(-A)`; same bound. This is the local-coupling Hamiltonian model
    of Aliferis–Gottesman–Preskill (quant-ph/0504218, for concatenated codes) for the toric code with
    a local decoder. Not covered: noise during gates of finite duration (ideal operations are
-   instantaneous between the periods), couplings between distant qubits, infinite-dimensional
-   environments, a noisy final measurement, a faulty decoder. `traceDistance_corrected_le_of_linked`
+   instantaneous between the periods), infinite-dimensional environments, a noisy final
+   measurement, a faulty decoder.
+   `LocalDecoder.Sweep.Circuit.power_law_memory`: the same bound when all pairs of locations of a
+   noise period interact through the environment with norm at most `λ (1 + dist)^(-α)`, for every
+   `α > 2`, if `512 λ Σ_r (r+1)^(1-α) ≤ exp(-2A)`; the condition on `λ` does not depend on `L`. The
+   amplitude bound is that of Aharonov–Kitaev–Preskill (quant-ph/0510231, for concatenated codes);
+   no earlier proof for a topological code with power-law couplings was found in a short search
+   (Hutter–Loss, arXiv:1402.3108, treat the surface code with a bosonic bath and unbounded
+   couplings, outside this theorem). Nothing for `α ≤ 2`; `λ` is very small. `traceDistance_corrected_le_of_linked`
    (FT/LinkedSets): any decoder whose failures need a linked set of `n₀` faults (clusters with
    polynomial gaps) keeps the stochastic exponent `n₀` under arbitrary independent channels; applied
    to the Bravyi–Haah renormalization-group decoder (`RGDecoder.css_channel_le`,
