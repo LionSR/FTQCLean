@@ -89,6 +89,14 @@ The certificates at the critical length `6t − 2` are transported to the shorte
 (checked exactly in `qhb/rains_lift.py`, and by `decide +kernel` in Lean). Lengths below
 `6t − 7` follow from `t − 1`. Build times: `RainsGeneral` (t ≤ 7) about 2.4 min, `RainsGeneralEight` 1.5 min, `RainsGeneralNine` 2.3 min.
 
+**Update (paper, every `t`).** Proved for every `t`: the odd-distance part (no
+`((n, K ≥ 2, 2t+1))` code for `n ≤ 6t−2`), refereed (`referee_rains_thm15.md`), and the
+even-distance part (no `((n, K ≥ 2, 2t+2))` code for `n ≤ 6t+3`), `rains_thm15_proof.md` §9,
+refereed (`referee_rains_even.md`). Hence the full length bound of Theorem 15 and its `⌊(n+1)/6⌋` corollary, for every
+qubit code with `K ≥ 2`, impure and nonadditive included. Not covered: the "Moreover" statement
+(`K ≥ 3` excluded at `n = 6t−1` numerically for `t ≤ 4`, §10). In Lean: `t ≤ 9`; every `t` for odd
+distance is in progress.
+
 ## 4. Consequences
 
 * **Zhang–Chen Theorem 1, and our proof** (`qhb_crude_route.md`):

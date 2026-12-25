@@ -157,6 +157,11 @@ fails for that circuit.
 
 ## 5. The published `d = 3` check: exact single-fault enumeration
 
+**Status (added after §7): this is a known result.** T. Chan, A. Strikis, Z. Sun and Z. Cai,
+*Diagnosing and Restoring the Degraded Fault Distance of Magic State Cultivation*,
+arXiv:2609.17706 (September 2026), report it first, with the same mechanism. Sections 5–6
+are an independent re-derivation, not a new finding (see §7).
+
 **The circuit.** It is `make_chunk_d3_double_cat_check` in
 `src/cultiv/_construction/_cultivation_stage.py` of github.com/Strilanc/magic-state-cultivation,
 read verbatim. The repository version uses `S_DAG … S` (the Clifford proxy). The `T` version is
@@ -225,3 +230,311 @@ after it completes a logical. So:
   that their reported numbers are wrong.
 * **What the experiments ran.** I have not checked whether hardware experiments used exactly
   this circuit with `T` gates.
+
+## 6. The `d = 5` double check, and what follows the last check
+
+**What follows the last check.** The source is `_integration.py`, function
+`make_end2end_cultivation_circuit`. For both `dcolor = 3` and `dcolor = 5` the chunk list is
+`[*inject_chunks, *make_color_code_to_big_matchable_code_escape_chunks(...)]`.
+* The injection chunks end with `make_chunk_d3_double_cat_check` for `d = 3`, and with
+  `make_chunk_d5_double_cat_check` for `d = 5`.
+* The escape chunks are, in order:
+  * a reflow;
+  * growth of the color code into a hybrid color/surface code;
+  * one transition round, then `r_growing − 1` hybrid rounds;
+  * a transition to the matchable code, then `r_end` rounds.
+* No further logical check follows, so the last double check is the last projection onto the
+  magic state.
+* The escape stage carries no postselection flags; `_integration.py` asserts that no flow
+  is flagged `postselect`. How shots are discarded after the cultivation detectors (gap
+  postselection) is in decoding code I did not read.
+* An error that is an undetectable logical of the color code just after the last check
+  cannot be detected by any later stabilizer round.
+
+**Method** (`gsj_frame_check.py`). Between the first `S†`/`T†` layer and the last `S`/`T`
+layer the check is Clifford, so the script uses a Pauli frame for it.
+* The root `MX` and the partner `MX` are postselected on `+1`: a frame with `Z` on a
+  measured qubit is rejected.
+* A surviving frame `X^a Z^b` becomes `G X^a Z^b G†` after the final layer. For `G = S` this
+  is one Pauli. For `G = T` it is the superposition of the `2^{|a|}` Paulis `X^a Z^{C⊕b}`.
+* The state before the final layer is fixed by the `Z`-stabilizers and by `X^n`, since
+  `G X^n G† = M` fixes the input. So `a` and its complement act alike, and the script takes
+  the larger of the two bounds.
+* The completion cost `k` is the least number of further single-qubit faults that make a
+  component an undetectable logical in a harmful class. The harmful classes are
+  `{X̄, Z̄}` for `S`, whose state is a `Ȳ` eigenstate, and `{X̄, Ȳ, Z̄}` for `T`.
+* **Validation.** On `d = 3` the method reproduces the exact state-vector result of §5:
+  `T` gives `2`, `S` gives `3`, with the same fault.
+* **Exactness** (`gsj_frame_verify.py`). Since the cost counts components without
+  cancellation, every small completion is checked exactly on the data qubits: 7 qubits, or
+  `2^19` amplitudes for `d = 5`.
+
+**Results.**
+
+| check | `S` proxy: least `1 + k` | `T`: least `1 + k` | verified example (`T`) |
+|---|---|---|---|
+| `d = 3` | 3 | **2** | `X3` mid-check (after `CX 3 1 5 6 9 12`), then `X7` after the check: accepted, wrong amplitude `0.354`, right `0.354` |
+| `d = 5` | 5 | **4** | `X3` after the second forward CNOT layer, then `X` on data `24, 31, 7` after the check: accepted, wrong amplitude `0.478`, right `0.148` |
+
+* For `S` each surviving frame gives a single Pauli, so its cost is exact (given the `X^n`
+  equivalence) and needs no state-vector check. At `d = 3` it agrees with the exact §5 result.
+* For `T`, 27 completions with 3 extra faults are verified at `d = 5`, coming from `X` faults
+  on data `3` or partner `12` after the second CNOT layer, among others.
+
+**Reading.** With real `T` gates, the last double check of each protocol leaves the magic
+state with fault distance one less than the Clifford proxy reports:
+* `d = 3`: 2 instead of 3;
+* `d = 5`: 4 instead of 5, counting faults in the last check and after it.
+
+The mechanism is the same at both distances. An `X` fault in the check's `X`-frame is
+invisible to the root and the flags. The CNOT tree spreads it onto two data qubits. The real
+`T` layer then turns it into the superposition `H_XY^{⊗B}`, whose `X`-type components complete
+to harmful logicals with one fault fewer than the proxy's `Y`-type component.
+
+**Caveats.**
+* **Scope.** These are upper bounds on the fault distance from single check faults. Pairs of
+  check faults were not enumerated. They could lower the distance further, not raise it.
+* **Model.** The fault model is Pauli faults at every location. A coherent fault is a
+  combination of these, and the mechanism needs no coherence.
+* **Consistency with GSJ.** GSJ's headline numbers come from the `S` proxy, under their
+  Assumption 3.1. That assumption is checked against state-vector simulation of `T` only at
+  `d = 3` and `p = 10⁻³`. A distance-4 term at `d = 5` would appear as `p⁴` with a small
+  coefficient. Whether it changes their numbers at `p = 10⁻³` is not computed here.
+* **Independent check.** The circuits were transcribed from the repository source by hand.
+  An independent re-derivation is in progress in another session.
+
+## 7. Prior work, quantitative size, and the fix
+
+**Prior work: the defect is known.**
+* **Chan, Strikis, Sun and Cai,** arXiv:2609.17706 (v1 15 Sep 2026, v3 30 Sep 2026).
+  * They find that "distance-3 (-5) T-state cultivation has fault distance 2 (3)", while the
+    `S` proxy keeps 3 (5).
+  * Their mechanism is the one of §5: Pauli `X` hook errors pass through the CNOTs and then
+    the physical `T` gates, becoming non-Pauli products of `H_± = (X ± Y)/√2`. These flip no
+    detector with probability `1/4` and rotate the logical state.
+  * They count 4 malignant 2-fault configurations at `d = 3`, and 3 three-fault and 601
+    four-fault configurations at `d = 5`.
+  * They note that GSJ's Figure 7 measures `H_+^{⊗7}`, which is logically `H_−`.
+  * They report that Wan and Zapirain corroborate the fault distances.
+* **Our results agree with theirs.**
+  * `d = 3`: fault distance 2, with an explicit pair.
+  * `d = 5`: at most 4 from *single* check faults plus later data faults. Their 3 uses
+    configurations with more than one fault in the check, which §6 did not enumerate.
+* **Exact simulations with real `T` gates** confirm a large gap at `d = 5`.
+  * SOFT, arXiv:2512.23037: `4.59·10⁻⁹` at `p = 10⁻³`, against the proxy-based `6·10⁻¹⁰`
+    (factor 7.65); factor 7.85 at `5·10⁻⁴`.
+  * Clifft, arXiv:2604.27058: a T/S ratio near 15 at `d = 5`, about 30 at `p = 5·10⁻⁴`, for
+    injection and cultivation. In the end-to-end protocol, escape-stage failures mask the gap
+    at low gap thresholds.
+  * Wan, Zhong and Zapirain, arXiv:2509.08658 (Quantum 2026): about `10⁻⁶` at `p = 10⁻³` for
+    `d = 3` with real `T` gates, and a ratio of about 2 to the proxy.
+
+So §5–§6 are an independent re-derivation, by exact state vector (`d = 3`) and by Pauli frame
+with an exactly verified `T`-layer expansion (`d = 5`), of a result already published. That
+the Clifford proxy hides it was also already known.
+
+**Size at `d = 3`** (`gsj_d3_rate.py`).
+* **Noise model:** GSJ's uniform depolarizing noise (their Figure 18: `DEP1` after
+  single-qubit gates and idles, `DEP2` after CNOT, `ZERR` after `RX`, `DEP1·MERR` on
+  measurement).
+* **What is counted:** the exact `p²` coefficient of the accepted wrong-logical probability
+  from faults in the final double check, plus the `T` gate error and `W` idle layers on the
+  data after it.
+
+| `p` | `W = 0` | `W = 2` | GSJ `T` estimate (ungrown, = 2 × `S`) | real-`T` simulation |
+|---|---|---|---|---|
+| `10⁻³` | `6.1·10⁻⁸` | `1.8·10⁻⁷` | `6·10⁻⁷` | `≈ 10⁻⁶` (Wan–Zhong–Zapirain) |
+| `5·10⁻⁴` | `1.5·10⁻⁸` | `4.6·10⁻⁸` | not reported | — |
+
+* **The coefficient.** All of it comes from a check hook followed by a later data fault;
+  pairs inside the check contribute nothing. The coefficient is `0.06–0.18 p²`.
+* **At `p = 10⁻³`.** The term is 10–30 % of the total `d = 3` `T` error. That is consistent
+  with GSJ's observation that `T ≈ 2 × S` at `d = 3`, with the ratio growing as `p` falls.
+* **At `p = 5·10⁻⁴`.** The `p²` term dominates the `p³` terms once `p` is a few times
+  smaller.
+* **Acceptance.** These fault pairs flip no detector, so the effect on the acceptance rate is
+  of order `p²` and negligible against the stage's `O(Lp)` discard.
+* **`d = 5`.** I have not computed the leading coefficient. The published exact simulations
+  (SOFT, Clifft) already measure the total effect, a factor of about 8–15 at `10⁻³`–`5·10⁻⁴`.
+
+**The fix** (from arXiv:2609.17706; not re-derived here).
+* **Design.** Chan et al. add `Z` flags inside the CNOT tree of the double check:
+  * `d = 3`: 2 flag qubits and 4 CNOT layers;
+  * `d = 5`: 13 flag qubits and 2 layers, one flag between consecutive pairs of the GHZ
+    tree.
+* **Effect.** The pre-escape logical error rate goes from `Θ(p³)` to `Θ(p⁵)` at `d = 5`. At
+  `p = 10⁻³` that is a factor 4.9, for 1.36 times more attempts per kept shot. At
+  `5·10⁻⁴`, for their three-round variant, it is 10.9 times better for 1.17 times more
+  attempts.
+* **Connectivity.** The flags are next-nearest-neighbour; the authors do not intend them to be
+  implemented verbatim.
+* **Alternatives.** Single checks (Itogawa et al.; Sahay et al.) also avoid the degradation,
+  at higher spacetime cost and with non-local connectivity.
+
+**Consequence for this research line.** What remains open is the part on our side:
+* a *rigorous* bound for a cultivation stage under coherent noise, in the slice-dependent
+  extension E1 of `memoryless_bound`;
+* with the fault distance counted by supports in `checkSpan`, which handles the `H_±` hooks
+  automatically (§0).
+
+The target theorem of §2 should use the corrected fault distance: 2 at `d = 3`, 3 at `d = 5`
+for the GSJ circuit, or 3 and 5 for the flagged circuits of Chan et al.
+
+## 8. The exponent: `⌈d/2⌉` over all sectors, `d` in the code sector (E2)
+
+This section is now **proved** in Lean: `SlicedRounds.sliced_bound` and
+`SlicedRounds.sliced_bound_code`.
+
+**Where `⌈d/2⌉` comes from.**
+* `l1` sums the wrong-logical part over *all* syndrome sectors. In a junk sector of weight
+  `w`, the label "wrong logical" is relative to the least-weight representative of the
+  syndrome.
+* Faults of weight about `d/2` in the last round can produce a junk state of weight about
+  `d/2` whose label is wrong. The error plus its least-weight correction is then a logical.
+  The bad-part bound of Lemma 4 (`norm_bad_le`) gives such a component amplitude
+  `(16η)^max(d − w, w)`, which is smallest, `(16η)^⌈d/2⌉`, at `w ≈ d/2`.
+* This is the "final unprotected step" of threshold proofs (AGP): the last round is
+  decoded, not checked. It is an honest bound for a protocol that ends by decoding the
+  final syndrome.
+
+**Why the code sector has the full exponent `d`.**
+* After an ideal final syndrome measurement, only the no-syndrome sector is accepted.
+* A wrong component made at junk weight `w` costs `η^{d − w}`. Returning it to the code
+  sector without being detected costs at least `η^w`, because the off-diagonal blocks are at
+  most `η^{|w − w'|}` and any path from `w` to `0` crosses every intermediate weight.
+* In fault language: an undetected error of weight `< d` acts on the code space as a
+  stabilizer, so a wrong logical state on the accepted branch needs at least `d` fault units.
+* In the proof, the erased slices are tracked in the leakage norm
+  `N(z) = Σ_w (4η)^{wt w} ‖z_w‖`. Its value bounds the code-sector component.
+  * A killed round contracts `N` by `ρ + 1/3 + 1/255`, by the column sums of
+    `GradedLeakage`.
+  * One round's bad injection has `N ≤ 2νX(d + 2)(16η)^d`, since
+    `(4η)^w (16η)^max(d − w, w) ≤ (16η)^max(d, 2w)`.
+* With the magic slice's no-syndrome norm decaying at most by `23/25` per round, the
+  induction closes at `N(q_n) ≤ (16/5) β₂ Y_n`, with `β₂ = (16/5) ν (d + 2) (16η)^d`.
+
+**Result.** For any number of rounds, the accepted wrong logical amplitude is at most
+`(256/25) ν (d + 2) (16η)^d` times the accepted norm. The accepted infidelity is its square,
+`O((16η)^{2d})`, and there is no factor `M`.
+* For the GSJ circuits, with fault distance counted in supports (§0), `d = 2` at `d = 3` and
+  `d = 3` at `d = 5`.
+* For the flagged circuits of Chan et al., `d = 3` and `d = 5`.
+
+**Not checked numerically.** The repetition-code instance (`RepetitionInstance`) uses rounds
+of the form `S ⊗ 1`, with no erased slice, so it is not an instance of the sliced bounds.
+A cheap numerical check would need a check round. That is the instance work (E3), not done.
+
+## 9. Plan: a rigorous coherent-noise bound for one cultivation stage
+
+This is a plan; nothing in it is proved yet.
+
+**Target.** An instance of `SlicedRounds.sliced_bounds` / `sliced_bound_code` for repeated
+rounds of the `[[7,1,3]]` color code, where one round is
+`(stabilizer round, postselected on trivial syndrome) ∘ (H_XY check, postselected on +1)`.
+The faults are coherent, with norm at most `q` per location. The fault distance is the honest
+one: 2 for the GSJ check circuit, 3 for the flagged circuit of Chan et al.
+
+### 9.1 The logical basis and the slices
+
+* **Code sector.** The ideal round acts in the magic basis `{|m̄⟩, |m̄⊥⟩}`, the eigenbasis of
+  the logical `H_XY`, as `diag(1, 0)`: the check keeps `|m̄⟩` and erases `|m̄⊥⟩`. Junk is
+  removed by the ideal stabilizer round. So the ideal round is slice-diagonal, with
+  `S^{(m)}_{00} = 1`, `S^{(⊥)}_{00} = 0`, and zero junk blocks.
+* **Good parts.** These are the configurations with fewer faults than the bad threshold:
+  their block from `w` to `w'` has fewer than `f − w − w'` fault units. They must be
+  slice-diagonal too.
+  * A good configuration acts on the logical qubit by a phase times the ideal check's
+    logical action in the sector it passes through.
+  * For sectors with `2 jw(s) < d`, that action is `H_XY^L` up to a sector phase, which is
+    diagonal in the magic basis (E3 below).
+  * For `[[7,1,3]]`, every nonzero syndrome has `jw ∈ {1, 2}`. Sectors with `jw = 2` fail
+    `2 jw < 3`. Blocks through them must be shown to be bad, i.e. to cost
+    `≥ f − w − w'` faults, or the check's action there must be computed explicitly (64
+    syndromes; a finite check).
+* **Normalization.** As in `RepetitionInstance`, the good part is normalized by the
+  no-syndrome amplitude `α` of the magic slice. The orthogonal slice is killed exactly at
+  `w₀` in the ideal round, and its good part is `O(η)` from faults, which fits `Killed`
+  (diagonal at most `ρ`).
+
+### 9.2 E3: the frame action of the transversal check
+
+`M = H_XY^{⊗7}` is a Clifford that normalizes the self-dual, doubly even stabilizer.
+* `M X M† = Y` and `M Z M† = −Z` per qubit, so `M S M† = S` and the syndromes are
+  permuted, `s ↦ π(s)`.
+* In `StabilizerSectors` coordinates, `M dec(s) M† = ± dec(π s) N_s` with `N_s` in the
+  normalizer and `wt N_s ≤ 2 jw(s)`. So `M` is weight-preserving on sectors, and for
+  `2 jw(s) < d` its logical part is `H_XY^L` times a sign, by
+  `logicalAction_toSymp_eq_zero_of_lt`.
+* Needed in Lean:
+  * the Clifford action of `M` on Pauli frames (a symplectic map on `Symp ι F2`; the library
+    has `Clifford/` and `PauliAut`);
+  * its commutation with `toMatrix`;
+  * the induced map on decoded coordinates.
+* Estimate: about 250 lines, depending on how much of `Clifford/` applies to
+  `StabCode.Frame`.
+
+### 9.3 Faults and their verification
+
+**Option A: ideal check gadget.** The check is the abstract projector `(1 + M)/2`, as in
+`FT/CultivationCoherent`.
+* **Faults.** Coherent single-qubit faults on the data before and after each check, the
+  stabilizer round with misreports as in `RepetitionCircuit`, and faults on the check's
+  outcome.
+* **No hooks.** The fault distance is the code distance, 3, from `StabilizerSectors` (FD1),
+  (FD2) and E3.
+* **Verification.** By the same scheme as the repetition instance:
+  * the configuration expansion with 4 Pauli terms per data location;
+  * the tail bound with `T = 4`;
+  * blocks via `pmap` and `qmap`.
+* **Finite facts.** The Steane frame (a least-weight table for 64 syndromes) and `π` are
+  checked by `decide` on 6-bit syndromes and 7-qubit Pauli frames. This is cheap.
+* **Coverage.** This is the logical content of a cultivation stage: magic projection,
+  erasure, and error detection under coherent noise. It misses the check circuit, and with
+  it the hook mechanism of §5–§7.
+* **Estimate:** about 1100–1300 lines in total.
+  * E3: 250.
+  * Magic-basis change on the logical factor: 120. It is a fixed `2×2` unitary;
+    `liftT`-style lemmas transport the blocks.
+  * Round expansion and blocks over `StabilizerSectors`: 400. This generalizes
+    `RepetitionRound`, `RepetitionSectors` and `RepetitionBlocks` from `X`-flips to Paulis.
+  * `IsGood`, `Killed` and `BadBound` with explicit constants: 300.
+  * The Steane frame by `decide`: 150.
+
+**Option B: the check at circuit level** (the GSJ circuit, or the flagged circuit of
+Chan et al.).
+* **Extra over A.**
+  * The 13-qubit (or 15-qubit) circuit with ancilla postselection.
+  * Pauli-frame propagation through the CNOT network, with an exact statement that a fault
+    acts as `T^{⊗7} P T†^{⊗7}` on the data after flags pass. This is the frame method of
+    §6, formalized.
+  * The fault distance of the round, by enumeration of fault sets of size below `f`. That is
+    at most about 10³ single faults for `f = 2` (GSJ), and about 10⁶ pairs for `f = 3`
+    (Chan et al.).
+* **Risk.** Kernel `decide` over 10³ frames on 13 qubits is plausible. Over 10⁶ pairs it is
+  likely too slow without `native_decide`, which is not allowed. A structured proof of the
+  flagged circuit's distance by hand is the alternative, of unknown length.
+* **The non-Pauli `T`-layer components.** These are handled by support-based counting
+  (§0), so no extra theory is needed. But `BadBound` must be checked against the
+  `T`-expanded components, which adds a factor `2^{|a|}` to the enumeration.
+* **Estimate:** about 1500 lines on top of A for GSJ (`f = 2`). The flagged circuit is open
+  because of the pair enumeration.
+
+**Smaller cultivation-flavoured alternatives considered.**
+* `[[4,2,2]]`: it has no transversal `H_XY` check of a magic state and is distance 2. Not
+  meaningful for cultivation.
+* `[[15,1,3]]` with a transversal `T` check: the check is not an involution. The magic
+  state is a `T`-eigenstate, so the check would need a multi-outcome projector, and there
+  are `2^{15}` dimensions. Not cheaper than A.
+* **The cheapest meaningful step is Option A restricted to `M` repetitions of
+  check plus stabilizer round, with faults only on the data between gadgets.** This drops
+  the misreports and the check-outcome faults, saving about 200 lines, so about 1000 lines.
+  It still exhibits the erasure, `d = 3`, and coherent faults.
+
+### 9.4 Recommendation
+
+1. Option A in three checkpoints: E3 (≈ 250 lines), then the round expansion over
+   `StabilizerSectors`, then the instance.
+2. Then Option B for the GSJ circuit, if the kernel enumeration of ~10³ frames is fast
+   enough. Test that first, in a 50-line prototype.
+3. The flagged circuit last, or by hand if its distance-3 argument from Chan et al. can be
+   written structurally.

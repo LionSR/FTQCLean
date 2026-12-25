@@ -2062,6 +2062,7 @@ import FTQCLean.Quantum.Code.HammingCrudeBases
 import FTQCLean.Quantum.Code.QHBStage2
 import FTQCLean.FT.Postselection.RepetitionCircuit
 import FTQCLean.FT.Sweep.RandomSignFailure
+import FTQCLean.FT.Sweep.RandomSignCircuit
 import FTQCLean.Quantum.Code.QHBStep1
 import FTQCLean.FT.SweepRule.Async.Lindblad
 import FTQCLean.FT.Postselection.StabilizerSectors
@@ -2071,3 +2072,12 @@ import FTQCLean.FT.Sweep.FiniteBathMemory
 import FTQCLean.ForMathlib.PowerSeries.ChangeOfVariables
 import FTQCLean.Quantum.Code.QHBLarge
 import FTQCLean.Quantum.Code.QHBStage5Final
+import FTQCLean.Quantum.Code.QHBAll
+import FTQCLean.FT.SweepRule.Async.TracePreserving
+import FTQCLean.Quantum.Code.RainsLift
+import FTQCLean.ForMathlib.PowerSeries.BinomialSubst
+import FTQCLean.Quantum.Code.RainsLHS
+import FTQCLean.Quantum.Code.QHBUpToNine
+import FTQCLean.Quantum.Code.RainsCert
+import FTQCLean.FT.Postselection.SlicedBound
+import FTQCLean.FT.Postselection.RepetitionCheck
