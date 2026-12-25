@@ -202,7 +202,7 @@ theorem N_le_theta (c a s y : ℕ) (hc : 2 ≤ c) (hpar : (y + s) % 2 = 1) (lam 
     by_cases hy : y = 2 * j + r
     swap
     · rw [ite_eq_right hy]
-      exact mul_nonneg hlam (add_nonneg (hf _ _) (by split_ifs; rfl; exact hf _ _))
+      exact mul_nonneg hlam (add_nonneg (hf _ _) (ite_nonneg le_rfl (hf _ _)))
     rw [ite_eq_left hy]
     have hrs' : r + 1 ≤ s := by
       rcases Nat.lt_or_ge r s with h | h
@@ -341,10 +341,10 @@ theorem tail_le (c a s M : ℕ) (hM : 1 ≤ M) (κ : ℚ)
     rw [show M - 1 + 1 = M by omega] at e1 e2 e3 e4
     simp only [Nat.add_assoc, Nat.reduceAdd, zero_add] at e2
     linarith
-  have hn0 : 0 ≤ N c a s 0 := sum_nonneg fun _ _ => sum_nonneg fun _ _ => by
-    split_ifs; exact mul_nonneg (w_nonneg _ _ _) (bt_nonneg _ _ _); rfl
-  have hn1 : 0 ≤ N c a s 1 := sum_nonneg fun _ _ => sum_nonneg fun _ _ => by
-    split_ifs; exact mul_nonneg (w_nonneg _ _ _) (bt_nonneg _ _ _); rfl
+  have hn0 : 0 ≤ N c a s 0 := sum_nonneg fun _ _ => sum_nonneg fun _ _ => 
+    ite_nonneg (mul_nonneg (w_nonneg _ _ _) (bt_nonneg _ _ _)) le_rfl
+  have hn1 : 0 ≤ N c a s 1 := sum_nonneg fun _ _ => sum_nonneg fun _ _ => 
+    ite_nonneg (mul_nonneg (w_nonneg _ _ _) (bt_nonneg _ _ _)) le_rfl
   linarith
 
 /-- **The step inequality (S).** With `a = n − s − 1`, `M = 2t − s ≥ 1`: if the pairing and tail
@@ -365,8 +365,8 @@ theorem step (c t n s : ℕ) (hc : 2 ≤ c) (hs : s + 1 ≤ 2 * t) (hn : s + 1 �
   have hB1 := Bq_eq_right c t n s hs
   have e0 : M - 1 + 1 + 1 = M + 1 := by omega
   set F := ∑ x ∈ range (M - 1), N c a s x
-  have hF0 : 0 ≤ F := sum_nonneg fun _ _ => sum_nonneg fun _ _ => sum_nonneg fun _ _ => by
-    split_ifs; exact mul_nonneg (w_nonneg _ _ _) (bt_nonneg _ _ _); rfl
+  have hF0 : 0 ≤ F := sum_nonneg fun _ _ => sum_nonneg fun _ _ => sum_nonneg fun _ _ => 
+    ite_nonneg (mul_nonneg (w_nonneg _ _ _) (bt_nonneg _ _ _)) le_rfl
   have hFM : (S (G c a s) M : ℚ) = F + N c a s (M - 1) := by
     rw [S_G, show M = M - 1 + 1 by omega, sum_range_succ, Nat.add_sub_cancel]
   have hFM1 : (S (G c a s) (M + 1) : ℚ) = F + N c a s (M - 1) + N c a s M := by
@@ -377,8 +377,8 @@ theorem step (c t n s : ℕ) (hc : 2 ≤ c) (hs : s + 1 ≤ 2 * t) (hn : s + 1 �
       (by nlinarith) (fun j hj => hμ j (by omega)) (fun h2 => by nlinarith [hg h2])
     rwa [show M - 1 + 1 = M by omega, show 2 * (θ / 2) = θ by ring] at this
   have htail := tail_le c a s M hM κ fun x hx => kappa_step c a s x κ fun j hj => hκ j (by omega)
-  have hNM : 0 ≤ N c a s M := sum_nonneg fun _ _ => sum_nonneg fun _ _ => by
-    split_ifs; exact mul_nonneg (w_nonneg _ _ _) (bt_nonneg _ _ _); rfl
+  have hNM : 0 ≤ N c a s M := sum_nonneg fun _ _ => sum_nonneg fun _ _ => 
+    ite_nonneg (mul_nonneg (w_nonneg _ _ _) (bt_nonneg _ _ _)) le_rfl
   have hc1 : ((c - 1 : ℕ) : ℚ) = c - 1 := by rw [Nat.cast_sub (by omega)]; simp
   have eB0 : (QuditCrude.Bq c t n s : ℚ) = F + N c a s (M - 1) + N c a s M + c * F := by
     rw [hB0]; push_cast; rw [hFM1, show 2 * t - s - 1 = M - 1 by omega, hFm]
