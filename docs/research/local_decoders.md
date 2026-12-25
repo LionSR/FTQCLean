@@ -1736,7 +1736,7 @@ Their sum is `∂E_t + ∂E_{t+1} + ∂X = 0`, so every `∂Z_Q` is 0. `Z_Q` lie
   for the noise above in each sector (a union bound; the sectors may be correlated).
 * *Check against Ponarovsky, arXiv:2610.38847.* His Theorem 6.3 is stronger for `d = 4`: a circuit model and logical gates. It has the same form of the bound, `poly · p^(Ω(n))`. Both use an argument of Toom type and the fact that the class cannot change while the syndrome has small components. His conditions `d', d - d' ≥ 2` exclude `d = 3`. We read the introduction and the outline of
   his paper, not all proofs, so we cannot say how much of the present proof is in it. It is likely that his method gives the loop sector for `d = 3` as well.
-* *Not covered:* the rhombic dodecahedral lattice and the boundaries of 2004.07247, where the direction of the sweep has to change with time. For another lattice one needs Lemma 1 with functionals of sum zero. With changing directions no functional improves in every round, so this is a real gap to the setting of that paper. The greedy rule is not covered either.
+* *Not covered by the theorem above:* the rhombic dodecahedral lattice, changing directions and the boundaries of 2004.07247; see the last part of this statement. The greedy rule is not covered either.
 * *Not covered:* errors at the level of the circuit for the syndrome extraction. (Faults that spread over a bounded distance and time should only change the constants; not written down.)
 
 **Correction of the proposal.** We wrote that the statement about sets of faults could be combined with `SparseMemory` for long-range noise. This does not work directly: here failure gives a *dense* set of faults along a walk, and `SparseMemory` controls only sparse sets. For general local channels the
@@ -1746,6 +1746,73 @@ methods for connected sets (`ClusterBound`) are the candidates.
 `4L` rounds: no failure in 60 runs for each case. At `p = q = 0.01` it fails more often for larger `L`, so for this rule with random behaviour at odd vertices the real threshold seems to be below `0.01`.
 
 **Status.** Written by one author without a second reader. The points to check first: Lemma 1, case 3; the claim that every edge of the smallest tree has a `u_i` on both sides, so that its ends are poles; and that clusters reached from different clusters are different. Nothing is in Lean.
+
+### Towards the setting of Vasmer, Browne and Kubica (paper only, not refereed)
+
+Their setting (arXiv:2004.07247, Section II): the rhombic dodecahedral lattice, periodic or with boundaries (two opposite smooth ones, four rough ones), and the eight directions `ω ∈ {(±1, ±1, ±1)}` in turn. While errors occur they change the direction
+"after ∼ log L sweeps", in the final part without errors after about `L` sweeps. They found the first number by simulation at `p = q = 0.021`, `L ≤ 41`.
+
+| Change | Result |
+|---|---|
+| 1. changing directions, periodic lattice | **extends with a named change**: the period must be at least `C log(L T)`; for a constant period the argument breaks, and the clean rule does not remove large loops |
+| 2. rhombic dodecahedral lattice, periodic | **extends with a named change**: the functionals depend on the type of the vertex |
+| 3. boundaries | **breaks** in Lemma 1, case 3; with the period `C log L` the failure seems to be real |
+
+**1. Changing directions.** Let the direction be constant in blocks of at least `τ` rounds, in any order, and let the rounds without faults at the end contain a full block. Put `τ' = min(τ, L)`.
+
+*Claim.* For small `p`, independent of `L`, `T` and `τ`, the failure probability is at most `poly(L, T, τ) (p/p₁)^(c τ')`, `c = 1/54656`. So with a period `c₀ log L` and `T ≤ L^a` it goes to 0 for `p` below a constant that depends on `c₀` and `a`. The bound is then a power of `L` and not exponential.
+
+*Proof.* Cut long blocks, so that all lengths are in `[τ', 2τ')`. Lemma 1 holds in every round with the coordinates `y_i = ω_i x_i` of that round. The functionals of different blocks are different; a set with coordinate differences at most `b` has span at most `3b` for the functionals of any direction.
+
+* Take a connected set `S`, or a cluster, in a block that starts at `t₀`, and refine only back to `t₀`. Let `n` noise points and `r` clusters `R` at the time `t₀` remain, and let `g` be the number of refinements. The count gives `6 (n + r - 1) ≥ g + size(S) - ∑_R span(R)`.
+* *Induction over the blocks, outside an event `B'`:* the graph of a cluster at the end of a block does not reach the start of the block. So each `R` has a graph in the block before, with `n_R` noise points, and its coordinate differences are at most `6 (n_R - 1)`. Hence `span(R) ≤ 18 (n_R - 1)`. Join the poles of `R` for the new and
+  the old direction by at most four paths with at most `6 (n_R - 1)` steps each. Different clusters have disjoint graphs. For the total number `ν = n + ∑ n_R` of noise points this gives
+  `g + size(S) ≤ 18 (ν - 1)` and at most `122 (ν - 1)` edges.
+* If `S` is at the end of the block and `r ≥ 1`, then `g ≥ τ'`, so `ν - 1 ≥ τ'/18`. The closed walk of at most `244 (ν - 1)` steps is then longer than `m₀ = ⌊τ'/4⌋`, and one of its pieces with `m₀` steps has at least `m₀/488` noise points. This is `B'`. So outside `B'` one has `r = 0`, and the induction continues.
+* Outside `B'` all sets have coordinate differences below `L/32`, so Step 4 holds. After a full block without faults nothing is left. `P(B')` is bounded as in Lemma 3. ∎
+
+*A constant period.* The count breaks, because a cluster can pass through many blocks: the gain of one block is `τ`, and the change of the functionals can cost three times the size. This is not only the proof. Without noise a flat square loop with side `s` stays in its plane.
+The direction `(1,1)` cuts one corner, and `(-1,-1)` fills it again. In an exact run with the four directions `(1,1), (1,-1), (-1,1), (-1,-1)`, `τ` rounds each, for `τ = 1, 2, 4, 8`, the smallest square that is still there after `160 τ` rounds has the side `2τ + 1`. So for a constant period the removal property is false for loops larger than about `2τ`.
+Whether noise itself then removes such loops, as in an Ising model at positive temperature, we do not know. So a threshold for a constant period is **not refuted**, but this proof does not give it.
+
+**2. The rhombic dodecahedral lattice.** Fix `ω = (1,1,1)`. Let `f₀ = (1,1,1)/2`, `f₁ = (-1,1,1)/2`, `f₂ = (1,-1,1)/2`, `f₃ = (1,1,-1)/2`, so `f₀ = f₁ + f₂ + f₃`. There are vertices of degree 8 (type 8), and of degree 4 with the only positive edge `f₀` (type I) or with the positive edges `f₁, f₂, f₃` (type II).
+
+*Why the old functionals do not work.* At a vertex of type 8 the rule flips the face `v, v+f₀, v+f_i, v+f₀+f_i`. A linear functional that never grows is then not positive on `f₀`, and one that improves in every round is negative on `f₀`. So their sum cannot be 0. No choice of linear functionals satisfies Lemma 1.
+
+*Change.* Let `g_i = f₀ + f_i` (the steps between vertices of type 8), `x = ∑ z_i(x) g_i`, and
+
+`ℓ_i(x) = z_i(x) + o(x)` for `i = 1, 2, 3`, with `o = 0, 1/4, -1/4` for the types 8, I, II,
+`ℓ_0(x) = -(ℓ_1 + ℓ_2 + ℓ_3)(x) - ψ(x)`, with `ψ = 1/3, 0, 2/3` for the types 8, I, II.
+
+*Lemma 1'.* Without faults nearby every syndrome vertex `w` at the time `t+1` has near it, at the time `t`, for `i = 1, 2, 3` a syndrome vertex with `ℓ_i` not smaller, and one with `ℓ_0` larger by at least `1/3`.
+
+*Proof.* The values relative to the base `v` of a flip:
+
+| base | new vertex | `(ℓ_1, ℓ_2, ℓ_3)` | vertices with a syndrome before |
+|---|---|---|---|
+| 8 | `v + f₀` (II) | `(0, 0, 0)` | `v` |
+| 8 | `v + g_1` (8) | `(1, 0, 0)` | `v`, and `v + f₁` with `(1, 0, 0)` |
+| II | `v + f₁ + f₂` (I) | `(1, 1, 0)` | `v`, `v + f₁` with `(1, 0, 0)`, `v + f₂` with `(0, 1, 0)` |
+
+The others follow by symmetry. The step `v → v + g_1` occurs only if `f₁` has a syndrome. A trailing vertex of type I has one positive edge, which is impossible for a true syndrome. For `ℓ_0`: along the positive edges `8→I`, `8→II`, `I→8`, `II→8` the sum
+`ℓ_1 + ℓ_2 + ℓ_3 + ψ` grows by `2/3, 1/3, 1/3, 2/3`. The rest is case 3 of Lemma 1. ∎
+
+*The count.* The sum of the four functionals is `-ψ ∈ [-2/3, 0]` and not 0. In Lemma 2 this costs at most `4/3` for each edge, and noise points have a span in `[-2/3, 0]`. So the Proposition holds with other constants. In Step 4 a flipped face can have an edge without a syndrome vertex, for example from `v + f₀` to `v + g_1`;
+define components by a larger bounded distance. The other directions are images under the symmetries of the lattice, so part 1 applies too. *Check:* Lemma 1' was tested on 150 random errors, at 36606 points, without a violation, and every syndrome was removed after at most 20 rounds.
+
+**3. Boundaries.** At some vertices on the boundary the rule does nothing although the syndrome there has only positive edges, because the face it needs does not exist or is not in the future (Section IV of 2004.07247; at the rough boundaries for directions that point inwards, at the smooth ones for directions that point outwards). Then case 3 of
+Lemma 1 fails: such a vertex keeps its syndrome and has no excuse with `ℓ_0` larger. In the lattice of that paper with `L = 5` we counted 54 of 227 faces whose single error is not removed in 12 rounds by one, two or three of the eight directions.
+
+* *No constant direction works for all boundaries.* The rough boundaries at opposite sides need opposite directions.
+* *Period `C log L`, as part 1 needs.* In a block with a bad direction, errors on some faces at the boundary are not removed. Their density grows like `p τ` until it is of order 1. For fixed `p` and `τ = C log L → ∞` a layer at the boundary fills with errors. A logical `Z` operator is a sheet between the rough boundaries, and it can lie in the layer at a smooth boundary.
+  So we expect that the memory **fails** for every fixed `p > 0` as `L → ∞`. This is a heuristic argument, not a proof. It does not contradict the simulations: with `p = 0.021` and `L ≤ 41` the product `p log L` is below `0.1`.
+* *Constant period.* The boundary is then harmless for small `p τ`, but part 1 breaks in the bulk.
+* *Both conditions together*, `τ ≥ C log(L T)` and `p τ ≤ c`, allow `p ≤ c'/log(L T)`. The proof should extend to this, but it is not a threshold, and we have not written it down.
+
+*Possible ways out, none of them proved:* a direction that depends on the place, constant in time, and good at the nearest boundary (then the functionals must fit together where the directions change, and a simple test shape with a flat side across such a line already gives no gain for piecewise linear functionals); a different rule at the bad vertices; or a proof for a constant period
+that uses the noise.
+
+**What this means for the question in print.** If the proofs above are correct, the answer is yes for the periodic lattices of 2004.07247, with a fixed direction or with a period of at least `C log(L T)`. For the lattice with boundaries the question is open, and with a period that grows like `log L` the answer is probably no.
 
 ## Not covered
 
