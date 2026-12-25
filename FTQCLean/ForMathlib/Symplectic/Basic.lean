@@ -77,18 +77,9 @@ theorem IsLagrangian.isTotallyIsotropic (h : B.IsLagrangian W) : B.IsTotallyIsot
 elements of the set. -/
 theorem isTotallyIsotropic_span_iff {s : Set V} :
     B.IsTotallyIsotropic (Submodule.span K s) ↔ ∀ v ∈ s, ∀ w ∈ s, B v w = 0 := by
-  refine ⟨fun h v hv w hw => h.apply_eq_zero (Submodule.subset_span hv)
-    (Submodule.subset_span hw), fun h => isTotallyIsotropic_iff.2 fun v hv w hw => ?_⟩
-  induction hv using Submodule.span_induction with
-  | mem v hv =>
-    induction hw using Submodule.span_induction with
-    | mem w hw => exact h v hv w hw
-    | zero => simp
-    | add x y _ _ hx hy => simp [hx, hy]
-    | smul a x _ hx => simp [hx]
-  | zero => simp
-  | add x y _ _ hx hy => simp [hx, hy]
-  | smul a x _ hx => simp [hx]
+  rw [IsTotallyIsotropic, Submodule.span_le]
+  exact ⟨fun h v hv w hw => Submodule.mem_orthogonalBilin_span.1 (h hw) hv,
+    fun h w hw => Submodule.mem_orthogonalBilin_span.2 fun v hv => h v hv w hw⟩
 
 /-- The orthogonal complement of a sum of subspaces is the intersection of their orthogonal
 complements. -/

@@ -574,20 +574,7 @@ def stagesDistill (Tel : GateGadget (Fin m × ι) Ψa)
 theorem forall_dotProduct_eq_zero_iff {D : CSSCode (Fin m)} {x : κg → Fin m → F2}
     (hx : Submodule.span F2 (Set.range x) = D.C_X) (b : Fin m → F2) :
     (∀ g, b ⬝ᵥ x g = 0) ↔ b ∈ D.C_X.dual := by
-  rw [LinearCode.mem_dual, ← hx]
-  constructor
-  · intro h y hy
-    induction hy using Submodule.span_induction with
-    | mem y hy =>
-      obtain ⟨g, rfl⟩ := hy
-      rw [dotProduct_comm]
-      exact h g
-    | zero => exact zero_dotProduct b
-    | add y y' _ _ h₁ h₂ => rw [add_dotProduct, h₁, h₂, add_zero]
-    | smul a y _ h₁ => rw [smul_dotProduct, h₁, smul_zero]
-  · intro h g
-    rw [dotProduct_comm]
-    exact h _ (Submodule.subset_span ⟨g, rfl⟩)
+  simp only [← hx, LinearCode.mem_dual_span, Set.forall_mem_range, dotProduct_comm b]
 
 open Classical in
 /-- **Steps 3–7 of Protocol 13.4 satisfy `IsEncodedDistill`** (Gottesman, p. 240: "steps 3–7 are

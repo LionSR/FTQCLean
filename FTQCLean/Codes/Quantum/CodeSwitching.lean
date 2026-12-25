@@ -657,17 +657,10 @@ theorem faceSets_union : ∀ S ∈ faceSets, ∀ T ∈ faceSets, (S ∪ T).Nonem
   decide
 
 theorem faceSpan_le_dual : faceSpan ≤ faceSpan.dual := by
-  rw [faceSpan, Submodule.span_le]
-  rintro _ ⟨S, hS, rfl⟩
-  refine LinearCode.mem_dual.2 fun y hy => ?_
-  induction hy using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨T, hT, rfl⟩ := hy
-    obtain ⟨h1, h2⟩ := faceSets_union T hT S hS
-    exact dotProduct_puncturedMonomial h1 h2
-  | zero => exact zero_dotProduct _
-  | add x y _ _ hx hy => rw [add_dotProduct, hx, hy, add_zero]
-  | smul c x _ hx => rw [smul_dotProduct, hx, smul_zero]
+  refine LinearCode.span_le_dual_iff.2 ?_
+  rintro _ ⟨T, hT, rfl⟩ _ ⟨S, hS, rfl⟩
+  obtain ⟨h1, h2⟩ := faceSets_union T hT S hS
+  exact dotProduct_puncturedMonomial h1 h2
 
 /-- The self-dual `15`-qubit code with the `X`- and `Z`-stabilizers `faceSpan`: the Steane code
 on the face `x₃ = 0` together with a self-dual state on the opposite half. It has a transversal
@@ -739,15 +732,8 @@ theorem faceSets_dotProduct_faceLogical :
     ∀ S ∈ faceSets, puncturedMonomial S ⬝ᵥ faceLogical = 0 := by
   decide +kernel
 
-theorem faceLogical_mem_dual : faceLogical ∈ faceSpan.dual := by
-  refine LinearCode.mem_dual.2 fun y hy => ?_
-  induction hy using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨T, hT, rfl⟩ := hy
-    exact faceSets_dotProduct_faceLogical T hT
-  | zero => exact zero_dotProduct _
-  | add x y _ _ hx hy => rw [add_dotProduct, hx, hy, add_zero]
-  | smul c x _ hx => rw [smul_dotProduct, hx, smul_zero]
+theorem faceLogical_mem_dual : faceLogical ∈ faceSpan.dual :=
+  LinearCode.mem_dual_span.2 (Set.forall_mem_image.2 faceSets_dotProduct_faceLogical)
 
 theorem faceLogical_notMem : faceLogical ∉ faceSpan := by
   intro h
