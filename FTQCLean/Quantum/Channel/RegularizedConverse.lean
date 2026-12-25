@@ -434,15 +434,9 @@ theorem chanCohInfo_tensorPow_add [Nonempty α] {N : KrausFamily α β} (hN : N.
       hω₂1] at h
     rw [outCohInfo, outCohInfo]
     linarith
-  have hne₁ : (cohInfoValues (N.tensorPow m)).Nonempty := ⟨0, zero_mem_cohInfoValues hm⟩
-  have hne₂ : (cohInfoValues (N.tensorPow n)).Nonempty := ⟨0, zero_mem_cohInfoValues hn⟩
-  have h1 : chanCohInfo (N.tensorPow m) ≤
-      chanCohInfo (N.tensorPow (m + n)) - chanCohInfo (N.tensorPow n) := by
-    refine csSup_le hne₁ fun a ha ↦ ?_
-    have : chanCohInfo (N.tensorPow n) ≤ chanCohInfo (N.tensorPow (m + n)) - a :=
-      csSup_le hne₂ fun b hb ↦ by linarith [key a ha b hb]
-    linarith
-  linarith
+  exact add_le_of_le_sub_right <| csSup_le ⟨0, zero_mem_cohInfoValues hm⟩ fun a ha ↦
+    le_sub_comm.1 <| csSup_le ⟨0, zero_mem_cohInfoValues hn⟩ fun b hb ↦
+      le_sub_iff_add_le'.2 (key a ha b hb)
 
 end Product
 
@@ -994,15 +988,9 @@ theorem chanMutualInfo_tensorPow_add [Nonempty α] {N : KrausFamily α β} (hN :
     obtain ⟨hω₂, hω₂1⟩ := blockExt_state hn hρ₂ hρ₂1
     rw [blockExt_tensorPow_add_kron, refMutualInfo_reindex_kron hω₁ hω₂ hω₁1 hω₂1] at h
     exact h
-  have hne₁ : (mutualInfoValues (N.tensorPow m)).Nonempty := ⟨0, zero_mem_mutualInfoValues hm⟩
-  have hne₂ : (mutualInfoValues (N.tensorPow n)).Nonempty := ⟨0, zero_mem_mutualInfoValues hn⟩
-  have h1 : chanMutualInfo (N.tensorPow m) ≤
-      chanMutualInfo (N.tensorPow (m + n)) - chanMutualInfo (N.tensorPow n) := by
-    refine csSup_le hne₁ fun a ha ↦ ?_
-    have : chanMutualInfo (N.tensorPow n) ≤ chanMutualInfo (N.tensorPow (m + n)) - a :=
-      csSup_le hne₂ fun b hb ↦ by linarith [key a ha b hb]
-    linarith
-  linarith
+  exact add_le_of_le_sub_right <| csSup_le ⟨0, zero_mem_mutualInfoValues hm⟩ fun a ha ↦
+    le_sub_comm.1 <| csSup_le ⟨0, zero_mem_mutualInfoValues hn⟩ fun b hb ↦
+      le_sub_iff_add_le'.2 (key a ha b hb)
 
 /-- The **regularized mutual information** `lim_n I_max(N^{⊗n}) / n` (natural units). -/
 noncomputable def regMutualInfo (N : KrausFamily α β) : ℝ :=

@@ -136,36 +136,6 @@ section Diagonal
 
 variable {Ω : Type} [Fintype Ω] [DecidableEq Ω]
 
-/-- **A check passing on at most `K` coefficients** (the multiplicity version of
-`VQSS.sum_re_trace_bad_pass_le`). -/
-theorem sum_re_trace_bad_pass_le_mul {R : Type} [Fintype R] (bad : Ω → Prop)
-    [DecidablePred bad] (pass : R → Ω → Prop) [∀ r, DecidablePred (pass r)] (K : ℕ)
-    (hsound : ∀ ω, bad ω → #{r | pass r ω} ≤ K) {ρ : Matrix Ω Ω ℂ} (hρ : ρ.PosSemidef) :
-    ∑ r, (diagProj bad * (diagProj (pass r) * ρ * diagProj (pass r))).trace.re ≤
-      K * (diagProj bad * ρ).trace.re := by
-  classical
-  have hdiag : ∀ ω, 0 ≤ (ρ ω ω).re := fun ω => by
-    have := hρ.diag_nonneg (i := ω)
-    exact (Complex.nonneg_iff.1 this).1
-  have hrhs : (diagProj bad * ρ).trace.re = ∑ ω, if bad ω then (ρ ω ω).re else 0 := by
-    simp only [diagProj, Matrix.trace, Matrix.diag, diagonal_mul, Complex.re_sum]
-    refine sum_congr rfl fun ω _ => ?_
-    split_ifs <;> simp
-  simp only [trace_diagProj_mul_conj, Complex.re_sum, hrhs, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine sum_le_sum fun ω _ => ?_
-  by_cases hb : bad ω
-  · simp only [hb, true_and, ↓reduceIte]
-    calc ∑ r, (if pass r ω then ρ ω ω else 0).re
-        = #{r | pass r ω} * (ρ ω ω).re := by
-          rw [Finset.card_filter, Nat.cast_sum, Finset.sum_mul]
-          refine sum_congr rfl fun r _ => ?_
-          split_ifs <;> simp
-      _ ≤ K * (ρ ω ω).re := by
-          refine mul_le_mul_of_nonneg_right ?_ (hdiag ω)
-          exact_mod_cast hsound ω hb
-  · simp [hb]
-
 /-- The weight of a positive operator on a larger set of basis states is larger. -/
 theorem re_trace_diagProj_mul_mono {P Q : Ω → Prop} [DecidablePred P] [DecidablePred Q]
     (hPQ : ∀ ω, P ω → Q ω) {ρ : Matrix Ω Ω ℂ} (hρ : ρ.PosSemidef) :

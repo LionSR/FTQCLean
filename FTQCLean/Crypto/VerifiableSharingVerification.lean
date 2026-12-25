@@ -254,6 +254,38 @@ theorem trace_diagProj_mul_conj {Ω : Type} [Fintype Ω] [DecidableEq Ω] (P Q :
   refine sum_congr rfl fun ω _ => ?_
   by_cases hP : P ω <;> by_cases hQ : Q ω <;> simp [hP, hQ]
 
+/-- **A check passing on at most `K` coefficients.** If on every basis state with inconsistent data
+(`bad`) at most `K` coefficients `r` pass, then for every state `ρ` the total over `r` of the
+probability that the check passes and the data is inconsistent is at most `K` times the
+probability that the data is inconsistent. -/
+theorem sum_re_trace_bad_pass_le_mul {Ω R : Type} [Fintype Ω] [DecidableEq Ω] [Fintype R]
+    (bad : Ω → Prop) [DecidablePred bad] (pass : R → Ω → Prop) [∀ r, DecidablePred (pass r)]
+    (K : ℕ) (hsound : ∀ ω, bad ω → #{r | pass r ω} ≤ K) {ρ : Matrix Ω Ω ℂ} (hρ : ρ.PosSemidef) :
+    ∑ r, (diagProj bad * (diagProj (pass r) * ρ * diagProj (pass r))).trace.re ≤
+      K * (diagProj bad * ρ).trace.re := by
+  classical
+  have hdiag : ∀ ω, 0 ≤ (ρ ω ω).re := fun ω => by
+    have := hρ.diag_nonneg (i := ω)
+    exact (Complex.nonneg_iff.1 this).1
+  have hrhs : (diagProj bad * ρ).trace.re = ∑ ω, if bad ω then (ρ ω ω).re else 0 := by
+    simp only [diagProj, Matrix.trace, Matrix.diag, diagonal_mul, Complex.re_sum]
+    refine sum_congr rfl fun ω _ => ?_
+    split_ifs <;> simp
+  simp only [trace_diagProj_mul_conj, Complex.re_sum, hrhs, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine sum_le_sum fun ω _ => ?_
+  by_cases hb : bad ω
+  · simp only [hb, true_and, ↓reduceIte]
+    calc ∑ r, (if pass r ω then ρ ω ω else 0).re
+        = #{r | pass r ω} * (ρ ω ω).re := by
+          rw [Finset.card_filter, Nat.cast_sum, Finset.sum_mul]
+          refine sum_congr rfl fun r _ => ?_
+          split_ifs <;> simp
+      _ ≤ K * (ρ ω ω).re := by
+          refine mul_le_mul_of_nonneg_right ?_ (hdiag ω)
+          exact_mod_cast hsound ω hb
+  · simp [hb]
+
 /-- **The quantum check is as sound as the classical one.** Let the checks be diagonal in a
 computational basis of the registers `Ω` (data, ancillas, and the environment of the dealer and
 the cheaters), let `pass r` be the passing event of the check with the random coefficient `r`,
@@ -267,29 +299,7 @@ theorem sum_re_trace_bad_pass_le {Ω R : Type} [Fintype Ω] [DecidableEq Ω] [Fi
     (hsound : ∀ ω, bad ω → #{r | pass r ω} ≤ 1) {ρ : Matrix Ω Ω ℂ} (hρ : ρ.PosSemidef) :
     ∑ r, (diagProj bad * (diagProj (pass r) * ρ * diagProj (pass r))).trace.re ≤
       (diagProj bad * ρ).trace.re := by
-  classical
-  have hdiag : ∀ ω, 0 ≤ (ρ ω ω).re := fun ω => by
-    have := hρ.diag_nonneg (i := ω)
-    exact (Complex.nonneg_iff.1 this).1
-  have hrhs : (diagProj bad * ρ).trace.re = ∑ ω, if bad ω then (ρ ω ω).re else 0 := by
-    simp only [diagProj, Matrix.trace, Matrix.diag, diagonal_mul, Complex.re_sum]
-    refine sum_congr rfl fun ω _ => ?_
-    split_ifs <;> simp
-  simp only [trace_diagProj_mul_conj, Complex.re_sum, hrhs]
-  rw [Finset.sum_comm]
-  refine sum_le_sum fun ω _ => ?_
-  by_cases hb : bad ω
-  · simp only [hb, true_and, ↓reduceIte]
-    calc ∑ r, (if pass r ω then ρ ω ω else 0).re
-        = #{r | pass r ω} * (ρ ω ω).re := by
-          rw [Finset.card_filter, Nat.cast_sum, Finset.sum_mul]
-          refine sum_congr rfl fun r _ => ?_
-          split_ifs <;> simp
-      _ ≤ 1 * (ρ ω ω).re := by
-          refine mul_le_mul_of_nonneg_right ?_ (hdiag ω)
-          exact_mod_cast hsound ω hb
-      _ = (ρ ω ω).re := one_mul _
-  · simp [hb]
+  simpa using sum_re_trace_bad_pass_le_mul bad pass 1 hsound hρ
 
 variable {ι E : Type} [Fintype ι] [DecidableEq ι] [Fintype E] [DecidableEq E] [Fintype F]
   [DecidableEq F]
