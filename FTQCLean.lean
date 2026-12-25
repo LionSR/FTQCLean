@@ -1963,3 +1963,5 @@ import FTQCLean.FT.Sweep.InsertedNoise
 import FTQCLean.FT.UnionCover
 import FTQCLean.FT.SignMonomials
 import FTQCLean.FT.SweepRule.Schedule
+import FTQCLean.FT.Sweep.FlatCircuit
+import FTQCLean.FT.WeylHistory
