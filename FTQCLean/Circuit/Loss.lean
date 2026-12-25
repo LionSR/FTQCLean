@@ -1095,163 +1095,81 @@ theorem pauliDepolarize_conj_pauli_of_support_subset {L : Finset ι} {P : Pauli 
   exact toMatrix_conj_eq_of_toSymp_eq
     (by simp [e, GenPauli.toSymp_mul, GenPauli.toSymp_ofSymp]) ρ
 
+/-- Conjugation by a Pauli operator commutes with complete depolarization. -/
+theorem conj_ofSymp_pauliDepolarize (v : Symp ι F2) (L : Finset ι)
+    (ρ : Matrix (ι → F2) (ι → F2) ℂ) :
+    Pauli.toMatrix (Pauli.ofSymp v) * pauliDepolarize L ρ * (Pauli.toMatrix (Pauli.ofSymp v))ᴴ =
+      pauliDepolarize L
+        (Pauli.toMatrix (Pauli.ofSymp v) * ρ * (Pauli.toMatrix (Pauli.ofSymp v))ᴴ) := by
+  simp only [pauliDepolarize_eq_ofSymp, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_sum,
+    Matrix.sum_mul]
+  refine congrArg (_ • ·) (Finset.sum_congr rfl fun w _ => ?_)
+  have h := toMatrix_conj_eq_of_toSymp_eq (P := Pauli.ofSymp v * Pauli.ofSymp w.val)
+    (Q := Pauli.ofSymp w.val * Pauli.ofSymp v) (by simp [GenPauli.toSymp_mul, add_comm]) ρ
+  simpa only [map_mul, Matrix.conjTranspose_mul, Matrix.mul_assoc] using h
+
+/-- Complete depolarization on `L` fixes what the Pauli operators supported on `L` fix. -/
+private theorem pauliDepolarize_eq_self {L : Finset ι} {ρ : Matrix (ι → F2) (ι → F2) ℂ}
+    (h : ∀ v : Symp ι F2, Symp.support v ⊆ L →
+      Pauli.toMatrix (Pauli.ofSymp v) * ρ * (Pauli.toMatrix (Pauli.ofSymp v))ᴴ = ρ) :
+    pauliDepolarize L ρ = ρ := by
+  rw [pauliDepolarize_eq_ofSymp, Finset.sum_congr rfl fun v _ => h v.val v.property,
+    Finset.sum_const, Finset.card_univ, card_symp_support_subset, ← Nat.cast_smul_eq_nsmul ℂ,
+    smul_smul, Nat.cast_pow, Nat.cast_ofNat, inv_mul_cancel₀ (pow_ne_zero _ (by norm_num)),
+    one_smul]
+
+private theorem pauliDepolarize_comm (L₁ L₂ : Finset ι) (ρ : Matrix (ι → F2) (ι → F2) ℂ) :
+    pauliDepolarize L₁ (pauliDepolarize L₂ ρ) = pauliDepolarize L₂ (pauliDepolarize L₁ ρ) := by
+  rw [pauliDepolarize_eq_ofSymp L₁ (pauliDepolarize L₂ ρ), pauliDepolarize_eq_ofSymp L₁ ρ]
+  simp only [conj_ofSymp_pauliDepolarize]
+  simp only [pauliDepolarize_eq_ofSymp, Matrix.mul_smul,
+    Matrix.smul_mul, Matrix.mul_sum, Matrix.sum_mul, ← Finset.smul_sum]
+  rw [smul_comm, Finset.sum_comm]
+
 /-- Composing complete Pauli depolarizations on `L₁` and `L₂` gives complete depolarization on
 `L₁ ∪ L₂`. -/
 theorem pauliDepolarize_comp (L₁ L₂ : Finset ι) (ρ : Matrix (ι → F2) (ι → F2) ℂ) :
     pauliDepolarize L₁ (pauliDepolarize L₂ ρ) = pauliDepolarize (L₁ ∪ L₂) ρ := by
-  rw [pauliDepolarize_eq_ofSymp L₁, pauliDepolarize_eq_ofSymp L₂,
-    pauliDepolarize_eq_ofSymp (L₁ ∪ L₂)]
-  simp only [Matrix.mul_smul, Matrix.smul_mul, Finset.smul_sum, Matrix.mul_sum, Matrix.sum_mul,
-    smul_smul]
-  simp_rw [← Finset.smul_sum]
-  rw [← Fintype.sum_prod_type']
-  have hstep : ∀ p : {v : Symp ι F2 // Symp.support v ⊆ L₁} ×
-      {v : Symp ι F2 // Symp.support v ⊆ L₂},
-      Pauli.toMatrix (Pauli.ofSymp p.1.val) *
-        (Pauli.toMatrix (Pauli.ofSymp p.2.val) * ρ * (Pauli.toMatrix (Pauli.ofSymp p.2.val))ᴴ) *
-        (Pauli.toMatrix (Pauli.ofSymp p.1.val))ᴴ =
-      Pauli.toMatrix (Pauli.ofSymp (p.1.val + p.2.val)) * ρ *
-        (Pauli.toMatrix (Pauli.ofSymp (p.1.val + p.2.val)))ᴴ := fun p => by
-    have hmul : Pauli.toMatrix (Pauli.ofSymp p.1.val) *
-        (Pauli.toMatrix (Pauli.ofSymp p.2.val) * ρ * (Pauli.toMatrix (Pauli.ofSymp p.2.val))ᴴ) *
-        (Pauli.toMatrix (Pauli.ofSymp p.1.val))ᴴ =
-        Pauli.toMatrix (Pauli.ofSymp p.1.val * Pauli.ofSymp p.2.val) * ρ *
-          (Pauli.toMatrix (Pauli.ofSymp p.1.val * Pauli.ofSymp p.2.val))ᴴ := by
-      simp only [map_mul, Matrix.conjTranspose_mul, Matrix.mul_assoc]
-    rw [hmul]
-    exact toMatrix_conj_eq_of_toSymp_eq (by simp [GenPauli.toSymp_mul]) ρ
-  simp_rw [hstep]
-  let mask (S : Finset ι) (v : Symp ι F2) : Symp ι F2 :=
-    Symp.mk (fun i => if i ∈ S then v (Sum.inl i) else 0)
-      (fun i => if i ∈ S then v (Sum.inr i) else 0)
-  have hmask_supp : ∀ (S : Finset ι) (v : Symp ι F2), Symp.support (mask S v) ⊆ S := by
-    intro S v i hi
-    by_contra hiS
-    simp [mask, Symp.mem_support, hiS] at hi
-  let e :
-      ({v : Symp ι F2 // Symp.support v ⊆ L₁} ×
-        {v : Symp ι F2 // Symp.support v ⊆ L₂}) ≃
-      ({w : Symp ι F2 // Symp.support w ⊆ L₁ ∪ L₂} ×
-        {u : Symp ι F2 // Symp.support u ⊆ L₁ ∩ L₂}) :=
-    { toFun := fun p =>
-        (⟨p.1.val + p.2.val, (Symp.support_add_subset _ _).trans
-            (Finset.union_subset_union p.1.property p.2.property)⟩,
-         ⟨mask (L₁ ∩ L₂) p.1.val, hmask_supp (L₁ ∩ L₂) p.1.val⟩)
-      invFun := fun q =>
-        (⟨mask (L₁ \ L₂) q.1.val + q.2.val, by
-            refine (Symp.support_add_subset _ _).trans (Finset.union_subset ?_ ?_)
-            · exact (hmask_supp (L₁ \ L₂) q.1.val).trans Finset.sdiff_subset
-            · exact q.2.property.trans Finset.inter_subset_left⟩,
-         ⟨mask L₂ q.1.val + q.2.val, by
-            refine (Symp.support_add_subset _ _).trans (Finset.union_subset ?_ ?_)
-            · exact hmask_supp L₂ q.1.val
-            · exact q.2.property.trans Finset.inter_subset_right⟩)
-      left_inv := fun ⟨⟨v₁, hv₁⟩, ⟨v₂, hv₂⟩⟩ => by
-        have hzero : ∀ (S : Finset ι) (v : Symp ι F2), Symp.support v ⊆ S →
-            ∀ i ∉ S, v (Sum.inl i) = 0 ∧ v (Sum.inr i) = 0 := fun S v hv i hi =>
-          Symp.notMem_support.1 fun h => hi (hv h)
-        apply Prod.ext <;> apply Subtype.ext <;> funext j <;> rcases j with i | i
-        · by_cases h1 : i ∈ L₁ <;> by_cases h2 : i ∈ L₂
-          · simp [mask, h1, h2]
-          · simp [mask, h1, h2, (hzero L₂ v₂ hv₂ i h2).1]
-          · simp [mask, h1, h2, (hzero L₁ v₁ hv₁ i h1).1]
-          · simp [mask, h1, h2, (hzero L₁ v₁ hv₁ i h1).1]
-        · by_cases h1 : i ∈ L₁ <;> by_cases h2 : i ∈ L₂
-          · simp [mask, h1, h2]
-          · simp [mask, h1, h2, (hzero L₂ v₂ hv₂ i h2).2]
-          · simp [mask, h1, h2, (hzero L₁ v₁ hv₁ i h1).2]
-          · simp [mask, h1, h2, (hzero L₁ v₁ hv₁ i h1).2]
-        · by_cases h1 : i ∈ L₁ <;> by_cases h2 : i ∈ L₂
-          · simp only [Pi.add_apply, mask, Symp.mk_inl, Finset.mem_inter, h1, h2, and_self,
-              ↓reduceIte]
-            generalize v₁ (Sum.inl i) = a; generalize v₂ (Sum.inl i) = b; revert a b; decide
-          · simp [mask, h1, h2, (hzero L₂ v₂ hv₂ i h2).1]
-          · simp [mask, h1, h2, (hzero L₁ v₁ hv₁ i h1).1]
-          · simp [mask, h1, h2, (hzero L₂ v₂ hv₂ i h2).1]
-        · by_cases h1 : i ∈ L₁ <;> by_cases h2 : i ∈ L₂
-          · simp only [Pi.add_apply, mask, Symp.mk_inr, Finset.mem_inter, h1, h2, and_self,
-              ↓reduceIte]
-            generalize v₁ (Sum.inr i) = a; generalize v₂ (Sum.inr i) = b; revert a b; decide
-          · simp [mask, h1, h2, (hzero L₂ v₂ hv₂ i h2).2]
-          · simp [mask, h1, h2, (hzero L₁ v₁ hv₁ i h1).2]
-          · simp [mask, h1, h2, (hzero L₂ v₂ hv₂ i h2).2]
-      right_inv := fun ⟨⟨w, hw⟩, ⟨u, hu⟩⟩ => by
-        have hzero : ∀ (S : Finset ι) (v : Symp ι F2), Symp.support v ⊆ S →
-            ∀ i ∉ S, v (Sum.inl i) = 0 ∧ v (Sum.inr i) = 0 := fun S v hv i hi =>
-          Symp.notMem_support.1 fun h => hi (hv h)
-        apply Prod.ext <;> apply Subtype.ext <;> funext j <;> rcases j with i | i
-        · by_cases h1 : i ∈ L₁ <;> by_cases h2 : i ∈ L₂
-          · simp only [Pi.add_apply, mask, Symp.mk_inl, Finset.mem_sdiff, h1, h2,
-              not_true_eq_false, and_false, ↓reduceIte, zero_add]
-            generalize w (Sum.inl i) = a; generalize u (Sum.inl i) = b; revert a b; decide
-          · have hu0 := (hzero (L₁ ∩ L₂) u hu i (by simp [h2])).1
-            simp [mask, h1, h2, hu0]
-          · have hu0 := (hzero (L₁ ∩ L₂) u hu i (by simp [h1])).1
-            simp [mask, h1, h2, hu0]
-          · have hu0 := (hzero (L₁ ∩ L₂) u hu i (by simp [h1])).1
-            have hw0 := (hzero (L₁ ∪ L₂) w hw i (by simp [h1, h2])).1
-            simp [mask, h1, h2, hu0, hw0]
-        · by_cases h1 : i ∈ L₁ <;> by_cases h2 : i ∈ L₂
-          · simp only [Pi.add_apply, mask, Symp.mk_inr, Finset.mem_sdiff, h1, h2,
-              not_true_eq_false, and_false, ↓reduceIte, zero_add]
-            generalize w (Sum.inr i) = a; generalize u (Sum.inr i) = b; revert a b; decide
-          · have hu0 := (hzero (L₁ ∩ L₂) u hu i (by simp [h2])).2
-            simp [mask, h1, h2, hu0]
-          · have hu0 := (hzero (L₁ ∩ L₂) u hu i (by simp [h1])).2
-            simp [mask, h1, h2, hu0]
-          · have hu0 := (hzero (L₁ ∩ L₂) u hu i (by simp [h1])).2
-            have hw0 := (hzero (L₁ ∪ L₂) w hw i (by simp [h1, h2])).2
-            simp [mask, h1, h2, hu0, hw0]
-        · by_cases h1 : i ∈ L₁ <;> by_cases h2 : i ∈ L₂
-          · simp [mask, h1, h2]
-          · have hu0 := (hzero (L₁ ∩ L₂) u hu i (by simp [h2])).1
-            simp [mask, h1, h2, hu0]
-          · have hu0 := (hzero (L₁ ∩ L₂) u hu i (by simp [h1])).1
-            simp [mask, h1, h2, hu0]
-          · have hu0 := (hzero (L₁ ∩ L₂) u hu i (by simp [h1])).1
-            simp [mask, h1, h2, hu0]
-        · by_cases h1 : i ∈ L₁ <;> by_cases h2 : i ∈ L₂
-          · simp [mask, h1, h2]
-          · have hu0 := (hzero (L₁ ∩ L₂) u hu i (by simp [h2])).2
-            simp [mask, h1, h2, hu0]
-          · have hu0 := (hzero (L₁ ∩ L₂) u hu i (by simp [h1])).2
-            simp [mask, h1, h2, hu0]
-          · have hu0 := (hzero (L₁ ∩ L₂) u hu i (by simp [h1])).2
-            simp [mask, h1, h2, hu0] }
-  have hsum :
-      (∑ p : {v : Symp ι F2 // Symp.support v ⊆ L₁} ×
-          {v : Symp ι F2 // Symp.support v ⊆ L₂},
-        Pauli.toMatrix (Pauli.ofSymp (p.1.val + p.2.val)) * ρ *
-          (Pauli.toMatrix (Pauli.ofSymp (p.1.val + p.2.val)))ᴴ) =
-      ((4 : ℂ) ^ (L₁ ∩ L₂).card) •
-        ∑ w : {w : Symp ι F2 // Symp.support w ⊆ L₁ ∪ L₂},
-          Pauli.toMatrix (Pauli.ofSymp w.val) * ρ * (Pauli.toMatrix (Pauli.ofSymp w.val))ᴴ := by
-    calc (∑ p : {v : Symp ι F2 // Symp.support v ⊆ L₁} ×
-              {v : Symp ι F2 // Symp.support v ⊆ L₂},
-            Pauli.toMatrix (Pauli.ofSymp (p.1.val + p.2.val)) * ρ *
-              (Pauli.toMatrix (Pauli.ofSymp (p.1.val + p.2.val)))ᴴ)
-        = ∑ q : {w : Symp ι F2 // Symp.support w ⊆ L₁ ∪ L₂} ×
-            {u : Symp ι F2 // Symp.support u ⊆ L₁ ∩ L₂},
-            Pauli.toMatrix (Pauli.ofSymp q.1.val) * ρ * (Pauli.toMatrix (Pauli.ofSymp q.1.val))ᴴ :=
-          Fintype.sum_equiv e _ _ fun _ => rfl
-      _ = ∑ w : {w : Symp ι F2 // Symp.support w ⊆ L₁ ∪ L₂},
-            ∑ _ : {u : Symp ι F2 // Symp.support u ⊆ L₁ ∩ L₂},
-              Pauli.toMatrix (Pauli.ofSymp w.val) * ρ * (Pauli.toMatrix (Pauli.ofSymp w.val))ᴴ :=
-          Fintype.sum_prod_type _
-      _ = ((4 : ℂ) ^ (L₁ ∩ L₂).card) •
-            ∑ w : {w : Symp ι F2 // Symp.support w ⊆ L₁ ∪ L₂},
-              Pauli.toMatrix (Pauli.ofSymp w.val) * ρ * (Pauli.toMatrix (Pauli.ofSymp w.val))ᴴ := by
-          simp only [Finset.sum_const, Finset.card_univ, card_symp_support_subset,
-            ← Nat.cast_smul_eq_nsmul ℂ, Nat.cast_pow, Nat.cast_ofNat, ← Finset.smul_sum]
-  rw [hsum, smul_smul]
-  refine congrArg (· • _) ?_
-  have hcard : L₁.card + L₂.card = (L₁ ∪ L₂).card + (L₁ ∩ L₂).card :=
-    (Finset.card_union_add_card_inter L₁ L₂).symm
-  have hpow : (4 : ℂ) ^ L₁.card * (4 : ℂ) ^ L₂.card =
-      (4 : ℂ) ^ (L₁ ∪ L₂).card * (4 : ℂ) ^ (L₁ ∩ L₂).card := by
-    rw [← pow_add, ← pow_add, hcard]
-  have hne : (4 : ℂ) ^ (L₁ ∩ L₂).card ≠ 0 := pow_ne_zero _ (by norm_num)
-  rw [← mul_inv, hpow, mul_inv, mul_assoc, inv_mul_cancel₀ hne, mul_one]
+  have habs : ∀ {L v} (σ : Matrix (ι → F2) (ι → F2) ℂ), Symp.support v ⊆ L →
+      Pauli.toMatrix (Pauli.ofSymp v) * pauliDepolarize L σ *
+        (Pauli.toMatrix (Pauli.ofSymp v))ᴴ = pauliDepolarize L σ := fun σ hv => by
+    rw [conj_ofSymp_pauliDepolarize]
+    exact pauliDepolarize_conj_pauli_of_support_subset hv σ
+  -- both sides are the depolarization on `L₁ ∪ L₂` of the left side
+  calc pauliDepolarize L₁ (pauliDepolarize L₂ ρ)
+      = pauliDepolarize (L₁ ∪ L₂) (pauliDepolarize L₁ (pauliDepolarize L₂ ρ)) :=
+        (pauliDepolarize_eq_self fun v hv => ?_).symm
+    _ = pauliDepolarize L₁ (pauliDepolarize L₂ (pauliDepolarize (L₁ ∪ L₂) ρ)) := by
+        rw [pauliDepolarize_comm, pauliDepolarize_comm _ L₂]
+    _ = pauliDepolarize (L₁ ∪ L₂) ρ := by
+        rw [pauliDepolarize_eq_self (L := L₂) fun v hv =>
+            habs ρ (hv.trans Finset.subset_union_right),
+          pauliDepolarize_eq_self fun v hv => habs ρ (hv.trans Finset.subset_union_left)]
+  -- split `v` into a part on `L₁` and a part on `L₂`
+  let v₁ : Symp ι F2 := Symp.mk (fun i => if i ∈ L₁ then Symp.x v i else 0)
+    (fun i => if i ∈ L₁ then Symp.z v i else 0)
+  have hv₁ : Symp.support v₁ ⊆ L₁ := fun i hi => by
+    by_contra h
+    simp [v₁, Symp.mem_support, h] at hi
+  have hv₂ : Symp.support (v₁ + v) ⊆ L₂ := fun i hi => by
+    by_contra h
+    by_cases h₁ : i ∈ L₁
+    · simp [v₁, Symp.mem_support, h₁, CharTwo.add_self_eq_zero] at hi
+    · have := Symp.notMem_support.1 fun h' => (Finset.mem_union.1 (hv h')).elim h₁ h
+      simp [v₁, Symp.mem_support, h₁, this] at hi
+  have h := toMatrix_conj_eq_of_toSymp_eq (P := Pauli.ofSymp v)
+    (Q := Pauli.ofSymp v₁ * Pauli.ofSymp (v₁ + v)) (by
+      have h0 : v₁ + v₁ = 0 := funext fun i => F2.add_self _
+      simp [GenPauli.toSymp_mul, ← add_assoc, h0])
+    (pauliDepolarize L₁ (pauliDepolarize L₂ ρ))
+  simp only [map_mul, Matrix.conjTranspose_mul] at h
+  rw [h]
+  have h₂ := habs ρ hv₂
+  calc _ = Pauli.toMatrix (Pauli.ofSymp v₁) * (Pauli.toMatrix (Pauli.ofSymp (v₁ + v)) *
+        pauliDepolarize L₁ (pauliDepolarize L₂ ρ) *
+        (Pauli.toMatrix (Pauli.ofSymp (v₁ + v)))ᴴ) * (Pauli.toMatrix (Pauli.ofSymp v₁))ᴴ := by
+        simp only [Matrix.mul_assoc]
+    _ = _ := by rw [conj_ofSymp_pauliDepolarize, h₂, habs _ hv₁]
 
 /-- Complete Pauli depolarization is idempotent. -/
 theorem pauliDepolarize_idempotent (L : Finset ι) (ρ : Matrix (ι → F2) (ι → F2) ℂ) :

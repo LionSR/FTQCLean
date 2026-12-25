@@ -42,6 +42,7 @@ Source: Gottesman, Sections 6.1.2 and 6.1.3.
 ## Main statements
 
 * `Clifford.mem_iff`: eq. (6.2).
+* `Matrix.exists_unitary_conj_eq`: unitary equivalence of two representations of a finite group.
 * `Matrix.exists_smul_eq_of_forall_conj_eq`, `Clifford.exists_smul_eq_of_forall_conj_eq`,
   `Clifford.mem_ker_conjAut`: Theorem 6.1.
 * `Clifford.exists_conjAut_eq_of_forall_mul_eq`: a unitary that conjugates the Pauli matrices
@@ -76,6 +77,87 @@ noncomputable def Clifford (ι : Type*) [Fintype ι] [DecidableEq ι] :
     Subgroup (Matrix.unitaryGroup (ι → F2) ℂ) :=
   Subgroup.normalizer ((Pauli.toUnitary (ι := ι)).range : Set (Matrix.unitaryGroup (ι → F2) ℂ))
 
+/-- A matrix that commutes with a set of matrices spanning the whole matrix algebra is a scalar
+matrix. -/
+theorem Matrix.exists_eq_smul_one_of_forall_commute {n : Type*} [Fintype n] [DecidableEq n]
+    {S : Set (Matrix n n ℂ)} (hS : Submodule.span ℂ S = ⊤) {W : Matrix n n ℂ}
+    (h : ∀ A ∈ S, Commute W A) : ∃ c : ℂ, W = c • 1 := by
+  have hW : W ∈ Set.center (Matrix n n ℂ) := Semigroup.mem_center_iff.2 fun B =>
+    (Submodule.span_induction (p := fun B _ => Commute W B) h (Commute.zero_right W)
+      (fun _ _ _ _ => Commute.add_right) (fun c _ _ hB => hB.smul_right c)
+      (hS ▸ Submodule.mem_top : B ∈ Submodule.span ℂ S)).symm.eq
+  rw [Matrix.center_eq_range] at hW
+  obtain ⟨c, rfl⟩ := hW
+  exact ⟨c, by simp [Matrix.smul_one_eq_diagonal]⟩
+
+/-- Two unitary representations of a finite group on the same space are conjugate by a unitary
+if the matrices of the second span the matrix algebra and the sum of the first weighted by the
+conjugate character of the second does not vanish. The unitary is a multiple of the average
+`∑ g, M g * A * (R g)ᴴ` for some matrix `A`. -/
+theorem Matrix.exists_unitary_conj_eq {G n : Type*} [Group G] [Fintype G] [Fintype n]
+    [DecidableEq n] (M R : G →* Matrix.unitaryGroup n ℂ)
+    (hR : Submodule.span ℂ (Set.range fun g => (R g : Matrix n n ℂ)) = ⊤)
+    (hMR : ∑ g, star (R g : Matrix n n ℂ).trace • (M g : Matrix n n ℂ) ≠ 0) :
+    ∃ U : Matrix.unitaryGroup n ℂ, ∀ g, M g = U * R g * U⁻¹ := by
+  let T : Matrix n n ℂ → Matrix n n ℂ := fun A =>
+    ∑ g, (M g : Matrix n n ℂ) * A * (R g : Matrix n n ℂ)ᴴ
+  obtain ⟨A, hA⟩ : ∃ A, T A ≠ 0 := by
+    by_contra! h
+    refine hMR (Matrix.ext fun i r => ?_)
+    have h' : ∑ j, T (Matrix.single r j 1) i j = 0 :=
+      Finset.sum_eq_zero fun j _ => by rw [h, Matrix.zero_apply]
+    simp only [T, Matrix.sum_apply] at h'
+    rw [Finset.sum_comm] at h'
+    rw [Matrix.sum_apply, Matrix.zero_apply, ← h']
+    refine Finset.sum_congr rfl fun g _ => ?_
+    simp [Matrix.trace, Finset.mul_sum, mul_comm, Matrix.mul_apply, Matrix.single_apply, ite_and]
+  -- the average intertwines the two representations
+  have hT : ∀ g, (M g : Matrix n n ℂ) * T A = T A * (R g : Matrix n n ℂ) := by
+    intro g
+    simp only [T, Finset.mul_sum, Finset.sum_mul]
+    refine Fintype.sum_equiv (Equiv.mulLeft g) _ _ fun h => ?_
+    have hg : (R g : Matrix n n ℂ)ᴴ * (R g : Matrix n n ℂ) = 1 := Unitary.star_mul_self_of_mem
+      (R g).property
+    simp only [Equiv.coe_mulLeft, map_mul, Submonoid.coe_mul, Matrix.conjTranspose_mul,
+      Matrix.mul_assoc, hg, Matrix.mul_one]
+  -- so `(T A)ᴴ * T A` is a scalar matrix
+  obtain ⟨c, hc⟩ := Matrix.exists_eq_smul_one_of_forall_commute hR (W := (T A)ᴴ * T A) (by
+    rintro _ ⟨g, rfl⟩
+    have hM : (M g : Matrix n n ℂ)ᴴ * (M g : Matrix n n ℂ) = 1 := Unitary.star_mul_self_of_mem
+      (M g).property
+    have hg : (R g : Matrix n n ℂ) * (R g : Matrix n n ℂ)ᴴ = 1 := Unitary.mul_star_self_of_mem
+      (R g).property
+    have h1 := congrArg conjTranspose (hT g)
+    rw [Matrix.conjTranspose_mul, Matrix.conjTranspose_mul] at h1
+    calc (T A)ᴴ * T A * (R g : Matrix n n ℂ)
+        = (R g : Matrix n n ℂ) * ((R g : Matrix n n ℂ)ᴴ * (T A)ᴴ) * (T A * R g) := by
+          rw [← Matrix.mul_assoc (R g : Matrix n n ℂ), hg, Matrix.one_mul, Matrix.mul_assoc]
+      _ = (R g : Matrix n n ℂ) * ((T A)ᴴ * T A) := by
+          rw [← h1, ← hT g, Matrix.mul_assoc, Matrix.mul_assoc, 
+            ← Matrix.mul_assoc _ (M g : Matrix n n ℂ), hM, Matrix.one_mul])
+  obtain ⟨i, j, hij⟩ : ∃ i j, T A i j ≠ 0 := by
+    by_contra! h
+    exact hA (Matrix.ext h)
+  have hcj := congrFun (congrFun hc j) j
+  simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.smul_apply, Matrix.one_apply_eq,
+    smul_eq_mul, mul_one, Complex.star_def, Complex.conj_mul'] at hcj
+  norm_cast at hcj
+  set N : ℝ := ∑ k, ‖T A k j‖ ^ 2
+  have hN : 0 < N := (pow_pos (norm_pos_iff.2 hij) 2).trans_le
+    (Finset.single_le_sum (f := fun k => ‖T A k j‖ ^ 2) (fun _ _ => by positivity)
+      (Finset.mem_univ i))
+  have hα : ((√N : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 hN)
+  have hU : ((√N : ℂ))⁻¹ • T A ∈ Matrix.unitaryGroup n ℂ := by
+    rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul,
+      Matrix.smul_mul, Matrix.mul_smul, hc, ← hcj, smul_smul, smul_smul, star_inv₀,
+      Complex.star_def, Complex.conj_ofReal]
+    have : (N : ℂ) = (√N : ℂ) * √N := by rw [← Complex.ofReal_mul, Real.mul_self_sqrt hN.le]
+    rw [this]
+    field_simp
+    simp
+  refine ⟨⟨_, hU⟩, fun g => eq_mul_inv_of_mul_eq (Subtype.ext ?_)⟩
+  simp only [Submonoid.coe_mul, Matrix.mul_smul, Matrix.smul_mul, hT g]
+
 /-- For matrices `U`, `V` and a set `S` of matrices spanning the whole matrix algebra: if `U`
 and `V` are unitary and have the same action by conjugation on `S`, then `U = c V` for a phase
 `c` (Gottesman, Theorem 6.1, p. 90, for an arbitrary spanning set in place of the Pauli group;
@@ -93,30 +175,13 @@ theorem Matrix.exists_smul_eq_of_forall_conj_eq {n : Type*} [Fintype n] [Decidab
   have hV'' : Vᴴ * V = 1 := by simpa [Matrix.star_eq_conjTranspose] using
     (Matrix.mem_unitaryGroup_iff').mp hV
   set W := Vᴴ * U with hW
-  let f : Matrix n n ℂ →ₗ[ℂ] Matrix n n ℂ := LinearMap.mulLeft ℂ W - LinearMap.mulRight ℂ W
-  have hSf : S ⊆ LinearMap.ker f := by
-    intro A hA
-    have key : W * A = A * W := by
-      calc W * A = Vᴴ * (U * A * Uᴴ) * U := by
-            simp only [hW, Matrix.mul_assoc, hU', Matrix.mul_one]
-        _ = Vᴴ * (V * A * Vᴴ) * U := by rw [h A hA]
-        _ = A * W := by
-            simp only [hW, ← Matrix.mul_assoc, hV'', Matrix.one_mul]
-    change W * A - A * W = 0
-    rw [key, sub_self]
-  have hcomm : W ∈ Set.center (Matrix n n ℂ) := by
-    rw [Semigroup.mem_center_iff]
-    intro B
-    have hB : B ∈ LinearMap.ker f := by
-      have := Submodule.span_le.mpr hSf
-      rw [hS] at this
-      exact this Submodule.mem_top
-    simpa [f, sub_eq_zero, eq_comm] using hB
-  rw [Matrix.center_eq_range] at hcomm
-  obtain ⟨c, hc⟩ := hcomm
+  obtain ⟨c, hc⟩ := Matrix.exists_eq_smul_one_of_forall_commute hS (W := W) fun A hA =>
+    calc W * A = Vᴴ * (U * A * Uᴴ) * U := by
+          simp only [hW, Matrix.mul_assoc, hU', Matrix.mul_one]
+      _ = Vᴴ * (V * A * Vᴴ) * U := by rw [h A hA]
+      _ = A * W := by simp only [hW, ← Matrix.mul_assoc, hV'', Matrix.one_mul]
   have hUc : U = c • V := by
-    rw [← Matrix.one_mul U, ← hV', Matrix.mul_assoc, ← hW, ← hc, Matrix.scalar_apply,
-      ← Matrix.smul_one_eq_diagonal, Matrix.mul_smul, Matrix.mul_one]
+    rw [← Matrix.one_mul U, ← hV', Matrix.mul_assoc, ← hW, hc, Matrix.mul_smul, Matrix.mul_one]
   refine ⟨c, ?_, hUc⟩
   have := hU'
   rw [hUc, Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, hV'', smul_smul] at this

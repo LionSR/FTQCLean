@@ -2729,14 +2729,6 @@ theorem surfaceMerge_boundaryX_sum_mem (m : ℕ) (i : Fin m) :
     (LinearCode.row_mem_ofGenerator (surfaceMergeHX m) (Sum.inl (i, Fin.last m)))
     (LinearCode.row_mem_ofGenerator (surfaceMergeHX m) (Sum.inr (i, 0)))
 
-private theorem rank_submatrix_equiv' {m' n' m n : Type*} [Finite n'] [Finite n]
-    (H : Matrix m n F2) (e₁ : m' ≃ m) (e₂ : n' ≃ n) :
-    (H.submatrix e₁ e₂).rank = H.rank := by
-  refine le_antisymm (Matrix.rank_submatrix_le H e₁ e₂) ?_
-  have h := Matrix.rank_submatrix_le (H.submatrix e₁ e₂) e₁.symm e₂.symm
-  simp only [Matrix.submatrix_submatrix, Equiv.self_comp_symm, Matrix.submatrix_id_id] at h
-  exact h
-
 /-- **Exact logical-qubit count of the merged surface code (`k : 1 + 1 → 1`)**:
 `(surfaceMergeCode m).toStabCode.numLogical = 1`. -/
 theorem surfaceMerge_numLogical_eq_one (m : ℕ) :
@@ -2754,11 +2746,11 @@ theorem surfaceMerge_numLogical_eq_one (m : ℕ) :
   have hrX : (surfaceMergeHX m).rank =
       (hgpHX (openRepCheck m) (openRepCheck (2 * m + 1))).rank := by
     rw [surfaceMergeHX_eq_submatrix_hgpHX]
-    exact rank_submatrix_equiv' _ (surfaceMergeXCheckEquiv m) (surfaceMergeQubitEquiv m)
+    exact Matrix.rank_submatrix _ (surfaceMergeXCheckEquiv m) (surfaceMergeQubitEquiv m)
   have hrZ : (surfaceMergeHZ m).rank =
       (hgpHZ (openRepCheck m) (openRepCheck (2 * m + 1))).rank := by
     rw [surfaceMergeHZ_eq_submatrix_hgpHZ]
-    exact rank_submatrix_equiv' _ (surfaceMergeZCheckEquiv m) (surfaceMergeQubitEquiv m)
+    exact Matrix.rank_submatrix _ (surfaceMergeZCheckEquiv m) (surfaceMergeQubitEquiv m)
   have hcard : Fintype.card (SurfaceMergeQubit m) =
       Fintype.card ((Fin (m + 1) × Fin (2 * m + 1 + 1)) ⊕ (Fin m × Fin (2 * m + 1))) :=
     Fintype.card_congr (surfaceMergeQubitEquiv m)
@@ -2818,162 +2810,14 @@ theorem surfaceMerge_colWeightLe_Z (m : ℕ) : (surfaceMergeHZ m).ColWeightLe 2 
   rw [hcol, hammingNorm_comp_equiv]
   exact colWeightLe_hgpHZ (rowWeightLe_openRepCheck m) (colWeightLe_openRepCheck (2 * m + 1)) _
 
-private theorem surfaceMerge_xDistGE_iff (m d : ℕ) :
-    (surfaceMergeCode m).XDistGE d ↔
-      (CSSCode.hgp (openRepCheck m) (openRepCheck (2 * m + 1))).XDistGE d := by
-  let eQ := surfaceMergeQubitEquiv m
-  let eX := surfaceMergeXCheckEquiv m
-  let eZ := surfaceMergeZCheckEquiv m
-  let HX := hgpHX (openRepCheck m) (openRepCheck (2 * m + 1))
-  let HZ := hgpHZ (openRepCheck m) (openRepCheck (2 * m + 1))
-  have hmul : ∀ v : SurfaceMergeQubit m → F2,
-      surfaceMergeHZ m *ᵥ v = 0 ↔ HZ *ᵥ (v ∘ eQ.symm) = 0 := by
-    intro v
-    have hcomp : ∀ r : SurfaceMergeZCheck m,
-        (surfaceMergeHZ m *ᵥ v) r = (HZ *ᵥ (v ∘ eQ.symm)) (eZ r) := by
-      intro r
-      simp only [Matrix.mulVec, dotProduct, surfaceMergeHZ_eq_submatrix_hgpHZ,
-        Matrix.submatrix_apply]
-      exact Fintype.sum_equiv eQ _ _ fun q => by simp [eQ, eZ, HZ]
-    constructor
-    · intro hv
-      funext r'
-      simpa using (hcomp (eZ.symm r')).symm.trans (congrFun hv (eZ.symm r'))
-    · intro hv
-      funext r
-      exact (hcomp r).trans (congrFun hv (eZ r))
-  have hgen : ∀ v : SurfaceMergeQubit m → F2,
-      v ∈ LinearCode.ofGenerator (surfaceMergeHX m) ↔
-        v ∘ eQ.symm ∈ LinearCode.ofGenerator HX := by
-    intro v
-    simp only [LinearCode.mem_ofGenerator]
-    constructor
-    · rintro ⟨u, hu⟩
-      refine ⟨u ∘ eX.symm, ?_⟩
-      funext q'
-      have h := congrFun hu (eQ.symm q')
-      simp only [Matrix.vecMul, dotProduct, surfaceMergeHX_eq_submatrix_hgpHX,
-        Matrix.submatrix_apply, Function.comp_apply] at h ⊢
-      rw [← h]
-      exact (Fintype.sum_equiv eX
-        (fun i => u i * HX (eX i) (eQ (eQ.symm q')))
-        (fun i' => u (eX.symm i') * HX i' q')
-        (fun i => by simp [eX, eQ])).symm
-    · rintro ⟨u, hu⟩
-      refine ⟨u ∘ eX, ?_⟩
-      funext q
-      have h := congrFun hu (eQ q)
-      simp only [Matrix.vecMul, dotProduct, surfaceMergeHX_eq_submatrix_hgpHX,
-        Matrix.submatrix_apply, Function.comp_apply] at h ⊢
-      rw [eQ.symm_apply_apply] at h
-      rw [← h]
-      exact Fintype.sum_equiv eX
-        (fun i => u (eX i) * HX (eX i) (eQ q))
-        (fun i' => u i' * HX i' (eQ q))
-        (fun _ => rfl)
-  simp only [surfaceMergeCode, CSSCode.hgp, CSSCode.xDistGE_ofCheck_iff]
-  constructor
-  · intro h v hv hw
-    have hv' : surfaceMergeHZ m *ᵥ (v ∘ eQ) = 0 :=
-      (hmul (v ∘ eQ)).2 (by simpa [Function.comp_assoc] using hv)
-    have hw' : hammingNorm (v ∘ eQ) < d := by rwa [hammingNorm_comp_equiv]
-    have hmem := (hgen (v ∘ eQ)).1 (h (v ∘ eQ) hv' hw')
-    simpa [Function.comp_assoc] using hmem
-  · intro h v hv hw
-    have hw' : hammingNorm (v ∘ eQ.symm) < d := by rwa [hammingNorm_comp_equiv]
-    exact (hgen v).2 (h (v ∘ eQ.symm) ((hmul v).1 hv) hw')
-
-private theorem surfaceMerge_zDistGE_iff (m d : ℕ) :
-    (surfaceMergeCode m).ZDistGE d ↔
-      (CSSCode.hgp (openRepCheck m) (openRepCheck (2 * m + 1))).ZDistGE d := by
-  let eQ := surfaceMergeQubitEquiv m
-  let eX := surfaceMergeXCheckEquiv m
-  let eZ := surfaceMergeZCheckEquiv m
-  let HX := hgpHX (openRepCheck m) (openRepCheck (2 * m + 1))
-  let HZ := hgpHZ (openRepCheck m) (openRepCheck (2 * m + 1))
-  have hmul : ∀ v : SurfaceMergeQubit m → F2,
-      surfaceMergeHX m *ᵥ v = 0 ↔ HX *ᵥ (v ∘ eQ.symm) = 0 := by
-    intro v
-    have hcomp : ∀ r : SurfaceMergeXCheck m,
-        (surfaceMergeHX m *ᵥ v) r = (HX *ᵥ (v ∘ eQ.symm)) (eX r) := by
-      intro r
-      simp only [Matrix.mulVec, dotProduct, surfaceMergeHX_eq_submatrix_hgpHX,
-        Matrix.submatrix_apply]
-      exact Fintype.sum_equiv eQ _ _ fun q => by simp [eQ, eX, HX]
-    constructor
-    · intro hv
-      funext r'
-      simpa using (hcomp (eX.symm r')).symm.trans (congrFun hv (eX.symm r'))
-    · intro hv
-      funext r
-      exact (hcomp r).trans (congrFun hv (eX r))
-  have hgen : ∀ v : SurfaceMergeQubit m → F2,
-      v ∈ LinearCode.ofGenerator (surfaceMergeHZ m) ↔
-        v ∘ eQ.symm ∈ LinearCode.ofGenerator HZ := by
-    intro v
-    simp only [LinearCode.mem_ofGenerator]
-    constructor
-    · rintro ⟨u, hu⟩
-      refine ⟨u ∘ eZ.symm, ?_⟩
-      funext q'
-      have h := congrFun hu (eQ.symm q')
-      simp only [Matrix.vecMul, dotProduct, surfaceMergeHZ_eq_submatrix_hgpHZ,
-        Matrix.submatrix_apply, Function.comp_apply] at h ⊢
-      rw [← h]
-      exact (Fintype.sum_equiv eZ
-        (fun i => u i * HZ (eZ i) (eQ (eQ.symm q')))
-        (fun i' => u (eZ.symm i') * HZ i' q')
-        (fun i => by simp [eZ, eQ])).symm
-    · rintro ⟨u, hu⟩
-      refine ⟨u ∘ eZ, ?_⟩
-      funext q
-      have h := congrFun hu (eQ q)
-      simp only [Matrix.vecMul, dotProduct, surfaceMergeHZ_eq_submatrix_hgpHZ,
-        Matrix.submatrix_apply, Function.comp_apply] at h ⊢
-      rw [eQ.symm_apply_apply] at h
-      rw [← h]
-      exact Fintype.sum_equiv eZ
-        (fun i => u (eZ i) * HZ (eZ i) (eQ q))
-        (fun i' => u i' * HZ i' (eQ q))
-        (fun _ => rfl)
-  simp only [surfaceMergeCode, CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff]
-  constructor
-  · intro h v hv hw
-    have hv' : surfaceMergeHX m *ᵥ (v ∘ eQ) = 0 :=
-      (hmul (v ∘ eQ)).2 (by simpa [Function.comp_assoc] using hv)
-    have hw' : hammingNorm (v ∘ eQ) < d := by rwa [hammingNorm_comp_equiv]
-    have hmem := (hgen (v ∘ eQ)).1 (h (v ∘ eQ) hv' hw')
-    simpa [Function.comp_assoc] using hmem
-  · intro h v hv hw
-    have hw' : hammingNorm (v ∘ eQ.symm) < d := by rwa [hammingNorm_comp_equiv]
-    exact (hgen v).2 (h (v ∘ eQ.symm) ((hmul v).1 hv) hw')
-
-private theorem enat_eq_of_forall_natCast_le_iff {a b : ℕ∞}
-    (h : ∀ d : ℕ, (d : ℕ∞) ≤ a ↔ (d : ℕ∞) ≤ b) : a = b := by
-  cases a with
-  | top =>
-    cases b with
-    | top => rfl
-    | coe n =>
-      have h1 : ((n + 1 : ℕ) : ℕ∞) ≤ (n : ℕ∞) := (h (n + 1)).1 le_top
-      exact absurd (Nat.cast_le.1 h1) (by omega)
-  | coe k =>
-    cases b with
-    | top =>
-      have h1 : ((k + 1 : ℕ) : ℕ∞) ≤ (k : ℕ∞) := (h (k + 1)).2 le_top
-      exact absurd (Nat.cast_le.1 h1) (by omega)
-    | coe n =>
-      have hkn : k ≤ n := Nat.cast_le.1 ((h k).1 le_rfl)
-      have hnk : n ≤ k := Nat.cast_le.1 ((h n).2 le_rfl)
-      exact congrArg Nat.cast (le_antisymm hkn hnk)
-
 /-- The `X`-distance of the `ZZ`-merged surface code doubles to `2 * m + 2`. -/
 theorem surfaceMerge_xDistance (m : ℕ) :
     (surfaceMergeCode m).xDistance = (2 * m + 2 : ℕ) := by
   have heq : (surfaceMergeCode m).xDistance =
-      (CSSCode.hgp (openRepCheck m) (openRepCheck (2 * m + 1))).xDistance := by
-    refine enat_eq_of_forall_natCast_le_iff fun d => ?_
-    rw [CSSCode.le_xDistance_iff, CSSCode.le_xDistance_iff, surfaceMerge_xDistGE_iff]
+      (CSSCode.hgp (openRepCheck m) (openRepCheck (2 * m + 1))).xDistance :=
+    CSSCode.xDistance_ofCheck_of_submatrix (surfaceMergeXCheckEquiv m) (surfaceMergeZCheckEquiv m)
+      (surfaceMergeQubitEquiv m) (surfaceMergeHX_eq_submatrix_hgpHX m)
+      (surfaceMergeHZ_eq_submatrix_hgpHZ m) _ _
   rw [heq]
   refine le_antisymm ?_ ?_
   · have hne : LinearCode.ofCheck (openRepCheck m) ≠ ⊥ := by
@@ -2993,9 +2837,10 @@ theorem surfaceMerge_xDistance (m : ℕ) :
 theorem surfaceMerge_zDistance (m : ℕ) :
     (surfaceMergeCode m).zDistance = (m + 1 : ℕ) := by
   have heq : (surfaceMergeCode m).zDistance =
-      (CSSCode.hgp (openRepCheck m) (openRepCheck (2 * m + 1))).zDistance := by
-    refine enat_eq_of_forall_natCast_le_iff fun d => ?_
-    rw [CSSCode.le_zDistance_iff, CSSCode.le_zDistance_iff, surfaceMerge_zDistGE_iff]
+      (CSSCode.hgp (openRepCheck m) (openRepCheck (2 * m + 1))).zDistance :=
+    CSSCode.zDistance_ofCheck_of_submatrix (surfaceMergeXCheckEquiv m) (surfaceMergeZCheckEquiv m)
+      (surfaceMergeQubitEquiv m) (surfaceMergeHX_eq_submatrix_hgpHX m)
+      (surfaceMergeHZ_eq_submatrix_hgpHZ m) _ _
   rw [heq]
   refine le_antisymm ?_ ?_
   · have hne : LinearCode.ofCheck (openRepCheck (2 * m + 1)) ≠ ⊥ := by

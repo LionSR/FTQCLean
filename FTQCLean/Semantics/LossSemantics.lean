@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Circuit.Loss
 import FTQCLean.FT.AFT
+import FTQCLean.FT.Assumptions.NoiseModels
 import FTQCLean.Semantics.CircuitBridge
 
 /-!
@@ -2722,127 +2723,15 @@ theorem isLocalStochastic_pushforwardWeight (P : OneRoundRefreshProtocol Con Obs
   refine ⟨fun Φ => Finset.sum_nonneg fun Ψ _ => hw.nonneg Ψ, ?_, fun S => ?_⟩
   · unfold pushforwardWeight
     rw [Finset.sum_fiberwise_of_maps_to (fun _ _ => Finset.mem_univ _), hw.sum_eq_one]
-  · -- Rewrite superset probability in terms of w_phys
-    have hsup_eq :
-        ∑ Φ with S ⊆ Φ, P.pushforwardWeight w_phys Φ =
-          ∑ Ψ with S ⊆ P.inflate Ψ, w_phys Ψ := by
+  · have hsup_eq : ∑ Φ with S ⊆ Φ, P.pushforwardWeight w_phys Φ =
+        ∑ Ψ with S ⊆ P.inflate Ψ, w_phys Ψ := by
       unfold pushforwardWeight
-      rw [← Finset.sum_biUnion]
-      · refine Finset.sum_congr ?_ fun _ _ => rfl
-        ext Ψ
-        simp only [Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and]
-        exact ⟨fun ⟨Φ, hSΦ, hEq⟩ => hEq ▸ hSΦ, fun h => ⟨P.inflate Ψ, h, rfl⟩⟩
-      · intro Φ₁ _ Φ₂ _ hne
-        change Disjoint _ _
-        rw [Finset.disjoint_left]
-        intro Ψ h1 h2
-        exact hne ((Finset.mem_filter.mp h1).2.symm.trans (Finset.mem_filter.mp h2).2)
+      rw [Finset.sum_comm' (t' := Finset.univ.filter fun Ψ => S ⊆ P.inflate Ψ)
+        (s' := fun Ψ => {P.inflate Ψ}) (fun Φ Ψ => by simp; grind)]
+      simp
     rw [hsup_eq]
     set S_E : Finset ι := erasureSet S
     set S_P : Finset ι := pauliSet S
-    -- Characterize S ⊆ P.inflate Ψ via S_E and S_P
-    have hsub_iff : ∀ Ψ : Finset (P.LossEvent ⊕ ι),
-        S ⊆ P.inflate Ψ ↔
-          S_E ⊆ (P.physLossSet Ψ).biUnion P.footprint ∧ S_P ⊆ P.physPauliSet Ψ := fun Ψ => by
-      constructor
-      · intro h
-        refine ⟨fun u hu => ?_, fun u hu => ?_⟩
-        · have hmem : (false, u) ∈ P.inflate Ψ := h (mem_erasureSet.mp hu)
-          simpa [mem_erasureSet] using mem_erasureSet.mpr hmem
-        · have hmem : (true, u) ∈ P.inflate Ψ := h (mem_pauliSet.mp hu)
-          simpa [mem_pauliSet] using mem_pauliSet.mpr hmem
-      · rintro ⟨hE, hP⟩ ⟨b, u⟩ hbu
-        cases b with
-        | false =>
-          have hu : u ∈ (P.physLossSet Ψ).biUnion P.footprint := hE (mem_erasureSet.mpr hbu)
-          exact Finset.mem_union_left _ (Finset.mem_image_of_mem _ hu)
-        | true =>
-          have hu : u ∈ P.physPauliSet Ψ := hP (mem_pauliSet.mpr hbu)
-          exact Finset.mem_union_right _ (Finset.mem_image_of_mem _ hu)
-    -- Construct the family of covering physical witness sets for S_E
-    let coverEv : ι → Finset P.LossEvent := fun u =>
-      Finset.univ.filter fun e : P.LossEvent => u ∈ P.footprint e
-    let covers : Finset ((u : ι) → u ∈ S_E → P.LossEvent) := S_E.pi coverEv
-    let imgOf : ((u : ι) → u ∈ S_E → P.LossEvent) → Finset P.LossEvent := fun φ =>
-      S_E.attach.image fun u => φ u.val u.property
-    let witness : ((u : ι) → u ∈ S_E → P.LossEvent) → Finset (P.LossEvent ⊕ ι) := fun φ =>
-      (imgOf φ).map Function.Embedding.inl ∪ S_P.map Function.Embedding.inr
-    have hdisj_w : ∀ φ, Disjoint ((imgOf φ).map Function.Embedding.inl)
-        (S_P.map Function.Embedding.inr) := fun φ => by
-      rw [Finset.disjoint_left]
-      intro x hx1 hx2
-      obtain ⟨_, _, rfl⟩ := Finset.mem_map.mp hx1
-      obtain ⟨_, _, hcontra⟩ := Finset.mem_map.mp hx2
-      exact Sum.inr_ne_inl hcontra
-    have hex_wit : ∀ Ψ : Finset (P.LossEvent ⊕ ι), S ⊆ P.inflate Ψ →
-        ∃ W ∈ covers.image witness, W ⊆ Ψ := by
-      intro Ψ hSΨ
-      obtain ⟨hE, hP⟩ := (hsub_iff Ψ).mp hSΨ
-      have hchoice : ∀ u ∈ S_E, ∃ e ∈ coverEv u, e ∈ P.physLossSet Ψ := fun u hu => by
-        obtain ⟨e, heΨ, hue⟩ := Finset.mem_biUnion.mp (hE hu)
-        exact ⟨e, Finset.mem_filter.mpr ⟨Finset.mem_univ e, hue⟩, heΨ⟩
-      let φ : (u : ι) → u ∈ S_E → P.LossEvent := fun u hu => Classical.choose (hchoice u hu)
-      have hφ_cov : φ ∈ covers := Finset.mem_pi.mpr fun u hu =>
-        (Classical.choose_spec (hchoice u hu)).1
-      refine ⟨witness φ, Finset.mem_image_of_mem witness hφ_cov, ?_⟩
-      intro x hx
-      rcases Finset.mem_union.mp hx with hxL | hxP
-      · obtain ⟨e, he, rfl⟩ := Finset.mem_map.mp hxL
-        obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp he
-        exact Finset.mem_preimage.mp (Classical.choose_spec (hchoice u.val u.property)).2
-      · obtain ⟨u, hu, rfl⟩ := Finset.mem_map.mp hxP
-        exact Finset.mem_preimage.mp (hP hu)
-    -- Apply union bound via IsLocalStochastic.sum_le_sum_of_exists_subset
-    have hbound1 := hw.sum_le_sum_of_exists_subset (fun Ψ => S ⊆ P.inflate Ψ)
-      (covers.image witness) hex_wit
-    have hnonneg_prod : ∀ W : Finset (P.LossEvent ⊕ ι),
-        0 ≤ ∏ x ∈ W, Sum.elim (fun _ => p_L) (fun _ => p_P) x := fun W =>
-      Finset.prod_nonneg fun x _ => by
-        cases x with
-        | inl _ => simpa using hpL0
-        | inr _ => simpa using hpP0
-    have hbound2 :
-        ∑ W ∈ covers.image witness, ∏ x ∈ W, Sum.elim (fun _ => p_L) (fun _ => p_P) x ≤
-          ∑ φ ∈ covers, ∏ x ∈ witness φ, Sum.elim (fun _ => p_L) (fun _ => p_P) x :=
-      Finset.sum_image_le_sum_of_nonneg covers witness _ hnonneg_prod
-    -- Bound each witness product using q ^ c_loss = p_L and S_E.card ≤ c_loss * (imgOf φ).card
-    set q : ℝ := p_L ^ ((P.c_loss : ℝ)⁻¹)
-    have hq0 : 0 ≤ q := Real.rpow_nonneg hpL0 _
-    have hq1 : q ≤ 1 := Real.rpow_le_one hpL0 hpL1 (by positivity)
-    have hq_pow : q ^ P.c_loss = p_L := by
-      rw [← Real.rpow_natCast, ← Real.rpow_mul hpL0,
-        inv_mul_cancel₀ (Nat.cast_ne_zero.mpr P.hc_pos.ne'), Real.rpow_one]
-    have hterm_le : ∀ φ ∈ covers,
-        ∏ x ∈ witness φ, Sum.elim (fun _ => p_L) (fun _ => p_P) x ≤
-          q ^ S_E.card * p_P ^ S_P.card := by
-      intro φ hφ
-      rw [Finset.prod_union (hdisj_w φ), Finset.prod_map, Finset.prod_map]
-      simp only [Function.Embedding.inl_apply, Function.Embedding.inr_apply, Sum.elim_inl,
-        Sum.elim_inr, Finset.prod_const]
-      refine mul_le_mul_of_nonneg_right ?_ (pow_nonneg hpP0 _)
-      have hSE_sub : S_E ⊆ (imgOf φ).biUnion P.footprint := by
-        intro u hu
-        refine Finset.mem_biUnion.mpr
-          ⟨φ u hu, Finset.mem_image_of_mem _ (Finset.mem_attach _ ⟨u, hu⟩), ?_⟩
-        exact (Finset.mem_filter.mp (Finset.mem_pi.mp hφ u hu)).2
-      have hcard_le : S_E.card ≤ P.c_loss * (imgOf φ).card := by
-        calc S_E.card
-            ≤ ((imgOf φ).biUnion P.footprint).card := Finset.card_le_card hSE_sub
-          _ ≤ ∑ e ∈ imgOf φ, (P.footprint e).card := Finset.card_biUnion_le
-          _ ≤ ∑ _e ∈ imgOf φ, P.c_loss := Finset.sum_le_sum fun e _ => P.footprint_card_le e
-          _ = (imgOf φ).card * P.c_loss := by rw [Finset.sum_const, smul_eq_mul]
-          _ = P.c_loss * (imgOf φ).card := mul_comm _ _
-      calc p_L ^ (imgOf φ).card
-          = (q ^ P.c_loss) ^ (imgOf φ).card := by rw [hq_pow]
-        _ = q ^ (P.c_loss * (imgOf φ).card) := by rw [← pow_mul]
-        _ ≤ q ^ S_E.card := pow_le_pow_of_le_one hq0 hq1 hcard_le
-    -- Cardinality of covers is at most k_loss ^ S_E.card
-    have hcard_cov : covers.card ≤ P.k_loss ^ S_E.card := by
-      rw [Finset.card_pi]
-      calc ∏ u ∈ S_E, (coverEv u).card
-          ≤ ∏ _u ∈ S_E, P.k_loss :=
-            Finset.prod_le_prod (fun u _ => P.cover_card_le u)
-        _ = P.k_loss ^ S_E.card := Finset.prod_const _
     -- Rewrite RHS ∏ x ∈ S, erasurePauliRate (P.effErasureRate p_L) p_P x
     have hprod_S :
         ∏ x ∈ S, erasurePauliRate (P.effErasureRate p_L) p_P x =
@@ -2861,17 +2750,61 @@ theorem isLocalStochastic_pushforwardWeight (P : OneRoundRefreshProtocol Con Obs
         Finset.prod_image (fun _ _ _ _ h => (Prod.mk.inj h).2),
         Finset.prod_image (fun _ _ _ _ h => (Prod.mk.inj h).2)]
       simp [erasurePauliRate]
+    -- the losses must cover `S_E`, and the Pauli faults of `S_P` must occur
+    let supp : P.LossEvent ⊕ ι → Finset ι := Sum.elim P.footprint fun _ => ∅
+    let F : Finset (P.LossEvent ⊕ ι) := S_P.map Function.Embedding.inr
+    have hF : eventFaultPath supp F = ∅ := by ext; simp [mem_eventFaultPath, F, supp]
+    -- at least `j = ⌈#S_E / c_loss⌉` losses are needed
+    obtain ⟨j, hj, hj'⟩ : ∃ j, P.c_loss * j < S_E.card + P.c_loss ∧ S_E.card ≤ P.c_loss * j := by
+      have h1 := Nat.div_add_mod (S_E.card + P.c_loss - 1) P.c_loss
+      have h2 := Nat.mod_lt (S_E.card + P.c_loss - 1) P.hc_pos
+      have := P.hc_pos
+      exact ⟨(S_E.card + P.c_loss - 1) / P.c_loss, by omega, by omega⟩
+    have hcover := hw.sum_cover_le supp (m := P.c_loss) (P := P.k_loss * p_L)
+      (by rintro (e | u); exacts [P.footprint_card_le e, by simp [supp]])
+      (mul_nonneg (Nat.cast_nonneg _) hpL0) (fun u => by
+        calc ∑ e with u ∈ supp e, Sum.elim (fun _ => p_L) (fun _ => p_P) e
+            = ((Finset.univ.filter fun e => u ∈ P.footprint e).card : ℝ) * p_L := by
+              rw [← nsmul_eq_mul, ← Finset.sum_const, Finset.sum_filter, Finset.sum_filter,
+                Fintype.sum_sum_type]
+              simp only [supp, Sum.elim_inl, Sum.elim_inr, Finset.notMem_empty, ↓reduceIte,
+                Finset.sum_const_zero, add_zero]
+              congr!
+          _ ≤ P.k_loss * p_L :=
+              mul_le_mul_of_nonneg_right (Nat.cast_le.2 (P.cover_card_le u)) hpL0)
+      S_E j F (by rwa [hF, Finset.sdiff_empty])
+    have hpow : ((P.k_loss : ℝ) * p_L) ^ j ≤ P.effErasureRate p_L ^ S_E.card := by
+      have hjle : j ≤ S_E.card := by
+        by_contra! h
+        nlinarith [P.hc_pos, Nat.mul_le_mul_left P.c_loss h]
+      set q : ℝ := p_L ^ ((P.c_loss : ℝ)⁻¹) with hq
+      have hq0 : 0 ≤ q := Real.rpow_nonneg hpL0 _
+      have hq_pow : q ^ P.c_loss = p_L := Real.rpow_inv_natCast_pow hpL0 P.hc_pos.ne'
+      have hk : (P.k_loss : ℝ) ^ j ≤ (P.k_loss : ℝ) ^ S_E.card := by
+        rcases Nat.eq_zero_or_pos P.k_loss with h0 | h0
+        · rcases Nat.eq_zero_or_pos j with rfl | hj0
+          · rw [Nat.le_zero.1 (hj'.trans (Nat.mul_zero _).le)]
+          · rw [h0, Nat.cast_zero, zero_pow hj0.ne', zero_pow (hj0.trans_le hjle).ne']
+        · exact pow_le_pow_right₀ (by exact_mod_cast h0) hjle
+      calc ((P.k_loss : ℝ) * p_L) ^ j = (P.k_loss : ℝ) ^ j * q ^ (P.c_loss * j) := by
+            rw [mul_pow, pow_mul, hq_pow]
+        _ ≤ (P.k_loss : ℝ) ^ S_E.card * q ^ S_E.card :=
+            mul_le_mul hk (pow_le_pow_of_le_one hq0
+              (Real.rpow_le_one hpL0 hpL1 (by positivity)) hj') (by positivity) (by positivity)
+        _ = P.effErasureRate p_L ^ S_E.card := by rw [effErasureRate, mul_pow]
     calc ∑ Ψ with S ⊆ P.inflate Ψ, w_phys Ψ
-        ≤ ∑ W ∈ covers.image witness, ∏ x ∈ W, Sum.elim (fun _ => p_L) (fun _ => p_P) x := hbound1
-      _ ≤ ∑ φ ∈ covers, ∏ x ∈ witness φ, Sum.elim (fun _ => p_L) (fun _ => p_P) x := hbound2
-      _ ≤ ∑ _φ ∈ covers, (q ^ S_E.card * p_P ^ S_P.card) := Finset.sum_le_sum hterm_le
-      _ = (covers.card : ℝ) * (q ^ S_E.card * p_P ^ S_P.card) := by
-          rw [Finset.sum_const, nsmul_eq_mul]
-      _ ≤ ((P.k_loss ^ S_E.card : ℕ) : ℝ) * (q ^ S_E.card * p_P ^ S_P.card) :=
-          mul_le_mul_of_nonneg_right (by exact_mod_cast hcard_cov)
-            (mul_nonneg (pow_nonneg hq0 _) (pow_nonneg hpP0 _))
-      _ = (P.effErasureRate p_L) ^ S_E.card * p_P ^ S_P.card := by
-          rw [Nat.cast_pow, effErasureRate, mul_pow]; ring
+        ≤ ∑ Ψ with F ⊆ Ψ ∧ S_E ⊆ eventFaultPath supp Ψ, w_phys Ψ := by
+          refine Finset.sum_le_sum_of_subset_of_nonneg (fun Ψ hΨ => ?_) fun Ψ _ _ => hw.nonneg Ψ
+          have h := (Finset.mem_filter.1 hΨ).2
+          refine Finset.mem_filter.2 ⟨Finset.mem_univ _, fun x hx => ?_, fun u hu => ?_⟩
+          · obtain ⟨u, hu, rfl⟩ := Finset.mem_map.1 hx
+            simpa [inflate, physPauliSet] using h (mem_pauliSet.1 hu)
+          · have := h (mem_erasureSet.1 hu)
+            simpa [inflate, physLossSet, mem_eventFaultPath, supp] using this
+      _ ≤ (∏ x ∈ F, Sum.elim (fun _ => p_L) (fun _ => p_P) x) * (P.k_loss * p_L) ^ j := hcover
+      _ = (P.k_loss * p_L) ^ j * p_P ^ S_P.card := by simp [F, mul_comm]
+      _ ≤ P.effErasureRate p_L ^ S_E.card * p_P ^ S_P.card :=
+          mul_le_mul_of_nonneg_right hpow (pow_nonneg hpP0 _)
       _ = ∏ x ∈ S, erasurePauliRate (P.effErasureRate p_L) p_P x := hprod_S.symm
 
 end OneRoundRefreshProtocol
