@@ -83,56 +83,19 @@ theorem mask_apply [DecidableEq ι] (D : Finset ι) (x : ι → F2) (i : ι) :
 omit [Fintype ι] in
 theorem ne_zero_iff_eq_one (u : F2) : u ≠ 0 ↔ u = 1 := by revert u; decide
 
-/-- Split the weight into the part inside `D` and the part outside. -/
-theorem hammingNorm_split [DecidableEq ι] (D : Finset ι) (z : ι → F2) :
-    hammingNorm z = #{i ∈ D | z i ≠ 0} + #{i | i ∉ D ∧ z i ≠ 0} := by
-  rw [hammingNorm, ← Finset.card_filter_add_card_filter_not (s := {i | z i ≠ 0}) (· ∈ D)]
-  congr 1
-  · congr 1; ext i; simp [and_comm]
-  · congr 1; ext i; simp [and_comm]
-
 /-- Residues of codewords other than `0, c` have weight at least `⌈w / 2⌉`. -/
 theorem le_two_mul_hammingNorm_mask [DecidableEq ι] {c x : ι → F2} {w : ℕ} (D : Finset ι)
     (hDc : ∀ i, i ∈ D ↔ c i ≠ 0) (hD : #D = w)
     (hx : w ≤ hammingNorm x) (hxc : w ≤ hammingNorm (x + c)) :
     w ≤ 2 * hammingNorm (mask D x) := by
-  have hy := hammingNorm_split D (mask D x)
-  have hyD : #{i ∈ D | mask D x i ≠ 0} = 0 := by
-    rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-    intro i hi
-    simp [mask_apply, hi]
-  have hout : ∀ z : ι → F2, (∀ i, i ∉ D → z i = x i) →
-      #{i | i ∉ D ∧ z i ≠ 0} = hammingNorm (mask D x) := by
-    intro z hz
-    rw [hy, hyD, zero_add]
-    congr 1; ext i
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    constructor
-    · rintro ⟨hi, h⟩; exact ⟨hi, by simpa [hi, hz i hi, mask_apply] using h⟩
-    · rintro ⟨hi, h⟩; exact ⟨hi, by simpa [hi, hz i hi, mask_apply] using h⟩
-  have hc0 : ∀ i, i ∉ D → c i = 0 := by
-    intro i hi; by_contra h; exact hi ((hDc i).2 h)
-  have h1 := hammingNorm_split D x
-  have h2 := hammingNorm_split D (x + c)
-  rw [hout x fun _ _ => rfl] at h1
-  rw [hout (x + c) fun i hi => by simp [hc0 i hi]] at h2
-  have hin : #{i ∈ D | x i ≠ 0} + #{i ∈ D | (x + c) i ≠ 0} = w := by
-    rw [← hD, ← Finset.card_filter_add_card_filter_not (s := D) (fun i => x i ≠ 0)]
-    congr 1
-    congr 1; ext i
-    simp only [Finset.mem_filter, Pi.add_apply, not_not]
-    constructor
-    · rintro ⟨hi, h⟩
-      refine ⟨hi, ?_⟩
-      have hi := (hDc i).1 hi
-      rw [ne_zero_iff_eq_one] at hi
-      rw [hi] at h
-      revert h; generalize x i = u; revert u; decide
-    · rintro ⟨hi, h⟩
-      refine ⟨hi, ?_⟩
-      have hi := (hDc i).1 hi
-      rw [ne_zero_iff_eq_one] at hi
-      rw [hi, h]; decide
+  -- each coordinate of `D` is nonzero in exactly one of `x`, `x + c`; the others agree
+  have h : hammingNorm x + hammingNorm (x + c) = #D + 2 * hammingNorm (mask D x) := by
+    rw [show D = univ.filter fun i => c i ≠ 0 by ext i; simp [hDc]]
+    simp only [hammingNorm, card_filter, mul_sum, ← sum_add_distrib]
+    refine sum_congr rfl fun i _ => ?_
+    simp only [mask_apply, mem_filter, mem_univ, true_and, Pi.add_apply]
+    rcases F2.eq_zero_or_eq_one (x i) with h | h <;>
+      rcases F2.eq_zero_or_eq_one (c i) with h' | h' <;> simp [h, h', CharTwo.add_self_eq_zero]
   omega
 
 /-- The Griesmer bound for codes supported on `S`. -/

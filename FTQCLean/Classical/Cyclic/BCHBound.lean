@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.Cyclic.Basic
+import Mathlib.LinearAlgebra.Vandermonde
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.FieldTheory.Minpoly.Finite
@@ -16,8 +17,8 @@ polynomial `g` vanishes at the `δ - 1` consecutive powers `α^b, …, α^{b + �
 codeword of the cyclic code `gen g` has weight at least `δ` (`CyclicCode.bch_bound`).
 
 **Power sums.** If `∑_i w_i β_i^j = 0` for `j < s` with distinct nodes `β_i` and at most `s`
-nonzero weights, all weights vanish (`CyclicCode.eq_zero_of_sum_pow`): pair the sums with the
-polynomial vanishing at all nodes but one.
+nonzero weights, all weights vanish (`CyclicCode.eq_zero_of_sum_pow`): the nonzero weights solve
+a Vandermonde system.
 
 **Roots of codewords.** A codeword `c` of `gen g` has `c(β) = ∑_i c_i β^i = 0` at every root `β`
 of `g` with `β^n = 1` (`CyclicCode.aeval_toPoly_eq_zero`), since `c(X) ≡ g(X) f(X)` modulo
@@ -49,45 +50,19 @@ theorem eq_zero_of_sum_pow [DecidableEq L] {ι : Type*} [Fintype ι] {β : ι �
     (hβ : Function.Injective β) {w : ι → L} {s : ℕ}
     (h : ∀ j < s, ∑ i, w i * β i ^ j = 0) (hw : #{i | w i ≠ 0} ≤ s) : w = 0 := by
   classical
-  by_contra hne
-  obtain ⟨k, hk⟩ : ∃ k, w k ≠ 0 := by
-    by_contra h'
-    push Not at h'
-    exact hne (funext h')
+  -- a Vandermonde system for the nonzero weights
   set T : Finset ι := {i | w i ≠ 0}
-  have hkT : k ∈ T := by simpa [T] using hk
-  set p : L[X] := ∏ i ∈ T.erase k, (X - C (β i))
-  have hdeg : p.natDegree < s := by
-    have h1 : p.natDegree ≤ (T.erase k).card := by
-      refine (natDegree_prod_le _ _).trans ?_
-      refine (Finset.sum_le_card_nsmul _ _ 1 fun i _ => natDegree_X_sub_C_le (β i)).trans ?_
-      simp
-    have h2 : (T.erase k).card + 1 = T.card := Finset.card_erase_add_one hkT
-    omega
-  have hsum : ∑ i, w i * p.eval (β i) = 0 := by
-    simp_rw [eval_eq_sum_range' hdeg, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_eq_zero fun j hj => ?_
-    have := h j (Finset.mem_range.1 hj)
-    calc ∑ i, w i * (p.coeff j * β i ^ j) = p.coeff j * ∑ i, w i * β i ^ j := by
-          rw [Finset.mul_sum]
-          exact Finset.sum_congr rfl fun i _ => by ring
-      _ = 0 := by rw [this, mul_zero]
-  rw [Finset.sum_eq_single k] at hsum
-  · have hev : p.eval (β k) ≠ 0 := by
-      simp only [p, eval_prod, eval_sub, eval_X, eval_C]
-      refine Finset.prod_ne_zero_iff.2 fun i hi => sub_ne_zero.2 ?_
-      exact fun h => (Finset.ne_of_mem_erase hi) (hβ h.symm)
-    exact mul_ne_zero hk hev hsum
-  · intro i _ hik
-    by_cases hi : w i = 0
-    · simp [hi]
-    · have hiT : i ∈ T.erase k := Finset.mem_erase.2 ⟨hik, by simpa [T] using hi⟩
-      have : p.eval (β i) = 0 := by
-        simp only [p, eval_prod, eval_sub, eval_X, eval_C]
-        exact Finset.prod_eq_zero hiT (sub_self _)
-      rw [this, mul_zero]
-  · simp
+  have h0 := Matrix.eq_zero_of_forall_pow_sum_mul_pow_eq_zero
+    (f := fun j => β (T.equivFin.symm j)) (v := fun j => w (T.equivFin.symm j))
+    (hβ.comp (Subtype.val_injective.comp T.equivFin.symm.injective)) fun j => by
+      rw [T.equivFin.symm.sum_comp fun i : T => w i * β i ^ (j : ℕ),
+        Finset.sum_coe_sort T fun i => w i * β i ^ (j : ℕ), ← h j (j.isLt.trans_le hw)]
+      exact Finset.sum_subset (Finset.subset_univ _) fun i _ hi => by
+        rw [show w i = 0 by simpa [T] using hi, zero_mul]
+  funext i
+  by_contra hi
+  have := congrFun h0 (T.equivFin ⟨i, by simpa [T] using hi⟩)
+  exact hi (by simpa using this)
 
 variable {K : Type*} [Field K] [Algebra K L] {n : ℕ} [NeZero n]
 
