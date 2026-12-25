@@ -30,15 +30,18 @@ the sector norms of the components orthogonal to `i₀` is at most
   estimates. It shows that the `i₀` slice stays in the graded cone, the other slices stay
   graded at `3/5` of its no-syndrome norm, and that norm decays at most by `23/25` per round.
 
-**The no-syndrome sector** (`SlicedRounds.sliced_bound_code`). After an ideal final syndrome
-measurement, the accepted wrong logical amplitude is at most `(256/25) ν (d + 2) (16 η)^d`
-times the accepted norm, with the full fault distance `d` and again no factor `M`. The proof
+**The no-syndrome sector** (`SlicedRounds.sliced_bound_code`). In the sector `w₀` (read off
+directly; one may interpret this as postselecting on a trivial final syndrome, but nothing is
+measured in the statement), the wrong logical amplitude is at most `(256/25) ν (d + 2) (16 η)^d`
+times the norm of the sector, with the full fault distance `d` and again no factor `M`. The proof
 tracks the erased slices in the leakage norm `Σ_w (4η)^{wt w} ‖·‖`. A killed round contracts
 that norm by `ρ + 1/3 + 1/255`. A wrong component made at junk weight `w` costs `η^{d - w}`,
 and bringing it back to the code sector costs `(4η)^w`.
 
-**What is not proved.** No instance: a cultivation check still needs the frame action of the
-check (E3 of the note) and a model of its round.
+**Instances and what is not proved.** `RepetitionCheck.repetition_check_bound` is an instance,
+but a degenerate one: its killed slices are exactly `0`, so it does not exercise the
+contraction of killed slices. An instance for a cultivation check still needs the frame action
+of the check (E3 of the note) and a model of its round.
 
 Source: `docs/research/memoryless_postselection.md` (Lemmas 1 and 4) and
 `docs/research/cultivation_coherent_circuit.md` (§0, the erasure by the check; §3,
@@ -421,9 +424,11 @@ theorem sliced_bound {wt : ι → ℕ} {w₀ : ι} {η ρ : ℝ} {e₀ : V w₀}
         ‖run (fun r w' w => sliceR (S r) w' w + B r w' w) 0 M (single ψ) w₀‖ :=
   (sliced_bounds hs hρ0 i₀ hS hK hB hψ0 M).1
 
-/-- **The erasure bound in the no-syndrome sector**: after an ideal final syndrome
-measurement, the accepted wrong logical amplitude is `O((16η)^d)` relative to the accepted
-norm, with the full fault distance `d`, for any number of rounds. -/
+/-- **The erasure bound in the no-syndrome sector**: reading off the sector `w₀` after `M`
+rounds, `‖qv i₀ x_M w₀‖ ≤ (256/25) ν (d + 2) (16η)^d ‖x_M w₀‖`, for every `M`, with the full
+fault distance `d`. This is a ratio of amplitude norms (ℓ² over the wrong slices), not a
+probability; nothing is measured in the statement. The fields `coord_smul` and `norm_e₀` of
+`Setting` are not used by this bound. -/
 theorem sliced_bound_code {wt : ι → ℕ} {w₀ : ι} {η ρ : ℝ} {e₀ : V w₀} {coord : V w₀ →L[ℂ] ℂ}
     (hs : Setting wt w₀ η ρ e₀ coord) (hρ0 : 0 ≤ ρ) (i₀ : κ)
     {S : ℕ → κ → ∀ w' w : ι, V w →L[ℂ] V w'} (hS : ∀ r, IsGood wt w₀ η ρ (S r i₀))

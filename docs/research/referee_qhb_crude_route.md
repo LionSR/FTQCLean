@@ -4,7 +4,7 @@ Date: 2026-12-25. Reviewed: `docs/research/qhb_crude_route.md` §§1–5, togeth
 
 As requested, the closing inequality (†) of §7 is **not** refereed here. Neither is the exact computation of §6.
 
-My checks were done by hand and by an independent exact script (Python `fractions`, written separately from the author's scripts, kept in the scratchpad and not committed). The script covers `1 ≤ t ≤ 15`, `6t − 1 ≤ n < 6t + 30` and `1 ≤ s ≤ 2t`. It tests every identity and inequality below, and found no violation.
+My checks were done by hand and by an independent exact script (Python fractions, written separately from the author's scripts, kept in the scratchpad and not committed). The script covers `1 ≤ t ≤ 15`, `6t − 1 ≤ n < 6t + 30` and `1 ≤ s ≤ 2t`. It tests every identity and inequality below, and found no violation.
 
 **Verdict.** §§1–5 are correct. There are two gaps in coverage, which are wording problems rather than errors:
 - the base case `s = 3, t = 2` is not given in closed form;
@@ -103,7 +103,7 @@ In `QCode.hamming_bound_of_lloyd`, the count is `#{y | weight y ≤ t ∧ weight
 
 I built `FTQCLean.Quantum.Code.HammingSmall` (success). `#print axioms` for `QHBGen.card_inter_le_B` and `QCode.hamming_bound_of_lloyd` gives only `propext`, `Classical.choice` and `Quot.sound`.
 
-Note that the Lean hypothesis `hpoly` also requires `s ≤ n`. This is weaker than (★), so (★) suffices.
+Note that the Lean hypothesis hpoly also requires `s ≤ n`. This is weaker than (★), so (★) suffices.
 
 ## 7. Requested changes
 
@@ -117,7 +117,7 @@ Note that the Lean hypothesis `hpoly` also requires `s ≤ n`. This is weaker th
 
 # Part 2 (25 December 2026): §§5–7, the closing argument (commit 2b88d6cf)
 
-**Reviewed.** §§5–7 of `qhb_crude_route.md`, `qhb/crude_closing.py`, `qhb/uniform_t_int.py` and `uniform_t_int_out.txt`. Every step was checked by hand. The numerical constants were redone in certified interval arithmetic (mpmath `iv`, 30 digits), in `qhb/referee_iv_check.py`, which is committed with this report.
+**Reviewed.** §§5–7 of `qhb_crude_route.md`, `qhb/crude_closing.py`, `qhb/uniform_t_int.py` and `docs/research/qhb/uniform_t_int_out.txt`. Every step was checked by hand. The numerical constants were redone in certified interval arithmetic (mpmath `iv`, 30 digits), in `qhb/referee_iv_check.py`, which is committed with this report.
 
 **Verdict: the argument is correct.** Together with §§1–4 (Part 1), the exact check for `t ≤ 59`, `QCode.hamming_bound_of_lloyd` and Rains' Theorem 15, it proves Zhang–Chen's Theorem 1 for every `t` without their S2–S8.
 - I found no gap.
@@ -226,7 +226,7 @@ As a further, independent check, the *actual* `Φ(t, s)`, not `Φ_∞`, is negat
 
   It tests `s = 1, …, 2t` and requires every coefficient of `(t!)²(L² − VB)` to be `≥ 0`. That suffices for all integers `x ≥ 0`.
 - **Is the polynomial right?** I evaluated it at `x = 0, …, 11` for all `t ≤ 8` and all `s`. It equals `(t!)²(L² − VB)` computed directly from the definitions (my independent `L`, `V` and the Lean-form `B`), with no mismatch.
-- **Rerun.** I reran every `t` from 1 to 59. All report "all coefficients >= 0", consistent with `uniform_t_int_out.txt`. The whole range takes under a minute.
+- **Rerun.** I reran every `t` from 1 to 59. All report "all coefficients >= 0", consistent with `docs/research/qhb/uniform_t_int_out.txt`. The whole range takes under a minute.
 
 ## 13. The combination covers all `n`
 

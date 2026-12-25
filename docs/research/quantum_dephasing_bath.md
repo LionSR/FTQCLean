@@ -217,22 +217,22 @@ Kotecký–Preiss. It uses boxes of a fixed grid, with growth `128^20` per level
 - `expands_isBad`: the bad indicator has an expansion of weight `δ^{2^k}`.
 
 That recursion uses only products over **disjoint** boxes (`Expands.mul`) and the two-of-many
-expansion (`expands_two`), so it mixes with field causes.
+expansion (`expands_one_two`), so it mixes with field causes.
 
 **Definitions** (fixed field `ζ`; `F(ζ)` the forced faults, `Φ` the coherent fault path on the
 other locations, rate `q`):
 - `FieldBad_k(b)(ζ)`: the forced faults alone make `b` bad in the modified hierarchy below. This
   depends on `ζ` only.
 - `Bad_0(b) = (F(ζ) ∪ Φ) ∩ cell b ≠ ∅`.
-- `Bad_{k+1}(b)`: two **non-adjacent** children of `b` are `Bad_k`, or a field cause of a scale in
+- `Bad_{k+1}(b)`: two **non-adjacent** children of `b` are Bad_k, or a field cause of a scale in
   `(20k, 20(k+1)]` lies within one box of `b`.
 
 **Expansion for fixed `ζ`.**
 - If `FieldBad_k(b)(ζ)`, use the constant expansion `1 = ind(∅ ⊆ Φ)`, with weight `1`.
 - Otherwise build the expansion recursively. Level 0 has weight `≤ (1+q)^{n₀} - 1`. Level `k+1`
   is the two-of-many over non-adjacent children with unequal weights, a small generalization of
-  `expands_two`, which gives weight `w_{k+1}(b) ≤ (Π_c (1 + w_k(c)) - 1)²`.
-- If `b` is not `FieldBad`, no two non-adjacent children are `FieldBad`. So in `Π_c (1 + w_c)` at most a bounded number of factors are `2`, and the others
+  `expands_one_two`, which gives weight `w_{k+1}(b) ≤ (Π_c (1 + w_k(c)) - 1)²`.
+- If `b` is not FieldBad, no two non-adjacent children are FieldBad. So in `Π_c (1 + w_c)` at most a bounded number of factors are `2`, and the others
   are small.
 
 **Average over the field.**

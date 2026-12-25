@@ -65,8 +65,8 @@ a pattern of `H`.
 
 The `H` route at `n = 10` (`0.689`) is the best non-`T` route found, still above `√(3/7)`.
 
-* Exhaustive over all graph codes with `H` patterns for `n ≤ 7` (`exh.c`; data graphs up to
-  isomorphism from the `networkx` atlas, every set of neighbours of the reference, every `H`
+* Exhaustive over all graph codes with `H` patterns for `n ≤ 7` (`docs/research/bk-scripts/exh.c`; data graphs up to
+  isomorphism from the networkx atlas, every set of neighbours of the reference, every `H`
   pattern: `33 728`, `628 992` and `16 971 264` codes for `n = 5, 6, 7`): at `r = 0.654` no code
   has `r' > r` on the `T` route or crosses the edge plane on the `H` route. This repeats Rall's
   `n = 5` result and extends it to `n = 6, 7`, for one round with one accepted syndrome. For

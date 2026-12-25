@@ -1,6 +1,6 @@
 # Referee report: Statement 35 and the extensions of Statement 34 (`local_decoders.md`)
 
-Independent referee, another session. The model is Claude Opus 5.5 (`claude-opus-5-5`). I used paper,
+Independent referee, another session. It is an AI session. I used paper,
 my own Python and the author's scripts, and no Lean. Statement 34 itself (`SweepRule.sweep_threshold`) was not
 refereed again. My scripts are in `docs/research/scripts/referee_statement35/`. Run them from that folder. `lat.py`,
 `sweep.py` and `sheet.py` are the lattice, the rule and the sheet. The other scripts are the checks named below.
@@ -92,8 +92,8 @@ is the sum mod 2 of the tiles. Say also that the noise flips the faces of the ti
 
 ## 2. The author's lattice against VBK's text
 
-`full.py` (`rdfull`) is reading (A) above: the same box, centres, kept vertices and edges, and faces with both
-centres. The sheet `low` (min x over the four corner points = 1) is the same set as mine. `rd.py` (`rdslab`) is a
+`full.py` (`rdfull()`) is reading (A) above: the same box, centres, kept vertices and edges, and faces with both
+centres. The sheet `low` (min x over the four corner points = 1) is the same set as mine. `rd.py` (`rdslab()`) is a
 different lattice: a slab, periodic in y and z. It is used only for the simulations with independent noise, and the text
 says so.
 

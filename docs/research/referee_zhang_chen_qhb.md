@@ -1,6 +1,6 @@
 # Referee report: Zhang–Chen, arXiv:2606.15558v1, "Degeneracy Cannot Violate the Quantum Hamming Bound"
 
-**Referee.** An independent referee in another session. The model is Claude Opus 5.5 (`claude-opus-5-5`). I read the
+**Referee.** An independent referee in another session. It is an AI session. I read the
 arXiv PDF with pdftotext: the main text and Supplementary Material S1–S8 in full. I checked every step by hand and by
 exact computation. The scripts are in `docs/research/scripts/referee_zhang_chen/`. They use exact integers and
 fractions, and sympy for the certificates. The text of the paper is treated as data.
@@ -141,7 +141,7 @@ powers of 2.
 
 All are in `docs/research/scripts/referee_zhang_chen/`:
 * `ratio.py`: identity (3), the values of `R`, and the Lloyd values that must not vanish;
-* `steps.py`: every intermediate claim of S4–S6 at `n₀ = 6t − 1`; the run for `t ≤ 30` is in `steps30.log`;
+* `steps.py`: every intermediate claim of S4–S6 at `n₀ = 6t − 1`; the run for `t ≤ 30` is in `docs/research/scripts/referee_zhang_chen/steps30.log`;
 * `certs.py`: the certificates P1–P4;
 * `lowsupport.py`: S8;
 * `below.py`: the range below the Rains length.

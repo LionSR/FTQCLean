@@ -14,7 +14,9 @@ import FTQCLean.Quantum.Code.HammingSmall
   `FTQCLean.Quantum.Code.RainsEven` are `−2^{n−2}(Dp + Dm)` and `2^{n−2}(Dm − Dp)` at `n = 6t + 3`.
 * `RainsEven.shadowLPWeight_eq`: the weights of the shadow program in closed form.
 * `QCode.six_mul_add_four_le_card_of_distGE_even`: Rains, quant-ph/9611001, Theorem 15, even
-  distance, for every `t`.
+  distance, for every `t`: the clause `d ≤ 2m + 1` for `l < 5`.
+* `QCode.rains_theorem_fifteen`: the whole first sentence of Theorem 15, with the odd case
+  `QCode.six_mul_sub_one_le_card_of_distGE`.
 -/
 
 open Finset PowerSeries
@@ -162,9 +164,11 @@ open Module
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] (Q : QCode (ι → F2))
 
 /-- **Rains' length bound for even distance, for every `t` and every qubit code** (E. M. Rains,
-*Quantum shadow enumerators*, quant-ph/9611001, Theorem 15, the case `l = 5`): there is no
-`((n, K, 2t + 2))` code with `K ≥ 2` and `n ≤ 6t + 3`. Impure and nonadditive codes are
-included.
+*Quantum shadow enumerators*, quant-ph/9611001, Theorem 15, the clause `d ≤ 2m + 1` for
+`l < 5`): there is no `((n, K, 2t + 2))` code with `K ≥ 2` and `n ≤ 6t + 3`. Impure and
+nonadditive codes are included. (With `n = 6m − 1 + l`, `l < 5` means `n ≤ 6m + 3`, so distance
+`2m + 2` is excluded. The clause `d ≤ 2m + 2` for `l = 5` is the odd case,
+`QCode.six_mul_sub_one_le_card_of_distGE`.)
 
 The certificate is that of `docs/research/rains_thm15_proof.md` §9: the weights
 `RainsEven.wB t`, `RainsEven.wS t` at length `6t + 3` (generating series `(1+X)(1−X²)^{−2t−2}`
@@ -183,5 +187,28 @@ theorem six_mul_add_four_le_card_of_distGE_even (t : ℕ) (hK : 2 ≤ finrank �
     (by omega) h0 hK hd
   · simp [RainsEven.wB, show ¬ j ≤ 2 * t + 1 by omega]
   · rw [RainsEven.wS]; split_ifs <;> positivity
+
+/-- **Rains, quant-ph/9611001, Theorem 15, first sentence, for every qubit code:**
+
+> If a ((6m − 1 + l, K, d)) exists for K > 1, with 0 ≤ l ≤ 5, then d ≤ 2m + 1 for l < 5, and
+> d ≤ 2m + 2 for l = 5.
+
+Here `m ≥ 1` (so that `6m − 1 + l` is the length without truncation), the code is any subspace
+with `K ≥ 2`, impure and nonadditive codes included, and `d` is any lower bound on its
+distance. The clause for `l < 5` is `six_mul_add_four_le_card_of_distGE_even`; the clause for
+`l = 5` (which holds for every `l`) is `six_mul_sub_one_le_card_of_distGE`. -/
+theorem rains_theorem_fifteen (m l d : ℕ) (hm : 1 ≤ m) (hl : l ≤ 5)
+    (hn : Fintype.card ι = 6 * m - 1 + l) (hK : 2 ≤ finrank ℂ Q)
+    (hd : DistGE (X := fun _ : ι => F2) Q d) :
+    (l < 5 → d ≤ 2 * m + 1) ∧ (l = 5 → d ≤ 2 * m + 2) := by
+  have h2 : d ≤ 2 * m + 2 := by
+    by_contra h
+    have := Q.six_mul_sub_one_le_card_of_distGE (m + 1) (by omega) hK
+      (hd.mono (by omega))
+    omega
+  refine ⟨fun h5 => ?_, fun _ => h2⟩
+  by_contra h
+  have := Q.six_mul_add_four_le_card_of_distGE_even m hK (hd.mono (by omega))
+  omega
 
 end QCode

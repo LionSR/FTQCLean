@@ -1,6 +1,6 @@
 # Referee report: gate robustness versus state robustness (Harrow–Nielsen §V.B)
 
-Date: 2026-12-25. Reviewed: `docs/research/hn_gate_robustness.md` and `docs/research/scripts/hn_robustness/`, both on `claude/eager-pasteur-1slsni`. The source is Harrow–Nielsen (HN), arXiv:quant-ph/0301108v1, which is Phys. Rev. A 68, 012308 (2003). I read it from the arXiv PDF with `pdftotext`.
+Date: 2026-12-25. Reviewed: `docs/research/hn_gate_robustness.md` and `docs/research/scripts/hn_robustness/`, both on `claude/eager-pasteur-1slsni`. The source is Harrow–Nielsen (HN), arXiv:quant-ph/0301108v1, which is Phys. Rev. A 68, 012308 (2003). I read it from the arXiv PDF with pdftotext.
 
 **Verdict: correct.** For `U = I − 2|1,2⟩⟨1,2|` on `ℂ²⊗ℂ³`:
 - `R(ρ(U)) = 2√2/3`;
@@ -85,19 +85,19 @@ The note's "not yet an exact rational certificate" is now resolved.
 ## 5. The other examples in the note
 
 * `run3.py` reproduces the note's values:
-  - the qubit-controlled shift `CX3` and `CZ3`: `R = R_g^{PPT} = 1`;
+  - the qubit-controlled shift CX3 and CZ3: `R = R_g^{PPT} = 1`;
   - `c-diag(1,1,−1)`, `c-diag(1,−1,−1)` and `c-diag(1,i,−1)`: `R = 0.942809` against `R_g^{PPT} = 1`;
   - `SUM` (3×3): `R = R_g^{PPT} = 2`.
-* **A correction.** The note says `CX3` and `CZ3` "satisfy the hypothesis of Theorem 5". They do not.
+* **A correction.** The note says CX3 and CZ3 "satisfy the hypothesis of Theorem 5". They do not.
   - `CX3 = I⊗(I+X₃)/2 + Z⊗(I−X₃)/2` has two equal Schmidt coefficients, so its Schmidt decompositions are exactly the `U(2)` rotations of this one.
   - A rotated `B`-operator is `aI + bX₃`. It is proportional to a unitary only if `a b̄ = 0`. The matching `A`-operator is then proportional to `I ± Z`, a projector, which is not proportional to a unitary.
   - The same holds for `Z₃`. `SUM` does satisfy the hypothesis: it is a sum of Weyl products with equal coefficients.
-* **Equality for `CX3` and `CZ3` holds for another reason, which can be given in general.** For any qubit-controlled `C-V = P₀⊗I + P₁⊗V` on `ℂ²⊗ℂ^d`:
+* **Equality for CX3 and CZ3 holds for another reason, which can be given in general.** For any qubit-controlled `C-V = P₀⊗I + P₁⊗V` on `ℂ²⊗ℂ^d`:
   - `√(2d) ψ = u₀⊗v₀ + u₁⊗v₁`, with `v₀ = Φ_d` and `v₁ = (V⊗I)Φ_d`, where `Φ_d = Σ_j |jj⟩` is unnormalized.
   - The construction of §3 gives a separable TP `F` with `R_s(C-V) ≤ 1` for every `V`. The marginal works because `tr_B v₁v₁† = I`.
   - The Schmidt coefficients are `√((1 ± |c|)/2)` with `c = tr V/d`, so `R(ρ(C-V)) = √(1 − |c|²)`.
 
-  So the gap closes when `tr V = 0`, which is the case for `CX3` and `CZ3`. When `tr V ≠ 0` there can be a gap.
+  So the gap closes when `tr V = 0`, which is the case for CX3 and CZ3. When `tr V ≠ 0` there can be a gap.
   - Qubits do not give one: Theorem 5 forces equality for every two-qubit gate.
   - For `d = 3` all three `c-diag` examples have `|c| = 1/3` and show the gap.
 * **Not checked.** The random qubit–qutrit gaps (0.08–0.23, from `run2.py`) were not rerun. They are numerical lower bounds and are not needed for the theorem.
@@ -125,6 +125,6 @@ The search was short: web search plus two papers read. It was not exhaustive.
 ## 7. Requested changes
 
 1. Replace "numerical lower bound (SDP dual); not yet an exact rational certificate" with a reference to `certificate_Rg.json` and `verify_certificate.py`.
-2. Correct the statement that `CX3` and `CZ3` satisfy Theorem 5, and add the qubit-controlled formula `R(ρ(C-V)) = √(1 − |tr V/d|²)` together with `R_s(C-V) ≤ 1` (§5).
+2. Correct the statement that CX3 and CZ3 satisfy Theorem 5, and add the qubit-controlled formula `R(ρ(C-V)) = √(1 − |tr V/d|²)` together with `R_s(C-V) ≤ 1` (§5).
 3. Add Harrow–Lowe 2403.01018 to the literature section. It cites HN and names the relaxation, but does not settle the question.
 4. Optionally, cite the `ℤ₄` identity (Harrow–Lowe eq. (31), Eddins et al., Mitarai–Fujii).

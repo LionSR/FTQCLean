@@ -1,6 +1,6 @@
 # Referee report: `zero_mean_field.md` (no memory for `2α < D` under fresh random signs)
 
-**Referee.** An independent referee in another session. The model is Claude Opus 5.5 (`claude-opus-5-5`).
+**Referee.** An independent referee in another session. It is an AI session.
 
 **Text read.** `docs/research/zero_mean_field.md` on `claude/eager-pasteur-1slsni`. The claim is in §2 (§3 is the
 Lean estimate). I also read `FTQCLean/FT/Sweep/RandomSigns.lean` on the same branch.
