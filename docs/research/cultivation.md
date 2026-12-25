@@ -270,8 +270,19 @@ Numerically (exact state vectors, not formalized), for `k = 2` (`d = 5`) and the
 serpentine order of the data inside the row `0`, between rows, and inside the row `4`, no operator
 on at most `3` further qubits makes the cut harmful, so such attacks cost at least `1 + R + 4 > d`;
 for `k = 1` one further qubit can suffice, which costs `1 + R + 1 ≥ d`. The least weight that
-corrects the syndrome of the comb cut is `d − 2` for `k ≤ 8` (integer programming). No bound on
-such combinations is proved, and the charges of `VerifiedCat.rounds_reach_few` do not see the commutation, so constant `R` for the check of `M` in
+corrects the syndrome of the comb cut is `d − 2` for `k ≤ 8` (integer programming).
+
+The least number of faults for a harmful run of one check of `M` on the path comb, followed by the
+ideal projection onto the code, in an effective model (numerical, exact state vectors, not
+formalized). Model: one cut at a point of the serpentine order of the data (`1` growth fault and `R`
+masks), a flip of the sign of the cat (`1` fault), and errors on data qubits before or after the
+coupling (`1` fault each; a fault of a face check is counted as such an error). Two cuts cost
+`2 + 2R` and are harmless alone. For `k = 1` (`d = 3`) a cut and one data error can be harmful:
+`R + 2 ≥ d` faults. For `k = 2` (`d = 5`) no cut with `1` further fault (`R = 2`: `4` faults) and
+no cut with `2` further faults (`R = 1`: `4` faults), over all `20` cuts, is harmful. So in this
+model the minimum is `d` for `k = 1, 2` and `R = 1, 2, 3`. Not covered: other trees than the
+serpentine order, faults inside the rounds other than masks, and `k ≥ 3`. No bound on such
+combinations is proved, and the charges of `VerifiedCat.rounds_reach_few` do not see the commutation, so constant `R` for the check of `M` in
 the plane remains open.
 
 ## The probability of acceptance
