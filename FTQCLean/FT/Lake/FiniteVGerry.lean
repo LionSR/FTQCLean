@@ -23,6 +23,12 @@ from every anyon is still an error `d` steps later, so the decoder has not finis
 * `LakeFin.LocalRule.anyons_ne_empty_of_perturb`: suppose that at some time the anyons are within
   `w` of those of a reference configuration, and the reference has an error edge at distance more
   than `w + d` from its anyons. Then anyons remain for `d` more steps.
+* `LakeFin.far_edge_pattern`: at `v = ∞`, at time `a_l` the pattern is the single run
+  `[a_l, n^l - c_l)`, which has edges at distance about `(n^l - a_l - c_l)/2 ≥ n^l/4` from both ends.
+* `LakeFin.pattern_slow_of_perturb`: so if at some time `t₀` the anyons at speed `v` are within `w` of
+  the two ends of that run, anyons remain up to `t₀ + d` for `2(w + d) + 2 ≤ n^l - a_l - c_l`.
+
+Not proved here: that such a time `t₀` exists at finite `v`, with `w = o(n^l)`.
 
 This reduces a lower bound on the decoding time of the Gerrymandered pattern at finite `v` to two
 facts: at one time the anyons are within `w` of a configuration of the run at `v = ∞`, and that
@@ -219,5 +225,49 @@ theorem LocalRule.anyons_ne_empty_of_perturb (h : LocalRule Es) {t : ℕ} {E' : 
   have heE : e ∈ Es t := (mem_iff_of_perturb hinj himg hw hfar').2 he
   have hF : FarFrom (anyons (Es t)) e d := himg ▸ farFrom_image hw hfar
   exact h.anyons_ne_empty_of_far hF heE hj
+
+
+/-! ### The reference configuration at `v = ∞` -/
+
+variable {n : ℕ}
+
+theorem iter_A_single (hn : 5 ≤ n) {l : ℕ} (hl : 1 ≤ l) :
+    step^[A n l] (pat n l) = runsSet 1 (fun _ => (A n l : ℤ)) (fun _ => (n : ℤ) ^ l - C n l) := by
+  rw [iter_A hn l hl le_rfl, Nat.sub_self, pow_zero]
+  apply runsSet_congr
+  intro m hm
+  obtain rfl : m = 0 := by omega
+  unfold slo shi
+  simp [spread_zero]
+
+/-- **At `v = ∞`, the pattern has a long empty run at time `a_l`**: the single run
+`[a_l, n^l - c_l)` has an error edge at distance more than `d` from both ends whenever
+`2 d + 2 ≤ n^l - a_l - c_l`. -/
+theorem far_edge_pattern (hn : 5 ≤ n) {l : ℕ} (hl : 1 ≤ l) {d : ℕ}
+    (hd : 2 * (d : ℤ) + 2 ≤ (n : ℤ) ^ l - A n l - C n l) :
+    (A n l + d : ℤ) ∈ step^[A n l] (pat n l) ∧
+      FarFrom (anyons (step^[A n l] (pat n l))) (A n l + d) d := by
+  rw [iter_A_single hn hl]
+  have hR : Runs 1 (fun _ => (A n l : ℤ)) (fun _ => (n : ℤ) ^ l - C n l) :=
+    ⟨fun _ _ => by linarith, fun m hm => by omega⟩
+  refine ⟨mem_runsSet.2 ⟨0, one_pos, by linarith, by linarith⟩, fun x hx => ?_⟩
+  obtain ⟨m, -, hx⟩ := hR.anyons_eq.1 hx
+  rcases hx with rfl | rfl
+  · left; linarith
+  · right; linarith
+
+/-- **Slow decoding at finite speed, given a perturbed reference.** Suppose that at some time `t₀`
+the anyons of Lake's automaton at speed `v`, run on the pattern from trivial messages, are those of
+the `v = ∞` run at time `a_l`, each moved by at most `w`. Then anyons remain up to time `t₀ + d`
+whenever `2 (w + d) + 2 ≤ n^l - a_l - c_l`. -/
+theorem pattern_slow_of_perturb (hn : 5 ≤ n) {l : ℕ} (hl : 1 ≤ l) (v : ℕ) {t₀ : ℕ}
+    {f : ℤ → ℤ} (hinj : Set.InjOn f (anyons (step^[A n l] (pat n l))))
+    (himg : anyons (run v (pat n l) t₀).E = (anyons (step^[A n l] (pat n l))).image f)
+    {w d : ℕ} (hw : ∀ x ∈ anyons (step^[A n l] (pat n l)), |f x - x| ≤ w)
+    (hd : 2 * ((w + d : ℕ) : ℤ) + 2 ≤ (n : ℤ) ^ l - A n l - C n l) {j : ℕ} (hj : j ≤ d) :
+    anyons (run v (pat n l) (t₀ + j)).E ≠ ∅ := by
+  obtain ⟨he, hfar⟩ := far_edge_pattern hn hl hd
+  have hfar' : FarFrom (anyons (step^[A n l] (pat n l))) (A n l + (w + d : ℕ)) (w + d) := hfar
+  exact (localRule_run v (pat n l)).anyons_ne_empty_of_perturb (t := t₀) hinj himg hw he hfar' hj
 
 end LakeFin
